@@ -421,7 +421,7 @@
         const gone = [];
         for (const k of ['甲', '襯', '褲']) if (p.worn[k]) { gone.push(p.worn[k].n); p.worn[k] = null; }
         win.n = 0; this.barSig = '';
-        if (gone.length) { this.toast('衣甲碎了', '十五息內挨了五下，' + gone.join('、') + '都碎了。'); SFX.fail(); }
+        if (gone.length) { this.toast('衣甲盡碎', '十五息內挨了五下，' + gone.join('、') + '都碎了。'); SFX.fail(); }
       }
     }
     addCourage(n, src) {   // src 'kill'：斃敵對生靈；'ghost'：魄煙滅（比例，不乘難度）；其餘（製作、採集、讀碑、捕魚、煉丹）廿二重起就不長了。回傳實際加了多少
@@ -438,7 +438,7 @@
         else if (l > TOTEM_LEVEL && (l - TOTEM_LEVEL) % 7 === 0) extra = '山海衣再深一層：攻擊再 ×1.15，受傷再 ÷1.15。';
         else if (l === KILL_ONLY_LEVEL) extra = '從此膽氣只從斃敵對的生靈得來：白日八成、夜裡加半成。';
         else if (l === DECAY_LEVEL + 1) extra = '過了卅一重，三日一減，不低於卅一重。';
-        this.toast('膽氣長了一重', '第 ' + l + ' 重：回復 ' + Math.round(this.mult() * 100) + '%。' + extra); SFX.learn();
+        this.toast('膽氣又進一重', '第 ' + l + ' 重：回復 ' + Math.round(this.mult() * 100) + '%。' + extra); SFX.learn();
         this.barSig = '';
       }
       return n;
@@ -629,11 +629,11 @@
         if (p.ctrlT <= 0) { p.ctrl = !p.ctrl; p.ctrlT = p.ctrl ? 2 : Math.min(8, 2 + p.zeroSan / 10); if (!p.ctrl) this.action = null; }
       } else if (p.insane && p.san >= 10) { p.insane = false; p.ctrl = true; p.zeroSan = 0; this.message('神志清明了些。'); }
       // 提醒
-      if (p.food < 25 && !p.warned.food) { p.warned.food = true; this.toast('你餓了', '摘野果、捉魚、獵鹿。生食傷身，灶上烤之。'); }
+      if (p.food < 25 && !p.warned.food) { p.warned.food = true; this.toast('腹中空空', '摘野果、捉魚、獵鹿。生食傷身，灶上烤之。'); }
       if (p.food >= 40) p.warned.food = false;
-      if (p.warm < 30 && !p.warned.warm) { p.warned.warm = true; this.toast('你冷了', '六石成灶，添木取暖；棉可為衣。'); }
+      if (p.warm < 30 && !p.warned.warm) { p.warned.warm = true; this.toast('寒意侵身', '六石成灶，添木取暖；棉可為衣。'); }
       if (p.warm >= 50) p.warned.warm = false;
-      if (p.san < 25 && !p.warned.san) { p.warned.san = true; this.toast('心裡發悶', '愜意快盡了。做點東西 +8，睡床 +20，果酒 +20，聽聽鹿呦鳥鳴海浪。'); }
+      if (p.san < 25 && !p.warned.san) { p.warned.san = true; this.toast('鬱鬱寡歡', '愜意快盡了。做點東西 +8，睡床 +20，果酒 +20，聽聽鹿呦鳥鳴海浪。'); }
       if (p.san >= 40) p.warned.san = false;
       const nn = this.nightNo();
       if (nn === this.diff.ghost - 1 && dark > 0.5 && !p.warned.eve) { p.warned.eve = true; this.toast('第 ' + nn + ' 夜', '明晚起，魄夜行。備好火把、蠟燭或燈帽。', 8000); }
@@ -712,7 +712,7 @@
       this.gatherCompanions();
       $('dead').classList.add('hidden');
       this.paused = false;
-      this.toast('你在一個清晨醒來', homeOk ? '在你的床邊。' : '在最初的地方。');
+      this.toast('一夢方覺，已是清晨', homeOk ? '在你的床邊。' : '在最初的地方。');
       this.buildBag();
     }
     // ---------- 海：船的命、首骨鎮船、蜃、落水 ----------
@@ -735,7 +735,7 @@
     repairShip(rec) {          // 第 n 次修要 n 塊木板，每次回滿命的四分之一
       if (!rec) return;
       const max = this.shipMax(rec), cost = (rec.repairs || 0) + 1;
-      if (rec.hp >= max) { this.message('船好好的，不用補。'); return; }
+      if (rec.hp >= max) { this.message('船身完好，無須修補。'); return; }
       if (this.count('木板') < cost) { this.message('這是第 ' + cost + ' 次修，要木板 ' + cost + ' 塊（每修一次多一塊），囊裡只有 ' + this.count('木板') + ' 塊。'); SFX.fail(); return; }
       rec.hp = Math.min(max, U.r4(rec.hp + max * SHIP_REPAIR_FRAC)); rec.repairs = cost; this.removeItem('木板', cost); this.buildBag(); SFX.write();
       this.message('木板 ' + cost + ' 塊補上船身：命 ' + Math.round(rec.hp) + '/' + max + '。下次修要 ' + (cost + 1) + ' 塊。');
@@ -837,14 +837,14 @@
       if (s >= 3) return now ? '<li>先前沒取經闖過地界，大魔王都帶著 +' + now + '% 的加成。</li>' : '';
       if (this.gotJing(id)) return (now ? '<li>先前沒取經闖過地界，大魔王都帶著 +' + now + '% 的加成（取了經，不再往上加）。</li>' : '') + ((p.shade9 || {})[id] ? '' : '<li class="warn">你只斃了六成的' + JING[id].shade + '，九成的還沒試過——真身比牠強得多，勝算恐怕不大。</li>');
       const add = '剩下的大魔王都加' + (k === 10 ? '一成' : k + '%') + '的命與傷害（照最初的數值加，這一輪只加一次；' + (now ? '加上先前的，成了 +' + (now + k) + '%；' : '') + '只有認輸才取消），而且要先斃了' + BOSSES[id].zone + '，才能再去取經。第' + NTH[s] + '顆珠會打上問號。<b>要按兩次才進得去。</b>';
-      if (p.jingFor) return '<li class="warn"><b>貌似取錯經卷了</b>：你手上是' + scroll(p.jingFor) + '，不是' + scroll(id) + '。執意闖入，算沒取經：' + add + '也可以回玄洲，向玄武改取' + scroll(id) + '（手上那一卷就換成這一卷）。</li>';
-      return '<li class="warn">' + (p.xuan ? '你還沒向玄武取這一卷經' : '北海的玄洲有一塊石頭很久沒動——你還沒去向玄武取經') + '。<b>確定要進去？</b>進去了，' + add + '</li>';
+      if (p.jingFor) return '<li class="warn"><b>此卷非彼卷</b>：你手上是' + scroll(p.jingFor) + '，不是' + scroll(id) + '。執意闖入，算沒取經：' + add + '也可以回玄洲，向玄武改取' + scroll(id) + '（手上那一卷就換成這一卷）。</li>';
+      return '<li class="warn">' + (p.xuan ? '你還沒向玄武取這一卷經' : '北海的玄洲有一塊石頭很久沒動——你還沒去向玄武取經') + '。<b>此去無經，當真要闖？</b>進去了，' + add + '</li>';
     }
-    askBoss(id) {        // 走進地界先問一聲；還沒取經的，問「確定要進去？」
+    askBoss(id) {        // 走進地界先問一聲；還沒取經的，問「此去無經，當真要闖？」（v0.8.11 前是「確定要進去？」）
       const p = this.player, b = BOSSES[id], g2 = GUARD[this.diff.key], gd = this.guardOf(id), gn = GUARD_NAMES[b.guard][0], T = this.diff.bossT;
       this.bossAsk = id; this.bossArm = 0; $('bossask-yes').textContent = '進去'; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       const warn = this.jingWarn(id);
-      $('bossask-title').textContent = b.zone + '的地界' + (/取錯經卷/.test(warn) ? '：貌似取錯經卷了' : /確定要進去/.test(warn) ? '：確定要進去？' : '');
+      $('bossask-title').textContent = b.zone + '的地界' + (/此卷非彼卷/.test(warn) ? '：此卷非彼卷' : /當真要闖/.test(warn) ? '：此去無經，當真要闖？' : '');
       $('bossask-text').innerHTML = '前面是<b>' + b.zone + '</b>的地界（' + b.place + '方圓 ' + b.r + ' 格）。' + b.line + '<br>進去就是一場硬仗：<ul>'
         + '<li>戰中不能換難度。走出地界，牠回' + b.place + '養傷，戰事還掛著：' + this.awayRule(id) + '。</li>'
         + '<li>這一場從按「進去」起，最多 ' + T.cap + ' 息（約 ' + Math.round(T.cap / DAY) + ' 日）要分出勝負，不然判負，照認輸罰。</li><li>要散只能認輸（暫停面板「認輸」）：膽氣減兩成，神兵耐久掉兩成。</li>'
@@ -862,14 +862,14 @@
       this.closeBossAsk(); const p = this.player; p.inBoss[id] = true; p.trialLockT = 0;
       if (this.bossNeedsArm(id)) {   // 沒取經就闖地界（v0.8.9）：剩下的大魔王都加一層；這一輪只加一次；指定先斃這一隻
         p.bossBuff = (p.bossBuff || 0) + 1; p.roundPenal = true; p.bound = id; p.jing = p.jing || []; p.jing[this.jingSlot()] = 'ask'; this.courSig = '';
-        this.toast('沒取經就闖了進來', '剩下的大魔王都 +' + Math.round(p.bossBuff * BUFF_STEP * 100) + '%（命與傷害，照最初的數值加）。第' + NTH[this.jingSlot()] + '顆珠打上了問號。要先斃了' + BOSSES[id].zone + '，才能再去取經；認輸才取消這一層。', 10000);
+        this.toast('無經而入', '剩下的大魔王都 +' + Math.round(p.bossBuff * BUFF_STEP * 100) + '%（命與傷害，照最初的數值加）。第' + NTH[this.jingSlot()] + '顆珠打上了問號。要先斃了' + BOSSES[id].zone + '，才能再去取經；認輸才取消這一層。', 10000);
       }
       this.startFight(id);
     }
     bossNo() {
       const id = this.bossAsk; if (!id) return; this.closeBossAsk(); const p = this.player, o = p.bossOut;
-      if (o) { p.x = p.rx = o.x; p.y = p.ry = o.y; this.ents.px = p.x; this.ents.py = p.y; p.moveT = 0; this.message('還是先不了。退回地界外。'); }
-      else { p.inBoss[id] = true; this.message('還是先不了。走出地界前不再問；要打，走出去再進來。'); }   // 舊存檔讀進來就在地界裡、不知道從哪進來的
+      if (o) { p.x = p.rx = o.x; p.y = p.ry = o.y; this.ents.px = p.x; this.ents.py = p.y; p.moveT = 0; this.message('暫且按下，退出地界。'); }
+      else { p.inBoss[id] = true; this.message('暫且按下。走出地界前不再問；要打，走出去再進來。'); }   // 舊存檔讀進來就在地界裡、不知道從哪進來的
     }
     startFight(id) {
       const p = this.player, b = BOSSES[id]; p.fight = { id, solo: true, locked: false, guarded: false, at: U.r4(this.world.time) }; p.lockT = 0; p.guardT = 0;
@@ -921,7 +921,7 @@
       // 還在地界裡、跟進來時一樣（都在船上或都在陸上），才送回地界外最後一格
       if (o && inGround && !!o.sail === !!p.sailing && !p.swimming) { p.x = p.rx = o.x; p.y = p.ry = o.y; this.ents.px = p.x; this.ents.py = p.y; p.moveT = 0; moved = true; }
       if (f) p.inBoss[id] = moved ? false : true;
-      this.toast(why ? '判負' : '認輸', (why ? why + '，照認輸罰：' : '') + (this.test ? '測試格，膽氣不減' : '膽氣減兩成（' + fmt(c0) + ' → ' + fmt(p.cour) + '）') + (worn ? '，神兵耐久各掉兩成' : '') + '。' + (f ? b.zone + '回' + b.place + '，養回滿命。' : '') + cancel + (moved ? '你退回了地界外。' : ''), 10000); SFX.fail();
+      this.toast(why ? '逾時判負' : '認輸', (why ? why + '，照認輸罰：' : '') + (this.test ? '測試格，膽氣不減' : '膽氣減兩成（' + fmt(c0) + ' → ' + fmt(p.cour) + '）') + (worn ? '，神兵耐久各掉兩成' : '') + '。' + (f ? b.zone + '回' + b.place + '，養回滿命。' : '') + cancel + (moved ? '你退回了地界外。' : ''), 10000); SFX.fail();
       this.buildBag(); if (this.userPaused) this.togglePause();
     }
     fleeButton() {       // 暫停面板的「認輸」：按兩次
@@ -931,7 +931,7 @@
     }
     wrongBoss(e, f) {    // 沒取經又走錯地界（v0.8.9）：這一隻打不死，命剩一點就鎖住
       const p = this.player; e.hp = 1;
-      if (!f.wrongShown) { f.wrongShown = true; this.toast('走錯了地界', '你還沒取經，又走錯了地界：要先斃了' + p.bound + '，才能再去取經，然後來挑戰' + BOSSES[f.id].zone + '。' + BOSSES[f.id].zone + '的命鎖在一點，打不死。不然就認輸（暫停面板）。', 12000); SFX.fail(); }
+      if (!f.wrongShown) { f.wrongShown = true; this.toast('誤入他界', '你還沒取經，又走錯了地界：要先斃了' + p.bound + '，才能再去取經，然後來挑戰' + BOSSES[f.id].zone + '。' + BOSSES[f.id].zone + '的命鎖在一點，打不死。不然就認輸（暫停面板）。', 12000); SFX.fail(); }
     }
     bossDown(e) {        // 斃了大魔王：記下、膽氣、獨力的記成就、戰利品
       const p = this.player, f = p.fight || { id: '封豨', solo: true }, b = BOSSES[f.id];
@@ -1027,7 +1027,7 @@
         const a = k / 24 * Math.PI * 2 + r, x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r);
         if (Math.hypot(x + 1 - z.x, y + 1 - z.y) <= z.r - 4 && E.hogFits({ type: glyph }, x, y)) spot = [x, y];
       }
-      if (!spot) { this.message('這裡施展不開。站到玄洲島心空曠一點的地方再來。'); return; }
+      if (!spot) { this.message('此地狹窄，施展不開。站到玄洲島心空曠一點的地方再來。'); return; }
       k = k || SHADE_K[0]; const max = this.bigHp(DB[glyph].hp * k);
       p.trial = { id, slot: this.jingSlot(), at: U.r4(this.world.time), k }; p.trialLockT = 0;
       E.add(glyph, spot[0], spot[1], { hp: max, max, shade: J.shade, k, den: { x: z.x, y: z.y }, state: 'chase', chargeCD: 3, quakeCD: 6, eatCD: 10, callCD: 0, moveT: 1.2 });
@@ -1041,7 +1041,7 @@
       if (p.trialLockT > 0) { p.trialLockT = Math.max(0, p.trialLockT - (dt || 0)); if (this.inGround()) { p.trialLockT = 0; this.message('走進了地界，玄武替你鎖的命不算了。'); } }
       if (!t || p.dead) return;
       const z = this.turtleZone;
-      if (Math.hypot(p.x - z.x, p.y - z.y) > z.r + JING_EXIT) { this.endTrial(); this.toast('沒取成', '你走出了玄洲，' + JING[t.id].shade + '散成一灘墨。回來再試，不罰。', 7000); return; }
+      if (Math.hypot(p.x - z.x, p.y - z.y) > z.r + JING_EXIT) { this.endTrial(); this.toast('經未取成', '你走出了玄洲，' + JING[t.id].shade + '散成一灘墨。回來再試，不罰。', 7000); return; }
       if (!this.shadeEnt()) { this.endTrial(); this.message('影子散了。回玄武那裡再取一回。'); }
     }
     shadeDown(e) {       // 斃了影子：這一卷取到了
@@ -1058,7 +1058,7 @@
       const p = this.player, t = p.trial; p.hp = 1; p.trialLockT = TRIAL_LOCK; p.hurtT = 6; p.poisonT = 0; p.poisonPer = 0;
       if (t) this.endTrial();
       this.renderer.shake = 0.5; SFX.fail();
-      this.toast('試煉沒過', '命只剩一點，玄武收了' + (t ? JING[t.id].shade : '影子') + '，替你鎖住命 ' + TRIAL_LOCK + ' 息（這段時間走進任何地界就不算了）。不要氣餒，再接再厲。', 10000);
+      this.toast('試煉未竟', '命只剩一點，玄武收了' + (t ? JING[t.id].shade : '影子') + '，替你鎖住命 ' + TRIAL_LOCK + ' 息（這段時間走進任何地界就不算了）。不要氣餒，再接再厲。', 10000);
     }
     inGround() {         // 站在哪一塊地界裡（玄洲不算）：四方地界照 G.zones 的 r，大魔王的地界照 BOSSES[].r
       const p = this.player;
@@ -1516,7 +1516,7 @@
       p.tools.splice(i, 1); p.bag.push(s); if (p.tool >= p.tools.length) p.tool = p.tools.length - 1;
       this.barSig = ''; this.buildBag(); this.message('「' + s.n + '」移回囊。'); SFX.write();
     }
-    spendSta(n) { const p = this.player; if (p.sta < n) { this.message('力氣不夠，歇一歇。'); SFX.fail(); return false; } p.sta -= n; return true; }
+    spendSta(n) { const p = this.player; if (p.sta < n) { this.message('力有未逮，且歇一歇。'); SFX.fail(); return false; } p.sta -= n; return true; }
 
     // ---------- 移動 ----------
     pass(x, y, ox, oy) {   // (ox, oy)：從哪一格走過來，不給就是人現在站的那格（找路時一格一格試）
@@ -1710,7 +1710,7 @@
       if (ch === '舟') { this.board(t); return; }
       const tool = this.heldTool();
       if (tool === '鋤' && (ch === '土' || ch === '草')) {
-        if (p.sta < 1) { if (!silent) this.message('力氣不夠，歇一歇。'); return; }
+        if (p.sta < 1) { if (!silent) this.message('力有未逮，且歇一歇。'); return; }
         p.sta = Math.max(0, p.sta - this.ironDrain()); w.set(t.x, t.y, '田'); w.extinguish(t.x, t.y); this.wearTool(); this.addCourage(1); this.message('鋤之成田。'); SFX.write();
         this.fx.push({ type: 'write', x: t.x, y: t.y, ch: '田', color: DB['田'].ink, t: 0, dur: 0.35 });
         return;
@@ -1719,7 +1719,7 @@
       if (d.need && tool !== d.need) { if (!silent) this.message('「' + ch + '」要用' + G.TOOL_NAMES[d.need] + '。'); return; }
       for (const n in d.yield) if (!this.canAdd(n, d.yield[n])) { if (!silent) this.message('囊已滿。'); return; }
       if (ch === '灶' && (w.shelves.get(U.key(t.x, t.y)) || []).length && this.bagUsed() >= this.slots()) { if (!silent) this.message('灶的柴架上還有柴，要一格空的才拆得下。'); return; }
-      if (p.sta < 1) { if (!silent) this.message('力氣不夠，歇一歇。'); return; }
+      if (p.sta < 1) { if (!silent) this.message('力有未逮，且歇一歇。'); return; }
       if (d.kind === 'object' && d.place && !this.takeOk) { this.askTake(t, ch, () => this.confirmed(() => this.pressGather(false))); return; }   // 人造的東西：拆之前問一聲
       let time = d.time;
       const useTool = (d.fast && tool === d.fast) || (d.need && tool === d.need);
@@ -1765,7 +1765,7 @@
       const p = this.player, base = this.heldDmg();
       if (!base) { this.message('徒手打不了「' + this.beastName(e) + '」。石子磨石可成刀、劍，放進具欄。'); return; }
       if (p.atkT > 0 || this.afraid()) return;
-      if (p.sta < 1) { this.message('力氣不夠，歇一歇。'); return; }
+      if (p.sta < 1) { this.message('力有未逮，且歇一歇。'); return; }
       const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1));   // 鑿齒的盾：正面只吃一成（v0.8.5）
       if (e.type === '鷹') { if (e.tame) { e.tame = false; this.message('你打了自己的鷹，牠不跟你了。'); } e.angryT = 12; }
       p.atkT = 0.45; p.sta = Math.max(0, p.sta - this.ironDrain());
@@ -1803,7 +1803,7 @@
       const p = this.player;
       if (p.atkT > 0 || this.afraid()) return;
       if (!this.has('石子')) { this.message('彈弓要石子當彈。'); SFX.fail(); return; }
-      if (p.sta < 1) { this.message('力氣不夠，歇一歇。'); return; }
+      if (p.sta < 1) { this.message('力有未逮，且歇一歇。'); return; }
       p.atkT = SLING_CD; p.sta = Math.max(0, p.sta - this.ironDrain()); this.removeItem('石子', 1); this.wearTool();
       const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(SLING_DMG * this.dmgMult() * (shield ? TOOTH_SHIELD : 1)), d = U.cheb(e.x, e.y, p.x, p.y);
       e.hp -= dmg; e.provoked = PROVOKE_TIME; e.angry = true; e.angryAt = this.world.time; e.calm = 0; if (e.type === '鷹') e.angryT = 12;
@@ -1824,8 +1824,8 @@
       const p = this.player;
       if (this.level() < HAMMER_LEVEL) { this.message(HAMMER + '要膽氣卅一重才掄得動。'); SFX.fail(); return; }
       if (p.atkT > 0 || this.afraid()) return;
-      if (p.sta < 3) { this.message('力氣不夠，歇一歇。'); return; }
-      if (!targets.length) { this.message('三格內沒有獸。'); return; }
+      if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
+      if (!targets.length) { this.message('三格之內，並無走獸。'); return; }
       const full = U.r4(this.godDmg(HAMMER) * this.dmgMult()), half = U.r4(this.godDmg(HAMMER) * this.dmgMult() * 0.5);
       p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); this.renderer.shake = 0.8; SFX.tiger();
       const slain = this.godHits(targets, (o) => SEA_FOLK.indexOf(o.type) >= 0 ? half : full);
@@ -1837,8 +1837,8 @@
       const p = this.player;
       if (this.level() < HAMMER_LEVEL) { this.message(SEA_GOD + '要膽氣卅一重才揮得動。'); SFX.fail(); return; }
       if (p.atkT > 0 || this.afraid()) return;
-      if (p.sta < 3) { this.message('力氣不夠，歇一歇。'); return; }
-      if (!targets.length) { this.message('三格內沒有獸。'); return; }
+      if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
+      if (!targets.length) { this.message('三格之內，並無走獸。'); return; }
       const full = U.r4(this.godDmg(SEA_GOD) * this.dmgMult()), half = U.r4(this.godDmg(SEA_GOD) * this.dmgMult() * 0.5);
       p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); this.renderer.shake = 0.6; SFX.tiger();
       const slain = this.godHits(targets, (o) => SEA_FOLK.indexOf(o.type) >= 0 ? full : half);
@@ -2089,7 +2089,7 @@
       if (rec.dur >= max) { this.message('這張' + name + '還結實（耐 ' + rec.dur + '／' + max + '），不用加固。'); return; }
       if (rec.dur / max >= RENEW_AT) { this.message('這張' + name + '還新（耐 ' + rec.dur + '／' + max + '），用過一半才能加固。'); SFX.fail(); return; }
       if (this.count('棉') < k || this.count('麻') < k) { this.message('加固這張' + name + '要棉 ' + k + ' 麻 ' + k + '（第 ' + ((rec.rf || 0) + 1) + ' 次；囊中棉 ' + this.count('棉') + ' 麻 ' + this.count('麻') + '）。'); SFX.fail(); return; }
-      if (p.sta < MEND_STA) { this.message('力氣不夠，歇一歇。'); SFX.fail(); return; }
+      if (p.sta < MEND_STA) { this.message('力有未逮，且歇一歇。'); SFX.fail(); return; }
       const torn = rec.dur <= 0; this.removeItem('棉', k); this.removeItem('麻', k); p.sta -= MEND_STA; rec.dur = max; rec.rf = (rec.rf || 0) + 1; if (torn) rec.t = w.time;
       this.message('「' + name + '」加固了，用了棉麻各 ' + k + '，耐久回 ' + max + '；下次要各 ' + this.mendCost(rec) + '。'); SFX.fuse();
     }
@@ -2113,7 +2113,7 @@
     pillChance(name) { if (this.test) return 1; const p = this.player, venom = name === '毒蟾肉'; return p.pillsMade < 3 ? (venom ? 0.12 : 0.08) : (venom ? 0.02 : 0.01); }
     refinePill(t, name) {
       const p = this.player, w = this.world;
-      if (!w.stoveLit(t.x, t.y)) { this.message('鼎是冷的，先添柴。'); SFX.fail(); return; }
+      if (!w.stoveLit(t.x, t.y)) { this.message('鼎冷火熄，先添柴。'); SFX.fail(); return; }
       if (!this.spendSta(3)) return;
       const chance = this.pillChance(name); this.removeItem(name, 1);
       if (Math.random() < chance) {       // 真隨機
@@ -2125,7 +2125,7 @@
     // v0.8.1 熬蜃珠：蜃殘體九塊、海水瓶三，火旺的鼎，耗力六；八成三的機會成（真隨機），不成退殘體（困難只退八塊）、海水瓶不退
     brewPearl(t) {
       const w = this.world, shards = this.count('蜃殘體'), brine = this.count('海水瓶'), fresh = this.count('淡水瓶');
-      if (!w.stoveLit(t.x, t.y)) { this.message('鼎是冷的，先添柴。'); SFX.fail(); return; }
+      if (!w.stoveLit(t.x, t.y)) { this.message('鼎冷火熄，先添柴。'); SFX.fail(); return; }
       if (shards < PEARL_SHARDS || brine < PEARL_BRINE || fresh < PEARL_FRESH) { this.message('熬一顆蜃珠要蜃殘體 ' + PEARL_SHARDS + ' 塊、海水瓶 ' + PEARL_BRINE + '、淡水瓶 ' + PEARL_FRESH + '（「熬」底下四點），囊裡殘體 ' + shards + '、海水瓶 ' + brine + '、淡水瓶 ' + fresh + '。'); SFX.fail(); return; }
       if (!this.spendSta(PEARL_STA)) return;
       this.removeItem('蜃殘體', PEARL_SHARDS); this.removeItem('海水瓶', PEARL_BRINE); this.removeItem('淡水瓶', PEARL_FRESH);
@@ -2144,7 +2144,7 @@
     tokenNeeds(shard) { const k = TOKENS[shard]; return k.verb + k.out + '（殘體 ' + this.count(shard) + '/' + PEARL_SHARDS + Object.keys(k.need).map(n => '、' + n + ' ' + this.count(n) + '/' + k.need[n]).join('') + '，' + Math.round(PEARL_P * 100) + '%）'; }
     castToken(t, shard) {
       const k = TOKENS[shard], w = this.world, have = this.count(shard), names = Object.keys(k.need);
-      if (!w.stoveLit(t.x, t.y)) { this.message('鼎是冷的，先添柴。'); SFX.fail(); return; }
+      if (!w.stoveLit(t.x, t.y)) { this.message('鼎冷火熄，先添柴。'); SFX.fail(); return; }
       if (have < PEARL_SHARDS || names.some(n => this.count(n) < k.need[n])) { this.message(k.verb + '一' + k.unit + k.out + '要' + shard + ' ' + PEARL_SHARDS + ' 塊、' + names.map(n => n + ' ' + k.need[n]).join('、') + '，囊裡殘體 ' + have + names.map(n => '、' + n + ' ' + this.count(n)).join('') + '。'); SFX.fail(); return; }
       if (!this.spendSta(TALLY_STA)) return;
       this.removeItem(shard, PEARL_SHARDS); for (const n of names) this.removeItem(n, k.need[n]);
@@ -2283,11 +2283,11 @@
     }
     craft(id, choice) {
       const p = this.player, r = G.RECIPES.find(x => x.id === id); if (!r || !this.canAct()) return;
-      if (p.swimming) { this.message('游泳時做不了東西，先上岸。'); return; }
+      if (p.swimming) { this.message('身在水中，無從下手；先上岸。'); return; }
       if (r.level && this.level() < r.level) { this.message('膽氣不夠：要第 ' + r.level + ' 重。'); SFX.fail(); return; }
       if (r.id === 'pouch' && this.pouchFull()) { this.message(p.pouches >= MAX_POUCHES ? '八個錦囊都用了，囊再大也背不動，不用再織。' : '已經用了 ' + p.pouches + ' 個、囊裡還有 ' + this.count('錦囊') + ' 個，湊滿八個了，不用再織。'); SFX.fail(); return; }
-      if (!this.canCraft(r)) { this.message(r.crush ? '手上或囊裡要有一把石器（石刀、石鎬、石鋤、石劍、石斧）才能研磨。' : '材料不夠。'); SFX.fail(); return; }
-      if (p.sta < r.sta) { this.message('力氣不夠，歇一歇。'); SFX.fail(); return; }
+      if (!this.canCraft(r)) { this.message(r.crush ? '手上或囊裡要有一把石器（石刀、石鎬、石鋤、石劍、石斧）才能研磨。' : '材料未備。'); SFX.fail(); return; }
+      if (p.sta < r.sta) { this.message('力有未逮，且歇一歇。'); SFX.fail(); return; }
       let out = r.out, n = r.n || 1;
       if (r.choose) { if (!choice) { this.message('選一個方向：刀、鎬、鋤、劍、斧。'); return; } out = choice; }
       if (r.choose && ITEMS[out] && ITEMS[out].tung && p.food < 10) { this.message('太餓了，鍛不動鎢鋼。'); SFX.fail(); return; }
@@ -2310,7 +2310,7 @@
         if (ITEMS[s.n].brittle) { this.message('「' + s.n + '」是黑曜石磨的，鋒利但脆，磨不回來；鈍了就碎，再做一把。'); SFX.fail(); return; }
         if (!this.canRenew(s)) { this.tooNew(s, this.metalOf(s.n) ? '修' : '重磨'); return; }
         const tung = !!ITEMS[s.n].tung, god = GODS.indexOf(s.n) >= 0, extraSta = god ? (r.sta + 5) * GOD_FIX - r.sta : tung ? 5 : 0, food = god ? 10 * GOD_FIX : tung ? 10 : 0;   // 鎢鋼具重磨耗力八、飽十；神兵兩倍（力十六、飽二十）
-        if (p.sta < r.sta + extraSta) { this.message('力氣不夠，歇一歇（鎢鋼具要力 ' + (r.sta + extraSta) + '）。'); SFX.fail(); return; }
+        if (p.sta < r.sta + extraSta) { this.message('力有未逮，且歇一歇（鎢鋼具要力 ' + (r.sta + extraSta) + '）。'); SFX.fail(); return; }
         if (food && p.food < food) { this.message(god ? '太餓了，修不動神兵。' : '太餓了，磨不動鎢鋼。'); SFX.fail(); return; }
         const need = this.needOf(r); for (const n in need) this.removeItem(n, need[n]); s.rg = (s.rg || 0) + 1;   // 石具用石子；鋼具、鎢鋼具用鐵（與鎢鋼），v0.6.3
         p.sta -= r.sta + extraSta; if (food) p.food -= food; s.dur = ITEMS[s.n].dur; this.barSig = ''; this.afterCraft(r); this.message('「' + s.n + '」' + (this.metalOf(s.n) ? '修好了' : '磨利了') + '，用了' + this.matText(need) + '；下次要' + this.matText(this.needOf(r)) + '。'); SFX.fuse(); this.buildCraft(); this.buildBag(); return;
@@ -2344,10 +2344,10 @@
     bedNear() { return !!this.bedAt(); }
     sleep() {
       const p = this.player; if (!this.canAct()) return;
-      if (!this.bedNear()) { this.message('要有床才能睡。六團棉、兩塊木。'); return; }
-      if ((p.fight && !p.fight.away) || p.trial) { this.message(p.fight ? '打著仗，睡不著。' : '試煉還沒完，睡不著。'); SFX.fail(); return; }   // v0.8.8；v0.8.10 戰事掛著、人在地界外睡得著（睡過去的時辰照樣算在外）
-      if (!this.isNight()) { const t0 = this.dayT(); this.message(t0 < DAWN + 0.08 ? '天已經亮了，睡不著。' : '白日不眠。'); return; }
-      if (this.ents.ghostNear(p.x, p.y, 8) && !this.world.lightNear(p.x, p.y, 3)) { this.message('附近有魄，睡不著。床邊三格內點一盞燈，魄就近不了身。'); SFX.fail(); return; }
+      if (!this.bedNear()) { this.message('無床可臥。六團棉、兩塊木。'); return; }
+      if ((p.fight && !p.fight.away) || p.trial) { this.message(p.fight ? '兵戈未息，不得安眠。' : '試煉還沒完，睡不著。'); SFX.fail(); return; }   // v0.8.8；v0.8.10 戰事掛著、人在地界外睡得著（睡過去的時辰照樣算在外）
+      if (!this.isNight()) { const t0 = this.dayT(); this.message(t0 < DAWN + 0.08 ? '天色已明，睡意全無。' : '白日不眠。'); return; }
+      if (this.ents.ghostNear(p.x, p.y, 8) && !this.world.lightNear(p.x, p.y, 3)) { this.message('魄在近旁，難以成眠。床邊三格內點一盞燈，魄就近不了身。'); SFX.fail(); return; }
       const w = this.world, t = this.dayT();
       p.bed = this.bedAt();   // 最近睡過的床（v0.8：囊滿時的要緊東西擱在它旁邊）
       const slept = ((t >= DUSK ? 1 - t : 0) + DAWN - (t >= DUSK ? 0 : t) + 0.01) * DAY;

@@ -1168,7 +1168,7 @@ const result = await page.evaluate(async () => {
     g.buildCraft(); const rrow = [...document.querySelectorAll('#craft-list .recipe')].find(r => r.textContent.indexOf('重磨') >= 0);
     ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && rrow.textContent.indexOf('石子 7/8') >= 0, rrow && rrow.textContent.slice(0, 80));
     g.removeItem('石子', 99); g.addItem('石子', 7); rsw.dur = 3; g.craft('regrind');
-    ok('seven pebbles are not enough for an eight-pebble regrind', rsw.dur === 3 && g.count('石子') === 7 && g.msgText.indexOf('材料不夠') >= 0);
+    ok('seven pebbles are not enough for an eight-pebble regrind', rsw.dur === 3 && g.count('石子') === 7 && g.msgText.indexOf('材料未備') >= 0);
     g.addItem('石鎬', 1); const rpk = tool('石鎬'); rpk.rg = 0; hold('石鎬'); rpk.dur = 3; g.craft('regrind');
     ok('another tool starts at one pebble again', rpk.dur === 40 && g.count('石子') === 6 && rpk.rg === 1);
     g.save(); const svr = JSON.parse(localStorage.getItem('xieyi.save.v5')); const savedSword = (svr.player.tools || []).concat(svr.player.bag || []).find(x => x.n === '石劍');
@@ -1667,7 +1667,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.10: while away the bar stays up and counts — out N／1800, total N／2880, time left', !bbA.classList.contains('hidden') && bbA.classList.contains('away') && /在外 0／1800/.test(bbA.textContent) && /累積 0／2880/.test(bbA.textContent), bbA.textContent);
     w.time += 1500; g.updateStats(0.05); ok('v0.8.10: with less than a day to go it warns once', !!p.fight && /再不回桑林/.test(toasts()));
     w.time += 301; g.updateStats(0.05);
-    ok('v0.8.10: 1800 breaths away in a row — counted as giving up: courage down a fifth, the fight is over', !p.fight && p.cour === 800 && /判負/.test(toasts()) && /連續 1800 息沒回桑林/.test(toasts()), p.cour);
+    ok('v0.8.10: 1800 breaths away in a row — counted as giving up: courage down a fifth, the fight is over', !p.fight && p.cour === 800 && /逾時判負/.test(toasts()) && /連續 1800 息沒回桑林/.test(toasts()), p.cour);
     // 累積在外 2880 息
     reset(); p.jing = ['got']; p.jingFor = '封豨'; p.cour = 1000; enter(); g.bossYes();
     for (let i = 0; i < 2; i++) { out(); w.time += 1000; g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05); }
@@ -1679,7 +1679,7 @@ const result = await page.evaluate(async () => {
     // 經卷認一隻：拿著別隻的經卷進地界，先提醒「貌似取錯經卷了」，按兩次才進得去、算沒取經；認輸了那一卷還在
     reset(); p.xuan = { day: 1 }; p.jing = ['got']; p.jingFor = '修蛇'; p.cour = 1000; enter();
     const wt = document.getElementById('bossask-title').textContent, wa = document.getElementById('bossask-text').textContent;
-    ok('v0.8.10: carrying another boss\'s scroll into 桑林 — 貌似取錯經卷了, it says which scroll you hold, insisting counts as no scroll', /貌似取錯經卷了/.test(wt) && /你手上是修蛇卷/.test(wa) && /算沒取經/.test(wa) && /按兩次/.test(wa), wt);
+    ok('v0.8.10: carrying another boss\'s scroll into 桑林 — 此卷非彼卷 (v0.8.11, was 貌似取錯經卷了), it says which scroll you hold, insisting counts as no scroll', /此卷非彼卷/.test(wt) && /你手上是修蛇卷/.test(wa) && /算沒取經/.test(wa) && /按兩次/.test(wa), wt);
     g.bossYes(); const arm1 = !p.fight; g.bossYes();
     ok('v0.8.10: …two presses to go in; then the layer, the boss to slay first and the question mark — the 修蛇卷 is still held', arm1 && !!p.fight && p.bossBuff === 1 && p.bound === '封豨' && p.jing[0] === 'ask' && p.jingFor === '修蛇');
     g.fleeButton(); g.fleeButton(); ok('v0.8.10: giving up wipes the question mark and the bead goes back to vermilion (the scroll you hold)', !p.fight && p.bossBuff === 0 && p.jing[0] === 'got' && p.jingFor === '修蛇', p.jing);
@@ -1728,7 +1728,7 @@ const result = await page.evaluate(async () => {
     const reset = () => { p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.bossBuff = 0; p.roundPenal = false; p.bound = null; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.trialLockT = 0; p.lockT = 0; p.guardT = 0; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬'); };
     const enter = () => { p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05); };
     reset(); p.xuan = { day: 1 }; enter(); const t1 = document.getElementById('bossask-title').textContent, a1 = document.getElementById('bossask-text').textContent;
-    ok('v0.8.9: without the scroll the window asks 確定要進去？ and says what it costs', /確定要進去/.test(t1) && /加一成/.test(a1) && /只有認輸才取消/.test(a1) && /先斃了封豨/.test(a1), t1);
+    ok('v0.8.9: without the scroll the window asks 此去無經，當真要闖？ (v0.8.11, was 確定要進去？) and says what it costs', /當真要闖/.test(t1) && /加一成/.test(a1) && /只有認輸才取消/.test(a1) && /先斃了封豨/.test(a1), t1);
     g.bossYes(); const armedOnly = !p.fight && !hidden('bossask') && /再按一次/.test(document.getElementById('bossask-yes').textContent);
     ok('v0.8.10: without the scroll, the first 進去 only arms it — it takes two presses', armedOnly && /按兩次/.test(a1));
     g.bossYes(); const h = hog();
@@ -1744,14 +1744,14 @@ const result = await page.evaluate(async () => {
     put(z.x + 99, z.y); g.updateStats(0.05); ok('v0.8.9: going back in the same round adds no second layer', p.bossBuff === 1 && hog() && hog().max === 2750);
     // 走錯地界：別的大魔王打不死（這裡借用：假裝指定的是修蛇）
     p.bound = '修蛇'; const hb = hog(); hb.hp = 0; g.kill(hb);
-    ok('v0.8.9: a boss that is not the one you must slay first locks at one life, with a banner (not taken the scroll, wrong ground)', hb.hp === 1 && E.list.includes(hb) && /走錯了地界/.test(toasts()) && /先斃了修蛇/.test(toasts()), hb.hp);
+    ok('v0.8.9: a boss that is not the one you must slay first locks at one life, with a banner (not taken the scroll, wrong ground)', hb.hp === 1 && E.list.includes(hb) && /誤入他界/.test(toasts()) && /先斃了修蛇/.test(toasts()), hb.hp);
     p.bound = '封豨';
     // 認輸：膽氣減兩成、神兵耐久掉兩成；這一輪的加成取消、問號抹掉；送回地界外
     p.cour = 1000; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; p.tool = 0; g.fleeButton(); g.fleeButton();
     ok('v0.8.9: 認輸 — courage down by a fifth, a god weapon loses a fifth of its durability (199 → 159), the layer and the question mark are gone, back outside the ground', p.cour === 800 && Math.abs(p.tools[0].dur - U.r4(199 - 39.8)) < 1e-6 && p.bossBuff === 0 && !p.roundPenal && !p.bound && !p.jing[0] && !p.fight && p.x === z.x + 103, [p.cour, p.tools[0].dur, p.bossBuff, p.x - z.x]);
     // 取了經再進去：不加；斃之得豨牙，給玄武看
     p.jing[0] = 'got'; p.jingFor = '封豨'; p.inBoss = {}; put(z.x + 99, z.y); g.updateStats(0.05); const a3 = document.getElementById('bossask-text').textContent; g.bossYes();
-    ok('v0.8.9: with the scroll taken there is no question and no layer (one press)', !/確定要進去/.test(a3) && p.bossBuff === 0 && hog().max === 2500);
+    ok('v0.8.9: with the scroll taken there is no question and no layer (one press)', !/當真要闖/.test(a3) && p.bossBuff === 0 && hog().max === 2500);
     g.kill(hog()); ok('v0.8.9: slaying 封豨 gives a 豨牙 that takes no bag slot, kept for 玄武; the bead stays vermilion', p.trophies['封豨'] && p.trophies['封豨'].n === '豨牙' && !g.has('豨牙') && p.jing[0] === 'got' && /豨牙/.test(toasts()), p.trophies);
     g.jingTalk(); const jt2 = document.getElementById('talk-text').textContent; g.talkPick('last');
     ok('v0.8.9: 玄武 looks at the 豨牙 the next time you come', /豨牙/.test(jt2) && p.trophies['封豨'].shown, jt2.slice(0, 60));
@@ -1836,7 +1836,7 @@ const result = await page.evaluate(async () => {
       for (const k of [...w.bags.keys()]) if (!bags0.has(k)) { w.bags.delete(k); w.set(...U.unkey(k), '草'); } put(p0.x, p0.y); }
     // 打著仗不能睡
     { const bt = w.get(p.x + 1, p.y); w.set(p.x + 1, p.y, '床'); p.fight = { id: '封豨' }; g.msgText = ''; g.sleep();
-      ok('v0.8.8: no sleeping in the middle of a boss fight', g.bedNear() && /打著仗，睡不著/.test(g.msgText), g.msgText); p.fight = null; w.set(p.x + 1, p.y, bt); }
+      ok('v0.8.8: no sleeping in the middle of a boss fight', g.bedNear() && /兵戈未息，不得安眠/.test(g.msgText), g.msgText); p.fight = null; w.set(p.x + 1, p.y, bt); }
     // 地界外最後一格存進檔：讀進來按「先不」照樣退得出去；舊存檔沒記到的，走出地界前不再問
     { const z = G.zones(g.seed).find(o => o.id === '封豨'); p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05);
       g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); g.closeBossAsk(); g.load(sv); g.updateStats(0.05);
@@ -1881,7 +1881,7 @@ const result = await page.evaluate(async () => {
     { const s1 = sh(); s1.state = 'chase'; s1.callCD = 0; s1.eatCD = 99; s1.hp = 400; E.list = E.list.filter(o => o.type !== '豬'); E.hogAct(s1, g, p, false, false);
       ok('v0.8.8: its 群豕 are shades too', E.list.filter(o => o.type === '豬').length === 2 && E.list.filter(o => o.type === '豬').every(o => o.shade === '豕影'), E.list.filter(o => o.type === '豬').map(o => o.shade)); }
     const c0 = p.cour; put(xz.x + xz.r + 8, xz.y); g.updateStats(0.05);
-    ok('v0.8.8: walking out of 玄洲 ends the trial — the shade and its boars melt, no penalty', !p.trial && !sh() && !E.list.some(o => o.shade) && /沒取成/.test(toasts()) && p.cour === c0);
+    ok('v0.8.8: walking out of 玄洲 ends the trial — the shade and its boars melt, no penalty', !p.trial && !sh() && !E.list.some(o => o.shade) && /經未取成/.test(toasts()) && p.cour === c0);
     put(xz.x + 2, xz.y); g.jingTalk(); g.talkPick(0); g.talkPick(0); const s2 = sh(); g.kill(s2);
     ok('v0.8.8: slay the shade and the first scroll is yours — the first bead turns vermilion, courage up (v0.8.10: the scroll is 封豨\'s, and it says the 九成 one is still untried)', p.jing[0] === 'got' && p.jingFor === '封豨' && p.scrolls.length === 1 && p.scrolls[0].id === '封豨' && !p.trial && p.cour > c0 && /取得封豨卷/.test(toasts()) && /九成的還沒試過/.test(toasts()), [p.jing, p.cour - c0]);
     g.courSig = ''; g.hudSig = ''; await sleep(150);
@@ -1893,7 +1893,7 @@ const result = await page.evaluate(async () => {
     { const z = G.zones(g.seed).find(o => o.id === '封豨'); p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05);
       const a1 = document.getElementById('bossask-text').textContent; g.bossNo();
       p.jing = []; p.jingFor = null; put(z.x + 99, z.y); g.updateStats(0.05); const a2 = document.getElementById('bossask-text').textContent; g.bossNo();
-      ok('v0.8.8: entering 桑林 with the scroll taken there is no warning; without it, the window asks 確定要進去 (v0.8.9: the bead turns to a question mark)', !/確定要進去/.test(a1) && /還沒向玄武取這一卷經/.test(a2) && /確定要進去/.test(a2) && /問號/.test(a2), a2.slice(-80));
+      ok('v0.8.8: entering 桑林 with the scroll taken there is no warning; without it, the window asks 確定要進去 (v0.8.9: the bead turns to a question mark)', !/當真要闖/.test(a1) && /還沒向玄武取這一卷經/.test(a2) && /當真要闖/.test(a2) && /問號/.test(a2), a2.slice(-80));
       ok('v0.8.10: …and with only the 六成 shade slain, the window reminds you the 九成 one is untried', /九成的還沒試過/.test(a1), a1.slice(-80));
       put(z.x + 99, z.y); g.updateStats(0.05); g.bossYes(); g.bossYes(); const hh = E.list.find(o => o.type === '豨' && !o.shade); g.kill(hh);
       ok('v0.8.8: slay 封豨 without the scroll — the first bead is crossed out, the 玄武偶 grows a level', p.jing[0] === 'miss' && p.puppet === 1 && /打叉/.test(toasts()), [p.jing, p.puppet]);
