@@ -414,15 +414,20 @@ const result = await page.evaluate(async () => {
   face(0, 1); w.set(T().x, T().y, '土'); hold('鼎'); g.pressPlace(); const ding = T();
   ok('a cauldron is crafted and placed, cold until fuelled', w.get(ding.x, ding.y) === '鼎' && !w.stoveLit(ding.x, ding.y));
   g.addItem('木', 1); hold('木'); g.pressPlace();
-  ok('wood fuels the cauldron like a stove', w.stoveLit(ding.x, ding.y));
+  ok('v0.8.14: F facing a 鼎 opens its panel like the stove — nothing is used up; cold, so the pills and the three brews are greyed out', !hidden('ding') && g.dingAt === ding.x + ',' + ding.y && g.count('木') === 1 && /冷/.test(document.getElementById('ding-fire').textContent) && document.querySelectorAll('#ding-pill button[disabled]').length === 2 && document.querySelectorAll('#ding-brew button').length === 3 && document.querySelectorAll('#ding-brew button[disabled]').length === 3, [hidden('ding'), g.dingAt, document.getElementById('ding-fire').textContent]);
+  ok('v0.8.14: …the brew rows say what each needs (熬蜃珠、鑄虎符、煉朱羽, nine pieces, 83%)', ['熬蜃珠', '鑄虎符', '煉朱羽'].every(s => document.getElementById('ding-brew').textContent.indexOf(s) >= 0) && /蜃殘體 0\/9/.test(document.getElementById('ding-brew').textContent) && /83%/.test(document.getElementById('ding-brew').textContent), document.getElementById('ding-brew').textContent);
+  document.querySelector('#ding-fuel button[data-fuel="木"]').click();
+  ok('wood fuels the cauldron like a stove (clicked in the 鼎 panel)', w.stoveLit(ding.x, ding.y) && g.count('木') === 0 && /火旺/.test(document.getElementById('ding-fire').textContent));
+  await press('KeyE', 30); ok('v0.8.14: E closes the 鼎 panel', hidden('ding') && !g.dingAt);
   g.ents.list = g.ents.list.filter(e => e.type !== '蟾'); face(1, 0); w.set(T().x, T().y, '草');
   const td = g.ents.add('蟾', T().x, T().y, { moveT: 99, venom: true }); hold('石劍'); for (let i = 0; i < 3; i++) { p.atkT = 0; g.pressGather(); }
   ok('a venomous toad drops 毒蟾肉', !g.ents.list.includes(td) && g.count('毒蟾肉') === 1, bag());
   g.addItem('蟾蜍肉', 5); p.pillsMade = 0; p.pillsEaten = 0; p.hpMax = 100;
   ok('pill odds: 8%/12% for the first three pills, then 1%/2%', g.pillChance('蟾蜍肉') === 0.08 && g.pillChance('毒蟾肉') === 0.12 && (() => { p.pillsMade = 3; const r = g.pillChance('蟾蜍肉') === 0.01 && g.pillChance('毒蟾肉') === 0.02; p.pillsMade = 0; return r; })());
-  face(0, 1); hold('蟾蜍肉'); const rndP = Math.random; Math.random = () => 0.5; p.sta = 50; g.pressPlace();
+  face(0, 1); hold('蟾蜍肉'); const rndP = Math.random; Math.random = () => 0.5; p.sta = 50; g.pressPlace(); g.dingMake('蟾蜍肉');
   ok('a failed refinement burns the meat', g.count('蟾蜍肉') === 4 && g.count('丹') === 0 && p.pillsMade === 0);
-  Math.random = () => 0.05; g.pressPlace(); Math.random = rndP;
+  await sleep(30); ok('v0.8.14: lit, with 蟾蜍肉 in the bag, the pill button is live and shows the odds', !document.querySelector('#ding-pill button[data-make="蟾蜍肉"]').disabled && /8%/.test(document.getElementById('ding-pill').textContent), document.getElementById('ding-pill').textContent);
+  Math.random = () => 0.05; document.querySelector('#ding-pill button[data-make="蟾蜍肉"]').click(); Math.random = rndP; g.closeDing();
   ok('a successful refinement yields a 丹', g.count('丹') === 1 && p.pillsMade === 1 && g.count('蟾蜍肉') === 3);
   hold('丹'); g.useItem();
   ok('eating a pill raises max hp by 3 (first fifty)', p.hpMax === 103 && p.pillsEaten === 1, p.hpMax);
@@ -1712,7 +1717,7 @@ const result = await page.evaluate(async () => {
     reset();
     // 測試格（這裡把這一局暫時當成測試格；第六到八格開出來的在起始頁那段測）
     { const kb = p.bag, kt = p.tools, ktool = p.tool, kk = p.testKit; p.bag = []; p.tools = []; p.tool = -1; p.testKit = false; g.test = true; g.testKit();
-      ok('v0.8.10 測試格: the pouches are full (32 in the bag, 14 tools), both god weapons are given, courage is ∞', g.slots() === 32 && g.toolSlots() === 14 && p.tools.some(s => s.n === '九閽鳴雷') && p.tools.some(s => s.n === '燭龍焚溟') && g.level() === 99 && !!document.getElementById('testtag'));
+      ok('v0.8.10 測試格: the pouches are full (32 + v0.8.14 的 30 = 62 in the bag, 14 tools), both god weapons are given, courage is ∞', g.slots() === 62 && g.toolSlots() === 14 && p.tools.some(s => s.n === '九閽鳴雷') && p.tools.some(s => s.n === '燭龍焚溟') && g.level() === 99 && !!document.getElementById('testtag'));
       g.addItem('木', 3); g.addItem('木', 2); const wd = p.bag.filter(s => s.n === '木'); g.removeItem('木', 5);
       ok('v0.8.10 測試格: what you gather is ∞ (one stack) and using it takes none', g.count('木') === Infinity && wd.length === 1 && wd[0].inf && g.canAdd('木', 999));
       g.barSig = ''; g.buildBag(); ok('v0.8.10 測試格: the bag shows ∞', /∞/.test(document.getElementById('bagbar').textContent));
@@ -2036,9 +2041,9 @@ const result = await page.evaluate(async () => {
       g.removeItem('精煤', 99); g.removeItem('朱羽', 9); g.removeItem('蠱雕殘體', 99); g.addItem('蠱雕殘體', 9); g.addItem('精煤', 1);
       await until(() => { g.msgUntil = 0; hold('蠱雕殘體'); return /煉朱羽/.test(document.getElementById('msg').textContent); }, 1500);
       ok('v0.8.6: facing a lit 鼎 with 蠱雕殘體 in hand, the hint says what a 朱羽 needs', /煉朱羽（殘體 9\/9、精煤 1\/1、火蝕 1\/1，83%）/.test(document.getElementById('msg').textContent), document.getElementById('msg').textContent);
-      U.trueRand = () => 0.9; hold('蠱雕殘體'); g.pressPlace();
+      U.trueRand = () => 0.9; hold('蠱雕殘體'); g.pressPlace(); g.dingMake('蠱雕殘體'); g.closeDing();
       ok('v0.8.6: a failed 朱羽 burns the coal and the 火蝕; the nine pieces come back', cnt() === '9/0/0/0' && /燒掉/.test(g.msgText), cnt());
-      g.addItem('精煤', 1); g.addItem('火蝕', 1); U.trueRand = () => 0.5; hold('蠱雕殘體'); p.sta = 100; g.pressPlace(); U.trueRand = tr;
+      g.addItem('精煤', 1); g.addItem('火蝕', 1); U.trueRand = () => 0.5; hold('蠱雕殘體'); p.sta = 100; g.pressPlace(); g.dingMake('蠱雕殘體'); g.closeDing(); U.trueRand = tr;
       ok('v0.8.6: a good one (83%) makes a 朱羽', cnt() === '0/0/0/1' && /煉成一根朱羽/.test(toasts()), cnt());
       w.set(kx, ky, w.base(kx, ky)); }
     // 朱雀：丹穴四十格內現身；沒帶朱羽就飛開；帶著朱羽兩格內按 E 求教
@@ -2093,13 +2098,13 @@ const result = await page.evaluate(async () => {
     // 虎符：九塊、鐵三、鎢鋼一，火旺的鼎；八成三成
     { const tr = U.trueRand, kx = p.x + 1, ky = p.y, cnt = () => [g.count('鑿齒殘體'), g.count('鐵'), g.count('鎢鋼'), g.count('虎符')].join('/');
       w.set(kx, ky, '鼎'); w.addFuel(kx, ky, 300); face(1, 0); p.sta = 100;
-      g.removeItem('鐵', 99); g.removeItem('鎢鋼', 99); g.removeItem('虎符', 9); g.removeItem('鑿齒殘體', 99); g.addItem('鑿齒殘體', 9); g.addItem('鐵', 3); hold('鑿齒殘體'); g.pressPlace();
+      g.removeItem('鐵', 99); g.removeItem('鎢鋼', 99); g.removeItem('虎符', 9); g.removeItem('鑿齒殘體', 99); g.addItem('鑿齒殘體', 9); g.addItem('鐵', 3); hold('鑿齒殘體'); g.pressPlace(); g.dingMake('鑿齒殘體'); g.closeDing();
       ok('v0.8.5: without the 鎢鋼 nothing is used up', cnt() === '9/3/0/0' && /鎢鋼/.test(g.msgText), [cnt(), g.msgText]);
       g.addItem('鎢鋼', 1); await until(() => { g.msgUntil = 0; return /鑄虎符/.test(document.getElementById('msg').textContent); }, 1500); const hint = document.getElementById('msg').textContent;   // 雨停之類的訊息可能剛好蓋過去：等提示列換回來
       ok('v0.8.5: facing a lit 鼎 with 鑿齒殘體 in hand, the hint says what a 虎符 needs', /鑄虎符（殘體 9\/9、鐵 3\/3、鎢鋼 1\/1，83%）/.test(hint), hint);
-      U.trueRand = () => 0.9; hold('鑿齒殘體'); g.pressPlace();
+      U.trueRand = () => 0.9; hold('鑿齒殘體'); g.pressPlace(); g.dingMake('鑿齒殘體'); g.closeDing();
       ok('v0.8.5: a failed casting melts the iron and 鎢鋼; the nine pieces come back', cnt() === '9/0/0/0' && /熔掉/.test(g.msgText), cnt());
-      g.addItem('鐵', 3); g.addItem('鎢鋼', 1); U.trueRand = () => 0.5; hold('鑿齒殘體'); p.sta = 100; g.pressPlace(); U.trueRand = tr;
+      g.addItem('鐵', 3); g.addItem('鎢鋼', 1); U.trueRand = () => 0.5; hold('鑿齒殘體'); p.sta = 100; g.pressPlace(); g.dingMake('鑿齒殘體'); g.closeDing(); U.trueRand = tr;
       ok('v0.8.5: a good casting (83%) makes one 虎符', cnt() === '0/0/0/1' && /鑄成一枚虎符/.test(toasts()), cnt());
       w.set(kx, ky, w.base(kx, ky)); }
     // 白虎：虎嶺四十格內現身；沒帶虎符走近六格就嘯（震）；求教得抗震、虎魄
@@ -2258,17 +2263,17 @@ const result = await page.evaluate(async () => {
     { const tr = U.trueRand, kx = p0.x + 1, ky = p0.y, cnt = () => [g.count('蜃殘體'), g.count('海水瓶'), g.count('蜃珠')].join('/');
       w.set(kx, ky, '鼎'); w.addFuel(kx, ky, 300); face(1, 0); p.sta = 100;
       const jar = () => g.count('淡水瓶') + ':' + g.count('玻璃瓶');
-      g.removeItem('海水瓶', 99); g.removeItem('淡水瓶', 99); g.removeItem('玻璃瓶', 99); g.removeItem('蜃殘體', 99); g.addItem('蜃殘體', 9); g.addItem('海水瓶', 3); hold('蜃殘體'); g.pressPlace();
+      g.removeItem('海水瓶', 99); g.removeItem('淡水瓶', 99); g.removeItem('玻璃瓶', 99); g.removeItem('蜃殘體', 99); g.addItem('蜃殘體', 9); g.addItem('海水瓶', 3); hold('蜃殘體'); g.pressPlace(); g.dingMake('蜃殘體'); g.closeDing();
       ok('v0.8.2: without the bottle of fresh water (熬 has four dots: three brine, one fresh) nothing is used up', cnt() === '9/3/0' && /淡水瓶/.test(g.msgText), [cnt(), g.msgText]);
-      g.removeItem('蜃殘體', 1); g.addItem('淡水瓶', 1); hold('蜃殘體'); g.pressPlace();
+      g.removeItem('蜃殘體', 1); g.addItem('淡水瓶', 1); hold('蜃殘體'); g.pressPlace(); g.dingMake('蜃殘體'); g.closeDing();
       ok('v0.8.1: eight shards are not enough — nothing is used up', cnt() === '8/3/0' && jar() === '1:0' && /9/.test(g.msgText), [cnt(), g.msgText]);
       g.msgUntil = 0; await sleep(80); const hint = document.getElementById('msg').textContent;
       ok('v0.8.2: facing a lit 鼎 with shards in hand, the hint says what brewing needs and the odds', /熬蜃珠（殘體 8\/9、海水瓶 3\/3、淡水瓶 1\/1，83%）/.test(hint), hint);
-      g.addItem('蜃殘體', 2); hold('蜃殘體'); U.trueRand = () => 0.9; g.pressPlace();
+      g.addItem('蜃殘體', 2); hold('蜃殘體'); U.trueRand = () => 0.9; g.pressPlace(); g.dingMake('蜃殘體'); g.closeDing();
       ok('v0.8.2: a failed brew (17%) blows up — all four bottles are gone, the nine shards come back on normal', cnt() === '10/0/0' && jar() === '0:0' && /炸/.test(g.msgText), [cnt(), jar()]);
-      const dk = g.diff; g.diff = XIEYI.DIFF.hard; g.addItem('海水瓶', 3); g.addItem('淡水瓶', 1); hold('蜃殘體'); p.sta = 100; g.pressPlace(); g.diff = dk;
+      const dk = g.diff; g.diff = XIEYI.DIFF.hard; g.addItem('海水瓶', 3); g.addItem('淡水瓶', 1); hold('蜃殘體'); p.sta = 100; g.pressPlace(); g.dingMake('蜃殘體'); g.closeDing(); g.diff = dk;
       ok('v0.8.1: on hard a failed brew gives back only eight', cnt() === '9/0/0', cnt());
-      g.addItem('海水瓶', 3); g.addItem('淡水瓶', 1); hold('蜃殘體'); p.sta = 100; U.trueRand = () => 0.5; g.pressPlace(); U.trueRand = tr;
+      g.addItem('海水瓶', 3); g.addItem('淡水瓶', 1); hold('蜃殘體'); p.sta = 100; U.trueRand = () => 0.5; g.pressPlace(); g.dingMake('蜃殘體'); g.closeDing(); U.trueRand = tr;
       ok('v0.8.2: a successful brew (83%) turns nine shards and four bottles of water into one 蜃珠 and gives the four empty bottles back', cnt() === '0/0/1' && jar() === '0:4' && /熬成一顆蜃珠/.test(toasts()), [cnt(), jar()]);
       g.removeItem('玻璃瓶', 9);
       w.set(kx, ky, w.base(kx, ky)); g.removeItem('蜃珠', 9); }
@@ -2592,7 +2597,7 @@ try {
       await page.click('.save-card[data-slot="6"] .save-no'); await page.fill('#seed', '66'); await page.click('#btn-new'); await started();
       const t6 = await page.evaluate(() => { const g = XIEYI.game, p = g.player; g.addItem('木', 2); const r = { test: g.test, slot: g.slot, slots: g.slots(), tools: g.toolSlots(), gods: p.tools.map(s => s.n).join(','), lv: g.level(), inf: g.count('木') === Infinity, tag: !!document.getElementById('testtag') };
         g.togglePause(); r.toNormal = document.querySelector('.saveas-slot[data-slot="1"]').disabled; r.toTest = document.querySelector('.saveas-slot[data-slot="7"]').disabled; g.togglePause(); g.save(); return r; });
-      ok2('v0.8.10 測試服: 落筆 in slot 6 starts a test game — 32 bag slots, 14 tools, both god weapons, courage ∞, gathered wood ∞, the corner tag', t6.test && t6.slot === 6 && t6.slots === 32 && t6.tools === 14 && /九閽鳴雷/.test(t6.gods) && /燭龍焚溟/.test(t6.gods) && t6.lv === 99 && t6.inf && t6.tag, t6);
+      ok2('v0.8.10 測試服: 落筆 in slot 6 starts a test game — 62 bag slots (v0.8.14: 32 + 30), 14 tools, both god weapons, courage ∞, gathered wood ∞, the corner tag', t6.test && t6.slot === 6 && t6.slots === 62 && t6.tools === 14 && /九閽鳴雷/.test(t6.gods) && /燭龍焚溟/.test(t6.gods) && t6.lv === 99 && t6.inf && t6.tag, t6);
       ok2('v0.8.10 測試服: a test game cannot be saved into a normal slot (only into 6–8)', t6.toNormal === true && t6.toTest === false, t6);
       await page.goto(base, { waitUntil: 'load' });
       ok2('v0.8.10 測試服: its card reads 膽氣第 ∞ 重', /膽氣第 ∞ 重/.test(await page.$eval('.save-card[data-slot="6"]', c => c.textContent)));
