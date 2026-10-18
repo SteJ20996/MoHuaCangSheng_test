@@ -68,7 +68,7 @@
     '焱': { s: 12, walk: 0, kind: 'fire', light: 4.5, ink: INK.red, flavor: '三火為焱，萬物焦土。' },
     // —— 造物（從囊中放到地上）
     '灶': { s: 7, walk: 0, kind: 'object', ink: INK.red, yield: { '灶': 1 }, time: 1.0, place: true, flavor: '六石為灶。面向灶按 F 開灶：添柴、烤魚肉、燒瓶、蒸餾、煉鐵煉鎢鋼，都在灶裡做。灶裡有四格柴架，存著的柴點一下就燒；火最多存九百九十九息。' },
-    '鼎': { s: 13, walk: 0, kind: 'object', ink: INK.red, yield: { '鼎': 1 }, time: 1.5, place: true, flavor: '煉丹的鼎。面向它按 F 開鼎：添柴旺火，煉丹、熬蜃珠、鑄虎符、煉朱羽都在裡面點。煉丹前三顆無毒肉 8%、有毒肉 12%，第四顆起 1%、2%，真隨機。' },
+    '鼎': { s: 13, walk: 0, kind: 'object', ink: INK.red, yield: { '鼎': 1 }, time: 1.5, place: true, flavor: '煉丹的鼎。面向它按 F 開鼎：添柴旺火（也有四格柴架），煉丹、熬蜃珠、鑄虎符、煉朱羽都在裡面點。煉丹前三顆無毒肉 8%、有毒肉 12%，第四顆起 1%、2%，真隨機。' },
     '磚': { s: 16, walk: 0, kind: 'object', ink: INK.brick, opaque: true, yield: { '磚': 1 }, time: 4.0, fast: '鎬', place: true, flavor: '二土一草成磚。獸不得過；魄能穿。擋光也擋眼：屋裡的燈照不出去，獸也看不見屋裡，只能循著氣味找，找得到的距離打七折。鎬拆之快；惹惱的野牛撞兩下就成了「墟」，再兩下就塌。' },
     '窗': { s: 12, walk: 0, kind: 'object', ink: INK.brown, yield: { '窗': 1 }, time: 1.5, place: true, flavor: '木格糊麻布的窗。跟磚一樣擋獸、圍得成屋，卻不擋光：屋裡的燈照得出去，獸也看得見屋裡的你。窗數是屋內面積的九分之一、七分之一、五分之一以上，睡一覺愜意多回 5%、12%、20%，之後一整天愜意也回得快 5%。只有磚一半的結實：野牛撞一下就變色，再一下就碎。' },
     '床': { s: 7, walk: 0, kind: 'object', ink: INK.brown, yield: { '床': 1 }, time: 1.0, place: true, flavor: '六團棉、兩塊木。夜裡面向它按 R，一覺到天明。' },

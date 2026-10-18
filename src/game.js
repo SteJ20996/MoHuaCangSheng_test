@@ -588,7 +588,7 @@
         p.swimT -= dt * (p.azure ? SWIM_AZURE : 1);   // 青龍教的水性：倒數慢四分之一（v0.8.2）
         if (p.swimT <= 0 && this.has('木板')) { this.removeItem('木板', 1); p.swimT += PLANK_SWIM; this.buildBag(); this.message('抱住一塊木板，多撐 ' + PLANK_SWIM + ' 息。' + (this.has('木板') ? '還有 ' + this.count('木板') + ' 塊。' : '最後一塊了。')); }
         this.tickDeploy(dt);
-        if (p.swimming && p.swimT <= 0) { p.hp = 0; this.die('溺'); return; }
+        if (p.swimming && p.swimT <= 0) { p.hp = 0; this.die('溺'); if (!p.dead) this.trialTick(dt); return; }   // 玄武鎖著命時溺不死，但鎖照樣倒數（v0.8.15 自查）
       }
       if (tile === '沼' && !p.sailing) {           // 陷在沼裡：力不回反掉、身子發冷；力耗光就跟累倒一樣掉命
         p.sta = Math.max(0, p.sta - BOG_STA * dt); p.warm = Math.max(0, p.warm - BOG_WARM * dt);
@@ -874,7 +874,7 @@
       else { p.inBoss[id] = true; this.message('暫且按下。走出地界前不再問；要打，走出去再進來。'); }   // 舊存檔讀進來就在地界裡、不知道從哪進來的
     }
     startFight(id) {
-      const p = this.player, b = BOSSES[id]; p.fight = { id, solo: true, locked: false, guarded: false, at: U.r4(this.world.time) }; p.lockT = 0; p.guardT = 0;
+      const p = this.player, b = BOSSES[id]; p.fight = { id, solo: true, locked: false, guarded: false, at: U.r4(this.world.time), clock: 1 }; p.lockT = 0; p.guardT = 0;
       this.spawnBoss(p.fight); this.bossSig = '';
       this.toast(b.zone, '你走進了' + b.place + '。地在抖，林子深處有東西在刨土。' + b.line + (p.bossBuff ? '牠帶著 +' + Math.round(p.bossBuff * BUFF_STEP * 100) + '% 的加成。' : ''), 8000); SFX.beast(b.glyph);
     }
@@ -1187,7 +1187,7 @@
     // ---------- 拆人造的東西先問一聲（磚、門、床、燈、灶、鼎、櫃、橋、魚梁、漁網、稻草人） ----------
     askTake(t, ch, onYes) {
       const w = this.world, k = U.key(t.x, t.y);
-      const why = { '櫃': () => { const n = (w.chests.get(k) || []).length; return n ? '裡面 ' + n + ' 樣東西會跟著櫃一起回到囊裡。' : '櫃是空的。'; }, '偶': () => '拆下重放要重計日數。', '燈': () => '夜裡就少一盞光，魄也近得來。', '床': () => '沒有床，夜裡就睡不成。', '門': () => '磚圈開了口，獸就進得來。', '磚': () => '磚圈開了口，獸就進得來。', '窗': () => '窗拆了就是個缺口，獸進得來。', '灶': () => { const n = (w.shelves.get(k) || []).length; return '灶火會熄，添過的柴不退。' + (n ? '柴架上 ' + n + ' 格柴跟著灶回到囊裡，重放還在。' : ''); }, '鼎': () => '鼎下的火會熄，添過的柴不退。', '橋': () => '橋拆了，這段水就過不去。', '漁': () => '魚梁拆了，魚就不來了。' };
+      const why = { '櫃': () => { const n = (w.chests.get(k) || []).length; return n ? '裡面 ' + n + ' 樣東西會跟著櫃一起回到囊裡。' : '櫃是空的。'; }, '偶': () => '拆下重放要重計日數。', '燈': () => '夜裡就少一盞光，魄也近得來。', '床': () => '沒有床，夜裡就睡不成。', '門': () => '磚圈開了口，獸就進得來。', '磚': () => '磚圈開了口，獸就進得來。', '窗': () => '窗拆了就是個缺口，獸進得來。', '灶': () => { const n = (w.shelves.get(k) || []).length; return '灶火會熄，添過的柴不退。' + (n ? '柴架上 ' + n + ' 格柴跟著灶回到囊裡，重放還在。' : ''); }, '鼎': () => { const n = (w.shelves.get(k) || []).length; return '鼎下的火會熄，添過的柴不退。' + (n ? '柴架上 ' + n + ' 格柴跟著鼎回到囊裡，重放還在。' : ''); }, '橋': () => '橋拆了，這段水就過不去。', '漁': () => '魚梁拆了，魚就不來了。' };
       const name = DB[ch] && DB[ch].net ? (DB[ch].net === 1 ? '漁網' : DB[ch].net === 2 ? '中漁網' : '大漁網') : ch;
       this.takeAsk = { x: t.x, y: t.y, ch, onYes }; this.paused = true; this.keys.clear(); this.action = null;
       $('takeask-text').innerHTML = '面前是自己放的「<b>' + name + '</b>」。' + (why[ch] ? why[ch]() : (DB[ch] && DB[ch].net ? '空網收回來就是一張網。' : '拆下來會回到囊裡。')) + '<br>真的拆？';
@@ -1234,22 +1234,32 @@
       const room = this.world.stoveRoom(t.x, t.y); if (sec <= room) return true;
       this.message('火還能燒 ' + Math.round(this.world.stoveFuel(t.x, t.y)) + ' 息，再添這個（+' + sec + '）就過了上限 ' + this.world.stoveCap + ' 息，等燒一會兒再添。'); SFX.fail(); return false;
     }
-    // 柴架（v0.5.1）：灶裡四格，每格一種燃料、最多一疊；「存」把囊裡那種燃料搬上去，點柴架上的格子就燒一個
+    // 柴架（v0.5.1）：灶裡四格，每格一種燃料、最多一疊；「存」把囊裡那種燃料搬上去，點柴架上的格子就燒一個。v0.8.15 鼎也有（使用者定），灶鼎共用 shelfStore()／shelfBurn()
     shelfable(name) { return !!FUEL[name]; }
-    stoveStore(name) {
-      if (!this.stoveAt || !this.shelfable(name)) return false;
-      const t = this.stovePos(), shelf = this.world.shelf(t.x, t.y); let left = this.count(name), put = 0;
+    stoveStore(name) { return this.stoveAt ? this.shelfStore(this.stovePos(), name) : false; }
+    stoveBurnShelf(i) { return this.stoveAt ? this.shelfBurn(this.stovePos(), i) : false; }
+    shelfStore(t, name) {
+      if (!this.shelfable(name)) return false;
+      const shelf = this.world.shelf(t.x, t.y); let left = this.count(name), put = 0;
       for (const s of shelf) if (s.n === name && left > 0) { const k = Math.min(left, STACK - s.c); s.c += k; left -= k; put += k; }
       while (left > 0 && shelf.length < this.world.shelfSlots) { const k = Math.min(left, STACK); shelf.push({ n: name, c: k }); left -= k; put += k; }
       if (!put) { this.message('柴架四格都滿了。'); SFX.fail(); return false; }
-      this.removeItem(name, put); this.message('「' + name + '」×' + put + ' 擺上柴架' + (left ? '，還有 ' + left + ' 個放不下' : '') + '。點柴架上的格子就燒一個。'); SFX.write(); this.buildBag(); this.buildStove(); return true;
+      this.removeItem(name, put); this.message('「' + name + '」×' + put + ' 擺上柴架' + (left ? '，還有 ' + num(left) + ' 個放不下' : '') + '。點柴架上的格子就燒一個。'); SFX.write(); this.buildBag(); this.rebuildFire(); return true;
     }
-    stoveBurnShelf(i) {
-      if (!this.stoveAt) return false;
-      const t = this.stovePos(), w = this.world, shelf = w.shelf(t.x, t.y), s = shelf[i]; if (!s) return false;
+    shelfBurn(t, i) {
+      const w = this.world, shelf = w.shelf(t.x, t.y), s = shelf[i]; if (!s) return false;
       const sec = this.fuelOf(s.n); if (!this.fuelFits(t, sec)) return false;
       w.addFuel(t.x, t.y, sec); s.c--; if (s.c <= 0) shelf.splice(i, 1);
-      this.message('從柴架上添了「' + s.n + '」。灶火還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.buildStove(); return true;
+      this.message('從柴架上添了「' + s.n + '」。' + (w.get(t.x, t.y) === '鼎' ? '鼎下的火' : '灶火') + '還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.rebuildFire(); return true;
+    }
+    rebuildFire() { if (this.stoveAt) this.buildStove(); if (this.dingAt) this.buildDing(); }
+    shelfRows(t, shelfId, fuelId) {   // 柴架四格與囊裡能燒的（灶、鼎的界面共用）
+      const w = this.world, shelf = w.shelf(t.x, t.y); let html = '';
+      for (let i = 0; i < w.shelfSlots; i++) { const s = shelf[i]; html += s ? '<button class="shelfslot" data-shelf="' + i + '"><span class="ch">' + s.n + '</span> ×' + s.c + ' <small>燒一個 +' + this.fuelOf(s.n) + ' 息</small></button>' : '<span class="shelfslot empty">空</span>'; }
+      $(shelfId).innerHTML = html;
+      const fuels = [];
+      for (const s of this.player.bag) { const sec = this.fuelOf(s.n); if (sec && !fuels.some(f => f.n === s.n)) fuels.push({ n: s.n, c: this.count(s.n), sec }); }
+      $(fuelId).innerHTML = fuels.length ? fuels.map(f => '<span class="fuelpair"><button class="ghost" data-fuel="' + f.n + '"><span class="ch">' + f.n + '</span> ×' + num(f.c) + ' <small>+' + f.sec + ' 息</small></button>' + (this.shelfable(f.n) ? '<button class="ghost small" data-store="' + f.n + '" title="整疊擺上柴架">存</button>' : '') + '</span>').join('') : '<span class="dim">囊裡沒有能燒的東西（木、煤、精煤……）。</span>';
     }
     stoveCook(name) {
       if (!this.stoveAt) return false;
@@ -1271,12 +1281,7 @@
       if (!this.stoveAt) return;
       const t = this.stovePos(), w = this.world, lit = w.stoveLit(t.x, t.y);
       $('stove-fire').innerHTML = (lit ? '<i class="fire">火旺，還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>' : '<i>灶是冷的，先添柴</i>') + ' <small class="dim">（最多存 ' + w.stoveCap + ' 息）</small>';
-      const shelf = w.shelf(t.x, t.y); let shelfHtml = '';
-      for (let i = 0; i < w.shelfSlots; i++) { const s = shelf[i]; shelfHtml += s ? '<button class="shelfslot" data-shelf="' + i + '"><span class="ch">' + s.n + '</span> ×' + s.c + ' <small>燒一個 +' + this.fuelOf(s.n) + ' 息</small></button>' : '<span class="shelfslot empty">空</span>'; }
-      $('stove-shelf').innerHTML = shelfHtml;
-      const fuels = [];
-      for (const s of this.player.bag) { const sec = this.fuelOf(s.n); if (sec && !fuels.some(f => f.n === s.n)) fuels.push({ n: s.n, c: this.count(s.n), sec }); }
-      $('stove-fuel').innerHTML = fuels.length ? fuels.map(f => '<span class="fuelpair"><button class="ghost" data-fuel="' + f.n + '"><span class="ch">' + f.n + '</span> ×' + num(f.c) + ' <small>+' + f.sec + ' 息</small></button>' + (this.shelfable(f.n) ? '<button class="ghost small" data-store="' + f.n + '" title="整疊擺上柴架">存</button>' : '') + '</span>').join('') : '<span class="dim">囊裡沒有能燒的東西（木、煤、精煤……）。</span>';
+      this.shelfRows(t, 'stove-shelf', 'stove-fuel');
       const cooks = [];
       for (const n in G.COOK) { const c = this.count(n); if (c > 0) cooks.push({ n, c, ck: G.COOK[n] }); }
       const needText = (n, ck) => n + (ck.n > 1 ? ' ×' + ck.n : '') + Object.keys(ck.extra || {}).map(m => ' + ' + m + ' ×' + ck.extra[m]).join('');
@@ -1303,6 +1308,8 @@
     openDing(t) { this.dingAt = U.key(t.x, t.y); $('ding').classList.remove('hidden'); this.keys.clear(); this.action = null; this.dingSig = ''; this.buildDing(); }
     closeDing() { $('ding').classList.add('hidden'); this.dingAt = null; }
     dingPos() { const [x, y] = U.unkey(this.dingAt); return { x, y }; }
+    dingStore(name) { return this.dingAt ? this.shelfStore(this.dingPos(), name) : false; }   // 鼎的柴架（v0.8.15）
+    dingBurnShelf(i) { return this.dingAt ? this.shelfBurn(this.dingPos(), i) : false; }
     dingFuel(name) {      // 跟灶同一張燃料表、同一個上限
       if (!this.dingAt) return false;
       const t = this.dingPos(), w = this.world, sec = this.fuelOf(name);
@@ -1330,13 +1337,12 @@
       if (!this.dingAt) return;
       const t = this.dingPos(), w = this.world, lit = w.stoveLit(t.x, t.y), p = this.player, pct = (v) => (this.test ? 100 : Math.round(v * 100)) + '%';
       $('ding-fire').innerHTML = (lit ? '<i class="fire">火旺，還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>' : '<i>鼎冷火熄，先添柴</i>') + ' <small class="dim">（最多存 ' + w.stoveCap + ' 息）</small>';
-      const fuels = [];
-      for (const s of p.bag) { const sec = this.fuelOf(s.n); if (sec && !fuels.some(f => f.n === s.n)) fuels.push({ n: s.n, c: this.count(s.n), sec }); }
-      $('ding-fuel').innerHTML = fuels.length ? fuels.map(f => '<button class="ghost" data-fuel="' + f.n + '"><span class="ch">' + f.n + '</span> ×' + num(f.c) + ' <small>+' + f.sec + ' 息</small></button>').join('') : '<span class="dim">囊裡沒有能燒的東西（木、煤、精煤……）。</span>';
+      this.shelfRows(t, 'ding-shelf', 'ding-fuel');
       $('ding-pillnote').textContent = '已煉 ' + p.pillsMade + ' 顆' + (p.pillsMade < 3 ? '；前三顆無毒肉 8%、有毒肉 12%，第四顆起 1%、2%' : '；第四顆起無毒肉 1%、有毒肉 2%') + '；耗力 3';
       $('ding-pill').innerHTML = ['蟾蜍肉', '毒蟾肉'].map(n => { const c = this.count(n); return '<button data-make="' + n + '"' + (lit && c > 0 ? '' : ' disabled') + '><span class="ch">' + n + '</span> ×' + num(c) + ' <small>煉丹：一塊 → 丹（這次 ' + pct(this.pillChance(n)) + '）</small></button>'; }).join('');
       $('ding-brew').innerHTML = this.dingRows().map(r => '<button data-make="' + r.key + '"' + (lit && r.ok ? '' : ' disabled') + '><span class="ch">' + r.title + '</span> <small>' + r.needs.map(x => '<span' + (x.c >= x.k ? '' : ' class="lack"') + '>' + x.n + ' ' + num(x.c) + '/' + x.k + '</span>').join('、') + '，' + pct(r.odds) + '，耗力 ' + r.sta + '</small></button>').join('');
-      $('ding-fuel').querySelectorAll('button').forEach(b => b.addEventListener('click', () => this.dingFuel(b.dataset.fuel)));
+      $('ding-fuel').querySelectorAll('button').forEach(b => b.addEventListener('click', () => b.dataset.store ? this.dingStore(b.dataset.store) : this.dingFuel(b.dataset.fuel)));
+      $('ding-shelf').querySelectorAll('button').forEach(b => b.addEventListener('click', () => this.dingBurnShelf(+b.dataset.shelf)));
       $('ding').querySelectorAll('button[data-make]').forEach(b => b.addEventListener('click', () => this.dingMake(b.dataset.make)));
     }
     tickDing() {          // 界面開著時：鼎被拆了或人走開了就關；火滅了或囊變了就重畫；剩幾息每息更新
@@ -1420,7 +1426,7 @@
       if (n === '油脂') return this.oilRoom() >= c;
       if (this.infOk(n)) return bag.some(s => s.n === n && s.dur === undefined && !s.store) || used < this.slots();   // 測試格：有一疊就收得下
       if (it && (it.dur || it.single)) return Math.max(0, c - (it.dur ? this.toolSlots() - this.player.tools.length : 0)) * this.spanOf(n) + used <= this.slots();
-      for (const s of bag) if (s.n === n && s.dur === undefined && s.c < STACK) c -= Math.min(c, STACK - s.c);
+      for (const s of bag) if (s.n === n && s.dur === undefined && !s.store && s.c < STACK) c -= Math.min(c, STACK - s.c);   // 裝著東西的櫃、灶、鼎自成一格，不算空位（跟 addItem 一致；v0.8.15 自查）
       return c <= 0 || used + Math.ceil(c / STACK) <= this.slots();
     }
     swapOk(from, to) { if (this.canAdd(to, 1)) return true; const ss = this.player.bag.filter(x => x.n === from); return ss.length === 1 && ss[0].c === 1; }   // 用掉一個 from 換一個 to 放不放得下（v0.8.8）
@@ -1772,7 +1778,7 @@
       if (!d.yield) { if (!silent) this.message(ch === '白' ? '白紙上無物可取。' : '「' + ch + '」取不走。'); return; }
       if (d.need && tool !== d.need) { if (!silent) this.message('「' + ch + '」要用' + G.TOOL_NAMES[d.need] + '。'); return; }
       for (const n in d.yield) if (!this.canAdd(n, d.yield[n])) { if (!silent) this.message('囊已滿。'); return; }
-      if (ch === '灶' && (w.shelves.get(U.key(t.x, t.y)) || []).length && this.bagUsed() >= this.slots()) { if (!silent) this.message('灶的柴架上還有柴，要一格空的才拆得下。'); return; }
+      if ((ch === '灶' || ch === '鼎') && (w.shelves.get(U.key(t.x, t.y)) || []).length && this.bagUsed() >= this.slots()) { if (!silent) this.message(ch + '的柴架上還有柴，要一格空的才拆得下。'); return; }
       if (p.sta < 1) { if (!silent) this.message('力有未逮，且歇一歇。'); return; }
       if (d.kind === 'object' && d.place && !this.takeOk) { this.askTake(t, ch, () => this.confirmed(() => this.pressGather(false))); return; }   // 人造的東西：拆之前問一聲
       let time = d.time;
@@ -1790,14 +1796,14 @@
     }
     finishGather(a) {
       const w = this.world, p = this.player, d = DB[a.ch];
-      const shelf = a.ch === '灶' ? (w.shelves.get(U.key(a.x, a.y)) || []).slice() : null;   // 灶的柴架：拆下來記在囊裡那個灶上
+      const shelf = a.ch === '灶' || a.ch === '鼎' ? (w.shelves.get(U.key(a.x, a.y)) || []).slice() : null;   // 灶、鼎（v0.8.15）的柴架：拆下來記在囊裡那個灶、鼎上
       const under = w.base(a.x, a.y), onWater = d.onWater && (DB[under].kind === 'water' || under === '灘');
       const to = onWater ? under : (d.to || '白');                       // 拆回橋、魚梁：底下原本是水或灘就還原，不會憑空多出陸地
       w.set(a.x, a.y, to); w.extinguish(a.x, a.y);
       if (d.regrow) w.schedule(a.x, a.y, to, a.ch, d.regrow);         // 草木會長回來
       if (a.ch === '鐵') w.addOre(a.x, a.y);                          // 鐵礦七到十日後在原地長回來（v0.6.10）
       let got = [];
-      for (const n in d.yield) { if (shelf && shelf.length && n === '灶') this.addItem('灶', 1, { store: shelf }); else this.addItem(n, d.yield[n]); got.push(n + (d.yield[n] > 1 ? '×' + d.yield[n] : '')); }
+      for (const n in d.yield) { if (shelf && shelf.length && n === a.ch) this.addItem(n, 1, { store: shelf }); else this.addItem(n, d.yield[n]); got.push(n + (d.yield[n] > 1 ? '×' + d.yield[n] : '')); }
       if (d.bonus) for (const n in d.bonus) if ((d.trueBonus ? U.trueRand() : Math.random()) < d.bonus[n]) { const at = this.giveNear(n, 1); got.push(n); if (at) this.message('囊滿了，' + n + '用小囊包著擱在' + at.where + '。'); }   // 鐵礦脈出鎢礦是真隨機（v0.6.3）
       if (a.useTool && '石山磊岩'.indexOf(a.ch) >= 0 && U.trueRand() < FLINT_P) { const at = this.giveNear('燧石', 1); got.push('燧石'); if (at) this.message('囊滿了，燧石用小囊包著擱在' + at.where + '。'); }   // 鑿石頭偶爾鑿出燧石（v0.8.6，真隨機）
       if (a.useTool) this.wearTool();
@@ -2012,8 +2018,9 @@
       const p = this.player, w = this.world, s = this.held();
       if (!this.canAct()) return;
       if (p.swimming && s && ITEMS[s.n] && ITEMS[s.n].ship) { this.startDeploy(s.n); return; }   // 落水了：放船下水（v0.8.3）
+      // v0.8.15 使用者定：面前是灶、鼎，不管手上拿什麼都先用它（開界面）；轉開、走遠了不正面對著，F 才處理手上的東西
       { const t0 = this.facing(); if (w.get(t0.x, t0.y) === '灶' && !p.sailing && !p.swimming) { this.openStove(t0); return; } }   // 灶：開界面，在裡面添柴、烤、燒、煉
-      { const t0 = this.facing(), it0 = (s && ITEMS[s.n]) || {}; if (w.get(t0.x, t0.y) === '鼎' && !p.sailing && !p.swimming && !it0.slot && !(it0.tool && it0.dur)) { this.openDing(t0); return; } }   // 鼎：開界面，在裡面添柴、煉丹、熬、鑄、煉（v0.8.14）；拿著衣甲、有耐久的工具照舊穿上、移進具欄（跟提示列一致）
+      { const t0 = this.facing(); if (w.get(t0.x, t0.y) === '鼎' && !p.sailing && !p.swimming) { this.openDing(t0); return; } }   // 鼎：開界面，在裡面添柴、煉丹、熬、鑄、煉（v0.8.14）
       { const t0 = this.facing(), d0 = DB[w.get(t0.x, t0.y)]; if (d0 && d0.net && !p.swimming) { this.mendNet(w.netAt(t0.x, t0.y)); return; } }   // 網：面向按 F 用棉麻加固
       if (!s) { this.message('囊中空空。'); return; }
       const name = s.n, t = this.facing(), base = w.get(t.x, t.y), bd = DB[base], it = ITEMS[name] || {};
@@ -2072,7 +2079,7 @@
       if (tileName === '床') { p.home = { x: t.x, y: t.y }; this.toast('床放好了', '夜裡面向它按 R，一覺到天明。'); if (under) this.message(under); this.save(); }
       else if (tileName === '偶') { w.addScarecrow(t.x, t.y); this.toast('稻草人立起來了', '四十五天內獸不近身：前半十格、後半七格。'); }
       else if (tileName === '灶') { if (s.store) w.shelves.set(U.key(t.x, t.y), s.store); this.message((s.store ? '灶放好了，柴架上 ' + s.store.length + ' 格柴都在。面向它按 F 開灶。' : '灶放好了。面向它按 F 開灶。') + under); }
-      else if (tileName === '鼎') this.message('鼎放好了。面向它按 F 開鼎，在裡面添柴、煉丹、熬、鑄、煉。' + under);
+      else if (tileName === '鼎') { if (s.store) w.shelves.set(U.key(t.x, t.y), s.store); this.message((s.store ? '鼎放好了，柴架上 ' + s.store.length + ' 格柴都在。' : '鼎放好了。') + '面向它按 F 開鼎，在裡面添柴、煉丹、熬、鑄、煉。' + under); }
       else if (tileName === '櫃') { w.chests.set(U.key(t.x, t.y), s.store || []); this.message((s.store ? '櫃放好了，裡面 ' + s.store.length + ' 樣東西都在。面向它按 E 開。' : '櫃放好了。面向它按 E 開。') + under); }
       else this.message('放下「' + name + '」。' + under);
       SFX.write();
@@ -2591,7 +2598,7 @@
       for (const [dx, dy] of N8) if (w.get(from.x + dx, from.y + dy) === '囊') { spot = [from.x + dx, from.y + dy]; break; }
       if (!spot) spot = this.nearestTile(from.x, from.y, free, 60) || this.nearestTile(this.spawn.x, this.spawn.y, free, 60) || [this.spawn.x, this.spawn.y];
       const k = U.key(spot[0], spot[1]), list = w.get(spot[0], spot[1]) === '囊' ? (w.bags.get(k) || []) : [];
-      for (const e of entries) { const it = G.item(e.n), same = !(it && (it.single || it.dur)) && e.dur === undefined && list.find(x => x.n === e.n && x.dur === undefined); if (same) same.c += e.c; else list.push(e); }
+      for (const e of entries) { const it = G.item(e.n), same = !(it && (it.single || it.dur)) && e.dur === undefined && !e.store && list.find(x => x.n === e.n && x.dur === undefined && !x.store); if (same) same.c += e.c; else list.push(e); }   // 裝著東西的不併（v0.8.15 自查）
       w.set(spot[0], spot[1], '囊'); w.bags.set(k, list);
       return { x: spot[0], y: spot[1], where: bed ? '床邊' : here && U.cheb(spot[0], spot[1], p.x, p.y) <= 2 ? '腳邊' : '最近的空地上' };
     }
@@ -2624,8 +2631,8 @@
       const left = [];
       for (const s of items) {
         const ds = s.n === '果' ? this.fruitDays(s).slice() : undefined;
-        const r = this.addItem(s.n, s.c, { dur: s.dur, wm: s.wm, fuel: s.fuel, ds, oil: s.oil });
-        if (r > 0) left.push({ n: s.n, c: r, dur: s.dur, wm: s.wm, fuel: s.fuel, oil: s.oil, ds: ds ? ds.slice(ds.length - r) : undefined });
+        const r = this.addItem(s.n, s.c, { dur: s.dur, wm: s.wm, fuel: s.fuel, ds, oil: s.oil, store: s.store });   // store：櫃裡的東西、灶鼎柴架上的柴跟著回來（v0.8.15 自查）
+        if (r > 0) left.push({ n: s.n, c: r, dur: s.dur, wm: s.wm, fuel: s.fuel, oil: s.oil, store: s.store, ds: ds ? ds.slice(ds.length - r) : undefined });
       }
       const what = this.world.get(t.x, t.y) === '囊' ? '小囊' : '荷包';
       if (left.length) { this.world.bags.set(k, left); this.message('囊已滿，還有些東西留在' + what + '裡。'); }
@@ -3038,13 +3045,14 @@
         }
         if (hs) {
           const it = G.item(hs.n), tl = ITEMS[hs.n] || {};
-          if (tl.slot) s += ' · <kbd>F</kbd> ' + (tl.light ? '戴上' : '穿上');
-          else if (tl.tile && DB[tl.tile] && DB[tl.tile].net) { const mx = w.netDur(DB[tl.tile].net), cp = this.castPreview(); s += (hs.dur !== undefined && hs.dur <= 0 ? ' · <i class="dim">網破了，製作欄「加固」棉麻各 ' + this.mendCost(hs) + '</i>' : cp ? ' · <kbd>F</kbd> 撒網（淺色網影就是撒得到的地方）' : ' · 走到水邊，網影浮出來再按 <kbd>F</kbd> 撒') + ' · <i class="dim">耐 ' + (hs.dur === undefined ? mx : hs.dur) + '／' + mx + (hs.rf ? '，固過 ' + hs.rf + ' 次' : '') + '</i>'; }
-          else if (hs.n === '錦囊') s += p.pouches >= MAX_POUCHES ? ' · <i class="dim">錦囊已用完八個</i>' : ' · <kbd>V</kbd> 用掉（囊多兩格、具欄多一格，已用 ' + p.pouches + '／' + MAX_POUCHES + '）';
-          else if (tl.tool && tl.dur) s += ' · <kbd>F</kbd> 移進具欄';
-          else if (ch === '鼎') s += ' · <kbd>F</kbd> 開鼎' + ((hs.n === '蟾蜍肉' || hs.n === '毒蟾肉') ? ' · 煉丹' : hs.n === '蜃殘體' ? ' · 熬蜃珠（殘體 ' + this.count('蜃殘體') + '/' + PEARL_SHARDS + '、海水瓶 ' + this.count('海水瓶') + '/' + PEARL_BRINE + '、淡水瓶 ' + this.count('淡水瓶') + '/' + PEARL_FRESH + '，' + Math.round(PEARL_P * 100) + '%）' : TOKENS[hs.n] ? ' · ' + this.tokenNeeds(hs.n) : '');   // v0.8.14：F 一律開鼎，選中的料只在提示裡寫夠不夠
+          // v0.8.15：面向灶、鼎，F 一律先開它，提示也先寫它
+          if (ch === '鼎') s += ' · <kbd>F</kbd> 開鼎' + ((hs.n === '蟾蜍肉' || hs.n === '毒蟾肉') ? ' · 煉丹' : hs.n === '蜃殘體' ? ' · 熬蜃珠（殘體 ' + this.count('蜃殘體') + '/' + PEARL_SHARDS + '、海水瓶 ' + this.count('海水瓶') + '/' + PEARL_BRINE + '、淡水瓶 ' + this.count('淡水瓶') + '/' + PEARL_FRESH + '，' + Math.round(PEARL_P * 100) + '%）' : TOKENS[hs.n] ? ' · ' + this.tokenNeeds(hs.n) : '');   // v0.8.14：F 一律開鼎，選中的料只在提示裡寫夠不夠
           else if (ch === '灶') s += ' · <kbd>F</kbd> 開灶';
+          else if (tl.slot) s += ' · <kbd>F</kbd> ' + (tl.light ? '戴上' : '穿上');
+          else if (tl.tile && DB[tl.tile] && DB[tl.tile].net) { const mx = w.netDur(DB[tl.tile].net), cp = this.castPreview(); s += (hs.dur !== undefined && hs.dur <= 0 ? ' · <i class="dim">網破了，製作欄「加固」棉麻各 ' + this.mendCost(hs) + '</i>' : cp ? ' · <kbd>F</kbd> 撒網（淺色網影就是撒得到的地方）' : ' · 走到水邊，網影浮出來再按 <kbd>F</kbd> 撒') + ' · <i class="dim">耐 ' + (hs.dur === undefined ? mx : hs.dur) + '／' + mx + (hs.rf ? '，固過 ' + hs.rf + ' 次' : '') + '</i>'; }
+          else if (tl.tool && tl.dur) s += ' · <kbd>F</kbd> 移進具欄';
           else if ((DB[tl.tile || hs.n] || {}).place) s += ' · <kbd>F</kbd> 放「' + hs.n + '」';
+          if (hs.n === '錦囊') s += p.pouches >= MAX_POUCHES ? ' · <i class="dim">錦囊已用完八個</i>' : ' · <kbd>V</kbd> 用掉（囊多兩格、具欄多一格，已用 ' + p.pouches + '／' + MAX_POUCHES + '）';
           if (it.food) s += ' · <kbd>V</kbd> ' + (hs.n.indexOf('瓶') >= 0 || hs.n === '果酒' ? '喝' : '吃');
         }
         if (this.bedNear()) s += ' · <kbd>R</kbd> 睡';
@@ -3120,6 +3128,7 @@
       const dt = this.world.timeShift;   // 舊存檔挪到大清早：身上記的時刻也跟著挪，倒數不變（v0.6.2）
       if (dt && p.fight) for (const k of ['at', 'awayAt']) if (p.fight[k] !== undefined) p.fight[k] = U.r4(p.fight[k] + dt);   // 戰事的時限也跟著挪（v0.8.10）
       if (p.fight && p.fight.away && p.fight.awayAt === undefined) p.fight.awayAt = U.r4(this.world.time);   // v0.8.9 存檔裡掛著的戰事：從讀進來起算在外的時間
+      if (p.fight && !p.fight.clock) { p.fight.at = U.r4(this.world.time); p.fight.clock = 1; }   // v0.8.9 存檔的戰事沒有時限：一場的時限也從讀進來起算，不會一讀檔就判負（v0.8.15 自查）
       if (dt) { for (const k of ['noGhostUntil', 'decayAt', 'sanBoostUntil']) if (p[k] > 0) p[k] = U.r4(p[k] + dt); p.hitWin = { start: -99, n: 0 }; if (p.ship && p.ship.skulls) p.ship.skulls = p.ship.skulls.map(([n, e]) => [n, U.r4(e + dt)]); }   // 身下這艘船頭的首骨也跟著挪（v0.8.8；停著的船在 world.restore 裡挪）
       for (const s of p.bag) if (s.n === '燈帽' && s.fuel === undefined) { s.fuel = HAT_FUEL; s.c = 1; }   // 舊存檔的燈帽補上蠟燭
       // v0.8.3：囊裡的船一艘一欄（孤帆兩格、方舟五格），舊存檔疊著的拆開；散放的油脂裝進麻布包（一包八份，舊存檔照份數送包）
