@@ -118,8 +118,8 @@
   ];
   const CODEX_GROUPS = ['小魔王', '神獸', '大魔王', '終極'];
   // v0.8.5 傷害分質（設計稿〈一〉）：力是近身的撲咬撞啄，衣甲減；震從地面一圈圈傳來，隔著磚也到，站在台、橋、棧或船上不受，白虎的抗震減四分之一；
-  // 窒、心（以後的大風、共工）朱雀的氣順減四分之一；溺青龍的水性減四分之一；灼是熔岩、訛火。死在神獸、魔王、共工手上，膽氣只掉一半（BIG_DEATH）。
-  const HURT_KINDS = '力震窒心溺灼', QUAKE_SAFE = '台橋棧', RESIST = 0.25, BIG_DEATH = 0.5, DEATH_KEEP = 0.4, LAST_HIT_T = 5;
+  // 窒、心（以後的大風、共工）朱雀的氣順減四分之一；溺青龍的水性減四分之一；灼是熔岩、訛火。死在神獸、魔王、共工手上，膽氣只掉四成（BIG_DEATH；v0.8.5–v0.8.12 是一半）。
+  const HURT_KINDS = '力震窒心溺灼', QUAKE_SAFE = '台橋棧', RESIST = 0.25, BIG_DEATH = 0.6, DEATH_KEEP = 0.4, LAST_HIT_T = 5;
   const SHIP_REPAIR_FRAC = 0.25, SWIM_TIME = 60, SWIM_DRAIN = 2, SWIM_DMG = 0.75, SWIM_STEP = 0.32, GOD_SELF = 0.1, SEA_WARN_LEVEL = 31, SEA_PENALTY = 5;
   // 獸首骨：殺虎豹狼有 SKULL_P 的機會掉，掉一個或兩個（SKULL_TWO 的機會兩個）；放在船頭鎮船，日數見 ITEMS 的 ward，各鎮各的、到期風化，船頭格數見 G.SHIPS
   const SKULL_P = 0.16, SKULL_TWO = 0.3;   // v0.5.1：掉首骨的機會 16%、真隨機（原 35%）
@@ -136,11 +136,11 @@
   // （一場一次，只認魔王打的），鎖完同一屬性、求教過的神獸（BOSSES[].guard）擋 GUARD.guard 息（魔王打不到你，命每息回 GUARD_REGEN）——靠了神獸就不算獨力；
   // 獨力斃大魔王記成就（寫明難度與加成），將來的共工照獨力斃了幾隻加強 SOLO_BUFF。
   // v0.8.9 使用者定：取經只是不讓大魔王變強。這一輪沒取經就闖地界（按「進去」），剩下的大魔王都加 BUFF_STEP（照最初的數值加，不連乘；這一輪只加一次，永久累積），
-  // 指定要先斃這一隻：別的大魔王打不死（命鎖在一點）、玄武也不給取經；只有認輸（暫停面板按兩次）才取消這一層——認輸膽氣剩 SURRENDER_KEEP、神兵耐久掉 GOD_WEAR，
+  // 指定要先斃這一隻：別的大魔王打不死（命鎖在一點）、玄武也不給取經；只有認輸（暫停面板按兩次）才取消這一層（v0.8.13 起死了也取消）——認輸膽氣剩 SURRENDER_KEEP、神兵耐久掉 GOD_WEAR，
   // 送回地界外。走出地界不算認輸：魔王回窩養傷，戰事還掛著（難度照樣鎖著）。斃了大魔王得戰利品（BOSSES[].trophy，不佔囊，帶給玄武看）
   // v0.8.10 使用者定：一場挑戰從按「進去」起算，認輸才散（走出地界還掛著）；時限見 DIFF.*.bossT，到了照認輸罰（判負）。v0.8.12 使用者定：死了這一場就結束（不算同一場）
   const BOSSES = { '封豨': { zone: '封豨', glyph: '豨', r: 100, cour: 200, place: '桑林', feat: '禽封豨於桑林', line: '「禽封豨於桑林。」（《淮南子·本經訓》）', guard: 'bai', noPlatform: true, trophy: '豨牙', trophyUnit: '枚', trophyText: '封豨的一枚獠牙，比人的手臂還長。' } };
-  const BOSS_EXIT = 6, BUFF_STEP = 0.1, SURRENDER_KEEP = 0.8, GOD_WEAR = 0.2, GUARD = { easy: { lock: 3, guard: 10 }, normal: { lock: 1.5, guard: 6 } }, GUARD_REGEN = 4, SOLO_BUFF = [0, 6, 15, 30];
+  const BOSS_EXIT = 6, BUFF_STEP = 0.1, SURRENDER_KEEP = 0.7, GOD_WEAR = 0.2, GUARD = { easy: { lock: 3, guard: 10 }, normal: { lock: 1.5, guard: 6 } }, GUARD_REGEN = 4, SOLO_BUFF = [0, 6, 15, 30];
   const GUARD_NAMES = { azure: ['青龍', '龍'], bai: ['白虎', '虎'], zhu: ['朱雀', '雀'] };   // 修蛇是青龍、封豨是白虎、大風是朱雀（v0.8.9：同一屬性的才護駕）
   // v0.8.8 玄武取經（設計稿〈五〉）：玄武伏在玄洲島心，兩格內按 E 取經。四顆珠照順序用：斃了幾隻大魔王就輪到第幾顆；斃之前取過這一卷是朱紅，
   // 沒取就打叉，將來的玄武偶多一重（p.puppet）。取經是一場試煉：照你要去打的那隻，玄武吐一個墨寫的影子（命與傷人照真身打折，v0.8.10 起見下；招式照真身），
@@ -662,7 +662,7 @@
       if (this.test) this.fillTest();
       if (p.hp <= 0) this.die(this.deathCause());
     }
-    deathCause() {      // 死因：剛挨的那一下（半息內）打死的就是傷——中著毒、餓著時死在魔王手上，膽氣照樣只減一半（v0.8.8）
+    deathCause() {      // 死因：剛挨的那一下（半息內）打死的就是傷——中著毒、餓著時死在魔王手上，膽氣照樣只減四成（v0.8.13；原本一半）（v0.8.8）
       const p = this.player, lh = p.lastHit; if (lh && this.world.time - lh.t <= 0.5) return '傷';
       return p.food <= 0 ? '餓' : p.warm <= 0 ? '凍' : p.sta <= 0 ? '累' : p.poisonT > 0 ? '毒' : '傷';
     }
@@ -671,10 +671,11 @@
       if (this.test) { this.fillTest(); return; }   // 測試格不會死（v0.8.10）
       if (p.trial || p.trialLockT > 0) { p.hp = Math.max(p.hp, 1); if (p.trial) this.trialSave(); return; }   // 影子不取人命（v0.8.10）：試煉中、玄武鎖著命時死不了
       p.dead = true; p.deaths++; p.knock = 0; $('knock').classList.add('hidden');
-      const lh = p.lastHit, big = !!(lh && lh.big && w.time - lh.t <= LAST_HIT_T && cause === '傷');   // 死在神獸、魔王、共工手上：膽氣只掉一半（v0.8.5）
+      const lh = p.lastHit, big = !!(lh && lh.big && w.time - lh.t <= LAST_HIT_T && cause === '傷');   // 死在神獸、魔王、共工手上：膽氣只掉四成（v0.8.13；v0.8.5 起原本是一半）
       p.deathKeep = big ? BIG_DEATH : DEATH_KEEP;
       const fought = p.fight && !p.fight.away ? BOSSES[p.fight.id] : null, hung = p.fight && p.fight.away ? BOSSES[p.fight.id] : null;
-      if (p.fight) { this.endFight(); this.ents.list = this.ents.list.filter(o => !(o.type === '豬' && o.callBy)); }   // 死了這一場就結束（v0.8.12 使用者定，不算同一場）：魔王回窩養好傷，時限下一場重算；沒取經的加成與指定照樣留著（只有認輸取消）
+      if (p.fight) { this.endFight(); this.ents.list = this.ents.list.filter(o => !(o.type === '豬' && o.callBy)); }   // 死了這一場就結束（v0.8.12 使用者定，不算同一場）：魔王回窩養好傷，時限下一場重算
+      const cancel = this.cancelRound();   // v0.8.13 使用者定：死了也取消這一輪沒取經的加成與指定
       if (p.trial) this.endTrial();   // 試煉中死了：影子散了（v0.8.8）
       const drop = p.bag.concat(p.tools, this.wornList()); let dropFar = false, bossSack = null;
       for (const s of drop) if (s.dur !== undefined) s.dur = Math.max(1, U.r4(s.dur / 2));   // 留下的東西，有耐久的全打對折（可修）
@@ -692,7 +693,7 @@
         p.bag = []; p.tools = []; p.tool = -1; for (const k of SLOT_ORDER) p.worn[k] = null;
       }
       this.paused = true;
-      p.deadText = '第 ' + this.day() + ' 日，你' + ({ '餓': '餓死了', '凍': '凍死了', '傷': '傷重而亡', '毒': '毒發身亡', '累': '力竭而亡', '溺': '沒能游上岸，溺死了' })[cause] + (big ? '（' + lh.by + '）' : '') + '。<br>' + (!drop.length ? '' : bossSack ? '身上的東西用小囊包著，送回了' + bossSack + '（不用再打一場去撿），有耐久的東西都折了一半。' : dropFar ? '荷包落在出生的地方附近（死的地方附近沒有地），可以回去取，有耐久的東西都折了一半。' : '荷包落在原地，可以回去取，有耐久的東西都折了一半。') + (big ? '死在' + lh.by + '手上，膽氣只減一半。' : '膽氣減六成。') + (fought ? fought.zone + '回' + fought.place + '去了，養回滿命；這一場算結束了。' : hung ? '跟' + hung.zone + '那一場也算結束了。' : '') + ((fought || hung) && p.roundPenal ? '沒取經的加成照樣在（認輸才取消）。' : '');
+      p.deadText = '第 ' + this.day() + ' 日，你' + ({ '餓': '餓死了', '凍': '凍死了', '傷': '傷重而亡', '毒': '毒發身亡', '累': '力竭而亡', '溺': '沒能游上岸，溺死了' })[cause] + (big ? '（' + lh.by + '）' : '') + '。<br>' + (!drop.length ? '' : bossSack ? '身上的東西用小囊包著，送回了' + bossSack + '（不用再打一場去撿），有耐久的東西都折了一半。' : dropFar ? '荷包落在出生的地方附近（死的地方附近沒有地），可以回去取，有耐久的東西都折了一半。' : '荷包落在原地，可以回去取，有耐久的東西都折了一半。') + (big ? '死在' + lh.by + '手上，膽氣只減四成。' : '膽氣減六成。') + (fought ? fought.zone + '回' + fought.place + '去了，養回滿命；這一場算結束了。' : hung ? '跟' + hung.zone + '那一場也算結束了。' : '') + (cancel ? '<br>' + cancel : '');
       this.showDead();
       this.save();
     }
@@ -829,7 +830,7 @@
       f.away = true; f.awayAt = U.r4(this.world.time); f.hp = undefined; f.x = undefined; f.y = undefined; p.lockT = 0; p.guardT = 0; this.bossSig = '';
       if (quiet) return;
       const { sum, all, T } = this.bossTimes(f);
-      this.toast('走出了' + b.zone + '的地界', b.zone + '回' + b.place + '養傷，養回滿命。戰事還掛著，難度照樣鎖著' + (p.roundPenal ? '，沒取經的加成也還在' : '') + '。<br>' + this.awayRule(f.id) + (sum > 0 ? '（先前已在外 ' + Math.floor(sum) + ' 息）' : '') + '；這一場從進去起最多 ' + T.cap + ' 息，還剩 ' + Math.max(0, Math.ceil(T.cap - all)) + ' 息。<br>要散，暫停面板「認輸」（膽氣減兩成、神兵耐久掉兩成）。', 12000);
+      this.toast('走出了' + b.zone + '的地界', b.zone + '回' + b.place + '養傷，養回滿命。戰事還掛著，難度照樣鎖著' + (p.roundPenal ? '，沒取經的加成也還在' : '') + '。<br>' + this.awayRule(f.id) + (sum > 0 ? '（先前已在外 ' + Math.floor(sum) + ' 息）' : '') + '；這一場從進去起最多 ' + T.cap + ' 息，還剩 ' + Math.max(0, Math.ceil(T.cap - all)) + ' 息。<br>要散，暫停面板「認輸」（膽氣減三成、神兵耐久掉兩成）。', 12000);
     }
     jingWarn(id) {       // 進地界的視窗裡，取經與加成的那幾句（v0.8.9；v0.8.10 經卷認一隻、只斃了六成影的提醒）
       const p = this.player, s = this.jingSlot(), k = Math.round(BUFF_STEP * 100), now = Math.round((p.bossBuff || 0) * k), scroll = (x) => (JING[x] || { scroll: x + '卷' }).scroll;
@@ -848,8 +849,8 @@
       $('bossask-title').textContent = b.zone + '的地界' + (/此卷非彼卷/.test(warn) ? '：此卷非彼卷' : /當真要闖/.test(warn) ? '：此去無經，當真要闖？' : '');
       $('bossask-text').innerHTML = '前面是<b>' + b.zone + '</b>的地界（' + b.place + '方圓 ' + b.r + ' 格）。' + b.line + '<br>進去就是一場硬仗：<ul>'
         + '<li>戰中不能換難度。走出地界，牠回' + b.place + '養傷，戰事還掛著：' + this.awayRule(id) + '。</li>'
-        + '<li>這一場從按「進去」起，最多 ' + T.cap + ' 息（約 ' + Math.round(T.cap / DAY) + ' 日）要分出勝負，不然判負，照認輸罰。</li><li>要散只能認輸（暫停面板「認輸」）：膽氣減兩成，神兵耐久掉兩成。</li>'
-        + '<li>死在牠手上，膽氣只減一半，這一場就算結束（時限下一場重算）；牠回' + b.place + '養好傷。</li>'
+        + '<li>這一場從按「進去」起，最多 ' + T.cap + ' 息（約 ' + Math.round(T.cap / DAY) + ' 日）要分出勝負，不然判負，照認輸罰。</li><li>要散只能認輸（暫停面板「認輸」）：膽氣減三成，神兵耐久掉兩成（照當下的耐久算）。</li>'
+        + '<li>死在牠手上，膽氣只減四成，這一場就算結束（時限下一場重算），沒取經的加成也一併取消；牠回' + b.place + '養好傷。</li>'
         + (b.noPlatform ? '<li>牠拱得動台：站在台上照樣挨震、挨撞。</li>' : '')
         + '<li>' + (g2 ? '命只剩一點時鎖住 ' + g2.lock + ' 息（一場一次）；' + (gd ? '鎖完' + gn + '來護駕 ' + g2.guard + ' 息，可靠了神獸就不算獨力。' : '只有' + gn + '會來護駕，你還沒求教過牠。') : '困難：不鎖血，也沒有神獸護駕。') + '</li>'
         + '<li>獨力斃牠，記一筆成就。</li>' + warn + '</ul>';
@@ -910,24 +911,28 @@
       this.toast(gd[1] + '護駕', gd[1] + '擋在你前面 ' + g2.guard + ' 息：' + BOSSES[f.id].zone + '打不到你，命每息回 ' + GUARD_REGEN + '。靠了神獸，這一場就不算獨力。', 8000); SFX.learn();
     }
     endFight() { const p = this.player, e = this.bossEnt(); if (e) this.ents.remove(e); p.fight = null; p.lockT = 0; p.guardT = 0; this.bossSig = ''; this.fleeArm = 0; }
-    surrender(why) {     // 時限到了也走這裡（v0.8.10，why 寫原因）。認輸（v0.8.9 使用者定）：膽氣減兩成、神兵耐久掉兩成；這一輪沒取經的加成與指定一併取消，可以回玄武那邊補取經；送回地界外
+    surrender(why) {     // 時限到了也走這裡（v0.8.10，why 寫原因）。認輸（v0.8.9 使用者定；v0.8.13 改成膽氣減三成、神兵耐久掉當下的兩成）：這一輪沒取經的加成與指定一併取消，可以回玄武那邊補取經；送回地界外
       const p = this.player, f = p.fight; if (!f && !p.bound) return;
       const id = f ? f.id : p.bound, b = BOSSES[id] || { zone: id, place: '' }, c0 = p.cour; if (f) this.endFight();
       this.ents.list = this.ents.list.filter(o => !(o.type === '豬' && o.callBy));
       if (!this.test) p.cour = U.r4(p.cour * SURRENDER_KEEP); this.courSig = '';   // 測試格：膽氣不減、神兵不掉耐久
-      let worn = 0; if (!this.test) for (const s of p.tools.concat(p.bag)) if (s && GODS.indexOf(s.n) >= 0 && s.dur !== undefined) { const mx = ITEMS[s.n].dur; s.dur = Math.max(1, U.r4(s.dur - mx * GOD_WEAR)); worn++; }
-      let cancel = '';
-      if (p.roundPenal) { p.bossBuff = Math.max(0, (p.bossBuff || 0) - 1); p.roundPenal = false; p.bound = null; const s = this.jingSlot(); if ((p.jing || [])[s] === 'ask') p.jing[s] = p.jingFor ? 'got' : undefined; cancel = '這一輪沒取經的加成取消了，問號也抹掉了' + (p.jingFor ? '（手上那一卷還在）' : '') + '；回玄武那邊補取經吧。'; }
+      let worn = 0; if (!this.test) for (const s of p.tools.concat(p.bag)) if (s && GODS.indexOf(s.n) >= 0 && s.dur !== undefined) { s.dur = Math.max(1, U.r4(s.dur * (1 - GOD_WEAR))); worn++; }   // v0.8.13：掉的是當下耐久的兩成（原本是上限的兩成）
+      const cancel = this.cancelRound();
       const o = p.bossOut, zz = BOSSES[id] && this.bossZone(id), inGround = zz && Math.hypot(p.x - zz.x, p.y - zz.y) <= BOSSES[id].r + BOSS_EXIT; let moved = false;
       // 還在地界裡、跟進來時一樣（都在船上或都在陸上），才送回地界外最後一格
       if (o && inGround && !!o.sail === !!p.sailing && !p.swimming) { p.x = p.rx = o.x; p.y = p.ry = o.y; this.ents.px = p.x; this.ents.py = p.y; p.moveT = 0; moved = true; }
       if (f) p.inBoss[id] = moved ? false : true;
-      this.toast(why ? '逾時判負' : '認輸', (why ? why + '，照認輸罰：' : '') + (this.test ? '測試格，膽氣不減' : '膽氣減兩成（' + fmt(c0) + ' → ' + fmt(p.cour) + '）') + (worn ? '，神兵耐久各掉兩成' : '') + '。' + (f ? b.zone + '回' + b.place + '，養回滿命。' : '') + cancel + (moved ? '你退回了地界外。' : ''), 10000); SFX.fail();
+      this.toast(why ? '逾時判負' : '認輸', (why ? why + '，照認輸罰：' : '') + (this.test ? '測試格，膽氣不減' : '膽氣減三成（' + fmt(c0) + ' → ' + fmt(p.cour) + '）') + (worn ? '，神兵耐久各掉當下的兩成' : '') + '。' + (f ? b.zone + '回' + b.place + '，養回滿命。' : '') + cancel + (moved ? '你退回了地界外。' : ''), 10000); SFX.fail();
       this.buildBag(); if (this.userPaused) this.togglePause();
+    }
+    cancelRound() {      // 取消這一輪沒取經的加成與指定、抹掉問號（認輸；v0.8.13 起死了也取消）；回傳要說的那句
+      const p = this.player; if (!p.roundPenal) return '';
+      p.bossBuff = Math.max(0, (p.bossBuff || 0) - 1); p.roundPenal = false; p.bound = null; const s = this.jingSlot(); if ((p.jing || [])[s] === 'ask') p.jing[s] = p.jingFor ? 'got' : undefined; this.courSig = '';
+      return '這一輪沒取經的加成取消了，問號也抹掉了' + (p.jingFor ? '（手上那一卷還在）' : '') + '；回玄武那邊補取經吧。';
     }
     fleeButton() {       // 暫停面板的「認輸」：按兩次
       const p = this.player; if (!p.fight && !p.bound) return;
-      if (!this.fleeArm || performance.now() - this.fleeArm > 3000) { this.fleeArm = performance.now(); $('pause-flee').textContent = '再按一次認輸（膽氣減兩成、神兵耐久掉兩成）'; return; }
+      if (!this.fleeArm || performance.now() - this.fleeArm > 3000) { this.fleeArm = performance.now(); $('pause-flee').textContent = '再按一次認輸（膽氣減三成、神兵耐久掉兩成）'; return; }
       this.fleeArm = 0; this.surrender();
     }
     wrongBoss(e, f) {    // 沒取經又走錯地界（v0.8.9）：這一隻打不死，命剩一點就鎖住
