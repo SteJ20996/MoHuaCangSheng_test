@@ -1801,7 +1801,7 @@ const result = await page.evaluate(async () => {
     p.bound = '封豨';
     // 認輸：膽氣減三成、神兵耐久掉當下的兩成（v0.8.13）；這一輪的加成取消、問號抹掉；送回地界外
     p.cour = 1000; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 100 }]; p.tool = 0; g.fleeButton(); g.fleeButton();
-    ok('v0.8.9: 認輸 — courage down three tenths, a god weapon loses a fifth of its present durability (100 → 80; v0.8.13, it used to be a fifth of the full 199), the layer and the question mark are gone, back outside the ground', p.cour === 700 && Math.abs(p.tools[0].dur - 80) < 1e-6 && p.bossBuff === 0 && !p.roundPenal && !p.bound && !p.jing[0] && !p.fight && p.x === z.x + 103, [p.cour, p.tools[0].dur, p.bossBuff, p.x - z.x]);
+    ok('v0.8.9: 認輸 — courage down three tenths, a god weapon loses a fifth of its present durability (100 → 80; v0.8.13, it used to be a fifth of the full 199), the layer and the question mark are gone, back outside the ground (v0.8.16: to the last tile outside, where you came back in)', p.cour === 700 && Math.abs(p.tools[0].dur - 80) < 1e-6 && p.bossBuff === 0 && !p.roundPenal && !p.bound && !p.jing[0] && !p.fight && p.x === z.x + 120, [p.cour, p.tools[0].dur, p.bossBuff, p.x - z.x]);
     // 取了經再進去：不加；斃之得豨牙，給玄武看
     p.jing[0] = 'got'; p.jingFor = '封豨'; p.inBoss = {}; put(z.x + 99, z.y); g.updateStats(0.05); const a3 = document.getElementById('bossask-text').textContent; g.bossYes();
     ok('v0.8.9: with the scroll taken there is no question and no layer (one press)', !/當真要闖/.test(a3) && p.bossBuff === 0 && hog().max === 2500);
@@ -1828,6 +1828,82 @@ const result = await page.evaluate(async () => {
       g.pressGather(); const dis = document.querySelector('#talk-row button').disabled; g.talkPick('last');
       ok('v0.8.9: with fewer than nine left, the burning cannot be chosen', dis);
       g.removeItem('鎢鋼', 99); g.removeItem('鑿齒殘體', 99); w.set(pv.x, pv.y, t0); p.wish = undefined; p.xuan = undefined; }
+    // ============ v0.8.16 修蛇：洞庭的大魔王——只在水裡，頭與一串尾；潛蹤、長蛇纏舟、吞象、毒涎；方舟命上限三分之二；一場最多三艘船 ============
+    { reset(); E.list = E.list.filter(o => o.type !== '修蛇'); const DB = G.DB, SN = window.Entities.SNAKE, dz = G.zones(g.seed).find(o => o.id === '修蛇'), dk = g.diff, DIFF = XIEYI.DIFF;
+      const hpOf = (k) => { g.diff = DIFF[k]; const v = g.bigHp(DB['修蛇'].hp); g.diff = dk; return v; };
+      ok('v0.8.16: 修蛇 has 2400 at base — 2700 / 3000 / 3500 by difficulty', DB['修蛇'].hp === 2400 && hpOf('easy') === 2700 && hpOf('normal') === 3000 && hpOf('hard') === 3500, [hpOf('easy'), hpOf('normal'), hpOf('hard')]);
+      const seat = g.nearestTile(dz.x + 14, dz.y, (x, y) => [-2, -1, 0, 1, 2].every(d => w.get(x - 1 + d, y) === '湖' && w.get(x - 1 + d, y - 1) === '湖' && w.get(x - 1 + d, y + 1) === '湖'), 12);
+      p.jing = ['got']; p.jingFor = '修蛇'; p.azure = false; p.bai = false; p.zhu = false; p.hp = 100;
+      p.sailing = true; p.ship = World.newShip('方舟'); put(dz.x + 125, dz.y); g.updateStats(0.05); put(seat[0], seat[1]); g.updateStats(0.05);
+      const ask = document.getElementById('bossask-text').textContent;
+      ok('v0.8.16: sailing into 洞庭 (120 around the lake) asks first; it says the 修蛇 is only in water, the 方舟 cap, three ships, the tail', g.bossAsk === '修蛇' && /只在水裡/.test(ask) && /三分之二/.test(ask) && /3 艘船/.test(ask) && /打尾只吃四分之三/.test(ask), ask.slice(0, 80));
+      g.bossYes(); const sk = g.bossEnt();
+      ok('v0.8.16: with the 修蛇卷 one press goes in; the 修蛇 rises in the lake (3000 on normal)', !!p.fight && p.fight.id === '修蛇' && !!sk && sk.type === '修蛇' && sk.max === 3000 && DB[w.get(sk.x, sk.y)].kind === 'water' && /湖面一下子靜了/.test(toasts()), sk && [sk.max, w.get(sk.x, sk.y)]);
+      ok('v0.8.16: the 方舟 you sailed in on is the first of three ships', p.fight.ships === 1 && p.ship.fid === p.fight.no, p.fight.ships);
+      g.updateStats(0.05);
+      ok('v0.8.16: inside the ground a 方舟 is capped at two thirds (420 → 280); a 孤帆 is not', g.shipMax(p.ship) === 280 && p.ship.hp === 280 && /方舟進了洞庭/.test(toasts()) && g.shipMax({ kind: '孤帆' }) === 120, [g.shipMax(p.ship), p.ship.hp]);
+      p.ship = World.newShip('孤帆'); p.ship.fid = p.fight.no;
+      const near = () => { const sc = g.shipCells(), lx = Math.min(...sc.map(c => c[0])) - 1; sk.x = sk.rx = lx; sk.y = sk.ry = p.y; sk.tail = [1, 2, 3, 4, 5, 6].map(i => [lx - i, p.y]); sk.under = false; sk.bubble = null; sk.state = 'swim'; sk.diveCD = sk.coilCD = sk.gapeCD = sk.spitCD = 99; sk.atk = 0; sk.moveT = 0; sk.spit = null; };
+      near(); p.hp = 100; E.snakeAct(sk, g, p, false);
+      ok('v0.8.16: right beside the ship it bites the one aboard (力 18, then armour)', Math.abs(100 - p.hp - U.r4(18 * g.takenMult())) < 1e-6, 100 - p.hp);
+      near(); sk.coilCD = 0; E.snakeAct(sk, g, p, false); const s0 = p.ship.hp, moved = g.tryStep(1, 0);
+      ok('v0.8.16: 長蛇纏舟 — beside the ship it coils, and the ship cannot move', sk.state === 'coil' && !moved && /纏住了船/.test(toasts()), sk.state);
+      E.snakeTimers(sk, g, p, 1);
+      ok('v0.8.16: …each breath of the coil takes 8 off the ship (× difficulty)', Math.abs(s0 - p.ship.hp - U.r4(8 * g.diff.taken)) < 1e-6, s0 - p.ship.hp);
+      const kt = p.tools, ktool = p.tool; p.tools = [{ n: '石劍', c: 1, dur: 60 }]; p.tool = 0; face(-1, 0); const base = U.r4(g.heldDmg() * g.dmgMult());
+      let h0 = sk.hp; p.atkT = 0; g.attack(sk);
+      ok('v0.8.16: while it coils its head is out — a blow on the head takes 1.5×', Math.abs(h0 - sk.hp - U.r4(base * 1.5)) < 1e-6, [h0 - sk.hp, base]);
+      E.snakeTimers(sk, g, p, 4); ok('v0.8.16: after four breaths it lets go', sk.state === 'swim' && sk.coilCD > 0);
+      sk.tail[0] = [p.x - 1, p.y]; sk.x = sk.rx = p.x - 2; h0 = sk.hp; p.atkT = 0; g.attack(sk);
+      ok('v0.8.16: a blow on the tail takes three quarters', Math.abs(h0 - sk.hp - U.r4(base * 0.75)) < 1e-6, [h0 - sk.hp, base]);
+      sk.hp = sk.max * 0.5; h0 = sk.hp; p.atkT = 0; g.attack(sk);
+      ok('v0.8.16: at half life or less, the tail takes only a quarter', Math.abs(h0 - sk.hp - U.r4(base * 0.25)) < 1e-6, [h0 - sk.hp, base]);
+      sk.hp = sk.max; p.tools = kt; p.tool = ktool;
+      // 潛蹤：沉下去打不到；冒泡；浮上來撞船
+      near(); sk.diveCD = 0; E.snakeAct(sk, g, p, false);
+      ok('v0.8.16: 潛蹤 — it sinks out of reach: nothing to hit where it was', sk.under && !E.at(sk.x, sk.y) && E.rectDist(sk, p.x, p.y) === Infinity && /沉下去了/.test(g.msgText));
+      sk.diveLeft = SN.bubbleT + 0.01; E.snakeTimers(sk, g, p, 0.02); const bb = sk.bubble;
+      ok('v0.8.16: 1.5 breaths before it comes up, bubbles mark the spot — beside the ship', !!bb && Math.min(...g.shipCells().map(([x, y]) => U.cheb(x, y, bb.x, bb.y))) <= 1 && DB[w.get(bb.x, bb.y)].kind === 'water', bb);
+      for (let i = 0; i < 12 && (sk.x !== bb.x || sk.y !== bb.y); i++) { sk.moveT = 0; E.snakeAct(sk, g, p, false); }
+      { const sv0 = [sk.x, sk.y]; sk.x = p.x; sk.y = p.y; E.snakeUnstick(sk, g, p); ok('v0.8.16: if the ship has sailed over where it comes up, it surfaces beside the ship instead', !g.shipCells().some(([x, y]) => x === sk.x && y === sk.y) && DB[w.get(sk.x, sk.y)].kind === 'water', [sk.x - p.x, sk.y - p.y]); sk.x = sv0[0]; sk.y = sv0[1]; }
+      const s1 = p.ship.hp; E.snakeTimers(sk, g, p, 2);
+      ok('v0.8.16: …it comes up there and rams the ship (25 × difficulty)', !sk.under && Math.abs(s1 - p.ship.hp - U.r4(25 * g.diff.taken)) < 1e-6, s1 - p.ship.hp);
+      // 吞象：頭抬起，紅線三格寬四格長，一息半後咬下去（溺）
+      p.ship.hp = 120; near(); sk.x = sk.rx = p.x - 3; sk.gapeCD = 0; E.snakeAct(sk, g, p, false); const gc = E.gapeCells(sk);
+      ok('v0.8.16: 吞象 — the head rises and marks a band three wide and four long, with you in it', sk.state === 'gape' && gc.length === 12 && gc.some(([x, y]) => x === p.x && y === p.y) && /吞象/.test(g.msgText), gc.length);
+      p.hp = 100; E.snakeTimers(sk, g, p, 1.6);
+      ok('v0.8.16: …and bites down after a breath and a half: 溺 30 (armour does not help)', Math.abs(100 - p.hp - U.r4(30 * g.baseTaken())) < 1e-6 && p.lastHit.kind === '溺', 100 - p.hp);
+      p.azure = true; near(); sk.x = sk.rx = p.x - 3; sk.gapeCD = 0; E.snakeAct(sk, g, p, false); p.hp = 100; E.snakeTimers(sk, g, p, 1.6);
+      ok('v0.8.16: …青龍\'s 水性 takes a quarter off 溺', Math.abs(100 - p.hp - U.r4(30 * g.baseTaken() * 0.75)) < 1e-6, 100 - p.hp); p.azure = false;
+      // 毒涎：命剩一半起；落地一圈三格；照蛇毒；毒死算死在魔王手上
+      near(); sk.hp = sk.max * 0.5; sk.spitCD = 0; sk.x = sk.rx = p.x - 4; E.snakeAct(sk, g, p, false); const sp = sk.spit;
+      ok('v0.8.16: from half life it spits venom at where you stand', !!sp && sp.x === p.x && sp.y === p.y && /毒涎/.test(g.msgText), sp);
+      p.hp = 100; p.poisonT = 0; p.poisonPer = 0; E.snakeTimers(sk, g, p, 1);
+      ok('v0.8.16: …it lands: poisoned like a snake bite (1.5 a breath, nine breaths), a boss\'s poison', p.poisonT === 9 && p.poisonPer === 1.5 && !!p.poisonBy && p.poisonBy.big, [p.poisonT, p.poisonPer]);
+      g.updateStats(1); ok('v0.8.16: …the poison counts as the 修蛇\'s blow (a death to it keeps more courage)', p.lastHit && p.lastHit.big && p.lastHit.by === '修蛇' && p.hp < 100, p.lastHit);
+      p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.hp = 100; sk.hp = sk.max;
+      // 燭龍焚溟：修蛇是海中之物，全傷
+      p.tools = [{ n: '燭龍焚溟', c: 1, dur: 199 }]; p.tool = 0; p.cour = g.levelAt(31); near(); p.atkT = 0; h0 = sk.hp; g.fireStrike([sk]);
+      ok('v0.8.16: 燭龍焚溟 burns the 修蛇 in full (it is of the sea); 九閽鳴雷 would be half', Math.abs(h0 - sk.hp - U.r4(g.godDmg('燭龍焚溟') * g.dmgMult())) < 1e-6, [h0 - sk.hp]);
+      p.tools = kt; p.tool = ktool; p.cour = 0; p.ship.hp = 120;
+      // 一場最多三艘船：第四艘上不去、落水撐不起來
+      p.fight.ships = 3; const parked = { kind: '孤帆', hp: 120, skulls: [], repairs: 0 }; const before = g.fightShipOk(parked), refused = !g.fightShip(parked);
+      p.swimming = true; p.sailing = false; const ship0 = p.ship; p.ship = null; g.addItem('孤帆', 1); g.msgText = ''; g.startDeploy('孤帆');
+      ok('v0.8.16: three ships used in this fight — a fourth cannot be boarded, nor pushed out while in the water', !before && refused && !p.deploy && /最多 3 艘/.test(g.msgText), g.msgText);
+      p.swimming = false; p.sailing = true; p.ship = ship0; g.removeItem('孤帆', 9); p.fight.ships = 1;
+      // 斃之：修蛇骨、蛇肉、方舟的上限回來
+      g.save(); const svk = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+      ok('v0.8.16: the fight saves the 修蛇\'s life and place, and how many ships were used', svk.player.fight && svk.player.fight.id === '修蛇' && svk.player.fight.hp === sk.hp && svk.player.fight.ships === 1, svk.player.fight);
+      sk.hp = 0; g.kill(sk);
+      ok('v0.8.16: slain — 斷修蛇於洞庭, a 修蛇骨 kept for 玄武 (no bag slot), eight 蛇肉, the bead stays vermilion', (p.bosses || {})['修蛇'] && p.trophies['修蛇'].n === '修蛇骨' && /斷修蛇於洞庭/.test(toasts()) && /蛇肉/.test(toasts()) && p.jing[0] === 'got' && !E.list.includes(sk), p.trophies);
+      ok('v0.8.16: …and with it gone, a 方舟 in 洞庭 has its full 420 again', g.shipMax({ kind: '方舟', cells: [[seat[0], seat[1]]] }) === 420);
+      g.removeItem('蛇肉', 99); p.sailing = false; p.ship = null; put(p0.x, p0.y); reset(); E.list = E.list.filter(o => o.type !== '修蛇'); }
+    // 修蛇卷（v0.8.16 使用者選甲）：蛇影在玄洲岸邊的海上
+    { const DB = G.DB, xz = g.turtleZone; reset(); p.xuan = { day: 1 }; put(xz.x + 2, xz.y); p.sailing = false; p.ship = null; g.startTrial('修蛇', 0.6); const se = g.shadeEnt();
+      ok('v0.8.16: 修蛇卷 — 玄武 breathes the 蛇影 out into the sea off 玄洲\'s shore (60%: 1800 on normal), not into a lake on the island', !!se && se.type === '修蛇' && se.shade === '蛇影' && se.hp === 1800 && DB[w.get(se.x, se.y)].kind === 'water' && !DB[w.get(se.x, se.y)].fresh && Math.hypot(se.x - xz.x, se.y - xz.y) > xz.r, se && [se.hp, w.get(se.x, se.y)]);
+      put(xz.x + xz.r + 20, xz.y); g.updateStats(0.05); ok('v0.8.16: the sea trial reaches 26 past the island — 20 out you are still in it', !!p.trial);
+      put(xz.x + xz.r + 30, xz.y); g.updateStats(0.05); ok('v0.8.16: …30 out it scatters, no penalty', !p.trial && !g.shadeEnt());
+      put(p0.x, p0.y); reset(); }
     // 馴好的鷹：從正面啄鑿齒也只吃一成；天上盤旋的蠱雕追不上
     { const th = E.add('齒', p.x + 3, p.y, { moveT: 99, fx: -1, fy: 0 }), eg = E.add('鷹', p.x + 2, p.y, { tame: true, sta: 50, moveT: 0, atk: 0 }), hp0 = th.hp; E.update(0.01, g);
       ok('v0.8.9: a tame eagle pecking a 鑿齒 from the front does a tenth (2)', hp0 - th.hp === 2, hp0 - th.hp); E.remove(th);
@@ -1922,7 +1998,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.8: a 惜字亭 now stands near your birthplace, on plain ground, with all eight cells around it walkable', !!pv && w.get(pv.x, pv.y) === '亭' && U.cheb(pv.x, pv.y, sp.x, sp.y) >= 3 && U.cheb(pv.x, pv.y, sp.x, sp.y) <= 12 && [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].every(([dx, dy]) => DB[w.get(pv.x + dx, pv.y + dy)].walk > 0), pv);
     ok('v0.8.8: the 魔物誌 card for 玄武 opens', p.codex && p.codex['玄武'] >= 1);
     g.talkPick(0); const jt = document.getElementById('talk-row').textContent, offs = [...document.querySelectorAll('#talk-row button')].filter(b => b.disabled).length;
-    ok('v0.8.8: 取經 offers the 封豨卷 (修蛇、大風 not written yet)', /封豨卷/.test(jt) && /修蛇卷/.test(jt) && offs === 2, jt);
+    ok('v0.8.8: 取經 offers the 封豨卷 and (v0.8.16) the 修蛇卷; 大風 not written yet', /封豨卷/.test(jt) && /修蛇卷/.test(jt) && /大風卷（還沒寫成）/.test(jt) && offs === 1, jt);
     g.talkPick(0); const pk = document.getElementById('talk-row').textContent, pkt = document.getElementById('talk-text').textContent;
     ok('v0.8.10: then 玄武 asks how strong a shade — 六成 (1500 on normal) or 九成 (2300); the real one has 2500', /六成的豨影/.test(pk) && /九成的豨影/.test(pk) && /1500/.test(pkt) && /2300/.test(pkt) && /2500/.test(pkt), pkt);
     g.talkPick(0); const sh = () => E.list.find(o => o.shade === '豨影');
@@ -2182,6 +2258,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.4: landing on 桑林 the first time: noted, courage up, and the 淮南子 line on it', p.zones['封豨'] === 1 && p.cour > c0 && /登上桑林/.test(toasts()) && /禽封豨於桑林/.test(toasts()) && /^桑林 · /.test(g.placeName()), [p.cour - c0, g.placeName()]);
     const c1 = p.cour; g.updateStats(0.05); ok('v0.8.4: …only the first time', p.cour === c1);
     // 開船進洞庭：狀態列寫「船上 · 洞庭」，進了湖才算到了
+    p.inBoss['修蛇'] = true;   // 洞庭在修蛇的地界裡（v0.8.16）：當作已經答過「進去」，這裡只測到了洞庭
     p.x = p.rx = dt.x + 20; p.y = p.ry = dt.y; E.px = p.x; E.py = p.y; p.sailing = true; p.ship = World.newShip('孤帆'); g.updateStats(0.05); g.statusSig = ''; await sleep(400);
     ok('v0.8.4: sailing into 洞庭 counts as arriving; the status bar reads 船上 · 洞庭', p.zones['修蛇'] === 1 && /到了洞庭/.test(toasts()) && /船上 · 洞庭/.test(document.getElementById('status').textContent), document.getElementById('status').textContent);
     // 大地圖：到過的地界寫名字（畫得出來不出錯）

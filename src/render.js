@@ -332,6 +332,31 @@
           if (shade) { this.drawGlyph('影', '#55535c', cx + T * 1.15, cy + T * 0.95, T * 0.5, 0, 0.9); ctx.restore(); }
           continue;
         }
+        if (e.type === '修蛇') {     // 修蛇（v0.8.16）：大字「蛇」當頭，後面一串「尾」越後越小；潛下去只剩水紋，要浮上來的地方先冒「泡」；吞象畫出紅線、毒涎畫出落點；纏舟時尾巴圍著船
+          const shade = !!e.shade, ink = shade ? '#2b2a30' : d.ink, tailInk = shade ? '#55535c' : '#3a4a36', SN = g.ents.constructor.SNAKE;
+          if (shade) { ctx.save(); ctx.globalAlpha = 0.72; }
+          if (e.state === 'gape') { ctx.save(); ctx.fillStyle = 'rgba(180,57,42,' + (0.14 + 0.08 * Math.sin(now * 12)) + ')'; for (const [cx2, cy2] of g.ents.gapeCells(e)) ctx.fillRect(ox + cx2 * T, oy + cy2 * T, T, T); ctx.restore(); }
+          if (e.spit) { ctx.save(); ctx.fillStyle = 'rgba(77,110,58,0.2)'; ctx.fillRect(ox + (e.spit.x - 1) * T, oy + (e.spit.y - 1) * T, T * 3, T * 3); ctx.restore(); this.drawGlyph('涎', G.INK.plant, ox + e.spit.x * T + T / 2, oy + e.spit.y * T + T / 2, T * 0.7, 0, 0.85); }
+          if (e.under) {
+            ctx.save(); ctx.strokeStyle = 'rgba(47,88,120,0.35)'; ctx.lineWidth = 1.5;
+            for (let i = 0; i < 2; i++) { const k = (now * 0.7 + i * 0.5) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.ellipse(px, py, T * (0.4 + k * 0.9), T * (0.16 + k * 0.36), 0, 0, 7); ctx.stroke(); }
+            ctx.restore();
+            if (e.bubble) { const bx = ox + e.bubble.x * T + T / 2, by = oy + e.bubble.y * T + T / 2; for (let i = 0; i < 3; i++) this.drawGlyph('泡', G.INK.water, bx + Math.sin(now * 5 + i * 2) * T * 0.25, by - ((now * 1.5 + i / 3) % 1) * T * 0.5, T * (0.42 + 0.12 * i), 0, 0.9); }
+          } else {
+            const tail = e.tail || [], coil = e.state === 'coil' && p.sailing;
+            for (let i = tail.length - 1; i >= 0; i--) {
+              let tx2, ty2;
+              if (coil) { const a = now * 1.5 + i / tail.length * Math.PI * 2; tx2 = ox + (p.rx + 0.5) * T + Math.cos(a) * T * 1.4; ty2 = oy + (p.ry + 0.5) * T + Math.sin(a) * T * 1.2; }
+              else { tx2 = ox + tail[i][0] * T + T / 2; ty2 = oy + tail[i][1] * T + T / 2 + Math.sin(now * 2 + i) * 1.5; }
+              this.drawGlyph('尾', tailInk, tx2, ty2, T * Math.max(0.5, 1.0 - i * 0.08), Math.sin(now * 1.5 + i) * 0.15, 0.95);
+            }
+            const red = !shade && e.hp / (e.max || d.hp) <= SN.spitAt, rise = e.state === 'gape' ? -T * 0.25 : 0;
+            if (coil) { ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,0.5)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.lineDashOffset = -now * 12; ctx.beginPath(); ctx.arc(px, py, T * 0.95, 0, 7); ctx.stroke(); ctx.restore(); }
+            this.drawGlyph('蛇', red ? '#5b2a20' : ink, px, py + rise + Math.sin(now * 1.6 + e.bob) * 2, T * 1.6, Math.sin(now * 0.9 + e.bob) * 0.06, 1);
+          }
+          if (shade) { this.drawGlyph('影', '#55535c', px + T * 0.85, py + T * 0.75, T * 0.5, 0, 0.9); ctx.restore(); }
+          continue;
+        }
         if (e.type === '雕') {       // 蠱雕（v0.8.6）：灰黑的「雕」字頭上一點角；在高處盤旋時畫得高、地上一團影子，撲下來時落到地面
           const k = Math.min(1, dt * 6), want = e.mode === 'circle' ? 1 : e.mode === 'rise' ? 0.6 : 0; e.alt = e.alt === undefined ? want : e.alt + (want - e.alt) * k;
           const lift = e.alt * T * 0.55, flap = Math.sin(now * 7 + e.bob) * 0.08;
@@ -579,6 +604,7 @@
         else if (e.type === '白虎') { m.fillStyle = '#f6f1e4'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); m.strokeStyle = '#2f2a24'; m.strokeRect(i * px - 2, j * px - 2, px + 4, px + 4); }
         else if (e.type === '齒') { m.fillStyle = '#6b4a2f'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
         else if (e.type === '豨') { m.fillStyle = '#5a3e2b'; m.fillRect(i * px - 2, j * px - 2, px * 2 + 4, px * 2 + 4); }
+        else if (e.type === '修蛇') { if (!e.under) { m.fillStyle = '#2c3b2a'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); } }
         else if (e.type === '雕') { m.fillStyle = '#4a4f5c'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
         else if (e.type === '朱雀') { m.fillStyle = '#c23b22'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
         else if (e.type === '玄武') { m.fillStyle = '#1c1a17'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
