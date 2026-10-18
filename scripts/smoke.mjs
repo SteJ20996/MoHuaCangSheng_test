@@ -1974,12 +1974,14 @@ const result = await page.evaluate(async () => {
     p.inBoss = {}; put(z.x + 98, z.y); g.updateStats(0.05); g.bossYes(); put(z.x + 120, z.y); g.updateStats(0.05);
     ok('v0.8.9: walking out of the ground is not giving up — 封豨 goes home to heal, the fight stays on (difficulty still locked)', !!p.fight && p.fight.away && !hog() && g.inBossFight() && p.cour === 800 && /走出了封豨的地界/.test(toasts()) && /連續 1800 息/.test(toasts()));
     put(z.x + 98, z.y); g.updateStats(0.05); ok('v0.8.9: walking back in, 封豨 comes out again at full life, no question asked', !!hog() && hog().hp === 2500 && !p.fight.away && hidden('bossask'));
-    // 死在戰中：膽氣減半；v0.8.10 起戰事還掛著（認輸才散）
+    // 死在戰中：膽氣減半；v0.8.12 起死了這一場就結束（使用者定：不算同一場）
     p.cour = 100; p.lastHit = { kind: '力', by: '封豨', big: true, t: w.time }; p.hp = 0; g.die('傷');
-    ok('v0.8.10: dying in the fight no longer ends it — 封豨 goes home, the fight stays on (counted as away); half the courage is kept', !!p.fight && p.fight.away && !hog() && /封豨回桑林去了/.test(document.getElementById('dead-text').textContent) && /戰事還掛著/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.5, document.getElementById('dead-text').textContent);
+    ok('v0.8.12: dying in the fight ends it (使用者定：死了不算同一場) — 封豨 goes home to heal, the difficulty lock is off; half the courage is kept', !p.fight && !hog() && !g.inBossFight() && /封豨回桑林去了/.test(document.getElementById('dead-text').textContent) && /這一場算結束了/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.5, document.getElementById('dead-text').textContent);
     g.respawn(); ok('v0.8.7: …courage 100 → 50', p.cour === 50, p.cour);
     // 獨力斃之：記成就（寫明難度）
-    p.inBoss = {}; put(z.x + 98, z.y); g.updateStats(0.05); const h3 = hog(); const c0 = p.cour; g.kill(h3);
+    p.inBoss = {}; put(z.x + 98, z.y); g.updateStats(0.05); const asked2 = !hidden('bossask'); g.bossYes(); const h3 = hog(); const c0 = p.cour;
+    ok('v0.8.12: going back after dying asks again — a new fight, the clock starts over', asked2 && !!h3 && p.fight && Math.abs(g.bossTimes(p.fight).all) < 1, [asked2, !!h3]);
+    g.kill(h3);
     ok('v0.8.7: slain alone — recorded with the difficulty as a feat, courage up, meat', p.bosses['封豨'] && p.bosses['封豨'].solo && p.feats.length === 1 && /禽封豨於桑林 · 一般 · 獨力/.test(p.feats[0].text) && p.cour > c0 && !p.fight && /禽封豨於桑林/.test(toasts()) && /\+6%/.test(toasts()), p.feats);
     g.journalTab = 'see'; g.toggleJournal(); const jt = document.getElementById('journal-body').textContent; g.toggleJournal();
     ok('v0.8.7: the journal lists the boss and the feat', /大魔王/.test(jt) && /成就/.test(jt) && /獨力/.test(jt), jt.slice(-120));
