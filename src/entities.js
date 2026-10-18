@@ -35,6 +35,13 @@
   const HOG = { step: 0.42, melee: 20, meleeGap: 1.8, charge: 40, chargeStep: 0.08, len: 10, wind: 1.2, chargeGap: [7, 10], quake: 22, rootT: 1.0, ringR: 7, ringT: 1.4, quakeGap: [11, 14],
     eatAt: 0.6, eatT: 2.5, eatHeal: 0.05, eatGap: 20, eatBreak: 0.03, eatFind: 10, callAt: 0.5, callGap: 25, callN: 2, callCap: 4, leash: 40 };
   const HOG_FOOD = '木林森果竹';
+  // 修蛇（v0.8.16，大魔王）：頭在 (x, y)，身後拖 SNAKE.tail 個「尾」，照游過的路一格一格跟著；只在水裡游，不離洞庭島心 SNAKE.leash 格（墨影照自己的 leash）。
+  // 浮著追人，貼著船或人咬一口（力）；潛蹤：沉下去 SNAKE.dive 息打不到、看不見，浮上來前 SNAKE.bubbleT 息在那裡冒「泡」，浮上來撞船（船掉 SNAKE.ram）或撞人（力）；
+  // 長蛇纏舟：貼著船纏 SNAKE.coil 息，船動不了、每息掉 SNAKE.coilDmg，纏著時打頭多吃 SNAKE.coilK；吞象：頭抬起蓄 SNAKE.gapeT 息，面前三格寬、SNAKE.gapeLen 格長一條（溺），
+  // 岸上離水 SNAKE.shore 格內也搆得到；命剩一半起加毒涎：SNAKE.spitR 格內吐一口，SNAKE.spitFly 息後落地一圈三格，中了照蛇毒。打尾吃 SNAKE.tailK，命剩一半以下只剩 SNAKE.tailLow（v0.8.16 使用者定）
+  const SNAKE = { tail: 6, step: 0.34, leash: 62, sense: 40, bite: 18, biteGap: 1.8, diveGap: [12, 16], dive: [6, 10], diveStep: 0.2, diveR: 14, bubbleT: 1.5, ram: 25, coil: 4, coilDmg: 8, coilGap: [14, 18], coilK: 1.5,
+    gape: 30, gapeT: 1.5, gapeLen: 4, gapeR: 4, gapeGap: [10, 14], shore: 2, spitAt: 0.5, spitR: 6, spitFly: 0.8, spitGap: [8, 11], spitPer: 1.5, spitT: 9, tailK: 0.75, tailLow: 0.25 };
+  const rnd = (a) => a[0] + Math.random() * (a[1] - a[0]);
   const TOOTH_TURN = 1.2, TOOTH_STEP = 0.36, TOOTH_GAP = 1.8, TOOTH_FRONT = 0.38, TOOTH_SENSE = 12, TIGER_SEE = 40, TIGER_ROAR_R = 6, TIGER_ROAR_GAP = 10;
   const GHOST_KEEP = 6, GHOST_HOVER = 9, GHOST_BURN = 3, GHOST_DASH = 2.5, GHOST_DASH_GAP = [8, 14], GHOST_DASH_STEP = 0.22, GHOST_SNUFF_R = 2;
 
@@ -52,10 +59,10 @@
     }
     // 野牛一乘二（v0.7.2 使用者定）：頭在 (x, y)，身子沿著走的方向拖一格，尾在 (x − bx, y − by)；橫著走身子橫、縱著走身子直
     hogRect(e, x, y) { const ax = x === undefined ? e.x : x, ay = y === undefined ? e.y : y; return [[ax, ay], [ax + 1, ay], [ax, ay + 1], [ax + 1, ay + 1]]; }   // 封豨的四格
-    rectDist(e, x, y) { return e.type === '豨' ? Math.max(Math.max(e.x - x, 0, x - e.x - 1), Math.max(e.y - y, 0, y - e.y - 1)) : U.cheb(e.x, e.y, x, y); }   // 到身子最近一格的距離
+    rectDist(e, x, y) { if (e.type === '修蛇') return e.under ? Infinity : Math.min(...this.cellsOf(e).map(([cx, cy]) => U.cheb(cx, cy, x, y))); return e.type === '豨' ? Math.max(Math.max(e.x - x, 0, x - e.x - 1), Math.max(e.y - y, 0, y - e.y - 1)) : U.cheb(e.x, e.y, x, y); }   // 到身子最近一格的距離（修蛇：頭與尾；潛著打不到）
     tail(e) { return e.type === '牛' ? [e.x - (e.bx === undefined ? 1 : e.bx), e.y - (e.by || 0)] : null; }
-    cellsOf(e) { if (e.type === '豨') return this.hogRect(e); const t = this.tail(e); return t ? [[e.x, e.y], t] : [[e.x, e.y]]; }
-    covers(e, x, y) { if (e.x === x && e.y === y) return true; if (e.type === '豨') return x >= e.x && x <= e.x + 1 && y >= e.y && y <= e.y + 1; const t = this.tail(e); return !!t && t[0] === x && t[1] === y; }
+    cellsOf(e) { if (e.type === '豨') return this.hogRect(e); if (e.type === '修蛇') return [[e.x, e.y]].concat(e.tail || []); const t = this.tail(e); return t ? [[e.x, e.y], t] : [[e.x, e.y]]; }
+    covers(e, x, y) { if (e.type === '修蛇') return !e.under && ((e.x === x && e.y === y) || (e.tail || []).some(([tx, ty]) => tx === x && ty === y)); if (e.x === x && e.y === y) return true; if (e.type === '豨') return x >= e.x && x <= e.x + 1 && y >= e.y && y <= e.y + 1; const t = this.tail(e); return !!t && t[0] === x && t[1] === y; }
     turn(e, dx, dy) { if (dx && dy) return e.bx ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; return dx ? [Math.sign(dx), 0] : [0, Math.sign(dy)]; }   // 斜著走：身子照舊橫或直，換頭的朝向
     bodyFits(x, y, bx, by, night, self) { const tx = x - bx, ty = y - by; return this.canStand('牛', tx, ty, night) && !this.beastAt(tx, ty, self) && !(this.px === tx && this.py === ty); }   // 尾那一格站得上去、沒有別的獸、不是人
     bisonRoom(x, y, night) { for (const [bx, by] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.bodyFits(x, y, bx, by, night, null)) return [bx, by]; return null; }
@@ -74,12 +81,12 @@
     rammable(x, y) { const ch = this.world.get(x, y); return RAMMABLE.indexOf(ch) >= 0 && (ch === '墟' || this.world.base(x, y) !== ch); }   // 人造的磚門窗，與所有的墟
     riled(e) { return !!e.angry && (e.type === '蛛' || e.type === '蟾' || e.type === '牛' || (e.type === '鷹' && !e.tame)); }   // 半友好的被惹了（v0.7.3：畫面上發紅變大）
     isHostile(o) {           // 會主動找人的：虎豹狼蛇、野豬、毒蛛；惹了才找人的：無毒蛛、蟾、野牛、沒馴的鷹
-      return '虎豹狼蛇豬齒雕豨'.indexOf(o.type) >= 0 || (o.type === '蛛' && o.venom) || (o.angry && (o.type === '蛛' || o.type === '蟾' || o.type === '牛' || (o.type === '鷹' && !o.tame)));
+      return '虎豹狼蛇豬齒雕豨'.indexOf(o.type) >= 0 || (o.type === '修蛇' && !o.under) || (o.type === '蛛' && o.venom) || (o.angry && (o.type === '蛛' || o.type === '蟾' || o.type === '牛' || (o.type === '鷹' && !o.tame)));
     }
     hostileNear(p, r) {      // 玩家 r 格內最近的敵對獸（鷹替你打的對象）
       let best = null, bd = Infinity;
       for (const o of this.list) {
-        if (!this.isHostile(o) || o.hp <= 0 || (o.type === '雕' && o.mode === 'circle')) continue;   // 天上盤旋的蠱雕，鷹也追不上（v0.8.9）
+        if (!this.isHostile(o) || o.hp <= 0 || (o.type === '雕' && o.mode === 'circle') || o.under) continue;   // 天上盤旋的蠱雕，鷹也追不上（v0.8.9）
         const d = U.cheb(o.x, o.y, p.x, p.y); if (d <= r && d < bd) { bd = d; best = o; }
       }
       return best;
@@ -131,6 +138,7 @@
       if (type === '朱雀') return d.kind !== 'water' && d.kind !== 'fire';   // 朱雀不離丹穴的陸地（v0.8.6）
       if (type === '豨') return d.walk > 0 && !d.shelter && !d.gate && !d.bog && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place';   // 封豨：上不了台階，不進屋
       if (type === '魚' || type === '蜃') return d.kind === 'water';
+      if (type === '修蛇') return d.kind === 'water' && ch !== '舟';   // 修蛇只在水裡（湖、海都游得；停著的船身不鑽）
       if (type === '青龍') return ch === '淼';   // 東海青龍只在深海上盤著（v0.8）
       if ((type === '白虎' || type === '玄武') && d.kind === 'water') return false;
       if (d.walk <= 0 || d.shelter || d.gate) return false;
@@ -313,6 +321,83 @@
       if (!this.hogToward(e, p.x + 0.5, p.y + 0.5, false)) { const sx = Math.sign(p.x - e.x), sy = Math.sign(p.y - e.y); if (!this.hogWall(e, g, sx, sy)) this.hogWall(e, g, sx, 0) || this.hogWall(e, g, 0, sy); }
     }
 
+    // ---------- 修蛇（v0.8.16） ----------
+    snakeFresh() { return { state: 'swim', tail: [], under: false, diveCD: 8, coilCD: 4, gapeCD: 6, spitCD: 3, moveT: 1 }; }
+    snakePart(e, x, y) { return e.x === x && e.y === y ? 'head' : (e.tail || []).some(([tx, ty]) => tx === x && ty === y) ? 'tail' : null; }
+    snakeK(e, part) {   // 打在頭還是尾：纏舟時頭多吃五成；尾吃四分之三，命剩一半以下只剩四分之一
+      if (part === 'tail') return e.hp / (e.max || DB['修蛇'].hp) <= SNAKE.spitAt ? SNAKE.tailLow : SNAKE.tailK;
+      return e.state === 'coil' ? SNAKE.coilK : 1;
+    }
+    snakeReach(e, g, p) { return p.sailing ? Math.min(...g.shipCells().map(([x, y]) => U.cheb(e.x, e.y, x, y))) : U.cheb(e.x, e.y, p.x, p.y); }   // 到船身（或人）最近一格
+    nearWater(x, y, r) { for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (DB[this.world.get(x + dx, y + dy)].kind === 'water') return true; return false; }
+    gapeCells(e) {      // 吞象：面前三格寬、gapeLen 格長；岸上只搆得到離水 shore 格內
+      const out = [], dx = e.gdx || 0, dy = e.gdy || 0, px = -dy, py = dx;
+      for (let k = 1; k <= SNAKE.gapeLen; k++) for (let o = -1; o <= 1; o++) {
+        const x = e.x + dx * k + px * o, y = e.y + dy * k + py * o;
+        if (DB[this.world.get(x, y)].kind === 'water' || this.nearWater(x, y, SNAKE.shore)) out.push([x, y]);
+      }
+      return out;
+    }
+    snakeBubble(e, g, p) {   // 要浮上來的地方：船邊（或人旁邊）最近人的那一格水；人在岸上就挑離人兩格內的水
+      const ship = p.sailing ? g.shipCells() : [], onShip = (x, y) => ship.some(([sx, sy]) => sx === x && sy === y), den = e.den, lea = e.leash || SNAKE.leash;
+      let best = null, bd = Infinity;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const x = p.x + dx, y = p.y + dy; if ((x === p.x && y === p.y) || onShip(x, y) || !this.canStand('修蛇', x, y, true) || (den && U.dist(x, y, den.x, den.y) > lea)) continue;
+        const near = p.sailing ? Math.min(...ship.map(([sx, sy]) => U.cheb(x, y, sx, sy))) : U.cheb(x, y, p.x, p.y); if (near > 1 && !(!p.sailing && !p.swimming)) continue;
+        const dd = U.dist(x, y, p.x, p.y) + Math.random() * 0.2; if (dd < bd) { bd = dd; best = { x, y }; }
+      }
+      return best;
+    }
+    snakeStep(e, g, p, tx, ty, under) {   // 往 (tx, ty) 游一步：只走水、不離窩、不鑽別的獸；浮著時不撞進船身與人
+      const ship = p.sailing && !under ? g.shipCells() : [], den = e.den, lea = e.leash || SNAKE.leash;
+      let best = null, bd = Infinity;
+      for (const [dx, dy] of N8) {
+        const nx = e.x + dx, ny = e.y + dy;
+        if (!this.canStand('修蛇', nx, ny, true) || (den && U.dist(nx, ny, den.x, den.y) > lea) || (nx === p.x && ny === p.y) || ship.some(([sx, sy]) => sx === nx && sy === ny)) continue;
+        const o = this.beastAt(nx, ny, e); if (o) continue;
+        const dd = U.dist(nx, ny, tx, ty) + Math.random() * 0.25; if (dd < bd) { bd = dd; best = [nx, ny]; }
+      }
+      if (!best) return false;
+      e.tail = [[e.x, e.y]].concat(e.tail || []).slice(0, SNAKE.tail); e.x = best[0]; e.y = best[1];
+      return true;
+    }
+    snakeUnstick(e, g, p) {   // 浮上來的那一格若在船身底下或人身上（船開過來了），挪到旁邊最近的一格水
+      const ship = p.sailing ? g.shipCells() : [], bad = (x, y) => (x === p.x && y === p.y) || ship.some(([sx, sy]) => sx === x && sy === y);
+      if (!bad(e.x, e.y)) return;
+      for (let r = 1; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        const x = e.x + dx, y = e.y + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || bad(x, y) || !this.canStand('修蛇', x, y, true) || this.beastAt(x, y, e)) continue;
+        e.tail = [[e.x, e.y]].concat(e.tail || []).slice(0, SNAKE.tail).filter(([tx, ty]) => !bad(tx, ty)); e.x = x; e.y = y; return;
+      }
+    }
+    snakeTimers(e, g, p, dt) {   // 不跟著步子走的倒數：招式的冷卻、潛著的時間、冒泡、纏舟、吞象、毒涎
+      for (const k of ['diveCD', 'coilCD', 'gapeCD', 'spitCD']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
+      if (e.state === 'coil') {
+        e.coilLeft -= dt; e.coilAcc = (e.coilAcc || 0) + dt;
+        while (e.coilAcc >= 1) { e.coilAcc -= 1; if (g.snakeCoilTick) g.snakeCoilTick(e); }
+        if (e.coilLeft <= 0 || !p.sailing) { e.state = 'swim'; e.coilCD = rnd(SNAKE.coilGap); e.moveT = 0.6; if (g.snakeCoilEnd) g.snakeCoilEnd(e); }
+      }
+      if (e.state === 'gape') { e.gapeLeft -= dt; if (e.gapeLeft <= 0) { e.state = 'swim'; e.gapeCD = rnd(SNAKE.gapeGap); e.moveT = 0.5; if (g.snakeGape) g.snakeGape(e, this.gapeCells(e)); } }
+      if (e.spit) { e.spit.t -= dt; if (e.spit.t <= 0) { const s = e.spit; e.spit = null; if (g.snakeSpit) g.snakeSpit(e, s); } }
+      if (e.under) {
+        e.diveLeft -= dt;
+        if (!e.bubble && e.diveLeft <= SNAKE.bubbleT) e.bubble = this.snakeBubble(e, g, p) || { x: e.x, y: e.y };
+        if (e.diveLeft <= 0) { this.snakeUnstick(e, g, p); e.under = false; e.diveCD = rnd(SNAKE.diveGap); const b = e.bubble; e.bubble = null; e.moveT = 0.5; if (g.snakeSurface) g.snakeSurface(e, b); }
+      }
+    }
+    snakeAct(e, g, p, night) {
+      const d = U.cheb(e.x, e.y, p.x, p.y), frac = e.hp / (e.max || DB['修蛇'].hp), den = e.den;
+      if (e.state === 'coil' || e.state === 'gape') { e.moveT = 0.2; return; }
+      if (e.under) { const t = e.bubble || p; e.moveT = SNAKE.diveStep; if (U.cheb(e.x, e.y, t.x, t.y) > 0) this.snakeStep(e, g, p, t.x, t.y, true); return; }
+      if (d > SNAKE.sense) { e.moveT = 1 + Math.random(); if (den && U.dist(e.x, e.y, den.x, den.y) > 12) this.snakeStep(e, g, p, den.x, den.y, false); else { const [dx, dy] = N8[Math.floor(Math.random() * 8)]; this.snakeStep(e, g, p, e.x + dx * 3, e.y + dy * 3, false); } return; }
+      const reach = this.snakeReach(e, g, p);
+      if (!(e.diveCD > 0) && d <= SNAKE.diveR) { e.under = true; e.diveLeft = rnd(SNAKE.dive); e.bubble = null; e.moveT = 0.3; if (g.snakeDive) g.snakeDive(e); return; }   // 潛蹤
+      if (p.sailing && reach <= 1 && !(e.coilCD > 0)) { e.state = 'coil'; e.coilLeft = SNAKE.coil; e.coilAcc = 0; e.moveT = 0.2; if (g.snakeCoilStart) g.snakeCoilStart(e); return; }   // 長蛇纏舟
+      if (!(e.gapeCD > 0) && d >= 1 && d <= SNAKE.gapeR) { e.state = 'gape'; e.gapeLeft = SNAKE.gapeT; e.gdx = Math.sign(p.x - e.x); e.gdy = Math.sign(p.y - e.y); e.moveT = 0.2; if (g.snakeGapeWind) g.snakeGapeWind(e); return; }   // 吞象：方向這時定下
+      if (frac <= SNAKE.spitAt && !(e.spitCD > 0) && !e.spit && d <= SNAKE.spitR) { e.spit = { x: p.x, y: p.y, t: SNAKE.spitFly }; e.spitCD = rnd(SNAKE.spitGap); if (g.snakeSpitOut) g.snakeSpitOut(e); }   // 毒涎（命剩一半起）
+      if (reach <= 1) { if (!(e.atk > 0) && g.bossHit) { g.bossHit(e, SNAKE.bite, '力', '咬'); e.atk = SNAKE.biteGap; } e.moveT = 0.4; return; }
+      e.moveT = SNAKE.step; this.snakeStep(e, g, p, p.x, p.y, false);
+    }
+
     update(dt, g) {
       const p = g.player, w = this.world, night = g.darkness() > 0.5;
       const roofed = !!DB[w.get(p.x, p.y)].shelter || !!(g.indoors && g.indoors());   // 人在屋裡（地標屋舍或磚圍得住）：天上的蠱雕、惱了的鷹抓不進來（v0.8.8）
@@ -385,7 +470,7 @@
         if (d <= 9 && !e.shade) g.saw(e.type);   // 玄武吐的墨影（v0.8.8）不算見過真身
         if (!e.heard && d <= 8 && this.isHostile(e) && w.clear(e.x, e.y, p.x, p.y)) { e.heard = true; if (g.beastCall) g.beastCall(e); }   // 走近了先聽見牠（各有各的聲音）
         else if (e.heard && d > 14) e.heard = false;
-        if (e.type !== '龍' && e.type !== '豨' && !e.tame && d > 48) { this.list.splice(i, 1); continue; }   // 封豨由遊戲端收（逃跑、死了、斃了）
+        if (e.type !== '龍' && e.type !== '豨' && e.type !== '修蛇' && !e.tame && d > 48) { this.list.splice(i, 1); continue; }   // 大魔王由遊戲端收（走出地界、認輸、死了、斃了）
         if (e.type === '鷹') {
           if (e.tame) { e.sta = Math.min(100, e.sta + dt); e.hp = Math.min(DB['鷹'].hp, e.hp + 0.3 * dt); }   // 體力每息回一點，傷慢慢好
           if (e.angryT > 0) { e.angryT -= dt; if (e.angryT <= 0) e.angry = false; }
@@ -413,6 +498,7 @@
           if (e.mode === 'circle') e.diveT = (e.diveT === undefined ? HARPY_DIVE[0] : e.diveT) - dt;
         }
         if (e.type === '豨') this.hogTimers(e, g, p, dt);
+        if (e.type === '修蛇') this.snakeTimers(e, g, p, dt);
         if (e.type === '齒') { e.turnT = (e.turnT === undefined ? TOOTH_TURN : e.turnT) - dt; if (e.turnT <= 0) { e.turnT = TOOTH_TURN; this.faceTo(e, p.x, p.y); } }   // 一息多才轉一回身
         if (e.type === '白虎') {   // 沒帶虎符的人進了六格：一聲嘯，地跟著抖
           e.roarT = (e.roarT === undefined ? 2 : e.roarT) - dt;
@@ -461,6 +547,7 @@
           continue;
         }
         if (e.type === '豨') { this.hogAct(e, g, p, night, sheltered); continue; }
+        if (e.type === '修蛇') { this.snakeAct(e, g, p, night); continue; }
         if (e.type === '雕') {     // 蠱雕：盤旋 → 撲下來抓一下、貼著停一會兒 → 飛回高處
           if (e.mode === 'dive') {
             if (roofed) { e.mode = 'rise'; e.moveT = 0.4; }
@@ -608,5 +695,5 @@
     restore(arr) { for (const s of arr || []) { if (s.t === '蜃') continue; this.add(s.t, s.x, s.y, s.tame ? { hp: s.hp, sta: s.sta, tame: true } : {}); } }   // 蜃不跟著讀檔回來：沒解決的蜃由遊戲端扣膽氣
   }
 
-  root.Entities = Entities;
+  root.Entities = Entities; Entities.SNAKE = SNAKE;
 })();
