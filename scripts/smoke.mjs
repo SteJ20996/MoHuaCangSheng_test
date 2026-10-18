@@ -1667,15 +1667,20 @@ const result = await page.evaluate(async () => {
     ok('v0.8.10: while away the bar stays up and counts — out N／1800, total N／2880, time left', !bbA.classList.contains('hidden') && bbA.classList.contains('away') && /在外 0／1800/.test(bbA.textContent) && /累積 0／2880/.test(bbA.textContent), bbA.textContent);
     w.time += 1500; g.updateStats(0.05); ok('v0.8.10: with less than a day to go it warns once', !!p.fight && /再不回桑林/.test(toasts()));
     w.time += 301; g.updateStats(0.05);
-    ok('v0.8.10: 1800 breaths away in a row — counted as giving up: courage down a fifth, the fight is over', !p.fight && p.cour === 800 && /逾時判負/.test(toasts()) && /連續 1800 息沒回桑林/.test(toasts()), p.cour);
+    ok('v0.8.10: 1800 breaths away in a row — counted as giving up: courage down three tenths (v0.8.13), the fight is over', !p.fight && p.cour === 700 && /逾時判負/.test(toasts()) && /連續 1800 息沒回桑林/.test(toasts()), p.cour);
     // 累積在外 2880 息
     reset(); p.jing = ['got']; p.jingFor = '封豨'; p.cour = 1000; enter(); g.bossYes();
     for (let i = 0; i < 2; i++) { out(); w.time += 1000; g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05); }
     const sum2 = p.fight && p.fight.awaySum; out(); w.time += 879; g.updateStats(0.05); const still = !!p.fight; w.time += 2; g.updateStats(0.05);
-    ok('v0.8.10: away 1000 + 1000 + 880 in all (never 1800 in a row) — 2880 is reached, counted as giving up', sum2 === 2000 && still && !p.fight && p.cour === 800 && /在地界外累積滿 2880 息/.test(toasts()), [sum2, still]);
+    ok('v0.8.10: away 1000 + 1000 + 880 in all (never 1800 in a row) — 2880 is reached, counted as giving up', sum2 === 2000 && still && !p.fight && p.cour === 700 && /在地界外累積滿 2880 息/.test(toasts()), [sum2, still]);
     // 整場 7200 息
     reset(); p.jing = ['got']; p.jingFor = '封豨'; p.cour = 1000; enter(); g.bossYes(); w.time += 7201; g.updateStats(0.05);
-    ok('v0.8.10: 7200 breaths after 進去 with no winner — the fight is lost (as giving up) and you are put outside', !p.fight && p.cour === 800 && /打了 7200 息還沒分出勝負/.test(toasts()) && p.x === z.x + 103, p.x - z.x);
+    ok('v0.8.10: 7200 breaths after 進去 with no winner — the fight is lost (as giving up) and you are put outside', !p.fight && p.cour === 700 && /打了 7200 息還沒分出勝負/.test(toasts()) && p.x === z.x + 103, p.x - z.x);
+    // v0.8.13 使用者定：死了也取消這一輪沒取經的加成與指定；死在魔王手上膽氣只減四成
+    reset(); p.xuan = { day: 1 }; p.cour = 1000; enter(); g.bossYes(); g.bossYes(); const lay = p.bossBuff === 1 && p.roundPenal && p.bound === '封豨' && p.jing[0] === 'ask';
+    p.lastHit = { kind: '力', by: '封豨', big: true, t: w.time }; p.hp = 0; g.die('傷'); const dt13 = document.getElementById('dead-text').textContent;
+    ok('v0.8.13: dying with the layer on cancels it — no layer, no boss to slay first, the question mark wiped; the fight is over', lay && p.bossBuff === 0 && !p.roundPenal && !p.bound && !p.jing[0] && !p.fight && /加成取消了/.test(dt13) && p.deathKeep === 0.6, [lay, p.bossBuff, dt13.slice(-60)]);
+    g.respawn(); ok('v0.8.13: …and courage loses four tenths (1000 → 600)', p.cour === 600, p.cour); p.sailing = false; p.ship = null;
     // 經卷認一隻：拿著別隻的經卷進地界，先提醒「貌似取錯經卷了」，按兩次才進得去、算沒取經；認輸了那一卷還在
     reset(); p.xuan = { day: 1 }; p.jing = ['got']; p.jingFor = '修蛇'; p.cour = 1000; enter();
     const wt = document.getElementById('bossask-title').textContent, wa = document.getElementById('bossask-text').textContent;
@@ -1746,9 +1751,9 @@ const result = await page.evaluate(async () => {
     p.bound = '修蛇'; const hb = hog(); hb.hp = 0; g.kill(hb);
     ok('v0.8.9: a boss that is not the one you must slay first locks at one life, with a banner (not taken the scroll, wrong ground)', hb.hp === 1 && E.list.includes(hb) && /誤入他界/.test(toasts()) && /先斃了修蛇/.test(toasts()), hb.hp);
     p.bound = '封豨';
-    // 認輸：膽氣減兩成、神兵耐久掉兩成；這一輪的加成取消、問號抹掉；送回地界外
-    p.cour = 1000; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; p.tool = 0; g.fleeButton(); g.fleeButton();
-    ok('v0.8.9: 認輸 — courage down by a fifth, a god weapon loses a fifth of its durability (199 → 159), the layer and the question mark are gone, back outside the ground', p.cour === 800 && Math.abs(p.tools[0].dur - U.r4(199 - 39.8)) < 1e-6 && p.bossBuff === 0 && !p.roundPenal && !p.bound && !p.jing[0] && !p.fight && p.x === z.x + 103, [p.cour, p.tools[0].dur, p.bossBuff, p.x - z.x]);
+    // 認輸：膽氣減三成、神兵耐久掉當下的兩成（v0.8.13）；這一輪的加成取消、問號抹掉；送回地界外
+    p.cour = 1000; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 100 }]; p.tool = 0; g.fleeButton(); g.fleeButton();
+    ok('v0.8.9: 認輸 — courage down three tenths, a god weapon loses a fifth of its present durability (100 → 80; v0.8.13, it used to be a fifth of the full 199), the layer and the question mark are gone, back outside the ground', p.cour === 700 && Math.abs(p.tools[0].dur - 80) < 1e-6 && p.bossBuff === 0 && !p.roundPenal && !p.bound && !p.jing[0] && !p.fight && p.x === z.x + 103, [p.cour, p.tools[0].dur, p.bossBuff, p.x - z.x]);
     // 取了經再進去：不加；斃之得豨牙，給玄武看
     p.jing[0] = 'got'; p.jingFor = '封豨'; p.inBoss = {}; put(z.x + 99, z.y); g.updateStats(0.05); const a3 = document.getElementById('bossask-text').textContent; g.bossYes();
     ok('v0.8.9: with the scroll taken there is no question and no layer (one press)', !/當真要闖/.test(a3) && p.bossBuff === 0 && hog().max === 2500);
@@ -1828,11 +1833,11 @@ const result = await page.evaluate(async () => {
       E.remove(hp); for (const [a, b, c] of old) w.set(a, b, c); }
     // 死因：剛挨的那一下打死的就算傷，中著毒也一樣（死在魔王手上膽氣照樣只減一半）
     { const bags0 = new Set(w.bags.keys()); p.cour = 100; p.poisonT = 5; p.poisonPer = 1; p.lastHit = { kind: '力', by: '封豨', big: true, t: w.time }; p.hp = 0; g.updateStats(0.01);
-      ok('v0.8.8: killed by a boss while poisoned still counts as wounds — half the courage kept', p.dead && p.deathKeep === 0.5, [p.dead, p.deathKeep]);
+      ok('v0.8.8: killed by a boss while poisoned still counts as wounds — four tenths of the courage lost (v0.8.13)', p.dead && p.deathKeep === 0.6, [p.dead, p.deathKeep]);
       const d0 = p.deaths, sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-      ok('v0.8.8: the save made at death remembers it (dead, the words on the screen, half kept)', sv.player.dead === true && /傷重而亡/.test(sv.player.deadText) && sv.player.deathKeep === 0.5);
+      ok('v0.8.8: the save made at death remembers it (dead, the words on the screen, six tenths kept)', sv.player.dead === true && /傷重而亡/.test(sv.player.deadText) && sv.player.deathKeep === 0.6);
       g.load(sv); g.showDead(); ok('v0.8.8: read back on the death screen, you are still dead — not killed a second time', p.dead && p.deaths === d0 && !hidden('dead') && /傷重而亡/.test(document.getElementById('dead-text').textContent), [p.deaths, d0]);
-      g.respawn(); ok('v0.8.8: …and waking keeps half (100 → 50)', p.cour === 50 && !p.dead, p.cour); p.poisonT = 0; p.poisonPer = 0; p.hp = 100;
+      g.respawn(); ok('v0.8.8: …and waking keeps six tenths (100 → 60)', p.cour === 60 && !p.dead, p.cour); p.poisonT = 0; p.poisonPer = 0; p.hp = 100;
       for (const k of [...w.bags.keys()]) if (!bags0.has(k)) { w.bags.delete(k); w.set(...U.unkey(k), '草'); } put(p0.x, p0.y); }
     // 打著仗不能睡
     { const bt = w.get(p.x + 1, p.y); w.set(p.x + 1, p.y, '床'); p.fight = { id: '封豨' }; g.msgText = ''; g.sleep();
@@ -1923,7 +1928,7 @@ const result = await page.evaluate(async () => {
     // 進地界先問
     p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 98, z.y); g.updateStats(0.05);
     const ask = document.getElementById('bossask-text').textContent;
-    ok('v0.8.7: sailing into 封豨\'s ground (桑林, radius 100) asks first — locked difficulty, the cost of giving up (認輸, v0.8.9), half courage on death, the guard', !hidden('bossask') && /封豨/.test(ask) && /認輸/.test(ask) && /膽氣只減一半/.test(ask) && /獨力/.test(ask) && /白虎/.test(ask), ask);
+    ok('v0.8.7: sailing into 封豨\'s ground (桑林, radius 100) asks first — locked difficulty, the cost of giving up (認輸, v0.8.9), four tenths of courage on death (v0.8.13), the guard', !hidden('bossask') && /封豨/.test(ask) && /認輸/.test(ask) && /膽氣只減四成/.test(ask) && /獨力/.test(ask) && /白虎/.test(ask), ask);
     g.bossNo(); ok('v0.8.7: 先不 steps you back out', p.x === z.x + 103 && !p.fight && hidden('bossask'), [p.x, z.x]);
     put(z.x + 98, z.y); g.updateStats(0.05); g.bossYes(); const h = hog();
     ok('v0.8.7: 進去 starts the fight; 封豨 stands in its den, a two-by-two body (v0.8.10: 2000 life, 2500 on normal)', !!p.fight && !!h && E.at(h.x + 1, h.y + 1) === h && E.at(h.x, h.y + 1) === h && E.at(h.x + 1, h.y) === h && h.hp === 2500 && G.DB['豨'].hp === 2000 && U.dist(h.x + 1, h.y + 1, z.x, z.y) < 6, h && [h.x, h.y, z.x, z.y]);
@@ -1970,14 +1975,14 @@ const result = await page.evaluate(async () => {
     p.cour = 1000; g.togglePause(); const fb = document.getElementById('pause-flee');
     ok('v0.8.7: in a fight the pause panel has a 認輸 button, and says the difficulty is locked', !fb.classList.contains('hidden') && /認輸/.test(fb.textContent) && /換不了難度/.test(document.getElementById('pause-diff-note').textContent));
     fb.click(); ok('v0.8.7: the first press only arms it', !!p.fight && /再按一次/.test(fb.textContent));
-    fb.click(); ok('v0.8.9: the second press gives up — courage down by a fifth, 封豨 goes home to heal', !p.fight && p.cour === 800 && !hog() && hidden('pause') && /認輸/.test(toasts()), p.cour);
+    fb.click(); ok('v0.8.9: the second press gives up — courage down three tenths (v0.8.13), 封豨 goes home to heal', !p.fight && p.cour === 700 && !hog() && hidden('pause') && /認輸/.test(toasts()), p.cour);
     p.inBoss = {}; put(z.x + 98, z.y); g.updateStats(0.05); g.bossYes(); put(z.x + 120, z.y); g.updateStats(0.05);
-    ok('v0.8.9: walking out of the ground is not giving up — 封豨 goes home to heal, the fight stays on (difficulty still locked)', !!p.fight && p.fight.away && !hog() && g.inBossFight() && p.cour === 800 && /走出了封豨的地界/.test(toasts()) && /連續 1800 息/.test(toasts()));
+    ok('v0.8.9: walking out of the ground is not giving up — 封豨 goes home to heal, the fight stays on (difficulty still locked)', !!p.fight && p.fight.away && !hog() && g.inBossFight() && p.cour === 700 && /走出了封豨的地界/.test(toasts()) && /連續 1800 息/.test(toasts()));
     put(z.x + 98, z.y); g.updateStats(0.05); ok('v0.8.9: walking back in, 封豨 comes out again at full life, no question asked', !!hog() && hog().hp === 2500 && !p.fight.away && hidden('bossask'));
     // 死在戰中：膽氣減半；v0.8.12 起死了這一場就結束（使用者定：不算同一場）
     p.cour = 100; p.lastHit = { kind: '力', by: '封豨', big: true, t: w.time }; p.hp = 0; g.die('傷');
-    ok('v0.8.12: dying in the fight ends it (使用者定：死了不算同一場) — 封豨 goes home to heal, the difficulty lock is off; half the courage is kept', !p.fight && !hog() && !g.inBossFight() && /封豨回桑林去了/.test(document.getElementById('dead-text').textContent) && /這一場算結束了/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.5, document.getElementById('dead-text').textContent);
-    g.respawn(); ok('v0.8.7: …courage 100 → 50', p.cour === 50, p.cour);
+    ok('v0.8.12: dying in the fight ends it (使用者定：死了不算同一場) — 封豨 goes home to heal, the difficulty lock is off; four tenths of the courage lost (v0.8.13)', !p.fight && !hog() && !g.inBossFight() && /封豨回桑林去了/.test(document.getElementById('dead-text').textContent) && /這一場算結束了/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.6, document.getElementById('dead-text').textContent);
+    g.respawn(); ok('v0.8.7: …courage 100 → 60', p.cour === 60, p.cour);
     // 獨力斃之：記成就（寫明難度）
     p.inBoss = {}; put(z.x + 98, z.y); g.updateStats(0.05); const asked2 = !hidden('bossask'); g.bossYes(); const h3 = hog(); const c0 = p.cour;
     ok('v0.8.12: going back after dying asks again — a new fight, the clock starts over', asked2 && !!h3 && p.fight && Math.abs(g.bossTimes(p.fight).all) < 1, [asked2, !!h3]);
@@ -2059,8 +2064,8 @@ const result = await page.evaluate(async () => {
     ok('v0.8.5: hurt() takes the damage and remembers who dealt it', Math.abs(p.hp - (80 - d1)) < 1e-6 && d1 > 0 && p.lastHit.by === '白虎' && p.lastHit.big && p.lastHit.kind === '震');
     // 死在神獸手上：膽氣只掉一半；平常掉六成
     p.cour = 100; p.hp = 0.5; g.hurt(5, '震', { name: '白虎', big: true }); g.die('傷');
-    ok('v0.8.5: killed by the 白虎 the death note says courage only halves', /死在白虎手上，膽氣只減一半/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.5, document.getElementById('dead-text').textContent);
-    g.respawn(); ok('v0.8.5: …and on waking courage is half of what it was', p.cour === 50, p.cour);
+    ok('v0.8.5: killed by the 白虎 the death note says courage loses only four tenths (v0.8.13; it was half)', /死在白虎手上，膽氣只減四成/.test(document.getElementById('dead-text').textContent) && p.deathKeep === 0.6, document.getElementById('dead-text').textContent);
+    g.respawn(); ok('v0.8.5: …and on waking courage is six tenths of what it was', p.cour === 60, p.cour);
     p.cour = 100; p.hp = 0.5; g.hurt(5, '力', { name: '狼' }); g.die('傷'); g.respawn();
     ok('v0.8.5: killed by an ordinary beast courage still falls by six tenths', Math.abs(p.cour - 40) < 1e-9, p.cour);
     p.cour = cour0; p.hp = 100; g.courSig = '';
