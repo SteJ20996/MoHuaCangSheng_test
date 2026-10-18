@@ -435,7 +435,7 @@ const result = await page.evaluate(async () => {
   ok('from the fifty-first pill each adds half a point, not rounded (250.5, 251)', after51 === 250.5 && p.hpMax === 251 && p.pillsEaten === 52, [after51, p.hpMax]);
   p.hp = p.hpMax; await sleep(60);
   ok('hp bar and label follow the raised maximum', document.getElementById('hplabel').textContent.indexOf('251') >= 0, document.getElementById('hplabel').textContent);
-  p.cour = g.levelAt(16); g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('布甲', 1); g.addItem('布帽', 1); g.addItem('鎢鋼靴', 1); for (const n of ['內襯', '布褲', '布甲', '布帽', '鎢鋼靴']) { hold(n); g.pressPlace(); }
+  face(1, 0); p.cour = g.levelAt(16); g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('布甲', 1); g.addItem('布帽', 1); g.addItem('鎢鋼靴', 1); for (const n of ['內襯', '布褲', '布甲', '布帽', '鎢鋼靴']) { hold(n); g.pressPlace(); }
   face(1, 0); w.set(T().x, T().y, '草'); const rt = g.ents.add('虎', T().x, T().y, { moveT: 99, calm: 99 }); hold('石劍'); p.atkT = 0; g.pressGather();
   ok('damage dealt keeps four decimals (40 × 1.15 × (1 + 0.05/3) = 46.7667)', Math.abs(rt.hp - (300 - 46.7667)) < 1e-9, rt.hp);
   p.hp = 100; g.hit({ type: '虎', x: p.x + 1, y: p.y }, 20);
@@ -1232,6 +1232,47 @@ const result = await page.evaluate(async () => {
     ok('placed again, the shelf is still there', w.get(sx, sy) === '灶' && shelf() === '木63,木6,草5,精煤1' && !p.bag.includes(carried), [w.get(sx, sy), shelf()]);
     w.set(sx, sy, '草'); ok('when the stove is gone the shelf goes with it', !w.shelves.has(key));
     g.removeItem('煤', 99); g.removeItem('木', 999); g.removeItem('灶', 9); }
+  // ============ v0.8.15：鼎也有四格柴架；面前是灶、鼎，不管手上拿什麼，F 都先開它，轉開了才處理手上的東西 ============
+  { calm(); face(0, 1); const sx = T().x, sy = T().y, key = sx + ',' + sy; w.set(sx, sy, '鼎'); w.stoves.set(key, 0); w.shelves.delete(key);
+    const msg = () => document.getElementById('msg').textContent, shelf = () => w.shelf(sx, sy).map(x => x.n + x.c).join(',');
+    g.removeItem('木', 999); g.removeItem('煤', 99); g.addItem('木', 10); g.addItem('布甲', 1); hold('布甲'); const worn0 = p.worn['甲'];
+    g.msgUntil = 0; await until(() => /開鼎/.test(msg()), 1500);
+    ok('v0.8.15: holding armour and facing a 鼎, the hint says F opens the 鼎, not 穿上', /開鼎/.test(msg()) && !/穿上/.test(msg()), msg());
+    g.pressPlace();
+    ok('v0.8.15: …and F opens the 鼎 panel; the armour stays in the bag; the 鼎 has four empty shelf slots', !hidden('ding') && g.count('布甲') === 1 && p.worn['甲'] === worn0 && document.querySelectorAll('#ding-shelf .shelfslot.empty').length === 4);
+    document.querySelector('#ding-fuel button[data-store="木"]').click();
+    ok('v0.8.15: 「存」 puts the whole stack of wood on the 鼎 shelf', shelf() === '木10' && g.count('木') === 0, shelf());
+    document.querySelector('#ding-shelf button[data-shelf="0"]').click();
+    ok('v0.8.15: clicking the 鼎 shelf burns one: +105, nine left', Math.abs(w.stoveFuel(sx, sy) - 105) < 0.5 && shelf() === '木9' && /鼎下的火/.test(g.msgText), [w.stoveFuel(sx, sy), shelf(), g.msgText]);
+    g.closeDing(); g.save(); const svd = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+    ok('v0.8.15: the save keeps the 鼎 shelf', JSON.stringify(svd.world.shelves[key]) === JSON.stringify([['木', 9]]), svd.world.shelves[key]);
+    hold('石鎬'); g.action = null; p.sta = 50; g.pressGather();
+    ok('v0.8.15: taking the 鼎 down asks first and says its shelf goes with it', !hidden('takeask') && document.getElementById('takeask-text').textContent.indexOf('柴架上 1 格') >= 0, document.getElementById('takeask-text').textContent);
+    takeYes(); await until(() => !g.action, 4000);
+    const carried = p.bag.find(x => x.n === '鼎' && x.store);
+    ok('v0.8.15: the 鼎 comes back carrying its shelf', w.get(sx, sy) !== '鼎' && !!carried && carried.store.map(x => x.n + x.c).join(',') === '木9' && !w.shelves.has(key), [w.get(sx, sy), carried && carried.store]);
+    p.sel = p.bag.indexOf(carried); g.pressPlace();
+    ok('v0.8.15: placed again, the 鼎 shelf is still there', w.get(sx, sy) === '鼎' && shelf() === '木9' && !p.bag.includes(carried), [w.get(sx, sy), shelf()]);
+    w.set(sx, sy, '灶'); hold('布甲'); g.pressPlace();
+    ok('v0.8.15: facing a 灶 with armour in hand, F opens the 灶 too', !hidden('stove') && g.count('布甲') === 1); g.closeStove();
+    face(1, 0); w.set(T().x, T().y, '草'); hold('布甲'); g.pressPlace();
+    ok('v0.8.15: turned away from it, F wears the armour', !!p.worn['甲'] && p.worn['甲'].n === '布甲' && hidden('ding') && hidden('stove'));
+    g.takeOff('甲'); g.removeItem('布甲', 9); w.set(sx, sy, '草'); g.removeItem('鼎', 9); g.removeItem('木', 99); }
+  // ============ v0.8.15 自查：裝著東西的櫃、灶、鼎不被當成空位、不在荷包小囊裡丟了內容；玄武鎖命時溺水，鎖照樣倒數 ============
+  { calm(); const bag0 = p.bag, sel0 = p.sel; p.bag = [{ n: '鼎', c: 1, store: [{ n: '木', c: 9 }] }]; while (g.bagUsed() < g.slots()) p.bag.push({ n: '石', c: 64 });
+    ok('v0.8.15 自查: a full bag whose only 鼎 carries its shelf has no room for another 鼎 (it used to count as a stack with room)', g.canAdd('鼎', 1) === false && g.canAdd('櫃', 1) === false);
+    p.bag = []; const bk = U.key(p.x + 2, p.y + 2), bt = w.get(p.x + 2, p.y + 2); w.set(p.x + 2, p.y + 2, '包'); w.bags.set(bk, [{ n: '櫃', c: 1, store: [{ n: '石', c: 3 }] }, { n: '鼎', c: 1, store: [{ n: '煤', c: 2 }] }]);
+    g.pickBag({ x: p.x + 2, y: p.y + 2 });
+    const ch9 = p.bag.find(x => x.n === '櫃'), dg9 = p.bag.find(x => x.n === '鼎');
+    ok('v0.8.15 自查: picking up a 荷包 gives back the 櫃 with its things and the 鼎 with its shelf', !!ch9 && !!ch9.store && ch9.store[0].n === '石' && !!dg9 && !!dg9.store && dg9.store[0].n === '煤', p.bag);
+    const at9 = g.dropSack([{ n: '鼎', c: 1 }, { n: '鼎', c: 1, store: [{ n: '木', c: 4 }] }], true);
+    const sk9 = [...w.bags.entries()].find(([k, v]) => v.some(x => x.n === '鼎' && x.store && x.store[0].c === 4));
+    ok('v0.8.15 自查: a 小囊 does not fold a 鼎 that carries its shelf into a plain one', !!sk9 && sk9[1].filter(x => x.n === '鼎').length === 2, sk9 && sk9[1]);
+    if (sk9) { const [sx9, sy9] = U.unkey(sk9[0]); w.set(sx9, sy9, '草'); }
+    w.set(p.x + 2, p.y + 2, bt); p.bag = bag0; p.sel = sel0; g.barSig = '';
+    const plank = g.count('木板'); g.removeItem('木板', 999); p.swimming = true; p.swimT = 0; p.trialLockT = 5; p.hp = 50; g.updateStats(1);
+    ok('v0.8.15 自查: drowning while 玄武 holds your life — you live, and the lock still counts down', !p.dead && p.hp >= 1 && Math.abs(p.trialLockT - 4) < 0.01, [p.trialLockT, p.hp, p.dead]);
+    p.swimming = false; p.swimT = 60; p.trialLockT = 0; p.hp = 100; if (plank) g.addItem('木板', plank); }
   // 飽暖力都九成以上：愜意慢慢回（v0.5.1）
   { calm(); const m = g.mult(); p.food = 95; p.warm = 95; p.sta = p.staMax; p.san = 50; g.sanAcc = 0; g.updateStats(1);
     ok('with food, warmth and stamina all at 90% or more, 愜意 creeps up (0.1 × the courage multiplier a second)', g.content() && Math.abs(p.san - (50 + 0.1 * m)) < 0.01, [p.san, m]);
@@ -1708,12 +1749,14 @@ const result = await page.evaluate(async () => {
     g.startTrial('封豨', 0.9); g.kill(E.list.find(o => o.shade === '豨影'));
     ok('v0.8.10: slay the 九成 shade — the 封豨卷 is yours with no reminder', p.jingFor === '封豨' && p.shade9['封豨'] === true && p.scrolls.length === 1 && p.scrolls[0].k === 0.9, p.shade9);
     // 存讀檔：經卷認哪一隻、斃過九成的、掛著的戰事帶時限
-    p.fight = { id: '封豨', solo: true, at: U.r4(w.time - 100), away: true, awayAt: U.r4(w.time - 50), awaySum: 30 }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); p.jingFor = null; p.shade9 = {}; p.fight = null; g.load(sv);
+    p.fight = { id: '封豨', solo: true, at: U.r4(w.time - 100), away: true, awayAt: U.r4(w.time - 50), awaySum: 30, clock: 1 }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); p.jingFor = null; p.shade9 = {}; p.fight = null; g.load(sv);
     const tm = g.bossTimes(p.fight);
     ok('v0.8.10: the scroll\'s boss, the 九成 mark and the fight clock are saved and read back', p.jingFor === '封豨' && p.shade9['封豨'] && Math.abs(tm.sum - 80) < 0.1 && Math.abs(tm.all - 100) < 0.1, [tm.sum, tm.all]);
     // v0.8.9 的存檔：取過的經不認哪一隻（那時只有封豨卷）、掛著的戰事沒記在外的時刻
     const old = JSON.parse(JSON.stringify(sv)); delete old.player.jingFor; old.player.jing = ['got']; old.player.fight = { id: '封豨', solo: true, at: 0, away: true }; g.load(old);
     ok('v0.8.10: an older save — its scroll is read as 封豨卷, and a fight left hanging starts counting from now', p.jingFor === '封豨' && p.fight.awayAt === U.r4(w.time), p.jingFor);
+    { const t9 = g.bossTimes(p.fight), lost = g.bossClock(p.fight);
+      ok('v0.8.15 自查: a v0.8.9 fight (pressed 進去 at time 0, long ago) gets its one-fight clock from the load too — not judged lost on loading', p.fight && p.fight.clock === 1 && p.fight.at === U.r4(w.time) && t9.all === 0 && !lost, [t9.all, lost]); }
     reset();
     // 測試格（這裡把這一局暫時當成測試格；第六到八格開出來的在起始頁那段測）
     { const kb = p.bag, kt = p.tools, ktool = p.tool, kk = p.testKit; p.bag = []; p.tools = []; p.tool = -1; p.testKit = false; g.test = true; g.testKit();
