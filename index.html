@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>山海有形 · 字裡行間 · 一紙之島</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC&family=Noto+Serif+TC:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world"></canvas>
+
+<div id="hud">
+  <div id="seal" title="山海有形：字裡行間，一紙之島"><span>山</span><span>海</span><span>有</span><span>形</span></div>
+  <div id="vitals">
+    <div class="bar hp"><div id="hpfill"></div><span id="hplabel">命</span></div>
+    <div class="bar food"><div id="foodfill"></div><span id="foodlabel">飽</span></div>
+    <div class="bar warm"><div id="warmfill"></div><span id="warmlabel">暖</span></div>
+    <div class="bar sta"><div id="stafill"></div><span id="stalabel">力</span></div>
+    <div class="bar san"><div id="sanfill"></div><span id="sanlabel">愜</span></div>
+  </div>
+  <div id="wornwrap">
+    <div id="worn"><div class="wornrow" id="worn1"></div><div class="wornrow" id="worn2"></div></div>
+    <div id="wornstats"></div>
+  </div>
+  <div id="topright">
+    <div id="status"></div>
+    <div id="soulring" title="魂環：龍魂、鳳翎、虎魄各三分之一"><div id="jingbeads" title="玄武的四次取經"><i></i><i></i><i></i><i></i></div><div id="mapwrap" title="膽氣：採集、製作、擊敗野獸都會長；滿一圈升一重，回復更快"><canvas id="minimap" width="150" height="150"></canvas></div></div>
+    <div id="courlabel">膽氣 · 初</div>
+    <div id="courdecay" class="hidden"></div>
+    <div class="hudbtns"><button id="btn-pause" title="暫停／繼續（Esc）">暫停</button><button id="btn-map" title="放大地圖（M）">放大地圖</button></div>
+  </div>
+  <div id="companions"></div>
+  <div id="totemswitch" title="山海衣開關：開是山海衣，關是普通服。要五件穿齊、其中至少一件鎢鋼、膽氣十六重才點得亮。"><span class="lbl">山海衣</span><span class="track"><span class="knob"></span></span><span class="state">關</span></div>
+  <div id="toasts"></div>
+  <div id="debuffs" class="hidden"></div>
+  <div id="bossbar" class="hidden"><div class="bb-head"><b id="bossbar-name"></b><span id="bossbar-mane"></span><span id="bossbar-note"></span></div><div class="bb-bar"><i id="bossbar-fill"></i></div></div>
+  <div id="bottom">
+    <div id="msg"></div>
+    <div class="rowline"><span class="rowlabel" title="具欄：武器與農具共用；P 換武器、O 換農具">具</span><div id="toolbar"></div><span class="rowlabel">囊</span><div id="bagbar"></div></div>
+    <div id="keys">WASD 走 · <kbd>E</kbd> 取／打 · <kbd>F</kbd> 放／用 · <kbd>=</kbd> 捉 · <kbd>Q</kbd> 餵 · <kbd>V</kbd> 吃 · <kbd>C</kbd> 製作 · <kbd>R</kbd> 睡 · <kbd>P</kbd> 武器 · <kbd>O</kbd> 農具 · <kbd>L</kbd> 神兵 · <kbd>Y</kbd> 彈弓 · 1-9 選 · <kbd>M</kbd> 地圖 · <kbd>J</kbd> 見聞 · <kbd>Esc</kbd> 暫停 · <kbd>N</kbd> 靜音 · <kbd>H</kbd> 幫助</div>
+  </div>
+</div>
+
+<div id="help" class="overlay hidden">
+  <div class="panel">
+    <h2>山海有形 · 生存之道</h2>
+    <div class="cols">
+      <div>
+        <h3>這是什麼</h3>
+        <p>一紙之島，萬物皆是字。你是一個「人」字，赤手空拳。收集、製作、砌磚，撐過一夜又一夜。蛇在草木之交，豹狼在林與夜；第十三夜起，魄夜行。</p>
+        <p><b>取</b>：面向一個字按 <kbd>E</kbd>，按住可連取。樹得木，野棉得棉，碎石地得石子，石地得石。山與磊要用鎬。</p>
+        <p><b>製作</b>：按 <kbd>C</kbd>，左邊先選大類（居所、工具、神兵、衣甲、燈火、漁船、食藥、材料），數字鍵直接造眼前這一欄的前九條。每樣東西都要力氣。磚＝土二草一；門＝木三；床＝棉六木二；灶＝石六；火把 ×4＝石子一草三木二；燈＝石二火把一。</p>
+        <p><b>磨礪</b>：石一、石子一、木一，選方向：刀、鎬、鋤、劍、斧。工具有耐久，鈍了重磨：石具用石子，同一把第一次石子一，再來二、四、八，八為上限；換一把重新從一算。鋼具用鐵 1、2、4、8；鎢鋼具用鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二；神兵是鎢鋼的兩倍（鐵二、鐵四、鐵六鎢鋼二、鐵十二鎢鋼四，力十六、飽二十）。</p>
+        <p><b>放</b>：選中囊裡的東西，面向地面按 <kbd>F</kbd>。磚、門、窗擋得住獸，魄則穿磚而過，只怕光（身上的光逼得退，地上的燈燒得死）。魚、肉、蛇肉、蟾蜍放在旺的灶上會烤熟；沙三燒成瓶；海水瓶蒸餾成淡水；木或煤放在灶上是添柴。<b>灶的用法</b>：面向灶，選中木或煤按 F 添柴；火旺時選中魚、肉、蛇肉、蟾蜍按 F 烤熟，沙三燒成兩個玻璃瓶，海水瓶蒸餾成淡水瓶，鐵礦二加煤一煉成鐵。提示列會寫出手上的東西放上去會怎樣。磚、窗、門、灶、櫃、鼎、床、燈這些人造的東西可以直接放在草、花、田、路上：一半機會順手收到底下的草、花或一捧土，另一半就壓壞了；上面站著生靈放不下。磚直接砌在「墟」上又是一堵整磚；撞得發紅的窗、門，放新的上去就換掉。</p>
+        <p><b>囊</b>：具欄下面的囊分「食」與「物」兩段，共用十六格。麻布三棉二織成錦囊，選中按 <kbd>V</kbd> 用掉，囊永久多兩格、具欄多一格；最多八個，到三十二格與十四格：已用的加上囊裡的湊滿八個就不能再織，用滿八個就不能再用，製作欄那一列標「已夠八個」或「已用完」。</p>
+        <p><b>鋼與鎢鋼</b>：鐵礦二加煤一入旺灶煉成鐵；鐵二、木一、煤一可鍛鋼具（刀鎬鋤劍斧，耐久與戰力是石具的 140%）。鑿鐵礦脈時十八分之一的機會挖到鎢礦（真隨機）；鑿掉的礦脈七到十日後在原地長回來，那時那格得是石、草或白紙，蓋了別的就長不回來；八煤煉成一精煤（入灶也是好柴）；鎢礦一、鐵礦二、精煤一入旺灶煉成鎢鋼。鎢鋼二、木一、精煤一鍛鎢鋼具（強度是鋼的 150%、耐久 200%）；鎢鋼甲盔靴防禦是鐵件的 160%（22%、11%、8%）、壽命三百六十日。鎢鋼具重磨耗力八、飽十，鎢鋼甲盔靴修補耗力十二、飽十五。同一件第 n 次修：鋼具與鐵甲盔靴用鐵 1、2、4、8，八為上限；鎢鋼具與鎢鋼甲盔靴用鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二，之後照最後一檔。</p>
+        <p><b>具</b>：囊左邊六格是具欄，磨出的工具放這裡，分兩段：「武」是刀、劍、彈弓、神兵，「農」是鎬、鋤、斧，兩段共用這些格子。<kbd>P</kbd> 在武器裡輪流換、<kbd>O</kbd> 在農具裡輪流換，換過最後一把是空手。舊的石器可以在製作的「工具」裡研磨回石子二（手上那把，手上不是石器就拿囊裡的）。囊裡的工具點一下或按 F 移進具欄，具欄的工具按右鍵移回囊。鋤在手，面向土或草按 <kbd>E</kbd>，鋤成田。山裡偶有煤層與鐵礦脈，要用鎬；礦二煤一放在旺灶上煉成鐵，煤也是好柴。</p>
+        <p><b>漁網</b>：棉二麻二草三織一張小網（一乘一）；四張小網編成二乘二的中網；四張中網或十三張小網編成三乘三的大網。網是<b>撒</b>的：拿著網走到水邊，水上會浮出淺色的網影，那就是撒得到的地方（面前不是水就往身旁找）；按 <kbd>F</kbd> 一網撒下，網影裡的魚全收。網有<b>耐久</b>：小三十、中九十、大二百四十，一網網到 0、1、2、3 條以上各耗 1、2、4、7，到零就破、撒不出去；囊裡選中那張網在製作欄按「加固」，棉麻各一、二、四、八（同一張網遞增、八為上限），耐久回滿。魚愛在淺水游，沿著岸邊找。船上也撒得。舊存檔裡下在水上的網照舊進魚，面向按 <kbd>E</kbd> 取魚，空網收回就是撒網。</p>
+        <p><b>衣甲</b>：一套五件：內襯、褲、甲、盔（帽）、靴；燈帽另戴在頭上，與盔不衝突。囊裡選中按 <kbd>F</kbd> 穿上，點左邊身上的格子脫下。內襯與褲只有布的；甲、盔、靴有布有鐵。布五件共減傷一成；鐵甲、鐵盔、鐵靴三件齊（內襯與褲仍是布）共減傷三成、毒不侵，但慢四分之一、飢愜力掉得快八分、攻擊加半成。同一類衣甲只能有一件（身上或囊裡），製作欄會標「已有」，再造一件只是翻新：壽命回滿、損耗重新起算。有耐久的東西（衣甲、工具、漁網、燈帽）要用過一半（剩不到五成）才能翻新、修補、重磨、加固，還新的那列標「還新」。已經有同一格更強的衣甲（例如有了鐵盔），低一等的那列標「已有更好的「鐵盔」！」；內襯、布褲沒有更高一等的，不標。衣甲一百八十日勻速穿破；十五息內挨打一下壞得快 1.05 倍、兩下 1.12、三下 1.2、四下 1.5，五下則甲、襯、褲直接碎掉；過了十五息另起一算，快過的不會慢回來，但最多六倍。右鍵身上的格子修補（布件用麻布一；鐵件同一件第一次鐵一、再來二、四、八；鎢鋼件鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二；力 4，鎢鋼力 12、飽 15）：壽命回滿，損耗從 1.5 倍重新起算。死時囊、具欄、身上的東西都落成一個荷包。</p>
+        <p><b>探索</b>：地圖只畫走過的地方（<kbd>M</kbd>），出了海會自己拉遠，登上過的外島寫著島名。登塔可見整座本島。島上八處地方各留了一段話，面向村口的門按 E 可問路。退潮時沙路通往島外的燈。</p>
+      </div>
+      <div>
+        <h3>活下去</h3>
+        <ul>
+          <li><b>五條數值的閃</b>：命、飽、暖、力、愜意不到五成，那條的外框每兩秒閃一下黃；不到四分之一每秒閃一下紅，並彈窗提醒一次（回到五成以上後才會再提醒）。困難只閃不提醒。</li>
+          <li><b>命</b>：餓、冷、力盡、毒會耗命；虎豹狼傷人，衣甲能減。一山不容二虎：兩隻虎相距至少十二格。藥可療傷解毒；飽、暖、力、愜意都在七成五以上，血才慢慢回。畫面泛紅是掉血。獸的命：鹿三十、蛇蛛蟾九十、豹狼一百六十、虎三百（敵對獸翻倍，撲咬一秒六一下、毒咬兩秒七一口）；石刀一下三十、石劍四十。</li>
+          <li><b>難度</b>：起始頁選。簡單：一日四百二十息，餓得慢兩成，第二十一夜起有魄，受傷九成、攻擊加一成。一般：一日三百六十息，第十三夜。困難：一日三百息，第九夜起，受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半。</li>
+          <li><b>灶</b>：面向灶按 <kbd>F</kbd> 開灶。火最多存九百九十九息，添了會超過就不給添。一件燒幾息：煤一百五十息、精煤九百、木一百零五、竹六十、棉七十五、麻七十、果四十五、草三十、花二十五、橋九十、舊布衣五十。灶裡有四格<b>柴架</b>：「添柴」那排每種柴旁邊的「存」把整疊擺上去（每格一種、最多六十四），之後開灶點柴架上的格子就燒一個；拆灶時柴架上的柴跟著灶回到囊裡，重放還在。</li>
+          <li><b>舊衣舊鐵</b>：穿舊的內襯、布褲、布甲、布帽、布靴脫下來放囊裡，開灶就能當柴，一件五十息；舊的鐵甲、鐵盔、鐵靴、鋼具在旺灶裡可以熔回鐵（甲回配方的一半、盔靴與鋼具各一塊），鎢鋼件同理熔回鎢鋼。石具與神兵不熔。</li>
+          <li><b>存檔</b>：存在這個瀏覽器裡，每二十秒自動存，切到背景、關掉頁面也存。遊戲裡的暫停面板可以換難度（三種難度只差數值，東西、配方、兵器都一樣；按兩次才換，第幾日、幾時照舊）。起始頁有八格，每格寫著島號、難度、第幾日、膽氣第幾重、死過幾次、存檔時刻。點一格選它，「繼續」讀那格，「落筆」把新島寫進那格（格裡有存檔會先問一聲，再按一次才覆蓋），「刪」也要按兩次。<b>存到</b>：暫停面板下面一排八格，點一格就把這一刻抄進去當存檔點，自動存檔照舊寫這一局那格（例如玩第一格，先存到第二格，五分鐘後再存到第三格，二、三格就是相隔五分鐘的兩個存檔點）；別局的存檔要按兩次才覆蓋。渡海「再來一座島」會清掉這一格，膽氣帶到下一座島。</li>
+          <li><b>飽</b>：野果、烤魚、烤肉。生魚生肉傷身。烤肉另補命 +10、烤蛇 +8。野果不分堆，一疊裡每顆各記摘下的日子，格子上寫的是最陳那顆放了幾夜，吃的時候先吃最陳的；哪顆放滿十五夜，哪顆變醉果：吃了昏迷一刻（六十息），周圍照常；醒來飽 +2、愜意 +1、力 −5。</li>
+          <li><b>暖</b>：夜裡冷，雪上與水中更冷。離雪五格內待過五息，暖越掉越快（離開就停；屋裡、灶火邊不怕）。灶邊、火把、棉衣。暖歸零每息掉三滴命；吃烤魚烤肉烤蛇烤蟾有<b>熱氣</b>，每份九十息、最多一百五十，有熱氣時凍不傷命。</li>
+          <li><b>群島</b>（v0.7）：整張紙 2500×2500 格。本島比從前大四成五（原本的地一格沒動）；四面海上散著七十來座外島，膽氣八重造了船就能去，第一次登上一座，膽氣 +10，狀態列寫著島名。<b>漠島</b>：大漠白天力不回反掉、夜裡暖掉得更快，沙丘走得慢、蛇藏在裡頭；綠洲有池水（淡水）與椰棗（飽 +15，不會醉）。<b>火島</b>：熔岩走不上去，貼著它一格內每息掉命一點五，兩格內很暖；黑曜石脈要鎬，黑曜石二、木一、麻一磨成曜刃（一下六十，耐久二十四，脆，鈍了就碎，磨不回來）。<b>川島</b>：河與湖是淡水，空瓶取了就能喝，竹筏渡得過。<b>雪島</b>：雪原寒冷；洞窟白天也黑、要帶光，窟裡有蜘蛛，窟邊煤鐵多；溫泉走得進去，泡著回暖、回命、回愜意。<b>青島</b>：尋常的山林田野。</li>
+          <li><b>海</b>：船分兩種：孤帆（木板八、槳一、帆一，一乘二，命一百二十，船頭放得下兩個首骨）與方舟（木板三十六、槳四、帆三、鐵八、麻布六、鎢鋼二，二乘三，命四百二十，船頭五個首骨，船快只有孤帆的六成）。船身每格都要是真的淺水才放得下，行船時船身也要容得下。修船：選中木板對船按 <kbd>F</kbd>（船上按 <kbd>V</kbd>），回滿命的四分之一，但第幾次修就要幾塊木板。膽氣不滿卅一重上船會先問你一聲：建議卅一重、帶上神兵再下海。行船時深海偶爾浮上一頭<b>蜃</b>：命九百，撞船一下二十五，往你那邊吐海霧（帶扇子才吹得散）；斃之得蜃殘體一或二塊，九塊加海水瓶三、淡水瓶一（「熬」底下四點）在火旺的鼎裡熬成一顆蜃珠（八成三，成了四個空瓶退回；不成鼎裡炸了、瓶都碎，殘體退回，困難只退八塊）。斃了第一頭蜃，見聞錄（J）裡多一頁「魔物誌」：十二隻大型魔物一隻一張卡，遇過的才寫得出來。<b>東海青龍</b>：洞裡的龍往東海去了，只留下一片青鱗；本島往東約六百格的深海上盤著青龍（拿到青鱗，大地圖上就標出來），帶蜃珠到牠兩格內按 <kbd>E</kbd> 求教：從此孤帆、方舟自己慢慢回命（兩日回滿，停著的也回），落了水倒數慢四分之一、游泳的苦頭減半（水性）；右上角膽氣環外面的魂環亮起龍魂（青龍）那三分之一，正北四顆小珠是玄武的四次取經。囊滿了放不下的青鱗、蜃珠，用小囊包著擱在最近睡過的床邊，面向它按 <kbd>E</kbd> 取。殺虎、豹、狼有時得一到兩個首骨，放在船頭鎮船（船上選中按 <kbd>V</kbd>，或對停著的船按 <kbd>F</kbd>）：虎三日、豹二日、狼一日，各鎮各的、時間到了風化，蜃不敢撞；孤帆放兩個、方舟放五個。讀檔時海上若還有沒解決的蜃，牠會散，但你的膽氣減五重。船毀了就落水，<b>六十息內要游上岸</b>，否則溺死（右下紅框倒數；囊裡的木板每塊多撐八息；囊裡的船選中按 <kbd>F</kbd> 放下水，撐三／四／五息上船，一回落水最多三艘；船在囊裡一艘一欄，孤帆佔兩格、方舟佔五格）；游泳時飽、愜意、力掉得快一倍、力不回，兵器傷害少四分之一。</li>
+          <li><b>白虎</b>：西邊的外島上偶爾走出一頭鑿齒（命六百五十、一撞二十一），面朝哪邊盾就在哪邊，正面打只吃一成，繞到身側背後打；斃之得鑿齒殘體。九塊加鐵三、鎢鋼一，在火旺的鼎裡鑄成虎符，帶去虎嶺，白虎兩格內按 E 求教，得抗震（震少四分之一）。沒帶虎符走近，白虎會嘯，地跟著抖（震）；站在台、橋、棧上不受。死在神獸、魔王手上，膽氣只減一半。</li>
+          <li><b>朱雀</b>：南邊的海上與外島上空偶爾飛來一頭蠱雕：高處盤旋時只有彈弓打得到；牠一聲啼像嬰兒在哭，愜意掉（簡單 3、一般 5、困難 7）、懼得出不了手（1.5／2.5／4 息）；撲下來抓一下會貼著停一會兒，那時出手。斃之得蠱雕殘體。海邊與火島的岩地偶爾一格「燧」，取之得燧石（用鎬鑿石頭也偶爾出）；燧石、火把、油脂一份做成火蝕。殘體九塊、精煤一、火蝕一在火旺的鼎裡煉成朱羽，帶去丹穴：沒帶朱羽，朱雀不讓人近；帶著朱羽兩格內按 E 求教，得氣順（窒、心少四分之一）。</li>
+          <li><b>封豨</b>：西極桑林的大魔王，二乘二的大豬。走進牠的地界（桑林方圓一百格）會先問你；進去就開戰，戰中不能換難度；走出地界牠回窩養傷，戰事還掛著；要散只能認輸（暫停面板按兩次「認輸」）：膽氣減兩成、神兵耐久掉兩成。牠會貼著撞、蓄力直衝（地上畫出要衝的路）、拱地震一圈圈傳開（站在橋、棧上不受；牠拱得動台，台擋不住），命少了去啃桑回命（趁牠吃的時候打就吃不成），剩一半叫野豬。簡單、一般命只剩一點時鎖血一下，求教過白虎的，白虎再來護駕（只有同一屬性的神獸會來）——靠了神獸就不算獨力；獨力斃之記一筆成就。斃之得一枚<b>豨牙</b>（不佔囊，帶去給玄武看）。<b>沒取經就闖地界</b>：剩下的大魔王都加一成命與傷害（照最初的數值加，一輪只加一次、永久累積），而且要先斃了那一隻——別的大魔王打不死、玄武也不給取經；只有認輸才取消這一層。</li>
+          <li><b>玄武</b>：四象之北，龜與蛇，伏在北海玄洲的島心，像一塊很久沒動的石頭。不收信物，兩格內按 <kbd>E</kbd> 說話、取經。第一次見牠，牠會說這張紙為什麼歪，叫你回出生的地方許願——出生點附近立起一座<b>惜字亭</b>，面向它按 <kbd>E</kbd> 許願。每打一隻大魔王之前取一卷經：玄武照你要去打的那隻吐一個墨寫的影子（命是真身的三成、傷人一半，招式一樣），斃了影子才算取到，經卷記在見聞錄裡；走出玄洲就散了，不罰，死在影子手上膽氣減半。右上角魂環正北四顆珠照順序用：斃一隻大魔王用一顆；這一輪取過經是朱紅，沒取經就闖進地界是墨黑問號，頂著加成斃了就打叉（將來的玄武偶多一重）。沒取經闖了地界、還沒斃那一隻之前，玄武不給取經；認輸才能回來補。</li>
+          <li><b>燭龍焚溟</b>：卅一重可造的海上神兵（鎢鋼四、精煤六、火把四、海水瓶三），面向獸按 <kbd>E</kbd>，三格內同受灼燒：海中之物（蜃、龜）一百二十，陸上天上之物減半；耐久一百九十九。在船上揮，火也燎到自己的船，是怪物所受的十分之一。九閽鳴雷打蜃只有一半。</li>
+          <li><b>霧障</b>：第二日起，每日兩次各有四分之一的機會，附近的陸地上起一片霧，面積十八格上下，可圓可方、形狀一直在變，蓋到一格超過 5% 那格就算霧（最多三十格），一日後自己散。霧爬山渡海都不回頭，只有圍起來、裡面不超過四十五格的屋子進不去：碰上了就拐開繞過去，形狀變了、面積不變。霧順著風慢慢飄（每息約六分之一格）：十格內有燈火、旺灶，或你手裡頭上有光，它就往反方向躲；沒光就隨風飄，沒帶光的人會被霧追上。走進去會跳出來問：要不要用一把扇子吹散？不用、或身上沒有扇子，命、飽、暖、力、愜意各掉當前的一成（算到小數點後四位，不會致命）；同一片霧裡走動不再問。扇子＝草四木一，一次性；選中按 <kbd>V</kbd> 也能吹散三格內的霧。</li>
+          <li><b>雨</b>：白天黑夜都會下，一場四分之一到一日，停後隔一到四日再來。屋外的燈淋著雨，每盞每息有一點真隨機機會（簡單 1/4500、一般 1/2500、困難 1/800）被澆壞、澆壞就沒了；四面有磚圍起來的屋裡（門也算一面）不怕。狀態列裡會多一個「雨」字。</li>
+          <li><b>力</b>：每兩息回一點，取一次、打一下各耗一點，製作另計。力盡則每秒掉兩滴血。睡一覺全回；讀碑上限 +10。</li>
+          <li><b>愜意</b>：每十五息掉一點；飽、暖、力都在九成以上時不掉，反而每十息回一點（膽氣高回得快）。製作 +8（同一配方六十息內重複，依次只加 4、2、1）、睡床 +20、果酒 +20、烤蟾蜍 +10、讀地標 +10；每分鐘聽見鹿呦、鳥鳴、海浪各 +1。歸零則神志不清：時而能走時而亂走，畫面泛藍。</li>
+          <li><b>膽氣</b>：採集、製作、擊敗野獸都會長，右上地圖一圈一重，膽氣越高血、力、愜意回得越快（十重兩倍）。每一重要得比上一重多：20、24.2、28.8、33.8、39.2……（算到小數點後四位）死則減六成。<b>廿二重起只從斃敵對的生靈得來</b>（製作、採集、讀碑都不再長）；斃敵對生靈的膽氣白日只有八成、夜裡加半成，鹿與龜不算敵對。八重可造船（孤帆、方舟）。十六重起，五件衣甲穿齊、其中至少一件鎢鋼護具，便是<b>山海衣</b>：七格內主動攻擊的獸慢一倍、狠三分之二；你的攻擊 ×1.15、受傷 ×1；每過七重（二十三、三十、三十七）攻擊再 ×1.15、受傷再 ÷1.15。左下角的滑動開關可以隨時把山海衣關成普通服，再開回來；脫下任何一件也會隱去。過了卅一重，三日一減，不低於卅一重（死亡另計）。卅一重可鑄<b>九閽鳴雷</b>（鐵十二、煤六、石子九、麻布二、果酒一）：手持面向獸按 E，三格內諸獸同受一百二十傷，耐久一百九十九；隨身則膽氣減得快（簡單四日、一般三日、困難二日一減，下限廿八、廿七、廿六重；困難另慢慢掉力），燭龍焚溟也一樣，兩件同帶只算一重；低於卅一重可帶不可掄。</li>
+          <li><b>毒</b>：蛇咬人，中毒九秒、每秒一點五；十隻蜘蛛有一隻是紅的毒蛛，見人就撲，毒是蛇的一半（每秒零點七五，也是九秒）；蟾的毒五秒；其餘九隻無毒，惹了才咬一口、傷二。連咬不斷（兩口相隔不過六息）滿十五口必死；畫面泛綠。藥可解毒。生吃蟾蜍也中毒。鐵甲、鐵盔、鐵靴三件齊（鎢鋼件同算）則毒不侵。</li>
+          <li><b>半友好的</b>（v0.7.3）：無毒蜘蛛、蟾蜍、野鷹、野牛不惹不打；一旦惹了（打牠、彈弓射牠），牠就發紅、變大、衝過來——無毒蛛與蟾咬一口傷二（紅的毒蟾有毒），鷹啄十二，野牛頂五。蛛蟾二十息或你走出十二格就消氣，鷹十二息，野牛三十息或十八格。</li>
+          <li><b>鷹</b>：山間的半友好生物，不惹不啄，打牠就反啄（一下十二）。手持魚面向牠按 <kbd>F</kbd> 投魚可馴：第一隻 35%、第二隻 25%、第三隻起 10%，看已經跟著幾隻。馴了跟你走，六格內有敵對獸就去啄（一下二十，耗力六），獸也會反啄牠；體力每息回一點，餵魚立刻 +40。右邊一隻一隻顯示，直條是命與力。打自己的鷹牠就走了。</li>
+          <li><b>丹</b>：鐵三、石四、鎢鋼一、精煤二成鼎，添柴如灶。火旺時選中蟾蜍肉或毒蟾肉按 <kbd>F</kbd> 煉丹，真隨機：前三顆無毒肉 8%、有毒肉 12%，第四顆起 1%、2%。丹選中按 <kbd>V</kbd> 服下：前五十顆每顆命上限 +3，之後每顆 +0.5，無上限。</li>
+          <li><b>死</b>：膽氣只減六成、不歸零；荷包裡有耐久的工具與衣甲全折一半，可重磨、可修補。</li>
+          <li><b>龜</b>：水邊少見、不咬人，命二百五，走得慢（一步一息半）；挨了打就往最近的海逃，快四成，一下水就不見了。龜是靈物，殺之不祥，愜意減三十；得龜甲，選中按 <kbd>V</kbd> 灼而卜之：四分之一的機會得吉兆，五日內魄不來；不吉則甲裂無用。</li>
+          <li><b>野豬與野牛</b>：野豬在林邊，白天黑夜都有，命二百、一撞七點五，快如豹，五格內見人就衝，不怕火光，稻草人嚇得住。野牛在開闊的草原，身子佔兩格：頭一格、身後一格，往東西走就橫躺（字拉扁）、往南北走就直立（字拉長），兩格都擋路、都打得到；命四百五、一頂五，腳程是狼的三分之二，不惹不動；惹了就追著頂，記仇記得遠（十八格、三十息），你躲進屋裡牠就撞：磚兩下成墟、四下碎；窗、門兩下碎；墟兩下塌。斃之各得肉三、四，35% 的機會得一份油脂——要有麻布包（麻布二、麻一，一包裝八份）才帶得走；棉一油脂一做三根蠟燭，油從包裡取，包不會用掉。</li>
+          <li><b>磚與窗</b>：磚、門擋光也擋眼：屋裡的燈照不出去，獸也看不見屋裡的你，只能循著氣味找，找得到的距離打七折。窗（木二、麻布一）跟磚一樣擋獸、圍得成屋，卻不擋光，獸也看得進來。磚、窗、門都有看不見的耐久：磚被撞到剩一半就成了灰色的「墟」（殘垣斷壁，快塌了），窗、門只有磚一半的耐久，剩一半時變紅。村裡原本就有的墟兩下就塌。</li>
+          <li><b>沼澤</b>：極少見，長在近水的濕地。走進去慢得像拖著腿，力不回反掉、身子發冷，力耗光就跟累倒一樣掉命；除了蟾，獸都不進沼。選中木板面向沼按 <kbd>F</kbd>，鋪成棧道就好走了；拆了收回木板。</li>
+          <li><b>小屋</b>：磚、門、窗圍起來的小空間，裡面不會生出生靈，除了你誰也進不來。多小才算看難度：簡單 28 格以內擋獸（鳥、鷹、龍也算）、18 格以內連魄也擋；一般 18 格擋獸、8 格擋魄；困難 10 格擋獸，魄什麼磚都擋不住，只有光。</li>
+          <li><b>魄</b>：第十三夜起夜行，穿磚（夠小的小屋除外，看難度），不傷身而蝕心：四格內你身上與三格內都無光，愜意每秒 −4（困難 −5）、力 −2。身上的光只逼得退：手持火把或蠟燭、頭戴燈帽，魄退到六格外、在七到九格徘徊，每八到十四息最近的那隻會撲上來；魄兩格內，手裡的光每息一成機會被吹熄、八息後才點得著，燈帽吹不熄但蠟燭燒三倍快。地上的燈、火、旺灶三格內才煙滅（要看得見：隔著磚、門燒不到），龍四格內。夜裡你人在屋外時，地上的光或龍每煙滅一隻魄，膽氣長這一重的 1%（照比例，不是點數；廿二重以後也算）；可是每煙滅一隻，戴著的燈帽就少兩息蠟燭。燈帽一根蠟燭燒四百息，夜裡三格內有別的光就先熄著不耗，燒完選中蠟燭按 V 續。夜越深越凶：一開始兩隻，每兩夜多一隻，最多八隻（困難十隻）；第二十夜起每四夜快一成，最多快一倍。屋裡沒燈、八格內有魄繞著，愜意每秒也掉 0.5，屋裡點一盞燈就好。白日藏於林中。</li>
+          <li><b>日夜</b>：一日的長短看難度（簡單四百二十息、一般三百六十息、困難三百息），從半夜算起：前四分之一是凌晨的黑夜，中間一半是白天（卯時天亮、酉時天黑），後四分之一是晚上的黑夜。新島從大清早起；一日長度不同的舊存檔讀進來，日數照舊，時間是那天的大清早。所有數值都算到小數點後四位，畫面上看到的一律是整數；一再出現的數（傷害、回復、膽氣）每回的零頭攢著，攢過半點就多顯示一點、下回再扣回來，所以看到的加起來跟真的差不到半點。</li>
+          <li><b>睡</b>：日落後面向床按 <kbd>R</kbd>，一覺到天明（日出後就睡不著了）；平常愜意 +20；睡的屋子裡窗的數目除以屋裡的面積，過九分之一多回 5%、過七分之一 12%、過五分之一 20%，而且之後一整天愜意回得快 5%；附近有魄睡不著，除非床邊三格內有燈。醉果吃了昏迷一刻，周圍照常，餓、冷、毒、獸都照算。</li>
+          <li><b>彈弓</b>：木二麻三，放進具欄（<kbd>Y</kbd> 或 <kbd>P</kbd> 換到手上）。面向獸按 <kbd>E</kbd> 射一顆石子：面前九格內最近的那隻，畫面上會畫準星；一下六，零點八息一發，耗一顆石子、一點力、一點耐久（耐久八十）。中間有磚、石、山、灶這類擋路的東西就射不到，水與草木不擋。傷不重，挑釁意味卻重：被打的虎、豹、狼、蛇、蜘蛛、毒蟾、鷹、野豬、野牛惱二十息，頭上冒「怒」字，你一進七格內就直撲過來，不管光、不管晝夜（虎豹連白天也出林）；七格外照常。面前九格內沒獸時，<kbd>E</kbd> 照常取東西。</li>
+          <li><b>台與階</b>：台＝磚六石四，耗力十二、飽八；階＝磚二石二，耗力六、飽四。台要從階走上去，下台可以直接跳；獸也上得了階和台（一樣要從階上台），只是在上頭腳步慢半倍。站在台上，彈弓的石子越得過磚；從台下撲上來的獸撞在台邊，掉命上限的一成，五息內行動與撲咬都慢一倍。</li>
+          <li><b>櫃</b>：石四木四，二十四格，面向按 <kbd>E</kbd> 開。櫃裡的「拆下」可以連東西一起拆回囊裡（囊裡那格寫著幾樣），重放回去東西都還在；裝著東西的櫃不能放進別的櫃。</li>
+          <li><b>稻草人</b>：麻布二、石子二、木三、草四。四十五天內獸不近身（野牛不怕），前半十格、後半七格；再放一個續到六十天。面向按 E 可拆下（重放重計）。拆回自己放的東西不長膽氣。</li>
+          <li><b>拆東西先問</b>：自己放的磚、門、窗、床、燈、灶、鼎、櫃、橋、棧、台、階、魚梁、漁網、稻草人，按 E（櫃是面板裡的「拆下」）拆回之前都會跳出來問一聲，<kbd>Y</kbd>／<kbd>Enter</kbd> 拆、<kbd>N</kbd>／<kbd>Esc</kbd> 不拆，免得手滑。</li>
+          <li><b>瓶與酒</b>：沙三入旺灶成兩個瓶；空瓶面向水取海水、面向泉或井取淡水；海水瓶入灶成淡水；醉果二合淡水一成果酒。</li>
+          <li><b>船</b>：木二成板，板二木一成槳，麻布四木二成帆，板八槳一帆一成孤帆，板三十六槳四帆三鐵八麻布六鎢鋼二成方舟（都要膽氣八重；方舟船速只有孤帆的六成）。放在淺水上，面向它按 E 上船，可渡深海；海上散著七十來座外島，開出這張紙的邊（2500×2500）便渡海而去。橋（木四成二）架在淺水上可走；灘上也能架，架了漲潮也走得過燈塔那條路。</li>
+        </ul>
+        <h3>操作</h3>
+        <ul class="keys">
+          <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移動 · <kbd>E</kbd> 取／攻擊／讀／問路／取魚／開櫃／上船 · <kbd>F</kbd> 放／烤／添柴／煉丹／下網／加固網／投魚馴鷹</li>
+          <li><kbd>V</kbd> 吃喝／穿衣甲／服丹／龜卜／用錦囊／續燈帽／扇霧 · <kbd>C</kbd> 製作 · <kbd>R</kbd> 睡 · <kbd>P</kbd> 換武器（拿著神兵時收回）· <kbd>O</kbd> 換農具 · <kbd>L</kbd> 拿出神兵（再按換另一件）· <kbd>Y</kbd> 拿出／收起彈弓</li>
+          <li><kbd>1</kbd>–<kbd>9</kbd> 選囊格（製作面板開著時直接造）· <kbd>Tab</kbd><kbd>[</kbd><kbd>]</kbd>、滾輪換格 · <kbd>=</kbd> 捉面前的魚 · <kbd>Q</kbd> 餵面前的鷹一條魚 · <kbd>Shift</kbd>+<kbd>=</kbd>／<kbd>-</kbd> 字格放大縮小</li>
+          <li><kbd>M</kbd> 地圖 · <kbd>J</kbd> 見聞錄 · <kbd>H</kbd> 幫助 · <kbd>N</kbd> 靜音 · <kbd>Esc</kbd> 暫停 · <kbd>+</kbd><kbd>−</kbd> 縮放 · <kbd>Y</kbd>／<kbd>N</kbd> 霧障用不用扇子</li>
+          <li>滑鼠（左右鍵不分，觸控板也好用）：點的是空地（地面、白紙、草花、橋棧台階）就直接走上去；點身旁一格有東西的跟按 E 一樣（身旁的白紙、路這種上頭沒東西可取的就走過去）；點遠一點、有東西的格子，自己找路走到它周圍八格裡站得上去、最近的那一格，面向它，接著按 E 打或取、= 捉、Q 餵、F 放；路先避開沼澤與霧障，繞不開才穿過去並說一聲；點的是會動的生靈就一路跟著，跟到牠身旁、面向牠為止；按方向鍵就停。滑鼠指著的格子會框起來。點身上的衣甲脫下，右鍵修補</li>
+        </ul>
+      </div>
+    </div>
+    <button id="help-close">合上</button>
+  </div>
+</div>
+
+<div id="craft" class="overlay hidden">
+  <div class="panel craftpanel">
+    <div class="maphead"><h2>製作</h2><span class="dim">力 <span id="craft-sta"></span> · 數字鍵直接造 · <kbd>C</kbd>/<kbd>Esc</kbd> 合上</span></div>
+    <div class="craftbody"><div id="craft-cats"></div><div id="craft-list"></div></div>
+    <button id="craft-close">合上</button>
+  </div>
+</div>
+
+<div id="map" class="overlay hidden">
+  <div class="panel mapwrap">
+    <div class="maphead"><h2>一紙之島</h2><span id="mapinfo" class="dim"></span></div>
+    <canvas id="bigmap" width="608" height="608"></canvas>
+    <div class="row"><button id="map-close">合上</button><span class="dim small">走過的地方才會畫上去 · 登塔可見本島 · M / Esc 合上</span></div>
+  </div>
+</div>
+
+<div id="journal" class="overlay hidden">
+  <div class="panel">
+    <h2>見聞錄</h2>
+    <div class="row tabs" id="journal-tabs"></div>
+    <div id="journal-body"></div>
+    <button id="journal-close">合上</button>
+  </div>
+</div>
+
+<div id="read" class="overlay hidden">
+  <div class="panel readpanel">
+    <div class="vtext"><h3 id="read-title"></h3><p id="read-text"></p></div>
+    <p class="dim small">E / Esc 合上</p>
+  </div>
+</div>
+
+<div id="chest" class="overlay hidden">
+  <div class="panel chestpanel">
+    <div class="maphead"><h2>櫃</h2><span class="dim">點一下就搬過去 · <kbd>E</kbd>/<kbd>Esc</kbd> 合上</span></div>
+    <h3>櫃裡</h3><div id="chest-grid" class="grid"></div>
+    <h3>囊裡</h3><div id="chest-bag" class="grid"></div>
+    <button id="chest-close">合上</button> <button id="chest-take" class="ghost">拆下（連東西一起）</button>
+  </div>
+</div>
+
+<div id="stove" class="overlay hidden">
+  <div class="panel stovepanel">
+    <div class="maphead"><h2>灶</h2><span class="dim">點一下就做 · <kbd>E</kbd>/<kbd>F</kbd>/<kbd>Esc</kbd> 離開</span></div>
+    <p id="stove-fire"></p>
+    <h3>柴架 <small class="dim">四格，點一格燒一個</small></h3><div id="stove-shelf" class="stoverow"></div>
+    <h3>添柴 <small class="dim">點一下燒一個；「存」整疊擺上柴架</small></h3><div id="stove-fuel" class="stoverow"></div>
+    <h3>烤、燒、煉、熔</h3><div id="stove-cook" class="stoverow"></div>
+    <button id="stove-close">離開</button>
+  </div>
+</div>
+
+<div id="warn" class="overlay hidden">
+  <div class="panel fogpanel">
+    <h2 id="warn-title"></h2>
+    <p id="warn-text"></p>
+    <div class="row"><button id="warn-ok">知道了</button></div>
+    <p class="dim small"><kbd>Enter</kbd>／<kbd>Esc</kbd> 關掉 · 不到五成時數值條的外框兩秒閃一下，不到四分之一一秒閃一下並提醒一次；困難只閃不提醒</p>
+  </div>
+</div>
+
+<div id="knock" class="overlay soft hidden">
+  <div class="knocktext"><span>昏</span><small id="knock-left"></small></div>
+</div>
+
+<div id="seaask" class="overlay hidden">
+  <div class="panel fogpanel">
+    <h2>出海？敬勇者之無畏！</h2>
+    <p id="seaask-text"></p>
+    <div class="row"><button id="seaask-go">照樣出海</button><button id="seaask-no" class="ghost">回頭</button></div>
+    <p class="dim small"><kbd>Y</kbd>／<kbd>Enter</kbd> 出海 · <kbd>N</kbd>／<kbd>Esc</kbd> 回頭</p>
+  </div>
+</div>
+
+<div id="talk" class="overlay hidden">
+  <div class="panel fogpanel">
+    <h2 id="talk-title">玄武</h2>
+    <div id="talk-text"></div>
+    <div id="talk-row" class="row"></div>
+    <p class="dim small">數字鍵選 · <kbd>Enter</kbd>／<kbd>E</kbd> 第一個 · <kbd>Esc</kbd> 最後一個</p>
+  </div>
+</div>
+
+<div id="bossask" class="overlay hidden">
+  <div class="panel fogpanel">
+    <h2 id="bossask-title">魔王的地界</h2>
+    <div id="bossask-text"></div>
+    <div class="row"><button id="bossask-yes">進去</button><button id="bossask-no" class="ghost">先不</button></div>
+    <p class="dim small"><kbd>Y</kbd>／<kbd>Enter</kbd> 進去 · <kbd>N</kbd>／<kbd>Esc</kbd> 先不</p>
+  </div>
+</div>
+
+<div id="takeask" class="overlay hidden">
+  <div class="panel fogpanel">
+    <h2>拆下？</h2>
+    <p id="takeask-text"></p>
+    <div class="row"><button id="takeask-yes">拆下</button><button id="takeask-no" class="ghost">不拆</button></div>
+    <p class="dim small"><kbd>Y</kbd>／<kbd>Enter</kbd> 拆下 · <kbd>N</kbd>／<kbd>Esc</kbd> 不拆</p>
+  </div>
+</div>
+
+<div id="fogask" class="overlay hidden">
+  <div class="panel fogpanel">
+    <h2>霧障</h2>
+    <p id="fogask-text"></p>
+    <div class="row"><button id="fogask-use">用一把扇子吹散</button><button id="fogask-no" class="ghost">不用，硬闖</button></div>
+    <p class="dim small"><kbd>Y</kbd>／<kbd>Enter</kbd> 用扇子 · <kbd>N</kbd>／<kbd>Esc</kbd> 不用</p>
+  </div>
+</div>
+
+<div id="voyage" class="overlay hidden">
+  <div class="panel title">
+    <h1><span>渡</span><span>海</span></h1>
+    <p class="lore" id="voyage-text"></p>
+    <div class="row"><button id="voyage-new">再來一座島</button><button id="voyage-back" class="ghost">回頭</button></div>
+    <p class="dim small">再來一座島會帶著膽氣，其餘重新開始。</p>
+  </div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <div class="panel title">
+    <h1><span>暫</span><span>停</span></h1>
+    <p class="dim small">島上的一切都停了。按 <kbd>Esc</kbd> 或點「繼續」回去。</p>
+    <div class="row"><button id="pause-resume">繼續</button><button id="pause-help" class="ghost">生存之道</button><button id="pause-home" class="ghost">回到主頁</button><button id="pause-flee" class="ghost hidden">認輸</button><button id="pause-lang" class="ghost" data-noconv title="切換繁體／簡體">简体中文</button></div>
+    <h3>難度</h3>
+    <div class="row" id="pause-diff"></div>
+    <p class="dim small" id="pause-diff-note">換難度只換數值（一日多長、餓得多快、魄多凶、受傷與攻擊的倍率），東西、配方、兵器三種難度都一樣。第幾日、幾時都不變；按兩次才換，換的時候會存檔、重新讀進來。</p>
+    <h3>存到</h3>
+    <div class="saveas" id="saveas"></div>
+    <p class="dim small" id="saveas-note"></p>
+    <p class="dim small">點一格就把這一刻抄進去，當作存檔點；自動存檔照舊寫這一局那格。別局的存檔要按兩次才覆蓋。回到主頁會先存檔，再回起始頁的八格存檔。</p>
+  </div>
+</div>
+
+<div id="dead" class="overlay hidden">
+  <div class="panel title">
+    <h1><span>墨</span><span>盡</span></h1>
+    <p class="lore" id="dead-text"></p>
+    <div class="row"><button id="dead-btn">重來</button><span class="dim small">回車亦可</span></div>
+  </div>
+</div>
+
+<div id="start" class="overlay">
+  <div class="panel title">
+    <h1><span>山</span><span>海</span><span>有</span><span>形</span></h1>
+    <p class="sub">字裡行間 · 一紙之島</p>
+    <p class="sub motto">寫木為舟 · 寫水成淵</p>
+    <p class="lore">鳥棲於山，是為島。一張紙落在海上，紙上的字活了。你是其中的一個「人」，赤手空拳。<br>取木、取棉、取石子；砌磚、造床、磨劍。撐過一夜，再撐過一夜。<br>第十三夜起，魄夜行。這張紙是誰寫的？島上八處地方，各留了一段話。膽氣夠了，就造一艘船離開。</p>
+    <div class="saves" id="saves"></div>
+    <div class="row diffrow"><span class="dim">難度</span><button data-diff="easy" class="ghost">簡單</button><button data-diff="normal" class="ghost on">一般</button><button data-diff="hard" class="ghost">困難</button><span id="diff-desc" class="dim small">第十三夜起有魄。</span></div>
+    <div class="row langrow" data-noconv><span class="dim">文字</span><button data-lang="hant" class="ghost on">繁體</button><button data-lang="hans" class="ghost">简体</button></div>
+    <div class="row">
+      <label>世界種子 <input id="seed" type="text" maxlength="12"></label>
+      <button id="btn-new">落筆</button>
+      <button id="btn-help" class="ghost">生存之道</button>
+      <span id="new-hint" class="dim small"></span>
+    </div>
+    <p class="dim small">WASD 走 · E 取 · F 放 · C 製作 · R 睡 · H 幫助</p>
+  </div>
+</div>
+
+<script src="src/util.js"></script>
+<script src="src/glyphs.js"></script>
+<script src="src/world.js"></script>
+<script src="src/entities.js"></script>
+<script src="src/sfx.js"></script>
+<script src="src/render.js"></script>
+<script src="src/game.js"></script>
+<script src="src/hans.js"></script>
+<script src="src/i18n.js"></script>
+</body>
+</html>
