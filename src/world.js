@@ -382,7 +382,7 @@
       return f;
     }
     removeFog(id) { const f = this.fogs.get(id); if (!f) return; for (const k of f.cells) if (this.fogCells.get(k) === id) this.fogCells.delete(k); this.fogs.delete(id); }
-    // 在玩家附近的陸地上起一片霧：找一處陸地當中心，配一個隨機的形；蓋得到的地太少（小島、橋上、屋邊）或壓到玩家身邊就換個地方（最多八次）
+    // 在玩家附近的陸地上起一片霧：找一處陸地當中心，配一個隨機的形；蓋得到的地太少（小島、棧上、屋邊）或壓到玩家身邊就換個地方（最多八次）
     spawnFog(px, py) {
       for (let attempt = 0; attempt < 8; attempt++) { const f = this.growFog(px, py); if (f) return f; }
       this.fogMiss = (this.fogMiss || 0) + 1;   // 都起不來：記一筆，測試與除錯用
@@ -682,7 +682,7 @@
       }
       const sh = (v) => typeof v === 'number' && v > 0 ? U.r4(v + this.timeShift) : v;
       this.diff = new Map(Object.entries(s.diff || {})); this.ver = (this.ver || 0) + 1;
-      for (const [k, v] of this.diff) if (v === '牆') this.diff.set(k, '墟');   // v0.6.2 前的殘牆字
+      for (const [k, v] of this.diff) if (v === '牆') this.diff.set(k, '墟'); else if (v === '橋') this.diff.set(k, '棧');   // v0.6.2 前的殘牆字；v0.8.22 橋與棧併成棧
       this.wallHp = new Map(Object.entries(s.wallHp || {}));
       this.lamps = new Set(); for (const [k, v] of this.diff) if (v === '燈') this.lamps.add(k);
       this.rainUntil = sh(s.rainUntil || 0) > this.time ? sh(s.rainUntil) : 0;

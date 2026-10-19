@@ -809,16 +809,16 @@ const result = await page.evaluate(async () => {
   let beach = null; for (let r = G.ISLAND_R; r <= Math.round(G.ISLAND_R * 1.25) && !beach; r++) for (let a = 0; a < 360 && !beach; a += 2) { const x = Math.round(Math.cos(a * Math.PI / 180) * r), y = Math.round(Math.sin(a * Math.PI / 180) * r); if (w.raw(x, y) === '灘' && w.raw(x + 1, y) === '灘') beach = [x, y]; }
   if (beach) { p.x = p.rx = beach[0]; p.y = p.ry = beach[1]; setDay(0.83); ok('caught by the tide on the causeway you can wade to the next shoal', w.get(beach[0], beach[1]) === '水' && g.pass(beach[0] + 1, beach[1]), beach); p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; }
   else ok('caught by the tide on the causeway you can wade to the next shoal (no causeway found to test)', true);
-  if (beach) {   // 漲潮時灘看起來是水，但船與魚梁不能停在灘上，否則退潮會堵住去燈塔的路；橋可以
+  if (beach) {   // 漲潮時灘看起來是水，但船與魚梁不能停在灘上，否則退潮會堵住去燈塔的路；棧可以（v0.8.22 橋併進棧）
     setDay(0.83); p.x = p.rx = beach[0] - 1; p.y = p.ry = beach[1]; face(1, 0); g.addItem('漁', 1); hold('漁'); g.pressPlace();
     const parked = g.parkShip(beach[0], beach[1], true, 60); const pk = parked ? w.base(parked[0], parked[1]) : null; if (parked) w.set(parked[0], parked[1], w.base(parked[0], parked[1]));
     ok('no ship parks and no weir gets built on the causeway at high tide', w.raw(beach[0], beach[1]) === '灘' && g.count('漁') === 1 && parked && pk === '水', [w.raw(beach[0], beach[1]), g.count('漁'), JSON.stringify(parked), pk]);
     g.removeItem('漁', 9);
-    g.addItem('橋', 1); hold('橋'); g.pressPlace();
-    const bridged = w.get(beach[0], beach[1]) === '橋'; setDay(0.48); const lowWalk = w.walkable(beach[0], beach[1]); setDay(0.83);
+    g.addItem('棧', 1); hold('棧'); g.pressPlace();
+    const bridged = w.get(beach[0], beach[1]) === '棧'; setDay(0.48); const lowWalk = w.walkable(beach[0], beach[1]); setDay(0.83);
     g.action = null; g.pressGather(); takeYes(); await until(() => !g.action, 4000);
-    ok('a bridge may be built on the causeway, walkable at both tides, and taking it back leaves the causeway', bridged && lowWalk && w.raw(beach[0], beach[1]) === '灘' && g.count('橋') === 1, [bridged, lowWalk, w.raw(beach[0], beach[1]), g.count('橋'), g.msgText]);
-    g.removeItem('橋', 9); p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
+    ok('a 棧 may be laid on the causeway (v0.8.22: 橋 and 棧 are one), walkable at both tides, and taking it back leaves the causeway', bridged && lowWalk && w.raw(beach[0], beach[1]) === '灘' && g.count('棧') === 1, [bridged, lowWalk, w.raw(beach[0], beach[1]), g.count('棧'), g.msgText]);
+    g.removeItem('棧', 9); p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
   }
   p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; p.sailing = false; p.crossed = false;
   // 草木長回來（計時器）
@@ -994,9 +994,16 @@ const result = await page.evaluate(async () => {
     g.pressGather(); await sleep(30);
     ok('v0.8: without a 蜃珠 the 青龍 sends you off to slay a 蜃 first', !p.azure && !p.dragon && g.count('青鱗') === 1 && /蜃珠/.test(toasts()));
     g.addItem('蜃珠', 1); g.pressGather(); await sleep(30);
+    { const tx = document.getElementById('talk-text').textContent, bl = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|');
+      ok('v0.8.22: with a 蜃珠 the 青龍 asks first — what it teaches, the cross-star (not a must), a button each for 生存之道 and 成就', !!g.talking && !p.azure && g.count('蜃珠') === 1 && /十字星/.test(tx) && /只靠自己/.test(tx) && /水性/.test(tx) && /領取/.test(bl) && /看生存之道/.test(bl) && /看成就/.test(bl), bl);
+      g.talkPick(1); await sleep(30); const hp = document.getElementById('help'); const helpOpen = !hp.classList.contains('hidden'); hp.classList.add('hidden');
+      g.pressGather(); await sleep(30); g.talkPick(2); await sleep(30); const jn = document.getElementById('journal');
+      ok('v0.8.22: …生存之道 opens the help; 看成就 opens the journal at the achievements, with the line about relying on no one; the pearl is still yours', helpOpen && !jn.classList.contains('hidden') && !!document.getElementById('j-feats') && /誰都不靠、只靠自己/.test(document.getElementById('journal-body').textContent) && !p.azure && g.count('蜃珠') === 1);
+      jn.classList.add('hidden'); g.pressGather(); await sleep(30); g.talkPick(3); const no = !p.azure && g.count('蜃珠') === 1; g.pressGather(); await sleep(30); g.talkPick(0); await sleep(30);
+      ok('v0.8.22: 先不 keeps the pearl; 領取 takes it', no && p.azure); }
     ok('v0.8: with a 蜃珠 the 青龍 takes it (and the scale) and teaches ship mending', p.azure && g.count('蜃珠') === 0 && g.count('青鱗') === 0 && /求教青龍/.test(toasts()));
     await sleep(80);
-    ok('v0.8.2: no small dragon follows — the 青龍 third of the soul ring around the courage ring lights up instead', !p.dragon && !g.ents.list.some(e => e.type === '龍') && document.getElementById('soulring').classList.contains('q1') && !document.getElementById('soulring').classList.contains('q') && !document.getElementById('soulring').classList.contains('b1') && /^rgba\(36, ?118, ?107/.test(getComputedStyle(document.getElementById('soulring')).getPropertyValue('--q').trim()));   // v0.8.21：魂環是斃大魔王的戰利品，只求教過是淡色
+    ok('v0.8.2: no small dragon follows (v0.8.22: the 龍魂 third stays uncoloured until 修蛇 falls, and a cross-star sits on it)', !p.dragon && !g.ents.list.some(e => e.type === '龍') && document.getElementById('soulring').classList.contains('sq') && !document.getElementById('soulring').classList.contains('q') && !document.getElementById('soulring').classList.contains('sb') && getComputedStyle(document.querySelector('#soulring .star.q')).display === 'block' && getComputedStyle(document.querySelector('#soulring .star.b')).display === 'none' && /^rgba\(28, ?26, ?23/.test(getComputedStyle(document.getElementById('soulring')).getPropertyValue('--q').trim()));   // v0.8.21：魂環是斃大魔王的戰利品，只求教過是淡色
     g.ents.remove(az); }
   { const dr = g.ents.add('龍', p.x + 2, p.y + 2, { moveT: 99 }); setDay(0.98);   // 龍的驅魄規則還留著（以後神獸護駕用得上），擺一條來測
     hold('木'); if (p.worn['帽']) g.takeOff('帽'); g.removeItem('燈帽', 9);
@@ -1446,13 +1453,17 @@ const result = await page.evaluate(async () => {
     ok('v0.6.2: a bright room also speeds every 愜意 gain by 5% for a whole day', p.sanBoostUntil > w.time + DAY - 2 && g.sanUp(10) === 10.5, [p.sanBoostUntil - w.time, g.sanUp(10)]);
     w.time = p.sanBoostUntil + 1; ok('…and the day-long boost wears off', g.sanUp(10) === 10); p.sanBoostUntil = 0;
     p.x = cx; p.y = cy; p.rx = cx; p.ry = cy; setDay(0.53);
-    // 沼澤：獸除了蟾都不進；站在裡面掉力；木板鋪成棧道
+    // 沼澤：獸除了蟾都不進；站在裡面掉力；搭上棧（v0.8.22 橋與棧併成一樣）
     put(cx + 3, cy - 4, '沼');
     ok('swamp: beasts keep out of it except toads', !E.canStand('虎', cx + 3, cy - 4, true) && !E.canStand('豬', cx + 3, cy - 4, true) && !E.canStand('牛', cx + 3, cy - 4, true) && E.canStand('蟾', cx + 3, cy - 4, true));
     put(cx, cy, '沼'); p.sta = 50; await sleep(700);
     ok('standing in a swamp drains 力 instead of resting it', p.sta < 50, p.sta);
-    put(cx, cy, '草'); put(cx + 1, cy, '沼'); p.fx = 1; p.fy = 0; g.addItem('木板', 1); hold('木板'); g.pressPlace();
-    ok('a plank laid on the swamp makes a boardwalk you walk on as on flat ground', w.get(cx + 1, cy) === '棧' && D['棧'].walk === 1 && g.count('木板') === 0 && D['棧'].to === '沼');
+    put(cx, cy, '草'); put(cx + 1, cy, '沼'); p.fx = 1; p.fy = 0; g.addItem('棧', 1); hold('棧'); g.pressPlace();
+    ok('v0.8.22: a 棧 laid on the swamp you walk on as on flat ground (the plank no longer lays one)', w.get(cx + 1, cy) === '棧' && D['棧'].walk === 1 && g.count('棧') === 0 && !D['橋'] && G.RECIPES.find(r => r.id === 'bridge').out === '棧');
+    { const b0 = w.base(cx + 1, cy); w.base = ((orig) => (x, y) => x === cx + 1 && y === cy ? '沼' : orig.call(w, x, y))(w.base); g.action = null; p.fx = 1; p.fy = 0; g.pressGather(); takeYes(); await until(() => g.count('棧') === 1, 4000); await sleep(30); const back = w.get(cx + 1, cy); delete w.base; w.set(cx + 1, cy, '沼');   // 底稿借來當沼（真的沼很少見）；還原時要在借用期間看
+      ok('v0.8.22: …taking it back gives the 棧 back and leaves the swamp', back === '沼' && g.count('棧') === 1, [back, g.count('棧'), b0]); g.removeItem('棧', 9); }
+    put(cx + 1, cy, '川'); g.addItem('木板', 1); hold('木板'); g.pressPlace(); const plankNo = w.get(cx + 1, cy) === '川'; g.addItem('棧', 1); hold('棧'); g.pressPlace();
+    ok('v0.8.22: a 棧 goes on a river too; a plank does not', plankNo && w.get(cx + 1, cy) === '棧' && g.count('木板') === 1, w.get(cx + 1, cy)); w.set(cx + 1, cy, '草'); g.removeItem('木板', 9); g.removeItem('棧', 9);
     g.addItem('磚', 1); hold('磚'); put(cx + 1, cy, '沼'); g.pressPlace();
     ok('nothing else can be set down on a swamp', w.get(cx + 1, cy) === '沼' && g.count('磚') === 1);
     // 油脂（v0.8.3）：斃野豬野牛 35% 得一份（真隨機），要裝在麻布包裡（一包八份，包不會用掉）；棉一油脂一做三根蠟燭
@@ -1618,7 +1629,7 @@ const result = await page.evaluate(async () => {
     ok('v0.6.6: clicking a tree five east stops on the nearest of its eight neighbours (four east), facing it — not on it', p.x === X + 4 && p.y === Y && faces(X + 5, Y), [p.x - X, p.y - Y, p.fx, p.fy]);
     w.set(X + 5, Y, '草'); p.x = p.rx = X; p.y = p.ry = Y; await goTo(X + 5, Y - 2);
     ok('v0.7.1: clicking open ground (a grass tile) walks right onto it', p.x === X + 5 && p.y === Y - 2 && !g.path, [p.x - X, p.y - Y]);
-    ok('v0.7.1: what counts as open ground: bare ground, paper, grass, bridges and steps — not swamp, trees, rock or a tile with a creature on it', (() => { const t = (ch) => { w.set(X - 8, Y - 8, ch); return g.openGround(X - 8, Y - 8); }; const res = ['白', '土', '沙', '路', '草', '花', '橋', '階', '漠'].every(t) && !['沼', '木', '林', '山', '石', '磚', '門'].some(t); w.set(X - 8, Y - 8, '草'); const cow = g.ents.add('牛', X - 8, Y - 8, { moveT: 99, calm: 99 }); const occ = g.openGround(X - 8, Y - 8); g.ents.remove(cow); return res && !occ; })());
+    ok('v0.7.1: what counts as open ground: bare ground, paper, grass, 棧 and steps — not swamp, trees, rock or a tile with a creature on it', (() => { const t = (ch) => { w.set(X - 8, Y - 8, ch); return g.openGround(X - 8, Y - 8); }; const res = ['白', '土', '沙', '路', '草', '花', '棧', '階', '漠'].every(t) && !['沼', '木', '林', '山', '石', '磚', '門'].some(t); w.set(X - 8, Y - 8, '草'); const cow = g.ents.add('牛', X - 8, Y - 8, { moveT: 99, calm: 99 }); const occ = g.openGround(X - 8, Y - 8); g.ents.remove(cow); return res && !occ; })());
     p.x = p.rx = X; p.y = p.ry = Y; for (let dy = -3; dy <= 3; dy++) w.set(X + 3, Y + dy, '磚');   // 一道南北向的磚，擋在東邊
     const path = g.findPath(X + 6, Y), last = path && path[path.length - 1];
     ok('v0.6.5: clicking a tile behind a wall finds a way round it (never through the bricks), ending beside the tile', !!path && path.length >= 6 && path.every(([x, y]) => w.get(x, y) !== '磚' && !(x === X + 6 && y === Y)) && U.cheb(last[0], last[1], X + 6, Y) === 1, path && path.length);
@@ -1740,16 +1751,17 @@ const result = await page.evaluate(async () => {
     p.lastHit = { kind: '力', by: '封豨', big: true, t: w.time }; p.hp = 0; g.die('傷'); const dt13 = document.getElementById('dead-text').textContent;
     ok('v0.8.13: dying with the layer on cancels it — no layer, the black question mark wiped (v0.8.21); the fight is over', lay && p.bossBuff === 0 && g.buffLayers() === 0 && g.beadOf('封豨') === '' && !p.fight && /那一層取消了/.test(dt13) && p.deathKeep === 0.6, [lay, p.bossBuff, dt13.slice(-60)]);
     g.respawn(); ok('v0.8.13: …and courage loses four tenths (1000 → 600)', p.cour === 600, p.cour); p.sailing = false; p.ship = null;
-    // 拿錯經卷（v0.8.21 使用者定）：照樣加一層，而且打不死；紅色「確認」按兩次；認輸了那一卷還在
+    // 拿錯經卷（v0.8.21 使用者定：照樣加一層；紅色「確認」按兩次；認輸了那一卷還在。v0.8.22 使用者定：斃得了，斃了的那顆打黑叉，手上那一卷的紅圈不變）
     reset(); p.xuan = { day: 1 }; p.jingFor = '修蛇'; p.cour = 1000; enter();
     const wt = document.getElementById('bossask-title').textContent, wa = document.getElementById('bossask-text').textContent, yb = document.getElementById('bossask-yes');
-    ok('v0.8.21: carrying another boss\'s scroll into 桑林 — 此卷非彼卷, which scroll you hold, +20% and it cannot be slain; a red 確認, two presses', /此卷非彼卷/.test(wt) && /你手上是修蛇卷/.test(wa) && /打不死/.test(wa) && /紅色的「確認」/.test(wa) && yb.textContent === '確認' && yb.classList.contains('red'), wt);
+    ok('v0.8.22: carrying another boss\'s scroll into 桑林 — 此卷非彼卷, which scroll you hold, +20%; slain it is a black cross and the scroll stays; a red 確認, two presses', /此卷非彼卷/.test(wt) && /你手上是修蛇卷/.test(wa) && !/打不死/.test(wa) && /打上黑叉；手上的修蛇卷還在/.test(wa) && /紅色的「確認」/.test(wa) && yb.textContent === '確認' && yb.classList.contains('red'), wa.slice(-160));
     g.bossYes(); const arm1 = !p.fight && yb.textContent === '再按一次確認'; g.bossYes();
     ok('v0.8.21: …two presses go in; the fight carries a layer (2500 → 3000), the 封豨 bead is a black question mark, the 修蛇 bead a red ring', arm1 && !!p.fight && p.fight.wrong && p.fight.penal && g.buffLayers() === 1 && hog().max === 3000 && g.beadOf('封豨') === 'fightNo' && g.beadOf('修蛇') === 'held' && p.jingFor === '修蛇', [arm1, g.buffLayers(), hog() && hog().max]);
+    g.bossSig = ''; g.bossBar(); ok('v0.8.22: the life bar no longer says it will not die', !document.getElementById('bossbar').classList.contains('wrong') && !/打不死/.test(document.getElementById('bossbar').textContent));
+    g.fleeButton(); g.fleeButton(); g.bossBar(); ok('v0.8.21: giving up takes the layer back; the 修蛇卷 is still held (red ring), the 封豨 bead grey again', !p.fight && g.buffLayers() === 0 && p.bossBuff === 0 && g.beadOf('封豨') === '' && g.beadOf('修蛇') === 'held' && p.jingFor === '修蛇');
+    reset(); p.xuan = { day: 1 }; p.jingFor = '修蛇'; p.scrolls = [{ id: '修蛇', slot: 2, day: 1, k: 0.9 }]; p.cour = 1000; enter(); g.bossYes(); g.bossYes();
     { const hw = hog(); hw.hp = 0; g.kill(hw);
-      ok('v0.8.21: with the wrong scroll 封豨 cannot be slain — locked at one, a 此卷非彼卷 banner', hw.hp === 1 && E.list.includes(hw) && /此卷非彼卷/.test(toasts()), hw.hp);
-      g.bossSig = ''; g.bossBar(); const bw = document.getElementById('bossbar'); ok('v0.8.20: the life bar says why it will not die (v0.8.21: the wrong scroll)', bw.classList.contains('wrong') && /打不死，命鎖在一點：拿錯了經卷/.test(bw.textContent), bw.textContent); }
-    g.fleeButton(); g.fleeButton(); g.bossBar(); ok('v0.8.21: giving up takes the layer back; the 修蛇卷 is still held (red ring), the 封豨 bead grey again', !p.fight && g.buffLayers() === 0 && p.bossBuff === 0 && g.beadOf('封豨') === '' && g.beadOf('修蛇') === 'held' && p.jingFor === '修蛇' && !document.getElementById('bossbar').classList.contains('wrong'));
+      ok('v0.8.22: with the wrong scroll 封豨 can be slain — its bead a black cross, the layer kept for the rest, the 修蛇卷 still held (red ring, not dust)', !E.list.includes(hw) && !!p.bosses['封豨'] && p.bosses['封豨'].jing === false && g.beadOf('封豨') === 'miss' && g.beadOf('修蛇') === 'held' && p.jingFor === '修蛇' && !p.scrolls[0].dust && p.bossBuff === 1 && !p.fight && /手上的修蛇卷還在/.test(toasts()), [g.beadOf('封豨'), p.bossBuff]); }
     // 影子：九成的；打不死人——命留一點、鎖命十五息、試煉沒過；鎖命時走進別的地界就不算了
     reset(); p.sailing = false; p.ship = null; p.xuan = { day: 1 }; const xz = G.zones(g.seed).find(o => o.id === '玄武'); put(xz.x + 3, xz.y);
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 16; dx++) if (G.DB[w.get(xz.x + dx, xz.y + dy)].walk <= 0) w.set(xz.x + dx, xz.y + dy, '草');
@@ -1763,18 +1775,33 @@ const result = await page.evaluate(async () => {
     g.startTrial('封豨', 0.9); g.kill(E.list.find(o => o.shade === '豨影'));
     g.bossSig = ''; g.bossBar(); { const bz = document.getElementById('bossbar'); ok('v0.8.20: a slain shade drops to 0 too, in the shade style', !bz.classList.contains('hidden') && bz.classList.contains('shade') && /豨影/.test(bz.textContent) && /^豨影0／/.test(bz.textContent), bz.textContent); g.bossZero.until = 0; g.bossBar(); ok('v0.8.20: …and goes', bz.classList.contains('hidden')); }
     ok('v0.8.10: slay the 九成 shade — the 封豨卷 is yours with no reminder', p.jingFor === '封豨' && p.shade9['封豨'] === true && p.scrolls.length === 1 && p.scrolls[0].k === 0.9, p.shade9);
-    // v0.8.21 使用者定：有黑叉，影子每叉加三成、只給九成、一卷最多三回
-    { p.bosses = { '修蛇': { diff: 'normal', solo: true, day: 1, jing: false } }; p.trialTries = {}; p.hp = 100;
+    // v0.8.22 使用者定：有黑叉，影子每叉加兩成五；六成的隨你打，九成的一卷最多三回
+    { p.bosses = { '修蛇': { diff: 'normal', solo: true, day: 1, jing: false } }; p.trialTries = {}; p.hp = 100; p.jingFor = null;
       g.jingTalk(); const jx = document.getElementById('talk-text').textContent, jl = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|'); g.talkPick('last');
-      ok('v0.8.21: with a black cross 玄武 says shades are +30% a cross, 九成 only, three tries a scroll', /1 個黑叉/.test(jx) && /\+30%/.test(jx) && /還剩 3 回/.test(jl), jx.slice(0, 120));
+      ok('v0.8.22: with a black cross 玄武 says shades are +25% a cross; 六成 as often as you like, 九成 three tries a scroll', /1 個黑叉/.test(jx) && /\+25%/.test(jx) && /六成的隨你打/.test(jx) && /九成還剩 3 回/.test(jl), jx.slice(0, 160));
       g.pickShade('封豨'); const ps = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent); g.talkPick('last');
-      ok('v0.8.21: …and offers only the 九成 shade', ps.length === 2 && /九成/.test(ps[0]) && !ps.some(x => /六成/.test(x)), ps);
-      g.startTrial('封豨', 0.6); const sx = E.list.find(o => o.shade === '豨影');
-      ok('v0.8.21: the shade is 九成 even if 六成 is asked, +30% for the cross: 2000 × 0.9 × 1.3 on normal → 2900', !!sx && sx.k === 0.9 && sx.tk === 1.3 && sx.max === 2900 && p.trialTries['封豨'] === 1, sx && [sx.k, sx.tk, sx.max]);
-      const dx = g.bossHit(sx, 20, '力', '撞'); ok('v0.8.21: …and hits at 0.9 × 1.3 (20 → 23.4, then armour)', Math.abs(dx - U.r4(23.4 * g.takenMult())) < 1e-6, dx); p.hp = 100;
-      g.endTrial(); g.startTrial('封豨'); g.endTrial(); g.startTrial('封豨'); g.endTrial(); const n3 = p.trialTries['封豨']; g.startTrial('封豨');
-      ok('v0.8.21: three tries a scroll with a cross — the fourth is refused', n3 === 3 && !p.trial && /不給了/.test(g.msgText), [n3, g.msgText]);
-      p.bosses = {}; p.trialTries = {}; }
+      ok('v0.8.22: …and offers both, the 九成 with its tries left', ps.length === 3 && /六成/.test(ps[0]) && /九成.*還剩 3 回/.test(ps[1]), ps);
+      g.startTrial('封豨', 0.6); const s6 = E.list.find(o => o.shade === '豨影');
+      ok('v0.8.22: a 六成 shade with one cross: 2000 × 0.6 × 1.25 on normal → 1900, no try used', !!s6 && s6.k === 0.6 && s6.tk === 1.25 && s6.max === 1900 && !p.trialTries['封豨'], s6 && [s6.k, s6.tk, s6.max]);
+      g.endTrial(); g.startTrial('封豨', 0.9); const sx = E.list.find(o => o.shade === '豨影');
+      ok('v0.8.22: the 九成 shade: 2000 × 0.9 × 1.25 → 2800, one try used', !!sx && sx.k === 0.9 && sx.tk === 1.25 && sx.max === 2800 && p.trialTries['封豨'] === 1, sx && [sx.k, sx.tk, sx.max]);
+      const dx = g.bossHit(sx, 20, '力', '撞'); ok('v0.8.22: …and hits at 0.9 × 1.25 (20 → 22.5, then armour)', Math.abs(dx - U.r4(22.5 * g.takenMult())) < 1e-6, dx); p.hp = 100;
+      g.endTrial(); g.startTrial('封豨', 0.9); g.endTrial(); g.startTrial('封豨', 0.9); g.endTrial(); const n3 = p.trialTries['封豨']; g.startTrial('封豨', 0.9); const no9 = !p.trial && /不給了/.test(g.msgText);
+      g.pickShade('封豨'); const off9 = document.querySelectorAll('#talk-row button')[1].disabled; g.talkPick('last');
+      g.startTrial('封豨', 0.6); const yes6 = !!p.trial && p.trial.k === 0.6;
+      ok('v0.8.22: three 九成 tries a scroll with a cross — the fourth is refused (greyed in the dialog); the 六成 is still given', n3 === 3 && no9 && off9 && yes6, [n3, no9, off9, yes6]);
+      g.endTrial(); p.bosses = {}; p.trialTries = {}; }
+    // v0.8.22 使用者定：經卷一隻只取一次、一次只拿一卷；拿著這卷、拿著別卷、斃過的，影子都只是練手（不給經、不給膽氣）
+    { p.bosses = {}; p.trialTries = {}; p.jingFor = '修蛇'; p.scrolls = [{ id: '修蛇', slot: 2, day: 1, k: 0.9 }]; p.jingCour = {}; p.shade9 = {}; p.hp = 100; const c0 = p.cour;
+      g.jingTalk(); const jx = document.getElementById('talk-text').textContent, jl = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|'); g.talkPick('last');
+      ok('v0.8.22: holding the 修蛇卷, 玄武 says one scroll at a time; every shade is practice now', /一次只拿一卷/.test(jx) && /封豨卷（[^|]*　練手/.test(jl) && /修蛇卷（[^|]*拿著了，練手/.test(jl), jl);
+      g.pickShade('封豨'); const pt = document.getElementById('talk-text').textContent; g.talkPick('last');
+      g.startTrial('封豨', 0.9); const pr = p.trial && p.trial.give === false && /練手/.test(toasts()); g.kill(E.list.find(o => o.shade === '豨影'));
+      ok('v0.8.22: a practice shade slain gives no scroll and no courage — still the 修蛇卷, one scroll on record; the 九成 is noted', /只是練手/.test(pt) && pr && p.jingFor === '修蛇' && p.scrolls.length === 1 && p.cour === c0 && p.shade9['封豨'] === true && /練手一回/.test(toasts()), [pr, p.jingFor, p.cour - c0]);
+      g.bossSig = ''; g.bossBar(); ok('v0.8.22: …its bar drops to 0 marked practice', /練手/.test(document.getElementById('bossbar').textContent), document.getElementById('bossbar').textContent); g.bossZero.until = 0; g.bossBar();
+      p.jingFor = null; p.bosses = { '封豨': { diff: 'normal', solo: true, day: 1, jing: true } }; g.startTrial('封豨', 0.6); const gv = p.trial && p.trial.give; g.endTrial();
+      ok('v0.8.22: 封豨 already slain — its shade is practice too', gv === false);
+      p.bosses = {}; p.jingFor = '封豨'; p.scrolls = [{ id: '封豨', slot: 0, day: 1, k: 0.9 }]; p.shade9 = { '封豨': true }; }   // 回到上面斃了九成豨影的樣子，下面存讀檔接著用
     // 存讀檔：經卷認哪一隻、斃過九成的、掛著的戰事帶時限
     p.fight = { id: '封豨', solo: true, at: U.r4(w.time - 100), away: true, awayAt: U.r4(w.time - 50), awaySum: 30, clock: 1 }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); p.jingFor = null; p.shade9 = {}; p.fight = null; g.load(sv);
     const tm = g.bossTimes(p.fight);
@@ -2060,7 +2087,8 @@ const result = await page.evaluate(async () => {
       put(z.x + 99, z.y); g.updateStats(0.05); g.bossYes(); g.bossYes(); const hh = E.list.find(o => o.type === '豨' && !o.shade); g.kill(hh);
       ok('v0.8.8: slay 封豨 without the scroll — the 封豨 bead is a black cross, the 玄武偶 grows a level', g.beadOf('封豨') === 'miss' && p.puppet === 1 && /黑叉/.test(toasts()), [g.beadOf('封豨'), p.puppet]);
       p.bosses = {}; p.feats = []; p.jing = ['got']; p.jingFor = '封豨'; p.puppet = 0; p.inBoss = {}; put(z.x + 99, z.y); g.updateStats(0.05); g.bossYes(); g.kill(E.list.find(o => o.type === '豨' && !o.shade));
-      ok('v0.8.8: slay it with the scroll taken — a vermilion dot (v0.8.10: the scroll is used up)', g.beadOf('封豨') === 'won' && !p.puppet && /封豨卷用上了/.test(toasts()) && !p.jingFor, g.beadOf('封豨'));
+      ok('v0.8.8: slay it with the scroll taken — a vermilion dot (v0.8.10: the scroll is used up; v0.8.22: it crumbles to dust)', g.beadOf('封豨') === 'won' && !p.puppet && /封豨卷用上了，化作塵埃/.test(toasts()) && !p.jingFor && !!p.scrolls[p.scrolls.length - 1].dust, g.beadOf('封豨'));
+      g.journalTab = 'see'; g.toggleJournal(); const jd = document.getElementById('journal-body').textContent; g.toggleJournal(); ok('v0.8.22: the journal says the scroll crumbled to dust', /化作塵埃/.test(jd));
       p.sailing = false; p.ship = null; p.inBoss = {}; }
     // 惜字亭：許願
     { put(pv.x + 1, pv.y); p.fx = -1; p.fy = 0; g.pressGather(); const wt = document.getElementById('talk-text').textContent;
@@ -2096,7 +2124,7 @@ const result = await page.evaluate(async () => {
     const ringTo = () => { h.ring = { r: 0, hit: false, cx: p.x + 0.5 - 3, cy: p.y + 0.5 }; h.state = 'chase'; for (let k = 0; k < 40 && h.ring; k++) E.hogTimers(h, g, p, 0.05); };
     p.hp = 100; ringTo(); ok('v0.8.7: rooting the ground sends out a ring of 震 (22, armour does not count)', Math.abs(100 - p.hp - U.r4(22 * g.baseTaken())) < 1e-6, 100 - p.hp);
     w.set(p.x, p.y, '台'); p.hp = 100; ringTo(); ok('v0.8.9: 封豨 roots up a 台 too — the 震 reaches you on it (使用者定：台不管用)', Math.abs(100 - p.hp - U.r4(22 * g.baseTaken())) < 1e-6, g.msgText);
-    w.set(p.x, p.y, '橋'); p.hp = 100; ringTo(); ok('v0.8.9: …a 橋 still carries you over it', p.hp === 100 && /震不上來/.test(g.msgText), g.msgText); w.set(p.x, p.y, '草');
+    w.set(p.x, p.y, '棧'); p.hp = 100; ringTo(); ok('v0.8.9: …a 棧 still carries you over it (v0.8.22: 橋 is 棧 now)', p.hp === 100 && /震不上來/.test(g.msgText), g.msgText); w.set(p.x, p.y, '草');
     p.hp = 100; for (let i = 3; i <= 7; i++) for (const dy of [0, 1]) w.set(h.x + i, h.y + dy, '草'); put(h.x + 7, h.y); h.state = 'chase'; h.chargeCD = 0; h.quakeCD = 99; h.callCD = 99; h.eatCD = 99; h.moveT = 0; h.atk = 9; E.update(0.01, g);
     ok('v0.8.7: from three to ten tiles off it winds up a charge (豕突), the path marked', h.state === 'wind' && h.cdx === 1 && h.cdy === 0, [h.state, h.cdx, h.cdy]);
     h.windT = 0; E.hogTimers(h, g, p, 0.01); for (let i = 0; i < 14 && h.state === 'charge'; i++) { h.moveT = 0; E.update(0.01, g); }
@@ -2207,8 +2235,8 @@ const result = await page.evaluate(async () => {
     ok('v0.8.6: without a 朱羽 it flies off when you come within five', U.cheb(ph.x, ph.y, p.x, p.y) > d0 && /飛開/.test(g.msgText), [d0, U.cheb(ph.x, ph.y, p.x, p.y)]);
     g.addItem('朱羽', fu || 1); ph.x = p.x - 2; ph.y = p.y; ph.moveT = 0; E.update(0.01, g);
     ok('v0.8.6: carrying a 朱羽 it stays', ph.x === p.x - 2 && ph.y === p.y);
-    p.zhu = false; g.courSig = ''; face(-1, 0); g.pressGather(); const ring = document.getElementById('soulring'); await sleep(80);
-    ok('v0.8.6: E within two tiles with a 朱羽: 朱雀 teaches 氣順, the 鳳翎 third lights up', p.zhu === true && g.count('朱羽') === 0 && /求教朱雀/.test(toasts()) && ring.classList.contains('z1') && /鳳翎（還沒斃大風；朱雀已求教）/.test(ring.title), ring.title);   // v0.8.21：淡色
+    p.zhu = false; g.courSig = ''; face(-1, 0); g.pressGather(); const asked = !!g.talking && /十字星/.test(document.getElementById('talk-text').textContent) && !p.zhu; g.talkPick(0); const ring = document.getElementById('soulring'); await sleep(80);
+    ok('v0.8.6: E within two tiles with a 朱羽: 朱雀 asks first (v0.8.22), then teaches 氣順 — a cross-star on the 鳳翎 third', asked && p.zhu === true && g.count('朱羽') === 0 && /求教朱雀/.test(toasts()) && ring.classList.contains('sz') && !ring.classList.contains('z') && /鳳翎（還沒斃大風；朱雀已求教，十字星）/.test(ring.title), ring.title);
     g.save(); ok('v0.8.6: having been taught by the 朱雀 is saved', JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.zhu === true);
     p.zhu = zhu0; g.courSig = ''; E.list = E.list.filter(o => o.type !== '雕' && o.type !== '朱雀'); p.creatures = p.creatures.filter(c => c !== '雕' && c !== '朱雀'); delete p.codex['蠱雕'];
     for (const n of ['燧石', '火蝕', '石劍', '石鎬', '火把', '麻布包']) g.removeItem(n, 99); p.fearT = 0; put(p0.x, p0.y); }
@@ -2272,9 +2300,9 @@ const result = await page.evaluate(async () => {
     ok('v0.8.5: standing on a 台 the quake does not reach you', p.hp === 100 && /震不上來/.test(g.msgText), g.msgText); w.set(p.x, p.y, '草');
     g.addItem('虎符', fu || 1); p.hp = 100; bh.roarT = 0; E.update(0.01, g);
     ok('v0.8.5: carrying a 虎符, it does not roar', p.hp === 100);
-    put(bh.x + 2, bh.y); w.set(p.x, p.y, '草'); p.bai = false; g.courSig = ''; g.pressGather();
+    put(bh.x + 2, bh.y); w.set(p.x, p.y, '草'); p.bai = false; g.courSig = ''; g.pressGather(); const asked = !!g.talking && /抗震/.test(document.getElementById('talk-text').textContent) && !p.bai; g.talkPick(0);
     const ring = document.getElementById('soulring'); await sleep(80);
-    ok('v0.8.5: E within two tiles with a 虎符: 白虎 teaches 抗震, the 虎魄 third lights up', p.bai === true && g.count('虎符') === 0 && /求教白虎/.test(toasts()) && ring.classList.contains('b1') && /虎魄（還沒斃封豨；白虎已求教）/.test(ring.title), ring.title);   // v0.8.21：淡色
+    ok('v0.8.5: E within two tiles with a 虎符: 白虎 asks first (v0.8.22), then teaches 抗震 — a cross-star on the 虎魄 third', asked && p.bai === true && g.count('虎符') === 0 && /求教白虎/.test(toasts()) && ring.classList.contains('sb') && /虎魄（還沒斃封豨；白虎已求教，十字星）/.test(ring.title), ring.title);
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.8.5: having been taught by the 白虎 is saved', sv.player.bai === true);
     p.bai = bai0; p.hp = hp0; g.courSig = ''; E.list = E.list.filter(o => o.type !== '白虎' && o.type !== '齒'); g.removeItem('鑿齒殘體', 99); g.removeItem('石劍', 9); p.creatures = p.creatures.filter(c => c !== '齒' && c !== '白虎'); delete p.codex['鑿齒']; put(p0.x, p0.y); }
@@ -2313,12 +2341,21 @@ const result = await page.evaluate(async () => {
     const rs = getComputedStyle(ring), mw = document.getElementById('mapwrap').getBoundingClientRect(), rr = ring.getBoundingClientRect();
     ok('v0.8.3: the soul ring sits about twelve points outside the courage ring (6-point band, 12-point gap)', rs.paddingTop === '18px' && Math.abs((mw.left - rr.left) - 18) < 1.5 && /radial-gradient/.test(getComputedStyle(ring, '::before').maskImage || getComputedStyle(ring, '::before').webkitMaskImage), [rs.paddingTop, mw.left - rr.left]);
     const beads = document.querySelectorAll('#jingbeads i');
-    ok('v0.8.3: four beads at the top of the ring (v0.8.21: 封豨、大風、修蛇、共工), all small grey dots until challenged', beads.length === 4 && [...beads].every(b => b.className === 'none') && /封豨（還沒挑戰）、大風（還沒挑戰）、修蛇（還沒挑戰）、共工（還沒挑戰）/.test(document.getElementById('jingbeads').title), document.getElementById('jingbeads').title);
+    ok('v0.8.3: four beads (v0.8.21: 封豨、大風、修蛇、共工), all small grey dots until challenged', beads.length === 4 && [...beads].every(b => /^none$|^last none$|^none last$/.test(b.className) || b.className === 'none') && /封豨（還沒挑戰）、大風（還沒挑戰）、修蛇（還沒挑戰）、共工（還沒挑戰）/.test(document.getElementById('jingbeads').title), [...beads].map(b => b.className));
+    { const st = document.getElementById('status').getBoundingClientRect(), br = document.getElementById('jingbeads').getBoundingClientRect(), r = [...beads].map(b => b.getBoundingClientRect());
+      ok('v0.8.22: the beads sit in a row of their own — below the status line, above the ring, apart from both; the fourth stands off from the first three', br.top >= st.bottom + 6 && rr.top >= br.bottom + 6 && Math.abs(r[0].top - r[3].top) < 1 && (r[3].left - r[2].right) > (r[1].left - r[0].right) + 12 && document.getElementById('jingbeads').parentElement.id === 'topright', [br.top - st.bottom, rr.top - br.bottom, r[3].left - r[2].right, r[1].left - r[0].right]); }
     { const bs0 = p.bosses; p.bosses = { '封豨': { jing: true, day: 1 }, '修蛇': { jing: false, day: 2 } }; g.courSig = ''; await sleep(80);
-      ok('v0.8.21: beads by boss — 封豨 slain with its scroll a vermilion dot, 修蛇 slain without one a black cross, 大風 still grey; both thirds of the ring in full colour', beads[0].className === 'won' && beads[1].className === 'none' && beads[2].className === 'miss' && /封豨（拿著經斃了）/.test(document.getElementById('jingbeads').title) && ring.classList.contains('b') && ring.classList.contains('q') && !ring.classList.contains('z'), [...beads].map(b => b.className));
+      ok('v0.8.21: beads by boss — 封豨 slain with its scroll a vermilion dot, 修蛇 slain without one a black cross, 大風 still grey; both thirds of the ring in full colour', beads[0].className === 'won' && beads[1].className === 'none' && beads[2].className === 'miss' && beads[3].className === 'none' && /封豨（拿著經斃了）/.test(document.getElementById('jingbeads').title) && ring.classList.contains('b') && ring.classList.contains('q') && !ring.classList.contains('z'), [...beads].map(b => b.className));
+      p.bosses = { '封豨': { jing: true, day: 1 }, '修蛇': { jing: false, day: 2 }, '大風': { jing: true, day: 3 } }; g.courSig = ''; await sleep(80);
+      ok('v0.8.22: all three rings won — the fourth bead (共工) turns to a grey question mark', g.beadOf('共工') === 'ask' && beads[3].classList.contains('ask') && /共工（三個魂環集齊了/.test(document.getElementById('jingbeads').title), beads[3].className);
+      p.jingFor = '共工'; g.courSig = ''; await sleep(80); const got = beads[3].classList.contains('got'); p.jingFor = null;
+      p.fight = { id: '共工', jing: false }; const bk = g.beadOf('共工'); p.fight = null;   // 共工還沒寫成（沒有地界），不能真的掛著戰事跑一幀
+      beads[3].className = bk; const bl = bk === 'fightNo blink' && /bead-blink/.test(getComputedStyle(beads[3]).animationName); g.courSig = '';
+      ok('v0.8.22: …holding 共工\'s scroll a red dot; fighting 共工 without it a blinking black question mark (共工 is not written yet; only the rule)', got && bl, beads[3].className);
       p.bosses = bs0; }
     g.courSig = ''; p.azure = true; await sleep(80);
-    ok('v0.8.3: the soul-ring thirds are called 龍魂, 鳳翎, 虎魄 (v0.8.21: won from the bosses; only taught by 青龍 shows pale)', /龍魂（還沒斃修蛇；青龍已求教）/.test(ring.title) && /鳳翎/.test(ring.title) && /虎魄/.test(ring.title) && ring.classList.contains('q1') && !ring.classList.contains('q'), ring.title);
+    ok('v0.8.3: the soul-ring thirds are called 龍魂, 鳳翎, 虎魄 (v0.8.22: taught by 青龍 is a cross-star on 龍魂, not a colour)', /龍魂（還沒斃修蛇；青龍已求教，十字星）/.test(ring.title) && /鳳翎/.test(ring.title) && /虎魄/.test(ring.title) && ring.classList.contains('sq') && !ring.classList.contains('q'), ring.title);
+    ok('v0.8.22: the three thirds of the ring show gaps between them, each outlined on its own', /conic-gradient/.test(getComputedStyle(ring, '::before').backgroundImage) && /transparent|rgba\(0, 0, 0, 0\)/.test(getComputedStyle(ring, '::before').backgroundImage) && /conic-gradient/.test(getComputedStyle(ring, '::after').backgroundImage), getComputedStyle(ring, '::before').backgroundImage.slice(0, 120));
     // 水性：落水的減益減半
     p.x = p.rx = az.x - 30; p.y = p.ry = az.y; E.px = p.x; E.py = p.y; p.sailing = false; p.ship = null; p.swimming = true; p.swimT = 30;
     p.azure = false; const d0 = g.ironDrain() / (1 + 0.08 * g.ironCount() / 3), m0 = g.dmgMult(); let st0 = p.sta = 80; g.updateStats(1); const f0 = st0 - p.sta;
@@ -2923,6 +2960,23 @@ const result = await page.evaluate(async () => {
     g.toggleJournal(); const jslot = document.getElementById('journal-body').textContent.indexOf('存檔第一格') >= 0; g.toggleJournal();
     ok('the journal says which slot this game is saved in', jslot); }
 
+  // ============ v0.8.22：神兵在製作欄「神兵」那一類就修得到（不必拿在手上），用過一半才修，料是鎢鋼的兩倍 ============
+  { const keepB = p.bag, keepT = p.tools, keepI = p.tool, sta0 = p.sta, food0 = p.food, cat0 = g.craftCat;
+    p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; p.bag = [{ n: '燭龍焚溟', c: 1, dur: 150 }, { n: '鐵', c: 10 }]; p.sta = 100; p.food = 100;
+    g.craftCat = '神兵'; g.toggleCraft(); let row = document.querySelector('#craft-list .recipe.godfix');
+    ok('v0.8.22: under 神兵 the first row mends a god weapon you are not holding — not yet, it is barely used', !!row && /修燭龍焚溟/.test(row.textContent) && /耐久 150／199/.test(row.textContent) && row.querySelector('button').disabled && /用過一半才能修/.test(row.textContent), row && row.textContent);
+    p.bag[0].dur = 80; g.buildCraft(); row = document.querySelector('#craft-list .recipe.godfix'); row.querySelector('button').click();
+    ok('v0.8.22: …used past half: one press mends it to full for 鐵 2 (twice the tungsten rate), 力 16, 飽 20; next time 鐵 4', p.bag[0].dur === 199 && p.bag[0].rg === 1 && g.count('鐵') === 8 && p.sta === 84 && p.food === 80 && /下次要鐵 4/.test(g.msgText), [p.bag[0].dur, g.count('鐵'), p.sta, p.food, g.msgText]);
+    g.toggleCraft(); g.craftCat = cat0; p.bag = keepB; p.tools = keepT; p.tool = keepI; p.sta = sta0; p.food = food0; g.barSig = ''; }
+  // ============ v0.8.22：「服了？服了！」的條件——全程困難（換過別的難度就不算）、一顆十字星都沒拿；開局暗示一句 ============
+  { const keepH = p.hardOnly, rd = () => JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.hardOnly;
+    p.hardOnly = true; g.save(); const s1 = rd(); p.hardOnly = false; g.save(); const s0 = rd();
+    ok('v0.8.22: the save carries the "hard all the way" flag', s1 === true && s0 === false, [s1, s0, !!g.frozen, p.dead, g.slot]);
+    const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), dk = g.diff; delete sv.player.hardOnly; sv.diff = 'hard'; g.diff = XIEYI.DIFF.hard; g.load(sv); const oldHard = p.hardOnly;
+    sv.player.hardOnly = true; g.diff = XIEYI.DIFF.normal; g.load(sv); const offHard = p.hardOnly; g.diff = dk;
+    ok('v0.8.22: an older save on hard counts as hard so far (we cannot know); read on another difficulty, it is lost', oldHard === true && offHard === false, [oldHard, offHard]);
+    p.hardOnly = keepH; }
+
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
   let frames = 0; const t0 = performance.now(); await new Promise((res) => { const tick = () => { frames++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
@@ -2953,10 +3007,12 @@ try {
   await page.goto(base, { waitUntil: 'load' });
   ok2('the last played slot is selected after reload', await page.$eval('.save-card.on', c => c.dataset.slot) === '3');
   { await page.click('.diffrow button[data-diff="easy"]'); const de = await page.$eval('#diff-desc', e => e.textContent); await page.click('.diffrow button[data-diff="hard"]'); const dh = await page.$eval('#diff-desc', e => e.textContent); await page.click('.diffrow button[data-diff="normal"]'); const dn = await page.$eval('#diff-desc', e => e.textContent);
-    ok2('v0.6.10: the difficulty note tells how long a day is (四百二十／三百六十／三百息)', /一日四百二十息/.test(de) && /一日三百六十息/.test(dn) && /一日三百息/.test(dh), [de, dn, dh]); }
+    ok2('v0.6.10: the difficulty note tells how long a day is (四百二十／三百六十／三百息)', /一日四百二十息/.test(de) && /一日三百六十息/.test(dn) && /一日三百息/.test(dh), [de, dn, dh]);
+    ok2('v0.8.22: only the 困難 note hints that someone who stays on hard and leans on no one may meet a good thing', /誰也不靠/.test(dh) && !/誰也不靠/.test(de) && !/誰也不靠/.test(dn), dh); }
   await page.click('.save-card[data-slot="2"] .save-no'); await page.fill('#seed', '123'); await page.click('#btn-new'); await started();
   const r2 = await page.evaluate(() => { XIEYI.game.save(); return { slot: XIEYI.game.slot, seed: XIEYI.game.seed, s2: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).seed, s1: JSON.parse(localStorage.getItem('xieyi.save.v5')).seed, s3: JSON.parse(localStorage.getItem('xieyi.save.v5.3')).seed, dl: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).world.dayLen }; });
   ok2('落筆 on an empty slot starts island 123 in slot 2 and leaves slots 1 and 3 alone', r2.slot === 2 && r2.seed === 123 && r2.s2 === 123 && r2.s1 === 7 && r2.s3 === 99, r2);
+  ok2('v0.8.22: a new island begun on 一般 is not "hard all the way"', await page.evaluate(() => XIEYI.game.diff.key === 'normal' && XIEYI.game.player.hardOnly === false));
   ok2('v0.6.10: a new normal island saves 360-s days', r2.dl === 360, r2);
   await page.goto(base, { waitUntil: 'load' });
   await page.click('.save-card[data-slot="1"] .save-no'); await page.click('#btn-new'); await page.waitForTimeout(150);
