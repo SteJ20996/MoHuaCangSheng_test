@@ -20,6 +20,7 @@
   const RILE_CALM = 20, RILE_GIVEUP = 12;   // 被惹的蛛、蟾：二十息後或人走出十二格就消氣（v0.7.3；鷹十二息、野牛三十息另算）
   const STAIRS = '台階', STAIR_SLOW = 1.5, FLIERS = '鳥龍鷹魄魚蜃雕朱雀';   // 獸也上得了階與台（v0.6.8 使用者定），一步多花一半時間
   const SMELL = 0.7, RAM_GAP = 1.6, RAMMABLE = '磚門窗墟';
+  const SKULL_SCARE = 8;   // v0.8.21 使用者定：船頭有獸首骨，蜃不敢近到八格內
   const MINI_BOSS = '蜃齒雕';   // 小魔王：命照難度加（v0.8.10 使用者定，見 game.js 的 bigHp）
   // 魄（v0.5 加強）：玩家身上的光（手裡的火把蠟燭、頭上的燈帽）只把魄逼到 GHOST_KEEP 格外，在 GHOST_HOVER 格內徘徊；
   // 地上的光（燈、火、旺灶）GHOST_BURN 格內、龍四格內才煙滅。玩家有光時每 GHOST_DASH_GAP 息，最近那隻撲上來 GHOST_DASH 息；
@@ -546,12 +547,13 @@
         if (e.type === '蜃') {
           const atSea = p.sailing || p.swimming, warded = p.sailing && g.shipWarded();
           const dShip = p.sailing ? Math.min(...g.shipCells().map(([x, y]) => U.cheb(e.x, e.y, x, y))) : d;   // 到船身最近一格
-          if (atSea && warded && dShip <= 3) { e.moveT = 0.5; this.stepTo(e, p.x, p.y, true, night); if (!e.warned) { e.warned = true; g.message('船頭的' + g.shipSkullName() + '鎮著，蜃不敢近。'); } }
+          if (atSea && warded && dShip <= SKULL_SCARE) { e.moveT = 0.5; this.stepTo(e, p.x, p.y, true, night); if (!e.warned) { e.warned = true; g.message('船頭的' + g.shipSkullName() + '鎮著，蜃不敢近。'); } }
           else if (atSea && !warded && dShip <= 1) {
             if (e.atk <= 0) { e.atk = 2.5; if (p.sailing) g.ramShip(e); else g.hit(e, DB['蜃'].atk); }
             else if (Math.random() < JINK_P) { const ship = p.sailing ? g.shipCells() : []; this.jink(e, e.x, e.y, p, (x, y) => this.canStand('蜃', x, y, night) && !this.beastAt(x, y, e) && !(x === p.x && y === p.y) && !ship.some(([sx, sy]) => sx === x && sy === y)); }   // 撞完一下不乾等：退開或繞著船挪（v0.8.19）
             e.moveT = 0.6;
-          } else if (atSea && d <= 14) { e.moveT = 0.4; this.stepTo(e, p.x, p.y, false, night); }
+          } else if (atSea && warded && dShip <= SKULL_SCARE + 3) { e.moveT = 0.8; this.wander(e, night, null); }   // 鎮著的船：在八格外打轉，不往前湊
+          else if (atSea && d <= 14) { e.moveT = 0.4; this.stepTo(e, p.x, p.y, false, night); }
           else { e.moveT = 1 + Math.random() * 1.5; this.wander(e, night, null); }
           continue;
         }

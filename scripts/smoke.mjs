@@ -386,6 +386,9 @@ const result = await page.evaluate(async () => {
   p.cour = g.levelAt(30); p.atkT = 0; g.pressGather();
   ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 124.8)) < 1e-6);
   for (const e of [h1, h2, h3]) g.ents.remove(e);
+  { const tm = g.ents.add('鷹', p.x + 1, p.y, { moveT: 99 }); tm.tame = true; tm.sta = 100; const th = tm.hp; p.cour = g.levelAt(31); p.atkT = 0; p.sta = 50; g.pressGather();
+    const swung = tool('九閽鳴雷').dur < 198; hold('石劍'); p.atkT = 0; g.attack(tm);
+    ok('v0.8.21: no weapon hits your own pet — the 九閽鳴雷 swing passes over your eagle, and E with a sword does nothing to it (it stays yours)', swung && tm.hp === th && tm.tame && /下不了手/.test(g.msgText), [swung, tm.hp, g.msgText]); g.ents.remove(tm); }
   p.tools = p.tools.filter(s => s.n !== '九閽鳴雷'); p.tool = -1; hold('石劍'); p.cour = 0; p.decayAt = 0; g.barSig = '';
   // 鷹：半友好；魚可馴，第一隻 35%、第二隻 25%、第三隻起 10%；馴了替你打獸、餵魚回力；右邊顯示
   g.ents.list = g.ents.list.filter(e => e.type !== '鷹' && e.type !== '虎');
@@ -783,9 +786,9 @@ const result = await page.evaluate(async () => {
   // 船：放在淺水，上船，渡深水，到海邊渡海（先離開泉邊，免得面前是地標）
   p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; g.closeRead();
   face(1, 0); for (let dy = -1; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++) w.set(T().x + dx, T().y + dy, '水'); hold('孤帆'); g.pressPlace();
-  ok('a 孤帆 placed facing east is two by two, starting at the tile in front (v0.8.18)', w.get(T().x, T().y) === '舟' && w.get(T().x + 1, T().y) === '舟' && w.get(T().x + 1, T().y + 1) === '舟' && w.shipAt(T().x, T().y).cells.length === 4 && w.shipAt(T().x + 1, T().y) === w.shipAt(T().x, T().y) && w.shipAt(T().x, T().y).kind === '孤帆' && w.shipAt(T().x, T().y).dir === 'h');
+  ok('a 孤帆 placed facing east is one by two lying east–west, starting at the tile in front (v0.8.21)', w.get(T().x, T().y) === '舟' && w.get(T().x + 1, T().y) === '舟' && w.get(T().x + 1, T().y + 1) !== '舟' && w.shipAt(T().x, T().y).cells.length === 2 && w.shipAt(T().x + 1, T().y) === w.shipAt(T().x, T().y) && w.shipAt(T().x, T().y).kind === '孤帆' && w.shipAt(T().x, T().y).dir === 'h');
   p.cour = g.levelAt(31); g.pressGather(); await sleep(300);
-  ok('boarded the ship: both tiles are water again and you stand on the tile you faced', p.sailing && w.get(p.x, p.y) === '水' && w.get(p.x + 1, p.y) === '水' && w.ships.size === 0 && p.ship && p.ship.kind === '孤帆' && g.onDeck(p.x, p.y) && g.onDeck(p.x + 1, p.y) && g.onDeck(p.x + 1, p.y + 1) && g.shipCells().length === 4);
+  ok('boarded the ship: both tiles are water again and you stand on the tile you faced', p.sailing && w.get(p.x, p.y) === '水' && w.get(p.x + 1, p.y) === '水' && w.ships.size === 0 && p.ship && p.ship.kind === '孤帆' && g.onDeck(p.x, p.y) && g.onDeck(p.x + 1, p.y) && !g.onDeck(p.x + 1, p.y + 1) && g.shipCells().length === 2);
   { const bx = p.ship.x0 + 2, deep = w.get(bx, p.y); w.set(bx, p.y, '淼'); p.moveT = 0; const ok1 = g.shipStep(1, 0); p.moveT = 0;
     ok('sailing passes deep water (the ship moves one tile with you aboard)', ok1 && g.onDeck(bx, p.y)); g.shipStep(-1, 0); p.moveT = 0; w.set(bx, p.y, deep); }
   g.jumpTo(0, G.SEA_EDGE + 1); await sleep(200);
@@ -842,7 +845,7 @@ const result = await page.evaluate(async () => {
     ok('a 方舟 needs the 3×3 in front to be water: one grass tile in it and it will not go down', w.ships.size === ships0 && g.count('方舟') === 1 && /三乘三/.test(g.msgText), g.msgText);
     w.set(X + 2, Y + 1, '水'); g.pressPlace();
     const rec = w.shipAt(X + 2, Y + 1);
-    ok('with room it takes nine 舟 tiles — the whole 3×3 in front (v0.8.18) — and has 420 hp and five skull slots', w.ships.size === ships0 + 1 && rec && rec.kind === '方舟' && rec.hp === 420 && rec.cells.length === 9 && w.get(X + 1, Y - 1) === '舟' && w.get(X + 3, Y + 1) === '舟' && w.get(X + 4, Y) !== '舟' && G.SHIPS['方舟'].slots === 5, JSON.stringify(rec && rec.cells));
+    ok('with room it takes six 舟 tiles — two by three, facing east it lies east–west (v0.8.21) — and has 420 hp and five skull slots', w.ships.size === ships0 + 1 && rec && rec.kind === '方舟' && rec.hp === 420 && rec.cells.length === 6 && w.get(X + 1, Y) === '舟' && w.get(X + 3, Y + 1) === '舟' && w.get(X + 1, Y - 1) !== '舟' && w.get(X + 4, Y) !== '舟' && G.SHIPS['方舟'].slots === 5, JSON.stringify(rec && rec.cells));
     hold('虎首骨'); g.pressPlace();
     ok('a tiger skull on the bow wards the ship for three days', rec.skulls.length === 1 && rec.skulls[0][0] === '虎首骨' && g.wardDaysOf(rec) === 3);
     hold('狼首骨'); g.pressPlace();
@@ -993,7 +996,7 @@ const result = await page.evaluate(async () => {
     g.addItem('蜃珠', 1); g.pressGather(); await sleep(30);
     ok('v0.8: with a 蜃珠 the 青龍 takes it (and the scale) and teaches ship mending', p.azure && g.count('蜃珠') === 0 && g.count('青鱗') === 0 && /求教青龍/.test(toasts()));
     await sleep(80);
-    ok('v0.8.2: no small dragon follows — the 青龍 third of the soul ring around the courage ring lights up instead', !p.dragon && !g.ents.list.some(e => e.type === '龍') && document.getElementById('soulring').classList.contains('q') && !document.getElementById('soulring').classList.contains('b') && getComputedStyle(document.getElementById('soulring')).getPropertyValue('--q').trim() === '#24766b');
+    ok('v0.8.2: no small dragon follows — the 青龍 third of the soul ring around the courage ring lights up instead', !p.dragon && !g.ents.list.some(e => e.type === '龍') && document.getElementById('soulring').classList.contains('q1') && !document.getElementById('soulring').classList.contains('q') && !document.getElementById('soulring').classList.contains('b1') && /^rgba\(36, ?118, ?107/.test(getComputedStyle(document.getElementById('soulring')).getPropertyValue('--q').trim()));   // v0.8.21：魂環是斃大魔王的戰利品，只求教過是淡色
     g.ents.remove(az); }
   { const dr = g.ents.add('龍', p.x + 2, p.y + 2, { moveT: 99 }); setDay(0.98);   // 龍的驅魄規則還留著（以後神獸護駕用得上），擺一條來測
     hold('木'); if (p.worn['帽']) g.takeOff('帽'); g.removeItem('燈帽', 9);
@@ -1699,7 +1702,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.8.10：命照難度加、神兵傷害照難度加；大魔王的時限；經卷認一隻、取錯經卷；影子六成九成、不取人命；測試格 ============
   { const E = g.ents, p0 = { x: p.x, y: p.y }, DIFF = XIEYI.DIFF, dk = g.diff, z = G.zones(g.seed).find(o => o.id === '封豨'), put = (x, y) => { p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; };
     const keep = { cour: p.cour, bag: p.bag.slice(), tools: p.tools.slice(), tool: p.tool, azure: p.azure, bai: p.bai, zhu: p.zhu, pouches: p.pouches }, hog = () => E.list.find(o => o.type === '豨' && !o.shade);
-    const reset = () => { p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.bossBuff = 0; p.roundPenal = false; p.bound = null; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.jingCour = {}; p.scrolls = []; p.trial = null; p.trialLockT = 0; p.lockT = 0; p.guardT = 0; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬' && !o.shade); };
+    const reset = () => { p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.bossBuff = 0; p.trialTries = {}; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.jingCour = {}; p.scrolls = []; p.trial = null; p.trialLockT = 0; p.lockT = 0; p.guardT = 0; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬' && !o.shade); };
     const enter = () => { p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05); };
     const out = () => { put(z.x + 120, z.y); g.updateStats(0.05); };
     // 命照難度加、四捨五入到百；神兵照難度加三到五分
@@ -1708,6 +1711,12 @@ const result = await page.evaluate(async () => {
       hpRow('easy') === '1000,700,600,2200,1300,2000,123.6' && hpRow('normal') === '1100,800,700,2500,1500,2300,124.8' && hpRow('hard') === '1300,900,800,2900,1700,2600,126', [hpRow('easy'), hpRow('normal'), hpRow('hard')]);
     { const a = E.add('蜃', p.x + 30, p.y + 30, { moveT: 99 }), b = E.add('齒', p.x + 31, p.y + 30, { moveT: 99 }), c = E.add('雕', p.x + 32, p.y + 30, { moveT: 99, cryT: 99, diveT: 99 });
       ok('v0.8.10: the mini-bosses come out with the scaled life (normal: 1100, 800, 700)', a.hp === 1100 && a.max === 1100 && b.hp === 800 && c.hp === 700, [a.hp, b.hp, c.hp]); for (const e of [a, b, c]) E.remove(e); }
+    { const a = E.add('蜃', p.x + 3, p.y + 3, { moveT: 99 }), c = E.add('雕', p.x + 5, p.y, { moveT: 99, cryT: 99, diveT: 99 }), far = E.add('齒', p.x + 25, p.y, { moveT: 99 }); a.hp = 550; g.miniSig = null; g.miniBars();   // v0.8.21 使用者定：小魔王一隻一條命條
+      const mb = [...document.querySelectorAll('#minibars .minibar')], mbw = document.getElementById('minibars').getBoundingClientRect().width, a1 = mb.find(m => /蜃/.test(m.textContent));
+      ok('v0.8.21: each mini-boss within twenty tiles has its own life bar (the 鑿齒 25 away has none), two thirds as long as the big boss bar, shrinking with its life', mb.length === 2 && !!a1 && /550／1100/.test(a1.textContent) && a1.querySelector('i').style.width === '50.0%' && Math.abs(mbw - Math.min(293, (innerWidth - 32) * 2 / 3)) < 2, [mb.length, mbw, a1 && a1.textContent]);
+      a.hp = 0; g.kill(a); g.miniBars(); const az = [...document.querySelectorAll('#minibars .minibar')].find(m => /蜃/.test(m.textContent));
+      ok('v0.8.21: slain, its bar drops to 0 and stays five seconds', !!az && az.classList.contains('dead') && /0／1100 · 斃了/.test(az.textContent) && az.querySelector('i').style.width === '0.0%' && g.miniZero[0].until - performance.now() > 4000, az && az.textContent);
+      g.miniZero = []; E.remove(c); E.remove(far); g.miniBars(); ok('v0.8.21: …and with none near, no bars', document.querySelectorAll('#minibars .minibar').length === 0); }
     // 時限：連續在外 1800 息算認輸（一般），快到時先提醒
     reset(); p.jing = ['got']; p.jingFor = '封豨'; p.cour = 1000; enter(); g.bossYes(); out();
     const f1 = p.fight; ok('v0.8.10: walking out starts the clock — the toast gives 1800 in a row, 2880 in all, and the 7200 cap', !!f1 && f1.away && f1.awayAt !== undefined && /連續 1800 息/.test(toasts()) && /累積滿 2880 息/.test(toasts()) && /最多 7200 息/.test(toasts()));
@@ -1727,19 +1736,20 @@ const result = await page.evaluate(async () => {
     reset(); p.jing = ['got']; p.jingFor = '封豨'; p.cour = 1000; enter(); g.bossYes(); w.time += 7201; g.updateStats(0.05);
     ok('v0.8.10: 7200 breaths after 進去 with no winner — the fight is lost (as giving up) and you are put outside', !p.fight && p.cour === 700 && /打了 7200 息還沒分出勝負/.test(toasts()) && p.x === z.x + 103, p.x - z.x);
     // v0.8.13 使用者定：死了也取消這一輪沒取經的加成與指定；死在魔王手上膽氣只減四成
-    reset(); p.xuan = { day: 1 }; p.cour = 1000; enter(); g.bossYes(); g.bossYes(); const lay = p.bossBuff === 1 && p.roundPenal && p.bound === '封豨' && p.jing[0] === 'ask';
+    reset(); p.xuan = { day: 1 }; p.cour = 1000; enter(); g.bossYes(); g.bossYes(); const lay = !!p.fight && p.fight.penal && g.buffLayers() === 1 && p.bossBuff === 0 && g.beadOf('封豨') === 'fightNo';
     p.lastHit = { kind: '力', by: '封豨', big: true, t: w.time }; p.hp = 0; g.die('傷'); const dt13 = document.getElementById('dead-text').textContent;
-    ok('v0.8.13: dying with the layer on cancels it — no layer, no boss to slay first, the question mark wiped; the fight is over', lay && p.bossBuff === 0 && !p.roundPenal && !p.bound && !p.jing[0] && !p.fight && /加成取消了/.test(dt13) && p.deathKeep === 0.6, [lay, p.bossBuff, dt13.slice(-60)]);
+    ok('v0.8.13: dying with the layer on cancels it — no layer, the black question mark wiped (v0.8.21); the fight is over', lay && p.bossBuff === 0 && g.buffLayers() === 0 && g.beadOf('封豨') === '' && !p.fight && /那一層取消了/.test(dt13) && p.deathKeep === 0.6, [lay, p.bossBuff, dt13.slice(-60)]);
     g.respawn(); ok('v0.8.13: …and courage loses four tenths (1000 → 600)', p.cour === 600, p.cour); p.sailing = false; p.ship = null;
-    // 經卷認一隻：拿著別隻的經卷進地界，先提醒「貌似取錯經卷了」，按兩次才進得去、算沒取經；認輸了那一卷還在
-    reset(); p.xuan = { day: 1 }; p.jing = ['got']; p.jingFor = '修蛇'; p.cour = 1000; enter();
-    const wt = document.getElementById('bossask-title').textContent, wa = document.getElementById('bossask-text').textContent;
-    ok('v0.8.10: carrying another boss\'s scroll into 桑林 — 此卷非彼卷 (v0.8.11, was 貌似取錯經卷了), it says which scroll you hold, insisting counts as no scroll', /此卷非彼卷/.test(wt) && /你手上是修蛇卷/.test(wa) && /算沒取經/.test(wa) && /按兩次/.test(wa), wt);
-    g.bossYes(); const arm1 = !p.fight; g.bossYes();
-    ok('v0.8.10: …two presses to go in; then the layer, the boss to slay first and the question mark — the 修蛇卷 is still held', arm1 && !!p.fight && p.bossBuff === 1 && p.bound === '封豨' && p.jing[0] === 'ask' && p.jingFor === '修蛇');
-    g.fleeButton(); g.fleeButton(); ok('v0.8.10: giving up wipes the question mark and the bead goes back to vermilion (the scroll you hold)', !p.fight && p.bossBuff === 0 && p.jing[0] === 'got' && p.jingFor === '修蛇', p.jing);
-    p.inBoss = {}; enter(); g.bossYes(); g.bossYes(); g.kill(hog());
-    ok('v0.8.10: slain with the wrong scroll — the first bead is crossed out; the unused 修蛇卷 carries to the next bead', p.jing[0] === 'miss' && p.jing[1] === 'got' && p.jingFor === '修蛇' && p.puppet === 1 && /沒用上，留給下一輪/.test(toasts()), p.jing);
+    // 拿錯經卷（v0.8.21 使用者定）：照樣加一層，而且打不死；紅色「確認」按兩次；認輸了那一卷還在
+    reset(); p.xuan = { day: 1 }; p.jingFor = '修蛇'; p.cour = 1000; enter();
+    const wt = document.getElementById('bossask-title').textContent, wa = document.getElementById('bossask-text').textContent, yb = document.getElementById('bossask-yes');
+    ok('v0.8.21: carrying another boss\'s scroll into 桑林 — 此卷非彼卷, which scroll you hold, +20% and it cannot be slain; a red 確認, two presses', /此卷非彼卷/.test(wt) && /你手上是修蛇卷/.test(wa) && /打不死/.test(wa) && /紅色的「確認」/.test(wa) && yb.textContent === '確認' && yb.classList.contains('red'), wt);
+    g.bossYes(); const arm1 = !p.fight && yb.textContent === '再按一次確認'; g.bossYes();
+    ok('v0.8.21: …two presses go in; the fight carries a layer (2500 → 3000), the 封豨 bead is a black question mark, the 修蛇 bead a red ring', arm1 && !!p.fight && p.fight.wrong && p.fight.penal && g.buffLayers() === 1 && hog().max === 3000 && g.beadOf('封豨') === 'fightNo' && g.beadOf('修蛇') === 'held' && p.jingFor === '修蛇', [arm1, g.buffLayers(), hog() && hog().max]);
+    { const hw = hog(); hw.hp = 0; g.kill(hw);
+      ok('v0.8.21: with the wrong scroll 封豨 cannot be slain — locked at one, a 此卷非彼卷 banner', hw.hp === 1 && E.list.includes(hw) && /此卷非彼卷/.test(toasts()), hw.hp);
+      g.bossSig = ''; g.bossBar(); const bw = document.getElementById('bossbar'); ok('v0.8.20: the life bar says why it will not die (v0.8.21: the wrong scroll)', bw.classList.contains('wrong') && /打不死，命鎖在一點：拿錯了經卷/.test(bw.textContent), bw.textContent); }
+    g.fleeButton(); g.fleeButton(); ok('v0.8.21: giving up takes the layer back; the 修蛇卷 is still held (red ring), the 封豨 bead grey again', !p.fight && g.buffLayers() === 0 && p.bossBuff === 0 && g.beadOf('封豨') === '' && g.beadOf('修蛇') === 'held' && p.jingFor === '修蛇' && !document.getElementById('bossbar').classList.contains('wrong'));
     // 影子：九成的；打不死人——命留一點、鎖命十五息、試煉沒過；鎖命時走進別的地界就不算了
     reset(); p.sailing = false; p.ship = null; p.xuan = { day: 1 }; const xz = G.zones(g.seed).find(o => o.id === '玄武'); put(xz.x + 3, xz.y);
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 16; dx++) if (G.DB[w.get(xz.x + dx, xz.y + dy)].walk <= 0) w.set(xz.x + dx, xz.y + dy, '草');
@@ -1753,6 +1763,18 @@ const result = await page.evaluate(async () => {
     g.startTrial('封豨', 0.9); g.kill(E.list.find(o => o.shade === '豨影'));
     g.bossSig = ''; g.bossBar(); { const bz = document.getElementById('bossbar'); ok('v0.8.20: a slain shade drops to 0 too, in the shade style', !bz.classList.contains('hidden') && bz.classList.contains('shade') && /豨影/.test(bz.textContent) && /^豨影0／/.test(bz.textContent), bz.textContent); g.bossZero.until = 0; g.bossBar(); ok('v0.8.20: …and goes', bz.classList.contains('hidden')); }
     ok('v0.8.10: slay the 九成 shade — the 封豨卷 is yours with no reminder', p.jingFor === '封豨' && p.shade9['封豨'] === true && p.scrolls.length === 1 && p.scrolls[0].k === 0.9, p.shade9);
+    // v0.8.21 使用者定：有黑叉，影子每叉加三成、只給九成、一卷最多三回
+    { p.bosses = { '修蛇': { diff: 'normal', solo: true, day: 1, jing: false } }; p.trialTries = {}; p.hp = 100;
+      g.jingTalk(); const jx = document.getElementById('talk-text').textContent, jl = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|'); g.talkPick('last');
+      ok('v0.8.21: with a black cross 玄武 says shades are +30% a cross, 九成 only, three tries a scroll', /1 個黑叉/.test(jx) && /\+30%/.test(jx) && /還剩 3 回/.test(jl), jx.slice(0, 120));
+      g.pickShade('封豨'); const ps = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent); g.talkPick('last');
+      ok('v0.8.21: …and offers only the 九成 shade', ps.length === 2 && /九成/.test(ps[0]) && !ps.some(x => /六成/.test(x)), ps);
+      g.startTrial('封豨', 0.6); const sx = E.list.find(o => o.shade === '豨影');
+      ok('v0.8.21: the shade is 九成 even if 六成 is asked, +30% for the cross: 2000 × 0.9 × 1.3 on normal → 2900', !!sx && sx.k === 0.9 && sx.tk === 1.3 && sx.max === 2900 && p.trialTries['封豨'] === 1, sx && [sx.k, sx.tk, sx.max]);
+      const dx = g.bossHit(sx, 20, '力', '撞'); ok('v0.8.21: …and hits at 0.9 × 1.3 (20 → 23.4, then armour)', Math.abs(dx - U.r4(23.4 * g.takenMult())) < 1e-6, dx); p.hp = 100;
+      g.endTrial(); g.startTrial('封豨'); g.endTrial(); g.startTrial('封豨'); g.endTrial(); const n3 = p.trialTries['封豨']; g.startTrial('封豨');
+      ok('v0.8.21: three tries a scroll with a cross — the fourth is refused', n3 === 3 && !p.trial && /不給了/.test(g.msgText), [n3, g.msgText]);
+      p.bosses = {}; p.trialTries = {}; }
     // 存讀檔：經卷認哪一隻、斃過九成的、掛著的戰事帶時限
     p.fight = { id: '封豨', solo: true, at: U.r4(w.time - 100), away: true, awayAt: U.r4(w.time - 50), awaySum: 30, clock: 1 }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); p.jingFor = null; p.shade9 = {}; p.fight = null; g.load(sv);
     const tm = g.bossTimes(p.fight);
@@ -1783,52 +1805,53 @@ const result = await page.evaluate(async () => {
   // ============ v0.8.9：沒取經闖地界的加成、指定先斃哪一隻、認輸；同屬性護駕；台擋不住封豨；戰利品；惜字亭換鎢鋼；碑的路、綠洲溫泉 ============
   { const E = g.ents, p0 = { x: p.x, y: p.y }, z = G.zones(g.seed).find(o => o.id === '封豨'), put = (x, y) => { p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; };
     const keep = { cour: p.cour, bag: p.bag.slice(), tools: p.tools.slice(), tool: p.tool, azure: p.azure, bai: p.bai, zhu: p.zhu }, hog = () => E.list.find(o => o.type === '豨' && !o.shade);
-    const reset = () => { p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.bossBuff = 0; p.roundPenal = false; p.bound = null; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.trialLockT = 0; p.lockT = 0; p.guardT = 0; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬'); };
+    const reset = () => { p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.bossBuff = 0; p.trialTries = {}; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.trialLockT = 0; p.lockT = 0; p.guardT = 0; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬'); };
     const enter = () => { p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05); };
     reset(); p.xuan = { day: 1 }; enter(); const t1 = document.getElementById('bossask-title').textContent, a1 = document.getElementById('bossask-text').textContent;
-    ok('v0.8.9: without the scroll the window asks 此去無經，當真要闖？ (v0.8.11, was 確定要進去？) and says what it costs', /當真要闖/.test(t1) && /加一成/.test(a1) && /只有認輸才取消/.test(a1) && /先斃了封豨/.test(a1), t1);
-    g.bossYes(); const armedOnly = !p.fight && !hidden('bossask') && /再按一次/.test(document.getElementById('bossask-yes').textContent);
-    ok('v0.8.10: without the scroll, the first 進去 only arms it — it takes two presses', armedOnly && /按兩次/.test(a1));
+    const yb0 = document.getElementById('bossask-yes');
+    ok('v0.8.21: without the scroll the window asks 此去無經，當真要闖？ — +20% on it and every boss left, kept for good if slain, death or 認輸 takes it back; a black 確認, two presses', /當真要闖/.test(t1) && /加兩成/.test(a1) && /永久留著/.test(a1) && /這一層取消/.test(a1) && /黑色的「確認」/.test(a1) && yb0.textContent === '確認' && !yb0.classList.contains('red'), t1);
+    g.bossYes(); const armedOnly = !p.fight && !hidden('bossask') && /再按一次確認/.test(yb0.textContent);
+    ok('v0.8.10: without the scroll, the first 確認 only arms it — it takes two presses', armedOnly);
     g.bossYes(); const h = hog();
-    ok('v0.8.9: going in without the scroll: +10% on every boss left (base-additive), this boss is the one to slay first, the bead shows a question mark (v0.8.10: 2000 × 1.25 = 2500 on normal, +10% = 2750)', p.bossBuff === 1 && p.roundPenal && p.bound === '封豨' && p.jing[0] === 'ask' && h && h.max === 2750 && h.hp === 2750, [p.bossBuff, h && h.max]);
-    g.courSig = ''; await sleep(150); ok('v0.8.9: …a black question-mark bead', document.querySelectorAll('#jingbeads i')[0].className === 'ask');
+    ok('v0.8.21: going in without the scroll: +20% on this fight, base-additive (2000 × 1.25 = 2500 on normal → 3000); the layer rides on the fight until it is won; no boss to slay first', !!p.fight && p.fight.penal && !p.fight.wrong && p.bossBuff === 0 && g.buffLayers() === 1 && h && h.max === 3000 && h.hp === 3000, [g.buffLayers(), h && h.max]);
+    g.courSig = ''; await sleep(150); ok('v0.8.21: …the first bead (封豨) is a black question mark', document.querySelectorAll('#jingbeads i')[0].className === 'fightNo', document.querySelectorAll('#jingbeads i')[0].className);
     p.sailing = false; p.ship = null; put(h.x + 2, h.y); w.set(p.x, p.y, '草'); p.hp = 100; p.bai = false; p.azure = false; p.zhu = false;
-    const d1 = g.bossHit(h, 20, '力', '撞'); ok('v0.8.9: its blows carry the +10% too (20 → 22, then armour)', Math.abs(d1 - U.r4(22 * g.takenMult())) < 1e-6, d1);
+    const d1 = g.bossHit(h, 20, '力', '撞'); ok('v0.8.21: its blows carry the +20% too (20 → 24, then armour)', Math.abs(d1 - U.r4(24 * g.takenMult())) < 1e-6, d1);
     p.hp = 100; w.set(p.x, p.y, '台'); h.state = 'charge'; h.cdx = 1; h.cdy = 0; h.chargeHit = false; h.x = p.x - 3; h.y = p.y; h.moveT = 0; for (let i = 0; i < 4 && h.state === 'charge'; i++) { h.moveT = 0; E.hogAct(h, g, p, false, false); }
     ok('v0.8.9: a 台 does not stop the charge — no stun, you take it', p.hp < 100 && !(h.stunT > 0), [100 - p.hp]); w.set(p.x, p.y, '草'); p.hp = 100;
-    // 走出去再進來：加成不再加；玄武不給取經
+    // 走出去再進來：加成不再加；戰事掛著時玄武不給取經（v0.8.21）
     p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 120, z.y); g.updateStats(0.05); g.jingTalk(); const jt = document.getElementById('talk-text').textContent; g.talkPick('last');
-    ok('v0.8.9: while 封豨 is the one to slay, 玄武 will not hand out the next scroll', /先去斃了牠/.test(jt) && /認輸/.test(jt), jt);
-    put(z.x + 99, z.y); g.updateStats(0.05); ok('v0.8.9: going back in the same round adds no second layer', p.bossBuff === 1 && hog() && hog().max === 2750);
-    // 走錯地界：別的大魔王打不死（這裡借用：假裝指定的是修蛇）
-    p.bound = '修蛇'; const hb = hog(); hb.hp = 0; g.kill(hb);
-    ok('v0.8.9: a boss that is not the one you must slay first locks at one life, with a banner (not taken the scroll, wrong ground)', hb.hp === 1 && E.list.includes(hb) && /誤入他界/.test(toasts()) && /先斃了修蛇/.test(toasts()), hb.hp);
-    g.bossSig = ''; g.bossBar(); { const bw = document.getElementById('bossbar'); ok('v0.8.20: the life bar says why it will not die — locked at one, slay 修蛇 first', bw.classList.contains('wrong') && /打不死，命鎖在一點：要先斃修蛇/.test(bw.textContent), bw.textContent); }
-    p.bound = '封豨'; g.bossSig = ''; g.bossBar(); ok('v0.8.20: …and with the right boss bound, no such line', !document.getElementById('bossbar').classList.contains('wrong'));
+    ok('v0.8.21: while a fight hangs, 玄武 will not hand out a scroll', /還沒了結/.test(jt) && /認輸/.test(jt), jt);
+    put(z.x + 99, z.y); g.updateStats(0.05); ok('v0.8.9: going back in the same fight adds no second layer', g.buffLayers() === 1 && hog() && hog().max === 3000);
     // 認輸：膽氣減三成、神兵耐久掉當下的兩成（v0.8.13）；這一輪的加成取消、問號抹掉；送回地界外
     g.bossZero = null; g.bossSig = null; g.bossBar(); const bbShown = !document.getElementById('bossbar').classList.contains('hidden');
     p.cour = 1000; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 100 }]; p.tool = 0; g.fleeButton(); g.fleeButton();
     g.bossBar(); ok('v0.8.20: after 認輸 the life bar goes away (since v0.8.7 it stayed up after a fight ended without a kill)', bbShown && document.getElementById('bossbar').classList.contains('hidden'));
-    ok('v0.8.9: 認輸 — courage down three tenths, a god weapon loses a fifth of its present durability (100 → 80; v0.8.13, it used to be a fifth of the full 199), the layer and the question mark are gone, back outside the ground (v0.8.16: to the last tile outside, where you came back in)', p.cour === 700 && Math.abs(p.tools[0].dur - 80) < 1e-6 && p.bossBuff === 0 && !p.roundPenal && !p.bound && !p.jing[0] && !p.fight && p.x === z.x + 120, [p.cour, p.tools[0].dur, p.bossBuff, p.x - z.x]);
+    ok('v0.8.9: 認輸 — courage down three tenths, a god weapon loses a fifth of its present durability (100 → 80; v0.8.13, it used to be a fifth of the full 199), the layer and the question mark are gone, back outside the ground (v0.8.16: to the last tile outside, where you came back in)', p.cour === 700 && Math.abs(p.tools[0].dur - 80) < 1e-6 && p.bossBuff === 0 && g.buffLayers() === 0 && g.beadOf('封豨') === '' && !p.fight && p.x === z.x + 120, [p.cour, p.tools[0].dur, p.bossBuff, p.x - z.x]);
     // 取了經再進去：不加；斃之得豨牙，給玄武看
-    p.jing[0] = 'got'; p.jingFor = '封豨'; p.inBoss = {}; put(z.x + 99, z.y); g.updateStats(0.05); const a3 = document.getElementById('bossask-text').textContent; g.bossYes();
-    ok('v0.8.9: with the scroll taken there is no question and no layer (one press)', !/當真要闖/.test(a3) && p.bossBuff === 0 && hog().max === 2500);
-    g.kill(hog()); ok('v0.8.9: slaying 封豨 gives a 豨牙 that takes no bag slot, kept for 玄武; the bead stays vermilion', p.trophies['封豨'] && p.trophies['封豨'].n === '豨牙' && !g.has('豨牙') && p.jing[0] === 'got' && /豨牙/.test(toasts()), p.trophies);
-    g.bossSig = ''; g.bossBar(); { const bz = document.getElementById('bossbar'); ok('v0.8.20: slain — the life bar drops to 0 and stays two seconds', !bz.classList.contains('hidden') && /^封豨/.test(bz.textContent) && /0／2500/.test(bz.textContent) && /斃了/.test(bz.textContent) && document.getElementById('bossbar-fill').style.width === '0%', bz.textContent);
+    p.jingFor = '封豨'; p.inBoss = {}; put(z.x + 99, z.y); g.updateStats(0.05); const a3 = document.getElementById('bossask-text').textContent; g.bossYes();
+    ok('v0.8.9: with the scroll taken there is no question and no layer (one press); the bead is a red question mark (v0.8.21)', !/當真要闖/.test(a3) && g.buffLayers() === 0 && hog().max === 2500 && g.beadOf('封豨') === 'fightJing');
+    g.kill(hog()); ok('v0.8.21: slaying 封豨 with its scroll — a 豨牙 (no bag slot) for 玄武, the bead a solid vermilion dot, the 虎魄 third of the soul ring lights', p.trophies['封豨'] && p.trophies['封豨'].n === '豨牙' && !g.has('豨牙') && g.beadOf('封豨') === 'won' && p.bosses['封豨'].jing === true && /豨牙/.test(toasts()) && /虎魄亮了起來/.test(toasts()), p.trophies);
+    { g.courSig = ''; await sleep(100); const rg = document.getElementById('soulring'), ft = p.feats[p.feats.length - 1].text;
+      ok('v0.8.21: …the ring shows it in full colour, and the feat records the difficulty and that it was solo, with no layer', rg.classList.contains('b') && !rg.classList.contains('b1') && /禽封豨於桑林 · 一般 · 獨力$/.test(ft), [rg.className, ft]); }
+    g.bossSig = ''; g.bossBar(); { const bz = document.getElementById('bossbar'); ok('v0.8.20: slain — the life bar drops to 0 and stays five seconds (v0.8.21)', !bz.classList.contains('hidden') && /^封豨/.test(bz.textContent) && /0／2500/.test(bz.textContent) && /斃了/.test(bz.textContent) && document.getElementById('bossbar-fill').style.width === '0%' && g.bossZero.until - performance.now() > 4000, bz.textContent);
       g.bossZero.until = 0; g.bossBar(); ok('v0.8.20: …then it goes', bz.classList.contains('hidden')); }
     g.jingTalk(); const jt2 = document.getElementById('talk-text').textContent; g.talkPick('last');
     ok('v0.8.9: 玄武 looks at the 豨牙 the next time you come', /豨牙/.test(jt2) && p.trophies['封豨'].shown, jt2.slice(0, 60));
-    // 加成照最初的數值加、不連乘；頂著加成斃了就打叉、玄武偶多一重、成就寫明加成
-    reset(); p.bossBuff = 1; enter(); g.bossYes(); g.bossYes();
-    ok('v0.8.9: layers add on the base, not multiply — two layers is 2500 × 1.2 = 3000, not 3025', p.bossBuff === 2 && hog().max === 3000, hog() && hog().max);
-    g.kill(hog()); ok('v0.8.9: slain while carrying the layer — crossed bead, the 玄武偶 grows, the feat writes +20%', p.jing[0] === 'miss' && p.puppet === 1 && /\+20%/.test(p.feats[0].text) && p.bossBuff === 2 && !p.bound, p.feats[0] && p.feats[0].text);
+    // 沒拿經斃了（v0.8.21 使用者定）：照樣得戰利品與魂環；珠打黑叉、這一層永久留著、玄武偶多一重、成就寫明加成
+    reset(); enter(); g.bossYes(); g.bossYes(); g.kill(hog());
+    ok('v0.8.21: slain without the scroll — 豨牙 and 虎魄 all the same; the bead a black cross; the layer stays for good (+20%); the 玄武偶 grows; the feat writes +20% and 無經', !!p.bosses['封豨'] && p.bosses['封豨'].jing === false && g.beadOf('封豨') === 'miss' && p.bossBuff === 1 && g.buffLayers() === 1 && !p.fight && p.puppet === 1 && /\+20%/.test(p.feats[0].text) && /無經/.test(p.feats[0].text) && !!p.trophies['封豨'] && /黑叉/.test(toasts()), p.feats[0] && p.feats[0].text);
+    p.fight = { id: '修蛇', penal: true }; const k2 = g.buffK(); p.fight = null;
+    ok('v0.8.21: layers add on the base, not multiply — one cross plus a fight without the scroll is ×1.4, not ×1.44', g.buffK() === 1.2 && Math.abs(k2 - 1.4) < 1e-9, k2);
     // 護駕：只有同一屬性的（封豨是白虎）
-    reset(); p.jing = ['got']; p.jingFor = '封豨'; enter(); g.bossYes(); const h4 = hog(); p.sailing = false; p.ship = null; put(h4.x + 2, h4.y); p.azure = true; p.zhu = true; p.bai = false; g.diff = XIEYI.DIFF.normal; p.hp = 5; g.bossHit(h4, 40, '力', '豕突'); g.bossTick(1.6);
+    reset(); p.jingFor = '封豨'; enter(); g.bossYes(); const h4 = hog(); p.sailing = false; p.ship = null; put(h4.x + 2, h4.y); p.azure = true; p.zhu = true; p.bai = false; g.diff = XIEYI.DIFF.normal; p.hp = 5; g.bossHit(h4, 40, '力', '豕突'); g.bossTick(1.6);
     ok('v0.8.9: only the guardian of the same quarter comes — 青龍 and 朱雀 do not guard against 封豨', !(p.guardT > 0) && !p.fight.guarded && /白虎沒來/.test(g.msgText), g.msgText);
     p.hp = 100; reset();
     // 存讀檔
-    p.bossBuff = 2; p.roundPenal = true; p.bound = '封豨'; p.trophies = { '封豨': { n: '豨牙', day: 3 } }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); p.bossBuff = 0; p.bound = null; p.trophies = {}; g.load(sv);
-    ok('v0.8.9: the layers, the boss to slay first and the trophies are saved and read back', p.bossBuff === 2 && p.roundPenal && p.bound === '封豨' && p.trophies['封豨'].n === '豨牙');
+    p.bossBuff = 2; p.trialTries = { '修蛇': 2 }; p.trophies = { '封豨': { n: '豨牙', day: 3 } }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); p.bossBuff = 0; p.trialTries = {}; p.trophies = {}; g.load(sv);
+    ok('v0.8.21: the layers, the trial tries and the trophies are saved and read back', p.bossBuff === 2 && p.trialTries['修蛇'] === 2 && p.trophies['封豨'].n === '豨牙' && !('roundPenal' in sv.player) && !('bound' in sv.player));
+    { const ov = JSON.parse(JSON.stringify(sv)); Object.assign(ov.player, { bossBuff: 2, roundPenal: true, bound: '封豨', jing: ['miss'], jingFor: null, bosses: { '修蛇': { diff: 'normal', solo: true, day: 3, buff: 1 } }, fight: { id: '封豨', solo: true, at: U.r4(w.time), away: true, awayAt: U.r4(w.time), clock: 1 } }); delete ov.player.trialTries; g.load(ov);
+      ok('v0.8.21: an older save — beads become per boss (修蛇 slain without its scroll → black cross), the layer of the fight in hand moves onto the fight, no boss to slay first', p.bosses['修蛇'].jing === false && g.beadOf('修蛇') === 'miss' && p.bossBuff === 1 && p.fight.penal && g.buffLayers() === 2 && p.bound === undefined && p.roundPenal === undefined && g.beadOf('封豨') === 'fightNo' && Object.keys(p.trialTries).length === 0, [p.bossBuff, g.buffLayers()]); }
     reset();
     // 惜字亭：九塊殘體換兩塊鎢鋼（先燒求教過那隻的殘體）
     { const pv = { x: p0.x + 3, y: p0.y }, t0 = w.get(pv.x, pv.y); w.set(pv.x, pv.y, '亭'); put(pv.x - 1, pv.y); p.fx = 1; p.fy = 0; p.xuan = { day: 1 }; p.wish = { day: 2 };
@@ -1905,7 +1928,7 @@ const result = await page.evaluate(async () => {
       g.save(); const svk = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       ok('v0.8.16: the fight saves the 修蛇\'s life and place, and how many ships were used', svk.player.fight && svk.player.fight.id === '修蛇' && svk.player.fight.hp === sk.hp && svk.player.fight.ships === 1, svk.player.fight);
       sk.hp = 0; g.kill(sk);
-      ok('v0.8.16: slain — 斷修蛇於洞庭, a 修蛇骨 kept for 玄武 (no bag slot), eight 蛇肉, the bead stays vermilion', (p.bosses || {})['修蛇'] && p.trophies['修蛇'].n === '修蛇骨' && /斷修蛇於洞庭/.test(toasts()) && /蛇肉/.test(toasts()) && p.jing[0] === 'got' && !E.list.includes(sk), p.trophies);
+      ok('v0.8.16: slain — 斷修蛇於洞庭, a 修蛇骨 kept for 玄武 (no bag slot), eight 蛇肉, the 修蛇 bead a vermilion dot and 龍魂 lights (v0.8.21)', (p.bosses || {})['修蛇'] && p.trophies['修蛇'].n === '修蛇骨' && /斷修蛇於洞庭/.test(toasts()) && /蛇肉/.test(toasts()) && g.beadOf('修蛇') === 'won' && /龍魂亮了起來/.test(toasts()) && !E.list.includes(sk), p.trophies);
       ok('v0.8.16: …and with it gone, a 方舟 in 洞庭 has its full 420 again', g.shipMax({ kind: '方舟', cells: [[seat[0], seat[1]]] }) === 420);
       g.removeItem('蛇肉', 99); p.sailing = false; p.ship = null; put(p0.x, p0.y); reset(); E.list = E.list.filter(o => o.type !== '修蛇'); }
     // 修蛇卷（v0.8.16 使用者選甲）：蛇影在玄洲岸邊的海上
@@ -2022,9 +2045,9 @@ const result = await page.evaluate(async () => {
     const c0 = p.cour; put(xz.x + xz.r + 8, xz.y); g.updateStats(0.05);
     ok('v0.8.8: walking out of 玄洲 ends the trial — the shade and its boars melt, no penalty', !p.trial && !sh() && !E.list.some(o => o.shade) && /經未取成/.test(toasts()) && p.cour === c0);
     put(xz.x + 2, xz.y); g.jingTalk(); g.talkPick(0); g.talkPick(0); const s2 = sh(); g.kill(s2);
-    ok('v0.8.8: slay the shade and the first scroll is yours — the first bead turns vermilion, courage up (v0.8.10: the scroll is 封豨\'s, and it says the 九成 one is still untried)', p.jing[0] === 'got' && p.jingFor === '封豨' && p.scrolls.length === 1 && p.scrolls[0].id === '封豨' && !p.trial && p.cour > c0 && /取得封豨卷/.test(toasts()) && /九成的還沒試過/.test(toasts()), [p.jing, p.cour - c0]);
+    ok('v0.8.8: slay the shade and the scroll is yours — the 封豨 bead a red ring (v0.8.21), courage up (v0.8.10: the scroll is 封豨\'s, and it says the 九成 one is still untried)', g.beadOf('封豨') === 'held' && p.jingFor === '封豨' && p.scrolls.length === 1 && p.scrolls[0].id === '封豨' && !p.trial && p.cour > c0 && /取得封豨卷/.test(toasts()) && /九成的還沒試過/.test(toasts()), [g.beadOf('封豨'), p.cour - c0]);
     g.courSig = ''; g.hudSig = ''; await sleep(150);
-    ok('v0.8.8: …the bead shows it', document.querySelectorAll('#jingbeads i')[0].className === 'got', document.querySelectorAll('#jingbeads i')[0].className);
+    ok('v0.8.8: …the bead shows it', document.querySelectorAll('#jingbeads i')[0].className === 'held', document.querySelectorAll('#jingbeads i')[0].className);
     g.jingTalk(); ok('v0.8.10: asking again, 玄武 says which scroll you hold (only the 六成 shade so far) and offers another', /你手上是封豨卷/.test(document.getElementById('talk-text').textContent) && /只斃過六成/.test(document.getElementById('talk-text').textContent) && /封豨卷/.test(document.getElementById('talk-row').textContent)); g.talkPick('last');
     g.journalTab = 'see'; g.toggleJournal(); const jn = document.getElementById('journal-body').textContent; g.toggleJournal();
     ok('v0.8.8: the journal keeps the scroll (經卷) and the wish line', /經卷/.test(jn) && /封豨卷/.test(jn) && /豕突/.test(jn) && /願/.test(jn), jn.slice(-160));
@@ -2032,12 +2055,12 @@ const result = await page.evaluate(async () => {
     { const z = G.zones(g.seed).find(o => o.id === '封豨'); p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05);
       const a1 = document.getElementById('bossask-text').textContent; g.bossNo();
       p.jing = []; p.jingFor = null; put(z.x + 99, z.y); g.updateStats(0.05); const a2 = document.getElementById('bossask-text').textContent; g.bossNo();
-      ok('v0.8.8: entering 桑林 with the scroll taken there is no warning; without it, the window asks 確定要進去 (v0.8.9: the bead turns to a question mark)', !/當真要闖/.test(a1) && /還沒向玄武取這一卷經/.test(a2) && /當真要闖/.test(a2) && /問號/.test(a2), a2.slice(-80));
+      ok('v0.8.8: entering 桑林 with the scroll taken there is no warning; without it, the window asks 確定要進去 (v0.8.9: the bead turns to a question mark)', !/當真要闖/.test(a1) && /還沒向玄武取封豨卷/.test(a2) && /當真要闖/.test(a2) && /黑叉/.test(a2), a2.slice(-80));
       ok('v0.8.10: …and with only the 六成 shade slain, the window reminds you the 九成 one is untried', /九成的還沒試過/.test(a1), a1.slice(-80));
       put(z.x + 99, z.y); g.updateStats(0.05); g.bossYes(); g.bossYes(); const hh = E.list.find(o => o.type === '豨' && !o.shade); g.kill(hh);
-      ok('v0.8.8: slay 封豨 without the scroll — the first bead is crossed out, the 玄武偶 grows a level', p.jing[0] === 'miss' && p.puppet === 1 && /打叉/.test(toasts()), [p.jing, p.puppet]);
+      ok('v0.8.8: slay 封豨 without the scroll — the 封豨 bead is a black cross, the 玄武偶 grows a level', g.beadOf('封豨') === 'miss' && p.puppet === 1 && /黑叉/.test(toasts()), [g.beadOf('封豨'), p.puppet]);
       p.bosses = {}; p.feats = []; p.jing = ['got']; p.jingFor = '封豨'; p.puppet = 0; p.inBoss = {}; put(z.x + 99, z.y); g.updateStats(0.05); g.bossYes(); g.kill(E.list.find(o => o.type === '豨' && !o.shade));
-      ok('v0.8.8: slay it with the scroll taken — the bead stays vermilion (v0.8.10: the scroll is used up)', p.jing[0] === 'got' && !p.puppet && /封豨卷）用上了/.test(toasts()) && !p.jingFor, p.jing);
+      ok('v0.8.8: slay it with the scroll taken — a vermilion dot (v0.8.10: the scroll is used up)', g.beadOf('封豨') === 'won' && !p.puppet && /封豨卷用上了/.test(toasts()) && !p.jingFor, g.beadOf('封豨'));
       p.sailing = false; p.ship = null; p.inBoss = {}; }
     // 惜字亭：許願
     { put(pv.x + 1, pv.y); p.fx = -1; p.fy = 0; g.pressGather(); const wt = document.getElementById('talk-text').textContent;
@@ -2046,19 +2069,19 @@ const result = await page.evaluate(async () => {
       g.pressGather(); ok('v0.8.8: asked again, it reminds you of the wish and that it is redeemed after 共工', /許過願/.test(document.getElementById('talk-text').textContent) && /共工/.test(document.getElementById('talk-text').textContent)); g.talkPick('last'); }
     // 存讀檔：經卷、珠、願、亭都在；試煉不存檔
     { g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); p.trial = { id: '封豨', slot: 1, at: 0 }; g.load(sv);
-      ok('v0.8.8: the scrolls, beads, wish and the pavilion are saved and read back; a trial is not', !!p.xuan && p.jing[0] === 'got' && p.scrolls.length === 1 && !!p.wish && p.pavilion && p.pavilion.x === pv.x && !p.trial && w.get(pv.x, pv.y) === '亭');
+      ok('v0.8.8: the scrolls, beads, wish and the pavilion are saved and read back; a trial is not', !!p.xuan && g.beadOf('封豨') === 'won' && p.scrolls.length === 1 && !!p.wish && p.pavilion && p.pavilion.x === pv.x && !p.trial && w.get(pv.x, pv.y) === '亭');
       const old = JSON.parse(JSON.stringify(sv)); old.player.bosses = { '封豨': { diff: 'normal', solo: true, day: 3 } }; delete old.player.jing; delete old.player.jingOld; p.jing = []; p.jingOld = undefined; g.load(old);
-      ok('v0.8.8: an older save where 封豨 fell before 玄武 existed: that scroll is not counted as missed', p.jing[0] === 'got' && p.jingOld === true, p.jing); }
+      ok('v0.8.8: an older save where 封豨 fell before 玄武 existed: that scroll is not counted as missed', p.bosses['封豨'].jing === true && g.beadOf('封豨') === 'won' && p.jingOld === true, g.beadOf('封豨')); }
     // 收拾
     w.set(pv.x, pv.y, '草'); E.list = E.list.filter(o => o.type !== '玄武' && !o.shade && o.type !== '豨' && o.type !== '豬');
-    p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.scrolls = []; p.xuan = undefined; p.wish = undefined; p.pavilion = undefined; p.trial = null; p.jingOld = undefined; p.fight = null; p.bossBuff = 0; p.roundPenal = false; p.bound = null; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.jingCour = {}; p.trialLockT = 0;
+    p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.scrolls = []; p.xuan = undefined; p.wish = undefined; p.pavilion = undefined; p.trial = null; p.jingOld = undefined; p.fight = null; p.bossBuff = 0; p.trialTries = {}; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.jingCour = {}; p.trialLockT = 0;
     p.creatures = p.creatures.filter(c => c !== '豨' && c !== '玄武'); if (p.codex) { delete p.codex['封豨']; delete p.codex['玄武']; }
     p.cour = keep.cour; p.bag = keep.bag; p.tools = keep.tools; p.tool = keep.tool; p.hp = 100; p.home = keep.home; p.bed = keep.bed; g.barSig = ''; g.courSig = ''; g.hudSig = ''; put(p0.x, p0.y); }
   // ============ v0.8.7：封豨（大魔王）與戰鬥的規矩：進地界先問、鎖難度、逃跑、鎖血與神獸護駕、存讀檔接著打、獨力記成就 ============
   { const E = g.ents, p0 = { x: p.x, y: p.y }, DB = G.DB, DIFF = XIEYI.DIFF, z = G.zones(g.seed).find(o => o.id === '封豨'), put = (x, y) => { p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; };
     const keep = { azure: p.azure, bai: p.bai, zhu: p.zhu, cour: p.cour, bag: p.bag.slice(), tools: p.tools.slice(), tool: p.tool }, dk = g.diff;
     const hog = () => E.list.find(o => o.type === '豨');
-    p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.lockT = 0; p.guardT = 0; p.jing = ['got']; p.jingFor = '封豨'; p.bossBuff = 0; p.roundPenal = false; p.bound = null; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬');
+    p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.lockT = 0; p.guardT = 0; p.jing = ['got']; p.jingFor = '封豨'; p.bossBuff = 0; p.trialTries = {}; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬');
     // 進地界先問
     p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 98, z.y); g.updateStats(0.05);
     const ask = document.getElementById('bossask-text').textContent;
@@ -2129,7 +2152,7 @@ const result = await page.evaluate(async () => {
     p.inBoss = {}; put(z.x + 98, z.y); g.updateStats(0.05); ok('v0.8.7: once slain, its ground no longer asks', hidden('bossask') && !p.fight);
     // 收拾
     p.azure = keep.azure; p.bai = keep.bai; p.zhu = keep.zhu; p.cour = keep.cour; p.bag = keep.bag; p.tools = keep.tools; p.tool = keep.tool; g.barSig = ''; g.courSig = '';
-    p.bosses = {}; p.feats = []; p.inBoss = {}; p.fight = null; p.lockT = 0; p.guardT = 0; p.hp = 100; p.jing = []; p.puppet = 0; p.bossBuff = 0; p.roundPenal = false; p.bound = null; p.trophies = {}; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬');
+    p.bosses = {}; p.feats = []; p.inBoss = {}; p.fight = null; p.lockT = 0; p.guardT = 0; p.hp = 100; p.jing = []; p.puppet = 0; p.bossBuff = 0; p.trialTries = {}; p.trophies = {}; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬');
     p.creatures = p.creatures.filter(c => c !== '豨'); if (p.codex) delete p.codex['封豨']; p.sailing = false; p.ship = null; put(p0.x, p0.y); }
   // ============ v0.8.6：心打愜意、懼；燧石、火蝕；蠱雕（啼、撲）、朱羽、朱雀（氣順、鳳翎） ============
   { const E = g.ents, p0 = { x: p.x, y: p.y }, DB = G.DB, zhu0 = p.zhu, put = (x, y) => { p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; };
@@ -2185,7 +2208,7 @@ const result = await page.evaluate(async () => {
     g.addItem('朱羽', fu || 1); ph.x = p.x - 2; ph.y = p.y; ph.moveT = 0; E.update(0.01, g);
     ok('v0.8.6: carrying a 朱羽 it stays', ph.x === p.x - 2 && ph.y === p.y);
     p.zhu = false; g.courSig = ''; face(-1, 0); g.pressGather(); const ring = document.getElementById('soulring'); await sleep(80);
-    ok('v0.8.6: E within two tiles with a 朱羽: 朱雀 teaches 氣順, the 鳳翎 third lights up', p.zhu === true && g.count('朱羽') === 0 && /求教朱雀/.test(toasts()) && ring.classList.contains('z') && /鳳翎（朱雀，已求教）/.test(ring.title), ring.title);
+    ok('v0.8.6: E within two tiles with a 朱羽: 朱雀 teaches 氣順, the 鳳翎 third lights up', p.zhu === true && g.count('朱羽') === 0 && /求教朱雀/.test(toasts()) && ring.classList.contains('z1') && /鳳翎（還沒斃大風；朱雀已求教）/.test(ring.title), ring.title);   // v0.8.21：淡色
     g.save(); ok('v0.8.6: having been taught by the 朱雀 is saved', JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.zhu === true);
     p.zhu = zhu0; g.courSig = ''; E.list = E.list.filter(o => o.type !== '雕' && o.type !== '朱雀'); p.creatures = p.creatures.filter(c => c !== '雕' && c !== '朱雀'); delete p.codex['蠱雕'];
     for (const n of ['燧石', '火蝕', '石劍', '石鎬', '火把', '麻布包']) g.removeItem(n, 99); p.fearT = 0; put(p0.x, p0.y); }
@@ -2251,7 +2274,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.5: carrying a 虎符, it does not roar', p.hp === 100);
     put(bh.x + 2, bh.y); w.set(p.x, p.y, '草'); p.bai = false; g.courSig = ''; g.pressGather();
     const ring = document.getElementById('soulring'); await sleep(80);
-    ok('v0.8.5: E within two tiles with a 虎符: 白虎 teaches 抗震, the 虎魄 third lights up', p.bai === true && g.count('虎符') === 0 && /求教白虎/.test(toasts()) && ring.classList.contains('b') && /虎魄（白虎，已求教）/.test(ring.title), ring.title);
+    ok('v0.8.5: E within two tiles with a 虎符: 白虎 teaches 抗震, the 虎魄 third lights up', p.bai === true && g.count('虎符') === 0 && /求教白虎/.test(toasts()) && ring.classList.contains('b1') && /虎魄（還沒斃封豨；白虎已求教）/.test(ring.title), ring.title);   // v0.8.21：淡色
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.8.5: having been taught by the 白虎 is saved', sv.player.bai === true);
     p.bai = bai0; p.hp = hp0; g.courSig = ''; E.list = E.list.filter(o => o.type !== '白虎' && o.type !== '齒'); g.removeItem('鑿齒殘體', 99); g.removeItem('石劍', 9); p.creatures = p.creatures.filter(c => c !== '齒' && c !== '白虎'); delete p.codex['鑿齒']; put(p0.x, p0.y); }
@@ -2290,11 +2313,12 @@ const result = await page.evaluate(async () => {
     const rs = getComputedStyle(ring), mw = document.getElementById('mapwrap').getBoundingClientRect(), rr = ring.getBoundingClientRect();
     ok('v0.8.3: the soul ring sits about twelve points outside the courage ring (6-point band, 12-point gap)', rs.paddingTop === '18px' && Math.abs((mw.left - rr.left) - 18) < 1.5 && /radial-gradient/.test(getComputedStyle(ring, '::before').maskImage || getComputedStyle(ring, '::before').webkitMaskImage), [rs.paddingTop, mw.left - rr.left]);
     const beads = document.querySelectorAll('#jingbeads i');
-    ok('v0.8.3: four beads for 玄武 at the top of the ring, all hollow until there is something to take', beads.length === 4 && [...beads].every(b => !b.className) && /玄武的四次取經/.test(document.getElementById('jingbeads').title));
-    p.jing = ['got', 'miss']; g.courSig = ''; await sleep(80);
-    ok('v0.8.3: a taken scroll is a vermilion dot, a missed one a black cross', beads[0].className === 'got' && beads[1].className === 'miss' && !beads[2].className && /第一次取過、第二次錯過/.test(document.getElementById('jingbeads').title));
-    p.jing = undefined; g.courSig = ''; p.azure = true; await sleep(80);
-    ok('v0.8.3: the soul-ring thirds are called 龍魂, 鳳翎, 虎魄', /龍魂（青龍，已求教）/.test(ring.title) && /鳳翎/.test(ring.title) && /虎魄/.test(ring.title), ring.title);
+    ok('v0.8.3: four beads at the top of the ring (v0.8.21: 封豨、大風、修蛇、共工), all small grey dots until challenged', beads.length === 4 && [...beads].every(b => b.className === 'none') && /封豨（還沒挑戰）、大風（還沒挑戰）、修蛇（還沒挑戰）、共工（還沒挑戰）/.test(document.getElementById('jingbeads').title), document.getElementById('jingbeads').title);
+    { const bs0 = p.bosses; p.bosses = { '封豨': { jing: true, day: 1 }, '修蛇': { jing: false, day: 2 } }; g.courSig = ''; await sleep(80);
+      ok('v0.8.21: beads by boss — 封豨 slain with its scroll a vermilion dot, 修蛇 slain without one a black cross, 大風 still grey; both thirds of the ring in full colour', beads[0].className === 'won' && beads[1].className === 'none' && beads[2].className === 'miss' && /封豨（拿著經斃了）/.test(document.getElementById('jingbeads').title) && ring.classList.contains('b') && ring.classList.contains('q') && !ring.classList.contains('z'), [...beads].map(b => b.className));
+      p.bosses = bs0; }
+    g.courSig = ''; p.azure = true; await sleep(80);
+    ok('v0.8.3: the soul-ring thirds are called 龍魂, 鳳翎, 虎魄 (v0.8.21: won from the bosses; only taught by 青龍 shows pale)', /龍魂（還沒斃修蛇；青龍已求教）/.test(ring.title) && /鳳翎/.test(ring.title) && /虎魄/.test(ring.title) && ring.classList.contains('q1') && !ring.classList.contains('q'), ring.title);
     // 水性：落水的減益減半
     p.x = p.rx = az.x - 30; p.y = p.ry = az.y; E.px = p.x; E.py = p.y; p.sailing = false; p.ship = null; p.swimming = true; p.swimT = 30;
     p.azure = false; const d0 = g.ironDrain() / (1 + 0.08 * g.ironCount() / 3), m0 = g.dmgMult(); let st0 = p.sta = 80; g.updateStats(1); const f0 = st0 - p.sta;
@@ -2329,7 +2353,7 @@ const result = await page.evaluate(async () => {
       sea('淼'); const ships0 = w.ships.size; w.set(X - 1, Y - 3, '石'); face(0, -1); hold('孤帆'); g.pressPlace();
       ok('v0.8.17: one rock anywhere in the 3×3 in front — even off the hull — and the ship will not go down', w.ships.size === ships0 && g.count('孤帆') === 1 && /三乘三/.test(g.msgText), g.msgText);
       w.set(X - 1, Y - 3, '淼'); g.pressPlace(); const r1 = w.shipAt(X, Y - 1);
-      ok('v0.8.18: deep water counts; a 孤帆 is two by two, starting at the tile in front and spreading east', !!r1 && r1.cells.length === 4 && w.shipAt(X + 1, Y - 2) === r1 && !w.shipAt(X - 1, Y - 1) && !w.shipAt(X, Y - 3) && g.count('孤帆') === 0, r1 && JSON.stringify(r1.cells));
+      ok('v0.8.21: deep water counts; a 孤帆 is one by two — facing north it runs north–south from the tile in front', !!r1 && r1.cells.length === 2 && w.shipAt(X, Y - 2) === r1 && !w.shipAt(X + 1, Y - 1) && !w.shipAt(X, Y - 3) && r1.dir === 'v' && g.count('孤帆') === 0, r1 && JSON.stringify(r1.cells));
       g.tryStep(0, -1);
       ok('v0.8.17: walking onto the parked ship boards it, standing on the tile you stepped on', p.sailing && p.x === X && p.y === Y - 1 && p.ship.x0 === X && p.ship.y0 === Y - 2 && !w.shipAt(X, Y - 1), [p.x - X, p.y - Y, p.ship && p.ship.x0 - X, p.ship && p.ship.y0 - Y]);
       const walked = g.tryStep(0, -1);
@@ -2339,11 +2363,11 @@ const result = await page.evaluate(async () => {
       await key('Digit2');
       ok('v0.8.17: key 2 moves the whole ship (and you) north one tile', p.ship.y0 === Y - 3 && p.y === Y - 3 && p.ship.x0 === X, [p.ship.y0 - Y, p.y - Y]);
       await key('Digit4'); const east = p.ship.x0 - X; await key('Digit1'); const west = p.ship.x0 - X; await key('Digit3');
-      ok('v0.8.17: 4 east, 1 west, 3 south', east === 1 && west === 0 && p.ship.y0 === Y - 2 && p.x === X, [east, west, p.ship.y0 - Y]);
+      ok('v0.8.17: 4 east, 1 west, 3 south (v0.8.21: 1 and 4 lay it east–west, 2 and 3 north–south, turning on the tile you stand on)', east === 1 && west === 0 && p.ship.y0 === Y - 2 && p.x === X && p.ship.dir === 'v', [east, west, p.ship.y0 - Y, p.ship.dir]);
       const sel0 = p.sel; await key('Digit3');
       ok('v0.8.17: the hull cannot run onto land — it stops at the shore', p.ship.y0 === Y - 2 && /靠岸/.test(g.msgText) && p.sel === sel0, [p.ship.y0 - Y, g.msgText]);
       g.tryStep(0, 1); g.tryStep(0, 1); const r2 = w.shipAt(X, Y - 2);
-      ok('v0.8.17: walking off onto land leaves the ship parked right where it was', !p.sailing && !p.ship && p.y === Y && !!r2 && w.shipAt(X + 1, Y - 1) === r2 && /下了船/.test(g.msgText), [p.y - Y, g.msgText]);
+      ok('v0.8.17: walking off onto land leaves the ship parked right where it was', !p.sailing && !p.ship && p.y === Y && !!r2 && w.shipAt(X, Y - 1) === r2 && /下了船/.test(g.msgText), [p.y - Y, g.msgText]);
       g.addItem('石', 3); g.addItem('木', 3); p.sel = 0; await press('Digit2', 40);
       ok('v0.8.17: on land the number keys no longer pick bag slots (nor move anything)', p.sel === 0 && !p.sailing && p.y === Y && w.shipAt(X, Y - 2) === r2);
       // v0.8.18 F 收船：岸上面向它按 F 收回（命、首骨跟著）；船上碰到岸按 F 連人帶船收回；茫茫海上收不回
@@ -2366,26 +2390,26 @@ const result = await page.evaluate(async () => {
       // 方舟：面朝西，三乘三正好蓋滿面前的三乘三；甲板九格都走得到
       sea('湖'); for (let dx = 1; dx <= 3; dx++) for (let dy = -1; dy <= 1; dy++) w.set(X - dx, Y + dy, '湖');
       face(-1, 0); hold('方舟'); g.pressPlace(); const r3 = w.shipAt(X - 1, Y);
-      ok('v0.8.18: lakes count too; a 方舟 is three by three and fills the 3×3 in front exactly', !!r3 && r3.cells.length === 9 && w.shipAt(X - 3, Y + 1) === r3 && w.shipAt(X - 1, Y - 1) === r3 && !w.shipAt(X - 4, Y) && !w.shipAt(X, Y - 1), r3 && JSON.stringify(r3.cells));
+      ok('v0.8.21: lakes count too; a 方舟 is two by three — facing west it lies east–west, three long', !!r3 && r3.cells.length === 6 && w.shipAt(X - 3, Y + 1) === r3 && w.shipAt(X - 1, Y) === r3 && !w.shipAt(X - 1, Y - 1) && !w.shipAt(X - 4, Y) && r3.dir === 'h', r3 && JSON.stringify(r3.cells));
       g.pressGather(); await sleep(250);
       const diag = g.tryStep(-1, 1), back = g.tryStep(-1, 0);
-      ok('v0.8.17: E boards it too; aboard a 方舟 you can walk anywhere on its deck', p.sailing && diag && back && p.x === X - 3 && p.y === Y + 1 && p.ship.x0 === X - 3 && p.ship.y0 === Y - 1, [p.x - X, p.y - Y]);
+      ok('v0.8.17: E boards it too; aboard a 方舟 you can walk anywhere on its deck', p.sailing && diag && back && p.x === X - 3 && p.y === Y + 1 && p.ship.x0 === X - 3 && p.ship.y0 === Y, [p.x - X, p.y - Y]);
       g.save(); const sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-      ok('v0.8.17: the hull position is saved', sv2.player.ship.x0 === X - 3 && sv2.player.ship.y0 === Y - 1);
+      ok('v0.8.17: the hull position is saved', sv2.player.ship.x0 === X - 3 && sv2.player.ship.y0 === Y && sv2.player.ship.dir === 'h');
       const ps = p.ship; p.ship = { kind: '方舟', hp: 300, skulls: [], repairs: 0 };
-      ok('v0.8.18: an old save aboard a 方舟 (no hull position) stands you on its left-middle tile of a 3×3', g.shipCells().length === 9 && p.ship.x0 === p.x && p.ship.y0 === p.y - 1 && g.onDeck(p.x + 2, p.y + 1));
+      ok('v0.8.18: an old save aboard a 方舟 (no hull position) stands you on its left-middle tile (v0.8.21: of a 2×3)', g.shipCells().length === 6 && p.ship.x0 === p.x && p.ship.y0 === p.y - 1 && g.onDeck(p.x + 1, p.y + 1) && !g.onDeck(p.x + 2, p.y));
       p.ship = ps; const j0 = [p.ship.x0, p.ship.y0]; g.jumpTo(p.x, p.y - 2);
       ok('v0.8.17: sent back out of a boss ground, the ship comes along with you', p.ship.x0 === j0[0] && p.ship.y0 === j0[1] - 2 && g.onDeck(p.x, p.y));
       // v0.8.19 共邊、船艙滿、修船、深水、7/8/9
       p.sailing = false; p.ship = null; p.hold = []; p.holdSel = -1; sea('淼'); p.x = p.rx = X; p.y = p.ry = Y; g.addItem('孤帆', 1); face(0, -1); hold('孤帆'); g.pressPlace();
       const r6 = w.shipAt(X, Y - 1); p.x = p.rx = X - 1; p.y = p.ry = Y;
       ok('v0.8.19: you cannot step onto a ship across a corner', !g.tryStep(1, -1) && !p.sailing && /斜著/.test(g.msgText), g.msgText);
-      p.x = p.rx = X; face(1, -1); g.pressGather(); await sleep(50);
-      ok('v0.8.19: nor board it with E while facing it across a corner', !p.sailing && !!w.shipAt(X + 1, Y - 1));
-      face(0, -1); g.pressGather(); await sleep(250); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0;
-      w.set(X + 2, Y - 2, '草'); g.pressPlace();
+      p.x = p.rx = X + 1; face(-1, -1); g.pressGather(); await sleep(50);
+      ok('v0.8.19: nor board it with E while facing it across a corner', !p.sailing && !!w.shipAt(X, Y - 1));
+      p.x = p.rx = X; face(0, -1); g.pressGather(); await sleep(250); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0;
+      w.set(X + 1, Y - 2, '草'); g.pressPlace();
       ok('v0.8.19: land only at a corner of the hull is not a shore — F aboard cannot stow', p.sailing && g.landBeside(g.shipCells()).length === 0 && /茫茫海上/.test(g.msgText), [g.shipCells().join(';'), g.msgText]);
-      w.set(X + 2, Y - 2, '淼');
+      w.set(X + 1, Y - 2, '淼');
       p.moveT = 0; g.shipStep(0, 1); p.moveT = 0; g.shipStep(0, 1); p.moveT = 0;
       ok('v0.8.19: aboard and touching the shore by an edge — you cannot walk off across a corner', !g.tryStep(-1, 1) && p.sailing, [p.x - X, p.y - Y]);
       g.addItem('方舟', 1); g.addItem('孤帆', 1); g.addItem('孤帆', 1); g.pressPlace();
@@ -2408,10 +2432,12 @@ const result = await page.evaluate(async () => {
       g.diff = fx0;
       // v0.8.20 深水上、船頭有獸首骨鎮著時快一點八倍；沒有首骨、或在還沒斃的大魔王地界裡就不快
       p.ship.skulls = []; p.moveT = 0; g.shipStep(0, -1); const plain = p.stepDur; p.moveT = 0;
-      p.ship.skulls = [['狼首骨', w.time + DAY]]; const sm = g.ents.add('蜃', X + 6, Y - 6, { moveT: 99, atk: 99, fogT: 999 }); g.shipStep(0, -1); const fast = p.stepDur; p.moveT = 0; g.ents.remove(sm);
+      p.ship.skulls = [['狼首骨', w.time + DAY]]; const sm = g.ents.add('蜃', p.x + 12, p.y - 12, { moveT: 99, atk: 99, fogT: 999 }); g.shipStep(0, -1); const fast = p.stepDur; p.moveT = 0; g.ents.remove(sm);
+      const sn = g.ents.add('蜃', p.x + 6, p.y - 5, { moveT: 99, atk: 99, fogT: 999 }); g.shipStep(0, 1); const near7 = p.stepDur; p.moveT = 0; g.ents.remove(sn);
+      ok('v0.8.21: …but with a 蜃 within seven tiles it is not', Math.abs(near7 - 0.14 / g.ironSpeed()) < 1e-6, near7); g.shipStep(0, -1); p.moveT = 0;
       const ib = g.inBossLand; g.inBossLand = () => true; g.shipStep(0, 1); const inBoss = p.stepDur; p.moveT = 0; g.inBossLand = ib;
       const pb5 = p.bosses; p.bosses = {}; const z5 = g.bossZone('修蛇'), bossIn = g.inBossLand(z5.x, z5.y), bossOut = g.inBossLand(z5.x + 120 + 5, z5.y); p.bosses = { '修蛇': 1 }; const slain = g.inBossLand(z5.x, z5.y); p.bosses = pb5;
-      ok('v0.8.20: on deep water a skull on the bow makes the ship 1.8× as fast (a 蜃 about does not matter); with no skull, or inside the ground of a boss not yet slain, it is not', Math.abs(fast - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(plain - 0.14 / g.ironSpeed()) < 1e-6 && Math.abs(inBoss - 0.14 / g.ironSpeed()) < 1e-6 && bossIn && !bossOut && !slain, [plain, fast, inBoss, bossIn, bossOut, slain]);
+      ok('v0.8.20: on deep water a skull on the bow makes the ship 1.8× as fast (v0.8.21: a 蜃 twelve away does not matter); with no skull, or inside the ground of a boss not yet slain, it is not', Math.abs(fast - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(plain - 0.14 / g.ironSpeed()) < 1e-6 && Math.abs(inBoss - 0.14 / g.ironSpeed()) < 1e-6 && bossIn && !bossOut && !slain, [plain, fast, inBoss, bossIn, bossOut, slain]);
       p.ship.skulls = [];
       // 7、8、9：各拿一件神兵
       const tk = p.tools; p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; g.addItem('九閽鳴雷', 1); g.addItem('燭龍焚溟', 1);
@@ -2431,7 +2457,7 @@ const result = await page.evaluate(async () => {
       // 落水撐船：你這格當船尾，船頭朝面前
       p.sailing = false; p.ship = null; sea('水'); p.x = p.rx = X; p.y = p.ry = Y - 1; p.swimming = true; p.swimT = 50; p.swimShips = 0; p.deploy = null;
       g.addItem('孤帆', 1); face(0, -1); hold('孤帆'); g.pressPlace(); g.tickDeploy(5);
-      ok('v0.8.18: a ship set down while swimming has you at the stern, bow toward where you face', p.sailing && p.ship.x0 === X && p.ship.y0 === Y - 2 && g.onDeck(X + 1, Y - 2) && p.y === Y - 1, p.ship && [p.ship.x0 - X, p.ship.y0 - Y]);
+      ok('v0.8.21: a ship set down while swimming lies either way at random, over your tile, all of it on water', p.sailing && g.onDeck(p.x, p.y) && g.shipCells().length === 2 && g.shipCells().every(([x, y]) => G.DB[w.raw(x, y)].kind === 'water') && p.y === Y - 1, p.ship && [p.ship.x0 - X, p.ship.y0 - Y, p.ship.dir]);
       p.sailing = false; p.ship = null; p.swimming = false; p.swimT = 0; p.swimShips = 0; clearShips();
       for (let dx = -7; dx <= 7; dx++) for (let dy = -8; dy <= 7; dy++) w.set(X + dx, Y + dy, w.base(X + dx, Y + dy));
       // 沙洲：漲潮時船過得去；退潮時壓在沙洲上的船瞬移到最近的水
@@ -2448,7 +2474,7 @@ const result = await page.evaluate(async () => {
         setDay(0.5); g.tideShips(); const moved = [...w.ships.values()].find(x => x === rec);
         ok('v0.8.18: the tide goes out under a parked ship — it jumps to the nearest water and the sandbar is sand again', !!moved && moved.cells.every(([x, y]) => g.shipWater(x, y) || w.shipAt(x, y) === moved) && moved.cells.every(([x, y]) => w.base(x, y) !== '灘' || w.raw(x, y) === '水') && w.raw(bx, by) === '灘' && moved.hp === 66, moved && JSON.stringify(moved.cells));
         w.removeShip(w.shipCells.get(moved.cells[0][0] + ',' + moved.cells[0][1]));
-        setDay(0.83); p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip('孤帆'), { x0: bx, y0: by, dir: 'v' }); p.x = p.rx = bx + 1; p.y = p.ry = by + 1;
+        setDay(0.83); p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip('孤帆'), { x0: bx, y0: by, dir: 'v' }); p.x = p.rx = bx; p.y = p.ry = by + 1;
         setDay(0.5); g.tideShips();
         ok('v0.8.18: …and if you are aboard, the ship carries you along to the water', p.sailing && g.shipCells().every(([x, y]) => g.shipWater(x, y)) && g.onDeck(p.x, p.y) && (p.ship.x0 !== bx || p.ship.y0 !== by), [p.ship.x0 - bx, p.ship.y0 - by]);
         p.sailing = false; p.ship = null; w.time = t0;
@@ -2476,16 +2502,80 @@ const result = await page.evaluate(async () => {
     const old = JSON.parse(JSON.stringify(sv)); old.player.bag = [{ n: '孤帆', c: 3 }, { n: '油脂', c: 10 }, { n: '木', c: 5 }]; delete old.player.hold; old.player.swimming = false; old.player.sailing = false;
     g.load(old);
     ok('v0.8.3: an old save — a stack of three 孤帆 becomes three ships (in the hold, v0.8.19), ten loose fat go into two 麻布包 (8 + 2)', p.hold.filter(s => s.n === '孤帆').length === 3 && !p.bag.some(s => s.n === '孤帆') && p.bag.filter(s => s.n === '麻布包').map(s => s.oil).sort((a, b) => b - a).join(',') === '8,2' && g.count('油脂') === 10 && !p.bag.some(s => s.n === '油脂'), p.bag.map(s => s.n + s.c + (s.oil !== undefined ? 'o' + s.oil : '')));
-    { // v0.8.18 舊存檔：停著的方舟原本二乘三，讀進來照三乘三重停；附近停不下的收進囊
+    { // v0.8.18–v0.8.20 的舊存檔：停著的方舟是三乘三，讀進來照二乘三（v0.8.21 改回來）縮在原本的地方
       const X = g.spawn.x + 320, Y = g.spawn.y + 320; g.save(); const sv3 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const o3 = JSON.parse(JSON.stringify(sv3)); o3.world.ships = o3.world.ships || {};
-      o3.world.ships[X + ',' + (Y - 1)] = { kind: '方舟', hp: 300, skulls: [], repairs: 1, cells: [[X, Y], [X, Y - 1], [X, Y + 1], [X + 1, Y - 1], [X + 1, Y], [X + 1, Y + 1]] };
+      o3.world.ships[X + ',' + (Y - 1)] = { kind: '方舟', hp: 300, skulls: [], repairs: 1, dir: 'v', cells: [[X, Y - 1], [X + 1, Y - 1], [X + 2, Y - 1], [X, Y], [X + 1, Y], [X + 2, Y], [X, Y + 1], [X + 1, Y + 1], [X + 2, Y + 1]] };
       o3.world.diff = o3.world.diff || {}; for (const [x, y] of o3.world.ships[X + ',' + (Y - 1)].cells) o3.world.diff[x + ',' + y] = '舟';
       for (let dx = -6; dx <= 6; dx++) for (let dy = -6; dy <= 6; dy++) if (!o3.world.diff[(X + dx) + ',' + (Y + dy)]) o3.world.diff[(X + dx) + ',' + (Y + dy)] = '淼';
       const deep = Object.keys(o3.world.diff).length; g.load(o3);
       const r5 = [...w.ships.values()].find(r => r.kind === '方舟' && r.hp === 300 && r.repairs === 1);
-      ok('v0.8.18: an old save\'s parked 2×3 方舟 is re-parked as 3×3 over where it was, hp and repairs kept, with a notice', !!r5 && r5.cells.length === 9 && r5.cells.some(([x, y]) => x === X && y === Y) && /船變大了/.test(toasts()), [deep, r5 && JSON.stringify(r5.cells)]);
+      ok('v0.8.21: an older save\'s parked 3×3 方舟 is re-parked as 2×3 inside where it was, hp and repairs kept, with a notice', !!r5 && r5.cells.length === 6 && r5.cells.every(([x, y]) => x >= X && x <= X + 2 && y >= Y - 1 && y <= Y + 1) && /船改了大小/.test(toasts()), [deep, r5 && JSON.stringify(r5.cells)]);
       if (r5) w.removeShip(w.shipCells.get(r5.cells[0][0] + ',' + r5.cells[0][1]));
+    }
+    { // v0.8.21 船（使用者定）：照開的方向轉身、斜著開隨機定向、船的介面、首骨拿下放回、方圓三十格最多四艘、人在水裡收不了船、測試格的船不掉命、首骨把蜃嚇到八格外
+      const X = g.spawn.x + 340, Y = g.spawn.y + 340, dk0 = g.diff; g.diff = XIEYI.DIFF.normal;
+      for (const k of [...w.ships.keys()]) { const rr = w.ships.get(k); if (rr.cells.some(([x, y]) => Math.abs(x - X) <= 45 && Math.abs(y - Y) <= 45)) w.removeShip(k); }
+      for (let dx = -14; dx <= 14; dx++) for (let dy = -14; dy <= 14; dy++) w.set(X + dx, Y + dy, '淼');
+      g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, X, Y) > 16); g.keys.clear();
+      p.swimming = false; p.sailing = true; p.ship = Object.assign(World.newShip('方舟'), { dir: 'v', x0: X, y0: Y }); p.x = p.rx = X + 1; p.y = p.ry = Y + 2; g.ents.px = p.x; g.ents.py = p.y; p.moveT = 0;
+      g.shipStep(1, 0); p.moveT = 0; const xs = g.shipCells().map(c => c[0]);
+      ok('v0.8.21: key 4 on a north–south 方舟 turns it east–west around the tile you stand on, then moves one east', p.ship.dir === 'h' && g.shipCells().length === 6 && g.onDeck(p.x, p.y) && p.x === X + 2 && p.y === Y + 2 && Math.max(...xs) - Math.min(...xs) === 2, [p.ship.dir, p.ship.x0 - X, p.ship.y0 - Y, p.x - X, p.y - Y]);
+      { const rnd0 = Math.random; g.keys.add('Digit3'); g.keys.add('Digit4'); Math.random = () => 0.9; p.moveT = 0; g.handleMove(0.016); const d1 = p.ship.dir;
+        Math.random = () => 0.1; p.moveT = 0; g.handleMove(0.016); const d2 = p.ship.dir;
+        g.keys.delete('Digit3'); p.moveT = 0; g.handleMove(0.016); const d3 = p.ship.dir, cleared = !g.shipDiag; g.keys.clear(); Math.random = rnd0; p.moveT = 0;
+        ok('v0.8.21: two keys at once sail diagonally; which way the hull lies is drawn at random and kept until a key is let go', d1 === 'v' && d2 === 'v' && d3 === 'h' && cleared, [d1, d2, d3, cleared]); }
+      // 船的介面
+      p.ship.skulls = [['虎首骨', w.time + 2.5 * DAY]]; p.ship.hp = 200; p.ship.repairs = 0; g.removeItem('虎首骨', 99);
+      await press('KeyC', 20); const sui = document.getElementById('shipui');
+      ok('v0.8.21: on board, C opens the ship panel — hp, the next mend (materials, how far it mends), the skulls on the bow', !hidden('shipui') && /命 200／420/.test(sui.textContent) && /第 1 次修/.test(sui.textContent) && /木板/.test(sui.textContent) && /虎首骨/.test(sui.textContent) && /還鎮 3 日/.test(sui.textContent), sui.textContent.slice(0, 200));
+      { const b = sui.querySelector('button[data-act="off"]'); if (b) b.click(); }
+      const sk = p.bag.find(x => x.n === '虎首骨' && x.dur !== undefined);
+      ok('v0.8.21: a skull taken down goes into the bag with the days it had left (2.5), shown as 鎮3日', p.ship.skulls.length === 0 && !!sk && Math.abs(sk.dur - 2.5) < 1e-3 && g.durText(sk) === '鎮3日', sk && [sk.dur, g.durText(sk)]);
+      { const b = [...sui.querySelectorAll('button[data-act="on"]')].find(x => /虎首骨/.test(x.textContent)); if (b) b.click(); }
+      ok('v0.8.21: …put back, it wards for what it had left, not a fresh three days', p.ship.skulls.length === 1 && Math.abs((p.ship.skulls[0][1] - w.time) / DAY - 2.5) < 1e-3 && !p.bag.some(x => x.n === '虎首骨'), p.ship.skulls);
+      await press('KeyC', 20); ok('v0.8.21: C again closes it', hidden('shipui'));
+      // 首骨把蜃嚇到八格外
+      { const m = g.ents.add('蜃', p.x + 4, p.y, { moveT: 0, atk: 0, fogT: 999 }); for (let i = 0; i < 6; i++) { m.moveT = 0; g.ents.update(0.6, g); }
+        const dm = Math.min(...g.shipCells().map(([x, y]) => U.cheb(m.x, m.y, x, y)));
+        ok('v0.8.21: a skull on the bow keeps a 蜃 out past eight tiles — it backs away', dm > 6 && p.ship.hp === 200, [dm, p.ship.hp]); g.ents.remove(m); }
+      p.ship.skulls = [];
+      // 測試格：船不掉命
+      { const t0 = g.test, m = g.ents.add('蜃', p.x + 9, p.y + 9, { moveT: 99, atk: 99, fogT: 999 }); g.test = true; const h0 = p.ship.hp; g.ramShip(m); const h1 = p.ship.hp; g.test = t0; g.ramShip(m); const h2 = p.ship.hp; g.ents.remove(m);
+        ok('v0.8.21 測試格: a ship there takes no damage (outside it still does)', h1 === h0 && h2 < h0, [h0, h1, h2]); }
+      // 方圓三十格最多停四艘：再放一艘先問，最早下水的那艘消失
+      p.sailing = false; p.ship = null; p.x = p.rx = X; p.y = p.ry = Y; for (let dx = -2; dx <= 2; dx++) for (let dy = 0; dy <= 2; dy++) w.set(X + dx, Y + dy, '草');
+      for (let i = 0; i < 4; i++) w.addShip(X - 10 + i * 4, Y - 10, Object.assign(World.newShip('孤帆'), { dir: 'v', t: 100 + i }));
+      const oldest = w.shipAt(X - 10, Y - 10); p.hold = []; g.addItem('孤帆', 1); p.holdSel = 0; face(0, -1); g.pressPlace();
+      ok('v0.8.21: with four ships parked within thirty tiles, F first warns that the earliest launched one will vanish', !hidden('takeask') && /最早下水的那艘孤帆/.test(document.getElementById('takeask').textContent) && w.shipAt(X - 10, Y - 10) === oldest, document.getElementById('takeask').textContent.slice(0, 160));
+      takeYes(); const near30 = [...w.ships.values()].filter(r => { const c = w.shipCenter(r); return Math.hypot(c.x - X, c.y - Y) <= 30; }).length;
+      ok('v0.8.21: …yes: the new one goes down and the earliest one is gone, four in all', !w.shipAt(X - 10, Y - 10) && !!w.shipAt(X, Y - 1) && near30 === 4, near30);
+      p.swimming = true; p.x = p.rx = X + 1; p.y = p.ry = Y - 1; g.stowShip(w.shipAt(X, Y - 1));
+      ok('v0.8.21: in the water you cannot stow a ship', /人在水裡，收不了船/.test(g.msgText) && !!w.shipAt(X, Y - 1), g.msgText); p.swimming = false;
+      for (const k of [...w.ships.keys()]) { const rr = w.ships.get(k); if (rr.cells.some(([x, y]) => Math.abs(x - X) <= 45 && Math.abs(y - Y) <= 45)) w.removeShip(k); }
+      for (let dx = -14; dx <= 14; dx++) for (let dy = -14; dy <= 14; dy++) w.set(X + dx, Y + dy, w.base(X + dx, Y + dy));
+      g.diff = dk0;
+    }
+    { // v0.8.21 傳送（使用者定）：第一次登上地界立樹；符紙一、力十、飽八；水上要選船；還沒斃的大魔王的地界傳不進去
+      const gk = p.gates, pb = p.bosses, hold0 = p.hold, pos0 = { x: p.x, y: p.y }; p.gates = {}; p.bosses = {}; p.hold = []; p.fight = null; p.trial = null; p.sailing = false; p.ship = null; p.swimming = false;
+      const zx = G.zones(g.seed).find(z => z.id === '玄武'), zl = G.zones(g.seed).find(z => z.id === '青龍'), zh = G.zones(g.seed).find(z => z.id === '封豨');
+      const gx = g.zoneGate(zx), gw = g.zoneGate(zl), gh = g.zoneGate(zh);
+      ok('v0.8.21: first time on 玄洲 a 建木 stands near the island heart; 龍淵 gets a point on the water (no tree); 桑林 a 若木', !!gx && gx.name === '建木' && w.get(gx.x, gx.y) === '建' && Math.hypot(gx.x - zx.x, gx.y - zx.y) >= 4 && !!gw && gw.water && !!gh && gh.name === '若木' && w.get(gh.x, gh.y) === '若', [gx, gw, gh]);
+      trim([]); g.addItem('竹', 2); g.addItem('麻布', 1); g.addItem('煤', 1); g.addItem('花', 1); p.sta = 100; g.craft('talisman');
+      ok('v0.8.21: 符紙 — 竹二、麻布一、煤一、花一 make two', g.count('符紙') === 2, g.count('符紙'));
+      p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; p.sta = 100; p.food = 100;
+      g.openTele('home'); const tl = document.getElementById('tele-list').textContent, shut = [...document.querySelectorAll('#tele-list button')].find(b => /桑林/.test(b.textContent));
+      ok('v0.8.21: the list shows the places been to; 桑林 is shut while 封豨 lives', /玄洲的建木/.test(tl) && /龍淵（水上/.test(tl) && !!shut && shut.disabled && /還沒斃封豨/.test(shut.textContent), tl.slice(0, 160));
+      [...document.querySelectorAll('#tele-list button')].find(b => /玄洲的建木/.test(b.textContent)).click();
+      ok('v0.8.21: writing 玄洲 takes you next to its 建木 for one 符紙, 10 力 and 8 飽', U.cheb(p.x, p.y, gx.x, gx.y) <= 1 && g.count('符紙') === 1 && p.sta === 90 && p.food === 92 && hidden('tele'), [p.x - gx.x, p.y - gx.y, g.count('符紙'), p.sta, p.food]);
+      document.getElementById('toasts').innerHTML = ''; g.openTele(g.gateKeyAt(gx.x, gx.y)); [...document.querySelectorAll('#tele-list button')].find(b => /龍淵/.test(b.textContent)).click();
+      ok('v0.8.21: a water place with no ship in the hold — told to bring one, no 符紙 spent', /要帶船/.test(toasts()) && g.count('符紙') === 1 && !p.sailing, toasts().slice(0, 80));
+      g.addItem('孤帆', 1); g.openTele(g.gateKeyAt(gx.x, gx.y)); [...document.querySelectorAll('#tele-list button')].find(b => /龍淵/.test(b.textContent)).click();
+      const tt = document.getElementById('talk-text').textContent; g.talkPick(0);
+      ok('v0.8.21: …with a ship: choose it, and you arrive aboard in the middle of 龍淵', /選一艘/.test(tt) && p.sailing && !!p.ship && p.ship.kind === '孤帆' && Math.hypot(p.x - zl.x, p.y - zl.y) < 10 && g.count('符紙') === 0 && g.count('孤帆') === 0, [p.x - zl.x, p.y - zl.y]);
+      ok('v0.8.21: on board you cannot write a place', g.gateBlock() === '在船上傳不了，先上岸。', g.gateBlock());
+      g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); ok('v0.8.21: the places are saved', sv.player.gates && sv.player.gates['z:玄武'] && sv.player.gates['z:青龍'].water);
+      p.sailing = false; p.ship = null; p.bosses = pb; p.hold = hold0; p.gates = gk || {}; w.set(gx.x, gx.y, w.base(gx.x, gx.y)); w.set(gh.x, gh.y, w.base(gh.x, gh.y)); p.x = p.rx = pos0.x; p.y = p.ry = pos0.y; g.ents.px = p.x; g.ents.py = p.y; trim([]);
     }
     // 魔物誌：十二張，分四組，沒遇過的蓋著
     p.codex = { '蜃': 1 }; if (p.creatures.indexOf('青龍') < 0) p.creatures.push('青龍'); g.journalTab = 'codex'; g.toggleJournal();
