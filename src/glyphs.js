@@ -457,7 +457,7 @@
   let GEN = 1;
   function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島、大陸有關的快取都要重算
     g = g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
-    GEN = g; isleCache.clear(); skerryCache.clear(); siteCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache]) for (const k of Object.keys(c)) delete c[k];
+    GEN = g; isleCache.clear(); skerryCache.clear(); siteCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
     return GEN;
   }
   const FLINT_BEACH = 1 / 120, FLINT_ROCK = 1 / 80;   // v0.8.6 燧石：海邊沙礫帶（擴出去的新地、外島、地界）與火島的岩地偶爾一格「燧」；本島原本的陸地不長
@@ -782,7 +782,7 @@
   // 地域：每 250 格見方一個地域中心（siteAt），陸上的格子照（扭過的）最近中心分漠、火、川、雪、青五種，地貌照外島的規則（kindTile）。
   // 陸塊：粗格（MASS_CELL 見方）上把連著的陸地（湖池川湯算陸）標成一塊（masses），面積超過 MASS_MIN 才有名字、膽氣、傳送點。
   const CONT_LAND = 0.385, CONT_STEP = 10, CONT_SHOAL = 0.025, CONT_RISE = 0.11, CONT_OPEN = 0.06;
-  const CONT_IRON = 0.2;   // 大陸上的鐵只留兩成（其餘成石）：陸地是第一版的十倍，鐵照外島的比例長會多十五到二十倍，鎢鋼就不值錢了（使用者在意這個）
+  const CONT_IRON = 0.5;   // 大陸上的鐵只留五成（其餘成石）：陸地是第一版的十倍，鐵照外島的比例長會多十五到二十倍，鎢鋼就不值錢了（v0.8.27 先試兩成，使用者說留五成看看）
   const HOME_SEA = [240, 380], CONT_EDGE = [40, 120], CONT_MOAT = 22;
   const REGION_NAMES = { '漠': '大漠', '火': '火山', '川': '川原', '雪': '雪原', '青': '青野' };
   const zoneTerr = (z) => Math.max(z.ext, z.ground || 0);   // 地界（大魔王是戰場）的半徑
@@ -965,6 +965,28 @@
     gates.forEach((g, i) => { g.id = 'n' + i; if (g.type === 'land') { g.glyph = g.ring && GATE_EAST.indexOf(g.ring) >= 0 ? '桑' : g.ring && GATE_WEST.indexOf(g.ring) >= 0 ? '若' : '建'; tiles.set(g.x + ',' + g.y, g.glyph); } else g.glyph = '津'; });
     return (gateCache[seed] = { list: gates, tiles });
   }
+  // ---------- v0.8.27 地名池（使用者定：不讓玩家自己打字，免得有敏感詞；系統照主題生成地名給玩家挑） ----------
+  // 陸上的傳送點、海上的傳送點、一千二百格以上的陸塊各一池；生成地圖時數出各有幾個，池子比那個數多（至少多十二個、或一倍半）。
+  // 字只用山水草木、顏色、天象這類字；地界、地域、外島種類、孤嶼、本島、原點這些名字不出。陸塊的池子先放十洲三島（玄洲是玄武的地界，不放）。
+  const NAME_HEAD = ['丹', '青', '蒼', '翠', '素', '赤', '白', '金', '玉', '雲', '霞', '風', '霜', '月', '星', '朝', '暮', '松', '柏', '桂', '蘭', '竹', '梅', '桃', '柳', '杏', '鶴', '鹿', '鷺', '燕', '石', '泉', '溪', '長', '遠', '幽', '寒', '清', '碧', '靈', '棲', '落', '孤', '雙', '九', '千', '古'];
+  const NAME_TAIL = { land: ['山', '嶺', '峰', '岡', '丘', '原', '谷', '坡', '臺', '林', '野', '陵', '崖', '麓', '坪', '岩', '嶂', '坂'], sea: ['灣', '渚', '浦', '津', '汀', '渡', '澳', '磯', '淵', '潭', '洋', '汐', '溟', '礁', '灘'], mass: ['洲', '島', '嶼'] };
+  const MASS_CLASSIC = ['祖洲', '瀛洲', '炎洲', '長洲', '元洲', '流洲', '生洲', '鳳麟洲', '聚窟洲', '崑崙', '方丈', '蓬丘'];
+  const nameCache = {};
+  function namePools(seed) {
+    if (nameCache[seed]) return nameCache[seed];
+    const net = gateNet(seed).list, big = masses(seed).list.filter(m => m.area > MASS_MIN && !m.home && !m.zone);
+    const counts = { land: net.filter(g => g.type === 'land' && !g.home).length, sea: net.filter(g => g.type === 'sea').length, mass: big.length };
+    const taken = new Set(ZONE_DEFS.map(z => z.name).concat(Object.values(REGION_NAMES), Object.values(ISLE_NAMES), ['本島', '原點', '孤嶼']));
+    const out = { counts };
+    for (const [kind, salt] of [['mass', 1701], ['land', 1703], ['sea', 1705]]) {
+      const want = Math.max(counts[kind] + 12, Math.ceil(counts[kind] * 1.5)), list = kind === 'mass' ? MASS_CLASSIC.filter(n => !taken.has(n)) : [];
+      const combos = []; NAME_HEAD.forEach((h, i) => NAME_TAIL[kind].forEach((t, j) => combos.push({ n: h + t, r: U.rand2(i, j, seed + salt) })));
+      combos.sort((a, b) => a.r - b.r);
+      for (const c of combos) { if (list.length >= want) break; if (!taken.has(c.n) && list.indexOf(c.n) < 0) list.push(c.n); }
+      list.forEach(n => taken.add(n)); out[kind] = list;
+    }
+    return (nameCache[seed] = out);
+  }
 
   // 五塊碑，由近到遠各講一個活下去的法子；讀碑力氣上限 +10
   const STELES = [
@@ -1121,5 +1143,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { natTile, contTheta, contLand, CONT_IRON, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, MASS_MIN, HOME_SEA, GATE_LAND_MIN, GATE_LAND_MAX, GATE_SEA_MIN, GATE_SEA_MAX, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { natTile, contTheta, contLand, CONT_IRON, namePools, MASS_CLASSIC, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, MASS_MIN, HOME_SEA, GATE_LAND_MIN, GATE_LAND_MAX, GATE_SEA_MIN, GATE_SEA_MAX, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
