@@ -45,7 +45,7 @@
   // 畢方（v0.8.25，小魔王）：只在火島，一隻腳跳著走，一跳兩格（BIRD.hop 息一跳），落腳的地方起訛火（遊戲端 g.falseFire）；貼著啄一下（力），
   // 啄完一半機會跳開；BIRD.cryR 格內隔 BIRD.cryGap 息一聲鳴，你身邊三處先冒圈、一息後燒起來（遊戲端 g.birdCry）
   const BIRD = { hop: 0.75, sense: 14, peckGap: 1.6, cryGap: [10, 13], cryR: 7 };
-  // 大風（v0.8.25，大魔王）：在天上（sky）繞著人六到十格盤旋，只有彈弓與彤弓素矰打得到；隔 WIND.diveGap 息撲下來（dive）抓一下（力，入木三分），
+  // 大風（v0.8.25，大魔王）：在天上（sky）繞著人六到十格盤旋，只有彈弓與青冥落羽打得到；隔 WIND.diveGap 息撲下來（dive）抓一下（力，入木三分），
   // 貼著停 WIND.linger 息（perch，近身的時候），再飛回高處（rise）。扶搖：在人腳下捲起旋風，WIND.whirlT 息後拋人、轉暈（亂）；
   // 摧屋拔木：朝人吹一陣狂風，WIND.galeLen 格長、三格寬，吹垮人造的磚門窗墟、拔起樹，人在風裡挨一下、被推開；人躲在屋裡時撲不下來，這一招來得快一倍；
   // 命剩 WIND.sandAt 起飛沙走石：人身邊 WIND.sandR 格內落 WIND.sandN 顆石。不離青丘島心 WIND.leash 格（墨影照自己的 leash）
@@ -609,7 +609,7 @@
         if (e.type === '大風') this.windTimers(e, g, p, dt);
         if (e.type === '畢') { e.cryT = (e.cryT === undefined ? 4 : e.cryT) - dt; if (e.cryT <= 0 && d <= BIRD.cryR) { e.cryT = rnd(BIRD.cryGap); if (g.birdCry) g.birdCry(e); } }   // 畢方一聲鳴：人身邊三處起訛火
         if (e.tieCD > 0 && e.type === '雕') e.tieCD -= dt;
-        if (e.tiedT > 0 && e.type === '雕') { e.tiedT -= dt; if (e.tiedT <= 0) { e.tiedT = 0; e.mode = 'rise'; e.moveT = 0.2; } }   // 蠱雕被彤弓素矰的絲纏住（繳，v0.8.25）
+        if (e.tiedT > 0 && e.type === '雕') { e.tiedT -= dt; if (e.tiedT <= 0) { e.tiedT = 0; e.mode = 'rise'; e.moveT = 0.2; } }   // 蠱雕被青冥落羽的絲纏住（繳，v0.8.25）
         if (e.type === '齒') { e.turnT = (e.turnT === undefined ? TOOTH_TURN : e.turnT) - dt; if (e.turnT <= 0) { e.turnT = TOOTH_TURN; this.faceTo(e, p.x, p.y); } }   // 一息多才轉一回身
         if (e.type === '白虎') {   // 沒帶虎符的人進了六格：一聲嘯，地跟著抖
           e.roarT = (e.roarT === undefined ? 2 : e.roarT) - dt;
