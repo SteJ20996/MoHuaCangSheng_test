@@ -42,6 +42,7 @@
   const SNAKE = { tail: 6, step: 0.34, leash: 62, sense: 40, bite: 18, biteGap: 1.8, diveGap: [12, 16], dive: [6, 10], diveStep: 0.2, diveR: 14, bubbleT: 1.5, ram: 25, coil: 4, coilDmg: 8, coilGap: [14, 18], coilK: 1.5,
     gape: 30, gapeT: 1.5, gapeLen: 4, gapeR: 4, gapeGap: [10, 14], shore: 2, spitAt: 0.5, spitR: 6, spitFly: 0.8, spitGap: [8, 11], spitPer: 1.5, spitT: 9, tailK: 0.75, tailLow: 0.25 };
   const rnd = (a) => a[0] + Math.random() * (a[1] - a[0]);
+  const JINK_P = 0.5;   // v0.8.19 使用者定：蜃與大小魔王貼身打完一下、還在等下一下時，這個機會退一步或往側邊挪一步（進退、左右搖擺）
   const TOOTH_TURN = 1.2, TOOTH_STEP = 0.36, TOOTH_GAP = 1.8, TOOTH_FRONT = 0.38, TOOTH_SENSE = 12, TIGER_SEE = 40, TIGER_ROAR_R = 6, TIGER_ROAR_GAP = 10;
   const GHOST_KEEP = 6, GHOST_HOVER = 9, GHOST_BURN = 3, GHOST_DASH = 2.5, GHOST_DASH_GAP = [8, 14], GHOST_DASH_STEP = 0.22, GHOST_SNUFF_R = 2;
 
@@ -59,6 +60,11 @@
     }
     // 野牛一乘二（v0.7.2 使用者定）：頭在 (x, y)，身子沿著走的方向拖一格，尾在 (x − bx, y − by)；橫著走身子橫、縱著走身子直
     hogRect(e, x, y) { const ax = x === undefined ? e.x : x, ay = y === undefined ? e.y : y; return [[ax, ay], [ax + 1, ay], [ax, ay + 1], [ax + 1, ay + 1]]; }   // 封豨的四格
+    jink(e, cx, cy, p, ok) {   // 從身子中間 (cx, cy) 看人在哪：往後退一步或往兩側挪一步（隨機先試哪個）；ok(nx, ny) 那一步走不走得；回傳走了沒有
+      const ax = Math.sign(cx - p.x), ay = Math.sign(cy - p.y), opts = [[ax, ay], [-ay, ax], [ay, -ax]].filter(([dx, dy]) => dx || dy).sort(() => Math.random() - 0.5);
+      for (const [dx, dy] of opts) if (ok(e.x + dx, e.y + dy)) { e.x += dx; e.y += dy; return true; }
+      return false;
+    }
     rectDist(e, x, y) { if (e.type === '修蛇') return e.under ? Infinity : Math.min(...this.cellsOf(e).map(([cx, cy]) => U.cheb(cx, cy, x, y))); return e.type === '豨' ? Math.max(Math.max(e.x - x, 0, x - e.x - 1), Math.max(e.y - y, 0, y - e.y - 1)) : U.cheb(e.x, e.y, x, y); }   // 到身子最近一格的距離（修蛇：頭與尾；潛著打不到）
     tail(e) { return e.type === '牛' ? [e.x - (e.bx === undefined ? 1 : e.bx), e.y - (e.by || 0)] : null; }
     cellsOf(e) { if (e.type === '豨') return this.hogRect(e); if (e.type === '修蛇') return [[e.x, e.y]].concat(e.tail || []); const t = this.tail(e); return t ? [[e.x, e.y], t] : [[e.x, e.y]]; }
@@ -316,7 +322,11 @@
         e.chargeCD = HOG.chargeGap[0] + Math.random() * (HOG.chargeGap[1] - HOG.chargeGap[0]); e.moveT = 0.15; if (g.hogWind) g.hogWind(e); return;
       }
       if (!(e.quakeCD > 0) && d <= 6) { e.state = 'root'; e.rootT = HOG.rootT; e.quakeCD = HOG.quakeGap[0] + Math.random() * (HOG.quakeGap[1] - HOG.quakeGap[0]); e.moveT = 0.15; return; }
-      if (d <= 1) { if (!(e.atk > 0) && g.bossHit) { g.bossHit(e, HOG.melee, '力', '撞'); e.atk = HOG.meleeGap; } e.moveT = 0.4; return; }
+      if (d <= 1) {
+        if (!(e.atk > 0) && g.bossHit) { g.bossHit(e, HOG.melee, '力', '撞'); e.atk = HOG.meleeGap; e.moveT = 0.4; return; }
+        if (Math.random() < JINK_P && this.jink(e, e.x + 0.5, e.y + 0.5, p, (x, y) => this.hogFits(e, x, y) && (!den || U.dist(x + 1, y + 1, den.x, den.y) <= HOG.leash))) { e.moveT = HOG.step; return; }   // 撞完一下退開或橫挪（v0.8.19）
+        e.moveT = 0.4; return;
+      }
       e.moveT = HOG.step;
       if (!this.hogToward(e, p.x + 0.5, p.y + 0.5, false)) { const sx = Math.sign(p.x - e.x), sy = Math.sign(p.y - e.y); if (!this.hogWall(e, g, sx, sy)) this.hogWall(e, g, sx, 0) || this.hogWall(e, g, 0, sy); }
     }
@@ -394,7 +404,11 @@
       if (p.sailing && reach <= 1 && !(e.coilCD > 0)) { e.state = 'coil'; e.coilLeft = SNAKE.coil; e.coilAcc = 0; e.moveT = 0.2; if (g.snakeCoilStart) g.snakeCoilStart(e); return; }   // 長蛇纏舟
       if (!(e.gapeCD > 0) && d >= 1 && d <= SNAKE.gapeR) { e.state = 'gape'; e.gapeLeft = SNAKE.gapeT; e.gdx = Math.sign(p.x - e.x); e.gdy = Math.sign(p.y - e.y); e.moveT = 0.2; if (g.snakeGapeWind) g.snakeGapeWind(e); return; }   // 吞象：方向這時定下
       if (frac <= SNAKE.spitAt && !(e.spitCD > 0) && !e.spit && d <= SNAKE.spitR) { e.spit = { x: p.x, y: p.y, t: SNAKE.spitFly }; e.spitCD = rnd(SNAKE.spitGap); if (g.snakeSpitOut) g.snakeSpitOut(e); }   // 毒涎（命剩一半起）
-      if (reach <= 1) { if (!(e.atk > 0) && g.bossHit) { g.bossHit(e, SNAKE.bite, '力', '咬'); e.atk = SNAKE.biteGap; } e.moveT = 0.4; return; }
+      if (reach <= 1) {
+        if (!(e.atk > 0) && g.bossHit) { g.bossHit(e, SNAKE.bite, '力', '咬'); e.atk = SNAKE.biteGap; e.moveT = 0.4; return; }
+        if (Math.random() < JINK_P) { const ax = Math.sign(e.x - p.x), ay = Math.sign(e.y - p.y), side = Math.random() < 0.5 ? [-ay, ax] : [ay, -ax], [dx, dy] = Math.random() < 0.5 ? [ax, ay] : side; if ((dx || dy) && this.snakeStep(e, g, p, e.x + dx * 3, e.y + dy * 3, false)) { e.moveT = SNAKE.step; return; } }   // 咬完一下游開或橫擺（v0.8.19）
+        e.moveT = 0.4; return;
+      }
       e.moveT = SNAKE.step; this.snakeStep(e, g, p, p.x, p.y, false);
     }
 
@@ -535,13 +549,14 @@
           if (atSea && warded && dShip <= 3) { e.moveT = 0.5; this.stepTo(e, p.x, p.y, true, night); if (!e.warned) { e.warned = true; g.message('船頭的' + g.shipSkullName() + '鎮著，蜃不敢近。'); } }
           else if (atSea && !warded && dShip <= 1) {
             if (e.atk <= 0) { e.atk = 2.5; if (p.sailing) g.ramShip(e); else g.hit(e, DB['蜃'].atk); }
+            else if (Math.random() < JINK_P) { const ship = p.sailing ? g.shipCells() : []; this.jink(e, e.x, e.y, p, (x, y) => this.canStand('蜃', x, y, night) && !this.beastAt(x, y, e) && !(x === p.x && y === p.y) && !ship.some(([sx, sy]) => sx === x && sy === y)); }   // 撞完一下不乾等：退開或繞著船挪（v0.8.19）
             e.moveT = 0.6;
           } else if (atSea && d <= 14) { e.moveT = 0.4; this.stepTo(e, p.x, p.y, false, night); }
           else { e.moveT = 1 + Math.random() * 1.5; this.wander(e, night, null); }
           continue;
         }
         if (e.type === '齒') {     // 鑿齒：貼著時人在盾前才撞得到，在身側背後就等牠轉過身來；十二格內追過來
-          if (d <= 1 && !sheltered) { if (this.inFront(e, p.x, p.y) && e.atk <= 0) { g.hit(e, DB['齒'].atk); e.atk = TOOTH_GAP; } e.moveT = 0.3; }
+          if (d <= 1 && !sheltered) { if (this.inFront(e, p.x, p.y) && e.atk <= 0) { g.hit(e, DB['齒'].atk); e.atk = TOOTH_GAP; } else if (e.atk > 0 && Math.random() < JINK_P * 0.5 && this.jink(e, e.x, e.y, p, (x, y) => this.canStand('齒', x, y, night) && this.climbOk(e, x, y) && !this.beastAt(x, y, e) && !(x === p.x && y === p.y))) { e.moveT = TOOTH_STEP; return; } e.moveT = 0.3; }
           else if (d <= this.sense(e, p, TOOTH_SENSE) && !sheltered) { e.moveT = TOOTH_STEP; const ox = e.x, oy = e.y; if (this.stepTo(e, p.x, p.y, false, night)) this.faceTo(e, e.x + (e.x - ox), e.y + (e.y - oy)); }
           else { e.moveT = 1 + Math.random() * 1.5; if (Math.random() < 0.5) this.wander(e, night, null); }
           continue;

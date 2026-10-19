@@ -29,7 +29,8 @@ const result = await page.evaluate(async () => {
   const press = (code, ms) => { window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); return sleep(ms || 30).then(() => window.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true }))); };
   const face = (dx, dy) => { p.fx = dx; p.fy = dy; };
   const T = () => ({ x: p.x + p.fx, y: p.y + p.fy });
-  const hold = (n) => { const ti = p.tools.findIndex(s => s.n === n); if (ti >= 0) { p.tool = ti; return true; } const i = p.bag.findIndex(s => s.n === n); p.sel = i < 0 ? 0 : i; return i >= 0; };
+  const hold = (n) => { if (g.isShip(n)) { p.holdSel = (p.hold || []).findIndex(s => s.n === n); g.holdSig = ''; return p.holdSel >= 0; }   // v0.8.19 船在船艙
+    const ti = p.tools.findIndex(s => s.n === n); if (ti >= 0) { p.tool = ti; return true; } const i = p.bag.findIndex(s => s.n === n); p.sel = i < 0 ? 0 : i; return i >= 0; };
   const tool = (n) => p.tools.find(s => s.n === n);
   const unarm = () => { p.tool = -1; };
   const bag = () => p.bag.map(s => s.n + '×' + s.c + (s.dur !== undefined ? '(' + s.dur + ')' : '')).join(',');
@@ -743,7 +744,7 @@ const result = await page.evaluate(async () => {
   calm();   // 真時間裡夜裡的魄會把人吸到神志不清，手腳不聽使喚就取不了水
   g.addItem('沙', 3); face(0, 1); w.set(T().x, T().y, '灶'); w.addFuel(T().x, T().y, 300); g.pressPlace(); g.stoveCook('沙'); g.closeStove();
   ok('three sand on a lit stove make two bottles', g.count('玻璃瓶') === 2 && g.count('沙') === 0, bag());
-  face(1, 0); w.set(T().x, T().y, '水'); hold('玻璃瓶'); g.pressGather();
+  face(1, 0); w.set(T().x, T().y, '水'); g.ents.list = g.ents.list.filter(e => !(e.x === T().x && e.y === T().y)); hold('玻璃瓶'); g.pressGather();   // 隨機刷出來的生靈若剛好站在面前，先挪開
   ok('empty bottle takes seawater', g.count('海水瓶') === 1 && g.count('玻璃瓶') === 1, [g.count('海水瓶'), g.count('玻璃瓶'), g.msgText, !!g.action, g.canAct(), (g.ents.at(T().x, T().y) || {}).type, w.get(T().x, T().y), g.held() && g.held().n]);
   face(0, 1); g.pressPlace(); g.stoveCook('海水瓶'); g.closeStove();
   ok('seawater distils on the stove', g.count('淡水瓶') === 1 && g.count('海水瓶') === 0);
@@ -849,10 +850,10 @@ const result = await page.evaluate(async () => {
     hold('狼首骨'); g.pressPlace(); g.pressPlace(); g.pressPlace(); const n5 = rec.skulls.length; g.pressPlace();
     ok('a 方舟 holds five skulls, a sixth is refused', n5 === 5 && rec.skulls.length === 5 && g.count('狼首骨') === 1, [n5, rec.skulls.length, g.msgText]);
     g.removeItem('狼首骨', 9);
-    rec.hp = 100; g.addItem('木板', 1); hold('木板'); g.pressPlace();
-    ok('the first repair costs one plank and restores a quarter (105)', rec.hp === 205 && rec.repairs === 1 && g.count('木板') === 0, rec.hp);
-    g.addItem('木板', 1); hold('木板'); g.pressPlace(); const hp1 = rec.hp; g.addItem('木板', 1); hold('木板'); g.pressPlace();
-    ok('the second repair costs two planks', hp1 === 205 && rec.hp === 310 && rec.repairs === 2 && g.count('木板') === 0, [hp1, rec.hp, g.msgText]);
+    g.removeItem('鐵', 99); rec.hp = 100; g.addItem('木板', 3); g.addItem('鐵', 2); hold('木板'); g.pressPlace();
+    ok('v0.8.19: the first mend of a 方舟 (plank in hand, F on it) takes 3 planks and 2 iron and brings it to 85% (357)', rec.hp === 357 && rec.repairs === 1 && g.count('木板') === 0 && g.count('鐵') === 0, [rec.hp, g.msgText]);
+    rec.hp = 100; g.addItem('木板', 6); hold('木板'); g.pressPlace(); const hp1 = rec.hp; g.addItem('鐵', 6); hold('木板'); g.pressPlace();
+    ok('v0.8.19: the second takes 6 planks and 6 iron — without the iron it is refused', hp1 === 100 && rec.hp === 357 && rec.repairs === 2 && g.count('木板') === 0 && g.count('鐵') === 0, [hp1, rec.hp, g.msgText]);
     rec.hp = 175; p.cour = g.levelAt(8);
     g.pressGather(); await sleep(250);
     ok('below level 31 boarding first asks whether to put to sea, in the name of the fearless', !hidden('seaask') && g.paused && !p.sailing && document.querySelector('#seaask h2').textContent.indexOf('敬勇者之無畏') >= 0 && document.getElementById('seaask-text').textContent.indexOf('神兵') >= 0);
@@ -881,9 +882,9 @@ const result = await page.evaluate(async () => {
     g.ents.list = g.ents.list.filter(e => !(e.x === X && e.y === Y)); w.set(X, Y, '草'); p.moveT = 0; const stepped = g.tryStep(-1, 0);
     ok('reaching land ends the swim', stepped && !p.swimming && w.info(p.x, p.y).kind !== 'water', [stepped, p.x, p.y, w.get(p.x, p.y)]);
     const keep = JSON.parse(JSON.stringify({ bag: p.bag, tools: p.tools, cour: p.cour }));
-    p.x = p.rx = X + 2; p.y = p.ry = Y; p.swimming = true; p.swimT = 0.3; await until(() => p.dead, 4000);
+    const hpDrown = [p.hp, p.food, p.warm, p.sta, p.poisonT, JSON.stringify(p.lastHit)]; p.x = p.rx = X + 2; p.y = p.ry = Y; p.swimming = true; p.swimT = 0.3; await until(() => p.dead, 4000);
     const dtx = document.getElementById('dead-text').textContent;
-    ok('not reaching land in time drowns you', p.dead && dtx.indexOf('溺死') >= 0, dtx.slice(0, 40));
+    ok('not reaching land in time drowns you', p.dead && dtx.indexOf('溺死') >= 0, [dtx.slice(0, 40), hpDrown]);
     await press('Enter', 20); await until(() => !p.dead, 3000);
     for (const [k] of [...w.bags]) { const [bx, by] = k.split(',').map(Number); w.set(bx, by, '白'); }
     p.bag = keep.bag; p.tools = keep.tools; p.tool = -1; p.cour = keep.cour; g.barSig = '';
@@ -2288,15 +2289,17 @@ const result = await page.evaluate(async () => {
     p.azure = false; const d0 = g.ironDrain() / (1 + 0.08 * g.ironCount() / 3), m0 = g.dmgMult(); let st0 = p.sta = 80; g.updateStats(1); const f0 = st0 - p.sta;
     p.azure = true; const d1 = g.ironDrain() / (1 + 0.08 * g.ironCount() / 3), m1 = g.dmgMult(); st0 = p.sta = 80; g.updateStats(1); const f1 = st0 - p.sta;
     ok('v0.8.3: with 水性 the swimming penalties are halved — drains ×1.5 not ×2, weapons ×0.875 not ×0.75, strength falls half as fast', Math.abs(d0 - 2) < 1e-6 && Math.abs(d1 - 1.5) < 1e-6 && Math.abs(m1 / m0 - 0.875 / 0.75) < 1e-6 && f1 < f0 && Math.abs(f0 - f1 - 0.25) < 0.05, [d0, d1, m1 / m0, f0, f1]);
-    // 船：一艘一欄，孤帆兩格、方舟五格，不疊
-    p.bag = []; g.addItem('孤帆', 2); g.addItem('方舟', 1);
-    ok('v0.8.3: ships never stack — two 孤帆 are two entries; the bag counts two slots each and five for a 方舟', p.bag.filter(s => s.n === '孤帆').length === 2 && p.bag.every(s => s.c === 1) && g.bagUsed() === 9, [p.bag.map(s => s.n + s.c), g.bagUsed()]);
-    g.barSig = ''; g.buildBag(); const wide = [...document.querySelectorAll('#bagbar .slot.wide')], one = document.querySelector('#bagbar .slot:not(.wide)');
-    ok('v0.8.3: in the bag a 孤帆 is one slot two cells wide, a 方舟 five cells wide, and the empty cells shrink to match', wide.length === 3 && Math.abs(wide.find(e => /方舟/.test(e.textContent)).getBoundingClientRect().width - (5 * 43 + 4 * 5)) < 2 && Math.abs(wide.find(e => /孤帆/.test(e.textContent)).getBoundingClientRect().width - (2 * 43 + 5)) < 2 && document.querySelectorAll('#bagbar .slot.empty').length === g.slots() - 9, [wide.map(e => Math.round(e.getBoundingClientRect().width)), document.querySelectorAll('#bagbar .slot.empty').length]);
-    while (g.bagUsed() < g.slots() - 1) g.addItem(['石', '木', '草', '土', '沙', '棉', '麻', '竹', '花', '煤', '鐵', '磚', '石子', '果', '魚', '肉', '木板', '麻布', '鐵礦', '精煤', '鎢鋼', '玻璃瓶', '燈', '門', '窗', '床', '偶'][p.bag.length % 27], 1);
-    ok('v0.8.3: with one cell left a 孤帆 does not fit', g.bagUsed() === g.slots() - 1 && !g.canAdd('孤帆', 1) && g.addItem('孤帆', 1) === 1 && g.canAdd('石', 1));
+    // v0.8.19 船艙：船不佔囊，最多帶三艘
+    p.bag = []; p.hold = []; p.holdSel = -1; g.addItem('孤帆', 2); g.addItem('方舟', 1);
+    ok('v0.8.19: ships go into the hold, not the bag — two 孤帆 and a 方舟 are three entries there and the bag stays empty', p.hold.length === 3 && p.bag.length === 0 && g.bagUsed() === 0 && g.count('孤帆') === 2 && g.count('方舟') === 1, [p.hold.map(s => s.n), g.bagUsed()]);
+    ok('v0.8.19: the hold takes three at most — a fourth is refused', !g.canAdd('孤帆', 1) && g.addItem('孤帆', 1) === 1 && p.hold.length === 3);
+    g.holdSig = ''; g.buildHold(); const hrows = document.querySelectorAll('#hold .hrow');
+    ok('v0.8.19: the hold panel (bottom right) lists each ship with its hp, skulls and repairs', !document.getElementById('hold').classList.contains('hidden') && hrows.length === 3 && /命 120\/120/.test(hrows[0].textContent) && /船頭空著/.test(hrows[0].textContent) && /修 0\/4/.test(hrows[0].textContent) && /修 0\/3/.test(hrows[2].textContent) && /船艙 3\/3/.test(document.getElementById('hold').textContent), document.getElementById('hold').textContent);
+    hrows[2].dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); const clicked = p.holdSel;
+    await press('KeyB', 20); const b1 = p.holdSel; await press('KeyB', 20); const b2 = p.holdSel;
+    ok('v0.8.19: clicking a row selects that ship; B steps through them (and back to none)', clicked === 2 && b1 === -1 && b2 === 0, [clicked, b1, b2]);
     // 落水放船下水：一般撐四息，一動就重來，一回最多三艘
-    p.bag = []; g.addItem('孤帆', 1); g.addItem('方舟', 1); hold('孤帆'); p.swimShips = 0; p.deploy = null; g.pressPlace();
+    p.bag = []; p.hold = []; g.addItem('孤帆', 1); g.addItem('方舟', 1); hold('孤帆'); p.swimShips = 0; p.deploy = null; g.pressPlace();
     ok('v0.8.3: swimming with a 孤帆 in hand, F starts setting it down — four breaths on normal', !!p.deploy && p.deploy.n === '孤帆' && Math.abs(p.deploy.t - 4) < 1e-6 && /撐住孤帆/.test(g.msgText), p.deploy);
     p.x += 1; g.tickDeploy(0.1); ok('v0.8.3: moving lets the hull drift off — start over', !p.deploy && /重新撐/.test(g.msgText)); p.x -= 1; p.rx = p.x;
     hold('孤帆'); g.pressPlace(); g.tickDeploy(4.01);
@@ -2311,7 +2314,7 @@ const result = await page.evaluate(async () => {
       p.swimming = false; p.swimT = 0; p.deploy = null; p.sailing = false; p.ship = null; p.swimShips = 0; g.keys.clear(); p.moveT = 0;
       const clearShips = () => { for (const k of [...w.ships.keys()]) { const rr = w.ships.get(k); if (rr.cells.some(([x, y]) => Math.abs(x - X) <= 9 && Math.abs(y - Y) <= 9)) w.removeShip(k); } };
       const sea = (t) => { clearShips(); for (let dx = -7; dx <= 7; dx++) for (let dy = -8; dy <= 7; dy++) w.set(X + dx, Y + dy, dy <= -1 ? t : '草'); g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, X, Y) > 10); };
-      p.x = p.rx = X; p.y = p.ry = Y; p.bag = []; g.addItem('孤帆', 1); g.addItem('方舟', 1); p.cour = g.levelAt(31);
+      p.x = p.rx = X; p.y = p.ry = Y; p.bag = []; keep.hold = p.hold; p.hold = []; g.addItem('孤帆', 1); g.addItem('方舟', 1); p.cour = g.levelAt(31);
       sea('淼'); const ships0 = w.ships.size; w.set(X - 1, Y - 3, '石'); face(0, -1); hold('孤帆'); g.pressPlace();
       ok('v0.8.17: one rock anywhere in the 3×3 in front — even off the hull — and the ship will not go down', w.ships.size === ships0 && g.count('孤帆') === 1 && /三乘三/.test(g.msgText), g.msgText);
       w.set(X - 1, Y - 3, '淼'); g.pressPlace(); const r1 = w.shipAt(X, Y - 1);
@@ -2334,17 +2337,19 @@ const result = await page.evaluate(async () => {
       ok('v0.8.17: on land the number keys no longer pick bag slots (nor move anything)', p.sel === 0 && !p.sailing && p.y === Y && w.shipAt(X, Y - 2) === r2);
       // v0.8.18 F 收船：岸上面向它按 F 收回（命、首骨跟著）；船上碰到岸按 F 連人帶船收回；茫茫海上收不回
       r2.hp = 77; r2.skulls = [['狼首骨', w.time + 5 * DAY]]; face(0, -1); g.pressPlace();
-      const stowed = p.bag.find(x => x.n === '孤帆');
-      ok('v0.8.18: facing the parked ship, F takes it back into the bag with its hp and skulls; the water is water again', !w.shipAt(X, Y - 1) && w.get(X, Y - 1) === '淼' && !!stowed && stowed.ship && stowed.ship.hp === 77 && stowed.ship.skulls.length === 1 && /收回/.test(g.msgText), [stowed && JSON.stringify(stowed.ship), g.msgText]);
-      g.barSig = ''; g.buildBag();
-      ok('v0.8.18: in the bag the ship shows its own hp (77/120) and the bag cells carry no number keys', /命 77\/120/.test(document.getElementById('bagbar').textContent) && !document.querySelector('#bagbar .slot .num'), document.getElementById('bagbar').textContent.slice(0, 80));
+      ok('v0.8.19: F on a parked ship first asks 收船？', !hidden('takeask') && /收船/.test(document.querySelector('#takeask h2').textContent) && !!w.shipAt(X, Y - 1));
+      takeYes();
+      const stowed = p.hold.find(x => x.n === '孤帆');
+      ok('v0.8.18: facing the parked ship, F takes it back (into the hold, v0.8.19) with its hp and skulls; the water is water again', !w.shipAt(X, Y - 1) && w.get(X, Y - 1) === '淼' && !!stowed && stowed.ship && stowed.ship.hp === 77 && stowed.ship.skulls.length === 1 && /收回/.test(g.msgText), [stowed && JSON.stringify(stowed.ship), g.msgText]);
+      g.barSig = ''; g.buildBag(); g.holdSig = ''; g.buildHold();
+      ok('v0.8.19: the hold shows the ship\'s own hp (77/120) and skulls; the bag cells carry no number keys', /命 77\/120/.test(document.getElementById('hold').textContent) && /骨 狼/.test(document.getElementById('hold').textContent) && !document.querySelector('#bagbar .slot .num'), document.getElementById('bagbar').textContent.slice(0, 80));
       hold('孤帆'); g.pressPlace(); const r4 = w.shipAt(X, Y - 1);
       ok('v0.8.18: F again puts the same ship back on the water — hp and skulls as they were', !!r4 && r4.hp === 77 && r4.skulls.length === 1 && g.count('孤帆') === 0, r4 && [r4.hp, r4.skulls.length]);
       g.tryStep(0, -1); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0;
       g.pressPlace();
       ok('v0.8.18: out on open water F cannot stow the ship — it must touch the shore', p.sailing && !!p.ship && g.count('孤帆') === 0 && /茫茫海上/.test(g.msgText), g.msgText);
       g.shipStep(0, 1); p.moveT = 0; g.shipStep(0, 1); p.moveT = 0; g.shipStep(0, 1); p.moveT = 0;
-      g.pressPlace();
+      g.pressPlace(); takeYes();
       ok('v0.8.18: back against the shore, F aboard stows the ship and sets you on the nearest land (straight ahead, not a corner)', !p.sailing && !p.ship && g.count('孤帆') === 1 && p.x === X && p.y === Y && !w.shipAt(X, Y - 1), [p.x - X, p.y - Y, w.get(p.x, p.y)]);
       p.x = p.rx = X; p.y = p.ry = Y;
       // 方舟：面朝西，三乘三正好蓋滿面前的三乘三；甲板九格都走得到
@@ -2360,6 +2365,54 @@ const result = await page.evaluate(async () => {
       ok('v0.8.18: an old save aboard a 方舟 (no hull position) stands you on its left-middle tile of a 3×3', g.shipCells().length === 9 && p.ship.x0 === p.x && p.ship.y0 === p.y - 1 && g.onDeck(p.x + 2, p.y + 1));
       p.ship = ps; const j0 = [p.ship.x0, p.ship.y0]; g.jumpTo(p.x, p.y - 2);
       ok('v0.8.17: sent back out of a boss ground, the ship comes along with you', p.ship.x0 === j0[0] && p.ship.y0 === j0[1] - 2 && g.onDeck(p.x, p.y));
+      // v0.8.19 共邊、船艙滿、修船、深水、7/8/9
+      p.sailing = false; p.ship = null; p.hold = []; p.holdSel = -1; sea('淼'); p.x = p.rx = X; p.y = p.ry = Y; g.addItem('孤帆', 1); face(0, -1); hold('孤帆'); g.pressPlace();
+      const r6 = w.shipAt(X, Y - 1); p.x = p.rx = X - 1; p.y = p.ry = Y;
+      ok('v0.8.19: you cannot step onto a ship across a corner', !g.tryStep(1, -1) && !p.sailing && /斜著/.test(g.msgText), g.msgText);
+      p.x = p.rx = X; face(1, -1); g.pressGather(); await sleep(50);
+      ok('v0.8.19: nor board it with E while facing it across a corner', !p.sailing && !!w.shipAt(X + 1, Y - 1));
+      face(0, -1); g.pressGather(); await sleep(250); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0;
+      w.set(X + 2, Y - 2, '草'); g.pressPlace();
+      ok('v0.8.19: land only at a corner of the hull is not a shore — F aboard cannot stow', p.sailing && g.landBeside(g.shipCells()).length === 0 && /茫茫海上/.test(g.msgText), [g.shipCells().join(';'), g.msgText]);
+      w.set(X + 2, Y - 2, '淼');
+      p.moveT = 0; g.shipStep(0, 1); p.moveT = 0; g.shipStep(0, 1); p.moveT = 0;
+      ok('v0.8.19: aboard and touching the shore by an edge — you cannot walk off across a corner', !g.tryStep(-1, 1) && p.sailing, [p.x - X, p.y - Y]);
+      g.addItem('方舟', 1); g.addItem('孤帆', 1); g.addItem('孤帆', 1); g.pressPlace();
+      ok('v0.8.19: with three ships already in the hold, F aboard says the hold is full and keeps sailing', p.sailing && /船艙滿了/.test(g.msgText) && hidden('takeask'), g.msgText);
+      p.hold = [];
+      // 修船：孤帆四次、方舟三次
+      const fx0 = g.diff; g.diff = XIEYI.DIFF.normal; p.ship.hp = 30; p.ship.repairs = 0; trim([]); g.addItem('木板', 30); g.addItem('鐵', 20); g.addItem('鎢鋼', 3);
+      document.getElementById('craft').classList.remove('hidden'); g.buildCraft(); const fixRow = document.querySelector('#craft-list .recipe.shipfix');
+      ok('v0.8.19: aboard, the craft panel (C) starts with a row to mend this ship', !!fixRow && /修孤帆/.test(fixRow.textContent) && /木板/.test(fixRow.textContent), fixRow && fixRow.textContent);
+      fixRow.querySelector('button').click(); document.getElementById('craft').classList.add('hidden');
+      ok('v0.8.19: the first mend of a 孤帆 takes two planks and brings it to 90% (108/120)', p.ship.hp === 108 && p.ship.repairs === 1 && g.count('木板') === 28, [p.ship.hp, p.ship.repairs, g.count('木板')]);
+      g.repairShip(p.ship); ok('v0.8.19: above 90% there is nothing to mend', p.ship.repairs === 1 && /用不著修/.test(g.msgText));
+      const mats = []; for (let k = 2; k <= 4; k++) { p.ship.hp = 20; const b0 = g.count('木板'), i0 = g.count('鐵'), t0 = g.count('鎢鋼'); g.repairShip(p.ship); mats.push([b0 - g.count('木板'), i0 - g.count('鐵'), t0 - g.count('鎢鋼')].join('/')); }
+      p.ship.hp = 20; g.repairShip(p.ship);
+      ok('v0.8.19: mends two to four take 4 planks + 1 iron, 5 + 3, 7 + 5 + 1 tungsten; a fifth is refused', mats.join(' ') === '4/1/0 5/3/0 7/5/1' && p.ship.hp === 20 && /修不了了/.test(g.msgText), [mats, g.msgText]);
+      g.addItem('木板', 30); g.addItem('鐵', 20); g.addItem('鎢鋼', 2);
+      g.diff = XIEYI.DIFF.hard; const arc = { kind: '方舟', hp: 50, skulls: [], repairs: 0 }; g.repairShip(arc); const a1 = [arc.hp, arc.repairs];
+      g.diff = XIEYI.DIFF.normal; arc.hp = 50; g.repairShip(arc); const a2 = [arc.hp, arc.repairs]; arc.hp = 50; g.repairShip(arc); arc.hp = 50; g.repairShip(arc);
+      ok('v0.8.19: a 方舟 mends to 70% on hard (294) and 85% on normal (357), three times at most', a1[0] === 294 && a1[1] === 1 && a2[0] === 357 && a2[1] === 2 && arc.repairs === 3 && arc.hp === 50 && /修不了了/.test(g.msgText), [a1, a2, arc.repairs]);
+      g.diff = fx0;
+      // 深水快一點八倍、海裡有蜃就不快
+      p.moveT = 0; g.shipStep(0, -1); const fast = p.stepDur; p.moveT = 0; const sm = g.ents.add('蜃', X + 6, Y - 6, { moveT: 99, atk: 99, fogT: 999 }); g.shipStep(0, -1); const slow = p.stepDur; p.moveT = 0; g.ents.remove(sm);
+      ok('v0.8.19: on deep water with no 蜃 about, the ship sails 1.8× as fast', Math.abs(fast - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(slow - 0.14 / g.ironSpeed()) < 1e-6, [fast, slow]);
+      // 7、8、9：各拿一件神兵
+      const tk = p.tools; p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; g.addItem('九閽鳴雷', 1); g.addItem('燭龍焚溟', 1);
+      await press('Digit7', 20); const k7 = g.activeTool() && g.activeTool().n; await press('Digit8', 20); const k8 = g.activeTool() && g.activeTool().n; await press('Digit9', 20);
+      ok('v0.8.19: 7 takes out 九閽鳴雷, 8 燭龍焚溟; 9 says the third is not made yet', k7 === '九閽鳴雷' && k8 === '燭龍焚溟' && /第三件/.test(g.msgText), [k7, k8, g.msgText]);
+      p.tools = tk; p.tool = -1; g.removeItem('九閽鳴雷', 9); g.removeItem('燭龍焚溟', 9);
+      // 走位：打完一下，退開或橫挪
+      const rnd0 = Math.random; Math.random = () => 0.1;
+      const sh = g.ents.add('蜃', p.x, p.y - 4, { moveT: 0, atk: 1, fogT: 999 }); const shipC = g.shipCells(); sh.y = sh.ry = Math.min(...shipC.map(c => c[1])) - 1; sh.x = sh.rx = shipC[0][0];
+      const s0 = [sh.x, sh.y]; g.ents.update(0.01, g); const s1 = [sh.x, sh.y];
+      Math.random = rnd0; g.ents.remove(sh);
+      ok('v0.8.19: a 蜃 beside the ship, waiting for its next ram, steps back or sideways instead of sitting still', (s1[0] !== s0[0] || s1[1] !== s0[1]) && !shipC.some(([x, y]) => x === s1[0] && y === s1[1]), [s0, s1]);
+      p.sailing = false; p.ship = null; p.hold = [];
+      // 漲潮淹了的沙洲：過得了船、放不得
+      { const bx = X - 3, by = Y - 3; w.set(bx, by, '灘'); const t0 = w.time; setDay(0.83);
+        ok('v0.8.19: a flooded sandbar lets a ship pass but not be set down', g.shipWater(bx, by) && !g.launchWater(bx, by)); w.time = t0; w.set(bx, by, '淼'); }
       // 落水撐船：你這格當船尾，船頭朝面前
       p.sailing = false; p.ship = null; sea('水'); p.x = p.rx = X; p.y = p.ry = Y - 1; p.swimming = true; p.swimT = 50; p.swimShips = 0; p.deploy = null;
       g.addItem('孤帆', 1); face(0, -1); hold('孤帆'); g.pressPlace(); g.tickDeploy(5);
@@ -2385,13 +2438,29 @@ const result = await page.evaluate(async () => {
         ok('v0.8.18: …and if you are aboard, the ship carries you along to the water', p.sailing && g.shipCells().every(([x, y]) => g.shipWater(x, y)) && g.onDeck(p.x, p.y) && (p.ship.x0 !== bx || p.ship.y0 !== by), [p.ship.x0 - bx, p.ship.y0 - by]);
         p.sailing = false; p.ship = null; w.time = t0;
       } else ok('v0.8.18: sandbar tide test (no sandbar found to test)', true);
-      p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.cour = keep.cour; p.bag = keep.bag; p.sel = keep.sel; g.keys.clear(); g.barSig = ''; g.buildBag();
+      { // v0.8.19 遠處指路：離龍淵兩百五十格內說一聲方位，大地圖畫一圈
+        const z = G.zones(g.seed).find(q => q.id === '青龍'); p.nestHints = {}; p.zones = Object.assign({}, p.zones); delete p.zones['青龍'];
+        p.x = p.rx = z.x - 240; p.y = p.ry = z.y; document.getElementById('toasts').innerHTML = ''; g.nestHints();
+        ok('v0.8.19: about 240 tiles out, a note says which way the 青龍\'s nest (龍淵) lies; once only', p.nestHints['青龍'] === 1 && /龍淵在東/.test(toasts()) && /青龍的巢穴/.test(toasts()), toasts().slice(0, 80));
+        document.getElementById('toasts').innerHTML = ''; g.nestHints(); ok('v0.8.19: …and it is not said again', !/龍淵/.test(toasts()));
+        g.renderer.drawBigMap(g, document.getElementById('bigmap')); const mv = g.renderer.mapView;
+        ok('v0.8.19: the big map widens to show the heard-of nest', mv.ox <= z.x - z.r && mv.ox + mv.N >= z.x + z.r, mv);
+      }
+      { // v0.8.19 封豨打完一下會退開或橫挪
+        const hx = X + 40, hy = Y + 40; for (let dx = -6; dx <= 6; dx++) for (let dy = -6; dy <= 6; dy++) w.set(hx + dx, hy + dy, '草');
+        p.x = p.rx = hx; p.y = p.ry = hy; const rnd0 = Math.random; Math.random = () => 0.1;
+        const hg = g.ents.add('豨', hx + 1, hy - 1, { hp: 2000, max: 2000, atk: 1, moveT: 0, state: 'chase', chargeCD: 99, quakeCD: 99, eatCD: 99, callCD: 99 });
+        const h0 = [hg.x, hg.y]; g.ents.hogAct(hg, g, p, false, false); const h1 = [hg.x, hg.y]; Math.random = rnd0; g.ents.remove(hg);
+        ok('v0.8.19: 封豨 right beside you, waiting for its next blow, backs off or slides sideways', (h1[0] !== h0[0] || h1[1] !== h0[1]) && g.ents.rectDist({ type: '豨', x: h1[0], y: h1[1] }, p.x, p.y) >= 1, [h0, h1]);
+        for (let dx = -6; dx <= 6; dx++) for (let dy = -6; dy <= 6; dy++) w.set(hx + dx, hy + dy, w.base(hx + dx, hy + dy));
+      }
+      p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.cour = keep.cour; p.bag = keep.bag; p.sel = keep.sel; p.hold = keep.hold || []; p.holdSel = -1; g.keys.clear(); g.barSig = ''; g.buildBag();
     }
     // 舊存檔：疊著的船拆成一艘一欄，散的油脂裝進麻布包
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    const old = JSON.parse(JSON.stringify(sv)); old.player.bag = [{ n: '孤帆', c: 3 }, { n: '油脂', c: 10 }, { n: '木', c: 5 }]; old.player.swimming = false; old.player.sailing = false;
+    const old = JSON.parse(JSON.stringify(sv)); old.player.bag = [{ n: '孤帆', c: 3 }, { n: '油脂', c: 10 }, { n: '木', c: 5 }]; delete old.player.hold; old.player.swimming = false; old.player.sailing = false;
     g.load(old);
-    ok('v0.8.3: an old save — a stack of three 孤帆 becomes three entries, ten loose fat go into two 麻布包 (8 + 2)', p.bag.filter(s => s.n === '孤帆').length === 3 && p.bag.filter(s => s.n === '麻布包').map(s => s.oil).sort((a, b) => b - a).join(',') === '8,2' && g.count('油脂') === 10 && !p.bag.some(s => s.n === '油脂'), p.bag.map(s => s.n + s.c + (s.oil !== undefined ? 'o' + s.oil : '')));
+    ok('v0.8.3: an old save — a stack of three 孤帆 becomes three ships (in the hold, v0.8.19), ten loose fat go into two 麻布包 (8 + 2)', p.hold.filter(s => s.n === '孤帆').length === 3 && !p.bag.some(s => s.n === '孤帆') && p.bag.filter(s => s.n === '麻布包').map(s => s.oil).sort((a, b) => b - a).join(',') === '8,2' && g.count('油脂') === 10 && !p.bag.some(s => s.n === '油脂'), p.bag.map(s => s.n + s.c + (s.oil !== undefined ? 'o' + s.oil : '')));
     { // v0.8.18 舊存檔：停著的方舟原本二乘三，讀進來照三乘三重停；附近停不下的收進囊
       const X = g.spawn.x + 320, Y = g.spawn.y + 320; g.save(); const sv3 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const o3 = JSON.parse(JSON.stringify(sv3)); o3.world.ships = o3.world.ships || {};
