@@ -1824,7 +1824,7 @@ const result = await page.evaluate(async () => {
     reset();
     // 測試格（這裡把這一局暫時當成測試格；第六到八格開出來的在起始頁那段測）
     { const kb = p.bag, kt = p.tools, ktool = p.tool, kk = p.testKit; p.bag = []; p.tools = []; p.tool = -1; p.testKit = false; g.test = true; g.testKit();
-      ok('v0.8.10 測試格: the pouches are full (32 + v0.8.14 的 30 = 62 in the bag, 14 tools), the god weapons are given (v0.8.25: all three), courage is ∞', g.slots() === 62 && g.toolSlots() === 14 && p.tools.some(s => s.n === '九閽鳴雷') && p.tools.some(s => s.n === '燭龍焚溟') && p.tools.some(s => s.n === '彤弓素矰') && p.testKit === 2 && g.level() === 99 && !!document.getElementById('testtag'));
+      ok('v0.8.10 測試格: the pouches are full (32 + v0.8.14 的 30 = 62 in the bag, 14 tools), the god weapons are given (v0.8.25: all three), courage is ∞', g.slots() === 62 && g.toolSlots() === 14 && p.tools.some(s => s.n === '九閽鳴雷') && p.tools.some(s => s.n === '燭龍焚溟') && p.tools.some(s => s.n === '青冥落羽') && p.testKit === 2 && g.level() === 99 && !!document.getElementById('testtag'));
       g.addItem('木', 3); g.addItem('木', 2); const wd = p.bag.filter(s => s.n === '木'); g.removeItem('木', 5);
       ok('v0.8.10 測試格: what you gather is ∞ (one stack) and using it takes none', g.count('木') === Infinity && wd.length === 1 && wd[0].inf && g.canAdd('木', 999));
       g.barSig = ''; g.buildBag(); ok('v0.8.10 測試格: the bag shows ∞', /∞/.test(document.getElementById('bagbar').textContent));
@@ -2520,9 +2520,9 @@ const result = await page.evaluate(async () => {
       // 7、8、9：各拿一件神兵
       const tk = p.tools; p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; g.addItem('九閽鳴雷', 1); g.addItem('燭龍焚溟', 1);
       await press('Digit7', 20); const k7 = g.activeTool() && g.activeTool().n; await press('Digit8', 20); const k8 = g.activeTool() && g.activeTool().n; await press('Digit9', 20); const m9 = g.msgText;
-      g.addItem('彤弓素矰', 1); await press('Digit9', 20); const k9 = g.activeTool() && g.activeTool().n;
-      ok('v0.8.19: 7 takes out 九閽鳴雷, 8 燭龍焚溟; v0.8.25: 9 takes out 彤弓素矰 (and says so when you have none)', k7 === '九閽鳴雷' && k8 === '燭龍焚溟' && /沒有「彤弓素矰」/.test(m9) && k9 === '彤弓素矰', [k7, k8, m9, k9]);
-      p.tools = tk; p.tool = -1; g.removeItem('九閽鳴雷', 9); g.removeItem('燭龍焚溟', 9); g.removeItem('彤弓素矰', 9);
+      g.addItem('青冥落羽', 1); await press('Digit9', 20); const k9 = g.activeTool() && g.activeTool().n;
+      ok('v0.8.19: 7 takes out 九閽鳴雷, 8 燭龍焚溟; v0.8.25: 9 takes out 青冥落羽 (and says so when you have none)', k7 === '九閽鳴雷' && k8 === '燭龍焚溟' && /沒有「青冥落羽」/.test(m9) && k9 === '青冥落羽', [k7, k8, m9, k9]);
+      p.tools = tk; p.tool = -1; g.removeItem('九閽鳴雷', 9); g.removeItem('燭龍焚溟', 9); g.removeItem('青冥落羽', 9);
       // 走位：打完一下，退開或橫挪
       const rnd0 = Math.random; Math.random = () => 0.1;
       const sh = g.ents.add('蜃', p.x, p.y - 4, { moveT: 0, atk: 1, fogT: 999 }); const shipC = g.shipCells(); sh.y = sh.ry = Math.min(...shipC.map(c => c[1])) - 1; sh.x = sh.rx = shipC[0][0];
@@ -3072,7 +3072,7 @@ const result = await page.evaluate(async () => {
     const r3 = g.save();
     ok('v0.8.25: when the browser will not take the save, a note says so once (space full: delete unused slots), not on every autosave; the next good save clears it', r1 === false && r2 === false && n1 - n0 === 1 && /空間滿了/.test(body) && r3 === true && g.saveBad === 0, [r1, r2, n1 - n0, body.slice(0, 40), r3, g.saveBad]); }
 
-  // ============ v0.8.25：畢方、對空神兵彤弓素矰、大風（大魔王）與大風卷、窒與亂 ============
+  // ============ v0.8.25：畢方、對空神兵青冥落羽、大風（大魔王）與大風卷、窒與亂 ============
   { const E = g.ents, DB = G.DB, keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, cour0 = p.cour, tk = p.tools, tl = p.tool, hpm = p.hpMax;
     const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
     const clear = (cx, cy, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) w.set(cx + i, cy + j, '土'); };
@@ -3095,13 +3095,13 @@ const result = await page.evaluate(async () => {
     p.hp = p.hpMax; g.removeItem('畢方羽', 99); g.kill(bd); const fe = g.count('畢方羽');
     ok('v0.8.25: slain, it leaves one or two 畢方羽 and its fires go out', (fe === 1 || fe === 2) && g.fires.length === 0 && p.codex['畢方'] >= 1, [fe, g.fires.length]);
     g.removeItem('畢方羽', 99);
-    // —— 彤弓素矰
-    const rc = G.RECIPES.find(r => r.out === '彤弓素矰');
-    ok('v0.8.25: the sky god weapon 彤弓素矰 is a 神兵 recipe — 畢方羽 6, 鎢鋼 3, 竹 6, 麻布 3, at 卅一重', !!rc && rc.cat === '神兵' && rc.need['畢方羽'] === 6 && rc.need['鎢鋼'] === 3 && rc.need['竹'] === 6 && rc.need['麻布'] === 3 && rc.level === 31, rc && rc.need);
-    p.cour = 99999; g.courSig = ''; p.tools = [{ n: '彤弓素矰', c: 1, dur: 199 }]; p.tool = 0; p.fx = 1; p.fy = 0;
-    const full = U.r4(g.godDmg('彤弓素矰') * g.dmgMult());
+    // —— 青冥落羽
+    const rc = G.RECIPES.find(r => r.out === '青冥落羽');
+    ok('v0.8.25: the sky god weapon 青冥落羽 is a 神兵 recipe — 畢方羽 6, 鎢鋼 3, 竹 6, 麻布 3, at 卅一重', !!rc && rc.cat === '神兵' && rc.need['畢方羽'] === 6 && rc.need['鎢鋼'] === 3 && rc.need['竹'] === 6 && rc.need['麻布'] === 3 && rc.level === 31, rc && rc.need);
+    p.cour = 99999; g.courSig = ''; p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; p.fx = 1; p.fy = 0;
+    const full = U.r4(g.godDmg('青冥落羽') * g.dmgMult());
     const hp1 = E.add('雕', p.x + 6, p.y, { mode: 'circle', moveT: 99, diveT: 99, cryT: 99 }); p.atkT = 0; const tg = g.skyTarget(), h0 = hp1.hp; g.pressGather(); const dSky = U.r4(h0 - hp1.hp);
-    ok('v0.8.25: E with 彤弓素矰 shoots the 蠱雕 circling six away — full 120 (by difficulty) — and the silk ties it down (繳)', tg === hp1 && Math.abs(dSky - full) < 0.01 && hp1.mode === 'tied' && hp1.tiedT === 2.5 && !!E.at(hp1.x, hp1.y), [dSky, full, hp1.mode]);
+    ok('v0.8.25: E with 青冥落羽 shoots the 蠱雕 circling six away — full 120 (by difficulty) — and the silk ties it down (繳)', tg === hp1 && Math.abs(dSky - full) < 0.01 && hp1.mode === 'tied' && hp1.tiedT === 2.5 && !!E.at(hp1.x, hp1.y), [dSky, full, hp1.mode]);
     hp1.mode = 'circle'; hp1.tiedT = 0; p.atkT = 0; g.pressGather();
     ok('v0.8.25: the same one cannot be tied again for ten breaths', hp1.mode === 'circle' && hp1.tieCD > 0, [hp1.mode, hp1.tieCD]);
     E.remove(hp1); const tg2 = E.add('虎', p.x + 4, p.y, { moveT: 99, calm: 99 }); p.atkT = 0; const t0 = tg2.hp; g.pressGather(); const dGround = U.r4(t0 - tg2.hp);
@@ -3117,8 +3117,8 @@ const result = await page.evaluate(async () => {
     ok('v0.8.25: in 青丘 the fight with 大風 starts; it is up in the sky; its life is 1600 by difficulty × 加成 × 陸海比', !!wd && wd.type === '大風' && wd.state === 'sky' && Math.abs(wd.max - U.r4(g.bigHp(1600) * g.buffK() * kW)) < 0.01, [wd && wd.max, kW]);
     Object.assign(wd, { x: p.x + 1, y: p.y, rx: p.x + 1, ry: p.y, moveT: 99, diveCD: 99, whirlCD: 99, galeCD: 99, sandCD: 99 });
     ok('v0.8.25: up in the sky it cannot be struck by hand nor by the 3-cell god weapons, even right overhead', !E.at(p.x + 1, p.y) && E.rectDist(wd, p.x, p.y) === Infinity && !E.beastAt(p.x + 1, p.y));
-    p.tools = [{ n: '彤弓素矰', c: 1, dur: 199 }]; p.tool = 0; wd.x = wd.rx = p.x + 6; p.atkT = 0; const w0 = wd.hp; g.pressGather();
-    ok('v0.8.25: 彤弓素矰 hits it in the sky in full and ties it down (繳) — then it can be struck by hand', Math.abs(w0 - wd.hp - full) < 0.01 && wd.state === 'tied' && E.at(wd.x, wd.y) === wd, [w0 - wd.hp, wd.state]);
+    p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; wd.x = wd.rx = p.x + 6; p.atkT = 0; const w0 = wd.hp; g.pressGather();
+    ok('v0.8.25: 青冥落羽 hits it in the sky in full and ties it down (繳) — then it can be struck by hand', Math.abs(w0 - wd.hp - full) < 0.01 && wd.state === 'tied' && E.at(wd.x, wd.y) === wd, [w0 - wd.hp, wd.state]);
     wd.state = 'perch'; wd.claws = 0; wd.x = wd.rx = p.x + 1; p.hp = p.hpMax; p.fearT = 0; p.chokeT = 0;
     g.windClaw(wd); const c1 = p.chokeT, f1 = p.fearT; g.windClaw(wd); const f2 = p.fearT; g.windClaw(wd); const f3 = p.fearT;
     ok('v0.8.25: 入木三分 — each claw chokes you (窒, 4 breaths); the second adds 懼 1.5, the third deep 懼 3', c1 === 4 && !f1 && f2 === 1.5 && f3 === 3 && wd.claws === 3, [c1, f1, f2, f3]);
@@ -3225,6 +3225,26 @@ const result = await page.evaluate(async () => {
       ok('v0.8.29: from the twenty-second level on, a new gate still gives courage (+6), while other non-kill sources give none', isle === 0 && Math.abs(U.r4(p.cour - c22) - 6) < 1e-3, [isle, U.r4(p.cour - c22), g.level()]);
       delete p.gates['n:test2']; delete p.gates['n:test3']; p.cour = c1; g.courSig = ''; }
     put2(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; }
+  // ============ v0.8.31 使用者定：對空神兵改名青冥落羽；三件神兵各有招牌特效 ============
+  { const tools0 = p.tools, tool0 = p.tool, cour0 = p.cour, ents0 = g.ents.list; p.cour = g.levelAt(31); g.ents.list = [];
+    const D = (dx, dy, t) => { const e = g.ents.add(t, p.x + dx, p.y + dy); if (e) e.hp = 99999; return e; };
+    p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; g.fx = []; const a1 = D(2, 0, '狼'), a2 = D(-1, 2, '豹');
+    g.hammerStrike([a1, a2].filter(Boolean)); const th = g.fx.find(f => f.type === 'thunder');
+    ok('v0.8.31: 九閽鳴雷 leaves its mark — a big 雷, thunder rings spreading three tiles out, a bolt to every beast it hit', !!th && th.r === 3 && th.tg.length === [a1, a2].filter(Boolean).length && th.dur >= 1, th && { r: th.r, tg: th.tg.length });
+    const keepT = []; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { keepT.push([p.x + dx, p.y + dy, w.get(p.x + dx, p.y + dy)]); w.set(p.x + dx, p.y + dy, dx >= 1 ? '水' : '草'); }
+    p.tools = [{ n: '燭龍焚溟', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; g.fx = []; g.ents.list = []; const b1 = D(2, 1, '蜃');
+    g.fireStrike([b1].filter(Boolean)); const sc = g.fx.find(f => f.type === 'scorch');
+    ok('v0.8.31: 燭龍焚溟 leaves molten scars running out three tiles; where they enter the water, they steam', !!sc && sc.marks.length === 8 && sc.marks.some(m => m.wet.some(Boolean)) && sc.marks.some(m => m.wet.slice(1).some(x => !x)) && sc.marks.every(m => Math.hypot(...m.pts[m.pts.length - 1]) <= 3.4), sc && sc.marks.map(m => m.wet.map(Number).join('')).join(' '));
+    p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; g.fx = []; g.ents.list = []; const c1 = D(4, 0, '鷹');
+    g.bowShot(c1); const fe = g.fx.find(f => f.type === 'feather'), ar = g.fx.find(f => f.type === 'shot' && f.arrow);
+    ok('v0.8.31: 青冥落羽 (renamed from 彤弓素矰) — a 青 arrow; once it lands, a ring of 青 light and feathers (羽) drifting down', g.heldTool() === '矰' && !!G.ITEMS['青冥落羽'] && !G.ITEMS['彤弓素矰'] && !!ar && !!fe && fe.n === 5 && fe.t < 0 && /青冥落羽射中/.test(g.msgText), [!!ar, fe && fe.n, fe && fe.t, g.msgText.slice(0, 30)]);
+    for (const [x, y, t] of keepT) w.set(x, y, t);
+    g.fx = []; g.ents.list = ents0; p.tools = tools0; p.tool = tool0; p.cour = cour0; g.courSig = ''; }
+  { g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), t0 = p.tools;
+    sv.player.tools = (sv.player.tools || []).concat([{ n: '彤弓素矰', c: 1, dur: 150 }]); sv.player.bag = (sv.player.bag || []).concat([{ n: '彤弓素矰', c: 1, dur: 80 }]); g.load(sv);
+    const tl = p.tools.find(s2 => s2.n === '青冥落羽'), bg = p.bag.find(s2 => s2.n === '青冥落羽');
+    ok('v0.8.31: an old save\'s 彤弓素矰 — in the tool bar or the bag — reads back as 青冥落羽, wear kept', !!tl && tl.dur === 150 && !!bg && bg.dur === 80 && !p.tools.concat(p.bag).some(s2 => s2.n === '彤弓素矰'), [!!tl, tl && tl.dur, !!bg]);
+    p.tools = p.tools.filter(s2 => s2.n !== '青冥落羽'); p.bag = p.bag.filter(s2 => s2.n !== '青冥落羽'); }
   // ============ v0.8.30 使用者定：面板一打開遊戲就停（製作、地圖、見聞錄……），關上才接著走 ============
   { const res = []; for (const [open, close] of [[() => g.toggleCraft(), () => g.toggleCraft()], [() => g.toggleMap(), () => g.toggleMap()], [() => g.toggleJournal(), () => g.toggleJournal()]]) {
       open(); const t0 = w.time, up = g.panelOpen(); await sleep(250); const still = w.time === t0; close(); await sleep(120); res.push(up && still && w.time > t0 && !g.panelOpen()); }

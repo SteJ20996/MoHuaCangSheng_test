@@ -231,6 +231,70 @@
       if (a < 1) ctx.globalAlpha = 1;
       ctx.setTransform(s, 0, 0, s, 0, 0);
     }
+    // ---------- 神兵的招牌特效（v0.8.31） ----------
+    fxRnd(sd, i) { const v = Math.sin(i * 12.9898 + sd * 78.233) * 43758.5453; return v - Math.floor(v); }   // 特效裡的亂數：同一下每一幀都一樣
+    drawThunder(f, px, py, pr, T, ox, oy) {   // 九閽鳴雷：大「雷」字砸下、三圈方折的雷紋（青銅器上的回紋）往外擴散到三格外，一道道閃電劈到挨打的獸身上
+      const ctx = this.ctx, R = f.r || 3, land = Math.min(1, pr / 0.18);
+      this.drawGlyph('雷', G.INK.red, px, py - T * 0.9 * (1 - land), T * (2.6 - 1.1 * land), 0, pr < 0.5 ? 1 : Math.max(0, 1 - (pr - 0.5) / 0.5));
+      ctx.save(); ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+      for (let k = 0; k < 3; k++) {
+        const q = (pr - 0.1 - k * 0.13) / 0.6; if (q <= 0 || q >= 1) continue;
+        const rad = T * (0.7 + (R + 0.3) * q), tooth = T * 0.18, n = 2 * (14 + k * 4), rot = this.fxRnd(f.sd, k) * Math.PI;
+        for (const [off, wd, al] of [[0, 2.4, 0.85], [tooth * 1.6, 1.2, 0.5]]) {   // 雙線：外一道粗、裡一道細
+          ctx.strokeStyle = 'rgba(180,57,42,' + (al * (1 - q)) + ')'; ctx.lineWidth = wd; ctx.beginPath();
+          for (let j = 0; j <= n; j++) {   // 方波繞一圈：一段在外、一段在裡，轉角都是直角
+            const a0 = rot + j * Math.PI * 2 / n, a1 = rot + (j + 1) * Math.PI * 2 / n, r = rad - off - (j % 2 ? tooth : 0), r2 = rad - off - (j % 2 ? 0 : tooth);
+            if (j === 0) ctx.moveTo(px + Math.cos(a0) * r, py + Math.sin(a0) * r); else ctx.lineTo(px + Math.cos(a0) * r, py + Math.sin(a0) * r);
+            ctx.lineTo(px + Math.cos(a1) * r, py + Math.sin(a1) * r); if (j < n) ctx.lineTo(px + Math.cos(a1) * r2, py + Math.sin(a1) * r2);
+          }
+          ctx.stroke();
+        }
+      }
+      if (pr < 0.55) {   // 閃電：一閃一閃換形
+        const fl = Math.floor(pr * 14), a = 1 - pr / 0.55;
+        (f.tg || []).forEach(([tx, ty], i) => {
+          const qx = ox + tx * T + T / 2, qy = oy + ty * T + T / 2, dx = qx - px, dy = qy - py, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len, pts = [[px, py]];
+          for (let s = 1; s < 6; s++) { const o = (this.fxRnd(f.sd + fl, i * 7 + s) - 0.5) * T * 0.7; pts.push([px + dx * s / 6 + nx * o, py + dy * s / 6 + ny * o]); }
+          pts.push([qx, qy]);
+          for (const [col, wd] of [['rgba(180,57,42,' + (0.3 * a) + ')', 11], ['rgba(156,109,18,' + (0.8 * a) + ')', 6], ['rgba(255,214,120,' + a + ')', 2.5]]) { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+        });
+      }
+      ctx.restore();
+    }
+    drawScorch(f, px, py, pr, T, now) {   // 燭龍焚溟：從身邊往外燒出一道道熔痕，先是金紅的亮線、再冷成暗紅焦黑；落在水上的地方冒白汽
+      const ctx = this.ctx, grow = Math.min(1, pr / 0.12), cool = Math.max(0, (pr - 0.12) / 0.88), hot = 1 - cool;
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const m of f.marks || []) {
+        const pts = m.pts, segs = pts.length - 1, upto = grow * segs;
+        const path = () => { ctx.beginPath(); ctx.moveTo(px + pts[0][0] * T, py + pts[0][1] * T);
+          for (let i = 1; i <= segs; i++) { const t = Math.min(1, upto - (i - 1)); if (t <= 0) break; const [ax, ay] = pts[i - 1], [bx, by] = pts[i]; ctx.lineTo(px + (ax + (bx - ax) * t) * T, py + (ay + (by - ay) * t) * T); } };
+        path(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.6 * (1 - 0.7 * cool)) + ')'; ctx.lineWidth = T * (0.12 + 0.12 * hot); ctx.stroke();
+        if (cool > 0.35) { path(); ctx.strokeStyle = 'rgba(40,24,18,' + Math.min(0.55, (cool - 0.35) * 1.5) * (1 - pr) * 2 + ')'; ctx.lineWidth = T * 0.07; ctx.stroke(); }
+        if (hot > 0.05) { ctx.globalCompositeOperation = 'lighter'; path(); ctx.strokeStyle = 'rgba(255,186,84,' + (0.95 * hot) + ')'; ctx.lineWidth = T * 0.07; ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+        m.wet.forEach((wet, i) => {
+          if (!wet || i === 0 || i > upto) return;
+          const sx = px + pts[i][0] * T, sy = py + pts[i][1] * T;
+          for (let k = 0; k < 3; k++) { const rise = (pr * 1.6 + k / 3) % 1, al = 0.5 * (1 - rise) * (1 - pr * 0.7); ctx.fillStyle = 'rgba(245,242,235,' + al + ')'; ctx.beginPath(); ctx.arc(sx + Math.sin(now * 3 + i * 2 + k) * T * 0.1, sy - rise * T * 0.8, T * (0.07 + 0.12 * rise), 0, 7); ctx.fill(); }
+        });
+      }
+      ctx.restore();
+    }
+    drawFeather(f, px, py, pr, T, ox, oy) {   // 青冥落羽：射中的一刻一圈青光、箭過處留一道青痕，幾片「羽」字左右擺著飄落
+      const ctx = this.ctx;
+      ctx.save();
+      if (f.fx0 !== undefined && pr < 0.3) { const a = 1 - pr / 0.3; ctx.strokeStyle = 'rgba(42,111,122,' + (0.65 * a) + ')'; ctx.lineWidth = 0.5 + 3 * a; ctx.beginPath(); ctx.moveTo(ox + f.fx0 * T + T / 2, oy + f.fy0 * T + T / 2); ctx.lineTo(px, py); ctx.stroke(); }
+      for (const [k, w0] of [[0, 2.6], [0.12, 1.4]]) { const q = (pr - k) / 0.35; if (q <= 0 || q >= 1) continue; ctx.strokeStyle = 'rgba(42,111,122,' + (0.9 * (1 - q)) + ')'; ctx.lineWidth = w0; ctx.beginPath(); ctx.arc(px, py, T * (0.3 + 1.0 * q), 0, 7); ctx.stroke(); }   // 兩圈青光
+      if (pr < 0.25) { const q = pr / 0.25; ctx.strokeStyle = 'rgba(42,111,122,' + (0.8 * (1 - q)) + ')'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.beginPath();   // 羽枝一下子散開
+        for (let i = 0; i < 8; i++) { const a = this.fxRnd(f.sd, i + 40) * 0.6 + i * Math.PI / 4, r0 = T * (0.35 + 0.5 * q), r1 = r0 + T * 0.3; ctx.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); ctx.lineTo(px + Math.cos(a) * r1, py + Math.sin(a) * r1); }
+        ctx.stroke(); }
+      ctx.restore();
+      for (let i = 0; i < (f.n || 3); i++) {
+        const r = this.fxRnd(f.sd, i), r2 = this.fxRnd(f.sd, i + 17), delay = r * 0.15, q = Math.max(0, (pr - delay) / (1 - delay)), al = 1 - q * q;
+        const x = px + (r - 0.5) * T * 1.6 + Math.sin(q * 6 + r * 9) * T * 0.45, y = py - T * 0.3 + q * T * (1.6 + r2), size = T * (0.58 + 0.22 * r2), rot = Math.sin(q * 5 + r * 7) * 0.7;
+        this.drawGlyph('羽', '#f3efe6', x, y, size * 1.18, rot, al * 0.7);   // 白底襯著，草地水上都看得清
+        this.drawGlyph('羽', G.INK.qing, x, y, size, rot, al);
+      }
+    }
     drawGoldGlyph(ch, px, py, size, rot, now) {   // 金色的字（v0.8.21）：一圈呼吸的金光、一道亮光從左上掃到右下、四顆星繞著閃
       const ctx = this.ctx, s = this.dpr, n = Math.ceil(size * 1.3 * s), c = this._goldC || (this._goldC = document.createElement('canvas')); c.width = c.height = n;
       const g = c.getContext('2d'); g.clearRect(0, 0, n, n); g.drawImage(this.glyph(ch, '#8f6206'), 0, 0, n, n);
@@ -430,7 +494,7 @@
           const lift = e.alt * T * 0.55, flap = Math.sin(now * 7 + e.bob) * 0.08;
           ctx.save(); ctx.fillStyle = 'rgba(28,26,23,' + (0.12 + 0.1 * (1 - e.alt)) + ')'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.3, T * (0.5 - e.alt * 0.15), T * 0.16, 0, 0, 7); ctx.fill(); ctx.restore();
           this.drawGlyph('雕', d.ink, px, py - lift, T * 1.2, flap, 1);
-          if (e.mode === 'tied') this.drawGlyph('繳', G.INK.red, px + T * 0.7, py - T * 0.6, T * 0.45, 0, 0.9);   // 被彤弓素矰的絲纏住（v0.8.25）
+          if (e.mode === 'tied') this.drawGlyph('繳', G.INK.red, px + T * 0.7, py - T * 0.6, T * 0.45, 0, 0.9);   // 被青冥落羽的絲纏住（v0.8.25）
           ctx.save(); ctx.strokeStyle = '#2b2d33'; ctx.lineWidth = Math.max(2, T * 0.07); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px + T * 0.05, py - lift - T * 0.62); ctx.lineTo(px + T * 0.16, py - lift - T * 0.86); ctx.stroke(); ctx.restore();   // 頭上一隻角
           continue;
         }
@@ -486,7 +550,7 @@
         if (e.provoked > 0 && U.cheb(e.x, e.y, p.x, p.y) <= 7) { ctx.save(); ctx.fillStyle = G.INK.red; ctx.font = 'bold ' + Math.round(T * 0.42) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('怒', px + T * 0.4, py - T * 0.42); ctx.restore(); }   // 被彈弓惹惱、七格內要撲過來的
       }
       // —— 彈弓的準星：手持彈弓時，面前九格內會被打到的那隻
-      { const st = (g.slingTarget && g.slingTarget()) || (g.skyTarget && g.skyTarget());   // v0.8.25：彤弓素矰也畫準星
+      { const st = (g.slingTarget && g.slingTarget()) || (g.skyTarget && g.skyTarget());   // v0.8.25：青冥落羽也畫準星
         if (st) { const sx = ox + st.rx * T + T / 2, sy = oy + st.ry * T + T / 2; ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,0.75)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.lineDashOffset = -now * 10; ctx.beginPath(); ctx.arc(sx, sy, T * 0.62, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(sx - T * 0.8, sy); ctx.lineTo(sx - T * 0.45, sy); ctx.moveTo(sx + T * 0.45, sy); ctx.lineTo(sx + T * 0.8, sy); ctx.moveTo(sx, sy - T * 0.8); ctx.lineTo(sx, sy - T * 0.45); ctx.moveTo(sx, sy + T * 0.45); ctx.lineTo(sx, sy + T * 0.8); ctx.stroke(); ctx.restore(); } }
 
       // —— 玩家：一個「人」字
@@ -561,10 +625,10 @@
         if (f.type === 'write') {
           this.drawGlyph(f.ch, f.color, px, py, T * (1.6 - 0.6 * pr), (1 - pr) * 0.4, pr * 0.9);
           ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.6 * (1 - pr)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, T * (0.3 + 0.5 * pr), 0, 7); ctx.stroke(); ctx.restore();
-        } else if (f.type === 'shot' && f.arrow) {   // 彤弓素矰的矰（v0.8.25）：一道朱紅的線，後面拖著白絲
+        } else if (f.type === 'shot' && f.arrow) {   // 青冥落羽的矰（v0.8.25；v0.8.31 改青色）：一道青色的線，後面拖著白絲
           const ax = ox + f.x * T + T / 2, ay = oy + f.y * T + T / 2, qx = ox + (f.x + (f.x1 - f.x) * pr) * T + T / 2, qy = oy + (f.y + (f.y1 - f.y) * pr) * T + T / 2;
           ctx.save(); ctx.strokeStyle = 'rgba(240,236,226,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(qx, qy); ctx.stroke();
-          const ang = Math.atan2(qy - ay, qx - ax); ctx.strokeStyle = G.INK.red; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(qx - Math.cos(ang) * T * 0.45, qy - Math.sin(ang) * T * 0.45); ctx.lineTo(qx, qy); ctx.stroke(); ctx.restore();
+          const ang = Math.atan2(qy - ay, qx - ax); ctx.strokeStyle = G.INK.qing; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(qx - Math.cos(ang) * T * 0.45, qy - Math.sin(ang) * T * 0.45); ctx.lineTo(qx, qy); ctx.stroke(); ctx.restore();
         } else if (f.type === 'shot') {          // 彈弓的石子：一顆小黑點飛過去
           const qx = ox + (f.x + (f.x1 - f.x) * pr) * T + T / 2, qy = oy + (f.y + (f.y1 - f.y) * pr) * T + T / 2 - Math.sin(pr * Math.PI) * T * 0.3;
           ctx.save(); ctx.fillStyle = G.INK.black; ctx.beginPath(); ctx.arc(qx, qy, T * 0.09, 0, 7); ctx.fill(); ctx.restore();
@@ -601,6 +665,14 @@
           }
         }
         ctx.restore();
+      }
+      // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
+      for (const f of g.fx) {
+        if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather') || f.t < 0) continue;
+        const pr = Math.min(1, f.t / f.dur), px = ox + f.x * T + T / 2, py = oy + f.y * T + T / 2;
+        if (f.type === 'thunder') this.drawThunder(f, px, py, pr, T, ox, oy);
+        else if (f.type === 'scorch') this.drawScorch(f, px, py, pr, T, now);
+        else this.drawFeather(f, px, py, pr, T, ox, oy);
       }
       // —— 雨：一層淡墨與斜斜的雨絲，跟著世界滾動；燈火照得到的雨絲染上暖色，燈光微微透過雨幕
       if (this.rainA > 0.02) {
