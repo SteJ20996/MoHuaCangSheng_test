@@ -99,6 +99,9 @@ function gen3Probs(seed, probs) {   // v0.8.27 第三版：陸地比例（不連
   if (pair) probs.push(pair + ' 對傳送點太近');
   if (far) probs.push(far + ' 個傳送點最近的一個太遠');
   for (const z of G.zones(seed)) { const T = G.zoneTerr(z), n = gs.filter(g => { const d = Math.hypot(g.x - z.x, g.y - z.y); return d >= T && d <= T + G.GATE_RING; }).length; if (n < 1 || n > G.GATE_RING_MAX) probs.push('「' + z.name + '」外圈有 ' + n + ' 個傳送點'); if (gs.some(g => Math.hypot(g.x - z.x, g.y - z.y) < T)) probs.push('「' + z.name + '」的地界裡有傳送點'); }
+  { const P = G.namePools(seed), all = P.mass.concat(P.land, P.sea);   // v0.8.28 地名池：陸塊、陸上、海上各比這張紙上要取名的多，三池不重複
+    for (const k of ['mass', 'land', 'sea']) if (P[k].length < P.counts[k] + 12) probs.push('地名池「' + k + '」' + P[k].length + ' 個，要取名的有 ' + P.counts[k] + ' 個');
+    if (new Set(all).size !== all.length) probs.push('地名池有重複的名字'); }
   const rg = G.isles(seed); if (!rg.some(i => i.kind === '火')) probs.push('沒有火山的地域（畢方）'); if (!rg.some(i => i.cx < -300)) probs.push('西邊沒有陸上的地域（鑿齒）');
 }
 function skerryProbs(seed, probs) {   // v0.8.26 孤嶼（只有第二版）

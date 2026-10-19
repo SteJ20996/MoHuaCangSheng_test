@@ -2056,6 +2056,21 @@ const result = await page.evaluate(async () => {
       const gone = w.get(fr[0], fr[1]) !== '包' && !w.bags.has(fresh) && !w.purses.has(fresh), oldStays = w.get(o[0], o[1]) === '包' && w.bags.has(ok0); w.time = tKeep;
       ok('v0.8.27: on the last day it is still there; when that day is over it is gone with its things (an old purse with no deadline stays)', still && gone && oldStays, [still, gone, oldStays]);
       w.bags.delete(ok0); w.set(o[0], o[1], keepS); for (const sh of [...w.ships.keys()]) if (!ships0.has(sh)) w.removeShip(sh); p.sailing = false; p.ship = null; put(p0.x, p0.y); }
+    // v0.8.28 使用者定：五日內又死一回，這回的東西併進上一回的荷包；一個荷包最多三回的遺物，第四回併進來擠掉最早那回；每回的遺物各自十八日
+    { g.save(); const snap = localStorage.getItem(XIEYI.Game.slotKey(g.slot)), D = XIEYI.DAY, T0 = Math.floor(w.time / D) * D + D * 0.4;
+      for (const [k, r] of [...w.purses]) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, r.was && r.was !== '包' ? r.was : '草'); w.purses.delete(k); }
+      const die = (t, c) => { w.time = t; p.bag = [{ n: '木', c }]; p.tools = []; p.tool = -1; p.hold = []; for (const k in p.worn) p.worn[k] = null; p.lastHit = null; p.hp = 0; g.die('餓'); const tx = document.getElementById('dead-text').textContent; g.respawn(); return tx; };
+      const woods = (k) => (w.bags.get(k) || []).filter(s => s.n === '木').map(s => s.c).sort((a, b) => a - b).join(',');
+      die(T0, 11); const k1 = [...w.purses.keys()][0];
+      const t2 = die(T0 + 4.9 * D, 12);
+      ok('v0.8.28: died again within five days, the purse still lying there — this time\'s things go into that purse, not a new one', w.purses.size === 1 && woods(k1) === '11,12' && w.purses.get(k1).deaths.length === 2 && /併了進去/.test(t2), [w.purses.size, woods(k1), t2.slice(0, 80)]);
+      die(T0 + 9.5 * D, 13); const t4 = die(T0 + 13 * D, 14);
+      ok('v0.8.28: one purse holds three deaths\' things — the fourth pushes out the first', w.purses.size === 1 && woods(k1) === '12,13,14' && w.purses.get(k1).deaths.length === 3 && /擠出去/.test(t4), [woods(k1), t4.slice(0, 120)]);
+      die(T0 + 19 * D, 15); const k2 = [...w.purses.keys()].find(k => k !== k1);
+      ok('v0.8.28: more than five days after the last death, the things fall as a new purse', w.purses.size === 2 && !!k2 && woods(k2) === '15' && woods(k1) === '12,13,14', [w.purses.size, woods(k2)]);
+      const d12 = w.purses.get(k1).deaths[0].until; w.time = d12 - 1; g.purseTick(); const keep = woods(k1); w.time = d12; g.purseTick(); const tst = document.getElementById('toasts').textContent;
+      ok('v0.8.28: each death\'s things keep their own eighteen days — the earliest goes when its day is over, the rest stay', keep === '12,13,14' && woods(k1) === '13,14' && w.get(...U.unkey(k1)) === '包' && w.purses.get(k1).deaths.length === 2 && /荷包裡少了一份/.test(tst), [keep, woods(k1), tst.slice(-60)]);
+      g.load(JSON.parse(snap)); }
     // 舊存檔櫃裡的散油、疊著的船，讀進來也照規矩改
     { g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); const ck = U.key(p.x + 2, p.y + 2); sv.world.chests = Object.assign(sv.world.chests || {}, { [ck]: [{ n: '油脂', c: 3 }, { n: '孤帆', c: 2 }] }); g.load(sv);
       const box = w.chests.get(ck) || [];
@@ -2619,14 +2634,14 @@ const result = await page.evaluate(async () => {
       ok('v0.8.21: 符紙 — 竹二、麻布一、煤一、花一 make two', g.count('符紙') === 2, g.count('符紙'));
       p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; p.sta = 100; p.food = 100;
       g.openTele('home'); const tl = document.getElementById('tele-list').textContent, shut = [...document.querySelectorAll('#tele-list button')].find(b => /桑林/.test(b.textContent));
-      ok('v0.8.21: the list shows the places been to; 桑林 is shut while 封豨 lives', /玄洲的建木/.test(tl) && /龍淵（水上/.test(tl) && !!shut && shut.disabled && /還沒斃封豨/.test(shut.textContent), tl.slice(0, 160));
+      ok('v0.8.21: the list shows the places been to; 桑林 is shut while 封豨 lives', /玄洲的建木/.test(tl) && /龍淵（海上，要撐船/.test(tl) && !!shut && shut.disabled && /還沒斃封豨/.test(shut.textContent), tl.slice(0, 160));
       [...document.querySelectorAll('#tele-list button')].find(b => /玄洲的建木/.test(b.textContent)).click();
       ok('v0.8.21: writing 玄洲 takes you next to its 建木 for one 符紙, 10 力 and 8 飽', U.cheb(p.x, p.y, gx.x, gx.y) <= 1 && g.count('符紙') === 1 && p.sta === 90 && p.food === 92 && hidden('tele'), [p.x - gx.x, p.y - gx.y, g.count('符紙'), p.sta, p.food]);
       document.getElementById('toasts').innerHTML = ''; g.openTele(g.gateKeyAt(gx.x, gx.y)); [...document.querySelectorAll('#tele-list button')].find(b => /龍淵/.test(b.textContent)).click();
-      ok('v0.8.21: a water place with no ship in the hold — told to bring one, no 符紙 spent', /要帶船/.test(toasts()) && g.count('符紙') === 1 && !p.sailing, toasts().slice(0, 80));
+      ok('v0.8.21: a water place with no ship in the hold — told to bring one, no 符紙 spent (v0.8.28: a banner, 沒帶船)', /沒帶船，傳不到海上/.test(toasts()) && g.count('符紙') === 1 && !p.sailing, toasts().slice(0, 80));
       g.addItem('孤帆', 1); g.openTele(g.gateKeyAt(gx.x, gx.y)); [...document.querySelectorAll('#tele-list button')].find(b => /龍淵/.test(b.textContent)).click();
       const tt = document.getElementById('talk-text').textContent; g.talkPick(0);
-      ok('v0.8.21: …with a ship: choose it, and you arrive aboard in the middle of 龍淵', /選一艘/.test(tt) && p.sailing && !!p.ship && p.ship.kind === '孤帆' && Math.hypot(p.x - zl.x, p.y - zl.y) < 10 && g.count('符紙') === 0 && g.count('孤帆') === 0, [p.x - zl.x, p.y - zl.y]);
+      ok('v0.8.21: …with a ship: choose it, and you arrive aboard in the middle of 龍淵', /撐一艘船/.test(tt) && p.sailing && !!p.ship && p.ship.kind === '孤帆' && Math.hypot(p.x - zl.x, p.y - zl.y) < 10 && g.count('符紙') === 0 && g.count('孤帆') === 0, [p.x - zl.x, p.y - zl.y]);
       ok('v0.8.21: on board you cannot write a place', g.gateBlock() === '在船上傳不了，先上岸。', g.gateBlock());
       g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); ok('v0.8.21: the places are saved', sv.player.gates && sv.player.gates['z:玄武'] && sv.player.gates['z:青龍'].water);
       p.sailing = false; p.ship = null; p.bosses = pb; p.hold = hold0; p.gates = gk || {}; w.set(gx.x, gx.y, w.base(gx.x, gx.y)); w.set(gh.x, gh.y, w.base(gh.x, gh.y)); p.x = p.rx = pos0.x; p.y = p.ry = pos0.y; g.ents.px = p.x; g.ents.py = p.y; trim([]);
@@ -3145,19 +3160,42 @@ const result = await page.evaluate(async () => {
     const standOn = (tx, ty, m) => g.nearestTile(tx, ty, (x, y) => (x !== tx || y !== ty) && w.walkable(x, y) && G.DB[w.get(x, y)].kind !== 'water' && !g.ents.at(x, y) && (!m || G.massAt(x, y, sd) === m), 60);
     const st1 = standOn(lg.x, lg.y, m1); p.masses = {}; p.massOrder = []; p.massNames = {}; const c0 = p.cour, lit0 = !!p.gates['n:' + lg.id];
     put2(st1[0], st1[1]); g.updateStats(0.05);
-    ok('v0.8.27: setting foot on a land over 1,200 tiles: courage up, and the game waits for you to name it; the 建木 three tiles off lights up', !!g.naming && !hidden('namebox') && g.paused && p.cour > c0 && m1.area > G.MASS_MIN && !lit0 && !!p.gates['n:' + lg.id], [!!g.naming, p.cour - c0, m1.area, lit0]);
-    const ph = document.getElementById('name-input').placeholder; document.getElementById('name-input').value = '測試洲'; g.nameOk(false);
-    ok('v0.8.27: the name you write is that land\'s name — on the status bar (the default would have been the first of the 十洲, 祖洲)', p.massNames[m1.id] === '測試洲' && /^測試洲 · /.test(g.placeName()) && hidden('namebox') && !g.paused && ph === '祖洲', [p.massNames[m1.id], g.placeName(), ph]);
+    ok('v0.8.27: setting foot on a land over 1,200 tiles: courage up, and the game waits for you to name it; the 建木 three tiles off lights up', !!g.naming && g.naming.kind === 'mass' && !hidden('namebox') && g.paused && p.cour > c0 && m1.area > G.MASS_MIN && !lit0 && !!p.gates['n:' + lg.id], [!!g.naming, p.cour - c0, m1.area, lit0]);
+    // v0.8.28 使用者定：不打字取名（敏感詞），從系統生成的地名挑；地名池比這張紙上的陸塊、陸上與海上傳送點都多
+    const NP = G.namePools(sd), opts = () => [...document.querySelectorAll('#name-opts button')].map(b => b.textContent.replace(/^\d\s*/, '')), o1 = opts(), key = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+    const nl = NP.counts, allN = NP.mass.concat(NP.land, NP.sea);
+    ok('v0.8.28: no typing — the box offers eight names from the pool (the 十洲 first); each pool holds more names than this paper has lands, land gates, sea gates', !document.getElementById('name-input') && o1.length === 8 && o1[0] === '祖洲' && o1.every(n => NP.mass.indexOf(n) >= 0) && NP.mass.length >= nl.mass + 12 && NP.land.length >= nl.land + 12 && NP.sea.length >= nl.sea + 12 && new Set(allN).size === allN.length && nl.land === net.filter(o => o.type === 'land' && !o.home).length && nl.sea === net.filter(o => o.type === 'sea').length, [o1, nl, NP.mass.length, NP.land.length, NP.sea.length]);
+    ok('v0.8.28: no place name in the pools is a lair\'s, a region\'s, or 原點', !allN.some(n => G.zones(sd).some(z => z.name === n) || Object.values(G.REGION_NAMES).indexOf(n) >= 0 || n === '原點' || n === '本島'), allN.slice(0, 12));
+    key('Digit0'); const o2 = opts(); key('Digit3');
+    ok('v0.8.28: 0 shows the next eight; press 3 and the land takes the third — on the status bar', o2.length === 8 && o2.every(n => o1.indexOf(n) < 0) && p.massNames[m1.id] === o2[2] && g.placeName().indexOf(o2[2] + ' · ') === 0, [o2, p.massNames[m1.id], g.placeName()]);
+    const gk = 'n:' + lg.id, gain2 = U.r4(2 * 10 * (g.diff.cour || 1));
+    ok('v0.8.28: the 建木 lit on the same step is asked next, one at a time; lighting it gave courage +10 too (with the land: +20 before difficulty)', !!g.naming && g.naming.kind === 'land' && g.naming.key === gk && !hidden('namebox') && Math.abs(U.r4(p.cour - c0) - gain2) < 1e-3 && opts().every(n => NP.land.indexOf(n) >= 0), [g.naming && g.naming.kind, U.r4(p.cour - c0), gain2]);
+    key('Enter');
+    ok('v0.8.28: Enter takes the first name; the tree goes by it in the teleport list', !g.naming && hidden('namebox') && !g.paused && p.gates[gk].nm === NP.land[0] && g.gateLabel(p.gates[gk]).indexOf(NP.land[0] + '的建木（' + o2[2] + '上）') === 0, [p.gates[gk].nm, g.gateLabel(p.gates[gk])]);
     const m2 = G.masses(sd).list.filter(o => o.area > G.MASS_MIN && !o.home && !o.zone && o.id !== m1.id).sort((u, v) => v.area - u.area)[0], st2 = standOn(m2.cx, m2.cy, m2);
-    put2(st2[0], st2[1]); g.updateStats(0.05); const asked2 = !!g.naming; g.nameOk(true);
-    ok('v0.8.27: skip the name (Esc) and the second land takes the second of the 十洲, 瀛洲', asked2 && p.massNames[m2.id] === '瀛洲' && !g.naming, [asked2, p.massNames[m2.id]]);
+    put2(st2[0], st2[1]); g.updateStats(0.05); const asked2 = !!g.naming && g.naming.kind === 'mass'; key('Escape'); while (g.naming) g.nameOk(0);
+    ok('v0.8.28: Esc takes the first name offered — the first of the 十洲 not taken yet, 祖洲; a name once taken is not offered again', asked2 && p.massNames[m2.id] === '祖洲' && !g.namesUsed().has(undefined) && g.namesUsed().has(o2[2]), [asked2, p.massNames[m2.id]]);
+    g.save(); const sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+    ok('v0.8.28: the lands you have set foot on and their names are saved (v0.8.27 left them out)', sv2.player.masses && sv2.player.masses[m1.id] === 1 && sv2.player.massNames[m1.id] === o2[2] && (sv2.player.massOrder || []).indexOf(m2.id) >= 0 && sv2.player.gates[gk].nm === NP.land[0], [sv2.player.massNames, sv2.player.massOrder]);
+    { const sv3 = JSON.parse(JSON.stringify(sv2)); delete sv3.player.massNames[m2.id]; g.load(sv3); const re = !!g.naming && g.naming.kind === 'mass' && g.naming.id === m2.id && !hidden('namebox'); while (g.naming) g.nameOk(0);
+      ok('v0.8.28: closed the game before picking a name — reading the save back asks again', re && !!p.massNames[m2.id] && p.massNames[m1.id] === o2[2], [re, p.massNames[m2.id]]); }
     put2(st1[0], st1[1]); p.fx = Math.sign(lg.x - st1[0]); p.fy = Math.sign(lg.y - st1[1]);
     if (U.cheb(st1[0], st1[1], lg.x, lg.y) === 1) { g.pressGather(); const tl = document.getElementById('tele-list').textContent;
       ok('v0.8.27: E before the tree opens the teleport list, places by their names (原點的建木)', !hidden('tele') && /原點的建木/.test(tl), tl.slice(0, 80)); g.closeTele(); }
     g.addItem('符紙', 1); g.teleTo('n:' + home.id);
     ok('v0.8.27: write 原點 and you are by the origin\'s 建木', Math.hypot(p.x - home.x, p.y - home.y) <= 6, [p.x, p.y, home.x, home.y]);
-    const sg = net.find(o => o.type === 'sea' && !o.ring); put2(sg.x + 2, sg.y); g.netGates(); g.openTele('n:' + home.id); const tl2 = document.getElementById('tele-list').textContent; g.closeTele();
-    ok('v0.8.27: sail within three tiles of a 海津 and it lights; in the list it is a place on the water, a ship to be chosen', !!p.gates['n:' + sg.id] && /海上/.test(tl2) && /水上，要選一艘船/.test(tl2), tl2.slice(0, 120));
+    const sg = net.find(o => o.type === 'sea' && !o.ring); put2(sg.x + 2, sg.y); g.netGates(); const seaAsk = !!g.naming && g.naming.kind === 'sea' && opts().every(n => NP.sea.indexOf(n) >= 0), sgk = 'n:' + sg.id; key('Digit2'); const snm = p.gates[sgk] && p.gates[sgk].nm;
+    g.openTele('n:' + home.id); const tl2 = document.getElementById('tele-list').textContent; g.closeTele();
+    ok('v0.8.27: sail within three tiles of a 海津 and it lights; in the list it is a place on the water, a ship to be chosen (v0.8.28: named from the sea pool, 要撐船)', !!p.gates[sgk] && seaAsk && !!snm && NP.sea.indexOf(snm) >= 0 && tl2.indexOf(snm + '（海上') >= 0 && /要撐船/.test(tl2), [seaAsk, snm, tl2.slice(0, 160)]);
+    // v0.8.28 使用者定：傳到海上先問撐不撐船；船艙裡沒有船，直接橫幅說傳不了
+    { put2(st1[0], st1[1]); const hold0 = p.hold; p.hold = []; p.holdSel = -1; g.addItem('符紙', 2); const f0 = g.count('符紙'), at0 = [p.x, p.y]; p.sta = p.staMax; p.food = 100;
+      g.teleTo(sgk); const tst = document.getElementById('toasts').textContent;
+      ok('v0.8.28: no ship in the hold — a banner says you cannot be sent to sea; nothing is spent, you stay', /沒帶船，傳不到海上/.test(tst) && !g.talking && g.count('符紙') === f0 && p.x === at0[0] && p.y === at0[1], [tst.slice(-60), !!g.talking, g.count('符紙') - f0]);
+      g.addItem('孤帆', 1); g.teleTo(sgk); const row = document.getElementById('talk-row').textContent, asked = !!g.talking && /撐不撐船/.test(document.getElementById('talk-title').textContent);
+      g.talkPick('last'); const stay = p.x === at0[0] && p.y === at0[1] && g.count('符紙') === f0 && p.hold.length === 1;
+      g.teleTo(sgk); g.talkPick(0);
+      ok('v0.8.28: with a ship it asks 撐不撐船 — 不撐 sends nothing; 撐孤帆 lands you on it at the 海津', asked && /撐孤帆/.test(row) && /不撐，不傳/.test(row) && stay && p.sailing && !!p.ship && Math.hypot(p.x - sg.x, p.y - sg.y) <= 8 && p.hold.length === 0 && g.count('符紙') === f0 - 1, [asked, row, stay, p.sailing, p.x - sg.x, p.y - sg.y]);
+      put2(st1[0], st1[1]); p.hold = hold0; }
     const zr = G.zones(sd).map(z => { const T = G.zoneTerr(z); return net.filter(o => { const d = Math.hypot(o.x - z.x, o.y - z.y); return d >= T && d <= T + G.GATE_RING; }).length; });
     ok('v0.8.27: every lair has one or two gates in the fifteen-tile ring just outside it', zr.every(k => k >= 1 && k <= 2), zr);
     put2(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; }
