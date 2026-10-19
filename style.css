@@ -72,8 +72,19 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #jingbeads i.ask { border-color: #1c1a17; background: #1c1a17; }
 #jingbeads i.ask::before { content: '?'; position: absolute; inset: 0; color: var(--paper); font: bold 7px/7px sans-serif; text-align: center; }
 /* 右下的減益框（v0.8.2 先放溺水）：紅框一閃一閃 */
-#debuffs { position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 14px; background: rgba(239,229,207,.92); border: 2px solid var(--red); border-radius: 6px; color: var(--red); font-family: var(--font); animation: low-flash 1s infinite; z-index: 3; }
+#debuffs { position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(260px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 14px; background: rgba(239,229,207,.92); border: 2px solid var(--red); border-radius: 6px; color: var(--red); font-family: var(--font); animation: low-flash 1s infinite; z-index: 3; }
 #debuffs b { font: 30px/1 var(--font); }
+/* v0.8.19 船艙：右下角，帶著的船一艘一列（命、首骨、修過幾次）；點一下選中 */
+#hold { position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 236px; padding: 6px 8px 8px; background: rgba(239,229,207,.92); border: 1px solid rgba(90,62,43,.45); border-radius: 6px; font: 13px var(--ui); color: var(--ink); z-index: 2; }
+#hold .hhead { display: flex; align-items: baseline; justify-content: space-between; font: 15px var(--font); color: #5a3e2b; margin-bottom: 4px; }
+#hold .hhead small { font: 11px var(--ui); color: var(--dim); }
+#hold .hrow { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 3px 6px; margin-top: 3px; border: 1px solid rgba(90,62,43,.25); border-radius: 4px; background: rgba(226,214,186,.55); cursor: pointer; }
+#hold .hrow b { font: 15px var(--font); color: #5a3e2b; }
+#hold .hrow .hp.low { color: var(--red); }
+#hold .hrow .sk, #hold .hrow .fx { font-size: 11px; color: var(--ink-2); }
+#hold .hrow.sel { border-color: var(--red); background: #f2e4c4; box-shadow: 0 0 0 1px var(--red) inset; }
+#hold .hrow.cur { cursor: default; background: rgba(200,214,226,.45); border-style: dashed; }
+.recipe.shipfix { background: rgba(200,214,226,.35); }
 /* 大魔王的命條（v0.8.7）：畫面下方、「面前」那行之上 */
 #bossbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(100vw - 32px)); padding: 6px 12px 8px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 6px; font-family: var(--font); z-index: 3; pointer-events: none; }
 #bossbar .bb-head { display: flex; align-items: baseline; gap: 10px; color: var(--ink); font-size: 14px; }
