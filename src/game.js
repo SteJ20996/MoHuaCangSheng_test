@@ -971,7 +971,7 @@
             const o = p.bossOut; if (o) this.jumpTo(o.x, o.y); this.hintOnce(this.shipLimitText());
           } else if (d <= BOSSES[f.id].r) {   // 回到地界：這一回在外的時間記進累積（v0.8.10）
             f.awaySum = U.r4((f.awaySum || 0) + Math.max(0, this.world.time - (f.awayAt === undefined ? this.world.time : f.awayAt))); f.awayAt = undefined; if (f.warn) f.warn.a = false;
-            f.away = false; if (p.sailing) this.fightShip(p.ship); this.spawnBoss(f); this.bossSig = ''; this.toast(BOSSES[f.id].zone, '你又回到了' + BOSSES[f.id].place + '。' + BOSSES[f.id].zone + '聞到你了。' + this.clockText(f), 7000); SFX.beast(BOSSES[f.id].glyph);
+            f.away = false; if (p.sailing) this.fightShip(p.ship); this.spawnBoss(f); this.bossSig = null; this.toast(BOSSES[f.id].zone, '你又回到了' + BOSSES[f.id].place + '。' + BOSSES[f.id].zone + '聞到你了。' + this.clockText(f), 7000); SFX.beast(BOSSES[f.id].glyph);
           }
         }
         else if (!this.bossEnt()) this.spawnBoss(f);
@@ -998,7 +998,7 @@
     leaveGround(f, quiet) {   // 走出地界（v0.8.9）：不算認輸——魔王回窩、養回滿命；沒取經的加成與指定照樣留著。v0.8.10：起算在外的時間（quiet：不跳提示）
       const p = this.player, b = BOSSES[f.id], e = this.bossEnt(); if (e) this.ents.remove(e);
       this.ents.list = this.ents.list.filter(o => !(o.type === '豬' && o.callBy === f.id));
-      f.away = true; f.awayAt = U.r4(this.world.time); f.hp = undefined; f.x = undefined; f.y = undefined; p.lockT = 0; p.guardT = 0; this.bossSig = '';
+      f.away = true; f.awayAt = U.r4(this.world.time); f.hp = undefined; f.x = undefined; f.y = undefined; p.lockT = 0; p.guardT = 0; this.bossSig = null;
       if (quiet) return;
       const { sum, all, T } = this.bossTimes(f);
       this.toast('走出了' + b.zone + '的地界', b.zone + '回' + b.place + '養傷，養回滿命。戰事還掛著，難度照樣鎖著' + (p.roundPenal ? '，沒取經的加成也還在' : '') + '。<br>' + this.awayRule(f.id) + (sum > 0 ? '（先前已在外 ' + Math.floor(sum) + ' 息）' : '') + '；這一場從進去起最多 ' + T.cap + ' 息，還剩 ' + Math.max(0, Math.ceil(T.cap - all)) + ' 息。<br>要散，暫停面板「認輸」（膽氣減三成、神兵耐久掉兩成）。', 12000);
@@ -1048,7 +1048,7 @@
     startFight(id) {
       const p = this.player, b = BOSSES[id]; p.fight = { id, solo: true, locked: false, guarded: false, at: U.r4(this.world.time), clock: 1, no: Math.floor(Math.random() * 1e9) }; p.lockT = 0; p.guardT = 0;   // no：這一場的記號（修蛇：記哪幾艘船用過）
       if (p.sailing) this.fightShip(p.ship);   // 坐著船進來的，這艘算第一艘（v0.8.16）
-      this.spawnBoss(p.fight); this.bossSig = '';
+      this.spawnBoss(p.fight); this.bossSig = null;
       this.toast(b.zone, '你走進了' + b.place + '。' + (b.enter || '') + b.line + (p.bossBuff ? '牠帶著 +' + Math.round(p.bossBuff * BUFF_STEP * 100) + '% 的加成。' : ''), 8000); SFX.beast(b.glyph);
     }
     spawnBoss(f) {       // 魔王在窩裡（或讀檔時存著的地方）現身；命上限照加成算
@@ -1088,7 +1088,7 @@
       f.guarded = true; f.solo = false; f.guardBy = gd[1]; p.guardT = g2.guard;
       this.toast(gd[1] + '護駕', gd[1] + '擋在你前面 ' + g2.guard + ' 息：' + BOSSES[f.id].zone + '打不到你，命每息回 ' + GUARD_REGEN + '。靠了神獸，這一場就不算獨力。', 8000); SFX.learn();
     }
-    endFight() { const p = this.player, e = this.bossEnt(); if (e) this.ents.remove(e); p.fight = null; p.lockT = 0; p.guardT = 0; this.bossSig = ''; this.fleeArm = 0; }
+    endFight() { const p = this.player, e = this.bossEnt(); if (e) this.ents.remove(e); p.fight = null; p.lockT = 0; p.guardT = 0; this.bossSig = null; this.fleeArm = 0; }
     surrender(why) {     // 時限到了也走這裡（v0.8.10，why 寫原因）。認輸（v0.8.9 使用者定；v0.8.13 改成膽氣減三成、神兵耐久掉當下的兩成）：這一輪沒取經的加成與指定一併取消，可以回玄武那邊補取經；送回地界外
       const p = this.player, f = p.fight; if (!f && !p.bound) return;
       const id = f ? f.id : p.bound, b = BOSSES[id] || { zone: id, place: '' }, c0 = p.cour; if (f) this.endFight();
@@ -1136,7 +1136,7 @@
       if (f.solo) { p.feats = p.feats || []; p.feats.push({ id: f.id, text: b.feat + ' · ' + this.diff.name + ' · 獨力' + buffText, day: this.day() }); }
       const solos = Object.values(p.bosses).filter(x => x.solo).length;
       this.ents.list = this.ents.list.filter(o => !(o.type === '豬' && o.callBy));
-      p.fight = null; p.lockT = 0; p.guardT = 0; this.bossSig = ''; this.courSig = '';
+      p.fight = null; p.lockT = 0; p.guardT = 0; this.bossSig = null; this.courSig = '';
       this.toast(b.feat, b.line + '膽氣 +' + fmt(this.shown('cour', got)) + '，得' + meat[0] + (meat[1] === 8 ? '八' : ' ×' + meat[1]) + (meatAt ? '（囊滿了，用小囊包著擱在' + meatAt.where + '）' : '') + '，還有一' + b.trophyUnit + '<b>' + b.trophy + '</b>（不佔囊，帶去給玄武看）。' + (f.solo ? '獨力斃之，記一筆成就（' + this.diff.name + buffText + '）。自傲是有代價的：獨力斃的大魔王越多，將來的共工越強（現在 +' + SOLO_BUFF[Math.min(3, solos)] + '%）。' : f.guardBy + '護駕過，這一場不算獨力。') + (jingText ? '<br>' + jingText : ''), 16000);
       SFX.learn(); this.renderer.shake = 0.6; this.save();
     }
@@ -1256,7 +1256,7 @@
         k = k || SHADE_K[0]; const max = this.bigHp(DB[glyph].hp * k);
         p.trial = { id, slot: this.jingSlot(), at: U.r4(this.world.time), k }; p.trialLockT = 0;
         E.add(glyph, spot[0], spot[1], Object.assign(E.snakeFresh(), { hp: max, max, shade: J.shade, k, den: { x: spot[0], y: spot[1] }, leash: 18 }));
-        this.bossSig = '';
+        this.bossSig = null;
         this.toast('第' + NTH[p.trial.slot] + '卷 · ' + J.scroll + '（' + (k < 0.9 ? '六成' : '九成') + '）', '玄武吐一口氣，墨流進海裡，聚成一條' + J.shade + '（' + this.dirName(spot[0] - p.x, spot[1] - p.y) + '岸邊的海上）。開船去打，岸上也打得到；離玄洲太遠（' + (z.r + JING_SEA) + ' 格外）就散了。', 9000); SFX.beast(glyph);
         return;
       }
@@ -1269,11 +1269,11 @@
       k = k || SHADE_K[0]; const max = this.bigHp(DB[glyph].hp * k);
       p.trial = { id, slot: this.jingSlot(), at: U.r4(this.world.time), k }; p.trialLockT = 0;
       E.add(glyph, spot[0], spot[1], { hp: max, max, shade: J.shade, k, den: { x: z.x, y: z.y }, state: 'chase', chargeCD: 3, quakeCD: 6, eatCD: 10, callCD: 0, moveT: 1.2 });
-      this.bossSig = '';
+      this.bossSig = null;
       this.toast('第' + NTH[p.trial.slot] + '卷 · ' + J.scroll + '（' + (k < 0.9 ? '六成' : '九成') + '）', '玄武吐一口氣，墨在地上聚成一頭' + J.shade + '。斃了牠，這一卷才算取到；走出玄洲就散了。', 8000); SFX.beast(glyph);
     }
     shadeEnt() { const t = this.player.trial; return t ? this.ents.list.find(o => o.shade === JING[t.id].shade) || null : null; }
-    endTrial() { this.ents.list = this.ents.list.filter(o => !o.shade); this.player.trial = null; this.bossSig = ''; }
+    endTrial() { this.ents.list = this.ents.list.filter(o => !o.shade); this.player.trial = null; this.bossSig = null; }
     trialTick(dt) {      // 試煉中走出玄洲：影子散了，不罰；試煉沒過的鎖命，走進任何地界就不算了（v0.8.10）
       const p = this.player, t = p.trial;
       if (p.trialLockT > 0) { p.trialLockT = Math.max(0, p.trialLockT - (dt || 0)); if (this.inGround()) { p.trialLockT = 0; this.message('走進了地界，玄武替你鎖的命不算了。'); } }
