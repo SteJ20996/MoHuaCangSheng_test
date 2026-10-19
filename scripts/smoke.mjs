@@ -382,6 +382,7 @@ const result = await page.evaluate(async () => {
   const h1 = g.ents.add('虎', p.x + 1, p.y, { moveT: 99, calm: 99 }), h2 = g.ents.add('狼', p.x + 3, p.y + 2, { moveT: 99, calm: 99 }), h3 = g.ents.add('鹿', p.x + 4, p.y, { moveT: 99 });
   p.atkT = 0; p.sta = 50; g.pressGather();
   ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 124.8)) < 1e-6 && Math.abs(h2.hp - (160 - 124.8)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 198, [h1.hp, h2.hp, h3.hp]);
+  ok('v0.8.20: a god-weapon hit angers what it strikes (a comment had swallowed this since v0.8.16)', h1.angry === true && h2.angry === true && !h3.angry, [h1.angry, h2.angry, h3.angry]);
   p.cour = g.levelAt(30); p.atkT = 0; g.pressGather();
   ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 124.8)) < 1e-6);
   for (const e of [h1, h2, h3]) g.ents.remove(e);
@@ -1710,6 +1711,8 @@ const result = await page.evaluate(async () => {
     // 時限：連續在外 1800 息算認輸（一般），快到時先提醒
     reset(); p.jing = ['got']; p.jingFor = '封豨'; p.cour = 1000; enter(); g.bossYes(); out();
     const f1 = p.fight; ok('v0.8.10: walking out starts the clock — the toast gives 1800 in a row, 2880 in all, and the 7200 cap', !!f1 && f1.away && f1.awayAt !== undefined && /連續 1800 息/.test(toasts()) && /累積滿 2880 息/.test(toasts()) && /最多 7200 息/.test(toasts()));
+    { const sz = g.bossZone('修蛇'), c0 = p.cour, zs = JSON.stringify(p.zones || null); put(sz.x, sz.y); g.updateStats(0.05);
+      ok('v0.8.20: with the 封豨 fight hanging, 洞庭 opens no second fight (it used to drop the first one) — told to finish or yield, sent back out', p.fight === f1 && f1.away && !g.bossAsk && !E.list.some(o => o.type === '修蛇') && /戰事未了/.test(toasts()) && /先回桑林打完，或認輸/.test(toasts()) && Math.hypot(p.x - sz.x, p.y - sz.y) > 120, [p.x - sz.x, p.y - sz.y]); out(); p.cour = c0; p.zones = JSON.parse(zs); }   // 第一次到洞庭的膽氣不算進後面的帳
     g.bossSig = ''; g.bossBar(); const bbA = document.getElementById('bossbar');
     ok('v0.8.10: while away the bar stays up and counts — out N／1800, total N／2880, time left', !bbA.classList.contains('hidden') && bbA.classList.contains('away') && /在外 0／1800/.test(bbA.textContent) && /累積 0／2880/.test(bbA.textContent), bbA.textContent);
     w.time += 1500; g.updateStats(0.05); ok('v0.8.10: with less than a day to go it warns once', !!p.fight && /再不回桑林/.test(toasts()));
@@ -1748,6 +1751,7 @@ const result = await page.evaluate(async () => {
     const tz = G.zones(g.seed).find(o => o.id === '白虎'); put(tz.x, tz.y); g.trialTick(0.01);
     ok('v0.8.10: stepping into another ground ends the lock', p.trialLockT === 0 && /不算了/.test(g.msgText), g.msgText); put(xz.x + 3, xz.y); p.hp = 100;
     g.startTrial('封豨', 0.9); g.kill(E.list.find(o => o.shade === '豨影'));
+    g.bossSig = ''; g.bossBar(); { const bz = document.getElementById('bossbar'); ok('v0.8.20: a slain shade drops to 0 too, in the shade style', !bz.classList.contains('hidden') && bz.classList.contains('shade') && /豨影/.test(bz.textContent) && /^豨影0／/.test(bz.textContent), bz.textContent); g.bossZero.until = 0; g.bossBar(); ok('v0.8.20: …and goes', bz.classList.contains('hidden')); }
     ok('v0.8.10: slay the 九成 shade — the 封豨卷 is yours with no reminder', p.jingFor === '封豨' && p.shade9['封豨'] === true && p.scrolls.length === 1 && p.scrolls[0].k === 0.9, p.shade9);
     // 存讀檔：經卷認哪一隻、斃過九成的、掛著的戰事帶時限
     p.fight = { id: '封豨', solo: true, at: U.r4(w.time - 100), away: true, awayAt: U.r4(w.time - 50), awaySum: 30, clock: 1 }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); p.jingFor = null; p.shade9 = {}; p.fight = null; g.load(sv);
@@ -1799,14 +1803,19 @@ const result = await page.evaluate(async () => {
     // 走錯地界：別的大魔王打不死（這裡借用：假裝指定的是修蛇）
     p.bound = '修蛇'; const hb = hog(); hb.hp = 0; g.kill(hb);
     ok('v0.8.9: a boss that is not the one you must slay first locks at one life, with a banner (not taken the scroll, wrong ground)', hb.hp === 1 && E.list.includes(hb) && /誤入他界/.test(toasts()) && /先斃了修蛇/.test(toasts()), hb.hp);
-    p.bound = '封豨';
+    g.bossSig = ''; g.bossBar(); { const bw = document.getElementById('bossbar'); ok('v0.8.20: the life bar says why it will not die — locked at one, slay 修蛇 first', bw.classList.contains('wrong') && /打不死，命鎖在一點：要先斃修蛇/.test(bw.textContent), bw.textContent); }
+    p.bound = '封豨'; g.bossSig = ''; g.bossBar(); ok('v0.8.20: …and with the right boss bound, no such line', !document.getElementById('bossbar').classList.contains('wrong'));
     // 認輸：膽氣減三成、神兵耐久掉當下的兩成（v0.8.13）；這一輪的加成取消、問號抹掉；送回地界外
+    g.bossZero = null; g.bossSig = null; g.bossBar(); const bbShown = !document.getElementById('bossbar').classList.contains('hidden');
     p.cour = 1000; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 100 }]; p.tool = 0; g.fleeButton(); g.fleeButton();
+    g.bossBar(); ok('v0.8.20: after 認輸 the life bar goes away (since v0.8.7 it stayed up after a fight ended without a kill)', bbShown && document.getElementById('bossbar').classList.contains('hidden'));
     ok('v0.8.9: 認輸 — courage down three tenths, a god weapon loses a fifth of its present durability (100 → 80; v0.8.13, it used to be a fifth of the full 199), the layer and the question mark are gone, back outside the ground (v0.8.16: to the last tile outside, where you came back in)', p.cour === 700 && Math.abs(p.tools[0].dur - 80) < 1e-6 && p.bossBuff === 0 && !p.roundPenal && !p.bound && !p.jing[0] && !p.fight && p.x === z.x + 120, [p.cour, p.tools[0].dur, p.bossBuff, p.x - z.x]);
     // 取了經再進去：不加；斃之得豨牙，給玄武看
     p.jing[0] = 'got'; p.jingFor = '封豨'; p.inBoss = {}; put(z.x + 99, z.y); g.updateStats(0.05); const a3 = document.getElementById('bossask-text').textContent; g.bossYes();
     ok('v0.8.9: with the scroll taken there is no question and no layer (one press)', !/當真要闖/.test(a3) && p.bossBuff === 0 && hog().max === 2500);
     g.kill(hog()); ok('v0.8.9: slaying 封豨 gives a 豨牙 that takes no bag slot, kept for 玄武; the bead stays vermilion', p.trophies['封豨'] && p.trophies['封豨'].n === '豨牙' && !g.has('豨牙') && p.jing[0] === 'got' && /豨牙/.test(toasts()), p.trophies);
+    g.bossSig = ''; g.bossBar(); { const bz = document.getElementById('bossbar'); ok('v0.8.20: slain — the life bar drops to 0 and stays two seconds', !bz.classList.contains('hidden') && /^封豨/.test(bz.textContent) && /0／2500/.test(bz.textContent) && /斃了/.test(bz.textContent) && document.getElementById('bossbar-fill').style.width === '0%', bz.textContent);
+      g.bossZero.until = 0; g.bossBar(); ok('v0.8.20: …then it goes', bz.classList.contains('hidden')); }
     g.jingTalk(); const jt2 = document.getElementById('talk-text').textContent; g.talkPick('last');
     ok('v0.8.9: 玄武 looks at the 豨牙 the next time you come', /豨牙/.test(jt2) && p.trophies['封豨'].shown, jt2.slice(0, 60));
     // 加成照最初的數值加、不連乘；頂著加成斃了就打叉、玄武偶多一重、成就寫明加成
@@ -2081,7 +2090,9 @@ const result = await page.evaluate(async () => {
     p.fight.locked = false; g.diff = DIFF.hard; p.hp = 5; g.bossHit(h, 40, '力', '撞'); const hardHp = p.hp; p.hp = 100; g.diff = dk;
     ok('v0.8.7: on hard there is no lock and no guard', hardHp === 0 && !(p.lockT > 0));
     g.bossSig = ''; await sleep(150); const bb = document.getElementById('bossbar');
-    ok('v0.8.7: a life bar for 封豨 shows its mane and whether you fight alone', !bb.classList.contains('hidden') && /封豨/.test(bb.textContent) && /鬃鬃鬃/.test(bb.textContent) && /2500／2500/.test(bb.textContent) && /還剩 \d+ 息/.test(bb.textContent), bb.textContent);
+    ok('v0.8.7: a life bar for 封豨 shows its name and whether you fight alone — no 鬃 marks beside the name (v0.8.20)', !bb.classList.contains('hidden') && /封豨/.test(bb.textContent) && !/鬃|尾/.test(bb.textContent) && /2500／2500/.test(bb.textContent) && /還剩 \d+ 息/.test(bb.textContent), bb.textContent);
+    { const hk = h.hp; h.hp = 1250; g.bossSig = ''; await sleep(150); const wv = document.getElementById('bossbar-fill').style.width; h.hp = hk; g.bossSig = '';
+      ok('v0.8.20: the life bar shrinks with the boss\'s hp (half hp → 50%)', parseFloat(wv) === 50, wv); }
     // 存讀檔接著打
     h.hp = 1700; p.fight.solo = true; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.8.7: the fight is saved with 封豨\'s life and place', sv.player.fight && sv.player.fight.hp === 1700 && sv.player.fight.x === h.x);
@@ -2395,9 +2406,13 @@ const result = await page.evaluate(async () => {
       g.diff = XIEYI.DIFF.normal; arc.hp = 50; g.repairShip(arc); const a2 = [arc.hp, arc.repairs]; arc.hp = 50; g.repairShip(arc); arc.hp = 50; g.repairShip(arc);
       ok('v0.8.19: a 方舟 mends to 70% on hard (294) and 85% on normal (357), three times at most', a1[0] === 294 && a1[1] === 1 && a2[0] === 357 && a2[1] === 2 && arc.repairs === 3 && arc.hp === 50 && /修不了了/.test(g.msgText), [a1, a2, arc.repairs]);
       g.diff = fx0;
-      // 深水快一點八倍、海裡有蜃就不快
-      p.moveT = 0; g.shipStep(0, -1); const fast = p.stepDur; p.moveT = 0; const sm = g.ents.add('蜃', X + 6, Y - 6, { moveT: 99, atk: 99, fogT: 999 }); g.shipStep(0, -1); const slow = p.stepDur; p.moveT = 0; g.ents.remove(sm);
-      ok('v0.8.19: on deep water with no 蜃 about, the ship sails 1.8× as fast', Math.abs(fast - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(slow - 0.14 / g.ironSpeed()) < 1e-6, [fast, slow]);
+      // v0.8.20 深水上、船頭有獸首骨鎮著時快一點八倍；沒有首骨、或在還沒斃的大魔王地界裡就不快
+      p.ship.skulls = []; p.moveT = 0; g.shipStep(0, -1); const plain = p.stepDur; p.moveT = 0;
+      p.ship.skulls = [['狼首骨', w.time + DAY]]; const sm = g.ents.add('蜃', X + 6, Y - 6, { moveT: 99, atk: 99, fogT: 999 }); g.shipStep(0, -1); const fast = p.stepDur; p.moveT = 0; g.ents.remove(sm);
+      const ib = g.inBossLand; g.inBossLand = () => true; g.shipStep(0, 1); const inBoss = p.stepDur; p.moveT = 0; g.inBossLand = ib;
+      const pb5 = p.bosses; p.bosses = {}; const z5 = g.bossZone('修蛇'), bossIn = g.inBossLand(z5.x, z5.y), bossOut = g.inBossLand(z5.x + 120 + 5, z5.y); p.bosses = { '修蛇': 1 }; const slain = g.inBossLand(z5.x, z5.y); p.bosses = pb5;
+      ok('v0.8.20: on deep water a skull on the bow makes the ship 1.8× as fast (a 蜃 about does not matter); with no skull, or inside the ground of a boss not yet slain, it is not', Math.abs(fast - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(plain - 0.14 / g.ironSpeed()) < 1e-6 && Math.abs(inBoss - 0.14 / g.ironSpeed()) < 1e-6 && bossIn && !bossOut && !slain, [plain, fast, inBoss, bossIn, bossOut, slain]);
+      p.ship.skulls = [];
       // 7、8、9：各拿一件神兵
       const tk = p.tools; p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; g.addItem('九閽鳴雷', 1); g.addItem('燭龍焚溟', 1);
       await press('Digit7', 20); const k7 = g.activeTool() && g.activeTool().n; await press('Digit8', 20); const k8 = g.activeTool() && g.activeTool().n; await press('Digit9', 20);
