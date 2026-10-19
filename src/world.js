@@ -419,10 +419,12 @@
     }
     // ---------- 船 ----------
     shipAt(x, y) { const ak = this.shipCells.get(U.key(x, y)); return ak ? this.ships.get(ak) || null : null; }
-    shipFootprint(kind, ax, ay) { return (SHIPS[kind] || SHIPS['孤帆']).off.map(([dx, dy]) => [ax + dx, ay + dy]); }
-    shipFits(kind, ax, ay, ok) { return this.shipFootprint(kind, ax, ay).every(([x, y]) => ok(x, y)); }
-    addShip(ax, ay, rec) {              // 把船停在錨點：船身每格寫成「舟」
-      const cells = this.shipFootprint(rec.kind, ax, ay), ak = U.key(ax, ay);
+    // v0.8.17 船身是一塊長方形：(ax, ay) 是左上角，dir 'v' 南北長、'h' 東西長；第一格是左上角
+    shipFootprint(kind, ax, ay, dir) { const [W, H] = World.shipDims(kind, dir), out = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) out.push([ax + i, ay + j]); return out; }
+    shipFits(kind, ax, ay, ok, dir) { return this.shipFootprint(kind, ax, ay, dir).every(([x, y]) => ok(x, y)); }
+    addShip(ax, ay, rec) {              // 把船停在左上角 (ax, ay)：船身每格寫成「舟」
+      rec.dir = World.shipDir(rec);
+      const cells = this.shipFootprint(rec.kind, ax, ay, rec.dir), ak = U.key(ax, ay);
       rec.cells = cells; this.ships.set(ak, rec);
       for (const [x, y] of cells) { this.shipCells.set(U.key(x, y), ak); this.set(x, y, '舟'); }
       return rec;
@@ -667,7 +669,7 @@
       const wallHp = {}; for (const [k, v] of this.wallHp) wallHp[k] = v;
       return { seed: this.seed, dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, explored, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
-        ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid }])) };   // fid：洞庭那一場用過這艘（v0.8.16）
+        ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir }])) };   // fid：洞庭那一場用過這艘（v0.8.16）
     }
     restore(s, briefDay) {
       const t0 = s.time || DAY * MORNING; this.time = t0; this.timeShift = 0;
@@ -697,7 +699,7 @@
           if (anchor) this.addShip(anchor[0], anchor[1], old); else { const b = this.base(ax, ay); this.set(ax, ay, DB[b].kind === 'water' ? b : '水'); }
           continue;
         }
-        const rec = { kind: SHIPS[v.kind] ? v.kind : '孤帆', hp: v.hp, skulls: (v.skulls || []).map(([n, e]) => [n, sh(e)]).filter(x => x[1] > this.time), repairs: v.repairs || 0, cells: v.cells, fid: v.fid };
+        const rec = { kind: SHIPS[v.kind] ? v.kind : '孤帆', hp: v.hp, skulls: (v.skulls || []).map(([n, e]) => [n, sh(e)]).filter(x => x[1] > this.time), repairs: v.repairs || 0, cells: v.cells, fid: v.fid }; rec.dir = v.dir || World.shipDir(rec);   // v0.8.17 前的船沒記擺向：照船身量
         this.ships.set(k, rec); for (const [x, y] of rec.cells) this.shipCells.set(U.key(x, y), k);
       }
       for (const [k, v] of this.diff) if (v === '舟' && !this.shipCells.has(k)) { const [x, y] = U.unkey(k), b = this.base(x, y); this.set(x, y, DB[b].kind === 'water' ? b : '水'); }   // 沒有記錄的舟字：還原成水
@@ -708,7 +710,7 @@
         for (const [x, y] of rec.cells) { const b = this.base(x, y); if (DB[b].kind !== 'water') this.set(x, y, b); }
         const ok = (x, y) => { const t = this.get(x, y); return DB[t].kind === 'water' && t !== '舟'; };
         let spot = null;
-        for (let r = 1; r <= 60 && !spot; r++) for (let i = -r; i <= r && !spot; i++) for (const [x, y] of [[ax + i, ay - r], [ax + i, ay + r], [ax - r, ay + i], [ax + r, ay + i]]) if (!spot && this.shipFits(rec.kind, x, y, ok)) spot = [x, y];
+        for (let r = 1; r <= 60 && !spot; r++) for (let i = -r; i <= r && !spot; i++) for (const [x, y] of [[ax + i, ay - r], [ax + i, ay + r], [ax - r, ay + i], [ax + r, ay + i]]) if (!spot && this.shipFits(rec.kind, x, y, ok, rec.dir)) spot = [x, y];
         if (spot) { this.addShip(spot[0], spot[1], rec); this.movedShips++; }
       }
       this.fogPlan = (s.fogPlan || []).filter(t => typeof t === 'number').map(sh);
@@ -732,6 +734,13 @@
   }
 
   World.SHIPS = SHIPS;
+  World.shipDims = (kind, dir) => { const k = SHIPS[kind] || SHIPS['孤帆']; return dir === 'h' ? [k.h, k.w] : [k.w, k.h]; };   // 船身寬、長（東西、南北各幾格）
+  World.shipDir = (rec) => {   // 擺向：記著的就照記的，沒記的（v0.8.17 前）照船身量，量不出就是南北長
+    if (rec.dir === 'h' || rec.dir === 'v') return rec.dir;
+    const c = rec.cells; if (!c || !c.length) return 'v';
+    const xs = c.map(a => a[0]), ys = c.map(a => a[1]);
+    return Math.max(...xs) - Math.min(...xs) > Math.max(...ys) - Math.min(...ys) ? 'h' : 'v';
+  };
   World.newShip = (kind) => ({ kind: SHIPS[kind] ? kind : '孤帆', hp: (SHIPS[kind] || SHIPS['孤帆']).hp, skulls: [], repairs: 0 });
   root.World = World;
   root.World.CH = CH;

@@ -781,14 +781,14 @@ const result = await page.evaluate(async () => {
   // 船：放在淺水，上船，渡深水，到海邊渡海（先離開泉邊，免得面前是地標）
   p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; g.closeRead();
   face(1, 0); for (let dy = -1; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++) w.set(T().x + dx, T().y + dy, '水'); hold('孤帆'); g.pressPlace();
-  ok('a 孤帆 placed on shallow water takes two 舟 tiles (1×2)', w.get(T().x, T().y) === '舟' && w.get(T().x, T().y + 1) === '舟' && w.shipAt(T().x, T().y + 1) === w.shipAt(T().x, T().y) && w.shipAt(T().x, T().y).kind === '孤帆');
+  ok('a 孤帆 placed facing east lies east–west: two 舟 tiles starting at the one in front (v0.8.17)', w.get(T().x, T().y) === '舟' && w.get(T().x + 1, T().y) === '舟' && w.shipAt(T().x + 1, T().y) === w.shipAt(T().x, T().y) && w.shipAt(T().x, T().y).kind === '孤帆' && w.shipAt(T().x, T().y).dir === 'h');
   p.cour = g.levelAt(31); g.pressGather(); await sleep(300);
-  ok('boarded the ship: both tiles are water again and the hull follows you', p.sailing && w.get(p.x, p.y) === '水' && w.get(p.x, p.y + 1) === '水' && w.ships.size === 0 && p.ship && p.ship.kind === '孤帆');
-  const deep = w.get(p.x + 1, p.y); w.set(p.x + 1, p.y, '淼');
-  ok('sailing passes deep water', g.pass(p.x + 1, p.y)); w.set(p.x + 1, p.y, deep);
-  p.x = p.rx = 0; p.y = p.ry = G.SEA_EDGE + 1; await sleep(200);
+  ok('boarded the ship: both tiles are water again and you stand on the tile you faced', p.sailing && w.get(p.x, p.y) === '水' && w.get(p.x + 1, p.y) === '水' && w.ships.size === 0 && p.ship && p.ship.kind === '孤帆' && g.onDeck(p.x, p.y) && g.onDeck(p.x + 1, p.y) && g.shipCells().length === 2);
+  { const bx = p.ship.x0 + 2, deep = w.get(bx, p.y); w.set(bx, p.y, '淼'); p.moveT = 0; const ok1 = g.shipStep(1, 0); p.moveT = 0;
+    ok('sailing passes deep water (the ship moves one tile with you aboard)', ok1 && g.onDeck(bx, p.y)); g.shipStep(-1, 0); p.moveT = 0; w.set(bx, p.y, deep); }
+  g.jumpTo(0, G.SEA_EDGE + 1); await sleep(200);
   ok('v0.7: the old sea edge (113) is open water now, not the end of the paper', !p.crossed && hidden('voyage'), [p.crossed]);
-  p.x = p.rx = 0; p.y = p.ry = G.WORLD_R; await sleep(200);
+  g.jumpTo(0, G.WORLD_R); await sleep(200);
   ok('reaching the edge of the 2500×2500 paper triggers the voyage ending', p.crossed && !hidden('voyage'));
   document.getElementById('voyage-back').click(); await sleep(50);
   ok('can turn back', g.paused === false && hidden('voyage'));
@@ -837,10 +837,10 @@ const result = await page.evaluate(async () => {
     for (let dx = -3; dx <= 5; dx++) for (let dy = -2; dy <= 2; dy++) w.set(X + dx, Y + dy, dx >= 1 ? '水' : '草');
     const ships0 = w.ships.size;   // 海上死亡的那場已經停了一艘
     w.set(X + 2, Y + 1, '草'); g.addItem('方舟', 1); hold('方舟'); face(1, 0); g.pressPlace();
-    ok('a 方舟 needs 2×3 real shallow water: one grass tile in the hull and it will not go down', w.ships.size === ships0 && g.count('方舟') === 1 && g.msgText.indexOf('淺水') >= 0, g.msgText);
+    ok('a 方舟 needs the 3×3 in front to be water: one grass tile in it and it will not go down', w.ships.size === ships0 && g.count('方舟') === 1 && /三乘三/.test(g.msgText), g.msgText);
     w.set(X + 2, Y + 1, '水'); g.pressPlace();
     const rec = w.shipAt(X + 2, Y + 1);
-    ok('with room it takes six 舟 tiles and has 420 hp and five skull slots', w.ships.size === ships0 + 1 && rec && rec.kind === '方舟' && rec.hp === 420 && rec.cells.length === 6 && w.get(X + 1, Y - 1) === '舟' && w.get(X + 2, Y + 1) === '舟' && G.SHIPS['方舟'].slots === 5, JSON.stringify(rec && rec.cells));
+    ok('with room it takes six 舟 tiles (facing east: three east–west, two north–south) and has 420 hp and five skull slots', w.ships.size === ships0 + 1 && rec && rec.kind === '方舟' && rec.hp === 420 && rec.cells.length === 6 && rec.dir === 'h' && w.get(X + 1, Y) === '舟' && w.get(X + 3, Y + 1) === '舟' && w.get(X + 1, Y - 1) !== '舟' && G.SHIPS['方舟'].slots === 5, JSON.stringify(rec && rec.cells));
     hold('虎首骨'); g.pressPlace();
     ok('a tiger skull on the bow wards the ship for three days', rec.skulls.length === 1 && rec.skulls[0][0] === '虎首骨' && g.wardDaysOf(rec) === 3);
     hold('狼首骨'); g.pressPlace();
@@ -861,7 +861,7 @@ const result = await page.evaluate(async () => {
     g.pressGather(); await sleep(100); await press('KeyY', 20); await sleep(250);
     ok('Y puts to sea: hull hp, skulls and repairs come along, the six tiles are water again', p.sailing && p.ship && p.ship.kind === '方舟' && p.ship.hp === 175 && p.ship.skulls.length === 5 && p.ship.repairs === 2 && g.shipWarded() && w.ships.size === ships0 && w.get(X + 2, Y + 1) === '水');
     p.cour = g.levelAt(31);
-    p.moveT = 0; g.tryStep(1, 0); const arkStep = p.stepDur; p.moveT = 0; p.x = p.rx = X + 1; p.y = p.ry = Y;
+    p.moveT = 0; g.shipStep(1, 0); const arkStep = p.stepDur; p.moveT = 0; g.jumpTo(X + 1, Y);
     ok('a 方舟 sails at 60% of a 孤帆\'s speed', Math.abs(arkStep - 0.14 / 0.6) < 1e-6, arkStep);
     w.time += 1.1 * DAY; g.update(0.01);
     ok('after a day the four wolf skulls weather away with a message and the tiger skull still wards the ship', p.ship.skulls.length === 1 && p.ship.skulls[0][0] === '虎首骨' && g.msgText.indexOf('風化') >= 0 && g.shipWarded(), [p.ship.skulls.length, g.msgText]);
@@ -1846,7 +1846,7 @@ const result = await page.evaluate(async () => {
       const near = () => { const sc = g.shipCells(), lx = Math.min(...sc.map(c => c[0])) - 1; sk.x = sk.rx = lx; sk.y = sk.ry = p.y; sk.tail = [1, 2, 3, 4, 5, 6].map(i => [lx - i, p.y]); sk.under = false; sk.bubble = null; sk.state = 'swim'; sk.diveCD = sk.coilCD = sk.gapeCD = sk.spitCD = 99; sk.atk = 0; sk.moveT = 0; sk.spit = null; };
       near(); p.hp = 100; E.snakeAct(sk, g, p, false);
       ok('v0.8.16: right beside the ship it bites the one aboard (力 18, then armour)', Math.abs(100 - p.hp - U.r4(18 * g.takenMult())) < 1e-6, 100 - p.hp);
-      near(); sk.coilCD = 0; E.snakeAct(sk, g, p, false); const s0 = p.ship.hp, moved = g.tryStep(1, 0);
+      near(); sk.coilCD = 0; E.snakeAct(sk, g, p, false); const s0 = p.ship.hp, moved = g.shipStep(1, 0) || g.shipStep(0, -1);
       ok('v0.8.16: 長蛇纏舟 — beside the ship it coils, and the ship cannot move', sk.state === 'coil' && !moved && /纏住了船/.test(toasts()), sk.state);
       E.snakeTimers(sk, g, p, 1);
       ok('v0.8.16: …each breath of the coil takes 8 off the ship (× difficulty)', Math.abs(s0 - p.ship.hp - U.r4(8 * g.diff.taken)) < 1e-6, s0 - p.ship.hp);
@@ -2305,6 +2305,54 @@ const result = await page.evaluate(async () => {
     ok('v0.8.3: three ships per fall — the fourth is refused', !p.deploy && /放過 3 艘/.test(g.msgText) && g.count('方舟') === 1, g.msgText);
     const dk = g.diff; g.diff = XIEYI.DIFF.easy; p.swimShips = 0; g.pressPlace(); const te = p.deploy && p.deploy.t; p.deploy = null; g.diff = XIEYI.DIFF.hard; g.pressPlace(); const th = p.deploy && p.deploy.t; p.deploy = null; g.diff = dk;
     ok('v0.8.3: easy three breaths, hard five', te === 3 && th === 5, [te, th]);
+    // v0.8.17 放船、上船、在船上走、1234 開船（使用者定）：在本島外的海上圍一塊地方試
+    {
+      const keep = { x: p.x, y: p.y, cour: p.cour, bag: p.bag, sel: p.sel }, X = g.spawn.x + 300, Y = g.spawn.y + 300;
+      p.swimming = false; p.swimT = 0; p.deploy = null; p.sailing = false; p.ship = null; p.swimShips = 0; g.keys.clear(); p.moveT = 0;
+      const clearShips = () => { for (const k of [...w.ships.keys()]) { const rr = w.ships.get(k); if (rr.cells.some(([x, y]) => Math.abs(x - X) <= 9 && Math.abs(y - Y) <= 9)) w.removeShip(k); } };
+      const sea = (t) => { clearShips(); for (let dx = -7; dx <= 7; dx++) for (let dy = -8; dy <= 7; dy++) w.set(X + dx, Y + dy, dy <= -1 ? t : '草'); g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, X, Y) > 10); };
+      p.x = p.rx = X; p.y = p.ry = Y; p.bag = []; g.addItem('孤帆', 1); g.addItem('方舟', 1); p.cour = g.levelAt(31);
+      sea('淼'); const ships0 = w.ships.size; w.set(X + 1, Y - 3, '石'); face(0, -1); hold('孤帆'); g.pressPlace();
+      ok('v0.8.17: one rock anywhere in the 3×3 in front — even off the hull — and the ship will not go down', w.ships.size === ships0 && g.count('孤帆') === 1 && /三乘三/.test(g.msgText), g.msgText);
+      w.set(X + 1, Y - 3, '淼'); g.pressPlace(); const r1 = w.shipAt(X, Y - 1);
+      ok('v0.8.17: deep water counts; facing north a 孤帆 lies north–south from the tile in front', !!r1 && r1.dir === 'v' && w.shipAt(X, Y - 2) === r1 && r1.cells.length === 2 && g.count('孤帆') === 0, r1 && JSON.stringify(r1.cells));
+      g.tryStep(0, -1);
+      ok('v0.8.17: walking onto the parked ship boards it, standing on the tile you stepped on', p.sailing && p.x === X && p.y === Y - 1 && p.ship.x0 === X && p.ship.y0 === Y - 2 && p.ship.dir === 'v' && !w.shipAt(X, Y - 1), [p.x - X, p.y - Y, p.ship && p.ship.x0 - X, p.ship && p.ship.y0 - Y]);
+      const walked = g.tryStep(0, -1);
+      ok('v0.8.17: on board W walks you along the deck like on land; the ship stays put', walked && p.y === Y - 2 && p.ship.y0 === Y - 2 && Math.abs(p.stepDur - 0.17 / g.ironSpeed()) < 1e-6, [p.y - Y, p.ship.y0 - Y, p.stepDur]);
+      ok('v0.8.17: walking off the deck into the water is not allowed', !g.tryStep(0, -1) && !g.tryStep(1, 0) && p.sailing && p.y === Y - 2 && p.x === X);
+      const key = async (k) => { await until(() => p.moveT <= 0, 2000); await press(k, 50); await until(() => p.moveT <= 0, 2000); };
+      await key('Digit2');
+      ok('v0.8.17: key 2 moves the whole ship (and you) north one tile', p.ship.y0 === Y - 3 && p.y === Y - 3 && p.ship.x0 === X, [p.ship.y0 - Y, p.y - Y]);
+      await key('Digit4'); const east = p.ship.x0 - X; await key('Digit1'); const west = p.ship.x0 - X; await key('Digit3');
+      ok('v0.8.17: 4 east, 1 west, 3 south — the ship never turns', east === 1 && west === 0 && p.ship.y0 === Y - 2 && p.ship.dir === 'v' && p.x === X, [east, west, p.ship.y0 - Y]);
+      const sel0 = p.sel; await key('Digit3');
+      ok('v0.8.17: the hull cannot run onto land — it stops at the shore and tells you to walk off', p.ship.y0 === Y - 2 && /靠岸/.test(g.msgText) && p.sel === sel0, [p.ship.y0 - Y, g.msgText]);
+      g.tryStep(0, 1); g.tryStep(0, 1); const r2 = w.shipAt(X, Y - 2);
+      ok('v0.8.17: walking off onto land leaves the ship parked right where it was', !p.sailing && !p.ship && p.y === Y && !!r2 && r2.dir === 'v' && w.shipAt(X, Y - 1) === r2 && /下了船/.test(g.msgText), [p.y - Y, g.msgText]);
+      g.addItem('石', 3); g.addItem('木', 3); p.sel = 0; await press('Digit2', 40);
+      ok('v0.8.17: on land the number keys no longer pick bag slots (nor move anything)', p.sel === 0 && !p.sailing && p.y === Y && w.shipAt(X, Y - 2) === r2);
+      // 方舟：面朝西，東西長三、南北二；甲板六格都走得到
+      sea('湖'); for (let dx = 1; dx <= 3; dx++) for (let dy = -1; dy <= 1; dy++) w.set(X - dx, Y + dy, '湖');
+      face(-1, 0); hold('方舟'); g.pressPlace(); const r3 = w.shipAt(X - 1, Y);
+      ok('v0.8.17: lakes count too; facing west a 方舟 lies east–west, three by two, ending at the tile in front', !!r3 && r3.dir === 'h' && r3.cells.length === 6 && w.shipAt(X - 3, Y + 1) === r3 && !w.shipAt(X - 4, Y) && !w.shipAt(X - 1, Y - 1), r3 && JSON.stringify(r3.cells));
+      g.pressGather(); await sleep(250);
+      const diag = g.tryStep(-1, 1), back = g.tryStep(-1, 0);
+      ok('v0.8.17: E boards it too; aboard a 方舟 you can walk anywhere on its six tiles', p.sailing && diag && back && p.x === X - 3 && p.y === Y + 1 && p.ship.x0 === X - 3 && p.ship.y0 === Y, [p.x - X, p.y - Y]);
+      g.save(); const sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+      ok('v0.8.17: the hull position and which way it lies are saved', sv2.player.ship.x0 === X - 3 && sv2.player.ship.y0 === Y && sv2.player.ship.dir === 'h');
+      const ps = p.ship; p.ship = { kind: '方舟', hp: 300, skulls: [], repairs: 0 };
+      ok('v0.8.17: an old save aboard a 方舟 (no hull position) stands you on its left-middle tile, lying north–south', g.shipCells().length === 6 && p.ship.x0 === p.x && p.ship.y0 === p.y - 1 && p.ship.dir === 'v' && g.onDeck(p.x + 1, p.y + 1));
+      p.ship = ps; const j0 = [p.ship.x0, p.ship.y0]; g.jumpTo(p.x, p.y - 2);
+      ok('v0.8.17: sent back out of a boss ground, the ship comes along with you', p.ship.x0 === j0[0] && p.ship.y0 === j0[1] - 2 && g.onDeck(p.x, p.y));
+      // 落水撐船：你這格當船尾，船頭朝面前
+      p.sailing = false; p.ship = null; sea('水'); p.x = p.rx = X; p.y = p.ry = Y - 1; p.swimming = true; p.swimT = 50; p.swimShips = 0; p.deploy = null;
+      g.addItem('孤帆', 1); face(0, -1); hold('孤帆'); g.pressPlace(); g.tickDeploy(5);
+      ok('v0.8.17: a ship set down while swimming has you at the stern and its bow toward where you face', p.sailing && p.ship.dir === 'v' && p.ship.x0 === X && p.ship.y0 === Y - 2 && g.onDeck(X, Y - 2) && p.y === Y - 1, p.ship && [p.ship.dir, p.ship.x0 - X, p.ship.y0 - Y]);
+      p.sailing = false; p.ship = null; p.swimming = false; p.swimT = 0; p.swimShips = 0; clearShips();
+      for (let dx = -7; dx <= 7; dx++) for (let dy = -8; dy <= 7; dy++) w.set(X + dx, Y + dy, w.base(X + dx, Y + dy));
+      p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.cour = keep.cour; p.bag = keep.bag; p.sel = keep.sel; g.keys.clear(); g.barSig = ''; g.buildBag();
+    }
     // 舊存檔：疊著的船拆成一艘一欄，散的油脂裝進麻布包
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     const old = JSON.parse(JSON.stringify(sv)); old.player.bag = [{ n: '孤帆', c: 3 }, { n: '油脂', c: 10 }, { n: '木', c: 5 }]; old.player.swimming = false; old.player.sailing = false;
