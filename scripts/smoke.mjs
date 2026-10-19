@@ -1794,13 +1794,21 @@ const result = await page.evaluate(async () => {
     // v0.8.22 使用者定：經卷一隻只取一次、一次只拿一卷；拿著這卷、拿著別卷、斃過的，影子都只是練手（不給經、不給膽氣）
     { p.bosses = {}; p.trialTries = {}; p.jingFor = '修蛇'; p.scrolls = [{ id: '修蛇', slot: 2, day: 1, k: 0.9 }]; p.jingCour = {}; p.shade9 = {}; p.hp = 100; const c0 = p.cour;
       g.jingTalk(); const jx = document.getElementById('talk-text').textContent, jl = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|'); g.talkPick('last');
-      ok('v0.8.22: holding the 修蛇卷, 玄武 says one scroll at a time; every shade is practice now', /一次只拿一卷/.test(jx) && /封豨卷（[^|]*　練手/.test(jl) && /修蛇卷（[^|]*拿著了，練手/.test(jl), jl);
-      g.pickShade('封豨'); const pt = document.getElementById('talk-text').textContent; g.talkPick('last');
+      ok('v0.8.22: holding the 修蛇卷, 玄武 says one scroll at a time; 封豨卷 can be swapped for or practised (v0.8.23)', /一次只拿一卷/.test(jx) && /要取別卷就得換/.test(jx) && /封豨卷（[^|]*　換或練手/.test(jl) && /修蛇卷（[^|]*拿著了，練手/.test(jl), jl);
+      g.pickShade('封豨'); const pt = document.getElementById('talk-text').textContent, pb = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent);
+      ok('v0.8.23: 玄武 asks first whether to swap — the 修蛇卷 would be gone for good; 不換 comes first so Enter cannot swap by accident', /你手上還有修蛇卷/.test(pt) && /再也取不回來/.test(pt) && /不換，只練手/.test(pb[0]) && /換：斃了豨影就換成封豨卷/.test(pb[1]), pb);
+      g.talkPick('first'); const pt2 = document.getElementById('talk-text').textContent; g.talkPick('last');
       g.startTrial('封豨', 0.9); const pr = p.trial && p.trial.give === false && /練手/.test(toasts()); g.kill(E.list.find(o => o.shade === '豨影'));
-      ok('v0.8.22: a practice shade slain gives no scroll and no courage — still the 修蛇卷, one scroll on record; the 九成 is noted', /只是練手/.test(pt) && pr && p.jingFor === '修蛇' && p.scrolls.length === 1 && p.cour === c0 && p.shade9['封豨'] === true && /練手一回/.test(toasts()), [pr, p.jingFor, p.cour - c0]);
+      ok('v0.8.22: a practice shade slain gives no scroll and no courage — still the 修蛇卷, one scroll on record; the 九成 is noted', /只是練手/.test(pt2) && pr && p.jingFor === '修蛇' && p.scrolls.length === 1 && p.cour === c0 && p.shade9['封豨'] === true && /練手一回/.test(toasts()), [pr, p.jingFor, p.cour - c0]);
       g.bossSig = ''; g.bossBar(); ok('v0.8.22: …its bar drops to 0 marked practice', /練手/.test(document.getElementById('bossbar').textContent), document.getElementById('bossbar').textContent); g.bossZero.until = 0; g.bossBar();
       p.jingFor = null; p.bosses = { '封豨': { diff: 'normal', solo: true, day: 1, jing: true } }; g.startTrial('封豨', 0.6); const gv = p.trial && p.trial.give; g.endTrial();
       ok('v0.8.22: 封豨 already slain — its shade is practice too', gv === false);
+      // v0.8.23 換卷：說好了換，斃了影子就換成這一卷，手上那一卷散了、再也取不回來
+      p.bosses = {}; p.jingFor = '修蛇'; p.scrolls = [{ id: '修蛇', slot: 2, day: 1, k: 0.9 }]; p.jingCour = {}; const c1 = p.cour;
+      g.pickShade('封豨'); g.talkPick(1); const tier = document.getElementById('talk-text').textContent; g.talkPick('last'); g.startTrial('封豨', 0.6, true); const sw = p.trial && p.trial.give && p.trial.swap; g.kill(E.list.find(o => o.shade === '豨影'));
+      ok('v0.8.23: …choosing to swap, the slain shade gives the 封豨卷; the 修蛇卷 is gone (recorded as lost), courage as usual', /手上的修蛇卷就散了/.test(tier) && sw && p.jingFor === '封豨' && p.scrolls.find(x => x.id === '修蛇').lost > 0 && p.cour > c1 && /修蛇卷散了，再也取不回來/.test(toasts()), [sw, p.jingFor, p.scrolls]);
+      ok('v0.8.23: …the lost 修蛇卷 cannot be taken again — its shade is practice, and 玄武 marks it 取過了', g.jingTaken('修蛇') && !g.jingGives('修蛇', true) && !g.canSwap('修蛇') && (g.jingTalk(), /修蛇卷（[^|]*取過了，練手/.test([...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|'))));
+      g.talkPick('last');
       p.bosses = {}; p.jingFor = '封豨'; p.scrolls = [{ id: '封豨', slot: 0, day: 1, k: 0.9 }]; p.shade9 = { '封豨': true }; }   // 回到上面斃了九成豨影的樣子，下面存讀檔接著用
     // 存讀檔：經卷認哪一隻、斃過九成的、掛著的戰事帶時限
     p.fight = { id: '封豨', solo: true, at: U.r4(w.time - 100), away: true, awayAt: U.r4(w.time - 50), awaySum: 30, clock: 1 }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); p.jingFor = null; p.shade9 = {}; p.fight = null; g.load(sv);
@@ -2571,7 +2579,8 @@ const result = await page.evaluate(async () => {
       ok('v0.8.21: a skull taken down goes into the bag with the days it had left (2.5), shown as 鎮3日', p.ship.skulls.length === 0 && !!sk && Math.abs(sk.dur - 2.5) < 1e-3 && g.durText(sk) === '鎮3日', sk && [sk.dur, g.durText(sk)]);
       { const b = [...sui.querySelectorAll('button[data-act="on"]')].find(x => /虎首骨/.test(x.textContent)); if (b) b.click(); }
       ok('v0.8.21: …put back, it wards for what it had left, not a fresh three days', p.ship.skulls.length === 1 && Math.abs((p.ship.skulls[0][1] - w.time) / DAY - 2.5) < 1e-3 && !p.bag.some(x => x.n === '虎首骨'), p.ship.skulls);
-      await press('KeyC', 20); ok('v0.8.21: C again closes it', hidden('shipui'));
+      await press('KeyC', 20); const cyc1 = hidden('shipui') && !hidden('craft'); await press('KeyC', 20); const cyc2 = hidden('shipui') && hidden('craft');
+      ok('v0.8.23: on board C goes round — the ship panel, then the craft panel, then back to the game', cyc1 && cyc2, [cyc1, cyc2]);
       // 首骨把蜃嚇到八格外
       { const m = g.ents.add('蜃', p.x + 4, p.y, { moveT: 0, atk: 0, fogT: 999 }); for (let i = 0; i < 6; i++) { m.moveT = 0; g.ents.update(0.6, g); }
         const dm = Math.min(...g.shipCells().map(([x, y]) => U.cheb(m.x, m.y, x, y)));
@@ -2976,6 +2985,24 @@ const result = await page.evaluate(async () => {
     sv.player.hardOnly = true; g.diff = XIEYI.DIFF.normal; g.load(sv); const offHard = p.hardOnly; g.diff = dk;
     ok('v0.8.22: an older save on hard counts as hard so far (we cannot know); read on another difficulty, it is lost', oldHard === true && offHard === false, [oldHard, offHard]);
     p.hardOnly = keepH; }
+  // ============ v0.8.23：共工的加成＝公式＋獨力（相加不相乘）；成就頁列「服了？服了！」的條件；第四顆珠輸了的樣子；困難存檔換難度時的暗示 ============
+  { const keep = { bosses: p.bosses, azure: p.azure, bai: p.bai, zhu: p.zhu, hardOnly: p.hardOnly, jingFor: p.jingFor, gongLost: p.gongLost };
+    p.bosses = { '封豨': { jing: false, solo: true }, '大風': { jing: false, solo: true }, '修蛇': { jing: false, solo: true } };
+    ok('v0.8.23: 共工 after three crosses, all three slain alone: with its scroll 1.6 + 0.3 = 1.9; without, 1.6 × 1.2⁴ + 0.3 ≈ 3.6178 (added, not multiplied)', g.gongK(true) === 1.9 && Math.abs(g.gongK(false) - (1.6 * Math.pow(1.2, 4) + 0.3)) < 1e-4, [g.gongK(true), g.gongK(false)]);
+    p.bosses = { '封豨': { jing: true, solo: false } }; ok('v0.8.23: …no cross, one slain with a guard: with the scroll ×1, without ×1.2', g.gongK(true) === 1 && g.gongK(false) === 1.2, [g.gongK(true), g.gongK(false)]);
+    p.hardOnly = true; p.azure = false; p.bai = false; p.zhu = false; p.bosses = { '修蛇': { jing: false } }; p.jingFor = null; p.gongLost = undefined;
+    const t = document.createElement('div'); t.innerHTML = g.teaseHtml(); const li = [...t.querySelectorAll('li')];
+    ok('v0.8.23: the achievements list the conditions — hard all the way, no cross-star, the three slain without scrolls (1／3), no 共工 scroll, slay 共工 — and leave it a riddle', li.length === 5 && li.every(x => x.className === 'ok') && /1／3/.test(li[2].textContent) && /是不是最後藏著的那一件/.test(t.textContent), li.map(x => x.className + ':' + x.textContent));
+    p.hardOnly = false; p.bai = true; p.bosses = { '修蛇': { jing: true } }; t.innerHTML = g.teaseHtml(); const li2 = [...t.querySelectorAll('li')];
+    ok('v0.8.23: …the ones already broken are struck out (difficulty changed, a star taken, one slain with its scroll)', li2[0].className === 'no' && li2[1].className === 'no' && li2[2].className === 'no' && li2[3].className === 'ok', li2.map(x => x.className));
+    p.bosses = { '封豨': { jing: false }, '大風': { jing: false }, '修蛇': { jing: false } }; p.gongLost = 'none'; const b1 = g.beadOf('共工'); p.jingFor = '共工'; p.gongLost = 'jing'; const b2 = g.beadOf('共工'); p.gongLost = undefined; const b3 = g.beadOf('共工'); p.jingFor = null; const b4 = g.beadOf('共工');
+    ok('v0.8.23: the fourth bead — beaten by 共工 without its scroll, a small grey dot; beaten holding it, the red question mark stays; holding it, a red dot; otherwise a grey question mark', b1 === '' && b2 === 'trialOn' && b3 === 'got' && b4 === 'ask', [b1, b2, b3, b4]);
+    Object.assign(p, keep); g.courSig = ''; }
+  { const keepH = p.hardOnly, other = g.diff.key === 'easy' ? 'normal' : 'easy', hn = () => document.getElementById('pause-diff-hint');
+    p.hardOnly = true; g.togglePause(); const before = hn().classList.contains('hidden'); g.changeDiff(other); const after = !hn().classList.contains('hidden') && /誰也不靠/.test(hn().textContent);
+    g.togglePause(); g.togglePause(); const reset = hn().classList.contains('hidden'); g.togglePause();
+    p.hardOnly = false; g.togglePause(); g.changeDiff(other); const notShown = hn().classList.contains('hidden'); g.togglePause(); clearTimeout(g.diffArmT); g.diffArm = null; p.hardOnly = keepH;
+    ok('v0.8.23: in a save that has stayed on hard, arming another difficulty pops the same hint; not in other saves', before && after && reset && notShown, [before, after, reset, notShown]); }
 
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
@@ -3008,7 +3035,8 @@ try {
   ok2('the last played slot is selected after reload', await page.$eval('.save-card.on', c => c.dataset.slot) === '3');
   { await page.click('.diffrow button[data-diff="easy"]'); const de = await page.$eval('#diff-desc', e => e.textContent); await page.click('.diffrow button[data-diff="hard"]'); const dh = await page.$eval('#diff-desc', e => e.textContent); await page.click('.diffrow button[data-diff="normal"]'); const dn = await page.$eval('#diff-desc', e => e.textContent);
     ok2('v0.6.10: the difficulty note tells how long a day is (四百二十／三百六十／三百息)', /一日四百二十息/.test(de) && /一日三百六十息/.test(dn) && /一日三百息/.test(dh), [de, dn, dh]);
-    ok2('v0.8.22: only the 困難 note hints that someone who stays on hard and leans on no one may meet a good thing', /誰也不靠/.test(dh) && !/誰也不靠/.test(de) && !/誰也不靠/.test(dn), dh); }
+    const hint = await page.$eval('#diff-hint', e => ({ t: e.textContent, vis: getComputedStyle(e).display !== 'none', hard: e.classList.contains('hard') }));
+    ok2('v0.8.23: choosing a difficulty, the hint is always there (its own line, brighter on 困難) — someone who stays on hard and leans on no one may meet a good thing', /誰也不靠/.test(hint.t) && hint.vis && !hint.hard && !/誰也不靠/.test(dh), hint); }
   await page.click('.save-card[data-slot="2"] .save-no'); await page.fill('#seed', '123'); await page.click('#btn-new'); await started();
   const r2 = await page.evaluate(() => { XIEYI.game.save(); return { slot: XIEYI.game.slot, seed: XIEYI.game.seed, s2: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).seed, s1: JSON.parse(localStorage.getItem('xieyi.save.v5')).seed, s3: JSON.parse(localStorage.getItem('xieyi.save.v5.3')).seed, dl: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).world.dayLen }; });
   ok2('落筆 on an empty slot starts island 123 in slot 2 and leaves slots 1 and 3 alone', r2.slot === 2 && r2.seed === 123 && r2.s2 === 123 && r2.s1 === 7 && r2.s3 === 99, r2);

@@ -335,3 +335,7 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .knocktext small { display: block; font-size: 18px; margin-top: 8px; opacity: .85; }
 @keyframes knock-sway { 50% { transform: rotate(4deg) translateY(4px); } }
 #journal .tease { color: #8a6a1f; font-size: 13px; margin: 8px 0 2px; letter-spacing: .05em; }   /* v0.8.22 成就頁那一句：誰都不靠、只靠自己 */
+#journal .tease-list { list-style: none; padding-left: 0; margin: 4px 0 8px; } #journal .tease-list li { margin: 3px 0; } #journal .tease-list li b { display: inline-block; width: 1.4em; color: #8a6a1f; }   /* v0.8.23 成就頁的謎：○ 還做得到、● 做到了、✕ 不行了 */
+#journal .tease-list li i { margin-left: 8px; font-style: normal; font-size: 12px; color: var(--dim); } #journal .tease-list li.no { color: var(--dim); text-decoration: line-through; } #journal .tease-list li.no b { color: var(--dim); }
+.diff-hint { margin: 2px 0 6px; font-size: 13px; color: var(--dim); letter-spacing: .05em; transition: color .2s; } .diff-hint.hard { color: #8a6a1f; }   /* v0.8.23 起始頁的暗示：一直看得到，選困難時亮一點 */
+#pause-diff-hint { color: #8a6a1f; font-size: 14px; margin: 4px 0; letter-spacing: .05em; }   /* 從沒換過難度的困難存檔要換難度時蹦出來 */
