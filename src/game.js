@@ -746,17 +746,17 @@
     shipBox() { const s = this.shipNow(); if (!s) return null; const [W, H] = World.shipDims(s.kind, s.dir); return { x: s.x0 + W / 2, y: s.y0 + H / 2, W, H }; }   // 船身的中心（格）與寬長
     shipCells() { const s = this.shipNow(); return s ? this.world.shipFootprint(s.kind, s.x0, s.y0, s.dir) : []; }   // 行船時船身在哪幾格
     onDeck(x, y) { const p = this.player, s = this.shipNow(); if (!p.sailing || !s) return false; const [W, H] = World.shipDims(s.kind, s.dir); return x >= s.x0 && x < s.x0 + W && y >= s.y0 && y < s.y0 + H; }
-    shipWater(x, y) { const w = this.world, t = w.get(x, y); return DB[w.raw(x, y)].kind === 'water' && DB[t].kind === 'water' && !w.shipCells.has(U.key(x, y)) && !w.placeAt(x, y) && !w.netAt(x, y); }   // 船開得上、停得住的水：淺水、深水、湖、河、池都算；灘漲潮也不算（退潮會擱淺）
-    shipSize(kind, dir) { const [W, H] = World.shipDims(kind, dir), cn = ['', '一', '二', '三']; return (dir === 'h' ? '東西長' : '南北長') + '（東西 ' + cn[W] + '、南北 ' + cn[H] + ' 格）'; }
+    shipWater(x, y) { const w = this.world, t = w.get(x, y), r = w.raw(x, y); return (DB[r].kind === 'water' || r === '灘') && DB[t].kind === 'water' && !w.shipCells.has(U.key(x, y)) && !w.placeAt(x, y) && !w.netAt(x, y); }   // v0.8.18 使用者定：漲潮時淹了的沙洲（灘）也過得了船，退潮時 tideShips() 把船挪回海裡   // 船開得上、停得住的水：淺水、深水、湖、河、池都算；灘漲潮也不算（退潮會擱淺）
+    shipSize(kind, dir) { const [W, H] = World.shipDims(kind, dir), cn = ['', '一', '二', '三']; return W === H ? cn[W] + '乘' + cn[H] : (dir === 'h' ? '東西長' : '南北長') + '（東西 ' + cn[W] + '、南北 ' + cn[H] + ' 格）'; }   // v0.8.18 起兩種船都是方的
     shipRec(s) { return { kind: s.kind, hp: s.hp, skulls: s.skulls || [], repairs: s.repairs || 0, fid: s.fid, dir: s.dir || 'v' }; }   // 身下的船停下來時寫進世界的那一份
     frontBlock() { const p = this.player, cx = p.x + 2 * p.fx, cy = p.y + 2 * p.fy, out = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) out.push([cx + i, cy + j]); return out; }   // 面前三乘三：從面前那格往前數三格、左右各一格
     frontShip(kind) {   // 放船：船頭朝面對的方向（面朝東西就東西長、朝南北或斜著就南北長），擺在面前三乘三裡、貼著面前那格
       const p = this.player, fx = p.fx, fy = p.fy, dir = fx && !fy ? 'h' : 'v', [W, H] = World.shipDims(kind, dir);
-      return { dir, x0: fx > 0 ? p.x + 1 : fx < 0 ? p.x - W : p.x, y0: fy > 0 ? p.y + 1 : fy < 0 ? p.y - H : p.y };
+      return { dir, x0: fx > 0 ? p.x + 1 : fx < 0 ? p.x - W : p.x - ((W - 1) >> 1), y0: fy > 0 ? p.y + 1 : fy < 0 ? p.y - H : p.y - ((H - 1) >> 1) };   // 側邊照中間擺：方舟三格寬正好蓋滿三乘三，孤帆二格寬往東（往南）多一格
     }
     sternShip(kind) {   // 落水撐船：人那格是船尾，船頭朝面對的方向
       const p = this.player, fx = p.fx, fy = p.fy, dir = fx && !fy ? 'h' : 'v', [W, H] = World.shipDims(kind, dir);
-      return { dir, x0: fx < 0 ? p.x - W + 1 : p.x, y0: fy < 0 ? p.y - H + 1 : p.y };
+      return { dir, x0: fx < 0 ? p.x - W + 1 : fx > 0 ? p.x : p.x - ((W - 1) >> 1), y0: fy < 0 ? p.y - H + 1 : fy > 0 ? p.y : p.y - ((H - 1) >> 1) };
     }
     shipStep(dx, dy) {   // 1 左 2 上 3 下 4 右：整艘船連人挪一格（v0.8.17）
       const p = this.player, s = this.shipNow(), w = this.world; if (!p.sailing || !s) return false;
@@ -773,6 +773,25 @@
       p.stepDur = 0.14 / ((G.SHIPS[s.kind] || G.SHIPS['孤帆']).speed || 1) * (dx && dy ? 1.3 : 1) / this.ironSpeed();
       p.moveT = p.stepDur;
       return true;
+    }
+    // v0.8.18 使用者定：退潮的那一刻船還壓在沙洲上，就瞬移到最近的水（淺水、深水、湖、河都算）；船上的人跟著船走
+    tideShips() {
+      const w = this.world, p = this.player; if (!w.tideLow()) return;
+      const onBar = (cells) => cells.some(([x, y]) => w.base(x, y) === '灘' && w.raw(x, y) !== '水');
+      const spotFor = (kind, dir, x0, y0) => { const fits = (i, j) => w.shipFits(kind, i, j, (a, b) => this.shipWater(a, b), dir); return this.nearestTile(x0, y0, fits, 60); };
+      for (const [ak, rec] of [...w.ships]) {
+        if (!onBar(rec.cells)) continue;
+        const x0 = Math.min(...rec.cells.map(c => c[0])), y0 = Math.min(...rec.cells.map(c => c[1])); w.removeShip(ak);
+        const at = spotFor(rec.kind, rec.dir, x0, y0); if (at) w.addShip(at[0], at[1], rec); else w.addShip(x0, y0, rec);
+        if (at && U.cheb(x0, y0, p.x, p.y) < 30) this.message('退潮了，停在沙洲上的' + rec.kind + '漂回了水裡。');
+      }
+      const s = p.sailing && this.shipNow();
+      if (s && onBar(this.shipCells())) {
+        const at = spotFor(s.kind, s.dir, s.x0, s.y0); if (!at) return;
+        const ox = p.x - s.x0, oy = p.y - s.y0; s.x0 = at[0]; s.y0 = at[1];
+        p.x = p.rx = at[0] + ox; p.y = p.ry = at[1] + oy; p.fromX = p.x; p.fromY = p.y; p.moveT = 0; p.shipMove = false; this.ents.px = p.x; this.ents.py = p.y; this.stopWalk();
+        this.toast('退潮了', '沙洲露出水面，' + s.kind + '連人一起漂回了最近的水裡。', 6000);
+      }
     }
     jumpTo(x, y) {   // 把人挪到 (x, y)（認輸、退出地界送回地界外）；在船上就連船一起挪，船放不下就換個擺法圍住人
       const p = this.player, s = p.sailing && this.shipNow();
@@ -799,15 +818,39 @@
       rec.hp = Math.min(max, U.r4(rec.hp + max * SHIP_REPAIR_FRAC)); rec.repairs = cost; this.removeItem('木板', cost); this.buildBag(); SFX.write();
       this.message('木板 ' + cost + ' 塊補上船身：命 ' + Math.round(rec.hp) + '/' + max + '。下次修要 ' + (cost + 1) + ' 塊。');
     }
+    // v0.8.18 收船（使用者定）：F 放下水，再按 F 收回囊裡；只有船身碰到岸才收得回，茫茫海上收不回
+    landBeside(cells) {   // 船身旁邊八格裡站得住人的陸地（灘漲潮也算），沒有就是沒碰到岸
+      const w = this.world, seen = new Set(cells.map(([x, y]) => U.key(x, y))), out = [];
+      for (const [x, y] of cells) for (const [dx, dy] of N8) {
+        const ax = x + dx, ay = y + dy, k = U.key(ax, ay); if (seen.has(k)) continue; seen.add(k);
+        const d = w.info(ax, ay); if (((d.walk > 0 && d.kind !== 'water') || w.raw(ax, ay) === '灘') && !w.shipCells.has(k) && !this.ents.beastAt(ax, ay)) out.push([ax, ay]);
+      }
+      return out;
+    }
+    stowShip(rec) {   // rec：岸上面向的那艘停著的船；不給就是身下這艘（收了人站到最近的岸上）
+      const p = this.player, w = this.world, aboard = !rec, s = aboard ? this.shipNow() : rec; if (!s) return;
+      const cells = aboard ? this.shipCells() : rec.cells, land = this.landBeside(cells), k = G.SHIPS[s.kind] || G.SHIPS['孤帆'];
+      if (!land.length) { this.message(aboard ? '茫茫海上收不回船：船身碰到岸才收得回，開到岸邊再按 F。' : '這艘' + s.kind + '沒靠著岸，收不回。'); SFX.fail(); return; }
+      if (!this.canAdd(s.kind, 1)) { this.message('囊裡放不下' + s.kind + '（一艘佔 ' + this.spanOf(s.kind) + ' 格），先騰出地方。'); SFX.fail(); return; }
+      const keep = { hp: U.r4(s.hp), skulls: this.shipSkulls(s), repairs: s.repairs || 0 }; if (s.fid !== undefined) keep.fid = s.fid;   // 船的命、首骨、修過幾次跟著進囊，再放下水照舊
+      if (aboard) {
+        const at = land.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0];   // 最近的岸，正前方比斜角先
+        p.sailing = false; p.ship = null; p.shipMove = false; p.fromX = p.x; p.fromY = p.y; p.x = at[0]; p.y = at[1]; p.moveT = p.stepDur = 0.2;
+      } else w.removeShip(w.shipCells.get(U.key(rec.cells[0][0], rec.cells[0][1])));
+      this.addItem(s.kind, 1, { ship: keep }); this.barSig = ''; this.buildBag(); SFX.write();
+      this.message('把' + s.kind + '收回囊裡（命 ' + Math.round(keep.hp) + '/' + k.hp + (keep.skulls.length ? '，船頭' + keep.skulls.map(x => x[0]).join('、') + '照樣鎮著' : '') + '）。' + (aboard ? '人上了岸。' : ''));
+    }
+    newShipFrom(st, kind) { return Object.assign(World.newShip(kind), st && st.ship ? JSON.parse(JSON.stringify(st.ship)) : {}); }   // 從囊裡那一艘放下水：帶著收船時的命與首骨
+    takeStack(st) { const p = this.player, i = p.bag.indexOf(st); if (i < 0) return false; p.bag.splice(i, 1); if (p.sel >= p.bag.length) p.sel = Math.max(0, p.bag.length - 1); this.barSig = ''; return true; }   // 拿掉囊裡這一疊（不是頭一個同名的）
     // v0.8.3 落水時放船下水
-    startDeploy(kind) {
+    startDeploy(kind, st) {
       const p = this.player;
       if (p.deploy) { this.message('正撐著' + p.deploy.n + '，還要 ' + Math.ceil(p.deploy.t) + ' 息。'); return; }
       if ((p.swimShips || 0) >= DEPLOY_MAX) { this.message('這一回落水已經放過 ' + DEPLOY_MAX + ' 艘船了，游上岸吧。'); SFX.fail(); return; }
       if (!this.fightShipOk(null)) { this.message(this.shipLimitText() + '游上岸吧。'); SFX.fail(); return; }   // 洞庭這一場最多三艘（v0.8.16）
       if (!this.shipFitsHere(kind)) { const r = this.sternShip(kind); this.message('這裡放不下' + kind + '的船身：你這格當船尾、往面前伸' + this.shipSize(kind, r.dir) + '都要是水。轉個方向，或往寬一點的水游。'); SFX.fail(); return; }
       const sec = DEPLOY_SEC[this.diff.key] || 4;
-      p.deploy = { n: kind, t: sec, x: p.x, y: p.y };
+      p.deploy = { n: kind, t: sec, x: p.x, y: p.y, st: st || null };
       this.message('撐住' + kind + '的船身，' + sec + ' 息後上得了船；別亂動，一動就得重來。'); SFX.write();
     }
     shipFitsHere(kind) {   // 落水撐船（v0.8.17）：你這格當船尾、船頭朝面前，船身每格都是水
@@ -818,11 +861,11 @@
       if (!p.swimming || p.x !== d.x || p.y !== d.y) { p.deploy = null; if (p.swimming) this.message('一動，船身又漂開了，得重新撐。'); return; }
       d.t -= dt; if (d.t > 0) return;
       p.deploy = null;
-      if (!this.has(d.n)) return;
+      const st = d.st && p.bag.includes(d.st) ? d.st : p.bag.find(x => x.n === d.n); if (!st) return;
       if (!this.shipFitsHere(d.n)) { this.message('船身放不下了，換個地方再撐。'); SFX.fail(); return; }
       if (!this.fightShipOk(null)) { this.message(this.shipLimitText()); SFX.fail(); return; }
       const r = this.sternShip(d.n);
-      this.removeItem(d.n, 1); p.swimming = false; p.swimT = 0; p.sailing = true; p.ship = Object.assign(World.newShip(d.n), r); p.shipMove = false; p.swimShips = (p.swimShips || 0) + 1; this.fightShip(p.ship);
+      this.takeStack(st); p.swimming = false; p.swimT = 0; p.sailing = true; p.ship = Object.assign(this.newShipFrom(st, d.n), r); p.shipMove = false; p.swimShips = (p.swimShips || 0) + 1; this.fightShip(p.ship);
       this.toast('上了船', '把' + d.n + '撐下水，翻身上了船。這一回落水放了 ' + p.swimShips + '/' + DEPLOY_MAX + ' 艘（上岸才重算）。', 7000); SFX.learn(); this.buildBag();
     }
     mendShips(sec) {   // v0.8：求教過青龍，身下這艘與停著的船自己回命，SHIP_MEND_DAYS 日回滿
@@ -870,6 +913,7 @@
     bossTick(dt) {
       const p = this.player; if (p.dead) return;
       const f = p.fight;
+      this.tideShips();   // 退潮了：壓在沙洲上的船漂回水裡（v0.8.18）
       this.capArks();
       p.inBoss = p.inBoss || {};
       if (f) {
@@ -2157,11 +2201,14 @@
     pressPlace() {
       const p = this.player, w = this.world, s = this.held();
       if (!this.canAct()) return;
-      if (p.swimming && s && ITEMS[s.n] && ITEMS[s.n].ship) { this.startDeploy(s.n); return; }   // 落水了：放船下水（v0.8.3）
+      if (p.swimming && s && ITEMS[s.n] && ITEMS[s.n].ship) { this.startDeploy(s.n, s); return; }   // 落水了：放船下水（v0.8.3）
       // v0.8.15 使用者定：面前是灶、鼎，不管手上拿什麼都先用它（開界面）；轉開、走遠了不正面對著，F 才處理手上的東西
       { const t0 = this.facing(); if (w.get(t0.x, t0.y) === '灶' && !p.sailing && !p.swimming) { this.openStove(t0); return; } }   // 灶：開界面，在裡面添柴、烤、燒、煉
       { const t0 = this.facing(); if (w.get(t0.x, t0.y) === '鼎' && !p.sailing && !p.swimming) { this.openDing(t0); return; } }   // 鼎：開界面，在裡面添柴、煉丹、熬、鑄、煉（v0.8.14）
       { const t0 = this.facing(), d0 = DB[w.get(t0.x, t0.y)]; if (d0 && d0.net && !p.swimming) { this.mendNet(w.netAt(t0.x, t0.y)); return; } }   // 網：面向按 F 用棉麻加固
+      { const t0 = this.facing(), hs = (s && ITEMS[s.n]) || {}, rec0 = !p.sailing && !p.swimming && w.shipAt(t0.x, t0.y);   // v0.8.18 使用者定：面向停著的船再按 F 收回（拿著首骨、木板照舊放船頭、補船）
+        if (rec0 && !hs.ward && !(s && s.n === '木板')) { this.stowShip(rec0); return; }
+        if (p.sailing && !(hs.tile && DB[hs.tile] && DB[hs.tile].net)) { this.stowShip(null); return; } }   // 船上按 F：碰到岸就連人帶船收回（拿著網照舊撒網）
       if (!s) { this.message('囊中空空。'); return; }
       const name = s.n, t = this.facing(), base = w.get(t.x, t.y), bd = DB[base], it = ITEMS[name] || {};
       if (p.swimming) { this.message('游泳時騰不出手，先上岸。'); return; }
@@ -2197,8 +2244,8 @@
       if (it.ship) {                    // 船（v0.8.17 使用者定）：面前三乘三都是水（淺水、深水、湖、河、池都算）就放得下；船頭朝面對的方向
         const kind = it.ship, k = G.SHIPS[kind], r = this.frontShip(kind);
         if (this.frontBlock().some(([x, y]) => !this.shipWater(x, y))) { this.message('放' + kind + '要面前三乘三九格都是水（淺水、深水、湖、河都算；灘、橋、別的船不算）。往水邊站、面向開闊的水再放。'); fail(); return; }
-        w.addShip(r.x0, r.y0, Object.assign(World.newShip(kind), { dir: r.dir })); this.removeItem(name, 1);
-        this.toast(kind + '下水了', '船身' + this.shipSize(kind, r.dir) + '，船頭朝你面前。走上去或面向它按 E 上船；在船上 WASD 走動，1 左、2 上、3 下、4 右開船。命 ' + k.hp + '，船頭放得下 ' + k.slots + ' 個首骨。深水亦可渡；海上散著七十來座外島，開出這張紙的邊（2500 格見方）便渡海而去。', 9000); SFX.write();
+        const nr = Object.assign(this.newShipFrom(s, kind), { dir: r.dir }); w.addShip(r.x0, r.y0, nr); this.takeStack(s);
+        this.toast(kind + '下水了', '船身' + this.shipSize(kind, r.dir) + '，命 ' + Math.round(nr.hp) + '/' + k.hp + '。走上去或面向它按 E 上船；面向它再按 F 收回囊裡（船身碰到岸才收得回）。在船上 WASD 走動，1 左、2 上、3 下、4 右開船，靠了岸按 F 連人帶船收回。船頭放得下 ' + k.slots + ' 個首骨。深水亦可渡；海上散著七十來座外島，開出這張紙的邊（2500 格見方）便渡海而去。', 9000); SFX.write();
         const c = w.shipCenter(w.ships.get(U.key(r.x0, r.y0)));
         this.fx.push({ type: 'write', x: c.x - 0.5, y: c.y - 0.5, ch: '舟', color: DB['舟'].ink, t: 0, dur: 0.35 });
         return;
@@ -2609,7 +2656,7 @@
       if (from === 'chest') {
         const s = box[i]; if (!s) return;
         const ds = s.n === '果' ? this.fruitDays(s).slice() : undefined;
-        const left = this.addItem(s.n, s.c, { dur: s.dur, wm: s.wm, fuel: s.fuel, ds, store: s.store, oil: s.oil, inf: s.inf });   // 裝著東西的櫃、灶：裡面的跟著回囊；麻布包連油一起
+        const left = this.addItem(s.n, s.c, { dur: s.dur, wm: s.wm, fuel: s.fuel, ds, store: s.store, oil: s.oil, inf: s.inf, ship: s.ship, rg: s.rg });   // 裝著東西的櫃、灶：裡面的跟著回囊；麻布包連油一起
         if (left > 0) { s.c = left; if (ds) s.ds = ds.slice(ds.length - left); this.message('囊裡放不下這麼多。'); } else box.splice(i, 1);
       } else {
         const s = p.bag[i]; if (!s) return;
@@ -2775,8 +2822,8 @@
       const left = [];
       for (const s of items) {
         const ds = s.n === '果' ? this.fruitDays(s).slice() : undefined;
-        const r = this.addItem(s.n, s.c, { dur: s.dur, wm: s.wm, fuel: s.fuel, ds, oil: s.oil, store: s.store });   // store：櫃裡的東西、灶鼎柴架上的柴跟著回來（v0.8.15 自查）
-        if (r > 0) left.push({ n: s.n, c: r, dur: s.dur, wm: s.wm, fuel: s.fuel, oil: s.oil, store: s.store, ds: ds ? ds.slice(ds.length - r) : undefined });
+        const r = this.addItem(s.n, s.c, { dur: s.dur, wm: s.wm, fuel: s.fuel, ds, oil: s.oil, store: s.store, ship: s.ship, rg: s.rg });   // store：櫃裡的東西、灶鼎柴架上的柴跟著回來（v0.8.15 自查）
+        if (r > 0) left.push({ n: s.n, c: r, dur: s.dur, wm: s.wm, fuel: s.fuel, oil: s.oil, store: s.store, ship: s.ship, rg: s.rg, ds: ds ? ds.slice(ds.length - r) : undefined });   // ship：收回的船的命與首骨；rg：修過幾次（v0.8.18）
       }
       const what = this.world.get(t.x, t.y) === '囊' ? '小囊' : '荷包';
       if (left.length) { this.world.bags.set(k, left); this.message('囊已滿，還有些東西留在' + what + '裡。'); }
@@ -3025,7 +3072,7 @@
         if (span > 1) el.style.setProperty('--span', span);
         if (s && span > 1) {   // 船：一條寬格，船名橫著寫大，底下寫佔幾格、船的命
           const k = G.SHIPS[s.n] || {}, it = G.item(s.n);
-          el.innerHTML = '<span class="num">' + (i < 9 ? i + 1 : '') + '</span><span class="shipname">' + s.n + '</span><span class="cost">' + ['', '', '兩', '三', '四', '五'][span] + '格 · 命 ' + (k.hp || '') + '</span>';
+          el.innerHTML = '<span class="shipname">' + s.n + '</span><span class="cost">' + ['', '', '兩', '三', '四', '五'][span] + '格 · 命 ' + (s.ship ? Math.round(s.ship.hp) + '/' : '') + (k.hp || '') + '</span>';   // 收回來的船照收船時的命寫（v0.8.18）；數字鍵不再選格，格子不寫編號
           el.title = it.flavor;
         } else if (s) {
           const it = G.item(s.n);
@@ -3035,7 +3082,7 @@
           else if (s.n === '果' && !s.inf) { const age = this.day() - this.fruitDays(s)[0]; sub = '×' + s.c + (age >= FERMENT_NIGHTS - 3 ? ' 將醉' : age >= 1 ? ' ' + age + '夜' : ''); }
           else if (s.store) sub = s.store.length + '樣';
           else if (s.n === '麻布包') sub = s.inf ? '油 ∞' : '油 ' + (s.oil || 0) + '/' + OIL_PER_BAG;
-          el.innerHTML = '<span class="num">' + (i < 9 ? i + 1 : '') + '</span><span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '">' + s.n + '</span><span class="cost">' + sub + '</span>';
+          el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '">' + s.n + '</span><span class="cost">' + sub + '</span>';
           if (s.dur !== undefined) { const pct = Math.round(100 * s.dur / (it.dur || this.lifeOf(s))); el.classList.add('ringed'); el.innerHTML += '<i class="ring' + (pct <= 25 ? ' low' : '') + '" style="--p:' + pct + '%"></i>'; }   // 耐久：一圈環包著格子
           else if (s.fuel !== undefined) el.innerHTML += '<i class="dur" style="width:' + Math.round(100 * s.fuel / HAT_FUEL) + '%"></i>';
           el.title = it.flavor + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : '') + (s.store ? '\n裡面：' + s.store.map(x => x.n + (x.inf ? '∞' : '×' + x.c)).join('、') : '');
@@ -3160,7 +3207,7 @@
         if (!this.shoreAt || performance.now() - this.shoreAt > 400) { this.shoreAt = performance.now(); this.shore = this.nearestShore(); }
         s = '<b>落水了！還有 ' + Math.ceil(p.swimT) + ' 息</b>' + (this.shore ? ' · 最近的岸：' + this.shore.dir + '約 ' + this.shore.n + ' 步' : '') + (e && e.type === '蜃' ? ' · <kbd>E</kbd> 打蜃' : '') + (hs && ITEMS[hs.n] && ITEMS[hs.n].ship ? ' · <kbd>F</kbd> 放' + hs.n + '下水（撐 ' + (DEPLOY_SEC[this.diff.key] || 4) + ' 息，這回還能放 ' + (DEPLOY_MAX - (p.swimShips || 0)) + ' 艘）' : (this.has('孤帆') || this.has('方舟')) ? ' · 選中囊裡的船按 <kbd>F</kbd> 放船下水' : '');
       }
-      else if (p.sailing) s = (p.ship ? this.shipText(p.ship) : '船上') + ' · <kbd>WASD</kbd> 船上走、走上岸就下船 · <kbd>1</kbd>左 <kbd>2</kbd>上 <kbd>3</kbd>下 <kbd>4</kbd>右 開船' + (e && e.type === '魚' ? ' · <kbd>E</kbd> 捉魚' : e && e.type === '蜃' ? ' · <kbd>E</kbd> 打蜃' : '') + (hs && ITEMS[hs.n] && ITEMS[hs.n].ward ? ' · <kbd>V</kbd> 放上船頭' : hs && hs.n === '木板' ? ' · <kbd>V</kbd> 補船' : '');
+      else if (p.sailing) s = (p.ship ? this.shipText(p.ship) : '船上') + ' · <kbd>WASD</kbd> 船上走、走上岸就下船 · <kbd>1</kbd>左 <kbd>2</kbd>上 <kbd>3</kbd>下 <kbd>4</kbd>右 開船' + (this.landBeside(this.shipCells()).length ? ' · <kbd>F</kbd> 收船上岸' : '') + (e && e.type === '魚' ? ' · <kbd>E</kbd> 捉魚' : e && e.type === '蜃' ? ' · <kbd>E</kbd> 打蜃' : '') + (hs && ITEMS[hs.n] && ITEMS[hs.n].ward ? ' · <kbd>V</kbd> 放上船頭' : hs && hs.n === '木板' ? ' · <kbd>V</kbd> 補船' : '');
       else if (plc) s = '「' + plc.name + '」 · <kbd>E</kbd> 讀' + (hs && hs.n === '玻璃瓶' && (ch === '泉' || ch === '井') ? '　<kbd>E</kbd> 取淡水' : '');
       else if (e && e.type === '龍') s = '你的小龍。';
       else if (e && e.type === '魄') s = '魄 · 無形。身上的光只逼得退；燈、火、旺灶三格內才煙滅';
@@ -3175,7 +3222,7 @@
       else if (ch === '漁') s = '魚梁 · <kbd>E</kbd> 取魚' + (w.time < (w.weirs.get(U.key(t.x, t.y)) || 0) ? '（魚還沒來）' : '');
       else if (ch === '門') s = '門 · <kbd>E</kbd> 問路';
       else if (ch === '櫃') s = '櫃 · <kbd>E</kbd> 開';
-      else if (ch === '舟') { const rec = w.shipAt(t.x, t.y); s = (rec ? this.shipText(rec) : '船') + ' · <kbd>E</kbd> 上船' + (hs && ITEMS[hs.n] && ITEMS[hs.n].ward ? ' · <kbd>F</kbd> 首骨放上船頭' : hs && hs.n === '木板' ? ' · <kbd>F</kbd> 補船' : ''); }
+      else if (ch === '舟') { const rec = w.shipAt(t.x, t.y); s = (rec ? this.shipText(rec) : '船') + ' · <kbd>E</kbd> 上船' + (hs && ITEMS[hs.n] && ITEMS[hs.n].ward ? ' · <kbd>F</kbd> 首骨放上船頭' : hs && hs.n === '木板' ? ' · <kbd>F</kbd> 補船' : rec && this.landBeside(rec.cells).length ? ' · <kbd>F</kbd> 收回囊裡' : ' · 沒靠岸，收不回'); }
       else if (ch === '偶') { const days = w.scareDays(t.x, t.y); s = '稻草人 · 還能守 ' + Math.ceil(days) + ' 天' + (hs && hs.n === '偶' ? ' · <kbd>F</kbd> 續' : '') + ' · <kbd>E</kbd> 拆下（重放重計）'; }
       else {
         s = '面前：' + (ch === '白' ? '白紙' : '<b>' + ch + '</b>') + (w.isBurning(t.x, t.y) ? ' <i class="fire">燃燒中</i>' : '') + ((ch === '灶' || ch === '鼎') ? (w.stoveLit(t.x, t.y) ? ' <i class="fire">火旺 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>' : ' <i>冷的，先添柴</i>') : '');
@@ -3256,6 +3303,10 @@
       } else if (!sp.zoneNews) {  // 舊存檔第一次讀進 v0.8.4：紙的四方種了地界
         this.toast('紙的四方', '四方有了去處：東邊龍淵、洞庭，西邊虎嶺、桑林，南邊丹穴、青丘，北邊玄洲，西北一座不周山。原本的地一格沒動，只在海上多了幾座島。' + (W.movedShips ? '你的船停的地方長成了陸地，已挪到最近的海上。' : ''), 12000);
       } else if (W.movedShips) this.toast('船挪了位置', '船停的地方長成了陸地，已挪到最近的海上。', 8000);
+      if (W.resizedShips || (W.lostShips && W.lostShips.length)) {   // v0.8.18 船改了大小：停著的照新大小重停；附近停不下的收回囊（囊滿擱床邊）
+        for (const rec of W.lostShips || []) { const keep = { hp: rec.hp, skulls: rec.skulls || [], repairs: rec.repairs || 0 }; if (this.addItem(rec.kind, 1, { ship: keep })) this.dropSack([{ n: rec.kind, c: 1, ship: keep }]); }
+        this.toast('船變大了', '孤帆改成二乘二、方舟改成三乘三。停著的船照新的大小重新停好' + (W.lostShips && W.lostShips.length ? '；有 ' + W.lostShips.length + ' 艘附近停不下，收回了囊裡（囊滿就擱在床邊的小囊）' : '') + '。船放下水、再按 F 就收得回囊裡（船身要碰到岸）。', 10000);
+      }
       p.zoneNews = true;
       const RENAMED = { '大船': '孤帆', '蜃碎片': '蜃殘體' };   // v0.4 的大船就是現在的孤帆；v0.8.4 蜃碎片改叫蜃殘體
       const rename = (list) => { for (const it of list || []) if (it) { if (RENAMED[it.n]) it.n = RENAMED[it.n]; if (it.store) rename(it.store); } };   // 櫃與灶裡裝著的也一併改

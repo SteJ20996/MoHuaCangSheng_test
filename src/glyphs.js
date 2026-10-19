@@ -49,7 +49,7 @@
     '棉': { s: 12, walk: 1.0, kind: 'plant', flam: 0.5, ink: INK.cotton, yield: { '棉': 2 }, time: 0.8, to: '草', regrow: 150, place: true, flavor: '野棉花。六團棉、兩塊木，是一張床。' },
     '麻': { s: 11, walk: 1.0, kind: 'plant', flam: 0.5, ink: INK.hemp, yield: { '麻': 2 }, time: 0.8, to: '草', regrow: 150, place: true, flavor: '野麻。麻四棉二織成麻布。' },
     '木': { s: 4, walk: 0.8, kind: 'plant', flam: 0.6, ink: INK.plant, yield: { '木': 1 }, time: 1.4, fast: '斧', regrow: 180, place: true, flavor: '一棵樹。斧伐之快一倍。' },
-    '果': { s: 8, walk: 0.8, kind: 'plant', flam: 0.6, ink: INK.red, yield: { '果': 2 }, time: 0.8, to: '木', regrow: 210, place: true, food: { eat: 20 }, flavor: '野果樹。摘之可食；果在囊裡放過十五夜會醉。' },
+    '果': { s: 8, walk: 1.0, kind: 'plant', flam: 0.6, ink: INK.red, yield: { '果': 2 }, time: 0.8, to: '木', regrow: 210, place: true, food: { eat: 20 }, flavor: '野果樹。摘之可食；果在囊裡放過十五夜會醉。' },
     '竹': { s: 6, walk: 0.7, kind: 'plant', flam: 0.7, ink: INK.plant, yield: { '竹': 2 }, time: 1.2, fast: '斧', regrow: 180, place: true, flavor: '竹。可為筏、可為魚梁。' },
     '林': { s: 8, walk: 0.6, kind: 'plant', flam: 0.7, ink: INK.forest, yield: { '木': 2 }, time: 2.4, fast: '斧', regrow: 180, flavor: '雙木成林。' },
     '森': { s: 12, walk: 0.5, kind: 'plant', flam: 0.8, ink: INK.forest, yield: { '木': 3 }, time: 3.4, fast: '斧', regrow: 240, flavor: '三木成森，虎豹踞其中。' },
@@ -83,7 +83,7 @@
     '罾': { s: 17, walk: 0, kind: 'object', ink: INK.water, place: true, onWater: true, net: 3, flavor: '下在水上的大網（舊法）：十息一條魚、存二十條。面向按 E 取魚，空網收回。' },
     '偶': { s: 11, walk: 0, kind: 'object', ink: INK.brown, yield: { '偶': 1 }, time: 1.0, place: true, flavor: '稻草人。四十五天內獸不近身：前半十格，後半七格。再放一個可以續到六十天；面向按 E 拆下，重放重計。' },
     '櫃': { s: 18, walk: 0, kind: 'object', ink: INK.brown, yield: { '櫃': 1 }, time: 1.0, place: true, flavor: '四角用石、四邊用木的櫃子。面向它按 E 開，二十四格。' },
-    '舟': { s: 6, walk: 0, kind: 'object', ink: INK.brown, place: true, onWater: true, flavor: '停著的船（孤帆一乘二、方舟二乘三，東西長或南北長）。走上去或面向它按 E 上船；船上 WASD 走動，1 左 2 上 3 下 4 右開船，深水亦可渡。' },
+    '舟': { s: 6, walk: 0, kind: 'object', ink: INK.brown, place: true, onWater: true, flavor: '停著的船（孤帆二乘二、方舟三乘三）。走上去或面向它按 E 上船，面向它按 F 收回囊裡（船身碰到岸才收得回）；船上 WASD 走動，1 左 2 上 3 下 4 右開船，深水亦可渡，漲潮時沙洲也過得去。' },
     '碑': { s: 13, walk: 0, kind: 'object', ink: INK.black, flavor: '古碑，刻著活下去的法子。讀之，力氣漸長。' },
     '亭': { s: 9, walk: 0, kind: 'object', ink: '#8a3a2a', flavor: '惜字亭（v0.8.8）：寫過字的紙不隨便丟，送到亭裡焚化，叫敬惜字紙。第一次向玄武取經以後，它立在你被寫出來的地方附近；面向它按 E 許願。' },
     '包': { s: 5, walk: 0, kind: 'object', ink: INK.black, flavor: '落下的荷包。死時囊裡、具欄裡、身上的東西都在裡面。' },
@@ -149,8 +149,8 @@
     '木板': { s: 12, kind: 'item', flavor: '木二劈成兩塊板。造船用；選中面向沼澤按 F，鋪成棧道。' },
     '船槳': { s: 29, kind: 'item', flavor: '木板二木一。' },
     '船帆': { s: 23, kind: 'item', flavor: '麻布四木二。' },
-    '孤帆': { s: 16, kind: 'build', tile: '舟', ship: '孤帆', span: 2, single: true, flavor: '一葉孤帆，一乘二。木板八、槳一、帆一。命一百二十，船頭放得下兩個獸首骨。面前三乘三都是水就放得下（船頭朝你面前），走上去或面向按 E 上船，船上 WASD 走、1234 開船，可渡深海。在囊裡、櫃裡一艘佔兩格，不疊放；落了水選中按 F 放船下水。' },
-    '方舟': { s: 14, kind: 'build', tile: '舟', ship: '方舟', span: 5, single: true, flavor: '兩船相並為方舟，二乘三。木板三十六、槳四、帆三、鐵八、麻布六、鎢鋼二。命四百二十，船快只有孤帆的六成，船頭放得下五個獸首骨。面前三乘三都是水才放得下。在囊裡、櫃裡一艘佔五格，不疊放；落了水選中按 F 放船下水。' },
+    '孤帆': { s: 16, kind: 'build', tile: '舟', ship: '孤帆', span: 2, single: true, flavor: '一葉孤帆，二乘二。木板八、槳一、帆一。命一百二十，船頭放得下兩個獸首骨。面前三乘三都是水就放得下（船頭朝你面前），走上去或面向按 E 上船，船上 WASD 走、1234 開船，可渡深海；面向它再按 F 收回囊裡（船身碰到岸才收得回）。在囊裡、櫃裡一艘佔兩格，不疊放；落了水選中按 F 放船下水。' },
+    '方舟': { s: 14, kind: 'build', tile: '舟', ship: '方舟', span: 5, single: true, flavor: '兩船相並為方舟，三乘三。木板三十六、槳四、帆三、鐵八、麻布六、鎢鋼二。命四百二十，船快只有孤帆的六成，船頭放得下五個獸首骨。面前三乘三都是水才放得下，靠了岸按 F 收得回囊裡。在囊裡、櫃裡一艘佔五格，不疊放；落了水選中按 F 放船下水。' },
     '肉': { s: 6, kind: 'food', food: { eat: 20, hurt: 8 }, flavor: '生肉。生食傷身，烤之則美。' },
     '烤魚': { s: 21, kind: 'food', food: { eat: 40 }, flavor: '灶上烤的魚。香。' },
     '烤肉': { s: 16, kind: 'food', food: { eat: 55, heal: 10 }, flavor: '灶上烤的肉。更香，還補一點血（+10）。' },
@@ -230,8 +230,8 @@
   const TOOL_NAMES = { '刀': '刀', '鎬': '鎬', '鋤': '鋤', '劍': '劍', '斧': '斧', '鎚': '九閽鳴雷', '焚': '燭龍焚溟' };   // 石、鋼、鎢鋼都算
   // 船：兩種。off 是行船時船身相對於人的格子（人站在船身裡）；hp 命；slots 船頭放得下幾個獸首骨
   const SHIPS = {
-    '孤帆': { w: 1, h: 2, hp: 120, slots: 2, speed: 1 },
-    '方舟': { w: 2, h: 3, hp: 420, slots: 5, speed: 0.6 },   // 船快是孤帆的六成；w×h 是南北長擺法，東西長就倒過來（v0.8.17）
+    '孤帆': { w: 2, h: 2, hp: 120, slots: 2, speed: 1 },   // v0.8.18 使用者定：孤帆二乘二、方舟三乘三（原本一乘二、二乘三）
+    '方舟': { w: 3, h: 3, hp: 420, slots: 5, speed: 0.6 },   // 船快是孤帆的六成；w×h 是南北長擺法，東西長倒過來（v0.8.17；v0.8.18 起兩種都是方的）
   };
   // 製作欄的大類（左側選）：每條配方照 id 歸類，沒列到的進「材料」
   const CRAFT_CATS = ['全部', '居所', '工具', '神兵', '衣甲', '燈火', '漁船', '食藥', '材料'];
@@ -303,8 +303,8 @@
     { id: 'plank', out: '木板', n: 2, need: { '木': 2 }, sta: 2, note: '造船用' },
     { id: 'oar', out: '船槳', n: 1, need: { '木板': 2, '木': 1 }, sta: 4, note: '造船用' },
     { id: 'sail', out: '船帆', n: 1, need: { '麻布': 4, '木': 2 }, sta: 6, note: '造船用' },
-    { id: 'ship', out: '孤帆', n: 1, need: { '木板': 8, '船槳': 1, '船帆': 1 }, sta: 16, level: 8, note: '膽氣八重方可造。一乘二，命一百二十，船頭兩個首骨' },
-    { id: 'ark', out: '方舟', n: 1, need: { '木板': 36, '船槳': 4, '船帆': 3, '鐵': 8, '麻布': 6, '鎢鋼': 2 }, sta: 48, level: 8, note: '二乘三，命四百二十，船頭五個首骨，船速是孤帆的六成；面前三乘三都是水才放得下' },
+    { id: 'ship', out: '孤帆', n: 1, need: { '木板': 8, '船槳': 1, '船帆': 1 }, sta: 16, level: 8, note: '膽氣八重方可造。二乘二，命一百二十，船頭兩個首骨' },
+    { id: 'ark', out: '方舟', n: 1, need: { '木板': 36, '船槳': 4, '船帆': 3, '鐵': 8, '麻布': 6, '鎢鋼': 2 }, sta: 48, level: 8, note: '三乘三，命四百二十，船頭五個首骨，船速是孤帆的六成；面前三乘三都是水才放得下' },
     { id: 'hammer', out: '九閽鳴雷', n: 1, need: { '鐵': 12, '煤': 6, '石子': 9, '麻布': 2, '果酒': 1 }, sta: 60, level: 31, note: '三格內諸獸同受 120 傷（看難度再加 3–5%）；隨身膽氣減得快，看難度' },
   ];
 
