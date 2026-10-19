@@ -696,11 +696,11 @@ const result = await page.evaluate(async () => {
     for (let i = 0; i < 5; i++) { const c0 = g.count('鐵'); sw.dur = 3; p.sta = 50; g.craft('regrind'); sc.push(c0 - g.count('鐵')); }
     ok('v0.6.3: a steel tool is mended with 鐵 1, 2, 4, 8, 8 — no pebbles', sc.join(',') === '1,2,4,8,8' && sw.dur === 56 && g.count('石子') === peb0, sc);
     g.removeItem('鐵', 99); }
-  ok('v0.6.3: iron veins hide tungsten one time in eighteen, by true randomness', Math.abs(G.DB['鐵'].bonus['鎢礦'] - 1 / 18) < 1e-9 && G.DB['鐵'].trueBonus === true);
+  ok('v0.6.3: iron veins hide tungsten, by true randomness (v0.8.29: one time in twenty-five, was eighteen)', Math.abs(G.DB['鐵'].bonus['鎢礦'] - 1 / 25) < 1e-9 && G.DB['鐵'].trueBonus === true);
   const rndT = U.trueRand; U.trueRand = () => 0.9; face(0, 1); w.set(T().x, T().y, '鐵'); hold('石鎬'); g.action = null; g.pressGather(); await until(() => !g.action, 12000);
   const noLuck = g.count('鎢礦') === 0;
-  U.trueRand = () => 0.05; w.set(T().x, T().y, '鐵'); g.action = null; g.pressGather(); await until(() => !g.action, 12000); U.trueRand = rndT;
-  ok('a lucky swing (true random under 1/18) on an iron vein yields 鎢礦; an unlucky one does not', noLuck && g.count('鎢礦') === 1 && g.count('鐵礦') >= 4, bag());
+  U.trueRand = () => 0.03; w.set(T().x, T().y, '鐵'); g.action = null; g.pressGather(); await until(() => !g.action, 12000); U.trueRand = rndT;
+  ok('a lucky swing (true random under 1/25) on an iron vein yields 鎢礦; an unlucky one does not', noLuck && g.count('鎢礦') === 1 && g.count('鐵礦') >= 4, bag());
   g.addItem('煤', 8); p.sta = 100; g.craft('coke');
   ok('eight coal make one refined coal', g.count('精煤') === 1 && g.count('煤') === 0);
   w.set(T().x, T().y, '灶'); w.addFuel(T().x, T().y, 100); g.removeItem('鎢礦', 9); g.removeItem('鐵礦', 9); g.addItem('鎢礦', 1); g.addItem('鐵礦', 2); g.pressPlace(); g.stoveCook('鎢礦'); g.closeStove();
@@ -747,8 +747,9 @@ const result = await page.evaluate(async () => {
   ok('hp regenerates when food, warmth, sanity and stamina are at 75 or more', p.hp > 50.3, p.hp);
   // 瓶與酒
   calm();   // 真時間裡夜裡的魄會把人吸到神志不清，手腳不聽使喚就取不了水
-  g.addItem('沙', 3); face(0, 1); w.set(T().x, T().y, '灶'); w.addFuel(T().x, T().y, 300); g.pressPlace(); g.stoveCook('沙'); g.closeStove();
-  ok('three sand on a lit stove make two bottles', g.count('玻璃瓶') === 2 && g.count('沙') === 0, bag());
+  g.addItem('沙', 3); face(0, 1); w.set(T().x, T().y, '灶'); w.addFuel(T().x, T().y, 300); hold('沙'); g.pressPlace(); const stoveUp = !!g.stoveAt, heldRow = !!document.querySelector('#stove-cook button.held');
+  await press('KeyF'); const stillUp = !!g.stoveAt; g.closeStove();
+  ok('three sand on a lit stove make two bottles (v0.8.29: F opens the stove; F again works the sand in hand — its row is framed)', stoveUp && heldRow && stillUp && g.count('玻璃瓶') === 2 && g.count('沙') === 0, [stoveUp, heldRow, stillUp, bag()]);
   face(1, 0); w.set(T().x, T().y, '水'); g.ents.list = g.ents.list.filter(e => !(e.x === T().x && e.y === T().y)); hold('玻璃瓶'); g.pressGather();   // 隨機刷出來的生靈若剛好站在面前，先挪開
   ok('empty bottle takes seawater', g.count('海水瓶') === 1 && g.count('玻璃瓶') === 1, [g.count('海水瓶'), g.count('玻璃瓶'), g.msgText, !!g.action, g.canAct(), (g.ents.at(T().x, T().y) || {}).type, w.get(T().x, T().y), g.held() && g.held().n]);
   face(0, 1); g.pressPlace(); g.stoveCook('海水瓶'); g.closeStove();
@@ -788,8 +789,8 @@ const result = await page.evaluate(async () => {
   p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; g.closeRead();
   face(1, 0); for (let dy = -1; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++) w.set(T().x + dx, T().y + dy, '水'); hold('孤帆'); g.pressPlace();
   ok('a 孤帆 placed facing east is one by two lying east–west, starting at the tile in front (v0.8.21)', w.get(T().x, T().y) === '舟' && w.get(T().x + 1, T().y) === '舟' && w.get(T().x + 1, T().y + 1) !== '舟' && w.shipAt(T().x, T().y).cells.length === 2 && w.shipAt(T().x + 1, T().y) === w.shipAt(T().x, T().y) && w.shipAt(T().x, T().y).kind === '孤帆' && w.shipAt(T().x, T().y).dir === 'h');
-  p.cour = g.levelAt(31); g.pressGather(); await sleep(300);
-  ok('boarded the ship: both tiles are water again and you stand on the tile you faced', p.sailing && w.get(p.x, p.y) === '水' && w.get(p.x + 1, p.y) === '水' && w.ships.size === 0 && p.ship && p.ship.kind === '孤帆' && g.onDeck(p.x, p.y) && g.onDeck(p.x + 1, p.y) && !g.onDeck(p.x + 1, p.y + 1) && g.shipCells().length === 2);
+  p.cour = g.levelAt(31); const bdg = [g.paused, !!g.naming, g.stoveAt, g.purseAt, !!g.talking, w.get(T().x, T().y), g.canAct(), !!g.action, (g.ents.at(T().x, T().y) || {}).type]; g.pressGather(); await sleep(300); bdg.push(g.msgText, p.sailing);
+  ok('boarded the ship: both tiles are water again and you stand on the tile you faced', p.sailing && w.get(p.x, p.y) === '水' && w.get(p.x + 1, p.y) === '水' && w.ships.size === 0 && p.ship && p.ship.kind === '孤帆' && g.onDeck(p.x, p.y) && g.onDeck(p.x + 1, p.y) && !g.onDeck(p.x + 1, p.y + 1) && g.shipCells().length === 2, bdg);
   { const bx = p.ship.x0 + 2, deep = w.get(bx, p.y); w.set(bx, p.y, '淼'); p.moveT = 0; const ok1 = g.shipStep(1, 0); p.moveT = 0;
     ok('sailing passes deep water (the ship moves one tile with you aboard)', ok1 && g.onDeck(bx, p.y)); g.shipStep(-1, 0); p.moveT = 0; w.set(bx, p.y, deep); }
   g.jumpTo(0, G.SEA_EDGE + 1); await sleep(200);
@@ -2070,6 +2071,16 @@ const result = await page.evaluate(async () => {
       ok('v0.8.28: more than five days after the last death, the things fall as a new purse', w.purses.size === 2 && !!k2 && woods(k2) === '15' && woods(k1) === '12,13,14', [w.purses.size, woods(k2)]);
       const d12 = w.purses.get(k1).deaths[0].until; w.time = d12 - 1; g.purseTick(); const keep = woods(k1); w.time = d12; g.purseTick(); const tst = document.getElementById('toasts').textContent;
       ok('v0.8.28: each death\'s things keep their own eighteen days — the earliest goes when its day is over, the rest stay', keep === '12,13,14' && woods(k1) === '13,14' && w.get(...U.unkey(k1)) === '包' && w.purses.get(k1).deaths.length === 2 && /荷包裡少了一份/.test(tst), [keep, woods(k1), tst.slice(-60)]);
+      // v0.8.29 使用者定：五日照死的日期比（不看時辰）；荷包打開分檔，每回死亡一檔
+      for (const [k, r] of [...w.purses]) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, r.was && r.was !== '包' ? r.was : '草'); w.purses.delete(k); }
+      const Ta = Math.floor(w.time / D) * D + D * 0.1, dA = Math.floor(Ta / D) + 1; die(Ta, 21); const ka = [...w.purses.keys()][0]; die(Ta + 5.8 * D, 22);
+      ok('v0.8.29: five days go by the dates, not the hours — day d at dawn and day d + 5 at night still share a purse (5.8 days apart)', w.purses.size === 1 && woods(ka) === '21,22', [w.purses.size, woods(ka)]);
+      const kp = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })), at = U.unkey(ka);
+      g.openPurse({ x: at[0], y: at[1] }); const tabs = [...document.querySelectorAll('#purse-tabs button')].map(b => b.textContent), it1 = document.getElementById('purse-items').textContent, nt1 = document.getElementById('purse-note').textContent;
+      ok('v0.8.29: E on a purse opens it — one tab for each death, by its date; the first holds that day\'s things and says by which day they go', !hidden('purse') && g.paused && tabs.length === 2 && tabs[0].indexOf('第 ' + dA + ' 日') >= 0 && tabs[1].indexOf('第 ' + (dA + 5) + ' 日') >= 0 && /木 ×21/.test(it1) && !/×22/.test(it1) && nt1.indexOf('第 ' + (dA + 18) + ' 日過完') >= 0, [tabs, it1, nt1]);
+      p.bag = []; kp('Digit2'); const it2 = document.getElementById('purse-items').textContent; kp('Enter');
+      ok('v0.8.29: 2 shows the second death\'s things; Enter takes that share only — the rest stay in the purse', /木 ×22/.test(it2) && g.count('木') === 22 && woods(ka) === '21' && w.purses.get(ka).deaths.length === 1 && !hidden('purse'), [it2, g.count('木'), woods(ka)]);
+      kp('KeyA'); ok('v0.8.29: A takes back everything; the purse is gone and the panel closes', g.count('木') === 43 && w.get(at[0], at[1]) !== '包' && hidden('purse') && !g.paused, [g.count('木'), w.get(at[0], at[1])]);
       g.load(JSON.parse(snap)); }
     // 舊存檔櫃裡的散油、疊著的船，讀進來也照規矩改
     { g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); const ck = U.key(p.x + 2, p.y + 2); sv.world.chests = Object.assign(sv.world.chests || {}, { [ck]: [{ n: '油脂', c: 3 }, { n: '孤帆', c: 2 }] }); g.load(sv);
@@ -2858,10 +2869,10 @@ const result = await page.evaluate(async () => {
     // 登上一座外島
     const ri = all.filter(q => q.kind === '火').sort((a, b) => b.R - a.R)[0]; let spot = null;
     for (let r = 0; r < ri.R && !spot; r++) for (let a = 0; a < 360 && !spot; a += 10) { const x = Math.round(ri.cx + Math.cos(a * Math.PI / 180) * r), y = Math.round(ri.cy + Math.sin(a * Math.PI / 180) * r), d = G.DB[w.get(x, y)]; if (d.walk > 0 && d.kind !== 'water' && !w.nearChar(x, y, '熔', 2)) spot = [x, y]; }
-    const c0 = p.cour, n0 = Object.keys(p.isles || {}).length, ms = g3 ? G.massAt(spot[0], spot[1], sd) : null; if (ms) delete p.masses[ms.id];
+    const c0 = p.cour, n0 = Object.keys(p.isles || {}).length, ms = g3 ? G.massAt(spot[0], spot[1], sd) : null, gl0 = Object.keys(p.gates || {}).length; if (ms) delete p.masses[ms.id];
     p.x = p.rx = spot[0]; p.y = p.ry = spot[1]; p.sailing = false; p.swimming = false; g.updateStats(0.01);
-    if (g3) { const asked = !!g.naming; g.nameOk(true);   // 第三版：踏上一千二百格以上的陸地才長膽氣，先請你取名（這裡用預設名）
-      ok('v0.7: stepping onto an outer island for the first time names it and gives courage (v0.8.27: a land over 1,200 tiles, and you are asked for its name)', asked && p.masses[ms.id] === 1 && p.cour > c0 && ms.area > G.MASS_MIN, [asked, p.cour - c0, spot, ms && ms.area]);
+    if (g3) { const asked = !!g.naming && g.naming.kind === 'mass', lit = Object.keys(p.gates || {}).length - gl0; while (g.naming) g.nameOk(0);   // 第三版：踏上一千二百格以上的陸地先請你取名；v0.8.29 起登上陸地不長膽氣（剛好點亮了傳送點的才 +6）
+      ok('v0.7: stepping onto an outer island for the first time names it and gives courage (v0.8.27: a land over 1,200 tiles, and you are asked for its name; v0.8.29: no courage for the land)', asked && p.masses[ms.id] === 1 && Math.abs(U.r4(p.cour - c0) - U.r4(lit * 6 * (g.diff.cour || 1))) < 1e-3 && ms.area > G.MASS_MIN, [asked, p.cour - c0, lit, spot, ms && ms.area]);
       g.hudSig = ''; g.updateHUD(); ok('v0.7: the status bar says which island you are on (v0.8.27: the land\'s name, then the region)', document.getElementById('status').textContent.indexOf(g.massName(ms.id) + ' · 火山 · ') >= 0, document.getElementById('status').textContent.slice(0, 80)); }
     else { ok('v0.7: stepping onto an outer island for the first time names it and gives courage', (p.isles || {})[ri.id] === 1 && Object.keys(p.isles).length === n0 + 1 && p.cour > c0 && toasts().indexOf('登上火島') >= 0, [p.cour - c0, spot]);
       g.hudSig = ''; g.updateHUD(); ok('v0.7: the status bar says which island you are on', document.getElementById('status').textContent.indexOf('火島 · ') >= 0, document.getElementById('status').textContent.slice(0, 80)); }
@@ -3156,25 +3167,27 @@ const result = await page.evaluate(async () => {
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.8.27: a new island is the third generation (saved so) — about four tenths of the paper is land', G.GEN === 3 && sv.world.gen === 3 && l / n > 0.33 && l / n < 0.47, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
     ok('v0.8.27: a 建木 stands near the origin from the start, already lit', !!home && Math.hypot(home.x, home.y) < 60 && w.get(home.x, home.y) === '建' && !!(p.gates || {})['n:' + home.id], home);
-    const lg = net.find(o => o.type === 'land' && !o.home && !o.ring), m1 = G.massAt(lg.x, lg.y, sd);
+    const inBand = (o) => G.zones(sd).some(z => { const d = Math.hypot(o.x - z.x, o.y - z.y), T = G.zoneTerr(z); return d >= T && d <= T + G.GATE_RING; });
+    const lg = net.find(o => o.type === 'land' && !o.home && !inBand(o)), m1 = G.massAt(lg.x, lg.y, sd);
     const standOn = (tx, ty, m) => g.nearestTile(tx, ty, (x, y) => (x !== tx || y !== ty) && w.walkable(x, y) && G.DB[w.get(x, y)].kind !== 'water' && !g.ents.at(x, y) && (!m || G.massAt(x, y, sd) === m), 60);
     const st1 = standOn(lg.x, lg.y, m1); p.masses = {}; p.massOrder = []; p.massNames = {}; const c0 = p.cour, lit0 = !!p.gates['n:' + lg.id];
     put2(st1[0], st1[1]); g.updateStats(0.05);
-    ok('v0.8.27: setting foot on a land over 1,200 tiles: courage up, and the game waits for you to name it; the 建木 three tiles off lights up', !!g.naming && g.naming.kind === 'mass' && !hidden('namebox') && g.paused && p.cour > c0 && m1.area > G.MASS_MIN && !lit0 && !!p.gates['n:' + lg.id], [!!g.naming, p.cour - c0, m1.area, lit0]);
+    ok('v0.8.27: setting foot on a land over 1,200 tiles: the game waits for you to name it; the 建木 three tiles off lights up', !!g.naming && g.naming.kind === 'mass' && !hidden('namebox') && g.paused && m1.area > G.MASS_MIN && !lit0 && !!p.gates['n:' + lg.id], [!!g.naming, p.cour - c0, m1.area, lit0]);
     // v0.8.28 使用者定：不打字取名（敏感詞），從系統生成的地名挑；地名池比這張紙上的陸塊、陸上與海上傳送點都多
-    const NP = G.namePools(sd), opts = () => [...document.querySelectorAll('#name-opts button')].map(b => b.textContent.replace(/^\d\s*/, '')), o1 = opts(), key = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+    const NP = G.namePools(sd), opts = () => [...document.querySelectorAll('#name-opts button')].map(b => b.textContent.replace(/^[0-9=-]\s*/, '')), o1 = opts(), key = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
     const nl = NP.counts, allN = NP.mass.concat(NP.land, NP.sea);
-    ok('v0.8.28: no typing — the box offers eight names from the pool (the 十洲 first); each pool holds more names than this paper has lands, land gates, sea gates', !document.getElementById('name-input') && o1.length === 8 && o1[0] === '祖洲' && o1.every(n => NP.mass.indexOf(n) >= 0) && NP.mass.length >= nl.mass + 12 && NP.land.length >= nl.land + 12 && NP.sea.length >= nl.sea + 12 && new Set(allN).size === allN.length && nl.land === net.filter(o => o.type === 'land' && !o.home).length && nl.sea === net.filter(o => o.type === 'sea').length, [o1, nl, NP.mass.length, NP.land.length, NP.sea.length]);
+    ok('v0.8.28: no typing — the box offers names from the pool; each pool holds more names than this paper has lands, land gates, sea gates (v0.8.29: twelve at a time, old place names from the classics, shuffled per paper)', !document.getElementById('name-input') && o1.length === 12 && o1[0] === NP.mass[0] && o1.every(n => NP.mass.indexOf(n) >= 0) && ['mass', 'land', 'sea'].every(k => NP[k].every(n => G.NAME_LIST[k].indexOf(n) >= 0)) && NP.mass.slice(0, 12).join() !== G.NAME_LIST.mass.slice(0, 12).join() && NP.mass.length >= nl.mass + 12 && NP.land.length >= nl.land + 12 && NP.sea.length >= nl.sea + 12 && new Set(allN).size === allN.length && nl.land === net.filter(o => o.type === 'land' && !o.home).length && nl.sea === net.filter(o => o.type === 'sea').length, [o1, nl, NP.mass.length, NP.land.length, NP.sea.length]);
     ok('v0.8.28: no place name in the pools is a lair\'s, a region\'s, or 原點', !allN.some(n => G.zones(sd).some(z => z.name === n) || Object.values(G.REGION_NAMES).indexOf(n) >= 0 || n === '原點' || n === '本島'), allN.slice(0, 12));
-    key('Digit0'); const o2 = opts(); key('Digit3');
-    ok('v0.8.28: 0 shows the next eight; press 3 and the land takes the third — on the status bar', o2.length === 8 && o2.every(n => o1.indexOf(n) < 0) && p.massNames[m1.id] === o2[2] && g.placeName().indexOf(o2[2] + ' · ') === 0, [o2, p.massNames[m1.id], g.placeName()]);
-    const gk = 'n:' + lg.id, gain2 = U.r4(2 * 10 * (g.diff.cour || 1));
-    ok('v0.8.28: the 建木 lit on the same step is asked next, one at a time; lighting it gave courage +10 too (with the land: +20 before difficulty)', !!g.naming && g.naming.kind === 'land' && g.naming.key === gk && !hidden('namebox') && Math.abs(U.r4(p.cour - c0) - gain2) < 1e-3 && opts().every(n => NP.land.indexOf(n) >= 0), [g.naming && g.naming.kind, U.r4(p.cour - c0), gain2]);
+    key('Space'); const o2 = opts(); key('Minus');
+    ok('v0.8.29: the space bar shows the next twelve; the top row 1–9, 0, −, = picks — − takes the eleventh, on the status bar', o2.length === 12 && o2.every(n => o1.indexOf(n) < 0) && p.massNames[m1.id] === o2[10] && g.placeName().indexOf(o2[10] + ' · ') === 0, [o2, p.massNames[m1.id], g.placeName()]);
+    o2[2] = o2[10];   // 下面照舊用 o2[2] 指這塊陸地的名字
+    const gk = 'n:' + lg.id, gain2 = U.r4(6 * (g.diff.cour || 1));
+    ok('v0.8.28: the 建木 lit on the same step is asked next, one at a time (v0.8.29: the land gives no courage; the gate +6)', !!g.naming && g.naming.kind === 'land' && g.naming.key === gk && !hidden('namebox') && Math.abs(U.r4(p.cour - c0) - gain2) < 1e-3 && opts().every(n => NP.land.indexOf(n) >= 0), [g.naming && g.naming.kind, U.r4(p.cour - c0), gain2]);
     key('Enter');
     ok('v0.8.28: Enter takes the first name; the tree goes by it in the teleport list', !g.naming && hidden('namebox') && !g.paused && p.gates[gk].nm === NP.land[0] && g.gateLabel(p.gates[gk]).indexOf(NP.land[0] + '的建木（' + o2[2] + '上）') === 0, [p.gates[gk].nm, g.gateLabel(p.gates[gk])]);
     const m2 = G.masses(sd).list.filter(o => o.area > G.MASS_MIN && !o.home && !o.zone && o.id !== m1.id).sort((u, v) => v.area - u.area)[0], st2 = standOn(m2.cx, m2.cy, m2);
-    put2(st2[0], st2[1]); g.updateStats(0.05); const asked2 = !!g.naming && g.naming.kind === 'mass'; key('Escape'); while (g.naming) g.nameOk(0);
-    ok('v0.8.28: Esc takes the first name offered — the first of the 十洲 not taken yet, 祖洲; a name once taken is not offered again', asked2 && p.massNames[m2.id] === '祖洲' && !g.namesUsed().has(undefined) && g.namesUsed().has(o2[2]), [asked2, p.massNames[m2.id]]);
+    const first2 = NP.mass.find(n => !g.namesUsed().has(n)); put2(st2[0], st2[1]); g.updateStats(0.05); const asked2 = !!g.naming && g.naming.kind === 'mass'; key('Escape'); while (g.naming) g.nameOk(0);
+    ok('v0.8.28: Esc takes the first name offered — the first not taken yet; a name once taken is not offered again', asked2 && p.massNames[m2.id] === first2 && !g.namesUsed().has(undefined) && g.namesUsed().has(o2[2]), [asked2, p.massNames[m2.id], first2]);
     g.save(); const sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.8.28: the lands you have set foot on and their names are saved (v0.8.27 left them out)', sv2.player.masses && sv2.player.masses[m1.id] === 1 && sv2.player.massNames[m1.id] === o2[2] && (sv2.player.massOrder || []).indexOf(m2.id) >= 0 && sv2.player.gates[gk].nm === NP.land[0], [sv2.player.massNames, sv2.player.massOrder]);
     { const sv3 = JSON.parse(JSON.stringify(sv2)); delete sv3.player.massNames[m2.id]; g.load(sv3); const re = !!g.naming && g.naming.kind === 'mass' && g.naming.id === m2.id && !hidden('namebox'); while (g.naming) g.nameOk(0);
@@ -3184,7 +3197,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.27: E before the tree opens the teleport list, places by their names (原點的建木)', !hidden('tele') && /原點的建木/.test(tl), tl.slice(0, 80)); g.closeTele(); }
     g.addItem('符紙', 1); g.teleTo('n:' + home.id);
     ok('v0.8.27: write 原點 and you are by the origin\'s 建木', Math.hypot(p.x - home.x, p.y - home.y) <= 6, [p.x, p.y, home.x, home.y]);
-    const sg = net.find(o => o.type === 'sea' && !o.ring); put2(sg.x + 2, sg.y); g.netGates(); const seaAsk = !!g.naming && g.naming.kind === 'sea' && opts().every(n => NP.sea.indexOf(n) >= 0), sgk = 'n:' + sg.id; key('Digit2'); const snm = p.gates[sgk] && p.gates[sgk].nm;
+    const sg = net.find(o => o.type === 'sea' && !inBand(o)); put2(sg.x + 2, sg.y); g.netGates(); const seaAsk = !!g.naming && g.naming.kind === 'sea' && opts().every(n => NP.sea.indexOf(n) >= 0), sgk = 'n:' + sg.id; key('Digit2'); const snm = p.gates[sgk] && p.gates[sgk].nm;
     g.openTele('n:' + home.id); const tl2 = document.getElementById('tele-list').textContent; g.closeTele();
     ok('v0.8.27: sail within three tiles of a 海津 and it lights; in the list it is a place on the water, a ship to be chosen (v0.8.28: named from the sea pool, 要撐船)', !!p.gates[sgk] && seaAsk && !!snm && NP.sea.indexOf(snm) >= 0 && tl2.indexOf(snm + '（海上') >= 0 && /要撐船/.test(tl2), [seaAsk, snm, tl2.slice(0, 160)]);
     // v0.8.28 使用者定：傳到海上先問撐不撐船；船艙裡沒有船，直接橫幅說傳不了
@@ -3198,6 +3211,18 @@ const result = await page.evaluate(async () => {
       put2(st1[0], st1[1]); p.hold = hold0; }
     const zr = G.zones(sd).map(z => { const T = G.zoneTerr(z); return net.filter(o => { const d = Math.hypot(o.x - z.x, o.y - z.y); return d >= T && d <= T + G.GATE_RING; }).length; });
     ok('v0.8.27: every lair has one or two gates in the fifteen-tile ring just outside it', zr.every(k => k >= 1 && k <= 2), zr);
+    // v0.8.29 使用者定：地界外那一圈第一個點亮的傳送點就叫那處地界的名字，第二個才挑；點亮傳送點膽氣 +6，廿二重以後也給
+    { const z = G.zones(sd)[0], T = G.zoneTerr(z), rg1 = net.find(o => { const d = Math.hypot(o.x - z.x, o.y - z.y); return d >= T && d <= T + G.GATE_RING; });
+      for (const k of Object.keys(p.gates)) if (p.gates[k].ring === z.id) delete p.gates[k];
+      document.getElementById('toasts').innerHTML = ''; g.lightGate(rg1, true); const t1 = p.gates['n:' + rg1.id];
+      ok('v0.8.29: the first gate lit in the ring outside a lair takes the lair\'s name — no picking', !!t1 && t1.nm === z.name && !g.naming && g.gateLabel(t1).indexOf(z.name) === 0 && g.gateLabel(t1).indexOf('（地界外') >= 0 && toasts().indexOf(z.name) >= 0, [t1 && t1.nm, z.name, !!g.naming, t1 && g.gateLabel(t1)]);
+      const ang = Math.atan2(rg1.y - z.y, rg1.x - z.x) + Math.PI, fake = { id: 'test2', x: Math.round(z.x + Math.cos(ang) * (T + 7)), y: Math.round(z.y + Math.sin(ang) * (T + 7)), type: rg1.type, mass: null };
+      g.lightGate(fake, true); const asked = !!g.naming && g.naming.key === 'n:test2' && document.getElementById('name-text').textContent.indexOf(z.name + '外') >= 0; while (g.naming) g.nameOk(0);
+      ok('v0.8.29: a second gate in that ring is yours to name', asked && !!p.gates['n:test2'].nm && p.gates['n:test2'].nm !== z.name, [asked, p.gates['n:test2'] && p.gates['n:test2'].nm]);
+      const c1 = p.cour; while (g.level() < 22) p.cour = U.r4(p.cour * 1.5 + 100); const c22 = p.cour, isle = g.addCourage(10, 'isle');
+      g.lightGate(Object.assign({}, fake, { id: 'test3', x: fake.x + 3 }), true); while (g.naming) g.nameOk(0);
+      ok('v0.8.29: from the twenty-second level on, a new gate still gives courage (+6), while other non-kill sources give none', isle === 0 && Math.abs(U.r4(p.cour - c22) - U.r4(6 * (g.diff.cour || 1))) < 1e-3, [isle, U.r4(p.cour - c22), g.level()]);
+      delete p.gates['n:test2']; delete p.gates['n:test3']; p.cour = c1; g.courSig = ''; }
     put2(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; }
   // ============ v0.8.27：神兵一樣一把——世上還有一把（身上、囊裡、櫃裡、荷包裡）就不能再鑄 ============
   { const r = G.RECIPES.find(x => x.out === '九閽鳴雷'), bag0 = p.bag, cour0 = p.cour; p.cour = 1e6; p.bag = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; g.msgText = '';

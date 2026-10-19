@@ -61,7 +61,7 @@
     '磊': { s: 15, walk: 0, kind: 'rock', ink: INK.rock, yield: { '石': 3 }, time: 3.0, need: '鎬', flavor: '三石為磊。要用鎬。' },
     '山': { s: 3, walk: 0, kind: 'rock', ink: INK.rock, yield: { '石': 2 }, time: 2.0, need: '鎬', to: '石', flavor: '山不可越，鎬可鑿之。' },
     '煤': { s: 13, walk: 0, kind: 'rock', ink: INK.black, yield: { '煤': 2 }, time: 3.0, need: '鎬', to: '石', flavor: '煤層。要用鎬。入灶火旺而久；礦二煤一入旺灶，煉成鐵。' },
-    '鐵': { s: 21, walk: 0, kind: 'rock', ink: INK.brick, yield: { '鐵礦': 2 }, bonus: { '鎢礦': 1 / 18 }, trueBonus: true, time: 3.5, need: '鎬', to: '石', flavor: '鐵礦脈。要用鎬。礦二煤一入旺灶，煉成鐵；鐵可打甲、盔、靴，鍛鋼具。鑿時十八分之一得鎢礦（真隨機）。鑿掉七到十日後原地長回來，那時那格得是石、草或白紙。' },
+    '鐵': { s: 21, walk: 0, kind: 'rock', ink: INK.brick, yield: { '鐵礦': 2 }, bonus: { '鎢礦': 1 / 25 }, trueBonus: true, time: 3.5, need: '鎬', to: '石', flavor: '鐵礦脈。要用鎬。礦二煤一入旺灶，煉成鐵；鐵可打甲、盔、靴，鍛鋼具。鑿時十八分之一得鎢礦（真隨機）。鑿掉七到十日後原地長回來，那時那格得是石、草或白紙。' },
     // —— 火
     '火': { s: 4, walk: 0, kind: 'fire', light: 2.5, ink: INK.red, flavor: '火。虎豹畏之。' },
     '炎': { s: 8, walk: 0, kind: 'fire', light: 3.5, ink: INK.red, flavor: '二火為炎。' },
@@ -199,7 +199,7 @@
     '鐵礦': { s: 21, flavor: '鐵礦石。礦二煤一入旺灶，煉成鐵。' },
     '棗': { s: 12, kind: 'food', food: { eat: 15 }, flavor: '綠洲的椰棗，曬乾了，放多久都不會醉。飽 +15。' },
     '黑曜石': { s: 12, kind: 'item', flavor: '火島上鑿來的黑曜石，碎口鋒利如刀。黑曜石二、木一、麻一，磨成曜刃。' },
-    '鎢礦': { s: 21, flavor: '鎢礦石，鑿鐵礦脈時十八分之一的機會挖到（真隨機）。鎢礦一、鐵礦二、精煤一入旺灶，煉成鎢鋼。' },
+    '鎢礦': { s: 21, flavor: '鎢礦石，鑿鐵礦脈時二十五分之一的機會挖到（真隨機）。鎢礦一、鐵礦二、精煤一入旺灶，煉成鎢鋼。' },
     '精煤': { s: 14, flavor: '八塊煤煉成的精煤。煉鎢鋼、鍛鎢鋼具要它；入灶可燒九百息。' },
     '鎢鋼': { s: 21, flavor: '鎢鋼。可鍛刀鎬鋤劍斧，可打甲盔靴，強過鋼。' },
     '鎢鋼甲': { s: 21, kind: 'wear', slot: '甲', red: 0.22, iron: true, tung: true, life: 360, flavor: '鎢鋼甲。受傷減二成二，壽命三百六十日。修補第一次鐵一、再來鐵二、鐵三鎢鋼一、鐵六鎢鋼二，力十二、飽十五。' },
@@ -782,7 +782,7 @@
   // 地域：每 250 格見方一個地域中心（siteAt），陸上的格子照（扭過的）最近中心分漠、火、川、雪、青五種，地貌照外島的規則（kindTile）。
   // 陸塊：粗格（MASS_CELL 見方）上把連著的陸地（湖池川湯算陸）標成一塊（masses），面積超過 MASS_MIN 才有名字、膽氣、傳送點。
   const CONT_LAND = 0.385, CONT_STEP = 10, CONT_SHOAL = 0.025, CONT_RISE = 0.11, CONT_OPEN = 0.06;
-  const CONT_IRON = 0.5;   // 大陸上的鐵只留五成（其餘成石）：陸地是第一版的十倍，鐵照外島的比例長會多十五到二十倍，鎢鋼就不值錢了（v0.8.27 先試兩成，使用者說留五成看看）
+  const CONT_IRON = 0.3;   // 大陸上的鐵只留三成（其餘成石）：陸地是第一版的十倍，鐵照外島的比例長會多十五到二十倍，鎢鋼就不值錢了（v0.8.27 先試兩成、v0.8.28 五成，v0.8.29 使用者定三成）
   const HOME_SEA = [240, 380], CONT_EDGE = [40, 120], CONT_MOAT = 22;
   const REGION_NAMES = { '漠': '大漠', '火': '火山', '川': '川原', '雪': '雪原', '青': '青野' };
   const zoneTerr = (z) => Math.max(z.ext, z.ground || 0);   // 地界（大魔王是戰場）的半徑
@@ -965,12 +965,18 @@
     gates.forEach((g, i) => { g.id = 'n' + i; if (g.type === 'land') { g.glyph = g.ring && GATE_EAST.indexOf(g.ring) >= 0 ? '桑' : g.ring && GATE_WEST.indexOf(g.ring) >= 0 ? '若' : '建'; tiles.set(g.x + ',' + g.y, g.glyph); } else g.glyph = '津'; });
     return (gateCache[seed] = { list: gates, tiles });
   }
-  // ---------- v0.8.27 地名池（使用者定：不讓玩家自己打字，免得有敏感詞；系統照主題生成地名給玩家挑） ----------
-  // 陸上的傳送點、海上的傳送點、一千二百格以上的陸塊各一池；生成地圖時數出各有幾個，池子比那個數多（至少多十二個、或一倍半）。
-  // 字只用山水草木、顏色、天象這類字；地界、地域、外島種類、孤嶼、本島、原點這些名字不出。陸塊的池子先放十洲三島（玄洲是玄武的地界，不放）。
+  // ---------- 地名池（v0.8.28 使用者定：不讓玩家自己打字，免得有敏感詞；系統給地名讓玩家挑） ----------
+  // v0.8.29 使用者定：選擇多一些、少用字頭配字尾的搭配（太像）——改成古籍裡的地名：陸上的傳送點取《山海經》五藏山經的山（去掉「之」）與崑崙、
+  //   《楚辭》《穆天子傳》的丘野圃澤；海上的取歸墟、湯谷、虞淵、北冥這類海與大澤；陸塊取《海內十洲記》的十洲三島（玄洲是玄武的地界，不放）、
+  //   《列子》的五山、《淮南子》的九州、《山海經》海外諸國。每張紙照種子打亂次序；用過、跟地界地域外島本島原點孤嶼同名的不出。
+  //   八十個種子量過：陸上傳送點最多 46、海上 26、要取名的陸塊 32，三池（147、47、57）都多出十二個以上；萬一不夠才拿字頭配字尾補（NAME_HEAD／NAME_TAIL）。
+  const NAME_LIST = {
+    land: ['招搖山', '堂庭山', '杻陽山', '亶爰山', '箕尾山', '堯光山', '浮玉山', '會稽山', '天虞山', '令丘山', '南禺山', '洵山', '成山', '羽山', '基山', '錢來山', '松果山', '太華山', '小華山', '符禺山', '英山', '竹山', '皋塗山', '翠山', '女床山', '鹿臺山', '鳥危山', '薰吳山', '崇吾山', '鍾山', '泰器山', '槐江山', '樂游山', '玉山', '軒轅丘', '積石山', '長留山', '章莪山', '三危山', '天山', '翼望山', '單狐山', '求如山', '譙明山', '涿光山', '丹熏山', '邊春山', '蔓聯山', '灌題山', '大咸山', '少咸山', '渾夕山', '管涔山', '少陽山', '縣雍山', '狐岐山', '白沙山', '諸餘山', '鉤吾山', '梁渠山', '太行山', '馬成山', '王屋山', '景山', '孟門山', '發鳩山', '雁門山', '番條山', '姑兒山', '空桑山', '曹夕山', '嶧皋山', '餘峨山', '杜父山', '姑射山', '碧山', '緱氏山', '鳧麗山', '跂踵山', '東始山', '子桐山', '甘棗山', '歷兒山', '金星山', '吳林山', '牛首山', '鼓鐙山', '昆吾山', '獨蘇山', '敖岸山', '青要山', '宜蘇山', '鹿蹄山', '熊耳山', '平逢山', '瞻諸山', '白石山', '密山', '長石山', '夸父山', '陽華山', '休與山', '鼓鍾山', '姑媱山', '放皋山', '少室山', '浮戲山', '荊山', '女几山', '光山', '靈山', '師每山', '琴鼓山', '岷山', '首陽山', '虎尾山', '勇石山', '朝歌山', '瑤碧山', '支離山', '樂馬山', '倚帝山', '宣山', '章山', '雲山', '風伯山', '夫夫山', '堯山', '江浮山', '真陵山', '柴桑山', '榮余山', '都廣野', '諸夭野', '沃野', '歐絲野', '懸圃', '閬風', '增城', '崦嵫', '春山', '群玉山', '瑤池', '平丘', '范林', '稷澤', '衛丘'],
+    sea: ['歸墟', '湯谷', '虞淵', '蒙汜', '咸池', '甘淵', '大壑', '尾閭', '沃焦', '北冥', '南冥', '東溟', '滄浪', '九淵', '渤澥', '少海', '碣石', '鮫室', '海市', '桑田', '鯨波', '鼇背', '珠淵', '合浦', '朝陽谷', '流波', '度朔', '弱水', '黑水', '洋水', '若水', '裨海', '大瀛', '瀛海', '天池', '銀潢', '天漢', '河漢', '雲夢', '彭蠡', '震澤', '具區', '孟諸', '雷澤', '滎澤', '龍門', '砥柱'],
+    mass: ['祖洲', '瀛洲', '炎洲', '長洲', '元洲', '流洲', '生洲', '鳳麟洲', '聚窟洲', '崑崙', '方丈', '蓬丘', '岱輿', '員嶠', '方壺', '蓬萊', '滄海島', '次州', '弇州', '薄州', '陽州', '華胥', '終北', '列姑射', '君子國', '白民國', '黑齒國', '玄股國', '毛民國', '勞民國', '羽民國', '讙頭國', '厭火國', '三身國', '一臂國', '奇肱國', '長股國', '深目國', '聶耳國', '周饒國', '長臂國', '交脛國', '歧舌國', '三首國', '女子國', '丈夫國', '軒轅國', '沃民國', '柔利國', '一目國', '無腸國', '大人國', '結匈國', '壽麻國', '淑士國', '中容國', '季釐國'] };
   const NAME_HEAD = ['丹', '青', '蒼', '翠', '素', '赤', '白', '金', '玉', '雲', '霞', '風', '霜', '月', '星', '朝', '暮', '松', '柏', '桂', '蘭', '竹', '梅', '桃', '柳', '杏', '鶴', '鹿', '鷺', '燕', '石', '泉', '溪', '長', '遠', '幽', '寒', '清', '碧', '靈', '棲', '落', '孤', '雙', '九', '千', '古'];
   const NAME_TAIL = { land: ['山', '嶺', '峰', '岡', '丘', '原', '谷', '坡', '臺', '林', '野', '陵', '崖', '麓', '坪', '岩', '嶂', '坂'], sea: ['灣', '渚', '浦', '津', '汀', '渡', '澳', '磯', '淵', '潭', '洋', '汐', '溟', '礁', '灘'], mass: ['洲', '島', '嶼'] };
-  const MASS_CLASSIC = ['祖洲', '瀛洲', '炎洲', '長洲', '元洲', '流洲', '生洲', '鳳麟洲', '聚窟洲', '崑崙', '方丈', '蓬丘'];
+  const MASS_CLASSIC = NAME_LIST.mass.slice(0, 12);
   const nameCache = {};
   function namePools(seed) {
     if (nameCache[seed]) return nameCache[seed];
@@ -979,10 +985,13 @@
     const taken = new Set(ZONE_DEFS.map(z => z.name).concat(Object.values(REGION_NAMES), Object.values(ISLE_NAMES), ['本島', '原點', '孤嶼']));
     const out = { counts };
     for (const [kind, salt] of [['mass', 1701], ['land', 1703], ['sea', 1705]]) {
-      const want = Math.max(counts[kind] + 12, Math.ceil(counts[kind] * 1.5)), list = kind === 'mass' ? MASS_CLASSIC.filter(n => !taken.has(n)) : [];
-      const combos = []; NAME_HEAD.forEach((h, i) => NAME_TAIL[kind].forEach((t, j) => combos.push({ n: h + t, r: U.rand2(i, j, seed + salt) })));
-      combos.sort((a, b) => a.r - b.r);
-      for (const c of combos) { if (list.length >= want) break; if (!taken.has(c.n) && list.indexOf(c.n) < 0) list.push(c.n); }
+      const want = Math.max(counts[kind] + 12, Math.ceil(counts[kind] * 1.5));
+      const list = NAME_LIST[kind].map((n, i) => ({ n, r: U.rand2(i, 0, seed + salt) })).sort((a, b) => a.r - b.r).map(o => o.n).filter(n => !taken.has(n));
+      if (list.length < want) {   // 古籍地名不夠（八十個種子量過不會）才拿字頭配字尾補
+        const combos = []; NAME_HEAD.forEach((h, i) => NAME_TAIL[kind].forEach((t, j) => combos.push({ n: h + t, r: U.rand2(i, j, seed + salt) })));
+        combos.sort((a, b) => a.r - b.r);
+        for (const c of combos) { if (list.length >= want) break; if (!taken.has(c.n) && list.indexOf(c.n) < 0) list.push(c.n); }
+      }
       list.forEach(n => taken.add(n)); out[kind] = list;
     }
     return (nameCache[seed] = out);
@@ -1143,5 +1152,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { natTile, contTheta, contLand, CONT_IRON, namePools, MASS_CLASSIC, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, MASS_MIN, HOME_SEA, GATE_LAND_MIN, GATE_LAND_MAX, GATE_SEA_MIN, GATE_SEA_MAX, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { natTile, contTheta, contLand, CONT_IRON, namePools, MASS_CLASSIC, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, MASS_MIN, HOME_SEA, GATE_LAND_MIN, GATE_LAND_MAX, GATE_SEA_MIN, GATE_SEA_MAX, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();

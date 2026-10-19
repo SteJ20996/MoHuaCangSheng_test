@@ -116,9 +116,11 @@
   const HOLD_MAX = 3, DEEP_SAIL = 1.8, NEST_HINT_R = 250;   // DEEP_SAIL：深水上、船頭有獸首骨鎮著、不在大魔王地界裡時船快幾倍（v0.8.20）；NEST_HINT_R：離巢穴這麼遠就先說在哪個方位（至少是地界的兩倍遠）
   // v0.8.27 使用者定：荷包一律落在原點附近，重生後 PURSE_DAYS 日內（不算死的那一天）沒取就沒了；第三版的傳送點走到 GATE_LIGHT 格內點亮；
   //   v0.8.28 使用者定：荷包五日內（PURSE_MERGE）又死一回，這回的東西併進那個荷包，一個荷包最多 PURSE_KEEP 回的遺物（多了擠掉最早那回）；每點亮一處傳送點膽氣 GATE_COUR；
+  //   v0.8.29 使用者定：五日照死的日期比；大陸塊不再給膽氣，傳送點只給 GATE_COUR=6、廿二重以後也給；地界外那一圈第一個點亮的傳送點就叫那處地界的名字，第二個才挑；
   //   陸塊與傳送點不打字取名，從 glyphs.js 的地名池（namePools）挑——陸塊的池子先放《海內十洲記》的十洲三島（玄洲是玄武的地界，不放）；池子用完了照地貌取「赤島二」這類
-  const PURSE_DAYS = 18, PURSE_MERGE = 5, PURSE_KEEP = 3, GATE_COUR = 10, GATE_LIGHT = 3, GATE_NAMES = { '建': '建木', '桑': '扶桑', '若': '若木', '津': '海津' };
-  const MASS_KIND_NAME = { '漠': '沙', '火': '赤', '川': '川', '雪': '雪', '青': '青' }, NAME_PICK = 8;   // NAME_PICK：取名框一批給幾個名字（v0.8.28）
+  const PURSE_DAYS = 18, PURSE_MERGE = 5, PURSE_KEEP = 3, GATE_COUR = 6, GATE_LIGHT = 3, GATE_NAMES = { '建': '建木', '桑': '扶桑', '若': '若木', '津': '海津' };
+  const MASS_KIND_NAME = { '漠': '沙', '火': '赤', '川': '川', '雪': '雪', '青': '青' }, NAME_PICK = 12;   // NAME_PICK：取名框一批給幾個名字（v0.8.28 八個；v0.8.29 使用者要多一些）
+  const NAME_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], NAME_KEY_LABEL = '1234567890-='.split('');   // 一批十二個對著鍵盤最上一排
   const SHIP_FIX = {
     '孤帆': { cost: [{ '木板': 2 }, { '木板': 4, '鐵': 1 }, { '木板': 5, '鐵': 3 }, { '木板': 7, '鐵': 5, '鎢鋼': 1 }], to: { easy: 0.9, normal: 0.9, hard: 0.75 } },
     '方舟': { cost: [{ '木板': 3, '鐵': 2 }, { '木板': 6, '鐵': 6 }, { '木板': 10, '鐵': 7, '鎢鋼': 1 }], to: { easy: 0.85, normal: 0.85, hard: 0.7 } },
@@ -494,10 +496,10 @@
         if (gone.length) { this.toast('衣甲盡碎', '十五息內挨了五下，' + gone.join('、') + '都碎了。'); SFX.fail(); }
       }
     }
-    addCourage(n, src) {   // src 'kill'：斃敵對生靈；'ghost'：魄煙滅（比例，不乘難度）；其餘（製作、採集、讀碑、捕魚、煉丹）廿二重起就不長了。回傳實際加了多少
+    addCourage(n, src) {   // src 'kill'：斃敵對生靈；'ghost'：魄煙滅（比例，不乘難度）；'gate'：點亮傳送點（v0.8.29，廿二重以後也給）；其餘（製作、採集、讀碑、捕魚、煉丹）廿二重起就不長了。回傳實際加了多少
       const p = this.player, l0 = this.level();
       if (this.test) return n > 0 ? U.r4(n * (src === 'ghost' ? 1 : this.diff.cour || 1)) : 0;   // 測試格：膽氣無窮，不加不減
-      if (src !== 'kill' && src !== 'ghost' && l0 >= KILL_ONLY_LEVEL) { if (n > 0 && !this.killOnlyHinted) { this.killOnlyHinted = true; this.toast('膽氣不長了', '廿二重起，膽氣只從斃敵對的生靈得來：白日八成、夜裡加半成。'); } return 0; }
+      if (src !== 'kill' && src !== 'ghost' && src !== 'gate' && l0 >= KILL_ONLY_LEVEL) { if (n > 0 && !this.killOnlyHinted) { this.killOnlyHinted = true; this.toast('膽氣不長了', '廿二重起，膽氣只從斃敵對的生靈得來：白日八成、夜裡加半成。'); } return 0; }
       if (n > 0 && src !== 'ghost') n = U.r4(n * (this.diff.cour || 1));   // 難度加成：簡單 ×1.4、一般 ×1.25、困難 ×1.15（魄煙滅是這一重的比例，不乘）
       p.cour += n;
       const l = this.level();
@@ -762,36 +764,37 @@
       }
       let purse = null;
       if (drop.length) {   // v0.8.27 使用者定：不管死在哪裡（魔王戰裡也一樣），荷包一律落在原點附近的空地，不蓋掉那裡的荷包、櫃；重生後十八日內（不算死的那一天）沒取就沒了
-        const day = Math.floor(w.time / DAY) + 1 + PURSE_DAYS, until = U.r4(day * DAY), z = p.deaths, prev = this.pursePrev();
+        const today = Math.floor(w.time / DAY) + 1, day = today + PURSE_DAYS, until = U.r4(day * DAY), z = p.deaths, prev = this.pursePrev(today);
         for (const s of drop) s.dz = z;   // 每一回的遺物記是第幾回死的（併進同一個荷包以後，擠掉、過期都照這個分）
         if (prev) {   // v0.8.28 使用者定：上一回死不到五日、那個荷包還在地上，這回的東西併進去；一個荷包最多三回的遺物，多了擠掉最早那回
           const [k, r] = prev; let out = null;
-          w.bags.get(k).push(...drop); r.deaths.push({ t: U.r4(w.time), z, until });
+          const was = this.deathDay(r.deaths[r.deaths.length - 1]); w.bags.get(k).push(...drop); r.deaths.push({ t: U.r4(w.time), day: today, z, until });
           while (r.deaths.length > PURSE_KEEP) { out = r.deaths.shift(); w.bags.set(k, w.bags.get(k).filter(s => s.dz !== out.z)); }
           r.until = Math.max(...r.deaths.map(d => d.until)); const [x, y] = U.unkey(k);
-          purse = { x, y, day, merged: r.deaths.length, first: Math.ceil(Math.min(...r.deaths.map(d => d.until)) / DAY), out };
+          purse = { x, y, day, merged: r.deaths.length, first: Math.round(Math.min(...r.deaths.map(d => d.until)) / DAY), out, was, today };
         } else {
           const spot = this.nearestTile(0, 0, landOk, 60) || this.nearestTile(this.spawn.x, this.spawn.y, landOk, 60) || [this.spawn.x, this.spawn.y];
           const sk = U.key(spot[0], spot[1]), was = w.get(spot[0], spot[1]);
-          w.set(spot[0], spot[1], '包'); w.bags.set(sk, drop); w.purses.set(sk, { until, was, deaths: [{ t: U.r4(w.time), z, until }] });
+          w.set(spot[0], spot[1], '包'); w.bags.set(sk, drop); w.purses.set(sk, { until, was, deaths: [{ t: U.r4(w.time), day: today, z, until }] });
           purse = { x: spot[0], y: spot[1], day };
         }
         p.bag = []; p.tools = []; p.tool = -1; p.hold = []; p.holdSel = -1; for (const k of SLOT_ORDER) p.worn[k] = null;
       }
       this.paused = true;
-      p.deadText = '第 ' + this.day() + ' 日，你' + ({ '餓': '餓死了', '凍': '凍死了', '傷': '傷重而亡', '毒': '毒發身亡', '累': '力竭而亡', '溺': '沒能游上岸，溺死了' })[cause] + (big ? '（' + lh.by + '）' : '') + '。<br>' + (!purse ? '' : purse.merged ? '上一回的荷包還在原點附近（' + purse.x + ', ' + purse.y + '），死不到五日，這回的東西併了進去（有耐久的都折了一半），裡頭現在有 ' + purse.merged + ' 回的遺物' + (purse.out ? '；一個荷包最多三回，最早那回的擠出去、沒了' : '') + '。每一回的遺物各自十八日：最早到期的那份在第 ' + purse.first + ' 日過完以前要取，這回的到第 ' + purse.day + ' 日。' : '荷包落在原點附近（' + purse.x + ', ' + purse.y + '），有耐久的東西都折了一半。重生後十八日內（第 ' + purse.day + ' 日過完以前）去取，過了就沒了。') + (big ? '死在' + lh.by + '手上，膽氣只減四成。' : '膽氣減六成。') + (fought ? fought.zone + '回' + fought.place + '去了，養回滿命；這一場算結束了。' : hung ? '跟' + hung.zone + '那一場也算結束了。' : '') + (cancel ? '<br>' + cancel : '');
+      p.deadText = '第 ' + this.day() + ' 日，你' + ({ '餓': '餓死了', '凍': '凍死了', '傷': '傷重而亡', '毒': '毒發身亡', '累': '力竭而亡', '溺': '沒能游上岸，溺死了' })[cause] + (big ? '（' + lh.by + '）' : '') + '。<br>' + (!purse ? '' : purse.merged ? '第 ' + purse.was + ' 日死時的荷包還在原點附近（' + purse.x + ', ' + purse.y + '），跟今日（第 ' + purse.today + ' 日）相差不過五日，這回的東西併了進去（有耐久的都折了一半），裡頭現在有 ' + purse.merged + ' 回的遺物、分 ' + purse.merged + ' 檔' + (purse.out ? '；一個荷包最多三回，最早那回的擠出去、沒了' : '') + '。每一回的遺物各自十八日：最早到期的那份在第 ' + purse.first + ' 日過完以前要取，這回的到第 ' + purse.day + ' 日。' : '荷包落在原點附近（' + purse.x + ', ' + purse.y + '），有耐久的東西都折了一半。重生後十八日內（第 ' + purse.day + ' 日過完以前）去取，過了就沒了。') + (big ? '死在' + lh.by + '手上，膽氣只減四成。' : '膽氣減六成。') + (fought ? fought.zone + '回' + fought.place + '去了，養回滿命；這一場算結束了。' : hung ? '跟' + hung.zone + '那一場也算結束了。' : '') + (cancel ? '<br>' + cancel : '');
       this.showDead();
       this.save();
     }
-    pursePrev() {        // v0.8.28：五日內（PURSE_MERGE）死過、荷包還在地上的那一個（不只一個就挑最近死的）；回傳 [key, 紀錄] 或 null
+    pursePrev(today) {   // v0.8.29 使用者定：照死的日期比（不看幾時）——上一回死的那日到今日相差五日以內（PURSE_MERGE）、荷包還在地上的那一個（不只一個就挑最近死的）；回傳 [key, 紀錄] 或 null
       const w = this.world; let best = null;
       for (const [k, r0] of w.purses) {
         const [x, y] = U.unkey(k); if (w.get(x, y) !== '包' || !w.bags.has(k)) continue;
         const r = this.purseRec(k, r0), last = r.deaths[r.deaths.length - 1];
-        if (last && w.time - last.t <= PURSE_MERGE * DAY && (!best || last.t > best[2])) best = [k, r, last.t];
+        if (last && today - this.deathDay(last) <= PURSE_MERGE && (!best || last.t > best[2])) best = [k, r, last.t];
       }
       return best ? [best[0], best[1]] : null;
     }
+    deathDay(d) { return d.day || Math.floor(d.t / DAY) + 1; }   // 第幾日死的（v0.8.28 的紀錄沒寫 day，從時刻算）
     purseRec(k, r) {     // v0.8.27 的荷包沒記是哪一回死的：當作一回、死在到期前十九日的清早
       if (!r.deaths) { r.deaths = [{ t: U.r4(r.until - (PURSE_DAYS + 1) * DAY), z: -1, until: r.until }]; for (const s of this.world.bags.get(k) || []) if (s.dz === undefined) s.dz = -1; }
       return r;
@@ -1831,6 +1834,7 @@
       this.fx.push({ type: 'float', x: t.x, y: t.y, text: ck.out, color: G.INK.red, t: 0, dur: 1 });
       this.buildBag(); this.buildStove(); return true;
     }
+    stoveHeld() { const h = this.held(); return h && G.COOK[h.n] ? h.n : null; }   // 手上那樣進得了灶（烤、燒、蒸餾、煉）就回它的名字
     stoveVerb(ck) { return ck.verb === '煉成了' ? '煉' : ck.out === '玻璃瓶' ? '燒' : ck.out === '淡水瓶' ? '蒸餾' : '烤'; }
     buildStove() {
       if (!this.stoveAt) return;
@@ -1843,7 +1847,7 @@
       const melts = []; for (const m of this.meltables()) if (!melts.some(x => x.n === m.n)) melts.push({ n: m.n, c: this.meltables().filter(x => x.n === m.n).length, y: this.meltYield(m.n) });
       const cookHtml = cooks.map(({ n, c, ck }) => {
         const can = lit && c >= (ck.n || 1) && Object.keys(ck.extra || {}).every(m => this.count(m) >= ck.extra[m]);
-        return '<button data-cook="' + n + '"' + (can ? '' : ' disabled') + '><span class="ch">' + n + '</span> ×' + num(c) + ' <small>' + this.stoveVerb(ck) + '：' + needText(n, ck) + ' → ' + ck.out + (ck.k > 1 ? ' ×' + ck.k : '') + '</small></button>';
+        return '<button data-cook="' + n + '"' + (n === this.stoveHeld() ? ' class="held" title="手上這樣，按 F 也行"' : '') + (can ? '' : ' disabled') + '><span class="ch">' + n + '</span> ×' + num(c) + ' <small>' + this.stoveVerb(ck) + '：' + needText(n, ck) + ' → ' + ck.out + (ck.k > 1 ? ' ×' + ck.k : '') + (n === this.stoveHeld() ? '　<kbd>F</kbd>' : '') + '</small></button>';
       }).join('');
       const meltHtml = melts.map(({ n, c, y }) => '<button data-melt="' + n + '"' + (lit ? '' : ' disabled') + '><span class="ch">' + n + '</span> ×' + c + ' <small>熔：' + n + ' → ' + y.out + ' ×' + y.n + '</small></button>').join('');   // 舊鐵製品熔回鐵
       $('stove-cook').innerHTML = (cookHtml || meltHtml) ? cookHtml + meltHtml : '<span class="dim">囊裡沒有能烤、燒、煉、熔的東西。</span>';
@@ -2336,7 +2340,8 @@
       if (ch === '碑') { this.readStele(t); return; }
       if (ch === '亭') { this.wishAt(); return; }   // 惜字亭：許願（v0.8.8）
       if (GATE_GLYPH['扶桑'] === ch || GATE_GLYPH['若木'] === ch || GATE_GLYPH['建木'] === ch) { const k = this.gateKeyAt(t.x, t.y) || this.netGateAt(t.x, t.y); if (k && !this.naming) this.openTele(k); return; }   // 建木、扶桑、若木：傳送（v0.8.21；v0.8.27 第三版沒點亮的先點亮）
-      if (ch === '包' || ch === '囊') { this.pickBag(t); return; }
+      if (ch === '包') { this.openPurse(t); return; }   // v0.8.29 荷包開介面，每回死亡一檔
+      if (ch === '囊') { this.pickBag(t); return; }
       if (ch === '漁') { this.harvestWeir(t); return; }
       if (d.net) { this.useNet(t); return; }
       if (ch === '門') { this.askRoad(t); return; }
@@ -3149,10 +3154,10 @@
       this.toast((z.type === 'deep' || z.type === 'lake' ? '到了' : '登上') + z.name, ZONE_TEXT[z.id] + (gain > 0 ? ' 膽氣 +' + fmt(this.shown('isle', gain)) + '。' : '') + this.gateNews(gt), 8000); SFX.learn();
     }
     // ---------- v0.8.27 第三版：陸塊與取名（使用者定：一千二百格以上的陸地才有名字、膽氣、傳送點，名字盡量讓玩家取） ----------
-    landMass(m) {        // 第一次登上一塊陸地：記下來、長膽氣、請玩家挑個名字（v0.8.28 使用者定：不打字，從系統給的地名裡挑）
+    landMass(m) {        // 第一次登上一塊陸地：記下來、請玩家挑個名字（v0.8.28 使用者定：不打字，從系統給的地名裡挑；v0.8.29 不再長膽氣）
       const p = this.player; p.masses = p.masses || {}; p.masses[m.id] = 1; p.massOrder = p.massOrder || []; if (p.massOrder.indexOf(m.id) < 0) p.massOrder.push(m.id);   // massOrder：發現的先後（物件的數字鍵會照大小排）
-      const gain = this.addCourage(ISLE_COUR, 'isle'), n = p.massOrder.length, rg = G.regionAt(p.x, p.y, this.seed);
-      this.askName({ kind: 'mass', id: m.id, title: '登上第 ' + n + ' 塊陸地', text: () => '這塊陸地約 ' + this.areaText(m.area) + '，腳下是' + rg.name + '。' + (gain > 0 ? '膽氣 +' + fmt(this.shown('isle', gain)) + '。' : '') + '給它挑個名字：' });
+      const n = p.massOrder.length, rg = G.regionAt(p.x, p.y, this.seed);   // v0.8.29 使用者定：大陸塊不給膽氣（膽氣在傳送點）
+      this.askName({ kind: 'mass', id: m.id, title: '登上第 ' + n + ' 塊陸地', text: () => '這塊陸地約 ' + this.areaText(m.area) + '，腳下是' + rg.name + '。給它挑個名字：' });
       SFX.learn();
     }
     areaText(a) { return a >= 1e6 ? (Math.round(a / 1e5) / 10) + ' 百萬格' : a >= 1e4 ? Math.round(a / 1e3) / 10 + ' 萬格' : Math.round(a / 100) * 100 + ' 格'; }
@@ -3181,7 +3186,7 @@
     }
     namePage() {
       const c = this.nameChoices(); this.naming.list = c.list;
-      $('name-opts').innerHTML = c.list.map((n, i) => '<button data-n="' + i + '"><kbd>' + (i + 1) + '</kbd> ' + n + '</button>').join('');
+      $('name-opts').innerHTML = c.list.map((n, i) => '<button data-n="' + i + '"><kbd>' + NAME_KEY_LABEL[i] + '</kbd> ' + n + '</button>').join('');
       $('name-opts').querySelectorAll('button[data-n]').forEach(b => b.addEventListener('click', () => this.nameOk(+b.dataset.n)));
       $('name-more').disabled = c.pages <= 1;
     }
@@ -3206,11 +3211,13 @@
     }
     lightGate(g, say) {
       const p = this.player, k = 'n:' + g.id; p.gates = p.gates || {}; if (p.gates[k]) return k;
-      const z = g.ring ? G.zones(this.seed).find(o => o.id === g.ring) : null, sea = g.type === 'sea';
+      const z = g.home ? null : G.zones(this.seed).find(o => { const d = Math.hypot(g.x - o.x, g.y - o.y), T = G.zoneTerr(o); return d >= T && d <= T + G.GATE_RING; }) || null, sea = g.type === 'sea';   // 地界外那一圈（照距離，一圈一到兩個）
       const place = g.home ? '原點' : z ? z.name + (sea ? '外的海上' : '外') : sea ? '海上，原點' + this.dirName(g.x, g.y) + '約 ' + Math.max(10, Math.round(Math.hypot(g.x, g.y) / 10) * 10) + ' 格' : '';
-      p.gates[k] = { x: g.x, y: g.y, name: GATE_NAMES[g.glyph] || '建木', place, water: sea || undefined, mass: !sea && !g.home && !z && g.mass !== null ? g.mass : undefined, net: g.id };
-      if (say && !g.home) {   // v0.8.28 使用者定：每點亮一處（原點那處不算）膽氣 +10，再請你給它挑個名字
-        const t = p.gates[k], gain = this.addCourage(GATE_COUR, 'isle');
+      const fixed = z && !Object.values(p.gates).some(t => t.ring === z.id);   // v0.8.29 使用者定：地界外那一圈第一個點亮的就叫地界的名字，第二個才挑
+      p.gates[k] = { x: g.x, y: g.y, name: GATE_NAMES[g.glyph] || '建木', place, water: sea || undefined, mass: !sea && !g.home && !z && g.mass !== null ? g.mass : undefined, net: g.id, ring: z ? z.id : undefined, nm: fixed ? z.name : undefined };
+      if (say && !g.home) {   // v0.8.28 使用者定：每點亮一處（原點那處不算）長膽氣（v0.8.29 改 +6、廿二重後也給），再請你給它挑個名字
+        const t = p.gates[k], gain = this.addCourage(GATE_COUR, 'gate');
+        if (fixed) { this.toast('點亮了一處傳送點：' + z.name, (sea ? '海上的一處海津' : '一棵' + t.name) + '，在' + z.name + '外，就叫「' + z.name + '」。' + (gain > 0 ? '膽氣 +' + fmt(this.shown('gate', gain)) + '。' : '') + '往後在惜字亭或建木、扶桑、若木前按 E，寫「' + z.name + '」就傳得到' + (sea ? '——要撐一艘船過去' : '') + '。', 8000); SFX.learn(); return k; }
         this.askName({ kind: sea ? 'sea' : 'land', key: k, title: '點亮了一處傳送點', text: () => (sea ? '海上的一處海津' : '一棵' + t.name) + '（' + this.gateHint(t) + '）。' + (gain > 0 ? '膽氣 +' + fmt(this.shown('gate', gain)) + '。' : '') + '往後在惜字亭或建木、扶桑、若木前按 E，寫這個地名就傳得到' + (sea ? '——傳到海上要撐一艘船過去' : '') + '。給這裡挑個名字：' });
         SFX.learn();
       }
@@ -3219,7 +3226,7 @@
     netGateAt(x, y) { if (G.GEN < 3) return null; const g = G.gateNet(this.seed).list.find(o => o.type === 'land' && o.x === x && o.y === y); return g ? this.lightGate(g, true) : null; }
     gatePlace(t) { return !t ? '' : t.nm || (t.mass !== undefined ? this.massName(t.mass) : t.place); }   // v0.8.28：挑過名字的寫名字
     waterWord(t) { const z = t && t.zid ? G.zones(this.seed).find(o => o.id === t.zid) : null; return z && z.type === 'lake' ? '湖上' : '海上'; }   // 洞庭是湖
-    gateLabel(t) { const h = t.nm ? this.gateHint(t) : ''; return t.water ? this.gatePlace(t) + '（' + (h && h !== '海上' ? h + '，' : this.waterWord(t) + '，') + '要撐船）' : this.gatePlace(t) + '的' + t.name + (h ? '（' + h + '）' : ''); }   // 傳送清單上的一列（v0.8.28）
+    gateLabel(t) { const h = !t.nm ? '' : t.ring && t.place && t.place.indexOf(t.nm) === 0 ? '地界' + t.place.slice(t.nm.length) : this.gateHint(t); return t.water ? this.gatePlace(t) + '（' + (h && h !== '海上' ? h + '，' : this.waterWord(t) + '，') + '要撐船）' : this.gatePlace(t) + '的' + t.name + (h ? '（' + h + '）' : ''); }   // 傳送清單上的一列（v0.8.28）；地界外那一圈第一個叫地界的名字，括號裡就不再寫一次（v0.8.29）
     gateHint(t) { return !t ? '' : t.mass !== undefined ? this.massName(t.mass) + '上' : t.place || (t.water ? '海上' : ''); }   // 在哪裡：陸塊、地界外、海上
     // ---------- 傳送（v0.8.21 使用者定） ----------
     gateName(zid) { return GATE_EAST.indexOf(zid) >= 0 ? '扶桑' : GATE_WEST.indexOf(zid) >= 0 ? '若木' : '建木'; }
@@ -3456,19 +3463,60 @@
       this.addItem('魚', 1); w.weirs.set(k, w.time + 60);
       this.message('漁獲一魚。'); SFX.absorb();
     }
-    pickBag(t) {
-      const k = U.key(t.x, t.y), items = this.world.bags.get(k) || [];
-      const left = [];
-      for (const s of items) {
+    pickBag(t) {   // 小囊、荷包一口氣全取（荷包平常走 openPurse 的介面）
+      const k = U.key(t.x, t.y), items = (this.world.bags.get(k) || []).slice(), left = this.takeBag(k, null);
+      const what = this.world.get(t.x, t.y) === '囊' ? '小囊' : '荷包';
+      if (left.length) this.message('囊已滿，還有些東西留在' + what + '裡。');
+      else this.message(what === '小囊' ? '取出小囊裡的' + items.map(s => s.n).join('、') + '。' : '取回了荷包。');
+      SFX.absorb();
+    }
+    takeBag(k, which) {   // 從地上的小囊或荷包取東西：which 是要取的那幾件（索引），不給就全取；放不下的留著；回傳剩下的
+      const w = this.world, items = w.bags.get(k) || [], left = [];
+      items.forEach((s, i) => {
+        if (which && which.indexOf(i) < 0) { left.push(s); return; }
         const ds = s.n === '果' ? this.fruitDays(s).slice() : undefined;
         const r = this.addItem(s.n, s.c, { dur: s.dur, wm: s.wm, fuel: s.fuel, ds, oil: s.oil, store: s.store, ship: s.ship, rg: s.rg });   // store：櫃裡的東西、灶鼎柴架上的柴跟著回來（v0.8.15 自查）
         if (r > 0) left.push({ n: s.n, c: r, dur: s.dur, wm: s.wm, fuel: s.fuel, oil: s.oil, store: s.store, ship: s.ship, rg: s.rg, ds: ds ? ds.slice(ds.length - r) : undefined, dz: s.dz });   // ship：收回的船的命與首骨；rg：修過幾次（v0.8.18）；dz：荷包裡是第幾回死的遺物（v0.8.28）
-      }
-      const pr = this.world.purses.get(k); if (pr && pr.deaths && left.length) { pr.deaths = pr.deaths.filter(d => left.some(s => (s.dz === undefined ? -1 : s.dz) === d.z)); if (pr.deaths.length) pr.until = Math.max(...pr.deaths.map(d => d.until)); }   // 取走了的那幾回不再算在荷包裡
-      const what = this.world.get(t.x, t.y) === '囊' ? '小囊' : '荷包';
-      if (left.length) { this.world.bags.set(k, left); this.message('囊已滿，還有些東西留在' + what + '裡。'); }
-      else { this.world.set(t.x, t.y, '白'); this.message(what === '小囊' ? '取出小囊裡的' + items.map(s => s.n).join('、') + '。' : '取回了荷包。'); }
-      SFX.absorb();
+      });
+      const [x, y] = U.unkey(k), pr = w.purses.get(k);
+      if (left.length) {
+        w.bags.set(k, left);
+        if (pr && pr.deaths) { pr.deaths = pr.deaths.filter(d => left.some(s => (s.dz === undefined ? -1 : s.dz) === d.z)); if (pr.deaths.length) pr.until = Math.max(...pr.deaths.map(d => d.until)); }   // 取完了的那幾回不再算在荷包裡
+      } else w.set(x, y, '白');
+      this.buildBag(); return left;
+    }
+    // ---------- v0.8.29 荷包的介面（使用者定）：每一回死亡的遺物一檔，寫哪一日死的、哪一日過完就散；點一件取一件，或取這一份、全部取回 ----------
+    openPurse(t) {
+      const k = U.key(t.x, t.y); if (!this.world.bags.has(k)) return;
+      this.purseAt = k; this.purseTab = 0; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
+      $('purse').classList.remove('hidden'); this.buildPurse();
+    }
+    closePurse() { $('purse').classList.add('hidden'); this.purseAt = null; this.paused = false; }
+    purseGroups(k) {     // 荷包裡的東西照第幾回死的分組（死得早的在前）；沒有紀錄的舊荷包只有一組
+      const w = this.world, items = w.bags.get(k) || [], r0 = w.purses.get(k);
+      if (!r0) return [{ z: null, items: items.map((s, i) => i) }];
+      const r = this.purseRec(k, r0), gs = r.deaths.map(d => ({ z: d.z, day: this.deathDay(d), until: d.until, items: [] }));
+      items.forEach((s, i) => { const z = s.dz === undefined ? -1 : s.dz, g = gs.find(o => o.z === z) || gs[gs.length - 1]; if (g) g.items.push(i); });
+      return gs.filter(g => g.items.length);
+    }
+    buildPurse() {
+      const k = this.purseAt; if (!k) return;
+      const items = this.world.bags.get(k) || [], gs = this.purseGroups(k);
+      if (!items.length || !gs.length) { this.closePurse(); return; }
+      this.purseTab = Math.max(0, Math.min(this.purseTab, gs.length - 1)); const g = gs[this.purseTab], now = this.world.time;
+      $('purse-tabs').innerHTML = gs.map((o, i) => '<button data-tab="' + i + '"' + (i === this.purseTab ? '' : ' class="ghost"') + '><kbd>' + (i + 1) + '</kbd> ' + (o.day ? '第 ' + o.day + ' 日' : '荷包') + '</button>').join('');
+      const left = g.until ? Math.max(0, Math.ceil((g.until - now) / DAY)) : null;
+      $('purse-note').textContent = g.day ? '第 ' + g.day + ' 日死時落下的遺物，第 ' + Math.round(g.until / DAY) + ' 日過完就散了（' + (left > 1 ? '還剩 ' + left + ' 日，連今日' : '今日過完就沒了') + '）。' + (gs.length > 1 ? '一個荷包最多裝三回的遺物，各算各的十八日。' : '') : '從前落下的荷包，沒有期限。';
+      $('purse-items').innerHTML = g.items.map(i => { const s = items[i]; return '<button data-i="' + i + '"><span class="ch">' + s.n + '</span> ×' + num(s.c) + (s.dur !== undefined ? ' <small>耐久 ' + Math.ceil(s.dur) + '</small>' : '') + '</button>'; }).join('');
+      $('purse-tabs').querySelectorAll('button[data-tab]').forEach(b => b.addEventListener('click', () => { this.purseTab = +b.dataset.tab; this.buildPurse(); }));
+      $('purse-items').querySelectorAll('button[data-i]').forEach(b => b.addEventListener('click', () => this.purseTake([+b.dataset.i])));
+    }
+    purseTake(which) {   // which：索引（null 全取、'tab' 這一份）
+      const k = this.purseAt; if (!k) return;
+      if (which === 'tab') { const g = this.purseGroups(k)[this.purseTab]; which = g ? g.items : []; }
+      const n0 = (this.world.bags.get(k) || []).length, untouched = which ? n0 - which.length : 0, left = this.takeBag(k, which);
+      this.message(left.length > untouched ? '囊已滿，還有些東西留在荷包裡。' : left.length ? '取了。' : '取回了荷包，裡頭空了。');
+      SFX.absorb(); if (!left.length) { this.closePurse(); this.save(); return; } this.buildPurse();
     }
     saw(type) {
       const p = this.player;
@@ -3537,14 +3585,16 @@
 
     // ---------- 輸入 ----------
     bindInput() {
-      $('name-more').addEventListener('click', () => this.nameMore());   // v0.8.28 取名框：挑一個，或換一批
+      $('name-more').addEventListener('click', () => this.nameMore());
+      $('purse-take').addEventListener('click', () => this.purseTake('tab')); $('purse-all').addEventListener('click', () => this.purseTake(null)); $('purse-close').addEventListener('click', () => this.closePurse());   // v0.8.29 荷包   // v0.8.28 取名框：挑一個，或換一批
       window.addEventListener('keydown', (ev) => {
         if (ev.repeat && !DIRS[ev.code]) return;
         if (!$('start').classList.contains('hidden')) return;   // 起始頁的按鍵在 boot() 裡管
         if (this.player.dead) { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); this.respawn(); } return; }
-        if (this.naming) {   // v0.8.28 取名框：數字鍵挑、0 換一批、Enter／E／Esc 第一個（一定要有個名字）
-          const d = /^(Digit|Numpad)([0-9])$/.exec(ev.code); ev.preventDefault();
-          if (d) { if (d[2] === '0') this.nameMore(); else if (+d[2] <= (this.naming.list || []).length) this.nameOk(+d[2] - 1); }
+        if (this.naming) {   // 取名框：v0.8.28 數字鍵挑；v0.8.29 一批十二個，鍵盤最上一排 1–9、0、−、= 挑，空白鍵換一批；Enter／E／Esc 第一個（一定要有個名字）
+          const i = NAME_KEYS.indexOf(ev.code.replace(/^Numpad(?=[0-9]$)/, 'Digit')); ev.preventDefault();
+          if (i >= 0) { if (i < (this.naming.list || []).length) this.nameOk(i); }
+          else if (ev.code === 'Space') this.nameMore();
           else if (['Enter', 'NumpadEnter', 'KeyE', 'Escape'].indexOf(ev.code) >= 0) this.nameOk(0);
           return; }
         if (this.seaAsk) {
@@ -3565,7 +3615,13 @@
         if (this.player.knock > 0) { ev.preventDefault(); return; }
         if (!$('read').classList.contains('hidden')) { if (['KeyE', 'Enter', 'Space', 'Escape'].indexOf(ev.code) >= 0) { this.closeRead(); ev.preventDefault(); } return; }
         if (this.chestAt) { if (['KeyE', 'Escape'].indexOf(ev.code) >= 0) { this.closeChest(); ev.preventDefault(); } return; }
-        if (this.stoveAt) { if (['KeyE', 'KeyF', 'Escape', 'Enter'].indexOf(ev.code) >= 0) { this.closeStove(); ev.preventDefault(); } return; }
+        if (this.purseAt) {   // v0.8.29 荷包：數字鍵換一檔、Enter 取這一份、A 全部取回、E／Esc 離開
+          const d = /^Digit([1-9])$/.exec(ev.code); ev.preventDefault();
+          if (d) { this.purseTab = +d[1] - 1; this.buildPurse(); } else if (ev.code === 'Enter') this.purseTake('tab'); else if (ev.code === 'KeyA') this.purseTake(null); else if (['KeyE', 'Escape'].indexOf(ev.code) >= 0) this.closePurse();
+          return; }
+        if (this.stoveAt) {   // v0.8.29：灶開著時 F 燒／烤手上那樣（面向灶 F 一律先開灶，選中沙再按 F 原本只會關掉面板）；手上的不能進灶才關
+          if (ev.code === 'KeyF' && this.stoveHeld()) { this.stoveCook(this.stoveHeld()); ev.preventDefault(); return; }
+          if (['KeyE', 'KeyF', 'Escape', 'Enter'].indexOf(ev.code) >= 0) { this.closeStove(); ev.preventDefault(); } return; }
         if (this.dingAt) { if (['KeyE', 'KeyF', 'Escape', 'Enter'].indexOf(ev.code) >= 0) { this.closeDing(); ev.preventDefault(); } return; }
         if (this.shipUIOpen) { if (ev.code === 'KeyC') { this.closeShipUI(); if ($('craft').classList.contains('hidden')) this.toggleCraft(); ev.preventDefault(); } else if (['KeyE', 'Escape', 'Enter'].indexOf(ev.code) >= 0) { this.closeShipUI(); ev.preventDefault(); } return; }   // v0.8.23 使用者定：船上 C 輪著按——船的介面 → 隨身製作 → 回遊戲
         if (this.teleOpen) { if (['KeyE', 'Escape'].indexOf(ev.code) >= 0) { this.closeTele(); ev.preventDefault(); } return; }
@@ -3913,7 +3969,7 @@
       else if (ch === '碑') s = '一塊古碑 · <kbd>E</kbd> 讀碑';
       else if (ch === '亭') s = '惜字亭 · <kbd>E</kbd> ' + (p.wish ? '看看、傳送' : '許願、傳送');
       else if (ch === '桑' || ch === '若' || ch === '建') s = { '桑': '扶桑', '若': '若木', '建': '建木' }[ch] + '（傳送點）· <kbd>E</kbd> 寫一個地名';
-      else if (ch === '包') { const left = this.purseLeft(t.x, t.y); s = '落下的荷包' + (left !== null ? '（' + (left > 1 ? '還剩 ' + left + ' 日（連今日）' : '今日過完就沒了') + '）' : '') + ' · <kbd>E</kbd> 取回'; }
+      else if (ch === '包') { const left = this.purseLeft(t.x, t.y); s = '落下的荷包' + (left !== null ? '（最早的那份' + (left > 1 ? '還剩 ' + left + ' 日，連今日' : '今日過完就沒了') + '）' : '') + ' · <kbd>E</kbd> 打開'; }
       else if (ch === '囊') s = '小囊（' + (w.bags.get(U.key(t.x, t.y)) || []).map(it => it.n + (it.c > 1 ? '×' + it.c : '')).join('、') + '） · <kbd>E</kbd> 取';
       else if (d.net) { const rec = w.netAt(t.x, t.y), f = rec ? w.netFish(rec, w.time) : 0, r = w.netRule(d.net, rec && rec.tidal), max = w.netDur(d.net), torn = rec && rec.dur <= 0; s = (d.net === 1 ? '小網' : d.net === 2 ? '中網' : '大網') + (rec && rec.tidal ? '（灘上）' : '') + ' · 魚 ' + f + '/' + r.cap + (torn ? '（<b>破了</b>，不進魚）' : '（' + r.every + ' 息一條）') + (rec ? ' · 耐 ' + rec.dur + '/' + max : '') + (f ? ' · <kbd>E</kbd> 取魚' : ' · <kbd>E</kbd> 收回') + (rec && rec.dur < max ? ' · <kbd>F</kbd> 加固（棉麻各 ' + this.mendCost(rec) + '）' : ''); }
       else if (ch === '漁') s = '魚梁 · <kbd>E</kbd> 取魚' + (w.time < (w.weirs.get(U.key(t.x, t.y)) || 0) ? '（魚還沒來）' : '');
@@ -3980,6 +4036,7 @@
     }
     load(s) {
       const p = this.player; this.nameQueue = []; this.naming = null; $('namebox').classList.add('hidden');   // v0.8.28 取名框不跨檔
+      if (this.purseAt) this.closePurse();   // v0.8.29 荷包的介面也不跨檔
       this.world.restore(s.world || {}, s.brief && s.brief.day);
       this.ents.restore(s.ents);
       const sp = s.player || {};
