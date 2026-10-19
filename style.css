@@ -63,14 +63,14 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #soulring::after { background: radial-gradient(farthest-side, transparent calc(100% - 7px), rgba(28,26,23,.32) calc(100% - 7px) calc(100% - 6px), transparent calc(100% - 6px) calc(100% - 1px), rgba(28,26,23,.32) calc(100% - 1px)); }
 #soulring.q { --q: #24766b; } #soulring.z { --z: #c0392b; } #soulring.b { --b: #fbf8f1; }
 /* 玄武的四次取經：魂環正北四顆小珠——空心是還沒到、朱紅潤點是取過、墨黑打叉是錯過（v0.8.3 使用者定） */
-#jingbeads { position: absolute; top: -2px; left: 50%; transform: translateX(-50%); display: flex; gap: 3px; z-index: 1; }
-#jingbeads i { width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; border: 1.5px solid rgba(28,26,23,.7); background: var(--paper); position: relative; }
+#jingbeads { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 1; }   /* v0.8.20 使用者定：珠放大、更醒目（9 → 16 點） */
+#jingbeads i { width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; border: 2.5px solid #1c1a17; background: var(--paper); position: relative; box-shadow: 0 0 0 2px var(--paper), 0 1px 4px rgba(28,26,23,.45); }
 #jingbeads i.got { border-color: #8f2a1f; background: radial-gradient(circle at 35% 30%, #f4a08c 0 18%, #c0392b 45%, #8f2a1f 100%); }
 #jingbeads i.miss { border-color: #1c1a17; background: #1c1a17; }
-#jingbeads i.miss::before, #jingbeads i.miss::after { content: ''; position: absolute; left: 50%; top: 1px; bottom: 1px; width: 1.5px; background: var(--paper); transform: translateX(-50%) rotate(45deg); }
+#jingbeads i.miss::before, #jingbeads i.miss::after { content: ''; position: absolute; left: 50%; top: 1px; bottom: 1px; width: 2.5px; background: var(--paper); transform: translateX(-50%) rotate(45deg); }
 #jingbeads i.miss::after { transform: translateX(-50%) rotate(-45deg); }
 #jingbeads i.ask { border-color: #1c1a17; background: #1c1a17; }
-#jingbeads i.ask::before { content: '?'; position: absolute; inset: 0; color: var(--paper); font: bold 7px/7px sans-serif; text-align: center; }
+#jingbeads i.ask::before { content: '?'; position: absolute; inset: 0; color: var(--paper); font: bold 11px/11px sans-serif; text-align: center; }
 /* 右下的減益框（v0.8.2 先放溺水）：紅框一閃一閃 */
 #debuffs { position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(260px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 14px; background: rgba(239,229,207,.92); border: 2px solid var(--red); border-radius: 6px; color: var(--red); font-family: var(--font); animation: low-flash 1s infinite; z-index: 3; }
 #debuffs b { font: 30px/1 var(--font); }
@@ -95,6 +95,7 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #bossbar.guard { border-color: #24766b; } #bossbar.lock { border-color: var(--red); animation: low-flash 1s infinite; }
 #bossask-text ul { margin: 8px 0 0; padding-left: 20px; text-align: left; } #bossask-text li { margin: 3px 0; }
 #bossask-text li.warn { color: var(--red); }
+#bossbar.wrong { border-color: #1c1a17; } #bossbar.wrong .bb-bar i { background: #1c1a17; } #bossbar.wrong #bossbar-note { color: var(--red); }   /* v0.8.20 要先斃別隻：這一隻命鎖在一點 */
 #bossbar.away { opacity: .88; border-style: dotted; } #bossbar.away .bb-bar i { background: linear-gradient(90deg, #a89b80, #c2b496); }   /* v0.8.10 戰事掛著、人在地界外 */
 #bossbar.shade { border-style: dashed; background: rgba(224,220,212,.94); } #bossbar.shade .bb-head b { color: #3b3a40; } #bossbar.shade .bb-bar i { background: linear-gradient(90deg, #2b2a30, #55535c); }
 #talk-text { text-align: left; max-height: 52vh; overflow-y: auto; } #talk-text p { margin: 6px 0; line-height: 1.6; }
