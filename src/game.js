@@ -120,6 +120,7 @@
   //   陸塊與傳送點不打字取名，從 glyphs.js 的地名池（namePools）挑——陸塊的池子先放《海內十洲記》的十洲三島（玄洲是玄武的地界，不放）；池子用完了照地貌取「赤島二」這類
   const PURSE_DAYS = 18, PURSE_MERGE = 5, PURSE_KEEP = 3, GATE_COUR = 6, GATE_LIGHT = 3, GATE_NAMES = { '建': '建木', '桑': '扶桑', '若': '若木', '津': '海津' };
   const MASS_KIND_NAME = { '漠': '沙', '火': '赤', '川': '川', '雪': '雪', '青': '青' }, NAME_PICK = 12;   // NAME_PICK：取名框一批給幾個名字（v0.8.28 八個；v0.8.29 使用者要多一些）
+  const PANELS = ['help', 'craft', 'map', 'journal', 'read', 'chest', 'stove', 'ding', 'purse', 'tele', 'shipui'];   // 開著就停住遊戲的面板（v0.8.30）；彈窗與說話視窗本來就停
   const NAME_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], NAME_KEY_LABEL = '1234567890-='.split('');   // 一批十二個對著鍵盤最上一排
   const SHIP_FIX = {
     '孤帆': { cost: [{ '木板': 2 }, { '木板': 4, '鐵': 1 }, { '木板': 5, '鐵': 3 }, { '木板': 7, '鐵': 5, '鎢鋼': 1 }], to: { easy: 0.9, normal: 0.9, hard: 0.75 } },
@@ -496,11 +497,11 @@
         if (gone.length) { this.toast('衣甲盡碎', '十五息內挨了五下，' + gone.join('、') + '都碎了。'); SFX.fail(); }
       }
     }
-    addCourage(n, src) {   // src 'kill'：斃敵對生靈；'ghost'：魄煙滅（比例，不乘難度）；'gate'：點亮傳送點（v0.8.29，廿二重以後也給）；其餘（製作、採集、讀碑、捕魚、煉丹）廿二重起就不長了。回傳實際加了多少
+    addCourage(n, src) {   // src 'kill'：斃敵對生靈；'ghost'：魄煙滅（比例，不乘難度）；'gate'：點亮傳送點（v0.8.29，廿二重以後也給；v0.8.30 固定 +6 不乘難度）；其餘（製作、採集、讀碑、捕魚、煉丹）廿二重起就不長了。回傳實際加了多少
       const p = this.player, l0 = this.level();
-      if (this.test) return n > 0 ? U.r4(n * (src === 'ghost' ? 1 : this.diff.cour || 1)) : 0;   // 測試格：膽氣無窮，不加不減
+      if (this.test) return n > 0 ? U.r4(n * (src === 'ghost' || src === 'gate' ? 1 : this.diff.cour || 1)) : 0;   // 測試格：膽氣無窮，不加不減
       if (src !== 'kill' && src !== 'ghost' && src !== 'gate' && l0 >= KILL_ONLY_LEVEL) { if (n > 0 && !this.killOnlyHinted) { this.killOnlyHinted = true; this.toast('膽氣不長了', '廿二重起，膽氣只從斃敵對的生靈得來：白日八成、夜裡加半成。'); } return 0; }
-      if (n > 0 && src !== 'ghost') n = U.r4(n * (this.diff.cour || 1));   // 難度加成：簡單 ×1.4、一般 ×1.25、困難 ×1.15（魄煙滅是這一重的比例，不乘）
+      if (n > 0 && src !== 'ghost' && src !== 'gate') n = U.r4(n * (this.diff.cour || 1));   // 傳送點固定 +6，不乘難度（v0.8.30 使用者定）   // 難度加成：簡單 ×1.4、一般 ×1.25、困難 ×1.15（魄煙滅是這一重的比例，不乘）
       p.cour += n;
       const l = this.level();
       if (l > l0) {
@@ -542,10 +543,14 @@
     }
 
     // ---------- 主迴圈 ----------
+    panelOpen() {   // v0.8.30 使用者定：面板一打開遊戲就停（野外開著面板不安全）——製作、地圖、見聞錄、生存之道、碑文、櫃、灶、鼎、荷包、傳送、船
+      if (!this.panelEls) this.panelEls = PANELS.map(id => $(id)).filter(Boolean);
+      return this.panelEls.some(e => !e.classList.contains('hidden'));
+    }
     frame(ts) {
       const dt = Math.min(0.05, (ts - this.last) / 1000 || 0.016); this.last = ts;
-      const p = this.player;
-      if (!this.paused) {
+      const p = this.player, halt = this.paused || this.panelOpen();
+      if (!halt) {
         if (p.knock > 0) {                       // 昏迷：五倍速過一刻，周圍照常
           const step = Math.min(dt * 5, p.knock);
           this.keys.clear(); this.action = null;
@@ -556,7 +561,7 @@
         } else this.update(dt);
       }
       this.renderer.draw(this, dt, ts / 1000);
-      SFX.rain(!this.paused && this.world.raining());
+      SFX.rain(!halt && this.world.raining());
       if (!$('map').classList.contains('hidden')) { this.mapAcc += dt; if (this.mapAcc > 0.5) { this.mapAcc = 0; this.renderer.drawBigMap(this, $('bigmap')); } }
       requestAnimationFrame((t) => this.frame(t));
     }
@@ -1834,7 +1839,6 @@
       this.fx.push({ type: 'float', x: t.x, y: t.y, text: ck.out, color: G.INK.red, t: 0, dur: 1 });
       this.buildBag(); this.buildStove(); return true;
     }
-    stoveHeld() { const h = this.held(); return h && G.COOK[h.n] ? h.n : null; }   // 手上那樣進得了灶（烤、燒、蒸餾、煉）就回它的名字
     stoveVerb(ck) { return ck.verb === '煉成了' ? '煉' : ck.out === '玻璃瓶' ? '燒' : ck.out === '淡水瓶' ? '蒸餾' : '烤'; }
     buildStove() {
       if (!this.stoveAt) return;
@@ -1847,7 +1851,7 @@
       const melts = []; for (const m of this.meltables()) if (!melts.some(x => x.n === m.n)) melts.push({ n: m.n, c: this.meltables().filter(x => x.n === m.n).length, y: this.meltYield(m.n) });
       const cookHtml = cooks.map(({ n, c, ck }) => {
         const can = lit && c >= (ck.n || 1) && Object.keys(ck.extra || {}).every(m => this.count(m) >= ck.extra[m]);
-        return '<button data-cook="' + n + '"' + (n === this.stoveHeld() ? ' class="held" title="手上這樣，按 F 也行"' : '') + (can ? '' : ' disabled') + '><span class="ch">' + n + '</span> ×' + num(c) + ' <small>' + this.stoveVerb(ck) + '：' + needText(n, ck) + ' → ' + ck.out + (ck.k > 1 ? ' ×' + ck.k : '') + (n === this.stoveHeld() ? '　<kbd>F</kbd>' : '') + '</small></button>';
+        return '<button data-cook="' + n + '"' + (can ? '' : ' disabled') + '><span class="ch">' + n + '</span> ×' + num(c) + ' <small>' + this.stoveVerb(ck) + '：' + needText(n, ck) + ' → ' + ck.out + (ck.k > 1 ? ' ×' + ck.k : '') + '</small></button>';
       }).join('');
       const meltHtml = melts.map(({ n, c, y }) => '<button data-melt="' + n + '"' + (lit ? '' : ' disabled') + '><span class="ch">' + n + '</span> ×' + c + ' <small>熔：' + n + ' → ' + y.out + ' ×' + y.n + '</small></button>').join('');   // 舊鐵製品熔回鐵
       $('stove-cook').innerHTML = (cookHtml || meltHtml) ? cookHtml + meltHtml : '<span class="dim">囊裡沒有能烤、燒、煉、熔的東西。</span>';
@@ -3619,9 +3623,7 @@
           const d = /^Digit([1-9])$/.exec(ev.code); ev.preventDefault();
           if (d) { this.purseTab = +d[1] - 1; this.buildPurse(); } else if (ev.code === 'Enter') this.purseTake('tab'); else if (ev.code === 'KeyA') this.purseTake(null); else if (['KeyE', 'Escape'].indexOf(ev.code) >= 0) this.closePurse();
           return; }
-        if (this.stoveAt) {   // v0.8.29：灶開著時 F 燒／烤手上那樣（面向灶 F 一律先開灶，選中沙再按 F 原本只會關掉面板）；手上的不能進灶才關
-          if (ev.code === 'KeyF' && this.stoveHeld()) { this.stoveCook(this.stoveHeld()); ev.preventDefault(); return; }
-          if (['KeyE', 'KeyF', 'Escape', 'Enter'].indexOf(ev.code) >= 0) { this.closeStove(); ev.preventDefault(); } return; }
+        if (this.stoveAt) { if (['KeyE', 'KeyF', 'Escape', 'Enter'].indexOf(ev.code) >= 0) { this.closeStove(); ev.preventDefault(); } return; }
         if (this.dingAt) { if (['KeyE', 'KeyF', 'Escape', 'Enter'].indexOf(ev.code) >= 0) { this.closeDing(); ev.preventDefault(); } return; }
         if (this.shipUIOpen) { if (ev.code === 'KeyC') { this.closeShipUI(); if ($('craft').classList.contains('hidden')) this.toggleCraft(); ev.preventDefault(); } else if (['KeyE', 'Escape', 'Enter'].indexOf(ev.code) >= 0) { this.closeShipUI(); ev.preventDefault(); } return; }   // v0.8.23 使用者定：船上 C 輪著按——船的介面 → 隨身製作 → 回遊戲
         if (this.teleOpen) { if (['KeyE', 'Escape'].indexOf(ev.code) >= 0) { this.closeTele(); ev.preventDefault(); } return; }

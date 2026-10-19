@@ -324,7 +324,6 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .stoverow button small { font: 12px var(--ui); opacity: .75; margin-left: 4px; }
 .stoverow button:disabled { opacity: .45; cursor: default; transform: none; }
 #purse .maphead h2 { white-space: nowrap; } #purse-tabs { justify-content: flex-start; flex-wrap: wrap; } #purse-tabs button { margin: 2px 6px 2px 0; } #purse-tabs kbd { font-size: 11px; opacity: .6; }   /* v0.8.29 荷包：每回死亡一檔 */
-.stoverow button.held { box-shadow: 0 0 0 2px var(--red); }   /* v0.8.29 手上那樣，按 F 就做 */
 .stoverow button:disabled:hover { background: var(--ink); border-color: var(--ink); }
 .stoverow .fuelpair { display: inline-flex; gap: 4px; }
 .stoverow .shelfslot { min-width: 120px; }
