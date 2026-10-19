@@ -450,6 +450,15 @@
     return classify(x, y, seed, h, f.m, f.t);
   }
   const ISLE_CELL = 250, ISLE_P = 0.78, ISLE_CLEAR = 330, ISLE_N = WORLD_R / ISLE_CELL;
+  // v0.8.26 使用者定（海上航行太悶）：生成版本。舊存檔（沒寫 gen）照第一版；新開的島（含渡海開的新紙）用第二版——
+  //   外島半徑 ISLE_R2（28 起、最大 100，仍整座留在自己那塊方塊裡），開闊的海上散著孤嶼（見下面 skerryAt）。本島、地界、碑、地標一律照舊。
+  const GEN_NEW = 2, ISLE_R2 = [28, 72];
+  let GEN = 1;
+  function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島有關的快取都要重算
+    g = g >= 2 ? 2 : 1; if (g === GEN) return GEN;
+    GEN = g; isleCache.clear(); skerryCache.clear(); for (const k of Object.keys(zoneCache)) delete zoneCache[k];
+    return GEN;
+  }
   const FLINT_BEACH = 1 / 120, FLINT_ROCK = 1 / 80;   // v0.8.6 燧石：海邊沙礫帶（擴出去的新地、外島、地界）與火島的岩地偶爾一格「燧」；本島原本的陸地不長
   const ISLE_KINDS = [['漠', 20], ['火', 14], ['川', 24], ['雪', 18], ['青', 24]];
   const ISLE_NAMES = { '漠': '漠島', '火': '火島', '川': '川島', '雪': '雪島', '青': '青島' };
@@ -463,7 +472,7 @@
       const cx = Math.round(ox + mg + U.rand2(ci, cj, seed + 607) * (ISLE_CELL - 2 * mg)), cy = Math.round(oy + mg + U.rand2(ci, cj, seed + 613) * (ISLE_CELL - 2 * mg));
       if (Math.hypot(cx, cy) >= ISLE_CLEAR) {
         const edge = Math.min(cx - ox, ox + ISLE_CELL - cx, cy - oy, oy + ISLE_CELL - cy);   // 島整個留在自己那塊方塊裡，查一格只要看一座島
-        const R = Math.min(20 + Math.pow(U.rand2(ci, cj, seed + 619), 1.4) * 55, edge / 1.4);
+        const u = U.rand2(ci, cj, seed + 619), R = GEN >= 2 ? Math.min(ISLE_R2[0] + Math.pow(u, 1.2) * ISLE_R2[1], edge / 1.25) : Math.min(20 + Math.pow(u, 1.4) * 55, edge / 1.4);   // v0.8.26 第二版：大一些（位置、種類照舊）
         let r = U.rand2(ci, cj, seed + 631) * 100, kind = '青';
         for (const [kk, wgt] of ISLE_KINDS) { if (r < wgt) { kind = kk; break; } r -= wgt; }
         isl = { id: ci + ',' + cj, ci, cj, cx, cy, R, kind, name: ISLE_NAMES[kind], key: U.hash2(ci, cj, seed + 641) & 0xffff };
@@ -480,8 +489,59 @@
     const a = U.rand2(isl.key, 3, seed + 709) * Math.PI * 2;
     return { x: Math.round(isl.cx + Math.cos(a) * isl.R * 0.3), y: Math.round(isl.cy + Math.sin(a) * isl.R * 0.3) };
   }
+  // v0.8.26 孤嶼（第二版才有；取謝靈運〈登江中孤嶼〉，跟燈塔那座「小嶼」是兩回事）：每 SKERRY_CELL 格見方一塊、SKERRY_P 的機會一座，半徑二到十二格、四周一圈淺水，整座留在自己那塊方塊裡；
+  //   離本島方框、地界與大魔王的戰場（ext 與 ground 取大）、紙邊隔 SKERRY_GAP 格，離外島的範圍（島半徑的 1.25 倍）只隔一圈淺水加兩格，所以地界、戰場、大風的陸海比都不受孤嶼影響。
+  //   沒有名字、不長膽氣、不立傳送點；林嶼有木果竹，石嶼有山石、零星的煤（鐵更少，免得鐵與鎢鋼一下子多太多），草嶼有棉麻花，泉嶼島心一口淡水的池。
+  const SKERRY_CELL = 40, SKERRY_P = 0.7, SKERRY_R = [2, 12], SKERRY_SHOAL = 4, SKERRY_GAP = 14, SKERRY_EDGE = 30, SKERRY_NEAR = SKERRY_SHOAL + 2;
+  const SKERRY_KINDS = [['林', 38], ['石', 24], ['草', 26], ['泉', 12]], SKERRY_SPRING_R = 5;
+  const skerryCache = new Map();
+  function skerryAt(ci, cj, seed) {   // 第 (ci, cj) 塊小方塊裡的孤嶼（沒有就 null）
+    if (GEN < 2) return null;
+    const k = seed + ':' + ci + ',' + cj;
+    if (skerryCache.has(k)) return skerryCache.get(k);
+    let it = null;
+    if (U.rand2(ci, cj, seed + 1101) < SKERRY_P) {
+      const ox = ci * SKERRY_CELL, oy = cj * SKERRY_CELL, mg = SKERRY_SHOAL + SKERRY_R[0] + 2;
+      const cx = Math.round(ox + mg + U.rand2(ci, cj, seed + 1103) * (SKERRY_CELL - 2 * mg)), cy = Math.round(oy + mg + U.rand2(ci, cj, seed + 1105) * (SKERRY_CELL - 2 * mg));
+      const edge = Math.min(cx - ox, ox + SKERRY_CELL - 1 - cx, cy - oy, oy + SKERRY_CELL - 1 - cy);
+      const r = Math.min(SKERRY_R[0] + Math.pow(U.rand2(ci, cj, seed + 1107), 1.6) * (SKERRY_R[1] - SKERRY_R[0]), edge - SKERRY_SHOAL - 1);
+      let ok = Math.max(Math.abs(cx), Math.abs(cy)) + r + SKERRY_GAP < WORLD_R - SKERRY_EDGE && Math.max(Math.abs(cx), Math.abs(cy)) - r - SKERRY_SHOAL > HOME_BOX + SKERRY_GAP;
+      const ii = Math.floor(cx / ISLE_CELL), ij = Math.floor(cy / ISLE_CELL);
+      for (let j = ij - 1; ok && j <= ij + 1; j++) for (let i = ii - 1; ok && i <= ii + 1; i++) { const isl = isleAt(i, j, seed); if (isl && Math.hypot(cx - isl.cx, cy - isl.cy) < isl.R * 1.25 + r + SKERRY_NEAR) ok = false; }
+      if (ok) for (const z of zones(seed)) if (Math.hypot(cx - z.x, cy - z.y) < Math.max(z.ext, z.ground || 0) + r + SKERRY_GAP) { ok = false; break; }
+      if (ok) {
+        let q = U.rand2(ci, cj, seed + 1109) * 100, kind = '林';
+        for (const [kk, wgt] of SKERRY_KINDS) { if (q < wgt) { kind = kk; break; } q -= wgt; }
+        if (kind === '泉' && r < SKERRY_SPRING_R) kind = '草';   // 太小的放不下一口池（池邊要有一圈陸地）
+        it = { id: ci + ',' + cj, cx, cy, r, kind, key: U.hash2(ci, cj, seed + 1111) & 0xffff };
+      }
+    }
+    skerryCache.set(k, it); return it;
+  }
+  function skerryOf(x, y, seed) {   // 這格在哪座孤嶼的範圍裡（連四周的淺水）
+    const it = skerryAt(Math.floor(x / SKERRY_CELL), Math.floor(y / SKERRY_CELL), seed);
+    return it && Math.hypot(x - it.cx, y - it.cy) <= it.r + SKERRY_SHOAL ? it : null;
+  }
+  function skerries(seed) {          // 整張紙的孤嶼（gen-check、測試用）
+    const out = [], n0 = Math.floor(-WORLD_R / SKERRY_CELL), n1 = Math.ceil(WORLD_R / SKERRY_CELL);   // 1250／40 不是整數：照實際用到的小方塊（Math.floor）列
+    for (let cj = n0; cj < n1; cj++) for (let ci = n0; ci < n1; ci++) { const it = skerryAt(ci, cj, seed); if (it) out.push(it); }
+    return out;
+  }
+  function skerryTile(x, y, seed) {
+    const it = skerryOf(x, y, seed); if (!it) return '淼';
+    const d = Math.hypot(x - it.cx, y - it.cy), s = seed + 1121 + it.key, h = 1 - d / it.r + (U.fbm(x / 5, y / 5, s, 2) - 0.5) * 0.5;
+    if (h < -0.32) return '淼';
+    if (h < 0) return '水';
+    const rr = U.rand2(x, y, s + 3);
+    if (h < 0.2) return rr < FLINT_BEACH ? '燧' : rr < 0.68 ? '沙' : rr < 0.9 ? '礫' : '石';
+    if (it.kind === '泉' && d <= Math.max(1, it.r * 0.2)) return '池';
+    if (it.kind === '林') return h > 0.55 ? (rr < 0.45 ? '林' : rr < 0.85 ? '木' : '竹') : rr < 0.35 ? '木' : rr < 0.47 ? '果' : rr < 0.53 ? '竹' : rr < 0.58 ? '花' : '草';
+    if (it.kind === '石') return h > 0.5 ? (rr < 0.02 ? '鐵' : rr < 0.08 ? '煤' : rr < 0.6 ? '山' : '石') : rr < 0.45 ? '石' : rr < 0.7 ? '礫' : rr < 0.8 ? '木' : '草';
+    if (it.kind === '草') return rr < 0.55 ? '草' : rr < 0.65 ? '棉' : rr < 0.74 ? '麻' : rr < 0.84 ? '花' : rr < 0.92 ? '木' : '果';
+    return rr < 0.5 ? '草' : rr < 0.75 ? '木' : rr < 0.85 ? '果' : rr < 0.92 ? '花' : '竹';   // 泉嶼
+  }
   function isleTile(x, y, seed) {
-    const isl = isleOf(x, y, seed); if (!isl) return '淼';
+    const isl = isleOf(x, y, seed); if (!isl) return GEN >= 2 ? skerryTile(x, y, seed) : '淼';
     const q = Math.hypot(x - isl.cx, y - isl.cy) / isl.R, s = seed + 701 + isl.key;
     let h = U.fbm(x / 34, y / 34, s, 4) * 0.6 + (1 - U.smoothstep(0.2, 1.1, q)) * 0.5 - 0.12;   // 島心高、往外收成海（島心平均約 0.68，起伏 ±0.12）
     if (isl.kind === '火') h += (1 - U.smoothstep(0, 0.45, q)) * 0.14;                          // 火島另有一座火山錐
@@ -540,13 +600,14 @@
   //   水（龍淵、洞庭）：在目標附近找一塊外島碰不到的海，方圓 r 格內保證是水；洞庭另種一圈礁，礁裡的水是淡的湖，留四個口子給船進出。
   //   陸（虎嶺、桑林、丹穴、青丘、玄洲）：在目標附近找一塊外島碰不到的海，種一座島，島心方圓 r 格保證是走得上去的陸地（不長山、不積水）。
   //   不周山：西北，方圓 r 格的大山地（r − PEAK_MARGIN 格內保證是陸地）；外島碰到了就併進來（外島的陸地照舊），中間一圈山圍著一塊盆地，東南缺一口。
-  // 位置寫成紙半徑 WORLD_R 的比例（fx、fy），jit 是沿著邊上下挪的幅度，ext 是這塊地界連周圍海面一共佔多大。
+  // 位置寫成紙半徑 WORLD_R 的比例（fx、fy），jit 是沿著邊上下挪的幅度，ext 是這塊地界連周圍海面一共佔多大；
+  // ground 是大魔王的戰場半徑（照抄 game.js 的 BOSSES[].r，冒煙測試對得上；v0.8.26 孤嶼要避開它）。
   // 本島（HOME_BOX 方框內）一格不碰；外島的陸地也不削——找地方時就避開（量過五百個種子，從沒找不到），找不到才壓上去（forced）。
   const ZONE_DEFS = [
-    { id: '共工', name: '不周山', fx: -0.68, fy: -0.68, jit: 0.02, r: 120, ext: 152, type: 'peak', s: 31 },   // v0.8.5 使用者定：150 → 120
-    { id: '修蛇', name: '洞庭', fx: 0.8, fy: 0, jit: 0.048, r: 49, ext: 72, type: 'lake', s: 37 },
-    { id: '封豨', name: '桑林', fx: -0.8, fy: 0, jit: 0.048, r: 38, ext: 72, type: 'land', theme: 'mulberry', s: 41 },
-    { id: '大風', name: '青丘', fx: 0, fy: 0.8, jit: 0.048, r: 38, ext: 72, type: 'land', theme: 'qingqiu', s: 43 },
+    { id: '共工', name: '不周山', fx: -0.68, fy: -0.68, jit: 0.02, r: 120, ext: 152, ground: 150, type: 'peak', s: 31 },   // v0.8.5 使用者定：150 → 120
+    { id: '修蛇', name: '洞庭', fx: 0.8, fy: 0, jit: 0.048, r: 49, ext: 72, ground: 120, type: 'lake', s: 37 },
+    { id: '封豨', name: '桑林', fx: -0.8, fy: 0, jit: 0.048, r: 38, ext: 72, ground: 100, type: 'land', theme: 'mulberry', s: 41 },
+    { id: '大風', name: '青丘', fx: 0, fy: 0.8, jit: 0.048, r: 38, ext: 72, ground: 100, type: 'land', theme: 'qingqiu', s: 43 },
     { id: '青龍', name: '龍淵', fx: 0.48, fy: 0, jit: 0.064, r: 49, ext: 49, type: 'deep', s: 47 },
     { id: '白虎', name: '虎嶺', fx: -0.48, fy: 0, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'tiger', s: 53 },
     { id: '朱雀', name: '丹穴', fx: 0, fy: 0.48, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'cinnabar', s: 59 },
@@ -584,7 +645,7 @@
         if (!spot) { spot = first || [Math.round(tx), Math.round(ty)]; forced = true; }
       }
       const rot = U.rand2(i, 13, seed + 905) * Math.PI * 2;   // 洞庭四個口子轉多少；不周山缺口在東南，再偏一點
-      out.push({ id: z.id, name: z.name, type: z.type, theme: z.theme, x: spot[0], y: spot[1], r: z.r, solid: z.type === 'peak' ? z.r - PEAK_MARGIN : z.r, ext: z.ext, forced, rot, ns: seed + 960 + z.s * 7,
+      out.push({ id: z.id, name: z.name, type: z.type, theme: z.theme, x: spot[0], y: spot[1], r: z.r, solid: z.type === 'peak' ? z.r - PEAK_MARGIN : z.r, ext: z.ext, ground: z.ground || 0, forced, rot, ns: seed + 960 + z.s * 7,
         notch: Math.PI / 4 + (U.rand2(i, 17, seed + 907) - 0.5) * 0.35 });
     });
     return (zoneCache[seed] = out);
@@ -857,5 +918,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
