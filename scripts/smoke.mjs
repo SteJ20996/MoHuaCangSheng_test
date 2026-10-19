@@ -404,7 +404,7 @@ const result = await page.evaluate(async () => {
   ok('a lucky fish tames it', eg.tame && g.count('魚') === 1 && g.tameCount() === 1);
   eg.sta = 30; g.pressPlace();
   ok('feeding a tamed eagle restores 40 stamina', eg.sta === 70 && g.count('魚') === 0, eg.sta);
-  await sleep(80);
+  await until(() => document.querySelectorAll('#companions .comp').length === 1, 2000);   // v0.8.26：等面板畫出來（原本固定等 80 毫秒，偶爾來不及）
   ok('companion panel shows the eagle with two vertical bars', document.querySelectorAll('#companions .comp').length === 1 && document.querySelectorAll('#companions .vbars i').length === 2);
   eg.x = p.x + 3; eg.y = p.y + 3; eg.moveT = 0; eg.atk = 0; w.set(p.x + 5, p.y, '草'); const prey = g.ents.add('虎', p.x + 5, p.y, { moveT: 99, calm: 99, atk: 0 });
   await until(() => prey.hp < 300, 6000);
@@ -2044,8 +2044,12 @@ const result = await page.evaluate(async () => {
       p.inBoss = {}; p.sailing = false; p.ship = null; put(p0.x, p0.y); }
     // 遠海上死了：荷包落在出生點附近的空地，不蓋掉那裡原有的荷包
     { const ships0 = new Set(w.ships.keys()), sp = g.spawn, keepS = w.get(sp.x, sp.y), land = (x, y) => DB[w.get(x, y)].kind !== 'water';
-      let z = null; for (const [ax, ay] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) for (let k = 0.3; k < 0.98 && !z; k += 0.04) { const x = Math.round(ax * k * G.WORLD_R), y = Math.round(ay * k * G.WORLD_R); if (!g.nearestTile(x, y, land, 82)) z = { x, y }; } w.set(sp.x, sp.y, '包'); w.bags.set(U.key(sp.x, sp.y), [{ n: '木', c: 20 }]);
-      p.bag = [{ n: '果', c: 2, ds: [1, 1] }]; p.tools = []; p.tool = -1; put(z.x, z.y); p.sailing = true; p.ship = World.newShip('孤帆'); p.lastHit = null; p.hp = 0; g.die('溺');
+      let z = null; for (const [ax, ay] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) for (let k = 0.3; k < 0.98 && !z; k += 0.04) { const x = Math.round(ax * k * G.WORLD_R), y = Math.round(ay * k * G.WORLD_R); if (!g.nearestTile(x, y, land, 82)) z = { x, y }; }
+      let stub = false; if (!z) {   // v0.8.26 第二版：孤嶼四十來格一座，找不到方圓八十格沒有陸地的海；挑一格深海，讓死的地方那一次找不到陸地，照樣測「落在出生點附近」
+        for (let k = 0.3; k < 0.98 && !z; k += 0.01) { const x = Math.round(k * G.WORLD_R), y = Math.round(0.37 * G.WORLD_R); if (w.get(x, y) === '淼' && !G.zoneAt(x, y, g.seed)) z = { x, y }; }
+        const nt = g.nearestTile; stub = true; g.nearestTile = function (x, y, f, r) { return x === z.x && y === z.y && r === 80 ? null : nt.apply(this, arguments); }; }
+      w.set(sp.x, sp.y, '包'); w.bags.set(U.key(sp.x, sp.y), [{ n: '木', c: 20 }]);
+      p.bag = [{ n: '果', c: 2, ds: [1, 1] }]; p.tools = []; p.tool = -1; put(z.x, z.y); p.sailing = true; p.ship = World.newShip('孤帆'); p.lastHit = null; p.hp = 0; g.die('溺'); if (stub) delete g.nearestTile;
       const old = w.bags.get(U.key(sp.x, sp.y)); let fresh = null; for (const [k, v] of w.bags) if (v.some(s => s.n === '果') && w.get(...U.unkey(k)) === '包') fresh = k;
       ok('v0.8.8: dying out at sea drops the purse on free land near your birthplace — the purse already there keeps its things', old && old.some(s => s.n === '木' && s.c === 20) && !!fresh && fresh !== U.key(sp.x, sp.y) && /出生的地方附近/.test(document.getElementById('dead-text').textContent), [fresh]);
       g.respawn(); if (fresh) { w.bags.delete(fresh); w.set(...U.unkey(fresh), '草'); } w.bags.delete(U.key(sp.x, sp.y)); w.set(sp.x, sp.y, keepS); for (const sh of [...w.ships.keys()]) if (!ships0.has(sh)) w.removeShip(sh); p.sailing = false; p.ship = null; put(p0.x, p0.y); }
@@ -3111,6 +3115,17 @@ const result = await page.evaluate(async () => {
     g.paused = false; p.tools = tk; p.tool = tl; p.cour = cour0; g.courSig = ''; p.hpMax = hpm; p.hp = p.hpMax; p.chokeT = 0; p.confuseT = 0; p.fearT = 0; g.fires = []; g.fireMarks = [];
     put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; E.list = E.list.filter(e => e.tame); }
 
+  // ============ v0.8.26：海上多陸——新開的島是第二版：外島大一些、海上散著孤嶼；孤嶼避開大魔王的戰場（ZONE_DEFS 的 ground 照抄 BOSSES 的 r） ============
+  { const sd = g.seed, sk = G.skerries(sd), near = sk.filter(s => s.kind !== '泉').sort((a, b) => Math.hypot(a.cx, a.cy) - Math.hypot(b.cx, b.cy))[0];
+    g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+    ok('v0.8.26: a new island is made with the second generation (saved as world.gen 2), a thousand and more 孤嶼 on the sea', G.GEN === 2 && sv.world.gen === 2 && sk.length >= 1000, [G.GEN, sv.world.gen, sk.length]);
+    const far = Math.ceil(near.r) + G.SKERRY_SHOAL + 1, T = (x, y) => G.baseTile(x, y, sd);
+    ok('v0.8.26: a 孤嶼 is land at its heart and open deep sea beyond its shallows', G.DB[T(near.cx, near.cy)].kind !== 'water' && [[far, 0], [-far, 0], [0, far], [0, -far]].every(([dx, dy]) => T(near.cx + dx, near.cy + dy) === '淼'), [near, T(near.cx, near.cy)]);
+    const keep = { x: p.x, y: p.y }; p.x = near.cx; p.y = near.cy; const pn = g.placeName(); p.x = keep.x; p.y = keep.y;
+    ok('v0.8.26: standing on one, the status bar says 孤嶼', /^孤嶼 · /.test(pn), pn);
+    const pb = p.bosses; p.bosses = {}; const gr = ['修蛇', '封豨', '大風'].map(id => { const z = g.bossZone(id); return { id, g: z.ground, inside: g.inBossLand(z.x + z.ground - 1, z.y), outside: !g.inBossLand(z.x + z.ground + 2, z.y), clear: sk.every(s => Math.hypot(s.cx - z.x, s.cy - z.y) >= z.ground + s.r + G.SKERRY_SHOAL) }; }); p.bosses = pb;
+    ok('v0.8.26: each boss ground in ZONE_DEFS is the one the fight uses (修蛇 120, 封豨 100, 大風 100), and no 孤嶼 lies inside it', gr.every(o => o.inside && o.outside && o.clear) && gr.map(o => o.g).join() === '120,100,100', gr); }
+
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
   let frames = 0; const t0 = performance.now(); await new Promise((res) => { const tick = () => { frames++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
@@ -3190,6 +3205,16 @@ try {
     const b1 = await page.evaluate(() => { const g = XIEYI.game; return { slot: g.slot, seed: g.seed, diff: g.diff.key, DAY: XIEYI.DAY, day: g.day(), frac: g.dayT(), toast: document.getElementById('toasts').textContent, saved: JSON.parse(localStorage.getItem('xieyi.save.v5.4')).diff, resume: localStorage.getItem('xieyi.resume') }; });
     ok2('v0.8.2: the second click saves, reloads and goes straight back in — same slot and island, now easy with 420-s days', b1.slot === 4 && b1.seed === 31 && b1.diff === 'easy' && b1.DAY === 420 && b1.saved === 'easy' && b1.resume === null, b1);
     ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了簡單/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
+  // v0.8.26：生成版本——新開的島是第二版（有孤嶼）；沒寫 gen 的舊存檔照第一版讀進來，存回去也還是第一版
+  { await page.goto(base + '?autostart=1&seed=31&slot=5', { waitUntil: 'load' }); await started();
+    const a = await page.evaluate(() => { const g = XIEYI.game, sk = G.skerries(31), nr = sk.filter(s => s.kind !== '泉').sort((u, v) => Math.hypot(u.cx, u.cy) - Math.hypot(v.cx, v.cy))[0]; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))), gen0 = sv.world.gen; delete sv.world.gen; localStorage.setItem(XIEYI.Game.slotKey(5), JSON.stringify(sv)); localStorage.setItem('xieyi.resume', '5'); g.save = () => true; /* 離開頁面時不要再存一次（會把拿掉 gen 的存檔蓋回去） */ return { gen: G.GEN, gen0, at: [nr.cx, nr.cy], land: G.DB[G.baseTile(nr.cx, nr.cy, 31)].kind !== 'water', n: sk.length, R: G.isles(31).map(i => [i.id, i.R]) }; });
+    ok2('v0.8.26: a new island is the second generation (saved so), with 孤嶼', a.gen === 2 && a.gen0 === 2 && a.land && a.n >= 1000, [a.gen, a.gen0, a.land, a.n]);
+    await page.goto(base, { waitUntil: 'load' }); await started();
+    const b = await page.evaluate((at) => { const g = XIEYI.game; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))); return { slot: g.slot, gen: G.GEN, saved: sv.world.gen, t: G.baseTile(at[0], at[1], 31), seen: g.world.get(at[0], at[1]), n: G.skerries(31).length, R: G.isles(31).map(i => [i.id, i.R]) }; }, a.at);
+    const sameIsles = a.R.length === b.R.length && a.R.every(([id], i) => b.R[i][0] === id), bigger = sameIsles && a.R.every(([, r], i) => r >= b.R[i][1]) && a.R.some(([, r], i) => r > b.R[i][1]);
+    ok2('v0.8.26: an old save (no gen) reads back as the first generation — no 孤嶼 (that spot is open sea), the same outer isles at their old size — and saves again as the first', b.slot === 5 && b.gen === 1 && b.saved === 1 && b.t === '淼' && b.seen === '淼' && b.n === 0 && bigger, [b.slot, b.gen, b.saved, b.t, b.seen, b.n, sameIsles, bigger]);
+    await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5'));
+  }
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定
   await page.goto(base, { waitUntil: 'load' });
   const ptop = () => page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; });
