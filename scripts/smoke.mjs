@@ -382,6 +382,7 @@ const result = await page.evaluate(async () => {
   const h1 = g.ents.add('虎', p.x + 1, p.y, { moveT: 99, calm: 99 }), h2 = g.ents.add('狼', p.x + 3, p.y + 2, { moveT: 99, calm: 99 }), h3 = g.ents.add('鹿', p.x + 4, p.y, { moveT: 99 });
   p.atkT = 0; p.sta = 50; g.pressGather();
   ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 124.8)) < 1e-6 && Math.abs(h2.hp - (160 - 124.8)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 198, [h1.hp, h2.hp, h3.hp]);
+  ok('v0.8.20: a god-weapon hit angers what it strikes (a comment had swallowed this since v0.8.16)', h1.angry === true && h2.angry === true && !h3.angry, [h1.angry, h2.angry, h3.angry]);
   p.cour = g.levelAt(30); p.atkT = 0; g.pressGather();
   ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 124.8)) < 1e-6);
   for (const e of [h1, h2, h3]) g.ents.remove(e);
@@ -2081,7 +2082,9 @@ const result = await page.evaluate(async () => {
     p.fight.locked = false; g.diff = DIFF.hard; p.hp = 5; g.bossHit(h, 40, '力', '撞'); const hardHp = p.hp; p.hp = 100; g.diff = dk;
     ok('v0.8.7: on hard there is no lock and no guard', hardHp === 0 && !(p.lockT > 0));
     g.bossSig = ''; await sleep(150); const bb = document.getElementById('bossbar');
-    ok('v0.8.7: a life bar for 封豨 shows its mane and whether you fight alone', !bb.classList.contains('hidden') && /封豨/.test(bb.textContent) && /鬃鬃鬃/.test(bb.textContent) && /2500／2500/.test(bb.textContent) && /還剩 \d+ 息/.test(bb.textContent), bb.textContent);
+    ok('v0.8.7: a life bar for 封豨 shows its name and whether you fight alone — no 鬃 marks beside the name (v0.8.20)', !bb.classList.contains('hidden') && /封豨/.test(bb.textContent) && !/鬃|尾/.test(bb.textContent) && /2500／2500/.test(bb.textContent) && /還剩 \d+ 息/.test(bb.textContent), bb.textContent);
+    { const hk = h.hp; h.hp = 1250; g.bossSig = ''; await sleep(150); const wv = document.getElementById('bossbar-fill').style.width; h.hp = hk; g.bossSig = '';
+      ok('v0.8.20: the life bar shrinks with the boss\'s hp (half hp → 50%)', parseFloat(wv) === 50, wv); }
     // 存讀檔接著打
     h.hp = 1700; p.fight.solo = true; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.8.7: the fight is saved with 封豨\'s life and place', sv.player.fight && sv.player.fight.hp === 1700 && sv.player.fight.x === h.x);
@@ -2395,9 +2398,13 @@ const result = await page.evaluate(async () => {
       g.diff = XIEYI.DIFF.normal; arc.hp = 50; g.repairShip(arc); const a2 = [arc.hp, arc.repairs]; arc.hp = 50; g.repairShip(arc); arc.hp = 50; g.repairShip(arc);
       ok('v0.8.19: a 方舟 mends to 70% on hard (294) and 85% on normal (357), three times at most', a1[0] === 294 && a1[1] === 1 && a2[0] === 357 && a2[1] === 2 && arc.repairs === 3 && arc.hp === 50 && /修不了了/.test(g.msgText), [a1, a2, arc.repairs]);
       g.diff = fx0;
-      // 深水快一點八倍、海裡有蜃就不快
-      p.moveT = 0; g.shipStep(0, -1); const fast = p.stepDur; p.moveT = 0; const sm = g.ents.add('蜃', X + 6, Y - 6, { moveT: 99, atk: 99, fogT: 999 }); g.shipStep(0, -1); const slow = p.stepDur; p.moveT = 0; g.ents.remove(sm);
-      ok('v0.8.19: on deep water with no 蜃 about, the ship sails 1.8× as fast', Math.abs(fast - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(slow - 0.14 / g.ironSpeed()) < 1e-6, [fast, slow]);
+      // v0.8.20 深水上、船頭有獸首骨鎮著時快一點八倍；沒有首骨、或在還沒斃的大魔王地界裡就不快
+      p.ship.skulls = []; p.moveT = 0; g.shipStep(0, -1); const plain = p.stepDur; p.moveT = 0;
+      p.ship.skulls = [['狼首骨', w.time + DAY]]; const sm = g.ents.add('蜃', X + 6, Y - 6, { moveT: 99, atk: 99, fogT: 999 }); g.shipStep(0, -1); const fast = p.stepDur; p.moveT = 0; g.ents.remove(sm);
+      const ib = g.inBossLand; g.inBossLand = () => true; g.shipStep(0, 1); const inBoss = p.stepDur; p.moveT = 0; g.inBossLand = ib;
+      const pb5 = p.bosses; p.bosses = {}; const z5 = g.bossZone('修蛇'), bossIn = g.inBossLand(z5.x, z5.y), bossOut = g.inBossLand(z5.x + 120 + 5, z5.y); p.bosses = { '修蛇': 1 }; const slain = g.inBossLand(z5.x, z5.y); p.bosses = pb5;
+      ok('v0.8.20: on deep water a skull on the bow makes the ship 1.8× as fast (a 蜃 about does not matter); with no skull, or inside the ground of a boss not yet slain, it is not', Math.abs(fast - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(plain - 0.14 / g.ironSpeed()) < 1e-6 && Math.abs(inBoss - 0.14 / g.ironSpeed()) < 1e-6 && bossIn && !bossOut && !slain, [plain, fast, inBoss, bossIn, bossOut, slain]);
+      p.ship.skulls = [];
       // 7、8、9：各拿一件神兵
       const tk = p.tools; p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; g.addItem('九閽鳴雷', 1); g.addItem('燭龍焚溟', 1);
       await press('Digit7', 20); const k7 = g.activeTool() && g.activeTool().n; await press('Digit8', 20); const k8 = g.activeTool() && g.activeTool().n; await press('Digit9', 20);

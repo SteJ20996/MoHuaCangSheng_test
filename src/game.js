@@ -101,7 +101,7 @@
   // 一回落水（到上岸為止）最多放 DEPLOY_MAX 艘；船身每格都要是水、沒被別的船佔著
   const DEPLOY_SEC = { easy: 3, normal: 4, hard: 5 }, DEPLOY_MAX = 3;
   // v0.8.19 使用者定：船不佔囊，放在右下角的船艙，身上最多帶 HOLD_MAX 艘（在海上也一樣）；修船照 SHIP_FIX：第 n 次的料、最多幾次、每次修回命上限的幾成（簡單照一般）
-  const HOLD_MAX = 3, DEEP_SAIL = 1.8, NEST_HINT_R = 250;   // DEEP_SAIL：深水上、海裡沒有蜃時船快幾倍；NEST_HINT_R：離巢穴這麼遠就先說在哪個方位（至少是地界的兩倍遠）
+  const HOLD_MAX = 3, DEEP_SAIL = 1.8, NEST_HINT_R = 250;   // DEEP_SAIL：深水上、船頭有獸首骨鎮著、不在大魔王地界裡時船快幾倍（v0.8.20）；NEST_HINT_R：離巢穴這麼遠就先說在哪個方位（至少是地界的兩倍遠）
   const SHIP_FIX = {
     '孤帆': { cost: [{ '木板': 2 }, { '木板': 4, '鐵': 1 }, { '木板': 5, '鐵': 3 }, { '木板': 7, '鐵': 5, '鎢鋼': 1 }], to: { easy: 0.9, normal: 0.9, hard: 0.75 } },
     '方舟': { cost: [{ '木板': 3, '鐵': 2 }, { '木板': 6, '鐵': 6 }, { '木板': 10, '鐵': 7, '鎢鋼': 1 }], to: { easy: 0.85, normal: 0.85, hard: 0.7 } },
@@ -776,7 +776,7 @@
       if (cells.some(([x, y]) => { const e = this.ents.beastAt(x, y); return e && e.type !== '魚'; })) return false;   // 撞上獸、蜃、修蛇：過不去（魚從船底下游過）
       s.x0 += dx; s.y0 += dy;
       p.fromX = p.x; p.fromY = p.y; p.x += dx; p.y += dy; p.shipMove = true;
-      const deep = cells.every(([x, y]) => w.get(x, y) === '淼') && !this.ents.list.some(e => e.type === '蜃');   // v0.8.19 使用者定：深水上、海裡沒有蜃時船快 1.8 倍
+      const deep = cells.every(([x, y]) => w.get(x, y) === '淼') && this.shipWarded() && !this.inBossLand(p.x, p.y);   // v0.8.20 使用者定：深水上、船頭有獸首骨鎮著時船快 1.8 倍，在（還沒斃的）大魔王地界裡不算（p.x、p.y 上一行已挪過）
       p.stepDur = 0.14 / ((G.SHIPS[s.kind] || G.SHIPS['孤帆']).speed || 1) * (dx && dy ? 1.3 : 1) / this.ironSpeed() / (deep ? DEEP_SAIL : 1);
       p.moveT = p.stepDur;
       return true;
@@ -1292,6 +1292,7 @@
       this.renderer.shake = 0.5; SFX.fail();
       this.toast('試煉未竟', '命只剩一點，玄武收了' + (t ? JING[t.id].shade : '影子') + '，替你鎖住命 ' + TRIAL_LOCK + ' 息（這段時間走進任何地界就不算了）。不要氣餒，再接再厲。', 10000);
     }
+    inBossLand(x, y) { const p = this.player; return Object.keys(BOSSES).some(id => { if ((p.bosses || {})[id]) return false; const z = this.bossZone(id); return !!z && Math.hypot(x - z.x, y - z.y) <= BOSSES[id].r; }); }   // (x, y) 在不在還沒斃的大魔王地界裡
     inGround() {         // 站在哪一塊地界裡（玄洲不算）：四方地界照 G.zones 的 r，大魔王的地界照 BOSSES[].r
       const p = this.player;
       for (const z of G.zones(this.seed)) if (z.id !== '玄武' && Math.hypot(p.x - z.x, p.y - z.y) <= z.r) return true;
@@ -2160,7 +2161,7 @@
     godHits(targets, dmgOf) {
       let slain = 0;
       for (const o of targets) {
-        const p = this.player, dmg = U.r4(dmgOf(o) * (o.type === '修蛇' ? this.ents.snakeK(o, U.cheb(o.x, o.y, p.x, p.y) <= HAMMER_RANGE ? 'head' : 'tail') : 1)); o.hp -= dmg;   // 修蛇：頭在三格內照頭算，只搆得到尾照尾算（v0.8.16） o.angry = true; o.angryAt = this.world.time; if (o.type === '鷹') o.angryT = 12;
+        const p = this.player, dmg = U.r4(dmgOf(o) * (o.type === '修蛇' ? this.ents.snakeK(o, U.cheb(o.x, o.y, p.x, p.y) <= HAMMER_RANGE ? 'head' : 'tail') : 1)); o.hp -= dmg; o.angry = true; o.angryAt = this.world.time; if (o.type === '鷹') o.angryT = 12;   // 修蛇：頭在三格內照頭算，只搆得到尾照尾算（v0.8.16；v0.8.20 修：這句註解原本吃掉了後面挨打發怒那幾句）
         this.fx.push({ type: 'float', x: o.x, y: o.y, text: '−' + this.shown('dmg', dmg, o), color: G.INK.red, t: 0, dur: 0.8 });
         if (o.hp <= 0) { this.kill(o); slain++; }
       }
@@ -3203,20 +3204,21 @@
         + '<div><span>傷害輸出</span><b>' + Math.round(this.dmgMult() * 100) + '%</b></div>'
         + '<div><span>現今蟲獸傷害輸出</span><b>' + (on ? 167 : 100) + '%</b></div>';
     }
-    bossBar() {          // 大魔王的命條（v0.8.7）：名字、鬃幾個、命、獨力／鎖血／護駕；玄武的試煉（v0.8.8）也用這條，寫影子的名字
+    bossBar() {          // 大魔王的命條（v0.8.7）：名字、命、獨力／鎖血／護駕（v0.8.20 起名字旁不寫鬃、尾）；玄武的試煉（v0.8.8）也用這條，寫影子的名字
       const p = this.player, f = p.fight, t = !f && p.trial, e = f ? this.bossEnt() : t ? this.shadeEnt() : null, bar = $('bossbar'), tm = f ? this.bossTimes(f) : null;
       const sig = e ? [f ? f.id : 'trial', e.under ? 'u' : '', Math.round(e.hp), f && f.solo ? 1 : 0, Math.ceil(p.lockT || 0), Math.ceil(p.guardT || 0), tm ? Math.ceil(tm.T.cap - tm.all) : ''].join('|') : f && f.away ? ['away', f.id, Math.floor(tm.out), Math.floor(tm.sum), Math.ceil(tm.T.cap - tm.all)].join('|') : '';
       if (sig === this.bossSig) return; this.bossSig = sig;
       const away = !e && !!(f && f.away);
       bar.classList.toggle('hidden', !e && !away); bar.classList.toggle('shade', !!(e && t)); bar.classList.toggle('away', away);
       if (away) {   // 戰事掛著、人在地界外（v0.8.10）：寫這一回在外多久、累積多久、這一場還剩多久
-        $('bossbar-name').textContent = BOSSES[f.id].zone; $('bossbar-mane').textContent = ''; $('bossbar-fill').style.width = '100%';
+        $('bossbar-name').textContent = BOSSES[f.id].zone; $('bossbar-fill').style.width = '100%';
         $('bossbar-note').textContent = '回' + BOSSES[f.id].place + '養傷 · 在外 ' + Math.floor(tm.out) + '／' + tm.T.away + ' 息 · 累積 ' + Math.floor(tm.sum) + '／' + tm.T.sum + ' · 這一場還剩 ' + Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' 息';
         bar.classList.remove('lock', 'guard'); return;
       }
       if (!e) return;
-      const max = e.max || DB[e.type].hp, frac = Math.max(0, e.hp / max), mane = frac > 0.5 ? 3 : frac > 0.3 ? 5 : 6;
-      $('bossbar-name').textContent = f ? BOSSES[f.id].zone : e.shade; $('bossbar-mane').textContent = e.type === '修蛇' ? (e.under ? '泡' : '尾'.repeat(Entities.SNAKE.tail)) : '鬃'.repeat(mane);   // 修蛇：一串尾，潛著寫泡（v0.8.16） $('bossbar-fill').style.width = (frac * 100).toFixed(1) + '%';
+      const max = e.max || DB[e.type].hp, frac = Math.max(0, e.hp / max);
+      $('bossbar-name').textContent = f ? BOSSES[f.id].zone : e.shade;   // v0.8.20 使用者定：名字旁不再寫尾、鬃、泡
+      $('bossbar-fill').style.width = (frac * 100).toFixed(1) + '%';   // v0.8.16 起這一句被上一行尾巴的註解吃掉，命條一直是滿的（v0.8.20 修）
       $('bossbar-note').textContent = this.shownHp(e) + '／' + rnd(max) + ' · ' + (t ? '玄武的試煉 · 第' + NTH[t.slot] + '卷（' + (t.k >= 0.9 ? '九成' : '六成') + '）' : p.lockT > 0 ? '鎖血 ' + Math.ceil(p.lockT) + ' 息' : p.guardT > 0 ? f.guardBy + '護駕 ' + Math.ceil(p.guardT) + ' 息' : f.solo ? '獨力' : f.guardBy + '護駕過') + (tm ? ' · 還剩 ' + Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' 息' : '');
       bar.classList.toggle('lock', p.lockT > 0); bar.classList.toggle('guard', p.guardT > 0);
     }

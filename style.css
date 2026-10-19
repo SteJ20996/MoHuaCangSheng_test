@@ -89,7 +89,6 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #bossbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(100vw - 32px)); padding: 6px 12px 8px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 6px; font-family: var(--font); z-index: 3; pointer-events: none; }
 #bossbar .bb-head { display: flex; align-items: baseline; gap: 10px; color: var(--ink); font-size: 14px; }
 #bossbar .bb-head b { font-size: 20px; color: #5a3e2b; }
-#bossbar #bossbar-mane { color: var(--red); letter-spacing: 1px; }
 #bossbar #bossbar-note { margin-left: auto; color: var(--ink-2); }
 #bossbar .bb-bar { height: 10px; margin-top: 4px; background: #d8c9a8; border-radius: 3px; overflow: hidden; }
 #bossbar .bb-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #8f2c20, #b4392a); transition: width .2s; }
