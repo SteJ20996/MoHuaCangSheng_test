@@ -1778,18 +1778,18 @@ const result = await page.evaluate(async () => {
     // v0.8.22 使用者定：有黑叉，影子每叉加兩成五；六成的隨你打，九成的一卷最多三回
     { p.bosses = { '修蛇': { diff: 'normal', solo: true, day: 1, jing: false } }; p.trialTries = {}; p.hp = 100; p.jingFor = null;
       g.jingTalk(); const jx = document.getElementById('talk-text').textContent, jl = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|'); g.talkPick('last');
-      ok('v0.8.22: with a black cross 玄武 says shades are +25% a cross; 六成 as often as you like, 九成 three tries a scroll', /1 個黑叉/.test(jx) && /\+25%/.test(jx) && /六成的隨你打/.test(jx) && /九成還剩 3 回/.test(jl), jx.slice(0, 160));
+      ok('v0.8.22: with a black cross 玄武 says shades are +25% a cross; 六成 as often as you like, 九成 ten tries a boss scroll (v0.8.24; 共工 three)', /1 個黑叉/.test(jx) && /\+25%/.test(jx) && /六成的隨你打/.test(jx) && /最多試 10 回/.test(jx) && /只有 3 回/.test(jx) && /九成還剩 10 回/.test(jl), jx.slice(0, 200));
       g.pickShade('封豨'); const ps = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent); g.talkPick('last');
-      ok('v0.8.22: …and offers both, the 九成 with its tries left', ps.length === 3 && /六成/.test(ps[0]) && /九成.*還剩 3 回/.test(ps[1]), ps);
+      ok('v0.8.22: …and offers both, the 九成 with its tries left', ps.length === 3 && /六成/.test(ps[0]) && /九成.*還剩 10 回/.test(ps[1]), ps);
       g.startTrial('封豨', 0.6); const s6 = E.list.find(o => o.shade === '豨影');
       ok('v0.8.22: a 六成 shade with one cross: 2000 × 0.6 × 1.25 on normal → 1900, no try used', !!s6 && s6.k === 0.6 && s6.tk === 1.25 && s6.max === 1900 && !p.trialTries['封豨'], s6 && [s6.k, s6.tk, s6.max]);
       g.endTrial(); g.startTrial('封豨', 0.9); const sx = E.list.find(o => o.shade === '豨影');
       ok('v0.8.22: the 九成 shade: 2000 × 0.9 × 1.25 → 2800, one try used', !!sx && sx.k === 0.9 && sx.tk === 1.25 && sx.max === 2800 && p.trialTries['封豨'] === 1, sx && [sx.k, sx.tk, sx.max]);
       const dx = g.bossHit(sx, 20, '力', '撞'); ok('v0.8.22: …and hits at 0.9 × 1.25 (20 → 22.5, then armour)', Math.abs(dx - U.r4(22.5 * g.takenMult())) < 1e-6, dx); p.hp = 100;
-      g.endTrial(); g.startTrial('封豨', 0.9); g.endTrial(); g.startTrial('封豨', 0.9); g.endTrial(); const n3 = p.trialTries['封豨']; g.startTrial('封豨', 0.9); const no9 = !p.trial && /不給了/.test(g.msgText);
+      for (let i = 0; i < 9; i++) { g.endTrial(); g.startTrial('封豨', 0.9); } g.endTrial(); const n3 = p.trialTries['封豨']; g.startTrial('封豨', 0.9); const no9 = !p.trial && /試了 10 回，不給了/.test(g.msgText);
       g.pickShade('封豨'); const off9 = document.querySelectorAll('#talk-row button')[1].disabled; g.talkPick('last');
       g.startTrial('封豨', 0.6); const yes6 = !!p.trial && p.trial.k === 0.6;
-      ok('v0.8.22: three 九成 tries a scroll with a cross — the fourth is refused (greyed in the dialog); the 六成 is still given', n3 === 3 && no9 && off9 && yes6, [n3, no9, off9, yes6]);
+      ok('v0.8.24: ten 九成 tries a boss scroll with a cross — the eleventh is refused (greyed in the dialog); the 六成 is still given; 共工\'s trial would have three', n3 === 10 && no9 && off9 && yes6 && g.trialCap('共工') === 3 && g.trialCap('修蛇') === 10, [n3, no9, off9, yes6]);
       g.endTrial(); p.bosses = {}; p.trialTries = {}; }
     // v0.8.22 使用者定：經卷一隻只取一次、一次只拿一卷；拿著這卷、拿著別卷、斃過的，影子都只是練手（不給經、不給膽氣）
     { p.bosses = {}; p.trialTries = {}; p.jingFor = '修蛇'; p.scrolls = [{ id: '修蛇', slot: 2, day: 1, k: 0.9 }]; p.jingCour = {}; p.shade9 = {}; p.hp = 100; const c0 = p.cour;
@@ -2559,7 +2559,7 @@ const result = await page.evaluate(async () => {
       if (r5) w.removeShip(w.shipCells.get(r5.cells[0][0] + ',' + r5.cells[0][1]));
     }
     { // v0.8.21 船（使用者定）：照開的方向轉身、斜著開隨機定向、船的介面、首骨拿下放回、方圓三十格最多四艘、人在水裡收不了船、測試格的船不掉命、首骨把蜃嚇到八格外
-      const X = g.spawn.x + 340, Y = g.spawn.y + 340, dk0 = g.diff; g.diff = XIEYI.DIFF.normal;
+      const X = g.spawn.x + 340, Y = g.spawn.y + 340, dk0 = g.diff, az0 = p.azure; g.diff = XIEYI.DIFF.normal; p.azure = false;   // 青龍的水性會讓船自己回命，這一段要看船命，先拿掉
       for (const k of [...w.ships.keys()]) { const rr = w.ships.get(k); if (rr.cells.some(([x, y]) => Math.abs(x - X) <= 45 && Math.abs(y - Y) <= 45)) w.removeShip(k); }
       for (let dx = -14; dx <= 14; dx++) for (let dy = -14; dy <= 14; dy++) w.set(X + dx, Y + dy, '淼');
       g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, X, Y) > 16); g.keys.clear();
@@ -2600,7 +2600,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.21: in the water you cannot stow a ship', /人在水裡，收不了船/.test(g.msgText) && !!w.shipAt(X, Y - 1), g.msgText); p.swimming = false;
       for (const k of [...w.ships.keys()]) { const rr = w.ships.get(k); if (rr.cells.some(([x, y]) => Math.abs(x - X) <= 45 && Math.abs(y - Y) <= 45)) w.removeShip(k); }
       for (let dx = -14; dx <= 14; dx++) for (let dy = -14; dy <= 14; dy++) w.set(X + dx, Y + dy, w.base(X + dx, Y + dy));
-      g.diff = dk0;
+      g.diff = dk0; p.azure = az0;
     }
     { // v0.8.21 傳送（使用者定）：第一次登上地界立樹；符紙一、力十、飽八；水上要選船；還沒斃的大魔王的地界傳不進去
       const gk = p.gates, pb = p.bosses, hold0 = p.hold, pos0 = { x: p.x, y: p.y }; p.gates = {}; p.bosses = {}; p.hold = []; p.fight = null; p.trial = null; p.sailing = false; p.ship = null; p.swimming = false;
@@ -3003,6 +3003,26 @@ const result = await page.evaluate(async () => {
     g.togglePause(); g.togglePause(); const reset = hn().classList.contains('hidden'); g.togglePause();
     p.hardOnly = false; g.togglePause(); g.changeDiff(other); const notShown = hn().classList.contains('hidden'); g.togglePause(); clearTimeout(g.diffArmT); g.diffArm = null; p.hardOnly = keepH;
     ok('v0.8.23: in a save that has stayed on hard, arming another difficulty pops the same hint; not in other saves', before && after && reset && notShown, [before, after, reset, notShown]); }
+
+  // ============ v0.8.24：大地圖放大縮小；龍淵十五到二十格那一圈的小礁 ============
+  { const cv = document.getElementById('bigmap'); g.mapZoom = 0; g.toggleMap(); await sleep(60); const v1 = Object.assign({}, g.renderer.mapView), lab1 = document.getElementById('map-zoom').textContent;
+    await press('Equal', 20); await sleep(30); const v2 = Object.assign({}, g.renderer.mapView);
+    ok('v0.8.24: the big map zooms — + doubles it around you (×1 is everything you have walked)', v1.zoom === 1 && lab1 === '全圖' && v2.zoom === 2 && v2.N === Math.max(24, Math.round(v1.fitN / 2)) && Math.abs(v2.ox + v2.N / 2 - p.x) <= 1 && Math.abs(v2.oy + v2.N / 2 - p.y) <= 1 && document.getElementById('map-zoom').textContent === '×2', [v1.N, v2.N, v2.ox, p.x]);
+    for (let i = 0; i < 14; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
+    const v3 = Object.assign({}, g.renderer.mapView);
+    ok('v0.8.24: the wheel zooms too, halving the range each step down to 24 tiles across, however far you have walked; close up it writes the glyphs', v3.N === 24 && v3.zoom === Math.pow(2, g.mapZoom) && g.mapZoom === Math.ceil(Math.log2(v1.fitN / 24)) && v3.px >= 12 && document.getElementById('map-in').disabled && document.getElementById('map-zoom').textContent === '×' + v3.zoom, [v1.fitN, g.mapZoom, v3.N, v3.px]);
+    const ox0 = g.renderer.mapView.ox; await press('ArrowRight', 20); const ox1 = g.renderer.mapView.ox; const px0 = p.x;
+    ok('v0.8.24: zoomed in, the arrow keys move the map (not you)', ox1 - ox0 === Math.round(v3.N / 6) && p.x === px0, [ox0, ox1]);
+    for (let i = 0; i < 14; i++) await press('Minus', 10); const v4 = g.renderer.mapView;
+    ok('v0.8.24: − all the way back is the whole map again', v4.zoom === 1 && v4.N === v1.N && v4.ox === v1.ox && document.getElementById('map-out').disabled, [v4.N, v1.N]);
+    g.toggleMap(); }
+  { const zl = G.zones(g.seed).find(z => z.id === '青龍'), rs = G.reefs(g.seed), all = rs.flat(), T = (x, y) => G.baseTile(x, y, g.seed);
+    ok('v0.8.24: 龍淵 has one to five small reefs, four to ten tiles each, all fifteen to twenty tiles from its heart, which stays deep water', rs.length >= 1 && rs.length <= 5 && rs.every(c => c.length >= 4 && c.length <= 10) && all.every(([x, y]) => { const d = Math.hypot(x - zl.x, y - zl.y); return d >= 15 && d <= 20 && G.DB[T(x, y)].kind !== 'water'; }) && T(zl.x, zl.y) === '淼' && T(zl.x + 10, zl.y) === '淼', rs.map(c => c.length));
+    const keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy, sailing: p.sailing, ship: p.ship, swimming: p.swimming }, c0 = rs[0][0], nb = rs[0].find(([x, y]) => Math.abs(x - c0[0]) + Math.abs(y - c0[1]) === 1);
+    p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = nb[0]; p.y = p.ry = nb[1]; g.ents.px = p.x; g.ents.py = p.y; p.fx = c0[0] - nb[0]; p.fy = c0[1] - nb[1]; g.ents.list = g.ents.list.filter(e => !(e.x === c0[0] && e.y === c0[1]));
+    g.addItem('灶', 1); hold('灶'); g.pressPlace(); const placed = w.get(c0[0], c0[1]) === '灶';
+    ok('v0.8.24: …and on a reef you can set down a 灶 (the first tile of each reef is sand)', T(c0[0], c0[1]) === '沙' && placed, [T(c0[0], c0[1]), w.get(c0[0], c0[1]), g.msgText]);
+    w.set(c0[0], c0[1], '沙'); g.removeItem('灶', 9); Object.assign(p, keep); p.rx = p.x; p.ry = p.y; g.ents.px = p.x; g.ents.py = p.y; }
 
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
