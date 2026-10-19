@@ -432,7 +432,7 @@
     removeShip(ak) {                    // 船開走或毀了：船身還原成底下的水
       const rec = this.ships.get(ak); if (!rec) return null;
       this.ships.delete(ak);
-      for (const [x, y] of rec.cells) { const k = U.key(x, y); if (this.shipCells.get(k) === ak) { this.shipCells.delete(k); const b = this.base(x, y); if (this.get(x, y) === '舟') this.set(x, y, DB[b] && DB[b].kind === 'water' ? b : '水'); } }
+      for (const [x, y] of rec.cells) { const k = U.key(x, y); if (this.shipCells.get(k) === ak) { this.shipCells.delete(k); const b = this.base(x, y); if (this.get(x, y) === '舟') this.set(x, y, (DB[b] && DB[b].kind === 'water') || b === '灘' ? b : '水'); } }   // 停在沙洲上的船開走了：還原成灘，不變成水（v0.8.18）
       return rec;
     }
     shipCenter(rec) { let sx = 0, sy = 0; for (const [x, y] of rec.cells) { sx += x; sy += y; } return { x: sx / rec.cells.length + 0.5, y: sy / rec.cells.length + 0.5 }; }
@@ -712,6 +712,17 @@
         let spot = null;
         for (let r = 1; r <= 60 && !spot; r++) for (let i = -r; i <= r && !spot; i++) for (const [x, y] of [[ax + i, ay - r], [ax + i, ay + r], [ax - r, ay + i], [ax + r, ay + i]]) if (!spot && this.shipFits(rec.kind, x, y, ok, rec.dir)) spot = [x, y];
         if (spot) { this.addShip(spot[0], spot[1], rec); this.movedShips++; }
+      }
+      this.resizedShips = 0; this.lostShips = [];
+      for (const [ak, rec] of [...this.ships]) {   // v0.8.18 船改了大小（孤帆二乘二、方舟三乘三）：舊船照新大小重停，先找蓋得住原本左上角的擺法，再往外找；六十格內都停不下就交給遊戲端收進囊
+        const [W, H] = World.shipDims(rec.kind, rec.dir); if (rec.cells.length === W * H) continue;
+        const x0 = Math.min(...rec.cells.map(c => c[0])), y0 = Math.min(...rec.cells.map(c => c[1])), old = new Set(rec.cells.map(([x, y]) => U.key(x, y)));
+        this.removeShip(ak); delete rec.cells;
+        const ok = (x, y) => { const t = this.get(x, y); return DB[t].kind === 'water' && DB[this.raw(x, y)].kind === 'water' && !this.shipCells.has(U.key(x, y)); };
+        let spot = null, best = -1;
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const ax = x0 - i, ay = y0 - j; if (!this.shipFits(rec.kind, ax, ay, ok, rec.dir)) continue; const n = this.shipFootprint(rec.kind, ax, ay, rec.dir).filter(([x, y]) => old.has(U.key(x, y))).length; if (n > best) { best = n; spot = [ax, ay]; } }
+        for (let r = 1; r <= 60 && !spot; r++) for (let i = -r; i <= r && !spot; i++) for (const [x, y] of [[x0 + i, y0 - r], [x0 + i, y0 + r], [x0 - r, y0 + i], [x0 + r, y0 + i]]) if (!spot && this.shipFits(rec.kind, x, y, ok, rec.dir)) spot = [x, y];
+        if (spot) { this.addShip(spot[0], spot[1], rec); this.resizedShips++; } else this.lostShips.push(rec);
       }
       this.fogPlan = (s.fogPlan || []).filter(t => typeof t === 'number').map(sh);
       this.fogDay = typeof s.fogDay === 'number' ? s.fogDay : Math.floor(this.time / DAY);
