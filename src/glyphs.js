@@ -589,9 +589,37 @@
     return null;
   }
   const ZONE_LAND = (t) => DB[t].kind !== 'water';
+  // v0.8.24 使用者定：龍淵中心方圓十五到二十格這一圈，零星幾個小礁（一到五個，每個四到十格，彼此隔著水），上得了岸、放得了灶鼎。照種子固定，第一格一定是沙
+  const REEF_RING = [15, 20], REEF_MAX = 5, REEF_AREA = [4, 10];
+  function dragonReefs(z, seed) {
+    if (z.reef) return z.reef;
+    const keys = new Map(), list = [], N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], n = 1 + Math.floor(U.rand2(z.x, z.y, seed + 971) * REEF_MAX);
+    const ring = (x, y) => { const d = Math.hypot(x - z.x, y - z.y); return d >= REEF_RING[0] && d <= REEF_RING[1]; };
+    const near = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (keys.has((x + i) + ',' + (y + j))) return true; return false; };   // 跟別的礁至少隔一格水
+    for (let t = 0; list.length < n && t < 60; t++) {
+      const a = U.rand2(t, 1, seed + 973) * Math.PI * 2, rd = REEF_RING[0] + 1 + U.rand2(t, 2, seed + 973) * (REEF_RING[1] - REEF_RING[0] - 2);
+      const cx = Math.round(z.x + Math.cos(a) * rd), cy = Math.round(z.y + Math.sin(a) * rd);
+      if (!ring(cx, cy) || near(cx, cy)) continue;
+      const area = REEF_AREA[0] + Math.floor(U.rand2(t, 3, seed + 973) * (REEF_AREA[1] - REEF_AREA[0] + 1)), cells = [[cx, cy]], own = new Set([cx + ',' + cy]);
+      for (let g = 0; cells.length < area && g < 300; g++) {
+        const [bx, by] = cells[Math.floor(U.rand2(t * 331 + g, 4, seed + 977) * cells.length)], [dx, dy] = N4[Math.floor(U.rand2(t * 331 + g, 5, seed + 977) * 4)];
+        const nx = bx + dx, ny = by + dy, k = nx + ',' + ny;
+        if (own.has(k) || !ring(nx, ny) || near(nx, ny)) continue;
+        own.add(k); cells.push([nx, ny]);
+      }
+      if (cells.length < REEF_AREA[0]) continue;
+      cells.forEach(([x, y], i) => keys.set(x + ',' + y, i));
+      list.push(cells);
+    }
+    return (z.reef = { keys, list });
+  }
+  function reefs(seed) { const z = zones(seed).find(o => o.id === '青龍'); return dragonReefs(z, seed).list; }   // 龍淵的小礁（gen-check、測試用）
   function zoneTile(x, y, seed, z, nat) {
     const dx = x - z.x, dy = y - z.y, d = Math.hypot(dx, dy), s = z.ns, rr = U.rand2(x, y, s + 1), n = U.fbm(x / 26, y / 26, s + 3, 3);
-    if (z.type === 'deep') return d <= z.r ? '淼' : nat;   // 龍淵：方圓 r 格都是深水（找到的地方本來就是，只有 forced 才削）
+    if (z.type === 'deep') {      // 龍淵：方圓 r 格都是深水（找到的地方本來就是，只有 forced 才削）；v0.8.24 起十五到二十格那一圈有幾個小礁
+      if (d >= REEF_RING[0] - 1 && d <= REEF_RING[1] + 1) { const i = dragonReefs(z, seed).keys.get(x + ',' + y); if (i !== undefined) return i === 0 ? '沙' : rr < 0.48 ? '沙' : rr < 0.78 ? '礫' : rr < 0.93 ? '草' : '石'; }
+      return d <= z.r ? '淼' : nat;
+    }
     if (z.type === 'lake') {      // 洞庭：淡水湖，外面一圈礁，四個口子
       const lake = Math.max(z.r + 1, LAKE_R + (n - 0.5) * 8), reef = lake + 4 + U.fbm(x / 14, y / 14, s + 5, 2) * 6;
       if (d <= lake) return '湖';
@@ -823,5 +851,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { reefs, REEF_RING, REEF_AREA, REEF_MAX, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();

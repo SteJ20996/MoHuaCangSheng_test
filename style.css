@@ -339,3 +339,5 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #journal .tease-list li i { margin-left: 8px; font-style: normal; font-size: 12px; color: var(--dim); } #journal .tease-list li.no { color: var(--dim); text-decoration: line-through; } #journal .tease-list li.no b { color: var(--dim); }
 .diff-hint { margin: 2px 0 6px; font-size: 13px; color: var(--dim); letter-spacing: .05em; transition: color .2s; } .diff-hint.hard { color: #8a6a1f; }   /* v0.8.23 起始頁的暗示：一直看得到，選困難時亮一點 */
 #pause-diff-hint { color: #8a6a1f; font-size: 14px; margin: 4px 0; letter-spacing: .05em; }   /* 從沒換過難度的困難存檔要換難度時蹦出來 */
+#map .mapzoom { display: inline-block; min-width: 3em; text-align: center; font: 15px var(--font); color: var(--ink-2); }   /* v0.8.24 大地圖的放大倍數 */
+#bigmap { touch-action: none; }
