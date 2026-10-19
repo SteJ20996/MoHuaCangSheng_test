@@ -8,7 +8,7 @@
     '淼': '#4a6f8f', '水': '#6f93b0', '沙': '#d9c89a', '石': '#9c9a93', '山': '#6e6c75', '雪': '#e8ecf2',
     '草': '#b9c98f', '花': '#d29b8e', '木': '#8aa86f', '林': '#5e8a55', '森': '#3b5f3a', '竹': '#7fa36b', '田': '#d1c572',
     '土': '#a98a62', '灰': '#8d8781', '白': '#f3ebd8', '火': '#d9593c', '炎': '#d9593c', '焱': '#d9593c',
-    '明': '#f0c54a', '休': '#9a6b45', '橋': '#9a6b45', '困': '#7a5a3e', '碑': '#2a2724', '亭': '#8a3a2a', '日': '#e07a4a', '月': '#e3c35a',
+    '明': '#f0c54a', '休': '#9a6b45', '橋': '#9a6b45', '困': '#7a5a3e', '碑': '#2a2724', '亭': '#8a3a2a', '桑': '#3a7a52', '若': '#a2552f', '建': '#5a4a2a', '日': '#e07a4a', '月': '#e3c35a',
     '果': '#c9654a', '灶': '#d9593c', '鼎': '#b4452c', '包': '#2a2724', '囊': '#5a3e2b', '煤': '#2a2724', '鐵': '#8a5a3a', '網': '#5a86a8', '罟': '#4f7a9c', '罾': '#446e90', '路': '#c9b27a', '門': '#9a7a55', '井': '#4a6f8f',
     '棉': '#e8e2d0', '礫': '#b9b4a8', '磚': '#9a5a40', '墟': '#8a8378', '窗': '#c09a6a', '沼': '#6b6a3c', '棧': '#9a6b45', '床': '#a06a4a', '橋': '#9a6b45', '漁': '#5a86a8', '麻': '#a9b07a', '偶': '#b08a5a', '櫃': '#7a4e2d', '舟': '#7a4e2d',
     '塔': '#2a2724', '寺': '#5a3e2b', '船': '#5a3e2b', '泉': '#4a6f8f', '墓': '#6e6c75', '洞': '#2a2724', '燈': '#e0a020',
@@ -229,6 +229,25 @@
       ctx.drawImage(this.glyph(ch, color), -size * 0.65, -size * 0.65, size * 1.3, size * 1.3);
       if (a < 1) ctx.globalAlpha = 1;
       ctx.setTransform(s, 0, 0, s, 0, 0);
+    }
+    drawGoldGlyph(ch, px, py, size, rot, now) {   // 金色的字（v0.8.21）：一圈呼吸的金光、一道亮光從左上掃到右下、四顆星繞著閃
+      const ctx = this.ctx, s = this.dpr, n = Math.ceil(size * 1.3 * s), c = this._goldC || (this._goldC = document.createElement('canvas')); c.width = c.height = n;
+      const g = c.getContext('2d'); g.clearRect(0, 0, n, n); g.drawImage(this.glyph(ch, '#8f6206'), 0, 0, n, n);
+      g.globalCompositeOperation = 'source-atop';
+      const t = (now * 0.55) % 1.6 - 0.3, lg = g.createLinearGradient(n * (t - 0.35), n * (t - 0.35), n * (t + 0.35), n * (t + 0.35));
+      lg.addColorStop(0, 'rgba(255,236,160,0)'); lg.addColorStop(0.5, 'rgba(255,246,200,0.8)'); lg.addColorStop(1, 'rgba(255,236,160,0)');
+      g.fillStyle = 'rgba(214,160,24,0.6)'; g.fillRect(0, 0, n, n); g.fillStyle = lg; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'source-over';
+      ctx.save();
+      const pulse = 0.5 + 0.5 * Math.sin(now * 2.4), halo = ctx.createRadialGradient(px, py, size * 0.1, px, py, size * (0.85 + 0.12 * pulse));
+      halo.addColorStop(0, 'rgba(255,212,80,' + (0.2 + 0.14 * pulse) + ')'); halo.addColorStop(1, 'rgba(255,215,90,0)');
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(px, py, size * (0.85 + 0.12 * pulse), 0, 7); ctx.fill();
+      for (let i = 0; i < 4; i++) {   // 四顆小星繞著轉、輪流閃
+        const a = now * 0.9 + i * Math.PI / 2, r = size * 0.62, tw = Math.max(0, Math.sin(now * 3.1 + i * 1.7)), x = px + Math.cos(a) * r, y = py + Math.sin(a) * r * 0.8, k = size * 0.09 * (0.4 + tw);
+        ctx.globalAlpha = 0.25 + 0.75 * tw; ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.moveTo(x, y - k * 2); ctx.lineTo(x + k * 0.5, y - k * 0.5); ctx.lineTo(x + k * 2, y); ctx.lineTo(x + k * 0.5, y + k * 0.5); ctx.lineTo(x, y + k * 2); ctx.lineTo(x - k * 0.5, y + k * 0.5); ctx.lineTo(x - k * 2, y); ctx.lineTo(x - k * 0.5, y - k * 0.5); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      const cs = rot ? Math.cos(rot) : 1, sn = rot ? Math.sin(rot) : 0;
+      ctx.save(); ctx.shadowColor = 'rgba(110,70,0,0.55)'; ctx.shadowBlur = 3 * s; ctx.setTransform(s * cs, s * sn, -s * sn, s * cs, px * s, py * s); ctx.drawImage(c, -size * 0.65, -size * 0.65, size * 1.3, size * 1.3); ctx.restore(); ctx.setTransform(s, 0, 0, s, 0, 0);
     }
     brushRect(x, y, s, color, lw) {
       const ctx = this.ctx; ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 2; ctx.lineCap = 'round';
@@ -451,7 +470,8 @@
           ctx.save(); ctx.strokeStyle = gk[1]; ctx.globalAlpha = 0.35 + 0.2 * Math.sin(now * 4); ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, T * 1.1, 0, 7); ctx.stroke(); ctx.restore();
           this.drawGlyph(gk[0], gk[1], px - T * 0.95, py - T * 0.55 + Math.sin(now * 2) * 3, T * 1.1, 0, 0.9);
         }
-        this.drawGlyph('人', G.INK.black, px, py - (p.sailing ? T * 0.12 : 0) + (p.swimming ? T * 0.12 + Math.sin(now * 3) * 2 : 0), T * 1.18, rot, p.swimming ? 0.8 : 1);
+        { const gy = py - (p.sailing ? T * 0.12 : 0) + (p.swimming ? T * 0.12 + Math.sin(now * 3) * 2 : 0);   // v0.8.21 使用者定：斃了共工又拿到隱藏成就「服了？服了！」，回到大陸以後「人」是動態的金色（p.gold；共工還沒做，先畫好）
+          if (p.gold) this.drawGoldGlyph('人', px, gy, T * 1.18, rot, now); else this.drawGlyph('人', G.INK.black, px, gy, T * 1.18, rot, p.swimming ? 0.8 : 1); }
         ctx.save(); ctx.fillStyle = G.INK.red; ctx.beginPath(); ctx.arc(px + T * 0.34, py + T * 0.36, T * 0.07, 0, 7); ctx.fill(); ctx.restore();
       }
       // —— 撒網的網影：手裡拿著網、站在水邊，淺色畫出撒得到的格子（還沒撒）
