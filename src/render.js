@@ -4,7 +4,7 @@
   const U = window.U, G = window.G, DB = G.DB;
   const FONT = '"LXGW WenKai TC", "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif TC", "Noto Serif SC", "Noto Serif CJK TC", "PingFang TC", "WenQuanYi Zen Hei", serif';   // 簡體字霞鶩文楷 TC 也有，缺的幾個落到 SC 字型
   const L = (s) => (window.I18N ? window.I18N.t(s) : s);   // 畫布上的字：選了簡體就轉（v0.5.4）
-  const MAP_MIN_N = 24, MAP_GLYPH_PX = 12, MAP_FONT_MAX = 30;   // 大地圖放大（v0.8.24）：最近看到二十四格見方；一格大過十二點就寫字
+  const MAP_VIEW_R = 30, MAP_MIN_N = MAP_VIEW_R * 2, MAP_GLYPH_PX = 10, MAP_FONT_MAX = 30;   // 大地圖放大（v0.8.24）；v0.8.25 使用者改：放到最大只看得見方圓三十格的圓；一格大過十點就寫字
   const MINI = {
     '淼': '#4a6f8f', '水': '#6f93b0', '沙': '#d9c89a', '石': '#9c9a93', '山': '#6e6c75', '雪': '#e8ecf2',
     '草': '#b9c98f', '花': '#d29b8e', '木': '#8aa86f', '林': '#5e8a55', '森': '#3b5f3a', '竹': '#7fa36b', '田': '#d1c572',
@@ -317,6 +317,18 @@
         if (c.x + 2 < x0 || c.x - 2 > x1 || c.y + 2 < y0 || c.y - 2 > y1) continue;
         this.drawShip(ox + c.x * T, oy + c.y * T, rec, now, g.shipSkulls(rec).length > 0);
       }
+      // —— 畢方的訛火（v0.8.25）：燒著的格子一團跳動的「火」、帶著光；要燒起來的地方先畫一個紅圈
+      for (const f of g.fires || []) {
+        if (f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue;
+        const fx = ox + f.x * T + T / 2, fy = oy + f.y * T + T / 2, fl = Math.min(1, f.t / 1.5);
+        ctx.save(); ctx.fillStyle = 'rgba(214,92,40,' + (0.16 * fl) + ')'; ctx.fillRect(ox + f.x * T, oy + f.y * T, T, T); ctx.restore();
+        this.drawGlyph('火', '#d0451b', fx + Math.sin(now * 11 + f.x) * 1.5, fy - T * 0.05, T * (0.72 + 0.1 * Math.sin(now * 13 + f.y)), Math.sin(now * 7 + f.x) * 0.08, 0.9 * fl);
+        lights.push({ x: f.x, y: f.y, r: 2, c: FIRE });
+      }
+      for (const m of g.fireMarks || []) {
+        if (m.x < x0 || m.x > x1 || m.y < y0 || m.y > y1) continue;
+        ctx.save(); ctx.strokeStyle = 'rgba(208,69,27,0.85)'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.lineDashOffset = -now * 14; ctx.beginPath(); ctx.arc(ox + m.x * T + T / 2, oy + m.y * T + T / 2, T * (0.25 + 0.2 * (1 - m.t)), 0, 7); ctx.stroke(); ctx.restore();
+      }
       // —— 實體
       for (const e of g.ents.list) {
         if (e.x < x0 || e.x > x1 || e.y < y0 || e.y > y1) continue;
@@ -380,11 +392,38 @@
           if (shade) { this.drawGlyph('影', '#55535c', px + T * 0.85, py + T * 0.75, T * 0.5, 0, 0.9); ctx.restore(); }
           continue;
         }
+        if (e.type === '畢') {       // 畢方（v0.8.25）：青底朱紋的「畢」，一隻腳跳著走——跳的時候往上一彈，身上幾點朱紅
+          const hop = Math.abs(Math.sin(now * 4.2 + e.bob)) * T * 0.16, bx = px, by = py - hop;
+          ctx.save(); ctx.fillStyle = 'rgba(28,26,23,0.14)'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.36, T * 0.32, T * 0.1, 0, 0, 7); ctx.fill(); ctx.restore();
+          this.drawGlyph('畢', d.ink, bx, by, T * 1.15, Math.sin(now * 4.2 + e.bob) * 0.05, 1);
+          ctx.save(); ctx.fillStyle = '#c23b22'; for (const [ax, ay] of [[-0.22, -0.18], [0.2, -0.05], [-0.05, 0.2]]) { ctx.beginPath(); ctx.arc(bx + ax * T, by + ay * T, Math.max(1.5, T * 0.05), 0, 7); ctx.fill(); } ctx.restore();   // 赤文
+          continue;
+        }
+        if (e.type === '大風') {     // 大風（v0.8.25）：在天上時地上一團影子，上方半透明的大字「風」；撲下來寫成「鳳」，左右各兩三個「羽」當翅膀
+          const shade = !!e.shade, low = e.state === 'perch' || e.state === 'tied' ? 0 : e.state === 'dive' ? 0.35 : 1, kk = Math.min(1, dt * 5);
+          e.alt = e.alt === undefined ? low : e.alt + (low - e.alt) * kk;
+          if (shade) { ctx.save(); ctx.globalAlpha = 0.72; }
+          if (e.whirl) { const wx = ox + e.whirl.x * T, wy = oy + e.whirl.y * T; ctx.save(); ctx.fillStyle = 'rgba(91,107,122,' + (0.12 + 0.08 * Math.sin(now * 10)) + ')'; ctx.fillRect(wx - T, wy - T, T * 3, T * 3); ctx.restore(); this.drawGlyph('旋', '#5b6b7a', wx + T / 2, wy + T / 2, T * 0.9, now * 6, 0.85); }
+          if (e.gale) { ctx.save(); ctx.fillStyle = 'rgba(91,107,122,' + (0.12 + 0.06 * Math.sin(now * 12)) + ')'; for (const [gx, gy] of g.ents.galeCells(e.gale)) ctx.fillRect(ox + gx * T, oy + gy * T, T, T); ctx.restore(); }
+          if (e.sand) for (const [sx, sy] of e.sand.cells) { ctx.save(); ctx.strokeStyle = 'rgba(107,90,72,0.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox + sx * T + T / 2, oy + sy * T + T / 2, T * (0.2 + 0.25 * (1 - e.sand.t)), 0, 7); ctx.stroke(); ctx.restore(); }
+          const lift = e.alt * T * 0.9, ink = shade ? '#2b2a30' : d.ink, wing = shade ? '#55535c' : '#7d8a96', red = !shade && e.hp / (e.max || d.hp) <= 0.3;
+          ctx.save(); ctx.fillStyle = 'rgba(28,26,23,' + (0.1 + 0.12 * (1 - e.alt)) + ')'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.3, T * (1.1 - e.alt * 0.35), T * 0.3, 0, 0, 7); ctx.fill(); ctx.restore();   // 地上的影子
+          if (e.alt > 0.6) this.drawGlyph('風', ink, px, py - lift + Math.sin(now * 1.4 + e.bob) * 3, T * 2.0, Math.sin(now * 0.9 + e.bob) * 0.08, 0.42 + 0.3 * (1 - e.alt));   // 天上：半透明的風
+          else {
+            const n = e.hp / (e.max || d.hp) > 0.5 ? 2 : 3, flap = Math.sin(now * 9 + e.bob) * 0.2;
+            for (let k = 0; k < n; k++) for (const sgn of [-1, 1]) this.drawGlyph('羽', wing, px + sgn * T * (1.0 + k * 0.62), py - lift - T * (0.18 + k * 0.14) + Math.sin(now * 9 + k) * 2, T * (0.8 - k * 0.1), sgn * (0.35 + flap + k * 0.12), 0.95);
+            this.drawGlyph('鳳', red ? '#8f2c20' : ink, px, py - lift, T * 1.7, 0, 1);
+          }
+          if (e.state === 'tied') this.drawGlyph('繳', G.INK.red, px + T * 0.9, py - T * 0.7, T * 0.5, 0, 0.9);
+          if (shade) { this.drawGlyph('影', '#55535c', px + T * 0.95, py + T * 0.75, T * 0.5, 0, 0.9); ctx.restore(); }
+          continue;
+        }
         if (e.type === '雕') {       // 蠱雕（v0.8.6）：灰黑的「雕」字頭上一點角；在高處盤旋時畫得高、地上一團影子，撲下來時落到地面
           const k = Math.min(1, dt * 6), want = e.mode === 'circle' ? 1 : e.mode === 'rise' ? 0.6 : 0; e.alt = e.alt === undefined ? want : e.alt + (want - e.alt) * k;
           const lift = e.alt * T * 0.55, flap = Math.sin(now * 7 + e.bob) * 0.08;
           ctx.save(); ctx.fillStyle = 'rgba(28,26,23,' + (0.12 + 0.1 * (1 - e.alt)) + ')'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.3, T * (0.5 - e.alt * 0.15), T * 0.16, 0, 0, 7); ctx.fill(); ctx.restore();
           this.drawGlyph('雕', d.ink, px, py - lift, T * 1.2, flap, 1);
+          if (e.mode === 'tied') this.drawGlyph('繳', G.INK.red, px + T * 0.7, py - T * 0.6, T * 0.45, 0, 0.9);   // 被彤弓素矰的絲纏住（v0.8.25）
           ctx.save(); ctx.strokeStyle = '#2b2d33'; ctx.lineWidth = Math.max(2, T * 0.07); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(px + T * 0.05, py - lift - T * 0.62); ctx.lineTo(px + T * 0.16, py - lift - T * 0.86); ctx.stroke(); ctx.restore();   // 頭上一隻角
           continue;
         }
@@ -440,7 +479,7 @@
         if (e.provoked > 0 && U.cheb(e.x, e.y, p.x, p.y) <= 7) { ctx.save(); ctx.fillStyle = G.INK.red; ctx.font = 'bold ' + Math.round(T * 0.42) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('怒', px + T * 0.4, py - T * 0.42); ctx.restore(); }   // 被彈弓惹惱、七格內要撲過來的
       }
       // —— 彈弓的準星：手持彈弓時，面前九格內會被打到的那隻
-      { const st = g.slingTarget && g.slingTarget();
+      { const st = (g.slingTarget && g.slingTarget()) || (g.skyTarget && g.skyTarget());   // v0.8.25：彤弓素矰也畫準星
         if (st) { const sx = ox + st.rx * T + T / 2, sy = oy + st.ry * T + T / 2; ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,0.75)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.lineDashOffset = -now * 10; ctx.beginPath(); ctx.arc(sx, sy, T * 0.62, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(sx - T * 0.8, sy); ctx.lineTo(sx - T * 0.45, sy); ctx.moveTo(sx + T * 0.45, sy); ctx.lineTo(sx + T * 0.8, sy); ctx.moveTo(sx, sy - T * 0.8); ctx.lineTo(sx, sy - T * 0.45); ctx.moveTo(sx, sy + T * 0.45); ctx.lineTo(sx, sy + T * 0.8); ctx.stroke(); ctx.restore(); } }
 
       // —— 玩家：一個「人」字
@@ -515,6 +554,10 @@
         if (f.type === 'write') {
           this.drawGlyph(f.ch, f.color, px, py, T * (1.6 - 0.6 * pr), (1 - pr) * 0.4, pr * 0.9);
           ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.6 * (1 - pr)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, T * (0.3 + 0.5 * pr), 0, 7); ctx.stroke(); ctx.restore();
+        } else if (f.type === 'shot' && f.arrow) {   // 彤弓素矰的矰（v0.8.25）：一道朱紅的線，後面拖著白絲
+          const ax = ox + f.x * T + T / 2, ay = oy + f.y * T + T / 2, qx = ox + (f.x + (f.x1 - f.x) * pr) * T + T / 2, qy = oy + (f.y + (f.y1 - f.y) * pr) * T + T / 2;
+          ctx.save(); ctx.strokeStyle = 'rgba(240,236,226,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(qx, qy); ctx.stroke();
+          const ang = Math.atan2(qy - ay, qx - ax); ctx.strokeStyle = G.INK.red; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(qx - Math.cos(ang) * T * 0.45, qy - Math.sin(ang) * T * 0.45); ctx.lineTo(qx, qy); ctx.stroke(); ctx.restore();
         } else if (f.type === 'shot') {          // 彈弓的石子：一顆小黑點飛過去
           const qx = ox + (f.x + (f.x1 - f.x) * pr) * T + T / 2, qy = oy + (f.y + (f.y1 - f.y) * pr) * T + T / 2 - Math.sin(pr * Math.PI) * T * 0.3;
           ctx.save(); ctx.fillStyle = G.INK.black; ctx.beginPath(); ctx.arc(qx, qy, T * 0.09, 0, 7); ctx.fill(); ctx.restore();
@@ -631,6 +674,8 @@
         else if (e.type === '豨') { m.fillStyle = '#5a3e2b'; m.fillRect(i * px - 2, j * px - 2, px * 2 + 4, px * 2 + 4); }
         else if (e.type === '修蛇') { if (!e.under) { m.fillStyle = '#2c3b2a'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); } }
         else if (e.type === '雕') { m.fillStyle = '#4a4f5c'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
+        else if (e.type === '畢') { m.fillStyle = '#24766b'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
+        else if (e.type === '大風') { m.fillStyle = '#5b6b7a'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
         else if (e.type === '朱雀') { m.fillStyle = '#c23b22'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
         else if (e.type === '玄武') { m.fillStyle = '#1c1a17'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
         else if (e.type === '豹' || e.type === '狼' || e.type === '蛇') { m.fillStyle = '#8a2a1a'; m.fillRect(i * px, j * px, px + 1, px + 1); }
@@ -667,7 +712,7 @@
         this.mapKey = key; this.mapAt = performance.now();
         const b = this.mapBase.getContext('2d'), step = px >= 1 ? 1 : px >= 0.5 ? 2 : px >= 0.25 ? 4 : 8, glyphs = px >= MAP_GLYPH_PX;   // 放得夠大就寫字，跟走在島上看到的一樣
         b.fillStyle = '#efe5cf'; b.fillRect(0, 0, S, S); b.globalAlpha = 0.9;
-        if (glyphs) { b.textAlign = 'center'; b.textBaseline = 'middle'; b.font = Math.round(px * 0.82) + 'px ' + FONT; }
+        if (glyphs) { b.textAlign = 'center'; b.textBaseline = 'middle'; b.font = Math.round(px * 0.9) + 'px ' + FONT; }
         for (const [k, bits] of w.explored) {
           const [cx, cy] = U.unkey(k), bx = cx * CHK, by = cy * CHK;
           if (bx + CHK < ox || by + CHK < oy || bx > ox + N || by > oy + N) continue;
@@ -718,6 +763,10 @@
       if (p.home) { m.fillStyle = '#9a6b45'; m.beginPath(); m.arc(X(p.home.x + 0.5), Y(p.home.y + 0.5), Math.min(8, Math.max(2.5, px * 1.2)), 0, 7); m.fill(); }
       m.font = F(4, 13); m.fillStyle = '#1c1a17'; m.fillText('人', X(p.x + 0.5), Y(p.y + 0.5));
       m.fillStyle = '#b4392a'; m.beginPath(); m.arc(X(p.x + 0.5) + Math.min(9, Math.max(4, px * 0.8)), Y(p.y + 0.5) + Math.min(9, Math.max(4, px * 0.8)), Math.min(5, Math.max(2, px * 0.6)), 0, 7); m.fill();
+      if (zm > 1 && N <= MAP_MIN_N) {   // 放到最大：圓外蓋一層紙，只看得見方圓三十格（v0.8.25 使用者定）
+        const r = MAP_VIEW_R * px; this.mapView.circle = MAP_VIEW_R; m.save(); m.beginPath(); m.rect(0, 0, S, S); m.arc(S / 2, S / 2, r, 0, Math.PI * 2, true); m.fillStyle = 'rgba(239,229,207,0.94)'; m.fill('evenodd');
+        m.strokeStyle = 'rgba(74,66,56,0.55)'; m.lineWidth = 1.5; m.beginPath(); m.arc(S / 2, S / 2, r, 0, Math.PI * 2); m.stroke(); m.restore();
+      }
       // 北、比例
       m.font = F(3.5, 14); m.fillStyle = '#4a4238'; m.fillText('北', S - 22, 20);
       m.strokeStyle = '#4a4238'; m.lineWidth = 1.5; m.beginPath(); m.moveTo(S - 22, 32); m.lineTo(S - 22, 52); m.stroke();
