@@ -1141,7 +1141,7 @@ const result = await page.evaluate(async () => {
     ok('the help opened from the pause panel is on top of it', g.userPaused && !hidden('help') && top() === 'help', top());
     document.getElementById('help').classList.add('hidden'); g.togglePause(); }
   // ============ 拆人造的東西先問一聲；烤肉烤蛇回血 ============
-  calm();
+  calm(); g.ents.list = g.ents.list.filter(e => e.tame || U.cheb(e.x, e.y, p.x, p.y) > 12);   // v0.8.25：先把附近的獸請走，免得剛好有隻虎站在面前，E 成了打虎（測試曾因此連錯十幾項）
   { face(0, 1); w.set(T().x, T().y, '燈'); unarm(); g.action = null; const lampAt = T();
     g.keys.add('KeyE'); g.pressGather();
     ok('E on a placed lamp asks first: popup up, world paused, no gather started, held E dropped', !hidden('takeask') && g.paused && !!g.takeAsk && !g.action && !g.keys.has('KeyE') && document.getElementById('takeask-text').textContent.indexOf('燈') >= 0);
