@@ -48,7 +48,7 @@ const result = await page.evaluate(async () => {
 
   try {
   g.ents.seaP = 0;   // 蜃也是：專門的海上測試自己開
-  g.ents.toothP = 0; g.ents.harpyP = 0;   // 鑿齒（v0.8.5）、蠱雕（v0.8.6）也是：專門的測試自己開
+  g.ents.toothP = 0; g.ents.harpyP = 0; g.ents.birdP = 0;   // 鑿齒（v0.8.5）、蠱雕（v0.8.6）、畢方（v0.8.25）也是：專門的測試自己開
   w.fogP = 0;   // 霧障是真隨機的，測試途中跳出彈窗會把遊戲停住；專門的霧障測試自己開
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
@@ -1822,7 +1822,7 @@ const result = await page.evaluate(async () => {
     reset();
     // 測試格（這裡把這一局暫時當成測試格；第六到八格開出來的在起始頁那段測）
     { const kb = p.bag, kt = p.tools, ktool = p.tool, kk = p.testKit; p.bag = []; p.tools = []; p.tool = -1; p.testKit = false; g.test = true; g.testKit();
-      ok('v0.8.10 測試格: the pouches are full (32 + v0.8.14 的 30 = 62 in the bag, 14 tools), both god weapons are given, courage is ∞', g.slots() === 62 && g.toolSlots() === 14 && p.tools.some(s => s.n === '九閽鳴雷') && p.tools.some(s => s.n === '燭龍焚溟') && g.level() === 99 && !!document.getElementById('testtag'));
+      ok('v0.8.10 測試格: the pouches are full (32 + v0.8.14 的 30 = 62 in the bag, 14 tools), the god weapons are given (v0.8.25: all three), courage is ∞', g.slots() === 62 && g.toolSlots() === 14 && p.tools.some(s => s.n === '九閽鳴雷') && p.tools.some(s => s.n === '燭龍焚溟') && p.tools.some(s => s.n === '彤弓素矰') && p.testKit === 2 && g.level() === 99 && !!document.getElementById('testtag'));
       g.addItem('木', 3); g.addItem('木', 2); const wd = p.bag.filter(s => s.n === '木'); g.removeItem('木', 5);
       ok('v0.8.10 測試格: what you gather is ∞ (one stack) and using it takes none', g.count('木') === Infinity && wd.length === 1 && wd[0].inf && g.canAdd('木', 999));
       g.barSig = ''; g.buildBag(); ok('v0.8.10 測試格: the bag shows ∞', /∞/.test(document.getElementById('bagbar').textContent));
@@ -2066,7 +2066,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.8: a 惜字亭 now stands near your birthplace, on plain ground, with all eight cells around it walkable', !!pv && w.get(pv.x, pv.y) === '亭' && U.cheb(pv.x, pv.y, sp.x, sp.y) >= 3 && U.cheb(pv.x, pv.y, sp.x, sp.y) <= 12 && [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].every(([dx, dy]) => DB[w.get(pv.x + dx, pv.y + dy)].walk > 0), pv);
     ok('v0.8.8: the 魔物誌 card for 玄武 opens', p.codex && p.codex['玄武'] >= 1);
     g.talkPick(0); const jt = document.getElementById('talk-row').textContent, offs = [...document.querySelectorAll('#talk-row button')].filter(b => b.disabled).length;
-    ok('v0.8.8: 取經 offers the 封豨卷 and (v0.8.16) the 修蛇卷; 大風 not written yet', /封豨卷/.test(jt) && /修蛇卷/.test(jt) && /大風卷（還沒寫成）/.test(jt) && offs === 1, jt);
+    ok('v0.8.8: 取經 offers the 封豨卷, (v0.8.16) the 修蛇卷 and (v0.8.25) the 大風卷, none of them shut', /封豨卷/.test(jt) && /修蛇卷/.test(jt) && /大風卷/.test(jt) && !/還沒寫成/.test(jt) && offs === 0, jt);
     g.talkPick(0); const pk = document.getElementById('talk-row').textContent, pkt = document.getElementById('talk-text').textContent;
     ok('v0.8.10: then 玄武 asks how strong a shade — 六成 (1500 on normal) or 九成 (2300); the real one has 2500', /六成的豨影/.test(pk) && /九成的豨影/.test(pk) && /1500/.test(pkt) && /2300/.test(pkt) && /2500/.test(pkt), pkt);
     g.talkPick(0); const sh = () => E.list.find(o => o.shade === '豨影');
@@ -2486,9 +2486,10 @@ const result = await page.evaluate(async () => {
       p.ship.skulls = [];
       // 7、8、9：各拿一件神兵
       const tk = p.tools; p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; g.addItem('九閽鳴雷', 1); g.addItem('燭龍焚溟', 1);
-      await press('Digit7', 20); const k7 = g.activeTool() && g.activeTool().n; await press('Digit8', 20); const k8 = g.activeTool() && g.activeTool().n; await press('Digit9', 20);
-      ok('v0.8.19: 7 takes out 九閽鳴雷, 8 燭龍焚溟; 9 says the third is not made yet', k7 === '九閽鳴雷' && k8 === '燭龍焚溟' && /第三件/.test(g.msgText), [k7, k8, g.msgText]);
-      p.tools = tk; p.tool = -1; g.removeItem('九閽鳴雷', 9); g.removeItem('燭龍焚溟', 9);
+      await press('Digit7', 20); const k7 = g.activeTool() && g.activeTool().n; await press('Digit8', 20); const k8 = g.activeTool() && g.activeTool().n; await press('Digit9', 20); const m9 = g.msgText;
+      g.addItem('彤弓素矰', 1); await press('Digit9', 20); const k9 = g.activeTool() && g.activeTool().n;
+      ok('v0.8.19: 7 takes out 九閽鳴雷, 8 燭龍焚溟; v0.8.25: 9 takes out 彤弓素矰 (and says so when you have none)', k7 === '九閽鳴雷' && k8 === '燭龍焚溟' && /沒有「彤弓素矰」/.test(m9) && k9 === '彤弓素矰', [k7, k8, m9, k9]);
+      p.tools = tk; p.tool = -1; g.removeItem('九閽鳴雷', 9); g.removeItem('燭龍焚溟', 9); g.removeItem('彤弓素矰', 9);
       // 走位：打完一下，退開或橫挪
       const rnd0 = Math.random; Math.random = () => 0.1;
       const sh = g.ents.add('蜃', p.x, p.y - 4, { moveT: 0, atk: 1, fogT: 999 }); const shipC = g.shipCells(); sh.y = sh.ry = Math.min(...shipC.map(c => c[1])) - 1; sh.x = sh.rx = shipC[0][0];
@@ -3007,22 +3008,108 @@ const result = await page.evaluate(async () => {
   // ============ v0.8.24：大地圖放大縮小；龍淵十五到二十格那一圈的小礁 ============
   { const cv = document.getElementById('bigmap'); g.mapZoom = 0; g.toggleMap(); await sleep(60); const v1 = Object.assign({}, g.renderer.mapView), lab1 = document.getElementById('map-zoom').textContent;
     await press('Equal', 20); await sleep(30); const v2 = Object.assign({}, g.renderer.mapView);
-    ok('v0.8.24: the big map zooms — + doubles it around you (×1 is everything you have walked)', v1.zoom === 1 && lab1 === '全圖' && v2.zoom === 2 && v2.N === Math.max(24, Math.round(v1.fitN / 2)) && Math.abs(v2.ox + v2.N / 2 - p.x) <= 1 && Math.abs(v2.oy + v2.N / 2 - p.y) <= 1 && document.getElementById('map-zoom').textContent === '×2', [v1.N, v2.N, v2.ox, p.x]);
+    ok('v0.8.24: the big map zooms — + doubles it around you (×1 is everything you have walked)', v1.zoom === 1 && lab1 === '全圖' && v2.zoom === 2 && v2.N === Math.max(60, Math.round(v1.fitN / 2)) && Math.abs(v2.ox + v2.N / 2 - p.x) <= 1 && Math.abs(v2.oy + v2.N / 2 - p.y) <= 1 && document.getElementById('map-zoom').textContent === '×2', [v1.N, v2.N, v2.ox, p.x]);
     for (let i = 0; i < 14; i++) cv.dispatchEvent(new WheelEvent('wheel', { deltaY: -100, bubbles: true, cancelable: true }));
     const v3 = Object.assign({}, g.renderer.mapView);
-    ok('v0.8.24: the wheel zooms too, halving the range each step down to 24 tiles across, however far you have walked; close up it writes the glyphs', v3.N === 24 && v3.zoom === Math.pow(2, g.mapZoom) && g.mapZoom === Math.ceil(Math.log2(v1.fitN / 24)) && v3.px >= 12 && document.getElementById('map-in').disabled && document.getElementById('map-zoom').textContent === '×' + v3.zoom, [v1.fitN, g.mapZoom, v3.N, v3.px]);
+    ok('v0.8.24: the wheel zooms too, halving the range each step, however far you have walked; v0.8.25: all the way in you see only the round thirty tiles about you (paper over the rest), written in glyphs', v3.N === 60 && v3.circle === 30 && !v2.circle && v3.zoom === Math.pow(2, g.mapZoom) && g.mapZoom === Math.ceil(Math.log2(v1.fitN / 60)) && v3.px >= 10 && document.getElementById('map-in').disabled && document.getElementById('map-zoom').textContent === '×' + v3.zoom, [v1.fitN, g.mapZoom, v3.N, v3.px, v3.circle]);
     const ox0 = g.renderer.mapView.ox; await press('ArrowRight', 20); const ox1 = g.renderer.mapView.ox; const px0 = p.x;
     ok('v0.8.24: zoomed in, the arrow keys move the map (not you)', ox1 - ox0 === Math.round(v3.N / 6) && p.x === px0, [ox0, ox1]);
     for (let i = 0; i < 14; i++) await press('Minus', 10); const v4 = g.renderer.mapView;
     ok('v0.8.24: − all the way back is the whole map again', v4.zoom === 1 && v4.N === v1.N && v4.ox === v1.ox && document.getElementById('map-out').disabled, [v4.N, v1.N]);
     g.toggleMap(); }
   { const zl = G.zones(g.seed).find(z => z.id === '青龍'), rs = G.reefs(g.seed), all = rs.flat(), T = (x, y) => G.baseTile(x, y, g.seed);
-    ok('v0.8.24: 龍淵 has one to five small reefs, four to ten tiles each, all fifteen to twenty tiles from its heart, which stays deep water', rs.length >= 1 && rs.length <= 5 && rs.every(c => c.length >= 4 && c.length <= 10) && all.every(([x, y]) => { const d = Math.hypot(x - zl.x, y - zl.y); return d >= 15 && d <= 20 && G.DB[T(x, y)].kind !== 'water'; }) && T(zl.x, zl.y) === '淼' && T(zl.x + 10, zl.y) === '淼', rs.map(c => c.length));
+    const gap = rs.every((c, i) => rs.every((o, j) => j <= i || c.every(([x, y]) => o.every(([u, v]) => Math.max(Math.abs(x - u), Math.abs(y - v)) > 5))));
+    ok('v0.8.24: 龍淵 has small reefs, four to ten tiles each, all fifteen to twenty tiles from its heart, which stays deep water; v0.8.25: two to five of them, five tiles of water apart at least', rs.length >= 2 && rs.length <= 5 && gap && rs.every(c => c.length >= 4 && c.length <= 10) && all.every(([x, y]) => { const d = Math.hypot(x - zl.x, y - zl.y); return d >= 15 && d <= 20 && G.DB[T(x, y)].kind !== 'water'; }) && T(zl.x, zl.y) === '淼' && T(zl.x + 10, zl.y) === '淼', rs.map(c => c.length));
     const keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy, sailing: p.sailing, ship: p.ship, swimming: p.swimming }, c0 = rs[0][0], nb = rs[0].find(([x, y]) => Math.abs(x - c0[0]) + Math.abs(y - c0[1]) === 1);
     p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = nb[0]; p.y = p.ry = nb[1]; g.ents.px = p.x; g.ents.py = p.y; p.fx = c0[0] - nb[0]; p.fy = c0[1] - nb[1]; g.ents.list = g.ents.list.filter(e => !(e.x === c0[0] && e.y === c0[1]));
     g.addItem('灶', 1); hold('灶'); g.pressPlace(); const placed = w.get(c0[0], c0[1]) === '灶';
     ok('v0.8.24: …and on a reef you can set down a 灶 (the first tile of each reef is sand)', T(c0[0], c0[1]) === '沙' && placed, [T(c0[0], c0[1]), w.get(c0[0], c0[1]), g.msgText]);
     w.set(c0[0], c0[1], '沙'); g.removeItem('灶', 9); Object.assign(p, keep); p.rx = p.x; p.ry = p.y; g.ents.px = p.x; g.ents.py = p.y; }
+
+  // ============ v0.8.25：存檔寫不進去要說一聲 ============
+  { const toasts = () => [...document.querySelectorAll('#toasts .toast b')].filter(b => b.textContent === '存檔沒存進去').length, n0 = toasts(), real = Storage.prototype.setItem;
+    Storage.prototype.setItem = function () { throw new DOMException('full', 'QuotaExceededError'); };
+    let r1, r2; try { g.saveBad = 0; r1 = g.save(); r2 = g.save(); } finally { Storage.prototype.setItem = real; }
+    const n1 = toasts(), body = [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent).find(t => t.indexOf('存檔沒存進去') === 0) || '';
+    const r3 = g.save();
+    ok('v0.8.25: when the browser will not take the save, a note says so once (space full: delete unused slots), not on every autosave; the next good save clears it', r1 === false && r2 === false && n1 - n0 === 1 && /空間滿了/.test(body) && r3 === true && g.saveBad === 0, [r1, r2, n1 - n0, body.slice(0, 40), r3, g.saveBad]); }
+
+  // ============ v0.8.25：畢方、對空神兵彤弓素矰、大風（大魔王）與大風卷、窒與亂 ============
+  { const E = g.ents, DB = G.DB, keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, cour0 = p.cour, tk = p.tools, tl = p.tool, hpm = p.hpMax;
+    const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
+    const clear = (cx, cy, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) w.set(cx + i, cy + j, '土'); };
+    E.list = E.list.filter(e => e.tame); g.paused = true;
+    // —— 畢方
+    const fire = G.isles(g.seed).find(i => i.kind === '火'), land = fire && g.nearestTile(fire.cx, fire.cy, (x, y) => { const d = DB[w.get(x, y)]; return d.walk > 0 && d.kind !== 'water' && !d.bog && !G.zoneAt(x, y, g.seed); }, 60);
+    if (land) put(land[0], land[1]); const onFire = g.fireIsle(); put(keep.x, keep.y); const atHome = g.fireIsle();
+    ok('v0.8.25: 畢方 comes only on a 火島 (on land), not at home', !!land && onFire && !atHome, [fire && fire.name, onFire, atHome]);
+    clear(p.x, p.y, 6); p.hpMax = Math.max(p.hpMax, 100); p.hp = p.hpMax;
+    const bd = E.add('畢', p.x + 3, p.y, { moveT: 99, cryT: 99 });
+    ok('v0.8.25: 畢方 has 600 at base, by difficulty like the other mini bosses (800 on 一般)', DB['畢'].hp === 600 && bd.max === g.bigHp(600) && (g.diff.key !== 'normal' || bd.max === 800), [bd.max]);
+    g.fires = []; const b0 = [bd.x, bd.y]; E.birdHop(bd, g, p, false, false);
+    ok('v0.8.25: it hops two at a time, and where it lands a 訛火 starts', U.cheb(bd.x, bd.y, b0[0], b0[1]) === 2 && g.fires.some(f => f.x === bd.x && f.y === bd.y), [b0, [bd.x, bd.y], g.fires]);
+    p.hp = 50; g.fires = [{ x: p.x, y: p.y, t: 7 }]; g.fireTick(1); const burnt = U.r4(50 - p.hp); g.fireTick(7);
+    ok('v0.8.25: standing in 訛火 burns 3 a breath (灼, not lessened); it dies out after seven', burnt === 3 && g.fires.length === 0, [burnt, g.fires.length]);
+    g.fireMarks = []; g.fires = []; g.birdCry(bd); const mk = g.fireMarks.length, mine = g.fireMarks.some(m => m.x === p.x && m.y === p.y); g.fireTick(1.05);
+    ok('v0.8.25: its cry rings three cells about you (yours too); a breath later they burn', mk === 3 && mine && g.fires.length === 3 && g.fireMarks.length === 0, [mk, mine, g.fires.length]);
+    g.miniSig = null; g.miniBars(); const mb = document.getElementById('minibars').textContent;
+    ok('v0.8.25: it gets a mini-boss bar of its own', /畢方/.test(mb), mb);
+    p.hp = p.hpMax; g.removeItem('畢方羽', 99); g.kill(bd); const fe = g.count('畢方羽');
+    ok('v0.8.25: slain, it leaves one or two 畢方羽 and its fires go out', (fe === 1 || fe === 2) && g.fires.length === 0 && p.codex['畢方'] >= 1, [fe, g.fires.length]);
+    g.removeItem('畢方羽', 99);
+    // —— 彤弓素矰
+    const rc = G.RECIPES.find(r => r.out === '彤弓素矰');
+    ok('v0.8.25: the sky god weapon 彤弓素矰 is a 神兵 recipe — 畢方羽 6, 鎢鋼 3, 竹 6, 麻布 3, at 卅一重', !!rc && rc.cat === '神兵' && rc.need['畢方羽'] === 6 && rc.need['鎢鋼'] === 3 && rc.need['竹'] === 6 && rc.need['麻布'] === 3 && rc.level === 31, rc && rc.need);
+    p.cour = 99999; g.courSig = ''; p.tools = [{ n: '彤弓素矰', c: 1, dur: 199 }]; p.tool = 0; p.fx = 1; p.fy = 0;
+    const full = U.r4(g.godDmg('彤弓素矰') * g.dmgMult());
+    const hp1 = E.add('雕', p.x + 6, p.y, { mode: 'circle', moveT: 99, diveT: 99, cryT: 99 }); p.atkT = 0; const tg = g.skyTarget(), h0 = hp1.hp; g.pressGather(); const dSky = U.r4(h0 - hp1.hp);
+    ok('v0.8.25: E with 彤弓素矰 shoots the 蠱雕 circling six away — full 120 (by difficulty) — and the silk ties it down (繳)', tg === hp1 && Math.abs(dSky - full) < 0.01 && hp1.mode === 'tied' && hp1.tiedT === 2.5 && !!E.at(hp1.x, hp1.y), [dSky, full, hp1.mode]);
+    hp1.mode = 'circle'; hp1.tiedT = 0; p.atkT = 0; g.pressGather();
+    ok('v0.8.25: the same one cannot be tied again for ten breaths', hp1.mode === 'circle' && hp1.tieCD > 0, [hp1.mode, hp1.tieCD]);
+    E.remove(hp1); const tg2 = E.add('虎', p.x + 4, p.y, { moveT: 99, calm: 99 }); p.atkT = 0; const t0 = tg2.hp; g.pressGather(); const dGround = U.r4(t0 - tg2.hp);
+    ok('v0.8.25: on a beast on the ground it does only a tenth (the user: a bow would be turned on land and sea)', Math.abs(dGround - U.r4(full * 0.1)) < 0.01, [dGround, full]);
+    E.remove(tg2); p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; p.tool = 0;
+    const hx = E.add('雕', p.x + 1, p.y, { mode: 'dive', moveT: 99, cryT: 99 }); p.atkT = 0; const hh = hx.hp; g.pressGather(); const dH = U.r4(hh - hx.hp);
+    ok('v0.8.25: 九閽鳴雷 now does half to what flies (蠱雕), as 燭龍焚溟 does', Math.abs(dH - U.r4(g.godDmg('九閽鳴雷') * g.dmgMult() * 0.5)) < 0.01, [dH]); E.remove(hx);
+    // —— 大風
+    const z = g.bossZone('大風'), kW = g.windK();
+    ok('v0.8.25: 陸海比 — the sea share of 青丘 (as first generated) cuts 大風 by up to 14%', kW >= 0.86 && kW < 1, kW);
+    put(z.x, z.y); clear(z.x, z.y, 8); p.inBoss = p.inBoss || {}; p.inBoss['大風'] = true; p.hp = p.hpMax; p.sta = p.staMax; p.lockT = 0; p.guardT = 0;
+    g.startFight('大風', 'jing'); const wd = g.bossEnt();
+    ok('v0.8.25: in 青丘 the fight with 大風 starts; it is up in the sky; its life is 1600 by difficulty × 加成 × 陸海比', !!wd && wd.type === '大風' && wd.state === 'sky' && Math.abs(wd.max - U.r4(g.bigHp(1600) * g.buffK() * kW)) < 0.01, [wd && wd.max, kW]);
+    Object.assign(wd, { x: p.x + 1, y: p.y, rx: p.x + 1, ry: p.y, moveT: 99, diveCD: 99, whirlCD: 99, galeCD: 99, sandCD: 99 });
+    ok('v0.8.25: up in the sky it cannot be struck by hand nor by the 3-cell god weapons, even right overhead', !E.at(p.x + 1, p.y) && E.rectDist(wd, p.x, p.y) === Infinity && !E.beastAt(p.x + 1, p.y));
+    p.tools = [{ n: '彤弓素矰', c: 1, dur: 199 }]; p.tool = 0; wd.x = wd.rx = p.x + 6; p.atkT = 0; const w0 = wd.hp; g.pressGather();
+    ok('v0.8.25: 彤弓素矰 hits it in the sky in full and ties it down (繳) — then it can be struck by hand', Math.abs(w0 - wd.hp - full) < 0.01 && wd.state === 'tied' && E.at(wd.x, wd.y) === wd, [w0 - wd.hp, wd.state]);
+    wd.state = 'perch'; wd.claws = 0; wd.x = wd.rx = p.x + 1; p.hp = p.hpMax; p.fearT = 0; p.chokeT = 0;
+    g.windClaw(wd); const c1 = p.chokeT, f1 = p.fearT; g.windClaw(wd); const f2 = p.fearT; g.windClaw(wd); const f3 = p.fearT;
+    ok('v0.8.25: 入木三分 — each claw chokes you (窒, 4 breaths); the second adds 懼 1.5, the third deep 懼 3', c1 === 4 && !f1 && f2 === 1.5 && f3 === 3 && wd.claws === 3, [c1, f1, f2, f3]);
+    p.sta = 50; const san0 = p.san; g.chokeTick(1); const dSta = U.r4(50 - p.sta);
+    g.addItem('果', 1); p.sel = p.bag.findIndex(s2 => s2.n === '果'); const fr0 = g.count('果'); g.useItem(); const ate = g.count('果') !== fr0, eatMsg = g.msgText;
+    ok('v0.8.25: 窒 — 力 drains 3 a breath (by difficulty; 朱雀 lessens it), 愜意 half that; you cannot eat while choked', Math.abs(dSta - U.r4(3 * g.kindMult('窒') * g.buffK() * kW)) < 0.01 && p.san < san0 && !ate && /咽不下/.test(eatMsg), [dSta, eatMsg]);
+    g.removeItem('果', 9); p.chokeT = 0; p.chokePer = 0; p.fearT = 0; p.sta = p.staMax; p.hp = p.hpMax;
+    const pz = [p.x, p.y]; g.windWhirl(wd, { x: p.x - 1, y: p.y, t: 0 });
+    ok('v0.8.25: 扶搖 — standing in the whirl you are thrown away and dizzy (亂, 2.5)', U.cheb(p.x, p.y, pz[0], pz[1]) >= 2 && p.confuseT === 2.5, [pz, [p.x, p.y], p.confuseT]);
+    const bx0 = p.x, by0 = p.y; g.keys.clear(); g.keys.add('KeyW'); p.moveT = 0; g.handleMove(0.016); g.keys.clear();
+    ok('v0.8.25: 亂 — the arrow keys are turned 90°: W goes east', p.x === bx0 + 1 && p.y === by0, [[bx0, by0], [p.x, p.y]]);
+    p.confuseT = 0; p.moveT = 0; p.rx = p.x; p.ry = p.y; clear(p.x, p.y, 6);
+    const gx = p.x, gy = p.y; w.set(gx + 3, gy, '磚'); w.set(gx + 4, gy + 1, '木'); p.hp = p.hpMax; const hpG = p.hp;
+    g.windGale(wd, { x: gx - 2, y: gy, dx: 1, dy: 0 }, E.galeCells({ x: gx - 2, y: gy, dx: 1, dy: 0 }));
+    ok('v0.8.25: 摧屋拔木 — the gale blows a brick into 墟, uproots a tree, strikes you and pushes you two along', w.get(gx + 3, gy) === '墟' && w.get(gx + 4, gy + 1) === '土' && p.hp < hpG && p.x === gx + 2 && p.y === gy, [w.get(gx + 3, gy), w.get(gx + 4, gy + 1), [p.x - gx, p.y - gy]]);
+    p.hp = p.hpMax; const hpS = p.hp; g.windSand(wd, [[p.x, p.y]]); const sandHit = p.hp < hpS; p.hp = p.hpMax; const rn = g.roofedNow; g.roofedNow = () => true; g.windSand(wd, [[p.x, p.y]]); const sandRoof = p.hp === p.hpMax; g.roofedNow = rn;
+    ok('v0.8.25: 飛沙走石 — a stone on your cell strikes you; a roof keeps it off', sandHit && sandRoof, [sandHit, sandRoof]);
+    const f = p.fight; E.remove(wd); f.x = gx + 5; f.y = gy - 3; g.bossTick(0.01); const wd2 = g.bossEnt();
+    ok('v0.8.25: gone from the field (as after loading a save), it comes back up in the sky where it was', !!wd2 && wd2.state === 'sky' && wd2.x === gx + 5 && wd2.y === gy - 3, wd2 && [wd2.x - gx, wd2.y - gy, wd2.state]);
+    const tro = Object.assign({}, p.trophies || {}), feats = (p.feats || []).length; wd2.hp = 1; p.atkT = 0; g.kill(wd2); g.courSig = ''; g.updateHUD();
+    ok('v0.8.25: slain, 大風 gives 風羽 and lights 鳳翎 on the soul ring; with its scroll the bead is red', !!(p.bosses || {})['大風'] && p.trophies['大風'].n === '風羽' && document.getElementById('soulring').classList.contains('z') && g.beadOf('大風') === 'won' && !p.fight, [p.trophies['大風'], g.beadOf('大風')]);
+    delete p.bosses['大風']; p.trophies = tro; p.feats.length = feats; if (p.codex) delete p.codex['大風']; p.scrolls = (p.scrolls || []).filter(x => x.id !== '大風');
+    // —— 大風卷
+    const xz = g.turtleZone; put(xz.x, xz.y + 2); clear(xz.x, xz.y + 2, 3); p.trial = null; p.jingFor = null;
+    g.startTrial('大風', 0.6); const sd = E.list.find(o => o.shade === '風影');
+    ok('v0.8.25: 玄武\'s 大風卷 — a 風影 (60%) comes up in the sky over 玄洲, 6–12 from you', !!sd && sd.type === '大風' && sd.state === 'sky' && Math.hypot(sd.x - xz.x, sd.y - xz.y) <= xz.r && U.cheb(sd.x, sd.y, p.x, p.y) >= 6 && sd.max === g.bigHp(1600 * 0.6 * g.trialK()), sd && [sd.max, sd.state]);
+    g.endTrial(); p.trialTries = {};
+    g.paused = false; p.tools = tk; p.tool = tl; p.cour = cour0; g.courSig = ''; p.hpMax = hpm; p.hp = p.hpMax; p.chokeT = 0; p.confuseT = 0; p.fearT = 0; g.fires = []; g.fireMarks = [];
+    put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; E.list = E.list.filter(e => e.tame); }
 
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 

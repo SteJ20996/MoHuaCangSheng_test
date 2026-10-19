@@ -15,7 +15,7 @@
   const DAWN = 0.25, DUSK = 0.75, TWILIGHT = 0.06;
   const SHICHEN = '子丑寅卯辰巳午未申酉戌亥';
   const DIRS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-  const MAP_MIN_N = 24;   // 大地圖放大（v0.8.24 使用者要的）：每放大一檔範圍減半，最近看到二十四格見方（跟 render.js 的一樣）
+  const MAP_MIN_N = 60;   // 大地圖放大（v0.8.24 使用者要的）：每放大一檔範圍減半；v0.8.25 起最近看到方圓三十格（跟 render.js 的一樣）
   const SHIP_KEYS = { Digit1: [-1, 0], Digit2: [0, -1], Digit3: [0, 1], Digit4: [1, 0] };   // v0.8.17 使用者定：在船上 1 左 2 上 3 下 4 右開船（WASD 是人在船上走）
   const N8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
   const N4 = [[0, -1], [-1, 0], [1, 0], [0, 1]];
@@ -30,7 +30,13 @@
   // bossHp：小魔王、大魔王、共工與影子的命（v0.8.10 使用者定：簡單 ×1.12、一般 ×1.25、困難 ×1.45，四捨五入到百）；godDmg：神兵的傷害（×1.03／1.04／1.05）
   // bossT：大魔王的時限（v0.8.10 使用者定，單位息）：走出地界連續 away、或在外累積 sum 沒回來算認輸；一場從按「進去」起最多 cap（都是五日、八日、二十日）
   // 九閽鳴雷：卅一重方可造、可掄；三格內諸獸同受其傷；隨身則膽氣二日一減、下限廿五重
-  const HAMMER = '九閽鳴雷', HAMMER_LEVEL = 31, HAMMER_RANGE = 3, GODS = ['九閽鳴雷', '燭龍焚溟'];   // 神兵隨身的減益看難度 DIFF.*.god（v0.4.13 前固定二日一減、下限廿五重、只看九閽鳴雷）
+  const HAMMER = '九閽鳴雷', HAMMER_LEVEL = 31, HAMMER_RANGE = 3, GODS = ['九閽鳴雷', '燭龍焚溟', '彤弓素矰'];
+  // 對空神兵（v0.8.25）：彤弓素矰，面前 BOW_RANGE 格內一隻；天上的全傷，陸上海中的只有 BOW_GROUND（使用者說過弓箭會拿去打陸海、不平衡）；
+  // 射中天上的，矰尾的絲纏住牠 BOW_TIE 息（繳），落在地上近得了身，同一隻 BOW_TIE_GAP 息內纏不了第二回。九閽鳴雷打天上的也減半（v0.8.25，使用者早先定的方向）
+  const BOW = '彤弓素矰', BOW_RANGE = 10, BOW_GROUND = 0.1, BOW_TIE = 2.5, BOW_TIE_GAP = 10;
+  // 畢方的訛火（v0.8.25）：落腳的地方燒 FIRE_T 息，踩上去每息灼 FIRE_BURN；一聲鳴，你身邊 FIRE_RAIN_N 處先冒圈、FIRE_MARK_T 息後燒起來
+  const FIRE_T = 7, FIRE_BURN = 3, FIRE_MARK_T = 1, FIRE_RAIN_N = 3;
+  const WIND_SEA_CUT = 0.14;   // 大風的陸海比（設計稿〈六〉）：照開島時的原始地形，青丘地界裡海佔幾成，就減幾成的 14%（命與傷害）   // 神兵隨身的減益看難度 DIFF.*.god（v0.4.13 前固定二日一減、下限廿五重、只看九閽鳴雷）
   const TAME_CHANCE = [0.35, 0.25, 0.10], EAGLE_FEED = 40, TURTLE_PEACE_DAYS = 5;   // 馴鷹的機率看已經跟著幾隻；餵魚回力；龜卜吉兆幾日無魄
   // 膽氣：第 n 重升到 n+1 重要 20×(1+0.1n)² 點：20、24.2、28.8、33.8、39.2……八重共 300，十重 437，卅一重 4371
   const LEVEL_UNIT = 20;
@@ -64,7 +70,7 @@
   const SNUFF_TIME = 8, HAT_GHOST_BURN = 3, ROOM_DREAD = 0.5, ROOM_DREAD_R = 8, GHOST_FAST_NIGHT = 20, GHOST_FAST_MAX = 2;
   // 彈弓（v0.5.2）：九格內、面前五十度、一下六（再乘攻擊倍率）、間隔 0.8 息、一顆石子；被打的獸惱 PROVOKE_TIME 息；站在台上越得過磚
   // 台：撲上來的獸撞在台邊，掉命上限的 PLATFORM_RECOIL、慢 PLATFORM_SLOW 息
-  const SLING_RANGE = 9, SLING_DMG = 6, SLING_CD = 0.8, SLING_PREY = '鹿虎豹狼蛇蛛蟾鷹龜蜃豬牛齒雕豨', PROVOKE_TIME = 20, PLATFORM_RECOIL = 0.1, PLATFORM_SLOW = 5;
+  const SLING_RANGE = 9, SLING_DMG = 6, SLING_CD = 0.8, SLING_PREY = '鹿虎豹狼蛇蛛蟾鷹龜蜃豬牛齒雕豨畢', PROVOKE_TIME = 20, PLATFORM_RECOIL = 0.1, PLATFORM_SLOW = 5;
   const SAN_REST = 0.1, CONTENT_AT = 90;   // 飽、暖、力都在九成以上：愜意不掉，反而每息回 0.1×倍率（v0.5.1）
   const CRUSH_PEBBLES = 2, STONE_TOOLS = ['石刀', '石鎬', '石鋤', '石劍', '石斧'];   // 舊石器磨回石子（v0.6.4）
   const FARM_KINDS = '鎬鋤斧';
@@ -119,14 +125,14 @@
     { id: '蜃', ch: '蜃', ink: '#b4392a', name: '蜃', group: '小魔王', seen: (p) => !!(p.codex && p.codex['蜃']), from: '《史記·天官書》：「海旁蜃氣象樓臺。」', note: ['海上的大蜃，吐氣成霧，霧裡見樓臺。', '撞船；船頭的獸首骨鎮得住牠。', '斃之得蜃殘體，九塊在鼎裡熬成蜃珠。'], where: '行船時從深海浮上來', hint: '海上起霧的時候。' },
     { id: '鑿齒', ch: '齒', ink: '#6b4a2f', name: '鑿齒', group: '小魔王', seen: seenIt('齒'), from: '〈海外南經〉：「羿與鑿齒戰於壽華之野……羿持弓矢，鑿齒持盾。」', note: ['齒長如鑿，手裡一面盾；命六百五十（照難度加到七百至九百），一撞二十一。', '面朝哪邊盾就在哪邊：正面三格打上去只有一成傷。牠一息多才轉一回身，繞到身側背後打。', '斃之得鑿齒殘體一或二塊，九塊加鐵三、鎢鋼一，在鼎裡鑄成虎符。'], where: '西邊的外島（島心在本島以西三百格外）', hint: '西邊的島上有鑿石頭的聲音，那不是人。' },
     { id: '蠱雕', ch: '雕', ink: '#4a4f5c', name: '蠱雕', group: '小魔王', seen: seenIt('雕'), from: '〈南山經〉：「其狀如雕而有角，其音如嬰兒之音，是食人。」', note: ['像雕，頭上有角；命五百二十（照難度加到六百至八百）。', '啼聲像嬰兒，聽了心裡發慌（心：愜意掉，懼得一息多出不了手）。', '從天上撲下來抓人（力十六），抓完又飛回高處；撲下來貼著你時才打得到，天上只有彈弓。斃之得蠱雕殘體，九塊加精煤一、火蝕一煉成朱羽。'], where: '南邊的海上與外島上空（本島以南三百格外）', hint: '南海上，有嬰兒在哭。' },
-    { id: '畢方', ch: '畢', ink: '#24766b', name: '畢方', group: '小魔王', seen: seenIt('畢方'), from: '〈西山經〉：「其狀如鶴，一足，赤文青質而白喙……見則其邑有訛火。」', note: ['像鶴，一隻腳，青底朱紋。', '落腳的地方就起火。', '牠的羽毛是對空神兵的料。'], where: '火島', hint: '火島上的火，有時不是熔岩燒的。' },
+    { id: '畢方', ch: '畢', ink: '#24766b', name: '畢方', group: '小魔王', seen: seenIt('畢'), from: '〈西山經〉：「其狀如鶴，一足，赤文青質而白喙……見則其邑有訛火。」', note: ['像鶴，一隻腳，青底朱紋；一跳兩格，命六百（照難度加到七百至九百），貼著啄一下十四。', '落腳的地方就起訛火，踩上去灼傷（每息三，七息後熄）；隔一陣一聲鳴，你身邊三處先冒圈，一息後燒起來。', '斃之得畢方羽一或二根：畢方羽六、鎢鋼三、竹六、麻布三，膽氣卅一重造得出對空神兵彤弓素矰。'], where: '火島', hint: '火島上的火，有時不是熔岩燒的。' },
     { id: '青龍', ch: '龍', ink: '#24766b', name: '東海青龍', group: '神獸', seen: seenIt('青龍'), from: '《禮記·曲禮上》：「行，前朱鳥而後玄武，左青龍而右白虎。」', note: ['四象之東，盤在東海。', '要一顆蜃珠才肯教。', '教的是水性：船自己回命，落了水撐得久、苦頭減半。'], where: '龍淵，本島往東約六百格的深海', hint: '洞裡留下的那片青鱗，指著東方。' },
     { id: '白虎', ch: '虎', ink: '#7f8ea3', name: '西方白虎', group: '神獸', seen: seenIt('白虎'), from: '《禮記·曲禮上》：「左青龍而右白虎。」', note: ['四象之西，伏在虎嶺島心。', '認的是虎符；沒帶虎符走到六格內，牠一聲嘯，地跟著抖（震）。', '教的是抗震：從地上傳來的震少四分之一；魂環的虎魄上多一顆十字星。'], where: '西方的虎嶺', hint: '西邊有一聲嘯，地跟著抖。' },
     { id: '朱雀', ch: '雀', ink: '#c0392b', name: '南方朱雀', group: '神獸', seen: seenIt('朱雀'), from: '《禮記·曲禮上》：「前朱鳥而後玄武。」朱鳥就是朱雀。', note: ['四象之南，棲在丹穴。', '認的是朱羽；沒帶朱羽，牠就飛開，總離人五格以上。', '教的是氣順：窒與心的傷害少四分之一；魂環的鳳翎上多一顆十字星。'], where: '南方的丹穴', hint: '南邊的火裡，有一團不燙人的紅。' },
     { id: '玄武', ch: '龜', ink: '#1c1a17', name: '北方玄武', group: '神獸', seen: seenIt('玄武'), from: '《禮記·曲禮上》：「前朱鳥而後玄武。」', note: ['四象之北，龜與蛇。', '不收信物，要你去取經，四次。', '知道這張紙為什麼歪。'], where: '北海的玄洲', hint: '北海上的洲，島心有一塊石頭很久沒動。' },
     { id: '修蛇', ch: '蛇', ink: '#2c3b2a', name: '修蛇', group: '大魔王', seen: seenIt('修蛇'), from: '《淮南子·本經訓》：「斷修蛇於洞庭。」', note: ['一個蛇頭，後面拖著六個尾；命二千四（照難度加到二千七至三千五）。打尾只吃四分之三，牠命剩一半以下只剩四分之一。', '潛蹤：潛下去打不到；冒泡的地方，一息半後牠浮上來撞船。長蛇纏舟：船四息動不了，纏著時打頭多吃五成。', '吞象：面前三格寬、四格長一口（溺），岸上離水兩格也搆得到；命剩一半起吐毒涎。方舟進洞庭命上限降到三分之二，一場最多三艘船。'], where: '東極的洞庭', hint: '東極那片大水裡，有東西在纏船。' },
     { id: '封豨', ch: '豨', ink: '#5a3e2b', name: '封豨', group: '大魔王', seen: (p) => p.creatures.indexOf('豨') >= 0 || !!(p.codex && p.codex['封豨']), from: '《淮南子·本經訓》：「禽封豨於桑林。」', note: ['二乘二的大豬，命二千（照難度加到二千二至二千九），頭上一圈鬃，越惱鬃越多（三、五、六個，剩三成全紅）。', '豕突：蓄一息多、直衝十格（力四十）；拱地：震一圈圈傳開（震二十二，棧與船上不受）；貼著撞（力二十）。台擋不住牠：牠拱得動台。', '命剩六成去吃桑回命，吃的時候打牠就吃不成；剩一半起叫野豬（群豕）。'], where: '西極的桑林（地界方圓一百格）', hint: '西極的桑林裡，地在抖。' },
-    { id: '大風', ch: '風', ink: '#5b6b7a', name: '大風', group: '大魔王', seen: seenIt('大風'), from: '《淮南子·本經訓》：「繳大風於青丘之澤。」', note: ['在天上是風，撲下來是鳥。', '爪子入木三分：鎖喉、心慌、深懼，一層疊一層。', '吹得垮屋子。'], where: '南方的青丘之澤', hint: '南邊的沼澤上，屋頂一片片掀起來。' },
+    { id: '大風', ch: '風', ink: '#5b6b7a', name: '大風', group: '大魔王', seen: seenIt('大風'), from: '《淮南子·本經訓》：「繳大風於青丘之澤。」', note: ['在天上是風，撲下來是鳥；命一千六（照難度加到一千八至二千三），在天上只有彈弓與彤弓素矰打得到，撲下來貼著你那一下才近得了身。', '入木三分：一抓一分——鎖喉（窒）、再加懼、深懼；扶搖把人拋出去、轉暈（亂）。', '摧屋拔木：一陣狂風吹垮屋子、拔起樹；命剩一半起飛沙走石。青丘海多，牠就弱一點（陸海比，最多少一成四）。'], where: '南方的青丘之澤（地界方圓一百格）', hint: '南邊的沼澤上，屋頂一片片掀起來。' },
     { id: '共工', ch: '共', ink: '#b4392a', name: '共工', group: '終極', seen: seenIt('共工'), from: '《淮南子·天文訓》：「怒而觸不周之山，天柱折，地維絕。」', note: ['人面蛇身，朱髮。三副樣子：入地如水、扛柱吸人、壓天亂心。', '古書各記一段，誰因誰果說不準；這張紙上，玄武說紙是他撞歪的。', '凡鐵傷不了他。'], where: '西北的不周山', hint: '紙往西北翹起來了。' }
   ];
   const CODEX_GROUPS = ['小魔王', '神獸', '大魔王', '終極'];
@@ -153,7 +159,8 @@
   // 送回地界外。走出地界不算認輸：魔王回窩養傷，戰事還掛著（難度照樣鎖著）。斃了大魔王得戰利品（BOSSES[].trophy，不佔囊，帶給玄武看）
   // v0.8.10 使用者定：一場挑戰從按「進去」起算，認輸才散（走出地界還掛著）；時限見 DIFF.*.bossT，到了照認輸罰（判負）。v0.8.12 使用者定：死了這一場就結束（不算同一場）
   const BOSSES = { '封豨': { zone: '封豨', glyph: '豨', r: 100, cour: 200, place: '桑林', feat: '禽封豨於桑林', line: '「禽封豨於桑林。」（《淮南子·本經訓》）', guard: 'bai', noPlatform: true, trophy: '豨牙', trophyUnit: '枚', trophyText: '封豨的一枚獠牙，比人的手臂還長。', meat: ['肉', 8], enter: '地在抖，林子深處有東西在刨土。' },
-    '修蛇': { zone: '修蛇', glyph: '修蛇', r: 120, cour: 200, place: '洞庭', feat: '斷修蛇於洞庭', line: '「斷修蛇於洞庭。」（《淮南子·本經訓》）', guard: 'azure', water: true, trophy: '修蛇骨', trophyUnit: '節', trophyText: '修蛇的一節脊骨，比船槳還長。', meat: ['蛇肉', 8], enter: '湖面一下子靜了，水底下有一長條影子在動。' } };   // v0.8.16 修蛇：只在水裡；water 的魔王在水裡生、方舟進來命上限降到三分之二、一場最多三艘船
+    '修蛇': { zone: '修蛇', glyph: '修蛇', r: 120, cour: 200, place: '洞庭', feat: '斷修蛇於洞庭', line: '「斷修蛇於洞庭。」（《淮南子·本經訓》）', guard: 'azure', water: true, trophy: '修蛇骨', trophyUnit: '節', trophyText: '修蛇的一節脊骨，比船槳還長。', meat: ['蛇肉', 8], enter: '湖面一下子靜了，水底下有一長條影子在動。' },
+    '大風': { zone: '大風', glyph: '大風', r: 100, cour: 200, place: '青丘', feat: '繳大風於青丘之澤', line: '「繳大風於青丘之澤。」（《淮南子·本經訓》）', guard: 'zhu', sky: true, trophy: '風羽', trophyUnit: '根', trophyText: '大風的一根翎羽，比人還高，拿在手裡自己會動。', meat: ['肉', 8], enter: '澤上的草一齊倒向一邊，天上有一團影子在轉。' } };   // v0.8.25 大風：在天上，sky 的魔王在天上生、只有彈弓與對空神兵打得到天上的牠   // v0.8.16 修蛇：只在水裡；water 的魔王在水裡生、方舟進來命上限降到三分之二、一場最多三艘船
   const SNAKE_SHIPS = 3, ARK_CAP = 2 / 3;   // v0.8.16 使用者定：洞庭這一場最多用三艘船；方舟進了修蛇的地界，命上限降到三分之二（孤帆不變）
   // v0.8.21 使用者定：每一回沒拿這一隻的經就闖（沒經、拿錯經），牠與剩下的大魔王都加 BUFF_STEP（兩成，照最初的數值加，斃了就永久留著，死了或認輸取消這一層）；
   // 沒經照樣斃得了、得戰利品與魂環，那顆珠打黑叉；v0.8.22 使用者定：拿錯經也斃得了，斃了的那顆打黑叉，手上那一卷的紅圈不變。
@@ -162,7 +169,7 @@
   // 四顆珠照魔王排（BEADS：封豨、大風、修蛇、共工）；魂環是斃大魔王的戰利品（RING：修蛇龍魂、封豨虎魄、大風鳳翎）
   const BOSS_EXIT = 6, BUFF_STEP = 0.2, TRIAL_STEP = 0.25, TRIAL_TRIES = 3, TRIAL_TRIES_BOSS = 10, SURRENDER_KEEP = 0.7, GOD_WEAR = 0.2, GUARD = { easy: { lock: 3, guard: 10 }, normal: { lock: 1.5, guard: 6 } }, GUARD_REGEN = 4, SOLO_BUFF = [0, 6, 15, 30];
   const GUARD_NAMES = { azure: ['青龍', '龍'], bai: ['白虎', '虎'], zhu: ['朱雀', '雀'] };
-  const ZERO_MS = 5000, MINI_TYPES = '蜃齒雕', MINI_BAR_R = 20;   // v0.8.21 使用者定：斃了命條歸零停五秒；小魔王（蜃、鑿齒、蠱雕）各自一條命條，二十格內的才列
+  const ZERO_MS = 5000, MINI_TYPES = '蜃齒雕畢', MINI_BAR_R = 20;   // v0.8.21 使用者定：斃了命條歸零停五秒；小魔王（蜃、鑿齒、蠱雕）各自一條命條，二十格內的才列
   const GONG_ABSENT = 1.2, BEADS = ['封豨', '大風', '修蛇', '共工'], RING = { '修蛇': ['q', '龍魂', '青龍', 'azure'], '大風': ['z', '鳳翎', '朱雀', 'zhu'], '封豨': ['b', '虎魄', '白虎', 'bai'] };   // v0.8.21 使用者定   // 修蛇是青龍、封豨是白虎、大風是朱雀（v0.8.9：同一屬性的才護駕）
   // v0.8.8 玄武取經（設計稿〈五〉）：玄武伏在玄洲島心，兩格內按 E 取經。四顆珠照順序用：斃了幾隻大魔王就輪到第幾顆；斃之前取過這一卷是朱紅，
   // 沒取就打叉，將來的玄武偶多一重（p.puppet）。取經是一場試煉：照你要去打的那隻，玄武吐一個墨寫的影子（命與傷人照真身打折，v0.8.10 起見下；招式照真身），
@@ -181,9 +188,15 @@
     '長蛇纏舟：貼著船就纏上來，船四息動不了、每息掉八。纏著時頭露在外面，打頭多吃五成。',
     '吞象：頭抬起來，面前畫出一條三格寬、四格長的紅線，一息半後咬下去（溺，三十）；岸上離水兩格內也搆得到。',
     '毒涎：命剩一半起，六格內吐一口，落地一圈三格，中了照蛇毒。',
-    '打尾只吃四分之三；命剩一半以下，打尾只剩四分之一——打頭。方舟進了洞庭，命上限降到三分之二；一場最多用三艘船。'] } };
+    '打尾只吃四分之三；命剩一半以下，打尾只剩四分之一——打頭。方舟進了洞庭，命上限降到三分之二；一場最多用三艘船。'] },
+    '大風': { scroll: '大風卷', shade: '風影', glyph: '大風', sky: true, lines: [   // v0.8.25：風影在玄洲的天上
+    '在天上：繞著你六到十格盤旋，近身的、九閽鳴雷與燭龍焚溟都搆不到，只有彈弓與彤弓素矰打得到。彤弓素矰射中，絲纏住牠兩息半（繳），落在地上，這時近得了身。',
+    '俯衝：隔七到十息撲下來抓一下（力），抓完貼著你停一息多——那是近身打牠的時候。入木三分：一抓一分。一分鎖喉（窒：力與愜意一直掉，力光了掉命，窒著不能吃也不能睡），二分再加懼，三分深懼；十四息不再抓就從頭算。朱雀教的氣順少四分之一。',
+    '扶搖：你腳下先捲起一團旋風（三乘三），一息多後把人拋出三格、轉得暈頭（亂：方向鍵轉九十度，兩息半）。看見腳下起旋，就走開。',
+    '摧屋拔木：朝你吹一陣狂風，九格長、三格寬，先畫出風路，一息後吹到：人造的磚門窗墟吹垮、樹連根拔起，人在風裡挨一下、被推開兩格，坐在船上就打船。躲進屋裡，牠撲不下來，改吹屋子，吹得快一倍。',
+    '命剩一半起，飛沙走石：你身邊三格內落五顆石，先畫出落點，一息內走開；屋頂擋得住。'] } };
   const SHARD_KINDS = ['蜃殘體', '鑿齒殘體', '蠱雕殘體'], BURN_SHARDS = 9, BURN_TUNG = 2;   // 惜字亭：九塊殘體換兩塊鎢鋼（v0.8.9 使用者定）
-  const JING_LATER = { '大風': '大風卷' }, JING_SEA = 26, JING_EXIT = 6, SHADE_K = [0.6, 0.9], TRIAL_LOCK = 15, JING_COUR = 60, WISH_COUR = 20, PAVILION_R = [3, 12], WISH_TEXT = '「這張紙上的字，一個也不讓它化掉。」';
+  const JING_LATER = {}, JING_SEA = 26, JING_EXIT = 6, SHADE_K = [0.6, 0.9], TRIAL_LOCK = 15, JING_COUR = 60, WISH_COUR = 20, PAVILION_R = [3, 12], WISH_TEXT = '「這張紙上的字，一個也不讓它化掉。」';
   const NTH = '一二三四';
   const HARPY_SOUTH = 300, HARPY_CRY = { easy: 3, normal: 5, hard: 7 }, HARPY_FEAR = { easy: 1.5, normal: 2.5, hard: 4 }, FLINT_P = 1 / 50;   // v0.8.9 使用者定：啼 3／5／7、懼 1.5／2.5／4 息
   const TOKENS = {
@@ -253,9 +266,9 @@
     }
 
     // ---------- 測試格（v0.8.10 使用者定） ----------
-    testKit() {          // 一上來錦囊用滿（囊三十二格加測試格的三十格＝六十二格、具欄十四格），送神兵一次（第三件對空神兵還沒做）；角上掛「測試服」
+    testKit() {          // 一上來錦囊用滿（囊三十二格加測試格的三十格＝六十二格、具欄十四格），送神兵一次；角上掛「測試服」
       const p = this.player; p.pouches = MAX_POUCHES;
-      if (!p.testKit) { p.testKit = true; for (const n of GODS) if (!p.tools.some(s => s.n === n) && !p.bag.some(s => s.n === n)) this.addItem(n, 1); }
+      if (p.testKit !== 2) { p.testKit = 2; for (const n of GODS) if (!p.tools.some(s => s.n === n) && !p.bag.some(s => s.n === n)) this.addItem(n, 1); }   // v0.8.25：第三件彤弓素矰做出來了，舊的測試格也補一件（p.testKit 記成 2）
       this.fillTest();
       if (!$('testtag')) { const el = document.createElement('div'); el.id = 'testtag'; el.textContent = (SERVER.name || '測試服') + ' · 第' + SLOT_NAMES[this.slot] + '格'; el.title = '測試格：不會死、膽氣無窮、採到的東西無數個、做的都是滿級。'; document.body.appendChild(el); }
     }
@@ -609,6 +622,7 @@
       // 手裡的光會燒
       const hs = this.held(), hit = hs && ITEMS[hs.n];
       if (p.fearT > 0) p.fearT = Math.max(0, p.fearT - dt);   // 懼（v0.8.6）：出不了手
+      if (p.confuseT > 0) { p.confuseT = Math.max(0, p.confuseT - dt); if (!p.confuseT) this.message('頭不暈了，方向回來了。'); }   // 亂（v0.8.25）：方向鍵轉九十度
       if (p.snuffT > 0) { p.snuffT = Math.max(0, p.snuffT - dt); if (!p.snuffT && hit && hit.light) this.message('手裡的「' + hs.n + '」又點著了。'); }
       if (dark > 0.5 && hit && hit.light && hit.life && !(p.snuffT > 0)) {
         p.burn[hs.n] = (p.burn[hs.n] || 0) + dt;
@@ -654,6 +668,8 @@
         if (!p.warned.dread) { p.warned.dread = true; this.toast('屋外有魄', '屋裡沒燈，心裡發毛，愜意慢慢掉。屋裡點一盞燈（三格內），魄就近不了。', 7000); }
       }
       if (unlit && this.ents.ghostNear(p.x, p.y, 4)) { p.san = Math.max(0, p.san - this.diff.ghostSan * dt); p.sta = Math.max(0, p.sta - 2 * dt * drain); if (!p.warned.drain) { p.warned.drain = true; this.toast('魄近身', '心裡發涼，手腳發軟。點亮火把或蠟燭。'); } }
+      this.chokeTick(dt);   // 窒（v0.8.25）：鎖喉，力與愜意掉，力光了照力盡掉命
+      this.fireTick(dt);    // 畢方的訛火（v0.8.25）
       // 毒
       if (p.poisonT > 0) { p.poisonT -= dt; if (p.poisonBy) this.bossPoison(p.poisonPer * dt); else p.hp = Math.max(0, p.hp - p.poisonPer * dt); if (p.poisonT <= 0) { p.poisonPer = 0; p.poisonBy = null; this.message('毒勁過了。'); } }
       p.hurtT = Math.max(0, p.hurtT - dt); p.atkT = Math.max(0, p.atkT - dt);
@@ -1006,6 +1022,13 @@
     bossEnt() { const f = this.player.fight; return f ? this.ents.list.find(o => o.type === BOSSES[f.id].glyph && !o.shade) || null : null; }
     bossGlyph(t) { return Object.values(BOSSES).some(b => b.glyph === t); }   // 這個字是不是大魔王（封豨、修蛇……）
     seaFolk(o) { return SEA_FOLK.indexOf(o.type) >= 0 || o.type === '修蛇'; }   // 海中之物：燭龍焚溟全傷、九閽鳴雷減半（v0.8.16 修蛇也算）
+    skyFolk(o) { return o.type === '雕' || o.type === '大風' || (o.type === '鷹' && !o.tame); }   // 天上之物（v0.8.25）：彤弓素矰全傷，九閽鳴雷、燭龍焚溟減半
+    windK() {            // 大風的陸海比（設計稿〈六〉，v0.8.25）：照開島時的原始地形（底稿），青丘地界裡海佔幾成，大風的命與傷害就少幾成的 14%
+      if (this.windKv !== undefined) return this.windKv;
+      const z = this.bossZone('大風'), r = BOSSES['大風'].r; let sea = 0, all = 0;
+      if (z) for (let dy = -r; dy <= r; dy += 3) for (let dx = -r; dx <= r; dx += 3) { if (dx * dx + dy * dy > r * r) continue; all++; if (DB[G.baseTile(z.x + dx, z.y + dy, this.seed)].kind === 'water') sea++; }
+      return (this.windKv = U.r4(1 - WIND_SEA_CUT * (all ? sea / all : 0)));
+    }
     snakeGround(x, y) { const p = this.player; if ((p.bosses || {})['修蛇']) return false; const z = this.bossZone('修蛇'); return !!z && Math.hypot(x - z.x, y - z.y) <= BOSSES['修蛇'].r; }   // 還沒斃的修蛇的地界
     fightShipOk(s) { const f = this.player.fight; return !f || f.id !== '修蛇' || f.away || (s && s.fid === f.no) || (f.ships || 0) < SNAKE_SHIPS; }   // 洞庭這一場還用得了這艘船嗎（v0.8.16：一場最多三艘）
     fightShip(s) { const f = this.player.fight; if (!f || f.id !== '修蛇' || f.away || !s || s.fid === f.no) return true; if ((f.ships || 0) >= SNAKE_SHIPS) return false; f.ships = (f.ships || 0) + 1; s.fid = f.no; return true; }
@@ -1136,6 +1159,7 @@
         + '<li>這一場從按「進去」起，最多 ' + T.cap + ' 息（約 ' + Math.round(T.cap / DAY) + ' 日）要分出勝負，不然判負，照認輸罰。</li><li>要散只能認輸（暫停面板「認輸」）：膽氣減三成，神兵耐久掉兩成（照當下的耐久算）。</li>'
         + '<li>死在牠手上，膽氣只減四成，這一場就算結束（時限下一場重算），沒取經的加成也一併取消；牠回' + b.place + '養好傷。</li>'
         + (b.noPlatform ? '<li>牠拱得動台：站在台上照樣挨震、挨撞。</li>' : '')
+        + (b.sky ? '<li>牠在天上時，近身的與九閽鳴雷、燭龍焚溟都搆不到，只有彈弓與彤弓素矰打得到（彤弓素矰射中，絲纏住牠兩息半，落在地上）；撲下來抓你那一下、貼著停的那一息多，才近得了身。入木三分會鎖喉（窒）、加懼；扶搖把人拋出去轉暈（亂）。躲進屋裡牠撲不下來，就改吹屋子。陸海比：青丘的地界裡海佔 ' + Math.round((1 - this.windK()) / WIND_SEA_CUT * 100) + '%，牠的命與傷害少 ' + Math.round((1 - this.windK()) * 1000) / 10 + '%。</li>' : '')
         + (b.water ? '<li>牠只在水裡，船上、礁上、岸上都打得到你：吞象搆得到岸上離水兩格，毒涎打六格。方舟進了這片地界，命上限降到三分之二（孤帆不變）；這一場最多用 ' + SNAKE_SHIPS + ' 艘船。打尾只吃四分之三，牠命剩一半以下只剩四分之一。</li>' : '')
         + '<li>' + (g2 ? '命只剩一點時鎖住 ' + g2.lock + ' 息（一場一次）；' + (gd ? '鎖完' + gn + '來護駕 ' + g2.guard + ' 息，可靠了神獸就不算獨力。' : '只有' + gn + '會來護駕，你還沒求教過牠。') : '困難：不鎖血，也沒有神獸護駕。') + '</li>'
         + '<li>斃了牠得' + b.trophy + '與' + (RING[id] ? RING[id][1] : '魂環') + '（魂環上那一分亮起來）；難度、加成、獨力與否都記進成就。</li>' + warn + '</ul>';
@@ -1166,6 +1190,11 @@
     }
     spawnBoss(f) {       // 魔王在窩裡（或讀檔時存著的地方）現身；命上限照加成算
       const z = this.bossZone(f.id), E = this.ents, glyph = BOSSES[f.id].glyph, max = U.r4(this.bigHp(DB[glyph].hp) * this.buffK());   // v0.8.10：照難度加、四捨五入到百，再乘加成
+      if (BOSSES[f.id].sky) {   // 大風（v0.8.25）：在青丘島心的天上（或讀檔時存著的地方）；命上限再照陸海比打折
+        const ok = (x, y) => E.canStand(glyph, x, y, true) && !(x === this.player.x && y === this.player.y), mw = U.r4(max * this.windK());
+        const at = (f.x !== undefined && ok(f.x, f.y)) ? [f.x, f.y] : this.nearestTile(z.x, z.y, ok, 30) || [z.x, z.y];
+        return E.add(glyph, at[0], at[1], Object.assign(E.windFresh(), { hp: Math.min(mw, f.hp || mw), max: mw, den: { x: z.x, y: z.y } }));
+      }
       if (BOSSES[f.id].water) {   // 修蛇（v0.8.16）：在洞庭的湖心（或讀檔時存著的地方）浮上來
         const ok = (x, y) => E.canStand(glyph, x, y, true) && !E.at(x, y) && !(x === this.player.x && y === this.player.y);
         const at = (f.x !== undefined && ok(f.x, f.y)) ? [f.x, f.y] : this.nearestTile(z.x, z.y, ok, 40) || [z.x, z.y];
@@ -1177,7 +1206,7 @@
     bossHit(e, dmg, kind, move) {   // 魔王打到人：護駕中打不到、鎖血中打不到；會打死人的那一下，簡單一般改成鎖血
       const p = this.player, shade = e && e.shade, f = shade ? null : p.fight, name = shade || BOSSES[f ? f.id : '封豨'].zone; if (p.dead) return 0;
       if (shade) dmg = U.r4(dmg * this.shadeK(e));   // 玄武的墨影（v0.8.8）：傷人照真身打折（v0.8.10 起六成、九成），不吃大魔王的加成、吃黑叉的加成（v0.8.21）；打不死人（hurt() 裡）
-      else dmg = U.r4(dmg * this.buffK());       // 沒取經闖地界的加成（v0.8.9）
+      else dmg = U.r4(dmg * this.buffK() * (e && e.type === '大風' ? this.windK() : 1));       // 沒取經闖地界的加成（v0.8.9）；大風再照陸海比（v0.8.25）
       const bd = e && Object.values(BOSSES).find(o => o.glyph === e.type), noPlat = !!(bd && bd.noPlatform);   // 封豨拱得動台（v0.8.9 使用者定：台不管用；墨影也一樣）
       if (f && p.guardT > 0) { this.fx.push({ type: 'float', x: p.x, y: p.y, text: '擋', color: G.INK.azure, t: 0, dur: 0.6 }); this.message(f.guardBy + '擋下了' + name + '的' + move + '。'); return 0; }
       if (f && p.lockT > 0) return 0;
@@ -1260,7 +1289,7 @@
     bossShip(e, dmg, move) {   // 魔王打到船：照難度與加成（墨影照它的成數）；護駕、鎖血時打不到
       const p = this.player, s = p.ship; if (!p.sailing || !s) return 0;
       const name = this.beastName(e); if (this.bossBlocked(e)) { this.fx.push({ type: 'float', x: p.x, y: p.y, text: '擋', color: G.INK.azure, t: 0, dur: 0.6 }); return 0; }
-      const d = U.r4(dmg * (e.shade ? this.shadeK(e) : this.buffK()) * this.diff.taken); this.shipLoss(s, d); this.renderer.shake = 0.6; SFX.beast('修蛇');
+      const d = U.r4(dmg * (e.shade ? this.shadeK(e) : this.buffK() * (e.type === '大風' ? this.windK() : 1)) * this.diff.taken); this.shipLoss(s, d); this.renderer.shake = 0.6; SFX.beast(e.type);
       this.fx.push({ type: 'float', x: p.x, y: p.y, text: '船 −' + this.shown('ship', d), color: G.INK.red, t: 0, dur: 0.9 });
       if (s.hp <= 0) { this.message(name + move + '，船碎了！'); this.wreck(); return d; }
       this.message(name + move + '！' + s.kind + '的命 ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s)) + '。'); return d;
@@ -1294,6 +1323,79 @@
       if (p.trial && p.hp - d < 1) { this.trialSave(); return; }
       if (f && g2 && !f.locked && p.hp - d < 1) { p.hp = 1; f.locked = true; p.lockT = g2.lock; p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; this.toast('命懸一線', '毒發，命只剩一點——鎖住了 ' + g2.lock + ' 息，毒也解了。', 6000); return; }
       p.hp = Math.max(0, U.r4(p.hp - d)); p.lastHit = { kind: '毒', by: by.name, big: true, t: this.world.time };
+    }
+    // ---------- 大風的招式（v0.8.25）：實體在 entities.js 的 windAct()／windTimers()，打到人、船、屋子在這裡結算 ----------
+    roofedNow() { const p = this.player; return !!DB[this.world.get(p.x, p.y)].shelter || this.indoors(); }   // 頭上有屋頂（地標屋舍或磚圍得住）
+    windDive(e) { SFX.beast('大風'); this.message(this.beastName(e) + '收起翅膀撲下來了——貼到你身邊那一下，是近身打牠的時候。'); }
+    windRoofed(e) { this.message('你躲在屋裡，' + this.beastName(e) + '撲不下來，在屋頂上打轉——牠要吹屋子了（摧屋拔木）。'); }
+    windFree(e) { this.message(this.beastName(e) + '掙開了矰上的絲，又飛回天上。'); }
+    windClaw(e) {        // 入木三分：一抓一分。一分鎖喉（窒）、二分再加懼、三分深懼；十四息不再抓就從頭算
+      const W = Entities.WIND, p = this.player; e.claws = Math.min(3, (e.claws || 0) + 1); e.clawT = W.clawKeep;
+      const d = this.bossHit(e, W.claw, '力', '撲下來一抓'); if (!d || p.dead) return;
+      const n = e.claws, ch = this.bossChoke(e, W.choke, W.chokePer);
+      if (n >= 2 && !this.test) p.fearT = Math.max(p.fearT || 0, W.fear[n - 1]);
+      this.fx.push({ type: 'float', x: p.x, y: p.y - 0.7, text: '入木' + NTH[n - 1] + '分', color: G.INK.red, t: 0, dur: 1.3 });
+      this.message('入木' + NTH[n - 1] + '分：' + (ch ? '鎖喉（窒），' + W.choke + ' 息內力與愜意一直掉、力光了掉命，吃不下也睡不著' : '爪子擦過喉頭') + (n === 2 ? '；心裡一慌（懼）' : n === 3 ? '；深懼，好一陣出不了手' : '') + '。');
+    }
+    bossChoke(e, t, per) {   // 窒（v0.8.25，設計稿〈一〉）：鎖喉——力每息掉 per、愜意掉一半，力光了照「力盡」掉命；窒著不能吃、不能睡。朱雀的氣順少四分之一
+      const p = this.player; if (p.dead || this.bossBlocked(e)) return 0;
+      const v = U.r4(per * this.kindMult('窒') * (e.shade ? this.shadeK(e) : this.buffK() * (e.type === '大風' ? this.windK() : 1)));
+      if (v <= 0) return 0;
+      p.chokeT = Math.max(p.chokeT || 0, t); p.chokePer = Math.max(p.chokePer || 0, v); p.chokeBy = { name: this.beastName(e), big: !e.shade };
+      return v;
+    }
+    chokeTick(dt) {      // 窒著：力與愜意掉；力光了掉命那一下，鎖血、護駕、試煉照管，死了算死在魔王手上
+      const p = this.player; if (!(p.chokeT > 0)) return;
+      p.chokeT = Math.max(0, p.chokeT - dt);
+      if (!this.test) {
+        const v = (p.chokePer || 0) * dt, by = p.chokeBy || {}, f = p.fight, g2 = GUARD[this.diff.key];
+        p.sta = Math.max(0, U.r4(p.sta - v)); p.san = Math.max(0, U.r4(p.san - v * 0.5));
+        if (p.sta <= 0 && by.name) {
+          p.lastHit = { kind: '窒', by: by.name, big: !!by.big, t: this.world.time };
+          const close = p.hp - 2 * dt < 1;   // 力盡每息掉命二（updateStats）
+          if (close && p.trial && !by.big) { this.trialSave(); p.chokeT = 0; }
+          else if (close && f && g2 && !f.locked && by.big) { p.hp = 1; p.sta = Math.max(p.sta, 10); f.locked = true; p.lockT = g2.lock; p.chokeT = 0; this.toast('命懸一線', '喘不上氣，命只剩一點——鎖住了 ' + g2.lock + ' 息，喉頭也鬆開了。', 6000); }
+          else if (p.lockT > 0 || p.guardT > 0 || p.trialLockT > 0) p.sta = Math.max(p.sta, 1);   // 鎖著、護駕著：窒不傷命
+        }
+      }
+      if (!p.chokeT) { p.chokePer = 0; p.chokeBy = null; this.message('喉頭鬆開了，喘得過氣。'); }
+    }
+    windWhirlWarn(e) { this.message('你腳下捲起一團旋風（扶搖）——一息多後把人拋出去，快走開！'); }
+    windWhirl(e, wh) {   // 扶搖：旋風三乘三，人在裡面就挨一下、被拋出三格、轉得暈頭（亂）；坐在船上就打船
+      const W = Entities.WIND, p = this.player; this.fx.push({ type: 'write', x: wh.x, y: wh.y, ch: '旋', color: '#5b6b7a', t: 0, dur: 0.8 });
+      if (U.cheb(p.x, p.y, wh.x, wh.y) > 1 || p.dead) { this.message('扶搖落空，旋風捲上天去了。'); return; }
+      if (p.sailing) { this.bossShip(e, W.whirl, '捲起一陣扶搖'); return; }
+      const d = this.bossHit(e, W.whirl, '力', '扶搖'); if (!d || p.dead) return;
+      let ax = Math.sign(p.x - wh.x), ay = Math.sign(p.y - wh.y); if (!ax && !ay) [ax, ay] = N8[Math.floor(Math.random() * 8)];
+      for (let k = W.throwN; k >= 1; k--) { const x = p.x + ax * k, y = p.y + ay * k; if (this.pass(x, y) && !this.ents.at(x, y) && !DB[this.world.get(x, y)].bog) { this.stopWalk(); this.jumpTo(x, y); break; } }
+      if (!this.test) p.confuseT = Math.max(p.confuseT || 0, W.dizzy);
+      this.message('扶搖！你被捲起來拋出去，轉得暈頭（亂）：方向鍵轉九十度，' + W.dizzy + ' 息。');
+    }
+    windGaleWarn(e) { SFX.beast('大風'); this.message(this.beastName(e) + '鼓起翅膀朝你這邊吹（摧屋拔木）——地上畫出的風路，一息後吹到，快閃開！'); }
+    windGale(e, gl, cells) {   // 摧屋拔木：風路上人造的磚門窗與墟吹兩下（看不見的耐久）、樹連根拔起；人在風裡挨一下、被推開兩格；坐在船上就打船
+      const W = Entities.WIND, w = this.world, p = this.player; let walls = 0, trees = 0;
+      this.renderer.shake = Math.max(this.renderer.shake, 0.35); SFX.ram();
+      for (const [x, y] of cells) {
+        const ch = w.get(x, y);
+        if (this.ents.rammable(x, y)) { for (let k = 0; k < 2; k++) { const r = w.hitWall(x, y); if (r === 'broken') { w.set(x, y, '白'); this.fx.push({ type: 'write', x, y, ch: '碎', color: G.INK.red, t: 0, dur: 0.6 }); walls++; break; } if (!r) break; } }
+        else if ('木林森竹'.indexOf(ch) >= 0 && !(w.placeTiles && w.placeTiles.has(U.key(x, y)))) { w.set(x, y, '土'); trees++; }
+      }
+      this.fx.push({ type: 'write', x: gl.x + gl.dx * 4, y: gl.y + gl.dy * 4, ch: '風', color: '#5b6b7a', t: 0, dur: 0.9 });
+      const hitMe = cells.some(([x, y]) => x === p.x && y === p.y) && !p.dead;
+      if (hitMe && p.sailing) this.bossShip(e, W.galeShip, '一陣狂風');
+      else if (hitMe && this.bossHit(e, W.gale, '力', '摧屋拔木') && !p.dead) {
+        for (let k = W.galePush; k >= 1; k--) { const x = p.x + gl.dx * k, y = p.y + gl.dy * k; if (this.pass(x, y) && !this.ents.at(x, y) && !DB[w.get(x, y)].bog) { this.stopWalk(); this.jumpTo(x, y); break; } }
+      }
+      if (walls || trees) this.message('一陣狂風（摧屋拔木）' + (walls ? '，吹垮了 ' + walls + ' 處磚門窗' : '') + (trees ? '，拔起 ' + trees + ' 棵樹' : '') + '。');
+      else if (!hitMe) this.message('一陣狂風從身邊刮過去。');
+    }
+    windSandWarn(e) { this.message('飛沙走石——地上冒出幾個圈，石頭一息內落下來，走開！'); }
+    windSand(e, cells) {   // 飛沙走石（命剩一半起）：落點上的人挨一下；屋頂擋得住
+      const W = Entities.WIND, p = this.player;
+      for (const [x, y] of cells) this.fx.push({ type: 'write', x, y, ch: '石', color: '#6b5a48', t: 0, dur: 0.5 });
+      if (p.dead || !cells.some(([x, y]) => x === p.x && y === p.y)) return;
+      if (this.roofedNow()) { this.message('石頭砸在屋頂上，沒落到你身上。'); return; }
+      this.bossHit(e, W.sand, '力', '飛沙走石');
     }
     // ---------- 玄武取經、惜字亭與許願（v0.8.8） ----------
     trialCap(id) { return id === '共工' ? TRIAL_TRIES : TRIAL_TRIES_BOSS; }   // 有黑叉時九成的影子一卷幾回（v0.8.24 使用者定：大魔王十回、共工的究極試煉三回）
@@ -1344,7 +1446,7 @@
       const tag = (id) => bs[id] ? '　已斃，練手' : p.jingFor === id ? '　拿著了，練手' : this.jingTaken(id) ? '　取過了，練手' : p.jingFor ? '　換或練手' : '';
       say(['「你先要去打誰？」' + held, xs, Object.keys(bs).length >= 3 ? '「三隻都斃了。第四卷是共工的究極試煉，還沒寫成。」' : '',
         '玄武吐一口氣，墨聚成那隻的影子，招式跟真身一樣。影子有兩種：六成（命與傷人都是真身的六成）、九成。斃了哪一種都取得到這一卷，九成的才像真身。經卷一隻只取一次，一次只拿一卷（手上有一卷時可以換，換掉的再也取不回來）；取過的、斃過的，影子照樣能打，只是練手，不給經也不給膽氣。',
-        '影子不取人命：命只剩一點時，玄武收了影子、替你鎖住命 ' + TRIAL_LOCK + ' 息，這一回不算。走出玄洲就散了，不罰。' + (ids.indexOf('修蛇') >= 0 ? '蛇影在玄洲岸邊的海上，開船去打，岸上也打得到。' : '')].filter(Boolean),
+        '影子不取人命：命只剩一點時，玄武收了影子、替你鎖住命 ' + TRIAL_LOCK + ' 息，這一回不算。走出玄洲就散了，不罰。' + (ids.indexOf('修蛇') >= 0 ? '蛇影在玄洲岸邊的海上，開船去打，岸上也打得到。' : '') + (ids.indexOf('大風') >= 0 ? '風影在玄洲的天上，只有彈弓與彤弓素矰打得到天上的牠。' : '')].filter(Boolean),
         ids.map(id => ({ label: JING[id].scroll + '（' + BOSSES[id].place + '的' + BOSSES[id].zone + '）' + tag(id) + (x ? '　九成還剩 ' + this.trialLeft(id) + ' 回' : ''), fn: () => this.pickShade(id) })).concat(later, [{ label: '先不', fn: null }]));
     }
     pickShade(id, swap) {   // 六成還是九成的影子（v0.8.10 使用者定）；v0.8.22：六成的隨你打，九成的有黑叉時一卷最多三回；影子每個黑叉加兩成五
@@ -1376,6 +1478,17 @@
         E.add(glyph, spot[0], spot[1], Object.assign(E.snakeFresh(), { hp: max, max, shade: J.shade, k, tk, den: { x: spot[0], y: spot[1] }, leash: 18 }));
         this.bossSig = null;
         this.toast(J.scroll + '（' + (give ? '' : '練手 · ') + (k < 0.9 ? '六成' : '九成') + (tk > 1 ? '，黑叉 +' + Math.round((tk - 1) * 100) + '%' : '') + '）', '玄武吐一口氣，墨流進海裡，聚成一條' + J.shade + '（' + this.dirName(spot[0] - p.x, spot[1] - p.y) + '岸邊的海上）。開船去打，岸上也打得到；離玄洲太遠（' + (z.r + JING_SEA) + ' 格外）就散了。', 9000); SFX.beast(glyph);
+        return;
+      }
+      if (J.sky) {   // 大風卷（v0.8.25）：風影在玄洲的天上，離你六到十二格現身
+        const ok = (x, y) => Math.hypot(x - z.x, y - z.y) <= z.r && U.cheb(x, y, p.x, p.y) >= 6 && U.cheb(x, y, p.x, p.y) <= 12 && E.canStand(glyph, x, y, true) && !E.at(x, y);
+        const spot = this.nearestTile(p.x, p.y, ok, 14);
+        if (!spot) { this.message('玄洲的天上施展不開。站到島心一點再來。'); return; }
+        const max = this.bigHp(DB[glyph].hp * k * tk);
+        p.trial = { id, slot: BEADS.indexOf(id), at: U.r4(this.world.time), k, tk, give, swap }; p.trialLockT = 0; tried();
+        E.add(glyph, spot[0], spot[1], Object.assign(E.windFresh(), { hp: max, max, shade: J.shade, k, tk, den: { x: z.x, y: z.y }, leash: z.r + 4 }));
+        this.bossSig = null;
+        this.toast(J.scroll + '（' + (give ? '' : '練手 · ') + (k < 0.9 ? '六成' : '九成') + (tk > 1 ? '，黑叉 +' + Math.round((tk - 1) * 100) + '%' : '') + '）', '玄武吐一口氣，墨捲上天，聚成一團' + J.shade + '（' + this.dirName(spot[0] - p.x, spot[1] - p.y) + '的天上）。牠在天上時只有彈弓與彤弓素矰打得到，撲下來那一下才近得了身。' + (give ? '斃了牠，這一卷才算取到' + (swap ? '（手上的' + JING[p.jingFor].scroll + '就散了）' : '') : '這一回只是練手，不給經') + '；走出玄洲就散了。', 9000); SFX.beast(glyph);
         return;
       }
       let spot = null;
@@ -1490,6 +1603,32 @@
       p.fearT = Math.max(p.fearT || 0, HARPY_FEAR[this.diff.key] || HARPY_FEAR.normal); SFX.beast('雕');
       this.fx.push({ type: 'float', x: e.x, y: e.y, text: '哇', color: G.INK.red, t: 0, dur: 1.1 });
       this.message('蠱雕一聲啼，像嬰兒在哭——心裡一慌（心）：愜意 −' + this.shown('san', d) + '，懼得一時出不了手。');
+    }
+    fireIsle() {         // 人在不在火島上（v0.8.25）：畢方只在這裡跳出來；四方地界與本島不算
+      const p = this.player, w = this.world; if (p.sailing || p.swimming || DB[w.get(p.x, p.y)].kind === 'water' || G.zoneAt(p.x, p.y, this.seed)) return false;
+      const isl = G.isleOf(p.x, p.y, this.seed); return !!isl && isl.kind === '火';
+    }
+    birdRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast('畢方！', this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，一隻腳跳著過來——是畢方。牠落腳的地方就起火（訛火），別踩；隔一陣一聲鳴，你身邊冒出的圈，一息後也燒起來。'); SFX.beast('畢'); }
+    falseFire(x, y) {    // 訛火（v0.8.25）：這一格燒 FIRE_T 息；水上燒不起來
+      const d = DB[this.world.get(x, y)]; if (!d || d.kind === 'water') return;
+      this.fires = this.fires || []; const f = this.fires.find(o => o.x === x && o.y === y); if (f) f.t = FIRE_T; else this.fires.push({ x, y, t: FIRE_T });
+    }
+    birdCry(e) {         // 畢方一聲鳴：你腳下與身邊共三處先冒圈，一息後燒起來
+      const p = this.player; if (p.dead || p.sailing || p.swimming) return;
+      const cells = [[p.x, p.y]];
+      for (let k = 0; k < 24 && cells.length < FIRE_RAIN_N; k++) { const x = p.x + Math.round(Math.random() * 2 - 1), y = p.y + Math.round(Math.random() * 2 - 1); if (!cells.some(([a, b]) => a === x && b === y) && DB[this.world.get(x, y)].kind !== 'water') cells.push([x, y]); }
+      this.fireMarks = (this.fireMarks || []).concat(cells.map(([x, y]) => ({ x, y, t: FIRE_MARK_T })));
+      SFX.beast('畢'); this.fx.push({ type: 'float', x: e.x, y: e.y, text: '鳴', color: G.INK.red, t: 0, dur: 1.1 });
+      this.message('畢方一聲鳴——你身邊冒出 ' + cells.length + ' 個圈，一息後燒起來（訛火），快走開！');
+    }
+    fireTick(dt) {       // 訛火：圈到時燒起來；燒著的格子踩上去灼傷（不打折），FIRE_T 息後熄
+      const p = this.player;
+      if (this.fireMarks && this.fireMarks.length) { for (const m of this.fireMarks) m.t -= dt; for (const m of this.fireMarks) if (m.t <= 0) this.falseFire(m.x, m.y); this.fireMarks = this.fireMarks.filter(m => m.t > 0); }
+      if (!this.fires || !this.fires.length) return;
+      for (const f of this.fires) f.t -= dt; this.fires = this.fires.filter(f => f.t > 0);
+      if (p.sailing || p.swimming || p.dead || !this.fires.some(f => f.x === p.x && f.y === p.y)) return;
+      this.hurt(FIRE_BURN * dt, '灼', { name: '訛火' }); p.hurtT = Math.max(p.hurtT, 1);
+      if (!p.warned.falseFire) { p.warned.falseFire = true; this.toast('訛火', '畢方落腳的地方燒起來了，站在上面灼傷，每息 −' + FIRE_BURN + '。走開就好，' + FIRE_T + ' 息後自己熄。'); }
     }
     toothRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast('鑿齒！', this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，有鑿石頭的聲音——是鑿齒。牠面朝哪邊盾就在哪邊，正面打只有一成傷；牠轉身慢，繞到身側背後再打。'); SFX.beast('齒'); }
     tigerRoar(e) {       // 白虎的嘯（v0.8.5）：沒帶虎符、還沒求教的人進了六格，一聲嘯，地跟著抖——震（站在台、棧、船上不受）
@@ -1915,7 +2054,7 @@
       p.tool = j; this.prevTool = null; this.barSig = ''; this.buildBag();
       this.message('收起「' + (cur ? cur.n : '') + '」，' + (j >= 0 ? '手持「' + prev.n + '」。' : '空手。'));
     }
-    drawGodN(i) {   // 7 九閽鳴雷、8 燭龍焚溟、9 第三件（對空神兵，還沒做）
+    drawGodN(i) {   // 7 九閽鳴雷、8 燭龍焚溟、9 彤弓素矰（對空神兵，v0.8.25）
       const name = GODS[i], cur = this.activeTool();
       if (!name) { this.message('第三件神兵（對空）還沒鑄成。'); return; }
       if (cur && cur.n === name) { this.message('手上就是「' + name + '」。P 收回。'); return; }
@@ -1974,6 +2113,7 @@
       if (p.insane && !p.ctrl) { const d = N8[Math.floor(Math.random() * 8)]; dx = d[0]; dy = d[1]; }   // 失控：亂走
       else for (const code of this.keys) { const d = DIRS[code], k = SHIP_KEYS[code]; if (d) { dx += d[0]; dy += d[1]; } if (k) { sx += k[0]; sy += k[1]; } }
       dx = U.sign(dx); dy = U.sign(dy); sx = p.sailing ? U.sign(sx) : 0; sy = p.sailing ? U.sign(sy) : 0;
+      if (p.confuseT > 0) { if (dx || dy) { const t = dx; dx = -dy; dy = t; } if (this.path || this.follow) this.stopWalk(); }   // 亂（v0.8.25，設計稿〈一〉）：方向鍵轉九十度（往上走成往右）；滑鼠點的路也走不成
       if (dx || dy || sx || sy) this.stopWalk();                       // 按了方向鍵（或開船）：滑鼠點的路不走了、也不跟了
       else if ((this.path || this.follow) && !(p.insane && !p.ctrl)) { this.followPath(); return; }
       if (sx && sy) { const k = sx + ',' + sy; if (!this.shipDiag || this.shipDiag.k !== k) this.shipDiag = { k, dir: Math.random() < 0.5 ? 'h' : 'v' }; } else this.shipDiag = null;   // v0.8.21 使用者定：兩鍵一起按斜著開，哪邊長隨機定，放開一個鍵才重抽
@@ -2107,14 +2247,15 @@
       const xw = this.ents.list.find(o => o.type === '玄武' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
       if (xw && (!e || e === xw)) { this.askTortoise(); return; }   // v0.8.8：玄武兩格內，E 是取經
       if (this.heldTool() === '鎚') {
-        const targets = this.ents.list.filter(o => ('鹿虎豹狼蛇蛛蟾蜃豬牛齒雕豨'.indexOf(o.type) >= 0 || o.type === '修蛇') && this.ents.rectDist(o, p.x, p.y) <= HAMMER_RANGE);
+        const targets = this.ents.list.filter(o => ('鹿虎豹狼蛇蛛蟾蜃豬牛齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '修蛇' || o.type === '大風') && this.ents.rectDist(o, p.x, p.y) <= HAMMER_RANGE);   // 天上的大風 rectDist 是無窮遠，搆不到
         if (targets.length || (e && e.type !== '龍')) { this.hammerStrike(targets); return; }
       }
       if (this.heldTool() === '焚') {
-        const targets = this.ents.list.filter(o => ('鹿虎豹狼蛇蛛蟾蜃龜豬牛齒雕豨'.indexOf(o.type) >= 0 || o.type === '修蛇' || (o.type === '鷹' && !o.tame)) && this.ents.rectDist(o, p.x, p.y) <= HAMMER_RANGE);
+        const targets = this.ents.list.filter(o => ('鹿虎豹狼蛇蛛蟾蜃龜豬牛齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '修蛇' || o.type === '大風' || (o.type === '鷹' && !o.tame)) && this.ents.rectDist(o, p.x, p.y) <= HAMMER_RANGE);
         if (targets.length || (e && e.type !== '龍')) { this.fireStrike(targets); return; }
       }
       if (this.heldTool() === '弓') { const st = this.slingTarget(); if (st) { this.slingShot(st); return; } }   // 彈弓：面前九格內有獸就射，沒有就照常取
+      if (this.heldTool() === '矰') { const st = this.skyTarget(); if (st) { this.bowShot(st); return; } }   // 彤弓素矰（v0.8.25）：面前十格內有獸就射，沒有就照常取
       if (e) {
         if (e.type === '龍') { this.message('你的小龍。'); return; }
         if (e.type === '魄') { this.message('魄無形，打不著；用光。'); return; }
@@ -2224,13 +2365,44 @@
       const fl = Math.hypot(p.fx, p.fy) || 1, fx = p.fx / fl, fy = p.fy / fl, high = w.get(p.x, p.y) === '台';
       let best = null, bd = Infinity;
       for (const e of this.ents.list) {
-        if ((SLING_PREY.indexOf(e.type) < 0 && e.type !== '修蛇') || e.under || e.tame || (e.fade !== undefined && e.fade < 1)) continue;   // 修蛇潛著打不到（v0.8.16）
+        if ((SLING_PREY.indexOf(e.type) < 0 && e.type !== '修蛇' && e.type !== '大風') || e.under || e.tame || (e.fade !== undefined && e.fade < 1)) continue;   // 修蛇潛著打不到（v0.8.16）；天上的大風打得到（v0.8.25）
         const dx = e.x - p.x, dy = e.y - p.y, dc = Math.max(Math.abs(dx), Math.abs(dy)); if (dc < 1 || dc > SLING_RANGE) continue;
         const dl = Math.hypot(dx, dy); if ((dx * fx + dy * fy) / dl < 0.64) continue;
-        if (!high && !this.lineClear(p.x, p.y, e.x, e.y)) continue;
+        if (!high && !this.ents.aloft(e) && !this.lineClear(p.x, p.y, e.x, e.y)) continue;
         if (dl < bd) { bd = dl; best = e; }
       }
       return best;
+    }
+    skyTarget() {        // 彤弓素矰（v0.8.25）：面前十格內最近的一隻，天上的先挑；天上的不看擋路，地上的要看得見
+      const p = this.player; if (this.heldTool() !== '矰') return null;
+      const fl = Math.hypot(p.fx, p.fy) || 1, fx = p.fx / fl, fy = p.fy / fl; let best = null, bd = Infinity;
+      for (const e of this.ents.list) {
+        if ((SLING_PREY.indexOf(e.type) < 0 && e.type !== '修蛇' && e.type !== '大風') || e.under || e.tame || (e.fade !== undefined && e.fade < 1)) continue;
+        const dx = e.x - p.x, dy = e.y - p.y, dc = Math.max(Math.abs(dx), Math.abs(dy)); if (dc < 1 || dc > BOW_RANGE) continue;
+        const dl = Math.hypot(dx, dy); if ((dx * fx + dy * fy) / dl < 0.64) continue;
+        const sky = this.skyFolk(e); if (!sky && !this.lineClear(p.x, p.y, e.x, e.y)) continue;
+        const sc = dl - (sky ? 100 : 0); if (sc < bd) { bd = sc; best = e; }
+      }
+      return best;
+    }
+    bowShot(e) {         // 天上的全傷、陸上海中的一成；射中天上的，絲纏住牠（繳）
+      const p = this.player;
+      if (this.level() < HAMMER_LEVEL) { this.message(BOW + '要膽氣卅一重才挽得開。'); SFX.fail(); return; }
+      if (p.atkT > 0 || this.afraid()) return;
+      if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
+      const sky = this.skyFolk(e), shield = this.ents.shielded(e, p.x, p.y), d = U.cheb(e.x, e.y, p.x, p.y);
+      const dmg = U.r4(this.godDmg(BOW) * this.dmgMult() * (sky ? 1 : BOW_GROUND) * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1));
+      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); SFX.write();
+      e.hp -= dmg; e.angry = true; e.angryAt = this.world.time; if (e.type === '鷹') e.angryT = 12;
+      this.fx.push({ type: 'shot', arrow: true, x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.1 + d * 0.02 });
+      this.fx.push({ type: 'float', x: e.x, y: e.y, text: '−' + this.shown('dmg', dmg, e), color: G.INK.red, t: 0, dur: 0.8 });
+      if (e.hp <= 0) { this.kill(e); return; }
+      const high = e.type === '雕' ? e.mode !== 'tied' : e.type === '大風' ? ['sky', 'rise', 'dive'].indexOf(e.state) >= 0 : false;
+      if (sky && high && !(e.tieCD > 0)) {   // 繳：矰尾的絲纏住，落到地上 BOW_TIE 息
+        e.tiedT = BOW_TIE; e.tieCD = BOW_TIE_GAP; e.moveT = 0.2; if (e.type === '雕') e.mode = 'tied'; else e.state = 'tied';
+        this.fx.push({ type: 'write', x: e.x, y: e.y, ch: '繳', color: G.INK.red, t: 0, dur: 0.7 });
+        this.message('彤弓素矰射中' + this.beastName(e) + '（還有 ' + this.shownHp(e) + '），絲纏住了牠（繳）——落在地上 ' + BOW_TIE + ' 息，近身打！');
+      } else this.message('彤弓素矰射中' + this.beastName(e) + (sky ? '' : '——不在天上，只有一成') + '（還有 ' + this.shownHp(e) + '）。' + (sky && high && e.tieCD > 0 ? '牠剛掙開絲，一時纏不住。' : ''));
     }
     lineClear(x0, y0, x1, y1) {
       const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
@@ -2253,7 +2425,7 @@
       this.message('石子打中「' + this.beastName(e) + '」' + (shield ? '的盾' : '') + '（還有 ' + this.shownHp(e) + '）。' + (!charges ? '' : d <= 7 ? '牠惱了，撲過來！' : '牠惱了，你一進七格內就撲過來。'));
     }
     platformRecoil(e) {   // 站在台上：撲上來的獸撞在台邊，掉命上限的一成、慢五息；回傳掉了多少
-      if (!e || '蜃齒雕鷹'.indexOf(e.type) >= 0 || this.bossGlyph(e.type) || this.world.get(this.player.x, this.player.y) !== '台' || !(DB[e.type] && DB[e.type].hp) || '台階'.indexOf(this.world.get(e.x, e.y)) >= 0) return 0;   // 從階、台上過來的不算撞在台邊（v0.6.8）
+      if (!e || '蜃齒雕鷹畢'.indexOf(e.type) >= 0 || this.bossGlyph(e.type) || this.world.get(this.player.x, this.player.y) !== '台' || !(DB[e.type] && DB[e.type].hp) || '台階'.indexOf(this.world.get(e.x, e.y)) >= 0) return 0;   // 從階、台上過來的不算撞在台邊（v0.6.8）
       const r = U.r4(DB[e.type].hp * PLATFORM_RECOIL), sh = this.shown('dmg', r, e); e.hp -= r; e.slowT = PLATFORM_SLOW;
       this.fx.push({ type: 'float', x: e.x, y: e.y, text: '−' + sh, color: G.INK.red, t: 0, dur: 0.8 });
       if (e.hp <= 0) this.kill(e);
@@ -2267,9 +2439,9 @@
       if (!targets.length) { this.message('三格之內，並無走獸。'); return; }
       const full = U.r4(this.godDmg(HAMMER) * this.dmgMult()), half = U.r4(this.godDmg(HAMMER) * this.dmgMult() * 0.5);
       p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); this.renderer.shake = 0.8; SFX.tiger();
-      const slain = this.godHits(targets, (o) => this.seaFolk(o) ? half : full);
+      const slain = this.godHits(targets, (o) => this.seaFolk(o) || this.skyFolk(o) ? half : full);   // v0.8.25：天上之物也減半（對空神兵做出來了）
       this.fx.push({ type: 'write', x: p.x, y: p.y, ch: '雷', color: G.INK.red, t: 0, dur: 0.5 });
-      this.message('九閽鳴雷落地：' + targets.length + ' 頭獸同受 ' + fmt(full) + ' 傷（海中之物減半，' + fmt(half) + '）' + (slain ? '，' + slain + ' 頭斃命' : '') + '。');
+      this.message('九閽鳴雷落地：' + targets.length + ' 頭獸同受 ' + fmt(full) + ' 傷（海中天上之物減半，' + fmt(half) + '）' + (slain ? '，' + slain + ' 頭斃命' : '') + '。');
     }
     // 燭龍焚溟：三格內諸獸同受灼燒；海中之物全傷，陸上天上減半
     fireStrike(targets) {
@@ -2304,7 +2476,7 @@
       if (e.shade) { this.shadeDown(e); return; }        // 玄武吐的墨影（v0.8.8）
       if (this.bossGlyph(e.type)) { this.bossDown(e); return; }   // 大魔王（v0.8.7 封豨、v0.8.16 修蛇）
       const drops = { '鹿': ['肉', 2], '虎': ['肉', 3], '豹': ['肉', 2], '狼': ['肉', 2], '蛇': ['蛇肉', 1], '蟾': [e.venom ? '毒蟾肉' : '蟾蜍肉', 1], '龜': ['龜甲', 1], '豬': ['肉', 3], '牛': ['肉', 4] }[e.type];
-      const cour = { '鹿': 3, '虎': 30, '豹': 15, '狼': 15, '蛇': 7.5, '蛛': 5, '蟾': 3, '鷹': 5, '龜': 3, '蜃': 40, '豬': 15, '牛': 10, '齒': 40, '雕': 40 }[e.type] || 2;   // v0.4.13：虎加倍、豹狼蛇一倍半；v0.6 野豬同豹、野牛十
+      const cour = { '鹿': 3, '虎': 30, '豹': 15, '狼': 15, '蛇': 7.5, '蛛': 5, '蟾': 3, '鷹': 5, '龜': 3, '蜃': 40, '豬': 15, '牛': 10, '齒': 40, '雕': 40, '畢': 40 }[e.type] || 2;   // v0.4.13：虎加倍、豹狼蛇一倍半；v0.6 野豬同豹、野牛十
       const hostile = e.type !== '鹿' && e.type !== '龜', gain = hostile ? cour * (this.isNight() ? KILL_NIGHT : KILL_DAY) : cour;   // 敵對的：白日八成、夜裡加半成；難度加成在 addCourage 裡乘，最後一次取整
       this.ents.remove(e); this.stats.kills++; const got = this.addCourage(gain, hostile ? 'kill' : 'other');
       const dropAt = drops ? this.giveNear(drops[0], drops[1]) : null; if (dropAt) this.message('囊滿了，' + drops[0] + '用小囊包著擱在' + dropAt.where + '。');   // v0.8.8：囊滿時不再憑空消失
@@ -2319,6 +2491,11 @@
         const p = this.player; p.codex = p.codex || {}; p.codex['鑿齒'] = (p.codex['鑿齒'] || 0) + 1;
         const n = U.trueRand() < SHARD_TWO ? 2 : 1, at = this.stashItem('鑿齒殘體', n), have = this.count('鑿齒殘體');
         this.toast('鑿齒斃', '盾倒在一邊。膽氣 +' + this.shown('cour', got) + '。得鑿齒殘體 ' + n + ' 塊' + (at ? '（囊滿了，用小囊包著擱在' + at.where + '）' : '（囊裡共 ' + have + ' 塊）') + '。九塊加鐵三、鎢鋼一，在火旺的鼎裡鑄成一枚虎符' + (p.bai ? '。' : '，帶去虎嶺求教白虎。')); SFX.fuse(); this.buildBag(); return;
+      }
+      if (e.type === '畢') {                  // 畢方（v0.8.25）：留下畢方羽一或二根，對空神兵的料；牠燒起的訛火跟著熄
+        const p = this.player; p.codex = p.codex || {}; p.codex['畢方'] = (p.codex['畢方'] || 0) + 1; this.fires = []; this.fireMarks = [];
+        const n = U.trueRand() < SHARD_TWO ? 2 : 1, at = this.stashItem('畢方羽', n), have = this.count('畢方羽');
+        this.toast('畢方斃', '訛火都熄了。膽氣 +' + this.shown('cour', got) + '。得畢方羽 ' + n + ' 根' + (at ? '（囊滿了，用小囊包著擱在' + at.where + '）' : '（囊裡共 ' + have + ' 根）') + '。畢方羽六、鎢鋼三、竹六、麻布三，膽氣卅一重造得出對空神兵彤弓素矰。'); SFX.fuse(); this.buildBag(); return;
       }
       if (e.type === '雕') {                  // 蠱雕（v0.8.6）：留下殘體一或二塊，九塊煉朱羽
         const p = this.player; p.codex = p.codex || {}; p.codex['蠱雕'] = (p.codex['蠱雕'] || 0) + 1;
@@ -2631,6 +2808,7 @@
       }
       if (s.n === '海水瓶') { this.message('海水鹹，喝不得。放在旺的灶上蒸餾。'); return; }
       if (!f) { this.message(tl.tool && tl.dur ? '「' + s.n + '」是工具，按 F 移進具欄。' : tl.tool || tl.kind === 'wear' ? '「' + s.n + '」在囊中即生效。' : '「' + s.n + '」不能吃，按 F 放到地上。'); return; }
+      if (p.chokeT > 0) { this.message('喉頭被鎖住了（窒），咽不下東西。'); SFX.fail(); return; }   // v0.8.25
       if (f.bottle && s.c > 1 && !this.canAdd('玻璃瓶', 1)) { this.message('囊滿了，喝完的空瓶沒處放。先騰一格。'); SFX.fail(); return; }
       const ate = s.n === '果' ? this.takeFruit(1) : null; if (!ate) this.removeItem(s.n, 1);
       const age = ate && ate.length ? this.day() - ate[0] : 0;
@@ -2786,7 +2964,8 @@
     sleep() {
       const p = this.player; if (!this.canAct()) return;
       if (!this.bedNear()) { this.message('無床可臥。六團棉、兩塊木。'); return; }
-      if ((p.fight && !p.fight.away) || p.trial) { this.message(p.fight ? '兵戈未息，不得安眠。' : '試煉還沒完，睡不著。'); SFX.fail(); return; }   // v0.8.8；v0.8.10 戰事掛著、人在地界外睡得著（睡過去的時辰照樣算在外）
+      if ((p.fight && !p.fight.away) || p.trial) { this.message(p.fight ? '兵戈未息，不得安眠。' : '試煉還沒完，睡不著。'); SFX.fail(); return; }
+      if (p.chokeT > 0) { this.message('喘不上氣（窒），睡不著。'); SFX.fail(); return; }   // v0.8.25   // v0.8.8；v0.8.10 戰事掛著、人在地界外睡得著（睡過去的時辰照樣算在外）
       if (!this.isNight()) { const t0 = this.dayT(); this.message(t0 < DAWN + 0.08 ? '天色已明，睡意全無。' : '白日不眠。'); return; }
       if (this.ents.ghostNear(p.x, p.y, 8) && !this.world.lightNear(p.x, p.y, 3)) { this.message('魄在近旁，難以成眠。床邊三格內點一盞燈，魄就近不了身。'); SFX.fail(); return; }
       const w = this.world, t = this.dayT();
@@ -3335,7 +3514,10 @@
       $('totemswitch').addEventListener('click', () => { if (!this.player.dead) this.toggleTotem(); });
       $('pause-resume').addEventListener('click', () => this.togglePause());
       $('pause-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
-      $('pause-home').addEventListener('click', () => { this.save(); location.reload(); });   // 回到主頁：先存檔，再回起始頁
+      $('pause-home').addEventListener('click', () => {   // 回到主頁：先存檔，再回起始頁；v0.8.25 起存不進去先說一聲，再按一次才照樣回去
+        const b = $('pause-home'); clearTimeout(this.homeArmT);
+        if (!this.homeArm && this.save() === false) { this.homeArm = true; b.textContent = '沒存進去，再按一次照樣回主頁'; this.homeArmT = setTimeout(() => { this.homeArm = false; b.textContent = '回到主頁'; }, 5000); return; }
+        location.reload(); });
       $('btn-map').addEventListener('click', () => { if (this.userPaused || this.player.dead || this.player.knock > 0) return; $('journal').classList.add('hidden'); $('craft').classList.add('hidden'); this.toggleMap(); });
       $('minimap').addEventListener('click', () => $('btn-map').click());
       $('seaask-go').addEventListener('click', () => this.seaGo());
@@ -3372,7 +3554,7 @@
       if (this.diffArm !== k) { this.diffArm = k; if (this.player.hardOnly) this.diffHint = true; this.renderDiffRow(); this.diffArmT = setTimeout(() => { this.diffArm = null; if (this.userPaused) this.renderDiffRow(); }, 3000); return; }
       this.save(); const s = Game.readSave(this.slot); if (!s) return;
       s.diff = k; s.world.keepClock = true; s.diffFrom = this.diff.key; if (k !== 'hard' && s.player) s.player.hardOnly = false;   // v0.8.22：換過別的難度就不算全程困難
-      try { localStorage.setItem(Game.slotKey(this.slot), JSON.stringify(s)); localStorage.setItem(SLOT_KEY, String(this.slot)); localStorage.setItem(RESUME_KEY, String(this.slot)); } catch (e) { return; }
+      try { localStorage.setItem(Game.slotKey(this.slot), JSON.stringify(s)); localStorage.setItem(SLOT_KEY, String(this.slot)); localStorage.setItem(RESUME_KEY, String(this.slot)); } catch (e) { this.saveBad = 0; this.saveFail(e); return; }
       this.frozen = true; location.reload();
     }
     // 存到別格（v0.8 使用者定）：把這一刻抄一份到第 n 格當存檔點。自動存檔照舊寫這一局的格，抄出去的那格停在抄的那一刻；
@@ -3392,7 +3574,8 @@
       clearTimeout(this.saveArmT); if (this.test && TEST_SLOTS.indexOf(n) < 0) return;
       const s = Game.readSave(n), other = s && n !== this.slot && !(s.seed === this.seed && s.savedAt === this.savedTo[n]);   // 別局的存檔（或這一局以前抄的，但不是剛剛抄的）要按兩次
       if (other && this.saveArm !== n) { this.saveArm = n; this.renderSaveAs(); this.saveArmT = setTimeout(() => { this.saveArm = 0; if (this.userPaused) this.renderSaveAs(); }, 3000); return; }
-      this.saveArm = 0; this.save(n); const t = Game.readSave(n); if (t) this.savedTo[n] = t.savedAt;
+      this.saveArm = 0; if (this.save(n) === false) { this.saveBad = 0; this.renderSaveAs(); $('saveas-note').textContent = '沒存進去：瀏覽器不讓再存（見跳出來的說明）。'; return; }
+      const t = Game.readSave(n); if (t) this.savedTo[n] = t.savedAt;
       this.renderSaveAs(); SFX.learn();
       $('saveas-note').textContent = n === this.slot ? '存好了，第' + SLOT_NAMES[n] + '格。' : '這一刻抄到了第' + SLOT_NAMES[n] + '格。自動存檔照舊寫第' + SLOT_NAMES[this.slot] + '格；想回到這一刻，就從起始頁繼續第' + SLOT_NAMES[n] + '格。';
     }
@@ -3638,7 +3821,14 @@
         localStorage.setItem(Game.slotKey(slot || this.slot), JSON.stringify({ v: 5, shipFix: 1, seed: this.seed, diff: this.diff.key, test: this.test || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
             places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gold: p.gold || undefined, hardOnly: !!p.hardOnly, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, wish: p.wish, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0 }, stats: this.stats }));
-      } catch (err) { /* 隱私模式等情況下存不了，就算了 */ }
+      } catch (err) { this.saveFail(err); return false; }   // v0.8.25：寫不進去要說一聲（原本悄悄吞掉，玩家不知道存檔停了）
+      this.saveBad = 0; return true;
+    }
+    saveFail(err) {   // 存檔寫不進去（v0.8.25 使用者要的提醒）：一連串失敗只跳一次，還是存不進去就每五分鐘再提一次
+      const now = performance.now(); if (this.saveBad && now - this.saveBad < 300000) return; this.saveBad = now;
+      const full = err && (err.name === 'QuotaExceededError' || err.code === 22 || err.code === 1014);
+      this.toast('存檔沒存進去', (full ? '瀏覽器給這個網頁的存檔空間滿了（八格存檔共用一份）。' : '瀏覽器不讓這個網頁存東西（可能是無痕視窗，或封鎖了網站資料）。') + '從剛才起，這一局的進度沒有存下來。' + (full ? '可以到起始頁刪掉用不著的存檔格，再回來接著玩，它會自己再存。' : ''), 15000);
+      this.message('存檔沒存進去。'); SFX.fail();
     }
     load(s) {
       const p = this.player;
