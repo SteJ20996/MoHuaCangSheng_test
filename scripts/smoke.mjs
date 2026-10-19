@@ -48,6 +48,7 @@ const result = await page.evaluate(async () => {
 
   try {
   g.ents.seaP = 0;   // 蜃也是：專門的海上測試自己開
+  if (G.GEN >= 3) { g.player.masses = {}; for (const m of G.masses(g.seed).list) g.player.masses[m.id] = 1; }   // v0.8.27：陸塊都記成登過，別的測試踩上去不跳取名框（取名的測試自己清掉）
   g.ents.toothP = 0; g.ents.harpyP = 0; g.ents.birdP = 0;   // 鑿齒（v0.8.5）、蠱雕（v0.8.6）、畢方（v0.8.25）也是：專門的測試自己開
   w.fogP = 0;   // 霧障是真隨機的，測試途中跳出彈窗會把遊戲停住；專門的霧障測試自己開
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
@@ -800,9 +801,9 @@ const result = await page.evaluate(async () => {
   let coastY = G.SEA_EDGE; while (coastY > 0 && G.DB[w.base(0, coastY)].kind === 'water') coastY--;   // 沿 +y 找到海岸，在岸外八格死
   const seaY = coastY + 8;
   p.x = p.rx = 0; p.y = p.ry = seaY; p.sailing = true; p.ship = { kind: '孤帆', hp: 120, skulls: [], repairs: 0 }; p.crossed = false; g.addItem('木', 1); p.hp = 0; await until(() => p.dead, 3000);
-  const landBag = [...w.bags.keys()].some(k => { const [x, y] = k.split(',').map(Number); const b = w.base(x, y); return w.get(x, y) === '包' && U.dist(x, y, 0, seaY) < 30 && G.DB[b === '灘' ? '沙' : b].walk > 0 && G.DB[b].kind !== 'water'; });
+  const landBag = [...w.bags.keys()].some(k => { const [x, y] = k.split(',').map(Number); const b = w.base(x, y); return w.get(x, y) === '包' && w.purses.has(k) && U.dist(x, y, 0, 0) < 40 && G.DB[b === '灘' ? '沙' : b].walk > 0 && G.DB[b].kind !== 'water'; });   // v0.8.27：荷包一律落在原點附近
   const shipLeft = [...w.diff.entries()].some(([k, v]) => v === '舟' && (() => { const [x, y] = k.split(',').map(Number); return U.dist(x, y, 0, seaY) < 30 && w.base(x, y) === '水'; })());
-  ok('dying at sea drops the 荷包 on the nearest land and leaves the ship on shallow water', p.dead && landBag && shipLeft, [landBag, shipLeft]);
+  ok('dying at sea: the 荷包 goes to land near the origin (v0.8.27) and the ship is left on shallow water', p.dead && landBag && shipLeft, [landBag, shipLeft]);
   await press('Enter', 20); await until(() => !p.dead, 2000); await sleep(80);
   ok('respawn after a sea death is back on land', !p.dead && !p.sailing && w.info(p.x, p.y).walk > 0, [p.dead, p.sailing, p.x, p.y, w.get(p.x, p.y), JSON.stringify(p.home), JSON.stringify(g.spawn)]);
   // 漲潮困在灘上可以涉水走到別的灘
@@ -1977,7 +1978,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.9: a tame eagle pecking a 鑿齒 from the front does a tenth (2)', hp0 - th.hp === 2, hp0 - th.hp); E.remove(th);
       const hr = E.add('雕', p.x + 4, p.y, { mode: 'circle', moveT: 99, cryT: 99, diveT: 99 }); ok('v0.8.9: a 蠱雕 circling high is not a target for the eagle', E.hostileNear(p, 6) !== hr); E.remove(hr); E.remove(eg); }
     // 生成：碑的路、綠洲、溫泉
-    { const wl = G.isles(g.seed).filter(i => (i.kind === '漠' || i.kind === '雪') && !G.zoneAt(i.cx, i.cy, g.seed)).map(i => [i.kind, G.baseTile(G.isleWell(i, g.seed).x, G.isleWell(i, g.seed).y, g.seed)]);
+    { const wl = G.isles(g.seed).filter(i => (i.kind === '漠' || i.kind === '雪') && !G.zoneAt(i.cx, i.cy, g.seed)).filter(i => { const q = G.isleWell(i, g.seed); return G.GEN < 3 || (G.contLand(q.x, q.y, g.seed) && G.regionAt(q.x, q.y, g.seed) === i); }).map(i => [i.kind, G.baseTile(G.isleWell(i, g.seed).x, G.isleWell(i, g.seed).y, g.seed)]);   // v0.8.27 第三版：中心附近那一處在同一個地域的陸上才保證
       ok('v0.8.9: every desert isle has an oasis pool and every snow isle a hot spring at its well', wl.length > 0 && wl.every(([k, t]) => t === (k === '漠' ? '池' : '湯')), wl.filter(([k, t]) => t !== (k === '漠' ? '池' : '湯')));
       ok('v0.8.9: the world knows the paths opened to out-of-reach steles (stamped like the steles)', Array.isArray(w.stelePaths)); }
     p.cour = keep.cour; p.bag = keep.bag; p.tools = keep.tools; p.tool = keep.tool; p.azure = keep.azure; p.bai = keep.bai; p.zhu = keep.zhu; p.hp = 100; p.sailing = false; p.ship = null; reset(); g.barSig = ''; g.courSig = ''; put(p0.x, p0.y); }
@@ -2042,17 +2043,19 @@ const result = await page.evaluate(async () => {
       put(z.x + 99, z.y); p.inBoss = {}; p.bossOut = null; g.updateStats(0.05); g.bossNo(); g.updateStats(0.05);
       ok('v0.8.8: an old save inside the ground: 先不 stops the asking until you walk out (no trap)', hidden('bossask') && p.inBoss['封豨'] === true && /不再問/.test(g.msgText), g.msgText);
       p.inBoss = {}; p.sailing = false; p.ship = null; put(p0.x, p0.y); }
-    // 遠海上死了：荷包落在出生點附近的空地，不蓋掉那裡原有的荷包
-    { const ships0 = new Set(w.ships.keys()), sp = g.spawn, keepS = w.get(sp.x, sp.y), land = (x, y) => DB[w.get(x, y)].kind !== 'water';
-      let z = null; for (const [ax, ay] of [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) for (let k = 0.3; k < 0.98 && !z; k += 0.04) { const x = Math.round(ax * k * G.WORLD_R), y = Math.round(ay * k * G.WORLD_R); if (!g.nearestTile(x, y, land, 82)) z = { x, y }; }
-      let stub = false; if (!z) {   // v0.8.26 第二版：孤嶼四十來格一座，找不到方圓八十格沒有陸地的海；挑一格深海，讓死的地方那一次找不到陸地，照樣測「落在出生點附近」
-        for (let k = 0.3; k < 0.98 && !z; k += 0.01) { const x = Math.round(k * G.WORLD_R), y = Math.round(0.37 * G.WORLD_R); if (w.get(x, y) === '淼' && !G.zoneAt(x, y, g.seed)) z = { x, y }; }
-        const nt = g.nearestTile; stub = true; g.nearestTile = function (x, y, f, r) { return x === z.x && y === z.y && r === 80 ? null : nt.apply(this, arguments); }; }
-      w.set(sp.x, sp.y, '包'); w.bags.set(U.key(sp.x, sp.y), [{ n: '木', c: 20 }]);
-      p.bag = [{ n: '果', c: 2, ds: [1, 1] }]; p.tools = []; p.tool = -1; put(z.x, z.y); p.sailing = true; p.ship = World.newShip('孤帆'); p.lastHit = null; p.hp = 0; g.die('溺'); if (stub) delete g.nearestTile;
-      const old = w.bags.get(U.key(sp.x, sp.y)); let fresh = null; for (const [k, v] of w.bags) if (v.some(s => s.n === '果') && w.get(...U.unkey(k)) === '包') fresh = k;
-      ok('v0.8.8: dying out at sea drops the purse on free land near your birthplace — the purse already there keeps its things', old && old.some(s => s.n === '木' && s.c === 20) && !!fresh && fresh !== U.key(sp.x, sp.y) && /出生的地方附近/.test(document.getElementById('dead-text').textContent), [fresh]);
-      g.respawn(); if (fresh) { w.bags.delete(fresh); w.set(...U.unkey(fresh), '草'); } w.bags.delete(U.key(sp.x, sp.y)); w.set(sp.x, sp.y, keepS); for (const sh of [...w.ships.keys()]) if (!ships0.has(sh)) w.removeShip(sh); p.sailing = false; p.ship = null; put(p0.x, p0.y); }
+    // v0.8.27 使用者定：不管死在哪裡，荷包一律落在原點附近的空地，不蓋掉那裡原有的荷包；重生後十八日內（不算死的那一天）沒取就沒了
+    { const ships0 = new Set(w.ships.keys()), o = g.nearestTile(0, 0, (x, y) => w.walkable(x, y) && DB[w.get(x, y)].kind !== 'water' && !w.stele(x, y), 30), ok0 = U.key(o[0], o[1]), keepS = w.get(o[0], o[1]);
+      let z = null; for (let k = 0.3; k < 0.98 && !z; k += 0.01) { const x = Math.round(k * G.WORLD_R), y = Math.round(0.37 * G.WORLD_R); if (w.get(x, y) === '淼' && !G.zoneAt(x, y, g.seed)) z = { x, y }; }
+      w.purses.delete(ok0); w.set(o[0], o[1], '包'); w.bags.set(ok0, [{ n: '木', c: 20 }]); const d0 = Math.floor(w.time / XIEYI.DAY) + 1;   // 前面的測試可能在這一格留過期限紀錄（那時的荷包已經改回白紙）
+      p.bag = [{ n: '果', c: 2, ds: [1, 1] }]; p.tools = []; p.tool = -1; put(z.x, z.y); p.sailing = true; p.ship = World.newShip('孤帆'); p.lastHit = null; p.hp = 0; g.die('溺');
+      const old = w.bags.get(ok0); let fresh = null; for (const [k, v] of w.bags) if (v.some(s => s.n === '果') && w.get(...U.unkey(k)) === '包') fresh = k;
+      const fr = fresh ? U.unkey(fresh) : [9e9, 9e9], pr = fresh ? w.purses.get(fresh) : null, dtx = document.getElementById('dead-text').textContent;
+      ok('v0.8.27: dying far out at sea, the purse lands on free land near the origin — the purse already there keeps its things', old && old.some(s => s.n === '木' && s.c === 20) && !!fresh && fresh !== ok0 && Math.hypot(fr[0], fr[1]) < 40 && /原點附近/.test(dtx), [fresh, dtx.slice(0, 90)]);
+      ok('v0.8.27: it lasts eighteen days after the day you died (gone when day death + 18 is over); the death note says by which day', !!pr && pr.until === (d0 + 18) * XIEYI.DAY && new RegExp('第 ' + (d0 + 18) + ' 日').test(dtx) && !w.purses.has(ok0), [pr, d0]);
+      g.respawn(); const tKeep = w.time; w.time = pr.until - 1; g.purseTick(); const still = w.get(fr[0], fr[1]) === '包'; w.time = pr.until; g.purseTick();
+      const gone = w.get(fr[0], fr[1]) !== '包' && !w.bags.has(fresh) && !w.purses.has(fresh), oldStays = w.get(o[0], o[1]) === '包' && w.bags.has(ok0); w.time = tKeep;
+      ok('v0.8.27: on the last day it is still there; when that day is over it is gone with its things (an old purse with no deadline stays)', still && gone && oldStays, [still, gone, oldStays]);
+      w.bags.delete(ok0); w.set(o[0], o[1], keepS); for (const sh of [...w.ships.keys()]) if (!ships0.has(sh)) w.removeShip(sh); p.sailing = false; p.ship = null; put(p0.x, p0.y); }
     // 舊存檔櫃裡的散油、疊著的船，讀進來也照規矩改
     { g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); const ck = U.key(p.x + 2, p.y + 2); sv.world.chests = Object.assign(sv.world.chests || {}, { [ck]: [{ n: '油脂', c: 3 }, { n: '孤帆', c: 2 }] }); g.load(sv);
       const box = w.chests.get(ck) || [];
@@ -2206,7 +2209,7 @@ const result = await page.evaluate(async () => {
     g.updateStats(1.1); p.atkT = 0; g.attack(dummy); ok('v0.8.6: …and once it passes you can', dummy.hp < h0); E.remove(dummy);
     // 燧石：海邊與火島岩地上偶爾一格「燧」，本島原本的地不長；取之得燧石；鑿石頭五十分之一
     let flint = null; for (const isl of G.isles(g.seed).filter(i => i.kind === '火')) { const R = Math.ceil(isl.R); for (let dy = -R; dy <= R && !flint; dy++) for (let dx = -R; dx <= R && !flint; dx++) if (G.baseTile(isl.cx + dx, isl.cy + dy, g.seed) === '燧') flint = [isl.cx + dx, isl.cy + dy]; if (flint) break; }
-    let oldFlint = 0; for (let y = -100; y <= 100; y += 2) for (let x = -100; x <= 100; x += 2) if (G.oldTile(x, y, g.seed) !== G.baseTile(x, y, g.seed) && DB[G.oldTile(x, y, g.seed)].kind !== 'water') oldFlint++;
+    let oldFlint = 0; for (let y = -100; y <= 100; y += 2) for (let x = -100; x <= 100; x += 2) if (G.oldTile(x, y, g.seed) !== G.natTile(x, y, g.seed) && DB[G.oldTile(x, y, g.seed)].kind !== 'water') oldFlint++;
     ok('v0.8.6: flint (燧) shows on a 火島, while the home island\'s original land is unchanged', !!flint && oldFlint === 0, [flint, oldFlint]);
     g.removeItem('燧石', 99); put(flint[0] - 1, flint[1]); w.set(p.x, p.y, '草'); face(1, 0); p.sta = 100; g.action = null; g.pressGather(); await until(() => !g.action, 6000);
     ok('v0.8.6: taking a 燧 gives a 燧石 and leaves gravel', g.count('燧石') === 1 && w.get(flint[0], flint[1]) === '礫', [g.count('燧石'), w.get(flint[0], flint[1])]);
@@ -2424,7 +2427,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.19: F on a parked ship first asks 收船？', !hidden('takeask') && /收船/.test(document.querySelector('#takeask h2').textContent) && !!w.shipAt(X, Y - 1));
       takeYes();
       const stowed = p.hold.find(x => x.n === '孤帆');
-      ok('v0.8.18: facing the parked ship, F takes it back (into the hold, v0.8.19) with its hp and skulls; the water is water again', !w.shipAt(X, Y - 1) && w.get(X, Y - 1) === '淼' && !!stowed && stowed.ship && stowed.ship.hp === 77 && stowed.ship.skulls.length === 1 && /收回/.test(g.msgText), [stowed && JSON.stringify(stowed.ship), g.msgText]);
+      ok('v0.8.18: facing the parked ship, F takes it back (into the hold, v0.8.19) with its hp and skulls; the water is water again', !w.shipAt(X, Y - 1) && w.get(X, Y - 1) === w.base(X, Y - 1) && G.DB[w.get(X, Y - 1)].kind === 'water' && !!stowed && stowed.ship && stowed.ship.hp === 77 && stowed.ship.skulls.length === 1 && /收回/.test(g.msgText), [stowed && JSON.stringify(stowed.ship), g.msgText]);
       g.barSig = ''; g.buildBag(); g.holdSig = ''; g.buildHold();
       ok('v0.8.19: the hold shows the ship\'s own hp (77/120) and skulls; the bag cells carry no number keys', /命 77\/120/.test(document.getElementById('hold').textContent) && /骨 狼/.test(document.getElementById('hold').textContent) && !document.querySelector('#bagbar .slot .num'), document.getElementById('bagbar').textContent.slice(0, 80));
       hold('孤帆'); g.pressPlace(); const r4 = w.shipAt(X, Y - 1);
@@ -2819,32 +2822,37 @@ const result = await page.evaluate(async () => {
   { const sd = w.seed, home0 = { x: p.x, y: p.y }, il = G.islet(sd);
     let same = true, oldLand = 0, newLand = 0, inner = true, isletSame = true;
     for (let y = -125; y <= 125; y++) for (let x = -125; x <= 125; x++) {
-      const a = G.oldTile(x, y, sd), b = G.baseTile(x, y, sd), la = G.DB[a].kind !== 'water';
+      const a = G.oldTile(x, y, sd), b = G.natTile(x, y, sd), la = G.DB[a].kind !== 'water';   // v0.8.27：第三版原點附近那一棵傳送的樹另外驗
       if (la) { oldLand++; if (a !== b) same = false; }
       if (G.DB[b].kind !== 'water') newLand++;
       if (!la && Math.hypot(x, y) < 0.55 * 85 && a !== b) inner = false;
       if (Math.hypot(x - il.cx, y - il.cy) <= 14 && a !== b) isletSame = false;
     }
     ok('v0.7: every tile of the old island stays exactly as it was (old saves keep their land)', same, oldLand);
+    if (G.GEN >= 3) { let gates = 0, other = 0; for (let y = -125; y <= 125; y++) for (let x = -125; x <= 125; x++) if (G.baseTile(x, y, sd) !== G.natTile(x, y, sd)) { if (G.baseTile(x, y, sd) === '建') gates++; else other++; } ok('v0.8.27: on the home island only one tile differs — the origin\'s 建木', gates === 1 && other === 0, [gates, other]); }
     ok('v0.7: the island grows outward (seed 7: ' + oldLand + ' → ' + newLand + ' land tiles)', newLand / oldLand > 1.2 && newLand / oldLand < 1.9, newLand / oldLand);
     ok('v0.7: ponds deep inside the island and the lighthouse islet with its causeway are untouched', inner && isletSame);
     const pls = w.places.map(q => q.id + '@' + q.x + ',' + q.y).join(' ');
     ok('v0.7: landmarks, steles and the spawn sit exactly where they were before', pls === 'ta@-12,14 si@-31,-17 cun@-26,-21 chuan@-53,-27 quan@18,23 mu@-29,-2 dong@20,33 deng@-93,-27' && [...w.steles.keys()].join(' ') === '21,0 -7,35 -43,20 -33,-49 47,-12' && g.spawn.x === 3 && g.spawn.y === -1, [pls, g.spawn]);
     const all = G.isles(sd), kinds = {}; for (const i of all) kinds[i.kind] = (kinds[i.kind] || 0) + 1;
-    ok('v0.7: about seventy outer islands of five kinds dot the 2500×2500 sea, none near home', all.length >= 50 && all.length <= 95 && Object.keys(kinds).length === 5 && all.every(i => G.isleOf(i.cx, i.cy, sd) === i && Math.hypot(i.cx, i.cy) >= 330), [all.length, kinds]);
+    const g3 = G.GEN >= 3;   // v0.8.27 第三版：外島換成大陸上的地域（中心在陸上的才算），五種一定都有
+    ok('v0.7: about seventy outer islands of five kinds dot the 2500×2500 sea, none near home (v0.8.27 third generation: the regions on land, all five kinds)', g3 ? all.length >= 15 && Object.keys(kinds).length === 5 && all.every(i => i.onLand && Math.hypot(i.cx, i.cy) >= 240) : all.length >= 50 && all.length <= 95 && Object.keys(kinds).length === 5 && all.every(i => G.isleOf(i.cx, i.cy, sd) === i && Math.hypot(i.cx, i.cy) >= 330), [all.length, kinds]);
     const sig = { '漠': '漠丘池棗', '火': '熔岩曜', '川': '川湖', '雪': '窟湯', '青': '草木' }, found = {};
-    for (const k in sig) { const i = all.filter(q => q.kind === k).sort((a, b) => b.R - a.R)[0]; const got = new Set(); for (let y = Math.floor(i.cy - i.R); y <= i.cy + i.R; y++) for (let x = Math.floor(i.cx - i.R); x <= i.cx + i.R; x++) got.add(G.baseTile(x, y, sd)); found[k] = [...sig[k]].filter(c => got.has(c)).join(''); }
-    ok('v0.7: each kind of island has its own terrain (漠丘池棗 / 熔岩曜 / 川湖 / 窟 / 草木)', found['漠'].length >= 3 && found['火'] === '熔岩曜' && found['川'] === '川湖' && found['雪'].indexOf('窟') >= 0 && found['青'] === '草木', found);
+    for (const k in sig) { const got = new Set(); for (const i of (g3 ? all.filter(q => q.kind === k) : [all.filter(q => q.kind === k).sort((a, b) => b.R - a.R)[0]])) for (let y = Math.floor(i.cy - i.R); y <= i.cy + i.R; y += g3 ? 2 : 1) for (let x = Math.floor(i.cx - i.R); x <= i.cx + i.R; x += g3 ? 2 : 1) got.add(G.baseTile(x, y, sd)); found[k] = [...sig[k]].filter(c => got.has(c)).join(''); }
+    ok('v0.7: each kind of island has its own terrain (漠丘池棗 / 熔岩曜 / 川湖 / 窟 / 草木)', g3 ? found['漠'].length >= 2 && found['火'].indexOf('岩') >= 0 && found['火'].length >= 2 && found['川'].length >= 1 && found['雪'].length >= 1 && found['青'] === '草木' : found['漠'].length >= 3 && found['火'] === '熔岩曜' && found['川'] === '川湖' && found['雪'].indexOf('窟') >= 0 && found['青'] === '草木', found);
     // 登上一座外島
     const ri = all.filter(q => q.kind === '火').sort((a, b) => b.R - a.R)[0]; let spot = null;
     for (let r = 0; r < ri.R && !spot; r++) for (let a = 0; a < 360 && !spot; a += 10) { const x = Math.round(ri.cx + Math.cos(a * Math.PI / 180) * r), y = Math.round(ri.cy + Math.sin(a * Math.PI / 180) * r), d = G.DB[w.get(x, y)]; if (d.walk > 0 && d.kind !== 'water' && !w.nearChar(x, y, '熔', 2)) spot = [x, y]; }
-    const c0 = p.cour, n0 = Object.keys(p.isles || {}).length;
+    const c0 = p.cour, n0 = Object.keys(p.isles || {}).length, ms = g3 ? G.massAt(spot[0], spot[1], sd) : null; if (ms) delete p.masses[ms.id];
     p.x = p.rx = spot[0]; p.y = p.ry = spot[1]; p.sailing = false; p.swimming = false; g.updateStats(0.01);
-    ok('v0.7: stepping onto an outer island for the first time names it and gives courage', (p.isles || {})[ri.id] === 1 && Object.keys(p.isles).length === n0 + 1 && p.cour > c0 && toasts().indexOf('登上火島') >= 0, [p.cour - c0, spot]);
-    g.hudSig = ''; g.updateHUD(); ok('v0.7: the status bar says which island you are on', document.getElementById('status').textContent.indexOf('火島 · ') >= 0, document.getElementById('status').textContent.slice(0, 80));
+    if (g3) { const asked = !!g.naming; g.nameOk(true);   // 第三版：踏上一千二百格以上的陸地才長膽氣，先請你取名（這裡用預設名）
+      ok('v0.7: stepping onto an outer island for the first time names it and gives courage (v0.8.27: a land over 1,200 tiles, and you are asked for its name)', asked && p.masses[ms.id] === 1 && p.cour > c0 && ms.area > G.MASS_MIN, [asked, p.cour - c0, spot, ms && ms.area]);
+      g.hudSig = ''; g.updateHUD(); ok('v0.7: the status bar says which island you are on (v0.8.27: the land\'s name, then the region)', document.getElementById('status').textContent.indexOf(g.massName(ms.id) + ' · 火山 · ') >= 0, document.getElementById('status').textContent.slice(0, 80)); }
+    else { ok('v0.7: stepping onto an outer island for the first time names it and gives courage', (p.isles || {})[ri.id] === 1 && Object.keys(p.isles).length === n0 + 1 && p.cour > c0 && toasts().indexOf('登上火島') >= 0, [p.cour - c0, spot]);
+      g.hudSig = ''; g.updateHUD(); ok('v0.7: the status bar says which island you are on', document.getElementById('status').textContent.indexOf('火島 · ') >= 0, document.getElementById('status').textContent.slice(0, 80)); }
     w.markSeen(p.x, p.y, 9); const tb = performance.now(); g.renderer.drawBigMap(g, document.getElementById('bigmap')); const mapMs = performance.now() - tb, mv = g.renderer.mapView;
     ok('v0.7: the big map widens to take in the far island and the home island, and draws quickly', mv.N > 400 && mv.ox <= -G.HOME_R && mv.ox + mv.N >= p.x && mapMs < 400, [mv, Math.round(mapMs)]);
-    p.cour = c0; delete p.isles[ri.id]; p.x = p.rx = home0.x; p.y = p.ry = home0.y; g.renderer.drawBigMap(g, document.getElementById('bigmap'));
+    p.cour = c0; if (p.isles) delete p.isles[ri.id]; p.x = p.rx = home0.x; p.y = p.ry = home0.y; g.renderer.drawBigMap(g, document.getElementById('bigmap'));
     w.revealAll(0, 0); ok('v0.7: from the tower you see the whole grown island', w.isSeen(G.HOME_R - 3, 0) && w.isSeen(0, -(G.HOME_R - 3)));
     // 新地形：在家附近鋪一小塊試
     const X = home0.x + 34, Y = home0.y + 4, patch = (ch) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) w.set(X + dx, Y + dy, ch); };
@@ -3118,13 +3126,48 @@ const result = await page.evaluate(async () => {
   // ============ v0.8.26：海上多陸——新開的島是第二版：外島大一些、海上散著孤嶼；孤嶼避開大魔王的戰場（ZONE_DEFS 的 ground 照抄 BOSSES 的 r） ============
   { const sd = g.seed, sk = G.skerries(sd), near = sk.filter(s => s.kind !== '泉').sort((a, b) => Math.hypot(a.cx, a.cy) - Math.hypot(b.cx, b.cy))[0];
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.8.26: a new island is made with the second generation (saved as world.gen 2), a thousand and more 孤嶼 on the sea', G.GEN === 2 && sv.world.gen === 2 && sk.length >= 1000, [G.GEN, sv.world.gen, sk.length]);
+    ok('v0.8.26: a new island is made with the newest generation (v0.8.27: the third, saved as world.gen 3), with 孤嶼 out on the open sea', G.GEN === 3 && sv.world.gen === 3 && sk.length >= 100, [G.GEN, sv.world.gen, sk.length]);
     const far = Math.ceil(near.r) + G.SKERRY_SHOAL + 1, T = (x, y) => G.baseTile(x, y, sd);
     ok('v0.8.26: a 孤嶼 is land at its heart and open deep sea beyond its shallows', G.DB[T(near.cx, near.cy)].kind !== 'water' && [[far, 0], [-far, 0], [0, far], [0, -far]].every(([dx, dy]) => T(near.cx + dx, near.cy + dy) === '淼'), [near, T(near.cx, near.cy)]);
     const keep = { x: p.x, y: p.y }; p.x = near.cx; p.y = near.cy; const pn = g.placeName(); p.x = keep.x; p.y = keep.y;
     ok('v0.8.26: standing on one, the status bar says 孤嶼', /^孤嶼 · /.test(pn), pn);
     const pb = p.bosses; p.bosses = {}; const gr = ['修蛇', '封豨', '大風'].map(id => { const z = g.bossZone(id); return { id, g: z.ground, inside: g.inBossLand(z.x + z.ground - 1, z.y), outside: !g.inBossLand(z.x + z.ground + 2, z.y), clear: sk.every(s => Math.hypot(s.cx - z.x, s.cy - z.y) >= z.ground + s.r + G.SKERRY_SHOAL) }; }); p.bosses = pb;
     ok('v0.8.26: each boss ground in ZONE_DEFS is the one the fight uses (修蛇 120, 封豨 100, 大風 100), and no 孤嶼 lies inside it', gr.every(o => o.inside && o.outside && o.clear) && gr.map(o => o.g).join() === '120,100,100', gr); }
+
+  // ============ v0.8.27：第三版——陸地約四成；一千二百格以上的陸塊才長膽氣、請你取名；傳送點網走近點亮 ============
+  { const sd = g.seed, net = G.gateNet(sd).list, home = net.find(o => o.home), keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy };
+    const put2 = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; g.ents.px = x; g.ents.py = y; p.moveT = 0; };
+    let n = 0, l = 0; for (let y = -1240; y < 1250; y += 25) for (let x = -1240; x < 1250; x += 25) { n++; if (G.DB[G.natTile(x, y, sd)].kind !== 'water') l++; }
+    g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+    ok('v0.8.27: a new island is the third generation (saved so) — about four tenths of the paper is land', G.GEN === 3 && sv.world.gen === 3 && l / n > 0.33 && l / n < 0.47, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
+    ok('v0.8.27: a 建木 stands near the origin from the start, already lit', !!home && Math.hypot(home.x, home.y) < 60 && w.get(home.x, home.y) === '建' && !!(p.gates || {})['n:' + home.id], home);
+    const lg = net.find(o => o.type === 'land' && !o.home && !o.ring), m1 = G.massAt(lg.x, lg.y, sd);
+    const standOn = (tx, ty, m) => g.nearestTile(tx, ty, (x, y) => (x !== tx || y !== ty) && w.walkable(x, y) && G.DB[w.get(x, y)].kind !== 'water' && !g.ents.at(x, y) && (!m || G.massAt(x, y, sd) === m), 60);
+    const st1 = standOn(lg.x, lg.y, m1); p.masses = {}; p.massOrder = []; p.massNames = {}; const c0 = p.cour, lit0 = !!p.gates['n:' + lg.id];
+    put2(st1[0], st1[1]); g.updateStats(0.05);
+    ok('v0.8.27: setting foot on a land over 1,200 tiles: courage up, and the game waits for you to name it; the 建木 three tiles off lights up', !!g.naming && !hidden('namebox') && g.paused && p.cour > c0 && m1.area > G.MASS_MIN && !lit0 && !!p.gates['n:' + lg.id], [!!g.naming, p.cour - c0, m1.area, lit0]);
+    const ph = document.getElementById('name-input').placeholder; document.getElementById('name-input').value = '測試洲'; g.nameOk(false);
+    ok('v0.8.27: the name you write is that land\'s name — on the status bar (the default would have been the first of the 十洲, 祖洲)', p.massNames[m1.id] === '測試洲' && /^測試洲 · /.test(g.placeName()) && hidden('namebox') && !g.paused && ph === '祖洲', [p.massNames[m1.id], g.placeName(), ph]);
+    const m2 = G.masses(sd).list.filter(o => o.area > G.MASS_MIN && !o.home && !o.zone && o.id !== m1.id).sort((u, v) => v.area - u.area)[0], st2 = standOn(m2.cx, m2.cy, m2);
+    put2(st2[0], st2[1]); g.updateStats(0.05); const asked2 = !!g.naming; g.nameOk(true);
+    ok('v0.8.27: skip the name (Esc) and the second land takes the second of the 十洲, 瀛洲', asked2 && p.massNames[m2.id] === '瀛洲' && !g.naming, [asked2, p.massNames[m2.id]]);
+    put2(st1[0], st1[1]); p.fx = Math.sign(lg.x - st1[0]); p.fy = Math.sign(lg.y - st1[1]);
+    if (U.cheb(st1[0], st1[1], lg.x, lg.y) === 1) { g.pressGather(); const tl = document.getElementById('tele-list').textContent;
+      ok('v0.8.27: E before the tree opens the teleport list, places by their names (原點的建木)', !hidden('tele') && /原點的建木/.test(tl), tl.slice(0, 80)); g.closeTele(); }
+    g.addItem('符紙', 1); g.teleTo('n:' + home.id);
+    ok('v0.8.27: write 原點 and you are by the origin\'s 建木', Math.hypot(p.x - home.x, p.y - home.y) <= 6, [p.x, p.y, home.x, home.y]);
+    const sg = net.find(o => o.type === 'sea' && !o.ring); put2(sg.x + 2, sg.y); g.netGates(); g.openTele('n:' + home.id); const tl2 = document.getElementById('tele-list').textContent; g.closeTele();
+    ok('v0.8.27: sail within three tiles of a 海津 and it lights; in the list it is a place on the water, a ship to be chosen', !!p.gates['n:' + sg.id] && /海上/.test(tl2) && /水上，要選一艘船/.test(tl2), tl2.slice(0, 120));
+    const zr = G.zones(sd).map(z => { const T = G.zoneTerr(z); return net.filter(o => { const d = Math.hypot(o.x - z.x, o.y - z.y); return d >= T && d <= T + G.GATE_RING; }).length; });
+    ok('v0.8.27: every lair has one or two gates in the fifteen-tile ring just outside it', zr.every(k => k >= 1 && k <= 2), zr);
+    put2(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; }
+  // ============ v0.8.27：神兵一樣一把——世上還有一把（身上、囊裡、櫃裡、荷包裡）就不能再鑄 ============
+  { const r = G.RECIPES.find(x => x.out === '九閽鳴雷'), bag0 = p.bag, cour0 = p.cour; p.cour = 1e6; p.bag = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; g.msgText = '';
+    g.craft(r.id); const m1 = g.msgText; g.buildCraft(); const row = [...document.querySelectorAll('#craft-list .recipe')].find(e => /九閽鳴雷/.test(e.textContent));
+    ok('v0.8.27: one of each god weapon — with 九閽鳴雷 in the bag, casting another is refused, and its row says so', /天下只此一把/.test(m1) && /囊裡/.test(m1) && !!row && /已有一把/.test(row.textContent), [m1, row && row.textContent.slice(0, 40)]);
+    p.bag = []; const ck = U.key(p.x + 3, p.y + 3); w.chests.set(ck, [{ n: '櫃', c: 1, store: [{ n: '九閽鳴雷', c: 1, dur: 50 }] }]); const inChest = g.godWhere('九閽鳴雷'); w.chests.delete(ck);
+    ok('v0.8.27: …even one shut in a chest inside a chest counts; with none left anywhere, you may cast again', inChest === '櫃裡' && g.godWhere('九閽鳴雷') === '', [inChest, g.godWhere('九閽鳴雷')]);
+    p.bag = bag0; p.cour = cour0; g.courSig = ''; g.barSig = ''; }
 
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
@@ -3207,12 +3250,11 @@ try {
     ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了簡單/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
   // v0.8.26：生成版本——新開的島是第二版（有孤嶼）；沒寫 gen 的舊存檔照第一版讀進來，存回去也還是第一版
   { await page.goto(base + '?autostart=1&seed=31&slot=5', { waitUntil: 'load' }); await started();
-    const a = await page.evaluate(() => { const g = XIEYI.game, sk = G.skerries(31), nr = sk.filter(s => s.kind !== '泉').sort((u, v) => Math.hypot(u.cx, u.cy) - Math.hypot(v.cx, v.cy))[0]; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))), gen0 = sv.world.gen; delete sv.world.gen; localStorage.setItem(XIEYI.Game.slotKey(5), JSON.stringify(sv)); localStorage.setItem('xieyi.resume', '5'); g.save = () => true; /* 離開頁面時不要再存一次（會把拿掉 gen 的存檔蓋回去） */ return { gen: G.GEN, gen0, at: [nr.cx, nr.cy], land: G.DB[G.baseTile(nr.cx, nr.cy, 31)].kind !== 'water', n: sk.length, R: G.isles(31).map(i => [i.id, i.R]) }; });
-    ok2('v0.8.26: a new island is the second generation (saved so), with 孤嶼', a.gen === 2 && a.gen0 === 2 && a.land && a.n >= 1000, [a.gen, a.gen0, a.land, a.n]);
+    const a = await page.evaluate(() => { const g = XIEYI.game, gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home); g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))), gen0 = sv.world.gen; delete sv.world.gen; localStorage.setItem(XIEYI.Game.slotKey(5), JSON.stringify(sv)); localStorage.setItem('xieyi.resume', '5'); g.save = () => true; /* 離開頁面時不要再存一次（會把拿掉 gen 的存檔蓋回去） */ return { gen: G.GEN, gen0, at: [gt.x, gt.y], t: G.baseTile(gt.x, gt.y, 31), n: G.skerries(31).length }; });
+    ok2('v0.8.26: a new island is the newest generation (v0.8.27: the third, saved so) — a gate tree stands out on its lands', a.gen === 3 && a.gen0 === 3 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
     await page.goto(base, { waitUntil: 'load' }); await started();
-    const b = await page.evaluate((at) => { const g = XIEYI.game; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))); return { slot: g.slot, gen: G.GEN, saved: sv.world.gen, t: G.baseTile(at[0], at[1], 31), seen: g.world.get(at[0], at[1]), n: G.skerries(31).length, R: G.isles(31).map(i => [i.id, i.R]) }; }, a.at);
-    const sameIsles = a.R.length === b.R.length && a.R.every(([id], i) => b.R[i][0] === id), bigger = sameIsles && a.R.every(([, r], i) => r >= b.R[i][1]) && a.R.some(([, r], i) => r > b.R[i][1]);
-    ok2('v0.8.26: an old save (no gen) reads back as the first generation — no 孤嶼 (that spot is open sea), the same outer isles at their old size — and saves again as the first', b.slot === 5 && b.gen === 1 && b.saved === 1 && b.t === '淼' && b.seen === '淼' && b.n === 0 && bigger, [b.slot, b.gen, b.saved, b.t, b.seen, b.n, sameIsles, bigger]);
+    const b = await page.evaluate((at) => { const g = XIEYI.game; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))); return { slot: g.slot, gen: G.GEN, saved: sv.world.gen, t: G.baseTile(at[0], at[1], 31), seen: g.world.get(at[0], at[1]), n: G.skerries(31).length, isles: G.isles(31).length }; }, a.at);
+    ok2('v0.8.26: an old save (no gen) reads back as the first generation — no 孤嶼, no gate network, the seventy-odd outer isles — and saves again as the first', b.slot === 5 && b.gen === 1 && b.saved === 1 && '建桑若'.indexOf(b.t) < 0 && b.seen === b.t && b.n === 0 && b.isles > 50, b);
     await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5'));
   }
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定

@@ -452,18 +452,20 @@
   const ISLE_CELL = 250, ISLE_P = 0.78, ISLE_CLEAR = 330, ISLE_N = WORLD_R / ISLE_CELL;
   // v0.8.26 使用者定（海上航行太悶）：生成版本。舊存檔（沒寫 gen）照第一版；新開的島（含渡海開的新紙）用第二版——
   //   外島半徑 ISLE_R2（28 起、最大 100，仍整座留在自己那塊方塊裡），開闊的海上散著孤嶼（見下面 skerryAt）。本島、地界、碑、地標一律照舊。
-  const GEN_NEW = 2, ISLE_R2 = [28, 72];
+  // v0.8.27 使用者定：第三版——整張紙的陸地約四成（大陸與島），見下面「第三版」那一段；第二版只留給 v0.8.26 開的存檔
+  const GEN_NEW = 3, ISLE_R2 = [28, 72];
   let GEN = 1;
-  function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島有關的快取都要重算
-    g = g >= 2 ? 2 : 1; if (g === GEN) return GEN;
-    GEN = g; isleCache.clear(); skerryCache.clear(); for (const k of Object.keys(zoneCache)) delete zoneCache[k];
+  function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島、大陸有關的快取都要重算
+    g = g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
+    GEN = g; isleCache.clear(); skerryCache.clear(); siteCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache]) for (const k of Object.keys(c)) delete c[k];
     return GEN;
   }
   const FLINT_BEACH = 1 / 120, FLINT_ROCK = 1 / 80;   // v0.8.6 燧石：海邊沙礫帶（擴出去的新地、外島、地界）與火島的岩地偶爾一格「燧」；本島原本的陸地不長
   const ISLE_KINDS = [['漠', 20], ['火', 14], ['川', 24], ['雪', 18], ['青', 24]];
   const ISLE_NAMES = { '漠': '漠島', '火': '火島', '川': '川島', '雪': '雪島', '青': '青島' };
   const isleCache = new Map();
-  function isleAt(ci, cj, seed) {   // 第 (ci, cj) 塊方塊裡的島（沒有就 null）
+  function isleAt(ci, cj, seed) {   // 第 (ci, cj) 塊方塊裡的島（沒有就 null）；第三版是那塊的地域，地域的中心在陸上才算
+    if (GEN >= 3) { const st = siteAt(ci, cj, seed); return st && st.onLand ? st : null; }
     const k = seed + ':' + ci + ',' + cj;
     if (isleCache.has(k)) return isleCache.get(k);
     let isl = null;
@@ -481,7 +483,8 @@
     isleCache.set(k, isl); return isl;
   }
   function isles(seed) { const out = []; for (let cj = -ISLE_N; cj < ISLE_N; cj++) for (let ci = -ISLE_N; ci < ISLE_N; ci++) { const i = isleAt(ci, cj, seed); if (i) out.push(i); } return out; }
-  function isleOf(x, y, seed) {     // 這格在哪座外島的範圍裡（海上也算，到島半徑的 1.25 倍）
+  function isleOf(x, y, seed) {     // 這格在哪座外島的範圍裡（海上也算，到島半徑的 1.25 倍）；第三版：陸上這格屬於哪個地域（海上是 null）
+    if (GEN >= 3) return contLand(x, y, seed) ? regionAt(x, y, seed) : null;
     const isl = isleAt(Math.floor(x / ISLE_CELL), Math.floor(y / ISLE_CELL), seed);
     return isl && Math.hypot(x - isl.cx, y - isl.cy) <= isl.R * 1.25 ? isl : null;
   }
@@ -507,7 +510,8 @@
       const r = Math.min(SKERRY_R[0] + Math.pow(U.rand2(ci, cj, seed + 1107), 1.6) * (SKERRY_R[1] - SKERRY_R[0]), edge - SKERRY_SHOAL - 1);
       let ok = Math.max(Math.abs(cx), Math.abs(cy)) + r + SKERRY_GAP < WORLD_R - SKERRY_EDGE && Math.max(Math.abs(cx), Math.abs(cy)) - r - SKERRY_SHOAL > HOME_BOX + SKERRY_GAP;
       const ii = Math.floor(cx / ISLE_CELL), ij = Math.floor(cy / ISLE_CELL);
-      for (let j = ij - 1; ok && j <= ij + 1; j++) for (let i = ii - 1; ok && i <= ii + 1; i++) { const isl = isleAt(i, j, seed); if (isl && Math.hypot(cx - isl.cx, cy - isl.cy) < isl.R * 1.25 + r + SKERRY_NEAR) ok = false; }
+      if (GEN >= 3) { const far = r + SKERRY_SHOAL + 3, th = contTheta(seed) - CONT_OPEN; if (ok) ok = [[0, 0], [far, 0], [-far, 0], [0, far], [0, -far]].every(([dx, dy]) => contVal(cx + dx, cy + dy, seed) < th); }   // v0.8.27 第三版：只長在離大陸夠遠的開闊海上
+      else for (let j = ij - 1; ok && j <= ij + 1; j++) for (let i = ii - 1; ok && i <= ii + 1; i++) { const isl = isleAt(i, j, seed); if (isl && Math.hypot(cx - isl.cx, cy - isl.cy) < isl.R * 1.25 + r + SKERRY_NEAR) ok = false; }
       if (ok) for (const z of zones(seed)) if (Math.hypot(cx - z.x, cy - z.y) < Math.max(z.ext, z.ground || 0) + r + SKERRY_GAP) { ok = false; break; }
       if (ok) {
         let q = U.rand2(ci, cj, seed + 1109) * 100, kind = '林';
@@ -546,16 +550,20 @@
     let h = U.fbm(x / 34, y / 34, s, 4) * 0.6 + (1 - U.smoothstep(0.2, 1.1, q)) * 0.5 - 0.12;   // 島心高、往外收成海（島心平均約 0.68，起伏 ±0.12）
     if (isl.kind === '火') h += (1 - U.smoothstep(0, 0.45, q)) * 0.14;                          // 火島另有一座火山錐
     else if (isl.kind === '青') h -= 0.05;                                                      // 青島低一點，山頂才不會整片是雪
+    return kindTile(isl.kind, x, y, s, h, isl.kind === '漠' || isl.kind === '雪' ? isleWell(isl, seed) : null);
+  }
+  // 照地貌的種類（漠火川雪青）與高度 h 寫一格；外島（第一、二版）與大陸的地域（v0.8.27 第三版）共用。well 是保證有綠洲、溫泉的地方
+  function kindTile(kind, x, y, s, h, well) {
     if (h < 0.33) return '淼';
     if (h < 0.395) return '水';
     if (h < 0.415 && U.rand2(x, y, s + 61) < FLINT_BEACH) return '燧';   // 海邊的燧石（v0.8.6）
     const d = U.rand2(x, y, s + 5), m = U.fbm(x / 40 + 300, y / 40 - 300, s + 17, 3);
-    if ((isl.kind === '漠' || isl.kind === '雪') && h >= 0.415) {   // v0.8.9：每座漠島保證一處綠洲、每座雪島保證一處溫泉（離島心三成島半徑的地方）
-      const w = isleWell(isl, seed), dw = Math.hypot(x - w.x, y - w.y);
-      if (isl.kind === '漠' && dw <= 3.2) return dw <= 1.6 ? '池' : d < 0.4 ? '棗' : '草';
-      if (isl.kind === '雪' && dw <= 1.6) return '湯';
+    if ((kind === '漠' || kind === '雪') && h >= 0.415 && well) {   // v0.8.9：每座漠島保證一處綠洲、每座雪島保證一處溫泉（離島心三成島半徑的地方）
+      const dw = Math.hypot(x - well.x, y - well.y);
+      if (kind === '漠' && dw <= 3.2) return dw <= 1.6 ? '池' : d < 0.4 ? '棗' : '草';
+      if (kind === '雪' && dw <= 1.6) return '湯';
     }
-    if (isl.kind === '漠') {           // 漠島：大漠、沙丘，零星的綠洲（池、椰棗、草），岩丘裡有一點煤鐵
+    if (kind === '漠') {           // 漠島：大漠、沙丘，零星的綠洲（池、椰棗、草），岩丘裡有一點煤鐵
       if (h < 0.415) return d < 0.85 ? '漠' : '礫';
       const oa = U.fbm(x / 16 + 77, y / 16 - 77, s + 23, 2);
       if (oa > 0.72 && h < 0.64) return oa > 0.77 ? '池' : d < 0.35 ? '棗' : d < 0.8 ? '草' : '漠';
@@ -563,7 +571,7 @@
       if (U.fbm(x / 9 + 11, y / 9 + 31, s + 29, 2) > 0.6) return '丘';
       return d < 0.03 ? '石' : d < 0.06 ? '礫' : d < 0.07 ? '木' : '漠';
     }
-    if (isl.kind === '火') {           // 火島：山頂一口熔岩，四周岩地與黑曜石脈，山腳火山灰、溫泉
+    if (kind === '火') {           // 火島：山頂一口熔岩，四周岩地與黑曜石脈，山腳火山灰、溫泉
       if (h < 0.415) return d < 0.5 ? '沙' : d < 0.8 ? '岩' : '礫';
       if (h > 0.8) return '熔';
       if (h > 0.6 && U.rand2(x, y, s + 67) < FLINT_ROCK) return '燧';   // 火島岩地裡的燧石（v0.8.6）
@@ -572,7 +580,7 @@
       if (U.fbm(x / 12 + 5, y / 12 - 5, s + 37, 2) > 0.75) return '湯';
       return d < 0.25 ? '灰' : d < 0.4 ? '岩' : m > 0.5 ? (d < 0.7 ? '木' : '草') : (d < 0.8 ? '草' : '石');
     }
-    if (isl.kind === '川') {           // 川島：河從山上蜿蜒到海、低處有湖，林木茂密，果棉麻多
+    if (kind === '川') {           // 川島：河從山上蜿蜒到海、低處有湖，林木茂密，果棉麻多
       if (h < 0.415) return d < 0.8 ? '沙' : '礫';
       if (h > 0.7) return d < 0.04 ? '鐵' : d < 0.09 ? '煤' : d < 0.8 ? '山' : '石';
       if (Math.abs(U.fbm(x / 42 + 13, y / 42 - 13, s + 43, 3) - 0.5) < 0.009 && h < 0.68) return '川';
@@ -581,7 +589,7 @@
       if (m < 0.58) return d < 0.06 ? '果' : d < 0.45 ? '木' : d < 0.75 ? '林' : d < 0.8 ? '棉' : '草';
       return d < 0.5 ? '竹' : d < 0.85 ? '林' : '森';
     }
-    if (isl.kind === '雪') {           // 雪島：雪原寒地，山腹裡有洞窟（窟裡的山壁煤鐵多），山腳偶有溫泉
+    if (kind === '雪') {           // 雪島：雪原寒地，山腹裡有洞窟（窟裡的山壁煤鐵多），山腳偶有溫泉
       if (h < 0.415) return d < 0.6 ? '石' : d < 0.85 ? '雪' : '礫';
       if (h > 0.6) {
         const cv = U.fbm(x / 11 + 3, y / 11 + 7, s + 53, 3);
@@ -630,7 +638,7 @@
       if (z.type === 'peak') { tx += along; ty += out0; } else if (uy === 0) { tx += ux * out0; ty += along; } else { tx += along; ty += uy * out0; }
       const fits = (x, y) => Math.abs(x) + z.ext <= WORLD_R - ZONE_EDGE && Math.abs(y) + z.ext <= WORLD_R - ZONE_EDGE && Math.max(Math.abs(x), Math.abs(y)) - z.ext > HOME_BOX + 30 && out.every(o => Math.hypot(x - o.x, y - o.y) > z.ext + o.ext + ZONE_GAP);
       let spot = null, forced = false;
-      if (z.type === 'peak') spot = [Math.round(tx), Math.round(ty)];   // 不周山大，外島碰到就併進來，不用另外找
+      if (z.type === 'peak' || GEN >= 3) spot = [Math.round(tx), Math.round(ty)];   // 不周山大，外島碰到就併進來，不用另外找；v0.8.27 第三版沒有外島，大陸在地界四周讓出海來
       else {
         let first = null;
         for (let r = 0; r <= ZONE_SEARCH && !spot; r += 4) {
@@ -756,11 +764,204 @@
   }
   // v0.8 東海青龍；v0.8.4 起就是「龍淵」的中心：本島往東約 0.48 紙半徑，方圓四十九格內沒有一塊地
   function azureAt(seed) { const z = zones(seed).find(o => o.id === '青龍'); return { x: z.x, y: z.y }; }
-  function baseTile(x, y, seed) {
+  function baseTile(x, y, seed) {   // v0.8.27 第三版另有生成時就擺好的傳送點（陸上的樹）
+    if (GEN >= 3) { const g = gateNet(seed).tiles.get(x + ',' + y); if (g) return g; }
+    return natTile(x, y, seed);
+  }
+  function natTile(x, y, seed) {
     if (x < -WORLD_R || y < -WORLD_R || x >= WORLD_R || y >= WORLD_R) return '淼';
     if (Math.abs(x) <= HOME_BOX && Math.abs(y) <= HOME_BOX) return homeTile(x, y, seed);
-    const nat = isleTile(x, y, seed), z = zoneAt(x, y, seed);
+    const nat = GEN >= 3 ? contTile(x, y, seed) : isleTile(x, y, seed), z = zoneAt(x, y, seed);
     return z ? zoneTile(x, y, seed, z, nat) : nat;
+  }
+
+  // ---------- v0.8.27 第三版：大陸與島（使用者定：整張紙陸地約三成五到四成五，有島有大片陸地） ----------
+  // 大陸場 contRaw：大尺度（大陸）、中尺度（島）、小尺度（海岸曲折）三層噪聲；本島四周 HOME_SEA、紙邊 CONT_EDGE、
+  //   地界與大魔王的戰場（ext、ground 取大）外 CONT_MOAT 格內往下壓（contMask），所以那些地方照舊是海。
+  //   門檻 contTheta 照每個種子取分位數：整張紙取樣，大陸場高過門檻的剛好佔 CONT_LAND——陸地比例每個種子都一樣穩。
+  // 地域：每 250 格見方一個地域中心（siteAt），陸上的格子照（扭過的）最近中心分漠、火、川、雪、青五種，地貌照外島的規則（kindTile）。
+  // 陸塊：粗格（MASS_CELL 見方）上把連著的陸地（湖池川湯算陸）標成一塊（masses），面積超過 MASS_MIN 才有名字、膽氣、傳送點。
+  const CONT_LAND = 0.385, CONT_STEP = 10, CONT_SHOAL = 0.025, CONT_RISE = 0.11, CONT_OPEN = 0.06;
+  const HOME_SEA = [240, 380], CONT_EDGE = [40, 120], CONT_MOAT = 22;
+  const REGION_NAMES = { '漠': '大漠', '火': '火山', '川': '川原', '雪': '雪原', '青': '青野' };
+  const zoneTerr = (z) => Math.max(z.ext, z.ground || 0);   // 地界（大魔王是戰場）的半徑
+  function contRaw(x, y, seed) {
+    return U.fbm(x / 560, y / 560, seed + 1301, 3) * 0.6 + U.fbm(x / 170, y / 170, seed + 1303, 3) * 0.3 + U.fbm(x / 45, y / 45, seed + 1305, 2) * 0.1;
+  }
+  function contMask(x, y, seed) {   // 1：不受限；0：一定是海
+    let k = Math.min(U.smoothstep(HOME_SEA[0], HOME_SEA[1], Math.hypot(x, y)), U.smoothstep(CONT_EDGE[0], CONT_EDGE[1], WORLD_R - Math.max(Math.abs(x), Math.abs(y))));
+    if (k <= 0) return 0;
+    for (const z of zones(seed)) { const T = zoneTerr(z), d = Math.hypot(x - z.x, y - z.y); if (d < T + CONT_MOAT) k = Math.min(k, U.smoothstep(T + 2, T + CONT_MOAT, d)); }
+    return k;
+  }
+  function contVal(x, y, seed) { const m = contMask(x, y, seed); return m <= 0 ? -1 : contRaw(x, y, seed) - (1 - m) * 0.5; }
+  const thetaCache = {};
+  function contTheta(seed) {
+    if (thetaCache[seed] !== undefined) return thetaCache[seed];
+    const v = []; for (let y = -WORLD_R + CONT_STEP / 2; y < WORLD_R; y += CONT_STEP) for (let x = -WORLD_R + CONT_STEP / 2; x < WORLD_R; x += CONT_STEP) v.push(contVal(x, y, seed));
+    v.sort((a, b) => a - b);
+    return (thetaCache[seed] = v[Math.floor(v.length * (1 - CONT_LAND))]);
+  }
+  function contLand(x, y, seed) {   // 這格是不是大陸（不看本島、地界、孤嶼）
+    if (Math.abs(x) <= HOME_BOX && Math.abs(y) <= HOME_BOX) return false;
+    return contVal(x, y, seed) >= contTheta(seed);
+  }
+  const siteCache = new Map(), siteFixCache = {};
+  function siteBase(ci, cj, seed) {   // 第 (ci, cj) 塊的地域中心與種類（照隨機數，還沒補齊五種）
+    const ox = ci * ISLE_CELL, oy = cj * ISLE_CELL, mg = 40;
+    const cx = Math.round(ox + mg + U.rand2(ci, cj, seed + 607) * (ISLE_CELL - 2 * mg)), cy = Math.round(oy + mg + U.rand2(ci, cj, seed + 613) * (ISLE_CELL - 2 * mg));
+    let r = U.rand2(ci, cj, seed + 631) * 100, kind = '青';
+    for (const [kk, wgt] of ISLE_KINDS) { if (r < wgt) { kind = kk; break; } r -= wgt; }
+    return { cx, cy, kind, onLand: contLand(cx, cy, seed) && !zoneAt(cx, cy, seed) };
+  }
+  function siteFix(seed) {   // 陸上的地域五種要都有（畢方要火山、鑿齒要西邊的陸地）：缺哪種，就把數量最多的那種挑一個改過來（照種子固定）
+    if (siteFixCache[seed]) return siteFixCache[seed];
+    const on = [], cnt = {}, fix = {};
+    for (let cj = -ISLE_N; cj < ISLE_N; cj++) for (let ci = -ISLE_N; ci < ISLE_N; ci++) { const b = siteBase(ci, cj, seed); if (b.onLand) { on.push({ ci, cj, kind: b.kind }); cnt[b.kind] = (cnt[b.kind] || 0) + 1; } }
+    for (const [kind] of ISLE_KINDS) {
+      if (cnt[kind]) continue;
+      const most = Object.keys(cnt).filter(k => cnt[k] > 1).sort((a, b) => cnt[b] - cnt[a])[0]; if (!most) break;
+      const pick = on.filter(o => o.kind === most).sort((a, b) => U.rand2(a.ci, a.cj, seed + 1501) - U.rand2(b.ci, b.cj, seed + 1501))[0];
+      pick.kind = kind; fix[pick.ci + ',' + pick.cj] = kind; cnt[most]--; cnt[kind] = 1;
+    }
+    return (siteFixCache[seed] = fix);
+  }
+  function siteAt(ci, cj, seed) {   // 第 (ci, cj) 塊的地域中心（每塊都有）
+    const k = seed + ':' + ci + ',' + cj;
+    if (siteCache.has(k)) return siteCache.get(k);
+    const b = siteBase(ci, cj, seed), kind = siteFix(seed)[ci + ',' + cj] || b.kind;
+    const st = { id: 's' + ci + ',' + cj, ci, cj, cx: b.cx, cy: b.cy, R: 60, kind, name: REGION_NAMES[kind], key: U.hash2(ci, cj, seed + 641) & 0xffff, region: true, onLand: b.onLand };
+    siteCache.set(k, st); return st;
+  }
+  function regionAt(x, y, seed) {   // 這格屬於哪個地域：最近的中心（座標先扭一扭，界線才不會是直的）
+    const wx = x + (U.fbm(x / 90, y / 90, seed + 1311, 2) - 0.5) * 120, wy = y + (U.fbm(x / 90 + 50, y / 90 - 50, seed + 1313, 2) - 0.5) * 120;
+    const ci = Math.floor(wx / ISLE_CELL), cj = Math.floor(wy / ISLE_CELL); let best = null, bd = Infinity;
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const st = siteAt(i, j, seed), d = (wx - st.cx) ** 2 + (wy - st.cy) ** 2; if (d < bd) { bd = d; best = st; } }
+    return best;
+  }
+  function contTile(x, y, seed) {
+    const e = contVal(x, y, seed) - contTheta(seed);
+    if (e < 0) { if (e < -CONT_OPEN) { const t = skerryTile(x, y, seed); if (t !== '淼') return t; } return e < -CONT_SHOAL ? '淼' : '水'; }
+    const rg = regionAt(x, y, seed), s = seed + 701 + rg.key, q = Math.hypot(x - rg.cx, y - rg.cy) / 90;
+    let h = 0.415 + Math.min(1, e / CONT_RISE) * 0.4 + (U.fbm(x / 34, y / 34, s, 4) - 0.5) * 0.24;   // 岸邊低、往內陸高
+    if (rg.kind === '火') h += (1 - U.smoothstep(0, 0.45, q)) * 0.14;   // 火山的地域，中心附近一座火山錐
+    else if (rg.kind === '青') h -= 0.05;
+    const well = rg.kind === '漠' || rg.kind === '雪' ? isleWell(rg, seed) : null;
+    if (well && Math.hypot(x - well.x, y - well.y) <= 4) h = Math.max(h, 0.42);   // 綠洲、溫泉那一小塊不在岸上（每個漠、雪地域的中心附近保證有一處，那裡是陸地的話）
+    return kindTile(rg.kind, x, y, s, Math.max(h, 0.396), well);   // 大陸上的格子不會是海（最低是岸）
+  }
+  // 陸塊：粗格上連著的陸地
+  const MASS_CELL = 8, MASS_MIN = 1200, FRESH = '湖池川湯';
+  const massCache = {};
+  function masses(seed) {
+    if (massCache[seed]) return massCache[seed];
+    const C = MASS_CELL, n0 = Math.floor(-WORLD_R / C), W = Math.ceil(WORLD_R / C) - n0, land = new Uint8Array(W * W), lab = new Int32Array(W * W), list = [], q = new Int32Array(W * W);
+    const dry = (t) => DB[t].kind !== 'water' || FRESH.indexOf(t) >= 0;
+    const isLand = (x, y) => {   // 跟 natTile 一樣的結果，只是大陸上不必寫出是哪個字（大陸上的格子一定是陸或湖池川湯）
+      if (Math.abs(x) <= HOME_BOX && Math.abs(y) <= HOME_BOX) return dry(homeTile(x, y, seed));
+      if (zoneAt(x, y, seed)) return dry(natTile(x, y, seed));
+      if (contLand(x, y, seed)) return true;
+      return !!skerryOf(x, y, seed) && dry(skerryTile(x, y, seed));
+    };
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) land[j * W + i] = isLand((n0 + i) * C + C / 2, (n0 + j) * C + C / 2) ? 1 : 0;
+    for (let k0 = 0; k0 < W * W; k0++) {
+      if (!land[k0] || lab[k0]) continue;
+      const id = list.length + 1; let qh = 0, qt = 0, n = 0, sx = 0, sy = 0; lab[k0] = id; q[qt++] = k0;
+      while (qh < qt) { const k = q[qh++], i = k % W, j = (k - i) / W; n++; sx += i; sy += j;
+        for (const nk of [i > 0 ? k - 1 : -1, i < W - 1 ? k + 1 : -1, j > 0 ? k - W : -1, j < W - 1 ? k + W : -1]) if (nk >= 0 && land[nk] && !lab[nk]) { lab[nk] = id; q[qt++] = nk; } }
+      const cx = Math.round((n0 + sx / n) * C + C / 2), cy = Math.round((n0 + sy / n) * C + C / 2);
+      const home = lab[(-n0) * W + (-n0)] === id, z = zones(seed).find(o => Math.hypot(cx - o.x, cy - o.y) < zoneTerr(o));
+      list.push({ id: id - 1, area: n * C * C, cx, cy, home, zone: z ? z.id : null });
+    }
+    return (massCache[seed] = { n0, W, lab, list });
+  }
+  function massAt(x, y, seed) {   // 這格在哪一塊陸地上（粗格；海上是 null）
+    const M = masses(seed), i = Math.floor(x / MASS_CELL) - M.n0, j = Math.floor(y / MASS_CELL) - M.n0;
+    if (i < 0 || j < 0 || i >= M.W || j >= M.W) return null;
+    let l = M.lab[j * M.W + i];
+    if (!l) for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const ii = i + di, jj = j + dj; if (ii >= 0 && jj >= 0 && ii < M.W && jj < M.W && M.lab[jj * M.W + ii]) { l = M.lab[jj * M.W + ii]; break; } }
+    return l ? M.list[l - 1] : null;
+  }
+  // ---------- v0.8.27 傳送點網（使用者定） ----------
+  // 陸上（面積超過 MASS_MIN 的陸塊）兩兩至少 GATE_LAND_MIN 格、最近的一個不超過 GATE_LAND_MAX；海上兩兩至少 GATE_SEA_MIN、最近的不超過 GATE_SEA_MAX；
+  //   一陸一海也至少 GATE_LAND_MIN。每處地界（大魔王是戰場）外圍 GATE_RING 格寬的一圈有一到兩個（GATE_RING_MAX）。原點附近一個（本島）。
+  //   擺法：原點 → 每圈一個（陸上優先，離已擺的越遠越好）→ 陸上、海上照固定次序能擺就擺 → 最近的太遠就在它旁邊補一個（補不上的拿掉，不是原點與地界外圈的）。
+  //   陸上的是樹（東邊地界外的扶桑「桑」、西邊的若木「若」、其餘建木「建」），海上的不改字、畫一個「津」，傳過去要選一艘船。
+  const GATE_LAND_MIN = 260, GATE_LAND_MAX = 350, GATE_SEA_MIN = 350, GATE_SEA_MAX = 500, GATE_RING = 15, GATE_RING_MAX = 2, GATE_EDGE = 60;
+  const GATE_EAST = ['修蛇', '青龍'], GATE_WEST = ['封豨', '白虎'];
+  const gateCache = {};
+  function gateNet(seed) {
+    if (gateCache[seed]) return gateCache[seed];
+    const M = masses(seed), Z = zones(seed), C = MASS_CELL, gates = [];
+    const minD = (a, b) => a.type === 'sea' && b.type === 'sea' ? GATE_SEA_MIN : GATE_LAND_MIN, maxN = (g) => g.type === 'sea' ? GATE_SEA_MAX : GATE_LAND_MAX;
+    const okWith = (c, skip) => gates.every(g => g === skip || Math.hypot(g.x - c.x, g.y - c.y) >= minD(g, c));
+    const ringOf = (x, y) => { for (const z of Z) { const d = Math.hypot(x - z.x, y - z.y), T = zoneTerr(z); if (d >= T && d <= T + GATE_RING) return z.id; } return null; };
+    const inTerr = (x, y) => Z.some(z => Math.hypot(x - z.x, y - z.y) < zoneTerr(z));
+    const ringFull = (c) => c.ring && gates.filter(g => g.ring === c.ring).length >= GATE_RING_MAX;
+    const walk = (x, y) => { const t = natTile(x, y, seed), d = DB[t]; return d.walk > 0 && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place' && !d.bog; };
+    const sea = (x, y) => { const t = natTile(x, y, seed); return t === '淼' || t === '水'; };
+    const landSpot = (x0, y0, R, keep) => { for (let r = 0; r <= R; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = x0 + dx, y = y0 + dy; if (!walk(x, y) || (keep && !keep(x, y))) continue; let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1 && ok; i++) if (!walk(x + i, y + j)) ok = false; if (ok) return [x, y]; } return null; };
+    const seaSpot = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (!sea(x + i, y + j)) return null; return [x, y]; };
+    // 粗格上的候選：陸上（大陸塊）與海上
+    const cands = [];
+    for (let j = 0; j < M.W; j++) for (let i = 0; i < M.W; i++) {
+      const x = (M.n0 + i) * C + C / 2, y = (M.n0 + j) * C + C / 2;
+      if (Math.max(Math.abs(x), Math.abs(y)) > WORLD_R - GATE_EDGE || inTerr(x, y)) continue;
+      const l = M.lab[j * M.W + i], m = l ? M.list[l - 1] : null;
+      if (m && (m.area <= MASS_MIN || m.zone || m.home)) continue;
+      cands.push({ x, y, type: m ? 'land' : 'sea', mass: m ? m.id : null, ring: ringOf(x, y), rank: U.rand2(i, j, seed + 1401) });
+    }
+    const settle = (c) => { if (c.done) return c.spot; c.done = true; c.spot = c.type === 'land' ? landSpot(c.x, c.y, 4) : sea(c.x, c.y) ? seaSpot(c.x, c.y) : null; return c.spot; };
+    const add = (c, extra) => { const sp = settle(c); if (!sp) return null; const g = Object.assign({ x: sp[0], y: sp[1], type: c.type, mass: c.mass, ring: c.ring }, extra || {}); if (!okWith(g)) return null; gates.push(g); return g; };
+    const near = (g) => { let d = Infinity; for (const o of gates) if (o !== g) d = Math.min(d, Math.hypot(o.x - g.x, o.y - g.y)); return d; };
+    const companion = (v) => {   // v 最近的一個太遠：在它旁邊（照最小間距與它的上限之間）找一個擺得下的候選；越靠中間越好
+      if (near(v) <= maxN(v)) return true;
+      let pick = null, ps = Infinity;
+      for (const c of cands) {
+        if (ringFull(c)) continue; const d = Math.hypot(c.x - v.x, c.y - v.y), lim = Math.min(maxN(v), c.type === 'sea' ? GATE_SEA_MAX : GATE_LAND_MAX) - 6, lo = minD(v, c) + 6;
+        if (d > lim || d < lo) continue; const sc = Math.abs(d - (lo + lim) / 2) + c.rank * 10; if (sc >= ps) continue;
+        if (!gates.every(g => Math.hypot(g.x - c.x, g.y - c.y) >= minD(g, c))) continue;
+        const sp = settle(c); if (!sp) continue; const g = { x: sp[0], y: sp[1], type: c.type }, dd = Math.hypot(g.x - v.x, g.y - v.y);
+        if (dd > lim || !okWith(g)) continue; pick = c; ps = sc;
+      }
+      return !!(pick && add(pick));
+    };
+    // 一、原點
+    { const st = stelePlan(seed), pls = placePlan(seed, new Set(st.map(o => o.x + ',' + o.y)));   // 原點那一棵避開碑與地標（各留兩格）
+      const keep = (x, y) => st.every(o => Math.max(Math.abs(o.x - x), Math.abs(o.y - y)) > 2) && pls.every(o => x < o.x - 2 || x > o.x + o.w + 1 || y < o.y - 2 || y > o.y + o.h + 1);
+      const sp = landSpot(0, 0, 60, keep); if (sp) gates.push({ x: sp[0], y: sp[1], type: 'land', mass: null, ring: null, home: true }); }
+    // 二、每處地界外一圈先擺一個：陸上優先，離已擺的越遠越好（八圈都擺好了，再替原點與它們各擺一個伴）
+    for (const z of Z) {
+      const T = zoneTerr(z), pool = [];
+      for (let a = 0; a < 360; a += 3) for (const rr of [T + 3, T + 7.5, T + 12]) {
+        const x = Math.round(z.x + Math.cos(a * Math.PI / 180) * rr), y = Math.round(z.y + Math.sin(a * Math.PI / 180) * rr);
+        if (Math.max(Math.abs(x), Math.abs(y)) > WORLD_R - GATE_EDGE) continue;
+        const m = massAt(x, y, seed), land = walk(x, y) && m && m.area > MASS_MIN && !m.zone && !m.home;
+        if (!land && !sea(x, y)) continue;
+        const far = gates.length ? Math.min(...gates.map(o => Math.hypot(o.x - x, o.y - y))) : 1e9;
+        pool.push({ x, y, type: land ? 'land' : 'sea', mass: land ? m.id : null, ring: z.id, sc: (land ? 1e6 : 0) + far });
+      }
+      pool.sort((a, b) => b.sc - a.sc);
+      for (const c of pool) {
+        const sp = c.type === 'land' ? landSpot(c.x, c.y, 2) : seaSpot(c.x, c.y); if (!sp) continue;
+        const g = { x: sp[0], y: sp[1], type: c.type, mass: c.mass, ring: z.id }; if (ringOf(g.x, g.y) !== z.id || !okWith(g)) continue;
+        gates.push(g); break;
+      }
+    }
+    for (const g of gates.slice()) companion(g);
+    // 三、陸上、海上照固定次序能擺就擺
+    const order = cands.slice().sort((a, b) => a.rank - b.rank);
+    for (const type of ['land', 'sea']) for (const c of order) { if (c.type !== type || ringFull(c)) continue; if (!gates.every(g => Math.hypot(g.x - c.x, g.y - c.y) >= minD(g, c) - 12)) continue; add(c); }
+    // 四、最近的太遠：在它旁邊補一個；補不上就拿掉（原點與地界外圈的不拿）
+    for (let pass = 0; pass < 40; pass++) {
+      const bad = gates.filter(g => near(g) > maxN(g)); if (!bad.length) break;
+      let changed = false;
+      for (const v of bad) { if (near(v) <= maxN(v)) continue; if (companion(v)) changed = true; else if (!v.home && !v.ring) { gates.splice(gates.indexOf(v), 1); changed = true; } }
+      if (!changed) break;
+    }
+    const tiles = new Map();
+    gates.forEach((g, i) => { g.id = 'n' + i; if (g.type === 'land') { g.glyph = g.ring && GATE_EAST.indexOf(g.ring) >= 0 ? '桑' : g.ring && GATE_WEST.indexOf(g.ring) >= 0 ? '若' : '建'; tiles.set(g.x + ',' + g.y, g.glyph); } else g.glyph = '津'; });
+    return (gateCache[seed] = { list: gates, tiles });
   }
 
   // 五塊碑，由近到遠各講一個活下去的法子；讀碑力氣上限 +10
@@ -918,5 +1119,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { natTile, contTheta, contLand, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, MASS_MIN, HOME_SEA, GATE_LAND_MIN, GATE_LAND_MAX, GATE_SEA_MIN, GATE_SEA_MAX, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
