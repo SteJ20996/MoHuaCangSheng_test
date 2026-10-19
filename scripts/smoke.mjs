@@ -386,8 +386,8 @@ const result = await page.evaluate(async () => {
   p.cour = g.levelAt(30); p.atkT = 0; g.pressGather();
   ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 124.8)) < 1e-6);
   for (const e of [h1, h2, h3]) g.ents.remove(e);
-  { const tm = g.ents.add('鷹', p.x + 1, p.y, { moveT: 99 }); tm.tame = true; tm.sta = 100; const th = tm.hp; p.cour = g.levelAt(31); p.atkT = 0; p.sta = 50; g.pressGather();
-    const swung = tool('九閽鳴雷').dur < 198; hold('石劍'); p.atkT = 0; g.attack(tm);
+  { const tm = g.ents.add('鷹', p.x + 1, p.y, { moveT: 99 }), dr = g.ents.add('鹿', p.x - 2, p.y, { moveT: 99 }); tm.tame = true; tm.sta = 100; const th = tm.hp; p.cour = g.levelAt(31); p.atkT = 0; p.sta = 50; g.pressGather();
+    const swung = dr.hp < 30 || !g.ents.list.includes(dr); g.ents.remove(dr); hold('石劍'); p.atkT = 0; g.attack(tm);
     ok('v0.8.21: no weapon hits your own pet — the 九閽鳴雷 swing passes over your eagle, and E with a sword does nothing to it (it stays yours)', swung && tm.hp === th && tm.tame && /下不了手/.test(g.msgText), [swung, tm.hp, g.msgText]); g.ents.remove(tm); }
   p.tools = p.tools.filter(s => s.n !== '九閽鳴雷'); p.tool = -1; hold('石劍'); p.cour = 0; p.decayAt = 0; g.barSig = '';
   // 鷹：半友好；魚可馴，第一隻 35%、第二隻 25%、第三隻起 10%；馴了替你打獸、餵魚回力；右邊顯示
@@ -824,7 +824,7 @@ const result = await page.evaluate(async () => {
   // 草木長回來（計時器）
   face(0, 1); w.set(T().x, T().y, '草'); hold('木'); g.action = null; g.pressGather(); await until(() => !g.action, 4000);
   const tk = T().x + ',' + T().y;
-  ok('cut grass is scheduled to regrow in 30 s', w.get(T().x, T().y) === '白' && w.timers.has(tk) && Math.round(w.timers.get(tk).at - w.time) === 30, w.timers.get(tk));
+  ok('cut grass is scheduled to regrow in 30 s', w.get(T().x, T().y) === '白' && w.timers.has(tk) && Math.round(w.timers.get(tk).at - w.time) === 30, [w.timers.get(tk), w.get(T().x, T().y), g.msgText, (g.ents.at(T().x, T().y) || {}).type, !!g.action, g.canAct(), p.sailing, p.swimming, g.heldTool && g.heldTool(), g.held() && g.held().n]);
   w.time += 31; w.step(p.x, p.y);
   ok('and it does regrow', w.get(T().x, T().y) === '草');
 
@@ -1713,9 +1713,9 @@ const result = await page.evaluate(async () => {
       ok('v0.8.10: the mini-bosses come out with the scaled life (normal: 1100, 800, 700)', a.hp === 1100 && a.max === 1100 && b.hp === 800 && c.hp === 700, [a.hp, b.hp, c.hp]); for (const e of [a, b, c]) E.remove(e); }
     { const a = E.add('蜃', p.x + 3, p.y + 3, { moveT: 99 }), c = E.add('雕', p.x + 5, p.y, { moveT: 99, cryT: 99, diveT: 99 }), far = E.add('齒', p.x + 25, p.y, { moveT: 99 }); a.hp = 550; g.miniSig = null; g.miniBars();   // v0.8.21 使用者定：小魔王一隻一條命條
       const mb = [...document.querySelectorAll('#minibars .minibar')], mbw = document.getElementById('minibars').getBoundingClientRect().width, a1 = mb.find(m => /蜃/.test(m.textContent));
-      ok('v0.8.21: each mini-boss within twenty tiles has its own life bar (the 鑿齒 25 away has none), two thirds as long as the big boss bar, shrinking with its life', mb.length === 2 && !!a1 && /550／1100/.test(a1.textContent) && a1.querySelector('i').style.width === '50.0%' && Math.abs(mbw - Math.min(293, (innerWidth - 32) * 2 / 3)) < 2, [mb.length, mbw, a1 && a1.textContent]);
+      ok('v0.8.21: each mini-boss within twenty tiles has its own life bar (the 鑿齒 25 away has none), two thirds as long as the big boss bar, shrinking with its life', mb.length === 2 && !!a1 && /550／1100/.test(a1.textContent) && parseFloat(a1.querySelector('i').style.width) === 50 && Math.abs(mbw - Math.min(293, (innerWidth - 32) * 2 / 3)) < 2, [mb.length, mbw, a1 && a1.textContent]);
       a.hp = 0; g.kill(a); g.miniBars(); const az = [...document.querySelectorAll('#minibars .minibar')].find(m => /蜃/.test(m.textContent));
-      ok('v0.8.21: slain, its bar drops to 0 and stays five seconds', !!az && az.classList.contains('dead') && /0／1100 · 斃了/.test(az.textContent) && az.querySelector('i').style.width === '0.0%' && g.miniZero[0].until - performance.now() > 4000, az && az.textContent);
+      ok('v0.8.21: slain, its bar drops to 0 and stays five seconds', !!az && az.classList.contains('dead') && /0／1100 · 斃了/.test(az.textContent) && parseFloat(az.querySelector('i').style.width) === 0 && g.miniZero[0].until - performance.now() > 4000, az && az.textContent);
       g.miniZero = []; E.remove(c); E.remove(far); g.miniBars(); ok('v0.8.21: …and with none near, no bars', document.querySelectorAll('#minibars .minibar').length === 0); }
     // 時限：連續在外 1800 息算認輸（一般），快到時先提醒
     reset(); p.jing = ['got']; p.jingFor = '封豨'; p.cour = 1000; enter(); g.bossYes(); out();
@@ -1749,7 +1749,7 @@ const result = await page.evaluate(async () => {
     { const hw = hog(); hw.hp = 0; g.kill(hw);
       ok('v0.8.21: with the wrong scroll 封豨 cannot be slain — locked at one, a 此卷非彼卷 banner', hw.hp === 1 && E.list.includes(hw) && /此卷非彼卷/.test(toasts()), hw.hp);
       g.bossSig = ''; g.bossBar(); const bw = document.getElementById('bossbar'); ok('v0.8.20: the life bar says why it will not die (v0.8.21: the wrong scroll)', bw.classList.contains('wrong') && /打不死，命鎖在一點：拿錯了經卷/.test(bw.textContent), bw.textContent); }
-    g.fleeButton(); g.fleeButton(); ok('v0.8.21: giving up takes the layer back; the 修蛇卷 is still held (red ring), the 封豨 bead grey again', !p.fight && g.buffLayers() === 0 && p.bossBuff === 0 && g.beadOf('封豨') === '' && g.beadOf('修蛇') === 'held' && p.jingFor === '修蛇' && !document.getElementById('bossbar').classList.contains('wrong'));
+    g.fleeButton(); g.fleeButton(); g.bossBar(); ok('v0.8.21: giving up takes the layer back; the 修蛇卷 is still held (red ring), the 封豨 bead grey again', !p.fight && g.buffLayers() === 0 && p.bossBuff === 0 && g.beadOf('封豨') === '' && g.beadOf('修蛇') === 'held' && p.jingFor === '修蛇' && !document.getElementById('bossbar').classList.contains('wrong'));
     // 影子：九成的；打不死人——命留一點、鎖命十五息、試煉沒過；鎖命時走進別的地界就不算了
     reset(); p.sailing = false; p.ship = null; p.xuan = { day: 1 }; const xz = G.zones(g.seed).find(o => o.id === '玄武'); put(xz.x + 3, xz.y);
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 16; dx++) if (G.DB[w.get(xz.x + dx, xz.y + dy)].walk <= 0) w.set(xz.x + dx, xz.y + dy, '草');
