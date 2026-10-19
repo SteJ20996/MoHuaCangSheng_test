@@ -317,6 +317,13 @@
         if (c.x + 2 < x0 || c.x - 2 > x1 || c.y + 2 < y0 || c.y - 2 > y1) continue;
         this.drawShip(ox + c.x * T, oy + c.y * T, rec, now, g.shipSkulls(rec).length > 0);
       }
+      // —— 海上的傳送點（v0.8.27 第三版）：水面上一個「津」，點亮的墨色、沒點亮的淡
+      if (G.GEN >= 3) for (const gt of G.gateNet(world.seed).list) {
+        if (gt.type !== 'sea' || gt.x < x0 || gt.x > x1 || gt.y < y0 || gt.y > y1) continue;
+        const lit = !!(g.player.gates || {})['n:' + gt.id], gx = ox + gt.x * T + T / 2, gy = oy + gt.y * T + T / 2;
+        ctx.save(); ctx.strokeStyle = lit ? 'rgba(30,70,110,0.7)' : 'rgba(30,70,110,0.3)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(gx, gy, T * (0.55 + 0.05 * Math.sin(now * 2)), 0, 7); ctx.stroke(); ctx.restore();
+        this.drawGlyph('津', '#1e466e', gx, gy, T * 0.8, 0, lit ? 0.95 : 0.45);
+      }
       // —— 畢方的訛火（v0.8.25）：燒著的格子一團跳動的「火」、帶著光；要燒起來的地方先畫一個紅圈
       for (const f of g.fires || []) {
         if (f.x < x0 || f.x > x1 || f.y < y0 || f.y > y1) continue;
@@ -733,6 +740,12 @@
       m.textAlign = 'center'; m.textBaseline = 'middle';
       // 外島：登上過的寫島名（v0.7）
       for (const id in (p.isles || {})) { const [ci, cj] = U.unkey(id), isl = G.isleAt(ci, cj, w.seed); if (!isl) continue; m.font = F(5, 12); m.fillStyle = 'rgba(28,26,23,0.8)'; m.fillText(L(isl.name), X(isl.cx), Y(isl.cy - isl.R * 0.85)); }
+      // v0.8.27 第三版：登上過的陸塊寫玩家取的名字；點亮的傳送點畫一個小圈
+      if (G.GEN >= 3) {
+        const ms = G.masses(w.seed).list; m.font = F(7, 14); m.fillStyle = 'rgba(28,26,23,0.82)';
+        for (const id in (p.masses || {})) { const mm = ms[id]; if (mm) m.fillText(L(g.massName(+id)), X(mm.cx), Y(mm.cy)); }
+        for (const k in (p.gates || {})) { const t = p.gates[k]; m.save(); m.fillStyle = t.water ? 'rgba(30,70,110,0.85)' : 'rgba(46,110,58,0.9)'; m.beginPath(); m.arc(X(t.x + 0.5), Y(t.y + 0.5), Math.max(2.5, px * 1.5), 0, 7); m.fill(); m.restore(); }
+      }
       // 四方地界：到過的寫名字，水的藍字、陸的赭字（v0.8.4）
       for (const z of G.zones(w.seed)) {
         if (!(p.zones || {})[z.id]) continue;
