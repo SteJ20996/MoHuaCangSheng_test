@@ -3425,19 +3425,30 @@ try {
   await page.goto(base + '?autostart=1&seed=9&slot=2', { waitUntil: 'load' }); await started();
   const c2 = await page.evaluate(() => ({ slot: XIEYI.game.slot, cour: XIEYI.game.player.cour, carry: localStorage.getItem('xieyi.carry') }));
   ok2('courage carried over the sea waits for its own slot: slot 1 gets none, slot 2 gets 500 and the note is spent', c1.slot === 1 && c1.cour === 0 && c1.carry === '500@2' && c2.slot === 2 && c2.cour === 500 && c2.carry === null, { c1, c2 });
-  // v0.8.10 測試服：伺服器設定（src/server.js）列的格是測試格；正式服沒有
+  // v0.8.10 測試服：伺服器設定（src/server.js）列的格是測試格（測試服六七八，v0.9.2 起正式服第八格）；沒列就沒有
   { await page.goto(base, { waitUntil: 'load' });
     const tc = await page.evaluate(() => ({ server: window.XIEYI_SERVER || null, tests: [...document.querySelectorAll('.save-card.test')].map(c => c.dataset.slot).join('') }));
-    if (tc.server && tc.server.test && tc.server.test.length) {
-      ok2('v0.8.10 測試服: the start page marks slots 6–8 as 測試', tc.tests === '678' && /測試/.test(await page.$eval('.save-card[data-slot="6"]', c => c.textContent)), tc);
-      await page.click('.save-card[data-slot="6"] .save-no'); await page.fill('#seed', '66'); await page.click('#btn-new'); await started();
-      const t6 = await page.evaluate(() => { const g = XIEYI.game, p = g.player; g.addItem('木', 2); const r = { test: g.test, slot: g.slot, slots: g.slots(), tools: g.toolSlots(), gods: p.tools.map(s => s.n).join(','), lv: g.level(), inf: g.count('木') === Infinity, tag: !!document.getElementById('testtag') };
-        g.togglePause(); r.toNormal = document.querySelector('.saveas-slot[data-slot="1"]').disabled; r.toTest = document.querySelector('.saveas-slot[data-slot="7"]').disabled; g.togglePause(); g.save(); return r; });
-      ok2('v0.8.10 測試服: 落筆 in slot 6 starts a test game — 62 bag slots (v0.8.14: 32 + 30), 14 tools, both god weapons, courage ∞, gathered wood ∞, the corner tag', t6.test && t6.slot === 6 && t6.slots === 62 && t6.tools === 14 && /九閽鳴雷/.test(t6.gods) && /燭龍焚溟/.test(t6.gods) && t6.lv === 99 && t6.inf && t6.tag, t6);
-      ok2('v0.8.10 測試服: a test game cannot be saved into a normal slot (only into 6–8)', t6.toNormal === true && t6.toTest === false, t6);
+    const TS = (tc.server && tc.server.test) || [];
+    if (TS.length) {
+      const T = TS[0], T2 = TS[TS.length - 1], key = (n) => n === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + n;
+      ok2('v0.8.10 測試服: the start page marks the server\'s test slots (' + TS.join('、') + ') as 測試', tc.tests === TS.join('') && /測試/.test(await page.$eval('.save-card[data-slot="' + T + '"]', c => c.textContent)), tc);
+      await page.click('.save-card[data-slot="' + T + '"] .save-no'); await page.fill('#seed', '66'); await page.click('#btn-new'); await started();
+      const t6 = await page.evaluate((T2) => { const g = XIEYI.game, p = g.player; g.addItem('木', 2); const r = { test: g.test, slot: g.slot, slots: g.slots(), tools: g.toolSlots(), gods: p.tools.map(s => s.n).join(','), lv: g.level(), inf: g.count('木') === Infinity, tag: !!document.getElementById('testtag') };
+        g.togglePause(); r.toNormal = document.querySelector('.saveas-slot[data-slot="1"]').disabled; r.toTest = document.querySelector('.saveas-slot[data-slot="' + T2 + '"]').disabled; g.togglePause(); g.save(); return r; }, T2);
+      ok2('v0.8.10 測試服: 落筆 in a test slot starts a test game — 62 bag slots (v0.8.14: 32 + 30), 14 tools, the god weapons, courage ∞, gathered wood ∞, the corner tag', t6.test && t6.slot === T && t6.slots === 62 && t6.tools === 14 && /九閽鳴雷/.test(t6.gods) && /燭龍焚溟/.test(t6.gods) && t6.lv === 99 && t6.inf && t6.tag, t6);
+      ok2('v0.8.10 測試服: a test game cannot be saved into a normal slot (only into the test slots)', t6.toNormal === true && t6.toTest === false, t6);
       await page.goto(base, { waitUntil: 'load' });
-      ok2('v0.8.10 測試服: its card reads 膽氣第 ∞ 重', /膽氣第 ∞ 重/.test(await page.$eval('.save-card[data-slot="6"]', c => c.textContent)));
-      await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.6'));
+      ok2('v0.8.10 測試服: its card reads 膽氣第 ∞ 重', /膽氣第 ∞ 重/.test(await page.$eval('.save-card[data-slot="' + T + '"]', c => c.textContent)));
+      // v0.9.2：正式服把第八格改成測試格時，玩家原本存在那一格的正式存檔（沒帶 test）照常玩；正式的一局「存到」測試格，那一份才是測試格
+      await page.evaluate(([k1, kT]) => { const sv = JSON.parse(localStorage.getItem(k1)); delete sv.test; sv.player.cour = 777; sv.player.pouches = 1; localStorage.setItem(kT, JSON.stringify(sv)); }, [key(1), key(T)]);
+      await page.goto(base, { waitUntil: 'load' });
+      const plain = await page.$eval('.save-card[data-slot="' + T + '"]', c => ({ test: c.classList.contains('test'), text: c.textContent }));
+      await page.click('.save-card[data-slot="' + T + '"] .save-go'); await started();
+      const kept = await page.evaluate(() => { const g = XIEYI.game, p = g.player; return { test: g.test, cour: p.cour, pouches: p.pouches, tag: !!document.getElementById('testtag'), slots: g.slots() }; });
+      ok2('v0.9.2: a normal save already sitting in a test slot stays a normal game — no 測試 mark, courage and pouches untouched, no corner tag', !plain.test && !/測試/.test(plain.text) && !kept.test && kept.cour === 777 && kept.pouches === 1 && !kept.tag && kept.slots === 18, { plain, kept });
+      const copy = await page.evaluate(([T, kT]) => { const g = XIEYI.game, s0 = g.slot; g.slot = 1; localStorage.removeItem(kT); g.save(T); g.slot = s0; const sv = JSON.parse(localStorage.getItem(kT) || '{}'); localStorage.removeItem(kT); g.save = () => true; return { test: sv.test === true }; }, [T, key(T)]);   // 當作是從第一格那一局抄過來
+      ok2('v0.9.2: …and a normal game saved into a test slot (存到) is marked a test save', copy.test, copy);
+      await page.evaluate((kT) => localStorage.removeItem(kT), key(T));
     } else ok2('正式服: no test slots on the start page', tc.tests === '', tc);
   }
   // v0.8.2：遊戲裡換難度——按兩次、存檔、重新讀進來，第幾日幾時照舊，只換一日多長
