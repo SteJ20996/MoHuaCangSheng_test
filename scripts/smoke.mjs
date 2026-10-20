@@ -1878,6 +1878,7 @@ const result = await page.evaluate(async () => {
     // 沒拿經斃了（v0.8.21 使用者定）：照樣得戰利品與魂環；珠打黑叉、這一層永久留著、玄武偶多一重、成就寫明加成
     reset(); enter(); g.bossYes(); g.bossYes(); g.kill(hog());
     ok('v0.8.21: slain without the scroll — 豨牙 and 虎魄 all the same; the bead a black cross; the layer stays for good (+20%); the 玄武偶 grows; the feat writes +20% and 無經', !!p.bosses['封豨'] && p.bosses['封豨'].jing === false && g.beadOf('封豨') === 'miss' && p.bossBuff === 1 && g.buffLayers() === 1 && !p.fight && p.puppet === 1 && /\+20%/.test(p.feats[0].text) && /無經/.test(p.feats[0].text) && !!p.trophies['封豨'] && /黑叉/.test(toasts()), p.feats[0] && p.feats[0].text);
+    ok('v0.8.33: …and the banner no longer promises a separate 玄武偶 (the 玄武偶 is the shadow) — it says the shadows grow', !/玄武偶/.test(toasts()) && /影子 \+25%/.test(toasts()), toasts().slice(0, 160));
     p.fight = { id: '修蛇', penal: true }; const k2 = g.buffK(); p.fight = null;
     ok('v0.8.21: layers add on the base, not multiply — one cross plus a fight without the scroll is ×1.4, not ×1.44', g.buffK() === 1.2 && Math.abs(k2 - 1.4) < 1e-9, k2);
     // 護駕：只有同一屬性的（封豨是白虎）
