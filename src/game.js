@@ -2321,7 +2321,7 @@
         if (targets.length || (e && e.type !== '龍')) { this.fireStrike(targets); return; }
       }
       if (this.heldTool() === '弓') { const st = this.slingTarget(); if (st) { this.slingShot(st); return; } }   // 彈弓：面前九格內有獸就射，沒有就照常取
-      if (this.heldTool() === '矰') { const st = this.skyTarget(); if (st) { this.bowShot(st); return; } }   // 青冥落羽（v0.8.25）：面前十格內有獸就射，沒有就照常取
+      if (this.heldTool() === '弋') { const st = this.skyTarget(); if (st) { this.bowShot(st); return; } }   // 青冥落羽（v0.8.25）：面前十格內有獸就射，沒有就照常取
       if (e) {
         if (e.type === '龍') { this.message('你的小龍。'); return; }
         if (e.type === '魄') { this.message('魄無形，打不著；用光。'); return; }
@@ -2441,7 +2441,7 @@
       return best;
     }
     skyTarget() {        // 青冥落羽（v0.8.25）：面前十格內最近的一隻，天上的先挑；天上的不看擋路，地上的要看得見
-      const p = this.player; if (this.heldTool() !== '矰') return null;
+      const p = this.player; if (this.heldTool() !== '弋') return null;
       const fl = Math.hypot(p.fx, p.fy) || 1, fx = p.fx / fl, fy = p.fy / fl; let best = null, bd = Infinity;
       for (const e of this.ents.list) {
         if ((SLING_PREY.indexOf(e.type) < 0 && e.type !== '修蛇' && e.type !== '大風') || e.under || e.tame || (e.fade !== undefined && e.fade < 1)) continue;
@@ -2462,6 +2462,7 @@
       p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); SFX.write();
       e.hp -= dmg; e.angry = true; e.angryAt = this.world.time; if (e.type === '鷹') e.angryT = 12;
       this.fx.push({ type: 'shot', arrow: true, x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.1 + d * 0.02 });
+      this.fx.push({ type: 'write', x: p.x + Math.sign(e.x - p.x), y: p.y + Math.sign(e.y - p.y), ch: '弋', color: G.INK.qing, t: 0, dur: 0.6 });   // v0.8.32：射出那一下寫「弋」，像燭龍焚溟寫「焚」；寫在朝牠的那一格，寫在腳下會跟「人」疊成一個像「犬」的字
       this.fx.push({ type: 'feather', x: e.x, y: e.y, fx0: p.x, fy0: p.y, n: sky ? 5 : 2, sd: Math.random() * 100, t: -(0.1 + d * 0.02), dur: 1.7 });   // 等矰飛到才落   // v0.8.31：青光一圈、羽紛紛落下（天上的五片，地上海中的兩片）
       this.fx.push({ type: 'float', x: e.x, y: e.y, text: '−' + this.shown('dmg', dmg, e), color: G.INK.red, t: 0, dur: 0.8 });
       if (e.hp <= 0) { this.kill(e); return; }
