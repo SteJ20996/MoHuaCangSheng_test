@@ -4,6 +4,7 @@
   const U = window.U, G = window.G, DB = G.DB;
   const FONT = '"LXGW WenKai TC", "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif TC", "Noto Serif SC", "Noto Serif CJK TC", "PingFang TC", "WenQuanYi Zen Hei", serif';   // 簡體字霞鶩文楷 TC 也有，缺的幾個落到 SC 字型
   const L = (s) => (window.I18N ? window.I18N.t(s) : s);   // 畫布上的字：選了簡體就轉（v0.5.4）
+  const GONG_LOW = '#45204f';   // 共工命剩三成起的黑紫（v0.9.1）
   const MAP_VIEW_R = 30, MAP_MIN_N = MAP_VIEW_R * 2, MAP_GLYPH_PX = 10, MAP_FONT_MAX = 30;   // 大地圖放大（v0.8.24）；v0.8.25 使用者改：放到最大只看得見方圓三十格的圓；一格大過十點就寫字
   const MINI = {
     '淼': '#4a6f8f', '水': '#6f93b0', '沙': '#d9c89a', '石': '#9c9a93', '山': '#6e6c75', '雪': '#e8ecf2',
@@ -498,7 +499,7 @@
           continue;
         }
         if (e.type === '共工') {     // 共工（v0.9，設計稿〈七〉）：本相三乘三（「共」、頂上朱髮「彡」、一圈「己」）；海潛在地裡只見朱髮劃過、鑽出來寫「共」；陸立成三格高的「工」；空倒懸一個「天」、地上一團影子
-          const ink = d.ink, hair = '#c23b22', GG = g.ents.constructor.GONG, red = e.hp / (e.max || d.hp) <= 0.3;
+          const hair = '#c23b22', GG = g.ents.constructor.GONG, ink = e.hp / (e.max || d.hp) <= 0.3 ? GONG_LOW : d.ink;   // 命剩三成起整個人變黑紫（v0.9.1 使用者定：他本來就是朱紅，變紅看不出來）
           if (e.dig) { const qx = ox + e.dig.x * T + T / 2, qy = oy + e.dig.y * T + T / 2; ctx.save(); ctx.fillStyle = 'rgba(110,84,52,' + (0.18 + 0.1 * Math.sin(now * 14)) + ')'; ctx.fillRect(qx - T * 1.5, qy - T * 1.5, T * 3, T * 3); ctx.restore(); for (let i = 0; i < 3; i++) { const k = (now * 1.4 + i / 3) % 1; this.drawGlyph('氵', G.INK.water, qx, qy, T * (0.5 + k * 0.9), 0, 0.9 * (1 - k)); } }   // 入地如入水：腳下翻起來
           if (e.meteor) for (const [mx, my] of e.meteor.cells) { const qx = ox + mx * T + T / 2, qy = oy + my * T + T / 2, k = 1 - e.meteor.t / GG.meteorT; this.drawGlyph('◎', G.INK.red, qx, qy, T * (0.9 + 0.08 * Math.sin(now * 12)), 0, 0.85); if (k > 0.4) this.drawGlyph('隕', '#5a3e2b', qx, qy - (1 - k) * T * 3, T * (0.6 + 0.4 * k), 0, k); }   // 隕石：先標「◎」，「隕」從天上落下來
           if (e.press) { const qx = ox + e.press.x * T + T / 2, qy = oy + e.press.y * T + T / 2, R = (GG.pressR + 0.5) * T, k = 1 - e.press.t / GG.pressT; ctx.save(); ctx.fillStyle = 'rgba(59,58,64,' + (0.08 + 0.12 * k) + ')'; ctx.beginPath(); ctx.arc(qx, qy, R, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(59,58,64,0.6)'; ctx.setLineDash([6, 4]); ctx.lineDashOffset = now * 10; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + now * 0.4; this.drawGlyph('壓', '#3b3a40', qx + Math.cos(a) * R * 0.78, qy + Math.sin(a) * R * 0.78, T * 0.55, 0, 0.35 + 0.45 * k); } }   // 力壓千鈞：一圈「壓」
@@ -506,7 +507,7 @@
             const sh = Math.sin(now * 30) * 1.5;
             for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + now * 0.5; this.drawGlyph('己', '#3d2a1c', px + Math.cos(a) * T * 1.25, py + Math.sin(a) * T * 1.15, T * 0.7, a + Math.PI / 2, 0.9); }
             this.drawGlyph('彡', hair, px, py - T * 1.05, T * 1.0, 0, 0.95);
-            this.drawGlyph('共', red ? '#8f2c20' : ink, px + sh, py + T * 0.1, T * 1.9, 0, 1);
+            this.drawGlyph('共', ink, px + sh, py + T * 0.1, T * 1.9, 0, 1);
             if (e.shiftT <= GG.hintAt) {   // 後四息：地上浮「氵」紋、揚「土」塵、捲「風」字
               const h = { sea: '氵', land: '土', sky: '風' }[e.next || e.mode];
               for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + now * (h === '風' ? 2.2 : 0.3), rr = T * (1.9 + 0.3 * Math.sin(now * 3 + i)); this.drawGlyph(h, h === '氵' ? G.INK.water : h === '土' ? '#8a6a3c' : '#5b6b7a', px + Math.cos(a) * rr, py + Math.sin(a) * rr * 0.7 - (h === '土' ? ((now + i / 5) % 1) * T * 0.4 : 0), T * 0.7, h === '風' ? now * 4 : 0, 0.75); }
@@ -515,16 +516,16 @@
             if (e.under) {
               ctx.save(); ctx.strokeStyle = 'rgba(110,84,52,0.45)'; ctx.lineWidth = 1.5; for (let i = 0; i < 2; i++) { const k = (now * 0.8 + i * 0.5) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.ellipse(px, py, T * (0.4 + k * 0.8), T * (0.16 + k * 0.32), 0, 0, 7); ctx.stroke(); } ctx.restore();
               for (let i = 0; i < 3; i++) this.drawGlyph('彡', hair, px + (i - 1) * T * 0.22, py - T * 0.1 + Math.sin(now * 6 + i) * 2, T * 0.75, (i - 1) * 0.25, 0.9);
-            } else { this.drawGlyph('彡', hair, px, py - T * 0.85, T * 0.8, 0, 0.95); this.drawGlyph('共', red ? '#8f2c20' : ink, px, py, T * 1.5, Math.sin(now * 2) * 0.05, 1); }
+            } else { this.drawGlyph('彡', hair, px, py - T * 0.85, T * 0.8, 0, 0.95); this.drawGlyph('共', ink, px, py, T * 1.5, Math.sin(now * 2) * 0.05, 1); }
           } else if (e.mode === 'land') {   // 三格高的「工」：他扛著的斷天柱
             this.drawGlyph('彡', hair, px, py - T * 1.75, T * 0.8, 0, 0.95);
-            this.drawGlyph('工', red ? '#8f2c20' : ink, px, py, T * 1.25, 0, 1, 1.1, 2.3);
+            this.drawGlyph('工', ink, px, py, T * 1.25, 0, 1, 1.1, 2.3);
             if (g.world.time < (e.noPullAt || 0)) this.drawGlyph('雷', '#c9a227', px + T * 0.85, py - T * 1.3, T * 0.5, 0, 0.85);   // 九閽鳴雷壓著：拖不動你
           } else {   // 空：倒懸的「天」、地上的影子
             ctx.save(); ctx.fillStyle = 'rgba(28,26,23,0.16)'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.3, T * 0.9, T * 0.26, 0, 0, 7); ctx.fill(); ctx.restore();
             const lift = T * 1.0 + Math.sin(now * 1.2 + e.bob) * 3;
             this.drawGlyph('彡', hair, px, py - lift + T * 0.95, T * 0.8, Math.PI, 0.9);
-            this.drawGlyph('天', red ? '#8f2c20' : ink, px, py - lift, T * 1.9, Math.PI, 0.85);
+            this.drawGlyph('天', ink, px, py - lift, T * 1.9, Math.PI, 0.85);
           }
           continue;
         }

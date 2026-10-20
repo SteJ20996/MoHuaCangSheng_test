@@ -3364,6 +3364,11 @@ const result = await page.evaluate(async () => {
     p.fight = null; p.inBoss = {}; E.list = ents0; g.mud = new Map(); g.burns = []; p.mudT = 0; p.chokeT = 0; p.confuseT = 0; g.tiltDeg = 0; document.getElementById('world').style.transform = '';
     put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.tools = tk; p.tool = tl; p.cour = cour0; p.hp = p.hpMax; g.courSig = ''; g.bossSig = null; g.save(); }
 
+  // ============ v0.9.1 使用者定：共工本來就是朱紅，命剩三成起整個人變黑紫 ============
+  { const E = g.ents, R = g.renderer, e = E.add('共工', p.x + 3, p.y, Object.assign(E.gongFresh('land'), { moveT: 99, modeT: 99, meteorCD: 99, buttCD: 99, pullT: 99 }));
+    const cols = (k) => { e.hp = (e.max || G.DB['共工'].hp) * k; const got = [], real = R.drawGlyph; R.drawGlyph = function (ch, col) { if (ch === '工') got.push(col); return real.apply(this, arguments); }; try { R.draw(g, 0.016, performance.now() / 1000); } finally { R.drawGlyph = real; } return got; };
+    const hi = cols(1), lo = cols(0.25); E.remove(e); g.mud = new Map(); g.burns = [];
+    ok('v0.9.1: 共工 is vermilion; from three-tenths of his life down he turns black-purple', hi.length > 0 && lo.length > 0 && hi[0] === G.DB['共工'].ink && lo[0] === '#45204f', [hi[0], lo[0]]); }
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
   let frames = 0; const t0 = performance.now(); await new Promise((res) => { const tick = () => { frames++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
