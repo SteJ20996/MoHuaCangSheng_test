@@ -354,6 +354,9 @@
       const act = g.action;
 
       // —— 地上的字
+      const gong = g.ents.list.find(o => o.type === '共工'), lean = gong && gong.mode === 'land' && !(gong.shiftT > 0) ? g.ents.gongCells(gong) : null;   // 共工的陸（v0.9）：九格內地上的字斜向他
+      let sub = null;   // 共工的地（v0.9）：游過、鑽出來的淖（凝成泥）、隕石砸過的焦，蓋掉原字
+      if ((g.mud && g.mud.size) || (g.burns && g.burns.length)) { sub = new Map(); for (const m of (g.mud || new Map()).values()) sub.set(U.key(m.x, m.y), g.mudAt(m.x, m.y)); for (const b of g.burns || []) sub.set(U.key(b.x, b.y), '焦'); }
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const ch = world.get(x, y);
         const burning = world.isBurning(x, y);
@@ -363,10 +366,21 @@
         let lavaSkip = false;   // 熔岩連成一片：每二乘二只點一盞（那一塊裡第一格熔岩，半徑 4），光差不多、算得少到四分之一；落單的熔岩照樣亮（v0.7）
         if (d.lava) { const bx = x & ~1, by = y & ~1; for (const [cx, cy] of [[bx, by], [bx + 1, by], [bx, by + 1], [bx + 1, by + 1]]) if (DB[world.get(cx, cy)].lava) { lavaSkip = cx !== x || cy !== y; break; } }
         if (!lavaSkip && (lr > 0 || burning || lit)) lights.push({ x, y, r: Math.max(d.lava ? 4 : lr, burning ? 2.5 : 0, lit ? 3 : 0), c: burning || d.kind === 'fire' || d.lava ? FIRE : lit ? STOVE : lr >= 9 ? BEACON : LAMP });
+        const gs = sub && sub.get(U.key(x, y));
+        if (gs) {   // 淖：褐、微微晃；泥：淡褐；焦：焦黑帶一點火光
+          ctx.fillStyle = gs === '淖' ? 'rgba(110,84,52,0.32)' : gs === '泥' ? 'rgba(140,112,78,0.18)' : 'rgba(58,36,24,' + (0.3 + 0.06 * Math.sin(now * 9 + x * 3 + y)) + ')'; ctx.fillRect(ox + x * T, oy + y * T, T, T);
+          this.drawGlyph(gs, gs === '焦' ? '#3a2418' : gs === '淖' ? '#5a4632' : '#7a6448', ox + x * T + T / 2, oy + y * T + T / 2 + (gs === '淖' ? Math.sin(now * 2 + x + y) * 1.5 : 0), T * 0.92, gs === '淖' ? Math.sin(now * 1.3 + x) * 0.05 : 0, 0.92);
+          if (gs === '焦') this.drawGlyph('火', '#d0451b', ox + x * T + T * 0.76, oy + y * T + T * 0.28, T * 0.36 * (1 + 0.15 * Math.sin(now * 13 + x)), 0, 0.7);
+          continue;
+        }
         if (ch === '白' || world.isBig(x, y) || (ch === '舟' && world.shipCells.has(U.key(x, y)))) continue;      // 大字地標、停著的船整體另畫
         const r = U.hash2(x, y, 99);
         let rot = ((r & 255) / 255 - 0.5) * 0.16, scale = (0.84 + ((r >>> 8) & 255) / 255 * 0.16) * d.vis[0];
         let dx = ((r >>> 16) & 255) / 255 * 4 - 2, dy = ((r >>> 24) & 255) / 255 * 4 - 2, alpha = d.vis[1];
+        if (lean) {   // 地在傾：越近斜得越厲害、也往他那邊挪一點
+          let bx = 0, by = 0, bd = 99; for (const [cx2, cy2] of lean) { const dd = Math.max(Math.abs(cx2 - x), Math.abs(cy2 - y)); if (dd < bd) { bd = dd; bx = cx2 - x; by = cy2 - y; } }
+          if (bd > 0 && bd <= 9) { const k = 1 - (bd - 1) / 9, n = Math.hypot(bx, by); rot += 0.34 * k * bx / n; dx += T * 0.1 * k * bx / n; dy += T * 0.1 * k * by / n; }
+        }
         if (d.kind === 'water') dy += Math.sin(now * 1.6 + x * 0.9 + y * 1.3) * 1.8;
         if (d.kind === 'fire' || burning) { scale *= 1 + 0.1 * Math.sin(now * 15 + r); rot += Math.sin(now * 9 + (r & 31)) * 0.06; }
         if (ch === '明' || ch === '日') scale *= 1 + 0.04 * Math.sin(now * 3 + r);
@@ -481,6 +495,37 @@
           ctx.save(); ctx.fillStyle = 'rgba(28,26,23,0.14)'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.36, T * 0.32, T * 0.1, 0, 0, 7); ctx.fill(); ctx.restore();
           this.drawGlyph('畢', d.ink, bx, by, T * 1.15, Math.sin(now * 4.2 + e.bob) * 0.05, 1);
           ctx.save(); ctx.fillStyle = '#c23b22'; for (const [ax, ay] of [[-0.22, -0.18], [0.2, -0.05], [-0.05, 0.2]]) { ctx.beginPath(); ctx.arc(bx + ax * T, by + ay * T, Math.max(1.5, T * 0.05), 0, 7); ctx.fill(); } ctx.restore();   // 赤文
+          continue;
+        }
+        if (e.type === '共工') {     // 共工（v0.9，設計稿〈七〉）：本相三乘三（「共」、頂上朱髮「彡」、一圈「己」）；海潛在地裡只見朱髮劃過、鑽出來寫「共」；陸立成三格高的「工」；空倒懸一個「天」、地上一團影子
+          const ink = d.ink, hair = '#c23b22', GG = g.ents.constructor.GONG, red = e.hp / (e.max || d.hp) <= 0.3;
+          if (e.dig) { const qx = ox + e.dig.x * T + T / 2, qy = oy + e.dig.y * T + T / 2; ctx.save(); ctx.fillStyle = 'rgba(110,84,52,' + (0.18 + 0.1 * Math.sin(now * 14)) + ')'; ctx.fillRect(qx - T * 1.5, qy - T * 1.5, T * 3, T * 3); ctx.restore(); for (let i = 0; i < 3; i++) { const k = (now * 1.4 + i / 3) % 1; this.drawGlyph('氵', G.INK.water, qx, qy, T * (0.5 + k * 0.9), 0, 0.9 * (1 - k)); } }   // 入地如入水：腳下翻起來
+          if (e.meteor) for (const [mx, my] of e.meteor.cells) { const qx = ox + mx * T + T / 2, qy = oy + my * T + T / 2, k = 1 - e.meteor.t / GG.meteorT; this.drawGlyph('◎', G.INK.red, qx, qy, T * (0.9 + 0.08 * Math.sin(now * 12)), 0, 0.85); if (k > 0.4) this.drawGlyph('隕', '#5a3e2b', qx, qy - (1 - k) * T * 3, T * (0.6 + 0.4 * k), 0, k); }   // 隕石：先標「◎」，「隕」從天上落下來
+          if (e.press) { const qx = ox + e.press.x * T + T / 2, qy = oy + e.press.y * T + T / 2, R = (GG.pressR + 0.5) * T, k = 1 - e.press.t / GG.pressT; ctx.save(); ctx.fillStyle = 'rgba(59,58,64,' + (0.08 + 0.12 * k) + ')'; ctx.beginPath(); ctx.arc(qx, qy, R, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(59,58,64,0.6)'; ctx.setLineDash([6, 4]); ctx.lineDashOffset = now * 10; ctx.lineWidth = 2; ctx.stroke(); ctx.restore(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + now * 0.4; this.drawGlyph('壓', '#3b3a40', qx + Math.cos(a) * R * 0.78, qy + Math.sin(a) * R * 0.78, T * 0.55, 0, 0.35 + 0.45 * k); } }   // 力壓千鈞：一圈「壓」
+          if (e.shiftT > 0) {   // 本相
+            const sh = Math.sin(now * 30) * 1.5;
+            for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + now * 0.5; this.drawGlyph('己', '#3d2a1c', px + Math.cos(a) * T * 1.25, py + Math.sin(a) * T * 1.15, T * 0.7, a + Math.PI / 2, 0.9); }
+            this.drawGlyph('彡', hair, px, py - T * 1.05, T * 1.0, 0, 0.95);
+            this.drawGlyph('共', red ? '#8f2c20' : ink, px + sh, py + T * 0.1, T * 1.9, 0, 1);
+            if (e.shiftT <= GG.hintAt) {   // 後四息：地上浮「氵」紋、揚「土」塵、捲「風」字
+              const h = { sea: '氵', land: '土', sky: '風' }[e.next || e.mode];
+              for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + now * (h === '風' ? 2.2 : 0.3), rr = T * (1.9 + 0.3 * Math.sin(now * 3 + i)); this.drawGlyph(h, h === '氵' ? G.INK.water : h === '土' ? '#8a6a3c' : '#5b6b7a', px + Math.cos(a) * rr, py + Math.sin(a) * rr * 0.7 - (h === '土' ? ((now + i / 5) % 1) * T * 0.4 : 0), T * 0.7, h === '風' ? now * 4 : 0, 0.75); }
+            }
+          } else if (e.mode === 'sea') {
+            if (e.under) {
+              ctx.save(); ctx.strokeStyle = 'rgba(110,84,52,0.45)'; ctx.lineWidth = 1.5; for (let i = 0; i < 2; i++) { const k = (now * 0.8 + i * 0.5) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.ellipse(px, py, T * (0.4 + k * 0.8), T * (0.16 + k * 0.32), 0, 0, 7); ctx.stroke(); } ctx.restore();
+              for (let i = 0; i < 3; i++) this.drawGlyph('彡', hair, px + (i - 1) * T * 0.22, py - T * 0.1 + Math.sin(now * 6 + i) * 2, T * 0.75, (i - 1) * 0.25, 0.9);
+            } else { this.drawGlyph('彡', hair, px, py - T * 0.85, T * 0.8, 0, 0.95); this.drawGlyph('共', red ? '#8f2c20' : ink, px, py, T * 1.5, Math.sin(now * 2) * 0.05, 1); }
+          } else if (e.mode === 'land') {   // 三格高的「工」：他扛著的斷天柱
+            this.drawGlyph('彡', hair, px, py - T * 1.75, T * 0.8, 0, 0.95);
+            this.drawGlyph('工', red ? '#8f2c20' : ink, px, py, T * 1.25, 0, 1, 1.1, 2.3);
+            if (g.world.time < (e.noPullAt || 0)) this.drawGlyph('雷', '#c9a227', px + T * 0.85, py - T * 1.3, T * 0.5, 0, 0.85);   // 九閽鳴雷壓著：拖不動你
+          } else {   // 空：倒懸的「天」、地上的影子
+            ctx.save(); ctx.fillStyle = 'rgba(28,26,23,0.16)'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.3, T * 0.9, T * 0.26, 0, 0, 7); ctx.fill(); ctx.restore();
+            const lift = T * 1.0 + Math.sin(now * 1.2 + e.bob) * 3;
+            this.drawGlyph('彡', hair, px, py - lift + T * 0.95, T * 0.8, Math.PI, 0.9);
+            this.drawGlyph('天', red ? '#8f2c20' : ink, px, py - lift, T * 1.9, Math.PI, 0.85);
+          }
           continue;
         }
         if (e.type === '大風') {     // 大風（v0.8.25）：在天上時地上一團影子，上方半透明的大字「風」；撲下來寫成「鳳」，左右各兩三個「羽」當翅膀
@@ -681,9 +726,10 @@
       }
       // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
       for (const f of g.fx) {
-        if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather') || f.t < 0) continue;
+        if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather' && f.type !== 'stars') || f.t < 0) continue;
         const pr = Math.min(1, f.t / f.dur), px = ox + f.x * T + T / 2, py = oy + f.y * T + T / 2;
-        if (f.type === 'thunder') this.drawThunder(f, px, py, pr, T, ox, oy);
+        if (f.type === 'stars') { const cx2 = ox + p.rx * T + T / 2, cy2 = oy + p.ry * T + T / 2; for (let i = 0; i < 5; i++) { const a = pr * Math.PI * 2 + i / 5 * Math.PI * 2; this.drawGlyph('星', '#c9a227', cx2 + Math.cos(a) * T * 1.3, cy2 + Math.sin(a) * T * 1.0, T * 0.6, a, Math.min(1, (1 - pr) * 2.5)); } }   // 星移斗轉（v0.9）：星字繞你轉一圈
+        else if (f.type === 'thunder') this.drawThunder(f, px, py, pr, T, ox, oy);
         else if (f.type === 'scorch') this.drawScorch(f, px, py, pr, T, now);
         else this.drawFeather(f, px, py, pr, T, ox, oy);
       }
@@ -768,6 +814,7 @@
         else if (e.type === '雕') { m.fillStyle = '#4a4f5c'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
         else if (e.type === '畢') { m.fillStyle = '#24766b'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
         else if (e.type === '大風') { m.fillStyle = '#5b6b7a'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
+        else if (e.type === '共工') { if (!e.under || e.shiftT > 0) { m.fillStyle = '#b4392a'; m.fillRect(i * px - px - 2, j * px - px - 2, px * 3 + 4, px * 3 + 4); } }   // v0.9
         else if (e.type === '朱雀') { m.fillStyle = '#c23b22'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
         else if (e.type === '玄武') { m.fillStyle = '#1c1a17'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
         else if (e.type === '豹' || e.type === '狼' || e.type === '蛇') { m.fillStyle = '#8a2a1a'; m.fillRect(i * px, j * px, px + 1, px + 1); }
