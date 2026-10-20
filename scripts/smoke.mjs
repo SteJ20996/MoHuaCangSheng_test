@@ -1715,7 +1715,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.8.10：命照難度加、神兵傷害照難度加；大魔王的時限；經卷認一隻、取錯經卷；影子六成九成、不取人命；測試格 ============
   { const E = g.ents, p0 = { x: p.x, y: p.y }, DIFF = XIEYI.DIFF, dk = g.diff, z = G.zones(g.seed).find(o => o.id === '封豨'), put = (x, y) => { p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; };
     const keep = { cour: p.cour, bag: p.bag.slice(), tools: p.tools.slice(), tool: p.tool, azure: p.azure, bai: p.bai, zhu: p.zhu, pouches: p.pouches }, hog = () => E.list.find(o => o.type === '豨' && !o.shade);
-    const reset = () => { p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.bossBuff = 0; p.trialTries = {}; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.jingCour = {}; p.scrolls = []; p.trial = null; p.trialLockT = 0; p.lockT = 0; p.guardT = 0; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬' && !o.shade); };
+    const reset = () => { p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.bossBuff = 0; p.trialTries = {}; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.jingCour = {}; p.scrolls = []; p.xuanjia = {}; p.trial = null; p.trialLockT = 0; p.lockT = 0; p.guardT = 0; E.list = E.list.filter(o => o.type !== '豨' && o.type !== '豬' && !o.shade); };
     const enter = () => { p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05); };
     const out = () => { put(z.x + 120, z.y); g.updateStats(0.05); };
     // 命照難度加、四捨五入到百；神兵照難度加三到五分
@@ -1987,7 +1987,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.8.8：自查修掉的錯；玄武取經（第一卷、豨影的試煉）、惜字亭與許願 ============
   { const E = g.ents, p0 = { x: p.x, y: p.y }, DB = G.DB, put = (x, y) => { p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; };
     const keep = { cour: p.cour, bag: p.bag.slice(), tools: p.tools.slice(), tool: p.tool, hp: p.hp, deaths: p.deaths, home: p.home, bed: p.bed };
-    p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.scrolls = []; p.xuan = undefined; p.wish = undefined; p.trial = null;
+    p.fight = null; p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.scrolls = []; p.xuanjia = {}; p.xuan = undefined; p.wish = undefined; p.trial = null;
     // 封豨的豕突：蓄力時定下冷卻、揚塵，這一步就停（先前註解吃掉了半行，一直衝）
     { const X = p.x, Y = p.y; for (let dy = -3; dy <= 3; dy++) for (let dx = -2; dx <= 9; dx++) w.set(X + dx, Y + dy, '草');
       const h = E.add('豨', X + 6, Y, { den: { x: X + 7, y: Y + 1 }, state: 'chase', chargeCD: 0, quakeCD: 99, eatCD: 99, callCD: 99, moveT: 0, atk: 9 }); const fx0 = g.fx.length, hx = h.x;
@@ -2115,9 +2115,11 @@ const result = await page.evaluate(async () => {
     ok('v0.8.8: walking out of 玄洲 ends the trial — the shade and its boars melt, no penalty', !p.trial && !sh() && !E.list.some(o => o.shade) && /經未取成/.test(toasts()) && p.cour === c0);
     put(xz.x + 2, xz.y); g.jingTalk(); g.talkPick(0); g.talkPick(0); const s2 = sh(); g.kill(s2);
     ok('v0.8.8: slay the shade and the scroll is yours — the 封豨 bead a red ring (v0.8.21), courage up (v0.8.10: the scroll is 封豨\'s, and it says the 九成 one is still untried)', g.beadOf('封豨') === 'held' && p.jingFor === '封豨' && p.scrolls.length === 1 && p.scrolls[0].id === '封豨' && !p.trial && p.cour > c0 && /取得封豨卷/.test(toasts()) && /九成的還沒試過/.test(toasts()), [g.beadOf('封豨'), p.cour - c0]);
+    ok('v0.8.34: …and 玄武 drapes one layer of 玄甲 — 震窒心溺灼 each cut 5%, 力 untouched; the banner says so', g.xuanLayers() === 1 && !!p.xuanjia['封豨'] && /玄甲/.test(toasts()) && Math.abs(g.kindMult('灼') - 0.95) < 1e-9 && Math.abs(g.kindMult('溺') - g.baseTaken() * (p.azure ? 0.75 : 1) * 0.95) < 1e-6 && Math.abs(g.kindMult('力') - g.takenMult()) < 1e-9, [g.xuanLayers(), g.kindMult('灼'), g.kindMult('溺')]);
     g.courSig = ''; g.hudSig = ''; await sleep(150);
     ok('v0.8.8: …the bead shows it', document.querySelectorAll('#jingbeads i')[0].className === 'held', document.querySelectorAll('#jingbeads i')[0].className);
     g.jingTalk(); ok('v0.8.10: asking again, 玄武 says which scroll you hold (only the 六成 shade so far) and offers another', /你手上是封豨卷/.test(document.getElementById('talk-text').textContent) && /只斃過六成/.test(document.getElementById('talk-text').textContent) && /封豨卷/.test(document.getElementById('talk-row').textContent)); g.talkPick('last');
+    g.jingTalk(); ok('v0.8.34: 玄武 tells of 玄甲 (one layer a boss, three at most) and that you already wear one', /玄甲/.test(document.getElementById('talk-text').textContent) && /你身上已有 1 層/.test(document.getElementById('talk-text').textContent)); g.talkPick('last');
     g.journalTab = 'see'; g.toggleJournal(); const jn = document.getElementById('journal-body').textContent; g.toggleJournal();
     ok('v0.8.8: the journal keeps the scroll (經卷) and the wish line', /經卷/.test(jn) && /封豨卷/.test(jn) && /豕突/.test(jn) && /願/.test(jn), jn.slice(-160));
     // 進地界：取過就不提醒；沒取就提醒會錯過；斃了沒取的就打叉
@@ -2144,7 +2146,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.8: an older save where 封豨 fell before 玄武 existed: that scroll is not counted as missed', p.bosses['封豨'].jing === true && g.beadOf('封豨') === 'won' && p.jingOld === true, g.beadOf('封豨')); }
     // 收拾
     w.set(pv.x, pv.y, '草'); E.list = E.list.filter(o => o.type !== '玄武' && !o.shade && o.type !== '豨' && o.type !== '豬');
-    p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.scrolls = []; p.xuan = undefined; p.wish = undefined; p.pavilion = undefined; p.trial = null; p.jingOld = undefined; p.fight = null; p.bossBuff = 0; p.trialTries = {}; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.jingCour = {}; p.trialLockT = 0;
+    p.bosses = {}; p.feats = []; p.inBoss = {}; p.jing = []; p.puppet = 0; p.scrolls = []; p.xuanjia = {}; p.xuan = undefined; p.wish = undefined; p.pavilion = undefined; p.trial = null; p.jingOld = undefined; p.fight = null; p.bossBuff = 0; p.trialTries = {}; p.trophies = {}; p.jingFor = null; p.shade9 = {}; p.jingCour = {}; p.trialLockT = 0;
     p.creatures = p.creatures.filter(c => c !== '豨' && c !== '玄武'); if (p.codex) { delete p.codex['封豨']; delete p.codex['玄武']; }
     p.cour = keep.cour; p.bag = keep.bag; p.tools = keep.tools; p.tool = keep.tool; p.hp = 100; p.home = keep.home; p.bed = keep.bed; g.barSig = ''; g.courSig = ''; g.hudSig = ''; put(p0.x, p0.y); }
   // ============ v0.8.7：封豨（大魔王）與戰鬥的規矩：進地界先問、鎖難度、逃跑、鎖血與神獸護駕、存讀檔接著打、獨力記成就 ============
@@ -3026,13 +3028,13 @@ const result = await page.evaluate(async () => {
     ok('v0.8.22: an older save on hard counts as hard so far (we cannot know); read on another difficulty, it is lost', oldHard === true && offHard === false, [oldHard, offHard]);
     p.hardOnly = keepH; }
   // ============ v0.8.23：共工的加成＝公式＋獨力（相加不相乘）；成就頁列「服了？服了！」的條件；第四顆珠輸了的樣子；困難存檔換難度時的暗示 ============
-  { const keep = { bosses: p.bosses, azure: p.azure, bai: p.bai, zhu: p.zhu, hardOnly: p.hardOnly, jingFor: p.jingFor, gongLost: p.gongLost };
+  { const keep = { bosses: p.bosses, azure: p.azure, bai: p.bai, zhu: p.zhu, hardOnly: p.hardOnly, jingFor: p.jingFor, gongLost: p.gongLost, xuanjia: p.xuanjia }; p.xuanjia = {};
     p.bosses = { '封豨': { jing: false, solo: true }, '大風': { jing: false, solo: true }, '修蛇': { jing: false, solo: true } };
     ok('v0.8.23: 共工 after three crosses, all three slain alone: with its scroll 1.6 + 0.3 = 1.9; without, 1.6 × 1.2⁴ + 0.3 ≈ 3.6178 (added, not multiplied)', g.gongK(true) === 1.9 && Math.abs(g.gongK(false) - (1.6 * Math.pow(1.2, 4) + 0.3)) < 1e-4, [g.gongK(true), g.gongK(false)]);
     p.bosses = { '封豨': { jing: true, solo: false } }; ok('v0.8.23: …no cross, one slain with a guard: with the scroll ×1, without ×1.2', g.gongK(true) === 1 && g.gongK(false) === 1.2, [g.gongK(true), g.gongK(false)]);
     p.hardOnly = true; p.azure = false; p.bai = false; p.zhu = false; p.bosses = { '修蛇': { jing: false } }; p.jingFor = null; p.gongLost = undefined;
     const t = document.createElement('div'); t.innerHTML = g.teaseHtml(); const li = [...t.querySelectorAll('li')];
-    ok('v0.8.23: the achievements list the conditions — hard all the way, no cross-star, the three slain without scrolls (1／3), no 共工 scroll, slay 共工 — and leave it a riddle', li.length === 5 && li.every(x => x.className === 'ok') && /1／3/.test(li[2].textContent) && /是不是最後藏著的那一件/.test(t.textContent), li.map(x => x.className + ':' + x.textContent));
+    ok('v0.8.23: the achievements list the conditions — hard all the way, no cross-star, the three slain without scrolls (1／3), (v0.8.34) no 玄甲, no 共工 scroll, slay 共工 — and leave it a riddle', li.length === 6 && li.every(x => x.className === 'ok') && /1／3/.test(li[2].textContent) && /是不是最後藏著的那一件/.test(t.textContent), li.map(x => x.className + ':' + x.textContent));
     p.hardOnly = false; p.bai = true; p.bosses = { '修蛇': { jing: true } }; t.innerHTML = g.teaseHtml(); const li2 = [...t.querySelectorAll('li')];
     ok('v0.8.23: …the ones already broken are struck out (difficulty changed, a star taken, one slain with its scroll)', li2[0].className === 'no' && li2[1].className === 'no' && li2[2].className === 'no' && li2[3].className === 'ok', li2.map(x => x.className));
     p.bosses = { '封豨': { jing: false }, '大風': { jing: false }, '修蛇': { jing: false } }; p.gongLost = 'none'; const b1 = g.beadOf('共工'); p.jingFor = '共工'; p.gongLost = 'jing'; const b2 = g.beadOf('共工'); p.gongLost = undefined; const b3 = g.beadOf('共工'); p.jingFor = null; const b4 = g.beadOf('共工');
@@ -3258,6 +3260,15 @@ const result = await page.evaluate(async () => {
     const tl = p.tools.find(s2 => s2.n === '青冥落羽'), bg = p.bag.find(s2 => s2.n === '青冥落羽');
     ok('v0.8.31: an old save\'s 彤弓素矰 — in the tool bar or the bag — reads back as 青冥落羽, wear kept', !!tl && tl.dur === 150 && !!bg && bg.dur === 80 && !p.tools.concat(p.bag).some(s2 => s2.n === '彤弓素矰'), [!!tl, tl && tl.dur, !!bg]);
     p.tools = p.tools.filter(s2 => s2.n !== '青冥落羽'); p.bag = p.bag.filter(s2 => s2.n !== '青冥落羽'); }
+  // ============ v0.8.34 使用者定：玄甲跟著斃大魔王的影子分次給，每層震窒心溺灼各減 5%；拿了玄甲就沒有「服了？服了！」；第四卷叫立極 ============
+  { g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), sc0 = p.scrolls, xj0 = p.xuanjia, jf0 = p.jingFor;
+    sv.player.scrolls = [{ id: '封豨', slot: 0, day: 3, k: 0.6 }, { id: '大風', slot: 1, day: 9, k: 0.9, lost: 12 }]; delete sv.player.xuanjia; g.load(sv);
+    ok('v0.8.34: an old save gets its 玄甲 back from the scrolls it took — one layer a boss, a swapped-away scroll counts too', g.xuanLayers() === 2 && p.xuanjia['封豨'] === 3 && p.xuanjia['大風'] === 9 && Math.abs(g.kindMult('灼') - 0.9) < 1e-9, [g.xuanLayers(), JSON.stringify(p.xuanjia)]);
+    const th = g.teaseHtml();
+    ok('v0.8.34: the achievements page lists the 玄甲 as a condition already broken (✕ 披了 2 層); the fourth scroll is called 立極', /class="no"><b>✕<\/b>玄甲，一層也不披<i>披了 2 層/.test(th) && /共工那一卷（立極）/.test(th), th.slice(0, 120));
+    g.save(); const sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+    ok('v0.8.34: the layers are saved with the game', !!sv2.player.xuanjia && Object.keys(sv2.player.xuanjia).length === 2, sv2.player.xuanjia);
+    p.scrolls = sc0; p.xuanjia = xj0; p.jingFor = jf0; g.save(); }
   // ============ v0.8.30 使用者定：面板一打開遊戲就停（製作、地圖、見聞錄……），關上才接著走 ============
   { const res = []; for (const [open, close] of [[() => g.toggleCraft(), () => g.toggleCraft()], [() => g.toggleMap(), () => g.toggleMap()], [() => g.toggleJournal(), () => g.toggleJournal()]]) {
       open(); const t0 = w.time, up = g.panelOpen(); await sleep(250); const still = w.time === t0; close(); await sleep(120); res.push(up && still && w.time > t0 && !g.panelOpen()); }
