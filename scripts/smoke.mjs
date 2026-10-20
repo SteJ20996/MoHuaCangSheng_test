@@ -2385,11 +2385,11 @@ const result = await page.evaluate(async () => {
     ok('v0.8.3: four beads (v0.8.21: 封豨、大風、修蛇、共工), all small grey dots until challenged', beads.length === 4 && [...beads].every(b => /^none$|^last none$|^none last$/.test(b.className) || b.className === 'none') && /封豨（還沒挑戰）、大風（還沒挑戰）、修蛇（還沒挑戰）、共工（還沒挑戰）/.test(document.getElementById('jingbeads').title), [...beads].map(b => b.className));
     { const st = document.getElementById('status').getBoundingClientRect(), br = document.getElementById('jingbeads').getBoundingClientRect(), r = [...beads].map(b => b.getBoundingClientRect());
       ok('v0.8.22: the beads sit in a row of their own — below the status line, above the ring, apart from both; the fourth stands off from the first three', br.top >= st.bottom + 6 && rr.top >= br.bottom + 6 && Math.abs(r[0].top - r[3].top) < 1 && (r[3].left - r[2].right) > (r[1].left - r[0].right) + 12 && document.getElementById('jingbeads').parentElement.id === 'topright', [br.top - st.bottom, rr.top - br.bottom, r[3].left - r[2].right, r[1].left - r[0].right]); }
-    { const bs0 = p.bosses; p.bosses = { '封豨': { jing: true, day: 1 }, '修蛇': { jing: false, day: 2 } }; g.courSig = ''; await sleep(80);
+    { const bs0 = p.bosses; p.bosses = { '封豨': { jing: true, day: 1 }, '修蛇': { jing: false, day: 2 } }; g.courSig = ''; await until(() => beads[0].className === 'won', 2000);   // 等到真的跑過一幀（v0.8.32：原本固定等 80 毫秒，慢的時候一幀都沒跑到）
       ok('v0.8.21: beads by boss — 封豨 slain with its scroll a vermilion dot, 修蛇 slain without one a black cross, 大風 still grey; both thirds of the ring in full colour', beads[0].className === 'won' && beads[1].className === 'none' && beads[2].className === 'miss' && beads[3].className === 'none' && /封豨（拿著經斃了）/.test(document.getElementById('jingbeads').title) && ring.classList.contains('b') && ring.classList.contains('q') && !ring.classList.contains('z'), [...beads].map(b => b.className));
-      p.bosses = { '封豨': { jing: true, day: 1 }, '修蛇': { jing: false, day: 2 }, '大風': { jing: true, day: 3 } }; g.courSig = ''; await sleep(80);
+      p.bosses = { '封豨': { jing: true, day: 1 }, '修蛇': { jing: false, day: 2 }, '大風': { jing: true, day: 3 } }; g.courSig = ''; await until(() => beads[3].classList.contains('ask'), 2000);
       ok('v0.8.22: all three rings won — the fourth bead (共工) turns to a grey question mark', g.beadOf('共工') === 'ask' && beads[3].classList.contains('ask') && /共工（三個魂環集齊了/.test(document.getElementById('jingbeads').title), beads[3].className);
-      p.jingFor = '共工'; g.courSig = ''; await sleep(80); const got = beads[3].classList.contains('got'); p.jingFor = null;
+      p.jingFor = '共工'; g.courSig = ''; await until(() => beads[3].classList.contains('got'), 2000); const got = beads[3].classList.contains('got'); p.jingFor = null;
       p.fight = { id: '共工', jing: false }; const bk = g.beadOf('共工'); p.fight = null;   // 共工還沒寫成（沒有地界），不能真的掛著戰事跑一幀
       beads[3].className = bk; const bl = bk === 'fightNo blink' && /bead-blink/.test(getComputedStyle(beads[3]).animationName); g.courSig = '';
       ok('v0.8.22: …holding 共工\'s scroll a red dot; fighting 共工 without it a blinking black question mark (共工 is not written yet; only the rule)', got && bl, beads[3].className);
@@ -3237,7 +3237,19 @@ const result = await page.evaluate(async () => {
     ok('v0.8.31: 燭龍焚溟 leaves molten scars running out three tiles; where they enter the water, they steam', !!sc && sc.marks.length === 8 && sc.marks.some(m => m.wet.some(Boolean)) && sc.marks.some(m => m.wet.slice(1).some(x => !x)) && sc.marks.every(m => Math.hypot(...m.pts[m.pts.length - 1]) <= 3.4), sc && sc.marks.map(m => m.wet.map(Number).join('')).join(' '));
     p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; g.fx = []; g.ents.list = []; const c1 = D(4, 0, '鷹');
     g.bowShot(c1); const fe = g.fx.find(f => f.type === 'feather'), ar = g.fx.find(f => f.type === 'shot' && f.arrow);
-    ok('v0.8.31: 青冥落羽 (renamed from 彤弓素矰) — a 青 arrow; once it lands, a ring of 青 light and feathers (羽) drifting down', g.heldTool() === '矰' && !!G.ITEMS['青冥落羽'] && !G.ITEMS['彤弓素矰'] && !!ar && !!fe && fe.n === 5 && fe.t < 0 && /青冥落羽射中/.test(g.msgText), [!!ar, fe && fe.n, fe && fe.t, g.msgText.slice(0, 30)]);
+    ok('v0.8.31: 青冥落羽 (renamed from 彤弓素矰) — a 青 arrow; once it lands, a ring of 青 light and feathers (羽) drifting down', g.heldTool() === '弋' && !!G.ITEMS['青冥落羽'] && !G.ITEMS['彤弓素矰'] && !!ar && !!fe && fe.n === 5 && fe.t < 0 && /青冥落羽射中/.test(g.msgText), [!!ar, fe && fe.n, fe && fe.t, g.msgText.slice(0, 30)]);
+    // v0.8.32 使用者定：青冥落羽的字改「弋」（射出去的仍是矰），射出時在朝牠那一格寫「弋」；羽由左往右散開；燭龍焚溟落在水上的熔痕淬黑、帶墨邊的白汽、水紋
+    const yi = g.fx.find(f => f.type === 'write' && f.ch === '弋');
+    ok('v0.8.32: 青冥落羽 is held as 弋 (the shaft it looses is still a 矰), and each shot writes 弋 on the tile toward the target', G.ITEMS['青冥落羽'].tool === '弋' && G.TOOL_NAMES['弋'] === '青冥落羽' && !G.TOOL_NAMES['矰'] && !!yi && yi.x === p.x + 1 && yi.y === p.y && !!ar, yi && [yi.x - p.x, yi.y - p.y]);
+    { const R = g.renderer, real = R.ctx, rec = (fx) => { const log = { st: [], el: 0 }; R.ctx = new Proxy(real, { get(t, k) { if (k === 'ellipse') log.el++; const v = t[k]; return typeof v === 'function' ? v.bind(t) : v; }, set(t, k, v) { if (k === 'strokeStyle') log.st.push(String(v)); t[k] = v; return true; } });
+        try { R.drawScorch(fx, 100, 100, 0.3, 40, 0); } finally { R.ctx = real; } return log; };
+      const pts = [[0, 0], [0.8, 0], [1.6, 0.1], [2.4, 0], [3, 0.2]];
+      const wetL = rec({ marks: [{ pts, wet: [false, true, true, true, true] }] }), dryL = rec({ marks: [{ pts, wet: [false, false, false, false, false] }] });
+      ok('v0.8.32: 燭龍焚溟 on water — the scar quenches black fast, ink-edged steam rises and ripples spread; on land none of that yet', wetL.st.some(c => c.startsWith('rgba(28,30,36,')) && wetL.st.some(c => c.startsWith('rgba(62,70,82,')) && wetL.el > 0 && !dryL.st.some(c => c.startsWith('rgba(28,30,36,') || c.startsWith('rgba(62,70,82,')) && dryL.el === 0, { wet: wetL.el, dry: dryL.el }); }
+    { const R = g.renderer, xs = []; const real = R.drawGlyph; R.drawGlyph = function (ch, col, x) { if (ch === '羽') xs.push(x); return real.apply(this, arguments); };
+      try { R.drawFeather({ x: 0, y: 0, n: 5, sd: 3.7 }, 400, 300, 0.8, 40, 0, 0); } finally { R.drawGlyph = real; }
+      const u = [...new Set(xs.map(v => Math.round(v)))].sort((a, b) => a - b), gap = Math.min(...u.slice(1).map((v, i) => v - u[i]));
+      ok('v0.8.32: the falling feathers fan out left to right instead of piling on one tile', u.length === 5 && u[4] - u[0] > 40 * 2 && gap > 40 * 0.3, u); }
     for (const [x, y, t] of keepT) w.set(x, y, t);
     g.fx = []; g.ents.list = ents0; p.tools = tools0; p.tool = tool0; p.cour = cour0; g.courSig = ''; }
   { g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), t0 = p.tools;

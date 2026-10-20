@@ -261,20 +261,30 @@
       }
       ctx.restore();
     }
-    drawScorch(f, px, py, pr, T, now) {   // 燭龍焚溟：從身邊往外燒出一道道熔痕，先是金紅的亮線、再冷成暗紅焦黑；落在水上的地方冒白汽
-      const ctx = this.ctx, grow = Math.min(1, pr / 0.12), cool = Math.max(0, (pr - 0.12) / 0.88), hot = 1 - cool;
+    drawScorch(f, px, py, pr, T, now) {   // 燭龍焚溟：從身邊往外燒出一道道熔痕，先是金紅的亮線、再冷成暗紅焦黑；v0.8.32：落在水上的那幾段一亮就淬黑，冒帶墨邊的白汽、盪開水紋，白天也看得出燒進了水裡
+      const ctx = this.ctx, grow = Math.min(1, pr / 0.12), cool = Math.max(0, (pr - 0.12) / 0.88);
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       for (const m of f.marks || []) {
-        const pts = m.pts, segs = pts.length - 1, upto = grow * segs;
-        const path = () => { ctx.beginPath(); ctx.moveTo(px + pts[0][0] * T, py + pts[0][1] * T);
-          for (let i = 1; i <= segs; i++) { const t = Math.min(1, upto - (i - 1)); if (t <= 0) break; const [ax, ay] = pts[i - 1], [bx, by] = pts[i]; ctx.lineTo(px + (ax + (bx - ax) * t) * T, py + (ay + (by - ay) * t) * T); } };
-        path(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.6 * (1 - 0.7 * cool)) + ')'; ctx.lineWidth = T * (0.12 + 0.12 * hot); ctx.stroke();
-        if (cool > 0.35) { path(); ctx.strokeStyle = 'rgba(40,24,18,' + Math.min(0.55, (cool - 0.35) * 1.5) * (1 - pr) * 2 + ')'; ctx.lineWidth = T * 0.07; ctx.stroke(); }
-        if (hot > 0.05) { ctx.globalCompositeOperation = 'lighter'; path(); ctx.strokeStyle = 'rgba(255,186,84,' + (0.95 * hot) + ')'; ctx.lineWidth = T * 0.07; ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
-        m.wet.forEach((wet, i) => {
-          if (!wet || i === 0 || i > upto) return;
-          const sx = px + pts[i][0] * T, sy = py + pts[i][1] * T;
-          for (let k = 0; k < 3; k++) { const rise = (pr * 1.6 + k / 3) % 1, al = 0.5 * (1 - rise) * (1 - pr * 0.7); ctx.fillStyle = 'rgba(245,242,235,' + al + ')'; ctx.beginPath(); ctx.arc(sx + Math.sin(now * 3 + i * 2 + k) * T * 0.1, sy - rise * T * 0.8, T * (0.07 + 0.12 * rise), 0, 7); ctx.fill(); }
+        const pts = m.pts, segs = pts.length - 1, upto = grow * segs, wet = m.wet || [];
+        const path = (w) => { let any = false; ctx.beginPath();   // 只畫地上（w 假）或水上（w 真）的那幾段；一段算哪邊看它的終點
+          for (let i = 1; i <= segs; i++) { const t = Math.min(1, upto - (i - 1)); if (t <= 0) break; if (!!wet[i] !== w) continue; const [ax, ay] = pts[i - 1], [bx, by] = pts[i]; ctx.moveTo(px + ax * T, py + ay * T); ctx.lineTo(px + (ax + (bx - ax) * t) * T, py + (ay + (by - ay) * t) * T); any = true; }
+          return any; };
+        for (const w of [false, true]) {
+          const c = w ? Math.min(1, cool * 3.5) : cool, hot = 1 - c;   // 水上的淬得快
+          if (!path(w)) continue;
+          ctx.strokeStyle = 'rgba(180,57,42,' + (0.6 * (1 - 0.7 * c)) + ')'; ctx.lineWidth = T * (0.12 + 0.12 * hot); ctx.stroke();
+          if (c > 0.35) { path(w); ctx.strokeStyle = (w ? 'rgba(28,30,36,' : 'rgba(40,24,18,') + Math.min(1, Math.min(w ? 0.8 : 0.55, (c - 0.35) * 1.5) * (1 - pr) * 2) + ')'; ctx.lineWidth = T * (w ? 0.1 : 0.07); ctx.stroke(); }
+          if (hot > 0.05) { ctx.globalCompositeOperation = 'lighter'; path(w); ctx.strokeStyle = 'rgba(255,186,84,' + (0.95 * hot) + ')'; ctx.lineWidth = T * 0.07; ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+        }
+        wet.forEach((on, i) => {
+          if (!on || i === 0 || i > upto) return;
+          const sx = px + pts[i][0] * T, sy = py + pts[i][1] * T, t0 = 0.12 * i / segs, q = (pr - t0) / (1 - t0);
+          for (let k = 0; k < 2; k++) { const rq = (q - k * 0.18) / 0.45; if (rq <= 0 || rq >= 1) continue;   // 兩圈水紋盪開
+            ctx.strokeStyle = 'rgba(38,66,96,' + (0.55 * (1 - rq)) + ')'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(sx, sy, T * (0.15 + 0.75 * rq), T * (0.1 + 0.45 * rq), 0, 0, 7); ctx.stroke(); }
+          for (let k = 0; k < 4; k++) {   // 白汽：白裡帶一圈墨邊，米色的紙上也看得見
+            const rise = (pr * 1.4 + k / 4) % 1, al = 0.75 * (1 - rise) * (1 - pr * 0.6), x = sx + Math.sin(now * 3 + i * 2 + k) * T * 0.12 + (k - 1.5) * T * 0.08, y = sy - rise * T, r = T * (0.09 + 0.16 * rise);
+            ctx.fillStyle = 'rgba(240,238,232,' + al + ')'; ctx.strokeStyle = 'rgba(62,70,82,' + (al * 0.7) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+          }
         });
       }
       ctx.restore();
@@ -288,12 +298,15 @@
         for (let i = 0; i < 8; i++) { const a = this.fxRnd(f.sd, i + 40) * 0.6 + i * Math.PI / 4, r0 = T * (0.35 + 0.5 * q), r1 = r0 + T * 0.3; ctx.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); ctx.lineTo(px + Math.cos(a) * r1, py + Math.sin(a) * r1); }
         ctx.stroke(); }
       ctx.restore();
-      for (let i = 0; i < (f.n || 3); i++) {
+      const n = f.n || 3;
+      ctx.save(); ctx.shadowColor = 'rgba(248,244,234,0.95)'; ctx.shadowBlur = 5 * this.dpr;   // v0.8.32：羽由左往右散開不疊；字外一圈白暈，草地水上都看得清（不再墊一個大一號的白字，免得筆畫錯開成一團）
+      for (let i = 0; i < n; i++) {
         const r = this.fxRnd(f.sd, i), r2 = this.fxRnd(f.sd, i + 17), delay = r * 0.15, q = Math.max(0, (pr - delay) / (1 - delay)), al = 1 - q * q;
-        const x = px + (r - 0.5) * T * 1.6 + Math.sin(q * 6 + r * 9) * T * 0.45, y = py - T * 0.3 + q * T * (1.6 + r2), size = T * (0.58 + 0.22 * r2), rot = Math.sin(q * 5 + r * 7) * 0.7;
-        this.drawGlyph('羽', '#f3efe6', x, y, size * 1.18, rot, al * 0.7);   // 白底襯著，草地水上都看得清
-        this.drawGlyph('羽', G.INK.qing, x, y, size, rot, al);
+        const side = n > 1 ? i / (n - 1) - 0.5 : 0, out = 1 - Math.pow(1 - Math.min(1, q * 2.2), 2);   // 由左到右散開，先快後慢
+        const x = px + side * T * 3.2 * out + (r - 0.5) * T * 0.3 + Math.sin(q * 6 + r * 9) * T * 0.3, y = py - T * 0.3 + q * T * (1.2 + 1.2 * r2), size = T * (0.56 + 0.16 * r2), rot = Math.sin(q * 5 + r * 7) * 0.6;
+        this.drawGlyph('羽', G.INK.qing, x, y, size, rot, al); this.drawGlyph('羽', G.INK.qing, x, y, size, rot, al);   // 畫兩次，白暈濃一點
       }
+      ctx.restore();
     }
     drawGoldGlyph(ch, px, py, size, rot, now) {   // 金色的字（v0.8.21）：一圈呼吸的金光、一道亮光從左上掃到右下、四顆星繞著閃
       const ctx = this.ctx, s = this.dpr, n = Math.ceil(size * 1.3 * s), c = this._goldC || (this._goldC = document.createElement('canvas')); c.width = c.height = n;
