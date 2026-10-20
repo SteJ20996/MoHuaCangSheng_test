@@ -141,7 +141,7 @@
     { id: '修蛇', ch: '蛇', ink: '#2c3b2a', name: '修蛇', group: '大魔王', seen: seenIt('修蛇'), from: '《淮南子·本經訓》：「斷修蛇於洞庭。」', note: ['一個蛇頭，後面拖著六個尾；命二千四（照難度加到二千七至三千五）。打尾只吃四分之三，牠命剩一半以下只剩四分之一。', '潛蹤：潛下去打不到；冒泡的地方，一息半後牠浮上來撞船。長蛇纏舟：船四息動不了，纏著時打頭多吃五成。', '吞象：面前三格寬、四格長一口（溺），岸上離水兩格也搆得到；命剩一半起吐毒涎。方舟進洞庭命上限降到三分之二，一場最多三艘船。'], where: '東極的洞庭', hint: '東極那片大水裡，有東西在纏船。' },
     { id: '封豨', ch: '豨', ink: '#5a3e2b', name: '封豨', group: '大魔王', seen: (p) => p.creatures.indexOf('豨') >= 0 || !!(p.codex && p.codex['封豨']), from: '《淮南子·本經訓》：「禽封豨於桑林。」', note: ['二乘二的大豬，命二千（照難度加到二千二至二千九），頭上一圈鬃，越惱鬃越多（三、五、六個，剩三成全紅）。', '豕突：蓄一息多、直衝十格（力四十）；拱地：震一圈圈傳開（震二十二，棧與船上不受）；貼著撞（力二十）。台擋不住牠：牠拱得動台。', '命剩六成去吃桑回命，吃的時候打牠就吃不成；剩一半起叫野豬（群豕）。'], where: '西極的桑林（地界方圓一百格）', hint: '西極的桑林裡，地在抖。' },
     { id: '大風', ch: '風', ink: '#5b6b7a', name: '大風', group: '大魔王', seen: seenIt('大風'), from: '《淮南子·本經訓》：「繳大風於青丘之澤。」', note: ['在天上是風，撲下來是鳥；命一千六（照難度加到一千八至二千三），在天上只有彈弓與青冥落羽打得到，撲下來貼著你那一下才近得了身。', '入木三分：一抓一分——鎖喉（窒）、再加懼、深懼；扶搖把人拋出去、轉暈（亂）。', '摧屋拔木：一陣狂風吹垮屋子、拔起樹；命剩一半起飛沙走石。青丘海多，牠就弱一點（陸海比，最多少一成四）。'], where: '南方的青丘之澤（地界方圓一百格）', hint: '南邊的沼澤上，屋頂一片片掀起來。' },
-    { id: '共工', ch: '共', ink: '#b4392a', name: '共工', group: '終極', seen: seenIt('共工'), from: '《淮南子·天文訓》：「怒而觸不周之山，天柱折，地維絕。」', note: ['人面蛇身，朱髮。三副樣子：入地如水、扛柱吸人、壓天亂心。', '古書各記一段，誰因誰果說不準；這張紙上，玄武說紙是他撞歪的。', '凡鐵傷不了他。'], where: '西北的不周山', hint: '紙往西北翹起來了。' }
+    { id: '共工', ch: '共', ink: '#b4392a', name: '共工', group: '終極', seen: seenIt('共工'), from: '《淮南子·天文訓》：「怒而觸不周之山，天柱折，地維絕。」', note: ['人面蛇身，朱髮。三副樣子：入地如水、扛柱吸人、壓天亂心；換的時候現出本相。', '古書各記一段，誰因誰果說不準；這張紙上，玄武說紙是他撞歪的。', '凡鐵只傷得了他三分之一；三副樣子各要對的神兵。'], where: '西北的不周山', hint: '紙往西北翹起來了。' }
   ];
   const CODEX_GROUPS = ['小魔王', '神獸', '大魔王', '終極'];
   // v0.8.5 傷害分質（設計稿〈一〉）：力是近身的撲咬撞啄，衣甲減；震從地面一圈圈傳來，隔著磚也到，站在台、棧或船上不受，白虎的抗震減四分之一；
@@ -170,6 +170,7 @@
   // v0.8.10 使用者定：一場挑戰從按「進去」起算，認輸才散（走出地界還掛著）；時限見 DIFF.*.bossT，到了照認輸罰（判負）。v0.8.12 使用者定：死了這一場就結束（不算同一場）
   const BOSSES = { '封豨': { zone: '封豨', glyph: '豨', r: 100, cour: 200, place: '桑林', feat: '禽封豨於桑林', line: '「禽封豨於桑林。」（《淮南子·本經訓》）', guard: 'bai', noPlatform: true, trophy: '豨牙', trophyUnit: '枚', trophyText: '封豨的一枚獠牙，比人的手臂還長。', meat: ['肉', 8], enter: '地在抖，林子深處有東西在刨土。' },
     '修蛇': { zone: '修蛇', glyph: '修蛇', r: 120, cour: 200, place: '洞庭', feat: '斷修蛇於洞庭', line: '「斷修蛇於洞庭。」（《淮南子·本經訓》）', guard: 'azure', water: true, trophy: '修蛇骨', trophyUnit: '節', trophyText: '修蛇的一節脊骨，比船槳還長。', meat: ['蛇肉', 8], enter: '湖面一下子靜了，水底下有一長條影子在動。' },
+    '共工': { zone: '共工', glyph: '共工', r: 150, cour: 400, place: '不周山', feat: '立四極', line: '「怒而觸不周之山，天柱折，地維絕。」（《淮南子·天文訓》）', guard: 'mode', gong: true, trophy: '朱髮', trophyUnit: '綹', trophyText: '共工頭上的一綹朱髮，捏在手裡還是燙的。', meat: null, enter: '盆地裡一點風也沒有，地在腳底下慢慢翻身。' },   // v0.9（設計稿〈七〉〈十四〉）：終極魔王；三魂環集齊才進得去；護駕照當下的模式換；命與傷害乘 gongK()
     '大風': { zone: '大風', glyph: '大風', r: 100, cour: 200, place: '青丘', feat: '繳大風於青丘之澤', line: '「繳大風於青丘之澤。」（《淮南子·本經訓》）', guard: 'zhu', sky: true, trophy: '風羽', trophyUnit: '根', trophyText: '大風的一根翎羽，比人還高，拿在手裡自己會動。', meat: ['肉', 8], enter: '澤上的草一齊倒向一邊，天上有一團影子在轉。' } };   // v0.8.25 大風：在天上，sky 的魔王在天上生、只有彈弓與對空神兵打得到天上的牠   // v0.8.16 修蛇：只在水裡；water 的魔王在水裡生、方舟進來命上限降到三分之二、一場最多三艘船
   const SNAKE_SHIPS = 3, ARK_CAP = 2 / 3;   // v0.8.16 使用者定：洞庭這一場最多用三艘船；方舟進了修蛇的地界，命上限降到三分之二（孤帆不變）
   // v0.8.21 使用者定：每一回沒拿這一隻的經就闖（沒經、拿錯經），牠與剩下的大魔王都加 BUFF_STEP（兩成，照最初的數值加，斃了就永久留著，死了或認輸取消這一層）；
@@ -179,6 +180,12 @@
   // 四顆珠照魔王排（BEADS：封豨、大風、修蛇、共工）；魂環是斃大魔王的戰利品（RING：修蛇龍魂、封豨虎魄、大風鳳翎）
   const BOSS_EXIT = 6, BUFF_STEP = 0.2, TRIAL_STEP = 0.25, TRIAL_TRIES = 3, TRIAL_TRIES_BOSS = 10, SURRENDER_KEEP = 0.7, GOD_WEAR = 0.2, GUARD = { easy: { lock: 3, guard: 10 }, normal: { lock: 1.5, guard: 6 } }, GUARD_REGEN = 4, SOLO_BUFF = [0, 6, 15, 30];
   const GUARD_NAMES = { azure: ['青龍', '龍'], bai: ['白虎', '虎'], zhu: ['朱雀', '雀'] };
+  // 共工（v0.9，使用者定，設計稿〈十四〉）：時限是大魔王的 GONG_TIME 倍；護駕照當下的模式（GONG_GUARD）；對的神兵（GONG_GOD）全傷、錯的 GONG_WRONG、非神兵 GONG_IRON；
+  // 換模式的本相那幾息，對的 GONG_SHIFT_RIGHT、錯的照舊、非神兵 GONG_SHIFT_IRON。九閽鳴雷打中他，GONG_NOPULL 息內拖不動你。
+  // 海模式游過的地化成淖：MUD_T 息淖、MUD_DRY 息泥，再回原字；站在淖上慢 MUD_SLOW（像沼）、武器打七五折、命頭三息每息 −1、再三息 −2、之後 −3（溺；設計稿〈一〉液化的地）
+  const GONG_TIME = 1.25, GONG_GUARD = { sea: 'azure', land: 'bai', sky: 'zhu' }, GONG_GOD = { sea: '焚', land: '鎚', sky: '弋' }, GONG_MODE_NAME = { sea: '海', land: '陸', sky: '空' };
+  const GONG_WRONG = 0.3, GONG_IRON = 1 / 3, GONG_SHIFT_RIGHT = 1.5, GONG_SHIFT_IRON = 0.1, GONG_NOPULL = 7, GONG_HINT = { sea: '氵', land: '土', sky: '風' };
+  const MUD_T = 12, MUD_DRY = 6, MUD_SLOW = 0.35, MUD_ATK = 0.75, MUD_HURT = [[3, 1], [6, 2], [Infinity, 3]], MUD_REST = 2, BURN_T = 20, GONG_TILT = 3;
   const ZERO_MS = 5000, MINI_TYPES = '蜃齒雕畢', MINI_BAR_R = 20;   // v0.8.21 使用者定：斃了命條歸零停五秒；小魔王（蜃、鑿齒、蠱雕）各自一條命條，二十格內的才列
   const GONG_ABSENT = 1.2, BEADS = ['封豨', '大風', '修蛇', '共工'], RING = { '修蛇': ['q', '龍魂', '青龍', 'azure'], '大風': ['z', '鳳翎', '朱雀', 'zhu'], '封豨': ['b', '虎魄', '白虎', 'bai'] };   // v0.8.21 使用者定   // 修蛇是青龍、封豨是白虎、大風是朱雀（v0.8.9：同一屬性的才護駕）
   // v0.8.8 玄武取經（設計稿〈五〉）：玄武伏在玄洲島心，兩格內按 E 取經。四顆珠照順序用：斃了幾隻大魔王就輪到第幾顆；斃之前取過這一卷是朱紅，
@@ -390,7 +397,7 @@
       else this.message(p.totemOff ? '山海衣收起獸紋，暫作普通服。' : '山海衣獸紋再現。'); SFX.toggle(); SFX.toggle();
     }
     ladder() { return this.totemOn() ? Math.floor(((this.test ? DECAY_LEVEL : this.level()) - TOTEM_LEVEL) / 7) : -1; }     // 十六至二十二重 0，二十三重 1，三十重 2……
-    dmgMult() { const k = this.ladder(); return (k < 0 ? 1 : Math.pow(1.15, k + 1)) * this.ironAtk() * this.diff.dmg * (this.player.swimming ? 1 - (1 - SWIM_DMG) * this.swimK() : 1); }        // 造成的傷害
+    dmgMult() { const k = this.ladder(); return (k < 0 ? 1 : Math.pow(1.15, k + 1)) * this.ironAtk() * this.diff.dmg * (this.player.swimming ? 1 - (1 - SWIM_DMG) * this.swimK() : 1) * (this.onMud() ? MUD_ATK : 1); }        // 造成的傷害（v0.9 站在淖上七成五）
     baseTaken() { const k = this.ladder(); return (k < 0 ? 1 : Math.pow(1.15, -k)) * this.diff.taken; }   // 受到的傷害：山海衣的階、難度（不算衣甲）
     takenMult() { return this.baseTaken() * (1 - this.armorRed()); }  // 受到的「力」：再算衣甲
     quakeSafe(noPlat) { const p = this.player, t = this.world.get(p.x, p.y); return p.sailing || (QUAKE_SAFE.indexOf(t) >= 0 && !(noPlat && t === '台')); }   // 震傳不上台、棧與船；封豨拱得動台（noPlat，v0.8.9）
@@ -565,6 +572,7 @@
           if (p.knock <= 0) this.wake();
         } else this.update(dt);
       }
+      this.tiltTick(dt);   // 共工的空：畫面斜三度（v0.9）
       this.renderer.draw(this, dt, ts / 1000);
       SFX.rain(!halt && this.world.raining());
       if (!$('map').classList.contains('hidden')) { this.mapAcc += dt; if (this.mapAcc > 0.5) { this.mapAcc = 0; this.renderer.drawBigMap(this, $('bigmap')); } }
@@ -696,6 +704,7 @@
       if (unlit && this.ents.ghostNear(p.x, p.y, 4)) { p.san = Math.max(0, p.san - this.diff.ghostSan * dt); p.sta = Math.max(0, p.sta - 2 * dt * drain); if (!p.warned.drain) { p.warned.drain = true; this.toast('魄近身', '心裡發涼，手腳發軟。點亮火把或蠟燭。'); } }
       this.chokeTick(dt);   // 窒（v0.8.25）：鎖喉，力與愜意掉，力光了照力盡掉命
       this.fireTick(dt);    // 畢方的訛火（v0.8.25）
+      this.gongTick(dt);    // 共工的淖、泥、焦（v0.9）
       // 毒
       if (p.poisonT > 0) { p.poisonT -= dt; if (p.poisonBy) this.bossPoison(p.poisonPer * dt); else p.hp = Math.max(0, p.hp - p.poisonPer * dt); if (p.poisonT <= 0) { p.poisonPer = 0; p.poisonBy = null; this.message('毒勁過了。'); } }
       p.hurtT = Math.max(0, p.hurtT - dt); p.atkT = Math.max(0, p.atkT - dt);
@@ -1093,7 +1102,7 @@
     bossEnt() { const f = this.player.fight; return f ? this.ents.list.find(o => o.type === BOSSES[f.id].glyph && !o.shade) || null : null; }
     bossGlyph(t) { return Object.values(BOSSES).some(b => b.glyph === t); }   // 這個字是不是大魔王（封豨、修蛇……）
     seaFolk(o) { return SEA_FOLK.indexOf(o.type) >= 0 || o.type === '修蛇'; }   // 海中之物：燭龍焚溟全傷、九閽鳴雷減半（v0.8.16 修蛇也算）
-    skyFolk(o) { return o.type === '雕' || o.type === '大風' || (o.type === '鷹' && !o.tame); }   // 天上之物（v0.8.25）：青冥落羽全傷，九閽鳴雷、燭龍焚溟減半
+    skyFolk(o) { return o.type === '雕' || o.type === '大風' || (o.type === '鷹' && !o.tame) || (o.type === '共工' && this.ents.aloft(o)); }   // 天上之物（v0.8.25）：青冥落羽全傷，九閽鳴雷、燭龍焚溟減半
     windK() {            // 大風的陸海比（設計稿〈六〉，v0.8.25）：照開島時的原始地形（底稿），青丘地界裡海佔幾成，大風的命與傷害就少幾成的 14%
       if (this.windKv !== undefined) return this.windKv;
       const z = this.bossZone('大風'), r = BOSSES['大風'].r; let sea = 0, all = 0;
@@ -1110,12 +1119,18 @@
       for (const rec of this.world.ships.values()) if (rec.kind === '方舟') cap(rec);
     }
     shipLimitText() { return '洞庭這一場已經用了 ' + SNAKE_SHIPS + ' 艘船（一場最多 ' + SNAKE_SHIPS + ' 艘），這一艘上不了。'; }
-    guardOf(id) { const p = this.player, k = BOSSES[id || (p.fight && p.fight.id) || '封豨'].guard; return k && p[k] ? [k].concat(GUARD_NAMES[k]) : null; }   // 只有同一屬性的神獸來護駕（v0.8.9：封豨是白虎）
+    guardKey(id) { const p = this.player; id = id || (p.fight && p.fight.id) || '封豨'; const k = BOSSES[id].guard; if (k !== 'mode') return k; const e = this.bossEnt(); return GONG_GUARD[e ? e.mode : 'land']; }   // 共工（v0.9）：照他當下的模式換
+    guardOf(id) { const p = this.player, k = this.guardKey(id); return k && p[k] ? [k].concat(GUARD_NAMES[k]) : null; }   // 只有同一屬性的神獸來護駕（v0.8.9：封豨是白虎）
     buffLayers() { const p = this.player, f = p.fight; return (p.bossBuff || 0) + (f && f.penal ? 1 : 0); }   // 幾層：斃了留下的（p.bossBuff）＋這一場沒拿這一隻的經闖進來的那一層（v0.8.21）
-    buffK() { return 1 + BUFF_STEP * this.buffLayers(); }   // 大魔王的加成：照最初的數值，一層加兩成（v0.8.21；原本一成），不連乘
+    buffK() { return 1 + BUFF_STEP * this.buffLayers(); }
+    bossK(e) {           // 魔王的命與傷害乘幾倍（v0.9 把散在各處的算法收在一起）：墨影照成數與黑叉；共工照 gongK()；大魔王照加成，大風再乘陸海比
+      if (e && e.shade) return this.shadeK(e);
+      if (e && e.type === '共工') { const f = this.player.fight; return this.gongK(!!(f && f.jing)); }
+      return this.buffK() * (e && e.type === '大風' ? this.windK() : 1);
+    }   // 大魔王的加成：照最初的數值，一層加兩成（v0.8.21；原本一成），不連乘
     gotJing(id) { const p = this.player; return !!p.jingFor && (!id || p.jingFor === id); }   // 手上有沒有這一隻的經卷（v0.8.10 起經卷認一隻：p.jingFor）
-    entryKind(id) { const p = this.player; return this.gotJing(id) ? 'jing' : p.jingFor && JING[p.jingFor] ? 'wrong' : 'none'; }   // 進地界時：拿著牠的經、拿錯經、沒經（v0.8.21）
-    missCount() { const b = this.player.bosses || {}; return Object.keys(b).filter(id => b[id].jing === false).length; }   // 幾個黑叉：沒拿牠的經就斃了的大魔王
+    entryKind(id) { const p = this.player; return this.gotJing(id) ? 'jing' : id !== '共工' && p.jingFor && JING[p.jingFor] ? 'wrong' : 'none'; }   // 共工只有拿著立極卷或沒拿（v0.9）   // 進地界時：拿著牠的經、拿錯經、沒經（v0.8.21）
+    missCount() { const b = this.player.bosses || {}; return Object.keys(RING).filter(id => b[id] && b[id].jing === false).length; }   // 幾個黑叉：沒拿牠的經就斃了的大魔王
     trialK() { return 1 + TRIAL_STEP * this.missCount(); }   // 玄武的試煉：每個黑叉影子加兩成五（v0.8.21 三成；v0.8.22 使用者定兩成五：九成的影子三叉是 1.575 倍，低於共工真身的 1.6）
     jingTaken(id) { const p = this.player; return p.jingFor === id || (p.scrolls || []).some(x => x.id === id && (x.lost || x.dust)); }   // 這一卷取過了沒（拿著、用了化作塵埃、換掉散了；v0.8.22 前換掉的不算，那時可以隨換隨取）
     jingGives(id, swap) { const p = this.player; return !(p.bosses || {})[id] && !this.jingTaken(id) && (!p.jingFor || !!swap); }   // 這一回斃了影子給不給經（v0.8.22 使用者定：一卷只取一次、斃了的那一隻不給；v0.8.23：手上有別卷，說好了換才給）
@@ -1126,7 +1141,7 @@
         : this.jingTaken(id) ? '這一卷你取過了（換成別卷時散了），一卷只取一次。這一回只是練手：不給經，也不給膽氣。' : '你手上是' + JING[p.jingFor].scroll + '，說好了不換。這一回只是練手：不給經，也不給膽氣。';
     }
     gongK(jing) {        // 將來的共工的加成（v0.8.21 公式，v0.8.22 確認缺席 = 黑叉 + 1、拿了共工經就不乘；v0.8.23 使用者定：獨力斃的加成另外加上去，不相乘）
-      const x = this.missCount(), solo = SOLO_BUFF[Math.min(3, Object.values(this.player.bosses || {}).filter(b => b.solo).length)] / 100;
+      const x = this.missCount(), bs = this.player.bosses || {}, solo = SOLO_BUFF[Math.min(3, Object.keys(RING).filter(id => bs[id] && bs[id].solo).length)] / 100;   // 只數三隻大魔王（v0.9：斃了共工以後見聞錄照樣對）
       return U.r4((1 + BUFF_STEP * x) * (jing ? 1 : Math.pow(GONG_ABSENT, x + 1)) + solo);
     }
     shadeK(e) { return (e.k || 1) * (e.tk || 1); }   // 影子傷人：真身的六成、九成，再乘黑叉的加成
@@ -1139,7 +1154,8 @@
     }
     ringsAll() { const b = this.player.bosses || {}; return Object.keys(RING).every(id => b[id]); }   // 三個魂環集齊了沒（斃了修蛇、大風、封豨）
     lastBead() {         // 第四顆珠（v0.8.22 使用者定）：''灰點，三個魂環還沒集齊；ask 灰問號，集齊了；trialOn 紅問號，立極開了還沒結束；got 紅點，拿到了共工經；
-      const p = this.player, f = p.fight;   // 'fightNo blink' 閃的黑問號：沒拿共工經就去打共工本體。立極與共工還沒寫成，現在只走得到灰點、灰問號
+      const p = this.player, f = p.fight;   // 'fightNo blink' 閃的黑問號：沒拿共工經就去打共工本體；斃了共工 won 紅點、miss 黑叉（v0.9）。立極還沒寫成，現在走不到 trialOn、got
+      if ((p.bosses || {})['共工']) return p.bosses['共工'].jing ? 'won' : 'miss';   // 斃了共工（v0.9）
       if (f && f.id === '共工') return f.jing ? 'fightJing' : 'fightNo blink';
       if (p.jingFor === '共工') return p.gongLost === 'jing' ? 'trialOn' : 'got';   // v0.8.23 使用者定：拿著共工經被擊敗，紅問號不變
       if (p.trial && p.trial.id === '共工') return 'trialOn';
@@ -1150,7 +1166,7 @@
     godDmg(n) { return U.r4(ITEMS[n].dmg * (this.diff.godDmg || 1)); }              // 神兵的傷害照難度加三到五分（v0.8.10）
     bossTimes(f) {       // 這一場的時限（v0.8.10 使用者定）：這一回在外多久、在外累積多久、從按「進去」起多久
       const now = this.world.time, out = f.away && f.awayAt !== undefined ? Math.max(0, now - f.awayAt) : 0;
-      return { out, sum: (f.awaySum || 0) + out, all: Math.max(0, now - (f.at === undefined ? now : f.at)), T: this.diff.bossT };
+      return { out, sum: (f.awaySum || 0) + out, all: Math.max(0, now - (f.at === undefined ? now : f.at)), T: this.bossT(f.id) };
     }
     bossClock(f) {       // 時限到了算認輸（判負）；快到時（剩不到一日）各提醒一次
       const { out, sum, all, T } = this.bossTimes(f), b = BOSSES[f.id];
@@ -1162,7 +1178,8 @@
       soon(T.cap - all, 'c', '這一場快到時限了，到了還沒分出勝負就判負');
       return false;
     }
-    awayRule(id) { const T = this.diff.bossT; return '連續 ' + T.away + ' 息不回' + BOSSES[id].place + '、或在地界外累積滿 ' + T.sum + ' 息，就算認輸'; }
+    bossT(id) { const T = this.diff.bossT; if (id !== '共工') return T; const k = (v) => Math.round(v * GONG_TIME); return { away: k(T.away), sum: k(T.sum), cap: k(T.cap) }; }   // 共工的時限是大魔王的 1.25 倍（v0.8.33 使用者定；三條都乘）
+    awayRule(id) { const T = this.bossT(id); return '連續 ' + T.away + ' 息不回' + BOSSES[id].place + '、或在地界外累積滿 ' + T.sum + ' 息，就算認輸'; }
     clockText(f) { const { all, T } = this.bossTimes(f); return '這一場還剩 ' + Math.max(0, Math.ceil(T.cap - all)) + ' 息。'; }
     bossTick(dt) {
       const p = this.player; if (p.dead) return;
@@ -1194,9 +1211,16 @@
       if (!Object.keys(BOSSES).some(id => !(p.bosses || {})[id] && inside(id))) p.bossOut = { x: p.x, y: p.y, sail: !!p.sailing };   // 所有地界外的最後一格，存進檔（v0.8.8）；記著那時在不在船上（v0.8.9 認輸送回去用）。v0.8.16：兩隻以上的地界，要都在外面才算
       for (const id in BOSSES) {
         if ((p.bosses || {})[id] || (f && f.id === id)) continue;
+        if (BOSSES[id].gong && !this.ringsAll()) { if (inside(id)) this.gongWall(id); continue; }   // 三個魂環還沒集齊：不周山進不去（v0.9）
         if (!inside(id)) p.inBoss[id] = false;
         else if (!p.inBoss[id] && !this.bossAsk && !this.talking) { if (f) this.busyGround(id, f); else this.askBoss(id); }
       }
+    }
+    gongWall(id) {       // 三魂環沒集齊就走到不周山：風把人推回地界外（v0.9 使用者定）。沿著從島心往外的方向推到地界外最近站得住的地方
+      const p = this.player, z = this.bossZone(id), r = BOSSES[id].r + BOSS_EXIT + 2, a = Math.atan2(p.y - z.y, p.x - z.x) || 0, tx = Math.round(z.x + Math.cos(a) * r), ty = Math.round(z.y + Math.sin(a) * r);
+      const ok = (x, y) => Math.hypot(x - z.x, y - z.y) > BOSSES[id].r + 1 && (p.sailing ? DB[this.world.get(x, y)].kind === 'water' : this.pass(x, y) && !this.ents.at(x, y));
+      const at = this.nearestTile(tx, ty, ok, 30); if (at) { this.stopWalk(); this.jumpTo(at[0], at[1]); }
+      this.hintOnce('不周山的風把你推了回來。三隻大魔王都斃了、三個魂環集齊，才進得了共工的地界。');
     }
     busyGround(id, f) {  // 一場戰事還掛著，又走進別隻的地界（v0.8.20）：不開第二場（從前會把掛著的那一場悄悄丟掉），送回地界外
       const p = this.player, a = BOSSES[f.id], b = BOSSES[id], o = p.bossOut;
@@ -1212,6 +1236,11 @@
       this.toast('走出了' + b.zone + '的地界', b.zone + '回' + b.place + '養傷，養回滿命。戰事還掛著，難度照樣鎖著' + (f.penal ? '，這一層加成也還在' : '') + '。<br>' + this.awayRule(f.id) + (sum > 0 ? '（先前已在外 ' + Math.floor(sum) + ' 息）' : '') + '；這一場從進去起最多 ' + T.cap + ' 息，還剩 ' + Math.max(0, Math.ceil(T.cap - all)) + ' 息。<br>要散，暫停面板「認輸」（膽氣減三成、神兵耐久掉兩成）。', 12000);
     }
     jingWarn(id) {       // 進地界的視窗裡，取經與加成的那幾句（v0.8.21 使用者定：沒經、拿錯經都加一層兩成；v0.8.22 起拿錯經也斃得了）
+      if (BOSSES[id].gong) {   // 共工（v0.9）：照 gongK 的公式說清楚
+        const k1 = this.gongK(true), k0 = this.gongK(false), x = this.missCount();
+        if (this.gotJing(id)) return '<li>你拿著立極卷：共工的命與傷害 ×' + k1.toFixed(2) + '（黑叉 ' + x + ' 個，加上獨力的加成）。</li>';
+        return '<li class="warn ink">你沒拿共工那一卷（立極）。<b>此去無經，當真要闖？</b>共工的命與傷害 ×' + k0.toFixed(2) + '（拿了立極卷只要 ×' + k1.toFixed(2) + '；公式見生存之道）。被他擊敗，第四顆珠退回小灰點。<b>要按兩次黑色的「確認」。</b></li>';
+      }
       const p = this.player, k = Math.round(BUFF_STEP * 100), now = Math.round(this.buffLayers() * k), kind = this.entryKind(id), z = BOSSES[id].zone, scroll = (x) => (JING[x] || { scroll: x + '卷' }).scroll;
       const pre = now ? '<li>先前沒拿經就斃過大魔王，剩下的都帶著 +' + now + '% 的加成。</li>' : '', ring = RING[id] ? RING[id][1] : '魂環', bead = '第' + NTH[BEADS.indexOf(id)] + '顆珠';
       if (kind === 'jing') return pre + ((p.shade9 || {})[id] ? '' : '<li class="warn">你只斃了六成的' + JING[id].shade + '，九成的還沒試過——真身比牠強得多，勝算恐怕不大。</li>');
@@ -1220,7 +1249,7 @@
       return pre + '<li class="warn ink">' + (p.xuan ? '你還沒向玄武取' + scroll(id) : '北海的玄洲有一塊石頭很久沒動——你還沒去向玄武取經') + '。<b>此去無經，當真要闖？</b>' + add + '斃了牠照樣得戰利品與' + ring + '，' + bead + '打上黑叉；往後玄武的試煉，每一個黑叉影子加兩成五。<b>要按兩次黑色的「確認」。</b></li>';
     }
     askBoss(id) {        // 走進地界先問一聲；還沒取經的，問「此去無經，當真要闖？」（v0.8.11 前是「確定要進去？」）
-      const p = this.player, b = BOSSES[id], g2 = GUARD[this.diff.key], gd = this.guardOf(id), gn = GUARD_NAMES[b.guard][0], T = this.diff.bossT;
+      const p = this.player, b = BOSSES[id], g2 = GUARD[this.diff.key], gd = this.guardOf(id), gn = b.gong ? '照模式換的神獸' : GUARD_NAMES[b.guard][0], T = this.bossT(id);
       const kind = this.entryKind(id), yes = $('bossask-yes'); yes.textContent = kind === 'jing' ? '進去' : '確認'; yes.classList.toggle('red', kind === 'wrong'); yes.classList.toggle('ink', kind === 'none');   // v0.8.21：拿錯經紅色、沒經黑色，都要按兩次
       this.bossAsk = id; this.bossArm = 0; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       const warn = this.jingWarn(id);
@@ -1231,9 +1260,10 @@
         + '<li>死在牠手上，膽氣只減四成，這一場就算結束（時限下一場重算），沒取經的加成也一併取消；牠回' + b.place + '養好傷。</li>'
         + (b.noPlatform ? '<li>牠拱得動台：站在台上照樣挨震、挨撞。</li>' : '')
         + (b.sky ? '<li>牠在天上時，近身的與九閽鳴雷、燭龍焚溟都搆不到，只有彈弓與青冥落羽打得到（青冥落羽射中，絲纏住牠兩息半，落在地上）；撲下來抓你那一下、貼著停的那一息多，才近得了身。入木三分會鎖喉（窒）、加懼；扶搖把人拋出去轉暈（亂）。躲進屋裡牠撲不下來，就改吹屋子。陸海比：青丘的地界裡海佔 ' + Math.round((1 - this.windK()) / WIND_SEA_CUT * 100) + '%，牠的命與傷害少 ' + Math.round((1 - this.windK()) * 1000) / 10 + '%。</li>' : '')
+        + (b.gong ? '<li>他三副樣子輪著換（每四十到六十息）：<b>海</b>潛在地裡游、身後化成淖，從你腳下鑽出來（溺）；<b>陸</b>立成三格高的「工」，九格內把人往他那邊拖、兩格內頭觸、隕石砸下來（震、焦）；<b>空</b>浮在天上，力壓千鈞（窒）、星移斗轉（心、亂），畫面還會往西北斜。換的時候現本相八息，不出招，隨便打——前四息看不出要換成什麼，後四息地上浮「氵」「土」「風」。</li><li><b>一定要帶神兵</b>：凡鐵只有三分之一。對的神兵全傷（海是燭龍焚溟、陸是九閽鳴雷、空是青冥落羽），錯的只有三成；本相那幾息，對的一倍半、錯的三成、非神兵一成。九閽鳴雷打中他一下，七息內拖不動你。</li>' : '')
         + (b.water ? '<li>牠只在水裡，船上、礁上、岸上都打得到你：吞象搆得到岸上離水兩格，毒涎打六格。方舟進了這片地界，命上限降到三分之二（孤帆不變）；這一場最多用 ' + SNAKE_SHIPS + ' 艘船。打尾只吃四分之三，牠命剩一半以下只剩四分之一。</li>' : '')
-        + '<li>' + (g2 ? '命只剩一點時鎖住 ' + g2.lock + ' 息（一場一次）；' + (gd ? '鎖完' + gn + '來護駕 ' + g2.guard + ' 息，可靠了神獸就不算獨力。' : '只有' + gn + '會來護駕，你還沒求教過牠。') : '困難：不鎖血，也沒有神獸護駕。') + '</li>'
-        + '<li>斃了牠得' + b.trophy + '與' + (RING[id] ? RING[id][1] : '魂環') + '（魂環上那一分亮起來）；難度、加成、獨力與否都記進成就。</li>' + warn + '</ul>';
+        + '<li>' + (g2 ? '命只剩一點時鎖住 ' + g2.lock + ' 息（一場一次）；' + (b.gong ? '鎖完照他當時的模式，海是青龍、陸是白虎、空是朱雀來護駕 ' + g2.guard + ' 息（要求教過那一隻），靠了神獸就不算獨力。' : gd ? '鎖完' + gn + '來護駕 ' + g2.guard + ' 息，可靠了神獸就不算獨力。' : '只有' + gn + '會來護駕，你還沒求教過牠。') : '困難：不鎖血，也沒有神獸護駕。') + '</li>'
+        + (b.gong ? '<li>斃了他得' + b.trophy + '；難度、加成、獨力與否都記進成就。</li>' : '<li>斃了牠得' + b.trophy + '與' + (RING[id] ? RING[id][1] : '魂環') + '（魂環上那一分亮起來）；難度、加成、獨力與否都記進成就。</li>') + warn + '</ul>';
       $('bossask').classList.remove('hidden');
     }
     closeBossAsk() { $('bossask').classList.add('hidden'); this.bossAsk = null; this.bossArm = 0; this.paused = false; }
@@ -1243,6 +1273,7 @@
       if (kind !== 'jing' && !this.bossArm) { this.bossArm = 1; $('bossask-yes').textContent = '再按一次確認'; SFX.fail(); return; }
       this.closeBossAsk(); const p = this.player; p.inBoss[id] = true; p.trialLockT = 0;
       this.startFight(id, kind);
+      if (BOSSES[id].gong) { if (kind !== 'jing') this.toast('無經而入', '沒拿立極卷就闖不周山：共工的命與傷害 ×' + this.gongK(false).toFixed(2) + '。第四顆珠打上閃著的黑問號；被他擊敗，這顆珠退回小灰點。', 10000); return; }   // 共工不加層（v0.9）
       if (kind !== 'jing') {   // 沒拿這一隻的經（v0.8.21）：這一場加一層；斃了才永久留著
         this.courSig = ''; const now = Math.round(this.buffLayers() * BUFF_STEP * 100);
         this.toast(kind === 'wrong' ? '此卷非彼卷' : '無經而入', BOSSES[id].zone + '與剩下的大魔王都 +' + now + '%（命與傷害，照最初的數值加）。第' + NTH[BEADS.indexOf(id)] + '顆珠打上了黑問號。斃了牠，這一層永久留著、珠打黑叉' + (kind === 'wrong' ? '（手上的' + JING[p.jingFor].scroll + '還在）' : '') + '；死了或認輸，這一層取消。', 10000);
@@ -1254,10 +1285,10 @@
       else { p.inBoss[id] = true; this.message('暫且按下。走出地界前不再問；要打，走出去再進來。'); }   // 舊存檔讀進來就在地界裡、不知道從哪進來的
     }
     startFight(id, kind) {   // kind（v0.8.21）：jing 拿著牠的經、wrong 拿錯經、none 沒經；penal：這一場加一層（v0.8.22 起拿錯經也斃得了）
-      const p = this.player, b = BOSSES[id]; kind = kind || this.entryKind(id); p.fight = { id, solo: true, locked: false, guarded: false, at: U.r4(this.world.time), clock: 1, no: Math.floor(Math.random() * 1e9), jing: kind === 'jing', penal: kind !== 'jing', wrong: kind === 'wrong' }; p.lockT = 0; p.guardT = 0;   // no：這一場的記號（修蛇：記哪幾艘船用過）
+      const p = this.player, b = BOSSES[id]; kind = kind || this.entryKind(id); p.fight = { id, solo: true, locked: false, guarded: false, at: U.r4(this.world.time), clock: 1, no: Math.floor(Math.random() * 1e9), jing: kind === 'jing', penal: kind !== 'jing' && id !== '共工', wrong: kind === 'wrong' }; p.lockT = 0; p.guardT = 0;   // 共工不吃這一層，照 gongK（v0.9）   // no：這一場的記號（修蛇：記哪幾艘船用過）
       if (p.sailing) this.fightShip(p.ship);   // 坐著船進來的，這艘算第一艘（v0.8.16）
       this.spawnBoss(p.fight); this.bossSig = null;
-      this.toast(b.zone, '你走進了' + b.place + '。' + (b.enter || '') + b.line + (this.buffLayers() ? '牠帶著 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '% 的加成。' : ''), 8000); SFX.beast(b.glyph);
+      this.toast(b.zone, '你走進了' + b.place + '。' + (b.enter || '') + b.line + (b.gong ? '他的命與傷害 ×' + this.gongK(p.fight.jing).toFixed(2) + '。' : this.buffLayers() ? '牠帶著 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '% 的加成。' : ''), 8000); SFX.beast(b.glyph);
     }
     spawnBoss(f) {       // 魔王在窩裡（或讀檔時存著的地方）現身；命上限照加成算
       const z = this.bossZone(f.id), E = this.ents, glyph = BOSSES[f.id].glyph, max = U.r4(this.bigHp(DB[glyph].hp) * this.buffK());   // v0.8.10：照難度加、四捨五入到百，再乘加成
@@ -1265,6 +1296,12 @@
         const ok = (x, y) => E.canStand(glyph, x, y, true) && !(x === this.player.x && y === this.player.y), mw = U.r4(max * this.windK());
         const at = (f.x !== undefined && ok(f.x, f.y)) ? [f.x, f.y] : this.nearestTile(z.x, z.y, ok, 30) || [z.x, z.y];
         return E.add(glyph, at[0], at[1], Object.assign(E.windFresh(), { hp: Math.min(mw, f.hp || mw), max: mw, den: { x: z.x, y: z.y } }));
+      }
+      if (BOSSES[f.id].gong) {   // 共工（v0.9）：在不周山的盆地裡（或讀檔時存著的地方）現身；命上限照 gongK 加
+        const mg = U.r4(this.bigHp(DB[glyph].hp) * this.bossK({ type: '共工' })), fresh = E.gongFresh(f.mode), probe = Object.assign({ type: '共工', den: { x: z.x, y: z.y } }, fresh);
+        const ok = (x, y) => E.gongFits(probe, x, y, fresh.mode) && !(x === this.player.x && y === this.player.y);
+        const at = (f.x !== undefined && ok(f.x, f.y)) ? [f.x, f.y] : this.nearestTile(z.x, z.y, ok, 40) || [z.x, z.y];
+        return E.add(glyph, at[0], at[1], Object.assign(fresh, { hp: Math.min(mg, f.hp || mg), max: mg, den: { x: z.x, y: z.y } }));
       }
       if (BOSSES[f.id].water) {   // 修蛇（v0.8.16）：在洞庭的湖心（或讀檔時存著的地方）浮上來
         const ok = (x, y) => E.canStand(glyph, x, y, true) && !E.at(x, y) && !(x === this.player.x && y === this.player.y);
@@ -1274,30 +1311,31 @@
       const at = [[f.x, f.y], [z.x - 1, z.y - 1]].find(([x, y]) => x !== undefined && E.hogFits({ type: glyph }, x, y)) || (() => { for (let r = 1; r < 20; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (E.hogFits({ type: glyph }, z.x + dx, z.y + dy)) return [z.x + dx, z.y + dy]; return [z.x, z.y]; })();
       return E.add(glyph, at[0], at[1], { hp: Math.min(max, f.hp || max), max, state: 'chase', chargeCD: 3, quakeCD: 6, eatCD: 10, callCD: 0, moveT: 1 });
     }
-    bossHit(e, dmg, kind, move) {   // 魔王打到人：護駕中打不到、鎖血中打不到；會打死人的那一下，簡單一般改成鎖血
+    bossHit(e, dmg, kind, move, quiet) {   // 魔王打到人：護駕中打不到、鎖血中打不到；會打死人的那一下，簡單一般改成鎖血。quiet：每息掉一點的（v0.9 共工的淖與焦），不出聲不晃、不磨衣甲
       const p = this.player, shade = e && e.shade, f = shade ? null : p.fight, name = shade || BOSSES[f ? f.id : '封豨'].zone; if (p.dead) return 0;
       if (shade) dmg = U.r4(dmg * this.shadeK(e));   // 玄武的墨影（v0.8.8）：傷人照真身打折（v0.8.10 起六成、九成），不吃大魔王的加成、吃黑叉的加成（v0.8.21）；打不死人（hurt() 裡）
-      else dmg = U.r4(dmg * this.buffK() * (e && e.type === '大風' ? this.windK() : 1));       // 沒取經闖地界的加成（v0.8.9）；大風再照陸海比（v0.8.25）
+      else dmg = U.r4(dmg * this.bossK(e));       // 沒取經闖地界的加成（v0.8.9）；大風再照陸海比（v0.8.25）；共工照 gongK（v0.9）
       const bd = e && Object.values(BOSSES).find(o => o.glyph === e.type), noPlat = !!(bd && bd.noPlatform);   // 封豨拱得動台（v0.8.9 使用者定：台不管用；墨影也一樣）
-      if (f && p.guardT > 0) { this.fx.push({ type: 'float', x: p.x, y: p.y, text: '擋', color: G.INK.azure, t: 0, dur: 0.6 }); this.message(f.guardBy + '擋下了' + name + '的' + move + '。'); return 0; }
+      if (f && p.guardT > 0) { if (quiet) return 0; this.fx.push({ type: 'float', x: p.x, y: p.y, text: '擋', color: G.INK.azure, t: 0, dur: 0.6 }); this.message(f.guardBy + '擋下了' + name + '的' + move + '。'); return 0; }
       if (f && p.lockT > 0) return 0;
       if (p.trialLockT > 0) return 0;
       const d = U.r4(dmg * this.kindMult(kind, noPlat));
-      if (d <= 0) { this.message(name + move + '，地跟著抖——你站在' + (p.sailing ? '船' : this.world.get(p.x, p.y)) + '上，震不上來。'); return 0; }
+      if (d <= 0) { if (quiet) return 0; this.message(name + move + '，地跟著抖——你站在' + (p.sailing ? '船' : this.world.get(p.x, p.y)) + '上，震不上來。'); return 0; }
       const g2 = GUARD[this.diff.key];
       if (f && g2 && !f.locked && p.hp - d < 1) {
         p.hp = 1; p.lastHit = { kind, by: name, big: true, t: this.world.time }; f.locked = true; p.lockT = g2.lock; p.hurtT = 6; this.renderer.shake = 0.8; SFX.beast(e.type);
         const gd = this.guardOf(f.id);
-        this.toast('命懸一線', name + move + '，命只剩一點——鎖住了 ' + g2.lock + ' 息，這段時間牠打不到你。' + (gd ? '鎖完' + gd[1] + '來護駕。' : '只有' + GUARD_NAMES[BOSSES[f.id].guard][0] + '會來護駕，你還沒求教過牠；鎖完就靠自己了。'), 6000);
+        this.toast('命懸一線', name + move + '，命只剩一點——鎖住了 ' + g2.lock + ' 息，這段時間牠打不到你。' + (gd ? '鎖完' + gd[1] + '來護駕。' : '只有' + GUARD_NAMES[this.guardKey(f.id)][0] + '會來護駕，你還沒求教過牠；鎖完就靠自己了。'), 6000);
         return d;
       }
+      if (quiet) { const dq = this.hurt(dmg, kind, { name, big: true, noPlat }); p.hurtT = Math.max(p.hurtT || 0, 2); return dq; }
       const dd = this.hurt(dmg, kind, { name, big: true, noPlat }); p.hurtT = 6; this.renderer.shake = kind === '震' ? 0.7 : 0.5; SFX.beast(e.type); this.armorHit();
       this.message(name + move + '（' + kind + '）！命 −' + this.shown('hurt', dd) + '。');
       return dd;
     }
     callGuard() {        // 鎖完血：同一屬性、求教過的神獸來擋（v0.8.9：封豨只有白虎）
       const p = this.player, f = p.fight, g2 = GUARD[this.diff.key]; if (!f || !g2 || f.guarded) return;
-      const gd = this.guardOf(f.id); if (!gd) { this.message('鎖住的那一刻過去了。' + GUARD_NAMES[BOSSES[f.id].guard][0] + '沒來——小心。'); return; }
+      const gd = this.guardOf(f.id); if (!gd) { this.message('鎖住的那一刻過去了。' + GUARD_NAMES[this.guardKey(f.id)][0] + '沒來——小心。'); return; }
       f.guarded = true; f.solo = false; f.guardBy = gd[1]; p.guardT = g2.guard;
       this.toast(gd[1] + '護駕', gd[1] + '擋在你前面 ' + g2.guard + ' 息：' + BOSSES[f.id].zone + '打不到你，命每息回 ' + GUARD_REGEN + '。靠了神獸，這一場就不算獨力。', 8000); SFX.learn();
     }
@@ -1318,6 +1356,7 @@
     }
     cancelRound(f) {     // 這一場沒拿牠的經加的那一層取消（認輸、死、時限到；v0.8.13 起死了也取消）；珠回到原樣；回傳要說的那句
       if (!f) return ''; this.courSig = '';
+      if (BOSSES[f.id] && BOSSES[f.id].gong) { this.player.gongLost = f.jing ? 'jing' : 'none'; return f.jing ? '立極卷還在，第四顆珠還是紅問號。' : '第四顆珠退回小灰點。'; }   // 被共工擊敗（v0.8.23 使用者定，v0.9 接上）
       if (f.jing) return '手上的' + JING[f.id].scroll + '還在，那顆珠回到紅圈。';
       return '這一場沒拿經加的那一層取消了，珠上的黑問號也抹掉了；回玄武那邊補取經吧。';
     }
@@ -1328,6 +1367,7 @@
     }
     bossDown(e) {        // 斃了大魔王：記下、膽氣、獨力的記成就、戰利品
       const p = this.player, f = p.fight || { id: '封豨', solo: true }, b = BOSSES[f.id];
+      if (b.gong) { this.gongDown(e, f); return; }
       this.bossZero = { name: b.zone, max: e.max || DB[e.type].hp, until: performance.now() + ZERO_MS };   // 命條歸零停五秒（v0.8.20；v0.8.21 使用者定五秒）
       this.ents.remove(e); this.stats.kills++;
       let jingText = '';   // v0.8.21：拿著牠的經斃了是朱紅實心；沒拿牠的經斃了打黑叉，這一層永久留著、往後玄武的影子跟著加（v0.8.33：玄武偶就是影子）
@@ -1346,6 +1386,23 @@
       this.toast(b.feat, b.line + '膽氣 +' + fmt(this.shown('cour', got)) + '，得' + meat[0] + (meat[1] === 8 ? '八' : ' ×' + meat[1]) + (meatAt ? '（囊滿了，用小囊包著擱在' + meatAt.where + '）' : '') + '，還有一' + b.trophyUnit + '<b>' + b.trophy + '</b>（不佔囊，帶去給玄武看）。' + (ring ? '魂環的' + ring[1] + '亮了起來。' : '') + (f.solo ? '獨力斃之，記一筆成就（' + this.diff.name + buffText + '）。自傲是有代價的：獨力斃的大魔王越多，將來的共工越強（現在 +' + SOLO_BUFF[Math.min(3, solos)] + '%）。' : f.guardBy + '護駕過，這一場不算獨力（照樣記進成就：' + this.diff.name + buffText + '）。') + (jingText ? '<br>' + jingText : ''), 16000);
       SFX.learn(); this.renderer.shake = 0.6; this.save();
     }
+    gongDown(e, f) {     // 斃了共工（v0.9）：立四極——記下、膽氣、朱髮、成就；全程困難、一顆十字星都不拿、三隻都沒拿經就斃、沒披玄甲、也沒拿立極卷，就是「服了？服了！」
+      const p = this.player, b = BOSSES['共工'], k = this.gongK(!!f.jing), pct = Math.round((k - 1) * 100);
+      this.bossZero = { name: b.zone, max: e.max || DB[e.type].hp, until: performance.now() + ZERO_MS };
+      this.ents.remove(e); this.stats.kills++; this.mud = new Map(); this.burns = [];
+      const three = Object.keys(RING), bs = p.bosses = p.bosses || {}, stars = ['azure', 'bai', 'zhu'].filter(x => p[x]).length;
+      const fu = !!p.hardOnly && !stars && three.every(id => bs[id] && bs[id].jing === false) && !this.xuanLayers() && !f.jing && p.jingFor !== '共工' && p.gongLost !== 'jing';
+      if (f.jing) { const sc = (p.scrolls || []).filter(x => x.id === '共工').pop(); if (sc) sc.dust = this.day(); p.jingFor = null; }
+      bs['共工'] = { diff: this.diff.key, solo: !!f.solo, day: this.day(), k, jing: !!f.jing };
+      p.codex = p.codex || {}; p.codex['共工'] = (p.codex['共工'] || 0) + 1;
+      p.trophies = p.trophies || {}; p.trophies['共工'] = { n: b.trophy, day: this.day() };
+      const got = this.addCourage(b.cour * (this.isNight() ? KILL_NIGHT : KILL_DAY), 'kill');
+      p.feats = p.feats || []; p.feats.push({ id: '共工', text: b.feat + ' · ' + this.diff.name + ' · 共工 +' + pct + '% · ' + (f.solo ? '獨力' : (f.guardBy || '神獸') + '護駕') + (f.jing ? '' : ' · 無經'), day: this.day() });   // 設計稿〈三〉：成就寫明難度與這個百分比
+      if (fu) { p.gold = true; p.feats.push({ id: '服了', text: '服了？服了！ · 從頭到尾困難、誰也不靠', day: this.day(), gold: true }); }
+      p.fight = null; p.lockT = 0; p.guardT = 0; this.bossSig = null; this.courSig = ''; p.gongLost = undefined;
+      this.toast(b.feat, b.line + '共工倒在不周山的盆地裡，地慢慢平了下來。膽氣 +' + fmt(this.shown('cour', got)) + '，還有一' + b.trophyUnit + '<b>' + b.trophy + '</b>（不佔囊）。記一筆成就：' + this.diff.name + ' · 共工 +' + pct + '%' + (f.solo ? ' · 獨力' : ' · ' + f.guardBy + '護駕') + '。<br>惜字亭那頭的還願，還沒寫成。' + (fu ? '<br><b>服了？服了！</b>——從頭到尾都在困難裡，誰也不靠。你身上的「人」，從此是金色的。' : ''), 20000);
+      SFX.learn(); this.renderer.shake = 1; this.save();
+    }
     hogWind(e) { this.fx.push({ type: 'write', x: e.x + 0.5, y: e.y + 1.2, ch: '塵', color: G.INK.brown, t: 0, dur: 0.9 }); }
     hogQuake(e) { SFX.ram(); this.renderer.shake = 0.4; this.fx.push({ type: 'write', x: e.x + 0.5, y: e.y + 0.5, ch: '塵', color: G.INK.brown, t: 0, dur: 1 }); }
     hogEat(e, ok) {
@@ -1360,7 +1417,7 @@
     bossShip(e, dmg, move) {   // 魔王打到船：照難度與加成（墨影照它的成數）；護駕、鎖血時打不到
       const p = this.player, s = p.ship; if (!p.sailing || !s) return 0;
       const name = this.beastName(e); if (this.bossBlocked(e)) { this.fx.push({ type: 'float', x: p.x, y: p.y, text: '擋', color: G.INK.azure, t: 0, dur: 0.6 }); return 0; }
-      const d = U.r4(dmg * (e.shade ? this.shadeK(e) : this.buffK() * (e.type === '大風' ? this.windK() : 1)) * this.diff.taken); this.shipLoss(s, d); this.renderer.shake = 0.6; SFX.beast(e.type);
+      const d = U.r4(dmg * this.bossK(e) * this.diff.taken); this.shipLoss(s, d); this.renderer.shake = 0.6; SFX.beast(e.type);
       this.fx.push({ type: 'float', x: p.x, y: p.y, text: '船 −' + this.shown('ship', d), color: G.INK.red, t: 0, dur: 0.9 });
       if (s.hp <= 0) { this.message(name + move + '，船碎了！'); this.wreck(); return d; }
       this.message(name + move + '！' + s.kind + '的命 ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s)) + '。'); return d;
@@ -1385,7 +1442,7 @@
       const p = this.player, SN = Entities.SNAKE; this.fx.push({ type: 'write', x: s.x, y: s.y, ch: '涎', color: G.INK.plant, t: 0, dur: 0.8 });
       if (U.cheb(p.x, p.y, s.x, s.y) > 1) return;
       if (this.bossBlocked(e) || this.ironFull()) { this.message('毒涎濺在' + (this.ironFull() ? '鐵甲上，毒進不去。' : '身邊，沒沾上。')); return; }
-      const per = U.r4(SN.spitPer * (e.shade ? this.shadeK(e) : this.buffK())); this.poison(per, SN.spitT, { name: this.beastName(e), big: true }); p.hurtT = 6;
+      const per = U.r4(SN.spitPer * this.bossK(e)); this.poison(per, SN.spitT, { name: this.beastName(e), big: true }); p.hurtT = 6;
       this.message('中了' + this.beastName(e) + '的毒涎：中毒 ' + SN.spitT + ' 息，共 −' + this.shown('poison', per * SN.spitT) + '。藥可解。');
     }
     bossPoison(d) {        // 魔王的毒（v0.8.16 毒涎）每一下：鎖血、護駕、試煉照樣管；死了算死在魔王手上
@@ -1410,7 +1467,7 @@
     }
     bossChoke(e, t, per) {   // 窒（v0.8.25，設計稿〈一〉）：鎖喉——力每息掉 per、愜意掉一半，力光了照「力盡」掉命；窒著不能吃、不能睡。朱雀的氣順少四分之一
       const p = this.player; if (p.dead || this.bossBlocked(e)) return 0;
-      const v = U.r4(per * this.kindMult('窒') * (e.shade ? this.shadeK(e) : this.buffK() * (e.type === '大風' ? this.windK() : 1)));
+      const v = U.r4(per * this.kindMult('窒') * this.bossK(e));
       if (v <= 0) return 0;
       p.chokeT = Math.max(p.chokeT || 0, t); p.chokePer = Math.max(p.chokePer || 0, v); p.chokeBy = { name: this.beastName(e), big: !e.shade };
       return v;
@@ -1467,6 +1524,89 @@
       if (p.dead || !cells.some(([x, y]) => x === p.x && y === p.y)) return;
       if (this.roofedNow()) { this.message('石頭砸在屋頂上，沒落到你身上。'); return; }
       this.bossHit(e, W.sand, '力', '飛沙走石');
+    }
+    // ---------- 共工的招式（v0.9）：實體在 entities.js 的 gongAct()／gongTimers()，打到人、地在這裡結算 ----------
+    gongTake(e, tool) {  // 共工挨一下的成數（設計稿〈七〉〈十四〉2）：平時對的神兵全傷、錯的神兵三成、凡兵三分之一；本相時對的一倍半（對的是他「要換成」的那個模式的）、錯的三成、凡兵一成
+      if (!e || e.type !== '共工') return 1;
+      const shift = e.shiftT > 0, want = GONG_GOD[shift ? (e.next || e.mode) : e.mode], god = Object.values(GONG_GOD).indexOf(tool) >= 0;
+      if (!god) return shift ? GONG_SHIFT_IRON : GONG_IRON;
+      return tool === want ? (shift ? GONG_SHIFT_RIGHT : 1) : GONG_WRONG;
+    }
+    gongTakeText(e, tool) { const k = this.gongTake(e, tool); return k === 1 ? '' : k > 1 ? '（本相，對的神兵一倍半）' : k === GONG_WRONG ? '（神兵不對，只吃三成）' : k === GONG_IRON ? '（凡兵只吃三分之一）' : '（本相，凡兵只吃一成）'; }
+    mudAt(x, y) { const m = this.mud && this.mud.get(U.key(x, y)); return m ? (m.t > MUD_DRY ? '淖' : '泥') : null; }   // 液化的地：淖十二息、再凝成泥，然後回原字（只是畫在上面，地不改）
+    onMud() { const p = this.player; return !p.sailing && !p.swimming && this.mudAt(p.x, p.y) === '淖'; }
+    mudSet(x, y) { const d = DB[this.world.get(x, y)]; if (!d || d.kind === 'water' || d.kind === 'fire') return; (this.mud = this.mud || new Map()).set(U.key(x, y), { x, y, t: MUD_T + MUD_DRY }); }
+    gongShift(e) { SFX.beast('共工'); this.renderer.shake = Math.max(this.renderer.shake, 0.4); this.message('共工現出本相——要換模式了，八息內不出招。看不出要換成什麼；換對神兵打，一倍半。'); }
+    gongHint(e) { const h = GONG_HINT[e.next || e.mode]; this.message('地上' + (h === '氵' ? '浮起「氵」紋' : h === '土' ? '揚起「土」塵' : '捲起「風」字') + '。'); }
+    gongMode(e, stay) {
+      if (stay) { this.message('共工猶豫了一下，還是這副樣子。'); return; }
+      SFX.beast('共工'); this.renderer.shake = Math.max(this.renderer.shake, 0.5);
+      this.message({ sea: '共工沉進地裡（海）——地上只見朱髮劃過，身後化成淖。燭龍焚溟打他全傷。', land: '共工立成一根「工」（陸）——九格內把你往他那邊拖、頭觸、隕石。九閽鳴雷打他全傷，打中七息拖不動你。', sky: '共工倒懸在天上（空）——力壓千鈞、星移斗轉，天也跟著斜。青冥落羽打他全傷。' }[e.mode]);
+    }
+    gongDigWarn(e, dg) { this.message('腳下的地在翻（入地如入水）——一息後他從底下鑽出來，快走開！'); }
+    gongDig(e, dg) {     // 入地如入水：從原本你腳下那一格鑽出來，那一格與四周化成淖；人還在那一格就溺、在他一格內就挨翻身一撞
+      const p = this.player, G2 = Entities.GONG; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) this.mudSet(dg.x + dx, dg.y + dy);
+      this.fx.push({ type: 'write', x: dg.x, y: dg.y, ch: '淖', color: G.INK.brown, t: 0, dur: 0.7 }); this.renderer.shake = Math.max(this.renderer.shake, 0.4);
+      if (p.dead || p.sailing) return;
+      if (p.x === dg.x && p.y === dg.y) this.bossHit(e, G2.drown, '溺', '從你腳下鑽出來（入地如入水）');
+      else if (U.cheb(e.x, e.y, p.x, p.y) <= 1) this.bossHit(e, G2.ram, '力', '鑽出來翻身一撞');
+      else this.message('共工從地裡鑽出來，撲了個空。他露在外面兩息——近身打！');
+    }
+    gongMud(ox, oy, dx, dy) { this.mudSet(ox, oy); this.mudSet(ox - dy, oy + dx); }   // 海：游過的兩格寬化成淖（身後那格與身側一格）
+    gongMeteorWarn(e) { this.message('天上落下隕石——地上的「◎」一息半後砸下，走開！'); }
+    gongMeteor(e, cells) {   // 隕石：落點的人挨震（台棧船上不受），那格變焦二十息、踩上去灼
+      const p = this.player; this.renderer.shake = Math.max(this.renderer.shake, 0.5); SFX.ram();
+      for (const [x, y] of cells) { this.fx.push({ type: 'write', x, y, ch: '隕', color: '#5a3e2b', t: 0, dur: 0.6 }); const d = DB[this.world.get(x, y)]; if (d && d.kind !== 'water') { this.burns = (this.burns || []).filter(b => b.x !== x || b.y !== y); this.burns.push({ x, y, t: BURN_T }); } }
+      if (!p.dead && cells.some(([x, y]) => x === p.x && y === p.y)) this.bossHit(e, Entities.GONG.meteor, '震', '的隕石砸下來');
+    }
+    gongPull(e) {        // 吸力：九格內每一息半把你往他那邊拖一格；九閽鳴雷打中他一下，七息內拖不動
+      const p = this.player; if (p.dead || p.sailing || this.bossBlocked(e) || this.world.time < (e.noPullAt || 0)) return;
+      let best = null, bd = Infinity; for (const [cx, cy] of this.ents.gongCells(e)) { const d = U.cheb(cx, cy, p.x, p.y); if (d < bd) { bd = d; best = [cx, cy]; } }
+      if (!best || bd <= 1) return;
+      const x = p.x + Math.sign(best[0] - p.x), y = p.y + Math.sign(best[1] - p.y);
+      if (!this.pass(x, y) || this.ents.at(x, y) || DB[this.world.get(x, y)].bog) return;
+      this.stopWalk(); this.jumpTo(x, y); this.fx.push({ type: 'float', x: p.x, y: p.y - 0.6, text: '引', color: '#5a3e2b', t: 0, dur: 0.6 });
+      if (!p.warned.gongPull) { p.warned.gongPull = true; this.toast('地在傾', '共工立成「工」時，九格內的地都往他那邊斜，每一息半把你拖一格。用九閽鳴雷打中他，七息內拖不動你。'); }
+    }
+    gongPressWarn(e, pr) { this.message('地上一圈「壓」（力壓千鈞）——兩息後還在圈裡就喘不過氣，走出兩格外！'); }
+    gongPress(e, pr) {   // 力壓千鈞：圈裡的人鎖喉（窒）四息
+      const p = this.player; this.fx.push({ type: 'write', x: pr.x, y: pr.y, ch: '壓', color: '#3b3a40', t: 0, dur: 0.7 });
+      if (p.dead || U.dist(p.x, p.y, pr.x, pr.y) > Entities.GONG.pressR + 0.5) { this.message('力壓千鈞落空。'); return; }
+      const G2 = Entities.GONG, ch = this.bossChoke(e, G2.choke, G2.chokePer); this.renderer.shake = Math.max(this.renderer.shake, 0.4);
+      this.message(ch ? '力壓千鈞（窒）：' + G2.choke + ' 息內力與愜意一直掉、力光了掉命，吃不下也睡不著。' : '力壓千鈞壓下來，沒壓到你。');
+    }
+    gongStars(e) {       // 星移斗轉：心 6、亂 3 息
+      const p = this.player, G2 = Entities.GONG; if (p.dead) return;
+      this.fx.push({ type: 'stars', x: p.x, y: p.y, t: 0, dur: 1.8 });
+      if (this.bossBlocked(e)) { this.message('星移斗轉——' + (p.guardT > 0 && p.fight ? p.fight.guardBy + '擋在你前面' : '你這時護著') + '，星光沒落到你身上。'); return; }
+      const v = this.hurt(U.r4(G2.star * this.bossK(e)), '心', { name: '共工', big: true });
+      if (!this.test) p.confuseT = Math.max(p.confuseT || 0, G2.dizzy);
+      this.fx.push({ type: 'float', x: p.x, y: p.y - 0.8, text: '亂', color: '#3b3a40', t: 0, dur: 1.4 });
+      this.message('星移斗轉：天上的星繞著你轉（心），愜意 −' + this.shown('hurt', v) + '；暈頭轉向（亂），方向鍵轉九十度，' + G2.dizzy + ' 息。');
+    }
+    tiltTick(dt) {       // 共工的空（v0.9，設計稿〈七〉）：整個畫面往西北斜三度，慢慢轉過去、轉回來；放大一點蓋住四角。滑鼠點的格子照轉回來的座標算（unTilt）
+      const e = this.ents.list.find(o => o.type === '共工'), want = e && e.mode === 'sky' && !(e.shiftT > 0) ? -GONG_TILT : 0, cur = this.tiltDeg || 0;
+      if (cur === want) return;
+      let nx = cur + (want - cur) * Math.min(1, dt * 3); if (Math.abs(want - nx) < 0.02) nx = want; this.tiltDeg = nx;
+      const r = this.renderer, a = Math.abs(nx) * Math.PI / 180, big = Math.max(r.w, r.h) / Math.max(1, Math.min(r.w, r.h));
+      this.tiltK = nx ? Math.cos(a) + big * Math.sin(a) : 1;
+      $('world').style.transform = nx ? 'rotate(' + nx.toFixed(3) + 'deg) scale(' + this.tiltK.toFixed(4) + ')' : '';
+    }
+    unTilt(x, y) {       // 螢幕上的點轉回畫布上的點（畫面斜著時）
+      const d = this.tiltDeg || 0; if (!d) return { x, y };
+      const r = this.renderer, a = -d * Math.PI / 180, cx = r.w / 2, cy = r.h / 2, vx = (x - cx) / this.tiltK, vy = (y - cy) / this.tiltK;
+      return { x: cx + vx * Math.cos(a) - vy * Math.sin(a), y: cy + vx * Math.sin(a) + vy * Math.cos(a) };
+    }
+    gongTick(dt) {       // 共工的地：淖、泥、焦的倒數；站在淖上（液化的地）命越掉越快（頭三息每息一、再三息二、之後三，離開兩息才從頭算）、站在焦上灼。共工不在了就全散
+      const p = this.player, e = this.ents.list.find(o => o.type === '共工');
+      if (!e) { if ((this.mud && this.mud.size) || (this.burns && this.burns.length)) { this.mud = new Map(); this.burns = []; } p.mudT = 0; return; }
+      if (this.mud) for (const [k, m] of this.mud) { m.t -= dt; if (m.t <= 0) this.mud.delete(k); }
+      if (this.burns && this.burns.length) { for (const b of this.burns) b.t -= dt; this.burns = this.burns.filter(b => b.t > 0); }
+      if (p.dead) return;
+      if (this.onMud()) { p.mudT = (p.mudT || 0) + dt; p.mudOff = 0; const per = MUD_HURT.find(([t]) => p.mudT <= t)[1]; this.bossHit(e, per * dt, '溺', '的淖', true);
+        if (!p.warned.gongMud) { p.warned.gongMud = true; this.toast('液化的地', '淖是共工游過、鑽出來的地方：走得慢六成五，手上的兵器只剩七成五，站越久命掉得越快（每息一、二、三）。走開兩息才從頭算；十二息後凝成泥就不礙事了。'); } }
+      else if (p.mudT) { p.mudOff = (p.mudOff || 0) + dt; if (p.mudOff >= MUD_REST) { p.mudT = 0; p.mudOff = 0; } }
+      if (!p.sailing && !p.swimming && (this.burns || []).some(b => b.x === p.x && b.y === p.y)) { this.bossHit(e, FIRE_BURN * dt, '灼', '燒焦的地', true); if (!p.warned.gongBurn) { p.warned.gongBurn = true; this.toast('焦', '隕石砸過的地方燒焦了，站上去灼，每息 −' + FIRE_BURN + '；二十息後才冷。'); } }
     }
     // ---------- 玄武取經、惜字亭與許願（v0.8.8） ----------
     trialCap(id) { return id === '共工' ? TRIAL_TRIES : TRIAL_TRIES_BOSS; }   // 有黑叉時九成的影子一卷幾回（v0.8.24 使用者定：大魔王十回、共工的立極三回）
@@ -2300,7 +2440,7 @@
       }
       if (p.swimming && d.kind !== 'water') { p.swimming = false; p.swimT = 0; p.deploy = null; p.swimShips = 0; this.toast('上岸了', '撿回一條命。船沒了，要渡海得再造一艘。'); SFX.learn(); }
       p.fromX = p.x; p.fromY = p.y; p.x = nx; p.y = ny; p.shipMove = false;
-      p.stepDur = (deck ? 0.17 : p.swimming ? 0.17 + (SWIM_STEP - 0.17) * this.swimK() : 0.17 / (d.walk > 0 ? d.walk : 0.6)) * (dx && dy ? 1.3 : 1) / this.ironSpeed();
+      p.stepDur = (deck ? 0.17 : p.swimming ? 0.17 + (SWIM_STEP - 0.17) * this.swimK() : 0.17 / (d.walk > 0 ? d.walk : 0.6)) * (dx && dy ? 1.3 : 1) / this.ironSpeed() / (!deck && (this.mudAt(p.x, p.y) === '淖' || this.mudAt(p.fromX, p.fromY) === '淖') ? MUD_SLOW : 1);   // 共工的淖：慢六成五（v0.9）
       p.moveT = p.stepDur;
       return true;
     }
@@ -2320,11 +2460,11 @@
       const xw = this.ents.list.find(o => o.type === '玄武' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
       if (xw && (!e || e === xw)) { this.askTortoise(); return; }   // v0.8.8：玄武兩格內，E 是取經
       if (this.heldTool() === '鎚') {
-        const targets = this.ents.list.filter(o => ('鹿虎豹狼蛇蛛蟾蜃豬牛齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '修蛇' || o.type === '大風') && this.ents.rectDist(o, p.x, p.y) <= HAMMER_RANGE);   // 天上的大風 rectDist 是無窮遠，搆不到
+        const targets = this.ents.list.filter(o => ('鹿虎豹狼蛇蛛蟾蜃豬牛齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '修蛇' || o.type === '大風' || o.type === '共工') && this.ents.rectDist(o, p.x, p.y) <= HAMMER_RANGE);   // 天上的大風 rectDist 是無窮遠，搆不到
         if (targets.length || (e && e.type !== '龍')) { this.hammerStrike(targets); return; }
       }
       if (this.heldTool() === '焚') {
-        const targets = this.ents.list.filter(o => ('鹿虎豹狼蛇蛛蟾蜃龜豬牛齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '修蛇' || o.type === '大風' || (o.type === '鷹' && !o.tame)) && this.ents.rectDist(o, p.x, p.y) <= HAMMER_RANGE);
+        const targets = this.ents.list.filter(o => ('鹿虎豹狼蛇蛛蟾蜃龜豬牛齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '修蛇' || o.type === '大風' || o.type === '共工' || (o.type === '鷹' && !o.tame)) && this.ents.rectDist(o, p.x, p.y) <= HAMMER_RANGE);
         if (targets.length || (e && e.type !== '龍')) { this.fireStrike(targets); return; }
       }
       if (this.heldTool() === '弓') { const st = this.slingTarget(); if (st) { this.slingShot(st); return; } }   // 彈弓：面前九格內有獸就射，沒有就照常取
@@ -2418,7 +2558,7 @@
       if (p.atkT > 0 || this.afraid()) return;
       if (p.sta < 1) { this.message('力有未逮，且歇一歇。'); return; }
       const ft = this.facing(), part = e.type === '修蛇' ? this.ents.snakePart(e, ft.x, ft.y) || 'head' : null;   // 修蛇：打在頭還是尾（v0.8.16）
-      const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(e, part) : 1));   // 鑿齒的盾：正面只吃一成（v0.8.5）
+      const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(e, part) : 1) * this.gongTake(e, this.heldTool()));   // 鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
       if (e.type === '鷹') e.angryT = 12;
       p.atkT = 0.45; p.sta = Math.max(0, p.sta - this.ironDrain());
       e.hp -= dmg; e.angry = true; e.angryAt = this.world.time; this.wearTool(); SFX.write(); this.renderer.shake = 0.15;
@@ -2430,6 +2570,7 @@
       else if (e.type === '龜') { e.moveT = 0; this.message('龜挨了一下，往海裡逃（還有 ' + left + '）。'); }
       else if (part === 'tail') this.message('打在' + this.beastName(e) + '的尾上，只吃' + (this.ents.snakeK(e, 'tail') < 0.5 ? '四分之一' : '四分之三') + '（還有 ' + left + '）。打頭吧。');
       else if (part === 'head' && e.state === 'coil') this.message('牠纏著船，頭露在外面——多吃五成（還有 ' + left + '）。');
+      else if (e.type === '共工') this.message('打在共工身上' + this.gongTakeText(e, this.heldTool()) + '（還有 ' + left + '）。');
       else if (e.type === '齒') this.message(shield ? '打在鑿齒的盾上，只有一成（還有 ' + left + '）。繞到牠身側或背後去。' : '繞過盾，打在鑿齒身上（還有 ' + left + '）。');
       else this.message(this.beastName(e) + '（還有 ' + left + '）。');
     }
@@ -2439,7 +2580,7 @@
       const fl = Math.hypot(p.fx, p.fy) || 1, fx = p.fx / fl, fy = p.fy / fl, high = w.get(p.x, p.y) === '台';
       let best = null, bd = Infinity;
       for (const e of this.ents.list) {
-        if ((SLING_PREY.indexOf(e.type) < 0 && e.type !== '修蛇' && e.type !== '大風') || e.under || e.tame || (e.fade !== undefined && e.fade < 1)) continue;   // 修蛇潛著打不到（v0.8.16）；天上的大風打得到（v0.8.25）
+        if ((SLING_PREY.indexOf(e.type) < 0 && e.type !== '修蛇' && e.type !== '大風' && e.type !== '共工') || (e.under && !(e.shiftT > 0)) || e.tame || (e.fade !== undefined && e.fade < 1)) continue;   // 修蛇潛著打不到（v0.8.16）；天上的大風打得到（v0.8.25）；共工潛在地裡也打不到（v0.9）
         const dx = e.x - p.x, dy = e.y - p.y, dc = Math.max(Math.abs(dx), Math.abs(dy)); if (dc < 1 || dc > SLING_RANGE) continue;
         const dl = Math.hypot(dx, dy); if ((dx * fx + dy * fy) / dl < 0.64) continue;
         if (!high && !this.ents.aloft(e) && !this.lineClear(p.x, p.y, e.x, e.y)) continue;
@@ -2451,8 +2592,8 @@
       const p = this.player; if (this.heldTool() !== '弋') return null;
       const fl = Math.hypot(p.fx, p.fy) || 1, fx = p.fx / fl, fy = p.fy / fl; let best = null, bd = Infinity;
       for (const e of this.ents.list) {
-        if ((SLING_PREY.indexOf(e.type) < 0 && e.type !== '修蛇' && e.type !== '大風') || e.under || e.tame || (e.fade !== undefined && e.fade < 1)) continue;
-        const dx = e.x - p.x, dy = e.y - p.y, dc = Math.max(Math.abs(dx), Math.abs(dy)); if (dc < 1 || dc > BOW_RANGE) continue;
+        if ((SLING_PREY.indexOf(e.type) < 0 && e.type !== '修蛇' && e.type !== '大風' && e.type !== '共工') || (e.under && !(e.shiftT > 0)) || e.tame || (e.fade !== undefined && e.fade < 1)) continue;
+        const dx = e.x - p.x, dy = e.y - p.y, dc = e.type === '共工' ? this.ents.rectDist(e, p.x, p.y) : Math.max(Math.abs(dx), Math.abs(dy)); if (dc < 1 || dc > BOW_RANGE) continue;
         const dl = Math.hypot(dx, dy); if ((dx * fx + dy * fy) / dl < 0.64) continue;
         const sky = this.skyFolk(e); if (!sky && !this.lineClear(p.x, p.y, e.x, e.y)) continue;
         const sc = dl - (sky ? 100 : 0); if (sc < bd) { bd = sc; best = e; }
@@ -2465,7 +2606,7 @@
       if (p.atkT > 0 || this.afraid()) return;
       if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
       const sky = this.skyFolk(e), shield = this.ents.shielded(e, p.x, p.y), d = U.cheb(e.x, e.y, p.x, p.y);
-      const dmg = U.r4(this.godDmg(BOW) * this.dmgMult() * (sky ? 1 : BOW_GROUND) * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1));
+      const gong = e.type === '共工', dmg = U.r4(this.godDmg(BOW) * this.dmgMult() * (gong ? this.gongTake(e, '弋') : sky ? 1 : BOW_GROUND) * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1));   // 共工照模式：空全傷、本相要換成空一倍半、其餘三成（v0.9）
       p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); SFX.write();
       e.hp -= dmg; e.angry = true; e.angryAt = this.world.time; if (e.type === '鷹') e.angryT = 12;
       this.fx.push({ type: 'shot', arrow: true, x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.1 + d * 0.02 });
@@ -2478,7 +2619,8 @@
         e.tiedT = BOW_TIE; e.tieCD = BOW_TIE_GAP; e.moveT = 0.2; if (e.type === '雕') e.mode = 'tied'; else e.state = 'tied';
         this.fx.push({ type: 'write', x: e.x, y: e.y, ch: '繳', color: G.INK.red, t: 0, dur: 0.7 });
         this.message('青冥落羽射中' + this.beastName(e) + '（還有 ' + this.shownHp(e) + '），絲纏住了牠（繳）——落在地上 ' + BOW_TIE + ' 息，近身打！');
-      } else this.message('青冥落羽射中' + this.beastName(e) + (sky ? '' : '——不在天上，只有一成') + '（還有 ' + this.shownHp(e) + '）。' + (sky && high && e.tieCD > 0 ? '牠剛掙開絲，一時纏不住。' : ''));
+      } else if (gong) this.message('青冥落羽射中共工' + this.gongTakeText(e, '弋') + '（還有 ' + this.shownHp(e) + '）。');
+      else this.message('青冥落羽射中' + this.beastName(e) + (sky ? '' : '——不在天上，只有一成') + '（還有 ' + this.shownHp(e) + '）。' + (sky && high && e.tieCD > 0 ? '牠剛掙開絲，一時纏不住。' : ''));
     }
     lineClear(x0, y0, x1, y1) {
       const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
@@ -2492,7 +2634,7 @@
       if (!this.has('石子')) { this.message('彈弓要石子當彈。'); SFX.fail(); return; }
       if (p.sta < 1) { this.message('力有未逮，且歇一歇。'); return; }
       p.atkT = SLING_CD; p.sta = Math.max(0, p.sta - this.ironDrain()); this.removeItem('石子', 1); this.wearTool();
-      const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(SLING_DMG * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1)), d = U.cheb(e.x, e.y, p.x, p.y);
+      const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(SLING_DMG * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1) * this.gongTake(e, '弓')), d = U.cheb(e.x, e.y, p.x, p.y);
       e.hp -= dmg; e.provoked = PROVOKE_TIME; e.angry = true; e.angryAt = this.world.time; e.calm = 0; if (e.type === '鷹') e.angryT = 12;
       this.fx.push({ type: 'shot', x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.12 + d * 0.03 });
       this.fx.push({ type: 'float', x: e.x, y: e.y, text: '−' + this.shown('dmg', dmg, e), color: G.INK.red, t: 0, dur: 0.7 }); SFX.write();
@@ -2515,9 +2657,11 @@
       if (!targets.length) { this.message('三格之內，並無走獸。'); return; }
       const full = U.r4(this.godDmg(HAMMER) * this.dmgMult()), half = U.r4(this.godDmg(HAMMER) * this.dmgMult() * 0.5);
       p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); this.renderer.shake = 0.8; SFX.tiger();
-      const slain = this.godHits(targets, (o) => this.seaFolk(o) || this.skyFolk(o) ? half : full);   // v0.8.25：天上之物也減半（對空神兵做出來了）
+      const gong = targets.find(o => o.type === '共工'); if (gong) gong.noPullAt = U.r4(this.world.time + GONG_NOPULL);   // 打中共工一下，七息內拖不動你（v0.9）
+      const gongNote = gong ? '共工' + (this.gongTakeText(gong, '鎚') || '全傷') + (gong.mode === 'land' && !(gong.shiftT > 0) ? '，' + GONG_NOPULL + ' 息內拖不動你' : '') + '；' : '';
+      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '鎚')) : this.seaFolk(o) || this.skyFolk(o) ? half : full);   // v0.8.25：天上之物也減半（對空神兵做出來了）；共工照模式（v0.9）
       this.fx.push({ type: 'thunder', x: p.x, y: p.y, r: HAMMER_RANGE, tg: targets.map(o => [o.x, o.y]), sd: Math.random() * 100, t: 0, dur: 1.2 });   // v0.8.31：雷字、擴散的雷紋、劈到獸身上的閃電
-      this.message('九閽鳴雷落地：' + targets.length + ' 頭獸同受 ' + fmt(full) + ' 傷（海中天上之物減半，' + fmt(half) + '）' + (slain ? '，' + slain + ' 頭斃命' : '') + '。');
+      this.message('九閽鳴雷落地：' + gongNote + targets.length + ' 頭獸同受 ' + fmt(full) + ' 傷（海中天上之物減半，' + fmt(half) + '）' + (slain ? '，' + slain + ' 頭斃命' : '') + '。');
     }
     // 燭龍焚溟：三格內諸獸同受灼燒；海中之物全傷，陸上天上減半
     fireStrike(targets) {
@@ -2528,7 +2672,8 @@
       if (!targets.length) { this.message('三格之內，並無走獸。'); return; }
       const full = U.r4(this.godDmg(SEA_GOD) * this.dmgMult()), half = U.r4(this.godDmg(SEA_GOD) * this.dmgMult() * 0.5);
       p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); this.renderer.shake = 0.6; SFX.tiger();
-      const slain = this.godHits(targets, (o) => this.seaFolk(o) ? full : half);
+      const gong = targets.find(o => o.type === '共工'), gongNote = gong ? '共工' + (this.gongTakeText(gong, '焚') || '全傷') + '；' : '';
+      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '焚')) : this.seaFolk(o) ? full : half);   // 共工照模式（v0.9）
       this.fx.push({ type: 'write', x: p.x, y: p.y, ch: '焚', color: G.INK.red, t: 0, dur: 0.6 });
       this.fx.push({ type: 'scorch', x: p.x, y: p.y, marks: this.scorchMarks(p.x, p.y), t: 0, dur: 2.6 });   // v0.8.31：入水的熔痕
       let selfNote = '';
@@ -2537,7 +2682,7 @@
         this.fx.push({ type: 'float', x: p.x, y: p.y + 1, text: '船 −' + selfShown, color: G.INK.red, t: 0, dur: 0.9 });
         if (p.ship.hp <= 0) { this.message('燭龍的火燒穿了自己的船！'); this.wreck(); return; }
       }
-      this.message('燭龍焚溟：' + targets.length + ' 頭同受灼燒，海中之物 ' + fmt(full) + '、陸上天上 ' + fmt(half) + (slain ? '，' + slain + ' 頭斃命' : '') + selfNote + '。');
+      this.message('燭龍焚溟：' + gongNote + targets.length + ' 頭同受灼燒，海中之物 ' + fmt(full) + '、陸上天上 ' + fmt(half) + (slain ? '，' + slain + ' 頭斃命' : '') + selfNote + '。');
     }
     scorchMarks(cx, cy) {   // 燭龍焚溟的熔痕（v0.8.31）：從身邊往外燒出八道裂痕到三格外，每一折記下底下是不是水（水上的冒白汽）
       const marks = [], n = 8, a0 = Math.random() * Math.PI * 2;
@@ -3402,7 +3547,7 @@
         + row(withJing ? 'no' : xs === 3 ? 'done' : 'ok', '三隻大魔王，都不拿牠的經就斃', withJing ? '有一隻是拿著經斃的' : xs + '／3')
         + row(this.xuanLayers() ? 'no' : 'ok', '玄甲，一層也不披', this.xuanLayers() ? '披了 ' + this.xuanLayers() + ' 層' : '')   // v0.8.34 使用者定：拿了玄甲就沒有這個成就
         + row(p.jingFor === '共工' || p.gongLost === 'jing' ? 'no' : 'ok', '共工那一卷（立極），也不取')
-        + row('ok', '斃了共工', '共工還沒寫成') + '</ul>';
+        + row((p.bosses || {})['共工'] ? 'done' : 'ok', '斃了共工', (p.bosses || {})['共工'] ? '' : '') + '</ul>';
     }
     openFeats() { $('map').classList.add('hidden'); $('craft').classList.add('hidden'); this.journalTab = 'see'; const el = $('journal'); el.classList.remove('hidden'); this.keys.clear(); this.renderJournal(); const h = $('j-feats'); if (h) h.scrollIntoView({ block: 'start' }); }   // 見聞錄翻到成就那一段
     // v0.8 求教東海青龍：囊裡有蜃珠就收下，教你行船的水性（船自己回命）；v0.8.2 起不再放小龍，改亮魂環那三分之一並給水性；沒有蜃珠就打發你先去除蜃
@@ -3586,11 +3731,11 @@
       if (p.codex) h += '<p class="dim small">魔物誌在上面另一頁。</p>';
       { const bs = p.bosses || {}, ids = Object.keys(BOSSES).filter(id => bs[id]), feats = p.feats || [];   // 大魔王與成就（v0.8.7）
         if (ids.length || p.fight || p.bossBuff) h += '<h3>大魔王</h3>' + (this.buffLayers() ? '<p class="small">剩下的大魔王都 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%（命與傷害；沒拿經斃過 ' + (p.bossBuff || 0) + ' 隻，一隻兩成' + (p.fight && p.fight.penal ? '，這一場沒拿經也算一層' : '') + '）。</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + BOSSES[id].feat + '</b>　第 ' + bs[id].day + ' 日 · ' + DIFF[bs[id].diff].name + ' · ' + (bs[id].solo ? '獨力' : '有神獸護駕') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · 無經' : '') + (RING[id] ? ' · 得' + RING[id][1] : '') + ((p.trophies || {})[id] ? ' · 得' + p.trophies[id].n : '') : p.fight && p.fight.id === id ? '<b>' + BOSSES[id].zone + '</b>　正在打' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>';
-        const solos = Object.values(bs).filter(b => b.solo).length, pct = (k) => '+' + Math.round((k - 1) * 100) + '%';
+        const solos = Object.keys(RING).filter(id => bs[id] && bs[id].solo).length, pct = (k) => '+' + Math.round((k - 1) * 100) + '%';
         h += '<h3 id="j-feats">成就</h3>' + (feats.length ? '<ul>' + feats.map(x => '<li>' + esc(x.text) + '　<span class="dim">第 ' + x.day + ' 日</span></li>').join('') + '</ul>' : '<p class="dim">還沒有成就。斃了大魔王，難度、加成、獨力與否都記在這裡。</p>')
-          + '<p class="dim small">將來的共工（還沒寫成）：拿了共工經去打 ' + pct(this.gongK(true)) + '，沒拿 ' + pct(this.gongK(false)) + '（算法見生存之道）；其中獨力斃的大魔王 ' + solos + ' 隻，+' + SOLO_BUFF[Math.min(3, solos)] + '%，另外加上去、不相乘。</p>' + this.teaseHtml(); }   // v0.8.23 使用者定：獨力的加成跟公式相加
+          + '<p class="dim small">' + ((p.bosses || {})['共工'] ? '共工已斃（' + (p.bosses['共工'].jing ? '拿著立極卷' : '無經') + '）。' : this.ringsAll() ? '共工在不周山等著：' : '共工（三個魂環集齊才進得了不周山）：') + '拿了共工經去打 ' + pct(this.gongK(true)) + '，沒拿 ' + pct(this.gongK(false)) + '（算法見生存之道）；其中獨力斃的大魔王 ' + solos + ' 隻，+' + SOLO_BUFF[Math.min(3, solos)] + '%，另外加上去、不相乘。</p>' + this.teaseHtml(); }   // v0.8.23 使用者定：獨力的加成跟公式相加
       if (p.xuan) {   // 玄武的經卷與惜字亭的願（v0.8.8）
-        const sc = p.scrolls || [], BT = { '': '還沒挑戰', held: '拿著經', fightJing: '拿著經在打', won: '拿著經斃了', fightNo: '沒拿牠的經在打', miss: '沒拿經斃了' };
+        const sc = p.scrolls || [], BT = { '': '還沒挑戰', held: '拿著經', fightJing: '拿著經在打', won: '拿著經斃了', fightNo: '沒拿牠的經在打', 'fightNo blink': '沒拿經在打', miss: '沒拿經斃了', ask: '三個魂環集齊了', trialOn: '立極還沒過', got: '拿著立極卷' };   // 後四個是第四顆珠（v0.9 補）
         h += '<h3>經卷</h3><p class="dim small">四顆珠：' + BEADS.map(id => id + BT[this.beadOf(id)]).join('、') + (this.missCount() ? '；玄武的試煉，影子 +' + Math.round(this.missCount() * TRIAL_STEP * 100) + '%，六成的隨你打，九成的大魔王一卷最多試 ' + TRIAL_TRIES_BOSS + ' 回、共工 ' + TRIAL_TRIES + ' 回' : '') + (p.puppet ? '；錯過 ' + p.puppet + ' 卷' : '') + (p.jingOld ? '；玄武出來之前斃的大魔王，那一卷不算錯過' : '') + '。</p>';
         if (this.xuanLayers()) h += '<p class="small">玄甲 ' + this.xuanLayers() + ' 層（' + Object.keys(p.xuanjia).filter(id => RING[id]).map(id => JING[id] ? JING[id].shade : id).join('、') + '）：罩在衣甲外，震、窒、心、溺、灼各減 ' + Math.round(this.xuanLayers() * XUAN_STEP * 100) + '%。</p>';   // v0.8.34
         const last = {}; for (const x of sc) last[x.id] = x;   // 同一隻取過幾回，只列最後一回（v0.8.10）
@@ -3700,8 +3845,8 @@
       cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
       cv.addEventListener('mousedown', (ev) => {
         if (this.paused || this.player.dead || this.player.knock > 0) return;
-        const r = this.renderer, T = r.tile, p = this.player;
-        const fx = (ev.clientX - (r.w / 2 - r.camX * T)) / T, fy = (ev.clientY - (r.h / 2 - r.camY * T)) / T;
+        const r = this.renderer, T = r.tile, p = this.player, q = this.unTilt(ev.clientX, ev.clientY);   // 共工的空把畫面斜了，點的地方照轉回來算（v0.9）
+        const fx = (q.x - (r.w / 2 - r.camX * T)) / T, fy = (q.y - (r.h / 2 - r.camY * T)) / T;
         let ent = null, bd = 0.75;   // 點到會動的生靈（照牠畫在哪裡算，魄摸不著不算）
         for (const e of this.ents.list) { if (e.type === '魄') continue; const big = e.type === '牛', bx = big ? e.bx / 2 : 0, by = big ? e.by / 2 : 0, dd = Math.hypot(e.rx - bx + 0.5 - fx, e.ry - by + 0.5 - fy) - (big ? 0.5 : 0); if (dd < bd) { bd = dd; ent = e; } }   // 野牛照身子的中間算，兩格都點得到
         const wx = ent ? ent.x : Math.floor(fx), wy = ent ? ent.y : Math.floor(fy), d = U.cheb(wx, wy, p.x, p.y);
@@ -3711,7 +3856,7 @@
         this.stopWalk(); p.fx = wx - p.x; p.fy = wy - p.y;
         this.pressGather();   // 點身旁一格：跟按 E 一樣（v0.6.7 起左右鍵不分，觸控板好用）；放東西用 F
       });
-      cv.addEventListener('mousemove', (ev) => { this.mouse = { x: ev.clientX, y: ev.clientY }; });   // 畫面上框出滑鼠指著的格子
+      cv.addEventListener('mousemove', (ev) => { this.mouse = this.unTilt(ev.clientX, ev.clientY); });   // 畫面上框出滑鼠指著的格子
       cv.addEventListener('mouseleave', () => { this.mouse = null; });
       cv.addEventListener('wheel', (ev) => { this.cycle(ev.deltaY > 0 ? 1 : -1); ev.preventDefault(); }, { passive: false });
       $('dead-btn').addEventListener('click', () => this.respawn());
@@ -3901,10 +4046,12 @@
     bossBar() {          // 大魔王的命條（v0.8.7）：名字、命、獨力／鎖血／護駕（v0.8.20 起名字旁不寫鬃、尾）；玄武的試煉（v0.8.8）也用這條，寫影子的名字
       const p = this.player, f = p.fight, t = !f && p.trial, e = f ? this.bossEnt() : t ? this.shadeEnt() : null, bar = $('bossbar'), tm = f ? this.bossTimes(f) : null;
       const z = !e && this.bossZero && performance.now() < this.bossZero.until ? this.bossZero : null;   // z：剛斃的那一隻，命條歸零停五秒（v0.8.22 起拿錯經也斃得了，不再鎖在一點）
-      const sig = e ? [f ? f.id : 'trial', Math.round(e.hp), f && f.solo ? 1 : 0, Math.ceil(p.lockT || 0), Math.ceil(p.guardT || 0), tm ? Math.ceil(tm.T.cap - tm.all) : ''].join('|') : f && f.away ? ['away', f.id, Math.floor(tm.out), Math.floor(tm.sum), Math.ceil(tm.T.cap - tm.all)].join('|') : z ? 'zero|' + z.name : '';
+      const gm = e && e.type === '共工' ? (e.shiftT > 0 ? '？' : GONG_MODE_NAME[e.mode]) : '';   // 共工的模式方框（v0.9）：海陸空，換模式時是「？」
+      const sig = e ? [f ? f.id : 'trial', gm, Math.round(e.hp), f && f.solo ? 1 : 0, Math.ceil(p.lockT || 0), Math.ceil(p.guardT || 0), tm ? Math.ceil(tm.T.cap - tm.all) : ''].join('|') : f && f.away ? ['away', f.id, Math.floor(tm.out), Math.floor(tm.sum), Math.ceil(tm.T.cap - tm.all)].join('|') : z ? 'zero|' + z.name : '';
       if (sig === this.bossSig) return; this.bossSig = sig;
       const away = !e && !!(f && f.away);
       bar.classList.toggle('hidden', !e && !away && !z); bar.classList.toggle('shade', !!(e && t) || !!(z && z.shade)); bar.classList.toggle('away', away); bar.classList.remove('wrong');
+      const mb = $('bossbar-mode'); if (mb) { mb.textContent = gm; mb.classList.toggle('hidden', !gm); mb.classList.toggle('shift', gm === '？'); }
       if (away) {   // 戰事掛著、人在地界外（v0.8.10）：寫這一回在外多久、累積多久、這一場還剩多久
         $('bossbar-name').textContent = BOSSES[f.id].zone; $('bossbar-fill').style.width = '100%';
         $('bossbar-note').textContent = '回' + BOSSES[f.id].place + '養傷 · 在外 ' + Math.floor(tm.out) + '／' + tm.T.away + ' 息 · 累積 ' + Math.floor(tm.sum) + '／' + tm.T.sum + ' · 這一場還剩 ' + Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' 息';
@@ -4043,7 +4190,7 @@
     save(slot) {   // slot：抄到別的格（暫停面板「存到」，v0.8）；不給就存在這一局的格
       if (this.frozen) return;   // 正在換難度、要重新讀檔（v0.8.2）：別再存回去
       const p = this.player;
-      if (p.fight) { const e = this.bossEnt(); if (e) Object.assign(p.fight, { hp: U.r4(e.hp), x: e.x, y: e.y }); p.fight.lockT = U.r4(p.lockT || 0); p.fight.guardT = U.r4(p.guardT || 0); }   // 戰況存進檔，讀進來接著打（v0.8.7）
+      if (p.fight) { const e = this.bossEnt(); if (e) Object.assign(p.fight, { hp: U.r4(e.hp), x: e.x, y: e.y }, e.type === '共工' ? { mode: e.shiftT > 0 ? e.next : e.mode } : {}); p.fight.lockT = U.r4(p.lockT || 0); p.fight.guardT = U.r4(p.guardT || 0); }   // 戰況存進檔，讀進來接著打（v0.8.7）
       try {
         localStorage.setItem(Game.slotKey(slot || this.slot), JSON.stringify({ v: 5, shipFix: 1, seed: this.seed, diff: this.diff.key, test: this.test || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,

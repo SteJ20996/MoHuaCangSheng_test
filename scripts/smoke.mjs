@@ -3281,6 +3281,89 @@ const result = await page.evaluate(async () => {
     ok('v0.8.27: …even one shut in a chest inside a chest counts; with none left anywhere, you may cast again', inChest === '櫃裡' && g.godWhere('九閽鳴雷') === '', [inChest, g.godWhere('九閽鳴雷')]);
     p.bag = bag0; p.cour = cour0; g.courSig = ''; g.barSig = ''; }
 
+  // ============ v0.9：共工本體與不周山之戰（設計稿〈七〉〈十四〉，v0.8.34 使用者確認） ============
+  { const E = g.ents, GG = E.constructor.GONG, keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, cour0 = p.cour, tk = p.tools, tl = p.tool, bs0 = p.bosses, tro0 = p.trophies, feats0 = (p.feats || []).slice();
+    const gold0 = p.gold, ho0 = p.hardOnly, st0 = [p.azure, p.bai, p.zhu], xj0 = p.xuanjia, diff0 = g.diff, ents0 = E.list.slice(), cdx0 = Object.assign({}, p.codex || {}), lost0 = p.gongLost, jf0 = p.jingFor, sc0 = p.scrolls;
+    const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
+    const clear = (cx, cy, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) w.set(cx + i, cy + j, '土'); };
+    const three = { '修蛇': { diff: 'normal', solo: true, day: 1, jing: false }, '封豨': { diff: 'normal', solo: true, day: 2, jing: false }, '大風': { diff: 'normal', solo: true, day: 3, jing: false } };
+    const z = g.bossZone('共工'); p.cour = 1e6; g.courSig = ''; p.fight = null; p.trial = null; p.jingFor = null; p.scrolls = []; p.xuanjia = {};
+    // —— 沒集齊三魂環：不周山的風把人推回去
+    p.bosses = { '修蛇': three['修蛇'], '封豨': three['封豨'] }; p.inBoss = {}; put(z.x + 40, z.y); clear(z.x + 40, z.y, 2); g.bossAsk = null; g.updateStats(0.05);
+    ok('v0.9: with only two soul rings, the wind of 不周山 pushes you back outside its ground — no fight, no question', !p.fight && hidden('bossask') && Math.hypot(p.x - z.x, p.y - z.y) > 150, [Math.round(Math.hypot(p.x - z.x, p.y - z.y)), !!p.fight]);
+    // —— 三魂環集齊：問一聲，沒拿立極卷要按兩次
+    p.bosses = Object.assign({}, three); p.inBoss = {}; put(z.x + 40, z.y); clear(z.x + 40, z.y, 2); g.updateStats(0.05);
+    const askT = document.getElementById('bossask-text').textContent, asked = !hidden('bossask');
+    g.bossYes(); const armedOnly = !p.fight; g.bossYes(); const e = g.bossEnt();
+    ok('v0.9: with all three rings 共工 asks first (modes, weapons, 朱髮); without the 立極 scroll it takes two presses', asked && /海/.test(askT) && /陸/.test(askT) && /空/.test(askT) && /朱髮/.test(askT) && armedOnly && !!p.fight && p.fight.id === '共工' && !p.fight.jing && !p.fight.penal, askT.slice(0, 80));
+    ok('v0.9: 共工 is 7200 by difficulty × gongK (no-scroll), and every time limit is 1.25× the big bosses\'', !!e && e.max === U.r4(g.bigHp(7200) * g.gongK(false)) && g.bossT('共工').cap === Math.round(g.diff.bossT.cap * 1.25) && g.bossT('共工').away === Math.round(g.diff.bossT.away * 1.25), [e && e.max, g.bossT('共工')]);
+    const freeze = () => { e.moveT = 99; e.modeT = 99; e.digCD = 99; e.buttCD = 99; e.meteorCD = 99; e.pressCD = 99; e.starCD = 99; e.pullT = 99; e.dig = null; e.meteor = null; e.press = null; };
+    const setMode = (m, shift, next) => { e.mode = m; e.shiftT = shift || 0; e.next = next || null; e.under = m === 'sea' && !shift; freeze(); };
+    // —— 兵器的成數
+    setMode('land'); const kL = [g.gongTake(e, '鎚'), g.gongTake(e, '焚'), g.gongTake(e, '弋'), g.gongTake(e, '劍')];
+    setMode('land', 5, 'sea'); const kS = [g.gongTake(e, '焚'), g.gongTake(e, '鎚'), g.gongTake(e, '劍')];
+    ok('v0.9: weapon matrix — right god weapon 100%, wrong 30%, plain 1/3; in 本相 the weapon for the coming mode 150%, others 30%, plain 10%', kL[0] === 1 && kL[1] === 0.3 && kL[2] === 0.3 && Math.abs(kL[3] - 1 / 3) < 1e-9 && kS[0] === 1.5 && kS[1] === 0.3 && kS[2] === 0.1, [kL, kS]);
+    ok('v0.9: the guardian follows his mode — 海 青龍, 陸 白虎, 空 朱雀', (setMode('sea'), g.guardKey('共工')) === 'azure' && (setMode('land'), g.guardKey('共工')) === 'bai' && (setMode('sky'), g.guardKey('共工')) === 'zhu');
+    // 近身：凡兵三分之一
+    setMode('land'); clear(p.x, p.y, 4); e.x = e.rx = p.x + 1; e.y = e.ry = p.y; p.fx = 1; p.fy = 0; p.tools = [{ n: '鎢鋼劍', c: 1, dur: 112 }]; p.tool = 0; p.atkT = 0; p.sta = p.staMax; p.lockT = 0; p.guardT = 0;
+    const base = U.r4(g.heldDmg() * g.dmgMult()), h0 = e.hp; g.pressGather(); const dIron = U.r4(h0 - e.hp);
+    ok('v0.9: a plain sword on 共工 takes a third', Math.abs(dIron - U.r4(base / 3)) < 0.01, [dIron, base]);
+    // 九閽鳴雷：陸全傷、七息拖不動
+    p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const full = U.r4(g.godDmg('九閽鳴雷') * g.dmgMult()), h1 = e.hp; g.pressGather(); const dHam = U.r4(h1 - e.hp);
+    ok('v0.9: 九閽鳴雷 on 共工 in 陸 hits in full and stops his pull for 7 s', Math.abs(dHam - full) < 0.01 && e.noPullAt > w.time + 6.9, [dHam, full]);
+    e.x = e.rx = p.x + 5; const px0 = p.x; g.gongPull(e); const held = p.x === px0; e.noPullAt = 0; g.gongPull(e); const pulled = p.x === px0 + 1;
+    ok('v0.9: 陸 — within nine he drags you a tile toward him; not while 九閽鳴雷 holds him', held && pulled, [held, pulled, p.x - px0]);
+    put(px0, p.y); e.x = e.rx = p.x + 2;
+    // 燭龍焚溟：海裡潛著也全傷，近身打不到
+    setMode('sea'); e.x = e.rx = p.x + 2; p.tools = [{ n: '燭龍焚溟', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const fullF = U.r4(g.godDmg('燭龍焚溟') * g.dmgMult()), h2 = e.hp; g.pressGather(); const dFire = U.r4(h2 - e.hp);
+    ok('v0.9: 海 — underground he cannot be touched by hand, but 燭龍焚溟 burns him in full', !E.at(e.x, e.y) && Math.abs(dFire - fullF) < 0.01, [dFire, fullF]);
+    // 青冥落羽：空全傷
+    setMode('sky'); e.x = e.rx = p.x + 4; e.y = e.ry = p.y; p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const fullB = U.r4(g.godDmg('青冥落羽') * g.dmgMult()), h3 = e.hp, tgt = g.skyTarget(); g.pressGather(); const dBow = U.r4(h3 - e.hp);
+    ok('v0.9: 空 — he floats out of reach, and 青冥落羽 shoots him in full', !E.at(e.x, e.y) && tgt === e && Math.abs(dBow - fullB) < 0.01, [dBow, fullB]);
+    // —— 換模式：本相八息、方框「？」、後四息提示、百分之一不換
+    setMode('land'); e.modeT = 0; E.gongTimers(e, g, p, 0.01); const nx = e.next; g.bossSig = null; g.bossBar(); const box1 = document.getElementById('bossbar-mode').textContent;
+    g.msgText = ''; E.gongTimers(e, g, p, 4.2); const hint = g.msgText; E.gongTimers(e, g, p, 4); g.bossSig = null; g.bossBar(); const box2 = document.getElementById('bossbar-mode').textContent;
+    ok('v0.9: every 40–60 s he shows his true form for 8 s (box ？), the last 4 s hint 氵土風, then he becomes another mode', box1 === '？' && nx !== 'land' && /氵|土|風/.test(hint) && e.mode === nx && !(e.shiftT > 0) && box2 === ({ sea: '海', land: '陸', sky: '空' })[nx], [box1, nx, hint, box2]);
+    { const mr = Math.random; Math.random = () => 0.001; try { e.modeT = 0; e.shiftT = 0; const m0 = e.mode; E.gongTimers(e, g, p, 0.01); g.msgText = ''; E.gongTimers(e, g, p, 8.1); ok('v0.9: one time in a hundred he stays as he was — "共工猶豫了一下，還是這副樣子。"', e.mode === m0 && /共工猶豫了一下，還是這副樣子/.test(g.msgText), g.msgText); } finally { Math.random = mr; } }
+    // —— 海：鑽出來溺、淖
+    setMode('sea'); p.hp = p.hpMax; p.lockT = 0; p.guardT = 0; e.x = e.rx = p.x + 3; g.mud = new Map(); g.gongDig(e, { x: p.x, y: p.y }); const drown = p.lastHit && p.lastHit.kind === '溺' && p.hp < p.hpMax;
+    ok('v0.9: 入地如入水 — he comes up under your feet: 溺, and that tile and the eight round it turn to 淖', drown && g.mudAt(p.x, p.y) === '淖' && g.mudAt(p.x + 1, p.y + 1) === '淖', [p.lastHit, g.mudAt(p.x, p.y)]);
+    const m1 = g.dmgMult(); g.mud = new Map(); const m0 = g.dmgMult(); g.mudSet(p.x, p.y); g.mudSet(p.x + 1, p.y); w.set(p.x + 1, p.y, '土'); g.mudSet(p.x + 1, p.y);
+    const stepped = g.tryStep(1, 0), slow = p.stepDur; put(p.x - 1, p.y); g.mud.delete(U.key(p.x + 1, p.y)); g.mud.delete(U.key(p.x, p.y)); g.tryStep(1, 0); const fast = p.stepDur; put(p.x - 1, p.y); g.mudSet(p.x, p.y);
+    ok('v0.9: on 淖 (liquefied ground) you walk 65% slower and your weapons hit for 75%', stepped && Math.abs(slow * 0.35 - fast) < 1e-6 && Math.abs(m1 / m0 - 0.75) < 1e-6, [slow, fast, m1 / m0]);
+    p.hp = p.hpMax; p.mudT = 0; const hA = p.hp; g.gongTick(1); const l1 = U.r4(hA - p.hp); g.gongTick(1); g.gongTick(1); const hB = p.hp; g.gongTick(1); const l4 = U.r4(hB - p.hp);
+    ok('v0.9: standing on 淖 bleeds more the longer you stay (−1, then −2 after three seconds)', l1 > 0 && Math.abs(l4 / l1 - 2) < 0.01, [l1, l4]);
+    g.gongTick(9); const ni = g.mudAt(p.x, p.y); g.gongTick(7); ok('v0.9: twelve seconds on, 淖 sets into 泥, then the tile is itself again', ni === '泥' && !g.mudAt(p.x, p.y), ni);
+    // —— 陸：隕石震、焦灼
+    setMode('land'); e.x = e.rx = p.x + 6; p.hp = p.hpMax; g.burns = []; g.gongMeteor(e, [[p.x, p.y], [p.x + 1, p.y]]); const quake = p.lastHit && p.lastHit.kind === '震';
+    p.hp = p.hpMax; g.gongTick(1); const burnt = p.lastHit && p.lastHit.kind === '灼' && p.hp < p.hpMax;
+    ok('v0.9: 隕石 — the stone falling on you is 震, and the ground it hits is 焦 for 20 s, burning whoever stands on it', quake && burnt && g.burns.length === 2 && g.burns[0].t > 18, [quake, burnt, g.burns.length]);
+    g.burns = []; g.mud = new Map();
+    // —— 空：力壓千鈞（窒）、星移斗轉（心＋亂）
+    setMode('sky'); p.chokeT = 0; g.gongPress(e, { x: p.x + 1, y: p.y }); const ch1 = p.chokeT; p.chokeT = 0; g.gongPress(e, { x: p.x + 5, y: p.y }); const ch2 = p.chokeT;
+    const san0 = p.san = p.sanMax || 100; p.confuseT = 0; g.gongStars(e); const dz = p.confuseT, sanL = p.san < san0;
+    ok('v0.9: 空 — 力壓千鈞 chokes you 4 s inside its ring (not outside), 星移斗轉 strikes the heart and spins you 3 s', ch1 === 4 && ch2 === 0 && dz === 3 && sanL, [ch1, ch2, dz, sanL]);
+    p.chokeT = 0; p.chokePer = 0; p.chokeBy = null; p.confuseT = 0; p.san = san0;
+    // —— 空：畫面斜三度，點的格子照轉回來的座標算
+    for (let i = 0; i < 40; i++) g.tiltTick(0.2); const cvT = document.getElementById('world').style.transform, deg = g.tiltDeg;
+    const R = g.renderer, L = { x: R.w * 0.3, y: R.h * 0.7 }, a = deg * Math.PI / 180, S = { x: R.w / 2 + g.tiltK * ((L.x - R.w / 2) * Math.cos(a) - (L.y - R.h / 2) * Math.sin(a)), y: R.h / 2 + g.tiltK * ((L.x - R.w / 2) * Math.sin(a) + (L.y - R.h / 2) * Math.cos(a)) }, back = g.unTilt(S.x, S.y);
+    setMode('land'); for (let i = 0; i < 40; i++) g.tiltTick(0.2); const cvT2 = document.getElementById('world').style.transform;
+    ok('v0.9: in 空 the whole view leans 3° to the north-west; a click is mapped back to the tile under it; out of 空 it rights itself', deg === -3 && /rotate\(-3/.test(cvT) && Math.abs(back.x - L.x) < 0.01 && Math.abs(back.y - L.y) < 0.01 && !g.tiltDeg && cvT2 === '', [deg, cvT, back, cvT2]);
+    // —— 存檔帶著模式
+    setMode('sky'); g.save(); const svF = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.fight;
+    ok('v0.9: a save mid-fight keeps 共工\'s mode with his life and place', !!svF && svF.id === '共工' && svF.mode === 'sky' && Math.abs(svF.hp - e.hp) < 0.001 && svF.x === e.x, svF);
+    // —— 認輸：第四顆珠退回小灰點
+    g.surrender(); ok('v0.9: beaten by 共工 without his scroll (surrender), the fourth bead falls back to the little grey dot', !p.fight && p.gongLost === 'none' && g.lastBead() === '', [p.gongLost, g.lastBead()]);
+    // —— 斃了：朱髮、四百膽氣、立四極；全程困難、一顆十字星都不拿、三隻都無經、沒披玄甲、沒拿立極卷才是「服了？服了！」
+    p.azure = true; p.bai = false; p.zhu = false; p.gold = false; p.hardOnly = true; p.gongLost = undefined; put(z.x + 20, z.y); clear(z.x + 20, z.y, 3);
+    g.startFight('共工', 'none'); const e2 = g.bossEnt(); e2.hp = 1; const c0 = p.cour, nf = (p.feats || []).length; g.kill(e2); g.gongTick(0.1);
+    ok('v0.9: slain, 共工 gives 朱髮 (not in the bag), courage and the feat 立四極; the fourth bead is a black cross; the ground he churned settles', !!(p.bosses || {})['共工'] && p.trophies['共工'].n === '朱髮' && p.cour > c0 && p.feats.length === nf + 1 && /立四極/.test(p.feats[nf].text) && /無經/.test(p.feats[nf].text) && g.lastBead() === 'miss' && !p.fight && !g.mud.size && !p.gold, [p.trophies['共工'], p.feats[nf] && p.feats[nf].text, g.lastBead()]);
+    delete p.bosses['共工']; p.feats.length = nf; p.azure = false; g.startFight('共工', 'none'); const e3 = g.bossEnt(); e3.hp = 1; g.kill(e3);
+    ok('v0.9: hard all the way, no cross-star, all three slain without scrolls, no 玄甲, no 立極 — 服了？服了！ and the golden 人', p.gold === true && p.feats.some(f2 => f2.id === '服了'), p.feats.map(f2 => f2.text));
+    p.bosses = bs0; p.trophies = tro0; p.feats = feats0; p.gold = gold0; p.hardOnly = ho0; [p.azure, p.bai, p.zhu] = st0; p.xuanjia = xj0; g.diff = diff0; p.codex = cdx0; p.gongLost = lost0; p.jingFor = jf0; p.scrolls = sc0;
+    p.fight = null; p.inBoss = {}; E.list = ents0; g.mud = new Map(); g.burns = []; p.mudT = 0; p.chokeT = 0; p.confuseT = 0; g.tiltDeg = 0; document.getElementById('world').style.transform = '';
+    put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.tools = tk; p.tool = tl; p.cour = cour0; p.hp = p.hpMax; g.courSig = ''; g.bossSig = null; g.save(); }
+
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
   let frames = 0; const t0 = performance.now(); await new Promise((res) => { const tick = () => { frames++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
