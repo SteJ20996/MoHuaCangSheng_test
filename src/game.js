@@ -113,6 +113,8 @@
   // v0.8.21 使用者定：傳送。第一次親自踏上一處地界或外島，就在島心附近立一棵（東邊的地界扶桑、西邊的若木，其餘建木；龍淵、洞庭這種全是水的，傳送點在水的正中、沒有樹）；
   // 惜字亭與各處的樹互傳：面向按 E 選一處，耗符紙一、力十、飽八；魔王戰中、試煉中、落水、在船上不能傳；還沒斃的大魔王的地界傳不進去；傳到水上要從船艙選一艘船
   const GATE_COST = { sta: 10, food: 8 }, GATE_GLYPH = { '扶桑': '桑', '若木': '若', '建木': '建' }, GATE_EAST = ['修蛇', '青龍'], GATE_WEST = ['封豨', '白虎'];
+  const RENAMED = { '大船': '孤帆', '蜃碎片': '蜃殘體', '橋': '棧', '彤弓素矰': '青冥落羽' };   // v0.4 的大船就是現在的孤帆；v0.8.4 蜃碎片改叫蜃殘體；v0.8.22 橋併進棧；v0.8.31 對空神兵改名
+  const renameItems = (list) => { for (const it of list || []) if (it) { if (RENAMED[it.n]) it.n = RENAMED[it.n]; if (it.store) renameItems(it.store); } };   // 櫃與灶裡裝著的也一併改
   const SAIL_FAST = 2.5, SHEN_NEAR = 48;   // v0.9.6 使用者定：船快 2.5 倍；海上浮著一頭蜃（四十八格內，走遠到這麼外蜃就散了）就退回原本的速度；還沒斃的大魔王地界裡也不快（照 DEEP_SAIL 的規矩）
   const HOLD_MAX = 3, DEEP_SAIL = 1.8, NEST_HINT_R = 160;   // v0.9.5 紙縮成 1600：遠處指路從二百五十格縮成一百六十格（照紙的比例）
     // DEEP_SAIL：深水上、船頭有獸首骨鎮著、不在大魔王地界裡時船快幾倍（v0.8.20）；NEST_HINT_R：離巢穴這麼遠就先說在哪個方位（至少是地界的兩倍遠）
@@ -133,8 +135,8 @@
   const seenIt = (t) => (p) => p.creatures.indexOf(t) >= 0;
   const CODEX = [
     { id: '蜃', ch: '蜃', ink: '#b4392a', name: '蜃', group: '小魔王', seen: (p) => !!(p.codex && p.codex['蜃']), from: '《史記·天官書》：「海旁蜃氣象樓臺。」', note: ['海上的大蜃，吐氣成霧，霧裡見樓臺。', '撞船；船頭的獸首骨鎮得住牠。', '斃之得蜃殘體，九塊在鼎裡熬成蜃珠。'], where: '行船時從深海浮上來', hint: '海上起霧的時候。' },
-    { id: '鑿齒', ch: '齒', ink: '#6b4a2f', name: '鑿齒', group: '小魔王', seen: seenIt('齒'), from: '〈海外南經〉：「羿與鑿齒戰於壽華之野……羿持弓矢，鑿齒持盾。」', note: ['齒長如鑿，手裡一面盾；命六百五十（照難度加到七百至九百），一撞二十一。', '面朝哪邊盾就在哪邊：正面三格打上去只有一成傷。牠一息多才轉一回身，繞到身側背後打。', '斃之得鑿齒殘體一或二塊，九塊加鐵三、鎢鋼一，在鼎裡鑄成虎符。'], where: '西邊的外島與陸地（本島以西三百格外）', hint: '西邊的島上有鑿石頭的聲音，那不是人。' },
-    { id: '蠱雕', ch: '雕', ink: '#4a4f5c', name: '蠱雕', group: '小魔王', seen: seenIt('雕'), from: '〈南山經〉：「其狀如雕而有角，其音如嬰兒之音，是食人。」', note: ['像雕，頭上有角；命五百二十（照難度加到六百至八百）。', '啼聲像嬰兒，聽了心裡發慌（心：愜意掉，懼得一息多出不了手）。', '從天上撲下來抓人（力十六），抓完又飛回高處；撲下來貼著你時才打得到，天上只有彈弓。斃之得蠱雕殘體，九塊加精煤一、火蝕一煉成朱羽。'], where: '南邊的海上與外島上空（本島以南三百格外）', hint: '南海上，有嬰兒在哭。' },
+    { id: '鑿齒', ch: '齒', ink: '#6b4a2f', name: '鑿齒', group: '小魔王', seen: seenIt('齒'), from: '〈海外南經〉：「羿與鑿齒戰於壽華之野……羿持弓矢，鑿齒持盾。」', note: ['齒長如鑿，手裡一面盾；命六百五十（照難度加到七百至九百），一撞二十一。', '面朝哪邊盾就在哪邊：正面三格打上去只有一成傷。牠一息多才轉一回身，繞到身側背後打。', '斃之得鑿齒殘體一或二塊，九塊加鐵三、鎢鋼一，在鼎裡鑄成虎符。'], where: '西邊的陸上（那一塊地域的中心在本島以西一百九十格外）', hint: '西邊的島上有鑿石頭的聲音，那不是人。' },
+    { id: '蠱雕', ch: '雕', ink: '#4a4f5c', name: '蠱雕', group: '小魔王', seen: seenIt('雕'), from: '〈南山經〉：「其狀如雕而有角，其音如嬰兒之音，是食人。」', note: ['像雕，頭上有角；命五百二十（照難度加到六百至八百）。', '啼聲像嬰兒，聽了心裡發慌（心：愜意掉，懼得一息多出不了手）。', '從天上撲下來抓人（力十六），抓完又飛回高處；撲下來貼著你時才打得到，天上只有彈弓。斃之得蠱雕殘體，九塊加精煤一、火蝕一煉成朱羽。'], where: '南邊的海上與陸上空（本島以南一百九十格外）', hint: '南海上，有嬰兒在哭。' },
     { id: '畢方', ch: '畢', ink: '#24766b', name: '畢方', group: '小魔王', seen: seenIt('畢'), from: '〈西山經〉：「其狀如鶴，一足，赤文青質而白喙……見則其邑有訛火。」', note: ['像鶴，一隻腳，青底朱紋；一跳兩格，命六百（照難度加到七百至九百），貼著啄一下十四。', '落腳的地方就起訛火，踩上去灼傷（每息三，七息後熄）；隔一陣一聲鳴，你身邊三處先冒圈，一息後燒起來。', '斃之得畢方羽一或二根：畢方羽六、鎢鋼三、竹六、麻布三，膽氣卅一重造得出對空神兵青冥落羽。'], where: '火島；大陸上火山的地域', hint: '火島上的火，有時不是熔岩燒的。' },
     { id: '青龍', ch: '龍', ink: '#24766b', name: '東海青龍', group: '神獸', seen: seenIt('青龍'), from: '《禮記·曲禮上》：「行，前朱鳥而後玄武，左青龍而右白虎。」', note: ['四象之東，盤在東海。', '要一顆蜃珠才肯教。', '教的是水性：船自己回命，落了水撐得久、苦頭減半。'], where: '龍淵，本島往東約三百八十格的深海', hint: '洞裡留下的那片青鱗，指著東方。' },
     { id: '白虎', ch: '虎', ink: '#7f8ea3', name: '西方白虎', group: '神獸', seen: seenIt('白虎'), from: '《禮記·曲禮上》：「左青龍而右白虎。」', note: ['四象之西，伏在虎嶺島心。', '認的是虎符；沒帶虎符走到六格內，牠一聲嘯，地跟著抖（震）。', '教的是抗震：從地上傳來的震少四分之一；魂環的虎魄上多一顆十字星。'], where: '西方的虎嶺', hint: '西邊有一聲嘯，地跟著抖。' },
@@ -1049,7 +1051,7 @@
       if (cap && !this.takeOk) { this.askTake(t, '舟', () => this.confirmed(() => this.launchShip(st)), cap + '<br>還要放嗎？', ['再放一艘？', '放下水', '先不']); return; }   // v0.8.21 使用者定：再放一艘會讓最早下水的那艘消失，先說一聲
       this.shipCap(r.x0, r.y0);
       const nr = Object.assign(this.newShipFrom(st, kind), { dir: r.dir, t: U.r4(w.time) }); w.addShip(r.x0, r.y0, nr); this.takeStack(st); p.holdSel = -1;
-      this.toast(kind + '下水了', '船身' + this.shipSize(kind, r.dir) + '，命 ' + Math.round(nr.hp) + '/' + k.hp + '。從船邊正面走上去或面向它按 E 上船；面向它再按 F 收回船艙（船身要有一邊靠著岸才收得回）。在船上 WASD 走動，1 左、2 上、3 下、4 右開船（往東西開就東西長、往南北開就南北長），靠了岸按 F 連人帶船收回；C 開船的介面（修船、放取首骨）。船頭放得下 ' + k.slots + ' 個首骨。深水亦可渡；海上散著' + (G.GEN >= 3 ? '大陸、島與孤嶼' : '七十來座外島' + (G.GEN >= 2 ? '與千來座孤嶼' : '')) + '，開出這張紙的邊（2500 格見方）便渡海而去。', 9000); SFX.write();
+      this.toast(kind + '下水了', '船身' + this.shipSize(kind, r.dir) + '，命 ' + Math.round(nr.hp) + '/' + k.hp + '。從船邊正面走上去或面向它按 E 上船；面向它再按 F 收回船艙（船身要有一邊靠著岸才收得回）。在船上 WASD 走動，1 左、2 上、3 下、4 右開船（往東西開就東西長、往南北開就南北長），靠了岸按 F 連人帶船收回；C 開船的介面（修船、放取首骨）。船頭放得下 ' + k.slots + ' 個首骨。深水亦可渡；海上散著' + (G.GEN >= 3 ? '大陸、島與孤嶼' : '七十來座外島' + (G.GEN >= 2 ? '與千來座孤嶼' : '')) + '，開出這張紙的邊（1600 格見方）便渡海而去。', 9000); SFX.write();
       const c = w.shipCenter(w.ships.get(U.key(r.x0, r.y0)));
       this.fx.push({ type: 'write', x: c.x - 0.5, y: c.y - 0.5, ch: '舟', color: DB['舟'].ink, t: 0, dur: 0.35 }); this.holdSig = '';
     }
@@ -4228,18 +4230,21 @@
     static movePaper(s) {
       const w = s && s.world; if (!w || (w.gen || 1) >= 4) return null;
       const B = G.HOME_BOX, home = (x, y) => Math.abs(x) <= B && Math.abs(y) <= B, xy = (k) => { const i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; }, inK = (k) => home(...xy(k));
-      const r = { sack: [], built: 0, boxes: 0, ships: 0, gates: 0, fight: null, toSpawn: false }, put = (n, c, extra) => { if (G.item(n) && c > 0) r.sack.push(Object.assign({ n, c }, extra || {})); };
+      const r = { gen0: w.gen || 1, sack: [], built: 0, boxes: 0, ships: 0, gates: 0, credit: 0, fight: null, toSpawn: false }, put = (n, c, extra) => { n = RENAMED[n] || n; if (G.item(n) && c > 0) r.sack.push(Object.assign({ n, c }, extra || {})); };
       const keep = (m) => { const o = {}; for (const k in m || {}) if (inK(k)) o[k] = m[k]; return o; };
       const p = s.player || (s.player = {}), hold = p.hold || (p.hold = []), stow = (kind, d) => { const st = { n: kind, c: 1, ship: { hp: d.hp, skulls: d.skulls || [], repairs: d.repairs || 0 } }; if (hold.length < HOLD_MAX) hold.push(st); else r.sack.push(st); r.ships++; };
       const diff = {}; for (const k in w.diff || {}) {
         if (inK(k)) { diff[k] = w.diff[k]; continue; }
-        const t = w.diff[k], d = DB[t]; if (d && d.kind === 'object' && d.place && d.yield && t !== '舟') { for (const n in d.yield) put(n, d.yield[n]); r.built++; }
+        const t = w.diff[k], d = DB[t]; if (d && d.kind === 'object' && (d.place || t === '墟') && d.yield && t !== '舟') { for (const n in d.yield) put(n, d.yield[n]); r.built++; }   // 墟：人砌的磚被撞到剩一半（差異層裡的才是人砌的），拆了得石一
       }
       const ships = {}; for (const k in w.ships || {}) { const v = w.ships[k]; if ((v.cells || []).every(([x, y]) => home(x, y))) { ships[k] = v; continue; } stow(v.kind, v); for (const [x, y] of v.cells || []) delete diff[U.key(x, y)]; }
       for (const k in w.chests || {}) if (!inK(k)) { for (const it of w.chests[k] || []) if (it) r.sack.push(it); r.boxes++; }
       for (const k in w.shelves || {}) if (!inK(k)) for (const [n, c] of w.shelves[k] || []) put(n, c);
       for (const k in w.bags || {}) if (!inK(k)) { for (const it of w.bags[k] || []) if (it) r.sack.push(it); r.boxes++; }
-      for (const k in w.nets || {}) if (!inK(k)) { const v = w.nets[k]; put(v[0] === 1 ? '漁網' : v[0] === 2 ? '中漁網' : '大漁網', 1, v[6] !== undefined ? { dur: v[6] } : {}); put('魚', v[3]); }
+      for (const k in w.nets || {}) if (!inK(k)) {   // 下在外面的網：跟收網一樣，網裡到這時候的魚、耐久、加固過幾次都帶著
+        const v = w.nets[k], rec = { size: v[0], fish: v[3] || 0, t: v[4] || 0, dur: v[6] === undefined ? World.prototype.netDur(v[0]) : v[6], rf: v[7] || 0, tidal: String(v[5] || '').indexOf('灘') >= 0 }, fish = World.prototype.netFish.call(World.prototype, rec, w.time || 0);
+        put(v[0] === 1 ? '漁網' : v[0] === 2 ? '中漁網' : '大漁網', 1, rec.dur < World.prototype.netDur(v[0]) || rec.rf ? { dur: rec.dur, rf: rec.rf } : {}); put('魚', fish);
+      }
       Object.assign(w, { gen: 4, diff, ships, wallHp: keep(w.wallHp), burn: keep(w.burn), timers: keep(w.timers), stoves: keep(w.stoves), shelves: keep(w.shelves), bags: keep(w.bags), purses: keep(w.purses), weirs: keep(w.weirs), scarecrows: keep(w.scarecrows), ores: keep(w.ores), chests: keep(w.chests), nets: keep(w.nets) });
       w.fogs = (w.fogs || []).filter(f => f && f[4] && home(f[4][0], f[4][1]));
       const cell = (k) => { const [cx, cy] = xy(k); return cx * 16 + 15 >= -B && cx * 16 <= B && cy * 16 + 15 >= -B && cy * 16 <= B; };   // 走過的地圖：碰得到本島方框的那幾塊
@@ -4252,21 +4257,26 @@
         p.sailing = false; p.ship = null; p.swimming = false; p.swimT = 0; r.toSpawn = true;
       }
       const lit = Object.keys(p.gates || {}).filter(k => { const g = p.gates[k]; return g && !(g.x !== undefined && home(g.x, g.y)); });
-      r.gates = lit.length; p.gateCredit = (p.gateCredit || 0) + lit.length; p.gates = {};
+      r.gates = lit.length; r.credit = lit.filter(k => /^n:/.test(k)).length; p.gateCredit = (p.gateCredit || 0) + r.credit; p.gates = {};   // 只有第三版的傳送點網（n:）點亮時給過膽氣；第一、二版的地界外島樹（z:、i:）是立起來的、沒給過
       p.masses = {}; p.massOrder = []; p.massNames = {};
       if (p.fight) { r.fight = p.fight.id; p.fight = null; }
       for (const k of ['bed', 'home', 'bossOut']) if (p[k] && !home(p[k].x, p[k].y)) p[k] = null;
       return r;
     }
     afterMove(r) {       // 搬到新紙以後（v0.9.5）：人回出生點、那一包擱好、說一聲
-      const p = this.player;
-      if (r.toSpawn) { p.x = p.rx = this.spawn.x; p.y = p.ry = this.spawn.y; }
+      const p = this.player, w = this.world;
+      if (r.gen0 < 3) {   // v0.9.6 自查：第一、二版沒有原點那棵建木，第四版的會長在本島上；四周三格內動過的地（蓋過、砍過、鋪過）就不長，照原本的地，免得長在屋裡、堵住門
+        const h = G.gateNet(this.seed).list.find(o => o.home);
+        if (h && !w.diff.has(U.key(h.x, h.y))) { let touched = false; for (let dy = -3; dy <= 3 && !touched; dy++) for (let dx = -3; dx <= 3; dx++) if (w.diff.has(U.key(h.x + dx, h.y + dy))) { touched = true; break; } if (touched) w.set(h.x, h.y, G.natTile(h.x, h.y, this.seed)); }
+      }
+      if (r.toSpawn) { p.x = p.rx = this.spawn.x; p.y = p.ry = this.spawn.y; this.gatherCompanions(); }   // 馴過的鷹跟著回來（v0.9.6 自查：不然牠們從舊紙的遠處一格一格飛回來）
+      renameItems(r.sack);
       const at = r.sack.length ? this.dropSack(r.sack, false, this.spawn) : null;   // 床邊，沒床就出生點附近（不擱在海上的孤嶼）
       this.buildBag();
       this.toast('紙縮小了', '整張紙從 2500×2500 縮成 1600×1600，四方的地界照比例挪近了；本島一格沒動，本島以外的地重新長過。'
         + (at ? '你在外面蓋的東西、櫃裡與地上的囊收成一包，擱在' + at.where + '（' + at.x + ', ' + at.y + '）。' : '')
         + (r.ships ? r.ships + ' 艘停在外面的船收進了船艙' + (p.hold.length >= HOLD_MAX ? '（放不下的也在那一包裡）' : '') + '。' : '')
-        + (r.gates ? '點亮過的 ' + r.gates + ' 處傳送點要重新走過去點亮，這 ' + r.gates + ' 處不再給膽氣。' : '')
+        + (r.gates ? '點亮過的 ' + r.gates + ' 處傳送點要重新走過去點亮' + (r.credit ? '，其中給過膽氣的 ' + r.credit + ' 處，往後先點亮的 ' + r.credit + ' 處不再給。' : '。') : '')
         + (r.fight ? '跟' + r.fight + '的戰事作罷，不算輸。' : '') + (r.toSpawn ? '你回到了出生的地方。' : '') + '走過的地圖只留本島。', 20000);
     }
     load(s) {
@@ -4318,9 +4328,8 @@
         this.toast('船改了大小', '孤帆是一乘二、方舟是二乘三（v0.8.21 改回來；往東西開就東西長、往南北開就南北長）。停著的船照新的大小重新停好' + (W.lostShips && W.lostShips.length ? '；有 ' + W.lostShips.length + ' 艘附近停不下，收回了囊裡（囊滿就擱在床邊的小囊）' : '') + '。船放下水、再按 F 就收得回囊裡（船身要碰到岸）。', 10000);
       }
       p.zoneNews = true;
-      const RENAMED = { '大船': '孤帆', '蜃碎片': '蜃殘體', '橋': '棧', '彤弓素矰': '青冥落羽' };   // v0.4 的大船就是現在的孤帆；v0.8.4 蜃碎片改叫蜃殘體；v0.8.22 橋併進棧；v0.8.31 對空神兵改名
-      const rename = (list) => { for (const it of list || []) if (it) { if (RENAMED[it.n]) it.n = RENAMED[it.n]; if (it.store) rename(it.store); } };   // 櫃與灶裡裝著的也一併改
-      rename(p.bag); rename(p.tools);   // v0.8.31：神兵在具欄裡，具欄也要改 for (const l of this.world.chests.values()) rename(l); for (const l of this.world.bags.values()) rename(l); for (const l of this.world.shelves.values()) rename(l);
+      renameItems(p.bag); renameItems(p.tools);   // v0.8.31：神兵在具欄裡，具欄也要改
+      for (const l of this.world.chests.values()) renameItems(l); for (const l of this.world.bags.values()) renameItems(l); for (const l of this.world.shelves.values()) renameItems(l);   // 櫃、地上的囊與荷包、柴架（v0.8.31 這一行被併進上一行的註解、沒跑，v0.9.6 自查補回）
       if (!this.test && (s.ents || []).some(e => e.t === '蜃')) {              // 沒解決的蜃：讀檔後牠散了，但膽氣減五重
         const before = this.level(); this.dropLevels(SEA_PENALTY);
         this.toast('蜃沒了結', '讀檔時海上的蜃散了，可你是逃掉的：膽氣第 ' + before + ' 重減到第 ' + this.level() + ' 重。其餘都在。', 10000);
