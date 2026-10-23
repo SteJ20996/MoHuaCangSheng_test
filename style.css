@@ -351,3 +351,6 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .xferpanel { width: min(560px, calc(100vw - 32px)); }
 #xfer-area { width: 100%; height: 150px; box-sizing: border-box; margin: 8px 0 4px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; background: rgba(255,248,234,.85); border: 1px solid rgba(28,26,23,.35); color: inherit; }
 #xfer-note { min-height: 1.4em; color: var(--red-2); }
+
+/* v0.9.4 停著時（暫停、開著任何介面）HUD 上一閃一閃的也停 */
+body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #bossbar #bossbar-mode, body.halted .knocktext { animation-play-state: paused; }

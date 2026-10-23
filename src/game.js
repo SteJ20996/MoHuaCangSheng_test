@@ -562,7 +562,9 @@
     frame(ts) {
       const dt = Math.min(0.05, (ts - this.last) / 1000 || 0.016); this.last = ts;
       const p = this.player, halt = this.paused || this.panelOpen();
+      if (halt !== this.halted) { this.halted = halt; document.body.classList.toggle('halted', halt); }   // v0.9.4：停著時 HUD 上一閃一閃的也停（style.css 的 body.halted）
       if (!halt) {
+        this.animT = (this.animT || 0) + dt;   // 畫面動畫的鐘（v0.9.4）：只在遊戲走的時候走
         if (p.knock > 0) {                       // 昏迷：五倍速過一刻，周圍照常
           const step = Math.min(dt * 5, p.knock);
           this.keys.clear(); this.action = null;
@@ -572,8 +574,9 @@
           if (p.knock <= 0) this.wake();
         } else this.update(dt);
       }
-      this.tiltTick(dt);   // 共工的空：畫面斜三度（v0.9）
-      this.renderer.draw(this, dt, ts / 1000);
+      const rdt = halt ? 0 : dt;   // v0.9.4 使用者定：開著任何介面（製作、大地圖、灶、鼎……）或暫停時，連畫面也停住——雨絲、水光、火苗、字的晃動都不動
+      this.tiltTick(rdt);   // 共工的空：畫面斜三度（v0.9）
+      this.renderer.draw(this, rdt, this.animT || 0);
       SFX.rain(!halt && this.world.raining());
       if (!$('map').classList.contains('hidden')) { this.mapAcc += dt; if (this.mapAcc > 0.5) { this.mapAcc = 0; this.renderer.drawBigMap(this, $('bigmap')); } }
       requestAnimationFrame((t) => this.frame(t));
