@@ -807,7 +807,7 @@ const result = await page.evaluate(async () => {
   let coastY = G.SEA_EDGE; while (coastY > 0 && G.DB[w.base(0, coastY)].kind === 'water') coastY--;   // 沿 +y 找到海岸，在岸外八格死
   const seaY = coastY + 8;
   p.x = p.rx = 0; p.y = p.ry = seaY; p.sailing = true; p.ship = { kind: '孤帆', hp: 120, skulls: [], repairs: 0 }; p.crossed = false; g.addItem('木', 1); p.hp = 0; await until(() => p.dead, 3000);
-  const landBag = [...w.bags.keys()].some(k => { const [x, y] = k.split(',').map(Number); const b = w.base(x, y); return w.get(x, y) === '包' && w.purses.has(k) && U.dist(x, y, 0, 0) < 40 && G.DB[b === '灘' ? '沙' : b].walk > 0 && G.DB[b].kind !== 'water'; });   // v0.8.27：荷包一律落在原點附近
+  const landBag = [...w.bags.keys()].some(k => { const [x, y] = k.split(',').map(Number), was = (w.purses.get(k) || {}).was; return w.get(x, y) === '包' && w.purses.has(k) && U.dist(x, y, 0, 0) < 40 && !!was && G.DB[was].walk > 0 && G.DB[was].kind !== 'water'; });   // v0.8.27：荷包一律落在原點附近；看荷包蓋掉的那一格（原點四周底稿是林與鐵，荷包常落在砍掉、燒掉的地方，不能看底稿）
   const shipLeft = [...w.diff.entries()].some(([k, v]) => v === '舟' && (() => { const [x, y] = k.split(',').map(Number); return U.dist(x, y, 0, seaY) < 30 && w.base(x, y) === '水'; })());
   ok('dying at sea: the 荷包 goes to land near the origin (v0.8.27) and the ship is left on shallow water', p.dead && landBag && shipLeft, [p.dead, landBag, shipLeft, [...w.purses.keys()].map(k => k + ':' + w.get(...k.split(',').map(Number)) + ':' + w.base(...k.split(',').map(Number)))]);
   await press('Enter', 20); await until(() => !p.dead, 2000); await sleep(80);
@@ -3509,9 +3509,14 @@ try {
       delete W.gen;   // 當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
       W.diff['600,600'] = '灶'; W.diff['600,601'] = '櫃'; W.chests = Object.assign(W.chests || {}, { '600,601': [{ n: '木', c: 5 }] });
       W.ships = Object.assign(W.ships || {}, { '610,610': { kind: '孤帆', hp: 80, skulls: [], repairs: 1, dir: 'v', cells: [[610, 610], [610, 611]] } }); W.diff['610,610'] = W.diff['610,611'] = '舟';
-      P.gates = Object.assign(P.gates || {}, { 'z:修蛇': { x: 1000, y: 0, name: '扶桑' }, 'i:2,1': { x: 640, y: 300, name: '建木' } }); P.x = 900; P.y = 900; P.hold = []; P.fight = { id: '封豨' }; P.nestHints = { '封豨': 1 }; P.zones = Object.assign(P.zones || {}, { '大風': 1 });   // 聽說過封豨、到過青丘
+      P.gates = Object.assign(P.gates || {}, { 'z:修蛇': { x: 1000, y: 0, name: '扶桑' }, 'i:2,1': { x: 640, y: 300, name: '建木' }, 'n:n90': { x: 500, y: 100, name: '建木' }, 'n:n91': { x: -400, y: 300, name: '建木' } });   // 第一、二版的地界外島樹沒給過膽氣，第三版的傳送點網（n:）給過
+      W.nets = Object.assign(W.nets || {}, { '620,620': [2, 620, 620, 1, W.time - 90, '淼淼淼淼', 10, 2] });   // 外面下著一張中漁網：網裡一條、九十息前收過（每三十息一條），耐久剩十、加固過兩回
+      W.bags = Object.assign(W.bags || {}, { '630,630': [{ n: '彤弓素矰', c: 1, dur: 150 }] }); W.diff['630,630'] = '囊';   // 外面地上的小囊裡一把舊名字的神兵
+      const hc = (sp.x + 3) + ',' + (sp.y + 3); W.diff[hc] = '櫃'; W.chests = Object.assign(W.chests || {}, { [hc]: [{ n: '橋', c: 2 }] });   // 本島櫃裡兩座舊名字的橋
+      sv.ents = (sv.ents || []).concat([{ t: '鷹', x: 1000, y: 40, hp: 60, sta: 0, tame: true }]);   // 馴過的鷹在舊紙的遠處
+      P.x = 900; P.y = 900; P.hold = []; P.fight = { id: '封豨' }; P.nestHints = { '封豨': 1 }; P.zones = Object.assign(P.zones || {}, { '大風': 1 });   // 聽說過封豨、到過青丘
       localStorage.setItem(XIEYI.Game.slotKey(5), JSON.stringify(sv)); localStorage.setItem('xieyi.resume', '5'); g.save = () => true;   // 離開頁面時不要再存一次（會把改過的存檔蓋回去）
-      return { gen: G.GEN, gen0, at: [gt.x, gt.y], t: G.baseTile(gt.x, gt.y, 31), n: G.skerries(31).length, hb };
+      return { gen: G.GEN, gen0, at: [gt.x, gt.y], t: G.baseTile(gt.x, gt.y, 31), n: G.skerries(31).length, hb, hc };
     });
     ok2('v0.8.26: a new island is the newest generation (v0.9.5: the fourth, on the 1600×1600 paper; saved so) — a gate tree stands out on its lands', a.gen === 4 && a.gen0 === 4 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
     await page.goto(base, { waitUntil: 'load' }); await started();
@@ -3521,6 +3526,9 @@ try {
       const r = { slot: g.slot, gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, seen: w.get(a.at[0], a.at[1]), home: w.get(a.hb[0], a.hb[1]), out: [w.get(600, 600), w.get(600, 601), w.get(610, 610)], ships: [...w.ships.values()].some(s => s.cells.some(([x, y]) => x === 610 && y === 610)),
         sack: sack ? sack[1].map(s => s.n + '×' + s.c).sort().join(',') : null, near: at ? Math.hypot(at[0] - sp.x, at[1] - sp.y) : null, hold: p.hold.map(s => s.n + ':' + s.ship.hp + ':' + s.ship.repairs).join(), atSpawn: p.x === sp.x && p.y === sp.y,
         gates: Object.keys(p.gates || {}).filter(k => !/^n:/.test(k)).length, credit: p.gateCredit, fight: !!p.fight, toast: document.getElementById('toasts').textContent };
+      { const all = [...w.bags.values()].flat(), net = all.find(s => s.n === '中漁網'), h = G.gateNet(31).list.find(o => o.home); let near = false; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if ((dx || dy) && w.diff.has((h.x + dx) + ',' + (h.y + dy))) near = true;
+        const eagle = g.ents.list.find(e => e.type === '鷹' && e.tame);
+        r.extra = { fish: all.filter(s => s.n === '魚').reduce((a, s) => a + s.c, 0), net: net ? [net.dur, net.rf] : null, bow: all.some(s => s.n === '青冥落羽') && !all.some(s => s.n === '彤弓素矰'), chest: (w.chests.get(a.hc) || []).map(s => s.n + '×' + s.c).join(), tree: { at: [h.x, h.y], near, tile: w.get(h.x, h.y), nat: G.natTile(h.x, h.y, 31) }, eagle: eagle ? Math.max(Math.abs(eagle.x - p.x), Math.abs(eagle.y - p.y)) : null }; }
       { const texts = [], c = document.getElementById('bigmap'), ctx = c.getContext('2d'), f = ctx.fillText; ctx.fillText = function (t, ...a) { texts.push(String(t)); return f.call(this, t, ...a); }; g.renderer.drawBigMap(g, c); ctx.fillText = f;
         const z1 = g.bossZone('封豨'), z2 = g.bossZone('大風'); r.marks = { heard: texts.includes(z1.name + '？'), visited: texts.includes(z2.name), at: [z1.x, z2.y], R: G.WORLD_R };
         p.x = p.rx = z1.x; p.y = p.ry = z1.y - 50; p.inBoss = {}; g.bossTick(0.05); r.marks.ask = !document.getElementById('bossask').classList.contains('hidden') && /封豨/.test(document.getElementById('bossask').textContent); g.closeBossAsk(); p.x = p.rx = sp.x; p.y = p.ry = sp.y; }
@@ -3529,11 +3537,15 @@ try {
     }, a);
     ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper) is moved onto the fourth generation\'s 1600 paper — and saves so', b.slot === 5 && b.gen === 4 && b.R === 800 && b.saved === 4 && b.seen === a.t, b);
     ok2('v0.9.5: …the home island is untouched (the brick you laid is still there); what stood outside is gone from the land', b.home === '磚' && b.out.every(t => t !== '灶' && t !== '櫃' && t !== '舟') && !b.ships, [b.home, b.out]);
-    ok2('v0.9.5: …the stove and the chest outside, with what was in it, come back as one sack near where you were born', b.sack === '木×5,櫃×1,灶×1' && b.near !== null && b.near <= 60, [b.sack, b.near]);
+    ok2('v0.9.5: …the stove and the chest outside, with what was in it (and the net and the bag left out, v0.9.6), come back as one sack near where you were born', b.sack === '中漁網×1,木×5,櫃×1,灶×1,青冥落羽×1,魚×4' && b.near !== null && b.near <= 60, [b.sack, b.near]);
+    ok2('v0.9.6: …a net left out comes back the way taking it would: the fish caught since (1 + 3), its wear (10) and its two mends', b.extra.fish === 4 && b.extra.net && b.extra.net[0] === 10 && b.extra.net[1] === 2, b.extra);
+    ok2('v0.9.6: …old names are renamed in the sack (彤弓素矰 → 青冥落羽) and in chests at home (橋 → 棧; the chest pass had slipped into a comment in v0.8.31)', b.extra.bow && b.extra.chest === '棧×2', b.extra);
+    ok2('v0.9.6: …a tame eagle far out on the old paper comes home with you', b.extra.eagle !== null && b.extra.eagle <= 9, b.extra.eagle);
+    ok2('v0.9.6: …the origin 建木 of the new map does not grow where you have built within three tiles (a first-generation home stays as it was); on untouched ground it does', b.extra.tree.near ? b.extra.tree.tile === b.extra.tree.nat : b.extra.tree.tile === '建', b.extra.tree);
     ok2('v0.9.5: …the ship parked outside goes into the hold with its hp and repairs; you stand at the spawn; the fight is off without a loss', b.hold === '孤帆:80:1' && b.atSpawn && !b.fight, [b.hold, b.atSpawn, b.fight]);
-    ok2('v0.9.5: …the two lit gates are dark again and owe no courage: lighting a new one gives none (and uses one of the two)', b.gates === 0 && b.credit === 2 && b.lit && b.gain === 0 && b.credit2 === 1, [b.gates, b.credit, b.lit, b.gain, b.credit2]);
+    ok2('v0.9.5: …the lit gates are dark again; the two that gave courage (v0.9.6: only the third generation\'s n: gates did — the old zone and isle trees never paid) owe it: lighting a new one gives none (and uses one of the two)', b.gates === 0 && b.credit === 2 && b.lit && b.gain === 0 && b.credit2 === 1, [b.gates, b.credit, b.lit, b.gain, b.credit2]);
     ok2('v0.9.5: …what you heard of and where you have been stay on the big map, now where the 1600 paper puts them (桑林？ west, 青丘 south), and walking into 桑林 still asks first', b.marks.heard && b.marks.visited && b.marks.at[0] < -0.64 * b.marks.R && b.marks.at[1] > 0.64 * b.marks.R && b.marks.ask, b.marks);
-    ok2('v0.9.5: …a toast says the paper shrank, where the sack is, the ship, the gates and the fight', /紙縮小了/.test(b.toast) && /出生的地方附近/.test(b.toast) && /1 艘停在外面的船收進了船艙/.test(b.toast) && /2 處傳送點/.test(b.toast) && /封豨的戰事作罷/.test(b.toast) && /回到了出生的地方/.test(b.toast), b.toast.slice(0, 300));
+    ok2('v0.9.5: …a toast says the paper shrank, where the sack is, the ship, the gates and the fight', /紙縮小了/.test(b.toast) && /出生的地方附近/.test(b.toast) && /1 艘停在外面的船收進了船艙/.test(b.toast) && /點亮過的 4 處傳送點要重新走過去點亮，其中給過膽氣的 2 處/.test(b.toast) && /封豨的戰事作罷/.test(b.toast) && /回到了出生的地方/.test(b.toast), b.toast.slice(0, 300));
     await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5'));
   }
   // v0.9.3 匯出／匯入存檔：起始頁每格「匯出」、暫停面板「匯出這一局」；「匯入存檔」讀進選著的格（有存檔要按兩次）；測試格的存檔只進測試格
