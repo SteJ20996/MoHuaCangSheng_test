@@ -38,6 +38,7 @@
   const SHIPS = G.SHIPS;                                        // 船的兩種（孤帆、方舟）：大小、命、船頭首骨格數
   let RAIN_MIN = DAY * 0.25, RAIN_MAX = DAY * 1.0, RAIN_GAP_MIN = DAY * 1.0, RAIN_GAP_MAX = DAY * 4.0;
   const RAIN_LAMP_P = 1 / 2500, ROOM_LIMIT = 121;
+  const SEEN_STEP = 6;   // v0.9.6：走過的地圖每半息記一次、或離上回記的地方六格就記（船快 2.5 倍時半息能走九到十六格）
   // 一日多長（v0.6.10 看難度）：以日計的長度（霧障一日、雨四分之一到一日、雨停一到四日）跟著換
   const setDay = (sec) => { DAY = sec; FOG_LIFE = DAY; RAIN_MIN = DAY * 0.25; RAIN_MAX = DAY * 1.0; RAIN_GAP_MIN = DAY * 1.0; RAIN_GAP_MAX = DAY * 4.0; };
   // 小屋：磚與門圍起的小空間，裡面不生生靈、生靈也進不去。多小才算看難度，由 game 透過 roomLimitFor(type) 告訴世界：獸一個門檻、魄一個門檻
@@ -605,7 +606,7 @@
         for (const f of this.fogs.values()) { f.x += Math.cos(f.ang) * v * dt; f.y += Math.sin(f.ang) * v * dt; f.age += dt * k; }
       }
       this.acc += dt; this.seenAcc += dt;
-      if (this.seenAcc >= 0.5) { this.seenAcc = 0; this.markSeen(px, py, 9); }
+      if (this.seenAcc >= 0.5 || Math.max(Math.abs(px - this.seenX), Math.abs(py - this.seenY)) >= SEEN_STEP) { this.seenAcc = 0; this.seenX = px; this.seenY = py; this.markSeen(px, py, 9); }   // v0.9.6 船快了：半息走不到六格才照時間記，免得走過的地圖斷成一顆一顆
       while (this.acc >= STEP) { this.acc -= STEP; this.step(px, py); }
     }
 

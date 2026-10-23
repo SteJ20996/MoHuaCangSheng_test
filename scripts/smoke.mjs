@@ -809,7 +809,7 @@ const result = await page.evaluate(async () => {
   p.x = p.rx = 0; p.y = p.ry = seaY; p.sailing = true; p.ship = { kind: '孤帆', hp: 120, skulls: [], repairs: 0 }; p.crossed = false; g.addItem('木', 1); p.hp = 0; await until(() => p.dead, 3000);
   const landBag = [...w.bags.keys()].some(k => { const [x, y] = k.split(',').map(Number); const b = w.base(x, y); return w.get(x, y) === '包' && w.purses.has(k) && U.dist(x, y, 0, 0) < 40 && G.DB[b === '灘' ? '沙' : b].walk > 0 && G.DB[b].kind !== 'water'; });   // v0.8.27：荷包一律落在原點附近
   const shipLeft = [...w.diff.entries()].some(([k, v]) => v === '舟' && (() => { const [x, y] = k.split(',').map(Number); return U.dist(x, y, 0, seaY) < 30 && w.base(x, y) === '水'; })());
-  ok('dying at sea: the 荷包 goes to land near the origin (v0.8.27) and the ship is left on shallow water', p.dead && landBag && shipLeft, [landBag, shipLeft]);
+  ok('dying at sea: the 荷包 goes to land near the origin (v0.8.27) and the ship is left on shallow water', p.dead && landBag && shipLeft, [p.dead, landBag, shipLeft, [...w.purses.keys()].map(k => k + ':' + w.get(...k.split(',').map(Number)) + ':' + w.base(...k.split(',').map(Number)))]);
   await press('Enter', 20); await until(() => !p.dead, 2000); await sleep(80);
   ok('respawn after a sea death is back on land', !p.dead && !p.sailing && w.info(p.x, p.y).walk > 0, [p.dead, p.sailing, p.x, p.y, w.get(p.x, p.y), JSON.stringify(p.home), JSON.stringify(g.spawn)]);
   // 漲潮困在灘上可以涉水走到別的灘
@@ -874,7 +874,7 @@ const result = await page.evaluate(async () => {
     ok('Y puts to sea: hull hp, skulls and repairs come along, the six tiles are water again', p.sailing && p.ship && p.ship.kind === '方舟' && p.ship.hp === 175 && p.ship.skulls.length === 5 && p.ship.repairs === 2 && g.shipWarded() && w.ships.size === ships0 && w.get(X + 2, Y + 1) === '水');
     p.cour = g.levelAt(31);
     p.moveT = 0; g.shipStep(1, 0); const arkStep = p.stepDur; p.moveT = 0; g.jumpTo(X + 1, Y);
-    ok('a 方舟 sails at 60% of a 孤帆\'s speed', Math.abs(arkStep - 0.14 / 0.6) < 1e-6, arkStep);
+    ok('a 方舟 sails at 60% of a 孤帆\'s speed (v0.9.6: both 2.5× as fast with no 蜃 about)', Math.abs(arkStep - 0.14 / 0.6 / 2.5) < 1e-6, arkStep);
     w.time += 1.1 * DAY; g.update(0.01);
     ok('after a day the four wolf skulls weather away with a message and the tiger skull still wards the ship', p.ship.skulls.length === 1 && p.ship.skulls[0][0] === '虎首骨' && g.msgText.indexOf('風化') >= 0 && g.shipWarded(), [p.ship.skulls.length, g.msgText]);
     w.time -= 1.1 * DAY;
@@ -2448,12 +2448,13 @@ const result = await page.evaluate(async () => {
       ok('v0.8.17: on board W walks you along the deck like on land; the ship stays put', walked && p.y === Y - 2 && p.ship.y0 === Y - 2 && Math.abs(p.stepDur - 0.17 / g.ironSpeed()) < 1e-6, [p.y - Y, p.ship.y0 - Y, p.stepDur]);
       ok('v0.8.17: walking off the deck into the water is not allowed', !g.tryStep(0, -1) && !g.tryStep(-1, 0) && p.sailing && p.y === Y - 2 && p.x === X);
       const key = async (k) => { await until(() => p.moveT <= 0, 2000); await press(k, 50); await until(() => p.moveT <= 0, 2000); };
+      w.set(X + 30, Y - 30, '淼'); const slowSea = g.ents.add('蜃', X + 30, Y - 30, { moveT: 1e9, atk: 1e9, fogT: 1e9 });   // v0.9.6：船快了，一下 50 毫秒的按鍵在慢的無頭瀏覽器裡會走兩格；四十八格內浮著蜃就是原本的速度，這幾項照一按一格測
       await key('Digit2');
       ok('v0.8.17: key 2 moves the whole ship (and you) north one tile', p.ship.y0 === Y - 3 && p.y === Y - 3 && p.ship.x0 === X, [p.ship.y0 - Y, p.y - Y]);
       await key('Digit4'); const east = p.ship.x0 - X; await key('Digit1'); const west = p.ship.x0 - X; await key('Digit3');
       ok('v0.8.17: 4 east, 1 west, 3 south (v0.8.21: 1 and 4 lay it east–west, 2 and 3 north–south, turning on the tile you stand on)', east === 1 && west === 0 && p.ship.y0 === Y - 2 && p.x === X && p.ship.dir === 'v', [east, west, p.ship.y0 - Y, p.ship.dir]);
       const sel0 = p.sel; await key('Digit3');
-      ok('v0.8.17: the hull cannot run onto land — it stops at the shore', p.ship.y0 === Y - 2 && /靠岸/.test(g.msgText) && p.sel === sel0, [p.ship.y0 - Y, g.msgText]);
+      ok('v0.8.17: the hull cannot run onto land — it stops at the shore', p.ship.y0 === Y - 2 && /靠岸/.test(g.msgText) && p.sel === sel0, [p.ship.y0 - Y, g.msgText]); g.ents.remove(slowSea);
       g.tryStep(0, 1); g.tryStep(0, 1); const r2 = w.shipAt(X, Y - 2);
       ok('v0.8.17: walking off onto land leaves the ship parked right where it was', !p.sailing && !p.ship && p.y === Y && !!r2 && w.shipAt(X, Y - 1) === r2 && /下了船/.test(g.msgText), [p.y - Y, g.msgText]);
       g.addItem('石', 3); g.addItem('木', 3); p.sel = 0; await press('Digit2', 40);
@@ -2525,7 +2526,16 @@ const result = await page.evaluate(async () => {
       ok('v0.8.21: …but with a 蜃 within seven tiles it is not', Math.abs(near7 - 0.14 / g.ironSpeed()) < 1e-6, near7); g.shipStep(0, -1); p.moveT = 0;
       const ib = g.inBossLand; g.inBossLand = () => true; g.shipStep(0, 1); const inBoss = p.stepDur; p.moveT = 0; g.inBossLand = ib;
       const pb5 = p.bosses; p.bosses = {}; const z5 = g.bossZone('修蛇'), bossIn = g.inBossLand(z5.x, z5.y), bossOut = g.inBossLand(z5.x + 120 + 5, z5.y); p.bosses = { '修蛇': 1 }; const slain = g.inBossLand(z5.x, z5.y); p.bosses = pb5;
-      ok('v0.8.20: on deep water a skull on the bow makes the ship 1.8× as fast (v0.8.21: a 蜃 twelve away does not matter); with no skull, or inside the ground of a boss not yet slain, it is not', Math.abs(fast - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(plain - 0.14 / g.ironSpeed()) < 1e-6 && Math.abs(inBoss - 0.14 / g.ironSpeed()) < 1e-6 && bossIn && !bossOut && !slain, [plain, fast, inBoss, bossIn, bossOut, slain]);
+      ok('v0.8.20: on deep water a skull on the bow makes the ship 1.8× as fast (v0.8.21: a 蜃 twelve away does not matter); with no skull, or inside the ground of a boss not yet slain, it is not (v0.9.6: no 蜃 about, all 2.5× as fast; a 蜃 twelve away brings it back to what it was)', Math.abs(fast - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(plain - 0.14 / 2.5 / g.ironSpeed()) < 1e-6 && Math.abs(inBoss - 0.14 / g.ironSpeed()) < 1e-6 && bossIn && !bossOut && !slain, [plain, fast, inBoss, bossIn, bossOut, slain]);
+      // v0.9.6 使用者定：船快 2.5 倍；海上浮著蜃（四十八格內）就退回原本的速度
+      { p.ship.skulls = [['狼首骨', w.time + DAY]]; const step = (dy) => { p.moveT = 0; g.shipStep(0, dy); const d = p.stepDur; p.moveT = 0; return d; };
+        const both = step(-1), far = g.ents.add('蜃', p.x + 40, p.y, { moveT: 99, atk: 99, fogT: 999 }), at40 = step(1); g.ents.remove(far);
+        const gone = g.ents.add('蜃', p.x + 49, p.y, { moveT: 99, atk: 99, fogT: 999 }), at49 = step(-1); g.ents.remove(gone); p.ship.skulls = [];
+        ok('v0.9.6: with a skull on deep water and no 蜃 about, the ship is 2.5 × 1.8 as fast as it used to be', Math.abs(both - 0.14 / 1.8 / 2.5 / g.ironSpeed()) < 1e-6, both);
+        ok('v0.9.6: a 蜃 surfaced forty tiles off takes the 2.5× away (the 1.8× stays — it is beyond seven); one at forty-nine (already gone off) does not', Math.abs(at40 - 0.14 / 1.8 / g.ironSpeed()) < 1e-6 && Math.abs(at49 - 0.14 / 1.8 / 2.5 / g.ironSpeed()) < 1e-6, [at40, at49]); }
+        { const x0 = -700, y0 = 700, t0 = w.time; for (let k = 0; k <= 10; k++) w.tick(0.1, x0 + 6 * k, y0); w.time = t0;   // 一息走六十格（船快了）：每六格記一次
+          const holes = []; for (let x = x0; x <= x0 + 60; x++) if (!w.isSeen(x, y0 + 7) || !w.isSeen(x, y0 - 7)) holes.push(x);
+          ok('v0.9.6: sailing fast, the explored strip stays whole — marked every six tiles, not only every half breath', holes.length === 0, holes.slice(0, 8)); }
       p.ship.skulls = [];
       // 7、8、9：各拿一件神兵
       const tk = p.tools; p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; g.addItem('九閽鳴雷', 1); g.addItem('燭龍焚溟', 1);
@@ -3499,7 +3509,7 @@ try {
       delete W.gen;   // 當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
       W.diff['600,600'] = '灶'; W.diff['600,601'] = '櫃'; W.chests = Object.assign(W.chests || {}, { '600,601': [{ n: '木', c: 5 }] });
       W.ships = Object.assign(W.ships || {}, { '610,610': { kind: '孤帆', hp: 80, skulls: [], repairs: 1, dir: 'v', cells: [[610, 610], [610, 611]] } }); W.diff['610,610'] = W.diff['610,611'] = '舟';
-      P.gates = Object.assign(P.gates || {}, { 'z:修蛇': { x: 1000, y: 0, name: '扶桑' }, 'i:2,1': { x: 640, y: 300, name: '建木' } }); P.x = 900; P.y = 900; P.hold = []; P.fight = { id: '封豨' };
+      P.gates = Object.assign(P.gates || {}, { 'z:修蛇': { x: 1000, y: 0, name: '扶桑' }, 'i:2,1': { x: 640, y: 300, name: '建木' } }); P.x = 900; P.y = 900; P.hold = []; P.fight = { id: '封豨' }; P.nestHints = { '封豨': 1 }; P.zones = Object.assign(P.zones || {}, { '大風': 1 });   // 聽說過封豨、到過青丘
       localStorage.setItem(XIEYI.Game.slotKey(5), JSON.stringify(sv)); localStorage.setItem('xieyi.resume', '5'); g.save = () => true;   // 離開頁面時不要再存一次（會把改過的存檔蓋回去）
       return { gen: G.GEN, gen0, at: [gt.x, gt.y], t: G.baseTile(gt.x, gt.y, 31), n: G.skerries(31).length, hb };
     });
@@ -3511,6 +3521,9 @@ try {
       const r = { slot: g.slot, gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, seen: w.get(a.at[0], a.at[1]), home: w.get(a.hb[0], a.hb[1]), out: [w.get(600, 600), w.get(600, 601), w.get(610, 610)], ships: [...w.ships.values()].some(s => s.cells.some(([x, y]) => x === 610 && y === 610)),
         sack: sack ? sack[1].map(s => s.n + '×' + s.c).sort().join(',') : null, near: at ? Math.hypot(at[0] - sp.x, at[1] - sp.y) : null, hold: p.hold.map(s => s.n + ':' + s.ship.hp + ':' + s.ship.repairs).join(), atSpawn: p.x === sp.x && p.y === sp.y,
         gates: Object.keys(p.gates || {}).filter(k => !/^n:/.test(k)).length, credit: p.gateCredit, fight: !!p.fight, toast: document.getElementById('toasts').textContent };
+      { const texts = [], c = document.getElementById('bigmap'), ctx = c.getContext('2d'), f = ctx.fillText; ctx.fillText = function (t, ...a) { texts.push(String(t)); return f.call(this, t, ...a); }; g.renderer.drawBigMap(g, c); ctx.fillText = f;
+        const z1 = g.bossZone('封豨'), z2 = g.bossZone('大風'); r.marks = { heard: texts.includes(z1.name + '？'), visited: texts.includes(z2.name), at: [z1.x, z2.y], R: G.WORLD_R };
+        p.x = p.rx = z1.x; p.y = p.ry = z1.y - 50; p.inBoss = {}; g.bossTick(0.05); r.marks.ask = !document.getElementById('bossask').classList.contains('hidden') && /封豨/.test(document.getElementById('bossask').textContent); g.closeBossAsk(); p.x = p.rx = sp.x; p.y = p.ry = sp.y; }
       const gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home), c0 = p.cour; g.lightGate(gt, true); while (g.naming) g.nameOk(0); r.lit = !!p.gates['n:' + gt.id]; r.gain = p.cour - c0; r.credit2 = p.gateCredit; g.save = () => true;
       return r;
     }, a);
@@ -3519,6 +3532,7 @@ try {
     ok2('v0.9.5: …the stove and the chest outside, with what was in it, come back as one sack near where you were born', b.sack === '木×5,櫃×1,灶×1' && b.near !== null && b.near <= 60, [b.sack, b.near]);
     ok2('v0.9.5: …the ship parked outside goes into the hold with its hp and repairs; you stand at the spawn; the fight is off without a loss', b.hold === '孤帆:80:1' && b.atSpawn && !b.fight, [b.hold, b.atSpawn, b.fight]);
     ok2('v0.9.5: …the two lit gates are dark again and owe no courage: lighting a new one gives none (and uses one of the two)', b.gates === 0 && b.credit === 2 && b.lit && b.gain === 0 && b.credit2 === 1, [b.gates, b.credit, b.lit, b.gain, b.credit2]);
+    ok2('v0.9.5: …what you heard of and where you have been stay on the big map, now where the 1600 paper puts them (桑林？ west, 青丘 south), and walking into 桑林 still asks first', b.marks.heard && b.marks.visited && b.marks.at[0] < -0.64 * b.marks.R && b.marks.at[1] > 0.64 * b.marks.R && b.marks.ask, b.marks);
     ok2('v0.9.5: …a toast says the paper shrank, where the sack is, the ship, the gates and the fight', /紙縮小了/.test(b.toast) && /出生的地方附近/.test(b.toast) && /1 艘停在外面的船收進了船艙/.test(b.toast) && /2 處傳送點/.test(b.toast) && /封豨的戰事作罷/.test(b.toast) && /回到了出生的地方/.test(b.toast), b.toast.slice(0, 300));
     await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5'));
   }
