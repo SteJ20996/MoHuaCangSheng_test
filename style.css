@@ -194,8 +194,8 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .save-card .testmark { display: inline-block; margin-right: 6px; padding: 0 6px; font-size: 12px; color: #f7efe0; background: #24766b; border-radius: 3px; vertical-align: 1px; }
 .panel .saveas button.saveas-slot.test { border-style: dashed; }
 #testtag { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 1px 10px; font: 13px var(--font); color: #f7efe0; background: rgba(36,118,107,.85); border-radius: 3px; z-index: 6; pointer-events: none; }
-.save-card .save-btns { display: flex; gap: 8px; margin-top: auto; }
-.panel .save-card .save-btns button { font-size: 15px; padding: 3px 12px; }
+.save-card .save-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.panel .save-card .save-btns button { font-size: 14px; padding: 3px 9px; white-space: nowrap; }   /* v0.9.3 多了「匯出」，三顆鈕縮一點、不折字，窄了就換行 */
 /* 暫停面板的「存到」：八格一排四格 */
 .saveas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 6px 0; }
 @media (max-width: 720px) { .saveas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -345,3 +345,9 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #pause-diff-hint { color: #8a6a1f; font-size: 14px; margin: 4px 0; letter-spacing: .05em; }   /* 從沒換過難度的困難存檔要換難度時蹦出來 */
 #map .mapzoom { display: inline-block; min-width: 3em; text-align: center; font: 15px var(--font); color: var(--ink-2); }   /* v0.8.24 大地圖的放大倍數 */
 #bigmap { touch-action: none; }
+
+/* v0.9.3 匯出／匯入存檔 */
+#xfer { z-index: 12; }
+.xferpanel { width: min(560px, calc(100vw - 32px)); }
+#xfer-area { width: 100%; height: 150px; box-sizing: border-box; margin: 8px 0 4px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; background: rgba(255,248,234,.85); border: 1px solid rgba(28,26,23,.35); color: inherit; }
+#xfer-note { min-height: 1.4em; color: var(--red-2); }
