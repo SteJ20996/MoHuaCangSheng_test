@@ -343,7 +343,7 @@
       const k = Math.min(1, dt * 7);
       this.camX += (cx - this.camX) * k; this.camY += (cy - this.camY) * k;
       let ox = w / 2 - this.camX * T, oy = h / 2 - this.camY * T;
-      if (this.shake > 0) { this.shake -= dt; ox += (Math.random() - 0.5) * 10 * this.shake; oy += (Math.random() - 0.5) * 10 * this.shake; }
+      if (this.shake > 0 && dt > 0) { this.shake -= dt; ox += (Math.random() - 0.5) * 10 * this.shake; oy += (Math.random() - 0.5) * 10 * this.shake; }
 
       // —— 宣紙隨世界滾動
       if (!this.pattern) this.pattern = ctx.createPattern(this.paper, 'repeat');

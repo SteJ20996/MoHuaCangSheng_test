@@ -3272,7 +3272,11 @@ const result = await page.evaluate(async () => {
   // ============ v0.8.30 使用者定：面板一打開遊戲就停（製作、地圖、見聞錄……），關上才接著走 ============
   { const res = []; for (const [open, close] of [[() => g.toggleCraft(), () => g.toggleCraft()], [() => g.toggleMap(), () => g.toggleMap()], [() => g.toggleJournal(), () => g.toggleJournal()]]) {
       open(); const t0 = w.time, up = g.panelOpen(); await sleep(250); const still = w.time === t0; close(); await sleep(120); res.push(up && still && w.time > t0 && !g.panelOpen()); }
-    ok('v0.8.30: with the craft panel, the big map or the journal open the game stands still; closed, it goes on', res.every(Boolean), res); }
+    ok('v0.8.30: with the craft panel, the big map or the journal open the game stands still; closed, it goes on', res.every(Boolean), res);
+    // v0.9.4 使用者定：開著任何介面時連畫面也停住（雨絲、水光、火苗、字的晃動），HUD 上一閃一閃的也停
+    const an = []; for (const [open, close] of [[() => g.toggleCraft(), () => g.toggleCraft()], [() => g.toggleMap(), () => g.toggleMap()], [() => { const t = { x: p.x + 1, y: p.y }; w.set(t.x, t.y, '灶'); g.openStove(t); }, () => { document.getElementById('stove').classList.add('hidden'); w.set(p.x + 1, p.y, w.base(p.x + 1, p.y)); }], [() => g.togglePause(), () => g.togglePause()]]) {
+      open(); await sleep(120); const a0 = g.animT, cls = document.body.classList.contains('halted'); await sleep(250); const still = g.animT === a0; close(); await sleep(150); an.push(cls && still && g.animT > a0 && !document.body.classList.contains('halted')); }
+    ok('v0.9.4: with any panel open (craft, big map, stove) or paused, the drawing clock stands still too — and the HUD flashes pause; closed, it all moves again', an.every(Boolean), an); }
   // ============ v0.8.27：神兵一樣一把——世上還有一把（身上、囊裡、櫃裡、荷包裡）就不能再鑄 ============
   { const r = G.RECIPES.find(x => x.out === '九閽鳴雷'), bag0 = p.bag, cour0 = p.cour; p.cour = 1e6; p.bag = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; g.msgText = '';
     g.craft(r.id); const m1 = g.msgText; g.buildCraft(); const row = [...document.querySelectorAll('#craft-list .recipe')].find(e => /九閽鳴雷/.test(e.textContent));
