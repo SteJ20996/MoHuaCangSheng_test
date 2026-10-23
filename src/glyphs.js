@@ -116,7 +116,7 @@
     '牛': { s: 4, kind: 'beast', ink: INK.beast, hp: 450, atk: 5, passive: true, name: '野牛', flavor: '草原上的野牛。命是虎的一倍半（四百五十），一頂五滴血，腳程是狼的三分之二。不惹不動；惹了就追著頂，記仇記得遠：追出十八格外或三十息後才消氣；你躲進屋裡，牠就撞磚，三下撞碎一塊。得肉四，三成五的機會得一份油脂（要有空的麻布包才裝得走）。' },
     '蜃': { s: 13, kind: 'beast', ink: INK.red, hp: 900, atk: 30, ram: 25, sea: true, flavor: '海中的大蜃，吐氣成霧（蜃樓）。命九百（照難度加：簡單一千、一般一千一、困難一千三），只在海上：撞船一下二十五，咬落水的人一口三十，所過之處吞吐霧障。船頭有獸首骨鎮著就不敢撞。九閽鳴雷打牠減半，燭龍焚溟專克。' },
     '龍': { s: 16, kind: 'beast', light: 3, ink: INK.red, hp: 500, flavor: '龍。以前洞裡那條，後來是求教青龍後跟著的小龍；v0.8.2 起化進了魂環，不再跟著走。夜能照路、獸與魄不敢近的規則留著，給以後神獸護駕用。' },
-    '青龍': { s: 24, kind: 'beast', light: 4, ink: INK.azure, hp: 9999, name: '青龍', flavor: '東海青龍，盤在本島往東約六百格的深海上，不近人也不避人。帶一顆蜃珠（蜃殘體九塊在鼎裡熬成）去求教，牠教你行船的水性：孤帆、方舟從此自己慢慢回命，落了水也撐得久些；右上角的魂環亮起青龍那三分之一。' },
+    '青龍': { s: 24, kind: 'beast', light: 4, ink: INK.azure, hp: 9999, name: '青龍', flavor: '東海青龍，盤在本島往東約三百八十格的深海上，不近人也不避人。帶一顆蜃珠（蜃殘體九塊在鼎裡熬成）去求教，牠教你行船的水性：孤帆、方舟從此自己慢慢回命，落了水也撐得久些；右上角的魂環亮起青龍那三分之一。' },
     '齒': { s: 15, kind: 'beast', ink: INK.brown, hp: 650, atk: 21, name: '鑿齒', flavor: '鑿齒（v0.8.5；v0.8.6 使用者調成命六百五、一撞二十一）：齒長如鑿，手裡一面盾，在西邊的外島上鑿石頭。命六百五十（照難度加：簡單七百、一般八百、困難九百），一撞二十一。牠面朝哪邊盾就在哪邊：從正面三格打上去只有一成傷，要繞到身側或背後；牠轉身慢，一息多才轉一回。斃之得鑿齒殘體一或二塊。' },
     '白虎': { s: 13, kind: 'beast', ink: '#f6f1e4', hp: 9999, name: '白虎', flavor: '白虎（v0.8.5），四象之西，伏在虎嶺上，四十格內才看得見。不近人也不避人；沒帶虎符的人走到六格內，牠一聲嘯，地跟著抖（震）。帶一枚虎符去，兩格內按 E 求教，牠教你抗震：震的傷害少四分之一；魂環亮起虎魄那三分之一。' },
     '豨': { s: 14, kind: 'beast', ink: INK.brown, hp: 2000, atk: 20, name: '封豨', flavor: '封豨（v0.8.7，大魔王）：桑林裡的大豬，二乘二，命二千（v0.8.10 從三千降下來；照難度加：簡單二千二、一般二千五、困難二千九），頭上一圈鬃，越惱鬃越多。豕突：蓄力一息多、直衝十格（力四十）；拱地：震一圈圈往外傳（震二十二，站在棧上不受；牠拱得動台，台擋不住）；貼著撞（力二十）。命剩六成去啃桑回命（荐食），吃的時候打牠就吃不成；剩一半起叫野豬（群豕）。《淮南子·本經訓》：「禽封豨於桑林。」' },
@@ -181,7 +181,7 @@
     '大漁網': { s: 17, kind: 'build', tile: '罾', flavor: '三乘三的大撒網。拿著走到水邊按 F 撒，網影裡的魚一網打盡。耐久二百四十。' },
     '錦囊': { s: 16, kind: 'use', flavor: '麻布三棉二織成的錦囊。選中按 V 用掉：囊永久多兩格、具欄多一格。最多八個（已用的加囊裡的湊滿八個就不再織）。' },
     '龜甲': { s: 16, kind: 'use', flavor: '龜甲。選中按 V 灼而卜之：四分之一的機會得吉兆，五日內魄不來；不吉則甲裂無用。' },
-    '青鱗': { s: 31, kind: 'item', flavor: '洞裡留下的一片青鱗。龍往東海去了：本島往東約六百格的深海上，就是青龍盤著的地方（拿到這片鱗，大地圖上就標得出來）。帶一顆蜃珠去求教（蜃殘體九塊、海水瓶三、淡水瓶一，在火旺的鼎裡熬成）。' },
+    '青鱗': { s: 31, kind: 'item', flavor: '洞裡留下的一片青鱗。龍往東海去了：本島往東約三百八十格的深海上，就是青龍盤著的地方（拿到這片鱗，大地圖上就標得出來）。帶一顆蜃珠去求教（蜃殘體九塊、海水瓶三、淡水瓶一，在火旺的鼎裡熬成）。' },
     '蜃殘體': { s: 48, kind: 'item', flavor: '斃蜃留下的殘體，一頭一或二塊（約三分之一的機會兩塊）。九塊加海水瓶三、淡水瓶一（「熬」底下四點），在火旺的鼎裡熬成一顆蜃珠（八成三的機會成，成了四個空瓶退回；不成鼎裡炸了、瓶都碎，殘體退回，困難只退八塊）。' },
     '蜃珠': { s: 23, kind: 'item', flavor: '九塊蜃殘體在鼎裡熬成的珠。東海青龍要的就是它：帶去求教，青龍收下就教你行船的水性。' },
     '鑿齒殘體': { s: 78, kind: 'item', flavor: '斃鑿齒留下的殘體，一頭一或二塊（約三分之一的機會兩塊）。九塊加鐵三、鎢鋼一，在火旺的鼎裡鑄成一枚虎符（八成三的機會成；不成鐵與鎢鋼熔掉了，殘體退回，困難只退八塊）。' },
@@ -419,11 +419,12 @@
   }
 
   // ---------- v0.7：擴島與群島 ----------
-  // 整張紙 2500×2500 格（x、y 都在 −WORLD_R 到 WORLD_R−1）；開船出了這個方框就是渡海。
+  // 整張紙 2500×2500 格（x、y 都在 −WORLD_R 到 WORLD_R−1）；開船出了這個方框就是渡海。v0.9.5 第四版縮成 1600×1600（WORLD_R 800，見 setGen 的 paper()）。
   // 本島：原本的陸地一格不動（舊存檔照舊），從原本的海岸往外再長出約 45% 的陸地——高度照舊，只把往海裡收的那道坡推遠 HOME_K 倍；
   //       只長在連著外海的水上（島裡的湖塘照舊，homeSea() 從方框邊往裡漫一次記下來），燈塔的小嶼與灘道四周照舊是海（燈塔還是只有退潮走得到）。
   // 外島：每 ISLE_CELL 格見方一塊，ISLE_P 的機會有一座島，各有主題（漠、火、川、雪、青），離島心 ISLE_CLEAR 格內不放。
-  const WORLD_R = 1250, HOME_K = 1.207, HOME_R = Math.ceil(ISLAND_R * HOME_K) + 10, HOME_BOX = 140, HOME_W = HOME_BOX * 2 + 1;   // HOME_K：八十座島平均陸地多四成五（v0.7 量的）
+  let WORLD_R = 1250;   // 紙的半寬：第一到第三版 1250，第四版 800（v0.9.5，setGen 換）
+  const HOME_K = 1.207, HOME_R = Math.ceil(ISLAND_R * HOME_K) + 10, HOME_BOX = 140, HOME_W = HOME_BOX * 2 + 1;   // HOME_K：八十座島平均陸地多四成五（v0.7 量的）
   function nearIslet(x, y, seed) {   // 小嶼十四格內、灘道兩側五格內：擴島不長到這裡
     const il = islet(seed);
     if (Math.hypot(x - il.cx, y - il.cy) <= 14) return true;
@@ -450,15 +451,26 @@
     if (h >= 0.395 && h < 0.415 && U.rand2(x, y, seed + 977) < FLINT_BEACH) return '燧';   // 新長出來的海邊偶爾一格燧石（v0.8.6；原本的地不長）
     return classify(x, y, seed, h, f.m, f.t);
   }
-  const ISLE_CELL = 250, ISLE_P = 0.78, ISLE_CLEAR = 330, ISLE_N = WORLD_R / ISLE_CELL;
+  let ISLE_CELL = 250, ISLE_N = WORLD_R / ISLE_CELL;   // 第四版（v0.9.5）地域的方塊縮成 160（照紙的比例），setGen 換
+  const ISLE_P = 0.78, ISLE_CLEAR = 330;
   // v0.8.26 使用者定（海上航行太悶）：生成版本。舊存檔（沒寫 gen）照第一版；新開的島（含渡海開的新紙）用第二版——
   //   外島半徑 ISLE_R2（28 起、最大 100，仍整座留在自己那塊方塊裡），開闊的海上散著孤嶼（見下面 skerryAt）。本島、地界、碑、地標一律照舊。
   // v0.8.27 使用者定：第三版——整張紙的陸地約四成（大陸與島），見下面「第三版」那一段；第二版只留給 v0.8.26 開的存檔
-  const GEN_NEW = 3, ISLE_R2 = [28, 72];
+  // v0.9.5 使用者定：第四版——紙從 2500×2500 縮成 1600×1600（WORLD_R 800），規則照第三版，跟距離有關的照紙的比例（0.64）一起縮：
+  //   大陸的尺度 CONT_S、紙邊的淡出 CONT_EDGE、地域的方塊 ISLE_CELL 與扭動 REGION_WARP、陸塊的門檻 MASS_MIN（面積照 0.64²）、傳送點的間距 GATE_*；
+  //   本島、本島四周的海 HOME_SEA、地界與戰場的大小一律不變（魔王戰照舊），地界的位置本來就寫成紙的比例。舊存檔讀進來都搬到第四版（game.js 的 movePaper）。
+  const GEN_NEW = 4, ISLE_R2 = [28, 72], PAPER_K = 0.64;
   let GEN = 1;
+  function paper(small) {   // 照版本定紙的大小與跟著縮的那幾樣
+    const k = small ? PAPER_K : 1;
+    WORLD_R = small ? 800 : 1250; ISLE_CELL = small ? 160 : 250; ISLE_N = WORLD_R / ISLE_CELL;
+    CONT_S = [Math.round(560 * k), Math.round(170 * k)]; CONT_EDGE = [Math.round(40 * k), Math.round(120 * k)]; REGION_WARP = [Math.round(90 * k), Math.round(120 * k)];
+    MASS_MIN = small ? 400 : 1200;   // 照面積 0.64² 是 490；量過八十個種子，400 才每張紙都有五塊以上有名字的陸塊
+    GATE_LAND_MIN = Math.round(260 * k); GATE_LAND_MAX = Math.round(350 * k); GATE_SEA_MIN = Math.round(350 * k); GATE_SEA_MAX = Math.round(500 * k); GATE_EDGE = Math.round(60 * k);
+  }
   function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島、大陸有關的快取都要重算
-    g = g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
-    GEN = g; isleCache.clear(); skerryCache.clear(); siteCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
+    g = g >= 4 ? 4 : g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
+    GEN = g; paper(g >= 4); isleCache.clear(); skerryCache.clear(); siteCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
     return GEN;
   }
   const FLINT_BEACH = 1 / 120, FLINT_ROCK = 1 / 80;   // v0.8.6 燧石：海邊沙礫帶（擴出去的新地、外島、地界）與火島的岩地偶爾一格「燧」；本島原本的陸地不長
@@ -784,11 +796,12 @@
   // 陸塊：粗格（MASS_CELL 見方）上把連著的陸地（湖池川湯算陸）標成一塊（masses），面積超過 MASS_MIN 才有名字、膽氣、傳送點。
   const CONT_LAND = 0.385, CONT_STEP = 10, CONT_SHOAL = 0.025, CONT_RISE = 0.11, CONT_OPEN = 0.06;
   const CONT_IRON = 0.3;   // 大陸上的鐵只留三成（其餘成石）：陸地是第一版的十倍，鐵照外島的比例長會多十五到二十倍，鎢鋼就不值錢了（v0.8.27 先試兩成、v0.8.28 五成，v0.8.29 使用者定三成）
-  const HOME_SEA = [240, 380], CONT_EDGE = [40, 120], CONT_MOAT = 22;
+  const HOME_SEA = [240, 380], CONT_MOAT = 22;
+  let CONT_EDGE = [40, 120], CONT_S = [560, 170], REGION_WARP = [90, 120];   // 第四版照紙的比例縮（v0.9.5，paper()）
   const REGION_NAMES = { '漠': '大漠', '火': '火山', '川': '川原', '雪': '雪原', '青': '青野' };
   const zoneTerr = (z) => Math.max(z.ext, z.ground || 0);   // 地界（大魔王是戰場）的半徑
   function contRaw(x, y, seed) {
-    return U.fbm(x / 560, y / 560, seed + 1301, 3) * 0.6 + U.fbm(x / 170, y / 170, seed + 1303, 3) * 0.3 + U.fbm(x / 45, y / 45, seed + 1305, 2) * 0.1;
+    return U.fbm(x / CONT_S[0], y / CONT_S[0], seed + 1301, 3) * 0.6 + U.fbm(x / CONT_S[1], y / CONT_S[1], seed + 1303, 3) * 0.3 + U.fbm(x / 45, y / 45, seed + 1305, 2) * 0.1;
   }
   function contMask(x, y, seed) {   // 1：不受限；0：一定是海
     let k = Math.min(U.smoothstep(HOME_SEA[0], HOME_SEA[1], Math.hypot(x, y)), U.smoothstep(CONT_EDGE[0], CONT_EDGE[1], WORLD_R - Math.max(Math.abs(x), Math.abs(y))));
@@ -836,7 +849,7 @@
     siteCache.set(k, st); return st;
   }
   function regionAt(x, y, seed) {   // 這格屬於哪個地域：最近的中心（座標先扭一扭，界線才不會是直的）
-    const wx = x + (U.fbm(x / 90, y / 90, seed + 1311, 2) - 0.5) * 120, wy = y + (U.fbm(x / 90 + 50, y / 90 - 50, seed + 1313, 2) - 0.5) * 120;
+    const [S, A] = REGION_WARP, wx = x + (U.fbm(x / S, y / S, seed + 1311, 2) - 0.5) * A, wy = y + (U.fbm(x / S + 50, y / S - 50, seed + 1313, 2) - 0.5) * A;
     const ci = Math.floor(wx / ISLE_CELL), cj = Math.floor(wy / ISLE_CELL); let best = null, bd = Infinity;
     for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const st = siteAt(i, j, seed), d = (wx - st.cx) ** 2 + (wy - st.cy) ** 2; if (d < bd) { bd = d; best = st; } }
     return best;
@@ -854,7 +867,8 @@
     return t === '鐵' && U.rand2(x, y, s + 1601) >= CONT_IRON ? '石' : t;
   }
   // 陸塊：粗格上連著的陸地
-  const MASS_CELL = 8, MASS_MIN = 1200, FRESH = '湖池川湯';
+  const MASS_CELL = 8, FRESH = '湖池川湯';
+  let MASS_MIN = 1200;   // 第四版 400（v0.9.5，見 paper()）
   const massCache = {};
   function masses(seed) {
     if (massCache[seed]) return massCache[seed];
@@ -890,7 +904,8 @@
   //   一陸一海也至少 GATE_LAND_MIN。每處地界（大魔王是戰場）外圍 GATE_RING 格寬的一圈有一到兩個（GATE_RING_MAX）。原點附近一個（本島）。
   //   擺法：原點 → 每圈一個（陸上優先，離已擺的越遠越好）→ 陸上、海上照固定次序能擺就擺 → 最近的太遠就在它旁邊補一個（補不上的拿掉，不是原點與地界外圈的）。
   //   陸上的是樹（東邊地界外的扶桑「桑」、西邊的若木「若」、其餘建木「建」），海上的不改字、畫一個「津」，傳過去要選一艘船。
-  const GATE_LAND_MIN = 260, GATE_LAND_MAX = 350, GATE_SEA_MIN = 350, GATE_SEA_MAX = 500, GATE_RING = 15, GATE_RING_MAX = 2, GATE_EDGE = 60;
+  let GATE_LAND_MIN = 260, GATE_LAND_MAX = 350, GATE_SEA_MIN = 350, GATE_SEA_MAX = 500, GATE_EDGE = 60;   // 第四版照紙的比例縮（v0.9.5，paper()）
+  const GATE_RING = 15, GATE_RING_MAX = 2;
   const GATE_EAST = ['修蛇', '青龍'], GATE_WEST = ['封豨', '白虎'];
   const gateCache = {};
   function gateNet(seed) {
@@ -1154,5 +1169,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, MASS_MIN, HOME_SEA, GATE_LAND_MIN, GATE_LAND_MAX, GATE_SEA_MIN, GATE_SEA_MAX, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, WORLD_R, HOME_R, HOME_K, isleAt, isleOf, isles, ISLE_CELL, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
