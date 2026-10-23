@@ -3760,6 +3760,7 @@
       window.addEventListener('keydown', (ev) => {
         if (ev.repeat && !DIRS[ev.code]) return;
         if (!$('start').classList.contains('hidden')) return;   // 起始頁的按鍵在 boot() 裡管
+        if (Xfer.isOpen()) return;   // 匯出／匯入的視窗開著（v0.9.3）：打字、Esc 都歸它
         if (this.player.dead) { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); this.respawn(); } return; }
         if (this.naming) {   // 取名框：v0.8.28 數字鍵挑；v0.8.29 一批十二個，鍵盤最上一排 1–9、0、−、= 挑，空白鍵換一批；Enter／E／Esc 第一個（一定要有個名字）
           const i = NAME_KEYS.indexOf(ev.code.replace(/^Numpad(?=[0-9]$)/, 'Digit')); ev.preventDefault();
@@ -3886,6 +3887,11 @@
       $('totemswitch').addEventListener('click', () => { if (!this.player.dead) this.toggleTotem(); });
       $('pause-resume').addEventListener('click', () => this.togglePause());
       $('pause-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
+      $('pause-export').addEventListener('click', () => {   // v0.9.3 匯出這一局：先存一次，再把這一格存成檔案
+        const ok = this.save() !== false;
+        if (!Xfer.openExport(this.slot)) { this.message('這一局還沒有存檔，匯出不了。'); return; }
+        if (!ok) Xfer.note('這一刻沒存進去（瀏覽器空間不夠），匯出的是上一次存的。');
+      });
       $('pause-home').addEventListener('click', () => {   // 回到主頁：先存檔，再回起始頁；v0.8.25 起存不進去先說一聲，再按一次才照樣回去
         const b = $('pause-home'); clearTimeout(this.homeArmT);
         if (!this.homeArm && this.save() === false) { this.homeArm = true; b.textContent = '沒存進去，再按一次照樣回主頁'; this.homeArmT = setTimeout(() => { this.homeArm = false; b.textContent = '回到主頁'; }, 5000); return; }
@@ -4320,6 +4326,102 @@
     }
   }
 
+  // ---------- 匯出／匯入存檔（v0.9.3 使用者定）----------
+  // 測試的人把存檔匯出成檔案傳回來，開發的人讀進來就照原樣重現問題。檔案是 JSON：{ kind, game, server, slot, exportedAt, save }，save 就是 localStorage 裡那一格的內容。
+  // 存成檔案：在 claude.ai 的 Artifact 裡用 downloads 能力（會先問玩家要不要存）；桌面版與一般瀏覽器用下載連結；都不行就給一段文字讓玩家自己複製。
+  // 讀進來：選檔案或貼上文字，寫進起始頁選著的那一格；那格有存檔要按兩次。測試格的存檔只讀得進測試格（照「測試格不抄到正式格」）
+  const XFER_KIND = 'xieyi-save';
+  const Xfer = {
+    pack(n) {
+      let s = null; try { s = JSON.parse(localStorage.getItem(Game.slotKey(n))); } catch (e) { s = null; }
+      if (!s || s.v !== 5) return null;
+      const m = Game.summary(s);
+      return { s, m, name: '山海有形-第' + SLOT_NAMES[n] + '格-島' + m.seed + '-第' + m.day + '日' + (s.test ? '-測試' : '') + '.json',
+        text: JSON.stringify({ kind: XFER_KIND, game: '山海有形', server: SERVER.name || '', slot: n, exportedAt: new Date().toISOString(), save: s }) };
+    },
+    parse(text) {   // 匯出的檔案、或 localStorage 裡那一格的原文，都認
+      let o = null; try { o = JSON.parse(String(text || '').trim()); } catch (e) { return { why: '看不懂這段文字，不是存檔。' }; }
+      const s = o && o.kind === XFER_KIND ? o.save : o;
+      if (!s || typeof s !== 'object' || s.v !== 5 || s.seed === undefined || !s.world || !s.player) return { why: '這不是《山海有形》的存檔。' };
+      return { save: s };
+    },
+    refuse(s, n) {   // 讀不讀得進第 n 格；讀得進回空字串
+      if (s.test && TEST_SLOTS.indexOf(n) < 0) return TEST_SLOTS.length ? '這是測試格的存檔，只讀得進測試格（第' + TEST_SLOTS.map(k => SLOT_NAMES[k]).join('、') + '格）。' : '這是測試格的存檔，這一服沒有測試格。';
+      return '';
+    },
+    async saveFile(name, text) {   // 'saved'／'link'（下載連結，看不到結果）／'declined'／'busy'／'none'（這裡存不了檔案）
+      const blob = new Blob([text], { type: 'application/json' }), c = window.claude;
+      if (c && typeof c.use === 'function') {   // claude.ai 的 Artifact：框裡不能自己下載，要經 downloads 能力
+        let dl = null; try { dl = await c.use('downloads'); } catch (e) { dl = null; }
+        if (!dl) return 'none';
+        try { await dl.save({ filename: name, data: blob }); return 'saved'; }
+        catch (e) { const code = e && e.code; return code === 'declined' ? 'declined' : code === 'rate_limited' ? 'busy' : 'none'; }
+      }
+      try { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); return 'link'; }
+      catch (e) { return 'none'; }
+    },
+    isOpen() { return !$('xfer').classList.contains('hidden'); },
+    show(title, text, help) {
+      $('xfer-title').textContent = title; $('xfer-text').textContent = text; $('xfer-help').textContent = help || ''; $('xfer-note').textContent = '';
+      $('xfer-btns').innerHTML = ''; const a = $('xfer-area'); a.value = ''; a.classList.add('hidden'); a.readOnly = false; a.placeholder = '';
+      $('xfer').classList.remove('hidden');
+      if (!this.keyed) { this.keyed = true; window.addEventListener('keydown', (ev) => { if (this.isOpen() && ev.code === 'Escape') { ev.preventDefault(); ev.stopPropagation(); this.close(); } }, true); }
+    },
+    close() { $('xfer').classList.add('hidden'); clearTimeout(this.armT); },
+    note(t) { $('xfer-note').textContent = t; },
+    btn(label, fn, ghost) { const b = document.createElement('button'); b.textContent = label; if (ghost) b.className = 'ghost'; b.addEventListener('click', () => fn(b)); $('xfer-btns').appendChild(b); return b; },
+    area(text, readOnly, placeholder) { const a = $('xfer-area'); a.classList.remove('hidden'); a.value = text; a.readOnly = !!readOnly; a.placeholder = placeholder || ''; return a; },
+    copy() {
+      const a = $('xfer-area'); a.focus(); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      if (ok) { this.note('已經複製了，貼到記事本存起來，或直接貼給開發的人。'); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(a.value).then(() => this.note('已經複製了，貼到記事本存起來，或直接貼給開發的人。'), () => this.note('自動複製不了：文字已經全選，按 Ctrl+C（Mac 是 ⌘C）複製。'));
+      else this.note('自動複製不了：文字已經全選，按 Ctrl+C（Mac 是 ⌘C）複製。');
+    },
+    openExport(n) {
+      const pk = this.pack(n); if (!pk) return false;
+      this.show('匯出存檔 · 第' + SLOT_NAMES[n] + '格', '島 #' + pk.m.seed + ' · ' + pk.m.diff + ' · ' + pk.m.dayText + ' · 膽氣第 ' + pk.m.level + ' 重' + (pk.s.test ? ' · 測試格' : '') + '（約 ' + Math.max(1, Math.round(pk.text.length / 1000)) + ' 千字）',
+        '檔案裡只有這一格的遊戲進度。遇到問題時把它傳給開發的人，順便說一下在哪裡、做了什麼，就能照你的存檔重現。');
+      this.btn('存成檔案', async (b) => {
+        b.disabled = true; this.note('準備檔案……'); const r = await this.saveFile(pk.name, pk.text); b.disabled = false;
+        if (r === 'saved') this.note('存好了：' + pk.name);
+        else if (r === 'link') this.note('下載了：' + pk.name + '。找不到檔案的話，改按「複製文字」。');
+        else if (r === 'declined') this.note('沒有存。要存的話再按一次「存成檔案」。');
+        else if (r === 'busy') this.note('前一個存檔的視窗還開著，等一下再按。');
+        else { this.area(pk.text, true); this.note('這裡不能直接存成檔案，改用下面這段文字：按「複製文字」，貼到記事本存起來，或直接貼給開發的人。'); }
+      });
+      this.btn('複製文字', () => { this.area(pk.text, true); this.copy(); }, true);
+      this.btn('關閉', () => this.close(), true);
+      return true;
+    },
+    openImport(n, has, done) {
+      this.show('匯入存檔 · 讀進第' + SLOT_NAMES[n] + '格', has ? '第' + SLOT_NAMES[n] + '格現在有存檔，讀進來會蓋掉它。' : '第' + SLOT_NAMES[n] + '格是空的。',
+        '選一個匯出的存檔檔案，或把存檔的文字貼在上面。要讀進別格，先關掉，在起始頁點那一格，再按「匯入存檔」。');
+      this.area('', false, '把存檔的文字貼在這裡');
+      const file = $('xfer-file'); file.value = '';
+      file.onchange = () => {
+        const f = file.files && file.files[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => { $('xfer-area').value = String(rd.result || ''); this.note('讀到檔案「' + f.name + '」，按「讀進第' + SLOT_NAMES[n] + '格」。'); };
+        rd.onerror = () => this.note('這個檔案讀不出來。');
+        rd.readAsText(f);
+      };
+      this.btn('選檔案', () => file.click(), true);
+      const go = this.btn('讀進第' + SLOT_NAMES[n] + '格', (b) => {
+        const r = this.parse($('xfer-area').value); if (r.why) { this.note(r.why); return; }
+        const bad = this.refuse(r.save, n); if (bad) { this.note(bad); return; }
+        if (has && !b.classList.contains('arm')) {
+          b.classList.add('arm'); b.textContent = '真的蓋掉第' + SLOT_NAMES[n] + '格？'; this.note('再按一次才蓋掉。');
+          clearTimeout(this.armT); this.armT = setTimeout(() => { b.classList.remove('arm'); b.textContent = '讀進第' + SLOT_NAMES[n] + '格'; }, 3000); return;
+        }
+        try { localStorage.setItem(Game.slotKey(n), JSON.stringify(r.save)); }
+        catch (e) { this.note('瀏覽器的空間不夠，讀不進來。可以先刪掉用不到的存檔再試。'); return; }
+        this.close(); done(r.save);
+      });
+      this.btn('關閉', () => this.close(), true);
+      return go;
+    },
+  };
+
   // ---------- 啟動畫面 ----------
   function boot() {
     const q = new URLSearchParams(location.search);
@@ -4339,7 +4441,7 @@
       SFX.init();
       game = new Game(seed, useSave ? saves[slot] : null, diff, slot);
       try { localStorage.setItem(SLOT_KEY, String(slot)); } catch (e) { /* ignore */ }
-      window.XIEYI = { game, Game, get DAY() { return DAY; }, DIFF };
+      window.XIEYI = { game, Game, Xfer, get DAY() { return DAY; }, DIFF };
       $('start').classList.add('hidden');
       game.paused = false; if (game.player.dead) game.showDead();
       game.toast('山海有形', '取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看法子。', 7000);
@@ -4358,8 +4460,9 @@
         const tst = TEST_SLOTS.indexOf(n) >= 0 && (!s || !!s.test); card.className = 'save-card' + (s ? '' : ' empty') + (tst ? ' test' : ''); card.dataset.slot = n;
         if (s) {
           const m = Game.summary(s);
-          card.innerHTML = '<div class="save-no">' + SLOT_NAMES[n] + '</div><div class="save-body">' + (tst ? '<span class="testmark">測試</span>' : '') + '<b>島 #' + m.seed + '</b> · ' + m.diff + '<br>' + m.dayText + ' · 膽氣第 ' + m.level + ' 重<br><span class="dim small">' + (m.deaths ? '死過 ' + m.deaths + ' 次 · ' : '') + (m.whenText ? '存於 ' + m.whenText : '') + '</span></div><div class="save-btns"><button class="save-go">繼續</button><button class="save-del ghost">刪</button></div>';
+          card.innerHTML = '<div class="save-no">' + SLOT_NAMES[n] + '</div><div class="save-body">' + (tst ? '<span class="testmark">測試</span>' : '') + '<b>島 #' + m.seed + '</b> · ' + m.diff + '<br>' + m.dayText + ' · 膽氣第 ' + m.level + ' 重<br><span class="dim small">' + (m.deaths ? '死過 ' + m.deaths + ' 次 · ' : '') + (m.whenText ? '存於 ' + m.whenText : '') + '</span></div><div class="save-btns"><button class="save-go">繼續</button><button class="save-out ghost">匯出</button><button class="save-del ghost">刪</button></div>';
           card.querySelector('.save-go').addEventListener('click', (ev) => { ev.stopPropagation(); pick(n); start(s.seed, true); });
+          card.querySelector('.save-out').addEventListener('click', (ev) => { ev.stopPropagation(); disarm(); pick(n); Xfer.openExport(n); });   // v0.9.3
           card.querySelector('.save-del').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; if (armed && armed.el === b) { disarm(); Game.clearSave(n); saves[n] = null; renderSaves(); pick(n); } else arm(b, '真的刪？'); });
         } else card.innerHTML = '<div class="save-no">' + SLOT_NAMES[n] + '</div><div class="save-body">' + (tst ? '<span class="testmark">測試</span><b>測試格</b><br>不會死、膽氣無窮，採到的東西無數個。' : '<b>空格</b><br>選這一格，落筆開新島。') + '</div>';
         card.addEventListener('click', () => pick(n));
@@ -4372,8 +4475,9 @@
     seedInput.value = q.get('seed') || String(Math.floor(Math.random() * 1e6));
     const newGame = () => { Game.clearSave(slot); saves[slot] = null; let s = parseInt(seedInput.value, 10); if (isNaN(s)) s = Array.from(seedInput.value).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); start(s, false); };
     $('btn-new').addEventListener('click', () => { if (game) return; const b = $('btn-new'); if (saves[slot] && !(armed && armed.el === b)) { arm(b, '覆蓋第' + SLOT_NAMES[slot] + '格？'); return; } disarm(); newGame(); });
-    window.addEventListener('keydown', (ev) => { if (game || ev.code !== 'Enter') return; ev.preventDefault(); if (saves[slot]) start(saves[slot].seed, true); else $('btn-new').click(); });   // 回車：選著的格有存檔就繼續，空的就落筆
+    window.addEventListener('keydown', (ev) => { if (game || ev.code !== 'Enter' || Xfer.isOpen()) return; ev.preventDefault(); if (saves[slot]) start(saves[slot].seed, true); else $('btn-new').click(); });   // 回車：選著的格有存檔就繼續，空的就落筆
     $('btn-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
+    $('btn-import').addEventListener('click', () => { if (game) return; disarm(); const n = slot; Xfer.openImport(n, !!saves[n], (s) => { saves[n] = s; renderSaves(); pick(n); $('new-hint').textContent = '讀進第' + SLOT_NAMES[n] + '格了，按那一格的「繼續」接著玩。'; }); });   // v0.9.3
     $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
     let rs = 0; try { rs = parseInt(localStorage.getItem(RESUME_KEY), 10); localStorage.removeItem(RESUME_KEY); } catch (e) { /* ignore */ }
     if (rs >= 1 && rs <= SAVE_SLOTS && saves[rs]) {   // 遊戲裡換了難度：直接接著玩那一格（v0.8.2；比網址上的 autostart 優先，重新載入時網址還在）

@@ -9,6 +9,7 @@
   const MORNING = 0.26;
   // 牆的耐久（v0.6.2，不顯示，只計算）：野牛撞一下扣 1。磚 4，撞到剩一半就成了「墟」；墟（村裡的殘垣也是）2；窗、門 2，剩一半時字變色
   const WALL_HP = { '磚': 4, '墟': 2, '窗': 2, '門': 2 };          // 開局、讀舊存檔時的時刻：大清早（天亮之後一點點）
+  const EX_BASE = 0x4E00, EX_OFF = 8192;   // 走過的地圖存成一串字（v0.9.3，見 packExplored）：字從「一」起，塊的座標加 EX_OFF 免得是負數
   const STOVE_CAP = 999, SHELF_SLOTS = 4;   // 灶與鼎的火最多存 999 息（v0.5.1，原 900）；灶的柴架四格
   const NET_DUR = { 1: 30, 2: 90, 3: 240 };   // 漁網的耐久：小中大各能取幾條魚（v0.4.12），取完就破、不再進魚，棉麻加固回滿
   const TIDE_WET = 0.7;          // 灘一天裡有七成時間在水下（退潮 0.12–0.42）；放在灘上的網魚來得慢，間隔除以這個數
@@ -248,6 +249,55 @@
       }
     }
     revealAll(px, py) { this.markSeen(px, py, G.HOME_R); }   // 塔上看得見整座本島（v0.7 島擴了，照 HOME_R）
+    // 存檔瘦身（v0.9.3 使用者定）：走過的地圖原本每塊寫 64 個十六進位字（加上鍵名約 76 字），走得多的存檔光這一項就上百萬字。
+    // 改寫成一串字：每塊先兩個字記位置——第一字 = EX_BASE + ((cx + EX_OFF) × 2 + 走滿了沒)，第二字 = EX_BASE + cy + EX_OFF；
+    // 走滿的塊就這兩個字。沒走滿的，十六列一列一列記（每字裝 15 位，一塊記完補齊到整字）：
+    //   00 這列沒看過、01 整列看過、10 一段連著的（起點 4 位、長度減一 4 位）、11 其他（16 位照抄）。
+    // 字都落在 U+4E00–U+CDFF（從「一」起），不碰代理對、引號、反斜線，JSON 與 localStorage 原樣存取。舊存檔的 explored 照舊讀得進來
+    packExplored() {
+      let out = '', acc = 0, n = 0;
+      const put = (v, bits) => { for (let j = 0; j < bits; j++) { if (v & (1 << j)) acc |= 1 << n; if (++n === 15) { out += String.fromCharCode(EX_BASE + acc); acc = 0; n = 0; } } };
+      for (const [k, b] of this.explored) {
+        let any = false, full = true; for (let i = 0; i < 32; i++) { if (b[i]) any = true; if (b[i] !== 255) full = false; }
+        if (!any) continue;
+        const [cx, cy] = U.unkey(k);
+        out += String.fromCharCode(EX_BASE + (cx + EX_OFF) * 2 + (full ? 1 : 0), EX_BASE + cy + EX_OFF);
+        if (full) continue;
+        for (let r = 0; r < 16; r++) {
+          const v = b[r * 2] | (b[r * 2 + 1] << 8);
+          if (v === 0) { put(0, 2); continue; }
+          if (v === 0xffff) { put(1, 2); continue; }
+          let st = 0; while (!((v >> st) & 1)) st++;
+          const run = v >> st;
+          if ((run & (run + 1)) === 0) { put(2, 2); put(st, 4); put(31 - Math.clz32(run), 4); }   // 31 − clz32 = 長度減一
+          else { put(3, 2); put(v, 16); }
+        }
+        if (n) { out += String.fromCharCode(EX_BASE + acc); acc = 0; n = 0; }
+      }
+      return out;
+    }
+    unpackExplored(str) {
+      const m = new Map(); let i = 0, acc = 0, n = 0;
+      const get = (bits) => { let v = 0; for (let j = 0; j < bits; j++) { if (!n) { acc = str.charCodeAt(i++) - EX_BASE; n = 15; } if (acc & 1) v |= 1 << j; acc >>= 1; n--; } return v; };
+      while (i + 1 < str.length) {
+        const a = str.charCodeAt(i) - EX_BASE, cy = str.charCodeAt(i + 1) - EX_BASE - EX_OFF, full = a & 1, cx = (a >> 1) - EX_OFF; i += 2;
+        const b = new Uint8Array(32);
+        if (full) b.fill(255);
+        else {
+          n = 0;
+          for (let r = 0; r < 16; r++) {
+            const tag = get(2); let v = 0;
+            if (tag === 1) v = 0xffff;
+            else if (tag === 2) { const st = get(4), len = get(4) + 1; v = ((1 << len) - 1) << st; }
+            else if (tag === 3) v = get(16);
+            b[r * 2] = v & 255; b[r * 2 + 1] = (v >> 8) & 255;
+          }
+          n = 0;   // 一塊記完補齊到整字，下一塊從新的一字起
+        }
+        m.set(U.key(cx, cy), b);
+      }
+      return m;
+    }
     seenCount() { let n = 0; for (const b of this.explored.values()) for (const v of b) { let x = v; while (x) { n += x & 1; x >>= 1; } } return n; }
     // 走的人多了，也便成了路
     trample(x, y) {
@@ -665,10 +715,10 @@
       const stoves = {}; for (const [k, v] of this.stoves) stoves[k] = U.r4(v);
       const bags = {}; for (const [k, v] of this.bags) bags[k] = v;
       const weirs = {}; for (const [k, v] of this.weirs) weirs[k] = U.r4(v);
-      const explored = {}; for (const [k, b] of this.explored) explored[k] = Array.from(b, v => v.toString(16).padStart(2, '0')).join('');
+      const ex = this.packExplored();   // v0.9.3：走過的地圖改寫成一串字（見 packExplored），不再寫 explored
       const seen = this.places.filter(p => p.seen).map(p => p.id);
       const wallHp = {}; for (const [k, v] of this.wallHp) wallHp[k] = v;
-      return { seed: this.seed, gen: G.GEN, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, explored, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      return { seed: this.seed, gen: G.GEN, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -739,8 +789,11 @@
       this.bags = new Map(Object.entries(s.bags || {}));
       this.purses = new Map(Object.entries(s.purses || {}));   // v0.8.27 荷包的期限（舊存檔的荷包沒有期限）
       this.weirs = new Map(Object.entries(s.weirs || {}).map(([k, v]) => [k, sh(v)]));
-      this.explored = new Map();
-      for (const [k, hex] of Object.entries(s.explored || {})) { const b = new Uint8Array(32); for (let i = 0; i < 32; i++) b[i] = parseInt(hex.substr(i * 2, 2), 16) || 0; this.explored.set(k, b); }
+      if (typeof s.ex === 'string') this.explored = this.unpackExplored(s.ex);   // v0.9.3 起的寫法
+      else {   // v0.9.2 以前：每塊 64 個十六進位字
+        this.explored = new Map();
+        for (const [k, hex] of Object.entries(s.explored || {})) { const b = new Uint8Array(32); for (let i = 0; i < 32; i++) b[i] = parseInt(hex.substr(i * 2, 2), 16) || 0; this.explored.set(k, b); }
+      }
       const seen = new Set(s.seen || []);
       for (const pl of this.places) pl.seen = seen.has(pl.id);
     }
