@@ -296,6 +296,23 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .panel button.ghost { background: transparent; color: var(--ink); }
 .panel button.ghost:hover { color: var(--paper); }
 #help-close { margin-top: 14px; }
+/* v0.9.8 生存之道的檢索與目錄：檢索框黏在面板頂上；目錄照三大段列出每一條的粗體字 */
+#help .helpfind { position: sticky; top: -28px; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -36px 8px; padding: 8px 36px; background: var(--paper); border-bottom: 1px solid rgba(28,26,23,.2); }
+#help-q { flex: 1; width: auto; margin: 0; font: 16px var(--ui); }
+#help-count { white-space: nowrap; }
+#help .helptoc { margin: 0 0 10px; font-size: 14px; line-height: 1.9; }
+#help .helptoc summary { cursor: pointer; font: 18px var(--font); color: var(--red-2); }
+#help .helptoc .tocsec { margin: 2px 0; }
+#help .helptoc a { color: var(--ink); text-decoration: none; margin-right: 10px; white-space: nowrap; border-bottom: 1px dotted rgba(28,26,23,.35); }
+#help .helptoc a:hover { color: var(--red); }
+#help .helptoc a.toch { color: var(--red-2); font-weight: bold; margin-right: 12px; }
+#help .helptoc a.off { opacity: .28; }
+#help .nohit { display: none; }
+#help.searching .cols { grid-template-columns: 1fr; }   /* 檢索時並成一欄，不留半邊空白 */
+#help .cols p, #help .cols li, #help .cols h3 { scroll-margin-top: 64px; }   /* 目錄跳過去別被檢索框蓋住 */
+#help .flash { animation: helpflash 1.8s ease-out; }
+@keyframes helpflash { 0% { background: rgba(212,175,55,.55); } 100% { background: transparent; } }
+::highlight(help-hit) { background-color: rgba(212,175,55,.6); }
 @media (max-width: 720px) { .panel .cols { grid-template-columns: 1fr; } .panel h1 { font-size: 52px; letter-spacing: .04em; gap: .1em; } #ink { display: none; } #keys { display: none; } }
 
 /* 全島地圖、見聞錄、讀碑 */
@@ -344,6 +361,10 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .diff-hint { margin: 2px 0 6px; font-size: 13px; color: var(--dim); letter-spacing: .05em; transition: color .2s; } .diff-hint.hard { color: #8a6a1f; }   /* v0.8.23 起始頁的暗示：一直看得到，選困難時亮一點 */
 #pause-diff-hint { color: #8a6a1f; font-size: 14px; margin: 4px 0; letter-spacing: .05em; }   /* 從沒換過難度的困難存檔要換難度時蹦出來 */
 #map .mapzoom { display: inline-block; min-width: 3em; text-align: center; font: 15px var(--font); color: var(--ink-2); }   /* v0.8.24 大地圖的放大倍數 */
+#map .mapnests { justify-content: flex-start; flex-wrap: wrap; gap: 4px 6px; max-width: 608px; } #map .mapnests button { margin: 0; padding: 4px 10px; } #map .mapnests kbd { font-size: 11px; opacity: .6; margin-right: 4px; } #map-guide.on, #map .mapnests button.on { outline: 2px solid var(--red); }   /* v0.9.8 主動指路 */
+#map .mapcv { position: relative; } #map .mapcv canvas { display: block; }
+#map .mapnote { position: absolute; left: 10px; top: 10px; right: 44px; padding: 6px 10px; border-left: 3px solid var(--red); background: rgba(247,239,224,.94); box-shadow: 0 1px 4px rgba(0,0,0,.12); font-size: 15px; line-height: 1.6; pointer-events: none; }   /* 指路寫在圖上，不把面板撐高 */
+#map.guide .maphelp { display: none; }
 #bigmap { touch-action: none; }
 
 /* v0.9.3 匯出／匯入存檔 */

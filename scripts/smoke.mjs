@@ -792,7 +792,11 @@ const result = await page.evaluate(async () => {
   ok('an empty chest comes back as a plain chest', g.count('櫃') === 2 && !p.bag.some(x => x.n === '櫃' && x.store));
   // 船：放在淺水，上船，渡深水，到海邊渡海（先離開泉邊，免得面前是地標）
   p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; g.closeRead();
-  face(1, 0); for (let dy = -1; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++) w.set(T().x + dx, T().y + dy, '水'); hold('孤帆'); g.pressPlace();
+  face(1, 0); for (let dy = -1; dy <= 2; dy++) for (let dx = 0; dx <= 2; dx++) w.set(T().x + dx, T().y + dy, '水');
+  g.ents.list = g.ents.list.filter(e => e.tame || !g.ents.cellsOf(e).some(([x, y]) => U.cheb(x, y, T().x + 1, T().y) <= 3));   // 先清掉要放船那一片的生靈（偶爾有隻蛛站在那裡）
+  { const td = g.ents.add('蟾', T().x, T().y); hold('孤帆'); g.msgText = ''; g.pressPlace(); const refused = !w.shipAt(T().x, T().y) && /先把牠趕開/.test(g.msgText); g.ents.remove(td);
+    ok('v0.9.8: a boat is not launched on top of a creature standing in the shallows (a toad here); a fish under it would not matter', refused, [w.get(T().x, T().y), g.msgText]); }
+  hold('孤帆'); g.pressPlace();
   ok('a 孤帆 placed facing east is one by two lying east–west, starting at the tile in front (v0.8.21)', w.get(T().x, T().y) === '舟' && w.get(T().x + 1, T().y) === '舟' && w.get(T().x + 1, T().y + 1) !== '舟' && w.shipAt(T().x, T().y).cells.length === 2 && w.shipAt(T().x + 1, T().y) === w.shipAt(T().x, T().y) && w.shipAt(T().x, T().y).kind === '孤帆' && w.shipAt(T().x, T().y).dir === 'h');
   p.cour = g.levelAt(31); const bdg = [g.paused, !!g.naming, g.stoveAt, g.purseAt, !!g.talking, w.get(T().x, T().y), g.canAct(), !!g.action, (g.ents.at(T().x, T().y) || {}).type]; g.pressGather(); await sleep(300); bdg.push(g.msgText, p.sailing);
   ok('boarded the ship: both tiles are water again and you stand on the tile you faced', p.sailing && w.get(p.x, p.y) === '水' && w.get(p.x + 1, p.y) === '水' && w.ships.size === 0 && p.ship && p.ship.kind === '孤帆' && g.onDeck(p.x, p.y) && g.onDeck(p.x + 1, p.y) && !g.onDeck(p.x + 1, p.y + 1) && g.shipCells().length === 2, bdg);
@@ -2047,9 +2051,9 @@ const result = await page.evaluate(async () => {
       g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); g.closeBossAsk(); g.load(sv); g.updateStats(0.05);
       const asked = !hidden('bossask'); g.bossNo();
       ok('v0.8.8: saved while the boss question is open, read back, 先不 still steps you out (the last tile outside is saved)', asked && sv.player.bossOut && p.x === z.x + 103, [asked, p.x - z.x]);
-      put(z.x + 99, z.y); p.inBoss = {}; p.bossOut = null; g.updateStats(0.05); g.bossNo(); g.updateStats(0.05);
+      put(z.x + 99, z.y); p.inBoss = {}; p.bossOut = null; p.bossDeclined = {}; g.updateStats(0.05); g.bossNo(); g.updateStats(0.05);
       ok('v0.8.8: an old save inside the ground: 先不 stops the asking until you walk out (no trap)', hidden('bossask') && p.inBoss['封豨'] === true && /不再問/.test(g.msgText), g.msgText);
-      p.inBoss = {}; p.sailing = false; p.ship = null; put(p0.x, p0.y); }
+      p.inBoss = {}; p.bossDeclined = {}; p.sailing = false; p.ship = null; put(p0.x, p0.y); }
     // v0.8.27 使用者定：不管死在哪裡，荷包一律落在原點附近的空地，不蓋掉那裡原有的荷包；重生後十八日內（不算死的那一天）沒取就沒了
     { const ships0 = new Set(w.ships.keys()), o = g.nearestTile(0, 0, (x, y) => w.walkable(x, y) && DB[w.get(x, y)].kind !== 'water' && !w.stele(x, y), 30), ok0 = U.key(o[0], o[1]), keepS = w.get(o[0], o[1]);
       let z = null; for (let k = 0.3; k < 0.98 && !z; k += 0.01) { const x = Math.round(k * G.WORLD_R), y = Math.round(0.37 * G.WORLD_R); if (w.get(x, y) === '淼' && !G.zoneAt(x, y, g.seed)) z = { x, y }; }
@@ -2130,7 +2134,7 @@ const result = await page.evaluate(async () => {
     // 進地界：取過就不提醒；沒取就提醒會錯過；斃了沒取的就打叉
     { const z = G.zones(g.seed).find(o => o.id === '封豨'); p.sailing = true; p.ship = World.newShip('孤帆'); put(z.x + 103, z.y); g.updateStats(0.05); put(z.x + 99, z.y); g.updateStats(0.05);
       const a1 = document.getElementById('bossask-text').textContent; g.bossNo();
-      p.jing = []; p.jingFor = null; put(z.x + 99, z.y); g.updateStats(0.05); const a2 = document.getElementById('bossask-text').textContent; g.bossNo();
+      p.jing = []; p.jingFor = null; p.bossDeclined = {}; put(z.x + 99, z.y); g.updateStats(0.05); const a2 = document.getElementById('bossask-text').textContent; g.bossNo(); p.bossDeclined = {};
       ok('v0.8.8: entering 桑林 with the scroll taken there is no warning; without it, the window asks 確定要進去 (v0.8.9: the bead turns to a question mark)', !/當真要闖/.test(a1) && /還沒向玄武取封豨卷/.test(a2) && /當真要闖/.test(a2) && /黑叉/.test(a2), a2.slice(-80));
       ok('v0.8.10: …and with only the 六成 shade slain, the window reminds you the 九成 one is untried', /九成的還沒試過/.test(a1), a1.slice(-80));
       put(z.x + 99, z.y); g.updateStats(0.05); g.bossYes(); g.bossYes(); const hh = E.list.find(o => o.type === '豨' && !o.shade); g.kill(hh);
@@ -2164,6 +2168,16 @@ const result = await page.evaluate(async () => {
     const ask = document.getElementById('bossask-text').textContent;
     ok('v0.8.7: sailing into 封豨\'s ground (桑林, radius 100) asks first — locked difficulty, the cost of giving up (認輸, v0.8.9), four tenths of courage on death (v0.8.13), the guard', !hidden('bossask') && /封豨/.test(ask) && /認輸/.test(ask) && /膽氣只減四成/.test(ask) && /獨力/.test(ask) && /白虎/.test(ask), ask);
     g.bossNo(); ok('v0.8.7: 先不 steps you back out', p.x === z.x + 103 && !p.fight && hidden('bossask'), [p.x, z.x]);
+    // v0.9.8 使用者定：一個遊戲日只問一次；要打，暫停面板按「叫陣」
+    { g.msgText = ''; put(z.x + 98, z.y); g.updateStats(0.05); const again = !hidden('bossask');
+      ok('v0.9.8: the same day, walking back in does not ask again — you are set back outside and told about 叫陣', !again && p.x === z.x + 103 && !p.fight && /說過「先不」/.test(g.msgText) && /叫陣/.test(g.msgText) && p.bossDeclined['封豨'] === g.day(), [again, p.x - z.x, g.msgText, p.bossDeclined]);
+      g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player;
+      ok('v0.9.8: …and the 先不 of today is saved', sv.bossDeclined && sv.bossDeclined['封豨'] === g.day(), sv.bossDeclined);
+      g.togglePause(); const cb = document.getElementById('pause-call'), shown = !cb.classList.contains('hidden') && /叫陣/.test(cb.textContent) && /封豨/.test(cb.textContent); cb.click();
+      ok('v0.9.8: the pause panel shows 叫陣（封豨）; pressing it closes the pause and takes back today\'s 先不', shown && !g.userPaused && !g.declinedToday('封豨') && /就會問你/.test(g.msgText), [shown, g.userPaused, p.bossDeclined]);
+      g.togglePause(); const gone = document.getElementById('pause-call').classList.contains('hidden'); g.togglePause();
+      p.bossDeclined = { '封豨': g.day() - 1 }; const yday = g.declinedToday('封豨'); p.bossDeclined = {};
+      ok('v0.9.8: …with nothing declined the button is gone; a 先不 from yesterday no longer counts', gone && !yday, [gone, yday]); }
     put(z.x + 98, z.y); g.updateStats(0.05); g.bossYes(); const h = hog();
     ok('v0.8.7: 進去 starts the fight; 封豨 stands in its den, a two-by-two body (v0.8.10: 2000 life, 2500 on normal)', !!p.fight && !!h && E.at(h.x + 1, h.y + 1) === h && E.at(h.x, h.y + 1) === h && E.at(h.x + 1, h.y) === h && h.hp === 2500 && G.DB['豨'].hp === 2000 && U.dist(h.x + 1, h.y + 1, z.x, z.y) < 6, h && [h.x, h.y, z.x, z.y]);
     g.changeDiff('easy'); ok('v0.8.7: in a boss fight the difficulty cannot change', g.inBossFight() && /換不了難度/.test(g.msgText) && g.diff === dk);
@@ -3500,6 +3514,57 @@ try {
     const b1 = await page.evaluate(() => { const g = XIEYI.game; return { slot: g.slot, seed: g.seed, diff: g.diff.key, DAY: XIEYI.DAY, day: g.day(), frac: g.dayT(), toast: document.getElementById('toasts').textContent, saved: JSON.parse(localStorage.getItem('xieyi.save.v5.4')).diff, resume: localStorage.getItem('xieyi.resume') }; });
     ok2('v0.8.2: the second click saves, reloads and goes straight back in — same slot and island, now easy with 420-s days', b1.slot === 4 && b1.seed === 31 && b1.diff === 'easy' && b1.DAY === 420 && b1.saved === 'easy' && b1.resume === null, b1);
     ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了簡單/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
+  // v0.9.8：腳程（四下無敵快五成）、蜃再多三成五、大地圖的主動指路、生存之道的檢索與目錄
+  { await page.goto(base + '?autostart=1&seed=7&slot=3', { waitUntil: 'load' }); await started();
+    const r = await page.evaluate(() => {
+      const g = XIEYI.game, p = g.player, w = g.world, E = g.ents, out = {}; g.userPaused = true; g.paused = true; w.fogP = 0; g.warnEnabled = false;
+      E.list = E.list.filter(e => e.type === '鷹' && e.tame);
+      const free = (x, y) => g.pass(x, y) && !E.at(x, y) && !w.shipAt(x, y), d = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => free(p.x + dx, p.y + dy));
+      const step = () => { const x0 = p.x, y0 = p.y; p.moveT = 0; const ok = g.tryStep(d[0], d[1]), o = { ok, dur: p.stepDur, walk: w.info(p.x, p.y).walk }; p.x = p.rx = x0; p.y = p.ry = y0; return o; };
+      const k = (o) => o.dur / (0.17 / (o.walk > 0 ? o.walk : 0.6) / g.ironSpeed());   // 跟原本的步子比
+      const a = step(); out.open = k(a);
+      const tx = p.x + d[0], ty = p.y + d[1], t0 = w.get(tx, ty), slow = Object.keys(G.DB).find(c => G.DB[c].walk > 0 && G.DB[c].walk < 0.7 && G.DB[c].kind !== 'water' && !G.DB[c].bog && !G.DB[c].stair && G.DB[c].kind !== 'object');
+      w.set(tx, ty, slow); const b = step(); out.slow = [slow, b.walk, k(b), b.ok]; w.set(tx, ty, t0);
+      const wolf = E.add('狼', p.x - d[0] * 3, p.y - d[1] * 3); out.wolf4 = k(step()); wolf.x = p.x - d[0] * 4; wolf.y = p.y - d[1] * 4; out.wolf5 = k(step()); E.remove(wolf);   // 照走到的那一格量：四格、五格
+      const gh = E.add('魄', p.x - d[0] * 2, p.y - d[1] * 2); out.ghost = k(step()); E.remove(gh);
+      const deer = E.add('鹿', p.x - d[0] * 2, p.y - d[1] * 2); out.deer = k(step()); E.remove(deer);
+      const ib = g.inBossLand; g.inBossLand = () => true; out.boss = k(step()); g.inBossLand = ib;
+      out.seaP = E.seaP;
+      // 主動指路
+      p.nestHints = { '封豨': 1 }; p.zones = Object.assign({}, p.zones, { '大風': 1 }); g.mapZoom = 2; g.toggleMap(); out.guideHidden = document.getElementById('map-nests').classList.contains('hidden');
+      g.toggleGuide(); const btns = [...document.querySelectorAll('#map-nestlist button')]; out.btns = btns.map(x => x.textContent);
+      btns.find(x => /桑林/.test(x.textContent)).click(); const z = g.bossZone('封豨'), v = g.renderer.mapView, note = document.getElementById('map-nestnote');
+      out.note = note.classList.contains('hidden') ? '' : note.textContent; out.focus = g.mapFocus; out.zoom = g.mapZoom; out.inView = z.x >= v.ox && z.x <= v.ox + v.N && z.y >= v.oy && z.y <= v.oy + v.N; out.dir = g.dirName(z.x - p.x, z.y - p.y);
+      g.toggleGuide(); out.off = document.getElementById('map-nests').classList.contains('hidden') && !g.mapFocus && note.classList.contains('hidden'); g.toggleMap();
+      // 生存之道
+      const H = XIEYI.Help, hp = document.getElementById('help'); hp.classList.remove('hidden');
+      const toc = [...document.querySelectorAll('#help-toc a')].map(x => x.textContent); out.toc = { n: toc.length, has: ['這是什麼', '活下去', '操作', '腳程', '灶', '共工'].every(t => toc.includes(t)) };
+      const n1 = H.find('灶 柴架'), vis = [...hp.querySelectorAll('.cols p, .cols li')].filter(e => !e.classList.contains('nohit')).map(e => e.textContent);
+      out.find = { n1, all: vis.every(t => t.includes('灶') && t.includes('柴架')), count: document.getElementById('help-count').textContent, one: hp.classList.contains('searching'), hl: window.CSS && CSS.highlights && CSS.highlights.get('help-hit') ? CSS.highlights.get('help-hit').size : -1 };
+      const n0 = H.find('紙飛機九十九'); out.none = { n0, h3: [...hp.querySelectorAll('.cols h3')].every(h => h.classList.contains('nohit')), count: document.getElementById('help-count').textContent };
+      I18N.set('hans'); const hs = H.find('鱼'), ht = H.find('魚'); I18N.set('hant'); out.hans = [hs, ht];
+      H.find('紙飛機九十九'); const first = hp.querySelector('.cols li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };
+      const q = document.getElementById('help-q'); q.value = '船'; H.find('船'); q.focus(); q.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm', bubbles: true }));
+      out.keyM = document.getElementById('map').classList.contains('hidden');
+      q.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); out.esc1 = q.value === '' && !hp.classList.contains('hidden');
+      q.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); out.esc2 = hp.classList.contains('hidden');
+      g.save = () => true; return out;
+    });
+    ok2('v0.9.8: with no foe about and outside the unbeaten bosses\' grounds you walk half again as fast (the step takes two thirds as long)', Math.abs(r.open - 1 / 1.5) < 1e-6, r.open);
+    ok2('v0.9.8: …on slow ground too (stone, wood, sand) — the same ×1.5 on top', r.slow[3] && r.slow[1] < 0.7 && Math.abs(r.slow[2] - 1 / 1.5) < 1e-6, r.slow);
+    ok2('v0.9.8: a wolf four tiles off takes it away; at five it does not', Math.abs(r.wolf4 - 1) < 1e-6 && Math.abs(r.wolf5 - 1 / 1.5) < 1e-6, [r.wolf4, r.wolf5]);
+    ok2('v0.9.8: a 魄 near counts as a foe; a deer does not; inside an unbeaten boss\'s ground there is no quick step', Math.abs(r.ghost - 1) < 1e-6 && Math.abs(r.deer - 1 / 1.5) < 1e-6 && Math.abs(r.boss - 1) < 1e-6, [r.ghost, r.deer, r.boss]);
+    ok2('v0.9.8: 蜃 rise 35% more often than v0.9.5 (1.15 × 1.35 / 160 a try, about one in 103)', Math.abs(r.seaP - 1.15 * 1.35 / 160) < 1e-12, r.seaP);
+    ok2('v0.9.8: the big map has 指路: the nests heard of or visited are listed (桑林 heard, 青丘 visited); none until you press it', r.guideHidden && r.btns.some(t => /桑林/.test(t)) && r.btns.some(t => /青丘/.test(t)) && r.btns.length === 2, r.btns);
+    ok2('v0.9.8: …clicking one writes on the map whose nest it is and how far which way, zooms back to the whole map with it in view', /桑林：封豨的巢穴/.test(r.note) && r.note.includes('往' + r.dir) && /約 \d+ 格/.test(r.note) && r.focus === '封豨' && r.zoom === 0 && r.inView, r);
+    ok2('v0.9.8: …pressing 指路 again folds it away', r.off, r.off);
+    ok2('v0.9.8: 生存之道 has a table of contents — the three parts and every entry\'s bold title (腳程, 灶, 共工…)', r.toc.n >= 60 && r.toc.has, r.toc);
+    ok2('v0.9.8: …search keeps only the entries with every word (灶 柴架), in one column, the words highlighted', r.find.n1 >= 1 && r.find.all && /找到 \d+ 條/.test(r.find.count) && r.find.one && r.find.hl !== 0, r.find);
+    ok2('v0.9.8: …nothing found says so and hides every part', r.none.n0 === 0 && r.none.h3 && /沒找到/.test(r.none.count), r.none);
+    ok2('v0.9.8: …simplified or traditional, the same hits (鱼 = 魚)', r.hans[0] > 0 && r.hans[0] === r.hans[1], r.hans);
+    ok2('v0.9.8: …a contents link to an entry hidden by the search clears the search and flashes it', r.go.cleared && r.go.flash, r.go);
+    ok2('v0.9.8: …typing in the box does not reach the game (M does not open the map); Esc clears, Esc again closes', r.keyM && r.esc1 && r.esc2, [r.keyM, r.esc1, r.esc2]);
+  }
   // v0.8.26：生成版本；v0.9.5 起新開的島是第四版（1600×1600 的紙）——沒寫 gen 或第一到第三版的舊存檔讀進來一律搬到第四版：本島照舊；外面蓋的、櫃裡的收成一包擱在出生點附近；停在外面的船進船艙；點亮過的傳送點要重新點、不再給膽氣
   { await page.goto(base + '?autostart=1&seed=31&slot=5', { waitUntil: 'load' }); await started();
     const a = await page.evaluate(() => {
@@ -3507,7 +3572,8 @@ try {
       g.world.set(hb[0], hb[1], '磚'); g.save();   // 本島上砌一塊磚
       const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))), gen0 = sv.world.gen, W = sv.world, P = sv.player;
       delete W.gen;   // 當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
-      W.diff['600,600'] = '灶'; W.diff['600,601'] = '櫃'; W.chests = Object.assign(W.chests || {}, { '600,601': [{ n: '木', c: 5 }] });
+      W.diff['600,600'] = '灶'; W.diff['600,601'] = '櫃'; W.diff['600,602'] = '鼎'; W.diff['600,603'] = '灶'; W.shelves = Object.assign(W.shelves || {}, { '600,602': [['木', 9]], '600,603': [['木', 7], ['精煤', 1]] });   // v0.9.8：一個鼎、一個灶的柴架上有柴
+      W.chests = Object.assign(W.chests || {}, { '600,601': [{ n: '木', c: 5 }] });
       W.ships = Object.assign(W.ships || {}, { '610,610': { kind: '孤帆', hp: 80, skulls: [], repairs: 1, dir: 'v', cells: [[610, 610], [610, 611]] } }); W.diff['610,610'] = W.diff['610,611'] = '舟';
       P.gates = Object.assign(P.gates || {}, { 'z:修蛇': { x: 1000, y: 0, name: '扶桑' }, 'i:2,1': { x: 640, y: 300, name: '建木' }, 'n:n90': { x: 500, y: 100, name: '建木' }, 'n:n91': { x: -400, y: 300, name: '建木' } });   // 第一、二版的地界外島樹沒給過膽氣，第三版的傳送點網（n:）給過
       W.nets = Object.assign(W.nets || {}, { '620,620': [2, 620, 620, 1, W.time - 90, '淼淼淼淼', 10, 2] });   // 外面下著一張中漁網：網裡一條、九十息前收過（每三十息一條），耐久剩十、加固過兩回
@@ -3528,6 +3594,7 @@ try {
         gates: Object.keys(p.gates || {}).filter(k => !/^n:/.test(k)).length, credit: p.gateCredit, fight: !!p.fight, toast: document.getElementById('toasts').textContent };
       { const all = [...w.bags.values()].flat(), net = all.find(s => s.n === '中漁網'), h = G.gateNet(31).list.find(o => o.home); let near = false; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if ((dx || dy) && w.diff.has((h.x + dx) + ',' + (h.y + dy))) near = true;
         const eagle = g.ents.list.find(e => e.type === '鷹' && e.tame);
+        r.rack = all.filter(s => s.store).map(s => s.n + ':' + s.store.map(x => x.n + x.c).join('+')).sort().join(',');
         r.extra = { fish: all.filter(s => s.n === '魚').reduce((a, s) => a + s.c, 0), net: net ? [net.dur, net.rf] : null, bow: all.some(s => s.n === '青冥落羽') && !all.some(s => s.n === '彤弓素矰'), chest: (w.chests.get(a.hc) || []).map(s => s.n + '×' + s.c).join(), tree: { at: [h.x, h.y], near, tile: w.get(h.x, h.y), nat: G.natTile(h.x, h.y, 31) }, eagle: eagle ? Math.max(Math.abs(eagle.x - p.x), Math.abs(eagle.y - p.y)) : null }; }
       { const texts = [], c = document.getElementById('bigmap'), ctx = c.getContext('2d'), f = ctx.fillText; ctx.fillText = function (t, ...a) { texts.push(String(t)); return f.call(this, t, ...a); }; g.renderer.drawBigMap(g, c); ctx.fillText = f;
         const z1 = g.bossZone('封豨'), z2 = g.bossZone('大風'); r.marks = { heard: texts.includes(z1.name + '？'), visited: texts.includes(z2.name), at: [z1.x, z2.y], R: G.WORLD_R };
@@ -3537,7 +3604,8 @@ try {
     }, a);
     ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper) is moved onto the fourth generation\'s 1600 paper — and saves so', b.slot === 5 && b.gen === 4 && b.R === 800 && b.saved === 4 && b.seen === a.t, b);
     ok2('v0.9.5: …the home island is untouched (the brick you laid is still there); what stood outside is gone from the land', b.home === '磚' && b.out.every(t => t !== '灶' && t !== '櫃' && t !== '舟') && !b.ships, [b.home, b.out]);
-    ok2('v0.9.5: …the stove and the chest outside, with what was in it (and the net and the bag left out, v0.9.6), come back as one sack near where you were born', b.sack === '中漁網×1,木×5,櫃×1,灶×1,青冥落羽×1,魚×4' && b.near !== null && b.near <= 60, [b.sack, b.near]);
+    ok2('v0.9.5: …the stove and the chest outside, with what was in it (and the net and the bag left out, v0.9.6), come back as one sack near where you were born', b.sack === ['中漁網×1', '木×5', '櫃×1', '灶×1', '灶×1', '鼎×1', '青冥落羽×1', '魚×4'].sort().join(',') && b.near !== null && b.near <= 60, [b.sack, b.near]);
+    ok2('v0.9.8: …a 灶 and a 鼎 with fuel on their racks come back carrying it, each in a slot of its own (not merged with the bare 灶, the fuel not loose)', b.rack === '灶:木7+精煤1,鼎:木9', b.rack);
     ok2('v0.9.6: …a net left out comes back the way taking it would: the fish caught since (1 + 3), its wear (10) and its two mends', b.extra.fish === 4 && b.extra.net && b.extra.net[0] === 10 && b.extra.net[1] === 2, b.extra);
     ok2('v0.9.6: …old names are renamed in the sack (彤弓素矰 → 青冥落羽) and in chests at home (橋 → 棧; the chest pass had slipped into a comment in v0.8.31)', b.extra.bow && b.extra.chest === '棧×2', b.extra);
     ok2('v0.9.6: …a tame eagle far out on the old paper comes home with you', b.extra.eagle !== null && b.extra.eagle <= 9, b.extra.eagle);
