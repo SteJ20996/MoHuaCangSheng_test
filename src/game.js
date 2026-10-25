@@ -2473,7 +2473,7 @@
       return true;
     }
     walkFast() {   // v0.9.8：走路快五成——不在船上水裡、不在還沒斃的大魔王地界裡、方圓四格裡沒有敵對生靈（魄也算）
-      const p = this.player, en = this.ents; if (p.sailing || p.swimming || this.inBossLand(p.x, p.y)) return false;
+      const p = this.player, en = this.ents; if (p.sailing || p.swimming || DB[this.world.get(p.x, p.y)].kind === 'water' || this.inBossLand(p.x, p.y)) return false;   // 撐竹筏過水也不算（v0.9.9 自查）
       for (const o of en.list) if (o.hp > 0 && (o.type === '魄' || en.isHostile(o)) && Math.min(...en.cellsOf(o).map(([cx, cy]) => U.cheb(cx, cy, p.x, p.y))) <= WALK_SAFE_R) return false;
       return true;
     }
@@ -3333,7 +3333,7 @@
       p.ship = { kind: rec.kind, hp: rec.hp, skulls: this.shipSkulls(rec), repairs: rec.repairs || 0, fid: rec.fid, dir: World.shipDir(rec), x0: Math.min(...xs), y0: Math.min(...ys), t: rec.t };
       p.fromX = p.x; p.fromY = p.y; p.x = on[0]; p.y = on[1]; p.moveT = 0.2; p.stepDur = 0.2; p.sailing = true; p.shipMove = false;
       if (p.swimming) { p.swimming = false; p.swimT = 0; p.deploy = null; }   // 游到停著的船邊爬上去
-      this.toast('上了' + rec.kind, this.shipText(p.ship) + '。WASD 在船上走，1 左、2 上、3 下、4 右開船；走上岸就下船，船停在原地。深水亦可渡，海上有外島' + (G.GEN >= 2 ? '、孤嶼' : '') + '可登，開出這張紙的邊便渡海而去。海上有蜃。');
+      this.toast('上了' + rec.kind, this.shipText(p.ship) + '。WASD 在船上走，1 左、2 上、3 下、4 右開船；走上岸就下船，船停在原地。深水亦可渡，海上有' + (G.GEN >= 3 ? '大陸與島' : '外島') + (G.GEN >= 2 ? '、孤嶼' : '') + '可登，開出這張紙的邊便渡海而去。海上有蜃。');
     }
     crossSea() {
       const p = this.player; p.crossed = true; this.paused = true;
@@ -3466,7 +3466,7 @@
       rows.sort((a, b) => (a.key === 'home' ? -1 : 0) - (b.key === 'home' ? -1 : 0) || (b.zone ? 1 : 0) - (a.zone ? 1 : 0) || a.d - b.d);
       const block = this.gateBlock();
       $('tele-note').textContent = block || '寫一個到過的地名，紙一摺就到了那裡：符紙一張、力 ' + GATE_COST.sta + '、飽 ' + GATE_COST.food + '（囊裡符紙 ' + num(this.count('符紙')) + ' 張）。';
-      $('tele-list').innerHTML = rows.length ? rows.map(r => '<button data-k="' + r.key + '"' + (block || r.shut ? ' disabled' : '') + '><span class="ch">' + r.label + '</span> <small>' + (r.shut || '約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' 格') + '</small></button>').join('') : '<span class="shelfslot empty">還沒有別的傳送點：第一次踏上一處地界或外島，島心附近就會立起一棵。</span>';
+      $('tele-list').innerHTML = rows.length ? rows.map(r => '<button data-k="' + r.key + '"' + (block || r.shut ? ' disabled' : '') + '><span class="ch">' + r.label + '</span> <small>' + (r.shut || '約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' 格') + '</small></button>').join('') : '<span class="shelfslot empty">還沒有別的傳送點：傳送點一開始就立在各處，走到三格內就點亮。</span>';
       $('tele-list').querySelectorAll('button[data-k]').forEach(b => b.addEventListener('click', () => this.teleTo(b.dataset.k)));
       this.teleOpen = true; $('tele').classList.remove('hidden'); this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
     }
@@ -3553,7 +3553,7 @@
       }
       if (!first) { this.buildBag(); return; }
       this.stats.read++; p.san = Math.min(100, p.san + this.sanUp(10)); this.addCourage(10);
-      if (pl.effect === 'reveal') { w.revealAll(pl.x, pl.y); this.toast('看見整張紙', '島上的一切都畫到地圖上了。按 M 看。'); }
+      if (pl.effect === 'reveal') { w.revealAll(pl.x, pl.y); this.toast('看見整座本島', '本島的一切都畫到地圖上了。按 M 看。'); }
       else if (pl.effect === 'bricks') { const a1 = this.giveNear('磚', 6), a2 = this.giveNear('石子', 3); this.toast('錯字砌的磚', '磚 ×6、石子 ×3。' + (a1 || a2 ? '囊滿了，放不下的用小囊包著擱在' + (a1 || a2).where + '。' : '')); }
       else if (pl.effect === 'end') {
         const n = w.places.filter(x => p.places[x.id] === 2).length;
@@ -3612,7 +3612,7 @@
     askTiger() {         // 白虎（v0.8.5）：拿虎符求教，教你抗震（震的傷害少四分之一）；v0.8.22 起先問一聲，魂環的虎魄上多一顆十字星
       const p = this.player;
       if (p.bai) { this.message('白虎：「去吧。地動的時候，站穩。」'); return; }
-      if (!this.has('虎符')) { this.toast('白虎', '「拿虎符來。」斃鑿齒得鑿齒殘體，九塊加鐵三、鎢鋼一，在火旺的鼎裡鑄成虎符' + (this.has('鑿齒殘體') ? '（囊裡有鑿齒殘體 ' + this.count('鑿齒殘體') + ' 塊）' : '（鑿齒在西邊的外島上）') + '。', 9000); SFX.fail(); return; }
+      if (!this.has('虎符')) { this.toast('白虎', '「拿虎符來。」斃鑿齒得鑿齒殘體，九塊加鐵三、鎢鋼一，在火旺的鼎裡鑄成虎符' + (this.has('鑿齒殘體') ? '（囊裡有鑿齒殘體 ' + this.count('鑿齒殘體') + ' 塊）' : '（鑿齒在西邊的陸上，本島以西一百九十格外）') + '。', 9000); SFX.fail(); return; }
       this.learnAsk('bai', () => {
         if (p.bai || !this.has('虎符')) return;
         this.removeItem('虎符', 1);
@@ -4365,7 +4365,7 @@
       this.ents.list = this.ents.list.filter(e => !((e.type === '魚' || e.type === '蜃') && DB[W.get(e.x, e.y)].kind !== 'water'));
       if (!sp.isleNews) {         // 舊存檔第一次讀進 v0.7：說一聲島長大了、海上多了許多島
         p.isleNews = true;
-        this.toast('島長大了', '這座島往外長了一圈新地（原本的地一格沒動），四面海上也浮出了 ' + G.isles(this.seed).length + ' 座外島：漠島、火島、川島、雪島、青島；紙的四方另有龍淵、洞庭、虎嶺、桑林、丹穴、青丘、玄洲與西北的不周山。膽氣八重造船，就能去看看。' + (W.movedShips ? '你的船停的地方長成了陸地，已挪到最近的海上。' : ''), 12000);
+        this.toast('島長大了', '這座島往外長了一圈新地（原本的地一格沒動），四面海上也浮出了' + (G.GEN >= 3 ? '大陸與島（大漠、火山、川原、雪原、青野幾種地域）' : ' ' + G.isles(this.seed).length + ' 座外島：漠島、火島、川島、雪島、青島') + '；紙的四方另有龍淵、洞庭、虎嶺、桑林、丹穴、青丘、玄洲與西北的不周山。膽氣八重造船，就能去看看。' + (W.movedShips ? '你的船停的地方長成了陸地，已挪到最近的海上。' : ''), 12000);
       } else if (!sp.zoneNews) {  // 舊存檔第一次讀進 v0.8.4：紙的四方種了地界
         this.toast('紙的四方', '四方有了去處：東邊龍淵、洞庭，西邊虎嶺、桑林，南邊丹穴、青丘，北邊玄洲，西北一座不周山。原本的地一格沒動，只在海上多了幾座島。' + (W.movedShips ? '你的船停的地方長成了陸地，已挪到最近的海上。' : ''), 12000);
       } else if (W.movedShips) this.toast('船挪了位置', '船停的地方長成了陸地，已挪到最近的海上。', 8000);
@@ -4470,6 +4470,7 @@
       q.addEventListener('input', () => this.find(q.value));
       q.addEventListener('keydown', (ev) => {   // 打字歸檢索框，不讓遊戲的按鍵（H、M、Enter 開局……）接到
         ev.stopPropagation();
+        if (ev.isComposing || ev.keyCode === 229) return;   // 注音、拼音還在選字：Enter 是確定選字、Esc 是取消選字，不是跳過去或清空（v0.9.9 自查）
         if (ev.key === 'Escape') { ev.preventDefault(); if (q.value) { q.value = ''; this.find(''); } else { q.blur(); box.classList.add('hidden'); } }
         else if (ev.key === 'Enter') { ev.preventDefault(); const r = this.items.find(x => !x.el.classList.contains('nohit')); if (r && q.value.trim()) this.go(r.id); }
       });
@@ -4620,8 +4621,10 @@
       window.XIEYI = { game, Game, Xfer, Help, get DAY() { return DAY; }, DIFF };
       $('start').classList.add('hidden');
       game.paused = false; if (game.player.dead) game.showDead();
-      game.toast('山海有形', '取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看法子。', 7000);
-      setTimeout(() => { if (game) game.toast('聽說島上有一座塔', '從塔上能看見整張紙。黃昏時跟著鳥走。', 8000); }, 5000);
+      if (!useSave) {   // 開場的兩句只在新開的局說（v0.9.9 自查：從前讀檔接著玩也說，第十五日還在講第幾夜起有魄）
+        game.toast('山海有形', '取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看生存之道。', 7000);
+        setTimeout(() => { if (game) game.toast('聽說島上有一座塔', '從塔上能看見整座本島。黃昏時跟著鳥走。', 8000); }, 5000);
+      }
       window.addEventListener('beforeunload', () => game.save());
       document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
     };
@@ -4655,12 +4658,12 @@
     $('btn-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
     $('btn-import').addEventListener('click', () => { if (game) return; disarm(); const n = slot; Xfer.openImport(n, !!saves[n], (s) => { saves[n] = s; renderSaves(); pick(n); $('new-hint').textContent = '讀進第' + SLOT_NAMES[n] + '格了，按那一格的「繼續」接著玩。'; }); });   // v0.9.3
     $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
-    Help.init(); Help.find('');   // 生存之道的目錄與檢索（v0.9.8）
     let rs = 0; try { rs = parseInt(localStorage.getItem(RESUME_KEY), 10); localStorage.removeItem(RESUME_KEY); } catch (e) { /* ignore */ }
     if (rs >= 1 && rs <= SAVE_SLOTS && saves[rs]) {   // 遊戲裡換了難度：直接接著玩那一格（v0.8.2；比網址上的 autostart 優先，重新載入時網址還在）
       const from = saves[rs].diffFrom; pick(rs); start(saves[rs].seed, true);
       if (game && from && DIFF[from]) game.toast('難度換成了' + game.diff.name, '從' + DIFF[from].name + '換過來：第幾日、幾時都照舊；一日 ' + game.diff.day + ' 息。', 8000);
     } else if (q.get('autostart')) { Game.clearSave(slot); saves[slot] = null; start(parseInt(q.get('seed') || '42', 10), false); }
   }
+  Help.init(); Help.find('');   // 生存之道的目錄與檢索（v0.9.8）。v0.9.9 自查：在這裡（載入 game.js 時）建，趕在 i18n.js 把頁面轉成簡體之前——在 boot() 裡建會讀到轉過的字，切回繁體時一半目錄還是簡體
   window.addEventListener('DOMContentLoaded', boot);
 })();

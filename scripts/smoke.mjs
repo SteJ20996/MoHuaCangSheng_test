@@ -444,7 +444,7 @@ const result = await page.evaluate(async () => {
   ok('eating a pill raises max hp by 3 (first fifty)', p.hpMax === 103 && p.pillsEaten === 1, p.hpMax);
   p.pillsEaten = 50; p.hpMax = 250; g.addItem('丹', 2); hold('丹'); g.useItem(); const after51 = p.hpMax; hold('丹'); g.useItem();
   ok('from the fifty-first pill each adds half a point, not rounded (250.5, 251)', after51 === 250.5 && p.hpMax === 251 && p.pillsEaten === 52, [after51, p.hpMax]);
-  p.hp = p.hpMax; await sleep(60);
+  p.hp = p.hpMax; await until(() => document.getElementById('hplabel').textContent.indexOf('251') >= 0, 2000);   // 等 HUD 畫過一輪（機器忙時六十毫秒不夠，v0.9.9）
   ok('hp bar and label follow the raised maximum', document.getElementById('hplabel').textContent.indexOf('251') >= 0, document.getElementById('hplabel').textContent);
   face(1, 0); p.cour = g.levelAt(16); g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('布甲', 1); g.addItem('布帽', 1); g.addItem('鎢鋼靴', 1); for (const n of ['內襯', '布褲', '布甲', '布帽', '鎢鋼靴']) { hold(n); g.pressPlace(); }
   face(1, 0); w.set(T().x, T().y, '草'); const rt = g.ents.add('虎', T().x, T().y, { moveT: 99, calm: 99 }); hold('石劍'); p.atkT = 0; g.pressGather();
@@ -3529,13 +3529,18 @@ try {
       const gh = E.add('魄', p.x - d[0] * 2, p.y - d[1] * 2); out.ghost = k(step()); E.remove(gh);
       const deer = E.add('鹿', p.x - d[0] * 2, p.y - d[1] * 2); out.deer = k(step()); E.remove(deer);
       const ib = g.inBossLand; g.inBossLand = () => true; out.boss = k(step()); g.inBossLand = ib;
+      { const t1 = w.get(p.x, p.y); w.set(p.x, p.y, '水'); out.raft = g.walkFast(); w.set(p.x, p.y, t1); }   // 撐竹筏過水（v0.9.9）
       out.seaP = E.seaP;
       // 主動指路
       p.nestHints = { '封豨': 1 }; p.zones = Object.assign({}, p.zones, { '大風': 1 }); g.mapZoom = 2; g.toggleMap(); out.guideHidden = document.getElementById('map-nests').classList.contains('hidden');
       g.toggleGuide(); const btns = [...document.querySelectorAll('#map-nestlist button')]; out.btns = btns.map(x => x.textContent);
       btns.find(x => /桑林/.test(x.textContent)).click(); const z = g.bossZone('封豨'), v = g.renderer.mapView, note = document.getElementById('map-nestnote');
       out.note = note.classList.contains('hidden') ? '' : note.textContent; out.focus = g.mapFocus; out.zoom = g.mapZoom; out.inView = z.x >= v.ox && z.x <= v.ox + v.N && z.y >= v.oy && z.y <= v.oy + v.N; out.dir = g.dirName(z.x - p.x, z.y - p.y);
-      g.toggleGuide(); out.off = document.getElementById('map-nests').classList.contains('hidden') && !g.mapFocus && note.classList.contains('hidden'); g.toggleMap();
+      g.toggleGuide(); out.off = document.getElementById('map-nests').classList.contains('hidden') && !g.mapFocus && note.classList.contains('hidden');
+      { const keep = p.nestHints; p.nestHints = Object.fromEntries(G.zones(g.seed).map(z => [z.id, 1])); g.toggleGuide(); const pane = document.querySelector('#map .panel'), bs = [...document.querySelectorAll('#map-nestlist button')];
+        out.fit = { n: bs.length, over: pane.scrollHeight - pane.clientHeight, bottom: Math.round(Math.max(...bs.map(b => b.getBoundingClientRect().bottom))), H: innerHeight, rows: new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size };
+        g.toggleGuide(); p.nestHints = keep; }
+      g.toggleMap();
       // 生存之道
       const H = XIEYI.Help, hp = document.getElementById('help'); hp.classList.remove('hidden');
       const toc = [...document.querySelectorAll('#help-toc a')].map(x => x.textContent); out.toc = { n: toc.length, has: ['這是什麼', '活下去', '操作', '腳程', '灶', '共工'].every(t => toc.includes(t)) };
@@ -3546,6 +3551,7 @@ try {
       H.find('紙飛機九十九'); const first = hp.querySelector('.cols li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };
       const q = document.getElementById('help-q'); q.value = '船'; H.find('船'); q.focus(); q.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm', bubbles: true }));
       out.keyM = document.getElementById('map').classList.contains('hidden');
+      q.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, isComposing: true })); out.ime = q.value === '船' && !hp.classList.contains('hidden');   // 注音、拼音選字時的 Esc 不清空（v0.9.9）
       q.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); out.esc1 = q.value === '' && !hp.classList.contains('hidden');
       q.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true })); out.esc2 = hp.classList.contains('hidden');
       g.save = () => true; return out;
@@ -3558,6 +3564,9 @@ try {
     ok2('v0.9.8: the big map has 指路: the nests heard of or visited are listed (桑林 heard, 青丘 visited); none until you press it', r.guideHidden && r.btns.some(t => /桑林/.test(t)) && r.btns.some(t => /青丘/.test(t)) && r.btns.length === 2, r.btns);
     ok2('v0.9.8: …clicking one writes on the map whose nest it is and how far which way, zooms back to the whole map with it in view', /桑林：封豨的巢穴/.test(r.note) && r.note.includes('往' + r.dir) && /約 \d+ 格/.test(r.note) && r.focus === '封豨' && r.zoom === 0 && r.inView, r);
     ok2('v0.9.8: …pressing 指路 again folds it away', r.off, r.off);
+    ok2('v0.9.9: with all eight nests listed the map panel still fits a 1280×720 window — every nest button on screen, nothing to scroll', r.fit.n === 8 && r.fit.over <= 1 && r.fit.bottom <= r.fit.H, r.fit);
+    ok2('v0.9.9: crossing water on a bamboo raft is not quick walking', r.raft === false, r.raft);
+    ok2('v0.9.9: while an input method is still composing, Esc in the search box does not wipe the query', r.ime, r.ime);
     ok2('v0.9.8: 生存之道 has a table of contents — the three parts and every entry\'s bold title (腳程, 灶, 共工…)', r.toc.n >= 60 && r.toc.has, r.toc);
     ok2('v0.9.8: …search keeps only the entries with every word (灶 柴架), in one column, the words highlighted', r.find.n1 >= 1 && r.find.all && /找到 \d+ 條/.test(r.find.count) && r.find.one && r.find.hl !== 0, r.find);
     ok2('v0.9.8: …nothing found says so and hides every part', r.none.n0 === 0 && r.none.h3 && /沒找到/.test(r.none.count), r.none);
@@ -3687,7 +3696,10 @@ try {
   await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
   const hz2 = await page.evaluate(() => ({ sub: document.querySelector('#start .sub').textContent, lang: document.documentElement.lang, cards: document.getElementById('saves').textContent }));
   ok2('reloading keeps 简体, the save cards included', hz2.sub === '字里行间 · 一纸之岛' && hz2.lang === 'zh-CN' && /岛 #|空/.test(hz2.cards) && !/島 #/.test(hz2.cards), hz2);
+  const tocH = await page.evaluate(() => [...document.querySelectorAll('#help-toc a')].map(a => a.textContent));
   await page.click('[data-lang="hant"]'); await page.waitForTimeout(80);
+  const tocT = await page.evaluate(() => [...document.querySelectorAll('#help-toc a')].map(a => a.textContent));
+  ok2('v0.9.9: the 生存之道 contents follow the language — loaded in 简体 it reads 这是什么 (not 什幺); back to 繁體 every link is traditional again', tocH[0] === '这是什么' && tocT[0] === '這是什麼' && tocT.length === tocH.length && tocT.every(t => !/[这么经数龙鸟鱼说读条传门觉压剑盐]/.test(t)), [tocH.slice(0, 3), tocT.filter(t => /[这么经数龙鸟鱼说读条传门觉压剑盐]/.test(t))]);
   ok2('繁體 turns it back', await page.$eval('#start .sub', e => e.textContent) === '字裡行間 · 一紙之島' && await page.evaluate(() => localStorage.getItem('xieyi.lang')) === 'hant');
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;

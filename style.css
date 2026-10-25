@@ -319,7 +319,7 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .panel.mapwrap { width: auto; padding: 20px 24px; }
 .maphead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
 .maphead h2 { margin: 0; }
-#bigmap { display: block; width: min(608px, calc(100vw - 100px), calc(100vh - 170px)); height: auto; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); }
+#bigmap { display: block; width: min(608px, calc(100vw - 100px), calc(100vh - var(--map-chrome, 235px))); height: auto; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); }
 #journal-body { max-height: calc(100vh - 220px); overflow: auto; }
 #journal-body ul { padding-left: 1em; }
 #journal-body li { margin: 6px 0; }
@@ -361,7 +361,7 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .diff-hint { margin: 2px 0 6px; font-size: 13px; color: var(--dim); letter-spacing: .05em; transition: color .2s; } .diff-hint.hard { color: #8a6a1f; }   /* v0.8.23 起始頁的暗示：一直看得到，選困難時亮一點 */
 #pause-diff-hint { color: #8a6a1f; font-size: 14px; margin: 4px 0; letter-spacing: .05em; }   /* 從沒換過難度的困難存檔要換難度時蹦出來 */
 #map .mapzoom { display: inline-block; min-width: 3em; text-align: center; font: 15px var(--font); color: var(--ink-2); }   /* v0.8.24 大地圖的放大倍數 */
-#map .mapnests { justify-content: flex-start; flex-wrap: wrap; gap: 4px 6px; max-width: 608px; } #map .mapnests button { margin: 0; padding: 4px 10px; } #map .mapnests kbd { font-size: 11px; opacity: .6; margin-right: 4px; } #map-guide.on, #map .mapnests button.on { outline: 2px solid var(--red); }   /* v0.9.8 主動指路 */
+#map .mapnests { justify-content: flex-start; flex-wrap: wrap; gap: 4px 6px; max-width: 608px; } #map .mapnests button { margin: 0; padding: 2px 8px; font-size: 15px; border-width: 1px; }   /* v0.9.9：小一號，八處排得進一行 */ #map.guide { --map-chrome: 250px; }   /* 開著指路，圖讓出那一行（v0.9.9 自查：720、768 高的螢幕原本看不到） */ #map .mapnests kbd { font-size: 11px; opacity: .6; margin-right: 4px; } #map-guide.on, #map .mapnests button.on { outline: 2px solid var(--red); }   /* v0.9.8 主動指路 */
 #map .mapcv { position: relative; } #map .mapcv canvas { display: block; }
 #map .mapnote { position: absolute; left: 10px; top: 10px; right: 44px; padding: 6px 10px; border-left: 3px solid var(--red); background: rgba(247,239,224,.94); box-shadow: 0 1px 4px rgba(0,0,0,.12); font-size: 15px; line-height: 1.6; pointer-events: none; }   /* 指路寫在圖上，不把面板撐高 */
 #map.guide .maphelp { display: none; }
