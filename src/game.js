@@ -2473,7 +2473,7 @@
       return true;
     }
     walkFast() {   // v0.9.8：走路快五成——不在船上水裡、不在還沒斃的大魔王地界裡、方圓四格裡沒有敵對生靈（魄也算）
-      const p = this.player, en = this.ents; if (p.sailing || p.swimming || this.inBossLand(p.x, p.y)) return false;
+      const p = this.player, en = this.ents; if (p.sailing || p.swimming || DB[this.world.get(p.x, p.y)].kind === 'water' || this.inBossLand(p.x, p.y)) return false;   // 撐竹筏過水也不算（v0.9.9 自查）
       for (const o of en.list) if (o.hp > 0 && (o.type === '魄' || en.isHostile(o)) && Math.min(...en.cellsOf(o).map(([cx, cy]) => U.cheb(cx, cy, p.x, p.y))) <= WALK_SAFE_R) return false;
       return true;
     }
@@ -4470,6 +4470,7 @@
       q.addEventListener('input', () => this.find(q.value));
       q.addEventListener('keydown', (ev) => {   // 打字歸檢索框，不讓遊戲的按鍵（H、M、Enter 開局……）接到
         ev.stopPropagation();
+        if (ev.isComposing || ev.keyCode === 229) return;   // 注音、拼音還在選字：Enter 是確定選字、Esc 是取消選字，不是跳過去或清空（v0.9.9 自查）
         if (ev.key === 'Escape') { ev.preventDefault(); if (q.value) { q.value = ''; this.find(''); } else { q.blur(); box.classList.add('hidden'); } }
         else if (ev.key === 'Enter') { ev.preventDefault(); const r = this.items.find(x => !x.el.classList.contains('nohit')); if (r && q.value.trim()) this.go(r.id); }
       });
@@ -4657,12 +4658,12 @@
     $('btn-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
     $('btn-import').addEventListener('click', () => { if (game) return; disarm(); const n = slot; Xfer.openImport(n, !!saves[n], (s) => { saves[n] = s; renderSaves(); pick(n); $('new-hint').textContent = '讀進第' + SLOT_NAMES[n] + '格了，按那一格的「繼續」接著玩。'; }); });   // v0.9.3
     $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
-    Help.init(); Help.find('');   // 生存之道的目錄與檢索（v0.9.8）
     let rs = 0; try { rs = parseInt(localStorage.getItem(RESUME_KEY), 10); localStorage.removeItem(RESUME_KEY); } catch (e) { /* ignore */ }
     if (rs >= 1 && rs <= SAVE_SLOTS && saves[rs]) {   // 遊戲裡換了難度：直接接著玩那一格（v0.8.2；比網址上的 autostart 優先，重新載入時網址還在）
       const from = saves[rs].diffFrom; pick(rs); start(saves[rs].seed, true);
       if (game && from && DIFF[from]) game.toast('難度換成了' + game.diff.name, '從' + DIFF[from].name + '換過來：第幾日、幾時都照舊；一日 ' + game.diff.day + ' 息。', 8000);
     } else if (q.get('autostart')) { Game.clearSave(slot); saves[slot] = null; start(parseInt(q.get('seed') || '42', 10), false); }
   }
+  Help.init(); Help.find('');   // 生存之道的目錄與檢索（v0.9.8）。v0.9.9 自查：在這裡（載入 game.js 時）建，趕在 i18n.js 把頁面轉成簡體之前——在 boot() 裡建會讀到轉過的字，切回繁體時一半目錄還是簡體
   window.addEventListener('DOMContentLoaded', boot);
 })();
