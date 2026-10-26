@@ -1435,8 +1435,9 @@ const result = await page.evaluate(async () => {
     ok('a boar hit takes exactly 7.5 (not rounded to 8)', Math.abs((100 - p.hp) - 7.5 * g.takenMult()) < 0.06, p.hp);
     E.remove(boar); p.hp = 100;
     // 野牛：命四百五、一頂五、不惹不動；惹了追著撞，擋路的人造磚三下就碎
-    const bison = E.add('牛', cx + 3, cy, { moveT: 0 }); for (let i = 0; i < 5; i++) E.update(0.5, g);
-    ok('野牛: 450 hp, hits for 5, leaves you alone unprovoked', D['牛'].hp === 450 && D['牛'].atk === 5 && !E.isHostile(bison) && Math.max(Math.abs(bison.x - cx), Math.abs(bison.y - cy)) >= 2);
+    const lh0 = p.lastHit, bison = E.add('牛', cx + 3, cy, { moveT: 0 }); for (let i = 0; i < 5; i++) E.update(0.5, g);
+    const bisonHit = p.lastHit !== lh0 && p.lastHit && p.lastHit.by === '野牛';
+    ok('野牛: 450 hp, hits for 5, leaves you alone unprovoked', D['牛'].hp === 450 && D['牛'].atk === 5 && !E.isHostile(bison) && !bison.angry && !bisonHit, [bison.x - cx, bison.y - cy, p.lastHit]);   // v0.9.11：原本量離你兩格以上，閒逛約百分之一會走到身邊（不惹照樣不打），改看牠打不打你、惱不惱
     for (const dy of [-1, 0, 1]) put(cx + 1, cy + dy, '磚');
     bison.x = cx + 2; bison.y = cy; bison.angry = true; bison.angryAt = w.time; bison.atk = 0; bison.moveT = 0;
     let ruined = false, rams = 0; for (let i = 0; i < 160 && w.get(cx + 1, cy) !== '白'; i++) { const a0 = bison.atk; E.update(0.1, g); if (bison.atk > a0 + 0.5) rams++; if (w.get(cx + 1, cy) === '墟') ruined = true; }
