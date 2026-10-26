@@ -64,7 +64,8 @@
   const GONG = { modeGap: [40, 60], shiftT: 8, hintAt: 4, stay: 0.01, leash: 70,
     seaStep: 0.32, surfaceT: 2, digGap: 9, digWarn: 1.2, drown: 24, ram: 20,
     landStep: 0.7, pullR: 9, pullGap: 1.5, butt: 30, buttGap: 3, buttR: 2, meteorGap: 7, meteorT: 1.5, meteor: 18, meteorN: 3, burnT: 20,
-    skyRing: [3, 5], skyStep: 0.3, pressGap: 10, pressT: 2, pressR: 2, choke: 4, chokePer: 3, starGap: 12, star: 6, dizzy: 3 };
+    skyRing: [3, 5], skyStep: 0.3, pressGap: 10, pressT: 2, pressR: 2, choke: 4, chokePer: 3, starGap: 12, star: 6, dizzy: 3,
+    stageKeep: 0.4 };   // 立極（v0.9.10）：共工影一段至少要在那個模式下打掉四成（本相時打得到、也吃一倍半，但壓不過這條線）
   const GONG_MODES = ['sea', 'land', 'sky'];
   const rnd = (a) => a[0] + Math.random() * (a[1] - a[0]);
   const JINK_P = 0.5;   // v0.8.19 使用者定：蜃與大小魔王貼身打完一下、還在等下一下時，這個機會退一步或往側邊挪一步（進退、左右搖擺）
@@ -546,15 +547,26 @@
       if (this.gongFits(e, e.x, e.y, e.mode)) return;
       for (let r = 1; r <= 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && this.gongFits(e, e.x + dx, e.y + dy, e.mode)) { e.x += dx; e.y += dy; return; }
     }
+    gongStageFloor(e) {   // 立極（v0.9.10 使用者定）：共工影照命分三段，海 → 陸 → 空；這一段的命最低壓到哪裡（第三段到零）。本相時（已經算進下一段）另留四成給那個模式打
+      const st = e.stage || 0, seg = (e.max || 1) / 3, floor = st < 2 ? (e.max || 1) - seg * (st + 1) : 0;
+      return e.shiftT > 0 ? floor + seg * GONG.stageKeep : floor;
+    }
     gongTimers(e, g, p, dt) {   // 不跟著步子走的倒數：換模式、本相、招式的冷卻與落下
       for (const k of ['digCD', 'buttCD', 'meteorCD', 'pressCD', 'starCD', 'surfaceT', 'modeT']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
+      if (e.stages) {   // 立極：不照時間換，照命換——掉到這一段的線就現本相、換下一段（不會原地不換）
+        const fl = this.gongStageFloor(e); if (e.hp < fl) e.hp = fl;
+        if (!(e.shiftT > 0) && (e.stage || 0) < 2 && e.hp <= fl) {
+          e.stage = (e.stage || 0) + 1; e.next = GONG_MODES[e.stage]; e.shiftT = GONG.shiftT; e.under = false; e.dig = null; e.meteor = null; e.press = null; e.moveT = 0.3;
+          if (g.gongShift) g.gongShift(e); return;
+        }
+      }
       if (e.shiftT > 0) {   // 本相：倒數完就換成下一個模式
         const was = e.shiftT; e.shiftT = Math.max(0, e.shiftT - dt);
         if (was > GONG.hintAt && e.shiftT <= GONG.hintAt && g.gongHint) g.gongHint(e);
         if (!e.shiftT) { const stay = e.next === e.mode; e.mode = e.next || e.mode; e.next = null; e.modeT = rnd(GONG.modeGap); Object.assign(e, this.gongModeInit(e.mode)); this.gongSettle(e); e.moveT = 0.5; if (g.gongMode) g.gongMode(e, stay); }
         return;
       }
-      if (!(e.modeT > 0)) {   // 該換了：現本相，這時就定下要換成什麼（百分之一換回原樣）
+      if (!e.stages && !(e.modeT > 0)) {   // 該換了：現本相，這時就定下要換成什麼（百分之一換回原樣）
         e.next = Math.random() < GONG.stay ? e.mode : GONG_MODES.filter(m => m !== e.mode)[Math.floor(Math.random() * 2)];
         e.shiftT = GONG.shiftT; e.under = false; e.dig = null; e.meteor = null; e.press = null; e.moveT = 0.3; if (g.gongShift) g.gongShift(e); return;
       }

@@ -104,10 +104,10 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 /* 大魔王的命條（v0.8.7）：畫面下方、「面前」那行之上 */
 #bossbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(100vw - 32px)); padding: 6px 12px 8px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 6px; font-family: var(--font); z-index: 3; pointer-events: none; }
 #bossbar .bb-head { display: flex; align-items: baseline; gap: 10px; color: var(--ink); font-size: 14px; }
-#bossbar .bb-head b { font-size: 20px; color: #5a3e2b; }
+#bossbar .bb-head b { font-size: 20px; color: #5a3e2b; white-space: nowrap; }   /* v0.9.10：「共工影」不折行 */
 #bossbar #bossbar-mode { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 3px; font-size: 18px; font-weight: bold; color: #b4392a; background: #f6eedb; }   /* v0.9 共工的模式：海陸空，換模式時「？」 */
 #bossbar #bossbar-mode.hidden { display: none; } #bossbar #bossbar-mode.shift { color: var(--ink); animation: low-flash 1s infinite; }
-#bossbar #bossbar-note { margin-left: auto; color: var(--ink-2); }
+#bossbar #bossbar-note { margin-left: auto; color: var(--ink-2); text-align: right; }
 #minibars { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + 66px + env(safe-area-inset-bottom, 0px)); width: min(293px, calc((100vw - 32px) * 2 / 3)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; z-index: 3; font-family: var(--font); }   /* v0.8.21 小魔王的命條：大魔王那條的三分之二長；大魔王的命條收著時往下挪到它的位置 */
 #bossbar.hidden ~ #minibars { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
 #minibars .minibar { padding: 4px 10px 6px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 4px; }
@@ -116,6 +116,9 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #minibars .minibar.dead { opacity: .85; }
 #bossbar .bb-bar { height: 10px; margin-top: 4px; background: #d8c9a8; border-radius: 3px; overflow: hidden; }
 #bossbar .bb-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #8f2c20, #b4392a); transition: width .2s; }
+#bossbar .bb-bar { position: relative; }
+#bossbar.stages .bb-bar::before, #bossbar.stages .bb-bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--paper); z-index: 1; }   /* v0.9.10 立極：三段的線 */
+#bossbar.stages .bb-bar::before { left: 33.333%; } #bossbar.stages .bb-bar::after { left: 66.667%; }
 #bossbar.guard { border-color: #24766b; } #bossbar.lock { border-color: var(--red); animation: low-flash 1s infinite; }
 #bossask-text ul { margin: 8px 0 0; padding-left: 20px; text-align: left; } #bossask-text li { margin: 3px 0; }
 #bossask-text li.warn { color: var(--red); } #bossask-text li.warn.ink { color: #1c1a17; }
@@ -351,6 +354,15 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .stoverow span.shelfslot.empty { display: inline-flex; align-items: center; justify-content: center; border: 2px dashed rgba(28,26,23,.3); border-radius: 6px; padding: 6px 14px; color: var(--dim); font: 16px var(--font); }
 .panel.fogpanel h2 { margin: 0 0 8px; }
 .panel.fogpanel p { line-height: 1.8; }
+/* 還願（v0.9.10）：一頁結語，下面是這一局的回顧 */
+.panel.ending { max-height: 86vh; overflow-y: auto; }
+#ending-text p { margin: 0 0 10px; text-indent: 2em; }
+#ending-text p:last-child { text-indent: 0; text-align: center; margin-top: 18px; color: var(--ink-2); }
+.panel.ending h3 { margin: 18px 0 6px; padding-top: 10px; border-top: 1px solid rgba(28,26,23,.2); }
+table.recap { border-collapse: collapse; width: 100%; font-size: 14px; } table.recap th { text-align: left; white-space: nowrap; padding: 2px 12px 2px 0; color: var(--ink-2); font-weight: normal; vertical-align: top; } table.recap td { padding: 2px 0; }
+ul.recap-boss { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } ul.recap-boss li { margin: 2px 0; }
+.panel.ending p.gold { color: #9a7413; }
+.ending-j p { margin: 0 0 6px; font-size: 14px; color: var(--ink-2); line-height: 1.7; }
 .overlay.soft { background: rgba(20,16,30,.45); backdrop-filter: blur(2px); pointer-events: none; }
 .knocktext { text-align: center; color: #efe5cf; font: 120px/1 var(--font); text-shadow: 0 0 30px rgba(0,0,0,.6); animation: knock-sway 2s ease-in-out infinite; }
 .knocktext small { display: block; font-size: 18px; margin-top: 8px; opacity: .85; }

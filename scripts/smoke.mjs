@@ -2108,8 +2108,8 @@ const result = await page.evaluate(async () => {
     const pv = p.pavilion, sp = g.spawn;
     ok('v0.8.8: a 惜字亭 now stands near your birthplace, on plain ground, with all eight cells around it walkable', !!pv && w.get(pv.x, pv.y) === '亭' && U.cheb(pv.x, pv.y, sp.x, sp.y) >= 3 && U.cheb(pv.x, pv.y, sp.x, sp.y) <= 12 && [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]].every(([dx, dy]) => DB[w.get(pv.x + dx, pv.y + dy)].walk > 0), pv);
     ok('v0.8.8: the 魔物誌 card for 玄武 opens', p.codex && p.codex['玄武'] >= 1);
-    g.talkPick(0); const jt = document.getElementById('talk-row').textContent, offs = [...document.querySelectorAll('#talk-row button')].filter(b => b.disabled).length;
-    ok('v0.8.8: 取經 offers the 封豨卷, (v0.8.16) the 修蛇卷 and (v0.8.25) the 大風卷, none of them shut', /封豨卷/.test(jt) && /修蛇卷/.test(jt) && /大風卷/.test(jt) && !/還沒寫成/.test(jt) && offs === 0, jt);
+    g.talkPick(0); const jt = document.getElementById('talk-row').textContent, offs = [...document.querySelectorAll('#talk-row button')].filter(b => b.disabled && !/立極卷/.test(b.textContent)).length;   // v0.9.10：立極卷三個魂環集齊才給，之前是灰的（另有測試）
+    ok('v0.8.8: 取經 offers the 封豨卷, (v0.8.16) the 修蛇卷 and (v0.8.25) the 大風卷, none of them shut (v0.9.10: only 立極卷 waits for the three rings)', /封豨卷/.test(jt) && /修蛇卷/.test(jt) && /大風卷/.test(jt) && !/還沒寫成/.test(jt) && offs === 0, jt);
     g.talkPick(0); const pk = document.getElementById('talk-row').textContent, pkt = document.getElementById('talk-text').textContent;
     ok('v0.8.10: then 玄武 asks how strong a shade — 六成 (1500 on normal) or 九成 (2300); the real one has 2500', /六成的豨影/.test(pk) && /九成的豨影/.test(pk) && /1500/.test(pkt) && /2300/.test(pkt) && /2500/.test(pkt), pkt);
     g.talkPick(0); const sh = () => E.list.find(o => o.shade === '豨影');
@@ -3404,6 +3404,61 @@ const result = await page.evaluate(async () => {
     const cols = (k) => { e.hp = (e.max || G.DB['共工'].hp) * k; const got = [], real = R.drawGlyph; R.drawGlyph = function (ch, col) { if (ch === '工') got.push(col); return real.apply(this, arguments); }; try { R.draw(g, 0.016, performance.now() / 1000); } finally { R.drawGlyph = real; } return got; };
     const hi = cols(1), lo = cols(0.25); E.remove(e); g.mud = new Map(); g.burns = [];
     ok('v0.9.1: 共工 is vermilion; from three-tenths of his life down he turns black-purple', hi.length > 0 && lo.length > 0 && hi[0] === G.DB['共工'].ink && lo[0] === '#45204f', [hi[0], lo[0]]); }
+
+  // ============ v0.9.10 立極（共工影分三段：海 → 陸 → 空）與還願（使用者定） ============
+  { const E = g.ents, GG = E.constructor.GONG, xz = g.turtleZone, keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, ents0 = E.list.slice();
+    const sv = { bosses: p.bosses, feats: (p.feats || []).slice(), scrolls: p.scrolls, jingFor: p.jingFor, xuanjia: p.xuanjia, jingCour: p.jingCour, xuan: p.xuan, wish: p.wish, redeemed: p.redeemed, trialTries: p.trialTries, shade9: p.shade9, gold: p.gold, cour: p.cour, warned: p.warned.redeemed, gongLost: p.gongLost };
+    const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
+    const three = { '修蛇': { diff: 'normal', solo: true, day: 4, jing: true }, '封豨': { diff: 'normal', solo: false, day: 6, jing: true }, '大風': { diff: 'normal', solo: true, day: 9, jing: true } };
+    const btns = () => [...document.querySelectorAll('#talk-row button')].map(b => (b.disabled ? '[off]' : '') + b.textContent);
+    p.xuan = p.xuan || { day: 1 }; p.jingFor = null; p.scrolls = []; p.xuanjia = {}; p.jingCour = {}; p.trialTries = {}; p.trial = null; p.fight = null; p.gongLost = undefined; p.cour = 5000; g.courSig = '';
+    put(xz.x, xz.y + 2); E.list = E.list.filter(o => o.type === '玄武' || Math.hypot(o.x - p.x, o.y - p.y) > 24);
+    p.bosses = { '修蛇': three['修蛇'], '封豨': three['封豨'] }; g.jingTalk(); const offB = btns(); g.talkPick('last');
+    p.bosses = Object.assign({}, three); g.jingTalk(); const onB = btns(), onT = document.getElementById('talk-text').textContent; g.talkPick('last');
+    ok('v0.9.10: 立極卷 is listed at 玄武 but greyed until all three soul rings are won; with them it opens, and 玄武 says it comes in three parts', offB.some(b => /^\[off\].*立極卷.*三個魂環集齊才給/.test(b)) && onB.some(b => /^[^[].*立極卷（不周山的共工）/.test(b)) && /海、陸、空/.test(onT), [offB, onB]);
+    g.pickShade('共工'); const pk = document.getElementById('talk-text').textContent; g.talkPick('last');
+    ok('v0.9.10: …choosing it tells the true body\'s life with the scroll and the three parts (a part is at least four-tenths in its own shape)', /拿著立極卷/.test(pk) && /分三段/.test(pk) && /四成/.test(pk), pk.slice(0, 200));
+    g.startTrial('共工', 0.6); const s = E.list.find(o => o.shade === '共工影');
+    const max = s ? s.max : 0, seg = max / 3; g.bossSig = null; g.bossBar(); const bar = document.getElementById('bossbar');
+    ok('v0.9.10: the 共工影 comes up in 玄洲, under the ground (海), life 7200 × 六成 by difficulty, staged; the fourth bead is a red question mark; the boss bar shows 第一段 with the two marks', !!s && s.mode === 'sea' && s.stages && s.stage === 0 && max === g.bigHp(G.DB['共工'].hp * 0.6) && g.lastBead() === 'trialOn' && bar.classList.contains('stages') && /立極卷 第一段/.test(document.getElementById('bossbar-note').textContent), [s && s.mode, max, g.lastBead(), document.getElementById('bossbar-note').textContent]);
+    s.hp = -50; g.kill(s); const alive0 = E.list.includes(s), hp0 = s.hp; E.gongTimers(s, g, p, 0.02);
+    ok('v0.9.10: knocked to nothing in the first part it does not die — held at two-thirds, then shows its true shape for the second part (陸)', alive0 && Math.abs(hp0 - (max - seg)) < 0.01 && s.stage === 1 && s.shiftT > 0 && s.next === 'land' && /第二段（陸）/.test(g.msgText), [alive0, hp0, s.stage, s.next, g.msgText]);
+    s.hp = 1; E.gongTimers(s, g, p, 0.02); const held = s.hp, right = g.gongTake(s, '鎚'), wrong = g.gongTake(s, '焚');
+    ok('v0.9.10: …during the true shape the right god weapon (九閽鳴雷 for 陸) takes one and a half, but it cannot break below four-tenths of the next part', Math.abs(held - (max - 2 * seg + seg * GG.stageKeep)) < 0.01 && right === 1.5 && wrong < 1, [held, right, wrong]);
+    E.gongTimers(s, g, p, GG.shiftT + 0.1); const m1 = s.mode;
+    s.hp = 0; g.kill(s); E.gongTimers(s, g, p, 0.02); const st2 = [s.stage, s.next]; E.gongTimers(s, g, p, GG.shiftT + 0.1);
+    s.modeT = 0; E.gongTimers(s, g, p, 0.02); const noTimer = !(s.shiftT > 0);
+    ok('v0.9.10: …陸, then at one-third 空; it never changes on the clock like the true body', m1 === 'land' && st2[0] === 2 && st2[1] === 'sky' && s.mode === 'sky' && noTimer, [m1, st2, s.mode, noTimer]);
+    const c0 = p.cour; s.hp = 0; g.kill(s);
+    ok('v0.9.10: all three parts done — 立極卷 is yours, the fourth bead a red dot, courage; no 玄甲 for it', !E.list.includes(s) && !p.trial && p.jingFor === '共工' && g.lastBead() === 'got' && p.cour > c0 && g.xuanLayers() === 0 && /取得立極卷/.test(toasts()), [p.jingFor, g.lastBead(), g.xuanLayers()]);
+    // —— 還願：沒許過願的，補許即還
+    p.bosses = Object.assign({ '共工': { diff: 'normal', solo: false, day: 12, k: 1.15, jing: true } }, three); p.jingFor = null; p.wish = undefined; p.redeemed = undefined; p.gold = false; p.warned.redeemed = false;
+    const pav = g.placePavilion(true); put(pav.x, pav.y + 1); g.wishAt(); const lateB = btns(); g.talkPick(0);
+    const paras = [...document.querySelectorAll('#ending-text p')].map(x => x.textContent);
+    ok('v0.9.10: 共工 slain, the 惜字亭 stands; never having wished, you make the wish and redeem it at once', w.get(pav.x, pav.y) === '亭' && lateB.some(b => /補許即還/.test(b)) && p.redeemed && p.redeemed.late && p.wish && p.wish.late && p.feats.some(f => f.id === '還願' && /補許即還/.test(f.text)), [lateB, p.redeemed]);
+    ok('v0.9.10: …the ending page opens and stops the game: the epilogue (without the keeping-your-word part), ending 北方的雪停了，牠很久沒有動。', !hidden('ending') && g.endingOpen && g.paused && paras.length >= 8 && !paras.some(x => /說了，就做到了/.test(x)) && paras[paras.length - 1] === '北方的雪停了，牠很久沒有動。', paras.slice(-2));
+    const recap = document.getElementById('ending-recap').textContent;
+    ok('v0.9.10: …with this run told back: the island, difficulty, day, deaths, kills, scrolls, and how the four were slain (立四極 with 共工 +15%)', /#\d+/.test(recap) && /第 \d+ 日/.test(recap) && /擒封豨於桑林|斷修蛇於洞庭/.test(recap) && /立四極.*共工 \+15%/.test(recap) && /補許即還/.test(recap), recap.slice(0, 160));
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true })); await sleep(30);
+    ok('v0.9.10: Enter goes on with the game; a toast says the big bosses are gone and the epilogue is kept in the journal', hidden('ending') && !g.endingOpen && !g.paused && /照常過日子/.test(toasts()), [hidden('ending'), g.paused]);
+    // —— 許過願的：還願，結語多守信那一段；許過願的亭再按 E 可以再讀一遍
+    p.redeemed = undefined; p.wish = { day: 3, diff: 'normal' }; p.feats = p.feats.filter(f => f.id !== '還願'); g.wishAt(); const wB = btns(); g.talkPick(0);
+    const paras2 = [...document.querySelectorAll('#ending-text p')].map(x => x.textContent); g.closeEnding();
+    g.wishAt(); const again = btns(); g.talkPick('last');
+    ok('v0.9.10: having wished on day 3, 還願 — the epilogue keeps the 守信 part (第 3 日…說了，就做到了); at the 亭 afterwards you can read it again', wB[0].indexOf('還願') >= 0 && paras2.some(x => /第 3 日/.test(x) && /說了，就做到了/.test(x)) && again.some(b => /再讀一遍結語/.test(b)) && !p.redeemed.late, [wB, again]);
+    p.gold = true; const goldT = g.endingText().join(''); p.gold = false;
+    ok('v0.9.10: hard all the way and leaning on no one (服了？服了！) adds the golden line', /泥金/.test(goldT), goldT.slice(-60));
+    g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
+    ok('v0.9.10: the journal 願 keeps the day you redeemed it and the whole epilogue', /第 3 日在惜字亭許願/.test(jb) && /還了/.test(jb) && /北方的雪停了/.test(jb), jb.slice(jb.indexOf('願'), jb.indexOf('願') + 80));
+    const drawn = [], real = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t) { drawn.push(t); return real.apply(this, arguments); };
+    try { g.renderer.drawBigMap(g, document.getElementById('bigmap')); p.redeemed = undefined; drawn.push('|'); g.renderer.drawBigMap(g, document.getElementById('bigmap')); } finally { CanvasRenderingContext2D.prototype.fillText = real; }
+    const cut = drawn.indexOf('|'), after = drawn.slice(0, cut), before = drawn.slice(cut + 1);
+    ok('v0.9.10: after 還願 the big map has the 四象 pressed on its four sides (龜 north, 龍 east, 雀 south, 虎 west); not before', ['龜', '龍', '雀', '虎'].every(c => after.indexOf(c) >= 0) && !['龜', '雀', '虎'].some(c => before.indexOf(c) >= 0), [after.filter(c => '龜龍雀虎'.indexOf(c) >= 0), before.filter(c => '龜龍雀虎'.indexOf(c) >= 0)]);
+    p.redeemed = { day: g.day(), diff: 'normal', late: false }; g.save(); const svd = XIEYI.Game.readSave(g.slot), sum = XIEYI.Game.summary(svd);
+    ok('v0.9.10: the save keeps 還願 and the start-page card says 已還願', !!svd.player.redeemed && svd.brief.redeemed === 1 && sum.redeemed === true, [svd.player.redeemed, svd.brief.redeemed]);
+    Object.assign(p, { bosses: sv.bosses, feats: sv.feats, scrolls: sv.scrolls, jingFor: sv.jingFor, xuanjia: sv.xuanjia, jingCour: sv.jingCour, xuan: sv.xuan, wish: sv.wish, redeemed: sv.redeemed, trialTries: sv.trialTries, shade9: sv.shade9, gold: sv.gold, cour: sv.cour, gongLost: sv.gongLost });
+    p.warned.redeemed = sv.warned; p.trial = null; E.list = ents0; g.mud = new Map(); g.burns = []; g.tiltDeg = 0; document.getElementById('world').style.transform = ''; document.getElementById('journal').classList.add('hidden');
+    put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.hp = p.hpMax; g.courSig = ''; g.bossSig = null; g.save(); }
 
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
