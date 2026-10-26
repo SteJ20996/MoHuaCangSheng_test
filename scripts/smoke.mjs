@@ -3469,7 +3469,7 @@ const result = await page.evaluate(async () => {
     p.key2 = undefined; p.redeemed = undefined; p.fight = null; p.trial = null; p.inBoss = {}; p.cour = 1e6; g.courSig = '';
     put(z.x + 20, z.y); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) w.set(z.x + 20 + i, z.y + j, '土');
     g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = 1; g.kill(e);
-    ok('v0.9.11: slaying 共工 hands you a length of 地維 — the key to the next chapter, kept on you (not in the bag); the toast says so', !!p.key2 && p.key2.day === g.day() && g.count('地維') === 0 && /地維/.test(toasts()) && /下一章/.test(toasts()), [p.key2, g.count('地維')]);
+    ok('v0.9.11: slaying 共工 hands you a length of 地維 — the key to the next chapter, kept on you (not in the bag); the toast says so', !!p.key2 && p.key2.day === g.day() && g.count('地維') === 0 && /地維/.test(toasts()) && /下一章/.test(toasts()) && /不周山/.test(toasts()), [p.key2, g.count('地維')]);   // v0.9.12：入口在不周山
     ok('v0.9.11: …without going back to redeem, the save card says 得地維 (redeemed ones say 已還願)', (g.save(), XIEYI.Game.summary(XIEYI.Game.readSave(g.slot)).key2 === true && !XIEYI.Game.summary(XIEYI.Game.readSave(g.slot)).redeemed), XIEYI.Game.readSave(g.slot).brief);
     g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent; document.getElementById('journal').classList.add('hidden');
     p.redeemed = { day: g.day(), diff: 'normal', late: true }; const rc = g.recapHtml(); p.redeemed = undefined;
