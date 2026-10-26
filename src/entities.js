@@ -19,7 +19,8 @@
   const FISH_RATE = 1.8, EAGLE_RATE = 1.25;   // 魚出現得多八成、鷹多兩成五（v0.6.10 使用者定）：附近的上限與刷新的機會一起放大
   const RILE_CALM = 20, RILE_GIVEUP = 12;   // 被惹的蛛、蟾：二十息後或人走出十二格就消氣（v0.7.3；鷹十二息、野牛三十息另算）
   const STAIRS = '台階', STAIR_SLOW = 1.5, FLIERS = '鳥龍鷹魄魚蜃雕朱雀大風';   // 獸也上得了階與台（v0.6.8 使用者定），一步多花一半時間
-  const SMELL = 0.7, RAM_GAP = 1.6, RAMMABLE = '磚門窗墟';
+  const SMELL = 0.7, RAM_GAP = 1.6, RAMMABLE = '磚門窗墟籬扉';   // v0.9.18 籬與扉也撞得壞
+  const GRAZE_P = 0.05, GRAZERS = '鹿豬牛';   // 五穀（v0.9.18）：鹿、野豬、野牛站在長著苗、秀、熟穀的田裡，每息 GRAZE_P 的機會啃掉那一格
   const SKULL_SCARE = 8;   // v0.8.21 使用者定：船頭有獸首骨，蜃不敢近到八格內
   const MINI_BOSS = '蜃齒雕畢';   // 小魔王：命照難度加（v0.8.10 使用者定，見 game.js 的 bigHp）
   // 魄（v0.5 加強）：玩家身上的光（手裡的火把蠟燭、頭上的燈帽）只把魄逼到 GHOST_KEEP 格外，在 GHOST_HOVER 格內徘徊；
@@ -148,6 +149,7 @@
       if (type === '鳥') return d.kind === 'plant' || d.kind === 'ground';
       if (type === '魚') return d.kind === 'water';
       if (this.world.sheltered(x, y, type)) return false;                  // 小屋裡不生生靈（多小才算看難度，魄另一個門檻）
+      if (this.world.fenced && this.world.fenced(x, y)) return false;      // 籬圍起來的田裡也不生（v0.9.18）
       if (type === '蜃') return ch === '淼';                                // 蜃只從深海浮上來
       if (type === '齒') return d.walk > 0 && d.kind !== 'object' && d.kind !== 'water' && !d.bog;   // 鑿齒：外島的陸地上（哪座島由遊戲端判斷）
       if (type === '雕') return d.kind !== 'fire';                          // 蠱雕在天上：海上陸上都來得
@@ -697,6 +699,7 @@
         }
         if (e.type === '魚' && DB[w.get(e.x, e.y)].kind !== 'water') { this.list.splice(i, 1); continue; }
         if (e.type === '狼' && g.daylight() > 0.5) { this.list.splice(i, 1); continue; }                 // 狼天亮散去
+        if (GRAZERS.indexOf(e.type) >= 0 && !e.tame && g.cropEaten) { const cd = DB[w.get(e.x, e.y)]; if (cd && cd.crop && cd.crop <= 3 && U.trueRand() < dt * GRAZE_P) g.cropEaten(e, e.x, e.y); }   // 啃田（v0.9.18）
         if (e.fade !== undefined && e.fade < 1) { e.fade -= dt * 1.2; if (e.fade <= 0) this.list.splice(i, 1); continue; }   // 正在煙滅
         if (e.type === '魄') {
           // 地上的光（燈、火、旺灶）三格內、龍四格內即煙滅；玩家身上的光只逼得退（見下面的行動）
