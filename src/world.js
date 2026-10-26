@@ -788,7 +788,8 @@
       for (const [k, v] of Object.entries(s.nets || {})) { const rec = { size: v[0], x: v[1], y: v[2], fish: v[3], t: sh(v[4]), under: v[5] ? Array.from(v[5]) : [], dur: v[6] === undefined ? NET_DUR[v[0]] : v[6], rf: v[7] || 0 }; rec.tidal = rec.under.indexOf('灘') >= 0; this.nets.set(k, rec); for (let j = 0; j < rec.size; j++) for (let i = 0; i < rec.size; i++) this.netCells.set(U.key(rec.x + i, rec.y + j), k); }
       this.stoves = new Map(Object.entries(s.stoves || {}));
       this.bags = new Map(Object.entries(s.bags || {}));
-      this.purses = new Map(Object.entries(s.purses || {}));   // v0.8.27 荷包的期限（舊存檔的荷包沒有期限）
+      const reDay = (v) => typeof v === 'number' && v > 0 && s.dayLen > 0 && s.dayLen !== DAY ? U.r4(Math.round(v / s.dayLen) * DAY) : v;   // 荷包的期限是「第幾日」：一日的長度換了（換難度、舊存檔），照日數換算，不照息數（v0.9.14 自查：原本沒換算，簡單一般換來換去會早幾日或晚幾日沒了）
+      this.purses = new Map(Object.entries(s.purses || {}).map(([k, r]) => [k, Object.assign({}, r, { until: reDay(r.until) }, r.deaths ? { deaths: r.deaths.map(d => Object.assign({}, d, { until: reDay(d.until), t: sh(d.t) })) } : {})]));   // v0.8.27 荷包的期限（舊存檔的荷包沒有期限）
       this.weirs = new Map(Object.entries(s.weirs || {}).map(([k, v]) => [k, sh(v)]));
       if (typeof s.ex === 'string') this.explored = this.unpackExplored(s.ex);   // v0.9.3 起的寫法
       else {   // v0.9.2 以前：每塊 64 個十六進位字

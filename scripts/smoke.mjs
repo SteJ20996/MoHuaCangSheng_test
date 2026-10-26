@@ -937,6 +937,8 @@ const result = await page.evaluate(async () => {
     ok('an unresolved 蜃 is written into the save', sv3.ents.some(e => e.t === '蜃'));
     g.ents.list = g.ents.list.filter(e => e.type !== '龍' && !e.tame); g.load(sv3);
     ok('loading drops the 蜃 and five courage levels, keeping the progress within the level', g.ents.count('蜃') === 0 && g.level() === 7 && Math.abs(p.cour - (g.levelAt(7) + 10 / g.levelCost(12) * g.levelCost(7))) < 1e-4, [g.level(), p.cour]);
+    { const dead3 = JSON.parse(JSON.stringify(sv3)); dead3.player.dead = true; dead3.player.deadText = '測試'; g.load(dead3); const c3 = p.cour; p.dead = false; p.deadText = '';
+      ok('v0.9.14: a save made at death (not yet risen) with a 蜃 about does not lose the five levels on top — the death already costs', Math.abs(c3 - sv3.player.cour) < 1e-4 && g.ents.count('蜃') === 0, [c3, sv3.player.cour]); }
     ok('vital bars carry three scale marks and tools wear a durability ring', getComputedStyle(document.querySelector('.bar'), '::after').backgroundPosition.split(',').length === 3 && (() => { g.addItem('石刀', 1); g.barSig = ''; g.buildBag(); return !!document.querySelector('#toolbar .slot.ringed .ring'); })());
     p.cour = 0;
     p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
@@ -2068,6 +2070,15 @@ const result = await page.evaluate(async () => {
       const gone = w.get(fr[0], fr[1]) !== '包' && !w.bags.has(fresh) && !w.purses.has(fresh), oldStays = w.get(o[0], o[1]) === '包' && w.bags.has(ok0); w.time = tKeep;
       ok('v0.8.27: on the last day it is still there; when that day is over it is gone with its things (an old purse with no deadline stays)', still && gone && oldStays, [still, gone, oldStays]);
       w.bags.delete(ok0); w.set(o[0], o[1], keepS); for (const sh of [...w.ships.keys()]) if (!ships0.has(sh)) w.removeShip(sh); p.sailing = false; p.ship = null; put(p0.x, p0.y); }
+    // v0.9.14 自查：死在遠海、六十格內沒有淺水停船，那艘船跟船艙裡的一樣落進荷包（原本整艘沒了）
+    { const ships0 = new Set(w.ships.keys()), keepPark = g.parkShip, sv0 = { cour: p.cour, deaths: p.deaths };
+      p.bag = [{ n: '木', c: 1 }]; p.tools = []; p.tool = -1; p.hold = []; p.sailing = true; p.ship = Object.assign(World.newShip('方舟'), { hp: 200 });
+      g.parkShip = () => null; p.lastHit = null; p.hp = 0; g.die('傷'); g.parkShip = keepPark;
+      let fresh = null; for (const [k, v] of w.bags) if (v.some(s => s.n === '方舟' && s.ship) && w.get(...U.unkey(k)) === '包') fresh = k;
+      const ent = fresh && w.bags.get(fresh).find(s => s.n === '方舟');
+      ok('v0.9.14: dying far out at sea with no shallows within sixty, the ark goes into the purse like the hold\'s ships (it used to vanish)', !!ent && ent.ship.hp === 200 && !p.ship && ![...w.ships.keys()].some(k => !ships0.has(k)), ent);
+      g.respawn(); if (fresh) { const pr = w.purses.get(fresh); w.set(...U.unkey(fresh), (pr && pr.was) || '土'); w.bags.delete(fresh); w.purses.delete(fresh); }
+      p.cour = sv0.cour; p.deaths = sv0.deaths; p.sailing = false; p.ship = null; put(p0.x, p0.y); }
     // v0.8.28 使用者定：五日內又死一回，這回的東西併進上一回的荷包；一個荷包最多三回的遺物，第四回併進來擠掉最早那回；每回的遺物各自十八日
     { g.save(); const snap = localStorage.getItem(XIEYI.Game.slotKey(g.slot)), D = XIEYI.DAY, T0 = Math.floor(w.time / D) * D + D * 0.4;
       for (const [k, r] of [...w.purses]) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, r.was && r.was !== '包' ? r.was : '草'); w.purses.delete(k); }
@@ -3389,6 +3400,9 @@ const result = await page.evaluate(async () => {
     // —— 存檔帶著模式
     setMode('sky'); g.save(); const svF = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.fight;
     ok('v0.9: a save mid-fight keeps 共工\'s mode with his life and place', !!svF && svF.id === '共工' && svF.mode === 'sky' && Math.abs(svF.hp - e.hp) < 0.001 && svF.x === e.x, svF);
+    { const mt0 = e.modeT; e.modeT = 17.5; g.save(); const sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.fight, back = E.gongFresh(sv2.mode);
+      const ghost = g.spawnBoss(Object.assign({}, sv2, { x: undefined, y: undefined })), mt = ghost && ghost.modeT; E.list = E.list.filter(o => o !== ghost); e.modeT = mt0;
+      ok('v0.9.14: the save keeps how long until he changes (17.5 s here) and a reload picks it up — reloading no longer re-rolls 40–60 s', sv2.modeT === 17.5 && mt === 17.5 && back.modeT >= 40, [sv2.modeT, mt, back.modeT]); }
     // —— 認輸：第四顆珠退回小灰點
     g.surrender(); ok('v0.9: beaten by 共工 without his scroll (surrender), the fourth bead falls back to the little grey dot', !p.fight && p.gongLost === 'none' && g.lastBead() === '', [p.gongLost, g.lastBead()]);
     // —— 斃了：朱髮、四百膽氣、立四極；全程困難、一顆十字星都不拿、三隻都無經、沒披玄甲、沒拿立極卷才是「服了？服了！」
@@ -3492,6 +3506,24 @@ const result = await page.evaluate(async () => {
     p.fight = null; p.inBoss = {}; E.list = ents0; g.mud = new Map(); g.burns = []; g.tiltDeg = 0; document.getElementById('world').style.transform = '';
     put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.hp = p.hpMax; g.courSig = ''; g.bossSig = null; g.save(); }
 
+  // ============ v0.9.14 自查：存讀與狀態 ============
+  { const keepSave = g.save, k2 = g.diff.key === 'easy' ? 'normal' : 'easy', D = XIEYI.DAY;
+    g.save = () => false; g.changeDiff(k2); g.changeDiff(k2); g.save = keepSave; delete g.save; g.diffArm = null;
+    ok('v0.9.14: changing difficulty when this moment cannot be saved is refused (it used to reload the older save and lose progress quietly)', !g.frozen && /存不進去/.test(g.msgText), g.msgText);
+    let cr = []; try { localStorage.setItem('xieyi.carry', '500@8:n'); cr.push(XIEYI.Game.carryReal(8), XIEYI.Game.carryReal(7)); localStorage.setItem('xieyi.carry', '500@8'); cr.push(XIEYI.Game.carryReal(8)); } finally { localStorage.removeItem('xieyi.carry'); }
+    ok('v0.9.14: crossing the sea from a real game in a test slot marks the carry (值@格:n) so the new island stays real; a test game\'s carry does not', cr[0] === true && cr[1] === false && cr[2] === false, cr);
+    p.poisonBy = { name: '修蛇', big: true }; p.poisonT = 5; p.poisonPer = 1.5; g.save(); const pz = XIEYI.Game.readSave(g.slot).player; p.poisonBy = null; p.poisonT = 0; p.poisonPer = 0;
+    ok('v0.9.14: whose poison it is (修蛇\'s spit) is saved with the poison', !!pz.poisonBy && pz.poisonBy.name === '修蛇' && pz.poisonBy.big === true, pz.poisonBy);
+    const sw = JSON.parse(JSON.stringify(g.world.serialize())), L0 = D + 60; sw.dayLen = L0; sw.keepClock = true; sw.time = 10.5 * L0; sw.purses = { '0,0': { until: 28 * L0, was: '草', deaths: [{ t: 10 * L0, day: 10, z: 1, until: 28 * L0 }] } };
+    const W2 = new World(g.seed); W2.restore(sw); const r2 = W2.purses.get('0,0');
+    ok('v0.9.14: a purse\'s last day stays the same day when a day gets longer or shorter (it used to keep seconds and vanish days early)', r2.until === 28 * D && r2.deaths[0].until === 28 * D && W2.time === 10.5 * D, [r2.until, 28 * D, W2.time]); }
+  { const keep = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), s1 = JSON.parse(JSON.stringify(keep));
+    s1.player.bosses = Object.assign({}, s1.player.bosses, { '共工': { day: 1, diff: 'normal' } }); s1.player.key2 = { day: 1, diff: 'normal' }; delete s1.player.redeemed; delete s1.player.gongStele;
+    document.getElementById('toasts').innerHTML = ''; g.load(s1); const t1 = toasts(); g.save(); const s2 = XIEYI.Game.readSave(g.slot); document.getElementById('toasts').innerHTML = ''; g.load(s2); const t2 = toasts();
+    ok('v0.9.14: a save that already has the key gets the stele raised with a word about it (天柱下), and reading it again says nothing more — no 還願 nag on every load', /天柱下/.test(t1) && !/還願|天柱下/.test(t2), [t1.slice(0, 80), t2.slice(0, 80)]);
+    g.redeemAsk(); const bl = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|'); g.talkPick('last');
+    ok('v0.9.14: at the 惜字亭 before redeeming you can still teleport from it (寫一個地名)', /傳送/.test(bl) && /補許即還|還願/.test(bl), bl);
+    document.getElementById('toasts').innerHTML = ''; g.load(keep); p.dead = false; g.save(); }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）
