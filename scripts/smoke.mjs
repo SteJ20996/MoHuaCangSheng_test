@@ -3463,7 +3463,7 @@ const result = await page.evaluate(async () => {
 
   // ============ v0.9.11 下一章的鑰（使用者定：打完共工的都拿得到，還不還願都一樣）：一截地維，不佔囊、死了不掉 ============
   { const E = g.ents, keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, ents0 = E.list.slice(), z = g.bossZone('共工');
-    const sv = { bosses: p.bosses, feats: (p.feats || []).slice(), trophies: p.trophies, key2: p.key2, redeemed: p.redeemed, wish: p.wish, cour: p.cour, gold: p.gold, codex: Object.assign({}, p.codex || {}), gongLost: p.gongLost, jingFor: p.jingFor, scrolls: p.scrolls };
+    const sv = { bosses: p.bosses, feats: (p.feats || []).slice(), trophies: p.trophies, key2: p.key2, gongStele: p.gongStele, redeemed: p.redeemed, wish: p.wish, cour: p.cour, gold: p.gold, codex: Object.assign({}, p.codex || {}), gongLost: p.gongLost, jingFor: p.jingFor, scrolls: p.scrolls };
     const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
     p.bosses = { '修蛇': { diff: 'normal', solo: true, day: 1, jing: true }, '封豨': { diff: 'normal', solo: true, day: 2, jing: true }, '大風': { diff: 'normal', solo: true, day: 3, jing: true } };
     p.key2 = undefined; p.redeemed = undefined; p.fight = null; p.trial = null; p.inBoss = {}; p.cour = 1e6; g.courSig = '';
@@ -3476,9 +3476,18 @@ const result = await page.evaluate(async () => {
     ok('v0.9.11: the journal (大魔王) and the 還願 recap both name the key to the next chapter', /得一截地維/.test(jb) && /下一章/.test(rc) && /地維/.test(rc), [jb.indexOf('地維'), rc.indexOf('地維')]);
     // —— 舊存檔（v0.9–v0.9.10 斃了共工、那時還沒有鑰）：讀進來補給
     g.save(); const old = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); delete old.player.key2; old.player.bosses['共工'].day = 7; old.player.redeemed = { day: 8, diff: 'normal', late: false };
+    // —— v0.9.13 天柱下的碑：斃了共工立在不周山盆地裡，讀起來是拓本（黑紙白字），先生的話經那孩子轉述
+    const gs = p.gongStele; const gsTile = gs && w.get(gs.x, gs.y), gsDist = gs ? Math.hypot(gs.x - z.x, gs.y - z.y) : -1;
+    g.readStele({ x: gs.x, y: gs.y }); const rp = document.querySelector('#read .panel'), rt = document.getElementById('read-text').textContent, rubbed = rp.classList.contains('rubbing'), rbg = getComputedStyle(rp).backgroundColor; g.closeRead();
+    ok('v0.9.13: slaying 共工 raises a stele (天柱下) in the 不周山 basin; it reads as a rubbing — black paper, white words — the teacher\'s 天圓地方 told through the child', gsTile === '碑' && gsDist >= 0 && gsDist <= 40 && rubbed && /rgb\(29, 27, 25\)/.test(rbg) && /四角之不揜/.test(rt) && /紙黑字白/.test(rt) && /先生說/.test(rt), [gs, gsTile, gsDist, rbg]);
+    const pl0 = w.places[0]; g.readPlace(pl0); const plain = !document.querySelector('#read .panel').classList.contains('rubbing'); g.closeRead();
+    ok('v0.9.13: …the eight landmarks still read on white paper', plain);
+    if (old.world && old.world.diff) delete old.world.diff[gs.x + ',' + gs.y]; delete old.player.gongStele; p.gongStele = undefined;   // 那份存檔當成碑還沒立的舊存檔
     p.key2 = undefined; g.load(old); const back = p.key2;   // 真的讀檔是新開一局（player 是新的）；這裡就地讀，先清掉
     ok('v0.9.11: an old save that had already slain 共工 gets the key when read (dated the day he fell), with a word about it', !!back && back.day === 7 && /地維/.test(toasts()), back);
-    Object.assign(p, { bosses: sv.bosses, feats: sv.feats, trophies: sv.trophies, key2: sv.key2, redeemed: sv.redeemed, wish: sv.wish, cour: sv.cour, gold: sv.gold, codex: sv.codex, gongLost: sv.gongLost, jingFor: sv.jingFor, scrolls: sv.scrolls });
+    ok('v0.9.13: …and the stele by the crack is raised for it too', !!p.gongStele && w.get(p.gongStele.x, p.gongStele.y) === '碑', p.gongStele);
+    if (p.gongStele) w.set(p.gongStele.x, p.gongStele.y, G.natTile ? G.natTile(p.gongStele.x, p.gongStele.y, g.seed) : '土');
+    Object.assign(p, { bosses: sv.bosses, feats: sv.feats, trophies: sv.trophies, key2: sv.key2, gongStele: sv.gongStele, redeemed: sv.redeemed, wish: sv.wish, cour: sv.cour, gold: sv.gold, codex: sv.codex, gongLost: sv.gongLost, jingFor: sv.jingFor, scrolls: sv.scrolls });
     p.fight = null; p.inBoss = {}; E.list = ents0; g.mud = new Map(); g.burns = []; g.tiltDeg = 0; document.getElementById('world').style.transform = '';
     put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.hp = p.hpMax; g.courSig = ''; g.bossSig = null; g.save(); }
 
