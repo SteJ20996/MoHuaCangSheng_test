@@ -226,10 +226,10 @@
     drawGlyph(ch, color, px, py, size, rot, alpha, kx, ky) {   // kx、ky：橫、縱拉長幾倍（野牛的身子，v0.7.2）
       const ctx = this.ctx, s = this.dpr, c = rot ? Math.cos(rot) : 1, sn = rot ? Math.sin(rot) : 0, ax = kx || 1, ay = ky || 1;
       ctx.setTransform(s * c * ax, s * sn * ax, -s * sn * ay, s * c * ay, px * s, py * s);
-      const a = alpha === undefined ? 1 : alpha;
-      if (a < 1) ctx.globalAlpha = a;
+      const a = alpha === undefined ? 1 : alpha, a0 = ctx.globalAlpha;   // v0.9.14 自查：乘在外面已有的透明度上（原本直接蓋成 a、畫完設回 1，墨影外層的半透明被蓋掉）
+      if (a < 1) ctx.globalAlpha = a0 * a;
       ctx.drawImage(this.glyph(ch, color), -size * 0.65, -size * 0.65, size * 1.3, size * 1.3);
-      if (a < 1) ctx.globalAlpha = 1;
+      if (a < 1) ctx.globalAlpha = a0;
       ctx.setTransform(s, 0, 0, s, 0, 0);
     }
     // ---------- 神兵的招牌特效（v0.8.31） ----------
