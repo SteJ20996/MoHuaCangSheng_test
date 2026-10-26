@@ -7,7 +7,7 @@
 // 用法：node scripts/gen-check.mjs [種子數=40] [起始種子=1] [生成版本=4；all 四版都查]
 import vm from 'node:vm';
 import fs from 'node:fs';
-for (const f of ['util', 'glyphs', 'world']) vm.runInThisContext(fs.readFileSync(new URL('../src/' + f + '.js', import.meta.url), 'utf8'), { filename: f + '.js' });
+for (const f of ['util', 'glyphs', 'calendar', 'world']) vm.runInThisContext(fs.readFileSync(new URL('../src/' + f + '.js', import.meta.url), 'utf8'), { filename: f + '.js' });
 const G = globalThis.G, World = globalThis.World, DB = G.DB, DAY = World.DAY;
 // v0.9.5：舊存檔讀進來一律搬到第四版（1600×1600 的紙），遊戲裡只剩第四版；預設只查第四版，第四個參數給 all 四版都查、給數字只查那一版
 const N = +process.argv[2] || 40, S0 = +process.argv[3] || 1, GENS = process.argv[4] === 'all' ? [1, 2, 3, 4] : process.argv[4] ? [+process.argv[4]] : [4];

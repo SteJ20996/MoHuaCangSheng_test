@@ -3593,6 +3593,58 @@ const result = await page.evaluate(async () => {
     // 收拾
     w.rainUntil = 0; w.wx = 'rain'; w.gale = null; w.nextRainAt = keepNext; for (const [k, v] of saved) { const [x, y] = k.split(',').map(Number); w.set(x, y, v); }
     at(cx, cy); p.hp = hp0; g.bolts = []; g.boltT = undefined; g.fx = g.fx.filter(f => f.type !== 'bolt' && f.type !== 'boltWarn' && f.type !== 'boltScar'); p.stillT = 0; }
+  // ============ v0.9.16 曆法、天氣隨季節、觀星 ============
+  { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepNext = w.nextRainAt, keepRain = w.rainUntil, keepWx = w.wx, keepCb = w.onWeather;
+    { const W0 = new window.World(3), nums = [W0.snowP, W0.thunderP, W0.galeP, W0.breezeP, W0.galeRuinP, W0.galeScareP];
+      ok('v0.9.16: a fresh world has every weather chance set (snow and thunder multipliers 1, gale 6%, breeze 18%, 墟 2/10000, scarecrow 3/1000) — none swallowed by a comment', nums.every(v => typeof v === 'number' && v > 0) && nums[0] === 1 && nums[1] === 1 && nums[3] === 0.18 && nums[4] === 0.0002 && nums[5] === 0.003, nums); }
+    const m0 = C.month(0), t0 = C.term(0), m900 = C.month(900), m2190 = C.month(2190);
+    ok('v0.9.16: day one is 第一年正月初一 and 立春第1天; a month is thirty days, a year twelve months (360 days)', m0.yearName === '第一年' && m0.name === '正月初一' && t0.name === '立春' && t0.day === 1 && C.month(29).name === '正月三十' && C.month(30).name === '二月初一' && C.month(360).yearName === '第二年' && C.month(360).name === '正月初一', [m0, t0, C.month(360)]);
+    let leaps = []; for (let g = 0; g < 73 * 2; g++) if (C.month(g * 30).leap) leaps.push(g);
+    let dz = 0; for (let y = 0; y < 12; y++) if (C.month(Math.floor(y * 365 + C.START[21])).m !== 10) dz++;
+    let lens = {}; for (let d = 0; d < 365; d++) { const t = C.term(d); lens[t.name] = (lens[t.name] || 0) + 1; } const L = Object.values(lens);
+    ok('v0.9.16: one leap month every six years (無中置閏 with 定氣 中氣, 冬至 always in 冬月): 第三年閏六月 at day 901, it has no 中氣, and day 2190 is 第七年正月初一', leaps.length === 2 && leaps[0] === 30 && leaps[1] === 103 && m900.leap && m900.name === '閏六月初一' && m900.yearName === '第三年' && C.zhongqi(30) === 0 && dz === 0 && m2190.yearName === '第七年' && m2190.name === '正月初一', [leaps, m900, dz, m2190]);
+    ok('v0.9.16: the 24 節氣 run on a 365-day sun (定氣): each 14–16 days, winter ones shorter than summer ones', L.length === 24 && Math.min(...L) >= 14 && Math.max(...L) <= 16 && L.reduce((a, b) => a + b, 0) === 365 && lens['冬至'] <= lens['夏至'], lens);
+    w.time = 5 * D + D * 0.5; g.statusSig = null; g.updateHUD && g.updateHUD(); await sleep(400); const st = document.getElementById('status').textContent;
+    ok('v0.9.16: the status bar shows the month, day and 節氣 (正月初六 · 立春第6天)', /正月初六/.test(st) && /立春第6天/.test(st), st.slice(0, 60));
+    const odd = (name, hou) => { for (let d = 0; d < 365; d++) { const t = C.term(d); if (t.name === name && (hou === undefined || t.hou === hou)) return C.wxOdds(d); } };
+    const dz0 = odd('冬至'), xz = odd('夏至'), cf0 = odd('春分', 0), cf1 = odd('春分', 1), qf = odd('秋分'), jz = odd('驚蟄'), lx = odd('立夏');
+    ok('v0.9.16: weather follows the season — snow from 立冬 to 驚蟄 (most around 冬至), a little in 倒春寒 (驚蟄), none in summer; thunder only from 春分二候「雷乃發聲」to before 秋分「雷始收聲」', dz0.snow >= 0.5 && dz0.thunder === 0 && xz.snow === 0 && xz.thunder > 0.3 && cf0.thunder === 0 && cf1.thunder > 0 && qf.thunder === 0 && jz.snow > 0 && jz.snow < 0.1 && jz.chill && lx.snow === 0, [dz0, xz, cf0, cf1, qf, jz]);
+    const roll = (day) => { const c = { rain: 0, snow: 0, thunder: 0 }; w.onWeather = null; w.snowP = 1; w.thunderP = 1; for (let i = 0; i < 300; i++) { w.time = day * D + D * 0.5; w.rainUntil = 0; w.nextRainAt = w.time - 1; w.step(p.x, p.y); c[w.wx]++; } w.snowP = 0; w.thunderP = 0; return c; };
+    const dayOf = (name) => { for (let d = 0; d < 365; d++) if (C.term(d).name === name && C.term(d).day === 5) return d; }, cw = roll(dayOf('冬至')), cs = roll(dayOf('夏至'));
+    ok('v0.9.16: rain rolled in winter turns to snow (never thunder), in summer to thunder (never snow)', cw.snow > 100 && cw.thunder === 0 && cs.thunder > 50 && cs.snow === 0, [cw, cs]);
+    w.onWeather = keepCb; w.rainUntil = 0; w.wx = 'rain'; w.nextRainAt = keepNext;
+    // 觀星（這幾項要晴天：整套跑到這裡時，撥過的時間可能正碰上排好的雨，先停雨、最後還原）
+    w.rainUntil = 0; w.nextRainAt = 1e12;
+    const sky = g.sky, star = (re) => +Object.keys(sky.names).find(k => re.test(sky.names[k])), altOf = (i, day, frac) => { w.time = day * D + D * frac; const th = sky.ephem(g).th, h = sky.hor(sky.x[i], sky.y[i], sky.z[i], th, [0, 0, 0]); return Math.asin(h[2]) * 180 / Math.PI; };
+    const pol = star(/北極星/), vega = star(/Vega/), betel = star(/Betelgeuse/), xzd = dayOf('夏至') + 10, dzd = dayOf('冬至');
+    const aPol = [altOf(pol, 40, 0.1), altOf(pol, 200, 0.7)], aVega = altOf(vega, xzd, 0.0), aBet = [altOf(betel, dzd, 22 / 24), altOf(betel, xzd, 22 / 24)];
+    ok('v0.9.16: the sky is astronomical — standing at 34°N the Pole Star is 34° up at any hour; Vega is near the zenith at midsummer midnight; Betelgeuse (參宿四) is high on a midwinter evening and below the horizon on a midsummer one', aPol.every(a => Math.abs(a - 34) < 1.2) && aVega > 78 && aBet[0] > 30 && aBet[1] < 0, [aPol, aVega, aBet]);
+    w.time = 14 * D + D * 0.9; const ilFull = sky.ephem(g).illum; w.time = 0 * D + D * 0.9; const ilNew = sky.ephem(g).illum;
+    ok('v0.9.16: the moon follows the calendar — full on the night of 十五, dark at 初一', ilFull > 0.97 && ilNew < 0.03, [ilFull, ilNew]);
+    ok('v0.9.16: the star table is all there (5044 stars to magnitude 6, 二十八宿 with their 四象, 88 Western constellations, names)', sky.n === 5044 && sky.S.cn.filter(a => a.g >= 0).length === 28 && [0, 1, 2, 3].every(q => sky.S.cn.filter(a => a.g === q).length === 7) && sky.S.west.length >= 88 && Object.keys(sky.names).length > 200, [sky.n, sky.S.cn.length, sky.S.west.length]);
+    // 抬頭、轉頭、換星官、低頭
+    const cx = p.x, cy = p.y, saved = new Map(), paint = (x0, y0, x1, y1, ch) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = x + ',' + y; if (!saved.has(k)) saved.set(k, w.get(x, y)); w.set(x, y, ch); } };
+    paint(cx - 6, cy - 6, cx + 6, cy + 6, '草'); p.sailing = false; p.swimming = false; p.hp = p.hpMax; w.time = 150 * D + D * 0.92; g.ents.list = g.ents.list.filter(e => e.type !== '魄');
+    g.toggleGaze(); const up0 = !!g.gaze && document.body.classList.contains('gazing') && !document.getElementById('sky').classList.contains('hidden');
+    g.gaze && g.gazeTick(2, true); const full = g.gaze && g.gaze.s === 1, info = document.getElementById('gaze-info').textContent;
+    const alt0 = g.gaze.alt; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', bubbles: true })); const held = g.gaze.held.has('KeyW'); g.gaze && g.gazeTick(0.5, true); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true }));
+    const turned = g.gaze.alt > alt0, c0 = g.gazeCulture; await press('Space', 20); const c1 = g.gazeCulture; await press('Space', 20); await press('Space', 20); const c3 = g.gazeCulture;
+    const px0 = p.x; await press('KeyD', 60); g.gaze && g.gazeTick(0.1, true); const stay = p.x === px0;
+    ok('v0.9.16: T looks up — the sky canvas shows, the HUD fades, after the animation the view is up; WASD turns the head (and the player does not walk); Space cycles 星官 → 星座 → 不連線', up0 && full && /觀|立|月/.test(info) && held && turned && c0 === 'cn' && c1 === 'west' && c3 === 'cn' && stay, [up0, full, info.slice(0, 40), held, turned, c0, c1, c3, stay]);
+    const why0 = g.gaze ? (g.gaze.dir > 0 ? '' : 'down: ' + g.gazeWhy) : 'gone: ' + g.gazeWhy; p.san = 50; if (g.gaze) { g.gaze.acc = 0; g.gaze && g.gazeTick(5.01, true); } const sanUp = p.san;
+    ok('v0.9.16: on a clear night, looking at the stars gives +1 sanity every five breaths', Math.abs(sanUp - 51) < 1e-6, [sanUp, why0, g.gazeWhy, p.dead, p.knock, p.caveK, g.inBossFight(), !!p.trial, g.indoors()]);
+    await press('KeyT', 20); g.gaze && g.gazeTick(2, true); const down = !g.gaze && !document.body.classList.contains('gazing') && document.getElementById('sky').classList.contains('hidden');
+    ok('v0.9.16: T again looks down — the animation runs back and the map and HUD return', down, [g.gaze, document.body.className]);
+    g.toggleGaze(); g.gaze && g.gazeTick(2, true); p.hp -= 5; g.gaze && g.gazeTick(0.05, true); const starve = !!g.gaze && g.gaze.dir > 0; g.hurt(5, '力'); g.gaze && g.gazeTick(0.05, true); const hitDown = g.gaze && g.gaze.dir < 0 && /回過神/.test(g.msgText); g.gaze && g.gazeTick(2, true); p.hp = p.hpMax;
+    ok('v0.9.16: taking a hit while stargazing snaps you out of it (hunger and cold do not)', starve && hitDown && !g.gaze, [starve, hitDown, g.msgText, g.gazeWhy]);
+    w.time = 100 * D + D * 0.5; g.toggleGaze(); g.gaze && g.gazeTick(2, true); const dayInfo = g.sky.draw(g, { az: 3, alt: 0.8, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }); g.gaze && g.gazeTick(0.6, true); const dayTxt = document.getElementById('gaze-info').textContent;
+    w.time = 150 * D + D * 0.98; const nightInfo = g.sky.draw(g, { az: 3, alt: 0.8, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }); g.gaze.dir = -1; g.gaze && g.gazeTick(2, true);
+    ok('v0.9.16: by day the sky has only the sun (no stars drawn); on a clear moonless night every star to magnitude 6 is out', dayInfo.lim < -1 && nightInfo.lim > 5.5 && /只有太陽/.test(dayTxt), [dayInfo.lim, nightInfo.lim, dayTxt.slice(-12)]);
+    paint(cx + 2, cy - 2, cx + 4, cy + 4, '草'); { const x0 = cx - 1, y0 = cy - 1; paint(x0 - 1, y0 - 1, x0 + 3, y0 + 3, '磚'); paint(x0, y0, x0 + 2, y0 + 2, '草'); } p.x = p.rx = cx; p.y = p.ry = cy; g.ents.px = cx; g.ents.py = cy; g.message(''); g.msgText = '';
+    g.toggleGaze(); const blocked = !g.gaze && /頭上有頂/.test(g.msgText);
+    ok('v0.9.16: inside a small house you cannot see the sky (頭上有頂)', blocked, g.msgText);
+    for (const [k, v] of saved) { const [x, y] = k.split(',').map(Number); w.set(x, y, v); }
+    w.time = keepT; w.rainUntil = keepRain; w.wx = keepWx; w.nextRainAt = keepNext; p.hp = p.hpMax; p.san = 100; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）
