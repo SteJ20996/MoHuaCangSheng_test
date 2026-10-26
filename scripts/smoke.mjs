@@ -1435,8 +1435,9 @@ const result = await page.evaluate(async () => {
     ok('a boar hit takes exactly 7.5 (not rounded to 8)', Math.abs((100 - p.hp) - 7.5 * g.takenMult()) < 0.06, p.hp);
     E.remove(boar); p.hp = 100;
     // 野牛：命四百五、一頂五、不惹不動；惹了追著撞，擋路的人造磚三下就碎
-    const bison = E.add('牛', cx + 3, cy, { moveT: 0 }); for (let i = 0; i < 5; i++) E.update(0.5, g);
-    ok('野牛: 450 hp, hits for 5, leaves you alone unprovoked', D['牛'].hp === 450 && D['牛'].atk === 5 && !E.isHostile(bison) && Math.max(Math.abs(bison.x - cx), Math.abs(bison.y - cy)) >= 2);
+    const lh0 = p.lastHit, bison = E.add('牛', cx + 3, cy, { moveT: 0 }); for (let i = 0; i < 5; i++) E.update(0.5, g);
+    const bisonHit = p.lastHit !== lh0 && p.lastHit && p.lastHit.by === '野牛';
+    ok('野牛: 450 hp, hits for 5, leaves you alone unprovoked', D['牛'].hp === 450 && D['牛'].atk === 5 && !E.isHostile(bison) && !bison.angry && !bisonHit, [bison.x - cx, bison.y - cy, p.lastHit]);   // v0.9.11：原本量離你兩格以上，閒逛約百分之一會走到身邊（不惹照樣不打），改看牠打不打你、惱不惱
     for (const dy of [-1, 0, 1]) put(cx + 1, cy + dy, '磚');
     bison.x = cx + 2; bison.y = cy; bison.angry = true; bison.angryAt = w.time; bison.atk = 0; bison.moveT = 0;
     let ruined = false, rams = 0; for (let i = 0; i < 160 && w.get(cx + 1, cy) !== '白'; i++) { const a0 = bison.atk; E.update(0.1, g); if (bison.atk > a0 + 0.5) rams++; if (w.get(cx + 1, cy) === '墟') ruined = true; }
@@ -3458,6 +3459,27 @@ const result = await page.evaluate(async () => {
     ok('v0.9.10: the save keeps 還願 and the start-page card says 已還願', !!svd.player.redeemed && svd.brief.redeemed === 1 && sum.redeemed === true, [svd.player.redeemed, svd.brief.redeemed]);
     Object.assign(p, { bosses: sv.bosses, feats: sv.feats, scrolls: sv.scrolls, jingFor: sv.jingFor, xuanjia: sv.xuanjia, jingCour: sv.jingCour, xuan: sv.xuan, wish: sv.wish, redeemed: sv.redeemed, trialTries: sv.trialTries, shade9: sv.shade9, gold: sv.gold, cour: sv.cour, gongLost: sv.gongLost });
     p.warned.redeemed = sv.warned; p.trial = null; E.list = ents0; g.mud = new Map(); g.burns = []; g.tiltDeg = 0; document.getElementById('world').style.transform = ''; document.getElementById('journal').classList.add('hidden');
+    put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.hp = p.hpMax; g.courSig = ''; g.bossSig = null; g.save(); }
+
+  // ============ v0.9.11 下一章的鑰（使用者定：打完共工的都拿得到，還不還願都一樣）：一截地維，不佔囊、死了不掉 ============
+  { const E = g.ents, keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, ents0 = E.list.slice(), z = g.bossZone('共工');
+    const sv = { bosses: p.bosses, feats: (p.feats || []).slice(), trophies: p.trophies, key2: p.key2, redeemed: p.redeemed, wish: p.wish, cour: p.cour, gold: p.gold, codex: Object.assign({}, p.codex || {}), gongLost: p.gongLost, jingFor: p.jingFor, scrolls: p.scrolls };
+    const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
+    p.bosses = { '修蛇': { diff: 'normal', solo: true, day: 1, jing: true }, '封豨': { diff: 'normal', solo: true, day: 2, jing: true }, '大風': { diff: 'normal', solo: true, day: 3, jing: true } };
+    p.key2 = undefined; p.redeemed = undefined; p.fight = null; p.trial = null; p.inBoss = {}; p.cour = 1e6; g.courSig = '';
+    put(z.x + 20, z.y); for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) w.set(z.x + 20 + i, z.y + j, '土');
+    g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = 1; g.kill(e);
+    ok('v0.9.11: slaying 共工 hands you a length of 地維 — the key to the next chapter, kept on you (not in the bag); the toast says so', !!p.key2 && p.key2.day === g.day() && g.count('地維') === 0 && /地維/.test(toasts()) && /下一章/.test(toasts()), [p.key2, g.count('地維')]);
+    ok('v0.9.11: …without going back to redeem, the save card says 得地維 (redeemed ones say 已還願)', (g.save(), XIEYI.Game.summary(XIEYI.Game.readSave(g.slot)).key2 === true && !XIEYI.Game.summary(XIEYI.Game.readSave(g.slot)).redeemed), XIEYI.Game.readSave(g.slot).brief);
+    g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent; document.getElementById('journal').classList.add('hidden');
+    p.redeemed = { day: g.day(), diff: 'normal', late: true }; const rc = g.recapHtml(); p.redeemed = undefined;
+    ok('v0.9.11: the journal (大魔王) and the 還願 recap both name the key to the next chapter', /得一截地維/.test(jb) && /下一章/.test(rc) && /地維/.test(rc), [jb.indexOf('地維'), rc.indexOf('地維')]);
+    // —— 舊存檔（v0.9–v0.9.10 斃了共工、那時還沒有鑰）：讀進來補給
+    g.save(); const old = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); delete old.player.key2; old.player.bosses['共工'].day = 7; old.player.redeemed = { day: 8, diff: 'normal', late: false };
+    p.key2 = undefined; g.load(old); const back = p.key2;   // 真的讀檔是新開一局（player 是新的）；這裡就地讀，先清掉
+    ok('v0.9.11: an old save that had already slain 共工 gets the key when read (dated the day he fell), with a word about it', !!back && back.day === 7 && /地維/.test(toasts()), back);
+    Object.assign(p, { bosses: sv.bosses, feats: sv.feats, trophies: sv.trophies, key2: sv.key2, redeemed: sv.redeemed, wish: sv.wish, cour: sv.cour, gold: sv.gold, codex: sv.codex, gongLost: sv.gongLost, jingFor: sv.jingFor, scrolls: sv.scrolls });
+    p.fight = null; p.inBoss = {}; E.list = ents0; g.mud = new Map(); g.burns = []; g.tiltDeg = 0; document.getElementById('world').style.transform = '';
     put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.hp = p.hpMax; g.courSig = ''; g.bossSig = null; g.save(); }
 
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
