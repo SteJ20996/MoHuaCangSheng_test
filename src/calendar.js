@@ -84,9 +84,23 @@
   }
   function moonAge(t) { return mod(t, MONTH) / MONTH; }   // 0 朔、0.5 望
 
+  // 晝夜隨季節（v0.9.17 使用者定：照北緯 32 度算晝長）：太陽赤緯照黃經走（黃赤交角 23.44°），
+  // 日出日落取幾何的（太陽中心碰到地平線，不算大氣折射與日面半徑），所以春分秋分晝夜正好各半；
+  // 一天裡只照那天正午的赤緯算一次，同一天的日出日落不會跟著時辰挪。夏至晝長約 58.7%（14.1 時）、冬至約 41.3%（9.9 時）。
+  const LAT = 32, D2R = Math.PI / 180, EPS = 23.4393 * D2R;
+  function decl(t) { return Math.asin(Math.sin(EPS) * Math.sin(sunLon(t) * D2R)); }   // 太陽赤緯（弧度），t 是第幾日（帶小數）
+  const dayCache = new Map();
+  function dayFrac(d) {   // 第 d 日（0 起）白天佔一天的幾成
+    const k = mod(Math.floor(d), SOLAR); let v = dayCache.get(k);
+    if (v === undefined) { const x = -Math.tan(LAT * D2R) * Math.tan(decl(k + 0.5)); v = Math.acos(Math.max(-1, Math.min(1, x))) / Math.PI; dayCache.set(k, v); }
+    return v;
+  }
+  function dawn(d) { return 0.5 - dayFrac(d) / 2; }   // 日出：一天裡的幾成（0 是半夜）
+  function dusk(d) { return 0.5 + dayFrac(d) / 2; }   // 日落
+
   // 狀態列與見聞錄的寫法
   function label(d) { const m = month(d), t = term(d); return m.name + ' · ' + t.name + '第' + t.day + '天'; }
   function longLabel(d) { const m = month(d), t = term(d); return m.yearName + m.name + ' · ' + t.name + '第' + t.day + '天（' + ['初', '二', '三'][t.hou] + '候 ' + t.houName + '）'; }
 
-  root.CAL = { TERMS, LEN, START, START_DAY, YEAR, MONTH, SOLAR, CYCLE_M, LEAP_AT, SNOW_BY, THUNDER_BY, CYCLE, term, month, zhongqi, wxOdds, sunLon, moonAge, label, longLabel, dayName };
+  root.CAL = { LAT, decl, dayFrac, dawn, dusk, TERMS, LEN, START, START_DAY, YEAR, MONTH, SOLAR, CYCLE_M, LEAP_AT, SNOW_BY, THUNDER_BY, CYCLE, term, month, zhongqi, wxOdds, sunLon, moonAge, label, longLabel, dayName };
 })();

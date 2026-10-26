@@ -732,6 +732,24 @@
           ctx.strokeRect(ox + mx * T + 2, oy + my * T + 2, (Mx - mx + 1) * T - 4, (My - my + 1) * T - 4); ctx.restore();
         }
       }
+      // —— 垂釣（v0.9.17）：竿梢到浮子一條線，浮子「浮」漂在水上；咬鉤時沉下去、盪開水紋；上了鉤線越繃越紅，浮子上頭一條線繃的長條
+      if (g.fishing) {
+        const f = g.fishing, px = ox + p.rx * T + T / 2, py = oy + p.ry * T + T / 2, bx = ox + f.x * T + T / 2, bite = f.phase === 'bite', hook = f.phase === 'hook', ten = hook ? Math.min(1, f.ten) : 0;
+        const by = oy + f.y * T + T / 2 + (bite ? T * 0.16 : Math.sin(now * 2.2) * T * 0.04) + (hook ? Math.sin(now * 23) * T * 0.05 * (0.3 + ten) : 0);
+        const sx = px + Math.sign(p.fx || 0) * T * 0.42, sy = py - T * 0.42 + Math.sign(p.fy || 0) * T * 0.2;   // 竿梢
+        ctx.save();
+        ctx.strokeStyle = hook ? 'rgba(' + Math.round(60 + 150 * ten) + ',' + Math.round(70 - 30 * ten) + ',' + Math.round(80 - 40 * ten) + ',0.85)' : 'rgba(60,64,72,0.6)'; ctx.lineWidth = hook ? 1.2 + ten : 1;
+        ctx.beginPath(); ctx.moveTo(sx, sy); const sag = hook ? T * 0.05 * (1 - ten) : T * 0.35; ctx.quadraticCurveTo((sx + bx) / 2, Math.max(sy, by) + sag, bx, by - T * 0.12); ctx.stroke();
+        if (bite || hook) { ctx.strokeStyle = 'rgba(47,88,120,' + (0.55 - 0.4 * ((now * 1.6) % 1)) + ')'; ctx.lineWidth = 1.2; for (let i = 0; i < 2; i++) { const r = T * (0.2 + 0.45 * (((now * 1.6) + i * 0.5) % 1)); ctx.beginPath(); ctx.ellipse(bx, by + T * 0.06, r, r * 0.45, 0, 0, 7); ctx.stroke(); } }
+        ctx.restore();
+        this.drawGlyph('浮', bite ? G.INK.red : G.INK.water, bx, by, T * (bite ? 0.55 : 0.62), 0, bite ? 0.95 : 0.85);
+        if (hook) {
+          const w0 = T * 1.7, h0 = Math.max(4, T * 0.13), x0 = bx - w0 / 2, y0 = by - T * 0.78;
+          ctx.save(); ctx.fillStyle = 'rgba(255,250,240,0.7)'; ctx.fillRect(x0 - 1, y0 - 1, w0 + 2, h0 + 2);
+          ctx.fillStyle = ten > 0.7 ? '#b4392a' : ten > 0.45 ? '#c9822a' : '#2f5878'; ctx.fillRect(x0, y0, w0 * ten, h0);
+          ctx.fillStyle = 'rgba(40,40,40,0.75)'; ctx.font = Math.round(T * 0.38) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(L('收') + ' ' + f.done + '／' + f.need, bx, y0 - T * 0.1); ctx.restore();
+        }
+      }
       // —— 滑鼠（v0.6.5）：指著的格子淡淡框一下；點過的路畫成一串小點，點的那格（或跟著的生靈）一個圈
       if (g.mouse) {
         const mx = Math.floor((g.mouse.x - ox) / T), my = Math.floor((g.mouse.y - oy) / T), far = U.cheb(mx, my, p.x, p.y) > 1;
@@ -781,7 +799,8 @@
       if (world.fogs.size || this.fogSeen.size) this.drawFog(g, ox, oy, x0, x1, y0, y1, dt, now);
       // —— 夜色與光：光照圖平滑放大蓋上去；光源再點一個亮芯
       const dark = g.viewDark();   // 洞窟裡白天也黑（v0.7）
-      this.rainA = (this.rainA || 0) + ((world.raining() ? 1 : 0) - (this.rainA || 0)) * Math.min(1, dt / 1.5);   // 起雨收雨各淡入淡出一息半
+      const wxHere = g.wxHere ? g.wxHere() : '';   // 人站的這一格的天氣：乾地上不畫雨雪（v0.9.17）
+      this.rainA = (this.rainA || 0) + ((wxHere === 'rain' || wxHere === 'thunder' ? 1 : 0) - (this.rainA || 0)) * Math.min(1, dt / 1.5);   // 起雨收雨各淡入淡出一息半
       const glowK = Math.max(dark, 0.55 * this.rainA);   // 下雨的白天，燈也透出一點微光（v0.6.4）
       if (g.torchLit()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: TORCH });
       const lm = dark > 0.02 || (glowK > 0.02 && lights.length) ? this.lightMap(g, ox, oy, x0, x1, y0, y1, lights, dark, glowK, now) : null;
@@ -840,7 +859,7 @@
       }
       // —— 雪（v0.9.15）：慢慢飄的雪點，白天是淡墨點、晚上是白點；狂風天跟著風斜著走
       const gale = world.galeOn() ? world.galeDir() : null;
-      this.snowA = (this.snowA || 0) + ((world.snowing() ? 1 : 0) - (this.snowA || 0)) * Math.min(1, dt / 2);
+      this.snowA = (this.snowA || 0) + ((wxHere === 'snow' ? 1 : 0) - (this.snowA || 0)) * Math.min(1, dt / 2);
       if (this.snowA > 0.02) {
         const pm = (a, m) => ((a % m) + m) % m, span = h + 40, wide = w + 40, n = Math.min(300, Math.floor(w * h / 3800));
         ctx.save(); ctx.globalAlpha = this.snowA; ctx.fillStyle = 'rgba(232,238,246,' + (0.1 + 0.04 * dark) + ')'; ctx.fillRect(0, 0, w, h);

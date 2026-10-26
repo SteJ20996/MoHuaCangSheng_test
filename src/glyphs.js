@@ -158,6 +158,24 @@
     '方舟': { s: 14, kind: 'build', tile: '舟', ship: '方舟', span: 5, single: true, flavor: '兩船相並為方舟，二乘三（往東西開就東西長，往南北開就南北長）。木板三十六、槳四、帆三、鐵八、麻布六、鎢鋼二。命四百二十，船快只有孤帆的六成，船頭放得下五個獸首骨。造好放在船艙（右下角，最多帶三艘）。正對著水、面前三乘三都是水才放得下，靠了岸按 F 收得回船艙；船上 C 開船的介面（修船最多三次、放取首骨）。落了水按 F 放船下水。' },
     '肉': { s: 6, kind: 'food', food: { eat: 20, hurt: 8 }, flavor: '生肉。生食傷身，烤之則美。' },
     '烤魚': { s: 21, kind: 'food', food: { eat: 40 }, flavor: '灶上烤的魚。香。' },
+    // 垂釣的魚（v0.9.17 使用者定：撒網只撈淺水的魚，垂釣釣中層與深海的魚；可生吃可烤，烤了各有一頓的小增益，同五穀的做法）
+    // 生吃只有飽、不傷身；烤了飽得多、有熱氣、加一頓的增益（MEALS，一次只有一頓，吃了新的換掉舊的，FISH_MEAL_T 日）。出處與原文在 FISH
+    '何羅魚': { s: 37, kind: 'food', fish: true, food: { eat: 12 }, flavor: '一首而十身，其音如吠犬（〈北山經〉）。湖、川裡下竿釣得到。生吃飽 +12；烤了解毒，一頓之內毒傷少四分之一。' },
+    '鰼鰼魚': { s: 55, kind: 'food', fish: true, food: { eat: 10 }, flavor: '狀如鵲而十翼，可以禦火（〈北山經〉）。湖、川裡釣得到。生吃飽 +10；烤了一頓之內灼少四分之一、大漠的白天不掉力。' },
+    '冉遺魚': { s: 32, kind: 'food', fish: true, food: { eat: 10 }, flavor: '魚身蛇首六足，食之使人不眯（〈西山經〉）。湖、川裡釣得到。生吃飽 +10；烤了一頓之內心傷、魄的蝕心都少四分之一。' },
+    '赤鱬': { s: 32, kind: 'food', fish: true, food: { eat: 12 }, flavor: '其狀如魚而人面，其音如鴛鴦（〈南山經〉青丘之山）。只在青丘之澤的湖裡。生吃飽 +12；烤了命 +10，一頓之內回命快四分之一。' },
+    '鯥': { s: 19, kind: 'food', fish: true, food: { eat: 14 }, flavor: '其狀如牛，陵居，蛇尾有翼，冬死而夏生（〈南山經〉柢山）。只有夏天（立夏到大暑）在湖、川釣得到。生吃飽 +14；烤了一頓之內震少四分之一。' },
+    '文鰩魚': { s: 36, kind: 'food', fish: true, food: { eat: 10 }, flavor: '魚身而鳥翼，以夜飛（〈西山經〉泰器之山）。夜裡離岸的海、深海（淼）上釣得到，夜裡在深海行船偶爾自己飛上船來。生吃飽 +10；烤了亂、懼立刻好，一頓之內亂、懼消得快一倍。' },
+    '陵魚': { s: 22, kind: 'food', fish: true, food: { eat: 18 }, flavor: '人面，手足，魚身，在海中（〈海內北經〉）。深海（淼）上少見。生吃飽 +18；烤了一頓之內落水撐得久四分之一（這一條是本作加的，原文沒說吃了怎樣）。' },
+    '大魚': { s: 14, kind: 'food', fish: true, food: { eat: 25 }, flavor: '深海（淼）上釣起來的大魚，沒有名目，就是大。生吃飽 +25，烤了飽 +70。' },
+    '烤何羅魚': { s: 47, kind: 'food', food: { eat: 35, cure: true, meal: '何羅' }, flavor: '烤何羅魚。飽 +35，解毒；一頓之內毒傷少四分之一（食之已癰）。' },
+    '烤鰼鰼魚': { s: 65, kind: 'food', food: { eat: 30, meal: '鰼鰼' }, flavor: '烤鰼鰼魚。飽 +30；一頓之內灼少四分之一、大漠的白天不掉力（可以禦火，食之不癉）。' },
+    '烤冉遺魚': { s: 42, kind: 'food', food: { eat: 30, meal: '冉遺' }, flavor: '烤冉遺魚。飽 +30；一頓之內心傷、魄的蝕心都少四分之一（食之使人不眯，可以禦凶）。' },
+    '烤赤鱬': { s: 42, kind: 'food', food: { eat: 35, heal: 10, meal: '赤鱬' }, flavor: '烤赤鱬。飽 +35、命 +10；一頓之內回命快四分之一（食之不疥）。' },
+    '烤鯥': { s: 29, kind: 'food', food: { eat: 40, meal: '鯥' }, flavor: '烤鯥。飽 +40；一頓之內震少四分之一（食之無腫疾）。' },
+    '烤文鰩魚': { s: 46, kind: 'food', food: { eat: 30, calm: true, meal: '文鰩' }, flavor: '烤文鰩魚，其味酸甘。飽 +30，亂、懼立刻好；一頓之內亂、懼消得快一倍（食之已狂）。' },
+    '烤陵魚': { s: 32, kind: 'food', food: { eat: 45, meal: '陵魚' }, flavor: '烤陵魚。飽 +45；一頓之內落水撐得久四分之一。' },
+    '烤大魚': { s: 24, kind: 'food', food: { eat: 70 }, flavor: '烤大魚。飽 +70。' },
     '烤肉': { s: 16, kind: 'food', food: { eat: 55, heal: 10 }, flavor: '灶上烤的肉。更香，還補一點血（+10）。' },
     '蛇肉': { s: 17, kind: 'food', food: { eat: 15, hurt: 6 }, flavor: '蛇的屍身。生食傷身，烤之可食。' },
     '烤蛇': { s: 21, kind: 'food', food: { eat: 30, heal: 8 }, flavor: '烤蛇。補一點血（+8）。' },
@@ -176,6 +194,8 @@
     '鐵甲': { s: 21, kind: 'wear', slot: '甲', red: 0.14, iron: true, flavor: '鐵甲。受傷減一成四；鐵甲鐵盔鐵靴三件齊，毒不侵，但慢四分之一。修補用鐵 1、2、4、8（同一件第幾次）。' },
     '鐵盔': { s: 21, kind: 'wear', slot: '盔', red: 0.07, iron: true, flavor: '鐵盔。受傷減七分。修補用鐵 1、2、4、8（同一件第幾次）。' },
     '鐵靴': { s: 21, kind: 'wear', slot: '靴', red: 0.05, iron: true, flavor: '鐵靴。受傷減五分。修補用鐵 1、2、4、8（同一件第幾次）。' },
+    '釣竿': { s: 20, kind: 'item', rod: 1, rodLife: 40, flavor: '竹竿麻線（v0.9.17）。選中走到水邊，面向水按 F 拋竿，浮子落在前面一兩格的水上；浮子一沉再按 F 收。湖、川與離岸兩格以外的海（中層）釣得到奇魚；近岸的淺水是撒網的地方，竿不拋那裡；深海（淼）要大鉤。耐久四十，釣上一條耗一、線斷耗八，到零竿斷。' },
+    '大鉤': { s: 16, kind: 'item', rod: 2, rodLife: 80, flavor: '鐵鉤粗綸（任公子「為大鉤巨緇」，《莊子·外物》）。深海（淼）上才用得著，中層也釣得。上了鉤要一下一下收（F，每下耗力三），收太急線繃斷、魚跑掉；太久不收魚也會掙脫。耐久八十。' },
     '漁網': { s: 14, kind: 'build', tile: '網', flavor: '棉二麻二草三織成的小撒網，一乘一。拿著走到水邊，水上浮出淺色的網影；按 F 撒出，網影裡的魚一網打盡。耐久三十：網到 0、1、2、3 條以上各耗 1、2、4、7。四張可編成中網。' },
     '中漁網': { s: 14, kind: 'build', tile: '罟', flavor: '四張小網編成的撒網，二乘二。拿著走到水邊按 F 撒，網影裡的魚一網打盡。耐久九十。四張可編成大網。' },
     '大漁網': { s: 17, kind: 'build', tile: '罾', flavor: '三乘三的大撒網。拿著走到水邊按 F 撒，網影裡的魚一網打盡。耐久二百四十。' },
@@ -249,12 +269,40 @@
     '神兵': ['hammer', 'seagod', 'skygod'],
     '衣甲': ['lining', 'pants', 'vest', 'cap', 'shoes', 'ironvest', 'helm', 'ironboots', 'wvest', 'whelm', 'wboots'],
     '燈火': ['torch', 'candle', 'oilbag', 'candle2', 'huoshi', 'lamp', 'hat'],
-    '漁船': ['weir', 'net', 'midnet', 'bignet', 'bignet13', 'mendnet', 'raft', 'plank', 'oar', 'sail', 'ship', 'ark'],
+    '漁船': ['weir', 'net', 'midnet', 'bignet', 'bignet13', 'mendnet', 'rod', 'hook', 'raft', 'plank', 'oar', 'sail', 'ship', 'ark'],
     '食藥': ['med', 'wine'],
   };
   function item(name) { return ITEMS[name] || DB[name] || null; }
   // 灶上：放什麼變什麼（n 一次要幾個，out 得幾個）
-  const COOK = { '魚': { out: '烤魚' }, '肉': { out: '烤肉' }, '蛇肉': { out: '烤蛇' }, '蟾蜍肉': { out: '烤蟾' }, '毒蟾肉': { out: '烤蟾' }, '海水瓶': { out: '淡水瓶' }, '沙': { n: 3, out: '玻璃瓶', k: 2 }, '鐵礦': { n: 2, out: '鐵', k: 1, extra: { '煤': 1 }, verb: '煉成了' }, '鎢礦': { n: 1, out: '鎢鋼', k: 1, extra: { '鐵礦': 2, '精煤': 1 }, verb: '煉成了' } };
+  const COOK = { '何羅魚': { out: '烤何羅魚' }, '鰼鰼魚': { out: '烤鰼鰼魚' }, '冉遺魚': { out: '烤冉遺魚' }, '赤鱬': { out: '烤赤鱬' }, '鯥': { out: '烤鯥' }, '文鰩魚': { out: '烤文鰩魚' }, '陵魚': { out: '烤陵魚' }, '大魚': { out: '烤大魚' }, '魚': { out: '烤魚' }, '肉': { out: '烤肉' }, '蛇肉': { out: '烤蛇' }, '蟾蜍肉': { out: '烤蟾' }, '毒蟾肉': { out: '烤蟾' }, '海水瓶': { out: '淡水瓶' }, '沙': { n: 3, out: '玻璃瓶', k: 2 }, '鐵礦': { n: 2, out: '鐵', k: 1, extra: { '煤': 1 }, verb: '煉成了' }, '鎢礦': { n: 1, out: '鎢鋼', k: 1, extra: { '鐵礦': 2, '精煤': 1 }, verb: '煉成了' } };
+
+  // 垂釣（v0.9.17 使用者定：撒網只撈淺水的魚、垂釣釣中層與深海的魚，兩樣不重疊——網撈不到這些，竿也不拋近岸的淺水、釣不到尋常的魚）：
+  // layer 在哪一層（mid 中層：湖、川、離岸兩格以外的海；deep 深海：淼），w 上鉤的份量，reels 收幾下（一下就是一拉就上來），
+  // fresh 只在淡水（湖、川）、sea 只在海（水、淼）、zone 只在哪塊地界的水裡（份量另給 zw）、summer 只在夏天（立夏到大暑）、night 只在夜裡；
+  // src／text 是出處與原文（v0.9.17 對過原文：何羅、鰼鰼在〈北山經〉，冉遺、文鰩在〈西山經〉，赤鱬、鯥在〈南山經〉，陵魚在〈海內北經〉）
+  const FISH = [
+    { n: '何羅魚', layer: 'mid', fresh: true, w: 3, reels: 2, src: '〈北山經〉譙明之山', text: '譙水出焉，西流注于河。其中多何羅之魚，一首而十身，其音如吠犬，食之已癰。' },
+    { n: '鰼鰼魚', layer: 'mid', fresh: true, w: 3, reels: 1, src: '〈北山經〉涿光之山', text: '囂水出焉，而西流注于河。其中多鰼鰼之魚，其狀如鵲而十翼，鱗皆在羽端，其音如鵲，可以禦火，食之不癉。' },
+    { n: '冉遺魚', layer: 'mid', fresh: true, w: 3, reels: 1, src: '〈西山經〉英鞮之山', text: '涴水出焉，而北流注于陵羊之澤。是多冉遺之魚，魚身蛇首六足，其目如馬耳，食之使人不眯，可以禦凶。' },
+    { n: '鯥', layer: 'mid', fresh: true, summer: true, w: 3, reels: 2, src: '〈南山經〉柢山', text: '多水，無草木。有魚焉，其狀如牛，陵居，蛇尾有翼，其羽在魼下，其音如留牛，其名曰鯥，冬死而夏生，食之無腫疾。' },
+    { n: '赤鱬', layer: 'mid', fresh: true, zone: '大風', w: 0, zw: 10, reels: 1, src: '〈南山經〉青丘之山', text: '英水出焉，南流注于即翼之澤。其中多赤鱬，其狀如魚而人面，其音如鴛鴦，食之不疥。' },
+    { n: '大魚', layer: 'mid', sea: true, w: 2, reels: 2 },
+    { n: '大魚', layer: 'deep', w: 6, reels: 3 },
+    { n: '文鰩魚', layer: 'mid', sea: true, night: true, w: 2, reels: 2, src: '〈西山經〉泰器之山', text: '觀水出焉，西流注于流沙。是多文鰩魚，狀如鯉魚，魚身而鳥翼，蒼文而白首赤喙，常行西海，遊於東海，以夜飛。其音如鸞雞，其味酸甘，食之已狂，見則天下大穰。' },
+    { n: '文鰩魚', layer: 'deep', night: true, w: 4, reels: 2, src: '〈西山經〉泰器之山', text: '觀水出焉，西流注于流沙。是多文鰩魚，狀如鯉魚，魚身而鳥翼，蒼文而白首赤喙，常行西海，遊於東海，以夜飛。其音如鸞雞，其味酸甘，食之已狂，見則天下大穰。' },
+    { n: '陵魚', layer: 'deep', w: 1, reels: 4, src: '〈海內北經〉', text: '陵魚人面，手足，魚身，在海中。' }
+  ];
+  // 一頓的增益（v0.9.17）：烤過的奇魚吃下去，FISH_MEAL_T 日內有這一樣；一次只有一頓，吃了新的換掉舊的
+  const MEALS = {
+    '何羅': { dish: '烤何羅魚', text: '毒傷少四分之一' },
+    '鰼鰼': { dish: '烤鰼鰼魚', text: '灼少四分之一、大漠白天不掉力' },
+    '冉遺': { dish: '烤冉遺魚', text: '心傷與魄的蝕心少四分之一' },
+    '赤鱬': { dish: '烤赤鱬', text: '回命快四分之一' },
+    '鯥': { dish: '烤鯥', text: '震少四分之一' },
+    '文鰩': { dish: '烤文鰩魚', text: '亂、懼消得快一倍' },
+    '陵魚': { dish: '烤陵魚', text: '落水撐得久四分之一' }
+  };
+  const FISH_MEAL_T = 0.25, MEAL_CUT = 0.75;   // 一頓管四分之一日；增益多半是少四分之一
 
   // 配方（製作耗力；level 要幾重膽氣）
   const RECIPES = [
@@ -308,6 +356,8 @@
     { id: 'midnet', out: '中漁網', n: 1, need: { '漁網': 4 }, sta: 6, note: '撒網二乘二，耐久 90' },
     { id: 'bignet', out: '大漁網', n: 1, need: { '中漁網': 4 }, sta: 8, note: '撒網三乘三，耐久 240' },
     { id: 'bignet13', out: '大漁網', n: 1, need: { '漁網': 13 }, sta: 10, note: '十三張小網直接編成大網' },
+    { id: 'rod', out: '釣竿', n: 1, need: { '竹': 2, '麻': 2 }, sta: 3, note: '垂釣（v0.9.17）：湖、川與離岸兩格外的海釣奇魚；近岸淺水是撒網的地方' },
+    { id: 'hook', out: '大鉤', n: 1, need: { '鐵': 1, '竹': 3, '麻': 6 }, sta: 6, note: '深海（淼）的魚要大鉤；上了鉤一下一下收，別收太急' },
     { id: 'mendnet', out: null, need: { '棉': 1, '麻': 1 }, sta: 3, note: '加固手中的漁網，耐久復滿；同一張第一次棉麻各一，再來二、四、八，八為上限', mend: true },
     { id: 'plank', out: '木板', n: 2, need: { '木': 2 }, sta: 2, note: '造船用' },
     { id: 'oar', out: '船槳', n: 1, need: { '木板': 2, '木': 1 }, sta: 4, note: '造船用' },
@@ -854,6 +904,15 @@
     for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const st = siteAt(i, j, seed), d = (wx - st.cx) ** 2 + (wy - st.cy) ** 2; if (d < bd) { bd = d; best = st; } }
     return best;
   }
+  // 乾地（v0.9.17 使用者定：火島與大漠不下雨不下雪，只打雷）：第三版起是地域屬漠、火的陸地，連著中心在陸上的那個地域的近海；
+  // 第一、二版是漠島、火島連周圍的海（到島半徑的 1.25 倍，同 isleOf）。本島方框與地界照常下。
+  const DRY_KINDS = '漠火';
+  function dryAt(x, y, seed) {
+    if (Math.max(Math.abs(x), Math.abs(y)) <= HOME_BOX || zoneAt(x, y, seed)) return false;
+    if (GEN >= 3) { const rg = regionAt(x, y, seed); return DRY_KINDS.indexOf(rg.kind) >= 0 && (rg.onLand || contLand(x, y, seed)); }
+    const isl = isleAt(Math.floor(x / ISLE_CELL), Math.floor(y / ISLE_CELL), seed);
+    return !!isl && DRY_KINDS.indexOf(isl.kind) >= 0 && Math.hypot(x - isl.cx, y - isl.cy) <= isl.R * 1.25;
+  }
   function contTile(x, y, seed) {
     const e = contVal(x, y, seed) - contTheta(seed);
     if (e < 0) { if (e < -CONT_OPEN) { const t = skerryTile(x, y, seed); if (t !== '淼') return t; } return e < -CONT_SHOAL ? '淼' : '水'; }
@@ -1169,5 +1228,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
