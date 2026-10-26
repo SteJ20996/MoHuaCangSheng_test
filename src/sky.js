@@ -1,11 +1,11 @@
 // sky.js —— 觀星（v0.9.16 使用者定）：按 T 抬頭，畫面從俯視地面轉成仰望天空；白天只有太陽，夜裡照天文。
 // 星的位置、星等、顏色照真的星表（src/stars.js）；天怎麼轉照遊戲的日子與時辰：太陽的黃經照節氣（立春 315°），
-// 恆星時 = 太陽赤經 + 太陽時角，所以夏夜看得到織女、牛郎與銀河，冬夜看得到參宿與天狼。人站在北緯 34 度（中原），北極星高 34 度。
+// 恆星時 = 太陽赤經 + 太陽時角，所以夏夜看得到織女、牛郎與銀河，冬夜看得到參宿與天狼。人站在北緯 32 度（v0.9.16 是 34 度；v0.9.17 跟晝長一起改成 32 度，`CAL.LAT`），北極星高 32 度；太陽照節氣的赤緯走，夏天高、冬天低，日出日落跟遊戲的晝夜一致。
 // 遊戲的晝夜是固定的（卯正天亮、酉正天黑，晝夜跟季節變還沒做），所以畫出來的太陽照赤緯 0 走——卯正從正東升起、酉正在正西落下，
 // 跟地上的天光一致；星與月照真的黃道算。月相照曆法：初一朔、十五夜裡望。
 (function () {
   'use strict';
-  const U = window.U, CAL = window.CAL, D2R = Math.PI / 180, LAT = 34 * D2R, EPS = 23.4393 * D2R, SP = Math.sin(LAT), CP = Math.cos(LAT);
+  const U = window.U, CAL = window.CAL, D2R = Math.PI / 180, LAT = CAL.LAT * D2R, EPS = 23.4393 * D2R, SP = Math.sin(LAT), CP = Math.cos(LAT);
   const L = (s) => (window.I18N ? window.I18N.t(s) : s);
   const FONT = '"LXGW WenKai TC", "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif TC", "Noto Serif SC", serif';
   const HALF_FOV = 52 * D2R, ZOOM_MAX = 4, ALT_MIN = 4 * D2R, ALT_MAX = 89.5 * D2R;
@@ -85,12 +85,12 @@
     }
     // 赤道 → 地平：恆星時 theta（弧度）
     hor(x, y, z, th, out) { const c = x * Math.cos(th) + y * Math.sin(th), s = x * Math.sin(th) - y * Math.cos(th); out[0] = CP * z - SP * c; out[1] = -s; out[2] = SP * z + CP * c; return out; }
-    // 天上的位置：太陽黃經、恆星時、太陽（赤緯 0）、月
+    // 天上的位置：太陽黃經、恆星時、太陽、月（v0.9.17 起太陽照真的赤緯；時角照遊戲的時辰，正午在正南）
     ephem(g) {
       const w = g.world, DAY = window.XIEYI ? window.XIEYI.DAY : 360, t = w.time / DAY, dayT = g.dayT();
       const lam = CAL.sunLon(t) * D2R, raSun = Math.atan2(Math.cos(EPS) * Math.sin(lam), Math.cos(lam)), Hs = (dayT - 0.5) * 2 * Math.PI;
       const th = raSun + Hs, age = CAL.moonAge(t), lm = lam + age * 2 * Math.PI;
-      const sun = [-SP * Math.cos(Hs), -Math.sin(Hs), CP * Math.cos(Hs)];   // 赤緯 0 的太陽：卯正正東、午正正南、酉正正西
+      const sun = this.hor(Math.cos(lam), Math.cos(EPS) * Math.sin(lam), Math.sin(EPS) * Math.sin(lam), th, [0, 0, 0]);   // 太陽在黃道上：夏至正午高 81.4°、冬至 34.6°
       const moon = this.hor(Math.cos(lm), Math.cos(EPS) * Math.sin(lm), Math.sin(EPS) * Math.sin(lm), th, [0, 0, 0]);
       return { th, sun, moon, age, illum: (1 - Math.cos(age * 2 * Math.PI)) / 2 };
     }
@@ -100,7 +100,8 @@
       this.setView(o.az, o.alt, o.zoom);
       const E = this.ephem(g), w = g.world, dayK = g.daylight(), night = 1 - dayK, tw = 1 - Math.abs(2 * dayK - 1);
       const lerp = (a, b, t) => a + (b - a) * t, k1 = Math.min(1, dt * 0.8);
-      this.cloudA = lerp(this.cloudA, w.precip() ? 1 : 0, k1); this.rainA = lerp(this.rainA, w.raining() ? 1 : 0, k1); this.snowA = lerp(this.snowA, w.snowing() ? 1 : 0, k1);
+      const wx = g.wxHere ? g.wxHere() : (w.precip() ? w.wx : '');   // 人站的這一格的天氣（v0.9.17：乾地上雨雪不下，乾雷有雲沒雨）
+      this.cloudA = lerp(this.cloudA, wx ? 1 : 0, k1); this.rainA = lerp(this.rainA, wx === 'rain' || wx === 'thunder' ? 1 : 0, k1); this.snowA = lerp(this.snowA, wx === 'snow' ? 1 : 0, k1);
       const clear = 1 - this.cloudA, sunUp = E.sun[2], moonUp = E.moon[2] > 0 && night > 0.5, moonK = moonUp ? E.illum * night * clear : 0;
       const Yh = this.horizonY(this.alt), tmp = [0, 0, 0];
       // —— 天色：天頂到地平線一層漸層；白天藍、黃昏地平線暖、夜裡深藍近黑；陰天往灰裡收

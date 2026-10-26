@@ -1411,9 +1411,10 @@ const result = await page.evaluate(async () => {
     E.list = []; p.x = cx; p.y = cy; p.rx = cx; p.ry = cy; p.bag = []; p.tools = []; p.tool = -1; p.sel = 0; g.barSig = ''; p.hp = 100;
     ok('v0.6.10: a day lasts 420 / 360 / 300 s for easy / normal / hard; this normal island runs 360 in both game and world', DAY === 360 && XIEYI.DIFF.easy.day === 420 && XIEYI.DIFF.normal.day === 360 && XIEYI.DIFF.hard.day === 300 && window.World.DAY === 360 && w.serialize().dayLen === 360, [DAY, window.World.DAY]);
     const night = (f) => { setDay(f); return g.isNight(); };
-    ok('the day starts at midnight: night until 0.25, day 0.25–0.75, night again from 0.75', night(0.01) && night(0.24) && !night(0.25) && !night(0.74) && night(0.75) && night(0.99));
+    const sd = Math.floor(w.time / DAY), sdn = window.CAL.dawn(sd), sdk = window.CAL.dusk(sd);
+    ok('the day starts at midnight: night until sunrise, day until sunset, night again after (v0.9.17: sunrise and sunset follow the season at 32°N)', night(0.01) && night(sdn - 0.002) && !night(sdn + 0.002) && !night(sdk - 0.002) && night(sdk + 0.002) && night(0.99), [sd, sdn, sdk]);
     setDay(0.25); const hDawn = g.shichen(); setDay(0.75); const hDusk = g.shichen(); setDay(0.01); const hMid = g.shichen();
-    ok('dawn is 卯時 (6 o\'clock), dusk 酉時 (18), the start of the day 子時', hDawn === '卯時' && hDusk === '酉時' && hMid === '子時', [hDawn, hDusk, hMid]);
+    ok('six o\'clock is 卯時, eighteen 酉時, the start of the day 子時 (the hours are the clock; sunrise moves with the season)', hDawn === '卯時' && hDusk === '酉時' && hMid === '子時', [hDawn, hDusk, hMid]);
     setDay(0.53);
     // 蜘蛛：十隻一隻毒蛛，見人就撲、毒是蛇的一半；其餘無毒，惹了才咬、不中毒
     Math.random = () => 0.05; const vs = E.add('蛛', cx + 1, cy, { moveT: 99 }); Math.random = () => 0.5; const hs = E.add('蛛', cx - 1, cy, { moveT: 99 }); Math.random = mr;
@@ -1528,11 +1529,11 @@ const result = await page.evaluate(async () => {
     ok('the pause-panel button switches back and forth', viaPause && !I18N.hans && document.getElementById('pause-lang').textContent === '简体中文');
     g.removeItem('鐵', 1); }
   // ============ v0.6.2：一日三百息從半夜起算、精確到四位、墟與補牆、草花田路上放東西、舊存檔 ============
-  { ok('v0.6.2: a fresh island wakes in the early morning, just after dawn', new window.World(w.seed + 7).time === DAY * 0.26);
+  { ok('v0.6.2: a fresh island wakes in the early morning, just after dawn (v0.9.17: that day\'s sunrise, 立春 at 32°N)', Math.abs(new window.World(w.seed + 7).time - DAY * (window.CAL.dawn(0) + 0.01)) < 1e-6 && window.CAL.dawn(0) > 0.27);
     const old = JSON.parse(JSON.stringify(w.serialize())); delete old.dayLen; old.time = 375 * 9 + 375 * 0.8; old.diff['3,3'] = '牆';
     old.scarecrows = { '0,0': old.time + 100 }; old.timers = { '1,1': ['苗', old.time + 50, '田'] };
     const w3 = new window.World(w.seed); w3.restore(old, 10);
-    ok('v0.6.2: an old save keeps its day number and comes back at that day\'s early morning', w3.time === DAY * 9 + DAY * 0.26, w3.time / DAY);
+    ok('v0.6.2: an old save keeps its day number and comes back at that day\'s early morning', Math.abs(w3.time - (DAY * 9 + DAY * (window.CAL.dawn(9) + 0.01))) < 1e-6, w3.time / DAY);
     ok('…timers saved in it keep the same countdown, and its old 牆 reads 墟', Math.abs(w3.scarecrows.get('0,0') - (w3.time + 100)) < 1e-6 && Math.abs(w3.timers.get('1,1').at - (w3.time + 50)) < 1e-6 && w3.diff.get('3,3') === '墟');
     const w4 = new window.World(w.seed); w4.restore(w.serialize(), g.day());
     ok('v0.6.2: a save made now keeps its exact time', w4.time === U.r4(w.time) && w4.timeShift === 0, [w4.time, w.time]);
@@ -3618,7 +3619,7 @@ const result = await page.evaluate(async () => {
     const sky = g.sky, star = (re) => +Object.keys(sky.names).find(k => re.test(sky.names[k])), altOf = (i, day, frac) => { w.time = day * D + D * frac; const th = sky.ephem(g).th, h = sky.hor(sky.x[i], sky.y[i], sky.z[i], th, [0, 0, 0]); return Math.asin(h[2]) * 180 / Math.PI; };
     const pol = star(/北極星/), vega = star(/Vega/), betel = star(/Betelgeuse/), xzd = dayOf('夏至') + 10, dzd = dayOf('冬至');
     const aPol = [altOf(pol, 40, 0.1), altOf(pol, 200, 0.7)], aVega = altOf(vega, xzd, 0.0), aBet = [altOf(betel, dzd, 22 / 24), altOf(betel, xzd, 22 / 24)];
-    ok('v0.9.16: the sky is astronomical — standing at 34°N the Pole Star is 34° up at any hour; Vega is near the zenith at midsummer midnight; Betelgeuse (參宿四) is high on a midwinter evening and below the horizon on a midsummer one', aPol.every(a => Math.abs(a - 34) < 1.2) && aVega > 78 && aBet[0] > 30 && aBet[1] < 0, [aPol, aVega, aBet]);
+    ok('v0.9.16: the sky is astronomical — standing at 32°N (v0.9.17; was 34°) the Pole Star is 32° up at any hour; Vega is near the zenith at midsummer midnight; Betelgeuse (參宿四) is high on a midwinter evening and below the horizon on a midsummer one', aPol.every(a => Math.abs(a - 32) < 1.2) && aVega > 78 && aBet[0] > 30 && aBet[1] < 0, [aPol, aVega, aBet]);
     w.time = 14 * D + D * 0.9; const ilFull = sky.ephem(g).illum; w.time = 0 * D + D * 0.9; const ilNew = sky.ephem(g).illum;
     ok('v0.9.16: the moon follows the calendar — full on the night of 十五, dark at 初一', ilFull > 0.97 && ilNew < 0.03, [ilFull, ilNew]);
     ok('v0.9.16: the star table is all there (5044 stars to magnitude 6, 二十八宿 with their 四象, 88 Western constellations, names)', sky.n === 5044 && sky.S.cn.filter(a => a.g >= 0).length === 28 && [0, 1, 2, 3].every(q => sky.S.cn.filter(a => a.g === q).length === 7) && sky.S.west.length >= 88 && Object.keys(sky.names).length > 200, [sky.n, sky.S.cn.length, sky.S.west.length]);
@@ -3645,6 +3646,79 @@ const result = await page.evaluate(async () => {
     ok('v0.9.16: inside a small house you cannot see the sky (頭上有頂)', blocked, g.msgText);
     for (const [k, v] of saved) { const [x, y] = k.split(',').map(Number); w.set(x, y, v); }
     w.time = keepT; w.rainUntil = keepRain; w.wx = keepWx; w.nextRainAt = keepNext; p.hp = p.hpMax; p.san = 100; }
+  // ============ v0.9.17 晝夜隨季節（北緯 32°）、乾地只打乾雷、垂釣與一頓 ============
+  { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepNext = w.nextRainAt, keepRain = w.rainUntil, keepWx = w.wx, keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepMeal = p.meal, keepLog = p.fishLog, tr = U.trueRand;
+    w.rainUntil = 0; w.nextRainAt = 1e12; g.fishing = null;
+    const dayOf = (name) => { for (let d = 0; d < 365; d++) if (C.term(d).name === name && C.term(d).day === 3) return d; };
+    const xz = dayOf('夏至'), dz = dayOf('冬至'), cf = dayOf('春分');
+    const alt = (d, fr) => { w.time = d * D + D * fr; const e = g.sky.ephem(g); return Math.asin(e.sun[2]) * 180 / Math.PI; };
+    ok('v0.9.17: day length follows the season at 32°N — 夏至 about 14.1 hours of daylight, 冬至 about 9.9, 春分 half the day', Math.abs(C.dayFrac(xz) * 24 - 14.1) < 0.1 && Math.abs(C.dayFrac(dz) * 24 - 9.9) < 0.1 && Math.abs(C.dayFrac(cf) - 0.5) < 0.006 && C.LAT === 32, [C.dayFrac(xz) * 24, C.dayFrac(dz) * 24, C.dayFrac(cf)]);
+    w.time = xz * D + D * 0.22; const sumDay = !g.isNight(); w.time = dz * D + D * 0.28; const winNight = g.isNight(); w.time = dz * D + D * 0.72; const winDusk = g.isNight();
+    ok('v0.9.17: at 0.22 of a midsummer day it is already light; at 0.28 of a midwinter morning still dark, and dark again by 0.72', sumDay && winNight && winDusk);
+    const aS = alt(xz, 0.5), aW = alt(dz, 0.5), aR = alt(xz, C.dawn(xz)), aR2 = alt(dz, C.dusk(dz));
+    ok('v0.9.17: the sky\'s sun follows its real declination — noon 81.4° at 夏至, 34.6° at 冬至, and it sits on the horizon at the game\'s sunrise and sunset', Math.abs(aS - 81.4) < 0.7 && Math.abs(aW - 34.6) < 0.7 && Math.abs(aR) < 0.6 && Math.abs(aR2) < 0.6, [aS, aW, aR, aR2]);
+    // 乾地
+    let dry = null; for (let r = 180; r < 780 && !dry; r += 16) for (let a = 0; a < 72 && !dry; a++) { const x = Math.round(Math.cos(a / 72 * 6.2832) * r), y = Math.round(Math.sin(a / 72 * 6.2832) * r); if (G.dryAt(x, y, g.seed) && G.DB[w.get(x, y)].kind !== 'water') dry = [x, y]; }
+    w.time = 40 * D + D * 0.5; w.rainUntil = w.time + 200; w.wx = 'rain'; const dRain = w.wxAt(dry[0], dry[1]), hRain = w.wxAt(keepX, keepY); w.wx = 'snow'; const dSnow = w.wxAt(dry[0], dry[1]); w.wx = 'thunder'; const dThu = w.wxAt(dry[0], dry[1]), hThu = w.wxAt(keepX, keepY);
+    ok('v0.9.17: 大漠 and 火山 lands are dry — rain and snow do not fall there, a thunderstorm is only dry thunder; the home island rains as before', !!dry && !G.dryAt(0, 0, g.seed) && dRain === '' && dSnow === '' && dThu === 'dry' && hRain === 'rain' && hThu === 'thunder', [dry, dRain, dSnow, dThu, hRain, hThu]);
+    p.x = dry[0]; p.y = dry[1]; const lab = g.weatherLabel(); w.wx = 'rain'; const labRain = g.weatherLabel(); p.x = keepX; p.y = keepY;
+    ok('v0.9.17: standing on dry land the status says 乾雷 in a thunderstorm and nothing when it only rains elsewhere', /乾雷/.test(lab) && !/雨|雪/.test(labRain), [lab, labRain]);
+    { const lp = w.rainLampP, k1 = U.key(dry[0], dry[1]), keep1 = w.get(dry[0], dry[1]); w.rainLampP = 1; w.set(dry[0], dry[1], '燈'); w.lamps.add(k1); w.rainLamps(); const stays = w.get(dry[0], dry[1]) === '燈'; w.set(dry[0], dry[1], keep1); w.lamps.delete(k1); w.rainLampP = lp;
+      ok('v0.9.17: rain cannot ruin a lamp standing on dry land', stays); }
+    w.rainUntil = 0;
+    // 垂釣
+    const sx = keepX, sy = keepY, saved = new Map(), paint = (x, y, ch) => { const k = x + ',' + y; if (!saved.has(k)) saved.set(k, w.get(x, y)); w.set(x, y, ch); };
+    for (let dy = -4; dy <= 4; dy++) { paint(sx - 1, sy + dy, '草'); paint(sx, sy + dy, '草'); for (let dx = 1; dx <= 6; dx++) paint(sx + dx, sy + dy, '湖'); }
+    g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, sx, sy) > 12); p.x = p.rx = sx; p.y = p.ry = sy; p.fx = 1; p.fy = 0; g.ents.px = sx; g.ents.py = sy;
+    p.bag = [{ n: '釣竿', c: 1 }]; p.sel = 0; g.barSig = ''; g.buildBag(); w.time = 120 * D + D * 0.5; p.fishLog = {}; p.sta = p.staMax; p.san = 50;
+    const tg = g.rodTarget(), pool = g.fishPool(tg.x, tg.y, tg.L).map(q => q[0].n);
+    ok('v0.9.17: a rod casts two cells out onto a lake (mid layer); in summer the lake holds 何羅、鰼鰼、冉遺 and 鯥, never the plain 魚 that nets take', tg.L === 'mid' && tg.x === sx + 2 && ['何羅魚', '鰼鰼魚', '冉遺魚', '鯥'].every(n => pool.includes(n)) && !pool.includes('魚'), [tg, pool]);
+    await press('KeyF', 20); const waiting = g.fishing && g.fishing.phase === 'wait';
+    g.fishing.t = 0; g.fishTick(0.01); const biting = g.fishing && g.fishing.phase === 'bite'; g.fishing.fish = G.FISH.find(f => f.n === '鰼鰼魚');
+    await press('KeyF', 20); const caught = g.count('鰼鰼魚') === 1 && !g.fishing && p.bag.find(s => s.n === '釣竿').dur === 39 && p.fishLog['鰼鰼魚'] === 1 && g.held() && g.held().n === '釣竿' && p.san > 50;
+    ok('v0.9.17: F casts, the bobber sinks, F lands the fish — the rod loses one durability (39/40), the 魚譜 counts it, the rod stays in hand, and sanity rises a little (閒遊)', waiting && biting && caught, [waiting, biting, caught, p.bag.map(s => s.n + (s.dur || ''))]);
+    await press('KeyF', 20); g.fishing.t = 0; g.fishTick(0.01); g.fishing.t = 0; g.fishTick(0.01); const missed = g.fishing && g.fishing.phase === 'wait' && /溜了/.test(g.msgText);
+    await press('KeyF', 20); const reeledIn = !g.fishing && /收了竿/.test(g.msgText);
+    ok('v0.9.17: if F is not pressed while the bobber is down the fish slips off; F while waiting reels the line in', missed && reeledIn, [missed, reeledIn, g.msgText]);
+    // 收線：太急線斷、慢慢收收得上來、太久不收魚跑掉
+    const hookUp = async (name) => { await press('KeyF', 20); g.fishing.t = 0; g.fishTick(0.01); g.fishing.fish = G.FISH.find(f => f.n === name && f.reels > 1); await press('KeyF', 20); };
+    await hookUp('何羅魚'); const hooked = g.fishing && g.fishing.phase === 'hook' && g.fishing.need === 2;
+    await press('KeyF', 20); g.fishing.ten = 0; await press('KeyF', 20); const reeled = g.count('何羅魚') === 1 && !g.fishing;
+    const dur0 = p.bag.find(s => s.n === '釣竿').dur; paint(sx + 2, sy, '淼');   // 陵魚要四下，大鉤才拋得進深海
+    await press('KeyF', 20); const refused = !g.fishing && /大鉤/.test(g.msgText);
+    p.bag.push({ n: '大鉤', c: 1 }); p.sel = p.bag.length - 1; g.barSig = ''; await hookUp('陵魚'); const deepHook = g.fishing && g.fishing.L === 'deep' && g.fishing.need === 4;
+    await press('KeyF', 20); await press('KeyF', 20); await press('KeyF', 20); const snapped = !g.fishing && /線繃斷/.test(g.msgText) && p.bag.find(s => s.n === '大鉤').dur === 80 - 8;
+    await hookUp('陵魚'); g.fishTick(6.2); const fled = !g.fishing && /掙脫/.test(g.msgText);
+    ok('v0.9.17: a heavy fish has to be reeled in press by press — eased presses land it, three quick ones snap the line (−8), six idle breaths and it gets away; deep water needs the 大鉤', hooked && reeled && dur0 === 38 && refused && deepHook && snapped && fled, [hooked, reeled, dur0, refused, deepHook, snapped, fled]);
+    paint(sx + 1, sy, '水'); paint(sx + 2, sy, '水'); paint(sx + 3, sy, '水'); const rodAt = () => p.bag.findIndex(s => s.n === '釣竿'); p.sel = rodAt();
+    await press('KeyF', 20); const shallowNo = !g.fishing && /撒網/.test(g.msgText);
+    ok('v0.9.17: rods and nets do not overlap — a rod is not cast into near-shore shallow water, and a net cannot be cast on deep water (淼)', shallowNo && g.castOk(sx + 1, sy) && (() => { paint(sx + 1, sy, '淼'); const r = !g.castOk(sx + 1, sy); paint(sx + 1, sy, '水'); return r; })(), g.msgText);
+    // 雷雨天拿竿招雷
+    for (let dx = 1; dx <= 3; dx++) paint(sx + dx, sy, '湖'); p.sel = rodAt(); await press('KeyF', 20); const castOn = !!g.fishing;
+    w.time = 120 * D + D * 0.5; w.rainUntil = w.time + 100; w.wx = 'thunder'; g.bolts = []; g.boltT = 0; U.trueRand = () => 0.1; g.weatherTick(0.01); U.trueRand = tr;
+    const boltOnMe = g.bolts.some(b => b.x === p.x && b.y === p.y); g.bolts = []; w.rainUntil = 0; g.fishing = null;
+    ok('v0.9.17: holding a cast rod in a thunderstorm draws the lightning onto you', castOn && boltOnMe, [castOn, boltOnMe]);
+    // 一頓
+    p.bag = [{ n: '鰼鰼魚', c: 1 }, { n: '烤鰼鰼魚', c: 1 }, { n: '烤文鰩魚', c: 1 }]; p.meal = null; p.sel = 0; const f0 = p.food = 40;
+    g.useItem(); const raw = p.food === f0 + 10 && !g.mealOn();
+    p.sel = 0; g.useItem(); const k1 = g.kindMult('灼') / g.xuanK(), m1 = g.mealOn('鰼鰼');
+    p.fearT = 3; p.confuseT = 2; p.sel = 0; g.useItem(); const m2 = g.mealOn('文鰩') && !g.mealOn('鰼鰼') && p.fearT === 0 && p.confuseT === 0 && Math.abs(g.kindMult('灼') / g.xuanK() - 1) < 1e-9;
+    ok('v0.9.17: raw fish only fill the belly; the roasted dish gives one meal at a time — 烤鰼鰼魚 cuts 灼 by a quarter, 烤文鰩魚 clears 亂 and 懼 and replaces the earlier meal', raw && m1 && Math.abs(k1 - 0.75) < 1e-9 && m2, [raw, k1, m1, m2]);
+    g.updateHUD && g.updateHUD(); await sleep(250);
+    ok('v0.9.17: the status bar names the meal in effect', /食 · 烤文鰩魚/.test(document.getElementById('status').textContent));
+    ok('v0.9.17: every fish has a roasted dish in the stove table, and every special one a meal', ['何羅魚', '鰼鰼魚', '冉遺魚', '赤鱬', '鯥', '文鰩魚', '陵魚', '大魚'].every(n => G.COOK[n] && G.ITEMS[G.COOK[n].out]) && Object.keys(G.MEALS).every(k => G.ITEMS[G.MEALS[k].dish].food.meal === k));
+    w.time = g.player.meal.until + 1; const over = !g.mealOn();
+    ok('v0.9.17: a meal lasts a quarter of a day', over);
+    p.meal = { k: '鯥', until: U.r4(w.time + 50) }; p.fishLog = { '何羅魚': 2 }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+    ok('v0.9.17: the meal and the fish register are saved', sv.player.meal && sv.player.meal.k === '鯥' && sv.player.fishLog['何羅魚'] === 2, sv.player.meal);
+    g.renderJournal(); const jt = document.getElementById('journal-body').textContent;
+    ok('v0.9.17: the journal\'s 魚譜 quotes the source of a caught fish and only says where to look for the rest; 時令 gives today\'s sunrise and sunset', /魚譜/.test(jt) && /譙水出焉/.test(jt) && /青丘之澤的湖/.test(jt) && /日出約/.test(jt), jt.slice(0, 80));
+    // 夜裡深海行船，文鰩魚飛上船
+    { let deepX = null; for (let r = 30; r < 300 && !deepX; r++) if (w.raw(r, 0) === '淼') deepX = r; const kx = p.x, ky = p.y, ks = p.sailing; p.x = deepX; p.y = 0; p.sailing = true; w.time = 50 * D + D * 0.95; g.flyAcc = 20; U.trueRand = () => 0.01; p.bag = []; g.fishTick(0.01); U.trueRand = tr; const flew = g.count('文鰩魚') === 1; p.sailing = ks; p.x = kx; p.y = ky;
+      ok('v0.9.17: sailing the deep sea at night, now and then a 文鰩魚 flies aboard (以夜飛)', flew); }
+    for (const [k, v] of saved) { const [x, y] = k.split(',').map(Number); w.set(x, y, v); }
+    g.fishing = null; p.bag = keepBag; p.sel = keepSel; p.x = p.rx = keepX; p.y = p.ry = keepY; p.fx = keepFx; p.fy = keepFy; p.meal = keepMeal; p.fishLog = keepLog; g.barSig = ''; g.buildBag();
+    w.time = keepT; w.rainUntil = keepRain; w.wx = keepWx; w.nextRainAt = keepNext; p.hp = p.hpMax; p.san = 100; p.sta = p.staMax; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）

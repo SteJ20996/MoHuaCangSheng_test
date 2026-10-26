@@ -6,7 +6,7 @@
   const CH = 16;                 // 區塊邊長（格）
   const STEP = 0.5;              // 模擬步長（秒）
   let DAY = 300;                 // 一晝夜（秒），潮汐隨之起落；一日從午夜算起（天亮 0.25、天黑 0.75）。v0.6.10 起看難度（簡單 420、一般 360、困難 300），game.js 開島或讀檔時用 World.setDay() 定
-  const MORNING = 0.26;
+  const morning = (d) => (root.CAL ? root.CAL.dawn(d) : 0.25) + 0.01;   // 大清早：那天日出後一點（v0.9.16 以前固定 0.26；v0.9.17 起日出照節氣）
   // 牆的耐久（v0.6.2，不顯示，只計算）：野牛撞一下扣 1。磚 4，撞到剩一半就成了「墟」；墟（村裡的殘垣也是）2；窗、門 2，剩一半時字變色
   const WALL_HP = { '磚': 4, '墟': 2, '窗': 2, '門': 2 };          // 開局、讀舊存檔時的時刻：大清早（天亮之後一點點）
   const EX_BASE = 0x4E00, EX_OFF = 8192;   // 走過的地圖存成一串字（v0.9.3，見 packExplored）：字從「一」起，塊的座標加 EX_OFF 免得是負數
@@ -88,7 +88,7 @@
         }
         pl.seen = false;
       }
-      this.time = DAY * MORNING; // 世界時間（秒），從大清早開始
+      this.time = DAY * morning(0); // 世界時間（秒），從大清早開始（v0.9.17 起是立春那天的日出後）
       this.acc = 0; this.seenAcc = 0;
       this.rng = U.mulberry32(this.seed ^ 0x5bd1e995);
       this.onDiscover = null;    // 回調：首次看見某處地標
@@ -98,6 +98,7 @@
       this.rainAcc = 0; this.rainLampP = RAIN_LAMP_P;
       this.onWeather = null;     // 回調：雨起（true）／雨停（false）；第二個參數是哪一種（rain／snow／thunder，v0.9.15）
       this.wx = 'rain';          // 這一場是雨、雪還是雷雨（v0.9.15）
+      this.dryCache = new Map(); // 哪一格是乾地（v0.9.17，照種子固定，算過就記著）
       this.gale = null;          // 狂風：{ until, dir（DIR8 的第幾個）, day（定方向的那一日） }
       this.breezeDay = -1;       // 起和風的那一日
       this.snowP = 1; this.thunderP = 1; this.galeP = GALE_P; this.breezeP = BREEZE_P; this.galeRuinP = GALE_RUIN_P; this.galeScareP = GALE_SCARE_P;   // 測試可以改；snowP／thunderP 是乘在節氣機會上的倍率（v0.9.16），設 0 就不起
@@ -543,10 +544,14 @@
       return this.placeFog(f, f.gx + Math.cos(f.ang), f.gy + Math.sin(f.ang), f.age);
     }
     // ---------- 天氣：雨、雪、雷雨、狂風、和風（v0.9.15） ----------
+    // 全紙的天氣（一場雨雪雷雨起訖、狂風跟著它）：raining()／snowing()／thundering()／precip()；
+    // 某一格實際怎樣看 wxAt(x, y)（v0.9.17）：大漠火山是乾地，雨雪不下，雷雨成乾雷（只打雷）
     raining() { return this.time < this.rainUntil && this.wx !== 'snow'; }   // 雨與雷雨：澆燈、雨聲、雨絲（雪不澆燈）
     snowing() { return this.time < this.rainUntil && this.wx === 'snow'; }
     thundering() { return this.time < this.rainUntil && this.wx === 'thunder'; }
     precip() { return this.time < this.rainUntil; }   // 雨雷雪
+    dryAt(x, y) { const k = U.key(x, y); let v = this.dryCache.get(k); if (v === undefined) { if (this.dryCache.size > 20000) this.dryCache.clear(); v = G.dryAt(x, y, this.seed); this.dryCache.set(k, v); } return v; }
+    wxAt(x, y) { if (!this.precip()) return ''; if (!this.dryAt(x, y)) return this.wx; return this.wx === 'thunder' ? 'dry' : ''; }   // '' 晴（或乾地上別處在下）、'rain'、'snow'、'thunder'、'dry' 乾雷
     galeOn() { return !!this.gale && this.precip() && this.time < this.gale.until; }
     breezeOn() { return !this.precip() && this.breezeDay === Math.floor(this.time / DAY); }
     galeDir() { return this.gale ? DIR8[this.gale.dir] : null; }   // [dx, dy, 往哪] ；風名是 DIR8[(dir + 4) % 8][2] + '風'
@@ -636,7 +641,7 @@
       for (const k of Array.from(this.lamps)) {
         const [x, y] = U.unkey(k);
         if (this.get(x, y) !== '燈') { this.lamps.delete(k); continue; }
-        if (this.covered(x, y) || U.trueRand() >= this.rainLampP) continue;
+        if (this.covered(x, y) || this.dryAt(x, y) || U.trueRand() >= this.rainLampP) continue;   // 乾地上不下雨（v0.9.17）
         this.set(x, y, '白');
         if (this.onLampRuined) this.onLampRuined(x, y);
       }
@@ -783,13 +788,13 @@
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
     restore(s, briefDay) {
-      const t0 = s.time || DAY * MORNING; this.time = t0; this.timeShift = 0;
+      const t0 = s.time || DAY * morning(0); this.time = t0; this.timeShift = 0;
       if (s.dayLen !== DAY && s.keepClock && s.dayLen > 0) {   // 遊戲裡改難度（v0.8.2）：第幾日、幾時都不變，只換一日的長度；存著的時刻跟著挪，倒數的息數不變
         const d = Math.floor(t0 / s.dayLen), frac = (t0 - d * s.dayLen) / s.dayLen;
         this.time = U.r4(d * DAY + frac * DAY); this.timeShift = U.r4(this.time - t0);
       } else if (s.dayLen !== DAY) {   // 舊存檔（一日長度不同）：日數不換算，時間設成那天的大清早（v0.6.2 使用者定）；存著的時刻跟著挪，倒數不變
         const d = briefDay > 0 ? briefDay - 1 : Math.floor(t0 / DAY);
-        this.time = d * DAY + DAY * MORNING; this.timeShift = U.r4(this.time - t0);
+        this.time = d * DAY + DAY * morning(d); this.timeShift = U.r4(this.time - t0);
       }
       const sh = (v) => typeof v === 'number' && v > 0 ? U.r4(v + this.timeShift) : v;
       this.diff = new Map(Object.entries(s.diff || {})); this.ver = (this.ver || 0) + 1;
