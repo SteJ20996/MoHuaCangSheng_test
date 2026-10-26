@@ -38,10 +38,10 @@
   const SHIPS = G.SHIPS;                                        // 船的兩種（孤帆、方舟）：大小、命、船頭首骨格數
   let RAIN_MIN = DAY * 0.25, RAIN_MAX = DAY * 1.0, RAIN_GAP_MIN = DAY * 1.0, RAIN_GAP_MAX = DAY * 4.0;
   const RAIN_LAMP_P = 1 / 2500, ROOM_LIMIT = 121;
-  // v0.9.15 天氣（使用者定）：一場雨起時，一小部分成雪（SNOW_P）、一小部分成雷雨（THUNDER_P），其餘是雨；雨雷雪天有 GALE_P 的機會起狂風
+  // v0.9.15 天氣（使用者定）：一場雨起時，一小部分成雪、一小部分成雷雨，其餘是雨（v0.9.16 起機會照節氣分，見 src/calendar.js 的 wxOdds()）；雨雷雪天有 GALE_P 的機會起狂風
   // （一天只往一個方向吹，雨雷雪停了就跟著停，最長 GALE_MAX 日）；晴天每日 BREEZE_P 的機會起和風。狂風每息把墟吹倒 GALE_RUIN_P、
   // 把稻草人吹走 GALE_SCARE_P（墟只看你方圓 GALE_RUIN_R 格內的，稻草人全紙）。HOUSE_MAX 格以內的屋子：雷打不進、風吹不著（game.js 用）
-  const SNOW_P = 0.15, THUNDER_P = 0.15, GALE_P = 0.06, GALE_MAX = 3, BREEZE_P = 0.18, GALE_RUIN_P = 0.0002, GALE_SCARE_P = 0.003, GALE_RUIN_R = 40, HOUSE_MAX = 38;
+  const GALE_P = 0.06, GALE_MAX = 3, BREEZE_P = 0.18, GALE_RUIN_P = 0.0002, GALE_SCARE_P = 0.003, GALE_RUIN_R = 40, HOUSE_MAX = 38;
   const DIR8 = [[0, -1, '北'], [1, -1, '東北'], [1, 0, '東'], [1, 1, '東南'], [0, 1, '南'], [-1, 1, '西南'], [-1, 0, '西'], [-1, -1, '西北']];   // 狂風把人往哪裡吹；風名照它從哪裡來（往南吹的是北風）
   const SEEN_STEP = 6;   // v0.9.6：走過的地圖每半息記一次、或離上回記的地方六格就記（船快 2.5 倍時半息能走九到十六格）
   // 一日多長（v0.6.10 看難度）：以日計的長度（霧障一日、雨四分之一到一日、雨停一到四日）跟著換
@@ -100,7 +100,7 @@
       this.wx = 'rain';          // 這一場是雨、雪還是雷雨（v0.9.15）
       this.gale = null;          // 狂風：{ until, dir（DIR8 的第幾個）, day（定方向的那一日） }
       this.breezeDay = -1;       // 起和風的那一日
-      this.snowP = SNOW_P; this.thunderP = THUNDER_P; this.galeP = GALE_P; this.breezeP = BREEZE_P; this.galeRuinP = GALE_RUIN_P; this.galeScareP = GALE_SCARE_P;   // 測試可以改
+      this.snowP = 1; this.thunderP = 1; this.galeP = GALE_P; this.breezeP = BREEZE_P; this.galeRuinP = GALE_RUIN_P; this.galeScareP = GALE_SCARE_P;   // 測試可以改；snowP／thunderP 是乘在節氣機會上的倍率（v0.9.16），設 0 就不起
       this.onGale = null;        // 回調：狂風轉向（'turn'）、吹倒墟（'ruin', x, y）、吹走稻草人（'scare', x, y）
       this.onBreeze = null;      // 回調：今天起了和風
       this.houseCache = new Map();   // "x,y" -> 在不在 HOUSE_MAX 格以內的屋子裡（每步與每次改格清掉）
@@ -666,7 +666,8 @@
       if (this.rainUntil > 0 && this.time >= this.rainUntil) { const was = this.wx; this.rainUntil = 0; this.gale = null; this.nextRainAt = this.time + RAIN_GAP_MIN + U.trueRand() * (RAIN_GAP_MAX - RAIN_GAP_MIN); if (this.onWeather) this.onWeather(false, was); }
       else if (this.rainUntil <= 0 && this.time >= this.nextRainAt) {   // v0.9.15：這一場是雨、雪還是雷雨；雨雷雪天小機會起狂風
         this.rainUntil = this.time + RAIN_MIN + U.trueRand() * (RAIN_MAX - RAIN_MIN);
-        const r = U.trueRand(); this.wx = r < this.snowP ? 'snow' : r < this.snowP + this.thunderP ? 'thunder' : 'rain';
+        const odd = root.CAL.wxOdds(Math.floor(this.time / DAY)), ps = odd.snow * this.snowP, pt = odd.thunder * this.thunderP;   // v0.9.16：雪在冬天與倒春寒、雷雨在春分二候到秋分之前
+        const r = U.trueRand(); this.wx = r < ps ? 'snow' : r < ps + pt ? 'thunder' : 'rain';
         this.gale = U.trueRand() < this.galeP ? this.newGale() : null;
         if (this.onWeather) this.onWeather(true, this.wx);
       }

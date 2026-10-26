@@ -11,6 +11,16 @@ html.hans { --font: "LXGW WenKai TC", "Kaiti SC", "STKaiti", "KaiTi", "楷体", 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--ui); }
 canvas#world { position: fixed; inset: 0; display: block; }
+/* 觀星（v0.9.16）：天空的畫布蓋在地上那張上面、HUD 下面；抬頭時 HUD 淡出，只留訊息與橫幅 */
+canvas#sky { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; }
+canvas#sky.drag { cursor: grabbing; }
+#hud > * { transition: opacity .6s; }
+body.gazing #hud > *:not(#toasts):not(#bottom), body.gazing #bottom > *:not(#msg) { opacity: 0; pointer-events: none; }
+#gazebar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 94vw; text-align: center; font: 15px/1.6 var(--font); color: #ece3c8; background: rgba(8,10,20,.5); border: 1px solid rgba(236,227,200,.18); border-radius: 8px; padding: 6px 16px; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+#gazebar #gaze-keys { font-size: 12.5px; opacity: .78; }
+#gazebar kbd { font: 12px var(--font); border: 1px solid rgba(236,227,200,.4); border-radius: 3px; padding: 0 4px; }
+body.gazing #msg:empty { display: none; }
+body.gazing #bottom { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 .hidden { display: none !important; }
 kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px solid var(--ink-2); border-radius: 3px; font: 12px/1.5 var(--ui); text-align: center; background: rgba(255,255,255,.35); margin: 0 1px; }
 .dim { color: var(--dim); }

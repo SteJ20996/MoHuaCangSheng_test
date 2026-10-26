@@ -1,7 +1,7 @@
 // game.js —— 主迴圈、輸入、取／攻擊／放／製作／吃／睡／上船、命飽暖力愜與膽氣、毒與魄、死亡與復活、見聞錄、HUD、存檔
 (function () {
   'use strict';
-  const U = window.U, G = window.G, DB = G.DB, ITEMS = G.ITEMS;
+  const U = window.U, G = window.G, DB = G.DB, ITEMS = G.ITEMS, CAL = window.CAL;
   // 八格存檔（v0.8 從三格加到八格）：第一格沿用舊鍵 xieyi.save.v5（舊存檔照讀），第二到八格是 xieyi.save.v5.2…v5.8；xieyi.slot 記上次玩的是哪一格；xieyi.carry 是渡海帶走的膽氣（值@格）
   // 暫停面板可以「存到」任一格（另存）：存進去以後就改玩那一格，之後的自動存檔寫那格，原來那格停在存的那一刻
   const RESUME_KEY = 'xieyi.resume';   // 遊戲裡換了難度、重新讀檔：記下要直接接著玩哪一格（讀過就刪，v0.8.2）
@@ -73,6 +73,10 @@
   const BOLT_GAP = [3, 7], BOLT_R = 14, BOLT_WARN = 1, BOLT_HURT = 20, BOLT_DMG = 60, GODS4 = ['青龍', '白虎', '朱雀', '玄武'];
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
   const boltTier = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); return ax > 1 || ay > 1 ? -1 : ax + ay; };   // 0 正中、1 十字、2 四角、-1 不在三乘三裡
+  // v0.9.16 觀星（使用者定）：T 抬頭，畫面從俯視地面轉成仰望天空（GAZE_T 息的動畫，低頭反過來）；屋裡、洞裡、水裡、戰中看不了；
+  // 挨了打就低頭；夜裡晴天看著星，每 GAZE_SAN_GAP 息愜意 +GAZE_SAN
+  const GAZE_T = 1.6, GAZE_ALT = 52 * Math.PI / 180, GAZE_ALT_MIN = 4 * Math.PI / 180, GAZE_ALT_MAX = 89.5 * Math.PI / 180, GAZE_PAN = 70 * Math.PI / 180, GAZE_SAN = 1, GAZE_SAN_GAP = 5;
+  const GAZE_CULTURES = [['cn', '星官'], ['west', '星座'], ['none', '不連線']];
   const GALE_TEXT = '人會被往風向吹（陸上一格、海上兩格，每十息最多兩回），墟可能被吹倒、稻草人可能被吹走；三十八格以內的屋子裡吹不著。';
   // 魄（v0.5）：手裡的光被吹熄後 SNUFF_TIME 息才點得著；魄兩格內燈帽的蠟燭燒 HAT_GHOST_BURN 倍；
   // 屋裡（covered）沒燈、ROOM_DREAD_R 格內有魄，愜意每息掉 ROOM_DREAD；第 GHOST_FAST_NIGHT 夜起每四夜魄快一成，最多快 GHOST_FAST_MAX 倍
@@ -282,6 +286,7 @@
       this.world.onFog = (f) => { const c = this.world.fogCenter(f), p = this.player, dx = c.x - p.x, dy = c.y - p.y; this.toast('起霧了', this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步起了一片霧障（' + f.cells.size + ' 格）。走進去，命飽暖力愜意各掉一成；帶著扇子可以吹散。'); };
       this.world.onLampRuined = (x, y) => { this.toast('雨澆壞了一盞燈', '在 (' + x + ', ' + y + ')，燈沒了。屋外的燈淋著雨，每盞每息有 1/' + Math.round(1 / this.world.rainLampP) + ' 的機會淋壞；四面有磚的屋裡不怕。'); SFX.fail(); };
       this.renderer = new Renderer($('world'), $('minimap'));
+      this.sky = window.Sky && window.STARS ? new window.Sky($('sky')) : null; this.gaze = null; this.gazeCulture = 'cn';   // 觀星（v0.9.16）
       this.mapAcc = 0;
       this.player = { x: 0, y: 0, rx: 0, ry: 0, fx: 0, fy: 1, fromX: 0, fromY: 0, moveT: 0, stepDur: 0.2,
         hp: 100, hpMax: 100, food: 100, warm: 100, sta: 100, staMax: 100, san: 100, cour: 0, pillsMade: 0, pillsEaten: 0,
@@ -373,6 +378,66 @@
     gatherCompanions() { const p = this.player; for (const e of this.ents.tamed()) { const at = this.freeNear(p.x, p.y, true); e.x = e.rx = at.x; e.y = e.ry = at.y; } }
     ghostCap() { return Math.min(this.diff.ghostMax, 2 + Math.floor((this.nightNo() - this.diff.ghost) / 2)); }   // 一般簡單最多八隻、困難十隻（v0.5 前六隻）
     ghostSpeed() { const n = this.nightNo(); return n < GHOST_FAST_NIGHT ? 1 : Math.min(GHOST_FAST_MAX, 1 + 0.1 * (Math.floor((n - GHOST_FAST_NIGHT) / 4) + 1)); }   // 第廿夜 1.1、廿四夜 1.2……最多兩倍
+    // ---------- 觀星（v0.9.16） ----------
+    gazeBlock() {   // 看不了天的理由（空字串就是看得了）
+      const p = this.player, w = this.world;
+      if (p.dead || p.knock > 0) return '…';
+      if (p.swimming) return '在水裡，顧不上看天。';
+      if (this.inBossFight() || p.trial) return '正打著，哪有空看天。';
+      if (!p.sailing && (this.indoors() || w.smallHouse(p.x, p.y) || DB[w.get(p.x, p.y)].cave || (p.caveK || 0) > 0.5)) return '頭上有頂，看不到天——到屋外去。';
+      return '';
+    }
+    toggleGaze() {
+      if (this.gaze) { this.gaze.dir = -1; return; }
+      if (!this.sky) return;
+      const why = this.gazeBlock(); if (why) { if (why !== '…') this.message(why); return; }
+      const p = this.player;
+      this.gaze = { s: 0, dir: 1, az: Math.atan2(p.fx || 0, -(p.fy === undefined ? -1 : p.fy || 0)), alt: GAZE_ALT, zoom: 1, held: new Set(), hp: p.hp, acc: 0, mouse: null, drag: null, infoT: 0 };
+      this.stopWalk(); this.keys.clear(); this.action = null;
+      document.body.classList.add('gazing'); $('sky').classList.remove('hidden'); $('gazebar').classList.remove('hidden');
+      if (!this.gazeIntro) { this.gazeIntro = true; this.toast('觀天', '抬頭看天：WASD 或拖曳轉頭，滾輪遠近，空白鍵換星官、西洋星座或不連線，指著星看名字；T 或 Esc 低頭。白天只看得到太陽；夜裡晴天，星的位置照真的天文——夏夜有銀河、織女牛郎，冬夜有參宿、天狼。看著星空，愜意慢慢回來。挨了打會回過神來。', 12000); }
+    }
+    gazeZoom(d) { const g = this.gaze; if (g) g.zoom = Math.max(1, Math.min(4, g.zoom * (d > 0 ? 1.18 : 1 / 1.18))); }
+    gazeKey(ev) {
+      const g = this.gaze, c = ev.code; ev.preventDefault();
+      if (c === 'KeyT' || c === 'Escape' || c === 'Enter') g.dir = -1;
+      else if (DIRS[c]) g.held.add(c);
+      else if (c === 'Space') { const i = GAZE_CULTURES.findIndex(x => x[0] === this.gazeCulture); this.gazeCulture = GAZE_CULTURES[(i + 1) % GAZE_CULTURES.length][0]; g.infoT = 0; }
+      else if (c === 'Equal' || c === 'NumpadAdd') this.gazeZoom(1);
+      else if (c === 'Minus' || c === 'NumpadSubtract') this.gazeZoom(-1);
+      else if (c === 'KeyN') this.message(SFX.toggle() ? '已靜音' : '聲音已開');
+    }
+    gazeEnd(why) { if (this.gaze && this.gaze.dir > 0) { this.gaze.dir = -1; if (why) this.message(why); } }
+    moonPhase(d) { const n = (d % 30) + 1; return n === 1 ? '朔' : n <= 6 ? '蛾眉月' : n <= 8 ? '上弦月' : n <= 14 ? '盈凸月' : n <= 16 ? '望（滿月）' : n <= 22 ? '虧凸月' : n <= 24 ? '下弦月' : n <= 29 ? '殘月' : '晦'; }
+    gazeTick(dt, live) {
+      const g = this.gaze, p = this.player, R = this.renderer, sky = this.sky;
+      g.s = Math.max(0, Math.min(1, g.s + g.dir * dt / GAZE_T));
+      if (g.dir < 0 && g.s <= 0) {   // 低頭完了：回到地上
+        this.gaze = null; document.body.classList.remove('gazing'); $('sky').classList.add('hidden'); $('gazebar').classList.add('hidden'); return;
+      }
+      if (live && g.dir > 0) {   // 挨了打、落水、打起來、走進屋裡：回過神來低頭
+        const why = p.hp < g.hp - 0.01 ? '挨了一下，回過神來。' : this.gazeBlock(); g.hp = p.hp;
+        if (why) this.gazeEnd(why === '…' ? '' : why);
+      }
+      if (live && g.s >= 1) {   // 轉頭
+        const az = (g.held.has('KeyD') || g.held.has('ArrowRight') ? 1 : 0) - (g.held.has('KeyA') || g.held.has('ArrowLeft') ? 1 : 0), al = (g.held.has('KeyW') || g.held.has('ArrowUp') ? 1 : 0) - (g.held.has('KeyS') || g.held.has('ArrowDown') ? 1 : 0);
+        g.az += az * GAZE_PAN * dt / g.zoom; g.alt = Math.max(GAZE_ALT_MIN, Math.min(GAZE_ALT_MAX, g.alt + al * GAZE_PAN * 0.7 * dt / g.zoom));
+      }
+      sky.resize(R.w, R.h, R.dpr || 1); sky.setView(0, 0, g.zoom);
+      const e = U.smoothstep(0, 1, g.s), a0 = sky.altStart(), alt = a0 + (g.alt - a0) * e, sG = Math.max(0, Math.min(1, (alt - a0) / (0 - a0)));   // 鏡頭從看著地（地平線在畫面頂上）仰到看著天
+      const tile = DB[this.world.get(p.x, p.y)], sea = !!(p.sailing || p.swimming || (tile && tile.kind === 'water'));
+      sky.draw(this, { az: g.az, alt, zoom: g.zoom, culture: this.gazeCulture, now: this.animT || 0, dt, live, ground: $('world'), groundK: 1 + 3 * sG, groundA: 1 - U.smoothstep(0.55, 0.95, g.s), horizonA: U.smoothstep(0.1, 0.55, g.s), sea, mouse: g.mouse });
+      const w = this.world, night = this.darkness(), clear = !w.precip();
+      if (live && g.s >= 1 && night > 0.7 && clear) {   // 夜裡晴天看著星：愜意慢慢回來
+        g.acc += dt; while (g.acc >= GAZE_SAN_GAP) { g.acc -= GAZE_SAN_GAP; if (p.san < 100) { p.san = Math.min(100, U.r4(p.san + GAZE_SAN)); this.fx.push({ type: 'float', x: p.x, y: p.y, text: '星 愜 +' + GAZE_SAN, color: '#c9a227', t: 0, dur: 0.9 }); } }
+      }
+      g.infoT -= dt;
+      if (g.infoT <= 0) {
+        g.infoT = 0.5; const d0 = this.day() - 1, cul = GAZE_CULTURES.find(x => x[0] === this.gazeCulture)[1];
+        const sky2 = !clear ? (w.snowing() ? '下著雪，雲遮住了天。' : '下著雨，雲遮住了天。') : night < 0.35 ? '白天，天上只有太陽。' : night < 0.75 ? '天色將暗未暗，亮星一顆一顆出來。' : '';
+        $('gaze-info').textContent = CAL.longLabel(d0) + ' · ' + this.shichen() + ' · 月相：' + this.moonPhase(d0) + ' · ' + cul + (sky2 ? ' · ' + sky2 : '');
+      }
+    }
     // ---------- 天氣（v0.9.15）：雪天站著不動、和風、狂風、落雷 ----------
     weatherLabel() { const w = this.world; return (w.snowing() ? '雪' : w.thundering() ? '雷雨' : w.raining() ? '雨' : '') + (w.galeOn() ? ' 狂風（' + w.galeName() + '）' : w.breezeOn() ? ' 和風' : ''); }
     weatherTick(dt) {
@@ -685,6 +750,7 @@
       const rdt = halt ? 0 : dt;   // v0.9.4 使用者定：開著任何介面（製作、大地圖、灶、鼎……）或暫停時，連畫面也停住——雨絲、水光、火苗、字的晃動都不動
       this.tiltTick(rdt);   // 共工的空：畫面斜三度（v0.9）
       this.renderer.draw(this, rdt, this.animT || 0);
+      if (this.gaze) this.gazeTick(rdt, !halt);   // 觀星：天空畫在地上那張上面（v0.9.16）
       SFX.rain(!halt && this.world.raining());
       if (!$('map').classList.contains('hidden')) { this.mapAcc += dt; if (this.mapAcc > 0.5) { this.mapAcc = 0; this.renderer.drawBigMap(this, $('bigmap')); } }
       requestAnimationFrame((t) => this.frame(t));
@@ -3995,7 +4061,10 @@
       tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { this.journalTab = b.dataset.tab; this.renderJournal(); }));
       if (this.journalTab === 'codex' && p.codex) { $('journal-body').innerHTML = this.codexHtml(); return; }
       const esc = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-      let h = '<h3>地方</h3><ul>';
+      const d0 = this.day() - 1, tm = CAL.term(d0);   // v0.9.16 曆法：今天是第幾年幾月初幾、哪一節第幾天、第幾候
+      let h = '<h3>時令</h3><p>' + CAL.longLabel(d0) + '　<span class="dim">第 ' + this.day() + ' 日</span></p><p class="dim small">一年十二個月、每月三十日；六年一閏，閏在第三年的六月之後。節氣照太陽走，一年 365 日，跟月不同步——立春有時在正月，有時在臘月。'
+        + (tm.k >= 18 || tm.k <= 1 ? '這幾節下雨常成雪。' : tm.k >= 2 && tm.k <= 4 ? '這幾節還會倒春寒，偶爾下雪。' : '') + (tm.k > 3 && tm.k < 15 || (tm.k === 3 && tm.hou >= 1) ? '春分二候「雷乃發聲」到秋分「雷始收聲」之間，下雨可能是雷雨。' : '') + '</p>';
+      h += '<h3>地方</h3><ul>';
       for (const pl of w.places) {
         const st = p.places[pl.id] || 0;
         h += '<li>' + (st === 0 ? '<span class="dim">＿＿</span>' : '<b>' + pl.name + '</b>' + (st === 2 ? '　' + esc(pl.text) : '　<span class="dim">（見過，未讀）</span>')) + '</li>';
@@ -4064,6 +4133,7 @@
           else if (ev.code === 'KeyN' || ev.code === 'Escape') this.fogRefuse();
           ev.preventDefault(); return;
         }
+        if (this.gaze) { this.gazeKey(ev); return; }   // 觀星的時候：轉頭、遠近、換星官，T／Esc 低頭（v0.9.16）
         if (!$('voyage').classList.contains('hidden')) return;
         if (this.userPaused) { if (ev.code === 'Escape') { if (!$('help').classList.contains('hidden')) $('help').classList.add('hidden'); else this.togglePause(); ev.preventDefault(); } return; }   // 暫停時開著幫助：Esc 先關幫助
         if (this.player.knock > 0) { ev.preventDefault(); return; }
@@ -4114,6 +4184,7 @@
           case 'KeyO': this.cycleGroup('farm'); break;   // O 換農具（v0.6.4；N 是靜音）
           case 'KeyL': this.drawGod(); break;
           case 'KeyY': this.toggleSling(); break;
+          case 'KeyT': this.toggleGaze(); break;   // 觀天（v0.9.16）
           case 'KeyN': this.message(SFX.toggle() ? '已靜音' : '聲音已開'); break;
           case 'BracketLeft': this.cycle(-1); break;
           case 'KeyQ': this.pressFeed(); break;   // Q 餵（v0.6.7；囊往前一格改用 [ 與滾輪）
@@ -4125,7 +4196,13 @@
         }
         ev.preventDefault();
       });
-      window.addEventListener('keyup', (ev) => this.keys.delete(ev.code));
+      window.addEventListener('keyup', (ev) => { this.keys.delete(ev.code); if (this.gaze) this.gaze.held.delete(ev.code); });
+      { const sk = $('sky'), at = (ev) => [ev.clientX, ev.clientY];   // 觀星：拖曳轉頭、滾輪遠近、指著星看名字
+        sk.addEventListener('mousedown', (ev) => { if (!this.gaze) return; this.gaze.drag = at(ev); this.gaze.mouse = at(ev); sk.classList.add('drag'); ev.preventDefault(); });
+        window.addEventListener('mousemove', (ev) => { const g = this.gaze; if (!g) return; g.mouse = at(ev); if (g.drag && this.sky && this.sky.F) { const k = (this.renderer.dpr || 1) / this.sky.F; g.az -= (ev.clientX - g.drag[0]) * k; g.alt = Math.max(GAZE_ALT_MIN, Math.min(GAZE_ALT_MAX, g.alt + (ev.clientY - g.drag[1]) * k)); g.drag = at(ev); } });
+        window.addEventListener('mouseup', () => { if (this.gaze) this.gaze.drag = null; sk.classList.remove('drag'); });
+        sk.addEventListener('wheel', (ev) => { if (!this.gaze) return; this.gazeZoom(ev.deltaY < 0 ? 1 : -1); ev.preventDefault(); }, { passive: false });
+        sk.addEventListener('contextmenu', (ev) => ev.preventDefault()); }
       window.addEventListener('blur', () => this.keys.clear());
       const cv = $('world');
       cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
@@ -4390,7 +4467,8 @@
         for (const [k, , v] of this.vitalFracs()) { const el = $(k + 'fill').parentNode; el.classList.toggle('warn', v < WARN_LIGHT); el.classList.toggle('low', v < WARN_POP); }   // 不到五成亮燈，不到四分之一轉紅
         $('hplabel').innerHTML = '命<br>' + Math.round(p.hp) + (p.hpMax > 100 ? '<small>／' + Math.round(p.hpMax) + '</small>' : ''); $('foodlabel').innerHTML = '飽<br>' + Math.round(p.food); $('warmlabel').innerHTML = '暖<br>' + Math.round(p.warm) + (p.heatT > 0 ? '<small>熱 ' + Math.ceil(p.heatT) + '</small>' : ''); $('stalabel').innerHTML = '力<br>' + Math.round(p.sta); $('sanlabel').innerHTML = '愜<br>' + Math.round(p.san);
         const nn = this.nightNo();
-        $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> &nbsp;' + this.shichen() + ' ' + (this.daylight() > 0.5 ? '日' : '月') + this.weatherLabel() + (this.isNight() ? '<span class="dim">（第 ' + nn + ' 夜' + (nn >= this.diff.ghost ? '，魄夜' : '') + '）</span>' : '') + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName()) + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span>' : '') + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span>';
+        const d0 = this.day() - 1;   // v0.9.16 曆法：月日與節氣，候名放在指著時的提示裡
+        $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + '</span> &nbsp;' + this.shichen() + ' ' + (this.daylight() > 0.5 ? '日' : '月') + this.weatherLabel() + (this.isNight() ? '<span class="dim">（第 ' + nn + ' 夜' + (nn >= this.diff.ghost ? '，魄夜' : '') + '）</span>' : '') + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName()) + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span>' : '') + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span>';
       }
       const lv = this.level(), daysLeft = p.decayAt ? Math.max(1, Math.ceil((p.decayAt - w.time) / DAY - 1e-6)) : 0;
       const cs = p.cour + '|' + lv + '|' + daysLeft + '|' + (this.hasGod() ? 1 : 0) + '|' + (p.azure ? 1 : 0) + (p.bai ? 1 : 0) + (p.zhu ? 1 : 0) + '|' + BEADS.map(id => this.beadOf(id)).join(',') + '|' + Object.keys(p.bosses || {}).join(',') + '|' + this.buffLayers() + '|' + (p.trial ? p.trial.id : '');
@@ -4469,6 +4547,7 @@
         if (ch === '鼎') s += (hs ? '' : ' · <kbd>F</kbd> 開鼎') + '<br><span class="dim">鼎：按 F 開鼎，在鼎裡添柴、熬蜃珠（殘體九、海水瓶三、淡水瓶一）、鑄虎符（殘體九、鐵三、鎢鋼一）、煉朱羽（殘體九、精煤一、火蝕一）、煉丹（這次 ' + Math.round(this.pillChance('蟾蜍肉') * 100) + '%／' + Math.round(this.pillChance('毒蟾肉') * 100) + '%，已煉 ' + p.pillsMade + ' 顆）</span>';
       }
       if (this.msgUntil && performance.now() < this.msgUntil) s = this.msgText;
+      else if (this.gaze) s = '';   // 觀星時不寫面前是什麼（v0.9.16）
       if (s !== this.lastMsg) { this.lastMsg = s; $('msg').innerHTML = this.test ? String(s).replace(/Infinity/g, '∞') : s; }
     }
     message(text) { if (!text) return; if (this.test) text = String(text).replace(/Infinity/g, '∞'); this.msgText = '<i>' + text + '</i>'; this.msgUntil = performance.now() + 2400; this.lastMsg = null; }
