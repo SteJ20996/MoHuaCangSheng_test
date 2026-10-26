@@ -6,6 +6,7 @@
   const CH = 16;                 // 區塊邊長（格）
   const STEP = 0.5;              // 模擬步長（秒）
   let DAY = 300;                 // 一晝夜（秒），潮汐隨之起落；一日從午夜算起（天亮 0.25、天黑 0.75）。v0.6.10 起看難度（簡單 420、一般 360、困難 300），game.js 開島或讀檔時用 World.setDay() 定
+  const DEEP_R = 18;   // 深海離陸地與沙洲至少幾格（v0.9.18 使用者定）
   const morning = (d) => (root.CAL ? root.CAL.dawn(d) : 0.25) + 0.01;   // 大清早：那天日出後一點（v0.9.16 以前固定 0.26；v0.9.17 起日出照節氣）
   // 牆的耐久（v0.6.2，不顯示，只計算）：野牛撞一下扣 1。磚 4，撞到剩一半就成了「墟」；墟（村裡的殘垣也是）2；窗、門 2，剩一半時字變色
   const WALL_HP = { '磚': 4, '墟': 2, '窗': 2, '門': 2 };          // 開局、讀舊存檔時的時刻：大清早（天亮之後一點點）
@@ -99,6 +100,7 @@
       this.onWeather = null;     // 回調：雨起（true）／雨停（false）；第二個參數是哪一種（rain／snow／thunder，v0.9.15）
       this.wx = 'rain';          // 這一場是雨、雪還是雷雨（v0.9.15）
       this.dryCache = new Map(); // 哪一格是乾地（v0.9.17，照種子固定，算過就記著）
+      this.deepCache = new Map(); // 哪一格是深海（v0.9.18）
       this.gale = null;          // 狂風：{ until, dir（DIR8 的第幾個）, day（定方向的那一日） }
       this.breezeDay = -1;       // 起和風的那一日
       this.snowP = 1; this.thunderP = 1; this.galeP = GALE_P; this.breezeP = BREEZE_P; this.galeRuinP = GALE_RUIN_P; this.galeScareP = GALE_SCARE_P;   // 測試可以改；snowP／thunderP 是乘在節氣機會上的倍率（v0.9.16），設 0 就不起
@@ -550,6 +552,14 @@
     snowing() { return this.time < this.rainUntil && this.wx === 'snow'; }
     thundering() { return this.time < this.rainUntil && this.wx === 'thunder'; }
     precip() { return this.time < this.rainUntil; }   // 雨雷雪
+    // 深海（v0.9.18 使用者定）：「淼」，而且離陸地與沙洲（灘）至少 DEEP_R 格（照原本的地看，算圓）；算過的格子記著
+    deepSea(x, y) {
+      const k = U.key(x, y); let v = this.deepCache.get(k); if (v !== undefined) return v;
+      if (this.deepCache.size > 40000) this.deepCache.clear();
+      v = this.base(x, y) === '淼';
+      for (let dy = -DEEP_R; dy <= DEEP_R && v; dy++) { const w = Math.floor(Math.sqrt(DEEP_R * DEEP_R - dy * dy)); for (let dx = -w; dx <= w; dx++) { const d = DB[this.base(x + dx, y + dy)]; if (!d || d.kind !== 'water') { v = false; break; } } }
+      this.deepCache.set(k, v); return v;
+    }
     dryAt(x, y) { const k = U.key(x, y); let v = this.dryCache.get(k); if (v === undefined) { if (this.dryCache.size > 20000) this.dryCache.clear(); v = G.dryAt(x, y, this.seed); this.dryCache.set(k, v); } return v; }
     wxAt(x, y) { if (!this.precip()) return ''; if (!this.dryAt(x, y)) return this.wx; return this.wx === 'thunder' ? 'dry' : ''; }   // '' 晴（或乾地上別處在下）、'rain'、'snow'、'thunder'、'dry' 乾雷
     galeOn() { return !!this.gale && this.precip() && this.time < this.gale.until; }
@@ -876,6 +886,7 @@
     return Math.max(...xs) - Math.min(...xs) > Math.max(...ys) - Math.min(...ys) ? 'h' : 'v';
   };
   World.newShip = (kind) => ({ kind: SHIPS[kind] ? kind : '孤帆', hp: (SHIPS[kind] || SHIPS['孤帆']).hp, skulls: [], repairs: 0 });
+  World.DEEP_R = DEEP_R;
   root.World = World;
   root.World.CH = CH;
   Object.defineProperty(root.World, 'DAY', { get: () => DAY, configurable: true });

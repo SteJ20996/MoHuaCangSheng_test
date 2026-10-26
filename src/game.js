@@ -82,7 +82,9 @@
   // 離岸 ROD_SHORE 格內的海、池、湯算淺水，竿不拋；等 ROD_WAIT 息（晨昏快四成、下雨快一成五）浮子沉 ROD_BITE 息，這時按 F 才上鉤；
   // 要收幾下的魚：每下耗力 ROD_STA、線繃 +ROD_PRESS，魚每 ROD_PULL 息扯一回 +ROD_TUG，線繃每息退 ROD_EASE，繃到 1 線斷（竿耗 ROD_BREAK），
   // ROD_IDLE 息不收魚就掙脫。雷雨天拿著竿，落雷有 ROD_BOLT_P 的機會落在你頭上。夜裡在深海行船，每 FLY_GAP 息有 FLY_P 的機會一尾文鰩魚飛上船
+  const SNOW_CALM_NIGHTS = 10;   // v0.9.18：開局頭十天下雪的夜裡沒有魄（`snowCalm()`）
   const ROD_REACH = 4, ROD_SHORE = 2, ROD_WAIT = [5, 12], ROD_BITE = 1.2, ROD_STA = 3, ROD_PRESS = 0.34, ROD_PULL = [1.2, 2.8], ROD_TUG = [0.2, 0.38], ROD_EASE = 0.45, ROD_IDLE = 6, ROD_BREAK = 8, ROD_BOLT_P = 0.5;
+  const DEEP_PLAIN = 0.75, PLAIN_FISH = { n: '魚', reels: 1 };   // v0.9.18：深海垂釣七成五是淺水的魚、兩成五是深海魚
   const ROD_SAN = 1, FLY_GAP = 20, FLY_P = 0.04, LAYER_NAME = { shallow: '近岸的淺水', mid: '中層', deep: '深海' };
   const GALE_TEXT = '人會被往風向吹（陸上一格、海上兩格，每十息最多兩回），墟可能被吹倒、稻草人可能被吹走；三十八格以內的屋子裡吹不著。';
   // 魄（v0.5）：手裡的光被吹熄後 SNUFF_TIME 息才點得著；魄兩格內燈帽的蠟燭燒 HAT_GHOST_BURN 倍；
@@ -378,7 +380,8 @@
     darkness() { return 1 - this.daylight(); }
     viewDark() { return Math.max(this.darkness(), (this.player.caveK || 0) * CAVE_DARK); }   // 看得見多少：洞窟裡白天也黑（v0.7）；魄、獸的晝夜照 darkness()
     isNight() { const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // 凌晨與晚上：與 daylight() 過半的界線一致
-    ghostNight() { return this.darkness() > 0.5 && this.nightNo() >= this.diff.ghost && this.world.time >= (this.player.noGhostUntil || 0); }
+    ghostNight() { return this.darkness() > 0.5 && this.nightNo() >= this.diff.ghost && this.world.time >= (this.player.noGhostUntil || 0) && !this.snowCalm(); }
+    snowCalm() { return this.nightNo() <= SNOW_CALM_NIGHTS && this.wxHere() === 'snow'; }   // v0.9.18 使用者定：開局頭十天（第十夜以前）下著雪，魄不出來，所有難度一樣
     peaceDays() { const left = (this.player.noGhostUntil || 0) - this.world.time; return left > 0 ? Math.ceil(left / DAY - 1e-6) : 0; }
     tameCount() { return this.ents.tamed().length; }
     tameChance() { return TAME_CHANCE[Math.min(TAME_CHANCE.length - 1, this.tameCount())]; }
@@ -941,6 +944,7 @@
       if (p.san >= 40) p.warned.san = false;
       const nn = this.nightNo();
       if (nn === this.diff.ghost - 1 && dark > 0.5 && !p.warned.eve) { p.warned.eve = true; this.toast('第 ' + nn + ' 夜', '明晚起，魄夜行。備好火把、蠟燭或燈帽。', 8000); }
+      if (this.snowCalm() && this.darkness() > 0.5 && nn >= this.diff.ghost && !p.warned['s' + nn]) { p.warned['s' + nn] = true; this.toast('雪夜', '第 ' + nn + ' 夜下著雪。開局頭十天，雪夜裡魄不出來；雪一停，魄照樣來。'); }
       if (this.ghostNight() && !p.warned['g' + nn]) { p.warned['g' + nn] = true; this.toast('第 ' + nn + ' 夜', '魄來了。牠們穿得過磚；身上的光只逼得退，牠們會撲上來吹燈。燈、火、旺灶三格內才燒得死。', 8000); }
       // 衣甲：一百八十日勻速穿破；挨打那一輪過了十五息，加速便固定下來
       const win = p.hitWin;
@@ -3216,7 +3220,7 @@
     // ---------- 漁網 ----------
     // 撒網（v0.5.1）：拿著網走到水邊，網影浮在水上（castPreview，畫面畫淺色）；按 F 瞬間撒出，網影裡的魚一網打盡。
     // 網影的格子：從面前那格往背離人的方向伸、左右置中，置中放不下就左右挪；面前不是水就試左右、背後。每一格都要是水（漲潮的灘也算）、不是地標
-    castOk(x, y) { const d = DB[this.world.get(x, y)]; return !!(d && d.kind === 'water') && this.world.raw(x, y) !== '淼' && !this.world.placeAt(x, y); }   // v0.9.17：撒網只撈淺水，深海（淼）下不了網
+    castOk(x, y) { const d = DB[this.world.get(x, y)]; return !!(d && d.kind === 'water') && !this.world.placeAt(x, y); }   // 深海也撒得（只撈得到淺水的魚，v0.9.18 使用者定；v0.9.17 一度不給）
     netCells(t, size) {
       const p = this.player; let dx = Math.sign(t.x - p.x), dy = Math.sign(t.y - p.y); if (!dx && !dy) dy = 1;
       const lx = dx ? 0 : 1, ly = dx ? 1 : 0, shifts = size === 1 ? [0] : size === 2 ? [0, -1] : [-1, 0, -2];
@@ -3272,10 +3276,10 @@
 
     // ---------- 垂釣（v0.9.17 使用者定）：撒網只撈淺水的魚，垂釣釣中層與深海的魚 ----------
     heldRod() { const s = this.held(), it = s && ITEMS[s.n]; return it && it.rod ? s : null; }
-    fishLayer(x, y) {   // 這一格是哪一層：deep 深海（淼）、mid 中層（湖、川、離岸兩格以外的海）、shallow 淺水（近岸的海、池、湯、漲潮的灘）；不是水回 ''
+    fishLayer(x, y) {   // 這一格是哪一層：deep 深海（淼、離陸地與沙洲至少十八格，v0.9.18）、mid 中層（湖、川、離岸兩格以外的海與不夠遠的淼）、shallow 淺水（近岸的海、池、湯、漲潮的灘）；不是水回 ''
       const w = this.world, d = DB[w.get(x, y)]; if (!d || d.kind !== 'water') return '';
       const raw = w.raw(x, y);
-      if (raw === '淼') return 'deep';
+      if (raw === '淼') return w.deepSea(x, y) ? 'deep' : 'mid';
       if (raw === '湖' || raw === '川') return 'mid';
       if (raw !== '水') return 'shallow';
       for (let dy = -ROD_SHORE; dy <= ROD_SHORE; dy++) for (let dx = -ROD_SHORE; dx <= ROD_SHORE; dx++) { const r = DB[w.base(x + dx, y + dy)]; if (r && r.kind !== 'water') return 'shallow'; }   // 照原本的岸算：搭在水上的棧不算岸，站在棧頭拋得到離岸的海
@@ -3304,7 +3308,7 @@
       }
       return out;
     }
-    rollFish(x, y, L) { const pool = this.fishPool(x, y, L); let r = U.trueRand() * pool.reduce((a, q) => a + q[1], 0); for (const [f, wgt] of pool) { if (r < wgt) return f; r -= wgt; } return pool.length ? pool[pool.length - 1][0] : null; }
+    rollFish(x, y, L) { if (L === 'deep' && U.trueRand() < DEEP_PLAIN) return PLAIN_FISH; const pool = this.fishPool(x, y, L); let r = U.trueRand() * pool.reduce((a, q) => a + q[1], 0); for (const [f, wgt] of pool) { if (r < wgt) return f; r -= wgt; } return pool.length ? pool[pool.length - 1][0] : null; }   // 深海七成五上鉤的是淺水的魚（v0.9.18 使用者定）
     castLine(s) {
       const p = this.player, it = ITEMS[s.n], t = this.rodTarget();
       if (!t) { this.message('要站在水邊、面向水，浮子才拋得出去（落在面前一兩格的水上）。'); this.fx.push({ type: 'fail', x: p.x + Math.sign(p.fx || 0), y: p.y + Math.sign(p.fy || 0), t: 0, dur: 0.6 }); return; }
@@ -3352,7 +3356,7 @@
       this.addItem(fish.n, 1); const broke = this.rodWear(f.rod, 1);
       if (!broke && p.bag.indexOf(f.rod) >= 0) { p.sel = p.bag.indexOf(f.rod); this.barSig = ''; }   // 魚進了囊，手上還是那根竿
       p.fishLog = p.fishLog || {}; const first = !p.fishLog[fish.n]; p.fishLog[fish.n] = (p.fishLog[fish.n] || 0) + 1;
-      this.addCourage(f.L === 'deep' ? 5 : 3);
+      this.addCourage(fish === PLAIN_FISH ? 1 : f.L === 'deep' ? 5 : 3);
       if (p.san < 100) p.san = Math.min(100, U.r4(p.san + this.sanUp(ROD_SAN)));   // 閒遊：釣起一條愜意 +1
       this.fx.push({ type: 'float', x: f.x, y: f.y, text: fish.n + ' +1', color: G.INK.water, t: 0, dur: 1.4 });
       this.message('釣上一' + (fish.n === '大魚' ? '條大魚' : '尾' + fish.n) + '。' + (broke ? '「' + f.rod.n + '」用到頭，斷了。' : ''));
@@ -3362,7 +3366,7 @@
     fishTick(dt) {   // 每幀：等魚、浮子沉、上了鉤的拉扯；人走開、換了手上的東西就收竿；夜裡深海行船偶爾有文鰩魚飛上船
       const p = this.player, f = this.fishing;
       if (!f) {
-        if (p.sailing && this.isNight() && this.world.raw(p.x, p.y) === '淼') {
+        if (p.sailing && this.isNight() && this.world.deepSea(p.x, p.y)) {
           this.flyAcc = (this.flyAcc || 0) + dt;
           while (this.flyAcc >= FLY_GAP) { this.flyAcc -= FLY_GAP; if (U.trueRand() < FLY_P && this.canAdd('文鰩魚', 1)) { this.addItem('文鰩魚', 1); p.fishLog = p.fishLog || {}; p.fishLog['文鰩魚'] = (p.fishLog['文鰩魚'] || 0) + 1; this.fx.push({ type: 'float', x: p.x, y: p.y, text: '文鰩魚 +1', color: G.INK.water, t: 0, dur: 1.4 }); this.message('夜裡一尾文鰩魚飛上船來，落在腳邊（以夜飛）。'); this.buildBag(); } }
         } else this.flyAcc = 0;
