@@ -88,7 +88,7 @@
         }
         pl.seen = false;
       }
-      this.time = DAY * morning(0); // 世界時間（秒），從大清早開始（v0.9.17 起是立春那天的日出後）
+      this.time = U.r4(DAY * morning(0)); // 世界時間（秒），從大清早開始（v0.9.17 起是立春那天的日出後）
       this.acc = 0; this.seenAcc = 0;
       this.rng = U.mulberry32(this.seed ^ 0x5bd1e995);
       this.onDiscover = null;    // 回調：首次看見某處地標
@@ -788,13 +788,13 @@
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
     restore(s, briefDay) {
-      const t0 = s.time || DAY * morning(0); this.time = t0; this.timeShift = 0;
+      const t0 = s.time || U.r4(DAY * morning(0)); this.time = t0; this.timeShift = 0;
       if (s.dayLen !== DAY && s.keepClock && s.dayLen > 0) {   // 遊戲裡改難度（v0.8.2）：第幾日、幾時都不變，只換一日的長度；存著的時刻跟著挪，倒數的息數不變
         const d = Math.floor(t0 / s.dayLen), frac = (t0 - d * s.dayLen) / s.dayLen;
         this.time = U.r4(d * DAY + frac * DAY); this.timeShift = U.r4(this.time - t0);
       } else if (s.dayLen !== DAY) {   // 舊存檔（一日長度不同）：日數不換算，時間設成那天的大清早（v0.6.2 使用者定）；存著的時刻跟著挪，倒數不變
         const d = briefDay > 0 ? briefDay - 1 : Math.floor(t0 / DAY);
-        this.time = d * DAY + DAY * morning(d); this.timeShift = U.r4(this.time - t0);
+        this.time = U.r4(d * DAY + DAY * morning(d)); this.timeShift = U.r4(this.time - t0);
       }
       const sh = (v) => typeof v === 'number' && v > 0 ? U.r4(v + this.timeShift) : v;
       this.diff = new Map(Object.entries(s.diff || {})); this.ver = (this.ver || 0) + 1;

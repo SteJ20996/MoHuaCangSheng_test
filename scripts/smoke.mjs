@@ -164,8 +164,8 @@ const result = await page.evaluate(async () => {
   ok('cannot sleep with a ghost nearby', w.time === t1, g.msgText); g.ents.remove(ghost);
   setDay(0.83); p.san = 50; g.sleep(); await sleep(30);
   ok('sleeping restores 20 sanity', Math.round(p.san) === 70, p.san);
-  setDay(0.27); const tN = w.time; g.sleep();
-  ok('no napping after sunrise', w.time === tN, g.msgText);
+  setDay(g.dawnT() + 0.02); const tN = w.time; g.sleep();
+  ok('no napping after sunrise (v0.9.17: that day\'s sunrise)', w.time === tN, g.msgText);
   setDay(0.53); g.removeItem('果', 99); g.removeItem('肉', 99); g.removeItem('磚', 99);
   g.addItem('果', 2); g.addItem('果', 3, { d: g.day() - 15 });
   const fstacks = () => p.bag.filter(s => s.n === '果'), dNow = g.day();
@@ -515,7 +515,7 @@ const result = await page.evaluate(async () => {
     face(1, 0); hold('漁網'); fishAt(PX + 1, PY); const fS = g.count('魚'); g.pressPlace(); const small = g.held();
     ok('a small net catches the fish right in front: 30 − 2 = 28', g.count('魚') === fS + 1 && small.n === '漁網' && small.dur === 28, [g.count('魚') - fS, small && small.dur]);
     w.set(PX + 1, PY, '淼'); fishAt(PX + 1, PY); const fD = g.count('魚'); g.pressPlace();
-    ok('a cast net works over deep water too', g.count('魚') === fD + 1, g.count('魚') - fD);
+    ok('v0.9.17: a net cannot be cast over deep water (淼) any more — nets take shallow-water fish, rods the rest', g.count('魚') === fD, g.count('魚') - fD);
     w.set(PX + 1, PY, '灘'); setDay(0.83); ok('over the flats at high tide the shadow shows', shadow() === '1:0' && w.get(PX + 1, PY) === '水', shadow());
     setDay(0.53); ok('at low tide the flats are sand: no shadow, F says to find water', shadow() === '' && w.get(PX + 1, PY) === '沙' && (g.msgText = '', g.pressPlace(), g.msgText.indexOf('水邊') >= 0), [shadow(), g.msgText]);
     w.set(PX + 1, PY, '水'); w.set(PX, PY - 1, '水'); w.set(PX, PY - 2, '水'); face(0, -1); g.addItem('中漁網', 1); hold('中漁網');
@@ -1529,11 +1529,11 @@ const result = await page.evaluate(async () => {
     ok('the pause-panel button switches back and forth', viaPause && !I18N.hans && document.getElementById('pause-lang').textContent === '简体中文');
     g.removeItem('鐵', 1); }
   // ============ v0.6.2：一日三百息從半夜起算、精確到四位、墟與補牆、草花田路上放東西、舊存檔 ============
-  { ok('v0.6.2: a fresh island wakes in the early morning, just after dawn (v0.9.17: that day\'s sunrise, 立春 at 32°N)', Math.abs(new window.World(w.seed + 7).time - DAY * (window.CAL.dawn(0) + 0.01)) < 1e-6 && window.CAL.dawn(0) > 0.27);
+  { ok('v0.6.2: a fresh island wakes in the early morning, just after dawn (v0.9.17: that day\'s sunrise, 立春 at 32°N)', new window.World(w.seed + 7).time === U.r4(DAY * (window.CAL.dawn(0) + 0.01)) && window.CAL.dawn(0) > 0.27);
     const old = JSON.parse(JSON.stringify(w.serialize())); delete old.dayLen; old.time = 375 * 9 + 375 * 0.8; old.diff['3,3'] = '牆';
     old.scarecrows = { '0,0': old.time + 100 }; old.timers = { '1,1': ['苗', old.time + 50, '田'] };
     const w3 = new window.World(w.seed); w3.restore(old, 10);
-    ok('v0.6.2: an old save keeps its day number and comes back at that day\'s early morning', Math.abs(w3.time - (DAY * 9 + DAY * (window.CAL.dawn(9) + 0.01))) < 1e-6, w3.time / DAY);
+    ok('v0.6.2: an old save keeps its day number and comes back at that day\'s early morning', w3.time === U.r4(DAY * 9 + DAY * (window.CAL.dawn(9) + 0.01)), w3.time / DAY);
     ok('…timers saved in it keep the same countdown, and its old 牆 reads 墟', Math.abs(w3.scarecrows.get('0,0') - (w3.time + 100)) < 1e-6 && Math.abs(w3.timers.get('1,1').at - (w3.time + 50)) < 1e-6 && w3.diff.get('3,3') === '墟');
     const w4 = new window.World(w.seed); w4.restore(w.serialize(), g.day());
     ok('v0.6.2: a save made now keeps its exact time', w4.time === U.r4(w.time) && w4.timeShift === 0, [w4.time, w.time]);
@@ -1719,7 +1719,7 @@ const result = await page.evaluate(async () => {
   { const W = window.World, sv = JSON.parse(JSON.stringify(w.serialize())); sv.dayLen = 300; sv.time = 300 * 5 + 300 * 0.6; sv.scarecrows = { '0,0': sv.time + 100 };
     W.setDay(420); const we = new W(w.seed), fresh = we.time; we.restore(sv, 6); const keep = we.serialize().dayLen;
     W.setDay(360); const wn = new W(w.seed); wn.restore(w.serialize(), g.day());
-    ok('v0.6.10: an easy island starts at 420 × 0.26; a 300-s save read into it keeps day 6 and wakes at that early morning, countdowns kept', fresh === U.r4(420 * 0.26) && we.time === U.r4(420 * 5 + 420 * 0.26) && Math.abs(we.scarecrows.get('0,0') - (we.time + 100)) < 1e-6 && keep === 420, [fresh, we.time]);
+    ok('v0.6.10: an easy island starts just after that day\'s sunrise (v0.9.16 and earlier: 420 × 0.26); a 300-s save read into it keeps day 6 and wakes at that early morning, countdowns kept', fresh === U.r4(420 * (window.CAL.dawn(0) + 0.01)) && we.time === U.r4(420 * 5 + 420 * (window.CAL.dawn(5) + 0.01)) && Math.abs(we.scarecrows.get('0,0') - (we.time + 100)) < 1e-6 && keep === 420, [fresh, we.time]);
     ok('v0.6.10: a save made now at 360 reads back with its exact time', wn.time === U.r4(w.time) && wn.timeShift === 0 && W.DAY === DAY);
     const t0 = w.time; w.time = DAY * 3 + DAY * 0.5; const mid = g.dayT(), d4 = g.day(); w.time = DAY * 3 + 300; const notYet = g.day(); w.time = t0;
     ok('v0.6.10: the clock runs on 360-s days (300 s past day four\'s midnight is still day four)', mid === 0.5 && d4 === 4 && notYet === 4, [mid, d4, notYet]);
@@ -3648,7 +3648,7 @@ const result = await page.evaluate(async () => {
     w.time = keepT; w.rainUntil = keepRain; w.wx = keepWx; w.nextRainAt = keepNext; p.hp = p.hpMax; p.san = 100; }
   // ============ v0.9.17 晝夜隨季節（北緯 32°）、乾地只打乾雷、垂釣與一頓 ============
   { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepNext = w.nextRainAt, keepRain = w.rainUntil, keepWx = w.wx, keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepMeal = p.meal, keepLog = p.fishLog, tr = U.trueRand;
-    w.rainUntil = 0; w.nextRainAt = 1e12; g.fishing = null;
+    w.rainUntil = 0; w.nextRainAt = 1e12; g.fishing = null; p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.fearT = 0; p.confuseT = 0;   // 前面留下的毒、懼一過就說話，會蓋掉這裡要看的訊息
     const dayOf = (name) => { for (let d = 0; d < 365; d++) if (C.term(d).name === name && C.term(d).day === 3) return d; };
     const xz = dayOf('夏至'), dz = dayOf('冬至'), cf = dayOf('春分');
     const alt = (d, fr) => { w.time = d * D + D * fr; const e = g.sky.ephem(g); return Math.asin(e.sun[2]) * 180 / Math.PI; };
@@ -3691,7 +3691,7 @@ const result = await page.evaluate(async () => {
     await hookUp('陵魚'); g.fishTick(6.2); const fled = !g.fishing && /掙脫/.test(g.msgText);
     ok('v0.9.17: a heavy fish has to be reeled in press by press — eased presses land it, three quick ones snap the line (−8), six idle breaths and it gets away; deep water needs the 大鉤', hooked && reeled && dur0 === 38 && refused && deepHook && snapped && fled, [hooked, reeled, dur0, refused, deepHook, snapped, fled]);
     paint(sx + 1, sy, '水'); paint(sx + 2, sy, '水'); paint(sx + 3, sy, '水'); const rodAt = () => p.bag.findIndex(s => s.n === '釣竿'); p.sel = rodAt();
-    await press('KeyF', 20); const shallowNo = !g.fishing && /撒網/.test(g.msgText);
+    g.castLine(g.heldRod()); const shallowNo = !g.fishing && /撒網/.test(g.msgText);   // 直接叫，免得別的訊息蓋過去
     ok('v0.9.17: rods and nets do not overlap — a rod is not cast into near-shore shallow water, and a net cannot be cast on deep water (淼)', shallowNo && g.castOk(sx + 1, sy) && (() => { paint(sx + 1, sy, '淼'); const r = !g.castOk(sx + 1, sy); paint(sx + 1, sy, '水'); return r; })(), g.msgText);
     // 雷雨天拿竿招雷
     for (let dx = 1; dx <= 3; dx++) paint(sx + dx, sy, '湖'); p.sel = rodAt(); await press('KeyF', 20); const castOn = !!g.fishing;
