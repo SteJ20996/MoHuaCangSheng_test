@@ -58,6 +58,7 @@ const result = await page.evaluate(async () => {
   w.fogP = 0;   // 霧障是真隨機的，測試途中跳出彈窗會把遊戲停住；專門的霧障測試自己開
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
+  w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
   // ============ A. 島與採集 ============
   ok('v0.7: the old island keeps radius 85; the paper is 2500×2500 (v0.9.5: a new island is on a 1600×1600 paper) and the sea around the home island is deep', G.ISLAND_R === 85 && G.WORLD_R === 800 && w.get(0, 160) === '淼' && w.get(-170, 0) === '淼' && w.get(0, 900) === '淼', [G.WORLD_R, w.get(0, 160), w.get(-170, 0), w.get(0, 900)]);
   ok('eight landmarks placed', w.places.length === 8, w.places.map(x => x.name).join(''));
@@ -3524,6 +3525,74 @@ const result = await page.evaluate(async () => {
     g.redeemAsk(); const bl = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|'); g.talkPick('last');
     ok('v0.9.14: at the 惜字亭 before redeeming you can still teleport from it (寫一個地名)', /傳送/.test(bl) && /補許即還|還願/.test(bl), bl);
     document.getElementById('toasts').innerHTML = ''; g.load(keep); p.dead = false; g.save(); }
+  // ============ v0.9.15 天氣：雪、雷雨、和風、狂風 ============
+  { const D = XIEYI.DAY, today = () => Math.floor(w.time / D), keepNext = w.nextRainAt, hp0 = p.hp, cx = p.x, cy = p.y, saved = new Map();
+    const paint = (x0, y0, x1, y1, ch) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = x + ',' + y; if (!saved.has(k)) saved.set(k, w.get(x, y)); w.set(x, y, ch); } };
+    const room = (x0, y0, n) => { paint(x0 - 1, y0 - 1, x0 + n, y0 + n, '磚'); paint(x0, y0, x0 + n - 1, y0 + n - 1, '草'); };   // n×n 的屋，四面磚
+    const at = (x, y) => { p.x = p.rx = p.fromX = x; p.y = p.ry = p.fromY = y; g.ents.px = x; g.ents.py = y; };
+    const clearEnts = () => { g.ents.list = g.ents.list.filter(e => e.tame && e.type === '鷹' ? false : U.cheb(e.x, e.y, cx, cy) > 40); };
+    const DB_HP = (t) => G.DB[t].hp, World = window.World; setDay(0.5); w.nextRainAt = w.time + 1e6; clearEnts();
+    paint(cx - 12, cy - 12, cx + 12, cy + 12, '草'); at(cx, cy); p.sailing = false; p.swimming = false;
+    // 雪：不澆燈；雨照澆
+    w.rainUntil = w.time + 100; w.wx = 'snow'; w.rainLampP = 1; paint(cx + 5, cy + 5, cx + 5, cy + 5, '燈'); w.lamps.add((cx + 5) + ',' + (cy + 5));
+    for (let i = 0; i < 4; i++) w.step(p.x, p.y);
+    const lampSnow = w.get(cx + 5, cy + 5); w.wx = 'rain'; for (let i = 0; i < 4; i++) w.step(p.x, p.y); const lampRain = w.get(cx + 5, cy + 5); w.rainLampP = g.diff.lampP;
+    ok('v0.9.15: snow does not douse an outdoor lamp (raining() is false in snow), rain still does', lampSnow === '燈' && lampRain !== '燈' && !(w.wx = 'snow', w.raining()) && w.snowing(), [lampSnow, lampRain]);
+    // 雪天站著不動二十息：暖多掉、力不回反掉；動一動就重算
+    document.getElementById('toasts').innerHTML = '';
+    p.warm = 60; p.sta = 50; p.heatT = 0; w.wx = 'rain'; p.stillX = p.x; p.stillY = p.y; p.stillT = 25; const w0 = p.warm; g.updateStats(1); const dRain = p.warm - w0, sRain = p.sta - 50;
+    p.warm = 60; p.sta = 50; w.wx = 'snow'; g.weatherTick(0.01); g.updateStats(1); const dSnow = p.warm - 60, sSnow = p.sta - 50, tSnow = toasts();
+    p.warm = 60; p.sta = 50; p.stillT = 5; g.updateStats(1); const dShort = p.warm - 60;
+    ok('v0.9.15: in snow, after standing still twenty breaths outdoors warmth drops faster and stamina drains instead of resting (a toast says so); before twenty it does not', dSnow < dRain - 0.9 && sSnow < 0 && sRain >= 0 && Math.abs(dShort - dRain) < 1e-6 && /站著挨凍/.test(tSnow), [dRain, dSnow, sRain, sSnow, dShort]);
+    at(cx + 1, cy); g.weatherTick(0.01); const st1 = p.stillT; at(cx, cy); g.weatherTick(0.01);
+    ok('v0.9.15: taking a step resets the stand-still clock', st1 === 0 && p.stillT === 0, [st1, p.stillT]);
+    // 三十八格以內的屋子
+    room(cx + 3, cy - 8, 3); room(cx - 10, cy - 10, 7);
+    ok('v0.9.15: a 3×3 brick room counts as a small house (≤ 38), a 7×7 one (49) does not, open grass does not', w.smallHouse(cx + 4, cy - 7) && !w.smallHouse(cx - 7, cy - 7) && !w.smallHouse(cx, cy + 6), [w.smallHouse(cx + 4, cy - 7), w.smallHouse(cx - 7, cy - 7)]);
+    // 落雷：三乘三內魄煙滅、人挨二十（灼）、獸挨六十；屋裡的不挨
+    w.wx = 'thunder'; at(cx, cy + 6); p.hp = 100; const wolf = g.ents.add('狼', cx + 1, cy + 6, { moveT: 99, calm: 99 }), ghost = g.ents.add('魄', cx - 1, cy + 7, { moveT: 99 }), deer = g.ents.add('鹿', cx, cy + 7, { moveT: 99, calm: 99, hp: 20 }), far = g.ents.add('鹿', cx + 3, cy + 6, { moveT: 99, calm: 99 });
+    const tooth = g.ents.add('齒', cx + 1, cy + 5, { moveT: 99, hp: 10 }), inside = g.ents.add('鹿', cx + 4, cy - 7, { moveT: 99, calm: 99 }), bag0 = w.bags.size, wolf2 = g.ents.add('狼', cx - 1, cy + 5, { moveT: 99, calm: 99 });
+    g.boltStrike(cx, cy + 6); const hpHit = 100 - p.hp; g.boltStrike(cx + 4, cy - 7);
+    const L = g.ents.list;
+    ok('v0.9.15: a bolt clears the ghost in its 3×3 (a corner too), hits the player in the centre for 20 (灼, armour does not cut it), beasts on the cross for 36 and in the corners for 18, kills a weak one leaving nothing; one tile further out is untouched', L.indexOf(ghost) < 0 && wolf.hp === DB_HP('狼') - 36 && wolf2.hp === DB_HP('狼') - 18 && L.indexOf(deer) < 0 && far.hp === DB_HP('鹿') && hpHit > 15 && hpHit <= 20.0001 && w.bags.size === bag0 && /雷/.test(p.lastHit && p.lastHit.by || ''), [wolf.hp, wolf2.hp, hpHit, L.indexOf(deer), far.hp, p.lastHit]);
+    p.hp = 100; g.boltStrike(cx + 1, cy + 6); const hpCross = 100 - p.hp; p.hp = 100; g.boltStrike(cx + 1, cy + 7); const hpCorner = 100 - p.hp; p.hp = 100;
+    ok('v0.9.15: the player on the cross of a bolt loses 12, in a corner 6 (centre 20)', hpCross > hpHit * 0.6 - 1e-3 - 0.0001 && Math.abs(hpCross - hpHit * 0.6) < 1e-3 && Math.abs(hpCorner - hpHit * 0.3) < 1e-3, [hpHit, hpCross, hpCorner]);
+    ok('v0.9.15: a bolt only wounds a mini-boss (left at 1), and nothing in a small house is hit', tooth.hp === 1 && L.indexOf(tooth) >= 0 && inside.hp === DB_HP('鹿'), [tooth.hp, inside.hp]);
+    at(cx + 4, cy - 7); p.hp = 100; g.boltStrike(cx + 4, cy - 7);
+    ok('v0.9.15: standing in a small house you are not struck even when the bolt lands on you', p.hp === 100, p.hp);
+    for (const e of [wolf, wolf2, far, tooth, inside]) g.ents.remove(e);
+    // 雷雨的節奏：先亮一圈、一息後才劈
+    at(cx, cy + 6); p.hp = 100; g.bolts = []; g.boltT = 0.001; g.weatherTick(0.01); const warned = g.bolts.length === 1 && g.fx.some(f => f.type === 'boltWarn'); g.weatherTick(0.5); const still = g.bolts.length; g.weatherTick(0.6);
+    ok('v0.9.15: in a thunderstorm a strike is marked first (boltWarn) and lands a breath later (bolt, leaving a scorch mark)', warned && still === 1 && g.bolts.length === 0 && g.fx.some(f => f.type === 'bolt') && g.fx.some(f => f.type === 'boltScar'), [warned, still, g.bolts.length]);
+    g.boltT = 99; p.hp = 100;
+    // 狂風：往風向吹，陸上一格、水裡兩格；十息最多兩回；屋裡吹不著
+    w.wx = 'rain'; w.gale = { until: w.time + 100, dir: 2, day: today() }; g.galePushP = 1; g.galeShoves = []; g.galeAcc = 0; at(cx - 8, cy + 9);
+    const x0 = p.x; g.weatherTick(1); const a1 = p.x - x0; g.weatherTick(1); const a2 = p.x - x0; g.weatherTick(1); const a3 = p.x - x0; w.time += 10.5; g.weatherTick(1); const a4 = p.x - x0;
+    ok('v0.9.15: a gale (west wind, blowing east) pushes one tile on land, at most twice in ten breaths, then again after', a1 === 1 && a2 === 2 && a3 === 2 && a4 === 3 && /西風/.test(w.galeName()) && /狂風（西風）/.test(g.weatherLabel()), [a1, a2, a3, a4, g.weatherLabel()]);
+    paint(cx - 8, cy - 2, cx, cy - 2, '水'); at(cx - 8, cy - 2); p.swimming = true; g.galeShoves = []; g.weatherTick(1); const sea = p.x - (cx - 8); p.swimming = false;
+    ok('v0.9.15: in the water the gale pushes two tiles', sea === 2, sea);
+    at(cx + 4, cy - 7); g.galeShoves = []; g.weatherTick(1);
+    ok('v0.9.15: inside a small house the gale cannot push you', p.x === cx + 4 && p.y === cy - 7, [p.x - cx, p.y - cy]);
+    g.galePushP = 0;
+    // 狂風吹倒墟、吹走稻草人
+    paint(cx + 6, cy + 2, cx + 6, cy + 2, '墟'); paint(cx + 7, cy + 2, cx + 7, cy + 2, '偶'); w.addScarecrow(cx + 7, cy + 2); w.galeRuinP = 1; w.galeScareP = 1; w.galeRuins = null; at(cx, cy);
+    w.galeTick(p.x, p.y); const ruin = w.get(cx + 6, cy + 2), scare = w.get(cx + 7, cy + 2); w.galeRuinP = 0; w.galeScareP = 0;
+    ok('v0.9.15: a gale can blow a 墟 down and a scarecrow away (and its guard record goes)', ruin !== '墟' && scare !== '偶' && !w.scarecrows.has((cx + 7) + ',' + (cy + 2)), [ruin, scare]);
+    // 雨停了，狂風跟著停
+    w.rainUntil = w.time - 0.01; w.step(p.x, p.y);
+    ok('v0.9.15: when the rain stops the gale stops with it', !w.galeOn() && w.gale === null && !w.precip(), w.gale);
+    // 和風：晴天每五息愜意 +2，只在屋外
+    w.breezeP = 1; w.fogDay = today() - 1; w.step(p.x, p.y); const breezed = w.breezeOn(); w.breezeP = 0;
+    p.san = 50; g.breezeAcc = 0; g.weatherTick(5.01); const sOut = p.san; at(cx + 4, cy - 7); p.san = 50; g.breezeAcc = 0; g.weatherTick(5.01); const sIn = p.san;
+    ok('v0.9.15: a breeze rises on a clear day; outside a house it gives +2 sanity every five breaths, inside it does not', breezed && Math.abs(sOut - 52) < 1e-6 && sIn === 50 && /和風/.test(g.weatherLabel()), [breezed, sOut, sIn]);
+    w.breezeDay = -1;
+    // 存讀檔
+    w.rainUntil = w.time + 200; w.wx = 'thunder'; w.gale = { until: w.time + 150, dir: 5, day: today() }; w.breezeDay = 3;
+    const sw = JSON.parse(JSON.stringify(w.serialize())), W2 = new World(g.seed); W2.restore(sw); delete sw.wx; delete sw.gale; delete sw.breezeDay; const W3 = new World(g.seed); W3.restore(sw);
+    ok('v0.9.15: the kind of weather and the gale survive save and load; an old save reads as plain rain with no gale', W2.thundering() && W2.galeOn() && W2.gale.dir === 5 && W2.breezeDay === 3 && W3.wx === 'rain' && W3.gale === null && W3.raining(), [W2.wx, W2.gale, W3.wx]);
+    // 收拾
+    w.rainUntil = 0; w.wx = 'rain'; w.gale = null; w.nextRainAt = keepNext; for (const [k, v] of saved) { const [x, y] = k.split(',').map(Number); w.set(x, y, v); }
+    at(cx, cy); p.hp = hp0; g.bolts = []; g.boltT = undefined; g.fx = g.fx.filter(f => f.type !== 'bolt' && f.type !== 'boltWarn' && f.type !== 'boltScar'); p.stillT = 0; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）
@@ -3636,7 +3705,7 @@ try {
   // v0.9.8：腳程（四下無敵快五成）、蜃再多三成五、大地圖的主動指路、生存之道的檢索與目錄
   { await page.goto(base + '?autostart=1&seed=7&slot=3', { waitUntil: 'load' }); await started();
     const r = await page.evaluate(() => {
-      const g = XIEYI.game, p = g.player, w = g.world, E = g.ents, out = {}; g.userPaused = true; g.paused = true; w.fogP = 0; g.warnEnabled = false;
+      const g = XIEYI.game, p = g.player, w = g.world, E = g.ents, out = {}; g.userPaused = true; g.paused = true; w.fogP = 0; w.snowP = w.thunderP = w.galeP = w.breezeP = 0; g.galePushP = 0; g.warnEnabled = false;
       E.list = E.list.filter(e => e.type === '鷹' && e.tame);
       const free = (x, y) => g.pass(x, y) && !E.at(x, y) && !w.shipAt(x, y), d = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => free(p.x + dx, p.y + dy));
       const step = () => { const x0 = p.x, y0 = p.y; p.moveT = 0; const ok = g.tryStep(d[0], d[1]), o = { ok, dur: p.stepDur, walk: w.info(p.x, p.y).walk }; p.x = p.rx = x0; p.y = p.ry = y0; return o; };

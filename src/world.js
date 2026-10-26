@@ -38,6 +38,11 @@
   const SHIPS = G.SHIPS;                                        // 船的兩種（孤帆、方舟）：大小、命、船頭首骨格數
   let RAIN_MIN = DAY * 0.25, RAIN_MAX = DAY * 1.0, RAIN_GAP_MIN = DAY * 1.0, RAIN_GAP_MAX = DAY * 4.0;
   const RAIN_LAMP_P = 1 / 2500, ROOM_LIMIT = 121;
+  // v0.9.15 天氣（使用者定）：一場雨起時，一小部分成雪（SNOW_P）、一小部分成雷雨（THUNDER_P），其餘是雨；雨雷雪天有 GALE_P 的機會起狂風
+  // （一天只往一個方向吹，雨雷雪停了就跟著停，最長 GALE_MAX 日）；晴天每日 BREEZE_P 的機會起和風。狂風每息把墟吹倒 GALE_RUIN_P、
+  // 把稻草人吹走 GALE_SCARE_P（墟只看你方圓 GALE_RUIN_R 格內的，稻草人全紙）。HOUSE_MAX 格以內的屋子：雷打不進、風吹不著（game.js 用）
+  const SNOW_P = 0.15, THUNDER_P = 0.15, GALE_P = 0.06, GALE_MAX = 3, BREEZE_P = 0.18, GALE_RUIN_P = 0.0002, GALE_SCARE_P = 0.003, GALE_RUIN_R = 40, HOUSE_MAX = 38;
+  const DIR8 = [[0, -1, '北'], [1, -1, '東北'], [1, 0, '東'], [1, 1, '東南'], [0, 1, '南'], [-1, 1, '西南'], [-1, 0, '西'], [-1, -1, '西北']];   // 狂風把人往哪裡吹；風名照它從哪裡來（往南吹的是北風）
   const SEEN_STEP = 6;   // v0.9.6：走過的地圖每半息記一次、或離上回記的地方六格就記（船快 2.5 倍時半息能走九到十六格）
   // 一日多長（v0.6.10 看難度）：以日計的長度（霧障一日、雨四分之一到一日、雨停一到四日）跟著換
   const setDay = (sec) => { DAY = sec; FOG_LIFE = DAY; RAIN_MIN = DAY * 0.25; RAIN_MAX = DAY * 1.0; RAIN_GAP_MIN = DAY * 1.0; RAIN_GAP_MAX = DAY * 4.0; };
@@ -91,7 +96,15 @@
       this.rainUntil = 0;        // 雨下到幾時（0 = 沒下）
       this.nextRainAt = DAY * 1.5 + U.trueRand() * DAY * 2.5;   // 第一場雨不早於第二日
       this.rainAcc = 0; this.rainLampP = RAIN_LAMP_P;
-      this.onWeather = null;     // 回調：雨起（true）／雨停（false）
+      this.onWeather = null;     // 回調：雨起（true）／雨停（false）；第二個參數是哪一種（rain／snow／thunder，v0.9.15）
+      this.wx = 'rain';          // 這一場是雨、雪還是雷雨（v0.9.15）
+      this.gale = null;          // 狂風：{ until, dir（DIR8 的第幾個）, day（定方向的那一日） }
+      this.breezeDay = -1;       // 起和風的那一日
+      this.snowP = SNOW_P; this.thunderP = THUNDER_P; this.galeP = GALE_P; this.breezeP = BREEZE_P; this.galeRuinP = GALE_RUIN_P; this.galeScareP = GALE_SCARE_P;   // 測試可以改
+      this.onGale = null;        // 回調：狂風轉向（'turn'）、吹倒墟（'ruin', x, y）、吹走稻草人（'scare', x, y）
+      this.onBreeze = null;      // 回調：今天起了和風
+      this.houseCache = new Map();   // "x,y" -> 在不在 HOUSE_MAX 格以內的屋子裡（每步與每次改格清掉）
+      this.galeRuins = null;     // 狂風要看的墟：{ x, y, t, list }（離上回掃的地方十格或三十息就重掃）
       this.onLampRuined = null;  // 回調：某盞燈被雨澆壞
       this.fogs = new Map();     // id -> { id, cells: Set("x,y"), until }：霧障
       this.fogCells = new Map(); // "x,y" -> id
@@ -142,6 +155,7 @@
     set(x, y, ch) {
       const k = U.key(x, y), old = this.get(x, y);
       if (this.roomCache.size) this.roomCache.clear();
+      if (this.houseCache.size) this.houseCache.clear();
       if (this.fogRoomCache.size) this.fogRoomCache.clear();
       this.ver = (this.ver || 0) + 1;   // 地上的字變了：畫面那邊的視線快取看這個數失效（v0.6.4）
       if (old !== ch) this.wallHp.delete(k);   // 換了字，舊的耐久就不算了
@@ -528,8 +542,44 @@
       this.steerFog(f, px, py);
       return this.placeFog(f, f.gx + Math.cos(f.ang), f.gy + Math.sin(f.ang), f.age);
     }
-    // ---------- 天氣：雨 ----------
-    raining() { return this.time < this.rainUntil; }
+    // ---------- 天氣：雨、雪、雷雨、狂風、和風（v0.9.15） ----------
+    raining() { return this.time < this.rainUntil && this.wx !== 'snow'; }   // 雨與雷雨：澆燈、雨聲、雨絲（雪不澆燈）
+    snowing() { return this.time < this.rainUntil && this.wx === 'snow'; }
+    thundering() { return this.time < this.rainUntil && this.wx === 'thunder'; }
+    precip() { return this.time < this.rainUntil; }   // 雨雷雪
+    galeOn() { return !!this.gale && this.precip() && this.time < this.gale.until; }
+    breezeOn() { return !this.precip() && this.breezeDay === Math.floor(this.time / DAY); }
+    galeDir() { return this.gale ? DIR8[this.gale.dir] : null; }   // [dx, dy, 往哪] ；風名是 DIR8[(dir + 4) % 8][2] + '風'
+    galeName() { return this.gale ? DIR8[(this.gale.dir + 4) % 8][2] + '風' : ''; }
+    newGale() { return { until: U.r4(this.time + (0.25 + U.trueRand() * (GALE_MAX - 0.25)) * DAY), dir: Math.floor(U.trueRand() * 8), day: Math.floor(this.time / DAY) }; }
+    // 三十八格以內的屋子（v0.9.15）：地標屋舍，或從這格順著能走的格子漫延、HOUSE_MAX 格以內圍得住、四面有人造的磚門窗墟；洞窟裡也算有頂
+    smallHouse(x, y) {
+      const d = this.info(x, y); if (d.shelter || d.cave) return true;
+      if (!this.passable(x, y) || d.kind === 'water') return false;
+      const k0 = U.key(x, y), hit = this.houseCache.get(k0); if (hit !== undefined) return hit;
+      const seen = new Set([k0]), q = [[x, y]]; let made = false, over = false;
+      while (q.length) {
+        if (seen.size > HOUSE_MAX) { over = true; break; }
+        const [cx, cy] = q.shift();
+        for (const [dx, dy] of N4) { const nx = cx + dx, ny = cy + dy, k = U.key(nx, ny); if (seen.has(k)) continue; if (this.passable(nx, ny)) { seen.add(k); q.push([nx, ny]); } else if ('磚門窗墟'.indexOf(this.get(nx, ny)) >= 0) made = true; }
+      }
+      const r = !over && made;
+      if (over) this.houseCache.set(k0, false); else for (const k of seen) this.houseCache.set(k, r);
+      return r;
+    }
+    galeTick(px, py) {   // 狂風每一步（半息）：換日轉向；墟、稻草人照每息的機會吹倒、吹走
+      const today = Math.floor(this.time / DAY), g = this.gale;
+      if (g.day !== today) { g.day = today; g.dir = Math.floor(U.trueRand() * 8); if (this.onGale) this.onGale('turn'); }
+      const pr = 1 - Math.pow(1 - this.galeRuinP, STEP), ps = 1 - Math.pow(1 - this.galeScareP, STEP);
+      const R = this.galeRuins;
+      if (!R || Math.max(Math.abs(px - R.x), Math.abs(py - R.y)) > 10 || this.time - R.t > 30) {
+        const list = []; for (let y = py - GALE_RUIN_R; y <= py + GALE_RUIN_R; y++) for (let x = px - GALE_RUIN_R; x <= px + GALE_RUIN_R; x++) if (this.get(x, y) === '墟') list.push([x, y]);
+        this.galeRuins = { x: px, y: py, t: this.time, list };
+      }
+      const gone = (x, y) => this.set(x, y, this.info(x, y).to || '白');   // 吹倒、吹走：跟拆掉一樣寫回底下的字
+      for (const [x, y] of this.galeRuins.list) if (this.get(x, y) === '墟' && U.trueRand() < pr) { gone(x, y); if (this.onGale) this.onGale('ruin', x, y); }
+      for (const k of [...this.scarecrows.keys()]) { const [x, y] = U.unkey(k); if (this.get(x, y) === '偶' && U.trueRand() < ps) { gone(x, y); this.scarecrows.delete(k); if (this.onGale) this.onGale('scare', x, y); } }
+    }
     passable(x, y) { const d = this.info(x, y); return d.walk > 0 && !d.gate; }   // 門雖能走，算磚
     // 屋裡：從這格四鄰出發順著能走的格子漫延，不可通行的字與門擋住；ROOM_LIMIT 格內圍得住才算屋裡
     covered(x, y) {
@@ -613,15 +663,23 @@
     step(px, py) {
       const rng = this.rng;
       // —— 天氣：雨起雨停（真隨機，不走種子）；下雨時每息看一次屋外的燈
-      if (this.rainUntil > 0 && this.time >= this.rainUntil) { this.rainUntil = 0; this.nextRainAt = this.time + RAIN_GAP_MIN + U.trueRand() * (RAIN_GAP_MAX - RAIN_GAP_MIN); if (this.onWeather) this.onWeather(false); }
-      else if (this.rainUntil <= 0 && this.time >= this.nextRainAt) { this.rainUntil = this.time + RAIN_MIN + U.trueRand() * (RAIN_MAX - RAIN_MIN); if (this.onWeather) this.onWeather(true); }
+      if (this.rainUntil > 0 && this.time >= this.rainUntil) { const was = this.wx; this.rainUntil = 0; this.gale = null; this.nextRainAt = this.time + RAIN_GAP_MIN + U.trueRand() * (RAIN_GAP_MAX - RAIN_GAP_MIN); if (this.onWeather) this.onWeather(false, was); }
+      else if (this.rainUntil <= 0 && this.time >= this.nextRainAt) {   // v0.9.15：這一場是雨、雪還是雷雨；雨雷雪天小機會起狂風
+        this.rainUntil = this.time + RAIN_MIN + U.trueRand() * (RAIN_MAX - RAIN_MIN);
+        const r = U.trueRand(); this.wx = r < this.snowP ? 'snow' : r < this.snowP + this.thunderP ? 'thunder' : 'rain';
+        this.gale = U.trueRand() < this.galeP ? this.newGale() : null;
+        if (this.onWeather) this.onWeather(true, this.wx);
+      }
       if (this.raining()) { this.rainAcc += STEP; while (this.rainAcc >= 1) { this.rainAcc -= 1; this.rainLamps(); } } else this.rainAcc = 0;
+      if (this.gale && !this.galeOn()) this.gale = null;   // 雨雷雪停了、到了時候，狂風跟著停
+      if (this.gale) this.galeTick(px, py);
       if (this.ores.size) this.regrowOres();
       // —— 霧障：到時的先起；換日擲兩次；放了一日的自己散
       for (let i = this.fogPlan.length - 1; i >= 0; i--) if (this.time >= this.fogPlan[i]) { this.fogPlan.splice(i, 1); this.spawnFog(px, py); }
       const today = Math.floor(this.time / DAY);
       if (today !== this.fogDay) {
         this.fogDay = today;
+        if (!this.precip() && U.trueRand() < this.breezeP) { this.breezeDay = today; if (this.onBreeze) this.onBreeze(); }   // 晴天才起和風（v0.9.15）
         for (let i = 0; i < FOG_ROLLS; i++) if (U.trueRand() < this.fogP) this.fogPlan.push(today * DAY + U.trueRand() * DAY);
       }
       for (const [id, f] of this.fogs) if (this.time >= f.until) this.removeFog(id);
@@ -630,7 +688,7 @@
         if (this.time >= f.moveAt) { f.moveAt = this.time + this.fogStep * (0.6 + U.trueRand() * 0.8); this.steerFog(f, px, py); }
         if (this.fogStep < 1e6) this.placeFog(f, f.x, f.y, f.age);   // 每半息照此刻的位置與形狀重算
       }
-      this.roomCache.clear();
+      this.roomCache.clear(); this.houseCache.clear();
       // —— 灶裡的柴
       for (const [k, f] of this.stoves) { if (f > 0) this.stoves.set(k, Math.max(0, f - STEP)); }
       // —— 火勢蔓延
@@ -719,7 +777,7 @@
       const ex = this.packExplored();   // v0.9.3：走過的地圖改寫成一串字（見 packExplored），不再寫 explored
       const seen = this.places.filter(p => p.seen).map(p => p.id);
       const wallHp = {}; for (const [k, v] of this.wallHp) wallHp[k] = v;
-      return { seed: this.seed, gen: G.GEN, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      return { seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -739,6 +797,8 @@
       this.lamps = new Set(); for (const [k, v] of this.diff) if (v === '燈') this.lamps.add(k);
       this.rainUntil = sh(s.rainUntil || 0) > this.time ? sh(s.rainUntil) : 0;
       this.nextRainAt = sh(s.nextRainAt) || (this.time + DAY + U.trueRand() * DAY * 2);
+      this.wx = s.wx || 'rain'; this.breezeDay = s.breezeDay === undefined ? -1 : s.breezeDay;   // v0.9.15 天氣；舊存檔照雨
+      this.gale = s.gale && sh(s.gale.until) > this.time ? { until: sh(s.gale.until), dir: s.gale.dir | 0, day: s.gale.day } : null; this.galeRuins = null;
       this.rainAcc = 0;
       this.fogs = new Map(); this.fogCells = new Map(); this.fogSeq = 0;
       for (const [u, cells, sea, shape, at] of s.fogs || []) { const until = sh(u); if (until > this.time && cells) this.addFog(cells.split(';'), until, sea, shape && shape.h ? shape : null, at); }   // v0.6.4 前的霧只有格子：照格子配一個形
@@ -815,4 +875,5 @@
   Object.defineProperty(root.World, 'DAY', { get: () => DAY, configurable: true });
   root.World.setDay = setDay;
   root.World.SCARE_DAYS = SCARE_DAYS; root.World.SCARE_CAP = SCARE_CAP;
+  root.World.HOUSE_MAX = HOUSE_MAX; root.World.DIR8 = DIR8;
 })();

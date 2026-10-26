@@ -234,6 +234,79 @@
     }
     // ---------- 神兵的招牌特效（v0.8.31） ----------
     fxRnd(sd, i) { const v = Math.sin(i * 12.9898 + sd * 78.233) * 43758.5453; return v - Math.floor(v); }   // 特效裡的亂數：同一下每一幀都一樣
+    // 落雷（v0.9.15）：一道主幹帶三條岔枝從畫面頂上劈下，先閃一下、暗一瞬、再劈一次（回擊），之後餘光變細淡去；
+    // 落點三乘三照傷害分三檔亮起（正中、十字、四角），兩圈衝擊波、四散的火星、一團亮光，「雷」字砸下來
+    boltPath(seed, x0, y0, x1, y1, n, amp) {
+      const pts = [];
+      for (let i = 0; i <= n; i++) { const k = i / n, r = U.hash2(seed, i, 59), sway = Math.sin(Math.PI * k);   // 兩端收、中間擺得開
+        pts.push([x0 + (x1 - x0) * k + (i && i < n ? ((r & 1023) / 1023 - 0.5) * amp * (0.35 + sway) : 0), y0 + (y1 - y0) * k + (i && i < n ? (((r >>> 10) & 255) / 255 - 0.5) * amp * 0.3 : 0)]); }
+      return pts;
+    }
+    drawBoltWarn(f, px, py, pr, T, dark, now) {
+      const ctx = this.ctx, night = dark > 0.5, beat = 0.55 + 0.45 * Math.abs(Math.sin(now * (10 + 8 * pr)));   // 越近落下閃得越急
+      ctx.save();
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        const tier = Math.abs(i) + Math.abs(j), k = [0.42, 0.26, 0.11][tier] * beat * (0.45 + 0.55 * pr);
+        ctx.fillStyle = (night ? 'rgba(243,239,216,' : 'rgba(201,162,39,') + k + ')'; ctx.fillRect(px + (i - 0.5) * T + 1, py + (j - 0.5) * T + 1, T - 2, T - 2);
+      }
+      ctx.globalAlpha = beat * (0.4 + 0.6 * pr); ctx.strokeStyle = night ? '#f3efd8' : '#a8801a'; ctx.lineWidth = 2; ctx.setLineDash([T * 0.25, T * 0.18]); ctx.strokeRect(px - T * 1.5, py - T * 1.5, T * 3, T * 3);
+      ctx.setLineDash([]); ctx.lineWidth = 2.5; ctx.strokeRect(px - T * 0.5, py - T * 0.5, T, T);   // 正中那格描實線
+      if (pr > 0.6) {   // 落下前一刻：天上垂下一縷細細的先導
+        const q = (pr - 0.6) / 0.4, pts = this.boltPath((f.x * 31 + f.y * 17) | 0, px, -T, px, py, 9, T * 1.2), m = Math.max(1, Math.round(pts.length * q));
+        ctx.globalAlpha = 0.5 * q; ctx.strokeStyle = night ? 'rgba(220,228,255,0.9)' : 'rgba(60,64,80,0.7)'; ctx.lineWidth = 1; ctx.setLineDash([3, 4]); ctx.beginPath();
+        pts.slice(0, m).forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+    drawBoltScar(f, px, py, pr, T) {   // 燒焦的地：照三檔深淺，正中有裂紋；最後四成慢慢淡掉
+      const ctx = this.ctx, fade = pr < 0.6 ? 1 : (1 - pr) / 0.4; if (fade <= 0) return;
+      ctx.save();
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = [0.42, 0.24, 0.1][Math.abs(i) + Math.abs(j)] * fade; ctx.fillStyle = 'rgba(28,24,20,' + k + ')'; ctx.fillRect(px + (i - 0.5) * T + 2, py + (j - 0.5) * T + 2, T - 4, T - 4); }
+      ctx.strokeStyle = 'rgba(20,16,12,' + 0.7 * fade + ')'; ctx.lineWidth = 1.2; ctx.beginPath();
+      for (let n = 0; n < 6; n++) { const r = U.hash2(f.seed || 1, n, 7), a = n / 6 * Math.PI * 2 + (r & 255) / 255, len = T * (0.5 + ((r >>> 8) & 255) / 255 * 0.8); ctx.moveTo(px, py); ctx.lineTo(px + Math.cos(a) * len * 0.5 + ((r >>> 16) & 15) - 7, py + Math.sin(a) * len * 0.5); ctx.lineTo(px + Math.cos(a) * len, py + Math.sin(a) * len); }
+      ctx.stroke(); ctx.restore();
+    }
+    drawBolt(f, px, py, pr, T, dark) {
+      const ctx = this.ctx, t = f.t, night = dark > 0.5, seed = f.seed || ((f.x * 7 + f.y * 13) | 0);
+      // 主幹的亮度：0–0.12 劈下、0.12–0.2 暗一瞬、0.2–0.32 回擊、0.32–0.75 餘光淡去
+      const a = t < 0.12 ? 1 : t < 0.2 ? 0.18 : t < 0.32 ? 1 : Math.max(0, 1 - (t - 0.32) / 0.43);
+      if (t >= 0.2 && !f.re) { f.re = true; this.flash = Math.max(this.flash || 0, 0.32); }   // 回擊再白一下
+      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      if (a > 0) {
+        const main = this.boltPath(seed + (t >= 0.2 ? 1 : 0), px + ((seed & 63) - 32) / 32 * T * 2, -T, px, py, Math.max(7, Math.round((py + T) / (T * 0.9))), T * 1.6);
+        const thin = t >= 0.32 ? Math.max(0.35, a) : 1, forks = [];
+        for (let b = 0; b < 3; b++) {   // 三條岔枝：從主幹四成到八成五的地方岔出去，斜斜往下
+          const r = U.hash2(seed, b, 97), at = Math.floor(main.length * (0.4 + ((r & 255) / 255) * 0.45)), [bx, by] = main[at], side = (r >>> 8) & 1 ? 1 : -1, len = T * (1.6 + ((r >>> 9) & 255) / 255 * 2.2);
+          forks.push(this.boltPath(seed * 3 + b + (t >= 0.2 ? 5 : 0), bx, by, bx + side * len * 0.9, by + len, 5, T * 0.8));
+        }
+        const day = !night, layers = day ? [[T * 0.36, 'rgba(28,26,23,' + 0.6 * a + ')'], [T * 0.18, 'rgba(201,162,39,' + a + ')'], [T * 0.07, 'rgba(255,253,240,' + a + ')']]   // 白天紙上：墨邊、金身、白芯
+          : [[T * 0.55, 'rgba(150,175,255,' + 0.3 * a + ')'], [T * 0.22, 'rgba(200,215,255,' + 0.55 * a + ')'], [T * 0.08, 'rgba(255,255,250,' + a + ')']];
+        const line = (pts) => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); };
+        for (const [lw, col] of layers) { ctx.strokeStyle = col; ctx.lineWidth = lw * thin; line(main); if (a > 0.5 || t < 0.32) { ctx.lineWidth = lw * 0.45 * thin; for (const fk of forks) line(fk); } }
+      }
+      ctx.restore();
+      // 落點：三檔亮格、衝擊波、火星、一團光
+      const q = Math.min(1, t / 0.5), glow = Math.max(0, 1 - t / 0.7);
+      ctx.save();
+      if (glow > 0) {
+        if (night) ctx.globalCompositeOperation = 'lighter';
+        for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const k = [0.8, 0.5, 0.24][Math.abs(i) + Math.abs(j)] * glow; ctx.fillStyle = (night ? 'rgba(200,215,255,' : 'rgba(255,214,90,') + k + ')'; ctx.fillRect(px + (i - 0.5) * T + 1, py + (j - 0.5) * T + 1, T - 2, T - 2); }
+        const rg = ctx.createRadialGradient(px, py, 0, px, py, T * 2.2); rg.addColorStop(0, (night ? 'rgba(235,240,255,' : 'rgba(255,248,220,') + 0.9 * glow + ')'); rg.addColorStop(1, 'rgba(255,248,220,0)');
+        ctx.fillStyle = rg; ctx.fillRect(px - T * 2.2, py - T * 2.2, T * 4.4, T * 4.4); ctx.globalCompositeOperation = 'source-over';
+      }
+      for (const [d0, wgt] of [[0, 3], [0.12, 1.8]]) {   // 兩圈衝擊波
+        const qq = Math.min(1, Math.max(0, (t - d0) / 0.5)); if (qq <= 0 || qq >= 1) continue;
+        ctx.strokeStyle = (night ? 'rgba(220,230,255,' : 'rgba(90,70,20,') + 0.75 * (1 - qq) + ')'; ctx.lineWidth = wgt * (1 - qq) + 0.5; ctx.beginPath(); ctx.arc(px, py, T * (0.4 + 2.1 * qq), 0, 6.2832); ctx.stroke();
+      }
+      if (q < 1) {   // 十二點火星往外飛
+        ctx.strokeStyle = night ? 'rgba(255,240,200,' + (1 - q) + ')' : 'rgba(201,120,20,' + (1 - q) + ')'; ctx.lineWidth = 1.6; ctx.beginPath();
+        for (let n = 0; n < 12; n++) { const r = U.hash2(seed, n, 13), ang = (r & 1023) / 1023 * 6.2832, sp = 0.8 + ((r >>> 10) & 255) / 255, d1 = T * (0.3 + 1.7 * q * sp), d2 = d1 + T * 0.35 * (1 - q); ctx.moveTo(px + Math.cos(ang) * d1, py + Math.sin(ang) * d1 + q * q * T * 0.6); ctx.lineTo(px + Math.cos(ang) * d2, py + Math.sin(ang) * d2 + q * q * T * 0.6); }
+        ctx.stroke();
+      }
+      ctx.restore();
+      const drop = Math.min(1, t / 0.18);   // 「雷」字從大砸到落點
+      this.drawGlyph('雷', night ? '#f3efd8' : '#b8860b', px, py, T * (2.4 - 0.9 * drop), (1 - drop) * 0.25, Math.max(0, 1 - pr * 1.1));
+    }
     drawThunder(f, px, py, pr, T, ox, oy) {   // 九閽鳴雷：大「雷」字砸下、三圈方折的雷紋（青銅器上的回紋）往外擴散到三格外，一道道閃電劈到挨打的獸身上
       const ctx = this.ctx, R = f.r || 3, land = Math.min(1, pr / 0.18);
       this.drawGlyph('雷', G.INK.red, px, py - T * 0.9 * (1 - land), T * (2.6 - 1.1 * land), 0, pr < 0.5 ? 1 : Math.max(0, 1 - (pr - 0.5) / 0.5));
@@ -683,6 +756,7 @@
       // —— 特效
       for (const f of g.fx) {
         const pr = Math.min(1, f.t / f.dur), px = ox + f.x * T + T / 2, py = oy + f.y * T + T / 2;
+        if (f.type === 'boltScar') { this.drawBoltScar(f, px, py, pr, T); continue; }   // 落雷燒焦的地（v0.9.15）：畫在地上那一層，夜色蓋得住
         if (f.type === 'write') {
           this.drawGlyph(f.ch, f.color, px, py, T * (1.6 - 0.6 * pr), (1 - pr) * 0.4, pr * 0.9);
           ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.6 * (1 - pr)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, T * (0.3 + 0.5 * pr), 0, 7); ctx.stroke(); ctx.restore();
@@ -729,9 +803,11 @@
       }
       // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
       for (const f of g.fx) {
-        if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather' && f.type !== 'stars') || f.t < 0) continue;
+        if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather' && f.type !== 'stars' && f.type !== 'bolt' && f.type !== 'boltWarn') || f.t < 0) continue;
         const pr = Math.min(1, f.t / f.dur), px = ox + f.x * T + T / 2, py = oy + f.y * T + T / 2;
         if (f.type === 'stars') { const cx2 = ox + p.rx * T + T / 2, cy2 = oy + p.ry * T + T / 2; for (let i = 0; i < 5; i++) { const a = pr * Math.PI * 2 + i / 5 * Math.PI * 2; this.drawGlyph('星', '#c9a227', cx2 + Math.cos(a) * T * 1.3, cy2 + Math.sin(a) * T * 1.0, T * 0.6, a, Math.min(1, (1 - pr) * 2.5)); } }   // 星移斗轉（v0.9）：星字繞你轉一圈
+        else if (f.type === 'bolt') this.drawBolt(f, px, py, pr, T, dark);   // 雷雨的落雷（v0.9.15）
+        else if (f.type === 'boltWarn') this.drawBoltWarn(f, px, py, pr, T, dark, now);   // 雷要落的三乘三先亮：正中最亮、十字次之、四角最淡
         else if (f.type === 'thunder') this.drawThunder(f, px, py, pr, T, ox, oy);
         else if (f.type === 'scorch') this.drawScorch(f, px, py, pr, T, now);
         else this.drawFeather(f, px, py, pr, T, ox, oy);
@@ -762,6 +838,39 @@
         if (lit) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (dark > 0.02 ? 0.5 : 0.9) * this.rainA * glowK; ctx.imageSmoothingEnabled = true; ctx.drawImage(this.lmGlow, 0, 0, lit.cols, lit.rows, lit.x, lit.y, lit.w, lit.h); }
         ctx.restore();
       }
+      // —— 雪（v0.9.15）：慢慢飄的雪點，白天是淡墨點、晚上是白點；狂風天跟著風斜著走
+      const gale = world.galeOn() ? world.galeDir() : null;
+      this.snowA = (this.snowA || 0) + ((world.snowing() ? 1 : 0) - (this.snowA || 0)) * Math.min(1, dt / 2);
+      if (this.snowA > 0.02) {
+        const pm = (a, m) => ((a % m) + m) % m, span = h + 40, wide = w + 40, n = Math.min(300, Math.floor(w * h / 3800));
+        ctx.save(); ctx.globalAlpha = this.snowA; ctx.fillStyle = 'rgba(232,238,246,' + (0.1 + 0.04 * dark) + ')'; ctx.fillRect(0, 0, w, h);
+        const day = dark <= 0.5; ctx.fillStyle = day ? 'rgba(255,255,255,0.95)' : 'rgba(244,246,250,0.85)'; ctx.strokeStyle = 'rgba(60,72,98,0.55)'; ctx.lineWidth = 1; ctx.beginPath();   // 白天紙上：白點描一圈淡墨才看得見
+        const gx = gale ? gale[0] * 90 : 0, gy = gale ? gale[1] * 40 : 0;
+        for (let i = 0; i < n; i++) {
+          const r = U.hash2(i, 977, 13), sp = 0.6 + (r & 7) / 10, rad = (day ? 1.8 : 1.2) + ((r >>> 3) & 3) * 0.5;
+          const yy = pm(((r >>> 16) & 4095) / 4096 * span + now * (34 + gy) * sp + oy * 0.6, span) - 20;
+          const xx = pm(((r >>> 4) & 4095) / 4096 * wide + Math.sin(now * 1.1 + i) * 9 + now * gx * sp + ox * 0.6, wide) - 20;
+          ctx.moveTo(xx + rad, yy); ctx.arc(xx, yy, rad, 0, 6.2832);
+        }
+        if (day) ctx.stroke(); ctx.fill(); ctx.restore();
+      }
+      // —— 風（v0.9.15）：狂風是一道道順著風向掠過的長絲；和風是幾縷慢慢飄的短絲
+      const breeze = !gale && world.breezeOn();
+      if (gale || breeze) {
+        const pm = (a, m) => ((a % m) + m) % m, ddx = gale ? gale[0] : 1, ddy = gale ? gale[1] : -0.15, nn = Math.hypot(ddx, ddy), ux = ddx / nn, uy = ddy / nn;
+        const n = gale ? Math.min(70, Math.floor(w * h / 14000)) : Math.min(14, Math.floor(w * h / 60000) + 4), sp = gale ? 760 : 110, span = Math.max(w, h) + 300;
+        ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = dark > 0.5 ? 'rgba(225,230,240,' + (gale ? 0.32 : 0.22) + ')' : 'rgba(55,66,88,' + (gale ? 0.3 : 0.18) + ')'; ctx.lineWidth = gale ? 1.3 : 1.1; ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const r = U.hash2(i, 313, 29), len = gale ? 60 + (r & 63) : 26 + (r & 15), a = ((r >>> 4) & 4095) / 4096 * span - 150, b = ((r >>> 16) & 4095) / 4096 * span - 150;
+          const t = pm(a + now * sp * (0.8 + (r & 7) / 20), span) - 150;   // 沿著風向走的那一段
+          const cx = w / 2 + ux * (t - span / 2 + 150) - uy * (b - span / 2 + 150), cy = h / 2 + uy * (t - span / 2 + 150) + ux * (b - span / 2 + 150);
+          if (gale) { ctx.moveTo(cx, cy); ctx.lineTo(cx - ux * len, cy - uy * len); }
+          else { const wv = Math.sin(now * 2 + i) * 4; ctx.moveTo(cx, cy); ctx.quadraticCurveTo(cx - ux * len / 2 - uy * wv, cy - uy * len / 2 + ux * wv, cx - ux * len, cy - uy * len); }
+        }
+        ctx.stroke(); ctx.restore();
+      }
+      // —— 雷光（v0.9.15）：落雷那一下整個畫面一白
+      if (this.flash > 0) { ctx.save(); ctx.fillStyle = 'rgba(250,250,244,' + Math.min(0.55, this.flash) + ')'; ctx.fillRect(0, 0, w, h); ctx.restore(); this.flash -= dt; }
       // —— 紙邊的舊色，以及身體的訊號：掉血泛紅、中毒泛綠、神志不清泛藍
       const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.75);
       vg.addColorStop(0, 'rgba(80,60,30,0)'); vg.addColorStop(1, 'rgba(80,60,30,0.32)');
