@@ -3357,7 +3357,8 @@ const result = await page.evaluate(async () => {
     setMode('sky'); e.x = e.rx = p.x + 4; e.y = e.ry = p.y; p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const fullB = U.r4(g.godDmg('青冥落羽') * g.dmgMult()), h3 = e.hp, tgt = g.skyTarget(); g.pressGather(); const dBow = U.r4(h3 - e.hp);
     ok('v0.9: 空 — he floats out of reach, and 青冥落羽 shoots him in full', !E.at(e.x, e.y) && tgt === e && Math.abs(dBow - fullB) < 0.01, [dBow, fullB]);
     // —— 換模式：本相八息、方框「？」、後四息提示、百分之一不換
-    setMode('land'); e.modeT = 0; E.gongTimers(e, g, p, 0.01); const nx = e.next; g.bossSig = null; g.bossBar(); const box1 = document.getElementById('bossbar-mode').textContent;
+    // v0.9.13：定住這一擲（不定的話百分之一他猶豫不換，這一項就落空；猶豫那一條下面另測）
+    setMode('land'); e.modeT = 0; { const mr = Math.random; Math.random = () => 0.5; try { E.gongTimers(e, g, p, 0.01); } finally { Math.random = mr; } } const nx = e.next; g.bossSig = null; g.bossBar(); const box1 = document.getElementById('bossbar-mode').textContent;
     g.msgText = ''; E.gongTimers(e, g, p, 4.2); const hint = g.msgText; E.gongTimers(e, g, p, 4); g.bossSig = null; g.bossBar(); const box2 = document.getElementById('bossbar-mode').textContent;
     ok('v0.9: every 40–60 s he shows his true form for 8 s (box ？), the last 4 s hint 氵土風, then he becomes another mode', box1 === '？' && nx !== 'land' && /氵|土|風/.test(hint) && e.mode === nx && !(e.shiftT > 0) && box2 === ({ sea: '海', land: '陸', sky: '空' })[nx], [box1, nx, hint, box2]);
     { const mr = Math.random; Math.random = () => 0.001; try { e.modeT = 0; e.shiftT = 0; const m0 = e.mode; E.gongTimers(e, g, p, 0.01); g.msgText = ''; E.gongTimers(e, g, p, 8.1); ok('v0.9: one time in a hundred he stays as he was — "共工猶豫了一下，還是這副樣子。"', e.mode === m0 && /共工猶豫了一下，還是這副樣子/.test(g.msgText), g.msgText); } finally { Math.random = mr; } }
@@ -3463,7 +3464,7 @@ const result = await page.evaluate(async () => {
 
   // ============ v0.9.11 下一章的鑰（使用者定：打完共工的都拿得到，還不還願都一樣）：一截地維，不佔囊、死了不掉 ============
   { const E = g.ents, keep = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, ents0 = E.list.slice(), z = g.bossZone('共工');
-    const sv = { bosses: p.bosses, feats: (p.feats || []).slice(), trophies: p.trophies, key2: p.key2, redeemed: p.redeemed, wish: p.wish, cour: p.cour, gold: p.gold, codex: Object.assign({}, p.codex || {}), gongLost: p.gongLost, jingFor: p.jingFor, scrolls: p.scrolls };
+    const sv = { bosses: p.bosses, feats: (p.feats || []).slice(), trophies: p.trophies, key2: p.key2, gongStele: p.gongStele, redeemed: p.redeemed, wish: p.wish, cour: p.cour, gold: p.gold, codex: Object.assign({}, p.codex || {}), gongLost: p.gongLost, jingFor: p.jingFor, scrolls: p.scrolls };
     const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
     p.bosses = { '修蛇': { diff: 'normal', solo: true, day: 1, jing: true }, '封豨': { diff: 'normal', solo: true, day: 2, jing: true }, '大風': { diff: 'normal', solo: true, day: 3, jing: true } };
     p.key2 = undefined; p.redeemed = undefined; p.fight = null; p.trial = null; p.inBoss = {}; p.cour = 1e6; g.courSig = '';
@@ -3476,9 +3477,18 @@ const result = await page.evaluate(async () => {
     ok('v0.9.11: the journal (大魔王) and the 還願 recap both name the key to the next chapter', /得一截地維/.test(jb) && /下一章/.test(rc) && /地維/.test(rc), [jb.indexOf('地維'), rc.indexOf('地維')]);
     // —— 舊存檔（v0.9–v0.9.10 斃了共工、那時還沒有鑰）：讀進來補給
     g.save(); const old = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); delete old.player.key2; old.player.bosses['共工'].day = 7; old.player.redeemed = { day: 8, diff: 'normal', late: false };
+    // —— v0.9.13 天柱下的碑：斃了共工立在不周山盆地裡，讀起來是拓本（黑紙白字），先生的話經那孩子轉述
+    const gs = p.gongStele; const gsTile = gs && w.get(gs.x, gs.y), gsDist = gs ? Math.hypot(gs.x - z.x, gs.y - z.y) : -1;
+    g.readStele({ x: gs.x, y: gs.y }); const rp = document.querySelector('#read .panel'), rt = document.getElementById('read-text').textContent, rubbed = rp.classList.contains('rubbing'), rbg = getComputedStyle(rp).backgroundColor; g.closeRead();
+    ok('v0.9.13: slaying 共工 raises a stele (天柱下) in the 不周山 basin; it reads as a rubbing — black paper, white words — the teacher\'s 天圓地方 told through the child', gsTile === '碑' && gsDist >= 0 && gsDist <= 40 && rubbed && /rgb\(29, 27, 25\)/.test(rbg) && /四角之不揜/.test(rt) && /紙黑字白/.test(rt) && /先生說/.test(rt), [gs, gsTile, gsDist, rbg]);
+    const pl0 = w.places[0]; g.readPlace(pl0); const plain = !document.querySelector('#read .panel').classList.contains('rubbing'); g.closeRead();
+    ok('v0.9.13: …the eight landmarks still read on white paper', plain);
+    if (old.world && old.world.diff) delete old.world.diff[gs.x + ',' + gs.y]; delete old.player.gongStele; p.gongStele = undefined;   // 那份存檔當成碑還沒立的舊存檔
     p.key2 = undefined; g.load(old); const back = p.key2;   // 真的讀檔是新開一局（player 是新的）；這裡就地讀，先清掉
     ok('v0.9.11: an old save that had already slain 共工 gets the key when read (dated the day he fell), with a word about it', !!back && back.day === 7 && /地維/.test(toasts()), back);
-    Object.assign(p, { bosses: sv.bosses, feats: sv.feats, trophies: sv.trophies, key2: sv.key2, redeemed: sv.redeemed, wish: sv.wish, cour: sv.cour, gold: sv.gold, codex: sv.codex, gongLost: sv.gongLost, jingFor: sv.jingFor, scrolls: sv.scrolls });
+    ok('v0.9.13: …and the stele by the crack is raised for it too', !!p.gongStele && w.get(p.gongStele.x, p.gongStele.y) === '碑', p.gongStele);
+    if (p.gongStele) w.set(p.gongStele.x, p.gongStele.y, G.natTile ? G.natTile(p.gongStele.x, p.gongStele.y, g.seed) : '土');
+    Object.assign(p, { bosses: sv.bosses, feats: sv.feats, trophies: sv.trophies, key2: sv.key2, gongStele: sv.gongStele, redeemed: sv.redeemed, wish: sv.wish, cour: sv.cour, gold: sv.gold, codex: sv.codex, gongLost: sv.gongLost, jingFor: sv.jingFor, scrolls: sv.scrolls });
     p.fight = null; p.inBoss = {}; E.list = ents0; g.mud = new Map(); g.burns = []; g.tiltDeg = 0; document.getElementById('world').style.transform = '';
     put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.hp = p.hpMax; g.courSig = ''; g.bossSig = null; g.save(); }
 
