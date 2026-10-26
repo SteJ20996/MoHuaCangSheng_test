@@ -515,7 +515,7 @@ const result = await page.evaluate(async () => {
     face(1, 0); hold('漁網'); fishAt(PX + 1, PY); const fS = g.count('魚'); g.pressPlace(); const small = g.held();
     ok('a small net catches the fish right in front: 30 − 2 = 28', g.count('魚') === fS + 1 && small.n === '漁網' && small.dur === 28, [g.count('魚') - fS, small && small.dur]);
     w.set(PX + 1, PY, '淼'); fishAt(PX + 1, PY); const fD = g.count('魚'); g.pressPlace();
-    ok('v0.9.17: a net cannot be cast over deep water (淼) any more — nets take shallow-water fish, rods the rest', g.count('魚') === fD, g.count('魚') - fD);
+    ok('v0.9.18: a net can be cast over deep water (淼) again — it only ever brings up the plain shallow-water fish', g.count('魚') === fD + 1, g.count('魚') - fD);
     w.set(PX + 1, PY, '灘'); setDay(0.83); ok('over the flats at high tide the shadow shows', shadow() === '1:0' && w.get(PX + 1, PY) === '水', shadow());
     setDay(0.53); ok('at low tide the flats are sand: no shadow, F says to find water', shadow() === '' && w.get(PX + 1, PY) === '沙' && (g.msgText = '', g.pressPlace(), g.msgText.indexOf('水邊') >= 0), [shadow(), g.msgText]);
     w.set(PX + 1, PY, '水'); w.set(PX, PY - 1, '水'); w.set(PX, PY - 2, '水'); face(0, -1); g.addItem('中漁網', 1); hold('中漁網');
@@ -2782,7 +2782,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.2: without the bottle of fresh water (熬 has four dots: three brine, one fresh) nothing is used up', cnt() === '9/3/0' && /淡水瓶/.test(g.msgText), [cnt(), g.msgText]);
       g.removeItem('蜃殘體', 1); g.addItem('淡水瓶', 1); hold('蜃殘體'); g.pressPlace(); g.dingMake('蜃殘體'); g.closeDing();
       ok('v0.8.1: eight shards are not enough — nothing is used up', cnt() === '8/3/0' && jar() === '1:0' && /9/.test(g.msgText), [cnt(), g.msgText]);
-      g.msgUntil = 0; await sleep(80); const hint = document.getElementById('msg').textContent;
+      g.msgUntil = 0; await until(() => /熬蜃珠/.test(document.getElementById('msg').textContent), 1500); const hint = document.getElementById('msg').textContent;   // v0.9.18：慢的時候八十毫秒內提示列還沒換過來
       ok('v0.8.2: facing a lit 鼎 with shards in hand, the hint says what brewing needs and the odds', /熬蜃珠（殘體 8\/9、海水瓶 3\/3、淡水瓶 1\/1，83%）/.test(hint), hint);
       g.addItem('蜃殘體', 2); hold('蜃殘體'); U.trueRand = () => 0.9; g.pressPlace(); g.dingMake('蜃殘體'); g.closeDing();
       ok('v0.8.2: a failed brew (17%) blows up — all four bottles are gone, the nine shards come back on normal', cnt() === '10/0/0' && jar() === '0:0' && /炸/.test(g.msgText), [cnt(), jar()]);
@@ -3684,15 +3684,15 @@ const result = await page.evaluate(async () => {
     const hookUp = async (name) => { await press('KeyF', 20); g.fishing.t = 0; g.fishTick(0.01); g.fishing.fish = G.FISH.find(f => f.n === name && f.reels > 1); await press('KeyF', 20); };
     await hookUp('何羅魚'); const hooked = g.fishing && g.fishing.phase === 'hook' && g.fishing.need === 2;
     await press('KeyF', 20); g.fishing.ten = 0; await press('KeyF', 20); const reeled = g.count('何羅魚') === 1 && !g.fishing;
-    const dur0 = p.bag.find(s => s.n === '釣竿').dur; paint(sx + 2, sy, '淼');   // 陵魚要四下，大鉤才拋得進深海
+    const dur0 = p.bag.find(s => s.n === '釣竿').dur, keepDeep = w.deepSea; paint(sx + 2, sy, '淼'); w.deepSea = () => true;   // 陵魚要四下，大鉤才拋得進深海；離岸這麼近的淼本來算中層（v0.9.18），這裡當它是深海
     await press('KeyF', 20); const refused = !g.fishing && /大鉤/.test(g.msgText);
     p.bag.push({ n: '大鉤', c: 1 }); p.sel = p.bag.length - 1; g.barSig = ''; await hookUp('陵魚'); const deepHook = g.fishing && g.fishing.L === 'deep' && g.fishing.need === 4;
     await press('KeyF', 20); await press('KeyF', 20); await press('KeyF', 20); const snapped = !g.fishing && /線繃斷/.test(g.msgText) && p.bag.find(s => s.n === '大鉤').dur === 80 - 8;
-    await hookUp('陵魚'); g.fishTick(6.2); const fled = !g.fishing && /掙脫/.test(g.msgText);
+    await hookUp('陵魚'); g.fishTick(6.2); const fled = !g.fishing && /掙脫/.test(g.msgText); w.deepSea = keepDeep;
     ok('v0.9.17: a heavy fish has to be reeled in press by press — eased presses land it, three quick ones snap the line (−8), six idle breaths and it gets away; deep water needs the 大鉤', hooked && reeled && dur0 === 38 && refused && deepHook && snapped && fled, [hooked, reeled, dur0, refused, deepHook, snapped, fled]);
     paint(sx + 1, sy, '水'); paint(sx + 2, sy, '水'); paint(sx + 3, sy, '水'); const rodAt = () => p.bag.findIndex(s => s.n === '釣竿'); p.sel = rodAt();
     g.castLine(g.heldRod()); const shallowNo = !g.fishing && /撒網/.test(g.msgText);   // 直接叫，免得別的訊息蓋過去
-    ok('v0.9.17: rods and nets do not overlap — a rod is not cast into near-shore shallow water, and a net cannot be cast on deep water (淼)', shallowNo && g.castOk(sx + 1, sy) && (() => { paint(sx + 1, sy, '淼'); const r = !g.castOk(sx + 1, sy); paint(sx + 1, sy, '水'); return r; })(), g.msgText);
+    ok('v0.9.17: a rod is not cast into near-shore shallow water (that is for nets); v0.9.18: a net may be cast on 淼 as well', shallowNo && g.castOk(sx + 1, sy) && (() => { paint(sx + 1, sy, '淼'); const r = g.castOk(sx + 1, sy); paint(sx + 1, sy, '水'); return r; })(), g.msgText);
     // 雷雨天拿竿招雷
     for (let dx = 1; dx <= 3; dx++) paint(sx + dx, sy, '湖'); p.sel = rodAt(); await press('KeyF', 20); const castOn = !!g.fishing;
     w.time = 120 * D + D * 0.5; w.rainUntil = w.time + 100; w.wx = 'thunder'; g.bolts = []; g.boltT = 0; U.trueRand = () => 0.1; g.weatherTick(0.01); U.trueRand = tr;
@@ -3714,11 +3714,131 @@ const result = await page.evaluate(async () => {
     g.renderJournal(); const jt = document.getElementById('journal-body').textContent;
     ok('v0.9.17: the journal\'s 魚譜 quotes the source of a caught fish and only says where to look for the rest; 時令 gives today\'s sunrise and sunset', /魚譜/.test(jt) && /譙水出焉/.test(jt) && /青丘之澤的湖/.test(jt) && /日出約/.test(jt), jt.slice(0, 80));
     // 夜裡深海行船，文鰩魚飛上船
-    { let deepX = null; for (let r = 30; r < 300 && !deepX; r++) if (w.raw(r, 0) === '淼') deepX = r; const kx = p.x, ky = p.y, ks = p.sailing; p.x = deepX; p.y = 0; p.sailing = true; w.time = 50 * D + D * 0.95; g.flyAcc = 20; U.trueRand = () => 0.01; p.bag = []; g.fishTick(0.01); U.trueRand = tr; const flew = g.count('文鰩魚') === 1; p.sailing = ks; p.x = kx; p.y = ky;
+    { let deepX = null; for (let r = 30; r < 400 && !deepX; r++) if (w.raw(r, 0) === '淼' && w.deepSea(r, 0)) deepX = r; const kx = p.x, ky = p.y, ks = p.sailing; p.x = deepX; p.y = 0; p.sailing = true; w.time = 50 * D + D * 0.95; g.flyAcc = 20; U.trueRand = () => 0.01; p.bag = []; g.fishTick(0.01); U.trueRand = tr; const flew = g.count('文鰩魚') === 1; p.sailing = ks; p.x = kx; p.y = ky;
       ok('v0.9.17: sailing the deep sea at night, now and then a 文鰩魚 flies aboard (以夜飛)', flew); }
     for (const [k, v] of saved) { const [x, y] = k.split(',').map(Number); w.set(x, y, v); }
     g.fishing = null; p.bag = keepBag; p.sel = keepSel; p.x = p.rx = keepX; p.y = p.ry = keepY; p.fx = keepFx; p.fy = keepFy; p.meal = keepMeal; p.fishLog = keepLog; g.barSig = ''; g.buildBag();
     w.time = keepT; w.rainUntil = keepRain; w.wx = keepWx; w.nextRainAt = keepNext; p.hp = p.hpMax; p.san = 100; p.sta = p.staMax; }
+  // ============ v0.9.18 開局頭十天的雪夜不出魄；深海（淼且離陸地、沙洲十八格）撒得網，垂釣七成五是凡魚 ============
+  { const D = XIEYI.DAY, keepT = w.time, keepNext = w.nextRainAt, keepRain = w.rainUntil, keepWx = w.wx, keepDiff = g.diff, keepNG = p.noGhostUntil, tr = U.trueRand;
+    w.nextRainAt = 1e12; g.diff = Object.assign({}, keepDiff, { ghost: 9 }); p.noGhostUntil = 0;   // 困難第九夜起有魄：頭十天裡只有這兩夜碰得上
+    w.time = 8 * D + D * 0.97; w.rainUntil = w.time + 200; w.wx = 'snow'; const n9 = g.nightNo(), calm9 = g.snowCalm() && !g.ghostNight();
+    w.wx = 'rain'; const rain9 = !g.snowCalm() && g.ghostNight();
+    w.time = 10 * D + D * 0.97; w.rainUntil = w.time + 200; w.wx = 'snow'; const snow11 = g.nightNo() === 11 && !g.snowCalm() && g.ghostNight();
+    ok('v0.9.18: in the first ten nights a snowy night keeps the 魄 away (every difficulty alike); rain does not, and from night 11 on snow does not either', n9 === 9 && calm9 && rain9 && snow11, [n9, calm9, rain9, snow11]);
+    w.time = 9 * D + D * 0.97; w.rainUntil = w.time + 200; w.wx = 'snow'; const gh = g.ents.add('魄', p.x + 5, p.y, { moveT: 99 }); g.ents.update(0.01, g); const fading = gh.fade !== undefined && gh.fade < 1;
+    g.ents.update(0.6, g); g.ents.update(0.6, g); const gone = g.ents.list.indexOf(gh) < 0;
+    ok('v0.9.18: a 魄 already out melts away once the snow starts in those first ten nights', fading && gone, [gh.fade, gone]);
+    g.diff = keepDiff; p.noGhostUntil = keepNG; w.time = keepT; w.rainUntil = keepRain; w.wx = keepWx; w.nextRainAt = keepNext;
+    // 深海的判定
+    let near = null, deep = null; for (let r = 60; r < 500 && !deep; r++) { if (w.base(r, 0) !== '淼') continue; if (!w.deepSea(r, 0)) { if (!near) near = r; } else deep = r; }
+    const landIn = (x, y, R) => { for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dy * dy <= R * R && G.DB[w.base(x + dx, y + dy)].kind !== 'water') return true; return false; };
+    ok('v0.9.18: deep sea is 淼 with no land or sandbar (灘) within 18 tiles; a 淼 nearer the shore is the middle layer', !!near && !!deep && landIn(near, 0, 18) && !landIn(deep, 0, 18) && g.fishLayer(near, 0) === 'mid' && g.fishLayer(deep, 0) === 'deep' && G.DB['灘'].kind !== 'water' && window.World.DEEP_R === 18, [near, deep]);
+    // 深海垂釣：七成五凡魚、兩成五深海魚
+    { let seq = [0.5], i = 0; U.trueRand = () => seq[i++ % seq.length]; const a = g.rollFish(deep, 0, 'deep'); seq = [0.8, 0.0]; i = 0; const b = g.rollFish(deep, 0, 'deep'); seq = [0.74, 0.0]; i = 0; const c = g.rollFish(deep, 0, 'deep'); U.trueRand = tr;
+      ok('v0.9.18: on deep sea three bites in four are a plain 魚 (shallow-water fish), one in four a deep-sea fish', a.n === '魚' && c.n === '魚' && b.n !== '魚' && b.layer === 'deep', [a.n, b.n, c.n]); }
+    { const kx = p.x, ky = p.y, kfx = p.fx, kfy = p.fy, ks = p.sailing, kb = p.bag, ksel = p.sel; p.x = deep - 1; p.y = 0; p.fx = 1; p.fy = 0; p.sailing = true; p.bag = [{ n: '漁網', c: 1 }]; p.sel = 0;
+      const fishC = g.ents.add('魚', deep, 0, { moveT: 99 }); const f0 = g.count('魚'); g.castNet && g.castNet(g.held()); const got = g.count('魚') - f0; g.ents.list = g.ents.list.filter(e => e !== fishC);
+      p.x = kx; p.y = ky; p.fx = kfx; p.fy = kfy; p.sailing = ks; p.bag = kb; p.sel = ksel; g.barSig = ''; g.buildBag();
+      ok('v0.9.18: a net cast from a boat over the deep sea brings up the shallow-water fish swimming there', g.castOk(deep, 0) && got === 1, got); }
+  }
+  // ============ v0.9.18 五穀：野生的苗田、下種、照節氣長、收割、地力、雀與獸害、籬與扉；釜甑、一頓與調和 ============
+  { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepMeal = p.meal, keepTool = p.tool, tr = U.trueRand, keepNext = w.nextRainAt, keepRain = w.rainUntil;
+    w.rainUntil = 0; w.nextRainAt = 1e12; p.poisonT = 0; p.fearT = 0; p.confuseT = 0; p.chokeT = 0; g.fishing = null; g.action = null;
+    const termDay = (k) => { for (let d = 0; d < 360; d++) if (C.term(d).k === k) return d; };
+    const at = (k, fr) => { w.time = termDay(k) * D + D * (fr === undefined ? 0.5 : fr); };
+    const tick = () => { w.cropDay = -1; w.cropTick(); };   // 測試裡時間會往回撥：每回都當換了一日
+    const saved = new Map(), keepCell = (x, y) => { const k = x + ',' + y; if (!saved.has(k)) saved.set(k, w.diff.has(k) ? w.diff.get(k) : null); };
+    const paint = (x, y, ch) => { keepCell(x, y); w.set(x, y, ch); };
+    const ox = keepX + 3, oy = keepY + 3;   // 試驗田：人站在 (ox, oy)，面向東邊那格
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 6; dx++) paint(ox + dx, oy + dy, '草');
+    g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, ox, oy) > 14);
+    const stand = (x, y, fx, fy) => { p.x = p.rx = x; p.y = p.ry = y; p.fx = fx; p.fy = fy; g.ents.px = x; g.ents.py = y; };
+    U.trueRand = () => 0.99;   // 雀先不啄
+    // 野生的苗田：照節氣輪苗、秀、熟、遺穗
+    const wg = (k, term) => { at(term); w.wildDay = -1; return w.wildGlyph(k); };
+    ok('v0.9.18: wild fields follow the calendar — at 立春 wild 麥 is still 苗 (winter wheat) and the others are 穗 left from last year; 麥 heads at 立夏 and ripens at 小滿 (麥秋至); 黍 ripens at 處暑, 稻 at 秋分', wg('麥', 0) === '苗' && wg('黍', 0) === '穗' && wg('稻', 0) === '穗' && wg('麥', 6) === '秀' && wg('麥', 7) === '麥' && wg('黍', 13) === '黍' && wg('稻', 15) === '稻' && wg('菽', 14) === '菽' && wg('稷', 5) === '苗', [wg('麥', 0), wg('黍', 0), wg('麥', 7), wg('黍', 13)]);
+    let wild = null, wildN = 0, wetOk = true; for (let y = -120; y <= 120; y++) for (let x = -120; x <= 120; x++) { if (!w.isWild(x, y)) continue; wildN++; const k = w.cropKind(x, y); if (k === '稻') { let wet = false; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (G.DB[w.base(x + a, y + b)].kind === 'water') wet = true; if (!wet) wetOk = false; } if (!wild && k !== '麥' && U.cheb(x, y, keepX, keepY) > 8) wild = { x, y, k }; }
+    ok('v0.9.18: the home island has wild fields on its natural 田 (patches of one grain each), and wild 稻 only grows within two tiles of water', wildN > 20 && !!wild && wetOk, [wildN, wild]);
+    at(0); w.wildDay = -1;
+    { keepCell(wild.x - 1, wild.y); keepCell(wild.x, wild.y); w.set(wild.x - 1, wild.y, '草'); stand(wild.x - 1, wild.y, 1, 0); p.bag = []; p.sel = 0; const g0 = g.count(wild.k), was = w.get(wild.x, wild.y);
+      g.pressGather(); const a = g.action; if (a) g.finishReap(a); const got = g.count(wild.k) - g0;
+      w.time += 40 * D; const stays = w.get(wild.x, wild.y) === '田';
+      ok('v0.9.18: at 立春 a wild field shows 穗 (遺穗); E gleans one grain of it and leaves a plain 田 that does not grow back by itself', was === '穗' && got === 1 && stays, [was, got, w.get(wild.x, wild.y)]); }
+    at(0);
+    // 下種
+    const fx = ox + 1, fy = oy; paint(fx, fy, '田'); stand(ox, oy, 1, 0); p.bag = [{ n: '黍', c: 5 }, { n: '麥', c: 2 }, { n: '稻', c: 3 }, { n: '菽', c: 3 }, { n: '灰', c: 2 }]; g.barSig = '';
+    hold('黍'); at(0); g.msgText = ''; g.pressPlace(); const early = w.get(fx, fy) === '田' && /清明/.test(g.msgText);
+    at(4); hold('黍'); g.pressPlace(); const sown = w.get(fx, fy) === '苗' && w.crops.get(fx + ',' + fy) && w.crops.get(fx + ',' + fy).c === '黍' && g.count('黍') === 4 && w.fertOf(fx, fy) === 2;
+    ok('v0.9.18: grain is sown by its season — 黍 at 立春 is refused (清明 to 小暑), at 清明 F sows it: the 田 becomes 苗, a hoed field starts at 地力 2', early && sown, [early, sown, g.msgText]);
+    const t0 = w.time; w.time = t0 + 15 * D; tick(); const heading = w.get(fx, fy) === '秀';
+    w.time = t0 + 27 * D; tick(); const ripe = w.get(fx, fy) === '黍' && w.crops.get(fx + ',' + fy).rt > 0;
+    g.pressGather(); const ra = g.action; const unripeMsg = !!ra; if (ra) g.finishReap(ra);
+    ok('v0.9.18: planted 黍 heads (秀) after about half its 26 days and ripens on day 26; E reaps two grains and a bundle of straw, and the field loses one 地力', heading && ripe && g.count('黍') === 6 && g.count('草') === 1 && w.get(fx, fy) === '田' && w.fertOf(fx, fy) === 1, [heading, ripe, g.count('黍'), g.count('草'), w.fertOf(fx, fy)]);
+    const tH = w.time; w.time = tH + 15 * D; const f15 = w.fertOf(fx, fy); w.time = tH + 31 * D; const f30 = w.fertOf(fx, fy); w.time = tH + 90 * D; const f90 = w.fertOf(fx, fy); w.time = tH;
+    ok('v0.9.18: a field left fallow regains one 地力 every fifteen days, up to three', f15 === 2 && f30 === 3 && f90 === 3, [f15, f30, f90]);
+    at(8); w.setFert(fx, fy, 1, false); hold('稻'); g.msgText = ''; g.pressPlace(); const noWater = w.get(fx, fy) === '田' && /水/.test(g.msgText);
+    paint(fx, fy + 1, '水'); g.msgText = ''; g.pressPlace(); const lowFert = w.get(fx, fy) === '田' && /地力/.test(g.msgText);
+    hold('灰'); g.pressPlace(); const ashed = w.fertOf(fx, fy) === 2 && g.count('灰') === 1;
+    hold('稻'); g.pressPlace(); const rice = w.get(fx, fy) === '苗' && w.crops.get(fx + ',' + fy).c === '稻';
+    ok('v0.9.18: 稻 needs water beside the field and 地力 2; a handful of 草木灰 raises 地力 by one', noWater && lowFert && ashed && rice, [noWater, lowFert, ashed, rice]);
+    // 雀與稻草人
+    const tR = w.time; w.time = tR + 20 * D; U.trueRand = () => 0.01; tick(); const pecked = w.crops.get(fx + ',' + fy).pk === 1;
+    w.addScarecrow(fx + 3, fy); w.time += D; tick(); const guarded = w.crops.get(fx + ',' + fy).pk === 1; U.trueRand = () => 0.99;
+    w.time = tR + 32 * D; tick(); g.pressGather(); if (g.action) g.finishReap(g.action);
+    ok('v0.9.18: once it heads, sparrows peck an unguarded field (one handful less at harvest); a 稻草人 nearby keeps them off', pecked && guarded && g.count('稻') === 3, [pecked, guarded, g.count('稻')]);
+    keepCell(fx + 3, fy); w.set(fx + 3, fy, '草'); w.scarecrows.clear();
+    // 菽肥田、熟過頭落穗
+    at(6); w.setFert(fx, fy, 1, false); hold('菽'); g.pressPlace(); const tB = w.time; w.time = tB + 24 * D; tick(); g.pressGather(); if (g.action) g.finishReap(g.action); const bean = w.fertOf(fx, fy) === 2;
+    at(6); hold('菽'); g.pressPlace(); const tS = w.time; w.time = tS + 24 * D; tick(); w.time = tS + 40 * D; tick(); const shed = w.get(fx, fy) === '穗'; const b0 = g.count('菽'); g.pressGather(); if (g.action) g.finishReap(g.action);
+    ok('v0.9.18: 菽 gives the field one 地力 back when reaped; left ripe fifteen days it sheds (穗), and only one grain can be gleaned', bean && shed && g.count('菽') === b0 + 1, [bean, shed, g.count('菽') - b0]);
+    // 霜降凍死、麥過冬
+    w.time = (termDay(17) - 1) * D + D * 0.95; w.plant(fx, fy, '黍'); paint(fx, fy - 1, '田'); w.plant(fx, fy - 1, '麥'); w.time += 2 * D; tick(); const froze = w.get(fx, fy) === '田' && !w.crops.has(fx + ',' + fy) && w.get(fx, fy - 1) === '苗';
+    const tW = w.time; let wheatHead = false, wheatRipe = false; for (let n = 1; n < 260 && !wheatRipe; n++) { w.time = tW + n * D; tick(); if (w.get(fx, fy - 1) === '秀' && C.term(w.dayIdx()).k === 6) wheatHead = true; if (w.get(fx, fy - 1) === '麥') wheatRipe = C.term(w.dayIdx()).k === 7; }
+    ok('v0.9.18: at 霜降 unripe crops die of frost (麥 does not); winter wheat heads at 立夏 and ripens at 小滿 the next year', froze && wheatHead && wheatRipe, [froze, wheatHead, wheatRipe]);
+    w.endCrop(fx, fy - 1, 0); w.set(fx, fy - 1, '草');
+    // 鹿啃田；籬與扉
+    at(5); paint(fx, fy, '田'); w.plant(fx, fy, '稷'); const deer = g.ents.add('鹿', fx, fy, { moveT: 99, calm: 99 }); U.trueRand = () => 0; g.ents.update(0.2, g); U.trueRand = () => 0.99; const grazed = w.get(fx, fy) === '田' && !w.crops.has(fx + ',' + fy); g.ents.remove(deer);
+    ok('v0.9.18: a deer standing in the field eats the crop', grazed);
+    const cx = ox + 3, cy = oy; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) paint(cx + dx, cy + dy, dx === -2 && dy === 0 ? '扉' : '籬');
+    const fenced = w.fenced(cx, cy), noSpawn = !g.ents.habitat('鹿', cx, cy), beastOut = !g.ents.canStand('鹿', cx + 2, cy) && !g.ents.canStand('鹿', cx - 2, cy), manIn = g.pass(cx - 2, cy) && !g.pass(cx + 2, cy);
+    const notRoom = w.passable(cx + 2, cy) && !w.smallHouse(cx, cy) && !g.ents.world.sheltered(cx, cy, '鹿') && !G.DB['籬'].opaque && w.clear(cx - 4, cy, cx + 4, cy);
+    paint(cx + 2, cy, '草'); w.fenceCache.clear(); const open = !w.fenced(cx, cy) && g.ents.habitat('鹿', cx, cy);
+    ok('v0.9.18: a ring of 籬 with a 扉 keeps beasts out (and none spawn inside); you walk through the 扉 but not the 籬; it lets light and sight through and does not count as a house; break the ring and beasts may come back', fenced && noSpawn && beastOut && manIn && notRoom && open, [fenced, noSpawn, beastOut, manIn, notRoom, open]);
+    paint(cx + 2, cy, '籬'); const ram1 = g.ents.rammable(cx + 2, cy), h1 = w.hitWall(cx + 2, cy), h2 = w.hitWall(cx + 2, cy);
+    ok('v0.9.18: a bull rams a 籬 and breaks it in two blows', ram1 && h1 === 'hit' && h2 === 'broken', [ram1, h1, h2]);
+    ok('v0.9.18: 籬（木一麻一，兩段）、扉、釜（鐵二）、甑（鐵一竹二） are on the craft list', ['fence', 'gate', 'fu', 'zeng'].every(id => G.RECIPES.find(r => r.id === id)) && G.RECIPES.find(r => r.id === 'fence').n === 2 && G.RECIPES.find(r => r.id === 'fu').cat === '食藥' && G.RECIPES.find(r => r.id === 'fence').cat === '居所');
+    // 灰從焦土取
+    paint(fx, fy, '灰'); stand(ox, oy, 1, 0); p.bag = []; g.pressGather(); if (g.action) { g.action.t = 99; g.updateAction(0.01); } const ash = g.count('灰') === 1 && w.get(fx, fy) === '土';
+    ok('v0.9.18: burnt ground (灰) gives a handful of 草木灰', ash, [g.count('灰'), w.get(fx, fy)]);
+    // 釜甑
+    paint(fx, fy, '灶'); w.addFuel(fx, fy, 300); p.bag = [{ n: '釜', c: 1 }, { n: '稷', c: 2 }, { n: '稻', c: 2 }, { n: '淡水瓶', c: 2 }]; g.barSig = ''; g.openStove({ x: fx, y: fy });
+    const potBtns = [...document.querySelectorAll('#stove-cook button[data-pot]')].map(b => b.dataset.pot + (b.disabled ? '×' : '✓'));
+    const zengNo = !g.stovePot('稻飯') && /甑/.test(g.msgText); const congee = g.stovePot('稷粥') && g.count('稷粥') === 2 && g.count('玻璃瓶') === 1 && g.count('稷') === 0;
+    p.bag.push({ n: '甑', c: 1 }); const rice2 = g.stovePot('稻飯') && g.count('稻飯') === 2; g.closeStove();
+    ok('v0.9.18: with a 釜 in the bag the stove has a 釜甑 column — two grains and a bottle of fresh water make two servings and the empty bottle comes back; steaming needs the 甑 as well', potBtns.includes('稷粥✓') && potBtns.includes('稻飯×') && zengNo && congee && rice2, [potBtns, zengNo, congee, rice2, g.msgText]);
+    // 一頓與調和
+    p.meal = null; p.sideAt = undefined; p.bag = [{ n: '麥餅', c: 1 }, { n: '黍糕', c: 1 }, { n: '稷粥', c: 1 }, { n: '豆羹', c: 1 }, { n: '稻飯', c: 3 }, { n: '魚羹', c: 2 }, { n: '烤魚', c: 1 }, { n: '黍', c: 1 }];
+    const eat = (n) => { p.sel = p.bag.findIndex(s => s.n === n); g.useItem(); };
+    p.food = 40; eat('黍'); const raw = p.food === 44 && !g.mealOn();
+    eat('麥餅'); const wheat = Math.abs(g.workDrain() / g.ironDrain() - 0.75) < 1e-9;
+    eat('黍糕'); const millet = Math.abs(g.kindMult('心') / (g.baseTaken() * (p.zhu ? 0.75 : 1) * g.xuanK()) - 0.75) < 1e-9;
+    eat('稷粥'); const f1 = (p.food = 50, g.updateStats(1), 50 - p.food); p.meal = null; const f2 = (p.food = 50, g.updateStats(1), 50 - p.food); const sorghum = Math.abs(f1 / f2 - 0.75) < 0.02;
+    ok('v0.9.18: raw grain only fills a little; each grain dish gives its own meal — 麥餅 work costs ×0.75, 黍糕 心 ×0.75, 稷粥 hunger ×0.75 (one meal at a time)', raw && wheat && millet && sorghum, [raw, wheat, millet, sorghum, f1, f2]);
+    g.msgText = ''; p.meal = null; p.sideAt = undefined; eat('稻飯'); const u0 = p.meal.until - w.time; eat('魚羹'); const u1 = p.meal.until - w.time; eat('魚羹'); const u2 = p.meal.until - w.time;
+    p.meal = null; eat('烤魚'); w.time += D / 20; eat('稻飯'); const u3 = p.meal.until - w.time;
+    p.meal = null; p.sideAt = U.r4(w.time - D / 6); eat('稻飯'); const u4 = p.meal.until - w.time;
+    ok('v0.9.18: 調和 — 稻飯 then 魚羹 within one 時辰 makes that meal last half again (only once); fish first then rice works too; two 時辰 apart it does not (飯稻羹魚)', Math.abs(u0 - D / 4) < 0.01 && Math.abs(u1 - D * 3 / 8) < 0.01 && Math.abs(u2 - u1) < 0.01 && Math.abs(u3 - D * 3 / 8) < 0.01 && Math.abs(u4 - D / 4) < 0.01 && p.meal.k === '稻', [u0, u1, u2, u3, u4].map(v => +(v / D).toFixed(3)));
+    ok('v0.9.18: every grain dish and its meal line up in the tables (麥餅、黍糕、稷粥、稻飯、豆羹)', ['麥', '黍', '稷', '稻', '菽'].every(k => G.MEALS[k] && G.MEALS[k].grain && G.ITEMS[G.MEALS[k].dish].food.meal === k && G.POT[G.MEALS[k].dish] && G.CROPS[k]));
+    // 存檔
+    at(4); paint(fx, fy, '田'); w.plant(fx, fy, '黍'); w.crops.get(fx + ',' + fy).pk = 1; const w2 = new window.World(w.seed); w2.restore(JSON.parse(JSON.stringify(w.serialize())));
+    const r2 = w2.crops.get(fx + ',' + fy), f2s = w2.fert.get(fx + ',' + fy);
+    ok('v0.9.18: planted crops and 地力 are saved and read back', !!r2 && r2.c === '黍' && r2.pk === 1 && r2.f === w.crops.get(fx + ',' + fy).f && !!f2s && f2s.b === 1 && w2.get(fx, fy) === '苗', [r2, f2s]);
+    // 收尾
+    for (const [k, v] of saved) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); w.crops.delete(k); w.fert.delete(k); }
+    w.ver++; w.roomCache.clear(); w.houseCache.clear(); w.fenceCache.clear(); w.wildDay = -1;
+    U.trueRand = tr; p.bag = keepBag; p.sel = keepSel; p.tool = keepTool; p.meal = keepMeal; stand(keepX, keepY, keepFx, keepFy); g.barSig = ''; g.buildBag();
+    w.time = keepT; w.cropDay = -1; w.rainUntil = keepRain; w.nextRainAt = keepNext; p.food = 90; p.sta = p.staMax; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）

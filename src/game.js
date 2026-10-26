@@ -82,7 +82,9 @@
   // 離岸 ROD_SHORE 格內的海、池、湯算淺水，竿不拋；等 ROD_WAIT 息（晨昏快四成、下雨快一成五）浮子沉 ROD_BITE 息，這時按 F 才上鉤；
   // 要收幾下的魚：每下耗力 ROD_STA、線繃 +ROD_PRESS，魚每 ROD_PULL 息扯一回 +ROD_TUG，線繃每息退 ROD_EASE，繃到 1 線斷（竿耗 ROD_BREAK），
   // ROD_IDLE 息不收魚就掙脫。雷雨天拿著竿，落雷有 ROD_BOLT_P 的機會落在你頭上。夜裡在深海行船，每 FLY_GAP 息有 FLY_P 的機會一尾文鰩魚飛上船
+  const SNOW_CALM_NIGHTS = 10;   // v0.9.18：開局頭十天下雪的夜裡沒有魄（`snowCalm()`）
   const ROD_REACH = 4, ROD_SHORE = 2, ROD_WAIT = [5, 12], ROD_BITE = 1.2, ROD_STA = 3, ROD_PRESS = 0.34, ROD_PULL = [1.2, 2.8], ROD_TUG = [0.2, 0.38], ROD_EASE = 0.45, ROD_IDLE = 6, ROD_BREAK = 8, ROD_BOLT_P = 0.5;
+  const DEEP_PLAIN = 0.75, PLAIN_FISH = { n: '魚', reels: 1 };   // v0.9.18：深海垂釣七成五是淺水的魚、兩成五是深海魚
   const ROD_SAN = 1, FLY_GAP = 20, FLY_P = 0.04, LAYER_NAME = { shallow: '近岸的淺水', mid: '中層', deep: '深海' };
   const GALE_TEXT = '人會被往風向吹（陸上一格、海上兩格，每十息最多兩回），墟可能被吹倒、稻草人可能被吹走；三十八格以內的屋子裡吹不著。';
   // 魄（v0.5）：手裡的光被吹熄後 SNUFF_TIME 息才點得著；魄兩格內燈帽的蠟燭燒 HAT_GHOST_BURN 倍；
@@ -295,6 +297,7 @@
         else if (what === 'ruin') { if (U.cheb(x, y, p.x, p.y) <= 20) { this.fx.push({ type: 'write', x, y, ch: '倒', color: G.INK.ash || G.INK.black, t: 0, dur: 0.8 }); this.message('一陣狂風，吹倒了一處墟。'); } }
         else if (what === 'scare') { this.fx.push({ type: 'write', x, y, ch: '飛', color: G.INK.brown || G.INK.black, t: 0, dur: 0.8 }); this.toast('稻草人被吹走了', '狂風把（' + x + ', ' + y + '）那裡的稻草人吹得無影無蹤。', 7000); }
       };
+      this.world.onCrop = (type, x, y, r) => this.cropNews(type, x, y, r);   // 五穀（v0.9.18）：凍死、落穗、雀啄
       this.world.onBreeze = () => this.message('今天有和風：在屋外（三十八格以內的屋子外面）每五息愜意 +' + BREEZE_SAN + '。');
       this.galePushP = GALE_PUSH_P; this.bolts = [];
       this.world.onFog = (f) => { const c = this.world.fogCenter(f), p = this.player, dx = c.x - p.x, dy = c.y - p.y; this.toast('起霧了', this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步起了一片霧障（' + f.cells.size + ' 格）。走進去，命飽暖力愜意各掉一成；帶著扇子可以吹散。'); };
@@ -378,7 +381,8 @@
     darkness() { return 1 - this.daylight(); }
     viewDark() { return Math.max(this.darkness(), (this.player.caveK || 0) * CAVE_DARK); }   // 看得見多少：洞窟裡白天也黑（v0.7）；魄、獸的晝夜照 darkness()
     isNight() { const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // 凌晨與晚上：與 daylight() 過半的界線一致
-    ghostNight() { return this.darkness() > 0.5 && this.nightNo() >= this.diff.ghost && this.world.time >= (this.player.noGhostUntil || 0); }
+    ghostNight() { return this.darkness() > 0.5 && this.nightNo() >= this.diff.ghost && this.world.time >= (this.player.noGhostUntil || 0) && !this.snowCalm(); }
+    snowCalm() { return this.nightNo() <= SNOW_CALM_NIGHTS && this.wxHere() === 'snow'; }   // v0.9.18 使用者定：開局頭十天（第十夜以前）下著雪，魄不出來，所有難度一樣
     peaceDays() { const left = (this.player.noGhostUntil || 0) - this.world.time; return left > 0 ? Math.ceil(left / DAY - 1e-6) : 0; }
     tameCount() { return this.ents.tamed().length; }
     tameChance() { return TAME_CHANCE[Math.min(TAME_CHANCE.length - 1, this.tameCount())]; }
@@ -584,6 +588,7 @@
     ironSpeed() { return 1 - 0.25 * this.ironCount() / 3; }                                      // 三件鐵慢四分之一
     ironAtk() { return 1 + 0.05 * this.ironCount() / 3; }                                        // 三件鐵攻擊加半成
     swimK() { return this.player.azure ? 0.5 : 1; }   // 落水的減益算幾成：青龍的水性減半（v0.8.3）
+    workDrain() { return this.ironDrain() * this.mealK('麥'); }   // 採、鑿、出手耗的力：吃了麥餅那一頓少四分之一（v0.9.18）
     ironDrain() { return (1 + 0.08 * this.ironCount() / 3) * (this.player.swimming ? 1 + (SWIM_DRAIN - 1) * this.swimK() : 1); }   // 落水游泳時再翻倍                                      // 三件鐵飢愜力掉得快八分
     wornWarm() { return this.wornList().some(s => ITEMS[s.n].warm); }
     // 山海衣：五件穿齊、至少一件鎢鋼護具、十六重膽氣，衣上浮出獸紋；脫下任何一件即隱
@@ -605,7 +610,7 @@
       if (kind === '力') return this.takenMult();
       const xk = this.xuanK();   // 玄甲：力以外的每一質都減（v0.8.34）
       if (kind === '震') return this.quakeSafe(noPlat) ? 0 : this.baseTaken() * (p.bai ? 1 - RESIST : 1) * xk * this.mealK('鯥');
-      if (kind === '窒' || kind === '心') return this.baseTaken() * (p.zhu ? 1 - RESIST : 1) * xk * (kind === '心' ? this.mealK('冉遺') : 1);
+      if (kind === '窒' || kind === '心') return this.baseTaken() * (p.zhu ? 1 - RESIST : 1) * xk * (kind === '心' ? this.mealK('冉遺') * this.mealK('黍') : 1);
       if (kind === '溺') return this.baseTaken() * (p.azure ? 1 - RESIST : 1) * xk;
       return xk * this.mealK('鰼鰼');           // 灼：難度與山海衣都不打折，只有玄甲減（v0.9.17 烤鰼鰼魚少四分之一）
     }
@@ -834,7 +839,7 @@
       p.caveK = U.clamp((p.caveK || 0) + ((td.cave ? 1 : 0) - (p.caveK || 0)) * Math.min(1, dt * 1.5), 0, 1);   // 進出洞窟，眼前一兩息內暗下來、亮回去
       const dark = this.viewDark(), desert = td.desert && !p.sailing;
       const drain = this.ironDrain();
-      p.food = Math.max(0, p.food - dt * 0.14 * drain * this.diff.hunger);   // 簡單餓得慢兩成（v0.6.10）
+      p.food = Math.max(0, p.food - dt * 0.14 * drain * this.diff.hunger * this.mealK('稷'));   // 簡單餓得慢兩成（v0.6.10）；稷粥那一頓慢四分之一（v0.9.18）
       const nearSnow = w.nearChar(p.x, p.y, '雪', SNOW_R);   // 雪域：五格內待久了越來越冷
       p.snowT = nearSnow ? (p.snowT || 0) + dt : 0; if (!nearSnow) p.warned.snow = false;
       p.heatT = Math.max(0, (p.heatT || 0) - dt);            // 烤食的熱氣慢慢散
@@ -850,7 +855,7 @@
         if (p.snowT > SNOW_GRACE) { dw -= this.snowDrain(); if (!p.warned.snow) { p.warned.snow = true; this.toast('寒氣逼人', '離雪域太近，暖越掉越快。離遠些、生個火；或吃口烤的，熱氣九十息內凍不傷命。'); } }
         if (td.kind === 'water') dw -= 1.0;
         if (snowStill) { dw -= SNOW_STILL_WARM; if (!p.warned.snowStill) { p.warned.snowStill = true; this.toast('站著挨凍', '雪天在屋外站了二十息不動：暖每息多掉 ' + SNOW_STILL_WARM + '、力不回反掉（每息 −' + SNOW_STILL_STA + '）。走動走動、進屋、靠著火就好。'); } }
-        if (dw < 0) { if (this.wornWarm()) dw *= 0.5; if (this.torchLit()) dw *= 0.4; }
+        if (dw < 0) { if (this.wornWarm()) dw *= 0.5; if (this.torchLit()) dw *= 0.4; dw *= this.mealK('菽'); }   // 豆羹那一頓暖掉得慢四分之一（v0.9.18）
       }
       p.warm = U.clamp(p.warm + dw * dt, 0, 100);
       if (w.nearChar(p.x, p.y, '泉', 1)) { p.hp = Math.min(p.hpMax, p.hp + 2 * dt); p.warm = Math.min(100, p.warm + 1.5 * dt); }
@@ -864,7 +869,7 @@
       } else if (p.warned.lava && !w.nearChar(p.x, p.y, '熔', 3)) p.warned.lava = false;
       // 手裡的光會燒
       const hs = this.held(), hit = hs && ITEMS[hs.n];
-      if (p.fearT > 0) p.fearT = Math.max(0, p.fearT - dt * (this.mealOn('文鰩') ? 2 : 1));   // 懼（v0.8.6）：出不了手；烤文鰩魚消得快一倍（v0.9.17）
+      if (p.fearT > 0) p.fearT = Math.max(0, p.fearT - dt * (this.mealOn('文鰩') ? 2 : this.mealOn('黍') ? 1 / G.MEAL_CUT : 1));   // 黍糕那一頓懼消得快（v0.9.18）   // 懼（v0.8.6）：出不了手；烤文鰩魚消得快一倍（v0.9.17）
       if (p.confuseT > 0) { p.confuseT = Math.max(0, p.confuseT - dt * (this.mealOn('文鰩') ? 2 : 1)); if (!p.confuseT) this.message('頭不暈了，方向回來了。'); }   // 亂（v0.8.25）：方向鍵轉九十度
       if (p.snuffT > 0) { p.snuffT = Math.max(0, p.snuffT - dt); if (!p.snuffT && hit && hit.light) this.message('手裡的「' + hs.n + '」又點著了。'); }
       if (dark > 0.5 && hit && hit.light && hit.life && !(p.snuffT > 0)) {
@@ -886,7 +891,7 @@
       if (!desert) { p.warned.desertDay = false; p.warned.desertNight = false; }
       if (this.diff.god.sta && this.hasGod()) p.sta = Math.max(0, p.sta - this.diff.god.sta * dt);   // 困難：神兵壓身，力慢慢掉
       if (p.swimming) {
-        p.swimT -= dt * (p.azure ? SWIM_AZURE : 1) * this.mealK('陵魚');   // 烤陵魚：撐得久四分之一（v0.9.17）   // 青龍教的水性：倒數慢四分之一（v0.8.2）
+        p.swimT -= dt * (p.azure ? SWIM_AZURE : 1) * this.mealK('陵魚') * this.mealK('稻');   // 烤陵魚：撐得久四分之一（v0.9.17）   // 青龍教的水性：倒數慢四分之一（v0.8.2）
         if (p.swimT <= 0 && this.has('木板')) { this.removeItem('木板', 1); p.swimT += PLANK_SWIM; this.buildBag(); this.message('抱住一塊木板，多撐 ' + PLANK_SWIM + ' 息。' + (this.has('木板') ? '還有 ' + this.count('木板') + ' 塊。' : '最後一塊了。')); }
         this.tickDeploy(dt);
         if (p.swimming && p.swimT <= 0) { p.hp = 0; this.die('溺'); if (!p.dead) this.trialTick(dt); return; }   // 玄武鎖著命時溺不死，但鎖照樣倒數（v0.8.15 自查）
@@ -941,6 +946,7 @@
       if (p.san >= 40) p.warned.san = false;
       const nn = this.nightNo();
       if (nn === this.diff.ghost - 1 && dark > 0.5 && !p.warned.eve) { p.warned.eve = true; this.toast('第 ' + nn + ' 夜', '明晚起，魄夜行。備好火把、蠟燭或燈帽。', 8000); }
+      if (this.snowCalm() && this.darkness() > 0.5 && nn >= this.diff.ghost && !p.warned['s' + nn]) { p.warned['s' + nn] = true; this.toast('雪夜', '第 ' + nn + ' 夜下著雪。開局頭十天，雪夜裡魄不出來；雪一停，魄照樣來。'); }
       if (this.ghostNight() && !p.warned['g' + nn]) { p.warned['g' + nn] = true; this.toast('第 ' + nn + ' 夜', '魄來了。牠們穿得過磚；身上的光只逼得退，牠們會撲上來吹燈。燈、火、旺灶三格內才燒得死。', 8000); }
       // 衣甲：一百八十日勻速穿破；挨打那一輪過了十五息，加速便固定下來
       const win = p.hitWin;
@@ -1706,7 +1712,7 @@
     }
     chokeTick(dt) {      // 窒著：力與愜意掉；力光了掉命那一下，鎖血、護駕、試煉照管，死了算死在魔王手上
       const p = this.player; if (!(p.chokeT > 0)) return;
-      p.chokeT = Math.max(0, p.chokeT - dt);
+      p.chokeT = Math.max(0, p.chokeT - dt * (this.mealOn('稻') ? 1 / G.MEAL_CUT : 1));   // 稻飯那一頓窒消得快（v0.9.18）
       if (!this.test) {
         const v = (p.chokePer || 0) * dt, by = p.chokeBy || {}, f = p.fight, g2 = GUARD[this.diff.key];
         p.sta = Math.max(0, U.r4(p.sta - v)); p.san = Math.max(0, U.r4(p.san - v * 0.5));
@@ -2325,6 +2331,28 @@
       this.fx.push({ type: 'float', x: t.x, y: t.y, text: ck.out, color: G.INK.red, t: 0, dur: 1 });
       this.buildBag(); this.buildStove(); return true;
     }
+    stovePot(out) {   // 釜甑（v0.9.18）：灶火旺、帶著釜（蒸的還要甑），兩份穀加一瓶淡水成兩份，空瓶退回
+      if (!this.stoveAt) return false;
+      const t = this.stovePos(), w = this.world, r = G.POT[out]; if (!r) return false;
+      if (!w.stoveLit(t.x, t.y)) { this.message('灶是冷的，先添些柴。'); SFX.fail(); return false; }
+      if (!this.has('釜') || (r.vessel === '甑' && !this.has('甑'))) { this.message(r.vessel === '甑' ? '蒸要釜上架甑：釜甑都要帶著。' : '煮要帶著釜。'); SFX.fail(); return false; }
+      for (const m in r.need) if (this.count(m) < r.need[m]) { this.message('還要 ' + m + ' ×' + r.need[m] + '。'); SFX.fail(); return false; }
+      const snap = JSON.stringify(this.player.bag), sel0 = this.player.sel;
+      for (const m in r.need) this.removeItem(m, r.need[m]);
+      if (!this.canAdd(out, r.k)) { this.player.bag = JSON.parse(snap); this.player.sel = sel0; this.barSig = ''; this.message('囊滿了，' + r.verb + '好的「' + out + '」放不下。先騰一格。'); SFX.fail(); return false; }
+      this.addItem(out, r.k); const at = r.need['淡水瓶'] ? this.giveNear('玻璃瓶', r.need['淡水瓶']) : null;
+      this.message(r.verb + '好了：' + out + ' ×' + r.k + '，空瓶退回' + (at ? '（囊滿，擱在' + at.where + '）' : '') + '。'); SFX.fuse();
+      this.fx.push({ type: 'float', x: t.x, y: t.y, text: out, color: G.INK.red, t: 0, dur: 1 });
+      this.buildBag(); this.buildStove(); return true;
+    }
+    potHtml(lit) {   // 灶的界面裡「釜甑」那一欄：帶著釜才有
+      if (!this.has('釜')) return '';
+      const zeng = this.has('甑');
+      return '<div class="potrow"><b>釜甑</b>' + (zeng ? '' : ' <small class="dim">（只帶了釜：煮得了粥羹；蒸飯糕餅還要甑）</small>') + '</div>' + Object.keys(G.POT).map(out => {
+        const r = G.POT[out], ok = r.vessel === '甑' ? zeng : true, ms = Object.keys(r.need), can = lit && ok && ms.every(m => this.count(m) >= r.need[m]);
+        return '<button data-pot="' + out + '"' + (can ? '' : ' disabled') + '><span class="ch">' + out + '</span> <small>' + r.verb + '：' + ms.map(m => '<span' + (this.count(m) >= r.need[m] ? '' : ' class="lack"') + '>' + m + ' ' + num(this.count(m)) + '/' + r.need[m] + '</span>').join('、') + ' → ×' + r.k + (r.vessel === '甑' && !zeng ? '（要甑）' : '') + (G.MEALS[(ITEMS[out].food || {}).meal] ? '；' + G.MEALS[ITEMS[out].food.meal].text : '') + '</small></button>';
+      }).join('');
+    }
     stoveVerb(ck) { return ck.verb === '煉成了' ? '煉' : ck.out === '玻璃瓶' ? '燒' : ck.out === '淡水瓶' ? '蒸餾' : '烤'; }
     buildStove() {
       if (!this.stoveAt) return;
@@ -2340,10 +2368,11 @@
         return '<button data-cook="' + n + '"' + (can ? '' : ' disabled') + '><span class="ch">' + n + '</span> ×' + num(c) + ' <small>' + this.stoveVerb(ck) + '：' + needText(n, ck) + ' → ' + ck.out + (ck.k > 1 ? ' ×' + ck.k : '') + '</small></button>';
       }).join('');
       const meltHtml = melts.map(({ n, c, y }) => '<button data-melt="' + n + '"' + (lit ? '' : ' disabled') + '><span class="ch">' + n + '</span> ×' + c + ' <small>熔：' + n + ' → ' + y.out + ' ×' + y.n + '</small></button>').join('');   // 舊鐵製品熔回鐵
-      $('stove-cook').innerHTML = (cookHtml || meltHtml) ? cookHtml + meltHtml : '<span class="dim">囊裡沒有能烤、燒、煉、熔的東西。</span>';
+      const potHtml = this.potHtml(lit);
+      $('stove-cook').innerHTML = (cookHtml || meltHtml || potHtml) ? cookHtml + meltHtml + potHtml : '<span class="dim">囊裡沒有能烤、燒、煉、熔的東西。帶著釜（鐵二），這裡就煮得了粥羹。</span>';
       $('stove-fuel').querySelectorAll('button').forEach(b => b.addEventListener('click', () => b.dataset.store ? this.stoveStore(b.dataset.store) : this.stoveFuel(b.dataset.fuel)));
       $('stove-shelf').querySelectorAll('button').forEach(b => b.addEventListener('click', () => this.stoveBurnShelf(+b.dataset.shelf)));
-      $('stove-cook').querySelectorAll('button').forEach(b => b.addEventListener('click', () => b.dataset.melt ? this.stoveMelt(b.dataset.melt) : this.stoveCook(b.dataset.cook)));
+      $('stove-cook').querySelectorAll('button').forEach(b => b.addEventListener('click', () => b.dataset.pot ? this.stovePot(b.dataset.pot) : b.dataset.melt ? this.stoveMelt(b.dataset.melt) : this.stoveCook(b.dataset.cook)));
     }
     tickStove() {         // 界面開著時：灶被拆了就關；火滅了或囊變了就重畫；剩幾息每息更新
       if (!this.stoveAt) return;
@@ -2842,10 +2871,11 @@
       if (ch === '門') { this.askRoad(t); return; }
       if (ch === '櫃') { this.openChest(t); return; }
       if (ch === '舟') { if (p.fx && p.fy) { this.message('上船要從船邊正面上，不能斜著跨。'); return; } this.board(t); return; }
+      if (d.crop) { this.reapAt(t, silent); return; }   // 五穀（v0.9.18）：熟了收、遺穗拾、苗秀拿鋤拔
       const tool = this.heldTool();
       if (tool === '鋤' && (ch === '土' || ch === '草')) {
         if (p.sta < 1) { if (!silent) this.message('力有未逮，且歇一歇。'); return; }
-        p.sta = Math.max(0, p.sta - this.ironDrain()); w.set(t.x, t.y, '田'); w.extinguish(t.x, t.y); this.wearTool(); this.addCourage(1); this.message('鋤之成田。'); SFX.write();
+        p.sta = Math.max(0, p.sta - this.workDrain()); w.set(t.x, t.y, '田'); w.extinguish(t.x, t.y); this.wearTool(); this.addCourage(1); this.message('鋤之成田。'); SFX.write();
         this.fx.push({ type: 'write', x: t.x, y: t.y, ch: '田', color: DB['田'].ink, t: 0, dur: 0.35 });
         return;
       }
@@ -2866,7 +2896,7 @@
       const t = this.facing();
       if (t.x !== a.x || t.y !== a.y || this.world.get(a.x, a.y) !== a.ch) { this.action = null; return; }
       a.t += dt;
-      if (a.t >= a.dur) this.finishGather(a);
+      if (a.t >= a.dur) { if (a.reap) this.finishReap(a); else this.finishGather(a); }
     }
     finishGather(a) {
       const w = this.world, p = this.player, d = DB[a.ch];
@@ -2881,7 +2911,7 @@
       if (d.bonus) for (const n in d.bonus) if ((d.trueBonus ? U.trueRand() : Math.random()) < d.bonus[n]) { const at = this.giveNear(n, 1); got.push(n); if (at) this.message('囊滿了，' + n + '用小囊包著擱在' + at.where + '。'); }   // 鐵礦脈出鎢礦是真隨機（v0.6.3）
       if (a.useTool && '石山磊岩'.indexOf(a.ch) >= 0 && U.trueRand() < FLINT_P) { const at = this.giveNear('燧石', 1); got.push('燧石'); if (at) this.message('囊滿了，燧石用小囊包著擱在' + at.where + '。'); }   // 鑿石頭偶爾鑿出燧石（v0.8.6，真隨機）
       if (a.useTool) this.wearTool();
-      p.sta = Math.max(0, p.sta - this.ironDrain()); this.stats.gathered++;
+      p.sta = Math.max(0, p.sta - this.workDrain()); this.stats.gathered++;
       if (d.kind !== 'object') this.addCourage(1);                          // 採天然的才長膽氣，拆回自己放的不算
       if (a.ch === '草' && Math.random() < 0.1) { const sp = this.ents.spawnSpiderNear(a.x, a.y); if (sp) this.message(sp.venom ? '草裡爬出一隻紅的毒蛛！牠撲過來了。' : '草裡爬出一隻蜘蛛。別惹牠。'); }
       this.fx.push({ type: 'float', x: a.x, y: a.y, text: '+' + got.join(' '), color: G.INK.black, t: 0, dur: 0.9 });
@@ -2904,7 +2934,7 @@
       const ft = this.facing(), part = e.type === '修蛇' ? this.ents.snakePart(e, ft.x, ft.y) || 'head' : null;   // 修蛇：打在頭還是尾（v0.8.16）
       const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(e, part) : 1) * this.gongTake(e, this.heldTool()));   // 鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
       if (e.type === '鷹') e.angryT = 12;
-      p.atkT = 0.45; p.sta = Math.max(0, p.sta - this.ironDrain());
+      p.atkT = 0.45; p.sta = Math.max(0, p.sta - this.workDrain());
       e.hp -= dmg; e.angry = true; e.angryAt = this.world.time; this.wearTool(); SFX.write(); this.renderer.shake = 0.15;
       this.fx.push({ type: 'float', x: e.x, y: e.y, text: '−' + this.shown('dmg', dmg, e), color: G.INK.red, t: 0, dur: 0.7 });
       if (e.hp <= 0) { this.kill(e); return; }
@@ -2951,7 +2981,7 @@
       if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
       const sky = this.skyFolk(e), shield = this.ents.shielded(e, p.x, p.y), d = U.cheb(e.x, e.y, p.x, p.y);
       const gong = e.type === '共工', dmg = U.r4(this.godDmg(BOW) * this.dmgMult() * (gong ? this.gongTake(e, '弋') : sky ? 1 : BOW_GROUND) * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1));   // 共工照模式：空全傷、本相要換成空一倍半、其餘三成（v0.9）
-      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); SFX.write();
+      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); SFX.write();
       e.hp -= dmg; e.angry = true; e.angryAt = this.world.time; if (e.type === '鷹') e.angryT = 12;
       this.fx.push({ type: 'shot', arrow: true, x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.1 + d * 0.02 });
       this.fx.push({ type: 'write', x: p.x + Math.sign(e.x - p.x), y: p.y + Math.sign(e.y - p.y), ch: '弋', color: G.INK.qing, t: 0, dur: 0.6 });   // v0.8.32：射出那一下寫「弋」，像燭龍焚溟寫「焚」；寫在朝牠的那一格，寫在腳下會跟「人」疊成一個像「犬」的字
@@ -2977,7 +3007,7 @@
       if (p.atkT > 0 || this.afraid()) return;
       if (!this.has('石子')) { this.message('彈弓要石子當彈。'); SFX.fail(); return; }
       if (p.sta < 1) { this.message('力有未逮，且歇一歇。'); return; }
-      p.atkT = SLING_CD; p.sta = Math.max(0, p.sta - this.ironDrain()); this.removeItem('石子', 1); this.wearTool();
+      p.atkT = SLING_CD; p.sta = Math.max(0, p.sta - this.workDrain()); this.removeItem('石子', 1); this.wearTool();
       const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(SLING_DMG * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1) * this.gongTake(e, '弓')), d = U.cheb(e.x, e.y, p.x, p.y);
       e.hp -= dmg; e.provoked = PROVOKE_TIME; e.angry = true; e.angryAt = this.world.time; e.calm = 0; if (e.type === '鷹') e.angryT = 12;
       this.fx.push({ type: 'shot', x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.12 + d * 0.03 });
@@ -3000,7 +3030,7 @@
       if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
       if (!targets.length) { this.message('三格之內，並無走獸。'); return; }
       const full = U.r4(this.godDmg(HAMMER) * this.dmgMult()), half = U.r4(this.godDmg(HAMMER) * this.dmgMult() * 0.5);
-      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); this.renderer.shake = 0.8; SFX.tiger();
+      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); this.renderer.shake = 0.8; SFX.tiger();
       const gong = targets.find(o => o.type === '共工'); if (gong) gong.noPullAt = U.r4(this.world.time + GONG_NOPULL);   // 打中共工一下，七息內拖不動你（v0.9）
       const gongNote = gong ? this.beastName(gong) + (this.gongTakeText(gong, '鎚') || '全傷') + (gong.mode === 'land' && !(gong.shiftT > 0) ? '，' + GONG_NOPULL + ' 息內拖不動你' : '') + '；' : '';
       const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '鎚')) : this.seaFolk(o) || this.skyFolk(o) ? half : full);   // v0.8.25：天上之物也減半（對空神兵做出來了）；共工照模式（v0.9）
@@ -3015,7 +3045,7 @@
       if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
       if (!targets.length) { this.message('三格之內，並無走獸。'); return; }
       const full = U.r4(this.godDmg(SEA_GOD) * this.dmgMult()), half = U.r4(this.godDmg(SEA_GOD) * this.dmgMult() * 0.5);
-      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.ironDrain()); this.wearTool(); this.renderer.shake = 0.6; SFX.tiger();
+      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); this.renderer.shake = 0.6; SFX.tiger();
       const gong = targets.find(o => o.type === '共工'), gongNote = gong ? this.beastName(gong) + (this.gongTakeText(gong, '焚') || '全傷') + '；' : '';
       const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '焚')) : this.seaFolk(o) ? full : half);   // 共工照模式（v0.9）
       this.fx.push({ type: 'write', x: p.x, y: p.y, ch: '焚', color: G.INK.red, t: 0, dur: 0.6 });
@@ -3125,7 +3155,7 @@
     wallBroken(e, x, y) {   // 野牛撞碎人造的磚、門、窗：什麼也不剩
       const w = this.world, ch = w.get(x, y); w.set(x, y, '白'); this.renderer.shake = 0.45; SFX.ram(); SFX.beast('牛');
       this.fx.push({ type: 'write', x, y, ch: '碎', color: G.INK.red, t: 0, dur: 0.6 });
-      this.message(this.beastName(e) + '撞碎了「' + ch + '」！屋子開了口子。');
+      this.message(this.beastName(e) + '撞碎了「' + ch + '」！' + (DB[ch] && DB[ch].fence ? '籬開了口子，獸進得了田。' : '屋子開了口子。'));
     }
     beastCall(e) {   // 敵對的獸走近八格內，先聽見牠一聲（各有各的聲音）；一點五息內只響一次，免得吵
       const now = this.world.time; if (now - (this.lastCall || -99) < 1.5) return;
@@ -3168,6 +3198,8 @@
       const fail = () => this.fx.push({ type: 'fail', x: t.x, y: t.y, t: 0, dur: 0.6 });
       const ent = this.ents.at(t.x, t.y);
       if (ent && ent.type === '鷹' && name === '魚') { this.feedEagle(ent); return; }
+      if (it.seed) { this.sow(t, it.seed); return; }   // 五穀：面向田下種（v0.9.18）
+      if (name === '灰' && (base === '田' || bd.crop)) { this.ashField(t); return; }   // 草木灰撒在田裡，地力 +1
       if (it.slot) { this.wearItem(p.sel); return; }
       if (it.tool && it.dur) { this.equipFromBag(p.sel); return; }
       if (it.tool || it.kind === 'wear') { this.message('「' + name + '」' + (it.light ? '拿在手上就亮。' : '在囊中即生效。')); return; }
@@ -3216,7 +3248,7 @@
     // ---------- 漁網 ----------
     // 撒網（v0.5.1）：拿著網走到水邊，網影浮在水上（castPreview，畫面畫淺色）；按 F 瞬間撒出，網影裡的魚一網打盡。
     // 網影的格子：從面前那格往背離人的方向伸、左右置中，置中放不下就左右挪；面前不是水就試左右、背後。每一格都要是水（漲潮的灘也算）、不是地標
-    castOk(x, y) { const d = DB[this.world.get(x, y)]; return !!(d && d.kind === 'water') && this.world.raw(x, y) !== '淼' && !this.world.placeAt(x, y); }   // v0.9.17：撒網只撈淺水，深海（淼）下不了網
+    castOk(x, y) { const d = DB[this.world.get(x, y)]; return !!(d && d.kind === 'water') && !this.world.placeAt(x, y); }   // 深海也撒得（只撈得到淺水的魚，v0.9.18 使用者定；v0.9.17 一度不給）
     netCells(t, size) {
       const p = this.player; let dx = Math.sign(t.x - p.x), dy = Math.sign(t.y - p.y); if (!dx && !dy) dy = 1;
       const lx = dx ? 0 : 1, ly = dx ? 1 : 0, shifts = size === 1 ? [0] : size === 2 ? [0, -1] : [-1, 0, -2];
@@ -3266,16 +3298,92 @@
       this.message((got ? '一網撒下，網到 ' + got + ' 條魚' : '一網撒下，空的') + (left ? '（囊滿，溜了 ' + left + ' 條）' : '') + '。耐 −' + cost + '，還剩 ' + net.dur + '／' + max + (net.dur <= 0 ? '——網破了，製作欄「加固」' : '') + '。');
       if (net.dur <= 0) SFX.fail(); else if (got) SFX.absorb(); else SFX.write();
     }
+    // ---------- 五穀（v0.9.18 使用者定：先做釜甑與五穀）：野生的苗田、下種、照節氣長、收割、地力、雀與獸害、籬 ----------
+    termName(k) { return CAL.TERMS[((k % 24) + 24) % 24][0]; }
+    wetBeside(x, y) { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const d = DB[this.world.get(x + dx, y + dy)]; if (d && (d.kind === 'water' || d.fresh)) return true; } return false; }
+    sowNow() { const t = this.world.termNow(); return Object.keys(G.CROPS).filter(k => t >= G.CROPS[k].sow[0] && t <= G.CROPS[k].sow[1]); }
+    sowWhy(kind, x, y) {   // 這一格現在下不下得了這種穀：'' 下得了，不然回原因
+      const C = G.CROPS[kind], w = this.world, term = w.termNow();
+      if (term < C.sow[0] || term > C.sow[1]) return kind + '要' + this.termName(C.sow[0]) + '到' + this.termName(C.sow[1]) + '下種，現在是' + this.termName(term) + '。' + (this.sowNow().length ? '這個節氣下得了：' + this.sowNow().join('、') + '。' : '');
+      if (C.water && !this.wetBeside(x, y)) return '稻要田邊一格內有水（淺水、池、湖、川）。';
+      const f = w.fertOf(x, y); if (f < C.need) return '這塊田地力只剩 ' + f + '，' + kind + '要 ' + C.need + '：空著休耕（每十五日回一點，回到三）或撒草木灰。';
+      return '';
+    }
+    sow(t, kind) {
+      const w = this.world, p = this.player, ch = w.get(t.x, t.y), fail = () => { this.fx.push({ type: 'fail', x: t.x, y: t.y, t: 0, dur: 0.6 }); SFX.fail(); };
+      if (ch !== '田') { this.message(DB[ch] && DB[ch].crop ? '這格已經長著東西了。' : '穀要種在田裡：拿著鋤面向土或草按 E，鋤成田。'); fail(); return false; }
+      if (this.ents.at(t.x, t.y)) { this.message('有生靈在那兒。'); fail(); return false; }
+      const why = this.sowWhy(kind, t.x, t.y); if (why) { this.message(why); fail(); return false; }
+      if (p.sta < 1) { this.message('力有未逮，且歇一歇。'); return false; }
+      this.removeItem(kind, 1); const f = w.plant(t.x, t.y, kind); p.sta = Math.max(0, p.sta - this.workDrain());
+      const C = G.CROPS[kind];
+      this.message('種下「' + kind + '」，地力 ' + f + '。' + (kind === '麥' ? '麥過冬，來年小滿熟（麥秋至）。' : '約 ' + C.grow + ' 日熟；霜降前沒熟的會凍死。') + (this.world.scared(t.x, t.y) ? '' : '秀了以後雀會來啄，旁邊立個稻草人。'));
+      this.fx.push({ type: 'write', x: t.x, y: t.y, ch: '苗', color: DB['苗'].ink, t: 0, dur: 0.35 }); SFX.write();
+      if (!p.warned.farm) { p.warned.farm = true; this.toast('下了種', '苗→秀→熟，熟了面向它按 E 收割（得穀與一把草）；熟了 ' + G.CROP_HOLD + ' 日沒收，穗就落在田裡。地力：收一次稻麥黍稷 −1、菽 +1；空著每十五日回一點（回到三）；撒草木灰 +1。秀了以後雀會啄，稻草人看得住；鹿、野豬、野牛會啃，圍上籬（木一麻一得兩段），開口放一扇扉。'); }
+      return true;
+    }
+    ashField(t) {
+      const w = this.world, f = w.fertOf(t.x, t.y);
+      if (f >= G.FERT_MAX) { this.message('地力已經滿了（' + G.FERT_MAX + '）。'); SFX.fail(); return false; }
+      const r = w.crops.get(U.key(t.x, t.y)); this.removeItem('灰', 1);
+      if (r) { r.f = Math.min(G.FERT_MAX, r.f + 1); w.setFert(t.x, t.y, r.f, true); } else w.setFert(t.x, t.y, f + 1, false);
+      this.message('撒了一把草木灰，地力 ' + (r ? r.f : f + 1) + '。'); SFX.write(); this.fx.push({ type: 'float', x: t.x, y: t.y, text: '肥 +1', color: G.INK.ash, t: 0, dur: 1 }); return true;
+    }
+    cropLabel(x, y) {   // 提示列：稻苗（自種，約 12 日熟，地力 3，雀啄過一口）／野生的黍秀
+      const w = this.world, ch = w.get(x, y), d = DB[ch], kind = w.cropKind(x, y), r = w.crops.get(U.key(x, y)); if (!d || !d.crop || !kind) return ch;
+      const stage = d.crop === 1 ? '苗' : d.crop === 2 ? '秀' : d.crop === 4 ? '遺穗' : '（熟了）';
+      let s = (r ? '' : '野生的') + kind + stage;
+      if (r && d.crop <= 2) s += '（約 ' + w.cropDaysLeft(r) + ' 日熟' + (r.pk ? '，雀啄過 ' + r.pk + ' 口' : '') + '）';
+      else if (!r && d.crop <= 2) s += '（' + this.termName(G.CROPS[kind].wild[2]) + '前後熟）';
+      else if (r && d.crop === 3) { const left = Math.max(0, Math.ceil(G.CROP_HOLD - (w.time - (r.rt || w.time)) / DAY)); s += '（' + left + ' 日內不收就落穗' + (r.pk ? '，雀啄過 ' + r.pk + ' 口' : '') + '）'; }
+      return s;
+    }
+    reapAt(t, silent) {
+      const w = this.world, p = this.player, ch = w.get(t.x, t.y), d = DB[ch], kind = w.cropKind(t.x, t.y), r = w.crops.get(U.key(t.x, t.y));
+      if (!kind) return;
+      if (d.crop <= 2) {
+        if (this.heldTool() !== '鋤') { if (!silent) this.message(this.cropLabel(t.x, t.y) + '：還沒熟。拿著鋤按 E 可以拔掉。'); return; }
+        const pull = () => { w.endCrop(t.x, t.y, 0); w.set(t.x, t.y, '田'); this.wearTool(); this.message('拔掉了' + kind + ch + '。'); SFX.write(); };
+        if (r && !this.takeOk) { this.askTake(t, ch, () => this.confirmed(pull), '拔掉自己種的' + kind + ch + '？種子不會回來。', ['拔掉？', '拔', '不拔']); return; }
+        pull(); return;
+      }
+      if (p.sta < 1) { if (!silent) this.message('力有未逮，且歇一歇。'); return; }
+      this.action = { type: 'gather', reap: true, x: t.x, y: t.y, ch, t: 0, dur: d.crop === 4 ? 0.6 : 1.2 };
+    }
+    finishReap(a) {
+      const w = this.world, p = this.player, kind = w.cropKind(a.x, a.y), r = w.crops.get(U.key(a.x, a.y)); this.action = null; if (!kind) return;
+      const C = G.CROPS[kind], glean = a.ch === '穗';
+      const n = glean ? 1 : r ? Math.max(1, 2 + (r.f >= 3 ? 1 : 0) + (r.f >= 4 ? 1 : 0) - (r.pk || 0)) : 2, straw = glean ? 0 : 1;
+      w.endCrop(a.x, a.y, r ? C.cost : 0); w.set(a.x, a.y, '田');
+      const at1 = this.giveNear(kind, n), at2 = straw ? this.giveNear('草', straw) : null, at = at1 || at2;
+      p.sta = Math.max(0, p.sta - this.workDrain()); this.stats.gathered++; this.addCourage(1);
+      const fNow = w.fertOf(a.x, a.y);
+      this.message((glean ? '拾了一把遺穗：' : '收了') + '「' + kind + '」×' + n + (straw ? '、草 ×' + straw : '') + (r && r.pk ? '（雀啄去 ' + r.pk + ' 把）' : '') + (r ? (C.cost > 0 ? '。地力 −' + C.cost + '，剩 ' + fNow : C.cost < 0 ? '。菽肥田，地力 +1，現在 ' + fNow : '') : '') + (!r && !glean ? '。野生的收了，這格就是一塊空田' : '') + '。' + (at ? '囊滿了，用小囊包著擱在' + at.where + '。' : ''));
+      this.fx.push({ type: 'float', x: a.x, y: a.y, text: '+' + kind + '×' + n, color: G.INK.gold, t: 0, dur: 1 }); SFX.absorb();
+      if (!p.warned.reap) { p.warned.reap = true; this.toast('收成', '五穀是糧也是種：選中面向田按 F 下種（看節氣），或帶著釜甑在灶上煮、蒸成菜，一頓之內各有一樣小增益（麥力、黍心、稷飽、稻氣、菽暖）。生嚼只有一點飽。'); }
+      if (this.keys.has('KeyE') || this.keys.has('Space')) this.pressGather(true);
+    }
+    cropNews(type, x, y, r) {   // 世界那邊換日時說一聲：凍死的照日數一回、落穗與雀啄只在附近說
+      const p = this.player, near = U.cheb(x, y, p.x, p.y) <= 14;
+      if (type === 'peck') { if (near) this.fx.push({ type: 'float', x, y, text: '雀', color: G.INK.brown, t: 0, dur: 1.4 }); return; }
+      if (type === 'frost') { const d = this.day(); this.frostN = this.frostDay === d ? (this.frostN || 0) + 1 : 1; this.frostDay = d; this.message('霜降了：田裡還沒熟的苗、秀凍死了 ' + this.frostN + ' 格（麥不怕）。'); return; }
+      if (type === 'shed' && near) this.message('「' + r.c + '」熟過了頭，穗落在田裡，只拾得回一把。');
+    }
+    cropEaten(e, x, y) {   // 鹿、野豬、野牛走進田裡啃了苗（v0.9.18）
+      const w = this.world, p = this.player, ch = w.get(x, y), kind = w.cropKind(x, y); if (!kind) return;
+      w.endCrop(x, y, 0); w.set(x, y, '田');
+      if (U.cheb(x, y, p.x, p.y) <= 14 && (this.world.time - (this.grazeSaid || -99)) > 20) { this.grazeSaid = this.world.time; this.message(this.beastName(e) + '把田裡的' + kind + ch + '啃了。圍上籬（開口放一扇扉），獸就進不來。'); }
+    }
     // ---------- 一頓（v0.9.17）：烤過的奇魚，一次只有一頓的小增益，吃了新的換掉舊的 ----------
     mealOn(k) { const m = this.player.meal; return !!m && this.world.time < m.until && (!k || m.k === k); }
     mealK(k) { return this.mealOn(k) ? G.MEAL_CUT : 1; }
 
     // ---------- 垂釣（v0.9.17 使用者定）：撒網只撈淺水的魚，垂釣釣中層與深海的魚 ----------
     heldRod() { const s = this.held(), it = s && ITEMS[s.n]; return it && it.rod ? s : null; }
-    fishLayer(x, y) {   // 這一格是哪一層：deep 深海（淼）、mid 中層（湖、川、離岸兩格以外的海）、shallow 淺水（近岸的海、池、湯、漲潮的灘）；不是水回 ''
+    fishLayer(x, y) {   // 這一格是哪一層：deep 深海（淼、離陸地與沙洲至少十八格，v0.9.18）、mid 中層（湖、川、離岸兩格以外的海與不夠遠的淼）、shallow 淺水（近岸的海、池、湯、漲潮的灘）；不是水回 ''
       const w = this.world, d = DB[w.get(x, y)]; if (!d || d.kind !== 'water') return '';
       const raw = w.raw(x, y);
-      if (raw === '淼') return 'deep';
+      if (raw === '淼') return w.deepSea(x, y) ? 'deep' : 'mid';
       if (raw === '湖' || raw === '川') return 'mid';
       if (raw !== '水') return 'shallow';
       for (let dy = -ROD_SHORE; dy <= ROD_SHORE; dy++) for (let dx = -ROD_SHORE; dx <= ROD_SHORE; dx++) { const r = DB[w.base(x + dx, y + dy)]; if (r && r.kind !== 'water') return 'shallow'; }   // 照原本的岸算：搭在水上的棧不算岸，站在棧頭拋得到離岸的海
@@ -3304,12 +3412,12 @@
       }
       return out;
     }
-    rollFish(x, y, L) { const pool = this.fishPool(x, y, L); let r = U.trueRand() * pool.reduce((a, q) => a + q[1], 0); for (const [f, wgt] of pool) { if (r < wgt) return f; r -= wgt; } return pool.length ? pool[pool.length - 1][0] : null; }
+    rollFish(x, y, L) { if (L === 'deep' && U.trueRand() < DEEP_PLAIN) return PLAIN_FISH; const pool = this.fishPool(x, y, L); let r = U.trueRand() * pool.reduce((a, q) => a + q[1], 0); for (const [f, wgt] of pool) { if (r < wgt) return f; r -= wgt; } return pool.length ? pool[pool.length - 1][0] : null; }   // 深海七成五上鉤的是淺水的魚（v0.9.18 使用者定）
     castLine(s) {
       const p = this.player, it = ITEMS[s.n], t = this.rodTarget();
       if (!t) { this.message('要站在水邊、面向水，浮子才拋得出去（落在面前一兩格的水上）。'); this.fx.push({ type: 'fail', x: p.x + Math.sign(p.fx || 0), y: p.y + Math.sign(p.fy || 0), t: 0, dur: 0.6 }); return; }
-      if (t.L === 'shallow') { this.message('近岸的淺水是撒網的地方；竿要拋到中層（湖、川、離岸兩格以外的海）或深海（淼）。'); this.fx.push({ type: 'fail', x: t.x, y: t.y, t: 0, dur: 0.6 }); return; }
-      if (t.L === 'deep' && it.rod < 2) { this.message('釣竿線短鉤小，深海（淼）的魚咬不住——要「大鉤」（鐵一、竹三、麻六）。'); this.fx.push({ type: 'fail', x: t.x, y: t.y, t: 0, dur: 0.6 }); SFX.fail(); return; }
+      if (t.L === 'shallow') { this.message('近岸的淺水是撒網的地方；竿要拋到中層（湖、川、離岸兩格以外的海）或深海（離陸地、沙洲十八格以外的淼）。'); this.fx.push({ type: 'fail', x: t.x, y: t.y, t: 0, dur: 0.6 }); return; }
+      if (t.L === 'deep' && it.rod < 2) { this.message('釣竿線短鉤小，深海（離陸地、沙洲十八格以外的淼）的魚咬不住——要「大鉤」（鐵一、竹三、麻六）。'); this.fx.push({ type: 'fail', x: t.x, y: t.y, t: 0, dur: 0.6 }); SFX.fail(); return; }
       if (!this.fishPool(t.x, t.y, t.L).length) { this.message('這片水這時候沒什麼魚。湖、川裡多奇魚，海上離岸的地方有大魚，深海要大鉤。'); return; }
       let rod = s;
       if (s.dur === undefined && s.c > 1) {   // 一疊新竿：拆一根出來記耐久（同撒網）
@@ -3351,8 +3459,8 @@
       if (!this.canAdd(fish.n, 1)) { this.message('囊滿了，' + fish.n + '又滑回水裡。先騰一格再釣。'); SFX.fail(); return; }
       this.addItem(fish.n, 1); const broke = this.rodWear(f.rod, 1);
       if (!broke && p.bag.indexOf(f.rod) >= 0) { p.sel = p.bag.indexOf(f.rod); this.barSig = ''; }   // 魚進了囊，手上還是那根竿
-      p.fishLog = p.fishLog || {}; const first = !p.fishLog[fish.n]; p.fishLog[fish.n] = (p.fishLog[fish.n] || 0) + 1;
-      this.addCourage(f.L === 'deep' ? 5 : 3);
+      p.fishLog = p.fishLog || {}; const first = !p.fishLog[fish.n]; if (fish !== PLAIN_FISH) p.fishLog[fish.n] = (p.fishLog[fish.n] || 0) + 1;   // 魚譜只記奇魚與大魚
+      this.addCourage(fish === PLAIN_FISH ? 1 : f.L === 'deep' ? 5 : 3);
       if (p.san < 100) p.san = Math.min(100, U.r4(p.san + this.sanUp(ROD_SAN)));   // 閒遊：釣起一條愜意 +1
       this.fx.push({ type: 'float', x: f.x, y: f.y, text: fish.n + ' +1', color: G.INK.water, t: 0, dur: 1.4 });
       this.message('釣上一' + (fish.n === '大魚' ? '條大魚' : '尾' + fish.n) + '。' + (broke ? '「' + f.rod.n + '」用到頭，斷了。' : ''));
@@ -3362,7 +3470,7 @@
     fishTick(dt) {   // 每幀：等魚、浮子沉、上了鉤的拉扯；人走開、換了手上的東西就收竿；夜裡深海行船偶爾有文鰩魚飛上船
       const p = this.player, f = this.fishing;
       if (!f) {
-        if (p.sailing && this.isNight() && this.world.raw(p.x, p.y) === '淼') {
+        if (p.sailing && this.isNight() && this.world.deepSea(p.x, p.y)) {
           this.flyAcc = (this.flyAcc || 0) + dt;
           while (this.flyAcc >= FLY_GAP) { this.flyAcc -= FLY_GAP; if (U.trueRand() < FLY_P && this.canAdd('文鰩魚', 1)) { this.addItem('文鰩魚', 1); p.fishLog = p.fishLog || {}; p.fishLog['文鰩魚'] = (p.fishLog['文鰩魚'] || 0) + 1; this.fx.push({ type: 'float', x: p.x, y: p.y, text: '文鰩魚 +1', color: G.INK.water, t: 0, dur: 1.4 }); this.message('夜裡一尾文鰩魚飛上船來，落在腳邊（以夜飛）。'); this.buildBag(); } }
         } else this.flyAcc = 0;
@@ -3516,7 +3624,11 @@
       if (f.san) { const g0 = this.sanUp(f.san); p.san = Math.min(100, p.san + g0); parts.push('愜意 +' + this.shown('san', g0)); }
       if (f.poison) { this.poison(f.poison[0], f.poison[1]); parts.push('中毒'); }
       if (f.calm && (p.confuseT > 0 || p.fearT > 0)) { p.confuseT = 0; p.fearT = 0; parts.push('亂、懼都好了'); }   // 烤文鰩魚：食之已狂（v0.9.17）
-      if (f.meal) { const old = this.mealOn() ? p.meal.k : ''; p.meal = { k: f.meal, until: U.r4(this.world.time + G.FISH_MEAL_T * DAY) }; parts.push('這一頓：' + G.MEALS[f.meal].text + (old && old !== f.meal ? '（換掉了' + G.MEALS[old].dish + '那一頓）' : '')); }   // 一次只有一頓（v0.9.17）
+      if (f.meal) { const old = this.mealOn() ? p.meal.k : '', now = this.world.time, he = !!G.MEALS[f.meal].grain && p.sideAt !== undefined && now - p.sideAt <= G.HARMONY_T * DAY;   // 調和（v0.9.18）：一時辰內先吃了肉魚果
+        p.meal = { k: f.meal, until: U.r4(now + G.FISH_MEAL_T * DAY * (he ? G.HARMONY_K : 1)), at: U.r4(now), he: he ? 1 : undefined };
+        parts.push('這一頓：' + G.MEALS[f.meal].text + (old && old !== f.meal ? '（換掉了' + G.MEALS[old].dish + '那一頓）' : '') + (he ? '；配著先前吃的，調和，這一頓長一半' : '')); }   // 一次只有一頓（v0.9.17）
+      if (f.side) { const m = p.meal, now = this.world.time; p.sideAt = U.r4(now);
+        if (this.mealOn() && G.MEALS[m.k].grain && !m.he && now - (m.at || 0) <= G.HARMONY_T * DAY) { m.until = U.r4(m.until + G.FISH_MEAL_T * DAY * (G.HARMONY_K - 1)); m.he = 1; parts.push('飯稻羹魚，調和：' + G.MEALS[m.k].dish + '那一頓長一半'); } }
       SFX.absorb();
       this.message('吃了「' + s.n + '」' + (age >= 1 ? '（最陳的那顆，放了 ' + age + ' 夜）' : '') + '，' + parts.join('，') + '。');
     }
@@ -4213,12 +4325,16 @@
       const hm = (fr) => { const m = Math.round(fr * 1440); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }, sun = this.sunDay();   // v0.9.17 晝夜隨季節
       let h = '<h3>時令</h3><p>' + CAL.longLabel(d0) + '　<span class="dim">第 ' + this.day() + ' 日</span></p><p>今天日出約 ' + hm(sun.dawn) + '、日落約 ' + hm(sun.dusk) + '，晝長 ' + hm(sun.dusk - sun.dawn) + '<span class="dim">（北緯三十二度：夏至最長約 14:06，冬至最短約 9:54，春分秋分各半）</span></p><p class="dim small">一年十二個月、每月三十日；六年一閏，閏在第三年的六月之後。節氣照太陽走，一年 365 日，跟月不同步——立春有時在正月，有時在臘月。'
         + (tm.k >= 18 || tm.k <= 1 ? '這幾節下雨常成雪。' : tm.k >= 2 && tm.k <= 4 ? '這幾節還會倒春寒，偶爾下雪。' : '') + (tm.k > 3 && tm.k < 15 || (tm.k === 3 && tm.hou >= 1) ? '春分二候「雷乃發聲」到秋分「雷始收聲」之間，下雨可能是雷雨。' : '') + '</p>';
+      { const now = this.sowNow(), mine = [...this.world.crops.values()];   // 田事（v0.9.18）
+        h += '<h3>田事</h3><p>' + (now.length ? '這個節氣下得了種：' + now.join('、') + '。' : '這個節氣不下種。') + (mine.length ? '　你種著 ' + mine.length + ' 格。' : '') + (this.mealOn() && G.MEALS[p.meal.k].grain ? '　這一頓：' + G.MEALS[p.meal.k].dish + '（' + G.MEALS[p.meal.k].text + (p.meal.he ? '，調和過' : '') + '）' : '') + '</p><ul class="small">'
+          + Object.keys(G.CROPS).map(k => { const C = G.CROPS[k]; return '<li><b>' + k + '</b>　' + this.termName(C.sow[0]) + '到' + this.termName(C.sow[1]) + '下種，' + (k === '麥' ? '過冬，來年小滿熟' : '約 ' + C.grow + ' 日熟') + '；地力要 ' + C.need + (C.cost < 0 ? '，收了 +1' : '，收一次 −' + C.cost) + (C.water ? '；田邊要有水' : '') + '　<span class="dim">' + G.MEALS[k].dish + '：' + G.MEALS[k].text + '</span></li>'; }).join('')
+          + '</ul><p class="dim small">野生的苗田照節氣長，收了就是一塊空田，不會自己再長。熟了 ' + G.CROP_HOLD + ' 日沒收就落穗；霜降到雨水，沒熟的苗、秀凍死（麥不怕）。地力最多四：空著每十五日回一點（回到三），撒草木灰 +1。雀靠稻草人，鹿、野豬、野牛靠籬與扉。調和：一時辰內先後吃了五穀的菜與肉、魚、果，那一頓長一半（「飯稻羹魚」）。</p>'; }
       { const log = p.fishLog || {}, kinds = G.FISH.filter((f, i, a) => f.text && a.findIndex(q => q.n === f.n) === i);   // 魚譜（v0.9.17）：釣過的寫出處與原文，沒釣過的只寫在哪
         const where = (f) => { const es = G.FISH.filter(q => q.n === f.n); return es.map(e => e.zone ? '青丘之澤的湖' : e.layer === 'deep' ? '深海（要大鉤）' : e.sea ? '離岸兩格外的海' : '湖、川').join('或') + (es.every(e => e.night) ? '，夜裡' : '') + (es.every(e => e.summer) ? '，只在夏天' : ''); };
         h += '<h3>魚譜</h3>' + (this.mealOn() ? '<p>這一頓：' + G.MEALS[p.meal.k].dish + '（' + G.MEALS[p.meal.k].text + '）</p>' : '') + '<ul>';
         for (const f of kinds) h += log[f.n] ? '<li><b>' + f.n + '</b> ×' + log[f.n] + '　' + f.src + '：「' + f.text + '」<span class="dim">烤了：' + G.MEALS[G.ITEMS['烤' + f.n].food.meal].text + '</span></li>' : '<li class="dim">？？　' + where(f) + '</li>';
         if (log['大魚']) h += '<li><b>大魚</b> ×' + log['大魚'] + '<span class="dim">　離岸的海、深海都有；沒有名目，就是大</span></li>';
-        h += '</ul><p class="dim small">撒網只撈淺水的魚；釣竿釣湖、川與離岸兩格以外的海，大鉤釣深海（淼）。生吃只有飽，在灶上烤了吃，一頓之內有一樣小增益；一次只有一頓，吃了新的換掉舊的。</p>'; }
+        h += '</ul><p class="dim small">撒網只撈淺水的魚（深海上也撒得，撈上來的還是淺水魚）；釣竿釣湖、川與離岸兩格以外的海，大鉤釣深海（離陸地、沙洲十八格以外的淼，上鉤的四條裡三條是凡魚）。生吃只有飽，在灶上烤了吃，一頓之內有一樣小增益；一次只有一頓，吃了新的換掉舊的。</p>'; }
       h += '<h3>地方</h3><ul>';
       for (const pl of w.places) {
         const st = p.places[pl.id] || 0;
@@ -4673,9 +4789,11 @@
       else if (ch === '門') s = '門 · <kbd>E</kbd> 問路';
       else if (ch === '櫃') s = '櫃 · <kbd>E</kbd> 開';
       else if (ch === '舟') { const rec = w.shipAt(t.x, t.y); s = (rec ? this.shipText(rec) : '船') + ' · <kbd>E</kbd> 上船' + (hs && ITEMS[hs.n] && ITEMS[hs.n].ward ? ' · <kbd>F</kbd> 首骨放上船頭' : hs && hs.n === '木板' ? ' · <kbd>F</kbd> 補船' : rec && this.landBeside(rec.cells).length ? ' · <kbd>F</kbd> 收回船艙' : ' · 沒靠岸，收不回'); }
+      else if (d.crop) { const r = w.crops.get(U.key(t.x, t.y)); s = this.cropLabel(t.x, t.y) + (d.crop >= 3 ? ' · <kbd>E</kbd> ' + (d.crop === 4 ? '拾遺穗' : '收割') : this.heldTool() === '鋤' ? ' · <kbd>E</kbd> 拔掉' : '') + (r ? ' · 地力 ' + r.f : '') + (hs && hs.n === '灰' ? ' · <kbd>F</kbd> 撒灰' : ''); }   // 五穀（v0.9.18）
+      else if (ch === '田' && hs && ((ITEMS[hs.n] || {}).seed || hs.n === '灰')) { const it = ITEMS[hs.n], why = it.seed ? this.sowWhy(it.seed, t.x, t.y) : ''; s = '田 · 地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + (it.seed ? (why ? ' · <i>' + why + '</i>' : ' · <kbd>F</kbd> 下種「' + it.seed + '」') : ' · <kbd>F</kbd> 撒灰（地力 +1）'); }
       else if (ch === '偶') { const days = w.scareDays(t.x, t.y); s = '稻草人 · 還能守 ' + Math.ceil(days) + ' 天' + (hs && hs.n === '偶' ? ' · <kbd>F</kbd> 續' : '') + ' · <kbd>E</kbd> 拆下（重放重計）'; }
       else {
-        s = '面前：' + (ch === '白' ? '白紙' : '<b>' + ch + '</b>') + (w.isBurning(t.x, t.y) ? ' <i class="fire">燃燒中</i>' : '') + ((ch === '灶' || ch === '鼎') ? (w.stoveLit(t.x, t.y) ? ' <i class="fire">火旺 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>' : ' <i>冷的，先添柴</i>') : '');
+        s = '面前：' + (ch === '白' ? '白紙' : '<b>' + ch + '</b>') + (ch === '田' ? '（地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + '）' : '') + (w.isBurning(t.x, t.y) ? ' <i class="fire">燃燒中</i>' : '') + ((ch === '灶' || ch === '鼎') ? (w.stoveLit(t.x, t.y) ? ' <i class="fire">火旺 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>' : ' <i>冷的，先添柴</i>') : '');
         const tool = this.heldTool();
         if (hs && hs.n === '玻璃瓶' && (d.fresh || ch === '湯')) s += ' · <kbd>E</kbd> 取淡水';
         else if (hs && hs.n === '玻璃瓶' && d.kind === 'water') s += ' · <kbd>E</kbd> 取海水';

@@ -20,11 +20,20 @@
   const DB = {
     '白': { s: 5, walk: 1.0, kind: 'blank', flavor: '未著一墨的紙。' },
     // —— 地面
-    '田': { s: 5, walk: 1.5, kind: 'ground', ink: INK.field, yield: { '土': 1 }, time: 1.0, flavor: '耕過的地，走得快。' },
+    '田': { s: 5, walk: 1.5, kind: 'ground', ink: INK.field, yield: { '土': 1 }, time: 1.0, flavor: '耕過的地，走得快。拿著五穀面向它按 F 下種（看節氣）；墨色越深地力越厚。' },
+    // —— 五穀（v0.9.18）：田裡的苗、秀、熟了的穀（字就是那種穀）、遺穗。種的是什麼記在 world.crops；野生的苗田（底稿是田的一片片）照節氣，見 world.wildGlyph()
+    '苗': { s: 9, walk: 1.5, kind: 'ground', crop: 1, flam: 0.05, ink: '#3f6a2a', flavor: '苗，艸生於田者（《說文》）。還在長，熟了才收得到；拿著鋤面向它按 E 拔掉。' },
+    '秀': { s: 7, walk: 1.0, kind: 'ground', crop: 2, flam: 0.15, ink: '#66752a', flavor: '抽穗了，快熟了。「苗而不秀者有矣夫！秀而不實者有矣夫！」（《論語·子罕》）' },
+    '稻': { s: 15, walk: 1.0, kind: 'ground', crop: 3, flam: 0.3, ink: INK.gold, flavor: '熟了的稻。面向按 E 收割。' },
+    '黍': { s: 12, walk: 1.0, kind: 'ground', crop: 3, flam: 0.3, ink: INK.gold, flavor: '熟了的黍。面向按 E 收割。' },
+    '稷': { s: 15, walk: 1.0, kind: 'ground', crop: 3, flam: 0.3, ink: INK.gold, flavor: '熟了的稷（粟）。面向按 E 收割。' },
+    '麥': { s: 11, walk: 1.0, kind: 'ground', crop: 3, flam: 0.3, ink: INK.gold, flavor: '熟了的麥。「麥秋至」（小滿三候）。面向按 E 收割。' },
+    '菽': { s: 12, walk: 1.0, kind: 'ground', crop: 3, flam: 0.3, ink: INK.gold, flavor: '熟了的菽（豆）。面向按 E 收割。' },
+    '穗': { s: 17, walk: 1.2, kind: 'ground', crop: 4, flam: 0.2, ink: INK.sand, flavor: '落在田裡的穗。「彼有遺秉，此有滯穗」（《詩·小雅·大田》）。面向按 E 拾一把。' },
     '土': { s: 3, walk: 1.0, kind: 'ground', ink: INK.soil, yield: { '土': 1 }, time: 1.0, place: true, flavor: '泥土。二土一草可成磚；用鋤鋤之成田。' },
     '沙': { s: 7, walk: 1.2, kind: 'ground', ink: INK.sand, yield: { '沙': 1 }, time: 0.8, place: true, flavor: '沙。三沙入旺灶，燒成兩個玻璃瓶。' },
     '礫': { s: 20, walk: 1.0, kind: 'ground', ink: INK.rock, yield: { '石子': 2 }, time: 1.0, to: '沙', flavor: '碎石地（礫，音同「力」）。石子是磨刀石，也是火把的火心。' },
-    '灰': { s: 6, walk: 1.0, kind: 'ground', ink: INK.ash, flavor: '火後餘燼，久之化土。' },
+    '灰': { s: 6, walk: 1.0, kind: 'ground', ink: INK.ash, yield: { '灰': 1 }, time: 0.6, to: '土', flavor: '火後餘燼，久之化土。取之得草木灰，撒在田裡地力 +1（v0.9.18）。' },
     '雪': { s: 11, walk: 0.7, kind: 'ground', ink: INK.snow, flavor: '高處積雪，寒。' },
     '路': { s: 13, walk: 1.4, kind: 'ground', ink: INK.sand, flavor: '走的人多了，也便成了路。' },
     '灘': { s: 22, walk: 1.2, kind: 'ground', ink: INK.sand, flavor: '潮退則沙，潮漲則水。' },
@@ -49,7 +58,7 @@
     '棉': { s: 12, walk: 1.0, kind: 'plant', flam: 0.5, ink: INK.cotton, yield: { '棉': 2 }, time: 0.8, to: '草', regrow: 150, place: true, flavor: '野棉花。六團棉、兩塊木，是一張床。' },
     '麻': { s: 11, walk: 1.0, kind: 'plant', flam: 0.5, ink: INK.hemp, yield: { '麻': 2 }, time: 0.8, to: '草', regrow: 150, place: true, flavor: '野麻。麻四棉二織成麻布。' },
     '木': { s: 4, walk: 0.8, kind: 'plant', flam: 0.6, ink: INK.plant, yield: { '木': 1 }, time: 1.4, fast: '斧', regrow: 180, place: true, flavor: '一棵樹。斧伐之快一倍。' },
-    '果': { s: 8, walk: 1.0, kind: 'plant', flam: 0.6, ink: INK.red, yield: { '果': 2 }, time: 0.8, to: '木', regrow: 210, place: true, food: { eat: 20 }, flavor: '野果樹。摘之可食；果在囊裡放過十五夜會醉。' },
+    '果': { s: 8, walk: 1.0, kind: 'plant', flam: 0.6, ink: INK.red, yield: { '果': 2 }, time: 0.8, to: '木', regrow: 210, place: true, food: { eat: 20, side: true }, flavor: '野果樹。摘之可食；果在囊裡放過十五夜會醉。' },
     '竹': { s: 6, walk: 0.7, kind: 'plant', flam: 0.7, ink: INK.plant, yield: { '竹': 2 }, time: 1.2, fast: '斧', regrow: 180, place: true, flavor: '竹。可為筏、可為魚梁。' },
     '林': { s: 8, walk: 0.6, kind: 'plant', flam: 0.7, ink: INK.forest, yield: { '木': 2 }, time: 2.4, fast: '斧', regrow: 180, flavor: '雙木成林。' },
     '森': { s: 12, walk: 0.5, kind: 'plant', flam: 0.8, ink: INK.forest, yield: { '木': 3 }, time: 3.4, fast: '斧', regrow: 240, flavor: '三木成森，虎豹踞其中。' },
@@ -80,6 +89,8 @@
     '網': { s: 14, walk: 0, kind: 'object', ink: INK.water, place: true, onWater: true, net: 1, flavor: '下在水上的小網（v0.5.1 前的舊法）：九十息一條魚、存三條。面向按 E 取魚，空網再按 E 收回，收回就是撒網。' },
     '罟': { s: 10, walk: 0, kind: 'object', ink: INK.water, place: true, onWater: true, net: 2, flavor: '下在水上的中網（舊法）：三十息一條魚、存八條。面向按 E 取魚，空網收回。' },
     '罾': { s: 17, walk: 0, kind: 'object', ink: INK.water, place: true, onWater: true, net: 3, flavor: '下在水上的大網（舊法）：十息一條魚、存二十條。面向按 E 取魚，空網收回。' },
+    '籬': { s: 25, walk: 0, kind: 'object', fence: true, flam: 0.4, ink: INK.brown, yield: { '籬': 1 }, time: 0.8, place: true, flavor: '木枝麻繩紮的籬（v0.9.18）。擋獸、擋人，不擋光也不擋眼；圍起來不算屋子。開口處放一扇扉。野牛撞得壞。' },
+    '扉': { s: 12, walk: 1.0, kind: 'object', gate: true, fence: true, flam: 0.4, ink: INK.brown, yield: { '扉': 1 }, time: 0.8, place: true, flavor: '柴扉，開在籬上：人過得去，獸過不去，不擋光（v0.9.18）。' },
     '偶': { s: 11, walk: 0, kind: 'object', ink: INK.brown, yield: { '偶': 1 }, time: 1.0, place: true, flavor: '稻草人。四十五天內獸不近身：前半十格，後半七格。再放一個可以續到六十天；面向按 E 拆下，重放重計。' },
     '櫃': { s: 18, walk: 0, kind: 'object', ink: INK.brown, yield: { '櫃': 1 }, time: 1.0, place: true, flavor: '四角用石、四邊用木的櫃子。面向它按 E 開，二十四格。' },
     '舟': { s: 6, walk: 0, kind: 'object', ink: INK.brown, place: true, onWater: true, flavor: '停著的船（孤帆一乘二、方舟二乘三）。從船邊走上去或面向它按 E 上船，面向它按 F 收回船艙（船身有一格跟岸共邊才收得回）；船上 WASD 走動，1 左 2 上 3 下 4 右開船，C 修船，深水亦可渡，漲潮時沙洲也過得去。' },
@@ -128,7 +139,7 @@
     '朱雀': { s: 17, kind: 'beast', light: 3, ink: '#c23b22', hp: 9999, name: '朱雀', flavor: '朱雀（v0.8.6），四象之南，棲在丹穴，四十格內才看得見。沒帶朱羽的人走近，牠就飛開，總離人五格以上；帶著朱羽，牠落下來等你。兩格內按 E 求教，牠教你氣順：窒與心的傷害少四分之一；魂環的鳳翎那一段多一顆十字星（那一段要斃了大風才亮）。' },
     '玄武': { s: 13, kind: 'beast', ink: '#1c1a17', hp: 9999, name: '玄武', flavor: '玄武（v0.8.8），四象之北，龜與蛇，伏在玄洲島心，像一塊很久沒動的石頭，四十格內才看得見。不收信物：兩格內按 E 取經，每打一隻大魔王之前取一卷，四次。取經是一場試煉，玄武吐一個墨寫的影子讓你先打一回。' },
   };
-  const VIS = { '草': [0.6, 0.42], '花': [0.62, 0.8], '棉': [0.75, 0.85], '麻': [0.72, 0.85], '沙': [0.58, 0.5], '礫': [0.62, 0.6], '田': [0.78, 0.6], '土': [0.6, 0.5], '灰': [0.6, 0.5], '雪': [0.7, 0.55],
+  const VIS = { '草': [0.6, 0.42], '花': [0.62, 0.8], '棉': [0.75, 0.85], '麻': [0.72, 0.85], '沙': [0.58, 0.5], '礫': [0.62, 0.6], '田': [0.78, 0.6], '苗': [0.68, 0.8], '秀': [0.74, 0.85], '稻': [0.8, 0.92], '黍': [0.8, 0.92], '稷': [0.8, 0.92], '麥': [0.8, 0.92], '菽': [0.8, 0.92], '穗': [0.62, 0.6], '籬': [0.95, 0.95], '扉': [0.88, 0.95], '土': [0.6, 0.5], '灰': [0.6, 0.5], '雪': [0.7, 0.55],
     '水': [0.82, 0.8], '淼': [0.95, 0.9], '石': [0.72, 0.85], '山': [1.12, 1], '木': [0.9, 1], '果': [0.9, 1], '竹': [0.85, 0.95], '林': [1.0, 1], '森': [1.08, 1],
     '火': [0.9, 1], '炎': [1.0, 1], '焱': [1.1, 1], '灶': [0.95, 1], '鼎': [1.0, 1], '磚': [0.95, 1], '碑': [1.05, 1], '亭': [1.05, 1], '包': [0.9, 1], '煤': [1.0, 1], '鐵': [1.0, 1], '網': [1.0, 1], '罟': [1.0, 1], '罾': [1.0, 1], '偶': [1.0, 1], '櫃': [0.95, 1], '舟': [1.0, 1],
     '路': [0.55, 0.45], '墟': [0.88, 0.8], '門': [0.85, 0.9], '井': [0.9, 1],
@@ -157,7 +168,7 @@
     '孤帆': { s: 16, kind: 'build', tile: '舟', ship: '孤帆', span: 2, single: true, flavor: '一葉孤帆，一乘二（往東西開就東西長，往南北開就南北長）。木板八、槳一、帆一。命一百二十，船頭放得下兩個獸首骨。造好放在船艙（右下角，最多帶三艘）。正對著水、面前三乘三都是水就放得下，從船邊走上去或面向按 E 上船，船上 WASD 走、1234 開船、C 開船的介面（修船、放取首骨；最多修四次），可渡深海；面向它再按 F 收回船艙（船身有一格跟岸共邊才收得回）。落了水按 F 放船下水。' },
     '方舟': { s: 14, kind: 'build', tile: '舟', ship: '方舟', span: 5, single: true, flavor: '兩船相並為方舟，二乘三（往東西開就東西長，往南北開就南北長）。木板三十六、槳四、帆三、鐵八、麻布六、鎢鋼二。命四百二十，船快只有孤帆的六成，船頭放得下五個獸首骨。造好放在船艙（右下角，最多帶三艘）。正對著水、面前三乘三都是水才放得下，靠了岸按 F 收得回船艙；船上 C 開船的介面（修船最多三次、放取首骨）。落了水按 F 放船下水。' },
     '肉': { s: 6, kind: 'food', food: { eat: 20, hurt: 8 }, flavor: '生肉。生食傷身，烤之則美。' },
-    '烤魚': { s: 21, kind: 'food', food: { eat: 40 }, flavor: '灶上烤的魚。香。' },
+    '烤魚': { s: 21, kind: 'food', food: { eat: 40, side: true }, flavor: '灶上烤的魚。香。' },
     // 垂釣的魚（v0.9.17 使用者定：撒網只撈淺水的魚，垂釣釣中層與深海的魚；可生吃可烤，烤了各有一頓的小增益，同五穀的做法）
     // 生吃只有飽、不傷身；烤了飽得多、有熱氣、加一頓的增益（MEALS，一次只有一頓，吃了新的換掉舊的，FISH_MEAL_T 日）。出處與原文在 FISH
     '何羅魚': { s: 37, kind: 'food', fish: true, food: { eat: 12 }, flavor: '一首而十身，其音如吠犬（〈北山經〉）。湖、川裡下竿釣得到。生吃飽 +12；烤了解毒，一頓之內毒傷少四分之一。' },
@@ -165,9 +176,9 @@
     '冉遺魚': { s: 32, kind: 'food', fish: true, food: { eat: 10 }, flavor: '魚身蛇首六足，食之使人不眯（〈西山經〉）。湖、川裡釣得到。生吃飽 +10；烤了一頓之內心傷、魄的蝕心都少四分之一。' },
     '赤鱬': { s: 32, kind: 'food', fish: true, food: { eat: 12 }, flavor: '其狀如魚而人面，其音如鴛鴦（〈南山經〉青丘之山）。只在青丘之澤的湖裡。生吃飽 +12；烤了命 +10，一頓之內回命快四分之一。' },
     '鯥': { s: 19, kind: 'food', fish: true, food: { eat: 14 }, flavor: '其狀如牛，陵居，蛇尾有翼，冬死而夏生（〈南山經〉柢山）。只有夏天（立夏到大暑）在湖、川釣得到。生吃飽 +14；烤了一頓之內震少四分之一。' },
-    '文鰩魚': { s: 36, kind: 'food', fish: true, food: { eat: 10 }, flavor: '魚身而鳥翼，以夜飛（〈西山經〉泰器之山）。夜裡離岸的海、深海（淼）上釣得到，夜裡在深海行船偶爾自己飛上船來。生吃飽 +10；烤了亂、懼立刻好，一頓之內亂、懼消得快一倍。' },
-    '陵魚': { s: 22, kind: 'food', fish: true, food: { eat: 18 }, flavor: '人面，手足，魚身，在海中（〈海內北經〉）。深海（淼）上少見。生吃飽 +18；烤了一頓之內落水撐得久四分之一（這一條是本作加的，原文沒說吃了怎樣）。' },
-    '大魚': { s: 14, kind: 'food', fish: true, food: { eat: 25 }, flavor: '深海（淼）上釣起來的大魚，沒有名目，就是大。生吃飽 +25，烤了飽 +70。' },
+    '文鰩魚': { s: 36, kind: 'food', fish: true, food: { eat: 10 }, flavor: '魚身而鳥翼，以夜飛（〈西山經〉泰器之山）。夜裡離岸的海、深海（離陸地、沙洲十八格外的淼）上釣得到，夜裡在深海行船偶爾自己飛上船來。生吃飽 +10；烤了亂、懼立刻好，一頓之內亂、懼消得快一倍。' },
+    '陵魚': { s: 22, kind: 'food', fish: true, food: { eat: 18 }, flavor: '人面，手足，魚身，在海中（〈海內北經〉）。深海（離陸地、沙洲十八格外的淼）上少見。生吃飽 +18；烤了一頓之內落水撐得久四分之一（這一條是本作加的，原文沒說吃了怎樣）。' },
+    '大魚': { s: 14, kind: 'food', fish: true, food: { eat: 25 }, flavor: '深海（離陸地、沙洲十八格外的淼）上釣起來的大魚，沒有名目，就是大。生吃飽 +25，烤了飽 +70。' },
     '烤何羅魚': { s: 47, kind: 'food', food: { eat: 35, cure: true, meal: '何羅' }, flavor: '烤何羅魚。飽 +35，解毒；一頓之內毒傷少四分之一（食之已癰）。' },
     '烤鰼鰼魚': { s: 65, kind: 'food', food: { eat: 30, meal: '鰼鰼' }, flavor: '烤鰼鰼魚。飽 +30；一頓之內灼少四分之一、大漠的白天不掉力（可以禦火，食之不癉）。' },
     '烤冉遺魚': { s: 42, kind: 'food', food: { eat: 30, meal: '冉遺' }, flavor: '烤冉遺魚。飽 +30；一頓之內心傷、魄的蝕心都少四分之一（食之使人不眯，可以禦凶）。' },
@@ -175,10 +186,10 @@
     '烤鯥': { s: 29, kind: 'food', food: { eat: 40, meal: '鯥' }, flavor: '烤鯥。飽 +40；一頓之內震少四分之一（食之無腫疾）。' },
     '烤文鰩魚': { s: 46, kind: 'food', food: { eat: 30, calm: true, meal: '文鰩' }, flavor: '烤文鰩魚，其味酸甘。飽 +30，亂、懼立刻好；一頓之內亂、懼消得快一倍（食之已狂）。' },
     '烤陵魚': { s: 32, kind: 'food', food: { eat: 45, meal: '陵魚' }, flavor: '烤陵魚。飽 +45；一頓之內落水撐得久四分之一。' },
-    '烤大魚': { s: 24, kind: 'food', food: { eat: 70 }, flavor: '烤大魚。飽 +70。' },
-    '烤肉': { s: 16, kind: 'food', food: { eat: 55, heal: 10 }, flavor: '灶上烤的肉。更香，還補一點血（+10）。' },
+    '烤大魚': { s: 24, kind: 'food', food: { eat: 70, side: true }, flavor: '烤大魚。飽 +70。' },
+    '烤肉': { s: 16, kind: 'food', food: { eat: 55, heal: 10, side: true }, flavor: '灶上烤的肉。更香，還補一點血（+10）。' },
     '蛇肉': { s: 17, kind: 'food', food: { eat: 15, hurt: 6 }, flavor: '蛇的屍身。生食傷身，烤之可食。' },
-    '烤蛇': { s: 21, kind: 'food', food: { eat: 30, heal: 8 }, flavor: '烤蛇。補一點血（+8）。' },
+    '烤蛇': { s: 21, kind: 'food', food: { eat: 30, heal: 8, side: true }, flavor: '烤蛇。補一點血（+8）。' },
     '蟾蜍肉': { s: 38, kind: 'food', food: { eat: 5, poison: [2, 5] }, flavor: '無毒蟾蜍的肉。生吃也中毒（每秒二，五秒），烤了加愜意；入鼎煉丹，前三顆成功率 8%、之後 1%。' },
     '毒蟾肉': { s: 38, kind: 'food', food: { eat: 5, poison: [3, 5] }, flavor: '有毒蟾蜍的肉。生吃中毒（每秒三，五秒），烤了加愜意；入鼎煉丹，前三顆成功率 12%、之後 2%。' },
     '丹': { s: 4, kind: 'use', flavor: '鼎裡煉出的丹。選中按 V 服下：前五十顆每顆命上限 +3，之後每顆 +0.5，無上限。' },
@@ -194,8 +205,23 @@
     '鐵甲': { s: 21, kind: 'wear', slot: '甲', red: 0.14, iron: true, flavor: '鐵甲。受傷減一成四；鐵甲鐵盔鐵靴三件齊，毒不侵，但慢四分之一。修補用鐵 1、2、4、8（同一件第幾次）。' },
     '鐵盔': { s: 21, kind: 'wear', slot: '盔', red: 0.07, iron: true, flavor: '鐵盔。受傷減七分。修補用鐵 1、2、4、8（同一件第幾次）。' },
     '鐵靴': { s: 21, kind: 'wear', slot: '靴', red: 0.05, iron: true, flavor: '鐵靴。受傷減五分。修補用鐵 1、2、4、8（同一件第幾次）。' },
-    '釣竿': { s: 20, kind: 'item', rod: 1, rodLife: 40, flavor: '竹竿麻線（v0.9.17）。選中走到水邊，面向水按 F 拋竿，浮子落在前面一兩格的水上；浮子一沉再按 F 收。湖、川與離岸兩格以外的海（中層）釣得到奇魚；近岸的淺水是撒網的地方，竿不拋那裡；深海（淼）要大鉤。耐久四十，釣上一條耗一、線斷耗八，到零竿斷。' },
-    '大鉤': { s: 16, kind: 'item', rod: 2, rodLife: 80, flavor: '鐵鉤粗綸（任公子「為大鉤巨緇」，《莊子·外物》）。深海（淼）上才用得著，中層也釣得。上了鉤要一下一下收（F，每下耗力三），收太急線繃斷、魚跑掉；太久不收魚也會掙脫。耐久八十。' },
+    '釣竿': { s: 20, kind: 'item', rod: 1, rodLife: 40, flavor: '竹竿麻線（v0.9.17）。選中走到水邊，面向水按 F 拋竿，浮子落在前面一兩格的水上；浮子一沉再按 F 收。湖、川與離岸兩格以外的海（中層）釣得到奇魚；近岸的淺水是撒網的地方，竿不拋那裡；深海（離陸地、沙洲十八格外的淼）要大鉤。耐久四十，釣上一條耗一、線斷耗八，到零竿斷。' },
+    // 五穀（v0.9.18）：是糧也是種——選中面向田按 F 下種；生嚼只有一點飽，在灶上用釜甑煮、蒸成菜才有一頓的增益
+    '稻': { s: 15, kind: 'food', seed: '稻', food: { eat: 4 }, flavor: '稻穀。是糧也是種：芒種到大暑下種，田邊一格內要有水。生嚼飽 +4；釜上架甑蒸成稻飯。' },
+    '黍': { s: 12, kind: 'food', seed: '黍', food: { eat: 4 }, flavor: '黍。清明到小暑下種，耐瘦。生嚼飽 +4；釜上架甑蒸成黍糕。' },
+    '稷': { s: 15, kind: 'food', seed: '稷', food: { eat: 4 }, flavor: '稷，就是粟（小米）。穀雨到大暑下種，耐瘦。生嚼飽 +4；在釜裡煮成稷粥。' },
+    '麥': { s: 11, kind: 'food', seed: '麥', food: { eat: 4 }, flavor: '麥。秋分到霜降下種，過冬不死，來年小滿收（麥秋至）。生嚼飽 +4；釜上架甑蒸成麥餅。' },
+    '菽': { s: 12, kind: 'food', seed: '菽', food: { eat: 4 }, flavor: '菽，就是豆。立夏到立秋下種，收了地力 +1。生嚼飽 +4；在釜裡煮成豆羹。' },
+    '灰': { s: 6, kind: 'item', flavor: '草木灰。選中面向田按 F 撒下，地力 +1（最多四）。火燒過的地上取得到（楚越「火耕而水耨」）。' },
+    '釜': { s: 10, kind: 'item', flavor: '鐵釜（v0.9.18）。帶在囊裡，灶的界面就多一欄「釜」：煮稷粥、豆羹、魚羹。' },
+    '甑': { s: 17, kind: 'item', flavor: '甑，底有孔，架在釜上蒸（v0.9.18）。釜甑都帶著，灶上就蒸得了稻飯、黍糕、麥餅。' },
+    '稷粥': { s: 27, kind: 'food', food: { eat: 34, meal: '稷' }, flavor: '稷粥。飽 +34；一頓之內飽掉得慢四分之一。' },
+    '豆羹': { s: 26, kind: 'food', food: { eat: 30, meal: '菽' }, flavor: '豆羹。飽 +30；一頓之內暖掉得慢四分之一。' },
+    '稻飯': { s: 28, kind: 'food', food: { eat: 36, meal: '稻' }, flavor: '稻飯。飽 +36；一頓之內落水撐得久、窒消得快四分之一。' },
+    '黍糕': { s: 28, kind: 'food', food: { eat: 32, meal: '黍' }, flavor: '黍糕。飽 +32；一頓之內心傷少四分之一、懼消得快。' },
+    '麥餅': { s: 26, kind: 'food', food: { eat: 36, meal: '麥' }, flavor: '麥餅（蒸的）。飽 +36；一頓之內採、鑿、出手耗的力少四分之一。' },
+    '魚羹': { s: 30, kind: 'food', food: { eat: 26, side: true }, flavor: '魚羹。飽 +26。配著飯吃：「飯稻羹魚」，一時辰內先後吃了穀的菜與魚肉果，這一頓長一半（調和）。' },
+    '大鉤': { s: 16, kind: 'item', rod: 2, rodLife: 80, flavor: '鐵鉤粗綸（任公子「為大鉤巨緇」，《莊子·外物》）。深海（離陸地、沙洲十八格外的淼）上才用得著，中層也釣得；深海上鉤的四條裡三條是凡魚（v0.9.18）。上了鉤要一下一下收（F，每下耗力三），收太急線繃斷、魚跑掉；太久不收魚也會掙脫。耐久八十。' },
     '漁網': { s: 14, kind: 'build', tile: '網', flavor: '棉二麻二草三織成的小撒網，一乘一。拿著走到水邊，水上浮出淺色的網影；按 F 撒出，網影裡的魚一網打盡。耐久三十：網到 0、1、2、3 條以上各耗 1、2、4、7。四張可編成中網。' },
     '中漁網': { s: 14, kind: 'build', tile: '罟', flavor: '四張小網編成的撒網，二乘二。拿著走到水邊按 F 撒，網影裡的魚一網打盡。耐久九十。四張可編成大網。' },
     '大漁網': { s: 17, kind: 'build', tile: '罾', flavor: '三乘三的大撒網。拿著走到水邊按 F 撒，網影裡的魚一網打盡。耐久二百四十。' },
@@ -218,7 +244,7 @@
     '燭龍焚溟': { s: 58, kind: 'tool', tool: '焚', dmg: 120, dur: 199, flavor: '燭龍銜火，焚盡溟海。火屬而克海水，故為神兵。膽氣卅一重方可造、可揮：面向獸按 E，三格內諸獸同受灼燒，海中之物（蜃、龜）一百二十（照難度再加三到五分），陸上與天上之物減半。隨身的膽氣減益與九閽鳴雷相同，幾件神兵同帶也只算一重。按 L 拿出（手上已是神兵就換另一件）、P 收回。' },
     '九閽鳴雷': { s: 26, kind: 'tool', tool: '鎚', dmg: 120, dur: 199, flavor: '撼地之鎚。膽氣卅一重方可造、可掄：面向獸按 E，三格內諸獸同受一百二十傷（照難度再加三到五分）。隨身則膽氣減得快（簡單四日、一般三日、困難二日一減，下限廿八／廿七／廿六重；困難另慢慢掉力），兩件神兵同帶也只算一重；低於卅一重掄不動。按 L 拿出、P 收回。' },
     '鐵礦': { s: 21, flavor: '鐵礦石。礦二煤一入旺灶，煉成鐵。' },
-    '棗': { s: 12, kind: 'food', food: { eat: 15 }, flavor: '綠洲的椰棗，曬乾了，放多久都不會醉。飽 +15。' },
+    '棗': { s: 12, kind: 'food', food: { eat: 15, side: true }, flavor: '綠洲的椰棗，曬乾了，放多久都不會醉。飽 +15。' },
     '黑曜石': { s: 12, kind: 'item', flavor: '火島上鑿來的黑曜石，碎口鋒利如刀。黑曜石二、木一、麻一，磨成曜刃。' },
     '鎢礦': { s: 21, flavor: '鎢礦石，鑿鐵礦脈時二十五分之一的機會挖到（真隨機）。鎢礦一、鐵礦二、精煤一入旺灶，煉成鎢鋼。' },
     '精煤': { s: 14, flavor: '八塊煤煉成的精煤。煉鎢鋼、鍛鎢鋼具要它；入灶可燒九百息。' },
@@ -264,13 +290,13 @@
   // 製作欄的大類（左側選）：每條配方照 id 歸類，沒列到的進「材料」
   const CRAFT_CATS = ['全部', '居所', '工具', '神兵', '衣甲', '燈火', '漁船', '食藥', '材料'];
   const CAT_OF = {
-    '居所': ['brick', 'door', 'window', 'bed', 'chest', 'stove', 'cauldron', 'scarecrow', 'bridge', 'platform', 'steps'],
+    '居所': ['brick', 'door', 'fence', 'gate', 'window', 'bed', 'chest', 'stove', 'cauldron', 'scarecrow', 'bridge', 'platform', 'steps'],
     '工具': ['grind', 'regrind', 'crush', 'forge', 'forgew', 'obsidian', 'fan', 'sling'],
     '神兵': ['hammer', 'seagod', 'skygod'],
     '衣甲': ['lining', 'pants', 'vest', 'cap', 'shoes', 'ironvest', 'helm', 'ironboots', 'wvest', 'whelm', 'wboots'],
     '燈火': ['torch', 'candle', 'oilbag', 'candle2', 'huoshi', 'lamp', 'hat'],
     '漁船': ['weir', 'net', 'midnet', 'bignet', 'bignet13', 'mendnet', 'rod', 'hook', 'raft', 'plank', 'oar', 'sail', 'ship', 'ark'],
-    '食藥': ['med', 'wine'],
+    '食藥': ['fu', 'zeng', 'med', 'wine'],
   };
   function item(name) { return ITEMS[name] || DB[name] || null; }
   // 灶上：放什麼變什麼（n 一次要幾個，out 得幾個）
@@ -300,14 +326,50 @@
     '赤鱬': { dish: '烤赤鱬', text: '回命快四分之一' },
     '鯥': { dish: '烤鯥', text: '震少四分之一' },
     '文鰩': { dish: '烤文鰩魚', text: '亂、懼消得快一倍' },
-    '陵魚': { dish: '烤陵魚', text: '落水撐得久四分之一' }
+    '陵魚': { dish: '烤陵魚', text: '落水撐得久四分之一' },
+    // 五穀的菜（v0.9.18）：照《素問·金匱真言論》五方之穀配五臟——麥肝（筋、力）、黍心、稷脾（運化、飽）、稻肺（氣：溺、窒）、豆腎（冬藏：暖）
+    '麥': { dish: '麥餅', grain: true, text: '採、鑿、出手耗的力少四分之一' },
+    '黍': { dish: '黍糕', grain: true, text: '心傷少四分之一、懼消得快' },
+    '稷': { dish: '稷粥', grain: true, text: '飽掉得慢四分之一' },
+    '稻': { dish: '稻飯', grain: true, text: '落水撐得久、窒消得快四分之一' },
+    '菽': { dish: '豆羹', grain: true, text: '暖掉得慢四分之一' }
   };
-  const FISH_MEAL_T = 0.25, MEAL_CUT = 0.75;   // 一頓管四分之一日；增益多半是少四分之一
+  const HARMONY_T = 1 / 12, HARMONY_K = 1.5;   // 調和（v0.9.18）：一時辰（十二分之一日）內先後吃了穀的菜與肉魚果（side），這一頓長一半，一頓只算一回
+  // 灶上的釜甑（v0.9.18）：帶著釜，灶的界面多一欄；蒸的還要甑。每樣兩份穀（或魚）加一瓶淡水成兩份，空瓶退回
+  const POT = {
+    '稷粥': { vessel: '釜', verb: '煮', need: { '稷': 2, '淡水瓶': 1 }, k: 2 },
+    '豆羹': { vessel: '釜', verb: '煮', need: { '菽': 2, '淡水瓶': 1 }, k: 2 },
+    '魚羹': { vessel: '釜', verb: '煮', need: { '魚': 2, '淡水瓶': 1 }, k: 2 },
+    '稻飯': { vessel: '甑', verb: '蒸', need: { '稻': 2, '淡水瓶': 1 }, k: 2 },
+    '黍糕': { vessel: '甑', verb: '蒸', need: { '黍': 2, '淡水瓶': 1 }, k: 2 },
+    '麥餅': { vessel: '甑', verb: '蒸', need: { '麥': 2, '淡水瓶': 1 }, k: 2 }
+  };
+  // 五穀怎麼種（v0.9.18）：sow 哪幾個節氣下得了種（照 CAL.term 的序，立春 0）、grow 下種後幾日熟（麥照節氣：過冬、來年小滿熟）、
+  // need 地力至少多少、cost 收一次地力減多少（菽是 −1，收了反而 +1）、water 要不要田邊一格有水；wild 野生苗田一年裡哪個節氣起是苗、秀、熟、遺穗
+  const CROPS = {
+    '麥': { sow: [15, 17], grow: 0, need: 2, cost: 1, wild: [15, 6, 7, 9] },
+    '黍': { sow: [4, 10], grow: 26, need: 1, cost: 1, wild: [4, 10, 13, 15] },
+    '稷': { sow: [5, 11], grow: 28, need: 1, cost: 1, wild: [5, 11, 13, 15] },
+    '稻': { sow: [8, 11], grow: 32, need: 2, cost: 1, water: true, wild: [8, 12, 15, 17] },
+    '菽': { sow: [6, 12], grow: 24, need: 1, cost: -1, wild: [6, 12, 14, 16] }
+  };
+  const CROP_HOLD = 15, CROP_FROST = [17, 2], FERT_MAX = 4, FERT_REST = 3, FERT_FALLOW = 15, FERT_WILD = 3, FERT_HOED = 2, WILD_P = 0.4, WILD_CELL = 6;
+  // 熟了放 CROP_HOLD 日沒收就落成遺穗；霜降到雨水（CROP_FROST）還沒熟的苗、秀凍死（麥不怕）；地力最多 FERT_MAX，空著每 FERT_FALLOW 日回一點、回到 FERT_REST 為止；
+  // 原本就是田的地力 FERT_WILD、鋤出來的 FERT_HOED。野生的苗田：底稿是田的格子，WILD_CELL 見方一片、WILD_P 的機會一片長著同一種穀（稻要近水）
+  function wildCrop(x, y, seed) {
+    const cx = Math.floor(x / WILD_CELL), cy = Math.floor(y / WILD_CELL);
+    if (U.rand2(cx, cy, seed + 97) >= WILD_P) return null;
+    const r = U.rand2(cx, cy, seed + 98);
+    return r < 0.24 ? '麥' : r < 0.42 ? '黍' : r < 0.6 ? '稷' : r < 0.78 ? '菽' : '稻';
+  }
+  const FISH_MEAL_T = 0.25, MEAL_CUT = 0.75;   // 一頓管四分之一日；增益多半是少四分之一（五穀的菜一樣）
 
   // 配方（製作耗力；level 要幾重膽氣）
   const RECIPES = [
     { id: 'brick', out: '磚', n: 2, need: { '土': 2, '草': 1 }, sta: 3, note: '獸不得過，砌一圈留一扇門' },
     { id: 'door', out: '門', n: 1, need: { '木': 3 }, sta: 4, note: '人能過，獸不能' },
+    { id: 'fence', out: '籬', n: 2, need: { '木': 1, '麻': 1 }, sta: 2, note: '圍田：擋獸不擋光，圍起來不算屋子（v0.9.18）' },
+    { id: 'gate', out: '扉', n: 1, need: { '木': 2, '麻': 1 }, sta: 2, note: '開在籬上的柴扉：人過得去，獸過不去' },
     { id: 'window', out: '窗', n: 1, need: { '木': 2, '麻布': 1 }, sta: 3, note: '擋獸不擋光；睡在窗多的屋裡愜意多回' },
     { id: 'bed', out: '床', n: 1, need: { '棉': 6, '木': 2 }, sta: 10, note: '夜裡面向它按 R，一覺到天明' },
     { id: 'chest', out: '櫃', n: 1, need: { '石': 4, '木': 4 }, sta: 6, note: '四角石四邊木，二十四格' },
@@ -319,6 +381,8 @@
     { id: 'oilbag', out: '麻布包', n: 1, need: { '麻布': 2, '麻': 1 }, sta: 2, note: '裝油脂，一包八份；包不會用掉（v0.8.3）' },
     { id: 'lamp', out: '燈', n: 1, need: { '石': 2, '火把': 1 }, sta: 4, note: '放在地上，長明不滅' },
     { id: 'stove', out: '灶', n: 1, need: { '石': 6 }, sta: 6, note: '烤食、燒瓶、蒸餾；添木續火' },
+    { id: 'fu', out: '釜', n: 1, need: { '鐵': 2 }, sta: 4, note: '帶在囊裡，灶上煮粥羹（v0.9.18）' },
+    { id: 'zeng', out: '甑', n: 1, need: { '鐵': 1, '竹': 2 }, sta: 3, note: '架在釜上蒸飯糕餅，要跟釜一起帶著' },
     { id: 'cauldron', out: '鼎', n: 1, need: { '鐵': 3, '石': 4, '鎢鋼': 1, '精煤': 2 }, sta: 12, note: '煉丹用，添柴如灶' },
     { id: 'fan', out: '扇', n: 1, need: { '草': 4, '木': 1 }, sta: 2, note: '一次性，吹散一片霧障' },
     { id: 'obsidian', out: '曜刃', n: 1, need: { '黑曜石': 2, '木': 1, '麻': 1 }, sta: 6, note: '一下六十、耐久二十四；脆，鈍了就碎，磨不回來（v0.7）' },
@@ -357,7 +421,7 @@
     { id: 'bignet', out: '大漁網', n: 1, need: { '中漁網': 4 }, sta: 8, note: '撒網三乘三，耐久 240' },
     { id: 'bignet13', out: '大漁網', n: 1, need: { '漁網': 13 }, sta: 10, note: '十三張小網直接編成大網' },
     { id: 'rod', out: '釣竿', n: 1, need: { '竹': 2, '麻': 2 }, sta: 3, note: '垂釣（v0.9.17）：湖、川與離岸兩格外的海釣奇魚；近岸淺水是撒網的地方' },
-    { id: 'hook', out: '大鉤', n: 1, need: { '鐵': 1, '竹': 3, '麻': 6 }, sta: 6, note: '深海（淼）的魚要大鉤；上了鉤一下一下收，別收太急' },
+    { id: 'hook', out: '大鉤', n: 1, need: { '鐵': 1, '竹': 3, '麻': 6 }, sta: 6, note: '深海（離陸地、沙洲十八格外的淼）的魚要大鉤；上了鉤一下一下收，別收太急' },
     { id: 'mendnet', out: null, need: { '棉': 1, '麻': 1 }, sta: 3, note: '加固手中的漁網，耐久復滿；同一張第一次棉麻各一，再來二、四、八，八為上限', mend: true },
     { id: 'plank', out: '木板', n: 2, need: { '木': 2 }, sta: 2, note: '造船用' },
     { id: 'oar', out: '船槳', n: 1, need: { '木板': 2, '木': 1 }, sta: 4, note: '造船用' },
@@ -1228,5 +1292,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();

@@ -6,9 +6,11 @@
   const CH = 16;                 // 區塊邊長（格）
   const STEP = 0.5;              // 模擬步長（秒）
   let DAY = 300;                 // 一晝夜（秒），潮汐隨之起落；一日從午夜算起（天亮 0.25、天黑 0.75）。v0.6.10 起看難度（簡單 420、一般 360、困難 300），game.js 開島或讀檔時用 World.setDay() 定
+  const DEEP_R = 18;   // 深海離陸地與沙洲至少幾格（v0.9.18 使用者定）
+  const PECK_P = 0.15, PECK_MAX = 2, FENCE_ROOM = 400;   // 五穀（v0.9.18）：秀了、熟了的田沒有稻草人看著，每日 PECK_P 的機會被雀啄一口（收成少一把，最多 PECK_MAX）；籬圍起來 FENCE_ROOM 格以內不生獸
   const morning = (d) => (root.CAL ? root.CAL.dawn(d) : 0.25) + 0.01;   // 大清早：那天日出後一點（v0.9.16 以前固定 0.26；v0.9.17 起日出照節氣）
   // 牆的耐久（v0.6.2，不顯示，只計算）：野牛撞一下扣 1。磚 4，撞到剩一半就成了「墟」；墟（村裡的殘垣也是）2；窗、門 2，剩一半時字變色
-  const WALL_HP = { '磚': 4, '墟': 2, '窗': 2, '門': 2 };          // 開局、讀舊存檔時的時刻：大清早（天亮之後一點點）
+  const WALL_HP = { '磚': 4, '墟': 2, '窗': 2, '門': 2, '籬': 2, '扉': 2 };   // 籬與扉（v0.9.18）兩下就碎          // 開局、讀舊存檔時的時刻：大清早（天亮之後一點點）
   const EX_BASE = 0x4E00, EX_OFF = 8192;   // 走過的地圖存成一串字（v0.9.3，見 packExplored）：字從「一」起，塊的座標加 EX_OFF 免得是負數
   const STOVE_CAP = 999, SHELF_SLOTS = 4;   // 灶與鼎的火最多存 999 息（v0.5.1，原 900）；灶的柴架四格
   const NET_DUR = { 1: 30, 2: 90, 3: 240 };   // 漁網的耐久：小中大各能取幾條魚（v0.4.12），取完就破、不再進魚，棉麻加固回滿
@@ -60,6 +62,11 @@
       this.burn = new Map();     // "x,y" -> { t: 剩餘燃燒秒數, lvl: 火勢 }
       this.timers = new Map();   // "x,y" -> { from: 現在的字, to: 目標字, at: 世界時間 }（灰化土、草木長回來）
       this.scarecrows = new Map(); // "x,y" -> 稻草人失效的世界時間
+      this.wild = new Map();       // 野生的苗田（v0.9.18）："x,y" -> 什麼穀；底稿是田的格子，生成底稿時一起算，不存檔
+      this.crops = new Map();      // 種下的穀（v0.9.18）："x,y" -> { c 什麼穀, t 下種時刻, f 下種時的地力, pk 被雀啄幾口, rt 熟的時刻, shed 落成遺穗 }
+      this.fert = new Map();       // 地力（v0.9.18）："x,y" -> { v 幾點, t 從幾時起空著, b 種著東西 }；沒記的照底稿（原本是田 3、鋤出來的 2）
+      this.cropDay = -1; this.wildDay = -1; this.wildStage = {};
+      this.fenceCache = new Map(); this.fences = new Set(); this.onCrop = null;   // fences：放著籬、扉的格子（沒有就不用漫延）   // onCrop(type, x, y, rec)：遊戲端說一聲（凍死、落穗、雀啄）
       this.ores = new Map();       // "x,y" -> 鑿掉的鐵礦幾時長回來（世界時間）
       this.oreBlocked = () => false;   // 回調：那格上有人或生靈站著，等走開再長（免得把誰封在礦裡）
       this.chests = new Map();   // "x,y" -> 櫃裡的東西
@@ -99,6 +106,7 @@
       this.onWeather = null;     // 回調：雨起（true）／雨停（false）；第二個參數是哪一種（rain／snow／thunder，v0.9.15）
       this.wx = 'rain';          // 這一場是雨、雪還是雷雨（v0.9.15）
       this.dryCache = new Map(); // 哪一格是乾地（v0.9.17，照種子固定，算過就記著）
+      this.deepCache = new Map(); // 哪一格是深海（v0.9.18）
       this.gale = null;          // 狂風：{ until, dir（DIR8 的第幾個）, day（定方向的那一日） }
       this.breezeDay = -1;       // 起和風的那一日
       this.snowP = 1; this.thunderP = 1; this.galeP = GALE_P; this.breezeP = BREEZE_P; this.galeRuinP = GALE_RUIN_P; this.galeScareP = GALE_SCARE_P;   // 測試可以改；snowP／thunderP 是乘在節氣機會上的倍率（v0.9.16），設 0 就不起
@@ -136,6 +144,12 @@
         if (pl.template) pl.template.forEach((row, j) => Array.from(row).forEach((ch, i) => put(pl.x + i, pl.y + j, ch)));
         else for (let j = 0; j < pl.h; j++) for (let i = 0; i < pl.w; i++) put(pl.x + i, pl.y + j, pl.ch);
       }
+      for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {   // 野生的苗田（v0.9.18）：底稿是田的一片片；稻要兩格內有水（只看同一塊底稿裡的）
+        if (c[j * CH + i] !== '田') continue;
+        const kind = G.wildCrop(ox + i, oy + j, this.seed); if (!kind) continue;
+        if (kind === '稻') { let wet = false; for (let b = -2; b <= 2 && !wet; b++) for (let a = -2; a <= 2 && !wet; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < CH && jj < CH && DB[c[jj * CH + ii]].kind === 'water') wet = true; } if (!wet) continue; }
+        this.wild.set(U.key(ox + i, oy + j), kind);
+      }
       this.chunks.set(k, c);
       return c;
     }
@@ -147,20 +161,86 @@
     tideLow() { const t = (this.time % DAY) / DAY; return t > 0.37 && t < 0.67; }   // 白天裡的一段退潮（v0.6.2 一日改從午夜算，跟著挪了 0.25）
     tideName() { return this.tideLow() ? '退潮' : '漲潮'; }
     get(x, y) {
-      const d = this.diff.get(U.key(x, y));
+      const k = U.key(x, y), d = this.diff.get(k);
       const b = d !== undefined ? d : this.base(x, y);
+      if (b === '田' && d === undefined) { const wk = this.wild.get(k); if (wk) return this.wildGlyph(wk); }   // 野生的苗田照節氣（v0.9.18）
       return b === '灘' ? (this.tideLow() ? '沙' : '水') : b;
+    }
+    plain(x, y) { const k = U.key(x, y), d = this.diff.get(k), b = d !== undefined ? d : this.base(x, y); return b === '灘' ? (this.tideLow() ? '沙' : '水') : b; }   // 不算野生苗田的 get（找出生點用，跟 v0.9.17 以前一樣）
+    // ---------- 五穀（v0.9.18） ----------
+    dayIdx() { return Math.floor(this.time / DAY); }
+    termNow() { return root.CAL.term(this.dayIdx()).k; }
+    wildGlyph(kind) {   // 野生的苗田今天長到哪：照 CROPS[kind].wild 的四個節氣（苗、秀、熟、遺穗）輪一年
+      const d = this.dayIdx();
+      if (d !== this.wildDay) { this.wildDay = d; const t = root.CAL.term(d).k; this.wildStage = {}; for (const c in G.CROPS) { const b = G.CROPS[c].wild; let i = 3; for (let n = 0; n < 4; n++) { const a = b[n], z = b[(n + 1) % 4]; if (a <= z ? t >= a && t < z : t >= a || t < z) { i = n; break; } } this.wildStage[c] = ['苗', '秀', c, '穗'][i]; } }
+      return this.wildStage[kind];
+    }
+    cropKind(x, y) { const k = U.key(x, y), r = this.crops.get(k); if (r) return r.c; return this.diff.has(k) || this.base(x, y) !== '田' ? null : this.wild.get(k) || null; }   // base() 先叫：那塊底稿還沒生成時，野生苗田也還沒算
+    isWild(x, y) { const k = U.key(x, y); return !this.diff.has(k) && this.base(x, y) === '田' && this.wild.has(k); }
+    fertOf(x, y) {   // 地力：種著東西照下種時的；空著每 FERT_FALLOW 日回一點、回到 FERT_REST 為止（撒灰撒上去的四點不會掉回三）
+      const k = U.key(x, y), r = this.fert.get(k);
+      if (!r) return this.base(x, y) === '田' ? G.FERT_WILD : G.FERT_HOED;
+      if (r.b || this.crops.has(k)) return r.v;
+      return r.v >= G.FERT_REST ? r.v : Math.min(G.FERT_REST, r.v + Math.max(0, Math.floor((this.time - r.t) / (G.FERT_FALLOW * DAY))));
+    }
+    setFert(x, y, v, busy) { this.fert.set(U.key(x, y), { v: U.clamp(v, 0, G.FERT_MAX), t: U.r4(this.time), b: busy ? 1 : undefined }); }
+    cropStage(r, term) {   // 1 苗、2 秀、3 熟；麥過冬，下種一百日以後、小滿到白露才熟
+      const el = (this.time - r.t) / DAY;
+      if (r.c === '麥') return el >= 100 && term >= 7 && term <= 14 ? 3 : el >= 80 && term >= 6 && term <= 14 ? 2 : 1;
+      const g = G.CROPS[r.c].grow; return el >= g ? 3 : el >= g * 0.55 ? 2 : 1;
+    }
+    cropDaysLeft(r) {   // 還要幾日熟（給提示用；麥是到來年小滿）
+      if (r.c !== '麥') return Math.max(0, Math.ceil(G.CROPS[r.c].grow - (this.time - r.t) / DAY));
+      const d = this.dayIdx(); if (r._dl && r._dl[0] === d) return r._dl[1];
+      const Y = root.CAL.YEAR || 360; let v = 0; for (let n = 0; n < Y * 2; n++) { const t = root.CAL.term(d + n).k; if (d + n - r.t / DAY >= 100 && t >= 7 && t <= 14) { v = n; break; } } r._dl = [d, v]; return v;
+    }
+    plant(x, y, kind) {   // 下種：地力照下種時記住
+      const f = this.fertOf(x, y); this.crops.set(U.key(x, y), { c: kind, t: U.r4(this.time), f, pk: 0 }); this.setFert(x, y, f, true); this.set(x, y, '苗'); return f;
+    }
+    endCrop(x, y, cost) {   // 這一格的穀沒了（收了、凍死、被吃、拔了）：地力減 cost，從現在起算休耕
+      const k = U.key(x, y), r = this.crops.get(k), f = r ? r.f : this.fertOf(x, y);
+      this.crops.delete(k); if (r) this.setFert(x, y, f - (cost || 0), false);
+      return r;
+    }
+    cropTick() {   // 換日（或時間跳過去）時：長、凍、落、雀啄
+      const d = this.dayIdx(); if (d === this.cropDay) return; const days = this.cropDay < 0 ? 1 : Math.max(1, d - this.cropDay); this.cropDay = d;
+      const term = root.CAL.term(d).k, frost = term >= G.CROP_FROST[0] || term < G.CROP_FROST[1];
+      for (const [k, r] of [...this.crops]) {
+        const [x, y] = U.unkey(k), ch = this.get(x, y), cd = DB[ch];
+        if (!cd || !cd.crop) { this.crops.delete(k); continue; }
+        if (r.shed) continue;
+        const st = this.cropStage(r, term);
+        if (st < 3 && frost && r.c !== '麥') { this.endCrop(x, y, 0); this.set(x, y, '田'); if (this.onCrop) this.onCrop('frost', x, y, r); continue; }
+        if (st === 3) { if (r.rt === undefined) r.rt = U.r4(r.c === '麥' ? this.time : Math.min(this.time, r.t + G.CROPS[r.c].grow * DAY)); if (this.time - r.rt >= G.CROP_HOLD * DAY) { r.shed = 1; this.set(x, y, '穗'); if (this.onCrop) this.onCrop('shed', x, y, r); continue; } }
+        if (st >= 2 && !this.scared(x, y)) for (let i = 0; i < days && (r.pk || 0) < PECK_MAX; i++) if (U.trueRand() < PECK_P) { r.pk = (r.pk || 0) + 1; if (this.onCrop) this.onCrop('peck', x, y, r); }
+        const want = st === 1 ? '苗' : st === 2 ? '秀' : r.c; if (ch !== want) this.set(x, y, want);
+      }
+    }
+    // 籬圍起來的一片（v0.9.18）：從這格順著獸走得過的格子漫延（籬、扉、磚門窗都擋），FENCE_ROOM 格以內圍得住、四面至少有一格籬或扉，就不生獸
+    fenced(x, y) {
+      if (!this.fences.size) return false;
+      const k0 = U.key(x, y), hit = this.fenceCache.get(k0); if (hit !== undefined) return hit;
+      let near = false; for (const k of this.fences) { const [fx, fy] = U.unkey(k); if (Math.abs(fx - x) <= 25 && Math.abs(fy - y) <= 25) { near = true; break; } }
+      if (!near) return false;
+      const open = (cx, cy) => { const d = this.info(cx, cy); return d.walk > 0 && !d.gate && d.kind !== 'water'; };
+      if (!open(x, y)) { this.fenceCache.set(k0, false); return false; }
+      const seen = new Set([k0]), q = [[x, y]]; let fence = false, over = false;
+      for (let h = 0; h < q.length && !over; h++) { const [cx, cy] = q[h]; for (const [dx, dy] of N4) { const nx = cx + dx, ny = cy + dy, k = U.key(nx, ny); if (seen.has(k)) continue; if (open(nx, ny)) { seen.add(k); q.push([nx, ny]); if (seen.size > FENCE_ROOM) { over = true; break; } } else if (this.info(nx, ny).fence) fence = true; } }
+      const v = !over && fence; for (const k of seen) this.fenceCache.set(k, v); return v;
     }
     raw(x, y) { const d = this.diff.get(U.key(x, y)); return d !== undefined ? d : this.base(x, y); }
     info(x, y) { return DB[this.get(x, y)]; }
     set(x, y, ch) {
       const k = U.key(x, y), old = this.get(x, y);
       if (this.roomCache.size) this.roomCache.clear();
+      if (this.fenceCache.size) this.fenceCache.clear();
       if (this.houseCache.size) this.houseCache.clear();
       if (this.fogRoomCache.size) this.fogRoomCache.clear();
       this.ver = (this.ver || 0) + 1;   // 地上的字變了：畫面那邊的視線快取看這個數失效（v0.6.4）
       if (old !== ch) this.wallHp.delete(k);   // 換了字，舊的耐久就不算了
-      if (ch === this.base(x, y)) this.diff.delete(k); else this.diff.set(k, ch);
+      if (ch === this.base(x, y) && !this.wild.has(k)) this.diff.delete(k); else this.diff.set(k, ch);   // 野生苗田那格動過就記著（v0.9.18），免得收了又照節氣長回來
+      if (this.crops.size && !(DB[ch] && DB[ch].crop) && this.crops.has(k)) this.crops.delete(k);
+      if (DB[ch] && DB[ch].fence) this.fences.add(k); else if (this.fences.size) this.fences.delete(k);
       if (DB[ch].flam <= 0) this.burn.delete(k);
       if ((old === '灶' || old === '鼎') && ch !== '灶' && ch !== '鼎') this.stoves.delete(k);
       if ((old === '灶' || old === '鼎') && ch !== old) this.shelves.delete(k);   // 柴架跟著灶、鼎（v0.8.15）走（拆下時遊戲端先把它記到囊裡那個灶、鼎上）
@@ -550,6 +630,14 @@
     snowing() { return this.time < this.rainUntil && this.wx === 'snow'; }
     thundering() { return this.time < this.rainUntil && this.wx === 'thunder'; }
     precip() { return this.time < this.rainUntil; }   // 雨雷雪
+    // 深海（v0.9.18 使用者定）：「淼」，而且離陸地與沙洲（灘）至少 DEEP_R 格（照原本的地看，算圓）；算過的格子記著
+    deepSea(x, y) {
+      const k = U.key(x, y); let v = this.deepCache.get(k); if (v !== undefined) return v;
+      if (this.deepCache.size > 40000) this.deepCache.clear();
+      v = this.base(x, y) === '淼';
+      for (let dy = -DEEP_R; dy <= DEEP_R && v; dy++) { const w = Math.floor(Math.sqrt(DEEP_R * DEEP_R - dy * dy)); for (let dx = -w; dx <= w; dx++) { const d = DB[this.base(x + dx, y + dy)]; if (!d || d.kind !== 'water') { v = false; break; } } }
+      this.deepCache.set(k, v); return v;
+    }
     dryAt(x, y) { const k = U.key(x, y); let v = this.dryCache.get(k); if (v === undefined) { if (this.dryCache.size > 20000) this.dryCache.clear(); v = G.dryAt(x, y, this.seed); this.dryCache.set(k, v); } return v; }
     wxAt(x, y) { if (!this.precip()) return ''; if (!this.dryAt(x, y)) return this.wx; return this.wx === 'thunder' ? 'dry' : ''; }   // '' 晴（或乾地上別處在下）、'rain'、'snow'、'thunder'、'dry' 乾雷
     galeOn() { return !!this.gale && this.precip() && this.time < this.gale.until; }
@@ -585,7 +673,7 @@
       for (const [x, y] of this.galeRuins.list) if (this.get(x, y) === '墟' && U.trueRand() < pr) { gone(x, y); if (this.onGale) this.onGale('ruin', x, y); }
       for (const k of [...this.scarecrows.keys()]) { const [x, y] = U.unkey(k); if (this.get(x, y) === '偶' && U.trueRand() < ps) { gone(x, y); this.scarecrows.delete(k); if (this.onGale) this.onGale('scare', x, y); } }
     }
-    passable(x, y) { const d = this.info(x, y); return d.walk > 0 && !d.gate; }   // 門雖能走，算磚
+    passable(x, y) { const d = this.info(x, y); return (d.walk > 0 && !d.gate) || !!d.fence; }   // 門雖能走，算磚；籬與扉（v0.9.18）不算屋子的四面
     // 屋裡：從這格四鄰出發順著能走的格子漫延，不可通行的字與門擋住；ROOM_LIMIT 格內圍得住才算屋裡
     covered(x, y) {
       const seen = new Set(), q = [];
@@ -680,6 +768,7 @@
       if (this.gale && !this.galeOn()) this.gale = null;   // 雨雷雪停了、到了時候，狂風跟著停
       if (this.gale) this.galeTick(px, py);
       if (this.ores.size) this.regrowOres();
+      if (this.dayIdx() !== this.cropDay) this.cropTick();   // 五穀換日長（v0.9.18）
       // —— 霧障：到時的先起；換日擲兩次；放了一日的自己散
       for (let i = this.fogPlan.length - 1; i >= 0; i--) if (this.time >= this.fogPlan[i]) { this.fogPlan.splice(i, 1); this.spawnFog(px, py); }
       const today = Math.floor(this.time / DAY);
@@ -694,7 +783,7 @@
         if (this.time >= f.moveAt) { f.moveAt = this.time + this.fogStep * (0.6 + U.trueRand() * 0.8); this.steerFog(f, px, py); }
         if (this.fogStep < 1e6) this.placeFog(f, f.x, f.y, f.age);   // 每半息照此刻的位置與形狀重算
       }
-      this.roomCache.clear(); this.houseCache.clear();
+      this.roomCache.clear(); this.houseCache.clear(); this.fenceCache.clear();
       // —— 灶裡的柴
       for (const [k, f] of this.stoves) { if (f > 0) this.stoves.set(k, Math.max(0, f - STEP)); }
       // —— 火勢蔓延
@@ -762,7 +851,7 @@
       const good = '草田土沙';
       for (let r = 0; r < 200; r++) {
         for (let i = -r; i <= r; i++) for (const [x, y] of [[i, -r], [i, r], [-r, i], [r, i]]) {
-          if (good.indexOf(this.get(x, y)) >= 0 && this.countAround(x, y, '水淼山') === 0 && !this.placeTiles.has(U.key(x, y))) return { x, y };
+          if (good.indexOf(this.plain(x, y)) >= 0 && this.countAround(x, y, '水淼山') === 0 && !this.placeTiles.has(U.key(x, y))) return { x, y };
         }
       }
       return { x: 0, y: 0 };
@@ -783,7 +872,9 @@
       const ex = this.packExplored();   // v0.9.3：走過的地圖改寫成一串字（見 packExplored），不再寫 explored
       const seen = this.places.filter(p => p.seen).map(p => p.id);
       const wallHp = {}; for (const [k, v] of this.wallHp) wallHp[k] = v;
-      return { seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      const crops = {}; for (const [k, r] of this.crops) crops[k] = [r.c, U.r4(r.t), r.f, r.pk || 0, r.rt === undefined ? -1 : U.r4(r.rt), r.shed ? 1 : 0];   // 五穀（v0.9.18）
+      const fert = {}; for (const [k, r] of this.fert) fert[k] = [r.v, U.r4(r.t), r.b ? 1 : 0];
+      return { crops, fert, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -847,6 +938,10 @@
       this.burn = new Map(Object.entries(s.burn || {}).map(([k, v]) => [k, { t: v[0], lvl: v[1] }]));
       this.timers = new Map(Object.entries(s.timers || {}).map(([k, v]) => [k, { to: v[0], at: sh(v[1]), from: v[2] || '灰' }]));
       this.scarecrows = new Map(Object.entries(s.scarecrows || {}).map(([k, v]) => [k, sh(v)]));
+      this.crops = new Map(Object.entries(s.crops || {}).map(([k, a]) => [k, { c: a[0], t: sh(a[1]) || a[1], f: a[2], pk: a[3] || 0, rt: a[4] >= 0 ? sh(a[4]) || a[4] : undefined, shed: a[5] ? 1 : 0 }]));   // 五穀（v0.9.18）；舊存檔沒有
+      this.fert = new Map(Object.entries(s.fert || {}).map(([k, a]) => [k, { v: a[0], t: sh(a[1]) || a[1], b: a[2] ? 1 : undefined }]));
+      this.cropDay = s.cropDay === undefined ? -1 : s.cropDay; this.wildDay = -1; this.fenceCache = new Map();
+      this.fences = new Set(); for (const [k, v] of this.diff) if (DB[v] && DB[v].fence) this.fences.add(k);
       this.ores = new Map(Object.entries(s.ores || {}).map(([k, v]) => [k, sh(v)]));
       this.chests = new Map(Object.entries(s.chests || {}));
       this.shelves = new Map(Object.entries(s.shelves || {}).map(([k, v]) => [k, v.map(([n, c]) => ({ n, c }))]));
@@ -876,6 +971,7 @@
     return Math.max(...xs) - Math.min(...xs) > Math.max(...ys) - Math.min(...ys) ? 'h' : 'v';
   };
   World.newShip = (kind) => ({ kind: SHIPS[kind] ? kind : '孤帆', hp: (SHIPS[kind] || SHIPS['孤帆']).hp, skulls: [], repairs: 0 });
+  World.DEEP_R = DEEP_R;
   root.World = World;
   root.World.CH = CH;
   Object.defineProperty(root.World, 'DAY', { get: () => DAY, configurable: true });
