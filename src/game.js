@@ -390,9 +390,9 @@
     toggleGaze() {
       if (this.gaze) { this.gaze.dir = -1; return; }
       if (!this.sky) return;
-      const why = this.gazeBlock(); if (why) { if (why !== '…') this.message(why); return; }
+      const why = this.gazeBlock(); this.gazeWhy = why; if (why) { if (why !== '…') this.message(why); return; }
       const p = this.player;
-      this.gaze = { s: 0, dir: 1, az: Math.atan2(p.fx || 0, -(p.fy === undefined ? -1 : p.fy || 0)), alt: GAZE_ALT, zoom: 1, held: new Set(), hp: p.hp, acc: 0, mouse: null, drag: null, infoT: 0 };
+      this.gaze = { s: 0, dir: 1, az: Math.atan2(p.fx || 0, -(p.fy === undefined ? -1 : p.fy || 0)), alt: GAZE_ALT, zoom: 1, held: new Set(), hit: this.hitN || 0, acc: 0, mouse: null, drag: null, infoT: 0 };
       this.stopWalk(); this.keys.clear(); this.action = null;
       document.body.classList.add('gazing'); $('sky').classList.remove('hidden'); $('gazebar').classList.remove('hidden');
       if (!this.gazeIntro) { this.gazeIntro = true; this.toast('觀天', '抬頭看天：WASD 或拖曳轉頭，滾輪遠近，空白鍵換星官、西洋星座或不連線，指著星看名字；T 或 Esc 低頭。白天只看得到太陽；夜裡晴天，星的位置照真的天文——夏夜有銀河、織女牛郎，冬夜有參宿、天狼。看著星空，愜意慢慢回來。挨了打會回過神來。', 12000); }
@@ -416,8 +416,8 @@
         this.gaze = null; document.body.classList.remove('gazing'); $('sky').classList.add('hidden'); $('gazebar').classList.add('hidden'); return;
       }
       if (live && g.dir > 0) {   // 挨了打、落水、打起來、走進屋裡：回過神來低頭
-        const why = p.hp < g.hp - 0.01 ? '挨了一下，回過神來。' : this.gazeBlock(); g.hp = p.hp;
-        if (why) this.gazeEnd(why === '…' ? '' : why);
+        const why = (this.hitN || 0) !== g.hit ? '挨了一下，回過神來。' : this.gazeBlock();
+        if (why) { this.gazeWhy = why; this.gazeEnd(why === '…' ? '' : why); }
       }
       if (live && g.s >= 1) {   // 轉頭
         const az = (g.held.has('KeyD') || g.held.has('ArrowRight') ? 1 : 0) - (g.held.has('KeyA') || g.held.has('ArrowLeft') ? 1 : 0), al = (g.held.has('KeyW') || g.held.has('ArrowUp') ? 1 : 0) - (g.held.has('KeyS') || g.held.has('ArrowDown') ? 1 : 0);
@@ -588,6 +588,7 @@
     hurt(dmg, kind, src) {   // 一切打在人身上、會掉命的傷害都走這裡（v0.8.5）；src = { name, big }，big 是神獸、魔王、共工
       const p = this.player, d = U.r4(dmg * this.kindMult(kind, src && src.noPlat));
       if (d <= 0) return 0;
+      this.hitN = (this.hitN || 0) + 1;   // 挨了幾下（觀天時看這個回過神來；餓、凍掉的命不算，v0.9.16）
       if (this.test) { p.lastHit = { kind, by: src ? src.name : '', big: !!(src && src.big), t: this.world.time }; return d; }   // 測試格：只有特效，命與愜意都不掉（v0.8.10）
       if (kind === '心') { p.san = Math.max(0, p.san - d); return d; }   // 心直接打愜意，不掉命（v0.8.6）
       if (p.trialLockT > 0) return 0;   // 試煉沒過，玄武替你鎖著命（v0.8.10）
