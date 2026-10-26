@@ -3389,6 +3389,9 @@ const result = await page.evaluate(async () => {
     // —— 存檔帶著模式
     setMode('sky'); g.save(); const svF = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.fight;
     ok('v0.9: a save mid-fight keeps 共工\'s mode with his life and place', !!svF && svF.id === '共工' && svF.mode === 'sky' && Math.abs(svF.hp - e.hp) < 0.001 && svF.x === e.x, svF);
+    { const mt0 = e.modeT; e.modeT = 17.5; g.save(); const sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.fight, back = E.gongFresh(sv2.mode);
+      const ghost = g.spawnBoss(Object.assign({}, sv2, { x: undefined, y: undefined })), mt = ghost && ghost.modeT; E.list = E.list.filter(o => o !== ghost); e.modeT = mt0;
+      ok('v0.9.14: the save keeps how long until he changes (17.5 s here) and a reload picks it up — reloading no longer re-rolls 40–60 s', sv2.modeT === 17.5 && mt === 17.5 && back.modeT >= 40, [sv2.modeT, mt, back.modeT]); }
     // —— 認輸：第四顆珠退回小灰點
     g.surrender(); ok('v0.9: beaten by 共工 without his scroll (surrender), the fourth bead falls back to the little grey dot', !p.fight && p.gongLost === 'none' && g.lastBead() === '', [p.gongLost, g.lastBead()]);
     // —— 斃了：朱髮、四百膽氣、立四極；全程困難、一顆十字星都不拿、三隻都無經、沒披玄甲、沒拿立極卷才是「服了？服了！」
