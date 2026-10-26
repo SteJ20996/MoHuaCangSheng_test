@@ -3613,7 +3613,8 @@ const result = await page.evaluate(async () => {
     const dayOf = (name) => { for (let d = 0; d < 365; d++) if (C.term(d).name === name && C.term(d).day === 5) return d; }, cw = roll(dayOf('冬至')), cs = roll(dayOf('夏至'));
     ok('v0.9.16: rain rolled in winter turns to snow (never thunder), in summer to thunder (never snow)', cw.snow > 100 && cw.thunder === 0 && cs.thunder > 50 && cs.snow === 0, [cw, cs]);
     w.onWeather = keepCb; w.rainUntil = 0; w.wx = 'rain'; w.nextRainAt = keepNext;
-    // 觀星
+    // 觀星（這幾項要晴天：整套跑到這裡時，撥過的時間可能正碰上排好的雨，先停雨、最後還原）
+    w.rainUntil = 0; w.nextRainAt = 1e12;
     const sky = g.sky, star = (re) => +Object.keys(sky.names).find(k => re.test(sky.names[k])), altOf = (i, day, frac) => { w.time = day * D + D * frac; const th = sky.ephem(g).th, h = sky.hor(sky.x[i], sky.y[i], sky.z[i], th, [0, 0, 0]); return Math.asin(h[2]) * 180 / Math.PI; };
     const pol = star(/北極星/), vega = star(/Vega/), betel = star(/Betelgeuse/), xzd = dayOf('夏至') + 10, dzd = dayOf('冬至');
     const aPol = [altOf(pol, 40, 0.1), altOf(pol, 200, 0.7)], aVega = altOf(vega, xzd, 0.0), aBet = [altOf(betel, dzd, 22 / 24), altOf(betel, xzd, 22 / 24)];
@@ -3643,7 +3644,7 @@ const result = await page.evaluate(async () => {
     g.toggleGaze(); const blocked = !g.gaze && /頭上有頂/.test(g.msgText);
     ok('v0.9.16: inside a small house you cannot see the sky (頭上有頂)', blocked, g.msgText);
     for (const [k, v] of saved) { const [x, y] = k.split(',').map(Number); w.set(x, y, v); }
-    w.time = keepT; w.rainUntil = keepRain; w.wx = keepWx; p.hp = p.hpMax; p.san = 100; }
+    w.time = keepT; w.rainUntil = keepRain; w.wx = keepWx; w.nextRainAt = keepNext; p.hp = p.hpMax; p.san = 100; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）
