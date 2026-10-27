@@ -21,7 +21,7 @@
   const FISH_RATE = 1.8, EAGLE_RATE = 1.25;   // 魚出現得多八成、鷹多兩成五（v0.6.10 使用者定）：附近的上限與刷新的機會一起放大
   const RILE_CALM = 20, RILE_GIVEUP = 12;   // 被惹的蛛、蟾：二十息後或人走出十二格就消氣（v0.7.3；鷹十二息、野牛三十息另算）
   const STAIRS = '台階', STAIR_SLOW = 1.5, FLIERS = '雀龍鷹魄魚蜃雕朱雀大風';   // 獸也上得了階與台（v0.6.8 使用者定），一步多花一半時間
-  const SMELL = 0.7, RAM_GAP = 1.6, RAMMABLE = '磚門窗墟籬扉';   // v0.9.18 籬與扉也撞得壞
+  const SMELL = 0.7, RAM_GAP = 1.6, RAMMABLE = '磚甓門窗墟籬扉';   // v0.9.18 籬與扉也撞得壞
   const GRAZE_P = 0.05, GRAZERS = '鹿豬牛';   // 五穀（v0.9.18）：鹿、野豬、野牛站在長著苗、秀、熟穀的田裡，每息 GRAZE_P 的機會啃掉那一格
   const SKULL_SCARE = 8;   // v0.8.21 使用者定：船頭有獸首骨，蜃不敢近到八格內
   const MINI_BOSS = '蜃齒雕畢';   // 小魔王：命照難度加（v0.8.10 使用者定，見 game.js 的 bigHp）

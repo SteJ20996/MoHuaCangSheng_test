@@ -93,6 +93,11 @@
     '扉': { s: 12, walk: 1.0, kind: 'object', gate: true, fence: true, flam: 0.4, ink: INK.brown, yield: { '扉': 1 }, time: 0.8, place: true, flavor: '柴扉，開在籬上：人過得去，獸過不去，不擋光（v0.9.18）。' },
     '偶': { s: 11, walk: 0, kind: 'object', ink: INK.brown, yield: { '偶': 1 }, time: 1.0, place: true, flavor: '稻草人。四十五天內獸不近身：前半十格，後半七格。再放一個可以續到六十天；面向按 E 拆下，重放重計。' },
     '櫃': { s: 18, walk: 0, kind: 'object', ink: INK.brown, yield: { '櫃': 1 }, time: 1.0, place: true, flavor: '四角用石、四邊用木的櫃子。面向它按 E 開，二十四格。' },
+    // —— 窯與陶（v0.9.21 使用者定：窯不另生火，借旁邊灶的火）
+    '窯': { s: 15, walk: 0, kind: 'object', ink: INK.red, yield: { '窯': 1 }, time: 1.5, place: true, flavor: '燒陶的窯（v0.9.21）。窯自己不生火，借旁邊灶的火：擺在灶旁一格（八方都算），灶裡有火就燒得成，燒的時候灶火耗得快一倍。面向它按 F 開窯：埴燒成陶釜、陶甑、甕、缸、瓦、陶燈，磚燒成甓。' },
+    '甕': { s: 18, walk: 0, kind: 'object', ink: INK.brown, yield: { '甕': 1 }, time: 1.0, place: true, flavor: '陶甕（v0.9.21），十二格，只裝吃的：穀在甕裡變陳慢一半，果在甕裡不醉。面向它按 E 開。' },
+    '缸': { s: 9, walk: 0, kind: 'object', ink: INK.river, yield: { '缸': 1 }, time: 1.0, place: true, flavor: '陶缸（v0.9.21）。擺在屋外，下雨下雪自己接水，最多六瓶；拿空瓶面向它按 F 舀一瓶淡水。' },
+    '甓': { s: 18, walk: 0, kind: 'object', ink: '#4f5b66', opaque: true, yield: { '甓': 1 }, time: 6.0, fast: '鎬', place: true, flavor: '甓，窯裡燒過的磚，就是青磚（《詩·陳風·防有鵲巢》：「中唐有甓」）。跟磚一樣砌，野牛要多撞一半才撞得壞。' },
     '舟': { s: 6, walk: 0, kind: 'object', ink: INK.brown, place: true, onWater: true, flavor: '停著的船（孤帆一乘二、方舟二乘三）。從船邊走上去或面向它按 E 上船，面向它按 F 收回船艙（船身有一格跟岸共邊才收得回）；船上 WASD 走動，1 左 2 上 3 下 4 右開船，C 修船，深水亦可渡，漲潮時沙洲也過得去。' },
     '碑': { s: 13, walk: 0, kind: 'object', ink: INK.black, flavor: '古碑，刻著活下去的法子。讀之，力氣漸長。' },
     '桑': { s: 10, walk: 0, kind: 'object', ink: '#3a7a52', flavor: '扶桑（v0.8.21 傳送點）：「湯谷上有扶桑，十日所浴。」（《山海經·海外東經》）東邊地界外那一圈的傳送點，一開始就立在那裡，走到三格內就點亮。面向它按 E，寫一個地名就到那裡（符紙一、力十、飽八）。' },
@@ -142,7 +147,7 @@
   };
   const VIS = { '草': [0.6, 0.42], '花': [0.62, 0.8], '棉': [0.75, 0.85], '麻': [0.72, 0.85], '沙': [0.58, 0.5], '礫': [0.62, 0.6], '田': [0.78, 0.6], '苗': [0.68, 0.8], '秀': [0.74, 0.85], '稻': [0.8, 0.92], '黍': [0.8, 0.92], '稷': [0.8, 0.92], '麥': [0.8, 0.92], '菽': [0.8, 0.92], '穗': [0.62, 0.6], '籬': [0.95, 0.95], '扉': [0.88, 0.95], '土': [0.6, 0.5], '灰': [0.6, 0.5], '雪': [0.7, 0.55],
     '水': [0.82, 0.8], '淼': [0.95, 0.9], '石': [0.72, 0.85], '山': [1.12, 1], '木': [0.9, 1], '果': [0.9, 1], '竹': [0.85, 0.95], '林': [1.0, 1], '森': [1.08, 1],
-    '火': [0.9, 1], '炎': [1.0, 1], '焱': [1.1, 1], '灶': [0.95, 1], '鼎': [1.0, 1], '磚': [0.95, 1], '碑': [1.05, 1], '亭': [1.05, 1], '包': [0.9, 1], '煤': [1.0, 1], '鐵': [1.0, 1], '網': [1.0, 1], '罟': [1.0, 1], '罾': [1.0, 1], '偶': [1.0, 1], '櫃': [0.95, 1], '舟': [1.0, 1],
+    '火': [0.9, 1], '炎': [1.0, 1], '焱': [1.1, 1], '灶': [0.95, 1], '鼎': [1.0, 1], '磚': [0.95, 1], '甓': [0.95, 1], '窯': [0.95, 1], '甕': [0.9, 1], '缸': [0.9, 1], '碑': [1.05, 1], '亭': [1.05, 1], '包': [0.9, 1], '煤': [1.0, 1], '鐵': [1.0, 1], '網': [1.0, 1], '罟': [1.0, 1], '罾': [1.0, 1], '偶': [1.0, 1], '櫃': [0.95, 1], '舟': [1.0, 1],
     '路': [0.55, 0.45], '墟': [0.88, 0.8], '門': [0.85, 0.9], '井': [0.9, 1],
     '漠': [0.6, 0.5], '丘': [0.78, 0.7], '池': [0.82, 0.8], '棗': [0.9, 1], '熔': [1.0, 1], '岩': [0.74, 0.85], '曜': [1.0, 1], '川': [0.85, 0.8], '湖': [0.85, 0.8], '湯': [0.85, 0.9], '窟': [0.82, 0.75] };
   for (const ch in DB) {
@@ -216,6 +221,10 @@
     '灰': { s: 6, kind: 'item', flavor: '草木灰。選中面向田按 F 撒下，地力 +1（最多四）。火燒過的地上取得到（楚越「火耕而水耨」）。' },
     '釜': { s: 10, kind: 'item', flavor: '鐵釜（v0.9.18）。帶在囊裡，灶的界面就多一欄「釜」：煮稷粥、豆羹、魚羹。' },
     '甑': { s: 17, kind: 'item', flavor: '甑，底有孔，架在釜上蒸（v0.9.18）。釜甑都帶著，灶上就蒸得了稻飯、黍糕、麥餅。' },
+    '埴': { s: 11, kind: 'item', flavor: '埴，黏土（v0.9.21）。拿鋤在淡水（川、湖、池、泉）邊兩格內鋤土、鋤草，三成的機會帶出一塊；在沼裡鋤，五成。「埏埴以為器，當其無，有器之用。」（《老子》第十一章）在窯裡燒成陶。' },
+    '陶釜': { s: 21, kind: 'item', dur: 30, flavor: '陶釜（v0.9.21）。跟鐵釜一樣煮粥羹；用一次少一點，三十次就碎了。帶著鐵釜時先用鐵的。' },
+    '陶甑': { s: 28, kind: 'item', dur: 30, flavor: '陶甑（v0.9.21）。架在釜上蒸飯糕餅；用一次少一點，三十次就碎了。帶著鐵甑時先用鐵的。' },
+    '瓦': { s: 5, kind: 'item', flavor: '瓦（v0.9.21）。選中瓦、面向磚或甓按 F，蓋成瓦簷：簷下一格的燈雨淋不壞、冰雹砸不著，人站在簷下也不挨冰雹；蓋了瓦的磚，狂風與大風吹不垮。拆磚時瓦退回。' },
     '稷粥': { s: 27, kind: 'food', food: { eat: 34, meal: '稷' }, flavor: '稷粥。飽 +34；一頓之內飽掉得慢四分之一。' },
     '豆羹': { s: 26, kind: 'food', food: { eat: 30, meal: '菽' }, flavor: '豆羹。飽 +30；一頓之內暖掉得慢四分之一。' },
     '豉': { s: 11, kind: 'food', food: { eat: 8, side: true }, flavor: '豆豉：菽煮過、拌了鹽封著發的。飽 +8。不算一頓，配著五穀的菜吃算調和。《釋名·釋飲食》：「豉，嗜也。五味調和，須之而成，乃可甘嗜也。」' },
@@ -293,7 +302,7 @@
   // 製作欄的大類（左側選）：每條配方照 id 歸類，沒列到的進「材料」
   const CRAFT_CATS = ['全部', '居所', '工具', '神兵', '衣甲', '燈火', '漁船', '食藥', '材料'];
   const CAT_OF = {
-    '居所': ['brick', 'door', 'fence', 'gate', 'window', 'bed', 'chest', 'stove', 'cauldron', 'scarecrow', 'bridge', 'platform', 'steps'],
+    '居所': ['brick', 'kiln', 'door', 'fence', 'gate', 'window', 'bed', 'chest', 'stove', 'cauldron', 'scarecrow', 'bridge', 'platform', 'steps'],
     '工具': ['grind', 'regrind', 'crush', 'forge', 'forgew', 'obsidian', 'fan', 'sling'],
     '神兵': ['hammer', 'seagod', 'skygod'],
     '衣甲': ['lining', 'pants', 'vest', 'cap', 'shoes', 'ironvest', 'helm', 'ironboots', 'wvest', 'whelm', 'wboots'],
@@ -339,6 +348,16 @@
   };
   const HARMONY_T = 1 / 12, HARMONY_K = 1.5;   // 調和（v0.9.18）：一時辰（十二分之一日）內先後吃了穀的菜與肉魚果（side），這一頓長一半，一頓只算一回
   // 灶上的釜甑（v0.9.18）：帶著釜，灶的界面多一欄；蒸的還要甑。每樣兩份穀（或魚）加一瓶淡水成兩份，空瓶退回；豉用海水、黍酒三份黍一瓶淡水成一瓶（v0.9.19）
+  // 窯裡燒的（v0.9.21）：need 料、k 出幾個、t 燒幾個 KILN_T（四分之一日）；窯一次燒一窯
+  const KILN = {
+    '陶釜': { need: { '埴': 2 }, k: 1, t: 1, note: '煮粥羹，用三十次' },
+    '陶甑': { need: { '埴': 2 }, k: 1, t: 1, note: '架在釜上蒸，用三十次' },
+    '甕': { need: { '埴': 4 }, k: 1, t: 2, note: '十二格，只裝吃的；穀變陳慢一半、果不醉' },
+    '缸': { need: { '埴': 6 }, k: 1, t: 2, note: '屋外接雨雪，存六瓶淡水' },
+    '瓦': { need: { '埴': 1 }, k: 4, t: 1, note: '蓋在磚、甓上成瓦簷' },
+    '燈': { need: { '埴': 1, '油脂': 1 }, k: 2, t: 1, label: '陶燈', note: '陶的油燈，一窯兩盞（跟石燈一樣）' },
+    '甓': { need: { '磚': 2 }, k: 2, t: 1, note: '燒過的磚（青磚），耐撞一倍半' }
+  };
   const POT = {
     '稷粥': { vessel: '釜', verb: '煮', need: { '稷': 2, '淡水瓶': 1 }, k: 2 },
     '豆羹': { vessel: '釜', verb: '煮', need: { '菽': 2, '淡水瓶': 1 }, k: 2 },
@@ -397,6 +416,7 @@
     { id: 'window', out: '窗', n: 1, need: { '木': 2, '麻布': 1 }, sta: 3, note: '擋獸不擋光；睡在窗多的屋裡愜意多回' },
     { id: 'bed', out: '床', n: 1, need: { '棉': 6, '木': 2 }, sta: 10, note: '夜裡面向它按 R，一覺到天明' },
     { id: 'chest', out: '櫃', n: 1, need: { '石': 4, '木': 4 }, sta: 6, note: '四角石四邊木，二十四格' },
+    { id: 'kiln', out: '窯', n: 1, need: { '石': 8, '土': 4 }, sta: 8, note: '擺在灶旁，借灶火燒陶（v0.9.21）' },
     { id: 'torch', out: '火把', n: 4, need: { '石子': 1, '草': 3, '木': 2 }, sta: 2, note: '石子一草三木二成四根；拿在手上才亮' },
     { id: 'candle', out: '蠟燭', n: 2, need: { '棉': 1, '肉': 1 }, sta: 2, note: '拿在手上才亮，照兩格' },
     { id: 'candle2', out: '蠟燭', n: 3, need: { '棉': 1, '油脂': 1 }, sta: 2, note: '油脂做的，一份油脂三根（從麻布包裡取）' },
@@ -1309,12 +1329,12 @@
   function biomeName(ch) {
     return ({ '淼': '深水', '水': '淺水', '沙': '沙地', '礫': '碎石地', '石': '石灘', '山': '群山', '雪': '雪原',
       '草': '草原', '花': '花野', '棉': '棉田', '麻': '麻田', '木': '疏林', '果': '果林', '林': '林地', '森': '深林', '竹': '竹林', '田': '田野',
-      '土': '荒土', '灰': '焦土', '白': '白紙', '火': '火場', '炎': '火場', '焱': '火場', '灶': '灶邊', '鼎': '鼎邊', '磚': '磚邊', '床': '床邊', '櫃': '櫃邊', '偶': '稻草人旁',
+      '土': '荒土', '灰': '焦土', '白': '白紙', '火': '火場', '炎': '火場', '焱': '火場', '灶': '灶邊', '鼎': '鼎邊', '磚': '磚邊', '甓': '磚邊', '窯': '窯邊', '甕': '甕邊', '缸': '缸邊', '床': '床邊', '櫃': '櫃邊', '偶': '稻草人旁',
       '燈': '燈下', '棧': '棧上', '漁': '魚梁', '舟': '船邊', '包': '荷包', '煤': '煤層', '鐵': '鐵礦脈', '網': '網邊', '罟': '網邊', '罾': '網邊', '碑': '古碑', '亭': '惜字亭', '囊': '囊', '路': '小路', '塔': '塔下', '寺': '寺中', '船': '船邊',
       '泉': '泉邊', '墓': '墓前', '洞': '洞口', '井': '井邊', '墟': '村中', '門': '門口',
       '漠': '大漠', '丘': '沙丘', '池': '綠洲', '棗': '綠洲', '熔': '熔岩邊', '岩': '岩地', '曜': '黑曜石脈', '川': '河邊', '湖': '湖畔', '湯': '溫泉', '窟': '洞窟' })[ch] || ch;
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { KILN, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();

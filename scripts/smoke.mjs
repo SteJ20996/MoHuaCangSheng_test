@@ -4048,6 +4048,72 @@ const result = await page.evaluate(async () => {
       g.indoors = keepIn; w.lightNear = keepLight;
       ok('v0.9.21: a winter night (立冬 to 立春) indoors by a lamp counts as 晴耕雨讀, once a night; not by day, not on a summer night', r1 && s1 > 50 && !r2 && r3 && !day && !summer, { r1, s1, r2, r3, day, summer }); }
     w.time = keepT; g.evC = null; p.visits = keepV; p.x = keepX; p.y = keepY; p.san = keepSan; g.ents.list = keepList; U.trueRand = keepNow; }
+  // ============ v0.9.21 窯借灶火、埴與陶：陶釜陶甑、甕、缸、瓦簷、甓 ============
+  { const D = XIEYI.DAY, keepT = w.time, keepBag = p.bag, keepSel = p.sel, keepNow = U.trueRand, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, touched = new Set();
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.add(k + '|' + (w.diff.has(k) ? w.diff.get(k) : '\u0000')); w.set(x, y, ch); };
+    const face = (dx, dy) => { p.fx = dx; p.fy = dy; };
+    const ox = p.x, oy = p.y + 4;   // 在人下面四格開一塊地
+    for (let y = oy - 1; y <= oy + 4; y++) for (let x = ox - 3; x <= ox + 6; x++) put(x, y, '土');
+    const rc = G.RECIPES.find(r => r.out === '窯');
+    ok('v0.9.21: the 窯 is a 居所 recipe (石八土四) and the pottery is in the tables (埴、陶釜、陶甑、甕、缸、瓦、甓)', rc && rc.need['石'] === 8 && rc.need['土'] === 4 && rc.cat === '居所' && ['埴', '陶釜', '陶甑', '瓦'].every(n => G.item(n)) && ['窯', '甕', '缸', '甓'].every(n => G.DB[n] && G.DB[n].place) && Object.keys(G.KILN).length === 7, rc);
+    // 埴：淡水邊鋤土三成、沼裡鋤五成
+    { p.x = ox; p.y = oy + 2; put(ox + 2, oy + 2, '湖'); put(ox + 1, oy + 2, '土'); face(1, 0); p.bag = []; p.sel = 0; p.tools = [{ n: '石鋤', c: 1, dur: 40 }]; p.tool = 0; p.sta = 100; g.barSig = '';
+      U.trueRand = () => 0; g.action = null; g.pressGather(); if (g.action) { g.action.t = g.action.dur; g.updateAction && g.updateAction(1); } const clay1 = g.count('埴'), field = w.get(ox + 1, oy + 2) === '田';
+      put(ox + 2, oy + 2, '土'); put(ox + 1, oy + 2, '土'); p.bag = []; g.action = null; g.pressGather(); const clayDry = g.count('埴');
+      put(ox + 1, oy + 2, '沼'); p.bag = []; g.action = null; g.pressGather(); const clayBog = g.count('埴'), stillBog = w.get(ox + 1, oy + 2) === '沼';
+      U.trueRand = keepNow; put(ox + 1, oy + 2, '土');
+      ok('v0.9.21: hoeing soil within two tiles of fresh water turns up 埴 (thirty percent); away from water none; hoeing a 沼 gives 埴 (fifty percent) and leaves the bog', clay1 === 1 && field && clayDry === 0 && clayBog === 1 && stillBog, { clay1, field, clayDry, clayBog, stillBog }); }
+    // 窯：借旁邊灶的火
+    { const kx = ox + 2, ky = oy, sx = ox + 3, sy = oy; put(kx, ky, '窯'); put(sx, sy, '灶'); w.stoves.set(sx + ',' + sy, 0); p.x = kx - 1; p.y = ky; face(1, 0);
+      p.bag = [{ n: '埴', c: 4 }]; g.barSig = ''; g.pressPlace(); const opened = !!g.kilnAt && !document.getElementById('kiln').classList.contains('hidden') && /冷著/.test(document.getElementById('kiln-fire').textContent);
+      const halted = g.panelOpen(); const btns = document.querySelectorAll('#kiln-make button').length;
+      g.kilnStart('陶釜'); const rec = w.kilns.get(kx + ',' + ky), used = g.count('埴') === 2;
+      const secs = rec ? rec.left : 0; for (let i = 0; i < 20; i++) w.step(p.x, p.y); const coldLeft = rec.left;
+      w.addFuel(sx, sy, 500); const f0 = w.stoveFuel(sx, sy); for (let i = 0; i < 20; i++) w.step(p.x, p.y); const f1 = w.stoveFuel(sx, sy), burned = U.r4(f0 - f1), progress = U.r4(coldLeft - rec.left);
+      g.closeKiln(); g.messages = []; let n = 0; while (!rec.done && n++ < 2000) w.step(p.x, p.y); const done = rec.done === 1;
+      g.openKiln({ x: kx, y: ky }); const takeBtn = !!document.getElementById('kiln-take'); g.kilnTake(); const got = g.count('陶釜') === 1 && !w.kilns.has(kx + ',' + ky); g.closeKiln();
+      ok('v0.9.21: F on a 窯 opens its panel (the game stops); with the 灶 beside it cold nothing fires; once the 灶 burns the batch fires and that 灶 burns twice as fast; when done, 取出 gives the pots', opened && halted && btns === 7 && used && secs > 0 && coldLeft === secs && progress > 0 && Math.abs(burned - 2 * progress) < 1e-6 && done && takeBtn && got, { opened, halted, btns, secs, coldLeft, progress, burned, done, takeBtn, got });
+      // 拆窯：還沒燒好退料
+      g.openKiln({ x: kx, y: ky }); g.kilnStart('陶甑'); g.closeKiln(); const before = g.count('埴'); g.takeOk = true; g.action = { type: 'gather', x: kx, y: ky, ch: '窯', t: 0, dur: 0.1 }; g.finishGather(g.action); g.takeOk = false;
+      ok('v0.9.21: taking down a 窯 mid-firing breaks up the unfired pot and gives the clay back', g.count('埴') === before + 2 && g.count('窯') === 1 && !w.kilns.size, { before, after: g.count('埴') });
+      put(sx, sy, '土'); }
+    // 陶釜陶甑：灶上煮，用一次少一點，到頭碎了
+    { const sx = ox + 3, sy = oy; put(sx, sy, '灶'); w.addFuel(sx, sy, 300); p.x = sx - 1; p.y = sy; face(1, 0);
+      p.bag = [{ n: '陶釜', c: 1, dur: 2 }, { n: '陶甑', c: 1, dur: 30 }, { n: '稷', c: 4, ds: [g.day() - 60, g.day() - 60, g.day() - 60, g.day() - 60] }, { n: '淡水瓶', c: 2 }]; g.barSig = ''; g.openStove({ x: sx, y: sy });
+      const potShown = /釜甑/.test(document.getElementById('stove-cook').textContent); g.stovePot('稷粥'); const d1 = (p.bag.find(s => s.n === '陶釜') || {}).dur;
+      g.stovePot('稷粥'); const broke = !p.bag.some(s => s.n === '陶釜') && g.count('稷粥') === 4; g.closeStove();
+      ok('v0.9.21: clay pots cook in the 灶 like iron ones; each use wears a point; at zero the 陶釜 cracks', potShown && d1 === 1 && broke, { potShown, d1, broke });
+      put(sx, sy, '土'); }
+    // 甕：只裝吃的；果不醉、穀變陳慢一半
+    { const jx = ox, jy = oy + 1; put(jx, jy, '甕'); w.chests.set(jx + ',' + jy, []); p.x = jx - 1; p.y = jy; face(1, 0); const today = g.day();
+      p.bag = [{ n: '果', c: 2, ds: [today, today] }, { n: '黍', c: 2, ds: [today, today] }, { n: '石', c: 3 }]; g.barSig = ''; g.openChest({ x: jx, y: jy });
+      const title = document.getElementById('chest-title').textContent, cells = document.querySelectorAll('#chest-grid .slot').length;
+      const iStone = p.bag.findIndex(s => s.n === '石'); g.moveStack('bag', iStone); const stoneKept = g.count('石') === 3;
+      g.moveStack('bag', p.bag.findIndex(s => s.n === '果')); g.moveStack('bag', p.bag.findIndex(s => s.n === '黍')); const box = w.chests.get(jx + ',' + jy);
+      g.jarAge(10); const fr = box.find(s => s.n === '果'), gr = box.find(s => s.n === '黍');
+      ok('v0.9.21: a 甕 holds twelve stacks of food only; ten days in it the fruit has not aged at all and the grain only five days', title === '甕' && cells === 12 && stoneKept && fr && fr.ds[0] === today + 10 && gr && gr.ds[0] === today + 5, { title, cells, stoneKept, fr: fr && fr.ds, gr: gr && gr.ds });
+      g.closeChest(); }
+    // 缸：屋外下雨接水；空瓶舀
+    { const cx = ox + 5, cy = oy + 3; put(cx, cy, '缸'); w.jars.set(cx + ',' + cy, 0); w.rainUntil = w.time + D; w.wx = 'rain'; const keepDry = w.dryAt; w.dryAt = () => false; const keepCov = w.covered; w.covered = () => false;
+      for (let i = 0; i < Math.ceil(D / 16 / 0.5) + 2; i++) w.step(p.x, p.y); const water = w.jarWater(cx, cy);
+      p.x = cx - 1; p.y = cy; face(1, 0); p.bag = [{ n: '玻璃瓶', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const filled = g.count('淡水瓶') === 1 && w.jarWater(cx, cy) === water - 1;
+      w.rainUntil = 0; w.dryAt = keepDry; w.covered = keepCov;
+      ok('v0.9.21: a 缸 outdoors collects rain (a bottle per sixteenth of a day); an empty bottle scoops a 淡水瓶 out', water >= 1 && filled, { water, filled }); }
+    // 瓦簷：簷下的燈不壞；拆磚瓦退回；大風吹不垮
+    { const bx = ox + 5, by = oy, lx = ox + 5, ly = oy + 1, l2x = ox - 2, l2y = oy + 3; put(bx, by, '磚'); put(lx, ly, '燈'); put(l2x, l2y, '燈'); p.x = bx - 1; p.y = by; face(1, 0);
+      p.bag = [{ n: '瓦', c: 2 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const eave = w.eaves.has(bx + ',' + by) && g.count('瓦') === 1;
+      const keepDry = w.dryAt, keepCov = w.covered; w.dryAt = () => false; w.covered = () => false; U.trueRand = () => 0; w.rainLampP = 1; w.rainLamps(); U.trueRand = keepNow; w.dryAt = keepDry; w.covered = keepCov; w.rainLampP = g.diff.lampP;
+      const keptLamp = w.get(lx, ly) === '燈', lostLamp = w.get(l2x, l2y) !== '燈';
+      const ram = g.ents.rammable(bx, by);
+      g.takeOk = true; g.action = { type: 'gather', x: bx, y: by, ch: '磚', t: 0, dur: 0.1 }; g.finishGather(g.action); g.takeOk = false; const back = g.count('瓦') === 2 && !w.eaves.has(bx + ',' + by);
+      ok('v0.9.21: 瓦 laid on a 磚 makes an eave — the lamp under it survives rain that ruins one in the open; taking the 磚 down gives the 瓦 back', eave && keptLamp && lostLamp && ram && back, { eave, keptLamp, lostLamp, back }); }
+    // 甓：耐撞一倍半，算屋子的四面
+    { const ex = ox + 4, ey = oy + 2; put(ex, ey, '甓'); const hits = []; for (let i = 0; i < 6; i++) { const r = w.hitWall(ex, ey); hits.push(r); if (r === 'broken' || w.get(ex, ey) !== '甓') break; }
+      const ruinedAt = hits.indexOf('ruined') + 1;
+      ok('v0.9.21: 甓 (fired brick, 青磚) takes three rams before it crumbles to 墟 (a 磚 takes two) and counts as a wall for rooms and rams', ruinedAt === 3 && g.ents.rammable(ex, ey) && G.DB['甓'].opaque, { hits }); }
+    // 收拾
+    for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
+    w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）

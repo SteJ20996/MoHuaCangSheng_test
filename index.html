@@ -221,8 +221,8 @@
 
 <div id="chest" class="overlay hidden">
   <div class="panel chestpanel">
-    <div class="maphead"><h2>櫃</h2><span class="dim">點一下就搬過去 · <kbd>E</kbd>/<kbd>Esc</kbd> 合上</span></div>
-    <h3>櫃裡</h3><div id="chest-grid" class="grid"></div>
+    <div class="maphead"><h2 id="chest-title">櫃</h2><span class="dim">點一下就搬過去 · <kbd>E</kbd>/<kbd>Esc</kbd> 合上</span></div>
+    <h3 id="chest-in">櫃裡</h3><div id="chest-grid" class="grid"></div>
     <h3>囊裡</h3><div id="chest-bag" class="grid"></div>
     <button id="chest-close">合上</button> <button id="chest-take" class="ghost">拆下（連東西一起）</button>
   </div>
@@ -236,6 +236,16 @@
     <h3>添柴 <small class="dim">點一下燒一個；「存」整疊擺上柴架</small></h3><div id="stove-fuel" class="stoverow"></div>
     <h3>烤、燒、煉、熔</h3><div id="stove-cook" class="stoverow"></div>
     <button id="stove-close">離開</button>
+  </div>
+</div>
+
+<div id="kiln" class="overlay hidden">
+  <div class="panel stovepanel">
+    <div class="maphead"><h2>窯</h2><span class="dim">借旁邊灶的火 · 點一下放坯 · <kbd>E</kbd>/<kbd>F</kbd>/<kbd>Esc</kbd> 離開</span></div>
+    <p id="kiln-fire"></p>
+    <h3>窯裡</h3><p id="kiln-now"></p>
+    <h3>燒什麼 <small class="dim">一次一窯；灶冷了就停著，火來了接著燒</small></h3><div id="kiln-make" class="stoverow"></div>
+    <button id="kiln-close">離開</button>
   </div>
 </div>
 
