@@ -4156,11 +4156,11 @@ const result = await page.evaluate(async () => {
       p.x = kx; p.y = ny; const keepSail = p.sailing; p.sailing = true; const place = g.placeName();
       g.fishing = { fish: f, rod: { n: '大鉤', c: 1, dur: 80 }, x: kx, y: ny, L: 'deep' }; p.bag = [g.fishing.rod]; g.landFish(); const caught = g.count('鯤') === 1 && p.kun && p.kun.st === 'bag' && p.fishLog['鯤'] === 1;
       const again = g.rollFish(kx, ny, 'deep') !== f;
-      w.time = (p.kun.at + 2) * D + D * 0.3; g.kunDay(); const dried = g.count('鯤') === 0 && p.kun.st === 'dry';
-      p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.useItem(); const ate = p.kun.st === 'ate' && g.count('鯤') === 0;
+      w.time = (p.kun.at + 2) * D + D * 0.3; g.kunDay(); const dried = g.count('鯤') === 0 && p.kun.st === 'dry' && g.rollFish(kx, ny, 'deep') === f;   // 乾了還釣得到別粒
+      p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.useItem(); const ate = p.kun.st === 'ate' && g.count('鯤') === 0 && g.rollFish(kx, ny, 'deep') !== f;
       p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const released = p.kun.st === 'sea' && g.count('鯤') === 0;
       p.sailing = keepSail; p.x = keepPX; p.y = keepPY; g.kunP = undefined;
-      ok('v0.9.21: in 北冥 (the far north, beyond 玄洲) a deep-sea line now and then brings up a 鯤 — a single fish egg (once a game); out of water it dries in two days; eaten it is gone; released into 北冥 it lives', f && f.n === '鯤' && (!south || south.n !== '鯤') && /北冥/.test(place) && caught && again && dried && ate && released, { f: f && f.n, place, caught, again, dried, ate, released });
+      ok('v0.9.21: in 北冥 (the far north, beyond 玄洲) a deep-sea line now and then brings up a 鯤 — a single fish egg (one at a time); out of water it dries in two days (then another can be caught); eaten it is gone for good; released into 北冥 it lives', f && f.n === '鯤' && (!south || south.n !== '鯤') && /北冥/.test(place) && caught && again && dried && ate && released, { f: f && f.n, place, caught, again, dried, ate, released });
       // 缸裡養
       { const cx = p.x + 2, cy = p.y + 3, kc = w.diff.has(cx + ',' + cy) ? w.diff.get(cx + ',' + cy) : null; w.set(cx, cy, '缸'); w.jars.set(cx + ',' + cy, 2); p.x = cx - 1; p.y = cy; p.fx = 1; p.fy = 0;
         p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const inJar = p.kun.st === 'jar' && g.count('鯤') === 0;

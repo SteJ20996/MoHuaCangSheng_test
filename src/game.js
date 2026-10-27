@@ -9,7 +9,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.20';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.21';   // 版號（吐槽時附上；每次改版號跟著改）
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
   const num = (c) => (c === Infinity ? '∞' : c);   // 測試格的無數個顯示成 ∞
   let DAY = 300;   // 一晝夜幾個現實世界秒：v0.6.10 起看難度（DIFF.*.day：簡單 420、一般 360、困難 300；v0.6.2–v0.6.9 一律 300），開島或讀檔時連 world.js 一起定下（World.setDay），之後換難度也不變
@@ -49,7 +49,7 @@
     sparrow: ['雀入大水為蛤', '寒露二候。古人說雀飛進海裡化成了蛤（《禮記·月令》季秋寫作「爵入大水為蛤」）。到立春以前雀少見，也不啄田。'],
     wolf: ['豺乃祭獸', '霜降初候。豺狼把捉到的獸一隻隻擺開，像在祭祀（《禮記·月令》季秋「豺乃祭獸戮禽」）。這三天狼白天也出來追鹿；追上了，鹿就擺在地上。'],
     shen: ['雉入大水為蜃', '立冬三候。古人說雉入海化成了蜃。這一候海上的蜃多五成。'],
-    solstice: ['冬至 · 日短至', '一年最長的一夜（《禮記·月令》仲冬「日短至」）。這一夜魄不出來。']
+    solstice: ['冬至 · 日短至', '一年最長的一夜（《呂氏春秋·仲冬紀》「是月也，日短至」）。這一夜魄不出來。']
   };
   const PECK_NEAR = 24;   // 雀（v0.9.21）：人二十四格內的田，換日時不另算雀啄——看得見的雀自己來啄、趕得走
   const VISITORS = [
@@ -2605,7 +2605,7 @@
       const p = this.player, k = p.kun, w = this.world; if (!k) return;
       if (k.st === 'bag' && this.day() - k.at >= KUN_DRY) {
         if (this.has('鯤')) this.removeItem('鯤', 1); for (const box of w.chests.values()) { const i = box.findIndex(s => s.n === '鯤'); if (i >= 0) box.splice(i, 1); }
-        p.kun = { st: 'dry', day: this.day() }; this.message('那粒鯤離了水太久，乾了。'); this.buildBag();
+        p.kun = { st: 'dry', day: this.day() }; this.message('那粒鯤離了水太久，乾了。北冥的深海裡，也許還釣得到另一粒。'); this.buildBag();
       } else if (k.st === 'jar') { const [x, y] = U.unkey(k.k); if (w.get(x, y) !== '缸' || w.jarWater(x, y) < 1) { p.kun = { st: 'dry', day: this.day() }; this.message('缸裡的水見了底，鯤乾了。'); } }
     }
     kunStage(k) { return Math.min(3, Math.floor((this.day() - k.day) / (KUN_GROW / 4))); }
@@ -3713,7 +3713,7 @@
       }
       return out;
     }
-    rollFish(x, y, L) { if (L === 'deep' && this.northSea(x, y) && !this.player.kun && U.trueRand() < (this.kunP === undefined ? KUN_P : this.kunP)) return KUN_FISH;   // 北冥的深海偶爾是鯤（v0.9.21，一局一條）
+    rollFish(x, y, L) { if (L === 'deep' && this.northSea(x, y) && (!this.player.kun || this.player.kun.st === 'dry') && U.trueRand() < (this.kunP === undefined ? KUN_P : this.kunP)) return KUN_FISH;   // 北冥的深海偶爾是鯤（v0.9.21，一次只一粒；乾了還釣得到，放回去、吃了、化了就沒了）
       if (L === 'deep' && U.trueRand() < DEEP_PLAIN) return PLAIN_FISH; const pool = this.fishPool(x, y, L); let r = U.trueRand() * pool.reduce((a, q) => a + q[1], 0); for (const [f, wgt] of pool) { if (r < wgt) return f; r -= wgt; } return pool.length ? pool[pool.length - 1][0] : null; }   // 深海七成五上鉤的是淺水的魚（v0.9.18 使用者定）
     castLine(s) {
       const p = this.player, it = ITEMS[s.n], t = this.rodTarget();
