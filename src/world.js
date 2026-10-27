@@ -7,6 +7,8 @@
   const STEP = 0.5;              // 模擬步長（秒）
   let DAY = 300;                 // 一晝夜（秒），潮汐隨之起落；一日從午夜算起（天亮 0.25、天黑 0.75）。v0.6.10 起看難度（簡單 420、一般 360、困難 300），game.js 開島或讀檔時用 World.setDay() 定
   const DEEP_R = 18;   // 深海離陸地與沙洲至少幾格（v0.9.18 使用者定）
+  const LOCUST_P = 0.025, LOCUST_MIN = 6, LOCUST_R = 8, LOCUST_FIRE = 6, LOCUST_TERMS = [10, 13];   // 蝗（v0.9.19）：小暑到處暑，自己種了六格以上，每日 LOCUST_P 起一群，隔天半夜落在方圓 LOCUST_R 格的田上；地上的燈火 LOCUST_FIRE 格內的田保得住
+  const MOUSE_P = 0.08, MOUSE_MAX = 2, CAT_R = 12;   // 田鼠（v0.9.19）：秀了、熟了的田每日 MOUSE_P 的機會被偷一把（最多 MOUSE_MAX），籬與稻草人擋不住，只有方圓 CAT_R 格內守田的狸
   const PECK_P = 0.15, PECK_MAX = 2, FENCE_ROOM = 400;   // 五穀（v0.9.18）：秀了、熟了的田沒有稻草人看著，每日 PECK_P 的機會被雀啄一口（收成少一把，最多 PECK_MAX）；籬圍起來 FENCE_ROOM 格以內不生獸
   const morning = (d) => (root.CAL ? root.CAL.dawn(d) : 0.25) + 0.01;   // 大清早：那天日出後一點（v0.9.16 以前固定 0.26；v0.9.17 起日出照節氣）
   // 牆的耐久（v0.6.2，不顯示，只計算）：野牛撞一下扣 1。磚 4，撞到剩一半就成了「墟」；墟（村裡的殘垣也是）2；窗、門 2，剩一半時字變色
@@ -66,6 +68,8 @@
       this.crops = new Map();      // 種下的穀（v0.9.18）："x,y" -> { c 什麼穀, t 下種時刻, f 下種時的地力, pk 被雀啄幾口, rt 熟的時刻, shed 落成遺穗 }
       this.fert = new Map();       // 地力（v0.9.18）："x,y" -> { v 幾點, t 從幾時起空著, b 種著東西 }；沒記的照底稿（原本是田 3、鋤出來的 2）
       this.cropDay = -1; this.wildDay = -1; this.wildStage = {};
+      this.locust = null;          // 要落下來的蝗群（v0.9.19）：{ x, y, at 幾時落 }
+      this.cats = new Map();       // 守田的狸（v0.9.19）："x,y" -> { x, y, t 幾時留下的 }
       this.fenceCache = new Map(); this.fences = new Set(); this.onCrop = null;   // fences：放著籬、扉的格子（沒有就不用漫延）   // onCrop(type, x, y, rec)：遊戲端說一聲（凍死、落穗、雀啄）
       this.ores = new Map();       // "x,y" -> 鑿掉的鐵礦幾時長回來（世界時間）
       this.oreBlocked = () => false;   // 回調：那格上有人或生靈站著，等走開再長（免得把誰封在礦裡）
@@ -195,7 +199,7 @@
       const Y = root.CAL.YEAR || 360; let v = 0; for (let n = 0; n < Y * 2; n++) { const t = root.CAL.term(d + n).k; if (d + n - r.t / DAY >= 100 && t >= 7 && t <= 14) { v = n; break; } } r._dl = [d, v]; return v;
     }
     plant(x, y, kind) {   // 下種：地力照下種時記住
-      const f = this.fertOf(x, y); this.crops.set(U.key(x, y), { c: kind, t: U.r4(this.time), f, pk: 0 }); this.setFert(x, y, f, true); this.set(x, y, '苗'); return f;
+      const f = this.fertOf(x, y); this.crops.set(U.key(x, y), { c: kind, t: U.r4(this.time), f, pk: 0, ms: 0 }); this.setFert(x, y, f, true); this.set(x, y, '苗'); return f;
     }
     endCrop(x, y, cost) {   // 這一格的穀沒了（收了、凍死、被吃、拔了）：地力減 cost，從現在起算休耕
       const k = U.key(x, y), r = this.crops.get(k), f = r ? r.f : this.fertOf(x, y);
@@ -213,9 +217,25 @@
         if (st < 3 && frost && r.c !== '麥') { this.endCrop(x, y, 0); this.set(x, y, '田'); if (this.onCrop) this.onCrop('frost', x, y, r); continue; }
         if (st === 3) { if (r.rt === undefined) r.rt = U.r4(r.c === '麥' ? this.time : Math.min(this.time, r.t + G.CROPS[r.c].grow * DAY)); if (this.time - r.rt >= G.CROP_HOLD * DAY) { r.shed = 1; this.set(x, y, '穗'); if (this.onCrop) this.onCrop('shed', x, y, r); continue; } }
         if (st >= 2 && !this.scared(x, y)) for (let i = 0; i < days && (r.pk || 0) < PECK_MAX; i++) if (U.trueRand() < PECK_P) { r.pk = (r.pk || 0) + 1; if (this.onCrop) this.onCrop('peck', x, y, r); }
+        if (st >= 2 && !this.catNear(x, y)) for (let i = 0; i < days && (r.ms || 0) < MOUSE_MAX; i++) if (U.trueRand() < MOUSE_P) { r.ms = (r.ms || 0) + 1; if (this.onCrop) this.onCrop('mouse', x, y, r); }   // 田鼠（v0.9.19）
         const want = st === 1 ? '苗' : st === 2 ? '秀' : r.c; if (ch !== want) this.set(x, y, want);
       }
+      if (this.locust && this.time >= this.locust.at) this.locustLand();
+      else if (!this.locust && term >= LOCUST_TERMS[0] && term <= LOCUST_TERMS[1] && this.crops.size >= LOCUST_MIN && U.trueRand() < 1 - Math.pow(1 - LOCUST_P, Math.min(days, 30))) {
+        const live = [...this.crops].filter(([, r]) => !r.shed); if (live.length) { const [x, y] = U.unkey(live[Math.floor(Math.random() * live.length)][0]); this.locust = { x, y, at: U.r4((d + 1) * DAY) }; if (this.onCrop) this.onCrop('locust', x, y, this.locust); }
+      }
     }
+    locustLand() {   // 蝗群落下（v0.9.19）：方圓八格自己種的田吃光，地上的燈火六格內的保得住（《詩·小雅·大田》秉畀炎火）
+      const L = this.locust; this.locust = null; let eaten = 0, saved = 0;
+      for (const [k, r] of [...this.crops]) {
+        const [x, y] = U.unkey(k); if (r.shed || U.cheb(x, y, L.x, L.y) > LOCUST_R) continue;
+        if (this.lightNear(x, y, LOCUST_FIRE)) { saved++; continue; }
+        this.endCrop(x, y, 0); this.set(x, y, '田'); eaten++;
+      }
+      if (this.onCrop) this.onCrop('locustLand', L.x, L.y, { eaten, saved });
+    }
+    catNear(x, y) { for (const c of this.cats.values()) if (U.cheb(x, y, c.x, c.y) <= CAT_R) return true; return false; }   // 方圓十二格內有守田的狸（v0.9.19）
+    cropNear(x, y, r) { if (!this.crops.size) return false; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (this.crops.has(U.key(x + dx, y + dy))) return true; return false; }   // 附近有自己種的田
     // 籬圍起來的一片（v0.9.18）：從這格順著獸走得過的格子漫延（籬、扉、磚門窗都擋），FENCE_ROOM 格以內圍得住、四面至少有一格籬或扉，就不生獸
     fenced(x, y) {
       if (!this.fences.size) return false;
@@ -872,9 +892,10 @@
       const ex = this.packExplored();   // v0.9.3：走過的地圖改寫成一串字（見 packExplored），不再寫 explored
       const seen = this.places.filter(p => p.seen).map(p => p.id);
       const wallHp = {}; for (const [k, v] of this.wallHp) wallHp[k] = v;
-      const crops = {}; for (const [k, r] of this.crops) crops[k] = [r.c, U.r4(r.t), r.f, r.pk || 0, r.rt === undefined ? -1 : U.r4(r.rt), r.shed ? 1 : 0];   // 五穀（v0.9.18）
+      const crops = {}; for (const [k, r] of this.crops) crops[k] = [r.c, U.r4(r.t), r.f, r.pk || 0, r.rt === undefined ? -1 : U.r4(r.rt), r.shed ? 1 : 0, r.ms || 0];   // 五穀（v0.9.18）；田鼠偷了幾把（v0.9.19）
       const fert = {}; for (const [k, r] of this.fert) fert[k] = [r.v, U.r4(r.t), r.b ? 1 : 0];
-      return { crops, fert, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      const cats = [...this.cats.values()].map(c => [c.x, c.y, U.r4(c.t)]);
+      return { crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)] : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -938,9 +959,11 @@
       this.burn = new Map(Object.entries(s.burn || {}).map(([k, v]) => [k, { t: v[0], lvl: v[1] }]));
       this.timers = new Map(Object.entries(s.timers || {}).map(([k, v]) => [k, { to: v[0], at: sh(v[1]), from: v[2] || '灰' }]));
       this.scarecrows = new Map(Object.entries(s.scarecrows || {}).map(([k, v]) => [k, sh(v)]));
-      this.crops = new Map(Object.entries(s.crops || {}).map(([k, a]) => [k, { c: a[0], t: sh(a[1]) || a[1], f: a[2], pk: a[3] || 0, rt: a[4] >= 0 ? sh(a[4]) || a[4] : undefined, shed: a[5] ? 1 : 0 }]));   // 五穀（v0.9.18）；舊存檔沒有
+      this.crops = new Map(Object.entries(s.crops || {}).map(([k, a]) => [k, { c: a[0], t: sh(a[1]) || a[1], f: a[2], pk: a[3] || 0, rt: a[4] >= 0 ? sh(a[4]) || a[4] : undefined, shed: a[5] ? 1 : 0, ms: a[6] || 0 }]));   // 五穀（v0.9.18）；舊存檔沒有
       this.fert = new Map(Object.entries(s.fert || {}).map(([k, a]) => [k, { v: a[0], t: sh(a[1]) || a[1], b: a[2] ? 1 : undefined }]));
       this.cropDay = s.cropDay === undefined ? -1 : s.cropDay; this.wildDay = -1; this.fenceCache = new Map();
+      this.cats = new Map((s.cats || []).map(([x, y, t]) => [U.key(x, y), { x, y, t: sh(t) || t }]));   // 守田的狸（v0.9.19）
+      this.locust = s.locust ? { x: s.locust[0], y: s.locust[1], at: sh(s.locust[2]) || s.locust[2] } : null;   // 要落下來的蝗群
       this.fences = new Set(); for (const [k, v] of this.diff) if (DB[v] && DB[v].fence) this.fences.add(k);
       this.ores = new Map(Object.entries(s.ores || {}).map(([k, v]) => [k, sh(v)]));
       this.chests = new Map(Object.entries(s.chests || {}));

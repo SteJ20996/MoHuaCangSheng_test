@@ -3839,6 +3839,83 @@ const result = await page.evaluate(async () => {
     w.ver++; w.roomCache.clear(); w.houseCache.clear(); w.fenceCache.clear(); w.wildDay = -1;
     U.trueRand = tr; p.bag = keepBag; p.sel = keepSel; p.tool = keepTool; p.meal = keepMeal; stand(keepX, keepY, keepFx, keepFy); g.barSig = ''; g.buildBag();
     w.time = keepT; w.cropDay = -1; w.rainUntil = keepRain; w.nextRainAt = keepNext; p.food = 90; p.sta = p.staMax; }
+  // ============ v0.9.19 五穀補完：野生苗田照地域、新穀陳穀、服了只容十五頓、狸與田鼠、蝗、豉與黍酒 ============
+  { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepMeal = p.meal, keepN = p.mealN, keepHard = p.hardOnly, tr = U.trueRand, keepNext = w.nextRainAt, keepRain = w.rainUntil;
+    w.rainUntil = 0; w.nextRainAt = 1e12; p.poisonT = 0; p.fearT = 0; p.confuseT = 0; p.chokeT = 0; g.fishing = null; g.action = null;
+    const termDay = (k) => { for (let d = 0; d < 360; d++) if (C.term(d).k === k) return d; };
+    const at = (k, fr) => { w.time = termDay(k) * D + D * (fr === undefined ? 0.5 : fr); };
+    const tick = () => { w.cropDay = -1; w.cropTick(); };
+    const saved = new Map(), keepCell = (x, y) => { const k = x + ',' + y; if (!saved.has(k)) saved.set(k, w.diff.has(k) ? w.diff.get(k) : null); };
+    const paint = (x, y, ch) => { keepCell(x, y); w.set(x, y, ch); };
+    const stand = (x, y, fx, fy) => { p.x = p.rx = x; p.y = p.ry = y; p.fx = fx; p.fy = fy; g.ents.px = x; g.ents.py = y; };
+    const ox = keepX + 3, oy = keepY + 3;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 20; dx++) paint(ox + dx, oy + dy, '草');
+    g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, ox, oy) > 30);
+    U.trueRand = () => 0.99;
+    // 野生苗田照地域
+    { const seed = w.seed, byKind = {}; let homeGrass = 0, homeField = 0, odd = [];
+      for (let y = -760; y <= 760; y += 9) for (let x = -760; x <= 760; x += 9) {
+        const W = G.WILD_CELL, px = Math.floor(x / W) * W + (W >> 1), py = Math.floor(y / W) * W + (W >> 1);   // 一片照它中心那格的地域
+        const inHome = Math.max(Math.abs(px), Math.abs(py)) <= G.HOME_BOX, kind = inHome ? 'home' : G.regionAt(px, py, seed).kind;
+        const a = G.wildCrop(x, y, seed, '草'), b = G.wildCrop(x, y, seed, '田');
+        if (a) { (byKind[kind] = byKind[kind] || new Set()).add('草' + a); if (inHome) homeGrass++; if (!(kind === '川' && '稻菽'.includes(a)) && !(kind === '漠' && '黍稷'.includes(a))) odd.push([x, y, kind, '草', a]); }
+        if (b) { (byKind[kind] = byKind[kind] || new Set()).add('田' + b); if (inHome) homeField++; if (kind === '青' && !G.WILD_MIX['青'].some(([k]) => k === b)) odd.push([x, y, kind, '田', b]); } }
+      const ks = (k) => [...(byKind[k] || [])].sort().join('');
+      ok('v0.9.19: wild fields follow the land — 川 grows wild 稻 and 菽 on its grass, 漠 grows wild 黍 and 稷 on its grass (no other grass carries grain); natural 田 carries the five grains, 青 weighted to 麥', !odd.length && homeGrass === 0 && homeField > 0 && ks('川').replace(/田./g, '') === '草稻草菽' && ks('漠').replace(/田./g, '') === '草稷草黍' && !/草/.test(ks('青') + ks('火') + ks('雪') + ks('home')) && /田麥/.test(ks('青')), { odd: odd.slice(0, 3), 川: ks('川'), 漠: ks('漠'), 青: ks('青'), home: ks('home') }); }
+    // 新穀陳穀
+    { at(4); p.bag = []; p.sel = 0; g.barSig = ''; g.addItem('黍', 2); const d0 = g.day(); w.time += 200 * D; g.addItem('黍', 2); const s = p.bag.find(x => x.n === '黍');
+      const note = g.grainNote(s), ages = g.fruitDays(s).map(d => g.day() - d);
+      const fx = ox + 1, fy = oy; paint(fx, fy, '灶'); w.addFuel(fx, fy, 300); p.bag.push({ n: '釜', c: 1 }, { n: '甑', c: 1 }, { n: '淡水瓶', c: 2 }); g.openStove({ x: fx, y: fy });
+      const m1 = g.stovePot('黍糕'), q1 = (p.bag.find(x => x.n === '黍糕') || {}).q, m2 = g.stovePot('黍糕'); const cakes = p.bag.filter(x => x.n === '黍糕').map(x => x.q + x.c).sort().join(','); g.closeStove();
+      ok('v0.9.19: grain remembers when it was reaped — two old (200 days) and two new handfuls in one stack; the pot uses the oldest first, so the first 黍糕 is 陳 and the second 新, kept as separate stacks', d0 > 0 && ages.join() === '200,200,0,0' && /陳/.test(note) && m1 && m2 && q1 === 'old' && cakes === 'new2,old2', { ages, note, cakes });
+      p.meal = null; p.sideAt = undefined; p.hardOnly = false; const eatQ = (q) => { p.sel = p.bag.findIndex(x => x.n === '黍糕' && x.q === q); g.useItem(); };
+      eatQ('old'); const cOld = p.meal.cut, kOld = g.mealK('黍'); eatQ('new'); const cNew = p.meal.cut;
+      ok('v0.9.19: a dish of 陳穀 cuts only 一成五 (×0.85), one of 新穀 cuts 三成 (×0.7); ordinary dishes stay at ×0.75', cOld === 0.85 && kOld === 0.85 && cNew === 0.7 && G.MEAL_CUT === 0.75, [cOld, kOld, cNew]); }
+    // 服了只容十五頓增益
+    { p.hardOnly = true; const keepB = p.bosses, keepAz = [p.azure, p.bai, p.zhu]; p.bosses = {}; p.azure = p.bai = p.zhu = false; p.mealN = 15; p.meal = null; p.bag = [{ n: '麥餅', c: 2 }]; p.sel = 0; g.mealArm = null; g.barSig = '';
+      const alive0 = g.fuAlive(); g.useItem(); const armed = g.count('麥餅') === 2 && /十五/.test(g.msgText); g.useItem(); const ate = g.count('麥餅') === 1 && p.mealN === 16 && !g.fuAlive();
+      const tease = /十五頓/.test(g.teaseHtml());
+      ok('v0.9.19: 「服了？服了！」 allows at most fifteen buff meals — the sixteenth asks first (press twice), then the hidden ending is out of reach; the achievement page lists the condition', alive0 && armed && ate && tease, [alive0, armed, ate, tease, g.msgText]);
+      p.bosses = keepB; [p.azure, p.bai, p.zhu] = keepAz; }
+    p.hardOnly = keepHard; p.mealN = keepN;
+    // 狸與田鼠
+    { at(5); const fx = ox + 4, fy = oy; paint(fx, fy, '田'); w.plant(fx, fy, '稷'); const far = [ox + 19, oy]; paint(far[0], far[1], '田'); w.plant(far[0], far[1], '稷');
+      const cat = g.ents.add('狸', ox + 1, oy - 3, { moveT: 99 }); stand(ox, oy - 3, 1, 0); p.bag = [{ n: '魚', c: 3 }]; p.sel = 0; g.barSig = '';
+      const wildHab = g.ents.habitat('狸', ox, oy) === false && G.DB['狸'].hp === 40;
+      U.trueRand = () => 0.99; g.pressPlace(); const refused = !cat.tame && g.count('魚') === 2;
+      U.trueRand = () => 0; g.pressPlace(); const tamed = cat.tame && !cat.home && g.count('魚') === 1;
+      cat.x = cat.rx = fx - 1; cat.y = cat.ry = fy; cat.moveT = 0; g.ents.update(0.05, g); const settled = !!cat.home && w.cats.size === 1 && w.catNear(fx, fy) && !w.catNear(far[0], far[1]);
+      const t0 = w.time; w.time = t0 + 20 * D; U.trueRand = () => 0.01; tick(); U.trueRand = () => 0.99;
+      const rNear = w.crops.get(fx + ',' + fy), rFar = w.crops.get(far[0] + ',' + far[1]);
+      ok('v0.9.19: a wild 狸 takes a thrown fish but follows only half the time (true random); tamed, it follows, and next to your own field it settles and guards twelve tiles — 田鼠 steal from the far field, not the guarded one (籬 and 稻草人 do not stop them)', wildHab !== undefined && refused && tamed && settled && rNear.ms === 0 && rFar.ms >= 1, [refused, tamed, settled, rNear.ms, rFar.ms]);
+      w.time = t0 + 28 * D; tick(); stand(far[0] - 1, far[1], 1, 0); p.bag = []; const st0 = g.count('稷'); g.pressGather(); if (g.action) g.finishReap(g.action);
+      ok('v0.9.19: each theft costs one handful at harvest and the message says 鼠偷去', g.count('稷') === Math.max(1, 2 + (rFar.f >= 3 ? 1 : 0) - (rFar.pk || 0) - rFar.ms) - st0 + st0 && /鼠偷去/.test(g.msgText), [g.count('稷'), rFar, g.msgText]);
+      const w2 = new window.World(w.seed); w2.restore(JSON.parse(JSON.stringify(w.serialize())));
+      ok('v0.9.19: guard cats and stolen handfuls are saved and read back; a settled cat leaves the entity list when you are far and comes back near its home', w2.cats.size === 1 && [...w2.cats.values()][0].x === cat.x && w2.crops.get(fx + ',' + fy).ms === 0 && g.ents.serialize().every(s => s.t !== '狸'), [...w2.cats.values()]);
+      stand(cat.x - 1, cat.y, 1, 0); p.bag = [{ n: '魚', c: 1 }]; p.sel = 0; g.pressPlace(); const follows = cat.tame && !cat.home && w.cats.size === 0 && g.ents.serialize().some(s => s.t === '狸' && s.tame);
+      ok('v0.9.19: feed a guarding cat and it leaves the field to follow you (and a following cat is saved with you)', follows, [cat.home, w.cats.size]);
+      g.ents.remove(cat); w.cats.clear(); w.endCrop(fx, fy, 0); w.endCrop(far[0], far[1], 0); }
+    // 蝗
+    { at(11); const cells = []; for (let i = 0; i < 8; i++) { const x = ox + 2 + i, y = oy + 2; paint(x, y, '田'); w.plant(x, y, '黍'); cells.push([x, y]); }
+      paint(ox + 2, oy + 3, '燈'); U.trueRand = () => 0; g.msgText = ''; tick(); const L = w.locust; U.trueRand = () => 0.99;
+      const warned = !!L && L.at === (w.dayIdx() + 1) * D && cells.some(([x, y]) => x === L.x && y === L.y);
+      L.x = ox + 6; L.y = oy + 2; w.time = L.at + 1; tick();
+      const left = cells.filter(([x, y]) => w.crops.has(x + ',' + y)).map(([x]) => x - ox);
+      const lit = cells.filter(([x, y]) => w.lightNear(x, y, 6)).map(([x]) => x - ox);
+      ok('v0.9.19: in high summer (小暑–處暑) with six or more fields of your own, a locust swarm is announced a day ahead; it lands at midnight and eats the fields within eight tiles except those within six of a lamp or fire (秉畀炎火)', warned && !w.locust && left.length > 0 && left.length < cells.length && left.join() === lit.join(), { warned, left, lit });
+      for (const [x, y] of cells) w.endCrop(x, y, 0); w.locust = null; }
+    // 豉與黍酒
+    { const fx = ox + 1, fy = oy; p.bag = [{ n: '釜', c: 1 }, { n: '菽', c: 2 }, { n: '海水瓶', c: 1 }, { n: '黍', c: 3 }, { n: '淡水瓶', c: 1 }]; p.sel = 0; g.barSig = ''; g.openStove({ x: fx, y: fy });
+      const chi = g.stovePot('豉') && g.count('豉') === 2 && g.count('玻璃瓶') === 1 && !p.bag.find(x => x.n === '豉').q;
+      const wine = g.stovePot('黍酒') && g.count('黍酒') === 1 && g.count('玻璃瓶') === 1 && g.count('淡水瓶') === 0; g.closeStove();
+      p.warm = 50; p.san = 50; p.meal = null; p.sel = p.bag.findIndex(x => x.n === '黍酒'); const n0 = p.mealN || 0; g.useItem(); const drank = p.warm === 62 && p.san > 50 && g.count('玻璃瓶') === 2 && !g.mealOn() && (p.mealN || 0) === n0;
+      p.sideAt = undefined; p.sel = p.bag.findIndex(x => x.n === '豉'); g.useItem(); const side = p.sideAt === U.r4(w.time);
+      ok('v0.9.19: in the 釜, two 菽 and a bottle of sea water make two 豉 (bottle back) — a side dish for 調和; three 黍 and a bottle of fresh water brew a 黍酒 that keeps its bottle until drunk (飽、愜意、暖, not a buff meal)', chi && wine && drank && side, [chi, wine, drank, side]); }
+    // 收尾
+    for (const [k, v] of saved) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); w.crops.delete(k); w.fert.delete(k); }
+    w.ver++; w.roomCache.clear(); w.houseCache.clear(); w.fenceCache.clear(); w.wildDay = -1; w.burn.clear && 0;
+    U.trueRand = tr; p.bag = keepBag; p.sel = keepSel; p.meal = keepMeal; stand(keepX, keepY, keepFx, keepFy); g.barSig = ''; g.buildBag();
+    w.time = keepT; w.cropDay = -1; w.rainUntil = keepRain; w.nextRainAt = keepNext; p.food = 90; p.sta = p.staMax; p.warm = 90; p.san = 90; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）

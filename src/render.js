@@ -259,6 +259,13 @@
       }
       ctx.restore();
     }
+    drawLocust(L, ox, oy, T, now) {   // 蝗群：十幾個小「蝗」字繞著要落的那片田亂飛（v0.9.19）
+      const ctx = this.ctx, cx = ox + (L.x + 0.5) * T, cy = oy + (L.y + 0.5) * T;
+      if (cx < -8 * T || cy < -8 * T || cx > this.w + 8 * T || cy > this.h + 8 * T) return;
+      ctx.save(); ctx.globalAlpha = 0.8;
+      for (let i = 0; i < 16; i++) { const a = now * (0.6 + (i % 5) * 0.17) + i * 2.4, r = T * (1.2 + (i % 7) * 0.45 + 0.4 * Math.sin(now * 1.7 + i)); this.drawGlyph('蝗', '#8a6d1e', cx + Math.cos(a) * r, cy + Math.sin(a * 1.3) * r * 0.7, T * 0.36); }
+      ctx.restore();
+    }
     drawBoltScar(f, px, py, pr, T) {   // 燒焦的地：照三檔深淺，正中有裂紋；最後四成慢慢淡掉
       const ctx = this.ctx, fade = pr < 0.6 ? 1 : (1 - pr) / 0.4; if (fade <= 0) return;
       ctx.save();
@@ -676,7 +683,7 @@
         }
         // 主動找人的獸（v0.7.2）：豹、狼、野豬、毒蛛畫大一號，比虎小一點；蛇照舊。半友好的（無毒蛛、蟾、沒馴的鷹）被惹了也發紅、大一號（v0.7.3）
         const riled = g.ents.riled(e);
-        const size = e.type === '虎' ? 0.95 : e.type === '龍' ? 1.1 : (e.type === '豹' || e.type === '狼' || e.type === '豬' || (e.type === '蛛' && e.venom) || riled) ? 0.85 : e.type === '鹿' ? 0.8 : e.type === '魚' ? 0.6 : 0.55;
+        const size = e.type === '虎' ? 0.95 : e.type === '龍' ? 1.1 : (e.type === '豹' || e.type === '狼' || e.type === '豬' || (e.type === '蛛' && e.venom) || riled) ? 0.85 : e.type === '鹿' ? 0.8 : e.type === '狸' ? 0.7 : e.type === '魚' ? 0.6 : 0.55;
         const bobY = e.type === '鳥' ? Math.sin(now * 5 + e.bob) * 3 : e.type === '龍' ? Math.sin(now * 3 + e.bob) * 4 : e.type === '魚' ? Math.sin(now * 2 + e.bob) * 1.5 : 0;
         if (e.type === '龍') lights.push({ x: e.x, y: e.y, cx: e.rx + 0.5, cy: e.ry + 0.5, r: 3, c: DRAGON });
         const rot = e.type === '魚' ? Math.sin(now * 2 + e.bob) * 0.2 : 0;
@@ -798,6 +805,7 @@
         }
       }
 
+      if (world.locust) this.drawLocust(world.locust, ox, oy, T, now);   // 要落下來的蝗群（v0.9.19）在田上空盤旋
       // —— 霧障：一片片白霧順著風飄
       if (world.fogs.size || this.fogSeen.size) this.drawFog(g, ox, oy, x0, x1, y0, y1, dt, now);
       // —— 夜色與光：光照圖平滑放大蓋上去；光源再點一個亮芯
