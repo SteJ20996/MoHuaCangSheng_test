@@ -7,6 +7,7 @@
   const STEP = 0.5;              // 模擬步長（秒）
   let DAY = 300;                 // 一晝夜（秒），潮汐隨之起落；一日從午夜算起（天亮 0.25、天黑 0.75）。v0.6.10 起看難度（簡單 420、一般 360、困難 300），game.js 開島或讀檔時用 World.setDay() 定
   const DEEP_R = 18;   // 深海離陸地與沙洲至少幾格（v0.9.18 使用者定）
+  const HAIL_P = 0.05, HAIL_TERMS = [6, 13], HAIL_LEN = 1 / 12, HAIL_CROP = 0.3, HAIL_LAMP = 0.25, HAIL_SCARE = 0.25;   // 冰雹（v0.9.19 使用者定：夏季、極少）：立夏到處暑的雷雨，HAIL_P 的機會一起頭夾著一時辰的冰雹；屋外的苗秀三成砸死、熟的三成砸落成穗，燈、稻草人各四分之一砸壞
   const LOCUST_P = 0.025, LOCUST_MIN = 6, LOCUST_R = 8, LOCUST_FIRE = 6, LOCUST_TERMS = [10, 13];   // 蝗（v0.9.19）：小暑到處暑，自己種了六格以上，每日 LOCUST_P 起一群，隔天半夜落在方圓 LOCUST_R 格的田上；地上的燈火 LOCUST_FIRE 格內的田保得住
   const MOUSE_P = 0.08, MOUSE_MAX = 2, CAT_R = 12;   // 田鼠（v0.9.19）：秀了、熟了的田每日 MOUSE_P 的機會被偷一把（最多 MOUSE_MAX），籬與稻草人擋不住，只有方圓 CAT_R 格內守田的狸
   const PECK_P = 0.15, PECK_MAX = 2, FENCE_ROOM = 400;   // 五穀（v0.9.18）：秀了、熟了的田沒有稻草人看著，每日 PECK_P 的機會被雀啄一口（收成少一把，最多 PECK_MAX）；籬圍起來 FENCE_ROOM 格以內不生獸
@@ -68,6 +69,7 @@
       this.crops = new Map();      // 種下的穀（v0.9.18）："x,y" -> { c 什麼穀, t 下種時刻, f 下種時的地力, pk 被雀啄幾口, rt 熟的時刻, shed 落成遺穗 }
       this.fert = new Map();       // 地力（v0.9.18）："x,y" -> { v 幾點, t 從幾時起空著, b 種著東西 }；沒記的照底稿（原本是田 3、鋤出來的 2）
       this.cropDay = -1; this.wildDay = -1; this.wildStage = {};
+      this.hail = null; this.hailP = HAIL_P; this.onHail = null;   // 冰雹（v0.9.19）：{ until }；測試可以把 hailP 設 0
       this.locust = null;          // 要落下來的蝗群（v0.9.19）：{ x, y, at 幾時落 }
       this.cats = new Map();       // 守田的狸（v0.9.19）："x,y" -> { x, y, t 幾時留下的 }
       this.fenceCache = new Map(); this.fences = new Set(); this.onCrop = null;   // fences：放著籬、扉的格子（沒有就不用漫延）   // onCrop(type, x, y, rec)：遊戲端說一聲（凍死、落穗、雀啄）
@@ -649,6 +651,16 @@
     raining() { return this.time < this.rainUntil && this.wx !== 'snow'; }   // 雨與雷雨：澆燈、雨聲、雨絲（雪不澆燈）
     snowing() { return this.time < this.rainUntil && this.wx === 'snow'; }
     thundering() { return this.time < this.rainUntil && this.wx === 'thunder'; }
+    hailing() { return !!this.hail && this.time < this.hail.until && this.precip(); }   // 冰雹（v0.9.19）
+    hailAt(x, y) { return this.hailing() && !this.dryAt(x, y); }
+    startHail() {   // 冰雹一起頭就砸一回：屋外的田、燈、稻草人
+      this.hail = { until: U.r4(this.time + HAIL_LEN * DAY) }; let crops = 0, lamps = 0, scares = 0;
+      const out = (x, y) => !this.covered(x, y) && !this.dryAt(x, y);
+      for (const [k, r] of [...this.crops]) { const [x, y] = U.unkey(k), cd = DB[this.get(x, y)]; if (r.shed || !cd || !cd.crop || !out(x, y) || U.trueRand() >= HAIL_CROP) continue; if (cd.crop >= 3) { r.shed = 1; this.set(x, y, '穗'); } else { this.endCrop(x, y, 0); this.set(x, y, '田'); } crops++; }
+      for (const k of [...this.lamps]) { const [x, y] = U.unkey(k); if (this.get(x, y) !== '燈' || !out(x, y) || U.trueRand() >= HAIL_LAMP) continue; this.set(x, y, '白'); lamps++; if (this.onLampRuined) this.onLampRuined(x, y); }
+      for (const k of [...this.scarecrows.keys()]) { const [x, y] = U.unkey(k); if (this.get(x, y) !== '偶' || !out(x, y) || U.trueRand() >= HAIL_SCARE) continue; this.set(x, y, this.info(x, y).to || '白'); this.scarecrows.delete(k); scares++; }
+      if (this.onHail) this.onHail({ crops, lamps, scares });
+    }
     precip() { return this.time < this.rainUntil; }   // 雨雷雪
     // 深海（v0.9.18 使用者定）：「淼」，而且離陸地與沙洲（灘）至少 DEEP_R 格（照原本的地看，算圓）；算過的格子記著
     deepSea(x, y) {
@@ -776,13 +788,14 @@
     step(px, py) {
       const rng = this.rng;
       // —— 天氣：雨起雨停（真隨機，不走種子）；下雨時每息看一次屋外的燈
-      if (this.rainUntil > 0 && this.time >= this.rainUntil) { const was = this.wx; this.rainUntil = 0; this.gale = null; this.nextRainAt = this.time + RAIN_GAP_MIN + U.trueRand() * (RAIN_GAP_MAX - RAIN_GAP_MIN); if (this.onWeather) this.onWeather(false, was); }
+      if (this.rainUntil > 0 && this.time >= this.rainUntil) { const was = this.wx; this.rainUntil = 0; this.gale = null; this.hail = null; this.nextRainAt = this.time + RAIN_GAP_MIN + U.trueRand() * (RAIN_GAP_MAX - RAIN_GAP_MIN); if (this.onWeather) this.onWeather(false, was); }
       else if (this.rainUntil <= 0 && this.time >= this.nextRainAt) {   // v0.9.15：這一場是雨、雪還是雷雨；雨雷雪天小機會起狂風
         this.rainUntil = this.time + RAIN_MIN + U.trueRand() * (RAIN_MAX - RAIN_MIN);
         const odd = root.CAL.wxOdds(Math.floor(this.time / DAY)), ps = odd.snow * this.snowP, pt = odd.thunder * this.thunderP;   // v0.9.16：雪在冬天與倒春寒、雷雨在春分二候到秋分之前
         const r = U.trueRand(); this.wx = r < ps ? 'snow' : r < ps + pt ? 'thunder' : 'rain';
         this.gale = U.trueRand() < this.galeP ? this.newGale() : null;
         if (this.onWeather) this.onWeather(true, this.wx);
+        this.hail = null; if (this.wx === 'thunder') { const tk = root.CAL.term(Math.floor(this.time / DAY)).k; if (tk >= HAIL_TERMS[0] && tk <= HAIL_TERMS[1] && U.trueRand() < this.hailP) this.startHail(); }
       }
       if (this.raining()) { this.rainAcc += STEP; while (this.rainAcc >= 1) { this.rainAcc -= 1; this.rainLamps(); } } else this.rainAcc = 0;
       if (this.gale && !this.galeOn()) this.gale = null;   // 雨雷雪停了、到了時候，狂風跟著停
@@ -895,7 +908,7 @@
       const crops = {}; for (const [k, r] of this.crops) crops[k] = [r.c, U.r4(r.t), r.f, r.pk || 0, r.rt === undefined ? -1 : U.r4(r.rt), r.shed ? 1 : 0, r.ms || 0];   // 五穀（v0.9.18）；田鼠偷了幾把（v0.9.19）
       const fert = {}; for (const [k, r] of this.fert) fert[k] = [r.v, U.r4(r.t), r.b ? 1 : 0];
       const cats = [...this.cats.values()].map(c => [c.x, c.y, U.r4(c.t)]);
-      return { crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)] : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      return { crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)] : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -963,6 +976,7 @@
       this.fert = new Map(Object.entries(s.fert || {}).map(([k, a]) => [k, { v: a[0], t: sh(a[1]) || a[1], b: a[2] ? 1 : undefined }]));
       this.cropDay = s.cropDay === undefined ? -1 : s.cropDay; this.wildDay = -1; this.fenceCache = new Map();
       this.cats = new Map((s.cats || []).map(([x, y, t]) => [U.key(x, y), { x, y, t: sh(t) || t }]));   // 守田的狸（v0.9.19）
+      this.hail = s.hail ? { until: sh(s.hail) || s.hail } : null;   // 冰雹（v0.9.19）
       this.locust = s.locust ? { x: s.locust[0], y: s.locust[1], at: sh(s.locust[2]) || s.locust[2] } : null;   // 要落下來的蝗群
       this.fences = new Set(); for (const [k, v] of this.diff) if (DB[v] && DB[v].fence) this.fences.add(k);
       this.ores = new Map(Object.entries(s.ores || {}).map(([k, v]) => [k, sh(v)]));

@@ -833,9 +833,13 @@
       }
       // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
       for (const f of g.fx) {
-        if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather' && f.type !== 'stars' && f.type !== 'bolt' && f.type !== 'boltWarn') || f.t < 0) continue;
+        if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather' && f.type !== 'stars' && f.type !== 'bolt' && f.type !== 'boltWarn' && f.type !== 'geese') || f.t < 0) continue;
         const pr = Math.min(1, f.t / f.dur), px = ox + f.x * T + T / 2, py = oy + f.y * T + T / 2;
         if (f.type === 'stars') { const cx2 = ox + p.rx * T + T / 2, cy2 = oy + p.ry * T + T / 2; for (let i = 0; i < 5; i++) { const a = pr * Math.PI * 2 + i / 5 * Math.PI * 2; this.drawGlyph('星', '#c9a227', cx2 + Math.cos(a) * T * 1.3, cy2 + Math.sin(a) * T * 1.0, T * 0.6, a, Math.min(1, (1 - pr) * 2.5)); } }   // 星移斗轉（v0.9）：星字繞你轉一圈
+        else if (f.type === 'geese') {   // 鴻雁來（v0.9.19）：一行「雁」排成人字從畫面上方飛過
+          const lead = f.dir > 0 ? -T * 3 + (w + T * 6) * pr : w + T * 3 - (w + T * 6) * pr, gy = h * 0.16 + Math.sin(pr * 6) * T * 0.2, a = pr < 0.1 ? pr / 0.1 : pr > 0.9 ? (1 - pr) / 0.1 : 1;
+          for (let i = 0; i < 7; i++) { const rank = Math.ceil(i / 2), side = i % 2 ? 1 : -1; this.drawGlyph('雁', '#3a3a3a', lead - f.dir * rank * T * 0.9, gy + side * rank * T * 0.55 + Math.sin(now * 6 + i) * 2, T * 0.42, 0, 0.75 * a); }
+        }
         else if (f.type === 'bolt') this.drawBolt(f, px, py, pr, T, dark);   // 雷雨的落雷（v0.9.15）
         else if (f.type === 'boltWarn') this.drawBoltWarn(f, px, py, pr, T, dark, now);   // 雷要落的三乘三先亮：正中最亮、十字次之、四角最淡
         else if (f.type === 'thunder') this.drawThunder(f, px, py, pr, T, ox, oy);
@@ -880,6 +884,18 @@
           const r = U.hash2(i, 977, 13), sp = 0.6 + (r & 7) / 10, rad = (day ? 1.8 : 1.2) + ((r >>> 3) & 3) * 0.5;
           const yy = pm(((r >>> 16) & 4095) / 4096 * span + now * (34 + gy) * sp + oy * 0.6, span) - 20;
           const xx = pm(((r >>> 4) & 4095) / 4096 * wide + Math.sin(now * 1.1 + i) * 9 + now * gx * sp + ox * 0.6, wide) - 20;
+          ctx.moveTo(xx + rad, yy); ctx.arc(xx, yy, rad, 0, 6.2832);
+        }
+        if (day) ctx.stroke(); ctx.fill(); ctx.restore();
+      }
+      // —— 冰雹（v0.9.19）：又密又快的白粒斜著砸下，落地彈一下
+      this.hailA = (this.hailA || 0) + ((g.hailing && g.hailing() ? 1 : 0) - (this.hailA || 0)) * Math.min(1, dt / 0.8);
+      if (this.hailA > 0.02) {
+        const pm = (a, m) => ((a % m) + m) % m, span = h + 40, wide = w + 40, n = Math.min(220, Math.floor(w * h / 5200)), day = dark <= 0.5;
+        ctx.save(); ctx.globalAlpha = this.hailA; ctx.fillStyle = day ? 'rgba(250,252,255,0.95)' : 'rgba(236,240,246,0.9)'; ctx.strokeStyle = 'rgba(52,62,84,0.6)'; ctx.lineWidth = 1; ctx.beginPath();
+        for (let i = 0; i < n; i++) {
+          const r = U.hash2(i, 431, 29), sp = 0.8 + (r & 7) / 14, rad = 1.6 + ((r >>> 3) & 3) * 0.45;
+          const yy = pm(((r >>> 16) & 4095) / 4096 * span + now * 260 * sp, span) - 20, xx = pm(((r >>> 4) & 4095) / 4096 * wide + now * 40 * sp, wide) - 20;
           ctx.moveTo(xx + rad, yy); ctx.arc(xx, yy, rad, 0, 6.2832);
         }
         if (day) ctx.stroke(); ctx.fill(); ctx.restore();

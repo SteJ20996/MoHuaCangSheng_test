@@ -58,6 +58,7 @@ const result = await page.evaluate(async () => {
   w.fogP = 0;   // 霧障是真隨機的，測試途中跳出彈窗會把遊戲停住；專門的霧障測試自己開
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
+  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0;   // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
   // ============ A. 島與採集 ============
   ok('v0.7: the old island keeps radius 85; the paper is 2500×2500 (v0.9.5: a new island is on a 1600×1600 paper) and the sea around the home island is deep', G.ISLAND_R === 85 && G.WORLD_R === 800 && w.get(0, 160) === '淼' && w.get(-170, 0) === '淼' && w.get(0, 900) === '淼', [G.WORLD_R, w.get(0, 160), w.get(-170, 0), w.get(0, 900)]);
@@ -3916,6 +3917,78 @@ const result = await page.evaluate(async () => {
     w.ver++; w.roomCache.clear(); w.houseCache.clear(); w.fenceCache.clear(); w.wildDay = -1; w.burn.clear && 0;
     U.trueRand = tr; p.bag = keepBag; p.sel = keepSel; p.meal = keepMeal; stand(keepX, keepY, keepFx, keepFy); g.barSig = ''; g.buildBag();
     w.time = keepT; w.cropDay = -1; w.rainUntil = keepRain; w.nextRainAt = keepNext; p.food = 90; p.sta = p.staMax; p.warm = 90; p.san = 90; }
+  // ============ v0.9.19 農書、教程、物候冊、晴耕雨讀；四珠合玄、閒遊、冰雹、吐槽 ============
+  { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepTut = p.tut, keepV = p.visits, keepF = p.firsts, keepW = p.wuhou, keepB = p.bosses, keepRed = p.redeemed, keepIdle = p.idle, keepGold = p.gold, tr = U.trueRand, keepRain = w.rainUntil, keepNext = w.nextRainAt, keepWx = w.wx;
+    const $ = (id) => document.getElementById(id), key = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })), Xfer_open = () => XIEYI.Xfer.isOpen();
+    const termDay = (k) => { for (let d = 0; d < 360; d++) if (C.term(d).k === k) return d; };
+    const at = (k, fr) => { w.time = termDay(k) * D + D * (fr === undefined ? 0.5 : fr); };
+    // 農書
+    g.action = null; g.keys.clear(); key('KeyK'); await sleep(60);
+    const open1 = !$('nong').classList.contains('hidden') && document.querySelectorAll('#nong-tabs button').length === 4 && /時令/.test($('nong-body').textContent) && /下得了種|不下種/.test($('nong-body').textContent);
+    const halted = g.panelOpen && g.panelOpen();
+    const pages = []; for (const d of ['Digit2', 'Digit3', 'Digit4']) { key(d); await sleep(30); pages.push($('nong-body').textContent); }
+    key('KeyK'); await sleep(30); const closed = $('nong').classList.contains('hidden');
+    ok('v0.9.19: the 農書 (K, or the HUD button) opens four pages — 時令 (this term: what to sow, what is ripe, what to guard against), 五穀 (a table of the grains), 料理 (pot dishes, fish, 一頓 and 調和), 物候冊 (seventy-two 候); number keys switch, K closes; the game halts while it is open',
+      open1 && halted && /稻/.test(pages[0]) && /地力/.test(pages[0]) && /豉/.test(pages[1]) && /黍酒/.test(pages[1]) && /調和/.test(pages[1]) && /立春/.test(pages[2]) && /獺祭魚|？？/.test(pages[2]) && closed, { open1, halted, closed });
+    $('btn-nong').click(); const byBtn = !$('nong').classList.contains('hidden'); $('nong-close').click();
+    ok('v0.9.19: the 農書 button sits in the HUD next to 放大地圖', byBtn && $('nong').classList.contains('hidden') && !!document.querySelector('.hudbtns #btn-nong'));
+    // 教程：第一次種地蹦出來、可跳過、農書裡可重看
+    { at(4); p.tut = {}; const fx = p.x + 1, fy = p.y, keepCell = w.diff.has(fx + ',' + fy) ? w.diff.get(fx + ',' + fy) : null; w.set(fx, fy, '田'); p.fx = 1; p.fy = 0; p.bag = [{ n: '黍', c: 2 }]; p.sel = 0; g.barSig = ''; g.pressPlace();
+      const shown = !$('tutor').classList.contains('hidden') && !!g.tutor && /下種/.test($('tutor-title').textContent) && p.tut.farm === 1;
+      key('Enter'); await sleep(20); const p2 = g.tutor && g.tutor.i === 1; key('ArrowLeft'); await sleep(20); const back = g.tutor && g.tutor.i === 0;
+      key('Escape'); await sleep(20); const skipped = !g.tutor && $('tutor').classList.contains('hidden');
+      w.endCrop(fx, fy, 0); w.set(fx, fy, '田'); g.pressPlace(); const once = !g.tutor;
+      g.toggleNong('season'); const link = $('nong-tutor'); if (link) link.click(); const again = !!g.tutor; g.closeTutor();
+      ok('v0.9.19: the first sowing pops a five-page farming tutorial (→/Enter next, ← back, Esc skips); it shows only once, and the 農書 can show it again', shown && p2 && back && skipped && once && again, { shown, p2, back, skipped, once, again });
+      w.endCrop(fx, fy, 0); if (keepCell === null) w.diff.delete(fx + ',' + fy); else w.diff.set(fx + ',' + fy, keepCell); w.ver++; }
+    // 物候冊
+    { p.wuhou = ''; p.firsts = {}; at(0, 0.2); g.wuhouAcc = 1; g.wuhouTick(0.01); const rec1 = (p.wuhou || '')[0] === '1' && g.wuhouCount() === 1;
+      w.time += 6 * D; g.wuhouAcc = 1; g.wuhouTick(0.01); const rec2 = g.wuhouCount() === 2;
+      const wuTab = (g.nongTab = 'wuhou', g.wuhouHtml()); const shownName = /東風解凍/.test(wuTab) && /？？/.test(wuTab);
+      ok('v0.9.19: the 物候冊 records each 候 you live through (東風解凍, then 蟄蟲始振); unseen ones stay ？？', rec1 && rec2 && shownName, [rec1, rec2, p.wuhou && p.wuhou.slice(0, 4)]); }
+    // 來作客的：獺祭魚、玄鳥至、鴻雁來
+    { g.visitsOn = true; p.visits = {}; at(1, 0.4); const wx = p.x + 1, wy = p.y; const kc = w.diff.has(wx + ',' + wy) ? w.diff.get(wx + ',' + wy) : null; w.set(wx, wy, '水'); p.bag = []; g.barSig = '';
+      const isIn = g.indoors(); g.wuhouAcc = 1; g.wuhouTick(0.01); const otter = p.visits['獺'] === Math.floor(w.dayIdx() / 360) && g.count('魚') === 2;
+      g.wuhouAcc = 1; g.wuhouTick(0.01); const otterOnce = g.count('魚') === 2;
+      at(14, 0.45); U.trueRand = () => 0; g.wuhouAcc = 1; g.wuhouTick(0.01); U.trueRand = tr; const geese = p.visits['雁'] !== undefined && g.fx.some(f => f.type === 'geese');
+      at(3, 0.1); const s0 = p.san = 50; const yan = g.swallowVisit(0.2) > 0 && p.visits['燕'] !== undefined && g.swallowVisit(0.2) === 0 && g.swallowVisit === g.swallowVisit;
+      g.visitsOn = false; if (kc === null) w.diff.delete(wx + ',' + wy); else w.diff.set(wx + ',' + wy, kc); w.ver++;
+      ok('v0.9.19: visitors — at 雨水初候 by the water an otter lays out fish and leaves you two (once a year); at 白露初候 geese fly over in a line; at 春分 sleeping in a room with windows, swallows nest (愜意); all recorded in the 物候冊', !isIn && otter && otterOnce && geese && yan && /獺祭魚/.test(g.wuhouHtml()), { isIn, otter, otterOnce, geese, yan }); }
+    // 晴耕雨讀
+    { const keepIn = g.indoors, keepLight = w.lightNear; g.indoors = () => true; w.lightNear = () => true; w.rainUntil = w.time + D / 2; w.wx = 'rain'; p.readRain = undefined; p.san = 50;
+      g.toggleNong('season'); const up1 = p.san > 50; g.toggleNong(); const s1 = p.san; g.toggleJournal(); g.toggleJournal(); const once = p.san === s1;
+      w.rainUntil = 0; p.readRain = undefined; g.toggleNong('season'); g.toggleNong(); const dry = p.san === s1;
+      g.indoors = keepIn; w.lightNear = keepLight;
+      ok('v0.9.19: 晴耕雨讀 — on a rainy or snowy day, indoors by a lamp, opening the 農書, the 見聞錄 or a stele gives 愜意 once per rain', up1 && once && dry, [up1, once, dry]); }
+    // 四珠合玄
+    { const pill = $('jingbeads'); p.bosses = Object.assign({}, keepB); delete p.bosses['共工']; g.courSig = ''; g.hudSig = ''; g.updateHUD(); const before = !pill.classList.contains('merged');
+      p.bosses['共工'] = { jing: false, diff: 'normal' }; g.courSig = ''; g.hudSig = ''; g.updateHUD(); const after = pill.classList.contains('merged') && getComputedStyle(pill.querySelector('.xuan')).display !== 'none' && [...pill.querySelectorAll('i')].every(i => getComputedStyle(i).display === 'none') && /玄/.test(pill.title);
+      p.gold = true; g.courSig = ''; g.hudSig = ''; g.updateHUD(); const gold = pill.classList.contains('xgold'); p.gold = keepGold; p.bosses = keepB; g.courSig = ''; g.hudSig = ''; g.updateHUD();
+      ok('v0.9.19: once 共工 falls, the four beads merge into one 「玄」 (red if all four were won with their scroll, gold for 服了, ink otherwise; the tooltip still lists each bead)', before && after && gold, [before, after, gold]); }
+    // 閒遊開關
+    { p.redeemed = false; g.togglePause(); const hiddenBefore = $('pause-idle').classList.contains('hidden'); g.togglePause();
+      p.redeemed = true; p.idle = {}; g.togglePause(); const btns = [...document.querySelectorAll('#pause-idle button')]; const shown = !$('pause-idle').classList.contains('hidden') && btns.length === 3;
+      btns.forEach(b => b.click()); const on = g.idleOn('ghost') && g.idleOn('purse') && g.idleOn('death'); g.togglePause();
+      const nn = () => 40; const keepNight = g.nightNo; g.nightNo = nn; const ghost1 = g.ghostSpeed() === 1; g.nightNo = keepNight;
+      ok('v0.9.19: 閒遊 — only after 還願 the pause panel shows three switches (魄不再越來越快、荷包不過期、死了不減膽氣), saved with the game', hiddenBefore && shown && on && ghost1 && JSON.parse(JSON.stringify({ i: p.idle })).i.purse === 1, { hiddenBefore, shown, on, ghost1 });
+      p.redeemed = keepRed; p.idle = keepIdle; }
+    // 冰雹
+    { at(9, 0.5); const fx = p.x + 2, fy = p.y; const kc = w.diff.has(fx + ',' + fy) ? w.diff.get(fx + ',' + fy) : null; w.set(fx, fy, '田'); w.plant(fx, fy, '黍');
+      w.hailP = 1; w.rainUntil = 0; w.nextRainAt = w.time - 1; w.thunderP = 1e9; U.trueRand = () => 0; let toast = ''; const kt = g.toast; g.toast = (a, b) => { toast = a + b; };
+      w.step(p.x, p.y); g.toast = kt; U.trueRand = tr; w.thunderP = 0; w.hailP = 0;
+      const started = w.wx === 'thunder' && w.hailing() && /冰雹/.test(toast) && !w.crops.has(fx + ',' + fy);
+      const keepHouse = w.smallHouse; w.smallHouse = () => false; const keepDry = w.dryAt; w.dryAt = () => false; const hp0 = p.hp = 80; g.hailAcc = 0; g.weatherTick(2.01); const hit = p.hp < hp0 && /冰雹/.test(g.weatherLabel());
+      w.smallHouse = () => true; const hp1 = p.hp; g.weatherTick(4); const safe = p.hp === hp1; w.smallHouse = keepHouse; w.dryAt = keepDry;
+      w.time = w.hail.until + 1; const over = !w.hailing();
+      w.time = termDay(16) * D; w.rainUntil = 0; w.hailP = 1; w.thunderP = 1e9; w.nextRainAt = w.time - 1; U.trueRand = () => 0; w.step(p.x, p.y); U.trueRand = tr; const notAutumn = !w.hail; w.thunderP = 0; w.hailP = 0;
+      w.rainUntil = keepRain; w.nextRainAt = keepNext; w.wx = keepWx; w.hail = null; w.endCrop(fx, fy, 0); if (kc === null) w.diff.delete(fx + ',' + fy); else w.diff.set(fx + ',' + fy, kc); w.ver++;
+      ok('v0.9.19: summer hail (立夏–處暑, very rare: a few thunderstorms in a hundred) — it strikes outdoor fields, lamps and scarecrows once, then for one 時辰 hits you outdoors every two seconds (armor helps); a small house keeps it off; never in autumn', started && hit && safe && over && notAutumn, { started, hit, safe, over, notAutumn, toast: toast.slice(0, 30) }); }
+    // 吐槽
+    { $('btn-say2').click(); await sleep(50); const dlg = Xfer_open(); const area = $('xfer-area').value; const btns = [...document.querySelectorAll('#xfer-btns button')].map(b => b.textContent + (b.classList.contains('hidden') ? '×' : ''));
+      const paused = g.panelOpen && g.panelOpen(); key('Escape'); await sleep(30); const closed = !Xfer_open();
+      ok('v0.9.19: the small 吐槽 button opens a feedback box with the three questions; 留言 (only when the page can open the comment box), 複製, 存成檔案; the game halts while it is open; Esc closes', dlg && /最花時間/.test(area) && /最無聊/.test(area) && /最想多一點/.test(area) && btns.some(b => /複製/.test(b)) && btns.some(b => /存成檔案/.test(b)) && paused && closed && /v0\.9\.19/.test(XIEYI.Say.ctx()), { btns, paused, closed }); }
+    U.trueRand = tr; p.bag = keepBag; p.sel = keepSel; p.tut = keepTut; p.visits = keepV; p.firsts = keepF; p.wuhou = keepW; g.barSig = ''; g.buildBag();
+    w.time = keepT; w.rainUntil = keepRain; w.nextRainAt = keepNext; w.wx = keepWx; p.san = 90; p.hp = Math.max(p.hp, 80); }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）
