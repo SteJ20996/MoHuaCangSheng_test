@@ -3500,7 +3500,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.13: slaying 共工 raises a stele (天柱下) in the 不周山 basin; it reads as a rubbing — black paper, white words — the teacher\'s 天圓地方 told through the child', gsTile === '碑' && gsDist >= 0 && gsDist <= 40 && rubbed && /rgb\(29, 27, 25\)/.test(rbg) && /四角之不揜/.test(rt) && /紙黑字白/.test(rt) && /先生說/.test(rt), [gs, gsTile, gsDist, rbg]);
     const pl0 = w.places[0]; g.readPlace(pl0); const plain = !document.querySelector('#read .panel').classList.contains('rubbing'); g.closeRead();
     ok('v0.9.13: …the eight landmarks still read on white paper', plain);
-    window.World.loosen(old.world); if (old.world && old.world.diff) delete old.world.diff[gs.x + ',' + gs.y]; delete old.player.gongStele;   // v0.9.21：存檔的差異層是 dz，先解開再改 p.gongStele = undefined;   // 那份存檔當成碑還沒立的舊存檔
+    window.World.loosen(old.world); if (old.world && old.world.diff) delete old.world.diff[gs.x + ',' + gs.y]; delete old.player.gongStele; p.gongStele = undefined;   // 那份存檔當成碑還沒立的舊存檔（v0.9.21：存檔的差異層是 dz，先解開再改）
     p.key2 = undefined; g.load(old); const back = p.key2;   // 真的讀檔是新開一局（player 是新的）；這裡就地讀，先清掉
     ok('v0.9.11: an old save that had already slain 共工 gets the key when read (dated the day he fell), with a word about it', !!back && back.day === 7 && /地維/.test(toasts()), back);
     ok('v0.9.13: …and the stele by the crack is raised for it too', !!p.gongStele && w.get(p.gongStele.x, p.gongStele.y) === '碑', p.gongStele);
@@ -4173,7 +4173,8 @@ const result = await page.evaluate(async () => {
     { const ny = -Math.round(0.75 * G.WORLD_R); let kx = null; for (let x = -200; x <= 200 && kx === null; x++) if (w.raw(x, ny) === '淼' && w.deepSea(x, ny)) kx = x;
       p.kun = undefined; g.kunP = 1; const keepPY = p.y, keepPX = p.x; const f = g.rollFish(kx, ny, 'deep'); const south = g.rollFish(kx, -ny, 'deep');
       p.x = kx; p.y = ny; const keepSail = p.sailing; p.sailing = true; const place = g.placeName();
-      g.fishing = { phase: 'bite', fish: f, rod: { n: '大鉤', c: 1, dur: 80 }, x: kx, y: ny, L: 'deep' }; p.bag = [g.fishing.rod]; g.rodPress();   // v0.9.21 自查：走提竿那一下（原本鯤沒有 reels，提了竿就卡在「1／undefined」收不上來） const caught = g.count('鯤') === 1 && p.kun && p.kun.st === 'bag' && p.fishLog['鯤'] === 1;
+      // v0.9.21 自查：走提竿那一下（原本鯤沒有 reels，提了竿就卡在「1／undefined」收不上來）
+      g.fishing = { phase: 'bite', fish: f, rod: { n: '大鉤', c: 1, dur: 80 }, x: kx, y: ny, L: 'deep' }; p.bag = [g.fishing.rod]; g.rodPress(); const caught = g.count('鯤') === 1 && p.kun && p.kun.st === 'bag' && p.fishLog['鯤'] === 1;
       const again = g.rollFish(kx, ny, 'deep') !== f;
       w.time = (p.kun.at + 2) * D + D * 0.3; g.kunDay(); const dried = g.count('鯤') === 0 && p.kun.st === 'dry' && g.rollFish(kx, ny, 'deep') === f;   // 乾了還釣得到別粒
       p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.useItem(); const ate = p.kun.st === 'ate' && g.count('鯤') === 0 && g.rollFish(kx, ny, 'deep') !== f;
