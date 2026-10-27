@@ -205,6 +205,8 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .save-card.empty .save-body { color: var(--dim); }
 .save-card.test { border-style: dashed; border-color: #24766b; background: rgba(226,240,234,.55); }   /* v0.8.10 測試格 */
 .save-card .testmark { display: inline-block; margin-right: 6px; padding: 0 6px; font-size: 12px; color: #f7efe0; background: #24766b; border-radius: 3px; vertical-align: 1px; }
+.save-card.stray .testmark { background: #8a5a2a; }   /* v0.9.20 上線：不是測試格的格子裡的測試存檔，不能接著玩 */
+.save-card.stray .save-go:disabled { opacity: .45; cursor: not-allowed; }
 .panel .saveas button.saveas-slot.test { border-style: dashed; }
 #testtag { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 1px 10px; font: 13px var(--font); color: #f7efe0; background: rgba(36,118,107,.85); border-radius: 3px; z-index: 6; pointer-events: none; }
 .save-card .save-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }

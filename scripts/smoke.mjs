@@ -4091,6 +4091,18 @@ try {
       ok2('v0.9.2: …and a normal game saved into a test slot (存到) is marked a test save', copy.test, copy);
       await page.evaluate((kT) => localStorage.removeItem(kT), key(T));
     } else ok2('正式服: no test slots on the start page', tc.tests === '', tc);
+    // v0.9.20 上線：測試的局落在不是測試格的格子裡（正式服拿掉測試格後第八格留下的）——不給接著玩，只能匯出或刪；Enter、換難度後的接著玩也不讀它
+    const NT = [1, 2, 3, 4, 5, 6, 7, 8].find(n => TS.indexOf(n) < 0), kN = NT === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + NT;
+    const keep = await page.evaluate((kN) => localStorage.getItem(kN), kN);
+    await page.evaluate((kN) => { localStorage.setItem(kN, JSON.stringify({ v: 5, ver: 'v0.9.20', seed: 4321, diff: 'normal', test: true, savedAt: Date.now(), world: { time: 1000 }, player: { cour: 0 } })); localStorage.setItem('xieyi.slot', String(1)); }, kN);
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(120);
+    const sc = await page.$eval('.save-card[data-slot="' + NT + '"]', c => ({ stray: c.classList.contains('stray'), text: c.textContent, go: c.querySelector('.save-go').disabled, out: !c.querySelector('.save-out').disabled, del: !c.querySelector('.save-del').disabled }));
+    await page.click('.save-card[data-slot="' + NT + '"] .save-no'); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
+    const se = await page.evaluate(() => ({ game: !!(window.XIEYI && window.XIEYI.game), hint: document.getElementById('new-hint').textContent }));
+    await page.evaluate((NT) => localStorage.setItem('xieyi.resume', String(NT)), NT); await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(120);
+    const sr = await page.evaluate(() => ({ game: !!(window.XIEYI && window.XIEYI.game), start: !document.getElementById('start').classList.contains('hidden') }));
+    ok2('v0.9.20: a test save sitting in a slot that is not a test slot (正式服 dropped its test slot) cannot be continued — marked, 繼續 disabled, export and delete still there; Enter and the resume path do not load it', sc.stray && /不能接著玩/.test(sc.text) && sc.go && sc.out && sc.del && !se.game && /測試的局/.test(se.hint) && !sr.game && sr.start, { sc, se, sr });
+    await page.evaluate(([kN, keep]) => { if (keep) localStorage.setItem(kN, keep); else localStorage.removeItem(kN); }, [kN, keep]);
   }
   // v0.8.2：遊戲裡換難度——按兩次、存檔、重新讀進來，第幾日幾時照舊，只換一日多長
   { await page.goto(base + '?autostart=1&seed=31&slot=4', { waitUntil: 'load' }); await started();
