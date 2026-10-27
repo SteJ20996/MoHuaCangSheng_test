@@ -3988,7 +3988,7 @@ const result = await page.evaluate(async () => {
     // 吐槽
     { $('btn-say2').click(); await sleep(50); const dlg = Xfer_open(); const area = $('xfer-area').value; const btns = [...document.querySelectorAll('#xfer-btns button')].map(b => b.textContent + (b.classList.contains('hidden') ? '×' : ''));
       const paused = g.panelOpen && g.panelOpen(); key('Escape'); await sleep(30); const closed = !Xfer_open();
-      ok('v0.9.19: the small 吐槽 button opens a feedback box with the three questions; 留言 (only when the page can open the comment box), 複製, 存成檔案; the game halts while it is open; Esc closes', dlg && /最花時間/.test(area) && /最無聊/.test(area) && /最想多一點/.test(area) && btns.some(b => /複製/.test(b)) && btns.some(b => /存成檔案/.test(b)) && paused && closed && /v0\.9\.19/.test(XIEYI.Say.ctx()), { btns, paused, closed }); }
+      ok('v0.9.19: the small 吐槽 button opens a feedback box with the three questions; 留言 (only when the page can open the comment box), 複製, 存成檔案; the game halts while it is open; Esc closes', dlg && /最花時間/.test(area) && /最無聊/.test(area) && /最想多一點/.test(area) && btns.some(b => /複製/.test(b)) && btns.some(b => /存成檔案/.test(b)) && paused && closed && /v\d+\.\d+\.\d+/.test(XIEYI.Say.ctx()), { btns, paused, closed }); }
     U.trueRand = tr; p.bag = keepBag; p.sel = keepSel; p.tut = keepTut; p.visits = keepV; p.firsts = keepF; p.wuhou = keepW; g.barSig = ''; g.buildBag();
     w.time = keepT; w.rainUntil = keepRain; w.nextRainAt = keepNext; w.wx = keepWx; p.san = 90; p.hp = Math.max(p.hp, 80); }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
@@ -4267,6 +4267,28 @@ try {
     const pe2 = await page.evaluate(() => ({ xfer: document.getElementById('xfer').classList.contains('hidden'), paused: XIEYI.game.paused, pause: !document.getElementById('pause').classList.contains('hidden') }));
     ok2('v0.9.3: 匯出這一局 in the pause panel opens the export window on top for this slot; Esc closes only that window', pe.open && /第五格/.test(pe.title) && pe.z && pe2.xfer && pe2.paused && pe2.pause, { pe, pe2 });
     await page.evaluate(() => { localStorage.removeItem('xieyi.save.v5.5'); localStorage.removeItem('xieyi.save.v5.3'); });
+  }
+  // v0.9.20 改版前的存檔先抄一份備份：之前就有存檔的抄到最後一個空格、起始頁說一聲；沒空格就只提醒；只做一回
+  {
+    const key = (n) => n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5';
+    const seedSlots = async (list) => page.evaluate(([list, keys]) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.backup');
+      for (const [n, seed, extra] of list) localStorage.setItem(n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5', JSON.stringify(Object.assign({ v: 5, seed, diff: 'normal', savedAt: Date.now() - n * 1000, world: { time: 1000 }, player: { cour: 0 } }, extra || {}))); }, [list, [1, 2, 3, 4, 5, 6, 7, 8].map(key)]);
+    const look = () => page.evaluate((keys) => ({ seeds: keys.map(k => { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ? v.seed + (v.backup ? '@' + v.backup.from : '') : '-'; }).join(','), flag: localStorage.getItem('xieyi.backup'), note: document.getElementById('backup-note').classList.contains('hidden') ? '' : document.getElementById('backup-note').textContent,
+      marks: [...document.querySelectorAll('.save-card .bakmark')].map(e => e.closest('.save-card').dataset.slot + ':' + e.textContent).join(',') }), [1, 2, 3, 4, 5, 6, 7, 8].map(key));
+    await page.goto(base, { waitUntil: 'load' });   // 先離開正在玩的那一局（離開時會自動存檔），再擺測試的存檔
+    await seedSlots([[1, 11], [2, 22], [3, 33, { ver: 'v0.9.20' }], [6, 66, { test: true }]]);
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150); const b1 = await look();
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150); const b2 = await look();
+    ok2('v0.9.20: saves from before this version are backed up once — slot 1 to the last empty slot (8), slot 2 to the next (7); saves already written by this version and test saves are not; the start page says so and marks the copies 備份; the originals stay', b1.seeds === '11,22,33,-,-,66,22@2,11@1' && /第一格 → 第八格/.test(b1.note) && /第二格 → 第七格/.test(b1.note) && /7:備份 · 原第二格/.test(b1.marks) && /8:備份 · 原第一格/.test(b1.marks) && !!b1.flag, b1);
+    ok2('v0.9.20: it happens only once — reloading copies nothing more and says nothing', b2.seeds === b1.seeds && !b2.note, b2);
+    await seedSlots([1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, n * 10]));
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150); const b3 = await look();
+    ok2('v0.9.20: with no empty slot nothing is copied, only a reminder (delete a slot or export)', b3.seeds === '10,20,30,40,50,60,70,80' && /八格都滿了，舊存檔沒有空格可以抄備份/.test(b3.note) && /匯出/.test(b3.note), b3);
+    const played = await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); return true; });
+    await page.goto(base + '?autostart=1&seed=5', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && !window.XIEYI.game.paused, null, { timeout: 15000 });
+    const ver = await page.evaluate(() => { XIEYI.game.save(); return JSON.parse(localStorage.getItem('xieyi.save.v5')).ver; });
+    ok2('v0.9.20: a save now records the version it was written by (ver), so the next update knows which saves are older', played && /^v\d+\.\d+\.\d+$/.test(ver), ver);
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); });
   }
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定
   await page.goto(base, { waitUntil: 'load' });
