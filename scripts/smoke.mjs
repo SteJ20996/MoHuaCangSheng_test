@@ -4180,6 +4180,21 @@ const result = await page.evaluate(async () => {
         ok('v0.9.21: a released 鯤 shows as a shadow under the sea, larger each stage; in the sixth month after two hundred forty days it rises from 北冥 as the 鵬 (圖南); if you were not there, the 鵬 passes over you in the seventh month', sh && sh.size === 12 && rose && passed, { size: sh && sh.size, rose, passed }); }
       p.sailing = keepSail; }
     w.time = keepT; g.evC = null; g.sunC = null; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.worn = keepWorn; p.jiao = keepJ; p.kun = keepK; U.trueRand = keepNow; g.harpySky = keepSky; g.jiaoSpot = keepSpot; g.jiaoP = undefined; g.ents.list = keepList; p.feats = keepFeats; p.firsts = keepFirsts; g.fishing = null; g.barSig = ''; }
+  // ============ v0.9.21 見聞錄：到過的地域、少見的生靈、觀星看到的當季星宿 ============
+  { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepX = p.x, keepY = p.y, keepR = p.rare, keepRg = p.regions, keepX2 = p.xiu, keepZ = p.zhong, keepC = p.creatures.slice(), keepK = p.kun;
+    p.rare = {}; p.regions = {}; p.xiu = {}; p.zhong = {};
+    g.saw('龜'); g.saw('龜'); g.saw('鹿'); const rare = p.rare['龜'] && p.rare['龜'].day === g.day() && typeof p.rare['龜'].at === 'string' && !p.rare['鹿'];
+    // 地域：找一格大陸上的陸地站上去
+    let spot = null; for (let r = 200; r < 700 && !spot; r += 23) for (let a = 0; a < 6.28 && !spot; a += 0.4) { const x = Math.round(Math.cos(a) * r), y = Math.round(Math.sin(a) * r); if (G.DB[w.get(x, y)].kind !== 'water' && !G.zoneAt(x, y, g.seed) && G.regionAt(x, y, g.seed)) spot = [x, y]; }
+    if (spot) { p.x = spot[0]; p.y = spot[1]; } g.wuhouAcc = 1; g.wuhouTick(0.01); const rn = G.regionAt(p.x, p.y, g.seed).name, region = !!p.regions[rn];
+    // 觀星：照二十八宿的位置記
+    let xs = []; if (g.sky && g.sky.xiuNow) { w.time = 100 * D + D * 0.95; g.sunC = null; xs = g.sky.xiuNow(g); }
+    const added = g.noteXiu(xs), q = g.season(), vis = xs.filter(a => a.alt >= 25).length;
+    const html = g.travelHtml();
+    ok('v0.9.21: the 見聞錄 now keeps where you have been (地域 by name and day), the rare creatures you have met (day and place; common ones are not listed) and the 宿 seen when stargazing, by season, with the one at the meridian', rare && region && xs.length === 28 && added === vis && vis > 0 && Object.keys(p.xiu[q]).length === vis && !!p.zhong[q] && /到過的地方/.test(html) && /少見的生靈/.test(html) && /龜/.test(html) && /觀星/.test(html) && html.indexOf(p.zhong[q]) >= 0 && html.indexOf(rn) >= 0, { rare, region, rn, xs: xs.length, added, vis, zhong: p.zhong[q] });
+    p.kun = { st: 'peng', day: 300, rise: 1, seen: 4 }; const kh = g.travelHtml();
+    ok('v0.9.21: the 鯤 shadows and the 鵬 are written in too, with the note that 《列子》 does not have the 鯤 turn into the 鵬', /鯤影/.test(kh) && /列子/.test(kh) && /鵬/.test(kh));
+    w.time = keepT; g.sunC = null; p.x = keepX; p.y = keepY; p.rare = keepR; p.regions = keepRg; p.xiu = keepX2; p.zhong = keepZ; p.creatures = keepC; p.kun = keepK; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）
