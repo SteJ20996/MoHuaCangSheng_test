@@ -4114,6 +4114,72 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.21 鮫人與鯤 ============
+  { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepWorn = Object.assign({}, p.worn), keepJ = p.jiao, keepK = p.kun, keepNow = U.trueRand, keepSky = g.harpySky, keepSpot = g.jiaoSpot, keepList = g.ents.list.slice(), keepFeats = (p.feats || []).slice(), keepFirsts = Object.assign({}, p.firsts || {});
+    const nightAt = (d, fr) => { w.time = d * D + D * (fr === undefined ? 0.95 : fr); g.evC = null; g.sunC = null; };
+    ok('v0.9.21: 鮫人, 鮫綃 (an inner layer), 鮫珠 (a lamp that never goes out, tile 珠) and 鯤 are in the tables', G.DB['鮫'] && G.item('鮫綃').slot === '襯' && G.item('鮫珠').tile === '珠' && G.DB['珠'].light === 6 && G.DB['珠'].place && G.item('鯤').food && /魚子/.test(G.item('鯤').flavor));
+    // 南邊的夜裡出現
+    { p.jiao = {}; g.ents.list = []; g.jiaoRoll = -1; g.jiaoP = 1; g.harpySky = () => true; const sx = p.x + 6, sy = p.y, kc = w.diff.has(sx + ',' + sy) ? w.diff.get(sx + ',' + sy) : null; w.set(sx, sy, '淼'); g.jiaoSpot = () => [sx, sy];
+      nightAt(30); g.jiaoAcc = 1; g.jiaoTick(0.01); const e = g.ents.list.find(o => o.type === '鮫');
+      g.jiaoAcc = 1; g.jiaoTick(0.01); const once = g.ents.list.filter(o => o.type === '鮫').length === 1;
+      ok('v0.9.21: on a night in the south a 鮫人 appears sitting in the water (one at a time; she is not hostile)', !!e && once && !g.ents.isHostile(e) && e.x === sx, { e: !!e, once });
+      // 說話：給棉麻織；明夜得鮫綃；穿著回來泣珠
+      p.bag = [{ n: '棉', c: 3 }, { n: '麻', c: 2 }]; p.sel = 0; g.barSig = ''; p.x = sx - 1; p.y = sy; p.fx = 1; p.fy = 0; p.tools = []; p.tool = -1;
+      g.talkJiao(e); const lack = g.talking && g.talking.choices[0].off === true && /棉三、麻三/.test(document.getElementById('talk-text').textContent); g.talkPick('last');
+      p.bag = [{ n: '棉', c: 3 }, { n: '麻', c: 3 }]; g.talkJiao(e); g.talkPick(0); const given = p.jiao.weave === g.nightNo() && g.count('棉') === 0 && g.count('麻') === 0;
+      g.talkJiao(e); const notYet = /明夜才織得好/.test(document.getElementById('talk-text').textContent); g.talkPick('last');
+      nightAt(31); g.talkJiao(e); const got = g.count('鮫綃') === 1; g.talkPick('last');
+      p.worn['襯'] = { n: '鮫綃', c: 1 }; const sk = g.swimK(); g.talkJiao(e); const pearl = g.count('鮫珠') === 1 && !!p.jiao.shown; g.talkPick('last');
+      g.talkJiao(e); const onlyOnce = g.count('鮫珠') === 1; g.talkPick('last');
+      ok('v0.9.21: talk to her — without 棉三麻三 the weaving choice is off; give them and the 鮫綃 is ready the next night; wear it back to her and she weeps a 鮫珠 (once)', lack && given && notYet && got && pearl && onlyOnce, { lack, given, notYet, got, pearl, onlyOnce });
+      p.azure = false; ok('v0.9.21: wearing 鮫綃 halves the drowning debuffs (like 水性)', sk === 0.5, sk);
+      // 守夜
+      p.jiao.vigil = undefined; g.jiaoStay = (1 - C.dayFrac(w.dayIdx())) * D * 0.6; g.jiaoWatch = g.jiaoStay; const before = g.count('鮫珠'); w.time = 32 * D + D * 0.5; g.evC = null; g.sunC = null; g.jiaoAcc = 1; g.jiaoTick(0.01);
+      const vig = g.count('鮫珠') === before + 1 && !g.ents.list.some(o => o.type === '鮫') && !!p.jiao.vigil;
+      ok('v0.9.21: keeping watch by her through the night — at dawn she weeps a 鮫珠 before sinking back', vig, { vig, before, after: g.count('鮫珠') });
+      // 打她
+      nightAt(33); g.jiaoRoll = -1; g.jiaoAcc = 1; g.jiaoTick(0.01); const e2 = g.ents.list.find(o => o.type === '鮫'); p.tools = [{ n: '石刀', c: 1, dur: 40 }]; p.tool = 0; p.atkT = 0; p.sta = 100;
+      g.attack(e2); const dove = !g.ents.list.includes(e2) && p.jiao.hit === 1 && !p.jiao.gone;
+      nightAt(34); g.jiaoRoll = -1; g.jiaoAcc = 1; g.jiaoTick(0.01); const e3 = g.ents.list.find(o => o.type === '鮫'); if (e3) { p.atkT = 0; g.attack(e3); }
+      nightAt(35); g.jiaoRoll = -1; g.jiaoAcc = 1; g.jiaoTick(0.01); const never = !!p.jiao.gone && !g.ents.list.some(o => o.type === '鮫');
+      ok('v0.9.21: hitting her makes her dive with a warning; a second time she is gone for good and never comes back', !!e2 && dove && !!e3 && never, { dove, e3: !!e3, never });
+      if (kc === null) w.diff.delete(sx + ',' + sy); else w.diff.set(sx + ',' + sy, kc); w.ver++; }
+    // 鮫珠：地上的燈，滅不了；行船帶著，船邊魄近不了
+    { const lx = p.x + 2, ly = p.y + 2, kc = w.diff.has(lx + ',' + ly) ? w.diff.get(lx + ',' + ly) : null; w.set(lx, ly, '土'); p.x = lx - 1; p.y = ly; p.fx = 1; p.fy = 0; p.bag = [{ n: '鮫珠', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace();
+      const placed = w.get(lx, ly) === '珠' && w.lightNear(lx + 1, ly, 3); U.trueRand = () => 0; w.rainLampP = 1; w.rainUntil = w.time + D; w.wx = 'rain'; w.rainLamps(); w.startHail(); w.hail = null; w.rainUntil = 0; U.trueRand = keepNow; w.rainLampP = g.diff.lampP; const stays = w.get(lx, ly) === '珠';
+      if (kc === null) w.diff.delete(lx + ',' + ly); else w.diff.set(lx + ',' + ly, kc); w.ver++;
+      nightAt(40); p.bag = [{ n: '鮫珠', c: 1 }]; const keepSail = p.sailing; p.sailing = true; const ship = g.pearlShip(); g.ents.list = []; const gh = g.ents.add('魄', p.x + 2, p.y, { moveT: 9 }); g.ents.update(0.01, g); const burned = gh.fade !== undefined && gh.fade < 1; p.sailing = keepSail; g.ents.list = [];
+      ok('v0.9.21: a 鮫珠 set on the ground is a lamp rain and hail cannot put out; carried on a ship at night, 魄 within three tiles of the boat burn away', placed && stays && ship && burned, { placed, stays, ship, burned }); }
+    // 鯤：北冥深海釣起；離水兩日乾；吃了沒了；放回北冥；缸裡養
+    { const ny = -Math.round(0.75 * G.WORLD_R); let kx = null; for (let x = -200; x <= 200 && kx === null; x++) if (w.raw(x, ny) === '淼' && w.deepSea(x, ny)) kx = x;
+      p.kun = undefined; g.kunP = 1; const keepPY = p.y, keepPX = p.x; const f = g.rollFish(kx, ny, 'deep'); const south = g.rollFish(kx, -ny, 'deep');
+      p.x = kx; p.y = ny; const keepSail = p.sailing; p.sailing = true; const place = g.placeName();
+      g.fishing = { fish: f, rod: { n: '大鉤', c: 1, dur: 80 }, x: kx, y: ny, L: 'deep' }; p.bag = [g.fishing.rod]; g.landFish(); const caught = g.count('鯤') === 1 && p.kun && p.kun.st === 'bag' && p.fishLog['鯤'] === 1;
+      const again = g.rollFish(kx, ny, 'deep') !== f;
+      w.time = (p.kun.at + 2) * D + D * 0.3; g.kunDay(); const dried = g.count('鯤') === 0 && p.kun.st === 'dry';
+      p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.useItem(); const ate = p.kun.st === 'ate' && g.count('鯤') === 0;
+      p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const released = p.kun.st === 'sea' && g.count('鯤') === 0;
+      p.sailing = keepSail; p.x = keepPX; p.y = keepPY; g.kunP = undefined;
+      ok('v0.9.21: in 北冥 (the far north, beyond 玄洲) a deep-sea line now and then brings up a 鯤 — a single fish egg (once a game); out of water it dries in two days; eaten it is gone; released into 北冥 it lives', f && f.n === '鯤' && (!south || south.n !== '鯤') && /北冥/.test(place) && caught && again && dried && ate && released, { f: f && f.n, place, caught, again, dried, ate, released });
+      // 缸裡養
+      { const cx = p.x + 2, cy = p.y + 3, kc = w.diff.has(cx + ',' + cy) ? w.diff.get(cx + ',' + cy) : null; w.set(cx, cy, '缸'); w.jars.set(cx + ',' + cy, 2); p.x = cx - 1; p.y = cy; p.fx = 1; p.fy = 0;
+        p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const inJar = p.kun.st === 'jar' && g.count('鯤') === 0;
+        w.time += 5 * D; g.kunDay(); const alive = p.kun.st === 'jar';
+        p.bag = []; g.barSig = ''; g.pressPlace(); const back = p.kun.st === 'bag' && g.count('鯤') === 1;
+        g.useJar({ x: cx, y: cy }, p.bag[0]); w.jars.set(cx + ',' + cy, 0); g.kunDay(); const dry = p.kun.st === 'dry';
+        if (kc === null) w.diff.delete(cx + ',' + cy); else w.diff.set(cx + ',' + cy, kc); w.jars.delete(cx + ',' + cy); w.ver++;
+        ok('v0.9.21: a 鯤 kept in a 缸 with water does not dry; F with empty hands takes it back out; a jar run dry kills it', inJar && alive && back && dry, { inJar, alive, back, dry }); }
+      // 影子一次比一次大，六月化鵬
+      { p.x = kx; p.y = ny; p.sailing = true; const today = g.day(); p.kun = { st: 'sea', day: today - 130, seen: 0 }; g.fx = []; g.kunShadow(); const sh = g.fx.find(x => x.type === 'kun');
+        let jd = null; for (let d = 300; d < 800 && jd === null; d++) if (C.month(d).m === 5) jd = d;
+        w.time = jd * D + D * 0.5; g.evC = null; g.sunC = null; p.kun = { st: 'sea', day: jd + 1 - 250, seen: 3 }; p.feats = []; g.fx = []; g.kunAcc = 1; g.kunTick(0.01);
+        const rose = p.kun.st === 'peng' && p.kun.rise === 1 && p.feats.some(f2 => f2.id === '圖南') && g.fx.some(x => x.type === 'peng');
+        p.y = 0; p.sailing = false; let jl = null; for (let d = jd; d < jd + 40 && jl === null; d++) if (C.month(d).m === 6) jl = d;
+        w.time = jl * D + D * 0.5; g.evC = null; g.sunC = null; p.kun = { st: 'sea', day: jd - 260, june: 1 }; const keepIn = g.indoors; g.indoors = () => false; g.kunAcc = 1; g.kunTick(0.01); g.indoors = keepIn;
+        const passed = p.kun.st === 'peng' && p.kun.rise === 0;
+        ok('v0.9.21: a released 鯤 shows as a shadow under the sea, larger each stage; in the sixth month after two hundred forty days it rises from 北冥 as the 鵬 (圖南); if you were not there, the 鵬 passes over you in the seventh month', sh && sh.size === 12 && rose && passed, { size: sh && sh.size, rose, passed }); }
+      p.sailing = keepSail; }
+    w.time = keepT; g.evC = null; g.sunC = null; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.worn = keepWorn; p.jiao = keepJ; p.kun = keepK; U.trueRand = keepNow; g.harpySky = keepSky; g.jiaoSpot = keepSpot; g.jiaoP = undefined; g.ents.list = keepList; p.feats = keepFeats; p.firsts = keepFirsts; g.fishing = null; g.barSig = ''; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）

@@ -688,7 +688,7 @@
         }
         // 主動找人的獸（v0.7.2）：豹、狼、野豬、毒蛛畫大一號，比虎小一點；蛇照舊。半友好的（無毒蛛、蟾、沒馴的鷹）被惹了也發紅、大一號（v0.7.3）
         const riled = g.ents.riled(e);
-        const size = e.type === '虎' ? 0.95 : e.type === '龍' ? 1.1 : (e.type === '豹' || e.type === '狼' || e.type === '豬' || (e.type === '蛛' && e.venom) || riled) ? 0.85 : e.type === '鹿' ? 0.8 : e.type === '狸' ? 0.7 : e.type === '魚' ? 0.6 : 0.55;
+        const size = e.type === '虎' ? 0.95 : e.type === '龍' ? 1.1 : (e.type === '豹' || e.type === '狼' || e.type === '豬' || (e.type === '蛛' && e.venom) || riled) ? 0.85 : e.type === '鹿' ? 0.8 : e.type === '狸' ? 0.7 : e.type === '鮫' ? 0.8 : e.type === '魚' ? 0.6 : 0.55;
         const bobY = e.type === '雀' ? Math.sin(now * 5 + e.bob) * 3 : e.type === '龍' ? Math.sin(now * 3 + e.bob) * 4 : e.type === '魚' ? Math.sin(now * 2 + e.bob) * 1.5 : 0;
         if (e.type === '龍') lights.push({ x: e.x, y: e.y, cx: e.rx + 0.5, cy: e.ry + 0.5, r: 3, c: DRAGON });
         const rot = e.type === '魚' ? Math.sin(now * 2 + e.bob) * 0.2 : 0;
@@ -696,6 +696,7 @@
           ctx.save(); ctx.fillStyle = 'rgba(180,57,42,0.12)'; ctx.beginPath(); ctx.arc(px, py, T * 0.6, 0, 7); ctx.fill(); ctx.restore();
         }
         this.drawGlyph(e.type, ((e.type === '蟾' || e.type === '蛛') && e.venom) || riled ? G.INK.red : d.ink, px, py + bobY, T * size, rot, 1);
+        if (e.type === '鮫') this.drawGlyph(L('機'), '#5a4632', px + T * 0.62, py + T * 0.12 + Math.sin(now * 4) * 1.2, T * 0.42, Math.sin(now * 4) * 0.08, 0.85);   // 鮫人膝上的機（v0.9.21），梭子一來一回
         if (e.provoked > 0 && U.cheb(e.x, e.y, p.x, p.y) <= 7) { ctx.save(); ctx.fillStyle = G.INK.red; ctx.font = 'bold ' + Math.round(T * 0.42) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('怒', px + T * 0.4, py - T * 0.42); ctx.restore(); }   // 被彈弓惹惱、七格內要撲過來的
       }
       // —— 彈弓的準星：手持彈弓時，面前九格內會被打到的那隻
@@ -819,6 +820,8 @@
       this.rainA = (this.rainA || 0) + ((wxHere === 'rain' || wxHere === 'thunder' ? 1 : 0) - (this.rainA || 0)) * Math.min(1, dt / 1.5);   // 起雨收雨各淡入淡出一息半
       const glowK = Math.max(dark, 0.55 * this.rainA);   // 下雨的白天，燈也透出一點微光（v0.6.4）
       if (g.torchLit()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: TORCH });
+      if (g.pearlShip && g.pearlShip()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: AZURE });   // 行船帶著鮫珠（v0.9.21）
+      for (const e of g.ents.list) if (e.type === '鮫') lights.push({ x: e.x, y: e.y, r: 1.5, c: AZURE });   // 鮫人身邊微微發光
       const lm = dark > 0.02 || (glowK > 0.02 && lights.length) ? this.lightMap(g, ox, oy, x0, x1, y0, y1, lights, dark, glowK, now) : null;
       this.lastLm = lm;   // 測試看得到這一幀有沒有夜色、暖光
       if (lm) {
@@ -844,6 +847,17 @@
         else if (f.type === 'geese') {   // 鴻雁來（v0.9.19）：一行「雁」排成人字從畫面上方飛過
           const lead = f.dir > 0 ? -T * 3 + (w + T * 6) * pr : w + T * 3 - (w + T * 6) * pr, gy = h * 0.16 + Math.sin(pr * 6) * T * 0.2, a = pr < 0.1 ? pr / 0.1 : pr > 0.9 ? (1 - pr) / 0.1 : 1;
           for (let i = 0; i < 7; i++) { const rank = Math.ceil(i / 2), side = i % 2 ? 1 : -1; this.drawGlyph('雁', '#3a3a3a', lead - f.dir * rank * T * 0.9, gy + side * rank * T * 0.55 + Math.sin(now * 6 + i) * 2, T * 0.42, 0, 0.75 * a); }
+        }
+        else if (f.type === 'kun') {   // 鯤（v0.9.21）：海面下一道影子游過去，一次比一次大
+          const LL = f.size * T, mv = (pr - 0.5) * T * (3 + f.size * 0.6), cx3 = px + T / 2 + Math.cos(f.ang) * mv, cy3 = py + T / 2 + Math.sin(f.ang) * mv, a = Math.sin(Math.PI * pr) * 0.42;
+          ctx.save(); ctx.translate(cx3, cy3); ctx.rotate(f.ang); ctx.globalAlpha = a; ctx.fillStyle = '#14202a'; ctx.beginPath(); ctx.ellipse(0, 0, LL * 0.55, LL * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-LL * 0.5, 0); ctx.lineTo(-LL * 0.78, -LL * 0.16); ctx.lineTo(-LL * 0.78, LL * 0.16); ctx.closePath(); ctx.fill(); ctx.restore();
+          if (f.size <= 12) this.drawGlyph(L('鯤'), '#d9e4ea', cx3, cy3, Math.min(T * 1.2, LL * 0.3), f.ang, a * 0.8);
+        }
+        else if (f.type === 'peng') {   // 化而為鵬（v0.9.21）：比畫面還大的「鵬」字影子，從北往南掠過；rise 是從水裡起來
+          const S = Math.max(w, h) * 1.6, cy3 = -S * 0.5 + (h + S) * pr, a = (pr < 0.15 ? pr / 0.15 : pr > 0.85 ? (1 - pr) / 0.15 : 1) * 0.55;
+          if (f.rise && pr < 0.3) { ctx.save(); ctx.globalAlpha = (0.3 - pr) * 1.5; ctx.fillStyle = '#e8eef2'; for (let i = 0; i < 14; i++) { const sx = (i / 14) * w + Math.sin(now * 3 + i) * 20; ctx.fillRect(sx, h * (0.2 + 0.6 * ((i * 37) % 10) / 10), T * 2.4, 2); } ctx.restore(); }
+          ctx.save(); ctx.globalAlpha = a; this.drawGlyph(L('鵬'), '#0f1418', w / 2 + Math.sin(pr * 3) * T, cy3, S, Math.sin(now * 0.7) * 0.03, a); ctx.restore();
         }
         else if (f.type === 'bolt') this.drawBolt(f, px, py, pr, T, dark);   // 雷雨的落雷（v0.9.15）
         else if (f.type === 'boltWarn') this.drawBoltWarn(f, px, py, pr, T, dark, now);   // 雷要落的三乘三先亮：正中最亮、十字次之、四角最淡

@@ -181,6 +181,7 @@
       if (type === '朱雀') return d.kind !== 'water' && d.kind !== 'fire';   // 朱雀不離丹穴的陸地（v0.8.6）
       if (type === '豨') return d.walk > 0 && !d.shelter && !d.gate && !d.bog && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place';   // 封豨：上不了台階，不進屋
       if (type === '魚' || type === '蜃') return d.kind === 'water';
+      if (type === '鮫') return d.kind === 'water' && ch !== '舟';   // 鮫人（v0.9.21）坐在水裡
       if (type === '修蛇') return d.kind === 'water' && ch !== '舟';   // 修蛇只在水裡（湖、海都游得；停著的船身不鑽）
       if (type === '青龍') return ch === '淼';   // 東海青龍只在深海上盤著（v0.8）
       if ((type === '白虎' || type === '玄武') && d.kind === 'water') return false;
@@ -719,7 +720,7 @@
         if (e.fade !== undefined && e.fade < 1) { e.fade -= dt * 1.2; if (e.fade <= 0) this.list.splice(i, 1); continue; }   // 正在煙滅
         if (e.type === '魄') {
           // 地上的光（燈、火、旺灶）三格內、龍四格內即煙滅；玩家身上的光只逼得退（見下面的行動）
-          if (w.lightNear(e.x, e.y, GHOST_BURN) || this.dragonNear(e.x, e.y, 4)) { e.fade = 0.99; if (g.ghostBurned) g.ghostBurned(e); continue; }   // 遊戲端：屋外的夜裡長膽氣、燈帽少兩息（v0.6.5）
+          if (w.lightNear(e.x, e.y, GHOST_BURN) || this.dragonNear(e.x, e.y, 4) || (g.pearlShip && g.pearlShip() && U.cheb(e.x, e.y, p.x, p.y) <= GHOST_BURN)) { e.fade = 0.99; if (g.ghostBurned) g.ghostBurned(e); continue; }   // 行船帶著鮫珠：船邊三格（v0.9.21）   // 遊戲端：屋外的夜裡長膽氣、燈帽少兩息（v0.6.5）
           if (((g.snowCalm && g.snowCalm()) || (g.solsticeNight && g.solsticeNight())) && !e.shade) { e.fade = 0.99; continue; }        // 開局頭十天的雪夜、冬至那一夜：魄散了（v0.9.18、v0.9.21）
           if (g.daylight() > 0.3) {
             if (FOREST.indexOf(w.get(e.x, e.y)) >= 0) { e.frozen = true; continue; }     // 白日藏於林中，不動
@@ -877,6 +878,7 @@
             else e.moveT = 0.8 + Math.random();
             if (g.catSettle && w.cropNear(e.x, e.y, 3) && !w.catNear(e.x, e.y)) g.catSettle(e);
           }
+        } else if (e.type === '鮫') { e.moveT = 3;   // 鮫人（v0.9.21）不走動，坐在水裡織
         } else if (e.type === '魚') {
           e.moveT = 0.5 + Math.random() * 1.2; if (Math.random() < 0.7) this.wander(e, night, '水');   // 魚愛在淺水游（v0.5.1，撒網撒得到）
         } else if (e.type === '虎' || e.type === '豹') {
