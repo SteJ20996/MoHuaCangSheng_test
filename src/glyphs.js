@@ -111,7 +111,7 @@
     '洞': { s: 9, walk: 0, kind: 'place', ink: INK.black, flavor: '黑處藏過龍。牠往東海去了，只留下一片青鱗。' },
     '井': { s: 4, walk: 0, kind: 'place', ink: INK.water, flavor: '井裡有水。空瓶可取淡水。' },
     // —— 獸（hp 血；atk 一擊傷害；bite 每秒毒；passive 不惹不攻擊）
-    '鳥': { s: 11, kind: 'beast', ink: INK.beast, hp: 10, flavor: '飛鳥，見人則起，捉不住。聽鳥鳴，心裡舒坦。' },
+    '雀': { s: 11, kind: 'beast', ink: INK.beast, hp: 10, flavor: '雀，依人小鳥也（《說文》）。見人則起，捉不住；聽雀鳴，心裡舒坦。秀了、熟了的田沒有稻草人看著，牠落下來就啄。寒露二候「雀入大水為蛤」，到立春以前少見，也不啄田。' },
     '魚': { s: 11, kind: 'beast', ink: INK.water, hp: 10, food: { eat: 15, hurt: 5 }, flavor: '游魚。生食傷身，烤之則美。' },
     '鹿': { s: 11, kind: 'beast', ink: INK.beast, hp: 30, flavor: '林間鹿，見人則走。有刃可獵，得肉。聽鹿呦，心裡舒坦。' },
     '狸': { s: 10, kind: 'beast', ink: INK.beast, hp: 40, flavor: '狸，林竹間的野貓，見人就躲。手持魚按 F 投一條，也許肯跟你走；帶到自己種的田邊，牠就留下來守著，方圓十二格的田鼠不敢來偷穗。《禮記·郊特牲》：「迎貓，為其食田鼠也。」' },

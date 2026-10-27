@@ -210,7 +210,7 @@
     }
     cropTick() {   // 換日（或時間跳過去）時：長、凍、落、雀啄
       const d = this.dayIdx(); if (d === this.cropDay) return; const days = this.cropDay < 0 ? 1 : Math.max(1, d - this.cropDay); this.cropDay = d;
-      const term = root.CAL.term(d).k, frost = term >= G.CROP_FROST[0] || term < G.CROP_FROST[1];
+      const term = root.CAL.term(d).k, frost = term >= G.CROP_FROST[0] || term < G.CROP_FROST[1], ev = root.CAL.events(d);   // ev：節氣事件（v0.9.21：寒露二候到立春雀不啄、清明二候田鼠不偷）
       for (const [k, r] of [...this.crops]) {
         const [x, y] = U.unkey(k), ch = this.get(x, y), cd = DB[ch];
         if (!cd || !cd.crop) { this.crops.delete(k); continue; }
@@ -218,8 +218,8 @@
         const st = this.cropStage(r, term);
         if (st < 3 && frost && r.c !== '麥') { this.endCrop(x, y, 0); this.set(x, y, '田'); if (this.onCrop) this.onCrop('frost', x, y, r); continue; }
         if (st === 3) { if (r.rt === undefined) r.rt = U.r4(r.c === '麥' ? this.time : Math.min(this.time, r.t + G.CROPS[r.c].grow * DAY)); if (this.time - r.rt >= G.CROP_HOLD * DAY) { r.shed = 1; this.set(x, y, '穗'); if (this.onCrop) this.onCrop('shed', x, y, r); continue; } }
-        if (st >= 2 && !this.scared(x, y)) for (let i = 0; i < days && (r.pk || 0) < PECK_MAX; i++) if (U.trueRand() < PECK_P) { r.pk = (r.pk || 0) + 1; if (this.onCrop) this.onCrop('peck', x, y, r); }
-        if (st >= 2 && !this.catNear(x, y)) for (let i = 0; i < days && (r.ms || 0) < MOUSE_MAX; i++) if (U.trueRand() < MOUSE_P) { r.ms = (r.ms || 0) + 1; if (this.onCrop) this.onCrop('mouse', x, y, r); }   // 田鼠（v0.9.19）
+        if (st >= 2 && !ev.sparrow && !this.scared(x, y) && !(this.peckLive && this.peckLive(x, y))) for (let i = 0; i < days && (r.pk || 0) < PECK_MAX; i++) if (U.trueRand() < PECK_P) { r.pk = (r.pk || 0) + 1; if (this.onCrop) this.onCrop('peck', x, y, r); }
+        if (st >= 2 && !ev.noMouse && !this.catNear(x, y)) for (let i = 0; i < days && (r.ms || 0) < MOUSE_MAX; i++) if (U.trueRand() < MOUSE_P) { r.ms = (r.ms || 0) + 1; if (this.onCrop) this.onCrop('mouse', x, y, r); }   // 田鼠（v0.9.19）
         const want = st === 1 ? '苗' : st === 2 ? '秀' : r.c; if (ch !== want) this.set(x, y, want);
       }
       if (this.locust && this.time >= this.locust.at) this.locustLand();
@@ -235,6 +235,12 @@
         this.endCrop(x, y, 0); this.set(x, y, '田'); eaten++;
       }
       if (this.onCrop) this.onCrop('locustLand', L.x, L.y, { eaten, saved });
+    }
+    // 雀落在田上啄一口（v0.9.21）：人在附近時看得見、趕得走的雀害；人不在附近的田照換日算（peckLive 由遊戲端給：人二十四格內的田換日不另算）
+    peckAt(x, y) {
+      const r = this.crops.get(U.key(x, y)); if (!r || r.shed || (r.pk || 0) >= PECK_MAX || this.scared(x, y) || root.CAL.events(this.dayIdx()).sparrow) return false;
+      const cd = DB[this.get(x, y)]; if (!cd || !(cd.crop >= 2 && cd.crop <= 3)) return false;
+      r.pk = (r.pk || 0) + 1; if (this.onCrop) this.onCrop('peck', x, y, r); return true;
     }
     catNear(x, y) { for (const c of this.cats.values()) if (U.cheb(x, y, c.x, c.y) <= CAT_R) return true; return false; }   // 方圓十二格內有守田的狸（v0.9.19）
     cropNear(x, y, r) { if (!this.crops.size) return false; for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (this.crops.has(U.key(x + dx, y + dy))) return true; return false; }   // 附近有自己種的田

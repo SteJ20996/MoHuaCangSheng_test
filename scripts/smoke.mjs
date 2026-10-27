@@ -3991,6 +3991,63 @@ const result = await page.evaluate(async () => {
       ok('v0.9.19: the small 吐槽 button opens a feedback box with the three questions; 留言 (only when the page can open the comment box), 複製, 存成檔案; the game halts while it is open; Esc closes', dlg && /最花時間/.test(area) && /最無聊/.test(area) && /最想多一點/.test(area) && btns.some(b => /複製/.test(b)) && btns.some(b => /存成檔案/.test(b)) && paused && closed && /v\d+\.\d+\.\d+/.test(XIEYI.Say.ctx()), { btns, paused, closed }); }
     U.trueRand = tr; p.bag = keepBag; p.sel = keepSel; p.tut = keepTut; p.visits = keepV; p.firsts = keepF; p.wuhou = keepW; g.barSig = ''; g.buildBag();
     w.time = keepT; w.rainUntil = keepRain; w.nextRainAt = keepNext; w.wx = keepWx; p.san = 90; p.hp = Math.max(p.hp, 80); }
+  // ============ v0.9.21 鳥改雀；節氣事件；雀看得見、趕得走；冬夜讀書；冬至一夜無魄 ============
+  { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepV = p.visits, keepX = p.x, keepY = p.y, keepSan = p.san, keepIn = g.indoors, keepLight = w.lightNear, keepNow = U.trueRand, keepList = g.ents.list.slice();
+    const termDay = (k, day) => { for (let d = 0; d < 365; d++) { const tm = C.term(d); if (tm.k === k && tm.day === (day || 1)) return d; } };
+    const at = (k, day, fr) => { w.time = termDay(k, day) * D + D * (fr === undefined ? 0.5 : fr); g.evC = null; };
+    // 鳥改雀
+    const caps = g.ents.spawnCaps(false, 1, null), dbOk = !!G.DB['雀'] && !G.DB['鳥'] && /依人小鳥/.test(G.DB['雀'].flavor);
+    ok('v0.9.21: the small bird is now 雀 everywhere (字庫、出生上限、提示); 鳥 is gone from the creatures', dbOk && caps['雀'] === 10 && caps['鳥'] === undefined && /雀/.test(document.getElementById('help').textContent), { dbOk, caps });
+    // 節氣事件：日子
+    const days = (k) => { const out = []; for (let d = 0; d < 365; d++) if (C.events(d)[k]) out.push(C.term(d).name + C.term(d).day + ':' + C.term(d).hou); return out; };
+    const sn = days('snake'), nm = days('noMouse'), sp = days('sparrow'), wf = days('wolf'), sh = days('shen'), so = days('solstice'), wi = days('winter');
+    ok('v0.9.21: the 節氣事件 fall on their 候 — 驚蟄 first three days, 清明二候, 寒露二候 until 立春, 霜降 first three days, 立冬三候, 冬至 day one, winter 立冬–大寒', sn.join() === '驚蟄1:0,驚蟄2:0,驚蟄3:0' && nm.length >= 4 && nm.every(s => /^清明\d+:1$/.test(s)) && /^寒露\d+:1$/.test(sp[0]) && /^大寒/.test(sp[sp.length - 1]) && wf.join() === '霜降1:0,霜降2:0,霜降3:0' && sh.every(s => /^立冬\d+:2$/.test(s)) && so.join() === '冬至1:0' && /^立冬1/.test(wi[0]) && /^大寒/.test(wi[wi.length - 1]), { sn, nm, sp: [sp[0], sp[sp.length - 1]], wf, sh, so });
+    const c1 = g.ents.spawnCaps(false, 1, { snake: true }), c2 = g.ents.spawnCaps(false, 1, { sparrow: true }), c3 = g.ents.spawnCaps(false, 1, { wolf: true }), c4 = g.ents.spawnCaps(true, 1, { wolf: true });
+    ok('v0.9.21: 驚蟄 doubles the snake cap; 雀入大水為蛤 leaves only three 雀 by day; 豺乃祭獸 lets two wolves out by day (night unchanged)', c1['蛇'] === 2 * caps['蛇'] && c2['雀'] === 3 && c3['狼'] === 2 && caps['狼'] === 0 && c4['狼'] === g.ents.spawnCaps(true, 1, null)['狼'], { c1: c1['蛇'], c2: c2['雀'], c3: c3['狼'] });
+    // 頭一回說一聲
+    p.visits = {}; at(2, 1, 0.5); g.wuhouAcc = 1; g.wuhouTick(0.01); const tst = document.getElementById('toasts').textContent; const v1 = p.visits['ev:snake'];
+    const n0 = document.querySelectorAll('#toasts .toast').length; g.wuhouAcc = 1; g.wuhouTick(0.01); const n1 = document.querySelectorAll('#toasts .toast').length;
+    ok('v0.9.21: the first day of an event says so once (驚蟄: 蟄蟲驚而出走, snakes double) and not again that year', /驚蟄/.test(tst) && /蟄蟲驚而出走/.test(tst) && v1 !== undefined && n1 === n0, { v1, n0, n1 });
+    // 雀啄：換日的算法照季節與人在不在附近；看得見的雀落在田上啄
+    { const fx = p.x + 30, fy = p.y, near = p.x + 2, keepCells = [[fx, fy], [near, fy]].map(([x, y]) => [x, y, w.diff.has(x + ',' + y) ? w.diff.get(x + ',' + y) : null]);
+      const plant = (x) => { w.set(x, fy, '田'); w.crops.delete(x + ',' + fy); w.plant(x, fy, '黍'); const r = w.crops.get(x + ',' + fy); r.t = w.time - 20 * D; w.set(x, fy, '秀'); return r; };
+      at(10, 5, 0.5); const rf = plant(fx), rn = plant(near); U.trueRand = () => 0; w.cropDay = w.dayIdx() - 1; w.cropTick();
+      const farPeck = rf.pk, nearPeck = rn.pk;
+      at(16, 10, 0.5); rf.pk = 0; rf.t = w.time - 20 * D; w.cropDay = w.dayIdx() - 1; w.cropTick(); const winterPeck = rf.pk;
+      at(4, 8, 0.5); const mice0 = rf.ms = 0; rf.t = w.time - 20 * D; w.set(fx, fy, '秀'); w.cropDay = w.dayIdx() - 1; w.cropTick(); const qingMice = rf.ms;
+      U.trueRand = keepNow;
+      ok('v0.9.21: overnight 雀害 still hits fields far from you, but not the ones within 二十四格 (the visible 雀 do that) nor any field from 寒露二候 to 立春; 清明二候 no 田鼠', farPeck >= 1 && nearPeck === 0 && winterPeck === 0 && qingMice === 0, { farPeck, nearPeck, winterPeck, qingMice });
+      at(10, 5, 0.5); rn.pk = 0; rn.shed = 0; delete rn.rt; rn.t = w.time - 20 * D; w.set(near, fy, '秀'); const fn = g.ents.fieldNear(near - 1, fy, 8);
+      const bird = g.ents.add('雀', near, fy, { moveT: 9 }); g.fx = []; g.livePeck(bird, near, fy); const live = rn.pk === 1 && g.fx.some(f => f.text === '啄');
+      const keepScared = w.scared; w.scared = () => true; const blocked = !w.peckAt(near, fy) && g.ents.fieldNear(near - 1, fy, 8) === null; w.scared = keepScared;
+      at(17, 5, 0.5); const winterLive = !w.peckAt(near, fy);
+      g.ents.remove(bird);
+      ok('v0.9.21: a 雀 finds a ripening field nearby, lands, and pecks it — a floating 啄, one less handful; a 稻草人 keeps it off; after 寒露二候 it does not peck', fn && fn.x === near && fn.y === fy && live && blocked && winterLive, { fn, live, blocked, winterLive });
+      for (const [x, y, v] of keepCells) { w.crops.delete(x + ',' + y); if (v === null) w.diff.delete(x + ',' + y); else w.diff.set(x + ',' + y, v); } w.ver++; }
+    // 霜降：狼白天不散、追鹿，追上了擺在地上留一塊肉
+    { at(17, 1, 0.5); g.ents.list = []; const wolf = g.ents.add('狼', p.x + 6, p.y, { moveT: 0, calm: 5 }), deer = g.ents.add('鹿', p.x + 7, p.y, { moveT: 9 });
+      const keepCalm = wolf.calm; g.ents.update(0.01, g); const stays = g.ents.list.indexOf(wolf) >= 0;
+      g.fx = []; const dx0 = deer.x, dy0 = deer.y; g.wolfFeast(wolf, deer); let meat = null;
+      for (let dy = -4; dy <= 4 && !meat; dy++) for (let dx = -4; dx <= 4 && !meat; dx++) if (w.get(dx0 + dx, dy0 + dy) === '囊') { const b = w.bags.get((dx0 + dx) + ',' + (dy0 + dy)); if (b && b.some(s => s.n === '肉')) meat = [dx0 + dx, dy0 + dy]; }
+      at(17, 6, 0.5); g.ents.list = [wolf]; g.ents.update(0.01, g); const goneAfter = g.ents.list.indexOf(wolf) < 0;
+      ok('v0.9.21: during 豺乃祭獸 wolves stay out by day; a wolf that catches a deer lays it out (祭) and leaves a piece of meat there; after the three days they scatter at dawn again', stays && !!meat && g.fx.some(f => f.text === '祭') && goneAfter, { stays, meat, goneAfter });
+      if (meat) { w.bags.delete(meat[0] + ',' + meat[1]); w.diff.delete(meat[0] + ',' + meat[1]); w.ver++; } g.ents.list = []; }
+    // 冬至一夜無魄
+    { const keepNG = g.diff.ghost; g.diff.ghost = 1; at(21, 1, 0.97); const sol = g.solsticeNight(), gn = g.ghostNight();
+      w.time += D * 0.05; g.evC = null; const sol2 = g.solsticeNight(); at(21, 2, 0.97); const after = g.solsticeNight(), gn2 = g.ghostNight();
+      at(21, 1, 0.97); g.ents.list = []; const gh = g.ents.add('魄', p.x + 5, p.y, { moveT: 9 }); g.ents.update(0.01, g); const fades = gh.fade !== undefined && gh.fade < 1;
+      p.visits = {}; g.wuhouAcc = 1; g.wuhouTick(0.01); const said = /日短至/.test(document.getElementById('toasts').textContent);
+      g.diff.ghost = keepNG; g.ents.list = [];
+      ok('v0.9.21: the night of 冬至 (dusk to the next dawn) has no 魄 — none come, those out fade; it says 日短至; the next night is normal', sol && !gn && sol2 && !after && gn2 && fades && said, { sol, gn, sol2, after, gn2, fades, said }); }
+    // 冬夜讀書
+    { g.indoors = () => true; w.lightNear = () => true; w.rainUntil = 0; w.wx = ''; p.readNight = undefined; p.readRain = undefined;
+      at(19, 3, 0.95); p.san = 50; const r1 = g.rainRead(), s1 = p.san; const r2 = g.rainRead();
+      w.time += D; g.evC = null; const r3 = g.rainRead();
+      at(19, 3, 0.5); p.readNight = undefined; const day = g.rainRead();
+      at(8, 3, 0.95); p.readNight = undefined; const summer = g.rainRead();
+      g.indoors = keepIn; w.lightNear = keepLight;
+      ok('v0.9.21: a winter night (立冬 to 立春) indoors by a lamp counts as 晴耕雨讀, once a night; not by day, not on a summer night', r1 && s1 > 50 && !r2 && r3 && !day && !summer, { r1, s1, r2, r3, day, summer }); }
+    w.time = keepT; g.evC = null; p.visits = keepV; p.x = keepX; p.y = keepY; p.san = keepSan; g.ents.list = keepList; U.trueRand = keepNow; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）
