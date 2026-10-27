@@ -144,10 +144,10 @@
         if (pl.template) pl.template.forEach((row, j) => Array.from(row).forEach((ch, i) => put(pl.x + i, pl.y + j, ch)));
         else for (let j = 0; j < pl.h; j++) for (let i = 0; i < pl.w; i++) put(pl.x + i, pl.y + j, pl.ch);
       }
-      for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {   // 野生的苗田（v0.9.18）：底稿是田的一片片；稻要兩格內有水（只看同一塊底稿裡的）
-        if (c[j * CH + i] !== '田') continue;
-        const kind = G.wildCrop(ox + i, oy + j, this.seed); if (!kind) continue;
-        if (kind === '稻') { let wet = false; for (let b = -2; b <= 2 && !wet; b++) for (let a = -2; a <= 2 && !wet; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < CH && jj < CH && DB[c[jj * CH + ii]].kind === 'water') wet = true; } if (!wet) continue; }
+      for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {   // 野生的苗田（v0.9.18）：底稿是田的一片片；v0.9.19 起川原河湖邊、大漠綠洲邊的草地也有（照地域分，G.wildCrop）。稻、川原的都要兩格內有水（只看同一塊底稿裡的）
+        const b0 = c[j * CH + i]; if (b0 !== '田' && b0 !== '草') continue;
+        const kind = G.wildCrop(ox + i, oy + j, this.seed, b0); if (!kind) continue;
+        if (kind === '稻' || (b0 === '草' && kind === '菽')) { let wet = false; for (let b = -2; b <= 2 && !wet; b++) for (let a = -2; a <= 2 && !wet; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < CH && jj < CH && DB[c[jj * CH + ii]].kind === 'water') wet = true; } if (!wet) continue; }
         this.wild.set(U.key(ox + i, oy + j), kind);
       }
       this.chunks.set(k, c);
@@ -163,7 +163,7 @@
     get(x, y) {
       const k = U.key(x, y), d = this.diff.get(k);
       const b = d !== undefined ? d : this.base(x, y);
-      if (b === '田' && d === undefined) { const wk = this.wild.get(k); if (wk) return this.wildGlyph(wk); }   // 野生的苗田照節氣（v0.9.18）
+      if ((b === '田' || b === '草') && d === undefined && this.wild.size) { const wk = this.wild.get(k); if (wk) return this.wildGlyph(wk); }   // 野生的苗田照節氣（v0.9.18；v0.9.19 草地上的也算）
       return b === '灘' ? (this.tideLow() ? '沙' : '水') : b;
     }
     plain(x, y) { const k = U.key(x, y), d = this.diff.get(k), b = d !== undefined ? d : this.base(x, y); return b === '灘' ? (this.tideLow() ? '沙' : '水') : b; }   // 不算野生苗田的 get（找出生點用，跟 v0.9.17 以前一樣）
@@ -175,8 +175,8 @@
       if (d !== this.wildDay) { this.wildDay = d; const t = root.CAL.term(d).k; this.wildStage = {}; for (const c in G.CROPS) { const b = G.CROPS[c].wild; let i = 3; for (let n = 0; n < 4; n++) { const a = b[n], z = b[(n + 1) % 4]; if (a <= z ? t >= a && t < z : t >= a || t < z) { i = n; break; } } this.wildStage[c] = ['苗', '秀', c, '穗'][i]; } }
       return this.wildStage[kind];
     }
-    cropKind(x, y) { const k = U.key(x, y), r = this.crops.get(k); if (r) return r.c; return this.diff.has(k) || this.base(x, y) !== '田' ? null : this.wild.get(k) || null; }   // base() 先叫：那塊底稿還沒生成時，野生苗田也還沒算
-    isWild(x, y) { const k = U.key(x, y); return !this.diff.has(k) && this.base(x, y) === '田' && this.wild.has(k); }
+    cropKind(x, y) { const k = U.key(x, y), r = this.crops.get(k); if (r) return r.c; this.base(x, y); return this.diff.has(k) ? null : this.wild.get(k) || null; }   // base() 先叫：那塊底稿還沒生成時，野生苗田也還沒算
+    isWild(x, y) { const k = U.key(x, y); this.base(x, y); return !this.diff.has(k) && this.wild.has(k); }
     fertOf(x, y) {   // 地力：種著東西照下種時的；空著每 FERT_FALLOW 日回一點、回到 FERT_REST 為止（撒灰撒上去的四點不會掉回三）
       const k = U.key(x, y), r = this.fert.get(k);
       if (!r) return this.base(x, y) === '田' ? G.FERT_WILD : G.FERT_HOED;

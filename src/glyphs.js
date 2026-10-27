@@ -355,12 +355,31 @@
   };
   const CROP_HOLD = 15, CROP_FROST = [17, 2], FERT_MAX = 4, FERT_REST = 3, FERT_FALLOW = 15, FERT_WILD = 3, FERT_HOED = 2, WILD_P = 0.4, WILD_CELL = 6;
   // 熟了放 CROP_HOLD 日沒收就落成遺穗；霜降到雨水（CROP_FROST）還沒熟的苗、秀凍死（麥不怕）；地力最多 FERT_MAX，空著每 FERT_FALLOW 日回一點、回到 FERT_REST 為止；
-  // 原本就是田的地力 FERT_WILD、鋤出來的 FERT_HOED。野生的苗田：底稿是田的格子，WILD_CELL 見方一片、WILD_P 的機會一片長著同一種穀（稻要近水）
-  function wildCrop(x, y, seed) {
+  // 原本就是田的地力 FERT_WILD、鋤出來的 FERT_HOED。野生的苗田：WILD_CELL 見方一片、WILD_P 的機會一片長著同一種穀（稻要近水）；
+  // v0.9.19 使用者定照地域分：青野（與本島）原本就是田的地方以麥為多；川原的河湖邊（底稿是草、兩格內有水）長稻與菽；大漠綠洲邊的草地長黍稷；雪原、火山沒有
+  const WILD_MIX = {
+    home: [['麥', 0.3], ['菽', 0.22], ['黍', 0.16], ['稷', 0.16], ['稻', 0.16]],
+    '青': [['麥', 0.36], ['菽', 0.24], ['黍', 0.12], ['稷', 0.12], ['稻', 0.16]],
+    '川': [['稻', 0.7], ['菽', 0.3]],
+    '漠': [['黍', 0.5], ['稷', 0.5]]
+  };
+  const wildRegion = new Map();   // 一片苗田在哪個地域（同一片只算一次）
+  function wildCrop(x, y, seed, base) {   // base：這格的底稿（田，或川原、大漠的草）；回這一片長什麼穀，沒有回 null；草地上的要不要近水由 world 判斷
     const cx = Math.floor(x / WILD_CELL), cy = Math.floor(y / WILD_CELL);
     if (U.rand2(cx, cy, seed + 97) >= WILD_P) return null;
-    const r = U.rand2(cx, cy, seed + 98);
-    return r < 0.24 ? '麥' : r < 0.42 ? '黍' : r < 0.6 ? '稷' : r < 0.78 ? '菽' : '稻';
+    const mk = seed + ':' + cx + ',' + cy; let kind = wildRegion.get(mk);
+    if (kind === undefined) {
+      const px = cx * WILD_CELL + (WILD_CELL >> 1), py = cy * WILD_CELL + (WILD_CELL >> 1);
+      kind = GEN >= 3 && Math.max(Math.abs(px), Math.abs(py)) > HOME_BOX ? regionAt(px, py, seed).kind : '';
+      if (wildRegion.size > 6000) wildRegion.clear(); wildRegion.set(mk, kind);
+    }
+    let mix;
+    if ((base || '田') === '田') mix = kind === '青' ? WILD_MIX['青'] : WILD_MIX.home;
+    else if (base === '草' && (kind === '川' || kind === '漠')) mix = WILD_MIX[kind];
+    else return null;
+    let r = U.rand2(cx, cy, seed + 98);
+    for (const [k, w] of mix) { if (r < w) return k; r -= w; }
+    return mix[mix.length - 1][0];
   }
   const FISH_MEAL_T = 0.25, MEAL_CUT = 0.75;   // 一頓管四分之一日；增益多半是少四分之一（五穀的菜一樣）
 
@@ -1292,5 +1311,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { WILD_MIX, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
