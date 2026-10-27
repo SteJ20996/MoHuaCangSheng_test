@@ -5,6 +5,7 @@
   const U = root.U, G = root.G, DB = G.DB;
   const N8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
   const N4 = [[0, -1], [-1, 0], [1, 0], [0, 1]];
+  const CAT_ROAM = 5, CAT_LOST = 24;   // 狸（v0.9.19）：守田的在家方圓五格裡轉；跟著人的離了二十四格就自己找來
   const SCARED = '虎豹狼蛇蛛蟾豬';         // 稻草人擋得住的（野豬也怕；野牛不怕）
   const HOSTILE = '虎豹狼蛇蛛蟾豬牛';       // 敵對獸：攻擊間隔放慢四分之一
   const FOREST = '林森竹';
@@ -102,7 +103,7 @@
     bodyFits(x, y, bx, by, night, self) { const tx = x - bx, ty = y - by; return this.canStand('牛', tx, ty, night) && !this.beastAt(tx, ty, self) && !(this.px === tx && this.py === ty); }   // 尾那一格站得上去、沒有別的獸、不是人
     bisonRoom(x, y, night) { for (const [bx, by] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.bodyFits(x, y, bx, by, night, null)) return [bx, by]; return null; }
     at(x, y) { for (const e of this.list) if (this.covers(e, x, y) && !this.aloft(e)) return e; return null; }   // 天上的大風搆不到（v0.8.25）
-    beastAt(x, y, except) { for (const e of this.list) if (e !== except && this.covers(e, x, y) && DB[e.type].kind === 'beast' && e.type !== '魄' && e.type !== '龍' && !(e.type === '鷹' && e.tame) && !this.aloft(e)) return e; return null; }   // 龍、馴了的鷹、天上的大風不擋路
+    beastAt(x, y, except) { for (const e of this.list) if (e !== except && this.covers(e, x, y) && DB[e.type].kind === 'beast' && e.type !== '魄' && e.type !== '龍' && !(e.tame && (e.type === '鷹' || e.type === '狸')) && !this.aloft(e)) return e; return null; }   // 龍、馴了的鷹、天上的大風不擋路
     aloft(e) { return (e.type === '大風' && SKY_HIGH.indexOf(e.state) >= 0) || (e.type === '共工' && e.mode === 'sky' && !(e.shiftT > 0)); }   // 共工的空：浮在天上，近身的搆不到（v0.9）   // 大風在天上（v0.8.25）
     inFront(e, x, y) { const vx = x - e.x, vy = y - e.y, l = Math.hypot(vx, vy), fl = Math.hypot(e.fx || 0, e.fy || 0); return !l || !fl || (vx * e.fx + vy * e.fy) / (l * fl) > TOOTH_FRONT; }   // (x, y) 在不在牠面前
     shielded(e, x, y) { return e.type === '齒' && this.inFront(e, x, y); }   // 從 (x, y) 打鑿齒，是不是打在盾上
@@ -140,6 +141,7 @@
     }
     remove(e) { const i = this.list.indexOf(e); if (i >= 0) this.list.splice(i, 1); }
     nearWater(x, y) { for (const [dx, dy] of N4) if (DB[this.world.get(x + dx, y + dy)].kind === 'water') return true; return false; }
+    catSpot(x, y, night) { for (let r = 0; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const nx = x + dx, ny = y + dy; if (this.canStand('狸', nx, ny, night) && !this.at(nx, ny)) return [nx, ny]; } return null; }   // 守田的狸回來時站哪（v0.9.19）
     nearWood(x, y) { for (const [dx, dy] of N4) if ('木林森竹'.indexOf(this.world.get(x + dx, y + dy)) >= 0) return true; return false; }
 
     // 出生地：各有各的家
@@ -155,6 +157,7 @@
       if (type === '雕') return d.kind !== 'fire';                          // 蠱雕在天上：海上陸上都來得
       if (type === '畢') return d.walk > 0 && d.kind !== 'object' && d.kind !== 'water' && d.kind !== 'fire' && !d.bog;   // 畢方：火島的陸地上（哪座島由遊戲端判斷）
       if (type === '鹿') return '林木草竹棉麻果'.indexOf(ch) >= 0;
+      if (type === '狸') return '林竹'.indexOf(ch) >= 0;                      // 狸：林竹間（v0.9.19）
       if (type === '虎') return ch === '森' || (night && ch === '林');
       if (type === '豹') return ch === '森' || ch === '林';
       if (type === '狼') return night && '草田沙棉麻漠'.indexOf(ch) >= 0;        // 漠島的夜裡也有狼（v0.7）
@@ -197,7 +200,7 @@
     spawnCaps(night, bm) {
       const frac = (v) => Math.floor(v) + (Math.random() < v - Math.floor(v) ? 1 : 0);
       const caps = { '鳥': night ? 4 : 10, '鹿': 6, '魚': frac(8 * FISH_RATE), '虎': night ? Math.ceil(3 * bm) : 2, '豹': night ? Math.ceil(2 * bm) : 1, '狼': night ? Math.ceil(3 * bm) : 0, '蛇': Math.ceil(2 * bm), '蟾': 3 };
-      caps['鷹'] = frac(2 * EAGLE_RATE); caps['龜'] = 1; caps['豬'] = 2; caps['牛'] = 2; caps['蛛'] = 2;   // 蛛：只在洞窟裡生（v0.7）
+      caps['鷹'] = frac(2 * EAGLE_RATE); caps['龜'] = 1; caps['豬'] = 2; caps['牛'] = 2; caps['蛛'] = 2; caps['狸'] = 1;   // 狸：附近最多一隻野的（v0.9.19）   // 蛛：只在洞窟裡生（v0.7）
       return caps;
     }
     climbOk(e, nx, ny) { return this.world.get(nx, ny) !== '台' || STAIRS.indexOf(this.world.get(e.x, e.y)) >= 0; }   // 上台要從階或台上來（v0.6.8，跟人一樣）
@@ -636,7 +639,7 @@
         const bm = night && g.beastMult ? g.beastMult() : 1;   // 困難：夜裡狼虎豹蛇一倍半
         const caps = this.spawnCaps(night, bm);
         for (const type in caps) {
-          const have = type === '鷹' ? this.list.filter(e => e.type === '鷹' && !e.tame).length : this.count(type);
+          const have = type === '鷹' || type === '狸' ? this.list.filter(e => e.type === type && !e.tame).length : this.count(type);   // 馴了的鷹、狸不算
           if (have >= caps[type]) continue;
           if (type === '蛇' && Math.random() > 0.25) continue;        // 蛇出沒機率偏低
           if (type === '狼' && Math.random() > 0.5) continue;
@@ -644,9 +647,12 @@
           if (type === '龜' && Math.random() > 0.1) continue;         // 龜少見
           if (type === '豬' && Math.random() > 0.3) continue;
           if (type === '牛' && Math.random() > 0.25) continue;
+          if (type === '狸' && Math.random() > 0.12) continue;        // 狸少見（v0.9.19）
           this.spawnNear(type, p, 14, 30, night);
           if (type === '魚' && Math.random() < FISH_RATE - 1 && this.count('魚') < caps['魚']) this.spawnNear('魚', p, 14, 30, night);   // 魚每回多八成的機會再刷一條（v0.6.10）
         }
+        // 守田的狸（v0.9.19）：人到四十格內就在家附近現身；走遠了散去，家記在世界裡
+        for (const [k, c] of w.cats) if (U.cheb(p.x, p.y, c.x, c.y) <= 40 && !this.list.some(e => e.type === '狸' && e.home === k)) { const at = this.catSpot(c.x, c.y, night); if (at) this.add('狸', at[0], at[1], { tame: true, home: k, moveT: 1 }); }
         // 東海青龍（v0.8）：人到四十格內就在牠那片海上現身；走遠了跟別的生靈一樣散去（不存檔，回來再現）
         const az = g.azure; if (az && U.cheb(p.x, p.y, az.x, az.y) <= 40 && !this.list.some(e => e.type === '青龍')) this.add('青龍', az.x, az.y, { moveT: 2 });
         // 白虎（v0.8.5）：人到虎嶺四十格內，就在島心現身；走遠了散去
@@ -692,7 +698,7 @@
         if (d <= 9 && !e.shade) g.saw(e.type);   // 玄武吐的墨影（v0.8.8）不算見過真身
         if (!e.heard && d <= 8 && this.isHostile(e) && w.clear(e.x, e.y, p.x, p.y)) { e.heard = true; if (g.beastCall) g.beastCall(e); }   // 走近了先聽見牠（各有各的聲音）
         else if (e.heard && d > 14) e.heard = false;
-        if (e.type !== '龍' && e.type !== '豨' && e.type !== '修蛇' && e.type !== '大風' && e.type !== '共工' && !e.tame && d > 48) { this.list.splice(i, 1); continue; }   // 大魔王由遊戲端收（走出地界、認輸、死了、斃了）
+        if (e.type !== '龍' && e.type !== '豨' && e.type !== '修蛇' && e.type !== '大風' && e.type !== '共工' && (!e.tame || e.home) && d > 48) { this.list.splice(i, 1); continue; }   // 大魔王由遊戲端收（走出地界、認輸、死了、斃了）
         if (e.type === '鷹') {
           if (e.tame) { e.sta = Math.min(100, e.sta + dt); e.hp = Math.min(DB['鷹'].hp, e.hp + 0.3 * dt); }   // 體力每息回一點，傷慢慢好
           if (e.angryT > 0) { e.angryT -= dt; if (e.angryT <= 0) e.angry = false; }
@@ -843,6 +849,19 @@
           else if (spring && U.cheb(e.x, e.y, spring.x, spring.y) > 1) { e.moveT = 0.4; this.stepTo(e, spring.x, spring.y, false, night); }
           else if (spring) { e.moveT = 2 + Math.random() * 3; }
           else { e.moveT = 0.7 + Math.random() * 1.6; if (Math.random() < 0.6) this.wander(e, night, '林木草竹棉麻'); }
+        } else if (e.type === '狸') {   // v0.9.19：野的見人就躲；馴了的跟著人，到了自己種的田邊就留下來守著；守田的在家附近轉
+          if (!e.tame) { if (d <= 4) { e.moveT = 0.2; this.stepTo(e, p.x, p.y, true, night); } else { e.moveT = 0.8 + Math.random() * 1.8; if (Math.random() < 0.6) this.wander(e, night, '林竹草田'); } }
+          else if (e.home) {
+            const c = w.cats.get(e.home);
+            if (!c) { delete e.home; e.moveT = 0.5; }
+            else if (U.cheb(e.x, e.y, c.x, c.y) > CAT_ROAM) { e.moveT = 0.4; this.stepTo(e, c.x, c.y, false, night); }
+            else { e.moveT = 1 + Math.random() * 2.5; if (Math.random() < 0.5) this.wander(e, night, null); if (U.cheb(e.x, e.y, c.x, c.y) > CAT_ROAM) this.stepTo(e, c.x, c.y, false, night); }
+          } else {
+            if (d > CAT_LOST && g.catLost) g.catLost(e);
+            else if (d > 2) { e.moveT = d > 6 ? 0.16 : 0.24; this.stepTo(e, p.x, p.y, false, night); }
+            else e.moveT = 0.8 + Math.random();
+            if (g.catSettle && w.cropNear(e.x, e.y, 3) && !w.catNear(e.x, e.y)) g.catSettle(e);
+          }
         } else if (e.type === '魚') {
           e.moveT = 0.5 + Math.random() * 1.2; if (Math.random() < 0.7) this.wander(e, night, '水');   // 魚愛在淺水游（v0.5.1，撒網撒得到）
         } else if (e.type === '虎' || e.type === '豹') {
@@ -926,7 +945,7 @@
       }
     }
 
-    serialize() { return this.list.filter(e => e.type === '龍' || e.type === '蜃' || (e.type === '鷹' && e.tame)).map(e => ({ t: e.type, x: e.x, y: e.y, hp: e.hp, sta: e.sta, tame: e.tame })); }
+    serialize() { return this.list.filter(e => e.type === '龍' || e.type === '蜃' || (e.type === '鷹' && e.tame) || (e.type === '狸' && e.tame && !e.home)).map(e => ({ t: e.type, x: e.x, y: e.y, hp: e.hp, sta: e.sta, tame: e.tame })); }
     restore(arr) { for (const s of arr || []) { if (s.t === '蜃') continue; this.add(s.t, s.x, s.y, s.tame ? { hp: s.hp, sta: s.sta, tame: true } : {}); } }   // 蜃不跟著讀檔回來：沒解決的蜃由遊戲端扣膽氣
   }
 

@@ -403,3 +403,18 @@ ul.recap-boss { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } ul.recap
 
 /* v0.9.4 停著時（暫停、開著任何介面）HUD 上一閃一閃的也停 */
 body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #bossbar #bossbar-mode, body.halted .knocktext { animation-play-state: paused; }
+/* 農書與教程（v0.9.19） */
+#nong-body { max-height: calc(100vh - 260px); overflow: auto; }
+#nong-body ul { padding-left: 1em; } #nong-body li { margin: 5px 0; }
+#nong-body li.now { background: rgba(178, 34, 34, .08); } #nong-body li.warn { color: var(--red); }
+.nongtab { border-collapse: collapse; width: 100%; font-size: 13px; margin: 4px 0 10px; }
+.nongtab th, .nongtab td { border-bottom: 1px solid rgba(0, 0, 0, .12); padding: 4px 6px; text-align: left; vertical-align: top; }
+.nongtab.wuhou td.cur { outline: 2px solid var(--red); } .nongtab td.dim { color: #9a9a9a; }
+.tutorpanel { max-width: 540px; } .tutorbtns { align-items: center; gap: 8px; justify-content: flex-end; } #tutor-page { margin-right: auto; }
+/* 四珠合玄（v0.9.19）：斃了共工，四顆珠收成一個「玄」字 */
+#jingbeads .xuan { display: none; font: bold 20px/1 var(--font); color: #1c1a17; padding: 0 14px; letter-spacing: 0; animation: xuanIn 1.2s ease-out; }
+#jingbeads.merged i { display: none; } #jingbeads.merged .xuan { display: inline-block; }
+#jingbeads.xred .xuan { color: #b0291d; } #jingbeads.xgold .xuan { color: #b8860b; text-shadow: 0 0 6px rgba(201, 162, 39, .6); }
+@keyframes xuanIn { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
+/* 吐槽鈕（v0.9.19）：佔一個小地方 */
+.hudbtns button.say { font-size: 12px; padding: 4px 8px; opacity: .8; }
