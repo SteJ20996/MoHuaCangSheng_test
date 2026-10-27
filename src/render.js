@@ -213,6 +213,17 @@
       this.atlas.set(key, c);
       return c;
     }
+    // 作物字一筆一筆長（v0.9.21）：照 G.STROKES 的中線刷一道粗筆當遮罩，字形只露出前 n 筆；快取同 glyph()
+    partGlyph(ch, color, n) {
+      const key = ch + '|' + color + '|' + n; let c = this.atlas.get(key); if (c) return c;
+      const S = 128, full = this.glyph(ch, color), list = G.STROKES[ch]; c = document.createElement('canvas'); c.width = c.height = S;
+      const m = document.createElement('canvas'); m.width = m.height = S; const mx = m.getContext('2d');   // 先把寫到的幾筆刷在另一張上（聯集），再一次蓋上去當遮罩
+      mx.strokeStyle = '#000'; mx.lineCap = 'round'; mx.lineJoin = 'round'; mx.lineWidth = S * 0.72 * 0.14;
+      const at = (g) => (g / 10 * 64 - 320) / 576 * S * 0.72;   // 描的時候字身 576 點、置中在 320；這裡字身 S×0.72、中心 (S/2, S/2+4)
+      for (let i = 0; i < Math.min(n, list.length); i++) { const st = list[i]; mx.beginPath(); mx.moveTo(S / 2 + at(st[0]), S / 2 + 4 + at(st[1])); for (let j = 2; j < st.length; j += 2) mx.lineTo(S / 2 + at(st[j]), S / 2 + 4 + at(st[j + 1])); mx.stroke(); }
+      const x = c.getContext('2d'); x.drawImage(full, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(m, 0, 0);
+      this.atlas.set(key, c); return c;
+    }
     drawShip(cx, cy, rec, now, warded, aboard) {   // v0.8.17：船身一塊長方形（東西長或南北長），淡淡的甲板，上頭一個拉長的「舟」字（跟野牛一樣，橫躺拉扁、直立拉長）
       const T = this.tile, k = G.SHIPS[rec.kind] || G.SHIPS['孤帆'], h = rec.dir === 'h', W = h ? k.h : k.w, H = h ? k.w : k.h, hurt = rec.hp / k.hp;
       const ctx = this.ctx, bob = Math.sin(now * 1.5) * 2, bw = W * T - 4, bh = H * T - 4;
@@ -470,11 +481,18 @@
         if (ch === '田') alpha = Math.min(1, alpha * (0.55 + 0.13 * world.fertOf(x, y)));   // 地力越厚墨越深（v0.9.18）
         if (act && act.type === 'gather' && act.x === x && act.y === y) { const pr = act.t / act.dur; alpha *= 1 - pr * 0.85; scale *= 1 - pr * 0.35; rot += pr * 0.5; }
         const color = burning && d.kind !== 'fire' ? G.INK.red : (ch === '灶' && !lit ? G.INK.ash : (ch === '窗' || ch === '門') && world.wallHurt(x, y) ? G.INK.red : d.ink);   // 窗門撞剩一半：字變紅
-        if (ch.length > 1) {   // 雙字之物（木屋）：兩個字並排寫小一點
+        const ck = d.crop && d.crop <= 2 ? world.cropKind(x, y) : null, strokes = ck && G.STROKES[ck];
+        if (strokes && L(ck) === ck) {   // 作物字一筆一筆長（v0.9.21）：苗、秀寫那種穀的字，照長了幾成寫到第幾筆；角上小字寫苗或秀（簡體的麥字形不同，照舊畫）
+          const N = strokes.length, nS = Math.max(1, Math.min(N - 1, Math.ceil(world.cropFrac(x, y) * (N - 1))));
+          ctx.save(); const s0 = this.dpr; ctx.setTransform(s0 * Math.cos(rot) * 1, s0 * Math.sin(rot), -s0 * Math.sin(rot), s0 * Math.cos(rot), (ox + x * T + T / 2 + dx) * s0, (oy + y * T + T / 2 + dy) * s0); ctx.globalAlpha = alpha;
+          const sz = T * scale; ctx.drawImage(this.partGlyph(ck, color, nS), -sz * 0.65, -sz * 0.65, sz * 1.3, sz * 1.3); ctx.restore(); ctx.setTransform(s0, 0, 0, s0, 0, 0);
+          this.drawGlyph(L(ch), color, ox + x * T + T * 0.82, oy + y * T + T * 0.8, T * 0.3, 0, 0.75 * alpha);
+        }
+        else if (ch.length > 1) {   // 雙字之物（木屋）：兩個字並排寫小一點
           this.drawGlyph(ch[0], color, ox + x * T + T * 0.3, oy + y * T + T / 2 + dy, T * scale * 0.62, rot, alpha);
           this.drawGlyph(ch[1], color, ox + x * T + T * 0.7, oy + y * T + T / 2 + dy, T * scale * 0.62, rot, alpha);
         } else this.drawGlyph(ch, color, ox + x * T + T / 2 + dx, oy + y * T + T / 2 + dy, T * scale, rot, alpha);
-        if (d.crop && d.crop !== 3) { const ck = world.cropKind(x, y); if (ck) this.drawGlyph(L(ck), '#6a5a24', ox + x * T + T * 0.8, oy + y * T + T * 0.8, T * 0.34, 0, 0.8 * alpha); }   // 苗、秀、遺穗角上寫是什麼穀（v0.9.18）
+        if (d.crop && d.crop !== 3 && !(strokes && L(ck) === ck)) { const ck = world.cropKind(x, y); if (ck) this.drawGlyph(L(ck), '#6a5a24', ox + x * T + T * 0.8, oy + y * T + T * 0.8, T * 0.34, 0, 0.8 * alpha); }   // 苗、秀、遺穗角上寫是什麼穀（v0.9.18）
         if ((burning && d.kind !== 'fire') || lit) this.drawGlyph('火', G.INK.red, ox + x * T + T * 0.74, oy + y * T + T * 0.3, T * 0.45 * (1 + 0.15 * Math.sin(now * 13 + r)), rot, 0.95);
         if (world.eaves.size && world.eaves.has(U.key(x, y))) {   // 瓦簷（v0.9.21）：磚上一道青灰的瓦脊，兩頭翹
           const ex = ox + x * T, ey = oy + y * T; ctx.save(); ctx.fillStyle = 'rgba(70,82,92,0.88)'; ctx.beginPath(); ctx.moveTo(ex - T * 0.06, ey + T * 0.02); ctx.quadraticCurveTo(ex + T / 2, ey + T * 0.2, ex + T * 1.06, ey + T * 0.02); ctx.lineTo(ex + T * 0.94, ey + T * 0.17); ctx.quadraticCurveTo(ex + T / 2, ey + T * 0.3, ex + T * 0.06, ey + T * 0.17); ctx.closePath(); ctx.fill(); ctx.restore();

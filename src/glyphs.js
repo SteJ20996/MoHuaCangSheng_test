@@ -353,6 +353,26 @@
   };
   const HARMONY_T = 1 / 12, HARMONY_K = 1.5;   // 調和（v0.9.18）：一時辰（十二分之一日）內先後吃了穀的菜與肉魚果（side），這一頓長一半，一頓只算一回
   // 灶上的釜甑（v0.9.18）：帶著釜，灶的界面多一欄；蒸的還要甑。每樣兩份穀（或魚）加一瓶淡水成兩份，空瓶退回；豉用海水、黍酒三份黍一瓶淡水成一瓶（v0.9.19）
+  // 作物字一筆一筆長（v0.9.21 使用者定）：五穀的字照筆順一筆一筆寫出來——苗、秀時寫到一半多，熟了寫全。
+  // 每一筆是一條中線（照霞鶩文楷 TC 描的，座標是十格見方的字身，乘十寫成整數：0–100，往右、往下），畫的時候沿中線刷一道粗筆當遮罩，只露出字形裡寫到的那幾筆。
+  // 筆順照台灣的筆順通則排（先上後下、先左後右、先橫後豎、先撇後捺、封口最後；艹作四畫）；臼、氺、艹、來這幾個部件我手上沒有教育部筆順學習網的原表可對，要再核。
+  const STROKES = {
+    '稻': [[37, 15, 25, 21, 12, 28], [10, 40, 41, 38], [26, 23, 26, 89], [25, 44, 18, 62, 8, 76], [32, 49, 39, 59],
+      [82, 15, 66, 21, 53, 25], [61, 30, 67, 45], [77, 28, 87, 45], [49, 25, 46, 38, 42, 48],
+      [63, 47, 50, 55], [46, 55, 48, 89], [51, 69, 61, 68], [66, 55, 86, 54, 82, 82], [67, 70, 80, 69], [52, 84, 86, 83]],
+    '黍': [[71, 12, 45, 17, 21, 22], [15, 29, 83, 27], [47, 22, 47, 45], [45, 32, 30, 42, 13, 51], [53, 31, 70, 41, 85, 48],
+      [50, 46, 35, 58, 7, 68], [51, 49, 70, 59, 91, 65],
+      [48, 58, 49, 92, 37, 86], [30, 66, 40, 72], [17, 84, 43, 74], [67, 64, 57, 73], [54, 73, 80, 86]],
+    '稷': [[37, 15, 24, 21, 11, 28], [9, 40, 41, 38], [26, 23, 26, 90], [25, 46, 18, 64, 8, 76], [31, 47, 38, 58],
+      [45, 19, 47, 43], [46, 19, 81, 17, 79, 40], [50, 29, 78, 27], [63, 20, 63, 37], [50, 39, 80, 37],
+      [54, 45, 45, 56, 41, 61], [68, 44, 69, 53, 89, 53],
+      [58, 53, 50, 66, 40, 76], [53, 64, 76, 61, 62, 74, 35, 90], [54, 66, 66, 79, 92, 89]],
+    '麥': [[21, 22, 79, 19], [48, 11, 50, 53], [31, 28, 16, 49], [33, 35, 40, 44], [69, 26, 55, 43], [69, 35, 76, 45], [47, 44, 30, 56, 11, 66], [53, 43, 70, 55, 89, 62],
+      [44, 52, 30, 68, 19, 77], [40, 63, 67, 60, 50, 74, 11, 90], [39, 70, 52, 77, 66, 86]],
+    '菽': [[13, 24, 36, 23], [34, 13, 38, 33], [42, 22, 86, 20], [63, 11, 57, 34],
+      [31, 32, 32, 47], [36, 41, 47, 41], [14, 55, 51, 53], [33, 54, 34, 90, 23, 84], [21, 64, 13, 83], [43, 65, 50, 76],
+      [52, 43, 79, 42, 65, 66, 45, 90], [56, 51, 68, 69, 92, 87]]
+  };
   // 窯裡燒的（v0.9.21）：need 料、k 出幾個、t 燒幾個 KILN_T（四分之一日）；窯一次燒一窯
   const KILN = {
     '陶釜': { need: { '埴': 2 }, k: 1, t: 1, note: '煮粥羹，用三十次' },
@@ -1341,5 +1361,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { KILN, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { STROKES, KILN, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();

@@ -227,6 +227,13 @@
       if (r.c === '麥') return el >= 100 && term >= 7 && term <= 14 ? 3 : el >= 80 && term >= 6 && term <= 14 ? 2 : 1;
       const g = G.CROPS[r.c].grow; return el >= g ? 3 : el >= g * 0.55 ? 2 : 1;
     }
+    cropFrac(x, y) {   // 作物字寫到幾成（v0.9.21）：自種的照下種到熟的日數（麥照到來年小滿），野生的照節氣（苗那一節的頭一日到熟那一節的頭一日）；熟了是 1
+      const k = U.key(x, y), r = this.crops.get(k), C = root.CAL;
+      if (r) { const el = (this.time - r.t) / DAY; if (r.c === '麥') { const left = this.cropDaysLeft(r); return U.clamp(el / Math.max(1, el + left), 0, 1); } return U.clamp(el / G.CROPS[r.c].grow, 0, 1); }
+      const kind = this.cropKind(x, y); if (!kind || !G.CROPS[kind]) return 1;
+      const b = G.CROPS[kind].wild, S = C.START_DAY, Y = C.SOLAR, d = ((this.dayIdx() % Y) + Y) % Y, a = S[b[0]], span = ((S[b[2]] - a) % Y + Y) % Y || Y;
+      return U.clamp((((d - a) % Y) + Y) % Y / span, 0, 1);
+    }
     cropDaysLeft(r) {   // 還要幾日熟（給提示用；麥是到來年小滿）
       if (r.c !== '麥') return Math.max(0, Math.ceil(G.CROPS[r.c].grow - (this.time - r.t) / DAY));
       const d = this.dayIdx(); if (r._dl && r._dl[0] === d) return r._dl[1];

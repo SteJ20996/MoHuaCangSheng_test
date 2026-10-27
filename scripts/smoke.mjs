@@ -4195,6 +4195,21 @@ const result = await page.evaluate(async () => {
     p.kun = { st: 'peng', day: 300, rise: 1, seen: 4 }; const kh = g.travelHtml();
     ok('v0.9.21: the 鯤 shadows and the 鵬 are written in too, with the note that 《列子》 does not have the 鯤 turn into the 鵬', /鯤影/.test(kh) && /列子/.test(kh) && /鵬/.test(kh));
     w.time = keepT; g.sunC = null; p.x = keepX; p.y = keepY; p.rare = keepR; p.regions = keepRg; p.xiu = keepX2; p.zhong = keepZ; p.creatures = keepC; p.kun = keepK; }
+  // ============ v0.9.21 作物字一筆一筆長 ============
+  { const D = XIEYI.DAY, keepT = w.time, R = g.renderer, S = G.STROKES;
+    const counts = Object.fromEntries(Object.keys(S).map(k => [k, S[k].length]));
+    const okCounts = counts['稻'] === 15 && counts['黍'] === 12 && counts['稷'] === 15 && counts['麥'] === 11 && counts['菽'] === 12;   // 筆畫數照台灣標準（艹四畫：菽十二畫）
+    const okCoords = Object.values(S).every(list => list.every(st => st.length >= 4 && st.length % 2 === 0 && st.every(v => v >= 0 && v <= 100)));
+    const fx = p.x + 3, fy = p.y + 3, kc = w.diff.has(fx + ',' + fy) ? w.diff.get(fx + ',' + fy) : null; w.set(fx, fy, '田'); w.crops.delete(fx + ',' + fy); w.plant(fx, fy, '稻');
+    const r = w.crops.get(fx + ',' + fy), fr = []; for (const k of [0, 0.25, 0.5, 0.75, 0.99]) { r.t = U.r4(w.time - k * G.CROPS['稻'].grow * D); fr.push(U.r4(w.cropFrac(fx, fy))); }
+    const mono = fr.every((v, i) => i === 0 || v > fr[i - 1]) && fr[0] < 0.05 && fr[4] > 0.95;
+    const c1 = R.partGlyph('稻', '#3f6a2a', 3), c2 = R.partGlyph('稻', '#3f6a2a', 3), cached = c1 === c2 && c1.width === 128;
+    const ink = (c) => { const d = c.getContext('2d').getImageData(0, 0, 128, 128).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; };
+    const grows = ink(R.partGlyph('稻', '#3f6a2a', 2)) < ink(R.partGlyph('稻', '#3f6a2a', 8)) && ink(R.partGlyph('稻', '#3f6a2a', 8)) < ink(R.glyph('稻', '#3f6a2a'));
+    r.t = U.r4(w.time - 0.5 * G.CROPS['稻'].grow * D); w.cropTick && (w.cropDay = w.dayIdx() - 1, w.cropTick()); R.atlas.delete('稻|' + G.DB[w.get(fx, fy)].ink + '|' + 7); g.renderer.draw(g, 0.016, performance.now() / 1000);
+    const drawn = [...R.atlas.keys()].some(k => /^稻\|.*\|\d+$/.test(k));
+    w.endCrop(fx, fy, 0); if (kc === null) w.diff.delete(fx + ',' + fy); else w.diff.set(fx + ',' + fy, kc); w.ver++; w.time = keepT;
+    ok('v0.9.21: a growing field writes its grain character stroke by stroke (稻15 黍12 稷15 麥11 菽12 strokes, Taiwan counts) — the share written follows the days grown, more strokes show more ink, and the map draws it', okCounts && okCoords && mono && cached && grows && drawn, { counts, fr, cached, grows, drawn }); }
   // ============ v0.9.21 存檔瘦身：差異層與計時器寫成兩串字（dz、tz），舊寫法照讀 ============
   { const W = window.World, keepDiff = new Map(w.diff), keepTimers = new Map(w.timers);
     const cells = [[-37, -5, '土'], [-36, -5, '田'], [-35, -5, '磚'], [-30, -5, '門'], [12, -5, '白'], [-3, 0, '路'], [500, 4, '磚'], [-800, 799, '沙'], [3, 3, '木屋']];
