@@ -3080,7 +3080,7 @@ const result = await page.evaluate(async () => {
     p.bosses = { '封豨': { jing: true, solo: false } }; ok('v0.8.23: …no cross, one slain with a guard: with the scroll ×1, without ×1.2', g.gongK(true) === 1 && g.gongK(false) === 1.2, [g.gongK(true), g.gongK(false)]);
     p.hardOnly = true; p.azure = false; p.bai = false; p.zhu = false; p.bosses = { '修蛇': { jing: false } }; p.jingFor = null; p.gongLost = undefined;
     const t = document.createElement('div'); t.innerHTML = g.teaseHtml(); const li = [...t.querySelectorAll('li')];
-    ok('v0.8.23: the achievements list the conditions — hard all the way, no cross-star, the three slain without scrolls (1／3), (v0.8.34) no 玄甲, no 共工 scroll, slay 共工 — and leave it a riddle', li.length === 6 && li.every(x => x.className === 'ok') && /1／3/.test(li[2].textContent) && /是不是最後藏著的那一件/.test(t.textContent), li.map(x => x.className + ':' + x.textContent));
+    ok('v0.8.23: the achievements list the conditions — hard all the way, no cross-star, the three slain without scrolls (1／3), (v0.8.34) no 玄甲, (v0.9.19) at most fifteen buff meals, no 共工 scroll, slay 共工 — and leave it a riddle', li.length === 7 && /十五頓/.test(li[4].textContent) && li.every(x => x.className === 'ok') && /1／3/.test(li[2].textContent) && /是不是最後藏著的那一件/.test(t.textContent), li.map(x => x.className + ':' + x.textContent));
     p.hardOnly = false; p.bai = true; p.bosses = { '修蛇': { jing: true } }; t.innerHTML = g.teaseHtml(); const li2 = [...t.querySelectorAll('li')];
     ok('v0.8.23: …the ones already broken are struck out (difficulty changed, a star taken, one slain with its scroll)', li2[0].className === 'no' && li2[1].className === 'no' && li2[2].className === 'no' && li2[3].className === 'ok', li2.map(x => x.className));
     p.bosses = { '封豨': { jing: false }, '大風': { jing: false }, '修蛇': { jing: false } }; p.gongLost = 'none'; const b1 = g.beadOf('共工'); p.jingFor = '共工'; p.gongLost = 'jing'; const b2 = g.beadOf('共工'); p.gongLost = undefined; const b3 = g.beadOf('共工'); p.jingFor = null; const b4 = g.beadOf('共工');
@@ -3893,9 +3893,11 @@ const result = await page.evaluate(async () => {
       ok('v0.9.19: each theft costs one handful at harvest and the message says 鼠偷去', g.count('稷') === Math.max(1, 2 + (rFar.f >= 3 ? 1 : 0) - (rFar.pk || 0) - rFar.ms) - st0 + st0 && /鼠偷去/.test(g.msgText), [g.count('稷'), rFar, g.msgText]);
       const w2 = new window.World(w.seed); w2.restore(JSON.parse(JSON.stringify(w.serialize())));
       ok('v0.9.19: guard cats and stolen handfuls are saved and read back; a settled cat leaves the entity list when you are far and comes back near its home', w2.cats.size === 1 && [...w2.cats.values()][0].x === cat.x && w2.crops.get(fx + ',' + fy).ms === 0 && g.ents.serialize().every(s => s.t !== '狸'), [...w2.cats.values()]);
-      stand(cat.x - 1, cat.y, 1, 0); p.bag = [{ n: '魚', c: 1 }]; p.sel = 0; g.pressPlace(); const follows = cat.tame && !cat.home && w.cats.size === 0 && g.ents.serialize().some(s => s.t === '狸' && s.tame);
-      ok('v0.9.19: feed a guarding cat and it leaves the field to follow you (and a following cat is saved with you)', follows, [cat.home, w.cats.size]);
-      g.ents.remove(cat); w.cats.clear(); w.endCrop(fx, fy, 0); w.endCrop(far[0], far[1], 0); }
+      const hx = cat.x, hy = cat.y; g.ents.remove(cat); stand(hx - 6, hy, 1, 0); g.ents.spawnAcc = 2; g.ents.update(0.01, g); const back = g.ents.list.find(e => e.type === '狸' && e.home === hx + ',' + hy);
+      ok('v0.9.19: a guarding cat that left the entity list comes back near its home when you are within forty tiles', !!back && U.cheb(back.x, back.y, hx, hy) <= 3, back && [back.x - hx, back.y - hy]);
+      const cat2 = back || cat; stand(cat2.x - 1, cat2.y, 1, 0); p.bag = [{ n: '魚', c: 1 }]; p.sel = 0; g.pressPlace(); const follows = cat2.tame && !cat2.home && w.cats.size === 0 && g.ents.serialize().some(s => s.t === '狸' && s.tame);
+      ok('v0.9.19: feed a guarding cat and it leaves the field to follow you (and a following cat is saved with you)', follows, [cat2.home, w.cats.size]);
+      g.ents.remove(cat2); g.ents.remove(cat); w.cats.clear(); w.endCrop(fx, fy, 0); w.endCrop(far[0], far[1], 0); }
     // 蝗
     { at(11); const cells = []; for (let i = 0; i < 8; i++) { const x = ox + 2 + i, y = oy + 2; paint(x, y, '田'); w.plant(x, y, '黍'); cells.push([x, y]); }
       paint(ox + 2, oy + 3, '燈'); U.trueRand = () => 0; g.msgText = ''; tick(); const L = w.locust; U.trueRand = () => 0.99;
