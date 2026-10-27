@@ -2634,7 +2634,7 @@ const result = await page.evaluate(async () => {
       const { x: X, y: Y } = openSea(g.spawn.x + 320, g.spawn.y + 320, 7); g.save(); const sv3 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const o3 = JSON.parse(JSON.stringify(sv3)); o3.world.ships = o3.world.ships || {};
       o3.world.ships[X + ',' + (Y - 1)] = { kind: '方舟', hp: 300, skulls: [], repairs: 1, dir: 'v', cells: [[X, Y - 1], [X + 1, Y - 1], [X + 2, Y - 1], [X, Y], [X + 1, Y], [X + 2, Y], [X, Y + 1], [X + 1, Y + 1], [X + 2, Y + 1]] };
-      o3.world.diff = o3.world.diff || {}; for (const [x, y] of o3.world.ships[X + ',' + (Y - 1)].cells) o3.world.diff[x + ',' + y] = '舟';
+      window.World.loosen(o3.world); o3.world.diff = o3.world.diff || {}; for (const [x, y] of o3.world.ships[X + ',' + (Y - 1)].cells) o3.world.diff[x + ',' + y] = '舟';
       for (let dx = -6; dx <= 6; dx++) for (let dy = -6; dy <= 6; dy++) if (!o3.world.diff[(X + dx) + ',' + (Y + dy)]) o3.world.diff[(X + dx) + ',' + (Y + dy)] = '淼';
       const deep = Object.keys(o3.world.diff).length; g.load(o3);
       const r5 = [...w.ships.values()].find(r => r.kind === '方舟' && r.hp === 300 && r.repairs === 1);
@@ -3042,7 +3042,7 @@ const result = await page.evaluate(async () => {
     if (vil) for (let dy = 0; dy < vil.h && rx === null; dy++) for (let dx = 0; dx < vil.w; dx++) if (w.base(vil.x + dx, vil.y + dy) === '墟') { rx = vil.x + dx; ry = vil.y + dy; break; }
     ok('v0.6.8: blank paper over a village 墟 is written back as earth, not as the ruin again (墟 never mends itself)', rx !== null && w.rewriteBlank(rx, ry) === '土' && w.rewriteBlank(p.x, p.y) === w.base(p.x, p.y), [rx, ry]); }
   g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.save.v5'));
-  ok('save v5 keeps sanity, courage, scarecrows and chests', sv && sv.v === 5 && typeof sv.player.san === 'number' && typeof sv.player.cour === 'number' && sv.world.scarecrows && sv.world.chests && sv.player.places.ta === 2);
+  ok('save v6 (v0.9.21; v5 before) keeps sanity, courage, scarecrows and chests', sv && sv.v === 6 && typeof sv.player.san === 'number' && typeof sv.player.cour === 'number' && sv.world.scarecrows && sv.world.chests && sv.player.places.ta === 2);
   // —— 三格存檔：第一格沿用舊鍵；每格帶摘要
   ok('eight save slots: slot 1 keeps the old key, slots 2–8 get suffixes, autostart plays slot 1', XIEYI.Game.slotKey(1) === 'xieyi.save.v5' && XIEYI.Game.slotKey(2) === 'xieyi.save.v5.2' && XIEYI.Game.slotKey(3) === 'xieyi.save.v5.3' && XIEYI.Game.slotKey(8) === 'xieyi.save.v5.8' && g.slot === 1);
   ok('the save carries a brief: day, night, level, deaths, slept nights', !!sv.brief && sv.brief.day === g.day() && sv.brief.night === g.nightNo() && sv.brief.level === g.level() && typeof sv.brief.deaths === 'number' && typeof sv.brief.nights === 'number', sv.brief);
@@ -3500,7 +3500,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.13: slaying 共工 raises a stele (天柱下) in the 不周山 basin; it reads as a rubbing — black paper, white words — the teacher\'s 天圓地方 told through the child', gsTile === '碑' && gsDist >= 0 && gsDist <= 40 && rubbed && /rgb\(29, 27, 25\)/.test(rbg) && /四角之不揜/.test(rt) && /紙黑字白/.test(rt) && /先生說/.test(rt), [gs, gsTile, gsDist, rbg]);
     const pl0 = w.places[0]; g.readPlace(pl0); const plain = !document.querySelector('#read .panel').classList.contains('rubbing'); g.closeRead();
     ok('v0.9.13: …the eight landmarks still read on white paper', plain);
-    if (old.world && old.world.diff) delete old.world.diff[gs.x + ',' + gs.y]; delete old.player.gongStele; p.gongStele = undefined;   // 那份存檔當成碑還沒立的舊存檔
+    window.World.loosen(old.world); if (old.world && old.world.diff) delete old.world.diff[gs.x + ',' + gs.y]; delete old.player.gongStele;   // v0.9.21：存檔的差異層是 dz，先解開再改 p.gongStele = undefined;   // 那份存檔當成碑還沒立的舊存檔
     p.key2 = undefined; g.load(old); const back = p.key2;   // 真的讀檔是新開一局（player 是新的）；這裡就地讀，先清掉
     ok('v0.9.11: an old save that had already slain 共工 gets the key when read (dated the day he fell), with a word about it', !!back && back.day === 7 && /地維/.test(toasts()), back);
     ok('v0.9.13: …and the stele by the crack is raised for it too', !!p.gongStele && w.get(p.gongStele.x, p.gongStele.y) === '碑', p.gongStele);
@@ -3784,10 +3784,12 @@ const result = await page.evaluate(async () => {
     hold('稻'); g.pressPlace(); const rice = w.get(fx, fy) === '苗' && w.crops.get(fx + ',' + fy).c === '稻';
     ok('v0.9.18: 稻 needs water beside the field and 地力 2; a handful of 草木灰 raises 地力 by one', noWater && lowFert && ashed && rice, [noWater, lowFert, ashed, rice]);
     // 雀與稻草人
-    const tR = w.time; w.time = tR + 20 * D; U.trueRand = () => 0.01; tick(); const pecked = w.crops.get(fx + ',' + fy).pk === 1;
-    w.addScarecrow(fx + 3, fy); w.time += D; tick(); const guarded = w.crops.get(fx + ',' + fy).pk === 1; U.trueRand = () => 0.99;
+    const tR = w.time, keepPL = w.peckLive; w.time = tR + 20 * D; U.trueRand = () => 0.01; tick(); const nearSkip = !w.crops.get(fx + ',' + fy).pk;   // v0.9.21：人在二十四格內，換日不另算（看得見的雀自己來啄）
+    w.peckLive = () => false; w.time += D; tick(); const pecked = w.crops.get(fx + ',' + fy).pk === 1;   // 人不在附近的田照換日算
+    w.addScarecrow(fx + 3, fy); w.time += D; tick(); const guarded = w.crops.get(fx + ',' + fy).pk === 1; U.trueRand = () => 0.99; w.peckLive = keepPL;
     w.time = tR + 32 * D; tick(); g.pressGather(); if (g.action) g.finishReap(g.action);
     ok('v0.9.18: once it heads, sparrows peck an unguarded field (one handful less at harvest); a 稻草人 nearby keeps them off', pecked && guarded && g.count('稻') === 3, [pecked, guarded, g.count('稻')]);
+    ok('v0.9.21: a field within 24 tiles of you is not pecked at the turn of the day (the sparrows you can see do it, and you can shoo them)', nearSkip, nearSkip);
     keepCell(fx + 3, fy); w.set(fx + 3, fy, '草'); w.scarecrows.clear();
     // 菽肥田、熟過頭落穗
     at(6); w.setFert(fx, fy, 1, false); hold('菽'); g.pressPlace(); const tB = w.time; w.time = tB + 24 * D; tick(); g.pressGather(); if (g.action) g.finishReap(g.action); const bean = w.fertOf(fx, fy) === 2;
@@ -4003,6 +4005,9 @@ const result = await page.evaluate(async () => {
     const sn = days('snake'), nm = days('noMouse'), sp = days('sparrow'), wf = days('wolf'), sh = days('shen'), so = days('solstice'), wi = days('winter');
     ok('v0.9.21: the 節氣事件 fall on their 候 — 驚蟄 first three days, 清明二候, 寒露二候 until 立春, 霜降 first three days, 立冬三候, 冬至 day one, winter 立冬–大寒', sn.join() === '驚蟄1:0,驚蟄2:0,驚蟄3:0' && nm.length >= 4 && nm.every(s => /^清明\d+:1$/.test(s)) && /^寒露\d+:1$/.test(sp[0]) && /^大寒/.test(sp[sp.length - 1]) && wf.join() === '霜降1:0,霜降2:0,霜降3:0' && sh.every(s => /^立冬\d+:2$/.test(s)) && so.join() === '冬至1:0' && /^立冬1/.test(wi[0]) && /^大寒/.test(wi[wi.length - 1]), { sn, nm, sp: [sp[0], sp[sp.length - 1]], wf, sh, so });
     const c1 = g.ents.spawnCaps(false, 1, { snake: true }), c2 = g.ents.spawnCaps(false, 1, { sparrow: true }), c3 = g.ents.spawnCaps(false, 1, { wolf: true }), c4 = g.ents.spawnCaps(true, 1, { wolf: true });
+    { let gx = null; for (let r = 1; r < 30 && !gx; r++) for (let dx = -r; dx <= r && !gx; dx++) for (const dy of [-r, r]) if (w.get(p.x + dx, p.y + dy) === '草') { gx = [p.x + dx, p.y + dy]; break; }
+      g.ents.spawnCaps(false, 1, null); const offDay = gx ? !g.ents.habitat('狼', gx[0], gx[1], false) : null; g.ents.spawnCaps(false, 1, { wolf: true }); const onDay = gx ? g.ents.habitat('狼', gx[0], gx[1], false) : null; g.ents.spawnCaps(false, 1, null);
+      ok('v0.9.21 自查: during 豺乃祭獸 a grass tile is wolf habitat by day too, so the daytime cap can actually spawn wolves (it used to give a cap of two that never filled)', gx && offDay && onDay, { gx, offDay, onDay }); }
     ok('v0.9.21: 驚蟄 doubles the snake cap; 雀入大水為蛤 leaves only three 雀 by day; 豺乃祭獸 lets two wolves out by day (night unchanged)', c1['蛇'] === 2 * caps['蛇'] && c2['雀'] === 3 && c3['狼'] === 2 && caps['狼'] === 0 && c4['狼'] === g.ents.spawnCaps(true, 1, null)['狼'], { c1: c1['蛇'], c2: c2['雀'], c3: c3['狼'] });
     // 頭一回說一聲
     p.visits = {}; at(2, 1, 0.5); g.wuhouAcc = 1; g.wuhouTick(0.01); const tst = document.getElementById('toasts').textContent; const v1 = p.visits['ev:snake'];
@@ -4029,6 +4034,14 @@ const result = await page.evaluate(async () => {
       const keepCalm = wolf.calm; g.ents.update(0.01, g); const stays = g.ents.list.indexOf(wolf) >= 0;
       g.fx = []; const dx0 = deer.x, dy0 = deer.y; g.wolfFeast(wolf, deer); let meat = null;
       for (let dy = -4; dy <= 4 && !meat; dy++) for (let dx = -4; dx <= 4 && !meat; dx++) if (w.get(dx0 + dx, dy0 + dy) === '囊') { const b = w.bags.get((dx0 + dx) + ',' + (dy0 + dy)); if (b && b.some(s => s.n === '肉')) meat = [dx0 + dx, dy0 + dy]; }
+      { const fx0 = deer.x, fy0 = deer.y + 2, cells = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = fx0 + dx, y = fy0 + dy, k = x + ',' + y; cells.push([x, y, w.diff.has(k) ? w.diff.get(k) : null, w.crops.get(k)]); w.set(x, y, '田'); w.plant(x, y, '黍'); }
+        const d2 = g.ents.add('鹿', fx0, fy0, { moveT: 9 }); g.wolfFeast(wolf, d2); let onField = false, laid = null;
+        for (const [x, y] of cells) if (w.get(x, y) === '囊') onField = true;
+        for (let dy = -4; dy <= 4 && !laid; dy++) for (let dx = -4; dx <= 4 && !laid; dx++) if (w.get(fx0 + dx, fy0 + dy) === '囊') laid = [fx0 + dx, fy0 + dy];
+        const cropsKept = cells.every(([x, y]) => w.crops.has(x + ',' + y));
+        g.ents.remove(d2); if (laid) { w.bags.delete(laid[0] + ',' + laid[1]); w.set(laid[0], laid[1], '土'); }
+        for (const [x, y, v, cr] of cells) { const k = x + ',' + y; if (cr) w.crops.set(k, cr); else w.crops.delete(k); if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+        ok('v0.9.21 自查: a deer caught standing in a planted field is laid out beside it, not on it — the crops stay', !onField && !!laid && cropsKept, { onField, laid, cropsKept }); }
       at(17, 6, 0.5); g.ents.list = [wolf]; g.ents.update(0.01, g); const goneAfter = g.ents.list.indexOf(wolf) < 0;
       ok('v0.9.21: during 豺乃祭獸 wolves stay out by day; a wolf that catches a deer lays it out (祭) and leaves a piece of meat there; after the three days they scatter at dawn again', stays && !!meat && g.fx.some(f => f.text === '祭') && goneAfter, { stays, meat, goneAfter });
       if (meat) { w.bags.delete(meat[0] + ',' + meat[1]); w.diff.delete(meat[0] + ',' + meat[1]); w.ver++; } g.ents.list = []; }
@@ -4129,7 +4142,7 @@ const result = await page.evaluate(async () => {
       p.bag = [{ n: '棉', c: 3 }, { n: '麻', c: 3 }]; g.talkJiao(e); g.talkPick(0); const given = p.jiao.weave === g.nightNo() && g.count('棉') === 0 && g.count('麻') === 0;
       g.talkJiao(e); const notYet = /明夜才織得好/.test(document.getElementById('talk-text').textContent); g.talkPick('last');
       nightAt(31); g.talkJiao(e); const got = g.count('鮫綃') === 1; g.talkPick('last');
-      p.worn['襯'] = { n: '鮫綃', c: 1 }; const sk = g.swimK(); g.talkJiao(e); const pearl = g.count('鮫珠') === 1 && !!p.jiao.shown; g.talkPick('last');
+      p.worn['襯'] = { n: '鮫綃', c: 1 }; p.azure = false; const sk = g.swimK(); g.talkJiao(e); const pearl = g.count('鮫珠') === 1 && !!p.jiao.shown; g.talkPick('last');
       g.talkJiao(e); const onlyOnce = g.count('鮫珠') === 1; g.talkPick('last');
       ok('v0.9.21: talk to her — without 棉三麻三 the weaving choice is off; give them and the 鮫綃 is ready the next night; wear it back to her and she weeps a 鮫珠 (once)', lack && given && notYet && got && pearl && onlyOnce, { lack, given, notYet, got, pearl, onlyOnce });
       p.azure = false; ok('v0.9.21: wearing 鮫綃 halves the drowning debuffs (like 水性)', sk === 0.5, sk);
@@ -4137,12 +4150,18 @@ const result = await page.evaluate(async () => {
       p.jiao.vigil = undefined; g.jiaoStay = (1 - C.dayFrac(w.dayIdx())) * D * 0.6; g.jiaoWatch = g.jiaoStay; const before = g.count('鮫珠'); w.time = 32 * D + D * 0.5; g.evC = null; g.sunC = null; g.jiaoAcc = 1; g.jiaoTick(0.01);
       const vig = g.count('鮫珠') === before + 1 && !g.ents.list.some(o => o.type === '鮫') && !!p.jiao.vigil;
       ok('v0.9.21: keeping watch by her through the night — at dawn she weeps a 鮫珠 before sinking back', vig, { vig, before, after: g.count('鮫珠') });
-      // 打她
+      // 打她：按 E 一律是說話（v0.9.21 自查：原本具欄裡有刀，E 就變成打她）；手上有兵器時說話裡多一個「動手」，還要再確認一次
       nightAt(33); g.jiaoRoll = -1; g.jiaoAcc = 1; g.jiaoTick(0.01); const e2 = g.ents.list.find(o => o.type === '鮫'); p.tools = [{ n: '石刀', c: 1, dur: 40 }]; p.tool = 0; p.atkT = 0; p.sta = 100;
-      g.attack(e2); const dove = !g.ents.list.includes(e2) && p.jiao.hit === 1 && !p.jiao.gone;
-      nightAt(34); g.jiaoRoll = -1; g.jiaoAcc = 1; g.jiaoTick(0.01); const e3 = g.ents.list.find(o => o.type === '鮫'); if (e3) { p.atkT = 0; g.attack(e3); }
+      const tt = () => document.getElementById('talk-text').textContent, act = () => g.talking ? g.talking.choices.findIndex(c => /動手/.test(c.label)) : -1;
+      document.getElementById('talk').classList.add('hidden'); g.talking = null; p.fx = Math.sign(e2.x - p.x); p.fy = Math.sign(e2.y - p.y); g.pressGather(); const eTalks = !!g.talking && document.getElementById('talk-title').textContent === '鮫人' && g.ents.list.includes(e2) && !p.jiao.hit; if (g.talking) g.talkPick('last');
+      ok('v0.9.21 自查: E next to her talks even with a knife in the tool bar (it used to strike her)', eTalks, { eTalks, d: [e2.x - p.x, e2.y - p.y] });
+      g.talkJiao(e2); const ai = act(); g.talkPick('last'); p.tool = -1; g.talkJiao(e2); const unarmedNo = act() < 0; g.talkPick('last'); p.tool = 0;
+      g.talkJiao(e2); g.talkPick(act()); const asked = !!g.talking && /當真要動手/.test(tt()); g.talkPick(0); const spared = g.ents.list.includes(e2) && !p.jiao.hit;
+      ok('v0.9.21 自查: with a knife in hand, talking to her has a 動手 choice only when armed, and it asks again (當真要動手？) — 不了 leaves her be', ai >= 0 && unarmedNo && asked && spared, { ai, unarmedNo, asked, spared });
+      g.talkJiao(e2); g.talkPick(act()); g.talkPick(1); const dove = !g.ents.list.includes(e2) && p.jiao.hit === 1 && !p.jiao.gone;
+      nightAt(34); g.jiaoRoll = -1; g.jiaoAcc = 1; g.jiaoTick(0.01); const e3 = g.ents.list.find(o => o.type === '鮫'); let warned = false; if (e3) { g.talkJiao(e3); g.talkPick(act()); warned = /再也不來/.test(tt()); g.talkPick(1); }
       nightAt(35); g.jiaoRoll = -1; g.jiaoAcc = 1; g.jiaoTick(0.01); const never = !!p.jiao.gone && !g.ents.list.some(o => o.type === '鮫');
-      ok('v0.9.21: hitting her makes her dive with a warning; a second time she is gone for good and never comes back', !!e2 && dove && !!e3 && never, { dove, e3: !!e3, never });
+      ok('v0.9.21: hitting her makes her dive with a warning; a second time (the confirm says she will never come back) she is gone for good and never comes back', !!e2 && dove && !!e3 && warned && never, { dove, e3: !!e3, warned, never });
       if (kc === null) w.diff.delete(sx + ',' + sy); else w.diff.set(sx + ',' + sy, kc); w.ver++; }
     // 鮫珠：地上的燈，滅不了；行船帶著，船邊魄近不了
     { const lx = p.x + 2, ly = p.y + 2, kc = w.diff.has(lx + ',' + ly) ? w.diff.get(lx + ',' + ly) : null; w.set(lx, ly, '土'); p.x = lx - 1; p.y = ly; p.fx = 1; p.fy = 0; p.bag = [{ n: '鮫珠', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace();
@@ -4154,11 +4173,13 @@ const result = await page.evaluate(async () => {
     { const ny = -Math.round(0.75 * G.WORLD_R); let kx = null; for (let x = -200; x <= 200 && kx === null; x++) if (w.raw(x, ny) === '淼' && w.deepSea(x, ny)) kx = x;
       p.kun = undefined; g.kunP = 1; const keepPY = p.y, keepPX = p.x; const f = g.rollFish(kx, ny, 'deep'); const south = g.rollFish(kx, -ny, 'deep');
       p.x = kx; p.y = ny; const keepSail = p.sailing; p.sailing = true; const place = g.placeName();
-      g.fishing = { fish: f, rod: { n: '大鉤', c: 1, dur: 80 }, x: kx, y: ny, L: 'deep' }; p.bag = [g.fishing.rod]; g.landFish(); const caught = g.count('鯤') === 1 && p.kun && p.kun.st === 'bag' && p.fishLog['鯤'] === 1;
+      g.fishing = { phase: 'bite', fish: f, rod: { n: '大鉤', c: 1, dur: 80 }, x: kx, y: ny, L: 'deep' }; p.bag = [g.fishing.rod]; g.rodPress();   // v0.9.21 自查：走提竿那一下（原本鯤沒有 reels，提了竿就卡在「1／undefined」收不上來） const caught = g.count('鯤') === 1 && p.kun && p.kun.st === 'bag' && p.fishLog['鯤'] === 1;
       const again = g.rollFish(kx, ny, 'deep') !== f;
       w.time = (p.kun.at + 2) * D + D * 0.3; g.kunDay(); const dried = g.count('鯤') === 0 && p.kun.st === 'dry' && g.rollFish(kx, ny, 'deep') === f;   // 乾了還釣得到別粒
       p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.useItem(); const ate = p.kun.st === 'ate' && g.count('鯤') === 0 && g.rollFish(kx, ny, 'deep') !== f;
       p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const released = p.kun.st === 'sea' && g.count('鯤') === 0;
+      p.kun = { st: 'dry', day: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const dryGone = p.kun.st === 'dry' && g.count('鯤') === 0;   // 乾了的那一粒從小囊撿回來：放不回去、一碰就散（v0.9.21 自查）
+      ok('v0.9.21 自查: a 鯤 that already dried (picked back up from a 小囊 or 荷包) cannot be released or kept in a 缸 — it crumbles', dryGone, { dryGone, st: p.kun.st });
       p.sailing = keepSail; p.x = keepPX; p.y = keepPY; g.kunP = undefined;
       ok('v0.9.21: in 北冥 (the far north, beyond 玄洲) a deep-sea line now and then brings up a 鯤 — a single fish egg (one at a time); out of water it dries in two days (then another can be caught); eaten it is gone for good; released into 北冥 it lives', f && f.n === '鯤' && (!south || south.n !== '鯤') && /北冥/.test(place) && caught && again && dried && ate && released, { f: f && f.n, place, caught, again, dried, ate, released });
       // 缸裡養
@@ -4194,6 +4215,9 @@ const result = await page.evaluate(async () => {
     ok('v0.9.21: the 見聞錄 now keeps where you have been (地域 by name and day), the rare creatures you have met (day and place; common ones are not listed) and the 宿 seen when stargazing, by season, with the one at the meridian', rare && region && xs.length === 28 && added === vis && vis > 0 && Object.keys(p.xiu[q]).length === vis && !!p.zhong[q] && /到過的地方/.test(html) && /少見的生靈/.test(html) && /龜/.test(html) && /觀星/.test(html) && html.indexOf(p.zhong[q]) >= 0 && html.indexOf(rn) >= 0, { rare, region, rn, xs: xs.length, added, vis, zhong: p.zhong[q] });
     p.kun = { st: 'peng', day: 300, rise: 1, seen: 4 }; const kh = g.travelHtml();
     ok('v0.9.21: the 鯤 shadows and the 鵬 are written in too, with the note that 《列子》 does not have the 鯤 turn into the 鵬', /鯤影/.test(kh) && /列子/.test(kh) && /鵬/.test(kh));
+    { g.save(); const s = XIEYI.Game.readSave(g.slot); s.player.creatures = ['鳥', '鹿']; g.load(s); const mig = p.creatures.indexOf('雀') >= 0 && p.creatures.indexOf('鳥') < 0;
+      s.player.creatures = ['鳥', '雀']; g.load(s); const dup = p.creatures.filter(c => c === '雀').length === 1 && p.creatures.indexOf('鳥') < 0;
+      ok('v0.9.21 自查: an old save that met the 鳥 reads as having met the 雀 (no second 初見, no 鳥 left in the 見聞錄)', mig && dup, { mig, dup, c: p.creatures }); }
     w.time = keepT; g.sunC = null; p.x = keepX; p.y = keepY; p.rare = keepR; p.regions = keepRg; p.xiu = keepX2; p.zhong = keepZ; p.creatures = keepC; p.kun = keepK; }
   // ============ v0.9.21 作物字一筆一筆長 ============
   { const D = XIEYI.DAY, keepT = w.time, R = g.renderer, S = G.STROKES;
@@ -4223,6 +4247,10 @@ const result = await page.evaluate(async () => {
     const big = new Map(); for (let i = 0; i < 3000; i++) big.set(((i * 37) % 160 - 80) + ',' + (Math.floor(i / 40) - 40), i % 5 ? '土' : '磚');
     const oldLen = JSON.stringify(Object.fromEntries(big)).length, newLen = JSON.stringify(W.packWorld(big, new Map()).dz).length;
     ok('v0.9.21: the save writes the diff layer and the regrowth timers as two packed strings (rows of runs; timers sorted by time, deltas to a ten-thousandth of a second); they read back exactly — multi-char tiles, negative and far coordinates — and the old {"x,y": …} form still loads', packed && sameD && sameT && oldOk && newLen * 3 < oldLen, { packed, sameD, sameT, oldOk, oldLen, newLen });
+    { const both = JSON.parse(JSON.stringify(sv)); both.diff = { '-37,-5': '沙', '777,777': '磚' }; W.loosen(both);   // 手改過的存檔兩種寫法都有：舊寫法的那幾格蓋在上面，其餘照 dz
+      const merged = both.diff['-37,-5'] === '沙' && both.diff['777,777'] === '磚' && both.diff['-35,-5'] === '磚' && both.dz === undefined;
+      const X = XIEYI.Xfer, newer = X.parse(JSON.stringify({ v: 7, ver: 'v9.9', seed: 1, world: {}, player: {} })), v5 = X.parse(JSON.stringify({ v: 5, seed: 1, world: { diff: {} }, player: {} })), v6 = X.parse(JSON.stringify({ v: 6, seed: 1, world: { dz: '' }, player: {} }));
+      ok('v0.9.21 自查: a save that has both dz and an old diff keeps both (the old cells on top); saves are now v6 — an older build (which only knows v5) refuses them instead of reading an empty world; v5 and v6 both import here, a newer v7 is refused with a word about it', merged && !!newer.why && /新的版本/.test(newer.why) && !!v5.save && !!v6.save, { merged, newer: newer.why, v5: !!v5.save, v6: !!v6.save }); }
     w.diff = keepDiff; w.timers = keepTimers; w.ver++; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
@@ -4411,7 +4439,7 @@ try {
       const g = XIEYI.game, sp = g.spawn, gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home), hb = [sp.x + 2, sp.y + 2];
       g.world.set(hb[0], hb[1], '磚'); g.save();   // 本島上砌一塊磚
       const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))), gen0 = sv.world.gen, W = sv.world, P = sv.player;
-      delete W.gen;   // 當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
+      window.World.loosen(W); delete W.gen;   // v0.9.21：先把 dz 解開成 diff。當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
       W.diff['600,600'] = '灶'; W.diff['600,601'] = '櫃'; W.diff['600,602'] = '鼎'; W.diff['600,603'] = '灶'; W.shelves = Object.assign(W.shelves || {}, { '600,602': [['木', 9]], '600,603': [['木', 7], ['精煤', 1]] });   // v0.9.8：一個鼎、一個灶的柴架上有柴
       W.chests = Object.assign(W.chests || {}, { '600,601': [{ n: '木', c: 5 }] });
       W.ships = Object.assign(W.ships || {}, { '610,610': { kind: '孤帆', hp: 80, skulls: [], repairs: 1, dir: 'v', cells: [[610, 610], [610, 611]] } }); W.diff['610,610'] = W.diff['610,611'] = '舟';

@@ -161,7 +161,7 @@
       if (type === '狸') return '林竹'.indexOf(ch) >= 0;                      // 狸：林竹間（v0.9.19）
       if (type === '虎') return ch === '森' || (night && ch === '林');
       if (type === '豹') return ch === '森' || ch === '林';
-      if (type === '狼') return night && '草田沙棉麻漠'.indexOf(ch) >= 0;        // 漠島的夜裡也有狼（v0.7）
+      if (type === '狼') return (night || this.dayWolf) && '草田沙棉麻漠'.indexOf(ch) >= 0;        // 漠島的夜裡也有狼（v0.7）；霜降「豺乃祭獸」那三天白天也有（v0.9.21 自查：原本白天的上限給了卻生不出來）
       if (type === '蛇') return (ch === '草' && this.nearWood(x, y)) || ch === '丘';   // 草木之交；漠島的沙丘裡也藏著（v0.7）
       if (type === '蛛') return ch === '窟';                                   // 洞窟裡的蜘蛛（v0.7；草裡的照舊是除草驚出來的）
       if (type === '豬') return '林竹'.indexOf(ch) >= 0 || (ch === '草' && this.nearWood(x, y));   // 林邊
@@ -205,6 +205,7 @@
       caps['鷹'] = frac(2 * EAGLE_RATE); caps['龜'] = 1; caps['豬'] = 2; caps['牛'] = 2; caps['蛛'] = 2; caps['狸'] = 1;   // 狸：附近最多一隻野的（v0.9.19）   // 蛛：只在洞窟裡生（v0.7）
       if (ev && ev.snake) caps['蛇'] *= 2;                   // 驚蟄頭三天：蛇多一倍
       if (ev && ev.sparrow) caps['雀'] = night ? 1 : 3;       // 寒露二候「雀入大水為蛤」到立春：雀少
+      this.dayWolf = !!(ev && ev.wolf);
       if (ev && ev.wolf && !night) caps['狼'] = 2;            // 霜降頭三天「豺乃祭獸」：狼白天也出來
       return caps;
     }

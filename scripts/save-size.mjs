@@ -6,7 +6,7 @@ const file = process.argv[2];
 if (!file) { console.log('用法：node scripts/save-size.mjs 存檔.json'); process.exit(1); }
 const o = JSON.parse(fs.readFileSync(file, 'utf8'));
 const s = o && o.kind === 'xieyi-save' ? o.save : o;
-if (!s || s.v !== 5) { console.log('這不是《山海有形》的存檔。'); process.exit(1); }
+if (!s || (s.v !== 5 && s.v !== 6)) { console.log('這不是《山海有形》的存檔。'); process.exit(1); }
 const QUOTA = 5177000, len = (v) => JSON.stringify(v === undefined ? null : v).length, total = JSON.stringify(s).length;
 const parts = [];
 for (const k of Object.keys(s)) if (k !== 'world' && k !== 'player') parts.push([k, len(s[k])]);

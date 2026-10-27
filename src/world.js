@@ -83,7 +83,7 @@
     const dp = w.dp || {}, un = (c) => dp[c] || c, diff = {}, timers = {};
     let y = 0; for (const row of w.dz ? w.dz.split('|') : []) { const j = row.indexOf(':'); y += parseInt(row.slice(0, j), 36); let x = 0; const re = /(-?[0-9a-z]+)([^\x00-\x7f]+)/g; let m; while ((m = re.exec(row.slice(j + 1)))) { x += parseInt(m[1], 36); for (const c of m[2]) { diff[x + ',' + y] = un(c); x++; } } }
     let t = 0; for (const e of w.tz ? w.tz.split(';') : []) { const m = /^(-?[0-9a-z]+),(-?[0-9a-z]+),(-?[0-9a-z]+)([^\x00-\x7f])([^\x00-\x7f])$/.exec(e); if (!m) continue; t += parseInt(m[3], 36); timers[parseInt(m[1], 36) + ',' + parseInt(m[2], 36)] = [un(m[4]), t / 1e4, un(m[5])]; }
-    w.diff = diff; w.timers = timers; delete w.dz; delete w.tz; delete w.dp; return w;
+    w.diff = Object.assign(diff, w.diff || {}); w.timers = Object.assign(timers, w.timers || {}); delete w.dz; delete w.tz; delete w.dp; return w;   // 兩種寫法都有時（手改過的存檔），舊寫法那幾格蓋在上面
   }
   class World {
     constructor(seed) {
