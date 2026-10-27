@@ -1531,7 +1531,7 @@ const result = await page.evaluate(async () => {
     g.removeItem('鐵', 1); }
   // ============ v0.6.2：一日三百息從半夜起算、精確到四位、墟與補牆、草花田路上放東西、舊存檔 ============
   { ok('v0.6.2: a fresh island wakes in the early morning, just after dawn (v0.9.17: that day\'s sunrise, 立春 at 32°N)', new window.World(w.seed + 7).time === U.r4(DAY * (window.CAL.dawn(0) + 0.01)) && window.CAL.dawn(0) > 0.27);
-    const old = JSON.parse(JSON.stringify(w.serialize())); delete old.dayLen; old.time = 375 * 9 + 375 * 0.8; old.diff['3,3'] = '牆';
+    const old = window.World.loosen(JSON.parse(JSON.stringify(w.serialize()))); delete old.dayLen; old.time = 375 * 9 + 375 * 0.8; old.diff['3,3'] = '牆';
     old.scarecrows = { '0,0': old.time + 100 }; old.timers = { '1,1': ['苗', old.time + 50, '田'] };
     const w3 = new window.World(w.seed); w3.restore(old, 10);
     ok('v0.6.2: an old save keeps its day number and comes back at that day\'s early morning', w3.time === U.r4(DAY * 9 + DAY * (window.CAL.dawn(9) + 0.01)), w3.time / DAY);
@@ -2959,7 +2959,7 @@ const result = await page.evaluate(async () => {
     g.removeItem('淡水瓶', 9); g.removeItem('玻璃瓶', 9); g.removeItem('黑曜石', 9); g.removeItem('木', 1); g.removeItem('麻', 1); p.x = p.rx = home0.x; p.y = p.ry = home0.y; calm(); p.food = 100; p.warm = 100;
     // 舊存檔：船停在長出來的新陸地上 → 挪到最近的海
     let ext = null; for (let r = 60; r < 125 && !ext; r++) for (let a = 0; a < 360 && !ext; a += 3) { const x = Math.round(Math.cos(a * Math.PI / 180) * r), y = Math.round(Math.sin(a * Math.PI / 180) * r); if (G.DB[G.oldTile(x, y, sd)].kind === 'water' && G.DB[G.oldTile(x, y + 1, sd)].kind === 'water' && G.DB[G.baseTile(x, y, sd)].kind !== 'water' && G.DB[G.baseTile(x, y + 1, sd)].kind !== 'water') ext = [x, y]; }
-    const sv = JSON.parse(JSON.stringify(w.serialize())); sv.ships = { [ext[0] + ',' + ext[1]]: { kind: '孤帆', hp: 100, skulls: [], repairs: 0, cells: [[ext[0], ext[1]], [ext[0], ext[1] + 1]] } }; sv.diff[ext[0] + ',' + ext[1]] = '舟'; sv.diff[ext[0] + ',' + (ext[1] + 1)] = '舟';
+    const sv = window.World.loosen(JSON.parse(JSON.stringify(w.serialize()))); sv.ships = { [ext[0] + ',' + ext[1]]: { kind: '孤帆', hp: 100, skulls: [], repairs: 0, cells: [[ext[0], ext[1]], [ext[0], ext[1] + 1]] } }; sv.diff[ext[0] + ',' + ext[1]] = '舟'; sv.diff[ext[0] + ',' + (ext[1] + 1)] = '舟';
     const w6 = new window.World(sd); w6.restore(sv, g.day()); const sh = [...w6.ships.values()][0];
     ok('v0.7: a ship an old save left where new land grew is moved to the nearest sea, the land under it restored', w6.movedShips === 1 && !!sh && sh.cells.every(([x, y]) => G.DB[w6.base(x, y)].kind === 'water') && w6.get(ext[0], ext[1]) === G.baseTile(ext[0], ext[1], sd), [w6.movedShips, sh && sh.cells, ext]);
     g.save(); const svo = JSON.parse(localStorage.getItem('xieyi.save.v5')); delete svo.player.isleNews; g.load(svo);
@@ -4195,6 +4195,20 @@ const result = await page.evaluate(async () => {
     p.kun = { st: 'peng', day: 300, rise: 1, seen: 4 }; const kh = g.travelHtml();
     ok('v0.9.21: the 鯤 shadows and the 鵬 are written in too, with the note that 《列子》 does not have the 鯤 turn into the 鵬', /鯤影/.test(kh) && /列子/.test(kh) && /鵬/.test(kh));
     w.time = keepT; g.sunC = null; p.x = keepX; p.y = keepY; p.rare = keepR; p.regions = keepRg; p.xiu = keepX2; p.zhong = keepZ; p.creatures = keepC; p.kun = keepK; }
+  // ============ v0.9.21 存檔瘦身：差異層與計時器寫成兩串字（dz、tz），舊寫法照讀 ============
+  { const W = window.World, keepDiff = new Map(w.diff), keepTimers = new Map(w.timers);
+    const cells = [[-37, -5, '土'], [-36, -5, '田'], [-35, -5, '磚'], [-30, -5, '門'], [12, -5, '白'], [-3, 0, '路'], [500, 4, '磚'], [-800, 799, '沙'], [3, 3, '木屋']];
+    for (const [x, y, ch] of cells) w.diff.set(x + ',' + y, ch);
+    w.timers.set('-7,9', { to: '木', at: U.r4(w.time + 123.4567), from: '土' }); w.timers.set('8,-2', { to: '草', at: U.r4(w.time + 0.0001), from: '灰' }); w.timers.set('9,-2', { to: '林', at: U.r4(w.time + 0.0001), from: '木屋' });
+    const sv = JSON.parse(JSON.stringify(w.serialize())), packed = typeof sv.dz === 'string' && typeof sv.tz === 'string' && sv.diff === undefined && sv.timers === undefined && !!sv.dp;
+    const w2 = new W(w.seed); w2.restore(JSON.parse(JSON.stringify(sv)), g.day());
+    const sameD = w2.diff.size === w.diff.size && [...w.diff].every(([k, v]) => w2.diff.get(k) === v);
+    const sameT = w2.timers.size === w.timers.size && [...w.timers].every(([k, v]) => { const b = w2.timers.get(k); return b && b.to === v.to && (b.from || '灰') === (v.from || '灰') && Math.abs(b.at - v.at) < 1e-9; });
+    const old = W.loosen(JSON.parse(JSON.stringify(sv))), w3 = new W(w.seed); w3.restore(old, g.day()); const oldOk = typeof old.diff === 'object' && w3.diff.size === w.diff.size && w3.timers.size === w.timers.size;
+    const big = new Map(); for (let i = 0; i < 3000; i++) big.set(((i * 37) % 160 - 80) + ',' + (Math.floor(i / 40) - 40), i % 5 ? '土' : '磚');
+    const oldLen = JSON.stringify(Object.fromEntries(big)).length, newLen = JSON.stringify(W.packWorld(big, new Map()).dz).length;
+    ok('v0.9.21: the save writes the diff layer and the regrowth timers as two packed strings (rows of runs; timers sorted by time, deltas to a ten-thousandth of a second); they read back exactly — multi-char tiles, negative and far coordinates — and the old {"x,y": …} form still loads', packed && sameD && sameT && oldOk && newLen * 3 < oldLen, { packed, sameD, sameT, oldOk, oldLen, newLen });
+    w.diff = keepDiff; w.timers = keepTimers; w.ver++; }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）

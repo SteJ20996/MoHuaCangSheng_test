@@ -58,6 +58,33 @@
   // 霧障會動（v0.6.4 起是連續地飄：每息 1/FOG_STEP 格，方向每 FOG_STEP 息上下重新定一次）。以下是 v0.4.13 的舊說明：每 FOG_STEP 息上下挪一格（v0.4.13 起間隔六到十四成之間抖動），速度慢；FOG_LIGHT_R 格內有光（燈、火、旺灶、玩家手裡的光）就往反方向躲，沒光就順著自己的風向慢慢飄，風向有慣性、偶爾轉；挪完偶爾換形（尾巴掉一格、前頭長一格）
   const FOG_STEP = 6, FOG_LIGHT_R = 10;
 
+  // 存檔瘦身（v0.9.21 使用者定）：差異層與草木長回來的計時器原本是 {"x,y": …}，一格十幾二十個字；改成兩串字——
+  //   dz 差異層：一列一列（y 由小到大），每列寫「跟上一列差幾列:」，再寫一段段「跟上一段的尾巴差幾格」＋這段連續的字；數字 36 進位
+  //   tz 計時器：照長回來的時刻排，每個寫「x,y,跟上一個差幾（萬分之一息）」＋長成什麼＋原本什麼；用 ; 隔開
+  //   dp 多字的字（例如雙字之物）用私用區的一個字代，這張表記怎麼換回來；單字的字照寫
+  // 讀的時候 loosen() 換回舊的寫法；舊存檔（有 diff、timers）照舊讀
+  const PU = 0xE000;
+  function packWorld(diff, timers) {
+    const dp = {}, inv = {}, code = (t) => { if (t.length === 1) return t; if (!(t in inv)) { const c = String.fromCharCode(PU + Object.keys(dp).length); inv[t] = c; dp[c] = t; } return inv[t]; };
+    const rows = new Map(); for (const [k, v] of diff) { const i = k.indexOf(','), x = +k.slice(0, i), y = +k.slice(i + 1); let r = rows.get(y); if (!r) rows.set(y, r = []); r.push([x, v]); }
+    const out = []; let py = 0;
+    for (const y of [...rows.keys()].sort((a, b) => a - b)) {
+      const r = rows.get(y).sort((a, b) => a[0] - b[0]); let s = (y - py).toString(36) + ':', px = 0, ex = null;
+      for (const [x, v] of r) { if (ex !== null && x === ex) s += code(v); else s += (x - px).toString(36) + code(v); px = x + 1; ex = x + 1; }
+      out.push(s); py = y;
+    }
+    const tl = []; for (const [k, v] of timers) { const i = k.indexOf(','); tl.push([+k.slice(0, i), +k.slice(i + 1), v.to, Math.round(v.at * 1e4), v.from || '灰']); }
+    tl.sort((a, b) => a[3] - b[3]); let pt = 0;
+    const tz = tl.map(([x, y, to, at, from]) => { const d = at - pt; pt = at; return x.toString(36) + ',' + y.toString(36) + ',' + d.toString(36) + code(to) + code(from); }).join(';');
+    return { dz: out.join('|'), tz, dp };
+  }
+  function loosen(w) {   // 存檔裡的 dz、tz 換回 diff、timers（就地改；本來就是舊寫法的不動）
+    if (!w || typeof w.dz !== 'string') return w;
+    const dp = w.dp || {}, un = (c) => dp[c] || c, diff = {}, timers = {};
+    let y = 0; for (const row of w.dz ? w.dz.split('|') : []) { const j = row.indexOf(':'); y += parseInt(row.slice(0, j), 36); let x = 0; const re = /(-?[0-9a-z]+)([^\x00-\x7f]+)/g; let m; while ((m = re.exec(row.slice(j + 1)))) { x += parseInt(m[1], 36); for (const c of m[2]) { diff[x + ',' + y] = un(c); x++; } } }
+    let t = 0; for (const e of w.tz ? w.tz.split(';') : []) { const m = /^(-?[0-9a-z]+),(-?[0-9a-z]+),(-?[0-9a-z]+)([^\x00-\x7f])([^\x00-\x7f])$/.exec(e); if (!m) continue; t += parseInt(m[3], 36); timers[parseInt(m[1], 36) + ',' + parseInt(m[2], 36)] = [un(m[4]), t / 1e4, un(m[5])]; }
+    w.diff = diff; w.timers = timers; delete w.dz; delete w.tz; delete w.dp; return w;
+  }
   class World {
     constructor(seed) {
       this.seed = seed | 0;
@@ -915,9 +942,8 @@
 
     // ---------- 存檔：只存差異層，世界本身可以從種子重新長出來 ----------
     serialize() {
-      const diff = {}; for (const [k, v] of this.diff) diff[k] = v;
+      const pk = packWorld(this.diff, this.timers);   // v0.9.21 存檔瘦身：差異層與計時器寫成兩串字
       const burn = {}; for (const [k, v] of this.burn) burn[k] = [U.r4(v.t), v.lvl];
-      const timers = {}; for (const [k, v] of this.timers) timers[k] = [v.to, U.r4(v.at), v.from || '灰'];
       const scarecrows = {}; for (const [k, v] of this.scarecrows) scarecrows[k] = U.r4(v);
       const chests = {}; for (const [k, v] of this.chests) chests[k] = v;
       const shelves = {}; for (const [k, v] of this.shelves) if (v.length) shelves[k] = v.map(s => [s.n, s.c]);
@@ -933,7 +959,7 @@
       const crops = {}; for (const [k, r] of this.crops) crops[k] = [r.c, U.r4(r.t), r.f, r.pk || 0, r.rt === undefined ? -1 : U.r4(r.rt), r.shed ? 1 : 0, r.ms || 0];   // 五穀（v0.9.18）；田鼠偷了幾把（v0.9.19）
       const fert = {}; for (const [k, r] of this.fert) fert[k] = [r.v, U.r4(r.t), r.b ? 1 : 0];
       const cats = [...this.cats.values()].map(c => [c.x, c.y, U.r4(c.t)]);
-      return { kilns, jars, eaves: [...this.eaves], crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)] : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, diff, burn, timers, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      return { kilns, jars, eaves: [...this.eaves], crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)] : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -947,6 +973,7 @@
         this.time = U.r4(d * DAY + DAY * morning(d)); this.timeShift = U.r4(this.time - t0);
       }
       const sh = (v) => typeof v === 'number' && v > 0 ? U.r4(v + this.timeShift) : v;
+      loosen(s);   // v0.9.21 的兩串字換回來
       this.diff = new Map(Object.entries(s.diff || {})); this.ver = (this.ver || 0) + 1;
       for (const [k, v] of this.diff) if (v === '牆') this.diff.set(k, '墟'); else if (v === '橋') this.diff.set(k, '棧');   // v0.6.2 前的殘牆字；v0.8.22 橋與棧併成棧
       this.wallHp = new Map(Object.entries(s.wallHp || {}));
@@ -1037,6 +1064,7 @@
   World.newShip = (kind) => ({ kind: SHIPS[kind] ? kind : '孤帆', hp: (SHIPS[kind] || SHIPS['孤帆']).hp, skulls: [], repairs: 0 });
   World.DEEP_R = DEEP_R;
   root.World = World;
+  World.loosen = loosen; World.packWorld = packWorld;
   root.World.CH = CH;
   Object.defineProperty(root.World, 'DAY', { get: () => DAY, configurable: true });
   root.World.setDay = setDay;
