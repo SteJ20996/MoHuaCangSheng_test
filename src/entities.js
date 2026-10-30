@@ -859,7 +859,8 @@
             if (e.x !== f.x || e.y !== f.y) { e.moveT = 0.3; const bx = e.x, by = e.y; this.stepTo(e, f.x, f.y, false, night); if (e.x === bx && e.y === by) e.field = null; }
             else { e.moveT = 2 + Math.random() * 2; if (Math.random() < SPARROW_PECK && g.livePeck) g.livePeck(e, f.x, f.y); if (Math.random() < 0.35) e.field = null; }
           }
-          else { e.field = null; e.moveT = 0.5 + Math.random() * 1.6; if (!night && Math.random() < SPARROW_SEEK) e.field = this.fieldNear(e.x, e.y, 8); if (!e.field && Math.random() < 0.5) this.wander(e, night, '木林森竹'); }
+          // 挨過彈弓的三十息內不落田（v0.9.22）
+          else { e.field = null; e.moveT = 0.5 + Math.random() * 1.6; if (!night && !(e.scareUntil > w.time) && Math.random() < SPARROW_SEEK) e.field = this.fieldNear(e.x, e.y, 8); if (!e.field && Math.random() < 0.5) this.wander(e, night, '木林森竹'); }
         } else if (e.type === '鹿') {
           const spring = dusk ? this.nearestPlace(e.x, e.y, '泉', 45) : null;
           if (d <= 5) { e.moveT = 0.22; this.stepTo(e, p.x, p.y, true, night); }

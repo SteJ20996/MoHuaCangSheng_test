@@ -4029,6 +4029,17 @@ const result = await page.evaluate(async () => {
       g.ents.remove(bird);
       ok('v0.9.21: a 雀 finds a ripening field nearby, lands, and pecks it — a floating 啄, one less handful; a 稻草人 keeps it off; after 寒露二候 it does not peck', fn && fn.x === near && fn.y === fy && live && blocked && winterLive, { fn, live, blocked, winterLive });
       for (const [x, y, v] of keepCells) { w.crops.delete(x + ',' + y); if (v === null) w.diff.delete(x + ',' + y); else w.diff.set(x + ',' + y, v); } w.ver++; }
+    // 彈弓打雀（v0.9.22 使用者定）：打得著；打中驚飛、三十息不落田；再打一下死了、不掉東西；面前有別的獸先打別的
+    { const keepTools = p.tools, keepTool = p.tool, keepBag = p.bag, keepList = g.ents.list.slice(), keepMult = g.dmgMult, keepF = [p.fx, p.fy], cells = [];
+      for (let dx = 1; dx <= 7; dx++) { const k = (p.x + dx) + ',' + p.y; cells.push([p.x + dx, p.y, w.diff.has(k) ? w.diff.get(k) : null]); w.set(p.x + dx, p.y, '草'); }
+      g.ents.list = []; p.tools = [{ n: '彈弓', c: 1, dur: 80 }]; p.tool = 0; p.bag = [{ n: '石子', c: 9 }]; p.sel = 0; g.barSig = ''; p.fx = 1; p.fy = 0; g.dmgMult = () => 1;
+      const sp = g.ents.add('雀', p.x + 3, p.y, { moveT: 99 }), wolf = g.ents.add('狼', p.x + 6, p.y, { moveT: 99 });
+      const pick = g.slingTarget(); g.ents.remove(wolf); const pick2 = g.slingTarget();
+      sp.field = { x: sp.x, y: sp.y }; sp.hp = 10; p.atkT = 0; p.sta = 100; g.slingShot(sp); const scared = g.ents.list.includes(sp) && !sp.field && sp.scareUntil > w.time && sp.hp === 4;
+      const k0 = g.stats.kills; p.atkT = 0; g.slingShot(sp); const dead = !g.ents.list.includes(sp) && g.stats.kills === k0 + 1 && g.count('石子') === 7 && !p.bag.some(s => s.n === '肉');
+      g.dmgMult = keepMult; p.tools = keepTools; p.tool = keepTool; p.bag = keepBag; g.barSig = ''; g.ents.list = keepList; p.fx = keepF[0]; p.fy = keepF[1]; p.atkT = 0;
+      for (const [x, y, v] of cells) { const k = x + ',' + y; if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+      ok('v0.9.22: the 彈弓 hits a 雀 — a wolf in front is shot first; a hit 雀 flies off and keeps off fields for thirty breaths; a second stone kills it and nothing drops', pick === wolf && pick2 === sp && scared && dead, { pick: pick && pick.type, pick2: pick2 && pick2.type, scared, dead }); }
     // 霜降：狼白天不散、追鹿，追上了擺在地上留一塊肉
     { at(17, 1, 0.5); g.ents.list = []; const wolf = g.ents.add('狼', p.x + 6, p.y, { moveT: 0, calm: 5 }), deer = g.ents.add('鹿', p.x + 7, p.y, { moveT: 9 });
       const keepCalm = wolf.calm; g.ents.update(0.01, g); const stays = g.ents.list.indexOf(wolf) >= 0;
@@ -4096,6 +4107,7 @@ const result = await page.evaluate(async () => {
       const potShown = /釜甑/.test(document.getElementById('stove-cook').textContent); g.stovePot('稷粥'); const d1 = (p.bag.find(s => s.n === '陶釜') || {}).dur;
       g.stovePot('稷粥'); const broke = !p.bag.some(s => s.n === '陶釜') && g.count('稷粥') === 4; g.closeStove();
       ok('v0.9.21: clay pots cook in the 灶 like iron ones; each use wears a point; at zero the 陶釜 cracks', potShown && d1 === 1 && broke, { potShown, d1, broke });
+      ok('v0.9.22: a 陶釜 and a 陶甑 last a hundred uses (thirty in v0.9.21)', G.item('陶釜').dur === 100 && G.item('陶甑').dur === 100 && /一百次/.test(G.KILN['陶釜'].note), [G.item('陶釜').dur, G.item('陶甑').dur]);
       put(sx, sy, '土'); }
     // 甕：只裝吃的；果不醉、穀變陳慢一半
     { const jx = ox, jy = oy + 1; put(jx, jy, '甕'); w.chests.set(jx + ',' + jy, []); p.x = jx - 1; p.y = jy; face(1, 0); const today = g.day();
@@ -4171,7 +4183,8 @@ const result = await page.evaluate(async () => {
       ok('v0.9.21: a 鮫珠 set on the ground is a lamp rain and hail cannot put out; carried on a ship at night, 魄 within three tiles of the boat burn away', placed && stays && ship && burned, { placed, stays, ship, burned }); }
     // 鯤：北冥深海釣起；離水兩日乾；吃了沒了；放回北冥；缸裡養
     { const ny = -Math.round(0.75 * G.WORLD_R); let kx = null; for (let x = -200; x <= 200 && kx === null; x++) if (w.raw(x, ny) === '淼' && w.deepSea(x, ny)) kx = x;
-      p.kun = undefined; g.kunP = 1; const keepPY = p.y, keepPX = p.x; const f = g.rollFish(kx, ny, 'deep'); const south = g.rollFish(kx, -ny, 'deep');
+      // v0.9.22：還了願才釣得到
+      p.kun = undefined; g.kunP = 1; const keepPY = p.y, keepPX = p.x, keepRd = p.redeemed; p.redeemed = undefined; const locked = g.rollFish(kx, ny, 'deep'); p.redeemed = { day: 1 }; const f = g.rollFish(kx, ny, 'deep'); const south = g.rollFish(kx, -ny, 'deep');
       p.x = kx; p.y = ny; const keepSail = p.sailing; p.sailing = true; const place = g.placeName();
       // v0.9.21 自查：走提竿那一下（原本鯤沒有 reels，提了竿就卡在「1／undefined」收不上來）
       g.fishing = { phase: 'bite', fish: f, rod: { n: '大鉤', c: 1, dur: 80 }, x: kx, y: ny, L: 'deep' }; p.bag = [g.fishing.rod]; g.rodPress(); const caught = g.count('鯤') === 1 && p.kun && p.kun.st === 'bag' && p.fishLog['鯤'] === 1;
@@ -4181,7 +4194,8 @@ const result = await page.evaluate(async () => {
       p.kun = { st: 'bag', at: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const released = p.kun.st === 'sea' && g.count('鯤') === 0;
       p.kun = { st: 'dry', day: g.day() }; p.bag = [{ n: '鯤', c: 1 }]; p.sel = 0; g.barSig = ''; g.pressPlace(); const dryGone = p.kun.st === 'dry' && g.count('鯤') === 0;   // 乾了的那一粒從小囊撿回來：放不回去、一碰就散（v0.9.21 自查）
       ok('v0.9.21 自查: a 鯤 that already dried (picked back up from a 小囊 or 荷包) cannot be released or kept in a 缸 — it crumbles', dryGone, { dryGone, st: p.kun.st });
-      p.sailing = keepSail; p.x = keepPX; p.y = keepPY; g.kunP = undefined;
+      p.sailing = keepSail; p.x = keepPX; p.y = keepPY; g.kunP = undefined; p.redeemed = keepRd;
+      ok('v0.9.22: the 鯤 only comes up after 還願 — before that the deep 北冥 gives no 鯤', !locked || locked.n !== '鯤', locked && locked.n);
       ok('v0.9.21: in 北冥 (the far north, beyond 玄洲) a deep-sea line now and then brings up a 鯤 — a single fish egg (one at a time); out of water it dries in two days (then another can be caught); eaten it is gone for good; released into 北冥 it lives', f && f.n === '鯤' && (!south || south.n !== '鯤') && /北冥/.test(place) && caught && again && dried && ate && released, { f: f && f.n, place, caught, again, dried, ate, released });
       // 缸裡養
       { const cx = p.x + 2, cy = p.y + 3, kc = w.diff.has(cx + ',' + cy) ? w.diff.get(cx + ',' + cy) : null; w.set(cx, cy, '缸'); w.jars.set(cx + ',' + cy, 2); p.x = cx - 1; p.y = cy; p.fx = 1; p.fy = 0;
