@@ -4035,8 +4035,14 @@ const result = await page.evaluate(async () => {
       g.ents.list = []; p.tools = [{ n: '彈弓', c: 1, dur: 80 }]; p.tool = 0; p.bag = [{ n: '石子', c: 9 }]; p.sel = 0; g.barSig = ''; p.fx = 1; p.fy = 0; g.dmgMult = () => 1;
       const sp = g.ents.add('雀', p.x + 3, p.y, { moveT: 99 }), wolf = g.ents.add('狼', p.x + 6, p.y, { moveT: 99 });
       const pick = g.slingTarget(); g.ents.remove(wolf); const pick2 = g.slingTarget();
-      sp.field = { x: sp.x, y: sp.y }; sp.hp = 10; p.atkT = 0; p.sta = 100; g.slingShot(sp); const scared = g.ents.list.includes(sp) && !sp.field && sp.scareUntil > w.time && sp.hp === 4;
-      const k0 = g.stats.kills; p.atkT = 0; g.slingShot(sp); const dead = !g.ents.list.includes(sp) && g.stats.kills === k0 + 1 && g.count('石子') === 7 && !p.bag.some(s => s.n === '肉');
+      const keepRnd = U.trueRand; sp.field = { x: sp.x, y: sp.y }; sp.hp = 10; p.atkT = 0; p.sta = 100;
+      U.trueRand = () => 0.9; g.slingShot(sp); const missed = sp.hp === 10 && !!sp.field && !(sp.scareUntil > w.time) && g.count('石子') === 8 && p.atkT > 0;
+      ok('v0.9.23: a 雀 dodges — even aimed right, a stone hits only a quarter of the time; a miss costs the stone and the cooldown, does no harm, and the 雀 stays on the field', missed, { missed, hp: sp.hp });
+      U.trueRand = keepRnd; let hits = 0; for (let i = 0; i < 400; i++) { sp.hp = 1e9; p.atkT = 0; p.sta = 100; p.bag = [{ n: '石子', c: 9 }]; p.tools[0].dur = 80; g.slingShot(sp); if (sp.hp < 1e9) hits++; }
+      ok('v0.9.23: over four hundred real (true-random) shots at a 雀, about a quarter hit', hits >= 60 && hits <= 140, hits);
+      sp.hp = 10; sp.field = { x: sp.x, y: sp.y }; sp.scareUntil = 0; p.bag = [{ n: '石子', c: 8 }]; p.tools[0].dur = 80; g.barSig = '';
+      U.trueRand = () => 0.1; p.atkT = 0; g.slingShot(sp); const scared = g.ents.list.includes(sp) && !sp.field && sp.scareUntil > w.time && sp.hp === 4;
+      const k0 = g.stats.kills; p.atkT = 0; g.slingShot(sp); U.trueRand = keepRnd; const dead = !g.ents.list.includes(sp) && g.stats.kills === k0 + 1 && g.count('石子') === 6 && !p.bag.some(s => s.n === '肉');
       g.dmgMult = keepMult; p.tools = keepTools; p.tool = keepTool; p.bag = keepBag; g.barSig = ''; g.ents.list = keepList; p.fx = keepF[0]; p.fy = keepF[1]; p.atkT = 0;
       for (const [x, y, v] of cells) { const k = x + ',' + y; if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
       ok('v0.9.22: the 彈弓 hits a 雀 — a wolf in front is shot first; a hit 雀 flies off and keeps off fields for thirty breaths; a second stone kills it and nothing drops', pick === wolf && pick2 === sp && scared && dead, { pick: pick && pick.type, pick2: pick2 && pick2.type, scared, dead }); }
