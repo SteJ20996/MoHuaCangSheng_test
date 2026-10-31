@@ -827,6 +827,12 @@
         if (f.type === 'write') {
           this.drawGlyph(f.ch, f.color, px, py, T * (1.6 - 0.6 * pr), (1 - pr) * 0.4, pr * 0.9);
           ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.6 * (1 - pr)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, T * (0.3 + 0.5 * pr), 0, 7); ctx.stroke(); ctx.restore();
+        } else if (f.type === 'slash') {   // 兵器有形（v0.9.27）：刀一道弧掃過三格、劍與戈一道直線刺出去，墨痕一閃就淡
+          const C = f.cells.map(([x, y]) => [ox + x * T + T / 2, oy + y * T + T / 2]), cx0 = ox + f.x * T + T / 2, cy0 = oy + f.y * T + T / 2;
+          ctx.save(); ctx.strokeStyle = 'rgba(28,26,23,' + (0.55 * (1 - pr)) + ')'; ctx.lineCap = 'round'; ctx.lineWidth = T * (f.tool === '刀' ? 0.12 : 0.09) * (1 - pr * 0.5); ctx.beginPath();
+          if (f.tool === '刀' && C.length === 3) { ctx.moveTo(C[1][0], C[1][1]); ctx.quadraticCurveTo(C[0][0] * 2 - (C[1][0] + C[2][0]) / 2, C[0][1] * 2 - (C[1][1] + C[2][1]) / 2, C[2][0], C[2][1]); }
+          else { const L2 = C[C.length - 1]; ctx.moveTo(cx0 + (L2[0] - cx0) * 0.25, cy0 + (L2[1] - cy0) * 0.25); ctx.lineTo(L2[0] + (L2[0] - cx0) * 0.15 * pr, L2[1] + (L2[1] - cy0) * 0.15 * pr); }
+          ctx.stroke(); ctx.restore();
         } else if (f.type === 'shot' && f.arrow) {   // 青冥落羽的矰（v0.8.25；v0.8.31 改青色）：一道青色的線，後面拖著白絲
           const ax = ox + f.x * T + T / 2, ay = oy + f.y * T + T / 2, qx = ox + (f.x + (f.x1 - f.x) * pr) * T + T / 2, qy = oy + (f.y + (f.y1 - f.y) * pr) * T + T / 2;
           ctx.save(); ctx.strokeStyle = 'rgba(240,236,226,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(qx, qy); ctx.stroke();

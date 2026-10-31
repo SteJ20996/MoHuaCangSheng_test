@@ -9,7 +9,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.26';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.27';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
@@ -138,8 +138,11 @@
   // 台：撲上來的獸撞在台邊，掉命上限的 PLATFORM_RECOIL、慢 PLATFORM_SLOW 息
   const SLING_RANGE = 9, SLING_DMG = 6, SLING_CD = 0.8, SLING_PREY = '鹿狸虎豹狼蛇蛛蟾鷹龜蜃豬牛齒雕豨畢雀', SPARROW_SCARE = 30, SPARROW_HIT = 0.25, PROVOKE_TIME = 20, PLATFORM_RECOIL = 0.1, PLATFORM_SLOW = 5;
   const SAN_REST = 0.1, CONTENT_AT = 90;   // 飽、暖、力都在九成以上：愜意不掉，反而每息回 0.1×倍率（v0.5.1）
-  const CRUSH_PEBBLES = 2, STONE_TOOLS = ['石刀', '石鎬', '石鋤', '石劍', '石斧'];   // 舊石器磨回石子（v0.6.4）
+  const CRUSH_PEBBLES = 2, STONE_TOOLS = ['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'];   // 舊石器磨回石子（v0.6.4）
   const FARM_KINDS = '鎬鋤斧';
+  // 兵器有形（v0.9.27 使用者定：只改形、不改數）：刀橫掃面前三格、劍直刺兩格、戈搆得到兩格外；斧一下 AXE_K 倍、揮得也慢 AXE_K 倍（每息的傷害不變）
+  // 每隻挨中的照一下的數值算，同一隻（大身子的魔王）一揮只算一下；旁邊那幾格只打敵對的、惹惱了的與魔王影子，不會順手砍到半友好的獸
+  const AXE_K = 1.5, GE_REACH = 2, RING8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], SIDE_SKIP = '魄魚雀龍鮫';
   const PATH_R = 40, PATH_NODES = 6000;   // 滑鼠點格子走過去（v0.6.5）：找路只在人四十格內、最多試六千格   // 具欄分兩段（v0.6.4）：武器（刀、劍、彈弓、神兵）在前、農具（鎬、鋤、斧）在後，共用原來的格數；P 換武器、O 換農具
   const REGRIND_CAP = 8, MEND_STA = 3, CAST_COST = [1, 2, 4, 7];   // CAST_COST：撒一網網到 0／1／2／3 條以上各耗幾點耐久   // 1、2、4、8 法則的上限：重磨的石子、加固漁網的棉麻（MEND_STA 是面向網按 F 加固的耗力）                      // 同一把工具重磨：第一次石子一、再來二、四、八，八為上限（rg 記在那把工具上）
   const CLOTH_FUEL = 50;                      // 舊布製品（內襯、布褲、布甲、布帽、布靴）丟進灶裡當柴：一件五十息（v0.5.1 前一百二十）
@@ -3191,6 +3194,7 @@
       }
       if (this.heldTool() === '弓') { const st = this.slingTarget(); if (st) { this.slingShot(st); return; } }   // 彈弓：面前九格內有獸就射，沒有就照常取
       if (this.heldTool() === '弋') { const st = this.skyTarget(); if (st) { this.bowShot(st); return; } }   // 青冥落羽（v0.8.25）：面前十格內有獸就射，沒有就照常取
+      if (!e) { const gt = this.geTarget(); if (gt) { this.attack(gt.e, gt.at); return; } }   // 戈（v0.9.27）：正前沒有獸，搆兩格外的那一隻
       if (e) {
         if (e.type === '龍') { this.message('你的小龍。'); return; }
         if (e.type === '魄') { this.message('魄無形，打不著；用光。'); return; }
@@ -3287,29 +3291,61 @@
         this.ents.remove(e); this.addItem('魚', 1); this.addCourage(1); this.message('捉到一條魚。'); SFX.absorb();
       } else { this.message('魚溜了。'); e.moveT = 0; }
     }
-    attack(e) {
+    // 兵器有形（v0.9.27）：這一揮打到哪幾格——第一格是 at（正前，或戈搆到的那一格），刀再加正前左右斜的兩格，劍再加 at 後面一格
+    swingCells(at) {
+      const p = this.player, tool = this.heldTool(), cells = [[at.x, at.y]], i = RING8.findIndex(([a, b]) => a === p.fx && b === p.fy);
+      if (tool === '刀' && i >= 0) for (const k of [7, 1]) { const [a, b] = RING8[(i + k) % 8]; cells.push([p.x + a, p.y + b]); }
+      else if (tool === '劍') cells.push([at.x + p.fx, at.y + p.fy]);
+      return cells;
+    }
+    sideOk(o) {   // 順勢砍到的旁邊那幾格：只打敵對的、惹惱了的、魔王與影子；寵物、魄、魚、雀、鮫人、神獸不打
+      if (o.tame || SIDE_SKIP.indexOf(o.type) >= 0 || ['青龍', '白虎', '朱雀', '玄武'].indexOf(o.type) >= 0) return false;
+      return this.ents.isHostile(o) || !!o.angry || !!o.riled || !!o.shade || !!this.bossGlyph(o.type) || MINI_TYPES.indexOf(o.type) >= 0;
+    }
+    geTarget() {   // 戈（v0.9.27）：正前沒有獸，搆再往前一格的那一隻；中間有磚石山灶擋著就搆不到
+      const p = this.player; if (this.heldTool() !== '戈') return null;
+      const x1 = p.x + p.fx, y1 = p.y + p.fy, x2 = p.x + p.fx * GE_REACH, y2 = p.y + p.fy * GE_REACH;
+      if (this.ents.at(x1, y1) || !this.lineClear(p.x, p.y, x2, y2)) return null;
+      const o = this.ents.at(x2, y2); return o && !o.tame && SIDE_SKIP.indexOf(o.type) < 0 ? { e: o, at: { x: x2, y: y2 } } : null;
+    }
+    // 打一下：e 是主要的那一隻（at 是打到牠的那一格，不給就是正前）；刀劍順勢打到的別隻各照一下算
+    attack(e, at) {
       if (e.type === '鮫') { this.jiaoHurt(e); return; }   // v0.9.21：鮫人打不得
       if (e.tame) { this.message('那是你的' + this.beastName(e) + '，下不了手。'); return; }   // v0.8.21 使用者定：什麼武器都打不中自己的寵物
-      const p = this.player, base = this.heldDmg();
+      const p = this.player, tool = this.heldTool(), base = U.r4(this.heldDmg() * (tool === '斧' ? AXE_K : 1));
       if (!base) { this.message('徒手打不了「' + this.beastName(e) + '」。石子磨石可成刀、劍，放進具欄。'); return; }
       if (p.atkT > 0 || this.afraid()) return;
       if (p.sta < 1) { this.message('力有未逮，且歇一歇。'); return; }
-      const ft = this.facing(), part = e.type === '修蛇' ? this.ents.snakePart(e, ft.x, ft.y) || 'head' : null;   // 修蛇：打在頭還是尾（v0.8.16）
-      const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(e, part) : 1) * this.gongTake(e, this.heldTool()));   // 鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
-      if (e.type === '鷹') e.angryT = 12;
-      p.atkT = 0.45; p.sta = Math.max(0, p.sta - this.workDrain());
-      e.hp -= dmg; e.angry = true; e.angryAt = this.world.time; this.wearTool(); SFX.write(); this.renderer.shake = 0.15;
-      this.fx.push({ type: 'float', x: e.x, y: e.y, text: '−' + this.shown('dmg', dmg, e), color: G.INK.red, t: 0, dur: 0.7 });
-      if (e.hp <= 0) { this.kill(e); return; }
-      const left = this.shownHp(e);
-      if (e.type === '鹿') e.moveT = 0;
-      else if (e.type === '虎' || e.type === '豹') { e.calm = 2; e.moveT = 0.3; this.message(e.type + '受創而退（還有 ' + left + '）。'); }
-      else if (e.type === '龜') { e.moveT = 0; this.message('龜挨了一下，往海裡逃（還有 ' + left + '）。'); }
-      else if (part === 'tail') this.message('打在' + this.beastName(e) + '的尾上，只吃' + (this.ents.snakeK(e, 'tail') < 0.5 ? '四分之一' : '四分之三') + '（還有 ' + left + '）。打頭吧。');
-      else if (part === 'head' && e.state === 'coil') this.message('牠纏著船，頭露在外面——多吃五成（還有 ' + left + '）。');
-      else if (e.type === '共工') this.message('打在' + this.beastName(e) + '身上' + this.gongTakeText(e, this.heldTool()) + '（還有 ' + left + '）。');
-      else if (e.type === '齒') this.message(shield ? '打在鑿齒的盾上，只有一成（還有 ' + left + '）。繞到牠身側或背後去。' : '繞過盾，打在鑿齒身上（還有 ' + left + '）。');
-      else this.message(this.beastName(e) + '（還有 ' + left + '）。');
+      const ft = at || this.facing(), cells = this.swingCells(ft), hits = [];
+      for (const [cx, cy] of cells) { const o = cx === ft.x && cy === ft.y ? e : this.ents.at(cx, cy); if (!o || hits.some(h => h.o === o) || (o !== e && !this.sideOk(o))) continue; hits.push({ o, x: cx, y: cy }); }
+      p.atkT = U.r4(0.45 * (tool === '斧' ? AXE_K : 1)); p.sta = Math.max(0, p.sta - this.workDrain());
+      this.wearTool(); SFX.write(); this.renderer.shake = tool === '斧' ? 0.22 : 0.15;
+      if (cells.length > 1 || at) this.fx.push({ type: 'slash', tool, cells: cells.map(c => c.slice()), x: p.x, y: p.y, t: 0, dur: 0.28 });   // 刀劍戈的一揮畫一道墨痕（v0.9.27）
+      let main = null;
+      for (const h of hits) { const r = this.strike(h.o, h.x, h.y, base); if (h.o === e) main = r; }
+      const extra = hits.filter(h => h.o !== e).map(h => this.beastName(h.o));
+      const also = extra.length ? (tool === '刀' ? '　這一刀橫掃，也砍中了' : '　這一劍穿過去，也刺中了') + extra.join('、') + '。' : '';
+      for (const h of hits) if (h.o !== e && h.o.hp <= 0) this.kill(h.o);
+      if (e.hp <= 0) { this.kill(e); if (also) this.message(also.trim()); return; }
+      const left = this.shownHp(e), part = main && main.part, shield = main && main.shield;
+      let msg;
+      if (e.type === '鹿') { e.moveT = 0; msg = also ? this.beastName(e) + '（還有 ' + left + '）。' : ''; }
+      else if (e.type === '虎' || e.type === '豹') { e.calm = 2; e.moveT = 0.3; msg = e.type + '受創而退（還有 ' + left + '）。'; }
+      else if (e.type === '龜') { e.moveT = 0; msg = '龜挨了一下，往海裡逃（還有 ' + left + '）。'; }
+      else if (part === 'tail') msg = '打在' + this.beastName(e) + '的尾上，只吃' + (this.ents.snakeK(e, 'tail') < 0.5 ? '四分之一' : '四分之三') + '（還有 ' + left + '）。打頭吧。';
+      else if (part === 'head' && e.state === 'coil') msg = '牠纏著船，頭露在外面——多吃五成（還有 ' + left + '）。';
+      else if (e.type === '共工') msg = '打在' + this.beastName(e) + '身上' + this.gongTakeText(e, tool) + '（還有 ' + left + '）。';
+      else if (e.type === '齒') msg = shield ? '打在鑿齒的盾上，只有一成（還有 ' + left + '）。繞到牠身側或背後去。' : '繞過盾，打在鑿齒身上（還有 ' + left + '）。';
+      else msg = (at && tool === '戈' ? '戈搆到兩格外的' : '') + this.beastName(e) + '（還有 ' + left + '）。';
+      if (msg || also) this.message(msg + also);
+    }
+    strike(o, cx, cy, base) {   // 一隻挨一下（v0.9.27 從 attack 拆出來）：盾、修蛇頭尾、共工的兵器成數照牠自己算
+      const p = this.player, part = o.type === '修蛇' ? this.ents.snakePart(o, cx, cy) || 'head' : null;   // 修蛇：打在頭還是尾（v0.8.16）
+      const shield = this.ents.shielded(o, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(o, part) : 1) * this.gongTake(o, this.heldTool()));   // 鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
+      if (o.type === '鷹') o.angryT = 12;
+      o.hp -= dmg; o.angry = true; o.angryAt = this.world.time;
+      this.fx.push({ type: 'float', x: o.x, y: o.y, text: '−' + this.shown('dmg', dmg, o), color: G.INK.red, t: 0, dur: 0.7 });
+      return { part, shield, dmg };
     }
     // 彈弓：面前五十度、九格內最近的獸；中間不能有磚石山灶這類擋路的東西（水與草木不擋），站在台上就越得過
     slingTarget() {
@@ -5474,6 +5510,7 @@
       else if (e && e.type === '鮫') s = '鮫人 · 坐在水裡織東西。<kbd>E</kbd> 說話（她不是敵人）';
       else if (e && e.type === '魄') s = '魄 · 無形。身上的光只逼得退；燈、火、旺灶三格內才煙滅';
       else if (e && e.type === '鷹') s = '鷹' + (e.tame ? '（你的 · 命 ' + Math.round(e.hp) + ' 力 ' + Math.round(e.sta) + '）' : e.angry ? '（怒）' : '（半友好）') + (hs && hs.n === '魚' ? ' · <kbd>F</kbd> ' + (e.tame ? '餵魚（力 +40）' : '投魚馴服（' + Math.round(this.tameChance() * 100) + '%）') : ' · 手持魚按 F ' + (e.tame ? '餵' : '馴')) + ' · <kbd>E</kbd> 攻擊';
+      else if (!e && this.geTarget()) { const gt = this.geTarget(); s = '「' + this.beastName(gt.e) + '」在兩格外 · <kbd>E</kbd> 拿戈搆牠（' + this.activeTool().n + '）'; }   // 戈（v0.9.27）
       else if (e) s = '「' + this.beastName(e) + '」' + (e.type === '蟾' || e.type === '蛛' ? (e.venom ? '（有毒）' : '（無毒）') : e.type === '齒' ? (this.ents.shielded(e, p.x, p.y) ? '（你在盾前，打只有一成）' : '（盾不在這邊）') : '') + (e.hp > 1 ? '（' + this.shownHp(e) + '）' : '') + ' · <kbd>E</kbd> ' + (e.type === '魚' ? '捉' : e.type === '雀' ? '驚' : this.heldDmg() ? '攻擊（' + this.activeTool().n + '）' : '<i>徒手打不了，具欄裡選把刀劍</i>');
       else if (w.fogAt(t.x, t.y)) { const n = this.count('扇'); s = '霧障 · 走進去會問你要不要用扇子吹散' + (n ? '（囊中 ' + n + ' 把' + (hs && hs.n === '扇' ? '；<kbd>V</kbd> 現在就搧' : '') + '）' : '（沒有扇子：草四木一可紮一把）'); }
       else if (ch === '碑') s = '一塊古碑 · <kbd>E</kbd> 讀碑';
