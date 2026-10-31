@@ -420,6 +420,18 @@
       const cs = rot ? Math.cos(rot) : 1, sn = rot ? Math.sin(rot) : 0;
       ctx.save(); ctx.shadowColor = 'rgba(110,70,0,0.55)'; ctx.shadowBlur = 3 * s; ctx.setTransform(s * cs, s * sn, -s * sn, s * cs, px * s, py * s); ctx.drawImage(c, -size * 0.65, -size * 0.65, size * 1.3, size * 1.3); ctx.restore(); ctx.setTransform(s, 0, 0, s, 0, 0);
     }
+    drawFlight(g, w, h, T, now) {   // 騎鵬一程（v0.9.26）：人底下一個比畫面還大的「鵬」字影子，翅膀一張一斂；風絲往上掠；上方寫一句《莊子》和北冥到南冥走了多遠
+      const f = g.flight, ctx = this.ctx, k = Math.min(1, f.t / f.dur), a = Math.max(0, Math.min(1, f.t / 1.2, (f.dur - f.t) / 1.2));
+      this.drawGlyph(L('鵬'), '#0f1418', w / 2, h / 2 + T * 0.4, Math.max(w, h) * 0.95 * (1 + 0.05 * Math.sin(now * 2.4)), Math.sin(now * 0.8) * 0.02, 0.42 * a);   // drawGlyph 的透明度乘在外層上（v0.9.14），外層不再另外調淡
+      ctx.save(); ctx.strokeStyle = 'rgba(244,247,250,' + (0.6 * a) + ')'; ctx.lineWidth = 1.5;
+      for (let i = 0; i < 28; i++) { const x = ((i * 97) % 100) / 100 * w, sp = 0.6 + ((i * 37) % 10) / 10, y = h + 80 - ((now * 700 * sp + i * 131) % (h + 200)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 70 * sp); ctx.stroke(); }
+      ctx.restore();
+      const bw = Math.min(360, w - 32), bx = (w - bw) / 2, by = h - 120;   // 字幕放在下方（上方有狀態列與提示）
+      ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(243,235,216,0.88)'; ctx.fillRect(bx, by, bw, 52);
+      ctx.fillStyle = '#1c1a17'; ctx.font = 'bold 18px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L('摶扶搖而上者九萬里'), w / 2, by + 18);
+      ctx.font = '12px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.textAlign = 'left'; ctx.fillText(L('北冥'), bx + 10, by + 40); ctx.textAlign = 'right'; ctx.fillText(L('南冥'), bx + bw - 10, by + 40);
+      ctx.fillStyle = 'rgba(28,26,23,0.18)'; ctx.fillRect(bx + 44, by + 38, bw - 88, 4); ctx.fillStyle = '#9b3a2a'; ctx.fillRect(bx + 44, by + 38, (bw - 88) * k, 4); ctx.restore();
+    }
     brushRect(x, y, s, color, lw) {
       const ctx = this.ctx; ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = lw || 2; ctx.lineCap = 'round';
       const j = () => (Math.random() - 0.5) * 1.5;
@@ -736,13 +748,13 @@
         ctx.fillStyle = halo; ctx.fillRect(px - T, py - T, T * 2, T * 2);
         ctx.fillStyle = 'rgba(30,20,10,0.16)'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.44, T * 0.32, T * 0.1, 0, 0, 7); ctx.fill();
         ctx.restore();
-        if (p.sailing && p.ship) {   // 身下的船（v0.8.17）：船身照左上角 x0、y0 畫；開船時跟著人一起滑過去，人在船上走時船不動
+        if (p.sailing && p.ship && !g.flight) {   // 身下的船（v0.8.17）；騎鵬的時候船在鵬背上，不畫（v0.9.26）：船身照左上角 x0、y0 畫；開船時跟著人一起滑過去，人在船上走時船不動
           const s = g.shipNow(), k = G.SHIPS[s.kind] || G.SHIPS['孤帆'], h = s.dir === 'h', W = h ? k.h : k.w, H = h ? k.w : k.h;
           const sx = p.shipMove ? p.rx - p.x : 0, sy = p.shipMove ? p.ry - p.y : 0;
           this.drawShip(ox + (s.x0 + sx + W / 2) * T, oy + (s.y0 + sy + H / 2) * T, s, now, g.shipWarded(), true);
         }
         if (g.totemOn && g.totemOn()) { ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,.3)'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]); ctx.lineDashOffset = -now * 20; ctx.strokeRect(px - T * 7.5, py - T * 7.5, T * 15, T * 15); ctx.restore(); }   // 七格內（方框，與判定一致）
-        if (p.swimming) {            // 落水：一圈圈水紋，人只露半身
+        if (p.swimming && !g.flight) {            // 落水：一圈圈水紋，人只露半身
           ctx.save(); ctx.strokeStyle = 'rgba(47,88,120,0.5)'; ctx.lineWidth = 1.5;
           for (let i = 0; i < 2; i++) { const r = T * (0.35 + ((now * 0.8 + i * 0.5) % 1) * 0.45); ctx.globalAlpha = 1 - ((now * 0.8 + i * 0.5) % 1); ctx.beginPath(); ctx.ellipse(px, py + T * 0.25, r, r * 0.4, 0, 0, 7); ctx.stroke(); }
           ctx.restore();
@@ -832,6 +844,13 @@
         }
       }
 
+      if (world.plaques && world.plaques.size) for (const [k, nm] of world.plaques) {   // 門上的匾（v0.9.26）：一塊朱漆小匾橫在門楣上，金字
+        const [x, y] = U.unkey(k); if (x < x0 || x > x1 || y < y0 || y > y1) continue;
+        const out = [[0, 1], [0, -1], [1, 0], [-1, 0]].find(([dx, dy]) => world.passable(x + dx, y + dy) && !world.houseRoom(x + dx, y + dy)) || [0, -1];   // 掛在門朝屋外的那一邊
+        const bw = T * 0.88, bh = T * 0.34, bx = ox + (x + 0.5 + out[0] * 0.5) * T - bw / 2, by = oy + (y + 0.5 + out[1] * 0.5) * T - bh / 2;
+        ctx.save(); ctx.fillStyle = '#6b2a1f'; ctx.strokeStyle = '#3a160f'; ctx.lineWidth = 1; ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+        ctx.fillStyle = '#efd38a'; ctx.font = 'bold ' + Math.round(T * 0.26) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L(nm), bx + bw / 2, by + bh / 2 + 1); ctx.restore();
+      }
       if (world.locust) this.drawLocust(world.locust, ox, oy, T, now);   // 要落下來的蝗群（v0.9.19）在田上空盤旋
       // —— 霧障：一片片白霧順著風飄
       if (world.fogs.size || this.fogSeen.size) this.drawFog(g, ox, oy, x0, x1, y0, y1, dt, now);
@@ -886,6 +905,7 @@
         else if (f.type === 'scorch') this.drawScorch(f, px, py, pr, T, now);
         else this.drawFeather(f, px, py, pr, T, ox, oy);
       }
+      if (g.flight) this.drawFlight(g, w, h, T, now);   // 騎鵬（v0.9.26）
       // —— 雨：一層淡墨與斜斜的雨絲，跟著世界滾動；燈火照得到的雨絲染上暖色，燈光微微透過雨幕
       if (this.rainA > 0.02) {
         const pm = (a, m) => ((a % m) + m) % m;
@@ -1095,6 +1115,7 @@
       // 碑
       m.font = F(2.6, 9); m.fillStyle = '#1c1a17';
       for (const s of w.steles.values()) if (w.isSeen(s.x, s.y)) m.fillText('碑', X(s.x + 0.5), Y(s.y + 0.5));
+      if (w.plaques && w.plaques.size) { m.font = F(2.6, 9); m.fillStyle = '#9b3a2a'; for (const [k, nm] of w.plaques) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillText(L(nm), X(x + 0.5), Y(y - 0.8)); } }   // 掛了匾的屋子寫屋名（v0.9.26）
       // 地標：大字 + 朱印名
       const k2 = Math.max(1, 3 / Math.max(px, 0.01));   // 拉遠時地標別縮到看不見
       for (const pl of w.places) {

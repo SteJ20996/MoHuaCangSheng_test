@@ -4145,6 +4145,64 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.26 屋有其用、擺設與匾、騎鵬一程 ============
+  { const D = XIEYI.DAY, keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepTut = p.tut, keepSan = p.san, keepT = w.time, keepList = g.ents.list.slice(), keepPlq = new Map(w.plaques), keepFeats = (p.feats || []).slice(), touched = new Map(), chestKeys = [], stoveKeys = [];
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x + 3, oy = p.y - 2;   // 外框七乘五、屋裡五乘三，南牆正中一扇門
+    const box = () => { for (let y = oy; y <= oy + 4; y++) for (let x = ox; x <= ox + 6; x++) put(x, y, (x === ox || x === ox + 6 || y === oy || y === oy + 4) ? '磚' : '土'); put(ox + 3, oy + 4, '門'); for (let x = ox - 1; x <= ox + 7; x++) put(x, oy + 5, '土'); };
+    const tst = () => document.getElementById('toasts').textContent;
+    g.ents.list = []; p.tut = {}; p.sailing = false; p.swimming = false; box();
+    // 居：床、灶、櫃，都貼著屋裡的地
+    put(ox + 1, oy + 1, '床'); put(ox + 5, oy + 1, '灶'); put(ox + 5, oy + 3, '櫃');
+    const rj = w.houseRoom(ox + 3, oy + 2); p.x = ox + 3; p.y = oy + 2; document.getElementById('toasts').innerHTML = ''; g.roomAt = null; g.roomId = null; g.roomTick();
+    ok('v0.9.26: a house you built with a bed, a stove and a chest is recognized as 居 (room cells, door, status label, a one-time tip)', rj && rj.kind === '居' && rj.cells.length === 12 && rj.doors[0] === (ox + 3) + ',' + (oy + 4) && g.roomLabel() === ' · 居' && /認出是「居」/.test(tst()) && p.tut['room居'] === 1, { kind: rj && rj.kind, cells: rj && rj.cells.length, label: g.roomLabel() });
+    // 擺設：屏、盆景兩樣；睡在居裡 +5、擺設每樣 +1
+    put(ox + 1, oy + 3, '屏'); put(ox + 3, oy + 1, '盆'); const rd = w.houseRoom(ox + 3, oy + 2);
+    let nd = 400; while (window.CAL.term(nd).k === 3) nd++; w.time = nd * D + D * 0.95; g.sunC = null; p.x = ox + 2; p.y = oy + 1; p.fx = -1; p.fy = 0; p.san = 10; document.getElementById('toasts').innerHTML = ''; g.sleep();
+    const slept = p.san === 10 + 20 + 5 + 2 && /睡在居裡 \+5/.test(tst()) && /屋裡擺設 2 樣 \+2/.test(tst());
+    const recs = ['screen', 'table', 'stool', 'bonsai', 'plaque'].map(id => G.RECIPES.find(r => r.id === id)).filter(Boolean), tables = recs.length === 5 && ['屏', '案', '几', '盆'].every(c => G.DB[c] && G.DB[c].place) && G.item('盆景').tile === '盆' && G.KILN['陶盆'] && G.KILN['陶盆'].need['埴'] === 1;
+    ok('v0.9.26: decorations (屏、案、几、盆景) are craftable and placeable; sleeping in a 居 with two of them gives 20 + 5 + 2 愜意', rd && rd.decor === 2 && slept && tables, { decor: rd && rd.decor, san: p.san, tables });
+    // 丹房：鼎與燈、沒有床；鼎省四分之一的柴
+    box(); put(ox + 1, oy + 1, '鼎'); put(ox + 5, oy + 1, '燈'); put(ox + 1, oy - 3, '鼎');
+    const kIn = (ox + 1) + ',' + (oy + 1), kOut = (ox + 1) + ',' + (oy - 3); stoveKeys.push(kIn, kOut); w.stoves.set(kIn, 100); w.stoves.set(kOut, 100); w.step(p.x, p.y);
+    const dan = w.houseRoom(ox + 3, oy + 2);
+    ok('v0.9.26: a house with a 鼎 and a lamp but no bed is a 丹房; its 鼎 burns fuel at three quarters the rate (alchemy odds untouched)', dan && dan.kind === '丹房' && Math.abs(w.stoves.get(kIn) - (100 - 0.5 * 0.75)) < 1e-9 && Math.abs(w.stoves.get(kOut) - 99.5) < 1e-9, { kind: dan && dan.kind, fin: w.stoves.get(kIn), fout: w.stoves.get(kOut) });
+    // 倉：只有櫃；櫃裡的果不醉、穀變陳慢一半
+    box(); put(ox + 1, oy + 1, '櫃'); const kc = (ox + 1) + ',' + (oy + 1); chestKeys.push(kc); const today = g.day(); w.chests.set(kc, [{ n: '果', c: 1, ds: [today] }, { n: '黍', c: 1, ds: [today] }]);
+    const cang = w.houseRoom(ox + 3, oy + 2); g.jarAge(10); const cb = w.chests.get(kc);
+    put(ox + 5, oy + 1, '床'); const notCang = w.houseRoom(ox + 3, oy + 2).kind !== '倉'; const before = cb[0].ds[0]; g.jarAge(4); const still = cb[0].ds[0] === before;
+    ok('v0.9.26: a house with only chests is a 倉 — its 櫃 keeps food like a 甕 (fruit does not age, grain ages half as fast); add a bed and it is no longer a 倉', cang && cang.kind === '倉' && cb[0].ds[0] === today + 10 && cb[1].ds[0] === today + 5 && notCang && still, { kind: cang && cang.kind, fruit: cb[0].ds, grain: cb[1].ds, notCang, still });
+    // 匾：面向門按 F 挑字；一間一塊；每天頭一回進門愜意 +1；拆門連匾收回
+    box(); put(ox + 1, oy + 1, '床'); put(ox + 5, oy + 1, '灶'); put(ox + 5, oy + 3, '櫃');
+    p.x = ox + 3; p.y = oy + 5; p.fx = 0; p.fy = -1; p.bag = [{ n: '匾', c: 2 }]; p.sel = 0; g.barSig = ''; g.pressPlace();
+    const asked = !!g.talking && document.getElementById('talk-title').textContent === '題匾' && g.talking.choices.length === 8, first = g.talking ? g.talking.choices[0].label : '';
+    g.talkPick(6); const page2 = g.talking ? g.talking.choices[0].label : ''; g.talkPick(0); const dk = (ox + 3) + ',' + (oy + 4), nm = w.plaques.get(dk);
+    const hung = !!nm && nm === page2 && page2 !== first && g.count('匾') === 1 && G.PLAQUES.some(q => q.nm === nm && /（/.test(q.src));
+    g.msgText = ''; g.pressPlace(); const once = !g.talking && /已經掛了/.test(g.msgText) && g.count('匾') === 1;
+    p.x = ox + 3; p.y = oy + 2; p.san = 50; g.roomAt = null; g.roomId = null; g.plaqueDay = {}; g.roomTick(); const in1 = p.san; g.roomAt = null; g.roomId = null; g.roomTick(); const in2 = p.san;
+    const lab = g.roomLabel(), avail = g.plaqueList().every(q => q.nm !== nm);
+    ok('v0.9.26: a 匾 is hung by facing your house’s door with F — pick two characters from classical lines (six a page, 換一批); one per house; the status shows 「…」居; the first entry each day gives 愜意 +1; that name is not offered again', asked && hung && once && in1 === 51 && in2 === 51 && lab === ' · 「' + nm + '」居' && avail, { asked, first, page2, nm, once, in1, in2, lab });
+    const saved = JSON.parse(JSON.stringify(w.serialize())), w2 = new window.World(w.seed); w2.restore(saved); const kept = w2.plaques.get(dk) === nm;
+    g.finishGather({ x: ox + 3, y: oy + 4, ch: '門', t: 1, dur: 1 }); const back = !w.plaques.has(dk) && g.count('匾') === 2 && w.get(ox + 3, oy + 4) !== '門';
+    put(ox + 3, oy + 4, '門'); w.plaques.set(dk, nm); g.msgText = ''; w.set(ox + 3, oy + 4, '墟'); const lost = !w.plaques.has(dk) && /摔裂/.test(g.msgText);
+    ok('v0.9.26: plaques are saved and read back; taking the door down returns the 匾; a door knocked down loses it', kept && back && lost, { kept, back, lost });
+    for (const k of chestKeys) w.chests.delete(k); for (const k of stoveKeys) w.stoves.delete(k);
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+    w.plaques = keepPlq; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.tut = keepTut; p.san = keepSan; w.time = keepT; g.sunC = null; g.ents.list = keepList; g.barSig = ''; document.getElementById('toasts').innerHTML = ''; }
+  { const keepX = p.x, keepY = p.y, keepSail = p.sailing, keepSwim = p.swimming, keepShip = p.ship, keepHold = p.hold, keepK = p.kun, keepFeats = (p.feats || []).slice(), keepRg = p.regions, keepFight = p.fight, R = G.WORLD_R;
+    const at = g.nearestTile(0, Math.round(-0.78 * R), (x, y) => w.raw(x, y) === '淼' && w.shipFits('孤帆', x, y, (a, b) => g.shipWater(a, b), 'h'), 80);
+    p.x = p.rx = at[0]; p.y = p.ry = at[1]; p.sailing = true; p.swimming = false; p.ship = { kind: '孤帆', n: '孤帆', hp: 100, x0: at[0], y0: at[1], dir: 'h', t: w.time }; p.hold = []; p.kun = { st: 'peng', day: g.day(), rise: 1 }; p.feats = []; p.regions = {};
+    g.pengAsk(); const offer = !!g.talking && document.getElementById('talk-title').textContent === '乘鵬南去？' && !g.talking.choices[0].off; g.talkPick('last');
+    p.fight = { id: '封豨' }; g.pengAsk(); const busy = !!g.talking && g.talking.choices[0].off === true && /戰事掛著/.test(document.getElementById('talk-text').textContent); g.talkPick('last'); p.fight = keepFight;
+    const dest = g.pengDest(), destOk = dest && dest.ship === 'deck' && g.southSea(dest.x, dest.y) && !G.zoneAt(dest.x, dest.y, g.seed) && w.shipFits('孤帆', dest.x, dest.y, (a, b) => g.shipWater(a, b), dest.r.dir);
+    ok('v0.9.26: watching the 鯤 become the 鵬 in 北冥 offers a ride south (not while a fight is on); the landing spot is open sea in 南冥 that fits your ship, outside any boss ground', offer && busy && destOk, { offer, busy, dest: dest && [dest.x, dest.y, dest.ship] });
+    g.pengFly(dest); const flying = !!g.flight && document.body.classList.contains('flying'); g.flightTick(5); const midY = p.ry, midSeen = w.isSeen(Math.round(p.rx), Math.round(p.ry)); for (let i = 0; i < 20 && g.flight; i++) g.flightTick(1);
+    const landed = !g.flight && !document.body.classList.contains('flying') && p.sailing && p.ship && p.ship.x0 === dest.x && p.ship.y0 === dest.y && p.x === dest.x && p.y === dest.y && p.regions['南冥'] && p.feats.some(f => f.id === '扶搖') && p.kun.rode === g.day() && /南冥者，天池也/.test(document.getElementById('toasts').textContent) && g.placeName().indexOf('南冥') === 0;
+    ok('v0.9.26: the flight carries you and your ship across the whole paper in sixteen breaths (the strip below is marked on the big map); you land on your ship in 南冥 (扶搖 in the achievements)', flying && midY > at[1] && midY < dest.y && midSeen && landed, { flying, midY, midSeen, landed, x: p.x, y: p.y });
+    p.sailing = false; p.swimming = true; p.ship = null; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 100 } }]; p.x = at[0]; p.y = at[1]; const dh = g.pengDest();
+    p.hold = []; const dl = g.pengDest(), landOk = dl && !dl.ship && G.DB[w.get(dl.x, dl.y)].kind !== 'water';
+    ok('v0.9.26: swimming with a ship in the hold, the 鵬 sets you down on it in 南冥; with no ship at all it puts you on the nearest shore', dh && dh.ship === 'hold' && dh.kind === '孤帆' && landOk, { dh: dh && dh.ship, dl: dl && [dl.x, dl.y, w.get(dl.x, dl.y)] });
+    p.x = p.rx = keepX; p.y = p.ry = keepY; p.sailing = keepSail; p.swimming = keepSwim; p.ship = keepShip; p.hold = keepHold; p.kun = keepK; p.feats = keepFeats; p.regions = keepRg; g.renderer.camInit = false; g.barSig = ''; g.buildBag(); document.getElementById('toasts').innerHTML = ''; }
   // ============ v0.9.25 魄跟著夜長、打雀招蝗 ============
   { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepDiff = g.diff;
     const capAt = (n, k) => { g.diff = XIEYI.DIFF[k]; w.time = D * (n - 1) + D * 0.98; return g.ghostCap(); };
@@ -4297,7 +4355,8 @@ const result = await page.evaluate(async () => {
       { p.x = kx; p.y = ny; p.sailing = true; const today = g.day(); p.kun = { st: 'sea', day: today - 130, seen: 0 }; g.fx = []; g.kunShadow(); const sh = g.fx.find(x => x.type === 'kun');
         let jd = null; for (let d = 300; d < 800 && jd === null; d++) if (C.month(d).m === 5) jd = d;
         w.time = jd * D + D * 0.5; g.evC = null; g.sunC = null; p.kun = { st: 'sea', day: jd + 1 - 250, seen: 3 }; p.feats = []; g.fx = []; g.kunAcc = 1; g.kunTick(0.01);
-        const rose = p.kun.st === 'peng' && p.kun.rise === 1 && p.feats.some(f2 => f2.id === '圖南') && g.fx.some(x => x.type === 'peng');
+        const rose = p.kun.st === 'peng' && p.kun.rise === 1 && p.feats.some(f2 => f2.id === '圖南') && g.fx.some(x => x.type === 'peng') && !!g.talking && document.getElementById('talk-title').textContent === '乘鵬南去？';
+        if (g.talking) g.talkPick('last');   // v0.9.26：化鵬時問要不要乘鵬，這裡目送
         p.y = 0; p.sailing = false; let jl = null; for (let d = jd; d < jd + 40 && jl === null; d++) if (C.month(d).m === 6) jl = d;
         w.time = jl * D + D * 0.5; g.evC = null; g.sunC = null; p.kun = { st: 'sea', day: jd - 260, june: 1 }; const keepIn = g.indoors; g.indoors = () => false; g.kunAcc = 1; g.kunTick(0.01); g.indoors = keepIn;
         const passed = p.kun.st === 'peng' && p.kun.rise === 0;
