@@ -4145,6 +4145,31 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.27 兵器有形 ============
+  { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepList = g.ents.list.slice(), touched = new Map();
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 4; x++) put(x, y, '土');
+    const give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; };
+    const add = (t, x, y) => g.ents.add(t, x, y, { moveT: 99, calm: 9 }), m = g.dmgMult();
+    g.ents.list = []; give('石刀'); const a = add('狼', ox + 1, oy), b = add('狼', ox + 1, oy - 1), c = add('狼', ox + 1, oy + 1), far = add('狼', ox + 2, oy), h0 = a.hp; g.msgText = ''; g.pressGather();
+    const knife = [h0 - a.hp, h0 - b.hp, h0 - c.hp, h0 - far.hp], swept = knife[0] === 30 * m && knife[1] === 30 * m && knife[2] === 30 * m && knife[3] === 0 && /橫掃，也砍中了/.test(g.msgText);
+    g.ents.list = []; give('石刀'); add('狼', ox + 1, oy); const bi = add('牛', ox + 1, oy - 1), bh = bi.hp; g.pressGather(); const spared = bi.hp === bh && !bi.angry;
+    ok('v0.9.27: a 刀 sweeps the three tiles in front (straight and both diagonals) — each wolf takes one full hit, the one two tiles away none; a calm bison on the side is not hit', swept && spared, { knife, spared, msg: g.msgText });
+    g.ents.list = []; give('石劍'); const s1 = add('狼', ox + 1, oy), s2 = add('狼', ox + 2, oy), sh = s1.hp; g.pressGather(); const sword = (sh - s1.hp) === 40 * m && (sh - s2.hp) === 40 * m;
+    g.ents.list = []; give('石斧'); const x1 = add('狼', ox + 1, oy), xh = x1.hp; g.pressGather(); const axe = Math.abs((xh - x1.hp) - 15 * 1.5 * m) < 1e-9 && Math.abs(p.atkT - 0.45 * 1.5) < 1e-9;
+    ok('v0.9.27: a 劍 thrusts through the one in front to the tile behind (both take a full hit); an 斧 hits half again as hard but swings half again as slow (same damage per breath)', sword && axe, { sword, axe, atkT: p.atkT });
+    g.ents.list = []; give('石戈'); const q1 = add('狼', ox + 1, oy), q2 = add('狼', ox + 2, oy), q3 = add('狼', ox + 3, oy), qh = q1.hp; g.msgText = ''; g.pressGather();
+    const thrust = (qh - q1.hp) === 30 * m && (qh - q2.hp) === 30 * m && Math.abs((qh - q3.hp) - 15 * m) < 1e-9 && /這一戈刺過去/.test(g.msgText) && /戈尖，減半/.test(g.msgText), thrustMsg = g.msgText;
+    g.ents.list = []; give('石戈'); const g1 = add('狼', ox + 2, oy), gh = g1.hp; g.msgText = ''; g.pressGather(); const reach = (gh - g1.hp) === 30 * m && /搆到兩格外/.test(g.msgText);
+    g.ents.list = []; give('石戈'); const t1 = add('狼', ox + 3, oy), th = t1.hp; g.msgText = ''; g.pressGather(); const tip = Math.abs((th - t1.hp) - 15 * m) < 1e-9 && /戈尖搆到三格外/.test(g.msgText) && /只吃一半/.test(g.msgText);
+    g.ents.list = []; give('石戈'); put(ox + 1, oy, '磚'); const g2 = add('狼', ox + 2, oy), gh2 = g2.hp; g.pressGather(); const wall = g2.hp === gh2; put(ox + 1, oy, '土');
+    g.ents.list = []; give('石戈'); put(ox + 2, oy, '磚'); const w1 = add('狼', ox + 1, oy), w3 = add('狼', ox + 3, oy), wh = w3.hp; g.pressGather(); const wall2 = (wh - w1.hp) === 30 * m && w3.hp === wh; put(ox + 2, oy, '土');
+    const recs = ['grind', 'forge', 'forgew'].every(id => G.RECIPES.find(r => r.id === id).choose.some(n => G.ITEMS[n] && G.ITEMS[n].tool === '戈')) && G.ITEMS['鎢鋼戈'].tung && g.toolGroup('石戈') === 'weapon' && g.meltYield('鋼戈').out === '鐵';
+    ok('v0.9.27: the new 戈 (stone, steel, tungsten — as heavy as the 刀) thrusts three tiles in a line: the first two take a full hit, the third (the tip) half; with the front empty it reaches two or three tiles ahead; a wall stops it there; it is a weapon, forged and repaired like the others', thrust && reach && tip && wall && wall2 && recs, { thrust, reach, tip, wall, wall2, recs, thrustMsg, msg: g.msgText });
+    g.ents.list = []; give('石刀'); const hog = add('豨', ox + 1, oy - 1), hh = hog.hp; g.pressGather(); const once = (hh - hog.hp) === 30 * m;
+    ok('v0.9.27: a big boss (封豨, two by two) under a 刀 sweep that covers two of its tiles still takes one hit — boss balance unchanged', once, { hit: hh - hog.hp, m });
+    g.ents.list = keepList; p.tools = keepTools; p.tool = keepTool; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.atkT = 0;
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++; }
   // ============ v0.9.26 屋有其用、擺設與匾、騎鵬一程 ============
   { const D = XIEYI.DAY, keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepTut = p.tut, keepSan = p.san, keepT = w.time, keepList = g.ents.list.slice(), keepPlq = new Map(w.plaques), keepFeats = (p.feats || []).slice(), touched = new Map(), chestKeys = [], stoveKeys = [];
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };

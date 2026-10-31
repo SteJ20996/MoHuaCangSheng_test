@@ -827,6 +827,27 @@
         if (f.type === 'write') {
           this.drawGlyph(f.ch, f.color, px, py, T * (1.6 - 0.6 * pr), (1 - pr) * 0.4, pr * 0.9);
           ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.6 * (1 - pr)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, T * (0.3 + 0.5 * pr), 0, 7); ctx.stroke(); ctx.restore();
+        } else if (f.type === 'slash') {   // 兵器有形（v0.9.27）：刀以人為圓心掃一道弧、劍與戈直直刺出去；筆鋒兩頭尖中間粗，前四成寫出去、後六成淡掉
+          const cx0 = ox + f.x * T + T / 2, cy0 = oy + f.y * T + T / 2, C = f.cells.map(([x, y]) => [ox + x * T + T / 2 - cx0, oy + y * T + T / 2 - cy0]);
+          const grow = Math.min(1, pr / 0.4), fade = pr < 0.4 ? 1 : 1 - (pr - 0.4) / 0.6, N = 18, pts = [];
+          if (f.tool === '斧') {   // 劈：在那一格上由右上往左下一道粗短的
+            const [tx, ty] = C[0]; for (let i = 0; i <= N; i++) { const s = i / N; pts.push([cx0 + tx + T * (0.34 - 0.62 * s), cy0 + ty + T * (-0.4 + 0.74 * s)]); }
+          } else if (f.tool === '刀' && C.length === 3) {   // 弧：從一斜經正前到另一斜，走短的那一邊
+            const a1 = Math.atan2(C[1][1], C[1][0]), a0 = Math.atan2(C[0][1], C[0][0]); let a2 = Math.atan2(C[2][1], C[2][0]);
+            let d1 = a0 - a1; while (d1 > Math.PI) d1 -= 2 * Math.PI; while (d1 < -Math.PI) d1 += 2 * Math.PI;
+            const span = d1 * 2, R = T * 1.18;
+            for (let i = 0; i <= N; i++) { const a = a1 - span * 0.08 + span * 1.16 * i / N; pts.push([cx0 + Math.cos(a) * R, cy0 + Math.sin(a) * R]); }
+          } else {   // 直刺：從人身前一點刺到最後一格再過去一點
+            const L2 = C[C.length - 1], len = Math.hypot(L2[0], L2[1]) || 1, ux = L2[0] / len, uy = L2[1] / len, s0 = T * 0.42, s1 = len + T * 0.38;
+            for (let i = 0; i <= N; i++) { const r = s0 + (s1 - s0) * i / N; pts.push([cx0 + ux * r, cy0 + uy * r]); }
+          }
+          const W = T * (f.tool === '斧' ? 0.26 : f.tool === '刀' ? 0.17 : 0.13), head = Math.max(1, Math.round(N * grow));
+          ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(28,26,23,' + (0.82 * fade) + ')';
+          for (let i = 0; i < head; i++) {
+            const s = (i + 0.5) / N, w = f.tool === '斧' ? (s < 0.18 ? 0.4 + 0.6 * s / 0.18 : 1 - 0.5 * (s - 0.18) / 0.82) : f.tool === '刀' ? Math.sin(Math.PI * s) : (s < 0.85 ? 0.55 + 0.45 * s / 0.85 : (1 - s) / 0.15);   // 刀中間粗、劍戈越往前越粗到尖上收鋒、斧落筆最重
+            ctx.lineWidth = Math.max(1, W * w); ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
+          }
+          ctx.restore();
         } else if (f.type === 'shot' && f.arrow) {   // 青冥落羽的矰（v0.8.25；v0.8.31 改青色）：一道青色的線，後面拖著白絲
           const ax = ox + f.x * T + T / 2, ay = oy + f.y * T + T / 2, qx = ox + (f.x + (f.x1 - f.x) * pr) * T + T / 2, qy = oy + (f.y + (f.y1 - f.y) * pr) * T + T / 2;
           ctx.save(); ctx.strokeStyle = 'rgba(240,236,226,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(qx, qy); ctx.stroke();
