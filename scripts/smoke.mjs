@@ -1612,7 +1612,9 @@ const result = await page.evaluate(async () => {
     ok('v0.6.5: fog goes over water and over mountains', on(fw, '水') >= 10 && on(fm, '山') >= 10, [on(fw, '水'), on(fm, '山')]);
     w.removeFog(fw.id); w.removeFog(fm.id); clear(10, '草');
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 3) w.set(fx + dx, fy + dy, '磚');
-    const fh = w.addFog(null, w.time + DAY, false, window.World.newFogShape(18), [fx - 5.5, fy + 0.5]); fh.ang = 0; fh.gx = fh.x; fh.gy = fh.y;
+    // v0.9.28：霧的形狀是真隨機，約兩百五十個形狀有一個繞過屋角時面積偏到 1.2–1.44 格（霧從不進屋）；這一項固定用一個形狀，免得偶爾失手
+    const keepR = U.trueRand; let sd = 1000; U.trueRand = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const fixedShape = window.World.newFogShape(18); U.trueRand = keepR;
+    const fh = w.addFog(null, w.time + DAY, false, fixedShape, [fx - 5.5, fy + 0.5]); fh.ang = 0; fh.gx = fh.x; fh.gy = fh.y;
     let wrapped = true, inside = 0; for (let i = 0; i < 12; i++) { w.placeFog(fh, fh.gx + Math.cos(fh.ang) * 0.5, fh.gy + Math.sin(fh.ang) * 0.5, fh.age); const cv = w.fogCover(fh); if (Math.abs(cv.area - fh.shape.area) > 1.2) wrapped = false; inside += [...fh.cells].filter(k => { const [x, y] = k.split(',').map(Number); return Math.abs(x - fx) <= 2 && Math.abs(y - fy) <= 2; }).length; }
     { const ix = fx - 8, iy = fy + 7; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) w.set(ix + dx, iy + dy, Math.max(Math.abs(dx), Math.abs(dy)) === 2 ? '水' : '草');
       ok('v0.6.7: a little pocket ringed by water alone is not a house — fog may drift in', !w.fogRoom(ix, iy));
@@ -2804,7 +2806,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8: an old save’s dragon flies home to the east sea — gone, and the scale counts as taken', !p.dragon && !E.list.some(e => e.type === '龍') && p.scaleTaken && !p.azure);
     ok('v0.8: …leaving a 青鱗; the bag is full, so a 小囊 by the last bed slept in holds it', !!sack && inSack.some(it => it.n === '青鱗') && g.count('青鱗') === 0, [sack, inSack]);
     ok('v0.8: …and a toast says where the 青龍 is and that it wants a 蜃珠', /龍回東海去了/.test(toasts()) && /蜃珠/.test(toasts()));
-    if (sack) { p.bag.pop(); const st = ring(sack[0], sack[1]).find(([x, y]) => w.get(x, y) === '草'); p.x = p.rx = st[0]; p.y = p.ry = st[1]; face(sack[0] - st[0], sack[1] - st[1]); g.msgUntil = 0; await sleep(120);
+    if (sack) { p.bag.pop(); const st = ring(sack[0], sack[1]).find(([x, y]) => w.get(x, y) === '草'); p.x = p.rx = st[0]; p.y = p.ry = st[1]; face(sack[0] - st[0], sack[1] - st[1]); g.msgUntil = 0; await until(() => /小囊/.test(document.getElementById('msg').textContent), 3000);   // v0.9.28：讀檔後的幾幀可能很慢，等提示列真的換過再讀（原本只等 120 毫秒，慢的機器偶爾讀到上一個測試的鼎）
       const hint = document.getElementById('msg').textContent; g.pressGather();
       ok('v0.8: the hint names what is in the 小囊; E takes the 青鱗 and the sack is gone', /小囊（青鱗）/.test(hint) && g.count('青鱗') === 1 && w.get(sack[0], sack[1]) !== '囊' && !w.bags.has(U.key(sack[0], sack[1])), hint); }
     const n0 = w.ver; g.load(sv); p.x = p.rx = p0.x; p.y = p.ry = p0.y;
@@ -4145,6 +4147,26 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.28 點擊用戈 ============
+  { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepList = g.ents.list.slice(), touched = new Map();
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x, oy = p.y; for (let y = oy - 4; y <= oy + 4; y++) for (let x = ox - 4; x <= ox + 4; x++) put(x, y, '土');
+    const give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; p.x = p.rx = ox; p.y = p.ry = oy; };
+    const add = (t, x, y) => g.ents.add(t, x, y, { moveT: 99, calm: 9 }), m = g.dmgMult();
+    g.ents.list = []; give('石戈'); const d1 = add('狼', ox + 2, oy - 2), h1 = d1.hp; const diag = g.geClick(d1) && p.fx === 1 && p.fy === -1 && (h1 - d1.hp) === 30 * m;
+    g.ents.list = []; give('石戈'); const d3 = add('狼', ox - 3, oy), h3 = d3.hp; const tip = g.geClick(d3) && p.fx === -1 && p.fy === 0 && Math.abs((h3 - d3.hp) - 15 * m) < 1e-9;
+    g.ents.list = []; give('石戈'); const off = add('狼', ox + 2, oy + 1), ho = off.hp; const offLine = !g.geClick(off) && off.hp === ho && p.fx === 1 && p.fy === 0;
+    g.ents.list = []; give('石戈'); add('鹿', ox, oy + 1); const behind = add('狼', ox, oy + 2), hb = behind.hp; const blocked = !g.geClick(behind) && behind.hp === hb;
+    g.ents.list = []; give('石戈'); put(ox, oy - 1, '磚'); const walled = add('狼', ox, oy - 2), hw = walled.hp; const wall = !g.geClick(walled) && walled.hp === hw; put(ox, oy - 1, '土');
+    g.ents.list = []; give('石刀'); const kn = add('狼', ox + 2, oy), hk = kn.hp; const knife = !g.geClick(kn) && kn.hp === hk;
+    ok('v0.9.28: holding a 戈, clicking a beast two or three tiles away in a straight line (any of eight directions) turns to it and thrusts — full at two, half at three; off the line, behind another creature, behind a wall, or holding a 刀, it does not', diag && tip && offLine && blocked && wall && knife, { diag, tip, offLine, blocked, wall, knife });
+    // 真的點一下畫布：照那隻畫在哪裡算
+    g.ents.list = []; give('石戈'); const ck = add('豬', ox + 3, oy), hc = ck.hp; await sleep(80);   // 用野豬：白天的狼等這一下會被收走
+    { const r = g.renderer, T = r.tile, cx = (ck.rx + 0.5 - r.camX) * T + r.w / 2, cy = (ck.ry + 0.5 - r.camY) * T + r.h / 2, cv = document.getElementById('world'), bb = cv.getBoundingClientRect();
+      cv.dispatchEvent(new MouseEvent('mousedown', { clientX: bb.left + cx, clientY: bb.top + cy, bubbles: true, button: 0 })); }
+    ok('v0.9.28: …and a real click on the canvas does it too, instead of walking over (no path is set)', Math.abs((hc - ck.hp) - 15 * m) < 1e-9 && !g.path && !g.follow, { hit: hc - ck.hp, path: !!g.path, follow: !!g.follow });
+    g.stopWalk(); g.ents.list = keepList; p.tools = keepTools; p.tool = keepTool; p.x = p.rx = keepX; p.y = p.ry = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.atkT = 0;
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++; }
   // ============ v0.9.27 兵器有形 ============
   { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepList = g.ents.list.slice(), touched = new Map();
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };

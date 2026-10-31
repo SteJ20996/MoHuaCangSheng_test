@@ -9,7 +9,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.27';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.28';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
@@ -3308,6 +3308,15 @@
       if (o.tame || SIDE_SKIP.indexOf(o.type) >= 0 || ['青龍', '白虎', '朱雀', '玄武'].indexOf(o.type) >= 0) return false;
       return this.ents.isHostile(o) || !!o.angry || !!o.riled || !!o.shade || !!this.bossGlyph(o.type) || MINI_TYPES.indexOf(o.type) >= 0;
     }
+    geClick(ent) {   // 點的是戈搆得到的那一隻（v0.9.28）：八個方向裡一直線 GE_REACH 格內、中間沒有別的生靈也沒有磚石山灶擋著，就轉過去當按 E；不是就照舊走過去
+      const p = this.player; if (this.heldTool() !== '戈' || !ent || ent.tame || SIDE_SKIP.indexOf(ent.type) >= 0) return false;
+      for (const [ux, uy] of RING8) for (let n = 1; n <= GE_REACH; n++) {
+        const x = p.x + ux * n, y = p.y + uy * n; if (n > 1 && !this.lineClear(p.x, p.y, x, y)) break;
+        const o = this.ents.at(x, y); if (!o) continue; if (o !== ent) break;
+        this.stopWalk(); p.fx = ux; p.fy = uy; this.pressGather(); return true;
+      }
+      return false;
+    }
     geTarget() {   // 戈（v0.9.27）：正前沒有獸，搆再往前兩格、三格裡最近的那一隻（三格外是戈尖，只吃一半）；中間有磚石山灶擋著就搆不到
       const p = this.player; if (this.heldTool() !== '戈' || this.ents.at(p.x + p.fx, p.y + p.fy)) return null;
       for (let n = 2; n <= GE_REACH; n++) {
@@ -5203,6 +5212,7 @@
         for (const e of this.ents.list) { if (e.type === '魄') continue; const big = e.type === '牛', bx = big ? e.bx / 2 : 0, by = big ? e.by / 2 : 0, dd = Math.hypot(e.rx - bx + 0.5 - fx, e.ry - by + 0.5 - fy) - (big ? 0.5 : 0); if (dd < bd) { bd = dd; ent = e; } }   // 野牛照身子的中間算，兩格都點得到
         const wx = ent ? ent.x : Math.floor(fx), wy = ent ? ent.y : Math.floor(fy), d = U.cheb(wx, wy, p.x, p.y);
         if (d === 0) return;
+        if (ent && d > 1 && this.geClick(ent)) return;   // 拿著戈點兩、三格外一直線上的獸：轉過去直接搆（v0.9.28）
         if (d > 1) { this.walkTo(wx, wy, ent); return; }   // 點遠處：空地就走上去（v0.7.1），其餘走到它旁邊、面向它；點生靈就跟著（v0.6.6）
         if (!ent && this.openGround(wx, wy) && !DB[this.world.get(wx, wy)].yield) { this.walkTo(wx, wy); return; }   // 身旁一格、上頭沒東西可取的空地（白紙、路、灰、雪……）：走過去（v0.7.1）
         this.stopWalk(); p.fx = wx - p.x; p.fy = wy - p.y;
