@@ -829,7 +829,7 @@
           ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.6 * (1 - pr)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, T * (0.3 + 0.5 * pr), 0, 7); ctx.stroke(); ctx.restore();
         } else if (f.type === 'slash') {   // 兵器有形（v0.9.27）：刀以人為圓心掃一道弧、劍與戈直直刺出去；筆鋒兩頭尖中間粗，前四成寫出去、後六成淡掉
           const cx0 = ox + f.x * T + T / 2, cy0 = oy + f.y * T + T / 2, C = f.cells.map(([x, y]) => [ox + x * T + T / 2 - cx0, oy + y * T + T / 2 - cy0]);
-          const grow = Math.min(1, pr / 0.4), fade = pr < 0.4 ? 1 : 1 - (pr - 0.4) / 0.6, N = 18, pts = [];
+          const grow = Math.min(1, pr / 0.4), fade = pr < 0.4 ? 1 : 1 - (pr - 0.4) / 0.6, N = 18, pts = []; let tip = 0, r0 = 0, r1 = 0;
           if (f.tool === '斧') {   // 劈：在那一格上由右上往左下一道粗短的
             const [tx, ty] = C[0]; for (let i = 0; i <= N; i++) { const s = i / N; pts.push([cx0 + tx + T * (0.34 - 0.62 * s), cy0 + ty + T * (-0.4 + 0.74 * s)]); }
           } else if (f.tool === '刀' && C.length === 3) {   // 弧：從一斜經正前到另一斜，走短的那一邊
@@ -840,14 +840,23 @@
           } else {   // 直刺：從人身前一點刺到最後一格再過去一點
             const L2 = C[C.length - 1], len = Math.hypot(L2[0], L2[1]) || 1, ux = L2[0] / len, uy = L2[1] / len, s0 = T * 0.42, s1 = len + T * 0.38;
             for (let i = 0; i <= N; i++) { const r = s0 + (s1 - s0) * i / N; pts.push([cx0 + ux * r, cy0 + uy * r]); }
+            r0 = s0; r1 = s1; if (f.tool === '戈' && C.length === 3) tip = len * 2.5 / 3;   // 戈頭：過了第二、三格的交界，筆就收細（第三格只吃一半）
           }
           const W = T * (f.tool === '斧' ? 0.26 : f.tool === '刀' ? 0.17 : 0.13), head = Math.max(1, Math.round(N * grow));
-          ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(28,26,23,' + (0.82 * fade) + ')';
-          for (let i = 0; i < head; i++) {
-            const s = (i + 0.5) / N, w = f.tool === '斧' ? (s < 0.18 ? 0.4 + 0.6 * s / 0.18 : 1 - 0.5 * (s - 0.18) / 0.82) : f.tool === '刀' ? Math.sin(Math.PI * s) : (s < 0.85 ? 0.55 + 0.45 * s / 0.85 : (1 - s) / 0.15);   // 刀中間粗、劍戈越往前越粗到尖上收鋒、斧落筆最重
-            ctx.lineWidth = Math.max(1, W * w); ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
+          const wAt = (s) => {   // 筆的粗細（佔 W 的幾成）：刀中間粗、劍戈越往前越粗到尖上收鋒、斧落筆最重；戈的前兩格照舊，第三格戈頭細一截
+            let w = f.tool === '斧' ? (s < 0.18 ? 0.4 + 0.6 * s / 0.18 : 1 - 0.5 * (s - 0.18) / 0.82) : f.tool === '刀' ? Math.sin(Math.PI * s) : (s < 0.85 ? 0.55 + 0.45 * s / 0.85 : (1 - s) / 0.15);
+            if (tip) { const r = r0 + (r1 - r0) * s; if (r > tip) w = Math.min(w, 0.4 - 0.22 * (r - tip) / (r1 - tip)); }
+            return w;
+          };
+          const Lt = [], Rt = [];   // 沿著筆畫兩側描出輪廓，整條一次填色（一段一段描，半透明的接頭會疊出一串黑點）
+          for (let i = 0; i <= head; i++) {
+            const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N, i + 1)], dl = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / dl, ny = (b[0] - a[0]) / dl, hw = Math.max(1, W * wAt(i / N)) / 2;
+            Lt.push([pts[i][0] + nx * hw, pts[i][1] + ny * hw]); Rt.push([pts[i][0] - nx * hw, pts[i][1] - ny * hw]);
           }
-          ctx.restore();
+          ctx.save(); ctx.fillStyle = 'rgba(28,26,23,' + (0.82 * fade) + ')'; ctx.beginPath(); ctx.moveTo(Lt[0][0], Lt[0][1]);
+          for (let i = 1; i < Lt.length; i++) ctx.lineTo(Lt[i][0], Lt[i][1]);
+          for (let i = Rt.length - 1; i >= 0; i--) ctx.lineTo(Rt[i][0], Rt[i][1]);
+          ctx.closePath(); ctx.fill(); ctx.restore();
         } else if (f.type === 'shot' && f.arrow) {   // 青冥落羽的矰（v0.8.25；v0.8.31 改青色）：一道青色的線，後面拖著白絲
           const ax = ox + f.x * T + T / 2, ay = oy + f.y * T + T / 2, qx = ox + (f.x + (f.x1 - f.x) * pr) * T + T / 2, qy = oy + (f.y + (f.y1 - f.y) * pr) * T + T / 2;
           ctx.save(); ctx.strokeStyle = 'rgba(240,236,226,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(qx, qy); ctx.stroke();
