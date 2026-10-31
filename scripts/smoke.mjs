@@ -4085,7 +4085,7 @@ const result = await page.evaluate(async () => {
     const ox = p.x, oy = p.y + 4;   // 在人下面四格開一塊地
     for (let y = oy - 1; y <= oy + 4; y++) for (let x = ox - 3; x <= ox + 6; x++) put(x, y, '土');
     const rc = G.RECIPES.find(r => r.out === '窯');
-    ok('v0.9.21: the 窯 is a 居所 recipe (石八土四) and the pottery is in the tables (埴、陶釜、陶甑、甕、缸、瓦、甓)', rc && rc.need['石'] === 8 && rc.need['土'] === 4 && rc.cat === '居所' && ['埴', '陶釜', '陶甑', '瓦'].every(n => G.item(n)) && ['窯', '甕', '缸', '甓'].every(n => G.DB[n] && G.DB[n].place) && Object.keys(G.KILN).length === 7, rc);
+    ok('v0.9.21: the 窯 is a 居所 recipe (石八土四) and the pottery is in the tables (埴、陶釜、陶甑、甕、缸、瓦、甓)', rc && rc.need['石'] === 8 && rc.need['土'] === 4 && rc.cat === '居所' && ['埴', '陶釜', '陶甑', '瓦'].every(n => G.item(n)) && ['窯', '甕', '缸', '甓'].every(n => G.DB[n] && G.DB[n].place) && Object.keys(G.KILN).length === 8, rc);   // v0.9.26 多了陶盆
     // 埴：淡水邊鋤土三成、沼裡鋤五成
     { p.x = ox; p.y = oy + 2; put(ox + 2, oy + 2, '湖'); put(ox + 1, oy + 2, '土'); face(1, 0); p.bag = []; p.sel = 0; p.tools = [{ n: '石鋤', c: 1, dur: 40 }]; p.tool = 0; p.sta = 100; g.barSig = '';
       U.trueRand = () => 0; g.action = null; g.pressGather(); if (g.action) { g.action.t = g.action.dur; g.updateAction && g.updateAction(1); } const clay1 = g.count('埴'), field = w.get(ox + 1, oy + 2) === '田';
@@ -4102,7 +4102,7 @@ const result = await page.evaluate(async () => {
       w.addFuel(sx, sy, 500); const f0 = w.stoveFuel(sx, sy); for (let i = 0; i < 20; i++) w.step(p.x, p.y); const f1 = w.stoveFuel(sx, sy), burned = U.r4(f0 - f1), progress = U.r4(coldLeft - rec.left);
       g.closeKiln(); g.messages = []; let n = 0; while (!rec.done && n++ < 2000) w.step(p.x, p.y); const done = rec.done === 1;
       g.openKiln({ x: kx, y: ky }); const takeBtn = !!document.getElementById('kiln-take'); g.kilnTake(); const got = g.count('陶釜') === 1 && !w.kilns.has(kx + ',' + ky); g.closeKiln();
-      ok('v0.9.21: F on a 窯 opens its panel (the game stops); with the 灶 beside it cold nothing fires; once the 灶 burns the batch fires and that 灶 burns twice as fast; when done, 取出 gives the pots', opened && halted && btns === 7 && used && secs > 0 && coldLeft === secs && progress > 0 && Math.abs(burned - 2 * progress) < 1e-6 && done && takeBtn && got, { opened, halted, btns, secs, coldLeft, progress, burned, done, takeBtn, got });
+      ok('v0.9.21: F on a 窯 opens its panel (the game stops); with the 灶 beside it cold nothing fires; once the 灶 burns the batch fires and that 灶 burns twice as fast; when done, 取出 gives the pots', opened && halted && btns === Object.keys(G.KILN).length && used && secs > 0 && coldLeft === secs && progress > 0 && Math.abs(burned - 2 * progress) < 1e-6 && done && takeBtn && got, { opened, halted, btns, secs, coldLeft, progress, burned, done, takeBtn, got });
       // 拆窯：還沒燒好退料
       g.openKiln({ x: kx, y: ky }); g.kilnStart('陶甑'); g.closeKiln(); const before = g.count('埴'); g.takeOk = true; g.action = { type: 'gather', x: kx, y: ky, ch: '窯', t: 0, dur: 0.1 }; g.finishGather(g.action); g.takeOk = false;
       ok('v0.9.21: taking down a 窯 mid-firing breaks up the unfired pot and gives the clay back', g.count('埴') === before + 2 && g.count('窯') === 1 && !w.kilns.size, { before, after: g.count('埴') });
