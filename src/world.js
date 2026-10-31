@@ -9,6 +9,8 @@
   const DEEP_R = 18;   // 深海離陸地與沙洲至少幾格（v0.9.18 使用者定）
   const HAIL_P = 0.05, HAIL_TERMS = [6, 13], HAIL_LEN = 1 / 12, HAIL_CROP = 0.3, HAIL_LAMP = 0.25, HAIL_SCARE = 0.25;   // 冰雹（v0.9.19 使用者定：夏季、極少）：立夏到處暑的雷雨，HAIL_P 的機會一起頭夾著一時辰的冰雹；屋外的苗秀三成砸死、熟的三成砸落成穗，燈、稻草人各四分之一砸壞
   const LOCUST_P = 0.025, LOCUST_MIN = 6, LOCUST_R = 8, LOCUST_FIRE = 6, LOCUST_TERMS = [10, 13];   // 蝗（v0.9.19）：小暑到處暑，自己種了六格以上，每日 LOCUST_P 起一群，隔天半夜落在方圓 LOCUST_R 格的田上；地上的燈火 LOCUST_FIRE 格內的田保得住
+  // 打雀招蝗（v0.9.25 使用者定）：田邊 SPARROW_KILL_R 格內、SPARROW_KILL_DAYS 日內打死的雀過了 SPARROW_FREE 隻，每多一隻蝗起的機會多 SPARROW_LOCUST 倍，最多 SPARROW_LOCUST_MAX 倍，蝗群也專落那一帶的田；記最多 SPARROW_KEEP 筆
+  const SPARROW_FREE = 3, SPARROW_LOCUST = 0.25, SPARROW_LOCUST_MAX = 2.5, SPARROW_KILL_R = 24, SPARROW_KILL_DAYS = 360, SPARROW_KEEP = 120;
   const MOUSE_P = 0.08, MOUSE_MAX = 2, CAT_R = 12;   // 田鼠（v0.9.19）：秀了、熟了的田每日 MOUSE_P 的機會被偷一把（最多 MOUSE_MAX），籬與稻草人擋不住，只有方圓 CAT_R 格內守田的狸
   const PECK_P = 0.15, PECK_MAX = 2, FENCE_ROOM = 400;   // 五穀（v0.9.18）：秀了、熟了的田沒有稻草人看著，每日 PECK_P 的機會被雀啄一口（收成少一把，最多 PECK_MAX）；籬圍起來 FENCE_ROOM 格以內不生獸
   const morning = (d) => (root.CAL ? root.CAL.dawn(d) : 0.25) + 0.01;   // 大清早：那天日出後一點（v0.9.16 以前固定 0.26；v0.9.17 起日出照節氣）
@@ -98,7 +100,8 @@
       this.fert = new Map();       // 地力（v0.9.18）："x,y" -> { v 幾點, t 從幾時起空著, b 種著東西 }；沒記的照底稿（原本是田 3、鋤出來的 2）
       this.cropDay = -1; this.wildDay = -1; this.wildStage = {};
       this.hail = null; this.hailP = HAIL_P; this.onHail = null;   // 冰雹（v0.9.19）：{ until }；測試可以把 hailP 設 0
-      this.locust = null;          // 要落下來的蝗群（v0.9.19）：{ x, y, at 幾時落 }
+      this.locust = null;          // 要落下來的蝗群（v0.9.19）：{ x, y, at 幾時落, sp 雀打得太兇多出的隻數（v0.9.25） }
+      this.sparrowKills = [];      // 打死的雀（v0.9.25）：[x, y, 第幾日]，只留一年內的
       this.cats = new Map();       // 守田的狸（v0.9.19）："x,y" -> { x, y, t 幾時留下的 }
       this.fenceCache = new Map(); this.fences = new Set(); this.onCrop = null;   // fences：放著籬、扉的格子（沒有就不用漫延）   // onCrop(type, x, y, rec)：遊戲端說一聲（凍死、落穗、雀啄）
       this.ores = new Map();       // "x,y" -> 鑿掉的鐵礦幾時長回來（世界時間）
@@ -262,9 +265,23 @@
         const want = st === 1 ? '苗' : st === 2 ? '秀' : r.c; if (ch !== want) this.set(x, y, want);
       }
       if (this.locust && this.time >= this.locust.at) this.locustLand();
-      else if (!this.locust && term >= LOCUST_TERMS[0] && term <= LOCUST_TERMS[1] && this.crops.size >= LOCUST_MIN && U.trueRand() < 1 - Math.pow(1 - LOCUST_P, Math.min(days, 30))) {
-        const live = [...this.crops].filter(([, r]) => !r.shed); if (live.length) { const [x, y] = U.unkey(live[Math.floor(Math.random() * live.length)][0]); this.locust = { x, y, at: U.r4((d + 1) * DAY) }; if (this.onCrop) this.onCrop('locust', x, y, this.locust); }
+      else if (!this.locust && term >= LOCUST_TERMS[0] && term <= LOCUST_TERMS[1] && this.crops.size >= LOCUST_MIN) {
+        const b = this.locustBoost();   // 田邊雀打得太兇，蝗多（v0.9.25）
+        if (U.trueRand() < 1 - Math.pow(1 - LOCUST_P * b.k, Math.min(days, 30))) {
+          const live = b.at.length ? b.at : [...this.crops].filter(([, r]) => !r.shed).map(([k]) => k);
+          if (live.length) { const [x, y] = U.unkey(live[Math.floor(Math.random() * live.length)]); this.locust = { x, y, at: U.r4((d + 1) * DAY) }; if (b.over) this.locust.sp = b.over; if (this.onCrop) this.onCrop('locust', x, y, this.locust); }
+        }
       }
+    }
+    // 打死一隻雀（v0.9.25）：記下地方與日子，一年後忘掉；回傳這一帶一年內打死了幾隻
+    sparrowKill(x, y) { const d = this.dayIdx(); this.sparrowKills.push([x, y, d]); this.pruneSparrows(); return this.sparrowNear(x, y); }
+    pruneSparrows() { const d = this.dayIdx(); this.sparrowKills = this.sparrowKills.filter(k => d - k[2] < SPARROW_KILL_DAYS).slice(-SPARROW_KEEP); }
+    sparrowNear(x, y) { const d = this.dayIdx(); let n = 0; for (const k of this.sparrowKills) if (d - k[2] < SPARROW_KILL_DAYS && U.cheb(x, y, k[0], k[1]) <= SPARROW_KILL_R) n++; return n; }
+    // 蝗多幾倍（v0.9.25）：看每一格還沒落穗的自種田四周打死了幾隻雀，取最多的；過了 SPARROW_FREE 隻才算，at 是那幾格（蝗群專落那一帶）
+    locustBoost() {
+      let most = 0, at = []; if (!this.sparrowKills.length) return { k: 1, over: 0, n: 0, at };
+      for (const [k, r] of this.crops) { if (r.shed) continue; const [x, y] = U.unkey(k), n = this.sparrowNear(x, y); if (n > most) { most = n; at = [k]; } else if (n === most && n) at.push(k); }
+      const over = Math.max(0, most - SPARROW_FREE); return { k: Math.min(SPARROW_LOCUST_MAX, 1 + SPARROW_LOCUST * over), over, n: most, at: over ? at : [] };
     }
     locustLand() {   // 蝗群落下（v0.9.19）：方圓八格自己種的田吃光，地上的燈火六格內的保得住（《詩·小雅·大田》秉畀炎火）
       const L = this.locust; this.locust = null; let eaten = 0, saved = 0;
@@ -273,7 +290,7 @@
         if (this.lightNear(x, y, LOCUST_FIRE)) { saved++; continue; }
         this.endCrop(x, y, 0); this.set(x, y, '田'); eaten++;
       }
-      if (this.onCrop) this.onCrop('locustLand', L.x, L.y, { eaten, saved });
+      if (this.onCrop) this.onCrop('locustLand', L.x, L.y, { eaten, saved, sp: L.sp || 0 });
     }
     // 雀落在田上啄一口（v0.9.21）：人在附近時看得見、趕得走的雀害；人不在附近的田照換日算（peckLive 由遊戲端給：人二十四格內的田換日不另算）
     peckAt(x, y) {
@@ -966,7 +983,7 @@
       const crops = {}; for (const [k, r] of this.crops) crops[k] = [r.c, U.r4(r.t), r.f, r.pk || 0, r.rt === undefined ? -1 : U.r4(r.rt), r.shed ? 1 : 0, r.ms || 0];   // 五穀（v0.9.18）；田鼠偷了幾把（v0.9.19）
       const fert = {}; for (const [k, r] of this.fert) fert[k] = [r.v, U.r4(r.t), r.b ? 1 : 0];
       const cats = [...this.cats.values()].map(c => [c.x, c.y, U.r4(c.t)]);
-      return { kilns, jars, eaves: [...this.eaves], crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)] : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      return { kilns, jars, eaves: [...this.eaves], crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -1037,6 +1054,8 @@
       this.cats = new Map((s.cats || []).map(([x, y, t]) => [U.key(x, y), { x, y, t: sh(t) || t }]));   // 守田的狸（v0.9.19）
       this.hail = s.hail ? { until: sh(s.hail) || s.hail } : null;   // 冰雹（v0.9.19）
       this.locust = s.locust ? { x: s.locust[0], y: s.locust[1], at: sh(s.locust[2]) || s.locust[2] } : null;   // 要落下來的蝗群
+      if (this.locust && s.locust[3]) this.locust.sp = s.locust[3];
+      this.sparrowKills = (s.sk || []).map(k => [k[0], k[1], k[2]]);   // 打死的雀（v0.9.25）：記的是第幾日，換日長不用挪
       this.fences = new Set(); for (const [k, v] of this.diff) if (DB[v] && DB[v].fence) this.fences.add(k);
       this.ores = new Map(Object.entries(s.ores || {}).map(([k, v]) => [k, sh(v)]));
       this.chests = new Map(Object.entries(s.chests || {}));
@@ -1070,6 +1089,7 @@
   };
   World.newShip = (kind) => ({ kind: SHIPS[kind] ? kind : '孤帆', hp: (SHIPS[kind] || SHIPS['孤帆']).hp, skulls: [], repairs: 0 });
   World.DEEP_R = DEEP_R;
+  World.SPARROW = { free: SPARROW_FREE, k: SPARROW_LOCUST, max: SPARROW_LOCUST_MAX, r: SPARROW_KILL_R, days: SPARROW_KILL_DAYS };   // 打雀招蝗（v0.9.25）
   root.World = World;
   World.loosen = loosen; World.packWorld = packWorld;
   root.World.CH = CH;

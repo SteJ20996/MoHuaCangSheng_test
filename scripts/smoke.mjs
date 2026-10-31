@@ -4145,6 +4145,45 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.25 魄跟著夜長、打雀招蝗 ============
+  { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepDiff = g.diff;
+    const capAt = (n, k) => { g.diff = XIEYI.DIFF[k]; w.time = D * (n - 1) + D * 0.98; return g.ghostCap(); };
+    let win = 0, sum = 0, eq = 0; for (let n = 361; n <= 720; n++) { const L = g.nightLen(n); if (!win || L > g.nightLen(win)) win = n; if (!sum || L < g.nightLen(sum)) sum = n; if (!eq || Math.abs(L - 0.5) < Math.abs(g.nightLen(eq) - 0.5)) eq = n; }
+    const capW = capAt(win, 'normal'), capS = capAt(sum, 'normal'), capE = capAt(eq, 'normal'), capWH = capAt(win, 'hard'), capSH = capAt(sum, 'hard'), capWE = capAt(win, 'easy');
+    ok('v0.9.25: the 魄 cap follows the length of the night — around the winter solstice eight becomes seven (ten becomes nine on hard); summer and the equinoxes keep the full cap', capW === 7 && capS === 8 && capE === 8 && capWH === 9 && capSH === 10 && capWE === 7, { win, sum, eq, capW, capS, capE, capWH, capSH, capWE });
+    const LW = g.nightLen(win), LS = g.nightLen(sum), kS = (w.time = D * (sum - 1) + D * 0.98, g.nightK()), kW = (w.time = D * (win - 1) + D * 0.98, g.nightK());
+    ok('v0.9.25: night length is 41–59% of a day; the factor is half a day ÷ the night (only when longer), so cap × night stays about the same as at the equinox', LW > 0.58 && LW < 0.6 && LS > 0.4 && LS < 0.42 && kS === 1 && Math.abs(kW - 0.5 / LW) < 1e-9 && Math.abs(capW * LW - 8 * 0.5) < 0.4, { LW, LS, kS, kW });
+    const early = capAt(13 + 360 * 2 + 300, 'normal'); let lowWin = 360 * 3 + 300; while (g.nightLen(lowWin) < 0.58) lowWin++;
+    g.diff = XIEYI.DIFF.normal; const keepGhost = g.diff.ghost; g.diff.ghost = lowWin - 1; const tiny = capAt(lowWin, 'normal'); g.diff.ghost = keepGhost;
+    ok('v0.9.25: small caps round back up — the first night of 魄 in deep winter still has two (never less than one)', tiny === 2 && early >= 1, { tiny, early });
+    g.diff = keepDiff; w.time = keepT; }
+  { const D = XIEYI.DAY, S = window.World.SPARROW, keepT = w.time, keepKills = w.sparrowKills.slice(), keepNow = U.trueRand, keepList = g.ents.list.slice(), keepTut = p.tut, keepLoc = w.locust, keepCropDay = w.cropDay, touched = new Map(), keepCrops = new Map(w.crops);
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    let d = 360 * 4; while (window.CAL.term(d).k !== 11) d++; w.time = d * D + D * 0.5; w.sparrowKills = []; w.locust = null; p.tut = {}; g.ents.list = [];
+    const ox = p.x, oy = p.y, A = [], B = []; for (let i = 0; i < 8; i++) { put(ox + 2 + i, oy + 2, '田'); w.plant(ox + 2 + i, oy + 2, '黍'); A.push((ox + 2 + i) + ',' + (oy + 2)); put(ox + 60 + i, oy + 2, '田'); w.plant(ox + 60 + i, oy + 2, '黍'); B.push((ox + 60 + i) + ',' + (oy + 2)); }
+    const killAt = (x, y) => { const e = g.ents.add('雀', x, y, { moveT: 99 }); g.kill(e); return e; };
+    document.getElementById('toasts').innerHTML = ''; g.msgText = '';
+    for (let i = 0; i < 3; i++) killAt(ox + 4, oy + 4);
+    const b3 = w.locustBoost(), quiet = b3.k === 1 && b3.over === 0 && b3.n === 3 && /雀落了下來，不動了。/.test(g.msgText) && !/打死了/.test(g.msgText) && !/雀打得太兇/.test(document.getElementById('toasts').textContent);
+    killAt(ox + 5, oy + 4); const b4 = w.locustBoost(), tipped = b4.k === 1.25 && b4.over === 1 && /雀打得太兇/.test(document.getElementById('toasts').textContent) && p.tut.sparrowLocust === 1 && b4.at.every(k => A.includes(k)) && b4.at.length === A.length;
+    killAt(ox + 5, oy + 4); const msg5 = /打死了 5 隻雀，蝗 ×1\.5/.test(g.msgText);
+    ok('v0.9.25: up to three sparrows killed near your fields in a year cost nothing; the fourth shows a one-time tip and makes locusts ×1.25 around those fields; after that each kill says the count and factor', quiet && tipped && msg5, { quiet, tipped, msg5, b3, b4: [b4.k, b4.over, b4.n], msg: g.msgText });
+    const n0 = w.sparrowKills.length; killAt(ox + 120, oy + 4); const farOk = w.locustBoost().n === 5 && w.sparrowKills.length === n0 + 1;
+    for (let i = 0; i < 10; i++) killAt(ox + 6, oy + 3); const capped = w.locustBoost().k === S.max;
+    ok('v0.9.25: sparrows killed far from your fields do not count; the factor tops out at ×2.5', farOk && capped, { farOk, capped, k: w.locustBoost().k });
+    const base = 0.025, roll = (v) => { w.locust = null; w.cropDay = d - 1; U.trueRand = () => v; document.getElementById('toasts').innerHTML = ''; w.cropTick(); U.trueRand = keepNow; return w.locust; };
+    const L1 = roll(0.05), boostedRoll = !!L1 && A.includes(L1.x + ',' + L1.y) && L1.sp === w.locustBoost().over;
+    const tx = document.getElementById('toasts').textContent, toastOk = /雀打得太兇，少了吃蟲的/.test(tx) && /「黍」那一帶/.test(tx) && !/undefined/.test(tx);
+    const keepK = w.sparrowKills; w.sparrowKills = []; const L0 = roll(0.05); w.sparrowKills = keepK;
+    ok('v0.9.25: with a ×2.5 factor a roll of 0.05 brings a swarm (it would not at the base 0.025) and it lands among the fields where the sparrows died; the warning names the crop (it said undefined before) and blames the sparrows', boostedRoll && toastOk && !L0, { L1, toastOk, L0, tx: tx.slice(0, 80) });
+    const w2 = new window.World(w.seed); roll(0.05); w2.restore(JSON.parse(JSON.stringify(w.serialize())));
+    const saved = w2.sparrowKills.length === w.sparrowKills.length && w2.sparrowKills[0][2] === w.sparrowKills[0][2] && w2.locust && w2.locust.sp === w.locust.sp;
+    const book = g.seasonHtml(true), bookOk = /田邊一年裡打死了 \d+ 隻雀：蝗 ×2\.5/.test(book) && /過了 3 隻，蝗來得多/.test(book);
+    w.sparrowKills = w.sparrowKills.map(k => [k[0], k[1], d - S.days]); const forgot = w.locustBoost().k === 1 && w.sparrowNear(ox + 5, oy + 4) === 0; killAt(ox + 5, oy + 4); const pruned = w.sparrowKills.length === 1;
+    ok('v0.9.25: the kills and the swarm’s blame are saved and read back; the farm book shows the factor; a year later the kills are forgotten', saved && bookOk && forgot && pruned, { saved, bookOk, forgot, pruned });
+    for (const k of A.concat(B)) { const [x, y] = k.split(',').map(Number); w.endCrop(x, y, 0); }
+    w.crops = keepCrops; w.sparrowKills = keepKills; w.locust = keepLoc; w.cropDay = keepCropDay; U.trueRand = keepNow; g.ents.list = keepList; p.tut = keepTut; w.time = keepT; document.getElementById('toasts').innerHTML = '';
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++; }
   // ============ v0.9.24 獸的預警與陷阱 ============
   { const keepBag = p.bag, keepSel = p.sel, keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepList = g.ents.list.slice(), keepHp = p.hp, keepSta = p.sta, touched = new Map();
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
@@ -4154,8 +4193,11 @@ const result = await page.evaluate(async () => {
     g.ents.list = []; const tg = g.ents.add('虎', ox + 1, oy, { moveT: 99, calm: 0 }); p.hp = 100;
     g.ents.maul(tg, g); const warned = tg.warnT === PW['虎'] && p.hp === 100 && !!tg.warnAt && tg.warnAt.x === p.x && tg.warnAt.y === p.y;
     g.ents.pounce(tg, g); const stood = p.hp < 100 && tg.atk > 0;
-    p.hp = 100; tg.atk = 0; g.ents.maul(tg, g); p.y = oy + 1; document.getElementById('toasts').innerHTML = ''; g.fx = [];
+    p.hp = 100; tg.atk = 0; g.ents.maul(tg, g); p.y = oy + 1; document.getElementById('toasts').innerHTML = ''; g.fx = []; if (p.tut) delete p.tut.pounce;
     g.ents.pounce(tg, g); const dodged = p.hp === 100 && g.fx.some(f => f.text === '撲空') && /往旁邊跨一步/.test(document.getElementById('toasts').textContent) && tg.atk > 0;
+    p.hp = 100; tg.atk = 0; p.y = oy; g.ents.maul(tg, g); p.y = oy - 1; document.getElementById('toasts').innerHTML = ''; p.warned = {}; g.msgText = '';
+    g.ents.pounce(tg, g); const tipOnce = p.tut.pounce === 1 && !/往旁邊跨一步/.test(document.getElementById('toasts').textContent) && /撲了個空/.test(g.msgText);
+    ok('v0.9.25: the 撲空 tip shows once per game (kept in p.tut, not cleared by sleep); later misses only leave a message', tipOnce, { tut: p.tut.pounce, msg: g.msgText });
     p.y = oy;
     ok('v0.9.24: a tiger about to pounce first shrinks and goes red for 0.4 breaths; standing still you are hit; one step aside and it misses (撲空, a one-time tip); either way it has to wait for its next pounce', warned && stood && dodged, { warned, stood, dodged });
     p.hp = 100; tg.atk = 0; tg.moveT = 0; tg.calm = 0; const tx0 = tg.x; g.ents.maul(tg, g);
