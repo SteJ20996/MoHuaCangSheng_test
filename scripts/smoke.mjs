@@ -148,10 +148,10 @@ const result = await page.evaluate(async () => {
   hold('石劍'); const sd0 = tool('石劍').dur;
   face(0, 1); w.set(T().x, T().y, '草'); g.ents.list = g.ents.list.filter(e => e.type !== '虎');
   const tiger = g.ents.add('虎', T().x, T().y, { calm: 9, moveT: 9 });
-  g.pressGather(); ok('sword hits tiger for 40 (300 hp)', tiger.hp === 260, tiger.hp);
-  g.pressGather(); ok('attack has a cooldown', tiger.hp === 260);
-  for (let i = 0; i < 7; i++) { p.atkT = 0; tiger.x = T().x; tiger.y = T().y; g.pressGather(); }
-  ok('eight blows kill the tiger, 肉×3, sword wears 8', !g.ents.list.includes(tiger) && g.count('肉') === 3 && tool('石劍').dur === sd0 - 8, bag());
+  g.pressGather(); ok('sword hits tiger for 34 (40, less the tiger’s 15% hide — v0.9.33; 300 hp)', tiger.hp === 266, tiger.hp);
+  g.pressGather(); ok('attack has a cooldown', tiger.hp === 266);
+  for (let i = 0; i < 8; i++) { p.atkT = 0; tiger.x = T().x; tiger.y = T().y; g.pressGather(); }
+  ok('nine blows kill the tiger (v0.9.33: eight before its hide), 肉×3, sword wears 9', !g.ents.list.includes(tiger) && g.count('肉') === 3 && tool('石劍').dur === sd0 - 9, bag());
   const deer = g.ents.add('鹿', T().x, T().y, { calm: 9, moveT: 9 }); p.atkT = 0; g.pressGather();
   ok('one blow kills a deer, 肉×2', !g.ents.list.includes(deer) && g.count('肉') === 5, g.count('肉'));
   const deer2 = g.ents.add('鹿', T().x, T().y, { calm: 9, moveT: 9 }); hold('木'); unarm(); p.atkT = 0; g.pressGather();
@@ -389,10 +389,10 @@ const result = await page.evaluate(async () => {
   hold('九閽鳴雷'); face(1, 0); for (const [dx, dy] of [[1, 0], [3, 2], [4, 0]]) w.set(p.x + dx, p.y + dy, '草');
   const h1 = g.ents.add('虎', p.x + 1, p.y, { moveT: 99, calm: 99 }), h2 = g.ents.add('狼', p.x + 3, p.y + 2, { moveT: 99, calm: 99 }), h3 = g.ents.add('鹿', p.x + 4, p.y, { moveT: 99 });
   p.atkT = 0; p.sta = 50; g.pressGather();
-  ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 124.8)) < 1e-6 && Math.abs(h2.hp - (160 - 124.8)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 198, [h1.hp, h2.hp, h3.hp]);
+  ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8; v0.9.33: 72 physical + 48 magic, the physical cut by hide — tiger 113.568, wolf 117.312), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 113.568)) < 1e-6 && Math.abs(h2.hp - (160 - 117.312)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 198, [h1.hp, h2.hp, h3.hp]);
   ok('v0.8.20: a god-weapon hit angers what it strikes (a comment had swallowed this since v0.8.16)', h1.angry === true && h2.angry === true && !h3.angry, [h1.angry, h2.angry, h3.angry]);
   p.cour = g.levelAt(30); p.atkT = 0; g.pressGather();
-  ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 124.8)) < 1e-6);
+  ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 113.568)) < 1e-6);
   for (const e of [h1, h2, h3]) g.ents.remove(e);
   { const tm = g.ents.add('鷹', p.x + 1, p.y, { moveT: 99 }), dr = g.ents.add('鹿', p.x - 2, p.y, { moveT: 99 }); tm.tame = true; tm.sta = 100; const th = tm.hp; p.cour = g.levelAt(31); p.atkT = 0; p.sta = 50; g.pressGather();
     const swung = dr.hp < 30 || !g.ents.list.includes(dr); g.ents.remove(dr); hold('石劍'); p.atkT = 0; g.attack(tm);
@@ -450,15 +450,15 @@ const result = await page.evaluate(async () => {
   ok('hp bar and label follow the raised maximum', document.getElementById('hplabel').textContent.indexOf('251') >= 0, document.getElementById('hplabel').textContent);
   face(1, 0); p.cour = g.levelAt(16); g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('布甲', 1); g.addItem('布帽', 1); g.addItem('鎢鋼靴', 1); for (const n of ['內襯', '布褲', '布甲', '布帽', '鎢鋼靴']) { hold(n); g.pressPlace(); }
   face(1, 0); w.set(T().x, T().y, '草'); const rt = g.ents.add('虎', T().x, T().y, { moveT: 99, calm: 99 }); hold('石劍'); p.atkT = 0; g.pressGather();
-  ok('damage dealt keeps four decimals (40 × 1.15 × (1 + 0.05/3) = 46.7667)', Math.abs(rt.hp - (300 - 46.7667)) < 1e-9, rt.hp);
+  ok('damage dealt keeps four decimals (40 × 1.15 × (1 + 0.05/3) × 0.85 tiger hide = 39.7517)', Math.abs(rt.hp - (300 - 39.7517)) < 1e-9, rt.hp);
   p.hp = 100; g.hit({ type: '虎', x: p.x + 1, y: p.y }, 20);
   ok('damage taken keeps four decimals (20 × 5/3 × 0.83 = 27.6667)', Math.abs(p.hp - (100 - 27.6667)) < 1e-9, p.hp);
   g.ents.remove(rt); for (const k of ['襯', '褲', '甲', '盔', '靴']) g.takeOff(k); trim(['木', '石', '石子', '草', '土', '磚', '孤帆', '方舟']); p.cour = 0; p.hp = 100; p.hurtT = 0;
   p.hpMax = 100; p.hp = 100; p.pillsEaten = 0; p.pillsMade = 0; g.removeItem('丹', 9); g.removeItem('蟾蜍肉', 9); g.removeItem('毒蟾肉', 9); w.set(ding.x, ding.y, '土');
   // 龜：少見不咬人，命二百五（v0.6）；龜甲卜之，吉則五日無魄
   face(1, 0); w.set(T().x, T().y, '草'); const tu = g.ents.add('龜', T().x, T().y, { moveT: 99 }); hold('石劍');
-  for (let i = 0; i < 6; i++) { p.atkT = 0; g.pressGather(); }
-  ok('a turtle takes seven sword blows (250 hp): six leave it at 10', tu.hp === 10 && g.ents.list.includes(tu), tu.hp);
+  for (let i = 0; i < 12; i++) { p.atkT = 0; g.pressGather(); }
+  ok('a turtle takes thirteen sword blows (250 hp, its shell a 50% hide — v0.9.33): twelve leave it at 10', tu.hp === 10 && g.ents.list.includes(tu), tu.hp);
   p.san = 80; p.atkT = 0; g.pressGather();
   ok('a slain turtle leaves a 龜甲', !g.ents.list.includes(tu) && g.count('龜甲') === 1);
   ok('killing a turtle is ill-omened: 愜意 −30', Math.abs(p.san - 50) < 1, p.san);
@@ -921,14 +921,14 @@ const result = await page.evaluate(async () => {
     const sm = g.ents.add('蜃', X + 2, Y, { moveT: 99, atk: 9, fogT: 999 }), tg = g.ents.add('虎', X - 2, Y, { moveT: 99, calm: 99 });
     p.atkT = 0; p.sta = 100; g.pressGather();
     const full = U.r4(g.godDmg('燭龍焚溟') * g.dmgMult()), half = U.r4(g.godDmg('燭龍焚溟') * g.dmgMult() * 0.5);
-    ok('燭龍焚溟 burns the 蜃 for full damage and a tiger for half (v0.8.10: the 蜃 has 1100 on normal; god weapons +4%)', Math.abs(sm.hp - (1100 - full)) < 1e-6 && Math.abs(tg.hp - (300 - half)) < 1e-6, [sm.hp, tg.hp, full, half]);
+    ok('燭龍焚溟 burns the 蜃 for full damage and a tiger for half (v0.8.10: the 蜃 has 1100 on normal; god weapons +4%; v0.9.33: 36 physical + 84 magic — the 蜃 takes 0.88 of it (40% hide), the tiger 0.955 of the half)', Math.abs(sm.hp - (1100 - U.r4(full * 0.88))) < 1e-6 && Math.abs(tg.hp - (300 - U.r4(half * 0.955))) < 1e-6, [sm.hp, tg.hp, full, half]);
     p.sailing = true; p.ship = { kind: '孤帆', hp: 120, skulls: [], repairs: 0 }; p.atkT = 0; p.sta = 100; g.pressGather();
     ok('swung from the deck it scorches your own ship for a tenth', p.ship && Math.abs(p.ship.hp - (120 - U.r4(full * 0.1))) < 1e-6, p.ship && p.ship.hp);
     p.ship.hp = 5; p.atkT = 0; g.pressGather();
     ok('and can burn through your own hull', !p.sailing && p.swimming, [p.sailing, p.swimming]);
     p.swimming = false; p.swimT = 0;
     g.addItem('九閽鳴雷', 1); hold('九閽鳴雷'); p.atkT = 0; p.sta = 100; const s1 = sm.hp, t1 = tg.hp; g.pressGather();
-    ok('九閽鳴雷 does only half to the 蜃 and full to the tiger', Math.abs(s1 - sm.hp - half) < 1e-6 && Math.abs(t1 - tg.hp - full) < 1e-6, [s1 - sm.hp, t1 - tg.hp]);
+    ok('九閽鳴雷 does only half to the 蜃 and full to the tiger (v0.9.33: 72 physical + 48 magic — the 蜃 0.76 of the half, the tiger 0.91)', Math.abs(s1 - sm.hp - U.r4(half * 0.76)) < 1e-6 && Math.abs(t1 - tg.hp - U.r4(full * 0.91)) < 1e-6, [s1 - sm.hp, t1 - tg.hp]);
     g.ents.remove(sm); g.ents.remove(tg);
     for (const n of ['燭龍焚溟', '九閽鳴雷']) { const i = p.tools.findIndex(s => s.n === n); if (i >= 0) p.tools.splice(i, 1); g.removeItem(n, 9); }
     p.tool = -1; p.cour = 0; p.decayAt = 0;
@@ -1325,8 +1325,8 @@ const result = await page.evaluate(async () => {
     g.removeItem('石子', 999); g.msgText = ''; p.atkT = 0; g.action = null; g.pressGather();
     ok('no pebbles, no shot', tg.hp === 300 && g.msgText.indexOf('石子') >= 0, g.msgText);
     g.addItem('石子', 5); p.atkT = 0; p.sta = 50; g.msgText = ''; g.pressGather();
-    ok('E shoots a pebble: 6 damage, one pebble and one durability spent, the tiger is provoked', tg.hp === 294 && g.count('石子') === 4 && sl.dur === 79 && tg.provoked > 19 && p.sta < 50 && g.msgText.indexOf('七格內') >= 0, [tg.hp, g.count('石子'), sl.dur, tg.provoked, g.msgText]);
-    p.atkT = 0.5; g.pressGather(); ok('the next shot waits 0.8 s', tg.hp === 294 && g.count('石子') === 4);
+    ok('E shoots a pebble: 6 damage (5.1 on a tiger’s hide, v0.9.33), one pebble and one durability spent, the tiger is provoked', Math.abs(tg.hp - 294.9) < 1e-9 && g.count('石子') === 4 && sl.dur === 79 && tg.provoked > 19 && p.sta < 50 && g.msgText.indexOf('七格內') >= 0, [tg.hp, g.count('石子'), sl.dur, tg.provoked, g.msgText]);
+    p.atkT = 0.5; g.pressGather(); ok('the next shot waits 0.8 s', Math.abs(tg.hp - 294.9) < 1e-9 && g.count('石子') === 4);
     tg.moveT = 0; g.ents.update(0.01, g);
     ok('provoked but eight tiles away: it does not charge', tg.moveT >= 0.5, tg.moveT);
     tg.x = tg.rx = X + 6; tg.moveT = 0; const lk = w.raw(X + 6, Y + 1); w.set(X + 6, Y + 1, '燈'); g.ents.update(0.01, g);
@@ -1940,7 +1940,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.16: 長蛇纏舟 — beside the ship it coils, and the ship cannot move', sk.state === 'coil' && !moved && /纏住了船/.test(toasts()), sk.state);
       E.snakeTimers(sk, g, p, 1);
       ok('v0.8.16: …each breath of the coil takes 8 off the ship (× difficulty)', Math.abs(s0 - p.ship.hp - U.r4(8 * g.diff.taken)) < 1e-6, s0 - p.ship.hp);
-      const kt = p.tools, ktool = p.tool; p.tools = [{ n: '石劍', c: 1, dur: 60 }]; p.tool = 0; face(-1, 0); const base = U.r4(g.heldDmg() * g.dmgMult());
+      const kt = p.tools, ktool = p.tool; p.tools = [{ n: '石劍', c: 1, dur: 60 }]; p.tool = 0; face(-1, 0); const base = U.r4(g.heldDmg() * g.dmgMult() * 0.6);   // v0.9.33：修蛇物盾四成
       let h0 = sk.hp; p.atkT = 0; g.attack(sk);
       ok('v0.8.16: while it coils its head is out — a blow on the head takes 1.5×', Math.abs(h0 - sk.hp - U.r4(base * 1.5)) < 1e-6, [h0 - sk.hp, base]);
       E.snakeTimers(sk, g, p, 4); ok('v0.8.16: after four breaths it lets go', sk.state === 'swim' && sk.coilCD > 0);
@@ -1974,7 +1974,7 @@ const result = await page.evaluate(async () => {
       p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.hp = 100; sk.hp = sk.max;
       // 燭龍焚溟：修蛇是海中之物，全傷
       p.tools = [{ n: '燭龍焚溟', c: 1, dur: 199 }]; p.tool = 0; p.cour = g.levelAt(31); near(); p.atkT = 0; h0 = sk.hp; g.fireStrike([sk]);
-      ok('v0.8.16: 燭龍焚溟 burns the 修蛇 in full (it is of the sea); 九閽鳴雷 would be half', Math.abs(h0 - sk.hp - U.r4(g.godDmg('燭龍焚溟') * g.dmgMult())) < 1e-6, [h0 - sk.hp]);
+      ok('v0.8.16: 燭龍焚溟 burns the 修蛇 in full (it is of the sea); 九閽鳴雷 would be half (v0.9.33: 0.74 of it through its 40% hide and 20% ward)', Math.abs(h0 - sk.hp - U.r4(U.r4(g.godDmg('燭龍焚溟') * g.dmgMult()) * 0.74)) < 1e-6, [h0 - sk.hp]);
       p.tools = kt; p.tool = ktool; p.cour = 0; p.ship.hp = 120;
       // 一場最多三艘船：第四艘上不去、落水撐不起來
       p.fight.ships = 3; const parked = { kind: '孤帆', hp: 120, skulls: [], repairs: 0 }; const before = g.fightShipOk(parked), refused = !g.fightShip(parked);
@@ -2349,7 +2349,7 @@ const result = await page.evaluate(async () => {
     E.list = E.list.filter(o => o.type !== '齒'); w.set(p.x + 1, p.y, '草'); w.set(p.x, p.y + 1, '草');
     const tt = E.add('齒', p.x + 1, p.y, { fx: -1, fy: 0, turnT: 99, moveT: 99 }); g.addItem('石劍', 1); hold('石劍'); p.sta = 100;
     let h0 = tt.hp; p.atkT = 0; g.attack(tt); const front = h0 - tt.hp;
-    ok('v0.8.5: hitting the 鑿齒 from in front lands on the 盾 — a tenth of the damage', Math.abs(front - U.r4(G.ITEMS['石劍'].dmg * g.dmgMult() * 0.1)) < 1e-6 && /盾上/.test(g.msgText), [front, g.msgText]);
+    ok('v0.8.5: hitting the 鑿齒 from in front lands on the 盾 — a tenth of the damage (v0.9.33: after its 20% hide)', Math.abs(front - U.r4(G.ITEMS['石劍'].dmg * g.dmgMult() * 0.1 * 0.8)) < 1e-6 && /盾上/.test(g.msgText), [front, g.msgText]);
     tt.fx = 0; tt.fy = 1; h0 = tt.hp; p.atkT = 0; g.attack(tt); const side = h0 - tt.hp;
     ok('v0.8.5: from its side the blow goes round the shield — full damage', Math.abs(side - front * 10) < 1e-3 && /繞過盾/.test(g.msgText), [side, front]);
     p.hp = 100; tt.atk = 0; tt.moveT = 0; tt.turnT = 99; E.update(0.01, g); const sideHp = p.hp;
@@ -3154,14 +3154,14 @@ const result = await page.evaluate(async () => {
     p.cour = 99999; g.courSig = ''; p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; p.fx = 1; p.fy = 0;
     const full = U.r4(g.godDmg('青冥落羽') * g.dmgMult());
     const hp1 = E.add('雕', p.x + 6, p.y, { mode: 'circle', moveT: 99, diveT: 99, cryT: 99 }); p.atkT = 0; const tg = g.skyTarget(), h0 = hp1.hp; g.pressGather(); const dSky = U.r4(h0 - hp1.hp);
-    ok('v0.8.25: E with 青冥落羽 shoots the 蠱雕 circling six away — full 120 (by difficulty) — and the silk ties it down (繳)', tg === hp1 && Math.abs(dSky - full) < 0.01 && hp1.mode === 'tied' && hp1.tiedT === 2.5 && !!E.at(hp1.x, hp1.y), [dSky, full, hp1.mode]);
+    ok('v0.8.25: E with 青冥落羽 shoots the 蠱雕 circling six away — full 120 (by difficulty; v0.9.33: 0.85 of it through its 20% hide and 10% ward) — and the silk ties it down (繳)', tg === hp1 && Math.abs(dSky - U.r4(full * 0.85)) < 0.01 && hp1.mode === 'tied' && hp1.tiedT === 2.5 && !!E.at(hp1.x, hp1.y), [dSky, full, hp1.mode]);
     hp1.mode = 'circle'; hp1.tiedT = 0; p.atkT = 0; g.pressGather();
     ok('v0.8.25: the same one cannot be tied again for ten breaths', hp1.mode === 'circle' && hp1.tieCD > 0, [hp1.mode, hp1.tieCD]);
     E.remove(hp1); const tg2 = E.add('虎', p.x + 4, p.y, { moveT: 99, calm: 99 }); p.atkT = 0; const t0 = tg2.hp; g.pressGather(); const dGround = U.r4(t0 - tg2.hp);
-    ok('v0.8.25: on a beast on the ground it does only a tenth (the user: a bow would be turned on land and sea)', Math.abs(dGround - U.r4(full * 0.1)) < 0.01, [dGround, full]);
+    ok('v0.8.25: on a beast on the ground it does only a tenth (the user: a bow would be turned on land and sea; v0.9.33: a tiger takes 0.925 of that)', Math.abs(dGround - U.r4(full * 0.1 * 0.925)) < 0.01, [dGround, full]);
     E.remove(tg2); p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; p.tool = 0;
     const hx = E.add('雕', p.x + 1, p.y, { mode: 'dive', moveT: 99, cryT: 99 }); p.atkT = 0; const hh = hx.hp; g.pressGather(); const dH = U.r4(hh - hx.hp);
-    ok('v0.8.25: 九閽鳴雷 now does half to what flies (蠱雕), as 燭龍焚溟 does', Math.abs(dH - U.r4(g.godDmg('九閽鳴雷') * g.dmgMult() * 0.5)) < 0.01, [dH]); E.remove(hx);
+    ok('v0.8.25: 九閽鳴雷 now does half to what flies (蠱雕), as 燭龍焚溟 does (v0.9.33: 0.84 of the half)', Math.abs(dH - U.r4(g.godDmg('九閽鳴雷') * g.dmgMult() * 0.5 * 0.84)) < 0.01, [dH]); E.remove(hx);
     // —— 大風
     const z = g.bossZone('大風'), kW = g.windK();
     ok('v0.8.25: 陸海比 — the sea share of 青丘 (as first generated) cuts 大風 by up to 14%', kW >= 0.86 && kW < 1, kW);
@@ -3171,7 +3171,7 @@ const result = await page.evaluate(async () => {
     Object.assign(wd, { x: p.x + 1, y: p.y, rx: p.x + 1, ry: p.y, moveT: 99, diveCD: 99, whirlCD: 99, galeCD: 99, sandCD: 99 });
     ok('v0.8.25: up in the sky it cannot be struck by hand nor by the 3-cell god weapons, even right overhead', !E.at(p.x + 1, p.y) && E.rectDist(wd, p.x, p.y) === Infinity && !E.beastAt(p.x + 1, p.y));
     p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; wd.x = wd.rx = p.x + 6; p.atkT = 0; const w0 = wd.hp; g.pressGather();
-    ok('v0.8.25: 青冥落羽 hits it in the sky in full and ties it down (繳) — then it can be struck by hand', Math.abs(w0 - wd.hp - full) < 0.01 && wd.state === 'tied' && E.at(wd.x, wd.y) === wd, [w0 - wd.hp, wd.state]);
+    ok('v0.8.25: 青冥落羽 hits it in the sky in full and ties it down (繳) — then it can be struck by hand (v0.9.33: 大風 hide and ward 30% each, 0.7)', Math.abs(w0 - wd.hp - U.r4(full * 0.7)) < 0.01 && wd.state === 'tied' && E.at(wd.x, wd.y) === wd, [w0 - wd.hp, wd.state]);
     wd.state = 'perch'; wd.claws = 0; wd.x = wd.rx = p.x + 1; p.hp = p.hpMax; p.fearT = 0; p.chokeT = 0;
     g.windClaw(wd); const c1 = p.chokeT, f1 = p.fearT; g.windClaw(wd); const f2 = p.fearT; g.windClaw(wd); const f3 = p.fearT;
     ok('v0.8.25: 入木三分 — each claw chokes you (窒, 4 breaths); the second adds 懼 1.5, the third deep 懼 3', c1 === 4 && !f1 && f2 === 1.5 && f3 === 3 && wd.claws === 3, [c1, f1, f2, f3]);
@@ -4149,6 +4149,33 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.33 神兵雙傷 ============
+  { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepCour = p.cour, keepList = g.ents.list.slice(), touched = new Map(), E = g.ents;
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 3; x++) put(x, y, '土');
+    const D = G.DEFENSE, tab = D['狼'][0] === 0.1 && D['豹'][0] === 0.1 && D['虎'][0] === 0.15 && D['豬'][0] === 0.2 && D['牛'][0] === 0.25 && D['龜'][0] === 0.5 && !D['鹿'] && !D['蛇'] && !D['蛛'] && !D['蟾'] && !D['鷹']
+      && ['狼', '豹', '虎', '豬', '牛', '龜'].every(t => D[t][1] === 0) && D['蜃'] + '' === '0.4,0' && D['齒'] + '' === '0.2,0' && D['雕'] + '' === '0.2,0.1' && D['畢'] + '' === '0.2,0.3' && D['豨'] + '' === '0.5,0.1' && D['修蛇'] + '' === '0.4,0.2' && D['大風'] + '' === '0.3,0.3' && !D['共工'];
+    ok('v0.9.33: the defence table — ordinary beasts have only a physical hide (none for the small soft ones; wolf and leopard 10%, tiger 15%, boar 20%, bison 25%, the turtle’s shell 50%); minor and great bosses have hide and ward; 共工 is not in it (its forms decide)', tab, D);
+    const give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; };
+    const add = (t, x, y, o) => E.add(t, x, y, Object.assign({ moveT: 99, calm: 9, turnT: 99 }, o || {}));
+    p.cour = g.levelAt(31); const raw = U.r4(g.godDmg('九閽鳴雷') * g.dmgMult());
+    E.list = []; give('九閽鳴雷'); const hog = add('豨', ox + 1, oy), hh = hog.hp; g.msgText = ''; g.hammerStrike([hog]); const hamCd = p.atkT, dHog = U.r4(hh - hog.hp);
+    const msgOk = /物 75、法 50/.test(g.msgText);
+    give('燭龍焚溟'); const tt0 = add('蜃', ox + 2, oy), s0 = tt0.hp; g.fireStrike([tt0]); const fireCd = p.atkT, dShen = U.r4(s0 - tt0.hp);
+    give('青冥落羽'); E.list = []; const hp1 = add('雕', ox + 5, oy, { mode: 'circle', diveT: 99, cryT: 99 }), h1 = hp1.hp; g.bowShot(hp1); const bowCd = p.atkT, dHarpy = U.r4(h1 - hp1.hp);
+    ok('v0.9.33: all three god weapons recover in one breath (was one and a half)', hamCd === 1 && fireCd === 1 && bowCd === 1, { hamCd, fireCd, bowCd });
+    ok('v0.9.33: a god weapon’s blow splits physical and magic — 九閽鳴雷 72/48 on 封豨 (50% hide, 10% ward) lands 0.66 of it; 燭龍焚溟 36/84 on a 蜃 (40% hide) 0.88; 青冥落羽 60/60 on a 蠱雕 (20%, 10%) 0.85; the message names both parts',
+      Math.abs(dHog - U.r4(raw * 0.66)) < 1e-6 && Math.abs(dShen - U.r4(raw * 0.88)) < 1e-6 && Math.abs(dHarpy - U.r4(raw * 0.85)) < 1e-6 && msgOk, { raw, dHog, dShen, dHarpy, msg: g.msgText });
+    E.list = []; give('九閽鳴雷'); const tf = add('齒', ox + 1, oy, { fx: -1, fy: 0 }), tf0 = tf.hp; g.hammerStrike([tf]); const front = U.r4(tf0 - tf.hp);
+    give('九閽鳴雷'); tf.fx = 0; tf.fy = 1; const ts0 = tf.hp; g.hammerStrike([tf]); const side = U.r4(ts0 - tf.hp);
+    ok('v0.9.33: the 鑿齒’s shield stops only the physical part — 九閽鳴雷 from the front lands 0.448 of it (the magic goes through), from the side 0.88', Math.abs(front - U.r4(raw * 0.448)) < 1e-6 && Math.abs(side - U.r4(raw * 0.88)) < 1e-6, { front, side, raw });
+    const m = g.dmgMult(); E.list = []; give('石刀'); const b1 = add('牛', ox + 1, oy, { angry: true }), b0 = b1.hp; g.pressGather(); const knife = U.r4(b0 - b1.hp);
+    E.list = []; give('石斧'); const b2 = add('牛', ox + 1, oy, { angry: true }), b20 = b2.hp; g.pressGather(); const axe = U.r4(b20 - b2.hp);
+    ok('v0.9.33: ordinary weapons do only physical damage, cut by the hide (a 刀 on a bison: 30 × 0.75); the 斧 cleaves armour — only half the hide counts (22.5 × 0.875)', Math.abs(knife - U.r4(30 * m * 0.75)) < 1e-6 && Math.abs(axe - U.r4(22.5 * m * 0.875)) < 1e-6, { knife, axe });
+    const cx = g.codexDef({ id: '封豨' }), cg = g.codexDef({ id: '共工' }), ct = g.codexDef({ id: '鑿齒' });
+    ok('v0.9.33: 共工 takes no hide or ward (its forms decide, as before); the 魔物誌 cards name each boss’s hide and ward', g.physK({ type: '共工' }, '刀') === 1 && /物盾 50%、法抗 10%/.test(cx) && /照形態/.test(cg) && /物盾 20%、法抗 無/.test(ct) && /法傷穿得過/.test(ct), { cx, cg, ct });
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+    p.tools = keepTools; p.tool = keepTool; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.cour = keepCour; p.atkT = 0; E.list = keepList; }
   // ============ v0.9.31 戈收回慢、南冥落腳避開青丘 ============
   { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepList = g.ents.list.slice(), touched = new Map();
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
@@ -4160,7 +4187,7 @@ const result = await page.evaluate(async () => {
     g.ents.list = []; give('石劍'); add('豬', ox + 1, oy); g.pressGather(); const jianCd = p.atkT;
     g.ents.list = []; give('石斧'); add('豬', ox + 1, oy); g.pressGather(); const fuCd = p.atkT;
     const txt = /0\.6 息/.test(G.ITEMS['石戈'].flavor) && /0\.6 息/.test(G.ITEMS['鋼戈'].flavor) && /0\.6 息/.test(G.ITEMS['鎢鋼戈'].flavor);
-    ok('v0.9.31: the 戈 recovers slower — 0.6 breaths after a thrust (刀 and 劍 0.45, 斧 0.675); damage per hit unchanged; the item texts say so', geHit && Math.abs(geCd - 0.6) < 1e-9 && Math.abs(daoCd - 0.45) < 1e-9 && Math.abs(jianCd - 0.45) < 1e-9 && Math.abs(fuCd - 0.675) < 1e-9 && (ph - pig.hp) === U.r4(30 * g.dmgMult()) && txt, { geCd, daoCd, jianCd, fuCd, hit: ph - pig.hp, txt });
+    ok('v0.9.31: the 戈 recovers slower — 0.6 breaths after a thrust (刀 and 劍 0.45, 斧 0.675); damage per hit unchanged (a boar’s 20% hide aside, v0.9.33); the item texts say so', geHit && Math.abs(geCd - 0.6) < 1e-9 && Math.abs(daoCd - 0.45) < 1e-9 && Math.abs(jianCd - 0.45) < 1e-9 && Math.abs(fuCd - 0.675) < 1e-9 && (ph - pig.hp) === U.r4(30 * g.dmgMult() * 0.8) && txt, { geCd, daoCd, jianCd, fuCd, hit: ph - pig.hp, txt });
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
     p.tools = keepTools; p.tool = keepTool; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.atkT = 0; g.ents.list = keepList; }
   { const keepX = p.x, keepY = p.y, keepSail = p.sailing, keepSwim = p.swimming, keepShip = p.ship, keepHold = p.hold, keepK = p.kun, keepFeats = (p.feats || []).slice(), keepRg = p.regions, keepBoss = p.bosses, R = G.WORLD_R;
@@ -4225,8 +4252,8 @@ const result = await page.evaluate(async () => {
     const ox = p.x, oy = p.y; for (let y = oy - 4; y <= oy + 4; y++) for (let x = ox - 4; x <= ox + 4; x++) put(x, y, '土');
     const give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; p.x = p.rx = ox; p.y = p.ry = oy; };
     const add = (t, x, y) => g.ents.add(t, x, y, { moveT: 99, calm: 9 }), m = g.dmgMult();
-    g.ents.list = []; give('石戈'); const d1 = add('狼', ox + 2, oy - 2), h1 = d1.hp; const diag = g.geClick(d1) && p.fx === 1 && p.fy === -1 && (h1 - d1.hp) === 30 * m;
-    g.ents.list = []; give('石戈'); const d3 = add('狼', ox - 3, oy), h3 = d3.hp; const tip = g.geClick(d3) && p.fx === -1 && p.fy === 0 && Math.abs((h3 - d3.hp) - 15 * m) < 1e-9;
+    g.ents.list = []; give('石戈'); const d1 = add('狼', ox + 2, oy - 2), h1 = d1.hp; const diag = g.geClick(d1) && p.fx === 1 && p.fy === -1 && (h1 - d1.hp) === U.r4(30 * m * 0.9);   // v0.9.33：狼一成物盾
+    g.ents.list = []; give('石戈'); const d3 = add('狼', ox - 3, oy), h3 = d3.hp; const tip = g.geClick(d3) && p.fx === -1 && p.fy === 0 && Math.abs((h3 - d3.hp) - 15 * m * 0.9) < 1e-9;
     g.ents.list = []; give('石戈'); const off = add('狼', ox + 2, oy + 1), ho = off.hp; const offLine = !g.geClick(off) && off.hp === ho && p.fx === 1 && p.fy === 0;
     g.ents.list = []; give('石戈'); add('鹿', ox, oy + 1); const behind = add('狼', ox, oy + 2), hb = behind.hp; const blocked = !g.geClick(behind) && behind.hp === hb;
     g.ents.list = []; give('石戈'); put(ox, oy - 1, '磚'); const walled = add('狼', ox, oy - 2), hw = walled.hp; const wall = !g.geClick(walled) && walled.hp === hw; put(ox, oy - 1, '土');
@@ -4236,7 +4263,7 @@ const result = await page.evaluate(async () => {
     g.ents.list = []; give('石戈'); const ck = add('豬', ox + 3, oy), hc = ck.hp; await sleep(80);   // 用野豬：白天的狼等這一下會被收走
     { const r = g.renderer, T = r.tile, cx = (ck.rx + 0.5 - r.camX) * T + r.w / 2, cy = (ck.ry + 0.5 - r.camY) * T + r.h / 2, cv = document.getElementById('world'), bb = cv.getBoundingClientRect();
       cv.dispatchEvent(new MouseEvent('mousedown', { clientX: bb.left + cx, clientY: bb.top + cy, bubbles: true, button: 0 })); }
-    ok('v0.9.28: …and a real click on the canvas does it too, instead of walking over (no path is set)', Math.abs((hc - ck.hp) - 15 * m) < 1e-9 && !g.path && !g.follow, { hit: hc - ck.hp, path: !!g.path, follow: !!g.follow });
+    ok('v0.9.28: …and a real click on the canvas does it too, instead of walking over (no path is set)', Math.abs((hc - ck.hp) - 15 * m * 0.8) < 1e-9 && !g.path && !g.follow, { hit: hc - ck.hp, path: !!g.path, follow: !!g.follow });
     // v0.9.29 自查：神獸不搆；按 E 不搆鹿（點的才搆）；門擋得住；剛惹惱的才算順手砍得到
     const divine = !g.geAim({ type: '玄武', hp: 9999 }, true) && !g.geAim({ type: '白虎', hp: 9999 }) && !g.sideOk({ type: '青龍', hp: 9999 });
     g.ents.list = []; give('石戈'); const dr = add('鹿', ox + 2, oy), hd = dr.hp; const eSkip = !g.geTarget(); const clickDeer = g.geClick(dr) && dr.hp < hd;
@@ -4257,23 +4284,23 @@ const result = await page.evaluate(async () => {
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
     const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 4; x++) put(x, y, '土');
     const give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; };
-    const add = (t, x, y) => g.ents.add(t, x, y, { moveT: 99, calm: 9 }), m = g.dmgMult();
+    const add = (t, x, y) => g.ents.add(t, x, y, { moveT: 99, calm: 9 }), m = g.dmgMult(), W = 0.9;   // v0.9.33：狼有一成物盾（W），斧破甲只吃一半
     g.ents.list = []; give('石刀'); const a = add('狼', ox + 1, oy), b = add('狼', ox + 1, oy - 1), c = add('狼', ox + 1, oy + 1), far = add('狼', ox + 2, oy), h0 = a.hp; g.msgText = ''; g.pressGather();
-    const knife = [h0 - a.hp, h0 - b.hp, h0 - c.hp, h0 - far.hp], swept = knife[0] === 30 * m && knife[1] === 30 * m && knife[2] === 30 * m && knife[3] === 0 && /橫掃，也砍中了/.test(g.msgText);
+    const knife = [h0 - a.hp, h0 - b.hp, h0 - c.hp, h0 - far.hp], swept = knife[0] === U.r4(30 * m * W) && knife[1] === U.r4(30 * m * W) && knife[2] === U.r4(30 * m * W) && knife[3] === 0 && /橫掃，也砍中了/.test(g.msgText);
     g.ents.list = []; give('石刀'); add('狼', ox + 1, oy); const bi = add('牛', ox + 1, oy - 1), bh = bi.hp; g.pressGather(); const spared = bi.hp === bh && !bi.angry;
     ok('v0.9.27: a 刀 sweeps the three tiles in front (straight and both diagonals) — each wolf takes one full hit, the one two tiles away none; a calm bison on the side is not hit', swept && spared, { knife, spared, msg: g.msgText });
-    g.ents.list = []; give('石劍'); const s1 = add('狼', ox + 1, oy), s2 = add('狼', ox + 2, oy), sh = s1.hp; g.pressGather(); const sword = (sh - s1.hp) === 40 * m && (sh - s2.hp) === 40 * m;
-    g.ents.list = []; give('石斧'); const x1 = add('狼', ox + 1, oy), xh = x1.hp; g.pressGather(); const axe = Math.abs((xh - x1.hp) - 15 * 1.5 * m) < 1e-9 && Math.abs(p.atkT - 0.45 * 1.5) < 1e-9;
+    g.ents.list = []; give('石劍'); const s1 = add('狼', ox + 1, oy), s2 = add('狼', ox + 2, oy), sh = s1.hp; g.pressGather(); const sword = (sh - s1.hp) === U.r4(40 * m * W) && (sh - s2.hp) === U.r4(40 * m * W);
+    g.ents.list = []; give('石斧'); const x1 = add('狼', ox + 1, oy), xh = x1.hp; g.pressGather(); const axe = Math.abs((xh - x1.hp) - 15 * 1.5 * m * 0.95) < 1e-9 && Math.abs(p.atkT - 0.45 * 1.5) < 1e-9;
     ok('v0.9.27: a 劍 thrusts through the one in front to the tile behind (both take a full hit); an 斧 hits half again as hard but swings half again as slow (same damage per breath)', sword && axe, { sword, axe, atkT: p.atkT });
     g.ents.list = []; give('石戈'); const q1 = add('狼', ox + 1, oy), q2 = add('狼', ox + 2, oy), q3 = add('狼', ox + 3, oy), qh = q1.hp; g.msgText = ''; g.pressGather();
-    const thrust = (qh - q1.hp) === 30 * m && (qh - q2.hp) === 30 * m && Math.abs((qh - q3.hp) - 15 * m) < 1e-9 && /這一戈刺過去/.test(g.msgText) && /戈尖，減半/.test(g.msgText), thrustMsg = g.msgText;
-    g.ents.list = []; give('石戈'); const g1 = add('狼', ox + 2, oy), gh = g1.hp; g.msgText = ''; g.pressGather(); const reach = (gh - g1.hp) === 30 * m && /搆到兩格外/.test(g.msgText);
-    g.ents.list = []; give('石戈'); const t1 = add('狼', ox + 3, oy), th = t1.hp; g.msgText = ''; g.pressGather(); const tip = Math.abs((th - t1.hp) - 15 * m) < 1e-9 && /戈尖搆到三格外/.test(g.msgText) && /只吃一半/.test(g.msgText);
+    const thrust = (qh - q1.hp) === U.r4(30 * m * W) && (qh - q2.hp) === U.r4(30 * m * W) && Math.abs((qh - q3.hp) - 15 * m * W) < 1e-9 && /這一戈刺過去/.test(g.msgText) && /戈尖，減半/.test(g.msgText), thrustMsg = g.msgText;
+    g.ents.list = []; give('石戈'); const g1 = add('狼', ox + 2, oy), gh = g1.hp; g.msgText = ''; g.pressGather(); const reach = (gh - g1.hp) === U.r4(30 * m * W) && /搆到兩格外/.test(g.msgText);
+    g.ents.list = []; give('石戈'); const t1 = add('狼', ox + 3, oy), th = t1.hp; g.msgText = ''; g.pressGather(); const tip = Math.abs((th - t1.hp) - 15 * m * W) < 1e-9 && /戈尖搆到三格外/.test(g.msgText) && /只吃一半/.test(g.msgText);
     g.ents.list = []; give('石戈'); put(ox + 1, oy, '磚'); const g2 = add('狼', ox + 2, oy), gh2 = g2.hp; g.pressGather(); const wall = g2.hp === gh2; put(ox + 1, oy, '土');
-    g.ents.list = []; give('石戈'); put(ox + 2, oy, '磚'); const w1 = add('狼', ox + 1, oy), w3 = add('狼', ox + 3, oy), wh = w3.hp; g.pressGather(); const wall2 = (wh - w1.hp) === 30 * m && w3.hp === wh; put(ox + 2, oy, '土');
+    g.ents.list = []; give('石戈'); put(ox + 2, oy, '磚'); const w1 = add('狼', ox + 1, oy), w3 = add('狼', ox + 3, oy), wh = w3.hp; g.pressGather(); const wall2 = (wh - w1.hp) === U.r4(30 * m * W) && w3.hp === wh; put(ox + 2, oy, '土');
     const recs = ['grind', 'forge', 'forgew'].every(id => G.RECIPES.find(r => r.id === id).choose.some(n => G.ITEMS[n] && G.ITEMS[n].tool === '戈')) && G.ITEMS['鎢鋼戈'].tung && g.toolGroup('石戈') === 'weapon' && g.meltYield('鋼戈').out === '鐵';
     ok('v0.9.27: the new 戈 (stone, steel, tungsten — as heavy as the 刀) thrusts three tiles in a line: the first two take a full hit, the third (the tip) half; with the front empty it reaches two or three tiles ahead; a wall stops it there; it is a weapon, forged and repaired like the others', thrust && reach && tip && wall && wall2 && recs, { thrust, reach, tip, wall, wall2, recs, thrustMsg, msg: g.msgText });
-    g.ents.list = []; give('石刀'); const hog = add('豨', ox + 1, oy - 1), hh = hog.hp; g.pressGather(); const once = (hh - hog.hp) === 30 * m;
+    g.ents.list = []; give('石刀'); const hog = add('豨', ox + 1, oy - 1), hh = hog.hp; g.pressGather(); const once = (hh - hog.hp) === U.r4(30 * m * 0.5);   // v0.9.33：封豨物盾五成
     ok('v0.9.27: a big boss (封豨, two by two) under a 刀 sweep that covers two of its tiles still takes one hit — boss balance unchanged', once, { hit: hh - hog.hp, m });
     g.ents.list = keepList; p.tools = keepTools; p.tool = keepTool; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.atkT = 0;
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++; }
