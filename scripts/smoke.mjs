@@ -4165,6 +4165,19 @@ const result = await page.evaluate(async () => {
     { const r = g.renderer, T = r.tile, cx = (ck.rx + 0.5 - r.camX) * T + r.w / 2, cy = (ck.ry + 0.5 - r.camY) * T + r.h / 2, cv = document.getElementById('world'), bb = cv.getBoundingClientRect();
       cv.dispatchEvent(new MouseEvent('mousedown', { clientX: bb.left + cx, clientY: bb.top + cy, bubbles: true, button: 0 })); }
     ok('v0.9.28: …and a real click on the canvas does it too, instead of walking over (no path is set)', Math.abs((hc - ck.hp) - 15 * m) < 1e-9 && !g.path && !g.follow, { hit: hc - ck.hp, path: !!g.path, follow: !!g.follow });
+    // v0.9.29 自查：神獸不搆；按 E 不搆鹿（點的才搆）；門擋得住；剛惹惱的才算順手砍得到
+    const divine = !g.geAim({ type: '玄武', hp: 9999 }, true) && !g.geAim({ type: '白虎', hp: 9999 }) && !g.sideOk({ type: '青龍', hp: 9999 });
+    g.ents.list = []; give('石戈'); const dr = add('鹿', ox + 2, oy), hd = dr.hp; const eSkip = !g.geTarget(); const clickDeer = g.geClick(dr) && dr.hp < hd;
+    g.ents.list = []; give('石戈'); put(ox + 1, oy, '門'); const dw = add('豬', ox + 2, oy), hdw = dw.hp; const door = !g.geTarget() && !g.geClick(dw) && dw.hp === hdw; put(ox + 1, oy, '土');
+    const oldAngry = !g.sideOk({ type: '鹿', angry: true, angryAt: w.time - 60, hp: 30 }) && g.sideOk({ type: '鹿', angry: true, angryAt: w.time - 1, hp: 30 });
+    ok('v0.9.29 self-check: the 戈 never reaches the four divine beasts; E does not reach a deer (a click does); a door in between stops it; a long-ago hit no longer makes a deer side-hittable', divine && eSkip && clickDeer && door && oldAngry, { divine, eSkip, clickDeer, door, oldAngry });
+    // 匾：每天頭一回進門的 +1 記在人身上、存檔；騎鵬：還沒答就讀檔會再問一次
+    { const keepKun = p.kun, keepPd = p.plaqueDay; p.plaqueDay = { '1,2': g.day() }; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+      const pdSaved = sv.player.plaqueDay && sv.player.plaqueDay['1,2'] === g.day();
+      p.kun = { st: 'peng', day: g.day(), rise: 1, ask: 1 }; g.pengReasked = false; g.talking = null; g.kunAcc = 0; g.kunTick(1.1); const asked = !!g.talking && /乘鵬南去/.test(document.getElementById('talk').textContent);
+      if (g.talking) g.talkPick(1); g.kunAcc = 0; g.kunTick(1.1); const once = !g.talking;
+      p.kun = keepKun; p.plaqueDay = keepPd; g.pengReasked = false;
+      ok('v0.9.29 self-check: the plaque\'s once-a-day +1 is saved; an unanswered 鵬 offer is asked again (once) after a reload', pdSaved && asked && once, { pdSaved, asked, once }); }
     g.stopWalk(); g.ents.list = keepList; p.tools = keepTools; p.tool = keepTool; p.x = p.rx = keepX; p.y = p.ry = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.atkT = 0;
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++; }
   // ============ v0.9.27 兵器有形 ============
