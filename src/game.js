@@ -9,7 +9,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.31';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.32';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
@@ -76,6 +76,8 @@
   const FLIGHT_T = 16, FLIGHT_SEEN = 14, PENG_SOUTH = 0.08, PENG_SEEK = 120, PENG_SEEK_LAND = 200;
   // v0.9.31 使用者定（南冥落腳的乙＋丁）：目標的 x 離青丘（大風的地界，就在南冥正中）的中心不到 PENG_AVOID 格就推到 ±PENG_AVOID；落腳處一定在南冥（y > 0.7R）；落地說一聲青丘在哪個方向
   const PENG_AVOID = 170;
+  // v0.9.32 使用者定（丙）：還沒斃的大魔王，戰場外再留 PENG_MARGIN 格不落腳（帶船時最近的水常是青丘外圍那圈海）
+  const PENG_MARGIN = 30;
   const KUN_NORTH = 0.7, KUN_P = 0.08, KUN_DRY = 2, KUN_GROW = 240, KUN_SEE_GAP = 25, KUN_SEE_P = 0.35, KUN_SIZE = [2, 5, 12, 40], KUN_FISH = { n: '鯤', reels: 1 };   // 北冥：紙的北邊七成以外；深海上鉤一成不到是鯤；離水兩日乾；放回去二百四十日後的六月化鵬；看見影子的間隔、機會、影子幾格   // 窯與陶（v0.9.21）：淡水邊鋤出埴的機會、沼裡鋤的機會；甕十二格
   const HAIL_GAP = 2, HAIL_HURT = 2;   // 冰雹（v0.9.19）：屋外每兩息挨一下
   const IDLE_KEYS = [['ghost', '魄不再越來越快'], ['purse', '荷包不過期'], ['death', '死了不減膽氣']];   // 閒遊（v0.9.19）
@@ -2685,7 +2687,9 @@
       const p = this.player, w = this.world, R = G.WORLD_R, seed = this.seed;
       const qq = G.zones(seed).find(z => z.id === '大風'); let tx = Math.round(U.clamp(p.x, -0.6 * R, 0.6 * R)); const ty = Math.round((KUN_NORTH + PENG_SOUTH) * R);
       if (qq && Math.abs(tx - qq.x) < PENG_AVOID) tx = Math.round(qq.x + (tx >= qq.x ? 1 : -1) * PENG_AVOID);   // 乙：避開青丘那一帶
-      const zoned = (x, y) => !!G.zoneAt(x, y, seed) || this.inBossLand(x, y) || !this.southSea(x, y);   // 丁：一定落在南冥
+      const live = Object.keys(BOSSES).filter(id => !(p.bosses || {})[id]).map(id => [this.bossZone(id), BOSSES[id].r + PENG_MARGIN]).filter(a => a[0]);
+      const nearBoss = (x, y) => live.some(([z, r]) => Math.hypot(x - z.x, y - z.y) <= r);   // 丙：還沒斃的大魔王戰場外再留三十格
+      const zoned = (x, y) => !!G.zoneAt(x, y, seed) || nearBoss(x, y) || !this.southSea(x, y);   // 丁：一定落在南冥
       const deck = p.sailing && p.ship, st = !deck && p.swimming ? (p.hold || [])[0] : null, kind = deck ? p.ship.kind : st ? st.n : null;
       if (kind) {
         const fit = (x, y) => zoned(x, y) ? null : ['h', 'v'].find(d => w.shipFits(kind, x, y, (a, b) => this.shipWater(a, b), d));
