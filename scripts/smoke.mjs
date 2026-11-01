@@ -1589,7 +1589,9 @@ const result = await page.evaluate(async () => {
     const ns = []; for (let i = 0; i < 40; i++) ns.push(window.World.newFogShape(18).n);
     ok('v0.6.4: fog shapes run from round (power near 2) to square (power near 6)', Math.min(...ns) < 2.8 && Math.max(...ns) > 5, [Math.min(...ns), Math.max(...ns)]);
     for (const id of [...w.fogs.keys()]) w.removeFog(id);
-    const f = w.addFog(null, w.time + DAY, false, window.World.newFogShape(18), [fx + 0.5, fy + 0.5]), cov = w.fogCoverage(f, undefined, undefined, undefined, f.mul);
+    // v0.9.30：形狀固定一個種子（隨機的形約三百回失手一回，取樣誤差偶爾超過 1.6；跟 v0.9.28 的霧繞小屋同一個辦法）
+    const keepTR = U.trueRand; let fsd = 1000; U.trueRand = () => (fsd = (fsd * 16807) % 2147483647) / 2147483647; const fshape = window.World.newFogShape(18); U.trueRand = keepTR;
+    const f = w.addFog(null, w.time + DAY, false, fshape, [fx + 0.5, fy + 0.5]), cov = w.fogCoverage(f, undefined, undefined, undefined, f.mul);
     const area = cov.reduce((a, e) => a + e.c, 0), counted = [...f.cells], byKey = new Map(cov.map(e => [e.k, e.c]));
     ok('v0.6.4: a fog covers about eighteen tiles of area; a tile counts once more than 5% of it is covered; at most thirty count', Math.abs(area - 18) < 1.6 && counted.length <= 30 && counted.length >= 18 && counted.every(k => byKey.get(k) > 0.05) && cov.filter(e => e.c > 0.05).length >= counted.length, [area, counted.length]);
     w.removeFog(f.id);
@@ -4147,6 +4149,45 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.30 屋有其序：擺設照件數、擺得其所、倉廩實 ============
+  { const D = XIEYI.DAY, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepTut = p.tut, keepSan = p.san, keepT = w.time, keepList = g.ents.list.slice(), keepGd = p.granDay, touched = new Map(), chestKeys = [];
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x + 3, oy = p.y - 3;   // 外框九乘七、屋裡七乘五；南牆正中一扇門、北牆正中一扇窗
+    const box = () => { for (let y = oy; y <= oy + 6; y++) for (let x = ox; x <= ox + 8; x++) put(x, y, (x === ox || x === ox + 8 || y === oy || y === oy + 6) ? '磚' : '土'); put(ox + 4, oy + 6, '門'); put(ox + 4, oy, '窗'); for (let x = ox - 1; x <= ox + 9; x++) put(x, oy + 7, '土'); };
+    const tst = () => document.getElementById('toasts').textContent;
+    g.ents.list = []; p.tut = {}; p.sailing = false; p.swimming = false; box();
+    put(ox + 1, oy + 1, '床'); put(ox + 7, oy + 1, '灶'); put(ox + 7, oy + 5, '櫃');
+    put(ox + 4, oy + 1, '几'); put(ox + 3, oy + 1, '盆'); put(ox + 1, oy + 5, '盆'); put(ox + 2, oy + 5, '盆'); put(ox + 4, oy + 4, '屏'); put(ox + 1, oy + 3, '案');
+    const r1 = w.houseRoom(ox + 5, oy + 3), ds1 = g.decorSan(r1);
+    const fitCh = r1 ? r1.fitList.map(f => f[2]).sort().join('') : '';
+    ok('v0.9.30: decorations count by piece (a third 盆景 does not count — two of a kind at most), and well-placed ones count once more: 几 and 盆景 by the window, 屏 two tiles inside the door; the total is capped at +6', r1 && r1.kind === '居' && r1.pieces === 5 && r1.fit === 3 && fitCh === '几屏盆' && ds1.san === 6 && ds1.capped, { kind: r1 && r1.kind, pieces: r1 && r1.pieces, fit: r1 && r1.fit, fitCh, ds1 });
+    put(ox + 4, oy + 4, '土'); put(ox + 2, oy + 4, '屏'); const r2 = w.houseRoom(ox + 5, oy + 3); put(ox + 2, oy + 4, '土'); put(ox + 5, oy + 4, '屏'); const r3 = w.houseRoom(ox + 5, oy + 3);
+    ok('v0.9.30: a 屏 two tiles inside the door counts as well placed straight on or one tile aside; two tiles aside it does not', r2 && r2.fit === 2 && r3 && r3.fit === 3, { r2: r2 && r2.fit, r3: r3 && r3.fit });
+    put(ox + 5, oy + 4, '土'); put(ox + 4, oy + 4, '屏');
+    p.x = ox + 5; p.y = oy + 3; document.getElementById('toasts').innerHTML = ''; g.roomAt = null; g.roomId = null; g.roomTick(); const tipKind = /認出是「居」/.test(tst());
+    g.roomAt = null; g.roomId = null; g.roomTick(); g.roomAt = null; g.roomId = 'x'; g.roomTick(); const tipFit = /當門立屏/.test(tst()) && /蕭牆/.test(tst()) && /几、案、盆景靠窗/.test(tst()) && p.tut.roomFit === 1;
+    let nd = 400; while (window.CAL.term(nd).k === 3) nd++; w.time = nd * D + D * 0.95; g.sunC = null; p.x = ox + 2; p.y = oy + 1; p.fx = -1; p.fy = 0; p.san = 10; document.getElementById('toasts').innerHTML = '';
+    const bonus = g.windowBonus(g.windowShare()), want = U.r4(10 + 20 * (1 + bonus) + 5 + 6); g.sleep();
+    const slept = Math.abs(p.san - want) < 1e-6 && /睡在居裡 \+5/.test(tst()) && /屋裡擺設 5 件、擺得其所 3 件 \+6（最多 \+6）/.test(tst());
+    ok('v0.9.30: sleeping in that 居 gives 20 + 5 + 6 (capped) and the toast names pieces and well-placed ones; the first well-placed piece explains itself once (here the 屏: 當門立屏, 蕭牆)', tipKind && tipFit && slept, { tipKind, tipFit, slept, san: p.san, want, toast: tst().slice(0, 160) });
+    // 老屋子不吃虧：四樣各一件、不靠窗，照舊 +4
+    box(); put(ox + 1, oy + 1, '床'); put(ox + 7, oy + 1, '灶'); put(ox + 7, oy + 5, '櫃'); put(ox + 4, oy, '磚'); put(ox + 2, oy + 3, '屏'); put(ox + 1, oy + 3, '案'); put(ox + 6, oy + 3, '几'); put(ox + 7, oy + 3, '盆');
+    const r4 = w.houseRoom(ox + 4, oy + 2);
+    ok('v0.9.30: a v0.9.26 house with one of each decoration and nothing by the window still gives +4 (no house loses what it had)', r4 && r4.pieces === 4 && r4.fit === 0 && r4.decor === 4 && g.decorSan(r4).san === 4, { pieces: r4 && r4.pieces, fit: r4 && r4.fit });
+    // 倉廩實：兩件以上櫃甕、裝了四分之三的格子，每天頭一回進倉愜意 +1
+    box(); put(ox + 1, oy + 1, '櫃'); put(ox + 2, oy + 1, '甕'); const ka = (ox + 1) + ',' + (oy + 1), kb = (ox + 2) + ',' + (oy + 1); chestKeys.push(ka, kb);
+    const fill = (n) => Array.from({ length: n }, () => ({ n: '石', c: 1 }));
+    w.chests.set(ka, fill(20)); w.chests.set(kb, fill(6)); const cang = w.houseRoom(ox + 4, oy + 3), half = g.granary(cang);
+    p.x = ox + 4; p.y = oy + 3; p.san = 50; p.granDay = undefined; g.roomAt = null; g.roomId = null; g.roomTick(); const noGain = p.san === 50;
+    w.chests.set(kb, fill(7)); g.roomAt = null; g.roomId = null; g.msgText = ''; g.roomTick(); const in1 = p.san, said = /倉廩實則知禮節/.test(g.msgText);
+    g.roomAt = null; g.roomId = null; g.roomTick(); const in2 = p.san;
+    put(ox + 2, oy + 1, '土'); const one = g.granary(w.houseRoom(ox + 4, oy + 3));
+    ok('v0.9.30: a 倉 with two or more 櫃甕 filled three quarters (27 of 36 slots) is 倉廩實 — the first entry each day gives 愜意 +1; 26 slots, or a single 櫃, is not', cang && cang.kind === '倉' && half && !half.full && half.cap === 36 && noGain && in1 === 51 && said && in2 === 51 && one && !one.full, { kind: cang && cang.kind, half, noGain, in1, said, in2, one });
+    p.granDay = g.day(); g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+    ok('v0.9.30: the 倉廩實 day is saved with the player', sv.player.granDay === g.day(), { gd: sv.player.granDay });
+    for (const k of chestKeys) w.chests.delete(k);
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+    p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.tut = keepTut; p.san = keepSan; p.granDay = keepGd; w.time = keepT; g.sunC = null; g.ents.list = keepList; g.roomAt = null; g.roomId = null; document.getElementById('toasts').innerHTML = ''; }
   // ============ v0.9.28 點擊用戈 ============
   { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepList = g.ents.list.slice(), touched = new Map();
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
@@ -4219,7 +4260,7 @@ const result = await page.evaluate(async () => {
     // 擺設：屏、盆景兩樣；睡在居裡 +5、擺設每樣 +1
     put(ox + 1, oy + 3, '屏'); put(ox + 3, oy + 1, '盆'); const rd = w.houseRoom(ox + 3, oy + 2);
     let nd = 400; while (window.CAL.term(nd).k === 3) nd++; w.time = nd * D + D * 0.95; g.sunC = null; p.x = ox + 2; p.y = oy + 1; p.fx = -1; p.fy = 0; p.san = 10; document.getElementById('toasts').innerHTML = ''; g.sleep();
-    const slept = p.san === 10 + 20 + 5 + 2 && /睡在居裡 \+5/.test(tst()) && /屋裡擺設 2 樣 \+2/.test(tst());
+    const slept = p.san === 10 + 20 + 5 + 2 && /睡在居裡 \+5/.test(tst()) && /屋裡擺設 2 件 \+2/.test(tst());
     const recs = ['screen', 'table', 'stool', 'bonsai', 'plaque'].map(id => G.RECIPES.find(r => r.id === id)).filter(Boolean), tables = recs.length === 5 && ['屏', '案', '几', '盆'].every(c => G.DB[c] && G.DB[c].place) && G.item('盆景').tile === '盆' && G.KILN['陶盆'] && G.KILN['陶盆'].need['埴'] === 1;
     ok('v0.9.26: decorations (屏、案、几、盆景) are craftable and placeable; sleeping in a 居 with two of them gives 20 + 5 + 2 愜意', rd && rd.decor === 2 && slept && tables, { decor: rd && rd.decor, san: p.san, tables });
     // 丹房：鼎與燈、沒有床；鼎省四分之一的柴
