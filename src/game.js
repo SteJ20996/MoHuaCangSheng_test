@@ -9,7 +9,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.32';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.33';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
@@ -35,6 +35,10 @@
   // bossHp：小魔王、大魔王、共工與影子的命（v0.8.10 使用者定：簡單 ×1.12、一般 ×1.25、困難 ×1.45，四捨五入到百）；godDmg：神兵的傷害（×1.03／1.04／1.05）
   // bossT：大魔王的時限（v0.8.10 使用者定，單位息）：走出地界連續 away、或在外累積 sum 沒回來算認輸；一場從按「進去」起最多 cap（都是五日、八日、二十日）
   // 九閽鳴雷：卅一重方可造、可掄；三格內諸獸同受其傷；隨身則膽氣二日一減、下限廿五重
+  // 神兵雙傷（v0.9.33 使用者定）：三件神兵一下分物、法兩份（GOD_SPLIT 是物的那一份；海陸空的減半、一成照舊先乘），物傷照牠的物盾打折、法傷照牠的法抗打折（glyphs.js 的 DEFENSE）；
+  // 凡兵與彈弓只有物傷；斧破甲，只吃物盾的 AXE_PIERCE；共工照形態的兵器成數，不另算物盾法抗。神兵一下 GOD_CD 息（原本一息半）。名字是暫名，使用者還要改，改 DMG_NAME 就好
+  const GOD_CD = 1.0, GOD_SPLIT = { '九閽鳴雷': 0.6, '燭龍焚溟': 0.3, '青冥落羽': 0.5 }, AXE_PIERCE = 0.5;
+  const DMG_NAME = { phys: '物', magic: '法', hide: '物盾', ward: '法抗' };
   const HAMMER = '九閽鳴雷', HAMMER_LEVEL = 31, HAMMER_RANGE = 3, GODS = ['九閽鳴雷', '燭龍焚溟', '青冥落羽'];
   // 對空神兵（v0.8.25）：青冥落羽，面前 BOW_RANGE 格內一隻；天上的全傷，陸上海中的只有 BOW_GROUND（使用者說過弓箭會拿去打陸海、不平衡）；
   // 射中天上的，矰尾的絲纏住牠 BOW_TIE 息（繳），落在地上近得了身，同一隻 BOW_TIE_GAP 息內纏不了第二回。九閽鳴雷打天上的也減半（v0.8.25，使用者早先定的方向）
@@ -3382,7 +3386,7 @@
     }
     strike(o, cx, cy, base, tool) {   // 一隻挨一下（v0.9.27 從 attack 拆出來）：盾、修蛇頭尾、共工的兵器成數照牠自己算
       const p = this.player, part = o.type === '修蛇' ? this.ents.snakePart(o, cx, cy) || 'head' : null;   // 修蛇：打在頭還是尾（v0.8.16）
-      const shield = this.ents.shielded(o, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(o, part) : 1) * this.gongTake(o, tool || this.heldTool()));   // tool 是揮出去那一件（這一下把它打斷了，具欄已換成下一件；v0.9.29 自查）。鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
+      const tl = tool || this.heldTool(), shield = this.ents.shielded(o, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(o, part) : 1) * this.gongTake(o, tl) * this.physK(o, tl));   // v0.9.33：凡兵只有物傷，照牠的物盾打折（斧破甲）   // tool 是揮出去那一件（這一下把它打斷了，具欄已換成下一件；v0.9.29 自查）。鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
       if (o.type === '鷹') o.angryT = 12;
       o.hp -= dmg; o.angry = true; o.angryAt = this.world.time;
       this.fx.push({ type: 'float', x: o.x, y: o.y, text: '−' + this.shown('dmg', dmg, o), color: G.INK.red, t: 0, dur: 0.7 });
@@ -3421,8 +3425,8 @@
       if (p.atkT > 0 || this.afraid()) return;
       if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
       const sky = this.skyFolk(e), shield = this.ents.shielded(e, p.x, p.y), d = U.cheb(e.x, e.y, p.x, p.y);
-      const gong = e.type === '共工', dmg = U.r4(this.godDmg(BOW) * this.dmgMult() * (gong ? this.gongTake(e, '弋') : sky ? 1 : BOW_GROUND) * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1));   // 共工照模式：空全傷、本相要換成空一倍半、其餘三成（v0.9）
-      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); SFX.write();
+      const gong = e.type === '共工', raw = U.r4(this.godDmg(BOW) * this.dmgMult() * (gong ? this.gongTake(e, '弋') : sky ? 1 : BOW_GROUND)), dmg = U.r4((gong ? raw : this.godSplit(e, raw, BOW, shield)) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1));   // v0.9.33 雙傷：鑿齒的盾只擋物的那份   // 共工照模式：空全傷、本相要換成空一倍半、其餘三成（v0.9）
+      p.atkT = GOD_CD; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); SFX.write();
       e.hp -= dmg; e.angry = true; e.angryAt = this.world.time; if (e.type === '鷹') e.angryT = 12;
       this.fx.push({ type: 'shot', arrow: true, x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.1 + d * 0.02 });
       this.fx.push({ type: 'write', x: p.x + Math.sign(e.x - p.x), y: p.y + Math.sign(e.y - p.y), ch: '弋', color: G.INK.qing, t: 0, dur: 0.6 });   // v0.8.32：射出那一下寫「弋」，像燭龍焚溟寫「焚」；寫在朝牠的那一格，寫在腳下會跟「人」疊成一個像「犬」的字
@@ -3454,7 +3458,7 @@
         const dm = U.cheb(e.x, e.y, p.x, p.y); this.fx.push({ type: 'shot', x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.12 + dm * 0.03 });
         this.fx.push({ type: 'float', x: e.x, y: e.y, text: '躲', color: G.INK.black, t: 0, dur: 0.7 }); this.message('石子擦過去，雀一閃躲開了。'); SFX.write(); return;
       }
-      const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(SLING_DMG * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1) * this.gongTake(e, '弓')), d = U.cheb(e.x, e.y, p.x, p.y);
+      const shield = this.ents.shielded(e, p.x, p.y), dmg = U.r4(SLING_DMG * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1) * this.gongTake(e, '弓') * this.physK(e, '弓')), d = U.cheb(e.x, e.y, p.x, p.y);
       e.hp -= dmg; e.provoked = PROVOKE_TIME; e.angry = true; e.angryAt = this.world.time; e.calm = 0; if (e.type === '鷹') e.angryT = 12;
       this.fx.push({ type: 'shot', x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.12 + d * 0.03 });
       this.fx.push({ type: 'float', x: e.x, y: e.y, text: '−' + this.shown('dmg', dmg, e), color: G.INK.red, t: 0, dur: 0.7 }); SFX.write();
@@ -3477,12 +3481,12 @@
       if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
       if (!targets.length) { this.message('三格之內，並無走獸。'); return; }
       const full = U.r4(this.godDmg(HAMMER) * this.dmgMult()), half = U.r4(this.godDmg(HAMMER) * this.dmgMult() * 0.5);
-      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); this.renderer.shake = 0.8; SFX.tiger();
+      p.atkT = GOD_CD; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); this.renderer.shake = 0.8; SFX.tiger();
       const gong = targets.find(o => o.type === '共工'); if (gong) gong.noPullAt = U.r4(this.world.time + GONG_NOPULL);   // 打中共工一下，七息內拖不動你（v0.9）
       const gongNote = gong ? this.beastName(gong) + (this.gongTakeText(gong, '鎚') || '全傷') + (gong.mode === 'land' && !(gong.shiftT > 0) ? '，' + GONG_NOPULL + ' 息內拖不動你' : '') + '；' : '';
-      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '鎚')) : this.seaFolk(o) || this.skyFolk(o) ? half : full);   // v0.8.25：天上之物也減半（對空神兵做出來了）；共工照模式（v0.9）
+      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '鎚')) : this.godSplit(o, this.seaFolk(o) || this.skyFolk(o) ? half : full, HAMMER, this.ents.shielded(o, p.x, p.y)));   // v0.8.25：天上之物也減半（對空神兵做出來了）；共工照模式（v0.9）；v0.9.33 物法分傷
       this.fx.push({ type: 'thunder', x: p.x, y: p.y, r: HAMMER_RANGE, tg: targets.map(o => [o.x, o.y]), sd: Math.random() * 100, t: 0, dur: 1.2 });   // v0.8.31：雷字、擴散的雷紋、劈到獸身上的閃電
-      this.message('九閽鳴雷落地：' + gongNote + targets.length + ' 頭獸同受 ' + fmt(full) + ' 傷（海中天上之物減半，' + fmt(half) + '）' + (slain ? '，' + slain + ' 頭斃命' : '') + '。');
+      this.message('九閽鳴雷落地：' + gongNote + targets.length + ' 頭獸同受雷擊，' + this.splitText(HAMMER, full) + '（海中天上之物減半）' + (slain ? '，' + slain + ' 頭斃命' : '') + '。');
     }
     // 燭龍焚溟：三格內諸獸同受灼燒；海中之物全傷，陸上天上減半
     fireStrike(targets) {
@@ -3492,9 +3496,9 @@
       if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
       if (!targets.length) { this.message('三格之內，並無走獸。'); return; }
       const full = U.r4(this.godDmg(SEA_GOD) * this.dmgMult()), half = U.r4(this.godDmg(SEA_GOD) * this.dmgMult() * 0.5);
-      p.atkT = 1.5; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); this.renderer.shake = 0.6; SFX.tiger();
+      p.atkT = GOD_CD; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); this.renderer.shake = 0.6; SFX.tiger();
       const gong = targets.find(o => o.type === '共工'), gongNote = gong ? this.beastName(gong) + (this.gongTakeText(gong, '焚') || '全傷') + '；' : '';
-      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '焚')) : this.seaFolk(o) ? full : half);   // 共工照模式（v0.9）
+      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '焚')) : this.godSplit(o, this.seaFolk(o) ? full : half, SEA_GOD, this.ents.shielded(o, p.x, p.y)));   // 共工照模式（v0.9）；v0.9.33 物法分傷
       this.fx.push({ type: 'write', x: p.x, y: p.y, ch: '焚', color: G.INK.red, t: 0, dur: 0.6 });
       this.fx.push({ type: 'scorch', x: p.x, y: p.y, marks: this.scorchMarks(p.x, p.y), t: 0, dur: 2.6 });   // v0.8.31：入水的熔痕
       let selfNote = '';
@@ -3503,7 +3507,7 @@
         this.fx.push({ type: 'float', x: p.x, y: p.y + 1, text: '船 −' + selfShown, color: G.INK.red, t: 0, dur: 0.9 });
         if (p.ship.hp <= 0) { this.message('燭龍的火燒穿了自己的船！'); this.wreck(); return; }
       }
-      this.message('燭龍焚溟：' + gongNote + targets.length + ' 頭同受灼燒，海中之物 ' + fmt(full) + '、陸上天上 ' + fmt(half) + (slain ? '，' + slain + ' 頭斃命' : '') + selfNote + '。');
+      this.message('燭龍焚溟：' + gongNote + targets.length + ' 頭同受灼燒，' + this.splitText(SEA_GOD, full) + '（陸上天上減半）' + (slain ? '，' + slain + ' 頭斃命' : '') + selfNote + '。');
     }
     scorchMarks(cx, cy) {   // 燭龍焚溟的熔痕（v0.8.31）：從身邊往外燒出八道裂痕到三格外，每一折記下底下是不是水（水上的冒白汽）
       const marks = [], n = 8, a0 = Math.random() * Math.PI * 2;
@@ -3514,6 +3518,14 @@
       }
       return marks;
     }
+    // 神兵雙傷（v0.9.33）：牠的〔物盾, 法抗〕；凡兵的物傷倍數（斧破甲只吃一半物盾）；神兵一下打在 o 身上（raw 已乘地利），物的那份照物盾、法的那份照法抗，鑿齒正面的盾只擋物的那份
+    defOf(o) { return (o && G.DEFENSE[o.type]) || [0, 0]; }
+    physK(o, tool) { if (!o || o.type === '共工') return 1; return U.r4(1 - this.defOf(o)[0] * (tool === '斧' ? AXE_PIERCE : 1)); }
+    godSplit(o, raw, name, shield) {
+      const s = GOD_SPLIT[name] === undefined ? 1 : GOD_SPLIT[name], d = this.defOf(o);
+      return U.r4(raw * s * (1 - d[0]) * (shield ? TOOTH_SHIELD : 1) + raw * (1 - s) * (1 - d[1]));
+    }
+    splitText(name, full) { const ph = U.r4(full * GOD_SPLIT[name]); return DMG_NAME.phys + ' ' + fmt(ph) + '、' + DMG_NAME.magic + ' ' + fmt(U.r4(full - ph)) + '，照牠的' + DMG_NAME.hide + '、' + DMG_NAME.ward + '打折'; }
     godHits(targets, dmgOf) {
       let slain = 0;
       for (const o of targets) {
@@ -5121,10 +5133,16 @@
       h += '<h3>日子</h3><p>第 ' + this.day() + ' 日 · 膽氣第 ' + (this.test ? '∞ 重（測試格）' : this.level() + ' 重（' + fmt(p.cour) + '，下一重 ' + fmt(this.levelAt(this.level() + 1)) + '）') + ' · 睡過 ' + this.stats.nights + ' 夜 · 走過 ' + w.seenCount() + ' 格 · 取了 ' + this.stats.gathered + ' 次 · 造了 ' + this.stats.crafted + ' 件 · 斃 ' + this.stats.kills + ' · 被咬 ' + this.stats.bites + ' 口 · 死過 ' + p.deaths + ' 次 · 存檔第' + SLOT_NAMES[this.slot] + '格</p>';
       $('journal-body').innerHTML = h;
     }
+    codexDef(c) {   // 魔物誌：牠的物盾、法抗（v0.9.33）；神獸不寫，共工照形態
+      const t = { '蜃': '蜃', '鑿齒': '齒', '蠱雕': '雕', '畢方': '畢', '修蛇': '修蛇', '封豨': '豨', '大風': '大風' }[c.id], pct = (v) => v ? Math.round(v * 100) + '%' : '無';
+      if (c.id === '共工') return '<p class="cx-def">' + DMG_NAME.hide + '、' + DMG_NAME.ward + '：照形態——對的神兵全傷、錯的三成，凡兵只有三分之一。</p>';
+      if (!t) return ''; const d = G.DEFENSE[t] || [0, 0];
+      return '<p class="cx-def">' + DMG_NAME.hide + ' ' + pct(d[0]) + '、' + DMG_NAME.ward + ' ' + pct(d[1]) + (c.id === '鑿齒' ? '；正面的盾另擋九成' + DMG_NAME.phys + '傷，' + DMG_NAME.magic + '傷穿得過' : '') + '。</p>';
+    }
     codexHtml() {   // 魔物誌：四組卡片，遇過的寫全，沒遇過的蓋著
       const p = this.player;
       return CODEX_GROUPS.map(g => '<h3>' + g + '</h3><div class="codex">' + CODEX.filter(c => c.group === g).map(c => c.seen(p)
-        ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" style="color:' + c.ink + '">' + c.ch + '</span><b>' + c.name + '</b><span class="cx-tag">' + c.group + '</span></div><div class="cx-from">' + c.from + '</div>' + c.note.map(n => '<p>' + n + '</p>').join('') + '<div class="cx-where">在' + c.where + '</div></div>'
+        ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" style="color:' + c.ink + '">' + c.ch + '</span><b>' + c.name + '</b><span class="cx-tag">' + c.group + '</span></div><div class="cx-from">' + c.from + '</div>' + c.note.map(n => '<p>' + n + '</p>').join('') + this.codexDef(c) + '<div class="cx-where">在' + c.where + '</div></div>'
         : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">？</span><b>未遇</b><span class="cx-tag">' + c.group + '</span></div><p class="cx-hint">' + c.hint + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">遇上了才寫得進來。</p>';
     }
 
