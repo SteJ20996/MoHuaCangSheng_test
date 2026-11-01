@@ -9,7 +9,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.29';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.30';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
@@ -156,10 +156,13 @@
   const SLEEP_SAN = 20, WINDOW_SAN = [[1 / 5, 0.20], [1 / 7, 0.12], [1 / 9, 0.05]], SAN_BOOST = 0.05;
   // 屋有其用（v0.9.26 使用者定）：睡在「居」裡愜意多 HOME_SAN；屋裡的擺設（屏、案、几、盆景）每樣再多 DECOR_SAN；門上掛了匾，每天頭一回進門愜意 +PLAQUE_SAN；題匾一批挑 PLAQUE_PICK 個
   const HOME_SAN = 5, DECOR_SAN = 1, PLAQUE_SAN = 1, PLAQUE_PICK = 6;
+  // 屋有其序（v0.9.30 使用者定）：擺設照件數（同一樣最多兩件，World.ROOM.per）＋擺得其所的件數，每件 DECOR_SAN，加起來最多 DECOR_CAP；
+  // 倉裡有兩件以上的櫃甕、裝了 GRANARY_FULL 以上的格子，是「倉廩實」：每天頭一回進倉愜意 +GRANARY_SAN
+  const DECOR_CAP = 6, GRANARY_FULL = 0.75, GRANARY_SAN = 1;
   const ROOM_TEXT = {
-    '居': ['認出是「居」', '這間屋子有床、有灶、有櫃（或甕），是「居」：在這裡睡一覺，愜意多 +' + HOME_SAN + '。屋裡的擺設（屏、案、几、盆景）每樣再 +' + DECOR_SAN + '。'],
+    '居': ['認出是「居」', '這間屋子有床、有灶、有櫃（或甕），是「居」：在這裡睡一覺，愜意多 +' + HOME_SAN + '。屋裡的擺設（屏、案、几、盆景）每件再 +' + DECOR_SAN + '（同一樣最多算兩件）；擺得其所的再 +' + DECOR_SAN + '——几、案、盆景靠窗，屏立在進門第二格；擺設加起來最多 +' + DECOR_CAP * DECOR_SAN + '。'],
     '丹房': ['認出是「丹房」', '這間屋子有鼎、有燈，沒有床，是「丹房」：屋裡的鼎，柴燒得慢四分之一。（煉丹的成數不變）'],
-    '倉': ['認出是「倉」', '這間屋子只放著櫃、甕，沒有床、灶、鼎、窯，是「倉」：倉裡的櫃跟甕一樣，穀變陳慢一半、果不醉；什麼都裝得下。']
+    '倉': ['認出是「倉」', '這間屋子只放著櫃、甕，沒有床、灶、鼎、窯，是「倉」：倉裡的櫃跟甕一樣，穀變陳慢一半、果不醉；什麼都裝得下。倉裡有兩件以上的櫃甕、四分之三的格子都裝了東西，是「倉廩實」：每天頭一回進倉愜意 +' + GRANARY_SAN + '。']
   };
   const KILL_ONLY_LEVEL = 22, KILL_DAY = 0.8, KILL_NIGHT = 1.05;   // 廿二重起膽氣只從斃敵對生靈得來（製作採集讀碑都不長）；斃敵的膽氣白日八成、夜裡加半成（四捨五入）
   const WARN_LIGHT = 0.5, WARN_POP = 0.25;    // 五條數值不到五成亮燈、不到四分之一彈窗提醒（回到五成以上才會再提醒）
@@ -4288,7 +4291,7 @@
       w.time += slept;   // 晚上睡到次日清晨，凌晨睡到當日清晨
       if (p.azure) this.mendShips(slept);   // 睡過的這段，船也照樣回命
       for (let i = 0; i < 80; i++) w.step(p.x, p.y);
-      const room = w.houseRoom(p.x, p.y), homeSan = room ? (room.kind === '居' ? HOME_SAN : 0) + room.decor * DECOR_SAN : 0;   // 屋有其用（v0.9.26）：睡在居裡、屋裡有擺設
+      const room = w.houseRoom(p.x, p.y), deco = this.decorSan(room), homeSan = room ? (room.kind === '居' ? HOME_SAN : 0) + deco.san : 0;   // 屋有其用（v0.9.26）：睡在居裡、屋裡有擺設；v0.9.30 照件數與擺法
       const win = this.windowShare(), bonus = this.windowBonus(win), san = U.r4(SLEEP_SAN * (1 + bonus) + homeSan);   // 窗多的屋子睡得舒坦
       p.warm = 100; p.sta = p.staMax; p.food = Math.max(0, p.food - 12 * this.diff.hunger); p.san = Math.min(100, p.san + san); p.hp = Math.min(p.hpMax, p.hp + 10);
       this.ents.list = this.ents.list.filter(e => '虎豹狼蛇蛛魄豬'.indexOf(e.type) < 0);
@@ -4296,12 +4299,21 @@
       this.stats.nights++; p.warned = {};
       if (bonus) p.sanBoostUntil = w.time + DAY;   // 窗夠的屋子睡過一覺：之後一整天愜意回得快 5%
       const yan = this.swallowVisit(win); if (yan) p.san = Math.min(100, p.san + yan);   // 春分「玄鳥至」（v0.9.19）
-      this.toast(yan ? '玄鳥至' : '一夜無夢', '天亮了。愜意 +' + this.shown('san', san) + (bonus ? '（窗是屋內面積的 ' + fmt(win * 100) + '%，多回 ' + Math.round(bonus * 100) + '%；今天一整天愜意回得快 5%）' : '') + (homeSan ? '（' + [room.kind === '居' ? '睡在居裡 +' + HOME_SAN : '', room.decor ? '屋裡擺設 ' + room.decor + ' 樣 +' + room.decor * DECOR_SAN : ''].filter(Boolean).join('、') + '）' : '') + '。' + (yan ? '屋簷下有燕子銜泥築巢，春分了。愜意再 +' + this.shown('san', yan) + '。' : ''));
+      this.toast(yan ? '玄鳥至' : '一夜無夢', '天亮了。愜意 +' + this.shown('san', san) + (bonus ? '（窗是屋內面積的 ' + fmt(win * 100) + '%，多回 ' + Math.round(bonus * 100) + '%；今天一整天愜意回得快 5%）' : '') + (homeSan ? '（' + [room.kind === '居' ? '睡在居裡 +' + HOME_SAN : '', deco.san ? '屋裡擺設 ' + room.pieces + ' 件' + (room.fit ? '、擺得其所 ' + room.fit + ' 件' : '') + ' +' + deco.san + (deco.capped ? '（最多 +' + DECOR_CAP * DECOR_SAN + '）' : '') : ''].filter(Boolean).join('、') + '）' : '') + '。' + (yan ? '屋簷下有燕子銜泥築巢，春分了。愜意再 +' + this.shown('san', yan) + '。' : ''));
       this.save();
     }
 
     // ---------- 屋有其用（v0.9.26 使用者定）：自己蓋的三十八格以內的屋子照擺了什麼認居、丹房、倉；屋裡的擺設；門上的匾 ----------
     roomHere() { const p = this.player; return p.sailing || p.swimming ? null : this.world.houseRoom(p.x, p.y); }
+    decorSan(r) {   // 屋有其序（v0.9.30）：擺設件數＋擺得其所的件數，封頂 DECOR_CAP
+      if (!r) return { san: 0, capped: false }; const n = (r.pieces || 0) + (r.fit || 0);
+      return { san: Math.min(DECOR_CAP, n) * DECOR_SAN, capped: n > DECOR_CAP };
+    }
+    granary(r) {   // 倉廩實（v0.9.30）：倉裡的櫃甕兩件以上、裝了的格子到四分之三
+      if (!r || r.kind !== '倉') return null; const w = this.world, box = r.furn.filter(f => f[2] === '櫃' || f[2] === '甕'); if (box.length < 2) return { n: box.length, used: 0, cap: 0, full: false };
+      let used = 0, cap = 0; for (const [x, y, ch] of box) { used += this.bagUsed(w.chests.get(U.key(x, y)) || []); cap += ch === '甕' ? JAR_SLOTS : CHEST_SLOTS; }
+      return { n: box.length, used, cap, full: used >= cap * GRANARY_FULL };
+    }
     roomLabel() {   // 狀態列地名後面寫屋子：· 「觀復」居
       const r = this.roomHere(); if (!r) return ''; const nm = this.world.roomPlaque(r);
       return r.kind || nm ? ' · ' + (nm ? '「' + nm + '」' : '') + (r.kind || '屋') : '';
@@ -4311,6 +4323,13 @@
       if (this.roomAt === at) return; this.roomAt = at;
       const r = this.roomHere(), id = r ? r.id : null; if (id === this.roomId) return; this.roomId = id; if (!r) return;
       if (r.kind && !(p.tut || {})['room' + r.kind]) { (p.tut = p.tut || {})['room' + r.kind] = 1; this.toast(ROOM_TEXT[r.kind][0], ROOM_TEXT[r.kind][1], 10000); }
+      else if (r.fit && !(p.tut || {}).roomFit) {   // 屋有其序（v0.9.30）：頭一回見到擺得其所的擺設說一聲
+        (p.tut = p.tut || {}).roomFit = 1; const f = r.fitList[0], win = World.ROOM.byWindow.indexOf(f[2]) >= 0;
+        this.toast(win ? '明窗淨几' : '當門立屏', (win ? '這間屋裡的' + (f[2] === '盆' ? '盆景' : f[2]) + '靠著窗。「明窗淨几，筆硯紙墨，皆極精良，亦自是人生一樂。」（歐陽修〈試筆〉引蘇舜欽語）' : '這間屋裡的屏立在進門第二格，進門先繞過它。《論語·季氏》「蕭牆之內」，注引鄭玄：「蕭，肅也。牆，屏也。君臣相見之禮，至屏而加肅敬焉。」') +
+          '<br>擺得其所的擺設，睡一覺多算一件：几、案、盆景靠窗，屏立在門裡第二格（正對門或偏一格）。擺設加起來最多 +' + DECOR_CAP * DECOR_SAN + '。', 12000);
+      }
+      const gr = this.granary(r);
+      if (gr && gr.full && p.granDay !== this.day()) { p.granDay = this.day(); p.san = Math.min(100, p.san + GRANARY_SAN); this.message('倉裡 ' + gr.n + ' 件櫃甕，裝了 ' + gr.used + '／' + gr.cap + ' 格。「倉廩實則知禮節，衣食足則知榮辱。」（《管子·牧民》）　愜意 +' + GRANARY_SAN + '。'); }
       const door = r.doors.find(k => w.plaques.has(k)); if (!door) return;
       const pd = p.plaqueDay || (p.plaqueDay = {}); if (pd[door] === this.day()) return; for (const q in pd) if (pd[q] !== this.day()) delete pd[q]; pd[door] = this.day();   // 記在人身上、存檔（v0.9.29 自查：讀檔再進門不再多領）
       const nm = w.plaques.get(door), pl = G.PLAQUES.find(q => q.nm === nm); p.san = Math.min(100, p.san + PLAQUE_SAN);
@@ -5609,7 +5628,7 @@
       try {
         localStorage.setItem(Game.slotKey(slot || this.slot), JSON.stringify({ v: SAVE_V, ver: GAME_VER, shipFix: 1, seed: this.seed, diff: this.diff.key, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
-            places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined }, stats: this.stats }));
+            places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined }, stats: this.stats }));
       } catch (err) { this.saveFail(err); return false; }   // v0.8.25：寫不進去要說一聲（原本悄悄吞掉，玩家不知道存檔停了）
       this.saveBad = 0; return true;
     }
@@ -5683,7 +5702,7 @@
       this.world.restore(s.world || {}, s.brief && s.brief.day);
       this.ents.restore(s.ents);
       const sp = s.player || {};
-      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle']) if (sp[k] !== undefined) p[k] = sp[k];
+      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle']) if (sp[k] !== undefined) p[k] = sp[k];
       if (p.sailing && !p.ship) p.ship = World.newShip('孤帆');     // 舊存檔在船上：給一條滿命的孤帆
       if (Object.values(p.bosses || {}).some(b => b.jing === undefined)) { const n = Math.min(3, Object.keys(p.bosses || {}).length); p.jing = sp.jing || []; for (let i = 0; i < n; i++) if (!p.jing[i]) { p.jing[i] = 'got'; p.jingOld = true; } }   // v0.8.8 以前斃的大魔王：那時還沒有玄武，那一卷不算錯過
       p.trial = null; p.trialLockT = 0;   // 試煉不存檔：讀進來影子散了，回玄武那裡再取
