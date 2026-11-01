@@ -4169,6 +4169,12 @@ const result = await page.evaluate(async () => {
     const res = []; for (const dx of [-60, 0, 40]) { p.x = p.rx = Math.round(qq.x + dx); p.y = p.ry = Math.round(-0.78 * R); const d = g.pengDest(); res.push(d && [d.x, d.y, Math.round(Math.hypot(d.x - qq.x, d.y - qq.y))]); if (!outQ(d)) res.push('bad'); }
     const pushed = res.every(r => r !== 'bad' && r) && res.filter(Array.isArray).every(r => Math.abs(r[0] - qq.x) >= 60);
     ok('v0.9.31: taking off right north of 青丘, the 鵬 aims at least 170 tiles to the side of it and always lands inside 南冥 (south of 0.7R), outside 大風’s ground', pushed, { qq: [qq.x, qq.y], res });
+    // v0.9.32（丙）：還沒斃的大魔王戰場外再留三十格——帶船、沒船都照這條；斃了大風就不另留
+    const ring = (sail) => { const out = []; p.sailing = sail; p.ship = sail ? { kind: '孤帆', n: '孤帆', hp: 100, x0: 0, y0: 0, dir: 'h' } : null;
+      for (const dx of [-170, -60, 0, 40, 170]) { p.x = p.rx = Math.round(qq.x + dx); p.y = p.ry = Math.round(-0.78 * R); const d = g.pengDest(); out.push(d ? Math.round(Math.hypot(d.x - qq.x, d.y - qq.y) * 10) / 10 : null); } return out; };
+    const shipD = ring(true), landD = ring(false); p.sailing = false; p.ship = null;
+    const margin = shipD.concat(landD).every(v => v !== null && v > 130);
+    ok('v0.9.32: with 大風 still alive, the 鵬 never sets you down within 30 tiles of its ground (130 from the centre of 青丘) — by ship or on land', margin, { shipD, landD });
     p.x = p.rx = qq.x; p.y = p.ry = Math.round(-0.78 * R); p.kun = { st: 'peng', day: g.day(), rise: 1 }; p.feats = []; p.regions = {};
     const d = g.pengDest(); document.getElementById('toasts').innerHTML = ''; g.pengFly(d); for (let i = 0; i < 30 && g.flight; i++) g.flightTick(1);
     const t1 = document.getElementById('toasts').textContent, said = /青丘（大風的地界）在你的(東|西|南|北|東南|東北|西南|西北)方約 \d+ 格，大風還在/.test(t1);
