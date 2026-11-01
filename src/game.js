@@ -9,7 +9,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.30';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.31';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
@@ -74,6 +74,8 @@
   const JIAO_P = 0.3, JIAO_R = [6, 12], JIAO_NEED = { '棉': 3, '麻': 3 }, JIAO_WATCH_R = 8, JIAO_VIGIL = 0.85, JIAO_STAY = 0.4, JIAO_SWIM = 0.8;   // 南邊的夜裡三成碰得上；織一回棉麻各三；守夜：她在的時候八格內守著八成五、她待了夜裡四成以上；鮫綃落水倒數慢五分之一
   // 騎鵬一程（v0.9.26 使用者定）：飛 FLIGHT_T 息（現實的秒，世界的時辰不走）到南冥（紙的南邊 KUN_NORTH + PENG_SOUTH 處）；沿路方圓 FLIGHT_SEEN 格記進大地圖；落腳處找 PENG_SEEK 格（船）、PENG_SEEK_LAND 格（岸）
   const FLIGHT_T = 16, FLIGHT_SEEN = 14, PENG_SOUTH = 0.08, PENG_SEEK = 120, PENG_SEEK_LAND = 200;
+  // v0.9.31 使用者定（南冥落腳的乙＋丁）：目標的 x 離青丘（大風的地界，就在南冥正中）的中心不到 PENG_AVOID 格就推到 ±PENG_AVOID；落腳處一定在南冥（y > 0.7R）；落地說一聲青丘在哪個方向
+  const PENG_AVOID = 170;
   const KUN_NORTH = 0.7, KUN_P = 0.08, KUN_DRY = 2, KUN_GROW = 240, KUN_SEE_GAP = 25, KUN_SEE_P = 0.35, KUN_SIZE = [2, 5, 12, 40], KUN_FISH = { n: '鯤', reels: 1 };   // 北冥：紙的北邊七成以外；深海上鉤一成不到是鯤；離水兩日乾；放回去二百四十日後的六月化鵬；看見影子的間隔、機會、影子幾格   // 窯與陶（v0.9.21）：淡水邊鋤出埴的機會、沼裡鋤的機會；甕十二格
   const HAIL_GAP = 2, HAIL_HURT = 2;   // 冰雹（v0.9.19）：屋外每兩息挨一下
   const IDLE_KEYS = [['ghost', '魄不再越來越快'], ['purse', '荷包不過期'], ['death', '死了不減膽氣']];   // 閒遊（v0.9.19）
@@ -142,6 +144,8 @@
   const FARM_KINDS = '鎬鋤斧';
   // 兵器有形（v0.9.27 使用者定：只改形、不改數）：刀橫掃面前三格、劍直刺兩格、戈往前突刺三格（使用者定：前兩格照原本的傷害、第三格戈尖 GE_TIP 一半，跟劍分開）；斧一下 AXE_K 倍、揮得也慢 AXE_K 倍（每息的傷害不變）
   // 每隻挨中的照一下的數值算，同一隻（大身子的魔王）一揮只算一下；旁邊那幾格只打敵對的、惹惱了的與魔王影子，不會順手砍到半友好的獸
+  // v0.9.31 使用者定：戈長柄收回慢，冷卻 GE_CD（刀劍 0.45）——每下傷害不動，近身連砍刀贏、先手搆遠戈贏，不讓戈全面壓過刀
+  const GE_CD = 0.6;
   const AXE_K = 1.5, GE_REACH = 3, GE_TIP = 0.5, GE_NUM = ['', '', '兩', '三'], DIVINE = ['青龍', '白虎', '朱雀', '玄武'], SIDE_ANGRY = 20, RING8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], SIDE_SKIP = '魄魚雀龍鮫';
   const PATH_R = 40, PATH_NODES = 6000;   // 滑鼠點格子走過去（v0.6.5）：找路只在人四十格內、最多試六千格   // 具欄分兩段（v0.6.4）：武器（刀、劍、彈弓、神兵）在前、農具（鎬、鋤、斧）在後，共用原來的格數；P 換武器、O 換農具
   const REGRIND_CAP = 8, MEND_STA = 3, CAST_COST = [1, 2, 4, 7];   // CAST_COST：撒一網網到 0／1／2／3 條以上各耗幾點耐久   // 1、2、4、8 法則的上限：重磨的石子、加固漁網的棉麻（MEND_STA 是面向網按 F 加固的耗力）                      // 同一把工具重磨：第一次石子一、再來二、四、八，八為上限（rg 記在那把工具上）
@@ -2679,8 +2683,9 @@
     }
     pengDest() {   // 南冥的落腳處：帶著船就找放得下船身的水（不在地界裡），沒帶船找最近的岸
       const p = this.player, w = this.world, R = G.WORLD_R, seed = this.seed;
-      const tx = Math.round(U.clamp(p.x, -0.6 * R, 0.6 * R)), ty = Math.round((KUN_NORTH + PENG_SOUTH) * R);
-      const zoned = (x, y) => !!G.zoneAt(x, y, seed) || this.inBossLand(x, y);
+      const qq = G.zones(seed).find(z => z.id === '大風'); let tx = Math.round(U.clamp(p.x, -0.6 * R, 0.6 * R)); const ty = Math.round((KUN_NORTH + PENG_SOUTH) * R);
+      if (qq && Math.abs(tx - qq.x) < PENG_AVOID) tx = Math.round(qq.x + (tx >= qq.x ? 1 : -1) * PENG_AVOID);   // 乙：避開青丘那一帶
+      const zoned = (x, y) => !!G.zoneAt(x, y, seed) || this.inBossLand(x, y) || !this.southSea(x, y);   // 丁：一定落在南冥
       const deck = p.sailing && p.ship, st = !deck && p.swimming ? (p.hold || [])[0] : null, kind = deck ? p.ship.kind : st ? st.n : null;
       if (kind) {
         const fit = (x, y) => zoned(x, y) ? null : ['h', 'v'].find(d => w.shipFits(kind, x, y, (a, b) => this.shipWater(a, b), d));
@@ -2716,8 +2721,9 @@
       w.markSeen(p.x, p.y, FLIGHT_SEEN);
       const R0 = p.regions || (p.regions = {}); if (!R0['南冥']) R0['南冥'] = { day: this.day(), at: '南冥' };
       p.kun.rode = this.day(); delete p.kun.ask; this.gatherCompanions(); (p.feats = p.feats || []).push({ id: '扶搖', text: '扶搖 · 乘鵬從北冥飛到南冥', day: this.day() });
-      const far = Math.round(Math.hypot(f.x1 - f.x0, f.y1 - f.y0));
-      this.toast('南冥', '「南冥者，天池也。」鵬在南冥的海上一折身，' + (d.ship ? '連人帶船把你放回水面' : '把你放在岸邊') + '，又往南去了。這一程約 ' + far + ' 格，整張紙從底下掠過，都記進了大地圖。', 14000);
+      const far = Math.round(Math.hypot(f.x1 - f.x0, f.y1 - f.y0)), qq = G.zones(this.seed).find(z => z.id === '大風');
+      const qn = qq ? '<br>青丘（大風的地界）在你的' + this.dirName(qq.x - p.x, qq.y - p.y) + '約 ' + Math.round(Math.hypot(qq.x - p.x, qq.y - p.y)) + ' 格' + ((p.bosses || {})['大風'] ? '。' : '，大風還在；走進牠的地界前會先問你進不進去。') : '';
+      this.toast('南冥', '「南冥者，天池也。」鵬在南冥的海上一折身，' + (d.ship ? '連人帶船把你放回水面' : '把你放在岸邊') + '，又往南去了。這一程約 ' + far + ' 格，整張紙從底下掠過，都記進了大地圖。' + qn, 14000);
       SFX.learn(); this.save();
     }
     pengPass() {
@@ -3349,7 +3355,7 @@
       if (p.sta < 1) { this.message('力有未逮，且歇一歇。'); return; }
       const ft = at || this.facing(), cells = this.swingCells(ft), hits = [];
       for (const [cx, cy, k] of cells) { const o = cx === ft.x && cy === ft.y ? e : this.ents.at(cx, cy); if (!o || hits.some(h => h.o === o) || (o !== e && !this.sideOk(o))) continue; hits.push({ o, x: cx, y: cy, k }); }
-      p.atkT = U.r4(0.45 * (tool === '斧' ? AXE_K : 1)); p.sta = Math.max(0, p.sta - this.workDrain());
+      p.atkT = tool === '戈' ? GE_CD : U.r4(0.45 * (tool === '斧' ? AXE_K : 1)); p.sta = Math.max(0, p.sta - this.workDrain());
       this.wearTool(); SFX.write(); this.renderer.shake = tool === '斧' ? 0.22 : 0.15;
       if (cells.length > 1 || at || tool === '斧') this.fx.push({ type: 'slash', tool, cells: cells.map(c => c.slice()), x: p.x, y: p.y, t: 0, dur: tool === '斧' ? 0.36 : 0.28 });   // 刀劍戈的一揮畫一道墨痕、斧一道粗短的劈痕（v0.9.27）
       let main = null;

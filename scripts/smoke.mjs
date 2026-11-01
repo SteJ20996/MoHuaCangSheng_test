@@ -4149,6 +4149,31 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.31 戈收回慢、南冥落腳避開青丘 ============
+  { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepList = g.ents.list.slice(), touched = new Map();
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x, oy = p.y; for (let y = oy - 2; y <= oy + 2; y++) for (let x = ox - 2; x <= ox + 4; x++) put(x, y, '土');
+    const give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; };
+    const add = (t, x, y) => g.ents.add(t, x, y, { moveT: 99, calm: 9 });
+    g.ents.list = []; give('石戈'); const pig = add('豬', ox + 1, oy), ph = pig.hp; g.pressGather(); const geCd = p.atkT, geHit = pig.hp < ph;
+    g.ents.list = []; give('石刀'); add('豬', ox + 1, oy); g.pressGather(); const daoCd = p.atkT;
+    g.ents.list = []; give('石劍'); add('豬', ox + 1, oy); g.pressGather(); const jianCd = p.atkT;
+    g.ents.list = []; give('石斧'); add('豬', ox + 1, oy); g.pressGather(); const fuCd = p.atkT;
+    const txt = /0\.6 息/.test(G.ITEMS['石戈'].flavor) && /0\.6 息/.test(G.ITEMS['鋼戈'].flavor) && /0\.6 息/.test(G.ITEMS['鎢鋼戈'].flavor);
+    ok('v0.9.31: the 戈 recovers slower — 0.6 breaths after a thrust (刀 and 劍 0.45, 斧 0.675); damage per hit unchanged; the item texts say so', geHit && Math.abs(geCd - 0.6) < 1e-9 && Math.abs(daoCd - 0.45) < 1e-9 && Math.abs(jianCd - 0.45) < 1e-9 && Math.abs(fuCd - 0.675) < 1e-9 && (ph - pig.hp) === U.r4(30 * g.dmgMult()) && txt, { geCd, daoCd, jianCd, fuCd, hit: ph - pig.hp, txt });
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+    p.tools = keepTools; p.tool = keepTool; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.atkT = 0; g.ents.list = keepList; }
+  { const keepX = p.x, keepY = p.y, keepSail = p.sailing, keepSwim = p.swimming, keepShip = p.ship, keepHold = p.hold, keepK = p.kun, keepFeats = (p.feats || []).slice(), keepRg = p.regions, keepBoss = p.bosses, R = G.WORLD_R;
+    const qq = G.zones(g.seed).find(z => z.id === '大風'), outQ = (d) => !!d && g.southSea(d.x, d.y) && Math.hypot(d.x - qq.x, d.y - qq.y) > 100 && !G.zoneAt(d.x, d.y, g.seed);
+    p.sailing = false; p.swimming = false; p.ship = null; p.hold = []; p.bosses = Object.assign({}, keepBoss); delete p.bosses['大風'];
+    const res = []; for (const dx of [-60, 0, 40]) { p.x = p.rx = Math.round(qq.x + dx); p.y = p.ry = Math.round(-0.78 * R); const d = g.pengDest(); res.push(d && [d.x, d.y, Math.round(Math.hypot(d.x - qq.x, d.y - qq.y))]); if (!outQ(d)) res.push('bad'); }
+    const pushed = res.every(r => r !== 'bad' && r) && res.filter(Array.isArray).every(r => Math.abs(r[0] - qq.x) >= 60);
+    ok('v0.9.31: taking off right north of 青丘, the 鵬 aims at least 170 tiles to the side of it and always lands inside 南冥 (south of 0.7R), outside 大風’s ground', pushed, { qq: [qq.x, qq.y], res });
+    p.x = p.rx = qq.x; p.y = p.ry = Math.round(-0.78 * R); p.kun = { st: 'peng', day: g.day(), rise: 1 }; p.feats = []; p.regions = {};
+    const d = g.pengDest(); document.getElementById('toasts').innerHTML = ''; g.pengFly(d); for (let i = 0; i < 30 && g.flight; i++) g.flightTick(1);
+    const t1 = document.getElementById('toasts').textContent, said = /青丘（大風的地界）在你的(東|西|南|北|東南|東北|西南|西北)方約 \d+ 格，大風還在/.test(t1);
+    ok('v0.9.31: on landing in 南冥 the toast says which way 青丘 lies and how far, and that 大風 is still there', !g.flight && said, { said, t1: t1.slice(0, 220) });
+    p.x = p.rx = keepX; p.y = p.ry = keepY; p.sailing = keepSail; p.swimming = keepSwim; p.ship = keepShip; p.hold = keepHold; p.kun = keepK; p.feats = keepFeats; p.regions = keepRg; p.bosses = keepBoss; g.renderer.camInit = false; g.barSig = ''; g.buildBag(); document.getElementById('toasts').innerHTML = ''; }
   // ============ v0.9.30 屋有其序：擺設照件數、擺得其所、倉廩實 ============
   { const D = XIEYI.DAY, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepTut = p.tut, keepSan = p.san, keepT = w.time, keepList = g.ents.list.slice(), keepGd = p.granDay, touched = new Map(), chestKeys = [];
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
