@@ -3364,16 +3364,16 @@ const result = await page.evaluate(async () => {
     ok('v0.9: a plain sword on 共工 takes a third', Math.abs(dIron - U.r4(base / 3)) < 0.01, [dIron, base]);
     // 九閽鳴雷：陸全傷、七息拖不動
     p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const full = U.r4(g.godDmg('九閽鳴雷') * g.dmgMult()), h1 = e.hp; g.pressGather(); const dHam = U.r4(h1 - e.hp);
-    ok('v0.9: 九閽鳴雷 on 共工 in 陸 hits in full and stops his pull for 7 s', Math.abs(dHam - full) < 0.01 && e.noPullAt > w.time + 6.9, [dHam, full]);
+    ok('v0.9: 九閽鳴雷 on 共工 in 陸 hits in full (v0.9.36: god weapons on 共工 take two-thirds) and stops his pull for 7 s', Math.abs(dHam - full * 2 / 3) < 0.01 && e.noPullAt > w.time + 6.9, [dHam, full]);
     e.x = e.rx = p.x + 5; const px0 = p.x; g.gongPull(e); const held = p.x === px0; e.noPullAt = 0; g.gongPull(e); const pulled = p.x === px0 + 1;
     ok('v0.9: 陸 — within nine he drags you a tile toward him; not while 九閽鳴雷 holds him', held && pulled, [held, pulled, p.x - px0]);
     put(px0, p.y); e.x = e.rx = p.x + 2;
     // 燭龍焚溟：海裡潛著也全傷，近身打不到
     setMode('sea'); e.x = e.rx = p.x + 2; p.tools = [{ n: '燭龍焚溟', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const fullF = U.r4(g.godDmg('燭龍焚溟') * g.dmgMult()), h2 = e.hp; g.pressGather(); const dFire = U.r4(h2 - e.hp);
-    ok('v0.9: 海 — underground he cannot be touched by hand, but 燭龍焚溟 burns him in full', !E.at(e.x, e.y) && Math.abs(dFire - fullF) < 0.01, [dFire, fullF]);
+    ok('v0.9: 海 — underground he cannot be touched by hand, but 燭龍焚溟 burns him in full (×⅔, v0.9.36)', !E.at(e.x, e.y) && Math.abs(dFire - fullF * 2 / 3) < 0.01, [dFire, fullF]);
     // 青冥落羽：空全傷
     setMode('sky'); e.x = e.rx = p.x + 4; e.y = e.ry = p.y; p.tools = [{ n: '青冥落羽', c: 1, dur: 199 }]; p.tool = 0; p.atkT = 0; const fullB = U.r4(g.godDmg('青冥落羽') * g.dmgMult()), h3 = e.hp, tgt = g.skyTarget(); g.pressGather(); const dBow = U.r4(h3 - e.hp);
-    ok('v0.9: 空 — he floats out of reach, and 青冥落羽 shoots him in full', !E.at(e.x, e.y) && tgt === e && Math.abs(dBow - fullB) < 0.01, [dBow, fullB]);
+    ok('v0.9: 空 — he floats out of reach, and 青冥落羽 shoots him in full (×⅔, v0.9.36)', !E.at(e.x, e.y) && tgt === e && Math.abs(dBow - fullB * 2 / 3) < 0.01, [dBow, fullB]);
     // —— 換模式：本相八息、方框「？」、後四息提示、百分之一不換
     // v0.9.13：定住這一擲（不定的話百分之一他猶豫不換，這一項就落空；猶豫那一條下面另測）
     setMode('land'); e.modeT = 0; { const mr = Math.random; Math.random = () => 0.5; try { E.gongTimers(e, g, p, 0.01); } finally { Math.random = mr; } } const nx = e.next; g.bossSig = null; g.bossBar(); const box1 = document.getElementById('bossbar-mode').textContent;
@@ -4285,7 +4285,7 @@ const result = await page.evaluate(async () => {
     const add = (t, x, y, o) => E.add(t, x, y, Object.assign({ moveT: 99, calm: 9, turnT: 99 }, o || {}));
     p.cour = g.levelAt(31); const raw = U.r4(g.godDmg('九閽鳴雷') * g.dmgMult());
     E.list = []; give('九閽鳴雷'); const hog = add('豨', ox + 1, oy), hh = hog.hp; g.msgText = ''; g.hammerStrike([hog]); const hamCd = p.atkT, dHog = U.r4(hh - hog.hp);
-    const msgOk = /物 75、法 50/.test(g.msgText);
+    const msgOk = /形 75、神 50/.test(g.msgText);   // v0.9.36 定名：形、神
     give('燭龍焚溟'); const tt0 = add('蜃', ox + 2, oy), s0 = tt0.hp; g.fireStrike([tt0]); const fireCd = p.atkT, dShen = U.r4(s0 - tt0.hp);
     give('青冥落羽'); E.list = []; const hp1 = add('雕', ox + 5, oy, { mode: 'circle', diveT: 99, cryT: 99 }), h1 = hp1.hp; g.bowShot(hp1); const bowCd = p.atkT, dHarpy = U.r4(h1 - hp1.hp);
     ok('v0.9.33: all three god weapons recover in one breath (was one and a half)', hamCd === 1 && fireCd === 1 && bowCd === 1, { hamCd, fireCd, bowCd });
@@ -4298,7 +4298,7 @@ const result = await page.evaluate(async () => {
     E.list = []; give('石斧'); const b2 = add('牛', ox + 1, oy, { angry: true }), b20 = b2.hp; g.pressGather(); const axe = U.r4(b20 - b2.hp);
     ok('v0.9.33: ordinary weapons do only physical damage, cut by the hide (a 刀 on a bison: 30 × 0.75); the 斧 cleaves armour — only half the hide counts (22.5 × 0.875)', Math.abs(knife - U.r4(30 * m * 0.75)) < 1e-6 && Math.abs(axe - U.r4(22.5 * m * 0.875)) < 1e-6, { knife, axe });
     const cx = g.codexDef({ id: '封豨' }), cg = g.codexDef({ id: '共工' }), ct = g.codexDef({ id: '鑿齒' });
-    ok('v0.9.33: 共工 takes no hide or ward (its forms decide, as before); the 魔物誌 cards name each boss’s hide and ward', g.physK({ type: '共工' }, '刀') === 1 && /物盾 50%、法抗 10%/.test(cx) && /照形態/.test(cg) && /物盾 20%、法抗 無/.test(ct) && /法傷穿得過/.test(ct), { cx, cg, ct });
+    ok('v0.9.33: 共工 takes no hide or ward (its forms decide, as before); the 魔物誌 cards name each boss’s hide and ward', g.physK({ type: '共工' }, '刀') === 1 && /甲 50%、守 10%/.test(cx) && /海、陸、空哪一相/.test(cg) && /三分之二/.test(cg) && /甲 20%、守 無/.test(ct) && /神傷穿得過/.test(ct) && !/物|法/.test(cx + ct), { cx, cg, ct });
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
     p.tools = keepTools; p.tool = keepTool; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.cour = keepCour; p.atkT = 0; E.list = keepList; }
   // ============ v0.9.31 戈收回慢、南冥落腳避開青丘 ============
