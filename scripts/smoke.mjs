@@ -4149,6 +4149,79 @@ const result = await page.evaluate(async () => {
     // 收拾
     for (const s of touched) { const [k, v] = s.split('|'); if (v === '\u0000') w.diff.delete(k); else w.diff.set(k, v); const [x, y] = k.split(',').map(Number); w.chests.delete(k); w.kilns.delete(k); w.jars.delete(k); w.eaves.delete(k); w.stoves.delete(k); w.lamps.delete(k); w.crops.delete(k); }
     w.ver++; w.time = keepT; p.bag = keepBag; p.sel = keepSel; p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; U.trueRand = keepNow; g.barSig = ''; }
+  // ============ v0.9.34 極端測試的修正：一幀出錯不凍住、弓弋貼身照射、影子的毒窒、魔王零頭的命、測試格不鎖血；回頭、換難度、水裡睡、鵬、雷劈狸、海上收鷹、飛著暫停、百年 ============
+  { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepCour = p.cour, keepList = g.ents.list.slice(), touched = new Map(), E = g.ents;
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 3; x++) put(x, y, '土');
+    const add = (t, x, y, o) => E.add(t, x, y, Object.assign({ moveT: 99, calm: 9, turnT: 99 }, o || {}));
+    // C1：一幀出錯（例如斃大魔王時整張名單換掉）照樣排下一幀；名單裡空了的位置跳過
+    { const ce = console.error, t0 = w.time, e0 = g.frameErrs || 0; let thrown = 0; console.error = () => {};
+      g.update = function (dt) { if (!thrown) { thrown = 1; throw new Error('smoke: one bad frame'); } return Object.getPrototypeOf(g).update.call(this, dt); };
+      await sleep(300); delete g.update; console.error = ce;
+      const ran = thrown === 1 && (g.frameErrs || 0) === e0 + 1 && w.time > t0;
+      E.list = []; add('狼', ox + 2, oy + 2); add('狼', ox - 2, oy + 2); add('狼', ox + 2, oy - 2); g.saw = function () { E.list = E.list.slice(0, 1); }; let threw = '';
+      try { E.update(0.016, g); } catch (err) { threw = err.message; } delete g.saw;
+      ok('v0.9.34: one frame that throws no longer freezes the game — the next frame is still scheduled and the world keeps going; a beast whose turn empties the list does not crash the rest', ran && !threw, { thrown, errs: g.frameErrs, moved: w.time > t0, threw }); }
+    // C2：拿著彈弓、弋，面前那一隻沒被瞄準挑上（剛冒出來的影子），不再拿弓身近身打
+    { p.cour = g.levelAt(31); E.list = []; p.fx = 1; p.fy = 0; p.sta = 100;
+      for (const n of ['彈弓', '青冥落羽']) { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; }
+      const res = []; for (const n of ['彈弓', '青冥落羽']) { E.list = []; p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; const sh = add('豨', ox + 1, oy, { shade: '豨影', fade: 0.4 }), h0 = sh.hp; g.msgText = ''; g.pressGather(); res.push(sh.hp === h0 && /射不著/.test(g.msgText) && p.atkT === 0); }
+      ok('v0.9.34: holding the 彈弓 or 青冥落羽, a beast right in front that the aim skips (a shade still fading in) is not clubbed with the bow — it says it cannot be shot', res.every(Boolean), res); }
+    // C3：影子的毒涎、鎖喉不帶出試煉；真身的毒照舊
+    { const keepPz = [p.poisonT, p.poisonPer, p.poisonBy, p.chokeT, p.chokePer, p.chokeBy, p.trial, p.trialLockT, p.hp]; E.list = []; p.trialLockT = 0; p.hp = p.hpMax;
+      const se = add('修蛇', ox + 2, oy, Object.assign(E.snakeFresh(), { shade: '蛇影', k: 0.6, max: 1000, hp: 1000 })); p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; g.snakeSpit(se, { x: p.x, y: p.y });
+      const tagged = !!p.poisonBy && p.poisonBy.shade === true && p.poisonBy.big === false && p.poisonT > 0;
+      p.chokeT = 4; p.chokePer = 2; p.chokeBy = { name: '風影', big: false, shade: true }; p.trial = { id: '修蛇', slot: 2, at: w.time }; g.endTrial();
+      const cleared = !p.poisonT && !p.poisonPer && !p.poisonBy && !p.chokeT && !p.chokeBy;
+      p.poisonT = 5; p.poisonPer = 1.5; p.poisonBy = { name: '修蛇', big: true }; p.trial = { id: '修蛇', slot: 2, at: w.time }; g.endTrial(); const kept = p.poisonT === 5 && p.poisonBy.big;
+      ok('v0.9.34: a shade’s spit is marked as a shade’s (not a great boss’s death), and ending the trial clears a shade’s poison and choke — a real boss’s poison stays', tagged && cleared && kept, { tagged, cleared, kept });
+      [p.poisonT, p.poisonPer, p.poisonBy, p.chokeT, p.chokePer, p.chokeBy, p.trial, p.trialLockT, p.hp] = keepPz; }
+    // C4、C5：魔王剩不到萬分之一的命不再存成滿命；測試格不鎖血、不叫護駕
+    { const f4 = [g.fightHp({ hp: 0 }, 2000), g.fightHp({}, 2000), g.fightHp({ hp: 5000 }, 2000), g.fightHp({ hp: 0.00004 }, 2000), g.fightHp({ hp: 812.5 }, 2000)];
+      ok('v0.9.34: a boss saved with a sliver of life left comes back with that sliver (it used to round to 0 and read back as full); no record means full', f4[0] === 0.0001 && f4[1] === 2000 && f4[2] === 2000 && f4[3] === 0.0001 && f4[4] === 812.5, f4);
+      const keepF = p.fight, keepT = g.test, keepHp = p.hp, keepLock = p.lockT, keepGuard = p.guardT; E.list = []; const hog = add('豨', ox + 2, oy);
+      g.test = true; p.fight = { id: '封豨', solo: true, locked: false, guarded: false, at: w.time, clock: 1 }; p.hp = p.hpMax; p.lockT = 0; p.guardT = 0; g.bossHit(hog, 1e6, '力', '撞');
+      const free = !p.fight.locked && !p.lockT && !p.fight.guarded && p.fight.solo; g.test = keepT; p.fight = keepF; p.hp = keepHp; p.lockT = keepLock; p.guardT = keepGuard;
+      ok('v0.9.34: in a test slot (life never drops) a blow big enough to kill does not spend the life-lock or call a guard — the fight stays solo', free, free); }
+    // S1：渡海問了「回頭」，回到紙裡就重新算；回頭以後不能一路往外漂
+    { const R = G.WORLD_R, keepC = p.crossed, po = [g.paperOut(R - 1, 0), g.paperOut(R, 0), g.paperOut(-R - 2, -R - 1), g.paperOut(0, -R)];
+      p.crossed = true; g.update(0.001); const reset = !p.crossed;
+      const src = g.shipStep.toString(), guard = /p\.crossed && !turnOnly && this\.paperOut/.test(src); p.crossed = keepC;
+      ok('v0.9.34: after 回頭 at the edge of the paper, coming back inside lets the next crossing ask again (it never asked again and you could drift out forever); while turned back you cannot sail farther out', po + '' === '0,1,3,0' && reset && guard, { po, reset, guard }); }
+    // S2：換難度（一日長度變了）時，一頓的增益、配菜的時刻、這場雨讀過沒也跟著挪
+    { const keep = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), D = XIEYI.DAY, L0 = D + 60, s1 = JSON.parse(JSON.stringify(keep)), mk = Object.keys(G.MEALS)[0];
+      s1.world.dayLen = L0; s1.world.keepClock = true; s1.world.time = 10.5 * L0; s1.player.meal = { k: mk, until: 10.5 * L0 + 100, at: 10.5 * L0 - 20 }; s1.player.sideAt = 10.5 * L0 - 5;
+      g.load(s1); const P = g.player, W1 = g.world, shifted = Math.abs(P.meal.until - W1.time - 100) < 1e-6 && Math.abs(W1.time - P.meal.at - 20) < 1e-6 && Math.abs(W1.time - P.sideAt - 5) < 1e-6 && W1.time === U.r4(10.5 * D);
+      g.save(); const sv = XIEYI.Game.readSave(g.slot).player.sideAt; document.getElementById('toasts').innerHTML = ''; g.load(keep); p.dead = false; g.save();
+      ok('v0.9.34: changing difficulty (a day gets longer or shorter) moves the meal’s end, its start and the side dish’s time along with the clock, so the buff keeps its breaths; 配菜的時刻 is now saved', shifted && sv !== undefined, { shifted, sv }); }
+    // S3：泡在水裡、在船上睡不得
+    { const t0 = w.time; p.swimming = true; g.msgText = ''; g.sleep(); const no = w.time === t0 && /泡在水裡睡不得/.test(g.msgText); p.swimming = false;
+      ok('v0.9.34: you cannot sleep while swimming, even right next to a bed (or on a boat)', no, g.msgText); }
+    // S4、S5：鵬起時震、響；雷劈死守田的狸，說是狸、田邊不再生回來
+    { const keepK = p.kun, keepFeats = (p.feats || []).slice(), keepFirsts = p.firsts && Object.assign({}, p.firsts); g.renderer.shake = 0; g.pengRise(); const shook = g.renderer.shake >= 0.6; if (g.talking) g.talkPick('last');
+      p.kun = keepK; p.feats = keepFeats; p.firsts = keepFirsts; g.fx = g.fx.filter(f => f.type !== 'peng');
+      E.list = []; const ck = (ox + 2) + ',' + (oy + 2); w.cats.set(ck, { x: ox + 2, y: oy + 2, t: w.time }); const cat = add('狸', ox + 2, oy + 2, { tame: true, home: ck }); document.getElementById('toasts').innerHTML = '';
+      g.companionDied(cat, { type: '雷' }); const tt = document.getElementById('toasts').textContent, catOk = !w.cats.has(ck) && /狸死了/.test(tt) && /雷劈中了你的狸/.test(tt) && !/鷹/.test(tt) && !E.list.includes(cat);
+      ok('v0.9.34: the 鵬 rising shakes the screen with thunder again (that line had slipped into a comment); a bolt killing the cat guarding your field says it was the cat, and the cat does not spawn back', shook && catOk, { shook, catOk, tt: tt.slice(0, 80) }); document.getElementById('toasts').innerHTML = ''; }
+    // S6、S7：鵬帶船先落在海上的淼；海上收不到鷹就先不叫，上了岸再叫
+    { const keepSail = p.sailing, keepSwim = p.swimming, keepShip = p.ship, keepHold = p.hold, keepBoss = p.bosses, R = G.WORLD_R, qq = G.zones(g.seed).find(z => z.id === '大風');
+      p.swimming = false; p.hold = []; p.bosses = Object.assign({}, keepBoss); p.sailing = true; p.ship = { kind: '孤帆', n: '孤帆', hp: 100, x0: 0, y0: 0, dir: 'h' };
+      const seaOk = []; for (const dx of [-170, 0, 170, 300]) { p.x = p.rx = Math.round(U.clamp(qq.x + dx, -0.6 * R, 0.6 * R)); p.y = p.ry = Math.round(-0.78 * R); const d = g.pengDest(); seaOk.push(!!d && w.shipFootprint(d.kind, d.r.x0, d.r.y0, d.r.dir).every(([x, y]) => w.get(x, y) === '淼')); }
+      let sea = null; for (let y = Math.round(0.78 * R); y < R - 20 && !sea; y += 7) for (let x = -300; x <= 300 && !sea; x += 23) if (!g.freeNear(x, y, true, true) && w.get(x, y) === '淼') sea = [x, y];
+      E.list = []; const ea = add('鷹', ox + 1, oy, { tame: true, sta: 100 }); p.x = p.rx = sea[0]; p.y = p.ry = sea[1]; g.gatherCompanions(); const waited = ea.x === ox + 1 && ea.y === oy && !!g.flockWait;
+      p.sailing = false; p.ship = null; p.x = p.rx = ox; p.y = p.ry = oy; g.update(0.001); const came = U.cheb(ea.x, ea.y, p.x, p.y) <= 8 && !g.flockWait;
+      p.sailing = keepSail; p.swimming = keepSwim; p.ship = keepShip; p.hold = keepHold; p.bosses = keepBoss;
+      ok('v0.9.34: carrying a boat, the 鵬 sets you down on open sea (淼) rather than an inland lake or river; with no land within eight tiles the tame eagle is not sent home to the spawn — it is called over once you step ashore', seaOk.every(Boolean) && sea && waited && came, { seaOk, sea, waited, came }); }
+    // S8：飛著時暫停了，Esc 關得掉
+    { g.togglePause(); const was = g.paused; g.flight = { t: 0, dur: 16, x0: p.x, y0: p.y, x1: p.x, y1: p.y, sy: p.y }; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true }));
+      const closed = was && !g.paused; g.flight = null; document.body.classList.remove('flying'); if (g.paused) g.togglePause();
+      ok('v0.9.34: paused in the middle of the 鵬’s flight, Esc closes the pause panel (all keys used to be swallowed during the flight)', closed, { was, now: g.paused }); }
+    // S9：一百年以後也寫中文數字
+    { const want = { 99: '九十九', 100: '一百', 101: '一百零一', 105: '一百零五', 110: '一百一十', 115: '一百一十五', 200: '二百', 1010: '一千零一十' }, got = {};
+      for (const y of Object.keys(want).map(Number)) { let d = (y - 1) * 360 + 100; for (let i = 0; i < 4; i++) { const m = window.CAL.month(d); if (m.year === y) break; d += (y - m.year) * 360; } const m = window.CAL.month(d); got[y] = m.year === y ? m.yearName : '?' + m.year; }
+      ok('v0.9.34: years past a hundred are written in Chinese numerals (第一百零五年), not 第105年', Object.keys(want).every(y => got[y] === '第' + want[y] + '年'), got); }
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+    p.tools = keepTools; p.tool = keepTool; p.x = p.rx = keepX; p.y = p.ry = keepY; p.fx = keepFx; p.fy = keepFy; p.sta = keepSta; p.cour = keepCour; p.atkT = 0; E.list = keepList; g.renderer.camInit = false; g.barSig = ''; g.buildBag(); }
   // ============ v0.9.33 神兵雙傷 ============
   { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepCour = p.cour, keepList = g.ents.list.slice(), touched = new Map(), E = g.ents;
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
