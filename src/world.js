@@ -523,6 +523,8 @@
 
     // 兩格之間看不看得見（v0.6）：中間的格子（不算兩端）有擋光的字——磚、門、墟——就看不見；窗不擋
     clear(x0, y0, x1, y1) {
+      if (!isFinite(x0 + y0 + x1 + y1)) return false;   // v0.9.35 自查：座標壞了（NaN、小數、null）原本走不到終點、無窮迴圈卡死整頁
+      x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
       let x = x0, y = y0; const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
       let err = dx + dy;
       while (true) {
@@ -741,7 +743,7 @@
     hailAt(x, y) { return this.hailing() && !this.dryAt(x, y); }
     startHail() {   // 冰雹一起頭就砸一回：屋外的田、燈、稻草人
       this.hail = { until: U.r4(this.time + HAIL_LEN * DAY) }; let crops = 0, lamps = 0, scares = 0;
-      const out = (x, y) => !this.covered(x, y) && !this.dryAt(x, y) && !this.eaveNear(x, y);   // 瓦簷下砸不著（v0.9.21）
+      const out = (x, y) => !this.roofed(x, y) && !this.dryAt(x, y) && !this.eaveNear(x, y);   // 瓦簷下砸不著（v0.9.21）
       for (const [k, r] of [...this.crops]) { const [x, y] = U.unkey(k), cd = DB[this.get(x, y)]; if (r.shed || !cd || !cd.crop || !out(x, y) || U.trueRand() >= HAIL_CROP) continue; if (cd.crop >= 3) { r.shed = 1; this.set(x, y, '穗'); } else { this.endCrop(x, y, 0); this.set(x, y, '田'); } crops++; }
       for (const k of [...this.lamps]) { const [x, y] = U.unkey(k); if (this.get(x, y) !== '燈' || !out(x, y) || U.trueRand() >= HAIL_LAMP) continue; this.set(x, y, '白'); lamps++; if (this.onLampRuined) this.onLampRuined(x, y); }
       for (const k of [...this.scarecrows.keys()]) { const [x, y] = U.unkey(k); if (this.get(x, y) !== '偶' || !out(x, y) || U.trueRand() >= HAIL_SCARE) continue; this.set(x, y, this.info(x, y).to || '白'); this.scarecrows.delete(k); scares++; }
@@ -838,6 +840,9 @@
     }
     passable(x, y) { const d = this.info(x, y); return (d.walk > 0 && !d.gate) || !!d.fence; }   // 門雖能走，算磚；籬與扉（v0.9.18）不算屋子的四面
     // 屋裡：從這格四鄰出發順著能走的格子漫延，不可通行的字與門擋住；ROOM_LIMIT 格內圍得住才算屋裡
+    roofed(x, y) {   // v0.9.35 自查：有屋頂——圍得住，而且圍的有人造的磚甓門窗墟（跟 game.indoors() 一樣）；原本只看圍不圍得住，燈四邊擺櫃灶偶缸就淋不到雨、砸不到雹
+      if (!this.covered(x, y)) return false; const sh = this.roomShell(x, y); return !!sh && [...sh.values()].some(c => '磚甓門窗墟'.indexOf(c) >= 0);
+    }
     covered(x, y) {
       const seen = new Set(), q = [];
       const push = (nx, ny) => { const k = U.key(nx, ny); if (!seen.has(k) && this.passable(nx, ny)) { seen.add(k); q.push([nx, ny]); } };
@@ -892,7 +897,7 @@
       for (const k of Array.from(this.lamps)) {
         const [x, y] = U.unkey(k);
         if (this.get(x, y) !== '燈') { this.lamps.delete(k); continue; }
-        if (this.covered(x, y) || this.dryAt(x, y) || this.eaveNear(x, y) || U.trueRand() >= this.rainLampP) continue;   // 乾地上不下雨（v0.9.17）；瓦簷下淋不著（v0.9.21）
+        if (U.trueRand() >= this.rainLampP || this.roofed(x, y) || this.dryAt(x, y) || this.eaveNear(x, y)) continue;   // v0.9.35：先擲再看屋頂（省得每盞每息都漫一遍）   // 乾地上不下雨（v0.9.17）；瓦簷下淋不著（v0.9.21）
         this.set(x, y, '白');
         if (this.onLampRuined) this.onLampRuined(x, y);
       }
@@ -953,7 +958,7 @@
       // —— 窯（v0.9.21）：旁邊的灶有火才燒，燒的時候那個灶多耗一份柴
       for (const [k, r] of this.kilns) { if (r.done) continue; const [x, y] = U.unkey(k), f = this.kilnFire(x, y); if (!f) continue; r.left = U.r4(Math.max(0, r.left - STEP)); const fk = U.key(f.x, f.y); this.stoves.set(fk, Math.max(0, this.stoves.get(fk) - STEP * KILN_PULL)); if (r.left <= 0) { r.done = 1; if (this.onKiln) this.onKiln(x, y, r); } }
       // —— 缸（v0.9.21）：屋外下雨下雪就接水
-      if (this.jars.size && this.precip()) for (const [k, v] of this.jars) { if (v >= JAR_CAP) continue; const [x, y] = U.unkey(k), wx = this.wxAt(x, y); if ((wx === 'rain' || wx === 'snow' || wx === 'thunder') && !this.covered(x, y)) this.jars.set(k, U.r4(Math.min(JAR_CAP, v + STEP / (JAR_FILL * DAY)))); }
+      if (this.jars.size && this.precip()) for (const [k, v] of this.jars) { if (v >= JAR_CAP) continue; const [x, y] = U.unkey(k), wx = this.wxAt(x, y); if ((wx === 'rain' || wx === 'snow' || wx === 'thunder') && !this.roofed(x, y)) this.jars.set(k, U.r4(Math.min(JAR_CAP, v + STEP / (JAR_FILL * DAY)))); }
       // —— 火勢蔓延
       const spread = [];
       for (const [k, b] of this.burn) {
@@ -1060,7 +1065,8 @@
       const sh = (v) => typeof v === 'number' && v > 0 ? U.r4(v + this.timeShift) : v;
       loosen(s);   // v0.9.21 的兩串字換回來
       this.diff = new Map(Object.entries(s.diff || {})); this.ver = (this.ver || 0) + 1;
-      for (const [k, v] of this.diff) if (v === '牆') this.diff.set(k, '墟'); else if (v === '橋') this.diff.set(k, '棧');   // v0.6.2 前的殘牆字；v0.8.22 橋與棧併成棧
+      for (const [k, v] of this.diff) if (v === '牆') this.diff.set(k, '墟'); else if (v === '橋') this.diff.set(k, '棧');
+      for (const [k, v] of this.diff) if (!DB[v]) this.diff.delete(k);   // v0.9.35 自查：這一版不認得的字（新版存的）不留在地上——原本每幀讀 DB[字] 出錯   // v0.6.2 前的殘牆字；v0.8.22 橋與棧併成棧
       this.wallHp = new Map(Object.entries(s.wallHp || {}));
       this.lamps = new Set(); for (const [k, v] of this.diff) if (v === '燈') this.lamps.add(k);
       this.rainUntil = sh(s.rainUntil || 0) > this.time ? sh(s.rainUntil) : 0;

@@ -177,6 +177,7 @@
     }
     // 能不能站上去：獸進不了屋、過不了門、穿不過磚、不近稻草人；魄無形，什麼都穿
     canStand(type, x, y, night) {
+      { const R = G.WORLD_R; if (x < -R || y < -R || x >= R || y >= R) return false; }   // v0.9.35 自查：誰都不走出紙邊（原本飛的鷹、蠱雕飛得出去）
       const ch = this.world.get(x, y), d = DB[ch];
       if (this.world.sheltered(x, y, type)) return false;                  // 小屋裡除了玩家誰也進不去；魄看難度（困難擋不住）
       if (type === '魄') return d.kind !== 'fire';
@@ -218,7 +219,7 @@
       let best = null, bestD = away ? -1 : Infinity;
       for (const [dx, dy] of N8) {
         const nx = e.x + dx, ny = e.y + dy;
-        if (!this.canStand(e.type, nx, ny, night) || !this.climbOk(e, nx, ny) || this.beastAt(nx, ny, e) || this.tigerTooClose(e, nx, ny)) continue;
+        if (!this.canStand(e.type, nx, ny, night) || !this.climbOk(e, nx, ny) || this.beastAt(nx, ny, e) || this.tigerTooClose(e, nx, ny) || this.onPlayer(e, nx, ny)) continue;
         const o = e.type === '牛' ? this.turn(e, dx, dy) : null; if (o && !this.bodyFits(nx, ny, o[0], o[1], night, e)) continue;   // 野牛：尾巴也要放得下
         const d = U.dist(nx, ny, tx, ty) + Math.random() * 0.3;
         if (away ? d > bestD : d < bestD) { bestD = d; best = [nx, ny, o]; }
@@ -226,12 +227,13 @@
       if (best) { e.x = best[0]; e.y = best[1]; if (best[2]) { e.bx = best[2][0]; e.by = best[2][1]; } return true; }
       return false;
     }
+    onPlayer(e, x, y) { return x === this.px && y === this.py && e.type !== '魄'; }   // v0.9.35 自查：獸不走進人站的那格（撲完一下閒晃時會站到人身上，人打不到牠、牠照撲）
     wander(e, night, prefer) {
       const order = N8.slice().sort(() => Math.random() - 0.5);
       let fallback = null;
       for (const [dx, dy] of order) {
         const nx = e.x + dx, ny = e.y + dy;
-        if (!this.canStand(e.type, nx, ny, night) || !this.climbOk(e, nx, ny) || this.beastAt(nx, ny, e) || this.tigerTooClose(e, nx, ny)) continue;
+        if (!this.canStand(e.type, nx, ny, night) || !this.climbOk(e, nx, ny) || this.beastAt(nx, ny, e) || this.tigerTooClose(e, nx, ny) || this.onPlayer(e, nx, ny)) continue;
         const o = e.type === '牛' ? this.turn(e, dx, dy) : null; if (o && !this.bodyFits(nx, ny, o[0], o[1], night, e)) continue;
         if (!prefer || prefer.indexOf(this.world.get(nx, ny)) >= 0) { e.x = nx; e.y = ny; if (o) { e.bx = o[0]; e.by = o[1]; } return; }
         if (!fallback) fallback = [nx, ny, o];
@@ -993,7 +995,8 @@
     }
 
     serialize() { return this.list.filter(e => e.type === '龍' || e.type === '蜃' || (e.type === '鷹' && e.tame) || (e.type === '狸' && e.tame && !e.home)).map(e => ({ t: e.type, x: e.x, y: e.y, hp: e.hp, sta: e.sta, tame: e.tame })); }
-    restore(arr) { for (const s of arr || []) { if (s.t === '蜃') continue; this.add(s.t, s.x, s.y, s.tame ? { hp: s.hp, sta: s.sta, tame: true } : {}); } }   // 蜃不跟著讀檔回來：沒解決的蜃由遊戲端扣膽氣
+    restore(arr) { for (const s of Array.isArray(arr) ? arr : []) { if (!s || !DB[s.t] || s.t === '蜃') continue;   // v0.9.35：不認得的生靈不讀（原本 add() 讀 DB[type] 出錯、整局讀不進來）
+       this.add(s.t, s.x, s.y, s.tame ? { hp: s.hp, sta: s.sta, tame: true } : {}); } }   // 蜃不跟著讀檔回來：沒解決的蜃由遊戲端扣膽氣
   }
 
   root.Entities = Entities; Entities.POUNCE_WARN = POUNCE_WARN; Entities.TRAP = { kinds: TRAPPABLE, t: TRAP_T, dmg: TRAP_DMG }; Entities.SNAKE = SNAKE; Entities.WIND = WIND; Entities.BIRD = BIRD; Entities.GONG = GONG;
