@@ -10,7 +10,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.35';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.36';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -41,10 +41,10 @@
   // bossHp：小魔王、大魔王、共工與影子的命（v0.8.10 使用者定：簡單 ×1.12、一般 ×1.25、困難 ×1.45，四捨五入到百）；godDmg：神兵的傷害（×1.03／1.04／1.05）
   // bossT：大魔王的時限（v0.8.10 使用者定，單位息）：走出地界連續 away、或在外累積 sum 沒回來算認輸；一場從按「進去」起最多 cap（都是五日、八日、二十日）
   // 九閽鳴雷：卅一重方可造、可掄；三格內諸獸同受其傷；隨身則膽氣二日一減、下限廿五重
-  // 神兵雙傷（v0.9.33 使用者定）：三件神兵一下分物、法兩份（GOD_SPLIT 是物的那一份；海陸空的減半、一成照舊先乘），物傷照牠的物盾打折、法傷照牠的法抗打折（glyphs.js 的 DEFENSE）；
-  // 凡兵與彈弓只有物傷；斧破甲，只吃物盾的 AXE_PIERCE；共工照形態的兵器成數，不另算物盾法抗。神兵一下 GOD_CD 息（原本一息半）。名字是暫名，使用者還要改，改 DMG_NAME 就好
+  // 神兵雙傷（v0.9.33 使用者定）：三件神兵一下分形、神兩份（GOD_SPLIT 是形的那一份；海陸空的減半、一成照舊先乘），形傷照牠的甲打折、神傷照牠的守打折（glyphs.js 的 DEFENSE）；v0.9.33 的暫名是物／法、物盾／法抗，v0.9.36 定名；
+  // 凡兵與彈弓只有形傷；斧破甲，只吃甲的 AXE_PIERCE；共工照海陸空的兵器成數，不另算甲守。神兵一下 GOD_CD 息（原本一息半）。名字都在 DMG_NAME
   const GOD_CD = 1.0, GOD_SPLIT = { '九閽鳴雷': 0.6, '燭龍焚溟': 0.3, '青冥落羽': 0.5 }, AXE_PIERCE = 0.5;
-  const DMG_NAME = { phys: '物', magic: '法', hide: '物盾', ward: '法抗' };
+  const DMG_NAME = { phys: '形', magic: '神', hide: '甲', ward: '守' };   // v0.9.36 使用者定名：形傷、神傷，擋的叫甲、守（「形具而神生」，《荀子·天論》）
   const HAMMER = '九閽鳴雷', HAMMER_LEVEL = 31, HAMMER_RANGE = 3, GODS = ['九閽鳴雷', '燭龍焚溟', '青冥落羽'];
   // 對空神兵（v0.8.25）：青冥落羽，面前 BOW_RANGE 格內一隻；天上的全傷，陸上海中的只有 BOW_GROUND（使用者說過弓箭會拿去打陸海、不平衡）；
   // 射中天上的，矰尾的絲纏住牠 BOW_TIE 息（繳），落在地上近得了身，同一隻 BOW_TIE_GAP 息內纏不了第二回。九閽鳴雷打天上的也減半（v0.8.25，使用者早先定的方向）
@@ -285,6 +285,7 @@
   // 換模式的本相那幾息，對的 GONG_SHIFT_RIGHT、錯的照舊、非神兵 GONG_SHIFT_IRON。九閽鳴雷打中他，GONG_NOPULL 息內拖不動你。
   // 海模式游過的地化成淖：MUD_T 息淖、MUD_DRY 息泥，再回原字；站在淖上慢 MUD_SLOW（像沼）、武器打七五折、命頭三息每息 −1、再三息 −2、之後 −3（溺；設計稿〈一〉液化的地）
   const GONG_TIME = 1.25, GONG_GUARD = { sea: 'azure', land: 'bai', sky: 'zhu' }, GONG_GOD = { sea: '焚', land: '鎚', sky: '弋' }, GONG_MODE_NAME = { sea: '海', land: '陸', sky: '空' };
+  const GONG_GOD_K = 2 / 3;   // v0.9.36 使用者定（乙案）：神兵冷卻 1.0 以後打共工快了一半，神兵打共工（與立極的共工影）再乘三分之二，這一戰回到原本的長度；凡兵不動
   const GONG_WRONG = 0.3, GONG_IRON = 1 / 3, GONG_SHIFT_RIGHT = 1.5, GONG_SHIFT_IRON = 0.1, GONG_NOPULL = 7, GONG_HINT = { sea: '氵', land: '土', sky: '風' };
   const MUD_T = 12, MUD_DRY = 6, MUD_SLOW = 0.35, MUD_ATK = 0.75, MUD_HURT = [[3, 1], [6, 2], [Infinity, 3]], MUD_REST = 2, BURN_T = 20, GONG_TILT = 3;
   const ZERO_MS = 5000, MINI_TYPES = '蜃齒雕畢', MINI_BAR_R = 20;   // v0.8.21 使用者定：斃了命條歸零停五秒；小魔王（蜃、鑿齒、蠱雕）各自一條命條，二十格內的才列
@@ -3431,7 +3432,7 @@
     }
     strike(o, cx, cy, base, tool) {   // 一隻挨一下（v0.9.27 從 attack 拆出來）：盾、修蛇頭尾、共工的兵器成數照牠自己算
       const p = this.player, part = o.type === '修蛇' ? this.ents.snakePart(o, cx, cy) || 'head' : null;   // 修蛇：打在頭還是尾（v0.8.16）
-      const tl = tool || this.heldTool(), shield = this.ents.shielded(o, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(o, part) : 1) * this.gongTake(o, tl) * this.physK(o, tl));   // v0.9.33：凡兵只有物傷，照牠的物盾打折（斧破甲）   // tool 是揮出去那一件（這一下把它打斷了，具欄已換成下一件；v0.9.29 自查）。鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
+      const tl = tool || this.heldTool(), shield = this.ents.shielded(o, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(o, part) : 1) * this.gongTake(o, tl) * this.physK(o, tl));   // v0.9.33：凡兵只有形傷，照牠的甲打折（斧破甲）   // tool 是揮出去那一件（這一下把它打斷了，具欄已換成下一件；v0.9.29 自查）。鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
       if (o.type === '鷹') o.angryT = 12;
       o.hp -= dmg; o.angry = true; o.angryAt = this.world.time;
       this.fx.push({ type: 'float', x: o.x, y: o.y, text: '−' + this.shown('dmg', dmg, o), color: G.INK.red, t: 0, dur: 0.7 });
@@ -3476,7 +3477,7 @@
       if (p.atkT > 0 || this.afraid()) return;
       if (p.sta < 3) { this.message('力有未逮，且歇一歇。'); return; }
       const sky = this.skyFolk(e), shield = this.ents.shielded(e, p.x, p.y), d = U.cheb(e.x, e.y, p.x, p.y);
-      const gong = e.type === '共工', raw = U.r4(this.godDmg(BOW) * this.dmgMult() * (gong ? this.gongTake(e, '弋') : sky ? 1 : BOW_GROUND)), dmg = U.r4((gong ? raw : this.godSplit(e, raw, BOW, shield)) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1));   // v0.9.33 雙傷：鑿齒的盾只擋物的那份   // 共工照模式：空全傷、本相要換成空一倍半、其餘三成（v0.9）
+      const gong = e.type === '共工', raw = U.r4(this.godDmg(BOW) * this.dmgMult() * (gong ? this.gongTake(e, '弋') * GONG_GOD_K : sky ? 1 : BOW_GROUND)), dmg = U.r4((gong ? raw : this.godSplit(e, raw, BOW, shield)) * (e.type === '修蛇' ? this.ents.snakeK(e, 'head') : 1));   // v0.9.33 雙傷：鑿齒的盾只擋形的那份   // 共工照模式：空全傷、本相要換成空一倍半、其餘三成（v0.9）
       p.atkT = GOD_CD; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); SFX.write();
       e.hp -= dmg; e.angry = true; e.angryAt = this.world.time; if (e.type === '鷹') e.angryT = 12;
       this.fx.push({ type: 'shot', arrow: true, x: p.x, y: p.y, x1: e.x, y1: e.y, t: 0, dur: 0.1 + d * 0.02 });
@@ -3535,7 +3536,7 @@
       p.atkT = GOD_CD; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); this.renderer.shake = 0.8; SFX.tiger();
       const gong = targets.find(o => o.type === '共工'); if (gong) gong.noPullAt = U.r4(this.world.time + GONG_NOPULL);   // 打中共工一下，七息內拖不動你（v0.9）
       const gongNote = gong ? this.beastName(gong) + (this.gongTakeText(gong, '鎚') || '全傷') + (gong.mode === 'land' && !(gong.shiftT > 0) ? '，' + GONG_NOPULL + ' 息內拖不動你' : '') + '；' : '';
-      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '鎚')) : this.godSplit(o, this.seaFolk(o) || this.skyFolk(o) ? half : full, HAMMER, this.ents.shielded(o, p.x, p.y)));   // v0.8.25：天上之物也減半（對空神兵做出來了）；共工照模式（v0.9）；v0.9.33 物法分傷
+      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '鎚') * GONG_GOD_K) : this.godSplit(o, this.seaFolk(o) || this.skyFolk(o) ? half : full, HAMMER, this.ents.shielded(o, p.x, p.y)));   // v0.8.25：天上之物也減半（對空神兵做出來了）；共工照模式（v0.9）；v0.9.33 形神分傷
       this.fx.push({ type: 'thunder', x: p.x, y: p.y, r: HAMMER_RANGE, tg: targets.map(o => [o.x, o.y]), sd: Math.random() * 100, t: 0, dur: 1.2 });   // v0.8.31：雷字、擴散的雷紋、劈到獸身上的閃電
       this.message('九閽鳴雷落地：' + gongNote + targets.length + ' 頭獸同受雷擊，' + this.splitText(HAMMER, full) + '（海中天上之物減半）' + (slain ? '，' + slain + ' 頭斃命' : '') + '。');
     }
@@ -3549,7 +3550,7 @@
       const full = U.r4(this.godDmg(SEA_GOD) * this.dmgMult()), half = U.r4(this.godDmg(SEA_GOD) * this.dmgMult() * 0.5);
       p.atkT = GOD_CD; p.sta = Math.max(0, p.sta - 3 * this.workDrain()); this.wearTool(); this.renderer.shake = 0.6; SFX.tiger();
       const gong = targets.find(o => o.type === '共工'), gongNote = gong ? this.beastName(gong) + (this.gongTakeText(gong, '焚') || '全傷') + '；' : '';
-      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '焚')) : this.godSplit(o, this.seaFolk(o) ? full : half, SEA_GOD, this.ents.shielded(o, p.x, p.y)));   // 共工照模式（v0.9）；v0.9.33 物法分傷
+      const slain = this.godHits(targets, (o) => o.type === '共工' ? U.r4(full * this.gongTake(o, '焚') * GONG_GOD_K) : this.godSplit(o, this.seaFolk(o) ? full : half, SEA_GOD, this.ents.shielded(o, p.x, p.y)));   // 共工照模式（v0.9）；v0.9.33 形神分傷
       this.fx.push({ type: 'write', x: p.x, y: p.y, ch: '焚', color: G.INK.red, t: 0, dur: 0.6 });
       this.fx.push({ type: 'scorch', x: p.x, y: p.y, marks: this.scorchMarks(p.x, p.y), t: 0, dur: 2.6 });   // v0.8.31：入水的熔痕
       let selfNote = '';
@@ -3569,7 +3570,7 @@
       }
       return marks;
     }
-    // 神兵雙傷（v0.9.33）：牠的〔物盾, 法抗〕；凡兵的物傷倍數（斧破甲只吃一半物盾）；神兵一下打在 o 身上（raw 已乘地利），物的那份照物盾、法的那份照法抗，鑿齒正面的盾只擋物的那份
+    // 神兵雙傷（v0.9.33）：牠的〔甲, 守〕；凡兵的形傷倍數（斧破甲只吃一半甲）；神兵一下打在 o 身上（raw 已乘地利），形的那份照甲、神的那份照守，鑿齒正面的盾只擋形的那份
     defOf(o) { return (o && G.DEFENSE[o.type]) || [0, 0]; }
     physK(o, tool) { if (!o || o.type === '共工') return 1; return U.r4(1 - this.defOf(o)[0] * (tool === '斧' ? AXE_PIERCE : 1)); }
     godSplit(o, raw, name, shield) {
@@ -5187,9 +5188,9 @@
       h += '<h3>日子</h3><p>第 ' + this.day() + ' 日 · 膽氣第 ' + (this.test ? '∞ 重（測試格）' : this.level() + ' 重（' + fmt(p.cour) + '，下一重 ' + fmt(this.levelAt(this.level() + 1)) + '）') + ' · 睡過 ' + this.stats.nights + ' 夜 · 走過 ' + w.seenCount() + ' 格 · 取了 ' + this.stats.gathered + ' 次 · 造了 ' + this.stats.crafted + ' 件 · 斃 ' + this.stats.kills + ' · 被咬 ' + this.stats.bites + ' 口 · 死過 ' + p.deaths + ' 次 · 存檔第' + SLOT_NAMES[this.slot] + '格</p>';
       $('journal-body').innerHTML = h;
     }
-    codexDef(c) {   // 魔物誌：牠的物盾、法抗（v0.9.33）；神獸不寫，共工照形態
+    codexDef(c) {   // 魔物誌：牠的甲、守（v0.9.33；v0.9.36 定名）；神獸不寫，共工看海陸空哪一相
       const t = { '蜃': '蜃', '鑿齒': '齒', '蠱雕': '雕', '畢方': '畢', '修蛇': '修蛇', '封豨': '豨', '大風': '大風' }[c.id], pct = (v) => v ? Math.round(v * 100) + '%' : '無';
-      if (c.id === '共工') return '<p class="cx-def">' + DMG_NAME.hide + '、' + DMG_NAME.ward + '：照形態——對的神兵全傷、錯的三成，凡兵只有三分之一。</p>';
+      if (c.id === '共工') return '<p class="cx-def">' + DMG_NAME.hide + '、' + DMG_NAME.ward + '：看他是海、陸、空哪一相——對的神兵全傷（神兵打他都再乘三分之二）、錯的三成，凡兵只有三分之一。</p>';
       if (!t) return ''; const d = G.DEFENSE[t] || [0, 0];
       return '<p class="cx-def">' + DMG_NAME.hide + ' ' + pct(d[0]) + '、' + DMG_NAME.ward + ' ' + pct(d[1]) + (c.id === '鑿齒' ? '；正面的盾另擋九成' + DMG_NAME.phys + '傷，' + DMG_NAME.magic + '傷穿得過' : '') + '。</p>';
     }
