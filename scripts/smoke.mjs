@@ -4698,6 +4698,10 @@ const result = await page.evaluate(async () => {
       const X = XIEYI.Xfer, newer = X.parse(JSON.stringify({ v: 7, ver: 'v9.9', seed: 1, world: {}, player: {} })), v5 = X.parse(JSON.stringify({ v: 5, seed: 1, world: { diff: {} }, player: {} })), v6 = X.parse(JSON.stringify({ v: 6, seed: 1, world: { dz: '' }, player: {} }));
       ok('v0.9.21 自查: a save that has both dz and an old diff keeps both (the old cells on top); saves are now v6 — an older build (which only knows v5) refuses them instead of reading an empty world; v5 and v6 both import here, a newer v7 is refused with a word about it', merged && !!newer.why && /新的版本/.test(newer.why) && !!v5.save && !!v6.save, { merged, newer: newer.why, v5: !!v5.save, v6: !!v6.save }); }
     w.diff = keepDiff; w.timers = keepTimers; w.ver++; }
+  { // v0.9.37：改名前匯出的檔（game: 山海有形）照樣匯得進來
+    g.save(); const full = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), oldName = XIEYI.Xfer.parse(JSON.stringify({ kind: 'xieyi-save', game: '山海有形', server: '測試服', slot: g.slot, exportedAt: '2026-10-30T00:00:00Z', save: full }));
+      ok('v0.9.37: a file exported before the rename (game: 山海有形) still imports — only kind: xieyi-save matters; new exports say 墨畫蒼生', !!oldName.save && oldName.save.seed === full.seed && oldName.save.seed === g.seed, oldName.why);
+  }
   // ============ v0.9.3 存檔瘦身：走過的地圖存成一串字（滿塊兩字、沒滿的一列一列記），舊的十六進位寫法照樣讀得進來 ============
   { const w = g.world, keep = w.explored; let sd = 11; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const same = (a, b) => { const live = (m) => [...m].filter(([, v]) => v.some(x => x)), la = live(a); if (la.length !== live(b).length) return false; for (const [k, v] of la) { const c = b.get(k); if (!c) return false; for (let i = 0; i < 32; i++) if (c[i] !== v[i]) return false; } return true; };   // 全空的塊不算（舊寫法會留著）
@@ -4941,7 +4945,7 @@ try {
     ok2('v0.9.3: 匯出 opens the export window for that slot (island, difficulty, day, courage, size)', ex0.open && /第三格/.test(ex0.title) && /島 #314/.test(ex0.text) && /千字/.test(ex0.text) && ex0.sel === '3', ex0);
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#xfer-btns button:first-child')]);
     const fname = dl.suggestedFilename(), file = JSON.parse(await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8'));
-    ok2('v0.9.3: outside claude.ai, 存成檔案 downloads 山海有形-第三格-島314-第N日.json holding the whole slot', /^山海有形-第三格-島314-第\d+日\.json$/.test(fname) && file.kind === 'xieyi-save' && file.slot === 3 && file.save.seed === 314 && file.save.player.cour === 4321 && typeof file.save.world.ex === 'string', fname);
+    ok2('v0.9.3: outside claude.ai, 存成檔案 downloads 墨畫蒼生-第三格-島314-第N日.json (v0.9.37 renamed) holding the whole slot', /^墨畫蒼生-第三格-島314-第\d+日\.json$/.test(fname) && file.kind === 'xieyi-save' && file.slot === 3 && file.save.seed === 314 && file.save.player.cour === 4321 && typeof file.save.world.ex === 'string', fname);
     await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(60);
     const area = await page.evaluate(() => { const a = document.getElementById('xfer-area'); return { shown: !a.classList.contains('hidden'), ro: a.readOnly, ok: (() => { try { return JSON.parse(a.value).save.seed; } catch (e) { return null; } })(), noconv: a.hasAttribute('data-noconv') }; });
     ok2('v0.9.3: 複製文字 shows the same save as text (read-only, never turned into 简体)', area.shown && area.ro && area.ok === 314 && area.noconv, area);
@@ -5024,6 +5028,13 @@ try {
     ok2('v0.9.35: a save that cannot be read shows as a broken (or newer-version) save, not an empty slot — Enter leaves it alone and 落筆 asks first; it can be exported as raw text', /bad/.test(c.c3) && /讀不出來/.test(c.c3) && /匯出原文/.test(c.c3) && /新版/.test(c.c4) && /要按兩次/.test(c.hint) && e1.raw === '{"v":6,"se' && e1.start && !e1.game && e2.raw === '{"v":6,"se' && /覆蓋第三格/.test(e2.btn) && e2.start, { c3: c.c3.slice(0, 60), c4: c.c4.slice(0, 40), hint: c.hint, e1, e2 });
     ok2('v0.9.35: markup inside a save (an imported one, say) is shown as text on the save card, never run', !c.xss && !c.img && /島 #55/.test(c.c5) && /膽氣第 \? 重/.test(c.c5) && /一般/.test(c.c5), { c5: c.c5.slice(0, 80), xss: c.xss });
     await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(3), key(4), key(5)]);
+  }
+  // v0.9.37：改名《墨畫蒼生》——起始頁、紅印（墨畫在右、蒼生在左）、分頁標題、生存之道；頁面上不再有山海有形
+  {
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(100);
+    const n = await page.evaluate(() => { const seal = document.getElementById('seal'), sp = [...seal.children].map(e => getComputedStyle(e).gridColumnStart + '/' + getComputedStyle(e).gridRowStart);
+      return { h1: document.querySelector('#start h1').textContent, title: document.title, seal: seal.textContent, sp: sp.join(' '), help: document.querySelector('#help h2').textContent, old: document.body.textContent.indexOf('山海有形') }; });
+    ok2('v0.9.37: the game is called 墨畫蒼生 — start page, seal (墨畫 right column, 蒼生 left), tab title and 生存之道; 山海有形 is gone from the page', /^墨[畫画][蒼苍]生$/.test(n.h1) && /^墨[畫画][蒼苍]生 · /.test(n.title) && /^墨[畫画][蒼苍]生$/.test(n.seal) && n.sp === '2/1 2/2 1/1 1/2' && /^墨[畫画][蒼苍]生 · /.test(n.help) && n.old === -1, n);
   }
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定
   await page.goto(base, { waitUntil: 'load' });

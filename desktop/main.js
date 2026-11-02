@@ -1,4 +1,4 @@
-// 《山海有形》桌面版：Electron 的殼。遊戲本身就是 app/index.html（由 dist/xieyi.html 複製過來），殼只管開視窗。
+// 《墨畫蒼生》桌面版（v0.9.37 前叫《山海有形》）：Electron 的殼。遊戲本身就是 app/index.html（由 dist/xieyi.html 複製過來），殼只管開視窗。
 // 手柄支援在 v0.5.8 封存了（archive/gamepad/），現在只有鍵盤與滑鼠。
 const { app, BrowserWindow, Menu, shell } = require('electron');
 const path = require('path');
@@ -16,7 +16,7 @@ let win = null;
 function create() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 960, minHeight: 600,
-    backgroundColor: '#efe5cf', title: '山海有形', show: false, fullscreen: wantFull, autoHideMenuBar: true,
+    backgroundColor: '#efe5cf', title: '墨畫蒼生', show: false, fullscreen: wantFull, autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
   });
   Menu.setApplicationMenu(null);

@@ -1,4 +1,4 @@
-# 《山海有形》桌面版（Electron）：每次合進 main（動到遊戲或殼時）自動打包 Windows 與 Linux 版，並真的開起來跑冒煙測試。
+# 《墨畫蒼生》桌面版（Electron）：每次合進 main（動到遊戲或殼時）自動打包 Windows 與 Linux 版，並真的開起來跑冒煙測試。
 # 打好的檔在這次執行的 Artifacts 裡下載（保留三十天）；也可以在 Actions 頁手動按 Run workflow。
 name: 桌面版（Electron）
 on:
@@ -16,12 +16,12 @@ jobs:
         include:
           - os: windows-latest
             pack: pack:win
-            out: ShanHaiYouXing-win32-x64
-            exe: ShanHaiYouXing.exe
+            out: MoHuaCangSheng-win32-x64
+            exe: MoHuaCangSheng.exe
           - os: ubuntu-latest
             pack: pack:linux
-            out: ShanHaiYouXing-linux-x64
-            exe: ShanHaiYouXing
+            out: MoHuaCangSheng-linux-x64
+            exe: MoHuaCangSheng
     runs-on: ${{ matrix.os }}
     defaults:
       run:

@@ -10,7 +10,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.36';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.37';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -6045,7 +6045,7 @@
       });
       say.classList.add('hidden');
       Xfer.btn('複製', () => copy(), true);
-      Xfer.btn('存成檔案', async () => { const d = new Date(), name = '山海有形-吐槽-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.txt';
+      Xfer.btn('存成檔案', async () => { const d = new Date(), name = '墨畫蒼生-吐槽-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.txt';
         const r = await Xfer.saveFile(name, text(), 'text/plain'); Xfer.note(r === 'saved' || r === 'link' ? '存好了：' + name + '，傳給開發的人就行。' : r === 'declined' ? '沒存。' : '這裡存不了檔案，按「複製」貼給開發的人。'); }, true);
       Xfer.btn('關上', () => Xfer.close(), true);
       if (this.cm === undefined) { const c = window.claude; this.cm = null; if (c && typeof c.use === 'function') { try { this.cm = await c.use('comments'); } catch (e) { this.cm = null; } } }
@@ -6058,8 +6058,8 @@
       let s = null; try { s = JSON.parse(localStorage.getItem(Game.slotKey(n))); } catch (e) { s = null; }
       if (!s || !saveV(s)) return null;
       const m = Game.summary(s);
-      return { s, m, name: '山海有形-第' + SLOT_NAMES[n] + '格-島' + m.seed + '-第' + m.day + '日' + (s.test ? '-測試' : '') + '.json',
-        text: JSON.stringify({ kind: XFER_KIND, game: '山海有形', server: SERVER.name || '', slot: n, exportedAt: new Date().toISOString(), save: s }) };
+      return { s, m, name: '墨畫蒼生-第' + SLOT_NAMES[n] + '格-島' + m.seed + '-第' + m.day + '日' + (s.test ? '-測試' : '') + '.json',
+        text: JSON.stringify({ kind: XFER_KIND, game: '墨畫蒼生', server: SERVER.name || '', slot: n, exportedAt: new Date().toISOString(), save: s }) };
     },
     parse(text) {   // 匯出的檔案、或 localStorage 裡那一格的原文，都認
       let o = null; try { o = JSON.parse(String(text || '').trim()); } catch (e) { return { why: '看不懂這段文字，不是存檔。' }; }
@@ -6067,7 +6067,7 @@
       if (s && typeof s === 'object' && typeof s.v === 'number' && s.v > SAVE_V) return { why: '這份存檔是比這裡新的版本存的（' + (s.ver || '新版') + '），這裡讀不了。請到存它的那一服去讀。' };   // v0.9.21
       if (plainObj(s) && verNewer(s.ver)) return { why: '這份存檔是比這裡新的版本存的（' + s.ver + '），這裡讀不了。請到存它的那一服去讀。' };   // v0.9.35：存檔格式一樣、內容較新的也擋（新版的字、生靈、魔王，這裡不認得）
       if (plainObj(s) && typeof s.v === 'number' && s.v < 5) return { why: '這是太舊的存檔格式，這一版讀不了。' };
-      if (!plainObj(s) || !saveV(s) || !Game.saveShape(s)) return { why: '這不是《山海有形》的存檔。' };   // v0.9.35：島號要是數字、世界與人要是物件（原本 seed: null、world 是字串都放得進來）
+      if (!plainObj(s) || !saveV(s) || !Game.saveShape(s)) return { why: '這不是《墨畫蒼生》的存檔。' };   // v0.9.35：島號要是數字、世界與人要是物件（原本 seed: null、world 是字串都放得進來）
       return { save: s };
     },
     refuse(s, n) {   // 讀不讀得進第 n 格；讀得進回空字串
@@ -6119,7 +6119,7 @@
       return true;
     },
     openRaw(n, st) {   // 讀不出來的那一格：原文照原樣匯出（v0.9.35）
-      const name = '山海有形-第' + SLOT_NAMES[n] + '格-原文.json';
+      const name = '墨畫蒼生-第' + SLOT_NAMES[n] + '格-原文.json';
       this.show('匯出原文 · 第' + SLOT_NAMES[n] + '格', Game.badText(st) + '（約 ' + Math.max(1, Math.round(st.raw.length / 1024)) + ' KB）。', '原文照原樣存下來，傳給開發的人看救不救得回來；新版存的，換上新版就讀得進。');
       this.btn('存成檔案', async (b) => {
         b.disabled = true; this.note('準備檔案……'); const r = await this.saveFile(name, st.raw); b.disabled = false;
@@ -6186,7 +6186,7 @@
       $('start').classList.add('hidden');
       game.paused = false; if (game.player.dead) game.showDead();
       if (!useSave) {   // 開場的兩句只在新開的局說（v0.9.9 自查：從前讀檔接著玩也說，第十五日還在講第幾夜起有魄）
-        game.toast('山海有形', '取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看生存之道。', 7000);
+        game.toast('墨畫蒼生', '取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看生存之道。', 7000);
         setTimeout(() => { if (game) game.toast('聽說島上有一座塔', '從塔上能看見整座本島。黃昏時跟著雀走。', 8000); }, 5000);
       }
       window.addEventListener('beforeunload', () => game.save());
