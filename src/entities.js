@@ -723,6 +723,7 @@
       this.px = p.x; this.py = p.y;   // 野牛的尾巴不壓在人身上
       for (let i = this.list.length - 1; i >= 0; i--) {
         const e = this.list[i];
+        if (!e) continue;   // v0.9.34：一隻的動作裡把整張名單換掉了（斃大魔王、試煉散了），後面的位置空了就跳過
         const k = Math.min(1, dt * 11);
         e.rx += (e.x - e.rx) * k; e.ry += (e.y - e.ry) * k;
         const d = U.cheb(e.x, e.y, p.x, p.y);

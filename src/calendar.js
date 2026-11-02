@@ -48,7 +48,13 @@
   const LEAP_AT = CYCLE.findIndex(e => e.leap);
   const NUM = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
   const dayName = (n) => n <= 10 ? '初' + NUM[n] : n < 20 ? '十' + NUM[n - 10] : n === 20 ? '二十' : n < 30 ? '廿' + NUM[n - 20] : '三十';
-  const yearName = (n) => { if (n <= 10) return NUM[n]; if (n < 20) return '十' + NUM[n - 10]; const t = Math.floor(n / 10), o = n % 10; return t < 10 ? NUM[t] + '十' + NUM[o] : String(n); };
+  const yearName = (n) => {   // v0.9.34 自查：一百年以後原本寫阿拉伯數字；改成一百、一百零五、一百一十……（一萬以後才退回數字）
+    if (n <= 10) return NUM[n]; if (n < 20) return '十' + NUM[n - 10]; if (n < 100) return NUM[Math.floor(n / 10)] + '十' + NUM[n % 10];
+    if (n >= 10000) return String(n);
+    const ds = String(n).split('').map(Number), U4 = ['', '十', '百', '千']; let out = '', gap = false;
+    ds.forEach((d, i) => { if (!d) { gap = true; return; } if (gap && out) out += '零'; gap = false; out += NUM[d] + U4[ds.length - 1 - i]; });
+    return out;
+  };
   const mod = (a, m) => ((a % m) + m) % m;
 
   // 第幾日（0 起）落在哪一節、這一節第幾天、第幾候
