@@ -126,7 +126,7 @@
 ## 4. 商店頁（Store Page → Coming Soon）
 
 ### 4.1 要填的
-- **Basic Info**：名稱、開發商與發行商（都是你）、類型（Survival / Sandbox / Exploration 之類）、預定發售日（可以先寫 "Coming soon" 或一個季度）。
+- **Basic Info**：名稱、開發商與發行商（建議都寫 **SteJoy**，跟 exe 的公司名一致；收款與稅務照你的法定名字，兩者不衝突）、類型（Survival / Sandbox / Exploration 之類）、預定發售日（可以先寫 "Coming soon" 或一個季度）。
 - **Short Description**：頁首的一小段，幾百字元以內、純文字。**About This Game**：長介紹，可放圖與粗體。
 - **Support Info**（商店頁的支援資訊；欄位名照後台為準）：**Support Email** 填 `hello@gambitaura.com`，網站填 `https://gambitaura.com`。Steamworks 帳號自己的聯絡信箱用 `admin@gambitaura.com`，不要跟公開的混在一起。兩個地址都是 Cloudflare Email Routing 轉進開發的人的信箱（`docs/STEAM.md` 一）。
 - **Supported Languages**：勾 **Traditional Chinese**、**Simplified Chinese** 的 Interface 與 Subtitles（沒有配音就不勾 Full Audio）。兩者都在 **Full Platform Support** 那一級，API 代碼是 `tchinese`、`schinese`。**不要勾 English**，除非真的做了英文版（商店頁只能寫發售時有的東西）。
