@@ -25,9 +25,10 @@ function create() {
   win.webContents.on('before-input-event', (ev, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); ev.preventDefault(); }
   });
-  // 頁裡的外部連結交給系統瀏覽器，不在遊戲視窗裡開
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
-  win.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('file:')) { ev.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); } });
+  // 頁裡的外部連結交給系統瀏覽器，不在遊戲視窗裡開；mailto（吐槽的「寫信」，v0.9.39）交給系統的郵件程式
+  const outside = (url) => /^(https?|mailto):/.test(url);
+  win.webContents.setWindowOpenHandler(({ url }) => { if (outside(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('file:')) { ev.preventDefault(); if (outside(url)) shell.openExternal(url); } });
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
