@@ -1067,6 +1067,12 @@
 - **分工**（建議，使用者照做）：hello@ 公開（商店頁的 Support Email、遊戲裡、網站），admin@ 只給帳號用，免得垃圾信把 Steamworks 的通知埋掉。
 - **遊戲裡**：「吐槽」多一顆「寫信」鈕（`Say.mail()`／`mailUrl()`、`SAY_MAIL`）：開郵件程式寄到 hello@，主旨帶版號，內文是三個問題加上 `Say.ctx()`（哪一服、版號、島號、第幾日、難度），太長截到一千八百字；同時複製一份、寫出信箱，郵件程式沒跳出來就自己寄。桌面版的殼把 `mailto:` 交給系統（`desktop/main.js` 的 `outside()`）。claude.ai 上的「留言」照舊。
 
+### 能上 Steam 的只有試玩版與正式版（使用者定）
+
+- 測試服（測試庫、帶測試格）不能給到 Steam。兩份都在正式庫打：測試庫改好、使用者說上線、搬到正式庫，再從正式庫打 Steam 的版本。所以**試玩預覽的 Artifact**（測試庫打的）只是給人看，Steam 的試玩要等這一版上線後在正式庫重打。
+- 擋法：`desktop/copy-game.mjs --steam`（`npm run pack:steam:win`／`:linux`、`pack:steam-demo:win`／`:linux`）先查這個庫的 `src/server.js` 是正式服、沒有測試格，再查包進去的那一份是正式服（或試玩服）、沒有測試格，不合就停（結束碼 2）、不寫 `app/index.html`。測試庫裡兩種都打不出來；正式庫裡拿到測試庫留下的 `dist/`、或正式版與試玩版的檔案拿反了，也打不出來（七種情況都試過）。平常的 `pack:win`／`pack:linux` 不查，CI 照舊；測試庫 Actions 的成品名字帶 `-TEST-SERVER-not-for-Steam`。
+- 擋不住的：有人手動把測試庫的 `dist/` 連同正式服的 `server.js` 一起改。這不是防人，是防手滑。
+
 ### 缺口
 
 - **用 hello@ 的名義回信**還沒接：Email Routing 不能寄。選項是 Gmail「以這個地址寄信」接第三方 SMTP（Brevo 免費一天三百封）、Cloudflare 自己的 Email Sending（公開測試、要 Workers 付費方案）、Zoho Mail 免費版（換掉 MX）、Google Workspace（付費）。有二手報導說 Gmail 從 2027 年 1 月起停掉第三方地址的「以這個地址寄信」，我沒找到 Google 的正式公告。

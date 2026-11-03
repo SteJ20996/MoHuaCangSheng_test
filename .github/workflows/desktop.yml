@@ -1,5 +1,6 @@
 # 《墨畫蒼生》桌面版（Electron）：每次合進 main（動到遊戲或殼時）自動打包 Windows 與 Linux 版，並真的開起來跑冒煙測試。
 # 打好的檔在這次執行的 Artifacts 裡下載（保留三十天）；也可以在 Actions 頁手動按 Run workflow。
+# 這裡打的是測試用的（npm run pack:*，不查是哪一服）；測試庫的成品名字帶 -TEST-SERVER-not-for-Steam。要上 Steam 的在正式庫用 pack:steam*（v0.9.39）。
 name: 桌面版（Electron）
 on:
   workflow_dispatch:
@@ -34,6 +35,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: 這一份是哪一服（v0.9.39：測試服的成品不能上 Steam，名字上標出來）
+        run: |
+          if grep -q "XIEYI_SERVER = { name: '正式服', test: \[\] }" src/server.js; then echo "SERVER_TAG=" >> "$GITHUB_ENV"; else echo "SERVER_TAG=-TEST-SERVER-not-for-Steam" >> "$GITHUB_ENV"; fi
       - name: 產出單檔遊戲
         run: python scripts/build-single.py
       - name: 裝 Electron 與打包工具
@@ -51,7 +55,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.out }}
+          name: ${{ matrix.out }}${{ env.SERVER_TAG }}
           path: desktop/out/${{ matrix.out }}
           retention-days: 30
           if-no-files-found: error

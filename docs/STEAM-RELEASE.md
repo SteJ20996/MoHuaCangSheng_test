@@ -169,6 +169,7 @@
 ## 5. 遊戲檔案（Build）：上傳、雲端、Steam Deck
 
 ### 5.1 上傳（SteamPipe）
+0. **只上傳正式版與試玩版，測試服不能給到 Steam**（使用者定，v0.9.39）。上傳的檔案一律在**正式庫**打：`npm run pack:steam:win`（正式版）、`npm run pack:steam-demo:win`（試玩版），它們先查這個庫是正式服、包進去的沒有測試格，不合就不打（`desktop/README.md`）。測試庫 Actions 打出來的成品名字帶 `-TEST-SERVER-not-for-Steam`，不要拿去傳。
 1. 在 App Admin 設 **Depots**：建議 Windows、Linux 各一個 Depot（Electron 打包的兩個資料夾）。
 2. 用 **steamcmd** 跑 `+run_app_build <app_build.vdf>`，VDF 裡寫 **AppID** 與 **DepotID**、各 Depot 對應的資料夾。
 3. 上傳完在 **Builds** 頁看得到這個 Build。
@@ -198,7 +199,7 @@
 
 1. 進本體的 **App Landing Page** → **All associated packages, DLC, demos and tools** → 頁頂 **Add Demo**。
 2. 新的 App 在 **General Application Settings** 把類型設成 **Demo**，填本體的 App ID。
-3. 上傳 Demo 的 Build（`python3 scripts/build-single.py --demo` 的 `dist/xieyi-demo.html`，打包成桌面版；見 `docs/STEAM.md`）。
+3. 上傳 Demo 的 Build：在**正式庫**跑 `python3 scripts/build-single.py --demo`，再 `npm run pack:steam-demo:win`（見 5.1 第 0 條；試玩預覽的 Artifact 是測試庫打的，只給人看，不上 Steam）。
 4. **要不要另開 Demo 的商店頁**（二選一）：
    - **另開**：可以寫試玩自己的介紹、語言、功能；要另給**至少 1 支試玩的預告片與至少 5 張試玩的截圖**；有自己的頁就能收**使用者評論**（但沒有自己的社群中心）。
    - **不另開**（在 Basic Info 關掉）：只給圖，Demo 只出現在本體頁上的按鈕。**就算不另開，Demo 的商店資料還是要送審。**

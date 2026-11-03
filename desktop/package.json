@@ -10,7 +10,11 @@
     "start": "node copy-game.mjs && electron .",
     "smoke": "node smoke.mjs",
     "pack:win": "node copy-game.mjs && electron-packager . MoHuaCangSheng --platform=win32 --arch=x64 --out=out --overwrite --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
-    "pack:linux": "node copy-game.mjs && electron-packager . MoHuaCangSheng --platform=linux --arch=x64 --out=out --overwrite --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore"
+    "pack:linux": "node copy-game.mjs && electron-packager . MoHuaCangSheng --platform=linux --arch=x64 --out=out --overwrite --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
+    "pack:steam:win": "node copy-game.mjs --steam && electron-packager . MoHuaCangSheng --platform=win32 --arch=x64 --out=out/steam --overwrite --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
+    "pack:steam:linux": "node copy-game.mjs --steam && electron-packager . MoHuaCangSheng --platform=linux --arch=x64 --out=out/steam --overwrite --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
+    "pack:steam-demo:win": "node copy-game.mjs --steam --demo && electron-packager . MoHuaCangSheng --platform=win32 --arch=x64 --out=out/steam-demo --overwrite --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
+    "pack:steam-demo:linux": "node copy-game.mjs --steam --demo && electron-packager . MoHuaCangSheng --platform=linux --arch=x64 --out=out/steam-demo --overwrite --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore"
   },
   "devDependencies": {
     "@electron/packager": "20.3.0",
