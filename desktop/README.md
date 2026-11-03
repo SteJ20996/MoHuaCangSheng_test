@@ -27,8 +27,8 @@ python3 scripts/build-single.py      # 在專案根目錄先產出 dist/xieyi.ht
 cd desktop
 npm ci                               # 裝 Electron 與打包工具（只在打包時需要，遊戲本身零依賴）
 npm start                            # 開發版：直接開視窗
-npm run pack:win                     # 打包 Windows 版到 out/（在 Linux／mac 上打 Windows 版要裝 wine，交給 GitHub Actions 比較省事）
-npm run pack:linux                   # 打包 Linux 版
+npm run pack:win                     # 打包 Windows 版到 out/（@electron/packager 20 改用純 JS 的 resedit 寫 exe 資訊，在 mac／Linux 上打不用 Wine；2026-11-03 在沒有 Wine 的 Linux 上實測過）
+npm run pack:linux                   # 打包 Linux 版（要在 mac 或 Linux 上打：Windows 的檔案系統記不住可執行位元，MoHuaCangSheng、chrome_crashpad_handler 會失去 +x）
 node smoke.mjs                       # 冒煙測試：開起來、照 UTF-8 讀、開新島、存檔、關掉重開存檔還在；Linux 沒螢幕用 xvfb-run -a
 XIEYI_EXE=out/MoHuaCangSheng-linux-x64/MoHuaCangSheng node smoke.mjs   # 測打包好的執行檔
 ```
