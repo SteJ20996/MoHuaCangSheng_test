@@ -179,7 +179,7 @@
     canStand(type, x, y, night) {
       { const R = G.WORLD_R; if (x < -R || y < -R || x >= R || y >= R) return false; }   // v0.9.35 自查：誰都不走出紙邊（原本飛的鷹、蠱雕飛得出去）
       const ch = this.world.get(x, y), d = DB[ch];
-      if (this.world.sheltered(x, y, type)) return false;                  // 小屋裡除了玩家誰也進不去；魄看難度（困難擋不住）
+      if (this.world.sheltered(x, y, type)) return false;                  // 小屋裡除了玩家誰也進不去；魄看難度（大師擋不住）
       if (type === '魄') return d.kind !== 'fire';
       if (type === '雀' || type === '龍' || type === '鷹' || type === '雕' || type === '大風') return d.kind !== 'fire';
       if (type === '畢') return (d.walk > 0 || !!d.lava) && d.kind !== 'water' && !d.shelter && !d.gate && !d.bog;   // 畢方不怕火：熔岩上也站得（v0.8.25）
@@ -669,7 +669,7 @@
       this.spawnAcc += dt;
       if (this.spawnAcc > 1.5) {
         this.spawnAcc = 0;
-        const bm = night && g.beastMult ? g.beastMult() : 1;   // 困難：夜裡狼虎豹蛇一倍半
+        const bm = night && g.beastMult ? g.beastMult() : 1;   // 大師：夜裡狼虎豹蛇一倍半
         const ev = g.seasonEv ? g.seasonEv() : null, caps = this.spawnCaps(night, bm, ev);
         for (const type in caps) {
           const have = type === '鷹' || type === '狸' ? this.list.filter(e => e.type === type && !e.tame).length : this.count(type);   // 馴了的鷹、狸不算
