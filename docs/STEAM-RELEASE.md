@@ -55,17 +55,45 @@
 
 ## 2. 帳號與文書（Onboarding）
 
-1. 用要長期使用的 Steam 帳號登入 **Steamworks**（partner.steamgames.com），走 **Onboarding**。
-2. 填 **Company Information**（個人也可以用個人名義）。
-3. **Tax Interview**：第三方服務（TaxIdentity）帶著填 **W-9**（美國人）或 **W-8BEN**（非美國人），約 5–10 分鐘，**中途不能存**；名字要跟 Company Information 一致。扣繳比例看稅務居住地與租稅協定，填之前先確認自己的身分。
-4. **Bank Information**：帳號、routing number（國際匯款的話對應 SWIFT 等）、銀行地址；**戶名要跟 Onboarding 填的名字一樣**。
-5. **Identity Verification**：身分驗證。
-6. 付 **Steam Direct Fee**：一款 100 美元，不可退，產品調整後收入到 1,000 美元時退回；**不能用 Steam 錢包付**；要有 Admin 權限的人才能付。
-   - 付了才拿到 **App ID**。本體一個，Demo 在本體底下建立、不另收費。
-   - 付費到能發售之間有 **30 天等待期**（前幾款產品），Valve 用來核對身分。
-7. 文書審核時間官方各頁寫法不一（2–7 個工作天、15–30 天、最長 30 天），以後台顯示為準。**稅務與銀行沒過就不能發售。**
+> 這一段照使用者 2026-11-03 截圖的 **Steam Direct — Joining The Steamworks Distribution Program** 頁面原文核過。頁面上方寫：驗證新開發者的流程**最長可能要 30 天**。
 
-來源：[Onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)、[FAQ](https://partner.steamgames.com/doc/gettingstarted/faq)、[Steam Direct Fee](https://partner.steamgames.com/doc/gettingstarted/appfee)、[Steamworks Partner Program](https://partner.steamgames.com/steamdirect)
+### 2.1 精靈的七步（頁面上方的分頁）
+**Introduction** → **Enter Name & Address** → **Sign NDA** → **Sign SDA** → **Pay Fee** → **Enter Payment & Tax Info** → **Welcome to Steamworks**
+
+| 步驟 | 要做什麼 | 注意 |
+|---|---|---|
+| **Enter Name & Address** | 法定名稱與聯絡資料；選用**個人（individual）**或**公司（company）**名義 | 名稱要跟**銀行戶名**、**身分證件**上的寫法**一字不差**（中文名的英文拼法照護照與銀行） |
+| **Sign NDA** | 簽保密協議 | 電子簽 |
+| **Sign SDA** | 簽 **Steam Distribution Agreement**（發行合約） | 上架的內容是否有權使用、不違法、跟宣傳相符，都是在這份合約裡保證的 |
+| **Pay Fee** | **Steam Direct Fee** 100 美元 | 可用你地區支援的付款方式，**不能用 Steam Wallet**；**30 天等待期從這一天起算** |
+| **Enter Payment & Tax Info** | 銀行、稅務問卷、身分驗證 | 見 2.2；這一段要 **15–30 天**審完 |
+| **Welcome to Steamworks** | 拿到後台權限 | 可以開始做商店頁、上傳 Build、設功能與價格 |
+
+### 2.2 先準備好的資料（頁面「Information you should have handy」）
+- **Legal name and identification**：個人用個人的、公司用公司的；名字要跟銀行收款人、證件完全一致。
+- **Payment information**：**routing number、bank account number、bank address**；**戶名要跟上面的法定名稱一樣**。用公司名義卻還沒有公司帳戶的，要先開戶才能往下。
+- **Tax information**：一份簡短的稅務問卷，決定稅務身分與**扣繳比例**：
+  1. 美國公民與美國公司：資料同 **Form W-9**；
+  2. 其他國家的個人與公司：資料同 IRS 的 **W-8 系列表格**（個人多半是 W-8BEN；頁面請你自己找法律意見確認哪一張）；
+  3. 所在國跟美國有**租稅協定（US tax treaty status）**的，要準備**本國的稅籍編號（foreign TIN）**。
+- **Identity Verification Information**：稅務問卷填完以後才會要證件；**上傳前把整段說明讀完**，證件不對只會拖長審核。
+- **Steam Direct Fee**：一款 100 美元，不退；Steam 商店與遊戲內購買的**調整後收入到 1,000 美元**後隨撥款退回；付款被退刷、退款或認定詐欺的，退費可能被扣住。
+
+### 2.3 頁面寫的整體時程（「What To Expect」）
+1. 簽電子文件。
+2. 付 App 的 deposit fee。
+3. 銀行、稅務、身分驗證——**15–30 天**。
+4. 拿到 Steamworks：做商店頁、上傳 Build、設 Steamworks 功能、填價格。
+5. 商店頁或 Build 上線前各有一次簡短的審核——**1–5 天**（別頁寫 3–5 個工作天，見 4.4、8.3）。
+6. **前幾款作品**發售前的額外規定：
+   - 付 App 費用之後要等 **30 天**才能發售（讓 Valve 核對你是誰）；
+   - **Coming Soon** 頁要公開**至少兩週**（累積願望清單、試著跟玩家溝通）。
+7. 之後發售與更新由你自己控制。
+
+### 2.4 頁面列的「不能上 Steam 的內容」，對本作逐條看過
+仇恨言論、真人的裸露與色情、沒標示的成人內容、誹謗、**沒有權利使用的內容**、違法內容、刻意噁心冒犯的內容、剝削兒童、惡意程式、騙取帳號或金融資料、與上架產品無關的影片、非互動的 360 VR 影片、**區塊鏈／NFT**、**靠廣告賺錢的應用**——本作都沒有。要留意的只有「有權使用」：字型（霞鶩文楷、Noto Serif TC 是 OFL）、星表（d3-celestial，BSD-3-Clause，授權全文在 `src/stars.js`）、AI 協作寫的文案（Content Survey 要申報，見 4.3）。
+
+來源：使用者截圖的 Steamworks 頁面（Steam Direct 精靈的 Introduction）；另見 [Onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)、[FAQ](https://partner.steamgames.com/doc/gettingstarted/faq)、[Steam Direct Fee](https://partner.steamgames.com/doc/gettingstarted/appfee)
 
 ---
 
@@ -216,7 +244,7 @@
 ## 10. 缺口
 
 - **原頁沒讀到**：以上都是搜尋引擎對官方頁的摘要；在 Claude 的雲端環境設定裡把 `partner.steamgames.com` 加進 Allowed domains，我就能逐頁對原文。
-- **矛盾的數字**：文書審核時間（2–7 個工作天、15–30 天、最長 30 天）；新品節媒體預覽的送審日（英文版 5/10、有的語言版 5/17）；Auto-Cloud 新 Root Path 預設是否跨平台。都以後台與英文原頁為準。
-- **30 天等待期**出自 Steam Direct 那一頁的舊版快照，說「前幾款產品」適用，現在是否還是一樣要再看。
+- **矛盾的數字**：文書審核時間，精靈頁寫 15–30 天、最長 30 天，FAQ 摘要寫 2–7 個工作天；審核時間，精靈頁寫 1–5 天，Release Process 寫 3–5 個工作天；新品節媒體預覽的送審日（英文版 5/10、有的語言版 5/17）；Auto-Cloud 新 Root Path 預設是否跨平台。都以後台與英文原頁為準。
+- ~~30 天等待期~~：使用者截圖的精靈頁原文核過了——付 App 費用之後要等 30 天才能發售，適用於前幾款作品。
 - **steamworks.js** 的用法是從第三方教學轉引，函式名稱要對它的 GitHub README。
 - **稅**：扣繳比例看你的稅務居住地，這份沒寫，也不該由我判斷。
