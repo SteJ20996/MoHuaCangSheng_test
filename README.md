@@ -1,4 +1,4 @@
-# 墨畫蒼生 · Mohua Cangsheng
+# 墨畫蒼生 · InkWild
 
 > 字裡行間 · 一紙之島　　寫木為舟 · 寫水成淵
 >
