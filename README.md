@@ -439,6 +439,7 @@ NODE_PATH=$(npm root -g) node scripts/smoke.mjs   # 需要全域安裝 playwrigh
 node scripts/gen-check.mjs 80                     # 動到生成規則時跑
 node scripts/spec-tables.mjs                      # 動到 src/glyphs.js 時重產規格書的表
 python3 scripts/build-single.py --page            # 打包成單檔 dist/index.html
+python3 scripts/build-single.py --demo            # 試玩版 dist/xieyi-demo.html（v0.9.38：只有本島，到第十三夜過完）
 ```
 
 幾個實作選擇：

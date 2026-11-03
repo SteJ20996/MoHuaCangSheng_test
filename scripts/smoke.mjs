@@ -5036,6 +5036,42 @@ try {
       return { h1: document.querySelector('#start h1').textContent, title: document.title, seal: seal.textContent, sp: sp.join(' '), help: document.querySelector('#help h2').textContent, old: document.body.textContent.indexOf('山海有形') }; });
     ok2('v0.9.37: the game is called 墨畫蒼生 — start page, seal (墨畫 right column, 蒼生 left), tab title and 生存之道; 山海有形 is gone from the page', /^墨[畫画][蒼苍]生$/.test(n.h1) && /^墨[畫画][蒼苍]生 · /.test(n.title) && /^墨[畫画][蒼苍]生$/.test(n.seal) && n.sp === '2/1 2/2 1/1 1/2' && /^墨[畫画][蒼苍]生 · /.test(n.help) && n.old === -1, n);
   }
+  // v0.9.38：試玩服（網址 ?demo=1，Steam 免費試玩那一份）——起始頁標試玩，超出試玩的存檔只能匯出；遊戲裡造不了船，第十三夜過完的天亮停在「待續」
+  {
+    const key = (n) => n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5';
+    await page.goto(base, { waitUntil: 'load' });
+    await page.evaluate(([k2, k3, k4]) => {
+      localStorage.setItem('xieyi.backup', 'v0.9.20');
+      const mk = (seed, brief, pl) => JSON.stringify({ v: 6, ver: 'v0.9.37', seed, diff: 'normal', savedAt: Date.now(), brief, world: { time: 1000, dayLen: 360 }, player: Object.assign({ cour: 0, x: 0, y: 0 }, pl || {}) });
+      localStorage.setItem(k2, mk(22, { day: 20, night: 19, isNight: false, level: 3, deaths: 0 }));
+      localStorage.setItem(k3, mk(33, { day: 5, night: 4, isNight: false, level: 1, deaths: 0 }));
+      localStorage.setItem(k4, mk(44, { day: 3, night: 2, isNight: false, level: 1, deaths: 0 }, { x: 500, y: 0 }));
+      localStorage.setItem('xieyi.slot', '2');
+    }, [key(2), key(3), key(4)]);
+    await page.goto(base + '?demo=1', { waitUntil: 'load' }); await page.waitForTimeout(150);
+    const c = await page.evaluate(() => { const card = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'), go = (n) => card(n).querySelector('.save-go'), note = document.getElementById('demo-note');
+      return { note: note.classList.contains('hidden') ? '' : note.textContent, c2: card(2).textContent, g2: go(2).disabled, out2: !!card(2).querySelector('.save-out'), c3: card(3).textContent, g3: go(3).disabled, c4: card(4).textContent, g4: go(4).disabled }; });
+    await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+    const e = await page.evaluate(() => ({ start: !document.getElementById('start').classList.contains('hidden'), game: !!(window.XIEYI && window.XIEYI.game), hint: document.getElementById('new-hint').textContent }));
+    ok2('v0.9.38: the demo start page says it is only the home island up to the 13th night; a save past it (day 20) or off the island is marked 超出試玩 — 繼續 off, 匯出 kept, Enter leaves it alone — while a day-5 save carries on', /只有本島/.test(c.note) && /第十三夜/.test(c.note) && /超出試玩/.test(c.c2) && c.g2 && c.out2 && !/超出試玩/.test(c.c3) && !c.g3 && /超出試玩/.test(c.c4) && c.g4 && e.start && !e.game && /試玩不能接著玩/.test(e.hint), { c, e });
+    await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(2), key(3), key(4)]);
+    await page.goto(base + '?demo=1&autostart=1&seed=5', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && !window.XIEYI.game.paused, null, { timeout: 15000 });
+    const r = await page.evaluate(() => {
+      const g = XIEYI.game, w = g.world, D = XIEYI.DAY, msg = () => g.msgText || '', toastT = () => document.getElementById('toasts').textContent; g.warnEnabled = false; w.fogP = 0; g.ents.seaP = 0;
+      const o = { demo: !!g.demo(), nights: g.demoNights() };
+      g.craft('ship'); o.craft = msg(); o.boats = g.count('孤帆');
+      g.launchShip({ n: '孤帆' }); o.launch = msg();
+      g.startDeploy('孤帆', { n: '孤帆' }); o.deploy = msg();
+      w.time = 13 * D + 0.1 * D; g.update(0.016); o.lastNight = /試玩的最後一夜/.test(toastT()); o.stillOn = !g.demoDone && g.nightNo() === 13;
+      w.time = 13 * D + 0.5 * D; g.update(0.016);
+      o.done = !!g.demoDone && g.paused && !document.getElementById('demoend').classList.contains('hidden'); o.text = document.getElementById('demoend-text').textContent; o.recap = document.getElementById('demoend-recap').textContent;
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })); o.noPause = document.getElementById('pause').classList.contains('hidden') && g.demoDone;
+      const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); o.saved = sv && sv.brief && sv.brief.day; o.beyond = XIEYI.Game.demoBeyond(sv);
+      return o;
+    });
+    ok2('v0.9.38: in the demo you cannot build, launch or deploy a ship (it says the sea is in the full game); the 13th night warns it is the last; at dawn of day 14 the game stops on 待續 — saved, Esc does not unpause, and the save now counts as past the demo', r.demo && r.nights === 13 && /試玩/.test(r.craft) && r.boats === 0 && /試玩/.test(r.launch) && /試玩/.test(r.deploy) && r.lastNight && r.stillOn && r.done && /第十三夜過去了/.test(r.text) && /第 14 日/.test(r.recap) && r.noPause && r.saved === 14 && /第十三夜/.test(r.beyond), r);
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); });
+  }
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定
   await page.goto(base, { waitUntil: 'load' });
   const ptop = () => page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; });

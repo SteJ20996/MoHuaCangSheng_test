@@ -3,6 +3,7 @@
 
     python3 scripts/build-single.py            # 輸出 dist/xieyi.html（無 doctype/html/body 外殼，Artifact 發佈時會自動包一層）
     python3 scripts/build-single.py --page     # 輸出 dist/index.html（完整頁面，可直接雙擊打開）
+    python3 scripts/build-single.py --demo     # 輸出 dist/xieyi-demo.html：試玩版（v0.9.38；server.js 換成試玩服，只有本島、到第十三夜過完）
 """
 import re, sys, pathlib
 
@@ -13,12 +14,16 @@ head = html[html.index('<head>') + 6: html.index('</head>')]
 body = html[html.index('<body>') + 6: html.index('</body>')]
 
 font_links = '\n'.join(l.strip() for l in head.splitlines() if 'fonts.g' in l)
-body = re.sub(r'<script src="([^"]+)"></script>',
-              lambda m: '<script>\n' + (root / m.group(1)).read_text(encoding='utf-8') + '\n</script>', body)
+DEMO = '--demo' in sys.argv
+DEMO_SERVER = "// 試玩版（v0.9.38，build-single.py --demo 換上的）：只有本島，玩到第十三夜過完；沒有測試格。\nwindow.XIEYI_SERVER = { name: '試玩', test: [], demo: { nights: 13 } };"
+def script(m):
+    src = DEMO_SERVER if DEMO and m.group(1) == 'src/server.js' else (root / m.group(1)).read_text(encoding='utf-8')
+    return '<script>\n' + src + '\n</script>'
+body = re.sub(r'<script src="([^"]+)"></script>', script, body)
 # v0.8.10：測試服的單檔，標題後面加「測試服」，Artifact 的畫廊裡分得出來（正式服照舊只寫遊戲名；v0.9.37 從山海有形改名墨畫蒼生）
 srv = root / 'src' / 'server.js'
 m = re.search(r"XIEYI_SERVER\s*=\s*\{\s*name:\s*'([^']*)'", srv.read_text(encoding='utf-8')) if srv.exists() else None
-title = '墨畫蒼生' + (' · ' + m.group(1) if m and m.group(1) and m.group(1) != '正式服' else '')
+title = '墨畫蒼生' + (' · 試玩' if DEMO else ' · ' + m.group(1) if m and m.group(1) and m.group(1) != '正式服' else '')
 fragment = ('<title>' + title + '</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n' + font_links +
             '\n<style>\n' + css + '\n</style>\n' + body.strip() + '\n')
 
@@ -30,5 +35,7 @@ if '--page' in sys.argv:
             'body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>\n'
             '</head>\n<body>\n' + fragment + '</body>\n</html>\n')
     (out_dir / 'index.html').write_text(page, encoding='utf-8'); print('wrote dist/index.html', len(page), 'bytes')
+elif DEMO:
+    (out_dir / 'xieyi-demo.html').write_text(fragment, encoding='utf-8'); print('wrote dist/xieyi-demo.html', len(fragment), 'bytes')
 else:
     (out_dir / 'xieyi.html').write_text(fragment, encoding='utf-8'); print('wrote dist/xieyi.html', len(fragment), 'bytes')
