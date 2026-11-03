@@ -63,8 +63,8 @@
 | 步驟 | 要做什麼 | 注意 |
 |---|---|---|
 | **Enter Name & Address** | 法定名稱與聯絡資料；選用**個人（individual）**或**公司（company）**名義 | 名稱要跟**銀行戶名**、**身分證件**上的寫法**一字不差**（中文名的英文拼法照護照與銀行） |
-| **Sign NDA** | 簽保密協議 | 電子簽 |
-| **Sign SDA** | 簽 **Steam Distribution Agreement**（發行合約） | 上架的內容是否有權使用、不違法、跟宣傳相符，都是在這份合約裡保證的 |
+| **Sign NDA** | 簽 Valve 的保密協議（Washington 州法） | 簽了以後，Valve 標為機密的資料、**Valve 任何合約與合約範本的條款**（含 SDA）都不能給第三方，見 2.5 |
+| **Sign SDA** | 簽 **Steam Distribution Agreement**（發行合約） | 上架的內容有權使用、不違法、跟宣傳相符，都是在這份合約裡保證的；**條款受 NDA 保密，不抄進這個庫、不截圖外傳** |
 | **Pay Fee** | **Steam Direct Fee** 100 美元 | 可用你地區支援的付款方式，**不能用 Steam Wallet**；**30 天等待期從這一天起算** |
 | **Enter Payment & Tax Info** | 銀行、稅務問卷、身分驗證 | 見 2.2；這一段要 **15–30 天**審完 |
 | **Welcome to Steamworks** | 拿到後台權限 | 可以開始做商店頁、上傳 Build、設功能與價格 |
@@ -90,7 +90,22 @@
    - **Coming Soon** 頁要公開**至少兩週**（累積願望清單、試著跟玩家溝通）。
 7. 之後發售與更新由你自己控制。
 
-### 2.4 頁面列的「不能上 Steam 的內容」，對本作逐條看過
+### 2.4 稅務表：W-8BEN（使用者定，2026-11-03：Enter Name & Address 選了 **sole proprietorship**）
+> 以下是 IRS 表格的一般結構，不是稅務建議；Steam 的 **Tax Interview** 是問答式的，會把這些欄位一題一題問。
+
+- **為什麼是 W-8BEN**：非美國人的個人用 W-8BEN；**sole proprietorship 在美國稅法上不是獨立的實體，照個人填 W-8BEN**。**W-8BEN-E** 是給公司等實體的，不要選錯。
+- **Part I（身分）**：名字（跟 Legal Name、銀行戶名一致）、國籍（Country of citizenship）、**永久居住地址**（不能是郵政信箱或「轉交」地址）、通訊地址（不同才填）、美國稅號（SSN／ITIN，沒有就空著）、**本國稅籍編號（Foreign TIN）**、出生日期。
+- **Part II（租稅協定）**：所在國跟美國有協定的，在這裡主張協定優惠；問卷照你的國家帶出條款與比例。**沒有協定的，美國來源的收入一般扣 30%**。
+- **Part III（簽名）**：電子簽，證明以上屬實。
+- 填錯或資料對不上會拖長驗證；這一題中途不能存，先把資料準備齊再開始。
+
+### 2.5 NDA 之後，什麼不能外傳
+- NDA 定義的機密：Valve 指定為機密、或照情況應當保密的資料，**包括 Valve 未發表的產品，以及 Valve 任何合約、合約範本的條款**；不能給第三方，只能為了跟 Valve 的生意用；不能逆向 Valve 給的軟體。
+- 後台頁面底下寫 **Valve Confidential** 的，都照機密對待。**不要截圖給 AI、不要寫進 GitHub、不要貼到公開的地方**；有問題用自己的話描述。
+- partner.steamgames.com/doc 的**公開文件**不在此限（不登入也看得到）。
+- 這份文件只寫公開文件與流程，**不收錄 SDA 的條款**。
+
+### 2.6 頁面列的「不能上 Steam 的內容」，對本作逐條看過
 仇恨言論、真人的裸露與色情、沒標示的成人內容、誹謗、**沒有權利使用的內容**、違法內容、刻意噁心冒犯的內容、剝削兒童、惡意程式、騙取帳號或金融資料、與上架產品無關的影片、非互動的 360 VR 影片、**區塊鏈／NFT**、**靠廣告賺錢的應用**——本作都沒有。要留意的只有「有權使用」：字型（霞鶩文楷、Noto Serif TC 是 OFL）、星表（d3-celestial，BSD-3-Clause，授權全文在 `src/stars.js`）、AI 協作寫的文案（Content Survey 要申報，見 4.3）。
 
 來源：使用者截圖的 Steamworks 頁面（Steam Direct 精靈的 Introduction）；另見 [Onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding)、[FAQ](https://partner.steamgames.com/doc/gettingstarted/faq)、[Steam Direct Fee](https://partner.steamgames.com/doc/gettingstarted/appfee)
