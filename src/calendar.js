@@ -122,5 +122,5 @@
   function label(d) { const m = month(d), t = term(d); return m.name + ' · ' + t.name + '第' + t.day + '天'; }
   function longLabel(d) { const m = month(d), t = term(d); return m.yearName + m.name + ' · ' + t.name + '第' + t.day + '天（' + ['初', '二', '三'][t.hou] + '候 ' + t.houName + '）'; }
 
-  root.CAL = { LAT, decl, dayFrac, dawn, dusk, TERMS, LEN, START, START_DAY, YEAR, MONTH, SOLAR, CYCLE_M, LEAP_AT, SNOW_BY, THUNDER_BY, CYCLE, term, month, zhongqi, wxOdds, events, sunLon, moonAge, label, longLabel, dayName };
+  root.CAL = { LAT, decl, dayFrac, dawn, dusk, TERMS, LEN, START, START_DAY, YEAR, MONTH, SOLAR, CYCLE_M, LEAP_AT, SNOW_BY, THUNDER_BY, CYCLE, term, month, zhongqi, wxOdds, events, sunLon, moonAge, label, longLabel, dayName, cn: yearName };   // cn：一般的中文數字（v0.9.38 試玩的第十三夜借用）
 })();
