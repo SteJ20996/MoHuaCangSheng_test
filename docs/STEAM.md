@@ -8,6 +8,7 @@
 - **名字**：《墨畫蒼生》，使用者查過沒有重名（v0.9.37 改名）。**英文名 InkWild**（使用者定，2026-11-03）：Steam 的基本名稱用 `InkWild`，繁中、簡中設本地化名稱「墨畫蒼生」。
 - **原始碼**：兩個 GitHub 庫先轉私有（使用者已轉）。庫名現在是 `SteJ20996/MoHuaCangSheng_test`（測試）與 `SteJ20996/Qidofun_Xieyi_MoHuaCangSheng`（正式）。
 - **試玩的範圍**（已做，v0.9.38）：只有本島，玩到第十三夜過完、第十四日天亮停在「待續」；造船、放船、落水撐船、上船都擋。`python3 scripts/build-single.py --demo` 出 `dist/xieyi-demo.html`。
+- **回饋信箱**（使用者設好，2026-11-03；v0.9.39 接進遊戲）：網域 `gambitaura.com` 的 DNS 在 Cloudflare，用 **Cloudflare Email Routing** 收信、轉到開發的人的信箱（只收不發）。`hello@gambitaura.com` **公開給玩家**：Steam 商店頁的支援信箱、遊戲裡「吐槽」的「寫信」鈕、網站；`admin@gambitaura.com` **不公開**：Steamworks、網域、寄信服務這些帳號用。DNS 有 MX、SPF、DKIM（`cf2024-1`）、DMARC（`p=none`，報告寄 admin@）；Catch-all 關著。要用 hello@ 的名義回信，另接寄信的 SMTP（Brevo 免費方案之類），還沒做。
 - **試玩的存檔帶到完整版**（已做）：格式不變；「匯出這一局」→ 完整版「匯入存檔」。桌面版的存檔資料夾固定 `xieyi-shanhai`，同一台電腦試玩與完整版共用。
 
 ## 二、待定
@@ -21,7 +22,7 @@
 
 - [ ] **字型打包**：現在從 Google Fonts 載入；Steam 版要離線能玩，中國大陸也常載不到。霞鶩文楷 TC、Noto Serif TC 都是 OFL，可以打包，裁成只留用到的字。
 - [ ] **存檔改成檔案**：現在在 Electron 的 localStorage（LevelDB）裡；要開 Steam Cloud，先改成 `xieyi-shanhai` 資料夾裡一格一個 JSON 檔，再讓 Auto-Cloud 同步那個資料夾。舊的 localStorage 存檔第一次開時搬過去。
-- [ ] **跟 claude.ai 綁著的**：吐槽（`comments` 留言框）、匯出（`downloads`）在桌面版換成存檔對話框、寫信或 Steam 討論區連結。
+- [ ] **跟 claude.ai 綁著的**：匯出（`downloads`）在桌面版換成存檔對話框。吐槽已經有「寫信」鈕（v0.9.39，`mailto:hello@gambitaura.com`，桌面版的殼交給系統的郵件程式）；留言框只在 claude.ai 上出現，桌面版自然不顯示。以後可再加 Steam 討論區的連結。
 - [ ] **試玩的桌面版**：`desktop/` 多一個試玩的打包（`copy-game.mjs` 讀 `dist/xieyi-demo.html`），執行檔另取名；兩個 App ID。
 - [ ] **成就**（可以後做）：接 steamworks.js；`p.feats` 已經有一套成就可以對過去。
 - [ ] **語言**：Steam 用戶端是簡體時，預設簡體（現在預設繁體、可切）。

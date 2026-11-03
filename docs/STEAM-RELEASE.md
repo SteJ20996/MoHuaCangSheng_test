@@ -128,6 +128,7 @@
 ### 4.1 要填的
 - **Basic Info**：名稱、開發商與發行商（都是你）、類型（Survival / Sandbox / Exploration 之類）、預定發售日（可以先寫 "Coming soon" 或一個季度）。
 - **Short Description**：頁首的一小段，幾百字元以內、純文字。**About This Game**：長介紹，可放圖與粗體。
+- **Support Info**（商店頁的支援資訊；欄位名照後台為準）：**Support Email** 填 `hello@gambitaura.com`，網站填 `https://gambitaura.com`。Steamworks 帳號自己的聯絡信箱用 `admin@gambitaura.com`，不要跟公開的混在一起。兩個地址都是 Cloudflare Email Routing 轉進開發的人的信箱（`docs/STEAM.md` 一）。
 - **Supported Languages**：勾 **Traditional Chinese**、**Simplified Chinese** 的 Interface 與 Subtitles（沒有配音就不勾 Full Audio）。兩者都在 **Full Platform Support** 那一級，API 代碼是 `tchinese`、`schinese`。**不要勾 English**，除非真的做了英文版（商店頁只能寫發售時有的東西）。
 - **System Requirements**：Windows（之後加 Linux）最低與建議配置。
 - **Content Survey**：見 4.3。
@@ -251,6 +252,7 @@
 1. 註冊 Steamworks、跑 Onboarding、付 InkWild 的 Steam Direct Fee（30 天等待期從付費起算，越早付越好）。
 2. 開始想商店頁：Short Description、About This Game（繁中、簡中各一份）、要放哪幾張截圖、預告片要剪什麼。
 3. 確認稅務身分（W-9 或 W-8BEN）與收款銀行。
+4. ~~回饋信箱~~：做好了（`hello@gambitaura.com` 公開、`admin@gambitaura.com` 帳號用，2026-11-03）。
 
 我這邊接著做 `docs/STEAM.md` 第三節的桌面版工程：字型打包、存檔改成檔案、桌面版的 Demo、匯出與吐槽換成桌面的做法。
 

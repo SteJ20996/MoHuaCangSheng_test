@@ -1059,6 +1059,20 @@
 - 試玩長度的建議與遊玩時間中位數是二手資料（轉述 Zukowski 的調查），原文沒看到。
 - 試玩版目前只有網頁一份；Steam 上的試玩還要桌面版的打包（字型打包、存檔改成檔案、吐槽與匯出換成桌面的做法），列在 `docs/STEAM.md`。
 
+## 二十六、v0.9.39：回饋信箱
+
+使用者有網域 `gambitaura.com`，想開 hello 與 admin 兩個信箱，讓玩家寄回饋。
+
+- **怎麼做的**：DNS 本來就在 Cloudflare（網站是 GitHub Pages），所以用 **Cloudflare Email Routing**：免費、只收不發，兩條規則把 hello@、admin@ 轉到開發的人的信箱；啟用時它自己加了三筆 MX、SPF、DKIM（`cf2024-1._domainkey`），使用者另加了 DMARC（`p=none`，報告寄 admin@）。從外面查過都生效；網站的 A、AAAA、CNAME 沒動。Catch-all 關著，拼錯的地址直接退。
+- **分工**（建議，使用者照做）：hello@ 公開（商店頁的 Support Email、遊戲裡、網站），admin@ 只給帳號用，免得垃圾信把 Steamworks 的通知埋掉。
+- **遊戲裡**：「吐槽」多一顆「寫信」鈕（`Say.mail()`／`mailUrl()`、`SAY_MAIL`）：開郵件程式寄到 hello@，主旨帶版號，內文是三個問題加上 `Say.ctx()`（哪一服、版號、島號、第幾日、難度），太長截到一千八百字；同時複製一份、寫出信箱，郵件程式沒跳出來就自己寄。桌面版的殼把 `mailto:` 交給系統（`desktop/main.js` 的 `outside()`）。claude.ai 上的「留言」照舊。
+
+### 缺口
+
+- **用 hello@ 的名義回信**還沒接：Email Routing 不能寄。選項是 Gmail「以這個地址寄信」接第三方 SMTP（Brevo 免費一天三百封）、Cloudflare 自己的 Email Sending（公開測試、要 Workers 付費方案）、Zoho Mail 免費版（換掉 MX）、Google Workspace（付費）。有二手報導說 Gmail 從 2027 年 1 月起停掉第三方地址的「以這個地址寄信」，我沒找到 Google 的正式公告。
+- **claude.ai 的框裡**點「寫信」開不開得了郵件程式，看那一頁的沙箱給不給；開不了也已經複製、寫出地址。桌面版的 `mailto:` 沒在有郵件程式的機器上實測，CI 的桌面冒煙測試也不會開郵件程式。
+- 公開的地址遲早會收到垃圾信；量大了再在 Cloudflare 或信箱那頭加篩選。
+
 ## 附：引用與缺口
 
 - 天文：Jean Meeus, *Astronomical Algorithms*，第 25 章低精度太陽位置。

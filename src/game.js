@@ -10,7 +10,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.38';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.39';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -6069,10 +6069,12 @@
   // 在 claude.ai 的 Artifact 裡經 comments 能力（只開留言框，不代寫、不讀別人的）把話留在這個 Artifact 上，開發的人看得到；
   // 開不了留言框（桌面版、沒有留言權限）就複製或存成文字檔再傳過去。三個問題照〈DAILY〉八之 15：最花時間、最無聊、最想多一點
   const SAY_TEMPLATE = '一、最花時間做的是什麼：\n\n二、最無聊的是什麼：\n\n三、最想多一點的是什麼：\n\n其他（哪裡卡住、哪裡好玩）：\n';
+  // v0.9.39：回饋信箱（使用者的網域，Cloudflare Email Routing 轉到開發的人）；hello@ 公開給玩家，admin@ 留給帳號用、不寫進遊戲
+  const SAY_MAIL = 'hello@gambitaura.com';
   const Say = {
     ctx() { const g = window.XIEYI && window.XIEYI.game; return '（' + [SERVER.name, GAME_VER, g && g.player ? '島 #' + g.seed + '、第 ' + g.day() + ' 日、' + g.diff.name : '起始頁'].filter(Boolean).join('・') + '）'; },
     async open(anchorId) {
-      Xfer.show('吐槽', '哪裡好玩、哪裡無聊、哪裡卡住，都可以說。照下面三個問題寫幾句就好，不想答的空著。', '寫好了按「留言」，留言框開了以後貼上（Ctrl+V）送出，開發的人就看得到；留言用不了的話，按「複製」或「存成檔案」再傳過去。');
+      Xfer.show('吐槽', '哪裡好玩、哪裡無聊、哪裡卡住，都可以說。照下面三個問題寫幾句就好，不想答的空著。', '寫好了按「寫信」，會打開你的郵件程式、寄到 ' + SAY_MAIL + '；在 claude.ai 上也可以按「留言」貼上送出。都用不了的話，按「複製」或「存成檔案」，寄到 ' + SAY_MAIL + '。');
       const a = Xfer.area(SAY_TEMPLATE, false); a.focus(); a.setSelectionRange(SAY_TEMPLATE.indexOf('\n') , SAY_TEMPLATE.indexOf('\n'));
       const text = () => a.value.trim() + '\n' + this.ctx();
       const copy = () => { a.value = text(); Xfer.copy(); };
@@ -6082,12 +6084,22 @@
         catch (e) { this.cm = null; b.remove(); Xfer.note('這裡留不了言；文字已經複製了，貼給開發的人，或按「存成檔案」。'); }
       });
       say.classList.add('hidden');
+      Xfer.btn('寫信', () => { a.value = text(); this.mail(a.value); });
       Xfer.btn('複製', () => copy(), true);
       Xfer.btn('存成檔案', async () => { const d = new Date(), name = '墨畫蒼生-吐槽-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.txt';
         const r = await Xfer.saveFile(name, text(), 'text/plain'); Xfer.note(r === 'saved' || r === 'link' ? '存好了：' + name + '，傳給開發的人就行。' : r === 'declined' ? '沒存。' : '這裡存不了檔案，按「複製」貼給開發的人。'); }, true);
       Xfer.btn('關上', () => Xfer.close(), true);
       if (this.cm === undefined) { const c = window.claude; this.cm = null; if (c && typeof c.use === 'function') { try { this.cm = await c.use('comments'); } catch (e) { this.cm = null; } } }
       if (this.cm && btns.contains(say)) say.classList.remove('hidden');
+    },
+    mailUrl(body) {   // mailto 的網址：主旨帶版號；內文太長郵件程式會截掉，留一千八百字
+      const b = String(body || '').slice(0, 1800);
+      return 'mailto:' + SAY_MAIL + '?subject=' + encodeURIComponent('墨畫蒼生 吐槽（' + GAME_VER + '）') + '&body=' + encodeURIComponent(b);
+    },
+    mail(body) {   // 桌面版由殼交給系統的郵件程式；瀏覽器照 mailto 開；claude.ai 的框裡可能開不了，所以一併複製、寫出信箱
+      Xfer.copy();
+      try { const l = document.createElement('a'); l.href = this.mailUrl(body); l.rel = 'noopener'; document.body.appendChild(l); l.click(); l.remove(); } catch (e) { /* 開不了就靠下面那句 */ }
+      Xfer.note('文字已經複製了。郵件程式沒有跳出來的話，自己寄到 ' + SAY_MAIL + '，貼上就行。');
     }
   };
 
