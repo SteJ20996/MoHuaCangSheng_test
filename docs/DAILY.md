@@ -1084,11 +1084,16 @@
 ### 缺口
 
 - **商標資料庫沒有逐一查**：搜尋只到美國商標的彙整網站；USPTO、台灣智慧局、中國商標局、WIPO 的資料庫要自己進去查 SteJoy（第 9、41 類）。這不是法律意見；要註冊商標或做大，問商標代理人。
-- **網域**：`stejoy.com` 現在看起來沒人註冊，要用就早點買下來；不然玩家看到開發商 SteJoy、信箱卻是 gambitaura.com，對不起來（不影響上架）。
+- ~~**網域**~~：使用者當天買下 `stejoy.com`，信箱改過去（v0.9.40，見下）。
 - exe 的版本號還是 `0.26.0`、FileDescription（工作管理員裡顯示的名字）還是 `MoHuaCangSheng`，跟執行檔名要不要改 InkWild 一起定。
-- **用 hello@ 的名義回信**還沒接：Email Routing 不能寄。選項是 Gmail「以這個地址寄信」接第三方 SMTP（Brevo 免費一天三百封）、Cloudflare 自己的 Email Sending（公開測試、要 Workers 付費方案）、Zoho Mail 免費版（換掉 MX）、Google Workspace（付費）。有二手報導說 Gmail 從 2027 年 1 月起停掉第三方地址的「以這個地址寄信」，我沒找到 Google 的正式公告。
+- **用 hello@ 的名義回信**還沒接（換到 stejoy.com 也一樣，Email Routing 只收不發）：Email Routing 不能寄。選項是 Gmail「以這個地址寄信」接第三方 SMTP（Brevo 免費一天三百封）、Cloudflare 自己的 Email Sending（公開測試、要 Workers 付費方案）、Zoho Mail 免費版（換掉 MX）、Google Workspace（付費）。有二手報導說 Gmail 從 2027 年 1 月起停掉第三方地址的「以這個地址寄信」，我沒找到 Google 的正式公告。
 - **claude.ai 的框裡**點「寫信」開不開得了郵件程式，看那一頁的沙箱給不給；開不了也已經複製、寫出地址。桌面版的 `mailto:` 沒在有郵件程式的機器上實測，CI 的桌面冒煙測試也不會開郵件程式。
 - 公開的地址遲早會收到垃圾信；量大了再在 Cloudflare 或信箱那頭加篩選。
+
+### v0.9.40：信箱改到 stejoy.com（使用者定）
+
+- 使用者買了 `stejoy.com`（DNS 在同一個 Cloudflare 帳號），照 gambitaura.com 的做法開 Email Routing：`hello@stejoy.com`、`admin@stejoy.com` 兩條規則轉到開發的人的信箱、Catch-all 關著。從外面查過 MX（route1–3）、SPF、DKIM（`cf2024-1`）都生效；DMARC 還沒加。
+- 遊戲裡吐槽的「寫信」改寄 `hello@stejoy.com`（`SAY_MAIL`）；admin@ 照舊不寫進遊戲。`gambitaura.com` 的兩個地址留著照樣收信（已經寄過去的、別處寫過的不會掉），只是不再對外寫。
 
 ## 附：引用與缺口
 

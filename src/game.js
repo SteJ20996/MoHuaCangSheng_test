@@ -10,7 +10,7 @@
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.39';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.40';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -6069,8 +6069,9 @@
   // 在 claude.ai 的 Artifact 裡經 comments 能力（只開留言框，不代寫、不讀別人的）把話留在這個 Artifact 上，開發的人看得到；
   // 開不了留言框（桌面版、沒有留言權限）就複製或存成文字檔再傳過去。三個問題照〈DAILY〉八之 15：最花時間、最無聊、最想多一點
   const SAY_TEMPLATE = '一、最花時間做的是什麼：\n\n二、最無聊的是什麼：\n\n三、最想多一點的是什麼：\n\n其他（哪裡卡住、哪裡好玩）：\n';
-  // v0.9.39：回饋信箱（使用者的網域，Cloudflare Email Routing 轉到開發的人）；hello@ 公開給玩家，admin@ 留給帳號用、不寫進遊戲
-  const SAY_MAIL = 'hello@gambitaura.com';
+  // 回饋信箱（Cloudflare Email Routing 轉到開發的人）：hello@ 公開給玩家，admin@ 留給帳號用、不寫進遊戲。
+  // v0.9.39 是 gambitaura.com；v0.9.40 使用者買了 stejoy.com（跟 exe 的公司名 SteJoy 對得上），改用它
+  const SAY_MAIL = 'hello@stejoy.com';
   const Say = {
     ctx() { const g = window.XIEYI && window.XIEYI.game; return '（' + [SERVER.name, GAME_VER, g && g.player ? '島 #' + g.seed + '、第 ' + g.day() + ' 日、' + g.diff.name : '起始頁'].filter(Boolean).join('・') + '）'; },
     async open(anchorId) {

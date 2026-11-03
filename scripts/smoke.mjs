@@ -735,8 +735,8 @@ const result = await page.evaluate(async () => {
   ok('above level 31 a three-day decay timer starts', g.level() === 33 && p.decayAt > w.time && !hidden('courdecay'), [g.level(), p.decayAt - w.time]);
   w.time = p.decayAt + 0.5; await sleep(150);
   ok('three days later courage drops one level', g.level() === 32 && toasts().indexOf('膽氣衰減') >= 0, g.level());
-  w.time = p.decayAt + 0.5; await sleep(150);
-  ok('but never below level 31', g.level() === 31 && p.decayAt === 0 && hidden('courdecay'), g.level());
+  w.time = p.decayAt + 0.5; await sleep(150); await until(() => p.decayAt === 0 && hidden('courdecay'), 2000);   // v0.9.40：掉到卅一重後下一幀才清 decayAt、再下一幀才藏提示，機器慢時 150 毫秒不夠
+  ok('but never below level 31', g.level() === 31 && p.decayAt === 0 && hidden('courdecay'), [g.level(), p.decayAt, hidden('courdecay')]);
   p.cour = 0; p.decayAt = 0;
   document.getElementById('btn-pause').click(); const tp = w.time; await sleep(150);
   ok('pause button stops the world', g.paused && !hidden('pause') && w.time === tp);
@@ -3996,7 +3996,7 @@ const result = await page.evaluate(async () => {
       const paused = g.panelOpen && g.panelOpen(); key('Escape'); await sleep(30); const closed = !Xfer_open();
       ok('v0.9.19: the small 吐槽 button opens a feedback box with the three questions; 留言 (only when the page can open the comment box), 複製, 存成檔案; the game halts while it is open; Esc closes', dlg && /最花時間/.test(area) && /最無聊/.test(area) && /最想多一點/.test(area) && btns.some(b => /複製/.test(b)) && btns.some(b => /存成檔案/.test(b)) && paused && closed && /v\d+\.\d+\.\d+/.test(XIEYI.Say.ctx()), { btns, paused, closed });
       const mu = XIEYI.Say.mailUrl('一、測試\n' + 'x'.repeat(3000)), mb = decodeURIComponent(mu.split('&body=')[1] || '');
-      ok('v0.9.39: …and a 寫信 button mails it to hello@gambitaura.com (subject carries the version, body cut to 1800 characters); the help line names the address', btns.some(b => b === '寫信') && mu.indexOf('mailto:hello@gambitaura.com?subject=') === 0 && /v\d+\.\d+\.\d+/.test(decodeURIComponent(mu)) && mb.length === 1800 && /^一、測試/.test(mb) && /hello@gambitaura\.com/.test(help), { btns, mu: mu.slice(0, 80), n: mb.length }); }
+      ok('v0.9.39: …and a 寫信 button mails it to hello@stejoy.com (v0.9.40; subject carries the version, body cut to 1800 characters); the help line names the address', btns.some(b => b === '寫信') && mu.indexOf('mailto:hello@stejoy.com?subject=') === 0 && /v\d+\.\d+\.\d+/.test(decodeURIComponent(mu)) && mb.length === 1800 && /^一、測試/.test(mb) && /hello@stejoy\.com/.test(help) && help.indexOf('gambitaura') < 0, { btns, mu: mu.slice(0, 80), n: mb.length }); }
     U.trueRand = tr; p.bag = keepBag; p.sel = keepSel; p.tut = keepTut; p.visits = keepV; p.firsts = keepF; p.wuhou = keepW; g.barSig = ''; g.buildBag();
     w.time = keepT; w.rainUntil = keepRain; w.nextRainAt = keepNext; w.wx = keepWx; p.san = 90; p.hp = Math.max(p.hp, 80); }
   // ============ v0.9.21 鳥改雀；節氣事件；雀看得見、趕得走；冬夜讀書；冬至一夜無魄 ============
