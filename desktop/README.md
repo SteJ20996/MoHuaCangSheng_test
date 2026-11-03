@@ -33,6 +33,19 @@ node smoke.mjs                       # 冒煙測試：開起來、照 UTF-8 讀�
 XIEYI_EXE=out/MoHuaCangSheng-linux-x64/MoHuaCangSheng node smoke.mjs   # 測打包好的執行檔
 ```
 
+## 要上 Steam 的那一份（v0.9.39 使用者定：能上線的只有試玩版與正式版，測試服不能給到 Steam）
+
+只在**正式庫**打（`src/server.js` 是 `{ name: '正式服', test: [] }`）：
+
+```bash
+python3 scripts/build-single.py && python3 scripts/build-single.py --demo
+cd desktop
+npm run pack:steam:win               # 正式版 → out/steam/
+npm run pack:steam-demo:win          # 試玩版 → out/steam-demo/（Linux 版把 :win 換成 :linux）
+```
+
+`copy-game.mjs --steam` 先查三樣，不合就停下、不打包：這個庫的 `src/server.js` 是正式服且沒有測試格（測試庫一律不給打，連試玩也不行——測試庫的程式還沒上線）；包進去的那一份是正式服（`--demo` 時是試玩服）；沒有測試格。平常的 `pack:win`／`pack:linux` 不查，給測試用；測試庫的 Actions 成品名字後面帶 `-TEST-SERVER-not-for-Steam`。
+
 每次合進 `main`、動到遊戲或殼時，GitHub Actions（`.github/workflows/desktop.yml`）會自動打包 Windows 與 Linux 版，各跑兩次冒煙測試（開發版、打包好的執行檔）。
 
 ## 上 Steam 之前還缺的
