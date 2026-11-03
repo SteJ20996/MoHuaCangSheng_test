@@ -112,6 +112,29 @@
 
 ---
 
+## 2.7 付了錢之後：從建 App 到把兩份遊戲傳上去（2026-11-03 使用者問）
+
+照順序做；每一步的細節在後面幾節。
+
+1. **Enter Payment & Tax Info**：銀行帳戶、W-8BEN、身分驗證（2.2、2.4）。文書審核 15–30 天，期間可以先做第 2–4 步。
+2. **建本體的 App**：付的費用會變成一張可以建 App 的額度。Steamworks 首頁建一個新 App，名字 `InkWild`，拿到 **App ID**（第 3 節）。
+3. **建試玩**：本體的 App Landing Page → **All associated packages, DLC, demos and tools** → **Add Demo**，拿到試玩的 App ID（第 6 節）。
+4. **設 Depot 與啟動方式**：兩個 App 各在 **SteamPipe → Depots** 建一個 Windows 的 Depot（之後要 Linux 再加一個）；**Installation → General → Launch Options** 填執行檔 `MoHuaCangSheng.exe`。
+5. **打出要上傳的檔案**（只在正式庫打，5.1 第 0 條）：
+   ```bash
+   # 正式庫的根目錄
+   python3 scripts/build-single.py && python3 scripts/build-single.py --demo
+   cd desktop && npm ci
+   npm run pack:steam:win        # 正式版 → desktop/out/steam/MoHuaCangSheng-win32-x64/
+   npm run pack:steam-demo:win   # 試玩版 → desktop/out/steam-demo/MoHuaCangSheng-win32-x64/
+   ```
+   這兩個資料夾裡的東西，就是要傳的內容。
+6. **上傳**：從 Steamworks 下載 **Steamworks SDK**，用裡面的 `tools/ContentBuilder`：把上面的資料夾放進 `content/`，照 App ID、Depot ID 寫 `app_build_*.vdf` 與 `depot_build_*.vdf`，跑 `steamcmd +login <帳號> +run_app_build <vdf> +quit`（5.1）。正式版、試玩各傳各的。
+7. **先上私人分支測**：在 **Builds** 頁把剛傳的 Build 設到一個 beta 分支，用 Windows 筆電從 Steam 裝來玩一遍（存檔、中文、全螢幕、覆蓋層），沒問題再設到 default（5.1 第 4 條：default 要在網頁上手動設）。
+8. **商店頁與送審**：商店頁（第 4 節）至少公開「即將推出」兩週；試玩先發售，再到本體掛上 Demo（第 6 節）。
+
+**傳之前還要補的工程**（`docs/STEAM.md` 第三節）：字型打包（離線也要顯示得出來）、存檔改成檔案並給 Steam Cloud 同步（含 v0.9.41 的「繼續遊戲」）、exe 的版本號。這些做完、上線到正式庫，再打第 5 步的檔案。
+
 ## 3. 建立 App 與名稱
 
 - **App name**：`InkWild`（英文介面、商店網址、搜尋用的基本名稱）。

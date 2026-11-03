@@ -22,7 +22,7 @@
 ## 三、桌面版（Steam 的本體與試玩都靠它）
 
 - [ ] **字型打包**：現在從 Google Fonts 載入；Steam 版要離線能玩，中國大陸也常載不到。霞鶩文楷 TC、Noto Serif TC 都是 OFL，可以打包，裁成只留用到的字。
-- [ ] **存檔改成檔案**：現在在 Electron 的 localStorage（LevelDB）裡；要開 Steam Cloud，先改成 `xieyi-shanhai` 資料夾裡一格一個 JSON 檔，再讓 Auto-Cloud 同步那個資料夾。舊的 localStorage 存檔第一次開時搬過去。
+- [ ] **存檔改成檔案**（v0.9.41 起多一份「繼續遊戲」`xieyi.live`，一併改、一併給 Steam Cloud 同步）：現在在 Electron 的 localStorage（LevelDB）裡；要開 Steam Cloud，先改成 `xieyi-shanhai` 資料夾裡一格一個 JSON 檔，再讓 Auto-Cloud 同步那個資料夾。舊的 localStorage 存檔第一次開時搬過去。
 - [ ] **跟 claude.ai 綁著的**：匯出（`downloads`）在桌面版換成存檔對話框。吐槽已經有「寫信」鈕（v0.9.39 起，v0.9.40 是 `mailto:hello@stejoy.com`，桌面版的殼交給系統的郵件程式）；留言框只在 claude.ai 上出現，桌面版自然不顯示。以後可再加 Steam 討論區的連結。
 - [x] **試玩的桌面版打包**（v0.9.39）：`copy-game.mjs --demo` 讀 `dist/xieyi-demo.html`，`npm run pack:steam-demo:win`／`:linux` 打到 `out/steam-demo/`。還沒定：試玩的執行檔要不要另取名；兩個 App ID。
 - [ ] **成就**（可以後做）：接 steamworks.js；`p.feats` 已經有一套成就可以對過去。

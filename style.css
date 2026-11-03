@@ -212,6 +212,18 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .save-card.bad .testmark { background: #a8452e; }
 .panel .saveas button.saveas-slot.test { border-style: dashed; }
 #testtag { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 1px 10px; font: 13px var(--font); color: #f7efe0; background: rgba(36,118,107,.85); border-radius: 3px; z-index: 6; pointer-events: none; }
+/* v0.9.41「繼續遊戲」：八格上面一張寬卡，玩的時候每十息自動存 */
+.live-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 14px 0 0; padding: 8px 12px; border: 1px solid var(--red); background: rgba(255,248,234,.75); }
+.live-card .live-head { display: flex; flex-direction: column; gap: 2px; min-width: 7em; }
+.live-card .live-head b { font: 20px/1.1 var(--font); color: var(--red-2); }
+.live-card .live-body { flex: 1 1 16em; font-size: 13px; line-height: 1.55; }
+.live-card .save-btns { display: flex; gap: 6px; }
+.panel .live-card .save-btns button { font-size: 15px; padding: 4px 12px; white-space: nowrap; }
+.live-card.empty { border-color: rgba(28,26,23,.35); border-style: dashed; }
+.live-card.stray, .live-card.bad { border-style: dashed; border-color: #a8452e; }
+.live-card .testmark { display: inline-block; padding: 0 6px; font-size: 12px; color: #f7efe0; background: #a8452e; border-radius: 3px; }
+.live-card .warn { color: var(--red); }
+.save-card .livemark { font-size: 12px; color: var(--red-2); }
 .save-card .save-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .panel .save-card .save-btns button { font-size: 14px; padding: 3px 9px; white-space: nowrap; }   /* v0.9.3 多了「匯出」，三顆鈕縮一點、不折字，窄了就換行 */
 /* 暫停面板的「存到」：八格一排四格 */
@@ -357,6 +369,10 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .panel .grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .panel .grid .slot { cursor: pointer; }
 .panel.fogpanel { max-width: 560px; }
+#bossask-text { max-height: 36vh; overflow-y: auto; padding-right: 6px; }   /* v0.9.41：規矩一長串自己捲，下面的「先存一份」與進去／先不不用捲就看得到 */
+#bossask .bossask-saveh { margin-top: 10px; }
+#bossask .saveas button.saveas-slot { padding: 4px 8px; font-size: 12px; }
+#bossask .saveas-slot b { font-size: 17px; }
 .panel button.small { font-size: 15px; padding: 4px 10px; }
 /* 起始頁與暫停面板墊在最底：從它們打開的幫助在上面（v0.5.6 前同層，DOM 在後的起始頁會蓋住它們） */
 #start, #pause { z-index: 9; }
