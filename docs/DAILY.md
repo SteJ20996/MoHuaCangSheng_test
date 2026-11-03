@@ -1073,8 +1073,19 @@
 - 擋法：`desktop/copy-game.mjs --steam`（`npm run pack:steam:win`／`:linux`、`pack:steam-demo:win`／`:linux`）先查這個庫的 `src/server.js` 是正式服、沒有測試格，再查包進去的那一份是正式服（或試玩服）、沒有測試格，不合就停（結束碼 2）、不寫 `app/index.html`。測試庫裡兩種都打不出來；正式庫裡拿到測試庫留下的 `dist/`、或正式版與試玩版的檔案拿反了，也打不出來（七種情況都試過）。平常的 `pack:win`／`pack:linux` 不查，CI 照舊；測試庫 Actions 的成品名字帶 `-TEST-SERVER-not-for-Steam`。
 - 擋不住的：有人手動把測試庫的 `dist/` 連同正式服的 `server.js` 一起改。這不是防人，是防手滑。
 
+### exe 的公司名：SteJoy（使用者定，2026-11-03）
+
+使用者：Windows 版測過沒問題；公司名寫 SteJoy 或 SteJoyLab，看 SteJoy 能不能用（網路上有同名的部落客、餐館）。
+
+- **查到的**：同名的是迦納 Akosombo 一家 2014 年開的餐館（Stejoy Restaurant）；遊戲、軟體、Steam 上沒找到叫 SteJoy 的開發商。美國商標的彙整網站上沒有 SteJoy，最近的是 STEJOYKE（第 25 類衣物）、STEEPJOY（家用品、化妝品），字不一樣、類別也不一樣。`stejoy.com`、`stejoylab.com`、`.games`、`.studio` 在 DNS 都查不到，`.com` 的註冊局（RDAP）回 404，看起來沒人註冊。
+- **判斷**：exe 的公司名、Steam 的開發商欄只是寫出來的名字，不用登記；會出事的是跟同一類商品（遊戲、軟體是第 9 類，娛樂服務第 41 類）的既有商標太像。一家外國餐館與部落客不在這一類。所以用 SteJoy。**SteJoyLab 當備胎其實不太管用**：Lab 是描述性的字，真有人在遊戲類註冊了 SteJoy，SteJoyLab 一樣會被認為近似。
+- 做法：`desktop/package.json` 的 `author` 是 SteJoy（打包工具拿它當 CompanyName），打包指令帶 `--app-copyright`；在這裡打了一次 Windows 版，讀 exe 的資訊：CompanyName SteJoy、LegalCopyright「Copyright © 2026 SteJoy」。
+
 ### 缺口
 
+- **商標資料庫沒有逐一查**：搜尋只到美國商標的彙整網站；USPTO、台灣智慧局、中國商標局、WIPO 的資料庫要自己進去查 SteJoy（第 9、41 類）。這不是法律意見；要註冊商標或做大，問商標代理人。
+- **網域**：`stejoy.com` 現在看起來沒人註冊，要用就早點買下來；不然玩家看到開發商 SteJoy、信箱卻是 gambitaura.com，對不起來（不影響上架）。
+- exe 的版本號還是 `0.26.0`、FileDescription（工作管理員裡顯示的名字）還是 `MoHuaCangSheng`，跟執行檔名要不要改 InkWild 一起定。
 - **用 hello@ 的名義回信**還沒接：Email Routing 不能寄。選項是 Gmail「以這個地址寄信」接第三方 SMTP（Brevo 免費一天三百封）、Cloudflare 自己的 Email Sending（公開測試、要 Workers 付費方案）、Zoho Mail 免費版（換掉 MX）、Google Workspace（付費）。有二手報導說 Gmail 從 2027 年 1 月起停掉第三方地址的「以這個地址寄信」，我沒找到 Google 的正式公告。
 - **claude.ai 的框裡**點「寫信」開不開得了郵件程式，看那一頁的沙箱給不給；開不了也已經複製、寫出地址。桌面版的 `mailto:` 沒在有郵件程式的機器上實測，CI 的桌面冒煙測試也不會開郵件程式。
 - 公開的地址遲早會收到垃圾信；量大了再在 Cloudflare 或信箱那頭加篩選。

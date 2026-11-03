@@ -27,7 +27,9 @@
 - [x] **試玩的桌面版打包**（v0.9.39）：`copy-game.mjs --demo` 讀 `dist/xieyi-demo.html`，`npm run pack:steam-demo:win`／`:linux` 打到 `out/steam-demo/`。還沒定：試玩的執行檔要不要另取名；兩個 App ID。
 - [ ] **成就**（可以後做）：接 steamworks.js；`p.feats` 已經有一套成就可以對過去。
 - [ ] **語言**：Steam 用戶端是簡體時，預設簡體（現在預設繁體、可切）。
-- [ ] **exe 的公司名**：現在 Windows 版的檔案內容寫的是 Electron 預設的「GitHub, Inc.」（CompanyName、LegalCopyright），上 Steam 前要換成你的名字或工作室名（`electron-packager` 的 `--win32metadata.CompanyName` 等），要你定寫什麼。
+- [x] **exe 的公司名**（使用者定，2026-11-03）：**SteJoy**（備選 SteJoyLab，SteJoy 查不到衝突就用 SteJoy）。`desktop/package.json` 的 `author` 給 exe 的 CompanyName、每個打包指令帶 `--app-copyright="Copyright © 2026 SteJoy"` 給 LegalCopyright；打出來讀過 exe 的資訊對了。查名字的結果在 `docs/DAILY.md`〈二十六〉。
+- [ ] **exe 的版本號**：exe 的 FileVersion／ProductVersion 還是 `desktop/package.json` 的 `0.26.0`（很早以前的舊號），上 Steam 前改成遊戲的版號。
+- [x] **Windows 版實機測過**（使用者，2026-11-03）：介面與遊戲流程沒問題。
 - [ ] **執行檔名**：`MoHuaCangSheng` 要不要改成 `InkWild`（`desktop/package.json`、`.github/workflows/desktop.yml`）；存檔資料夾 `xieyi-shanhai` 不動。
 
 ## 四、Steam 後台
