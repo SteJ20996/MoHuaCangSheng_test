@@ -735,8 +735,8 @@ const result = await page.evaluate(async () => {
   ok('above level 31 a three-day decay timer starts', g.level() === 33 && p.decayAt > w.time && !hidden('courdecay'), [g.level(), p.decayAt - w.time]);
   w.time = p.decayAt + 0.5; await sleep(150);
   ok('three days later courage drops one level', g.level() === 32 && toasts().indexOf('膽氣衰減') >= 0, g.level());
-  w.time = p.decayAt + 0.5; await sleep(150);
-  ok('but never below level 31', g.level() === 31 && p.decayAt === 0 && hidden('courdecay'), g.level());
+  w.time = p.decayAt + 0.5; await sleep(150); await until(() => p.decayAt === 0 && hidden('courdecay'), 2000);   // v0.9.40：掉到卅一重後下一幀才清 decayAt、再下一幀才藏提示，機器慢時 150 毫秒不夠
+  ok('but never below level 31', g.level() === 31 && p.decayAt === 0 && hidden('courdecay'), [g.level(), p.decayAt, hidden('courdecay')]);
   p.cour = 0; p.decayAt = 0;
   document.getElementById('btn-pause').click(); const tp = w.time; await sleep(150);
   ok('pause button stops the world', g.paused && !hidden('pause') && w.time === tp);
