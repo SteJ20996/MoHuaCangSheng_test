@@ -169,6 +169,12 @@
 ## 5. 遊戲檔案（Build）：上傳、雲端、Steam Deck
 
 ### 5.1 上傳（SteamPipe）
+- **在哪台電腦做**（2026-11-03 查與試的結果）：
+  - **Windows 版的打包**：mac、Windows 都行。`@electron/packager` 20 用純 JS 的 resedit 寫 exe 的資訊，不用 Wine；在沒有 Wine 的 Linux 上打過四次、exe 的 ProductName 寫進去了（mac 跟 Linux 同一類）。
+  - **Linux 版的打包與上傳**：要在 **mac 或 Linux** 上。Windows 的檔案系統記不住可執行位元，`MoHuaCangSheng`、`chrome_crashpad_handler` 會失去 +x，Steam 那邊會不會補上沒查到原文，不要賭。GitHub Actions 的成品下載回來也一樣（upload-artifact 的 zip 不保留權限，要改傳 tar）。
+  - **上傳（steamcmd）**：Valve 有 mac 版 steamcmd；它在 Apple Silicon 上跑不跑得順，Valve 的頁這個環境連不上、沒核到。mac 上的 steamcmd 出問題就改用 Windows 筆電上傳 **Windows 的 Depot**（Linux 的 Depot 仍從 mac 傳）。
+  - **測試**：Windows 版發售前一定要在 **Windows 筆電**上從 Steam 裝來玩一遍（先上傳到私人的 beta 分支）：存檔資料夾、中文字型與輸入法、全螢幕、Steam 覆蓋層。mac 跑不了 Windows 版。
+  - **打包時偶爾失敗**：這次試了十次，兩次在下載 Electron 時失敗（訊息只看得到 AssertionError），重跑就過；碰到時重跑一次。
 0. **只上傳正式版與試玩版，測試服不能給到 Steam**（使用者定，v0.9.39）。上傳的檔案一律在**正式庫**打：`npm run pack:steam:win`（正式版）、`npm run pack:steam-demo:win`（試玩版），它們先查這個庫是正式服、包進去的沒有測試格，不合就不打（`desktop/README.md`）。測試庫 Actions 打出來的成品名字帶 `-TEST-SERVER-not-for-Steam`，不要拿去傳。
 1. 在 App Admin 設 **Depots**：建議 Windows、Linux 各一個 Depot（Electron 打包的兩個資料夾）。
 2. 用 **steamcmd** 跑 `+run_app_build <app_build.vdf>`，VDF 裡寫 **AppID** 與 **DepotID**、各 Depot 對應的資料夾。

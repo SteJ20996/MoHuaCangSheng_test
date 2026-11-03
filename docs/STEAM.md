@@ -27,6 +27,7 @@
 - [x] **試玩的桌面版打包**（v0.9.39）：`copy-game.mjs --demo` 讀 `dist/xieyi-demo.html`，`npm run pack:steam-demo:win`／`:linux` 打到 `out/steam-demo/`。還沒定：試玩的執行檔要不要另取名；兩個 App ID。
 - [ ] **成就**（可以後做）：接 steamworks.js；`p.feats` 已經有一套成就可以對過去。
 - [ ] **語言**：Steam 用戶端是簡體時，預設簡體（現在預設繁體、可切）。
+- [ ] **exe 的公司名**：現在 Windows 版的檔案內容寫的是 Electron 預設的「GitHub, Inc.」（CompanyName、LegalCopyright），上 Steam 前要換成你的名字或工作室名（`electron-packager` 的 `--win32metadata.CompanyName` 等），要你定寫什麼。
 - [ ] **執行檔名**：`MoHuaCangSheng` 要不要改成 `InkWild`（`desktop/package.json`、`.github/workflows/desktop.yml`）；存檔資料夾 `xieyi-shanhai` 不動。
 
 ## 四、Steam 後台
