@@ -18,6 +18,16 @@ const launch = async () => {
   const page = await app.firstWindow(); page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForLoadState('load'); await page.waitForTimeout(600); return { app, page };
 };
+// v0.9.42：打包好的 Windows 執行檔要帶著標誌 E 的圖示（scripts/make-icons.mjs 產的 icon.ico，七個尺寸），不是 Electron 的預設圖示
+if (process.env.XIEYI_EXE && /\.exe$/i.test(process.env.XIEYI_EXE)) {
+  try {
+    const ResEdit = require('resedit');
+    const res = ResEdit.NtExecutableResource.from(ResEdit.NtExecutable.from(fs.readFileSync(process.env.XIEYI_EXE), { ignoreCert: true }));
+    const groups = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries);
+    const sizes = groups.length ? groups[0].icons.map(i => i.width || 256) : [];
+    ok('the exe carries the InkWild icon in seven sizes, 16 to 256 (v0.9.42)', sizes.length === 7 && sizes.includes(16) && sizes.includes(256), sizes);
+  } catch (e) { ok('the exe carries the InkWild icon in seven sizes, 16 to 256 (v0.9.42)', false, e.message); }
+}
 try {
   let { app, page } = await launch();
   const info = await page.evaluate(() => ({ title: document.title, start: !document.getElementById('start').classList.contains('hidden'), help: !!document.getElementById('btn-help'), pad: !!document.getElementById('btn-pad') || typeof window.PAD !== 'undefined', file: location.protocol, cs: document.characterSet }));

@@ -213,6 +213,9 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .panel .saveas button.saveas-slot.test { border-style: dashed; }
 #testtag { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 1px 10px; font: 13px var(--font); color: #f7efe0; background: rgba(36,118,107,.85); border-radius: 3px; z-index: 6; pointer-events: none; }
 /* v0.9.41「繼續遊戲」：八格上面一張寬卡，玩的時候每十息自動存 */
+/* 起始頁標題旁的標誌（v0.9.42）：擱在面板右上角，不佔版面的高；窄的畫面藏起來，免得壓到標題 */
+.title-mark { position: absolute; top: 26px; right: 40px; height: 150px; width: auto; fill: #26231f; pointer-events: none; }
+@media (max-width: 760px) { .title-mark { display: none; } }
 .live-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 14px 0 0; padding: 8px 12px; border: 1px solid var(--red); background: rgba(255,248,234,.75); }
 .live-card .live-head { display: flex; flex-direction: column; gap: 2px; min-width: 7em; }
 .live-card .live-head b { font: 20px/1.1 var(--font); color: var(--red-2); }
