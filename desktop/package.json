@@ -10,15 +10,18 @@
     "copy": "node copy-game.mjs",
     "start": "node copy-game.mjs && electron .",
     "smoke": "node smoke.mjs",
-    "pack:win": "node copy-game.mjs && electron-packager . MoHuaCangSheng --platform=win32 --icon=icon.ico --arch=x64 --out=out --overwrite --app-copyright=\"Copyright © 2026 SteJoy\" --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
-    "pack:linux": "node copy-game.mjs && electron-packager . MoHuaCangSheng --platform=linux --arch=x64 --out=out --overwrite --app-copyright=\"Copyright © 2026 SteJoy\" --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
-    "pack:steam:win": "node copy-game.mjs --steam && electron-packager . MoHuaCangSheng --platform=win32 --icon=icon.ico --arch=x64 --out=out/steam --overwrite --app-copyright=\"Copyright © 2026 SteJoy\" --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
-    "pack:steam:linux": "node copy-game.mjs --steam && electron-packager . MoHuaCangSheng --platform=linux --arch=x64 --out=out/steam --overwrite --app-copyright=\"Copyright © 2026 SteJoy\" --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
-    "pack:steam-demo:win": "node copy-game.mjs --steam --demo && electron-packager . MoHuaCangSheng --platform=win32 --icon=icon.ico --arch=x64 --out=out/steam-demo --overwrite --app-copyright=\"Copyright © 2026 SteJoy\" --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore",
-    "pack:steam-demo:linux": "node copy-game.mjs --steam --demo && electron-packager . MoHuaCangSheng --platform=linux --arch=x64 --out=out/steam-demo --overwrite --app-copyright=\"Copyright © 2026 SteJoy\" --asar --ignore=^/out --ignore=^/smoke --ignore=^/README --ignore=^/node_modules --ignore=^/copy-game --ignore=^/\\.gitignore"
+    "pack:win": "node pack.mjs win",
+    "pack:linux": "node pack.mjs linux",
+    "pack:steam:win": "node pack.mjs win --steam",
+    "pack:steam:linux": "node pack.mjs linux --steam",
+    "pack:steam-demo:win": "node pack.mjs win --steam --demo",
+    "pack:steam-demo:linux": "node pack.mjs linux --steam --demo"
   },
   "devDependencies": {
     "@electron/packager": "20.3.0",
+    "@fontsource/lxgw-wenkai-tc": "5.3.1",
+    "@fontsource/noto-serif-sc": "5.3.1",
+    "@fontsource/noto-serif-tc": "5.3.1",
     "electron": "44.5.1",
     "playwright-core": "1.63.0"
   }

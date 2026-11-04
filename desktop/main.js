@@ -1,10 +1,49 @@
 // 《墨畫蒼生》桌面版（v0.9.37 前叫《山海有形》）：Electron 的殼。遊戲本身就是 app/index.html（由 dist/xieyi.html 複製過來），殼只管開視窗。
 // 手柄支援在 v0.5.8 封存了（archive/gamepad/），現在只有鍵盤與滑鼠。
-const { app, BrowserWindow, Menu, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
+const fs = require('fs');
 const path = require('path');
 
 // 存檔在 localStorage，跟著 userData 走：固定成 ASCII 的資料夾名，以後改產品名也讀得到舊存檔（同 xieyi.* 鍵名不改的道理）
 app.setPath('userData', process.env.XIEYI_USERDATA || path.join(app.getPath('appData'), 'xieyi-shanhai'));   // XIEYI_USERDATA：測試用的另一個資料夾
+
+// v0.9.43 存檔也寫成檔案，給 Steam Cloud 同步：userData/saves 裡一個 xieyi.* 鍵一個 .sav 檔（內容就是 localStorage 那一格的原文）。
+// 頁面那邊是 src/disk.js：開機時檔案為準讀進 localStorage，之後每寫、每刪一個鍵就跟著寫、刪檔。
+// Steamworks 的 Auto-Cloud 設：Windows 根目錄 WinAppDataRoaming、子資料夾 xieyi-shanhai/saves、樣式 *.sav（docs/STEAM-RELEASE.md 5.2）
+const SAVE_DIR = () => path.join(app.getPath('userData'), 'saves');
+const BACKUP_DIR = () => path.join(app.getPath('userData'), 'saves-backup');   // 第一次對檔時被檔案蓋掉的本機存檔，抄一份在這裡（不同步）
+const keyOk = (k) => typeof k === 'string' && k.length <= 64 && /^xieyi\.[A-Za-z0-9._-]+$/.test(k) && !k.includes('..');
+const fileOf = (k) => path.join(SAVE_DIR(), k + '.sav');
+function writeAtomic(file, text) {   // 先寫暫存檔再改名：寫到一半當機或斷電，留下的不會是半個存檔
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, text, 'utf8');
+  fs.renameSync(tmp, file);
+}
+ipcMain.on('disk:readAll', (e) => {
+  const out = {};
+  try {
+    for (const f of fs.readdirSync(SAVE_DIR())) {
+      if (!f.endsWith('.sav')) continue;
+      const k = f.slice(0, -4);
+      if (keyOk(k)) out[k] = fs.readFileSync(path.join(SAVE_DIR(), f), 'utf8');
+    }
+  } catch (err) { if (err.code !== 'ENOENT') { e.returnValue = null; return; } }   // 資料夾還沒有＝空的；其他錯就回 null，頁面照舊只用 localStorage
+  e.returnValue = out;
+});
+ipcMain.on('disk:write', (e, k, v) => {
+  if (!keyOk(k) || typeof v !== 'string') { e.returnValue = false; return; }
+  try { writeAtomic(fileOf(k), v); e.returnValue = true; } catch (err) { e.returnValue = false; }
+});
+ipcMain.on('disk:remove', (e, k) => {
+  if (!keyOk(k)) { e.returnValue = false; return; }
+  try { fs.rmSync(fileOf(k), { force: true }); e.returnValue = true; } catch (err) { e.returnValue = false; }
+});
+ipcMain.on('disk:backup', (e, k, v) => {
+  if (!keyOk(k) || typeof v !== 'string') { e.returnValue = false; return; }
+  try { writeAtomic(path.join(BACKUP_DIR(), k + '.' + new Date().toISOString().replace(/[:.]/g, '-') + '.sav'), v); e.returnValue = true; } catch (err) { e.returnValue = false; }
+});
+ipcMain.on('disk:dir', (e) => { e.returnValue = SAVE_DIR(); });
 
 // 同時只開一個：兩個視窗共用一份 localStorage 會互相蓋存檔
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -18,7 +57,7 @@ function create() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 960, minHeight: 600,
     backgroundColor: '#efe5cf', title: '墨畫蒼生', icon: path.join(__dirname, 'icon.png'), show: false, fullscreen: wantFull, autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
   });
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'app', 'index.html'));

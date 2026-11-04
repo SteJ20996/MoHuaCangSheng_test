@@ -1,4 +1,4 @@
-// 桌面版的冒煙測試：真的開起 Electron，看遊戲載得起來、能開新島、存檔關掉重開還在。
+// 桌面版的冒煙測試：真的開起 Electron，看遊戲載得起來、能開新島、存檔關掉重開還在；v0.9.43 起另查字型自帶、存檔寫成檔案、exe 的名字與版本。
 // 用法：先 npm run copy（或 npm start 一次），Linux 沒螢幕時用 xvfb-run -a node smoke.mjs
 import fs from 'node:fs';
 import os from 'node:os';
@@ -26,6 +26,11 @@ if (process.env.XIEYI_EXE && /\.exe$/i.test(process.env.XIEYI_EXE)) {
     const groups = ResEdit.Resource.IconGroupEntry.fromEntries(res.entries);
     const sizes = groups.length ? groups[0].icons.map(i => i.width || 256) : [];
     ok('the exe carries the InkWild icon in seven sizes, 16 to 256 (v0.9.42)', sizes.length === 7 && sizes.includes(16) && sizes.includes(256), sizes);
+    // v0.9.43：執行檔叫 InkWild、版本號照遊戲的 GAME_VER（原本停在 package.json 的 0.26.0）
+    const gv = (/GAME_VER\s*=\s*'v(\d+\.\d+\.\d+)'/.exec(fs.readFileSync(path.join(here, '..', 'src', 'game.js'), 'utf8')) || [])[1];
+    const vi = ResEdit.Resource.VersionInfo.fromEntries(res.entries)[0], fx = vi.fixedInfo, str = vi.getStringValues({ lang: 1033, codepage: 1200 });
+    const fv = [fx.fileVersionMS >>> 16, fx.fileVersionMS & 0xffff, fx.fileVersionLS >>> 16].join('.');
+    ok('the exe is InkWild.exe and its version is the game\'s GAME_VER (v0.9.43)', /InkWild\.exe$/i.test(process.env.XIEYI_EXE) && str.OriginalFilename === 'InkWild.exe' && fv === gv && str.FileVersion === gv && str.ProductVersion === gv, { gv, fv, str });
   } catch (e) { ok('the exe carries the InkWild icon in seven sizes, 16 to 256 (v0.9.42)', false, e.message); }
 }
 try {
@@ -39,17 +44,41 @@ try {
     ok('the packed game is the ' + want + ' build for Steam, with no test slots', !!sv && Array.isArray(sv.test) && !sv.test.length && (want === 'demo' ? sv.name === '試玩' && !!sv.demo : sv.name === '正式服' && !sv.demo), sv); }
   const ud = await app.evaluate(({ app }) => app.getPath('userData'));
   ok('saves go to the userData folder the test asked for', ud === userData, ud);
+  // v0.9.43：字型跟著打包（app/fonts），不連 Google Fonts，沒網路也是霞鶩文楷與思源宋體
+  const fonts = await page.evaluate(async () => {
+    const r = { local: !!document.querySelector('link[data-local-fonts]') };
+    try { await document.fonts.ready; r.a = (await document.fonts.load('20px "LXGW WenKai TC"', '墨畫蒼生')).length; r.b = (await document.fonts.load('20px "Noto Serif TC"', '字裡行間')).length; } catch (e) { r.err = String(e); }
+    r.okA = document.fonts.check('20px "LXGW WenKai TC"', '墨'); r.okB = document.fonts.check('20px "Noto Serif TC"', '字');
+    const names = performance.getEntriesByType('resource').map(x => x.name);
+    r.net = names.filter(n => /fonts\.(googleapis|gstatic)\.com/.test(n)); r.links = document.querySelectorAll('link[href*="fonts.googleapis"], link[href*="fonts.gstatic"]').length;
+    return r;
+  });
+  ok('the fonts come with the app: 霞鶩文楷 and 思源宋體 load from app/fonts, nothing from Google Fonts (v0.9.43)', fonts.local && fonts.a > 0 && fonts.b > 0 && fonts.okA && fonts.okB && !fonts.links && !fonts.net.length, fonts);
   await page.click('#btn-new'); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
   const seed = await page.evaluate(() => { const g = window.XIEYI.game; g.save(); return g.world.seed; });
   ok('落筆 starts a new island and it can be saved', seed !== undefined, seed);
+  // v0.9.43：存檔也寫成檔案（userData/saves/鍵.sav，給 Steam Cloud 同步），內容就是 localStorage 那一格
+  const saveDir = path.join(userData, 'saves'), sav = (k) => path.join(saveDir, k + '.sav'), read = (k) => fs.existsSync(sav(k)) ? fs.readFileSync(sav(k), 'utf8') : null;
+  const ls1 = await page.evaluate(() => ({ on: !!window.XIEYI_DISK_ON, dir: window.XIEYI_DISK && window.XIEYI_DISK.dir(), live: localStorage.getItem('xieyi.live'), one: localStorage.getItem('xieyi.save.v5') }));
+  ok('saves are written as files too, one .sav per key in userData/saves, same text as localStorage (v0.9.43, for Steam Cloud)', ls1.on && ls1.dir === saveDir && !!ls1.live && read('xieyi.live') === ls1.live && !!ls1.one && read('xieyi.save.v5') === ls1.one && !fs.existsSync(sav('xieyi.tab.0')), { on: ls1.on, dir: ls1.dir, files: fs.existsSync(saveDir) ? fs.readdirSync(saveDir) : null });
+  // 升級前只在 localStorage 的鍵：拿掉那個檔與「對過」的記號，下回開機要寫回成檔
+  await page.evaluate(() => { window.XIEYI_DISK.remove('xieyi.slot'); localStorage.removeItem('xieyi.disk'); });
   await app.close();
+  fs.writeFileSync(sav('xieyi.carry'), '42@1:n', 'utf8');   // 像是 Steam Cloud 從別台電腦帶來的檔
   ({ app, page } = await launch());
-  const back = await page.evaluate(() => ({ save: !!localStorage.getItem('xieyi.save.v5'), cards: document.getElementById('saves').textContent }));
+  const back = await page.evaluate(() => ({ save: !!localStorage.getItem('xieyi.save.v5'), cards: document.getElementById('saves').textContent, carry: localStorage.getItem('xieyi.carry'), slot: localStorage.getItem('xieyi.slot'), mark: localStorage.getItem('xieyi.disk') }));
   ok('after closing and opening again the save is still there', back.save && /島 #/.test(back.cards), back);
+  ok('on start the files win: a file brought in from elsewhere lands in localStorage, and a key only in localStorage is written back as a file (v0.9.43)', back.carry === '42@1:n' && back.slot != null && read('xieyi.slot') === back.slot && back.mark === '1', { back, slotFile: read('xieyi.slot') });
   const rect = await app.evaluate(({ BrowserWindow, screen }) => { const w = BrowserWindow.getAllWindows()[0]; return { b: w.getBounds(), menu: w.isMenuBarVisible(), area: screen.getPrimaryDisplay().workAreaSize }; });
   // 1280×800；螢幕比這小（GitHub 的 Windows 測試機是 1024×768）就由系統縮到可用範圍內
   const fitW = Math.min(1280, rect.area.width), fitH = Math.min(800, rect.area.height);
   ok('a 1280×800 window (or as much of it as the screen holds) without a menu bar', Math.abs(rect.b.width - fitW) <= 16 && Math.abs(rect.b.height - fitH) <= 48 && !rect.menu, rect);
+  await app.close();
+  // 別台電腦刪掉的存檔（檔案沒了、本機對過）：開機時這裡也刪，不會又被傳回雲端
+  fs.rmSync(sav('xieyi.save.v5'), { force: true });
+  ({ app, page } = await launch());
+  const gone = await page.evaluate(() => ({ one: localStorage.getItem('xieyi.save.v5'), live: !!localStorage.getItem('xieyi.live') }));
+  ok('a save deleted on another computer (its file gone) is deleted here too, the rest stays (v0.9.43)', gone.one === null && gone.live && !fs.existsSync(sav('xieyi.save.v5')), gone);
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
 fs.rmSync(userData, { recursive: true, force: true });

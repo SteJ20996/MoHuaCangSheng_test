@@ -1,19 +1,20 @@
 # 《墨畫蒼生》桌面版（Electron）
 
-把單檔遊戲 `dist/xieyi.html` 用 Electron 包成可以直接執行的程式，為上 Steam 做準備。遊戲本身一行沒改，殼只負責開視窗。
+把單檔遊戲 `dist/xieyi.html` 用 Electron 包成可以直接執行的程式，為上 Steam 做準備。殼負責開視窗、帶字型、把存檔寫成檔案（v0.9.43）。
 
 `npm start` 與打包前，`copy-game.mjs` 會把單檔遊戲包成完整的頁面（加上 doctype 與 `<meta charset="utf-8">`）再放進 `app/index.html`。單檔遊戲是給 Artifact 的片段，本身沒宣告編碼；殼直接開本機檔案時，Chromium 只能用猜的，v0.8.3 起猜成了俄文的編碼，畫面上的中文全成亂碼，Actions 的冒煙測試也因此連三次失敗（v0.8.5 修好，冒煙測試多一項查頁面是不是照 UTF-8 讀）。
 
 ## 下載試玩（Windows）
 
 1. 到 GitHub 專案頁的 **Actions** → 左邊選「桌面版（Electron）」→ 點最上面那次執行（綠色勾）。
-2. 頁面最下面的 **Artifacts** 有 `MoHuaCangSheng-win32-x64`，下載下來是一個 zip（約一百多 MB）。要登入 GitHub 才看得到；檔案保留三十天，過期了到同一頁按「Run workflow」重打一份。
-3. 解壓縮，執行裡面的 `MoHuaCangSheng.exe`。程式沒有簽章，Windows 會跳「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。
+2. 頁面最下面的 **Artifacts** 有 `InkWild-win32-x64`（測試庫的名字後面帶 `-TEST-SERVER-not-for-Steam`；v0.9.42 以前叫 `MoHuaCangSheng-win32-x64`），下載下來是一個 zip（約一百多 MB）。要登入 GitHub 才看得到；檔案保留三十天，過期了到同一頁按「Run workflow」重打一份。
+3. 解壓縮，執行裡面的 `InkWild.exe`。程式沒有簽章，Windows 會跳「Windows 已保護您的電腦」：按「其他資訊」→「仍要執行」。
 
-Linux 版（`MoHuaCangSheng-linux-x64`）同一頁下載。
+Linux 版（`InkWild-linux-x64`）同一頁下載。
 
 - **F11** 切換全螢幕；從 Steam Deck 開（Steam 會設 `SteamDeck=1`）或帶 `--fullscreen` 啟動就直接全螢幕。
-- **存檔**在 `%APPDATA%\xieyi-shanhai`（Linux：`~/.config/xieyi-shanhai`）。跟瀏覽器版的存檔是分開的兩份。
+- **存檔**在 `%APPDATA%\xieyi-shanhai`（Linux：`~/.config/xieyi-shanhai`）。跟瀏覽器版的存檔是分開的兩份。v0.9.43 起另寫成檔案：`saves/` 裡一個 `xieyi.*` 鍵一個 `.sav`（內容就是那一格的原文），給 Steam Cloud 同步；開機時以這些檔為準（`preload.js` → `main.js` 讀寫、頁面那邊是 `src/disk.js`）。第一次對檔時被檔案蓋掉的本機存檔抄在 `saves-backup/`。
+- **字型**：v0.9.43 起自帶霞鶩文楷、思源宋體 TC／SC（`copy-game.mjs` 從 Fontsource 的 npm 套件抄進 `app/fonts`，SIL OFL 1.1，授權全文同資料夾），沒網路也一樣，不連 Google Fonts。
 - 同時只能開一個視窗，免得兩個視窗互相蓋存檔。
 
 ## 手柄
@@ -28,10 +29,12 @@ cd desktop
 npm ci                               # 裝 Electron 與打包工具（只在打包時需要，遊戲本身零依賴）
 npm start                            # 開發版：直接開視窗
 npm run pack:win                     # 打包 Windows 版到 out/（@electron/packager 20 改用純 JS 的 resedit 寫 exe 資訊，在 mac／Linux 上打不用 Wine；2026-11-03 在沒有 Wine 的 Linux 上實測過）
-npm run pack:linux                   # 打包 Linux 版（要在 mac 或 Linux 上打：Windows 的檔案系統記不住可執行位元，MoHuaCangSheng、chrome_crashpad_handler 會失去 +x）
-node smoke.mjs                       # 冒煙測試：開起來、照 UTF-8 讀、開新島、存檔、關掉重開存檔還在；Linux 沒螢幕用 xvfb-run -a
-XIEYI_EXE=out/MoHuaCangSheng-linux-x64/MoHuaCangSheng node smoke.mjs   # 測打包好的執行檔
+npm run pack:linux                   # 打包 Linux 版（要在 mac 或 Linux 上打：Windows 的檔案系統記不住可執行位元，InkWild、chrome_crashpad_handler 會失去 +x）
+node smoke.mjs                       # 冒煙測試：開起來、照 UTF-8 讀、字型自帶、開新島、存檔寫成檔、關掉重開存檔還在、雲端帶來與刪掉的檔；Linux 沒螢幕用 xvfb-run -a
+XIEYI_EXE=out/InkWild-linux-x64/InkWild node smoke.mjs   # 測打包好的執行檔
 ```
+
+`npm run pack:*` 都是叫 `pack.mjs`（v0.9.43）：先跑 `copy-game.mjs`（同樣的 `--steam`／`--demo` 檢查），再用 @electron/packager 的 API 打包——執行檔叫 **InkWild**，exe 的版本號讀 `src/game.js` 的 `GAME_VER`（不再用 `package.json` 的 version）。
 
 ## 要上 Steam 的那一份（v0.9.39 使用者定：能上線的只有試玩版與正式版，測試服不能給到 Steam）
 

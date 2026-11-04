@@ -22,18 +22,20 @@
 
 ## 三、桌面版（Steam 的本體與試玩都靠它）
 
-- [ ] **字型打包**：現在從 Google Fonts 載入；Steam 版要離線能玩，中國大陸也常載不到。霞鶩文楷 TC、Noto Serif TC 都是 OFL，可以打包，裁成只留用到的字。
-- [ ] **存檔改成檔案**（v0.9.41 起多一份「繼續遊戲」`xieyi.live`，一併改、一併給 Steam Cloud 同步）：現在在 Electron 的 localStorage（LevelDB）裡；要開 Steam Cloud，先改成 `xieyi-shanhai` 資料夾裡一格一個 JSON 檔，再讓 Auto-Cloud 同步那個資料夾。舊的 localStorage 存檔第一次開時搬過去。
+- [x] **字型打包**（v0.9.43）：桌面版自帶霞鶩文楷 TC、思源宋體 TC／SC（Fontsource 的 woff2 分片，原檔未改，OFL 授權全文一起包），離線也顯示得出來、不連 Google Fonts；網頁版照舊。沒有裁字（16.4 MB），見 `docs/DAILY.md`〈二十九〉。
+- [x] **存檔改成檔案**（v0.9.43：`userData/saves/鍵.sav`，一個 `xieyi.*` 鍵一個檔，含「繼續遊戲」`xieyi.live`；`src/disk.js` 開機時檔案為準。Steam Cloud 的後台設定等 App 建好再做，見 `docs/STEAM-RELEASE.md` 5.2。以下是原本的記事）：現在在 Electron 的 localStorage（LevelDB）裡；要開 Steam Cloud，先改成 `xieyi-shanhai` 資料夾裡一格一個 JSON 檔，再讓 Auto-Cloud 同步那個資料夾。舊的 localStorage 存檔第一次開時搬過去。
 - [ ] **跟 claude.ai 綁著的**：匯出（`downloads`）在桌面版換成存檔對話框。吐槽已經有「寫信」鈕（v0.9.39 起，v0.9.40 是 `mailto:hello@stejoy.com`，桌面版的殼交給系統的郵件程式）；留言框只在 claude.ai 上出現，桌面版自然不顯示。以後可再加 Steam 討論區的連結。
 - [x] **試玩的桌面版打包**（v0.9.39）：`copy-game.mjs --demo` 讀 `dist/xieyi-demo.html`，`npm run pack:steam-demo:win`／`:linux` 打到 `out/steam-demo/`。還沒定：試玩的執行檔要不要另取名；兩個 App ID。
 - [ ] **成就**（可以後做）：接 steamworks.js；`p.feats` 已經有一套成就可以對過去。
 - [ ] **語言**：Steam 用戶端是簡體時，預設簡體（現在預設繁體、可切）。
 - [x] **exe 的公司名**（使用者定，2026-11-03）：**SteJoy**（備選 SteJoyLab，SteJoy 查不到衝突就用 SteJoy）。`desktop/package.json` 的 `author` 給 exe 的 CompanyName、每個打包指令帶 `--app-copyright="Copyright © 2026 SteJoy"` 給 LegalCopyright；打出來讀過 exe 的資訊對了。查名字的結果在 `docs/DAILY.md`〈二十六〉。
 - [x] **exe 的圖示**（v0.9.42，標誌 E「山鷹離峰」）：`desktop/icon.ico` 七個尺寸、紙色圓角方塊墊底，打包時寫進執行檔；`scripts/make-icons.mjs` 從 `assets/brand/` 的原檔產生。Steam 後台要的用戶端圖示、Library Logo、膠囊圖還沒做（要橫排版，「寫意」小印見 `docs/DAILY.md`〈二十八〉）。
-- [ ] **exe 的版本號**：exe 的 FileVersion／ProductVersion 還是 `desktop/package.json` 的 `0.26.0`（很早以前的舊號），上 Steam 前改成遊戲的版號。
+- [x] **exe 的版本號**（v0.9.43）：`desktop/pack.mjs` 讀 `src/game.js` 的 `GAME_VER`，FileVersion／ProductVersion 跟著遊戲的版號（v0.9.43 → 0.9.43），桌面冒煙測試會查。
 - [x] **Windows 版實機測過**（使用者，2026-11-03）：介面與遊戲流程沒問題。
 - [x] **從 GitHub 下載的兩份實機測過**（使用者，2026-11-04）：`InkWild-full-win64-v0.9.41`、`InkWild-demo-win64-v0.9.41` 在 Windows 筆電上解壓雙擊，兩份都能正常玩。
-- [ ] **執行檔名**：`MoHuaCangSheng` 要不要改成 `InkWild`（`desktop/package.json`、`.github/workflows/desktop.yml`）；存檔資料夾 `xieyi-shanhai` 不動。
+- [x] **執行檔名**（使用者定，v0.9.43）：改成 **InkWild**（`InkWild.exe`、`InkWild-win32-x64`）；存檔資料夾 `xieyi-shanhai` 不動，舊存檔讀得到。Steam 後台的 Launch Options 填 `InkWild.exe`。
+- [x] **16 點的小圖示**（v0.9.43）：48 以下貼著鷹與山裁、描粗，24 以下不畫細邊。
+- [x] **起始頁 720p**（v0.9.43）：1100／900／760 以下分段收緊，720p、768、Steam Deck 的 800 都不用捲動。
 
 ## 四、Steam 後台
 

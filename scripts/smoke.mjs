@@ -4748,6 +4748,30 @@ try {
   ok2('v0.8: start page shows eight save cards, four to a row', cards.length === 8 && cards.map(c => c.slot).join('') === '12345678' && await page.$eval('#saves', e => getComputedStyle(e).gridTemplateColumns.split(' ').length) === 4);
   { const tm = await page.evaluate(() => { const m = document.getElementById('title-mark'); if (!m) return null; const r = m.getBoundingClientRect(), spans = [...document.querySelectorAll('#start h1 span')].map(s => s.getBoundingClientRect()), lore = document.querySelector('#start .lore').getBoundingClientRect(), panel = document.querySelector('#start .panel').getBoundingClientRect(); return { paths: m.querySelectorAll('path').length, shown: getComputedStyle(m).display !== 'none' && r.width > 40, rightOfTitle: spans.every(s => s.right <= r.left), aboveLore: r.bottom <= lore.top, inPanel: r.right <= panel.right && r.top >= panel.top, label: m.getAttribute('aria-label') }; });
     ok2('v0.9.42: the start page carries the 山鷹離峰 emblem (logo E) at the top right — clear of the title and the lore, inside the panel', !!tm && tm.paths === 2 && tm.shown && tm.rightOfTitle && tm.aboveLore && tm.inPanel && tm.label === '山鷹離峰', tm); }
+  { const fit = await page.evaluate(() => { const p = document.querySelector('#start .panel'), b = document.getElementById('btn-new').getBoundingClientRect(), pr = p.getBoundingClientRect(); return { vh: innerHeight, sh: p.scrollHeight, ch: p.clientHeight, btnInView: b.bottom <= pr.bottom }; });
+    ok2('v0.9.43: at 1280×720 the start page fits without scrolling and 落筆 is in view (it used to need a scroll)', fit.vh === 720 && fit.sh <= fit.ch + 1 && fit.btnInView, fit); }
+  { // v0.9.43 src/disk.js：桌面版把存檔寫成檔案（給 Steam Cloud）。網頁版沒有 XIEYI_DISK、什麼都不做；這裡另開一個乾淨的瀏覽器環境，用假的檔案夾測對檔的規矩
+    const web = await page.evaluate(() => !!window.XIEYI_DISK_ON);
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await ctx.addInitScript(() => {
+      const load = () => JSON.parse(sessionStorage.getItem('__files') || '{"xieyi.carry":"42@1:n"}');
+      const save = (f) => sessionStorage.setItem('__files', JSON.stringify(f));
+      window.XIEYI_DISK = { readAll: () => load(), write: (k, v) => { const f = load(); f[k] = v; save(f); return true; },
+        remove: (k) => { const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves' };
+    });
+    const dp = await ctx.newPage(); dp.on('pageerror', (e) => errors.push('disk page: ' + e.message));
+    const origin = base.replace(/\/[^/]*$/, '');
+    await dp.goto(origin + '/style.css'); await dp.evaluate(() => { localStorage.setItem('xieyi.slot', '3'); localStorage.setItem('xieyi.carry', '1@1'); });   // 升級前就有的本機資料
+    await dp.goto(base, { waitUntil: 'load' });
+    const d1 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); return { on: !!window.XIEYI_DISK_ON, carry: localStorage.getItem('xieyi.carry'), bak: sessionStorage.getItem('__bak.xieyi.carry'), slotFile: f['xieyi.slot'], mark: localStorage.getItem('xieyi.disk'), tab: Object.keys(f).filter(k => /tab|disk|resume/.test(k)) }; });
+    ok2('v0.9.43: first start with save files — the file wins (the local copy goes to a backup first), a key only in localStorage is written as a file; the web game has no disk layer', !web && d1.on && d1.carry === '42@1:n' && d1.bak === '1@1' && d1.slotFile === '3' && d1.mark === '1' && !d1.tab.length, { web, d1 });
+    const d2 = await dp.evaluate(() => { const f = () => JSON.parse(sessionStorage.getItem('__files')); localStorage.setItem('xieyi.carry', '7@2'); const a = f()['xieyi.carry']; localStorage.removeItem('xieyi.carry'); const b = f()['xieyi.carry']; sessionStorage.setItem('x', 'y'); return { a, b, sess: 'x' in f() }; });
+    ok2('v0.9.43: every later write and delete of a xieyi.* key goes to its file too (sessionStorage is left alone)', d2.a === '7@2' && d2.b === undefined && !d2.sess, d2);
+    await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); delete f['xieyi.slot']; sessionStorage.setItem('__files', JSON.stringify(f)); });   // 別台電腦刪掉了
+    await dp.reload({ waitUntil: 'load' });
+    const d3 = await dp.evaluate(() => localStorage.getItem('xieyi.slot'));
+    ok2('v0.9.43: a key whose file was deleted elsewhere is deleted here too once this machine has synced before', d3 === null, d3);
+    await ctx.close(); }
   ok2('the newest save (slot 1) is selected by default', cards[0].on && cards.slice(1).every(c => !c.on));
   ok2('an occupied card tells island, difficulty, day, courage and time (no night, no slept-nights — v0.6.10)', /島 #7/.test(cards[0].text) && /資深/.test(cards[0].text) && /第 \d+ 日/.test(cards[0].text) && !/夜/.test(cards[0].text) && /膽氣第 \d+ 重/.test(cards[0].text) && !/睡過/.test(cards[0].text) && /存於 \d\d\/\d\d/.test(cards[0].text), cards[0].text);
   ok2('slot 3 shows its own island, difficulty and courage', /島 #99/.test(cards[2].text) && /大師/.test(cards[2].text) && /膽氣第 5 重/.test(cards[2].text), cards[2].text);
