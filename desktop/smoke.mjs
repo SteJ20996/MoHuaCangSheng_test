@@ -24,6 +24,9 @@ try {
   ok('the shell opens the game from a local file with the start page showing', info.file === 'file:' && /墨畫蒼生/.test(info.title) && info.start, info);
   ok('the page is read as UTF-8 (the single file has no charset of its own; copy-game wraps it, v0.8.5)', info.cs === 'UTF-8', info.cs);
   ok('the start page has 生存之道 and no gamepad settings (archived in v0.5.8)', info.help && !info.pad, info);
+  const want = process.env.XIEYI_EXPECT;   // v0.9.41：Steam 的兩份（full 正式版、demo 試玩版）要查包進去的是哪一份、沒有測試格
+  if (want) { const sv = await page.evaluate(() => window.XIEYI_SERVER || null);
+    ok('the packed game is the ' + want + ' build for Steam, with no test slots', !!sv && Array.isArray(sv.test) && !sv.test.length && (want === 'demo' ? sv.name === '試玩' && !!sv.demo : sv.name === '正式服' && !sv.demo), sv); }
   const ud = await app.evaluate(({ app }) => app.getPath('userData'));
   ok('saves go to the userData folder the test asked for', ud === userData, ud);
   await page.click('#btn-new'); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });

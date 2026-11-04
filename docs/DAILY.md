@@ -1123,6 +1123,16 @@
 - 「繼續遊戲」多佔一份存檔空間：網頁版的存檔空間有限，八格都存滿時可能存不進去（照舊會跳提醒）。桌面版改成檔案存檔後就沒這問題；那時 Steam Cloud 也要同步這一份。
 - 「讀別格會蓋掉沒存的進度」是乙案本來就有的取捨：有提醒、要按兩次，但玩家若連按兩次照樣會丟。
 
+### 上線時：Steam 的兩份從 GitHub 網頁下載（使用者選方法二）
+
+使用者問正式版與試玩版要怎麼拿到手。兩條路：在 Windows 筆電上裝 Python、Node、Git 自己打（方法一），或讓正式庫的 Actions 打好、網頁上下載（方法二）。使用者選方法二。
+
+- 同一份 `desktop.yml` 兩個庫都跑，照 `src/server.js` 分開：測試庫照舊打給人試玩的（名字帶 `-TEST-SERVER-not-for-Steam`）；正式庫的 Windows 那一台改打 `pack:steam:win`、`pack:steam-demo:win`，各開一次執行檔跑桌面冒煙測試，另查包進去的是正式服還是試玩服、沒有測試格（`smoke.mjs` 的 `XIEYI_EXPECT`），過了才上傳 `InkWild-full-win64-版號`、`InkWild-demo-win64-版號`。測試沒過就不上傳，免得下載到壞的。
+- 正式庫的 Linux 照舊打包、跑測試，但不再上傳：upload-artifact 的 zip 不保留可執行權限，那份拿去上 Steam 會打不開；留著只會讓人拿錯。
+- 檔案大小：先前 Windows 的 zip 約 162 MB、Linux 約 125 MB；正式庫每次合併從兩份（約 287 MB）變成兩份 Windows（約 324 MB）。兩個庫轉私有以後照樣上傳成功，空間還沒碰到上限；碰到了再把保留天數從三十天縮短。
+
+缺口：Windows 上的執行檔測試只在 GitHub 的測試機上跑（1024×768、沒有 Steam），從 Steam 裝來玩一遍仍要在使用者的 Windows 筆電上做（`docs/STEAM-RELEASE.md` 2.7 第 7 步）。私有庫的 Actions 免費額度與儲存空間要看帳號方案，我沒查到這個帳號的方案。
+
 ## 附：引用與缺口
 
 - 天文：Jean Meeus, *Astronomical Algorithms*，第 25 章低精度太陽位置。

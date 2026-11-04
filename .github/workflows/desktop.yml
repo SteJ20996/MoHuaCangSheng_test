@@ -1,6 +1,12 @@
-# 《墨畫蒼生》桌面版（Electron）：每次合進 main（動到遊戲或殼時）自動打包 Windows 與 Linux 版，並真的開起來跑冒煙測試。
-# 打好的檔在這次執行的 Artifacts 裡下載（保留三十天）；也可以在 Actions 頁手動按 Run workflow。
-# 這裡打的是測試用的（npm run pack:*，不查是哪一服）；測試庫的成品名字帶 -TEST-SERVER-not-for-Steam。要上 Steam 的在正式庫用 pack:steam*（v0.9.39）。
+# 《墨畫蒼生》桌面版（Electron）：每次合進 main（動到遊戲或殼時）自動打包，並真的開起來跑冒煙測試。
+# 打好的檔在這次執行的 Artifacts 裡下載（保留三十天）；也可以在 Actions 頁手動按 Run workflow 再打一次。
+#
+# 兩個庫跑的是同一份檔，照 src/server.js 分開（v0.9.41 上線時使用者定：要上 Steam 的從 GitHub 網頁直接下載）：
+# - 測試庫：Windows、Linux 各打一份給人試玩（npm run pack:*），名字帶 -TEST-SERVER-not-for-Steam，不能上 Steam。
+# - 正式庫（正式服、沒有測試格）：Windows 打 Steam 要傳的兩份——正式版 InkWild-full-win64-版號、
+#   試玩版 InkWild-demo-win64-版號（pack:steam:win、pack:steam-demo:win；copy-game.mjs --steam 再查一次是不是正式服），
+#   兩個執行檔各跑一次冒煙測試、查包進去的是哪一份。Linux 照舊打包跑測試但不上傳：
+#   upload-artifact 的 zip 不保留可執行權限，拿去上 Steam 會打不開，Linux 版要在 mac 上打（docs/STEAM-RELEASE.md 5.1）。
 name: 桌面版（Electron）
 on:
   workflow_dispatch:
@@ -35,27 +41,62 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: 這一份是哪一服（v0.9.39：測試服的成品不能上 Steam，名字上標出來）
+      - name: 這一份是哪一服（測試服的成品不能上 Steam，名字上標出來；正式庫的 Windows 打 Steam 的兩份）
         run: |
-          if grep -q "XIEYI_SERVER = { name: '正式服', test: \[\] }" src/server.js; then echo "SERVER_TAG=" >> "$GITHUB_ENV"; else echo "SERVER_TAG=-TEST-SERVER-not-for-Steam" >> "$GITHUB_ENV"; fi
-      - name: 產出單檔遊戲
-        run: python scripts/build-single.py
+          if grep -q "XIEYI_SERVER = { name: '正式服', test: \[\] }" src/server.js; then
+            echo "SERVER_TAG=" >> "$GITHUB_ENV"; echo "STEAM=1" >> "$GITHUB_ENV"
+          else
+            echo "SERVER_TAG=-TEST-SERVER-not-for-Steam" >> "$GITHUB_ENV"; echo "STEAM=" >> "$GITHUB_ENV"
+          fi
+          echo "GAME_VER=$(grep -oE "GAME_VER = 'v[0-9.]+'" src/game.js | grep -oE 'v[0-9.]+')" >> "$GITHUB_ENV"
+      - name: 產出單檔遊戲（正式庫另產試玩版）
+        run: |
+          python scripts/build-single.py
+          if [ -n "$STEAM" ]; then python scripts/build-single.py --demo; fi
       - name: 裝 Electron 與打包工具
         working-directory: desktop
         run: npm ci --no-audit --no-fund
       - name: 打包
+        if: ${{ !(env.STEAM && runner.os == 'Windows') }}
         working-directory: desktop
         run: npm run ${{ matrix.pack }}
       - name: 冒煙測試（開發版與打包好的執行檔各跑一次）
+        if: ${{ !(env.STEAM && runner.os == 'Windows') }}
         working-directory: desktop
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then RUN="xvfb-run -a"; EXE="$PWD/out/${{ matrix.out }}/${{ matrix.exe }}"; else RUN=""; EXE="$(pwd -W)/out/${{ matrix.out }}/${{ matrix.exe }}"; fi
           $RUN node smoke.mjs
           XIEYI_EXE="$EXE" $RUN node smoke.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !env.STEAM }}
         with:
           name: ${{ matrix.out }}${{ env.SERVER_TAG }}
           path: desktop/out/${{ matrix.out }}
+          retention-days: 30
+          if-no-files-found: error
+      - name: 打 Steam 的正式版與試玩版（只在正式庫的 Windows；copy-game.mjs --steam 不是正式服就停）
+        if: ${{ env.STEAM && runner.os == 'Windows' }}
+        working-directory: desktop
+        run: |
+          npm run pack:steam:win
+          npm run pack:steam-demo:win
+      - name: 冒煙測試 Steam 的兩份（各開一次執行檔，查包進去的是正式版還是試玩版）
+        if: ${{ env.STEAM && runner.os == 'Windows' }}
+        working-directory: desktop
+        run: |
+          XIEYI_EXE="$(pwd -W)/out/steam/${{ matrix.out }}/${{ matrix.exe }}" XIEYI_EXPECT=full node smoke.mjs
+          XIEYI_EXE="$(pwd -W)/out/steam-demo/${{ matrix.out }}/${{ matrix.exe }}" XIEYI_EXPECT=demo node smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: ${{ env.STEAM && runner.os == 'Windows' }}
+        with:
+          name: InkWild-full-win64-${{ env.GAME_VER }}
+          path: desktop/out/steam/${{ matrix.out }}
+          retention-days: 30
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ env.STEAM && runner.os == 'Windows' }}
+        with:
+          name: InkWild-demo-win64-${{ env.GAME_VER }}
+          path: desktop/out/steam-demo/${{ matrix.out }}
           retention-days: 30
           if-no-files-found: error

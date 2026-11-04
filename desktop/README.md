@@ -48,6 +48,8 @@ npm run pack:steam-demo:win          # 試玩版 → out/steam-demo/（Linux 版
 
 每次合進 `main`、動到遊戲或殼時，GitHub Actions（`.github/workflows/desktop.yml`）會自動打包 Windows 與 Linux 版，各跑兩次冒煙測試（開發版、打包好的執行檔）。
 
+**從 GitHub 網頁下載**（v0.9.41 上線時起）：正式庫的 Actions（`.github/workflows/desktop.yml`）在 Windows 機器上跑 `pack:steam:win` 與 `pack:steam-demo:win`，兩個執行檔各開一次跑 `smoke.mjs`（`XIEYI_EXPECT=full`／`demo` 另查包進去的是正式服還是試玩服、沒有測試格），成品叫 `InkWild-full-win64-版號`、`InkWild-demo-win64-版號`，保留三十天。正式庫的 Linux 版照舊打包、跑測試，但不上傳（zip 不保留可執行權限，Linux 版要在 mac 上打）。測試庫跑同一份檔，照舊打 `pack:win`／`pack:linux`、名字帶 `-TEST-SERVER-not-for-Steam`。
+
 ## 上 Steam 之前還缺的
 
 - **字型**：現在從 Google Fonts 線上載，離線時會退回系統字型。上架版要把霞鶩文楷 TC、思源宋體打包進去（都是 SIL OFL 授權，可以商用，要附授權檔）。
