@@ -12,6 +12,7 @@
 | `InkWild-Water-TC.svg` | 字標：圖示＋直排「墨畫／蒼生」（墨畫在右、蒼生在左）＋ InkWild ＋朱印「寫意」 |
 
 - 起始頁的標題 `index.html` 的 `#title-logo` 是 `InkWild-Water-TC.svg` 內嵌的向量（拿掉 title、desc、id、aria-label）；改了原檔要另抄進去。
+- 起始頁一筆一筆寫出水（v0.9.46）：`#title-logo` 的 `defs` 裡有遮罩 `#shui-ink`，三筆的中線是照這一版的浪手描的（字標座標）；浪的形狀改了，中線要重描，見 `docs/DAILY.md`〈三十二〉。
 - 桌面版的圖示由 `scripts/make-icons.mjs`（`MARK`）從 `InkWild-Water-Icon.svg` 產生（`desktop/icon.ico`、`desktop/icon.png`），換了原檔重跑一次。墊紙色方塊、小尺寸貼著圖裁與描粗的理由見〈二十八〉〈二十九〉，水的描粗數值見〈三十一〉。
 - 主標誌不輪換（v0.9.42 定、v0.9.45 照舊）：exe、視窗、起始頁、Steam 圖示都只用水。
 
