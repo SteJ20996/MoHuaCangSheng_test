@@ -29,14 +29,16 @@
 - [ ] **成就**（可以後做）：接 steamworks.js；`p.feats` 已經有一套成就可以對過去。
 - [ ] **語言**：Steam 用戶端是簡體時，預設簡體（現在預設繁體、可切）。
 - [x] **exe 的公司名**（使用者定，2026-11-03）：**SteJoy**（備選 SteJoyLab，SteJoy 查不到衝突就用 SteJoy）。`desktop/package.json` 的 `author` 給 exe 的 CompanyName、每個打包指令帶 `--app-copyright="Copyright © 2026 SteJoy"` 給 LegalCopyright；打出來讀過 exe 的資訊對了。查名字的結果在 `docs/DAILY.md`〈二十六〉。
+- [x] **exe 的圖示**（v0.9.42，標誌 E「山鷹離峰」）：`desktop/icon.ico` 七個尺寸、紙色圓角方塊墊底，打包時寫進執行檔；`scripts/make-icons.mjs` 從 `assets/brand/` 的原檔產生。Steam 後台要的用戶端圖示、Library Logo、膠囊圖還沒做（要橫排版，「寫意」小印見 `docs/DAILY.md`〈二十八〉）。
 - [ ] **exe 的版本號**：exe 的 FileVersion／ProductVersion 還是 `desktop/package.json` 的 `0.26.0`（很早以前的舊號），上 Steam 前改成遊戲的版號。
 - [x] **Windows 版實機測過**（使用者，2026-11-03）：介面與遊戲流程沒問題。
+- [x] **從 GitHub 下載的兩份實機測過**（使用者，2026-11-04）：`InkWild-full-win64-v0.9.41`、`InkWild-demo-win64-v0.9.41` 在 Windows 筆電上解壓雙擊，兩份都能正常玩。
 - [ ] **執行檔名**：`MoHuaCangSheng` 要不要改成 `InkWild`（`desktop/package.json`、`.github/workflows/desktop.yml`）；存檔資料夾 `xieyi-shanhai` 不動。
 
 ## 四、Steam 後台
 
 - [ ] Steam Direct 一款 100 美元（賣到 1,000 美元調整後收入退回）；試玩從本體底下建立，不另收。
-- [ ] **AI 內容申報**：寫程式的工具不用申報；玩家看得到的文案（碑文、結語、說明）多是 AI 擬的稿，應該要勾「預先生成的內容」並確認有權使用。Valve 的條文要在後台再讀一次。
+- [ ] **AI 內容申報**：標誌（v0.9.42）的出處也照實填。寫程式的工具不用申報；玩家看得到的文案（碑文、結語、說明）多是 AI 擬的稿，應該要勾「預先生成的內容」並確認有權使用。Valve 的條文要在後台再讀一次。
 - [ ] 商店頁：膠囊圖、截圖、預告片、簡介（繁中、簡中、英文）。
 - [ ] 試玩要掛在本體底下當 demo，不要另開一個免費的「序章」或「第一章」（新品節排除那種）。
 
