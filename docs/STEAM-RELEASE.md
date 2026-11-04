@@ -120,7 +120,8 @@
 2. **建本體的 App**：付的費用會變成一張可以建 App 的額度。Steamworks 首頁建一個新 App，名字 `InkWild`，拿到 **App ID**（第 3 節）。
 3. **建試玩**：本體的 App Landing Page → **All associated packages, DLC, demos and tools** → **Add Demo**，拿到試玩的 App ID（第 6 節）。
 4. **設 Depot 與啟動方式**：兩個 App 各在 **SteamPipe → Depots** 建一個 Windows 的 Depot（之後要 Linux 再加一個）；**Installation → General → Launch Options** 填執行檔 `MoHuaCangSheng.exe`。
-5. **打出要上傳的檔案**（只在正式庫打，5.1 第 0 條）：
+5. **拿到要上傳的檔案**（只在正式庫打，5.1 第 0 條）。**平常從 GitHub 網頁下載**（v0.9.41 上線時使用者定）：正式庫每次合進 main，Actions 的「桌面版（Electron）」就在 Windows 機器上打好兩份、各開一次執行檔跑冒煙測試；到正式庫的 **Actions → 桌面版（Electron）→ 最新一次執行 → Artifacts** 下載 `InkWild-full-win64-版號`（正式版）與 `InkWild-demo-win64-版號`（試玩版）兩個 zip，各自解壓，資料夾裡就是要傳的內容（有 `MoHuaCangSheng.exe`）。保留三十天；過期了或要重打，在同一頁按 **Run workflow**（分支 main）。電腦上什麼都不用裝。
+   要在自己電腦上打也行（要裝 Python 3、Node.js 22、Git）：
    ```bash
    # 正式庫的根目錄
    python3 scripts/build-single.py && python3 scripts/build-single.py --demo
@@ -128,7 +129,7 @@
    npm run pack:steam:win        # 正式版 → desktop/out/steam/MoHuaCangSheng-win32-x64/
    npm run pack:steam-demo:win   # 試玩版 → desktop/out/steam-demo/MoHuaCangSheng-win32-x64/
    ```
-   這兩個資料夾裡的東西，就是要傳的內容。
+   這兩個資料夾裡的東西，跟網頁下載的一樣。
 6. **上傳**：從 Steamworks 下載 **Steamworks SDK**，用裡面的 `tools/ContentBuilder`：把上面的資料夾放進 `content/`，照 App ID、Depot ID 寫 `app_build_*.vdf` 與 `depot_build_*.vdf`，跑 `steamcmd +login <帳號> +run_app_build <vdf> +quit`（5.1）。正式版、試玩各傳各的。
 7. **先上私人分支測**：在 **Builds** 頁把剛傳的 Build 設到一個 beta 分支，用 Windows 筆電從 Steam 裝來玩一遍（存檔、中文、全螢幕、覆蓋層），沒問題再設到 default（5.1 第 4 條：default 要在網頁上手動設）。
 8. **商店頁與送審**：商店頁（第 4 節）至少公開「即將推出」兩週；試玩先發售，再到本體掛上 Demo（第 6 節）。

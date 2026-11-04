@@ -10,6 +10,7 @@
 - **試玩的範圍**（已做，v0.9.38）：只有本島，玩到第十三夜過完、第十四日天亮停在「待續」；造船、放船、落水撐船、上船都擋。`python3 scripts/build-single.py --demo` 出 `dist/xieyi-demo.html`。
 - **回饋信箱**（使用者設好，2026-11-03；v0.9.39 接進遊戲；**v0.9.40 起改用 `stejoy.com`**，跟 exe 的公司名 SteJoy 對得上，`gambitaura.com` 那兩個地址照舊收得到、不再對外寫）：網域的 DNS 在 Cloudflare，用 **Cloudflare Email Routing** 收信、轉到開發的人的信箱（只收不發）。`hello@stejoy.com` **公開給玩家**：Steam 商店頁的支援信箱、遊戲裡「吐槽」的「寫信」鈕、網站；`admin@stejoy.com` **不公開**：Steamworks、網域、寄信服務這些帳號用。DNS 有 MX、SPF、DKIM（`cf2024-1`）、DMARC（`p=none`，報告寄 admin@）；Catch-all 關著。要用 hello@ 的名義回信，另接寄信的 SMTP（Brevo 免費方案之類），還沒做。
 - **能上 Steam 的只有試玩版與正式版**（使用者定，2026-11-03）：測試服（測試庫、帶測試格的那一份）不能給到 Steam。兩份都在**正式庫**打：測試庫的改動先「上線」到正式庫，再從那裡打 Steam 的版本。`desktop/copy-game.mjs --steam` 擋住測試服（`npm run pack:steam:*`、`pack:steam-demo:*`），測試庫 Actions 的成品名字標 `-TEST-SERVER-not-for-Steam`（v0.9.39）。
+- **Steam 的兩份從 GitHub 網頁下載**（v0.9.41 上線時使用者定）：正式庫每次合進 main，Actions 在 Windows 上打好正式版 `InkWild-full-win64-版號`、試玩版 `InkWild-demo-win64-版號`，各跑一次冒煙測試，Artifacts 下載、保留三十天，可按 Run workflow 重打（`docs/STEAM-RELEASE.md` 2.7 第 5 步）。
 - **試玩的存檔帶到完整版**（已做）：格式不變；「匯出這一局」→ 完整版「匯入存檔」。桌面版的存檔資料夾固定 `xieyi-shanhai`，同一台電腦試玩與完整版共用。
 
 ## 二、待定
