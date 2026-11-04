@@ -4761,13 +4761,19 @@ try {
     const own = () => [...document.getAnimations()].filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#title-logo'));
     const mid = await lp.evaluate((own) => { const list = eval(own)(); for (const a of list) { a.pause(); a.currentTime = 1300; } const m = document.getElementById('title-logo'), cs = (sel) => getComputedStyle(m.querySelector(sel));
       return { n: list.length, s1: parseFloat(cs('.shui-s1').strokeDashoffset), s3: parseFloat(cs('.shui-s3').strokeDashoffset), sail: +cs('.shui-sail').opacity, bleed: +cs('.shui-bleed').opacity }; }, '(' + own.toString() + ')');
-    const clip = await lp.evaluate(() => { const r = document.getElementById('title-logo').getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width / 2), height: Math.ceil(r.height) }; });
-    const end = await lp.evaluate(async (own) => { const list = eval(own)(); for (const a of list) { a.play(); a.finish(); } await new Promise(r => setTimeout(r, 300)); const g = document.querySelector('#title-logo .shui'); return { inked: g.classList.contains('inked'), mask: getComputedStyle(g).maskImage || getComputedStyle(g).mask, left: eval(own)().length }; }, '(' + own.toString() + ')');
-    const shot = await lp.screenshot({ clip });
-    await lp.evaluate(() => { const g = document.querySelector('#title-logo .shui'); g.removeAttribute('mask'); g.classList.remove('inked'); for (const e of document.querySelectorAll('#title-logo .shui-w, #title-logo .shui-bleed, #title-logo .shui-sail')) e.style.animation = 'none'; document.querySelector('#title-logo .shui-sail').style.opacity = '1'; });
-    await lp.waitForTimeout(150); const raw = await lp.screenshot({ clip });
-    ok2('v0.9.46: 1.3 s in, 橫撇 is written and 撇捺 has not started, no ink spread and no sail yet; once the sail settles the mask is dropped and the logo is pixel for pixel the artwork', mid.n >= 7 && mid.s1 < 0.01 && mid.s3 > 1 && mid.sail === 0 && mid.bleed === 0 && end.inked && /none/.test(end.mask) && shot.equals(raw), { mid, end, same: shot.equals(raw) });
     await lp.close();
+    // 收尾要讓動畫自己跑完（用程式暫停、拉時間過的動畫，Chromium 不會跟著 animation: none 收掉，帆會留在合成層上，那不是玩家碰得到的情形）
+    const ep = await browser.newPage({ viewport: { width: 1280, height: 720 } }); ep.on('pageerror', (e) => errors.push('logo end page: ' + e.message));
+    await ep.goto(base, { waitUntil: 'load' }); await ep.waitForSelector('#title-logo');
+    await ep.waitForFunction(() => document.querySelector('#title-logo .shui').classList.contains('inked'), null, { timeout: 10000 }).catch(() => {});
+    await ep.waitForTimeout(150);
+    const end = await ep.evaluate((own) => { const g = document.querySelector('#title-logo .shui'); return { inked: g.classList.contains('inked'), mask: getComputedStyle(g).maskImage || getComputedStyle(g).mask, left: eval(own)().length }; }, '(' + own.toString() + ')');
+    const clip = await ep.evaluate(() => { const r = document.getElementById('title-logo').getBoundingClientRect(); return { x: Math.floor(r.x), y: Math.floor(r.y), width: Math.ceil(r.width / 2), height: Math.ceil(r.height) }; });
+    const shot = await ep.screenshot({ clip });
+    await ep.evaluate(() => { const g = document.querySelector('#title-logo .shui'); g.removeAttribute('mask'); g.classList.remove('inked'); for (const e of document.querySelectorAll('#title-logo .shui-w, #title-logo .shui-bleed, #title-logo .shui-sail')) e.style.animation = 'none'; document.querySelector('#title-logo .shui-sail').style.opacity = '1'; });
+    await ep.waitForTimeout(150); const raw = await ep.screenshot({ clip });
+    ok2('v0.9.46: 1.3 s in, 橫撇 is written and 撇捺 has not started, no ink spread and no sail yet; left to run, once the sail settles the mask is dropped and the logo is pixel for pixel the artwork', mid.n >= 7 && mid.s1 < 0.01 && mid.s3 > 1 && mid.sail === 0 && mid.bleed === 0 && end.inked && /none/.test(end.mask) && shot.equals(raw), { mid, end, same: shot.equals(raw) });
+    await ep.close();
     const rp = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' }); rp.on('pageerror', (e) => errors.push('reduced-motion page: ' + e.message));
     await rp.goto(base, { waitUntil: 'load' }); await rp.waitForSelector('#title-logo');
     const rm = await rp.evaluate((own) => { const m = document.getElementById('title-logo'), cs = (sel) => getComputedStyle(m.querySelector(sel)); return { n: eval(own)().length, mask: cs('.shui').maskImage || cs('.shui').mask, sail: +cs('.shui-sail').opacity }; }, '(' + own.toString() + ')');
