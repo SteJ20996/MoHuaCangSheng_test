@@ -119,7 +119,7 @@
 
 照順序做；每一步的細節在後面幾節。
 
-1. **Enter Payment & Tax Info**：銀行帳戶、W-9（非美國人是 W-8BEN）、身分驗證（2.2、2.4）。文書審核 15–30 天。**入職流程沒走完以前建不了 App**：2026-11-04 使用者的主控台只有 SDK 下載與「Continue the Onboarding Process」，寫著要先辦完 Steam Direct 的文書才拿得到 appID（「所有應用程式」會送回首頁）；送出文書後是審核期間就能建、還是要等審完，還沒核到，走完再補。
+1. **Enter Payment & Tax Info**：銀行帳戶、W-9（非美國人是 W-8BEN）、身分驗證（2.2、2.4）。文書審核 15–30 天。**入職流程沒走完以前建不了 App**：2026-11-04 使用者的主控台只有 SDK 下載與「Continue the Onboarding Process」，寫著要先辦完 Steam Direct 的文書才拿得到 appID（「所有應用程式」會送回首頁）；送出文書後是審核期間就能建、還是要等審完，還沒核到，走完再補。**2026-11-04 稅務問卷（W-9）與身分資料已送出**：由第三方服務 TaxIdentity（Lilaham 公司）審，頁面寫最長 **30 個工作天**；審核中資料不能改，找 Valve 客服也不能加快；要補件時 Steamworks 會發訊息、主控台會出現後續步驟。
 2. **建本體的 App**：付的費用會變成一張可以建 App 的額度。Steamworks 首頁建一個新 App，名字 `InkWild`，拿到 **App ID**（第 3 節）。
 3. **建試玩**：本體的 App Landing Page → **All associated packages, DLC, demos and tools** → **Add Demo**，拿到試玩的 App ID（第 6 節）。
 4. **設 Depot 與啟動方式**：兩個 App 各在 **SteamPipe → Depots** 建一個 Windows 的 Depot（之後要 Linux 再加一個）；**Installation → General → Launch Options** 填執行檔 `MoHuaCangSheng.exe`。
