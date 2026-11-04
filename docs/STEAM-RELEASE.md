@@ -90,14 +90,16 @@
    - **Coming Soon** 頁要公開**至少兩週**（累積願望清單、試著跟玩家溝通）。
 7. 之後發售與更新由你自己控制。
 
-### 2.4 稅務表：W-8BEN（使用者定，2026-11-03：Enter Name & Address 選了 **sole proprietorship**）
-> 以下是 IRS 表格的一般結構，不是稅務建議；Steam 的 **Tax Interview** 是問答式的，會把這些欄位一題一題問。
+### 2.4 稅務表：W-9（2026-11-04 使用者定；11-03 原本照 W-8BEN 寫，填問卷時照實際身分改成 W-9）
+> 以下是 IRS 表格的一般結構，不是稅務建議。Steam 的 **Tax Interview** 是問答式的（**Start → Profile → Consents → Status → Review → Sign & Submit**），會把這些欄位一題一題問。
 
-- **為什麼是 W-8BEN**：非美國人的個人用 W-8BEN；**sole proprietorship 在美國稅法上不是獨立的實體，照個人填 W-8BEN**。**W-8BEN-E** 是給公司等實體的，不要選錯。
-- **Part I（身分）**：名字（跟 Legal Name、銀行戶名一致）、國籍（Country of citizenship）、**永久居住地址**（不能是郵政信箱或「轉交」地址）、通訊地址（不同才填）、美國稅號（SSN／ITIN，沒有就空著）、**本國稅籍編號（Foreign TIN）**、出生日期。
-- **Part II（租稅協定）**：所在國跟美國有協定的，在這裡主張協定優惠；問卷照你的國家帶出條款與比例。**沒有協定的，美國來源的收入一般扣 30%**。
-- **Part III（簽名）**：電子簽，證明以上屬實。
-- 填錯或資料對不上會拖長驗證；這一題中途不能存，先把資料準備齊再開始。
+- **W-9 還是 W-8BEN**：問卷問「For tax purposes, are you a U.S. citizen, U.S. resident, U.S. partnership, or U.S. corporation?」。美國公民、綠卡持有人、照實質居留測試（substantial presence test）算是居民外國人的，都是 U.S. person，答 Yes、填 **W-9**；其他個人答 No、填 **W-8BEN**（公司等實體是 W-8BEN-E）。最後是電子簽名、在偽證罰則下聲明，**照實際身分答，不是挑偏好**；也要跟自己報美國個人所得稅用的身分一致（1040 是居民、1040-NR 是非居民）。
+- **Federal Tax Classification**：選 **Sole Proprietor**，跟 Enter Name & Address 選的 sole proprietorship 一致（W-9 紙本上個人與獨資是同一格）。沒有成立 LLC 就不選 Single Member LLC。名字照法定名稱；事業名稱（DBA）只有登記過才填，exe 上的 SteJoy 只是著作權標示、沒登記就不填。
+- **稅號**：SSN；獨資另外申請了 EIN 的也可以填 EIN。號碼只填在問卷裡，不寫進這個庫、不傳給 AI。
+- **I am subject to Backup Withholding（BWHT）**：**不要勾**。只有收過 IRS 的通知、說你目前因為少報利息或股利要被備用扣繳，才勾（紙本 W-9 是劃掉 Part II 第 2 條）；勾了 Valve 會從撥款預扣。
+- **Exemption codes**（exempt payee、FATCA）：個人空著。
+- **W-8BEN**（非美國人才用）：Part I 身分（永久地址要填主張稅務居住那國的地址，美國住址填通訊地址）、Part II 租稅協定（要照協定第 4 條仍算那國居民才主張，不確定就不主張）、Part III 簽名。
+- 填錯或資料對不上會拖長驗證；這一題中途可能不能存，往回改用 **Previous**，少按 Exit。
 
 ### 2.5 NDA 之後，什麼不能外傳
 - NDA 定義的機密：Valve 指定為機密、或照情況應當保密的資料，**包括 Valve 未發表的產品，以及 Valve 任何合約、合約範本的條款**；不能給第三方，只能為了跟 Valve 的生意用；不能逆向 Valve 給的軟體。
@@ -116,7 +118,7 @@
 
 照順序做；每一步的細節在後面幾節。
 
-1. **Enter Payment & Tax Info**：銀行帳戶、W-8BEN、身分驗證（2.2、2.4）。文書審核 15–30 天，期間可以先做第 2–4 步。
+1. **Enter Payment & Tax Info**：銀行帳戶、W-9（非美國人是 W-8BEN）、身分驗證（2.2、2.4）。文書審核 15–30 天。**入職流程沒走完以前建不了 App**：2026-11-04 使用者的主控台只有 SDK 下載與「Continue the Onboarding Process」，寫著要先辦完 Steam Direct 的文書才拿得到 appID（「所有應用程式」會送回首頁）；送出文書後是審核期間就能建、還是要等審完，還沒核到，走完再補。
 2. **建本體的 App**：付的費用會變成一張可以建 App 的額度。Steamworks 首頁建一個新 App，名字 `InkWild`，拿到 **App ID**（第 3 節）。
 3. **建試玩**：本體的 App Landing Page → **All associated packages, DLC, demos and tools** → **Add Demo**，拿到試玩的 App ID（第 6 節）。
 4. **設 Depot 與啟動方式**：兩個 App 各在 **SteamPipe → Depots** 建一個 Windows 的 Depot（之後要 Linux 再加一個）；**Installation → General → Launch Options** 填執行檔 `MoHuaCangSheng.exe`。
