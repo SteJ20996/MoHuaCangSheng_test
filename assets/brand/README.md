@@ -11,4 +11,5 @@
 - 墨色 `#26231f`、朱印 `#b4392a`、紙色 `#efe5cf`。
 - 桌面版的圖示由 `scripts/make-icons.mjs` 從 `InkWild-E-Shan-Icon.svg` 產生（`desktop/icon.ico`、`desktop/icon.png`），換了原檔重跑一次。
 - 起始頁標題右邊的標誌是這兩條 path 直接寫進 `index.html` 的 `#title-mark`，換了原檔要一起換。
+- 直排字標 `InkWild-E-Shan-TC.svg` 從 v0.9.44 起就是起始頁的標題（`index.html` 的 `#title-logo`，內嵌向量）；改了原檔要另抄進 `index.html`。
 - 為什麼墊紙色方塊、小尺寸為什麼描粗，見 `docs/DAILY.md`〈二十八〉；48 以下貼著圖裁、24 以下不畫細邊（v0.9.43，16 點看得清楚），見〈二十九〉。
