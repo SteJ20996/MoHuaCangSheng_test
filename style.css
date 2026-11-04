@@ -225,7 +225,7 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
    每一筆只在自己那一塊裡描（scripts/make-shui-mask.py：clipPath 用那一塊墨線的形狀），描完那一塊立刻收齊（.shui-f），
    不再等到最後才暈開補滿；約 4.1 息，不擋操作。系統設了「減少動態效果」就直接看到寫好的。 */
 #title-logo .shui-w { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05; animation: shui-write var(--d) cubic-bezier(.5, .05, .4, 1) var(--t) forwards; }
-#title-logo .shui-band { --t: .1s; --d: .5s; }     /* ① 蜃身：從尾往右上，捲過頭頂那一道弧 */
+#title-logo .shui-band { --t: .1s; --d: .5s; }     /* ① 蜃身：從右上到左下（v0.9.51） */
 #title-logo .shui-crest { --t: .76s; --d: .4s; }    /* ② 浪頂：橫撇 */
 #title-logo .shui-body { --t: 1.32s; --d: .6s; }   /* ③ 浪身：豎折 */
 #title-logo .shui-curl { --t: 1.62s; --d: .32s; }  /*     內捲跟著帶一筆 */
