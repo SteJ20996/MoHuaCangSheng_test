@@ -52,7 +52,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 const wantFull = process.argv.includes('--fullscreen') || process.env.SteamDeck === '1';
 let win = null;
 
-// 視窗圖示（v0.9.42）：標誌 E「山鷹離峰」，scripts/make-icons.mjs 產的 icon.png；Windows 執行檔的圖示是打包時 --icon=icon.ico 寫進去的
+// 視窗圖示（v0.9.42；v0.9.45 起是五行的「水」）：scripts/make-icons.mjs 產的 icon.png；Windows 執行檔的圖示是打包時 --icon=icon.ico 寫進去的
 function create() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 960, minHeight: 600,
