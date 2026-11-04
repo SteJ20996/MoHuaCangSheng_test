@@ -130,7 +130,7 @@
    npm run pack:steam-demo:win   # 試玩版 → desktop/out/steam-demo/MoHuaCangSheng-win32-x64/
    ```
    這兩個資料夾裡的東西，跟網頁下載的一樣。
-6. **上傳**：從 Steamworks 下載 **Steamworks SDK**，用裡面的 `tools/ContentBuilder`：把上面的資料夾放進 `content/`，照 App ID、Depot ID 寫 `app_build_*.vdf` 與 `depot_build_*.vdf`，跑 `steamcmd +login <帳號> +run_app_build <vdf> +quit`（5.1）。正式版、試玩各傳各的。
+6. **上傳**：從 Steamworks 下載 **Steamworks SDK**，用裡面的 `tools/ContentBuilder`：把上面的資料夾放進 `content/`，照 App ID、Depot ID 寫 `app_build_*.vdf` 與 `depot_build_*.vdf`，跑 `steamcmd +login <帳號> +run_app_build <vdf> +quit`（5.1）。正式版、試玩各傳各的。mac 或 Windows 都能傳（mac 用 `builder_osx/steamcmd.sh`，Apple Silicon 先裝 Rosetta 2，見 5.1）。
 7. **先上私人分支測**：在 **Builds** 頁把剛傳的 Build 設到一個 beta 分支，用 Windows 筆電從 Steam 裝來玩一遍（存檔、中文、全螢幕、覆蓋層），沒問題再設到 default（5.1 第 4 條：default 要在網頁上手動設）。
 8. **商店頁與送審**：商店頁（第 4 節）至少公開「即將推出」兩週；試玩先發售，再到本體掛上 Demo（第 6 節）。
 
@@ -196,7 +196,7 @@
 - **在哪台電腦做**（2026-11-03 查與試的結果）：
   - **Windows 版的打包**：mac、Windows 都行。`@electron/packager` 20 用純 JS 的 resedit 寫 exe 的資訊，不用 Wine；在沒有 Wine 的 Linux 上打過四次、exe 的 ProductName 寫進去了（mac 跟 Linux 同一類）。
   - **Linux 版的打包與上傳**：要在 **mac 或 Linux** 上。Windows 的檔案系統記不住可執行位元，`MoHuaCangSheng`、`chrome_crashpad_handler` 會失去 +x，Steam 那邊會不會補上沒查到原文，不要賭。GitHub Actions 的成品下載回來也一樣（upload-artifact 的 zip 不保留權限，要改傳 tar）。
-  - **上傳（steamcmd）**：Valve 有 mac 版 steamcmd；它在 Apple Silicon 上跑不跑得順，Valve 的頁這個環境連不上、沒核到。mac 上的 steamcmd 出問題就改用 Windows 筆電上傳 **Windows 的 Depot**（Linux 的 Depot 仍從 mac 傳）。
+  - **上傳（steamcmd）**：**mac 傳得了 Windows 的 Depot**（Depot 裡只是檔案，給哪個作業系統是後台設的）。2026-11-04 下載 Valve 的 `steamcmd_osx.tar.gz` 拆開查過：`steamcmd` 只有 **x86_64**、帶 Valve Corporation 的 Developer ID 簽章、最低 macOS 10.7——**Apple Silicon 要先裝 Rosetta 2**（`softwareupdate --install-rosetta --agree-to-license`），沒裝會報 `bad CPU type in executable`。它第一次執行會自我更新，更新後是不是原生 arm64 沒試（這個環境沒有 mac）。Valve 的文件頁（partner.steamgames.com、developer.valvesoftware.com）這個環境連不上：SDK 裡 mac 的資料夾叫 `builder_osx` 是照第三方教學寫的，沒有的話把上面那個 tar 解到 `ContentBuilder/builder_osx/` 一樣用。mac 上要注意的兩個坑：Finder 打開過的資料夾會多 `.DS_Store`，上傳前刪掉；文字編輯（TextEdit）預設存 RTF，VDF 用終端機寫。Apple 說過 macOS 27 之後 Rosetta 只留一部分（給舊遊戲），到時 mac 的 steamcmd 若還是 x86_64，就改用 Windows 筆電傳 **Windows 的 Depot**（Linux 的 Depot 仍從 mac 傳）。
   - **測試**：Windows 版發售前一定要在 **Windows 筆電**上從 Steam 裝來玩一遍（先上傳到私人的 beta 分支）：存檔資料夾、中文字型與輸入法、全螢幕、Steam 覆蓋層。mac 跑不了 Windows 版。
   - **打包時偶爾失敗**：這次試了十次，兩次在下載 Electron 時失敗（訊息只看得到 AssertionError），重跑就過；碰到時重跑一次。
 0. **只上傳正式版與試玩版，測試服不能給到 Steam**（使用者定，v0.9.39）。上傳的檔案一律在**正式庫**打：`npm run pack:steam:win`（正式版）、`npm run pack:steam-demo:win`（試玩版），它們先查這個庫是正式服、包進去的沒有測試格，不合就不打（`desktop/README.md`）。測試庫 Actions 打出來的成品名字帶 `-TEST-SERVER-not-for-Steam`，不要拿去傳。
