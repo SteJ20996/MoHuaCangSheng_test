@@ -96,6 +96,7 @@
 - **W-9 還是 W-8BEN**：問卷問「For tax purposes, are you a U.S. citizen, U.S. resident, U.S. partnership, or U.S. corporation?」。美國公民、綠卡持有人、照實質居留測試（substantial presence test）算是居民外國人的，都是 U.S. person，答 Yes、填 **W-9**；其他個人答 No、填 **W-8BEN**（公司等實體是 W-8BEN-E）。最後是電子簽名、在偽證罰則下聲明，**照實際身分答，不是挑偏好**；也要跟自己報美國個人所得稅用的身分一致（1040 是居民、1040-NR 是非居民）。
 - **Federal Tax Classification**：選 **Sole Proprietor**，跟 Enter Name & Address 選的 sole proprietorship 一致（W-9 紙本上個人與獨資是同一格）。沒有成立 LLC 就不選 Single Member LLC。名字照法定名稱；事業名稱（DBA）只有登記過才填，exe 上的 SteJoy 只是著作權標示、沒登記就不填。
 - **稅號**：SSN；獨資另外申請了 EIN 的也可以填 EIN。號碼只填在問卷裡，不寫進這個庫、不傳給 AI。
+- **地址**：W-9 的地址是 Valve 寄年度報表（1099 之類）的地方，填**現在住、收得到信的地址**，美國的就填美國的；「永久居住地址要填稅務居住國」是 W-8BEN 才有的規定。問卷前面（Profile）、入職的 Enter Name & Address、銀行資料最好用同一個地址，對不上會拖長驗證。
 - **I am subject to Backup Withholding（BWHT）**：**不要勾**。只有收過 IRS 的通知、說你目前因為少報利息或股利要被備用扣繳，才勾（紙本 W-9 是劃掉 Part II 第 2 條）；勾了 Valve 會從撥款預扣。
 - **Exemption codes**（exempt payee、FATCA）：個人空著。
 - **W-8BEN**（非美國人才用）：Part I 身分（永久地址要填主張稅務居住那國的地址，美國住址填通訊地址）、Part II 租稅協定（要照協定第 4 條仍算那國居民才主張，不確定就不主張）、Part III 簽名。
