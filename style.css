@@ -222,24 +222,26 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #start .title-subs .sub { margin: 0; }   /* v0.9.48 並排的兩句邊距歸零（標語原本有 −6 的上邊距、各段字級的邊距不同），照基線對齊 */
 /* v0.9.46 起始頁一筆一筆寫出水（使用者定）：浪是蜃、也是水字——照橫撇、豎折、撇捺三筆的順序沿中線描出遮罩（pathLength=1，
    dashoffset 1.05 → 0），三筆寫完墨暈開成整片浪（筆畫變粗、軟邊，再鋪滿），最後孤帆從左駛進來；約 3.4 息，不擋操作。
+   v0.9.49 改成先水（橫撇、豎折）、再船（船身浮出、帆駛進來）、最後蜃頭（撇捺），再暈開鋪滿；約 3.75 息。
    系統設了「減少動態效果」就直接看到寫好的。 */
-#title-logo .shui-w { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05; animation: shui-write var(--d) cubic-bezier(.5, .05, .4, 1) var(--t) forwards, shui-wet .5s ease-out 2.35s forwards; }
+#title-logo .shui-w { stroke-dasharray: 1 1.1; stroke-dashoffset: 1.05; animation: shui-write var(--d) cubic-bezier(.5, .05, .4, 1) var(--t) forwards, shui-wet .5s ease-out 3.05s forwards; }
 #title-logo .shui-s1 { --t: .25s; --d: .5s; }
 #title-logo .shui-s2 { --t: .85s; --d: .8s; }
-#title-logo .shui-s3 { --t: 1.75s; --d: .55s; }
-#title-logo .shui-bleed { opacity: 0; animation: shui-fill .45s ease-in 2.6s forwards; }
-#title-logo .shui-sail { opacity: 0; animation: shui-sail .7s ease-out 2.75s forwards; }
-#title-logo .shui.inked { mask: none; }   /* 帆停穩就收尾（game.js 在 .shui-sail 的 animationend 加 inked）：拿掉遮罩、帆不掛動畫，最後那一格跟原圖逐點相同 */
+#title-logo .shui-s3 { --t: 2.45s; --d: .55s; }   /* v0.9.49 蜃頭最後寫（先水、再船、最後蜃頭，使用者定） */
+#title-logo .shui-boat { opacity: 0; animation: shui-fill .4s ease-out 1.75s forwards; }   /* 船身浮出來；同一塊黑的 .shui-hide 在它底下一直蓋著，水的筆畫掃過也不露 */
+#title-logo .shui-bleed { opacity: 0; animation: shui-fill .45s ease-in 3.3s forwards; }
+#title-logo .shui-sail { opacity: 0; animation: shui-sail .7s ease-out 1.8s forwards; }
+#title-logo .shui.inked { mask: none; }   /* 墨鋪滿就收尾（v0.9.49 起 game.js 在 .shui-bleed 的 animationend 加 inked；之前帆最後出來，看帆）：拿掉遮罩、帆不掛動畫，最後那一格跟原圖逐點相同 */
 #title-logo .shui.inked .shui-sail { animation: none; opacity: 1; }
 @keyframes shui-write { to { stroke-dashoffset: 0; } }
 @keyframes shui-wet { to { stroke-width: 100px; } }
 @keyframes shui-fill { to { opacity: 1; } }
 @keyframes shui-sail { from { opacity: 0; transform: translateX(-60px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  #title-logo .shui-w, #title-logo .shui-bleed, #title-logo .shui-sail { animation: none; }
+  #title-logo .shui-w, #title-logo .shui-bleed, #title-logo .shui-sail, #title-logo .shui-boat { animation: none; }
   #title-logo .shui { mask: none; }
   #title-logo .shui-w { stroke-dashoffset: 0; }
-  #title-logo .shui-bleed, #title-logo .shui-sail { opacity: 1; }
+  #title-logo .shui-bleed, #title-logo .shui-sail, #title-logo .shui-boat { opacity: 1; }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 @media (max-width: 720px) { .title-logo svg { height: auto; width: min(100%, 420px); } }   /* v0.9.48 窄的畫面照寬度縮 */

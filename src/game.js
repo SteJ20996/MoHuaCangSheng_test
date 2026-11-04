@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.48';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.49';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -6333,10 +6333,11 @@
       if (game && from && Object.prototype.hasOwnProperty.call(DIFF, from)) game.toast('難度換成了' + game.diff.name, '從' + DIFF[from].name + '換過來：第幾日、幾時都照舊；一日 ' + game.diff.day + ' 息。', 8000);
     } else if (q.get('autostart')) { Game.clearSave(slot); saves[slot] = null; start(parseInt(q.get('seed') || '42', 10), false); }
   }
-  // v0.9.46 起始頁一筆一筆寫出水：最後一步孤帆停穩（.shui-sail 的動畫）就收尾（.inked）：拿掉遮罩、帆不再掛著動畫，
-  // 停下來的那一格跟原圖逐點相同（套著遮罩、留著動畫時邊緣的反鋸齒會差一點）；減少動態效果時 style.css 直接不套。
-  { const ink = document.querySelector('#title-logo .shui'), sail = ink && ink.querySelector('.shui-sail');
-    if (sail) sail.addEventListener('animationend', () => ink.classList.add('inked')); }
+  // v0.9.46 起始頁一筆一筆寫出水：最後一步做完就收尾（.inked）：拿掉遮罩、帆不再掛著動畫，停下來的那一格跟原圖逐點相同
+  // （套著遮罩、留著動畫時邊緣的反鋸齒會差一點）；減少動態效果時 style.css 直接不套。v0.9.46–v0.9.48 帆最後出來、看帆；
+  // v0.9.49 改成先水、再船、最後蜃頭，最後一步是墨鋪滿（.shui-bleed，在 defs 的遮罩裡，從整個字標找）。
+  { const ink = document.querySelector('#title-logo .shui'), bleed = document.querySelector('#title-logo .shui-bleed');
+    if (ink && bleed) bleed.addEventListener('animationend', () => ink.classList.add('inked')); }
   Help.init(); Help.find('');   // 生存之道的目錄與檢索（v0.9.8）。v0.9.9 自查：在這裡（載入 game.js 時）建，趕在 i18n.js 把頁面轉成簡體之前——在 boot() 裡建會讀到轉過的字，切回繁體時一半目錄還是簡體
   window.addEventListener('DOMContentLoaded', boot);
 })();
