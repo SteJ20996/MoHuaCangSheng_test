@@ -29,7 +29,7 @@
 - [ ] **成就**（可以後做）：接 steamworks.js；`p.feats` 已經有一套成就可以對過去。
 - [ ] **語言**：Steam 用戶端是簡體時，預設簡體（現在預設繁體、可切）。
 - [x] **exe 的公司名**（使用者定，2026-11-03）：**SteJoy**（備選 SteJoyLab，SteJoy 查不到衝突就用 SteJoy）。`desktop/package.json` 的 `author` 給 exe 的 CompanyName、每個打包指令帶 `--app-copyright="Copyright © 2026 SteJoy"` 給 LegalCopyright；打出來讀過 exe 的資訊對了。查名字的結果在 `docs/DAILY.md`〈二十六〉。
-- [x] **exe 的圖示**（v0.9.42，標誌 E「山鷹離峰」）：`desktop/icon.ico` 七個尺寸、紙色圓角方塊墊底，打包時寫進執行檔；`scripts/make-icons.mjs` 從 `assets/brand/` 的原檔產生。Steam 後台要的用戶端圖示、Library Logo、膠囊圖還沒做（要橫排版，「寫意」小印見 `docs/DAILY.md`〈二十八〉）。
+- [x] **exe 的圖示**（v0.9.42 標誌 E「山鷹離峰」；v0.9.45 起是五行的「水」，見 `docs/DAILY.md`〈三十一〉）：`desktop/icon.ico` 七個尺寸、紙色圓角方塊墊底，打包時寫進執行檔；`scripts/make-icons.mjs` 從 `assets/brand/` 的原檔產生。Steam 後台要的用戶端圖示、Library Logo、膠囊圖還沒做（要橫排版，「寫意」小印見 `docs/DAILY.md`〈二十八〉）。
 - [x] **exe 的版本號**（v0.9.43）：`desktop/pack.mjs` 讀 `src/game.js` 的 `GAME_VER`，FileVersion／ProductVersion 跟著遊戲的版號（v0.9.43 → 0.9.43），桌面冒煙測試會查。
 - [x] **Windows 版實機測過**（使用者，2026-11-03）：介面與遊戲流程沒問題。
 - [x] **從 GitHub 下載的兩份實機測過**（使用者，2026-11-04）：`InkWild-full-win64-v0.9.41`、`InkWild-demo-win64-v0.9.41` 在 Windows 筆電上解壓雙擊，兩份都能正常玩。
