@@ -215,9 +215,10 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 /* v0.9.41「繼續遊戲」：八格上面一張寬卡，玩的時候每十息自動存 */
 /* 起始頁標題旁的標誌（v0.9.42）：擱在面板右上角，不佔版面的高；窄的畫面藏起來，免得壓到標題 */
 /* v0.9.44 起始頁的標題是完整的字標（圖＋直書墨畫蒼生＋InkWild＋寫意印；v0.9.45 起圖是五行的「水」），兩行副題擺在它右邊；窄的畫面副題換到下面 */
-.title-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 30px; }
+.title-head { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 30px; }   /* v0.9.47 字標與副題這一塊在面板裡置中（使用者定）；底下的故事、存檔格照舊靠左 */
 .panel h1.title-logo { margin: 0; display: block; font-size: 0; line-height: 0; letter-spacing: 0; }
 .title-logo svg { display: block; height: 176px; width: auto; }
+.title-subs { text-align: center; }   /* v0.9.47 兩行一樣長，並排時看不出來；手機上換到字標下面時跟著置中 */
 .title-subs .sub { margin: 4px 0; }
 /* v0.9.46 起始頁一筆一筆寫出水（使用者定）：浪是蜃、也是水字——照橫撇、豎折、撇捺三筆的順序沿中線描出遮罩（pathLength=1，
    dashoffset 1.05 → 0），三筆寫完墨暈開成整片浪（筆畫變粗、軟邊，再鋪滿），最後孤帆從左駛進來；約 3.4 息，不擋操作。
