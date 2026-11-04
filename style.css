@@ -214,8 +214,13 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #testtag { position: fixed; left: 50%; top: calc(6px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); padding: 1px 10px; font: 13px var(--font); color: #f7efe0; background: rgba(36,118,107,.85); border-radius: 3px; z-index: 6; pointer-events: none; }
 /* v0.9.41「繼續遊戲」：八格上面一張寬卡，玩的時候每十息自動存 */
 /* 起始頁標題旁的標誌（v0.9.42）：擱在面板右上角，不佔版面的高；窄的畫面藏起來，免得壓到標題 */
-.title-mark { position: absolute; top: 26px; right: 40px; height: 150px; width: auto; fill: #26231f; pointer-events: none; }
-@media (max-width: 760px) { .title-mark { display: none; } }
+/* v0.9.44 起始頁的標題是完整的字標（山鷹離峰＋直書墨畫蒼生＋InkWild＋寫意印），兩行副題擺在它右邊；窄的畫面副題換到下面 */
+.title-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 30px; }
+.panel h1.title-logo { margin: 0; display: block; font-size: 0; line-height: 0; letter-spacing: 0; }
+.title-logo svg { display: block; height: 176px; width: auto; }
+.title-subs .sub { margin: 4px 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (max-width: 720px) { .title-logo svg { height: 132px; } }
 .live-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 14px 0 0; padding: 8px 12px; border: 1px solid var(--red); background: rgba(255,248,234,.75); }
 .live-card .live-head { display: flex; flex-direction: column; gap: 2px; min-width: 7em; }
 .live-card .live-head b { font: 20px/1.1 var(--font); color: var(--red-2); }
@@ -454,17 +459,16 @@ body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #b
    兩段：1100 以下稍收（1080p），900 以下收緊（720p、768、800）。冒煙測試在 1280×720 八格都有存檔時量過不捲動 */
 @media (max-height: 1100px) {
   .panel.title { padding: 22px 34px; }
-  .panel.title h1 { font-size: 76px; }
+  .panel.title .title-logo svg { height: 156px; }
   .panel.title .sub { margin: 4px 0 6px; }
   .panel.title .lore { line-height: 1.6; }
   .panel.title .save-card .save-body { min-height: 3.6em; }
 }
 @media (max-height: 900px) {
   .panel.title { padding: 16px 30px; }
-  .panel.title h1 { font-size: 60px; }
+  .panel.title .title-logo svg { height: 112px; }
   .panel.title .sub { font-size: 16px; margin: 2px 0 2px; }
   .panel.title p.sub.motto { margin-top: 0; }
-  .panel.title .title-mark { top: 16px; right: 34px; height: 104px; }
   .panel.title .lore { max-width: 640px; font-size: 13.5px; line-height: 1.5; margin: 6px 0 0; }
   .panel.title .live-card { margin-top: 8px; padding: 4px 10px; }
   .panel.title .saves { margin: 8px 0 2px; gap: 6px; }
