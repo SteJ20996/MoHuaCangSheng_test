@@ -23,12 +23,12 @@ jobs:
         include:
           - os: windows-latest
             pack: pack:win
-            out: MoHuaCangSheng-win32-x64
-            exe: MoHuaCangSheng.exe
+            out: InkWild-win32-x64
+            exe: InkWild.exe
           - os: ubuntu-latest
             pack: pack:linux
-            out: MoHuaCangSheng-linux-x64
-            exe: MoHuaCangSheng
+            out: InkWild-linux-x64
+            exe: InkWild
     runs-on: ${{ matrix.os }}
     defaults:
       run:

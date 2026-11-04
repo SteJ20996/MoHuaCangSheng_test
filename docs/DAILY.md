@@ -1154,6 +1154,32 @@
 - 還沒做：橫排版（Steam 扁長的商店圖要用）、Library Logo、商店的膠囊圖；exe 的版本號仍是 0.26.0；執行檔名還是 `MoHuaCangSheng`。
 - 起始頁的標誌在 720 點高的畫面上照舊擠在右上角，沒有讓「落筆」往上；那是 v0.9.41 就有的問題，另外處理。
 
+## 二十九、v0.9.43：上 Steam 前的六項工程
+
+使用者 2026-11-04 定：執行檔改名 InkWild、16 點的小圖示看得清楚一點、起始頁 720p 不超出，加上字型打包、存檔寫成檔案、exe 的版本號，六項一起做。Steamworks 的文書還在審（最長 30 個工作天），先把桌面版補齊。
+
+### 做了什麼
+
+- **字型跟著打包**（`desktop/copy-game.mjs`）：網頁版照舊從 Google Fonts 載；桌面版把 Fontsource 的三個 npm 套件（`@fontsource/lxgw-wenkai-tc`、`noto-serif-tc`、`noto-serif-sc`，`desktop/package.json` 的 devDependencies，版本釘死）裡 Google Fonts 切好的 woff2 抄進 `app/fonts`，照它的 CSS 寫本機的 `fonts.css`（unicode-range 分片，用到哪片才載哪片），頁面裡的 Google Fonts 連結換成它；`src/i18n.js` 的 `loadScFont()` 看到 `link[data-local-fonts]` 就不去網路載思源宋體 SC。粗細照網頁版：霞鶩文楷 400、思源宋體 TC／SC 400 與 700，共 533 個分片、16.4 MB。授權全文（SIL OFL 1.1）跟著抄成 `app/fonts/*-LICENSE.txt`。
+- **存檔寫成檔案**（給 Steam Cloud）：`desktop/preload.js` 給頁面開五個動作（讀全部、寫、刪、備份、資料夾在哪），`desktop/main.js` 用同步的 IPC 寫 `userData/saves/鍵.sav`（一個 `xieyi.*` 鍵一個檔，內容就是 localStorage 那一格的原文；先寫暫存檔再改名，寫到一半斷電不會留下半個存檔）。頁面那邊是新的 `src/disk.js`，在所有程式之前載入：開機時**檔案為準**讀進 localStorage（Steam Cloud 從別台電腦帶來的就這樣進來）；之後 localStorage 每寫、每刪一個鍵就跟著寫、刪檔（包 `Storage.prototype` 的 `setItem`／`removeItem`，只認 localStorage，sessionStorage 不管）。分頁鎖 `xieyi.tab.*`、換難度的 `xieyi.resume`、本機記號 `xieyi.disk` 不寫成檔。網頁版沒有 `XIEYI_DISK`，這個檔什麼都不做。
+  - 第一次在一台電腦用這一版（沒有 `xieyi.disk` 記號）：只在 localStorage 的鍵（升級前的存檔）寫成檔；兩邊都有而內容不同的以檔案為準，本機那份先抄到 `saves-backup`（不同步）。之後：檔案沒了、localStorage 還有的，是別台電腦刪掉的，這裡也刪，免得刪掉的存檔又被傳回雲端。
+  - 寫檔失敗就丟錯，遊戲照「存不進去」跳提醒，不默默只存一半。
+- **exe 的名字與版本**（`desktop/pack.mjs`，取代 `package.json` 裡六條一長串的 electron-packager 指令；`npm run pack:*` 的名字不變）：執行檔叫 **InkWild**（`InkWild.exe`、資料夾 `InkWild-win32-x64`；存檔資料夾照舊 `xieyi-shanhai`，舊存檔讀得到），版本號讀 `src/game.js` 的 `GAME_VER`（v0.9.43 → FileVersion／ProductVersion 0.9.43），不用再另外改 `package.json`。`.github/workflows/desktop.yml` 跟著改資料夾與執行檔的名字。
+- **16 點的小圖示**（`scripts/make-icons.mjs`）：48 以下改成貼著鷹與山裁（不留原檔四周的空白）、邊距一兩點，24 以下連一點寬的細褐邊也拿掉（它在 16 點裡佔掉八分之一）；描粗 16 → 40、24 → 32、32 → 24、48 → 14。放大比較過四種：原本的、貼邊描 40、貼邊描 60（糊成一團）、貼邊留細邊描 50；選第二種，16 點時鷹佔的面積大約多一倍，深色工作列上也看得出翅膀與山。64 以上照原檔。
+- **起始頁 720p**（`style.css` 最後兩段 `@media`）：原本八格都有存檔時 1080p 也要捲一點，720p、1366×768、Steam Deck 的 1280×800 連空格都要捲，落筆鈕在下面。現在 1100 以下稍收（標題 76 點、邊距縮），900 以下收緊（標題 60 點、徽記 104 點、故事縮成 13.5 點、存檔卡片與按鈕小一號），760 以下收起最後一行按鍵一覽（生存之道裡有）。量過：1280×720、1366×768、1280×800、1920×1080，空格、以及五格有存檔（第二排也有存檔卡，卡片最高的情況）都不用捲，落筆鈕都在畫面裡。
+
+### 測試
+
+- 冒煙測試加：1280×720 起始頁不用捲、落筆看得到；`src/disk.js` 另開一個乾淨的瀏覽器環境，用假的檔案夾測三件事（第一次對檔：檔案為準、本機的先備份、只在本機的寫成檔；之後每寫每刪都跟著寫檔、sessionStorage 不管；別台刪掉的這裡也刪）；網頁版沒有這一層。
+- 桌面冒煙測試（真的開起 Electron）加四項：字型從 `app/fonts` 載、頁面沒有 Google Fonts 的連結也沒有往那裡的請求；存檔寫成 `userData/saves/*.sav` 且內容跟 localStorage 一樣；關掉再開，雲端帶來的檔進得了 localStorage、只在本機的鍵寫回成檔；檔被刪的這裡也刪。拿到 `.exe` 另查它叫 InkWild.exe、版本號等於 `GAME_VER`。本機（Linux）開發版與打包版各跑一次，十一項全過。
+
+### 缺口
+
+- **Steam Cloud 的後台設定還沒做**（要等 App 建好）：Auto-Cloud 的根目錄、子資料夾、檔名樣式寫在 `docs/STEAM-RELEASE.md` 5.2。Valve 的文件頁這個環境連不上，根目錄的名字（尤其 Linux 那一個）是照記得的寫的，設的時候以後台的選項為準。
+- **兩台電腦同時玩、各自改了同一格**：Steam Cloud 會在開遊戲時問玩家要留哪一邊（這是 Steam 用戶端的行為，不是我們的程式）；`src/disk.js` 只保證「開機時檔案為準」。升級前就在兩台電腦玩過的人，第一次對檔時被蓋掉的本機存檔留在 `saves-backup`，沒有做讓玩家自己挑回來的介面（目前只有測試的朋友會碰到）。
+- **字型 16.4 MB**：沒有自己裁字（裁了要改字型名、OFL 的保留名稱要另查），直接用 Google Fonts 切好的分片；比只留用到的字大好幾倍，但原檔未改、授權最乾淨。
+- **最小的圖示**仍是十六個點的鷹，山只剩一道橫：再清楚就得另畫一個簡化版（例如只留鷹），那是設計上的取捨，先不做。
+
 ## 附：引用與缺口
 
 - 天文：Jean Meeus, *Astronomical Algorithms*，第 25 章低精度太陽位置。

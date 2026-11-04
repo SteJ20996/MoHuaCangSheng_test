@@ -56,6 +56,7 @@
   let scFont = false;
   function loadScFont() {   // 霞鶩文楷 TC 已經有絕大多數簡體字；缺的幾個（抡、阍）落到思源宋體 SC，要用時才載
     if (scFont) return; scFont = true;
+    if (document.querySelector('link[data-local-fonts]')) return;   // v0.9.43 桌面版自帶字型（app/fonts，含思源宋體 SC），不去網路載
     try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&display=swap'; document.head.appendChild(l); } catch (e) { /* ignore */ }
   }
 
