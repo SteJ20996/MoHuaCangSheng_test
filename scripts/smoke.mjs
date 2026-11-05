@@ -3011,7 +3011,7 @@ const result = await page.evaluate(async () => {
     const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 6);
     const inside = (x, y) => { const pl = sh.poly; let c = false; for (let i = 0, j = pl.length - 2; i < pl.length; j = i, i += 2) { const xi = pl[i], yi = pl[i + 1], xj = pl[j], yj = pl[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
     const behind = inside(lx + 0.5, ly - 3.5), pastEnd = inside(lx + 5.5, ly - 3.5), near = inside(lx + 0.5, ly + 2.5), split = !inside(lx + 4.05, ly - 3.2) && inside(lx + 4.6, ly - 3.2);   // 斜邊從牆的右下角 45° 射出去：在 lx+4.2 處把同一格切開
-    ok('v0.6.9: a lamp\'s light is a polygon cast from the wick: right behind a wall is dark, past the wall\'s end the slanting ray gets through', !!sh && sh.poly.length > 16 && !behind && pastEnd && near && sh.rects.length >= 12, [behind, pastEnd, near, sh && sh.rects.length]);
+    ok('v0.6.9: a lamp\'s light is a polygon cast from the wick: right behind a wall is dark, past the wall\'s end the slanting ray gets through', !!sh && sh.poly.length > 16 && !behind && pastEnd && near && sh.walls.length >= 6, [behind, pastEnd, near, sh && sh.walls.length]);
     ok('…and the shadow edge runs on the slant from the wall\'s corner, cutting through a tile rather than along tile lines', split, [inside(lx + 4.05, ly - 3.2), inside(lx + 4.6, ly - 3.2)]);
     const again = R.lightShape(w, lx + 0.5, ly + 0.5, 6); w.set(lx + 5, ly + 5, '石'); const fresh = R.lightShape(w, lx + 0.5, ly + 0.5, 6);
     ok('…cached until the ground changes', again === sh && fresh !== sh);
@@ -3019,10 +3019,10 @@ const result = await page.evaluate(async () => {
   // ============ v0.9.52：擋光的字墊實底；窗被照到就整格亮（不再被旁邊的磚角投出一塊黑） ============
   { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, '草');
     for (let dx = -3; dx <= 3; dx++) w.set(lx + dx, ly - 2, dx === 2 ? '窗' : '磚');
-    const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 6), rects = []; for (let i = 0; sh && i < sh.rects.length; i += 4) rects.push(Math.floor(sh.rects[i]) + ',' + Math.floor(sh.rects[i + 1]));
+    const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 6), walls = []; for (let i = 0; sh && i < sh.walls.length; i += 2) walls.push(sh.walls[i] + ',' + sh.walls[i + 1]);
     const inside = (x, y) => { const pl = sh.poly; let c = false; for (let i = 0, j = pl.length - 2; i < pl.length; j = i, i += 2) { const xi = pl[i], yi = pl[i + 1], xj = pl[j], yj = pl[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-    const notch = !inside(lx + 2.1, ly - 1.1);   // 窗格的左上角：從燈芯看過去被左邊那塊磚的角遮住
-    ok('v0.9.52: a window the lamp can see is lit as a whole tile (the ray polygon alone left a dark notch where the brick corner shades it)', rects.includes((lx + 2) + ',' + (ly - 2)) && notch && rects.includes((lx + 1) + ',' + (ly - 2)), [rects.length, notch]);
+    const shade = !inside(lx + 2.15, ly - 1.7), lit = inside(lx + 2.85, ly - 1.2);   // 窗格的左上半：從燈芯看過去被左邊那塊磚的角遮住；右下半照得到
+    ok('v0.9.55: a window is lit only where the rays reach — the brick beside it casts a real shadow edge across the window tile (no more whole-tile lighting); the brick facing the lamp is listed for the night glow, the window is not', shade && lit && !sh.rects && walls.includes((lx + 1) + ',' + (ly - 2)) && !walls.includes((lx + 2) + ',' + (ly - 2)), { shade, lit, walls: walls.length });
     for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy));
     const t0 = w.time, D = XIEYI.DAY; w.time = Math.floor(w.time / D) * D + D * 0.5; g.sunC = null;
     const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['墟', [210, 207, 201]], ['門', null]], keep = [];
@@ -3040,17 +3040,17 @@ const result = await page.evaluate(async () => {
   { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) w.set(lx + dx, ly + dy, '草');
     for (let dx = -4; dx <= 4; dx++) w.set(lx + dx, ly - 3, dx === 2 ? '窗' : '磚');   // 燈北邊一道磚，中間一扇窗
     for (let dy = -2; dy <= 2; dy++) w.set(lx - 4, ly + dy, '磚');   // 西邊一道磚，跟北牆接成屋裡的轉角
-    const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 7), q = []; for (let i = 0; sh && i < sh.rects.length; i += 4) q.push([sh.rects[i], sh.rects[i + 1], sh.rects[i + 2], sh.rects[i + 3]]);
-    const of = (x, y) => q.filter(r => Math.floor(r[0]) === x && Math.floor(r[1]) === y).map(r => r.join(','));
-    const north = of(lx + 1, ly - 3), west = of(lx - 4, ly + 1), corner = of(lx - 4, ly - 3), win = of(lx + 2, ly - 3);
-    ok('v0.9.54: a brick lit from the south lights only its southern half; one lit from the east only its eastern half', north.join('|') === [lx + 1, ly - 2.5, 1, 0.5].join(',') && west.join('|') === [lx - 3.5, ly + 1, 0.5, 1].join(','), [north, west]);
-    ok('…the inside corner of the room (both faces covered by its own walls) lights only the quarter facing the lamp; a window is still lit whole', corner.join('|') === [lx - 3.5, ly - 2.5, 0.5, 0.5].join(',') && win.join('|') === [lx + 2, ly - 3, 1, 1].join(','), [corner, win]);
-    w.set(lx + 1, ly - 4, '草'); const lamp2 = R.lightShape(w, lx + 1.5, ly - 4.5, 4), q2 = []; for (let i = 0; lamp2 && i < lamp2.rects.length; i += 4) if (Math.floor(lamp2.rects[i]) === lx + 1 && Math.floor(lamp2.rects[i + 1]) === ly - 3) q2.push(lamp2.rects[i + 1] + ',' + lamp2.rects[i + 3]);
-    ok('…a lamp on the other side of the same brick lights the other half', q2.join('|') === (ly - 3) + ',0.5', q2);
+    w.set(lx + 1, ly - 4, '磚');   // 北牆後面再一塊磚：被前面那塊擋住，不朝燈
+    const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 7), walls = []; for (let i = 0; sh && i < sh.walls.length; i += 2) walls.push(sh.walls[i] + ',' + sh.walls[i + 1]);
+    const has = (x, y) => walls.includes(x + ',' + y);
+    ok('v0.9.55: the bricks facing the lamp are the ones whose glyphs glow at night — the north wall, the west wall, the inside corner (lit only across its corner); not a brick hidden behind another, not the window', has(lx + 1, ly - 3) && has(lx - 4, ly + 1) && has(lx - 4, ly - 3) && !has(lx + 1, ly - 4) && !has(lx + 2, ly - 3) && !sh.rects, walls.length);
+    w.set(lx + 1, ly - 4, '草'); const lamp2 = R.lightShape(w, lx + 1.5, ly - 4.5, 4), back = []; for (let i = 0; lamp2 && i < lamp2.walls.length; i += 2) back.push(lamp2.walls[i] + ',' + lamp2.walls[i + 1]);
+    ok('…a lamp on the other side of the same wall makes the same brick glow from that side too', back.includes((lx + 1) + ',' + (ly - 3)), back);
     for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy));
     const t0 = w.time, D = XIEYI.DAY; w.time = Math.floor(w.time / D) * D + D * 0.5; g.sunC = null;
-    const keep = []; for (const [x, y, ch] of [[p.x - 3, p.y - 3, '墟'], [p.x + 1, p.y - 3, '磚'], [p.x + 2, p.y - 3, '墟'], [p.x - 3, p.y - 1, '草']]) { keep.push([x, y, w.get(x, y)]); w.set(x, y, ch); }
-    for (const [x, y] of [[p.x - 4, p.y - 3], [p.x - 2, p.y - 3], [p.x - 3, p.y - 4], [p.x - 3, p.y - 2], [p.x + 3, p.y - 3]]) { keep.push([x, y, w.get(x, y)]); w.set(x, y, '草'); }
+    const keep = [], ents0 = g.ents.list; g.ents.list = [];   // 身邊的生靈（跟著的鷹之類）先請開，免得蓋到要量的那幾點
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) { keep.push([p.x - 3 + i, p.y - 3 + j, w.get(p.x - 3 + i, p.y - 3 + j)]); w.set(p.x - 3 + i, p.y - 3 + j, '草'); }
+    for (const [x, y, ch] of [[p.x - 3, p.y - 3, '墟'], [p.x + 1, p.y - 3, '磚'], [p.x + 2, p.y - 3, '墟'], [p.x - 3, p.y - 1, '草'], [p.x + 3, p.y - 3, '草']]) { keep.push([x, y, w.get(x, y)]); w.set(x, y, ch); }
     R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
     const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
     const at = (x, y, fx, fy) => { const d = cx2.getImageData(Math.round((ox + (x + fx) * T) * dpr), Math.round((oy + (y + fy) * T) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
@@ -3058,8 +3058,30 @@ const result = await page.evaluate(async () => {
     const lone = [at(p.x - 3, p.y - 3, 0.025, 0.025), at(p.x - 3, p.y - 3, 0.975, 0.025), at(p.x - 3, p.y - 3, 0.025, 0.975), at(p.x - 3, p.y - 3, 0.975, 0.975)];
     const S = Math.round(T * dpr), img = cx2.getImageData(Math.round((ox + (p.x - 3) * T) * dpr), Math.round((oy + (p.y - 3) * T) * dpr), S, S).data; let fill = 0; for (let i = 0; i < img.length; i += 4) if (near([img[i], img[i + 1], img[i + 2]], ruin)) fill++;
     const share = fill / (S * S), joined = [0.2, 0.35, 0.5, 0.65, 0.8].map(fy => at(p.x + 2, p.y - 3, 0.06, fy));   // 挨著磚的那一邊：直的，貼到格子邊
-    ok('v0.9.54: a lone 墟 has its corners broken off (the four corner pixels show the paper) but is mostly solid; the side against a brick stays straight', lone.every(c => near(c, paper) && !near(c, ruin)) && share > 0.35 && joined.every(c => near(c, ruin)), [lone, share, joined, paper]);
-    for (const [x, y, ch] of keep.reverse()) w.set(x, y, ch); w.time = t0; g.sunC = null; }
+    const ref = [0, 1, 2].map(k => joined.reduce((a, c) => a + c[k], 0) / joined.length), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);   // 同一張圖上量到的墟底（挨著磚那一邊，直的）
+    ok('v0.9.54: a lone 墟 has its corners broken off (the four corner pixels are nearer the paper than the 墟 base) but is mostly solid; the side against a brick stays straight', lone.every(c => dist(c, paper) < dist(c, ref)) && share > 0.35 && joined.every(c => near(c, ruin)), [lone, share, joined, paper]);
+    for (const [x, y, ch] of keep.reverse()) w.set(x, y, ch); g.ents.list = ents0; w.time = t0; g.sunC = null; }
+  // ============ v0.9.55：夜裡擋光的字塊底不亮（跟夜色一樣）；天一黑（這一天的日落）字換成暗光字、天亮（日出）換回墨字——換字，不疊字 ============
+  { const R = g.renderer, t0 = w.time, D = XIEYI.DAY, keep = [], ents0 = g.ents.list, pl0 = g.playerLight, tl0 = g.torchLit, ck0 = p.caveK, ink = G.DB['磚'].ink;
+    g.ents.list = []; g.playerLight = () => 0; g.torchLit = () => false; p.caveK = 0;   // 畫面裡只留一盞燈：人身上的光、生靈、洞窟的暗都先拿開
+    const put = (x, y, ch) => { keep.push([x, y, w.get(x, y)]); w.set(x, y, ch); };
+    for (let dy = -12; dy <= 12; dy++) for (let dx = -18; dx <= 18; dx++) if (dx || dy) put(p.x + dx, p.y + dy, '草');
+    put(p.x + 4, p.y + 1, '燈'); put(p.x + 4, p.y - 1, '磚'); put(p.x - 6, p.y - 5, '磚');   // 燈北邊兩格一塊磚；遠處一塊照不到的磚
+    const T = R.tile, dpr = R.dpr, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dg = R.drawGlyph;
+    const draw = (f) => { const calls = []; w.time = Math.floor(t0 / D) * D + f * D; g.sunC = null; R.drawGlyph = function (ch, color, px, py, size, rot) { if (ch === '磚') calls.push([px, py, size, rot || 0, color]); return dg.apply(this, arguments); };
+      R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000); R.drawGlyph = dg; return calls; };
+    const nightCalls = draw(0.02), nightDark = g.viewDark();
+    const ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, S = Math.round(T * dpr), lum = (d, i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const stat = (x, y) => { const d = cx2.getImageData(Math.round((ox + x * T) * dpr), Math.round((oy + y * T) * dpr), S, S).data; let mx = 0; for (let i = 0; i < d.length; i += 4) mx = Math.max(mx, lum(d, i)); const c = Math.round(S * 0.08); return { mx, base: lum(d, (c * S + c) * 4) }; };
+    const near = stat(p.x + 4, p.y - 1), far = stat(p.x - 6, p.y - 5), nearCx = ox + (p.x + 4) * T + T / 2;
+    const mine = nightCalls.filter(c => Math.abs(c[0] - nearCx) < T / 2), other = nightCalls.filter(c => Math.abs(c[0] - nearCx) >= T / 2), glowy = (c) => c[4] !== ink && /^rgb\(/.test(c[4]);
+    ok('v0.9.55: at night a brick facing a lamp has no lit base — its tile is as dark as a brick far from any light; the light falls only on the ground around it', nightDark > 0.6 && Math.abs(near.base - far.base) <= 12, { near: Math.round(near.base), far: Math.round(far.base), nightDark });
+    ok('…at night each brick\'s glyph is drawn once, as a dim-light glyph instead of the ink one (not laid over it); the one facing the lamp glows brighter than the far one', mine.length === 1 && other.length === 1 && glowy(mine[0]) && glowy(other[0]) && near.mx > far.mx + 25, { mine: mine.length, other: other.length, nearMax: Math.round(near.mx), farMax: Math.round(far.mx) });
+    const s0 = g.sunDay(), col = (f) => { const c = draw(f); return c.length === 2 && c.every(glowy) ? 'glow' : c.length === 2 && c.every(x => x[4] === ink) ? 'ink' : 'mixed:' + c.length; };
+    const sw = [col(s0.dusk + 0.02), col(s0.dusk + 0.03), col(s0.dawn - 0.03), col(s0.dawn - 0.02)];   // 昏＝日落後二刻半（0.025 日）、晨＝日出前二刻半
+    const dayOf = (d) => { w.time = d * D + D * 0.5; g.sunC = null; return g.sunDay(); }, winter = dayOf(320), summer = dayOf(137);
+    ok('v0.9.55: the swap follows each day\'s dusk and dawn (昏 = sunset + 2.5 刻, 晨 = sunrise − 2.5 刻) — still ink a little after sunset, dim light once 昏 has passed; dim light until 晨, ink again after; summer\'s sunset comes later than winter\'s', sw.join() === 'ink,glow,glow,ink' && summer.dusk > winter.dusk + 0.07, { sw, winter: +(winter.dusk * 24).toFixed(2), summer: +(summer.dusk * 24).toFixed(2) });
+    for (const [x, y, ch] of keep.reverse()) w.set(x, y, ch); g.ents.list = ents0; g.playerLight = pl0; g.torchLit = tl0; p.caveK = ck0; w.time = t0; g.sunC = null; }
   // ============ v0.9.54：成就（跟著人走、跨存檔；測試格拿不到；桌面版報給 Steam、試玩不報） ============
   { const A = window.ACH, ids = A.LIST.map(a => a.id), groups = A.GROUPS.map(x => x[0]);
     ok('v0.9.54: 52 achievements, each with a unique ASCII id (the Steamworks API name), a seal character, Chinese and English name and description, in a known group', A.LIST.length === 52 && new Set(ids).size === 52 && ids.every(id => /^[A-Z0-9_]{2,20}$/.test(id)) && A.LIST.every(a => a.ch && a.ch.length === 1 && a.name && a.desc && a.en && a.enDesc && groups.indexOf(a.g) >= 0), ids.filter(id => !/^[A-Z0-9_]{2,20}$/.test(id)));
@@ -3093,10 +3115,10 @@ const result = await page.evaluate(async () => {
   // ============ v0.9.53：門跟窗一樣透光（使用者定）：光照得出去、獸看得進來；戈照舊刺不穿門 ============
   { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, '草');
     for (let dx = -3; dx <= 3; dx++) w.set(lx + dx, ly - 2, dx === 0 ? '門' : '磚');
-    const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 6), rects = []; for (let i = 0; sh && i < sh.rects.length; i += 4) rects.push(Math.floor(sh.rects[i]) + ',' + Math.floor(sh.rects[i + 1]));
+    const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 6);
     const inside = (x, y) => { const pl = sh.poly; let c = false; for (let i = 0, j = pl.length - 2; i < pl.length; j = i, i += 2) { const xi = pl[i], yi = pl[i + 1], xj = pl[j], yj = pl[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-    const through = inside(lx + 0.5, ly - 3.5) && w.clear(lx, ly, lx, ly - 4), wall = !inside(lx + 2.5, ly - 3.5) && !w.clear(lx + 2, ly, lx + 2, ly - 4);
-    ok('v0.9.53: a door lets light and sight through like a window — the lamp lights the ground beyond it and can be seen through it; the brick beside it still blocks both; the door tile itself is lit whole', !G.DB['門'].opaque && through && wall && rects.includes(lx + ',' + (ly - 2)), [through, wall, rects.length]);
+    const through = inside(lx + 0.5, ly - 3.5) && w.clear(lx, ly, lx, ly - 4), wall = !inside(lx + 2.5, ly - 3.5) && !w.clear(lx + 2, ly, lx + 2, ly - 4), doorLit = inside(lx + 0.5, ly - 1.5);
+    ok('v0.9.53: a door lets light and sight through like a window — the lamp lights the ground beyond it and can be seen through it; the brick beside it still blocks both; the door tile itself is lit where the rays reach', !G.DB['門'].opaque && through && wall && doorLit, [through, wall, doorLit]);
     for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy)); }
   // ============ v0.6.8：玩家看得到的數一律整數，零頭攢著補（每下 53.13 → −53 −53 −53 −53 −54 …） ============
   { const pd = g.ents.add('豹', p.x + 30, p.y + 30, { moveT: 99, calm: 99 }); pd.hp = 1000; const seq = [];
