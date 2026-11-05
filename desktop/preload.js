@@ -8,3 +8,10 @@ contextBridge.exposeInMainWorld('XIEYI_DISK', {
   backup: (k, v) => ipcRenderer.sendSync('disk:backup', String(k), String(v)),
   dir: () => ipcRenderer.sendSync('disk:dir')
 });
+
+// v0.9.54 成就報給 Steam：src/ach.js 解鎖時叫 unlock、開遊戲時叫 sync；真正跟 Steam 說話的是 main.js（沒裝 steamworks.js、沒有 App ID、Steam 沒開都是什麼也不做）
+contextBridge.exposeInMainWorld('XIEYI_STEAM', {
+  unlock: (id) => ipcRenderer.send('steam:ach', String(id)),
+  sync: (ids) => ipcRenderer.send('steam:sync', Array.isArray(ids) ? ids.map(String) : []),
+  state: () => ipcRenderer.sendSync('steam:state')
+});

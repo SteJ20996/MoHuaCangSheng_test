@@ -89,7 +89,8 @@
     xiuNow(g) {
       const E = this.ephem(g), out = [], tmp = [0, 0, 0];
       for (const a of this.S.cn) { if (!(a.g >= 0) || !a.s || !a.s.length) continue; let x = 0, y = 0, z = 0; for (const i of a.s) { x += this.x[i]; y += this.y[i]; z += this.z[i]; }
-        const n = Math.hypot(x, y, z) || 1; this.hor(x / n, y / n, z / n, E.th, tmp); out.push({ n: a.n, g: a.g, alt: Math.asin(Math.max(-1, Math.min(1, tmp[2]))) / D2R, south: tmp[0] < 0, mer: Math.abs(tmp[1]) }); }
+        const n = Math.hypot(x, y, z) || 1; this.hor(x / n, y / n, z / n, E.th, tmp); const dec = Math.asin(Math.max(-1, Math.min(1, z / n))) / D2R;
+        out.push({ n: a.n, g: a.g, alt: Math.asin(Math.max(-1, Math.min(1, tmp[2]))) / D2R, top: 90 - Math.abs(CAL.LAT - dec), south: tmp[0] < 0, mer: Math.abs(tmp[1]) }); }   // top：這一宿一夜最高升到幾度（v0.9.54：尾宿在北緯 32° 最高 18.5°，過不了 25°）
       return out;
     }
     // 天上的位置：太陽黃經、恆星時、太陽、月（v0.9.17 起太陽照真的赤緯；時角照遊戲的時辰，正午在正南）

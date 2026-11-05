@@ -61,6 +61,9 @@ try {
   const saveDir = path.join(userData, 'saves'), sav = (k) => path.join(saveDir, k + '.sav'), read = (k) => fs.existsSync(sav(k)) ? fs.readFileSync(sav(k), 'utf8') : null;
   const ls1 = await page.evaluate(() => ({ on: !!window.XIEYI_DISK_ON, dir: window.XIEYI_DISK && window.XIEYI_DISK.dir(), live: localStorage.getItem('xieyi.live'), one: localStorage.getItem('xieyi.save.v5') }));
   ok('saves are written as files too, one .sav per key in userData/saves, same text as localStorage (v0.9.43, for Steam Cloud)', ls1.on && ls1.dir === saveDir && !!ls1.live && read('xieyi.live') === ls1.live && !!ls1.one && read('xieyi.save.v5') === ls1.one && !fs.existsSync(sav('xieyi.tab.0')), { on: ls1.on, dir: ls1.dir, files: fs.existsSync(saveDir) ? fs.readdirSync(saveDir) : null });
+  // v0.9.54 成就：殼給頁面一個 Steam 的橋（沒裝 steamworks.js、沒有 App ID 就什麼都不做）；解鎖記在 xieyi.ach，也寫成 .sav 跟著 Steam Cloud
+  const ach = await page.evaluate(() => { const g = window.XIEYI.game, S = window.XIEYI_STEAM; g.ach('CRAFT'); return { api: !!S && typeof S.unlock === 'function' && typeof S.sync === 'function', state: S && S.state(), got: !!window.ACH && window.ACH.has('CRAFT'), ls: localStorage.getItem('xieyi.ach') }; });
+  ok('achievements: the page gets a Steam bridge that quietly does nothing without steamworks.js; an unlock is kept in xieyi.ach and written as a .sav for Steam Cloud (v0.9.54)', ach.api && ach.state === 'no-module' && ach.got && !!ach.ls && read('xieyi.ach') === ach.ls, { api: ach.api, state: ach.state, got: ach.got });
   // 升級前只在 localStorage 的鍵：拿掉那個檔與「對過」的記號，下回開機要寫回成檔
   await page.evaluate(() => { window.XIEYI_DISK.remove('xieyi.slot'); localStorage.removeItem('xieyi.disk'); });
   await app.close();

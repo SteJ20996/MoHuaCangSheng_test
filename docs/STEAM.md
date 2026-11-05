@@ -26,7 +26,7 @@
 - [x] **存檔改成檔案**（v0.9.43：`userData/saves/鍵.sav`，一個 `xieyi.*` 鍵一個檔，含「繼續遊戲」`xieyi.live`；`src/disk.js` 開機時檔案為準。Steam Cloud 的後台設定等 App 建好再做，見 `docs/STEAM-RELEASE.md` 5.2。以下是原本的記事）：現在在 Electron 的 localStorage（LevelDB）裡；要開 Steam Cloud，先改成 `xieyi-shanhai` 資料夾裡一格一個 JSON 檔，再讓 Auto-Cloud 同步那個資料夾。舊的 localStorage 存檔第一次開時搬過去。
 - [ ] **跟 claude.ai 綁著的**：匯出（`downloads`）在桌面版換成存檔對話框。吐槽已經有「寫信」鈕（v0.9.39 起，v0.9.40 是 `mailto:hello@stejoy.com`，桌面版的殼交給系統的郵件程式）；留言框只在 claude.ai 上出現，桌面版自然不顯示。以後可再加 Steam 討論區的連結。
 - [x] **試玩的桌面版打包**（v0.9.39）：`copy-game.mjs --demo` 讀 `dist/xieyi-demo.html`，`npm run pack:steam-demo:win`／`:linux` 打到 `out/steam-demo/`。還沒定：試玩的執行檔要不要另取名；兩個 App ID。
-- [ ] **成就**（可以後做）：接 steamworks.js；`p.feats` 已經有一套成就可以對過去。
+- [x] **成就**（v0.9.54）：遊戲裡五十二條做好了（`src/ach.js`、`docs/ACHIEVEMENTS.md`、圖示 `assets/achievements/`），桌面版的橋也接好（`desktop/main.js`、`preload.js`）。還沒做的只剩 Steam 那頭：拿到 App ID 後在 Steamworks 後台照表建、`npm i steamworks.js`（`docs/STEAM-RELEASE.md` 5.3）。
 - [ ] **語言**：Steam 用戶端是簡體時，預設簡體（現在預設繁體、可切）。
 - [x] **exe 的公司名**（使用者定，2026-11-03）：**SteJoy**（備選 SteJoyLab，SteJoy 查不到衝突就用 SteJoy）。`desktop/package.json` 的 `author` 給 exe 的 CompanyName、每個打包指令帶 `--app-copyright="Copyright © 2026 SteJoy"` 給 LegalCopyright；打出來讀過 exe 的資訊對了。查名字的結果在 `docs/DAILY.md`〈二十六〉。
 - [x] **exe 的圖示**（v0.9.42 標誌 E「山鷹離峰」；v0.9.45 起是五行的「水」，見 `docs/DAILY.md`〈三十一〉）：`desktop/icon.ico` 七個尺寸、紙色圓角方塊墊底，打包時寫進執行檔；`scripts/make-icons.mjs` 從 `assets/brand/` 的原檔產生。Steam 後台要的用戶端圖示、Library Logo、膠囊圖還沒做（要橫排版，「寫意」小印見 `docs/DAILY.md`〈二十八〉）。

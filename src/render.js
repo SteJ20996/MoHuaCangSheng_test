@@ -78,6 +78,30 @@
       for (const [o, col] of stops) gr.addColorStop(o, col);
       x.fillStyle = gr; x.fillRect(0, 0, S, S); return c;
     }
+    // 墟的實底（v0.9.54 使用者定：加殘邊）：朝外的邊（旁邊不是磚甓墟）啃出缺口、兩邊都朝外的角崩掉一塊，
+    // 挨著別的擋光格那一邊照舊是直的，一排墟連起來還是一道斷垣；缺口照格子的座標定，每次畫都一樣
+    ruinPath(world, x, y, bx, by, T) {
+      const ctx = this.ctx, solid = (i, j) => { const d = DB[world.get(x + i, y + j)]; return !!(d && d.opaque); };
+      const open = [!solid(0, -1), !solid(1, 0), !solid(0, 1), !solid(-1, 0)];   // 上右下左
+      const rnd = (k) => (U.hash2(x, y, 411 + k) & 1023) / 1023;
+      const corner = [[0, 0], [1, 0], [1, 1], [0, 1]], inward = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+      const bite = [0, 1, 2, 3].map(c => open[c] && open[(c + 3) % 4] ? 0.14 + 0.14 * rnd(c) : 0);   // 角 c 夾在邊 c 與邊 c−1 之間：兩邊都朝外就崩掉一塊
+      const at = (px, py) => ctx.lineTo(bx + px * T, by + py * T);
+      ctx.beginPath();
+      for (let e = 0; e < 4; e++) {
+        const [ax, ay] = corner[e], [cx, cy] = corner[(e + 1) % 4], [qx, qy] = corner[(e + 3) % 4], [nx, ny] = inward[e], b0 = bite[e], b1 = bite[(e + 1) % 4];
+        if (b0) { at(ax + (qx - ax) * b0, ay + (qy - ay) * b0); at(ax + ((qx - ax) + (cx - ax)) * b0 * 0.55 + nx * b0 * 0.2, ay + ((qy - ay) + (cy - ay)) * b0 * 0.55 + ny * b0 * 0.2); at(ax + (cx - ax) * b0, ay + (cy - ay) * b0); }
+        else at(ax, ay);
+        if (!open[e]) continue;
+        const notch = rnd(e + 8) < 0.55 ? 0.3 + 0.4 * rnd(e + 12) : -1;   // 一半多的邊有一個深一點的缺口
+        for (let k = 1; k <= 5; k++) {
+          const t = k / 6; if (t < b0 + 0.04 || t > 1 - b1 - 0.04) continue;
+          const d = Math.abs(t - notch) < 0.1 ? 0.16 + 0.1 * rnd(e * 6 + k + 20) : 0.015 + 0.075 * rnd(e * 6 + k + 40);
+          at(ax + (cx - ax) * t + nx * d, ay + (cy - ay) * t + ny * d);
+        }
+      }
+      ctx.closePath();
+    }
     // 光源 (lx, ly) 半徑 R 內哪些格子看得見：附近沒有擋光的字回 null（全看得見），否則回一張 (2R+1)² 的表；地上的字沒變就用快取
     sight(world, lx, ly, R) {
       const key = lx + ',' + ly + ',' + R, ver = world.ver || 0, c = this.sightCache.get(key);
@@ -100,7 +124,7 @@
       this.sightCache.set(key, { ver, vis }); return vis;
     }
     // 一道光照得到的範圍（v0.6.9）：從燈芯 (cx, cy) 對每個牆角射三條線（正中與左右各偏一點），找最近碰到的擋光邊，連成多邊形；
-    // 被照到的擋光格子本身（旁邊有看得見的亮處）另記成方塊一起照亮。附近沒有擋光的字就回 null（整個圓都亮）
+    // 被照到的擋光格子朝光的那一半、窗門整格另記成方塊一起照亮（v0.9.54）。附近沒有擋光的字就回 null（整個圓都亮）
     lightShape(world, cx, cy, r) {
       const key = Math.round(cx * 8) + ',' + Math.round(cy * 8) + ',' + Math.ceil(r), ver = world.ver || 0, hit = this.shapeCache.get(key);
       if (hit && hit.ver === ver) return hit.shape;
@@ -134,9 +158,25 @@
           }
           if (!isFinite(best)) best = B; poly[i * 2] = cx + dx * best; poly[i * 2 + 1] = cy + dy * best;
         }
-        const vis = this.sight(world, lx, ly, R), W = 2 * R + 1, rects = [];   // 被照到的擋光格子：整格亮
-        // 窗、門也整格亮（v0.9.52 窗、v0.9.53 門）：不擋光，原本只照射線掃到的那一角，旁邊的磚角在格子上投出一塊黑，看起來磚反倒比窗透光
-        if (vis) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const c = world.get(lx + i, ly + j); if (vis[(j + R) * W + i + R] && (op(lx + i, ly + j) || c === '窗' || c === '門')) rects.push(lx + i, ly + j); }
+        const vis = this.sight(world, lx, ly, R), W = 2 * R + 1, rects = [];   // 照亮的方塊，一組四個數 [x, y, 寬, 高]
+        // 窗、門整格亮（v0.9.52 窗、v0.9.53 門）：不擋光，原本只照射線掃到的那一角，旁邊的磚角在格子上投出一塊黑，看起來磚反倒比窗透光
+        // 擋光的格子只亮朝光的那一半（v0.9.54 使用者定）：哪一面朝著燈芯、那一面外頭又是看得見的亮處，那一面的半格就亮；
+        // 兩面都朝光（轉角在外）就兩個半格合起來；一面都不朝光、只有斜角那一格亮著（屋裡的牆角），亮斜角那四分之一格
+        const looks = (x, y) => Math.abs(x - lx) <= R && Math.abs(y - ly) <= R && !!vis[(y - ly + R) * W + x - lx + R];
+        const open = (x, y) => looks(x, y) && !op(x, y);
+        if (vis) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+          const x = lx + i, y = ly + j, c = world.get(x, y);
+          if (!vis[(j + R) * W + i + R]) continue;
+          if (c === '窗' || c === '門') { rects.push(x, y, 1, 1); continue; }
+          if (!op(x, y)) continue;
+          const up = cy < y && open(x, y - 1), dn = cy > y + 1 && open(x, y + 1), lf = cx < x && open(x - 1, y), rt = cx > x + 1 && open(x + 1, y);
+          if (up) rects.push(x, y, 1, 0.5); if (dn) rects.push(x, y + 0.5, 1, 0.5);
+          if (lf) rects.push(x, y, 0.5, 1); if (rt) rects.push(x + 0.5, y, 0.5, 1);
+          if (up || dn || lf || rt) continue;
+          for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+            if ((sx < 0 ? cx < x : cx > x + 1) && (sy < 0 ? cy < y : cy > y + 1) && open(x + sx, y + sy)) rects.push(sx < 0 ? x : x + 0.5, sy < 0 ? y : y + 0.5, 0.5, 0.5);
+          }
+        }
         shape = { poly, rects };
       }
       if (this.shapeCache.size > 400) this.shapeCache.clear();
@@ -148,9 +188,9 @@
       const cols = (x1 - x0 + 1) * P, rows = (y1 - y0 + 1) * P;
       if (this.lmDark.width !== cols || this.lmDark.height !== rows) for (const c of [this.lmDark, this.lmGlow]) { c.width = cols; c.height = rows; }
       const dc = this.lmDarkCtx, gc = this.lmGlowCtx, toX = (x) => (x - x0) * P, toY = (y) => (y - y0) * P;
-      const clipTo = (c, sh) => {   // 照得到的形：多邊形加上被照到的牆格（同一個繞向，合起來就是聯集）
+      const clipTo = (c, sh) => {   // 照得到的形：多邊形加上被照到的方塊（同一個繞向，合起來就是聯集）
         c.beginPath(); const pl = sh.poly; c.moveTo(toX(pl[0]), toY(pl[1])); for (let i = 2; i < pl.length; i += 2) c.lineTo(toX(pl[i]), toY(pl[i + 1])); c.closePath();
-        for (let i = 0; i < sh.rects.length; i += 2) c.rect(toX(sh.rects[i]), toY(sh.rects[i + 1]), P, P);
+        for (let i = 0; i < sh.rects.length; i += 4) c.rect(toX(sh.rects[i]), toY(sh.rects[i + 1]), sh.rects[i + 2] * P, sh.rects[i + 3] * P);
         c.clip();
       };
       const spot = (c, cx, cy, r, stops) => { const X = toX(cx), Y = toY(cy), Rr = r * P, gr = c.createRadialGradient(X, Y, 0, X, Y, Rr); for (const [o, col] of stops) gr.addColorStop(o, col); c.fillStyle = gr; c.fillRect(X - Rr, Y - Rr, Rr * 2, Rr * 2); };
@@ -498,7 +538,9 @@
         if (act && act.type === 'gather' && act.x === x && act.y === y) { const pr = act.t / act.dur; alpha *= 1 - pr * 0.85; scale *= 1 - pr * 0.35; rot += pr * 0.5; }
         const color = burning && d.kind !== 'fire' ? G.INK.red : (ch === '灶' && !lit ? G.INK.ash : (ch === '窗' || ch === '門') && world.wallHurt(x, y) ? G.INK.red : d.ink);   // 窗門撞剩一半：字變紅
         const bf = d.opaque && BLOCK_FILL[ch];
-        if (bf) { const bx = ox + x * T, by = oy + y * T; ctx.fillStyle = bf[0]; ctx.fillRect(bx, by, T, T); ctx.strokeStyle = bf[1]; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, T - 1, T - 1); }   // 擋光的字墊實底、描一圈縫（v0.9.52）
+        if (bf) { const bx = ox + x * T, by = oy + y * T; ctx.fillStyle = bf[0]; ctx.strokeStyle = bf[1]; ctx.lineWidth = 1;   // 擋光的字墊實底、描一圈縫（v0.9.52）
+          if (ch === '墟') { this.ruinPath(world, x, y, bx, by, T); ctx.fill(); ctx.stroke(); }   // 墟的邊殘破（v0.9.54）
+          else { ctx.fillRect(bx, by, T, T); ctx.strokeRect(bx + 0.5, by + 0.5, T - 1, T - 1); } }
         const ck = d.crop && d.crop <= 2 ? world.cropKind(x, y) : null, strokes = ck && G.STROKES[ck];
         if (strokes && L(ck) === ck) {   // 作物字一筆一筆長（v0.9.21）：苗、秀寫那種穀的字，照長了幾成寫到第幾筆；角上小字寫苗或秀（簡體的麥字形不同，照舊畫）
           const N = strokes.length, nS = Math.max(1, Math.min(N - 1, Math.ceil(world.cropFrac(x, y) * (N - 1))));

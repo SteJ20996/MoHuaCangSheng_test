@@ -219,17 +219,27 @@
 - 新建的 Root Path 預設是否跨平台，官方摘要彼此矛盾，設的時候看清楚。
 - 兩台電腦各自改了同一格：Steam 用戶端開遊戲時會問玩家要留哪一邊；遊戲本身只保證開機時以檔案為準（`docs/DAILY.md`〈二十九〉缺口）。
 
-### 5.3 Steamworks API（成就等，可以晚一點做）
-- Electron 用 **steamworks.js**：`init(appId)`，或放一個 `steam_appid.txt`；Overlay 要在 `main.js` 最後叫 `electronEnableSteamOverlay()`。
-- 它的 README 範例為了在畫面那一層（renderer）呼叫，開了 `nodeIntegration`、關了 `contextIsolation`，這跟我們 `desktop/main.js` 目前的安全設定相反。**建議只在 main process 用它，經 preload 用 IPC 開幾個函式給遊戲**，不要放寬安全設定。
-- 成就的函式名稱要照 steamworks.js 目前的 README 再核一次。
+### 5.3 成就（v0.9.54：遊戲這頭做好了，Steam 那頭等 App ID）
+遊戲這頭：五十二條成就在 `src/ach.js`，紀錄跟著人（localStorage 的 `xieyi.ach`，桌面版寫成 `saves/xieyi.ach.sav`，跟著 Steam Cloud）。桌面版的殼（`desktop/main.js`）收到頁面的 `XIEYI_STEAM.unlock(id)` 就叫 steamworks.js 的 `achievement.activate(id)`；開遊戲時 `sync` 把本機記著的全報一次（離線、網頁版、試玩裡拿到的在這時補上）。沒裝 steamworks.js、沒有 App ID、Steam 沒開著，殼都只是不做事（`XIEYI_STEAM.state()` 回 `no-module`／`no-appid`／`no-steam`／`on`）。
+
+拿到 App ID 以後照這個順序：
+1. **後台建成就**：App Admin → Stats & Achievements → Achievements，照 `docs/ACHIEVEMENTS.md` 一條一條建。**API Name 照表抄、大小寫一樣、定了別改**（遊戲用它報；改了已經拿到的玩家對不上）。顯示名與說明分語言填：english、tchinese（繁中）、schinese（簡中），表上三欄都有。三條隱藏的（`FU`、`LOCUST`、`BOLT`）勾 Hidden。
+2. **圖示**：`assets/achievements/<API名>.png` 是拿到的、`<API名>_locked.png` 是沒拿到的，都是 256×256 PNG（Valve 建議 256 的 PNG、最小 64；沒拿到的那張後台也能自動轉灰，我們給的是自己畫的灰印，隱藏的寫「？」）。改了清單就重跑 `NODE_PATH=$(npm root -g) node scripts/make-ach-icons.mjs`。
+3. **Publish**：成就跟商店頁一樣要到 Publish 那頁發佈才生效（這一步我沒能在後台核對：這次的工作環境連不上 partner.steamgames.com，照 Steamworks 一般的流程寫，到時候看後台的提示）。
+4. **裝 steamworks.js**：`cd desktop && npm i steamworks.js`（會進 `package.json` 與 lockfile，CI 的 `npm ci` 跟著裝）。它帶的是 Steam 可轉發的 `steam_api` 函式庫，不是 Steamworks SDK（SDK 照舊不進 GitHub）。裝了以後先在 Windows 上跑一次桌面冒煙測試：`XIEYI_STEAM.state()` 沒有 App ID 時應該是 `no-appid`（冒煙測試目前查的是 `no-module`，裝了要改這一項）。
+5. **本機試**：Steam 開著、執行檔旁邊放一個 `steam_appid.txt`（內容只有 App ID；**上架的包裡不放**，從 Steam 啟動時 Steam 會給 `SteamAppId`）。也可以設環境變數 `XIEYI_STEAM_APPID`。拿一條成就看 Steam 的覆蓋層跳不跳；後台的 Stats & Achievements 有重設自己帳號成就的工具，或用 steamworks.js 的 `achievement.clear(id)`。
+6. **試玩不設成就**：試玩是另一個 App，`src/ach.js` 在試玩裡不報 Steam、只記在本機；同一台電腦開完整版時一併補報。
+
+steamworks.js 的函式照它 GitHub 上的型別檔（`client.d.ts`）核過：`init(appId?)`（不給 App ID 就讀 `steam_appid.txt`）、`achievement.activate(name)`／`isActivated(name)`／`clear(name)`／`names()`，都回布林或清單；覆蓋層是 `electronEnableSteamOverlay()`，README 說放在 `main.js` 最後。它的 README 範例為了在畫面那一層呼叫，開了 `nodeIntegration`、關了 `contextIsolation`，跟我們的安全設定相反；**我們只在 main process 用它，經 preload 的 IPC 開三個函式給遊戲**，不放寬安全設定。`activate` 會不會自己把成績存上 Steam（StoreStats）README 沒寫，第 5 步實測時看覆蓋層跳不跳就知道。
+
+Valve 對還沒建立信任（「Steam is learning about this game」）的新遊戲，成就上限 100 條；我們五十二條。
 
 ### 5.4 Steam Deck
 - 要先過一般的 **Build Review**，才能申請 **Steam Deck Compatibility Review**；Valve 一週左右測完，結果先給你看，約一週後自動公開。
 - 評等是 **Verified**／**Playable**／**Unsupported**。Linux 版有問題時 Valve 改用 Windows 版跑 Proton 測。
 - 本作要注意：全用鍵盤滑鼠、字小。Deck 上要能用手把或觸控才可能拿 Verified；手柄支援目前封存著（`archive/gamepad/`），要不要恢復到時候再決定。
 
-來源：[Uploading to Steam](https://partner.steamgames.com/doc/sdk/uploading)、[Builds](https://partner.steamgames.com/doc/store/application/builds)、[Branches](https://partner.steamgames.com/doc/store/application/branches)、[Steam Cloud](https://partner.steamgames.com/doc/features/cloud)、[Steam Deck Compatibility Review](https://partner.steamgames.com/doc/steamhardware/compat)、steamworks.js 的說明轉引自 [Summer Engine 的教學](https://www.summerengine.com/de/make-great-games/threejs-game-on-steam.md)
+來源：[Uploading to Steam](https://partner.steamgames.com/doc/sdk/uploading)、[Builds](https://partner.steamgames.com/doc/store/application/builds)、[Branches](https://partner.steamgames.com/doc/store/application/branches)、[Steam Cloud](https://partner.steamgames.com/doc/features/cloud)、[Steam Deck Compatibility Review](https://partner.steamgames.com/doc/steamhardware/compat)、steamworks.js 的說明轉引自 [Summer Engine 的教學](https://www.summerengine.com/de/make-great-games/threejs-game-on-steam.md)；成就：[steamworks.js](https://github.com/ceifa/steamworks.js)（README 與 `client.d.ts`）、[Steamworks 成就指南](https://partner.steamgames.com/doc/features/achievements/ach_guide)（圖示 256 建議、64 最小，轉引自搜尋摘要）、[Godot Steam 的成就圖示說明](https://godotsteam.com/tutorials/achievement_icons/)、新遊戲成就上限 100 條見 [Kotaku 2018](https://kotaku.com/valve-adds-limits-to-steam-achievements-to-fight-rise-o-1826873740)
 
 ---
 
