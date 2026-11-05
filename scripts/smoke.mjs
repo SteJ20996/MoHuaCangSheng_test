@@ -3068,7 +3068,7 @@ const result = await page.evaluate(async () => {
     for (let dy = -12; dy <= 12; dy++) for (let dx = -18; dx <= 18; dx++) if (dx || dy) put(p.x + dx, p.y + dy, '草');
     put(p.x + 4, p.y + 1, '燈'); put(p.x + 4, p.y - 1, '磚'); put(p.x - 6, p.y - 5, '磚');   // 燈北邊兩格一塊磚；遠處一塊照不到的磚
     const T = R.tile, dpr = R.dpr, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dg = R.drawGlyph;
-    const draw = (f) => { const calls = []; w.time = Math.floor(t0 / D) * D + f * D; g.sunC = null; R.drawGlyph = function (ch, color, px, py, size, rot) { if (ch === '磚') calls.push([px, py, size, rot || 0, color]); return dg.apply(this, arguments); };
+    const draw = (f) => { const calls = []; w.time = Math.floor(t0 / D) * D + f * D; g.sunC = null; R.drawGlyph = function (ch, color, px, py, size, rot, alpha) { if (ch === '磚') calls.push([px, py, size, rot || 0, color, alpha === undefined ? 1 : alpha]); return dg.apply(this, arguments); };
       R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000); R.drawGlyph = dg; return calls; };
     const nightCalls = draw(0.02), nightDark = g.viewDark();
     const ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, S = Math.round(T * dpr), lum = (d, i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
@@ -3077,10 +3077,21 @@ const result = await page.evaluate(async () => {
     const mine = nightCalls.filter(c => Math.abs(c[0] - nearCx) < T / 2), other = nightCalls.filter(c => Math.abs(c[0] - nearCx) >= T / 2), glowy = (c) => c[4] !== ink && /^rgb\(/.test(c[4]);
     ok('v0.9.55: at night a brick facing a lamp has no lit base — its tile is as dark as a brick far from any light; the light falls only on the ground around it', nightDark > 0.6 && Math.abs(near.base - far.base) <= 12, { near: Math.round(near.base), far: Math.round(far.base), nightDark });
     ok('…at night each brick\'s glyph is drawn once, as a dim-light glyph instead of the ink one (not laid over it); the one facing the lamp glows brighter than the far one', mine.length === 1 && other.length === 1 && glowy(mine[0]) && glowy(other[0]) && near.mx > far.mx + 25, { mine: mine.length, other: other.length, nearMax: Math.round(near.mx), farMax: Math.round(far.mx) });
-    const s0 = g.sunDay(), col = (f) => { const c = draw(f); return c.length === 2 && c.every(glowy) ? 'glow' : c.length === 2 && c.every(x => x[4] === ink) ? 'ink' : 'mixed:' + c.length; };
-    const sw = [col(s0.dusk + 0.02), col(s0.dusk + 0.03), col(s0.dawn - 0.03), col(s0.dawn - 0.02)];   // 昏＝日落後二刻半（0.025 日）、晨＝日出前二刻半
+    // v0.9.56 漸變：以昏（日落後二刻半）、晨（日出前二刻半）為中點前後各二刻半慢慢換，每一塊照座標錯開一點
+    const s0 = g.sunDay(), nb = [p.x + 4, p.y - 1], fb = [p.x - 6, p.y - 5], farCx = ox + fb[0] * T + T / 2;
+    const look = (f) => { const c = draw(f), side = (cx0) => c.filter(q => Math.abs(q[0] - cx0) < T / 2); const one = (l) => { const i = l.find(q => q[4] === ink), gl = l.find(glowy); return { ink: i ? i[5] : 0, glow: gl ? gl[5] : 0, same: l.length < 2 || l.every(q => Math.abs(q[0] - l[0][0]) < 0.01 && Math.abs(q[1] - l[0][1]) < 0.01 && q[2] === l[0][2] && q[3] === l[0][3]) }; }; return { near: one(side(nearCx)), far: one(side(farCx)) }; };
+    const eve = [-0.012, 0.004, 0.015, 0.025, 0.035, 0.046, 0.065].map(d => look(s0.dusk + d)), morn = [-0.065, -0.046, -0.035, -0.025, -0.015, -0.004, 0.012].map(d => look(s0.dawn + d));
+    const down = (l) => l.every((v, i) => i === 0 || v <= l[i - 1] + 1e-9) && l[0] > l[l.length - 1], up = (l) => down(l.slice().reverse());
+    const inkE = eve.map(v => v.near.ink), glowE = eve.map(v => v.near.glow), inkM = morn.map(v => v.near.ink), glowM = morn.map(v => v.near.glow);
+    const steps = new Set(inkE.map(v => v.toFixed(3))).size;
+    ok('v0.9.56: the ink→dim-light change is gradual, not a jump — from sunset the ink glyph fades over several steps while the dim-light glyph rises in the same spot (same place, size, tilt), finishing a while after 昏; before sunrise it runs back the other way and is all ink again by sunrise', eve[0].near.ink === 1 && eve[0].near.glow === 0 && eve[6].near.ink === 0 && eve[6].near.glow > 0 && down(inkE) && up(glowE) && steps >= 5 && eve.every(v => v.near.same && v.far.same) && morn[0].near.ink === 0 && morn[6].near.ink === 1 && morn[6].near.glow === 0 && up(inkM) && down(glowM), { inkE: inkE.map(v => +v.toFixed(2)), glowE: glowE.map(v => +v.toFixed(2)), inkM: inkM.map(v => +v.toFixed(2)) });
+    const mid = eve[3], kN = g.wallGlow(R.glowShift(nb[0], nb[1])), kF = g.wallGlow(R.glowShift(fb[0], fb[1]));
+    w.time = Math.floor(t0 / D) * D + (s0.dusk + 0.025) * D; g.sunC = null; const kN2 = g.wallGlow(R.glowShift(nb[0], nb[1])), kF2 = g.wallGlow(R.glowShift(fb[0], fb[1]));
+    const shifts = new Set(); for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) shifts.add(R.glowShift(x, y).toFixed(4));
+    const inRange = [...shifts].every(v => Math.abs(+v) <= 0.0081);
+    ok('…each block changes a little out of step with the others (not the whole wall at once): every tile gets its own offset within about ±11 minutes; at 昏 the two bricks are at different points of the fade, and how much of the ink is left matches the rule exactly', shifts.size >= 30 && inRange && Math.abs(mid.near.ink - (1 - kN2)) < 1e-6 && Math.abs(mid.far.ink - (1 - kF2)) < 1e-6 && Math.abs(kN2 - kF2) > 0.01 && kN2 > 0 && kN2 < 1, { shifts: shifts.size, near: +kN2.toFixed(3), far: +kF2.toFixed(3), inkNear: +mid.near.ink.toFixed(3) });
     const dayOf = (d) => { w.time = d * D + D * 0.5; g.sunC = null; return g.sunDay(); }, winter = dayOf(320), summer = dayOf(137);
-    ok('v0.9.55: the swap follows each day\'s dusk and dawn (昏 = sunset + 2.5 刻, 晨 = sunrise − 2.5 刻) — still ink a little after sunset, dim light once 昏 has passed; dim light until 晨, ink again after; summer\'s sunset comes later than winter\'s', sw.join() === 'ink,glow,glow,ink' && summer.dusk > winter.dusk + 0.07, { sw, winter: +(winter.dusk * 24).toFixed(2), summer: +(summer.dusk * 24).toFixed(2) });
+    ok('v0.9.55: the change follows each day\'s own sunset and sunrise — summer\'s sunset comes later than winter\'s, so summer walls turn to dim light later in the evening', summer.dusk > winter.dusk + 0.07, { winter: +(winter.dusk * 24).toFixed(2), summer: +(summer.dusk * 24).toFixed(2) });
     for (const [x, y, ch] of keep.reverse()) w.set(x, y, ch); g.ents.list = ents0; g.playerLight = pl0; g.torchLit = tl0; p.caveK = ck0; w.time = t0; g.sunC = null; }
   // ============ v0.9.54：成就（跟著人走、跨存檔；測試格拿不到；桌面版報給 Steam、試玩不報） ============
   { const A = window.ACH, ids = A.LIST.map(a => a.id), groups = A.GROUPS.map(x => x[0]);

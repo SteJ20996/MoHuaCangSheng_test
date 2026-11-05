@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.55';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.56';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -33,6 +33,7 @@
   // v0.9.17 起照節氣與北緯 32 度變（`CAL.dawn()`／`dusk()`：夏至日出約 0.206、日落 0.794，冬至 0.294、0.706，春秋分 0.25、0.75）
   const TWILIGHT = 0.06;
   const GLOW_KE = 0.025;   // 昏與晨（v0.9.55 使用者定：照每一天的晨昏換暗光字與墨字）：日落後、日出前各二刻半（一日百刻，二刻半＝0.025 日），夜色約蓋到八成，暗光字一換上就看得清
+  const GLOW_FADE = 0.025;   // 漸變（v0.9.56 使用者要：一下子亮起來詭異）：以昏、晨為中點，前後各二刻半慢慢換——傍晚從日落起、到日落後五刻換完；清早從日出前五刻起、到日出換回墨字（一般難度一日 360 息，約十八息）
   const SHICHEN = '子丑寅卯辰巳午未申酉戌亥';
   const DIRS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   const MAP_MIN_N = 60;   // 大地圖放大（v0.8.24 使用者要的）：每放大一檔範圍減半；v0.8.25 起最近看到方圓三十格（跟 render.js 的一樣）
@@ -479,7 +480,10 @@
     darkness() { return 1 - this.daylight(); }
     viewDark() { return Math.max(this.darkness(), (this.player.caveK || 0) * CAVE_DARK); }   // 看得見多少：洞窟裡白天也黑（v0.7）；魄、獸的晝夜照 darkness()
     isNight() { const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // 凌晨與晚上：與 daylight() 過半的界線一致
-    glowNight() { const t = this.dayT(), s = this.sunDay(); return t >= s.dusk + GLOW_KE || t < s.dawn - GLOW_KE; }   // 昏與晨（v0.9.55）：日落後、日出前二刻半；這段時間裡磚甓墟的字換成暗光字
+    wallGlow(shift) {   // 磚甓墟的字換成暗光字換到幾成（0 墨字、1 暗光字；v0.9.56 漸變）：傍晚以昏（日落後二刻半）為中點、清早以晨（日出前二刻半）為中點，前後各 GLOW_FADE；shift 是這一塊錯開的時候（render 照座標給）
+      const s = this.sunDay(); let t = this.dayT() + (shift || 0); t -= Math.floor(t);
+      return t >= 0.5 ? U.smoothstep(s.dusk + GLOW_KE - GLOW_FADE, s.dusk + GLOW_KE + GLOW_FADE, t) : 1 - U.smoothstep(s.dawn - GLOW_KE - GLOW_FADE, s.dawn - GLOW_KE + GLOW_FADE, t);
+    }
     ghostNight() { return this.darkness() > 0.5 && this.nightNo() >= this.diff.ghost && this.world.time >= (this.player.noGhostUntil || 0) && !this.snowCalm() && !this.solsticeNight(); }
     seasonEv() { const d = this.world.dayIdx(), c = this.evC; if (c && c.d === d) return c.e; return (this.evC = { d, e: CAL.events(d) }).e; }   // 今天的節氣事件（v0.9.21）
     solsticeNight() { const d = Math.floor(this.world.time / DAY), t = this.dayT(); return t >= this.duskT() ? CAL.events(d).solstice : t < this.dawnT() && d > 0 ? CAL.events(d - 1).solstice : false; }   // 冬至那一夜（日落到次日日出）

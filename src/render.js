@@ -23,6 +23,7 @@
   // 擋光的字（DB 的 opaque：磚、甓、墟）墊一層實底，看得出是一塊擋光的東西、不是紙上寫了字（v0.9.52 使用者定）：[底色, 縫線]
   // 門 v0.9.53 起跟窗一樣：不墊底、不擋光（使用者定）
   const WALL_GLOW = [0.24, 0.38, 0.35, 0.16];   // 夜裡擋光的字換成暗光字（v0.9.55，乙）：透明度 = 底 + 近燈加的 × 近的程度、暈的濃淡、暈開幾成格（暈只給朝燈的）
+  const GLOW_JIT = 0.008;   // 換字時每一塊錯開多少（日；v0.9.56）：照座標雜湊在 ±0.008 日（約 ±11 分鐘、一般難度 ±3 息）裡，整面牆不會一起變，一塊一塊化開
   const BLOCK_FILL = { '磚': ['#dcc2a2', 'rgba(110,66,44,0.30)'], '甓': ['#c8cfd4', 'rgba(60,72,82,0.30)'], '墟': ['#d2cfc9', 'rgba(90,86,82,0.26)'] };
   const LM_PX = 10, LAMP = [255, 192, 96], BEACON = [255, 214, 130], FIRE = [255, 138, 58], STOVE = [255, 158, 70], TORCH = [255, 172, 82], DRAGON = [236, 214, 160], AZURE = [150, 230, 205];
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -273,10 +274,11 @@
       if (warded) this.drawGlyph('骨', G.INK.red, cx, cy - bh / 2 + T * 0.1, T * 0.42, 0, 0.9);
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
-    // 夜裡擋光的字換成暗光字（v0.9.55 使用者定，乙）：過了「昏」（這一天的日落後二刻半，夏天晚、冬天早，`glowNight()`），到「晨」（日出前二刻半）為止，磚甓墟不再畫墨字，
-    // 改在夜色之上、照地上那個字原本的位置、大小、斜度、字型（`wallPos`）畫一個暗光字——只畫這一次，不在墨字上疊。
+    // 夜裡擋光的字換成暗光字（v0.9.55 使用者定，乙）：入夜後磚甓墟不再畫墨字，改在夜色之上、照地上那個字原本的位置、大小、斜度、字型（`wallPos`）畫一個暗光字，不在墨字上疊。
+    // 換的那一陣是漸變（v0.9.56 使用者要）：`g.wallGlow()` 以昏（日落後二刻半）、晨（日出前二刻半）為中點前後各二刻半，墨字淡掉幾成、暗光字就浮出幾成（同一個位置，看起來是一個字慢慢變色），每一塊照 `glowShift()` 錯開一點。
     // 底塊照樣蓋夜色、跟旁邊照不到的地一樣暗；朝著燈、燈看得見的那幾塊（lightShape 的 walls）照燈色亮一點、離燈越近越亮，外加一圈淡暈；
     // 不朝燈的只有一點微光（看得出那裡有牆）。同一塊被幾盞燈照到，取最亮的那盞
+    glowShift(x, y) { return GLOW_JIT * (((U.hash2(x, y, 733) & 1023) / 1023) * 2 - 1); }   // 這一塊換字錯開的時候（日，±GLOW_JIT；v0.9.56）
     drawWallGlow(g, ox, oy, x0, x1, y0, y1, lights) {
       const T = this.tile, world = g.world, p = g.player, best = new Map(), ctx = this.ctx;
       if (!this.wallPos || !this.wallPos.size) return;
@@ -292,7 +294,8 @@
       for (const l of lights) each(l.cx === undefined ? l.x + 0.5 : l.cx, l.cy === undefined ? l.y + 0.5 : l.cy, l.r, l.c || LAMP);
       const [A0, A1, HALO, BLUR] = WALL_GLOW; ctx.save();
       for (const [key, at] of this.wallPos) {
-        const o = best.get(key), k = o ? o.k : 0, c = o ? o.col : LAMP, a = (A0 + A1 * k) * (at[4] === undefined ? 1 : at[4]);
+        const f = at[6] === undefined ? 1 : at[6]; if (f <= 0.001) continue;   // 還是墨字的那幾塊不畫
+        const o = best.get(key), k = o ? o.k : 0, c = o ? o.col : LAMP, a = (A0 + A1 * k) * (at[4] === undefined ? 1 : at[4]) * f;
         ctx.shadowColor = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (HALO * a).toFixed(3) + ')'; ctx.shadowBlur = k > 0 ? T * BLUR : 0;
         this.drawGlyph(at[5], 'rgb(' + Math.round(110 + c[0] * 0.3) + ',' + Math.round(88 + c[1] * 0.25) + ',' + Math.round(62 + c[2] * 0.2) + ')', at[0], at[1], at[2], at[3], a);
       }
@@ -525,7 +528,10 @@
       const gong = g.ents.list.find(o => o.type === '共工'), lean = gong && gong.mode === 'land' && !(gong.shiftT > 0) ? g.ents.gongCells(gong) : null;   // 共工的陸（v0.9）：九格內地上的字斜向他
       let sub = null;   // 共工的地（v0.9）：游過、鑽出來的淖（凝成泥）、隕石砸過的焦，蓋掉原字
       if ((g.mud && g.mud.size) || (g.burns && g.burns.length)) { sub = new Map(); for (const m of (g.mud || new Map()).values()) sub.set(U.key(m.x, m.y), g.mudAt(m.x, m.y)); for (const b of g.burns || []) sub.set(U.key(b.x, b.y), '焦'); }
-      const wallPos = this.wallPos = new Map(), nightGlyph = g.glowNight ? g.glowNight() : g.isNight();   // 這一幀擋光的字畫在哪、多大、斜幾度；過了「昏」（這一天的日落後二刻半，夏晚冬早）、還沒到「晨」（日出前二刻半）就不畫墨字，留給 drawWallGlow 換成暗光字（v0.9.55 使用者定：換字，不疊字）
+      // 這一幀擋光的字畫在哪、多大、斜幾度（wallPos）；入夜的那一陣墨字慢慢淡掉、暗光字（drawWallGlow，畫在夜色之上）同一個位置慢慢浮出來，天亮前反過來（v0.9.55 換字不疊字；v0.9.56 漸變，每一塊照 glowShift 錯開）
+      const wallPos = this.wallPos = new Map(), wallAt = g.wallGlow ? (sh) => g.wallGlow(sh) : () => (g.isNight() ? 1 : 0), wLo = wallAt(-GLOW_JIT), wHi = wallAt(GLOW_JIT);
+      const wallSame = wLo === wHi && (wLo === 0 || wLo === 1), wallK = (x, y) => wallSame ? wLo : wallAt(this.glowShift(x, y));   // 整個畫面都還是墨字、都已是暗光字時不必一塊一塊算
+      this.wallAny = !(wallSame && wLo === 0);
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const ch = world.get(x, y);
         const burning = world.isBurning(x, y);
@@ -571,7 +577,9 @@
         else if (ch.length > 1) {   // 雙字之物（木屋）：兩個字並排寫小一點
           this.drawGlyph(ch[0], color, ox + x * T + T * 0.3, oy + y * T + T / 2 + dy, T * scale * 0.62, rot, alpha);
           this.drawGlyph(ch[1], color, ox + x * T + T * 0.7, oy + y * T + T / 2 + dy, T * scale * 0.62, rot, alpha);
-        } else { if (!(bf && nightGlyph)) this.drawGlyph(ch, color, ox + x * T + T / 2 + dx, oy + y * T + T / 2 + dy, T * scale, rot, alpha); if (bf) wallPos.set(x + ',' + y, [ox + x * T + T / 2 + dx, oy + y * T + T / 2 + dy, T * scale, rot, alpha, ch]); }
+        } else if (!bf) this.drawGlyph(ch, color, ox + x * T + T / 2 + dx, oy + y * T + T / 2 + dy, T * scale, rot, alpha);
+        else { const k = wallK(x, y), px = ox + x * T + T / 2 + dx, py = oy + y * T + T / 2 + dy, a = alpha === undefined ? 1 : alpha;   // 擋光的字：墨字淡掉 k 成（k=1 不畫），暗光字補上 k 成
+          if (k < 0.999) this.drawGlyph(ch, color, px, py, T * scale, rot, a * (1 - k)); wallPos.set(x + ',' + y, [px, py, T * scale, rot, a, ch, k]); }
         if (d.crop && d.crop !== 3 && !(strokes && L(ck) === ck)) { const ck = world.cropKind(x, y); if (ck) this.drawGlyph(L(ck), '#6a5a24', ox + x * T + T * 0.8, oy + y * T + T * 0.8, T * 0.34, 0, 0.8 * alpha); }   // 苗、秀、遺穗角上寫是什麼穀（v0.9.18）
         if ((burning && d.kind !== 'fire') || lit) this.drawGlyph('火', G.INK.red, ox + x * T + T * 0.74, oy + y * T + T * 0.3, T * 0.45 * (1 + 0.15 * Math.sin(now * 13 + r)), rot, 0.95);
         if (world.eaves.size && world.eaves.has(U.key(x, y))) {   // 瓦簷（v0.9.21）：磚上一道青灰的瓦脊，兩頭翹
@@ -977,7 +985,7 @@
         }
         ctx.restore();
       }
-      if (nightGlyph) this.drawWallGlow(g, ox, oy, x0, x1, y0, y1, lights);   // v0.9.55：天黑了，磚甓墟的字換成暗光字（畫在夜色之上，只畫這一次）
+      if (this.wallAny) this.drawWallGlow(g, ox, oy, x0, x1, y0, y1, lights);   // v0.9.55：天黑了，磚甓墟的字換成暗光字（畫在夜色之上）；v0.9.56 入夜、天亮前那一陣慢慢換
       // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
       for (const f of g.fx) {
         if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather' && f.type !== 'stars' && f.type !== 'bolt' && f.type !== 'boltWarn' && f.type !== 'geese') || f.t < 0) continue;
