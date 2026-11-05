@@ -23,7 +23,8 @@
   // 擋光的字（DB 的 opaque：磚、甓、墟）墊一層實底，看得出是一塊擋光的東西、不是紙上寫了字（v0.9.52 使用者定）：[底色, 縫線]
   // 門 v0.9.53 起跟窗一樣：不墊底、不擋光（使用者定）
   const WALL_GLOW = [0.24, 0.38, 0.35, 0.16];   // 夜裡擋光的字換成暗光字（v0.9.55，乙）：透明度 = 底 + 近燈加的 × 近的程度、暈的濃淡、暈開幾成格（暈只給朝燈的）
-  const GLOW_JIT = 0.008;   // 換字時每一塊錯開多少（日；v0.9.56）：照座標雜湊在 ±0.008 日（約 ±11 分鐘、一般難度 ±3 息）裡，整面牆不會一起變，一塊一塊化開
+  const GLOW_JIT = 0.022;   // 換字時每一塊錯開多少（日；v0.9.56）：照座標雜湊在 ±0.022 日（約 ±32 分鐘、一般難度 ±8 息）裡，加上一塊自己換的那一小段（game.js 的 GLOW_FADE），整面牆從日落起、到日落後五刻左右一塊一塊換完，不會一起變
+  const WALL_SWAP = [0.6, 0.4];   // 換字的先後（v0.9.56）：換到 k 成時，暗光字在 k 到六成前就浮滿、墨字從 k 四成起才退——兩個互補（各半成）的話換到一半兩個都淡、字幾乎看不見，這樣中間那一段兩個都在八成以上，字一直看得清（同一個位置，疊著看是一個字在變色）
   const BLOCK_FILL = { '磚': ['#dcc2a2', 'rgba(110,66,44,0.30)'], '甓': ['#c8cfd4', 'rgba(60,72,82,0.30)'], '墟': ['#d2cfc9', 'rgba(90,86,82,0.26)'] };
   const LM_PX = 10, LAMP = [255, 192, 96], BEACON = [255, 214, 130], FIRE = [255, 138, 58], STOVE = [255, 158, 70], TORCH = [255, 172, 82], DRAGON = [236, 214, 160], AZURE = [150, 230, 205];
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -275,9 +276,11 @@
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
     // 夜裡擋光的字換成暗光字（v0.9.55 使用者定，乙）：入夜後磚甓墟不再畫墨字，改在夜色之上、照地上那個字原本的位置、大小、斜度、字型（`wallPos`）畫一個暗光字，不在墨字上疊。
-    // 換的那一陣是漸變（v0.9.56 使用者要）：`g.wallGlow()` 以昏（日落後二刻半）、晨（日出前二刻半）為中點前後各二刻半，墨字淡掉幾成、暗光字就浮出幾成（同一個位置，看起來是一個字慢慢變色），每一塊照 `glowShift()` 錯開一點。
+    // 換的那一陣是漸變（v0.9.56 使用者要）：各塊照 `glowShift()` 在昏（日落後二刻半）、晨（日出前二刻半）前後錯開，每一塊在自己的時候用一小段（`g.wallGlow()`），暗光字先浮上來、墨字跟著退（`wallLight()`／`wallInk()`、`WALL_SWAP`；同一個位置，看起來是一個字慢慢變色，中間不會兩個都淡到看不見），每一塊照 `glowShift()` 錯開一點。
     // 底塊照樣蓋夜色、跟旁邊照不到的地一樣暗；朝著燈、燈看得見的那幾塊（lightShape 的 walls）照燈色亮一點、離燈越近越亮，外加一圈淡暈；
     // 不朝燈的只有一點微光（看得出那裡有牆）。同一塊被幾盞燈照到，取最亮的那盞
+    wallInk(k) { return 1 - U.smoothstep(WALL_SWAP[1], 1, k); }   // 換到 k 成時墨字剩幾成
+    wallLight(k) { return U.smoothstep(0, WALL_SWAP[0], k); }   // 換到 k 成時暗光字亮到幾成
     glowShift(x, y) { return GLOW_JIT * (((U.hash2(x, y, 733) & 1023) / 1023) * 2 - 1); }   // 這一塊換字錯開的時候（日，±GLOW_JIT；v0.9.56）
     drawWallGlow(g, ox, oy, x0, x1, y0, y1, lights) {
       const T = this.tile, world = g.world, p = g.player, best = new Map(), ctx = this.ctx;
@@ -294,7 +297,7 @@
       for (const l of lights) each(l.cx === undefined ? l.x + 0.5 : l.cx, l.cy === undefined ? l.y + 0.5 : l.cy, l.r, l.c || LAMP);
       const [A0, A1, HALO, BLUR] = WALL_GLOW; ctx.save();
       for (const [key, at] of this.wallPos) {
-        const f = at[6] === undefined ? 1 : at[6]; if (f <= 0.001) continue;   // 還是墨字的那幾塊不畫
+        const f = at[6] === undefined ? 1 : this.wallLight(at[6]); if (f <= 0.001) continue;   // 還是墨字的那幾塊不畫
         const o = best.get(key), k = o ? o.k : 0, c = o ? o.col : LAMP, a = (A0 + A1 * k) * (at[4] === undefined ? 1 : at[4]) * f;
         ctx.shadowColor = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (HALO * a).toFixed(3) + ')'; ctx.shadowBlur = k > 0 ? T * BLUR : 0;
         this.drawGlyph(at[5], 'rgb(' + Math.round(110 + c[0] * 0.3) + ',' + Math.round(88 + c[1] * 0.25) + ',' + Math.round(62 + c[2] * 0.2) + ')', at[0], at[1], at[2], at[3], a);
@@ -578,8 +581,8 @@
           this.drawGlyph(ch[0], color, ox + x * T + T * 0.3, oy + y * T + T / 2 + dy, T * scale * 0.62, rot, alpha);
           this.drawGlyph(ch[1], color, ox + x * T + T * 0.7, oy + y * T + T / 2 + dy, T * scale * 0.62, rot, alpha);
         } else if (!bf) this.drawGlyph(ch, color, ox + x * T + T / 2 + dx, oy + y * T + T / 2 + dy, T * scale, rot, alpha);
-        else { const k = wallK(x, y), px = ox + x * T + T / 2 + dx, py = oy + y * T + T / 2 + dy, a = alpha === undefined ? 1 : alpha;   // 擋光的字：墨字淡掉 k 成（k=1 不畫），暗光字補上 k 成
-          if (k < 0.999) this.drawGlyph(ch, color, px, py, T * scale, rot, a * (1 - k)); wallPos.set(x + ',' + y, [px, py, T * scale, rot, a, ch, k]); }
+        else { const k = wallK(x, y), px = ox + x * T + T / 2 + dx, py = oy + y * T + T / 2 + dy, a = alpha === undefined ? 1 : alpha;   // 擋光的字：換到 k 成，墨字剩 wallInk(k)（退完就不畫），暗光字亮到 wallLight(k)
+          const ik = k > 0 ? this.wallInk(k) : 1; if (ik > 0.001) this.drawGlyph(ch, color, px, py, T * scale, rot, a * ik); wallPos.set(x + ',' + y, [px, py, T * scale, rot, a, ch, k]); }
         if (d.crop && d.crop !== 3 && !(strokes && L(ck) === ck)) { const ck = world.cropKind(x, y); if (ck) this.drawGlyph(L(ck), '#6a5a24', ox + x * T + T * 0.8, oy + y * T + T * 0.8, T * 0.34, 0, 0.8 * alpha); }   // 苗、秀、遺穗角上寫是什麼穀（v0.9.18）
         if ((burning && d.kind !== 'fire') || lit) this.drawGlyph('火', G.INK.red, ox + x * T + T * 0.74, oy + y * T + T * 0.3, T * 0.45 * (1 + 0.15 * Math.sin(now * 13 + r)), rot, 0.95);
         if (world.eaves.size && world.eaves.has(U.key(x, y))) {   // 瓦簷（v0.9.21）：磚上一道青灰的瓦脊，兩頭翹

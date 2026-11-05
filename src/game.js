@@ -33,7 +33,7 @@
   // v0.9.17 起照節氣與北緯 32 度變（`CAL.dawn()`／`dusk()`：夏至日出約 0.206、日落 0.794，冬至 0.294、0.706，春秋分 0.25、0.75）
   const TWILIGHT = 0.06;
   const GLOW_KE = 0.025;   // 昏與晨（v0.9.55 使用者定：照每一天的晨昏換暗光字與墨字）：日落後、日出前各二刻半（一日百刻，二刻半＝0.025 日），夜色約蓋到八成，暗光字一換上就看得清
-  const GLOW_FADE = 0.025;   // 漸變（v0.9.56 使用者要：一下子亮起來詭異）：以昏、晨為中點，前後各二刻半慢慢換——傍晚從日落起、到日落後五刻換完；清早從日出前五刻起、到日出換回墨字（一般難度一日 360 息，約十八息）
+  const GLOW_FADE = 0.004;   // 漸變（v0.9.56 使用者要：一下子亮起來詭異）：一塊磚在自己的時候前後各 0.004 日（一塊約十一分鐘、一般難度約三息）慢慢換；各塊照座標在昏、晨前後錯開（render 的 GLOW_JIT），整面牆從日落起、到日落後五刻左右一塊一塊換完，清早從日出前五刻起、到日出換回墨字。一塊換得慢的話，同一塊的墨字（深）與暗光字（淺）疊著互相抵消、字退得跟底一樣（量過：最暗時二十塊有十塊看不清），所以一塊換得快、各塊錯得開
   const SHICHEN = '子丑寅卯辰巳午未申酉戌亥';
   const DIRS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
   const MAP_MIN_N = 60;   // 大地圖放大（v0.8.24 使用者要的）：每放大一檔範圍減半；v0.8.25 起最近看到方圓三十格（跟 render.js 的一樣）
@@ -480,7 +480,7 @@
     darkness() { return 1 - this.daylight(); }
     viewDark() { return Math.max(this.darkness(), (this.player.caveK || 0) * CAVE_DARK); }   // 看得見多少：洞窟裡白天也黑（v0.7）；魄、獸的晝夜照 darkness()
     isNight() { const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // 凌晨與晚上：與 daylight() 過半的界線一致
-    wallGlow(shift) {   // 磚甓墟的字換成暗光字換到幾成（0 墨字、1 暗光字；v0.9.56 漸變）：傍晚以昏（日落後二刻半）為中點、清早以晨（日出前二刻半）為中點，前後各 GLOW_FADE；shift 是這一塊錯開的時候（render 照座標給）
+    wallGlow(shift) {   // 磚甓墟的字換成暗光字換到幾成（0 墨字、1 暗光字；v0.9.56 漸變）：傍晚以昏（日落後二刻半）為中點、清早以晨（日出前二刻半）為中點，前後各 GLOW_FADE；shift 是這一塊錯開的時候（render 照座標給，±GLOW_JIT）
       const s = this.sunDay(); let t = this.dayT() + (shift || 0); t -= Math.floor(t);
       return t >= 0.5 ? U.smoothstep(s.dusk + GLOW_KE - GLOW_FADE, s.dusk + GLOW_KE + GLOW_FADE, t) : 1 - U.smoothstep(s.dawn - GLOW_KE - GLOW_FADE, s.dawn - GLOW_KE + GLOW_FADE, t);
     }
