@@ -3025,7 +3025,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.52: a window the lamp can see is lit as a whole tile (the ray polygon alone left a dark notch where the brick corner shades it)', rects.includes((lx + 2) + ',' + (ly - 2)) && notch && rects.includes((lx + 1) + ',' + (ly - 2)), [rects.length, notch]);
     for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy));
     const t0 = w.time, D = XIEYI.DAY; w.time = Math.floor(w.time / D) * D + D * 0.5; g.sunC = null;
-    const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['門', [217, 192, 143]], ['墟', [210, 207, 201]]], keep = [];
+    const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['門', [168, 69, 47]], ['墟', [210, 207, 201]]], keep = [];
     for (let i = 0; i < cells.length; i++) { const x = p.x - 3 + i * 2, y = p.y - 3; keep.push([x, y, w.get(x, y)]); w.set(x, y, cells[i][0]); }
     w.set(p.x - 3, p.y - 1, '草'); keep.push([p.x - 3, p.y - 1, '草']);
     R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
@@ -3033,7 +3033,9 @@ const result = await page.evaluate(async () => {
     const at = (x, y) => { const d = cx2.getImageData(Math.round((ox + x * T + T * 0.12) * dpr), Math.round((oy + y * T + T * 0.12) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
     const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1);
     const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 18);
-    ok('v0.9.52: 磚 甓 門 墟 — the four tiles that block light — sit on a solid base (light brown, blue-grey, wood, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);
+    ok('v0.9.52: 磚 甓 門 墟 — the four tiles that block light — sit on a solid base (light brown, blue-grey, vermilion door, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);
+    { const dx = p.x - 3 + 2 * 2, dy = p.y - 3; w.wallHp.set(U.key(dx, dy), 1); R.draw(g, 0, performance.now() / 1000); const peel = at(dx, dy); w.wallHp.delete(U.key(dx, dy));
+      ok('…the door is told apart from the bricks (vermilion lacquer, the word in cream); rammed to half, the lacquer has peeled to a pale base so its red word still shows', near(peel, [220, 178, 162]) && Math.abs(got[2][0] - got[0][0]) + Math.abs(got[2][1] - got[0][1]) + Math.abs(got[2][2] - got[0][2]) > 150, [peel, got[2], got[0]]); }
     for (const [x, y, ch] of keep) w.set(x, y, ch); w.time = t0; g.sunC = null; }
   // ============ v0.6.8：玩家看得到的數一律整數，零頭攢著補（每下 53.13 → −53 −53 −53 −53 −54 …） ============
   { const pd = g.ents.add('豹', p.x + 30, p.y + 30, { moveT: 99, calm: 99 }); pd.hp = 1000; const seq = [];
