@@ -3048,8 +3048,9 @@ const result = await page.evaluate(async () => {
     ok('…a lamp on the other side of the same wall makes the same brick glow from that side too', back.includes((lx + 1) + ',' + (ly - 3)), back);
     for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy));
     const t0 = w.time, D = XIEYI.DAY; w.time = Math.floor(w.time / D) * D + D * 0.5; g.sunC = null;
-    const keep = []; for (const [x, y, ch] of [[p.x - 3, p.y - 3, '墟'], [p.x + 1, p.y - 3, '磚'], [p.x + 2, p.y - 3, '墟'], [p.x - 3, p.y - 1, '草']]) { keep.push([x, y, w.get(x, y)]); w.set(x, y, ch); }
-    for (const [x, y] of [[p.x - 4, p.y - 3], [p.x - 2, p.y - 3], [p.x - 3, p.y - 4], [p.x - 3, p.y - 2], [p.x + 3, p.y - 3]]) { keep.push([x, y, w.get(x, y)]); w.set(x, y, '草'); }
+    const keep = [], ents0 = g.ents.list; g.ents.list = [];   // 身邊的生靈（跟著的鷹之類）先請開，免得蓋到要量的那幾點
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (i || j) { keep.push([p.x - 3 + i, p.y - 3 + j, w.get(p.x - 3 + i, p.y - 3 + j)]); w.set(p.x - 3 + i, p.y - 3 + j, '草'); }
+    for (const [x, y, ch] of [[p.x - 3, p.y - 3, '墟'], [p.x + 1, p.y - 3, '磚'], [p.x + 2, p.y - 3, '墟'], [p.x - 3, p.y - 1, '草'], [p.x + 3, p.y - 3, '草']]) { keep.push([x, y, w.get(x, y)]); w.set(x, y, ch); }
     R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
     const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
     const at = (x, y, fx, fy) => { const d = cx2.getImageData(Math.round((ox + (x + fx) * T) * dpr), Math.round((oy + (y + fy) * T) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
@@ -3057,25 +3058,30 @@ const result = await page.evaluate(async () => {
     const lone = [at(p.x - 3, p.y - 3, 0.025, 0.025), at(p.x - 3, p.y - 3, 0.975, 0.025), at(p.x - 3, p.y - 3, 0.025, 0.975), at(p.x - 3, p.y - 3, 0.975, 0.975)];
     const S = Math.round(T * dpr), img = cx2.getImageData(Math.round((ox + (p.x - 3) * T) * dpr), Math.round((oy + (p.y - 3) * T) * dpr), S, S).data; let fill = 0; for (let i = 0; i < img.length; i += 4) if (near([img[i], img[i + 1], img[i + 2]], ruin)) fill++;
     const share = fill / (S * S), joined = [0.2, 0.35, 0.5, 0.65, 0.8].map(fy => at(p.x + 2, p.y - 3, 0.06, fy));   // 挨著磚的那一邊：直的，貼到格子邊
-    ok('v0.9.54: a lone 墟 has its corners broken off (the four corner pixels show the paper) but is mostly solid; the side against a brick stays straight', lone.every(c => near(c, paper) && !near(c, ruin)) && share > 0.35 && joined.every(c => near(c, ruin)), [lone, share, joined, paper]);
-    for (const [x, y, ch] of keep.reverse()) w.set(x, y, ch); w.time = t0; g.sunC = null; }
-  // ============ v0.9.55：夜裡擋光的字塊底不亮（跟夜色一樣），朝燈的那幾塊字發暗光，光疊在字上 ============
-  { const R = g.renderer, t0 = w.time, D = XIEYI.DAY, keep = [], ents0 = g.ents.list; g.ents.list = [];
-    const put = (x, y, ch) => { keep.push([x, y, w.get(x, y)]); w.set(x, y, ch); };
-    for (let dy = -6; dy <= 6; dy++) for (let dx = -8; dx <= 8; dx++) if (dx || dy) put(p.x + dx, p.y + dy, '草');
-    put(p.x + 4, p.y + 1, '燈'); put(p.x + 4, p.y - 1, '磚'); put(p.x - 6, p.y - 5, '磚');   // 燈北邊兩格一塊磚；遠處一塊照不到的磚
-    const T = R.tile, dpr = R.dpr, cv = document.getElementById('world'), cx2 = cv.getContext('2d');
-    const shot = () => { R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000); const ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, S = Math.round(T * dpr);
-      return (x, y) => ({ S, d: cx2.getImageData(Math.round((ox + x * T) * dpr), Math.round((oy + y * T) * dpr), S, S).data }); };
-    const lum = (d, i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    const stat = (t) => { let mx = 0, at = 0; for (let i = 0; i < t.d.length; i += 4) { const v = lum(t.d, i); if (v > mx) { mx = v; at = i; } } const c = Math.round(t.S * 0.08), i0 = (c * t.S + c) * 4; return { mx, at, base: lum(t.d, i0) }; };
-    w.time = Math.floor(t0 / D) * D + D * 0.02; g.sunC = null; const nightDark = g.viewDark();
-    const night = shot(), near = stat(night(p.x + 4, p.y - 1)), far = stat(night(p.x - 6, p.y - 5)), lamp = R.lightShape(w, p.x + 4.5, p.y + 1.5, 6);
-    w.time = Math.floor(t0 / D) * D + D * 0.5; g.sunC = null;
-    const day = shot()(p.x + 4, p.y - 1), dayFill = stat(day).base, atDay = lum(day.d, near.at);
-    ok('v0.9.55: at night a brick facing a lamp has no lit base — its tile is as dark as a brick far from any light; the light falls only on the ground around it', nightDark > 0.6 && Math.abs(near.base - far.base) <= 12 && !!lamp && lamp.walls.join() !== '' , { near: Math.round(near.base), far: Math.round(far.base), nightDark });
-    ok('…its glyph gives off a dim glow (brighter than the far brick\'s glyph), and the glow sits on the glyph itself: the brightest point at night is a stroke of the same character by day', near.mx > far.mx + 25 && atDay < dayFill - 40, { nearMax: Math.round(near.mx), farMax: Math.round(far.mx), atDay: Math.round(atDay), dayFill: Math.round(dayFill) });
+    const ref = [0, 1, 2].map(k => joined.reduce((a, c) => a + c[k], 0) / joined.length), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);   // 同一張圖上量到的墟底（挨著磚那一邊，直的）
+    ok('v0.9.54: a lone 墟 has its corners broken off (the four corner pixels are nearer the paper than the 墟 base) but is mostly solid; the side against a brick stays straight', lone.every(c => dist(c, paper) < dist(c, ref)) && share > 0.35 && joined.every(c => near(c, ruin)), [lone, share, joined, paper]);
     for (const [x, y, ch] of keep.reverse()) w.set(x, y, ch); g.ents.list = ents0; w.time = t0; g.sunC = null; }
+  // ============ v0.9.55：夜裡擋光的字塊底不亮（跟夜色一樣）；天一黑（這一天的日落）字換成暗光字、天亮（日出）換回墨字——換字，不疊字 ============
+  { const R = g.renderer, t0 = w.time, D = XIEYI.DAY, keep = [], ents0 = g.ents.list, pl0 = g.playerLight, tl0 = g.torchLit, ck0 = p.caveK, ink = G.DB['磚'].ink;
+    g.ents.list = []; g.playerLight = () => 0; g.torchLit = () => false; p.caveK = 0;   // 畫面裡只留一盞燈：人身上的光、生靈、洞窟的暗都先拿開
+    const put = (x, y, ch) => { keep.push([x, y, w.get(x, y)]); w.set(x, y, ch); };
+    for (let dy = -12; dy <= 12; dy++) for (let dx = -18; dx <= 18; dx++) if (dx || dy) put(p.x + dx, p.y + dy, '草');
+    put(p.x + 4, p.y + 1, '燈'); put(p.x + 4, p.y - 1, '磚'); put(p.x - 6, p.y - 5, '磚');   // 燈北邊兩格一塊磚；遠處一塊照不到的磚
+    const T = R.tile, dpr = R.dpr, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dg = R.drawGlyph;
+    const draw = (f) => { const calls = []; w.time = Math.floor(t0 / D) * D + f * D; g.sunC = null; R.drawGlyph = function (ch, color, px, py, size, rot) { if (ch === '磚') calls.push([px, py, size, rot || 0, color]); return dg.apply(this, arguments); };
+      R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000); R.drawGlyph = dg; return calls; };
+    const nightCalls = draw(0.02), nightDark = g.viewDark();
+    const ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, S = Math.round(T * dpr), lum = (d, i) => 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const stat = (x, y) => { const d = cx2.getImageData(Math.round((ox + x * T) * dpr), Math.round((oy + y * T) * dpr), S, S).data; let mx = 0; for (let i = 0; i < d.length; i += 4) mx = Math.max(mx, lum(d, i)); const c = Math.round(S * 0.08); return { mx, base: lum(d, (c * S + c) * 4) }; };
+    const near = stat(p.x + 4, p.y - 1), far = stat(p.x - 6, p.y - 5), nearCx = ox + (p.x + 4) * T + T / 2;
+    const mine = nightCalls.filter(c => Math.abs(c[0] - nearCx) < T / 2), other = nightCalls.filter(c => Math.abs(c[0] - nearCx) >= T / 2), glowy = (c) => c[4] !== ink && /^rgb\(/.test(c[4]);
+    ok('v0.9.55: at night a brick facing a lamp has no lit base — its tile is as dark as a brick far from any light; the light falls only on the ground around it', nightDark > 0.6 && Math.abs(near.base - far.base) <= 12, { near: Math.round(near.base), far: Math.round(far.base), nightDark });
+    ok('…at night each brick\'s glyph is drawn once, as a dim-light glyph instead of the ink one (not laid over it); the one facing the lamp glows brighter than the far one', mine.length === 1 && other.length === 1 && glowy(mine[0]) && glowy(other[0]) && near.mx > far.mx + 25, { mine: mine.length, other: other.length, nearMax: Math.round(near.mx), farMax: Math.round(far.mx) });
+    const s0 = g.sunDay(), col = (f) => { const c = draw(f); return c.length === 2 && c.every(glowy) ? 'glow' : c.length === 2 && c.every(x => x[4] === ink) ? 'ink' : 'mixed:' + c.length; };
+    const sw = [col(s0.dusk + 0.02), col(s0.dusk + 0.03), col(s0.dawn - 0.03), col(s0.dawn - 0.02)];   // 昏＝日落後二刻半（0.025 日）、晨＝日出前二刻半
+    const dayOf = (d) => { w.time = d * D + D * 0.5; g.sunC = null; return g.sunDay(); }, winter = dayOf(320), summer = dayOf(137);
+    ok('v0.9.55: the swap follows each day\'s dusk and dawn (昏 = sunset + 2.5 刻, 晨 = sunrise − 2.5 刻) — still ink a little after sunset, dim light once 昏 has passed; dim light until 晨, ink again after; summer\'s sunset comes later than winter\'s', sw.join() === 'ink,glow,glow,ink' && summer.dusk > winter.dusk + 0.07, { sw, winter: +(winter.dusk * 24).toFixed(2), summer: +(summer.dusk * 24).toFixed(2) });
+    for (const [x, y, ch] of keep.reverse()) w.set(x, y, ch); g.ents.list = ents0; g.playerLight = pl0; g.torchLit = tl0; p.caveK = ck0; w.time = t0; g.sunC = null; }
   // ============ v0.9.54：成就（跟著人走、跨存檔；測試格拿不到；桌面版報給 Steam、試玩不報） ============
   { const A = window.ACH, ids = A.LIST.map(a => a.id), groups = A.GROUPS.map(x => x[0]);
     ok('v0.9.54: 52 achievements, each with a unique ASCII id (the Steamworks API name), a seal character, Chinese and English name and description, in a known group', A.LIST.length === 52 && new Set(ids).size === 52 && ids.every(id => /^[A-Z0-9_]{2,20}$/.test(id)) && A.LIST.every(a => a.ch && a.ch.length === 1 && a.name && a.desc && a.en && a.enDesc && groups.indexOf(a.g) >= 0), ids.filter(id => !/^[A-Z0-9_]{2,20}$/.test(id)));
