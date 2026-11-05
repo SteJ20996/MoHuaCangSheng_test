@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.53';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.54';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -87,7 +87,8 @@
     ['做菜', '<p>帶著<b>釜</b>（鐵二）、<b>甑</b>（鐵一竹二），火旺的灶的界面就多一欄：煮粥羹、蒸飯糕餅，五穀的菜各有<b>一頓</b>的小增益，一次只有一頓。</p><p>一時辰內配著肉、魚、果、豉吃，算<b>調和</b>，那一頓長一半。</p><p>這些都寫在右上角的「<b>農書</b>」（<kbd>K</kbd>）裡，隨時翻得到；生存之道也有。</p>']
   ] };
   const CLAY_P = 0.3, CLAY_BOG_P = 0.5, JAR_SLOTS = 12;
-  const RARE = ['龜', '狸', '鮫', '蜃', '齒', '雕', '畢', '青龍', '白虎', '朱雀', '玄武'], SEASONS = ['春', '夏', '秋', '冬'], XIU_ALT = 25;   // 見聞錄（v0.9.21）：少見的生靈、四季、觀星記下高過二十五度的宿
+  const ACH_SCAN = 2, ACH_POP_MS = 5000, ACH_FISH = ['何羅魚', '鰼鰼魚', '冉遺魚', '鯥', '赤鱬', '文鰩魚', '陵魚'];   // 成就（v0.9.54）：幾息看一次狀態、通知停多久、山海魚譜那七種
+  const RARE = ['龜', '狸', '鮫', '蜃', '齒', '雕', '畢', '青龍', '白虎', '朱雀', '玄武'], SEASONS = ['春', '夏', '秋', '冬'], XIU_ALT = 25, XIU_NEAR_TOP = 4;   // 見聞錄（v0.9.21）：少見的生靈、四季、觀星記下高過二十五度的宿
   // 鮫人與鯤（v0.9.21 使用者定：兩個都做；構思見 docs/DAILY.md〈十一〉）
   const JIAO_P = 0.3, JIAO_R = [6, 12], JIAO_NEED = { '棉': 3, '麻': 3 }, JIAO_WATCH_R = 8, JIAO_VIGIL = 0.85, JIAO_STAY = 0.4, JIAO_SWIM = 0.8;   // 南邊的夜裡三成碰得上；織一回棉麻各三；守夜：她在的時候八格內守著八成五、她待了夜裡四成以上；鮫綃落水倒數慢五分之一
   // 騎鵬一程（v0.9.26 使用者定）：飛 FLIGHT_T 息（現實的秒，世界的時辰不走）到南冥（紙的南邊 KUN_NORTH + PENG_SOUTH 處）；沿路方圓 FLIGHT_SEEN 格記進大地圖；落腳處找 PENG_SEEK 格（船）、PENG_SEEK_LAND 格（岸）
@@ -411,7 +412,7 @@
       this.action = null;
       this.fx = [];
       this.paused = true;
-      this.saveAcc = 0; this.sanAcc = 0;
+      this.saveAcc = 0; this.sanAcc = 0; this.achQ = []; this.achT = 0;
       this.last = 0;
       this.msgText = ''; this.hudSig = ''; this.barSig = ''; this.courSig = '';
       this.chestAt = null; this.userPaused = false; this.craftCat = '全部'; this.fogAsk = null; this.seaAsk = null; this.skullP = SKULL_P;
@@ -651,7 +652,7 @@
         }
       }
       const pt = boltTier(p.x - x, p.y - y);
-      if (pt >= 0 && !w.smallHouse(p.x, p.y)) { this.hurt(BOLT_HURT * BOLT_TIER[pt], '灼', { name: '雷' }); p.hurtT = Math.max(p.hurtT || 0, 2); this.renderer.shake = Math.max(this.renderer.shake || 0, pt ? 0.45 : 0.7); this.message(pt ? '雷劈在身邊（' + BOLT_TIER_NAME[pt] + '）！' : '雷正劈在你頭上！'); }
+      if (pt >= 0 && !w.smallHouse(p.x, p.y)) { this.hurt(BOLT_HURT * BOLT_TIER[pt], '灼', { name: '雷' }); if (!p.dead) this.ach('BOLT'); p.hurtT = Math.max(p.hurtT || 0, 2); this.renderer.shake = Math.max(this.renderer.shake || 0, pt ? 0.45 : 0.7); this.message(pt ? '雷劈在身邊（' + BOLT_TIER_NAME[pt] + '）！' : '雷正劈在你頭上！'); }
       else if (ghosts) this.message('雷落下來，煙滅了 ' + ghosts + ' 隻魄。');
     }
     galeShove(dx, dy) {   // 狂風把人往風向吹：陸上一格、海上（船上或水裡）兩格；碰到擋路的就停在前一格
@@ -953,6 +954,7 @@
       for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.t += dt; if (f.t >= f.dur) this.fx.splice(i, 1); }
       { const wt = this.world.time; if (this.lastT != null && wt > this.lastT) this.played = U.r4(this.played + Math.min(wt - this.lastT, DAY * 2)); this.lastT = wt; }   // 玩了多久跟著日子走（睡覺、重生跳過的也算；讀檔挪的時刻不算）
       this.saveAcc += dt; if (this.saveAcc > AUTOSAVE_T) { this.saveAcc = 0; this.save(); }   // v0.9.41：每十息存一回「繼續遊戲」（原本二十息、存回這一局那格）
+      this.achTick(dt);   // 成就（v0.9.54）
       this.updateHUD();
     }
     newDay() {
@@ -1659,7 +1661,7 @@
         + (b.gong ? '<li>他三副樣子輪著換（每四十到六十息）：<b>海</b>潛在地裡游、身後化成淖，從你腳下鑽出來（溺）；<b>陸</b>立成三格高的「工」，九格內把人往他那邊拖、兩格內頭觸、隕石砸下來（震、焦）；<b>空</b>浮在天上，力壓千鈞（窒）、星移斗轉（心、亂），畫面還會往西北斜。換的時候現本相八息，不出招，隨便打——前四息看不出要換成什麼，後四息地上浮「氵」「土」「風」。</li><li><b>一定要帶神兵</b>：凡鐵只有三分之一。對的神兵全傷（海是燭龍焚溟、陸是九閽鳴雷、空是青冥落羽），錯的只有三成；本相那幾息，對的一倍半、錯的三成、非神兵一成。九閽鳴雷打中他一下，七息內拖不動你。</li>' : '')
         + (b.water ? '<li>牠只在水裡，船上、礁上、岸上都打得到你：吞象搆得到岸上離水兩格，毒涎打六格。方舟進了這片地界，命上限降到三分之二（孤帆不變）；這一場最多用 ' + SNAKE_SHIPS + ' 艘船。打尾只吃四分之三，牠命剩一半以下只剩四分之一。</li>' : '')
         + '<li>' + (g2 ? '命只剩一點時鎖住 ' + g2.lock + ' 息（一場一次）；' + (b.gong ? '鎖完照他當時的模式，海是青龍、陸是白虎、空是朱雀來護駕 ' + g2.guard + ' 息（要求教過那一隻），靠了神獸就不算獨力。' : gd ? '鎖完' + gn + '來護駕 ' + g2.guard + ' 息，可靠了神獸就不算獨力。' : '只有' + gn + '會來護駕，你還沒求教過牠。') : '大師：不鎖血，也沒有神獸護駕。') + '</li>'
-        + (b.gong ? '<li>斃了他得' + b.trophy + '；難度、加成、獨力與否都記進成就。</li>' : '<li>斃了牠得' + b.trophy + '與' + (RING[id] ? RING[id][1] : '魂環') + '（魂環上那一分亮起來）；難度、加成、獨力與否都記進成就。</li>') + warn + '</ul>';
+        + (b.gong ? '<li>斃了他得' + b.trophy + '；難度、加成、獨力與否都記進戰績。</li>' : '<li>斃了牠得' + b.trophy + '與' + (RING[id] ? RING[id][1] : '魂環') + '（魂環上那一分亮起來）；難度、加成、獨力與否都記進戰績。</li>') + warn + '</ul>';
       this.saveArm = 0; $('bossask-saveas-note').textContent = ''; this.renderSaveAs('bossask-saveas', 'bossask-saveas-note');   // v0.9.41：進去前先存一份（三種難度都有）
       $('bossask').classList.remove('hidden');
     }
@@ -1785,7 +1787,7 @@
       const solos = Object.values(p.bosses).filter(x => x.solo).length;
       this.ents.list = this.ents.list.filter(o => !(o.type === '豬' && o.callBy));
       p.fight = null; p.lockT = 0; p.guardT = 0; this.bossSig = null; this.courSig = '';
-      this.toast(b.feat, b.line + '膽氣 +' + fmt(this.shown('cour', got)) + '，得' + meat[0] + (meat[1] === 8 ? '八' : ' ×' + meat[1]) + (meatAt ? '（囊滿了，用小囊包著擱在' + meatAt.where + '）' : '') + '，還有一' + b.trophyUnit + '<b>' + b.trophy + '</b>（不佔囊，帶去給玄武看）。' + (ring ? '魂環的' + ring[1] + '亮了起來。' : '') + (f.solo ? '獨力斃之，記一筆成就（' + this.diff.name + buffText + '）。自傲是有代價的：獨力斃的大魔王越多，將來的共工越強（現在 +' + SOLO_BUFF[Math.min(3, solos)] + '%）。' : f.guardBy + '護駕過，這一場不算獨力（照樣記進成就：' + this.diff.name + buffText + '）。') + (jingText ? '<br>' + jingText : ''), 16000);
+      this.toast(b.feat, b.line + '膽氣 +' + fmt(this.shown('cour', got)) + '，得' + meat[0] + (meat[1] === 8 ? '八' : ' ×' + meat[1]) + (meatAt ? '（囊滿了，用小囊包著擱在' + meatAt.where + '）' : '') + '，還有一' + b.trophyUnit + '<b>' + b.trophy + '</b>（不佔囊，帶去給玄武看）。' + (ring ? '魂環的' + ring[1] + '亮了起來。' : '') + (f.solo ? '獨力斃之，記一筆戰績（' + this.diff.name + buffText + '）。自傲是有代價的：獨力斃的大魔王越多，將來的共工越強（現在 +' + SOLO_BUFF[Math.min(3, solos)] + '%）。' : f.guardBy + '護駕過，這一場不算獨力（照樣記進戰績：' + this.diff.name + buffText + '）。') + (jingText ? '<br>' + jingText : ''), 16000);
       SFX.learn(); this.renderer.shake = 0.6; this.save();
     }
     gongDown(e, f) {     // 斃了共工（v0.9）：立四極——記下、膽氣、朱髮、成就；全程大師、一顆十字星都不拿、三隻都沒拿經就斃、沒披玄甲、也沒拿立極卷，就是「服了？服了！」
@@ -1805,7 +1807,7 @@
       const pav = this.placePavilion(true);   // 還願（v0.9.10）：亭一定立起來
       this.grantKey();   // 下一章的鑰（v0.9.11）
       this.placePillarStele();   // 天柱下的碑（v0.9.13）
-      this.toast(b.feat, b.line + '共工倒在不周山的盆地裡，地慢慢平了下來。膽氣 +' + fmt(this.shown('cour', got)) + '，還有一' + b.trophyUnit + '<b>' + b.trophy + '</b>（不佔囊）。記一筆成就：' + this.diff.name + ' · 共工 +' + pct + '%' + (f.solo ? ' · 獨力' : ' · ' + f.guardBy + '護駕') + '。<br>' + (pav ? '回你被寫出來的地方，到惜字亭' + (p.wish ? '還願。' : '去——你沒許過願，補許一個，當下就還。') : '') + '<br>' + this.keyText() + (fu ? '<br><b>服了？服了！</b>——從頭到尾都選大師，誰也不靠。你身上的「人」，從此是金色的。' : ''), 20000);
+      this.toast(b.feat, b.line + '共工倒在不周山的盆地裡，地慢慢平了下來。膽氣 +' + fmt(this.shown('cour', got)) + '，還有一' + b.trophyUnit + '<b>' + b.trophy + '</b>（不佔囊）。記一筆戰績：' + this.diff.name + ' · 共工 +' + pct + '%' + (f.solo ? ' · 獨力' : ' · ' + f.guardBy + '護駕') + '。<br>' + (pav ? '回你被寫出來的地方，到惜字亭' + (p.wish ? '還願。' : '去——你沒許過願，補許一個，當下就還。') : '') + '<br>' + this.keyText() + (fu ? '<br><b>服了？服了！</b>——從頭到尾都選大師，誰也不靠。你身上的「人」，從此是金色的。' : ''), 20000);
       SFX.learn(); this.renderer.shake = 1; this.save();
     }
     hogWind(e) { this.fx.push({ type: 'write', x: e.x + 0.5, y: e.y + 1.2, ch: '塵', color: G.INK.brown, t: 0, dur: 0.9 }); }
@@ -2319,6 +2321,7 @@
       if (this.nightNo() === n && this.isNight() && !(p.warned || {}).demoLast) { (p.warned || (p.warned = {})).demoLast = true; this.toast('試玩的最後一夜', '第' + CAL.cn(n) + '夜。天一亮，試玩就到這裡；存檔會留著。', 9000); }
     }
     demoEnd() {
+      for (const id of this.achScan()) this.achQ.push(id); this.achNext();   // 試玩的最後一夜也算（待旦）
       const p = this.player; this.demoDone = true; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       for (const id of ['pause', 'craft', 'journal', 'map', 'help', 'nong']) { const el = $(id); if (el) el.classList.add('hidden'); }
       this.userPaused = false; if (this.warnOpen && this.closeWarn) this.closeWarn(); this.paused = true;
@@ -2477,7 +2480,7 @@
       const t = this.stovePos(), w = this.world, sec = this.fuelOf(name);
       if (!sec || this.count(name) < 1) return false;
       if (!this.fuelFits(t, sec)) return false;
-      w.addFuel(t.x, t.y, sec); this.removeItem(name, 1); this.message((name === '煤' || name === '精煤' ? '添煤' : '添柴') + '。灶火還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.buildBag(); this.buildStove(); return true;
+      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); this.message((name === '煤' || name === '精煤' ? '添煤' : '添柴') + '。灶火還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.buildBag(); this.buildStove(); return true;
     }
     fuelFits(t, sec) {   // 添了會超過上限 999 息就不添，免得白燒
       const room = this.world.stoveRoom(t.x, t.y); if (sec <= room) return true;
@@ -2498,7 +2501,7 @@
     shelfBurn(t, i) {
       const w = this.world, shelf = w.shelf(t.x, t.y), s = shelf[i]; if (!s) return false;
       const sec = this.fuelOf(s.n); if (!this.fuelFits(t, sec)) return false;
-      w.addFuel(t.x, t.y, sec); s.c--; if (s.c <= 0) shelf.splice(i, 1);
+      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); s.c--; if (s.c <= 0) shelf.splice(i, 1);
       this.message('從柴架上添了「' + s.n + '」。' + (w.get(t.x, t.y) === '鼎' ? '鼎下的火' : '灶火') + '還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.rebuildFire(); return true;
     }
     rebuildFire() { if (this.stoveAt) this.buildStove(); if (this.dingAt) this.buildDing(); }
@@ -2604,7 +2607,7 @@
     kilnTake() {
       if (!this.kilnAt) return false;
       const w = this.world, k = this.kilnAt, r = w.kilns.get(k); if (!r || !r.done) return false;
-      const K = G.KILN[r.out]; w.kilns.delete(k); const at = this.giveNear(r.out, K.k);
+      const K = G.KILN[r.out]; w.kilns.delete(k); const at = this.giveNear(r.out, K.k); this.ach('KILN');
       this.message('取出了「' + (K.label || r.out) + '」×' + K.k + (at ? '（囊滿，擱在' + at.where + '）' : '') + '。'); SFX.fuse(); this.addCourage(1);
       this.buildBag(); this.buildKiln(); return true;
     }
@@ -2836,7 +2839,7 @@
       const t = this.dingPos(), w = this.world, sec = this.fuelOf(name);
       if (!sec || this.count(name) < 1) return false;
       if (!this.fuelFits(t, sec)) return false;
-      w.addFuel(t.x, t.y, sec); this.removeItem(name, 1); this.message('鼎下添' + (name === '煤' || name === '精煤' ? '煤' : '柴') + '。還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.buildBag(); this.buildDing(); return true;
+      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); this.message('鼎下添' + (name === '煤' || name === '精煤' ? '煤' : '柴') + '。還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.buildBag(); this.buildDing(); return true;
     }
     dingMake(what) {      // what：蟾蜍肉／毒蟾肉（煉丹）、蜃殘體（熬蜃珠）、TOKENS 的殘體（鑄虎符、煉朱羽）；成不成、退什麼照原本的煉法
       if (!this.dingAt) return false;
@@ -3684,7 +3687,7 @@
     }
     windowBonus(share) { return (WINDOW_SAN.find(([at]) => share > at) || [0, 0])[1]; }   // 窗／屋裡面積：過 1/9 +5%、過 1/7 +12%、過 1/5 +20%
     ghostBurned(e) {   // 魄被地上的光或龍煙滅（v0.6.5）：燈帽少兩息；夜裡人在屋外，膽氣長這一重的 1%
-      const p = this.player; if (p.dead) return;
+      const p = this.player; if (p.dead) return; this.ach('GHOST');
       const hat = p.worn['帽']; if (hat && hat.fuel > 0) { hat.fuel = Math.max(0, U.r4(hat.fuel - GHOST_HAT_COST)); this.barSig = ''; }
       if (!this.isNight() || this.indoors()) return;
       const got = this.addCourage(U.r4(levelCost(this.level()) * GHOST_COUR), 'ghost');
@@ -3918,7 +3921,7 @@
       const w = this.world, p = this.player, kind = w.cropKind(a.x, a.y), r = w.crops.get(U.key(a.x, a.y)); this.action = null; if (!kind) return;
       const C = G.CROPS[kind], glean = a.ch === '穗';
       const n = glean ? 1 : r ? Math.max(1, 2 + (r.f >= 3 ? 1 : 0) + (r.f >= 4 ? 1 : 0) - (r.pk || 0) - (r.ms || 0)) : 2, straw = glean ? 0 : 1;   // 雀啄、鼠偷（v0.9.19）各少一把
-      w.endCrop(a.x, a.y, r ? C.cost : 0); w.set(a.x, a.y, '田');
+      w.endCrop(a.x, a.y, r ? C.cost : 0); w.set(a.x, a.y, '田'); if (r) this.ach('HARVEST');
       const at1 = this.giveNear(kind, n), at2 = straw ? this.giveNear('草', straw) : null, at = at1 || at2;
       p.sta = Math.max(0, p.sta - this.workDrain()); this.stats.gathered++; this.addCourage(1);
       const fNow = w.fertOf(a.x, a.y);
@@ -3931,7 +3934,7 @@
       const p = this.player, near = U.cheb(x, y, p.x, p.y) <= 14;
       if (type === 'peck') { if (near) this.fx.push({ type: 'float', x, y, text: '雀', color: G.INK.brown, t: 0, dur: 1.4 }); return; }
       if (type === 'locust') { this.toast('蝗', (r.sp ? '那一帶的雀打得太兇，少了吃蟲的——' : '') + '天邊黃了一片：一群蝗明日半夜落到你的田上（方圓八格，「' + (this.world.crops.get(U.key(x, y)) || { c: '田' }).c + '」那一帶）。田邊點燈、生火、燒旺灶，燈火六格內的田保得住——《詩·小雅·大田》：「田祖有神，秉畀炎火。」', 12000); SFX.fail(); return; }   // v0.9.19
-      if (type === 'locustLand') { const near2 = U.cheb(x, y, this.player.x, this.player.y) <= 30; this.message((r.eaten ? '蝗群落下，' + r.eaten + ' 格田吃得只剩稈子' + (r.saved ? '；燈火邊的 ' + r.saved + ' 格保住了' : '') + '。' : r.saved ? '蝗群落下，撲進燈火裡燒死了一地，' + r.saved + ' 格田都保住了。' : '蝗群落下，四下沒有你種的田，又飛走了。') + (r.sp && r.eaten ? '這一帶的雀打得太兇了。' : '')); if (!r.eaten && r.saved) this.addCourage(3); if (near2) this.fx.push({ type: 'float', x, y, text: r.eaten ? '蝗' : '焚', color: r.eaten ? G.INK.brown : G.INK.red, t: 0, dur: 1.6 }); return; }
+      if (type === 'locustLand') { const near2 = U.cheb(x, y, this.player.x, this.player.y) <= 30; if (r.sp && r.eaten) this.ach('LOCUST'); this.message((r.eaten ? '蝗群落下，' + r.eaten + ' 格田吃得只剩稈子' + (r.saved ? '；燈火邊的 ' + r.saved + ' 格保住了' : '') + '。' : r.saved ? '蝗群落下，撲進燈火裡燒死了一地，' + r.saved + ' 格田都保住了。' : '蝗群落下，四下沒有你種的田，又飛走了。') + (r.sp && r.eaten ? '這一帶的雀打得太兇了。' : '')); if (!r.eaten && r.saved) this.addCourage(3); if (near2) this.fx.push({ type: 'float', x, y, text: r.eaten ? '蝗' : '焚', color: r.eaten ? G.INK.brown : G.INK.red, t: 0, dur: 1.6 }); return; }
       if (type === 'mouse') { if (near) this.fx.push({ type: 'float', x, y, text: '鼠', color: G.INK.brown, t: 0, dur: 1.4 }); if (near && !(this.player.tut || {}).mouse) { (this.player.tut = this.player.tut || {}).mouse = 1; this.toast('田鼠', '田鼠夜裡來偷穗，籬擋不住、稻草人也不怕。林竹間有狸，手持魚按 F 投一條，帶到田邊牠就留下來守著。'); } return; }   // v0.9.19
       if (type === 'frost') { const d = this.day(); this.frostN = this.frostDay === d ? (this.frostN || 0) + 1 : 1; this.frostDay = d; this.message('霜降了：田裡還沒熟的苗、秀凍死了 ' + this.frostN + ' 格（麥不怕）。'); return; }
       if (type === 'shed' && near) this.message('「' + r.c + '」熟過了頭，穗落在田裡，只拾得回一把。');
@@ -4069,6 +4072,7 @@
     landFish() {
       const f = this.fishing, p = this.player, fish = f.fish; this.fishing = null;
       if (!this.canAdd(fish.n, 1)) { this.message('囊滿了，' + fish.n + '又滑回水裡。先騰一格再釣。'); SFX.fail(); return; }
+      this.ach('ANGLE');
       if (fish === KUN_FISH) { this.addItem('鯤', 1); this.rodWear(f.rod, 1); p.kun = { st: 'bag', at: this.day() }; p.fishLog = p.fishLog || {}; p.fishLog['鯤'] = 1; this.fx.push({ type: 'float', x: f.x, y: f.y, text: '鯤', color: G.INK.water, t: 0, dur: 1.6 });
         this.toast('鯤', '鉤上什麼也沒有——湊近了看，掛著一粒小得看不清的魚子。《爾雅·釋魚》：「鯤，魚子。」<br>離了水兩日就乾了。放進有水的缸裡養著，或選中它面向北冥的深海按 F 放回去。', 12000); SFX.learn(); this.buildBag(); return; }   // 鯤（v0.9.21）
       this.addItem(fish.n, 1); const broke = this.rodWear(f.rod, 1);
@@ -4250,7 +4254,7 @@
         p.meal = { k: f.meal, until: U.r4(now + G.FISH_MEAL_T * DAY * (he ? G.HARMONY_K : 1)), at: U.r4(now), he: he ? 1 : undefined, cut };
         parts.push('這一頓：' + (cut ? G.MEALS[f.meal].text.replace('四分之一', cut === CUT_NEW ? '三成' : '一成五') + (cut === CUT_NEW ? '（新穀）' : '（陳穀）') : G.MEALS[f.meal].text) + (old && old !== f.meal ? '（換掉了' + G.MEALS[old].dish + '那一頓）' : '') + (he ? '；配著先前吃的，調和，這一頓長一半' : '')); }   // 一次只有一頓（v0.9.17）
       if (f.side) { const m = p.meal, now = this.world.time; p.sideAt = U.r4(now);
-        if (this.mealOn() && G.MEALS[m.k].grain && !m.he && now - (m.at || 0) <= G.HARMONY_T * DAY) { m.until = U.r4(m.until + G.FISH_MEAL_T * DAY * (G.HARMONY_K - 1)); m.he = 1; parts.push('飯稻羹魚，調和：' + G.MEALS[m.k].dish + '那一頓長一半'); } }
+        if (this.mealOn() && G.MEALS[m.k].grain && !m.he && now - (m.at || 0) <= G.HARMONY_T * DAY) { m.until = U.r4(m.until + G.FISH_MEAL_T * DAY * (G.HARMONY_K - 1)); m.he = 1; this.ach('HARMONY'); parts.push('飯稻羹魚，調和：' + G.MEALS[m.k].dish + '那一頓長一半'); } }
       SFX.absorb();
       this.message('吃了「' + s.n + '」' + (age >= 1 ? '（最陳的那顆，放了 ' + age + ' 夜）' : '') + '，' + parts.join('，') + '。');
     }
@@ -4414,6 +4418,7 @@
       this.ents.list = this.ents.list.filter(e => '虎豹狼蛇蛛魄豬'.indexOf(e.type) < 0);
       this.gatherCompanions();
       this.stats.nights++; p.warned = {};
+      if (room) { this.ach('SHELTER'); if (room.kind === '居') this.ach('HOME'); }   // 成就（v0.9.54）
       if (bonus) p.sanBoostUntil = w.time + DAY;   // 窗夠的屋子睡過一覺：之後一整天愜意回得快 5%
       const yan = this.swallowVisit(win); if (yan) p.san = Math.min(100, p.san + yan);   // 春分「玄鳥至」（v0.9.19）
       this.toast(yan ? '玄鳥至' : '一夜無夢', '天亮了。愜意 +' + this.shown('san', san) + (bonus ? '（窗是屋內面積的 ' + fmt(win * 100) + '%，多回 ' + Math.round(bonus * 100) + '%；今天一整天愜意回得快 5%）' : '') + (homeSan ? '（' + [room.kind === '居' ? '睡在居裡 +' + HOME_SAN : '', deco.san ? '屋裡擺設 ' + room.pieces + ' 件' + (room.fit ? '、擺得其所 ' + room.fit + ' 件' : '') + ' +' + deco.san + (deco.capped ? '（最多 +' + DECOR_CAP * DECOR_SAN + '）' : '') : ''].filter(Boolean).join('、') + '）' : '') + '。' + (yan ? '屋簷下有燕子銜泥築巢，春分了。愜意再 +' + this.shown('san', yan) + '。' : ''));
@@ -4814,8 +4819,8 @@
       this.talk('求教' + L[0], ['「把' + L[1] + '給我，我教你。」',
         '求教得' + L[4] + '。入門、資深難度下，打' + L[3] + '那一場牠還會來護駕（靠了牠就不算獨力）。',
         '魂環的' + L[2] + '上會多一顆<b>十字星</b>（' + L[2] + '本身要斃了' + L[3] + '才亮）。十字星不是非拿不可——聽說誰都不靠、只靠自己的人，會遇上一件好事。',
-        '確定要領？想先翻翻生存之道、成就也行，回來再按 E。'],
-        [{ label: '領取', fn: grant }, { label: '看生存之道', fn: () => $('help').classList.remove('hidden') }, { label: '看成就', fn: () => this.openFeats() }, { label: '先不', fn: () => this.message(L[0] + '看著你，不說話。' + L[1] + '還在你囊裡。') }]);
+        '確定要領？想先翻翻生存之道、戰績也行，回來再按 E。'],
+        [{ label: '領取', fn: grant }, { label: '看生存之道', fn: () => $('help').classList.remove('hidden') }, { label: '看戰績', fn: () => this.openFeats() }, { label: '先不', fn: () => this.message(L[0] + '看著你，不說話。' + L[1] + '還在你囊裡。') }]);
     }
     fuAlive() {          // 「服了？服了！」現在還做得到嗎（第十六頓增益前要按兩次，只在還做得到時問）
       const p = this.player, bs = p.bosses || {}, three = Object.keys(RING);
@@ -4998,7 +5003,7 @@
     season(d) { return SEASONS[Math.floor(CAL.term(d === undefined ? this.world.dayIdx() : d).k / 6)]; }   // 立春起每六節一季
     noteXiu(list) {   // 觀星（v0.9.21）：高過 XIU_ALT 度的宿記在這一季；南半天離子午線最近的是「中天」的宿
       const p = this.player, q = this.season(), X = p.xiu || (p.xiu = {}), S = X[q] || (X[q] = {}), day = this.day(); let added = 0;
-      for (const a of list) if (a.alt >= XIU_ALT && !S[a.n]) { S[a.n] = day; added++; }
+      for (const a of list) if (a.alt >= Math.min(XIU_ALT, (a.top === undefined ? 90 : a.top) - XIU_NEAR_TOP) && !S[a.n]) { S[a.n] = day; added++; }   // v0.9.54：升不到 25° 的宿（尾宿），升到離牠最高處 XIU_NEAR_TOP 度內也算
       const mid = list.filter(a => a.south && a.alt > 10).sort((a, b) => a.mer - b.mer)[0], Z = p.zhong || (p.zhong = {});
       if (mid && !Z[q]) { Z[q] = mid.n; this.message('見聞錄記下了：' + q + '夜，中天的是' + mid.n + '。'); }
       else if (added) this.message('見聞錄記下了：' + q + '夜看見' + added + '個宿。');
@@ -5188,9 +5193,11 @@
     closeTutor() { if (!this.tutor) return; this.tutor = null; $('tutor').classList.add('hidden'); this.keys.clear(); }
     renderJournal() {
       const p = this.player, w = this.world, tabs = $('journal-tabs');
-      if (!p.codex) this.journalTab = 'see';
-      tabs.innerHTML = p.codex ? ['see', 'codex'].map(k => '<button class="ghost' + ((this.journalTab || 'see') === k ? ' on' : '') + '" data-tab="' + k + '">' + (k === 'see' ? '見聞' : '魔物誌（' + CODEX.filter(c => c.seen(p)).length + '／' + CODEX.length + '）') + '</button>').join('') : '';
+      if (!p.codex && this.journalTab === 'codex') this.journalTab = 'see';
+      const tabName = (k) => k === 'see' ? '見聞' : k === 'codex' ? '魔物誌（' + CODEX.filter(c => c.seen(p)).length + '／' + CODEX.length + '）' : '成就（' + (window.ACH ? ACH.count() + '／' + ACH.LIST.length : '') + '）';   // 成就（v0.9.54）一直在
+      tabs.innerHTML = ['see'].concat(p.codex ? ['codex'] : [], window.ACH ? ['ach'] : []).map(k => '<button class="ghost' + ((this.journalTab || 'see') === k ? ' on' : '') + '" data-tab="' + k + '">' + tabName(k) + '</button>').join('');
       tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { this.journalTab = b.dataset.tab; this.renderJournal(); }));
+      if (this.journalTab === 'ach' && window.ACH) { $('journal-body').innerHTML = ACH.html() + (this.test ? '<p class="dim small">這是測試格：做到了也不記。</p>' : ''); return; }
       if (this.journalTab === 'codex' && p.codex) { $('journal-body').innerHTML = this.codexHtml(); return; }
       const esc = (t) => t.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
       let h = this.seasonHtml(false) + '<p class="dim small">這個節氣的田事、五穀、料理、物候冊，翻右上角的「農書」（<kbd>K</kbd>）。</p>';   // v0.9.16 曆法；v0.9.19 田事搬進農書
@@ -5212,7 +5219,7 @@
         if (ids.length || p.fight || p.bossBuff) h += '<h3>大魔王</h3>' + (this.buffLayers() ? '<p class="small">剩下的大魔王都 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%（命與傷害；沒拿經斃過 ' + (p.bossBuff || 0) + ' 隻，一隻兩成' + (p.fight && p.fight.penal ? '，這一場沒拿經也算一層' : '') + '）。</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + BOSSES[id].feat + '</b>　第 ' + bs[id].day + ' 日 · ' + DIFF[bs[id].diff].name + ' · ' + (bs[id].solo ? '獨力' : '有神獸護駕') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · 無經' : '') + (RING[id] ? ' · 得' + RING[id][1] : '') + ((p.trophies || {})[id] ? ' · 得' + p.trophies[id].n : '') : p.fight && p.fight.id === id ? '<b>' + BOSSES[id].zone + '</b>　正在打' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>';
         if (p.key2) h += '<p class="small">第 ' + p.key2.day + ' 日得一' + KEY2.unit + '<b>' + KEY2.name + '</b>：從不周山天柱折斷的裂口垂下來，往紙的背面去。通往下一章的鑰——不佔囊，死了也不會掉；下一章還沒寫成，入口就在那道裂口' + (p.gongStele ? '，旁邊立著一塊碑' : '') + '。</p>';   // v0.9.11；v0.9.12 入口定在不周山；v0.9.13 裂口旁的碑
         const solos = Object.keys(RING).filter(id => bs[id] && bs[id].solo).length, pct = (k) => '+' + Math.round((k - 1) * 100) + '%';
-        h += '<h3 id="j-feats">成就</h3>' + (feats.length ? '<ul>' + feats.map(x => '<li>' + esc(x.text) + '　<span class="dim">第 ' + x.day + ' 日</span></li>').join('') + '</ul>' : '<p class="dim">還沒有成就。斃了大魔王，難度、加成、獨力與否都記在這裡。</p>')
+        h += '<h3 id="j-feats">戰績</h3>' + (feats.length ? '<ul>' + feats.map(x => '<li>' + esc(x.text) + '　<span class="dim">第 ' + x.day + ' 日</span></li>').join('') + '</ul>' : '<p class="dim">還沒有戰績。斃了大魔王，難度、加成、獨力與否都記在這裡。</p>')
           + '<p class="dim small">' + ((p.bosses || {})['共工'] ? '共工已斃（' + (p.bosses['共工'].jing ? '拿著立極卷' : '無經') + '）。' : this.ringsAll() ? '共工在不周山等著：' : '共工（三個魂環集齊才進得了不周山）：') + '拿了共工經去打 ' + pct(this.gongK(true)) + '，沒拿 ' + pct(this.gongK(false)) + '（算法見生存之道）；其中獨力斃的大魔王 ' + solos + ' 隻，+' + SOLO_BUFF[Math.min(3, solos)] + '%，另外加上去、不相乘。</p>' + this.teaseHtml(); }   // v0.8.23 使用者定：獨力的加成跟公式相加
       if (p.xuan) {   // 玄武的經卷與惜字亭的願（v0.8.8）
         const sc = p.scrolls || [], BT = { '': '還沒挑戰', held: '拿著經', fightJing: '拿著經在打', won: '拿著經斃了', fightNo: '沒拿牠的經在打', 'fightNo blink': '沒拿經在打', miss: '沒拿經斃了', ask: '三個魂環集齊了', trialOn: '立極還沒過', got: '拿著立極卷' };   // 後四個是第四顆珠（v0.9 補）
@@ -5743,6 +5750,54 @@
       if (s !== this.lastMsg) { this.lastMsg = s; $('msg').innerHTML = this.test ? String(s).replace(/Infinity/g, '∞') : s; }
     }
     message(text) { if (!text) return; if (this.test) text = String(text).replace(/Infinity/g, '∞'); this.msgText = '<i>' + text + '</i>'; this.msgUntil = performance.now() + 2400; this.lastMsg = null; }
+    // ---------- 成就（v0.9.54 使用者定：Steam 遊戲都要有；清單與存放在 src/ach.js） ----------
+    // ach(id)：事件當下解鎖（測試格不給）；achScan()：照存檔的狀態補（舊存檔讀進來、或狀態一到就給），每 ACH_SCAN 息看一次
+    ach(id) {
+      if (this.test || !window.ACH || ACH.has(id)) return false;
+      if (!ACH.unlock(id, { day: this.day(), diff: this.diff.key, diffName: this.diff.name, ver: GAME_VER })) return false;
+      this.achQ.push(id); this.achNext(); return true;
+    }
+    achScan() {
+      if (this.test || !window.ACH) return [];
+      const p = this.player, w = this.world, got = [], info = { day: this.day(), diff: this.diff.key, diffName: this.diff.name, ver: GAME_VER };
+      const A = (id, f) => { if (ACH.has(id)) return; let ok = false; try { ok = !!f(); } catch (e) { ok = false; } if (ok && ACH.unlock(id, info)) got.push(id); };   // 拿過的不再算；條件出錯也不礙遊戲
+      const n = (o) => o ? Object.keys(o).length : 0, bs = p.bosses || {}, cx = p.codex || {}, feats = p.feats || [], three = Object.keys(RING);
+      A('DAWN', () => this.day() >= 2); A('NIGHT13', () => this.day() >= 14);   // 第十三夜（魄頭一回出來）過完，天亮是第十四日
+      A('CRAFT', () => this.stats.crafted > 0); A('REVIVE', () => p.deaths > 0);
+      A('EAGLE', () => this.ents.tamed().some(e => e.type === '鷹'));
+      A('PILL', () => p.pillsMade > 0); A('READ', () => p.readRain !== undefined || p.readNight !== undefined);
+      A('CAT', () => w.cats && w.cats.size > 0); A('PLAQUE', () => w.plaques && w.plaques.size > 0);
+      A('SHIP', () => (p.hold || []).length > 0 || !!p.ship || (w.ships && w.ships.size > 0));
+      A('ISLE', () => n(p.isles) > 0 || n(p.masses) > 0); A('TOTEM', () => this.totemReady()); A('GOD', () => this.godsOwned().length > 0 || GODS.some(g => this.godWhere(g)));
+      A('GATES', () => Object.keys(p.gates || {}).filter(k => { const g = p.gates[k]; return g && g.place !== '原點'; }).length >= 10);
+      A('ZONES', () => n(p.zones) >= G.ZONE_DEFS.length); A('REGIONS', () => Object.values(G.REGION_NAMES).every(r => p.regions && p.regions[r]));
+      A('SHEN', () => cx['蜃'] > 0); A('TOOTH', () => cx['鑿齒'] > 0); A('HARPY', () => cx['蠱雕'] > 0); A('BIFANG', () => cx['畢方'] > 0); A('CODEX', () => CODEX.every(c => c.seen(p)));
+      A('AZURE', () => !!p.azure); A('TIGER', () => !!p.bai); A('PHOENIX', () => !!p.zhu); A('XUAN', () => !!p.xuan); A('WISH', () => !!p.wish);
+      A('JING', () => (p.scrolls || []).length > 0 || this.xuanLayers() > 0);
+      A('FENGXI', () => !!bs['封豨']); A('XIUSHE', () => !!bs['修蛇']); A('DAFENG', () => !!bs['大風']); A('GONG', () => !!bs['共工']);
+      A('SOLO', () => feats.some(f => (three.indexOf(f.id) >= 0 || f.id === '共工') && /獨力/.test(f.text))); A('NOJING', () => three.some(id => bs[id] && bs[id].jing === false) || feats.some(f => three.indexOf(f.id) >= 0 && /無經/.test(f.text)));
+      A('MASTER', () => !!(bs['共工'] && bs['共工'].diff === 'hard')); A('REDEEM', () => !!p.redeemed); A('FU', () => !!p.gold);
+      A('FISHLOG', () => ACH_FISH.every(f => p.fishLog && p.fishLog[f]));
+      A('WUHOU', () => typeof p.wuhou === 'string' && p.wuhou.length >= 72 && !/[^1]/.test(p.wuhou.slice(0, 72)));
+      A('XIU', () => new Set(Object.values(p.xiu || {}).flatMap(q => Object.keys(q || {}))).size >= 28);
+      A('TUNAN', () => !!(p.firsts && p.firsts.peng)); A('FUYAO', () => !!(p.kun && p.kun.rode)); A('PEARL', () => !!(p.jiao && (p.jiao.vigil || p.jiao.shown)));
+      return got;
+    }
+    achTick(dt) {
+      this.achT = (this.achT || 0) + dt; if (this.achT < ACH_SCAN) return; this.achT = 0;
+      const got = this.achScan(), first = !this.achScanned; this.achScanned = true; if (!got.length) return;
+      if (first && got.length > 2) { this.achPop(null, got); return; }   // 讀進來後頭一回看（舊存檔）：一次列名補記，不一個一個跳；之後同時拿到幾條照樣一條一條跳
+      for (const id of got) this.achQ.push(id); this.achNext();
+    }
+    achNext() { if (this.achShowing || !this.achQ.length) return; this.achPop(this.achQ.shift()); }
+    achPop(id, many) {   // 成就的通知：一個一個來，一個五息；補記的一次列出名字
+      const box = $('achpops'); if (!box) return;
+      const a = id && ACH.BY[id], el = document.createElement('div'); el.className = 'achpop';
+      if (a) el.innerHTML = '<span class="ach-seal">' + esc(a.ch) + '</span><span class="ach-text"><small>成就</small><b>' + esc(a.name) + '</b><span>' + esc(a.desc) + '</span></span>';
+      else el.innerHTML = '<span class="ach-seal">記</span><span class="ach-text"><small>補記成就 ' + many.length + ' 個</small><b>' + many.map(k => esc(ACH.BY[k].name)).join('、') + '</b><span>這一局早先做到的，記上了。見聞錄「成就」那一頁看得到全部。</span></span>';
+      box.appendChild(el); this.achShowing = true; try { SFX.learn(); } catch (e) { /* 靜音也行 */ }
+      setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.achShowing = false; this.achNext(); }, 500); }, a ? ACH_POP_MS : ACH_POP_MS + 2000);
+    }
     toast(title, body, ms) {
       if (this.test && body) body = String(body).replace(/Infinity/g, '∞');
       const el = document.createElement('div'); el.className = 'toast';
@@ -6322,6 +6377,13 @@
     window.addEventListener('keydown', (ev) => { if (game || ev.code !== 'Enter' || Xfer.isOpen()) return; ev.preventDefault(); if (live && !liveLost()) start(live.seed, true, true); else if (live) return; else if (saves[slot]) start(saves[slot].seed, true); else if (bads[slot]) pick(slot); else $('btn-new').click(); });   // v0.9.41：回車先接著「繼續遊戲」；沒有才照舊（選著的格有存檔就讀，空的就落筆；讀不出來的格不動它）   // 回車：選著的格有存檔就繼續，空的就落筆；讀不出來的格不動它（v0.9.35，原本當空格直接落筆）
     $('btn-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
     $('btn-say').addEventListener('click', () => { if (game) return; Say.open('btn-say'); });   // 吐槽（v0.9.19）
+    if (window.ACH) {   // 成就（v0.9.54）：起始頁也翻得到；開遊戲時把本機記著的報給 Steam（桌面版）
+      ACH.sync();
+      const box = $('achpanel'), shut = () => box.classList.add('hidden');
+      $('btn-ach').addEventListener('click', () => { if (game) return; $('ach-body').innerHTML = ACH.html(); box.classList.remove('hidden'); });
+      $('ach-close').addEventListener('click', shut); box.addEventListener('click', (e) => { if (e.target === box) shut(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.classList.contains('hidden')) { shut(); e.stopPropagation(); } }, true);
+    }
     $('btn-import').addEventListener('click', () => { if (game) return; disarm(); const n = slot; Xfer.openImport(n, !!saves[n] || !!bads[n], (s) => { saves[n] = s; bads[n] = null; renderSaves(); pick(n); $('new-hint').textContent = '讀進第' + SLOT_NAMES[n] + '格了，按那一格的「繼續」接著玩。'; }); });   // v0.9.3
     $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
     let rs = NaN; try { rs = parseInt(localStorage.getItem(RESUME_KEY), 10); localStorage.removeItem(RESUME_KEY); } catch (e) { /* ignore */ }

@@ -1,0 +1,122 @@
+// ach.js —— 成就（v0.9.54 使用者定：Steam 遊戲都要有）
+// 成就跟著「人」不跟著「局」：記在 localStorage 的 xieyi.ach（桌面版由 disk.js 寫成 xieyi.ach.sav，跟著 Steam Cloud），
+// 哪一格、哪一局拿到的都算；測試格（無敵）拿不到。桌面版另經 preload 的 window.XIEYI_STEAM 報給 Steam（試玩版不報，
+// 留在本機，完整版第一次開會一併補報）。清單的 id 就是 Steamworks 後台的 API 名稱，定了就別改。
+// 每一條：ch 印上的字、name／desc 繁中、en／enDesc 英文（Steamworks 的英文欄）、g 哪一組、hidden 隱藏（解鎖前只寫「？？？」）、demo 試玩範圍裡拿得到。
+(function () {
+  'use strict';
+  const KEY = 'xieyi.ach';
+  const GROUPS = [
+    ['first', '初入紙中'], ['life', '耕讀漁樵'], ['sea', '渡海'], ['beast', '斬妖'], ['four', '四象'], ['boss', '大魔王'], ['sky', '天地'], ['hidden', '隱藏'],
+  ];
+  const LIST = [
+    // 初入紙中：前十三夜都拿得到（試玩也是）
+    { id: 'DAWN', g: 'first', ch: '曉', name: '破曉', desc: '活過第一夜，看見第二日的天亮。', en: 'Daybreak', enDesc: 'Live through the first night and see the next dawn.', demo: 1 },
+    { id: 'CRAFT', g: 'first', ch: '作', name: '始作', desc: '在製作欄做出第一樣東西。', en: 'First Making', enDesc: 'Craft your first item.', demo: 1 },
+    { id: 'FIRE', g: 'first', ch: '火', name: '舉火', desc: '在灶裡（或鼎下）生起第一把火。', en: 'Kindling', enDesc: 'Light your first fire in a stove or under a cauldron.', demo: 1 },
+    { id: 'SHELTER', g: 'first', ch: '膝', name: '容膝', desc: '睡在磚、甓、門、窗圍起來的屋裡。「審容膝之易安。」', en: 'Room Enough', enDesc: 'Sleep in a room walled in with bricks, doors and windows.', demo: 1 },
+    { id: 'GHOST', g: 'first', ch: '燭', name: '燭幽', desc: '讓一隻魄在地上的燈火裡煙滅。', en: 'Light in the Dark', enDesc: 'Let a wraith burn away in a lamp or fire on the ground.', demo: 1 },
+    { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過第十三夜——魄頭一回出來的那一夜——看見天亮。', en: 'Waiting for Dawn', enDesc: 'Survive the thirteenth night, when the wraiths first come out.', demo: 1 },
+    { id: 'EAGLE', g: 'first', ch: '鷹', name: '臂鷹', desc: '馴服一隻鷹。', en: 'Hawk on the Arm', enDesc: 'Tame an eagle.', demo: 1 },
+    { id: 'REVIVE', g: 'first', ch: '魂', name: '魂兮歸來', desc: '頭一回死了又活過來。', en: 'Soul, Come Back', enDesc: 'Die for the first time and rise again.', demo: 1 },
+    // 耕讀漁樵
+    { id: 'ANGLE', g: 'life', ch: '綸', name: '垂綸', desc: '用釣竿釣上一條魚。', en: 'Casting the Line', enDesc: 'Catch a fish with a rod.', demo: 1 },
+    { id: 'HARVEST', g: 'life', ch: '穡', name: '稼穡', desc: '收成一畦自己種下的穀。', en: 'Sowing and Reaping', enDesc: 'Harvest grain you planted yourself.' },
+    { id: 'HARMONY', g: 'life', ch: '和', name: '調和', desc: '吃一頓調和的飯：五穀的菜，配一樣配菜。', en: 'In Harmony', enDesc: 'Eat a harmonised meal: a grain dish with a side dish.' },
+    { id: 'KILN', g: 'life', ch: '埴', name: '埏埴', desc: '在窯裡燒成第一件陶器。「埏埴以為器。」', en: 'Shaping Clay', enDesc: 'Fire your first pottery in a kiln.', demo: 1 },
+    { id: 'CAT', g: 'life', ch: '狸', name: '狸奴', desc: '一隻狸肯留下來，守你的田。', en: 'A Cat for the Fields', enDesc: 'A wildcat agrees to stay and guard your fields.' },
+    { id: 'HOME', g: 'life', ch: '居', name: '安居', desc: '睡在一間居裡：屋裡有床、有灶、有櫃或甕。', en: 'Settled', enDesc: 'Sleep in a proper home: a room with a bed, a stove and a chest or jar.', demo: 1 },
+    { id: 'PLAQUE', g: 'life', ch: '匾', name: '題匾', desc: '在自己屋子的門上掛一塊匾。', en: 'Naming the Hall', enDesc: 'Hang a plaque over the door of your house.', demo: 1 },
+    { id: 'READ', g: 'life', ch: '讀', name: '晴耕雨讀', desc: '雨雪天或冬夜，在屋裡燈下讀書。', en: 'Plough by Sun, Read by Rain', enDesc: 'Read by lamplight indoors on a day of rain or snow, or a winter night.', demo: 1 },
+    { id: 'PILL', g: 'life', ch: '丹', name: '丹成', desc: '在鼎裡煉成一顆丹。', en: 'The Elixir', enDesc: 'Refine an elixir in the cauldron.', demo: 1 },
+    // 渡海
+    { id: 'SHIP', g: 'sea', ch: '舟', name: '刳木為舟', desc: '造一艘船，放下水。', en: 'Hollowing Wood for a Boat', enDesc: 'Build a boat and put it in the water.' },
+    { id: 'ISLE', g: 'sea', ch: '桴', name: '乘桴', desc: '登上本島以外的陸地。「乘桴浮于海。」', en: 'Afloat on a Raft', enDesc: 'Set foot on land beyond your home island.' },
+    { id: 'TOTEM', g: 'sea', ch: '衣', name: '山海衣', desc: '穿上山海衣：膽氣十六重、五件衣甲穿齊、至少一件鎢鋼。', en: 'Raiment of Mountains and Seas', enDesc: 'Wear the Raiment: sixteenth level of courage, all five pieces, at least one of tungsten steel.' },
+    { id: 'GOD', g: 'sea', ch: '兵', name: '神兵', desc: '鑄成一件神兵。', en: 'Divine Weapon', enDesc: 'Forge a divine weapon.' },
+    { id: 'GATES', g: 'sea', ch: '津', name: '通衢', desc: '點亮十處傳送點。', en: 'Crossroads', enDesc: 'Light ten waypoints.' },
+    { id: 'ZONES', g: 'sea', ch: '荒', name: '八荒', desc: '到過紙上八處地界。', en: 'The Eight Wilds', enDesc: 'Reach all eight territories on the paper.' },
+    { id: 'REGIONS', g: 'sea', ch: '方', name: '五方', desc: '走過大漠、火山、川原、雪原、青野。', en: 'Five Quarters', enDesc: 'Walk through desert, volcano, river plain, snowfield and green wild.' },
+    // 斬妖：小魔王
+    { id: 'SHEN', g: 'beast', ch: '蜃', name: '破蜃樓', desc: '斃一頭蜃。', en: 'Mirage Breaker', enDesc: 'Slay a Shen, the mirage-breathing clam of the deep.' },
+    { id: 'TOOTH', g: 'beast', ch: '齒', name: '誅鑿齒', desc: '斃一隻鑿齒。「誅鑿齒於疇華之野。」', en: 'Chisel-Tooth Slain', enDesc: 'Slay a Zaochi.' },
+    { id: 'HARPY', g: 'beast', ch: '雕', name: '落蠱雕', desc: '斃一隻蠱雕。', en: 'Gudiao Downed', enDesc: 'Bring down a Gudiao.' },
+    { id: 'BIFANG', g: 'beast', ch: '畢', name: '止訛火', desc: '斃一隻畢方。', en: 'False Fire Quenched', enDesc: 'Slay a Bifang.' },
+    { id: 'CODEX', g: 'beast', ch: '誌', name: '博物', desc: '魔物誌十二張全部翻開。', en: 'Natural History', enDesc: 'Fill all twelve pages of the Bestiary.' },
+    // 四象
+    { id: 'AZURE', g: 'four', ch: '龍', name: '龍魂', desc: '帶著蜃珠，向東海青龍求教。', en: 'Dragon Soul', enDesc: 'Bring a mirage pearl to the Azure Dragon of the East Sea.' },
+    { id: 'TIGER', g: 'four', ch: '虎', name: '虎魄', desc: '帶著虎符，向白虎求教。', en: 'Tiger Spirit', enDesc: 'Bring a tiger tally to the White Tiger.' },
+    { id: 'PHOENIX', g: 'four', ch: '鳳', name: '鳳翎', desc: '帶著朱羽，向朱雀求教。', en: 'Phoenix Plume', enDesc: 'Bring a vermilion plume to the Vermilion Bird.' },
+    { id: 'XUAN', g: 'four', ch: '亭', name: '惜字', desc: '見到玄武，惜字亭立了起來。', en: 'Cherish the Written Word', enDesc: 'Meet the Black Tortoise; the Pavilion of Cherished Words rises.' },
+    { id: 'WISH', g: 'four', ch: '願', name: '許願', desc: '在惜字亭許一個願。', en: 'A Vow', enDesc: 'Make a vow at the pavilion.' },
+    // 大魔王
+    { id: 'JING', g: 'boss', ch: '經', name: '取經', desc: '從影子身上取到一卷經。', en: 'The Scroll', enDesc: 'Win a scroll from a shadow.' },
+    { id: 'FENGXI', g: 'boss', ch: '豨', name: '禽封豨', desc: '斃封豨。「禽封豨於桑林。」', en: 'The Great Boar Taken', enDesc: 'Defeat Fengxi in the mulberry forest.' },
+    { id: 'XIUSHE', g: 'boss', ch: '蛇', name: '斷修蛇', desc: '斃修蛇。「斷修蛇於洞庭。」', en: 'The Long Serpent Severed', enDesc: 'Defeat Xiushe at Dongting.' },
+    { id: 'DAFENG', g: 'boss', ch: '風', name: '繳大風', desc: '斃大風。「繳大風於青丘之澤。」', en: 'The Great Wind Bound', enDesc: 'Defeat Dafeng over the marsh of Qingqiu.' },
+    { id: 'SOLO', g: 'boss', ch: '獨', name: '獨力', desc: '不靠神獸護駕，斃一隻大魔王。', en: 'Alone', enDesc: 'Defeat a great demon without help from a guardian beast.' },
+    { id: 'NOJING', g: 'boss', ch: '闖', name: '無經', desc: '沒拿牠的經卷，斃一隻大魔王。', en: 'Without Scripture', enDesc: 'Defeat a great demon without its scroll.' },
+    { id: 'GONG', g: 'boss', ch: '極', name: '立四極', desc: '斃共工。「斷鼇足以立四極。」', en: 'Setting Up the Four Pillars', enDesc: 'Defeat Gonggong.' },
+    { id: 'MASTER', g: 'boss', ch: '擎', name: '擎天', desc: '在大師難度斃共工。', en: 'Holding Up the Sky', enDesc: 'Defeat Gonggong on Master difficulty.' },
+    { id: 'REDEEM', g: 'boss', ch: '還', name: '還願', desc: '斃了共工，回惜字亭還願。', en: 'Vow Fulfilled', enDesc: 'Return to the pavilion and fulfil your vow.' },
+    // 天地
+    { id: 'FISHLOG', g: 'sky', ch: '鰩', name: '山海魚譜', desc: '釣齊《山海經》的七種魚：何羅、鰼鰼、冉遺、鯥、赤鱬、文鰩、陵魚。', en: 'Classic of Fishes', enDesc: 'Catch all seven fishes of the Classic of Mountains and Seas.' },
+    { id: 'WUHOU', g: 'sky', ch: '候', name: '七十二候', desc: '物候冊的七十二候都記上。', en: 'Seventy-Two Pentads', enDesc: 'Fill all 72 pentads of the almanac.' },
+    { id: 'XIU', g: 'sky', ch: '宿', name: '二十八宿', desc: '抬頭觀星，記齊二十八宿。', en: 'Twenty-Eight Mansions', enDesc: 'Record all 28 lunar mansions by stargazing.' },
+    { id: 'TUNAN', g: 'sky', ch: '鯤', name: '圖南', desc: '看著北冥的鯤化而為鵬。', en: 'Bound for the South', enDesc: 'Watch the Kun of the Northern Darkness become the Peng.' },
+    { id: 'FUYAO', g: 'sky', ch: '鵬', name: '扶搖', desc: '乘鵬從北冥飛到南冥。', en: 'On the Whirlwind', enDesc: 'Ride the Peng from the Northern to the Southern Darkness.' },
+    { id: 'PEARL', g: 'sky', ch: '珠', name: '泣珠', desc: '得到鮫人的淚珠。', en: 'Pearl Tears', enDesc: 'Receive a pearl wept by the jiaoren.' },
+    // 隱藏：解鎖前只寫「？？？」
+    { id: 'FU', g: 'hidden', ch: '服', name: '服了？服了！', desc: '從頭到尾大師、誰也不靠，斃了共工。', en: 'Convinced? Convinced!', enDesc: 'From first day to last on Master, relying on no one, defeat Gonggong.', hidden: 1 },
+    { id: 'LOCUST', g: 'hidden', ch: '蝗', name: '飛蝗', desc: '雀打得太兇，招來一場蝗。', en: 'Locust Plague', enDesc: 'Shoot so many sparrows that locusts descend on your fields.', hidden: 1 },
+    { id: 'BOLT', g: 'hidden', ch: '雷', name: '雷擊不死', desc: '挨了一記落雷，還站著。', en: 'Thunderstruck', enDesc: 'Get struck by lightning and live.', hidden: 1 },
+  ];
+  const BY = {}; for (const a of LIST) BY[a.id] = a;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let mem = null;   // 讀進來的紀錄；localStorage 壞了或不給用時就只記在這裡
+  const read = () => {
+    if (mem) return mem;
+    let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
+    if (!o || typeof o !== 'object' || !o.got || typeof o.got !== 'object') o = { v: 1, got: {} };
+    for (const k of Object.keys(o.got)) if (!BY[k] || !o.got[k] || typeof o.got[k] !== 'object') delete o.got[k];   // 不認得的、壞掉的丟掉
+    return (mem = o);
+  };
+  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); return true; } catch (e) { return false; } };
+  const demo = () => { const S = window.XIEYI_SERVER || {}; return !!S.demo || /[?&]demo=1\b/.test(location.search || ''); };
+  const steam = () => { const s = window.XIEYI_STEAM; return s && typeof s.unlock === 'function' && !demo() ? s : null; };   // 試玩版不報 Steam（試玩是另一個 App）
+  const A = {
+    KEY, LIST, GROUPS, BY,
+    has(id) { return !!read().got[id]; },
+    count() { return Object.keys(read().got).length; },
+    got(id) { return read().got[id] || null; },
+    // 解鎖：新拿到的回 true（叫的人去跳通知）；info 記第幾日、難度、版號
+    unlock(id, info) {
+      if (!BY[id]) return false;
+      const o = read(); if (o.got[id]) return false;
+      o.got[id] = Object.assign({ t: Date.now() }, info || {}); write();
+      const s = steam(); if (s) try { s.unlock(id); } catch (e) { /* Steam 沒開也不礙事 */ }
+      return true;
+    },
+    // 開遊戲時把本機記著的都報一次給 Steam（離線、網頁版、試玩裡拿到的，在完整版補上）
+    sync() { const s = steam(); if (!s) return 0; const ids = Object.keys(read().got); try { if (typeof s.sync === 'function') s.sync(ids); else ids.forEach(id => s.unlock(id)); } catch (e) { return 0; } return ids.length; },
+    reload() { mem = null; return read(); },
+    // 清單的 HTML：見聞錄的「成就」與起始頁的成就面板共用
+    html() {
+      const o = read(), n = Object.keys(o.got).length, isDemo = demo();
+      let h = '<p class="ach-sum">已得 <b>' + n + '</b>／' + LIST.length + '<span class="dim small">　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : '') + '</span></p>';
+      for (const [g, label] of GROUPS) {
+        const rows = LIST.filter(a => a.g === g); if (!rows.length) continue;
+        const k = rows.filter(a => o.got[a.id]).length;
+        h += '<h3 class="ach-h">' + label + '　<span class="dim small">' + k + '／' + rows.length + '</span></h3><ul class="ach-list">';
+        for (const a of rows) {
+          const r = o.got[a.id], veil = a.hidden && !r;
+          const when = r ? (r.day ? '第 ' + r.day + ' 日' : '') + (r.diff ? '　' + esc(r.diffName || '') : '') : (isDemo && !a.demo ? '完整版' : '');
+          h += '<li class="ach' + (r ? ' got' : '') + (veil ? ' veil' : '') + '" data-ach="' + a.id + '"><span class="ach-seal">' + (veil ? '？' : esc(a.ch)) + '</span><span class="ach-text"><b>' + (veil ? '？？？' : esc(a.name)) + '</b><span>' + (veil ? '隱藏成就，拿到才知道是什麼。' : esc(a.desc)) + '</span></span><span class="ach-when dim small">' + when + '</span></li>';
+        }
+        h += '</ul>';
+      }
+      return h;
+    },
+  };
+  window.ACH = A;
+})();

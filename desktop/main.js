@@ -45,6 +45,29 @@ ipcMain.on('disk:backup', (e, k, v) => {
 });
 ipcMain.on('disk:dir', (e) => { e.returnValue = SAVE_DIR(); });
 
+// v0.9.54 成就報給 Steam（使用者定）：用 steamworks.js（npm 套件，帶 Steam 可轉發的 steam_api 函式庫，不是 Steamworks SDK 本身）。
+// 現在還沒拿到 App ID、套件也還沒裝（docs/STEAM-RELEASE.md 5.3 寫怎麼接）：require 不到、找不到 App ID、或 Steam 沒開著，
+// 就什麼都不做——遊戲照玩，成就照記在本機（xieyi.ach，跟著 Steam Cloud），下次開著 Steam 進遊戲時一併補報（src/ach.js 的 ACH.sync()）。
+// App ID 照這個順序找：XIEYI_STEAM_APPID、Steam 啟動時帶的 SteamAppId、執行檔旁邊的 steam_appid.txt（開發時用；上架的包裡不放）。
+let steam = null, steamWhy = 'off';
+function steamAppId() {
+  const env = process.env.XIEYI_STEAM_APPID || process.env.SteamAppId || '';
+  if (/^\d+$/.test(env)) return +env;
+  try { const t = fs.readFileSync(path.join(path.dirname(process.execPath), 'steam_appid.txt'), 'utf8').trim(); if (/^\d+$/.test(t)) return +t; } catch (e) { /* 沒有就算了 */ }
+  return 0;
+}
+(function steamInit() {
+  let sw = null; try { sw = require('steamworks.js'); } catch (e) { steamWhy = 'no-module'; return; }
+  const id = steamAppId(); if (!id) { steamWhy = 'no-appid'; return; }
+  try { steam = sw.init(id); steamWhy = 'on'; } catch (e) { steam = null; steamWhy = 'no-steam'; return; }
+  try { if (typeof sw.electronEnableSteamOverlay === 'function') sw.electronEnableSteamOverlay(); } catch (e) { /* 沒有覆蓋層也照玩 */ }
+})();
+const achOk = (id) => typeof id === 'string' && /^[A-Z0-9_]{1,40}$/.test(id);
+const achSet = (id) => { if (!steam || !achOk(id)) return false; try { return steam.achievement.isActivated(id) || steam.achievement.activate(id); } catch (e) { return false; } };
+ipcMain.on('steam:ach', (e, id) => { achSet(id); });
+ipcMain.on('steam:sync', (e, ids) => { if (Array.isArray(ids)) for (const id of ids.slice(0, 200)) achSet(id); });
+ipcMain.on('steam:state', (e) => { e.returnValue = steamWhy; });
+
 // 同時只開一個：兩個視窗共用一份 localStorage 會互相蓋存檔
 if (!app.requestSingleInstanceLock()) app.quit();
 
