@@ -83,7 +83,7 @@
     '床': { s: 7, walk: 0, kind: 'object', ink: INK.brown, yield: { '床': 1 }, time: 1.0, place: true, flavor: '六團棉、兩塊木。夜裡面向它按 R，一覺到天明。' },
     '台': { s: 5, walk: 1.0, kind: 'object', stair: true, ink: INK.brown, yield: { '台': 1 }, time: 1.5, place: true, flavor: '磚石砌的射手台。人與獸都要從「階」走上去，獸在階、台上腳步慢半倍；站在台上彈弓的石子越得過磚，從台下撲上來的獸撞在台邊，掉一成命、慢五息。' },
     '階': { s: 12, walk: 1.0, kind: 'object', stair: true, ink: INK.brown, yield: { '階': 1 }, time: 1.0, place: true, flavor: '上台的階梯。人獸都走得上去，獸在上頭腳步慢半倍。' },
-    '門': { s: 8, walk: 1.0, kind: 'object', gate: true, ink: INK.brown, opaque: true, yield: { '門': 1 }, time: 1.0, place: true, flavor: '人能過，獸不能；跟磚一樣擋光。面向它按 E 可問路。' },
+    '門': { s: 8, walk: 1.0, kind: 'object', gate: true, ink: INK.brown, yield: { '門': 1 }, time: 1.0, place: true, flavor: '人能過，獸不能；跟窗一樣透光（v0.9.53）：屋裡的燈從門照得出去，獸也看得進來。面向它按 E 可問路。' },
     '燈': { s: 16, walk: 0, kind: 'object', light: 6, ink: INK.gold, yield: { '燈': 1 }, time: 1.0, place: true, flavor: '石與火把成燈，長明不滅，只怕屋外的雨。魄三格內即煙滅；人跨得過，獸過不去。' },
     '漁': { s: 14, walk: 0, kind: 'object', ink: INK.water, yield: { '漁': 1 }, time: 1.0, place: true, onWater: true, flavor: '魚梁。放在水上，隔一陣子就有魚。' },
     '網': { s: 14, walk: 0, kind: 'object', ink: INK.water, place: true, onWater: true, net: 1, flavor: '下在水上的小網（v0.5.1 前的舊法）：九十息一條魚、存三條。面向按 E 取魚，空網再按 E 收回，收回就是撒網。' },
