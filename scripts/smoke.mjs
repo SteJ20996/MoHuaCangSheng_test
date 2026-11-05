@@ -3016,6 +3016,25 @@ const result = await page.evaluate(async () => {
     const again = R.lightShape(w, lx + 0.5, ly + 0.5, 6); w.set(lx + 5, ly + 5, '石'); const fresh = R.lightShape(w, lx + 0.5, ly + 0.5, 6);
     ok('…cached until the ground changes', again === sh && fresh !== sh);
     for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy)); }
+  // ============ v0.9.52：擋光的字墊實底；窗被照到就整格亮（不再被旁邊的磚角投出一塊黑） ============
+  { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, '草');
+    for (let dx = -3; dx <= 3; dx++) w.set(lx + dx, ly - 2, dx === 2 ? '窗' : '磚');
+    const sh = R.lightShape(w, lx + 0.5, ly + 0.5, 6), rects = []; for (let i = 0; sh && i < sh.rects.length; i += 2) rects.push(sh.rects[i] + ',' + sh.rects[i + 1]);
+    const inside = (x, y) => { const pl = sh.poly; let c = false; for (let i = 0, j = pl.length - 2; i < pl.length; j = i, i += 2) { const xi = pl[i], yi = pl[i + 1], xj = pl[j], yj = pl[j + 1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+    const notch = !inside(lx + 2.1, ly - 1.1);   // 窗格的左上角：從燈芯看過去被左邊那塊磚的角遮住
+    ok('v0.9.52: a window the lamp can see is lit as a whole tile (the ray polygon alone left a dark notch where the brick corner shades it)', rects.includes((lx + 2) + ',' + (ly - 2)) && notch && rects.includes((lx + 1) + ',' + (ly - 2)), [rects.length, notch]);
+    for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, w.base(lx + dx, ly + dy));
+    const t0 = w.time, D = XIEYI.DAY; w.time = Math.floor(w.time / D) * D + D * 0.5; g.sunC = null;
+    const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['門', [217, 192, 143]], ['墟', [210, 207, 201]]], keep = [];
+    for (let i = 0; i < cells.length; i++) { const x = p.x - 3 + i * 2, y = p.y - 3; keep.push([x, y, w.get(x, y)]); w.set(x, y, cells[i][0]); }
+    w.set(p.x - 3, p.y - 1, '草'); keep.push([p.x - 3, p.y - 1, '草']);
+    R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
+    const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
+    const at = (x, y) => { const d = cx2.getImageData(Math.round((ox + x * T + T * 0.12) * dpr), Math.round((oy + y * T + T * 0.12) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
+    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1);
+    const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 18);
+    ok('v0.9.52: 磚 甓 門 墟 — the four tiles that block light — sit on a solid base (light brown, blue-grey, wood, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);
+    for (const [x, y, ch] of keep) w.set(x, y, ch); w.time = t0; g.sunC = null; }
   // ============ v0.6.8：玩家看得到的數一律整數，零頭攢著補（每下 53.13 → −53 −53 −53 −53 −54 …） ============
   { const pd = g.ents.add('豹', p.x + 30, p.y + 30, { moveT: 99, calm: 99 }); pd.hp = 1000; const seq = [];
     for (let i = 0; i < 8; i++) { pd.hp -= 53.13; seq.push(g.shown('dmg', 53.13, pd)); }
