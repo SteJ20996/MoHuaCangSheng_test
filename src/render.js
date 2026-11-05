@@ -20,9 +20,9 @@
 
   // 光照（v0.6.4；v0.6.9 改成射線）：每道光從燈芯往外射線，碰到磚、門、墟的邊就停，圍出一個多邊形——影子的邊沿著牆角斜斜射出去，不是一格一格的方塊。
   // 夜色與暖光畫在一張每格 LM_PX 點的小畫布上（多邊形裁切＋放射漸層），再平滑放大蓋上去；多邊形按地上的字的版本（world.ver）與燈芯位置快取。各種光的顏色：
-  // 擋光的字（DB 的 opaque：磚、甓、門、墟）墊一層實底，看得出是一塊擋光的東西、不是紙上寫了字（v0.9.52 使用者定）：[底色, 縫線, 字色, 撞剩一半的底色]
-  // 門要跟磚分得開（使用者定）：朱漆門、字寫米色；撞剩一半漆剝了（淡底），字照舊變紅
-  const BLOCK_FILL = { '磚': ['#dcc2a2', 'rgba(110,66,44,0.30)'], '甓': ['#c8cfd4', 'rgba(60,72,82,0.30)'], '門': ['#a8452f', 'rgba(60,18,10,0.50)', '#f4e7cc', '#dcb2a2'], '墟': ['#d2cfc9', 'rgba(90,86,82,0.26)'] };
+  // 擋光的字（DB 的 opaque：磚、甓、墟）墊一層實底，看得出是一塊擋光的東西、不是紙上寫了字（v0.9.52 使用者定）：[底色, 縫線]
+  // 門 v0.9.53 起跟窗一樣：不墊底、不擋光（使用者定）
+  const BLOCK_FILL = { '磚': ['#dcc2a2', 'rgba(110,66,44,0.30)'], '甓': ['#c8cfd4', 'rgba(60,72,82,0.30)'], '墟': ['#d2cfc9', 'rgba(90,86,82,0.26)'] };
   const LM_PX = 10, LAMP = [255, 192, 96], BEACON = [255, 214, 130], FIRE = [255, 138, 58], STOVE = [255, 158, 70], TORCH = [255, 172, 82], DRAGON = [236, 214, 160], AZURE = [150, 230, 205];
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -88,7 +88,7 @@
       if (any) {
         const W = 2 * R + 1, R2 = (R + 0.5) * (R + 0.5); vis = new Uint8Array(W * W);
         for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dy * dy <= R2 && world.clear(lx, ly, lx + dx, ly + dy)) vis[(dy + R) * W + dx + R] = 1;
-        // 擋光的字（磚、門、墟）：旁邊（八鄰）有一格看得見、不擋光的亮處，它朝光的那一面就亮（v0.6.8）
+        // 擋光的字（磚、甓、墟；門 v0.9.53 起不擋光）：旁邊（八鄰）有一格看得見、不擋光的亮處，它朝光的那一面就亮（v0.6.8）
         const lit = []; const op = (dx, dy) => { const d = DB[world.get(lx + dx, ly + dy)]; return !!(d && d.opaque); };
         for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
           const i = (dy + R) * W + dx + R; if (vis[i] || dx * dx + dy * dy > R2 || !op(dx, dy)) continue;
@@ -135,8 +135,8 @@
           if (!isFinite(best)) best = B; poly[i * 2] = cx + dx * best; poly[i * 2 + 1] = cy + dy * best;
         }
         const vis = this.sight(world, lx, ly, R), W = 2 * R + 1, rects = [];   // 被照到的擋光格子：整格亮
-        // 窗也整格亮（v0.9.52）：窗不擋光，原本只照射線掃到的那一角，旁邊的磚角在窗格上投出一塊黑，看起來磚反倒比窗透光
-        if (vis) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (vis[(j + R) * W + i + R] && (op(lx + i, ly + j) || world.get(lx + i, ly + j) === '窗')) rects.push(lx + i, ly + j);
+        // 窗、門也整格亮（v0.9.52 窗、v0.9.53 門）：不擋光，原本只照射線掃到的那一角，旁邊的磚角在格子上投出一塊黑，看起來磚反倒比窗透光
+        if (vis) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const c = world.get(lx + i, ly + j); if (vis[(j + R) * W + i + R] && (op(lx + i, ly + j) || c === '窗' || c === '門')) rects.push(lx + i, ly + j); }
         shape = { poly, rects };
       }
       if (this.shapeCache.size > 400) this.shapeCache.clear();
@@ -496,13 +496,9 @@
         if (burning) alpha = 1;
         if (ch === '田') alpha = Math.min(1, alpha * (0.55 + 0.13 * world.fertOf(x, y)));   // 地力越厚墨越深（v0.9.18）
         if (act && act.type === 'gather' && act.x === x && act.y === y) { const pr = act.t / act.dur; alpha *= 1 - pr * 0.85; scale *= 1 - pr * 0.35; rot += pr * 0.5; }
-        const hurtW = (ch === '窗' || ch === '門') && world.wallHurt(x, y);
-        let color = burning && d.kind !== 'fire' ? G.INK.red : (ch === '灶' && !lit ? G.INK.ash : hurtW ? G.INK.red : d.ink);   // 窗門撞剩一半：字變紅
+        const color = burning && d.kind !== 'fire' ? G.INK.red : (ch === '灶' && !lit ? G.INK.ash : (ch === '窗' || ch === '門') && world.wallHurt(x, y) ? G.INK.red : d.ink);   // 窗門撞剩一半：字變紅
         const bf = d.opaque && BLOCK_FILL[ch];
-        if (bf) {   // 擋光的字墊實底、描一圈縫（v0.9.52）；門是朱漆、字寫米色，撞剩一半漆剝了
-          const bx = ox + x * T, by = oy + y * T; ctx.fillStyle = hurtW && bf[3] ? bf[3] : bf[0]; ctx.fillRect(bx, by, T, T); ctx.strokeStyle = bf[1]; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, T - 1, T - 1);
-          if (bf[2] && !hurtW && !burning) color = bf[2];
-        }
+        if (bf) { const bx = ox + x * T, by = oy + y * T; ctx.fillStyle = bf[0]; ctx.fillRect(bx, by, T, T); ctx.strokeStyle = bf[1]; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, by + 0.5, T - 1, T - 1); }   // 擋光的字墊實底、描一圈縫（v0.9.52）
         const ck = d.crop && d.crop <= 2 ? world.cropKind(x, y) : null, strokes = ck && G.STROKES[ck];
         if (strokes && L(ck) === ck) {   // 作物字一筆一筆長（v0.9.21）：苗、秀寫那種穀的字，照長了幾成寫到第幾筆；角上小字寫苗或秀（簡體的麥字形不同，照舊畫）
           const N = strokes.length, nS = Math.max(1, Math.min(N - 1, Math.ceil(world.cropFrac(x, y) * (N - 1))));

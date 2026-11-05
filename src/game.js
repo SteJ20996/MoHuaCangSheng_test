@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.52';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.53';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -3414,7 +3414,7 @@
     }
     geLine(n, ux, uy) {   // 戈從人這格往 (ux, uy) 刺到第 n 格：中間有磚石山灶擋著（lineClear）或隔著門、墟這種擋眼的就到不了（v0.9.29 自查：原本刺得穿門）
       const p = this.player, x = p.x + ux * n, y = p.y + uy * n; if (n > 1 && !this.lineClear(p.x, p.y, x, y)) return false;
-      for (let k = 1; k < n; k++) { const d = DB[this.world.get(p.x + ux * k, p.y + uy * k)]; if (d && d.opaque) return false; }
+      for (let k = 1; k < n; k++) { const c = this.world.get(p.x + ux * k, p.y + uy * k), d = DB[c]; if (d && (d.opaque || c === '門')) return false; }   // 門 v0.9.53 起不擋光，戈照舊刺不穿
       return true;
     }
     geAim(o, click) {   // 戈搆得的對象（v0.9.29 自查）：按 E 只搆打架的對象（同順勢砍到的 sideOk），免得前面兩三格有鹿牛龜狸時按 E 收成、撿荷包、讀碑反而變成刺牠；點的多一樣鹿（獵物）

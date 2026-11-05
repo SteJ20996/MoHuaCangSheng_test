@@ -521,7 +521,7 @@
     }
     extinguish(x, y) { this.burn.delete(U.key(x, y)); }
 
-    // 兩格之間看不看得見（v0.6）：中間的格子（不算兩端）有擋光的字——磚、門、墟——就看不見；窗不擋
+    // 兩格之間看不看得見（v0.6）：中間的格子（不算兩端）有擋光的字——磚、甓、墟——就看不見；窗不擋，門 v0.9.53 起也不擋
     clear(x0, y0, x1, y1) {
       if (!isFinite(x0 + y0 + x1 + y1)) return false;   // v0.9.35 自查：座標壞了（NaN、小數、null）原本走不到終點、無窮迴圈卡死整頁
       x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
