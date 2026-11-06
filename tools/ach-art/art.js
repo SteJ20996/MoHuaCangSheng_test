@@ -457,20 +457,29 @@
     wx.globalCompositeOperation = 'destination-in'; wx.drawImage(m, 0, 0); return c;
   };
   const bevel = (x, m, lite, dark, d = 1.5) => { const a = mk(); a.getContext('2d').drawImage(m, d, d); x.drawImage(fillMask(minus(m, a), lite), 0, 0); const z = mk(); z.getContext('2d').drawImage(m, -d, -d); x.drawImage(fillMask(minus(m, z), dark), 0, 0); };
+  const bold = (m, R) => { const c = mk(), cx = c.getContext('2d'); for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; for (const k of [0.5, 1]) cx.drawImage(m, Math.cos(a) * R * k, Math.sin(a) * R * k); } cx.drawImage(m, 0, 0); return c; };   // 字加粗：往四周描一圈
   const shift = (m, dx, dy) => { const c = mk(); c.getContext('2d').drawImage(m, dx, dy); return c; };
   const rows = (m, y0, y1) => { const c = mk(), cx = c.getContext('2d'); cx.drawImage(m, 0, 0); cx.globalCompositeOperation = 'destination-in'; cx.fillRect(0, y0, S, y1 - y0); return c; };
-  // 刳木為舟：舟本來就是一條船——整個字是刳成的木船，浮在湖面上輕輕起伏：船底貼著水，水裡一道晃動的倒影，船邊盪開漣漪
+  // 刳木為舟：舟本來就是一條船——整個字是刳成的木船，揚著一面朱紅的帆（同起始頁標誌浪裡那一葉孤帆），帆鼓著風，船尾拖一道白浪
   ART.SHIP = (x, g, t, seed) => {
-    const r = rngOf('舟' + seed), b = g.bb, bob = Math.sin(t * 1.6) * 1.4, wl = b.y1 - 3;
-    field(x, () => { water(x, wl + 2, seed, t, '90,140,160'); });
+    const r = rngOf('舟' + seed), b = g.bb, bob = Math.sin(t * 1.6) * 1.4, sway = Math.sin(t * 1.6 + 0.6) * 0.03;
+    // 風：幾道淡淡的弧線從左吹來
+    field(x, () => { x.lineCap = 'round'; [[40, 0.28], [62, 0.18], [190, 0.2], [212, 0.14]].forEach(([yy, a], i) => { const o = ((t * 30 + i * 40) % 60) - 30; x.strokeStyle = `rgba(90,110,130,${a})`; x.lineWidth = 1.6; x.beginPath(); x.moveTo(IN + 6 + o, yy); x.bezierCurveTo(70 + o, yy - 8, 120 + o, yy + 6, 150 + o, yy - 2); x.stroke(); }); });
+    // 帆：桅從舟頂那一點往上立，帆在右上鼓起來
+    const mx = b.x0 + b.w * 0.52, my = b.y0 + 10 + bob, top = IN + 6, Hs = my - top;   // 桅從舟頂立起，帆往右鼓
+    x.save(); x.translate(mx, my); x.rotate(sway);
+    x.strokeStyle = '#5a3e2b'; x.lineWidth = 3.4; x.lineCap = 'round'; x.beginPath(); x.moveTo(0, 6); x.lineTo(0, -Hs); x.stroke();
+    x.lineWidth = 2.4; x.beginPath(); x.moveTo(-4, -Hs + 6); x.lineTo(70, -Hs + 14); x.stroke();   // 帆桁
+    const fl = Math.sin(t * 3) * 3, sail = new Path2D(); sail.moveTo(3, -Hs + 8); sail.lineTo(68, -Hs + 15); sail.quadraticCurveTo(84 + fl, -Hs * 0.5, 64 + fl * 0.6, -6); sail.lineTo(3, -4); sail.quadraticCurveTo(16 + fl * 0.4, -Hs * 0.5, 3, -Hs + 8); sail.closePath();
+    x.save(); x.shadowColor = 'rgba(80,20,10,.35)'; x.shadowBlur = 4; x.shadowOffsetY = 2; const sg = x.createLinearGradient(0, 0, 66, 0); sg.addColorStop(0, '#8e2a1c'); sg.addColorStop(0.5, '#c0392b'); sg.addColorStop(1, '#a8301f'); x.fillStyle = sg; x.fill(sail); x.restore();
+    x.save(); x.clip(sail); x.strokeStyle = 'rgba(60,15,8,.4)'; x.lineWidth = 1.2; for (let k = 1; k < 6; k++) { const yy = -Hs + 8 + k * (Hs - 12) / 6; x.beginPath(); x.moveTo(2, yy); x.quadraticCurveTo(44 + fl, yy + 4, 90, yy + 2); x.stroke(); } x.restore();
+    x.restore();
+    // 船：木
     const hull = shift(g.c, 0, bob), hb = { x0: b.x0, x1: b.x1, y0: b.y0 + bob, y1: b.y1 + bob, w: b.w, h: b.h };
-    const wood = woodTex(hull, hb, seed, '#9a6436', '#6a3f20');
-    // 倒影：船上下顛倒、一條一條橫著晃、越往下越淡
-    field(x, () => { x.save(); x.beginPath(); x.rect(0, wl + 2, S, S - wl); x.clip(); for (let y = Math.floor(wl + 2); y < S - IN; y += 2) { const k = (y - wl) / (S - IN - wl), off = Math.sin(y * 0.4 + t * 2.4) * (1 + k * 2.5); x.globalAlpha = 0.38 * (1 - k); x.drawImage(wood, 0, 2 * wl - y + 2, S, 2, off, y, S, 2); } x.restore(); });
-    x.save(); x.shadowColor = 'rgba(50,30,15,.35)'; x.shadowBlur = 3; x.drawImage(wood, 0, 0); x.restore();
+    x.save(); x.shadowColor = 'rgba(50,30,15,.4)'; x.shadowBlur = 3; x.shadowOffsetY = 2; x.drawImage(woodTex(hull, hb, seed, '#9a6436', '#6a3f20'), 0, 0); x.restore();
     bevel(x, hull, 'rgba(255,226,180,.55)', 'rgba(60,34,14,.5)');
-    let l = S, rr = 0; for (let xx = 0; xx < S; xx++) for (let yy = Math.floor(wl - 6); yy < wl; yy++) if (on(g, xx, yy)) { l = Math.min(l, xx); rr = Math.max(rr, xx); }
-    for (let k = 0; k < 3; k++) { const e = ((t * 0.5 + k / 3) % 1); x.strokeStyle = `rgba(50,90,110,${0.55 * (1 - e)})`; x.lineWidth = 1.1; x.beginPath(); x.ellipse((l + rr) / 2, wl + 3, (rr - l) / 2 + 6 + e * 30, 3 + e * 4, 0, 0, Math.PI); x.stroke(); }
+    // 船尾的白浪：幾道往後拖的白線
+    x.lineCap = 'round'; for (let k = 0; k < 4; k++) { const e = ((t * 0.7 + k / 4) % 1), yy = hb.y1 + 2 + k * 2; x.strokeStyle = `rgba(110,150,170,${0.5 * (1 - e)})`; x.lineWidth = 1.4; x.beginPath(); x.moveTo(hb.x0 + 10 - e * 30, yy + e * 3); x.quadraticCurveTo(S / 2, yy + 4, hb.x1 - 6 + e * 10, yy); x.stroke(); }
   };
   // 乘桴：海上一片竹筏——整個字是竹子紮的（青黃竹色、竹節、細紋、麻繩），遠處海天線上一座島，兩隻海鷗
   ART.ISLE = (x, g, t, seed) => {
@@ -494,8 +503,8 @@
     const fy = rb.y1 - 6; x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(rb.x0 - 6, fy + 4); x.quadraticCurveTo(S / 2, fy + 9, rb.x1 + 6, fy + 4); x.stroke();
   };
   // 山海衣：整個字是一件繡袍——深藍的緞，袍腳是海水江崖（立水斜紋、平水浪、海上的山），上頭金線祥雲，滾一道金邊
-  ART.TOTEM = (x, g, t, seed) => {
-    const r = rngOf('衣' + seed), b = g.bb, c = mk(), cx = c.getContext('2d');
+  ART.TOTEM = (x, g0, t, seed) => {
+    const r = rngOf('衣' + seed), M = bold(g0.c, 5.5), g = { ...g0, c: M }, b = { x0: g0.bb.x0 - 5, y0: g0.bb.y0 - 5, x1: g0.bb.x1 + 5, y1: g0.bb.y1 + 5, w: g0.bb.w + 10, h: g0.bb.h + 10 }, c = mk(), cx = c.getContext('2d');
     cx.fillStyle = '#1f2c58'; cx.fillRect(0, 0, S, S);
     const lw = b.y0 + b.h * 0.74, pw = b.y0 + b.h * 0.6;   // 立水、平水的界
     const cols = ['#2f6db0', '#efe7d2', '#3a9a8a', '#d6a640', '#b8423a', '#efe7d2'];
@@ -510,19 +519,18 @@
     const inner = mk(), ix = inner.getContext('2d'); ix.drawImage(g.c, 0, 0); ix.globalCompositeOperation = 'destination-in'; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; ix.drawImage(g.c, Math.cos(a) * 2, Math.sin(a) * 2); }
     const gold = x.createLinearGradient(b.x0, b.y0, b.x1, b.y1); gold.addColorStop(0, '#f2d27a'); gold.addColorStop(0.5, '#c8962e'); gold.addColorStop(1, '#e8c060'); x.drawImage(fillMask(minus(g.c, inner), gold), 0, 0);
   };
-  // 神兵：整個字是剛鍛成的鋼——冷冷的鋼色、錘痕、刃口的亮線；底下兩點還燒得通紅，砧上濺起火星
+  // 神兵：整個字是剛出爐、還燒得通紅的鍛件——上頭暗紅、越往下越亮越燙（底下兩點近白熱），錘痕一點點、表皮剝落的鐵鱗；砧上濺起火星，右上一點神光
   ART.GOD = (x, g, t, seed) => {
-    const r = rngOf('兵' + seed), b = g.bb, { rad: legs, rest } = split(g, 0, 0.7, 1, 1);
-    field(x, () => { glow(x, S / 2, b.y1 + 6, 100, '255,140,60', 0.35);
+    const r = rngOf('兵' + seed), b = g.bb, pulse = 1 + Math.sin(t * 2.4) * 0.04;
+    field(x, () => { glow(x, S / 2, b.y1 - b.h * 0.2, 130 * pulse, '255,110,40', 0.32); glow(x, S / 2, b.y1 + 4, 70, '255,170,70', 0.35);
       for (let i = 0; i < 40; i++) { const a = -Math.PI / 2 + (r() - 0.5) * 2.4, life = (r() + t * 0.8) % 1, d = 10 + life * (50 + r() * 60), px = S / 2 + (r() - 0.5) * 30 + Math.cos(a) * d, py = b.y1 + 4 + Math.sin(a) * d + life * life * 30; if (py < IN + 2 || py > S - IN) continue; const a2 = 1 - life; x.strokeStyle = `rgba(255,${170 + r() * 60},80,${0.95 * a2})`; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath(); x.moveTo(px, py); x.lineTo(px - Math.cos(a) * 8, py - Math.sin(a) * 8); x.stroke(); glow(x, px, py, 4, '255,200,100', 0.6 * a2); } });
-    const steel = mk(), sx = steel.getContext('2d'), sg = sx.createLinearGradient(b.x0, b.y0, b.x1, b.y1); sg.addColorStop(0, '#b9c2cc'); sg.addColorStop(0.42, '#5e6874'); sg.addColorStop(0.52, '#e4eaf0'); sg.addColorStop(0.6, '#5f6975'); sg.addColorStop(1, '#3a424c'); sx.fillStyle = sg; sx.fillRect(0, 0, S, S);
-    for (let i = 0; i < 90; i++) { const px = b.x0 + r() * b.w, py = b.y0 + r() * b.h, rr = 2 + r() * 4; const hg = sx.createRadialGradient(px - rr * 0.3, py - rr * 0.3, 0, px, py, rr); hg.addColorStop(0, 'rgba(255,255,255,.25)'); hg.addColorStop(1, 'rgba(30,36,44,.18)'); sx.fillStyle = hg; sx.beginPath(); sx.arc(px, py, rr, 0, 7); sx.fill(); }
-    sx.globalCompositeOperation = 'destination-in'; sx.drawImage(g.c, 0, 0);
-    x.save(); x.shadowColor = 'rgba(20,24,30,.5)'; x.shadowBlur = 3; x.shadowOffsetY = 1.5; x.drawImage(steel, 0, 0); x.restore();
-    bevel(x, g.c, 'rgba(255,255,255,.75)', 'rgba(20,24,30,.55)', 1.3);
-    halo(x, legs, 'rgba(255,120,40,.85)', 10, 1);
-    const hot = x.createLinearGradient(0, b.y1, 0, b.y1 - b.h * 0.3); hot.addColorStop(0, '#fff0b0'); hot.addColorStop(0.35, '#ff9a3a'); hot.addColorStop(0.75, '#c8412a'); hot.addColorStop(1, 'rgba(120,40,30,.0)');
-    x.drawImage(fillMask(legs, hot), 0, 0);
+    halo(x, g.c, `rgba(255,90,30,${0.75 * pulse})`, 14, 2);
+    const hot = mk(), hx = hot.getContext('2d'), hg = hx.createLinearGradient(0, b.y0, 0, b.y1); hg.addColorStop(0, '#7a1e12'); hg.addColorStop(0.35, '#b8301a'); hg.addColorStop(0.7, '#ef6a22'); hg.addColorStop(0.9, '#ffb446'); hg.addColorStop(1, '#fff0b8'); hx.fillStyle = hg; hx.fillRect(0, 0, S, S);
+    for (let i = 0; i < 70; i++) { const px = b.x0 + r() * b.w, py = b.y0 + r() * b.h, rr = 2 + r() * 4, up = 1 - (py - b.y0) / b.h; hx.fillStyle = `rgba(50,10,5,${(0.12 + r() * 0.2) * (0.4 + up)})`; hx.beginPath(); hx.ellipse(px, py, rr, rr * 0.6, r() * 3, 0, 7); hx.fill(); }   // 錘痕與鐵鱗：上頭冷一點，看得多
+    for (let i = 0; i < 40; i++) { const px = b.x0 + r() * b.w, py = b.y0 + r() * b.h; hx.fillStyle = `rgba(255,220,140,${0.15 + r() * 0.2})`; hx.fillRect(px, py, 1.5, 1.5); }
+    hx.globalCompositeOperation = 'destination-in'; hx.drawImage(g.c, 0, 0);
+    x.drawImage(hot, 0, 0);
+    bevel(x, g.c, 'rgba(255,230,160,.65)', 'rgba(60,10,5,.45)', 1.3);
     const tw = 0.6 + 0.4 * Math.sin(t * 3), gx = b.x1 - b.w * 0.12, gy2 = b.y0 + b.h * 0.12; x.save(); x.translate(gx, gy2); x.fillStyle = `rgba(255,236,170,${0.9 * tw})`; x.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 2 : 9 * tw; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill(); x.restore();
   };
   // 通衢：十處傳送點在紙上連成一張網，一處一處亮起；字是其中最亮的一處——氵是水邊的津渡，聿透金光
@@ -562,20 +570,39 @@
     for (let i = 0; i < 26; i++) { const px = b.x0 + r() * b.w, py = b.y0 + b.h * 0.6 + ((r() * 60 + t * 22) % 64); wx2.strokeStyle = 'rgba(220,240,255,.7)'; wx2.lineWidth = 1.2; wx2.beginPath(); wx2.moveTo(px, py); wx2.lineTo(px + 1, py + 5); wx2.stroke(); }
     wx2.globalCompositeOperation = 'destination-in'; wx2.drawImage(chuan, 0, 0); x.save(); x.shadowColor = 'rgba(20,40,60,.45)'; x.shadowBlur = 2.4; x.drawImage(wv, 0, 0); x.restore();
   };
-  // 五方：五色土——北黑（雪原，飄雪）、南赤（火山，熔岩裂紋）、東青（青野，草）、西白（大漠，沙紋）、中黃（川原，一道河），字立在正中
+  // 五方：五色土的格局，四邊各是一幅從中間往外看出去的風景——北是雪山（夜、飄雪）、南是火山（熔岩、往上飄的火星）、東是青山（綠野、樹、草）、西是沙丘（大漠、日頭），中黃是川原、一道河流過；方字立在正中
   ART.REGIONS = (x, g, t, seed) => {
-    const r = rngOf('方' + seed), C0 = S / 2 - 60, C1 = S / 2 + 60, A = IN, B = S - IN;
-    const quad = (pts, fill, deco) => { const P = new Path2D(); pts.forEach(([a, b2], i) => (i ? P.lineTo(a, b2) : P.moveTo(a, b2))); P.closePath(); x.save(); x.fillStyle = fill; x.fill(P); x.clip(P); deco(); x.restore(); x.strokeStyle = 'rgba(40,30,20,.35)'; x.lineWidth = 1; x.stroke(P); };
-    quad([[A, A], [B, A], [C1, C0], [C0, C0]], '#2b2c33', () => { for (let i = 0; i < 26; i++) { const px = A + r() * (B - A), py = A + ((r() * 60 + t * 10) % 46); x.fillStyle = `rgba(245,248,255,${0.6 + r() * 0.4})`; x.beginPath(); x.arc(px, py, 0.9 + r() * 1.2, 0, 7); x.fill(); } });
-    quad([[A, B], [B, B], [C1, C1], [C0, C1]], '#9c3424', () => { x.strokeStyle = `rgba(255,${150 + Math.sin(t * 3) * 30},60,.85)`; x.lineWidth = 1.4; for (let i = 0; i < 7; i++) { let px = A + r() * (B - A), py = C1 + 6 + r() * 40; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 3; k++) { px += (r() - 0.5) * 22; py += (r() - 0.3) * 10; x.lineTo(px, py); } x.stroke(); } });
-    quad([[B, A], [B, B], [C1, C1], [C1, C0]], '#3f7a4c', () => { x.strokeStyle = 'rgba(190,230,150,.75)'; x.lineWidth = 1.1; for (let i = 0; i < 14; i++) { const px = C1 + 6 + r() * 40, py = A + 40 + r() * (B - A - 80), sw = Math.sin(t * 2 + i) * 1.5; for (let k = -1; k <= 1; k++) { x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + k * 2, py - 5, px + k * 4 + sw, py - 9); x.stroke(); } } });
-    quad([[A, A], [A, B], [C0, C1], [C0, C0]], '#e8e0cc', () => { x.strokeStyle = 'rgba(170,140,90,.55)'; x.lineWidth = 1.1; for (let i = 0; i < 9; i++) { const py = A + 34 + i * 20 + r() * 6; x.beginPath(); x.moveTo(A, py); x.quadraticCurveTo(A + 22, py - 6, C0, py + 2); x.stroke(); } });
-    quad([[C0, C0], [C1, C0], [C1, C1], [C0, C1]], '#d8b65a', () => { x.strokeStyle = 'rgba(70,130,170,.6)'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(C0, C0 + 30); x.bezierCurveTo(C0 + 40, C0 + 10, C0 + 60, C1 - 20, C1, C1 - 34); x.stroke(); x.strokeStyle = 'rgba(200,230,250,.5)'; x.lineWidth = 1.2; x.stroke(); });
+    const r = rngOf('方' + seed), H = S / 2, Ci = 58, Co = H - IN;   // 中格半寬、外框半寬
+    const band = (rot, paint) => { x.save(); x.translate(H, H); x.rotate(rot); const P = new Path2D(); P.moveTo(-Co, -Co); P.lineTo(Co, -Co); P.lineTo(Ci, -Ci); P.lineTo(-Ci, -Ci); P.closePath(); x.save(); x.clip(P); paint(); x.restore(); x.strokeStyle = 'rgba(40,30,20,.35)'; x.lineWidth = 1; x.stroke(P); x.restore(); };
+    const sky = (c0, c1) => { const gr = x.createLinearGradient(0, -Ci, 0, -Co); gr.addColorStop(0, c0); gr.addColorStop(1, c1); x.fillStyle = gr; x.fillRect(-Co, -Co, Co * 2, Co - Ci); };
+    const ridge = (base, peaks, fill) => { x.fillStyle = fill; x.beginPath(); x.moveTo(-Co, -Ci + 1); peaks.forEach(([px, py]) => x.lineTo(px, py)); x.lineTo(Co, -Ci + 1); x.closePath(); x.fill(); };
+    // 北：雪山
+    band(0, () => { sky('#4a5170', '#1f2436'); ridge(0, [[-90, -70], [-62, -96], [-40, -74], [-12, -104], [16, -78], [44, -100], [70, -72], [96, -88]], '#5b6480');
+      x.fillStyle = '#eef2f8'; [[-62, -96], [-12, -104], [44, -100]].forEach(([px, py]) => { x.beginPath(); x.moveTo(px - 10, py + 12); x.lineTo(px, py); x.lineTo(px + 10, py + 12); x.lineTo(px + 4, py + 9); x.lineTo(px, py + 13); x.lineTo(px - 5, py + 9); x.closePath(); x.fill(); });
+      for (let i = 0; i < 24; i++) { const px = -Co + r() * Co * 2, py = -Co + ((r() * 60 + t * 12) % (Co - Ci)); x.fillStyle = `rgba(250,252,255,${0.6 + r() * 0.4})`; x.beginPath(); x.arc(px, py, 0.8 + r() * 1.1, 0, 7); x.fill(); } });
+    // 南：火山
+    band(Math.PI, () => { sky('#b8462a', '#4a1a12'); x.fillStyle = '#2e1c18'; x.beginPath(); x.moveTo(-60, -Ci + 1); x.lineTo(-14, -98); x.lineTo(14, -98); x.lineTo(60, -Ci + 1); x.closePath(); x.fill();
+      glow(x, 0, -99, 22, '255,150,60', 0.8); x.strokeStyle = '#ff8a2a'; x.lineWidth = 2.4; x.lineCap = 'round'; [[-6, -96, -26, -70], [5, -96, 22, -72]].forEach(([a0, b0, a1, b1]) => { x.beginPath(); x.moveTo(a0, b0); x.quadraticCurveTo((a0 + a1) / 2 + 4, (b0 + b1) / 2, a1, b1); x.stroke(); });
+      for (let i = 0; i < 18; i++) { const life = (r() + t * 0.5) % 1, px = (r() - 0.5) * 30 + Math.sin(t + i) * 4, py = -100 - life * 14; x.fillStyle = `rgba(255,${180 + r() * 50},90,${1 - life})`; x.fillRect(px, py, 1.6, 1.6); } });
+    // 東：青山
+    band(Math.PI / 2, () => { sky('#d4e8c8', '#a9cbe0'); ridge(0, [[-95, -80], [-55, -92], [-15, -78], [25, -94], [65, -80], [100, -88]], '#6f9c5a'); ridge(0, [[-100, -70], [-40, -76], [10, -66], [60, -74], [100, -68]], '#4f8040');
+      [[-30, -66], [34, -64], [-70, -64]].forEach(([px, py], i) => { x.fillStyle = '#5a3e2b'; x.fillRect(px - 1, py, 2, 6); x.fillStyle = i % 2 ? '#3d6e32' : '#477a38'; x.beginPath(); x.arc(px, py - 2, 5 + Math.sin(t * 1.5 + i) * 0.3, 0, 7); x.fill(); });
+      x.strokeStyle = 'rgba(200,240,170,.7)'; x.lineWidth = 0.9; for (let i = 0; i < 14; i++) { const px = -Ci + r() * Ci * 2, py = -Ci - 2 - r() * 4, sw = Math.sin(t * 2 + i) * 1.2; x.beginPath(); x.moveTo(px, py); x.lineTo(px + sw, py - 4); x.stroke(); } });
+    // 西：沙丘
+    band(-Math.PI / 2, () => { sky('#f4e3bc', '#ead2a0'); glow(x, 46, -96, 16, '255,220,140', 0.9); x.fillStyle = '#fff2c8'; x.beginPath(); x.arc(46, -96, 7, 0, 7); x.fill();
+      [['#e2b86a', -82, 0.0], ['#d3a356', -72, 1.4], ['#c08e44', -64, 2.6]].forEach(([c, y0, ph]) => { x.fillStyle = c; x.beginPath(); x.moveTo(-Co, -Ci + 1); for (let xx = -Co; xx <= Co; xx += 6) x.lineTo(xx, y0 + Math.sin(xx * 0.05 + ph + t * 0.2) * 6); x.lineTo(Co, -Ci + 1); x.closePath(); x.fill(); });
+      x.strokeStyle = 'rgba(140,100,50,.35)'; x.lineWidth = 0.8; for (let i = 0; i < 6; i++) { const yy = -64 + i * 1.2; x.beginPath(); x.moveTo(-40 + i * 8, yy); x.quadraticCurveTo(-20 + i * 8, yy - 3, i * 8, yy); x.stroke(); } });
+    // 中：川原
+    x.save(); x.beginPath(); x.rect(H - Ci, H - Ci, Ci * 2, Ci * 2); x.clip(); x.fillStyle = '#dcbc62'; x.fillRect(0, 0, S, S);
+    for (let i = 0; i < 30; i++) { x.fillStyle = `rgba(150,170,70,${0.2 + r() * 0.2})`; x.fillRect(H - Ci + r() * Ci * 2, H - Ci + r() * Ci * 2, 3, 1.4); }
+    const river = new Path2D(); river.moveTo(H - Ci - 2, H - Ci + 26); river.bezierCurveTo(H - 16, H - Ci + 4, H + 4, H + Ci - 18, H + Ci + 2, H + Ci - 30);
+    x.strokeStyle = '#4f8db0'; x.lineWidth = 8; x.lineCap = 'round'; x.stroke(river); x.strokeStyle = 'rgba(220,240,255,.7)'; x.lineWidth = 1.2; x.setLineDash([4, 6]); x.lineDashOffset = -t * 12; x.stroke(river); x.setLineDash([]); x.restore();
+    x.strokeStyle = 'rgba(40,30,20,.4)'; x.lineWidth = 1; x.strokeRect(H - Ci, H - Ci, Ci * 2, Ci * 2);
     ink(x, g.c, seed);
   };
 
-  const ART_SIZE = { REGIONS: 100, TOTEM: 166, SHIP: 156, ISLE: 140, SHELTER: 132, NIGHT13: 150, GHOST: 156, ANGLE: 150, PLAQUE: 132, READ: 138, HOME: 144, CAT: 150, HARVEST: 150 };
-  const ART_AT = { ISLE: [S / 2, S / 2 + 22], SHIP: [S / 2, S / 2 - 6], ANGLE: [S / 2, S / 2 - 14], READ: [S / 2 - 12, S / 2 - 8], HOME: [S / 2, S / 2 + 10], CAT: [S / 2 - 12, S / 2 + 8], HARVEST: [S / 2, S / 2 + 10] };
+  const ART_SIZE = { REGIONS: 100, TOTEM: 158, SHIP: 130, ISLE: 140, SHELTER: 132, NIGHT13: 150, GHOST: 156, ANGLE: 150, PLAQUE: 132, READ: 138, HOME: 144, CAT: 150, HARVEST: 150 };
+  const ART_AT = { ISLE: [S / 2, S / 2 + 22], SHIP: [S / 2 - 22, S / 2 + 30], ANGLE: [S / 2, S / 2 - 14], READ: [S / 2 - 12, S / 2 - 8], HOME: [S / 2, S / 2 + 10], CAT: [S / 2 - 12, S / 2 + 8], HARVEST: [S / 2, S / 2 + 10] };
   // 畫一枚
   const draw = (x, a, got, t = 0) => {
     const ch = a.hidden && !got ? '？' : a.ch, at = (got && ART_AT[a.id]) || [S / 2, S / 2], g = glyph(ch, (got && ART_SIZE[a.id]) || 160, at[0], at[1]), seed = a.id;
