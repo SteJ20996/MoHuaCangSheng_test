@@ -1223,7 +1223,7 @@
   ART.FUYAO_B = (x, g, t, seed) => {
     const r = rngOf('鵬乙' + seed), flap = Math.sin(t * 1.4) * 0.5 + 0.5, cx0 = S / 2, cyB = g.at[1];
     const stretch = (px) => { const tg = glyph(g.ch, px, cx0, cyB), m = mk(), mc = m.getContext('2d'); mc.imageSmoothingQuality = 'high'; mc.translate(cx0, cyB); mc.scale(0.78, 1); mc.drawImage(tg.c, -cx0, -cyB); return m; };
-    const bb = bbOf(stretch(84)), body = stretch(96);   // 翼與尾的位置照第五稿（84 點的字），字大一號（96 點）
+    const bb = bbOf(stretch(84)), body = stretch(104);   // 翼與尾的位置照第五稿（84 點的字），字再大一點（104 點）
     field(x, () => {
       const sk = x.createLinearGradient(0, IN, 0, S * 0.6); sk.addColorStop(0, 'rgba(56,66,84,.16)'); sk.addColorStop(1, 'rgba(56,66,84,0)'); x.fillStyle = sk; x.fillRect(0, 0, S, S);
       const sun = x.createRadialGradient(cx0, IN + 30, 3, cx0, IN + 30, 20); sun.addColorStop(0, 'rgba(206,64,40,.92)'); sun.addColorStop(0.85, 'rgba(196,58,38,.85)'); sun.addColorStop(1, 'rgba(196,58,38,0)'); x.fillStyle = sun; x.beginPath(); x.arc(cx0, IN + 30, 20, 0, 7); x.fill();
