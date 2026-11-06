@@ -23,7 +23,8 @@
   // 擋光的字（DB 的 opaque：磚、甓、墟）墊一層實底，看得出是一塊擋光的東西、不是紙上寫了字（v0.9.52 使用者定）：[底色, 縫線]
   // 門 v0.9.53 起跟窗一樣：不墊底、不擋光（使用者定）
   const WALL_GLOW = [0.24, 0.38, 0.35, 0.16];   // 夜裡擋光的字換成暗光字（v0.9.55，乙）：透明度 = 底 + 近燈加的 × 近的程度、暈的濃淡、暈開幾成格（暈只給朝燈的）
-  const WALL_SWAP = { glow: [0.44, 0.52], start: 0.6, ink: [0.46, 0.54], halo: 0.5, bump: 0.5, edge: 0.5, edgeW: 0.07, edgeBlur: 0.05 };   // 換光亮狀態（v0.9.56 使用者定：同時換、換了慢慢變亮）——換到 L 成時：光暈 0 到五成先從字的外圍暈出來；L 在五成上下（約一息）墨字換成六成亮的光字；之後光字慢慢亮足。深的墨字筆畫與淺的光筆畫疊在一處會互相抵消、字退得跟底一樣，所以真正換的那一下要短（量過：慢慢交叉淡換時二十塊有十塊看不清好幾息），換的那一下另描一圈貼著筆畫的細光邊（edge），字形不會斷
+  const NIGHT = [12, 16, 36], NIGHT_A = 0.8;   // 夜色（lightMap 鋪的那一層 rgba(12,16,36, 0.8 × 夜色)）：算墨字、光字在全黑時看起來是什麼顏色（v0.9.56）
+  const WALL_TINT = { peak: 0.7, width: 0.16, k: [0.45, 0.2, 0.05] };   // 半路的餘燼色（v0.9.56）：墨字變光字的半路，字的亮度會跟夜裡的底一樣（深字變淺字一定會經過這一點，wallCross() 照當下的夜色算是 L 幾成），那一段字帶一點燈色的暗紅（燈色 × k），靠顏色跟偏藍的底分開；亮度照樣只往一個方向走，不閃
   const WALL_COVER = 0.01, WALL_EASE = 0.6;   // v0.9.56 使用者定：字塊至少百分之一落在燈的半徑裡（而且燈照得到它那一面）才換成發光字；燈點上、熄了、人帶著光走近走遠，那幾塊照 0.6 息慢慢亮、慢慢暗
   const BLOCK_FILL = { '磚': ['#dcc2a2', 'rgba(110,66,44,0.30)'], '甓': ['#c8cfd4', 'rgba(60,72,82,0.30)'], '墟': ['#d2cfc9', 'rgba(90,86,82,0.26)'] };
   const LM_PX = 10, LAMP = [255, 192, 96], BEACON = [255, 214, 130], FIRE = [255, 138, 58], STOVE = [255, 158, 70], TORCH = [255, 172, 82], DRAGON = [236, 214, 160], AZURE = [150, 230, 205];
@@ -277,10 +278,21 @@
     }
     // 夜裡被燈照著的擋光字換成發光字（v0.9.55 乙；v0.9.56 使用者定）：只有燈照得到、整塊至少百分之一在燈的半徑裡的磚甓墟（litWalls），在夜色之上照地上那個字原本的位置、大小、斜度、字型（`wallPos`）畫發光字；
     // 照不到的整夜都是墨字。被照著的全畫面同時換：照這一天的晨昏 `g.wallGlow()` 慢慢變亮、慢慢變暗（昏、晨為中點，前後各二刻半）；燈點上熄了、人帶著光走近走遠，那幾塊照 WALL_EASE 慢慢亮暗。
-    // 亮度：朝著燈、離燈越近越亮，照燈色，外加一圈淡暈；換到 L 成時暗光字亮到 wallLight(L)、墨字剩 wallInk(L)
-    wallInk(L) { return 1 - U.smoothstep(WALL_SWAP.ink[0], WALL_SWAP.ink[1], L); }   // 換到 L 成時墨字剩幾成
-    wallLight(L) { const S = WALL_SWAP; return U.smoothstep(S.glow[0], S.glow[1], L) * (S.start + (1 - S.start) * U.smoothstep(S.glow[1], 1, L)); }   // 換到 L 成時光字亮到幾成：一換上是六成，之後慢慢亮足
-    wallHalo(L) { return U.smoothstep(0, WALL_SWAP.halo, L) * (1 + WALL_SWAP.bump * Math.sin(Math.PI * U.clamp(L, 0, 1))); }   // 換到 L 成時外圍的光暈亮到幾成（換的那一下前後最亮，托住字形）
+    // 怎麼換（v0.9.56 使用者定：不要閃，只要漸進變色）：墨字照舊畫在夜色底下；夜色之上疊同一個字、顏色固定是「天全黑時光字的樣子」（wallFinal），透明度 L 從 0 慢慢到 1——
+    // 筆畫位置一樣，看起來就是一個字從墨色一路變到光色；到 1 時墨字已整個被蓋住才拿掉（看不出差別）。光暈跟著 L 一起慢慢起來。沒有快換、沒有描邊
+    wallInk(L) { return L >= 0.999 ? 0 : 1; }   // 換到 L 成時墨字還畫不畫（蓋滿了才拿掉）
+    wallLight(L) { return U.clamp(L, 0, 1); }   // 換到 L 成時上面那個光字的透明度
+    wallFinal(ch, ink, a4, k, c) {   // 天全黑時這塊光字的顏色：底塊蓋上夜色、再照 (底 + 近燈 × 近的程度) 的透明度疊上燈色的光字＝不透明的一個顏色（照原本半透明的光字疊在暗底上算，一樣的樣子）
+      const hex = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), mix = (u, v, t) => u.map((x, i) => x + (v[i] - x) * t);
+      const bf = BLOCK_FILL[ch], base = mix(hex(bf ? bf[0] : '#d8cfc0'), NIGHT, NIGHT_A), glow = [110 + c[0] * 0.3, 88 + c[1] * 0.25, 62 + c[2] * 0.2];
+      const [A0, A1] = WALL_GLOW, g = U.clamp((A0 + A1 * Math.round(k * 10) / 10) * a4, 0, 1), f = mix(base, glow, g);   // 近的程度切成十一檔，字的點陣快取才不會一直長
+      return 'rgb(' + f.map(Math.round).join(',') + ')';
+    }
+    wallCross(ch, ink, a4, fin, dark) {   // 這塊字的亮度在 L 幾成時跟底一樣（墨字在夜色裡 → 光字的半路）：照當下的夜色算
+      const hex = (h) => h[0] === '#' ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : h.match(/\d+/g).map(Number), lum = (v) => 0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2], mix = (u, v, t) => u.map((x, i) => x + (v[i] - x) * t);
+      const bf = BLOCK_FILL[ch], al = NIGHT_A * U.clamp(dark, 0, 1), base = mix(hex(bf ? bf[0] : '#d8cfc0'), NIGHT, al), stroke = mix(base, mix(hex(ink), NIGHT, al), a4);
+      const b = lum(base), s0 = lum(stroke), f = lum(hex(fin)); return f - s0 > 1 ? U.clamp((b - s0) / (f - s0), 0, 1) : 1;
+    }
     haloGlyph(ch, c, px, py, size, alpha, blur) {   // 只畫一個字外圍的光暈、不畫字本身（v0.9.56）：字畫在畫布外，影子挪回原處
       if (alpha <= 0.001) return; const ctx = this.ctx, s = this.dpr, OFF = 4096; ctx.save(); ctx.setTransform(s, 0, 0, s, 0, 0);
       ctx.shadowColor = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.min(1, alpha).toFixed(3) + ')'; ctx.shadowBlur = blur; ctx.shadowOffsetX = OFF * s; ctx.shadowOffsetY = 0;
@@ -313,10 +325,11 @@
       const [A0, A1, HALO, BLUR] = WALL_GLOW; ctx.save();
       for (const at of this.wallPos.values()) {
         const L = at[7] || 0; if (L <= 0.001) continue;   // 還是墨字的不畫
-        const o = at[8], k = o ? o.k : 0, c = o ? o.col : LAMP, a = (A0 + A1 * k) * (at[4] === undefined ? 1 : at[4]), f = this.wallLight(L);
-        this.haloGlyph(at[5], c, at[0], at[1], at[2], HALO * a * this.wallHalo(L), T * BLUR);   // 先是外圍一圈光暈
-        const sw = Math.exp(-Math.pow((L - 0.5) / WALL_SWAP.edgeW, 2)); if (sw > 0.01) this.haloGlyph(at[5], c, at[0], at[1], at[2], WALL_SWAP.edge * sw * Math.min(1, a / 0.4), T * WALL_SWAP.edgeBlur);   // 換的那一下：貼著筆畫一圈細光邊，墨筆畫轉成光筆畫時字形不斷
-        if (f > 0.001) this.drawGlyph(at[5], 'rgb(' + Math.round(110 + c[0] * 0.3) + ',' + Math.round(88 + c[1] * 0.25) + ',' + Math.round(62 + c[2] * 0.2) + ')', at[0], at[1], at[2], at[3], a * f);   // 筆畫本身由墨轉成光
+        const o = at[8], k = o ? o.k : 0, c = o ? o.col : LAMP, a4 = at[4] === undefined ? 1 : at[4], f = this.wallLight(L);
+        if (k > 0) this.haloGlyph(at[5], c, at[0], at[1], at[2], HALO * (A0 + A1 * k) * a4 * f, T * BLUR);   // 朝燈、近燈的外加一圈淡暈，跟著 L 慢慢起來
+        const fin = this.wallFinal(at[5], at[6], a4, k, c), tw = WALL_TINT.peak * Math.exp(-Math.pow((L - this.wallCross(at[5], at[6], a4, fin, this.dark)) / WALL_TINT.width, 2)) * U.clamp((1 - L) / 0.15, 0, 1);   // 快亮足時收掉，全黑時只剩光字   // 字的亮度跟底一樣的那一段暈一層餘燼色
+        if (tw > 0.01) this.drawGlyph(at[5], 'rgb(' + WALL_TINT.k.map((m, i) => Math.round(c[i] * m)).join(',') + ')', at[0], at[1], at[2], at[3], tw);
+        this.drawGlyph(at[5], fin, at[0], at[1], at[2], at[3], f);   // 同一個字疊在墨字上，透明度 L：墨色一路漸變成光色
       }
       ctx.restore();
     }
@@ -613,7 +626,7 @@
         for (const [key, at] of wallPos) {
           const o = lit.get(key), t = o ? 1 : 0, v0 = was ? was.get(key) : undefined, v = v0 === undefined ? t : t > v0 ? Math.min(t, v0 + step) : Math.max(t, v0 - step);
           on.set(key, v); const L = wallF * U.smoothstep(0, 1, v); at[7] = L; at[8] = o || (was && this.wallCol && this.wallCol.get(key)) || null;
-          const ik = L > 0 ? this.wallInk(L) : 1; if (ik > 0.001) this.drawGlyph(at[5], at[6], at[0], at[1], at[2], at[3], at[4] * ik);
+          if (this.wallInk(L)) this.drawGlyph(at[5], at[6], at[0], at[1], at[2], at[3], at[4]);   // 墨字照畫到光字整個蓋滿為止
         }
         this.wallCol = new Map(); for (const [key, at] of wallPos) if (at[8]) this.wallCol.set(key, at[8]);   // 燈熄了、人走遠時那一塊慢慢暗下去，照原本的燈色與遠近
       }
@@ -991,6 +1004,7 @@
       if (world.fogs.size || this.fogSeen.size) this.drawFog(g, ox, oy, x0, x1, y0, y1, dt, now);
       // —— 夜色與光：光照圖平滑放大蓋上去；光源再點一個亮芯
       const dark = g.viewDark();   // 洞窟裡白天也黑（v0.7）
+      this.dark = dark;   // 擋光字漸變時算半路的餘燼色要用（v0.9.56）
       const wxHere = g.wxHere ? g.wxHere() : '';   // 人站的這一格的天氣：乾地上不畫雨雪（v0.9.17）
       this.rainA = (this.rainA || 0) + ((wxHere === 'rain' || wxHere === 'thunder' ? 1 : 0) - (this.rainA || 0)) * Math.min(1, dt / 1.5);   // 起雨收雨各淡入淡出一息半
       const glowK = Math.max(dark, 0.55 * this.rainA);   // 下雨的白天，燈也透出一點微光（v0.6.4）
