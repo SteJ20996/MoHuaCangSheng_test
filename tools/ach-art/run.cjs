@@ -7,7 +7,7 @@ const batch = process.argv[2], ids = process.argv[3].split(','), T = Number(proc
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 400, height: 400 } });
   fs.writeFileSync(path.join(here, 'page.html'), `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(FS + '700.css').href}"><script src="${pathToFileURL(GAME + '/src/ach.js').href}"></script><script src="glyphs-data.js"></script><script src="art.js"></script><body></body>`);
   await p.goto(pathToFileURL(path.join(here, 'page.html')).href);
-  const list = await p.evaluate((ids) => ids.map((id) => ACH.LIST.find((a) => a.id === id)), ids);
+  const list = await p.evaluate((ids) => ids.map((id) => { const [k, v] = id.split('@'); const a = ACH.LIST.find((q) => q.id === k); return v ? { ...a, id: k + '_' + v } : a; }), ids);
   await p.evaluate(async (t) => { await document.fonts.load('700 100px "LXGW WenKai TC"', t); }, list.map((a) => a.ch).join('') + '？雀龜共');
   const dir = path.join(here, batch); fs.mkdirSync(dir, { recursive: true });
   for (const a of list) for (const got of [true, false]) {
