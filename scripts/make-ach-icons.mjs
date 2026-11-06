@@ -34,8 +34,14 @@ const draw = async (ch, got) => page.evaluate(({ ch, got }) => {
   x.fillStyle = got ? '#b4392a' : '#4c4741'; x.fillRect(0, 0, S, S);
   for (let i = 0; i < 900; i++) { x.fillStyle = got ? `rgba(${rnd() < 0.5 ? '90,20,12' : '230,120,95'},${0.05 + rnd() * 0.08})` : `rgba(${rnd() < 0.5 ? '20,18,16' : '120,114,104'},${0.05 + rnd() * 0.08})`; x.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 3, 1 + rnd() * 3); }   // 印泥的顆粒
   x.strokeStyle = got ? 'rgba(246,238,220,.85)' : 'rgba(170,162,150,.55)'; x.lineWidth = 6; x.strokeRect(18, 18, S - 36, S - 36);
-  x.fillStyle = got ? '#f6eedc' : '#a39b8e'; x.font = '700 168px "LXGW WenKai TC"'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillText(ch, S / 2, S / 2 + 8);
+  // 字照墨跡的範圍置中（v0.9.58）：字型的上下留白不對稱，照 textBaseline 擺會平均偏下十二點、左右差五點
+  const font = '700 168px "LXGW WenKai TC"', B = 400, o = document.createElement('canvas'); o.width = o.height = B;
+  const ox = o.getContext('2d'); ox.font = font; ox.textAlign = 'center'; ox.textBaseline = 'middle'; ox.fillStyle = '#000'; ox.fillText(ch, B / 2, B / 2);
+  const px = ox.getImageData(0, 0, B, B).data; let x0 = B, x1 = -1, y0 = B, y1 = -1;
+  for (let yy = 0; yy < B; yy++) for (let xx = 0; xx < B; xx++) if (px[(yy * B + xx) * 4 + 3] > 40) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+  const dx = x1 < 0 ? 0 : B / 2 - (x0 + x1 + 1) / 2, dy = y1 < 0 ? 0 : B / 2 - (y0 + y1 + 1) / 2;
+  x.fillStyle = got ? '#f6eedc' : '#a39b8e'; x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(ch, S / 2 + dx, S / 2 + dy);
   return c.toDataURL('image/png').split(',')[1];
 }, { ch, got });
 const list = await page.evaluate(() => ACH.LIST.map(a => Object.assign({}, a, { hans: I18N.toHans(a.name), hansDesc: I18N.toHans(a.desc) })));

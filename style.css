@@ -524,7 +524,7 @@ body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #b
 .achpop { display: flex; gap: 12px; align-items: center; background: rgba(28,26,23,.92); color: var(--paper); padding: 10px 16px 10px 10px; border-radius: 4px; border-right: 4px solid var(--red); max-width: min(400px, calc(100vw - 32px)); box-shadow: 0 4px 14px rgba(0,0,0,.3); animation: ach-in .45s cubic-bezier(.2,.8,.2,1); }
 .achpop.out { opacity: 0; transform: translateX(24px); transition: opacity .5s, transform .5s; }
 @keyframes ach-in { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
-.ach-seal { flex: none; width: 40px; height: 40px; display: grid; place-items: center; background: var(--red); color: #f6eedc; font-family: var(--font); font-size: 25px; line-height: 1; border-radius: 3px; box-shadow: inset 0 0 0 2px rgba(246,238,220,.4); }
+.ach-seal { flex: none; width: 40px; height: 40px; box-sizing: border-box; padding-bottom: .05em; display: grid; place-items: center; background: var(--red); color: #f6eedc; font-family: var(--font); font-size: 25px; line-height: 1; border-radius: 3px; box-shadow: inset 0 0 0 2px rgba(246,238,220,.4); }
 .achpop .ach-text { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
 .achpop small { font-size: 11px; letter-spacing: .25em; opacity: .7; }
 .achpop b { font-size: 17px; font-family: var(--font); }
