@@ -3284,6 +3284,14 @@ const result = await page.evaluate(async () => {
   { // 二、成就的說明寫明條件
     const B = window.ACH.BY;
     ok('v0.9.63: the achievement descriptions now say their conditions — 容膝／安居 houses of at most 38 tiles, 乘桴 a named landmass of 400+ tiles, 八荒 the boss territories only once you accept the fight (不周山 also needs the three soul rings)', /三十八格/.test(B.SHELTER.desc) && /三十八格/.test(B.HOME.desc) && /四百格/.test(B.ISLE.desc) && /應戰/.test(B.ZONES.desc) && /魂環/.test(B.ZONES.desc) && /38 tiles/.test(B.SHELTER.enDesc), [B.SHELTER.desc, B.ISLE.desc, B.ZONES.desc]); }
+  // ============ v0.9.64：觀星時銀河跟著天每幀動（原本每 0.12 息才重畫一次，一格一格跳） ============
+  { const Sk = g.sky, D = window.XIEYI.DAY, keepT = w.time, keepR = w.rainUntil, keepN = w.nextRainAt; let n = 0;
+    w.time = 210 * D + D * 0.02; g.sunC = null; w.rainUntil = 0; w.nextRainAt = w.time + 1e9;   // 朔日的半夜、晴：看得到銀河
+    const d0 = Sk.drawMilky.bind(Sk); Sk.drawMilky = (th) => { n++; return d0(th); }; Sk.mwKey = null;
+    const o = { az: 3, alt: 0.9, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 };
+    Sk.draw(g, o); const a = n; Sk.draw(g, Object.assign({}, o, { az: 3.002, now: 1.016 })); const b = n; Sk.draw(g, Object.assign({}, o, { az: 3.002, now: 1.032 })); const c = n;
+    delete Sk.drawMilky; w.time = keepT; w.rainUntil = keepR; w.nextRainAt = keepN; g.sunC = null;
+    ok('v0.9.64: while gazing, the Milky Way is redrawn on the very next frame after the view turns even a little (it used to wait 0.12 s and jump in steps); a frame with nothing moved reuses the cached layer', a === 1 && b === 2 && c === 2, { a, b, c }); }
   // ============ v0.9.54：二十八宿都記得到（尾宿在北緯 32° 最高只有 18.5°，原本過不了 25°） ============
   { const Sk = g.sky || window.XIEYI.sky, list = Sk && Sk.xiuNow ? Sk.xiuNow(g) : [], wei = list.find(a => a.n === '尾宿');
     const keepX = p.xiu; p.xiu = {}; const fake = [{ n: '尾宿', alt: wei ? wei.top - 2 : 16, top: wei ? wei.top : 18.5, south: true, mer: 0.5 }, { n: '心宿', alt: 20, top: 33, south: true, mer: 0.6 }]; g.noteXiu(fake);

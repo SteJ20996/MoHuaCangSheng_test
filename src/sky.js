@@ -136,7 +136,7 @@
       const mwK = sm(0.6, 1, night) * clear * (1 - Math.min(1, moonK * 1.4));   // 月亮一圓，銀河就看不見了
       if (mwK > 0.01) {
         const key = [th, this.az, this.alt, this.zoom, W, H], k0 = this.mwKey, moved = !k0 ? 9 : Math.abs(key[0] - k0[0]) + Math.abs(key[1] - k0[1]) + Math.abs(key[2] - k0[2]) + Math.abs(key[3] - k0[3]) * 0.05 + (key[4] !== k0[4] || key[5] !== k0[5] ? 9 : 0);
-        if (moved > 0.03 || (moved > 0.003 && now - this.mwT > 0.12) || now < this.mwT) { this.drawMilky(th); this.mwKey = key; this.mwT = now; }
+        if (moved > 1e-7 || now < this.mwT) { this.drawMilky(th); this.mwKey = key; this.mwT = now; }   // v0.9.64：天一轉、頭一轉就跟著重畫（原本每 0.12 息才畫一次，星每幀動、銀河一格一格跳；量過畫一次不到 1 毫秒）；完全沒動照舊用存著的那張
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = mwK; ctx.imageSmoothingEnabled = true; ctx.drawImage(this.mwC, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
       }
       // —— 星：暗的是一點，亮的帶光暈；近地平線閃得厲害、也偏紅偏淡
