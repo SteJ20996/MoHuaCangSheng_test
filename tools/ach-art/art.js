@@ -1222,30 +1222,17 @@
   // 扶搖（乙，水墨剪紙）：字就是鵬的身子（拉高一點，像鳥身），兩扇翼從肩上沿著臂一根根長出來、往上揚，底下一把扇尾；羽是濃墨外框、中間留白，像剪紙又像水墨；兩翼之間一輪朱紅的日；四角幾團淡墨的雲、底下兩邊風捲的雲（扶搖）
   ART.FUYAO_B = (x, g, t, seed) => {
     const r = rngOf('鵬乙' + seed), flap = Math.sin(t * 1.4) * 0.5 + 0.5, cx0 = S / 2, cyB = g.at[1];
-    const tall = glyph(g.ch, 84, cx0, cyB), body = mk(), bc = body.getContext('2d'); bc.imageSmoothingQuality = 'high'; bc.translate(cx0, cyB); bc.scale(0.78, 1); bc.drawImage(tall.c, -cx0, -cyB); const bb = bbOf(body);
-    // 左右對稱：兩肩同高、離字的中線一樣遠；尾在中線上
-    const cxb = (bb.x0 + bb.x1) / 2, half = bb.w / 2, ys = bb.y0 + bb.h * 0.3, WK = 0.82, SH = 5;
-    const PL = [cxb - half - SH, ys], PR = [cxb + half + SH, ys], PT = [cxb, bb.y1 + 7];
+    const stretch = (px) => { const tg = glyph(g.ch, px, cx0, cyB), m = mk(), mc = m.getContext('2d'); mc.imageSmoothingQuality = 'high'; mc.translate(cx0, cyB); mc.scale(0.78, 1); mc.drawImage(tg.c, -cx0, -cyB); return m; };
+    const bb = bbOf(stretch(84)), body = stretch(96);   // 翼與尾的位置照第五稿（84 點的字），字大一號（96 點）
     field(x, () => {
       const sk = x.createLinearGradient(0, IN, 0, S * 0.6); sk.addColorStop(0, 'rgba(56,66,84,.16)'); sk.addColorStop(1, 'rgba(56,66,84,0)'); x.fillStyle = sk; x.fillRect(0, 0, S, S);
-      const sun = x.createRadialGradient(cxb, IN + 30, 3, cxb, IN + 30, 20); sun.addColorStop(0, 'rgba(206,64,40,.92)'); sun.addColorStop(0.85, 'rgba(196,58,38,.85)'); sun.addColorStop(1, 'rgba(196,58,38,0)'); x.fillStyle = sun; x.beginPath(); x.arc(cxb, IN + 30, 20, 0, 7); x.fill();
+      const sun = x.createRadialGradient(cx0, IN + 30, 3, cx0, IN + 30, 20); sun.addColorStop(0, 'rgba(206,64,40,.92)'); sun.addColorStop(0.85, 'rgba(196,58,38,.85)'); sun.addColorStop(1, 'rgba(196,58,38,0)'); x.fillStyle = sun; x.beginPath(); x.arc(cx0, IN + 30, 20, 0, 7); x.fill();
       for (const [px, py] of [[IN + 20, S - IN - 30], [S - IN - 20, S - IN - 30]]) for (let i = 0; i < 8; i++) glow(x, px + (r() - 0.5) * 40, py + (r() - 0.5) * 24, 14 + r() * 12, '50,54,64', 0.1);
-      for (const d of [-1, 1]) [[16, 0.3, 5], [28, 0.22, 7]].forEach(([rx, al, w], k) => { const a0 = t * 0.5 * d + k * 1.4; arcBrush(x, cxb + d * 84, S - IN - 24, rx, rx * 0.34, a0, a0 + Math.PI * 1.3, w, al); });
-      fanTail(x, PT[0], PT[1], 0.84, t);
-      fanWing(x, PL[0], PL[1], -1, WK, flap, seed + 'L'); fanWing(x, PR[0], PR[1], 1, WK, flap, seed + 'R');
+      for (const d of [-1, 1]) [[16, 0.3, 5], [28, 0.22, 7]].forEach(([rx, al, w], k) => { const a0 = t * 0.5 * d + k * 1.4; arcBrush(x, cx0 + d * 84, S - IN - 24, rx, rx * 0.34, a0, a0 + Math.PI * 1.3, w, al); });
+      fanTail(x, cx0, bb.y1 + 3, 0.86, t);
+      fanWing(x, bb.x0 - 3, bb.y0 + bb.h * 0.3, -1, 0.84, flap, seed + 'L'); fanWing(x, bb.x1 + 3, bb.y0 + bb.h * 0.3, 1, 0.84, flap, seed + 'R');
     });
-    halo(x, body, 'rgba(239,229,207,1)', 5, 2);
-    // 肩：從字邊裡頭往外，順勢彎上去接進翼的臂——一道根粗的濃墨，左右一樣
-    const AX = Math.cos(-0.78), AY = Math.sin(-0.78), rot = -flap * 0.05, ca = Math.cos(rot), sa = Math.sin(rot);
-    for (const [d, P] of [[-1, PL], [1, PR]]) {
-      const ax2 = (AX * ca - AY * sa) * d * WK, ay2 = (AX * sa + AY * ca) * WK, Q = [cxb + d * (half - 6), ys + 3], E = [P[0] + ax2 * 14, P[1] + ay2 * 14];
-      x.strokeStyle = 'rgba(18,16,14,.92)'; x.lineCap = 'round'; x.lineJoin = 'round';
-      for (const [w, a] of [[9, 1], [6.5, 1]]) { x.lineWidth = w; x.globalAlpha = a; x.beginPath(); x.moveTo(Q[0], Q[1]); x.quadraticCurveTo(P[0], P[1] + 2, E[0], E[1]); x.stroke(); }
-      x.globalAlpha = 1;
-    }
-    // 尾根：中線上一塊上窄下寬的墨，從字底長出來接進扇尾
-    x.beginPath(); x.moveTo(cxb - 7, bb.y1 - 10); x.bezierCurveTo(cxb - 7, bb.y1 - 2, cxb - 12, PT[1] - 4, cxb - 13, PT[1] + 4); x.quadraticCurveTo(cxb, PT[1] + 8, cxb + 13, PT[1] + 4); x.bezierCurveTo(cxb + 12, PT[1] - 4, cxb + 7, bb.y1 - 2, cxb + 7, bb.y1 - 10); x.quadraticCurveTo(cxb, bb.y1 - 13, cxb - 7, bb.y1 - 10); x.closePath(); x.fillStyle = 'rgba(18,16,14,.92)'; x.fill();
-    fanWing(x, PL[0], PL[1], -1, WK, flap, seed + 'L', true); fanWing(x, PR[0], PR[1], 1, WK, flap, seed + 'R', true);
+    halo(x, body, 'rgba(239,229,207,1)', 6, 3);
     ink(x, body, seed);
   };
   // 泣珠：鮫人「其眼泣則能出珠」（《博物志》）——字兩旁一滴一滴的淚往下落，落著落著化成珍珠，底下淡藍的浪紋邊已經攢了幾顆；王（玉）旁是珍珠母，朱是朱紅（珠＝玉＋朱）
