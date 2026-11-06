@@ -2,7 +2,7 @@
 // 成就跟著「人」不跟著「局」：記在 localStorage 的 xieyi.ach（桌面版由 disk.js 寫成 xieyi.ach.sav，跟著 Steam Cloud），
 // 哪一格、哪一局拿到的都算；測試格（無敵）拿不到。桌面版另經 preload 的 window.XIEYI_STEAM 報給 Steam（試玩版不報，
 // 留在本機，完整版第一次開會一併補報）。清單的 id 就是 Steamworks 後台的 API 名稱，定了就別改。
-// 每一條：ch 印上的字、name／desc 繁中、en／enDesc 英文（Steamworks 的英文欄）、g 哪一組、hidden 隱藏（解鎖前只寫「？？？」）、hint 隱藏成就沒拿到時的一句小提示（v0.9.58）、demo 試玩範圍裡拿得到。
+// 每一條：ch 印上的字、name／desc 繁中、en／enDesc 英文（Steamworks 的英文欄）、g 哪一組、hidden 隱藏（解鎖前只寫「？？？」）、hint 隱藏成就沒拿到時的一句小提示（v0.9.58；enHint 是英文，v0.9.59 起 Steam 上這三條不勾 Hidden、說明欄填提示）、demo 試玩範圍裡拿得到。
 (function () {
   'use strict';
   const KEY = 'xieyi.ach';
@@ -67,9 +67,9 @@
     { id: 'FUYAO', g: 'sky', ch: '鵬', name: '扶搖', desc: '乘鵬從北冥飛到南冥。', en: 'On the Whirlwind', enDesc: 'Ride the Peng from the Northern to the Southern Darkness.' },
     { id: 'PEARL', g: 'sky', ch: '珠', name: '泣珠', desc: '得到鮫人的淚珠。', en: 'Pearl Tears', enDesc: 'Receive a pearl wept by the jiaoren.' },
     // 隱藏：解鎖前只寫「？？？」
-    { id: 'FU', g: 'hidden', ch: '服', name: '服了？服了！', desc: '從頭到尾大師、誰也不靠，斃了共工。', en: 'Convinced? Convinced!', hint: '第一章最難的一條。始終如一，不假外力。', enDesc: 'From first day to last on Master, relying on no one, defeat Gonggong.', hidden: 1 },
-    { id: 'LOCUST', g: 'hidden', ch: '蝗', name: '飛蝗', desc: '雀打得太兇，招來一場蝗。', hint: '田邊的雀，別趕盡殺絕。', en: 'Locust Plague', enDesc: 'Shoot so many sparrows that locusts descend on your fields.', hidden: 1 },
-    { id: 'BOLT', g: 'hidden', ch: '雷', name: '雷擊不死', desc: '挨了一記落雷，還站著。', hint: '雷雨天，別急著躲。', en: 'Thunderstruck', enDesc: 'Get struck by lightning and live.', hidden: 1 },
+    { id: 'FU', g: 'hidden', ch: '服', name: '服了？服了！', desc: '從頭到尾大師、誰也不靠，斃了共工。', en: 'Convinced? Convinced!', hint: '第一章最難的一條。始終如一，不假外力。', enHint: 'The hardest one in Chapter One. Hold the course, and lean on nothing.', enDesc: 'From first day to last on Master, relying on no one, defeat Gonggong.', hidden: 1 },
+    { id: 'LOCUST', g: 'hidden', ch: '蝗', name: '飛蝗', desc: '雀打得太兇，招來一場蝗。', hint: '田邊的雀，別趕盡殺絕。', enHint: 'The sparrows by your fields: do not hunt them all.', en: 'Locust Plague', enDesc: 'Shoot so many sparrows that locusts descend on your fields.', hidden: 1 },
+    { id: 'BOLT', g: 'hidden', ch: '雷', name: '雷擊不死', desc: '挨了一記落雷，還站著。', hint: '雷雨天，別急著躲。', enHint: 'In a thunderstorm, do not rush for cover.', en: 'Thunderstruck', enDesc: 'Get struck by lightning and live.', hidden: 1 },
   ];
   const BY = {}; for (const a of LIST) BY[a.id] = a;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -100,6 +100,26 @@
     // 開遊戲時把本機記著的都報一次給 Steam（離線、網頁版、試玩裡拿到的，在完整版補上）
     sync() { const s = steam(); if (!s) return 0; const ids = Object.keys(read().got); try { if (typeof s.sync === 'function') s.sync(ids); else ids.forEach(id => s.unlock(id)); } catch (e) { return 0; } return ids.length; },
     reload() { mem = null; return read(); },
+    // 小印（v0.9.59 使用者定：遊戲裡的小印換成「字有其性」的圖，src/ach-art.js 照 Steam 那一套畫）：先寫一張空畫布，A.paint(root) 再一張一張畫上去；
+    // 每一枚（拿到、沒拿到各一）只畫一次 256 的，存起來縮著貼；一幀畫幾張，打開清單不卡。沒有畫法（ach-art.js 沒載進來）就照舊寫字
+    seal(id, got, ch) {
+      if (!window.ACH_ART) return '<span class="ach-seal">' + esc(ch) + '</span>';
+      return '<canvas class="ach-seal art" width="' + SEAL_PX + '" height="' + SEAL_PX + '" data-seal="' + esc(id) + '" data-got="' + (got ? 1 : 0) + '" aria-label="' + esc(ch) + '"></canvas>';
+    },
+    paint(root) {
+      if (!window.ACH_ART || !root) return;
+      const todo = [...root.querySelectorAll('canvas[data-seal]:not([data-done])')]; if (!todo.length) return;
+      const step = () => {
+        const t0 = performance.now();
+        while (todo.length && performance.now() - t0 < 12) {   // 一幀最多畫十來毫秒
+          const c = todo.shift(), a = BY[c.dataset.seal]; if (!a || !c.isConnected) continue;
+          const art = sealArt(a, c.dataset.got === '1'), x = c.getContext('2d');
+          x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, c.width, c.height); x.drawImage(art, 0, 0, c.width, c.height); c.dataset.done = '1';
+        }
+        if (todo.length) requestAnimationFrame(step);
+      };
+      step();
+    },
     // 清單的 HTML：見聞錄的「成就」與起始頁的成就面板共用
     html() {
       const o = read(), n = Object.keys(o.got).length, isDemo = demo();
@@ -111,12 +131,19 @@
         for (const a of rows) {
           const r = o.got[a.id], veil = a.hidden && !r;
           const when = r ? (r.day ? '第 ' + r.day + ' 日' : '') + (r.diff ? '　' + esc(r.diffName || '') : '') : (isDemo && !a.demo ? '完整版' : '');
-          h += '<li class="ach' + (r ? ' got' : '') + (veil ? ' veil' : '') + '" data-ach="' + a.id + '"><span class="ach-seal">' + (veil ? '？' : esc(a.ch)) + '</span><span class="ach-text"><b>' + (veil ? '？？？' : esc(a.name)) + '</b><span>' + (veil ? (a.hint ? '隱藏成就。' + esc(a.hint) : '隱藏成就，拿到才知道是什麼。') : esc(a.desc)) + '</span></span><span class="ach-when dim small">' + when + '</span></li>';
+          h += '<li class="ach' + (r ? ' got' : '') + (veil ? ' veil' : '') + '" data-ach="' + a.id + '">' + A.seal(a.id, !!r, veil ? '？' : a.ch) + '<span class="ach-text"><b>' + (veil ? '？？？' : esc(a.name)) + '</b><span>' + (veil ? (a.hint ? '隱藏成就。' + esc(a.hint) : '隱藏成就，拿到才知道是什麼。') : esc(a.desc)) + '</span></span><span class="ach-when dim small">' + when + '</span></li>';
         }
         h += '</ul>';
       }
       return h;
     },
   };
+  const SEAL_PX = 96, sealCache = new Map();   // 小印畫布 96 點見方（顯示三四十點，高解析螢幕也清楚）
+  function sealArt(a, got) {
+    const k = a.id + (got ? '|1' : '|0'); let c = sealCache.get(k); if (c) return c;
+    c = document.createElement('canvas'); c.width = c.height = window.ACH_ART.S;
+    try { window.ACH_ART.draw(c.getContext('2d'), a, got, 0); } catch (e) { /* 畫壞了就留白，不擋清單 */ }
+    sealCache.set(k, c); return c;
+  }
   window.ACH = A;
 })();

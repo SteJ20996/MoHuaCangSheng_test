@@ -273,6 +273,12 @@
       ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, T * 0.3); else ctx.rect(cx - bw / 2, cy - bh / 2, bw, bh); ctx.fill(); ctx.stroke(); ctx.restore();
       const side = Math.min(W, H), size = T * side * 0.95;
       this.drawGlyph('舟', hurt < 0.34 ? G.INK.red : G.INK.brown, cx, cy + bob, size, Math.sin(now * 1.5) * 0.04, aboard ? 0.6 : 0.95, W / side, H / side);
+      if (rec.bed) {   // 方舟上的床（v0.9.59）：bed 照南北長的擺法記第幾格，東西長時兩數對調
+        const bx = h ? rec.bed[1] : rec.bed[0], by = h ? rec.bed[0] : rec.bed[1], x = cx - W * T / 2 + (bx + 0.5) * T, y = cy + bob - H * T / 2 + (by + 0.5) * T;
+        ctx.save(); ctx.fillStyle = 'rgba(243,235,216,0.78)'; ctx.strokeStyle = 'rgba(110,72,45,0.45)'; ctx.lineWidth = 1.5; ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x - T * 0.42, y - T * 0.42, T * 0.84, T * 0.84, T * 0.16); else ctx.rect(x - T * 0.42, y - T * 0.42, T * 0.84, T * 0.84); ctx.fill(); ctx.stroke(); ctx.restore();
+        this.drawGlyph('床', DB['床'].ink, x, y, T * 0.78, 0, 0.95);
+      }
       if (warded) this.drawGlyph('骨', G.INK.red, cx, cy - bh / 2 + T * 0.1, T * 0.42, 0, 0.9);
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
@@ -1128,6 +1134,8 @@
       }
       // —— 雷光（v0.9.15）：落雷那一下整個畫面一白
       if (this.flash > 0) { ctx.save(); ctx.fillStyle = 'rgba(250,250,244,' + Math.min(0.55, this.flash) + ')'; ctx.fillRect(0, 0, w, h); ctx.restore(); this.flash -= dt; }
+      // —— 打盹（v0.9.59 不寐）：眼皮一沉，上下兩片暗下來又睜開
+      { const dz = g.player.dozeT || 0; if (dz > 0) { const k = Math.sin(Math.PI * U.clamp(1 - dz, 0, 1)), lid = h * 0.5 * k; ctx.save(); ctx.fillStyle = 'rgba(18,13,8,' + (0.55 + 0.4 * k) + ')'; ctx.fillRect(0, 0, w, lid); ctx.fillRect(0, h - lid, w, lid); ctx.fillStyle = 'rgba(18,13,8,' + 0.35 * k + ')'; ctx.fillRect(0, 0, w, h); ctx.restore(); } }
       // —— 紙邊的舊色，以及身體的訊號：掉血泛紅、中毒泛綠、神志不清泛藍
       const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.max(w, h) * 0.75);
       vg.addColorStop(0, 'rgba(80,60,30,0)'); vg.addColorStop(1, 'rgba(80,60,30,0.32)');

@@ -159,8 +159,9 @@ const result = await page.evaluate(async () => {
 
   // ============ E. 睡覺、發酵、醉果 ============
   g.ents.list = g.ents.list.filter(e => e.type !== '魄');
-  setDay(0.83); const dayBefore = g.day(); p.warm = 40; p.sta = 20; g.sleep(); await sleep(30);
+  setDay(0.83); const dayBefore = g.day(); p.warm = 40; p.sta = 20; p.awake = 4.2; g.sleep(); await sleep(30);
   ok('sleeping in a bed skips to morning', g.day() === dayBefore + 1 && p.warm === 100 && p.sta === p.staMax && g.stats.nights === 1, [g.day(), p.warm]);
+  ok('v0.9.59 不寐: one sleep wipes out the days awake (and the penalty with it)', p.awake === 0 && g.wakeK() === 0, p.awake);
   setDay(0.83); const ghost = g.ents.add('魄', p.x + 3, p.y, { moveT: 99 }); const t1 = w.time; g.sleep();
   ok('cannot sleep with a ghost nearby', w.time === t1, g.msgText); g.ents.remove(ghost);
   setDay(0.83); p.san = 50; g.sleep(); await sleep(30);
@@ -3131,6 +3132,70 @@ const result = await page.evaluate(async () => {
     const e0 = { x: p.x + 2, y: p.y }; g.ghostBurned(e0); const bolt0 = p.hp; p.hp = 100; g.boltStrike(p.x, p.y); const boltOk = !p.dead && A.has('BOLT'); p.hp = bolt0;
     ok('v0.9.54: events unlock on the spot: a wraith burnt by a lamp (燭幽), a lightning strike survived (雷擊不死, hidden)', A.has('GHOST') && boltOk, { ghost: A.has('GHOST'), boltOk });
     window.XIEYI_STEAM = keepS; if (keepLS === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepLS); A.reload(); g.achQ.length = 0; }
+  // ============ v0.9.59：不寐（第四日起罰、每日加一倍到五倍、頭三日不算、戰中四成、打盹）、方舟上的床、陸上慢一成、小印畫成圖 ============
+  { const D = window.XIEYI.DAY, t0 = w.time, keepTest = g.test, keepAw = p.awake, keepTr = p.trial, keepF = p.fight, keepX = p.x, keepY = p.y, ents0 = g.ents.list.slice();
+    g.test = false; p.fight = null; p.trial = null; g.ents.list = g.ents.list.filter(e => e.type !== '魄' && e.type !== '蜃');
+    const ks = [2.99, 3, 3.99, 4, 5.5, 6, 7, 12].map(a => { p.awake = a; return g.wakeK(); });
+    ok('v0.9.59 不寐: no penalty until three full days awake; ×1 on the fourth day, one more each day, capped at ×5 (all difficulties)', ks.join() === '0,1,1,2,3,4,5,5', ks);
+    w.time = 1.5 * D; p.awake = 0; g.wakeTick(D * 0.5); const early = p.awake;
+    w.time = 6.5 * D; p.awake = 0; g.wakeTick(D * 0.1); const plain = p.awake;
+    p.awake = 0; p.trial = { id: 'x' }; g.wakeTick(D * 0.1); const inTrial = p.awake; p.trial = null;
+    p.awake = 0; p.fight = { id: '封豨', away: false }; g.wakeTick(D * 0.1); const inFight = p.awake; p.fight = { id: '封豨', away: true }; p.awake = 0; g.wakeTick(D * 0.1); const away = p.awake; p.fight = null;
+    ok('…the first three days of a game do not count; after that a day awake counts in full, but inside a boss fight or a trial only four tenths (the 2.5× rule); walking out of the ground counts in full again', early === 0 && Math.abs(plain - 0.1) < 1e-3 && Math.abs(inTrial - 0.04) < 1e-3 && Math.abs(inFight - 0.04) < 1e-3 && Math.abs(away - 0.1) < 1e-3, { early, plain, inTrial, inFight, away });
+    const regen = (a) => { p.awake = a; p.dozeAt = w.time + 999; p.sta = 10; p.food = 95; p.warm = 95; const s0 = p.sta; g.updateStats(0.5); return p.sta - s0; };
+    const r0 = regen(0), r2 = regen(4), r5 = regen(9);
+    ok('…strength comes back 15% slower per step of the penalty (×2 → 70%, ×5 → 25%)', r0 > 0 && Math.abs(r2 / r0 - 0.7) < 0.02 && Math.abs(r5 / r0 - 0.25) < 0.02, { r0, r2, r5 });
+    const calm = (a) => { p.awake = a; p.dozeAt = w.time + 999; p.sta = p.staMax; p.food = 95; p.warm = 95; p.san = 50; g.updateStats(1); return p.san - 50; };
+    const c0 = calm(0), c1 = calm(3.2), c5 = calm(8);
+    ok('…well fed and warm no longer settles the mind: sanity stops rising and slips (×1 about 1 per 60 s, ×5 about 1 per 12 s)', c0 > 0 && c1 < 0 && c5 < c1 && Math.abs(c5 + 5 / 60) < 0.02, { c0, c1, c5 });
+    p.awake = 3.5; p.dozeT = 0; p.dozeAt = w.time - 0.01; g.wakeTick(0.01); const dozing = p.dozeT > 0 && !g.canAct();
+    const x0 = p.x; g.keys.add('KeyD'); p.moveT = 0; g.handleMove(0.05); const stuck = p.x === x0; g.keys.delete('KeyD');
+    g.hudSig = ''; g.updateHUD(); const badge = document.getElementById('debuffs').textContent;
+    g.wakeTick(1.0); const woke = !(p.dozeT > 0) && g.canAct(); p.dozeAt = 0;
+    ok('…and you doze off now and then: a second where you cannot act or walk; the corner shows 倦, the day awake and the multiplier', dozing && stuck && woke && /倦/.test(badge) && /醒著第四日/.test(badge) && /罰 1 倍/.test(badge), { dozing, stuck, woke, badge });
+    g.test = true; p.awake = 9; const testK = g.wakeK(); g.test = false;
+    ok('…a test slot is never penalised', testK === 0);
+    p.awake = 0; p.dozeT = 0; g.hudSig = ''; g.updateHUD();
+    // 陸上慢一成
+    { const wx = p.x + 1, wy = p.y; const kept = w.get(wx, wy); w.set(wx, wy, '草'); p.moveT = 0; p.fx = 1; p.fy = 0; g.tryStep(1, 0);
+      const fast = g.walkFast(), want = 0.17 / G.DB['草'].walk / g.ironSpeed() / (fast ? 1.5 : 1) / 0.9;
+      ok('v0.9.59: walking on land is a tenth slower (the step takes 1/0.9 as long; the 1.5× safe-walk still applies on top)', Math.abs(p.stepDur - want) < 1e-6, { dur: p.stepDur, want, fast });
+      p.x = p.rx = keepX; p.y = p.ry = keepY; p.moveT = 0; w.set(wx, wy, kept); }
+    // 方舟上的床
+    { const fits = (x, y) => { for (let j = -2; j <= 5; j++) for (let i = -2; i <= 5; i++) if (!g.shipWater(x + i, y + j)) return false; return true; };
+      const at = g.nearestTile(p.x, p.y, fits, 260), o = {};
+      if (at) {
+        const [sx, sy] = at; setDay(0.85);
+        p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip('方舟'), { dir: 'v', x0: sx, y0: sy }); p.x = p.rx = sx; p.y = p.ry = sy; p.fx = 0; p.fy = 1; p.moveT = 0;
+        g.addItem('床', 1); hold('床'); const n0 = g.count('床'); g.pressPlace();
+        o.bed = JSON.stringify(p.ship.bed); o.used = n0 - g.count('床'); o.block = g.pass(sx, sy + 1); o.free = g.pass(sx + 1, sy + 1);
+        g.holdSig = ''; g.buildHold(); o.hold = !!document.querySelector('#hold .bd');
+        p.moveT = 0; g.shipStep(1, 0); o.turn = JSON.stringify([p.x, p.y, p.ship.dir, g.deckBed()]);
+        o.turnOk = p.ship.dir === 'h' && p.x === sx + 1 && JSON.stringify(g.deckBed()) === JSON.stringify([sx + 2, sy]);
+        const bed0 = JSON.stringify(p.bed), tS = w.time; p.awake = 4.5; g.ents.list = g.ents.list.filter(e => e.type !== '魄' && e.type !== '蜃'); g.sleep();
+        o.slept = w.time > tS && p.awake === 0 && JSON.stringify(p.bed) === bed0; o.msg = g.msgText;
+        const ak = (() => { g.parkShip(p.x, p.y, false, 8); p.sailing = false; for (const [k, r] of w.ships) if (r.bed && U.cheb(r.cells[0][0], r.cells[0][1], sx, sy) < 6) return k; return null; })();
+        const rec = ak && w.ships.get(ak), saved = ak && (w.serialize().ships || {})[ak];
+        o.parked = !!rec && JSON.stringify(rec.bed) === '[0,1]' && !!saved && JSON.stringify(saved.bed) === '[0,1]';
+        if (rec) { const bc = g.shipBedCell(rec, rec.cells[0][0], rec.cells[0][1], rec.dir); g.doBoard(rec, { x: bc[0], y: bc[1] }); g.offBed(); o.board = p.sailing && JSON.stringify(p.ship.bed) === '[0,1]' && !g.isDeckBed(p.x, p.y);
+          const b = g.deckBed(); p.fx = b[0] - p.x; p.fy = b[1] - p.y; g.pressGather(); const asked = !document.getElementById('takeask').classList.contains('hidden'); g.takeYes(); o.take = asked && !p.ship.bed && g.count('床') >= 1; }
+        p.sailing = false; p.ship = null;
+      }
+      ok('v0.9.59 方舟上的床: on an ark a bed goes on the deck (F), blocks that cell, shows in the hold; it turns with the ship; you sleep beside it at sea (the land bed stays your respawn); it stays with the ship when parked and saved; boarding onto it steps you aside; E takes it back', !!at && o.bed === '[0,1]' && o.used === 1 && o.block === false && o.free === true && o.hold && o.turnOk && o.slept && o.parked && o.board && o.take, o);
+      p.x = p.rx = keepX; p.y = p.ry = keepY; p.moveT = 0; }
+    // 孤帆放不下
+    { p.sailing = true; p.ship = Object.assign(World.newShip('孤帆'), { dir: 'v', x0: p.x, y0: p.y }); p.fx = 0; p.fy = 1; g.addItem('床', 1); hold('床'); const n1 = g.count('床'); g.msgText = ''; g.pressPlace();
+      ok('…a lone sail (孤帆) is too narrow for a bed', !p.ship.bed && g.count('床') === n1 && /孤帆太窄/.test(g.msgText), g.msgText); p.sailing = false; p.ship = null; g.removeItem('床', 99); }
+    // 小印畫成圖
+    { g.journalTab = 'ach'; const tP = performance.now(); g.toggleJournal(); await until(() => document.querySelectorAll('#journal-body canvas.ach-seal[data-done]').length >= 52, 15000); const paintMs = Math.round(performance.now() - tP);
+      const cs = [...document.querySelectorAll('#journal-body canvas.ach-seal')], done = cs.filter(c => c.dataset.done).length;
+      const ink = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); };
+      const got = cs.find(c => c.dataset.got === '1'), not = cs.find(c => c.dataset.got === '0');
+      g.toggleJournal(); g.journalTab = 'see';
+      g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = ''; g.achPop('FIRE'); await sleep(60); const popC = document.querySelector('#achpops canvas.ach-seal'); const popInk = popC ? ink(popC) : 0;
+      ok('v0.9.59: the in-game seals are the 字有其性 pictures (the same art as Steam): all 52 drawn in the journal, earned and not earned, and in the pop-up', cs.length === 52 && done === 52 && !!not && ink(not) > 0.9 && (!got || ink(got) > 0.9) && popInk > 0.9, { n: cs.length, done, popInk, paintMs });
+      document.getElementById('achpops').innerHTML = ''; g.achShowing = false; }
+    g.test = keepTest; p.awake = keepAw; p.trial = keepTr; p.fight = keepF; w.time = t0; g.ents.list = ents0; p.x = p.rx = keepX; p.y = p.ry = keepY; p.dozeT = 0; p.dozeAt = 0; g.hudSig = ''; }
   // ============ v0.9.54：二十八宿都記得到（尾宿在北緯 32° 最高只有 18.5°，原本過不了 25°） ============
   { const Sk = g.sky || window.XIEYI.sky, list = Sk && Sk.xiuNow ? Sk.xiuNow(g) : [], wei = list.find(a => a.n === '尾宿');
     const keepX = p.xiu; p.xiu = {}; const fake = [{ n: '尾宿', alt: wei ? wei.top - 2 : 16, top: wei ? wei.top : 18.5, south: true, mer: 0.5 }, { n: '心宿', alt: 20, top: 33, south: true, mer: 0.6 }]; g.noteXiu(fake);
@@ -5060,7 +5125,7 @@ try {
       E.list = E.list.filter(e => e.type === '鷹' && e.tame);
       const free = (x, y) => g.pass(x, y) && !E.at(x, y) && !w.shipAt(x, y), d = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => free(p.x + dx, p.y + dy));
       const step = () => { const x0 = p.x, y0 = p.y; p.moveT = 0; const ok = g.tryStep(d[0], d[1]), o = { ok, dur: p.stepDur, walk: w.info(p.x, p.y).walk }; p.x = p.rx = x0; p.y = p.ry = y0; return o; };
-      const k = (o) => o.dur / (0.17 / (o.walk > 0 ? o.walk : 0.6) / g.ironSpeed());   // 跟原本的步子比
+      const k = (o) => o.dur / (0.17 / (o.walk > 0 ? o.walk : 0.6) / g.ironSpeed() / 0.9);   // 跟原本的步子比（v0.9.59 起陸上一步多花 1/0.9，先除掉，這裡只量快五成）
       const a = step(); out.open = k(a);
       const tx = p.x + d[0], ty = p.y + d[1], t0 = w.get(tx, ty), slow = Object.keys(G.DB).find(c => G.DB[c].walk > 0 && G.DB[c].walk < 0.7 && G.DB[c].kind !== 'water' && !G.DB[c].bog && !G.DB[c].stair && G.DB[c].kind !== 'object');
       w.set(tx, ty, slow); const b = step(); out.slow = [slow, b.walk, k(b), b.ok]; w.set(tx, ty, t0);
