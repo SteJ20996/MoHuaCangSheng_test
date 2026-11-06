@@ -1203,12 +1203,14 @@
     x.strokeStyle = `rgba(30,28,25,${tone * 0.35})`; x.lineWidth = 0.6; x.beginPath(); for (let i = 0; i <= 20; i++) { const u = 0.18 + 0.7 * i / 20, [cx, cy] = cl(u), [nx, ny] = nrm(u), o = W(u) * 0.06; i ? x.lineTo(cx + nx * o, cy + ny * o) : x.moveTo(cx + nx * o, cy + ny * o); } x.stroke();
     x.restore(); };
   // 一扇翼（照剪紙鳥的樣子）：臂從肩往外往上揚，飛羽沿著臂一根根長出來——近肩的往下往外垂、短，越往腕越往上翹、越長，腕外那幾根最長；臂上一排短的覆羽；臂與肩是一道濃墨
-  const fanWing = (x, sx, sy, d, k, flap, seed) => {
+  const fanWing = (x, sx, sy, d, k, flap, seed, armOnly) => {
     const r = rngOf('扇' + seed); x.save(); x.translate(sx, sy); x.scale(d * k, k); x.rotate(-flap * 0.05);
     const AX = Math.cos(-0.78), AY = Math.sin(-0.78), ARM = 60, N = 16;
     const at = (u) => [AX * ARM * u, AY * ARM * u];
+    if (!armOnly) {
     for (let i = 0; i < N; i++) { const u = i / (N - 1), [bx, by] = at(u), a = 1.28 - u * 2.1, L = (46 + u * 50) * (u > 0.85 ? 1 - (u - 0.85) * 0.9 : 1); cutFeather(x, bx, by, a, L, 13, 0.8 + r() * 0.12, L * (0.07 + u * 0.04)); }
     for (let i = 0; i < 12; i++) { const u = i / 11 * 0.92, [bx, by] = at(u), a = 1.2 - u * 2.05; cutFeather(x, bx - AY * 2, by + AX * 2, a, 22 + u * 16, 12, 0.9, (22 + u * 16) * 0.08); }
+    }
     x.save(); x.beginPath(); x.moveTo(-6, 8); x.lineTo(-5, -5); x.quadraticCurveTo(AX * ARM * 0.5 - 3, AY * ARM * 0.5 - 4, AX * ARM + 1, AY * ARM - 1); x.quadraticCurveTo(AX * ARM * 0.5 + 4, AY * ARM * 0.5 + 4, 6, 10); x.closePath(); x.fillStyle = 'rgba(18,16,14,.9)'; x.fill(); x.restore();
     x.restore(); };
   // 一把扇尾：羽往下放射開，中間的最長，上頭一排短的尾上覆羽
@@ -1221,15 +1223,24 @@
   ART.FUYAO_B = (x, g, t, seed) => {
     const r = rngOf('鵬乙' + seed), flap = Math.sin(t * 1.4) * 0.5 + 0.5, cx0 = S / 2, cyB = g.at[1];
     const tall = glyph(g.ch, 84, cx0, cyB), body = mk(), bc = body.getContext('2d'); bc.imageSmoothingQuality = 'high'; bc.translate(cx0, cyB); bc.scale(0.78, 1); bc.drawImage(tall.c, -cx0, -cyB); const bb = bbOf(body);
+    // 接點：兩肩取字最外側的筆畫（字高三成上下找最外的那一點），尾取字底靠中間最低的那一點
+    const A = body.getContext('2d').getImageData(0, 0, S, S).data, ink2 = (px, py) => A[(py * S + px) * 4 + 3] > 120;
+    const side = (d) => { let best = null; for (let py = Math.round(bb.y0 + bb.h * 0.22); py <= Math.round(bb.y0 + bb.h * 0.42); py++) { for (let k = 0; k < bb.w / 2; k++) { const px = d < 0 ? bb.x0 + k : bb.x1 - k; if (ink2(px, py)) { if (!best || (d < 0 ? px < best[0] : px > best[0])) best = [px, py]; break; } } } return best || [d < 0 ? bb.x0 : bb.x1, bb.y0 + bb.h * 0.3]; };
+    const L = side(-1), R = side(1); let T = [cx0, bb.y1]; { let by = -1; for (let px = Math.round(cx0 - 14); px <= cx0 + 14; px++) for (let py = bb.y1; py > bb.y0 + bb.h * 0.6; py--) if (ink2(px, py)) { if (py > by || (py === by && Math.abs(px - cx0) < Math.abs(T[0] - cx0))) { by = py; T = [px, py]; } break; } }
+    const PL = [L[0] - 7, L[1] - 3], PR = [R[0] + 7, R[1] - 3], PT = [cx0, T[1] + 6];
     field(x, () => {
       const sk = x.createLinearGradient(0, IN, 0, S * 0.6); sk.addColorStop(0, 'rgba(56,66,84,.16)'); sk.addColorStop(1, 'rgba(56,66,84,0)'); x.fillStyle = sk; x.fillRect(0, 0, S, S);
       const sun = x.createRadialGradient(cx0, IN + 30, 3, cx0, IN + 30, 20); sun.addColorStop(0, 'rgba(206,64,40,.92)'); sun.addColorStop(0.85, 'rgba(196,58,38,.85)'); sun.addColorStop(1, 'rgba(196,58,38,0)'); x.fillStyle = sun; x.beginPath(); x.arc(cx0, IN + 30, 20, 0, 7); x.fill();
       for (const [px, py] of [[IN + 20, S - IN - 30], [S - IN - 20, S - IN - 30]]) for (let i = 0; i < 8; i++) glow(x, px + (r() - 0.5) * 40, py + (r() - 0.5) * 24, 14 + r() * 12, '50,54,64', 0.1);
       for (const d of [-1, 1]) [[16, 0.3, 5], [28, 0.22, 7]].forEach(([rx, al, w], k) => { const a0 = t * 0.5 * d + k * 1.4; arcBrush(x, cx0 + d * 84, S - IN - 24, rx, rx * 0.34, a0, a0 + Math.PI * 1.3, w, al); });
-      fanTail(x, cx0, bb.y1 + 3, 0.86, t);
-      fanWing(x, bb.x0 - 3, bb.y0 + bb.h * 0.3, -1, 0.84, flap, seed + 'L'); fanWing(x, bb.x1 + 3, bb.y0 + bb.h * 0.3, 1, 0.84, flap, seed + 'R');
+      fanTail(x, PT[0], PT[1], 0.84, t);
+      fanWing(x, PL[0], PL[1], -1, 0.82, flap, seed + 'L'); fanWing(x, PR[0], PR[1], 1, 0.82, flap, seed + 'R');
     });
-    halo(x, body, 'rgba(239,229,207,1)', 6, 3);
+    halo(x, body, 'rgba(239,229,207,1)', 5, 2);
+    // 接上：從字的筆畫拉一道濃墨到翼的臂與尾根（根粗、往外略收），臂在留白之後補畫，翼與尾就長在字上
+    const bridge = (a, b2, w0, w1) => { const dx = b2[0] - a[0], dy = b2[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; x.beginPath(); x.moveTo(a[0] + nx * w0 / 2, a[1] + ny * w0 / 2); x.quadraticCurveTo((a[0] + b2[0]) / 2 + nx * w0 * 0.3, (a[1] + b2[1]) / 2 + ny * w0 * 0.3, b2[0] + nx * w1 / 2, b2[1] + ny * w1 / 2); x.lineTo(b2[0] - nx * w1 / 2, b2[1] - ny * w1 / 2); x.quadraticCurveTo((a[0] + b2[0]) / 2 - nx * w0 * 0.3, (a[1] + b2[1]) / 2 - ny * w0 * 0.3, a[0] - nx * w0 / 2, a[1] - ny * w0 / 2); x.closePath(); x.fillStyle = 'rgba(18,16,14,.92)'; x.fill(); x.beginPath(); x.arc(a[0], a[1], w0 / 2, 0, 7); x.fill(); };
+    bridge([L[0] + 2, L[1]], PL, 7, 9); bridge([R[0] - 2, R[1]], PR, 7, 9); bridge([T[0], T[1] - 3], [PT[0], PT[1] + 4], 9, 18);
+    fanWing(x, PL[0], PL[1], -1, 0.82, flap, seed + 'L', true); fanWing(x, PR[0], PR[1], 1, 0.82, flap, seed + 'R', true);
     ink(x, body, seed);
   };
   // 泣珠：鮫人「其眼泣則能出珠」（《博物志》）——字兩旁一滴一滴的淚往下落，落著落著化成珍珠，底下淡藍的浪紋邊已經攢了幾顆；王（玉）旁是珍珠母，朱是朱紅（珠＝玉＋朱）
