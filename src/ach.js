@@ -16,13 +16,13 @@
     { id: 'FIRE', g: 'first', ch: '火', name: '舉火', desc: '在灶裡（或鼎下）生起第一把火。', en: 'Kindling', enDesc: 'Light your first fire in a stove or under a cauldron.', demo: 1 },
     { id: 'SHELTER', g: 'first', ch: '膝', name: '容膝', desc: '睡在磚、甓、門、窗圍起來的屋裡。「審容膝之易安。」', en: 'Room Enough', enDesc: 'Sleep in a room walled in with bricks, doors and windows.', demo: 1 },
     { id: 'GHOST', g: 'first', ch: '燭', name: '燭幽', desc: '讓一隻魄在地上的燈火裡煙滅。', en: 'Light in the Dark', enDesc: 'Let a wraith burn away in a lamp or fire on the ground.', demo: 1 },
-    { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過第十三夜——魄頭一回出來的那一夜——看見天亮。', en: 'Waiting for Dawn', enDesc: 'Survive the thirteenth night, when the wraiths first come out.', demo: 1 },
+    { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過第十三夜，看見第十四日的天亮。', en: 'Waiting for Dawn', enDesc: 'Survive the thirteenth night and see the dawn of the fourteenth day.', demo: 1 },   // v0.9.62：原本寫「魄頭一回出來的那一夜」，只有資深對（入門第二十一夜、大師第九夜）
     { id: 'EAGLE', g: 'first', ch: '鷹', name: '臂鷹', desc: '馴服一隻鷹。', en: 'Hawk on the Arm', enDesc: 'Tame an eagle.', demo: 1 },
     { id: 'REVIVE', g: 'first', ch: '魂', name: '魂兮歸來', desc: '頭一回死了又活過來。', en: 'Soul, Come Back', enDesc: 'Die for the first time and rise again.', demo: 1 },
     // 耕讀漁樵
     { id: 'ANGLE', g: 'life', ch: '綸', name: '垂綸', desc: '用釣竿釣上一條魚。', en: 'Casting the Line', enDesc: 'Catch a fish with a rod.', demo: 1 },
     { id: 'HARVEST', g: 'life', ch: '穡', name: '稼穡', desc: '收成一畦自己種下的穀。', en: 'Sowing and Reaping', enDesc: 'Harvest grain you planted yourself.' },
-    { id: 'HARMONY', g: 'life', ch: '和', name: '調和', desc: '吃一頓調和的飯：五穀的菜，配一樣配菜。', en: 'In Harmony', enDesc: 'Eat a harmonised meal: a grain dish with a side dish.' },
+    { id: 'HARMONY', g: 'life', ch: '和', name: '調和', desc: '吃一頓調和的飯：五穀的菜，配一樣配菜。', en: 'In Harmony', enDesc: 'Eat a harmonised meal: a grain dish with a side dish.', demo: 1 },   // v0.9.62：試玩裡拿得到（野生的穗、釜甑、配菜都有）
     { id: 'KILN', g: 'life', ch: '埴', name: '埏埴', desc: '在窯裡燒成第一件陶器。「埏埴以為器。」', en: 'Shaping Clay', enDesc: 'Fire your first pottery in a kiln.', demo: 1 },
     { id: 'CAT', g: 'life', ch: '狸', name: '狸奴', desc: '一隻狸肯留下來，守你的田。', en: 'A Cat for the Fields', enDesc: 'A wildcat agrees to stay and guard your fields.' },
     { id: 'HOME', g: 'life', ch: '居', name: '安居', desc: '睡在一間居裡：屋裡有床、有灶、有櫃或甕。', en: 'Settled', enDesc: 'Sleep in a proper home: a room with a bed, a stove and a chest or jar.', demo: 1 },
@@ -81,7 +81,14 @@
     for (const k of Object.keys(o.got)) if (!BY[k] || !o.got[k] || typeof o.got[k] !== 'object') delete o.got[k];   // 不認得的、壞掉的丟掉
     return (mem = o);
   };
-  const write = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); return true; } catch (e) { return false; } };
+  const write = () => {   // v0.9.62：寫之前把 localStorage 裡現有的併進來（別的分頁拿到的不被這裡整份蓋掉）
+    try {
+      let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
+      if (o && o.got && typeof o.got === 'object') for (const k of Object.keys(o.got)) if (BY[k] && o.got[k] && typeof o.got[k] === 'object' && !mem.got[k]) mem.got[k] = o.got[k];
+      localStorage.setItem(KEY, JSON.stringify(mem)); return true;
+    } catch (e) { return false; }
+  };
+  try { window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) mem = null; }); } catch (e) { /* ignore */ }   // 別的分頁寫了：下次重讀
   const demo = () => { const S = window.XIEYI_SERVER || {}; return !!S.demo || /[?&]demo=1\b/.test(location.search || ''); };
   const steam = () => { const s = window.XIEYI_STEAM; return s && typeof s.unlock === 'function' && !demo() ? s : null; };   // 試玩版不報 Steam（試玩是另一個 App）
   const A = {
@@ -118,7 +125,7 @@
         }
         if (todo.length) requestAnimationFrame(step);
       };
-      step();
+      requestAnimationFrame(step);   // v0.9.62：頭一張也等下一幀才畫（原本斃鑿齒那一幀當場畫，一張要一兩百毫秒，跟斃敵擠在同一幀）
     },
     // 清單的 HTML：見聞錄的「成就」與起始頁的成就面板共用
     html() {

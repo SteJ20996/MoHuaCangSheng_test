@@ -8,6 +8,7 @@
   const CAT_ROAM = 5, CAT_LOST = 24;   // 狸（v0.9.19）：守田的在家方圓五格裡轉；跟著人的離了二十四格就自己找來
   const SPARROW_SEEK = 0.3, SPARROW_PECK = 0.05;   // 雀（v0.9.21）：每回想一想，三成去找附近的田；落在田上每停一回，五分機會啄一口
   const SCARED = '虎豹狼蛇蛛蟾豬';         // 稻草人擋得住的（野豬也怕；野牛不怕）
+  const CORNER_FREE = '魄鷹雕畢';   // 牆角擋不住的（v0.9.62）：魄穿得過磚，鷹、蠱雕、畢方從上面過
   const HOSTILE = '虎豹狼蛇蛛蟾豬牛';       // 敵對獸：攻擊間隔放慢四分之一
   // 獸的預警（v0.9.24 使用者定）：撲之前字縮一成五、發紅這麼多息；這段時間裡人換了一格，這一撲就撲空
   const POUNCE_WARN = { '虎': 0.4, '豹': 0.3, '狼': 0.3, '豬': 0.35, '牛': 0.4 };
@@ -219,7 +220,7 @@
       let best = null, bestD = away ? -1 : Infinity;
       for (const [dx, dy] of N8) {
         const nx = e.x + dx, ny = e.y + dy;
-        if (!this.canStand(e.type, nx, ny, night) || !this.climbOk(e, nx, ny) || this.beastAt(nx, ny, e) || this.tigerTooClose(e, nx, ny) || this.onPlayer(e, nx, ny)) continue;
+        if (!this.canStand(e.type, nx, ny, night) || !this.climbOk(e, nx, ny) || this.beastAt(nx, ny, e) || this.tigerTooClose(e, nx, ny) || this.onPlayer(e, nx, ny) || this.cornerShut(e.x, e.y, nx, ny, e.type)) continue;
         const o = e.type === '牛' ? this.turn(e, dx, dy) : null; if (o && !this.bodyFits(nx, ny, o[0], o[1], night, e)) continue;   // 野牛：尾巴也要放得下
         const d = U.dist(nx, ny, tx, ty) + Math.random() * 0.3;
         if (away ? d > bestD : d < bestD) { bestD = d; best = [nx, ny, o]; }
@@ -227,13 +228,18 @@
       if (best) { e.x = best[0]; e.y = best[1]; if (best[2]) { e.bx = best[2][0]; e.by = best[2][1]; } return true; }
       return false;
     }
+    cornerShut(x0, y0, x1, y1, type) {   // v0.9.62：斜著隔一個牆角（兩旁都是走不過的磚甓墟、山石樹）——撲不到、咬不到、走不過；魄穿得過磚、會飛的從上面過，不算
+      const dx = x1 - x0, dy = y1 - y0; if (Math.abs(dx) !== 1 || Math.abs(dy) !== 1 || CORNER_FREE.indexOf(type) >= 0) return false;
+      const w = this.world, solid = (x, y) => { const d = w.info(x, y); return !(d.walk > 0) && d.kind !== 'water'; };
+      return solid(x0 + dx, y0) && solid(x0, y0 + dy);
+    }
     onPlayer(e, x, y) { return x === this.px && y === this.py && e.type !== '魄'; }   // v0.9.35 自查：獸不走進人站的那格（撲完一下閒晃時會站到人身上，人打不到牠、牠照撲）
     wander(e, night, prefer) {
       const order = N8.slice().sort(() => Math.random() - 0.5);
       let fallback = null;
       for (const [dx, dy] of order) {
         const nx = e.x + dx, ny = e.y + dy;
-        if (!this.canStand(e.type, nx, ny, night) || !this.climbOk(e, nx, ny) || this.beastAt(nx, ny, e) || this.tigerTooClose(e, nx, ny) || this.onPlayer(e, nx, ny)) continue;
+        if (!this.canStand(e.type, nx, ny, night) || !this.climbOk(e, nx, ny) || this.beastAt(nx, ny, e) || this.tigerTooClose(e, nx, ny) || this.onPlayer(e, nx, ny) || this.cornerShut(e.x, e.y, nx, ny, e.type)) continue;
         const o = e.type === '牛' ? this.turn(e, dx, dy) : null; if (o && !this.bodyFits(nx, ny, o[0], o[1], night, e)) continue;
         if (!prefer || prefer.indexOf(this.world.get(nx, ny)) >= 0) { e.x = nx; e.y = ny; if (o) { e.bx = o[0]; e.by = o[1]; } return; }
         if (!fallback) fallback = [nx, ny, o];
@@ -276,9 +282,10 @@
       return null;
     }
     // 除草時驚出的蜘蛛：出現在玩家旁邊一格
-    spawnSpiderNear(x, y) {
+    spawnSpiderNear(x, y, px, py) {
       for (const [dx, dy] of N8.slice().sort(() => Math.random() - 0.5)) {
         const nx = x + dx, ny = y + dy;
+        if ((nx === this.px && ny === this.py) || (nx === px && ny === py)) continue;   // v0.9.62：割草驚出的蛛不生在人站的那格（原本約一成多落在人身上，毒蛛照咬、人打不到）
         if (this.canStand('蛛', nx, ny, true) && !this.at(nx, ny)) return this.add('蛛', nx, ny, { moveT: 1 });
       }
       return null;
@@ -293,7 +300,7 @@
     }
     pounce(e, g) {         // 預警過了（v0.9.24）：人還在原地、還搆得著就撲中；換了一格就撲空。撲中撲空都照樣要等下一回
       const p = g.player, at = e.warnAt; e.warnT = 0; e.warnAt = null; e.atk = HOSTILE.indexOf(e.type) >= 0 ? 1.6 : 1.2;
-      if (at && !p.dead && p.x === at.x && p.y === at.y && U.cheb(e.x, e.y, p.x, p.y) <= 1) g.hit(e, DB[e.type].atk);
+      if (at && !p.dead && p.x === at.x && p.y === at.y && U.cheb(e.x, e.y, p.x, p.y) <= 1 && !this.cornerShut(e.x, e.y, p.x, p.y, e.type)) g.hit(e, DB[e.type].atk);
       else if (g.pounceMiss) g.pounceMiss(e);
     }
     springTrap(e, g) {     // 踩塌了穽（v0.9.24）：掉進阱裡，阱露出來
@@ -728,7 +735,7 @@
         if (!e) continue;   // v0.9.34：一隻的動作裡把整張名單換掉了（斃大魔王、試煉散了），後面的位置空了就跳過
         const k = Math.min(1, dt * 11);
         e.rx += (e.x - e.rx) * k; e.ry += (e.y - e.ry) * k;
-        const d = U.cheb(e.x, e.y, p.x, p.y);
+        let d = U.cheb(e.x, e.y, p.x, p.y); if (d === 1 && this.cornerShut(e.x, e.y, p.x, p.y, e.type)) d = 2;   // v0.9.62：隔著牆角斜對著，不算挨著（咬不到）
         if (d <= 9 && !e.shade) g.saw(e.type);   // 玄武吐的墨影（v0.8.8）不算見過真身
         if (!e.heard && d <= 8 && this.isHostile(e) && w.clear(e.x, e.y, p.x, p.y)) { e.heard = true; if (g.beastCall) g.beastCall(e); }   // 走近了先聽見牠（各有各的聲音）
         else if (e.heard && d > 14) e.heard = false;
