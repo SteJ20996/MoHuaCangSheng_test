@@ -13,12 +13,12 @@
 | 3 | `FIRE` | **舉火**：在灶裡（或鼎下）生起第一把火。 | **举火**：在灶里（或鼎下）生起第一把火。 | **Kindling**: Light your first fire in a stove or under a cauldron. |  | ○ |
 | 4 | `SHELTER` | **容膝**：睡在磚、甓、門、窗圍起來的屋裡。「審容膝之易安。」 | **容膝**：睡在砖、甓、门、窗围起来的屋里。「审容膝之易安。」 | **Room Enough**: Sleep in a room walled in with bricks, doors and windows. |  | ○ |
 | 5 | `GHOST` | **燭幽**：讓一隻魄在地上的燈火裡煙滅。 | **烛幽**：让一只魄在地上的灯火里烟灭。 | **Light in the Dark**: Let a wraith burn away in a lamp or fire on the ground. |  | ○ |
-| 6 | `NIGHT13` | **待旦**：熬過第十三夜——魄頭一回出來的那一夜——看見天亮。 | **待旦**：熬过第十三夜——魄头一回出来的那一夜——看见天亮。 | **Waiting for Dawn**: Survive the thirteenth night, when the wraiths first come out. |  | ○ |
+| 6 | `NIGHT13` | **待旦**：熬過第十三夜，看見第十四日的天亮。 | **待旦**：熬过第十三夜，看见第十四日的天亮。 | **Waiting for Dawn**: Survive the thirteenth night and see the dawn of the fourteenth day. |  | ○ |
 | 7 | `EAGLE` | **臂鷹**：馴服一隻鷹。 | **臂鹰**：驯服一只鹰。 | **Hawk on the Arm**: Tame an eagle. |  | ○ |
 | 8 | `REVIVE` | **魂兮歸來**：頭一回死了又活過來。 | **魂兮归来**：头一回死了又活过来。 | **Soul, Come Back**: Die for the first time and rise again. |  | ○ |
 | 9 | `ANGLE` | **垂綸**：用釣竿釣上一條魚。 | **垂纶**：用钓竿钓上一条鱼。 | **Casting the Line**: Catch a fish with a rod. |  | ○ |
 | 10 | `HARVEST` | **稼穡**：收成一畦自己種下的穀。 | **稼穑**：收成一畦自己种下的谷。 | **Sowing and Reaping**: Harvest grain you planted yourself. |  |  |
-| 11 | `HARMONY` | **調和**：吃一頓調和的飯：五穀的菜，配一樣配菜。 | **调和**：吃一顿调和的饭：五谷的菜，配一样配菜。 | **In Harmony**: Eat a harmonised meal: a grain dish with a side dish. |  |  |
+| 11 | `HARMONY` | **調和**：吃一頓調和的飯：五穀的菜，配一樣配菜。 | **调和**：吃一顿调和的饭：五谷的菜，配一样配菜。 | **In Harmony**: Eat a harmonised meal: a grain dish with a side dish. |  | ○ |
 | 12 | `KILN` | **埏埴**：在窯裡燒成第一件陶器。「埏埴以為器。」 | **埏埴**：在窑里烧成第一件陶器。「埏埴以为器。」 | **Shaping Clay**: Fire your first pottery in a kiln. |  | ○ |
 | 13 | `CAT` | **狸奴**：一隻狸肯留下來，守你的田。 | **狸奴**：一只狸肯留下来，守你的田。 | **A Cat for the Fields**: A wildcat agrees to stay and guard your fields. |  |  |
 | 14 | `HOME` | **安居**：睡在一間居裡：屋裡有床、有灶、有櫃或甕。 | **安居**：睡在一间居里：屋里有床、有灶、有柜或瓮。 | **Settled**: Sleep in a proper home: a room with a bed, a stove and a chest or jar. |  | ○ |

@@ -177,7 +177,7 @@
         }
         shape = { poly, walls };
       }
-      if (this.shapeCache.size > 400) this.shapeCache.clear();
+      if (this.shapeCache.size > 400) { let n = 200; for (const k of this.shapeCache.keys()) { this.shapeCache.delete(k); if (--n <= 0) break; } }   // v0.9.62：滿了丟最早的一半（原本整個清掉，人身上的光一直挪、清了那一幀每盞燈都要重算）
       this.shapeCache.set(key, { ver, shape }); return shape;
     }
     // 光照圖：夜色那張先鋪滿夜色，每道光在它照得到的多邊形裡挖一個放射漸層的洞（多道光一層層挖，跟以前一樣）；暖光那張照同樣的形狀塗上光的顏色
@@ -300,9 +300,18 @@
       const b = lum(base), s0 = lum(stroke), f = lum(hex(fin)); return f - s0 > 1 ? U.clamp((b - s0) / (f - s0), 0, 1) : 1;
     }
     haloGlyph(ch, c, px, py, size, alpha, blur) {   // 只畫一個字外圍的光暈、不畫字本身（v0.9.56）：字畫在畫布外，影子挪回原處
-      if (alpha <= 0.001) return; const ctx = this.ctx, s = this.dpr, OFF = 4096; ctx.save(); ctx.setTransform(s, 0, 0, s, 0, 0);
-      ctx.shadowColor = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.min(1, alpha).toFixed(3) + ')'; ctx.shadowBlur = blur; ctx.shadowOffsetX = OFF * s; ctx.shadowOffsetY = 0;
-      ctx.drawImage(this.glyph(ch, '#000'), px - OFF - size * 0.65, py - size * 0.65, size * 1.3, size * 1.3); ctx.restore();
+      if (alpha <= 0.001) return; const ctx = this.ctx, s = this.dpr, b = this.haloBmp(ch, c, size, blur), a0 = ctx.globalAlpha;
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a0 * Math.min(1, alpha);
+      ctx.drawImage(b.c, (px - size * 0.65) * s - b.pad, (py - size * 0.65) * s - b.pad); ctx.restore();
+    }
+    haloBmp(ch, c, size, blur) {   // v0.9.62：光暈先模糊好存成點陣（照字、燈色、大小、模糊分檔），之後只貼圖——原本每塊每幀用 shadowBlur 現畫，燈多磚多的夜裡佔了一半的時間
+      const s = this.dpr, D = Math.max(1, Math.round(size * 1.3 * s)), B = Math.max(0, Math.round(blur)), key = ch + '|' + c.join(',') + '|' + D + '|' + B;
+      const m = this.haloCache || (this.haloCache = new Map()); let o = m.get(key); if (o) return o;
+      if (m.size > 256) m.clear();
+      const pad = Math.ceil(B * 1.6) + 2, W = D + pad * 2, cv = document.createElement('canvas'); cv.width = cv.height = W;
+      const x = cv.getContext('2d'), OFF = 4096; x.shadowColor = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; x.shadowBlur = B; x.shadowOffsetX = OFF; x.shadowOffsetY = 0;
+      x.drawImage(this.glyph(ch, '#000'), pad - OFF, pad, D, D);
+      o = { c: cv, pad }; m.set(key, o); return o;
     }
     cover(x, y, cx, cy, r) {   // 格子 [x, x+1]×[y, y+1] 有幾成落在以 (cx, cy) 為心、半徑 r 的圓裡（v0.9.56）：全在外 0、全在裡 1，其餘橫著切三十二條、每條照弦長算
       const nx = Math.max(x, Math.min(cx, x + 1)) - cx, ny = Math.max(y, Math.min(cy, y + 1)) - cy, r2 = r * r; if (nx * nx + ny * ny >= r2) return 0;

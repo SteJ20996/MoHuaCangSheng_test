@@ -6,6 +6,9 @@
 // 第一次在這台電腦用這一版（localStorage 還沒有 xieyi.disk 記號）：只有 localStorage 有的鍵（升級前的存檔）寫成檔案；
 // 兩邊都有而內容不同的，以檔案為準，localStorage 那份先抄一份到 saves-backup（不同步）再蓋掉。
 // 之後（有記號了）：檔案裡沒有、localStorage 有的鍵，是別台電腦刪掉的，這裡也刪，免得刪掉的存檔又被傳回雲端。
+// v0.9.62 自查（存讀的極端測試）：讀不到資料夾的那一回拿掉記號、說一聲，下次讀得到時照第一次對（原本記號留著，下次檔案為準，
+// 那一回玩的進度被舊檔蓋掉、存到的格被當成別處刪的刪掉）；第一次對檔有一個寫不進去就不寫記號；兩邊都有而內容不同時，
+// 存檔照存檔時刻（savedAt）比，本機的比較新就留本機的、寫回檔案（檔案那份抄到 saves-backup）；成就紀錄兩邊併起來。
 (function () {
   'use strict';
   const D = window.XIEYI_DISK;
@@ -16,7 +19,14 @@
   let ls = null; try { ls = window.localStorage; } catch (e) { ls = null; }
   if (!ls) return;
   let files = null; try { files = D.readAll(); } catch (e) { files = null; }
-  if (!files || typeof files !== 'object') return;   // 讀不到資料夾就照舊只用 localStorage，不冒險刪任何東西
+  if (!files || typeof files !== 'object') {   // 讀不到資料夾就照舊只用 localStorage，不冒險刪任何東西；拿掉記號，下次照第一次對檔（v0.9.62）
+    try { ls.removeItem(MARK); } catch (e) { /* ignore */ }
+    window.XIEYI_DISK_FAIL = true; return;
+  }
+  let bad = false;
+  const put = (k, v) => { let ok = false; try { ok = !!D.write(k, v); } catch (e) { ok = false; } if (!ok) bad = true; };
+  const stamp = (v) => { try { const o = JSON.parse(v); return o && typeof o === 'object' && isFinite(+o.savedAt) ? +o.savedAt : 0; } catch (e) { return 0; } };
+  const achMerge = (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); if (!x || !y || typeof x.got !== 'object' || typeof y.got !== 'object' || !x.got || !y.got) return null; return JSON.stringify(Object.assign({}, x, { got: Object.assign({}, y.got, x.got) })); } catch (e) { return null; } };
   let first = true; try { first = !ls.getItem(MARK); } catch (e) { /* ignore */ }
   const local = [];
   for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (keep(k)) local.push(k); }
@@ -25,15 +35,21 @@
       if (!keep(k) || typeof files[k] !== 'string') continue;
       const mine = ls.getItem(k);
       if (mine === files[k]) continue;
-      if (first && mine != null) { try { D.backup(k, mine); } catch (e) { /* ignore */ } }
+      if (mine != null) {
+        if (k === 'xieyi.ach') { const m = achMerge(files[k], mine); if (m) { ls.setItem(k, m); if (m !== files[k]) put(k, m); continue; } }   // 成就：兩邊拿到的都算
+        const a = stamp(mine), b = stamp(files[k]);
+        if (a > b) { try { D.backup(k, files[k]); } catch (e) { /* ignore */ } put(k, mine); continue; }   // 本機這份比較新（上回寫檔沒寫成）：留本機的
+        if (first || a) { try { D.backup(k, mine); } catch (e) { /* ignore */ } }
+      }
       ls.setItem(k, files[k]);
     }
     for (const k of local) {
       if (Object.prototype.hasOwnProperty.call(files, k)) continue;
-      if (first) D.write(k, ls.getItem(k));   // 升級前的存檔：寫成檔
-      else ls.removeItem(k);                  // 別台電腦刪掉的：這裡也刪
+      if (first) put(k, ls.getItem(k));   // 升級前的存檔：寫成檔
+      else ls.removeItem(k);              // 別台電腦刪掉的：這裡也刪
     }
-    ls.setItem(MARK, '1');
+    if (bad) { ls.removeItem(MARK); window.XIEYI_DISK_FAIL = true; }   // 有寫不進去的：不寫記號，下次再對一次（v0.9.62）
+    else ls.setItem(MARK, '1');
   } catch (e) { /* localStorage 滿了之類：下面照樣接上寫檔，存檔失敗的提醒由遊戲自己的 saveFail() 處理 */ }
   // 之後每寫、每刪都跟著寫檔。寫不進去就丟錯，讓遊戲的存檔流程照「存不進去」處理（跳提醒），不默默只存一半
   const P = Storage.prototype, set = P.setItem, rem = P.removeItem;
