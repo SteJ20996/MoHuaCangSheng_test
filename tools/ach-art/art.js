@@ -1191,27 +1191,31 @@
     x.restore(); };
   // 一筆弧：照橢圓走、兩頭尖中間粗（淡墨的雲渦用）
   const arcBrush = (x, cx, cy, rx, ry, a0, a1, w, alpha, col = '30,30,36') => { const N = 48, top = [], bot = []; for (let i = 0; i <= N; i++) { const u = i / N, a = a0 + (a1 - a0) * u, ww = w * Math.pow(Math.sin(Math.PI * u), 0.7), nx = Math.cos(a), ny = Math.sin(a); top.push([cx + nx * (rx + ww / 2), cy + ny * (ry + ww * 0.18)]); bot.push([cx + nx * (rx - ww / 2), cy + ny * (ry - ww * 0.18)]); } x.beginPath(); top.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); bot.reverse().forEach((q) => x.lineTo(q[0], q[1])); x.closePath(); x.fillStyle = `rgba(${col},${alpha})`; x.fill(); };
-  // 一根剪紙般的羽：濃墨的外框、圓頭，中間留白一道（像剪空的羽心），留白裡一層極淡的墨；bend 讓整根羽順勢彎一點
+  // 一根剪紙般的羽：沿一道微彎的羽軸長——根部是細細的羽管、往外張成羽片、到尖收成一個略圓的尖；外羽片窄、內羽片寬；濃墨的外框（根粗尖細），中間留白一道（兩頭尖、隨著羽彎），留白裡一層極淡的墨和一絲羽軸
   const cutFeather = (x, px, py, ang, len, wid, tone, bend = 0) => {
-    const shape = (l0, l1, w) => { const p2 = new Path2D(), rr = w / 2, by = (u) => bend * u * u; p2.moveTo(l0, by(l0 / len)); p2.bezierCurveTo(l0 + (l1 - l0) * 0.35, -w * 0.46 + by(0.4), l1 - rr * 1.8, -rr + by(0.9), l1 - rr, -rr + by(1)); p2.arc(l1 - rr, by(1), rr, -Math.PI / 2, Math.PI / 2); p2.bezierCurveTo(l1 - rr * 1.8, rr + by(0.9), l0 + (l1 - l0) * 0.35, w * 0.46 + by(0.4), l0, by(l0 / len)); p2.closePath(); return p2; };
+    const N = 30, cl = (u) => [u * len, bend * Math.pow(u, 1.6)], nrm = (u) => { const a = cl(Math.max(0, u - 0.002)), b2 = cl(Math.min(1, u + 0.002)), tx = b2[0] - a[0], ty = b2[1] - a[1], l = Math.hypot(tx, ty) || 1; return [-ty / l, tx / l]; };
+    const W = (u) => (u < 0.3 ? wid * (0.28 + 0.72 * Math.sqrt(u / 0.3)) : u < 0.66 ? wid : wid * Math.pow(Math.max(0, (1 - u) / 0.34), 0.6));
+    const path = (sc, u0, u1, off, env) => { const P = new Path2D(), top = [], bot = []; for (let i = 0; i <= N; i++) { const u = u0 + (u1 - u0) * i / N, [cx, cy] = cl(u), [nx, ny] = nrm(u), e = env ? Math.pow(Math.sin(Math.PI * i / N), 0.5) : 1, w = W(u) * sc * e, o = W(u) * off; top.push([cx - nx * (w * 0.42 - o), cy - ny * (w * 0.42 - o)]); bot.push([cx + nx * (w * 0.58 + o), cy + ny * (w * 0.58 + o)]); } P.moveTo(top[0][0], top[0][1]); top.forEach((q) => P.lineTo(q[0], q[1])); bot.reverse().forEach((q) => P.lineTo(q[0], q[1])); P.closePath(); return P; };
     x.save(); x.translate(px, py); x.rotate(ang);
-    x.save(); x.shadowColor = `rgba(20,18,16,${tone * 0.3})`; x.shadowBlur = 1.2; x.fillStyle = `rgba(22,20,18,${tone})`; x.fill(shape(0, len, wid)); x.restore();
-    const inner = shape(len * 0.2, len - wid * 0.26, wid * 0.42); x.fillStyle = 'rgba(239,229,207,.86)'; x.fill(inner); x.fillStyle = `rgba(60,58,54,${tone * 0.14})`; x.fill(inner);
+    const gr = x.createLinearGradient(0, 0, len, 0); gr.addColorStop(0, `rgba(18,16,14,${tone})`); gr.addColorStop(1, `rgba(34,31,28,${tone * 0.86})`);
+    x.save(); x.shadowColor = `rgba(20,18,16,${tone * 0.3})`; x.shadowBlur = 1.2; x.fillStyle = gr; x.fill(path(1, 0, 1, 0, false)); x.restore();
+    const inner = path(0.52, 0.16, 0.94, 0.06, true); x.fillStyle = 'rgba(239,229,207,.88)'; x.fill(inner); x.fillStyle = `rgba(60,58,54,${tone * 0.13})`; x.fill(inner);
+    x.strokeStyle = `rgba(30,28,25,${tone * 0.35})`; x.lineWidth = 0.6; x.beginPath(); for (let i = 0; i <= 20; i++) { const u = 0.18 + 0.7 * i / 20, [cx, cy] = cl(u), [nx, ny] = nrm(u), o = W(u) * 0.06; i ? x.lineTo(cx + nx * o, cy + ny * o) : x.moveTo(cx + nx * o, cy + ny * o); } x.stroke();
     x.restore(); };
   // 一扇翼（照剪紙鳥的樣子）：臂從肩往外往上揚，飛羽沿著臂一根根長出來——近肩的往下往外垂、短，越往腕越往上翹、越長，腕外那幾根最長；臂上一排短的覆羽；臂與肩是一道濃墨
   const fanWing = (x, sx, sy, d, k, flap, seed) => {
     const r = rngOf('扇' + seed); x.save(); x.translate(sx, sy); x.scale(d * k, k); x.rotate(-flap * 0.05);
     const AX = Math.cos(-0.78), AY = Math.sin(-0.78), ARM = 60, N = 16;
     const at = (u) => [AX * ARM * u, AY * ARM * u];
-    for (let i = 0; i < N; i++) { const u = i / (N - 1), [bx, by] = at(u), a = 1.28 - u * 2.1, L = (46 + u * 50) * (u > 0.85 ? 1 - (u - 0.85) * 0.9 : 1); cutFeather(x, bx, by, a, L, 12.5, 0.8 + r() * 0.12, 3 + u * 2); }
-    for (let i = 0; i < 12; i++) { const u = i / 11 * 0.92, [bx, by] = at(u), a = 1.2 - u * 2.05; cutFeather(x, bx - AY * 2, by + AX * 2, a, 20 + u * 16, 11.5, 0.9, 1); }
+    for (let i = 0; i < N; i++) { const u = i / (N - 1), [bx, by] = at(u), a = 1.28 - u * 2.1, L = (46 + u * 50) * (u > 0.85 ? 1 - (u - 0.85) * 0.9 : 1); cutFeather(x, bx, by, a, L, 13, 0.8 + r() * 0.12, L * (0.07 + u * 0.04)); }
+    for (let i = 0; i < 12; i++) { const u = i / 11 * 0.92, [bx, by] = at(u), a = 1.2 - u * 2.05; cutFeather(x, bx - AY * 2, by + AX * 2, a, 22 + u * 16, 12, 0.9, (22 + u * 16) * 0.08); }
     x.save(); x.beginPath(); x.moveTo(-6, 8); x.lineTo(-5, -5); x.quadraticCurveTo(AX * ARM * 0.5 - 3, AY * ARM * 0.5 - 4, AX * ARM + 1, AY * ARM - 1); x.quadraticCurveTo(AX * ARM * 0.5 + 4, AY * ARM * 0.5 + 4, 6, 10); x.closePath(); x.fillStyle = 'rgba(18,16,14,.9)'; x.fill(); x.restore();
     x.restore(); };
   // 一把扇尾：羽往下放射開，中間的最長，上頭一排短的尾上覆羽
   const fanTail = (x, tx, ty, k, t) => {
     x.save(); x.translate(tx, ty); x.scale(k, k); const sp = 0.5 + Math.sin(t * 1.4) * 0.02;
-    for (let i = 0; i < 11; i++) { const u = i / 10, a = Math.PI / 2 - sp + 2 * sp * u, L = 78 - Math.abs(u - 0.5) * 18; cutFeather(x, Math.cos(a) * 6, Math.sin(a) * 4, a, L, 13.5, 0.82, (u - 0.5) * -6); }
-    for (let i = 0; i < 7; i++) { const u = i / 6, a = Math.PI / 2 - 0.5 + 1.0 * u; cutFeather(x, Math.cos(a) * 2, Math.sin(a) * 2, a, 26, 11, 0.9); }
+    for (let i = 0; i < 11; i++) { const u = i / 10, a = Math.PI / 2 - sp + 2 * sp * u, L = 78 - Math.abs(u - 0.5) * 18; cutFeather(x, Math.cos(a) * 6, Math.sin(a) * 4, a, L, 14, 0.82, (u - 0.5) * 2 * L * 0.07); }
+    for (let i = 0; i < 7; i++) { const u = i / 6, a = Math.PI / 2 - 0.5 + 1.0 * u; cutFeather(x, Math.cos(a) * 2, Math.sin(a) * 2, a, 28, 12, 0.9, (u - 0.5) * 2 * 2); }
     x.restore(); };
   // 扶搖（乙，水墨剪紙）：字就是鵬的身子（拉高一點，像鳥身），兩扇翼從肩上沿著臂一根根長出來、往上揚，底下一把扇尾；羽是濃墨外框、中間留白，像剪紙又像水墨；兩翼之間一輪朱紅的日；四角幾團淡墨的雲、底下兩邊風捲的雲（扶搖）
   ART.FUYAO_B = (x, g, t, seed) => {
@@ -1222,12 +1226,10 @@
       const sun = x.createRadialGradient(cx0, IN + 30, 3, cx0, IN + 30, 20); sun.addColorStop(0, 'rgba(206,64,40,.92)'); sun.addColorStop(0.85, 'rgba(196,58,38,.85)'); sun.addColorStop(1, 'rgba(196,58,38,0)'); x.fillStyle = sun; x.beginPath(); x.arc(cx0, IN + 30, 20, 0, 7); x.fill();
       for (const [px, py] of [[IN + 20, S - IN - 30], [S - IN - 20, S - IN - 30]]) for (let i = 0; i < 8; i++) glow(x, px + (r() - 0.5) * 40, py + (r() - 0.5) * 24, 14 + r() * 12, '50,54,64', 0.1);
       for (const d of [-1, 1]) [[16, 0.3, 5], [28, 0.22, 7]].forEach(([rx, al, w], k) => { const a0 = t * 0.5 * d + k * 1.4; arcBrush(x, cx0 + d * 84, S - IN - 24, rx, rx * 0.34, a0, a0 + Math.PI * 1.3, w, al); });
-      fanTail(x, cx0, bb.y1 - 6, 0.9, t);
-      fanWing(x, cx0 - bb.w * 0.36, bb.y0 + bb.h * 0.32, -1, 0.86, flap, seed + 'L'); fanWing(x, cx0 + bb.w * 0.36, bb.y0 + bb.h * 0.32, 1, 0.86, flap, seed + 'R');
-      // 鳥身：字後一塊紙色的橢圓，邊上一圈極淡的墨，字就寫在鳥身上
-      x.save(); x.beginPath(); x.ellipse(cx0, (bb.y0 + bb.y1) / 2 + 2, bb.w * 0.62, bb.h * 0.6, 0, 0, 7); x.fillStyle = 'rgba(239,229,207,.97)'; x.shadowColor = 'rgba(40,36,30,.35)'; x.shadowBlur = 5; x.fill(); x.restore();
+      fanTail(x, cx0, bb.y1 + 3, 0.86, t);
+      fanWing(x, bb.x0 - 3, bb.y0 + bb.h * 0.3, -1, 0.84, flap, seed + 'L'); fanWing(x, bb.x1 + 3, bb.y0 + bb.h * 0.3, 1, 0.84, flap, seed + 'R');
     });
-    halo(x, body, 'rgba(239,229,207,.95)', 4, 2);
+    halo(x, body, 'rgba(239,229,207,1)', 6, 3);
     ink(x, body, seed);
   };
   // 泣珠：鮫人「其眼泣則能出珠」（《博物志》）——字兩旁一滴一滴的淚往下落，落著落著化成珍珠，底下淡藍的浪紋邊已經攢了幾顆；王（玉）旁是珍珠母，朱是朱紅（珠＝玉＋朱）
