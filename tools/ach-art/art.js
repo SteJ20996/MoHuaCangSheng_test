@@ -1167,30 +1167,35 @@
     x.save(); x.clip(P); for (let k = 0; k < 6; k++) { const off = (r() - 0.5) * w * 0.8, st = len * (0.35 + r() * 0.4); x.strokeStyle = `rgba(239,229,207,${0.3 + r() * 0.35})`; x.lineWidth = 0.6 + r() * 0.8; x.beginPath(); x.moveTo(st, off + curl * (st / len) ** 2 * len); x.lineTo(len, off * 1.3 + curl * len); x.stroke(); } x.restore();
     x.restore(); };
   // 一根羽（水墨）：外羽片窄、內羽片寬，墨由根往尖淡下去、邊上積一線濃墨，中間一道留白的羽軸、極淡的羽枝；curl 讓羽尖往下垂
-  const inkFeather = (x, px, py, ang, len, wid, tone, curl = 0) => {
+  const inkFeather = (x, px, py, ang, len, wid, tone, curl = 0, soft = false) => {
     x.save(); x.translate(px, py); x.rotate(ang);
     const f = new Path2D(); f.moveTo(0, -wid * 0.16); f.bezierCurveTo(len * 0.3, -wid * 0.4, len * 0.74, -wid * 0.36 + curl * 0.6, len, curl); f.bezierCurveTo(len * 0.8, wid * 0.56 + curl * 0.7, len * 0.3, wid * 0.62, 0, wid * 0.2); f.closePath();
     const gr = x.createLinearGradient(0, 0, len, 0); gr.addColorStop(0, `rgba(20,18,16,${tone})`); gr.addColorStop(0.65, `rgba(30,28,25,${tone * 0.82})`); gr.addColorStop(1, `rgba(46,43,40,${tone * 0.5})`);
     x.save(); x.shadowColor = `rgba(20,18,16,${tone * 0.35})`; x.shadowBlur = 1.6; x.fillStyle = gr; x.fill(f); x.restore();
-    x.strokeStyle = `rgba(10,9,8,${tone * 0.55})`; x.lineWidth = 0.8; x.stroke(f);
+    if (!soft) { x.strokeStyle = `rgba(10,9,8,${tone * 0.55})`; x.lineWidth = 0.8; x.stroke(f); }
     x.save(); x.clip(f); x.lineWidth = 0.45; x.strokeStyle = 'rgba(239,229,207,.13)'; for (let u = 0.14; u < 0.92; u += 0.06) { const sx2 = len * u, sy2 = curl * u * u; x.beginPath(); x.moveTo(sx2, sy2); x.lineTo(sx2 + wid * 0.5, sy2 + wid * 0.55); x.moveTo(sx2, sy2); x.lineTo(sx2 + wid * 0.36, sy2 - wid * 0.36); x.stroke(); } x.restore();
-    x.strokeStyle = 'rgba(239,229,207,.5)'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(len * 0.03, 0); x.quadraticCurveTo(len * 0.5, curl * 0.25 - wid * 0.05, len * 0.92, curl * 0.88); x.stroke();
+    x.strokeStyle = `rgba(239,229,207,${soft ? 0.22 : 0.5})`; x.lineWidth = 0.8; x.beginPath(); x.moveTo(len * 0.03, 0); x.quadraticCurveTo(len * 0.5, curl * 0.25 - wid * 0.05, len * 0.92, curl * 0.88); x.stroke();
     x.restore(); };
   // 水墨的一扇翼（照鵰的翼）：先一層淡墨鋪出翼形；初級飛羽七根從腕上張開成「指」、次級飛羽九根沿臂垂下、大覆羽一排疊在上頭、小覆羽一片濃墨小點，前緣一道濃墨的骨；每根濃淡不一
   const inkWing = (x, rx, ry, d, k, flap, seed) => {
-    const r = rngOf('翼' + seed); x.save(); x.translate(rx, ry); x.scale(d * k, k); x.rotate(-0.3 - flap * 0.06);
-    // 初級飛羽：八根從腕上張開，外側四根分得開（鵰的「指」），第二、三根最長
-    const PL = [52, 64, 68, 64, 58, 52, 47, 43];
-    for (let i = 0; i < 8; i++) { const u = i / 7; inkFeather(x, 70 + u * 9, -21 + u * 17, -0.56 + u * 1.0 + flap * 0.03, PL[i], 12 + u * 2, 0.6 + r() * 0.18, 3 + u * 2.5); }
-    // 次級飛羽：十二根沿臂垂下，挨得緊、層層疊住，羽尖連成後緣
-    for (let i = 11; i >= 0; i--) { const u = i / 11; inkFeather(x, 2 + u * 68, 0 - u * 14, 1.28 - u * 0.5, 42 - u * 3, 15, 0.46 + r() * 0.16, 2.5); }
-    // 大覆羽：一排短一點、濃一點，蓋住飛羽根
-    for (let i = 10; i >= 0; i--) { const u = i / 10; inkFeather(x, 0 + u * 70, -6 - u * 14, 1.12 - u * 0.62, 24 - u * 4, 14, 0.68 + r() * 0.14, 1.2); }
-    // 中覆羽：再一排更短更濃
-    for (let i = 9; i >= 0; i--) { const u = i / 9; inkFeather(x, -2 + u * 70, -10 - u * 13, 0.95 - u * 0.55, 14 - u * 2, 11, 0.8 + r() * 0.12, 0.6); }
-    // 小覆羽與前緣：一片濃墨的小羽點，邊上收成翼的前緣
-    for (let i = 0; i < 26; i++) { const u = i / 25, px = -4 + u * 76 + (r() - 0.5) * 3, py = -11 - u * 12 + (r() - 0.5) * 3; x.fillStyle = `rgba(14,12,10,${0.7 + r() * 0.25})`; x.beginPath(); x.ellipse(px, py, 4 + r() * 1.5, 2.6, 0.45 - u * 0.25, 0, 7); x.fill(); }
-    x.strokeStyle = 'rgba(14,12,10,.85)'; x.lineWidth = 3; x.lineCap = 'round'; x.beginPath(); x.moveTo(-6, -12); x.bezierCurveTo(26, -22, 52, -26, 76, -24); x.stroke();
+    // 照鵰平展翱翔、從底下仰看的翼（寫意的畫法：先潑一層墨定出翼形，再一筆一筆寫羽）：原點是肩，+x 往外、+y 往後；前緣到腕微微上揚、腕最往前，翼寬而厚，飛羽往後垂，腕外初級飛羽張開成「指」
+    const r = rngOf('翼' + seed); x.save(); x.translate(rx, ry); x.scale(d * k, k); x.rotate(-0.06 - flap * 0.07);
+    const ARM = (u) => [u * 64, -2 - u * 11 - Math.sin(u * Math.PI * 0.9) * 5];
+    const TR = (u) => [u * 70, 34 - u * 8 + Math.sin(Math.min(1, u * 1.15) * Math.PI) * 10];   // 後緣（次級飛羽的羽尖）
+    // 一層潑墨：前緣濃、往後緣淡，邊上暈開
+    const W = new Path2D(); W.moveTo(-6, 0); for (let i = 0; i <= 20; i++) { const [ax, ay] = ARM(i / 20); W.lineTo(ax, ay - 2); } W.lineTo(74, -8); W.lineTo(78, 18); for (let i = 20; i >= 0; i--) { const [tx2, ty2] = TR(i / 20); W.lineTo(tx2, ty2); } W.lineTo(-6, 40); W.closePath();
+    const wg = x.createLinearGradient(0, -14, 0, 48); wg.addColorStop(0, 'rgba(18,16,14,.85)'); wg.addColorStop(0.45, 'rgba(32,30,28,.55)'); wg.addColorStop(1, 'rgba(44,42,40,.38)'); x.save(); x.shadowColor = 'rgba(20,18,16,.4)'; x.shadowBlur = 4; x.fillStyle = wg; x.fill(W); x.restore();
+    // 初級飛羽：九根，外側五根分得開（指），第三、四根最長
+    const PL = [52, 62, 68, 68, 62, 56, 52, 48, 44];
+    for (let i = 0; i < 9; i++) { const u = i / 8, bx = 66 + (1 - u) * 6, by = -12 + u * 16; inkFeather(x, bx, by, 0.02 + u * 1.2 + flap * 0.04, PL[i], 12 + u * 3, 0.6 + r() * 0.16, -1 + u * 3); }
+    // 次級飛羽：一根一根淡寫在潑墨上，羽尖在後緣排成一排圓齒
+    for (let i = 13; i >= 0; i--) { const u = i / 13, [ax, ay] = ARM(u * 0.96), [tx2, ty2] = TR(u * 0.96), ang = Math.atan2(ty2 - ay, tx2 - ax), len = Math.hypot(tx2 - ax, ty2 - ay) + 2; inkFeather(x, ax, ay + 4, ang, len, 13, 0.3 + r() * 0.12, 1, true); }
+    for (let i = 0; i < 14; i++) { const u = (i + 0.5) / 14, [tx2, ty2] = TR(u); x.strokeStyle = `rgba(16,14,12,${0.55 + r() * 0.2})`; x.lineWidth = 1.4; x.beginPath(); x.arc(tx2, ty2 - 3.2, 3.4, 0.1 * Math.PI, 0.9 * Math.PI); x.stroke(); }
+    // 覆羽：三排鱗狀的濃墨弧，越靠前緣越小越濃
+    [[0.42, 6.5, 0.5], [0.26, 5, 0.65], [0.13, 3.8, 0.8]].forEach(([f, rr, a]) => { const n = Math.round(64 / (rr * 1.6)); for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, [ax, ay] = ARM(u), [tx2, ty2] = TR(u), px = ax + (tx2 - ax) * f, py = ay + (ty2 - ay) * f; x.fillStyle = `rgba(14,12,10,${a * 0.35})`; x.beginPath(); x.ellipse(px, py, rr, rr * 0.75, 0, 0, Math.PI); x.fill(); x.strokeStyle = `rgba(12,10,8,${a})`; x.lineWidth = 1.1; x.beginPath(); x.arc(px, py, rr, 0.1 * Math.PI, 0.9 * Math.PI); x.stroke(); } });
+    // 前緣：一道濃墨，腕上一小簇小翼羽
+    x.strokeStyle = 'rgba(12,10,8,.9)'; x.lineWidth = 3.4; x.lineCap = 'round'; x.beginPath(); for (let i = 0; i <= 20; i++) { const [ax, ay] = ARM(i / 20); i ? x.lineTo(ax, ay - 1) : x.moveTo(ax, ay - 1); } x.stroke();
+    for (let i = 0; i < 3; i++) inkFeather(x, 61, -15, -0.25 + i * 0.25, 13 - i * 2, 6, 0.85, 0);
     x.restore(); };
   // 一筆弧：照橢圓走、兩頭尖中間粗（淡墨的雲渦用）
   const arcBrush = (x, cx, cy, rx, ry, a0, a1, w, alpha, col = '30,30,36') => { const N = 48, top = [], bot = []; for (let i = 0; i <= N; i++) { const u = i / N, a = a0 + (a1 - a0) * u, ww = w * Math.pow(Math.sin(Math.PI * u), 0.7), nx = Math.cos(a), ny = Math.sin(a); top.push([cx + nx * (rx + ww / 2), cy + ny * (ry + ww * 0.18)]); bot.push([cx + nx * (rx - ww / 2), cy + ny * (ry - ww * 0.18)]); } x.beginPath(); top.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); bot.reverse().forEach((q) => x.lineTo(q[0], q[1])); x.closePath(); x.fillStyle = `rgba(${col},${alpha})`; x.fill(); };
@@ -1202,7 +1207,7 @@
       for (let i = 0; i < 10; i++) glow(x, r() * S, IN + r() * 60, 30 + r() * 30, '60,66,80', 0.06);
       const sun = x.createRadialGradient(sx0, sy0 - 22, 4, sx0, sy0 - 22, 34); sun.addColorStop(0, 'rgba(206,64,40,.92)'); sun.addColorStop(0.85, 'rgba(196,58,38,.85)'); sun.addColorStop(1, 'rgba(196,58,38,0)'); x.fillStyle = sun; x.beginPath(); x.arc(sx0, sy0 - 22, 34, 0, 7); x.fill();
       for (const d of [-1, 1]) for (let i = 0; i < 14; i++) { const px = sx0 + d * (88 + r() * 40), py = sy0 - 40 + r() * 50; glow(x, px, py, 14 + r() * 16, '50,54,64', 0.12 + r() * 0.08); }
-      inkWing(x, sx0 - b.w * 0.3, sy0 + 2, -1, 0.85, flap, seed + 'L'); inkWing(x, sx0 + b.w * 0.3, sy0 + 2, 1, 0.85, flap, seed + 'R');
+      inkWing(x, sx0 - b.w * 0.26, sy0 - 8, -1, 0.74, flap, seed + 'L'); inkWing(x, sx0 + b.w * 0.26, sy0 - 8, 1, 0.74, flap, seed + 'R');
       for (const d of [-1, 1]) for (let i = 0; i < 10; i++) { const px = sx0 + d * (100 + r() * 30), py = sy0 - 62 + r() * 40; glow(x, px, py, 10 + r() * 12, '239,229,207', 0.35); }
       for (let i = 0; i < 26; i++) { const px = r() * S, py = cy0 - 8 + r() * 30; glow(x, px + Math.sin(t * 0.2 + i) * 3, py, 14 + r() * 14, '50,54,64', 0.1); }
       [[24, 0.42, 6], [52, 0.32, 9], [84, 0.24, 12], [112, 0.16, 12]].forEach(([rx, al, w], k) => { const a0 = t * 0.45 + k * 1.7; arcBrush(x, S / 2, cy0, rx, rx * 0.26, a0, a0 + Math.PI * 1.25, w, al); });
