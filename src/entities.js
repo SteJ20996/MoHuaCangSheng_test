@@ -217,6 +217,7 @@
     }
     climbOk(e, nx, ny) { return this.world.get(nx, ny) !== '台' || STAIRS.indexOf(this.world.get(e.x, e.y)) >= 0; }   // 上台要從階或台上來（v0.6.8，跟人一樣）
     stepTo(e, tx, ty, away, night) {
+      if (!away && tx === this.px && ty === this.py) e.chaseAt = this.world.time;   // 朝人撲過來（v0.9.63）
       let best = null, bestD = away ? -1 : Infinity;
       for (const [dx, dy] of N8) {
         const nx = e.x + dx, ny = e.y + dy;
@@ -293,6 +294,7 @@
 
     // 咬人與打人：由遊戲端結算
     maul(e, g, dt) {       // 近身撲咬：敵對獸間隔 1.6 秒（原 1.2 秒放慢四分之一），鷹 1.2 秒
+      e.chaseAt = this.world.time;   // 追著人（v0.9.63：讀檔甩掉照蜃罰）
       if (e.atk > 0 || e.warnT > 0) return;
       const wt = POUNCE_WARN[e.type];
       if (wt && !e.tame) { e.warnT = wt; e.warnAt = { x: g.player.x, y: g.player.y }; return; }   // 先縮一下、發紅（v0.9.24），撲不撲得中看人動了沒
@@ -312,6 +314,7 @@
       e.trapT = 1;
     }
     bite(e, g) {           // 毒咬，間隔 2.67 秒（原 2 秒放慢四分之一）；無毒蛛只是咬一口
+      e.chaseAt = this.world.time;
       if (e.atk > 0) return;
       if ((e.type === '蛛' || e.type === '蟾') && !e.venom) { g.hit(e, DB[e.type].nip); e.atk = 2.0 * 4 / 3; return; }   // 無毒的蛛、蟾：咬一口傷二、不中毒
       g.bite(e, DB[e.type].bite); e.atk = 2.0 * 4 / 3;

@@ -3118,7 +3118,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.9.54：成就（跟著人走、跨存檔；測試格拿不到；桌面版報給 Steam、試玩不報） ============
   { const A = window.ACH, ids = A.LIST.map(a => a.id), groups = A.GROUPS.map(x => x[0]);
     ok('v0.9.54: 52 achievements, each with a unique ASCII id (the Steamworks API name), a seal character, Chinese and English name and description, in a known group', A.LIST.length === 52 && new Set(ids).size === 52 && ids.every(id => /^[A-Z0-9_]{2,20}$/.test(id)) && A.LIST.every(a => a.ch && a.ch.length === 1 && a.name && a.desc && a.en && a.enDesc && groups.indexOf(a.g) >= 0), ids.filter(id => !/^[A-Z0-9_]{2,20}$/.test(id)));
-    const keepLS = localStorage.getItem(A.KEY), keepTest = g.test, keepS = window.XIEYI_STEAM; localStorage.removeItem(A.KEY); A.reload();
+    const keepLS = localStorage.getItem(A.KEY), keepTest = g.test, keepS = window.XIEYI_STEAM, keepT = g.achT; localStorage.removeItem(A.KEY); A.reload(); g.achT = -1e9;   // v0.9.63：每兩息的補記掃描別在這幾項中間跑（紀錄清空了，一掃就把讀檔看得出的全解鎖）
     const sent = []; window.XIEYI_STEAM = { unlock: (id) => sent.push(id), sync: (l) => sent.push('sync:' + l.length) };
     g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';   // 先前的測試解鎖、還排著的通知清掉
     g.test = true; const inTest = g.ach('KILN'); g.test = keepTest;
@@ -3140,7 +3140,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.54: the journal has an 成就 page (always there) listing every group and what has been earned; the start page has an 成就 button', /成就（\d+／52）/.test(jt) && /初入紙中/.test(jb) && /大魔王/.test(jb) && /埏埴/.test(jb) && !!document.getElementById('btn-ach'), jt);
     const e0 = { x: p.x + 2, y: p.y }; g.ghostBurned(e0); const bolt0 = p.hp; p.hp = 100; g.boltStrike(p.x, p.y); const boltOk = !p.dead && A.has('BOLT'); p.hp = bolt0;
     ok('v0.9.54: events unlock on the spot: a wraith burnt by a lamp (燭幽), a lightning strike survived (雷擊不死, hidden)', A.has('GHOST') && boltOk, { ghost: A.has('GHOST'), boltOk });
-    window.XIEYI_STEAM = keepS; if (keepLS === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepLS); A.reload(); g.achQ.length = 0; }
+    window.XIEYI_STEAM = keepS; if (keepLS === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepLS); A.reload(); g.achQ.length = 0; g.achT = keepT || 0; }
   // ============ v0.9.59：不寐（第四日起罰、每日加一倍到五倍、頭三日不算、戰中四成、打盹）、方舟上的床、陸上慢一成、小印畫成圖 ============
   { const D = window.XIEYI.DAY, t0 = w.time, keepTest = g.test, keepAw = p.awake, keepTr = p.trial, keepF = p.fight, keepX = p.x, keepY = p.y, ents0 = g.ents.list.slice();
     g.test = false; p.fight = null; p.trial = null; g.ents.list = g.ents.list.filter(e => e.type !== '魄' && e.type !== '蜃');
@@ -3264,6 +3264,26 @@ const result = await page.evaluate(async () => {
     let err = ''; try { g.load(bad); g.hudSig = ''; g.updateHUD(); } catch (e) { err = String(e); } const res = { err, hat: p.worn['帽'], meal: p.meal, x0: p.ship && p.ship.x0 };
     g.load(sv); g.hudSig = '';
     ok('v0.9.62: a hand-edited save with 木 worn as a hat, a meal nobody knows and a ship whose corner is not a number loads without error — the hat and the meal are dropped, the ship\'s corner is worked out again', !res.err && !res.hat && !res.meal && res.x0 === undefined, res); }
+  // ============ v0.9.63：使用者對 v0.9.62 四個問題的答覆 ============
+  { // 一、繳住落地的照地上算
+    const a = g.skyFolk({ type: '雕', mode: 'tied' }), b = g.skyFolk({ type: '雕', mode: 'circle' }), c = g.skyFolk({ type: '大風', state: 'tied' }), d = g.skyFolk({ type: '大風', state: 'sky' });
+    ok('v0.9.63: a 蠱雕 or 大風 tied down by 青冥落羽 counts as on the ground (九閽鳴雷 full, 青冥落羽 a tenth); in the air they are still sky folk', !a && b && !c && d, { a, b, c, d }); }
+  { // 三、一次性的提示存檔
+    const w0 = p.warned; p.warned = Object.assign({}, p.warned || {}, { demoLast: true }); g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')); p.warned = {}; g.load(sv); const kept = !!(p.warned && p.warned.demoLast);
+    p.warned = w0 || {};
+    ok('v0.9.63: one-time hints (warned) are saved, so a reload does not repeat them', kept && !!(sv.player.warned && sv.player.warned.demoLast), sv.player.warned); }
+  { // 四、讀檔甩掉追兵照蜃罰
+    const c0 = p.cour, E = g.ents; p.cour = 4000; const lv0 = g.level();
+    const wolf = E.add('狼', p.x + 3, p.y, { moveT: 99 }); wolf.chaseAt = w.time; const list = g.pursuit();
+    g.msgText = ''; g.changeDiff(g.diff.key === 'easy' ? 'normal' : 'easy'); const blocked = /追著你/.test(g.msgText); g.diffArm = null;
+    g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')); E.remove(wolf); g.load(sv); const lv1 = g.level();
+    p.cour = 4000; const lv2a = g.level(); const wolf2 = E.add('狼', p.x + 3, p.y, { moveT: 99 }); wolf2.chaseAt = w.time - 30; const stale = g.pursuit(); g.save(); const sv2 = JSON.parse(localStorage.getItem('xieyi.live')); E.remove(wolf2); g.load(sv2); const lv2 = g.level();
+    p.cour = 4000; const tooth = E.add('齒', p.x + 6, p.y, { moveT: 99 }); const mini = g.pursuit(); E.remove(tooth);
+    p.cour = c0; g.save(); g.hudSig = ''; g.courSig = '';
+    ok('v0.9.63: a beast chasing you, or a 鑿齒／蠱雕／畢方 still in the fight, is written into the save; reading that save drops courage five levels, the same as an unresolved 蜃 — a beast that stopped chasing does not count, and while chased the difficulty cannot be changed', Array.isArray(list) && list.indexOf('狼') >= 0 && sv.chase && sv.chase.indexOf('狼') >= 0 && lv1 === lv0 - 5 && stale === undefined && lv2 === lv2a && Array.isArray(mini) && mini.indexOf('齒') >= 0 && blocked, { list, chase: sv.chase, lv0, lv1, stale, lv2a, lv2, mini, blocked, msg: g.msgText }); }
+  { // 二、成就的說明寫明條件
+    const B = window.ACH.BY;
+    ok('v0.9.63: the achievement descriptions now say their conditions — 容膝／安居 houses of at most 38 tiles, 乘桴 a named landmass of 400+ tiles, 八荒 the boss territories only once you accept the fight (不周山 also needs the three soul rings)', /三十八格/.test(B.SHELTER.desc) && /三十八格/.test(B.HOME.desc) && /四百格/.test(B.ISLE.desc) && /應戰/.test(B.ZONES.desc) && /魂環/.test(B.ZONES.desc) && /38 tiles/.test(B.SHELTER.enDesc), [B.SHELTER.desc, B.ISLE.desc, B.ZONES.desc]); }
   // ============ v0.9.54：二十八宿都記得到（尾宿在北緯 32° 最高只有 18.5°，原本過不了 25°） ============
   { const Sk = g.sky || window.XIEYI.sky, list = Sk && Sk.xiuNow ? Sk.xiuNow(g) : [], wei = list.find(a => a.n === '尾宿');
     const keepX = p.xiu; p.xiu = {}; const fake = [{ n: '尾宿', alt: wei ? wei.top - 2 : 16, top: wei ? wei.top : 18.5, south: true, mer: 0.5 }, { n: '心宿', alt: 20, top: 33, south: true, mer: 0.6 }]; g.noteXiu(fake);
