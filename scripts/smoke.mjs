@@ -3027,7 +3027,7 @@ const result = await page.evaluate(async () => {
     const t0 = w.time, D = XIEYI.DAY; w.time = Math.floor(w.time / D) * D + D * 0.5; g.sunC = null;
     const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['墟', [210, 207, 201]], ['門', null]], keep = [];
     for (let i = 0; i < cells.length; i++) { const x = p.x - 3 + i * 2, y = p.y - 3; keep.push([x, y, w.get(x, y)]); w.set(x, y, cells[i][0]); }
-    w.set(p.x - 3, p.y - 1, '草'); keep.push([p.x - 3, p.y - 1, '草']);
+    keep.push([p.x - 3, p.y - 1, w.get(p.x - 3, p.y - 1)]); w.set(p.x - 3, p.y - 1, '白');   // 比對用的紙：白紙不畫字（原本用草，量的那一點有時落在草字的暈上、偏暗）
     R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
     const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
     const at = (x, y) => { const d = cx2.getImageData(Math.round((ox + x * T + T * 0.12) * dpr), Math.round((oy + y * T + T * 0.12) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
