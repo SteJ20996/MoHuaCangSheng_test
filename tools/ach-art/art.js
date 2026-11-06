@@ -1191,22 +1191,44 @@
     x.restore(); };
   // 一筆弧：照橢圓走、兩頭尖中間粗（淡墨的雲渦用）
   const arcBrush = (x, cx, cy, rx, ry, a0, a1, w, alpha, col = '30,30,36') => { const N = 48, top = [], bot = []; for (let i = 0; i <= N; i++) { const u = i / N, a = a0 + (a1 - a0) * u, ww = w * Math.pow(Math.sin(Math.PI * u), 0.7), nx = Math.cos(a), ny = Math.sin(a); top.push([cx + nx * (rx + ww / 2), cy + ny * (ry + ww * 0.18)]); bot.push([cx + nx * (rx - ww / 2), cy + ny * (ry - ww * 0.18)]); } x.beginPath(); top.forEach((q, i) => (i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]))); bot.reverse().forEach((q) => x.lineTo(q[0], q[1])); x.closePath(); x.fillStyle = `rgba(${col},${alpha})`; x.fill(); };
-  // 扶搖（乙，水墨）：鋪在紙上的一幅大寫意——一輪朱紅的日在字後，字就是鵬，兩邊一對潑墨的巨翼往上揚，翼尖化進淡墨的雲（其翼若垂天之雲）；腳下淡墨的雲捲成一個渦
+  // 一根剪紙般的羽：濃墨的外框、圓頭，中間留白一道（像剪空的羽心），留白裡一層極淡的墨；bend 讓整根羽順勢彎一點
+  const cutFeather = (x, px, py, ang, len, wid, tone, bend = 0) => {
+    const shape = (l0, l1, w) => { const p2 = new Path2D(), rr = w / 2, by = (u) => bend * u * u; p2.moveTo(l0, by(l0 / len)); p2.bezierCurveTo(l0 + (l1 - l0) * 0.35, -w * 0.46 + by(0.4), l1 - rr * 1.8, -rr + by(0.9), l1 - rr, -rr + by(1)); p2.arc(l1 - rr, by(1), rr, -Math.PI / 2, Math.PI / 2); p2.bezierCurveTo(l1 - rr * 1.8, rr + by(0.9), l0 + (l1 - l0) * 0.35, w * 0.46 + by(0.4), l0, by(l0 / len)); p2.closePath(); return p2; };
+    x.save(); x.translate(px, py); x.rotate(ang);
+    x.save(); x.shadowColor = `rgba(20,18,16,${tone * 0.3})`; x.shadowBlur = 1.2; x.fillStyle = `rgba(22,20,18,${tone})`; x.fill(shape(0, len, wid)); x.restore();
+    const inner = shape(len * 0.2, len - wid * 0.26, wid * 0.42); x.fillStyle = 'rgba(239,229,207,.86)'; x.fill(inner); x.fillStyle = `rgba(60,58,54,${tone * 0.14})`; x.fill(inner);
+    x.restore(); };
+  // 一扇翼（照剪紙鳥的樣子）：臂從肩往外往上揚，飛羽沿著臂一根根長出來——近肩的往下往外垂、短，越往腕越往上翹、越長，腕外那幾根最長；臂上一排短的覆羽；臂與肩是一道濃墨
+  const fanWing = (x, sx, sy, d, k, flap, seed) => {
+    const r = rngOf('扇' + seed); x.save(); x.translate(sx, sy); x.scale(d * k, k); x.rotate(-flap * 0.05);
+    const AX = Math.cos(-0.78), AY = Math.sin(-0.78), ARM = 60, N = 16;
+    const at = (u) => [AX * ARM * u, AY * ARM * u];
+    for (let i = 0; i < N; i++) { const u = i / (N - 1), [bx, by] = at(u), a = 1.28 - u * 2.1, L = (46 + u * 50) * (u > 0.85 ? 1 - (u - 0.85) * 0.9 : 1); cutFeather(x, bx, by, a, L, 12.5, 0.8 + r() * 0.12, 3 + u * 2); }
+    for (let i = 0; i < 12; i++) { const u = i / 11 * 0.92, [bx, by] = at(u), a = 1.2 - u * 2.05; cutFeather(x, bx - AY * 2, by + AX * 2, a, 20 + u * 16, 11.5, 0.9, 1); }
+    x.save(); x.beginPath(); x.moveTo(-6, 8); x.lineTo(-5, -5); x.quadraticCurveTo(AX * ARM * 0.5 - 3, AY * ARM * 0.5 - 4, AX * ARM + 1, AY * ARM - 1); x.quadraticCurveTo(AX * ARM * 0.5 + 4, AY * ARM * 0.5 + 4, 6, 10); x.closePath(); x.fillStyle = 'rgba(18,16,14,.9)'; x.fill(); x.restore();
+    x.restore(); };
+  // 一把扇尾：羽往下放射開，中間的最長，上頭一排短的尾上覆羽
+  const fanTail = (x, tx, ty, k, t) => {
+    x.save(); x.translate(tx, ty); x.scale(k, k); const sp = 0.5 + Math.sin(t * 1.4) * 0.02;
+    for (let i = 0; i < 11; i++) { const u = i / 10, a = Math.PI / 2 - sp + 2 * sp * u, L = 78 - Math.abs(u - 0.5) * 18; cutFeather(x, Math.cos(a) * 6, Math.sin(a) * 4, a, L, 13.5, 0.82, (u - 0.5) * -6); }
+    for (let i = 0; i < 7; i++) { const u = i / 6, a = Math.PI / 2 - 0.5 + 1.0 * u; cutFeather(x, Math.cos(a) * 2, Math.sin(a) * 2, a, 26, 11, 0.9); }
+    x.restore(); };
+  // 扶搖（乙，水墨剪紙）：字就是鵬的身子（拉高一點，像鳥身），兩扇翼從肩上沿著臂一根根長出來、往上揚，底下一把扇尾；羽是濃墨外框、中間留白，像剪紙又像水墨；兩翼之間一輪朱紅的日；四角幾團淡墨的雲、底下兩邊風捲的雲（扶搖）
   ART.FUYAO_B = (x, g, t, seed) => {
-    const r = rngOf('鵬乙' + seed), b = g.bb, sx0 = (b.x0 + b.x1) / 2, sy0 = b.y0 + b.h * 0.42, cy0 = S - IN - 26, flap = Math.sin(t * 1.4) * 0.5 + 0.5;
+    const r = rngOf('鵬乙' + seed), flap = Math.sin(t * 1.4) * 0.5 + 0.5, cx0 = S / 2, cyB = g.at[1];
+    const tall = glyph(g.ch, 84, cx0, cyB), body = mk(), bc = body.getContext('2d'); bc.imageSmoothingQuality = 'high'; bc.translate(cx0, cyB); bc.scale(0.78, 1); bc.drawImage(tall.c, -cx0, -cyB); const bb = bbOf(body);
     field(x, () => {
-      const sk = x.createLinearGradient(0, IN, 0, S * 0.6); sk.addColorStop(0, 'rgba(56,66,84,.2)'); sk.addColorStop(1, 'rgba(56,66,84,0)'); x.fillStyle = sk; x.fillRect(0, 0, S, S);
-      for (let i = 0; i < 10; i++) glow(x, r() * S, IN + r() * 60, 30 + r() * 30, '60,66,80', 0.06);
-      const sun = x.createRadialGradient(sx0, sy0 - 22, 4, sx0, sy0 - 22, 34); sun.addColorStop(0, 'rgba(206,64,40,.92)'); sun.addColorStop(0.85, 'rgba(196,58,38,.85)'); sun.addColorStop(1, 'rgba(196,58,38,0)'); x.fillStyle = sun; x.beginPath(); x.arc(sx0, sy0 - 22, 34, 0, 7); x.fill();
-      for (const d of [-1, 1]) for (let i = 0; i < 14; i++) { const px = sx0 + d * (88 + r() * 40), py = sy0 - 40 + r() * 50; glow(x, px, py, 14 + r() * 16, '50,54,64', 0.12 + r() * 0.08); }
-      inkWing(x, sx0 - b.w * 0.3, b.y0 + b.h * 0.34, -1, 0.76, flap, seed + 'L'); inkWing(x, sx0 + b.w * 0.3, b.y0 + b.h * 0.34, 1, 0.76, flap, seed + 'R');
-      for (const d of [-1, 1]) for (let i = 0; i < 10; i++) { const px = sx0 + d * (100 + r() * 30), py = sy0 - 62 + r() * 40; glow(x, px, py, 10 + r() * 12, '239,229,207', 0.35); }
-      for (let i = 0; i < 26; i++) { const px = r() * S, py = cy0 - 8 + r() * 30; glow(x, px + Math.sin(t * 0.2 + i) * 3, py, 14 + r() * 14, '50,54,64', 0.1); }
-      [[24, 0.42, 6], [52, 0.32, 9], [84, 0.24, 12], [112, 0.16, 12]].forEach(([rx, al, w], k) => { const a0 = t * 0.45 + k * 1.7; arcBrush(x, S / 2, cy0, rx, rx * 0.26, a0, a0 + Math.PI * 1.25, w, al); });
-
+      const sk = x.createLinearGradient(0, IN, 0, S * 0.6); sk.addColorStop(0, 'rgba(56,66,84,.16)'); sk.addColorStop(1, 'rgba(56,66,84,0)'); x.fillStyle = sk; x.fillRect(0, 0, S, S);
+      const sun = x.createRadialGradient(cx0, IN + 30, 3, cx0, IN + 30, 20); sun.addColorStop(0, 'rgba(206,64,40,.92)'); sun.addColorStop(0.85, 'rgba(196,58,38,.85)'); sun.addColorStop(1, 'rgba(196,58,38,0)'); x.fillStyle = sun; x.beginPath(); x.arc(cx0, IN + 30, 20, 0, 7); x.fill();
+      for (const [px, py] of [[IN + 20, S - IN - 30], [S - IN - 20, S - IN - 30]]) for (let i = 0; i < 8; i++) glow(x, px + (r() - 0.5) * 40, py + (r() - 0.5) * 24, 14 + r() * 12, '50,54,64', 0.1);
+      for (const d of [-1, 1]) [[16, 0.3, 5], [28, 0.22, 7]].forEach(([rx, al, w], k) => { const a0 = t * 0.5 * d + k * 1.4; arcBrush(x, cx0 + d * 84, S - IN - 24, rx, rx * 0.34, a0, a0 + Math.PI * 1.3, w, al); });
+      fanTail(x, cx0, bb.y1 - 6, 0.9, t);
+      fanWing(x, cx0 - bb.w * 0.36, bb.y0 + bb.h * 0.32, -1, 0.86, flap, seed + 'L'); fanWing(x, cx0 + bb.w * 0.36, bb.y0 + bb.h * 0.32, 1, 0.86, flap, seed + 'R');
+      // 鳥身：字後一塊紙色的橢圓，邊上一圈極淡的墨，字就寫在鳥身上
+      x.save(); x.beginPath(); x.ellipse(cx0, (bb.y0 + bb.y1) / 2 + 2, bb.w * 0.62, bb.h * 0.6, 0, 0, 7); x.fillStyle = 'rgba(239,229,207,.97)'; x.shadowColor = 'rgba(40,36,30,.35)'; x.shadowBlur = 5; x.fill(); x.restore();
     });
-    halo(x, g.c, 'rgba(239,229,207,.95)', 6, 2);
-    ink(x, g.c, seed);
+    halo(x, body, 'rgba(239,229,207,.95)', 4, 2);
+    ink(x, body, seed);
   };
   // 泣珠：鮫人「其眼泣則能出珠」（《博物志》）——字兩旁一滴一滴的淚往下落，落著落著化成珍珠，底下淡藍的浪紋邊已經攢了幾顆；王（玉）旁是珍珠母，朱是朱紅（珠＝玉＋朱）
   ART.PEARL = (x, g, t, seed) => {
@@ -1289,8 +1311,8 @@
     const hot = x.createRadialGradient(tb.x1 - 3, tb.y0 + tb.h * 0.32, 2, tb.x1 - 3, tb.y0 + tb.h * 0.32, 70); hot.addColorStop(0, '#ffffff'); hot.addColorStop(0.45, '#d8e6ff'); hot.addColorStop(1, '#8aa6d8'); x.drawImage(fillMask(tian, hot), 0, 0); edge(x, tian, 'rgba(20,34,80,.85)', 1.3);
     for (let k = 0; k < 6; k++) { let px = tb.x0 + r() * tb.w, py = tb.y0 + r() * tb.h; x.beginPath(); x.moveTo(px, py); for (let q = 0; q < 3; q++) { px += (r() - 0.5) * 12; py += (r() - 0.5) * 12; x.lineTo(px, py); } x.strokeStyle = 'rgba(30,50,110,.7)'; x.lineWidth = 2.2; x.stroke(); x.strokeStyle = 'rgba(240,248,255,.95)'; x.lineWidth = 0.9; x.stroke(); }
   };
-  const ART_SIZE = { WUHOU: 120, XIU: 104, FU: 122, FISHLOG: 128, TUNAN: 116, FUYAO: 68, FUYAO_B: 64, PEARL: 134, LOCUST: 136, JING: 112, MASTER: 144, FENGXI: 150, XIUSHE: 150, DAFENG: 148, SOLO: 140, GONG: 138, REDEEM: 140, CODEX: 112, WISH: 146, REGIONS: 100, TOTEM: 158, SHIP: 130, ISLE: 140, SHELTER: 132, NIGHT13: 150, GHOST: 156, ANGLE: 150, PLAQUE: 132, READ: 138, HOME: 144, CAT: 150, HARVEST: 150 };
-  const ART_AT = { FISHLOG: [S / 2, S / 2 - 14], TUNAN: [S / 2, S / 2 + 14], FUYAO: [S / 2, S / 2 + 4], FUYAO_B: [S / 2, S / 2 + 10], FU: [S / 2 - 20, S / 2 + 2], PEARL: [S / 2, S / 2 - 8], LOCUST: [S / 2, S / 2 - 8], JING: [S / 2, S / 2 + 6], SOLO: [S / 2 - 8, S / 2 - 6], GONG: [S / 2, S / 2 + 10], MASTER: [S / 2, S / 2 + 24], REDEEM: [S / 2 + 8, S / 2 - 6], FENGXI: [S / 2, S / 2 - 12], XIUSHE: [S / 2, S / 2 - 10], DAFENG: [S / 2, S / 2 - 8], WISH: [S / 2 - 14, S / 2 + 12], SHEN: [S / 2, S / 2 + 12], ISLE: [S / 2, S / 2 + 22], SHIP: [S / 2 - 22, S / 2 + 30], ANGLE: [S / 2, S / 2 - 14], READ: [S / 2 - 12, S / 2 - 8], HOME: [S / 2, S / 2 + 10], CAT: [S / 2 - 12, S / 2 + 8], HARVEST: [S / 2, S / 2 + 10] };
+  const ART_SIZE = { WUHOU: 120, XIU: 104, FU: 122, FISHLOG: 128, TUNAN: 116, FUYAO: 68, FUYAO_B: 66, PEARL: 134, LOCUST: 136, JING: 112, MASTER: 144, FENGXI: 150, XIUSHE: 150, DAFENG: 148, SOLO: 140, GONG: 138, REDEEM: 140, CODEX: 112, WISH: 146, REGIONS: 100, TOTEM: 158, SHIP: 130, ISLE: 140, SHELTER: 132, NIGHT13: 150, GHOST: 156, ANGLE: 150, PLAQUE: 132, READ: 138, HOME: 144, CAT: 150, HARVEST: 150 };
+  const ART_AT = { FISHLOG: [S / 2, S / 2 - 14], TUNAN: [S / 2, S / 2 + 14], FUYAO: [S / 2, S / 2 + 4], FUYAO_B: [S / 2, S / 2 - 8], FU: [S / 2 - 20, S / 2 + 2], PEARL: [S / 2, S / 2 - 8], LOCUST: [S / 2, S / 2 - 8], JING: [S / 2, S / 2 + 6], SOLO: [S / 2 - 8, S / 2 - 6], GONG: [S / 2, S / 2 + 10], MASTER: [S / 2, S / 2 + 24], REDEEM: [S / 2 + 8, S / 2 - 6], FENGXI: [S / 2, S / 2 - 12], XIUSHE: [S / 2, S / 2 - 10], DAFENG: [S / 2, S / 2 - 8], WISH: [S / 2 - 14, S / 2 + 12], SHEN: [S / 2, S / 2 + 12], ISLE: [S / 2, S / 2 + 22], SHIP: [S / 2 - 22, S / 2 + 30], ANGLE: [S / 2, S / 2 - 14], READ: [S / 2 - 12, S / 2 - 8], HOME: [S / 2, S / 2 + 10], CAT: [S / 2 - 12, S / 2 + 8], HARVEST: [S / 2, S / 2 + 10] };
   // 畫一枚
   const draw = (x, a, got, t = 0) => {
     const ch = a.hidden && !got ? '？' : a.ch, at = (got && ART_AT[a.id]) || [S / 2, S / 2], g = glyph(ch, (got && ART_SIZE[a.id]) || 160, at[0], at[1]), seed = a.id;
