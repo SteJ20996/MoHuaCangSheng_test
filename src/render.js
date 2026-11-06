@@ -23,8 +23,8 @@
   // 擋光的字（DB 的 opaque：磚、甓、墟）墊一層實底，看得出是一塊擋光的東西、不是紙上寫了字（v0.9.52 使用者定）：[底色, 縫線]
   // 門 v0.9.53 起跟窗一樣：不墊底、不擋光（使用者定）
   const WALL_GLOW = [0.24, 0.38, 0.35, 0.16];   // 夜裡擋光的字換成暗光字（v0.9.55，乙）：透明度 = 底 + 近燈加的 × 近的程度、暈的濃淡、暈開幾成格（暈只給朝燈的）
-  const GLOW_JIT = 0.022;   // 換字時每一塊錯開多少（日；v0.9.56）：照座標雜湊在 ±0.022 日（約 ±32 分鐘、一般難度 ±8 息）裡，加上一塊自己換的那一小段（game.js 的 GLOW_FADE），整面牆從日落起、到日落後五刻左右一塊一塊換完，不會一起變
-  const WALL_SWAP = [0.6, 0.4];   // 換字的先後（v0.9.56）：換到 k 成時，暗光字在 k 到六成前就浮滿、墨字從 k 四成起才退——兩個互補（各半成）的話換到一半兩個都淡、字幾乎看不見，這樣中間那一段兩個都在八成以上，字一直看得清（同一個位置，疊著看是一個字在變色）
+  const WALL_SWAP = { glow: [0.44, 0.52], start: 0.6, ink: [0.46, 0.54], halo: 0.5, bump: 0.5, edge: 0.5, edgeW: 0.07, edgeBlur: 0.05 };   // 換光亮狀態（v0.9.56 使用者定：同時換、換了慢慢變亮）——換到 L 成時：光暈 0 到五成先從字的外圍暈出來；L 在五成上下（約一息）墨字換成六成亮的光字；之後光字慢慢亮足。深的墨字筆畫與淺的光筆畫疊在一處會互相抵消、字退得跟底一樣，所以真正換的那一下要短（量過：慢慢交叉淡換時二十塊有十塊看不清好幾息），換的那一下另描一圈貼著筆畫的細光邊（edge），字形不會斷
+  const WALL_COVER = 0.01, WALL_EASE = 0.6;   // v0.9.56 使用者定：字塊至少百分之一落在燈的半徑裡（而且燈照得到它那一面）才換成發光字；燈點上、熄了、人帶著光走近走遠，那幾塊照 0.6 息慢慢亮、慢慢暗
   const BLOCK_FILL = { '磚': ['#dcc2a2', 'rgba(110,66,44,0.30)'], '甓': ['#c8cfd4', 'rgba(60,72,82,0.30)'], '墟': ['#d2cfc9', 'rgba(90,86,82,0.26)'] };
   const LM_PX = 10, LAMP = [255, 192, 96], BEACON = [255, 214, 130], FIRE = [255, 138, 58], STOVE = [255, 158, 70], TORCH = [255, 172, 82], DRAGON = [236, 214, 160], AZURE = [150, 230, 205];
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
@@ -275,32 +275,48 @@
       if (warded) this.drawGlyph('骨', G.INK.red, cx, cy - bh / 2 + T * 0.1, T * 0.42, 0, 0.9);
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
-    // 夜裡擋光的字換成暗光字（v0.9.55 使用者定，乙）：入夜後磚甓墟不再畫墨字，改在夜色之上、照地上那個字原本的位置、大小、斜度、字型（`wallPos`）畫一個暗光字，不在墨字上疊。
-    // 換的那一陣是漸變（v0.9.56 使用者要）：各塊照 `glowShift()` 在昏（日落後二刻半）、晨（日出前二刻半）前後錯開，每一塊在自己的時候用一小段（`g.wallGlow()`），暗光字先浮上來、墨字跟著退（`wallLight()`／`wallInk()`、`WALL_SWAP`；同一個位置，看起來是一個字慢慢變色，中間不會兩個都淡到看不見），每一塊照 `glowShift()` 錯開一點。
-    // 底塊照樣蓋夜色、跟旁邊照不到的地一樣暗；朝著燈、燈看得見的那幾塊（lightShape 的 walls）照燈色亮一點、離燈越近越亮，外加一圈淡暈；
-    // 不朝燈的只有一點微光（看得出那裡有牆）。同一塊被幾盞燈照到，取最亮的那盞
-    wallInk(k) { return 1 - U.smoothstep(WALL_SWAP[1], 1, k); }   // 換到 k 成時墨字剩幾成
-    wallLight(k) { return U.smoothstep(0, WALL_SWAP[0], k); }   // 換到 k 成時暗光字亮到幾成
-    glowShift(x, y) { return GLOW_JIT * (((U.hash2(x, y, 733) & 1023) / 1023) * 2 - 1); }   // 這一塊換字錯開的時候（日，±GLOW_JIT；v0.9.56）
-    drawWallGlow(g, ox, oy, x0, x1, y0, y1, lights) {
-      const T = this.tile, world = g.world, p = g.player, best = new Map(), ctx = this.ctx;
-      if (!this.wallPos || !this.wallPos.size) return;
+    // 夜裡被燈照著的擋光字換成發光字（v0.9.55 乙；v0.9.56 使用者定）：只有燈照得到、整塊至少百分之一在燈的半徑裡的磚甓墟（litWalls），在夜色之上照地上那個字原本的位置、大小、斜度、字型（`wallPos`）畫發光字；
+    // 照不到的整夜都是墨字。被照著的全畫面同時換：照這一天的晨昏 `g.wallGlow()` 慢慢變亮、慢慢變暗（昏、晨為中點，前後各二刻半）；燈點上熄了、人帶著光走近走遠，那幾塊照 WALL_EASE 慢慢亮暗。
+    // 亮度：朝著燈、離燈越近越亮，照燈色，外加一圈淡暈；換到 L 成時暗光字亮到 wallLight(L)、墨字剩 wallInk(L)
+    wallInk(L) { return 1 - U.smoothstep(WALL_SWAP.ink[0], WALL_SWAP.ink[1], L); }   // 換到 L 成時墨字剩幾成
+    wallLight(L) { const S = WALL_SWAP; return U.smoothstep(S.glow[0], S.glow[1], L) * (S.start + (1 - S.start) * U.smoothstep(S.glow[1], 1, L)); }   // 換到 L 成時光字亮到幾成：一換上是六成，之後慢慢亮足
+    wallHalo(L) { return U.smoothstep(0, WALL_SWAP.halo, L) * (1 + WALL_SWAP.bump * Math.sin(Math.PI * U.clamp(L, 0, 1))); }   // 換到 L 成時外圍的光暈亮到幾成（換的那一下前後最亮，托住字形）
+    haloGlyph(ch, c, px, py, size, alpha, blur) {   // 只畫一個字外圍的光暈、不畫字本身（v0.9.56）：字畫在畫布外，影子挪回原處
+      if (alpha <= 0.001) return; const ctx = this.ctx, s = this.dpr, OFF = 4096; ctx.save(); ctx.setTransform(s, 0, 0, s, 0, 0);
+      ctx.shadowColor = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + Math.min(1, alpha).toFixed(3) + ')'; ctx.shadowBlur = blur; ctx.shadowOffsetX = OFF * s; ctx.shadowOffsetY = 0;
+      ctx.drawImage(this.glyph(ch, '#000'), px - OFF - size * 0.65, py - size * 0.65, size * 1.3, size * 1.3); ctx.restore();
+    }
+    cover(x, y, cx, cy, r) {   // 格子 [x, x+1]×[y, y+1] 有幾成落在以 (cx, cy) 為心、半徑 r 的圓裡（v0.9.56）：全在外 0、全在裡 1，其餘橫著切三十二條、每條照弦長算
+      const nx = Math.max(x, Math.min(cx, x + 1)) - cx, ny = Math.max(y, Math.min(cy, y + 1)) - cy, r2 = r * r; if (nx * nx + ny * ny >= r2) return 0;
+      const fx = Math.max(Math.abs(x - cx), Math.abs(x + 1 - cx)), fy = Math.max(Math.abs(y - cy), Math.abs(y + 1 - cy)); if (fx * fx + fy * fy <= r2) return 1;
+      let s = 0; const N = 32; for (let i = 0; i < N; i++) { const u = x + (i + 0.5) / N - cx, h2 = r2 - u * u; if (h2 <= 0) continue; const h = Math.sqrt(h2); s += Math.max(0, Math.min(y + 1, cy + h) - Math.max(y, cy - h)); }
+      return s / N;
+    }
+    // 哪幾塊擋光的字被燈照著（v0.9.56 使用者定）：燈照得到它那一面（lightShape 的 walls：朝著燈芯、外頭是燈看得見的空地），而且整塊至少 WALL_COVER 落在燈的半徑裡。
+    // 回 Map：鍵是格子，值是 { k 離燈多近（0 邊上、1 燈芯旁）, col 燈色 }，幾盞燈照著取最近的。人身上的光只在拿著燈火時算（光的半徑照 playerLight）
+    litWalls(g, lights, x0, x1, y0, y1) {
+      const world = g.world, p = g.player, best = new Map();
       const each = (cx, cy, r, col) => {
-        if (r <= 0) return; const sh = this.lightShape(world, cx, cy, r); if (!sh) return;
+        if (!(r > 0)) return; const sh = this.lightShape(world, cx, cy, r); if (!sh) return;
         for (let i = 0; i < sh.walls.length; i += 2) {
-          const x = sh.walls[i], y = sh.walls[i + 1]; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
-          const k = Math.max(0, 1 - Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / (r + 0.5)); if (k <= 0) continue;
-          const key = x + ',' + y, o = best.get(key); if (!o || o.k < k) best.set(key, { k, col: col || LAMP });
+          const x = sh.walls[i], y = sh.walls[i + 1]; if (x < x0 || x > x1 || y < y0 || y > y1 || this.cover(x, y, cx, cy, r) < WALL_COVER) continue;
+          const k = Math.max(0, 1 - Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / (r + 0.5)), key = x + ',' + y, o = best.get(key);
+          if (!o || o.k < k) best.set(key, { k, col: col || LAMP });
         }
       };
-      each(p.rx + 0.5, p.ry + 0.5, g.playerLight(), null);
-      for (const l of lights) each(l.cx === undefined ? l.x + 0.5 : l.cx, l.cy === undefined ? l.y + 0.5 : l.cy, l.r, l.c || LAMP);
+      if (g.torchLit && g.torchLit()) each(p.rx + 0.5, p.ry + 0.5, g.playerLight(), TORCH);
+      for (const l of lights) if (!l.me) each(l.cx === undefined ? l.x + 0.5 : l.cx, l.cy === undefined ? l.y + 0.5 : l.cy, l.r, l.c || LAMP);
+      return best;
+    }
+    drawWallGlow(g) {
+      const T = this.tile, ctx = this.ctx; if (!this.wallPos || !this.wallPos.size) return;
       const [A0, A1, HALO, BLUR] = WALL_GLOW; ctx.save();
-      for (const [key, at] of this.wallPos) {
-        const f = at[6] === undefined ? 1 : this.wallLight(at[6]); if (f <= 0.001) continue;   // 還是墨字的那幾塊不畫
-        const o = best.get(key), k = o ? o.k : 0, c = o ? o.col : LAMP, a = (A0 + A1 * k) * (at[4] === undefined ? 1 : at[4]) * f;
-        ctx.shadowColor = 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (HALO * a).toFixed(3) + ')'; ctx.shadowBlur = k > 0 ? T * BLUR : 0;
-        this.drawGlyph(at[5], 'rgb(' + Math.round(110 + c[0] * 0.3) + ',' + Math.round(88 + c[1] * 0.25) + ',' + Math.round(62 + c[2] * 0.2) + ')', at[0], at[1], at[2], at[3], a);
+      for (const at of this.wallPos.values()) {
+        const L = at[7] || 0; if (L <= 0.001) continue;   // 還是墨字的不畫
+        const o = at[8], k = o ? o.k : 0, c = o ? o.col : LAMP, a = (A0 + A1 * k) * (at[4] === undefined ? 1 : at[4]), f = this.wallLight(L);
+        this.haloGlyph(at[5], c, at[0], at[1], at[2], HALO * a * this.wallHalo(L), T * BLUR);   // 先是外圍一圈光暈
+        const sw = Math.exp(-Math.pow((L - 0.5) / WALL_SWAP.edgeW, 2)); if (sw > 0.01) this.haloGlyph(at[5], c, at[0], at[1], at[2], WALL_SWAP.edge * sw * Math.min(1, a / 0.4), T * WALL_SWAP.edgeBlur);   // 換的那一下：貼著筆畫一圈細光邊，墨筆畫轉成光筆畫時字形不斷
+        if (f > 0.001) this.drawGlyph(at[5], 'rgb(' + Math.round(110 + c[0] * 0.3) + ',' + Math.round(88 + c[1] * 0.25) + ',' + Math.round(62 + c[2] * 0.2) + ')', at[0], at[1], at[2], at[3], a * f);   // 筆畫本身由墨轉成光
       }
       ctx.restore();
     }
@@ -531,10 +547,9 @@
       const gong = g.ents.list.find(o => o.type === '共工'), lean = gong && gong.mode === 'land' && !(gong.shiftT > 0) ? g.ents.gongCells(gong) : null;   // 共工的陸（v0.9）：九格內地上的字斜向他
       let sub = null;   // 共工的地（v0.9）：游過、鑽出來的淖（凝成泥）、隕石砸過的焦，蓋掉原字
       if ((g.mud && g.mud.size) || (g.burns && g.burns.length)) { sub = new Map(); for (const m of (g.mud || new Map()).values()) sub.set(U.key(m.x, m.y), g.mudAt(m.x, m.y)); for (const b of g.burns || []) sub.set(U.key(b.x, b.y), '焦'); }
-      // 這一幀擋光的字畫在哪、多大、斜幾度（wallPos）；入夜的那一陣墨字慢慢淡掉、暗光字（drawWallGlow，畫在夜色之上）同一個位置慢慢浮出來，天亮前反過來（v0.9.55 換字不疊字；v0.9.56 漸變，每一塊照 glowShift 錯開）
-      const wallPos = this.wallPos = new Map(), wallAt = g.wallGlow ? (sh) => g.wallGlow(sh) : () => (g.isNight() ? 1 : 0), wLo = wallAt(-GLOW_JIT), wHi = wallAt(GLOW_JIT);
-      const wallSame = wLo === wHi && (wLo === 0 || wLo === 1), wallK = (x, y) => wallSame ? wLo : wallAt(this.glowShift(x, y));   // 整個畫面都還是墨字、都已是暗光字時不必一塊一塊算
-      this.wallAny = !(wallSame && wLo === 0);
+      // 這一幀擋光的字畫在哪、多大、斜幾度、什麼色（wallPos）；天色到了換字的時候（wallF > 0）墨字先不畫，等地上的字畫完、知道哪幾盞燈照著哪幾塊再畫（v0.9.56）
+      const wallPos = this.wallPos = new Map(), wallF = g.wallGlow ? g.wallGlow() : (g.isNight() ? 1 : 0);
+      this.wallAny = wallF > 0; if (!this.wallAny) this.wallOn = null;   // 白天不記；入夜重記時各塊照當下照著沒照著直接定下
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const ch = world.get(x, y);
         const burning = world.isBurning(x, y);
@@ -581,8 +596,8 @@
           this.drawGlyph(ch[0], color, ox + x * T + T * 0.3, oy + y * T + T / 2 + dy, T * scale * 0.62, rot, alpha);
           this.drawGlyph(ch[1], color, ox + x * T + T * 0.7, oy + y * T + T / 2 + dy, T * scale * 0.62, rot, alpha);
         } else if (!bf) this.drawGlyph(ch, color, ox + x * T + T / 2 + dx, oy + y * T + T / 2 + dy, T * scale, rot, alpha);
-        else { const k = wallK(x, y), px = ox + x * T + T / 2 + dx, py = oy + y * T + T / 2 + dy, a = alpha === undefined ? 1 : alpha;   // 擋光的字：換到 k 成，墨字剩 wallInk(k)（退完就不畫），暗光字亮到 wallLight(k)
-          const ik = k > 0 ? this.wallInk(k) : 1; if (ik > 0.001) this.drawGlyph(ch, color, px, py, T * scale, rot, a * ik); wallPos.set(x + ',' + y, [px, py, T * scale, rot, a, ch, k]); }
+        else { const px = ox + x * T + T / 2 + dx, py = oy + y * T + T / 2 + dy, a = alpha === undefined ? 1 : alpha;   // 擋光的字：白天照常畫墨字；要換字的時候記下來，地上畫完再畫
+          if (wallF > 0) wallPos.set(x + ',' + y, [px, py, T * scale, rot, a, ch, color]); else this.drawGlyph(ch, color, px, py, T * scale, rot, a); }
         if (d.crop && d.crop !== 3 && !(strokes && L(ck) === ck)) { const ck = world.cropKind(x, y); if (ck) this.drawGlyph(L(ck), '#6a5a24', ox + x * T + T * 0.8, oy + y * T + T * 0.8, T * 0.34, 0, 0.8 * alpha); }   // 苗、秀、遺穗角上寫是什麼穀（v0.9.18）
         if ((burning && d.kind !== 'fire') || lit) this.drawGlyph('火', G.INK.red, ox + x * T + T * 0.74, oy + y * T + T * 0.3, T * 0.45 * (1 + 0.15 * Math.sin(now * 13 + r)), rot, 0.95);
         if (world.eaves.size && world.eaves.has(U.key(x, y))) {   // 瓦簷（v0.9.21）：磚上一道青灰的瓦脊，兩頭翹
@@ -590,6 +605,17 @@
         }
         if (ch === '窯') { const kr = world.kilns.get(U.key(x, y)); if (kr && !kr.done && world.kilnFire(x, y)) { lights.push({ x, y, r: 2.5, c: STOVE }); this.drawGlyph('火', G.INK.red, ox + x * T + T * 0.74, oy + y * T + T * 0.3, T * 0.4 * (1 + 0.15 * Math.sin(now * 11 + r)), rot, 0.9); } else if (kr && kr.done) this.drawGlyph('成', '#6a5a24', ox + x * T + T * 0.78, oy + y * T + T * 0.26, T * 0.32, 0, 0.85); }   // 窯燒著冒火、燒好了寫「成」（v0.9.21）
         if (ch === '缸' && world.jarWater(x, y) >= 1) this.drawGlyph('水', G.INK.water, ox + x * T + T * 0.78, oy + y * T + T * 0.76, T * 0.3, 0, 0.8);   // 缸裡有水
+      }
+
+      const nGround = lights.length;   // 地上的燈火到這裡為止；後面是生靈、人身上的光（下一幀拿來算哪幾塊被照著）
+      if (this.wallAny) {   // 擋光的字（v0.9.56）：被燈照著的（litWalls）同時照晨昏換成發光字（L = wallF × 照著的程度），沒照著的整夜墨字；照著的程度照 WALL_EASE 慢慢跟上
+        const lit = this.litWalls(g, lights.concat(this.lastMobile || []), x0, x1, y0, y1), was = this.wallOn, on = this.wallOn = new Map(), step = (dt || 0) / WALL_EASE;
+        for (const [key, at] of wallPos) {
+          const o = lit.get(key), t = o ? 1 : 0, v0 = was ? was.get(key) : undefined, v = v0 === undefined ? t : t > v0 ? Math.min(t, v0 + step) : Math.max(t, v0 - step);
+          on.set(key, v); const L = wallF * U.smoothstep(0, 1, v); at[7] = L; at[8] = o || (was && this.wallCol && this.wallCol.get(key)) || null;
+          const ik = L > 0 ? this.wallInk(L) : 1; if (ik > 0.001) this.drawGlyph(at[5], at[6], at[0], at[1], at[2], at[3], at[4] * ik);
+        }
+        this.wallCol = new Map(); for (const [key, at] of wallPos) if (at[8]) this.wallCol.set(key, at[8]);   // 燈熄了、人走遠時那一塊慢慢暗下去，照原本的燈色與遠近
       }
 
       // —— 大字地標：一個字佔好幾格
@@ -968,9 +994,10 @@
       const wxHere = g.wxHere ? g.wxHere() : '';   // 人站的這一格的天氣：乾地上不畫雨雪（v0.9.17）
       this.rainA = (this.rainA || 0) + ((wxHere === 'rain' || wxHere === 'thunder' ? 1 : 0) - (this.rainA || 0)) * Math.min(1, dt / 1.5);   // 起雨收雨各淡入淡出一息半
       const glowK = Math.max(dark, 0.55 * this.rainA);   // 下雨的白天，燈也透出一點微光（v0.6.4）
-      if (g.torchLit()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: TORCH });
+      if (g.torchLit()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: TORCH, me: true });   // me：人身上的光，擋光的字照 playerLight 另算（litWalls）
       if (g.pearlShip && g.pearlShip()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: AZURE });   // 行船帶著鮫珠（v0.9.21）
       for (const e of g.ents.list) if (e.type === '鮫') lights.push({ x: e.x, y: e.y, r: 1.5, c: AZURE });   // 鮫人身邊微微發光
+      this.lastMobile = lights.slice(nGround).filter(l => !l.me);   // 生靈身上的光、訛火：下一幀算哪幾塊擋光的字被照著時用（地上的燈火當幀就算得到）
       const lm = dark > 0.02 || (glowK > 0.02 && lights.length) ? this.lightMap(g, ox, oy, x0, x1, y0, y1, lights, dark, glowK, now) : null;
       this.lastLm = lm;   // 測試看得到這一幀有沒有夜色、暖光
       if (lm) {
@@ -988,7 +1015,7 @@
         }
         ctx.restore();
       }
-      if (this.wallAny) this.drawWallGlow(g, ox, oy, x0, x1, y0, y1, lights);   // v0.9.55：天黑了，磚甓墟的字換成暗光字（畫在夜色之上）；v0.9.56 入夜、天亮前那一陣慢慢換
+      if (this.wallAny) this.drawWallGlow(g);   // v0.9.55：被燈照著的擋光字換成發光字，畫在夜色之上；v0.9.56 照晨昏同時慢慢亮、慢慢暗
       // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
       for (const f of g.fx) {
         if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather' && f.type !== 'stars' && f.type !== 'bolt' && f.type !== 'boltWarn' && f.type !== 'geese') || f.t < 0) continue;
