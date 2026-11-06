@@ -4,7 +4,7 @@
 
 共 52 條（Valve 對還沒建立信任的新遊戲上限 100 條）。圖示在 `assets/achievements/`：`<API名>.png` 拿到的、`<API名>_locked.png` 還沒拿到的，都是 256×256 PNG。
 
-**隱藏成就要露一點提示（v0.9.59 使用者定）**：Steam 的 Hidden 一勾，解鎖前什麼都不顯示，所以 `FU`、`LOCUST`、`BOLT` 三條**不勾 Hidden**，說明欄填遊戲裡的那句提示（表上「說明」那欄就是要填的字；真正的條件寫在「遊戲裡解鎖後」，不填進 Steam）。Steam 的說明只有一欄、解鎖前後一樣，所以拿到以後 Steam 上照舊是那句提示，名字解鎖前就看得到。
+**隱藏成就的提示（v0.9.59 使用者定；v0.9.60 改）**：Steam 的 Hidden 一勾，解鎖前什麼都不顯示；不勾的話名字與說明解鎖前就看得到。`FU`（服了？服了！）的名字看不出條件，所以**不勾 Hidden**、說明欄填遊戲裡那句提示（表上「說明」那欄就是要填的字；真正的條件寫在「遊戲裡解鎖後」，不填進 Steam；說明只有一欄，拿到以後照舊是那句提示）。`LOCUST`（飛蝗）、`BOLT`（雷擊不死）的名字本身就說了答案，**照舊勾 Hidden**、說明欄填真正的條件，提示只在遊戲裡看得到。
 
 | # | API 名 | 繁中 | 簡中 | 英文 | 隱藏 | 試玩拿得到 |
 |---|---|---|---|---|---|---|
@@ -58,5 +58,5 @@
 | 48 | `FUYAO` | **扶搖**：乘鵬從北冥飛到南冥。 | **扶摇**：乘鹏从北冥飞到南冥。 | **On the Whirlwind**: Ride the Peng from the Northern to the Southern Darkness. |  |  |
 | 49 | `PEARL` | **泣珠**：得到鮫人的淚珠。 | **泣珠**：得到鲛人的泪珠。 | **Pearl Tears**: Receive a pearl wept by the jiaoren. |  |  |
 | 50 | `FU` | **服了？服了！**：第一章最難的一條。始終如一，不假外力。（遊戲裡解鎖後：從頭到尾大師、誰也不靠，斃了共工。） | **服了？服了！**：第一章最难的一条。始终如一，不假外力。（遊戲裡解鎖後：从头到尾大师、谁也不靠，毙了共工。） | **Convinced? Convinced!**: The hardest one in Chapter One. Hold the course, and lean on nothing.（遊戲裡解鎖後：From first day to last on Master, relying on no one, defeat Gonggong.） | 不勾（遊戲裡隱藏，Steam 上露提示） |  |
-| 51 | `LOCUST` | **飛蝗**：田邊的雀，別趕盡殺絕。（遊戲裡解鎖後：雀打得太兇，招來一場蝗。） | **飞蝗**：田边的雀，别赶尽杀绝。（遊戲裡解鎖後：雀打得太凶，招来一场蝗。） | **Locust Plague**: The sparrows by your fields: do not hunt them all.（遊戲裡解鎖後：Shoot so many sparrows that locusts descend on your fields.） | 不勾（遊戲裡隱藏，Steam 上露提示） |  |
-| 52 | `BOLT` | **雷擊不死**：雷雨天，別急著躲。（遊戲裡解鎖後：挨了一記落雷，還站著。） | **雷击不死**：雷雨天，别急着躲。（遊戲裡解鎖後：挨了一记落雷，还站着。） | **Thunderstruck**: In a thunderstorm, do not rush for cover.（遊戲裡解鎖後：Get struck by lightning and live.） | 不勾（遊戲裡隱藏，Steam 上露提示） |  |
+| 51 | `LOCUST` | **飛蝗**：雀打得太兇，招來一場蝗。 | **飞蝗**：雀打得太凶，招来一场蝗。 | **Locust Plague**: Shoot so many sparrows that locusts descend on your fields. | 是（遊戲裡的提示：螳螂捕蟬，黃雀在後。） |  |
+| 52 | `BOLT` | **雷擊不死**：挨了一記落雷，還站著。 | **雷击不死**：挨了一记落雷，还站着。 | **Thunderstruck**: Get struck by lightning and live. | 是（遊戲裡的提示：天有不測風雲。） |  |
