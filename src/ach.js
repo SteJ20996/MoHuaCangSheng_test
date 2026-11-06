@@ -14,7 +14,7 @@
     { id: 'DAWN', g: 'first', ch: '曉', name: '破曉', desc: '活過第一夜，看見第二日的天亮。', en: 'Daybreak', enDesc: 'Live through the first night and see the next dawn.', demo: 1 },
     { id: 'CRAFT', g: 'first', ch: '作', name: '始作', desc: '在製作欄做出第一樣東西。', en: 'First Making', enDesc: 'Craft your first item.', demo: 1 },
     { id: 'FIRE', g: 'first', ch: '火', name: '舉火', desc: '在灶裡（或鼎下）生起第一把火。', en: 'Kindling', enDesc: 'Light your first fire in a stove or under a cauldron.', demo: 1 },
-    { id: 'SHELTER', g: 'first', ch: '膝', name: '容膝', desc: '睡在磚、甓、門、窗圍起來的屋裡。「審容膝之易安。」', en: 'Room Enough', enDesc: 'Sleep in a room walled in with bricks, doors and windows.', demo: 1 },
+    { id: 'SHELTER', g: 'first', ch: '膝', name: '容膝', desc: '睡在磚、甓、門、窗圍起來、三十八格以內的屋裡。「審容膝之易安。」', en: 'Room Enough', enDesc: 'Sleep in a room of at most 38 tiles walled in with bricks, doors and windows.', demo: 1 },
     { id: 'GHOST', g: 'first', ch: '燭', name: '燭幽', desc: '讓一隻魄在地上的燈火裡煙滅。', en: 'Light in the Dark', enDesc: 'Let a wraith burn away in a lamp or fire on the ground.', demo: 1 },
     { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過第十三夜，看見第十四日的天亮。', en: 'Waiting for Dawn', enDesc: 'Survive the thirteenth night and see the dawn of the fourteenth day.', demo: 1 },   // v0.9.62：原本寫「魄頭一回出來的那一夜」，只有資深對（入門第二十一夜、大師第九夜）
     { id: 'EAGLE', g: 'first', ch: '鷹', name: '臂鷹', desc: '馴服一隻鷹。', en: 'Hawk on the Arm', enDesc: 'Tame an eagle.', demo: 1 },
@@ -25,17 +25,17 @@
     { id: 'HARMONY', g: 'life', ch: '和', name: '調和', desc: '吃一頓調和的飯：五穀的菜，配一樣配菜。', en: 'In Harmony', enDesc: 'Eat a harmonised meal: a grain dish with a side dish.', demo: 1 },   // v0.9.62：試玩裡拿得到（野生的穗、釜甑、配菜都有）
     { id: 'KILN', g: 'life', ch: '埴', name: '埏埴', desc: '在窯裡燒成第一件陶器。「埏埴以為器。」', en: 'Shaping Clay', enDesc: 'Fire your first pottery in a kiln.', demo: 1 },
     { id: 'CAT', g: 'life', ch: '狸', name: '狸奴', desc: '一隻狸肯留下來，守你的田。', en: 'A Cat for the Fields', enDesc: 'A wildcat agrees to stay and guard your fields.' },
-    { id: 'HOME', g: 'life', ch: '居', name: '安居', desc: '睡在一間居裡：屋裡有床、有灶、有櫃或甕。', en: 'Settled', enDesc: 'Sleep in a proper home: a room with a bed, a stove and a chest or jar.', demo: 1 },
+    { id: 'HOME', g: 'life', ch: '居', name: '安居', desc: '睡在一間居裡：三十八格以內的屋子，屋裡有床、有灶、有櫃或甕。', en: 'Settled', enDesc: 'Sleep in a proper home: a room of at most 38 tiles with a bed, a stove and a chest or jar.', demo: 1 },
     { id: 'PLAQUE', g: 'life', ch: '匾', name: '題匾', desc: '在自己屋子的門上掛一塊匾。', en: 'Naming the Hall', enDesc: 'Hang a plaque over the door of your house.', demo: 1 },
     { id: 'READ', g: 'life', ch: '讀', name: '晴耕雨讀', desc: '雨雪天或冬夜，在屋裡燈下讀書。', en: 'Plough by Sun, Read by Rain', enDesc: 'Read by lamplight indoors on a day of rain or snow, or a winter night.', demo: 1 },
     { id: 'PILL', g: 'life', ch: '丹', name: '丹成', desc: '在鼎裡煉成一顆丹。', en: 'The Elixir', enDesc: 'Refine an elixir in the cauldron.', demo: 1 },
     // 渡海
     { id: 'SHIP', g: 'sea', ch: '舟', name: '刳木為舟', desc: '造一艘船，放下水。', en: 'Hollowing Wood for a Boat', enDesc: 'Build a boat and put it in the water.' },
-    { id: 'ISLE', g: 'sea', ch: '桴', name: '乘桴', desc: '登上本島以外的陸地。「乘桴浮于海。」', en: 'Afloat on a Raft', enDesc: 'Set foot on land beyond your home island.' },
+    { id: 'ISLE', g: 'sea', ch: '桴', name: '乘桴', desc: '登上本島以外、有名字的陸塊（四百格以上；地界的島、無名的孤嶼不算）。「乘桴浮于海。」', en: 'Afloat on a Raft', enDesc: 'Set foot on a named landmass beyond your home island (400 tiles or more; territory islands and nameless islets do not count).' },
     { id: 'TOTEM', g: 'sea', ch: '衣', name: '山海衣', desc: '穿上山海衣：膽氣十六重、五件衣甲穿齊、至少一件鎢鋼。', en: 'Raiment of Mountains and Seas', enDesc: 'Wear the Raiment: sixteenth level of courage, all five pieces, at least one of tungsten steel.' },
     { id: 'GOD', g: 'sea', ch: '兵', name: '神兵', desc: '鑄成一件神兵。', en: 'Divine Weapon', enDesc: 'Forge a divine weapon.' },
     { id: 'GATES', g: 'sea', ch: '津', name: '通衢', desc: '點亮十處傳送點。', en: 'Crossroads', enDesc: 'Light ten waypoints.' },
-    { id: 'ZONES', g: 'sea', ch: '荒', name: '八荒', desc: '到過紙上八處地界。', en: 'The Eight Wilds', enDesc: 'Reach all eight territories on the paper.' },
+    { id: 'ZONES', g: 'sea', ch: '荒', name: '八荒', desc: '到過紙上八處地界。有大魔王的四處要應戰、走進去才算；不周山要先集齊三個魂環。', en: 'The Eight Wilds', enDesc: 'Reach all eight territories on the paper. The four boss territories count only once you accept the fight and step in; Buzhou also needs all three soul rings.' },
     { id: 'REGIONS', g: 'sea', ch: '方', name: '五方', desc: '走過大漠、火山、川原、雪原、青野。', en: 'Five Quarters', enDesc: 'Walk through desert, volcano, river plain, snowfield and green wild.' },
     // 斬妖：小魔王
     { id: 'SHEN', g: 'beast', ch: '蜃', name: '破蜃樓', desc: '斃一頭蜃。', en: 'Mirage Breaker', enDesc: 'Slay a Shen, the mirage-breathing clam of the deep.' },

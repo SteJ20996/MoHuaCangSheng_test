@@ -11,7 +11,7 @@
 | 1 | `DAWN` | **破曉**：活過第一夜，看見第二日的天亮。 | **破晓**：活过第一夜，看见第二日的天亮。 | **Daybreak**: Live through the first night and see the next dawn. |  | ○ |
 | 2 | `CRAFT` | **始作**：在製作欄做出第一樣東西。 | **始作**：在制作栏做出第一样东西。 | **First Making**: Craft your first item. |  | ○ |
 | 3 | `FIRE` | **舉火**：在灶裡（或鼎下）生起第一把火。 | **举火**：在灶里（或鼎下）生起第一把火。 | **Kindling**: Light your first fire in a stove or under a cauldron. |  | ○ |
-| 4 | `SHELTER` | **容膝**：睡在磚、甓、門、窗圍起來的屋裡。「審容膝之易安。」 | **容膝**：睡在砖、甓、门、窗围起来的屋里。「审容膝之易安。」 | **Room Enough**: Sleep in a room walled in with bricks, doors and windows. |  | ○ |
+| 4 | `SHELTER` | **容膝**：睡在磚、甓、門、窗圍起來、三十八格以內的屋裡。「審容膝之易安。」 | **容膝**：睡在砖、甓、门、窗围起来、三十八格以内的屋里。「审容膝之易安。」 | **Room Enough**: Sleep in a room of at most 38 tiles walled in with bricks, doors and windows. |  | ○ |
 | 5 | `GHOST` | **燭幽**：讓一隻魄在地上的燈火裡煙滅。 | **烛幽**：让一只魄在地上的灯火里烟灭。 | **Light in the Dark**: Let a wraith burn away in a lamp or fire on the ground. |  | ○ |
 | 6 | `NIGHT13` | **待旦**：熬過第十三夜，看見第十四日的天亮。 | **待旦**：熬过第十三夜，看见第十四日的天亮。 | **Waiting for Dawn**: Survive the thirteenth night and see the dawn of the fourteenth day. |  | ○ |
 | 7 | `EAGLE` | **臂鷹**：馴服一隻鷹。 | **臂鹰**：驯服一只鹰。 | **Hawk on the Arm**: Tame an eagle. |  | ○ |
@@ -21,16 +21,16 @@
 | 11 | `HARMONY` | **調和**：吃一頓調和的飯：五穀的菜，配一樣配菜。 | **调和**：吃一顿调和的饭：五谷的菜，配一样配菜。 | **In Harmony**: Eat a harmonised meal: a grain dish with a side dish. |  | ○ |
 | 12 | `KILN` | **埏埴**：在窯裡燒成第一件陶器。「埏埴以為器。」 | **埏埴**：在窑里烧成第一件陶器。「埏埴以为器。」 | **Shaping Clay**: Fire your first pottery in a kiln. |  | ○ |
 | 13 | `CAT` | **狸奴**：一隻狸肯留下來，守你的田。 | **狸奴**：一只狸肯留下来，守你的田。 | **A Cat for the Fields**: A wildcat agrees to stay and guard your fields. |  |  |
-| 14 | `HOME` | **安居**：睡在一間居裡：屋裡有床、有灶、有櫃或甕。 | **安居**：睡在一间居里：屋里有床、有灶、有柜或瓮。 | **Settled**: Sleep in a proper home: a room with a bed, a stove and a chest or jar. |  | ○ |
+| 14 | `HOME` | **安居**：睡在一間居裡：三十八格以內的屋子，屋裡有床、有灶、有櫃或甕。 | **安居**：睡在一间居里：三十八格以内的屋子，屋里有床、有灶、有柜或瓮。 | **Settled**: Sleep in a proper home: a room of at most 38 tiles with a bed, a stove and a chest or jar. |  | ○ |
 | 15 | `PLAQUE` | **題匾**：在自己屋子的門上掛一塊匾。 | **题匾**：在自己屋子的门上挂一块匾。 | **Naming the Hall**: Hang a plaque over the door of your house. |  | ○ |
 | 16 | `READ` | **晴耕雨讀**：雨雪天或冬夜，在屋裡燈下讀書。 | **晴耕雨读**：雨雪天或冬夜，在屋里灯下读书。 | **Plough by Sun, Read by Rain**: Read by lamplight indoors on a day of rain or snow, or a winter night. |  | ○ |
 | 17 | `PILL` | **丹成**：在鼎裡煉成一顆丹。 | **丹成**：在鼎里炼成一颗丹。 | **The Elixir**: Refine an elixir in the cauldron. |  | ○ |
 | 18 | `SHIP` | **刳木為舟**：造一艘船，放下水。 | **刳木为舟**：造一艘船，放下水。 | **Hollowing Wood for a Boat**: Build a boat and put it in the water. |  |  |
-| 19 | `ISLE` | **乘桴**：登上本島以外的陸地。「乘桴浮于海。」 | **乘桴**：登上本岛以外的陆地。「乘桴浮于海。」 | **Afloat on a Raft**: Set foot on land beyond your home island. |  |  |
+| 19 | `ISLE` | **乘桴**：登上本島以外、有名字的陸塊（四百格以上；地界的島、無名的孤嶼不算）。「乘桴浮于海。」 | **乘桴**：登上本岛以外、有名字的陆块（四百格以上；地界的岛、无名的孤屿不算）。「乘桴浮于海。」 | **Afloat on a Raft**: Set foot on a named landmass beyond your home island (400 tiles or more; territory islands and nameless islets do not count). |  |  |
 | 20 | `TOTEM` | **山海衣**：穿上山海衣：膽氣十六重、五件衣甲穿齊、至少一件鎢鋼。 | **山海衣**：穿上山海衣：胆气十六重、五件衣甲穿齐、至少一件钨钢。 | **Raiment of Mountains and Seas**: Wear the Raiment: sixteenth level of courage, all five pieces, at least one of tungsten steel. |  |  |
 | 21 | `GOD` | **神兵**：鑄成一件神兵。 | **神兵**：铸成一件神兵。 | **Divine Weapon**: Forge a divine weapon. |  |  |
 | 22 | `GATES` | **通衢**：點亮十處傳送點。 | **通衢**：点亮十处传送点。 | **Crossroads**: Light ten waypoints. |  |  |
-| 23 | `ZONES` | **八荒**：到過紙上八處地界。 | **八荒**：到过纸上八处地界。 | **The Eight Wilds**: Reach all eight territories on the paper. |  |  |
+| 23 | `ZONES` | **八荒**：到過紙上八處地界。有大魔王的四處要應戰、走進去才算；不周山要先集齊三個魂環。 | **八荒**：到过纸上八处地界。有大魔王的四处要应战、走进去才算；不周山要先集齐三个魂环。 | **The Eight Wilds**: Reach all eight territories on the paper. The four boss territories count only once you accept the fight and step in; Buzhou also needs all three soul rings. |  |  |
 | 24 | `REGIONS` | **五方**：走過大漠、火山、川原、雪原、青野。 | **五方**：走过大漠、火山、川原、雪原、青野。 | **Five Quarters**: Walk through desert, volcano, river plain, snowfield and green wild. |  |  |
 | 25 | `SHEN` | **破蜃樓**：斃一頭蜃。 | **破蜃楼**：毙一头蜃。 | **Mirage Breaker**: Slay a Shen, the mirage-breathing clam of the deep. |  |  |
 | 26 | `TOOTH` | **誅鑿齒**：斃一隻鑿齒。「誅鑿齒於疇華之野。」 | **诛凿齿**：毙一只凿齿。「诛凿齿于畴华之野。」 | **Chisel-Tooth Slain**: Slay a Zaochi. |  |  |
