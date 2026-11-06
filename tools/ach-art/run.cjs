@@ -1,9 +1,9 @@
 // node run.cjs <批次名> <id,id,...> [t]
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
-const here = __dirname, GAME = require('path').resolve(__dirname, '../..'), FS = GAME + '/desktop/node_modules/@fontsource/lxgw-wenkai-tc/';
+const here = __dirname, GAME = '/home/user/shanhaiyouxing_test', FS = GAME + '/desktop/node_modules/@fontsource/lxgw-wenkai-tc/';
 const batch = process.argv[2], ids = process.argv[3].split(','), T = Number(process.argv[4] || 0);
 (async () => {
-  { const all = require('fs').readFileSync(GAME + '/src/ach.js', 'utf8').match(/ch: '([^']+)'/g).map((m) => m.slice(5, -1)).join('') + '？'; fs.writeFileSync(path.join(here, 'glyphs-data.js'), 'window.GLYPHS=' + JSON.stringify(require('./glyphdata.cjs')(all)) + ';'); }
+  { const all = require('fs').readFileSync(GAME + '/src/ach.js', 'utf8').match(/ch: '([^']+)'/g).map((m) => m.slice(5, -1)).join('') + '？！'; fs.writeFileSync(path.join(here, 'glyphs-data.js'), 'window.GLYPHS=' + JSON.stringify(require('./glyphdata.cjs')(all)) + ';'); }
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 400, height: 400 } });
   fs.writeFileSync(path.join(here, 'page.html'), `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${pathToFileURL(FS + '700.css').href}"><script src="${pathToFileURL(GAME + '/src/ach.js').href}"></script><script src="glyphs-data.js"></script><script src="art.js"></script><body></body>`);
   await p.goto(pathToFileURL(path.join(here, 'page.html')).href);
