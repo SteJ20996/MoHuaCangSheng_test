@@ -223,8 +223,8 @@
 遊戲這頭：五十二條成就在 `src/ach.js`，紀錄跟著人（localStorage 的 `xieyi.ach`，桌面版寫成 `saves/xieyi.ach.sav`，跟著 Steam Cloud）。桌面版的殼（`desktop/main.js`）收到頁面的 `XIEYI_STEAM.unlock(id)` 就叫 steamworks.js 的 `achievement.activate(id)`；開遊戲時 `sync` 把本機記著的全報一次（離線、網頁版、試玩裡拿到的在這時補上）。沒裝 steamworks.js、沒有 App ID、Steam 沒開著，殼都只是不做事（`XIEYI_STEAM.state()` 回 `no-module`／`no-appid`／`no-steam`／`on`）。
 
 拿到 App ID 以後照這個順序：
-1. **後台建成就**：App Admin → Stats & Achievements → Achievements，照 `docs/ACHIEVEMENTS.md` 一條一條建。**API Name 照表抄、大小寫一樣、定了別改**（遊戲用它報；改了已經拿到的玩家對不上）。顯示名與說明分語言填：english、tchinese（繁中）、schinese（簡中），表上三欄都有。三條隱藏的（`FU`、`LOCUST`、`BOLT`）勾 Hidden。
-2. **圖示**：`assets/achievements/<API名>.png` 是拿到的、`<API名>_locked.png` 是沒拿到的，都是 256×256 PNG（Valve 建議 256 的 PNG、最小 64；沒拿到的那張後台也能自動轉灰，我們給的是自己畫的灰印，隱藏的寫「？」）。改了清單就重跑 `NODE_PATH=$(npm root -g) node scripts/make-ach-icons.mjs`。
+1. **後台建成就**：App Admin → Stats & Achievements → Achievements，照 `docs/ACHIEVEMENTS.md` 一條一條建。**API Name 照表抄、大小寫一樣、定了別改**（遊戲用它報；改了已經拿到的玩家對不上）。顯示名與說明分語言填：english、tchinese（繁中）、schinese（簡中），表上三欄都有。三條隱藏的（`FU`、`LOCUST`、`BOLT`）**不勾 Hidden**（v0.9.59 使用者定：要露一點提示；Steam 的 Hidden 解鎖前什麼都不顯示），說明欄填表上的那句提示，不填真正的條件。
+2. **圖示**：`assets/achievements/<API名>.png` 是拿到的、`<API名>_locked.png` 是沒拿到的，都是 256×256 PNG（Valve 建議 256 的 PNG、最小 64；沒拿到的那張後台也能自動轉灰，我們給的是自己畫的雙鉤，隱藏的寫「？」、旁邊一點提示的圖）。改了清單就重跑 `NODE_PATH=$(npm root -g) node scripts/make-ach-icons.mjs`。
 3. **Publish**：成就跟商店頁一樣要到 Publish 那頁發佈才生效（這一步我沒能在後台核對：這次的工作環境連不上 partner.steamgames.com，照 Steamworks 一般的流程寫，到時候看後台的提示）。
 4. **裝 steamworks.js**：`cd desktop && npm i steamworks.js`（會進 `package.json` 與 lockfile，CI 的 `npm ci` 跟著裝）。它帶的是 Steam 可轉發的 `steam_api` 函式庫，不是 Steamworks SDK（SDK 照舊不進 GitHub）。裝了以後先在 Windows 上跑一次桌面冒煙測試：`XIEYI_STEAM.state()` 沒有 App ID 時應該是 `no-appid`（冒煙測試目前查的是 `no-module`，裝了要改這一項）。
 5. **本機試**：Steam 開著、執行檔旁邊放一個 `steam_appid.txt`（內容只有 App ID；**上架的包裡不放**，從 Steam 啟動時 Steam 會給 `SteamAppId`）。也可以設環境變數 `XIEYI_STEAM_APPID`。拿一條成就看 Steam 的覆蓋層跳不跳；後台的 Stats & Achievements 有重設自己帳號成就的工具，或用 steamworks.js 的 `achievement.clear(id)`。
