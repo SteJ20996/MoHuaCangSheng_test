@@ -2,7 +2,7 @@
 // 成就跟著「人」不跟著「局」：記在 localStorage 的 xieyi.ach（桌面版由 disk.js 寫成 xieyi.ach.sav，跟著 Steam Cloud），
 // 哪一格、哪一局拿到的都算；測試格（無敵）拿不到。桌面版另經 preload 的 window.XIEYI_STEAM 報給 Steam（試玩版不報，
 // 留在本機，完整版第一次開會一併補報）。清單的 id 就是 Steamworks 後台的 API 名稱，定了就別改。
-// 每一條：ch 印上的字、name／desc 繁中、en／enDesc 英文（Steamworks 的英文欄）、g 哪一組、hidden 隱藏（解鎖前只寫「？？？」）、hint 隱藏成就沒拿到時的一句小提示（v0.9.58；enHint 是英文，v0.9.59 起 Steam 上這三條不勾 Hidden、說明欄填提示）、demo 試玩範圍裡拿得到。
+// 每一條：ch 印上的字、name／desc 繁中、en／enDesc 英文（Steamworks 的英文欄）、g 哪一組、hidden 隱藏（解鎖前只寫「？？？」）、hint 隱藏成就沒拿到時的一句小提示（v0.9.58；enHint 是英文；v0.9.59 起 Steam 上不勾 Hidden、說明欄填提示，v0.9.60 起帶 steamHidden 的（飛蝗、雷擊不死：名字本身就說了答案）在 Steam 照舊勾 Hidden，只有「服了？服了！」露提示）、demo 試玩範圍裡拿得到。
 (function () {
   'use strict';
   const KEY = 'xieyi.ach';
@@ -68,8 +68,8 @@
     { id: 'PEARL', g: 'sky', ch: '珠', name: '泣珠', desc: '得到鮫人的淚珠。', en: 'Pearl Tears', enDesc: 'Receive a pearl wept by the jiaoren.' },
     // 隱藏：解鎖前只寫「？？？」
     { id: 'FU', g: 'hidden', ch: '服', name: '服了？服了！', desc: '從頭到尾大師、誰也不靠，斃了共工。', en: 'Convinced? Convinced!', hint: '第一章最難的一條。始終如一，不假外力。', enHint: 'The hardest one in Chapter One. Hold the course, and lean on nothing.', enDesc: 'From first day to last on Master, relying on no one, defeat Gonggong.', hidden: 1 },
-    { id: 'LOCUST', g: 'hidden', ch: '蝗', name: '飛蝗', desc: '雀打得太兇，招來一場蝗。', hint: '田邊的雀，別趕盡殺絕。', enHint: 'The sparrows by your fields: do not hunt them all.', en: 'Locust Plague', enDesc: 'Shoot so many sparrows that locusts descend on your fields.', hidden: 1 },
-    { id: 'BOLT', g: 'hidden', ch: '雷', name: '雷擊不死', desc: '挨了一記落雷，還站著。', hint: '雷雨天，別急著躲。', enHint: 'In a thunderstorm, do not rush for cover.', en: 'Thunderstruck', enDesc: 'Get struck by lightning and live.', hidden: 1 },
+    { id: 'LOCUST', g: 'hidden', ch: '蝗', name: '飛蝗', desc: '雀打得太兇，招來一場蝗。', hint: '螳螂捕蟬，黃雀在後。', enHint: 'The mantis stalks the cicada, unaware of the sparrow behind.', steamHidden: 1, en: 'Locust Plague', enDesc: 'Shoot so many sparrows that locusts descend on your fields.', hidden: 1 },
+    { id: 'BOLT', g: 'hidden', ch: '雷', name: '雷擊不死', desc: '挨了一記落雷，還站著。', hint: '天有不測風雲。', enHint: 'Wind and cloud keep no schedule.', steamHidden: 1, en: 'Thunderstruck', enDesc: 'Get struck by lightning and live.', hidden: 1 },
   ];
   const BY = {}; for (const a of LIST) BY[a.id] = a;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

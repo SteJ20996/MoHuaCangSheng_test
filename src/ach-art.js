@@ -1206,10 +1206,10 @@
   const LOCK_HINT = {
     FU: (x) => { const R = 86; x.strokeStyle = 'rgba(184,140,50,.3)'; x.lineWidth = 1; x.beginPath(); x.arc(S / 2, S / 2, R, 0, 7); x.stroke(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 - Math.PI / 2, px = S / 2 + Math.cos(a) * R, py = S / 2 + Math.sin(a) * R; glow(x, px, py, 10, '230,180,80', 0.4); x.fillStyle = 'rgba(196,146,48,.85)'; x.beginPath(); x.arc(px, py, 3.8, 0, 7); x.fill(); } },
     LOCUST: (x, g, t) => { const bx = IN + 40, by = IN + 40; x.save(); x.translate(bx, by); x.rotate(0.35 + Math.sin(t * 2) * 0.05); x.fillStyle = 'rgba(60,52,40,.6)'; x.beginPath(); x.ellipse(0, 0, 8, 4.4, 0, 0, 7); x.fill(); x.beginPath(); x.arc(7, -3, 3.4, 0, 7); x.fill(); x.beginPath(); x.moveTo(-6, -1); x.lineTo(-15, -4); x.lineTo(-14, 2); x.closePath(); x.fill(); x.beginPath(); x.moveTo(1, -2); x.quadraticCurveTo(-4, -12, -10, -10); x.quadraticCurveTo(-4, -4, 2, 1); x.fill(); x.fillStyle = 'rgba(170,110,40,.8)'; x.beginPath(); x.moveTo(10, -3.6); x.lineTo(13.5, -2.6); x.lineTo(10, -1.6); x.fill(); x.restore();
-      x.fillStyle = 'rgba(60,56,50,.7)'; x.beginPath(); x.arc(bx + 26, by + 18, 2.2, 0, 7); x.fill(); x.strokeStyle = 'rgba(60,56,50,.35)'; x.lineWidth = 0.8; for (let k = 0; k < 3; k++) { x.beginPath(); x.moveTo(bx + 30 + k * 3, by + 20 + k * 2); x.lineTo(bx + 42 + k * 3, by + 27 + k * 2); x.stroke(); }
-      hopper(x, S - IN - 48, S - IN - 40, 0.4, 1.1, 0.55, t * 30); hopper(x, S - IN - 30, S - IN - 56, 0.2, 0.9, 0.45, t * 30 + 2); },
-    BOLT: (x, g, t) => { const px = S - IN - 40, py = IN + 22; x.strokeStyle = 'rgba(60,80,130,.6)'; x.lineWidth = 2.2; x.lineJoin = 'round'; x.beginPath(); x.moveTo(px + 6, py - 6); x.lineTo(px - 4, py + 10); x.lineTo(px + 4, py + 12); x.lineTo(px - 6, py + 30); x.stroke(); glow(x, px, py + 12, 16, '120,160,230', 0.18);
-      x.strokeStyle = 'rgba(80,110,150,.35)'; x.lineWidth = 0.9; const rr = rngOf('雷提示'); for (let i = 0; i < 9; i++) { const qx = S - IN - 70 + rr() * 50, qy = IN + 30 + ((rr() * 60 + t * 40) % 60); x.beginPath(); x.moveTo(qx, qy); x.lineTo(qx - 1.5, qy + 6); x.stroke(); } },
+    },   // v0.9.60 使用者：提示太明顯——只留一隻安安靜靜的小雀，拿掉打中牠的石子與兩隻小蝗
+    BOLT: (x, g, t) => { const cx = S - IN - 42, cy = IN + 24;   // v0.9.60 使用者：提示太明顯——拿掉閃電，只留右上一朵淡淡的雨雲、幾絲雨（「天有不測風雲」）
+      for (const [dx, dy, rr] of [[-14, 4, 13], [0, -3, 16], [15, 3, 12], [4, 8, 12]]) glow(x, cx + dx, cy + dy, rr, '70,76,92', 0.3);
+      x.strokeStyle = 'rgba(80,100,130,.3)'; x.lineWidth = 0.9; const rr = rngOf('雷提示'); for (let i = 0; i < 6; i++) { const qx = cx - 18 + rr() * 36, qy = cy + 14 + ((rr() * 30 + t * 30) % 30); x.beginPath(); x.moveTo(qx, qy); x.lineTo(qx - 1.2, qy + 5); x.stroke(); } },
   };
   // 飛蝗（隱藏）：蝗群從左上一股一股撲下來（墨畫的剪影，近的濃、遠的淡），底下的田只剩一排被啃得參差的殘梗；虫旁是一隻蝗的身子（青褐、一節一節），皇是墨
   ART.LOCUST = (x, g, t, seed) => {

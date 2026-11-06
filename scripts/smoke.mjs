@@ -3124,7 +3124,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.54: what a save already shows is credited when it is read (a boss slain alone without its scroll, a vow made), and not twice', ['XIUSHE', 'SOLO', 'NOJING', 'WISH'].every(id => got.indexOf(id) >= 0) && !got.includes('FENGXI') && !g.achScan().length, got);
     const veilBefore = A.html(); p.gold = true; g.achScan(); const veilAfter = A.html();
     ok('…hidden ones read ？？？ until earned, then show their name', !/服了？服了！/.test(veilBefore) && /？？？/.test(veilBefore) && /服了？服了！/.test(veilAfter), veilAfter.length);
-    ok('v0.9.58: a hidden one not yet earned carries its small hint (始終如一／別趕盡殺絕／別急著躲), and the hint goes once the real line shows', /始終如一，不假外力/.test(veilBefore) && /田邊的雀，別趕盡殺絕/.test(veilBefore) && /雷雨天，別急著躲/.test(veilBefore) && !/始終如一，不假外力/.test(veilAfter) && /從頭到尾大師/.test(veilAfter), veilBefore.length);
+    ok('v0.9.58: a hidden one not yet earned carries its small hint (始終如一／黃雀在後／不測風雲 — v0.9.60 the last two made subtler), and the hint goes once the real line shows', /始終如一，不假外力/.test(veilBefore) && /螳螂捕蟬，黃雀在後/.test(veilBefore) && /天有不測風雲/.test(veilBefore) && !/別趕盡殺絕|別急著躲/.test(veilBefore) && !/始終如一，不假外力/.test(veilAfter) && /從頭到尾大師/.test(veilAfter), veilBefore.length);
     p.bosses = keepB; p.feats = keepF; p.wish = keepW; p.gold = keepG;
     g.journalTab = 'ach'; g.toggleJournal(); await sleep(40);
     const jt = document.getElementById('journal-tabs').textContent, jb = document.getElementById('journal-body').textContent; g.toggleJournal(); g.journalTab = 'see';
