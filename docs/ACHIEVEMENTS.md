@@ -55,6 +55,6 @@
 | 47 | `TUNAN` | **圖南**：看著北冥的鯤化而為鵬。 | **图南**：看着北冥的鲲化而为鹏。 | **Bound for the South**: Watch the Kun of the Northern Darkness become the Peng. |  |  |
 | 48 | `FUYAO` | **扶搖**：乘鵬從北冥飛到南冥。 | **扶摇**：乘鹏从北冥飞到南冥。 | **On the Whirlwind**: Ride the Peng from the Northern to the Southern Darkness. |  |  |
 | 49 | `PEARL` | **泣珠**：得到鮫人的淚珠。 | **泣珠**：得到鲛人的泪珠。 | **Pearl Tears**: Receive a pearl wept by the jiaoren. |  |  |
-| 50 | `FU` | **服了？服了！**：從頭到尾大師、誰也不靠，斃了共工。 | **服了？服了！**：从头到尾大师、谁也不靠，毙了共工。 | **Convinced? Convinced!**: From first day to last on Master, relying on no one, defeat Gonggong. | 是 |  |
-| 51 | `LOCUST` | **飛蝗**：雀打得太兇，招來一場蝗。 | **飞蝗**：雀打得太凶，招来一场蝗。 | **Locust Plague**: Shoot so many sparrows that locusts descend on your fields. | 是 |  |
-| 52 | `BOLT` | **雷擊不死**：挨了一記落雷，還站著。 | **雷击不死**：挨了一记落雷，还站着。 | **Thunderstruck**: Get struck by lightning and live. | 是 |  |
+| 50 | `FU` | **服了？服了！**：從頭到尾大師、誰也不靠，斃了共工。 | **服了？服了！**：从头到尾大师、谁也不靠，毙了共工。 | **Convinced? Convinced!**: From first day to last on Master, relying on no one, defeat Gonggong. | 是（遊戲裡的提示：第一章最難的一條。始終如一，不假外力。） |  |
+| 51 | `LOCUST` | **飛蝗**：雀打得太兇，招來一場蝗。 | **飞蝗**：雀打得太凶，招来一场蝗。 | **Locust Plague**: Shoot so many sparrows that locusts descend on your fields. | 是（遊戲裡的提示：田邊的雀，別趕盡殺絕。） |  |
+| 52 | `BOLT` | **雷擊不死**：挨了一記落雷，還站著。 | **雷击不死**：挨了一记落雷，还站着。 | **Thunderstruck**: Get struck by lightning and live. | 是（遊戲裡的提示：雷雨天，別急著躲。） |  |
