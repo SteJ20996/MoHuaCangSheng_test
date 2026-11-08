@@ -914,6 +914,12 @@
           ctx.strokeRect(ox + mx * T + 2, oy + my * T + 2, (Mx - mx + 1) * T - 4, (My - my + 1) * T - 4); ctx.restore();
         }
       }
+      // —— 端午競渡（v0.9.66）：海上三面「標」，下一面發紅、過了的淡
+      if (g.raceMarks) for (const m of g.raceMarks()) {
+        const bob = Math.sin(now * 2.2 + m.n) * T * 0.06;
+        this.drawGlyph('標', m.next ? G.INK.red : G.INK.brown, ox + m.x * T + T / 2, oy + m.y * T + T / 2 + bob, T * 0.9, 0, m.done ? 0.3 : 0.95);
+        this.drawGlyph(['一', '二', '三'][m.n - 1] || '', G.INK.black, ox + m.x * T + T * 0.92, oy + m.y * T + T * 0.12 + bob, T * 0.42, 0, m.done ? 0.3 : 0.85);
+      }
       // —— 垂釣（v0.9.17）：竿梢到浮子一條線，浮子「浮」漂在水上；咬鉤時沉下去、盪開水紋；上了鉤線越繃越紅，浮子上頭一條線繃的長條
       if (g.fishing) {
         const f = g.fishing, px = ox + p.rx * T + T / 2, py = oy + p.ry * T + T / 2, bx = ox + f.x * T + T / 2, bite = f.phase === 'bite', hook = f.phase === 'hook', ten = hook ? Math.min(1, f.ten) : 0;

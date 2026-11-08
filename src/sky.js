@@ -161,6 +161,16 @@
         }
         ctx.globalCompositeOperation = 'source-over';
       }
+      // —— 七夕（v0.9.66）：織女一（4）與河鼓二（牽牛，11）都在天上，就在兩顆星之間搭一道鵲橋（一串小小的「鵲」）
+      let qixi = false;
+      if (o.qixi && this.vis[4] && this.vis[11] && this.su[4] > 0 && this.su[11] > 0 && night > 0.6 && clear > 0.4) {
+        qixi = true; const ax = this.sx[4], ay = this.sy[4], bx = this.sx[11], by = this.sy[11], mx = (ax + bx) / 2, my = (ay + by) / 2, dx = bx - ax, dy = by - ay, L0 = Math.hypot(dx, dy) || 1, nx = -dy / L0, ny = dx / L0, bow = L0 * 0.22 * (ny < 0 ? 1 : -1);
+        const cx = mx + nx * bow, cy = my + ny * bow, n = Math.max(8, Math.min(26, Math.round(L0 / (26 * dpr)))), fs = Math.round(Math.max(11, Math.min(18, L0 / n * 0.75 / dpr)) * dpr);
+        ctx.font = fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#f2e6c4';
+        for (let i = 1; i < n; i++) { const u = i / n, x = (1 - u) * (1 - u) * ax + 2 * u * (1 - u) * cx + u * u * bx, y = (1 - u) * (1 - u) * ay + 2 * u * (1 - u) * cy + u * u * by;
+          ctx.globalAlpha = (0.55 + 0.35 * Math.sin(now * 2 + i)) * Math.min(1, (night - 0.6) * 3); ctx.fillText(L('鵲'), x, y + Math.sin(now * 3 + i * 0.7) * 1.5 * dpr); }
+        ctx.globalAlpha = 1;
+      }
       // —— 月：照月相畫亮面，暗面有一點地照
       if (moonUp && clear > 0.05) {
         const mp = [0, 0, 0];
@@ -280,7 +290,7 @@
         }
       }
       ctx.globalAlpha = 1;
-      return { lim, moonK, illum: E.illum, age: E.age };
+      return { lim, moonK, illum: E.illum, age: E.age, qixi };
     }
     drawMilky(th) {   // 銀河一層（半解析度）：一團團淡光、細細的顆粒，再挖掉大裂縫
       const c = this.mwC, x = this.mwX, W = Math.ceil(this.W / 2), H = Math.ceil(this.H / 2), tmp = [0, 0, 0];

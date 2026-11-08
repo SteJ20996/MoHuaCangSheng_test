@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.65';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.66';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -190,7 +190,7 @@
   // v0.6.2 使用者定：窗數 ÷ 屋內面積大於 1/9、1/7、1/5，當次睡眠愜意多回 5%、12%、20%；而且之後一整天愜意回得快 5%（SAN_BOOST）
   // 人造物可以直接放在草、花、田、路上（v0.6.2）：一半機會順手收到底下的草、花或土
   const GREEN = '草花田路', GREEN_P = 0.5, GREEN_YIELD = { '草': '草', '花': '花', '田': '土', '路': '土' };
-  const SLEEP_SAN = 20, WINDOW_SAN = [[1 / 5, 0.20], [1 / 7, 0.12], [1 / 9, 0.05]], SAN_BOOST = 0.05;
+  const SLEEP_SAN = 20, WINDOW_SAN = [[1 / 5, 0.20], [1 / 7, 0.12], [1 / 9, 0.05]], SAN_BOOST = 0.05, SILK_SAN = 1.1;   // SILK_SAN：穿絲衣愜意回得快一成（v0.9.66）
   // 屋有其用（v0.9.26 使用者定）：睡在「居」裡愜意多 HOME_SAN；屋裡的擺設（屏、案、几、盆景）每樣再多 DECOR_SAN；門上掛了匾，每天頭一回進門愜意 +PLAQUE_SAN；題匾一批挑 PLAQUE_PICK 個
   const HOME_SAN = 5, DECOR_SAN = 1, PLAQUE_SAN = 1, PLAQUE_PICK = 6;
   // 屋有其序（v0.9.30 使用者定）：擺設照件數（同一樣最多兩件，World.ROOM.per）＋擺得其所的件數，每件 DECOR_SAN，加起來最多 DECOR_CAP；
@@ -246,7 +246,9 @@
   //   陸塊與傳送點不打字取名，從 glyphs.js 的地名池（namePools）挑——陸塊的池子先放《海內十洲記》的十洲三島（玄洲是玄武的地界，不放）；池子用完了照地貌取「赤島二」這類
   const PURSE_DAYS = 18, PURSE_MERGE = 5, PURSE_KEEP = 3, GATE_COUR = 6, GATE_LIGHT = 3, GATE_NAMES = { '建': '建木', '桑': '扶桑', '若': '若木', '津': '海津' };
   const MASS_KIND_NAME = { '漠': '沙', '火': '赤', '川': '川', '雪': '雪', '青': '青' }, NAME_PICK = 12;   // NAME_PICK：取名框一批給幾個名字（v0.8.28 八個；v0.8.29 使用者要多一些）
-  const PANELS = ['help', 'craft', 'map', 'journal', 'read', 'chest', 'stove', 'kiln', 'ding', 'purse', 'tele', 'shipui', 'nong', 'tutor', 'xfer'];   // 開著就停住遊戲的面板（v0.8.30）；彈窗與說話視窗本來就停
+  // 寫生的畫幅（v0.9.66）：鍵、名字、畫心寬高比、成品高寬比、存圖的寬
+  const XIE_FRAMES = [['leaf', '冊頁', 4 / 5, 1.36, 1500], ['scroll', '手卷', 3, 0.42, 3000], ['fan', '扇面', 1.8, 0.6, 2000], ['hang', '立軸', 1 / 2, 2.15, 1200]];
+  const PANELS = ['help', 'craft', 'map', 'journal', 'read', 'chest', 'stove', 'kiln', 'ding', 'purse', 'tele', 'shipui', 'nong', 'tutor', 'xfer', 'xie'];   // v0.9.66 寫生   // 開著就停住遊戲的面板（v0.8.30）；彈窗與說話視窗本來就停
   const NAME_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], NAME_KEY_LABEL = '1234567890-='.split('');   // 一批十二個對著鍵盤最上一排
   const SHIP_FIX = {
     '孤帆': { cost: [{ '木板': 2 }, { '木板': 4, '鐵': 1 }, { '木板': 5, '鐵': 3 }, { '木板': 7, '鐵': 5, '鎢鋼': 1 }], to: { easy: 0.9, normal: 0.9, hard: 0.75 } },
@@ -411,6 +413,7 @@
       };
       this.world.onPlaqueLost = (x, y, nm) => { if (U.cheb(x, y, this.player.x, this.player.y) <= 20) this.message('門倒了，「' + nm + '」的匾掉在地上摔裂了。'); };   // v0.9.26
       this.world.onCrop = (type, x, y, r) => this.cropNews(type, x, y, r);   // 五穀（v0.9.18）：凍死、落穗、雀啄
+      this.world.onTray = (type, x, y, n) => this.trayNews(type, x, y, n);   // 養蠶（v0.9.66）：結繭、餓死、凍死、屋外不長
       this.world.onKiln = (x, y, r) => { if (U.cheb(x, y, this.player.x, this.player.y) <= 20) { this.message('窯裡的「' + (G.KILN[r.out].label || r.out) + '」燒好了。'); this.fx.push({ type: 'float', x, y, text: G.KILN[r.out].label || r.out, color: G.INK.red, t: 0, dur: 1.2 }); } };   // v0.9.21
       this.world.peckLive = (x, y) => !this.player.dead && U.cheb(x, y, this.player.x, this.player.y) <= PECK_NEAR;   // v0.9.21
       this.world.onBreeze = () => this.message('今天有和風：在屋外（三十八格以內的屋子外面）每五息愜意 +' + BREEZE_SAN + '。');
@@ -599,8 +602,12 @@
       sky.resize(R.w, R.h, R.dpr || 1); sky.setView(0, 0, g.zoom);
       const e = U.smoothstep(0, 1, g.s), a0 = sky.altStart(), alt = a0 + (g.alt - a0) * e, sG = Math.max(0, Math.min(1, (alt - a0) / (0 - a0)));   // 鏡頭從看著地（地平線在畫面頂上）仰到看著天
       const tile = DB[this.world.get(p.x, p.y)], sea = !!(p.sailing || p.swimming || (tile && tile.kind === 'water'));
-      sky.draw(this, { az: g.az, alt, zoom: g.zoom, culture: this.gazeCulture, now: this.animT || 0, dt, live, ground: $('world'), groundK: 1 + 3 * sG, groundA: 1 - U.smoothstep(0.55, 0.95, g.s), horizonA: U.smoothstep(0.1, 0.55, g.s), sea, mouse: g.mouse });
+      const fest = this.festNow(), sr = sky.draw(this, { az: g.az, alt, zoom: g.zoom, culture: this.gazeCulture, now: this.animT || 0, dt, live, ground: $('world'), groundK: 1 + 3 * sG, groundA: 1 - U.smoothstep(0.55, 0.95, g.s), horizonA: U.smoothstep(0.1, 0.55, g.s), sea, mouse: g.mouse, qixi: fest === 'qixi' && this.isNight() });
       const w = this.world, night = this.darkness(), wx = this.wxHere(), clear = !wx;
+      if (live && g.s >= 1 && night > 0.7 && clear && sr) {   // 節令（v0.9.66）：七夕看見鵲橋、中秋賞到月
+        if (fest === 'qixi' && sr.qixi) this.festReward('qixi', '織女與牽牛之間，鵲搭起了橋。');
+        if (fest === 'zhongqiu' && sr.moonK > 0.15) this.festReward('zhongqiu', '月到中秋分外明。');
+      }
       if (live && g.s >= 1 && night > 0.7 && clear) {   // 夜裡晴天看著星：愜意慢慢回來
         g.acc += dt; while (g.acc >= GAZE_SAN_GAP) { g.acc -= GAZE_SAN_GAP; if (p.san < 100) { p.san = Math.min(100, U.r4(p.san + GAZE_SAN)); this.fx.push({ type: 'float', x: p.x, y: p.y, text: '星 愜 +' + GAZE_SAN, color: '#c9a227', t: 0, dur: 0.9 }); } }
       }
@@ -779,7 +786,7 @@
     hurt(dmg, kind, src) {   // 一切打在人身上、會掉命的傷害都走這裡（v0.8.5）；src = { name, big }，big 是神獸、魔王、共工
       const p = this.player, d = U.r4(dmg * this.kindMult(kind, src && src.noPlat));
       if (d <= 0) return 0;
-      this.hitN = (this.hitN || 0) + 1;   // 挨了幾下（觀天時看這個回過神來；餓、凍掉的命不算，v0.9.16）
+      this.hitN = (this.hitN || 0) + 1; if (this.qin) this.stopQin('挨了一下，琴聲斷了。');   // 挨了幾下（觀天時看這個回過神來；餓、凍掉的命不算，v0.9.16）
       if (this.test) { p.lastHit = { kind, by: src ? src.name : '', big: !!(src && src.big), t: this.world.time }; return d; }   // 測試格：只有特效，命與愜意都不掉（v0.8.10）
       if (p.reviveT > 0) return 0;   // 逍遙：站起來那三息不受傷（v0.9.65）
       if (kind === '心') { p.san = Math.max(0, p.san - d); return d; }   // 心直接打愜意，不掉命（v0.8.6）
@@ -960,6 +967,7 @@
       if (this.day() !== p.lastDay) this.newDay();
       if (this.demo() && !this.demoDone) { if (this.demoOver()) { this.demoEnd(); return; } this.demoTick(); }   // 試玩服（v0.9.38）：第十三夜過完的天亮就到這裡
       this.handleMove(dt);
+      this.qinTick(dt); this.festTick(dt);   // 琴、節令（v0.9.66）
       if (this.flockWait && !p.sailing && !p.swimming && this.flockWait !== U.key(p.x, p.y)) this.gatherCompanions();   // 上了岸、挪了一步：叫留在原地的馴鷹過來（v0.9.34）
       if (p.sailing && p.ship && p.ship.skulls && p.ship.skulls.length) {   // 船頭的首骨到期風化
         const gone = p.ship.skulls.filter(x => x[1] <= this.world.time).map(x => x[0]);
@@ -1021,7 +1029,7 @@
       const nearSnow = w.nearChar(p.x, p.y, '雪', SNOW_R);   // 雪域：五格內待久了越來越冷
       p.snowT = nearSnow ? (p.snowT || 0) + dt : 0; if (!nearSnow) p.warned.snow = false;
       p.heatT = Math.max(0, (p.heatT || 0) - dt);            // 烤食的熱氣慢慢散
-      const snowHere = w.wxAt(p.x, p.y) === 'snow', snowStill = snowHere && (p.stillT || 0) >= SNOW_STILL && !td.shelter && !w.heatNear(p.x, p.y, 2) && !this.indoors();   // 雪天在屋外站著不動（v0.9.15）
+      const snowHere = w.wxAt(p.x, p.y) === 'snow', snowStill = snowHere && (p.stillT || 0) >= SNOW_STILL && !td.shelter && !w.heatNear(p.x, p.y, 2) && !this.indoors() && !this.plumOn();   // v0.9.66 《梅花三弄》   // 雪天在屋外站著不動（v0.9.15）
       if (!snowHere) p.warned.snowStill = false;
       let dw;
       if (td.shelter) dw = 5;
@@ -1065,7 +1073,7 @@
         if (!p.warned.desertDay) { p.warned.desertDay = true; this.toast('烈日當頭', '大漠的白天，力不回反掉（每息 −' + DESERT_STA + '）。找綠洲、走陰涼的岩丘，或趁夜趕路——夜裡又冷。'); }
       }
       else if (snowStill) p.sta = Math.max(0, p.sta - SNOW_STILL_STA * dt);   // 雪天站著不動：力不回反掉（v0.9.15）
-      else p.sta = Math.min(p.staMax, p.sta + 0.5 * m * dt * (1 - WAKE_STA * this.wakeK()));   // 不寐：力回得慢（v0.9.59）
+      else p.sta = Math.min(p.staMax, p.sta + 0.5 * m * dt * (1 - WAKE_STA * this.wakeK()) * (this.teaOn() ? G.TEA_STA : 1));   // 不寐：力回得慢（v0.9.59）；茶湯力回快一成（v0.9.66）
       if (!desert) { p.warned.desertDay = false; p.warned.desertNight = false; }
       if (this.diff.god.sta && this.hasGod()) p.sta = Math.max(0, p.sta - this.diff.god.sta * dt);   // 大師：神兵壓身，力慢慢掉
       if (p.swimming) {
@@ -2648,7 +2656,7 @@
       const t = this.stovePos(), w = this.world, sec = this.fuelOf(name);
       if (!sec || this.count(name) < 1) return false;
       if (!this.fuelFits(t, sec)) return false;
-      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); this.message((name === '煤' || name === '精煤' ? '添煤' : '添柴') + '。灶火還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.buildBag(); this.buildStove(); return true;
+      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); if (name === '竹' && this.chuxiNight()) this.crackers(t); /* 除夕夜的爆竹（v0.9.66） */ this.message((name === '煤' || name === '精煤' ? '添煤' : '添柴') + '。灶火還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.buildBag(); this.buildStove(); return true;
     }
     fuelFits(t, sec) {   // 添了會超過上限 999 息就不添，免得白燒
       const room = this.world.stoveRoom(t.x, t.y); if (sec <= room) return true;
@@ -3007,7 +3015,7 @@
       const t = this.dingPos(), w = this.world, sec = this.fuelOf(name);
       if (!sec || this.count(name) < 1) return false;
       if (!this.fuelFits(t, sec)) return false;
-      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); this.message('鼎下添' + (name === '煤' || name === '精煤' ? '煤' : '柴') + '。還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.buildBag(); this.buildDing(); return true;
+      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); if (name === '竹' && this.chuxiNight()) this.crackers(t); /* 除夕夜的爆竹（v0.9.66） */ this.message('鼎下添' + (name === '煤' || name === '精煤' ? '煤' : '柴') + '。還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。'); SFX.write(); this.buildBag(); this.buildDing(); return true;
     }
     dingMake(what) {      // what：蟾蜍肉／毒蟾肉（煉丹）、蜃殘體（熬蜃珠）、TOKENS 的殘體（鑄虎符、煉朱羽）；成不成、退什麼照原本的煉法
       if (!this.dingAt) return false;
@@ -3501,6 +3509,8 @@
       if (ch === '櫃' || ch === '甕') { this.openChest(t); return; }
       if (ch === '舟') { if (p.fx && p.fy) { this.message('上船要從船邊正面上，不能斜著跨。'); return; } this.board(t); return; }
       if (d.crop) { this.reapAt(t, silent); return; }   // 五穀（v0.9.18）：熟了收、遺穗拾、苗秀拿鋤拔
+      if (d.pluck) { this.pluckAt(t, ch, silent); return; }   // 柘摘葉、茶採芽（v0.9.66）
+      if (ch === '箔' && this.trayBusy(t)) { this.trayGather(t); return; }   // 箔裡有蠶、繭、葉：看、收（v0.9.66）；空的才照常拆
       const tool = this.heldTool();
       if (tool === '鋤' && d.bog) {   // 沼裡鋤埴（v0.9.21）：地不變
         if (p.sta < 1) { if (!silent) this.message('力有未逮，且歇一歇。'); return; }
@@ -3532,7 +3542,7 @@
       const t = this.facing();
       if (t.x !== a.x || t.y !== a.y || this.world.get(a.x, a.y) !== a.ch) { this.action = null; return; }
       a.t += dt;
-      if (a.t >= a.dur) { if (a.reap) this.finishReap(a); else this.finishGather(a); }
+      if (a.t >= a.dur) { if (a.reap) this.finishReap(a); else if (a.pluck) this.finishPluck(a); else this.finishGather(a); }
     }
     finishGather(a) {
       const w = this.world, p = this.player, d = DB[a.ch];
@@ -3872,7 +3882,7 @@
       box[k] = U.r4(c - extra + (v - base)); return out;
     }
     shownHp(e) { return rnd(e.hp + (e._cdmg || 0)); }   // 生靈還有多少命（照顯示過的傷害算：本來的命減掉看到的那些數）
-    sanUp(n) { const p = this.player; return U.r4(n * (p.sanBoostUntil > this.world.time ? 1 + SAN_BOOST : 1)); }   // 愜意回復：睡過窗夠的屋子後一整天快 5%
+    sanUp(n) { const p = this.player; return U.r4(n * (p.sanBoostUntil > this.world.time ? 1 + SAN_BOOST : 1) * (p.worn && p.worn['襯'] && (ITEMS[p.worn['襯'].n] || {}).silk ? SILK_SAN : 1)); }   // v0.9.66：穿絲衣快一成   // 愜意回復：睡過窗夠的屋子後一整天快 5%
     wallRammed(e, x, y, r) {   // 耐久不顯示：只在磚成了墟、窗門剩一半時說一聲
       const p = this.player, ch = this.world.get(x, y); this.renderer.shake = 0.25; SFX.ram(); this.fx.push({ type: 'float', x, y, text: '撞', color: G.INK.red, t: 0, dur: 0.6 });
       if (U.cheb(x, y, p.x, p.y) > 10) return;
@@ -3913,6 +3923,7 @@
       { const t0 = this.facing(); if (w.get(t0.x, t0.y) === '窯' && !p.sailing && !p.swimming) { this.openKiln(t0); return; } }   // 窯：開界面（v0.9.21）
       { const t0 = this.facing(), d0 = DB[w.get(t0.x, t0.y)]; if (d0 && d0.net && !p.swimming) { this.mendNet(w.netAt(t0.x, t0.y)); return; } }   // 網：面向按 F 用棉麻加固
       { const t0 = this.facing(); if (w.get(t0.x, t0.y) === '缸' && !p.sailing && !p.swimming) { this.useJar(t0, s); return; } }   // 缸：舀水、放鯤（v0.9.21）
+      { const t0 = this.facing(); if (w.get(t0.x, t0.y) === '箔' && !p.sailing && !p.swimming && s && (s.n === '蠶' || s.n === '柘葉')) { this.trayPut(t0, s); return; } }   // 箔：放蠶、放柘葉（v0.9.66）
       if (s && s.n === '瓦' && !p.sailing && !p.swimming) { const t0 = this.facing(), c0 = w.get(t0.x, t0.y); if (c0 === '磚' || c0 === '甓') { this.putEave(t0); return; } }   // 瓦蓋在磚、甓上（v0.9.21）
       if (this.heldRod() && !p.swimming) { this.castLine(this.heldRod()); return; }   // 拿著釣竿、大鉤：F 拋竿（船上也行，v0.9.17）
       if (s && s.n === '鯤' && !p.swimming && w.get(this.facing().x, this.facing().y) !== '缸') { this.kunRelease(); return; }   // 鯤放回北冥（v0.9.21）
@@ -4188,7 +4199,7 @@
     }
     biteWait() {   // 等多久上鉤：晨昏快四成，下雨快一成五
       const t = this.dayT(), tw = Math.abs(t - this.dawnT()) < 0.04 || Math.abs(t - this.duskT()) < 0.04, wx = this.wxHere();
-      return U.r4((ROD_WAIT[0] + U.trueRand() * (ROD_WAIT[1] - ROD_WAIT[0])) * (tw ? 0.6 : 1) * (wx === 'rain' || wx === 'thunder' ? 0.85 : 1));
+      return U.r4((ROD_WAIT[0] + U.trueRand() * (ROD_WAIT[1] - ROD_WAIT[0])) * (tw ? 0.6 : 1) * (wx === 'rain' || wx === 'thunder' ? 0.85 : 1) * (this.lureOn() ? 0.5 : 1));   // v0.9.66 《流水》快一倍
     }
     fishPool(x, y, L) {   // 這一格這時候會上鉤的魚與份量
       const raw = this.world.raw(x, y), fresh = !!(DB[raw] && DB[raw].fresh), night = this.isNight(), k = CAL.term(this.day() - 1).k, summer = k >= 6 && k <= 11, z = G.zoneAt(x, y, this.seed), out = [];
@@ -4370,6 +4381,7 @@
       const it = G.item(s.n), f = it.food, tl = ITEMS[s.n] || {};
       if (tl.slot) { this.wearItem(p.sel); return; }
       if (s.n === '丹') { this.removeItem('丹', 1); this.eatPill(); return; }
+      if (s.n === '琴') { this.startQin(s); return; }   // 撫琴（v0.9.66）
       if (s.n === '鯤') { this.removeItem('鯤', 1); p.kun = { st: 'ate', day: this.day() }; this.message('一口就沒了，什麼味道也沒嘗出來。'); this.buildBag(); return; }   // v0.9.21
       if (ITEMS[s.n] && ITEMS[s.n].ward) {
         if (p.sailing && p.ship) this.mountSkull(p.ship, s.n, s);
@@ -4420,6 +4432,8 @@
       if (f.san) { const g0 = this.sanUp(f.san); p.san = Math.min(100, p.san + g0); parts.push('愜意 +' + this.shown('san', g0)); }
       if (f.poison) { this.poison(f.poison[0], f.poison[1]); parts.push('中毒'); }
       if (f.calm && (p.confuseT > 0 || p.fearT > 0)) { p.confuseT = 0; p.fearT = 0; parts.push('亂、懼都好了'); }   // 烤文鰩魚：食之已狂（v0.9.17）
+      if (f.tea) { const yu = this.yu(); yu.teaUntil = U.r4(this.world.time + G.TEA_T * DAY); parts.push('清神四分之一日：不寐的罰少一倍、不打盹，力回快一成'); p.dozeAt = 0; this.hudSig = ''; }   // 茶湯（v0.9.66）
+      if (f.fest && this.festNow() === f.fest) { const g1 = this.sanUp(G.FEST_FOOD_SAN); p.san = Math.min(100, p.san + g1); parts.push(G.FESTS[f.fest].name + '吃' + s.n + '，愜意另 +' + this.shown('san', g1)); }   // 節令的吃食（v0.9.66）
       if (f.meal) { const fu0 = this.fuAlive(); p.mealN = (p.mealN || 0) + 1; if (fu0) parts.push('增益第 ' + p.mealN + ' 頓（服了？服了！只容十五頓）');
         const old = this.mealOn() ? p.meal.k : '', now = this.world.time, he = !!G.MEALS[f.meal].grain && p.sideAt !== undefined && now - p.sideAt <= G.HARMONY_T * DAY;   // 調和（v0.9.18）：一時辰內先吃了肉魚果
         const cut = s.q === 'new' ? CUT_NEW : s.q === 'old' ? CUT_OLD : undefined;
@@ -4533,6 +4547,11 @@
         const k = this.mendCost(s); this.removeItem('棉', k); this.removeItem('麻', k); s.dur = max; s.rf = (s.rf || 0) + 1;
         p.sta -= r.sta; this.barSig = ''; this.afterCraft(r); this.message('「' + s.n + '」加固了，用了棉麻各 ' + k + '，耐久回 ' + max + '；下次要各 ' + this.mendCost(s) + '。'); SFX.fuse(); this.buildCraft(); this.buildBag(); return;
       }
+      if (r.restring) {   // 琴換上絲弦（v0.9.66）
+        const q = p.bag.find(x => x.n === '琴' && !x.silk); if (!q) { this.message(p.bag.some(x => x.n === '琴') ? '囊裡的琴都已經是絲弦了。' : '囊裡要有一張琴。'); SFX.fail(); return; }
+        this.removeItem('絲', r.need['絲']); q.silk = 1; p.sta -= r.sta; this.barSig = ''; this.afterCraft(r);
+        this.message('琴換上了柘絲的弦，聲音清亮多了：撫琴的愜意多五成。'); SFX.fuse(); this.buildCraft(); this.buildBag(); return;
+      }
       if (r.regrind) {
         const s = this.activeTool(); if (!s) { this.message('具欄裡要選中一把工具（P 換）。'); SFX.fail(); return; }
         if (ITEMS[s.n].brittle) { this.message('「' + s.n + '」是黑曜石磨的，鋒利但脆，磨不回來；鈍了就碎，再做一把。'); SFX.fail(); return; }
@@ -4570,7 +4589,8 @@
     // ---------- 不寐（v0.9.59 使用者定）：連著好幾日不睡，力回得慢、愜意一直掉、會打盹 ----------
     wakeSlow() { const p = this.player; return !!((p.fight && !p.fight.away) || p.trial); }   // 大魔王戰中（人在地界裡）、試煉中：醒著的日子只算四成
     wakeDays() { return this.player.awake || 0; }
-    wakeK() { if (this.test || this.diff.noWake) return 0; const a = this.wakeDays(); return a < WAKE_START ? 0 : Math.min(WAKE_MAX, Math.floor(a - WAKE_START) + 1); }   // 罰幾倍：醒滿三日一倍，每多一日加一倍，最多五倍
+    wakeK() { if (this.test || this.diff.noWake) return 0; const a = this.wakeDays(); const k = a < WAKE_START ? 0 : Math.min(WAKE_MAX, Math.floor(a - WAKE_START) + 1); return this.teaOn() ? Math.max(0, k - 1) : k; }   // v0.9.66：喝了茶湯少一倍
+    teaOn() { const yu = this.player.yu; return !!(yu && yu.teaUntil > this.world.time); }   // 茶湯的清神（v0.9.66）   // 罰幾倍：醒滿三日一倍，每多一日加一倍，最多五倍
     wakeText(k) { return '力回得慢 ' + Math.round(WAKE_STA * k * 100) + '%、愜意每 ' + fmt(1 / (WAKE_SAN * k)) + ' 息多掉一點、吃飽穿暖也不回，約每 ' + Math.round(WAKE_DOZE[0] / k) + '–' + Math.round(WAKE_DOZE[1] / k) + ' 息打一次盹（' + WAKE_DOZE_T + ' 息動不了）'; }
     wakeTick(dt) {
       const p = this.player; if (this.test || p.dead || this.diff.noWake) return;   // 逍遙不睡不罰，也不累計（v0.9.65）
@@ -4585,10 +4605,301 @@
         if (p.dozeAt) p.dozeAt = Math.min(p.dozeAt, U.r4(this.world.time + (WAKE_DOZE[0] + Math.random() * (WAKE_DOZE[1] - WAKE_DOZE[0])) / k));   // v0.9.62：罰得重了，下一個盹照新的倍數排（原本要等打過這一回才縮短）
       }
       if (!p.dozeAt) p.dozeAt = U.r4(this.world.time + (WAKE_DOZE[0] + Math.random() * (WAKE_DOZE[1] - WAKE_DOZE[0])) / k);
-      if (this.world.time >= p.dozeAt && !(p.dozeT > 0)) {   // 打盹：眼皮一沉，一息動不了
+      if (this.world.time >= p.dozeAt && !(p.dozeT > 0) && !this.teaOn()) {   // 打盹：眼皮一沉，一息動不了；v0.9.66 喝了茶不打盹
         p.dozeT = WAKE_DOZE_T; p.dozeAt = U.r4(this.world.time + (WAKE_DOZE[0] + Math.random() * (WAKE_DOZE[1] - WAKE_DOZE[0])) / k); this.action = null; this.stopWalk();
         this.fx.push({ type: 'float', x: p.x, y: p.y, text: '盹', color: G.INK.black, t: 0, dur: 1.2 });
       }
+    }
+    // ---------- 蠶桑與茶（v0.9.66） ----------
+    yu() { const p = this.player; if (!p.yu || typeof p.yu !== 'object') p.yu = {}; return p.yu; }   // 不推主線也好玩的那幾樣記在這裡：茶、琴、節令
+    pluckAt(t, ch, silent) {   // 柘摘葉、茶採芽：春分到霜降；柘一棵一日一回、茶一叢五日一回
+      const p = this.player, w = this.world, d = w.dayIdx(), term = CAL.term(d).k, tea = ch === '茶', k = U.key(t.x, t.y);
+      if (term < G.PLUCK_TERMS[0] || term > G.PLUCK_TERMS[1]) { if (!silent) this.message(tea ? '冬天茶樹不發芽，春分以後再來採。' : '柘樹的葉子落了，春分以後才有新葉。'); return; }
+      const last = w.plucked.get(k), rest = tea ? G.TEA_REST : G.ZHE_REST;
+      if (last !== undefined && d - last < rest) { if (!silent) this.message(tea ? '這叢剛採過，' + CAL.cn(rest - (d - last)) + '日後再發新芽。' : '這棵今天摘過了，明天再來。'); return; }
+      const out = tea ? '茶芽' : '柘葉', n = tea ? G.TEA_YIELD(term) : G.DB['柘'].yield['柘葉'];
+      if (!this.canAdd(out, n)) { if (!silent) this.message('囊已滿。'); return; }
+      if (p.sta < 1) { if (!silent) this.message('力有未逮，且歇一歇。'); return; }
+      this.action = { type: 'gather', x: t.x, y: t.y, ch, t: 0, dur: DB[ch].time, pluck: true };
+    }
+    finishPluck(a) {
+      const p = this.player, w = this.world, d = w.dayIdx(), term = CAL.term(d).k, tea = a.ch === '茶', out = tea ? '茶芽' : '柘葉', n = tea ? G.TEA_YIELD(term) : DB['柘'].yield['柘葉'];
+      this.action = null; w.plucked.set(U.key(a.x, a.y), d); this.addItem(out, n); const got = [out + '×' + n];
+      if (!tea && term >= G.WORM_TERMS[0] && term <= G.WORM_TERMS[1] && U.trueRand() < G.WORM_P) {   // 野蠶（真隨機）
+        const k = G.WORM_FIND[0] + Math.floor(Math.random() * (G.WORM_FIND[1] - G.WORM_FIND[0] + 1)), at = this.giveNear('蠶', k); got.push('蠶×' + k);
+        if (!this.yu().worm) { this.yu().worm = 1; this.toast('葉上有野蠶', '拿著蠶面向屋裡的箔（竹三做）按 F 放進去，再放些柘葉；一片葉一日餵得飽四隻，吃滿二十日結繭。' + (at ? '囊滿了，蠶用小囊包著擱在' + at.where + '。' : ''), 12000); }
+      }
+      if (tea && !this.yu().tea) { this.yu().tea = 1; this.toast('採了茶芽', (term <= 3 ? '明前茶，一回四芽。' : term <= 5 ? '雨前的春茶，一回三芽。' : '立夏以後的茶，一回只有一芽。') + '三芽在灶上用釜炒成兩撮茶；一撮加一瓶淡水烹成茶湯，喝了清神四分之一日。', 12000); }
+      p.sta = Math.max(0, p.sta - this.workDrain()); this.stats.gathered++; this.addCourage(1);
+      this.fx.push({ type: 'float', x: a.x, y: a.y, text: '+' + got.join(' '), color: G.INK.black, t: 0, dur: 0.9 }); SFX.absorb(); this.buildBag();
+    }
+    trayRec(t) { return this.world.trays.get(U.key(t.x, t.y)) || null; }
+    trayBusy(t) { const r = this.trayRec(t); return !!(r && (r.n || r.leaf || r.cocoon)); }
+    trayText(t) {
+      const r = this.trayRec(t) || { n: 0, leaf: 0, age: 0, cocoon: 0 }, S = G.SILK, need = r.n ? Math.ceil(r.n / S.perLeaf) : 0, inside = this.world.trayInside(t.x, t.y);
+      return (r.n ? '蠶 ' + r.n + ' 隻，長了 ' + r.age + '／' + S.days + ' 日；一日吃柘葉 ' + need + ' 片，' : '沒有蠶；') + '箔裡有葉 ' + (r.leaf || 0) + ' 片' + (r.leaf && need ? '（夠吃 ' + Math.floor(r.leaf / need) + ' 日）' : '') + (r.cocoon ? '；繭 ' + r.cocoon + ' 個，按 E 收' : '') + (r.n && !inside ? '。箔在屋外，蠶不長——搬進有屋頂的屋裡' : '') + '。';
+    }
+    trayPut(t, s) {   // 拿著蠶或柘葉面向箔按 F：放進去（蠶一箔十二隻；已經長了三日以上的不再添新蠶，免得同一箔大小不一）
+      const w = this.world, k = U.key(t.x, t.y), S = G.SILK, r = w.trays.get(k) || { n: 0, leaf: 0, age: 0, cocoon: 0 };
+      if (s.n === '蠶') {
+        if (r.cocoon) { this.message('箔裡還有繭，先按 E 收了。'); return; }
+        if (r.n && r.age > 2) { this.message('這一箔的蠶已經長了 ' + r.age + ' 日，新蠶另放一箔。'); return; }
+        const room = S.cap - r.n, n = Math.min(room, this.count('蠶')); if (n <= 0) { this.message('一箔最多 ' + S.cap + ' 隻，滿了。'); return; }
+        this.removeItem('蠶', n); r.n += n;
+      } else {
+        const room = S.leafCap - r.leaf, n = Math.min(room, this.count('柘葉')); if (n <= 0) { this.message('箔裡的柘葉夠多了（最多 ' + S.leafCap + ' 片）。'); return; }
+        this.removeItem('柘葉', n); r.leaf += n;
+      }
+      w.trays.set(k, r); this.message('放進箔裡：' + this.trayText(t)); SFX.write(); this.buildBag();
+    }
+    trayGather(t) {   // 面向箔按 E：有繭收繭；有蠶說說長得怎樣；只剩葉就把葉拿回來
+      const w = this.world, k = U.key(t.x, t.y), r = w.trays.get(k);
+      if (r.cocoon) { const n = r.cocoon, at = this.giveNear('繭', n); r.cocoon = 0; this.message('收了繭 ' + n + ' 個' + (at ? '（囊滿，擱在' + at.where + '）' : '') + '。三個繭加一瓶淡水，在灶上用釜繅成一束絲。'); SFX.absorb(); this.fx.push({ type: 'float', x: t.x, y: t.y, text: '+繭×' + n, color: G.INK.black, t: 0, dur: 0.9 }); this.buildBag(); return; }
+      if (r.n) { this.message(this.trayText(t)); return; }
+      if (r.leaf) { const n = r.leaf, at = this.giveNear('柘葉', n); r.leaf = 0; w.trays.delete(k); this.message('箔裡的柘葉 ' + n + ' 片拿回來了' + (at ? '（囊滿，擱在' + at.where + '）' : '') + '。'); this.buildBag(); }
+    }
+    trayNews(type, x, y, n) {
+      const where = '（' + x + ', ' + y + '）';
+      if (type === 'spun') this.toast('蠶結繭了', where + '那一箔 ' + n + ' 隻都結了繭，面向箔按 E 收。', 10000);
+      else if (type === 'starve') this.message(where + '箔裡的柘葉吃完了，餓死了 ' + n + ' 隻蠶。');
+      else if (type === 'cold') this.message('天冷了，' + where + '箔裡的 ' + n + ' 隻蠶凍死了。立冬到立春以前養不活。');
+      else if (type === 'outside' && !(this.player.warned || {}).trayOut) { (this.player.warned = this.player.warned || {}).trayOut = true; this.message(where + '的箔放在屋外，蠶吃了葉卻不長。搬進有屋頂的屋裡。'); }
+    }
+    // ---------- 琴（v0.9.66） ----------
+    startQin(s) {
+      const p = this.player; if (this.qin) { this.stopQin(); return; }
+      if (p.swimming) { this.message('在水裡撫不了琴。'); return; }
+      if (p.fight && !p.fight.away) { this.message('仗打著，哪有閒情撫琴。'); return; }
+      this.qin = { silk: !!s.silk, notes: [], x: p.x, y: p.y, t: 0 }; this.action = null; this.stopWalk(); this.keys.clear();
+      $('qinbar').classList.remove('hidden'); this.buildQinBar();
+      if (!this.yu().qinTold) { this.yu().qinTold = 1; this.toast('撫琴', '1 到 5 是宮商角徵羽，6 到 0 高八度。照下面的琴譜彈得出曲子，各有用處（一首一日一回）；隨手彈也愜意。V、Esc 或一走動就停。', 12000); }
+    }
+    stopQin(why) { if (!this.qin) return; this.qin = null; $('qinbar').classList.add('hidden'); if (why) this.message(why); }
+    qinKey(ev) {   // 撫琴時的按鍵：數字鍵彈、V／Esc 停；走動、取放、開面板都先停琴（回 false 讓那個鍵照常作數）
+      const c = ev.code.replace(/^Numpad(?=[0-9]$)/, 'Digit'), m = /^Digit([0-9])$/.exec(c);
+      if (m) { this.qinNote(m[1] === '0' ? 9 : +m[1] - 1); ev.preventDefault(); return true; }
+      if (ev.code === 'Escape' || ev.code === 'KeyV') { this.stopQin(); ev.preventDefault(); return true; }
+      if (DIRS[ev.code] || ['KeyE', 'KeyF', 'KeyC', 'KeyM', 'KeyJ', 'KeyK', 'KeyH', 'KeyR', 'KeyT', 'KeyX', 'Space', 'Enter'].indexOf(ev.code) >= 0) this.stopQin();
+      return false;
+    }
+    qinTick(dt) {
+      const q = this.qin, p = this.player; if (!q) return; q.t += dt;
+      if (p.dead || p.swimming || p.x !== q.x || p.y !== q.y || !p.bag.some(x => x.n === '琴')) this.stopQin();
+    }
+    qinNote(i) {
+      const q = this.qin, p = this.player, yu = this.yu(), d = this.world.dayIdx(), k = q.silk ? G.QIN_SILK : 1;
+      SFX.qin(G.QIN_HZ[i], q.silk); q.notes.push(i); if (q.notes.length > 16) q.notes.shift(); q.last = i; q.lastT = q.t;
+      this.fx.push({ type: 'float', x: p.x + (i % 5 - 2) * 0.25, y: p.y - (i >= 5 ? 0.4 : 0), text: G.QIN_NOTES[i], color: q.silk ? '#8a3a2a' : G.INK.black, t: 0, dur: 1.4 });
+      if (!yu.qinSan || yu.qinSan.d !== d) yu.qinSan = { d, v: 0 };
+      const cap = G.QIN_SAN_DAY * k; if (yu.qinSan.v < cap) { const g0 = Math.min(cap - yu.qinSan.v, G.QIN_SAN * k); yu.qinSan.v = U.r4(yu.qinSan.v + g0); p.san = Math.min(100, U.r4(p.san + this.sanUp(g0))); }
+      for (const tune of G.QIN_TUNES) { const n = tune.seq.length; if (q.notes.length < n) continue; let ok = true; for (let j = 0; j < n && ok; j++) if (q.notes[q.notes.length - n + j] !== tune.seq[j]) ok = false; if (ok) { q.notes = []; this.qinTune(tune); break; } }
+      this.buildQinBar();
+    }
+    qinTune(tune) {   // 彈出一首曲子：各有用處，一首一日一回
+      const p = this.player, w = this.world, yu = this.yu(), d = w.dayIdx(), tunes = yu.tunes || (yu.tunes = {}), k = this.qin && this.qin.silk ? G.QIN_SILK : 1, now = w.time, E = this.ents;
+      const known = yu.qinKnown || (yu.qinKnown = {}); known[tune.id] = 1;
+      if (tunes[tune.id] === d) { this.message('《' + tune.name + '》今天彈過了；曲子一日一回才有用，隨手彈照樣愜意。'); return; }
+      const san = (n) => { const g0 = this.sanUp(U.r4(n * k)); p.san = Math.min(100, U.r4(p.san + g0)); return '愜意 +' + this.shown('san', g0); };
+      let say = '';
+      if (tune.id === 'luming') {
+        let calm = 0, deer = 0;
+        for (const e of E.list) { if (!e || e.tame) continue; const dd = U.cheb(e.x, e.y, p.x, p.y);
+          if (dd <= 12 && (e.provoked > 0 || e.angry)) { e.provoked = 0; e.angry = 0; e.calm = Math.max(e.calm || 0, 8); calm++; }
+          if (e.type === '鹿' && dd <= 16) { e.calm = Math.max(e.calm || 0, 30); deer++; } }
+        say = (calm ? calm + ' 隻惹惱的獸消了氣；' : '') + (deer ? '鹿不怕人了。' : '四下沒有鹿。') + san(G.QIN_TUNE_SAN);
+      } else if (tune.id === 'liushui') {
+        if (!this.nearestTile(p.x, p.y, (x, y) => DB[w.get(x, y)].kind === 'water', 3)) { this.message('《流水》要在水邊（三格內）彈，才聽得見水應著。'); return; }
+        yu.lureUntil = U.r4(now + G.TEA_T * DAY); say = '水裡的魚聚過來了：四分之一日內垂釣上鉤快一倍。' + san(G.QIN_TUNE_SAN);
+      } else if (tune.id === 'luoyan') {
+        this.fx.push({ type: 'geese', x: p.x, y: p.y, t: 0, dur: 9, dir: Math.random() < 0.5 ? 1 : -1 }); say = '一行雁從頭上過。' + san(12);
+      } else if (tune.id === 'meihua') {
+        if (this.seasonEv().winter) { p.warm = Math.min(100, p.warm + 15); yu.plumUntil = U.r4(now + G.TEA_T * DAY); say = '暖 +15；四分之一日內雪裡站著不凍。' + san(G.QIN_TUNE_SAN); }
+        else say = '不是梅花的時節，聽著也清雅。' + san(G.QIN_TUNE_SAN);
+      } else if (tune.id === 'oulu') {
+        let n = 0; for (let tries = 0; tries < 40 && n < 3; tries++) { const x = p.x + Math.floor(Math.random() * 7) - 3, y = p.y + Math.floor(Math.random() * 7) - 3; if ((x !== p.x || y !== p.y) && E.canStand('雀', x, y) && !E.at(x, y)) { const e = E.add('雀', x, y, { calm: 30 }); if (e) { e.scareUntil = U.r4(now + 60); n++; } } }
+        say = (n ? n + ' 隻雀落到身邊，不怕人，也不去啄田。' : '雀沒來，四下沒處落腳。') + san(10);
+      }
+      tunes[tune.id] = d; this.toast('《' + tune.name + '》', tune.src + '　' + say, 10000); SFX.learn();
+    }
+    buildQinBar() {
+      const q = this.qin; if (!q) return; const yu = this.yu(), d = this.world.dayIdx(), done = yu.tunes || {};
+      const keys = G.QIN_NOTES.map((n, i) => '<span class="qk' + (q.last === i && q.t - q.lastT < 0.4 ? ' on' : '') + '"><kbd>' + (i === 9 ? 0 : i + 1) + '</kbd>' + n + '</span>').join('');
+      const pu = G.QIN_TUNES.map(t => '<div class="qt' + (done[t.id] === d ? ' done' : '') + '"><b>《' + t.name + '》</b> ' + t.seq.map(i => '<kbd>' + (i === 9 ? 0 : i + 1) + '</kbd>').join('') + ' <small>' + t.text + (done[t.id] === d ? '（今天彈過了）' : '') + '</small></div>').join('');
+      $('qinbar').innerHTML = '<div class="qin-keys">' + keys + '</div><div class="qin-pu"><b>琴譜</b>' + (q.silk ? '<small>（絲弦）</small>' : '<small>（麻弦）</small>') + pu + '</div><div class="qin-help"><kbd>V</kbd>／<kbd>Esc</kbd> 停 · 一走動就停</div>';
+    }
+    lureOn() { const yu = this.player.yu; return !!(yu && yu.lureUntil > this.world.time); }   // 《流水》：垂釣上鉤快一倍
+    plumOn() { const yu = this.player.yu; return !!(yu && yu.plumUntil > this.world.time); }   // 《梅花三弄》：雪裡站著不凍
+    // ---------- 寫生（v0.9.66）：停住畫面，把眼前這一幅裱成冊頁、手卷、扇面或立軸，題一句古詩、蓋一方印，存成圖 ----------
+    openXie() {
+      const p = this.player; if (this.xie) return;
+      if (p.dead || this.flight) return;
+      const src = $('world'); if (!src || !src.width) return;
+      const snap = document.createElement('canvas'); snap.width = src.width; snap.height = src.height; snap.getContext('2d').drawImage(src, 0, 0);
+      this.stopQin(); this.action = null; this.stopWalk(); this.keys.clear();
+      const d = this.world.dayIdx(), m = CAL.month(d), place = String(this.placeName ? this.placeName() : '').split(' · ')[0] || '';
+      this.xie = { snap, frame: 'leaf', ink: 'color', line: this.xiePickLine(), seal: 0, ox: 0, oy: 0, zoom: 1, sign: m.yearName + m.name + (place ? '　' + place : '') + '　寫' };
+      $('xie').classList.remove('hidden'); this.renderXie();
+    }
+    closeXie() { if (!this.xie) return; this.xie = null; $('xie').classList.add('hidden'); }
+    xiePickLine() {   // 照眼前的景挑一句：夜、雪、海、水、山、漠、春、秋，對得上越多越先挑
+      const p = this.player, w = this.world, tags = {}, term = CAL.term(w.dayIdx()).k;
+      if (this.isNight()) tags['夜'] = 2; const wx = this.wxHere(); if (wx === 'snow') tags['雪'] = 3;
+      let water = 0, hill = 0, sand = 0, snow = 0; for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const c = w.get(p.x + x, p.y + y), k = (DB[c] || {}).kind; if (k === 'water') water++; if (c === '山' || c === '磊' || c === '石') hill++; if (c === '漠' || c === '丘') sand++; if (c === '雪') snow++; }
+      if (p.sailing || water > 60) tags['海'] = 2; if (water > 8) tags['水'] = 1; if (hill > 6) tags['山'] = 2; if (sand > 20) tags['漠'] = 3; if (snow > 10) tags['雪'] = 2;
+      if (term <= 5) tags['春'] = 1; if (term >= 12 && term <= 17) tags['秋'] = 1;
+      const L = G.XIE_LINES; let best = -1, pool = [];
+      L.forEach((l, i) => { let sc = 0; for (const ch of l.tags) sc += tags[ch] || 0; if (sc > best) { best = sc; pool = [i]; } else if (sc === best) pool.push(i); });
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+    xieKey(ev) {
+      const x = this.xie, c = ev.code; ev.preventDefault();
+      if (c === 'Escape' || c === 'KeyX') { this.closeXie(); return; }
+      if (c === 'Enter' || c === 'NumpadEnter') { this.saveXie(); return; }
+      const fr = /^Digit([1-4])$/.exec(c); if (fr) { x.frame = XIE_FRAMES[+fr[1] - 1][0]; this.renderXie(); return; }
+      if (c === 'KeyQ') { x.ink = x.ink === 'ink' ? 'color' : 'ink'; this.renderXie(); return; }
+      if (c === 'KeyT') { this.xieLine(1); return; }
+      if (c === 'KeyY') { this.xieSeal(1); return; }
+      if (c === 'Equal' || c === 'NumpadAdd') { x.zoom = Math.max(0.35, U.r4(x.zoom - 0.1)); this.renderXie(); return; }
+      if (c === 'Minus' || c === 'NumpadSubtract') { x.zoom = Math.min(1, U.r4(x.zoom + 0.1)); this.renderXie(); return; }
+      if (DIRS[c]) { const [dx, dy] = DIRS[c], st = 0.06 * x.snap.width; x.ox += dx * st; x.oy += dy * st; this.renderXie(); }
+    }
+    xieLine(k) { const x = this.xie, n = G.XIE_LINES.length; x.line = x.line < 0 ? 0 : (x.line + k + n + 1) % (n + 1); if (x.line === n) x.line = -1; this.renderXie(); }   // 最後一格是不題
+    xieSeal(k) { const x = this.xie, n = G.XIE_SEALS.length; x.seal = (x.seal + k + n) % n; this.renderXie(); }
+    xieCompose(outW) {   // 照畫幅把截下的畫面裱起來；outW 是成品的寬（點）
+      const x = this.xie, S = x.snap, F = XIE_FRAMES.find(f => f[0] === x.frame), A = F[2];
+      const cv = document.createElement('canvas'), W = Math.round(outW), H = Math.round(outW * F[3]); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+      const silk = '#d8cfb6', silkDark = '#b9ab88', paper = '#efe5cf', ink = '#26221d';
+      g.fillStyle = silk; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < W * H / 900; i++) { const u = U.hash2(i, 7, 3), v = U.hash2(i, 11, 5); g.fillStyle = 'rgba(120,100,60,' + (0.03 + 0.04 * U.hash2(i, 3, 9)) + ')'; g.fillRect(u * W, v * H, 1 + U.hash2(i, 5, 1) * 2, 1); }   // 綾的紋
+      // 畫心的位置
+      let ix, iy, iw, ih;
+      if (x.frame === 'leaf') { iw = W * 0.82; ih = iw / A; ix = (W - iw) / 2; iy = (H - ih) * 0.42; }
+      else if (x.frame === 'scroll') { ih = H * 0.74; iw = ih * A; ix = (W - iw) / 2; iy = (H - ih) / 2; }
+      else if (x.frame === 'hang') { iw = W * 0.74; ih = iw / A; ix = (W - iw) / 2; iy = H * 0.2; }
+      else { iw = W * 0.96; ih = H * 0.94; ix = W * 0.02; iy = H * 0.03; }
+      // 從截圖上裁一塊（構圖照 ox、oy、zoom）
+      const sw = S.width, sh = S.height, cA = x.frame === 'fan' ? iw / ih : A;
+      let ch = Math.min(sh, sw / cA) * x.zoom, cw = ch * cA; const cx = U.clamp(sw / 2 + x.ox, cw / 2, sw - cw / 2), cy = U.clamp(sh / 2 + x.oy, ch / 2, sh - ch / 2); x.ox = cx - sw / 2; x.oy = cy - sh / 2;
+      const drawPic = () => { g.save(); g.filter = x.ink === 'ink' ? 'grayscale(1) sepia(0.18) contrast(1.06) brightness(1.02)' : 'saturate(0.85) sepia(0.08)'; g.drawImage(S, cx - cw / 2, cy - ch / 2, cw, ch, ix, iy, iw, ih); g.restore();
+        const vg = g.createRadialGradient(ix + iw / 2, iy + ih / 2, Math.min(iw, ih) * 0.3, ix + iw / 2, iy + ih / 2, Math.hypot(iw, ih) * 0.6); vg.addColorStop(0, 'rgba(120,96,56,0)'); vg.addColorStop(1, 'rgba(120,96,56,0.22)'); g.fillStyle = vg; g.fillRect(ix, iy, iw, ih); };
+      if (x.frame === 'fan') {   // 扇面：一片環形的扇，扇骨淡淡幾道
+        const ox2 = W / 2, oy2 = H * 1.02, R1 = H * 0.98, R0 = R1 * 0.4, a0 = -Math.PI * 0.82, a1 = -Math.PI * 0.18;
+        g.save(); g.beginPath(); g.arc(ox2, oy2, R1, a0, a1); g.arc(ox2, oy2, R0, a1, a0, true); g.closePath(); g.fillStyle = paper; g.fill(); g.clip(); drawPic();
+        g.strokeStyle = 'rgba(110,86,50,0.16)'; g.lineWidth = Math.max(1, W / 600); for (let k = 0; k <= 16; k++) { const a = a0 + (a1 - a0) * k / 16; g.beginPath(); g.moveTo(ox2 + Math.cos(a) * R0, oy2 + Math.sin(a) * R0); g.lineTo(ox2 + Math.cos(a) * R1, oy2 + Math.sin(a) * R1); g.stroke(); }
+        g.restore(); g.strokeStyle = silkDark; g.lineWidth = Math.max(1.5, W / 500); g.beginPath(); g.arc(ox2, oy2, R1, a0, a1); g.arc(ox2, oy2, R0, a1, a0, true); g.closePath(); g.stroke();
+        ix = ox2 - R1 * 0.55; iy = oy2 - R1 * 0.95; iw = R1 * 1.1; ih = R1 * 0.5;   // 題字落在扇面上半
+      } else {
+        g.fillStyle = paper; g.fillRect(ix, iy, iw, ih); drawPic();
+        g.strokeStyle = silkDark; g.lineWidth = Math.max(1, W / 700); g.strokeRect(ix - 0.5, iy - 0.5, iw + 1, ih + 1);
+        if (x.frame === 'hang') { g.fillStyle = '#5b4630'; g.fillRect(0, 0, W, H * 0.012); const rh = H * 0.018; g.fillRect(-0, H - rh, W, rh); g.fillStyle = '#3d2e1f'; g.fillRect(0, H - rh * 1.3, W * 0.05, rh * 1.6); g.fillRect(W * 0.95, H - rh * 1.3, W * 0.05, rh * 1.6); }   // 天桿、地桿與軸頭
+        if (x.frame === 'scroll') { g.fillStyle = 'rgba(160,140,100,0.35)'; g.fillRect(ix - W * 0.03, iy, W * 0.012, ih); g.fillRect(ix + iw + W * 0.018, iy, W * 0.012, ih); }   // 隔水
+      }
+      // 題字與落款：直排，從右往左；畫心的右上角
+      const FONT_X = '"LXGW WenKai TC", "Kaiti TC", "KaiTi", serif', line = x.line >= 0 ? G.XIE_LINES[x.line] : null, L = (t) => (window.I18N ? window.I18N.t(t) : t);   // 題字跟著繁簡
+      const fs = Math.max(10, x.frame === 'fan' ? H * 0.055 : Math.min(iw, ih) * (x.frame === 'scroll' ? 0.075 : 0.058)), gap = fs * 1.18;
+      const cols = line ? line.t.replace(/。$/, '').split(/[，。]/).filter(Boolean) : [], signFs = fs * 0.62;
+      let colX = ix + iw - fs * 1.1; const topY = iy + fs * 1.0;
+      const vtext = (str, cx2, y0, size, col) => { g.font = size + 'px ' + FONT_X; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; let y = y0; for (const ch of L(str)) { g.fillText(ch, cx2, y); y += size * 1.12; } return y; };
+      const tallest = Math.max(1, ...cols.map(c => c.length)), boxH = Math.max(tallest * fs * 1.12, (x.sign.length) * signFs * 1.12) + fs * 2.4, boxW = (cols.length) * gap + signFs * 2.2;
+      g.fillStyle = 'rgba(239,229,207,' + (x.frame === 'fan' ? 0.4 : 0.55) + ')'; g.fillRect(colX - boxW + fs * 0.6, topY - fs * 0.8, boxW + fs * 0.4, boxH);   // 題字底下淡淡一層紙色，字才看得清
+      for (const c of cols) { vtext(c, colX, topY, fs, ink); colX -= gap; }
+      const endY = vtext(x.sign, colX + (cols.length ? fs * 0.15 : 0), topY + (cols.length ? fs * 0.6 : 0), signFs, '#3a332b');
+      // 印：白文朱印，方的，蓋在落款下面
+      const seal = G.XIE_SEALS[x.seal], n = seal.length, sz = signFs * (n > 2 ? 2.3 : 1.7), sx = colX - sz / 2 + (cols.length ? fs * 0.15 : 0), sy = Math.min(endY + signFs * 0.2, iy + ih - sz - 4);
+      g.fillStyle = '#b8352a'; g.fillRect(sx, sy, sz, sz); g.strokeStyle = 'rgba(255,240,230,0.85)'; g.lineWidth = sz * 0.05; g.strokeRect(sx + sz * 0.07, sy + sz * 0.07, sz * 0.86, sz * 0.86);
+      const per = n > 2 ? 2 : n, colsN = Math.ceil(n / per), cs = sz * 0.8 / Math.max(per, colsN); g.font = 'bold ' + cs + 'px ' + FONT_X; g.fillStyle = '#fbefe2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      Array.from(seal).forEach((ch, i) => { const cc = Math.floor(i / per), rr = i % per, colN = n === 3 && cc === 1 ? 1 : per; g.fillText(L(ch), sx + sz - sz * 0.1 - cs * (cc + 0.5), sy + sz * 0.1 + (colN === 1 ? sz * 0.4 : cs * (rr + 0.5)) ); });
+      return cv;
+    }
+    renderXie() {
+      const x = this.xie; if (!x) return; const view = $('xie-canvas'), box = view.parentElement, dpr = window.devicePixelRatio || 1, F = XIE_FRAMES.find(f => f[0] === x.frame);
+      const maxW = Math.max(200, box.clientWidth - 8), maxH = Math.max(200, box.clientHeight - 8), w = Math.min(maxW, maxH / F[3]), cv = this.xieCompose(w * dpr);
+      view.width = cv.width; view.height = cv.height; view.style.width = Math.round(cv.width / dpr) + 'px'; view.style.height = Math.round(cv.height / dpr) + 'px'; view.getContext('2d').drawImage(cv, 0, 0);
+      $('xie-frames').innerHTML = XIE_FRAMES.map((f, i) => '<button data-fr="' + f[0] + '"' + (f[0] === x.frame ? ' class="on"' : '') + '><kbd>' + (i + 1) + '</kbd> ' + f[1] + '</button>').join('') + '<button id="xie-ink"' + (x.ink === 'ink' ? ' class="on"' : '') + '><kbd>Q</kbd> ' + (x.ink === 'ink' ? '水墨' : '設色') + '</button>';
+      const l = x.line >= 0 ? G.XIE_LINES[x.line] : null;
+      $('xie-line').innerHTML = l ? '「' + l.t + '」<small class="dim">' + l.by + '</small>' : '<span class="dim">不題</span>';
+      $('xie-seal').innerHTML = '印：<b class="xie-sealtxt">' + G.XIE_SEALS[x.seal] + '</b>';
+      $('xie-frames').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { if (b.id === 'xie-ink') x.ink = x.ink === 'ink' ? 'color' : 'ink'; else x.frame = b.dataset.fr; this.renderXie(); }));
+    }
+    async saveXie() {
+      const x = this.xie; if (!x) return; const F = XIE_FRAMES.find(f => f[0] === x.frame), cv = this.xieCompose(F[4]);
+      $('xie-note').textContent = '存著……';
+      const blob = await new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch (e) { res(null); } });
+      if (!blob) { $('xie-note').textContent = '這幅圖存不成。'; return; }
+      const name = '墨畫蒼生-寫生-第' + this.day() + '日-' + F[1] + '.png', r = await Xfer.saveFile(name, blob, 'image/png');
+      $('xie-note').textContent = r === 'saved' ? '存好了：' + name : r === 'link' ? '下載了：' + name : r === 'declined' ? '沒存。' : r === 'busy' ? '存得太快了，等一下再存。' : '這裡存不了檔案。';
+      if (r === 'saved' || r === 'link') { const yu = this.yu(); yu.paint = (yu.paint || 0) + 1; }
+    }
+    async snapshot() {   // 一鍵截圖（v0.9.66）：把眼前的畫面（觀星時是天）存成一張圖，不帶介面
+      if (this.shotBusy) return 'busy'; const src = this.gaze ? $('sky') : $('world'); if (!src || !src.width) return 'none';
+      const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
+      let fl = $('shotflash'); if (!fl) { fl = document.createElement('div'); fl.id = 'shotflash'; document.body.appendChild(fl); } fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); SFX.write();
+      this.shotBusy = true; let r = 'none';
+      try { const blob = await new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch (e) { res(null); } });
+        const name = '墨畫蒼生-截圖-第' + this.day() + '日-' + this.shichen() + '.png';
+        r = blob ? await Xfer.saveFile(name, blob, 'image/png') : 'none';
+        this.message(r === 'saved' || r === 'link' ? '截圖存好了：' + name : r === 'declined' ? '截圖沒存。' : r === 'busy' ? '存得太快了，等一下再截。' : '這裡存不了截圖。'); }
+      finally { this.shotBusy = false; }
+      return r;
+    }
+    // ---------- 節令（v0.9.66） ----------
+    festNow() { return CAL.festival(this.world.dayIdx()); }
+    festYear(d) { return CAL.month(d === undefined ? this.world.dayIdx() : d).year; }
+    festDone(f) { const yu = this.yu(), dn = yu.festDone || (yu.festDone = {}); return dn[f] === this.festYear(); }
+    festMark(f) { const yu = this.yu(); (yu.festDone || (yu.festDone = {}))[f] = this.festYear(); }
+    festReward(f, extra) {   // 過了一個節：愜意（照 FEST_SAN），一年一回
+      if (this.festDone(f)) return false; this.festMark(f);
+      const p = this.player, n = G.FEST_SAN[f] || 0, g0 = n ? this.sanUp(n) : 0; if (g0) p.san = Math.min(100, U.r4(p.san + g0));
+      const yu = this.yu(), lg = yu.festLog || (yu.festLog = {}); lg[f] = (lg[f] || 0) + 1;
+      this.toast(G.FESTS[f].name, (extra || '') + (g0 ? '愜意 +' + this.shown('san', g0) + '。' : ''), 10000); SFX.learn(); return true;
+    }
+    chuxiNight() {   // 除夕夜：除夕那天日落以後，到元日日出以前
+      const d = this.world.dayIdx(), t = this.dayT();
+      return (CAL.festival(d) === 'chuxi' && t >= this.duskT()) || (CAL.festival(d - 1) === 'chuxi' && t < this.dawnT());
+    }
+    festTick(dt) {
+      this.festAcc = (this.festAcc || 0) + dt; if (this.festAcc < 1) return; this.festAcc = 0;
+      const p = this.player, w = this.world; if (p.dead || this.test) return;
+      const d = w.dayIdx(), f = CAL.festival(d), yu = this.yu(), y = this.festYear(d), seen = yu.festSeen || (yu.festSeen = {});
+      if (f && seen[f] !== y) { seen[f] = y; const F = G.FESTS[f]; this.toast(F.when + ' · ' + F.name, F.text, 14000); }
+      if (f === 'shangyuan' && this.isNight() && !this.festDone(f)) {   // 鬧元宵：身邊八格內三盞以上地上的燈
+        let n = 0; for (const k of w.lamps) { const [x, y2] = U.unkey(k); if (U.cheb(x, y2, p.x, p.y) <= G.LANTERN_R && w.get(x, y2) === '燈') n++; }
+        if (n >= G.LANTERN_N) this.festReward(f, '身邊點著 ' + n + ' 盞燈，鬧元宵。');
+      }
+      if (f === 'chongyang' && !this.festDone(f) && !p.sailing && !p.swimming) {   // 登高：站上台，或身旁八格有三格以上是山
+        let hills = 0; for (const [dx, dy] of N8) if ('山磊'.indexOf(w.get(p.x + dx, p.y + dy)) >= 0) hills++;
+        if (w.get(p.x, p.y) === '台' || hills >= G.HIGH_N) { this.festReward(f, '登高望遠。膽氣 +5。'); this.addCourage(5); }
+      }
+      if (f === 'duanwu') this.raceTick(d); else if (yu.race) yu.race = null;
+      if (this.chuxiNight()) { const sd = CAL.festival(d) === 'chuxi' ? d : d - 1; if (!yu.shousui || yu.shousui.d !== sd) yu.shousui = { d: sd, slept: 0 }; }
+      else if (yu.shousui && d === yu.shousui.d + 1 && this.dayT() >= this.dawnT()) {   // 元日天亮：一夜沒睡就是守歲
+        const ok = !yu.shousui.slept, yr = this.festYear(yu.shousui.d), dn = yu.festDone || (yu.festDone = {}); yu.shousui = null;   // 記在除夕那一年（不記元日那一年，免得明年的除夕當成過了）
+        if (ok && dn.chuxi !== yr) { dn.chuxi = yr; const lg = yu.festLog || (yu.festLog = {}); lg.chuxi = (lg.chuxi || 0) + 1; p.san = 100; this.toast('守歲', '一夜沒睡，守到了天亮：第' + CAL.cn(this.festYear()) + '年的頭一天，愜意回滿。', 12000); SFX.learn(); }
+      }
+    }
+    raceTick(d) {   // 端午競渡：在船上就在四周的水上浮三面「標」，照次序划過去
+      const p = this.player, w = this.world, yu = this.yu(); if (this.festDone('duanwu') || !p.sailing) return;
+      let r = yu.race; if (r && r.d !== d) r = yu.race = null;
+      if (!r) {
+        const marks = [], ang0 = Math.random() * Math.PI * 2;
+        for (let i = 0; i < 3; i++) {
+          let got = null; for (let tries = 0; tries < 30 && !got; tries++) { const a = ang0 + i * 2.1 + (Math.random() - 0.5) * 0.6, rr = G.RACE_R[0] + Math.random() * (G.RACE_R[1] - G.RACE_R[0]), x = Math.round(p.x + Math.cos(a) * rr), y = Math.round(p.y + Math.sin(a) * rr); if (DB[w.get(x, y)].kind === 'water' && !w.shipAt(x, y)) got = [x, y]; }
+          if (!got) return; marks.push(got);
+        }
+        r = yu.race = { d, marks, i: 0 }; this.message('競渡：海上浮出三面「標」，照一、二、三的次序划過去。'); return;
+      }
+      const m = r.marks[r.i]; if (!m) return;
+      if (U.cheb(m[0], m[1], p.x, p.y) <= G.RACE_HIT + 1) {
+        r.i++; SFX.write();
+        if (r.i >= r.marks.length) { yu.race = null; this.festReward('duanwu', '三面標都過了，競渡到頭。膽氣 +10。'); this.addCourage(10); }
+        else this.message('過了第' + CAL.cn(r.i) + '面標，往第' + CAL.cn(r.i + 1) + '面去。');
+      }
+    }
+    raceMarks() { const r = this.player.yu && this.player.yu.race; return r && r.d === this.world.dayIdx() ? r.marks.map((m, i) => ({ x: m[0], y: m[1], n: i + 1, done: i < r.i, next: i === r.i })) : []; }
+    crackers(t) {   // 除夕夜往旺灶裡添竹：爆竹一響，十二格內的魄散了
+      let n = 0; for (const e of this.ents.list) if (e && e.type === '魄' && !e.fade && U.cheb(e.x, e.y, t.x, t.y) <= G.CRACKER_R) { e.fade = 0.99; n++; }
+      SFX.cracker(); this.fx.push({ type: 'float', x: t.x, y: t.y, text: '爆竹', color: G.INK.red, t: 0, dur: 1.4 });
+      this.message('竹子在火裡噼啪爆開' + (n ? '，' + n + ' 隻魄散了' : '') + '。');
     }
     // ---------- 睡（R） ----------
     bedAt() { const p = this.player; for (const [dx, dy] of [[p.fx, p.fy]].concat(N8)) if (this.world.get(p.x + dx, p.y + dy) === '床') return { x: p.x + dx, y: p.y + dy }; return null; }
@@ -4615,6 +4926,8 @@
       this.ents.list = this.ents.list.filter(e => '虎豹狼蛇蛛魄豬'.indexOf(e.type) < 0);
       this.gatherCompanions();
       const wasK = this.wakeK(); p.awake = 0; p.dozeT = 0; p.dozeAt = 0; p.wakeShown = 0;   // 不寐歸零（v0.9.59）
+      if (this.chuxiNight() && p.yu && p.yu.shousui) p.yu.shousui.slept = 1;   // 除夕夜睡了就不算守歲（v0.9.66）
+      this.stopQin();
       this.stats.nights++; p.warned = {};
       if (room) { this.ach('SHELTER'); if (room.kind === '居') this.ach('HOME'); }   // 成就（v0.9.54）
       if (bonus) p.sanBoostUntil = w.time + DAY;   // 窗夠的屋子睡過一覺：之後一整天愜意回得快 5%
@@ -5298,6 +5611,13 @@
         + '<li' + (tm.k >= HAIL_TERMS[0] && tm.k <= HAIL_TERMS[1] ? ' class="now"' : '') + '><b>冰雹</b>：立夏到處暑的雷雨極少夾著冰雹，屋外的人、苗、燈、稻草人都挨砸。</li>'
         + '<li' + (tm.k >= G.CROP_FROST[0] || tm.k < G.CROP_FROST[1] ? ' class="now"' : '') + '><b>霜</b>：霜降到雨水，還沒熟的苗、秀凍死；麥過冬不怕。</li></ul>'
         + '<p class="dim small">標了底色的是這個節氣該留意的。五穀怎麼種、菜怎麼做，翻「五穀」「料理」兩頁；<a href="#" id="nong-tutor">重看種田的教程</a>。</p>';
+      { const yu = this.player.yu || {}, dn = yu.festDone || {}, y = this.festYear(d0), keys = Object.keys(G.FESTS);   // 節令與茶蠶（v0.9.66）
+        let nxt = null; for (let k = 0; k < 400 && !nxt; k++) { const f = CAL.festival(d0 + k); if (f) nxt = [f, k]; }
+        h += '<h3>節令</h3>' + (nxt ? '<p>' + (nxt[1] ? '下一個節是' + G.FESTS[nxt[0]].when + '的' + G.FESTS[nxt[0]].name + '，還有 ' + nxt[1] + ' 日。' : '今天是' + G.FESTS[nxt[0]].name + '。') + '</p>' : '')
+          + '<ul>' + keys.map(f => '<li' + (CAL.festival(d0) === f ? ' class="now"' : '') + '><b>' + G.FESTS[f].when + '　' + G.FESTS[f].name + '</b>' + (dn[f] === y ? ' <span class="dim">（今年過了）</span>' : '') + '：' + G.FESTS[f].text + '</li>').join('') + '</ul>'
+          + '<h3>茶與蠶</h3><ul><li' + (tm.k >= G.PLUCK_TERMS[0] && tm.k <= G.PLUCK_TERMS[1] ? ' class="now"' : '') + '>春分到霜降：山腳的茶採芽（五日一回；明前四芽、雨前三芽、立夏以後一芽），柘樹摘葉（一日一回）。</li>'
+          + '<li' + (tm.k >= G.WORM_TERMS[0] && tm.k <= G.WORM_TERMS[1] ? ' class="now"' : '') + '>清明到芒種：摘柘葉偶爾帶下野蠶。放進屋裡的箔，一片葉一日餵四隻，吃滿二十日結繭；立冬以後養不活。</li>'
+          + '<li>灶上用釜：茶芽三炒成茶二；茶一加淡水烹成茶湯（清神四分之一日）；繭三加淡水繅成絲一。</li></ul>'; }
       return h;
     }
     grainHtml() {   // 五穀：一張表，加上地力、時令、看田的規矩
@@ -5452,12 +5772,14 @@
     // ---------- 輸入 ----------
     bindInput() {
       $('name-more').addEventListener('click', () => this.nameMore());
+      $('xie-line-next').addEventListener('click', () => this.xie && this.xieLine(1)); $('xie-seal-next').addEventListener('click', () => this.xie && this.xieSeal(1)); $('xie-save').addEventListener('click', () => this.saveXie()); $('xie-close').addEventListener('click', () => this.closeXie());   // 寫生（v0.9.66）
       $('purse-take').addEventListener('click', () => this.purseTake('tab')); $('purse-all').addEventListener('click', () => this.purseTake(null)); $('purse-close').addEventListener('click', () => this.closePurse());   // v0.8.29 荷包   // v0.8.28 取名框：挑一個，或換一批
       window.addEventListener('keydown', (ev) => {
         if (ev.repeat && !DIRS[ev.code]) return;
         if (!$('start').classList.contains('hidden')) return;   // 起始頁的按鍵在 boot() 裡管
         if (Xfer.isOpen()) return;   // 匯出／匯入的視窗開著（v0.9.3）：打字、Esc 都歸它
         if (this.demoDone) { ev.preventDefault(); return; }   // 試玩到此（v0.9.38）：只剩「匯出這一局」「回到主頁」兩顆鈕
+        if ((ev.code === 'Slash' || ev.code === 'NumpadDivide' || ev.key === '/') && !this.xie) { ev.preventDefault(); this.snapshot(); return; }   // 一鍵截圖（v0.9.66 使用者提）：生存之道開著時 / 照舊跳到檢索框（那邊先攔下）
         if (this.player.dead) { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); if (this.player.fallCause && this.diff.revive) this.fallPick('up'); else this.respawn(); } return; }
         if (this.flight && !this.paused) { ev.preventDefault(); return; }   // 騎鵬（v0.9.26）：飛的十六息裡按什麼都不作數；v0.9.34 自查：飛到一半暫停了（切走分頁），Esc 照樣關得掉暫停
         if (this.naming) {   // 取名框：v0.8.28 數字鍵挑；v0.8.29 一批十二個，鍵盤最上一排 1–9、0、−、= 挑，空白鍵換一批；Enter／E／Esc 第一個（一定要有個名字）
@@ -5488,6 +5810,8 @@
           ev.preventDefault(); return;
         }
         if (this.gaze) { this.gazeKey(ev); return; }   // 觀星的時候：轉頭、遠近、換星官，T／Esc 低頭（v0.9.16）
+        if (this.xie) { this.xieKey(ev); return; }   // 寫生（v0.9.66）：選畫幅、題字、印、構圖、存圖
+        if (this.qin && !this.userPaused && this.qinKey(ev)) return;   // 撫琴（v0.9.66）
         if (!$('voyage').classList.contains('hidden')) return;
         if (this.userPaused) { if (ev.code === 'Escape') { if (!$('help').classList.contains('hidden')) $('help').classList.add('hidden'); else this.togglePause(); ev.preventDefault(); } return; }   // 暫停時開著幫助：Esc 先關幫助
         if (this.player.knock > 0) { ev.preventDefault(); return; }
@@ -5544,6 +5868,7 @@
           case 'KeyL': this.drawGod(); break;
           case 'KeyY': this.toggleSling(); break;
           case 'KeyT': this.toggleGaze(); break;   // 觀天（v0.9.16）
+          case 'KeyX': this.openXie(); break;   // 寫生（v0.9.66）
           case 'KeyN': this.message(SFX.toggle() ? '已靜音' : '聲音已開'); break;
           case 'BracketLeft': this.cycle(-1); break;
           case 'KeyQ': this.pressFeed(); break;   // Q 餵（v0.6.7；囊往前一格改用 [ 與滾輪）
@@ -5857,7 +6182,7 @@
         $('hplabel').innerHTML = '命<br>' + Math.round(p.hp) + (p.hpMax > 100 ? '<small>／' + Math.round(p.hpMax) + '</small>' : ''); $('foodlabel').innerHTML = '飽<br>' + Math.round(p.food); $('warmlabel').innerHTML = '暖<br>' + Math.round(p.warm) + (p.heatT > 0 ? '<small>熱 ' + Math.ceil(p.heatT) + '</small>' : ''); $('stalabel').innerHTML = '力<br>' + Math.round(p.sta); $('sanlabel').innerHTML = '愜<br>' + Math.round(p.san);
         const nn = this.nightNo();
         const d0 = this.day() - 1;   // v0.9.16 曆法：月日與節氣，候名放在指著時的提示裡
-        $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + '</span> &nbsp;' + this.shichen() + ' ' + (this.daylight() > 0.5 ? '日' : '月') + this.weatherLabel() + (this.isNight() ? '<span class="dim">（第 ' + nn + ' 夜' + (nn >= this.diff.ghost ? '，魄夜' : '') + '）</span>' : '') + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName() + this.roomLabel()) + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span>' : '') + (this.mealOn() ? ' &nbsp;·&nbsp; <span class="dim" title="' + G.MEALS[p.meal.k].text + '">食 · ' + G.MEALS[p.meal.k].dish + '</span>' : '') + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span>';
+        $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (CAL.festival(d0) ? ' · <b class="fest">' + G.FESTS[CAL.festival(d0)].name + '</b>' : '') + '</span> &nbsp;' + this.shichen() + ' ' + (this.daylight() > 0.5 ? '日' : '月') + this.weatherLabel() + (this.isNight() ? '<span class="dim">（第 ' + nn + ' 夜' + (nn >= this.diff.ghost ? '，魄夜' : '') + '）</span>' : '') + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName() + this.roomLabel()) + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span>' : '') + (this.mealOn() ? ' &nbsp;·&nbsp; <span class="dim" title="' + G.MEALS[p.meal.k].text + '">食 · ' + G.MEALS[p.meal.k].dish + '</span>' : '') + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span>';
       }
       const lv = this.level(), daysLeft = p.decayAt ? Math.max(1, Math.ceil((p.decayAt - w.time) / DAY - 1e-6)) : 0;
       const cs = p.cour + '|' + lv + '|' + daysLeft + '|' + (this.hasGod() ? 1 : 0) + '|' + (p.azure ? 1 : 0) + (p.bai ? 1 : 0) + (p.zhu ? 1 : 0) + '|' + BEADS.map(id => this.beadOf(id)).join(',') + '|' + Object.keys(p.bosses || {}).join(',') + '|' + this.buffLayers() + '|' + (p.trial ? p.trial.id : '');
@@ -6029,7 +6354,7 @@
       if (p.fight) { const e = this.bossEnt(); if (e) Object.assign(p.fight, { hp: Math.max(0.0001, U.r4(e.hp)), x: e.x, y: e.y }, e.type === '共工' ? { mode: e.shiftT > 0 ? e.next : e.mode, modeT: e.shiftT > 0 ? undefined : U.r4(e.modeT || 0) } : {}); p.fight.lockT = U.r4(p.lockT || 0); p.fight.guardT = U.r4(p.guardT || 0); }   // 戰況存進檔，讀進來接著打（v0.8.7）
       return { v: SAVE_V, ver: GAME_VER, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(), chase: this.demoDone ? undefined : this.pursuit(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
-            places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
+            places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
     }
     tabLost() {   // 同一格在別的分頁讀進去了：這個分頁從此不存，說一聲（只說一回）
       if (this.tabGone) return; this.tabGone = true;
@@ -6111,7 +6436,7 @@
       this.world.restore(s.world || {}, s.brief && s.brief.day);
       this.ents.restore(s.ents);
       const sp = s.player || {};
-      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
+      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
       this.fixNums();   // v0.9.35：數值壞了（NaN 存成 null、小數座標、字串）照預設補，不再卡死或一死再死
       { const ok = (v) => typeof v === 'number' && isFinite(v) && v >= 0;   // v0.9.62：窒懼亂吹熄、製作紀錄也存了，照型別收；影子的窒毒（試煉不存檔）與戰事已了的魔王窒不帶進來
         for (const k of ['chokeT', 'chokePer', 'fearT', 'confuseT', 'snuffT']) if (p[k] !== undefined && !ok(p[k])) p[k] = 0;
@@ -6193,6 +6518,7 @@
       if (p.fight && !p.fight.clock) { p.fight.at = U.r4(this.world.time); p.fight.clock = 1; }   // v0.8.9 存檔的戰事沒有時限：一場的時限也從讀進來起算，不會一讀檔就判負（v0.8.15 自查）
       if (dt) { for (const k of ['noGhostUntil', 'decayAt', 'sanBoostUntil', 'sideAt', 'readRain', 'biteLast']) if (p[k] > 0) p[k] = U.r4(p[k] + dt);   // v0.9.34 自查：配菜的時刻、這場雨讀過沒、上回被咬也跟著挪
         if (p.meal) for (const k of ['until', 'at']) if (p.meal[k] > 0) p.meal[k] = U.r4(p.meal[k] + dt);   // 一頓的增益：換難度不白白多吃或少吃一段
+        if (p.yu) for (const k of ['teaUntil', 'lureUntil', 'plumUntil']) if (p.yu[k] > 0) p.yu[k] = U.r4(p.yu[k] + dt);   // 茶、流水、梅花三弄的時效（v0.9.66）
         if (p.ship && p.ship.t > 0) p.ship.t = U.r4(p.ship.t + dt); p.hitWin = { start: -99, n: 0 }; if (p.ship && p.ship.skulls) p.ship.skulls = p.ship.skulls.map(([n, e]) => [n, U.r4(e + dt)]); for (const h of p.hold || []) if (h.ship && h.ship.skulls) h.ship.skulls = h.ship.skulls.map(([n, e]) => [n, U.r4(e + dt)]); }   // 身下這艘船頭的首骨也跟著挪（v0.8.8；停著的船在 world.restore 裡挪）
       for (const s of p.bag) if (s.n === '燈帽' && s.fuel === undefined) { s.fuel = HAT_FUEL; s.c = 1; }   // 舊存檔的燈帽補上蠟燭
       { const a = verNo(s.ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 61)));   // v0.9.61：燈帽一根蠟燭 400 → 500 息，v0.9.61 以前存的燈帽剩的蠟燭照樣多兩成五（身上、囊裡、櫃裡）
@@ -6423,8 +6749,8 @@
       if (s.test && TEST_SLOTS.indexOf(n) < 0) return TEST_SLOTS.length ? '這是測試格的存檔，只讀得進測試格（第' + TEST_SLOTS.map(k => SLOT_NAMES[k]).join('、') + '格）。' : '這是測試格的存檔，這一服沒有測試格。';
       return '';
     },
-    async saveFile(name, text, type) {   // 'saved'／'link'（下載連結，看不到結果）／'declined'／'busy'／'none'（這裡存不了檔案）
-      const blob = new Blob([text], { type: type || 'application/json' }), c = window.claude;
+    async saveFile(name, text, type) {   // 'saved'／'link'（下載連結，看不到結果）／'declined'／'busy'／'none'（這裡存不了檔案）；v0.9.66 寫生：text 也可以是 Blob（圖）
+      const blob = text instanceof Blob ? text : new Blob([text], { type: type || 'application/json' }), c = window.claude;
       if (c && typeof c.use === 'function') {   // claude.ai 的 Artifact：框裡不能自己下載，要經 downloads 能力
         let dl = null; try { dl = await c.use('downloads'); } catch (e) { dl = null; }
         if (!dl) return 'none';

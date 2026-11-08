@@ -123,6 +123,9 @@
       this.kilns = new Map();    // "x,y" -> 窯裡燒著的那一窯 { out, left 還要幾息, done 燒好了 }（v0.9.21）
       this.jars = new Map();     // "x,y" -> 缸裡的水（瓶，帶小數）（v0.9.21）
       this.eaves = new Set();    // 蓋了瓦的磚、甓（v0.9.21）
+      this.trays = new Map();    // "x,y" -> 箔裡的蠶（v0.9.66）{ n 幾隻, leaf 柘葉幾片, age 吃飽長了幾日, cocoon 結好的繭 }
+      this.plucked = new Map();  // "x,y" -> 柘、茶第幾日摘過（v0.9.66）
+      this.onTray = null;        // onTray(type, x, y, n)：遊戲端說一聲（結繭、餓死、凍死、屋外不長）
       this.plaques = new Map();  // 門上的匾（v0.9.26）：門那格 "x,y" -> 匾上的字
       this.roomInfo = new Map(); this.roomInfoVer = -1;   // 屋有其用（v0.9.26）："x,y" -> 那間屋子（地上的字一變就重算）
       this.kilnT = KILN_T; this.jarCap = JAR_CAP;
@@ -206,6 +209,12 @@
         if (kind === '稻' || (b0 === '草' && kind === '菽')) { let wet = false; for (let b = -2; b <= 2 && !wet; b++) for (let a = -2; a <= 2 && !wet; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < CH && jj < CH && DB[c[jj * CH + ii]].kind === 'water') wet = true; } if (!wet) continue; }
         this.wild.set(U.key(ox + i, oy + j), kind);
       }
+      for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {   // 柘與茶（v0.9.66）：木有一些是柘、山腳草坡有一片片茶（G.wildPlant）；茶要兩格內有山石（只看同一塊底稿裡的）；野生苗田那格不動
+        const b0 = c[j * CH + i]; if (b0 !== '木' && b0 !== '草') continue;
+        const pl = G.wildPlant(ox + i, oy + j, this.seed, b0); if (!pl || this.wild.has(U.key(ox + i, oy + j))) continue;
+        if (pl === '茶') { let hill = false; for (let b = -2; b <= 2 && !hill; b++) for (let a = -2; a <= 2 && !hill; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < CH && jj < CH && '山石岩磊'.indexOf(c[jj * CH + ii]) >= 0) hill = true; } if (!hill) continue; }
+        c[j * CH + i] = pl;
+      }
       this.chunks.set(k, c);
       return c;
     }
@@ -286,6 +295,26 @@
           const live = b.at.length ? b.at : [...this.crops].filter(([, r]) => !r.shed).map(([k]) => k);
           if (live.length) { const [x, y] = U.unkey(live[Math.floor(Math.random() * live.length)]); this.locust = { x, y, at: U.r4((d + 1) * DAY) }; if (b.over) this.locust.sp = b.over; if (this.onCrop) this.onCrop('locust', x, y, this.locust); }
         }
+      }
+      this.trayTick(days, term);
+    }
+    // 養蠶（v0.9.66）：換日時，箔裡的蠶吃柘葉（一片四隻）；吃飽又在屋裡才長一日，長滿 SILK.days 日結繭；沒葉吃餓死四分之一；立冬到立春以前凍死
+    trayInside(x, y) { for (const [a, b] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) if (this.walkable(x + a, y + b) && this.roofed(x + a, y + b)) return true; return false; }
+    trayTick(days, term) {
+      const S = G.SILK, cold = term >= S.cold[0] || term < S.cold[1];
+      for (const [k, r] of [...this.trays]) {
+        const [x, y] = U.unkey(k); if (this.get(x, y) !== '箔') { this.trays.delete(k); continue; }
+        if (!r.n) continue;
+        if (cold) { const lost = r.n; r.n = 0; r.age = 0; if (this.onTray) this.onTray('cold', x, y, lost); continue; }
+        const inside = this.trayInside(x, y); let starved = 0, stalled = false;
+        for (let i = 0; i < Math.min(days, 60) && r.n; i++) {
+          const need = Math.ceil(r.n / S.perLeaf);
+          if (r.leaf >= need) { r.leaf -= need; if (inside) r.age++; else stalled = true; }
+          else { r.leaf = 0; const lost = Math.max(1, Math.ceil(r.n * S.starve)); r.n -= lost; starved += lost; if (!r.n) r.age = 0; }
+          if (r.n && r.age >= S.days) { r.cocoon = (r.cocoon || 0) + r.n; const n = r.n; r.n = 0; r.age = 0; if (this.onTray) this.onTray('spun', x, y, n); }
+        }
+        if (starved && this.onTray) this.onTray('starve', x, y, starved);
+        if (stalled && this.onTray) this.onTray('outside', x, y, r.n);
       }
     }
     // 打死一隻雀（v0.9.25）：記下地方與日子，一年後忘掉；回傳這一帶一年內打死了幾隻
@@ -1049,7 +1078,9 @@
       const crops = {}; for (const [k, r] of this.crops) crops[k] = [r.c, U.r4(r.t), r.f, r.pk || 0, r.rt === undefined ? -1 : U.r4(r.rt), r.shed ? 1 : 0, r.ms || 0];   // 五穀（v0.9.18）；田鼠偷了幾把（v0.9.19）
       const fert = {}; for (const [k, r] of this.fert) fert[k] = [r.v, U.r4(r.t), r.b ? 1 : 0];
       const cats = [...this.cats.values()].map(c => [c.x, c.y, U.r4(c.t)]);
-      return { kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      const trays = {}; for (const [k, r] of this.trays) if (r.n || r.leaf || r.cocoon) trays[k] = [r.n || 0, r.leaf || 0, r.age || 0, r.cocoon || 0];   // v0.9.66
+      const plk = {}, dNow = this.dayIdx(); for (const [k, d] of this.plucked) if (dNow - d < G.TEA_REST) plk[k] = d;
+      return { trays: Object.keys(trays).length ? trays : undefined, plk: Object.keys(plk).length ? plk : undefined, kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t, bed: v.bed }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -1129,6 +1160,8 @@
       this.shelves = new Map(Object.entries(s.shelves || {}).map(([k, v]) => [k, v.map(([n, c]) => ({ n, c }))]));
       this.kilns = new Map(Object.entries(s.kilns || {}).map(([k, a]) => [k, { out: a[0], left: a[1], done: a[2] ? 1 : 0 }]));   // 窯、缸、瓦簷（v0.9.21）
       this.jars = new Map(Object.entries(s.jars || {})); this.eaves = new Set(s.eaves || []); this.plaques = new Map(s.plq || []);   // 門上的匾（v0.9.26）
+      this.trays = new Map(Object.entries(s.trays && typeof s.trays === 'object' ? s.trays : {}).filter(([, a]) => Array.isArray(a)).map(([k, a]) => [k, { n: a[0] | 0, leaf: a[1] | 0, age: a[2] | 0, cocoon: a[3] | 0 }]));   // 箔裡的蠶（v0.9.66）
+      this.plucked = new Map(Object.entries(s.plk && typeof s.plk === 'object' ? s.plk : {}).filter(([, d]) => typeof d === 'number').map(([k, d]) => [k, d]));
       this.nets = new Map(); this.netCells = new Map();
       for (const [k, v] of Object.entries(s.nets || {})) { const rec = { size: v[0], x: v[1], y: v[2], fish: v[3], t: sh(v[4]), under: v[5] ? Array.from(v[5]) : [], dur: v[6] === undefined ? NET_DUR[v[0]] : v[6], rf: v[7] || 0 }; rec.tidal = rec.under.indexOf('灘') >= 0; this.nets.set(k, rec); for (let j = 0; j < rec.size; j++) for (let i = 0; i < rec.size; i++) this.netCells.set(U.key(rec.x + i, rec.y + j), k); }
       this.stoves = new Map(Object.entries(s.stoves || {}));

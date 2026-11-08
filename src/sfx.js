@@ -56,6 +56,14 @@
   SFX.fuse = function () { this.play((c, o, t) => { tone(c, o, t, 784, 0.7, 0.18, 'sine'); tone(c, o, t + 0.02, 1175, 0.9, 0.08, 'sine'); tone(c, o, t, 392, 0.5, 0.06, 'triangle'); }); };
   SFX.learn = function () { this.play((c, o, t) => { [523, 659, 784].forEach((f, i) => tone(c, o, t + i * 0.09, f, 0.35, 0.12, 'triangle')); }); };
   SFX.fail = function () { this.play((c, o, t) => { tone(c, o, t, 140, 0.18, 0.2, 'sine', 55); swoosh(c, o, t, 900, 200, 0.15, 0.15); }); };
+  SFX.qin = function (hz, silk) {   // 琴（v0.9.66）：撥弦——基音帶三個泛音慢慢衰減，起頭一點指甲擦弦的聲；絲弦亮一點、長一點
+    this.play((c, o, t) => { const dur = silk ? 2.6 : 1.7;
+      [[1, 0.2, 'triangle'], [2, 0.08, 'sine'], [3, 0.045, 'sine'], [4.02, 0.02, 'sine']].forEach(([m, v, ty]) => tone(c, o, t, hz * m, dur / Math.sqrt(m), v * (silk ? 1.1 : 0.85), ty));
+      swoosh(c, o, t, hz * 7, hz * 3, 0.07, silk ? 0.035 : 0.06); });
+  };
+  SFX.cracker = function () {   // 爆竹（v0.9.66）：一串短促的炸響
+    this.play((c, o, t) => { for (let i = 0; i < 9; i++) { const tt = t + i * 0.09 + Math.random() * 0.05; swoosh(c, o, tt, 4200, 900, 0.07, 0.45); tone(c, o, tt, 120 + Math.random() * 60, 0.06, 0.15, 'square', 60); } });
+  };
   SFX.thunder = function () {   // 雷（v0.9.15）：一聲炸裂、接著低沉滾過去
     this.play((c, o, t) => { swoosh(c, o, t, 3800, 600, 0.25, 0.55); swoosh(c, o, t + 0.05, 420, 60, 1.6, 0.45); tone(c, o, t + 0.02, 70, 1.4, 0.22, 'sawtooth', 32); tone(c, o, t + 0.3, 55, 1.2, 0.12, 'sine', 30); });
   };

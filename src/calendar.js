@@ -118,9 +118,13 @@
       wolf: t.k === 17 && t.day <= 3, shen: t.k === 18 && t.hou === 2, solstice: t.k === 21 && t.day === 1, winter: t.k >= 18 };
   }
 
+  // 節令（v0.9.66）：照月日（閏月不算）；回 G.FESTS 的鍵，沒有回 ''
+  const FEST_DAYS = { '0/15': 'shangyuan', '4/5': 'duanwu', '6/7': 'qixi', '7/15': 'zhongqiu', '8/9': 'chongyang', '11/30': 'chuxi' };
+  function festival(d) { const m = month(d); return m.leap ? '' : FEST_DAYS[m.m + '/' + m.day] || ''; }
+
   // 狀態列與見聞錄的寫法
   function label(d) { const m = month(d), t = term(d); return m.name + ' · ' + t.name + '第' + t.day + '天'; }
   function longLabel(d) { const m = month(d), t = term(d); return m.yearName + m.name + ' · ' + t.name + '第' + t.day + '天（' + ['初', '二', '三'][t.hou] + '候 ' + t.houName + '）'; }
 
-  root.CAL = { LAT, decl, dayFrac, dawn, dusk, TERMS, LEN, START, START_DAY, YEAR, MONTH, SOLAR, CYCLE_M, LEAP_AT, SNOW_BY, THUNDER_BY, CYCLE, term, month, zhongqi, wxOdds, events, sunLon, moonAge, label, longLabel, dayName, cn: yearName };   // cn：一般的中文數字（v0.9.38 試玩的第十三夜借用）
+  root.CAL = { LAT, decl, dayFrac, dawn, dusk, TERMS, LEN, START, START_DAY, YEAR, MONTH, SOLAR, CYCLE_M, LEAP_AT, SNOW_BY, THUNDER_BY, CYCLE, term, month, zhongqi, wxOdds, events, festival, FEST_DAYS, sunLon, moonAge, label, longLabel, dayName, cn: yearName };   // cn：一般的中文數字（v0.9.38 試玩的第十三夜借用）
 })();
