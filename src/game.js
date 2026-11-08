@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.67';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.68';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -6843,7 +6843,7 @@
     const bk = Game.backupOld();   // v0.9.20：改版前的存檔先抄一份備份
     const saves = [null], bads = [null]; for (let n = 1; n <= SAVE_SLOTS; n++) { const st = Game.slotState(n); saves[n] = (st && st.s) || null; bads[n] = st && st.bad ? st : null; }   // bads：有東西卻讀不進的格（v0.9.35）
     let live = null, liveBad = null; { const st = Game.slotState(0); live = (st && st.s) || null; liveBad = st && st.bad ? st : null; }   // v0.9.41「繼續遊戲」
-    let game = null, diff = DIFF[q.get('diff')] ? q.get('diff') : 'normal', slot = 1, armed = null;
+    let game = null, diff = DIFF[q.get('diff')] ? q.get('diff') : 'normal', slot = 1, armed = null, chosen = false;   // chosen：這一回在「存檔」裡點過格（v0.9.68：沒點過，落筆寫第一個空格）
     {   // 預設選哪一格：網址 ?slot=、上次玩的那格、最近存的那格、第一格
       const qs = parseInt(q.get('slot'), 10); let last = 0, newest = 0; try { last = parseInt(localStorage.getItem(SLOT_KEY), 10); } catch (e) { /* ignore */ }
       for (let n = 1; n <= SAVE_SLOTS; n++) if (saves[n] && (!newest || (saves[n].savedAt || 0) > (saves[newest].savedAt || 0))) newest = n;
@@ -6856,16 +6856,16 @@
     const start = (seed, useSave, fromLive) => {   // fromLive：從「繼續遊戲」接著玩（v0.9.41）
       if (game) return;
       const src = fromLive ? live : useSave ? saves[slot] : null, where = fromLive ? '「繼續遊戲」' : '第' + SLOT_NAMES[slot] + '格';
-      if (src && stray(src, fromLive ? (src.home | 0) : slot)) { $('new-hint').textContent = where + '是測試的局，這一服不能接著玩；可以匯出或刪掉。'; return; }
-      if (src && Game.demoBeyond(src)) { $('new-hint').textContent = where + Game.demoBeyond(src) + '，試玩不能接著玩；可以匯出，帶到完整版。'; return; }   // v0.9.38
+      if (src && stray(src, fromLive ? (src.home | 0) : slot)) { say(where + '是測試的局，這一服不能接著玩；可以匯出或刪掉。'); return; }
+      if (src && Game.demoBeyond(src)) { say(where + Game.demoBeyond(src) + '，試玩不能接著玩；可以匯出，帶到完整版。'); return; }   // v0.9.38
       SFX.init();
       try { game = new Game(seed, src, diff, fromLive ? 0 : slot); }
-      catch (err) { console.error('load', err); game = null; $('new-hint').textContent = where + '讀進來出錯了（' + String((err && err.message) || err).slice(0, 80) + '）。可以按' + (fromLive ? '它' : '那一格') + '的「匯出」把存檔傳給開發的人。'; return; }   // v0.9.35：原本按「繼續」沒反應也沒訊息
+      catch (err) { console.error('load', err); game = null; say(where + '讀進來出錯了（' + String((err && err.message) || err).slice(0, 80) + '）。可以按' + (fromLive ? '它' : '那一格') + '的「匯出」把存檔傳給開發的人。'); return; }   // v0.9.35：原本按「繼續」沒反應也沒訊息
       if (!src) { game.mark = { n: slot, t: game.played }; game.save(slot); }   // v0.9.41：落筆開的新局，先在選的那一格留一份開頭當存檔點
       game.save();   // 「繼續遊戲」從此是這一局
       try { localStorage.setItem(SLOT_KEY, String(game.home)); } catch (e) { /* ignore */ }
       window.XIEYI = { game, Game, Xfer, Help, Say, get DAY() { return DAY; }, DIFF };
-      $('start').classList.add('hidden');
+      $('start').classList.add('hidden'); $('savepanel').classList.add('hidden');
       game.paused = false; if (game.player.dead) game.showDead();
       if (!useSave) {   // 開場的兩句只在新開的局說（v0.9.9 自查：從前讀檔接著玩也說，第十五日還在講第幾夜起有魄）
         game.toast('墨畫蒼生', '取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看生存之道。' + (game.demo() ? '試玩只有本島，到第' + CAL.cn(game.demoNights()) + '夜過完。' : ''), 7000);
@@ -6877,7 +6877,14 @@
     // 八格存檔（v0.8）：每格寫島號、難度、第幾日、膽氣第幾重、死過幾次、存檔時刻。點格子選它；「繼續」讀那格；「落筆」寫進選著的格，格裡有存檔要再按一次才覆蓋；「刪」也要按兩次
     const disarm = () => { if (!armed) return; armed.el.textContent = armed.text; armed.el.classList.remove('arm'); clearTimeout(armed.t); armed = null; };
     const arm = (el, text) => { disarm(); armed = { el, text: el.textContent, t: setTimeout(disarm, 3000) }; el.textContent = text; el.classList.add('arm'); };
-    const pick = (n) => { slot = n; disarm(); document.querySelectorAll('.save-card').forEach(c => c.classList.toggle('on', +c.dataset.slot === n)); $('new-hint').textContent = bads[n] ? '第' + SLOT_NAMES[n] + '格的' + Game.badText(bads[n]) + '。可以匯出原文；落筆會覆蓋它，要按兩次。' : stray(saves[n], n) ? '第' + SLOT_NAMES[n] + '格是測試的局，這一服不能接著玩；落筆會覆蓋它。' : Game.demoBeyond(saves[n]) ? '第' + SLOT_NAMES[n] + '格' + Game.demoBeyond(saves[n]) + '，試玩不能接著玩；可以匯出，帶到完整版。落筆會覆蓋它。' : saves[n] ? '第' + SLOT_NAMES[n] + '格有存檔，落筆會覆蓋它。' : '落筆寫在第' + SLOT_NAMES[n] + '格。'; };
+    // 選著的那一格要說的話（在「存檔」裡點過格時，落筆旁邊也照這個寫）
+    const slotMsg = (n) => bads[n] ? '第' + SLOT_NAMES[n] + '格的' + Game.badText(bads[n]) + '。可以匯出原文；落筆會覆蓋它，要按兩次。' : stray(saves[n], n) ? '第' + SLOT_NAMES[n] + '格是測試的局，這一服不能接著玩；落筆會覆蓋它。' : Game.demoBeyond(saves[n]) ? '第' + SLOT_NAMES[n] + '格' + Game.demoBeyond(saves[n]) + '，試玩不能接著玩；可以匯出，帶到完整版。落筆會覆蓋它。' : saves[n] ? '第' + SLOT_NAMES[n] + '格有存檔，落筆會覆蓋它。' : '落筆寫在第' + SLOT_NAMES[n] + '格。';
+    // v0.9.68：八格收進「存檔」，看不到格子——沒在裡面點過格，落筆寫第一個空格（測試格不算）；都滿了才照選著的那格（上回玩的），照舊按兩次才覆蓋
+    const freeSlot = () => { for (let n = 1; n <= SAVE_SLOTS; n++) if (!saves[n] && !bads[n] && TEST_SLOTS.indexOf(n) < 0) return n; return 0; };
+    const target = () => chosen ? slot : (freeSlot() || slot);
+    const newHint = () => { const t = target(); $('new-hint').textContent = chosen ? slotMsg(t) : saves[t] || bads[t] ? '沒有空格了：落筆會覆蓋第' + SLOT_NAMES[t] + '格，要按兩次；要換一格，打開「存檔」挑。' : '落筆寫在第' + SLOT_NAMES[t] + '格。'; };
+    const say = (t) => { $('new-hint').textContent = t; $('saves-hint').textContent = t; };   // 落筆旁邊與「存檔」裡都寫
+    const pick = (n, user) => { slot = n; if (user) chosen = true; disarm(); document.querySelectorAll('.save-card').forEach(c => c.classList.toggle('on', +c.dataset.slot === n)); $('saves-hint').textContent = slotMsg(n); newHint(); };   // user：玩家自己點的（點了就照它落筆）
     // 測試的局落在不是測試格的格子裡（v0.9.20 上線：正式服拿掉了測試格，第八格舊的測試存檔還在）——讀進來會變成正式的局，囊裡無數個、膽氣九十九重都帶過去，所以不給接著玩，只能匯出或刪
     const stray = (s, n) => !!(s && s.test && TEST_SLOTS.indexOf(n) < 0);
     // v0.9.41「繼續遊戲」：live 有沒有比任何一格的這一局多走了 LIVE_GRACE 息以上（有，讀別格、落筆前要按兩次）
@@ -6894,7 +6901,7 @@
         if (n === 0) { if (sig(s) !== sig(live) || !!b !== !!liveBad) changed = true; live = s; liveBad = b; }
         else { if (sig(s) !== sig(saves[n]) || !!b !== !!bads[n]) changed = true; saves[n] = s; bads[n] = b; }
       }
-      if (changed) { renderLive(); renderSaves(); $('new-hint').textContent = '存檔剛被別的分頁動過，重讀了一遍；看清楚再按一次。'; }
+      if (changed) { renderLive(); renderSaves(); say('存檔剛被別的分頁動過，重讀了一遍；看清楚再按一次。'); }
       return changed;
     };
     const renderLive = () => {
@@ -6909,7 +6916,7 @@
       } else if (liveBad) {
         box.className = 'live-card bad'; box.innerHTML = '<div class="live-head"><b>繼續遊戲</b><span class="testmark">讀不出來</span></div><div class="live-body dim small">' + esc(Game.badText(liveBad)) + '。可以匯出原文；讀一格或落筆開新局，就從那一局重新開始自動存。</div><div class="save-btns"><button class="live-out ghost">匯出原文</button></div>';
         box.querySelector('.live-out').addEventListener('click', () => { disarm(); Xfer.openRaw(0, liveBad); });
-      } else { box.className = 'live-card empty'; box.innerHTML = '<div class="live-head"><b>繼續遊戲</b></div><div class="live-body dim small">還沒有。開局以後每十息自動存在這裡，下回點這裡接著玩。<br>下面八格是存檔點：遊戲裡按 Esc，在「存到」點一格才寫進去。</div>'; }
+      } else { box.className = 'live-card empty'; box.innerHTML = '<div class="live-head"><b>繼續遊戲</b></div><div class="live-body dim small">還沒有。開局以後每十息自動存在這裡，下回點這裡接著玩。<br>存檔點收在右邊的「存檔」：遊戲裡按 Esc，在「存到」點一格才寫進去。</div>'; }
     };
     const renderSaves = () => {
       const box = $('saves'); box.innerHTML = '';
@@ -6920,27 +6927,38 @@
           const m = Game.summary(s);
           card.innerHTML = '<div class="save-no">' + SLOT_NAMES[n] + '</div><div class="save-body">' + (tst ? '<span class="testmark">測試</span>' : '') + (lost && !over ? '<span class="testmark" title="這一服沒有測試格了：測試的局不能在正式格裡接著玩，可以匯出或刪掉">測試 · 不能接著玩</span>' : '') + (over ? '<span class="testmark" title="' + over + '：試玩不能接著玩，可以匯出，帶到完整版">超出試玩 · 可匯出</span>' : '') + (s.backup ? '<span class="bakmark" title="改版前的原樣，從第' + (SLOT_NAMES[s.backup.from] || '？') + '格抄來的">備份 · 原第' + (SLOT_NAMES[s.backup.from] || '？') + '格</span>' : '') + '<b>島 #' + esc(m.seed) + '</b> · ' + m.diff + '<br>' + esc(m.dayText) + ' · 膽氣第 ' + esc(m.level) + ' 重' + (m.redeemed ? ' · 已還願' : m.key2 ? ' · 得' + KEY2.name : '') + '<br><span class="dim small">' + (m.deaths ? '死過 ' + esc(m.deaths) + ' 次 · ' : '') + (m.whenText ? '存於 ' + esc(m.whenText) : '') + '</span>' + (live && sameGame(s, live) ? '<br><span class="livemark">這一局正在「繼續遊戲」</span>' : '') + '</div><div class="save-btns"><button class="save-go">讀這格</button><button class="save-out ghost">匯出</button><button class="save-del ghost">刪</button></div>';
           if (lost) { const b = card.querySelector('.save-go'); b.disabled = true; b.title = over ? over + '：試玩不能接著玩' : '測試的局不能在正式格裡接著玩'; }
-          card.querySelector('.save-go').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget, again = armed && armed.el === b; if (refresh()) return; if (lost) { pick(n); return; } if (liveUnsaved() && !again) { pick(n); arm(b, '再按一次照樣讀'); $('new-hint').textContent = liveWarn('讀第' + SLOT_NAMES[n] + '格'); return; } disarm(); pick(n); start(s.seed, true); });   // v0.9.41：「繼續遊戲」裡有沒存進格子的進度，讀別格要按兩次
-          card.querySelector('.save-out').addEventListener('click', (ev) => { ev.stopPropagation(); disarm(); pick(n); Xfer.openExport(n); });   // v0.9.3
-          card.querySelector('.save-del').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; if (armed && armed.el === b) { disarm(); if (refresh()) return; Game.clearSave(n); saves[n] = null; renderLive(); renderSaves(); pick(n); } else arm(b, '真的刪？'); });
+          card.querySelector('.save-go').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget, again = armed && armed.el === b; if (refresh()) return; if (lost) { pick(n, true); return; } if (liveUnsaved() && !again) { pick(n, true); arm(b, '再按一次照樣讀'); say(liveWarn('讀第' + SLOT_NAMES[n] + '格')); return; } disarm(); pick(n, true); start(s.seed, true); });   // v0.9.41：「繼續遊戲」裡有沒存進格子的進度，讀別格要按兩次
+          card.querySelector('.save-out').addEventListener('click', (ev) => { ev.stopPropagation(); disarm(); pick(n, true); Xfer.openExport(n); });   // v0.9.3
+          card.querySelector('.save-del').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; if (armed && armed.el === b) { disarm(); if (refresh()) return; Game.clearSave(n); saves[n] = null; renderLive(); renderSaves(); pick(n, true); } else { pick(n, true); arm(b, '真的刪？'); } });
         } else if (bads[n]) {   // 有東西卻讀不進（v0.9.35）：不當空格，原文匯得出來，刪要按兩次
           card.className = 'save-card bad'; card.innerHTML = '<div class="save-no">' + SLOT_NAMES[n] + '</div><div class="save-body"><span class="testmark">讀不出來</span><b>' + (bads[n].bad === 'newer' ? '新版的存檔' : bads[n].bad === 'old' ? '舊格式的存檔' : '壞掉的存檔') + '</b><br><span class="dim small">' + esc(Game.badText(bads[n])) + '。</span></div><div class="save-btns"><button class="save-out ghost">匯出原文</button><button class="save-del ghost">刪</button></div>';
-          card.querySelector('.save-out').addEventListener('click', (ev) => { ev.stopPropagation(); disarm(); pick(n); Xfer.openRaw(n, bads[n]); });
-          card.querySelector('.save-del').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; if (armed && armed.el === b) { disarm(); if (refresh()) return; Game.clearSave(n); bads[n] = null; renderLive(); renderSaves(); pick(n); } else arm(b, '真的刪？'); });
+          card.querySelector('.save-out').addEventListener('click', (ev) => { ev.stopPropagation(); disarm(); pick(n, true); Xfer.openRaw(n, bads[n]); });
+          card.querySelector('.save-del').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; if (armed && armed.el === b) { disarm(); if (refresh()) return; Game.clearSave(n); bads[n] = null; renderLive(); renderSaves(); pick(n, true); } else { pick(n, true); arm(b, '真的刪？'); } });
         } else card.innerHTML = '<div class="save-no">' + SLOT_NAMES[n] + '</div><div class="save-body">' + (tst ? '<span class="testmark">測試</span><b>測試格</b><br>不會死、膽氣無窮，採到的東西無數個。' : '<b>空格</b><br>選這一格，落筆開新島。') + '</div>';
-        card.addEventListener('click', () => pick(n));
+        card.addEventListener('click', () => pick(n, true));
         box.appendChild(card);
       }
+      { const k = saves.filter(Boolean).length, nb = bads.filter(Boolean).length, b = $('btn-saves');   // 「存檔」鈕上寫存了幾格；有讀不出來的格點一個紅點
+        const CN = ['', '一', '兩', '三', '四', '五', '六', '七', '八'];
+        $('saves-count').textContent = k >= SAVE_SLOTS ? '八格都滿' : k ? '存了' + CN[k] + '格' : '八格都空著';
+        b.classList.toggle('alert', nb > 0); b.title = '八格存檔點：讀一格、挑一格落筆、匯出、匯入、刪' + (nb ? '。有' + CN[nb] + '格讀不出來' : ''); }
       pick(slot);
     };
     if (SERVER.demo) { const el = $('demo-note'); if (el) { el.textContent = '試玩：只有本島，玩到第' + CAL.cn((SERVER.demo.nights | 0) || 13) + '夜過完。存檔可以匯出，帶到完整版接著玩。'; el.classList.remove('hidden'); } }   // v0.9.38
     renderLive(); renderSaves();
-    { const t = [Game.backupText(bk), window.XIEYI_DISK_FAIL ? '存檔資料夾這回沒讀到或沒寫全（可能被防毒、雲端同步鎖住），這一回的存檔先記在本機；下次開遊戲會再對一次，兩邊不同的留存檔時刻較新的那份。' : ''].filter(Boolean).join(' '), el = $('backup-note'); if (t && el) { el.querySelector('span').textContent = t; el.classList.remove('hidden'); el.querySelector('button').addEventListener('click', () => el.classList.add('hidden')); } }   // v0.9.20   // v0.9.62：桌面版存檔資料夾讀不到也說一聲
+    { const t = [Game.backupText(bk) && Game.backupText(bk) + '（八格都收在右邊的「存檔」裡。）', window.XIEYI_DISK_FAIL ? '存檔資料夾這回沒讀到或沒寫全（可能被防毒、雲端同步鎖住），這一回的存檔先記在本機；下次開遊戲會再對一次，兩邊不同的留存檔時刻較新的那份。' : ''].filter(Boolean).join(' '), el = $('backup-note'); if (t && el) { el.querySelector('span').textContent = t; el.classList.remove('hidden'); el.querySelector('button').addEventListener('click', () => el.classList.add('hidden')); } }   // v0.9.20   // v0.9.62：桌面版存檔資料夾讀不到也說一聲
     const seedInput = $('seed');
     seedInput.value = q.get('seed') || String(Math.floor(Math.random() * 1e6));
-    const newGame = () => { Game.clearSave(slot); saves[slot] = null; bads[slot] = null; let s = parseInt(seedInput.value, 10); if (isNaN(s)) s = Array.from(seedInput.value).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); start(s, false); };
-    $('btn-new').addEventListener('click', () => { if (game) return; if (refresh()) return; const b = $('btn-new'), has = !!(saves[slot] || bads[slot]), un = liveUnsaved(); if ((has || un) && !(armed && armed.el === b)) { arm(b, has && un ? '覆蓋第' + SLOT_NAMES[slot] + '格與繼續遊戲？' : has ? '覆蓋第' + SLOT_NAMES[slot] + '格？' : '蓋掉繼續遊戲？'); if (un) $('new-hint').textContent = liveWarn('落筆開新島'); return; } disarm(); newGame(); });   // v0.9.41：「繼續遊戲」有沒存進格子的進度，也要按兩次
-    window.addEventListener('keydown', (ev) => { if (game || ev.code !== 'Enter' || Xfer.isOpen()) return; ev.preventDefault(); if (refresh()) return; if (live && !liveLost()) start(live.seed, true, true); else if (saves[slot]) start(saves[slot].seed, true); else if (bads[slot]) pick(slot); else if (!live) $('btn-new').click(); });   // v0.9.62：「繼續遊戲」超出試玩或是測試的局時，回車改讀選著的那一格（原本什麼都不做）；選著的是空格就不動，免得一按就蓋掉它   // v0.9.41：回車先接著「繼續遊戲」；沒有才照舊（選著的格有存檔就讀，空的就落筆；讀不出來的格不動它）   // 回車：選著的格有存檔就繼續，空的就落筆；讀不出來的格不動它（v0.9.35，原本當空格直接落筆）
+    const newGame = (t) => { slot = t; Game.clearSave(t); saves[t] = null; bads[t] = null; let s = parseInt(seedInput.value, 10); if (isNaN(s)) s = Array.from(seedInput.value).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); start(s, false); };
+    $('btn-new').addEventListener('click', () => { if (game) return; if (refresh()) return; const b = $('btn-new'), t = target(), has = !!(saves[t] || bads[t]), un = liveUnsaved(); if ((has || un) && !(armed && armed.el === b)) { arm(b, has && un ? '覆蓋第' + SLOT_NAMES[t] + '格與繼續遊戲？' : has ? '覆蓋第' + SLOT_NAMES[t] + '格？' : '蓋掉繼續遊戲？'); if (un) say(liveWarn('落筆開新島')); return; } disarm(); newGame(t); });   // v0.9.68：寫在 target()（沒在「存檔」裡點過格就是第一個空格）   // v0.9.41：「繼續遊戲」有沒存進格子的進度，也要按兩次
+    window.addEventListener('keydown', (ev) => { if (game || ev.code !== 'Enter' || Xfer.isOpen()) return; ev.preventDefault(); if (savesOpen()) { const go = document.querySelector('.save-card[data-slot="' + slot + '"] .save-go'); if (go && !go.disabled) go.click(); else pick(slot, true); return; }   /* v0.9.68：「存檔」開著時回車讀選著的那一格 */ if (refresh()) return; if (live && !liveLost()) start(live.seed, true, true); else if (saves[slot]) start(saves[slot].seed, true); else if (bads[slot]) pick(slot); else if (!live) $('btn-new').click(); });   // v0.9.62：「繼續遊戲」超出試玩或是測試的局時，回車改讀選著的那一格（原本什麼都不做）；選著的是空格就不動，免得一按就蓋掉它   // v0.9.41：回車先接著「繼續遊戲」；沒有才照舊（選著的格有存檔就讀，空的就落筆；讀不出來的格不動它）   // 回車：選著的格有存檔就繼續，空的就落筆；讀不出來的格不動它（v0.9.35，原本當空格直接落筆）
+    // v0.9.68「存檔」：點開才看得到八格；Esc、點外面、「合上」收起來（匯出匯入的視窗開著時 Esc 先關它）
+    const savesBox = $('savepanel'), savesOpen = () => !savesBox.classList.contains('hidden');
+    const openSaves = () => { if (game) return; disarm(); refresh(); savesBox.classList.remove('hidden'); const t = target(); $('saves-hint').textContent = chosen || t === slot ? slotMsg(slot) : (saves[slot] ? '上回玩的是第' + SLOT_NAMES[slot] + '格。' : '') + '落筆寫在第' + SLOT_NAMES[t] + '格（第一個空格）；點一格就改寫在那一格。'; };   // 沒點過格：說清楚落筆寫哪一格（不一定是框起來的那格）
+    const closeSaves = () => { disarm(); savesBox.classList.add('hidden'); };
+    $('btn-saves').addEventListener('click', openSaves); $('saves-close').addEventListener('click', closeSaves);
+    savesBox.addEventListener('click', (e) => { if (e.target === savesBox) closeSaves(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && savesOpen() && !Xfer.isOpen()) { closeSaves(); e.stopPropagation(); } }, true);
     $('btn-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
     $('btn-say').addEventListener('click', () => { if (game) return; Say.open('btn-say'); });   // 吐槽（v0.9.19）
     if (window.ACH) {   // 成就（v0.9.54）：起始頁也翻得到；開遊戲時把本機記著的報給 Steam（桌面版）
@@ -6950,7 +6968,7 @@
       $('ach-close').addEventListener('click', shut); box.addEventListener('click', (e) => { if (e.target === box) shut(); });
       document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.classList.contains('hidden')) { shut(); e.stopPropagation(); } }, true);
     }
-    $('btn-import').addEventListener('click', () => { if (game) return; disarm(); if (refresh()) return; const n = slot; Xfer.openImport(n, !!saves[n] || !!bads[n], (s) => { saves[n] = s; bads[n] = null; renderSaves(); pick(n); renderLive(); $('new-hint').textContent = '讀進第' + SLOT_NAMES[n] + '格了，按那一格的「讀這格」接著玩。'; }); });   // v0.9.3
+    $('btn-import').addEventListener('click', () => { if (game) return; disarm(); if (refresh()) return; const n = slot; Xfer.openImport(n, !!saves[n] || !!bads[n], (s) => { saves[n] = s; bads[n] = null; renderSaves(); pick(n); renderLive(); say('讀進第' + SLOT_NAMES[n] + '格了，按那一格的「讀這格」接著玩。'); }); });   // v0.9.3
     $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
     let rs = NaN; try { rs = parseInt(localStorage.getItem(RESUME_KEY), 10); localStorage.removeItem(RESUME_KEY); } catch (e) { /* ignore */ }
     if (rs === 0 && live) {   // v0.9.41：遊戲裡換了難度，從「繼續遊戲」接著玩

@@ -492,7 +492,8 @@ body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #b
 #demoend-text p { margin: 0 0 10px; text-indent: 2em; }
 #demoend-text p:last-child { text-indent: 0; text-align: center; margin-top: 18px; color: var(--red); }
 /* v0.9.43 矮螢幕起始頁收緊：原本八格都有存檔時 1080p 也要捲一點，720p、768、Steam Deck 的 800 連空格都要捲，落筆鈕在下面看不到。
-   兩段：1100 以下稍收（1080p），900 以下收緊（720p、768、800）。冒煙測試在 1280×720 八格都有存檔時量過不捲動 */
+   兩段：1100 以下稍收（1080p），900 以下收緊（720p、768、800）。冒煙測試在 1280×720 八格都有存檔時量過不捲動。
+   v0.9.68 八格收進「存檔」，起始頁矮了一大截：收緊那一段改到 640 以下才用，720p、768、800 跟 1080p 一個樣子 */
 @media (max-height: 1100px) {
   .panel.title { padding: 22px 34px; }
   .panel.title .title-logo svg { height: 132px; }
@@ -500,7 +501,7 @@ body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #b
   .panel.title .lore { line-height: 1.6; }
   .panel.title .save-card .save-body { min-height: 3.6em; }
 }
-@media (max-height: 900px) {
+@media (max-height: 640px) {
   .panel.title { padding: 16px 30px; }
   .panel.title .title-logo svg { height: 100px; }
   .panel.title .sub { font-size: 16px; margin: 2px 0 2px; }
@@ -622,10 +623,10 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #start .panel button.brush { border: 0; border-radius: 0; padding: 11px 44px 13px 38px; font: 26px/1.1 var(--font); letter-spacing: .32em; color: var(--paper); background: var(--ink); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath d='M9,33 C7,19 17,11 33,10 C70,8 112,13 150,9 C178,6 203,6 221,11 C230,13 233,18 228,21 L237,23 C225,27 214,28 205,29 L233,33 C221,37 208,38 196,38 L228,44 C212,49 186,51 160,51 C120,53 72,56 38,55 C19,55 10,46 9,33 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath d='M9,33 C7,19 17,11 33,10 C70,8 112,13 150,9 C178,6 203,6 221,11 C230,13 233,18 228,21 L237,23 C225,27 214,28 205,29 L233,33 C221,37 208,38 196,38 L228,44 C212,49 186,51 160,51 C120,53 72,56 38,55 C19,55 10,46 9,33 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; transition: transform .1s, background .15s; }
 #start .panel button.brush:hover { background: var(--red-2); transform: translateY(-2px); }
 #start .panel button.brush.arm { background: var(--red); letter-spacing: .05em; font-size: 20px; }
-#start .panel button.leaf { position: relative; isolation: isolate; padding: 9px 26px 9px 18px; font: 19px var(--font); color: var(--ink); background: var(--ink); border: 0; border-radius: 0; clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 0 100%); }
-#start .panel button.leaf::before { content: ''; position: absolute; inset: 2px; z-index: -1; background: repeating-linear-gradient(to bottom, transparent 0 9px, rgba(28,26,23,.06) 9px 10px), #fbf4e3; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
-#start .panel button.leaf::after { content: ''; position: absolute; top: 0; right: 0; width: 15px; height: 15px; background: linear-gradient(to bottom left, transparent calc(50% - 1px), var(--ink) calc(50% - 1px) calc(50% + 1px), #e2d3ae calc(50% + 1px)); }
-#start .panel button.leaf:hover { background: var(--red-2); color: var(--red-2); transform: translateY(-2px); }
+:is(#start, #savepanel) .panel button.leaf { position: relative; isolation: isolate; padding: 9px 26px 9px 18px; font: 19px var(--font); color: var(--ink); background: var(--ink); border: 0; border-radius: 0; clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 0 100%); }
+:is(#start, #savepanel) .panel button.leaf::before { content: ''; position: absolute; inset: 2px; z-index: -1; background: repeating-linear-gradient(to bottom, transparent 0 9px, rgba(28,26,23,.06) 9px 10px), #fbf4e3; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+:is(#start, #savepanel) .panel button.leaf::after { content: ''; position: absolute; top: 0; right: 0; width: 15px; height: 15px; background: linear-gradient(to bottom left, transparent calc(50% - 1px), var(--ink) calc(50% - 1px) calc(50% + 1px), #e2d3ae calc(50% + 1px)); }
+:is(#start, #savepanel) .panel button.leaf:hover { background: var(--red-2); color: var(--red-2); transform: translateY(-2px); }
 #start .panel button.seal { width: 54px; height: 54px; padding: 0; border: 0; border-radius: 7px 4px 8px 3px; font: 20px/1 var(--font); color: #f7efe0; background: radial-gradient(circle at 24% 78%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red); box-shadow: inset 0 0 0 3px var(--red), inset 0 0 0 5px rgba(247,239,224,.8); transform: rotate(-4deg); }
 #start .panel button.seal span { writing-mode: vertical-rl; letter-spacing: .04em; }
 #start .panel button.seal:hover { background: radial-gradient(circle at 24% 78%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red-2); box-shadow: inset 0 0 0 3px var(--red-2), inset 0 0 0 5px rgba(247,239,224,.8); transform: rotate(0) translateY(-2px); }
@@ -654,7 +655,7 @@ li.ach.veil .ach-text > span { font-style: italic; }
   #start .panel button.book { width: 58px; height: 80px; }
   #start .panel button.book .slip { font-size: 14px; left: 8px; top: 6px; }
 }
-@media (max-height: 900px) {
+@media (max-height: 640px) {
   #start .intro { margin-top: 2px; gap: 16px; }
   #start .intro .lore { font-size: 13.5px; line-height: 1.5; }
   #start .panel button.book { width: 40px; height: 54px; }
@@ -669,7 +670,7 @@ li.ach.veil .ach-text > span { font-style: italic; }
   #start .diffrow .diff-hint { font-size: 12px; margin-bottom: 5px; }
   #start .actrow { margin-top: 5px; gap: 6px 12px; }
   #start .panel button.brush { font-size: 20px; padding: 6px 32px 8px 28px; }
-  #start .panel button.leaf { font-size: 15.5px; padding: 4px 20px 4px 13px; }
+  :is(#start, #savepanel) .panel button.leaf { font-size: 15.5px; padding: 4px 20px 4px 13px; }
   #start .panel button.seal { width: 38px; height: 38px; font-size: 14px; }
   #start .panel button.bubble { font-size: 15px; padding: 2px 13px 3px; }
   #start .footrow { margin-top: 3px; padding-top: 3px; }
@@ -689,15 +690,44 @@ li.ach.veil .ach-text > span { font-style: italic; }
 /* 試玩那一行併進故事那一欄（v0.9.67）：不另佔一個框 */
 #start .introtxt { flex: 1 1 auto; min-width: 0; }
 #start .introtxt .demo-note { max-width: none; margin: 4px 0 0; padding: 0 0 0 10px; text-align: left; border: 0; border-left: 3px solid var(--red); border-radius: 0; font-size: 13px; line-height: 1.5; }
-@media (max-height: 900px) {
+@media (max-height: 640px) {
   #start .panel button.bubble { padding: 1px 12px 2px; }
   #start .panel button.bubble b { font-size: 15px; }
   #start .introtxt .demo-note { margin-top: 2px; font-size: 12px; }
 }
-@media (max-height: 780px) {   /* 720p 存檔八格放滿、又是試玩時差兩三點：故事那一欄收緊一點（字標照舊 100 點） */
+@media (max-height: 600px) {   /* v0.9.43–v0.9.67 是 780：720p 存檔八格放滿、又是試玩時差兩三點；v0.9.68 八格收進「存檔」，只留給更矮的視窗 */
   #start .intro .lore { line-height: 1.42; }
   #start .introtxt .demo-note { margin-top: 1px; line-height: 1.35; }
   #start .actrow { margin-top: 4px; }
 }
 @media (max-width: 760px) {
 }
+/* ---------- v0.9.68 八格存檔收進「存檔」（使用者定）：左邊「繼續遊戲」、右邊一疊紙的「存檔」，點開才看得到八格 ---------- */
+#start .saverow { display: flex; align-items: stretch; gap: 18px; margin: 14px 0 0; }
+#start .saverow .live-card { flex: 1 1 auto; min-width: 0; margin: 0; }
+/* 一疊紙：最上面一張寫「存檔」，後面露出兩張的邊；滑上去紙散開一點 */
+#start .panel button.stack { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 118px; margin: 9px 10px 0 0; padding: 6px 18px; color: var(--ink); background: #fbf4e3; border: 2px solid var(--ink); border-radius: 2px; box-shadow: 5px -5px 0 -2px #f3e9d2, 5px -5px 0 0 var(--ink), 10px -10px 0 -2px #ebdfc4, 10px -10px 0 0 var(--ink); transform: none; transition: transform .12s, box-shadow .12s; }
+#start .panel button.stack b { font: 22px/1.1 var(--font); font-weight: normal; letter-spacing: .25em; margin-right: -.25em; }
+#start .panel button.stack small { font: 12px/1.2 var(--ui); color: var(--dim); white-space: nowrap; }
+#start .panel button.stack:hover { background: #fbf4e3; color: var(--red-2); transform: translate(-2px, 2px); box-shadow: 7px -7px 0 -2px #f3e9d2, 7px -7px 0 0 var(--red-2), 14px -14px 0 -2px #ebdfc4, 14px -14px 0 0 var(--red-2); border-color: var(--red-2); }
+#start .panel button.stack.alert small { color: var(--red); }
+#start .panel button.stack.alert::after { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
+/* 存檔的浮窗：八格四個一排，底下匯入、說明、合上 */
+#savepanel { z-index: 11; }
+#savepanel .panel { max-width: 920px; padding: 22px 30px 20px; }
+#savepanel .savehead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+#savepanel .savehead h2 { margin: 0; font: 26px var(--font); letter-spacing: .2em; color: var(--ink); }
+#savepanel .saves { margin: 12px 0 10px; }
+#savepanel .savefoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0 0; }
+#savepanel .saves-hint { flex: 1 1 12em; min-width: 0; line-height: 1.45; }
+@media (max-height: 640px) {
+  #start .saverow { margin-top: 8px; }
+  #start .panel button.stack { min-width: 100px; padding: 3px 14px; }
+  #start .panel button.stack b { font-size: 18px; }
+  #savepanel .panel { padding: 16px 24px 14px; }
+}
+@media (max-width: 560px) {   /* 手機：「存檔」挪到「繼續遊戲」底下，橫著一長條 */
+  #start .saverow { flex-direction: column; gap: 14px; }
+  #start .panel button.stack { flex-direction: row; gap: 12px; margin: 10px 10px 0 0; padding: 6px 14px; }
+}
+#start .diffrow .diff-hint { text-wrap: balance; }   /* v0.9.68：頁籤跟 1080p 一樣大以後，暗示在 720p 也折兩行，兩行齊一點、不剩「好事。」一個尾巴 */
