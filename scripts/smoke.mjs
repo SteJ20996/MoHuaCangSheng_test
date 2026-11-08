@@ -5182,12 +5182,16 @@ const result = await page.evaluate(async () => {
 const checks2 = [];
 const ok2 = (name, cond, info) => checks2.push((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
 const started = () => page.waitForFunction(() => window.XIEYI && !window.XIEYI.game.paused, null, { timeout: 15000 });
+// v0.9.68：八格收進起始頁的「存檔」——點格子、匯入前先打開它；點落筆、繼續遊戲前先合上（合上、打開都會把按過一次的鈕收回去，照玩家真的會怎麼按）
+const drawer = (pg, open) => pg.evaluate((o) => { const e = document.getElementById('savepanel'); if (e && o === e.classList.contains('hidden')) document.getElementById(o ? 'btn-saves' : 'saves-close').click(); }, open);
+const tap = async (sel, pg = page) => { if (/save-card|#btn-import/.test(sel)) await drawer(pg, true); else if (/#btn-new|#live/.test(sel)) await drawer(pg, false); return pg.click(sel); };
 try {
   const base = url.replace(/\?.*$/, '');
   await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); const s = JSON.parse(localStorage.getItem('xieyi.save.v5')), s3 = JSON.parse(JSON.stringify(s)); s3.seed = 99; s3.savedAt = s.savedAt - 60000; s3.diff = 'hard'; s3.brief.level = 5; localStorage.setItem('xieyi.save.v5.3', JSON.stringify(s3)); localStorage.removeItem('xieyi.save.v5.2'); localStorage.removeItem('xieyi.slot'); });
   await page.goto(base, { waitUntil: 'load' });
   const cards = await page.$$eval('.save-card', (cs) => cs.map(c => ({ slot: c.dataset.slot, on: c.classList.contains('on'), empty: c.classList.contains('empty'), text: c.textContent })));
-  ok2('v0.8: start page shows eight save cards, four to a row', cards.length === 8 && cards.map(c => c.slot).join('') === '12345678' && await page.$eval('#saves', e => getComputedStyle(e).gridTemplateColumns.split(' ').length) === 4);
+  await drawer(page, true); const cols = await page.$eval('#saves', e => getComputedStyle(e).gridTemplateColumns.split(' ').length); await drawer(page, false);   // v0.9.68：八格在「存檔」裡，打開才量得到
+  ok2('v0.8: start page shows eight save cards, four to a row', cards.length === 8 && cards.map(c => c.slot).join('') === '12345678' && cols === 4);
   { const tm = await page.evaluate(() => { const m = document.getElementById('title-logo'); if (!m) return null; const r = m.getBoundingClientRect(), h1 = document.querySelector('#start h1'), lore = document.querySelector('#start .lore').getBoundingClientRect(), panel = document.querySelector('#start .panel').getBoundingClientRect(), subs = document.querySelector('#start .title-subs').getBoundingClientRect(); return { paths: m.querySelectorAll('path').length, seal: !!m.querySelector('[fill="#b4392a"]'), reds: m.querySelectorAll('[fill="#b4392a"]').length, sail: !!m.querySelector('.shui path.shui-sail[fill="#b4392a"]'), h: Math.round(r.height), inH1: h1.contains(m), h1: h1.textContent, aboveLore: r.bottom <= lore.top + 1 && subs.bottom <= lore.top + 1, subsBelow: subs.top >= r.bottom - 1, inPanel: r.left >= panel.left && r.right <= panel.right && r.top >= panel.top, oldMark: !!document.getElementById('title-mark'), hidden: m.getAttribute('aria-hidden'), gapL: Math.round(r.left - panel.left), gapR: Math.round(panel.right - r.right), subL: Math.round(subs.left - panel.left), subR: Math.round(panel.right - subs.right), row: (() => { const cs = ['墨', '畫', '蒼', '生'].map(c => m.querySelector('path[data-char="' + c + '"]').getBoundingClientRect()), ink = [...m.querySelectorAll('path')].filter(e => /scale\(0\.046 /.test(e.getAttribute('transform') || '')).map(e => e.getBoundingClientRect()); const il = Math.min(...ink.map(b => b.left)), ir = Math.max(...ink.map(b => b.right)), it = Math.min(...ink.map(b => b.top)); return { order: cs.every((b, i) => !i || b.left > cs[i - 1].right - 1), level: Math.max(...cs.map(b => b.top)) - Math.min(...cs.map(b => b.top)) < 4, ink: ink.length, inkUnder: it > Math.max(...cs.map(b => b.bottom)), inkMid: Math.abs((il + ir) / 2 - (cs[0].left + cs[3].right) / 2) < 2 }; })(), subsAlign: getComputedStyle(document.querySelector('#start .title-subs')).textAlign }; });
     ok2('v0.9.44: the start page title is the full lockup (墨畫蒼生 written down, InkWild, the 寫意 seal) inside the h1, the two sub-lines beside it, nothing over the lore; the lone emblem is gone; v0.9.45: the mark is 水 (the wave with the red 孤帆, so two vermilion fills: sail and seal); v0.9.47: the logo and sub-lines sit centred in the panel (same space left and right), the sub-lines centred too; v0.9.48: the lockup is horizontal — 墨畫蒼生 in one row left to right, InkWild centred under it — and the sub-lines sit centred below the lockup', !!tm && tm.paths >= 16 && tm.seal && tm.reds === 2 && tm.sail && tm.h >= 100 && tm.inH1 && tm.h1 === '墨畫蒼生' && tm.aboveLore && tm.subsBelow && tm.inPanel && !tm.oldMark && tm.hidden === 'true' && Math.abs(tm.gapL - tm.gapR) <= 2 && Math.abs(tm.subL - tm.subR) <= 2 && tm.subsAlign === 'center' && tm.row.order && tm.row.level && tm.row.ink === 7 && tm.row.inkUnder && tm.row.inkMid, tm); }
   { // v0.9.46 起始頁一筆一筆寫出水；v0.9.50 照使用者手畫的筆順：① 蜃身 → ② 浪頂 → ③ 浪身（內捲）→ ④ 船底 → ⑤ 桅杆 → ⑥ 掛帆 → ⑦ 蜃頭收筆，每一筆只描自己那一塊、描完就收齊；收尾後拿掉遮罩，跟原圖逐點相同
@@ -5300,28 +5304,39 @@ try {
   ok2('an occupied card tells island, difficulty, day, courage and time (no night, no slept-nights — v0.6.10)', /島 #7/.test(cards[0].text) && /人間/.test(cards[0].text) && /第 \d+ 日/.test(cards[0].text) && !/夜/.test(cards[0].text) && /膽氣第 \d+ 重/.test(cards[0].text) && !/睡過/.test(cards[0].text) && /存於 \d\d\/\d\d/.test(cards[0].text), cards[0].text);
   ok2('slot 3 shows its own island, difficulty and courage', /島 #99/.test(cards[2].text) && /宗師/.test(cards[2].text) && /膽氣第 5 重/.test(cards[2].text), cards[2].text);
   ok2('slot 2 is empty and says so', cards[1].empty && /空格/.test(cards[1].text) && !/繼續/.test(cards[1].text));
-  await page.click('.save-card[data-slot="3"] .save-no');
+  { // v0.9.68：八格收進「存檔」（使用者定）——左邊繼續遊戲、右邊一疊紙的「存檔」，點開才看得到八格與匯入
+    const d0 = await page.evaluate(() => { const $ = (s) => document.querySelector(s), R = (e) => e.getBoundingClientRect(), sp = $('#savepanel'), lv = R($('#live')), bt = R($('#btn-saves')); return { hidden: sp.classList.contains('hidden'), inPanel: sp.contains($('#saves')) && sp.contains($('#btn-import')), stack: $('#btn-saves').classList.contains('stack'), right: bt.left >= lv.right - 1 && Math.abs((bt.top + bt.bottom) / 2 - (lv.top + lv.bottom) / 2) < 30, count: $('#saves-count').textContent, hint: $('#new-hint').textContent, cardsVis: $('.save-card').getClientRects().length }; });
+    ok2('v0.9.68: the eight slots sit behind a 存檔 button (a stack of paper) to the right of 繼續遊戲; the slots and 匯入存檔 are in its panel, closed at first; the button says how many slots are used', d0.hidden && d0.inPanel && d0.stack && d0.right && d0.count === '存了兩格' && d0.cardsVis === 0, d0);
+    ok2('v0.9.68: without picking a slot, 落筆 writes into the first empty one (slot 2), not over the last played', /落筆寫在第二格/.test(d0.hint), d0.hint);
+    await page.click('#btn-saves'); await page.waitForTimeout(60);
+    const d1 = await page.evaluate(() => ({ open: !document.getElementById('savepanel').classList.contains('hidden'), hint: document.getElementById('saves-hint').textContent, on: document.querySelector('.save-card.on').dataset.slot, vis: document.querySelector('.save-card').getClientRects().length }));
+    await page.keyboard.press('Escape'); await page.waitForTimeout(40);
+    const d2 = await page.evaluate(() => document.getElementById('savepanel').classList.contains('hidden'));
+    await page.click('#btn-saves'); await page.mouse.click(5, 5); await page.waitForTimeout(40);
+    const d3 = await page.evaluate(() => document.getElementById('savepanel').classList.contains('hidden'));
+    ok2('v0.9.68: 存檔 opens the panel (the last played slot framed, the note says 落筆 goes to slot 2, the first empty one); Esc and a click outside close it', d1.open && d1.vis > 0 && d1.on === '1' && /上回玩的是第一格/.test(d1.hint) && /第二格（第一個空格）/.test(d1.hint) && d2 && d3, { d1, d2, d3 }); }
+  await tap('.save-card[data-slot="3"] .save-no');
   ok2('clicking a card selects it and the hint warns that 落筆 would overwrite', await page.$eval('.save-card.on', c => c.dataset.slot) === '3' && /覆蓋/.test(await page.$eval('#new-hint', e => e.textContent)));
-  await page.keyboard.press('Enter'); await started();
+  await drawer(page, false); await page.keyboard.press('Enter'); await started();
   const r0 = await page.evaluate(() => ({ slot: XIEYI.game.slot, home: XIEYI.game.home, seed: XIEYI.game.seed }));
   ok2('v0.9.41: Enter goes on with the 繼續遊戲 (island 7, from slot 1), whatever card is selected', r0.slot === 0 && r0.home === 1 && r0.seed === 7, r0);
   await page.goto(base, { waitUntil: 'load' });
   { const lc = await page.$eval('#live', e => ({ cls: e.className, text: e.textContent }));
     ok2('v0.9.41: the start page has a 繼續遊戲 card above the eight slots — island 7, its day and courage, and that this moment is also in slot 1', /live-card/.test(lc.cls) && !/empty/.test(lc.cls) && /繼續遊戲/.test(lc.text) && /島 #7/.test(lc.text) && /第一格/.test(lc.text) && /每十息/.test(lc.text), lc);
     ok2('v0.9.41: slot 1 says its game is the one in the 繼續遊戲; the slot buttons read 讀這格', /這一局正在「繼續遊戲」/.test(await page.$eval('.save-card[data-slot="1"]', c => c.textContent)) && await page.$eval('.save-card[data-slot="3"] .save-go', b => b.textContent) === '讀這格'); }
-  await page.click('.save-card[data-slot="3"] .save-go'); await started();
+  await tap('.save-card[data-slot="3"] .save-no'); await page.keyboard.press('Enter'); await started();   // v0.9.68：「存檔」開著時回車讀框起來的那一格（不是繼續遊戲）
   const r1 = await page.evaluate(() => ({ slot: XIEYI.game.slot, home: XIEYI.game.home, seed: XIEYI.game.seed, diff: XIEYI.game.diff.key, last: localStorage.getItem('xieyi.slot'), day: XIEYI.DAY, wday: window.World.DAY, d: XIEYI.game.day(), bday: JSON.parse(localStorage.getItem('xieyi.save.v5.3')).brief.day, live: JSON.parse(localStorage.getItem('xieyi.live')).seed }));
-  ok2('讀這格 on slot 3 plays island 99 on hard from there, and the 繼續遊戲 is now that game (v0.9.41)', r1.slot === 0 && r1.home === 3 && r1.seed === 99 && r1.diff === 'hard' && r1.last === '3' && r1.live === 99, r1);
+  ok2('讀這格 on slot 3 plays island 99 on hard from there, and the 繼續遊戲 is now that game (v0.9.41); v0.9.68: with the 存檔 panel open, Enter reads the framed slot, not the 繼續遊戲 (island 7)', r1.slot === 0 && r1.home === 3 && r1.seed === 99 && r1.diff === 'hard' && r1.last === '3' && r1.live === 99, r1);
   ok2('v0.6.10: the hard island runs 300-s days; the save made on 360-s days keeps its day number', r1.day === 300 && r1.wday === 300 && r1.d === r1.bday, r1);
   { const pl = await page.evaluate(() => { const g = XIEYI.game, s3 = JSON.parse(localStorage.getItem('xieyi.save.v5.3')); const r = { live: g.played, wt: g.world.time, s3wt: s3.world.time, s3pl: s3.played }; g.played += 100; g.save(); return r; });
     ok2('v0.9.41: the 繼續遊戲 keeps how long this game has been played (played), apart from world.time — loading slot 3 (360-s days) on 宗師 moves world.time back, but played starts where slot 3 left off', pl.wt < pl.s3wt && pl.live >= (pl.s3pl != null ? pl.s3pl : pl.s3wt) - 1e-6 && pl.live - (pl.s3pl != null ? pl.s3pl : pl.s3wt) < 30, pl);
     await page.goto(base, { waitUntil: 'load' });
     const lw = await page.$eval('#live', e => e.textContent);
-    await page.click('.save-card[data-slot="1"] .save-go'); await page.waitForTimeout(150);
+    await tap('.save-card[data-slot="1"] .save-go'); await page.waitForTimeout(150);
     const w1 = await page.evaluate(() => ({ game: !!window.XIEYI, btn: document.querySelector('.save-card[data-slot="1"] .save-go').textContent, hint: document.getElementById('new-hint').textContent }));
-    await page.click('#btn-new'); await page.waitForTimeout(100); const w2 = await page.evaluate(() => document.getElementById('btn-new').textContent);
+    await tap('#btn-new'); await page.waitForTimeout(100); const w2 = await page.evaluate(() => document.getElementById('btn-new').textContent);
     ok2('v0.9.41: when the 繼續遊戲 has played on past every slot, the card says so, and 讀這格 elsewhere or 落筆 need a second press (the hint says what would be lost)', /還沒存進格子的進度/.test(lw) && !w1.game && /再按一次/.test(w1.btn) && /還沒存進任何一格/.test(w1.hint) && /繼續遊戲/.test(w2), { lw, w1, w2 });
-    await page.click('#live .live-go'); await started();
+    await tap('#live .live-go'); await started();
     await page.evaluate(() => { const g = XIEYI.game; g.save(3); g.mark = { n: 3, t: g.world.time }; g.save(); }); }
   await page.goto(base, { waitUntil: 'load' });
   ok2('the last played slot is selected after reload', await page.$eval('.save-card.on', c => c.dataset.slot) === '3');
@@ -5331,7 +5346,7 @@ try {
     await page.goto(base, { waitUntil: 'load' });
     const lt = await page.$eval('#live', e => e.textContent);
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('xieyi.live')); s.savedAt = Date.now() + 5; s.played = (s.played || 0) + 3; localStorage.setItem('xieyi.live', JSON.stringify(s)); });   // 別的分頁剛存了一回
-    await page.click('#live .live-go'); await page.waitForTimeout(150);
+    await tap('#live .live-go'); await page.waitForTimeout(150);
     const st = await page.evaluate(() => ({ game: !!window.XIEYI, hint: document.getElementById('new-hint').textContent }));
     ok2('v0.9.62: when you go back to an earlier save point and play on, another slot of the same game that was played longer no longer counts as "this moment is saved"; and if another tab saved while this start page was open, the first press re-reads the slots instead of playing the stale copy', /還沒存進格子的進度/.test(lt) && !st.game && /別的分頁/.test(st.hint), { lt: lt.slice(0, 140), st });
     await page.evaluate((k) => { localStorage.setItem('xieyi.save.v5.3', k.s3); localStorage.setItem('xieyi.live', k.live); }, keep);
@@ -5340,21 +5355,21 @@ try {
     ok2('v0.6.10: the difficulty note tells how long a day is (四百二十／三百六十／三百息)', /一日四百二十息/.test(de) && /一日三百六十息/.test(dn) && /一日三百息/.test(dh), [de, dn, dh]);
     const hint = await page.$eval('#diff-hint', e => ({ t: e.textContent, vis: getComputedStyle(e).display !== 'none', hard: e.classList.contains('hard') }));
     ok2('v0.8.23: choosing a difficulty, the hint is always there (its own line, brighter on 宗師) — someone who stays on hard and leans on no one may meet a good thing', /誰也不靠/.test(hint.t) && hint.vis && !hint.hard && !/誰也不靠/.test(dh), hint); }
-  await page.click('.save-card[data-slot="2"] .save-no'); await page.fill('#seed', '123'); await page.click('#btn-new'); await started();
+  await tap('.save-card[data-slot="2"] .save-no'); await page.fill('#seed', '123'); await tap('#btn-new'); await started();
   const r2 = await page.evaluate(() => { XIEYI.game.save(); return { slot: XIEYI.game.home, live: XIEYI.game.slot, seed: XIEYI.game.seed, s2: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).seed, s1: JSON.parse(localStorage.getItem('xieyi.save.v5')).seed, s3: JSON.parse(localStorage.getItem('xieyi.save.v5.3')).seed, dl: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).world.dayLen }; });
   ok2('落筆 on an empty slot starts island 123 in slot 2 (its start is saved there; v0.9.41: the game itself autosaves to the 繼續遊戲) and leaves slots 1 and 3 alone', r2.slot === 2 && r2.live === 0 && r2.seed === 123 && r2.s2 === 123 && r2.s1 === 7 && r2.s3 === 99, r2);
   ok2('v0.8.22: a new island begun on 人間 is not "hard all the way"', await page.evaluate(() => XIEYI.game.diff.key === 'normal' && XIEYI.game.player.hardOnly === false));
   ok2('v0.6.10: a new normal island saves 360-s days', r2.dl === 360, r2);
   await page.goto(base, { waitUntil: 'load' });
-  await page.click('.save-card[data-slot="1"] .save-no'); await page.click('#btn-new'); await page.waitForTimeout(150);
+  await tap('.save-card[data-slot="1"] .save-no'); await tap('#btn-new'); await page.waitForTimeout(150);
   const armed = await page.evaluate(() => ({ started: !!window.XIEYI, text: document.getElementById('btn-new').textContent }));
   ok2('落筆 on an occupied slot asks first instead of overwriting', !armed.started && /覆蓋第一格/.test(armed.text), armed);
-  await page.click('.save-card[data-slot="3"] .save-del'); await page.waitForTimeout(100);
+  await tap('.save-card[data-slot="3"] .save-del'); await page.waitForTimeout(100);
   ok2('arming 刪 drops the overwrite question and asks 真的刪？', await page.$eval('#btn-new', b => b.textContent) === '落筆' && /真的刪/.test(await page.$eval('.save-card[data-slot="3"] .save-del', b => b.textContent)));
-  await page.click('.save-card[data-slot="3"] .save-del'); await page.waitForTimeout(100);
+  await tap('.save-card[data-slot="3"] .save-del'); await page.waitForTimeout(100);
   const after = await page.evaluate(() => ({ gone: !localStorage.getItem('xieyi.save.v5.3'), empty: document.querySelector('.save-card[data-slot="3"]').classList.contains('empty'), n: document.querySelectorAll('.save-card').length, still1: !!localStorage.getItem('xieyi.save.v5'), still2: !!localStorage.getItem('xieyi.save.v5.2') }));
   ok2('second 刪 clears slot 3 only and the card turns empty', after.gone && after.empty && after.n === 8 && after.still1 && after.still2, after);
-  await page.click('.save-card[data-slot="1"] .save-no'); await page.fill('#seed', '55'); await page.click('#btn-new'); await page.waitForTimeout(100); await page.click('#btn-new'); await started();
+  await tap('.save-card[data-slot="1"] .save-no'); await page.fill('#seed', '55'); await tap('#btn-new'); await page.waitForTimeout(100); await tap('#btn-new'); await started();
   const r3 = await page.evaluate(() => { XIEYI.game.save(); return { slot: XIEYI.game.home, seed: XIEYI.game.seed, s1: JSON.parse(localStorage.getItem('xieyi.save.v5')).seed, cour: XIEYI.game.player.cour }; });
   ok2('second 落筆 overwrites slot 1 with island 55', r3.slot === 1 && r3.seed === 55 && r3.s1 === 55, r3);
   await page.evaluate(() => { localStorage.setItem('xieyi.carry', '500@2'); });
@@ -5370,7 +5385,7 @@ try {
     if (TS.length) {
       const T = TS[0], T2 = TS[TS.length - 1], key = (n) => n === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + n;
       ok2('v0.8.10 測試服: the start page marks the server\'s test slots (' + TS.join('、') + ') as 測試', tc.tests === TS.join('') && /測試/.test(await page.$eval('.save-card[data-slot="' + T + '"]', c => c.textContent)), tc);
-      await page.click('.save-card[data-slot="' + T + '"] .save-no'); await page.fill('#seed', '66'); await page.click('#btn-new'); await started();
+      await tap('.save-card[data-slot="' + T + '"] .save-no'); await page.fill('#seed', '66'); await tap('#btn-new'); await started();
       const t6 = await page.evaluate((T2) => { const g = XIEYI.game, p = g.player; g.addItem('木', 2); const r = { test: g.test, slot: g.home, slots: g.slots(), tools: g.toolSlots(), gods: p.tools.map(s => s.n).join(','), lv: g.level(), inf: g.count('木') === Infinity, tag: !!document.getElementById('testtag') };
         g.togglePause(); r.toNormal = document.querySelector('.saveas-slot[data-slot="1"]').disabled; r.toTest = document.querySelector('.saveas-slot[data-slot="' + T2 + '"]').disabled; g.togglePause(); g.save(); return r; }, T2);
       ok2('v0.8.10 測試服: 落筆 in a test slot starts a test game — 62 bag slots (v0.8.14: 32 + 30), 14 tools, the god weapons, courage ∞, gathered wood ∞, the corner tag', t6.test && t6.slot === T && t6.slots === 62 && t6.tools === 14 && /九閽鳴雷/.test(t6.gods) && /燭龍焚溟/.test(t6.gods) && t6.lv === 99 && t6.inf && t6.tag, t6);
@@ -5381,7 +5396,7 @@ try {
       await page.evaluate(([k1, kT]) => { localStorage.removeItem('xieyi.live'); const sv = JSON.parse(localStorage.getItem(k1)); delete sv.test; sv.player.cour = 777; sv.player.pouches = 1; localStorage.setItem(kT, JSON.stringify(sv)); }, [key(1), key(T)]);
       await page.goto(base, { waitUntil: 'load' });
       const plain = await page.$eval('.save-card[data-slot="' + T + '"]', c => ({ test: c.classList.contains('test'), text: c.textContent }));
-      await page.click('.save-card[data-slot="' + T + '"] .save-go'); await started();
+      await tap('.save-card[data-slot="' + T + '"] .save-go'); await started();
       const kept = await page.evaluate(() => { const g = XIEYI.game, p = g.player; return { test: g.test, cour: p.cour, pouches: p.pouches, tag: !!document.getElementById('testtag'), slots: g.slots() }; });
       ok2('v0.9.2: a normal save already sitting in a test slot stays a normal game — no 測試 mark, courage and pouches untouched, no corner tag', !plain.test && !/測試/.test(plain.text) && !kept.test && kept.cour === 777 && kept.pouches === 1 && !kept.tag && kept.slots === 18, { plain, kept });
       const copy = await page.evaluate(([T, kT]) => { const g = XIEYI.game, s0 = g.slot; g.slot = 1; localStorage.removeItem(kT); g.save(T); g.slot = s0; const sv = JSON.parse(localStorage.getItem(kT) || '{}'); localStorage.removeItem(kT); g.save = () => true; return { test: sv.test === true }; }, [T, key(T)]);   // 當作是從第一格那一局抄過來
@@ -5394,7 +5409,7 @@ try {
     await page.evaluate((kN) => { localStorage.removeItem('xieyi.live'); localStorage.setItem(kN, JSON.stringify({ v: 5, ver: 'v0.9.20', seed: 4321, diff: 'normal', test: true, savedAt: Date.now(), world: { time: 1000 }, player: { cour: 0 } })); localStorage.setItem('xieyi.slot', String(1)); }, kN);
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(120);
     const sc = await page.$eval('.save-card[data-slot="' + NT + '"]', c => ({ stray: c.classList.contains('stray'), text: c.textContent, go: c.querySelector('.save-go').disabled, out: !c.querySelector('.save-out').disabled, del: !c.querySelector('.save-del').disabled }));
-    await page.click('.save-card[data-slot="' + NT + '"] .save-no'); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
+    await tap('.save-card[data-slot="' + NT + '"] .save-no'); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
     const se = await page.evaluate(() => ({ game: !!(window.XIEYI && window.XIEYI.game), hint: document.getElementById('new-hint').textContent }));
     await page.evaluate((NT) => localStorage.setItem('xieyi.resume', String(NT)), NT); await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(120);
     const sr = await page.evaluate(() => ({ game: !!(window.XIEYI && window.XIEYI.game), start: !document.getElementById('start').classList.contains('hidden') }));
@@ -5526,7 +5541,7 @@ try {
     ok2('v0.9.3: (the export source is a normal slot)', sv6.test === false, sv6);
     await page.goto(base, { waitUntil: 'load' });
     ok2('v0.9.3: every occupied save card has 匯出 between 繼續 and 刪; the start page has 匯入存檔', await page.$eval('.save-card[data-slot="3"] .save-btns', e => e.textContent) === '讀這格匯出刪' && !!(await page.$('#btn-import')) && !(await page.$('.save-card.empty .save-out')));
-    await page.click('.save-card[data-slot="3"] .save-out'); await page.waitForTimeout(60);
+    await tap('.save-card[data-slot="3"] .save-out'); await page.waitForTimeout(60);
     const ex0 = await page.evaluate(() => ({ open: !document.getElementById('xfer').classList.contains('hidden'), title: document.getElementById('xfer-title').textContent, text: document.getElementById('xfer-text').textContent, sel: document.querySelector('.save-card.on').dataset.slot }));
     ok2('v0.9.3: 匯出 opens the export window for that slot (island, difficulty, day, courage, size)', ex0.open && /第三格/.test(ex0.title) && /島 #314/.test(ex0.text) && /千字/.test(ex0.text) && ex0.sel === '3', ex0);
     const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }), page.click('#xfer-btns button:first-child')]);
@@ -5539,7 +5554,7 @@ try {
     ok2('v0.9.3: Esc closes the window, and Enter while it was open did not start the game', await page.evaluate(() => document.getElementById('xfer').classList.contains('hidden') && !window.XIEYI));
     // claude.ai 的 Artifact：經 downloads 能力存；那一頁不能存檔案（null）就給文字
     await page.evaluate(() => { window.__dl = null; window.claude = { use: async (n) => n === 'downloads' ? { save: async (o) => { window.__dl = { filename: o.filename, size: o.data.size }; return { status: 'saved' }; } } : null }; });
-    await page.click('.save-card[data-slot="3"] .save-out'); await page.click('#xfer-btns button:first-child'); await page.waitForTimeout(150);
+    await tap('.save-card[data-slot="3"] .save-out'); await page.click('#xfer-btns button:first-child'); await page.waitForTimeout(150);
     const cl = await page.evaluate(() => ({ dl: window.__dl, note: document.getElementById('xfer-note').textContent }));
     await page.evaluate(() => { window.claude = { use: async () => null }; }); await page.click('#xfer-btns button:first-child'); await page.waitForTimeout(150);
     const cn = await page.evaluate(() => ({ area: !document.getElementById('xfer-area').classList.contains('hidden'), note: document.getElementById('xfer-note').textContent }));
@@ -5549,13 +5564,13 @@ try {
     ok2('v0.9.3: inside claude.ai it saves through the downloads capability; where that is not offered it shows the text instead; a declined save just says so', cl.dl && /第三格/.test(cl.dl.filename) && cl.dl.size > 1000 && /存好了/.test(cl.note) && cn.area && /不能直接存成檔案/.test(cn.note) && /沒有存/.test(cd), { cl, cn, cd });
     // 匯入：讀進空的第五格（選檔案）、再讀一次要按兩次；不是存檔的、測試格的存檔讀不進正式格
     await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5')); await page.goto(base, { waitUntil: 'load' });
-    await page.click('.save-card[data-slot="5"] .save-no'); await page.click('#btn-import'); await page.waitForTimeout(60);
+    await tap('.save-card[data-slot="5"] .save-no'); await tap('#btn-import'); await page.waitForTimeout(60);
     const im0 = await page.evaluate(() => ({ title: document.getElementById('xfer-title').textContent, text: document.getElementById('xfer-text').textContent }));
     await page.setInputFiles('#xfer-file', { name: fname, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) }); await page.waitForTimeout(120);
     await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(80);
     const im1 = await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('xieyi.save.v5.5') || 'null'); return { open: !document.getElementById('xfer').classList.contains('hidden'), seed: s && s.seed, cour: s && s.player.cour, card: document.querySelector('.save-card[data-slot="5"]').textContent, hint: document.getElementById('new-hint').textContent }; });
     ok2('v0.9.3: 匯入存檔 → 選檔案 → 讀進第五格 writes the file into the empty fifth slot and its card shows it', /讀進第五格/.test(im0.title) && /空的/.test(im0.text) && !im1.open && im1.seed === 314 && im1.cour === 4321 && /島 #314/.test(im1.card) && /讀進第五格了/.test(im1.hint), { im0, im1 });
-    await page.click('#btn-import'); await page.fill('#xfer-area', '不是存檔'); await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(50);
+    await tap('#btn-import'); await page.fill('#xfer-area', '不是存檔'); await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(50);
     const bad = await page.$eval('#xfer-note', e => e.textContent);
     const tfile = JSON.parse(JSON.stringify(file)); tfile.save.test = true; tfile.save.seed = 2718;
     await page.fill('#xfer-area', JSON.stringify(tfile)); await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(50);
@@ -5567,7 +5582,7 @@ try {
     const over = await page.evaluate(() => ({ open: !document.getElementById('xfer').classList.contains('hidden'), seed: JSON.parse(localStorage.getItem('xieyi.save.v5.5')).seed }));
     ok2('v0.9.3: text that is not a save is turned away; a test-slot save will not go into a normal slot; a slot that has a save needs a second press (the raw slot text is accepted too)', /不是/.test(bad) && /測試格/.test(tst.note) && tst.seed === 314 && /真的蓋掉第五格/.test(arm.btn) && arm.seed === 314 && !over.open && over.seed === 2719, { bad, tst, arm, over });
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('xieyi.save.v5.5')); s.seed = 314; localStorage.setItem('xieyi.save.v5.5', JSON.stringify(s)); localStorage.removeItem('xieyi.live'); }); await page.goto(base, { waitUntil: 'load' });
-    await page.click('.save-card[data-slot="5"] .save-go'); await started();
+    await tap('.save-card[data-slot="5"] .save-go'); await started();
     const back = await page.evaluate(() => { const g = XIEYI.game; return { slot: g.home, seed: g.seed, cour: g.player.cour, seen: g.world.seenCount(), test: g.test }; });
     ok2('v0.9.3: the imported slot plays on: same island, courage and explored map', back.slot === 5 && back.seed === 314 && back.cour === 4321 && back.seen === sv6.seen && back.test === false, { back, sv6 });
     await page.evaluate(() => XIEYI.game.togglePause()); await page.click('#pause-export'); await page.waitForTimeout(60);
@@ -5599,6 +5614,15 @@ try {
     ok2('v0.9.20: a save now records the version it was written by (ver), so the next update knows which saves are older', played && /^v\d+\.\d+\.\d+$/.test(ver), ver);
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); });
   }
+  { // v0.9.68：沒有空格（測試格不算）又沒在「存檔」裡點格時，落筆照上回玩的那格，旁邊寫明會覆蓋、按兩次
+    const fx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), fp = await fx.newPage(); fp.on('pageerror', (e) => errors.push('full slots page: ' + e.message));
+    await fp.goto(base, { waitUntil: 'load' }); await fp.click('#btn-new'); await fp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
+    await fp.evaluate(() => { const g = XIEYI.game, T = (window.XIEYI_SERVER && window.XIEYI_SERVER.test) || []; for (let n = 1; n <= 8; n++) if (T.indexOf(n) < 0) g.save(n); g.save(); localStorage.setItem('xieyi.slot', '2'); });
+    await fp.goto(base, { waitUntil: 'load' }); await fp.waitForTimeout(120);
+    const h = await fp.$eval('#new-hint', e => e.textContent); await fp.click('#btn-new'); await fp.waitForTimeout(60);
+    const b = await fp.evaluate(() => ({ btn: document.getElementById('btn-new').textContent, start: !document.getElementById('start').classList.contains('hidden') }));
+    ok2('v0.9.68: with no empty slot left and none picked, 落筆 goes to the last played slot (2) and says so — overwriting needs a second press', /沒有空格了：落筆會覆蓋第二格/.test(h) && /覆蓋第二格/.test(b.btn) && b.start, { h, b });
+    await fx.close(); }
   // v0.9.35：讀不出來的存檔不當空格；存檔裡夾帶的標籤不會在起始頁執行
   {
     const key = (n) => n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5';
@@ -5609,9 +5633,10 @@ try {
     const c = await page.evaluate(() => { const card = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'); return { c3: card(3).className + '|' + card(3).textContent, c4: card(4).textContent, c5: card(5).textContent, xss: !!window.__xss, img: !!card(5).querySelector('img'), hint: document.getElementById('new-hint').textContent }; });
     await page.keyboard.press('Enter'); await page.waitForTimeout(150);
     const e1 = await page.evaluate((k3) => ({ raw: (localStorage.getItem(k3) || '').slice(0, 10), start: !document.getElementById('start').classList.contains('hidden'), game: !!(window.XIEYI && window.XIEYI.game) }), key(3));
-    await page.click('#btn-new'); await page.waitForTimeout(80);
+    await tap('.save-card[data-slot="3"] .save-no'); const hint3 = await page.$eval('#new-hint', e => e.textContent);   // v0.9.68：落筆本來就寫第一個空格（第一格），要蓋掉讀不出來的第三格得在「存檔」裡點它
+    await tap('#btn-new'); await page.waitForTimeout(80);
     const e2 = await page.evaluate((k3) => ({ raw: (localStorage.getItem(k3) || '').slice(0, 10), btn: document.getElementById('btn-new').textContent, start: !document.getElementById('start').classList.contains('hidden') }), key(3));
-    ok2('v0.9.35: a save that cannot be read shows as a broken (or newer-version) save, not an empty slot — Enter leaves it alone and 落筆 asks first; it can be exported as raw text', /bad/.test(c.c3) && /讀不出來/.test(c.c3) && /匯出原文/.test(c.c3) && /新版/.test(c.c4) && /要按兩次/.test(c.hint) && e1.raw === '{"v":6,"se' && e1.start && !e1.game && e2.raw === '{"v":6,"se' && /覆蓋第三格/.test(e2.btn) && e2.start, { c3: c.c3.slice(0, 60), c4: c.c4.slice(0, 40), hint: c.hint, e1, e2 });
+    ok2('v0.9.35: a save that cannot be read shows as a broken (or newer-version) save, not an empty slot — Enter leaves it alone and 落筆 asks first; it can be exported as raw text; v0.9.68: 落筆 leaves it alone unless it is picked (goes to the first empty slot), and once picked asks first', /bad/.test(c.c3) && /讀不出來/.test(c.c3) && /匯出原文/.test(c.c3) && /新版/.test(c.c4) && /落筆寫在第一格/.test(c.hint) && /要按兩次/.test(hint3) && e1.raw === '{"v":6,"se' && e1.start && !e1.game && e2.raw === '{"v":6,"se' && /覆蓋第三格/.test(e2.btn) && e2.start, { c3: c.c3.slice(0, 60), c4: c.c4.slice(0, 40), hint: c.hint, hint3, e1, e2 });
     ok2('v0.9.35: markup inside a save (an imported one, say) is shown as text on the save card, never run', !c.xss && !c.img && /島 #55/.test(c.c5) && /膽氣第 \? 重/.test(c.c5) && /人間/.test(c.c5), { c5: c.c5.slice(0, 80), xss: c.xss });
     await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(3), key(4), key(5)]);
   }
