@@ -694,8 +694,10 @@ li.ach.veil .ach-text > span { font-style: italic; }
   #start .panel button.bubble b { font-size: 15px; }
   #start .introtxt .demo-note { margin-top: 2px; font-size: 12px; }
 }
-@media (max-height: 780px) {
-  .panel.title .title-logo svg { height: 86px; }
+@media (max-height: 780px) {   /* 720p 存檔八格放滿、又是試玩時差兩三點：故事那一欄收緊一點（字標照舊 100 點） */
+  #start .intro .lore { line-height: 1.42; }
+  #start .introtxt .demo-note { margin-top: 1px; line-height: 1.35; }
+  #start .actrow { margin-top: 4px; }
 }
 @media (max-width: 760px) {
 }

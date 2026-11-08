@@ -16,7 +16,7 @@
     { id: 'FIRE', g: 'first', ch: '火', name: '舉火', desc: '在灶裡（或鼎下）生起第一把火。', en: 'Kindling', enDesc: 'Light your first fire in a stove or under a cauldron.', demo: 1 },
     { id: 'SHELTER', g: 'first', ch: '膝', name: '容膝', desc: '睡在磚、甓、門、窗圍起來、三十八格以內的屋裡。「審容膝之易安。」', en: 'Room Enough', enDesc: 'Sleep in a room of at most 38 tiles walled in with bricks, doors and windows.', demo: 1 },
     { id: 'GHOST', g: 'first', ch: '燭', name: '燭幽', desc: '讓一隻魄在地上的燈火裡煙滅。', en: 'Light in the Dark', enDesc: 'Let a wraith burn away in a lamp or fire on the ground.', demo: 1 },
-    { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過第十三夜，看見第十四日的天亮。', en: 'Waiting for Dawn', enDesc: 'Survive the thirteenth night and see the dawn of the fourteenth day.', demo: 1 },   // v0.9.62：原本寫「魄頭一回出來的那一夜」，只有資深對（入門第二十一夜、大師第九夜）
+    { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過第十三夜，看見第十四日的天亮。', en: 'Waiting for Dawn', enDesc: 'Survive the thirteenth night and see the dawn of the fourteenth day.', demo: 1 },   // v0.9.62：原本寫「魄頭一回出來的那一夜」，只有人間對（初履第二十一夜、宗師第九夜）
     { id: 'EAGLE', g: 'first', ch: '鷹', name: '臂鷹', desc: '馴服一隻鷹。', en: 'Hawk on the Arm', enDesc: 'Tame an eagle.', demo: 1 },
     { id: 'REVIVE', g: 'first', ch: '魂', name: '魂兮歸來', desc: '頭一回死了又活過來。', en: 'Soul, Come Back', enDesc: 'Die for the first time and rise again.', demo: 1 },
     // 耕讀漁樵
@@ -57,7 +57,7 @@
     { id: 'SOLO', g: 'boss', ch: '獨', name: '獨力', desc: '不靠神獸護駕，斃一隻大魔王。', en: 'Alone', enDesc: 'Defeat a great demon without help from a guardian beast.' },
     { id: 'NOJING', g: 'boss', ch: '闖', name: '無經', desc: '沒拿牠的經卷，斃一隻大魔王。', en: 'Without Scripture', enDesc: 'Defeat a great demon without its scroll.' },
     { id: 'GONG', g: 'boss', ch: '極', name: '立四極', desc: '斃共工。「斷鼇足以立四極。」', en: 'Setting Up the Four Pillars', enDesc: 'Defeat Gonggong.' },
-    { id: 'MASTER', g: 'boss', ch: '擎', name: '擎天', desc: '在大師難度斃共工。', en: 'Holding Up the Sky', enDesc: 'Defeat Gonggong on Master difficulty.' },
+    { id: 'MASTER', g: 'boss', ch: '擎', name: '擎天', desc: '在宗師難度斃共工。', en: 'Holding Up the Sky', enDesc: 'Defeat Gonggong on Grandmaster difficulty.' },
     { id: 'REDEEM', g: 'boss', ch: '還', name: '還願', desc: '斃了共工，回惜字亭還願。', en: 'Vow Fulfilled', enDesc: 'Return to the pavilion and fulfil your vow.' },
     // 天地
     { id: 'FISHLOG', g: 'sky', ch: '鰩', name: '山海魚譜', desc: '釣齊《山海經》的七種魚：何羅、鰼鰼、冉遺、鯥、赤鱬、文鰩、陵魚。', en: 'Classic of Fishes', enDesc: 'Catch all seven fishes of the Classic of Mountains and Seas.' },
@@ -67,7 +67,7 @@
     { id: 'FUYAO', g: 'sky', ch: '鵬', name: '扶搖', desc: '乘鵬從北冥飛到南冥。', en: 'On the Whirlwind', enDesc: 'Ride the Peng from the Northern to the Southern Darkness.' },
     { id: 'PEARL', g: 'sky', ch: '珠', name: '泣珠', desc: '得到鮫人的淚珠。', en: 'Pearl Tears', enDesc: 'Receive a pearl wept by the jiaoren.' },
     // 隱藏：解鎖前只寫「？？？」
-    { id: 'FU', g: 'hidden', ch: '服', name: '服了？服了！', desc: '從頭到尾大師、誰也不靠，斃了共工。', en: 'Convinced? Convinced!', hint: '第一章最難的一條。始終如一，不假外力。', enHint: 'The hardest one in Chapter One. Hold the course, and lean on nothing.', enDesc: 'From first day to last on Master, relying on no one, defeat Gonggong.', hidden: 1 },
+    { id: 'FU', g: 'hidden', ch: '服', name: '服了？服了！', desc: '從頭到尾宗師、誰也不靠，斃了共工。', en: 'Convinced? Convinced!', hint: '第一章最難的一條。始終如一，不假外力。', enHint: 'The hardest one in Chapter One. Hold the course, and lean on nothing.', enDesc: 'From first day to last on Grandmaster, relying on no one, defeat Gonggong.', hidden: 1 },
     { id: 'LOCUST', g: 'hidden', ch: '蝗', name: '飛蝗', desc: '雀打得太兇，招來一場蝗。', hint: '螳螂捕蟬，黃雀在後。', enHint: 'The mantis stalks the cicada, unaware of the sparrow behind.', steamHidden: 1, en: 'Locust Plague', enDesc: 'Shoot so many sparrows that locusts descend on your fields.', hidden: 1 },
     { id: 'BOLT', g: 'hidden', ch: '雷', name: '雷擊不死', desc: '挨了一記落雷，還站著。', hint: '天有不測風雲。', enHint: 'Wind and cloud keep no schedule.', steamHidden: 1, en: 'Thunderstruck', enDesc: 'Get struck by lightning and live.', hidden: 1 },
   ];
