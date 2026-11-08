@@ -582,3 +582,121 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #shotflash.on { animation: shotflash .45s ease-out; }
 @keyframes shotflash { 0% { opacity: .55; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #shotflash.on { animation: none; } }
+
+/* ---------- v0.9.67 起始頁（使用者定）：故事只留兩句；生存之道是一本線裝書、挪到故事後面；難度是頁籤、說明跟選中的那頁連成一塊；
+   文字一欄寫明遊戲裡隨時能換；落筆是一筆墨、匯入存檔是一張折角的紙、成就是一方朱印、吐槽是一個對話框 ---------- */
+#start .intro { display: flex; align-items: center; gap: 22px; margin: 12px 0 0; }
+#start .intro .lore { flex: 1 1 auto; margin: 0; max-width: none; font-size: 16px; line-height: 1.75; }
+#start .bookwrap { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
+#start .bookwrap .small { line-height: 1.55; }
+/* 線裝書：藍布書衣、右邊裝訂（四眼）、左上貼一條直書的題簽 */
+#start .panel button.book { position: relative; width: 64px; height: 88px; padding: 0; border: 0; border-radius: 2px 3px 3px 2px; background: #2d4153; box-shadow: inset -11px 0 0 rgba(0,0,0,.2), 3px 3px 0 rgba(28,26,23,.22); transform: rotate(2deg); transition: transform .15s; }
+#start .panel button.book::before { content: ''; position: absolute; right: 4px; top: 7px; bottom: 7px; width: 2px; background: repeating-linear-gradient(to bottom, #e7dcc2 0 6px, transparent 6px 14px); }
+#start .panel button.book::after { content: ''; position: absolute; right: 0; top: 4px; bottom: 4px; width: 3px; background: repeating-linear-gradient(to bottom, transparent 0 11px, #e7dcc2 11px 13px, transparent 13px 18px); opacity: .7; }
+#start .panel button.book .slip { position: absolute; left: 9px; top: 7px; padding: 4px 2px; writing-mode: vertical-rl; white-space: nowrap; font: 15px/1.05 var(--font); letter-spacing: .06em; color: var(--ink); background: #f3e9d2; border: 1px solid rgba(28,26,23,.55); box-shadow: inset 0 0 0 2px #f3e9d2, inset 0 0 0 3px rgba(143,44,32,.35); }
+#start .panel button.book:hover { background: #2d4153; transform: translateY(-3px) rotate(-2deg); }
+#start .panel button.book:hover .slip { color: var(--red-2); }
+/* 難度：頁籤 */
+#start .diffbox { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: start; margin: 12px 0 2px; }
+#start .diffbox .lab { padding-top: 10px; }
+#start .diffrow { margin: 0; gap: 4px; align-items: flex-end; flex-wrap: nowrap; }
+#start .panel .diffrow button.tab { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 5px 16px 6px; font: 19px var(--font); background: transparent; color: var(--ink-2); border: 2px solid transparent; border-bottom: 0; border-radius: 7px 7px 0 0; outline: 0; transform: none; }
+#start .panel .diffrow button.tab:hover { background: rgba(255,248,234,.55); color: var(--red-2); transform: none; }
+#start .panel .diffrow button.tab.on { background: #fbf4e3; color: var(--ink); border-color: var(--ink); margin-bottom: -2px; padding-bottom: 8px; z-index: 1; }
+#start .panel .diffrow button.tab.on b { color: var(--red-2); }
+#start .panel .diffrow button.tab b { font-weight: normal; }
+#start .drops { display: inline-block; height: 8px; color: rgba(28,26,23,.55); }
+#start .tab.on .drops { color: var(--red); }
+#start .drops[data-n="0"] { width: 8px; background: radial-gradient(circle, transparent 2.1px, currentColor 2.5px 3.3px, transparent 3.7px) 0 0 / 8px 8px; }
+#start .drops[data-n="1"] { width: 8px; background: radial-gradient(circle, currentColor 3.1px, transparent 3.6px) 0 0 / 8px 8px repeat-x; }
+#start .drops[data-n="2"] { width: 17px; background: radial-gradient(circle, currentColor 3.1px, transparent 3.6px) 0 0 / 9px 8px repeat-x; }
+#start .drops[data-n="3"] { width: 26px; background: radial-gradient(circle, currentColor 3.1px, transparent 3.6px) 0 0 / 9px 8px repeat-x; }
+#start .diffpane { border: 2px solid var(--ink); background: #fbf4e3; padding: 8px 14px 7px; border-radius: 0 7px 7px 7px; }
+#start #diff-desc { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--ink); }
+#start #diff-desc .dname { font: 18px var(--font); color: var(--red-2); margin-right: 10px; }
+#start .diffrow .diff-hint { flex: 1 1 0; min-width: 0; margin: 0 2px 6px 0; padding-left: 14px; text-align: right; font-size: 12.5px; line-height: 1.35; }   /* 暗示擠在頁籤右邊、不另起一行，頁籤才跟底下的說明連得上 */
+/* 落筆、匯入存檔、成就、吐槽 */
+#start .actrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 14px 0 0; }
+#start .actrow .seed { display: inline-flex; align-items: center; gap: 6px; }
+#start .actrow .seed input { width: 7.5em; }
+#start .panel button.brush { border: 0; border-radius: 0; padding: 11px 44px 13px 38px; font: 26px/1.1 var(--font); letter-spacing: .32em; color: var(--paper); background: var(--ink); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath d='M9,33 C7,19 17,11 33,10 C70,8 112,13 150,9 C178,6 203,6 221,11 C230,13 233,18 228,21 L237,23 C225,27 214,28 205,29 L233,33 C221,37 208,38 196,38 L228,44 C212,49 186,51 160,51 C120,53 72,56 38,55 C19,55 10,46 9,33 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath d='M9,33 C7,19 17,11 33,10 C70,8 112,13 150,9 C178,6 203,6 221,11 C230,13 233,18 228,21 L237,23 C225,27 214,28 205,29 L233,33 C221,37 208,38 196,38 L228,44 C212,49 186,51 160,51 C120,53 72,56 38,55 C19,55 10,46 9,33 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat; transition: transform .1s, background .15s; }
+#start .panel button.brush:hover { background: var(--red-2); transform: translateY(-2px); }
+#start .panel button.brush.arm { background: var(--red); letter-spacing: .05em; font-size: 20px; }
+#start .panel button.leaf { position: relative; isolation: isolate; padding: 9px 26px 9px 18px; font: 19px var(--font); color: var(--ink); background: var(--ink); border: 0; border-radius: 0; clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 0 100%); }
+#start .panel button.leaf::before { content: ''; position: absolute; inset: 2px; z-index: -1; background: repeating-linear-gradient(to bottom, transparent 0 9px, rgba(28,26,23,.06) 9px 10px), #fbf4e3; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
+#start .panel button.leaf::after { content: ''; position: absolute; top: 0; right: 0; width: 15px; height: 15px; background: linear-gradient(to bottom left, transparent calc(50% - 1px), var(--ink) calc(50% - 1px) calc(50% + 1px), #e2d3ae calc(50% + 1px)); }
+#start .panel button.leaf:hover { background: var(--red-2); color: var(--red-2); transform: translateY(-2px); }
+#start .panel button.seal { width: 54px; height: 54px; padding: 0; border: 0; border-radius: 7px 4px 8px 3px; font: 20px/1 var(--font); color: #f7efe0; background: radial-gradient(circle at 24% 78%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red); box-shadow: inset 0 0 0 3px var(--red), inset 0 0 0 5px rgba(247,239,224,.8); transform: rotate(-4deg); }
+#start .panel button.seal span { writing-mode: vertical-rl; letter-spacing: .04em; }
+#start .panel button.seal:hover { background: radial-gradient(circle at 24% 78%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red-2); box-shadow: inset 0 0 0 3px var(--red-2), inset 0 0 0 5px rgba(247,239,224,.8); transform: rotate(0) translateY(-2px); }
+/* 吐槽：一個對話框，貼在面板右上角——是說給開發的人聽的，不跟開局的鈕擠在一起 */
+#start .panel button.bubble { position: absolute; top: 24px; right: 28px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 16px 8px; color: var(--ink); background: #fbf4e3; border: 2px solid var(--ink); border-radius: 20px; transform: rotate(3deg); transform-origin: 20% 100%; }
+#start .panel button.bubble b { font: 21px/1.1 var(--font); font-weight: normal; letter-spacing: .12em; }
+#start .panel button.bubble small { font: 11px/1.2 var(--ui); color: var(--dim); white-space: nowrap; }
+#start .panel button.bubble::before { content: ''; position: absolute; left: 18px; bottom: -12px; border-style: solid; border-width: 12px 12px 0 0; border-color: var(--ink) transparent transparent transparent; }
+#start .panel button.bubble::after { content: ''; position: absolute; left: 20px; bottom: -7.5px; border-style: solid; border-width: 8px 8px 0 0; border-color: #fbf4e3 transparent transparent transparent; }
+#start .panel button.bubble:hover { background: #fbf4e3; color: var(--red-2); border-color: var(--red-2); transform: rotate(0deg) translateY(-2px); animation: say-wiggle .5s ease-in-out; }
+#start .panel button.bubble:hover small { color: var(--red-2); }
+#start .panel button.bubble:hover::before { border-top-color: var(--red-2); }
+@keyframes say-wiggle { 0% { transform: rotate(3deg); } 30% { transform: rotate(-4deg) translateY(-2px); } 60% { transform: rotate(2deg) translateY(-2px); } 100% { transform: rotate(0deg) translateY(-2px); } }
+#start .actrow .new-hint { flex: 1 1 9em; min-width: 0; line-height: 1.45; }
+/* 文字：一顆藥丸形的切換，旁邊寫明遊戲裡也能換 */
+#start .footrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed rgba(28,26,23,.25); }
+#start .langrow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#start .seg { display: inline-flex; gap: 2px; padding: 2px; border: 2px solid var(--ink); border-radius: 999px; }
+#start .panel .seg button { min-width: 0; padding: 1px 14px; font: 15px/1.5 var(--font); color: var(--ink); background: transparent; border: 0; border-radius: 999px; transform: none; }
+#start .panel .seg button.on { background: var(--ink); color: var(--paper); }
+#start .panel .seg button:not(.on):hover { background: rgba(180,57,42,.12); color: var(--red-2); }
+#start .footrow .keys { margin: 0; }
+@media (max-height: 1100px) {
+  #start .intro { margin-top: 8px; }
+  #start .intro .lore { font-size: 15px; line-height: 1.65; }
+  #start .panel button.book { width: 58px; height: 80px; }
+  #start .panel button.book .slip { font-size: 14px; left: 8px; top: 6px; }
+}
+@media (max-height: 900px) {
+  #start .intro { margin-top: 2px; gap: 16px; }
+  #start .intro .lore { font-size: 13.5px; line-height: 1.5; }
+  #start .panel button.book { width: 40px; height: 54px; }
+  #start .panel button.book::before { top: 5px; bottom: 5px; }
+  #start .panel button.book .slip { font-size: 10px; left: 5px; top: 4px; padding: 2px 1px; }
+  #start .diffbox { margin: 3px 0 0; }
+  #start .panel .diffrow button.tab { font-size: 15.5px; padding: 2px 12px 3px; }
+  #start .panel .diffrow button.tab.on { padding-bottom: 5px; }
+  #start .diffpane { padding: 3px 12px 3px; }
+  #start #diff-desc { font-size: 13px; line-height: 1.45; }
+  #start #diff-desc .dname { font-size: 16px; }
+  #start .diffrow .diff-hint { font-size: 12px; margin-bottom: 5px; }
+  #start .actrow { margin-top: 5px; gap: 6px 12px; }
+  #start .panel button.brush { font-size: 20px; padding: 6px 32px 8px 28px; }
+  #start .panel button.leaf { font-size: 15.5px; padding: 4px 20px 4px 13px; }
+  #start .panel button.seal { width: 38px; height: 38px; font-size: 14px; }
+  #start .panel button.bubble { font-size: 15px; padding: 2px 13px 3px; }
+  #start .footrow { margin-top: 3px; padding-top: 3px; }
+  #start .panel .seg button { font-size: 14px; padding: 0 12px; }
+}
+@media (max-width: 760px) {
+  #start .intro { flex-direction: column; align-items: flex-start; gap: 10px; }
+  #start .diffbox { grid-template-columns: minmax(0, 1fr); }
+  #start .diffbox .lab { padding-top: 0; }
+  #start .diffrow { flex-wrap: wrap; }
+  #start .diffrow .diff-hint { flex-basis: 100%; order: -1; text-align: left; padding: 0; margin: 0 0 4px; }
+}
+/* 生存之道的目錄字大一號（v0.9.67 使用者定） */
+#help .helptoc { font-size: 17px; line-height: 2; }
+#help .helptoc summary { font-size: 22px; }
+#help .helptoc a.toch { font-size: 18px; }
+/* 試玩那一行併進故事那一欄（v0.9.67）：不另佔一個框 */
+#start .introtxt { flex: 1 1 auto; min-width: 0; }
+#start .introtxt .demo-note { max-width: none; margin: 4px 0 0; padding: 0 0 0 10px; text-align: left; border: 0; border-left: 3px solid var(--red); border-radius: 0; font-size: 13px; line-height: 1.5; }
+@media (max-height: 900px) {
+  #start .panel button.bubble { top: 16px; right: 22px; padding: 5px 13px 6px; }
+  #start .panel button.bubble b { font-size: 18px; }
+  #start .introtxt .demo-note { margin-top: 2px; font-size: 12px; }
+}
+@media (max-height: 780px) {
+  .panel.title .title-logo svg { height: 86px; }
+}
+@media (max-width: 760px) {
+  #start .panel button.bubble { position: static; transform: none; margin: 14px 0 6px; flex-direction: row; gap: 8px; align-items: baseline; }
+}
