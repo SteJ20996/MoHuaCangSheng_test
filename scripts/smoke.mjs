@@ -781,7 +781,7 @@ const result = await page.evaluate(async () => {
   ok('drunk fruit knocks you out', p.knock === 60 && !hidden('knock'));
   await sleep(1000);
   ok('knockout runs the world at the same pace as the countdown', p.knock < 59 && Math.abs((60 - p.knock) - (w.time - t0k)) < 0.3, [p.knock, w.time - t0k]);
-  p.food = 50; p.san = 50; p.sta = 50; p.knock = 0.1; await until(() => p.knock <= 0, 3000);   // 醒來前重設，免得快慢不同的畫格數影響判定
+  p.food = 50; p.san = 50; p.sta = 50; g.sanAcc = 0; p.knock = 0.1; await until(() => p.knock <= 0, 3000);   // 醒來前重設，免得快慢不同的畫格數影響判定（v0.9.68：每分鐘「鹿呦雀鳴海浪」的計時也歸零，免得剛好在這半息裡 +1）
   ok('waking gives +2 food +1 sanity −5 stamina', hidden('knock') && p.food > 51.7 && p.food <= 52.01 && p.san > 50.8 && p.san <= 51.01 && p.sta > 44.8 && p.sta < 45.6, [p.food, p.san, p.sta]);
   // 櫃
   face(0, -1); w.set(T().x, T().y, '土'); g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, T().x, T().y) > 1); g.addItem('櫃', 1); hold('櫃'); g.pressPlace();   // 先清掉面前那格旁邊的生靈：醉倒那一段世界照走，偶爾有獸晃到面前，放不下櫃（v0.9.35 起獸不站上人那格，晃到面前的機會略多）
@@ -3037,10 +3037,11 @@ const result = await page.evaluate(async () => {
     const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['墟', [210, 207, 201]], ['門', null]], keep = [];
     for (let i = 0; i < cells.length; i++) { const x = p.x - 3 + i * 2, y = p.y - 3; keep.push([x, y, w.get(x, y)]); w.set(x, y, cells[i][0]); }
     keep.push([p.x - 3, p.y - 1, w.get(p.x - 3, p.y - 1)]); w.set(p.x - 3, p.y - 1, '白');   // 比對用的紙：白紙不畫字（原本用草，量的那一點有時落在草字的暈上、偏暗）
+    const fx0 = g.fx, el0 = g.ents.list; g.fx = []; g.ents.list = el0.filter(e => Math.abs(e.x - p.x) > 8 || Math.abs(e.y - p.y) > 8);   // v0.9.68：量色前拿開飄字（「鹿呦 +1」飄過量的那一點會變藍黑）與附近的生靈
     R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
     const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
     const at = (x, y) => { const d = cx2.getImageData(Math.round((ox + x * T + T * 0.12) * dpr), Math.round((oy + y * T + T * 0.12) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
-    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1);
+    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1); g.fx = fx0.concat(g.fx); g.ents.list = el0;
     const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 18);
     ok('v0.9.52: 磚 甓 墟 — the tiles that block light — sit on a solid base (light brown, blue-grey, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => !c[1] || c[0] === '墟' || near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);   // 墟的角 v0.9.54 起崩掉了，底色由 v0.9.54 那一項照整格量
     ok('v0.9.53: a door has no block under it — it is drawn like a window, on the bare paper', near(got[3], paper), [got[3], paper]);
