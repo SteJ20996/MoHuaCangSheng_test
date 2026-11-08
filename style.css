@@ -629,16 +629,16 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #start .panel button.seal { width: 54px; height: 54px; padding: 0; border: 0; border-radius: 7px 4px 8px 3px; font: 20px/1 var(--font); color: #f7efe0; background: radial-gradient(circle at 24% 78%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red); box-shadow: inset 0 0 0 3px var(--red), inset 0 0 0 5px rgba(247,239,224,.8); transform: rotate(-4deg); }
 #start .panel button.seal span { writing-mode: vertical-rl; letter-spacing: .04em; }
 #start .panel button.seal:hover { background: radial-gradient(circle at 24% 78%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red-2); box-shadow: inset 0 0 0 3px var(--red-2), inset 0 0 0 5px rgba(247,239,224,.8); transform: rotate(0) translateY(-2px); }
-/* 吐槽：一個對話框，貼在面板右上角——是說給開發的人聽的，不跟開局的鈕擠在一起 */
-#start .panel button.bubble { position: absolute; top: 24px; right: 28px; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 16px 8px; color: var(--ink); background: #fbf4e3; border: 2px solid var(--ink); border-radius: 20px; transform: rotate(3deg); transform-origin: 20% 100%; }
-#start .panel button.bubble b { font: 21px/1.1 var(--font); font-weight: normal; letter-spacing: .12em; }
+/* 吐槽：一個對話框，擺在最下面那一行的右邊（使用者定）；尾巴朝下 */
+#start .panel button.bubble { position: relative; display: inline-flex; align-items: baseline; gap: 8px; padding: 3px 14px 4px; color: var(--ink); background: #fbf4e3; border: 2px solid var(--ink); border-radius: 16px; transform: rotate(-2deg); }
+#start .panel button.bubble b { font: 17px/1.2 var(--font); font-weight: normal; letter-spacing: .1em; }
 #start .panel button.bubble small { font: 11px/1.2 var(--ui); color: var(--dim); white-space: nowrap; }
-#start .panel button.bubble::before { content: ''; position: absolute; left: 18px; bottom: -12px; border-style: solid; border-width: 12px 12px 0 0; border-color: var(--ink) transparent transparent transparent; }
-#start .panel button.bubble::after { content: ''; position: absolute; left: 20px; bottom: -7.5px; border-style: solid; border-width: 8px 8px 0 0; border-color: #fbf4e3 transparent transparent transparent; }
+#start .panel button.bubble::before { content: ''; position: absolute; right: 18px; bottom: -10px; border-style: solid; border-width: 10px 0 0 10px; border-color: var(--ink) transparent transparent transparent; }
+#start .panel button.bubble::after { content: ''; position: absolute; right: 20px; bottom: -5.5px; border-style: solid; border-width: 6px 0 0 6px; border-color: #fbf4e3 transparent transparent transparent; }
 #start .panel button.bubble:hover { background: #fbf4e3; color: var(--red-2); border-color: var(--red-2); transform: rotate(0deg) translateY(-2px); animation: say-wiggle .5s ease-in-out; }
 #start .panel button.bubble:hover small { color: var(--red-2); }
 #start .panel button.bubble:hover::before { border-top-color: var(--red-2); }
-@keyframes say-wiggle { 0% { transform: rotate(3deg); } 30% { transform: rotate(-4deg) translateY(-2px); } 60% { transform: rotate(2deg) translateY(-2px); } 100% { transform: rotate(0deg) translateY(-2px); } }
+@keyframes say-wiggle { 0% { transform: rotate(-2deg); } 30% { transform: rotate(3deg) translateY(-2px); } 60% { transform: rotate(-1deg) translateY(-2px); } 100% { transform: rotate(0deg) translateY(-2px); } }
 #start .actrow .new-hint { flex: 1 1 9em; min-width: 0; line-height: 1.45; }
 /* 文字：一顆藥丸形的切換，旁邊寫明遊戲裡也能換 */
 #start .footrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed rgba(28,26,23,.25); }
@@ -647,7 +647,7 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #start .panel .seg button { min-width: 0; padding: 1px 14px; font: 15px/1.5 var(--font); color: var(--ink); background: transparent; border: 0; border-radius: 999px; transform: none; }
 #start .panel .seg button.on { background: var(--ink); color: var(--paper); }
 #start .panel .seg button:not(.on):hover { background: rgba(180,57,42,.12); color: var(--red-2); }
-#start .footrow .keys { margin: 0; }
+#start .footrow .keys { margin: 0 0 0 auto; }
 @media (max-height: 1100px) {
   #start .intro { margin-top: 8px; }
   #start .intro .lore { font-size: 15px; line-height: 1.65; }
@@ -690,13 +690,12 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #start .introtxt { flex: 1 1 auto; min-width: 0; }
 #start .introtxt .demo-note { max-width: none; margin: 4px 0 0; padding: 0 0 0 10px; text-align: left; border: 0; border-left: 3px solid var(--red); border-radius: 0; font-size: 13px; line-height: 1.5; }
 @media (max-height: 900px) {
-  #start .panel button.bubble { top: 16px; right: 22px; padding: 5px 13px 6px; }
-  #start .panel button.bubble b { font-size: 18px; }
+  #start .panel button.bubble { padding: 1px 12px 2px; }
+  #start .panel button.bubble b { font-size: 15px; }
   #start .introtxt .demo-note { margin-top: 2px; font-size: 12px; }
 }
 @media (max-height: 780px) {
   .panel.title .title-logo svg { height: 86px; }
 }
 @media (max-width: 760px) {
-  #start .panel button.bubble { position: static; transform: none; margin: 14px 0 6px; flex-direction: row; gap: 8px; align-items: baseline; }
 }
