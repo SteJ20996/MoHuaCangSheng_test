@@ -49,7 +49,7 @@
 | 39 | `SOLO` | **獨力**：不靠神獸護駕，斃一隻大魔王。 | **独力**：不靠神兽护驾，毙一只大魔王。 | **Alone**: Defeat a great demon without help from a guardian beast. |  |  |
 | 40 | `NOJING` | **無經**：沒拿牠的經卷，斃一隻大魔王。 | **无经**：没拿牠的经卷，毙一只大魔王。 | **Without Scripture**: Defeat a great demon without its scroll. |  |  |
 | 41 | `GONG` | **立四極**：斃共工。「斷鼇足以立四極。」 | **立四极**：毙共工。「断鼇足以立四极。」 | **Setting Up the Four Pillars**: Defeat Gonggong. |  |  |
-| 42 | `MASTER` | **擎天**：在大師難度斃共工。 | **擎天**：在大师难度毙共工。 | **Holding Up the Sky**: Defeat Gonggong on Master difficulty. |  |  |
+| 42 | `MASTER` | **擎天**：在宗師難度斃共工。 | **擎天**：在宗师难度毙共工。 | **Holding Up the Sky**: Defeat Gonggong on Grandmaster difficulty. |  |  |
 | 43 | `REDEEM` | **還願**：斃了共工，回惜字亭還願。 | **还愿**：毙了共工，回惜字亭还愿。 | **Vow Fulfilled**: Return to the pavilion and fulfil your vow. |  |  |
 | 44 | `FISHLOG` | **山海魚譜**：釣齊《山海經》的七種魚：何羅、鰼鰼、冉遺、鯥、赤鱬、文鰩、陵魚。 | **山海鱼谱**：钓齐《山海经》的七种鱼：何罗、鳛鳛、冉遗、鯥、赤鱬、文鳐、陵鱼。 | **Classic of Fishes**: Catch all seven fishes of the Classic of Mountains and Seas. |  |  |
 | 45 | `WUHOU` | **七十二候**：物候冊的七十二候都記上。 | **七十二候**：物候册的七十二候都记上。 | **Seventy-Two Pentads**: Fill all 72 pentads of the almanac. |  |  |
@@ -57,6 +57,6 @@
 | 47 | `TUNAN` | **圖南**：看著北冥的鯤化而為鵬。 | **图南**：看着北冥的鲲化而为鹏。 | **Bound for the South**: Watch the Kun of the Northern Darkness become the Peng. |  |  |
 | 48 | `FUYAO` | **扶搖**：乘鵬從北冥飛到南冥。 | **扶摇**：乘鹏从北冥飞到南冥。 | **On the Whirlwind**: Ride the Peng from the Northern to the Southern Darkness. |  |  |
 | 49 | `PEARL` | **泣珠**：得到鮫人的淚珠。 | **泣珠**：得到鲛人的泪珠。 | **Pearl Tears**: Receive a pearl wept by the jiaoren. |  |  |
-| 50 | `FU` | **服了？服了！**：第一章最難的一條。始終如一，不假外力。（遊戲裡解鎖後：從頭到尾大師、誰也不靠，斃了共工。） | **服了？服了！**：第一章最难的一条。始终如一，不假外力。（遊戲裡解鎖後：从头到尾大师、谁也不靠，毙了共工。） | **Convinced? Convinced!**: The hardest one in Chapter One. Hold the course, and lean on nothing.（遊戲裡解鎖後：From first day to last on Master, relying on no one, defeat Gonggong.） | 不勾（遊戲裡隱藏，Steam 上露提示） |  |
+| 50 | `FU` | **服了？服了！**：第一章最難的一條。始終如一，不假外力。（遊戲裡解鎖後：從頭到尾宗師、誰也不靠，斃了共工。） | **服了？服了！**：第一章最难的一条。始终如一，不假外力。（遊戲裡解鎖後：从头到尾宗师、谁也不靠，毙了共工。） | **Convinced? Convinced!**: The hardest one in Chapter One. Hold the course, and lean on nothing.（遊戲裡解鎖後：From first day to last on Grandmaster, relying on no one, defeat Gonggong.） | 不勾（遊戲裡隱藏，Steam 上露提示） |  |
 | 51 | `LOCUST` | **飛蝗**：雀打得太兇，招來一場蝗。 | **飞蝗**：雀打得太凶，招来一场蝗。 | **Locust Plague**: Shoot so many sparrows that locusts descend on your fields. | 是（遊戲裡的提示：螳螂捕蟬，黃雀在後。） |  |
 | 52 | `BOLT` | **雷擊不死**：挨了一記落雷，還站著。 | **雷击不死**：挨了一记落雷，还站着。 | **Thunderstruck**: Get struck by lightning and live. | 是（遊戲裡的提示：天有不測風雲。） |  |
