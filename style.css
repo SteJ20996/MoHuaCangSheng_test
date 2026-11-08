@@ -549,3 +549,9 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #ach-body { max-height: calc(100vh - 200px); overflow: auto; }
 @media (max-height: 700px) { #achpops { top: auto; bottom: 120px; } }
 #achpanel { z-index: 12; }
+
+/* 逍遙（v0.9.65）：死了畫面變灰（蓋一層把底下灰掉），半息後出兩個鈕；選了原地復活，正中數三、二、一 */
+#fall { background: rgba(120,116,108,.18); backdrop-filter: grayscale(1) brightness(.94); -webkit-backdrop-filter: grayscale(1) brightness(.94); }
+#fall .fall-panel { background: rgba(239,229,207,.9); }
+#fall .fall-count { margin: 6px 0 0; min-height: 1.2em; font-size: 64px; line-height: 1.1; text-align: center; color: #1c1a17; }
+#fall .fall-count:empty { min-height: 0; margin: 0; }

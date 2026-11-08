@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.64';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.65';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -44,6 +44,16 @@
   // 難度：一日幾息（day，v0.6.10）、飽掉得多快（hunger，v0.6.10：入門慢兩成）、魄從第幾夜起、受傷與攻擊倍率、夜裡狼虎豹蛇的數量倍率
   // warn：數值不到四分之一要不要彈窗提醒（大師只閃不彈）；room／ghostRoom：磚與門圍起不超過幾格的小屋擋得住獸／魄（0 ＝ 磚擋不住魄，只有光）
   const DIFF = { easy: { key: 'easy', name: '入門', day: 420, hunger: 0.8, ghost: 21, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '資深', day: 360, hunger: 1, ghost: 13, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 8, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '大師', day: 300, hunger: 1, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
+  // 死了膽氣剩幾成（v0.9.65 使用者定；原本三種難度一樣，剩四成、死在神獸魔王共工手上剩六成）：入門七成（八成）、資深五成（七成）、大師照舊四成（六成）
+  Object.assign(DIFF.easy, { keep: 0.7, bigKeep: 0.8 }); Object.assign(DIFF.normal, { keep: 0.5, bigKeep: 0.7 }); Object.assign(DIFF.hard, { keep: 0.4, bigKeep: 0.6 });
+  // 逍遙（v0.9.65 使用者定）：數值同入門（base：照難度分的表查入門那一欄）；死了不落荷包、膽氣東西都不掉，畫面變灰、半息後兩個鈕，選了復活再數三息，原地站起來（revive）；
+  // 不睡不罰（noWake）；魔王戰不限時，從進去起每 XY_ASK 息問一聲要不要繼續，認輸不罰（noBossT）；閒遊的三個開關一律開、讀檔甩掉追兵或蜃不扣膽氣（calm）
+  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true });
+  const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
+  // 逍遙：魔王戰每 XY_ASK 息問一聲；站起來時戰中的怪回命上限的 XY_HEAL（共工 XY_HEAL_GONG）；死後 XY_GRAY 息出鈕、選了復活數 XY_COUNT 息；站起來 XY_SAFE 息不受傷、XY_PUSH 格內的獸推開
+  const XY_ASK = 3000, XY_HEAL = 0.05, XY_HEAL_GONG = 0.03, XY_GRAY = 0.5, XY_COUNT = 3, XY_SAFE = 3, XY_PUSH = 3;
+  const CHENG = ['', '一', '兩', '三', '四', '五', '六', '七', '八', '九'], cheng = (x) => CHENG[Math.round(x * 10)] + '成';   // 0.3 → 三成
+  const DEATH_WORDS = { '餓': '餓死了', '凍': '凍死了', '傷': '傷重而亡', '毒': '毒發身亡', '累': '力竭而亡', '溺': '沒能游上岸，溺死了' };
   // ghostMax：魄最多幾隻；ghostSan：魄四格內、身邊無光時每息蝕多少愜意（v0.5：資深入門 4、大師 5，原本一律 3）
   // lampP：下雨時屋外每盞燈每息被澆壞的機率（v0.4.12 分難度：入門 1/4500、資深 1/2500、大師 1/800）
   // cour：膽氣所有來源的加成（v0.4.13：入門 ×1.4、資深 ×1.25、大師 ×1.15，乘完一次取整）
@@ -261,8 +271,8 @@
   ];
   const CODEX_GROUPS = ['小魔王', '神獸', '大魔王', '終極'];
   // v0.8.5 傷害分質（設計稿〈一〉）：力是近身的撲咬撞啄，衣甲減；震從地面一圈圈傳來，隔著磚也到，站在台、棧或船上不受，白虎的抗震減四分之一；
-  // 窒、心（以後的大風、共工）朱雀的氣順減四分之一；溺青龍的水性減四分之一；灼是熔岩、訛火。死在神獸、魔王、共工手上，膽氣只掉四成（BIG_DEATH；v0.8.5–v0.8.12 是一半）。
-  const HURT_KINDS = '力震窒心溺灼', QUAKE_SAFE = '台棧', RESIST = 0.25, BIG_DEATH = 0.6, DEATH_KEEP = 0.4, LAST_HIT_T = 5;
+  // 窒、心（以後的大風、共工）朱雀的氣順減四分之一；溺青龍的水性減四分之一；灼是熔岩、訛火。死在神獸、魔王、共工手上，膽氣多留一些（DIFF.*.bigKeep；v0.8.5–v0.8.12 是一半，v0.8.13–v0.9.64 三種難度一樣剩六成）。
+  const HURT_KINDS = '力震窒心溺灼', QUAKE_SAFE = '台棧', RESIST = 0.25, LAST_HIT_T = 5;   // 死了膽氣剩幾成：DIFF.*.keep／bigKeep（v0.9.65 起看難度）
   // 玄甲（v0.8.34 使用者定）：斃了一隻大魔王的影子、取到牠的經，玄武給一層玄甲，罩在衣甲外；每層震窒心溺灼各減 XUAN_STEP，三隻最多三層。拿了玄甲就沒有「服了？服了！」
   const XUAN_STEP = 0.05;
   const SHIP_REPAIR_FRAC = 0.25, SWIM_TIME = 60, SWIM_DRAIN = 2, SWIM_DMG = 0.75, SWIM_STEP = 0.32, GOD_SELF = 0.1, SEA_WARN_LEVEL = 31, SEA_PENALTY = 5;
@@ -771,6 +781,7 @@
       if (d <= 0) return 0;
       this.hitN = (this.hitN || 0) + 1;   // 挨了幾下（觀天時看這個回過神來；餓、凍掉的命不算，v0.9.16）
       if (this.test) { p.lastHit = { kind, by: src ? src.name : '', big: !!(src && src.big), t: this.world.time }; return d; }   // 測試格：只有特效，命與愜意都不掉（v0.8.10）
+      if (p.reviveT > 0) return 0;   // 逍遙：站起來那三息不受傷（v0.9.65）
       if (kind === '心') { p.san = Math.max(0, p.san - d); return d; }   // 心直接打愜意，不掉命（v0.8.6）
       if (p.trialLockT > 0) return 0;   // 試煉沒過，玄武替你鎖著命（v0.8.10）
       if (p.trial && p.hp - d < 1) { const left = U.r4(p.hp - 1); this.trialSave(); return left; }   // 影子不取人命：命只剩一點，這一回試煉沒過
@@ -1080,7 +1091,7 @@
         if (heard.length) { p.san = Math.min(100, p.san + this.sanUp(heard.length * m)); this.fx.push({ type: 'float', x: p.x, y: p.y, text: heard.join(' ') + ' +' + heard.length, color: G.INK.water, t: 0, dur: 1.4 }); }
       }
       // 魄：四格內、身上與三格內都無光，蝕心耗力（資深入門每息 −4、大師 −5）；屋裡沒燈而八格內有魄繞著，愜意也緩緩掉
-      const unlit = dark > 0.5 && !this.hasLight() && !w.lightNear(p.x, p.y, 3);
+      const unlit = dark > 0.5 && !this.hasLight() && !w.lightNear(p.x, p.y, 3) && !(p.reviveT > 0);   // 逍遙站起來那三息，魄也蝕不了心（v0.9.65）
       if (unlit && !this.ents.ghostNear(p.x, p.y, 4) && this.ents.ghostNear(p.x, p.y, ROOM_DREAD_R) && this.indoors()) {
         p.san = Math.max(0, p.san - ROOM_DREAD * dt);
         if (!p.warned.dread) { p.warned.dread = true; this.toast('屋外有魄', '屋裡沒燈，心裡發毛，愜意慢慢掉。屋裡點一盞燈（三格內），魄就近不了。', 7000); }
@@ -1091,7 +1102,7 @@
       this.gongTick(dt);    // 共工的淖、泥、焦（v0.9）
       // 毒
       if (p.poisonT > 0) { p.poisonT -= dt; const pk = this.mealK('何羅'); if (p.poisonBy) this.bossPoison(p.poisonPer * dt * pk); else p.hp = Math.max(0, p.hp - p.poisonPer * dt * pk); if (p.poisonT <= 0) { p.poisonPer = 0; p.poisonBy = null; this.message('毒勁過了。'); } }
-      p.hurtT = Math.max(0, p.hurtT - dt); p.atkT = Math.max(0, p.atkT - dt);
+      p.hurtT = Math.max(0, p.hurtT - dt); p.atkT = Math.max(0, p.atkT - dt); if (p.reviveT > 0) p.reviveT = Math.max(0, U.r4(p.reviveT - dt));
       // 命：飽、暖、力、愜意都在七成五以上才回（v0.4.13 前是飽愜力八成）；餓、凍、力盡都耗。先看是不是已經沒命了，免得回血把零命救回來
       if (p.hp <= 0) { this.die(this.deathCause()); return; }
       let dh = 0;
@@ -1146,7 +1157,7 @@
       if (this.test) this.fillTest();
       if (p.hp <= 0) this.die(this.deathCause());
     }
-    deathCause() {      // 死因：剛挨的那一下（半息內）打死的就是傷——中著毒、餓著時死在魔王手上，膽氣照樣只減四成（v0.8.13；原本一半）（v0.8.8）
+    deathCause() {      // 死因：剛挨的那一下（半息內）打死的就是傷——中著毒、餓著時死在魔王手上，膽氣照樣照「死在魔王手上」那一檔算（DIFF.*.bigKeep，v0.9.65 起看難度；v0.8.13 起剩六成，原本一半）（v0.8.8）
       const p = this.player, lh = p.lastHit; if (lh && this.world.time - lh.t <= 0.5) return '傷';
       return p.food <= 0 ? '餓' : p.warm <= 0 ? '凍' : p.sta <= 0 ? '累' : p.poisonT > 0 ? '毒' : '傷';
     }
@@ -1154,9 +1165,10 @@
       const p = this.player, w = this.world;
       if (this.test) { this.fillTest(); return; }   // 測試格不會死（v0.8.10）
       if (p.trial || p.trialLockT > 0) { p.hp = Math.max(p.hp, 1); if (p.trial) this.trialSave(); return; }   // 影子不取人命（v0.8.10）：試煉中、玄武鎖著命時死不了
+      if (this.diff.revive) { this.fallDown(cause); return; }   // 逍遙（v0.9.65）：不落荷包、膽氣不掉，原地站起來
       p.dead = true; p.deaths++; p.knock = 0; $('knock').classList.add('hidden');
       const lh = p.lastHit, big = !!(lh && lh.big && w.time - lh.t <= LAST_HIT_T && cause === '傷');   // 死在神獸、魔王、共工手上：膽氣只掉四成（v0.8.13；v0.8.5 起原本是一半）
-      p.deathKeep = this.idleOn('death') ? 1 : big ? BIG_DEATH : DEATH_KEEP;   // 閒遊（v0.9.19）：死了不減膽氣
+      p.deathKeep = this.idleOn('death') ? 1 : big ? this.diff.bigKeep : this.diff.keep;   // 閒遊（v0.9.19）：死了不減膽氣；剩幾成看難度（v0.9.65）
       const fought = p.fight && !p.fight.away ? BOSSES[p.fight.id] : null, hung = p.fight && p.fight.away ? BOSSES[p.fight.id] : null;
       const f0 = p.fight; if (f0) { this.endFight(); this.ents.list = this.ents.list.filter(o => !(o.type === '豬' && o.callBy)); }   // 死了這一場就結束（v0.8.12 使用者定，不算同一場）：魔王回窩養好傷，時限下一場重算
       const cancel = this.cancelRound(f0);   // v0.8.13 使用者定：死了也取消這一輪沒取經的加成與指定
@@ -1188,9 +1200,77 @@
         p.bag = []; p.tools = []; p.tool = -1; p.hold = []; p.holdSel = -1; for (const k of SLOT_ORDER) p.worn[k] = null;
       }
       this.paused = true;
-      p.deadText = '第 ' + this.day() + ' 日，你' + ({ '餓': '餓死了', '凍': '凍死了', '傷': '傷重而亡', '毒': '毒發身亡', '累': '力竭而亡', '溺': '沒能游上岸，溺死了' })[cause] + (big ? '（' + lh.by + '）' : '') + '。<br>' + (!purse ? '' : purse.merged ? '第 ' + purse.was + ' 日死時的荷包還在原點附近（' + purse.x + ', ' + purse.y + '），跟今日（第 ' + purse.today + ' 日）相差不過五日，這回的東西併了進去（有耐久的都折了一半），裡頭現在有 ' + purse.merged + ' 回的遺物、分 ' + purse.merged + ' 檔' + (purse.out ? '；一個荷包最多三回，最早那回的擠出去、沒了' : '') + '。每一回的遺物各自十八日：最早到期的那份在第 ' + purse.first + ' 日過完以前要取，這回的到第 ' + purse.day + ' 日。' : '荷包落在原點附近（' + purse.x + ', ' + purse.y + '），有耐久的東西都折了一半。重生後十八日內（第 ' + purse.day + ' 日過完以前）去取，過了就沒了。') + (big ? '死在' + lh.by + '手上，膽氣只減四成。' : '膽氣減六成。') + (fought ? fought.zone + '回' + fought.place + '去了，養回滿命；這一場算結束了。' : hung ? '跟' + hung.zone + '那一場也算結束了。' : '') + (cancel ? '<br>' + cancel : '');
+      p.deadText = '第 ' + this.day() + ' 日，你' + DEATH_WORDS[cause] + (big ? '（' + lh.by + '）' : '') + '。<br>' + (!purse ? '' : purse.merged ? '第 ' + purse.was + ' 日死時的荷包還在原點附近（' + purse.x + ', ' + purse.y + '），跟今日（第 ' + purse.today + ' 日）相差不過五日，這回的東西併了進去（有耐久的都折了一半），裡頭現在有 ' + purse.merged + ' 回的遺物、分 ' + purse.merged + ' 檔' + (purse.out ? '；一個荷包最多三回，最早那回的擠出去、沒了' : '') + '。每一回的遺物各自十八日：最早到期的那份在第 ' + purse.first + ' 日過完以前要取，這回的到第 ' + purse.day + ' 日。' : '荷包落在原點附近（' + purse.x + ', ' + purse.y + '），有耐久的東西都折了一半。重生後十八日內（第 ' + purse.day + ' 日過完以前）去取，過了就沒了。') + this.keepText(p.deathKeep, big ? lh.by : '') + (fought ? fought.zone + '回' + fought.place + '去了，養回滿命；這一場算結束了。' : hung ? '跟' + hung.zone + '那一場也算結束了。' : '') + (cancel ? '<br>' + cancel : '');
       this.showDead();
       this.save();
+    }
+    keepText(k, by) {    // 死了膽氣剩幾成的那句（v0.9.65：看難度；閒遊開著不減）
+      if (k >= 1) return '膽氣不減（閒遊）。';
+      return (by ? '死在' + by + '手上，膽氣只減' : '膽氣減') + cheng(1 - k) + '。';
+    }
+    // ---------- 逍遙（v0.9.65 使用者定）：死了畫面變灰，半息後兩個鈕——原地復活（再數三息）、存檔回主頁；膽氣、東西、耐久都不動，戰事照打 ----------
+    fallDown(cause) {
+      const p = this.player;
+      p.dead = true; p.deaths++; p.knock = 0; $('knock').classList.add('hidden'); p.fallCause = cause; p.deathKeep = 0;
+      p.deadText = '第 ' + this.day() + ' 日，你' + DEATH_WORDS[cause] + '。';
+      this.paused = true; this.showDead(); this.save();
+    }
+    showFall() {
+      const p = this.player; document.body.classList.add('fallen'); clearTimeout(this.fallT);
+      $('fall-text').innerHTML = esc(p.deadText || '你倒下了。').replace(/&lt;br&gt;/g, '<br>') + '<br>逍遙：膽氣與東西都不掉。';
+      $('fall-count').textContent = ''; $('fall-row').classList.add('hidden'); $('fall').classList.remove('hidden'); this.fallStage = 'wait';
+      this.fallT = setTimeout(() => { if (!this.player.dead) return; this.fallStage = 'pick'; $('fall-row').classList.remove('hidden'); }, XY_GRAY * 1000);
+    }
+    fallPick(k) {        // 'up' 原地復活、'home' 存檔回主頁（死的那一刻已經存過，這裡再存一次）
+      if (this.fallStage !== 'pick') return;
+      if (k === 'home') { this.fallStage = 'home'; this.save(); location.reload(); return; }
+      this.fallStage = 'count'; $('fall-row').classList.add('hidden'); let n = XY_COUNT;
+      const tick = () => { if (!this.player.dead || this.fallStage !== 'count') return; if (n <= 0) { this.reviveHere(); return; } $('fall-count').textContent = CAL.cn(n); n--; this.fallT = setTimeout(tick, 1000); };
+      tick();
+    }
+    reviveHere() {
+      const p = this.player, w = this.world, cause = p.fallCause;
+      clearTimeout(this.fallT); this.fallStage = null;
+      // 死因是環境的，原地站起來會再死一次：落了水、貼著熔岩、腳下站不住，先挪到最近站得住、離熔岩兩格外的地方
+      const safe = (x, y) => w.walkable(x, y) && DB[w.get(x, y)].kind !== 'water' && !w.nearChar(x, y, '熔', 2);
+      if (!p.sailing && (p.swimming || !safe(p.x, p.y))) {
+        const t = this.nearestTile(p.x, p.y, safe, 160) || [this.spawn.x, this.spawn.y];
+        p.swimming = false; p.swimT = 0; p.deploy = null; p.swimShips = 0; this.jumpTo(t[0], t[1]);
+      }
+      p.hp = Math.max(p.hp, Math.min(p.hpMax, 60)); p.sta = p.staMax; p.san = Math.max(p.san, 50);
+      if (cause === '餓') p.food = Math.max(p.food, 60);
+      if (cause === '凍') p.warm = Math.max(p.warm, 60);
+      p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.biteN = 0; p.chokeT = 0; p.chokePer = 0; p.fearT = 0; p.confuseT = 0; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.knock = 0; p.hurtT = 0;
+      p.dead = false; p.deadText = ''; p.fallCause = null; p.reviveT = XY_SAFE;   // 不寐不歸零、時間不跳（倒下不算睡）
+      const healed = this.fallHeal(); this.fallPush();
+      document.body.classList.remove('fallen'); $('fall').classList.add('hidden'); this.paused = false;
+      this.toast('又站了起來', '逍遙：膽氣、東西都還在；' + XY_SAFE + ' 息內不受傷。' + (healed ? '戰中的' + healed + '也喘了口氣，回了些命。' : ''), 7000);
+      this.buildBag(); this.hudSig = ''; this.bossSig = null;
+    }
+    fallHeal() {         // 你站起來，戰中的怪也喘口氣：回命上限的 5%，共工 3%（v0.9.65 使用者定）；回傳回了命的是誰
+      const p = this.player, boss = this.bossEnt(), names = [];
+      for (const e of this.ents.list) {
+        if (!e || !(e.hp > 0) || e.tame || e.shade || e.type === '魄') continue;
+        const isBoss = !!boss && e === boss;
+        if (!isBoss && (!(this.ents.isHostile(e) || e.provoked > 0) || U.cheb(e.x, e.y, p.x, p.y) > MINI_BAR_R)) continue;
+        const max = e.max || (DB[e.type] && DB[e.type].hp) || 0; if (!max) continue;
+        const k = e.type === '共工' ? XY_HEAL_GONG : XY_HEAL, hp0 = e.hp;
+        e.hp = Math.min(max, U.r4(e.hp + max * k)); if (e.hp > hp0) { const n = (DB[e.type] && DB[e.type].name) || e.type; if (names.indexOf(n) < 0) names.push(n); }
+      }
+      return names.slice(0, 3).join('、');
+    }
+    fallPush() {         // 站起來那一刻，三格內一格大的獸與魄往外推開（大魔王、共工、野牛這些大身子不推，三息不受傷擋得住）
+      const p = this.player, E = this.ents, night = this.darkness() > 0.5, boss = this.bossEnt();
+      for (const e of E.list) {
+        if (!e || !(e.hp > 0) || e.tame || e.shade || e === boss || E.cellsOf(e).length > 1) continue;
+        if (U.cheb(e.x, e.y, p.x, p.y) > XY_PUSH || !(E.isHostile(e) || e.provoked > 0)) continue;
+        let dx = Math.sign(e.x - p.x), dy = Math.sign(e.y - p.y); if (!dx && !dy) dx = 1;
+        for (let i = 0; i < XY_PUSH + 2; i++) {
+          const nx = e.x + dx, ny = e.y + dy;
+          if (!E.canStand(e.type, nx, ny, night) || E.beastAt(nx, ny, e) || (nx === p.x && ny === p.y)) break;
+          e.x = nx; e.y = ny; if (e.rx !== undefined) { e.rx = nx; e.ry = ny; }
+        }
+      }
     }
     pursePrev(today) {   // v0.8.29 使用者定：照死的日期比（不看幾時）——上一回死的那日到今日相差五日以內（PURSE_MERGE）、荷包還在地上的那一個（不只一個就挑最近死的）；回傳 [key, 紀錄] 或 null
       const w = this.world; let best = null;
@@ -1238,7 +1318,8 @@
       if (!ok(p.fx) || !ok(p.fy) || (!p.fx && !p.fy)) { p.fx = 0; p.fy = 1; }
       if (!Array.isArray(p.bag)) p.bag = []; if (!Array.isArray(p.tools)) p.tools = []; if (!Array.isArray(p.hold)) p.hold = [];
     }
-    showDead() { if (this.warnOpen) { $('warn').classList.add('hidden'); this.warnOpen = false; } this.paused = true;   // v0.9.35 自查：同一幀跳了數值提醒又死了，提醒先關掉（原本重生後還開著、世界卻在走）
+    showDead() { if (this.warnOpen) { $('warn').classList.add('hidden'); this.warnOpen = false; } this.paused = true;
+      if (this.player.fallCause && this.diff.revive) { this.showFall(); return; }   // 逍遙（v0.9.65）：灰的畫面、原地站起來   // v0.9.35 自查：同一幀跳了數值提醒又死了，提醒先關掉（原本重生後還開著、世界卻在走）
       $('dead-text').innerHTML = esc(this.player.deadText || '你死了。').replace(/&lt;br&gt;/g, '<br>'); $('dead').classList.remove('hidden'); }   // v0.8.8：死了的那一刻存了檔，讀進來照樣停在這一幕，不再死第二回
     respawn() {
       const p = this.player, w = this.world;
@@ -1247,7 +1328,7 @@
       const landOk = (x, y) => w.walkable(x, y) && DB[w.get(x, y)].kind !== 'water';
       if (!landOk(at.x, at.y)) { const t = this.nearestTile(at.x, at.y, landOk, 40); if (t) at = { x: t[0], y: t[1] }; }   // 出生點被蓋住或淹了，就找最近能站的地
       p.x = p.rx = at.x; p.y = p.ry = at.y; p.moveT = 0;
-      p.hp = Math.min(p.hpMax, 60); p.food = 60; p.warm = 60; p.sta = p.staMax; p.san = Math.max(p.san, 50); p.cour = U.r4(p.cour * (p.deathKeep || DEATH_KEEP)); p.deathKeep = 0; p.decayAt = 0; p.hitWin = { start: -99, n: 0 };
+      p.hp = Math.min(p.hpMax, 60); p.food = 60; p.warm = 60; p.sta = p.staMax; p.san = Math.max(p.san, 50); p.cour = U.r4(p.cour * (p.deathKeep || this.diff.keep)); p.deathKeep = 0; p.decayAt = 0; p.hitWin = { start: -99, n: 0 };
       p.swimming = false; p.swimT = 0; p.ship = null; p.deploy = null; p.swimShips = 0;
       p.hurtT = 0; p.dead = false; p.deadText = ''; p.warned = {}; p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.biteN = 0; p.chokeT = 0; p.fearT = 0; p.confuseT = 0; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.sailing = false; p.crossed = false;
       p.awake = 0; p.dozeT = 0; p.dozeAt = 0; p.wakeShown = 0;   // 不寐歸零（v0.9.59）
@@ -1404,7 +1485,7 @@
       const pct = (v) => Math.round(v / max * 100) + '%';
       $('shipui-title').textContent = s.kind;
       $('shipui-stat').innerHTML = '命 <b>' + (this.test ? '∞（測試格的船不掉命）' : Math.round(s.hp) + '／' + Math.round(max)) + '</b> · 船身' + this.shipSize(s.kind, s.dir) + ' · 船快' + (k.speed < 1 ? '是孤帆的' + Math.round(k.speed * 10) + '成' : '一倍') + ' · 船頭放得下 ' + k.slots + ' 個首骨';
-      $('shipui-fixnote').textContent = '修過 ' + n + '／' + f.cost.length + ' 次；每次修回命上限的' + Math.round((f.to[this.diff.key] || f.to.normal) * 100) + '%（' + this.diff.name + '）';
+      $('shipui-fixnote').textContent = '修過 ' + n + '／' + f.cost.length + ' 次；每次修回命上限的' + Math.round((f.to[this.tier()] || f.to.normal) * 100) + '%（' + this.diff.name + '）';
       $('shipui-fix').innerHTML = need ? '<button data-act="fix"' + (this.hasAll(need) && s.hp < to ? '' : ' disabled') + '><span class="ch">第 ' + (n + 1) + ' 次修</span> <small>' + Object.keys(need).map(m => '<span' + (this.count(m) >= need[m] ? '' : ' class="lack"') + '>' + m + ' ' + num(this.count(m)) + '/' + need[m] + '</span>').join('、') + '，修回到 ' + Math.round(to) + '（' + pct(to) + '）' + (s.hp >= to ? '；船身還好，用不著修' : '') + '</small></button>' + f.cost.slice(n + 1).map((c, i) => '<span class="shelfslot empty">第 ' + (n + 2 + i) + ' 次：' + this.matText(c) + '</span>').join('') : '<span class="shelfslot empty">修滿 ' + f.cost.length + ' 次了，修不了了</span>';
       $('shipui-skullnote').textContent = sk.length + '／' + k.slots + '；有首骨鎮著，蜃不敢近到八格內、深水上船快一點八倍（還沒斃的大魔王地界裡、方圓七格有蜃時不算）';
       $('shipui-skulls').innerHTML = sk.map((x, i) => '<button data-act="off" data-i="' + i + '"><span class="ch">' + x[0] + '</span> <small>還鎮 ' + Math.max(1, Math.ceil((x[1] - now) / DAY - 1e-6)) + ' 日 · 拿下來</small></button>').join('') + Array.from({ length: Math.max(0, k.slots - sk.length) }, () => '<span class="shelfslot empty">空著</span>').join('');
@@ -1415,7 +1496,7 @@
       }));
     }
     shipFixCost(rec) { const f = SHIP_FIX[rec.kind] || SHIP_FIX['孤帆'], n = rec.repairs || 0; return n < f.cost.length ? f.cost[n] : null; }   // 下一次修要什麼料；修滿了回 null
-    shipFixTo(rec) { const f = SHIP_FIX[rec.kind] || SHIP_FIX['孤帆']; return U.r4(this.shipMax(rec) * (f.to[this.diff.key] || f.to.normal)); }   // 修一次回到多少命
+    shipFixTo(rec) { const f = SHIP_FIX[rec.kind] || SHIP_FIX['孤帆']; return U.r4(this.shipMax(rec) * (f.to[this.tier()] || f.to.normal)); }   // 修一次回到多少命
     repairShip(rec) {          // v0.8.19 使用者定：孤帆最多修四次、方舟三次，料照 SHIP_FIX；每次修回命上限的九成／七成五（方舟八成五／七成，大師是後者）
       if (!rec) return;
       const f = SHIP_FIX[rec.kind] || SHIP_FIX['孤帆'], n = rec.repairs || 0, max = this.shipMax(rec), to = this.shipFixTo(rec), need = this.shipFixCost(rec);
@@ -1507,7 +1588,7 @@
       if (!this.fightShipOk(null)) { this.message(this.shipLimitText() + '游上岸吧。'); SFX.fail(); return; }   // 洞庭這一場最多三艘（v0.8.16）
       const plan = this.deployPlan(kind); if (!plan) { this.message('這裡放不下' + kind + '的船身（' + this.shipSize(kind, 'v') + '，蓋住你這格、每格都要是水）。往寬一點的水游。'); SFX.fail(); return; }
       const cap = this.shipCapNote(plan.x0, plan.y0); if (cap) this.toast('船太多了', cap, 8000);   // 落水來不及問，撐之前說一聲（v0.8.21）
-      const sec = DEPLOY_SEC[this.diff.key] || 4;
+      const sec = DEPLOY_SEC[this.tier()] || 4;
       p.deploy = { n: kind, t: sec, x: p.x, y: p.y, st: st || null, r: plan };
       this.message('撐住' + kind + '的船身，' + sec + ' 息後上得了船；別亂動，一動就得重來。'); SFX.write();
     }
@@ -1602,12 +1683,18 @@
       return this.ringsAll() ? 'ask' : '';
     }
     bigHp(base) { return Math.round(base * (this.diff.bossHp || 1) / 100) * 100; }   // 小魔王、大魔王、共工與影子的命照難度加（v0.8.10），四捨五入到百
+    tier() { return this.diff.base || this.diff.key; }   // 照難度分的表（護駕鎖血、修船、撐船、蠱雕啼、白虎嘯）查哪一欄：逍遙照入門（v0.9.65）
     godDmg(n) { return U.r4(ITEMS[n].dmg * (this.diff.godDmg || 1)); }              // 神兵的傷害照難度加三到五分（v0.8.10）
     bossTimes(f) {       // 這一場的時限（v0.8.10 使用者定）：這一回在外多久、在外累積多久、從按「進去」起多久
       const now = this.world.time, out = f.away && f.awayAt !== undefined ? Math.max(0, now - f.awayAt) : 0;
       return { out, sum: (f.awaySum || 0) + out, all: Math.max(0, now - (f.at === undefined ? now : f.at)), T: this.bossT(f.id) };
     }
     bossClock(f) {       // 時限到了算認輸（判負）；快到時（剩不到一日）各提醒一次
+      if (this.diff.noBossT) {   // 逍遙（v0.9.65 使用者定）：不限時但計時，從按「進去」起每 XY_ASK 息問一聲要不要繼續
+        const all = this.bossTimes(f).all, n = Math.floor(all / XY_ASK);
+        if (n > (f.asked || 0) && !this.talking) { f.asked = n; this.bossGoOn(f, all); }
+        return false;
+      }
       const { out, sum, all, T } = this.bossTimes(f), b = BOSSES[f.id];
       const why = f.away && out >= T.away ? '連續 ' + T.away + ' 息沒回' + b.place : f.away && sum >= T.sum ? '在地界外累積滿 ' + T.sum + ' 息' : all >= T.cap ? '這一場打了 ' + T.cap + ' 息還沒分出勝負' : '';
       if (why) { this.surrender(why); return true; }
@@ -1617,9 +1704,15 @@
       soon(T.cap - all, 'c', '這一場快到時限了，到了還沒分出勝負就判負');
       return false;
     }
+    bossGoOn(f, all) {   // 逍遙：打了三千息的倍數，問一聲（繼續／認輸，認輸不罰）
+      const b = BOSSES[f.id];
+      this.talk(b.zone + '的戰事', ['這一場從進去起已經打了 ' + Math.floor(all) + ' 息（約 ' + (Math.round(all / DAY * 10) / 10) + ' 日）' + (f.away ? '，牠在' + b.place + '養傷' : '') + '。', '逍遙不限時，打多久都行；要散就認輸，不罰。每再打 ' + XY_ASK + ' 息會再問一聲。'],
+        [{ label: '繼續', fn: () => {} }, { label: '認輸（不罰）', fn: () => this.surrender() }]);
+    }
+    fightTimeText(tm) { return this.diff.noBossT ? '已打 ' + Math.floor(tm.all) + ' 息' : '還剩 ' + Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' 息'; }   // 命條旁那句：逍遙寫打了多久（v0.9.65）
     bossT(id) { const T = this.diff.bossT; if (id !== '共工') return T; const k = (v) => Math.round(v * GONG_TIME); return { away: k(T.away), sum: k(T.sum), cap: k(T.cap) }; }   // 共工的時限是大魔王的 1.25 倍（v0.8.33 使用者定；三條都乘）
-    awayRule(id) { const T = this.bossT(id); return '連續 ' + T.away + ' 息不回' + BOSSES[id].place + '、或在地界外累積滿 ' + T.sum + ' 息，就算認輸'; }
-    clockText(f) { const { all, T } = this.bossTimes(f); return '這一場還剩 ' + Math.max(0, Math.ceil(T.cap - all)) + ' 息。'; }
+    awayRule(id) { const T = this.bossT(id); if (this.diff.noBossT) return '逍遙不限時，多久回來都行'; return '連續 ' + T.away + ' 息不回' + BOSSES[id].place + '、或在地界外累積滿 ' + T.sum + ' 息，就算認輸'; }
+    clockText(f) { const tm = this.bossTimes(f); return '這一場' + this.fightTimeText(tm) + (this.diff.noBossT ? '（逍遙不限時）' : '') + '。'; }
     bossTick(dt) {
       const p = this.player; if (p.dead) return;
       const f = p.fight;
@@ -1701,15 +1794,17 @@
       return pre + '<li class="warn ink">' + (p.xuan ? '你還沒向玄武取' + scroll(id) : '北海的玄洲有一塊石頭很久沒動——你還沒去向玄武取經') + '。<b>此去無經，當真要闖？</b>' + add + '斃了牠照樣得戰利品與' + ring + '，' + bead + '打上黑叉；往後玄武的試煉，每一個黑叉影子加兩成五。<b>要按兩次黑色的「確認」。</b></li>';
     }
     askBoss(id) {        // 走進地界先問一聲；還沒取經的，問「此去無經，當真要闖？」（v0.8.11 前是「確定要進去？」）
-      const p = this.player, b = BOSSES[id], g2 = GUARD[this.diff.key], gd = this.guardOf(id), gn = b.gong ? '照模式換的神獸' : GUARD_NAMES[b.guard][0], T = this.bossT(id);
+      const p = this.player, b = BOSSES[id], g2 = GUARD[this.tier()], gd = this.guardOf(id), gn = b.gong ? '照模式換的神獸' : GUARD_NAMES[b.guard][0], T = this.bossT(id);
       const kind = this.entryKind(id), yes = $('bossask-yes'); yes.textContent = kind === 'jing' ? '進去' : '確認'; yes.classList.toggle('red', kind === 'wrong'); yes.classList.toggle('ink', kind === 'none');   // v0.8.21：拿錯經紅色、沒經黑色，都要按兩次
       this.bossAsk = id; this.bossArm = 0; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       const warn = this.jingWarn(id);
       $('bossask-title').textContent = b.zone + '的地界' + (/此卷非彼卷/.test(warn) ? '：此卷非彼卷' : /當真要闖/.test(warn) ? '：此去無經，當真要闖？' : '');
       $('bossask-text').innerHTML = '前面是<b>' + b.zone + '</b>的地界（' + b.place + '方圓 ' + b.r + ' 格）。' + b.line + '<br>進去就是一場硬仗：<ul>'
         + '<li>戰中不能換難度。走出地界，牠回' + b.place + '養傷，戰事還掛著：' + this.awayRule(id) + '。</li>'
-        + '<li>這一場從按「進去」起，最多 ' + T.cap + ' 息（約 ' + Math.round(T.cap / DAY) + ' 日）要分出勝負，不然判負，照認輸罰。</li><li>要散只能認輸（暫停面板「認輸」）：膽氣減三成，神兵耐久掉兩成（照當下的耐久算）。</li>'
-        + '<li>死在牠手上，膽氣只減四成，這一場就算結束（時限下一場重算），沒取經的加成也一併取消；牠回' + b.place + '養好傷。</li>'
+        + (this.diff.noBossT ? '<li>逍遙：這一場不限時，從按「進去」起每打 ' + XY_ASK + ' 息問你一聲要不要繼續。要散就認輸（暫停面板「認輸」），不罰。</li>'
+          + '<li>倒下了就在原地站起來（再數三息），膽氣、東西都不掉，這一場照打；只是牠也喘口氣，回命上限的' + (b.gong ? '百分之三' : '百分之五') + '。</li>'
+          : '<li>這一場從按「進去」起，最多 ' + T.cap + ' 息（約 ' + Math.round(T.cap / DAY) + ' 日）要分出勝負，不然判負，照認輸罰。</li><li>要散只能認輸（暫停面板「認輸」）：膽氣減三成，神兵耐久掉兩成（照當下的耐久算）。</li>'
+          + '<li>死在牠手上，膽氣只減' + cheng(1 - this.diff.bigKeep) + '，這一場就算結束（時限下一場重算），沒取經的加成也一併取消；牠回' + b.place + '養好傷。</li>')
         + (b.noPlatform ? '<li>牠拱得動台：站在台上照樣挨震、挨撞。</li>' : '')
         + (b.sky ? '<li>牠在天上時，近身的與九閽鳴雷、燭龍焚溟都搆不到，只有彈弓與青冥落羽打得到（青冥落羽射中，絲纏住牠兩息半，落在地上）；撲下來抓你那一下、貼著停的那一息多，才近得了身。入木三分會鎖喉（窒）、加懼；扶搖把人拋出去轉暈（亂）。躲進屋裡牠撲不下來，就改吹屋子。陸海比：青丘的地界裡海佔 ' + Math.round((1 - this.windK()) / WIND_SEA_CUT * 100) + '%，牠的命與傷害少 ' + Math.round((1 - this.windK()) * 1000) / 10 + '%。</li>' : '')
         + (b.gong ? '<li>他三副樣子輪著換（每四十到六十息）：<b>海</b>潛在地裡游、身後化成淖，從你腳下鑽出來（溺）；<b>陸</b>立成三格高的「工」，九格內把人往他那邊拖、兩格內頭觸、隕石砸下來（震、焦）；<b>空</b>浮在天上，力壓千鈞（窒）、星移斗轉（心、亂），畫面還會往西北斜。換的時候現本相八息，不出招，隨便打——前四息看不出要換成什麼，後四息地上浮「氵」「土」「風」。</li><li><b>一定要帶神兵</b>：凡鐵只有三分之一。對的神兵全傷（海是燭龍焚溟、陸是九閽鳴雷、空是青冥落羽），錯的只有三成；本相那幾息，對的一倍半、錯的三成、非神兵一成。九閽鳴雷打中他一下，七息內拖不動你。</li>' : '')
@@ -1779,7 +1874,7 @@
       if (p.trialLockT > 0) return 0;
       const d = U.r4(dmg * this.kindMult(kind, noPlat));
       if (d <= 0) { if (quiet) return 0; this.message(name + move + '，地跟著抖——你站在' + (p.sailing ? '船' : this.world.get(p.x, p.y)) + '上，震不上來。'); return 0; }
-      const g2 = GUARD[this.diff.key];
+      const g2 = GUARD[this.tier()];
       if (f && g2 && !f.locked && !this.test && p.hp - d < 1) {   // 測試格（v0.9.34）：命不會掉，不鎖血、不叫護駕（原本一下打得夠重就把這一場記成護駕）
         p.hp = 1; p.lastHit = { kind, by: name, big: true, t: this.world.time }; f.locked = true; p.lockT = g2.lock; p.hurtT = 6; this.renderer.shake = 0.8; SFX.beast(e.type);
         const gd = this.guardOf(f.id);
@@ -1792,7 +1887,7 @@
       return dd;
     }
     callGuard() {        // 鎖完血：同一屬性、求教過的神獸來擋（v0.8.9：封豨只有白虎）
-      const p = this.player, f = p.fight, g2 = GUARD[this.diff.key]; if (!f || !g2 || f.guarded) return;
+      const p = this.player, f = p.fight, g2 = GUARD[this.tier()]; if (!f || !g2 || f.guarded) return;
       const gd = this.guardOf(f.id); if (!gd) { this.message('鎖住的那一刻過去了。' + GUARD_NAMES[this.guardKey(f.id)][0] + '沒來——小心。'); return; }
       f.guarded = true; f.solo = false; f.guardBy = gd[1]; p.guardT = g2.guard;
       this.toast(gd[1] + '護駕', gd[1] + '擋在你前面 ' + g2.guard + ' 息：' + BOSSES[f.id].zone + '打不到你，命每息回 ' + GUARD_REGEN + '。靠了神獸，這一場就不算獨力。', 8000); SFX.learn();
@@ -1819,14 +1914,15 @@
       const p = this.player, f = p.fight; if (!f) return;
       const id = f.id, b = BOSSES[id] || { zone: id, place: '' }, c0 = p.cour; this.endFight();
       this.ents.list = this.ents.list.filter(o => !(o.type === '豬' && o.callBy));
-      if (!this.test) p.cour = U.r4(p.cour * SURRENDER_KEEP); this.courSig = '';   // 測試格：膽氣不減、神兵不掉耐久
-      let worn = 0; if (!this.test) for (const s of p.tools.concat(p.bag)) if (s && GODS.indexOf(s.n) >= 0 && s.dur !== undefined) { s.dur = Math.max(1, U.r4(s.dur * (1 - GOD_WEAR))); worn++; }   // v0.8.13：掉的是當下耐久的兩成（原本是上限的兩成）
+      const calm = this.diff.noBossT;   // 逍遙認輸不罰（v0.9.65 使用者定）
+      if (!this.test && !calm) p.cour = U.r4(p.cour * SURRENDER_KEEP); this.courSig = '';   // 測試格：膽氣不減、神兵不掉耐久
+      let worn = 0; if (!this.test && !calm) for (const s of p.tools.concat(p.bag)) if (s && GODS.indexOf(s.n) >= 0 && s.dur !== undefined) { s.dur = Math.max(1, U.r4(s.dur * (1 - GOD_WEAR))); worn++; }   // v0.8.13：掉的是當下耐久的兩成（原本是上限的兩成）
       const cancel = this.cancelRound(f);
       const o = p.bossOut, zz = BOSSES[id] && this.bossZone(id), inGround = zz && Math.hypot(p.x - zz.x, p.y - zz.y) <= BOSSES[id].r + BOSS_EXIT; let moved = false;
       // 還在地界裡、跟進來時一樣（都在船上或都在陸上），才送回地界外最後一格
       if (o && inGround && !!o.sail === !!p.sailing && !p.swimming) { this.jumpTo(o.x, o.y); moved = true; }
       if (f) p.inBoss[id] = moved ? false : true;
-      this.toast(why ? '逾時判負' : '認輸', (why ? why + '，照認輸罰：' : '') + (this.test ? '測試格，膽氣不減' : '膽氣減三成（' + fmt(c0) + ' → ' + fmt(p.cour) + '）') + (worn ? '，神兵耐久各掉當下的兩成' : '') + '。' + (f ? b.zone + '回' + b.place + '，養回滿命。' : '') + cancel + (moved ? '你退回了地界外。' : ''), 10000); SFX.fail();
+      this.toast(why ? '逾時判負' : '認輸', (why ? why + '，照認輸罰：' : '') + (this.test ? '測試格，膽氣不減' : calm ? '逍遙，不罰' : '膽氣減三成（' + fmt(c0) + ' → ' + fmt(p.cour) + '）') + (worn ? '，神兵耐久各掉當下的兩成' : '') + '。' + (f ? b.zone + '回' + b.place + '，養回滿命。' : '') + cancel + (moved ? '你退回了地界外。' : ''), 10000); SFX.fail();
       this.buildBag(); if (this.userPaused) this.togglePause();
     }
     cancelRound(f) {     // 這一場沒拿牠的經加的那一層取消（認輸、死、時限到；v0.8.13 起死了也取消）；珠回到原樣；回傳要說的那句
@@ -1837,7 +1933,7 @@
     }
     fleeButton() {       // 暫停面板的「認輸」：按兩次
       const p = this.player; if (!p.fight) return;
-      if (!this.fleeArm || performance.now() - this.fleeArm > 3000) { this.fleeArm = performance.now(); $('pause-flee').textContent = '再按一次認輸（膽氣減三成、神兵耐久掉兩成）'; return; }
+      if (!this.fleeArm || performance.now() - this.fleeArm > 3000) { this.fleeArm = performance.now(); $('pause-flee').textContent = '再按一次認輸（' + (this.diff.noBossT ? '逍遙不罰' : '膽氣減三成、神兵耐久掉兩成') + '）'; return; }
       this.fleeArm = 0; this.surrender();
     }
     bossDown(e) {        // 斃了大魔王：記下、膽氣、獨力的記成就、戰利品
@@ -1924,7 +2020,7 @@
       this.message('中了' + this.beastName(e) + '的毒涎：中毒 ' + SN.spitT + ' 息，共 −' + this.shown('poison', per * SN.spitT) + '。藥可解。');
     }
     bossPoison(d) {        // 魔王的毒（v0.8.16 毒涎）每一下：鎖血、護駕、試煉照樣管；死了算死在魔王手上
-      const p = this.player, f = p.fight, g2 = GUARD[this.diff.key], by = p.poisonBy;
+      const p = this.player, f = p.fight, g2 = GUARD[this.tier()], by = p.poisonBy;
       if (this.test || p.trialLockT > 0 || (f && (p.lockT > 0 || p.guardT > 0))) return;
       if (p.trial && p.hp - d < 1) { this.trialSave(); return; }
       if (f && g2 && !f.locked && p.hp - d < 1) { p.hp = 1; f.locked = true; p.lockT = g2.lock; p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; this.toast('命懸一線', '毒發，命只剩一點——鎖住了 ' + g2.lock + ' 息，毒也解了。', 6000); return; }
@@ -1954,7 +2050,7 @@
       const p = this.player; if (!(p.chokeT > 0)) return;
       p.chokeT = Math.max(0, p.chokeT - dt * (this.mealOn('稻') ? 1 / this.mealCut() : 1));   // 稻飯那一頓窒消得快（v0.9.18）
       if (!this.test) {
-        const v = (p.chokePer || 0) * dt, by = p.chokeBy || {}, f = p.fight, g2 = GUARD[this.diff.key];
+        const v = (p.chokePer || 0) * dt, by = p.chokeBy || {}, f = p.fight, g2 = GUARD[this.tier()];
         p.sta = Math.max(0, U.r4(p.sta - v)); p.san = Math.max(0, U.r4(p.san - v * 0.5));
         if (p.sta <= 0 && by.name) {
           p.lastHit = { kind: '窒', by: by.name, big: !!by.big, t: this.world.time };
@@ -2424,8 +2520,8 @@
     harpyRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast('蠱雕！', this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，天上有嬰兒在哭——是蠱雕。牠在高處盤旋時只有彈弓與青冥落羽打得到；等牠撲下來貼著你，再出手。'); SFX.beast('雕'); }
     harpyCry(e) {        // 蠱雕的啼（v0.8.6）：心——愜意掉（朱雀的氣順少四分之一），懼一息多出不了手
       const p = this.player; if (p.dead) return;
-      const d = this.hurt(HARPY_CRY[this.diff.key] || HARPY_CRY.normal, '心', { name: '蠱雕' });
-      p.fearT = Math.max(p.fearT || 0, HARPY_FEAR[this.diff.key] || HARPY_FEAR.normal); SFX.beast('雕');
+      const d = this.hurt(HARPY_CRY[this.tier()] || HARPY_CRY.normal, '心', { name: '蠱雕' });
+      p.fearT = Math.max(p.fearT || 0, HARPY_FEAR[this.tier()] || HARPY_FEAR.normal); SFX.beast('雕');
       this.fx.push({ type: 'float', x: e.x, y: e.y, text: '哇', color: G.INK.red, t: 0, dur: 1.1 });
       this.message('蠱雕一聲啼，像嬰兒在哭——心裡一慌（心）：愜意 −' + this.shown('san', d) + '，懼得一時出不了手。');
     }
@@ -2459,7 +2555,7 @@
     tigerRoar(e) {       // 白虎的嘯（v0.8.5）：沒帶虎符、還沒求教的人進了六格，一聲嘯，地跟著抖——震（站在台、棧、船上不受）
       const p = this.player; if (p.bai || p.dead || this.has('虎符')) return false;
       SFX.tiger(); this.renderer.shake = 0.6; this.fx.push({ type: 'write', x: e.x, y: e.y, ch: '嘯', color: G.INK.red, t: 0, dur: 0.8 });
-      const d = this.hurt(TIGER_ROAR[this.diff.key] || TIGER_ROAR.normal, '震', { name: '白虎', big: true });
+      const d = this.hurt(TIGER_ROAR[this.tier()] || TIGER_ROAR.normal, '震', { name: '白虎', big: true });
       if (d > 0) p.hurtT = Math.max(p.hurtT, 3);
       this.message('白虎一聲嘯，地跟著抖' + (d > 0 ? '（震）！命 −' + this.shown('hurt', d) + '。' : '，可你站在' + (p.sailing ? '船' : this.world.get(p.x, p.y)) + '上，震不上來。') + '「拿虎符來。」');
       return true;
@@ -4474,10 +4570,10 @@
     // ---------- 不寐（v0.9.59 使用者定）：連著好幾日不睡，力回得慢、愜意一直掉、會打盹 ----------
     wakeSlow() { const p = this.player; return !!((p.fight && !p.fight.away) || p.trial); }   // 大魔王戰中（人在地界裡）、試煉中：醒著的日子只算四成
     wakeDays() { return this.player.awake || 0; }
-    wakeK() { if (this.test) return 0; const a = this.wakeDays(); return a < WAKE_START ? 0 : Math.min(WAKE_MAX, Math.floor(a - WAKE_START) + 1); }   // 罰幾倍：醒滿三日一倍，每多一日加一倍，最多五倍
+    wakeK() { if (this.test || this.diff.noWake) return 0; const a = this.wakeDays(); return a < WAKE_START ? 0 : Math.min(WAKE_MAX, Math.floor(a - WAKE_START) + 1); }   // 罰幾倍：醒滿三日一倍，每多一日加一倍，最多五倍
     wakeText(k) { return '力回得慢 ' + Math.round(WAKE_STA * k * 100) + '%、愜意每 ' + fmt(1 / (WAKE_SAN * k)) + ' 息多掉一點、吃飽穿暖也不回，約每 ' + Math.round(WAKE_DOZE[0] / k) + '–' + Math.round(WAKE_DOZE[1] / k) + ' 息打一次盹（' + WAKE_DOZE_T + ' 息動不了）'; }
     wakeTick(dt) {
-      const p = this.player; if (this.test || p.dead) return;
+      const p = this.player; if (this.test || p.dead || this.diff.noWake) return;   // 逍遙不睡不罰，也不累計（v0.9.65）
       if (this.day() > WAKE_FREE_DAYS) p.awake = (p.awake || 0) + dt / DAY * (this.wakeSlow() ? WAKE_FIGHT : 1);   // 開局頭三日不算；v0.9.62：每幀不取四位（60 幀一幀只加 0.00005 日上下，取了就是零），存檔時才取
       if (p.dozeT > 0) p.dozeT = Math.max(0, U.r4(p.dozeT - dt));
       const k = this.wakeK(), a = this.wakeDays(), n = Math.floor(a) + 1;   // n：醒著第幾日
@@ -5362,7 +5458,7 @@
         if (!$('start').classList.contains('hidden')) return;   // 起始頁的按鍵在 boot() 裡管
         if (Xfer.isOpen()) return;   // 匯出／匯入的視窗開著（v0.9.3）：打字、Esc 都歸它
         if (this.demoDone) { ev.preventDefault(); return; }   // 試玩到此（v0.9.38）：只剩「匯出這一局」「回到主頁」兩顆鈕
-        if (this.player.dead) { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); this.respawn(); } return; }
+        if (this.player.dead) { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); if (this.player.fallCause && this.diff.revive) this.fallPick('up'); else this.respawn(); } return; }
         if (this.flight && !this.paused) { ev.preventDefault(); return; }   // 騎鵬（v0.9.26）：飛的十六息裡按什麼都不作數；v0.9.34 自查：飛到一半暫停了（切走分頁），Esc 照樣關得掉暫停
         if (this.naming) {   // 取名框：v0.8.28 數字鍵挑；v0.8.29 一批十二個，鍵盤最上一排 1–9、0、−、= 挑，空白鍵換一批；Enter／E／Esc 第一個（一定要有個名字）
           const i = NAME_KEYS.indexOf(ev.code.replace(/^Numpad(?=[0-9]$)/, 'Digit')); ev.preventDefault();
@@ -5487,6 +5583,7 @@
       cv.addEventListener('mouseleave', () => { this.mouse = null; });
       cv.addEventListener('wheel', (ev) => { this.cycle(ev.deltaY > 0 ? 1 : -1); ev.preventDefault(); }, { passive: false });
       $('dead-btn').addEventListener('click', () => this.respawn());
+      $('fall-up').addEventListener('click', () => this.fallPick('up')); $('fall-home').addEventListener('click', () => this.fallPick('home'));   // 逍遙（v0.9.65）
       $('read').addEventListener('mousedown', () => this.closeRead());
       $('journal-close').addEventListener('click', () => this.toggleJournal());
       $('map-close').addEventListener('click', () => this.toggleMap());
@@ -5553,21 +5650,21 @@
     // 按兩次才換：存檔、把這格的難度改掉、記下「時刻照舊」，重新讀進來——一日多長、以日計的倒數都照新難度算
     inBossFight() { return !!this.player.fight; }
     // 閒遊（v0.9.19 使用者定；〈DAILY〉十）：還了願才有，每格存檔各自開關——魄不再越來越快、荷包不過期、死了不減膽氣。第二章上線時要再問使用者一次
-    idleOn(k) { const p = this.player; return !!(p.redeemed && p.idle && p.idle[k]); }
+    idleOn(k) { const p = this.player; if (this.diff.calm) return true; return !!(p.redeemed && p.idle && p.idle[k]); }   // 逍遙：三個開關一律開（v0.9.65）
     renderIdleRow() {
-      const p = this.player, show = !!p.redeemed; ['pause-idle-h', 'pause-idle', 'pause-idle-note'].forEach(id => $(id).classList.toggle('hidden', !show)); if (!show) return;
+      const p = this.player, show = !!p.redeemed && !this.diff.calm; ['pause-idle-h', 'pause-idle', 'pause-idle-note'].forEach(id => $(id).classList.toggle('hidden', !show)); if (!show) return;
       const box = $('pause-idle'); box.innerHTML = '';
       for (const [k, n] of IDLE_KEYS) { const on = this.idleOn(k), b = document.createElement('button'); b.className = 'ghost' + (on ? ' on' : ''); b.dataset.idle = k; b.textContent = (on ? '● ' : '○ ') + n; b.addEventListener('click', () => this.toggleIdle(k)); box.appendChild(b); }
     }
     toggleIdle(k) {
-      const p = this.player, w = this.world; if (!p.redeemed) return; p.idle = p.idle || {}; p.idle[k] = p.idle[k] ? 0 : 1;
+      const p = this.player, w = this.world; if (!p.redeemed || this.diff.calm) return; p.idle = p.idle || {}; p.idle[k] = p.idle[k] ? 0 : 1;
       if (k === 'purse' && !p.idle[k]) for (const r of w.purses.values()) { const until = U.r4(w.time + PURSE_DAYS * DAY); r.until = Math.max(r.until || 0, until); for (const d of r.deaths || []) d.until = Math.max(d.until || 0, until); }   // 關掉時，地上的荷包從現在起再算十八日
       this.renderIdleRow(); this.save();
     }
     renderDiffRow() {
       const box = $('pause-diff'); box.innerHTML = '';
       const hint = $('pause-diff-hint'); hint.classList.toggle('hidden', !(this.diffHint && this.player.hardOnly));   // v0.8.23 使用者定：從沒換過難度的大師存檔要換難度時，蹦一句同樣的暗示
-      for (const k of ['easy', 'normal', 'hard']) {
+      for (const k of DIFF_ORDER) {
         const b = document.createElement('button'); b.className = 'ghost' + (k === this.diff.key ? ' on' : '') + (this.diffArm === k ? ' arm' : ''); b.dataset.diff = k;
         b.textContent = this.diffArm === k ? '再按一次換成' + DIFF[k].name : DIFF[k].name; b.addEventListener('click', () => this.changeDiff(k)); box.appendChild(b);
       }
@@ -5714,7 +5811,7 @@
       const mb = $('bossbar-mode'); if (mb) { mb.textContent = gm; mb.classList.toggle('hidden', !gm); mb.classList.toggle('shift', gm === '？'); }
       if (away) {   // 戰事掛著、人在地界外（v0.8.10）：寫這一回在外多久、累積多久、這一場還剩多久
         $('bossbar-name').textContent = BOSSES[f.id].zone; $('bossbar-fill').style.width = '100%';
-        $('bossbar-note').textContent = '回' + BOSSES[f.id].place + '養傷 · 在外 ' + Math.floor(tm.out) + '／' + tm.T.away + ' 息 · 累積 ' + Math.floor(tm.sum) + '／' + tm.T.sum + ' · 這一場還剩 ' + Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' 息';
+        $('bossbar-note').textContent = '回' + BOSSES[f.id].place + '養傷 · 在外 ' + Math.floor(tm.out) + (this.diff.noBossT ? '' : '／' + tm.T.away) + ' 息 · 累積 ' + Math.floor(tm.sum) + (this.diff.noBossT ? '' : '／' + tm.T.sum) + ' · 這一場' + this.fightTimeText(tm);
         bar.classList.remove('lock', 'guard'); return;
       }
       if (!e) {   // 斃了：命條歸零，停兩秒再收（v0.8.20）
@@ -5725,7 +5822,7 @@
       $('bossbar-name').textContent = f ? BOSSES[f.id].zone : e.shade;   // v0.8.20 使用者定：名字旁不再寫尾、鬃、泡
       $('bossbar-fill').style.width = (frac * 100).toFixed(1) + '%';   // v0.8.16 起這一句被上一行尾巴的註解吃掉，命條一直是滿的（v0.8.20 修）
       bar.classList.toggle('stages', !!e.stages);   // 立極（v0.9.10）：命條上畫三分之一、三分之二兩道線
-      $('bossbar-note').textContent = this.shownHp(e) + '／' + rnd(max) + ' · ' + (t ? (e.stages ? '' : '玄武的試煉 · ') + JING[t.id].scroll + (e.stages ? ' 第' + NTH[e.stage || 0] + '段' : '') + '（' + (t.give === false ? '練手 · ' : '') + (t.k >= 0.9 ? '九成' : '六成') + (t.tk > 1 ? ' +' + Math.round((t.tk - 1) * 100) + '%' : '') + '）' : p.lockT > 0 ? '鎖血 ' + Math.ceil(p.lockT) + ' 息' : p.guardT > 0 ? f.guardBy + '護駕 ' + Math.ceil(p.guardT) + ' 息' : f.solo ? '獨力' : f.guardBy + '護駕過') + (tm ? ' · 還剩 ' + Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' 息' : '');
+      $('bossbar-note').textContent = this.shownHp(e) + '／' + rnd(max) + ' · ' + (t ? (e.stages ? '' : '玄武的試煉 · ') + JING[t.id].scroll + (e.stages ? ' 第' + NTH[e.stage || 0] + '段' : '') + '（' + (t.give === false ? '練手 · ' : '') + (t.k >= 0.9 ? '九成' : '六成') + (t.tk > 1 ? ' +' + Math.round((t.tk - 1) * 100) + '%' : '') + '）' : p.lockT > 0 ? '鎖血 ' + Math.ceil(p.lockT) + ' 息' : p.guardT > 0 ? f.guardBy + '護駕 ' + Math.ceil(p.guardT) + ' 息' : f.solo ? '獨力' : f.guardBy + '護駕過') + (tm ? ' · ' + this.fightTimeText(tm) : '');
       bar.classList.toggle('lock', p.lockT > 0); bar.classList.toggle('guard', p.guardT > 0);
     }
     updateHUD() {
@@ -5792,7 +5889,7 @@
       else if (az && (!e || e === az)) s = '東海青龍' + (p.azure ? '（求教過了）' : ' · <kbd>E</kbd> 求教' + (this.has('蜃珠') ? '（帶著蜃珠）' : '（要一顆蜃珠）'));
       else if (p.swimming) {
         if (!this.shoreAt || performance.now() - this.shoreAt > 400) { this.shoreAt = performance.now(); this.shore = this.nearestShore(); }
-        s = '<b>落水了！還有 ' + Math.ceil(p.swimT) + ' 息</b>' + (this.shore ? ' · 最近的岸：' + this.shore.dir + '約 ' + this.shore.n + ' 步' : '') + (e && e.type === '蜃' ? ' · <kbd>E</kbd> 打蜃' : '') + (this.holdPick() ? ' · <kbd>F</kbd> 把船艙的' + this.holdPick().n + '放下水（撐 ' + (DEPLOY_SEC[this.diff.key] || 4) + ' 息，這回還能放 ' + (DEPLOY_MAX - (p.swimShips || 0)) + ' 艘；<kbd>B</kbd> 換一艘）' : '');
+        s = '<b>落水了！還有 ' + Math.ceil(p.swimT) + ' 息</b>' + (this.shore ? ' · 最近的岸：' + this.shore.dir + '約 ' + this.shore.n + ' 步' : '') + (e && e.type === '蜃' ? ' · <kbd>E</kbd> 打蜃' : '') + (this.holdPick() ? ' · <kbd>F</kbd> 把船艙的' + this.holdPick().n + '放下水（撐 ' + (DEPLOY_SEC[this.tier()] || 4) + ' 息，這回還能放 ' + (DEPLOY_MAX - (p.swimShips || 0)) + ' 艘；<kbd>B</kbd> 換一艘）' : '');
       }
       else if (p.sailing) s = (p.ship ? this.shipText(p.ship) : '船上') + ' · <kbd>WASD</kbd> 船上走、走上岸就下船 · <kbd>1</kbd>左 <kbd>2</kbd>上 <kbd>3</kbd>下 <kbd>4</kbd>右 開船' + (this.landBeside(this.shipCells()).length ? ' · <kbd>F</kbd> 收船上岸' : '') + (e && e.type === '魚' ? ' · <kbd>E</kbd> 捉魚' : e && e.type === '蜃' ? ' · <kbd>E</kbd> 打蜃' : '') + (hs && ITEMS[hs.n] && ITEMS[hs.n].ward ? ' · <kbd>V</kbd> 放上船頭' : hs && hs.n === '木板' ? ' · <kbd>V</kbd> 補船' : '') + (this.isDeckBed(t.x, t.y) ? ' · <kbd>E</kbd> 拆床' : '') + (this.deckBedNear() ? ' · <kbd>R</kbd> 睡' : '') + (hs && hs.n === '床' && p.ship && p.ship.kind === '方舟' && !p.ship.bed ? ' · <kbd>F</kbd> 床擱上甲板' : '');   // 方舟上的床（v0.9.59）
       else if (p.holdSel >= 0 && this.holdPick() && d.kind === 'water' && ch !== '舟') s = '選了船艙的' + this.holdPick().n + ' · <kbd>F</kbd> 放下水（要正對著水、面前三乘三都是水）· <kbd>B</kbd> 換一艘';   // v0.8.19
@@ -5932,7 +6029,7 @@
       if (p.fight) { const e = this.bossEnt(); if (e) Object.assign(p.fight, { hp: Math.max(0.0001, U.r4(e.hp)), x: e.x, y: e.y }, e.type === '共工' ? { mode: e.shiftT > 0 ? e.next : e.mode, modeT: e.shiftT > 0 ? undefined : U.r4(e.modeT || 0) } : {}); p.fight.lockT = U.r4(p.lockT || 0); p.fight.guardT = U.r4(p.guardT || 0); }   // 戰況存進檔，讀進來接著打（v0.8.7）
       return { v: SAVE_V, ver: GAME_VER, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(), chase: this.demoDone ? undefined : this.pursuit(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
-            places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
+            places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
     }
     tabLost() {   // 同一格在別的分頁讀進去了：這個分頁從此不存，說一聲（只說一回）
       if (this.tabGone) return; this.tabGone = true;
@@ -6014,7 +6111,7 @@
       this.world.restore(s.world || {}, s.brief && s.brief.day);
       this.ents.restore(s.ents);
       const sp = s.player || {};
-      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
+      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
       this.fixNums();   // v0.9.35：數值壞了（NaN 存成 null、小數座標、字串）照預設補，不再卡死或一死再死
       { const ok = (v) => typeof v === 'number' && isFinite(v) && v >= 0;   // v0.9.62：窒懼亂吹熄、製作紀錄也存了，照型別收；影子的窒毒（試煉不存檔）與戰事已了的魔王窒不帶進來
         for (const k of ['chokeT', 'chokePer', 'fearT', 'confuseT', 'snuffT']) if (p[k] !== undefined && !ok(p[k])) p[k] = 0;
@@ -6077,7 +6174,7 @@
       renameItems(p.bag); renameItems(p.tools);   // v0.8.31：神兵在具欄裡，具欄也要改
       for (const l of this.world.chests.values()) renameItems(l); for (const l of this.world.bags.values()) renameItems(l); for (const l of this.world.shelves.values()) renameItems(l);   // 櫃、地上的囊與荷包、柴架（v0.8.31 這一行被併進上一行的註解、沒跑，v0.9.6 自查補回）
       { const shen = (s.ents || []).some(e => e && e.t === '蜃'), chase = Array.isArray(s.chase) ? [...new Set(s.chase.filter(t => typeof t === 'string' && DB[t] && t !== '蜃'))] : [];   // v0.9.63 使用者定：追著你的獸、還沒打完的小魔王，讀檔甩掉也跟蜃一樣罰
-        if (!this.test && !(s.player && s.player.dead) && (shen || chase.length)) {   // v0.9.14：死了還沒按重新開始就關掉、再讀進來，死已經罰過，蜃的五重不疊上去
+        if (!this.test && !this.diff.calm && !(s.player && s.player.dead) && (shen || chase.length)) {   // 逍遙不扣（v0.9.65）   // v0.9.14：死了還沒按重新開始就關掉、再讀進來，死已經罰過，蜃的五重不疊上去
                      // 沒解決的蜃、追兵：讀檔後牠們散了，但膽氣減五重（幾樣一起也只減一回）
           const before = this.level(); this.dropLevels(SEA_PENALTY); const who = (shen ? ['海上的蜃'] : []).concat(chase.map(t => '追著你的' + (CHASE_NAME[t] || t)));
           this.toast(shen && !chase.length ? '蜃沒了結' : '沒了結', '讀檔時' + who.join('、') + '散了，可你是逃掉的：膽氣第 ' + before + ' 重減到第 ' + this.level() + ' 重。其餘都在。', 10000);
@@ -6424,7 +6521,7 @@
       for (let n = 1; n <= SAVE_SLOTS; n++) if (saves[n] && (!newest || (saves[n].savedAt || 0) > (saves[newest].savedAt || 0))) newest = n;
       slot = qs >= 1 && qs <= SAVE_SLOTS ? qs : last >= 1 && last <= SAVE_SLOTS ? last : newest || 1;
     }
-    const DESC = { easy: '一日四百二十息；餓得慢兩成；第二十一夜起有魄；受傷九成、攻擊加一成。', normal: '一日三百六十息；第十三夜起有魄。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半。' };   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
+    const DESC = { story: '數值同入門；死了在原地站起來，膽氣與東西都不掉；不睡不罰；魔王戰不限時，每打三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第二十一夜起有魄；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十三夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); $('diff-desc').textContent = DESC[k]; $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選大師時那句暗示亮一點
     document.querySelectorAll('.diffrow button').forEach(b => b.addEventListener('click', () => pickDiff(b.dataset.diff)));
     pickDiff(diff);
