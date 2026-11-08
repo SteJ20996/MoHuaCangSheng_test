@@ -60,6 +60,8 @@
     '木': { s: 4, walk: 0.8, kind: 'plant', flam: 0.6, ink: INK.plant, yield: { '木': 1 }, time: 1.4, fast: '斧', regrow: 180, place: true, flavor: '一棵樹。斧伐之快一倍。' },
     '果': { s: 8, walk: 1.0, kind: 'plant', flam: 0.6, ink: INK.red, yield: { '果': 2 }, time: 0.8, to: '木', regrow: 210, place: true, food: { eat: 20, side: true }, flavor: '野果樹。摘之可食；果在囊裡放過十五夜會醉。' },
     '竹': { s: 6, walk: 0.7, kind: 'plant', flam: 0.7, ink: INK.plant, yield: { '竹': 2 }, time: 1.2, fast: '斧', regrow: 180, place: true, flavor: '竹。可為筏、可為魚梁。' },
+    '柘': { s: 9, walk: 0.8, kind: 'plant', flam: 0.6, ink: '#4d6a2c', yield: { '柘葉': 2 }, time: 0.8, pluck: 'zhe', flavor: '柘樹（v0.9.66）。桑字是扶桑傳送點用的，養蠶就用柘：《齊民要術·種桑柘》說柘葉餵的蠶，絲作琴瑟的弦，聲音勝過尋常的絲。春分到霜降面向按 E 摘葉，一棵一日一回；清明到芒種，葉上偶爾有野蠶。' },
+    '茶': { s: 10, walk: 0.8, kind: 'plant', flam: 0.5, ink: '#3c6a3e', yield: { '茶芽': 3 }, time: 0.8, pluck: 'tea', flavor: '野茶（v0.9.66）。「茶者，南方之嘉木也。」（陸羽《茶經·一之源》）長在山腳的草坡上。春分到霜降面向按 E 採芽，採過的五日後再發；春茶（春分到穀雨）一回三芽、明前（清明以前）四芽，立夏以後一芽。' },
     '林': { s: 8, walk: 0.6, kind: 'plant', flam: 0.7, ink: INK.forest, yield: { '木': 2 }, time: 2.4, fast: '斧', regrow: 180, flavor: '雙木成林。' },
     '森': { s: 12, walk: 0.5, kind: 'plant', flam: 0.8, ink: INK.forest, yield: { '木': 3 }, time: 3.4, fast: '斧', regrow: 240, flavor: '三木成森，虎豹踞其中。' },
     // —— 水
@@ -89,6 +91,7 @@
     '網': { s: 14, walk: 0, kind: 'object', ink: INK.water, place: true, onWater: true, net: 1, flavor: '下在水上的小網（v0.5.1 前的舊法）：九十息一條魚、存三條。面向按 E 取魚，空網再按 E 收回，收回就是撒網。' },
     '罟': { s: 10, walk: 0, kind: 'object', ink: INK.water, place: true, onWater: true, net: 2, flavor: '下在水上的中網（舊法）：三十息一條魚、存八條。面向按 E 取魚，空網收回。' },
     '罾': { s: 17, walk: 0, kind: 'object', ink: INK.water, place: true, onWater: true, net: 3, flavor: '下在水上的大網（舊法）：十息一條魚、存二十條。面向按 E 取魚，空網收回。' },
+    '箔': { s: 14, walk: 0, kind: 'object', flam: 0.4, ink: INK.brown, yield: { '箔': 1 }, place: true, flavor: '蠶箔（v0.9.66）：竹編的淺匾，擺在屋裡養蠶。拿著蠶或柘葉面向按 F 放進去；面向按 E 看蠶、收繭（空的才拆得下）。' },
     '籬': { s: 25, walk: 0, kind: 'object', fence: true, flam: 0.4, ink: INK.brown, yield: { '籬': 1 }, time: 0.8, place: true, flavor: '木枝麻繩紮的籬（v0.9.18）。擋獸、擋人，不擋光也不擋眼；圍起來不算屋子。開口處放一扇扉。野牛撞得壞。' },
     '扉': { s: 12, walk: 1.0, kind: 'object', gate: true, fence: true, flam: 0.4, ink: INK.brown, yield: { '扉': 1 }, time: 0.8, place: true, flavor: '柴扉，開在籬上：人過得去，獸過不去，不擋光（v0.9.18）。' },
     '屏': { s: 9, walk: 0, kind: 'object', ink: INK.brown, yield: { '屏': 1 }, time: 1.0, place: true, flavor: '屏風（v0.9.26）。擺在自己蓋的屋裡算一樣擺設：屋裡擺設有幾樣（屏、案、几、盆景各算一樣），在這屋裡睡一覺愜意就多幾。' },
@@ -229,9 +232,21 @@
     '灰': { s: 6, kind: 'item', flavor: '草木灰。選中面向田按 F 撒下，地力 +1（最多四）。火燒過的地上取得到（楚越「火耕而水耨」）。' },
     '釜': { s: 10, kind: 'item', flavor: '鐵釜（v0.9.18）。帶在囊裡，灶的界面就多一欄「釜」：煮稷粥、豆羹、魚羹。' },
     '甑': { s: 17, kind: 'item', flavor: '甑，底有孔，架在釜上蒸（v0.9.18）。釜甑都帶著，灶上就蒸得了稻飯、黍糕、麥餅。' },
+    '絲衣': { s: 18, kind: 'wear', slot: '襯', red: 0.02, warm: true, silk: true, flavor: '柘絲織的內衣（v0.9.66）。穿在裡面：禦寒減半、受傷減二分，愜意回得快一成。' },
     '鮫綃': { s: 30, kind: 'wear', slot: '襯', red: 0.02, warm: true, jiao: true, flavor: '鮫綃（v0.9.21）。「南海出鮫綃紗，泉先潛織，一名龍紗……以為服，入水不濡。」（《述異記》卷上）穿在裡面：落水的倒數慢五分之一，落水時的減益減半；跟內襯一樣禦寒減傷。' },
     '盆景': { s: 21, kind: 'item', tile: '盆', flavor: '陶盆種了花（v0.9.26）。面向地上按 F 擺下；擺在自己蓋的屋裡算一樣擺設。' },
     '陶盆': { s: 20, kind: 'item', flavor: '窯裡燒的陶盆（v0.9.26）。加兩朵花做成盆景。' },
+    '柘葉': { s: 21, kind: 'item', flavor: '柘樹的葉子（v0.9.66），養蠶用：拿著面向箔按 F 放進去，一片一日餵得飽四隻蠶。' },
+    '蠶': { s: 24, kind: 'item', flavor: '野蠶（v0.9.66），清明到芒種摘柘葉時偶爾帶下來。拿著面向屋裡的箔按 F 放進去，天天有柘葉吃，二十日結繭；立冬以後養不活。' },
+    '繭': { s: 19, kind: 'item', flavor: '蠶繭（v0.9.66）。三個繭加一瓶淡水，在灶上用釜繅成一束絲（瓶退回）。' },
+    '絲': { s: 12, kind: 'item', flavor: '繅好的柘絲（v0.9.66）。兩束給琴換上絲弦；三束加棉一織絲衣。' },
+    '茶芽': { s: 14, kind: 'item', flavor: '剛採的茶芽（v0.9.66）。三芽在灶上用釜炒成兩撮茶。' },
+    '茶': { s: 10, kind: 'item', flavor: '炒青的茶葉（v0.9.66），放多久都行。一撮加一瓶淡水，在灶上用釜烹成一瓶茶湯。' },
+    '茶湯': { s: 22, kind: 'food', food: { san: 10, bottle: true, tea: true }, flavor: '一瓶茶湯（v0.9.66）。喝了愜意 +10，四分之一日內清神：不寐的罰少一倍、不打盹，力回得快一成；不算一頓。「茶之為用，味至寒，為飲最宜精行儉德之人。」（《茶經·一之源》）' },
+    '箔': { s: 14, kind: 'item', tile: '箔', flavor: '蠶箔（v0.9.66）。面向地上按 F 擺下，擺在屋裡（三十八格以內、有屋頂）蠶才長。' },
+    '琴': { s: 12, kind: 'item', qin: true, flavor: '琴（v0.9.66）。選中按 V 撫琴：1 到 5 是宮商角徵羽，6 到 0 高八度；V、Esc 或走開就停。照琴譜彈得出曲子，各有用處。麻弦聲悶，絲弦（絲二）清亮。' },
+    '粽': { s: 14, kind: 'food', food: { eat: 30, fest: 'duanwu' }, flavor: '粽（v0.9.66）。稻二、竹葉（竹一）、淡水一瓶，在灶上用釜煮兩個。飽 +30；端午那天吃，愜意另 +15。' },
+    '月餅': { s: 14, kind: 'food', food: { eat: 26, fest: 'zhongqiu' }, flavor: '月餅（v0.9.66）。麥二、棗一、淡水一瓶，在灶上用釜甑蒸兩個。飽 +26；中秋那天吃，愜意另 +15。' },
     '匾': { s: 11, kind: 'item', flavor: '匾（v0.9.26）。面向自己蓋的屋子的門按 F，從古書裡挑兩個字題上、掛在門上：狀態列與大地圖寫屋名，每天頭一回進門愜意 +1。拆門連匾一起收回。' },
     '鮫珠': { s: 27, kind: 'item', tile: '珠', flavor: '鮫人泣的珠（v0.9.21）。面向地上按 F 擱下，是一盞滅不了的燈（照六格、魄三格內煙滅，雨雹都不怕）；帶在囊裡行船，夜裡船邊三格魄近不了。' },
     '鯤': { s: 19, kind: 'food', single: true, food: { eat: 1 }, flavor: '鯤（v0.9.21）。「鯤，魚子。」（《爾雅·釋魚》）小得看不清的一粒魚子。離了水兩日就乾了：放進有水的缸裡養著，或回北冥選中它面向深海按 F 放回去。生吃一口就沒了。' },
@@ -326,10 +341,10 @@
   // 製作欄的大類（左側選）：每條配方照 id 歸類，沒列到的進「材料」
   const CRAFT_CATS = ['全部', '居所', '工具', '神兵', '衣甲', '燈火', '漁船', '食藥', '材料'];
   const CAT_OF = {
-    '居所': ['brick', 'kiln', 'door', 'fence', 'gate', 'window', 'bed', 'chest', 'stove', 'cauldron', 'scarecrow', 'trap', 'screen', 'table', 'stool', 'bonsai', 'plaque', 'bridge', 'platform', 'steps'],
-    '工具': ['grind', 'regrind', 'crush', 'forge', 'forgew', 'obsidian', 'fan', 'sling'],
+    '居所': ['brick', 'kiln', 'tray', 'door', 'fence', 'gate', 'window', 'bed', 'chest', 'stove', 'cauldron', 'scarecrow', 'trap', 'screen', 'table', 'stool', 'bonsai', 'plaque', 'bridge', 'platform', 'steps'],
+    '工具': ['grind', 'regrind', 'crush', 'forge', 'forgew', 'obsidian', 'fan', 'sling', 'qin', 'qinsilk'],
     '神兵': ['hammer', 'seagod', 'skygod'],
-    '衣甲': ['lining', 'pants', 'vest', 'cap', 'shoes', 'ironvest', 'helm', 'ironboots', 'wvest', 'whelm', 'wboots'],
+    '衣甲': ['lining', 'pants', 'vest', 'cap', 'shoes', 'ironvest', 'helm', 'ironboots', 'wvest', 'whelm', 'wboots', 'silkrobe'],
     '燈火': ['torch', 'candle', 'oilbag', 'candle2', 'huoshi', 'lamp', 'hat'],
     '漁船': ['weir', 'net', 'midnet', 'bignet', 'bignet13', 'mendnet', 'rod', 'hook', 'raft', 'plank', 'oar', 'sail', 'ship', 'ark'],
     '食藥': ['fu', 'zeng', 'med', 'wine'],
@@ -448,7 +463,12 @@
     '黍糕': { vessel: '甑', verb: '蒸', need: { '黍': 2, '淡水瓶': 1 }, k: 2 },
     '麥餅': { vessel: '甑', verb: '蒸', need: { '麥': 2, '淡水瓶': 1 }, k: 2 },
     '豉': { vessel: '釜', verb: '煮', need: { '菽': 2, '海水瓶': 1 }, k: 2 },            // v0.9.19：海水當鹽
-    '黍酒': { vessel: '釜', verb: '釀', need: { '黍': 3, '淡水瓶': 1 }, k: 1, keep: true }   // v0.9.19：酒就裝在那個瓶裡，瓶不退
+    '黍酒': { vessel: '釜', verb: '釀', need: { '黍': 3, '淡水瓶': 1 }, k: 1, keep: true },   // v0.9.19：酒就裝在那個瓶裡，瓶不退
+    '粽': { vessel: '釜', verb: '煮', need: { '稻': 2, '竹': 1, '淡水瓶': 1 }, k: 2 },        // v0.9.66 節令
+    '月餅': { vessel: '甑', verb: '蒸', need: { '麥': 2, '棗': 1, '淡水瓶': 1 }, k: 2 },
+    '茶': { vessel: '釜', verb: '炒', need: { '茶芽': 3 }, k: 2 },                              // v0.9.66 茶：炒青、烹茶
+    '茶湯': { vessel: '釜', verb: '烹', need: { '茶': 1, '淡水瓶': 1 }, k: 1, keep: true },
+    '絲': { vessel: '釜', verb: '繅', need: { '繭': 3, '淡水瓶': 1 }, k: 1 }                   // v0.9.66 蠶：繅絲
   };
   // 五穀怎麼種（v0.9.18）：sow 哪幾個節氣下得了種（照 CAL.term 的序，立春 0）、grow 下種後幾日熟（麥照節氣：過冬、來年小滿熟）、
   // need 地力至少多少、cost 收一次地力減多少（菽是 −1，收了反而 +1）、water 要不要田邊一格有水；wild 野生苗田一年裡哪個節氣起是苗、秀、熟、遺穗
@@ -487,6 +507,74 @@
     for (const [k, w] of mix) { if (r < w) return k; r -= w; }
     return mix[mix.length - 1][0];
   }
+  // v0.9.66 茶與柘：生成底稿時，木有一些是柘、山腳的草坡有一片片茶（青野、川原與本島；原點四周 PLANT_CLEAR 格不動，出生點與惜字亭照舊）
+  const PLANT_CLEAR = 24, ZHE_P = 0.07, TEA_CELL = 10, TEA_GARDEN = 0.2, TEA_P = 0.5, PLANT_KINDS = { home: 1, '青': 1, '川': 1 };
+  const plantRegion = new Map();
+  function plantKind(x, y, seed) {
+    const cx = Math.floor(x / 16), cy = Math.floor(y / 16), mk = seed + ':' + cx + ',' + cy; let k = plantRegion.get(mk);
+    if (k === undefined) { const px = cx * 16 + 8, py = cy * 16 + 8; k = Math.max(Math.abs(px), Math.abs(py)) <= HOME_BOX ? 'home' : GEN >= 3 ? regionAt(px, py, seed).kind : ''; if (plantRegion.size > 6000) plantRegion.clear(); plantRegion.set(mk, k); }
+    return k;
+  }
+  function wildPlant(x, y, seed, base) {   // 這格底稿（木、草）要不要換成柘、茶；茶還要兩格內有山石（由 world 看）
+    if (Math.max(Math.abs(x), Math.abs(y)) < PLANT_CLEAR) return null;
+    if (base === '木') return U.rand2(x, y, seed + 131) < ZHE_P && PLANT_KINDS[plantKind(x, y, seed)] ? '柘' : null;
+    if (base === '草') { if (U.rand2(Math.floor(x / TEA_CELL), Math.floor(y / TEA_CELL), seed + 133) >= TEA_GARDEN || U.rand2(x, y, seed + 134) >= TEA_P) return null; return PLANT_KINDS[plantKind(x, y, seed)] ? '茶' : null; }
+    return null;
+  }
+  // 採摘（v0.9.66）：春分（3）到霜降（17）有葉；柘一日一回、茶五日一回；茶春分（明前）四芽、清明穀雨三芽、立夏以後一芽；清明到芒種摘柘葉偶爾帶下野蠶
+  const PLUCK_TERMS = [3, 17], ZHE_REST = 1, TEA_REST = 5, TEA_YIELD = (term) => term <= 3 ? 4 : term <= 5 ? 3 : 1, WORM_TERMS = [4, 8], WORM_P = 0.25, WORM_FIND = [2, 4];
+  // 養蠶：一箔十二隻、柘葉存二十四片；一片一日餵四隻；屋裡（有屋頂）才長，二十日結繭；沒葉吃一日餓死四分之一；立冬到立春以前凍死
+  const SILK = { cap: 12, leafCap: 24, perLeaf: 4, days: 20, starve: 0.25, cold: [18, 0] };
+  const TEA_T = 0.25, TEA_STA = 1.1;   // 茶湯：四分之一日清神（不寐少一倍、不打盹），力回快一成
+  // 琴（v0.9.66）：鍵 1–5 宮商角徵羽、6–0 高八度；照琴譜彈出曲子各有用處（一首一日一回）；隨手彈一下愜意 +0.5，一日最多 +15（絲弦多五成）
+  const QIN_NOTES = ['宮', '商', '角', '徵', '羽', '少宮', '少商', '少角', '少徵', '少羽'];
+  const QIN_HZ = [196, 220, 246.94, 293.66, 329.63, 392, 440, 493.88, 587.33, 659.26];
+  const QIN_TUNES = [
+    { id: 'luming', name: '鹿鳴', seq: [0, 1, 2, 4, 2, 1, 0], src: '《詩·小雅·鹿鳴》：「呦呦鹿鳴，食野之苹。」', text: '十二格內惹惱的獸都消了氣；鹿不怕人，往你這邊來' },
+    { id: 'liushui', name: '流水', seq: [4, 3, 2, 1, 2, 3, 4, 5], src: '《列子·湯問》：伯牙鼓琴，志在流水。', text: '要在水邊（三格內）彈：四分之一日內垂釣魚上鉤快一倍' },
+    { id: 'luoyan', name: '平沙落雁', seq: [2, 3, 5, 3, 2, 1, 0, 1], src: '明代琴曲（《古音正宗》收）', text: '一行雁從頭上過，愜意 +12' },
+    { id: 'meihua', name: '梅花三弄', seq: [5, 4, 2, 4, 5, 7, 5], src: '相傳出自桓伊為王徽之「作三調」（《世說新語·任誕》）', text: '冬天（立冬到立春）彈：暖 +15，四分之一日內雪裡站著不凍；別的季節愜意 +8' },
+    { id: 'oulu', name: '鷗鷺忘機', seq: [0, 2, 3, 2, 4, 3, 2, 0], src: '《列子·黃帝》：海上之人好漚鳥。', text: '三兩隻雀落到身邊，不怕人、不啄田，愜意 +10' }
+  ];
+  const QIN_SAN = 0.5, QIN_SAN_DAY = 15, QIN_SILK = 1.5, QIN_TUNE_SAN = 8;
+  // 節令（v0.9.66）：照曆法的月日（閏月不算），CAL.festival(d) 給鍵
+  const FESTS = {
+    shangyuan: { name: '上元', when: '正月十五', text: '上元燈節。夜裡身邊八格內點著三盞以上地上的燈，就是鬧元宵：愜意 +20。' },
+    duanwu: { name: '端午', when: '五月初五', text: '端午。這一天在船上，海上浮出三面「標」，照一二三的次序划過去就是競渡（愜意 +20、膽氣 +10）；這天吃粽，愜意另 +15。' },
+    qixi: { name: '七夕', when: '七月初七', text: '七夕。夜裡晴天抬頭（T），織女與牽牛都在天上時看得見鵲橋：愜意 +15。' },
+    zhongqiu: { name: '中秋', when: '八月十五', text: '中秋。夜裡晴天抬頭（T）賞月：愜意 +20；這天吃月餅，愜意另 +15。' },
+    chongyang: { name: '重陽', when: '九月初九', text: '重陽。登高：站上台，或走到群山環繞的地方（身旁八格有三格以上是山）：愜意 +15、膽氣 +5。' },
+    chuxi: { name: '除夕', when: '臘月三十', text: '除夕。這一夜不睡，守歲到天亮（愜意回滿）；往旺著的灶裡添竹，爆竹一響，十二格內的魄都散了。' }
+  };
+  const FEST_SAN = { shangyuan: 20, duanwu: 20, qixi: 15, zhongqiu: 20, chongyang: 15 }, FEST_FOOD_SAN = 15, RACE_R = [10, 24], RACE_HIT = 1, LANTERN_N = 3, LANTERN_R = 8, HIGH_R = 1, HIGH_N = 3, CRACKER_R = 12;
+  // 寫生（v0.9.66）：題字從古詩挑（tags：夜、雪、海、山、水、漠、春、秋），印從這幾方挑
+  const XIE_LINES = [
+    { t: '行到水窮處，坐看雲起時。', by: '王維〈終南別業〉', tags: '山水' },
+    { t: '明月松間照，清泉石上流。', by: '王維〈山居秋暝〉', tags: '夜山水秋' },
+    { t: '空山新雨後，天氣晚來秋。', by: '王維〈山居秋暝〉', tags: '山秋' },
+    { t: '人閒桂花落，夜靜春山空。', by: '王維〈鳥鳴澗〉', tags: '夜山春' },
+    { t: '大漠孤煙直，長河落日圓。', by: '王維〈使至塞上〉', tags: '漠' },
+    { t: '渡頭餘落日，墟里上孤煙。', by: '王維〈輞川閒居贈裴秀才迪〉', tags: '水秋' },
+    { t: '采菊東籬下，悠然見南山。', by: '陶淵明〈飲酒〉其五', tags: '山秋' },
+    { t: '山氣日夕佳，飛鳥相與還。', by: '陶淵明〈飲酒〉其五', tags: '山' },
+    { t: '孤帆遠影碧空盡，惟見長江天際流。', by: '李白〈黃鶴樓送孟浩然之廣陵〉', tags: '海水' },
+    { t: '相看兩不厭，只有敬亭山。', by: '李白〈獨坐敬亭山〉', tags: '山' },
+    { t: '野渡無人舟自橫。', by: '韋應物〈滁州西澗〉', tags: '水' },
+    { t: '春潮帶雨晚來急。', by: '韋應物〈滁州西澗〉', tags: '水春' },
+    { t: '千山鳥飛絕，萬徑人蹤滅。', by: '柳宗元〈江雪〉', tags: '雪山' },
+    { t: '孤舟蓑笠翁，獨釣寒江雪。', by: '柳宗元〈江雪〉', tags: '雪水' },
+    { t: '山重水複疑無路，柳暗花明又一村。', by: '陸游〈遊山西村〉', tags: '山水春' },
+    { t: '橫看成嶺側成峰，遠近高低各不同。', by: '蘇軾〈題西林壁〉', tags: '山' },
+    { t: '竹外桃花三兩枝，春江水暖鴨先知。', by: '蘇軾〈惠崇春江晚景〉', tags: '水春' },
+    { t: '海上生明月，天涯共此時。', by: '張九齡〈望月懷遠〉', tags: '海夜' },
+    { t: '星垂平野闊，月湧大江流。', by: '杜甫〈旅夜書懷〉', tags: '夜水' },
+    { t: '會當凌絕頂，一覽眾山小。', by: '杜甫〈望嶽〉', tags: '山' },
+    { t: '雞聲茅店月，人跡板橋霜。', by: '溫庭筠〈商山早行〉', tags: '夜秋' },
+    { t: '曲徑通幽處，禪房花木深。', by: '常建〈題破山寺後禪院〉', tags: '山春' },
+    { t: '白日依山盡，黃河入海流。', by: '王之渙〈登鸛雀樓〉', tags: '山海' },
+    { t: '落霞與孤鶩齊飛，秋水共長天一色。', by: '王勃〈滕王閣序〉', tags: '水秋' }
+  ];
+  const XIE_SEALS = ['墨畫蒼生', '寫意', '逍遙', '一紙之島', '山中人', '如是'];
   const FISH_MEAL_T = 0.25, MEAL_CUT = 0.75;   // 一頓管四分之一日；增益多半是少四分之一（五穀的菜一樣）
 
   // 配方（製作耗力；level 要幾重膽氣）
@@ -512,6 +600,8 @@
     { id: 'cauldron', out: '鼎', n: 1, need: { '鐵': 3, '石': 4, '鎢鋼': 1, '精煤': 2 }, sta: 12, note: '煉丹用，添柴如灶' },
     { id: 'fan', out: '扇', n: 1, need: { '草': 4, '木': 1 }, sta: 2, note: '一次性，吹散一片霧障' },
     { id: 'obsidian', out: '曜刃', n: 1, need: { '黑曜石': 2, '木': 1, '麻': 1 }, sta: 6, note: '一下六十、耐久二十四；脆，鈍了就碎，磨不回來（v0.7）' },
+    { id: 'qin', out: '琴', n: 1, need: { '木': 3, '麻': 4 }, sta: 6, note: '撫琴：選中按 V，數字鍵彈宮商角徵羽（v0.9.66）' },
+    { id: 'qinsilk', out: null, need: { '絲': 2 }, sta: 2, note: '給囊裡的琴換上絲弦：聲音清亮，愜意多五成', restring: true },
     { id: 'sling', out: '彈弓', n: 1, need: { '木': 2, '麻': 3 }, sta: 4, note: '射石子：九格內，一下六；被打的獸七格內撲過來' },
     { id: 'seagod', out: '燭龍焚溟', n: 1, need: { '鎢鋼': 4, '精煤': 6, '火把': 4, '海水瓶': 3 }, sta: 60, level: 31, note: '三格內諸獸同受灼燒：海中之物一百二十，陸上天上減半' },
     { id: 'grind', out: null, need: { '石': 1, '石子': 1, '木': 1 }, sta: 8, note: '磨礪：選刀、鎬、鋤、劍、斧、戈', choose: ['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'] },
@@ -531,6 +621,7 @@
     { id: 'wvest', out: '鎢鋼甲', n: 1, need: { '鎢鋼': 5, '麻布': 1 }, sta: 20, note: '減傷 22%，壽命三百六十日' },
     { id: 'whelm', out: '鎢鋼盔', n: 1, need: { '鎢鋼': 3 }, sta: 16, note: '減傷 11%，壽命三百六十日' },
     { id: 'wboots', out: '鎢鋼靴', n: 1, need: { '鎢鋼': 2, '麻布': 1 }, sta: 12, note: '減傷 8%，壽命三百六十日' },
+    { id: 'silkrobe', out: '絲衣', n: 1, need: { '絲': 3, '棉': 1 }, sta: 6, note: '內衣：禦寒減半，減傷 2%，愜意回得快一成（v0.9.66）' },
     { id: 'pouch', out: '錦囊', n: 1, need: { '麻布': 3, '棉': 2 }, sta: 10, note: '用掉：囊多兩格、具欄多一格，最多八個（已用加囊裡的）' },
     { id: 'hemp', out: '麻布', n: 1, need: { '麻': 4, '棉': 2 }, sta: 4, note: '稻草人、船帆、燈帽都要' },
     { id: 'hat', out: '燈帽', n: 1, need: { '麻布': 2, '蠟燭': 1 }, sta: 5, note: '戴著就有光；一根蠟燭燒五百息' },
@@ -539,6 +630,7 @@
     { id: 'table', out: '案', n: 1, need: { '木': 3 }, sta: 3, note: '屋裡的擺設：睡一覺愜意 +1（v0.9.26）' },
     { id: 'stool', out: '几', n: 1, need: { '木': 2 }, sta: 2, note: '屋裡的擺設：睡一覺愜意 +1（v0.9.26）' },
     { id: 'bonsai', out: '盆景', n: 1, need: { '陶盆': 1, '花': 2 }, sta: 1, note: '陶盆在窯裡燒；屋裡的擺設：睡一覺愜意 +1（v0.9.26）' },
+    { id: 'tray', out: '箔', n: 1, need: { '竹': 3 }, sta: 2, note: '蠶箔：擺在屋裡養蠶，一箔十二隻（v0.9.66）' },
     { id: 'plaque', out: '匾', n: 1, need: { '木': 2, '煤': 1 }, sta: 3, note: '煤研成墨題字；掛在自己蓋的屋子的門上（v0.9.26）' },
     { id: 'scarecrow', out: '偶', n: 1, need: { '麻布': 2, '石子': 2, '木': 3, '草': 4 }, sta: 8, note: '四十五天內獸不近身' },
     { id: 'med', out: '藥', n: 1, need: { '草': 3, '果': 1 }, sta: 3, note: '療傷 +35，解毒' },
@@ -1424,5 +1516,5 @@
   }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();

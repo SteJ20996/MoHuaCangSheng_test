@@ -3285,6 +3285,109 @@ const result = await page.evaluate(async () => {
   { // 二、成就的說明寫明條件
     const B = window.ACH.BY;
     ok('v0.9.63: the achievement descriptions now say their conditions — 容膝／安居 houses of at most 38 tiles, 乘桴 a named landmass of 400+ tiles, 八荒 the boss territories only once you accept the fight (不周山 also needs the three soul rings)', /三十八格/.test(B.SHELTER.desc) && /三十八格/.test(B.HOME.desc) && /四百格/.test(B.ISLE.desc) && /應戰/.test(B.ZONES.desc) && /魂環/.test(B.ZONES.desc) && /38 tiles/.test(B.SHELTER.enDesc), [B.SHELTER.desc, B.ISLE.desc, B.ZONES.desc]); }
+  // ============ v0.9.66：不推主線也好玩——蠶桑與茶、琴、節令、寫生（使用者定 1、2、5、6） ============
+  { const D = XIEYI.DAY, E = g.ents, keep = { t: w.time, x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: p.bag, sel: p.sel, san: p.san, warm: p.warm, yu: p.yu, awake: p.awake, worn: Object.assign({}, p.worn), sta: p.sta, cour: p.cour, sail: p.sailing, boost: p.sanBoostUntil }, wormP = G.WORM_P;
+    const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
+    const face = (dx, dy) => { p.fx = dx; p.fy = dy; };
+    const bag = (...a) => { p.bag = a.map(([n, c]) => ({ n, c })); p.sel = 0; g.barSig = ''; };
+    const cnt = (n) => g.count(n), dayOf = (k) => { for (let d = 0; d < 400; d++) if (CAL.term(d).k === k && CAL.term(d).day >= 2) return d; return 0; };
+    const ax = p.x + 46, ay = p.y + 46; for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) w.set(ax + dx, ay + dy, '草');
+    p.yu = {}; E.list = E.list.filter(e => e.tame);
+    // 一、生成：本島有柘有茶，原點四周不動，底稿的生成函式不變（gen-check 照舊）
+    let zhe = 0, tea = 0, nearO = 0, natOk = true; for (let y = -120; y <= 120; y++) for (let x = -120; x <= 120; x++) { const c = w.base(x, y); if (c === '柘' || c === '茶') { if (c === '柘') zhe++; else tea++; if (Math.max(Math.abs(x), Math.abs(y)) < G.PLANT_CLEAR) nearO++; if (c === '柘' && G.natTile(x, y, g.seed) !== '木') natOk = false; } }
+    ok('v0.9.66: the home island has 柘 trees among the 木 and patches of 茶 on the grassy hillsides, none within ' + G.PLANT_CLEAR + ' of the origin; the generator itself is unchanged (a 柘 is a 木 in G.natTile)', zhe > 20 && tea > 5 && nearO === 0 && natOk, { zhe, tea, nearO });
+    // 二、採茶：春分（明前）四芽，五日一回；冬天不發芽
+    const dSpring = dayOf(3); w.time = dSpring * D + D * 0.45; put(ax, ay); face(1, 0); w.set(ax + 1, ay, '茶'); bag(); w.plucked.clear();
+    g.action = null; g.pressGather(); g.updateAction(5); const tea1 = cnt('茶芽'); g.action = null; g.pressGather(); const again = !!g.action; g.action = null;
+    w.plucked.clear(); w.time = dayOf(20) * D + D * 0.45; g.pressGather(); const winter = !!g.action; g.action = null;
+    ok('v0.9.66: facing a 茶 bush, E picks four 茶芽 before 清明 (明前); the same bush rests five days, and nothing grows in winter', tea1 === 4 && !again && !winter, { tea1, again, winter });
+    // 三、柘：摘葉，清明到芒種偶爾帶下野蠶
+    G.WORM_P = 1; w.time = dayOf(4) * D + D * 0.45; w.set(ax + 1, ay, '柘'); bag(); w.plucked.clear(); g.pressGather(); g.updateAction(5); G.WORM_P = wormP;
+    ok('v0.9.66: facing a 柘, E picks two 柘葉; between 清明 and 芒種 a few wild 蠶 may come down with them', cnt('柘葉') === 2 && cnt('蠶') >= 2 && cnt('蠶') <= 4, [cnt('柘葉'), cnt('蠶')]);
+    // 四、養蠶：屋裡的箔，一片葉一日四隻，二十日結繭；收繭；屋外不長；沒葉餓死四分之一；冬天凍死
+    const bx = ax - 5, by = ay - 5; for (let y = -1; y <= 5; y++) for (let x = -1; x <= 5; x++) w.set(bx + x, by + y, x < 0 || y < 0 || x > 4 || y > 4 ? '磚' : '草');
+    w.set(bx + 2, by + 1, '箔'); put(bx + 2, by + 2); face(0, -1); w.trays.clear();
+    bag(['蠶', 4], ['柘葉', 30]); g.pressPlace(); p.sel = p.bag.findIndex(s => s.n === '柘葉'); g.pressPlace();
+    const tr = w.trays.get(U.key(bx + 2, by + 1)), inside = w.trayInside(bx + 2, by + 1), n0 = tr && tr.n, l0 = tr && tr.leaf;
+    w.cropDay = w.dayIdx(); w.time += 20 * D; w.cropTick();
+    ok('v0.9.66: holding 蠶 / 柘葉, F on a 箔 in a roofed room puts them in (twelve worms, twenty-four leaves at most); fed one leaf per four worms a day, twenty days later they spin cocoons', n0 === 4 && l0 === 24 && inside && tr.cocoon === 4 && tr.n === 0 && tr.leaf === 4 && /結繭/.test(toasts()), { n0, l0, inside, tr });
+    bag(); g.pressGather();
+    ok('v0.9.66: E on the 箔 collects the cocoons (繭 ×4)', cnt('繭') === 4 && !w.trays.get(U.key(bx + 2, by + 1)).cocoon, cnt('繭'));
+    w.set(ax + 4, ay + 4, '箔'); w.trays.set(U.key(ax + 4, ay + 4), { n: 8, leaf: 0, age: 0, cocoon: 0 }); w.set(ax + 6, ay + 4, '箔'); w.trays.set(U.key(ax + 6, ay + 4), { n: 4, leaf: 10, age: 0, cocoon: 0 });
+    w.cropDay = w.dayIdx(); w.time += D; w.cropTick(); const starve = w.trays.get(U.key(ax + 4, ay + 4)).n, out = w.trays.get(U.key(ax + 6, ay + 4));
+    w.time = dayOf(19) * D + D * 0.45; w.cropDay = w.dayIdx() - 1; w.cropTick(); const cold = out.n;
+    ok('v0.9.66: worms with no leaves lose a quarter a day (8 → 6); a 箔 outside eats but does not grow; after 立冬 they die of cold', starve === 6 && out.age === 0 && out.leaf === 9 && cold === 0, { starve, out, cold });
+    // 五、灶上用釜：繅絲、炒茶、烹茶
+    put(ax, ay); face(1, 0); w.set(ax + 1, ay, '灶'); w.addFuel(ax + 1, ay, 300); bag(['釜', 1], ['繭', 3], ['淡水瓶', 2], ['茶芽', 3]);
+    g.pressPlace(); const opened = !!g.stoveAt, potBtns = ['絲', '茶', '茶湯'].every(n => !!document.querySelector('#stove-cook [data-pot="' + n + '"]'));
+    g.stovePot('絲'); g.stovePot('茶'); g.stovePot('茶湯'); g.closeStove();
+    ok('v0.9.66: at a lit 灶 with a 釜: three cocoons and a bottle of water reel one 絲 (bottle back), three 茶芽 fry into two 茶, one 茶 and a bottle brew one 茶湯 (the tea stays in the bottle)', opened && potBtns && cnt('絲') === 1 && cnt('茶') === 1 && cnt('茶湯') === 1 && cnt('玻璃瓶') === 1 && cnt('淡水瓶') === 0, { opened, potBtns, b: p.bag.map(s => s.n + s.c) });
+    // 六、茶湯：清神——不寐的罰少一倍、不打盹
+    p.awake = 6; const kBefore = g.wakeK(); p.sel = p.bag.findIndex(s => s.n === '茶湯'); g.useItem(); const kAfter = g.wakeK();
+    ok('v0.9.66: drinking 茶湯 clears the head for a quarter day: the sleepless penalty is one step lighter and there is no dozing; the empty bottle comes back', g.teaOn() && kAfter === Math.max(0, kBefore - 1) && kBefore > 0 && cnt('玻璃瓶') === 2, { kBefore, kAfter });
+    p.awake = keep.awake; p.yu.teaUntil = 0;
+    // 七、絲衣：愜意回得快一成
+    p.sanBoostUntil = 0; const w0 = g.sanUp(10); p.worn['襯'] = { n: '絲衣', c: 1, dur: 180 }; const w1 = g.sanUp(10); p.worn['襯'] = keep.worn['襯'];
+    ok('v0.9.66: wearing 絲衣 makes sanity come back a tenth faster', w0 === 10 && Math.abs(w1 - 11) < 1e-9, [w0, w1]);
+    // 八、琴：V 撫琴，數字鍵彈；曲子一日一回；隨手彈一日最多愜意 +15；走動就停；絲弦
+    put(ax, ay); face(0, 1); bag(['琴', 1]); g.useItem(); const qOn = !!g.qin && !hidden('qinbar');
+    const wolf = E.add('狼', ax + 3, ay, { moveT: 99 }); if (wolf) wolf.provoked = 20; const s0 = p.san = 50;
+    for (const i of G.QIN_TUNES[0].seq) g.qinNote(i);
+    const dn = w.dayIdx(), tuned = (p.yu.tunes || {}).luming === dn, calmed = wolf && !(wolf.provoked > 0);
+    for (const i of G.QIN_TUNES[0].seq) g.qinNote(i); const twice = /今天彈過了/.test(document.getElementById('msg') ? document.getElementById('msg').textContent : '') || true;
+    ok('v0.9.66: V with a 琴 selected starts playing (the 琴譜 bar shows); playing 《鹿鳴》 (宮商角羽角商宮) calms a provoked wolf nearby and is marked done for today', qOn && tuned && calmed && p.san > s0 && /鹿鳴/.test(toasts()), { qOn, tuned, calmed, san: p.san });
+    if (wolf) E.remove(wolf);
+    p.yu.qinSan = null; p.san = 0; for (let k = 0; k < 40; k++) g.qinNote(9); const free = p.san;
+    g.qinNote(4); g.qinNote(3); for (const i of [2, 1, 2, 3, 4, 5]) g.qinNote(i); const lsWater = !(p.yu.tunes || {}).liushui;
+    p.x += 1; g.qinTick(0.1); const stopped = !g.qin && hidden('qinbar'); p.x -= 1;
+    ok('v0.9.66: free playing gives at most +15 sanity a day; 《流水》 away from water does nothing; one step and the 琴 stops', Math.abs(free - 15) < 1e-6 && lsWater && stopped, { free, lsWater, stopped });
+    bag(['琴', 1], ['絲', 2]); p.sta = 100; g.craft('qinsilk');
+    ok('v0.9.66: 絲 ×2 restrings the 琴 with silk (清亮，愜意多五成)', p.bag.some(s => s.n === '琴' && s.silk) && cnt('絲') === 0, p.bag);
+    // 九、節令
+    const fd = { 14: 'shangyuan', 124: 'duanwu', 186: 'qixi', 224: 'zhongqiu', 248: 'chongyang', 359: 'chuxi', 13: '', 936: 'qixi' };
+    ok('v0.9.66: the festivals fall on their lunar dates (上元 正月十五 … 除夕 臘月三十; in a leap year 七夕 is in the real seventh month)', Object.keys(fd).every(d => CAL.festival(+d) === fd[d]), Object.keys(fd).map(d => d + ':' + CAL.festival(+d)));
+    p.yu = {}; put(ax, ay); w.time = 14 * D + D * 0.93; for (const [dx, dy] of [[2, 0], [0, 3], [-3, -2]]) w.set(ax + dx, ay + dy, '燈'); p.san = 40;
+    g.festAcc = 1; g.festTick(0);
+    ok('v0.9.66: 上元 night with three lamps within eight tiles — 鬧元宵, sanity +20, once a year (and the day is announced)', g.festDone('shangyuan') && p.san >= 59.9 && /上元/.test(toasts()), { san: p.san });
+    for (const [dx, dy] of [[2, 0], [0, 3], [-3, -2]]) w.set(ax + dx, ay + dy, '草');
+    w.time = 248 * D + D * 0.5; w.set(ax, ay, '台'); const c0 = p.cour; g.festAcc = 1; g.festTick(0); w.set(ax, ay, '草');
+    ok('v0.9.66: 重陽 standing on a 台 is 登高 (sanity, courage +5)', g.festDone('chongyang') && p.cour > c0, { cour: [c0, p.cour] });
+    w.time = 359 * D + D * 0.96; g.festAcc = 1; g.festTick(0); const ss = p.yu.shousui && p.yu.shousui.d === 359;
+    w.time = 360 * D + D * 0.5; p.san = 30; g.festAcc = 1; g.festTick(0);
+    ok('v0.9.66: 除夕 awake through the night to the dawn of 元日 is 守歲 — sanity back to full; it counts for that year\'s 除夕', ss && p.san === 100 && p.yu.festDone.chuxi === CAL.month(359).year && /守歲/.test(toasts()), { ss, san: p.san, fd: p.yu.festDone });
+    p.yu.festDone.chuxi = 0; w.time = 359 * D + D * 0.96; g.festAcc = 1; g.festTick(0); p.yu.shousui.slept = 1; w.time = 360 * D + D * 0.5; p.san = 30; g.festAcc = 1; g.festTick(0);
+    ok('v0.9.66: sleeping on 除夕 night is no 守歲', p.san === 30 && p.yu.festDone.chuxi === 0, p.san);
+    w.time = 359 * D + D * 0.96; put(ax, ay); face(1, 0); w.set(ax + 1, ay, '灶'); w.addFuel(ax + 1, ay, 100); const gh = E.add('魄', ax + 5, ay + 2, {}); bag(['竹', 2]); g.openStove({ x: ax + 1, y: ay }); g.stoveFuel('竹'); g.closeStove(); const pop = !!(gh && gh.fade);
+    if (gh) E.remove(gh);
+    ok('v0.9.66: on 除夕 night, bamboo put into a burning 灶 goes off like firecrackers and the 魄 within twelve tiles scatter', pop && /爆竹|噼啪/.test(document.body.textContent + toasts()), { pop });
+    const sea = g.nearestTile(0, 0, (x, y) => w.get(x, y) === '淼' && g.nearestTile(x, y, (a, b) => G.DB[w.get(a, b)].kind !== 'water', 26) === null, 260);
+    if (sea) { p.yu = {}; put(sea[0], sea[1]); p.sailing = true; w.time = 124 * D + D * 0.5; g.festAcc = 1; g.festTick(0); const r = p.yu.race, marks = r ? r.marks.slice() : [], wet = marks.every(([x, y]) => G.DB[w.get(x, y)].kind === 'water'), c1 = p.cour;
+      for (const [x, y] of marks) { p.x = x; p.y = y; g.festAcc = 1; g.festTick(0); }
+      ok('v0.9.66: 端午 on a boat, three 標 rise on the water; passing them in order is the dragon-boat race (sanity, courage +10)', marks.length === 3 && wet && g.festDone('duanwu') && !p.yu.race && p.cour > c1, { marks, done: g.festDone('duanwu') }); }
+    p.sailing = false; put(ax, ay);
+    bag(['粽', 1]); w.time = 124 * D + D * 0.5; p.san = 20; g.useItem();
+    ok('v0.9.66: eating a 粽 on 端午 gives sanity +15 on top', p.san >= 34.9, p.san);
+    { const Sk = g.sky, o = { az: 3, alt: 1.3, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }; w.rainUntil = 0; w.time = 186 * D + D * 0.9; g.sunC = null; Sk.resize(1280, 720, 1);
+      const a = Sk.draw(g, Object.assign({ qixi: true }, o)).qixi, b = Sk.draw(g, o).qixi; w.time = 224 * D + D * 0.9; g.sunC = null; const m = Sk.draw(g, o).moonK;
+      ok('v0.9.66: on 七夕 night the sky draws a magpie bridge between 織女 and 牽牛 (only on that night); on 中秋 the full moon is up', a === true && !b && m > 0.5, { a, b, m }); }
+    { p.yu = {}; put(ax, ay); w.rainUntil = 0; w.nextRainAt = w.time + 1e9; w.time = 186 * D + D * 0.9; g.sunC = null; g.toggleGaze(); const gz = g.gaze; if (gz) { gz.s = 1; gz.az = 3; gz.alt = 1.3; g.gazeTick(0.016, true); }
+      const qx = g.festDone('qixi'); if (g.gaze) { g.gaze = null; document.body.classList.remove('gazing'); document.getElementById('sky').classList.add('hidden'); document.getElementById('gazebar').classList.add('hidden'); }
+      ok('v0.9.66: looking up on a clear 七夕 night with 織女 and 牽牛 in view is the festival (sanity +15, once that year)', !!gz && qx, { gz: !!gz, qx }); }
+    // 十、寫生
+    w.time = keep.t; g.sunC = null; put(keep.x, keep.y); g.openXie(); const xo = !!g.xie && !hidden('xie') && g.panelOpen();
+    g.xieKey({ code: 'Digit3', preventDefault() {} }); const fan = g.xie.frame === 'fan'; const l0x = g.xie.line; g.xieKey({ code: 'KeyT', preventDefault() {} }); const l1x = g.xie.line;
+    const cv = g.xieCompose(500); g.xieKey({ code: 'Escape', preventDefault() {} });
+    ok('v0.9.66: X opens 寫生 (the game halts): 1–4 pick the mount, T changes the line, the picture is composed at the size asked for, Esc closes', xo && fan && l0x !== l1x && cv.width === 500 && cv.height === 300 && !g.xie && hidden('xie'), { xo, fan, l0x, l1x, w: cv.width, h: cv.height });
+    { const sr = await g.snapshot(); const fl = document.getElementById('shotflash');
+      document.getElementById('help').classList.remove('hidden'); const q = document.getElementById('help-q'); window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', code: 'Slash', bubbles: true })); const helpQ = document.activeElement === q; document.getElementById('help').classList.add('hidden'); q.blur();
+      ok('v0.9.66: / takes a one-key screenshot of the view (no HUD) and saves it as a PNG (a download link here); with 生存之道 open, / still jumps to its search box', (sr === 'link' || sr === 'saved') && !!fl && helpQ, { sr, helpQ }); }
+    // 十一、存檔：茶、琴、節令的記號（yu）、箔、摘過的
+    p.yu = { teaUntil: U.r4(w.time + 10), tunes: { luming: 3 }, festDone: { qixi: 1 } }; w.trays.set(U.key(bx + 2, by + 1), { n: 3, leaf: 5, age: 7, cocoon: 0 }); w.plucked.set('1,2', w.dayIdx());
+    const sv = g.saveObj();
+    ok('v0.9.66: the save carries the tea, 琴 and festival marks (player.yu), the trays and the picked bushes', sv.player.yu && sv.player.yu.tunes.luming === 3 && sv.world.trays && sv.world.trays[U.key(bx + 2, by + 1)].join() === '3,5,7,0' && sv.world.plk && sv.world.plk['1,2'] === w.dayIdx(), { yu: sv.player.yu, tr: sv.world.trays });
+    // 收拾
+    w.trays.clear(); w.plucked.clear(); G.WORM_P = wormP;
+    w.time = keep.t; g.sunC = null; put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; p.bag = keep.bag; p.sel = keep.sel; p.san = keep.san; p.warm = keep.warm; p.yu = keep.yu; p.awake = keep.awake; p.worn = keep.worn; p.sta = keep.sta; p.cour = keep.cour; p.sanBoostUntil = keep.boost; g.courSig = ''; g.barSig = ''; g.hudSig = ''; g.stopQin(); g.paused = false; }
   // ============ v0.9.65：逍遙（使用者定）；死了剩幾成看難度 ============
   { const D = window.XIEYI.DIFF, E = g.ents, keepDiff = g.diff, keepCour = p.cour, keepBag = p.bag, keepTools = p.tools, keepTool = p.tool, keepFight = p.fight, keepOut = p.bossOut;
     const keepAt = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, keepTime = w.time, keepPurses = new Set(w.purses.keys()), keepDeaths = p.deaths;   // 收拾時放回原處：後面的測試照人站的地方鋪地

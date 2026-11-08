@@ -555,3 +555,30 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #fall .fall-panel { background: rgba(239,229,207,.9); }
 #fall .fall-count { margin: 6px 0 0; min-height: 1.2em; font-size: 64px; line-height: 1.1; text-align: center; color: #1c1a17; }
 #fall .fall-count:empty { min-height: 0; margin: 0; }
+
+/* v0.9.66 寫生、撫琴、節令 */
+#xie .xiepanel { display: flex; gap: 18px; width: min(96vw, 1240px); max-height: 94vh; align-items: stretch; }
+#xie .xie-view { flex: 1 1 auto; min-width: 0; height: min(84vh, 760px); display: flex; align-items: center; justify-content: center; background: rgba(60,48,32,.08); border-radius: 4px; }
+#xie-canvas { box-shadow: 0 6px 22px rgba(40,30,20,.28); }
+#xie .xie-side { flex: 0 0 250px; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+#xie .xie-side h2 { margin: 0; }
+#xie .xie-side button { padding: 3px 10px; font-size: 14px; }
+#xie .xie-side .row { gap: 6px; margin: 0; }
+#xie .xie-frames { flex-wrap: wrap; gap: 6px; }
+#xie .xie-frames button.on { background: var(--ink, #2b2620); color: #f3ead6; }
+#xie-line { font-size: 15px; line-height: 1.6; }
+#xie-line small { display: block; }
+.xie-sealtxt { color: #b8352a; }
+@media (max-width: 760px) { #xie .xiepanel { flex-direction: column; } #xie .xie-view { height: 56vh; } #xie .xie-side { flex: none; } }
+#qinbar { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30; max-width: 96vw; padding: 8px 12px; background: rgba(241,232,212,.94); border: 1px solid rgba(60,48,32,.35); border-radius: 6px; box-shadow: 0 4px 14px rgba(40,30,20,.2); font: 14px/1.5 var(--font); color: #2b2620; }
+#qinbar .qin-keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 4px; }
+#qinbar .qk { padding: 1px 6px; border-radius: 4px; }
+#qinbar .qk.on { background: #b8352a; color: #fbefe2; }
+#qinbar kbd { font: 12px var(--font); border: 1px solid rgba(60,48,32,.4); border-radius: 3px; padding: 0 4px; margin-right: 2px; }
+#qinbar .qin-pu { font-size: 13px; } #qinbar .qt { margin: 2px 0; } #qinbar .qt.done { opacity: .5; }
+#qinbar .qin-help { font-size: 12px; opacity: .7; text-align: center; margin-top: 2px; }
+#status .fest { color: #b8352a; font-weight: normal; }
+#shotflash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 90; }
+#shotflash.on { animation: shotflash .45s ease-out; }
+@keyframes shotflash { 0% { opacity: .55; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #shotflash.on { animation: none; } }
