@@ -180,6 +180,7 @@
     canStand(type, x, y, night) {
       { const R = G.WORLD_R; if (x < -R || y < -R || x >= R || y >= R) return false; }   // v0.9.35 自查：誰都不走出紙邊（原本飛的鷹、蠱雕飛得出去）
       const ch = this.world.get(x, y), d = DB[ch];
+      if (type === '字') return d.walk > 0 && !d.gate && !d.bog && d.kind !== 'water';   // 字民（v0.9.69）住在屋裡，小屋擋不住他
       if (this.world.sheltered(x, y, type)) return false;                  // 小屋裡除了玩家誰也進不去；魄看難度（宗師擋不住）
       if (type === '魄') return d.kind !== 'fire';
       if (type === '雀' || type === '龍' || type === '鷹' || type === '雕' || type === '大風') return d.kind !== 'fire';
@@ -754,7 +755,7 @@
         if (e.type === '魄') {
           // 地上的光（燈、火、旺灶）三格內、龍四格內即煙滅；玩家身上的光只逼得退（見下面的行動）
           if (w.lightNear(e.x, e.y, GHOST_BURN) || this.dragonNear(e.x, e.y, 4) || (g.pearlShip && g.pearlShip() && U.cheb(e.x, e.y, p.x, p.y) <= GHOST_BURN)) { e.fade = 0.99; if (g.ghostBurned) g.ghostBurned(e); continue; }   // 行船帶著鮫珠：船邊三格（v0.9.21）   // 遊戲端：屋外的夜裡長膽氣、燈帽少兩息（v0.6.5）
-          if (((g.snowCalm && g.snowCalm()) || (g.solsticeNight && g.solsticeNight())) && !e.shade) { e.fade = 0.99; continue; }        // 開局頭十天的雪夜、冬至那一夜：魄散了（v0.9.18、v0.9.21）
+          if (((g.snowCalm && g.snowCalm()) || (g.solsticeNight && g.solsticeNight()) || (g.cunCryNight && g.cunCryNight())) && !e.shade) { e.fade = 0.99; continue; }   // v0.9.69 字民誕生那一夜「鬼夜哭」        // 開局頭十天的雪夜、冬至那一夜：魄散了（v0.9.18、v0.9.21）
           if (g.daylight() > 0.3) {
             if (FOREST.indexOf(w.get(e.x, e.y)) >= 0) { e.frozen = true; continue; }     // 白日藏於林中，不動
             e.fade = 0.99; continue;                                                          // 不在林裡，天亮煙滅
@@ -917,6 +918,10 @@
             else e.moveT = 0.8 + Math.random();
             if (g.catSettle && w.cropNear(e.x, e.y, 3) && !w.catNear(e.x, e.y)) g.catSettle(e);
           }
+        } else if (e.type === '字') {   // 字民（v0.9.69）：在自己那間屋裡慢慢走，不出屋
+          e.moveT = 1.5 + Math.random() * 2.5;
+          const r = w.houseRoom(e.x, e.y);
+          if (r && Math.random() < 0.6) { const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [e.x + a, e.y + b]).filter(([a, b]) => r.cells.indexOf(U.key(a, b)) >= 0 && !this.at(a, b) && !(a === p.x && b === p.y)); if (opts.length) { const [nx, ny] = opts[Math.floor(Math.random() * opts.length)]; e.x = nx; e.y = ny; } }
         } else if (e.type === '鮫') { e.moveT = 3;   // 鮫人（v0.9.21）不走動，坐在水裡織
         } else if (e.type === '魚') {
           e.moveT = 0.5 + Math.random() * 1.2; if (Math.random() < 0.7) this.wander(e, night, '水');   // 魚愛在淺水游（v0.5.1，撒網撒得到）
