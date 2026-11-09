@@ -24,6 +24,8 @@
   // 磚擋眼（v0.6）：獸跟人之間隔著磚、門、墟就看不見，只能循氣味找，找得到的距離是看得見時的七成；窗不擋。
   // 惹惱的野牛記仇比別的獸遠（十八格、三十息），擋在路上的人造磚、門、窗與墟（村裡的殘垣也算）都撞，一下隔 RAM_GAP 息；耐久在 world.js 的 WALL_HP
   const FISH_RATE = 1.8, EAGLE_RATE = 1.25;   // 魚出現得多八成、鷹多兩成五（v0.6.10 使用者定）：附近的上限與刷新的機會一起放大
+  // 逍遙（v0.9.71 使用者定）：這幾種野獸不先動手——沒被惹（挨打、挨石子）就閒晃，惹了照常撲，RILE_CALM 息或人走出 RILE_GIVEUP 格消氣；魔王、神獸、共工、影子照舊
+  const PEACE_BEASTS = '虎豹狼蛇豬蛛', PEACE_HOME = { 虎: '森林', 豹: '森林', 蛇: '草木', 豬: '林竹草' };
   const RILE_CALM = 20, RILE_GIVEUP = 12;   // 被惹的蛛、蟾：二十息後或人走出十二格就消氣（v0.7.3；鷹十二息、野牛三十息另算）
   const STAIRS = '台階', STAIR_SLOW = 1.5, FLIERS = '雀龍鷹魄魚蜃雕朱雀大風';   // 獸也上得了階與台（v0.6.8 使用者定），一步多花一半時間
   const SMELL = 0.7, RAM_GAP = 1.6, RAMMABLE = '磚甓門窗墟籬扉';   // v0.9.18 籬與扉也撞得壞
@@ -84,6 +86,7 @@
     constructor(world) {
       this.world = world;
       this.list = [];
+      this.peace = false;   // 逍遙：野獸不先動手（v0.9.71，game.js 照難度設）
       this.spawnAcc = 0;
       this.ghostAcc = 0;
       this.seaP = 1.15 * 1.35 / 160;    // 行船時每一點五息有這麼點機會浮上一頭蜃（平均約一百五十五息一頭；v0.9.5 紙縮了、航程短了，使用者定多一成五；v0.9.8 再多三成五）
@@ -123,7 +126,9 @@
     }
     rammable(x, y) { const ch = this.world.get(x, y); return RAMMABLE.indexOf(ch) >= 0 && (ch === '墟' || this.world.base(x, y) !== ch); }   // 人造的磚門窗，與所有的墟
     riled(e) { return !!e.angry && (e.type === '蛛' || e.type === '蟾' || e.type === '牛' || (e.type === '鷹' && !e.tame)); }   // 半友好的被惹了（v0.7.3：畫面上發紅變大）
+    peaceful(o) { return this.peace && PEACE_BEASTS.indexOf(o.type) >= 0 && !o.shade && !o.angry && !(o.provoked > 0); }   // 逍遙裡沒被惹的野獸（v0.9.71）
     isHostile(o) {           // 會主動找人的：虎豹狼蛇、野豬、毒蛛；惹了才找人的：無毒蛛、蟾、野牛、沒馴的鷹
+      if (this.peaceful(o)) return false;   // 逍遙：沒被惹的不算敵對（v0.9.71）
       return '虎豹狼蛇豬齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '大風' || o.type === '共工' || (o.type === '修蛇' && !o.under) || (o.type === '蛛' && o.venom) || (o.angry && (o.type === '蛛' || o.type === '蟾' || o.type === '牛' || (o.type === '鷹' && !o.tame)));
     }
     hostileNear(p, r) {      // 玩家 r 格內最近的敵對獸（鷹替你打的對象）
@@ -813,6 +818,16 @@
           if (d <= 1) { if (BITERS.indexOf(e.type) >= 0) this.bite(e, g); else this.maul(e, g); e.moveT = 0.5; }   // 無毒蛛的 bite 只是咬一口
           else { e.moveT = CHARGE_STEP; this.stepTo(e, p.x, p.y, false, true); }   // 惱了連白天也出林
           continue;
+        }
+        if (this.peace && PEACE_BEASTS.indexOf(e.type) >= 0 && !e.shade) {   // 逍遙（v0.9.71）：沒被惹就不找人；惹了照常，消了氣又回去閒晃
+          if (e.angry && !(e.provoked > 0) && (this.world.time - (e.angryAt || 0) > RILE_CALM || d > RILE_GIVEUP)) e.angry = false;
+          if (!e.angry && !(e.provoked > 0)) {
+            if (e.type === '狼' && !night && g.seasonEv && g.seasonEv().wolf && (e.prey = this.preyNear(e, 10))) {   // 霜降的豺乃祭獸照舊：追鹿、擺在地上
+              if (U.cheb(e.x, e.y, e.prey.x, e.prey.y) <= 1) { if (g.wolfFeast) g.wolfFeast(e, e.prey); this.remove(e.prey); e.prey = null; e.moveT = 3; }
+              else { e.moveT = 0.3; this.stepTo(e, e.prey.x, e.prey.y, false, true); }
+            } else { e.moveT = 0.8 + Math.random() * 1.6; if (Math.random() < 0.5) this.wander(e, night, night ? null : (PEACE_HOME[e.type] || null)); }
+            continue;
+          }
         }
         if (e.type === '蜃') {
           const atSea = p.sailing || p.swimming, warded = p.sailing && g.shipWarded();
