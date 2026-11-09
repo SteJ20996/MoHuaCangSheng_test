@@ -583,9 +583,9 @@ const result = await page.evaluate(async () => {
     ok('both together are still one debuff', g.hasGod() && g.decayDays() === 3 && g.decayFloor() === 27);
     g.diff = XIEYI.DIFF.hard; ok('hard: two days, floor 26', g.decayDays() === 2 && g.decayFloor() === 26 && g.godText() === '攜神兵：廿六重以上二日一減', g.godText());
     g.diff = XIEYI.DIFF.easy; ok('easy: four days, floor 28', g.decayDays() === 4 && g.decayFloor() === 28);
-    g.diff = XIEYI.DIFF.hard; setDay(0.53); p.sta = 50; p.swimming = false; const m0 = g.mult(); g.updateStats(1);
+    g.diff = XIEYI.DIFF.hard; setDay(0.53); p.sta = 50; p.swimming = false; const m0 = g.mult(); g.xiuOn = false; g.updateStats(1);   // v0.9.70：出生點在林子裡，站著不動三息就寫成「休」、力回快一倍；這裡量的是神兵的耗，先把休關掉
     ok('on hard a god weapon on you drains 0.3 stamina a second (net of the usual regen)', Math.abs(p.sta - (50 + 0.5 * m0 - 0.3)) < 1e-6, [p.sta, m0]);
-    g.diff = XIEYI.DIFF.normal; p.sta = 50; g.updateStats(1);
+    g.diff = XIEYI.DIFF.normal; p.sta = 50; g.xiuOn = false; g.updateStats(1);
     ok('on normal it does not', Math.abs(p.sta - (50 + 0.5 * m0)) < 1e-6, p.sta);
     g.removeItem('燭龍焚溟', 9); g.removeItem('九閽鳴雷', 9); p.tools = p.tools.filter(s => s.n !== '燭龍焚溟' && s.n !== '九閽鳴雷'); if (p.tool >= p.tools.length) p.tool = p.tools.length - 1; g.barSig = '';
     ok('without them the plain rule is back: three days, floor 31', !g.hasGod() && g.decayDays() === 3 && g.decayFloor() === 31);
