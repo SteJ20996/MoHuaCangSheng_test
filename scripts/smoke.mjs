@@ -3467,7 +3467,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.9.70：初履、逍遙的魄不再越來越快（使用者定） ============
   { const D = window.XIEYI.DIFF, keepDiff = g.diff, keepNight = g.nightNo, keepRed = p.redeemed, keepIdle = p.idle;
     const at = (k, n) => { g.diff = D[k]; g.nightNo = () => n; return g.ghostSpeed(); };
-    const flat = ['story', 'easy'].every(k => at(k, 19) === 1 && at(k, 24) === 1 && at(k, 200) === 1);
+    const flat = at('easy', 19) === 1 && at('easy', 24) === 1 && at('easy', 200) === 1 && [19, 24, 200].every(n => at('story', n) === 0.7);   // v0.9.71：逍遙另慢三成
     const grow = ['normal', 'hard'].every(k => at(k, 19) === 1 && Math.abs(at(k, 24) - 1.2) < 1e-9 && at(k, 200) === 2);
     g.nightNo = keepNight;
     ok('v0.9.70: on 逍遙 and 初履 the 魄 keep their speed every night; on 人間 and 宗師 they still get a tenth faster every four nights from night twenty, up to double', flat && grow && D.easy.ghostFlat && D.story.ghostFlat && !D.normal.ghostFlat && !D.hard.ghostFlat);
@@ -3475,6 +3475,32 @@ const result = await page.evaluate(async () => {
     g.toggleIdle('ghost'); const untouched = !p.idle.ghost; g.togglePause();
     ok('v0.9.70: on 初履 the 閒遊 switch 「魄不再越來越快」 is fixed on (初履本來就是) and cannot be toggled', ghostFixed && untouched, { text: gb && gb.textContent, dis: gb && gb.disabled, untouched });
     g.diff = keepDiff; p.redeemed = keepRed; p.idle = keepIdle; }
+  // ============ v0.9.71：逍遙——燈不會壞、魄再慢三成、野獸不先動手（使用者定） ============
+  { const D = window.XIEYI.DIFF, E = g.ents, DAYS = XIEYI.DAY, keep = { t: w.time, x: p.x, y: p.y, hp: p.hp, peace: E.peace, safe: w.lampSafe, rlp: w.rainLampP, hail: w.hail, list: E.list.slice(), lamps: w.lamps, crops: w.crops, scare: w.scarecrows, sail: p.sailing, swim: p.swimming };
+    const tiles = new Map(), setT = (x, y, ch) => { const k = U.key(x, y); if (!tiles.has(k)) tiles.set(k, w.get(x, y)); w.set(x, y, ch); };
+    const ox = g.spawn.x - 40, oy = g.spawn.y + 30; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) setT(ox + i, oy + j, '草');
+    p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = ox; p.y = p.ry = oy; E.px = ox; E.py = oy;
+    ok('v0.9.71: 逍遙 is the only difficulty with unbreakable lamps, slower 魄 and peaceful beasts; a new game wires them into the world and the creatures', D.story.lampSafe && D.story.beastPeace && D.story.ghostK === 0.7 && ['easy', 'normal', 'hard'].every(k => !D[k].lampSafe && !D[k].beastPeace && !D[k].ghostK) && w.lampSafe === !!g.diff.lampSafe && E.peace === !!g.diff.beastPeace);
+    // 燈：雨澆不壞、冰雹砸不壞（只在逍遙）
+    const lx = ox + 2, ly = oy + 2; setT(lx, ly, '燈'); w.lamps = new Set([U.key(lx, ly)]); w.crops = new Map(); w.scarecrows = new Map(); w.rainLampP = 1; const tr0 = U.trueRand; U.trueRand = () => 0;
+    w.lampSafe = true; w.rainLamps(); w.startHail(); const kept = w.get(lx, ly) === '燈';
+    w.lampSafe = false; w.rainLamps(); const ruined = w.get(lx, ly) !== '燈';
+    U.trueRand = tr0; w.hail = keep.hail; w.rainLampP = keep.rlp; w.lampSafe = keep.safe; w.lamps = keep.lamps; w.crops = keep.crops; w.scarecrows = keep.scare;
+    ok('v0.9.71: on 逍遙 an outdoor lamp survives rain and hail (on the other difficulties the same rain ruins it)', kept && ruined, { kept, ruined });
+    // 野獸：沒被惹不找人；惹了照常撲、消了氣又回去閒晃；小魔王、影子照舊
+    w.time = Math.floor(w.time / DAYS) * DAYS + DAYS * 0.98; g.sunC = null; E.list = E.list.filter(e => e.tame);
+    const near = (peace, angry) => { E.peace = peace; p.hp = 100; const wf = E.add('狼', ox + 1, oy, { moveT: 0 }); if (angry) { wf.angry = true; wf.angryAt = w.time; }
+      const host = E.isHostile(wf); for (let i = 0; i < 30; i++) { wf.calm = Math.min(wf.calm || 0, 0); E.update(0.1, g); } const r = { host, hit: wf.warnT > 0 || p.hp < 100 || !!wf.warnAt || wf.atk > 0 }; E.remove(wf); return r; };
+    const calm = near(true, false), wild = near(false, false), riled = near(true, true);
+    ok('v0.9.71: on 逍遙 a wolf right beside you does not go for you and does not count as hostile; on the other difficulties the same wolf does', !calm.host && !calm.hit && wild.host && wild.hit, { calm, wild });
+    ok('v0.9.71: hit it (angry) and it fights back as usual', riled.host && riled.hit, riled);
+    E.peace = true; const cool = E.add('狼', ox - 3, oy, { moveT: 0 }); cool.angry = true; cool.angryAt = w.time - 25; E.update(0.1, g); const cooled = !cool.angry && !E.isHostile(cool); E.remove(cool);
+    ok('v0.9.71: twenty breaths after you last hit it, it calms down and wanders again', cooled);
+    const tooth = E.add('齒', ox + 3, oy - 3, {}), shade = E.add('豬', ox - 3, oy + 3, { shade: true });
+    ok('v0.9.71: 小魔王 (鑿齒) and trial shadows stay hostile on 逍遙', E.isHostile(tooth) && E.isHostile(shade)); E.remove(tooth); E.remove(shade);
+    E.peace = keep.peace; E.list = keep.list; p.hp = keep.hp; w.time = keep.t; g.sunC = null; p.sailing = keep.sail; p.swimming = keep.swim;
+    for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
+    p.x = p.rx = keep.x; p.y = p.ry = keep.y; E.px = p.x; E.py = p.y; }
   // ============ v0.9.65：逍遙（使用者定）；死了剩幾成看難度 ============
   { const D = window.XIEYI.DIFF, E = g.ents, keepDiff = g.diff, keepCour = p.cour, keepBag = p.bag, keepTools = p.tools, keepTool = p.tool, keepFight = p.fight, keepOut = p.bossOut;
     const keepAt = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, keepTime = w.time, keepPurses = new Set(w.purses.keys()), keepDeaths = p.deaths;   // 收拾時放回原處：後面的測試照人站的地方鋪地

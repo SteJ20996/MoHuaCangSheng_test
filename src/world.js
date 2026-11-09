@@ -161,7 +161,7 @@
       this.lamps = new Set();    // "x,y"：玩家放的燈（雨會澆壞屋外的）
       this.rainUntil = 0;        // 雨下到幾時（0 = 沒下）
       this.nextRainAt = DAY * 1.5 + U.trueRand() * DAY * 2.5;   // 第一場雨不早於第二日
-      this.rainAcc = 0; this.rainLampP = RAIN_LAMP_P;
+      this.rainAcc = 0; this.rainLampP = RAIN_LAMP_P; this.lampSafe = false;   // lampSafe：逍遙的燈不會被雨、冰雹毀掉（v0.9.71，game.js 照難度設）
       this.onWeather = null;     // 回調：雨起（true）／雨停（false）；第二個參數是哪一種（rain／snow／thunder，v0.9.15）
       this.wx = 'rain';          // 這一場是雨、雪還是雷雨（v0.9.15）
       this.dryCache = new Map(); // 哪一格是乾地（v0.9.17，照種子固定，算過就記著）
@@ -774,7 +774,7 @@
       this.hail = { until: U.r4(this.time + HAIL_LEN * DAY) }; let crops = 0, lamps = 0, scares = 0;
       const out = (x, y) => !this.roofed(x, y) && !this.dryAt(x, y) && !this.eaveNear(x, y);   // 瓦簷下砸不著（v0.9.21）
       for (const [k, r] of [...this.crops]) { const [x, y] = U.unkey(k), cd = DB[this.get(x, y)]; if (r.shed || !cd || !cd.crop || !out(x, y) || U.trueRand() >= HAIL_CROP) continue; if (cd.crop >= 3) { r.shed = 1; this.set(x, y, '穗'); } else { this.endCrop(x, y, 0); this.set(x, y, '田'); } crops++; }
-      for (const k of [...this.lamps]) { const [x, y] = U.unkey(k); if (this.get(x, y) !== '燈' || !out(x, y) || U.trueRand() >= HAIL_LAMP) continue; this.set(x, y, '白'); lamps++; if (this.onLampRuined) this.onLampRuined(x, y); }
+      if (!this.lampSafe) for (const k of [...this.lamps]) { const [x, y] = U.unkey(k); if (this.get(x, y) !== '燈' || !out(x, y) || U.trueRand() >= HAIL_LAMP) continue; this.set(x, y, '白'); lamps++; if (this.onLampRuined) this.onLampRuined(x, y); }
       for (const k of [...this.scarecrows.keys()]) { const [x, y] = U.unkey(k); if (this.get(x, y) !== '偶' || !out(x, y) || U.trueRand() >= HAIL_SCARE) continue; this.set(x, y, this.info(x, y).to || '白'); this.scarecrows.delete(k); scares++; }
       if (this.onHail) this.onHail({ crops, lamps, scares });
     }
@@ -923,6 +923,7 @@
     sheltered(x, y, type) { const lim = this.roomLimitFor(type); return lim > 0 && this.roomSize(x, y) <= lim; }
     // 每息一次：屋外的燈各擲一次真隨機，中了就澆壞、消失
     rainLamps() {
+      if (this.lampSafe) return;   // 逍遙（v0.9.71）
       for (const k of Array.from(this.lamps)) {
         const [x, y] = U.unkey(k);
         if (this.get(x, y) !== '燈') { this.lamps.delete(k); continue; }
