@@ -23,6 +23,7 @@
   // 擋光的字（DB 的 opaque：磚、甓、墟）墊一層實底，看得出是一塊擋光的東西、不是紙上寫了字（v0.9.52 使用者定）：[底色, 縫線]
   // 門 v0.9.53 起跟窗一樣：不墊底、不擋光（使用者定）
   const WALL_GLOW = [0.24, 0.38, 0.35, 0.16];   // 夜裡擋光的字換成暗光字（v0.9.55，乙）：透明度 = 底 + 近燈加的 × 近的程度、暈的濃淡、暈開幾成格（暈只給朝燈的）
+  const AFTER_NIGHT = new Set(['thunder', 'scorch', 'feather', 'stars', 'bolt', 'boltWarn', 'geese', 'kun', 'peng', 'grain']);   // 畫在夜色上面的特效（晚上也亮）；其餘的在夜色底下
   const NIGHT = [12, 16, 36], NIGHT_A = 0.8;   // 夜色（lightMap 鋪的那一層 rgba(12,16,36, 0.8 × 夜色)）：算墨字、光字在全黑時看起來是什麼顏色（v0.9.56）
   const WALL_TINT = { peak: 0.7, width: 0.16, k: [0.45, 0.2, 0.05] };   // 半路的餘燼色（v0.9.56）：墨字變光字的半路，字的亮度會跟夜裡的底一樣（深字變淺字一定會經過這一點，wallCross() 照當下的夜色算是 L 幾成），那一段字帶一點燈色的暗紅（燈色 × k），靠顏色跟偏藍的底分開；亮度照樣只往一個方向走，不閃
   const WALL_COVER = 0.01, WALL_EASE = 0.6;   // v0.9.56 使用者定：字塊至少百分之一落在燈的半徑裡（而且燈照得到它那一面）才換成發光字；燈點上、熄了、人帶著光走近走遠，那幾塊照 0.6 息慢慢亮、慢慢暗
@@ -1053,7 +1054,7 @@
       if (this.wallAny) this.drawWallGlow(g);   // v0.9.55：被燈照著的擋光字換成發光字，畫在夜色之上；v0.9.56 照晨昏同時慢慢亮、慢慢暗
       // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
       for (const f of g.fx) {
-        if ((f.type !== 'thunder' && f.type !== 'scorch' && f.type !== 'feather' && f.type !== 'stars' && f.type !== 'bolt' && f.type !== 'boltWarn' && f.type !== 'geese') || f.t < 0) continue;
+        if (!AFTER_NIGHT.has(f.type) || f.t < 0) continue;   // v0.9.70：原本這一行漏了鯤、鵬（v0.9.21 起畫不出來），改成一張表
         const pr = Math.min(1, f.t / f.dur), px = ox + f.x * T + T / 2, py = oy + f.y * T + T / 2;
         if (f.type === 'stars') { const cx2 = ox + p.rx * T + T / 2, cy2 = oy + p.ry * T + T / 2; for (let i = 0; i < 5; i++) { const a = pr * Math.PI * 2 + i / 5 * Math.PI * 2; this.drawGlyph('星', '#c9a227', cx2 + Math.cos(a) * T * 1.3, cy2 + Math.sin(a) * T * 1.0, T * 0.6, a, Math.min(1, (1 - pr) * 2.5)); } }   // 星移斗轉（v0.9）：星字繞你轉一圈
         else if (f.type === 'geese') {   // 鴻雁來（v0.9.19）：一行「雁」排成人字從畫面上方飛過
@@ -1070,6 +1071,12 @@
           const S = Math.max(w, h) * 1.6, cy3 = -S * 0.5 + (h + S) * pr, a = (pr < 0.15 ? pr / 0.15 : pr > 0.85 ? (1 - pr) / 0.15 : 1) * 0.55;
           if (f.rise && pr < 0.3) { ctx.save(); ctx.globalAlpha = (0.3 - pr) * 1.5; ctx.fillStyle = '#e8eef2'; for (let i = 0; i < 14; i++) { const sx = (i / 14) * w + Math.sin(now * 3 + i) * 20; ctx.fillRect(sx, h * (0.2 + 0.6 * ((i * 37) % 10) / 10), T * 2.4, 2); } ctx.restore(); }
           ctx.save(); ctx.globalAlpha = a; this.drawGlyph(L('鵬'), '#0f1418', w / 2 + Math.sin(pr * 3) * T, cy3, S, Math.sin(now * 0.7) * 0.03, a); ctx.restore();
+        }
+        else if (f.type === 'grain') {   // 天雨粟（v0.9.70 使用者定）：一粒粒「粟」從天上落到地上，越落越快，落地一彈、揚一點土、慢慢淡去；畫在夜色上面，晚上也看得見
+          const FALL = 0.7, q = Math.min(1, pr / FALL), e = q * q, land = pr > FALL ? (pr - FALL) / (1 - FALL) : 0;
+          const gx = px + Math.sin(f.ph + q * 5) * T * 0.2 * (1 - q), gy = py - (1 - e) * f.h * T - (land > 0 ? Math.sin(Math.min(1, land * 3) * Math.PI) * T * 0.14 : 0);
+          if (land > 0 && land < 0.5) { ctx.save(); ctx.globalAlpha = 0.35 * (1 - land * 2); ctx.fillStyle = '#c9b27a'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.3, T * (0.2 + 0.4 * land), T * (0.07 + 0.06 * land), 0, 0, 7); ctx.fill(); ctx.restore(); }
+          this.drawGlyph(L('粟'), f.color || '#a07a1e', gx, gy, T * (f.s || 0.75), f.rot * (1 - q), (q < 0.1 ? q / 0.1 : 1) * (1 - land));
         }
         else if (f.type === 'bolt') this.drawBolt(f, px, py, pr, T, dark);   // 雷雨的落雷（v0.9.15）
         else if (f.type === 'boltWarn') this.drawBoltWarn(f, px, py, pr, T, dark, now);   // 雷要落的三乘三先亮：正中最亮、十字次之、四角最淡

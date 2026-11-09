@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.69';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.70';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -46,6 +46,8 @@
   const DIFF = { easy: { key: 'easy', name: '初履', day: 420, hunger: 0.8, ghost: 21, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '人間', day: 360, hunger: 1, ghost: 13, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 8, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '宗師', day: 300, hunger: 1, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
   // 死了膽氣剩幾成（v0.9.65 使用者定；原本三種難度一樣，剩四成、死在神獸魔王共工手上剩六成）：初履七成（八成）、人間五成（七成）、宗師照舊四成（六成）
   Object.assign(DIFF.easy, { keep: 0.7, bigKeep: 0.8 }); Object.assign(DIFF.normal, { keep: 0.5, bigKeep: 0.7 }); Object.assign(DIFF.hard, { keep: 0.4, bigKeep: 0.6 });
+  // 魄不越來越快（v0.9.70 使用者定）：初履、逍遙的魄一直是原本的速度，第廿夜起每四夜快一成那一條只在人間、宗師（逍遙照 Object.assign 抄初履）
+  DIFF.easy.ghostFlat = true;
   // 逍遙（v0.9.65 使用者定）：數值同初履（base：照難度分的表查初履那一欄）；死了不落荷包、膽氣東西都不掉，畫面變灰、半息後兩個鈕，選了復活再數三息，原地站起來（revive）；
   // 不睡不罰（noWake）；魔王戰不限時，從進去起每 XY_ASK 息問一聲要不要繼續，認輸不罰（noBossT）；閒遊的三個開關一律開、讀檔甩掉追兵或蜃不扣膽氣（calm）
   DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true });
@@ -102,7 +104,7 @@
   const ACH_SCAN = 2, ACH_POP_MS = 5000, ACH_FISH = ['何羅魚', '鰼鰼魚', '冉遺魚', '鯥', '赤鱬', '文鰩魚', '陵魚'];   // 成就（v0.9.54）：幾息看一次狀態、通知停多久、山海魚譜那七種
   // v0.9.69 字民與村（使用者定，docs/DAILY.md〈五十四〉）：用屋子寫《說文》的會意字。字與偏旁只收繁簡一體、原文核過的（四部叢刊本《說文解字》，Kanripo KR1j0018）。
   // 字的效果哪裡都寫得成；字民只在本島廢村的「村地」（村井方圓 CUN_R 格）出來、住下
-  const CUN_R = 20, XIU_T = 3, XIU_STA = 2, XIU_SAN = 0.1, XIU_TREES = '木林柘', MOON_ALT = 0.05, MOON_ILLUM = 0.2, ZI_LEAVE = 3, ZI_GROW = 0.1, ZI_RAIN = 6, ZI_NEAR = 40;
+  const CUN_R = 20, XIU_T = 3, XIU_STA = 2, XIU_SAN = 0.1, XIU_TREES = '木林柘', MOON_ALT = 0.05, MOON_ILLUM = 0.2, ZI_LEAVE = 3, ZI_GROW = 0.1, ZI_RAIN = 6, ZI_RAIN_FX = 14, ZI_NEAR = 40;
   const ZI_GRAINS = ['稻', '黍', '稷', '麥', '菽'];
   const WRIT = {   // sw：《說文》原文；how：怎麼寫成；does：寫成了有什麼用；ask：字民提點的話
     '休': { sw: '息止也。从人依木。', how: '你（人）靠著一棵木站著不動幾息', does: '力回得快一倍，愜意慢慢回', ask: '人靠著木站一會兒，就是「休」。' },
@@ -561,7 +563,7 @@
     ghostCap() { const n = Math.min(this.diff.ghostMax, 2 + Math.floor((this.nightNo() - this.diff.ghost) / 2)); return Math.max(1, Math.round(n * this.nightK())); }   // 人間初履最多八隻、宗師十隻（v0.5 前六隻）；v0.9.25 照夜長打折
     nightLen(n) { return 1 - (CAL.dayFrac(n - 1) + CAL.dayFrac(n)) / 2; }   // 第 n 夜（第 n 日傍晚到隔天清早，dayFrac 的日從 0 起）佔一天的幾成
     nightK() { return Math.min(1, NIGHT_EVEN / this.nightLen(this.nightNo())); }   // 魄的上限打幾折（v0.9.25）：夜比春分秋分長才打
-    ghostSpeed() { const n = this.nightNo(); return n < GHOST_FAST_NIGHT || this.idleOn('ghost') ? 1 : Math.min(GHOST_FAST_MAX, 1 + 0.1 * (Math.floor((n - GHOST_FAST_NIGHT) / 4) + 1)); }   // 第廿夜 1.1、廿四夜 1.2……最多兩倍
+    ghostSpeed() { const n = this.nightNo(); return n < GHOST_FAST_NIGHT || this.diff.ghostFlat || this.idleOn('ghost') ? 1 : Math.min(GHOST_FAST_MAX, 1 + 0.1 * (Math.floor((n - GHOST_FAST_NIGHT) / 4) + 1)); }   // 第廿夜 1.1、廿四夜 1.2……最多兩倍；初履、逍遙一直是 1（v0.9.70）
     // ---------- 觀星（v0.9.16） ----------
     gazeBlock() {   // 看不了天的理由（空字串就是看得了）
       const p = this.player, w = this.world;
@@ -4822,7 +4824,8 @@
       this.ents.add('字', sx, sy, { moveT: 2 });
       this.ziWrote('字', sx, sy);
       c.cry = this.nightKey();   // 《淮南子·本經訓》：「昔者蒼頡作書，而天雨粟，鬼夜哭。」
-      for (let i = 0; i < ZI_RAIN; i++) { this.giveNear(ZI_GRAINS[Math.floor(Math.random() * ZI_GRAINS.length)], 1); this.fx.push({ type: 'float', x: sx + (Math.random() * 8 - 4), y: sy - 2 - Math.random() * 3, text: '粟', color: '#8a6d1e', t: -Math.random() * 0.6, dur: 1.8 }); }
+      for (let i = 0; i < ZI_RAIN; i++) this.giveNear(ZI_GRAINS[Math.floor(Math.random() * ZI_GRAINS.length)], 1);
+      for (let i = 0; i < ZI_RAIN_FX; i++) this.fx.push({ type: 'grain', x: sx + Math.round(Math.random() * 10 - 5), y: sy + Math.round(Math.random() * 6 - 3), h: 6 + Math.random() * 4, s: 0.68 + Math.random() * 0.16, rot: Math.random() * 1.2 - 0.6, ph: Math.random() * 6.3, t: -Math.random() * 1.6, dur: 2.2 + Math.random() * 0.6 });   // v0.9.70：粟從天上落下來（原本是淡淡往上飄的小字）
       for (const o of this.ents.list) if (o.type === '魄' && !o.shade) o.fade = 0.99;
       this.toast('天雨粟，鬼夜哭', '屋頂底下有了子，第一個字民走出了字典。《淮南子·本經訓》：「昔者蒼頡作書，而天雨粟，鬼夜哭。」天上落下一陣穀，這一夜魄都不出來。他住在村裡，一天吃一份村裡甕櫃中的穀；面向他按 E 說話。', 12000);
     }
@@ -6132,10 +6135,10 @@
     renderIdleRow() {
       const p = this.player, show = !!p.redeemed && !this.diff.calm; ['pause-idle-h', 'pause-idle', 'pause-idle-note'].forEach(id => $(id).classList.toggle('hidden', !show)); if (!show) return;
       const box = $('pause-idle'); box.innerHTML = '';
-      for (const [k, n] of IDLE_KEYS) { const on = this.idleOn(k), b = document.createElement('button'); b.className = 'ghost' + (on ? ' on' : ''); b.dataset.idle = k; b.textContent = (on ? '● ' : '○ ') + n; b.addEventListener('click', () => this.toggleIdle(k)); box.appendChild(b); }
+      for (const [k, n] of IDLE_KEYS) { const flat = k === 'ghost' && this.diff.ghostFlat, on = flat || this.idleOn(k), b = document.createElement('button'); b.className = 'ghost' + (on ? ' on' : ''); b.dataset.idle = k; b.textContent = (on ? '● ' : '○ ') + n + (flat ? '（' + this.diff.name + '本來就是）' : ''); if (flat) b.disabled = true; else b.addEventListener('click', () => this.toggleIdle(k)); box.appendChild(b); }   // v0.9.70：初履的魄本來就不會越來越快，這一個開關固定開著
     }
     toggleIdle(k) {
-      const p = this.player, w = this.world; if (!p.redeemed || this.diff.calm) return; p.idle = p.idle || {}; p.idle[k] = p.idle[k] ? 0 : 1;
+      const p = this.player, w = this.world; if (!p.redeemed || this.diff.calm || (k === 'ghost' && this.diff.ghostFlat)) return; p.idle = p.idle || {}; p.idle[k] = p.idle[k] ? 0 : 1;
       if (k === 'purse' && !p.idle[k]) for (const r of w.purses.values()) { const until = U.r4(w.time + PURSE_DAYS * DAY); r.until = Math.max(r.until || 0, until); for (const d of r.deaths || []) d.until = Math.max(d.until || 0, until); }   // 關掉時，地上的荷包從現在起再算十八日
       this.renderIdleRow(); this.save();
     }
@@ -7003,7 +7006,7 @@
       for (let n = 1; n <= SAVE_SLOTS; n++) if (saves[n] && (!newest || (saves[n].savedAt || 0) > (saves[newest].savedAt || 0))) newest = n;
       slot = qs >= 1 && qs <= SAVE_SLOTS ? qs : last >= 1 && last <= SAVE_SLOTS ? last : newest || 1;
     }
-    const DESC = { story: '數值同初履；死了在原地站起來，膽氣與東西都不掉；不睡不罰；魔王戰不限時，每打三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第二十一夜起有魄；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十三夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
+    const DESC = { story: '數值同初履，魄不會越來越快；死了在原地站起來，膽氣與東西都不掉；不睡不罰；魔王戰不限時，每打三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第二十一夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十三夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); $('diff-desc').innerHTML = '<b class="dname">' + DIFF[k].name + '</b>' + DESC[k];   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點
     document.querySelectorAll('.diffrow button').forEach(b => b.addEventListener('click', () => pickDiff(b.dataset.diff)));
     pickDiff(diff);

@@ -3434,6 +3434,14 @@ const result = await page.evaluate(async () => {
     const grains1 = ['稻', '黍', '稷', '麥', '菽'].reduce((a, n) => a + cnt(n), 0);
     ok('v0.9.69: 子 placed outside 村地 or outside a house does nothing; inside a house in 村地 it becomes the first 字民「字」 standing in that room', farNo && outNo && !!m && !!zi && cnt('子') === 0 && r && r.cells.indexOf(U.key(zi.x, zi.y)) >= 0 && p.cun.wrote['字'] === g.day(), { farNo, outNo, m, zi: zi && [zi.x, zi.y] });
     ok('v0.9.69: that moment 天雨粟 (six portions of grain fall) and that night 鬼夜哭 (no ghosts) — 《淮南子·本經訓》', grains1 - grains0 === 6 && g.cunCryNight() && /天雨粟/.test(toasts()), { grains0, grains1, cry: p.cun.cry, key: g.nightKey() });
+    { const rain = g.fx.filter(f => f.type === 'grain'), drawn = [], real = g.renderer.drawGlyph, keepT = rain.map(f => f.t);
+      rain.forEach((f, i) => { f.t = f.dur * (i % 2 ? 0.35 : 0.8); });   // 一半還在半空、一半剛落地
+      g.renderer.drawGlyph = function (ch, color, x, y, size, rot, a) { if (ch === '粟') drawn.push({ y, size, a }); return real.apply(this, arguments); };
+      let threw = null; try { g.renderer.draw(g, 0, g.animT || 0); } catch (e) { threw = String(e); } finally { g.renderer.drawGlyph = real; }
+      rain.forEach((f, i) => { f.t = keepT[i]; });
+      const T = g.renderer.tile, big = drawn.length > 0 && drawn.every(d => d.size >= T * 0.6);
+      const high = rain.filter((f, i) => i % 2).every(f => f.h >= 6), floats = g.fx.filter(f => f.type === 'float' && f.text === '粟').length;
+      ok('v0.9.70: 天雨粟 — the grain falls from the sky as big 粟 (fourteen of them, from six to ten tiles up, drawn above the night), no longer faint words floating upward', rain.length === 14 && high && big && !threw && floats === 0, { n: rain.length, drawn: drawn.length, size: drawn[0] && drawn[0].size / T, threw, floats }); }
     ok('v0.9.69: the 字民 can stand inside a house (other creatures cannot), cannot be struck, and E talks to him', E.canStand('字', zi.x, zi.y) && (() => { const hp = zi.hp; g.attack(zi); return zi.hp === hp; })() && (g.talkZi(zi), document.getElementById('talk-title').textContent === '字民「字」' && /我是字/.test(document.getElementById('talk-text').textContent)));
     g.talkPick('first');
     g.cunDoor({ x: well.pl.x + 3, y: well.pl.y }); const doorT = document.getElementById('talk-title').textContent, doorB = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent.replace(/^\d+[\s\u3000]*/, '')).join('|'); g.talkPick('first');
@@ -3456,6 +3464,17 @@ const result = await page.evaluate(async () => {
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.cun = keep.cun; w.time = keep.t; g.sunC = null; p.bag = keep.bag; p.sel = keep.sel; p.san = keep.san; p.sta = keep.sta; p.hurtT = keep.hurtT; p.sailing = keep.sail; p.swimming = keep.swim; g.barSig = '';
     p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; E.list = E.list.filter(e => e.type !== '字'); g.xiuOn = false; g.mingNow = false; }
+  // ============ v0.9.70：初履、逍遙的魄不再越來越快（使用者定） ============
+  { const D = window.XIEYI.DIFF, keepDiff = g.diff, keepNight = g.nightNo, keepRed = p.redeemed, keepIdle = p.idle;
+    const at = (k, n) => { g.diff = D[k]; g.nightNo = () => n; return g.ghostSpeed(); };
+    const flat = ['story', 'easy'].every(k => at(k, 19) === 1 && at(k, 24) === 1 && at(k, 200) === 1);
+    const grow = ['normal', 'hard'].every(k => at(k, 19) === 1 && Math.abs(at(k, 24) - 1.2) < 1e-9 && at(k, 200) === 2);
+    g.nightNo = keepNight;
+    ok('v0.9.70: on 逍遙 and 初履 the 魄 keep their speed every night; on 人間 and 宗師 they still get a tenth faster every four nights from night twenty, up to double', flat && grow && D.easy.ghostFlat && D.story.ghostFlat && !D.normal.ghostFlat && !D.hard.ghostFlat);
+    g.diff = D.easy; p.redeemed = true; p.idle = {}; g.togglePause(); const gb = document.querySelector('#pause-idle button[data-idle="ghost"]'), ghostFixed = !!gb && gb.disabled && /初履本來就是/.test(gb.textContent) && gb.classList.contains('on');
+    g.toggleIdle('ghost'); const untouched = !p.idle.ghost; g.togglePause();
+    ok('v0.9.70: on 初履 the 閒遊 switch 「魄不再越來越快」 is fixed on (初履本來就是) and cannot be toggled', ghostFixed && untouched, { text: gb && gb.textContent, dis: gb && gb.disabled, untouched });
+    g.diff = keepDiff; p.redeemed = keepRed; p.idle = keepIdle; }
   // ============ v0.9.65：逍遙（使用者定）；死了剩幾成看難度 ============
   { const D = window.XIEYI.DIFF, E = g.ents, keepDiff = g.diff, keepCour = p.cour, keepBag = p.bag, keepTools = p.tools, keepTool = p.tool, keepFight = p.fight, keepOut = p.bossOut;
     const keepAt = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, keepTime = w.time, keepPurses = new Set(w.purses.keys()), keepDeaths = p.deaths;   // 收拾時放回原處：後面的測試照人站的地方鋪地
