@@ -3501,6 +3501,22 @@ const result = await page.evaluate(async () => {
     E.peace = keep.peace; E.list = keep.list; p.hp = keep.hp; w.time = keep.t; g.sunC = null; p.sailing = keep.sail; p.swimming = keep.swim;
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.x = p.rx = keep.x; p.y = p.ry = keep.y; E.px = p.x; E.py = p.y; }
+  // ============ v0.9.72：逍遙的小魔王——下手九成、行動八成（使用者定） ============
+  { const D = window.XIEYI.DIFF, E = g.ents, keep = { diff: g.diff, spd: E.miniSpd, hp: p.hp, san: p.san, fires: g.fires, warned: p.warned.falseFire, list: E.list.slice(), revive: p.reviveT };
+    ok('v0.9.72: only 逍遙 cuts the 小魔王 down (damage 0.9, speed 0.8); a new game wires the speed into the creatures', D.story.miniDmg === 0.9 && D.story.miniSpd === 0.8 && ['easy', 'normal', 'hard'].every(k => !D[k].miniDmg && !D[k].miniSpd) && E.miniSpd === (g.diff.miniSpd || 1));
+    const loss = (k, fn) => { g.diff = D[k]; p.reviveT = 0; p.hp = 100; p.san = 80; fn(); return { hp: 100 - p.hp, san: 80 - p.san }; };
+    const tooth = E.add('齒', p.x + 6, p.y + 6, { moveT: 99 }), wolf = E.add('狼', p.x - 6, p.y + 6, { moveT: 99 }), harpy = E.add('雕', p.x + 6, p.y - 6, { moveT: 99 });
+    const tS = loss('story', () => g.hit(tooth, 21)).hp, tE = loss('easy', () => g.hit(tooth, 21)).hp;
+    const wS = loss('story', () => g.hit(wolf, 10)).hp, wE = loss('easy', () => g.hit(wolf, 10)).hp;
+    const cS = loss('story', () => g.harpyCry(harpy)).san, cE = loss('easy', () => g.harpyCry(harpy)).san;
+    const fire = (k) => loss(k, () => { g.fires = [{ x: p.x, y: p.y, t: 5 }]; p.warned.falseFire = true; g.fireTick(1); }).hp, fS = fire('story'), fE = fire('easy');
+    p.fearT = 0;
+    ok('v0.9.72: on 逍遙 a 小魔王 hits for nine tenths of 初履 (鑿齒 ram, 蠱雕 cry, 畢方 false fire); a wolf hits the same as on 初履', Math.abs(tS / tE - 0.9) < 1e-3 && Math.abs(wS - wE) < 1e-6 && Math.abs(cS / cE - 0.9) < 1e-3 && Math.abs(fS / fE - 0.9) < 1e-3, { tS, tE, wS, wE, cS, cE, fS, fE });
+    const step = (spd) => { E.miniSpd = spd; tooth.moveT = 1; wolf.moveT = 1; tooth.warnT = 0; E.update(0.5, g); return [tooth.moveT, wolf.moveT]; };
+    const [tSlow, wSlow] = step(0.8), [tFast, wFast] = step(1);
+    ok('v0.9.72: on 逍遙 a 小魔王 moves at eight tenths (its step timer runs 0.8 as fast); other beasts are untouched', Math.abs(tSlow - 0.6) < 1e-6 && Math.abs(tFast - 0.5) < 1e-6 && Math.abs(wSlow - wFast) < 1e-6, { tSlow, tFast, wSlow, wFast });
+    E.remove(tooth); E.remove(wolf); E.remove(harpy);
+    g.diff = keep.diff; E.miniSpd = keep.spd; E.list = keep.list; p.hp = keep.hp; p.san = keep.san; g.fires = keep.fires; p.warned.falseFire = keep.warned; p.reviveT = keep.revive; }
   // ============ v0.9.65：逍遙（使用者定）；死了剩幾成看難度 ============
   { const D = window.XIEYI.DIFF, E = g.ents, keepDiff = g.diff, keepCour = p.cour, keepBag = p.bag, keepTools = p.tools, keepTool = p.tool, keepFight = p.fight, keepOut = p.bossOut;
     const keepAt = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, keepTime = w.time, keepPurses = new Set(w.purses.keys()), keepDeaths = p.deaths;   // 收拾時放回原處：後面的測試照人站的地方鋪地
