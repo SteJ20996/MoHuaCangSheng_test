@@ -87,6 +87,7 @@
       this.world = world;
       this.list = [];
       this.peace = false;   // 逍遙：野獸不先動手（v0.9.71，game.js 照難度設）
+      this.miniSpd = 1;     // 逍遙：小魔王行動只剩八成快（v0.9.72，game.js 照難度設）
       this.spawnAcc = 0;
       this.ghostAcc = 0;
       this.seaP = 1.15 * 1.35 / 160;    // 行船時每一點五息有這麼點機會浮上一頭蜃（平均約一百五十五息一頭；v0.9.5 紙縮了、航程短了，使用者定多一成五；v0.9.8 再多三成五）
@@ -794,7 +795,7 @@
         if (e.provoked > 0) e.provoked -= dt;
         if (e.atk > 0) e.atk -= dt * rate;
         if (e.calm > 0) e.calm -= dt;
-        e.moveT -= dt * rate * (STAIRS.indexOf(w.get(e.x, e.y)) >= 0 && FLIERS.indexOf(e.type) < 0 ? 1 / STAIR_SLOW : 1);   // 走在階、台上腳步慢半倍（v0.6.8）
+        e.moveT -= dt * rate * (STAIRS.indexOf(w.get(e.x, e.y)) >= 0 && FLIERS.indexOf(e.type) < 0 ? 1 / STAIR_SLOW : 1) * (this.miniSpd !== 1 && MINI_BOSS.indexOf(e.type) >= 0 && !e.shade ? this.miniSpd : 1);   // 逍遙：小魔王慢兩成（v0.9.72）   // 走在階、台上腳步慢半倍（v0.6.8）
         // 陷阱（v0.9.24）：掉在阱裡的困著不動、不撲；踩上穽的掉下去
         if (e.trapT > 0) { e.trapT -= dt; if (e.trapT <= 0) this.climbOut(e); continue; }
         if (TRAPPABLE.indexOf(e.type) >= 0 && !e.tame && !e.shade && w.get(e.x, e.y) === '穽') { this.springTrap(e, g); continue; }

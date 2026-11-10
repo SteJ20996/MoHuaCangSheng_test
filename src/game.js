@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.71';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.72';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -50,7 +50,7 @@
   DIFF.easy.ghostFlat = true;
   // 逍遙（v0.9.65 使用者定）：數值同初履（base：照難度分的表查初履那一欄）；死了不落荷包、膽氣東西都不掉，畫面變灰、半息後兩個鈕，選了復活再數三息，原地站起來（revive）；
   // 不睡不罰（noWake）；魔王戰不限時，從進去起每 XY_ASK 息問一聲要不要繼續，認輸不罰（noBossT）；閒遊的三個開關一律開、讀檔甩掉追兵或蜃不扣膽氣（calm）
-  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true });   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
+  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8 });   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
   // 逍遙：魔王戰每 XY_ASK 息問一聲；站起來時戰中的怪回命上限的 XY_HEAL（共工 XY_HEAL_GONG）；死後 XY_GRAY 息出鈕、選了復活數 XY_COUNT 息；站起來 XY_SAFE 息不受傷、XY_PUSH 格內的獸推開
   const XY_ASK = 3000, XY_HEAL = 0.05, XY_HEAL_GONG = 0.03, XY_GRAY = 0.5, XY_COUNT = 3, XY_SAFE = 3, XY_PUSH = 3;
@@ -396,7 +396,7 @@
       this.ents = new Entities(this.world);
       this.world.playerLit = () => this.hasLight();   // 霧障躲光：玩家手裡或帽上的光也算
       this.world.roomLimitFor = (type) => type === '魄' ? this.diff.ghostRoom : this.diff.room;   // 小屋多小才擋得住，看難度
-      this.world.rainLampP = this.diff.lampP; this.world.lampSafe = !!this.diff.lampSafe; this.ents.peace = !!this.diff.beastPeace;   // 逍遙（v0.9.71）：燈不會壞、野獸不先動手
+      this.world.rainLampP = this.diff.lampP; this.world.lampSafe = !!this.diff.lampSafe; this.ents.peace = !!this.diff.beastPeace; this.ents.miniSpd = this.diff.miniSpd || 1;   // 逍遙（v0.9.71）：燈不會壞、野獸不先動手
       this.ents.bigHp = (b) => this.bigHp(b);   // 小魔王的命照難度加（v0.8.10）
       this.world.oreBlocked = (x, y) => (this.player.x === x && this.player.y === y) || !!this.ents.at(x, y);   // 鐵礦長回來時那格有人或生靈就等一等   // 雨裡屋外的燈多容易壞，看難度
       this.world.onDiscover = (pl) => this.discover(pl);
@@ -1704,6 +1704,7 @@
       if (p.gongLost === 'none') return '';   // v0.8.23 使用者定：沒拿共工經被擊敗，只有第四顆退回小灰點，魂環、十字星與前三顆都不變（拿到共工經、開了立極就不算這一條）
       return this.ringsAll() ? 'ask' : '';
     }
+    miniK(e) { return e && MINI_TYPES.indexOf(e.type) >= 0 && !e.shade ? (this.diff.miniDmg || 1) : 1; }   // 逍遙：小魔王的一切傷害打九折（v0.9.72）
     bigHp(base) { return Math.round(base * (this.diff.bossHp || 1) / 100) * 100; }   // 小魔王、大魔王、共工與影子的命照難度加（v0.8.10），四捨五入到百
     tier() { return this.diff.base || this.diff.key; }   // 照難度分的表（護駕鎖血、修船、撐船、蠱雕啼、白虎嘯）查哪一欄：逍遙照初履（v0.9.65）
     godDmg(n) { return U.r4(ITEMS[n].dmg * (this.diff.godDmg || 1)); }              // 神兵的傷害照難度加三到五分（v0.8.10）
@@ -2542,7 +2543,7 @@
     harpyRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast('蠱雕！', this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，天上有嬰兒在哭——是蠱雕。牠在高處盤旋時只有彈弓與青冥落羽打得到；等牠撲下來貼著你，再出手。'); SFX.beast('雕'); }
     harpyCry(e) {        // 蠱雕的啼（v0.8.6）：心——愜意掉（朱雀的氣順少四分之一），懼一息多出不了手
       const p = this.player; if (p.dead) return;
-      const d = this.hurt(HARPY_CRY[this.tier()] || HARPY_CRY.normal, '心', { name: '蠱雕' });
+      const d = this.hurt((HARPY_CRY[this.tier()] || HARPY_CRY.normal) * this.miniK(e), '心', { name: '蠱雕' });
       p.fearT = Math.max(p.fearT || 0, HARPY_FEAR[this.tier()] || HARPY_FEAR.normal); SFX.beast('雕');
       this.fx.push({ type: 'float', x: e.x, y: e.y, text: '哇', color: G.INK.red, t: 0, dur: 1.1 });
       this.message('蠱雕一聲啼，像嬰兒在哭——心裡一慌（心）：愜意 −' + this.shown('san', d) + '，懼得一時出不了手。');
@@ -2570,7 +2571,7 @@
       if (!this.fires || !this.fires.length) return;
       for (const f of this.fires) f.t -= dt; this.fires = this.fires.filter(f => f.t > 0);
       if (p.sailing || p.swimming || p.dead || !this.fires.some(f => f.x === p.x && f.y === p.y)) return;
-      this.hurt(FIRE_BURN * dt, '灼', { name: '訛火' }); p.hurtT = Math.max(p.hurtT, 1);
+      this.hurt(FIRE_BURN * dt * (this.diff.miniDmg || 1), '灼', { name: '訛火' });   // 逍遙打九折（v0.9.72） p.hurtT = Math.max(p.hurtT, 1);
       if (!p.warned.falseFire) { p.warned.falseFire = true; this.toast('訛火', '畢方落腳的地方燒起來了，站在上面灼傷，每息 −' + FIRE_BURN + '。走開就好，' + FIRE_T + ' 息後自己熄。'); }
     }
     toothRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast('鑿齒！', this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，有鑿石頭的聲音——是鑿齒。牠面朝哪邊盾就在哪邊，正面打只有一成傷；牠轉身慢，繞到身側背後再打。'); SFX.beast('齒'); }
@@ -2585,7 +2586,7 @@
     seaMonsterRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast('蜃！', this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，深海裡浮上一頭蜃。牠會撞船、吐霧；船頭有獸首骨就不敢近。'); SFX.tiger(); }
     ramShip(e) {
       const p = this.player, s = p.ship; if (!p.sailing || !s) return;
-      const dmg = U.r4(DB[e.type].ram * this.diff.taken);
+      const dmg = U.r4(DB[e.type].ram * this.diff.taken * this.miniK(e));
       this.shipLoss(s, dmg); this.renderer.shake = 0.6; SFX.tiger();
       this.fx.push({ type: 'float', x: p.x, y: p.y, text: '船 −' + this.shown('ship', dmg), color: G.INK.red, t: 0, dur: 0.9 });
       if (s.hp <= 0) { this.wreck(); return; }
@@ -3875,7 +3876,7 @@
     // 獸的撲咬與毒咬（由實體呼叫）
     beastName(e) { return e.shade || (DB[e.type] && DB[e.type].name) || (e.type === '蛛' && e.venom ? '毒蛛' : e.type); }   // 玄武吐的墨影（v0.8.8）叫豨影、豕影   // 野豬、野牛、毒蛛
     hit(e, dmg) {
-      const p = this.player, d = this.hurt(dmg * (this.totemNear(e.x, e.y) ? 5 / 3 : 1), '力', { name: this.beastName(e) });   // v0.6.2：精確到小數點後四位，畫面上才四捨五入
+      const p = this.player, d = this.hurt(dmg * this.miniK(e) * (this.totemNear(e.x, e.y) ? 5 / 3 : 1), '力', { name: this.beastName(e) });   // v0.6.2：精確到小數點後四位，畫面上才四捨五入
       p.hurtT = 6; this.renderer.shake = 0.5; SFX.beast(e.type); this.armorHit();
       const rc = this.platformRecoil(e);
       this.message(this.beastName(e) + '！命 −' + this.shown('hurt', d) + '。' + (rc ? '牠撞在台邊，−' + rc + '，慢了下來。' : ''));
@@ -7006,7 +7007,7 @@
       for (let n = 1; n <= SAVE_SLOTS; n++) if (saves[n] && (!newest || (saves[n].savedAt || 0) > (saves[newest].savedAt || 0))) newest = n;
       slot = qs >= 1 && qs <= SAVE_SLOTS ? qs : last >= 1 && last <= SAVE_SLOTS ? last : newest || 1;
     }
-    const DESC = { story: '數值同初履；野獸不先動手，魄慢三成、不會越來越快，燈不怕雨雹；死了在原地站起來，膽氣與東西都不掉；不睡不罰；魔王戰不限時，每打三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第二十一夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十三夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
+    const DESC = { story: '數值同初履；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快，燈不怕雨雹；死了在原地站起來，膽氣與東西都不掉；不睡不罰；魔王戰不限時，每打三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第二十一夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十三夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); $('diff-desc').innerHTML = '<b class="dname">' + DIFF[k].name + '</b>' + DESC[k];   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點
     document.querySelectorAll('.diffrow button').forEach(b => b.addEventListener('click', () => pickDiff(b.dataset.diff)));
     pickDiff(diff);
