@@ -47,7 +47,7 @@
 | 37 | `XIUSHE` | **斷修蛇**：斃修蛇。「斷修蛇於洞庭。」 | **断修蛇**：毙修蛇。「断修蛇于洞庭。」 | **The Long Serpent Severed**: Defeat Xiushe at Dongting. |  |  |
 | 38 | `DAFENG` | **繳大風**：斃大風。「繳大風於青丘之澤。」 | **缴大风**：毙大风。「缴大风于青丘之泽。」 | **The Great Wind Bound**: Defeat Dafeng over the marsh of Qingqiu. |  |  |
 | 39 | `SOLO` | **獨力**：不靠神獸護駕，斃一隻大魔王。 | **独力**：不靠神兽护驾，毙一只大魔王。 | **Alone**: Defeat a great demon without help from a guardian beast. |  |  |
-| 40 | `NOJING` | **無經**：沒拿牠的經卷，斃一隻大魔王。 | **无经**：没拿牠的经卷，毙一只大魔王。 | **Without Scripture**: Defeat a great demon without its scroll. |  |  |
+| 40 | `NOJING` | **無經**：沒拿牠的經卷，斃一隻大魔王。這一層加成不會消：往後的大魔王與共工都更強。 | **无经**：没拿牠的经卷，毙一只大魔王。这一层加成不会消：往后的大魔王与共工都更强。 | **Without Scripture**: Defeat a great demon without its scroll. The extra strength it gains stays: every later demon, and Gonggong, grows stronger. |  |  |
 | 41 | `GONG` | **立四極**：斃共工。「斷鼇足以立四極。」 | **立四极**：毙共工。「断鼇足以立四极。」 | **Setting Up the Four Pillars**: Defeat Gonggong. |  |  |
 | 42 | `MASTER` | **擎天**：在宗師難度斃共工。 | **擎天**：在宗师难度毙共工。 | **Holding Up the Sky**: Defeat Gonggong on Grandmaster difficulty. |  |  |
 | 43 | `REDEEM` | **還願**：斃了共工，回惜字亭還願。 | **还愿**：毙了共工，回惜字亭还愿。 | **Vow Fulfilled**: Return to the pavilion and fulfil your vow. |  |  |

@@ -3626,6 +3626,11 @@ const result = await page.evaluate(async () => {
     E.peace = keep.peace; E.list = keep.list; p.hp = keep.hp; w.time = keep.t; g.sunC = null; p.sailing = keep.sail; p.swimming = keep.swim;
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.x = p.rx = keep.x; p.y = p.ry = keep.y; E.px = p.x; E.py = p.y; }
+  // ============ v0.9.76：連上 Steam 時遊戲裡不另跳成就通知；「無經」寫明代價 ============
+  { const A = window.ACH, keepS = window.XIEYI_STEAM, box = document.getElementById('achpops'), pop = (st) => { window.XIEYI_STEAM = { unlock: () => 0, sync: () => 0, state: () => st }; g.achQ.length = 0; g.achShowing = false; box.innerHTML = ''; g.achQ.push('FIRE'); g.achNext(); return { shown: box.children.length, left: g.achQ.length }; };
+    const on = pop('on'), off = pop('no-steam'); window.XIEYI_STEAM = keepS; g.achQ.length = 0; g.achShowing = false; box.innerHTML = '';
+    ok('v0.9.76: with Steam on the game shows no achievement popup of its own (Steam\'s overlay does) and drops the queue; with Steam off it still shows', on.shown === 0 && on.left === 0 && off.shown === 1, { on, off });
+    ok('v0.9.76: 無經 says what it costs — the layer stays and every later boss and 共工 is stronger (Chinese and English)', /往後的大魔王與共工都更強/.test(A.BY.NOJING.desc) && /grows stronger/.test(A.BY.NOJING.enDesc)); }
   // ============ v0.9.75：觀星的五星、青龍拖鱗、魄來前一天沒燈帽就提醒 ============
   { const sky = g.sky, keepT = w.time, E = sky.ephem(g), pl = sky.planets(E), by = (n) => pl.find(q => q.P.n === n);
     const J = by('歲星'), M = by('熒惑'), V = by('太白'), Me = by('辰星');
@@ -6040,8 +6045,9 @@ try {
       const sleep = (ms) => new Promise(res => setTimeout(res, ms)), pads = [null];
       Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
       pads[0] = { id: 'Wireless Gamepad (Vendor: 0e6f Product: 0193)', index: 0, mapping: '', connected: true, timestamp: 0, buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1.2857] };
-      const bt = async (k) => { pads[0].buttons[k].pressed = true; await sleep(70); pads[0].buttons[k].pressed = false; await sleep(110); };
-      const hat = async (v) => { pads[0].axes[9] = v; await sleep(70); pads[0].axes[9] = 1.2857; await sleep(110); };
+      // v0.9.76：按 160 毫秒（原本 70）——機器慢時一幀五十毫秒上下，七十毫秒的頭一下有時整個沒讀到
+      const bt = async (k) => { pads[0].buttons[k].pressed = true; await sleep(160); pads[0].buttons[k].pressed = false; await sleep(140); };
+      const hat = async (v) => { pads[0].axes[9] = v; await sleep(160); pads[0].axes[9] = 1.2857; await sleep(140); };
       await bt(1); const o = { first: PAD.focus && (PAD.focus.closest('#live') ? 'live' : PAD.focus.id), keys: document.querySelector('#start .footrow .keys').textContent };
       await hat(-0.4286); o.right = PAD.focus && (PAD.focus.id || PAD.focus.textContent.trim().slice(0, 6));
       const sv = document.getElementById('btn-saves'); PAD.focus.classList.remove('padfocus'); PAD._S.focus = sv; sv.classList.add('padfocus');
