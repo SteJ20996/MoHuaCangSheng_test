@@ -3470,10 +3470,10 @@ const result = await page.evaluate(async () => {
     p.sailing = false; put(ax, ay);
     bag(['粽', 1]); w.time = 124 * D + D * 0.5; p.san = 20; g.useItem();
     ok('v0.9.66: eating a 粽 on 端午 gives sanity +15 on top', p.san >= 34.9, p.san);
-    { const Sk = g.sky, o = { az: 3, alt: 1.3, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }; w.rainUntil = 0; w.time = 186 * D + D * 0.9; g.sunC = null; Sk.resize(1280, 720, 1);
+    { const Sk = g.sky, o = { az: 3, alt: 1.3, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }; w.rainUntil = 0; w.time = 186 * D + D * 0.9; g.sunC = null; Sk.resize(1280, 720, 1); Sk.cloudA = Sk.rainA = Sk.snowA = 0;   // v0.9.77：雲量會從上一次觀星帶過來、慢慢散，先前的測試在下雨時抬過頭就會蓋住
       const a = Sk.draw(g, Object.assign({ qixi: true }, o)).qixi, b = Sk.draw(g, o).qixi; w.time = 224 * D + D * 0.9; g.sunC = null; const m = Sk.draw(g, o).moonK;
       ok('v0.9.66: on 七夕 night the sky draws a magpie bridge between 織女 and 牽牛 (only on that night); on 中秋 the full moon is up', a === true && !b && m > 0.5, { a, b, m }); }
-    { p.yu = {}; put(ax, ay); w.rainUntil = 0; w.nextRainAt = w.time + 1e9; w.time = 186 * D + D * 0.9; g.sunC = null; g.toggleGaze(); const gz = g.gaze; if (gz) { gz.s = 1; gz.az = 3; gz.alt = 1.3; g.gazeTick(0.016, true); }
+    { p.yu = {}; put(ax, ay); w.rainUntil = 0; w.nextRainAt = w.time + 1e9; w.time = 186 * D + D * 0.9; g.sunC = null; g.sky.cloudA = g.sky.rainA = g.sky.snowA = 0; g.toggleGaze(); const gz = g.gaze; if (gz) { gz.s = 1; gz.az = 3; gz.alt = 1.3; g.gazeTick(0.016, true); }
       const qx = g.festDone('qixi'); if (g.gaze) { g.gaze = null; document.body.classList.remove('gazing'); document.getElementById('sky').classList.add('hidden'); document.getElementById('gazebar').classList.add('hidden'); }
       ok('v0.9.66: looking up on a clear 七夕 night with 織女 and 牽牛 in view is the festival (sanity +15, once that year)', !!gz && qx, { gz: !!gz, qx }); }
     // 十、寫生
@@ -5655,7 +5655,8 @@ try {
       const d6 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); return { local: localStorage.getItem('xieyi.save.v5.5'), file: f['xieyi.save.v5.5'], mark: localStorage.getItem('xieyi.disk') }; });
       ok2('v0.9.62: if the save folder cannot be read, the start page says so and the sync mark is dropped — next time the folder is readable it syncs as the first time: what was saved meanwhile is written to a file, not deleted as "removed elsewhere"', d5.fail && !d5.on && d5.mark === null && !d5.hidden && /存檔資料夾/.test(d5.note) && !!d6.local && d6.file === d6.local && d6.mark === '1', { d5, d6 }); }
     { // v0.9.77 使用者定（甲）：Steam 版（有 XIEYI_DISK）沒有「匯入存檔」鈕；網頁版匯出的 .json 放進 import 資料夾，開遊戲時讀進第一個空格
-      const raw = await page.evaluate(() => localStorage.getItem(XIEYI.Game.slotKey(1))), good = JSON.parse(raw), tst = Object.assign({}, good, { test: true });
+      const raw = await page.evaluate(() => localStorage.getItem('xieyi.save.v5')), good = JSON.parse(raw)   // 第一格（起始頁上還沒有 window.XIEYI）
+     , tst = Object.assign({}, good, { test: true });
       const ui = await dp.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, shown: !document.getElementById('inbox-hint').classList.contains('hidden') }));
       const webBtn = await page.evaluate(() => !document.getElementById('btn-import').classList.contains('hidden') && document.getElementById('inbox-hint').classList.contains('hidden'));
       ok2('v0.9.77: the Steam build (it has a save folder) has no 匯入存檔 button — the 存檔 panel says where the import folder is instead; the web build keeps the button', ui.btn && ui.shown && /\/fake\/import/.test(ui.hint) && /\.json/.test(ui.hint) && webBtn, { ui, webBtn });
