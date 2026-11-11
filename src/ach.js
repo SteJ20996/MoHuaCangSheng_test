@@ -10,13 +10,13 @@
     ['first', '初入紙中'], ['life', '耕讀漁樵'], ['sea', '渡海'], ['beast', '斬妖'], ['four', '四象'], ['boss', '大魔王'], ['sky', '天地'], ['hidden', '隱藏'],
   ];
   const LIST = [
-    // 初入紙中：前十三夜都拿得到（試玩也是）
+    // 初入紙中：試玩裡都拿得到（v0.9.73 起試玩照難度到魄來的頭一夜過完，宗師最短，第九夜）
     { id: 'DAWN', g: 'first', ch: '曉', name: '破曉', desc: '活過第一夜，看見第二日的天亮。', en: 'Daybreak', enDesc: 'Live through the first night and see the next dawn.', demo: 1 },
     { id: 'CRAFT', g: 'first', ch: '作', name: '始作', desc: '在製作欄做出第一樣東西。', en: 'First Making', enDesc: 'Craft your first item.', demo: 1 },
     { id: 'FIRE', g: 'first', ch: '火', name: '舉火', desc: '在灶裡（或鼎下）生起第一把火。', en: 'Kindling', enDesc: 'Light your first fire in a stove or under a cauldron.', demo: 1 },
     { id: 'SHELTER', g: 'first', ch: '膝', name: '容膝', desc: '睡在磚、甓、門、窗圍起來、三十八格以內的屋裡。「審容膝之易安。」', en: 'Room Enough', enDesc: 'Sleep in a room of at most 38 tiles walled in with bricks, doors and windows.', demo: 1 },
     { id: 'GHOST', g: 'first', ch: '燭', name: '燭幽', desc: '讓一隻魄在地上的燈火裡煙滅。', en: 'Light in the Dark', enDesc: 'Let a wraith burn away in a lamp or fire on the ground.', demo: 1 },
-    { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過第十三夜，看見第十四日的天亮。', en: 'Waiting for Dawn', enDesc: 'Survive the thirteenth night and see the dawn of the fourteenth day.', demo: 1 },   // v0.9.62：原本寫「魄頭一回出來的那一夜」，只有人間對（初履第二十一夜、宗師第九夜）
+    { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過魄來的頭一夜，看見天亮（逍遙第十八、初履第十五、人間第十二、宗師第九夜）。', en: 'Waiting for Dawn', enDesc: 'Survive the first night the wraiths walk and see the dawn (night 18, 15, 12 or 9, by difficulty).', demo: 1 },   // v0.9.62：原本寫「魄頭一回出來的那一夜」，只有人間對（初履第二十一夜、宗師第九夜）
     { id: 'EAGLE', g: 'first', ch: '鷹', name: '臂鷹', desc: '馴服一隻鷹。', en: 'Hawk on the Arm', enDesc: 'Tame an eagle.', demo: 1 },
     { id: 'REVIVE', g: 'first', ch: '魂', name: '魂兮歸來', desc: '頭一回死了又活過來。', en: 'Soul, Come Back', enDesc: 'Die for the first time and rise again.', demo: 1 },
     // 耕讀漁樵

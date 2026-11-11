@@ -13,7 +13,7 @@
 | 3 | `FIRE` | **舉火**：在灶裡（或鼎下）生起第一把火。 | **举火**：在灶里（或鼎下）生起第一把火。 | **Kindling**: Light your first fire in a stove or under a cauldron. |  | ○ |
 | 4 | `SHELTER` | **容膝**：睡在磚、甓、門、窗圍起來、三十八格以內的屋裡。「審容膝之易安。」 | **容膝**：睡在砖、甓、门、窗围起来、三十八格以内的屋里。「审容膝之易安。」 | **Room Enough**: Sleep in a room of at most 38 tiles walled in with bricks, doors and windows. |  | ○ |
 | 5 | `GHOST` | **燭幽**：讓一隻魄在地上的燈火裡煙滅。 | **烛幽**：让一只魄在地上的灯火里烟灭。 | **Light in the Dark**: Let a wraith burn away in a lamp or fire on the ground. |  | ○ |
-| 6 | `NIGHT13` | **待旦**：熬過第十三夜，看見第十四日的天亮。 | **待旦**：熬过第十三夜，看见第十四日的天亮。 | **Waiting for Dawn**: Survive the thirteenth night and see the dawn of the fourteenth day. |  | ○ |
+| 6 | `NIGHT13` | **待旦**：熬過魄來的頭一夜，看見天亮（逍遙第十八、初履第十五、人間第十二、宗師第九夜）。 | **待旦**：熬过魄来的头一夜，看见天亮（逍遥第十八、初履第十五、人间第十二、宗师第九夜）。 | **Waiting for Dawn**: Survive the first night the wraiths walk and see the dawn (night 18, 15, 12 or 9, by difficulty). |  | ○ |
 | 7 | `EAGLE` | **臂鷹**：馴服一隻鷹。 | **臂鹰**：驯服一只鹰。 | **Hawk on the Arm**: Tame an eagle. |  | ○ |
 | 8 | `REVIVE` | **魂兮歸來**：頭一回死了又活過來。 | **魂兮归来**：头一回死了又活过来。 | **Soul, Come Back**: Die for the first time and rise again. |  | ○ |
 | 9 | `ANGLE` | **垂綸**：用釣竿釣上一條魚。 | **垂纶**：用钓竿钓上一条鱼。 | **Casting the Line**: Catch a fish with a rod. |  | ○ |

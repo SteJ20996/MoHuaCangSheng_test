@@ -1,4 +1,4 @@
-// entities.js —— 世界裡會動的東西：雀、魚、鹿、虎、豹、狼、蛇、蛛、蟾、龜、野豬、野牛、龍，以及第十三夜起夜行的魄
+// entities.js —— 世界裡會動的東西：雀、魚、鹿、虎、豹、狼、蛇、蛛、蟾、龜、野豬、野牛、龍，以及魄來的頭一夜（看難度，v0.9.73）起夜行的魄
 (function () {
   'use strict';
   const root = typeof window !== 'undefined' ? window : globalThis;
@@ -127,7 +127,7 @@
     }
     rammable(x, y) { const ch = this.world.get(x, y); return RAMMABLE.indexOf(ch) >= 0 && (ch === '墟' || this.world.base(x, y) !== ch); }   // 人造的磚門窗，與所有的墟
     riled(e) { return !!e.angry && (e.type === '蛛' || e.type === '蟾' || e.type === '牛' || (e.type === '鷹' && !e.tame)); }   // 半友好的被惹了（v0.7.3：畫面上發紅變大）
-    peaceful(o) { return this.peace && PEACE_BEASTS.indexOf(o.type) >= 0 && !o.shade && !o.angry && !(o.provoked > 0); }   // 逍遙裡沒被惹的野獸（v0.9.71）
+    peaceful(o) { return this.peace && PEACE_BEASTS.indexOf(o.type) >= 0 && !o.shade && !o.callBy && !o.angry && !(o.provoked > 0); }   // 逍遙裡沒被惹的野獸（v0.9.71；v0.9.73 封豨叫來的群豕是魔王的招，照常動手）
     isHostile(o) {           // 會主動找人的：虎豹狼蛇、野豬、毒蛛；惹了才找人的：無毒蛛、蟾、野牛、沒馴的鷹
       if (this.peaceful(o)) return false;   // 逍遙：沒被惹的不算敵對（v0.9.71）
       return '虎豹狼蛇豬齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '大風' || o.type === '共工' || (o.type === '修蛇' && !o.under) || (o.type === '蛛' && o.venom) || (o.angry && (o.type === '蛛' || o.type === '蟾' || o.type === '牛' || (o.type === '鷹' && !o.tame)));
@@ -732,7 +732,7 @@
           if (m && g.seaMonsterRose) g.seaMonsterRose(m);
         }
       }
-      // —— 魄：第十三夜起夜行
+      // —— 魄：魄來的頭一夜起夜行（DIFF.*.ghost，v0.9.73 起 18／15／12／9）
       this.ghostAcc += dt;
       if (this.ghostAcc > 2) {
         this.ghostAcc = 0;
@@ -905,7 +905,7 @@
           else { e.moveT = (0.8 + Math.random()) / sp; this.wander(e, true, null); }
         } else if (e.type === '雀') {
           const home = dusk ? this.nearestPlace(e.x, e.y, '塔寺燈', 60) : null;
-          if (d <= 3) { e.moveT = 0.18; this.stepTo(e, p.x, p.y, true, night); }
+          if (d <= 3 && !(e.calm > 0)) { e.moveT = 0.18; this.stepTo(e, p.x, p.y, true, night); }   // 《鷗鷺忘機》彈過，雀不怕人（v0.9.73）
           else if (home && U.cheb(e.x, e.y, home.x, home.y) > 1) { e.moveT = 0.3; this.stepTo(e, home.x, home.y, false, night); }
           else if (home) { e.moveT = 3 + Math.random() * 4; }
           else if (e.field && w.crops.has(U.key(e.field.x, e.field.y))) {   // 落在田上啄（v0.9.21）：飛到了就停一陣，停一回有一點機會啄一口
@@ -917,7 +917,7 @@
           else { e.field = null; e.moveT = 0.5 + Math.random() * 1.6; if (!night && !(e.scareUntil > w.time) && Math.random() < SPARROW_SEEK) e.field = this.fieldNear(e.x, e.y, 8); if (!e.field && Math.random() < 0.5) this.wander(e, night, '木林森竹'); }
         } else if (e.type === '鹿') {
           const spring = dusk ? this.nearestPlace(e.x, e.y, '泉', 45) : null;
-          if (d <= 5) { e.moveT = 0.22; this.stepTo(e, p.x, p.y, true, night); }
+          if (d <= 5 && !(e.calm > 0)) { e.moveT = 0.22; this.stepTo(e, p.x, p.y, true, night); }   // 《鹿鳴》彈過，鹿不怕人（v0.9.73）
           else if (spring && U.cheb(e.x, e.y, spring.x, spring.y) > 1) { e.moveT = 0.4; this.stepTo(e, spring.x, spring.y, false, night); }
           else if (spring) { e.moveT = 2 + Math.random() * 3; }
           else { e.moveT = 0.7 + Math.random() * 1.6; if (Math.random() < 0.6) this.wander(e, night, '林木草竹棉麻'); }

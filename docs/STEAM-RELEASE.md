@@ -1,7 +1,7 @@
 # InkWild（墨畫蒼生）· 上架 Steam 的流程
 
 > 寫於 2026-11-03（v0.9.38 之後）。使用者的 Steam 是英文介面，所以畫面上的按鈕、欄位、頁面名稱一律寫英文原文。
-> 規劃：**免費 Demo**（第一章的前面一點點：只有本島、玩到第十三夜過完）→ **付費本體**（第一章）→ 第二章做 DLC（先放著）。
+> 規劃：**免費 Demo**（第一章的前面一點點：只有本島、玩到魄來的頭一夜過完——v0.9.73 起照難度，逍遙十八、初履十五、人間十二、宗師九夜）→ **付費本體**（第一章）→ 第二章做 DLC（先放著）。
 > 遊戲這邊還要做的工程在 `docs/STEAM.md`；這份只講 Steamworks 上的流程與時程。
 >
 > **出處說明**：Steamworks 官方文件（partner.steamgames.com）在寫這份的雲端環境裡連不上，以下是用搜尋引擎只搜那個網域、讀它給的摘要整理的，每一段都附了原頁網址。數字（天數、尺寸、比例）照摘要抄，**送出前請在 Steamworks 後台對一次原頁**；摘要彼此矛盾的地方另外標出來了。
@@ -137,7 +137,7 @@
 7. **先上私人分支測**：在 **Builds** 頁把剛傳的 Build 設到一個 beta 分支，用 Windows 筆電從 Steam 裝來玩一遍（存檔、中文、全螢幕、覆蓋層），沒問題再設到 default（5.1 第 4 條：default 要在網頁上手動設）。
 8. **商店頁與送審**：商店頁（第 4 節）至少公開「即將推出」兩週；試玩先發售，再到本體掛上 Demo（第 6 節）。
 
-**傳之前還要補的工程**（`docs/STEAM.md` 第三節）：字型打包（離線也要顯示得出來）、存檔改成檔案並給 Steam Cloud 同步（含 v0.9.41 的「繼續遊戲」）、exe 的版本號。這些做完、上線到正式庫，再打第 5 步的檔案。
+**傳之前還要補的工程**：字型打包、存檔改成檔案給 Steam Cloud、exe 的版本號 v0.9.43 都做了。還沒做的見下面「接手清單」的 A3、B4（匯出、寫生、截圖在桌面版的存檔對話框；裝 steamworks.js）。
 
 ## 3. 建立 App 與名稱
 
@@ -296,6 +296,40 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 
 ---
 
+## 接手清單（2026-11-11 整理；拿到 App ID 前後照著勾）
+
+全部卡在 Onboarding（入職、稅務、KYC，最長 30 個工作天）審完、拿到 App ID 上。下面分「現在就做」「拿到 App ID 當天」「送審前」「新品節前」四段，每一條寫誰做（我＝遊戲與文件、你＝帳號與後台）。
+
+### A. 現在就能做（不用等 App ID）
+- [ ] A1（你）商店頁文案：Short Description、About This Game，繁中、簡中各一份。網站的介紹頁可以當底稿。
+- [ ] A2（你＋我）**商店圖**：Header、Small、Main、Vertical 膠囊圖，Library 的 Capsule／Hero／Logo（4.2 的尺寸）；截圖至少五張、**1920×1080 以上**（現有 `docs/screenshot-*.jpg` 都是 1280×720，不合格）；深色底用的標誌（現在的都是墨色畫在透明底上）。截圖我可以照網站錄影的辦法用 1920×1080 重錄。
+- [ ] A3（我）桌面版的匯出、寫生、`/` 截圖：殼裡退回 `<a download>`，`desktop/main.js` 沒處理 `will-download`，也沒測過。Electron 預設多半會跳另存新檔，但要實測並補一項桌面冒煙測試。
+- [ ] A4（你）**權利**：InkWild 西文字母用的字型與授權（`assets/brand/README.md` 第 30 行等你補）；「墨畫蒼生」「InkWild」「SteJoy」到智慧局、USPTO、WIPO 查一次商標（目前只做過網路搜尋）。SDA 要你保證有權使用。
+- [ ] A5（你）定價、系統需求（README 的表是 v0.6.4 的估計，要在實機量一次）。
+- [ ] A6（你＋我）**真人試玩**：試玩照難度跑完（v0.9.73 起宗師 45 分到逍遙兩個多小時），再找人完整玩一輪第一章。
+
+### B. 拿到 App ID 當天
+- [ ] B1（你）建本體 App `InkWild`、Localized name 設繁中「墨畫蒼生」、簡中「墨画苍生」（第 3 節）。
+- [ ] B2（你）建試玩：Add Demo，拿第二個 App ID（第 6 節）；試玩執行檔要不要另取名一起定。
+- [ ] B3（你）兩個 App 各建 Windows Depot、Launch Options 填 `InkWild.exe`（2.7 第 4 步）。
+- [ ] B4（我）**裝 steamworks.js**：`desktop/package.json` 加套件；`desktop/main.js` 的橋接照它的 README 對函式名；桌面冒煙測試原本照 `no-module` 驗，要改成照 `no-steam`（Steam 沒開時）驗。
+- [ ] B5（你）後台照 `docs/ACHIEVEMENTS.md` 建五十二條成就、上傳 `assets/achievements/` 的圖、Publish（5.3）。**照最新的表建**：待旦（v0.9.73 改成「熬過魄來的頭一夜」）、容膝／安居／乘桴／八荒（v0.9.63）、擎天／服了（v0.9.67）的說明改過；`FU` 不勾 Hidden，`LOCUST`、`BOLT` 勾。
+- [ ] B6（你）Steam Cloud：Auto-Cloud，Windows `WinAppDataRoaming`、子資料夾 `xieyi-shanhai/saves`、`*.sav`（5.2；根目錄的名字是照記憶寫的，設的時候對畫面）。
+- [ ] B7（你）從正式庫 Actions 下載 `InkWild-full-win64-版號`、`InkWild-demo-win64-版號`，照 2.7 第 6 步用 ContentBuilder 傳。
+
+### C. 送審前
+- [ ] C1（你）先傳到 beta 分支，用 Windows 筆電從 Steam 裝來玩：存檔與雲端、中文輸入法、全螢幕、覆蓋層、成就跳不跳、`mailto:` 開不開得了信箱。
+- [ ] C2（你）Content Survey 的 AI 那一題照實填（4.3）。
+- [ ] C3（你＋我）商店頁的功能標示與網站一致：平台 Windows、試玩免費、試玩存檔帶得到完整版、52 條成就、雲端存檔。
+- [ ] C4（我）網站接上 Steam：`tools/site/build-site.py` 的 `STEAM_URL`，首頁卡片的「即將登上 Steam」也要跟著它換（現在寫死），預告最後一條字幕。
+- [ ] C5（你）商店頁送審、公開 Coming Soon，**至少公開滿兩週**才能進新品節。
+
+### D. 新品節（2027 年 6 月；報名 4 月 25 日截止）前
+- [ ] D1（你）報名、試玩先發售、本體掛上 Demo。
+- [ ] D2（你＋我）待決定：成就的三個問題（匯入別人存檔會補記、遊戲內通知跟 Steam 覆蓋層重複、「無經」鼓勵把遊戲弄難）、Steam 用戶端是簡體時要不要預設簡體（`src/i18n.js` 只讀 `xieyi.lang`）、要不要做手柄（沒有手柄或觸控，Steam Deck 幾乎拿不到 Verified）、英文介面（基本名稱是英文 InkWild，商店頁只能勾繁中、簡中）。
+
+---
+
 ## 9. 你現在可以先做的（不用等程式）
 
 1. 註冊 Steamworks、跑 Onboarding、付 InkWild 的 Steam Direct Fee（30 天等待期從付費起算，越早付越好）。
@@ -303,7 +337,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 3. 確認稅務身分（W-9 或 W-8BEN）與收款銀行。
 4. ~~回饋信箱~~：做好了（`hello@stejoy.com` 公開、`admin@stejoy.com` 帳號用；2026-11-03 先在 gambitaura.com 設、同一天改到 stejoy.com）。
 
-我這邊接著做 `docs/STEAM.md` 第三節的桌面版工程：字型打包、存檔改成檔案、桌面版的 Demo、匯出與吐槽換成桌面的做法。
+桌面版的字型打包、存檔改成檔案、試玩版 v0.9.43 前都做了；還沒做的工程收在上面的接手清單。
 
 ---
 
