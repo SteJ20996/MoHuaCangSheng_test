@@ -218,6 +218,7 @@
 - **Quota**：存檔一格多半幾十 KB 到幾百 KB，九個存檔加幾個小設定檔；容量給 50 MB、檔數給 50 很寬裕。
 - 新建的 Root Path 預設是否跨平台，官方摘要彼此矛盾，設的時候看清楚。
 - 兩台電腦各自改了同一格：Steam 用戶端開遊戲時會問玩家要留哪一邊；遊戲本身只保證開機時以檔案為準（`docs/DAILY.md`〈二十九〉缺口）。
+- **試玩建議不開 Steam Cloud**（v0.9.77，待你在後台定）：試玩是另一個 App ID，本機跟完整版用同一個資料夾 `xieyi-shanhai`，完整版在同一台電腦上直接看得到試玩的存檔；試玩也開 Auto-Cloud 指同一個子資料夾的話，兩個 App 的雲端各存一份，完整版刪掉的格，開試玩時可能又被帶回來（沒驗證）。換電腦的玩家用「匯出」加完整版的 import 資料夾（`%APPDATA%\xieyi-shanhai\import`，不跟雲端）。
 
 ### 5.3 成就（v0.9.54：遊戲這頭做好了，Steam 那頭等 App ID）
 遊戲這頭：五十二條成就在 `src/ach.js`，紀錄跟著人（localStorage 的 `xieyi.ach`，桌面版寫成 `saves/xieyi.ach.sav`，跟著 Steam Cloud）。桌面版的殼（`desktop/main.js`）收到頁面的 `XIEYI_STEAM.unlock(id)` 就叫 steamworks.js 的 `achievement.activate(id)`；開遊戲時 `sync` 把本機記著的全報一次（離線、網頁版、試玩裡拿到的在這時補上）。沒裝 steamworks.js、沒有 App ID、Steam 沒開著，殼都只是不做事（`XIEYI_STEAM.state()` 回 `no-module`／`no-appid`／`no-steam`／`on`）。
@@ -334,7 +335,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 
 ### D. 新品節（2027 年 6 月；報名 4 月 25 日截止）前
 - [ ] D1（你）報名、試玩先發售、本體掛上 Demo。
-- [ ] D2（你＋我）待決定：存檔搬家（匯出／匯入）在 Steam 版要不要拿掉（`docs/DAILY.md`〈六十一〉甲乙丙）、英文介面（基本名稱是英文 InkWild，商店頁只能勾繁中、簡中）。**已定**：所有玩家預設繁體，起始頁「文字：繁體｜简体」自己換（v0.9.75；Steam 用戶端是簡體也不自動換）；Steam 開著時遊戲裡不另跳成就通知、「無經」說明寫明代價（v0.9.76，後台那一條的說明要照 `docs/ACHIEVEMENTS.md` 改）；手柄 v0.9.74 測試服試做，等使用者實測再說。
+- [ ] D2（你＋我）待決定：英文介面（基本名稱是英文 InkWild，商店頁只能勾繁中、簡中）；試玩要不要開 Steam Cloud（5.2，建議不開）。**已定**：所有玩家預設繁體，起始頁「文字：繁體｜简体」自己換（v0.9.75）；Steam 開著時遊戲裡不另跳成就通知、「無經」說明寫明代價（v0.9.76，後台那一條的說明要照 `docs/ACHIEVEMENTS.md` 改）；存檔搬家照甲——Steam 版沒有匯入鈕、改用 import 資料夾，網頁版照舊（v0.9.77）；手柄 v0.9.74 測試服試做，等使用者實測再說。
 
 ---
 

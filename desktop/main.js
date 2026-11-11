@@ -44,6 +44,28 @@ ipcMain.on('disk:backup', (e, k, v) => {
   try { writeAtomic(path.join(BACKUP_DIR(), k + '.' + new Date().toISOString().replace(/[:.]/g, '-') + '.sav'), v); e.returnValue = true; } catch (err) { e.returnValue = false; }
 });
 ipcMain.on('disk:dir', (e) => { e.returnValue = SAVE_DIR(); });
+// v0.9.77 使用者定（甲）：Steam 版沒有「匯入存檔」鈕；網頁版匯出的 .json 放進 userData/import，開遊戲時讀進第一個空格（src/game.js 的 boot()），
+// 讀進了改名加 .done、讀不了的加 .bad；只認這個資料夾裡的 .json 檔名（不帶路徑），一次最多十六個、一個最大 32MB。這個資料夾不跟 Steam Cloud
+const INBOX_DIR = () => path.join(app.getPath('userData'), 'import');
+const inboxName = (n) => typeof n === 'string' && n === path.basename(n) && /\.json$/i.test(n) && !n.startsWith('.');
+ipcMain.on('disk:inbox', (e) => {
+  const out = [];
+  try {
+    fs.mkdirSync(INBOX_DIR(), { recursive: true });
+    for (const f of fs.readdirSync(INBOX_DIR())) {
+      if (!inboxName(f)) continue;
+      const p = path.join(INBOX_DIR(), f); let st = null; try { st = fs.statSync(p); } catch (err) { continue; }
+      if (!st.isFile() || st.size > 32 * 1024 * 1024) continue;
+      out.push({ name: f, text: fs.readFileSync(p, 'utf8') }); if (out.length >= 16) break;
+    }
+  } catch (err) { /* 讀不到就當沒有 */ }
+  e.returnValue = out;
+});
+ipcMain.on('disk:inboxDone', (e, name, tag) => {
+  if (!inboxName(name) || (tag !== 'done' && tag !== 'bad')) { e.returnValue = false; return; }
+  try { const p = path.join(INBOX_DIR(), name); fs.renameSync(p, p + '.' + tag); e.returnValue = true; } catch (err) { e.returnValue = false; }
+});
+ipcMain.on('disk:inboxDir', (e) => { try { fs.mkdirSync(INBOX_DIR(), { recursive: true }); } catch (err) { /* ignore */ } e.returnValue = INBOX_DIR(); });
 
 // v0.9.54 成就報給 Steam（使用者定）：用 steamworks.js（npm 套件，帶 Steam 可轉發的 steam_api 函式庫，不是 Steamworks SDK 本身）。
 // 現在還沒拿到 App ID、套件也還沒裝（docs/STEAM-RELEASE.md 5.3 寫怎麼接）：require 不到、找不到 App ID、或 Steam 沒開著，

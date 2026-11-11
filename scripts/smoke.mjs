@@ -5627,7 +5627,9 @@ try {
       const load = () => JSON.parse(sessionStorage.getItem('__files') || '{"xieyi.carry":"42@1:n"}');
       const save = (f) => sessionStorage.setItem('__files', JSON.stringify(f));
       window.XIEYI_DISK = { readAll: () => sessionStorage.getItem('__fail') ? null : load(), write: (k, v) => { const f = load(); f[k] = v; save(f); return true; },
-        remove: (k) => { const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves' };
+        remove: (k) => { const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves',
+        inbox: () => JSON.parse(sessionStorage.getItem('__inbox') || '[]'), inboxDir: () => '/fake/import',   // v0.9.77 import 資料夾
+        inboxDone: (n, t) => { sessionStorage.setItem('__inbox', JSON.stringify(JSON.parse(sessionStorage.getItem('__inbox') || '[]').filter(f => f.name !== n))); sessionStorage.setItem('__done.' + n, t); return true; } };
     });
     const dp = await ctx.newPage(); dp.on('pageerror', (e) => errors.push('disk page: ' + e.message));
     const origin = base.replace(/\/[^/]*$/, '');
@@ -5652,6 +5654,20 @@ try {
       await dp.evaluate(() => sessionStorage.removeItem('__fail')); await dp.reload({ waitUntil: 'load' });
       const d6 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); return { local: localStorage.getItem('xieyi.save.v5.5'), file: f['xieyi.save.v5.5'], mark: localStorage.getItem('xieyi.disk') }; });
       ok2('v0.9.62: if the save folder cannot be read, the start page says so and the sync mark is dropped — next time the folder is readable it syncs as the first time: what was saved meanwhile is written to a file, not deleted as "removed elsewhere"', d5.fail && !d5.on && d5.mark === null && !d5.hidden && /存檔資料夾/.test(d5.note) && !!d6.local && d6.file === d6.local && d6.mark === '1', { d5, d6 }); }
+    { // v0.9.77 使用者定（甲）：Steam 版（有 XIEYI_DISK）沒有「匯入存檔」鈕；網頁版匯出的 .json 放進 import 資料夾，開遊戲時讀進第一個空格
+      const raw = await page.evaluate(() => localStorage.getItem(XIEYI.Game.slotKey(1))), good = JSON.parse(raw), tst = Object.assign({}, good, { test: true });
+      const ui = await dp.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, shown: !document.getElementById('inbox-hint').classList.contains('hidden') }));
+      const webBtn = await page.evaluate(() => !document.getElementById('btn-import').classList.contains('hidden') && document.getElementById('inbox-hint').classList.contains('hidden'));
+      ok2('v0.9.77: the Steam build (it has a save folder) has no 匯入存檔 button — the 存檔 panel says where the import folder is instead; the web build keeps the button', ui.btn && ui.shown && /\/fake\/import/.test(ui.hint) && /\.json/.test(ui.hint) && webBtn, { ui, webBtn });
+      await dp.evaluate((files) => sessionStorage.setItem('__inbox', JSON.stringify(files)), [
+        { name: '墨畫蒼生-第一格-島7.json', text: JSON.stringify({ kind: 'xieyi-save', game: '墨畫蒼生', slot: 1, save: good }) },
+        { name: 'notes.json', text: 'not a save' },
+        { name: 'test.json', text: JSON.stringify({ kind: 'xieyi-save', slot: 6, save: tst }) }]);
+      await dp.reload({ waitUntil: 'load' });
+      const im = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')), s1 = JSON.parse(localStorage.getItem('xieyi.save.v5') || 'null'), s6 = JSON.parse(localStorage.getItem('xieyi.save.v5.6') || 'null');
+        return { s1: s1 && s1.seed, file1: !!f['xieyi.save.v5'], s6: s6 && s6.test, done: sessionStorage.getItem('__done.墨畫蒼生-第一格-島7.json'), bad: sessionStorage.getItem('__done.notes.json'), left: JSON.parse(sessionStorage.getItem('__inbox')).length, note: document.getElementById('backup-note').textContent, card1: (document.querySelector('.save-card[data-slot="1"]') || {}).textContent || '' }; });
+      ok2('v0.9.77: an exported save dropped in the import folder is read into the first empty slot when the game opens (and written to its save file for Steam Cloud), the file marked .done; a file that is not a save is marked .bad; a test save goes to a test slot; the start page says what was read and what was not', im.s1 === good.seed && im.file1 && im.s6 === true && im.done === 'done' && im.bad === 'bad' && im.left === 0 && /從 import 資料夾讀進了2份存檔：第一格、第六格/.test(im.note) && /notes\.json/.test(im.note) && new RegExp('島 #' + good.seed).test(im.card1), im);
+    }
     await ctx.close(); }
   ok2('the newest save (slot 1) is selected by default', cards[0].on && cards.slice(1).every(c => !c.on));
   ok2('an occupied card tells island, difficulty, day, courage and time (no night, no slept-nights — v0.6.10)', /島 #7/.test(cards[0].text) && /人間/.test(cards[0].text) && /第 \d+ 日/.test(cards[0].text) && !/夜/.test(cards[0].text) && /膽氣第 \d+ 重/.test(cards[0].text) && !/睡過/.test(cards[0].text) && /存於 \d\d\/\d\d/.test(cards[0].text), cards[0].text);

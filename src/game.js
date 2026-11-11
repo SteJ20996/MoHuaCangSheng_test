@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.76';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.77';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -6110,7 +6110,8 @@
       $('warn-ok').addEventListener('click', () => this.closeWarn());
       $('takeask-yes').addEventListener('click', () => this.takeYes());
       $('bossask-yes').addEventListener('click', () => this.bossYes()); $('bossask-no').addEventListener('click', () => this.bossNo()); $('pause-flee').addEventListener('click', () => this.fleeButton()); $('pause-call').addEventListener('click', () => this.callBoss()); $('ending-go').addEventListener('click', () => this.closeEnding());
-      $('demoend-out').addEventListener('click', () => { this.save(); Xfer.openExport(this.slot); });   // 試玩到此（v0.9.38）：帶到完整版
+      $('demoend-out').addEventListener('click', () => { this.save(); Xfer.openExport(this.slot); });
+      if (window.XIEYI_DISK && $('demoend-carry')) $('demoend-carry').textContent = '存檔留在這一格。完整版裝在同一台電腦上，打開就看得到這一局（試玩與完整版用同一個存檔資料夾）；換了電腦，先按「匯出這一局」存成檔案，放進完整版的 import 資料夾，重開遊戲就讀進來。';   // v0.9.77 Steam 版沒有匯入鈕   // 試玩到此（v0.9.38）：帶到完整版
       $('demoend-home').addEventListener('click', () => { this.save(); location.reload(); });
       $('takeask-no').addEventListener('click', () => this.takeNo());
       $('chest-take').addEventListener('click', () => this.takeChest());
@@ -7036,6 +7037,31 @@
       for (let n = 1; n <= SAVE_SLOTS; n++) if (saves[n] && (!newest || (saves[n].savedAt || 0) > (saves[newest].savedAt || 0))) newest = n;
       slot = qs >= 1 && qs <= SAVE_SLOTS ? qs : last >= 1 && last <= SAVE_SLOTS ? last : newest || 1;
     }
+    // v0.9.77 使用者定（甲）：Steam 版（桌面版，有 XIEYI_DISK）存檔跟著 Steam 雲端走，沒有「匯入存檔」鈕；匯出照舊。
+    // 網頁版匯出的 .json 放進 userData/import（desktop/main.js），開遊戲時讀進第一個空格（測試存檔只進測試格），讀進了改名 .done、讀不了的 .bad；
+    // 八格滿了就留著，下回有空格再讀。照存檔狀態補記成就一樣會補（跟匯入一樣；存檔本來就是資料夾裡的檔，擋不住）
+    const DISK = window.XIEYI_DISK && typeof window.XIEYI_DISK.readAll === 'function' ? window.XIEYI_DISK : null;
+    function inboxIn() {
+      if (!DISK || typeof DISK.inbox !== 'function') return '';
+      let list = null; try { list = DISK.inbox(); } catch (e) { list = null; }
+      if (!Array.isArray(list) || !list.length) return '';
+      const tag = (f, t) => { try { DISK.inboxDone(f.name, t); } catch (e) { /* ignore */ } }, got = [], skip = [];
+      for (const f of list) {
+        if (!f || typeof f.name !== 'string') continue;
+        const nm = '「' + f.name.slice(0, 60) + '」', r = Xfer.parse(f.text);   // 寫進 textContent，不必跳脫
+        if (r.why) { skip.push(nm + r.why); tag(f, 'bad'); continue; }
+        let n = 0; for (let k = 1; k <= SAVE_SLOTS && !n; k++) if (!saves[k] && !bads[k] && !Xfer.refuse(r.save, k) && (r.save.test || TEST_SLOTS.indexOf(k) < 0)) n = k;
+        if (!n) { const why = Xfer.refuse(r.save, 1) && !TEST_SLOTS.length ? Xfer.refuse(r.save, 1) : ''; if (why) tag(f, 'bad'); skip.push(nm + (why || '八格都滿了，刪一格再開遊戲就讀得進來。')); continue; }
+        try { localStorage.setItem(Game.slotKey(n), JSON.stringify(r.save)); } catch (e) { skip.push(nm + '寫不進存檔，下回開遊戲再試。'); continue; }
+        saves[n] = r.save; bads[n] = null; tag(f, 'done'); got.push('第' + SLOT_NAMES[n] + '格');
+      }
+      return [got.length ? '從 import 資料夾讀進了' + got.length + '份存檔：' + got.join('、') + '（原檔名加上 .done）。' : '', skip.length ? '沒讀進來的：' + skip.join('；') : ''].filter(Boolean).join(' ');
+    }
+    if (DISK) {
+      $('btn-import').classList.add('hidden');
+      const h = $('inbox-hint'); let dir = ''; try { dir = typeof DISK.inboxDir === 'function' ? String(DISK.inboxDir() || '') : ''; } catch (e) { dir = ''; }
+      if (h) { h.textContent = '要讀進網頁版匯出的存檔：把那個 .json 檔放進 import 資料夾' + (dir ? '（' + dir + '）' : '') + '，重開遊戲就讀進第一個空格。Steam 版的存檔自己跟著雲端走。'; h.classList.remove('hidden'); }
+    }
     const DESC = { story: '數值同初履，第十八夜起才有魄；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快，燈不怕雨雹；死了在原地站起來，膽氣與東西都不掉；不睡不罰；魔王戰不限時，每打三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十二夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     function demoNote(k) { if (!SERVER.demo) return; const el = $('demo-note'); if (!el) return; const n = (SERVER.demo.nights | 0) || DIFF[k].ghost;   // 試玩到魄來的頭一夜過完（v0.9.73 照難度）
       el.textContent = '試玩：只有本島，玩到魄來的頭一夜過完——' + DIFF[k].name + '是第' + CAL.cn(n) + '夜（' + DIFF_ORDER.map(x => DIFF[x].name + CAL.cn(DIFF[x].ghost)).join('、') + '）。存檔可以匯出，帶到完整版接著玩。'; el.classList.remove('hidden'); }
@@ -7134,8 +7160,9 @@
       pick(slot);
     };
     demoNote(diff);   // v0.9.38；v0.9.73 照選的難度寫
+    const inboxNote = inboxIn();   // v0.9.77：Steam 版從 import 資料夾讀進匯出的存檔（要在畫格子之前）
     renderLive(); renderSaves();
-    { const t = [Game.backupText(bk) && Game.backupText(bk) + '（八格都收在右邊的「存檔」裡。）', window.XIEYI_DISK_FAIL ? '存檔資料夾這回沒讀到或沒寫全（可能被防毒、雲端同步鎖住），這一回的存檔先記在本機；下次開遊戲會再對一次，兩邊不同的留存檔時刻較新的那份。' : ''].filter(Boolean).join(' '), el = $('backup-note'); if (t && el) { el.querySelector('span').textContent = t; el.classList.remove('hidden'); el.querySelector('button').addEventListener('click', () => el.classList.add('hidden')); } }   // v0.9.20   // v0.9.62：桌面版存檔資料夾讀不到也說一聲
+    { const t = [Game.backupText(bk) && Game.backupText(bk) + '（八格都收在右邊的「存檔」裡。）', inboxNote, window.XIEYI_DISK_FAIL ? '存檔資料夾這回沒讀到或沒寫全（可能被防毒、雲端同步鎖住），這一回的存檔先記在本機；下次開遊戲會再對一次，兩邊不同的留存檔時刻較新的那份。' : ''].filter(Boolean).join(' '), el = $('backup-note'); if (t && el) { el.querySelector('span').textContent = t; el.classList.remove('hidden'); el.querySelector('button').addEventListener('click', () => el.classList.add('hidden')); } }   // v0.9.20   // v0.9.62：桌面版存檔資料夾讀不到也說一聲
     const seedInput = $('seed');
     seedInput.value = q.get('seed') || String(Math.floor(Math.random() * 1e6));
     const newGame = (t) => { slot = t; Game.clearSave(t); saves[t] = null; bads[t] = null; let s = parseInt(seedInput.value, 10); if (isNaN(s)) s = Array.from(seedInput.value).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); start(s, false); };
