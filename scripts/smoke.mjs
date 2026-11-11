@@ -6045,8 +6045,9 @@ try {
       const sleep = (ms) => new Promise(res => setTimeout(res, ms)), pads = [null];
       Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
       pads[0] = { id: 'Wireless Gamepad (Vendor: 0e6f Product: 0193)', index: 0, mapping: '', connected: true, timestamp: 0, buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1.2857] };
-      const bt = async (k) => { pads[0].buttons[k].pressed = true; await sleep(70); pads[0].buttons[k].pressed = false; await sleep(110); };
-      const hat = async (v) => { pads[0].axes[9] = v; await sleep(70); pads[0].axes[9] = 1.2857; await sleep(110); };
+      // v0.9.76：按 160 毫秒（原本 70）——機器慢時一幀五十毫秒上下，七十毫秒的頭一下有時整個沒讀到
+      const bt = async (k) => { pads[0].buttons[k].pressed = true; await sleep(160); pads[0].buttons[k].pressed = false; await sleep(140); };
+      const hat = async (v) => { pads[0].axes[9] = v; await sleep(160); pads[0].axes[9] = 1.2857; await sleep(140); };
       await bt(1); const o = { first: PAD.focus && (PAD.focus.closest('#live') ? 'live' : PAD.focus.id), keys: document.querySelector('#start .footrow .keys').textContent };
       await hat(-0.4286); o.right = PAD.focus && (PAD.focus.id || PAD.focus.textContent.trim().slice(0, 6));
       const sv = document.getElementById('btn-saves'); PAD.focus.classList.remove('padfocus'); PAD._S.focus = sv; sv.classList.add('padfocus');
