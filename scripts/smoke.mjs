@@ -3139,11 +3139,13 @@ const result = await page.evaluate(async () => {
     const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['墟', [210, 207, 201]], ['門', null]], keep = [];
     for (let i = 0; i < cells.length; i++) { const x = p.x - 3 + i * 2, y = p.y - 3; keep.push([x, y, w.get(x, y)]); w.set(x, y, cells[i][0]); }
     keep.push([p.x - 3, p.y - 1, w.get(p.x - 3, p.y - 1)]); w.set(p.x - 3, p.y - 1, '白');   // 比對用的紙：白紙不畫字（原本用草，量的那一點有時落在草字的暈上、偏暗）
-    const fx0 = g.fx, el0 = g.ents.list; g.fx = []; g.ents.list = el0.filter(e => Math.abs(e.x - p.x) > 8 || Math.abs(e.y - p.y) > 8);   // v0.9.68：量色前拿開飄字（「鹿呦 +1」飄過量的那一點會變藍黑）與附近的生靈
+    const fx0 = g.fx, el0 = g.ents.list, rain0 = w.rainUntil; g.fx = []; g.ents.list = el0.filter(e => Math.abs(e.x - p.x) > 8 || Math.abs(e.y - p.y) > 8); w.rainUntil = 0;   // v0.9.68：量色前拿開飄字（「鹿呦 +1」飄過量的那一點會變藍黑）與附近的生靈
     R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
     const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
-    const at = (x, y) => { const d = cx2.getImageData(Math.round((ox + x * T + T * 0.12) * dpr), Math.round((oy + y * T + T * 0.12) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
-    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1); g.fx = fx0.concat(g.fx); g.ents.list = el0;
+    // v0.9.77：量四個角取中位數（原本只量左上角一點：雨絲之類畫在上面的東西剛好劃過那一點，就差了五十）
+    const one = (x, y, fx, fy) => { const d = cx2.getImageData(Math.round((ox + x * T + T * fx) * dpr), Math.round((oy + y * T + T * fy) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
+    const at = (x, y) => { const pts = [[0.12, 0.12], [0.88, 0.12], [0.12, 0.88], [0.88, 0.88]].map(([fx, fy]) => one(x, y, fx, fy)); return [0, 1, 2].map(k => { const v = pts.map(q => q[k]).sort((a, b) => a - b); return Math.round((v[1] + v[2]) / 2); }); };
+    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1); g.fx = fx0.concat(g.fx); g.ents.list = el0; w.rainUntil = rain0;
     const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 18);
     ok('v0.9.52: 磚 甓 墟 — the tiles that block light — sit on a solid base (light brown, blue-grey, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => !c[1] || c[0] === '墟' || near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);   // 墟的角 v0.9.54 起崩掉了，底色由 v0.9.54 那一項照整格量
     ok('v0.9.53: a door has no block under it — it is drawn like a window, on the bare paper', near(got[3], paper), [got[3], paper]);
@@ -3470,10 +3472,10 @@ const result = await page.evaluate(async () => {
     p.sailing = false; put(ax, ay);
     bag(['粽', 1]); w.time = 124 * D + D * 0.5; p.san = 20; g.useItem();
     ok('v0.9.66: eating a 粽 on 端午 gives sanity +15 on top', p.san >= 34.9, p.san);
-    { const Sk = g.sky, o = { az: 3, alt: 1.3, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }; w.rainUntil = 0; w.time = 186 * D + D * 0.9; g.sunC = null; Sk.resize(1280, 720, 1);
+    { const Sk = g.sky, o = { az: 3, alt: 1.3, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }; w.rainUntil = 0; w.time = 186 * D + D * 0.9; g.sunC = null; Sk.resize(1280, 720, 1); Sk.cloudA = Sk.rainA = Sk.snowA = 0;   // v0.9.77：雲量會從上一次觀星帶過來、慢慢散，先前的測試在下雨時抬過頭就會蓋住
       const a = Sk.draw(g, Object.assign({ qixi: true }, o)).qixi, b = Sk.draw(g, o).qixi; w.time = 224 * D + D * 0.9; g.sunC = null; const m = Sk.draw(g, o).moonK;
       ok('v0.9.66: on 七夕 night the sky draws a magpie bridge between 織女 and 牽牛 (only on that night); on 中秋 the full moon is up', a === true && !b && m > 0.5, { a, b, m }); }
-    { p.yu = {}; put(ax, ay); w.rainUntil = 0; w.nextRainAt = w.time + 1e9; w.time = 186 * D + D * 0.9; g.sunC = null; g.toggleGaze(); const gz = g.gaze; if (gz) { gz.s = 1; gz.az = 3; gz.alt = 1.3; g.gazeTick(0.016, true); }
+    { p.yu = {}; put(ax, ay); w.rainUntil = 0; w.nextRainAt = w.time + 1e9; w.time = 186 * D + D * 0.9; g.sunC = null; g.sky.cloudA = g.sky.rainA = g.sky.snowA = 0; g.toggleGaze(); const gz = g.gaze; if (gz) { gz.s = 1; gz.az = 3; gz.alt = 1.3; g.gazeTick(0.016, true); }
       const qx = g.festDone('qixi'); if (g.gaze) { g.gaze = null; document.body.classList.remove('gazing'); document.getElementById('sky').classList.add('hidden'); document.getElementById('gazebar').classList.add('hidden'); }
       ok('v0.9.66: looking up on a clear 七夕 night with 織女 and 牽牛 in view is the festival (sanity +15, once that year)', !!gz && qx, { gz: !!gz, qx }); }
     // 十、寫生
@@ -5627,7 +5629,9 @@ try {
       const load = () => JSON.parse(sessionStorage.getItem('__files') || '{"xieyi.carry":"42@1:n"}');
       const save = (f) => sessionStorage.setItem('__files', JSON.stringify(f));
       window.XIEYI_DISK = { readAll: () => sessionStorage.getItem('__fail') ? null : load(), write: (k, v) => { const f = load(); f[k] = v; save(f); return true; },
-        remove: (k) => { const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves' };
+        remove: (k) => { const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves',
+        inbox: () => JSON.parse(sessionStorage.getItem('__inbox') || '[]'), inboxDir: () => '/fake/import',   // v0.9.77 import 資料夾
+        inboxDone: (n, t) => { sessionStorage.setItem('__inbox', JSON.stringify(JSON.parse(sessionStorage.getItem('__inbox') || '[]').filter(f => f.name !== n))); sessionStorage.setItem('__done.' + n, t); return true; } };
     });
     const dp = await ctx.newPage(); dp.on('pageerror', (e) => errors.push('disk page: ' + e.message));
     const origin = base.replace(/\/[^/]*$/, '');
@@ -5652,6 +5656,21 @@ try {
       await dp.evaluate(() => sessionStorage.removeItem('__fail')); await dp.reload({ waitUntil: 'load' });
       const d6 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); return { local: localStorage.getItem('xieyi.save.v5.5'), file: f['xieyi.save.v5.5'], mark: localStorage.getItem('xieyi.disk') }; });
       ok2('v0.9.62: if the save folder cannot be read, the start page says so and the sync mark is dropped — next time the folder is readable it syncs as the first time: what was saved meanwhile is written to a file, not deleted as "removed elsewhere"', d5.fail && !d5.on && d5.mark === null && !d5.hidden && /存檔資料夾/.test(d5.note) && !!d6.local && d6.file === d6.local && d6.mark === '1', { d5, d6 }); }
+    { // v0.9.77 使用者定（甲）：Steam 版（有 XIEYI_DISK）沒有「匯入存檔」鈕；網頁版匯出的 .json 放進 import 資料夾，開遊戲時讀進第一個空格
+      const raw = await page.evaluate(() => localStorage.getItem('xieyi.save.v5')), good = JSON.parse(raw)   // 第一格（起始頁上還沒有 window.XIEYI）
+     , tst = Object.assign({}, good, { test: true });
+      const ui = await dp.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, shown: !document.getElementById('inbox-hint').classList.contains('hidden') }));
+      const webBtn = await page.evaluate(() => !document.getElementById('btn-import').classList.contains('hidden') && document.getElementById('inbox-hint').classList.contains('hidden'));
+      ok2('v0.9.77: the Steam build (it has a save folder) has no 匯入存檔 button — the 存檔 panel says where the import folder is instead; the web build keeps the button', ui.btn && ui.shown && /\/fake\/import/.test(ui.hint) && /\.json/.test(ui.hint) && webBtn, { ui, webBtn });
+      await dp.evaluate((files) => sessionStorage.setItem('__inbox', JSON.stringify(files)), [
+        { name: '墨畫蒼生-第一格-島7.json', text: JSON.stringify({ kind: 'xieyi-save', game: '墨畫蒼生', slot: 1, save: good }) },
+        { name: 'notes.json', text: 'not a save' },
+        { name: 'test.json', text: JSON.stringify({ kind: 'xieyi-save', slot: 6, save: tst }) }]);
+      await dp.reload({ waitUntil: 'load' });
+      const im = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')), s1 = JSON.parse(localStorage.getItem('xieyi.save.v5') || 'null'), s6 = JSON.parse(localStorage.getItem('xieyi.save.v5.6') || 'null');
+        return { s1: s1 && s1.seed, file1: !!f['xieyi.save.v5'], s6: s6 && s6.test, done: sessionStorage.getItem('__done.墨畫蒼生-第一格-島7.json'), bad: sessionStorage.getItem('__done.notes.json'), left: JSON.parse(sessionStorage.getItem('__inbox')).length, note: document.getElementById('backup-note').textContent, card1: (document.querySelector('.save-card[data-slot="1"]') || {}).textContent || '' }; });
+      ok2('v0.9.77: an exported save dropped in the import folder is read into the first empty slot when the game opens (and written to its save file for Steam Cloud), the file marked .done; a file that is not a save is marked .bad; a test save goes to a test slot; the start page says what was read and what was not', im.s1 === good.seed && im.file1 && im.s6 === true && im.done === 'done' && im.bad === 'bad' && im.left === 0 && /從 import 資料夾讀進了2份存檔：第一格、第六格/.test(im.note) && /notes\.json/.test(im.note) && new RegExp('島 #' + good.seed).test(im.card1), im);
+    }
     await ctx.close(); }
   ok2('the newest save (slot 1) is selected by default', cards[0].on && cards.slice(1).every(c => !c.on));
   ok2('an occupied card tells island, difficulty, day, courage and time (no night, no slept-nights — v0.6.10)', /島 #7/.test(cards[0].text) && /人間/.test(cards[0].text) && /第 \d+ 日/.test(cards[0].text) && !/夜/.test(cards[0].text) && /膽氣第 \d+ 重/.test(cards[0].text) && !/睡過/.test(cards[0].text) && /存於 \d\d\/\d\d/.test(cards[0].text), cards[0].text);
