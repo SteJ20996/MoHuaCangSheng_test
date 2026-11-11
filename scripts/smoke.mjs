@@ -59,7 +59,8 @@ const result = await page.evaluate(async () => {
   w.fogP = 0;   // 霧障是真隨機的，測試途中跳出彈窗會把遊戲停住；專門的霧障測試自己開
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
-  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0;   // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
+  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false;   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
+    // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
   // ============ A. 島與採集 ============
   ok('v0.7: the old island keeps radius 85; the paper is 2500×2500 (v0.9.5: a new island is on a 1600×1600 paper) and the sea around the home island is deep', G.ISLAND_R === 85 && G.WORLD_R === 800 && w.get(0, 160) === '淼' && w.get(-170, 0) === '淼' && w.get(0, 900) === '淼', [G.WORLD_R, w.get(0, 160), w.get(-170, 0), w.get(0, 900)]);
@@ -3625,6 +3626,40 @@ const result = await page.evaluate(async () => {
     E.peace = keep.peace; E.list = keep.list; p.hp = keep.hp; w.time = keep.t; g.sunC = null; p.sailing = keep.sail; p.swimming = keep.swim;
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.x = p.rx = keep.x; p.y = p.ry = keep.y; E.px = p.x; E.py = p.y; }
+  // ============ v0.9.75：觀星的五星、青龍拖鱗、魄來前一天沒燈帽就提醒 ============
+  { const sky = g.sky, keepT = w.time, E = sky.ephem(g), pl = sky.planets(E), by = (n) => pl.find(q => q.P.n === n);
+    const J = by('歲星'), M = by('熒惑'), V = by('太白'), Me = by('辰星');
+    ok('v0.9.75: the sky has the five planets with their 《史記·天官書》 names (歲星 熒惑 填星 太白 辰星)', pl.length === 5 && ['歲星', '熒惑', '填星', '太白', '辰星'].every(n => !!by(n)), pl.map(q => q.P.n));
+    w.time = 0;   // 第 0 日當 2027 年 2 月 4 日：木星（二月十日衝日）、火星（二月十九日衝日）都在太陽對面，金星是晨星
+    const E0 = sky.ephem(g), P0 = sky.planets(E0), b0 = (n) => P0.find(q => q.P.n === n);
+    ok('v0.9.75: on day 0 (as 2027-02-04) Jupiter and Mars are near opposition in Leo, Venus is a morning star 40–50° from the sun, Mercury stays within 28°', b0('歲星').elong > 160 && b0('熒惑').elong > 145 && b0('歲星').lon > 125 && b0('歲星').lon < 155 && b0('太白').elong > 35 && b0('太白').elong < 50 && P0.every(q => q.P.n !== '辰星' || q.elong < 28.5) && b0('太白').mag < -3.8 && b0('歲星').mag < -2.2 && b0('熒惑').mag < 0, P0.map(q => q.P.n + ' ' + q.lon.toFixed(0) + '° 離日 ' + q.elong.toFixed(0) + '° ' + q.mag.toFixed(1)));
+    { let maxMe = 0, maxV = 0; for (let d = 0; d < 730; d += 2) { w.time = d * XIEYI.DAY; const Q = sky.planets(sky.ephem(g)); maxMe = Math.max(maxMe, Q.find(q => q.P.n === '辰星').elong); maxV = Math.max(maxV, Q.find(q => q.P.n === '太白').elong); }
+      ok('v0.9.75: over two years (one Venus cycle needs 584 days) Mercury never strays more than about 28° from the sun and Venus reaches about 46°', maxMe < 29 && maxMe > 17 && maxV < 48.5 && maxV > 44, { maxMe, maxV }); }
+    w.time = keepT;
+    // 青龍拖鱗：螢幕上擺一隻，數畫了幾個「鱗」
+    const R = g.renderer, orig = R.drawGlyph.bind(R); let scales = 0; R.drawGlyph = function (ch, ...rest) { if (ch === '鱗') scales++; return orig(ch, ...rest); };
+    const dragon = { type: '青龍', x: p.x + 2, y: p.y - 2, rx: p.x + 2, ry: p.y - 2, bob: 0, hp: 500, id: 987654 }; g.ents.list.push(dragon); await sleep(150);
+    R.drawGlyph = orig; g.ents.list = g.ents.list.filter(e => e !== dragon);
+    ok('v0.9.75: the 青龍 trails four 「鱗」 behind its 「龍」 (docs/BOSSES.md 四神獸的形象)', scales >= 4 && scales % 4 === 0, scales);
+    // 魄來前一天沒燈帽：停下來說一次；有燈帽（身上、囊裡、櫃裡）就不說
+    const keep = { t: w.time, bag: p.bag.slice(), hat: p.worn['帽'], warned: Object.assign({}, p.warned), on: g.hatEveOn, cat: g.craftCat }, N = g.diff.ghost, D = XIEYI.DAY, isOpen = () => !hidden('talk');
+    const at = (day, frac) => { w.time = (day - 1) * D + frac * D; };
+    g.hatEveOn = true; p.bag = p.bag.filter(s => s.n !== '燈帽'); p.worn['帽'] = null; delete p.warned.hatEve; calm();
+    at(N - 2, 0.5); await sleep(120); const early = isOpen();
+    at(N - 1, 0.5); await sleep(150); const eve = isOpen() && /魄要來了/.test(document.getElementById('talk-title').textContent), txt = document.getElementById('talk-text').textContent;
+    ok('v0.9.75: on the day before the first ghost night (day ' + (N - 1) + ') with no 燈帽 the game stops and says so once: 明晚, the 燈帽 recipe (麻布二、蠟燭一), and a fallback (火把、地上的燈)', !early && eve && /明晚/.test(txt) && /麻布二、蠟燭一/.test(txt) && /火把/.test(txt) && /燈/.test(txt) && g.paused, { early, eve, txt: txt.slice(0, 80) });
+    g.talkPick(0); await sleep(80);
+    ok('v0.9.75: its first button opens the craft panel on 燈火 (where 燈帽 is)', !hidden('craft') && g.craftCat === '燈火'); g.toggleCraft(); await sleep(40);
+    at(N - 1, 0.7); await sleep(120); ok('v0.9.75: it is said only once', !isOpen());
+    delete p.warned.hatEve; at(N, 0.4); await sleep(150); const late = isOpen() && /今晚/.test(document.getElementById('talk-text').textContent); if (isOpen()) g.talkPick('last');
+    ok('v0.9.75: loaded on the ghost day itself (before dusk) it still warns, saying 今晚', late);
+    delete p.warned.hatEve; g.addItem('燈帽', 1); at(N - 1, 0.5); await sleep(120); const withBag = isOpen(); if (withBag) g.talkPick('last');
+    p.bag = p.bag.filter(s => s.n !== '燈帽'); const ck = U.key(p.x + 3, p.y + 3), had = w.chests.get(ck); w.chests.set(ck, [{ n: '燈帽', c: 1, fuel: 500 }]); delete p.warned.hatEve; await sleep(120); const withChest = isOpen(); if (withChest) g.talkPick('last');
+    if (had) w.chests.set(ck, had); else w.chests.delete(ck);
+    delete p.warned.hatEve; at(N, 0.9); await sleep(120); const night = isOpen(); if (night) g.talkPick('last');
+    ok('v0.9.75: no reminder with a 燈帽 in the bag or in a chest, or once the ghost night has begun', !withBag && !withChest && !night, { withBag, withChest, night });
+    w.time = keep.t; p.bag = keep.bag; p.worn['帽'] = keep.hat; p.warned = keep.warned; g.hatEveOn = keep.on; g.craftCat = keep.cat; g.barSig = ''; calm();
+    ok('v0.9.75: 生存之道 has a 字型與授權 section naming the fonts and their licence', /字型與授權/.test(document.getElementById('help').textContent) && /SIL Open Font License/.test(document.getElementById('help').textContent) && /d3-celestial/.test(document.getElementById('help').textContent)); }
   // ============ v0.9.73：魄來的頭一夜 18／15／12／9、試玩照難度（使用者定甲）；審查找到的缺陷，各走一次玩家的路 ============
   { const D = window.XIEYI.DIFF, E = g.ents, CAL = window.CAL, keep = { diff: g.diff, t: w.time, ng: p.noGhostUntil, hp: p.hp, san: p.san, food: p.food, sta: p.sta, bag: p.bag, sel: p.sel, list: E.list.slice(), peace: E.peace, warned: p.warned, yu: JSON.stringify(p.yu || {}), nights: g.stats.nights, hurtT: p.hurtT, fires: g.fires, revive: p.reviveT, x: p.x, y: p.y, fx: p.fx, fy: p.fy };
     const T = (fn, dflt) => { try { return fn(); } catch (e) { return 'threw: ' + e; } };

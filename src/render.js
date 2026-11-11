@@ -696,7 +696,13 @@
           for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(px, py, T * (0.9 + i * 0.3), -now * (0.6 + i * 0.2) + i, -now * (0.6 + i * 0.2) + i + 3.6); ctx.stroke(); }
           ctx.restore();
           lights.push({ x: e.x, y: e.y, cx: e.rx + 0.5, cy: e.ry + 0.5, r: 4, c: AZURE });
-          this.drawGlyph('龍', d.ink, px, py + Math.sin(now * 0.9 + e.bob) * 4, T * 1.9, Math.sin(now * 0.5 + e.bob) * 0.05, 1);
+          // v0.9.75：身後拖四個「鱗」（docs/BOSSES.md〈四神獸的形象〉）：往東南游成一道波，一個比一個小、淡，順著身子的走向斜；畫在「龍」底下
+          const head = py + Math.sin(now * 0.9 + e.bob) * 4;
+          for (let k = 4; k >= 1; k--) {
+            const ph = now * 1.1 + e.bob - k * 1.05, bx = px + T * (0.8 + 1.0 * k), by = head + T * (0.2 * k + 0.55 * Math.sin(ph)), slope = 0.22 + 0.35 * Math.cos(ph);
+            this.drawGlyph('鱗', d.ink, bx, by, T * (1.02 - k * 0.1), slope, 0.95 - k * 0.12);
+          }
+          this.drawGlyph('龍', d.ink, px, head, T * 1.9, Math.sin(now * 0.5 + e.bob) * 0.05, 1);
           continue;
         }
         if (e.type === '齒') {       // 鑿齒（v0.8.5）：大字「齒」，面朝的那邊一面「盾」；盾跟著轉身
