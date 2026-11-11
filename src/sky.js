@@ -16,6 +16,19 @@
   // 星的顏色照色指數（B−V）分八檔：藍白到橙紅
   const BV = [-0.3, 0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8], BVC = [[160, 186, 255], [196, 212, 255], [232, 236, 255], [255, 248, 236], [255, 233, 202], [255, 214, 164], [255, 194, 134], [255, 172, 112]];
   const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')', COLS = BVC.map(c => rgba(c, 1));
+  // 五星（v0.9.75）：《史記·天官書》的名字——歲星（木）、熒惑（火）、填星（土）、太白（金）、辰星（水）。
+  // 算法照平均軌道根數（J2000）走圓軌道，加一項中心差（2e·sinM），不算軌道傾角，所以都落在黃道上；地球照遊戲的太陽（太陽黃經 +180°、距離 1）。
+  // 遊戲第 0 日（立春正月初一）當成 2027 年 2 月 4 日，離 J2000 有 PLANET_T0 日；遊戲一回歸年是 CAL.SOLAR（365）日，照實際的 365.256 日換算。
+  // 誤差：水星、火星偏心率大，位置差到十度上下；這是遊戲裡的天，不拿來推算真的星曆。
+  // a 半長軸（天文單位）、e 偏心率、L0 J2000 平黃經、dm 每日平均走幾度、pi 近日點黃經、H 絕對星等、ph 相位係數（每度變暗幾等）、col 顏色（BVC 的格）
+  const PLANETS = [
+    { n: '辰星', w: '水星', a: 0.3871, e: 0.2056, L0: 252.2509, dm: 4.0923344, pi: 77.456, H: -0.42, ph: 0.038, col: 3 },
+    { n: '太白', w: '金星', a: 0.7233, e: 0.0068, L0: 181.9798, dm: 1.6021302, pi: 131.53, H: -4.4, ph: 0.013, col: 3 },
+    { n: '熒惑', w: '火星', a: 1.5237, e: 0.0934, L0: 355.4330, dm: 0.5240207, pi: 336.04, H: -1.52, ph: 0.016, col: 7 },
+    { n: '歲星', w: '木星', a: 5.2026, e: 0.0484, L0: 34.3515, dm: 0.0830853, pi: 14.75, H: -9.4, ph: 0.005, col: 4 },
+    { n: '填星', w: '土星', a: 9.5549, e: 0.0555, L0: 50.0774, dm: 0.0334442, pi: 92.43, H: -8.88, ph: 0, col: 5 },
+  ];
+  const PLANET_T0 = 9896.5, PLANET_DAY = 365.256 / 365;
   const mixc = (a, b, t) => [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -100,7 +113,20 @@
       const th = raSun + Hs, age = CAL.moonAge(t), lm = lam + age * 2 * Math.PI;
       const sun = this.hor(Math.cos(lam), Math.cos(EPS) * Math.sin(lam), Math.sin(EPS) * Math.sin(lam), th, [0, 0, 0]);   // 太陽在黃道上：夏至正午高 81.4°、冬至 34.6°
       const moon = this.hor(Math.cos(lm), Math.cos(EPS) * Math.sin(lm), Math.sin(EPS) * Math.sin(lm), th, [0, 0, 0]);
-      return { th, sun, moon, age, illum: (1 - Math.cos(age * 2 * Math.PI)) / 2 };
+      return { th, sun, moon, age, illum: (1 - Math.cos(age * 2 * Math.PI)) / 2, lam, t };
+    }
+    // 五星此刻在天上哪裡（v0.9.75）：回赤道單位向量、星等、離太陽幾度（elong）
+    planets(E) {
+      const Le = E.lam + Math.PI, ex = Math.cos(Le), ey = Math.sin(Le), days = PLANET_T0 + E.t * PLANET_DAY, out = [];
+      for (const P of PLANETS) {
+        const Lp = (P.L0 + P.dm * days) * D2R, M = Lp - P.pi * D2R, v = Lp + 2 * P.e * Math.sin(M), r = P.a * (1 - P.e * Math.cos(M));
+        const px = r * Math.cos(v) - ex, py = r * Math.sin(v) - ey, dist = Math.hypot(px, py) || 1e-6, lon = Math.atan2(py, px);
+        const ca = Math.max(-1, Math.min(1, (r * r + dist * dist - 1) / (2 * r * dist))), alpha = Math.acos(ca) / D2R;   // 相位角：日—星—地
+        const mag = Math.max(-4.7, P.H + 5 * Math.log10(r * dist) + P.ph * alpha);
+        let el = Math.abs(lon - E.lam) % (2 * Math.PI); if (el > Math.PI) el = 2 * Math.PI - el;
+        out.push({ P, x: Math.cos(lon), y: Math.cos(EPS) * Math.sin(lon), z: Math.sin(EPS) * Math.sin(lon), mag, elong: el / D2R, lon: (lon / D2R + 360) % 360 });
+      }
+      return out;
     }
 
     draw(g, o) {
@@ -158,6 +184,22 @@
           if (m < 0.6) {   // 最亮的幾顆：細細的十字光芒
             ctx.globalAlpha = a * 0.35; ctx.strokeStyle = rgba(BVC[this.col[i]], 1); ctx.lineWidth = dpr; ctx.beginPath(); const L2 = r * (7 + 3 * Math.sin(now * 1.7 + i)); ctx.moveTo(X - L2, Y); ctx.lineTo(X + L2, Y); ctx.moveTo(X, Y - L2); ctx.lineTo(X, Y + L2); ctx.stroke();
           }
+        }
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      // —— 五星（v0.9.75）：不閃（行星是個小圓面，不像恆星一點光那樣跳）；白天看不見，黃昏起太白最先出來；離太陽太近的被日光蓋掉
+      this.pl = [];
+      if (clear > 0.05) {
+        ctx.globalCompositeOperation = 'lighter';
+        for (const q of this.planets(E)) {
+          this.hor(q.x, q.y, q.z, th, tmp); const up = tmp[2]; if (up <= 0) continue;
+          if (!this.proj(tmp[0], tmp[1], tmp[2], tmp)) continue; const X = tmp[0], Y = tmp[1]; if (X < -40 || Y < -40 || X > W + 40 || Y > H + 40) continue;
+          const dark = q.P.n === '太白' ? sm(0.12, 0.5, night) : sm(0.25, 0.7, night), glare = sm(8, 16, q.elong);
+          const a = Math.min(1, (lim + 1.2 - q.mag) / 1.6 + 0.1) * fade(up) * dark * glare * clear; if (a < 0.03) continue;
+          const r = (1.6 + (3.1 - Math.max(-4.7, q.mag)) * 0.75) * zs * dpr;
+          ctx.globalAlpha = a * 0.9; ctx.drawImage(this.glow[q.P.col], X - r * 4, Y - r * 4, r * 8, r * 8);
+          ctx.globalAlpha = a; ctx.fillStyle = COLS[q.P.col]; ctx.beginPath(); ctx.arc(X, Y, Math.max(1.2 * dpr, r * 0.42), 0, 6.2832); ctx.fill();
+          this.pl.push({ X, Y, q, a });
         }
         ctx.globalCompositeOperation = 'source-over';
       }
@@ -278,9 +320,16 @@
       // —— 指著哪顆星：寫名字（亮星多半有名）
       ctx.globalAlpha = 1; this.pick = null;
       if (o.mouse && lineK + night > 0.3) {
-        const mx = o.mouse[0] * dpr, my = o.mouse[1] * dpr; let best = -1, bd = 14 * dpr;
-        for (let i = 0; i < this.n && this.mag[i] <= Math.max(lim, 1); i++) { if (!this.vis[i] || this.su[i] <= 0) continue; const d = Math.hypot(this.sx[i] - mx, this.sy[i] - my) - (3 - Math.min(3, this.mag[i])) * dpr; if (d < bd) { bd = d; best = i; } }
-        if (best >= 0) {
+        const mx = o.mouse[0] * dpr, my = o.mouse[1] * dpr; let best = -1, bd = 14 * dpr, bp = null;
+        for (const pl of this.pl || []) { const d = Math.hypot(pl.X - mx, pl.Y - my) - 4 * dpr; if (d < bd) { bd = d; bp = pl; } }   // 五星先挑（v0.9.75）
+        if (!bp) for (let i = 0; i < this.n && this.mag[i] <= Math.max(lim, 1); i++) { if (!this.vis[i] || this.su[i] <= 0) continue; const d = Math.hypot(this.sx[i] - mx, this.sy[i] - my) - (3 - Math.min(3, this.mag[i])) * dpr; if (d < bd) { bd = d; best = i; } }
+        if (bp) {
+          const P = bp.q.P, nm = o.culture === 'west' ? P.w : P.n + '（' + P.w + '）'; this.pick = { planet: P.n, name: nm, mag: bp.q.mag };
+          ctx.strokeStyle = 'rgba(240,226,180,0.8)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(bp.X, bp.Y, 10 * dpr, 0, 6.2832); ctx.stroke();
+          const txt = L(nm) + '　' + L('行星') + '　' + L('星等 ') + bp.q.mag.toFixed(1);
+          ctx.font = Math.round(14 * dpr) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw2 = ctx.measureText(txt).width;
+          ctx.fillStyle = 'rgba(10,12,20,0.7)'; ctx.fillRect(bp.X + 14 * dpr, bp.Y - 12 * dpr, tw2 + 12 * dpr, 24 * dpr); ctx.fillStyle = '#efe6cc'; ctx.fillText(txt, bp.X + 20 * dpr, bp.Y);
+        } else if (best >= 0) {
           const nm = this.names[best] || ''; this.pick = { i: best, name: nm, mag: this.mag[best] };
           const X = this.sx[best], Y = this.sy[best];
           ctx.strokeStyle = 'rgba(240,226,180,0.8)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(X, Y, 9 * dpr, 0, 6.2832); ctx.stroke();
@@ -290,7 +339,7 @@
         }
       }
       ctx.globalAlpha = 1;
-      return { lim, moonK, illum: E.illum, age: E.age, qixi };
+      return { lim, moonK, illum: E.illum, age: E.age, qixi, planets: (this.pl || []).map(pl => pl.q.P.n) };
     }
     drawMilky(th) {   // 銀河一層（半解析度）：一團團淡光、細細的顆粒，再挖掉大裂縫
       const c = this.mwC, x = this.mwX, W = Math.ceil(this.W / 2), H = Math.ceil(this.H / 2), tmp = [0, 0, 0];

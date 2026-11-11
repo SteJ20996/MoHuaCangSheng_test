@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.74';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.75';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -81,11 +81,11 @@
   const NONG_TABS = [['season', '時令'], ['grain', '五穀'], ['cook', '料理'], ['wuhou', '物候冊']], RAIN_READ = 8, SWALLOW_SAN = 6, GEESE_P = 0.02, HAIL_TERMS = [6, 13];
   // 節氣事件（v0.9.21 使用者定；哪幾天見 calendar.js 的 events()）：頭一天說一聲，一個太陽年一回
   const EV_TEXT = {
-    snake: ['驚蟄', '雷動，蟄蟲驚而出走（《月令七十二候集解》）。這三天蛇多一倍，走草叢小心。'],
+    snake: ['驚蟄', '「萬物出乎震，震為雷，故曰驚蟄。是蟄蟲驚而出走矣。」（《月令七十二候集解》）這三天蛇多一倍，走草叢小心。'],
     noMouse: ['田鼠化為鴽', '清明二候。田鼠化成了鴽（鵪鶉一類的小鳥），這一候田鼠不偷田。'],
     sparrow: ['雀入大水為蛤', '寒露二候。古人說雀飛進海裡化成了蛤（《禮記·月令》季秋寫作「爵入大水為蛤」）。到立春以前雀少見，也不啄田。'],
     wolf: ['豺乃祭獸', '霜降初候。豺狼把捉到的獸一隻隻擺開，像在祭祀（《禮記·月令》季秋「豺乃祭獸戮禽」）。這三天狼白天也出來追鹿；追上了，鹿就擺在地上。'],
-    shen: ['雉入大水為蜃', '立冬三候。古人說雉入海化成了蜃。這一候海上的蜃多五成。'],
+    shen: ['雉入大水為蜃', '立冬三候。雉是野雞，古人說牠入了大水化成蜃。這一候海上的蜃多五成。'],
     solstice: ['冬至 · 日短至', '一年最長的一夜（《呂氏春秋·仲冬紀》「是月也，日短至」）。這一夜魄不出來。']
   };
   const TRAP_GROUND = '土草花沙田', TRAP_STA = 4;   // 陷阱（v0.9.24）：阱挖得下去的地；挖一個耗力
@@ -930,6 +930,18 @@
     // 照明：手裡的火把或蠟燭、頭上的燈帽
     heldLight() { if (this.player.snuffT > 0) return 0; const s = this.held(); const it = s && ITEMS[s.n]; return it && it.light ? it.light : 0; }   // 被魄吹熄時手裡的光不算
     hat() { return this.player.worn['帽'] || null; }                                     // 戴在頭上的燈帽才亮
+    ownsHat() {   // 身上、囊裡、櫃裡（連櫃裡的櫃）有沒有燈帽（v0.9.75）
+      const p = this.player, has = (l) => Array.isArray(l) && l.some(st => st && (st.n === '燈帽' || has(st.store)));
+      return !!(p.worn['帽'] && p.worn['帽'].n === '燈帽') || has(p.bag) || [...this.world.chests.values()].some(has);
+    }
+    hatEve() {   // v0.9.75 使用者定：魄來的前一天（第 ghost − 1 日起、魄夜還沒到）身上沒有燈帽，停下來說一次怎麼做
+      const N = this.diff.ghost, when = this.day() >= N ? '今晚' : '明晚';
+      this.talk('魄要來了', [
+        when + '入夜起（第 ' + N + ' 夜），魄夜行。牠們穿得過磚，會撲上來吹熄你手裡的火把與蠟燭；身上的光只逼得退牠們。',
+        '你還沒有燈帽。燈帽戴在頭上，魄吹不熄：<b>麻布二、蠟燭一</b>。麻布是麻四棉二；蠟燭是棉一配肉一（兩根），或棉一配油脂一（三根）。',
+        '來不及的話，先做火把（石子一、草三、木二），在屋裡、門口擺幾盞燈（石二、火把一）——地上的燈、火、旺灶三格內，魄才燒得死。',
+      ], [{ label: '看製作欄（燈火）', fn: () => { this.craftCat = '燈火'; if ($('craft').classList.contains('hidden')) this.toggleCraft(); else this.buildCraft(); } }, { label: '知道了' }]);
+    }
     anyHat() { return this.player.worn['帽'] || this.player.bag.find(s => s.n === '燈帽') || null; }
     hatLight() { const h = this.hat(); return h && h.fuel > 0 ? ITEMS['燈帽'].light : 0; }
     lightRadius() { return Math.max(this.heldLight(), this.hatLight()); }
@@ -1150,6 +1162,7 @@
       if (p.san < 25 && !p.warned.san) { p.warned.san = true; this.toast('鬱鬱寡歡', '愜意快盡了。做點東西 +8，睡床 +20，果酒 +20，聽聽鹿呦雀鳴海浪。'); }
       if (p.san >= 40) p.warned.san = false;
       const nn = this.nightNo();
+      if (!p.warned.hatEve && this.hatEveOn !== false && !this.test && this.day() >= this.diff.ghost - 1 && nn < this.diff.ghost && !this.paused && !this.panelOpen() && !this.ownsHat()) { p.warned.hatEve = true; this.hatEve(); }   // v0.9.75 使用者定：魄來的前一天還沒有燈帽，停下來提醒一次
       if (nn === this.diff.ghost - 1 && dark > 0.5 && !p.warned.eve) { p.warned.eve = true; this.toast('第 ' + nn + ' 夜', '明晚起，魄夜行。備好火把、蠟燭或燈帽。', 8000); }
       if (this.snowCalm() && this.darkness() > 0.5 && nn >= this.diff.ghost && !p.warned['s' + nn]) { p.warned['s' + nn] = true; this.toast('雪夜', '第 ' + nn + ' 夜下著雪。開局頭十天，雪夜裡魄不出來；雪一停，魄照樣來。'); }
       if (this.ghostNight() && !p.warned['g' + nn]) { p.warned['g' + nn] = true; this.toast('第 ' + nn + ' 夜', '魄來了。牠們穿得過磚；身上的光只逼得退，牠們會撲上來吹燈。燈、火、旺灶三格內才燒得死。', 8000); }
@@ -2245,7 +2258,7 @@
         '石頭動了。是一隻龜，一條蛇繞著牠慢慢轉。',
         '「你是紙上的一個『人』字。你剛被寫出來的時候，墨還沒乾，我就認得你。」',
         '「這張紙在歪。西北翹起來，東南沉下去；水往低處流，墨也跟著流。字一泡開，就化成一灘泥。一直流下去，整張紙會洗回白紙——島上每個字都會化掉，你也是，那孩子留下的話也是。」',
-        '「書上沒寫是誰撞歪了天。我活得久，我記得是他：共工。〈天文訓〉說他『怒而觸不周之山，天柱折，地維絕』。」',
+        '「〈覽冥訓〉只說往古之時四極廢、九州裂，沒寫是誰弄壞的。我活得久，我記得是他：共工。〈天文訓〉說他『怒而觸不周之山，天柱折，地維絕』。」',
         '「紙一歪，四角翹起來，跑出了東西：洞庭的修蛇、桑林的封豨、青丘的大風。青龍、白虎、朱雀和我，是壓住四角的鎮紙。光壓著，不夠。」',
         '「回你被寫出來的地方去' + (at ? '，那裡立起了一座惜字亭' : '') + '。在那裡許個願。」',
         '「每要去打一隻之前，先來我這裡取一卷經：我吐一個牠的影子，你先打一回。」'
@@ -5108,7 +5121,7 @@
       if (r.kind && !(p.tut || {})['room' + r.kind]) { (p.tut = p.tut || {})['room' + r.kind] = 1; this.toast(ROOM_TEXT[r.kind][0], ROOM_TEXT[r.kind][1], 10000); }
       else if (r.fit && !(p.tut || {}).roomFit) {   // 屋有其序（v0.9.30）：頭一回見到擺得其所的擺設說一聲
         (p.tut = p.tut || {}).roomFit = 1; const f = r.fitList[0], win = World.ROOM.byWindow.indexOf(f[2]) >= 0;
-        this.toast(win ? '明窗淨几' : '當門立屏', (win ? '這間屋裡的' + (f[2] === '盆' ? '盆景' : f[2]) + '靠著窗。「明窗淨几，筆硯紙墨，皆極精良，亦自是人生一樂。」（歐陽修〈試筆〉引蘇舜欽語）' : '這間屋裡的屏立在進門第二格，進門先繞過它。《論語·季氏》「蕭牆之內」，注引鄭玄：「蕭，肅也。牆，屏也。君臣相見之禮，至屏而加肅敬焉。」') +
+        this.toast(win ? '明窗淨几' : '當門立屏', (win ? '這間屋裡的' + (f[2] === '盆' ? '盆景' : f[2]) + '靠著窗。「明窗淨几，筆硯紙墨，皆極精良，亦自是人生一樂。」（歐陽修〈試筆〉引蘇舜欽語）' : '這間屋裡的屏立在進門第二格，進門先繞過它。《論語·季氏》「蕭牆之內」，何晏《論語集解》引鄭玄：「蕭之言肅也。牆謂屏也。君臣相見之禮，至屏而加肅敬焉，是以謂之蕭牆。」') +
           '<br>擺得其所的擺設，睡一覺多算一件：几、案、盆景靠窗，屏立在門裡第二格（正對門或偏一格）。擺設加起來最多 +' + DECOR_CAP * DECOR_SAN + '。', 12000);
       }
       const gr = this.granary(r);

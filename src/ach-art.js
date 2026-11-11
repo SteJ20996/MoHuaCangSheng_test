@@ -753,7 +753,7 @@
       x.strokeStyle = 'rgba(150,40,20,.8)'; x.lineWidth = 1.2; x.beginPath(); for (let i = 0; i <= 30; i++) { const [px, py] = at(i / 30); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
       const [ex, ey] = at(1); glow(x, ex, ey, 12, '255,200,90', 0.6); x.fillStyle = '#2a6f7a'; x.beginPath(); x.ellipse(ex, ey, 6 * k, 4.6 * k, 0.4, 0, 7); x.fill(); x.fillStyle = '#e8b040'; x.beginPath(); x.ellipse(ex, ey, 3.5 * k, 2.6 * k, 0.4, 0, 7); x.fill(); x.fillStyle = '#1c1a17'; x.beginPath(); x.arc(ex, ey, 1.4 * k, 0, 7); x.fill(); };
     field(x, () => {
-      // 丹穴之山（〈南山經〉）：深紅到金的天、字後一輪大日、底下山的剪影；右邊一枝梧桐（鳳「非梧桐不止」，《莊子·秋水》）
+      // 丹穴之山（〈南山經〉）：深紅到金的天、字後一輪大日、底下山的剪影；右邊一枝梧桐（鵷鶵「非梧桐不止」，《莊子·秋水》；鵷鶵是鳳一類）
       const sk = x.createLinearGradient(0, IN, 0, S); sk.addColorStop(0, '#3a0c12'); sk.addColorStop(0.5, '#8a2418'); sk.addColorStop(0.85, '#d8702a'); sk.addColorStop(1, '#e89a3a'); x.fillStyle = sk; x.fillRect(0, 0, S, S);
       glow(x, S / 2 + 6, S / 2 - 6, 110, '255,210,120', 0.55); const sun = x.createRadialGradient(S / 2 + 6, S / 2 - 6, 4, S / 2 + 6, S / 2 - 6, 62); sun.addColorStop(0, 'rgba(255,248,215,.95)'); sun.addColorStop(0.75, 'rgba(255,214,140,.75)'); sun.addColorStop(1, 'rgba(255,190,110,0)'); x.fillStyle = sun; x.beginPath(); x.arc(S / 2 + 6, S / 2 - 6, 62, 0, 7); x.fill();
       x.strokeStyle = 'rgba(255,214,140,.3)'; x.lineWidth = 1.3; for (let k = 0; k < 4; k++) { const yy = IN + 30 + k * 16; x.beginPath(); x.moveTo(IN, yy); x.bezierCurveTo(70, yy - 10, 150, yy + 10, S - IN, yy - 4); x.stroke(); }   // 霞
@@ -1166,7 +1166,7 @@
     halo(x, body, 'rgba(239,229,207,1)', 6, 3);
     ink(x, body, seed);
   };
-  // 泣珠：鮫人「其眼泣則能出珠」（《博物志》）——字兩旁一滴一滴的淚往下落，落著落著化成珍珠，底下淡藍的浪紋邊已經攢了幾顆；王（玉）旁是珍珠母，朱是朱紅（珠＝玉＋朱）
+  // 泣珠：鮫人「其眼泣則能出珠」（《搜神記》卷十二；《博物志》卷二作「其眼能泣珠」）——字兩旁一滴一滴的淚往下落，落著落著化成珍珠，底下淡藍的浪紋邊已經攢了幾顆；王（玉）旁是珍珠母，朱是朱紅（珠＝玉＋朱）
   ART.PEARL = (x, g, t, seed) => {
     const r = rngOf('珠' + seed), b = g.bb, { rad: yu, rest: zhu } = left(g, 0.4), wl = S - IN - 22;
     field(x, () => {
