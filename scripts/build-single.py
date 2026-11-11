@@ -3,7 +3,7 @@
 
     python3 scripts/build-single.py            # 輸出 dist/xieyi.html（無 doctype/html/body 外殼，Artifact 發佈時會自動包一層）
     python3 scripts/build-single.py --page     # 輸出 dist/index.html（完整頁面，可直接雙擊打開）
-    python3 scripts/build-single.py --demo     # 輸出 dist/xieyi-demo.html：試玩版（v0.9.38；server.js 換成試玩服，只有本島、到第十三夜過完）
+    python3 scripts/build-single.py --demo     # 輸出 dist/xieyi-demo.html：試玩版（v0.9.38；server.js 換成試玩服，只有本島、到魄來的頭一夜過完，v0.9.73 起照難度）
 """
 import re, sys, pathlib
 
@@ -15,7 +15,7 @@ body = html[html.index('<body>') + 6: html.index('</body>')]
 
 font_links = '\n'.join(l.strip() for l in head.splitlines() if 'fonts.g' in l)
 DEMO = '--demo' in sys.argv
-DEMO_SERVER = "// 試玩版（v0.9.38，build-single.py --demo 換上的）：只有本島，玩到第十三夜過完；沒有測試格。\nwindow.XIEYI_SERVER = { name: '試玩', test: [], demo: { nights: 13 } };"
+DEMO_SERVER = "// 試玩版（v0.9.38，build-single.py --demo 換上的）：只有本島，玩到魄來的頭一夜過完（v0.9.73 照難度：逍遙十八、初履十五、人間十二、宗師九夜）；沒有測試格。\nwindow.XIEYI_SERVER = { name: '試玩', test: [], demo: {} };"
 def script(m):
     src = DEMO_SERVER if DEMO and m.group(1) == 'src/server.js' else (root / m.group(1)).read_text(encoding='utf-8')
     return '<script>\n' + src + '\n</script>'
