@@ -1159,12 +1159,112 @@ const result = await page.evaluate(async () => {
     p.food = 100; p.san = 100; p.warnLow = {}; const d0 = g.diff; g.diff = XIEYI.DIFF.hard; p.warm = 10; g.hudSig = ''; g.updateHUD(); await sleep(250);
     ok('hard mode: the outline flashes but there is no popup', bar('warm').classList.contains('low') && hidden('warn') && !g.paused && XIEYI.DIFF.hard.warn === false && XIEYI.DIFF.normal.warn === true);
     g.diff = d0; p.warm = 100; p.warnLow = {}; g.warnEnabled = false; g.hudSig = ''; g.updateHUD(); }
-  // ============ 手柄已封存（v0.5.8）：遊戲不載入 pad.js，介面上沒有手柄設定；幫助從暫停面板開時在最上面 ============
+  // ============ 手柄（v0.9.74 試做）：灌假的 navigator.getGamepads；幫助從暫停面板開時在最上面 ============
   { const top = () => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; };
-    ok('no gamepad code or settings in the game: no window.PAD, no 手柄設定 buttons, no pad panels', typeof window.PAD === 'undefined' && !document.getElementById('btn-pad') && !document.getElementById('pause-pad') && !document.getElementById('help-pad') && !document.getElementById('padset') && !document.getElementById('padmap') && !document.getElementById('pause-bars') && document.body.textContent.indexOf('手柄') < 0);
     g.togglePause(); document.getElementById('pause-help').click(); await sleep(30);
     ok('the help opened from the pause panel is on top of it', g.userPaused && !hidden('help') && top() === 'help', top());
     document.getElementById('help').classList.add('hidden'); g.togglePause(); }
+  { const pads = [null, null, null, null];
+    Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
+    const mk = (i, id, mapping, nb, na, rest) => (pads[i] = { id, index: i, mapping, connected: true, timestamp: 0, buttons: Array.from({ length: nb }, () => ({ pressed: false, value: 0 })), axes: Array.from({ length: na }, (_, k) => (rest && rest[k] !== undefined ? rest[k] : 0)) });
+    const bt = (i, k, d) => { const b = pads[i].buttons[k]; b.pressed = d; b.value = d ? 1 : 0; };
+    const tapB = async (i, k) => { bt(i, k, true); await sleep(70); bt(i, k, false); await sleep(110); };
+    const vis = (id) => !hidden(id), mode = () => PAD.mode, top_ = () => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; };
+    const ground = () => { calm(); g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 14); for (let j = -3; j <= 3; j++) for (let i = -8; i <= 8; i++) w.set(p.x + i, p.y + j, '草'); g.keys.clear(); g.action = null; g.stopWalk(); };
+    try { localStorage.removeItem('xieyi.pad2'); } catch (e) { /* 無痕 */ }
+    ok('v0.9.74: pad.js is loaded with its panels; with no pad the hint bar is the keyboard one', typeof window.PAD === 'object' && PAD.cur === null && PAD.last === 'kb' && !!document.getElementById('pause-pad') && !!document.getElementById('padset') && !!document.getElementById('padmenu') && /WASD/.test(document.getElementById('keys').textContent));
+    // 標準對應（Xbox、Steam 輸入模擬的那支）
+    ground(); const X = mk(0, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', 17, 4);
+    bt(0, 0, true); await sleep(90);
+    ok('v0.9.74: the first press only wakes the pad (sends nothing); it is read as an Xbox layout and the hint bar switches to pad words', !!PAD.cur && PAD.last === 'pad' && !g.keys.has('KeyE') && PAD.family(X.id) === 'xbox' && /左搖桿/.test(document.getElementById('keys').textContent) && /A<\/kbd> 取／打|A 取／打/.test(document.getElementById('keys').innerHTML + document.getElementById('keys').textContent), document.getElementById('keys').textContent.slice(0, 60));
+    bt(0, 0, false); await sleep(90);
+    { const x0 = p.x; X.axes[0] = 1; await sleep(650); const held = g.keys.has('KeyD'); X.axes[0] = 0; await sleep(120);
+      ok('v0.9.74: left stick right holds D and walks east; letting go releases it', held && p.x > x0 && !g.keys.has('KeyD'), { dx: p.x - x0, held }); }
+    { ground(); const y0 = p.y; bt(0, 13, true); await sleep(500); bt(0, 13, false); await sleep(120);
+      ok('v0.9.74: the d-pad (buttons 12–15) walks too', p.y > y0, p.y - y0); }
+    { ground(); face(0, 1); w.set(T().x, T().y, '木'); g.lastMsg = null; await sleep(120); const m = document.getElementById('msg').innerHTML;
+      ok('v0.9.74: the prompt line shows the pad\'s A instead of <kbd>E</kbd>', /<kbd class="pad">A<\/kbd>/.test(m) && m.indexOf('<kbd>E</kbd>') < 0, m.slice(0, 120));
+      bt(0, 0, true); await sleep(90); const holdE = g.keys.has('KeyE'); bt(0, 0, false); await sleep(90);
+      ok('v0.9.74: A holds E (gathering goes on while it is held) and letting go lets go of E', holdE && !g.keys.has('KeyE')); g.action = null; w.set(T().x, T().y, '草'); }
+    { await tapB(0, 1);
+      ok('v0.9.74: B opens the command menu (指令); the game stops; focus is on its first button', vis('padmenu') && mode() === 'panel:padmenu' && g.panelOpen() && !!PAD.focus && /製作/.test(PAD.focus.textContent), PAD.focus && PAD.focus.textContent);
+      await tapB(0, 15); const f2 = PAD.focus && PAD.focus.textContent;
+      ok('v0.9.74: the d-pad moves the red focus to the next button', /睡/.test(f2 || '') && PAD.focus.classList.contains('padfocus'), f2);
+      await tapB(0, 14); await tapB(0, 0); await sleep(60);
+      ok('v0.9.74: A on 製作 closes the menu and opens the craft panel', hidden('padmenu') && vis('craft') && mode() === 'panel:craft', mode());
+      const c0 = g.craftCat; await tapB(0, 5);
+      ok('v0.9.74: in a panel, R goes to the next tab (craft categories)', g.craftCat !== c0, [c0, g.craftCat]);
+      await tapB(0, 1); ok('v0.9.74: B in a panel is Esc (closes the craft panel)', hidden('craft') && mode() === 'world', mode()); }
+    { await tapB(0, 9); ok('v0.9.74: ＋／Menu pauses; the pause panel has a 手柄 button', g.userPaused && vis('pause') && !!document.getElementById('pause-pad'));
+      document.getElementById('pause-pad').click(); await sleep(150);
+      ok('v0.9.74: the 手柄 page opens over the pause panel and shows a readout (id, standard mapping, buttons and axes, what the game makes of it)', vis('padset') && top_() === 'padset' && /Xbox 360 Controller/.test(document.getElementById('padset-live').textContent) && /標準/.test(document.getElementById('padset-live').textContent) && /17 鍵 4 軸/.test(document.getElementById('padset-live').textContent) && /判定/.test(document.getElementById('padset-live').textContent), document.getElementById('padset-live').textContent.slice(0, 160));
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); await sleep(30);
+      ok('v0.9.74: keys while the 手柄 page is open do not reach the game', g.userPaused && vis('padset') && !g.keys.has('KeyE'));
+      await tapB(0, 1); ok('v0.9.74: B closes the 手柄 page back to the pause panel', hidden('padset') && vis('pause') && g.userPaused);
+      await tapB(0, 9); ok('v0.9.74: ＋ again resumes', !g.userPaused && hidden('pause')); }
+    { const mz0 = g.mapZoom, mp0 = g.mapPan; await tapB(0, 8); ok('v0.9.74: −／View opens the map', vis('map') && mode() === 'panel:map');
+      await tapB(0, 5); await tapB(0, 5); const z = g.mapZoom; const pan0 = JSON.stringify(g.mapPan); X.axes[0] = 1; await sleep(500); X.axes[0] = 0; await sleep(80);
+      ok('v0.9.74: on the map R zooms in and the left stick pans', z >= 1 && JSON.stringify(g.mapPan) !== pan0, { z, pan: g.mapPan });
+      await tapB(0, 8); ok('v0.9.74: − again closes the map', hidden('map') && mode() === 'world'); g.mapZoom = mz0; g.mapPan = mp0; }   // 別的地圖測試照原本的縮放
+    { X.axes[3] = -1; await sleep(90); X.axes[3] = 0; await sleep(110);
+      ok('v0.9.74: flicking the right stick up opens the craft panel (C)', vis('craft')); await tapB(0, 1);
+      X.axes[2] = 1; await sleep(90); X.axes[2] = 0; await sleep(110);
+      ok('v0.9.74: flicking it right opens 農書 (K)', vis('nong')); await tapB(0, 1);
+      X.axes[2] = -1; await sleep(90); X.axes[2] = 0; await sleep(110);
+      ok('v0.9.74: flicking it left opens the journal (J); L／R switch its tabs', vis('journal')); const t0 = g.journalTab || 'see'; await tapB(0, 5); const t1 = g.journalTab; await tapB(0, 1);
+      ok('v0.9.74: (journal) R went to the next tab and B closed it', t1 && t1 !== t0 && hidden('journal'), [t0, t1]); }
+    { ground(); face(0, 1); w.set(T().x, T().y, '燈'); p.tool = -1; g.action = null; await sleep(60); await tapB(0, 0);
+      ok('v0.9.74: A on a lamp asks 拆下？; focus sits on 拆下', vis('takeask') && mode() === 'panel:takeask' && !!PAD.focus && /拆/.test(PAD.focus.textContent), PAD.focus && PAD.focus.textContent);
+      await tapB(0, 1); ok('v0.9.74: B answers no (the lamp stays)', hidden('takeask') && w.get(T().x, T().y) === '燈'); w.set(T().x, T().y, '草'); }
+    { g.toggleGaze(); await until(() => g.gaze && g.gaze.s >= 1, 3000); const az0 = g.gaze && g.gaze.az; X.axes[0] = 1; await sleep(400); X.axes[0] = 0; await sleep(80);
+      ok('v0.9.74: looking up at the sky, the left stick turns the head', mode() === 'gaze' && g.gaze && g.gaze.az !== az0, mode());
+      await tapB(0, 1); await until(() => !g.gaze, 3000); ok('v0.9.74: B looks down again', !g.gaze); }
+    { ground(); const keep = p.bag.slice(); g.addItem('琴', 1); hold('琴'); g.useItem(); await sleep(60); const n0 = g.qin ? g.qin.notes.length : -1;
+      bt(0, 12, true); await sleep(80); bt(0, 12, false); await sleep(80); await tapB(0, 3);
+      const n1 = g.qin ? g.qin.notes.length : -1;
+      ok('v0.9.74: playing the qin, d-pad up and Y are notes (1 and 5)', n0 === 0 && n1 === 2 && mode() === 'qin', { n0, n1, m: mode() });
+      await tapB(0, 1); ok('v0.9.74: B stops playing', !g.qin); p.bag = keep; p.sel = 0; g.barSig = ''; }
+    { const sea = openSea(p.x + 120, p.y, 6), back = { x: p.x, y: p.y }; calm();
+      p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip('孤帆'), { dir: 'v', x0: sea.x, y0: sea.y }); p.x = p.rx = sea.x; p.y = p.ry = sea.y; p.fx = 0; p.fy = 1; p.moveT = 0; await sleep(120);
+      const x0 = p.x; X.axes[0] = 1; await sleep(500); const sk = g.keys.has('Digit4'); X.axes[0] = 0; await sleep(120);
+      ok('v0.9.74: on a ship the left stick sails (holds 4) and the right stick would walk the deck', mode() === 'sail' && sk && p.x > x0 && !g.keys.has('Digit4'), { m: mode(), sk, dx: p.x - x0 });
+      p.sailing = false; p.ship = null; p.x = p.rx = back.x; p.y = p.ry = back.y; g.keys.clear(); await sleep(80); }
+    // 非標準：上回使用者那支第三方的 Switch 類手柄（十六鍵十軸，軸 9 是帽子、閒置 1.2857）
+    pads[0] = null; await sleep(120);
+    ok('v0.9.74: when the pad goes away the hint bar goes back to the keyboard', PAD.cur === null && PAD.last === 'kb' && /WASD/.test(document.getElementById('keys').textContent));
+    ground(); const N = mk(0, 'Wireless Gamepad (Vendor: 0e6f Product: 0193)', '', 16, 10, { 9: 1.2857 });
+    await tapB(0, 1);
+    ok('v0.9.74: a 0e6f「Wireless Gamepad」is read as a Nintendo layout (A on the right = button 1); its idle hat (1.2857) does not walk', PAD.family(N.id) === 'nintendo' && !g.keys.has('KeyD') && !g.keys.has('KeyW') && !g.keys.has('KeyS') && !g.keys.has('KeyA'));
+    { const x0 = p.x; N.axes[9] = -0.4286; await sleep(600); N.axes[9] = 1.2857; await sleep(120);
+      ok('v0.9.74: the hat axis (−0.43 = east) walks east — the thing the v0.15–v0.26 pad code missed', p.x > x0, p.x - x0);
+      ground(); const y0 = p.y; N.axes[9] = 3.2857; await sleep(60); N.axes[9] = 0.1429; await sleep(500); N.axes[9] = 3.2857; await sleep(120);
+      ok('v0.9.74: a hat that idles at 3.2857 works the same (0.14 = south)', p.y > y0, p.y - y0); N.axes[9] = 1.2857;
+      ground(); face(0, 1); w.set(T().x, T().y, '木'); bt(0, 1, true); await sleep(90); const e1 = g.keys.has('KeyE'); bt(0, 1, false); await sleep(90); g.action = null; w.set(T().x, T().y, '草');
+      ok('v0.9.74: on the Nintendo layout button 1 (A, on the right) is E', e1); }
+    { const V = mk(1, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', 17, 4), cur0 = PAD.cur;
+      bt(0, 9, true); bt(1, 9, true); await sleep(80); bt(0, 9, false); bt(1, 9, false); await sleep(120);
+      const once = g.userPaused; bt(0, 9, true); bt(1, 9, true); await sleep(80); bt(0, 9, false); bt(1, 9, false); await sleep(120);
+      ok('v0.9.74: two pads that press together (Steam\'s virtual one and the real one) count once: ＋ pauses once, again resumes; it keeps reading the first', once && !g.userPaused && PAD.cur === cur0, { once, paused: g.userPaused, cur: PAD.cur });
+      await tapB(1, 1); ok('v0.9.74: pressing only the other pad switches to it', PAD.cur === '1|' + V.id, PAD.cur); if (vis('padmenu')) PAD.closeMenu();
+      pads[1] = null; await sleep(120); await tapB(0, 1); if (vis('padmenu')) PAD.closeMenu(); await sleep(60); }
+    { PAD.openPadset(); await sleep(100); document.getElementById('padset-learn').click(); await sleep(400);
+      const m1 = document.getElementById('padset-msg').textContent;
+      N.axes[4] = 0.95; await sleep(520); N.axes[4] = 0; await sleep(420); N.axes[3] = 0.9; await sleep(520); N.axes[3] = 0; await sleep(420);
+      for (const k of [2, 3, 0, 1]) { bt(0, k, true); await sleep(90); bt(0, k, false); await sleep(420); }
+      const cfg = JSON.parse(localStorage.getItem('xieyi.pad2') || '{}'), m = cfg.pads && cfg.pads[N.id];
+      ok('v0.9.74: 教一遍 (six steps) learns the stick axes (4 right, 3 down) and A B X Y (2 3 0 1), and stores them for that pad', /1／6/.test(m1) && !!m && JSON.stringify(m.lx) === '[4,1]' && JSON.stringify(m.ly) === '[3,1]' && m.a === 2 && m.b === 3 && m.x === 0 && m.y === 1, { m1, m });
+      bt(0, 3, true); await sleep(90); bt(0, 3, false); await sleep(120);
+      ok('v0.9.74: after learning, the learned B (button 3) closes the 手柄 page', hidden('padset'));
+      ground(); const x0 = p.x; N.axes[4] = 0.95; await sleep(600); N.axes[4] = 0; await sleep(120);
+      ok('v0.9.74: the learned stick axis walks', p.x > x0, p.x - x0);
+      PAD.openPadset(); await sleep(60); document.getElementById('padset-reset').click(); PAD.closePadset();
+      ok('v0.9.74: 改回預設 forgets what was learned', !(JSON.parse(localStorage.getItem('xieyi.pad2') || '{}').pads || {})[N.id]);
+      PAD.openPadset(); await sleep(60); document.querySelector('#padset-layout [data-lay="xbox"]').click(); await sleep(60);
+      ok('v0.9.74: the layout can be set by hand (Xbox: A at the bottom = button 0)', PAD.family(N.id) === 'xbox' && /Xbox 布局/.test(document.getElementById('padset-live').textContent));
+      document.querySelector('#padset-layout [data-lay="auto"]').click(); PAD.closePadset(); }
+    pads[0] = null; await sleep(150); g.keys.clear(); g.action = null; calm();
+    ok('v0.9.74: with the pads gone nothing is left held, and the keyboard hint bar is back', PAD.cur === null && !g.keys.size && /WASD/.test(document.getElementById('keys').textContent) && hidden('padmenu') && hidden('padset'));
+    try { localStorage.removeItem('xieyi.pad2'); } catch (e) { /* 無痕 */ } }
   // ============ 拆人造的東西先問一聲；烤肉烤蛇回血 ============
   calm(); g.ents.list = g.ents.list.filter(e => e.tame || U.cheb(e.x, e.y, p.x, p.y) > 12);   // v0.8.25：先把附近的獸請走，免得剛好有隻虎站在面前，E 成了打虎（測試曾因此連錯十幾項）
   { face(0, 1); w.set(T().x, T().y, '燈'); unarm(); g.action = null; const lampAt = T();
@@ -5899,7 +5999,23 @@ try {
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定
   await page.goto(base, { waitUntil: 'load' });
   const ptop = () => page.evaluate(() => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; });
-  ok2('the start page has no 手柄設定 button', await page.evaluate(() => !document.getElementById('btn-pad') && document.getElementById('start').textContent.indexOf('手柄') < 0));
+  { await page.click('#btn-pad'); await page.waitForTimeout(80);   // v0.9.74：起始頁有「手柄」，點了開手柄頁；灌一支假的手柄，十字鍵移焦點、A 按下
+    const padTop = await ptop(); await page.evaluate(() => document.getElementById('padset-close').click());
+    const r = await page.evaluate(async () => {
+      const sleep = (ms) => new Promise(res => setTimeout(res, ms)), pads = [null];
+      Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
+      pads[0] = { id: 'Wireless Gamepad (Vendor: 0e6f Product: 0193)', index: 0, mapping: '', connected: true, timestamp: 0, buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0, 0, 0, 0, 0, 0, 1.2857] };
+      const bt = async (k) => { pads[0].buttons[k].pressed = true; await sleep(70); pads[0].buttons[k].pressed = false; await sleep(110); };
+      const hat = async (v) => { pads[0].axes[9] = v; await sleep(70); pads[0].axes[9] = 1.2857; await sleep(110); };
+      await bt(1); const o = { first: PAD.focus && (PAD.focus.closest('#live') ? 'live' : PAD.focus.id), keys: document.querySelector('#start .footrow .keys').textContent };
+      await hat(-0.4286); o.right = PAD.focus && (PAD.focus.id || PAD.focus.textContent.trim().slice(0, 6));
+      const sv = document.getElementById('btn-saves'); PAD.focus.classList.remove('padfocus'); PAD._S.focus = sv; sv.classList.add('padfocus');
+      await bt(1); o.saves = !document.getElementById('savepanel').classList.contains('hidden'); o.inSaves = PAD.focus && !!PAD.focus.closest('#savepanel');
+      await bt(0); o.closed = document.getElementById('savepanel').classList.contains('hidden');
+      pads[0] = null; await sleep(120); o.back = document.querySelector('#start .footrow .keys').textContent;
+      return o;
+    });
+    ok2('v0.9.74: the start page has a 手柄 button that opens the 手柄 page on top; with a pad the first press focuses 繼續遊戲 (or 落筆 when there is none), the hat moves the focus, A opens 存檔 with the focus inside it, B closes it; the start page key line follows the pad', padTop === 'padset' && (r.first === 'btn-new' || r.first === 'live') && /手柄/.test(r.keys) && !!r.right && r.right !== r.first && r.saves && r.inSaves && r.closed && /WASD/.test(r.back), { padTop, r }); }
   await page.click('#btn-help'); await page.waitForTimeout(80);
   ok2('生存之道 on the start page shows on top of it', await ptop() === 'help', await ptop());
   await page.click('#help-close'); await page.waitForTimeout(50);

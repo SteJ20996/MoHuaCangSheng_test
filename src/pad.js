@@ -1,0 +1,463 @@
+// 手柄（v0.9.74，測試服試做）。瀏覽器的 Gamepad API → 照遊戲現在的狀態發成鍵盤事件、或點面板上的鈕；遊戲本體只多一行（提示列換成手柄的鍵）。
+// v0.15–v0.26 那一套（二十步精靈、自訂每一顆鍵，封存在 archive/gamepad/）這回不搬回來，改成：
+//  1. 標準對應（mapping === 'standard'：Xbox、Switch Pro、DualSense、Steam 輸入模擬出來的 Xbox 手柄）直接用，不問。
+//  2. 非標準的：鍵 0–11 照標準的位置讀（Switch 手柄在 DirectInput 的順序本來就是 B A Y X L R ZL ZR − ＋ LS RS）；
+//     值超出 ±1 的軸是帽子軸（閒置 1.2857 或 3.2857），自動當十字鍵——上回使用者那支「Wireless Gamepad（0e6f）」錄到的軸 9 閒置 1.29 就是它，
+//     沒有初始化握手的 Switch 類手柄常把左搖桿也報成這根帽子軸，認得它就走得動。
+//  3. 只讀一支：Steam 輸入同時露出模擬的與實體的兩支時，認先動的那支；同時動的認標準的，免得一按算兩下。
+//  4. 認不準時，暫停面板、指令盤、起始頁都開得到「手柄」頁：讀數（可複製）、布局（任天堂／Xbox／PlayStation）、六步「教一遍」。
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const STORE = 'xieyi.pad2';   // v0.15–v0.26 的 xieyi.pad 不沿用（多半是學錯的）
+  const DZ = 0.35, DZ_RAW = 0.45;   // 搖桿死區：標準對應的照 Chrome 校過的值；非標準的扣掉閒置值再看
+  const FLICK = 0.6, FLICK_OFF = 0.3;   // 右搖桿撥一下：過 0.6 算一下，回到 0.3 以內才算放開
+  const REPEAT_WAIT = 340, REPEAT_GAP = 110;   // 面板裡按著方向：第一下立刻，按著 0.34 息後每 0.11 息一格
+  const HAT_V = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];   // 帽子軸 0–7：北、東北、東……；閒置是 8（1.2857）或 15（3.2857）
+  const POS = { xbox: { a: 0, b: 1, x: 2, y: 3 }, ps: { a: 0, b: 1, x: 2, y: 3 }, nintendo: { a: 1, b: 0, x: 3, y: 2 } };   // 標準對應的鍵號照位置：0 下、1 右、2 左、3 上
+  const OTHER = { l: 4, r: 5, zl: 6, zr: 7, minus: 8, plus: 9, ls: 10, rs: 11 };
+  const ROLES = ['a', 'b', 'x', 'y', 'l', 'r', 'zl', 'zr', 'minus', 'plus', 'ls', 'rs'];
+  const LBL = {
+    nintendo: { a: 'A', b: 'B', x: 'X', y: 'Y', l: 'L', r: 'R', zl: 'ZL', zr: 'ZR', minus: '−', plus: '＋', ls: 'LS', rs: 'RS' },
+    xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', l: 'LB', r: 'RB', zl: 'LT', zr: 'RT', minus: 'View', plus: 'Menu', ls: 'LS', rs: 'RS' },
+    ps: { a: '✕', b: '○', x: '□', y: '△', l: 'L1', r: 'R1', zl: 'L2', zr: 'R2', minus: 'Create', plus: 'Options', ls: 'L3', rs: 'R3' },
+  };
+  const FAMILY_NAME = { nintendo: '任天堂布局（A 在右、B 在下）', xbox: 'Xbox 布局（A 在下、B 在右）', ps: 'PlayStation 布局（✕ 在下、○ 在右）' };
+  // 沒開面板時的對應（照按鍵上印的字：A 取／打、X 放／用、Y 吃；布局只決定 A 在哪個位置）
+  const WORLD = { a: 'KeyE', x: 'KeyF', y: 'KeyV', l: 'BracketLeft', r: 'BracketRight', zl: 'KeyP', zr: 'KeyO', minus: 'KeyM', plus: 'Escape', ls: 'KeyL', rs: 'KeyY' };
+  const FLICKS = { u: 'KeyC', d: 'KeyR', l: 'KeyJ', r: 'KeyK' };   // 右搖桿撥一下：上製作、下睡、左見聞錄、右農書
+  const MENU = [   // B：指令盤（少用的都在這裡；括號裡是鍵盤的鍵）
+    ['製作', 'KeyC'], ['睡', 'KeyR'], ['見聞錄', 'KeyJ'], ['農書', 'KeyK'],
+    ['地圖', 'KeyM'], ['餵', 'KeyQ'], ['捉', 'Equal'], ['觀天', 'KeyT'],
+    ['寫生', 'KeyX'], ['船艙換一艘', 'KeyB'], ['換武器', 'KeyP'], ['換農具', 'KeyO'],
+    ['神兵', 'KeyL'], ['彈弓', 'KeyY'], ['生存之道', 'KeyH'], ['截圖', 'Slash'],
+    ['畫面放大', 'NumpadAdd'], ['畫面縮小', 'NumpadSubtract'], ['靜音', 'KeyN'], ['山海衣開關', 'totem'],
+    ['手柄', 'pad'],
+  ];
+  const KB_LABEL = { KeyC: 'C', KeyR: 'R', KeyJ: 'J', KeyK: 'K', KeyM: 'M', KeyQ: 'Q', Equal: '=', KeyT: 'T', KeyX: 'X', KeyB: 'B', KeyP: 'P', KeyO: 'O', KeyL: 'L', KeyY: 'Y', KeyH: 'H', Slash: '/', NumpadAdd: '＋', NumpadSubtract: '−', KeyN: 'N' };
+  const SEL = 'button, .slot, .save-card, .hrow[data-i], [data-pad], a[href], select, input[type=checkbox], input[type=radio]';
+  const LEARN = [
+    { k: 'lx', t: '把左搖桿推到最右邊，按住別放' },
+    { k: 'ly', t: '把左搖桿推到最下面，按住別放' },
+    { k: 'a', t: '按一下你要當「A」的鍵（取／打、確定）' },
+    { k: 'b', t: '按一下你要當「B」的鍵（返回、指令盤）' },
+    { k: 'x', t: '按一下你要當「X」的鍵（放／用）' },
+    { k: 'y', t: '按一下你要當「Y」的鍵（吃、用）' },
+  ];
+
+  const S = {
+    on: true, cur: null, prev: new Map(), rest: {}, hats: {}, live: {}, wake: false,
+    held: new Set(), sent: {}, down: {}, flick: '', last: 'kb', mode: '',
+    focus: null, scope: null, focusIdx: 0, rep: { k: '', next: 0 },
+    learn: null, cfg: load(), liveText: '', note: 0, lastSeen: 0, keysHtml: null, startKeys: null,
+  };
+  { const k = $('keys'), sk = document.querySelector('#start .footrow .keys'); S.keysHtml = k ? k.innerHTML : null; S.startKeys = sk ? sk.innerHTML : null; }   // 按鍵列的原文趁轉簡體之前記下（pad.js 在 i18n.js 前面載入）
+  function load() { try { const c = JSON.parse(localStorage.getItem(STORE) || 'null'); if (c && c.v === 1) return Object.assign({ layout: 'auto', pads: {} }, c); } catch (e) { /* 讀不到就用預設 */ } return { v: 1, layout: 'auto', pads: {} }; }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify(S.cfg)); } catch (e) { /* 存不進去就只在這一回有效 */ } }
+  const game = () => (window.XIEYI && window.XIEYI.game) || null;
+  const hidden = (el) => !el || el.classList.contains('hidden');
+  const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden'; };
+
+  // ---------- 發鍵 ----------
+  function keyOf(code) {
+    let m = /^Key([A-Z])$/.exec(code); if (m) return m[1].toLowerCase();
+    m = /^Digit([0-9])$/.exec(code); if (m) return m[1];
+    return { Escape: 'Escape', Enter: 'Enter', Space: ' ', BracketLeft: '[', BracketRight: ']', Equal: '=', Minus: '-', Slash: '/', NumpadAdd: '+', NumpadSubtract: '-' }[code] || code;
+  }
+  function send(type, code, repeat) { S.sending = true; try { document.dispatchEvent(new KeyboardEvent(type, { code, key: keyOf(code), bubbles: true, cancelable: true, repeat: !!repeat })); } finally { S.sending = false; } }
+  function tap(code) { send('keydown', code); send('keyup', code); }
+  function hold(codes) {   // 按著這幾顆（走路、開船、轉頭）：多的放開、少的按下；遊戲自己清掉的（開面板、被擊退）照樣再按回去
+    const g = game(), want = new Set(codes);
+    for (const c of S.held) if (!want.has(c)) { send('keyup', c); S.held.delete(c); }
+    const now = performance.now(), again = now - (S.reassert || 0) > 220;   // 遊戲自己清掉了（開過面板、被擊退）：隔一會兒再按一次，不每幀狂發
+    for (const c of want) if (!S.held.has(c) || (again && g && g.keys && !g.keys.has(c) && !g.gaze)) { S.held.add(c); send('keydown', c); S.reassert = now; }
+  }
+  function releaseAll() {
+    for (const c of S.held) send('keyup', c); S.held.clear();
+    for (const r in S.sent) { if (S.sent[r]) send('keyup', S.sent[r]); } S.sent = {};
+  }
+
+  // ---------- 選一支手柄 ----------
+  const keyOfPad = (gp) => gp.index + '|' + gp.id;
+  function family(id) {
+    const o = S.cfg.layout; if (o && o !== 'auto' && LBL[o]) return o;
+    const s = String(id || '').toLowerCase();
+    if (/057e|nintendo|pro controller|joy-con|switch|wireless gamepad/.test(s)) return 'nintendo';
+    if (/054c|playstation|dualshock|dualsense|wireless controller/.test(s)) return 'ps';
+    return 'xbox';
+  }
+  function pressedNow(gp) { return gp.buttons.map(b => !!b && (b.pressed || b.value > 0.5)); }
+  function stirred(gp) {   // 這一幀有沒有人碰：新按下的鍵，或搖桿離閒置超過 0.5（帽子軸離開閒置）
+    const k = keyOfPad(gp), pv = S.prev.get(k), bt = pressedNow(gp), rest = S.rest[gp.id];
+    let edge = false;
+    bt.forEach((d, i) => { if (d && !(pv && pv.bt[i])) edge = true; });
+    if (!edge && rest) gp.axes.forEach((v, i) => { if (!Number.isFinite(v)) return; const r = rest[i] || 0, was = pv ? Math.abs((pv.ax[i] || 0) - r) : 0;
+      const isHat = Math.abs(r) > 1.05; const now = isHat ? (Math.abs(v) <= 1.05 ? 1 : 0) : Math.abs(v - r); const before = isHat ? (pv && Math.abs(pv.ax[i]) <= 1.05 ? 1 : 0) : was;
+      if (now > 0.5 && before <= 0.5) edge = true; });
+    S.prev.set(k, { bt, ax: gp.axes.slice() });
+    return edge;
+  }
+  function busy(gp) { if (pressedNow(gp).some(Boolean)) return true; const rest = S.rest[gp.id] || []; return gp.axes.some((v, i) => Number.isFinite(v) && (Math.abs(rest[i] || 0) > 1.05 ? Math.abs(v) <= 1.05 : Math.abs(v - (rest[i] || 0)) > DZ_RAW)); }
+  function pads() { let g; try { g = navigator.getGamepads ? navigator.getGamepads() : null; } catch (e) { return []; } return g ? Array.from(g).filter(p => p && p.connected !== false && p.buttons && p.axes) : []; }
+  function noteRest(gp, force) {
+    if (S.rest[gp.id] && !force) return;
+    const std = gp.mapping === 'standard';
+    S.rest[gp.id] = gp.axes.map(v => !Number.isFinite(v) ? 0 : std ? 0 : v);
+    const h = S.hats[gp.id] || (S.hats[gp.id] = new Set()); gp.axes.forEach((v, i) => { if (!std && Math.abs(v) > 1.05) h.add(i); });
+  }
+  function choose() {
+    const list = pads(); const edges = new Map();
+    for (const gp of list) { noteRest(gp); const h = S.hats[gp.id]; if (gp.mapping !== 'standard') gp.axes.forEach((v, i) => { if (Math.abs(v) > 1.05) h.add(i); }); edges.set(gp, stirred(gp)); }
+    S.count = list.length; S.list = list;
+    if (S.cur) {
+      const c = list.find(p => keyOfPad(p) === S.cur);
+      if (c) { const o = list.find(p => p !== c && edges.get(p) && !edges.get(c) && !busy(c)); if (!o) return c; use(o, true); return o; }   // 換到另一支：那支有人按、這支沒有（Steam 的模擬與實體同時動，不換）
+      S.cur = null; releaseAll(); S.down = {}; note('手柄不見了，換回鍵盤。'); setLast('kb');
+    }
+    const cs = list.filter(p => edges.get(p)); if (!cs.length) return null;
+    const p = cs.find(x => x.mapping === 'standard') || cs[0]; use(p, false); return p;
+  }
+  function use(gp, swap) {
+    releaseAll(); S.cur = keyOfPad(gp); S.down = {}; S.wake = true; S.flick = '';
+    const f = family(gp.id), L = LBL[f];
+    note((swap ? '換成這支手柄：' : '手柄連上了：') + shortId(gp.id) + '（' + (gp.mapping === 'standard' ? '標準對應' : '非標準對應') + '，' + FAMILY_NAME[f] + '）。' + L.b + ' 開指令盤；不對的話到「手柄」頁看讀數、換布局。');
+    setLast('pad');
+  }
+  const shortId = (id) => String(id || '').replace(/\s*\((STANDARD GAMEPAD|Vendor:[^)]*)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 48) || '手柄';
+
+  // ---------- 讀成一樣的格式 ----------
+  function read(gp) {
+    const std = gp.mapping === 'standard', f = family(gp.id), m = S.cfg.pads[gp.id] || {}, rest = S.rest[gp.id] || [], hats = S.hats[gp.id] || new Set();
+    const P = Object.assign({}, POS[f], OTHER); for (const r of ['a', 'b', 'x', 'y']) if (Number.isInteger(m[r])) P[r] = m[r];
+    const B = (i) => { const b = gp.buttons[i]; return !!b && (b.pressed || b.value > 0.5); };
+    const btn = {}; for (const r of ROLES) btn[r] = B(P[r]);
+    let dx = 0, dy = 0;
+    if (std) { if (B(12)) dy -= 1; if (B(13)) dy += 1; if (B(14)) dx -= 1; if (B(15)) dx += 1; }
+    else for (const i of hats) { const v = gp.axes[i]; if (Number.isFinite(v) && Math.abs(v) <= 1.05) { const h = HAT_V[Math.max(0, Math.min(7, Math.round((v + 1) * 3.5)))]; dx = h[0]; dy = h[1]; break; } }
+    const ax = (i) => { const v = gp.axes[i]; if (!Number.isFinite(v) || hats.has(i)) return 0; return Math.max(-1, Math.min(1, v - (rest[i] || 0))); };
+    let lx, ly;
+    if (Array.isArray(m.lx) && Array.isArray(m.ly)) { lx = ax(m.lx[0]) * m.lx[1]; ly = ax(m.ly[0]) * m.ly[1]; }
+    else { lx = ax(0); ly = ax(1); }
+    let rx = 0, ry = 0;
+    if (std) { rx = ax(2); ry = ax(3); }
+    else { const used = new Set(Array.isArray(m.lx) ? [m.lx[0], m.ly[0]] : [0, 1]), lv = S.live[gp.id] || new Set();
+      const pairs = [[2, 5], [3, 4], [2, 3]].filter(q => q.every(i => i < gp.axes.length && !hats.has(i) && !used.has(i)));
+      const pr = pairs.find(q => q.some(i => lv.has(i))) || pairs[0]; if (pr) { rx = ax(pr[0]); ry = ax(pr[1]); } }
+    const lv = S.live[gp.id] || (S.live[gp.id] = new Set()); gp.axes.forEach((v, i) => { if (Number.isFinite(v) && !hats.has(i) && Math.abs(v - (rest[i] || 0)) > 0.5) lv.add(i); });
+    return { btn, dx, dy, lx, ly, rx, ry, dz: std ? DZ : DZ_RAW, std, fam: f, P };
+  }
+  function dir8(x, y, dz, prev) {   // 搖桿 → 八方向（帶一點遲滯，免得在兩向之間抖）
+    const mag = Math.hypot(x, y); if (mag < dz) return null;
+    const a = Math.atan2(y, x), sec = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+    if (prev !== null && prev !== undefined) { const c = prev * Math.PI / 4; let d = Math.abs(a - c); if (d > Math.PI) d = 2 * Math.PI - d; if (d < Math.PI / 8 + 0.14) return prev; }
+    return sec;
+  }
+  const SEC_V = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];   // atan2 的扇區（y 往下為正）：0 東、1 東南、2 南……
+  function moveVec(st, useStick) {
+    if (useStick) { S.sec = dir8(st.lx, st.ly, st.dz, S.sec); if (S.sec !== null) return SEC_V[S.sec]; }
+    else S.sec = null;
+    if (st.dx || st.dy) return [st.dx, st.dy];
+    return null;
+  }
+  const WASD = (v) => !v ? [] : [v[0] < 0 ? 'KeyA' : v[0] > 0 ? 'KeyD' : '', v[1] < 0 ? 'KeyW' : v[1] > 0 ? 'KeyS' : ''].filter(Boolean);
+  const ARROWS = (v) => !v ? [] : [v[0] < 0 ? 'ArrowLeft' : v[0] > 0 ? 'ArrowRight' : '', v[1] < 0 ? 'ArrowUp' : v[1] > 0 ? 'ArrowDown' : ''].filter(Boolean);
+  const SAIL = (v) => !v ? [] : [v[0] < 0 ? 'Digit1' : v[0] > 0 ? 'Digit4' : '', v[1] < 0 ? 'Digit2' : v[1] > 0 ? 'Digit3' : ''].filter(Boolean);
+
+  // ---------- 現在是哪一種狀態 ----------
+  function topOverlay() {
+    let best = null, bz = -1e9;
+    for (const el of document.querySelectorAll('.overlay')) {
+      if (el.classList.contains('hidden') || el.classList.contains('soft') || !el.getClientRects().length) continue;
+      const z = parseInt(getComputedStyle(el).zIndex, 10) || 0; if (z >= bz) { bz = z; best = el; }
+    }
+    return best;
+  }
+  function modeNow() {
+    const g = game(), top = topOverlay();
+    if (top) return { k: 'panel', el: top };
+    if (!g) return { k: 'idle' };
+    if (g.gaze) return { k: 'gaze' };
+    if (g.flight || (g.player && (g.player.dead || g.player.knock > 0))) return { k: 'idle' };
+    if (g.qin && !g.userPaused) return { k: 'qin' };
+    if (g.player && g.player.sailing) return { k: 'sail' };
+    return { k: 'world' };
+  }
+
+  // ---------- 面板裡的焦點 ----------
+  function cands(scope) { return Array.from(scope.querySelectorAll(SEL)).filter(el => !el.disabled && !el.closest('.hidden') && !el.closest('[data-nopad]') && visible(el)); }
+  function setFocus(el) {
+    if (S.focus === el) return; if (S.focus) S.focus.classList.remove('padfocus');
+    S.focus = el || null; if (!el) return; el.classList.add('padfocus');
+    try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* 舊瀏覽器 */ }
+  }
+  function firstOf(scope, cs) {
+    const pref = scope.id === 'start' ? ['#live button:not([disabled])', '#btn-new'] : ['[data-padfirst]'];
+    for (const q of pref) { const e = scope.querySelector(q); if (e && cs.indexOf(e) >= 0) return e; }
+    return cs[0] || null;
+  }
+  function keepFocus(scope) {   // 換了面板就重找；面板重畫了（櫃、製作欄）就停在原來的序號
+    if (S.scope !== scope) { S.scope = scope; setFocus(null); }
+    if (S.last !== 'pad') { if (S.focus) setFocus(null); return; }
+    if (S.focus && S.focus.isConnected && scope.contains(S.focus) && !S.focus.disabled && !S.focus.closest('.hidden') && visible(S.focus)) { return; }
+    const cs = cands(scope); if (!cs.length) { setFocus(null); return; }
+    setFocus(S.focus && !S.focus.isConnected ? cs[Math.min(S.focusIdx, cs.length - 1)] : firstOf(scope, cs));
+  }
+  function nav(scope, v) {
+    const cs = cands(scope); if (!cs.length) return;
+    if (!S.focus || cs.indexOf(S.focus) < 0) { setFocus(firstOf(scope, cs)); S.focusIdx = cs.indexOf(S.focus); return; }
+    const a = S.focus.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best = null, bs = Infinity;
+    for (const c of cs) { if (c === S.focus || c.contains(S.focus) || S.focus.contains(c)) continue;
+      const r = c.getBoundingClientRect(), dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay;
+      const along = dx * v[0] + dy * v[1]; if (along <= 4) continue;
+      const perp = Math.abs(dx * v[1] - dy * v[0]), s = along + perp * 2.2; if (s < bs) { bs = s; best = c; } }
+    if (!best && v[1] === 0) { const i = cs.indexOf(S.focus); best = cs[i + v[0]] || null; }   // 一列到底了：照畫面上的順序接到下一個
+    if (best) { setFocus(best); S.focusIdx = cs.indexOf(best); }
+  }
+  function activate(el) {
+    if (el.matches('.slot, .hrow')) { const o = { bubbles: true, cancelable: true, button: 0 }; el.dispatchEvent(new MouseEvent('mousedown', o)); el.dispatchEvent(new MouseEvent('mouseup', o)); }
+    else el.click();
+  }
+  function tabStep(scope, k) {   // L／R：面板裡有一排頁籤（帶 .on 的那顆）就換到上一頁、下一頁
+    const on = Array.from(scope.querySelectorAll('button.on')).find(b => visible(b) && b.parentElement && b.parentElement.querySelectorAll(':scope > button').length > 1);
+    if (!on) return false;
+    const sib = Array.from(on.parentElement.querySelectorAll(':scope > button')).filter(b => visible(b) && !b.disabled), nx = sib[sib.indexOf(on) + k];
+    if (nx) { nx.click(); return true; } return false;
+  }
+  function scrollPanel(scope, dy) { const pn = scope.querySelector('.panel') || scope; pn.scrollTop += dy; }
+
+  // ---------- 每一幀 ----------
+  function edge(st, r) { const d = !!st.btn[r], was = !!S.down[r]; S.down[r] = d; return d && !was ? 1 : !d && was ? -1 : 0; }
+  function edges(st) { const e = {}; for (const r of ROLES) e[r] = edge(st, r); return e; }
+  function press(e, r, code) { if (e[r] === 1) { send('keydown', code); S.sent[r] = code; } else if (e[r] === -1 && S.sent[r]) { send('keyup', S.sent[r]); S.sent[r] = null; } }   // 按著才算的（A＝E 連著採）
+  function flickOf(st) {   // 右搖桿撥一下：推過 0.6 算一下，回到 0.3 以內才能再撥
+    const m = Math.hypot(st.rx, st.ry);
+    if (m < FLICK_OFF) { S.flick = ''; return ''; }
+    if (S.flick || m < FLICK) return '';
+    S.flick = Math.abs(st.rx) > Math.abs(st.ry) ? (st.rx > 0 ? 'r' : 'l') : (st.ry > 0 ? 'd' : 'u'); return S.flick;
+  }
+  function repeatDir(v, now, fn) {   // 面板裡的方向：第一下立刻，按著再連
+    const k = v ? v.join(',') : '';
+    if (!k) { S.rep.k = ''; return; }
+    if (k !== S.rep.k) { S.rep.k = k; S.rep.next = now + REPEAT_WAIT; fn(v, false); return; }
+    if (now >= S.rep.next) { S.rep.next = now + REPEAT_GAP; fn(v, true); }
+  }
+
+  function route(st, now) {
+    const md = modeNow(), mk = md.k + (md.el ? ':' + md.el.id : '');
+    if (mk !== S.mode) { releaseAll(); S.mode = mk; S.rep.k = ''; S.sec = null; }
+    if (S.wake) { S.wake = false; for (const r of ROLES) S.down[r] = !!st.btn[r]; S.flick = Math.hypot(st.rx, st.ry) >= FLICK_OFF ? 'x' : ''; if (md.el) keepFocus(md.el); return; }   // 頭一下只是叫醒手柄，不當成按了什麼
+    const e = edges(st);
+    if (md.k === 'panel') { panel(md.el, st, e, now); return; }
+    if (md.k === 'idle') { hold([]); return; }
+    if (md.k === 'gaze') {
+      hold(WASD(moveVec(st, true)));
+      if (e.a === 1) tap('Space'); if (e.b === 1 || e.plus === 1) tap('Escape'); if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal');
+      return;
+    }
+    if (md.k === 'qin') {   // 撫琴：十字鍵 1–4，Y X A 5–7，L R ZR 8 9 0；B 停；推搖桿就是走開（琴自己停）
+      hold(WASD(st.lx * st.lx + st.ly * st.ly > st.dz * st.dz ? moveVec(st, true) : null));
+      const dk = st.dx || st.dy ? (st.dy < 0 ? 'Digit1' : st.dx > 0 ? 'Digit2' : st.dy > 0 ? 'Digit3' : 'Digit4') : '';
+      if (dk && dk !== S.qinDir) tap(dk); S.qinDir = dk;
+      const N = { y: 'Digit5', x: 'Digit6', a: 'Digit7', l: 'Digit8', r: 'Digit9', zr: 'Digit0' };
+      for (const r in N) if (e[r] === 1) tap(N[r]);
+      if (e.b === 1 || e.plus === 1) tap('Escape');
+      return;
+    }
+    if (md.k === 'sail') {   // 船上：左搖桿／十字鍵開船，右搖桿在船上走（走上岸就下船）
+      const rv = dir8(st.rx, st.ry, st.dz, null); hold(SAIL(moveVec(st, true)).concat(WASD(rv === null ? null : SEC_V[rv])));
+    } else {
+      hold(WASD(moveVec(st, true)));
+      const f = flickOf(st); if (f) tap(FLICKS[f]);
+    }
+    press(e, 'a', 'KeyE');
+    for (const r of ['x', 'y', 'l', 'r', 'zl', 'zr', 'minus', 'plus', 'ls', 'rs']) if (e[r] === 1) tap(WORLD[r]);
+    if (e.b === 1) openMenu();
+  }
+  function panel(scope, st, e, now) {
+    keepFocus(scope);
+    const id = scope.id, pan = id === 'map' || id === 'xie';
+    if (pan) { const v = dir8(st.lx, st.ly, st.dz, null); repeatDir(v === null ? null : SEC_V[v], now, (vv, rep) => { for (const c of ARROWS(vv)) send('keydown', c, rep); for (const c of ARROWS(vv)) send('keyup', c); });
+      if (st.dx || st.dy) { if (S.rep.d !== st.dx + ',' + st.dy) { S.rep.d = st.dx + ',' + st.dy; nav(scope, [st.dx, st.dy]); } } else S.rep.d = ''; }
+    else { const v = moveVec(st, true); repeatDir(v ? (v[0] && v[1] ? [v[0], 0] : v) : null, now, (vv) => nav(scope, vv)); }
+    if (Math.abs(st.ry) > 0.3) scrollPanel(scope, st.ry * 16);
+    if (e.a === 1) { if (S.focus && scope.contains(S.focus)) activate(S.focus); else tap('Enter'); }
+    if (e.b === 1) { if (id === 'padmenu') closeMenu(); else if (id === 'padset') closePadset(); else tap('Escape'); }
+    if (e.plus === 1) { if (id === 'padmenu') closeMenu(); else if (id === 'padset') closePadset(); else tap('Escape'); }
+    if (id === 'map') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.minus === 1) tap('KeyM'); if (e.x === 1) tap('KeyG'); return; }
+    if (id === 'xie') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.y === 1) tap('KeyY'); if (e.x === 1) tap('KeyT'); return; }
+    if (e.l === 1) tabStep(scope, -1); if (e.r === 1) tabStep(scope, 1);
+  }
+
+  // ---------- 指令盤 ----------
+  function openMenu() {
+    const m = $('padmenu'); if (!m) return; releaseAll();
+    const L = LBL[S.fam || 'xbox'];
+    $('padmenu-note').textContent = 'A 選、' + L.b + ' 收起；括號裡是鍵盤的鍵。少用的都在這裡。';
+    m.classList.remove('hidden'); S.focus = null; S.scope = null;
+  }
+  function closeMenu() { const m = $('padmenu'); if (m) m.classList.add('hidden'); }
+  function menuPick(code) {
+    closeMenu();
+    if (code === 'pad') { openPadset(); return; }
+    if (code === 'totem') { const t = $('totemswitch'); if (t) t.click(); return; }   // 山海衣只有那顆開關，手柄點不到它
+    tap(code);
+  }
+
+  // ---------- 手柄頁 ----------
+  function openPadset() { const el = $('padset'); if (!el) return; el.classList.remove('hidden'); S.liveText = ''; drawLayout(); msg(''); renderLive(); }
+  function closePadset() { const el = $('padset'); if (el) el.classList.add('hidden'); if (S.learn) { S.learn = null; } }
+  function msg(t) { const m = $('padset-msg'); if (m) m.textContent = t; }
+  function drawLayout() {
+    const row = $('padset-layout'); if (!row) return;
+    row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lay === (S.cfg.layout || 'auto')));
+  }
+  function setLayout(k) { S.cfg.layout = k; save(); drawLayout(); S.fam = null; refreshHints(); msg('布局：' + (k === 'auto' ? '自動（照手柄的名字猜）' : FAMILY_NAME[k])); }
+  function curPad() { return (S.list || []).find(p => keyOfPad(p) === S.cur) || null; }
+  function readout(gp) {
+    if (!gp) return '還沒看到手柄。按一下手柄上任一鍵（瀏覽器要按過鍵才把手柄交給頁面）。';
+    const st = read(gp), rest = S.rest[gp.id] || [], hats = S.hats[gp.id] || new Set(), m = S.cfg.pads[gp.id] || {};
+    const bt = pressedNow(gp).map((d, i) => d ? i : -1).filter(i => i >= 0);
+    const axs = gp.axes.map((v, i) => i + ':' + (Number.isFinite(v) ? v.toFixed(2) : '?') + (hats.has(i) ? '帽' : Math.abs(v - (rest[i] || 0)) > 0.3 ? '★' : '')).join(' ');
+    const L = LBL[st.fam], down = ROLES.filter(r => st.btn[r]).map(r => L[r]);
+    const v = moveVec(st, true), dirName = v ? ['西北', '北', '東北', '西', '', '東', '西南', '南', '東南'][(v[1] + 1) * 3 + v[0] + 1] : '不動';
+    const others = (S.list || []).filter(p => p !== gp).map(p => shortId(p.id) + (p.mapping === 'standard' ? '（標準）' : '（非標準）'));
+    return [
+      '墨畫蒼生手柄讀數 v1 · ' + (window.XIEYI_VER || ''),
+      '手柄：' + gp.id,
+      '對應：' + (gp.mapping === 'standard' ? '標準' : '非標準') + ' · ' + gp.buttons.length + ' 鍵 ' + gp.axes.length + ' 軸 · ' + FAMILY_NAME[st.fam] + (S.cfg.layout === 'auto' ? '（自動）' : '（手動）'),
+      '按著的鍵號：' + (bt.length ? bt.join(',') : '無') + ' → ' + (down.length ? down.join(' ') : '無'),
+      '軸：' + (axs || '無'),
+      '判定：走 ' + dirName + ' · 右搖桿 ' + st.rx.toFixed(2) + ',' + st.ry.toFixed(2) + (st.dx || st.dy ? ' · 十字鍵／帽子 ' + st.dx + ',' + st.dy : ''),
+      '走路照：' + (Array.isArray(m.lx) ? '教過的軸 ' + m.lx[0] + '／' + m.ly[0] : '軸 0／1') + (hats.size ? '，帽子軸 ' + Array.from(hats).join('、') + ' 當十字鍵' : '') + (Number.isInteger(m.a) ? ' · 教過的 A=' + m.a + ' B=' + m.b + ' X=' + m.x + ' Y=' + m.y : ''),
+      '其他手柄：' + (others.length ? others.join('；') + '（只讀上面這一支；要換，按另一支的鍵）' : '沒有'),
+    ].join('\n');
+  }
+  function renderLive() {
+    const el = $('padset-live'); if (!el) return;
+    const gp = curPad() || (S.list || [])[0] || null, t = readout(gp);
+    if (t !== S.liveText) { S.liveText = t; el.textContent = t; }
+    const who = $('padset-who'); if (who) { const s = gp ? shortId(gp.id) + ' · ' + FAMILY_NAME[family(gp.id)] : '還沒看到手柄'; if (who.textContent !== s) who.textContent = s; }
+  }
+  function copyLive() {
+    const t = S.liveText || readout(curPad());
+    const done = () => msg('讀數複製好了，貼給開發的人就能對症。');
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => msg('複製不了：請選取上面的讀數自己複製。')); else msg('複製不了：請選取上面的讀數自己複製。'); } catch (e) { msg('複製不了：請選取上面的讀數自己複製。'); }
+  }
+  function recenter() { const gp = curPad(); if (!gp) { msg('還沒看到手柄。'); return; } noteRest(gp, true); msg('中點校好了：放開搖桿時的位置當作不動。'); }
+  function resetPad() { const gp = curPad(); if (gp) delete S.cfg.pads[gp.id]; S.cfg.layout = 'auto'; save(); drawLayout(); S.fam = null; refreshHints(); msg('改回預設了。'); }
+  // 教一遍：六步，每步先等放開、靜下來
+  function startLearn() { const gp = curPad(); if (!gp) { msg('先按一下手柄上任一鍵，讓瀏覽器看到它。'); return; } releaseAll(); S.learn = { i: 0, phase: 'calm', t: 0, got: {}, id: gp.id }; learnMsg(); }
+  function learnMsg(extra) { const L = S.learn; if (!L) return; const s = LEARN[L.i]; msg('教一遍 ' + (L.i + 1) + '／' + LEARN.length + '：' + (L.phase === 'calm' ? '先放開，等一下……' : s.t) + (extra ? '　' + extra : '') + '（鍵盤 Esc 取消、空白鍵略過這一步）'); }
+  function learnSkip() { const L = S.learn; if (!L) return; L.i++; L.phase = 'calm'; L.t = 0; if (L.i >= LEARN.length) learnDone(); else learnMsg('略過了。'); }
+  function learnDone() {
+    const L = S.learn; S.learn = null; if (!L) return;
+    const m = {}; const g = L.got;
+    if (g.lx && g.ly) { m.lx = g.lx; m.ly = g.ly; }
+    for (const r of ['a', 'b', 'x', 'y']) if (Number.isInteger(g[r])) m[r] = g[r];
+    S.cfg.pads[L.id] = m; save(); S.down = {}; S.wake = true;
+    msg('學好了' + (g.hat ? '：左搖桿報成帽子軸（八個方向），照十字鍵讀' : '') + (g.none ? '：推搖桿時瀏覽器沒看到任何軸在動，左搖桿可能讀不到；先用十字鍵走，或從 Steam 啟動、開 Steam 輸入' : '') + '。存在這個瀏覽器裡。');
+  }
+  function learnTick(gp, now) {
+    const L = S.learn, step = LEARN[L.i]; if (!step) { learnDone(); return; }
+    const bt = pressedNow(gp), hats = S.hats[gp.id] || new Set();
+    const hatOn = Array.from(hats).some(i => Math.abs(gp.axes[i]) <= 1.05);
+    if (L.phase === 'calm') {
+      const base = L.base || gp.axes.slice(), quiet = !bt.some(Boolean) && !hatOn && gp.axes.every((v, i) => hats.has(i) || !Number.isFinite(v) || Math.abs(v - (base[i] || 0)) < 0.06);
+      if (!quiet || !L.base) { L.base = gp.axes.slice(); L.t = now; return; }
+      if (now - L.t > 260) { L.phase = 'go'; L.t = 0; L.pick = null; L.bt0 = bt; learnMsg(); }
+      return;
+    }
+    if (step.k === 'lx' || step.k === 'ly') {
+      if (hatOn) { if (!L.t) L.t = now; if (now - L.t > 300) { L.got.hat = true; L.i = 2; L.phase = 'calm'; L.base = null; learnMsg('看到的是帽子軸（八方向）。'); } return; }
+      let bi = -1, bv = 0; gp.axes.forEach((v, i) => { if (hats.has(i) || !Number.isFinite(v)) return; if (step.k === 'ly' && L.got.lx && i === L.got.lx[0]) return; const d = v - (L.base[i] || 0); if (Math.abs(d) > Math.abs(bv)) { bv = d; bi = i; } });
+      if (bi >= 0 && Math.abs(bv) > 0.5) { if (!L.pick || L.pick[0] !== bi) { L.pick = [bi, bv > 0 ? 1 : -1]; L.t = now; } else if (now - L.t > 300) { L.got[step.k] = L.pick; L.i++; L.phase = 'calm'; L.base = null; learnMsg('收到：軸 ' + bi + '。'); } }
+      else { L.pick = null; if (!L.wait) L.wait = now; if (now - L.wait > 8000) { L.wait = 0; L.got.none = true; L.i = 2; L.phase = 'calm'; L.base = null; learnMsg('八息沒看到搖桿動，先跳過。'); } return; }
+      L.wait = 0; return;
+    }
+    const i = bt.findIndex((d, k) => d && !L.bt0[k]);
+    if (i >= 0) { const dup = ['a', 'b', 'x', 'y'].find(r => r !== step.k && L.got[r] === i); if (dup) { learnMsg('這顆已經當「' + dup.toUpperCase() + '」了，換一顆。'); L.bt0 = bt; return; } L.got[step.k] = i; L.i++; L.phase = 'calm'; L.base = null; if (L.i >= LEARN.length) learnDone(); else learnMsg('收到：鍵 ' + i + '。'); }
+  }
+
+  // ---------- 鍵盤還是手柄：按鍵說明與提示列換字 ----------
+  function setLast(k) {
+    if (S.last === k) return; S.last = k;
+    if (k !== 'pad' && S.focus) setFocus(null);
+    refreshHints();
+  }
+  function lbl(r) { return LBL[S.fam || 'xbox'][r]; }
+  const K = (t) => '<kbd class="pad">' + t + '</kbd>';
+  function padKeys() {
+    return K('左搖桿') + ' 走 · ' + K(lbl('a')) + ' 取／打 · ' + K(lbl('x')) + ' 放／用 · ' + K(lbl('y')) + ' 吃 · ' + K(lbl('l')) + K(lbl('r')) + ' 換囊格 · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具 · ' + K('右搖桿') + ' ↑製作 ↓睡 ←見聞 →農書 · ' + K(lbl('ls')) + ' 神兵 · ' + K(lbl('rs')) + ' 彈弓 · ' + K(lbl('minus')) + ' 地圖 · ' + K(lbl('plus')) + ' 暫停 · ' + K(lbl('b')) + ' 指令（餵、捉、觀天、寫生、船艙……）· 船上 ' + K('左搖桿') + ' 開船、' + K('右搖桿') + ' 船上走';
+  }
+  function refreshHints() {
+    const gp = curPad(); S.fam = gp ? family(gp.id) : (S.fam || 'xbox');
+    const k = $('keys'), sk = document.querySelector('#start .footrow .keys');
+    if (k && S.keysHtml !== null) k.innerHTML = S.last === 'pad' ? padKeys() : S.keysHtml;
+    if (sk && S.startKeys !== null) sk.innerHTML = S.last === 'pad' ? '手柄：十字鍵選、' + lbl('a') + ' 按下、' + lbl('b') + ' 返回' : S.startKeys;
+    const g = game(); if (g) g.lastMsg = null;
+  }
+  const GLY = { E: 'a', Space: 'a', F: 'x', V: 'y', '[': 'l', ']': 'r', P: 'zl', O: 'zr', M: 'minus', Esc: 'plus', L: 'ls', Y: 'rs' };
+  const FLICK_GLY = { C: '右搖桿↑', R: '右搖桿↓', J: '右搖桿←', K: '右搖桿→' };
+  const MENU_GLY = { B: '船艙', Q: '餵', '=': '捉', T: '觀天', X: '寫生', H: '生存之道', N: '靜音', '7': '神兵', '8': '神兵', '9': '神兵' };
+  function glyph(k, sail) {
+    if (GLY[k]) return lbl(GLY[k]);
+    if (FLICK_GLY[k]) return FLICK_GLY[k];
+    if (k === 'WASD') return sail ? '右搖桿' : '左搖桿';
+    if (k === '1' || k === '2' || k === '3' || k === '4') return '左搖桿' + { 1: '←', 2: '↑', 3: '↓', 4: '→' }[k];
+    if (MENU_GLY[k]) return lbl('b') + '·' + MENU_GLY[k];
+    if (k === 'Enter') return lbl('a');
+    return '';
+  }
+  function glyphs(s) {   // 提示列：手柄是最後用的就把 <kbd>E</kbd> 換成 A
+    if (S.last !== 'pad' || typeof s !== 'string' || s.indexOf('<kbd>') < 0) return s;
+    const sail = S.mode === 'sail';
+    return s.replace(/<kbd>([^<]{1,8})<\/kbd>/g, (m0, k) => { const t = glyph(k, sail); return t ? K(t) : m0; });
+  }
+
+  // ---------- 小提示 ----------
+  function note(t) {
+    const g = game(); if (g && g.toast && $('start') && hidden($('start'))) { g.toast('手柄', t, 6000); return; }
+    let el = $('padnote'); if (!el) return; el.textContent = t; el.classList.remove('hidden'); clearTimeout(S.noteT); S.noteT = setTimeout(() => el.classList.add('hidden'), 6000);
+  }
+
+  // ---------- 主迴圈 ----------
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!S.on || document.hidden) return;
+    let gp; try { gp = choose(); } catch (e) { return; }
+    if (!$('padset') || hidden($('padset'))) { /* 不畫讀數 */ } else renderLive();
+    if (!gp) return;
+    if (S.learn) { learnTick(gp, now); return; }
+    const st = read(gp); S.fam = st.fam;
+    const any = ROLES.some(r => st.btn[r]) || st.dx || st.dy || Math.hypot(st.lx, st.ly) > st.dz || Math.hypot(st.rx, st.ry) > st.dz;
+    if (any) setLast('pad');
+    try { route(st, now); } catch (e) { if (!S.errs) S.errs = 0; if (S.errs++ < 5) console.error(e); }
+  }
+  function init() {
+    const grid = $('padmenu-grid');
+    if (grid) grid.innerHTML = MENU.map(([t, c]) => '<button data-code="' + c + '">' + t + (KB_LABEL[c] ? ' <kbd>' + KB_LABEL[c] + '</kbd>' : '') + '</button>').join('');
+    if (grid) grid.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-code]'); if (b) menuPick(b.dataset.code); });
+    const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
+    on('padmenu-close', closeMenu); on('padset-close', closePadset); on('padset-learn', startLearn); on('padset-center', recenter); on('padset-reset', resetPad); on('padset-copy', copyLive);
+    on('btn-pad', openPadset); on('pause-pad', openPadset);
+    const row = $('padset-layout'); if (row) row.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-lay]'); if (b) setLayout(b.dataset.lay); });
+    window.addEventListener('keydown', (ev) => {   // 指令盤、手柄頁開著：鍵盤的鍵歸它們（Esc 收起、教一遍時空白鍵略過），不給遊戲
+      if (S.sending) return;
+      if (ev.isTrusted) setLast('kb');
+      const pm = $('padmenu'), ps = $('padset');
+      if (ps && !hidden(ps)) { if (ev.code === 'Escape') { if (S.learn) { S.learn = null; msg('取消了。'); } else closePadset(); } else if (ev.code === 'Space' && S.learn) learnSkip(); ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+      if (pm && !hidden(pm)) { if (ev.code === 'Escape') closeMenu(); ev.preventDefault(); ev.stopImmediatePropagation(); }
+    }, true);
+    window.addEventListener('mousedown', (ev) => { if (ev.isTrusted) setLast('kb'); }, true);
+    requestAnimationFrame(frame);
+  }
+
+  window.PAD = {
+    glyphs, openPadset, closePadset, openMenu, closeMenu, setLayout,
+    get last() { return S.last; }, get mode() { return S.mode; }, get focus() { return S.focus; }, get cur() { return S.cur; },
+    readout: () => readout(curPad()), family, _S: S,
+    enable(v) { S.on = v !== false; if (!S.on) releaseAll(); },
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
