@@ -181,6 +181,7 @@
           <li>在船上 <kbd>1</kbd> 左 <kbd>2</kbd> 上 <kbd>3</kbd> 下 <kbd>4</kbd> 右開船（往東西開船身東西長、往南北開南北長；兩鍵一起按斜著開，哪邊長隨機定，放開一個鍵才重抽）· <kbd>7</kbd><kbd>8</kbd><kbd>9</kbd> 陸海空三件神兵（<kbd>7</kbd> 九閽鳴雷、<kbd>8</kbd> 燭龍焚溟、<kbd>9</kbd> 青冥落羽）· <kbd>5</kbd><kbd>6</kbd><kbd>0</kbd> 還沒定 · 數字鍵不選囊格，製作面板與說話視窗裡照舊直接選 · <kbd>Tab</kbd><kbd>[</kbd><kbd>]</kbd>、滾輪、點一下換格 · <kbd>=</kbd> 捉面前的魚 · <kbd>Q</kbd> 餵面前的鷹一條魚 · <kbd>Shift</kbd>+<kbd>=</kbd>／<kbd>-</kbd> 字格放大縮小</li>
           <li><kbd>/</kbd> 一鍵截圖（眼前的畫面存成圖，不帶介面；觀星時截天） · <kbd>X</kbd> 寫生（停住畫面裱成畫、存成圖） · 選中琴按 <kbd>V</kbd> 撫琴（數字鍵彈） · <kbd>K</kbd> 農書（時令、五穀、料理、物候冊；右上角也有鈕） · 右上角最右邊的「吐槽」小鈕（起始頁也有）：說說哪裡好玩、哪裡無聊、哪裡卡住，按「寫信」寄到 hello@stejoy.com（在 claude.ai 上也可以按「留言」貼上送出）；都用不了就「複製」或「存成檔案」再寄過去</li>
           <li><kbd>M</kbd> 地圖（<kbd>G</kbd> 指路） · <kbd>J</kbd> 見聞錄 · <kbd>H</kbd> 生存之道（打字檢索、看目錄；按 <kbd>/</kbd> 跳到檢索框） · <kbd>N</kbd> 靜音 · <kbd>Esc</kbd> 暫停 · <kbd>+</kbd><kbd>−</kbd> 縮放 · <kbd>Y</kbd>／<kbd>N</kbd> 霧障用不用扇子</li>
+          <li>手柄（試做）：左搖桿／十字鍵走 · <kbd>A</kbd> 取／打 · <kbd>X</kbd> 放／用 · <kbd>Y</kbd> 吃 · <kbd>L</kbd><kbd>R</kbd> 換囊格 · <kbd>ZL</kbd> 武器 · <kbd>ZR</kbd> 農具 · 右搖桿撥一下：上製作、下睡、左見聞錄、右農書 · <kbd>−</kbd> 地圖 · <kbd>＋</kbd> 暫停 · <kbd>B</kbd> 開「指令」盤（其餘的都在裡面）。面板裡十字鍵移紅框、<kbd>A</kbd> 按下、<kbd>B</kbd> 返回。對不上就到暫停面板的「手柄」看讀數、換布局（任天堂 A 在右、Xbox A 在下）或「教一遍」。</li>
           <li>滑鼠（左右鍵不分，觸控板也好用）：點的是空地（地面、白紙、草花、棧台階）就直接走上去；點身旁一格有東西的跟按 E 一樣（身旁的白紙、路這種上頭沒東西可取的就走過去）；點遠一點、有東西的格子，自己找路走到它周圍八格裡站得上去、最近的那一格，面向它，接著按 E 打或取、= 捉、Q 餵、F 放；路先避開沼澤與霧障，繞不開才穿過去並說一聲；點的是會動的生靈就一路跟著，跟到牠身旁、面向牠為止；按方向鍵就停。滑鼠指著的格子會框起來。點身上的衣甲脫下，右鍵修補</li>
         </ul>
       </div>
@@ -422,7 +423,7 @@
   <div class="panel title">
     <h1><span>暫</span><span>停</span></h1>
     <p class="dim small">島上的一切都停了。按 <kbd>Esc</kbd> 或點「繼續」回去。</p>
-    <div class="row"><button id="pause-resume">繼續</button><button id="pause-help" class="ghost">生存之道</button><button id="pause-home" class="ghost">回到主頁</button><button id="pause-flee" class="ghost hidden">認輸</button><button id="pause-call" class="ghost hidden" title="今天對這一隻按過「先不」：按了再走進地界就照常問">叫陣</button><button id="pause-lang" class="ghost" data-noconv title="切換繁體／簡體">简体中文</button></div>
+    <div class="row"><button id="pause-resume">繼續</button><button id="pause-help" class="ghost">生存之道</button><button id="pause-pad" class="ghost" title="手柄的讀數、布局、教一遍（v0.9.74 試做）">手柄</button><button id="pause-home" class="ghost">回到主頁</button><button id="pause-flee" class="ghost hidden">認輸</button><button id="pause-call" class="ghost hidden" title="今天對這一隻按過「先不」：按了再走進地界就照常問">叫陣</button><button id="pause-lang" class="ghost" data-noconv title="切換繁體／簡體">简体中文</button></div>
     <h3>難度</h3>
     <div class="row" id="pause-diff"></div>
     <p class="tease hidden" id="pause-diff-hint">聽說，從頭到尾都選宗師、誰也不靠的人，會遇上一件好事。換了，就不再是「從頭到尾」了。</p>
@@ -544,12 +545,35 @@
     </div>
     <div class="row footrow">
       <span class="langrow"><span class="dim">文字</span><span class="seg" data-noconv><button data-lang="hant" class="on">繁體</button><button data-lang="hans">简体</button></span><span class="dim small">遊戲裡也能隨時換（Esc）</span></span>
-      <span class="dim small keys">WASD 走 · E 取 · F 放 · C 製作 · R 睡 · H 幫助</span>
+      <span class="dim small keys">WASD 走 · E 取 · F 放 · C 製作 · R 睡 · H 幫助</span><button id="btn-pad" class="ghost padbtn" title="手柄的讀數、布局、教一遍（v0.9.74 試做）">手柄</button>
       <button id="btn-say" class="bubble say" title="哪裡好玩、哪裡無聊、哪裡卡住，都可以說給開發的人聽"><b>吐槽</b><small>說給開發的人聽</small></button>
     </div>
   </div>
 </div>
 
+<!-- 手柄（v0.9.74 試做）：B 開的指令盤、手柄頁、起始頁的小提示 -->
+<div id="padmenu" class="overlay hidden">
+  <div class="panel padmenu">
+    <h2>指令</h2>
+    <div class="padgrid" id="padmenu-grid"></div>
+    <div class="row"><button id="padmenu-close" class="ghost">收起</button><span class="dim small" id="padmenu-note">A 選、B 收起；括號裡是鍵盤的鍵。</span></div>
+  </div>
+</div>
+<div id="padset" class="overlay hidden">
+  <div class="panel padset">
+    <h2>手柄 <small class="dim">試做</small></h2>
+    <p id="padset-who" class="small"></p>
+    <h3>布局</h3>
+    <div class="row" id="padset-layout"><button data-lay="auto">自動</button><button data-lay="nintendo">任天堂（A 在右）</button><button data-lay="xbox">Xbox（A 在下）</button><button data-lay="ps">PlayStation（✕ 在下）</button></div>
+    <p class="dim small">A 取／打、確定；B 返回、開指令盤；X 放／用；Y 吃。布局只管 A 在哪個位置、畫面上寫哪個字。自動是照手柄的名字猜，猜錯了在這裡換。</p>
+    <h3>讀數</h3>
+    <pre id="padset-live" class="padlive"></pre>
+    <div class="row"><button id="padset-learn">教一遍（六步）</button><button id="padset-center" class="ghost">校正中點</button><button id="padset-reset" class="ghost">改回預設</button><button id="padset-copy" class="ghost">複製讀數</button><button id="padset-close">好了</button></div>
+    <p id="padset-msg" class="small padmsg"></p>
+    <p class="dim small">推搖桿人不走：先看「判定」那一行。按十字鍵有方向、推搖桿沒有，是瀏覽器讀不到這支的搖桿——按「教一遍」，或接上線、把手柄切到 PC（XInput）模式，或從 Steam 啟動並打開 Steam 輸入。看到兩支手柄時只讀最先動的那一支。</p>
+  </div>
+</div>
+<div id="padnote" class="hidden"></div>
 <script src="src/disk.js"></script>
 <script src="src/util.js"></script>
 <script src="src/glyphs.js"></script>
@@ -565,6 +589,7 @@
 <script src="src/ach-glyphs.js"></script>
 <script src="src/ach-art.js"></script>
 <script src="src/game.js"></script>
+<script src="src/pad.js"></script>
 <script src="src/hans.js"></script>
 <script src="src/i18n.js"></script>
 </body>

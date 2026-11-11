@@ -1943,8 +1943,54 @@ Steam 上的隱藏成就解鎖前不顯示圖示與描述，所以提示只有�
 - 預告字幕：「第十三夜起，魄夜行」改「幾夜過後，魄夜行」（四語），只重寫 VTT，畫面與配樂不動。字幕燒進畫面的版本不在庫裡，要用時照 README 第 3 步加 `--burn` 重出。
 - 審查列的其他網站項目（Steam 連結、平台與成就、新玩法、力透紙背的字數……）這一版沒動。
 
+## 五十九、v0.9.74：手柄試做（測試服；使用者提：第三方的 Switch 2 無線手柄，「仔細研究、避免上次的問題、看看別人怎麼弄」）
+
+### 一、上次為什麼不成（v0.15–v0.26，封存在 `archive/gamepad/`）
+
+封存前最後一張讀數：`Wireless Gamepad (Vendor: 0e6f Product: 0193)`，非標準對應、十六鍵十軸；錄的八秒裡只有軸 4（−0.91～0.81）與軸 9（閒置 1.29）動過，軸 0、1 一直是 0。回頭看有三個錯：
+
+1. **軸 9 是帽子軸，沒認出來。** Chrome 在 Windows 用 RawInput 讀 HID 手柄，軸照 HID 的用途排（X 0、Y 1、Z 2、Rx 3、Ry 4、Rz 5……帽子 9），帽子軸的值是 −1 + 2×位置／7：北 −1、東 −0.43、南 0.14、西 0.71，「沒按」是位置 8（＝ 1.2857）或 15（＝ 3.2857）。舊程式只認 3.29 那種，1.29 被當成普通的軸。
+2. **Switch 類手柄沒有初始化握手時，左搖桿常被報成這根帽子軸**（八個方向）。Chromium 只替任天堂自己的廠商號（057e）做握手；PDP 的 0e6f 走一般 HID，所以「推左搖桿只有軸 9 動」很可能就是左搖桿本身——舊程式只看軸 0、1，人當然不走。這一點我沒有那支手柄、沒法實測，是照讀數與 HID 的排法推的。
+3. **二十步精靈太重**：每一步都要等鍵放開、軸靜下來，錯一步後面全錯；使用者最後也沒走完。
+
+### 二、別人怎麼做（與文獻裡的缺口）
+
+- **JS 遊戲幾乎都是 Gamepad API ＋ Steam 輸入轉成 Xbox。** CrossCode（NW.js）的開發者說手柄對應是 NW.js 管的，非標準的問題多半出在 HTML5 Gamepad API 的實作，他們自己修不了（[Steam 討論區](https://steamcommunity.com/app/368340/discussions/0/601917139265521430/)）。缺口：討論區的說法多是個案，沒有誰把各種第三方手柄在 Chromium 下的表現整理過。
+- **Gamepad API 的「非標準」就是沒有規定順序**：`mapping` 是空字串時鍵與軸照驅動給的原樣（[W3C](https://www.w3.org/TR/2022/WD-gamepad-20221209/)、[MDN 等整理](https://freecodecamp.org/news/gamepad-api-javascript-guide)），通行的建議是讓玩家自己重設；Mozilla 也記著 Switch Pro 要握手才正常（[bug 1704419](https://bugzilla.mozilla.org/show_bug.cgi?id=1704419)）。所以這一版不是「學會每顆鍵」，而是先把最常見的兩種排法（標準、Switch 的 DirectInput 順序）與帽子軸做對，剩下的才交給「教一遍」。
+- **Electron 開 Steam 輸入時讀不到手柄**：Electron 27 起在 Windows 上，從 Steam 啟動、開著 Steam 輸入，`getGamepads()` 是空的（[electron#45732](https://github.com/electron/electron/issues/45732)、[electron#45989](https://github.com/electron/electron/issues/45989)）。後者寫「Steam 2025-09-09 的更新修好了」並關掉，但 2026-04 還有人說沒好。我們的桌面版是 Electron 44.5.1，**這一點一定要在真的 Steam 上試**，不能照 issue 的結論當作沒事。
+- **Steam 輸入同時露出兩支**（模擬的 Xbox 與實體的那支）是常見的「一按兩下」；這一版只讀一支（見下）。
+- **Steamworks 的做法**：開發者在後台替 PlayStation、Switch、一般手柄勾「使用 Steam 輸入」，並給每種手柄一份預設設定，Steam 就把它們轉成遊戲認得的樣子（[Steamworks：Steam 輸入入門](https://partner.steamgames.com/doc/features/steam_controller/getting_started_for_devs)）；Deck 驗證要求預設設定碰得到全部功能、畫面上的按鍵字要跟手柄一致、要打字時有螢幕鍵盤（[Steam 硬體建議](https://partner.steamgames.com/doc/steamhardware/recommendations)）。最徹底的是直接接 Steam 輸入 API（動作集，steamworks.js 只包了最基本的幾個：`getControllers()`、`getDigitalAction()`、`getAnalogActionVector()`），但那要 App ID 與動作清單檔，沒有 App ID 前測不了，先記在 STEAM-RELEASE。
+- **Switch 2 的手柄在電腦上**：Steam 目前只在 USB 有線、測試版認 Switch 2 Pro 手柄；藍牙的 Switch 2 手柄用的是低功耗藍牙，Windows 不太把它當 HID 手柄（[Steam 討論](https://steamcommunity.com/discussions/forum/11/601906364345773894)、[整理文](https://fixoryhq.com/en/switch2-pro-controller-pc-setup-guide/)）。這些多是使用者與整理文，不是官方文件；0e6f:0193 到底是哪一款我查不到。所以**接上線再試**是最先要做的一步。
+
+### 三、這一版怎麼做（`src/pad.js`，約五百行；遊戲本體只動兩行）
+
+- 每幀讀 `navigator.getGamepads()`，照遊戲當下的狀態發成鍵盤事件、或點面板上的鈕；遊戲本體只多了提示列換字（`PAD.glyphs()`）與 `PANELS` 加兩個面板。
+- **標準對應**（Xbox、Switch Pro、DualSense、Steam 輸入模擬的）直接用；**非標準**的鍵 0–11 照標準位置讀（Switch 的 DirectInput 順序本來就是 B A Y X L R ZL ZR − ＋ LS RS），**值超出 ±1 的軸自動當帽子（十字鍵）**，閒置 1.2857 或 3.2857 都認。
+- **只讀一支**：同時看到幾支時，認先有人按的那支；同時按的認標準的，之後只有「另一支有人按、這支沒有」才換過去。
+- **布局**：照名字猜（Nintendo、057e、Pro Controller、Wireless Gamepad → 任天堂；054c、DualSense → PlayStation；其餘 Xbox），手柄頁可以手動換。按鍵照印的字：A 取／打、B 返回／指令盤、X 放／用、Y 吃；布局只管 A 在右（任天堂）還是在下（Xbox）。
+- **對應**：左搖桿／十字鍵走；L R 換囊格；ZL 武器、ZR 農具；LS 神兵、RS 彈弓；− 地圖、＋ 暫停；右搖桿撥一下：上製作、下睡、左見聞錄、右農書；B 開「指令」盤（餵、捉、觀天、寫生、船艙、截圖、山海衣……二十一樣）。船上左搖桿開船、右搖桿在船上走；撫琴時十字鍵與 Y X A L R ZR 是十個音；觀星時左搖桿轉頭、A 換星官星座、L R 遠近。
+- **面板**：十字鍵（或左搖桿）移紅框焦點（照畫面上的位置找最近的那一顆），A 按下（囊格與櫃格照滑鼠按下），B 是 Esc，L R 換頁籤（製作的類、見聞錄、農書），右搖桿捲動；地圖裡左搖桿挪圖、L R 縮放、X 指路。
+- **頭一下只叫醒手柄**（瀏覽器要按過鍵才給頁面看），不當成按了什麼。
+- **手柄頁**（暫停面板、起始頁、指令盤都開得到）：讀數一行一行寫手柄的名字、對應、幾鍵幾軸、按著的鍵號、每根軸的值（帽子軸標「帽」、動了的標 ★）、遊戲判定成往哪走、看到幾支；「複製讀數」貼給我就能對症。「教一遍」只六步（左搖桿往右、往下，A B X Y 各按一下），推搖桿時看到的是帽子軸就直接說「左搖桿報成八方向」，八息看不到任何軸動就說瀏覽器讀不到這支的搖桿。存在 `xieyi.pad2`（照手柄的名字一支一筆；舊的 `xieyi.pad` 不沿用）。
+- 冒煙測試灌假的 `getGamepads`：標準的走路、十字鍵、A 按著連採、指令盤、面板焦點與頁籤、暫停與手柄頁、地圖、右搖桿、拆下的問句、觀星、撫琴、開船；使用者那支的帽子軸（1.2857 與 3.2857 兩種）、任天堂布局的 A、兩支同時按只算一下、只按另一支才換、教一遍學到軸與鍵、改回預設、手動換布局；起始頁的焦點、存檔浮窗。
+
+### 四、使用者怎麼試、要回報什麼
+
+1. **先在 Chrome 開測試服**，手柄用 USB 線接上（藍牙的 Switch 2 手柄 Windows 多半讀不好），按一下任一鍵，右下會說「手柄連上了：……」。
+2. 推左搖桿、按十字鍵，看人走不走；不走的話按 B →「手柄」，看讀數最下面「判定」那一行，按「複製讀數」貼給我。
+3. 方向對、鍵不對（A 按了沒反應），先在手柄頁換布局；還不對按「教一遍」。
+4. **再試 Steam**（桌面版，從 Steam 啟動）：「新增非 Steam 遊戲」選 InkWild.exe，內容 → 控制器 → 開啟 Steam 輸入，從 Steam 按開始。看手柄頁寫的是不是 `Xbox 360 Controller`（Steam 接手了）、看到幾支；也試一次關掉 Steam 輸入。這一步會告訴我們 electron#45989 在 Electron 44 上到底好了沒有。
+
+### 五、還沒做的（手柄）
+
+- 衣甲格脫下、具欄右鍵卸下、船艙一格一格點選（`#hold` 只能 B 輪著換）、生存之道的檢索框打字，手柄都碰不到；Deck 驗證要的螢幕鍵盤也還沒接（遊戲裡唯一要打字的就是檢索框與世界種子）。
+- 提示列以外的說明（toast、生存之道、說話視窗）還寫著鍵盤的鍵；Deck 驗證要按鍵字跟著手柄走，這是下一步。
+- 震動、陀螺儀、Steam 輸入 API（動作集與按鍵圖示）都沒做；後者要等 App ID。
+- 正式服沒有：這一版只在測試服，使用者試過、說上線才搬。
+
 ## 附：引用與缺口
 
+- 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
 - 天文：Jean Meeus, *Astronomical Algorithms*，第 25 章低精度太陽位置。
 - 曆法史：平氣與定氣、劉焯、時憲曆（1645）。
 - 七十二候：《逸周書·時訓解》（通行本與各本有出入）。

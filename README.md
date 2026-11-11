@@ -132,7 +132,7 @@
 | `+`（`Shift`+`=`）`−` | 字格放大縮小 |
 | `Y` ／ `N` | 彈窗（霧障、出海、拆下）：是／不是 |
 
-**手柄**：已封存（v0.5.8），遊戲不載入手柄程式，介面上也沒有手柄設定；目前只用鍵盤（與滑鼠）。做到哪裡、怎麼恢復，見 [`archive/gamepad/README.md`](archive/gamepad/README.md)。
+**手柄**（v0.9.74，測試服試做）：USB 或藍牙接上，按一下任一鍵就連上。左搖桿／十字鍵走、`A` 取／打（按著連採）、`X` 放／用、`Y` 吃、`L`／`R` 換囊格、`ZL` 武器、`ZR` 農具、左搖桿按下神兵、右搖桿按下彈弓、`−` 地圖、`＋` 暫停，右搖桿撥一下：上製作、下睡、左見聞錄、右農書；`B` 開「指令」盤（餵、捉、觀天、寫生、船艙、截圖、山海衣……）。面板裡十字鍵移紅框、`A` 按下、`B` 返回、`L`／`R` 換頁籤、右搖桿捲動；船上左搖桿開船、右搖桿在船上走；撫琴時十字鍵與 `Y` `X` `A` `L` `R` `ZR` 是十個音。標準對應的手柄（Xbox、Switch Pro、DualSense、Steam 輸入）直接用；第三方的非標準手柄照 Switch 的鍵序讀、帽子軸當十字鍵。認不準時到暫停面板（或起始頁、指令盤）的「手柄」：看讀數、複製讀數、換布局（任天堂 A 在右／Xbox A 在下／PlayStation）、六步「教一遍」。v0.15–v0.26 的舊做法仍封存在 [`archive/gamepad/`](archive/gamepad/README.md)，這一版是重寫的，研究與試法見 `docs/DAILY.md`〈五十九〉。
 
 **文字**：起始頁「難度」下面一列「文字：繁體｜简体」，暫停面板也有一顆「简体中文」／「繁體中文」。選了簡體，畫面上所有的字——地圖上的字、提示、訊息、面板、說明——都換成簡體，下次打開還是簡體；切回繁體就換回來。存檔與規則照舊，兩種文字共用同一份存檔。
 
@@ -444,11 +444,12 @@ src/render.js         水墨渲染、夜色、雨絲、霧、小地圖、全島�
 src/sfx.js            Web Audio 現場合成的音效
 src/server.js         這一份是哪一服（測試服的第六到八格是測試格；正式服沒有，上線時不覆蓋）
 src/game.js           主迴圈、輸入、取放用造、數值與膽氣、衣甲與山海衣、霧障彈窗、船的命與首骨、落水、兩件神兵、存檔、HUD
+src/pad.js            手柄（v0.9.74 試做）：Gamepad API → 鍵盤事件與面板焦點、帽子軸、只讀一支、指令盤、手柄頁（讀數、布局、教一遍）
 src/i18n.js           文字：繁體／簡體切換；頁面上的字一出現就轉，畫布上的字由 render.js 轉
 src/hans.js           繁轉簡的字表與詞表（scripts/gen-hans.py 由 OpenCC 產生）
 desktop/              桌面版的殼（Electron）：main.js、打包設定、桌面版冒煙測試；說明見 desktop/README.md
 .github/workflows/desktop.yml  合進 main 時自動打包 Windows／Linux 桌面版並測試
-archive/gamepad/      已封存的手柄支援（v0.4.6–v0.5.7）：pad.js、抽出來的頁面片段、樣式、測試與恢復步驟
+archive/gamepad/      已封存的舊手柄支援（v0.4.6–v0.5.7）：pad.js、抽出來的頁面片段、樣式、測試與恢復步驟（v0.9.74 起改用重寫的 src/pad.js）
 scripts/smoke.mjs     煙霧測試（Playwright，九百多條）
 scripts/gen-check.mjs 多種子生成檢查（八十座島都要玩得下去）
 scripts/spec-tables.mjs  從規則表產生規格書的資料表
