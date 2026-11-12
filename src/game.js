@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.78';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.79';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -51,7 +51,7 @@
   DIFF.easy.ghostFlat = true;
   // 逍遙（v0.9.65 使用者定）：數值同初履（base：照難度分的表查初履那一欄）；死了不落荷包、膽氣東西都不掉，畫面變灰、半息後兩個鈕，選了復活再數三息，原地站起來（revive）；
   // 不睡不罰（noWake）；魔王戰不限時，從進去起每 XY_ASK 息問一聲要不要繼續，認輸不罰（noBossT）；閒遊的三個開關一律開、讀檔甩掉追兵或蜃不扣膽氣（calm）
-  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8 });   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
+  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70 });   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
   // 魄來的頭一夜（v0.9.73 使用者定，加快一點點進程）：逍遙第十八、初履第十五、人間第十二、宗師第九夜（原本逍遙與初履第廿一、人間第十三、宗師第九）；試玩照它，玩到這一夜過完
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
@@ -1045,7 +1045,7 @@
     }
 
     // ---------- 生存數值：命、飽、暖、力、愜意 ----------
-    content() { const p = this.player; return p.food >= CONTENT_AT && p.warm >= CONTENT_AT && p.sta >= p.staMax * CONTENT_AT / 100; }   // 飽暖力都九成以上
+    content() { const p = this.player, at = this.diff.content || CONTENT_AT; return p.food >= at && p.warm >= at && p.sta >= p.staMax * at / 100; }   // 飽暖力都九成以上（逍遙七成，v0.9.79）
     snowDrain() { const p = this.player; return p.snowT > SNOW_GRACE ? Math.min(SNOW_MAX, SNOW_RATE + SNOW_RAMP * (p.snowT - SNOW_GRACE)) : 0; }   // 雪域每息多掉的暖：第六息 1.1、第二十息 2.5、三十五息起封頂 4
     updateStats(dt) {
       const p = this.player, w = this.world, m = this.mult();
@@ -1054,7 +1054,7 @@
       p.caveK = U.clamp((p.caveK || 0) + ((td.cave ? 1 : 0) - (p.caveK || 0)) * Math.min(1, dt * 1.5), 0, 1);   // 進出洞窟，眼前一兩息內暗下來、亮回去
       const dark = this.viewDark(), desert = td.desert && !p.sailing;
       const drain = this.ironDrain();
-      p.food = Math.max(0, p.food - dt * 0.14 * drain * this.diff.hunger * this.mealK('稷'));   // 初履餓得慢兩成（v0.6.10）；稷粥那一頓慢四分之一（v0.9.18）
+      p.food = Math.max(0, p.food - dt * 0.14 * drain * this.diff.hunger * this.mealK('稷'));   // 初履餓得慢兩成（v0.6.10）、逍遙慢一半（v0.9.79）；稷粥那一頓慢四分之一（v0.9.18）
       const nearSnow = w.nearChar(p.x, p.y, '雪', SNOW_R);   // 雪域：五格內待久了越來越冷
       p.snowT = nearSnow ? (p.snowT || 0) + dt : 0; if (!nearSnow) p.warned.snow = false;
       p.heatT = Math.max(0, (p.heatT || 0) - dt);            // 烤食的熱氣慢慢散
@@ -1070,7 +1070,7 @@
         if (p.snowT > SNOW_GRACE) { dw -= this.snowDrain(); if (!p.warned.snow) { p.warned.snow = true; this.toast('寒氣逼人', '離雪域太近，暖越掉越快。離遠些、生個火；或吃口烤的，熱氣九十息內凍不傷命。'); } }
         if (td.kind === 'water') dw -= 1.0;
         if (snowStill) { dw -= SNOW_STILL_WARM; if (!p.warned.snowStill) { p.warned.snowStill = true; this.toast('站著挨凍', '雪天在屋外站了二十息不動：暖每息多掉 ' + SNOW_STILL_WARM + '、力不回反掉（每息 −' + SNOW_STILL_STA + '）。走動走動、進屋、靠著火就好。'); } }
-        if (dw < 0) { if (this.wornWarm()) dw *= 0.5; if (this.torchLit()) dw *= 0.4; dw *= this.mealK('菽'); }   // 豆羹那一頓暖掉得慢四分之一（v0.9.18）
+        if (dw < 0) { if (this.wornWarm()) dw *= 0.5; if (this.torchLit()) dw *= 0.4; dw *= this.mealK('菽') * (this.diff.warmK || 1); }   // 豆羹那一頓暖掉得慢四分之一（v0.9.18）；逍遙暖的流失減半（v0.9.79）
       }
       p.warm = U.clamp(p.warm + dw * dt, 0, 100);
       if (w.nearChar(p.x, p.y, '泉', 1)) { p.hp = Math.min(p.hpMax, p.hp + 2 * dt); p.warm = Math.min(100, p.warm + 1.5 * dt); }
@@ -1102,7 +1102,7 @@
         if (!p.warned.desertDay) { p.warned.desertDay = true; this.toast('烈日當頭', '大漠的白天，力不回反掉（每息 −' + DESERT_STA + '）。找綠洲、走陰涼的岩丘，或趁夜趕路——夜裡又冷。'); }
       }
       else if (snowStill) p.sta = Math.max(0, p.sta - SNOW_STILL_STA * dt);   // 雪天站著不動：力不回反掉（v0.9.15）
-      else p.sta = Math.min(p.staMax, p.sta + 0.5 * m * dt * (1 - WAKE_STA * this.wakeK()) * (this.teaOn() ? G.TEA_STA : 1) * (this.xiuOn ? XIU_STA : 1));   // 休：靠著木歇著，力回得快一倍（v0.9.69）   // 不寐：力回得慢（v0.9.59）；茶湯力回快一成（v0.9.66）
+      else p.sta = Math.min(p.staMax, p.sta + 0.5 * m * dt * (1 - WAKE_STA * this.wakeK()) * (this.teaOn() ? G.TEA_STA : 1) * (this.xiuOn ? XIU_STA : 1) * (this.diff.staK || 1));   // 逍遙力回快一半（v0.9.79）   // 休：靠著木歇著，力回得快一倍（v0.9.69）   // 不寐：力回得慢（v0.9.59）；茶湯力回快一成（v0.9.66）
       if (!desert) { p.warned.desertDay = false; p.warned.desertNight = false; }
       if (this.diff.god.sta && this.hasGod()) p.sta = Math.max(0, p.sta - this.diff.god.sta * dt);   // 宗師：神兵壓身，力慢慢掉
       if (p.swimming) {
@@ -1112,12 +1112,12 @@
         if (p.swimming && p.swimT <= 0) { p.hp = 0; this.die('溺'); if (!p.dead) this.trialTick(dt); return; }   // 玄武鎖著命時溺不死，但鎖照樣倒數（v0.8.15 自查）
       }
       if (tile === '沼' && !p.sailing) {           // 陷在沼裡：力不回反掉、身子發冷；力耗光就跟累倒一樣掉命
-        p.sta = Math.max(0, p.sta - BOG_STA * dt); p.warm = Math.max(0, p.warm - BOG_WARM * dt);
+        p.sta = Math.max(0, p.sta - BOG_STA * dt); p.warm = Math.max(0, p.warm - BOG_WARM * (this.diff.warmK || 1) * dt);
         if (!p.warned.bog) { p.warned.bog = true; this.toast('陷進沼澤', '一步一拖，力一直掉、身子發冷，力耗光就要掉命。退出去，或選中棧面向沼按 F 搭上棧（木四成棧二）。'); }
       } else if (p.warned.bog) p.warned.bog = false;
       const wk = this.wakeK();
       if (this.content() && !wk) p.san = Math.min(100, p.san + this.sanUp(SAN_REST * m * dt));   // 吃飽穿暖有力氣：心裡踏實，愜意慢慢回（不寐時不回，v0.9.59）
-      else if (!this.content()) p.san = Math.max(0, p.san - dt / 15 * drain);
+      else if (!this.content()) p.san = Math.max(0, p.san - dt / 15 * drain * (this.diff.sanK || 1));   // 逍遙掉一半（v0.9.79）
       if (wk) p.san = Math.max(0, p.san - WAKE_SAN * wk * dt);   // 不寐：愜意每息多掉（v0.9.59）
       this.sanAcc += dt;
       if (this.sanAcc >= 60) {                     // 每分鐘：鹿呦、雀鳴、海浪各 +1
@@ -7070,7 +7070,7 @@
         });
       }
     }
-    const DESC = { story: '數值同初履，第十八夜起才有魄；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快，燈不怕雨雹；死了在原地站起來，膽氣與東西都不掉；不睡不罰；魔王戰不限時，每打三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十二夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
+    const DESC = { story: '一日四百二十息，第十八夜起才有魄；餓、冷、愜意都掉得慢一半，力回得快一半；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快，燈不怕雨雹；死了原地站起，膽氣東西都不掉；不睡不罰；魔王戰不限時，每三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十二夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     function demoNote(k) { if (!SERVER.demo) return; const el = $('demo-note'); if (!el) return; const n = (SERVER.demo.nights | 0) || DIFF[k].ghost;   // 試玩到魄來的頭一夜過完（v0.9.73 照難度）
       el.textContent = '試玩：只有本島，玩到魄來的頭一夜過完——' + DIFF[k].name + '是第' + CAL.cn(n) + '夜（' + DIFF_ORDER.map(x => DIFF[x].name + CAL.cn(DIFF[x].ghost)).join('、') + '）。存檔可以匯出，帶到完整版接著玩。'; el.classList.remove('hidden'); }
     const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); $('diff-desc').innerHTML = '<b class="dname">' + DIFF[k].name + '</b>' + DESC[k]; demoNote(k);   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點

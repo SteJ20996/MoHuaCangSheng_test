@@ -26,6 +26,9 @@
   // 沒開面板時的對應（照按鍵上印的字：A 取／打、X 放／用、Y 吃；布局只決定 A 在哪個位置）
   const WORLD = { a: 'KeyE', x: 'KeyF', y: 'KeyV', l: 'BracketLeft', r: 'BracketRight', zl: 'KeyP', zr: 'KeyO', minus: 'KeyM', plus: 'Escape', ls: 'KeyL', rs: 'KeyY' };
   const FLICKS = { u: 'KeyC', d: 'KeyR', l: 'KeyJ', r: 'KeyK' };   // 右搖桿撥一下：上製作、下睡、左見聞錄、右農書
+  // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用——↑觀天（抬頭）、↓睡（躺下）、←縮小 →放大（畫面遠近）。
+  // 左搖桿讀不到的手柄（非標準、還沒看到軸 0／1 動、也沒教過）十字鍵照舊走路，免得整支不能走；一推得動左搖桿就換過來
+  const DPAD = { u: 'KeyT', d: 'KeyR', l: 'NumpadSubtract', r: 'NumpadAdd' }, DPAD_GAZE = { u: 'KeyT', d: 'KeyT', l: 'Minus', r: 'Equal' };
   const MENU = [   // B：指令盤（少用的都在這裡；括號裡是鍵盤的鍵）
     ['製作', 'KeyC'], ['睡', 'KeyR'], ['見聞錄', 'KeyJ'], ['農書', 'KeyK'],
     ['地圖', 'KeyM'], ['餵', 'KeyQ'], ['捉', 'Equal'], ['觀天', 'KeyT'],
@@ -120,12 +123,17 @@
   function use(gp, swap) {
     releaseAll(); S.cur = keyOfPad(gp); S.down = {}; S.wake = true; S.flick = '';
     const f = family(gp.id), L = LBL[f];
-    note((swap ? '換成這支手柄：' : '手柄連上了：') + shortId(gp.id) + '（' + (gp.mapping === 'standard' ? '標準對應' : '非標準對應') + '，' + FAMILY_NAME[f] + '）。' + L.b + ' 開指令盤；不對的話到「手柄」頁看讀數、換布局。');
+    note((swap ? '換成這支手柄：' : '手柄連上了：') + shortId(gp.id) + '（' + (gp.mapping === 'standard' ? '標準對應' : '非標準對應') + '，' + FAMILY_NAME[f] + '）。' + (stickOk(gp) ? '左搖桿走，十字鍵 ↑觀天 ↓睡 ←→遠近。' : '左搖桿還沒讀到，十字鍵先管走路；推一下左搖桿，讀得到就換過來。') + L.b + ' 開指令盤；不對的話到「手柄」頁看讀數、換布局。');
     setLast('pad');
   }
   const shortId = (id) => String(id || '').replace(/\s*\((STANDARD GAMEPAD|Vendor:[^)]*)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 48) || '手柄';
 
   // ---------- 讀成一樣的格式 ----------
+  function stickOk(gp) {   // 左搖桿讀不讀得到（v0.9.79）：標準對應一定讀得到；非標準的要教過、或看過軸 0／1 推過一半以上
+    if (!gp) return false; if (gp.mapping === 'standard') return true;
+    const m = S.cfg.pads[gp.id] || {}; if (Array.isArray(m.lx) && Array.isArray(m.ly)) return true;
+    const lv = S.live[gp.id]; return !!lv && (lv.has(0) || lv.has(1));
+  }
   function read(gp) {
     const std = gp.mapping === 'standard', f = family(gp.id), m = S.cfg.pads[gp.id] || {}, rest = S.rest[gp.id] || [], hats = S.hats[gp.id] || new Set();
     const P = Object.assign({}, POS[f], OTHER); for (const r of ['a', 'b', 'x', 'y']) if (Number.isInteger(m[r])) P[r] = m[r];
@@ -144,7 +152,7 @@
       const pairs = [[2, 5], [3, 4], [2, 3]].filter(q => q.every(i => i < gp.axes.length && !hats.has(i) && !used.has(i)));
       const pr = pairs.find(q => q.some(i => lv.has(i))) || pairs[0]; if (pr) { rx = ax(pr[0]); ry = ax(pr[1]); } }
     const lv = S.live[gp.id] || (S.live[gp.id] = new Set()); gp.axes.forEach((v, i) => { if (Number.isFinite(v) && !hats.has(i) && Math.abs(v - (rest[i] || 0)) > 0.5) lv.add(i); });
-    return { btn, dx, dy, lx, ly, rx, ry, dz: std ? DZ : DZ_RAW, std, fam: f, P };
+    return { btn, dx, dy, lx, ly, rx, ry, dz: std ? DZ : DZ_RAW, std, fam: f, P, stick: stickOk(gp) };
   }
   function dir8(x, y, dz, prev) {   // 搖桿 → 八方向（帶一點遲滯，免得在兩向之間抖）
     const mag = Math.hypot(x, y); if (mag < dz) return null;
@@ -153,11 +161,15 @@
     return sec;
   }
   const SEC_V = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];   // atan2 的扇區（y 往下為正）：0 東、1 東南、2 南……
-  function moveVec(st, useStick) {
+  function moveVec(st, useStick, noPad) {   // noPad：十字鍵不算（左搖桿讀得到時，走路只看左搖桿）
     if (useStick) { S.sec = dir8(st.lx, st.ly, st.dz, S.sec); if (S.sec !== null) return SEC_V[S.sec]; }
     else S.sec = null;
-    if (st.dx || st.dy) return [st.dx, st.dy];
+    if (!noPad && (st.dx || st.dy)) return [st.dx, st.dy];
     return null;
+  }
+  function padDir(st) { return st.dy < 0 ? 'u' : st.dy > 0 ? 'd' : st.dx < 0 ? 'l' : st.dx > 0 ? 'r' : ''; }
+  function dpadTap(st, map) {   // 十字鍵按下那一下發一次（按著不連發；換方向算新的一下）
+    const d = padDir(st); if (d && d !== S.dpad) tap(map[d]); S.dpad = d;
   }
   const WASD = (v) => !v ? [] : [v[0] < 0 ? 'KeyA' : v[0] > 0 ? 'KeyD' : '', v[1] < 0 ? 'KeyW' : v[1] > 0 ? 'KeyS' : ''].filter(Boolean);
   const ARROWS = (v) => !v ? [] : [v[0] < 0 ? 'ArrowLeft' : v[0] > 0 ? 'ArrowRight' : '', v[1] < 0 ? 'ArrowUp' : v[1] > 0 ? 'ArrowDown' : ''].filter(Boolean);
@@ -245,13 +257,14 @@
 
   function route(st, now) {
     const md = modeNow(), mk = md.k + (md.el ? ':' + md.el.id : '');
-    if (mk !== S.mode) { releaseAll(); S.mode = mk; S.rep.k = ''; S.sec = null; }
-    if (S.wake) { S.wake = false; for (const r of ROLES) S.down[r] = !!st.btn[r]; S.flick = Math.hypot(st.rx, st.ry) >= FLICK_OFF ? 'x' : ''; if (md.el) keepFocus(md.el); return; }   // 頭一下只是叫醒手柄，不當成按了什麼
+    if (mk !== S.mode) { releaseAll(); S.mode = mk; S.rep.k = ''; S.sec = null; S.dpad = padDir(st); }   // 換了狀態：還按著的十字鍵不算新的一下
+    if (S.wake) { S.wake = false; for (const r of ROLES) S.down[r] = !!st.btn[r]; S.flick = Math.hypot(st.rx, st.ry) >= FLICK_OFF ? 'x' : ''; S.dpad = padDir(st); S.stick = st.stick; if (md.el) keepFocus(md.el); return; }   // 頭一下只是叫醒手柄，不當成按了什麼
+    if (st.stick !== S.stick) { S.stick = st.stick; S.dpad = padDir(st); if (st.stick && !st.std) note('讀到左搖桿了：走路改用左搖桿，十字鍵換成 ↑觀天、↓睡、←→畫面遠近。'); refreshHints(); }
     const e = edges(st);
     if (md.k === 'panel') { panel(md.el, st, e, now); return; }
     if (md.k === 'idle') { hold([]); return; }
     if (md.k === 'gaze') {
-      hold(WASD(moveVec(st, true)));
+      hold(WASD(moveVec(st, true, st.stick))); if (st.stick) dpadTap(st, DPAD_GAZE); else S.dpad = '';   // 左搖桿轉頭；十字鍵 ↑↓ 低頭、←→ 遠近
       if (e.a === 1) tap('Space'); if (e.b === 1 || e.plus === 1) tap('Escape'); if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal');
       return;
     }
@@ -264,12 +277,13 @@
       if (e.b === 1 || e.plus === 1) tap('Escape');
       return;
     }
-    if (md.k === 'sail') {   // 船上：左搖桿／十字鍵開船，右搖桿在船上走（走上岸就下船）
-      const rv = dir8(st.rx, st.ry, st.dz, null); hold(SAIL(moveVec(st, true)).concat(WASD(rv === null ? null : SEC_V[rv])));
+    if (md.k === 'sail') {   // 船上：左搖桿開船（讀不到左搖桿時十字鍵開），右搖桿在船上走（走上岸就下船）
+      const rv = dir8(st.rx, st.ry, st.dz, null); hold(SAIL(moveVec(st, true, st.stick)).concat(WASD(rv === null ? null : SEC_V[rv])));
     } else {
-      hold(WASD(moveVec(st, true)));
+      hold(WASD(moveVec(st, true, st.stick)));
       const f = flickOf(st); if (f) tap(FLICKS[f]);
     }
+    if (st.stick) dpadTap(st, DPAD); else S.dpad = '';   // v0.9.79：十字鍵 ↑觀天 ↓睡 ←→遠近
     press(e, 'a', 'KeyE');
     for (const r of ['x', 'y', 'l', 'r', 'zl', 'zr', 'minus', 'plus', 'ls', 'rs']) if (e[r] === 1) tap(WORLD[r]);
     if (e.b === 1) openMenu();
@@ -329,6 +343,7 @@
       '按著的鍵號：' + (bt.length ? bt.join(',') : '無') + ' → ' + (down.length ? down.join(' ') : '無'),
       '軸：' + (axs || '無'),
       '判定：走 ' + dirName + ' · 右搖桿 ' + st.rx.toFixed(2) + ',' + st.ry.toFixed(2) + (st.dx || st.dy ? ' · 十字鍵／帽子 ' + st.dx + ',' + st.dy : ''),
+      '左搖桿：' + (stickOk(gp) ? '讀得到 → 走路歸左搖桿，十字鍵 ↑觀天 ↓睡 ←→遠近' : '還沒讀到 → 十字鍵先管走路。推一推左搖桿，看上面「軸」哪一根標★；都沒★就是瀏覽器讀不到，按「教一遍」或從 Steam 開（Steam 輸入）'),
       '走路照：' + (Array.isArray(m.lx) ? '教過的軸 ' + m.lx[0] + '／' + m.ly[0] : '軸 0／1') + (hats.size ? '，帽子軸 ' + Array.from(hats).join('、') + ' 當十字鍵' : '') + (Number.isInteger(m.a) ? ' · 教過的 A=' + m.a + ' B=' + m.b + ' X=' + m.x + ' Y=' + m.y : ''),
       '其他手柄：' + (others.length ? others.join('；') + '（只讀上面這一支；要換，按另一支的鍵）' : '沒有'),
     ].join('\n');
@@ -388,23 +403,26 @@
   function lbl(r) { return LBL[S.fam || 'xbox'][r]; }
   const K = (t) => '<kbd class="pad">' + t + '</kbd>';
   function padKeys() {
-    return K('左搖桿') + ' 走 · ' + K(lbl('a')) + ' 取／打 · ' + K(lbl('x')) + ' 放／用 · ' + K(lbl('y')) + ' 吃 · ' + K(lbl('l')) + K(lbl('r')) + ' 換囊格 · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具 · ' + K('右搖桿') + ' ↑製作 ↓睡 ←見聞 →農書 · ' + K(lbl('ls')) + ' 神兵 · ' + K(lbl('rs')) + ' 彈弓 · ' + K(lbl('minus')) + ' 地圖 · ' + K(lbl('plus')) + ' 暫停 · ' + K(lbl('b')) + ' 指令（餵、捉、觀天、寫生、船艙……）· 船上 ' + K('左搖桿') + ' 開船、' + K('右搖桿') + ' 船上走';
+    const ok = stickOk(curPad());
+    return (ok ? K('左搖桿') + ' 走 · ' + K('十字鍵') + ' ↑觀天 ↓睡 ←→遠近 · ' : K('十字鍵') + ' 走（左搖桿還沒讀到） · ') + K(lbl('a')) + ' 取／打 · ' + K(lbl('x')) + ' 放／用 · ' + K(lbl('y')) + ' 吃 · ' + K(lbl('l')) + K(lbl('r')) + ' 換囊格 · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具 · ' + K('右搖桿') + ' ↑製作 ↓睡 ←見聞 →農書 · ' + K(lbl('ls')) + ' 神兵 · ' + K(lbl('rs')) + ' 彈弓 · ' + K(lbl('minus')) + ' 地圖 · ' + K(lbl('plus')) + ' 暫停 · ' + K(lbl('b')) + ' 指令（餵、捉、寫生、船艙……）· 船上 ' + K(ok ? '左搖桿' : '十字鍵') + ' 開船、' + K('右搖桿') + ' 船上走';
   }
   function refreshHints() {
     const gp = curPad(); S.fam = gp ? family(gp.id) : (S.fam || 'xbox');
     const k = $('keys'), sk = document.querySelector('#start .footrow .keys');
     if (k && S.keysHtml !== null) k.innerHTML = S.last === 'pad' ? padKeys() : S.keysHtml;
-    if (sk && S.startKeys !== null) sk.innerHTML = S.last === 'pad' ? '手柄：十字鍵選、' + lbl('a') + ' 按下、' + lbl('b') + ' 返回' : S.startKeys;
+    if (sk && S.startKeys !== null) sk.innerHTML = S.last === 'pad' ? '手柄：左搖桿或十字鍵選、' + lbl('a') + ' 按下、' + lbl('b') + ' 返回' : S.startKeys;
     const g = game(); if (g) g.lastMsg = null;
   }
   const GLY = { E: 'a', Space: 'a', F: 'x', V: 'y', '[': 'l', ']': 'r', P: 'zl', O: 'zr', M: 'minus', Esc: 'plus', L: 'ls', Y: 'rs' };
   const FLICK_GLY = { C: '右搖桿↑', R: '右搖桿↓', J: '右搖桿←', K: '右搖桿→' };
   const MENU_GLY = { B: '船艙', Q: '餵', '=': '捉', T: '觀天', X: '寫生', H: '生存之道', N: '靜音', '7': '神兵', '8': '神兵', '9': '神兵' };
   function glyph(k, sail) {
+    const ok = stickOk(curPad());
     if (GLY[k]) return lbl(GLY[k]);
+    if (ok && (k === 'T' || k === 'R')) return k === 'T' ? '十字鍵↑' : '十字鍵↓';   // v0.9.79
     if (FLICK_GLY[k]) return FLICK_GLY[k];
-    if (k === 'WASD') return sail ? '右搖桿' : '左搖桿';
-    if (k === '1' || k === '2' || k === '3' || k === '4') return '左搖桿' + { 1: '←', 2: '↑', 3: '↓', 4: '→' }[k];
+    if (k === 'WASD') return sail ? '右搖桿' : ok ? '左搖桿' : '十字鍵';
+    if (k === '1' || k === '2' || k === '3' || k === '4') return (ok ? '左搖桿' : '十字鍵') + { 1: '←', 2: '↑', 3: '↓', 4: '→' }[k];
     if (MENU_GLY[k]) return lbl('b') + '·' + MENU_GLY[k];
     if (k === 'Enter') return lbl('a');
     return '';

@@ -1181,8 +1181,13 @@ const result = await page.evaluate(async () => {
     bt(0, 0, false); await sleep(90);
     { const x0 = p.x; X.axes[0] = 1; await sleep(650); const held = g.keys.has('KeyD'); X.axes[0] = 0; await sleep(120);
       ok('v0.9.74: left stick right holds D and walks east; letting go releases it', held && p.x > x0 && !g.keys.has('KeyD'), { dx: p.x - x0, held }); }
-    { ground(); const y0 = p.y; bt(0, 13, true); await sleep(500); bt(0, 13, false); await sleep(120);
-      ok('v0.9.74: the d-pad (buttons 12–15) walks too', p.y > y0, p.y - y0); }
+    { // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用（↑觀天 ↓睡 ←縮小 →放大）；按 160 毫秒，慢的機器也讀得到
+      const tapL = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(140); };
+      ground(); const at0 = { x: p.x, y: p.y }, tile0 = g.renderer.tile, sl = g.sleep; let slept = 0; g.sleep = function () { slept++; };
+      bt(0, 13, true); await sleep(500); bt(0, 13, false); await sleep(140); g.sleep = sl;
+      await tapL(15); const zin = g.renderer.tile; await tapL(14); const zout = g.renderer.tile; g.renderer.tile = tile0;
+      const kt = document.getElementById('keys').textContent;
+      ok('v0.9.79: on a pad whose left stick is read, the d-pad no longer walks: ↓ is 睡 (once per press, not repeated while held), → zooms in, ← zooms out; the hint bar says so', p.x === at0.x && p.y === at0.y && slept === 1 && zin === Math.min(56, tile0 + 4) && zout === tile0 && /十字鍵.*觀天.*睡/.test(kt), { at0, now: { x: p.x, y: p.y }, slept, tile0, zin, zout, kt: kt.slice(0, 80) }); }
     { ground(); face(0, 1); w.set(T().x, T().y, '木'); g.lastMsg = null; await sleep(120); const m = document.getElementById('msg').innerHTML;
       ok('v0.9.74: the prompt line shows the pad\'s A instead of <kbd>E</kbd>', /<kbd class="pad">A<\/kbd>/.test(m) && m.indexOf('<kbd>E</kbd>') < 0, m.slice(0, 120));
       bt(0, 0, true); await sleep(90); const holdE = g.keys.has('KeyE'); bt(0, 0, false); await sleep(90);
@@ -1217,8 +1222,12 @@ const result = await page.evaluate(async () => {
     { ground(); face(0, 1); w.set(T().x, T().y, '燈'); p.tool = -1; g.action = null; await sleep(60); await tapB(0, 0);
       ok('v0.9.74: A on a lamp asks 拆下？; focus sits on 拆下', vis('takeask') && mode() === 'panel:takeask' && !!PAD.focus && /拆/.test(PAD.focus.textContent), PAD.focus && PAD.focus.textContent);
       await tapB(0, 1); ok('v0.9.74: B answers no (the lamp stays)', hidden('takeask') && w.get(T().x, T().y) === '燈'); w.set(T().x, T().y, '草'); }
-    { g.toggleGaze(); await until(() => g.gaze && g.gaze.s >= 1, 3000); const az0 = g.gaze && g.gaze.az; X.axes[0] = 1; await sleep(400); X.axes[0] = 0; await sleep(80);
+    { bt(0, 12, true); await sleep(160); bt(0, 12, false); await until(() => g.gaze && g.gaze.s >= 1, 3000);
+      ok('v0.9.79: d-pad ↑ looks up at the sky (T)', !!g.gaze && mode() === 'gaze');
+      const az0 = g.gaze && g.gaze.az; X.axes[0] = 1; await sleep(400); X.axes[0] = 0; await sleep(80);
       ok('v0.9.74: looking up at the sky, the left stick turns the head', mode() === 'gaze' && g.gaze && g.gaze.az !== az0, mode());
+      bt(0, 13, true); await sleep(160); bt(0, 13, false); await until(() => !g.gaze, 3000); ok('v0.9.79: d-pad ↓ looks down again', !g.gaze);
+      g.toggleGaze(); await until(() => g.gaze && g.gaze.s >= 1, 3000);
       await tapB(0, 1); await until(() => !g.gaze, 3000); ok('v0.9.74: B looks down again', !g.gaze); }
     { ground(); const keep = p.bag.slice(); g.addItem('琴', 1); hold('琴'); g.useItem(); await sleep(60); const n0 = g.qin ? g.qin.notes.length : -1;
       bt(0, 12, true); await sleep(80); bt(0, 12, false); await sleep(80); await tapB(0, 3);
@@ -1241,7 +1250,13 @@ const result = await page.evaluate(async () => {
       ground(); const y0 = p.y; N.axes[9] = 3.2857; await sleep(60); N.axes[9] = 0.1429; await sleep(500); N.axes[9] = 3.2857; await sleep(120);
       ok('v0.9.74: a hat that idles at 3.2857 works the same (0.14 = south)', p.y > y0, p.y - y0); N.axes[9] = 1.2857;
       ground(); face(0, 1); w.set(T().x, T().y, '木'); bt(0, 1, true); await sleep(90); const e1 = g.keys.has('KeyE'); bt(0, 1, false); await sleep(90); g.action = null; w.set(T().x, T().y, '草');
-      ok('v0.9.74: on the Nintendo layout button 1 (A, on the right) is E', e1); }
+      ok('v0.9.74: on the Nintendo layout button 1 (A, on the right) is E', e1);
+      // v0.9.79：這支的左搖桿（軸 0／1）還沒動過——十字鍵（帽子）照舊走路，提示列與讀數都說；一推軸 0，走路歸左搖桿，帽子改成另作他用
+      const kt0 = document.getElementById('keys').textContent, rd0 = PAD.readout();
+      ok('v0.9.79: until this pad\'s left stick is seen, the d-pad (hat) keeps walking and the hint bar and readout say why', /十字鍵 走/.test(kt0) && /左搖桿：還沒讀到/.test(rd0), { kt0: kt0.slice(0, 40), rd0: (rd0.match(/左搖桿：[^\n]*/) || [''])[0].slice(0, 40) });
+      ground(); const sx = p.x; N.axes[0] = 1; await sleep(600); N.axes[0] = 0; await sleep(150);
+      const tile0 = g.renderer.tile, hx = p.x; N.axes[9] = -0.4286; await sleep(400); N.axes[9] = 1.2857; await sleep(150); const zin = g.renderer.tile; g.renderer.tile = tile0;
+      ok('v0.9.79: once axis 0 moves the left stick walks, and from then on the hat is the d-pad\'s other uses (east zooms in instead of stepping)', p.x > sx && p.x === hx && zin === Math.min(56, tile0 + 4) && /左搖桿：讀得到/.test(PAD.readout()) && /左搖桿 走/.test(document.getElementById('keys').textContent), { walked: p.x - sx, hx, now: p.x, tile0, zin }); }
     { const V = mk(1, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', 17, 4), cur0 = PAD.cur;
       // 按住 160 毫秒、等到真的暫停／恢復再驗（v0.9.78：80 毫秒在每秒二十幾格時會漏讀，後面跟著連帶失敗）；兩支各算一下的話會暫停又恢復，等不到暫停
       bt(0, 9, true); bt(1, 9, true); await sleep(160); bt(0, 9, false); bt(1, 9, false); await until(() => g.userPaused, 1500); await sleep(120);
@@ -3728,6 +3743,19 @@ const result = await page.evaluate(async () => {
     p.stillT = 12.5; p.stillX = p.x; p.stillY = p.y; p.snowT = 7.25; p.knock = 3; const so = g.saveObj(g.slot); const sp = so && so.player || {}; p.knock = 0; p.stillT = 0; p.snowT = 0;
     ok('v0.9.73: standing still in snow, the cold near snow and being knocked out are written into the save (a reload used to reset them)', sp.stillT === 12.5 && sp.snowT === 7.25 && sp.knock === 3 && sp.stillX === p.x, { stillT: sp.stillT, snowT: sp.snowT, knock: sp.knock });
     g.diff = keep.diff; w.time = keep.t; p.noGhostUntil = keep.ng; p.hp = keep.hp; p.san = keep.san; p.food = keep.food; p.sta = keep.sta; p.bag = keep.bag; p.sel = keep.sel; g.barSig = ''; E.list = keep.list; p.hurtT = keep.hurtT; p.reviveT = keep.revive; p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; g.paused = false; }
+  // ============ v0.9.79：逍遙的飽暖力愜（使用者定，照建議）：餓、冷、愜意都掉得慢一半，力回得快一半，七成就算吃飽穿暖 ============
+  { const D = window.XIEYI.DIFF, keep = { diff: g.diff, food: p.food, warm: p.warm, sta: p.sta, san: p.san, hp: p.hp, vd: g.viewDark, awake: p.awake, warned: Object.assign({}, p.warned) };
+    ok('v0.9.79: only 逍遙 has the softer stats (hunger 0.5, warmth loss ×0.5, stamina ×1.5, sanity loss ×0.5, content at 70)', D.story.hunger === 0.5 && D.story.warmK === 0.5 && D.story.staK === 1.5 && D.story.sanK === 0.5 && D.story.content === 70 && ['easy', 'normal', 'hard'].every(k => !D[k].warmK && !D[k].staK && !D[k].sanK && !D[k].content));
+    calm(); g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 14); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) w.set(p.x + i, p.y + j, '草');
+    const run = (k, f) => { g.diff = D[k]; p.food = 60; p.warm = 60; p.sta = 40; p.san = 60; p.hp = p.hpMax; p.awake = 0; g.sanAcc = 0; if (f) f(); const b = { food: p.food, warm: p.warm, sta: p.sta, san: p.san }; g.updateStats(1); return { food: b.food - p.food, warm: b.warm - p.warm, sta: p.sta - b.sta, san: b.san - p.san }; };   // 不寐與每分鐘的鹿呦雀鳴不算進來
+    g.viewDark = () => 1;   // 夜裡（暖往下掉）
+    const S = run('story'), E = run('easy');
+    g.viewDark = keep.vd;
+    const r = (a, b) => b ? a / b : NaN;
+    ok('v0.9.79: one breath at night on 逍遙 vs 初履: food drops 0.5/0.8 as fast, warmth half as fast, stamina comes back 1.5×, sanity (not content) drops half as fast', Math.abs(r(S.food, E.food) - 0.625) < 1e-3 && Math.abs(r(S.warm, E.warm) - 0.5) < 1e-3 && Math.abs(r(S.sta, E.sta) - 1.5) < 1e-3 && Math.abs(r(S.san, E.san) - 0.5) < 1e-3 && E.warm > 0 && E.san > 0, { S, E });
+    p.food = 75; p.warm = 75; p.sta = p.staMax * 0.75; g.diff = D.story; const cS = g.content(); g.diff = D.easy; const cE = g.content();
+    ok('v0.9.79: 飽暖力 at seven and a half tenths is content on 逍遙 (sanity comes back) but not on 初履 (needs nine)', cS && !cE, { cS, cE });
+    g.diff = keep.diff; p.food = keep.food; p.warm = keep.warm; p.sta = keep.sta; p.san = keep.san; p.hp = keep.hp; p.awake = keep.awake; p.warned = Object.assign(p.warned, keep.warned); }
   // ============ v0.9.72：逍遙的小魔王——下手九成、行動八成（使用者定） ============
   { const D = window.XIEYI.DIFF, E = g.ents, keep = { diff: g.diff, spd: E.miniSpd, hp: p.hp, san: p.san, fires: g.fires, warned: p.warned.falseFire, list: E.list.slice(), revive: p.reviveT };
     ok('v0.9.72: only 逍遙 cuts the 小魔王 down (damage 0.9, speed 0.8); a new game wires the speed into the creatures', D.story.miniDmg === 0.9 && D.story.miniSpd === 0.8 && ['easy', 'normal', 'hard'].every(k => !D[k].miniDmg && !D[k].miniSpd) && E.miniSpd === (g.diff.miniSpd || 1));
@@ -3749,7 +3777,7 @@ const result = await page.evaluate(async () => {
     const keepAt = { x: p.x, y: p.y, fx: p.fx, fy: p.fy }, keepTime = w.time, keepPurses = new Set(w.purses.keys()), keepDeaths = p.deaths;   // 收拾時放回原處：後面的測試照人站的地方鋪地
     const home = () => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; E.px = p.x; E.py = p.y; p.moveT = 0; };
     g.diff = D.normal;
-    ok('v0.9.65: 逍遙 has the numbers of 初履 (day, hunger, ghost night, damage both ways, rooms) and keeps everything on death; death keeps 初履 7/8, 人間 5/7, 宗師 4/6 tenths', D.story.day === D.easy.day && D.story.hunger === D.easy.hunger && D.story.ghost === 18 && D.easy.ghost === 15 && D.story.taken === D.easy.taken && D.story.dmg === D.easy.dmg && D.story.room === D.easy.room && D.story.ghostRoom === D.easy.ghostRoom && D.story.keep === 1 && D.story.bigKeep === 1 && D.easy.keep === 0.7 && D.easy.bigKeep === 0.8 && D.normal.keep === 0.5 && D.normal.bigKeep === 0.7 && D.hard.keep === 0.4 && D.hard.bigKeep === 0.6 && g.tier() === 'normal');
+    ok('v0.9.65: 逍遙 has the numbers of 初履 (day, ghost night, damage both ways, rooms; hunger is half of 人間 since v0.9.79) and keeps everything on death; death keeps 初履 7/8, 人間 5/7, 宗師 4/6 tenths', D.story.day === D.easy.day && D.story.hunger === 0.5 && D.easy.hunger === 0.8 && D.story.ghost === 18 && D.easy.ghost === 15 && D.story.taken === D.easy.taken && D.story.dmg === D.easy.dmg && D.story.room === D.easy.room && D.story.ghostRoom === D.easy.ghostRoom && D.story.keep === 1 && D.story.bigKeep === 1 && D.easy.keep === 0.7 && D.easy.bigKeep === 0.8 && D.normal.keep === 0.5 && D.normal.bigKeep === 0.7 && D.hard.keep === 0.4 && D.hard.bigKeep === 0.6 && g.tier() === 'normal');
     // 一、各難度死了剩幾成（說法也照著寫）
     const dieAs = (k, big) => { g.diff = D[k]; home(); p.cour = 100; p.bag = [{ n: '木', c: 1 }]; p.tools = []; p.tool = -1; p.lastHit = big ? { kind: '力', by: '白虎', big: true, t: w.time } : null; p.hp = 0; g.die('傷'); const t = document.getElementById('dead-text').textContent, kp = p.deathKeep; g.respawn(); return { t, kp, c: p.cour }; };
     const e0 = dieAs('easy'), e1 = dieAs('easy', true), h0 = dieAs('hard'), h1 = dieAs('hard', true);
