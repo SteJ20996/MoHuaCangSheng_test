@@ -66,6 +66,8 @@ ipcMain.on('disk:inboxDone', (e, name, tag) => {
   try { const p = path.join(INBOX_DIR(), name); fs.renameSync(p, p + '.' + tag); e.returnValue = true; } catch (err) { e.returnValue = false; }
 });
 ipcMain.on('disk:inboxDir', (e) => { try { fs.mkdirSync(INBOX_DIR(), { recursive: true }); } catch (err) { /* ignore */ } e.returnValue = INBOX_DIR(); });
+// v0.9.78：「存檔」浮窗的「打開 import 資料夾」——交給系統的檔案總管開；成了回空字串，不成回原因
+ipcMain.handle('disk:inboxOpen', async () => { try { fs.mkdirSync(INBOX_DIR(), { recursive: true }); return await shell.openPath(INBOX_DIR()); } catch (err) { return String((err && err.message) || err); } });
 
 // v0.9.54 成就報給 Steam（使用者定）：用 steamworks.js（npm 套件，帶 Steam 可轉發的 steam_api 函式庫，不是 Steamworks SDK 本身）。
 // 現在還沒拿到 App ID、套件也還沒裝（docs/STEAM-RELEASE.md 5.3 寫怎麼接）：require 不到、找不到 App ID、或 Steam 沒開著，

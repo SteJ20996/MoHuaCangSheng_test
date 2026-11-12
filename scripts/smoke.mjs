@@ -1243,8 +1243,9 @@ const result = await page.evaluate(async () => {
       ground(); face(0, 1); w.set(T().x, T().y, '木'); bt(0, 1, true); await sleep(90); const e1 = g.keys.has('KeyE'); bt(0, 1, false); await sleep(90); g.action = null; w.set(T().x, T().y, '草');
       ok('v0.9.74: on the Nintendo layout button 1 (A, on the right) is E', e1); }
     { const V = mk(1, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', 17, 4), cur0 = PAD.cur;
-      bt(0, 9, true); bt(1, 9, true); await sleep(80); bt(0, 9, false); bt(1, 9, false); await sleep(120);
-      const once = g.userPaused; bt(0, 9, true); bt(1, 9, true); await sleep(80); bt(0, 9, false); bt(1, 9, false); await sleep(120);
+      // 按住 160 毫秒、等到真的暫停／恢復再驗（v0.9.78：80 毫秒在每秒二十幾格時會漏讀，後面跟著連帶失敗）；兩支各算一下的話會暫停又恢復，等不到暫停
+      bt(0, 9, true); bt(1, 9, true); await sleep(160); bt(0, 9, false); bt(1, 9, false); await until(() => g.userPaused, 1500); await sleep(120);
+      const once = g.userPaused; bt(0, 9, true); bt(1, 9, true); await sleep(160); bt(0, 9, false); bt(1, 9, false); await until(() => !g.userPaused, 1500); await sleep(120);
       ok('v0.9.74: two pads that press together (Steam\'s virtual one and the real one) count once: ＋ pauses once, again resumes; it keeps reading the first', once && !g.userPaused && PAD.cur === cur0, { once, paused: g.userPaused, cur: PAD.cur });
       await tapB(1, 1); ok('v0.9.74: pressing only the other pad switches to it', PAD.cur === '1|' + V.id, PAD.cur); if (vis('padmenu')) PAD.closeMenu();
       pads[1] = null; await sleep(120); await tapB(0, 1); if (vis('padmenu')) PAD.closeMenu(); await sleep(60); }
@@ -5631,6 +5632,7 @@ try {
       window.XIEYI_DISK = { readAll: () => sessionStorage.getItem('__fail') ? null : load(), write: (k, v) => { const f = load(); f[k] = v; save(f); return true; },
         remove: (k) => { const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves',
         inbox: () => JSON.parse(sessionStorage.getItem('__inbox') || '[]'), inboxDir: () => '/fake/import',   // v0.9.77 import 資料夾
+        inboxOpen: () => { sessionStorage.setItem('__opened', String((+sessionStorage.getItem('__opened') || 0) + 1)); return Promise.resolve(sessionStorage.getItem('__openFail') || ''); },   // v0.9.78
         inboxDone: (n, t) => { sessionStorage.setItem('__inbox', JSON.stringify(JSON.parse(sessionStorage.getItem('__inbox') || '[]').filter(f => f.name !== n))); sessionStorage.setItem('__done.' + n, t); return true; } };
     });
     const dp = await ctx.newPage(); dp.on('pageerror', (e) => errors.push('disk page: ' + e.message));
@@ -5662,6 +5664,14 @@ try {
       const ui = await dp.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, shown: !document.getElementById('inbox-hint').classList.contains('hidden') }));
       const webBtn = await page.evaluate(() => !document.getElementById('btn-import').classList.contains('hidden') && document.getElementById('inbox-hint').classList.contains('hidden'));
       ok2('v0.9.77: the Steam build (it has a save folder) has no 匯入存檔 button — the 存檔 panel says where the import folder is instead; the web build keeps the button', ui.btn && ui.shown && /\/fake\/import/.test(ui.hint) && /\.json/.test(ui.hint) && webBtn, { ui, webBtn });
+      { // v0.9.78：「存檔」浮窗多一顆「打開 import 資料夾」（殼用 shell.openPath 開），開不了說原因；網頁版沒有這顆
+        const op = await dp.evaluate(async () => { const b = document.getElementById('inbox-open'), hint = () => document.getElementById('saves-hint').textContent, wait = () => new Promise(r => setTimeout(r, 30));
+          const shown = !!b && !b.classList.contains('hidden'); b.click(); await wait(); const ok = hint(), n1 = sessionStorage.getItem('__opened');
+          sessionStorage.setItem('__openFail', 'no file manager'); b.click(); await wait(); const bad = hint(); sessionStorage.removeItem('__openFail');
+          return { shown, n1, ok, n2: sessionStorage.getItem('__opened'), bad, inHint: document.getElementById('inbox-hint').contains(b), text: document.getElementById('inbox-text').textContent }; });
+        const webOpen = await page.evaluate(() => { const b = document.getElementById('inbox-open'); return !!b && b.classList.contains('hidden'); });
+        ok2('v0.9.78: the Steam build\'s 存檔 panel has an 打開 import 資料夾 button that asks the shell to open the folder and says so; if the shell cannot, it says why and points to the path written above; the web build has no such button', op.shown && op.inHint && op.n1 === '1' && /開了 import 資料夾/.test(op.ok) && op.n2 === '2' && /打不開 import 資料夾.*no file manager/.test(op.bad) && /\/fake\/import/.test(op.text) && /雲端沒帶過來/.test(op.text) && webOpen, { op, webOpen });
+      }
       await dp.evaluate((files) => sessionStorage.setItem('__inbox', JSON.stringify(files)), [
         { name: '墨畫蒼生-第一格-島7.json', text: JSON.stringify({ kind: 'xieyi-save', game: '墨畫蒼生', slot: 1, save: good }) },
         { name: 'notes.json', text: 'not a save' },

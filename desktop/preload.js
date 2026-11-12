@@ -10,7 +10,8 @@ contextBridge.exposeInMainWorld('XIEYI_DISK', {
   // v0.9.77：import 資料夾（Steam 版沒有匯入鈕，網頁版匯出的檔放這裡）
   inbox: () => ipcRenderer.sendSync('disk:inbox'),
   inboxDone: (name, tag) => ipcRenderer.sendSync('disk:inboxDone', String(name), String(tag)),
-  inboxDir: () => ipcRenderer.sendSync('disk:inboxDir')
+  inboxDir: () => ipcRenderer.sendSync('disk:inboxDir'),
+  inboxOpen: () => ipcRenderer.invoke('disk:inboxOpen')   // v0.9.78：用檔案總管打開 import 資料夾，回 Promise（空字串＝開了）
 });
 
 // v0.9.54 成就報給 Steam：src/ach.js 解鎖時叫 unlock、開遊戲時叫 sync；真正跟 Steam 說話的是 main.js（沒裝 steamworks.js、沒有 App ID、Steam 沒開都是什麼也不做）

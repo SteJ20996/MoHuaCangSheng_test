@@ -721,6 +721,7 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #savepanel .savefoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 4px 0 0; }
 #savepanel .saves-hint { flex: 1 1 12em; min-width: 0; line-height: 1.45; }
 #savepanel .inbox-hint { margin: 6px 0 0; line-height: 1.45; overflow-wrap: anywhere; }   /* v0.9.77 Steam 版：import 資料夾在哪 */
+#savepanel .inbox-open { margin: 4px 0 0 4px; padding: 2px 10px; font-size: 13px; vertical-align: baseline; }   /* v0.9.78 打開 import 資料夾 */
 @media (max-height: 640px) {
   #start .saverow { margin-top: 8px; }
   #start .panel button.stack { min-width: 100px; padding: 3px 14px; }
