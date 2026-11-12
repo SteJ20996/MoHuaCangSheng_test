@@ -218,7 +218,13 @@
 - **Quota**：存檔一格多半幾十 KB 到幾百 KB，九個存檔加幾個小設定檔；容量給 50 MB、檔數給 50 很寬裕。
 - 新建的 Root Path 預設是否跨平台，官方摘要彼此矛盾，設的時候看清楚。
 - 兩台電腦各自改了同一格：Steam 用戶端開遊戲時會問玩家要留哪一邊；遊戲本身只保證開機時以檔案為準（`docs/DAILY.md`〈二十九〉缺口）。
-- **試玩建議不開 Steam Cloud**（v0.9.77，待你在後台定）：試玩是另一個 App ID，本機跟完整版用同一個資料夾 `xieyi-shanhai`，完整版在同一台電腦上直接看得到試玩的存檔；試玩也開 Auto-Cloud 指同一個子資料夾的話，兩個 App 的雲端各存一份，完整版刪掉的格，開試玩時可能又被帶回來（沒驗證）。換電腦的玩家用「匯出」加完整版的 import 資料夾（`%APPDATA%\xieyi-shanhai\import`，不跟雲端）。
+- **試玩開 Steam Cloud，共用完整版的雲端**（v0.9.78 使用者定；v0.9.77 原本建議不開）：試玩的 **Steam Cloud Settings** 照上面同一條 Root Path（`WinAppDataRoaming`、`xieyi-shanhai/saves`、`*.sav`、不遞迴，Quota 一樣），**Shared cloud APP ID** 填**完整版**的 App ID；完整版那一欄留 0。
+  - 為什麼：試玩是另一個 App ID。不共用時兩個 App 的雲端各存一份，卻都寫本機同一個資料夾 `xieyi-shanhai`，可能互相蓋掉、把完整版刪掉的格帶回來——v0.9.77 建議不開就是怕這個。共用以後試玩寫進的就是完整版那一份雲端，只有一份。
+  - 結果：同一台電腦本來就共用 `xieyi-shanhai`，完整版打開就看得到試玩的格；換電腦（含 Steam Deck 跟電腦之間）買了完整版，雲端把試玩的存檔帶過來。
+  - **完整版還沒發售時不同步**：照 Valve 的說明，共用的那個 App 還沒發售，共用的雲端不同步。試玩比完整版先上（新品節）那段時間等於沒開；完整版發售後，玩家要在玩試玩的那台電腦上再開一次試玩或完整版，存檔才傳上去。
+  - **要驗一次**：社群有人回報試玩存檔沒帶到完整版。完整版發售後，用兩台電腦走一遍「試玩存一格 → 另一台開完整版 → 那一格在」。
+  - **後路**：雲端沒帶過去的，在原來那台「匯出」、放進完整版的 import 資料夾（`%APPDATA%\xieyi-shanhai\import`，不跟雲端；「存檔」裡有「打開 import 資料夾」鈕，v0.9.78），重開遊戲讀進第一個空格。
+  - 「Shared cloud APP ID」這個欄位名與上面的限制是照搜尋到的摘要寫的（Valve 的文件頁這個環境連不上），設的時候以後台與 [Steam Cloud](https://partner.steamgames.com/doc/features/cloud) 原文為準。
 
 ### 5.3 成就（v0.9.54：遊戲這頭做好了，Steam 那頭等 App ID）
 遊戲這頭：五十二條成就在 `src/ach.js`，紀錄跟著人（localStorage 的 `xieyi.ach`，桌面版寫成 `saves/xieyi.ach.sav`，跟著 Steam Cloud）。桌面版的殼（`desktop/main.js`）收到頁面的 `XIEYI_STEAM.unlock(id)` 就叫 steamworks.js 的 `achievement.activate(id)`；開遊戲時 `sync` 把本機記著的全報一次（離線、網頁版、試玩裡拿到的在這時補上）。沒裝 steamworks.js、沒有 App ID、Steam 沒開著，殼都只是不做事（`XIEYI_STEAM.state()` 回 `no-module`／`no-appid`／`no-steam`／`on`）。
@@ -261,6 +267,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
    - **不另開**（在 Basic Info 關掉）：只給圖，Demo 只出現在本體頁上的按鈕。**就算不另開，Demo 的商店資料還是要送審。**
 5. **Demo 先發售**，再到本體的 **Special Settings** → **Associated Demos** 填 Demo 的 App ID，**重新 Publish 本體的商店頁**，本體頁上才會出現 **Download Demo** 鈕。
 6. Demo 不收 Steam Direct Fee（從本體底下建立）。
+7. **雲端**：照 5.2 設試玩的 Steam Cloud——同一條 Root Path，**Shared cloud APP ID** 填本體的 App ID（v0.9.78）。
 
 來源：[Demos](https://partner.steamgames.com/doc/store/application/demos)、[Applications](https://partner.steamgames.com/doc/store/application)
 
@@ -324,6 +331,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - [ ] B4（我）**裝 steamworks.js**：`desktop/package.json` 加套件；`desktop/main.js` 的橋接照它的 README 對函式名；桌面冒煙測試原本照 `no-module` 驗，要改成照 `no-steam`（Steam 沒開時）驗。
 - [ ] B5（你）後台照 `docs/ACHIEVEMENTS.md` 建五十二條成就、上傳 `assets/achievements/` 的圖、Publish（5.3）。**照最新的表建**：待旦（v0.9.73 改成「熬過魄來的頭一夜」）、容膝／安居／乘桴／八荒（v0.9.63）、擎天／服了（v0.9.67）的說明改過；`FU` 不勾 Hidden，`LOCUST`、`BOLT` 勾。
 - [ ] B6（你）Steam Cloud：Auto-Cloud，Windows `WinAppDataRoaming`、子資料夾 `xieyi-shanhai/saves`、`*.sav`（5.2；根目錄的名字是照記憶寫的，設的時候對畫面）。
+- [ ] B6a（你）試玩的 Steam Cloud：同一條 Root Path，**Shared cloud APP ID** 填完整版的 App ID、完整版那一欄留 0（5.2，v0.9.78）。完整版發售後用兩台電腦驗一次試玩存檔帶得過去。
 - [ ] B7（你）從正式庫 Actions 下載 `InkWild-full-win64-版號`、`InkWild-demo-win64-版號`，照 2.7 第 6 步用 ContentBuilder 傳。
 
 ### C. 送審前
@@ -335,7 +343,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 
 ### D. 新品節（2027 年 6 月；報名 4 月 25 日截止）前
 - [ ] D1（你）報名、試玩先發售、本體掛上 Demo。
-- [ ] D2（你＋我）待決定：英文介面（基本名稱是英文 InkWild，商店頁只能勾繁中、簡中）；試玩要不要開 Steam Cloud（5.2，建議不開）。**已定**：所有玩家預設繁體，起始頁「文字：繁體｜简体」自己換（v0.9.75）；Steam 開著時遊戲裡不另跳成就通知、「無經」說明寫明代價（v0.9.76，後台那一條的說明要照 `docs/ACHIEVEMENTS.md` 改）；存檔搬家照甲——Steam 版沒有匯入鈕、改用 import 資料夾，網頁版照舊（v0.9.77）；手柄 v0.9.74 測試服試做，等使用者實測再說。
+- [ ] D2（你＋我）待決定：英文介面（基本名稱是英文 InkWild，商店頁只能勾繁中、簡中）；**已定**：試玩開 Steam Cloud、Shared cloud APP ID 填完整版（5.2，v0.9.78；原本建議不開）；所有玩家預設繁體，起始頁「文字：繁體｜简体」自己換（v0.9.75）；Steam 開著時遊戲裡不另跳成就通知、「無經」說明寫明代價（v0.9.76，後台那一條的說明要照 `docs/ACHIEVEMENTS.md` 改）；存檔搬家照甲——Steam 版沒有匯入鈕、改用 import 資料夾，網頁版照舊（v0.9.77）；手柄 v0.9.74 測試服試做，等使用者實測再說。
 
 ---
 

@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.77';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.78';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -6111,7 +6111,7 @@
       $('takeask-yes').addEventListener('click', () => this.takeYes());
       $('bossask-yes').addEventListener('click', () => this.bossYes()); $('bossask-no').addEventListener('click', () => this.bossNo()); $('pause-flee').addEventListener('click', () => this.fleeButton()); $('pause-call').addEventListener('click', () => this.callBoss()); $('ending-go').addEventListener('click', () => this.closeEnding());
       $('demoend-out').addEventListener('click', () => { this.save(); Xfer.openExport(this.slot); });
-      if (window.XIEYI_DISK && $('demoend-carry')) $('demoend-carry').textContent = '存檔留在這一格。完整版裝在同一台電腦上，打開就看得到這一局（試玩與完整版用同一個存檔資料夾）；換了電腦，先按「匯出這一局」存成檔案，放進完整版的 import 資料夾，重開遊戲就讀進來。';   // v0.9.77 Steam 版沒有匯入鈕   // 試玩到此（v0.9.38）：帶到完整版
+      if (window.XIEYI_DISK && $('demoend-carry')) $('demoend-carry').textContent = '存檔留在這一格。完整版裝在同一台電腦上，打開就看得到這一局（試玩與完整版用同一個存檔資料夾）；換了電腦，存檔跟著 Steam 雲端過去。萬一沒帶過去，在這台按「匯出這一局」存成檔案，放進完整版的 import 資料夾（完整版「存檔」裡有一顆鈕打開它），重開遊戲就讀進來。';   // v0.9.77 Steam 版沒有匯入鈕；v0.9.78 試玩共用完整版的雲端   // 試玩到此（v0.9.38）：帶到完整版
       $('demoend-home').addEventListener('click', () => { this.save(); location.reload(); });
       $('takeask-no').addEventListener('click', () => this.takeNo());
       $('chest-take').addEventListener('click', () => this.takeChest());
@@ -7060,7 +7060,15 @@
     if (DISK) {
       $('btn-import').classList.add('hidden');
       const h = $('inbox-hint'); let dir = ''; try { dir = typeof DISK.inboxDir === 'function' ? String(DISK.inboxDir() || '') : ''; } catch (e) { dir = ''; }
-      if (h) { h.textContent = '要讀進網頁版匯出的存檔：把那個 .json 檔放進 import 資料夾' + (dir ? '（' + dir + '）' : '') + '，重開遊戲就讀進第一個空格。Steam 版的存檔自己跟著雲端走。'; h.classList.remove('hidden'); }
+      if (h) { ($('inbox-text') || h).textContent = '要讀進別處匯出的存檔（網頁版、雲端沒帶過來的另一台電腦）：把那個 .json 檔放進 import 資料夾' + (dir ? '（' + dir + '）' : '') + '，重開遊戲就讀進第一個空格。Steam 版的存檔自己跟著雲端走。'; h.classList.remove('hidden'); }
+      const ob = $('inbox-open');   // v0.9.78：一鍵打開 import 資料夾（殼的 shell.openPath）
+      if (ob && typeof DISK.inboxOpen === 'function') {
+        ob.classList.remove('hidden');
+        ob.addEventListener('click', async () => {
+          let r = ''; try { r = await DISK.inboxOpen(); } catch (e) { r = String((e && e.message) || e || '不明的原因'); }
+          say(r ? '打不開 import 資料夾（' + String(r).slice(0, 80) + '）。照上面寫的位置自己打開。' : '開了 import 資料夾：把匯出的 .json 檔放進去，重開遊戲就讀進來。');
+        });
+      }
     }
     const DESC = { story: '數值同初履，第十八夜起才有魄；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快，燈不怕雨雹；死了在原地站起來，膽氣與東西都不掉；不睡不罰；魔王戰不限時，每打三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十二夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     function demoNote(k) { if (!SERVER.demo) return; const el = $('demo-note'); if (!el) return; const n = (SERVER.demo.nights | 0) || DIFF[k].ghost;   // 試玩到魄來的頭一夜過完（v0.9.73 照難度）

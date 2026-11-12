@@ -87,7 +87,8 @@ try {
   const inbox = path.join(userData, 'import'); fs.mkdirSync(inbox, { recursive: true });
   fs.writeFileSync(path.join(inbox, '墨畫蒼生-第一格.json'), JSON.stringify({ kind: 'xieyi-save', game: '墨畫蒼生', slot: 1, save: JSON.parse(ls1.one) }), 'utf8');
   ({ app, page } = await launch());
-  const imp = await page.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, one: localStorage.getItem('xieyi.save.v5'), note: document.getElementById('backup-note').textContent }));
+  const imp = await page.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, one: localStorage.getItem('xieyi.save.v5'), note: document.getElementById('backup-note').textContent, open: typeof window.XIEYI_DISK.inboxOpen === 'function' && !document.getElementById('inbox-open').classList.contains('hidden') }));
+  ok('the 存檔 panel has an 打開 import 資料夾 button wired to the shell (not clicked here, so no file manager pops up in CI) (v0.9.78)', imp.open, { open: imp.open });
   ok('the Steam build has no 匯入存檔 button; an exported save dropped in userData/import is read into the first empty slot on start, written as its .sav, and the file renamed .done (v0.9.77)', imp.btn && imp.hint.includes(inbox) && !!imp.one && read('xieyi.save.v5') === imp.one && fs.existsSync(path.join(inbox, '墨畫蒼生-第一格.json.done')) && /讀進了1份存檔/.test(imp.note), { btn: imp.btn, hint: imp.hint, one: !!imp.one, note: imp.note });
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
