@@ -249,7 +249,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 ### 5.5 手柄與 Steam 輸入（v0.9.74 試做；研究在 `docs/DAILY.md`〈五十九〉）
 - 遊戲讀的是瀏覽器的 Gamepad API：標準對應的手柄（Xbox、Switch Pro、DualSense，以及 **Steam 輸入轉出來的 Xbox 手柄**）直接用；第三方的非標準手柄照 Switch 的鍵序讀、帽子軸當十字鍵；認不準時遊戲裡有「手柄」頁。走路歸左搖桿、十字鍵是 ↑觀天 ↓睡 ←→遠近（v0.9.79）；讀不到左搖桿的非標準手柄十字鍵先管走路——Steam 輸入轉成 Xbox 以後左搖桿一定讀得到，這也是勾「使用 Steam 輸入」的理由之一。
 - **一定要在真的 Steam 上試**：Electron 27 起，Windows 上從 Steam 啟動、開著 Steam 輸入時 `getGamepads()` 會是空的（electron#45732、#45989）；後者說 Steam 2025-09-09 的更新修好了，但 2026-04 仍有人回報沒好。我們是 Electron 44.5.1。不用等 App ID：「新增非 Steam 遊戲」選 InkWild.exe，內容 → 控制器 → 開與關 Steam 輸入各試一次，從 Steam 按開始，看遊戲裡「手柄」頁寫的是哪一支、幾支。
-- **實例**：使用者自己的第三方 Switch 類無線手柄（`0e6f`）在 Chrome 裡只讀得到按鍵、十字鍵與右搖桿上下，左搖桿完全讀不到（另開的手柄測試網頁也一樣）——這類手柄不靠 Steam 輸入，遊戲只能用十字鍵走。下一條勾「使用 Steam 輸入」的時候，一般手柄與 Switch 這兩類尤其要勾。
+- **實例**：使用者自己的第三方 Switch 2 無線手柄（`0e6f:0193`，Turtle Beach Afterglow／Rematch Wireless RGB；Chrome 只替任天堂與 PowerA 的 Switch 手柄握手）在 Chrome 裡只讀得到按鍵、十字鍵與右搖桿上下，左搖桿完全讀不到（另開的手柄測試網頁也一樣）——這類手柄不靠 Steam 輸入，遊戲只能用十字鍵走。下一條勾「使用 Steam 輸入」的時候，一般手柄與 Switch 這兩類尤其要勾。
 - 拿到 App ID 後，後台「Steam 輸入」：PlayStation、Switch、一般手柄要不要勾「使用 Steam 輸入」看上一條的結果——讀得到就勾（Steam 把它們轉成 Xbox，第三方手柄的毛病就交給 Steam），讀不到就先不勾、靠遊戲自己的對應；每種手柄給一份預設設定（官方說不給的話玩家一開就要自己挑）。
 - 更徹底的做法是接 Steam 輸入 API（動作集，steamworks.js 有 `input.getControllers()`、`getDigitalAction()`、`getAnalogActionVector()`），按鍵圖示也照 Steam 給的；要 App ID 與動作清單檔，這一版沒做。
 - 商店頁的「手把支援」先不要勾「完整支援」：衣甲脫下、船艙點選、打字還碰不到，勾「部分支援」比較老實。

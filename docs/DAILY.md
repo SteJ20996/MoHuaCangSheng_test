@@ -2163,6 +2163,8 @@ Steam 上的隱藏成就解鎖前不顯示圖示與描述，所以提示只有�
 
 **使用者實測（v0.9.79 之後）**：遊戲的讀數與另開的手柄測試網頁都一樣——左搖桿四個方向一律沒有任何軸動、右搖桿只有上下（軸 4，跟最早那張讀數對得上）、左右沒有，兩根搖桿按下去（LS、RS）、十字鍵（帽子軸 9）與其餘按鍵都讀得到。所以是瀏覽器根本沒收到這支手柄的搖桿資料（只收到按鍵、帽子與一根軸），不是遊戲的對應錯了，遊戲這頭補不回來。可能是 Switch 類手柄沒握手、或它的 HID 描述瀏覽器解不全；沒有那支手柄、型號也查不到，分不出是哪一個。能做的都在遊戲外：Windows 的 `joy.cpl` 看系統本身讀不讀得到、接線或切手柄的 PC（XInput）模式、經 Steam 輸入轉成 Xbox 手柄（網頁版可以把 Chrome 加成非 Steam 遊戲、從 Steam 開）。遊戲這頭維持：讀不到左搖桿就十字鍵走；右搖桿只剩上下，撥上開製作、撥下睡照樣能用。
 
+**查到的型號與原因**（2026-11-12 查）：`0e6f:0193` 在 SDL 的手柄清單（`src/joystick/controller_list.h`）是 **Turtle Beach Afterglow Wireless RGB／Rematch Wireless RGB for Nintendo Switch 2**（PDP 的品牌已併進 Turtle Beach），歸在「Switch 2 Pro」類，2026-07-03 加進 SDL；SDL 用 Switch Pro 的完整協定跟它說話（先送指令把它切到完整回報，才讀得到兩根搖桿）。Chromium 的 `device/gamepad/nintendo_controller.cc` 只對任天堂自己的四款（`057e:2006`／`2007`／`2009`／`200e`）與 PowerA 授權 Pro 做這個握手，這支不在名單上，Chrome 就只讀它沒握手時的簡易回報——按鍵、十字鍵齊全，搖桿讀不全（Chrome 照 HID 用途排軸：X Y Z Rx Ry Rz 滑桿 轉盤 滾輪 帽子，正好十軸、第 9 軸是帽子；動的只有 Ry）。零售商的資料寫它只給 Switch 用、不保證 PC。解法：經 Steam 輸入（Steam 用的就是 SDL 這套，認得這支，轉成 Xbox 手柄給 Chrome）；網頁上要自己握手得走 WebHID（要使用者授權、artifact 的 iframe 未必開放、桌面版要另給權限），不做。上 Steam 後只要後台勾了 Switch 類用 Steam 輸入，這支在遊戲裡就是標準手柄。
+
 ### 二、逍遙的飽暖力愜（使用者：「目前來看還是下降太快，你覺得怎麼改好」）
 
 原本逍遙的數值照初履。照一日四百二十息、春秋分夜長約一半、站在屋外不穿衣不帶火算：
