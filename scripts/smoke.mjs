@@ -1187,7 +1187,8 @@ const result = await page.evaluate(async () => {
       bt(0, 13, true); await sleep(500); bt(0, 13, false); await sleep(140); g.sleep = sl;
       await tapL(15); const zin = g.renderer.tile; await tapL(14); const zout = g.renderer.tile; g.renderer.tile = tile0;
       const kt = document.getElementById('keys').textContent;
-      ok('v0.9.79: on a pad whose left stick is read, the d-pad no longer walks: ↓ is 睡 (once per press, not repeated while held), → zooms in, ← zooms out; the hint bar says so', p.x === at0.x && p.y === at0.y && slept === 1 && zin === Math.min(56, tile0 + 4) && zout === tile0 && /十字鍵.*觀天.*睡/.test(kt), { at0, now: { x: p.x, y: p.y }, slept, tile0, zin, zout, kt: kt.slice(0, 80) }); }
+      ok('v0.9.79: on a pad whose left stick is read, the d-pad no longer walks: ↓ is 睡 (once per press, not repeated while held), → zooms in, ← zooms out; the hint bar says so', p.x === at0.x && p.y === at0.y && slept === 1 && zin === Math.min(56, tile0 + 4) && zout === tile0 && /十字鍵.*觀天.*睡/.test(kt), { at0, now: { x: p.x, y: p.y }, slept, tile0, zin, zout, kt: kt.slice(0, 80) });
+      X.axes[1] = 1; await sleep(500); X.axes[1] = 0; await sleep(120); }   // 原本這一項是十字鍵往南走半息；改用左搖桿照走一段，後面的測試站在原本的位置
     { ground(); face(0, 1); w.set(T().x, T().y, '木'); g.lastMsg = null; await sleep(120); const m = document.getElementById('msg').innerHTML;
       ok('v0.9.74: the prompt line shows the pad\'s A instead of <kbd>E</kbd>', /<kbd class="pad">A<\/kbd>/.test(m) && m.indexOf('<kbd>E</kbd>') < 0, m.slice(0, 120));
       bt(0, 0, true); await sleep(90); const holdE = g.keys.has('KeyE'); bt(0, 0, false); await sleep(90);
@@ -4504,7 +4505,10 @@ const result = await page.evaluate(async () => {
       ok('v0.9.17: rain cannot ruin a lamp standing on dry land', stays); }
     w.rainUntil = 0;
     // 垂釣
-    const sx = keepX, sy = keepY, saved = new Map(), paint = (x, y, ch) => { const k = x + ',' + y; if (!saved.has(k)) saved.set(k, w.get(x, y)); w.set(x, y, ch); };
+    // v0.9.79：人站的那格原本（底稿）得是陸地——近岸淺水照原本的岸算；前面的測試把人留在原本是海的地方時，就近找一格陸地
+    const landAt = (x, y) => { const r = G.DB[w.base(x, y)]; return !!r && r.kind !== 'water'; };
+    let sx = keepX, sy = keepY; if (!landAt(sx, sy)) { find: for (let r = 1; r < 40; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && landAt(keepX + dx, keepY + dy)) { sx = keepX + dx; sy = keepY + dy; break find; } }
+    const saved = new Map(), paint = (x, y, ch) => { const k = x + ',' + y; if (!saved.has(k)) saved.set(k, w.get(x, y)); w.set(x, y, ch); };
     for (let dy = -4; dy <= 4; dy++) { paint(sx - 1, sy + dy, '草'); paint(sx, sy + dy, '草'); for (let dx = 1; dx <= 6; dx++) paint(sx + dx, sy + dy, '湖'); }
     g.ents.list = g.ents.list.filter(e => U.cheb(e.x, e.y, sx, sy) > 12); p.x = p.rx = sx; p.y = p.ry = sy; p.fx = 1; p.fy = 0; g.ents.px = sx; g.ents.py = sy;
     p.bag = [{ n: '釣竿', c: 1 }]; p.sel = 0; g.barSig = ''; g.buildBag(); w.time = 120 * D + D * 0.5; p.fishLog = {}; p.sta = p.staMax; p.san = 50;
