@@ -2356,6 +2356,30 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 
 提示的小框與說話視窗（求生的那一圈：採集、製作、吃睡、天氣、魄、死）、製作欄與配方、灶鼎窯櫃的面板、田事與農書、教程、試玩「待續」與死的畫面、物品的說明（`enFlavor`），再來是生存之道的前半。都做完才打開 `AUTO`。
 
+## 六十九、v0.9.83：英文第二步之二——提示與橫幅
+
+`game.js` 裡的 `message()`（提示列上閃過的一句）、`toast()`（右邊跳出的小框）、`hintOnce()` 一共約六百九十處，這一版都寫了英文（703 處改動，另有幾處把餵進這些提示的字串在源頭就寫成兩種：`dropSack()` 的「擱在哪」、`wakeText()`、`trayText()`、`gateNews()`、`sowWhy()`、`attack()` 的那幾句……）。
+
+### 一、怎麼做的
+
+照〈六十八〉的寫法，`tr(原本那一整句, 英文)`；英文用同一組變數，照英文的語序重寫，不照中文一段一段拼。分四段（照行數）同時起草，每段都：每一處 `old` 在檔裡只出現一次、套上去 `node --check` 過、中文那一半跟原本一字不差（把 `tr()` 收回第一個參數比對）。
+
+**會改狀態的呼叫不能寫兩次**：`tr()` 兩個參數都會算，`this.shown()`（零頭攢著的顯示數）、`SFX.toggle()` 這類放進 `tr()` 兩邊會算兩次。這幾處拆成 `tr(前半, …) + this.shown(…) + tr(後半, …)`，或寫 `EN.on ? 英文 : 中文`。
+
+### 二、用語
+
+照 Steam 成就已經用的英文（〈六十六〉第五節第 2 條）：大魔王 great demon、影子 shadow、許願 make a vow、還願 fulfil the vow、神獸護駕 guardian beast、東海 the East Sea。傷害的質：力 force、震 quake、窒 choke、心 dread、溺 drowning、灼 burn；懼 fear、亂 confusion。魔王的招式寫成「Fengxi: Boar Rush」，名字在 `en.js` 的 `NAMES`（豕突 Boar Rush、拱地 Rooting Quake、扶搖 Whirlwind Ascent、摧屋拔木 Tearing Roofs, Uprooting Trees、飛沙走石 Flying Sand and Stones、力壓千鈞 Crushing Weight、星移斗轉 Turning Stars……）；另加地界（龍淵 the Dragon Abyss、虎嶺 Tiger Ridge、丹穴 the Cinnabar Cave、玄洲 Xuanzhou）、地域、外島、傳送點的樹、五首琴曲、陶燈的英文名。古書引文照留原文，後面附自己譯的英文。
+
+### 三、檢查
+
+- `eslint` 的 `no-undef` 比對改前改後：沒有多出沒定義的名字。
+- 冒煙測試多一個開關 `SMOKE_LANG=en`：整套照英文跑一遍，只看 ERRORS（英文分支的執行錯誤）——字串的檢查本來照中文寫，FAIL 是預期的。中文照常整套跑，要全部 PASS。
+- `en-check`：程式的句子已翻六成（2,586／4,320），`game.js` 六成八。
+
+### 四、還是中文的
+
+不是 `message()`／`toast()` 的：說話視窗 `talk()`（玄武、鮫人、字民、門……）、取名框、各面板的 `innerHTML`（製作、灶、鼎、窯、櫃、荷包、傳送、見聞錄、農書、魔物誌）、生存之道；資料表的長句（`G.MEALS` 的效果、`G.FISH` 的出處、`FESTS`、`ROOM_TEXT`、`EV_TEXT`、`ZONE_TEXT`、`JING` 的話、物品的說明 `flavor`）；幾個回傳中文的小函式（`gongTakeText()`、`kilnRefund()`、`keyText()`、`godWhere()`、`shipCapNote()`、`practiceWhy()`、`cancelRound()`）。下一版從製作欄與面板做起。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
