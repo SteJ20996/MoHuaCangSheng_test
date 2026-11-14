@@ -1,0 +1,111 @@
+// en.js —— 英文介面（v0.9.81 起；方案在 docs/DAILY.md〈六十六〉，使用者定「照推薦」）。
+// 照《力透紙背》的 en.js：選擇存在系列共用的 xieyi.lang，值是 'en'。i18n.js（兩款同一份）只認 'hans'、其餘當繁體，所以它不必改；
+// 繁簡切換仍歸它管：按「繁體」「简体」時這裡先退出英文，再由 i18n.js 轉字。
+//   - 程式裡給人看的字寫 tr(繁體, 英文)：兩種寫在說話的那一行，以後改中文時英文就在旁邊。英文時 i18n 的簡體轉換是關著的。
+//   - 名字（難度、魔王、地名……）照中文名查 tn(中文)；沒有英文的照舊寫中文（冒煙測試會抓出來）。
+//     （不叫 nm：game.js 裡很多地方拿 nm 當區域變數，全域的函式會被蓋掉。）
+//   - 頁面上的固定字：元素加 data-en（英文時整個 innerHTML 換掉、原文記在 data-zh）、data-en-title、data-en-ph（placeholder）；
+//     大段的用 .zh-only／.en-only，CSS 照 html.lang-en 切。
+//   - 地上的字、物品的字、印、選語言的「繁體」「简体」永遠是漢字（使用者定）：那些元素標 data-han，冒煙測試查英文時跳過。
+// 預設語言（使用者定）：沒選過的人，系統語言（桌面版先看 Steam 的遊戲語言）不是中文就預設英文、是中文照舊繁體；選過的照選的。
+//   AUTO 在英文試玩（第二步）做完以前關著：現在只有起始頁與暫停面板是英文，自動切過去反而一半英文一半中文。
+(function () {
+  'use strict';
+  const KEY = 'xieyi.lang';
+  const AUTO = false;
+  let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
+
+  // 系統語言：Steam 的遊戲語言（english、tchinese、schinese……）優先，其次瀏覽器的語言；中文以外都算英文
+  function guess() {
+    let st = ''; try { const s = window.XIEYI_STEAM; if (s && typeof s.lang === 'function') st = String(s.lang() || ''); } catch (e) { st = ''; }
+    if (st) return /chinese/i.test(st) ? '' : 'en';
+    const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).filter(Boolean);
+    if (!langs.length) return '';
+    return /^zh\b/i.test(langs[0]) ? '' : 'en';
+  }
+  function initial() {
+    if (saved === 'en') return 'en';
+    if (saved) return '';                  // 選過繁體或簡體
+    return AUTO ? guess() : '';
+  }
+
+  // 名字對照：專名照 Steam 成就已經用的英文（DAILY〈六十六〉第五節第 2 條）。字庫、物品的名字第二步起寫在 glyphs.js 的表上
+  const NAMES = {
+    // 難度（v0.9.67 起的名字；舊存檔裡的舊名也認）
+    '逍遙': 'Carefree', '初履': 'First Steps', '人間': 'Mortal Realm', '宗師': 'Grandmaster',
+    '入門': 'First Steps', '資深': 'Mortal Realm', '大師': 'Grandmaster', '簡單': 'First Steps', '一般': 'Mortal Realm', '困難': 'Grandmaster',
+    // 哪一服
+    '正式服': 'live', '測試服': 'test server', '試玩': 'demo',
+    // 大魔王與共工、他們的地方
+    '封豨': 'Fengxi', '修蛇': 'Xiushe', '大風': 'Dafeng', '共工': 'Gonggong',
+    '桑林': 'the Mulberry Forest', '洞庭': 'Dongting', '青丘': 'Qingqiu', '不周山': 'Mount Buzhou',
+    // 四象
+    '青龍': 'the Azure Dragon', '白虎': 'the White Tiger', '朱雀': 'the Vermilion Bird', '玄武': 'the Black Tortoise',
+    // 下一章的鑰
+    '地維': 'the Earth Cord',
+  };
+
+  const EN = {
+    lang: initial(),
+    get on() { return this.lang === 'en'; },
+    ready: false, listeners: [],
+    tr(zh, en) { return this.lang === 'en' && en !== undefined ? en : zh; },
+    nm(zh) { if (this.lang !== 'en' || typeof zh !== 'string') return zh; const v = NAMES[zh]; return v !== undefined ? v : zh; },
+    has(zh) { return Object.prototype.hasOwnProperty.call(NAMES, zh); },
+    add(o) { for (const k in o) NAMES[k] = o[k]; },   // 之後各表自己補名字
+    names: NAMES, guess, AUTO,
+    // 英文的第幾：1st 2nd 3rd 4th
+    nth(n) { n = Math.floor(n); const t = n % 100, d = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); },
+    // 一個、兩個：單複數
+    pl(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); },
+    set(lang) {
+      lang = lang === 'en' ? 'en' : '';
+      if (lang && window.I18N && I18N.hans) I18N.set('hant');   // 先轉回繁體，記下的原文才是繁體
+      try { if (lang) localStorage.setItem(KEY, 'en'); else if (localStorage.getItem(KEY) === 'en') localStorage.setItem(KEY, 'hant'); } catch (e) { /* ignore */ }
+      if (lang === this.lang && this.ready) { this.sync(); return; }
+      this.lang = lang; this.apply();
+    },
+    toggle() { this.set(this.on ? '' : 'en'); },
+    swap(el, from, to, store, on) {   // 一個屬性換成英文（from 的值寫進 to，原文記在 data-<store>）或換回原文
+      const en = el.getAttribute(from); if (en === null) return;
+      if (on) { if (el.dataset[store] === undefined) el.dataset[store] = el.getAttribute(to) || ''; el.setAttribute(to, en); }
+      else if (el.dataset[store] !== undefined) el.setAttribute(to, el.dataset[store]);
+    },
+    apply(root) {
+      this.ready = true;
+      const html = document.documentElement, on = this.on, base = root || document;
+      if (!root) { html.classList.toggle('lang-en', on); html.lang = on ? 'en' : window.I18N && I18N.hans ? 'zh-CN' : 'zh-TW'; }
+      base.querySelectorAll('[data-en]').forEach(el => {
+        if (on) { if (el.dataset.zh === undefined) el.dataset.zh = el.innerHTML; el.innerHTML = el.dataset.en; }
+        else if (el.dataset.zh !== undefined) el.innerHTML = el.dataset.zh;
+      });
+      base.querySelectorAll('[data-en-title]').forEach(el => this.swap(el, 'data-en-title', 'title', 'zhTitle', on));
+      base.querySelectorAll('[data-en-ph]').forEach(el => this.swap(el, 'data-en-ph', 'placeholder', 'zhPh', on));
+      if (root) return;
+      this.sync();
+      for (const f of this.listeners) { try { f(this.lang); } catch (e) { console.error(e); } }
+    },
+    // 選項的樣子：英文時只亮 English 那一顆；暫停面板那顆寫要切去的那一種
+    sync() {
+      document.querySelectorAll('[data-enlang]').forEach(b => b.classList.toggle('on', this.on));
+      if (this.on) document.querySelectorAll('[data-lang]').forEach(b => b.classList.remove('on'));
+      const p = document.getElementById('pause-en'); if (p) p.textContent = this.on ? '中文' : 'English';
+      const q = document.getElementById('pause-lang'); if (q) q.classList.toggle('hidden', this.on);   // 英文時繁簡那顆收起來（按「中文」回繁體）
+    },
+    onChange(f) { this.listeners.push(f); },
+  };
+  window.EN = EN;
+  window.tr = (zh, en) => EN.tr(zh, en);
+  window.tn = (zh) => EN.nm(zh);
+
+  // en.js 比 i18n.js 先載入，所以這個監聽先跑：按繁體／简体（或暫停面板的繁簡鈕）時先退出英文，i18n.js 接著轉字
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest && ev.target.closest('[data-lang], [data-enlang], #pause-lang, #pause-en'); if (!b) return;
+    if (b.hasAttribute('data-enlang')) EN.set('en');
+    else if (b.id === 'pause-en') EN.set(EN.on ? '' : 'en');
+    else EN.set('');
+  });
+  // 靜態的字等所有程式載完再換（game.js 先照 EN.on 畫好動態的部分，換完再請它重畫一次）
+  const init = () => { if (EN.on) EN.apply(); else { EN.ready = true; EN.sync(); } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
+})();

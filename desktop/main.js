@@ -91,6 +91,8 @@ const achSet = (id) => { if (!steam || !achOk(id)) return false; try { return st
 ipcMain.on('steam:ach', (e, id) => { achSet(id); });
 ipcMain.on('steam:sync', (e, ids) => { if (Array.isArray(ids)) for (const id of ids.slice(0, 200)) achSet(id); });
 ipcMain.on('steam:state', (e) => { e.returnValue = steamWhy; });
+// v0.9.81 英文介面：玩家在 Steam 替這款遊戲選的語言（steamworks.js 的 apps.currentGameLanguage()，例如 english、tchinese）；Steam 沒開或讀不到就回空字串，src/en.js 改看系統語言
+ipcMain.on('steam:lang', (e) => { let l = ''; try { if (steam && steam.apps && typeof steam.apps.currentGameLanguage === 'function') l = String(steam.apps.currentGameLanguage() || ''); } catch (err) { l = ''; } e.returnValue = l.slice(0, 40); });
 
 // 同時只開一個：兩個視窗共用一份 localStorage 會互相蓋存檔
 if (!app.requestSingleInstanceLock()) app.quit();
