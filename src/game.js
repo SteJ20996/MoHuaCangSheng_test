@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.79';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.80';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -51,9 +51,9 @@
   DIFF.easy.ghostFlat = true;
   // 逍遙（v0.9.65 使用者定）：數值同初履（base：照難度分的表查初履那一欄）；死了不落荷包、膽氣東西都不掉，畫面變灰、半息後兩個鈕，選了復活再數三息，原地站起來（revive）；
   // 不睡不罰（noWake）；魔王戰不限時，從進去起每 XY_ASK 息問一聲要不要繼續，認輸不罰（noBossT）；閒遊的三個開關一律開、讀檔甩掉追兵或蜃不扣膽氣（calm）
-  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70 });   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
+  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70, ghostSan: DIFF.easy.ghostSan * 0.75 });   // v0.9.80 使用者定：魄近身蝕心減四分之一（初履每息 −4 → −3）   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
   // 魄來的頭一夜（v0.9.73 使用者定，加快一點點進程）：逍遙第十八、初履第十五、人間第十二、宗師第九夜（原本逍遙與初履第廿一、人間第十三、宗師第九）；試玩照它，玩到這一夜過完
-  const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲
+  const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
   // 逍遙：魔王戰每 XY_ASK 息問一聲；站起來時戰中的怪回命上限的 XY_HEAL（共工 XY_HEAL_GONG）；死後 XY_GRAY 息出鈕、選了復活數 XY_COUNT 息；站起來 XY_SAFE 息不受傷、XY_PUSH 格內的獸推開
   const XY_ASK = 3000, XY_HEAL = 0.05, XY_HEAL_GONG = 0.03, XY_GRAY = 0.5, XY_COUNT = 3, XY_SAFE = 3, XY_PUSH = 3;
@@ -563,7 +563,12 @@
       const p = this.player; this.flockWait = null;
       for (const e of this.ents.tamed()) { const at = this.freeNear(p.x, p.y, true, true); if (!at) { this.flockWait = U.key(p.x, p.y); continue; } e.x = e.rx = at.x; e.y = e.ry = at.y; }
     }
-    ghostCap() { const n = Math.min(this.diff.ghostMax, 2 + Math.floor((this.nightNo() - this.diff.ghost) / 2)); return Math.max(1, Math.round(n * this.nightK())); }   // 人間初履最多八隻、宗師十隻（v0.5 前六隻）；v0.9.25 照夜長打折
+    ghostCap() {   // 人間初履最多八隻、宗師十隻（v0.5 前六隻）；v0.9.25 照夜長打折
+      // v0.9.80 使用者定：魄的數目照原本的頭一夜（GHOST_OLD）算——v0.9.73 魄提早來，數目卻從新的頭一夜起算，初履第廿一夜從兩隻變五隻；
+      // 現在提早來的那幾夜都是兩隻（原本頭一夜的數目），過了原本的頭一夜才照舊每兩夜多一隻
+      const first = Math.max(this.diff.ghost, GHOST_OLD[this.diff.key] || this.diff.ghost);
+      const n = Math.min(this.diff.ghostMax, 2 + Math.floor(Math.max(0, this.nightNo() - first) / 2)); return Math.max(1, Math.round(n * this.nightK()));
+    }
     nightLen(n) { return 1 - (CAL.dayFrac(n - 1) + CAL.dayFrac(n)) / 2; }   // 第 n 夜（第 n 日傍晚到隔天清早，dayFrac 的日從 0 起）佔一天的幾成
     nightK() { return Math.min(1, NIGHT_EVEN / this.nightLen(this.nightNo())); }   // 魄的上限打幾折（v0.9.25）：夜比春分秋分長才打
     ghostSpeed() { const n = this.nightNo(); return U.r4((n < GHOST_FAST_NIGHT || this.diff.ghostFlat || this.idleOn('ghost') ? 1 : Math.min(GHOST_FAST_MAX, 1 + 0.1 * (Math.floor((n - GHOST_FAST_NIGHT) / 4) + 1))) * (this.diff.ghostK || 1)); }   // 第廿夜 1.1、廿四夜 1.2……最多兩倍；初履、逍遙一直是 1（v0.9.70）；逍遙再乘 ghostK 0.7（v0.9.71）
@@ -7070,7 +7075,7 @@
         });
       }
     }
-    const DESC = { story: '一日四百二十息，第十八夜起才有魄；餓、冷、愜意都掉得慢一半，力回得快一半；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快，燈不怕雨雹；死了原地站起，膽氣東西都不掉；不睡不罰；魔王戰不限時，每三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十二夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
+    const DESC = { story: '一日四百二十息，第十八夜起才有魄；餓、冷、愜意都掉得慢一半，力回得快一半；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快、近身蝕心少四分之一，燈不怕雨雹；死了原地站起，膽氣東西都不掉；不睡不罰；魔王戰不限時，每三千息問一聲，認輸不罰。', easy: '一日四百二十息；餓得慢兩成；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', normal: '一日三百六十息；第十二夜起有魄；死了膽氣剩五成。', hard: '一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。' };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     function demoNote(k) { if (!SERVER.demo) return; const el = $('demo-note'); if (!el) return; const n = (SERVER.demo.nights | 0) || DIFF[k].ghost;   // 試玩到魄來的頭一夜過完（v0.9.73 照難度）
       el.textContent = '試玩：只有本島，玩到魄來的頭一夜過完——' + DIFF[k].name + '是第' + CAL.cn(n) + '夜（' + DIFF_ORDER.map(x => DIFF[x].name + CAL.cn(DIFF[x].ghost)).join('、') + '）。存檔可以匯出，帶到完整版接著玩。'; el.classList.remove('hidden'); }
     const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); $('diff-desc').innerHTML = '<b class="dname">' + DIFF[k].name + '</b>' + DESC[k]; demoNote(k);   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點

@@ -24,7 +24,10 @@
   };
   const FAMILY_NAME = { nintendo: '任天堂布局（A 在右、B 在下）', xbox: 'Xbox 布局（A 在下、B 在右）', ps: 'PlayStation 布局（✕ 在下、○ 在右）' };
   // 沒開面板時的對應（照按鍵上印的字：A 取／打、X 放／用、Y 吃；布局只決定 A 在哪個位置）
-  const WORLD = { a: 'KeyE', x: 'KeyF', y: 'KeyV', l: 'BracketLeft', r: 'BracketRight', zl: 'KeyP', zr: 'KeyO', minus: 'KeyM', plus: 'Escape', ls: 'KeyL', rs: 'KeyY' };
+  const WORLD = { a: 'KeyE', x: 'KeyF', y: 'KeyV', l: 'BracketLeft', r: 'BracketRight', zl: 'KeyP', zr: 'KeyO', minus: 'KeyM', plus: 'Escape', ls: 'KeyL' };   // RS 不在這裡：按下切換走路／選裝備（v0.9.80）；彈弓挪到指令盤
+  // v0.9.80 使用者提：右搖桿按下一下，方向（左搖桿與十字鍵）在「走路」與「選裝備」之間切換。選裝備時人站著，← → 換囊格（[ ]）、↑ 換武器（P）、↓ 換農具（O），按著連換；
+  // 其餘的鍵照舊。使用者那支讀不到左搖桿、只能十字鍵走，換裝備原本只能靠 L R ZL ZR，這樣十字鍵也能挑
+  const EQUIP = { l: 'BracketLeft', r: 'BracketRight', u: 'KeyP', d: 'KeyO' };
   const FLICKS = { u: 'KeyC', d: 'KeyR', l: 'KeyJ', r: 'KeyK' };   // 右搖桿撥一下：上製作、下睡、左見聞錄、右農書
   // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用——↑觀天（抬頭）、↓睡（躺下）、←縮小 →放大（畫面遠近）。
   // 左搖桿讀不到的手柄（非標準、還沒看到軸 0／1 動、也沒教過）十字鍵照舊走路，免得整支不能走；一推得動左搖桿就換過來
@@ -123,7 +126,7 @@
   function use(gp, swap) {
     releaseAll(); S.cur = keyOfPad(gp); S.down = {}; S.wake = true; S.flick = '';
     const f = family(gp.id), L = LBL[f];
-    note((swap ? '換成這支手柄：' : '手柄連上了：') + shortId(gp.id) + '（' + (gp.mapping === 'standard' ? '標準對應' : '非標準對應') + '，' + FAMILY_NAME[f] + '）。' + (stickOk(gp) ? '左搖桿走，十字鍵 ↑觀天 ↓睡 ←→遠近。' : '左搖桿還沒讀到，十字鍵先管走路；推一下左搖桿，讀得到就換過來。') + L.b + ' 開指令盤；不對的話到「手柄」頁看讀數、換布局。');
+    note((swap ? '換成這支手柄：' : '手柄連上了：') + shortId(gp.id) + '（' + (gp.mapping === 'standard' ? '標準對應' : '非標準對應') + '，' + FAMILY_NAME[f] + '）。' + (stickOk(gp) ? '左搖桿走，十字鍵 ↑觀天 ↓睡 ←→遠近。' : '左搖桿還沒讀到，十字鍵先管走路；推一下左搖桿，讀得到就換過來。') + L.rs + ' 按下切換走路與選裝備，' + L.b + ' 開指令盤；不對的話到「手柄」頁看讀數、換布局。');
     setLast('pad');
   }
   const shortId = (id) => String(id || '').replace(/\s*\((STANDARD GAMEPAD|Vendor:[^)]*)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 48) || '手柄';
@@ -257,7 +260,7 @@
 
   function route(st, now) {
     const md = modeNow(), mk = md.k + (md.el ? ':' + md.el.id : '');
-    if (mk !== S.mode) { releaseAll(); S.mode = mk; S.rep.k = ''; S.sec = null; S.dpad = padDir(st); }   // 換了狀態：還按著的十字鍵不算新的一下
+    if (mk !== S.mode) { releaseAll(); S.mode = mk; S.rep.k = ''; S.sec = null; S.dpad = padDir(st); if (md.el && md.el.id === 'start') S.equip = false; }   // 換了狀態：還按著的十字鍵不算新的一下；回到起始頁就回到走路
     if (S.wake) { S.wake = false; for (const r of ROLES) S.down[r] = !!st.btn[r]; S.flick = Math.hypot(st.rx, st.ry) >= FLICK_OFF ? 'x' : ''; S.dpad = padDir(st); S.stick = st.stick; if (md.el) keepFocus(md.el); return; }   // 頭一下只是叫醒手柄，不當成按了什麼
     if (st.stick !== S.stick) { S.stick = st.stick; S.dpad = padDir(st); if (st.stick && !st.std) note('讀到左搖桿了：走路改用左搖桿，十字鍵換成 ↑觀天、↓睡、←→畫面遠近。'); refreshHints(); }
     const e = edges(st);
@@ -277,15 +280,24 @@
       if (e.b === 1 || e.plus === 1) tap('Escape');
       return;
     }
-    if (md.k === 'sail') {   // 船上：左搖桿開船（讀不到左搖桿時十字鍵開），右搖桿在船上走（走上岸就下船）
-      const rv = dir8(st.rx, st.ry, st.dz, null); hold(SAIL(moveVec(st, true, st.stick)).concat(WASD(rv === null ? null : SEC_V[rv])));
+    if (e.rs === 1) setEquip(!S.equip);   // v0.9.80：右搖桿按下，走路／選裝備切換
+    if (S.equip) {   // 選裝備：人站著，左搖桿與十字鍵挑裝備（按著連換）；右搖桿撥一下照舊
+      hold([]);
+      const v = moveVec(st, true), d = !v ? '' : v[0] && v[1] ? (Math.abs(st.lx) >= Math.abs(st.ly) && (st.lx || st.ly) ? (v[0] < 0 ? 'l' : 'r') : (v[1] < 0 ? 'u' : 'd')) : v[0] < 0 ? 'l' : v[0] > 0 ? 'r' : v[1] < 0 ? 'u' : 'd';
+      repeatDir(d ? [d] : null, now, (vv) => tap(EQUIP[vv[0]]));
+      S.dpad = padDir(st);   // 回到走路時，還按著的十字鍵不算新的一下
+      if (md.k === 'world') { const f = flickOf(st); if (f) tap(FLICKS[f]); }
     } else {
-      hold(WASD(moveVec(st, true, st.stick)));
-      const f = flickOf(st); if (f) tap(FLICKS[f]);
+      if (md.k === 'sail') {   // 船上：左搖桿開船（讀不到左搖桿時十字鍵開），右搖桿在船上走（走上岸就下船）
+        const rv = dir8(st.rx, st.ry, st.dz, null); hold(SAIL(moveVec(st, true, st.stick)).concat(WASD(rv === null ? null : SEC_V[rv])));
+      } else {
+        hold(WASD(moveVec(st, true, st.stick)));
+        const f = flickOf(st); if (f) tap(FLICKS[f]);
+      }
+      if (st.stick) dpadTap(st, DPAD); else S.dpad = '';   // v0.9.79：十字鍵 ↑觀天 ↓睡 ←→遠近
     }
-    if (st.stick) dpadTap(st, DPAD); else S.dpad = '';   // v0.9.79：十字鍵 ↑觀天 ↓睡 ←→遠近
     press(e, 'a', 'KeyE');
-    for (const r of ['x', 'y', 'l', 'r', 'zl', 'zr', 'minus', 'plus', 'ls', 'rs']) if (e[r] === 1) tap(WORLD[r]);
+    for (const r of ['x', 'y', 'l', 'r', 'zl', 'zr', 'minus', 'plus', 'ls']) if (e[r] === 1) tap(WORLD[r]);
     if (e.b === 1) openMenu();
   }
   function panel(scope, st, e, now) {
@@ -301,6 +313,18 @@
     if (id === 'map') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.minus === 1) tap('KeyM'); if (e.x === 1) tap('KeyG'); return; }
     if (id === 'xie') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.y === 1) tap('KeyY'); if (e.x === 1) tap('KeyT'); return; }
     if (e.l === 1) tabStep(scope, -1); if (e.r === 1) tabStep(scope, 1);
+  }
+
+  // ---------- 走路／選裝備（v0.9.80） ----------
+  function equipText() { return '選裝備：← → 換囊格、↑ 換武器、↓ 換農具 · ' + lbl('rs') + ' 回到走路'; }
+  function setEquip(on) {
+    S.equip = !!on; S.rep.k = ''; S.sec = null; hold([]);
+    if (on && !S.equipTold) { S.equipTold = true; note(equipText() + '。囊與具欄框紅的時候就是在選裝備。'); }   // 頭一回說一聲，之後看框紅的囊與具欄、按鍵一覽最前面那一段
+    syncBadge(); refreshHints();
+  }
+  function syncBadge() {   // 選裝備時：囊與具欄框紅（body.padequip），按鍵一覽最前面寫「選裝備中」；只在走路的畫面、手柄是最後用的時候
+    const show = !!S.equip && S.last === 'pad' && /^(world|sail)/.test(S.mode || '');
+    if (show !== document.body.classList.contains('padequip')) document.body.classList.toggle('padequip', show);
   }
 
   // ---------- 指令盤 ----------
@@ -344,6 +368,7 @@
       '軸：' + (axs || '無'),
       '判定：走 ' + dirName + ' · 右搖桿 ' + st.rx.toFixed(2) + ',' + st.ry.toFixed(2) + (st.dx || st.dy ? ' · 十字鍵／帽子 ' + st.dx + ',' + st.dy : ''),
       '左搖桿：' + (stickOk(gp) ? '讀得到 → 走路歸左搖桿，十字鍵 ↑觀天 ↓睡 ←→遠近' : '還沒讀到 → 十字鍵先管走路。推一推左搖桿，看上面「軸」哪一根標★；都沒★就是瀏覽器讀不到，按「教一遍」或從 Steam 開（Steam 輸入）'),
+      '右搖桿按下：' + (S.equip ? '現在是選裝備（左搖桿、十字鍵挑裝備，人站著）' : '現在是走路') + '；按一下切換',
       '走路照：' + (Array.isArray(m.lx) ? '教過的軸 ' + m.lx[0] + '／' + m.ly[0] : '軸 0／1') + (hats.size ? '，帽子軸 ' + Array.from(hats).join('、') + ' 當十字鍵' : '') + (Number.isInteger(m.a) ? ' · 教過的 A=' + m.a + ' B=' + m.b + ' X=' + m.x + ' Y=' + m.y : ''),
       '其他手柄：' + (others.length ? others.join('；') + '（只讀上面這一支；要換，按另一支的鍵）' : '沒有'),
     ].join('\n');
@@ -396,7 +421,7 @@
 
   // ---------- 鍵盤還是手柄：按鍵說明與提示列換字 ----------
   function setLast(k) {
-    if (S.last === k) return; S.last = k;
+    if (S.last === k) return; S.last = k; syncBadge();
     if (k !== 'pad' && S.focus) setFocus(null);
     refreshHints();
   }
@@ -404,7 +429,7 @@
   const K = (t) => '<kbd class="pad">' + t + '</kbd>';
   function padKeys() {
     const ok = stickOk(curPad());
-    return (ok ? K('左搖桿') + ' 走 · ' + K('十字鍵') + ' ↑觀天 ↓睡 ←→遠近 · ' : K('十字鍵') + ' 走（左搖桿還沒讀到） · ') + K(lbl('a')) + ' 取／打 · ' + K(lbl('x')) + ' 放／用 · ' + K(lbl('y')) + ' 吃 · ' + K(lbl('l')) + K(lbl('r')) + ' 換囊格 · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具 · ' + K('右搖桿') + ' ↑製作 ↓睡 ←見聞 →農書 · ' + K(lbl('ls')) + ' 神兵 · ' + K(lbl('rs')) + ' 彈弓 · ' + K(lbl('minus')) + ' 地圖 · ' + K(lbl('plus')) + ' 暫停 · ' + K(lbl('b')) + ' 指令（餵、捉、寫生、船艙……）· 船上 ' + K(ok ? '左搖桿' : '十字鍵') + ' 開船、' + K('右搖桿') + ' 船上走';
+    return (S.equip ? '<b class="padeq">選裝備中：' + K('←') + K('→') + ' 換囊格 · ' + K('↑') + ' 武器 · ' + K('↓') + ' 農具 · ' + K(lbl('rs')) + ' 回到走路</b> · ' : '') + (ok ? K('左搖桿') + ' 走 · ' + K('十字鍵') + ' ↑觀天 ↓睡 ←→遠近 · ' : K('十字鍵') + ' 走（左搖桿還沒讀到） · ') + K(lbl('a')) + ' 取／打 · ' + K(lbl('x')) + ' 放／用 · ' + K(lbl('y')) + ' 吃 · ' + K(lbl('l')) + K(lbl('r')) + ' 換囊格 · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具 · ' + K('右搖桿') + ' ↑製作 ↓睡 ←見聞 →農書 · ' + K(lbl('rs')) + ' 走路／選裝備（←→囊格 ↑武器 ↓農具） · ' + K(lbl('ls')) + ' 神兵 · ' + K(lbl('minus')) + ' 地圖 · ' + K(lbl('plus')) + ' 暫停 · ' + K(lbl('b')) + ' 指令（餵、捉、彈弓、寫生、船艙……）· 船上 ' + K(ok ? '左搖桿' : '十字鍵') + ' 開船、' + K('右搖桿') + ' 船上走';
   }
   function refreshHints() {
     const gp = curPad(); S.fam = gp ? family(gp.id) : (S.fam || 'xbox');
@@ -413,9 +438,9 @@
     if (sk && S.startKeys !== null) sk.innerHTML = S.last === 'pad' ? '手柄：左搖桿或十字鍵選、' + lbl('a') + ' 按下、' + lbl('b') + ' 返回' : S.startKeys;
     const g = game(); if (g) g.lastMsg = null;
   }
-  const GLY = { E: 'a', Space: 'a', F: 'x', V: 'y', '[': 'l', ']': 'r', P: 'zl', O: 'zr', M: 'minus', Esc: 'plus', L: 'ls', Y: 'rs' };
+  const GLY = { E: 'a', Space: 'a', F: 'x', V: 'y', '[': 'l', ']': 'r', P: 'zl', O: 'zr', M: 'minus', Esc: 'plus', L: 'ls' };
   const FLICK_GLY = { C: '右搖桿↑', R: '右搖桿↓', J: '右搖桿←', K: '右搖桿→' };
-  const MENU_GLY = { B: '船艙', Q: '餵', '=': '捉', T: '觀天', X: '寫生', H: '生存之道', N: '靜音', '7': '神兵', '8': '神兵', '9': '神兵' };
+  const MENU_GLY = { B: '船艙', Q: '餵', '=': '捉', T: '觀天', X: '寫生', H: '生存之道', N: '靜音', Y: '彈弓', '7': '神兵', '8': '神兵', '9': '神兵' };
   function glyph(k, sail) {
     const ok = stickOk(curPad());
     if (GLY[k]) return lbl(GLY[k]);
@@ -451,6 +476,7 @@
     const any = ROLES.some(r => st.btn[r]) || st.dx || st.dy || Math.hypot(st.lx, st.ly) > st.dz || Math.hypot(st.rx, st.ry) > st.dz;
     if (any) setLast('pad');
     try { route(st, now); } catch (e) { if (!S.errs) S.errs = 0; if (S.errs++ < 5) console.error(e); }
+    syncBadge();
   }
   function init() {
     const grid = $('padmenu-grid');
@@ -473,7 +499,7 @@
 
   window.PAD = {
     glyphs, openPadset, closePadset, openMenu, closeMenu, setLayout,
-    get last() { return S.last; }, get mode() { return S.mode; }, get focus() { return S.focus; }, get cur() { return S.cur; },
+    get last() { return S.last; }, get mode() { return S.mode; }, get equip() { return !!S.equip; }, get focus() { return S.focus; }, get cur() { return S.cur; },
     readout: () => readout(curPad()), family, _S: S,
     enable(v) { S.on = v !== false; if (!S.on) releaseAll(); },
   };

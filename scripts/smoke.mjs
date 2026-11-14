@@ -1189,6 +1189,23 @@ const result = await page.evaluate(async () => {
       const kt = document.getElementById('keys').textContent;
       ok('v0.9.79: on a pad whose left stick is read, the d-pad no longer walks: ↓ is 睡 (once per press, not repeated while held), → zooms in, ← zooms out; the hint bar says so', p.x === at0.x && p.y === at0.y && slept === 1 && zin === Math.min(56, tile0 + 4) && zout === tile0 && /十字鍵.*觀天.*睡/.test(kt), { at0, now: { x: p.x, y: p.y }, slept, tile0, zin, zout, kt: kt.slice(0, 80) });
       X.axes[1] = 1; await sleep(500); X.axes[1] = 0; await sleep(120); }   // 原本這一項是十字鍵往南走半息；改用左搖桿照走一段，後面的測試站在原本的位置
+    { // v0.9.80 使用者提：右搖桿按下（RS，鍵 11）切換走路／選裝備；選裝備時人站著，← → 換囊格、↑ 換武器、↓ 換農具；按 160 毫秒
+      const tapS = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(140); };
+      ground(); const keep = { bag: p.bag, sel: p.sel, tools: p.tools, tool: p.tool };
+      p.bag = [{ n: '木', c: 3 }, { n: '石', c: 2 }, { n: '草', c: 4 }, { n: '土', c: 1 }, { n: '彈弓', c: 1, dur: 80 }]; p.sel = 0; p.tools = [{ n: '石刀', c: 1, dur: 30 }, { n: '石鎬', c: 1, dur: 30 }]; p.tool = -1; g.barSig = ''; g.buildBag();
+      const at0 = { x: p.x, y: p.y };
+      await tapS(11);
+      const on1 = PAD.equip && document.body.classList.contains('padequip') && /選裝備中/.test(document.getElementById('keys').textContent) && p.bag.some(x => x.n === '彈弓') && !p.tools.some(x => x.n === '彈弓');   // RS 原本是彈弓（Y）：不再拿出來
+      await tapS(15); const s1 = p.sel; X.axes[0] = 1; await sleep(200); const walking = ['KeyA', 'KeyD', 'KeyW', 'KeyS'].some(k => g.keys.has(k)); X.axes[0] = 0; await sleep(140); const s2 = p.sel;
+      await tapS(14); const s3 = p.sel;
+      await tapS(12); const up = g.activeTool() && g.activeTool().n; await tapS(13); const down = g.activeTool() && g.activeTool().n;
+      const stayed = p.x === at0.x && p.y === at0.y, rd = PAD.readout(), kt = document.getElementById('keys').textContent;
+      ok('v0.9.80: RS (right stick press) switches to choosing gear: the bag and tool bars are outlined and the key line starts with 選裝備中, the d-pad → and the left stick → step the bag slot, ← steps back, ↑ takes a weapon (P), ↓ a farm tool (O), and nobody walks', on1 && s1 === 1 && s2 === 2 && s3 === 1 && up === '石刀' && down === '石鎬' && !walking && stayed && /右搖桿按下：現在是選裝備/.test(rd) && /走路／選裝備/.test(kt), { on1, s1, s2, s3, up, down, walking, stayed, keys: document.getElementById('keys').textContent.slice(0, 40) });
+      await tapS(11); const x1 = p.x; X.axes[0] = 1; await sleep(600); X.axes[0] = 0; await sleep(140);
+      ok('v0.9.80: RS again goes back to walking — the outline and the 選裝備中 line go away and the left stick walks', !PAD.equip && !document.body.classList.contains('padequip') && !/選裝備中/.test(document.getElementById('keys').textContent) && p.x > x1, { equip: PAD.equip, dx: p.x - x1 });
+      { const menu = Array.from(document.querySelectorAll('#padmenu-grid button')).map(b => b.textContent).join(' ');
+        ok('v0.9.80: the slingshot (once on RS) is reached from the B menu', /彈弓/.test(menu), menu.slice(0, 80)); }
+      p.bag = keep.bag; p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; g.barSig = ''; g.buildBag(); g.msgUntil = 0; }   // 換武器農具的「手持……」會蓋住提示列 2.4 息，下一項要讀提示列
     { ground(); face(0, 1); w.set(T().x, T().y, '木'); g.lastMsg = null; await sleep(120); const m = document.getElementById('msg').innerHTML;
       ok('v0.9.74: the prompt line shows the pad\'s A instead of <kbd>E</kbd>', /<kbd class="pad">A<\/kbd>/.test(m) && m.indexOf('<kbd>E</kbd>') < 0, m.slice(0, 120));
       bt(0, 0, true); await sleep(90); const holdE = g.keys.has('KeyE'); bt(0, 0, false); await sleep(90);
@@ -1258,6 +1275,13 @@ const result = await page.evaluate(async () => {
       ground(); const sx = p.x; N.axes[0] = 1; await sleep(600); N.axes[0] = 0; await sleep(150);
       const tile0 = g.renderer.tile, hx = p.x; N.axes[9] = -0.4286; await sleep(400); N.axes[9] = 1.2857; await sleep(150); const zin = g.renderer.tile; g.renderer.tile = tile0;
       ok('v0.9.79: once axis 0 moves the left stick walks, and from then on the hat is the d-pad\'s other uses (east zooms in instead of stepping)', p.x > sx && p.x === hx && zin === Math.min(56, tile0 + 4) && /左搖桿：讀得到/.test(PAD.readout()) && /左搖桿 走/.test(document.getElementById('keys').textContent), { walked: p.x - sx, hx, now: p.x, tile0, zin }); }
+      { // v0.9.80：使用者那支（十字鍵是帽子軸、RS 是鍵 11）：按 RS 換成選裝備，帽子往東換下一格、人不動；再按回到走路
+        ground(); const keepB = p.bag, keepS = p.sel; p.bag = [{ n: '木', c: 1 }, { n: '石', c: 1 }, { n: '草', c: 1 }]; p.sel = 0; g.barSig = ''; g.buildBag();
+        bt(0, 11, true); await sleep(160); bt(0, 11, false); await sleep(140); const x0 = p.x;
+        N.axes[9] = -0.4286; await sleep(160); N.axes[9] = 1.2857; await sleep(140); const s1 = p.sel, eq = PAD.equip;
+        bt(0, 11, true); await sleep(160); bt(0, 11, false); await sleep(140);
+        ok('v0.9.80: on the third-party Switch 2 pad (hat d-pad, RS = button 11) RS switches to choosing gear and the hat east steps the bag slot without walking; RS again goes back', eq && s1 === 1 && p.x === x0 && !PAD.equip, { eq, s1, dx: p.x - x0 });
+        p.bag = keepB; p.sel = keepS; g.barSig = ''; g.buildBag(); }
     { const V = mk(1, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', 17, 4), cur0 = PAD.cur;
       // 按住 160 毫秒、等到真的暫停／恢復再驗（v0.9.78：80 毫秒在每秒二十幾格時會漏讀，後面跟著連帶失敗）；兩支各算一下的話會暫停又恢復，等不到暫停
       bt(0, 9, true); bt(1, 9, true); await sleep(160); bt(0, 9, false); bt(1, 9, false); await until(() => g.userPaused, 1500); await sleep(120);
@@ -3746,6 +3770,7 @@ const result = await page.evaluate(async () => {
     g.diff = keep.diff; w.time = keep.t; p.noGhostUntil = keep.ng; p.hp = keep.hp; p.san = keep.san; p.food = keep.food; p.sta = keep.sta; p.bag = keep.bag; p.sel = keep.sel; g.barSig = ''; E.list = keep.list; p.hurtT = keep.hurtT; p.reviveT = keep.revive; p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; g.paused = false; }
   // ============ v0.9.79：逍遙的飽暖力愜（使用者定，照建議）：餓、冷、愜意都掉得慢一半，力回得快一半，七成就算吃飽穿暖 ============
   { const D = window.XIEYI.DIFF, keep = { diff: g.diff, food: p.food, warm: p.warm, sta: p.sta, san: p.san, hp: p.hp, vd: g.viewDark, awake: p.awake, warned: Object.assign({}, p.warned) };
+    ok('v0.9.80: 魄 eat a quarter less sanity on 逍遙 (3 a breath; 初履 and 人間 4, 宗師 5)', D.story.ghostSan === 3 && D.easy.ghostSan === 4 && D.normal.ghostSan === 4 && D.hard.ghostSan === 5, [D.story.ghostSan, D.easy.ghostSan, D.normal.ghostSan, D.hard.ghostSan]);
     ok('v0.9.79: only 逍遙 has the softer stats (hunger 0.5, warmth loss ×0.5, stamina ×1.5, sanity loss ×0.5, content at 70)', D.story.hunger === 0.5 && D.story.warmK === 0.5 && D.story.staK === 1.5 && D.story.sanK === 0.5 && D.story.content === 70 && ['easy', 'normal', 'hard'].every(k => !D[k].warmK && !D[k].staK && !D[k].sanK && !D[k].content));
     calm(); g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 14); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) w.set(p.x + i, p.y + j, '草');
     const run = (k, f) => { g.diff = D[k]; p.food = 60; p.warm = 60; p.sta = 40; p.san = 60; p.hp = p.hpMax; p.awake = 0; g.sanAcc = 0; if (f) f(); const b = { food: p.food, warm: p.warm, sta: p.sta, san: p.san }; g.updateStats(1); return { food: b.food - p.food, warm: b.warm - p.warm, sta: p.sta - b.sta, san: b.san - p.san }; };   // 不寐與每分鐘的鹿呦雀鳴不算進來
@@ -5336,6 +5361,11 @@ const result = await page.evaluate(async () => {
     const early = capAt(13 + 360 * 2 + 300, 'normal'); let lowWin = 360 * 3 + 300; while (g.nightLen(lowWin) < 0.58) lowWin++;
     g.diff = XIEYI.DIFF.normal; const keepGhost = g.diff.ghost; g.diff.ghost = lowWin - 1; const tiny = capAt(lowWin, 'normal'); g.diff.ghost = keepGhost;
     ok('v0.9.25: small caps round back up — the first night of 魄 in deep winter still has two (never less than one)', tiny === 2 && early >= 1, { tiny, early });
+    { // v0.9.80 使用者定：魄的數目照原本的頭一夜（初履逍遙廿一、人間十三、宗師九）算——提早來的那幾夜都是兩隻
+      const nk = g.nightK; g.nightK = () => 1;
+      const c = {}; for (const [k, ns] of Object.entries({ story: [18, 20, 21, 23, 25], easy: [15, 19, 21, 23, 25], normal: [12, 13, 15, 17], hard: [9, 11, 13] })) c[k] = ns.map(n => capAt(n, k));
+      g.nightK = nk;
+      ok('v0.9.80: the number of 魄 counts from the old first night — 逍遙 and 初履 have two from their first night (18, 15) through night 22 and three on 23 (not five on 21 as in v0.9.73); 人間 two on 12–14, three on 15; 宗師 unchanged', JSON.stringify(c) === JSON.stringify({ story: [2, 2, 2, 3, 4], easy: [2, 2, 2, 3, 4], normal: [2, 2, 3, 4], hard: [2, 3, 4] }), c); }
     g.diff = keepDiff; w.time = keepT; }
   { const D = XIEYI.DAY, S = window.World.SPARROW, keepT = w.time, keepKills = w.sparrowKills.slice(), keepNow = U.trueRand, keepList = g.ents.list.slice(), keepTut = p.tut, keepLoc = w.locust, keepCropDay = w.cropDay, touched = new Map(), keepCrops = new Map(w.crops);
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
