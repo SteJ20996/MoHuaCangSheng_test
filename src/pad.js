@@ -429,6 +429,7 @@
   const K = (t) => '<kbd class="pad">' + t + '</kbd>';
   function padKeys() {
     const ok = stickOk(curPad());
+    if (window.EN && EN.on) return (S.equip ? '<b class="padeq">Choosing gear: ' + K('←') + K('→') + ' bag slot · ' + K('↑') + ' weapon · ' + K('↓') + ' farm tool · ' + K(lbl('rs')) + ' back to walking</b> · ' : '') + (ok ? K('L-stick') + ' move · ' + K('D-pad') + ' ↑sky ↓sleep ←→zoom · ' : K('D-pad') + ' move (left stick not read yet) · ') + K(lbl('a')) + ' take/hit · ' + K(lbl('x')) + ' place/use · ' + K(lbl('y')) + ' eat · ' + K(lbl('l')) + K(lbl('r')) + ' bag slot · ' + K(lbl('zl')) + ' weapon · ' + K(lbl('zr')) + ' farm tool · ' + K('R-stick') + ' ↑craft ↓sleep ←journal →almanac · ' + K(lbl('rs')) + ' walk / choose gear · ' + K(lbl('ls')) + ' divine arms · ' + K(lbl('minus')) + ' map · ' + K(lbl('plus')) + ' pause · ' + K(lbl('b')) + ' commands (feed, catch, slingshot, sketch, hold…) · afloat ' + K(ok ? 'L-stick' : 'D-pad') + ' sails, ' + K('R-stick') + ' walks the deck';   // v0.9.82 英文
     return (S.equip ? '<b class="padeq">選裝備中：' + K('←') + K('→') + ' 換囊格 · ' + K('↑') + ' 武器 · ' + K('↓') + ' 農具 · ' + K(lbl('rs')) + ' 回到走路</b> · ' : '') + (ok ? K('左搖桿') + ' 走 · ' + K('十字鍵') + ' ↑觀天 ↓睡 ←→遠近 · ' : K('十字鍵') + ' 走（左搖桿還沒讀到） · ') + K(lbl('a')) + ' 取／打 · ' + K(lbl('x')) + ' 放／用 · ' + K(lbl('y')) + ' 吃 · ' + K(lbl('l')) + K(lbl('r')) + ' 換囊格 · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具 · ' + K('右搖桿') + ' ↑製作 ↓睡 ←見聞 →農書 · ' + K(lbl('rs')) + ' 走路／選裝備（←→囊格 ↑武器 ↓農具） · ' + K(lbl('ls')) + ' 神兵 · ' + K(lbl('minus')) + ' 地圖 · ' + K(lbl('plus')) + ' 暫停 · ' + K(lbl('b')) + ' 指令（餵、捉、彈弓、寫生、船艙……）· 船上 ' + K(ok ? '左搖桿' : '十字鍵') + ' 開船、' + K('右搖桿') + ' 船上走';
   }
   function refreshHints() {
@@ -503,5 +504,6 @@
     readout: () => readout(curPad()), family, _S: S,
     enable(v) { S.on = v !== false; if (!S.on) releaseAll(); },
   };
+  if (window.EN) EN.onChange(() => refreshHints());   // v0.9.82：換語言時手柄的按鍵一覽跟著換
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

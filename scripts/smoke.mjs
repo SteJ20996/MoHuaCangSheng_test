@@ -6222,7 +6222,34 @@ try {
     await dpe.goto(base + '?demo=1', { waitUntil: 'load' }); await dpe.waitForTimeout(150);
     const dfe = await dpe.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { over: p.scrollHeight - p.clientHeight, note: n.textContent }; });
     ok2('v0.9.81: the English 試玩 start page explains the demo in English and still fits 1280×720', dfe.over <= 1 && /^Demo: the home island only/.test(dfe.note), dfe);
-    await dpe.close(); }
+    await dpe.close();
+    // ============ v0.9.82 英文第二步之一：HUD（狀態列、數值、膽氣、囊與具欄、身上、按鍵一覽、提示列、船艙） ============
+    const hud = await browser.newPage({ viewport: { width: 1280, height: 720 } }); hud.on('pageerror', (e) => errors.push('English HUD page: ' + e.message));
+    await hud.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
+    await hud.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await hud.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
+    await hud.waitForTimeout(300);
+    const hudHan = () => hud.evaluate(() => {   // 看得見的 HUD 裡還有沒有漢字（地上的字、囊格的字、印標了 data-han；提示的小框 #toasts 第二步之二才翻，先不查）
+      const g = XIEYI.game; g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); const out = [];
+      const seen = (el) => { if (!el || el.closest('[data-han], script, style, svg, .hidden, .zh-only')) return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; };
+      for (const sel of ['#vitals', '#wornwrap', '#topright', '#totemswitch', '#bottom', '#hold']) {
+        const root = document.querySelector(sel); if (!root) continue;
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) if (/[㐀-鿿]/.test(n.nodeValue) && seen(n.parentElement)) out.push(sel + ': ' + n.nodeValue.trim().slice(0, 40));
+        for (const e of [root, ...root.querySelectorAll('[title]')]) if (e.title && /[㐀-鿿]/.test(e.title) && seen(e)) out.push(sel + '@' + (e.id || e.className) + ': ' + e.title.slice(0, 40));
+      }
+      return out;
+    });
+    const hh = await hudHan(), st = await hud.$eval('#status', e => e.textContent);
+    ok2('v0.9.82: in English the HUD has no Chinese left (status line with calendar, clock, weather, tide and place; vitals; courage; Raiment switch; tools and bag; worn gear; key list; prompt line) — only the glyphs on slots and the seal stay characters', hh.length === 0 && /^Day 1 1st month, 1st · Start of Spring/.test(st) && /\d\d:\d0/.test(st) && /Mortal Realm|First Steps|Grandmaster|Carefree/.test(st), { hh, st });
+    const facing = await hud.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world, out = {};
+      for (const ch of ['木', '灶', '缸']) { w.set(p.x + 1, p.y, ch); p.fx = 1; p.fy = 0; g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); out[ch] = document.getElementById('msg').textContent; }
+      w.set(p.x + 1, p.y, '草'); return out; });
+    ok2('v0.9.82: the prompt line names what you face in English with the glyph beside it, and what it gives as an item (a tree gives wood, quicker with an axe); a stove says how to open it', /^Facing: tree \(木\) · E take wood \(quicker with an axe\)/.test(facing['木']) && /open the stove/.test(facing['灶']) && /^Water vat · water/.test(facing['缸']), facing);
+    const holdEn = await hud.evaluate(() => { const g = XIEYI.game, p = g.player; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 120 } }]; g.holdSig = ''; g.buildHold(); return document.getElementById('hold').textContent; });
+    ok2('v0.9.82: the boat hold reads in English (Hold 1/3, Skiff, hull, bare prow, repairs)', /^Hold 1\/3/.test(holdEn) && /Skiff/.test(holdEn) && /hull 120\/120/.test(holdEn) && /bare prow/.test(holdEn), holdEn);
+    const sw = await hud.evaluate(async () => { const g = XIEYI.game; EN.set(''); await new Promise(r => setTimeout(r, 120)); const zh = document.getElementById('status').textContent; EN.set('en'); await new Promise(r => setTimeout(r, 120)); return { zh, en: document.getElementById('status').textContent, keys: document.getElementById('keys').innerText }; });
+    ok2('v0.9.82: switching language mid-game redraws the HUD at once (第 1 日 ↔ Day 1; the key list follows)', /^第 1 日/.test(sw.zh) && /^Day 1/.test(sw.en) && /^WASD move/.test(sw.keys), sw);
+    await hud.close(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));

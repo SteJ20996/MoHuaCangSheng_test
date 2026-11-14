@@ -13,10 +13,10 @@
 <body>
 <canvas id="world"></canvas>
 <canvas id="sky" class="hidden"></canvas>
-<div id="gazebar" class="hidden"><div id="gaze-info"></div><div id="gaze-keys"><kbd>WASD</kbd>／方向鍵 轉頭 · 拖曳 轉頭 · 滾輪或 <kbd>+</kbd><kbd>−</kbd> 遠近 · <kbd>空白</kbd> 星官／星座／不連線 · 指著星看名字 · <kbd>T</kbd>／<kbd>Esc</kbd> 低頭</div></div>
+<div id="gazebar" class="hidden"><div id="gaze-info"></div><div id="gaze-keys"><span class="zh-only"><kbd>WASD</kbd>／方向鍵 轉頭 · 拖曳 轉頭 · 滾輪或 <kbd>+</kbd><kbd>−</kbd> 遠近 · <kbd>空白</kbd> 星官／星座／不連線 · 指著星看名字 · <kbd>T</kbd>／<kbd>Esc</kbd> 低頭</span><span class="en-only"><kbd>WASD</kbd>/arrows or drag to look around · wheel or <kbd>+</kbd><kbd>−</kbd> zoom · <kbd>Space</kbd> Chinese asterisms / Western constellations / no lines · point at a star to see its name · <kbd>T</kbd>/<kbd>Esc</kbd> look down</span></div></div>
 
 <div id="hud">
-  <div id="seal" title="墨畫蒼生：字裡行間，一紙之島"><span>墨</span><span>畫</span><span>蒼</span><span>生</span></div>
+  <div id="seal" data-han title="墨畫蒼生：字裡行間，一紙之島" data-en-title="InkWild: an island of paper, between the lines"><span>墨</span><span>畫</span><span>蒼</span><span>生</span></div>
   <div id="vitals">
     <div class="bar hp"><div id="hpfill"></div><span id="hplabel">命</span></div>
     <div class="bar food"><div id="foodfill"></div><span id="foodlabel">飽</span></div>
@@ -30,24 +30,24 @@
   </div>
   <div id="topright">
     <div id="status"></div>
-    <div id="jingbeads" title="四顆珠：封豨、大風、修蛇、共工"><span class="pill"><b class="xuan">玄</b><i></i><i></i><i></i><i></i></span></div>
-    <div id="soulring" title="魂環：龍魂、鳳翎、虎魄各三分之一"><svg class="star q" viewBox="0 0 20 32" aria-hidden="true"><defs><pattern id="star-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.1" height="3" fill="rgba(28,26,23,.45)"/></pattern></defs><path class="sf" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/><path class="sh" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/></svg><svg class="star z" viewBox="0 0 20 32" aria-hidden="true"><path class="sf" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/><path class="sh" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/></svg><svg class="star b" viewBox="0 0 20 32" aria-hidden="true"><path class="sf" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/><path class="sh" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/></svg><div id="mapwrap" title="膽氣：採集、製作、擊敗野獸都會長；滿一圈升一重，回復更快"><canvas id="minimap" width="150" height="150"></canvas></div></div>
+    <div id="jingbeads" title="四顆珠：封豨、大風、修蛇、共工"><span class="pill"><b class="xuan" data-han>玄</b><i></i><i></i><i></i><i></i></span></div>
+    <div id="soulring" title="魂環：龍魂、鳳翎、虎魄各三分之一"><svg class="star q" viewBox="0 0 20 32" aria-hidden="true"><defs><pattern id="star-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="1.1" height="3" fill="rgba(28,26,23,.45)"/></pattern></defs><path class="sf" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/><path class="sh" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/></svg><svg class="star z" viewBox="0 0 20 32" aria-hidden="true"><path class="sf" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/><path class="sh" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/></svg><svg class="star b" viewBox="0 0 20 32" aria-hidden="true"><path class="sf" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/><path class="sh" d="M10 0L12.4 15.6L19 18L12.4 20.4L10 26L7.6 20.4L1 18L7.6 15.6Z"/></svg><div id="mapwrap" title="膽氣：採集、製作、擊敗野獸都會長；滿一圈升一重，回復更快" data-en-title="Courage: grows as you gather, craft and defeat beasts; a full ring raises you a tier and you recover faster"><canvas id="minimap" width="150" height="150"></canvas></div></div>
     <div id="courlabel">膽氣 · 初</div>
     <div id="courdecay" class="hidden"></div>
-    <div class="hudbtns"><button id="btn-pause" title="暫停／繼續（Esc）">暫停</button><button id="btn-map" title="放大地圖（M）">放大地圖</button><button id="btn-nong" title="農書：時令、五穀、料理、物候冊（K）">農書</button><button id="btn-say2" class="say" title="吐槽：哪裡好玩、哪裡無聊、哪裡卡住">吐槽</button></div>
+    <div class="hudbtns"><button id="btn-pause" title="暫停／繼續（Esc）" data-en-title="Pause / resume (Esc)" data-en="Pause">暫停</button><button id="btn-map" title="放大地圖（M）" data-en-title="Full map (M)" data-en="Map">放大地圖</button><button id="btn-nong" title="農書：時令、五穀、料理、物候冊（K）" data-en-title="Almanac: seasons, the five grains, cooking, the nature log (K)" data-en="Almanac">農書</button><button id="btn-say2" class="say" title="吐槽：哪裡好玩、哪裡無聊、哪裡卡住" data-en-title="Feedback: what is fun, what is dull, where you got stuck" data-en="Feedback">吐槽</button></div>
   </div>
   <div id="companions"></div>
-  <div id="totemswitch" title="山海衣開關：開是山海衣，關是普通服。要五件穿齊、其中至少一件鎢鋼、膽氣十六重才點得亮。"><span class="lbl">山海衣</span><span class="track"><span class="knob"></span></span><span class="state">關</span></div>
+  <div id="totemswitch" title="山海衣開關：開是山海衣，關是普通服。要五件穿齊、其中至少一件鎢鋼、膽氣十六重才點得亮。" data-en-title="Raiment switch: on wears the Raiment of Mountains and Seas, off is plain clothes. It lights up only with all five pieces worn, at least one of tungsten steel, and courage at tier 16."><span class="lbl" data-en="Raiment">山海衣</span><span class="track"><span class="knob"></span></span><span class="state">關</span></div>
   <div id="toasts"></div>
   <div id="achpops" aria-live="polite"></div>
   <div id="debuffs" class="hidden"></div>
-  <div id="hold" class="hidden" title="船艙：帶著的船（最多三艘）。點一下選中、B 換一艘，面向開闊的水按 F 放下水"></div>
+  <div id="hold" class="hidden" title="船艙：帶著的船（最多三艘）。點一下選中、B 換一艘，面向開闊的水按 F 放下水" data-en-title="Hold: the boats you carry (up to three). Click to select, B to switch; face open water and press F to launch"></div>
   <div id="bossbar" class="hidden"><div class="bb-head"><span id="bossbar-mode" class="hidden"></span><b id="bossbar-name"></b><span id="bossbar-note"></span></div><div class="bb-bar"><i id="bossbar-fill"></i></div></div>
   <div id="minibars"></div>
   <div id="bottom">
     <div id="msg"></div>
-    <div class="rowline"><span class="rowlabel" title="具欄：武器與農具共用；P 換武器、O 換農具">具</span><div id="toolbar"></div><span class="rowlabel">囊</span><div id="bagbar"></div></div>
-    <div id="keys">WASD 走 · <kbd>E</kbd> 取／打 · <kbd>F</kbd> 放／用 · <kbd>=</kbd> 捉 · <kbd>Q</kbd> 餵 · <kbd>V</kbd> 吃 · <kbd>C</kbd> 製作 · <kbd>R</kbd> 睡 · <kbd>P</kbd> 武器 · <kbd>O</kbd> 農具 · <kbd>L</kbd>／<kbd>7</kbd><kbd>8</kbd><kbd>9</kbd> 神兵 · <kbd>Y</kbd> 彈弓 · <kbd>T</kbd> 觀天 · <kbd>B</kbd> 船艙 · 船上 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> 開船 · <kbd>M</kbd> 地圖 · <kbd>J</kbd> 見聞 · <kbd>K</kbd> 農書 · <kbd>Esc</kbd> 暫停 · <kbd>N</kbd> 靜音 · <kbd>H</kbd> 幫助</div>
+    <div class="rowline"><span class="rowlabel" title="具欄：武器與農具共用；P 換武器、O 換農具" data-en-title="Tools: weapons and farm tools share these slots; P cycles weapons, O farm tools" data-en="Tools">具</span><div id="toolbar"></div><span class="rowlabel" title="囊" data-en-title="Bag" data-en="Bag">囊</span><div id="bagbar"></div></div>
+    <div id="keys"><span class="zh-only">WASD 走 · <kbd>E</kbd> 取／打 · <kbd>F</kbd> 放／用 · <kbd>=</kbd> 捉 · <kbd>Q</kbd> 餵 · <kbd>V</kbd> 吃 · <kbd>C</kbd> 製作 · <kbd>R</kbd> 睡 · <kbd>P</kbd> 武器 · <kbd>O</kbd> 農具 · <kbd>L</kbd>／<kbd>7</kbd><kbd>8</kbd><kbd>9</kbd> 神兵 · <kbd>Y</kbd> 彈弓 · <kbd>T</kbd> 觀天 · <kbd>B</kbd> 船艙 · 船上 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> 開船 · <kbd>M</kbd> 地圖 · <kbd>J</kbd> 見聞 · <kbd>K</kbd> 農書 · <kbd>Esc</kbd> 暫停 · <kbd>N</kbd> 靜音 · <kbd>H</kbd> 幫助</span><span class="en-only">WASD move · <kbd>E</kbd> take/hit · <kbd>F</kbd> place/use · <kbd>=</kbd> catch · <kbd>Q</kbd> feed · <kbd>V</kbd> eat · <kbd>C</kbd> craft · <kbd>R</kbd> sleep · <kbd>P</kbd> weapon · <kbd>O</kbd> tool · <kbd>L</kbd><kbd>7</kbd><kbd>8</kbd><kbd>9</kbd> divine · <kbd>Y</kbd> sling · <kbd>T</kbd> sky · <kbd>B</kbd> hold · <kbd>1</kbd>–<kbd>4</kbd> sail · <kbd>M</kbd> map · <kbd>J</kbd> journal · <kbd>K</kbd> almanac · <kbd>Esc</kbd> pause · <kbd>N</kbd> mute · <kbd>H</kbd> help</span></div>
   </div>
 </div>
 

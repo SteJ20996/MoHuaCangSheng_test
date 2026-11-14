@@ -776,3 +776,9 @@ html.lang-en #start .panel button.bubble b { letter-spacing: .02em; }
   html.lang-en .panel.title .live-card { padding-top: 4px; padding-bottom: 4px; }
   html.lang-en #start .diffrow .diff-hint { margin-bottom: 2px; }
 }
+/* v0.9.82 遊戲裡的英文：具、囊兩個欄名寫成小字；狀態列、數值條的英文字窄一點 */
+html.lang-en .rowlabel { width: auto; font-size: 12px; padding: 0 4px; letter-spacing: .02em; }
+html.lang-en #vitals .bar span { font-size: 11px; letter-spacing: 0; }
+html.lang-en #status { letter-spacing: 0; }
+html.lang-en #keys, html.lang-en #msg { letter-spacing: 0; }
+html.lang-en #keys { font-size: 11px; }

@@ -2328,6 +2328,34 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 
 第二步：英文試玩——HUD、提示列、囊與具欄、製作欄、物品與字庫的名字和說明、灶鼎窯、天氣曆法、魄、屋、田事、農書、教程、試玩「待續」、生存之道前半。做完打開 `AUTO`。
 
+## 六十八、v0.9.82：英文第二步之一——名字、HUD、提示列
+
+第二步（英文試玩）分幾版做，這是第一版：先把名字與玩的時候一直看得到的 HUD 翻完，提示的小框、製作欄、各種面板、生存之道在後面幾版。使用者另交代：英文做完再做 Steam 第二支宣傳片（最多 75 秒、配樂恢宏一些、主要是打鬥、節奏比網頁上那支快），記在 `docs/STEAM-RELEASE.md`。
+
+### 一、名字
+
+- **字庫與物品**：`src/glyphs.js` 加 `DB_EN`（127 個字）、`ITEM_EN`（147 樣東西）、`TOOL_EN`（刀鎬鋤劍斧戈弓與三件神兵），載入時寫成 `DB[k].en`、`ITEMS[k].en`；地標 `PLACES` 加 `en`（tower、temple、village、stranded boat、spring、grave、dragon’s cave、lighthouse）；地域 `BIOME_EN`／`biomeNameEn()`。
+- **地上的字與囊裡的東西叫法不同**：地上的「木」是 tree、收進囊裡是 wood（`DB_ITEM_EN`：石 stone、棉 cotton、麻 hemp、木 wood、果 fruit、煤 coal，寫在 `DB[k].enItem`）。`tn()` 是物品優先（`ITEMS.en` → `DB.enItem` → `DB.en`），`tnT()` 是地上的字優先。
+- **`en.js` 的 `NAMES`** 多了節令（Lantern Festival……New Year’s Eve）、地方（village、the Northern／Southern Darkness、islet、home island）、經卷（Fengxi／Xiushe／Dafeng Scroll、Pillar Scroll）、影子、戰績（照 Steam 成就的英文：The Great Boar Taken……Setting Up the Four Pillars）、魂環三分（Dragon Soul、Phoenix Plume、Tiger Spirit）。`EN.a()` 照母音給 a／an。
+- **曆法**：`src/calendar.js` 的 `TERMS_EN`（二十四節氣與七十二候的英文）、`monthEn()`、`termName()`／`houName()` 照語言；狀態列寫「1st month, 3rd · Start of Spring, day 3」，提示寫「Year 1, … (1st pentad: …)」。英文的時辰改寫成時鐘（十分鐘一格，07:00）。
+
+### 二、HUD
+
+狀態列（`statusEn()`：第幾日、曆、時鐘、天氣（雨雪雷雨乾雷冰雹、狂風的風向 `DIR8_EN`、和風）、潮、地名或屋名（居、丹房、倉；匾額的字照舊是漢字）、龜卜、一頓、座標、難度）、五條數值（Life Food Warm Stam Ease）、膽氣與神兵的減益、山海衣開關（Raiment）、囊與具欄（欄名 Tools／Bag、arms／farm、food／items，格子上的字照舊是漢字、提示是英文名）、身上那幾格與四項數值、船艙（`buildHold()`）、魂環與四顆珠的說明、按鍵一覽（鍵盤與手柄 `padKeys()` 都有英文）、觀星的按鍵、右上四顆鈕（Pause、Map、Almanac、Feedback）。遊戲開著時換語言，HUD 當場重畫（`langChanged()` 清掉各處的快取）。
+
+### 三、提示列
+
+面前是什麼、能做什麼：英文寫「Facing: tree (木) · E take wood (quicker with an axe)」——英文名後面括號附那個字（地上本來就寫著它）。四象、落水、船上、船艙、戈、地標、狸、字民、鮫人、魄、鷹、獸、霧障、碑、亭、傳送點的樹、荷包、小囊、漁網、魚梁、門、櫃、甕、窯、阱穽、缸、瓦、船、五穀（`cropLabel()`）、田、稻草人、取水、鋤、拿著的東西（開灶開鼎、穿戴、垂釣、撒網、放下、錦囊、吃喝）、睡、彈弓、灶鼎的說明都翻了；`shipText()`、`dirName()`、`tokenNeeds()` 也照語言。
+
+### 四、檢查
+
+- 冒煙測試多四項（英文 HUD 看得見的字裡沒有漢字；提示列「Facing: tree (木) · E take wood (quicker with an axe)」；船艙；遊戲裡換語言 HUD 跟著換）。
+- `en-check`：程式的句子已翻兩成（773／3,851），`game.js` 兩成。
+
+### 五、下一版
+
+提示的小框與說話視窗（求生的那一圈：採集、製作、吃睡、天氣、魄、死）、製作欄與配方、灶鼎窯櫃的面板、田事與農書、教程、試玩「待續」與死的畫面、物品的說明（`enFlavor`），再來是生存之道的前半。都做完才打開 `AUTO`。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。

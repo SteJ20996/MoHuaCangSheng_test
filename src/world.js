@@ -63,7 +63,8 @@
     return '';
   }
   const GALE_P = 0.06, GALE_MAX = 3, BREEZE_P = 0.18, GALE_RUIN_P = 0.0002, GALE_SCARE_P = 0.003, GALE_RUIN_R = 40, HOUSE_MAX = 38;
-  const DIR8 = [[0, -1, '北'], [1, -1, '東北'], [1, 0, '東'], [1, 1, '東南'], [0, 1, '南'], [-1, 1, '西南'], [-1, 0, '西'], [-1, -1, '西北']];   // 狂風把人往哪裡吹；風名照它從哪裡來（往南吹的是北風）
+  const DIR8 = [[0, -1, '北'], [1, -1, '東北'], [1, 0, '東'], [1, 1, '東南'], [0, 1, '南'], [-1, 1, '西南'], [-1, 0, '西'], [-1, -1, '西北']];
+  const DIR8_EN = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];   // v0.9.82 英文   // 狂風把人往哪裡吹；風名照它從哪裡來（往南吹的是北風）
   const SEEN_STEP = 6;   // v0.9.6：走過的地圖每半息記一次、或離上回記的地方六格就記（船快 2.5 倍時半息能走九到十六格）
   // 一日多長（v0.6.10 看難度）：以日計的長度（霧障一日、雨四分之一到一日、雨停一到四日）跟著換
   const setDay = (sec) => { DAY = sec; FOG_LIFE = DAY; RAIN_MIN = DAY * 0.25; RAIN_MAX = DAY * 1.0; RAIN_GAP_MIN = DAY * 1.0; RAIN_GAP_MAX = DAY * 4.0; };
@@ -224,7 +225,7 @@
     }
     // 潮汐：灘在退潮時是沙，漲潮時是水
     tideLow() { const t = (this.time % DAY) / DAY; return t > 0.37 && t < 0.67; }   // 白天裡的一段退潮（v0.6.2 一日改從午夜算，跟著挪了 0.25）
-    tideName() { return this.tideLow() ? '退潮' : '漲潮'; }
+    tideName() { return this.tideLow() ? tr('退潮', 'low tide') : tr('漲潮', 'high tide'); }
     get(x, y) {
       const k = U.key(x, y), d = this.diff.get(k);
       const b = d !== undefined ? d : this.base(x, y);
@@ -792,7 +793,7 @@
     galeOn() { return !!this.gale && this.precip() && this.time < this.gale.until; }
     breezeOn() { return !this.precip() && this.breezeDay === Math.floor(this.time / DAY); }
     galeDir() { return this.gale ? DIR8[this.gale.dir] : null; }   // [dx, dy, 往哪] ；風名是 DIR8[(dir + 4) % 8][2] + '風'
-    galeName() { return this.gale ? DIR8[(this.gale.dir + 4) % 8][2] + '風' : ''; }
+    galeName() { return this.gale ? tr(DIR8[(this.gale.dir + 4) % 8][2] + '風', DIR8_EN[(this.gale.dir + 4) % 8] + ' wind') : ''; }
     newGale() { return { until: U.r4(this.time + (0.25 + U.trueRand() * (GALE_MAX - 0.25)) * DAY), dir: Math.floor(U.trueRand() * 8), day: Math.floor(this.time / DAY) }; }
     // 屋有其用（v0.9.26）：這格所在、自己蓋的三十八格以內的屋子——能走的格子（cells）、貼著牆內的擺設（has：字 -> 幾個）、門（doors）、認成什麼（kind：居、丹房、倉或空）；不在這樣的屋裡回 null
     houseRoom(x, y) {

@@ -23,6 +23,23 @@
     ['大雪', 14.751, '鶡鴠不鳴', '虎始交', '荔挺出'], ['冬至', 14.721, '蚯蚓結', '麋角解', '水泉動'],
     ['小寒', 14.724, '雁北鄉', '鵲始巢', '雉始雊'], ['大寒', 14.759, '雞始乳', '征鳥厲疾', '水澤腹堅']
   ];
+  // 英文（v0.9.82 英文介面）：節氣用通行的英文名；七十二候自己譯（照字面、不加解釋）
+  const TERMS_EN = [
+    ['Start of Spring', 'East wind melts the ice', 'Hibernating insects stir', 'Fish rise to the ice'], ['Rain Water', 'Otters lay out fish', 'Wild geese fly north', 'Grass and trees bud'],
+    ['Awakening of Insects', 'Peach trees bloom', 'Orioles sing', 'Hawks turn into doves'], ['Spring Equinox', 'Swallows arrive', 'Thunder speaks', 'Lightning begins'],
+    ['Clear and Bright', 'Paulownias bloom', 'Field mice turn into quails', 'Rainbows first appear'], ['Grain Rain', 'Duckweed begins to grow', 'Turtledoves preen their wings', 'Hoopoes alight on the mulberries'],
+    ['Start of Summer', 'Mole crickets chirp', 'Earthworms come up', 'Snake gourds grow'], ['Grain Buds', 'Sowthistle flowers', 'Fine grasses wither', 'Wheat harvest comes'],
+    ['Grain in Ear', 'Mantises hatch', 'Shrikes begin to call', 'The mockingbird falls silent'], ['Summer Solstice', 'Deer shed their antlers', 'Cicadas begin to sing', 'Pinellia grows'],
+    ['Minor Heat', 'Warm winds arrive', 'Crickets keep to the walls', 'Hawks begin to strike'], ['Major Heat', 'Rotting grass turns to fireflies', 'The earth is damp and sultry', 'Great rains fall in season'],
+    ['Start of Autumn', 'Cool winds arrive', 'White dew falls', 'Cold cicadas sing'], ['End of Heat', 'Hawks lay out birds', 'Heaven and earth grow stern', 'The grain is brought in'],
+    ['White Dew', 'Wild geese come', 'Swallows leave', 'Birds lay up stores'], ['Autumn Equinox', 'Thunder falls silent', 'Insects seal their burrows', 'Waters begin to dry'],
+    ['Cold Dew', 'Wild geese come as guests', 'Sparrows enter the sea and become clams', 'Chrysanthemums bloom yellow'], ['Frost’s Descent', 'Jackals lay out their prey', 'Leaves yellow and fall', 'Insects all lie low'],
+    ['Start of Winter', 'Water begins to freeze', 'The ground begins to freeze', 'Pheasants enter the sea and become Shen'], ['Minor Snow', 'Rainbows hide away', 'The air of heaven rises, the air of earth sinks', 'All is shut, and winter sets in'],
+    ['Major Snow', 'The night bird falls silent', 'Tigers begin to mate', 'Iris shoots appear'], ['Winter Solstice', 'Earthworms knot together', 'Elk shed their antlers', 'Springs begin to flow'],
+    ['Minor Cold', 'Geese turn north', 'Magpies begin to nest', 'Pheasants begin to call'], ['Major Cold', 'Hens begin to lay', 'Birds of prey grow fierce', 'Marshes freeze solid']
+  ];
+  const EN_ON = () => !!(root.EN && root.EN.on);
+  const NTH_EN = (n) => { const t = n % 100, d = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); };
   const YEAR = 360, MONTH = 30, SOLAR = 365, CYCLE_M = 73;   // 六年 73 個月
   const total = TERMS.reduce((a, t) => a + t[1], 0), K = SOLAR / total;
   const LEN = TERMS.map(t => t[1] * K), START = [];   // 每段的長度與起點（太陽年裡第幾日，可帶小數）
@@ -124,8 +141,11 @@
   function festival(d) { const m = month(d); return m.leap ? '' : FEST_DAYS[m.m + '/' + m.day] || ''; }
 
   // 狀態列與見聞錄的寫法
-  function label(d) { const m = month(d), t = term(d); return m.name + ' · ' + t.name + '第' + t.day + '天'; }
-  function longLabel(d) { const m = month(d), t = term(d); return m.yearName + m.name + ' · ' + t.name + '第' + t.day + '天（' + ['初', '二', '三'][t.hou] + '候 ' + t.houName + '）'; }
+  function label(d) { const m = month(d), t = term(d); if (EN_ON()) return monthEn(m) + ' · ' + TERMS_EN[t.k][0] + ', day ' + t.day; return m.name + ' · ' + t.name + '第' + t.day + '天'; }
+  function longLabel(d) { const m = month(d), t = term(d); if (EN_ON()) return 'Year ' + m.year + ', ' + monthEn(m) + ' · ' + TERMS_EN[t.k][0] + ', day ' + t.day + ' (' + ['1st', '2nd', '3rd'][t.hou] + ' pentad: ' + TERMS_EN[t.k][1 + t.hou] + ')'; return m.yearName + m.name + ' · ' + t.name + '第' + t.day + '天（' + ['初', '二', '三'][t.hou] + '候 ' + t.houName + '）'; }
+  function monthEn(m) { return NTH_EN(m.m + 1) + ' month' + (m.leap ? ' (leap)' : '') + ', ' + NTH_EN(m.day); }
+  const termName = (k) => EN_ON() ? TERMS_EN[k][0] : TERMS[k][0];   // 節氣名，照語言
+  const houName = (k, h) => EN_ON() ? TERMS_EN[k][1 + h] : TERMS[k][2 + h];
 
-  root.CAL = { LAT, decl, dayFrac, dawn, dusk, TERMS, LEN, START, START_DAY, YEAR, MONTH, SOLAR, CYCLE_M, LEAP_AT, SNOW_BY, THUNDER_BY, CYCLE, term, month, zhongqi, wxOdds, events, festival, FEST_DAYS, sunLon, moonAge, label, longLabel, dayName, cn: yearName };   // cn：一般的中文數字（v0.9.38 試玩的第十三夜借用）
+  root.CAL = { TERMS_EN, termName, houName, monthEn, LAT, decl, dayFrac, dawn, dusk, TERMS, LEN, START, START_DAY, YEAR, MONTH, SOLAR, CYCLE_M, LEAP_AT, SNOW_BY, THUNDER_BY, CYCLE, term, month, zhongqi, wxOdds, events, festival, FEST_DAYS, sunLon, moonAge, label, longLabel, dayName, cn: yearName };   // cn：一般的中文數字（v0.9.38 試玩的第十三夜借用）
 })();
