@@ -6165,6 +6165,64 @@ try {
   const tocT = await page.evaluate(() => [...document.querySelectorAll('#help-toc a')].map(a => a.textContent));
   ok2('v0.9.9: the 生存之道 contents follow the language — loaded in 简体 it reads 这是什么 (not 什幺); back to 繁體 every link is traditional again', tocH[0] === '这是什么' && tocT[0] === '這是什麼' && tocT.length === tocH.length && tocT.every(t => !/[这么经数龙鸟鱼说读条传门觉压剑盐]/.test(t)), [tocH.slice(0, 3), tocT.filter(t => /[这么经数龙鸟鱼说读条传门觉压剑盐]/.test(t))]);
   ok2('繁體 turns it back', await page.$eval('#start .sub', e => e.textContent) === '字裡行間 · 一紙之島' && await page.evaluate(() => localStorage.getItem('xieyi.lang')) === 'hant');
+  { // ============ v0.9.81 英文介面第一步（使用者定「照推薦」，DAILY〈六十六〉）：起始頁、存檔、成就、匯出、吐槽、暫停面板 ============
+    // 看得見的字裡不該有漢字：地上的字、印、選語言的「繁體」「简体」標了 data-han，不算；收起來的（.hidden）、零大小的、textarea 也不算
+    const hanIn = (sel) => page.evaluate((s) => {
+      const root = document.querySelector(s), out = []; if (!root) return ['(沒有 ' + s + ')'];
+      const seen = (el) => { if (!el || el.closest('[data-han], script, style, svg, textarea, .hidden')) return false; const r = el.getBoundingClientRect(); return (r.width > 0 || r.height > 0) && getComputedStyle(el).visibility !== 'hidden'; };
+      const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) if (/[㐀-鿿]/.test(n.nodeValue) && seen(n.parentElement)) out.push(n.nodeValue.trim().slice(0, 50));
+      for (const e of root.querySelectorAll('[title], [placeholder]')) if (seen(e) && /[㐀-鿿]/.test((e.getAttribute('title') || '') + (e.getAttribute('placeholder') || ''))) out.push('@' + (e.id || e.className) + ': ' + (e.getAttribute('title') || e.getAttribute('placeholder')).slice(0, 40));
+      return out;
+    }, sel);
+    // 先開一局存進第一格（前面的測試把八格都清空了），存檔卡、繼續遊戲卡才有字可看
+    await page.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
+    await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); });
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
+    await page.click('[data-enlang="en"]'); await page.waitForTimeout(150);
+    const e1 = await page.evaluate(() => ({ lang: document.documentElement.lang, cls: document.documentElement.classList.contains('lang-en'), stored: localStorage.getItem('xieyi.lang'), sub: document.querySelector('#start .sub').textContent, tabs: [...document.querySelectorAll('#start .diffrow button.tab b')].map(b => b.textContent).join(','), desc: document.getElementById('diff-desc').textContent, live: document.getElementById('live').textContent.slice(0, 60), count: document.getElementById('saves-count').textContent, on: document.querySelector('[data-enlang="en"]').classList.contains('on'), hantOn: document.querySelector('[data-lang="hant"]').classList.contains('on') }));
+    const h1 = await hanIn('#start');
+    ok2('v0.9.81: the start page has English next to 繁體／简体; picking it turns the whole start page English (title lines, difficulty tabs and notes, Continue, Saves) and remembers it (xieyi.lang = en)', e1.lang === 'en' && e1.cls && e1.stored === 'en' && e1.sub === 'Between the Lines · An Island of Paper' && e1.tabs === 'Carefree,First Steps,Mortal Realm,Grandmaster' && /Days are/.test(e1.desc) && /Continue/.test(e1.live) && /of 8|all 8/.test(e1.count) && e1.on && !e1.hantOn, e1);
+    ok2('v0.9.81: in English no Chinese is left on the start page except the glyphs themselves (the 人 and 島 of the story, the 繁體／简体 choices)', h1.length === 0, h1);
+    await drawer(page, true); const h2 = await hanIn('#savepanel'), cardsEn = await page.$eval('#saves', e => e.textContent); await drawer(page, false);
+    ok2('v0.9.81: the eight save slots read in English (Island #…, Day …, courage tier …, Load / Export / Delete, Empty)', h2.length === 0 && /Island #/.test(cardsEn) && /Day \d/.test(cardsEn) && /courage tier/.test(cardsEn) && /Load/.test(cardsEn) && /Empty/.test(cardsEn), { h2, cardsEn: cardsEn.slice(0, 160) });
+    await page.click('#btn-ach'); await page.waitForTimeout(150); const h3 = await hanIn('#achpanel'), achEn = await page.$eval('#ach-body', e => e.textContent.slice(0, 400)); await page.keyboard.press('Escape');
+    ok2('v0.9.81: the achievements read in English (the Steamworks names and descriptions already in ach.js); only the seals stay characters', h3.length === 0 && /earned/.test(achEn) && /Into the Paper/.test(achEn) && /Daybreak/.test(achEn), { h3, achEn });
+    await drawer(page, true); await page.click('.save-card .save-out'); await page.waitForTimeout(60); const h4 = await hanIn('#xfer'), xf = await page.$eval('#xfer-title', e => e.textContent); await page.keyboard.press('Escape'); await drawer(page, false);
+    await page.click('#btn-say'); await page.waitForTimeout(120); const h5 = await hanIn('#xfer'), tpl = await page.$eval('#xfer-area', e => e.value); await page.keyboard.press('Escape');
+    ok2('v0.9.81: Export and Feedback open in English too (titles, buttons, notes; the feedback questions are English)', h4.length === 0 && /^Export save · slot \d/.test(xf) && h5.length === 0 && /^1\. What took up/.test(tpl) && !/[㐀-鿿]/.test(tpl), { h4, xf, h5, tpl: tpl.slice(0, 60) });
+    const fitEn = await page.evaluate(() => { const out = {}, p = document.querySelector('#start .panel'); for (const b of document.querySelectorAll('#start .diffrow button.tab')) { b.click(); out[b.dataset.diff] = p.scrollHeight - p.clientHeight; } document.querySelector('#start .diffrow button.tab[data-diff="normal"]').click(); return out; });
+    ok2('v0.9.81: the English start page still fits 1280×720 without scrolling, whichever difficulty is picked', Object.values(fitEn).every(v => v <= 1), fitEn);
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
+    const e2 = await page.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .sub').textContent, begin: document.getElementById('btn-new').textContent }));
+    ok2('v0.9.81: reloading keeps English', e2.lang === 'en' && e2.sub === 'Between the Lines · An Island of Paper' && e2.begin === 'Begin', e2);
+    // 開一局、暫停：暫停面板也是英文；遊戲開著時換語言，面板跟著重寫
+    await drawer(page, false); await page.click('#btn-new'); await page.waitForTimeout(200); if (!(await page.evaluate(() => !!(window.XIEYI && window.XIEYI.game)))) await page.click('#btn-new');
+    await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 }); await page.waitForTimeout(200);
+    await page.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; if (!g.userPaused) g.togglePause(); }); await page.waitForTimeout(100);
+    const h6 = await hanIn('#pause'), pe = await page.evaluate(() => ({ diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, langHidden: document.getElementById('pause-lang').classList.contains('hidden'), slot: document.querySelector('#saveas .saveas-slot span').textContent }));
+    ok2('v0.9.81: the pause panel is English (Resume, Main Menu, difficulty names, Save to with its eight slots); its language button reads 中文', h6.length === 0 && pe.diff === 'Carefree,First Steps,Mortal Realm,Grandmaster' && pe.en === '中文' && pe.langHidden && /This game|Island|Empty/.test(pe.slot), { h6, pe });
+    await page.click('#pause-en'); await page.waitForTimeout(120);
+    const pz = await page.evaluate(() => ({ lang: document.documentElement.lang, diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, h: document.querySelector('#pause h1').textContent, stored: localStorage.getItem('xieyi.lang'), resume: document.getElementById('pause-resume').textContent }));
+    await page.click('#pause-en'); await page.waitForTimeout(120);
+    const pe2 = await page.evaluate(() => [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','));
+    ok2('v0.9.81: switching language while paused rewrites the panel at once — 中文 gives 繁體 (人間, 繼續, 暫停) and English brings the English back', pz.lang === 'zh-TW' && pz.diff === '逍遙,初履,人間,宗師' && pz.en === 'English' && pz.h === '暫停' && pz.resume === '繼續' && pz.stored === 'hant' && pe2 === 'Carefree,First Steps,Mortal Realm,Grandmaster', { pz, pe2 });
+    await page.click('#pause-en'); await page.waitForTimeout(80);   // 回繁體收尾
+    // 简体 → English → 繁體：英文時簡體轉換關掉，回來照常
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80); await page.click('[data-lang="hans"]'); await page.waitForTimeout(80); await page.click('[data-enlang="en"]'); await page.waitForTimeout(120);
+    const hs = await page.evaluate(() => ({ lang: document.documentElement.lang, hans: I18N.hans, sub: document.querySelector('#start .sub').textContent, lab: document.querySelector('#start .diffbox .lab').textContent }));
+    await page.click('[data-lang="hant"]'); await page.waitForTimeout(80);
+    const ht = await page.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .sub').textContent, lab: document.querySelector('#start .diffbox .lab').textContent, stored: localStorage.getItem('xieyi.lang'), desc: document.getElementById('diff-desc').textContent.slice(0, 12) }));
+    ok2('v0.9.81: 简体 → English → 繁體 works both ways (English turns the simplified conversion off; 繁體 restores every Chinese line, the note under the tabs included)', hs.lang === 'en' && !hs.hans && hs.sub === 'Between the Lines · An Island of Paper' && hs.lab === 'Difficulty' && ht.lang === 'zh-TW' && ht.sub === '字裡行間 · 一紙之島' && ht.lab === '難度' && ht.stored === 'hant' && /^人間一日/.test(ht.desc), { hs, ht });
+    // 預設語言（使用者定）：沒選過的人，Steam 的遊戲語言或系統語言不是中文就預設英文；AUTO 等英文試玩做完才打開
+    const gs = await page.evaluate(() => { const keep = window.XIEYI_STEAM, r = {}; for (const l of ['english', 'tchinese', 'schinese', 'german']) { window.XIEYI_STEAM = { lang: () => l }; r[l] = EN.guess(); } window.XIEYI_STEAM = keep; return { r, auto: EN.AUTO }; });
+    ok2('v0.9.81: the default-language guess follows the Steam game language (English, German → English; 繁中, 简中 → Chinese); it stays off (繁體 for everyone) until the English demo is done', gs.r.english === 'en' && gs.r.german === 'en' && gs.r.tchinese === '' && gs.r.schinese === '' && gs.auto === false, gs);
+    const dpe = await browser.newPage({ viewport: { width: 1280, height: 720 } }); dpe.on('pageerror', (e) => errors.push('demo English page: ' + e.message));
+    await dpe.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
+    await dpe.goto(base + '?demo=1', { waitUntil: 'load' }); await dpe.waitForTimeout(150);
+    const dfe = await dpe.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { over: p.scrollHeight - p.clientHeight, note: n.textContent }; });
+    ok2('v0.9.81: the English 試玩 start page explains the demo in English and still fits 1280×720', dfe.over <= 1 && /^Demo: the home island only/.test(dfe.note), dfe);
+    await dpe.close(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));

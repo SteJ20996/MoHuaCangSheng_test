@@ -6,8 +6,8 @@
 (function () {
   'use strict';
   const KEY = 'xieyi.ach';
-  const GROUPS = [
-    ['first', '初入紙中'], ['life', '耕讀漁樵'], ['sea', '渡海'], ['beast', '斬妖'], ['four', '四象'], ['boss', '大魔王'], ['sky', '天地'], ['hidden', '隱藏'],
+  const GROUPS = [   // [代號, 中文, 英文（v0.9.81）]
+    ['first', '初入紙中', 'Into the Paper'], ['life', '耕讀漁樵', 'Plough, Book, Line and Axe'], ['sea', '渡海', 'Across the Sea'], ['beast', '斬妖', 'Slaying Demons'], ['four', '四象', 'The Four Symbols'], ['boss', '大魔王', 'Great Demons'], ['sky', '天地', 'Heaven and Earth'], ['hidden', '隱藏', 'Hidden'],
   ];
   const LIST = [
     // 初入紙中：試玩裡都拿得到（v0.9.73 起試玩照難度到魄來的頭一夜過完，宗師最短，第九夜）
@@ -112,7 +112,7 @@
     // 小印（v0.9.59 使用者定：遊戲裡的小印換成「字有其性」的圖，src/ach-art.js 照 Steam 那一套畫）：先寫一張空畫布，A.paint(root) 再一張一張畫上去；
     // 每一枚（拿到、沒拿到各一）只畫一次 256 的，存起來縮著貼；一幀畫幾張，打開清單不卡。沒有畫法（ach-art.js 沒載進來）就照舊寫字
     seal(id, got, ch) {
-      if (!window.ACH_ART) return '<span class="ach-seal">' + esc(ch) + '</span>';
+      if (!window.ACH_ART) return '<span class="ach-seal" data-han>' + esc(ch) + '</span>';
       return '<canvas class="ach-seal art" width="' + SEAL_PX + '" height="' + SEAL_PX + '" data-seal="' + esc(id) + '" data-got="' + (got ? 1 : 0) + '" aria-label="' + esc(ch) + '"></canvas>';
     },
     paint(root) {
@@ -131,16 +131,16 @@
     },
     // 清單的 HTML：見聞錄的「成就」與起始頁的成就面板共用
     html() {
-      const o = read(), n = Object.keys(o.got).length, isDemo = demo();
-      let h = '<p class="ach-sum">已得 <b>' + n + '</b>／' + LIST.length + '<span class="dim small">　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : '') + '</span></p>';
-      for (const [g, label] of GROUPS) {
+      const o = read(), n = Object.keys(o.got).length, isDemo = demo(), E = !!(window.EN && window.EN.on), T = (zh, en) => (E ? en : zh);   // v0.9.81：英文時寫 en／enDesc（Steamworks 的英文欄）
+      let h = '<p class="ach-sum">' + T('已得 <b>' + n + '</b>／' + LIST.length, '<b>' + n + '</b> / ' + LIST.length + ' earned') + '<span class="dim small">' + T('　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : ''), ' — achievements belong to you, not to a save: whichever slot or game you earn them in, they count; the test slot earns none.' + (isDemo ? ' What you earn in the demo is kept on this machine and added when you open the full game.' : '')) + '</span></p>';
+      for (const [g, label, labelEn] of GROUPS) {
         const rows = LIST.filter(a => a.g === g); if (!rows.length) continue;
         const k = rows.filter(a => o.got[a.id]).length;
-        h += '<h3 class="ach-h">' + label + '　<span class="dim small">' + k + '／' + rows.length + '</span></h3><ul class="ach-list">';
+        h += '<h3 class="ach-h">' + T(label, labelEn) + T('　', ' ') + '<span class="dim small">' + k + T('／', ' / ') + rows.length + '</span></h3><ul class="ach-list">';
         for (const a of rows) {
-          const r = o.got[a.id], veil = a.hidden && !r;
-          const when = r ? (r.day ? '第 ' + r.day + ' 日' : '') + (r.diff ? '　' + esc(r.diffName || '') : '') : (isDemo && !a.demo ? '完整版' : '');
-          h += '<li class="ach' + (r ? ' got' : '') + (veil ? ' veil' : '') + '" data-ach="' + a.id + '">' + A.seal(a.id, !!r, veil ? '？' : a.ch) + '<span class="ach-text"><b>' + (veil ? '？？？' : esc(a.name)) + '</b><span>' + (veil ? (a.hint ? '隱藏成就。' + esc(a.hint) : '隱藏成就，拿到才知道是什麼。') : esc(a.desc)) + '</span></span><span class="ach-when dim small">' + when + '</span></li>';
+          const r = o.got[a.id], veil = a.hidden && !r, dn = r && r.diffName ? (E && window.tn ? window.tn(r.diffName) : r.diffName) : '';
+          const when = r ? (r.day ? T('第 ' + r.day + ' 日', 'day ' + r.day) : '') + (r.diff ? T('　', ' · ') + esc(dn) : '') : (isDemo && !a.demo ? T('完整版', 'full game') : '');
+          h += '<li class="ach' + (r ? ' got' : '') + (veil ? ' veil' : '') + '" data-ach="' + a.id + '">' + A.seal(a.id, !!r, veil ? '？' : a.ch) + '<span class="ach-text"><b>' + (veil ? '？？？' : esc(T(a.name, a.en || a.name))) + '</b><span>' + (veil ? (a.hint ? T('隱藏成就。' + esc(a.hint), 'Hidden achievement. ' + esc(a.enHint || a.hint)) : T('隱藏成就，拿到才知道是什麼。', 'Hidden achievement: you will know what it is once you earn it.')) : esc(T(a.desc, a.enDesc || a.desc))) + '</span></span><span class="ach-when dim small">' + when + '</span></li>';
         }
         h += '</ul>';
       }

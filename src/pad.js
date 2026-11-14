@@ -435,7 +435,7 @@
     const gp = curPad(); S.fam = gp ? family(gp.id) : (S.fam || 'xbox');
     const k = $('keys'), sk = document.querySelector('#start .footrow .keys');
     if (k && S.keysHtml !== null) k.innerHTML = S.last === 'pad' ? padKeys() : S.keysHtml;
-    if (sk && S.startKeys !== null) sk.innerHTML = S.last === 'pad' ? '手柄：左搖桿或十字鍵選、' + lbl('a') + ' 按下、' + lbl('b') + ' 返回' : S.startKeys;
+    if (sk && S.startKeys !== null) sk.innerHTML = S.last === 'pad' ? tr('手柄：左搖桿或十字鍵選、' + lbl('a') + ' 按下、' + lbl('b') + ' 返回', 'Gamepad: stick or d-pad to choose, ' + lbl('a') + ' to press, ' + lbl('b') + ' to go back') : S.startKeys;   // v0.9.81：起始頁那行原文帶著中英兩段（.zh-only／.en-only）
     const g = game(); if (g) g.lastMsg = null;
   }
   const GLY = { E: 'a', Space: 'a', F: 'x', V: 'y', '[': 'l', ']': 'r', P: 'zl', O: 'zr', M: 'minus', Esc: 'plus', L: 'ls' };

@@ -18,5 +18,6 @@ contextBridge.exposeInMainWorld('XIEYI_DISK', {
 contextBridge.exposeInMainWorld('XIEYI_STEAM', {
   unlock: (id) => ipcRenderer.send('steam:ach', String(id)),
   sync: (ids) => ipcRenderer.send('steam:sync', Array.isArray(ids) ? ids.map(String) : []),
-  state: () => ipcRenderer.sendSync('steam:state')
+  state: () => ipcRenderer.sendSync('steam:state'),
+  lang: () => { try { return String(ipcRenderer.sendSync('steam:lang') || ''); } catch (e) { return ''; } }   // v0.9.81：Steam 的遊戲語言（english、tchinese、schinese……），src/en.js 用來猜預設語言
 });
