@@ -748,3 +748,6 @@ kbd.pad { border-radius: 9px; background: rgba(28,26,23,.08); font-weight: bold;
 .padmsg { min-height: 1.5em; color: var(--red-2); }
 #start .footrow .padbtn { padding: 2px 10px; font-size: 13px; }
 #padnote { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 14; max-width: min(720px, calc(100vw - 32px)); padding: 8px 14px; background: var(--paper); border: 2px solid var(--ink); font: 14px/1.5 var(--ui); box-shadow: 4px 4px 0 rgba(28,26,23,.15); }
+/* v0.9.80：手柄選裝備（右搖桿按下切換）時，囊與具欄框紅，按鍵一覽最前面那一段紅字（pad.js 的 syncBadge()、padKeys()）；不另擺浮動的牌子，免得蓋住提示列 */
+body.padequip #bagbar, body.padequip #toolbar { border: 2px solid var(--red); border-radius: 8px; background: rgba(239,229,207,.42); box-shadow: 0 0 0 3px rgba(178,46,30,.14); }
+#keys .padeq { color: var(--red); font-weight: 600; }
