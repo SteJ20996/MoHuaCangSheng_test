@@ -49,9 +49,20 @@
     '村': 'village', '北冥': 'the Northern Darkness', '南冥': 'the Southern Darkness', '孤嶼': 'islet', '本島': 'home island',
     // 經卷、影子、戰績、魂環（v0.9.82；戰績照 Steam 成就的英文）
     '封豨卷': 'Fengxi Scroll', '修蛇卷': 'Xiushe Scroll', '大風卷': 'Dafeng Scroll', '立極卷': 'Pillar Scroll',
-    '豨影': 'Fengxi’s shade', '豕影': 'swine shade', '蛇影': 'Xiushe’s shade', '風影': 'Dafeng’s shade', '共工影': 'Gonggong’s shade', '毒蛛': 'venomous spider',
+    '豨影': 'Fengxi’s shadow', '豕影': 'swine shadow', '蛇影': 'Xiushe’s shadow', '風影': 'Dafeng’s shadow', '共工影': 'Gonggong’s shadow', '毒蛛': 'venomous spider',
     '禽封豨於桑林': 'The Great Boar Taken', '斷修蛇於洞庭': 'The Long Serpent Severed', '繳大風於青丘之澤': 'The Great Wind Bound', '立四極': 'Setting Up the Four Pillars',
     '龍魂': 'Dragon Soul', '鳳翎': 'Phoenix Plume', '虎魄': 'Tiger Spirit',
+    // v0.9.83：地界、地域、外島、傳送點的樹、琴曲、窯裡的東西、小囊擱在哪
+    '龍淵': 'the Dragon Abyss', '虎嶺': 'Tiger Ridge', '丹穴': 'the Cinnabar Cave', '玄洲': 'Xuanzhou', '東海': 'the East Sea',
+    '大漠': 'desert', '火山': 'volcano', '川原': 'river plain', '雪原': 'snowfield', '青野': 'green wild',
+    '漠島': 'desert isle', '火島': 'fire isle', '川島': 'river isle', '雪島': 'snow isle', '青島': 'green isle',
+    '建木': 'Jianmu', '扶桑': 'Fusang', '若木': 'Ruomu',
+    '鹿鳴': 'Deer Cry', '流水': 'Flowing Water', '平沙落雁': 'Wild Geese Alight on the Sands', '梅花三弄': 'Plum Blossom in Three Refrains', '鷗鷺忘機': 'Gulls and Egrets Forget Their Cares',
+    '陶燈': 'clay lamp', '床邊': 'by your bed', '出生的地方附近': 'near where you started', '腳邊': 'at your feet', '最近的空地上': 'on the nearest open ground',
+    // 魔王的招式（提示寫成「Fengxi: Boar Rush」）
+    '撞': 'Ram', '咬': 'Bite', '拱地': 'Rooting Quake', '豕突': 'Boar Rush', '荐食': 'Gorging', '頭觸': 'Head Butt', '從水底撞上來': 'Ramming Up from Below', '長蛇纏舟': 'Serpent Coils the Boat', '吞象': 'Swallowing the Elephant',
+    '撲下來一抓': 'Swooping Claw', '扶搖': 'Whirlwind Ascent', '摧屋拔木': 'Tearing Roofs, Uprooting Trees', '飛沙走石': 'Flying Sand and Stones',
+    '從你腳下鑽出來（入地如入水）': 'Bursting Up Beneath You (Into Earth as Into Water)', '鑽出來翻身一撞': 'Breaching Slam', '的隕石砸下來': 'Falling Meteors', '的淖': 'Mire', '燒焦的地': 'Scorched Ground', '力壓千鈞': 'Crushing Weight', '星移斗轉': 'Turning Stars',
   };
 
   let byName = null;   // 字庫裡帶 name 欄的（野豬、野牛、鑿齒……）照 name 反查
