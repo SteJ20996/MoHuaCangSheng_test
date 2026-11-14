@@ -327,6 +327,46 @@
     '鎢鋼斧': { s: 21, kind: 'tool', tool: '斧', dmg: 32, dur: 112, tung: true, flavor: '鎢鋼斧。耐久一百一十二。重磨用鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二，耗力八、飽十。v0.9.27 起斧當兵器慢而重：一下是原本的一倍半，揮得也慢一倍半，每息的傷害不變。' },
     '鎢鋼戈': { s: 21, kind: 'tool', tool: '戈', dmg: 63, dur: 112, tung: true, flavor: '鎢鋼戈（v0.9.27）。往前突刺三格，前兩格各六十三、第三格戈尖減半，一下 0.6 息（比刀慢）。耐久一百一十二，跟鎢鋼刀一樣。重磨用鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二。' },
   };
+  // 英文名（v0.9.82 英文介面第二步，docs/DAILY.md〈六十六〉〈六十七〉）：地上的字、囊格裡的字照舊是漢字，英文寫在提示、說明與訊息裡。
+  // 一張表放在一起，校對時只看這裡；載入時掛到 DB／ITEMS 每一筆的 en 上（烤魚之類是程式產生的，也掛得到）。
+  // 字庫（地上的字）與物品（囊裡的東西）分兩張：同一個字兩邊意思不同（鐵：礦脈／鐵），照 tnT()／tn() 各查各的。
+  const DB_EN = {
+    '白': 'blank paper', '田': 'field', '苗': 'seedlings', '秀': 'crop in ear', '稻': 'rice', '黍': 'broomcorn millet', '稷': 'foxtail millet', '麥': 'wheat', '菽': 'beans', '穗': 'fallen ears',
+    '土': 'earth', '沙': 'sand', '礫': 'gravel', '灰': 'ash', '雪': 'snow', '路': 'path', '灘': 'tidal flat', '沼': 'marsh', '棧': 'boardwalk', '漠': 'desert', '丘': 'dune', '池': 'oasis pool', '棗': 'date palm',
+    '熔': 'lava', '岩': 'volcanic rock', '曜': 'obsidian vein', '燧': 'flint outcrop', '川': 'river', '湖': 'lake', '湯': 'hot spring', '窟': 'cave',
+    '草': 'grass', '花': 'flowers', '棉': 'wild cotton', '麻': 'wild hemp', '木': 'tree', '果': 'fruit tree', '竹': 'bamboo', '柘': 'silkthorn tree', '茶': 'tea bush', '林': 'grove', '森': 'deep forest',
+    '水': 'shallow water', '淼': 'deep water', '石': 'stony ground', '磊': 'boulders', '山': 'mountain', '煤': 'coal seam', '鐵': 'iron vein', '火': 'fire', '炎': 'blaze', '焱': 'inferno',
+    '灶': 'stove', '鼎': 'cauldron', '磚': 'brick', '窗': 'window', '床': 'bed', '台': 'platform', '階': 'steps', '門': 'door', '燈': 'lamp', '漁': 'fish weir', '網': 'small set net', '罟': 'medium set net', '罾': 'large set net',
+    '箔': 'silkworm tray', '籬': 'fence', '扉': 'wicker gate', '屏': 'screen', '案': 'long table', '几': 'low table', '盆': 'potted flowers', '阱': 'pit trap', '穽': 'covered pit trap', '偶': 'scarecrow', '櫃': 'chest',
+    '窯': 'kiln', '甕': 'jar', '缸': 'water vat', '珠': 'jiaoren pearl', '甓': 'fired brick', '舟': 'boat', '碑': 'stele', '桑': 'Fusang tree', '若': 'Ruo tree', '建': 'Jianmu tree', '亭': 'Pavilion of Cherished Words',
+    '包': 'dropped purse', '囊': 'small bag', '墟': 'ruin', '塔': 'tower', '寺': 'temple', '船': 'stranded boat', '泉': 'spring', '墓': 'grave', '洞': 'dragon’s cave', '井': 'well',
+    '字': 'Zi', '鮫': 'jiaoren', '雀': 'sparrow', '魚': 'fish', '鹿': 'deer', '狸': 'wildcat', '虎': 'tiger', '豹': 'leopard', '狼': 'wolf', '蛇': 'snake', '蛛': 'spider', '蟾': 'toad', '魄': 'wraith', '鷹': 'eagle', '龜': 'turtle',
+    '豬': 'wild boar', '牛': 'wild ox', '蜃': 'Shen', '龍': 'dragon', '青龍': 'Azure Dragon', '齒': 'Zaochi', '白虎': 'White Tiger', '豨': 'Fengxi', '修蛇': 'Xiushe', '雕': 'Gudiao', '畢': 'Bifang', '大風': 'Dafeng', '共工': 'Gonggong', '朱雀': 'Vermilion Bird', '玄武': 'Black Tortoise',
+  };
+  const ITEM_EN = {
+    '石子': 'pebbles', '虎首骨': 'tiger skull', '豹首骨': 'leopard skull', '狼首骨': 'wolf skull', '扇': 'fan', '麻布': 'hemp cloth', '木板': 'planks', '船槳': 'oar', '船帆': 'sail', '孤帆': 'skiff', '方舟': 'ark',
+    '肉': 'meat', '烤魚': 'grilled fish', '何羅魚': 'Heluo fish', '鰼鰼魚': 'Xixi fish', '冉遺魚': 'Ranyi fish', '赤鱬': 'Chiru fish', '鯥': 'Lu fish', '文鰩魚': 'Wenyao flying fish', '陵魚': 'Ling fish', '大魚': 'great fish',
+    '烤何羅魚': 'grilled Heluo fish', '烤鰼鰼魚': 'grilled Xixi fish', '烤冉遺魚': 'grilled Ranyi fish', '烤赤鱬': 'grilled Chiru fish', '烤鯥': 'grilled Lu fish', '烤文鰩魚': 'grilled Wenyao fish', '烤陵魚': 'grilled Ling fish', '烤大魚': 'grilled great fish',
+    '烤肉': 'grilled meat', '蛇肉': 'snake meat', '烤蛇': 'grilled snake', '蟾蜍肉': 'toad meat', '毒蟾肉': 'poison toad meat', '丹': 'elixir', '烤蟾': 'grilled toad', '醉果': 'fermented fruit', '藥': 'medicine',
+    '衣': 'old cotton shirt', '內襯': 'undershirt', '布褲': 'cloth trousers', '布甲': 'cloth armour', '布帽': 'cloth cap', '布靴': 'cloth boots', '鐵甲': 'iron armour', '鐵盔': 'iron helmet', '鐵靴': 'iron boots',
+    '釣竿': 'fishing rod', '稻': 'rice', '黍': 'broomcorn millet', '稷': 'foxtail millet', '麥': 'wheat', '菽': 'beans', '灰': 'plant ash', '釜': 'iron pot', '甑': 'steamer', '絲衣': 'silk undershirt', '鮫綃': 'jiaoren silk',
+    '盆景': 'potted flowers', '陶盆': 'clay planter', '柘葉': 'silkthorn leaves', '蠶': 'silkworms', '繭': 'cocoons', '絲': 'silk', '茶芽': 'tea buds', '茶': 'tea leaves', '茶湯': 'brewed tea', '箔': 'silkworm tray', '琴': 'qin',
+    '粽': 'zongzi', '月餅': 'mooncake', '匾': 'plaque', '鮫珠': 'jiaoren pearl', '鯤': 'Kun', '埴': 'clay', '陶釜': 'clay pot', '陶甑': 'clay steamer', '瓦': 'roof tiles',
+    '稷粥': 'millet porridge', '豆羹': 'bean stew', '豉': 'fermented beans', '黍酒': 'millet wine', '稻飯': 'steamed rice', '黍糕': 'millet cake', '麥餅': 'wheat cake', '魚羹': 'fish stew',
+    '大鉤': 'great hook', '漁網': 'small net', '中漁網': 'medium net', '大漁網': 'large net', '錦囊': 'brocade pouch', '龜甲': 'turtle shell', '子': 'the radical 子', '青鱗': 'azure scale',
+    '蜃殘體': 'Shen remains', '蜃珠': 'mirage pearl', '鑿齒殘體': 'Zaochi remains', '虎符': 'tiger tally', '燧石': 'flint', '符紙': 'talisman paper', '火蝕': 'sealed flame', '蠱雕殘體': 'Gudiao remains', '朱羽': 'vermilion plume',
+    '油脂': 'fat', '麻布包': 'hemp fat bag', '畢方羽': 'Bifang feather', '青冥落羽': 'Feather of the Azure Void', '燭龍焚溟': 'Zhulong’s Sea Fire', '九閽鳴雷': 'Thunder of the Nine Gates',
+    '鐵礦': 'iron ore', '棗': 'dates', '黑曜石': 'obsidian', '鎢礦': 'tungsten ore', '精煤': 'coke', '鎢鋼': 'tungsten steel', '鎢鋼甲': 'tungsten-steel armour', '鎢鋼盔': 'tungsten-steel helmet', '鎢鋼靴': 'tungsten-steel boots', '鐵': 'iron',
+    '燈帽': 'lamp hat', '竹筏': 'bamboo raft', '彈弓': 'slingshot', '火把': 'torch', '蠟燭': 'candle', '玻璃瓶': 'glass bottle', '海水瓶': 'bottle of seawater', '淡水瓶': 'bottle of fresh water', '果酒': 'fruit wine', '曜刃': 'obsidian blade',
+    '石刀': 'stone saber', '石鎬': 'stone pick', '石鋤': 'stone hoe', '石劍': 'stone sword', '石斧': 'stone axe', '石戈': 'stone dagger-axe',
+    '鋼刀': 'steel saber', '鋼鎬': 'steel pick', '鋼鋤': 'steel hoe', '鋼劍': 'steel sword', '鋼斧': 'steel axe', '鋼戈': 'steel dagger-axe',
+    '鎢鋼刀': 'tungsten-steel saber', '鎢鋼鎬': 'tungsten-steel pick', '鎢鋼鋤': 'tungsten-steel hoe', '鎢鋼劍': 'tungsten-steel sword', '鎢鋼斧': 'tungsten-steel axe', '鎢鋼戈': 'tungsten-steel dagger-axe',
+  };
+  const TOOL_EN = { '刀': 'saber', '鎬': 'pick', '鋤': 'hoe', '劍': 'sword', '斧': 'axe', '戈': 'dagger-axe', '弓': 'slingshot', '鎚': 'Thunder of the Nine Gates', '焚': 'Zhulong’s Sea Fire', '弋': 'Feather of the Azure Void' };
+  for (const k in DB_EN) if (DB[k]) DB[k].en = DB_EN[k];
+  const DB_ITEM_EN = { '石': 'stone', '棉': 'cotton', '麻': 'hemp', '木': 'wood', '果': 'fruit', '煤': 'coal' };   // 地上的字收進囊裡換個叫法：地上是樹、囊裡是木頭
+  for (const k in DB_ITEM_EN) if (DB[k]) DB[k].enItem = DB_ITEM_EN[k];
+  for (const k in ITEM_EN) if (ITEMS[k]) ITEMS[k].en = ITEM_EN[k];
   // 神兵雙傷（v0.9.33 使用者定）：牠的〔甲, 守〕——形傷照甲打折、神傷照守打折；凡兵、彈弓只有形傷，三件神兵一下分形、神兩份（game.js 的 GOD_SPLIT）。
   // 普通的獸只有甲、沒有守（小的軟的 0，狼豹一成、虎一成半、野豬兩成、野牛兩成半、龜有殼五成）；小魔王與大魔王兩樣都有；影子照真身；共工照形態的兵器成數（gongTake），不在這張表裡
   const DEFENSE = {
@@ -1422,21 +1462,21 @@
   // 八處地標。每處一段話，連起來是一個小故事：這座島是誰寫的。
   const VILLAGE = ['墟墟墟門墟墟墟', '墟草草草草草墟', '墟草草草草草墟', '門草草井草草門', '墟草草草草草墟', '墟草草草草草墟', '墟墟墟門墟墟墟'];   // 七乘七，井在正中
   const PLACES = [
-    { id: 'ta', ch: '塔', name: '塔', w: 2, h: 2, r: [0.30, 0.52], want: 'high', effect: 'reveal',
+    { id: 'ta', en: 'tower', ch: '塔', name: '塔', w: 2, h: 2, r: [0.30, 0.52], want: 'high', effect: 'reveal',
       text: '從塔上能看見整張紙。我在這裡寫了一個「望」字，先生用硃筆把它圈起來了，說：字可以望嗎？我說可以。' },
-    { id: 'si', ch: '寺', name: '寺', w: 2, h: 2, r: [0.40, 0.68], want: 'forest', effect: 'shelter',
+    { id: 'si', en: 'temple', ch: '寺', name: '寺', w: 2, h: 2, r: [0.40, 0.68], want: 'forest', effect: 'shelter',
       text: '寺裡很安靜，獸不敢進來。先生說，字寫得靜，心就靜。我在這裡抄了一百個「靜」字，一個也沒留下。' },
-    { id: 'cun', name: '村', template: VILLAGE, r: [0.28, 0.55], want: 'grass', effect: 'well',
+    { id: 'cun', en: 'village', name: '村', template: VILLAGE, r: [0.28, 0.55], want: 'grass', effect: 'well',
       text: '村裡沒有人。人都在字典裡。井裡有水，水裡有月，月裡有——我還沒想好。對著門問，門會指路。' },
-    { id: 'chuan', ch: '船', name: '船', w: 2, h: 1, r: [0.74, 0.96], want: 'beach', effect: 'raft',
+    { id: 'chuan', en: 'stranded boat', ch: '船', name: '船', w: 2, h: 1, r: [0.74, 0.96], want: 'beach', effect: 'raft',
       text: '這條船是我畫的。先生說船字不是這樣寫，可我見過的船就是這樣。船裡有一隻筏子，你拿去。要渡海，得自己造一條大的。' },
-    { id: 'quan', ch: '泉', name: '泉', w: 1, h: 1, r: [0.34, 0.66], want: 'forest', effect: 'heal',
+    { id: 'quan', en: 'spring', ch: '泉', name: '泉', w: 1, h: 1, r: [0.34, 0.66], want: 'forest', effect: 'heal',
       text: '泉是水從石頭裡出來，像字從筆裡出來。鹿傍晚都會來，牠們不怕我，因為我也是字。' },
-    { id: 'mu', ch: '墓', name: '墓', w: 1, h: 1, r: [0.40, 0.72], want: 'grass', effect: 'bricks',
+    { id: 'mu', en: 'grave', ch: '墓', name: '墓', w: 1, h: 1, r: [0.40, 0.72], want: 'grass', effect: 'bricks',
       text: '這裡埋著我寫錯的字。先生說，錯字也能砌磚，別扔。我砌了幾塊磚，你拿去。' },
-    { id: 'dong', ch: '洞', name: '洞', w: 1, h: 1, r: [0.48, 0.86], want: 'mountain', effect: 'scale',   // v0.8：龍不在洞裡了，留一片青鱗指向東海
+    { id: 'dong', en: 'dragon’s cave', ch: '洞', name: '洞', w: 1, h: 1, r: [0.48, 0.86], want: 'mountain', effect: 'scale',   // v0.8：龍不在洞裡了，留一片青鱗指向東海
       text: '洞裡黑。先生說，黑處藏過龍，後來牠往日出的地方去了，只留下一片鱗。你拿著鱗往東走，走到海上去找牠。牠不見閒人：要一顆蜃珠。蜃珠是蜃的殘體在鼎裡熬的，九塊才熬得成一顆，熬的時候四個瓶子的水：三瓶海水、一瓶淡水。' },
-    { id: 'deng', ch: '燈', name: '燈', w: 1, h: 2, islet: true, effect: 'end',
+    { id: 'deng', en: 'lighthouse', ch: '燈', name: '燈', w: 1, h: 2, islet: true, effect: 'end',
       text: '燈最遠。潮退了才走得到。我把名字寫在這裡，可先生說名字不能寫在紙上，會被風吹走。那就寫在你心裡吧。你來了，就算讀完了這張紙。' }
   ];
   const mainCache = {};
@@ -1516,7 +1556,15 @@
       '泉': '泉邊', '墓': '墓前', '洞': '洞口', '井': '井邊', '墟': '村中', '門': '門口',
       '漠': '大漠', '丘': '沙丘', '池': '綠洲', '棗': '綠洲', '熔': '熔岩邊', '岩': '岩地', '曜': '黑曜石脈', '川': '河邊', '湖': '湖畔', '湯': '溫泉', '窟': '洞窟' })[ch] || ch;
   }
+  // 狀態列的地貌，英文（v0.9.82）；沒列的照字庫的英文名
+  const BIOME_EN = { '淼': 'deep water', '水': 'shallows', '沙': 'sands', '礫': 'gravel', '石': 'stony shore', '山': 'mountains', '雪': 'snowfield', '草': 'grassland', '花': 'flower meadow', '棉': 'cotton patch', '麻': 'hemp patch',
+    '木': 'open woods', '果': 'orchard', '林': 'woodland', '森': 'deep forest', '竹': 'bamboo grove', '田': 'fields', '土': 'bare earth', '灰': 'scorched earth', '白': 'blank paper', '火': 'fire', '炎': 'fire', '焱': 'fire',
+    '灶': 'by the stove', '鼎': 'by the cauldron', '磚': 'by the wall', '甓': 'by the wall', '窯': 'by the kiln', '甕': 'by the jar', '缸': 'by the vat', '床': 'by the bed', '櫃': 'by the chest', '偶': 'by the scarecrow',
+    '燈': 'under the lamp', '棧': 'on the boardwalk', '漁': 'fish weir', '舟': 'by the boat', '包': 'the purse', '煤': 'coal seam', '鐵': 'iron vein', '網': 'by the net', '罟': 'by the net', '罾': 'by the net', '碑': 'old stele',
+    '亭': 'Pavilion of Cherished Words', '囊': 'small bag', '路': 'path', '塔': 'below the tower', '寺': 'in the temple', '船': 'by the boat', '泉': 'by the spring', '墓': 'by the grave', '洞': 'cave mouth', '井': 'by the well',
+    '墟': 'in the village', '門': 'at the door', '漠': 'desert', '丘': 'dunes', '池': 'oasis', '棗': 'oasis', '熔': 'by the lava', '岩': 'volcanic rock', '曜': 'obsidian vein', '川': 'riverside', '湖': 'lakeshore', '湯': 'hot spring', '窟': 'cave' };
+  function biomeNameEn(ch) { return BIOME_EN[ch] || (DB[ch] && DB[ch].en) || ch; }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();

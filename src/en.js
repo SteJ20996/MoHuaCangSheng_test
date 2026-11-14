@@ -43,19 +43,42 @@
     '青龍': 'the Azure Dragon', '白虎': 'the White Tiger', '朱雀': 'the Vermilion Bird', '玄武': 'the Black Tortoise',
     // 下一章的鑰
     '地維': 'the Earth Cord',
+    // 節令（v0.9.82）
+    '上元': 'Lantern Festival', '端午': 'Dragon Boat Festival', '七夕': 'Qixi', '中秋': 'Mid-Autumn Festival', '重陽': 'Double Ninth', '除夕': 'New Year’s Eve',
+    // 地方（v0.9.82）
+    '村': 'village', '北冥': 'the Northern Darkness', '南冥': 'the Southern Darkness', '孤嶼': 'islet', '本島': 'home island',
+    // 經卷、影子、戰績、魂環（v0.9.82；戰績照 Steam 成就的英文）
+    '封豨卷': 'Fengxi Scroll', '修蛇卷': 'Xiushe Scroll', '大風卷': 'Dafeng Scroll', '立極卷': 'Pillar Scroll',
+    '豨影': 'Fengxi’s shade', '豕影': 'swine shade', '蛇影': 'Xiushe’s shade', '風影': 'Dafeng’s shade', '共工影': 'Gonggong’s shade', '毒蛛': 'venomous spider',
+    '禽封豨於桑林': 'The Great Boar Taken', '斷修蛇於洞庭': 'The Long Serpent Severed', '繳大風於青丘之澤': 'The Great Wind Bound', '立四極': 'Setting Up the Four Pillars',
+    '龍魂': 'Dragon Soul', '鳳翎': 'Phoenix Plume', '虎魄': 'Tiger Spirit',
   };
 
+  let byName = null;   // 字庫裡帶 name 欄的（野豬、野牛、鑿齒……）照 name 反查
+  function lookup(zh, tileFirst) {
+    const v = NAMES[zh]; if (v !== undefined) return v;
+    const G = window.G; if (!G) return zh;
+    const d = G.DB && G.DB[zh], it = G.ITEMS && G.ITEMS[zh];
+    const a = tileFirst ? (d && d.en) || (it && it.en) : (it && it.en) || (d && (d.enItem || d.en)); if (a) return a;
+    if (!byName && G.DB) { byName = {}; for (const k in G.DB) if (G.DB[k].name && G.DB[k].en) byName[G.DB[k].name] = G.DB[k].en; }
+    return (byName && byName[zh]) || zh;
+  }
   const EN = {
     lang: initial(),
     get on() { return this.lang === 'en'; },
     ready: false, listeners: [],
     tr(zh, en) { return this.lang === 'en' && en !== undefined ? en : zh; },
-    nm(zh) { if (this.lang !== 'en' || typeof zh !== 'string') return zh; const v = NAMES[zh]; return v !== undefined ? v : zh; },
+    // 名字：先查這裡的 NAMES，再查 glyphs.js 的物品（ITEM_EN）、字庫（DB_EN，含野豬這類 name 欄）；tnT() 是地上的字優先（鐵：礦脈）
+    nm(zh) { if (this.lang !== 'en' || typeof zh !== 'string') return zh; return lookup(zh, false); },
+    nmT(zh) { if (this.lang !== 'en' || typeof zh !== 'string') return zh; return lookup(zh, true); },
+    cap(s) { return typeof s === 'string' && s ? s.charAt(0).toUpperCase() + s.slice(1) : s; },
     has(zh) { return Object.prototype.hasOwnProperty.call(NAMES, zh); },
     add(o) { for (const k in o) NAMES[k] = o[k]; },   // 之後各表自己補名字
     names: NAMES, guess, AUTO,
     // 英文的第幾：1st 2nd 3rd 4th
     nth(n) { n = Math.floor(n); const t = n % 100, d = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); },
+    // a／an
+    a(w) { return (/^[aeiou]/i.test(String(w)) ? 'an ' : 'a ') + w; },
     // 一個、兩個：單複數
     pl(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); },
     set(lang) {
@@ -97,6 +120,7 @@
   window.EN = EN;
   window.tr = (zh, en) => EN.tr(zh, en);
   window.tn = (zh) => EN.nm(zh);
+  window.tnT = (zh) => EN.nmT(zh);   // v0.9.82：地上的字優先
 
   // en.js 比 i18n.js 先載入，所以這個監聽先跑：按繁體／简体（或暫停面板的繁簡鈕）時先退出英文，i18n.js 接著轉字
   document.addEventListener('click', (ev) => {
