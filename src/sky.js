@@ -346,14 +346,14 @@
         if (bp) {
           const P = bp.q.P, nm = o.culture === 'west' ? P.w : P.n + '（' + P.w + '）'; this.pick = { planet: P.n, name: nm, mag: bp.q.mag };
           ctx.strokeStyle = 'rgba(240,226,180,0.8)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(bp.X, bp.Y, 10 * dpr, 0, 6.2832); ctx.stroke();
-          const txt = EN_ON() ? PLANET_EN[P.n][0] + ' (' + P.n + ', ' + PLANET_EN[P.n][1] + ')  planet  mag ' + bp.q.mag.toFixed(1) : L(nm) + '　' + L('行星') + '　' + L('星等 ') + bp.q.mag.toFixed(1);
+          const txt = EN_ON() ? PLANET_EN[P.n][0] + ' (' + P.n + ', ' + PLANET_EN[P.n][1] + ') · planet · mag ' + bp.q.mag.toFixed(1) : L(nm) + '　' + L('行星') + '　' + L('星等 ') + bp.q.mag.toFixed(1);
           ctx.font = Math.round(14 * dpr) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw2 = ctx.measureText(txt).width;
           ctx.fillStyle = 'rgba(10,12,20,0.7)'; ctx.fillRect(bp.X + 14 * dpr, bp.Y - 12 * dpr, tw2 + 12 * dpr, 24 * dpr); ctx.fillStyle = '#efe6cc'; ctx.fillText(txt, bp.X + 20 * dpr, bp.Y);
         } else if (best >= 0) {
           const nm = this.names[best] || ''; this.pick = { i: best, name: nm, mag: this.mag[best] };
           const X = this.sx[best], Y = this.sy[best];
           ctx.strokeStyle = 'rgba(240,226,180,0.8)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(X, Y, 9 * dpr, 0, 6.2832); ctx.stroke();
-          const txt = EN_ON() ? (nm ? starEn(nm) + '  ' : '') + 'mag ' + this.mag[best].toFixed(1) : (nm ? L(nm) + '　' : '') + L('星等 ') + this.mag[best].toFixed(1);
+          const txt = EN_ON() ? (nm ? starEn(nm) + ' · ' : '') + 'mag ' + this.mag[best].toFixed(1) : (nm ? L(nm) + '　' : '') + L('星等 ') + this.mag[best].toFixed(1);
           ctx.font = Math.round(14 * dpr) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw2 = ctx.measureText(txt).width;
           ctx.fillStyle = 'rgba(10,12,20,0.7)'; ctx.fillRect(X + 13 * dpr, Y - 12 * dpr, tw2 + 12 * dpr, 24 * dpr); ctx.fillStyle = '#efe6cc'; ctx.fillText(txt, X + 19 * dpr, Y);
         }
