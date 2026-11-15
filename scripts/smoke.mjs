@@ -5897,7 +5897,7 @@ try {
       // 主動指路
       p.nestHints = { '封豨': 1 }; p.zones = Object.assign({}, p.zones, { '大風': 1 }); g.mapZoom = 2; g.toggleMap(); out.guideHidden = document.getElementById('map-nests').classList.contains('hidden');
       g.toggleGuide(); const btns = [...document.querySelectorAll('#map-nestlist button')]; out.btns = btns.map(x => x.textContent);
-      btns.find(x => /桑林/.test(x.textContent)).click(); const z = g.bossZone('封豨'), v = g.renderer.mapView, note = document.getElementById('map-nestnote');
+      btns.find(x => /桑林|Mulberry Forest/.test(x.textContent)).click(); const z = g.bossZone('封豨'), v = g.renderer.mapView, note = document.getElementById('map-nestnote');
       out.note = note.classList.contains('hidden') ? '' : note.textContent; out.focus = g.mapFocus; out.zoom = g.mapZoom; out.inView = z.x >= v.ox && z.x <= v.ox + v.N && z.y >= v.oy && z.y <= v.oy + v.N; out.dir = g.dirName(z.x - p.x, z.y - p.y);
       g.toggleGuide(); out.off = document.getElementById('map-nests').classList.contains('hidden') && !g.mapFocus && note.classList.contains('hidden');
       { const keep = p.nestHints; p.nestHints = Object.fromEntries(G.zones(g.seed).map(z => [z.id, 1])); g.toggleGuide(); const pane = document.querySelector('#map .panel'), bs = [...document.querySelectorAll('#map-nestlist button')];
