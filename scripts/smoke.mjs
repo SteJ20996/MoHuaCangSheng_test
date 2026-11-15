@@ -5911,7 +5911,7 @@ try {
       out.find = { n1, all: vis.every(t => t.includes('灶') && t.includes('柴架')), count: document.getElementById('help-count').textContent, one: hp.classList.contains('searching'), hl: window.CSS && CSS.highlights && CSS.highlights.get('help-hit') ? CSS.highlights.get('help-hit').size : -1 };
       const n0 = H.find('紙飛機九十九'); out.none = { n0, h3: [...hp.querySelectorAll('.cols.zh-only h3')].every(h => h.classList.contains('nohit')), count: document.getElementById('help-count').textContent };
       I18N.set('hans'); const hs = H.find('鱼'), ht = H.find('魚'); I18N.set('hant'); out.hans = [hs, ht];
-      H.find('紙飛機九十九'); const first = hp.querySelector('.cols.zh-only li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };
+      H.find('紙飛機九十九'); const first = hp.querySelector('.cols.zh-only li[id]') || hp.querySelector('.cols.en-only li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };
       const q = document.getElementById('help-q'); q.value = '船'; H.find('船'); q.focus(); q.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm', bubbles: true }));
       out.keyM = document.getElementById('map').classList.contains('hidden');
       q.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, isComposing: true })); out.ime = q.value === '船' && !hp.classList.contains('hidden');   // 注音、拼音選字時的 Esc 不清空（v0.9.9）
