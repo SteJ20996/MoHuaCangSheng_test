@@ -404,7 +404,7 @@
   function resetPad() { const gp = curPad(); if (gp) delete S.cfg.pads[gp.id]; S.cfg.layout = 'auto'; save(); drawLayout(); S.fam = null; refreshHints(); msg(tr('改回預設了。', 'Back to the defaults.')); }
   // 教一遍：六步，每步先等放開、靜下來
   function startLearn() { const gp = curPad(); if (!gp) { msg(tr('先按一下手柄上任一鍵，讓瀏覽器看到它。', 'Press any button on the gamepad first so the browser can see it.')); return; } releaseAll(); S.learn = { i: 0, phase: 'calm', t: 0, got: {}, id: gp.id }; learnMsg(); }
-  function learnMsg(extra) { const L = S.learn; if (!L) return; const s = LEARN[L.i]; msg(tr('教一遍 ', 'Teach it ') + (L.i + 1) + tr('／', '/') + LEARN.length + tr('：', ': ') + (L.phase === 'calm' ? tr('先放開，等一下……', 'Let go and wait a moment…') : tr(s.t, s.en)) + (extra ? tr('　', '  ') + extra : '') + tr('（鍵盤 Esc 取消、空白鍵略過這一步）', ' (Esc on the keyboard cancels, Space skips this step)')); }
+  function learnMsg(extra) { const L = S.learn; if (!L) return; const s = LEARN[L.i]; msg(tr('教一遍 ', 'Teach it ') + (L.i + 1) + tr('／', '/') + LEARN.length + tr('：', ': ') + (L.phase === 'calm' ? tr('先放開，等一下……', 'Let go and wait a moment…') : tr(s.t, s.en)) + (extra ? tr('　', ' ') + extra : '') + tr('（鍵盤 Esc 取消、空白鍵略過這一步）', ' (Esc on the keyboard cancels, Space skips this step)')); }
   function learnSkip() { const L = S.learn; if (!L) return; L.i++; L.phase = 'calm'; L.t = 0; if (L.i >= LEARN.length) learnDone(); else learnMsg(tr('略過了。', 'Skipped.')); }
   function learnDone() {
     const L = S.learn; S.learn = null; if (!L) return;
@@ -452,7 +452,7 @@
     const gp = curPad(); S.fam = gp ? family(gp.id) : (S.fam || 'xbox');
     const k = $('keys'), sk = document.querySelector('#start .footrow .keys');
     if (k && S.keysHtml !== null) k.innerHTML = S.last === 'pad' ? padKeys() : S.keysHtml;
-    if (sk && S.startKeys !== null) sk.innerHTML = S.last === 'pad' ? tr('手柄：左搖桿或十字鍵選、' + lbl('a') + ' 按下、' + lbl('b') + ' 返回', 'Gamepad: stick or d-pad to choose, ' + lbl('a') + ' to press, ' + lbl('b') + ' to go back') : S.startKeys;   // v0.9.81：起始頁那行原文帶著中英兩段（.zh-only／.en-only）
+    if (sk && S.startKeys !== null) sk.innerHTML = S.last === 'pad' ? tr('手柄：左搖桿或十字鍵選、' + lbl('a') + ' 按下、' + lbl('b') + ' 返回', 'Gamepad: left stick or d-pad to choose, ' + lbl('a') + ' to press, ' + lbl('b') + ' to go back') : S.startKeys;   // v0.9.81：起始頁那行原文帶著中英兩段（.zh-only／.en-only）
     const g = game(); if (g) g.lastMsg = null;
   }
   const GLY = { E: 'a', Space: 'a', F: 'x', V: 'y', '[': 'l', ']': 'r', P: 'zl', O: 'zr', M: 'minus', Esc: 'plus', L: 'ls' };
