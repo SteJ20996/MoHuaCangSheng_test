@@ -36,7 +36,7 @@ if (process.env.XIEYI_EXE && /\.exe$/i.test(process.env.XIEYI_EXE)) {
 try {
   let { app, page } = await launch();
   const info = await page.evaluate(() => ({ title: document.title, start: !document.getElementById('start').classList.contains('hidden'), help: !!document.getElementById('btn-help'), pad: !!document.getElementById('btn-pad') && typeof window.PAD === 'object', file: location.protocol, cs: document.characterSet }));
-  ok('the shell opens the game from a local file with the start page showing', info.file === 'file:' && /墨畫蒼生/.test(info.title) && info.start, info);
+  ok('the shell opens the game from a local file with the start page showing', info.file === 'file:' && /墨畫蒼生|InkWild/.test(info.title) && info.start, info);   // v0.9.86：非中文系統預設英文，CI 的 Windows 是英文系統
   ok('the page is read as UTF-8 (the single file has no charset of its own; copy-game wraps it, v0.8.5)', info.cs === 'UTF-8', info.cs);
   ok('the start page has 生存之道 and the 手柄 button (v0.9.74 gamepad trial; the v0.15–v0.26 code stays archived)', info.help && info.pad, info);
   const want = process.env.XIEYI_EXPECT;   // v0.9.41：Steam 的兩份（full 正式版、demo 試玩版）要查包進去的是哪一份、沒有測試格
@@ -70,7 +70,7 @@ try {
   fs.writeFileSync(sav('xieyi.carry'), '42@1:n', 'utf8');   // 像是 Steam Cloud 從別台電腦帶來的檔
   ({ app, page } = await launch());
   const back = await page.evaluate(() => ({ save: !!localStorage.getItem('xieyi.save.v5'), cards: document.getElementById('saves').textContent, carry: localStorage.getItem('xieyi.carry'), slot: localStorage.getItem('xieyi.slot'), mark: localStorage.getItem('xieyi.disk') }));
-  ok('after closing and opening again the save is still there', back.save && /島 #/.test(back.cards), back);
+  ok('after closing and opening again the save is still there', back.save && /島 #|island #/i.test(back.cards), back);
   ok('on start the files win: a file brought in from elsewhere lands in localStorage, and a key only in localStorage is written back as a file (v0.9.43)', back.carry === '42@1:n' && back.slot != null && read('xieyi.slot') === back.slot && back.mark === '1', { back, slotFile: read('xieyi.slot') });
   const rect = await app.evaluate(({ BrowserWindow, screen }) => { const w = BrowserWindow.getAllWindows()[0]; return { b: w.getBounds(), menu: w.isMenuBarVisible(), area: screen.getPrimaryDisplay().workAreaSize }; });
   // 1280×800；螢幕比這小（GitHub 的 Windows 測試機是 1024×768）就由系統縮到可用範圍內
@@ -89,7 +89,7 @@ try {
   ({ app, page } = await launch());
   const imp = await page.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, one: localStorage.getItem('xieyi.save.v5'), note: document.getElementById('backup-note').textContent, open: typeof window.XIEYI_DISK.inboxOpen === 'function' && !document.getElementById('inbox-open').classList.contains('hidden') }));
   ok('the 存檔 panel has an 打開 import 資料夾 button wired to the shell (not clicked here, so no file manager pops up in CI) (v0.9.78)', imp.open, { open: imp.open });
-  ok('the Steam build has no 匯入存檔 button; an exported save dropped in userData/import is read into the first empty slot on start, written as its .sav, and the file renamed .done (v0.9.77)', imp.btn && imp.hint.includes(inbox) && !!imp.one && read('xieyi.save.v5') === imp.one && fs.existsSync(path.join(inbox, '墨畫蒼生-第一格.json.done')) && /讀進了1份存檔/.test(imp.note), { btn: imp.btn, hint: imp.hint, one: !!imp.one, note: imp.note });
+  ok('the Steam build has no 匯入存檔 button; an exported save dropped in userData/import is read into the first empty slot on start, written as its .sav, and the file renamed .done (v0.9.77)', imp.btn && imp.hint.includes(inbox) && !!imp.one && read('xieyi.save.v5') === imp.one && fs.existsSync(path.join(inbox, '墨畫蒼生-第一格.json.done')) && /讀進了1份存檔|Read 1 save/.test(imp.note), { btn: imp.btn, hint: imp.hint, one: !!imp.one, note: imp.note });
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
 fs.rmSync(userData, { recursive: true, force: true });

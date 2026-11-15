@@ -155,7 +155,7 @@
     '大風': { s: 9, kind: 'beast', ink: '#5b6b7a', hp: 1600, atk: 18, name: '大風', flavor: '大風（v0.8.25，大魔王）：青丘之澤上的大鳥，在天上是風，撲下來是鳥。命一千六（照難度加：初履一千八、人間二千、宗師二千三）。在天上只有彈弓與青冥落羽打得到；撲下來抓一下（力，入木三分：一分鎖喉、二分加懼、三分深懼），貼著停一會兒，那是近身的時候。扶搖：腳下捲起旋風，把人拋出去、轉得暈頭（亂）；摧屋拔木：一陣狂風，吹垮磚屋、拔起樹；命剩一半起飛沙走石。', enFlavor: 'Dafeng, a great demon: the great bird over the marsh of Qingqiu, wind while it is in the sky and a bird when it swoops. Life 1,600 (more by difficulty: 1,800 on First Steps, 2,000 on Mortal Realm, 2,300 on Grandmaster). In the sky only a slingshot or the Feather of the Azure Void can reach it. It swoops to claw you (force, in three degrees of depth: the first chokes you, the second adds fear, the third deep fear), then lingers beside you a while: that is your time to close in. Whirlwind Ascent: a whirlwind rises under your feet, flings you away and spins you dizzy (confusion). Tearing Roofs, Uprooting Trees: a gale that topples brick houses and rips up trees. From half life, Flying Sand and Stones.' },
     '共工': { s: 9, kind: 'beast', ink: '#b4392a', hp: 7200, atk: 30, name: '共工', flavor: '共工（v0.9，終極魔王）：人面蛇身，朱髮，「怒而觸不周之山，天柱折，地維絕」。命七千二（照難度加：初履八千一、人間九千、宗師一萬零四百），再照取經與獨力的公式加。三副樣子輪著換：海（潛在地裡游，身後化成淖，從人腳下鑽出來）、陸（立成三格高的「工」，吸人、頭觸、隕石）、空（倒懸的「天」，力壓千鈞、星移斗轉）；換的時候現本相，那幾息不出招。凡鐵傷不深：非神兵只有三分之一；要用對的神兵——海是燭龍焚溟、陸是九閽鳴雷、空是青冥落羽，錯的只有三成。', enFlavor: 'Gonggong, the final demon: a man’s face on a serpent’s body, with vermilion hair. 「怒而觸不周之山，天柱折，地維絕」 — “In his fury he butted Buzhou Mountain; the pillar of heaven broke, the cord of the earth snapped.” (Huainanzi) Life 7,200 (more by difficulty: 8,100 on First Steps, 9,000 on Mortal Realm, 10,400 on Grandmaster), raised further by the formula for scrolls and fighting alone. He cycles through three forms: sea (swimming under the ground, leaving mire behind him, bursting up beneath you), land (standing as a 工 three tiles tall: pulling you in, Head Butt, meteors) and sky (an upside-down 天: Crushing Weight, Turning Stars). As he changes he shows his true form, and for those few breaths he doesn’t attack. Ordinary iron barely hurts him: weapons that are not divine do only a third. Use the right divine weapon: Zhulong’s Sea Fire for sea, Thunder of the Nine Gates for land, the Feather of the Azure Void for sky; the wrong one does only 30%.' },
     '朱雀': { s: 17, kind: 'beast', light: 3, ink: '#c23b22', hp: 9999, name: '朱雀', flavor: '朱雀（v0.8.6），四象之南，棲在丹穴，四十格內才看得見。沒帶朱羽的人走近，牠就飛開，總離人五格以上；帶著朱羽，牠落下來等你。兩格內按 E 求教，牠教你氣順：窒與心的傷害少四分之一；魂環的鳳翎那一段多一顆十字星（那一段要斃了大風才亮）。', enFlavor: 'The Vermilion Bird, the southern of the Four Symbols, roosting at the Cinnabar Cave; you see it only within forty tiles. Approach without a vermilion plume and it flies off, always keeping five tiles or more away; carry one and it alights to wait for you. Press E within two tiles to ask to learn, and it teaches you steady breath: choke and dread damage are cut by a quarter. The Phoenix Plume segment of the soul ring gains a cross-star (that segment lights up only when you slay Dafeng).' },
-    '玄武': { s: 13, kind: 'beast', ink: '#1c1a17', hp: 9999, name: '玄武', flavor: '玄武（v0.8.8），四象之北，龜與蛇，伏在玄洲島心，像一塊很久沒動的石頭，四十格內才看得見。不收信物：兩格內按 E 取經，每打一隻大魔王之前取一卷，四次。取經是一場試煉，玄武吐一個墨寫的影子讓你先打一回。', enFlavor: 'The Black Tortoise, the northern of the Four Symbols, tortoise and snake, lying at the heart of Xuanzhou like a stone that hasn’t moved in ages; you see it only within forty tiles. It takes no token: press E within two tiles to seek a scroll, one before each great demon you fight, four in all. Seeking a scroll is a trial: the Black Tortoise breathes out a shadow drawn in ink for you to fight first.' },
+    '玄武': { s: 13, kind: 'beast', ink: '#1c1a17', hp: 9999, name: '玄武', flavor: '玄武（v0.8.8），四象之北，龜與蛇，伏在玄洲島心，像一塊很久沒動的石頭，四十格內才看得見。不收信物：兩格內按 E 取經，每打一隻大魔王之前取一卷，四次。取經是一場試煉，玄武吐一個墨寫的影子讓你先打一回。', enFlavor: 'The Black Tortoise, the northern of the Four Symbols, tortoise and snake, lying at the heart of Xuan Isle like a stone that hasn’t moved in ages; you see it only within forty tiles. It takes no token: press E within two tiles to seek a scroll, one before each great demon you fight, four in all. Seeking a scroll is a trial: the Black Tortoise breathes out a shadow drawn in ink for you to fight first.' },
   };
   const VIS = { '草': [0.6, 0.42], '花': [0.62, 0.8], '棉': [0.75, 0.85], '麻': [0.72, 0.85], '沙': [0.58, 0.5], '礫': [0.62, 0.6], '田': [0.78, 0.6], '苗': [0.68, 0.8], '秀': [0.74, 0.85], '稻': [0.8, 0.92], '黍': [0.8, 0.92], '稷': [0.8, 0.92], '麥': [0.8, 0.92], '菽': [0.8, 0.92], '穗': [0.62, 0.6], '籬': [0.95, 0.95], '扉': [0.88, 0.95], '土': [0.6, 0.5], '灰': [0.6, 0.5], '雪': [0.7, 0.55],
     '水': [0.82, 0.8], '淼': [0.95, 0.9], '石': [0.72, 0.85], '山': [1.12, 1], '木': [0.9, 1], '果': [0.9, 1], '竹': [0.85, 0.95], '林': [1.0, 1], '森': [1.08, 1],
@@ -1013,7 +1013,7 @@
     { id: '青龍', name: '龍淵', en: 'the Dragon Abyss', fx: 0.48, fy: 0, jit: 0.064, r: 49, ext: 49, type: 'deep', s: 47 },
     { id: '白虎', name: '虎嶺', en: 'Tiger Ridge', fx: -0.48, fy: 0, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'tiger', s: 53 },
     { id: '朱雀', name: '丹穴', en: 'the Cinnabar Cave', fx: 0, fy: 0.48, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'cinnabar', s: 59 },
-    { id: '玄武', name: '玄洲', en: 'Xuanzhou', fx: 0, fy: -0.48, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'xuan', s: 61 },
+    { id: '玄武', name: '玄洲', en: 'Xuan Isle', fx: 0, fy: -0.48, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'xuan', s: 61 },
   ];
   const ZONE_SEARCH = 200, ZONE_GAP = 12, ZONE_EDGE = 16, PEAK_BASIN = 40, PEAK_RIDGE = 64, PEAK_MARGIN = 18, LAKE_R = 53;
   function isleClear(x, y, rr, seed) {   // (x, y) 方圓 rr 格內碰不碰得到外島（外島的範圍算到島半徑的 1.25 倍）
@@ -1643,10 +1643,10 @@
     '方諸': ['Fangzhu', 'an isle of immortals in the eastern sea, in Daoist lore'],
     '員丘': ['Yuanqiu', 'where the tree of deathlessness grows and a red spring keeps one young'],
     '滄海島': ['Canghai Island', 'an island in the Northern Sea, ringed by grey-green water the immortals call Canghai'],
-    '次州': ['Ci Province', 'in the Huainanzi, the due-south of the nine provinces of the world'],
-    '弇州': ['Yan Province', 'in the Huainanzi, the due-west of the nine provinces of the world'],
-    '薄州': ['Bo Province', 'in the Huainanzi, the northeast of the nine provinces of the world'],
-    '陽州': ['Yang Province', 'in the Huainanzi, the due-east of the nine provinces of the world'],
+    '次州': ['Cizhou', 'in the Huainanzi, the due-south of the nine provinces of the world'],
+    '弇州': ['Yanzhou', 'in the Huainanzi, the due-west of the nine provinces of the world'],
+    '薄州': ['Bozhou', 'in the Huainanzi, the northeast of the nine provinces of the world'],
+    '陽州': ['Yangzhou', 'in the Huainanzi, the due-east of the nine provinces of the world'],
     '終北': ['the Farthest North', 'in the Liezi, a land Yu stumbled on, with no rulers, no strife and no sickness'],
     '列姑射': ['Lieguye', 'in the Liezi, an isle of immortals who breathe the wind and drink the dew'],
     '君子國': ['Land of Gentlemen', 'its people wear caps and swords, keep two tigers, and yield instead of quarrelling'],
@@ -1693,7 +1693,7 @@
     '龍淵': ['the Dragon Abyss', 'the Azure Dragon’s deep in the East Sea; also the name of an ancient sword'],
     '虎嶺': ['Tiger Ridge', 'the White Tiger’s ridge, for the tiger guards the west among the Four Symbols'],
     '丹穴': ['the Cinnabar Cave', 'in the Shanhaijing, the mountain where the five-coloured phoenix lives'],
-    '玄洲': ['Xuanzhou', 'one of the Ten Islets, in the Northern Sea; the Black Tortoise keeps it'],
+    '玄洲': ['Xuan Isle', 'one of the Ten Isles, in the Northern Sea; the Black Tortoise keeps it'],
   };
   // 字頭配字尾補的地名（古籍地名不夠時才用）：HEAD_EN 寫在前、TAIL_EN 寫在後，例：丹山 Cinnabar Mountain、青灣 Azure Bay
   const HEAD_EN = {

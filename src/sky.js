@@ -29,6 +29,26 @@
     { n: '填星', w: '土星', a: 9.5549, e: 0.0555, L0: 50.0774, dm: 0.0334442, pi: 92.43, H: -8.88, ph: 0, col: 5 },
   ];
   const PLANET_T0 = 9896.5, PLANET_DAY = 365.256 / 365;
+  // 英文（v0.9.86）：西方八十八星座照 IAU 的拉丁名；星官照通行的英譯，旁邊附原字；亮星寫西名、附中文名；五星寫西名、附原名與意思
+  const EN_ON = () => !!(window.EN && EN.on);
+  const WEST_EN = { '仙女座': 'Andromeda', '唧筒座': 'Antlia', '天燕座': 'Apus', '寶瓶座': 'Aquarius', '天鷹座': 'Aquila', '天壇座': 'Ara', '白羊座': 'Aries', '御夫座': 'Auriga', '牧夫座': 'Boötes', '鵰具座': 'Caelum', '鹿豹座': 'Camelopardalis', '巨蟹座': 'Cancer', '獵犬座': 'Canes Venatici', '大犬座': 'Canis Major', '小犬座': 'Canis Minor', '摩羯座': 'Capricornus', '船底座': 'Carina', '仙后座': 'Cassiopeia', '半人馬座': 'Centaurus', '仙王座': 'Cepheus', '鯨魚座': 'Cetus', '蝘蜒座': 'Chamaeleon', '圓規座': 'Circinus', '天鴿座': 'Columba', '後髮座': 'Coma Berenices', '南冕座': 'Corona Australis', '北冕座': 'Corona Borealis', '烏鴉座': 'Corvus', '巨爵座': 'Crater', '南十字座': 'Crux', '天鵝座': 'Cygnus', '海豚座': 'Delphinus', '劍魚座': 'Dorado', '天龍座': 'Draco', '小馬座': 'Equuleus', '波江座': 'Eridanus', '天爐座': 'Fornax', '雙子座': 'Gemini', '天鶴座': 'Grus', '武仙座': 'Hercules', '時鐘座': 'Horologium', '長蛇座': 'Hydra', '水蛇座': 'Hydrus', '印第安座': 'Indus', '蠍虎座': 'Lacerta', '獅子座': 'Leo', '小獅座': 'Leo Minor', '天兔座': 'Lepus', '天秤座': 'Libra', '豺狼座': 'Lupus', '天貓座': 'Lynx', '天琴座': 'Lyra', '山案座': 'Mensa', '顯微鏡座': 'Microscopium', '麒麟座': 'Monoceros', '蒼蠅座': 'Musca', '矩尺座': 'Norma', '南極座': 'Octans', '蛇夫座': 'Ophiuchus', '獵戶座': 'Orion', '孔雀座': 'Pavo', '飛馬座': 'Pegasus', '英仙座': 'Perseus', '鳳凰座': 'Phoenix', '繪架座': 'Pictor', '雙魚座': 'Pisces', '南魚座': 'Piscis Austrinus', '船尾座': 'Puppis', '羅盤座': 'Pyxis', '網罟座': 'Reticulum', '天箭座': 'Sagitta', '人馬座': 'Sagittarius', '天蠍座': 'Scorpius', '玉夫座': 'Sculptor', '盾牌座': 'Scutum', '巨蛇座': 'Serpens', '六分儀座': 'Sextans', '金牛座': 'Taurus', '望遠鏡座': 'Telescopium', '三角座': 'Triangulum', '南三角座': 'Triangulum Australe', '杜鵑座': 'Tucana', '大熊座': 'Ursa Major', '小熊座': 'Ursa Minor', '船帆座': 'Vela', '處女座': 'Virgo', '飛魚座': 'Volans', '狐狸座': 'Vulpecula' };
+  const CN_EN = { '角宿': 'Horn', '亢宿': 'Neck', '氐宿': 'Root', '房宿': 'Room', '心宿': 'Heart', '尾宿': 'Tail', '箕宿': 'Winnowing Basket', '斗宿': 'Dipper', '牛宿': 'Ox', '女宿': 'Girl', '虛宿': 'Emptiness', '危宿': 'Rooftop', '室宿': 'Encampment', '壁宿': 'Wall', '奎宿': 'Legs', '婁宿': 'Bond', '胃宿': 'Stomach', '昴宿': 'Hairy Head', '畢宿': 'Net', '觜宿': 'Turtle Beak', '參宿': 'Three Stars', '井宿': 'Well', '鬼宿': 'Ghost', '柳宿': 'Willow', '星宿': 'Star', '張宿': 'Extended Net', '翼宿': 'Wings', '軫宿': 'Chariot', '北斗': 'Northern Dipper', '勾陳': 'Curved Array', '織女': 'Weaving Girl', '河鼓': 'River Drum', '天津': 'Celestial Ford', '軒轅': 'Xuanyuan', '五車': 'Five Chariots', '北河': 'North River', '南河': 'South River', '弧矢': 'Bow and Arrow', '王良': 'Wang Liang', '天船': 'Celestial Boat', '天狼': 'Wolf', '老人': 'Old Man', '大角': 'Great Horn', '北落師門': 'North Gate of the Camp' };
+  const STAR_EN = { '勾陳一（北極星）': 'Polaris', '天樞': 'Dubhe', '天璇': 'Merak', '天璣': 'Phecda', '天權': 'Megrez', '玉衡': 'Alioth', '開陽': 'Mizar', '搖光': 'Alkaid' };
+  const PREFIX_EN = Object.assign({ '十字架': 'Cross', '南船': 'Southern Boat', '鶴': 'Crane', '天社': 'Altar of the Earth God', '海石': 'Sea Rock', '三角形': 'Triangle', '孔雀': 'Peacock', '軍市': 'Soldiers’ Market' }, CN_EN);   // 指著的星：不在連線裡的星官也認
+  const PLANET_EN = { '辰星': ['Mercury', 'the Hour Star'], '太白': ['Venus', 'the Great White'], '熒惑': ['Mars', 'the Dazzling Deceiver'], '歲星': ['Jupiter', 'the Year Star'], '填星': ['Saturn', 'the Settling Star'] };
+  const DIR_EN = { '北': 'N', '東北': 'NE', '東': 'E', '東南': 'SE', '南': 'S', '西南': 'SW', '西': 'W', '西北': 'NW' };
+  const SIXIANG_EN = ['Azure Dragon of the East', 'Black Tortoise of the North', 'White Tiger of the West', 'Vermilion Bird of the South'];
+  const CN_NUM = '一二三四五六七八九';
+  function numOf(t) { if (!t) return 0; if (t === '十') return 10; const m = /^([一二三四五六七八九])?十([一二三四五六七八九])?$/.exec(t); if (m) return (m[1] ? CN_NUM.indexOf(m[1]) + 1 : 1) * 10 + (m[2] ? CN_NUM.indexOf(m[2]) + 1 : 0); return t.length === 1 && CN_NUM.indexOf(t) >= 0 ? CN_NUM.indexOf(t) + 1 : 0; }
+  function asterEn(n) { return EN_ON() ? (WEST_EN[n] || (CN_EN[n] ? CN_EN[n] + ' · ' + n : n)) : L(n); }   // 星官／星座的標籤
+  function starEn(nm) {   // 指著的星：「天狼 · Sirius」→ Sirius (天狼)；「尾宿八」→ Tail 8 (尾宿八)；認不出的照原字
+    if (!EN_ON()) return L(nm);
+    const i = nm.indexOf(' · '); if (i > 0) return nm.slice(i + 3) + ' (' + nm.slice(0, i).replace(/（.*）/, '') + ')';
+    if (STAR_EN[nm]) return STAR_EN[nm] + ' (' + nm.replace(/（.*）/, '') + ')';
+    for (const k in PREFIX_EN) if (nm.indexOf(k) === 0) { const n = numOf(nm.slice(k.length).replace(/（.*）/, '')); if (n) return PREFIX_EN[k] + ' ' + n + ' (' + nm.replace(/（.*）/, '') + ')'; }
+    return nm;
+  }
+
   const mixc = (a, b, t) => [Math.round(a[0] + (b[0] - a[0]) * t), Math.round(a[1] + (b[1] - a[1]) * t), Math.round(a[2] + (b[2] - a[2]) * t)];
   const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -274,14 +294,14 @@
           if (k && k >= Math.min(2, mem.length) * 0.5) this.labels.push({ x: X / k, y: Y / k, n: a.n, c, cn: o.culture !== 'west' });
         }
         ctx.font = Math.round(14 * dpr) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        for (const b of this.labels) { ctx.globalAlpha = 0.85 * lineK; ctx.fillStyle = rgba(b.c, 1); ctx.fillText(L(b.n), b.x, b.y - 16 * dpr); }
+        for (const b of this.labels) { ctx.globalAlpha = 0.85 * lineK; ctx.fillStyle = rgba(b.c, 1); ctx.fillText(asterEn(b.n), b.x, b.y - 16 * dpr); }
         if (o.culture === 'cn') {   // 四象：二十八宿七宿一象，象名大字寫在那七宿中間
           ctx.font = Math.round(30 * dpr) + 'px ' + FONT;
           for (let gq = 0; gq < 4; gq++) {
             let vx = 0, vy = 0, vz = 0; for (const a of this.S.cn) if (a.g === gq) for (const i of a.s) { vx += this.x[i]; vy += this.y[i]; vz += this.z[i]; }
             this.hor(vx, vy, vz, th, tmp); const nn = Math.hypot(tmp[0], tmp[1], tmp[2]) || 1; if (tmp[2] / nn < 0.05) continue;
             if (!this.proj(tmp[0] / nn, tmp[1] / nn, tmp[2] / nn, tmp)) continue;
-            ctx.globalAlpha = 0.32 * lineK; ctx.fillStyle = rgba(SIXIANG[gq][1], 1); ctx.fillText(L(SIXIANG[gq][0]), tmp[0], tmp[1]);
+            ctx.globalAlpha = 0.32 * lineK; ctx.fillStyle = rgba(SIXIANG[gq][1], 1); ctx.fillText(EN_ON() ? SIXIANG_EN[gq] : L(SIXIANG[gq][0]), tmp[0], tmp[1]);
           }
         }
       }
@@ -295,7 +315,7 @@
       if (Yh < H + 40 * dpr) {
         ctx.font = Math.round(15 * dpr) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
         const dirs = [['北', 0], ['東北', 45], ['東', 90], ['東南', 135], ['南', 180], ['西南', 225], ['西', 270], ['西北', 315]];
-        for (const [nm, deg] of dirs) { const a = deg * D2R, al = 1.5 * D2R; if (!this.proj(Math.cos(al) * Math.cos(a), Math.cos(al) * Math.sin(a), Math.sin(al), tmp)) continue; ctx.globalAlpha = nm.length === 1 ? 0.8 : 0.45; ctx.fillStyle = night > 0.5 ? '#d8dcea' : '#33405a'; ctx.fillText(L(nm), tmp[0], tmp[1]); }
+        for (const [nm, deg] of dirs) { const a = deg * D2R, al = 1.5 * D2R; if (!this.proj(Math.cos(al) * Math.cos(a), Math.cos(al) * Math.sin(a), Math.sin(al), tmp)) continue; ctx.globalAlpha = nm.length === 1 ? 0.8 : 0.45; ctx.fillStyle = night > 0.5 ? '#d8dcea' : '#33405a'; ctx.fillText(EN_ON() ? DIR_EN[nm] : L(nm), tmp[0], tmp[1]); }
       }
       // —— 雨、雪、雷：仰頭看，雨絲雪花從天頂往四面落下來；雷雨天一閃一閃
       if (this.rainA > 0.02 || this.snowA > 0.02) {
@@ -326,14 +346,14 @@
         if (bp) {
           const P = bp.q.P, nm = o.culture === 'west' ? P.w : P.n + '（' + P.w + '）'; this.pick = { planet: P.n, name: nm, mag: bp.q.mag };
           ctx.strokeStyle = 'rgba(240,226,180,0.8)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(bp.X, bp.Y, 10 * dpr, 0, 6.2832); ctx.stroke();
-          const txt = L(nm) + '　' + L('行星') + '　' + L('星等 ') + bp.q.mag.toFixed(1);
+          const txt = EN_ON() ? PLANET_EN[P.n][0] + ' (' + P.n + ', ' + PLANET_EN[P.n][1] + ')  planet  mag ' + bp.q.mag.toFixed(1) : L(nm) + '　' + L('行星') + '　' + L('星等 ') + bp.q.mag.toFixed(1);
           ctx.font = Math.round(14 * dpr) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw2 = ctx.measureText(txt).width;
           ctx.fillStyle = 'rgba(10,12,20,0.7)'; ctx.fillRect(bp.X + 14 * dpr, bp.Y - 12 * dpr, tw2 + 12 * dpr, 24 * dpr); ctx.fillStyle = '#efe6cc'; ctx.fillText(txt, bp.X + 20 * dpr, bp.Y);
         } else if (best >= 0) {
           const nm = this.names[best] || ''; this.pick = { i: best, name: nm, mag: this.mag[best] };
           const X = this.sx[best], Y = this.sy[best];
           ctx.strokeStyle = 'rgba(240,226,180,0.8)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(X, Y, 9 * dpr, 0, 6.2832); ctx.stroke();
-          const txt = (nm ? L(nm) + '　' : '') + L('星等 ') + this.mag[best].toFixed(1);
+          const txt = EN_ON() ? (nm ? starEn(nm) + '  ' : '') + 'mag ' + this.mag[best].toFixed(1) : (nm ? L(nm) + '　' : '') + L('星等 ') + this.mag[best].toFixed(1);
           ctx.font = Math.round(14 * dpr) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw2 = ctx.measureText(txt).width;
           ctx.fillStyle = 'rgba(10,12,20,0.7)'; ctx.fillRect(X + 13 * dpr, Y - 12 * dpr, tw2 + 12 * dpr, 24 * dpr); ctx.fillStyle = '#efe6cc'; ctx.fillText(txt, X + 19 * dpr, Y);
         }

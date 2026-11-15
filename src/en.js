@@ -8,11 +8,11 @@
 //     大段的用 .zh-only／.en-only，CSS 照 html.lang-en 切。
 //   - 地上的字、物品的字、印、選語言的「繁體」「简体」永遠是漢字（使用者定）：那些元素標 data-han，冒煙測試查英文時跳過。
 // 預設語言（使用者定）：沒選過的人，系統語言（桌面版先看 Steam 的遊戲語言）不是中文就預設英文、是中文照舊繁體；選過的照選的。
-//   AUTO 在英文試玩（第二步）做完以前關著：現在只有起始頁與暫停面板是英文，自動切過去反而一半英文一半中文。
+//   AUTO：v0.9.81–v0.9.85 關著（英文還沒做完）；v0.9.86 英文試玩做完，打開。
 (function () {
   'use strict';
   const KEY = 'xieyi.lang';
-  const AUTO = false;
+  const AUTO = true;
   let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
 
   // 系統語言：Steam 的遊戲語言（english、tchinese、schinese……）優先，其次瀏覽器的語言；中文以外都算英文
@@ -53,12 +53,12 @@
     '禽封豨於桑林': 'The Great Boar Taken', '斷修蛇於洞庭': 'The Long Serpent Severed', '繳大風於青丘之澤': 'The Great Wind Bound', '立四極': 'Setting Up the Four Pillars',
     '龍魂': 'Dragon Soul', '鳳翎': 'Phoenix Plume', '虎魄': 'Tiger Spirit',
     // v0.9.83：地界、地域、外島、傳送點的樹、琴曲、窯裡的東西、小囊擱在哪
-    '龍淵': 'the Dragon Abyss', '虎嶺': 'Tiger Ridge', '丹穴': 'the Cinnabar Cave', '玄洲': 'Xuanzhou', '東海': 'the East Sea',
+    '龍淵': 'the Dragon Abyss', '虎嶺': 'Tiger Ridge', '丹穴': 'the Cinnabar Cave', '玄洲': 'Xuan Isle', '東海': 'the East Sea',
     '大漠': 'desert', '火山': 'volcano', '川原': 'river plain', '雪原': 'snowfield', '青野': 'green wild',
     '漠島': 'desert isle', '火島': 'fire isle', '川島': 'river isle', '雪島': 'snow isle', '青島': 'green isle',
     '建木': 'Jianmu', '扶桑': 'Fusang', '若木': 'Ruomu',
     '鹿鳴': 'Deer Cry', '流水': 'Flowing Water', '平沙落雁': 'Wild Geese Alight on the Sands', '梅花三弄': 'Plum Blossom in Three Refrains', '鷗鷺忘機': 'Gulls and Egrets Forget Their Cares',
-    '原點': 'the origin', '海上': 'at sea', '湖上': 'on the lake', '地界': 'the territory',
+    '原點': 'the origin', '無名之地': 'a nameless land', '海上': 'at sea', '湖上': 'on the lake', '地界': 'the territory',
     '陶燈': 'clay lamp', '床邊': 'by your bed', '出生的地方附近': 'near where you started', '腳邊': 'at your feet', '最近的空地上': 'on the nearest open ground',
     // 魔王的招式（提示寫成「Fengxi: Boar Rush」）
     '撞': 'Ram', '咬': 'Bite', '拱地': 'Rooting Quake', '豕突': 'Boar Rush', '荐食': 'Gorging', '頭觸': 'Head Butt', '從水底撞上來': 'Ramming Up from Below', '長蛇纏舟': 'Serpent Coils the Boat', '吞象': 'Swallowing the Elephant',
@@ -131,7 +131,11 @@
     apply(root) {
       this.ready = true;
       const html = document.documentElement, on = this.on, base = root || document;
-      if (!root) { html.classList.toggle('lang-en', on); html.lang = on ? 'en' : window.I18N && I18N.hans ? 'zh-CN' : 'zh-TW'; }
+      if (!root) {
+        html.classList.toggle('lang-en', on); html.lang = on ? 'en' : window.I18N && I18N.hans ? 'zh-CN' : 'zh-TW';
+        if (this.zhTitle === undefined) this.zhTitle = document.title;   // v0.9.86：分頁標題（build-single.py 會加「 · 測試服」「 · 試玩」）
+        document.title = on ? this.zhTitle.replace('墨畫蒼生', 'InkWild').replace('字裡行間', 'Between the Lines').replace('一紙之島', 'An Island of Paper').replace('測試服', 'Test Server').replace('試玩', 'Demo') : this.zhTitle;
+      }
       base.querySelectorAll('[data-en]').forEach(el => {
         if (on) { if (el.dataset.zh === undefined) el.dataset.zh = el.innerHTML; el.innerHTML = el.dataset.en; }
         else if (el.dataset.zh !== undefined) el.innerHTML = el.dataset.zh;

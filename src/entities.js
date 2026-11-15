@@ -833,7 +833,7 @@
         if (e.type === '蜃') {
           const atSea = p.sailing || p.swimming, warded = p.sailing && g.shipWarded();
           const dShip = p.sailing ? Math.min(...g.shipCells().map(([x, y]) => U.cheb(e.x, e.y, x, y))) : d;   // 到船身最近一格
-          if (atSea && warded && dShip <= SKULL_SCARE) { e.moveT = 0.5; this.stepTo(e, p.x, p.y, true, night); if (!e.warned) { e.warned = true; g.message('船頭的' + g.shipSkullName() + '鎮著，蜃不敢近。'); } }
+          if (atSea && warded && dShip <= SKULL_SCARE) { e.moveT = 0.5; this.stepTo(e, p.x, p.y, true, night); if (!e.warned) { e.warned = true; g.message(tr('船頭的' + g.shipSkullName() + '鎮著，蜃不敢近。', 'The ' + tn(g.shipSkullName()) + ' on the prow keeps the Shen away.')); } }
           else if (atSea && !warded && dShip <= 1) {
             if (e.atk <= 0) { e.atk = 2.5; if (p.sailing) g.ramShip(e); else g.hit(e, DB['蜃'].atk); }
             else if (Math.random() < JINK_P) { const ship = p.sailing ? g.shipCells() : []; this.jink(e, e.x, e.y, p, (x, y) => this.canStand('蜃', x, y, night) && !this.beastAt(x, y, e) && !(x === p.x && y === p.y) && !ship.some(([sx, sy]) => sx === x && sy === y)); }   // 撞完一下不乾等：退開或繞著船挪（v0.8.19）
