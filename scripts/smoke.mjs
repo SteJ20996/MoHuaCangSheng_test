@@ -3702,7 +3702,7 @@ const result = await page.evaluate(async () => {
   { const A = window.ACH, keepS = window.XIEYI_STEAM, box = document.getElementById('achpops'), pop = (st) => { window.XIEYI_STEAM = { unlock: () => 0, sync: () => 0, state: () => st }; g.achQ.length = 0; g.achShowing = false; box.innerHTML = ''; g.achQ.push('FIRE'); g.achNext(); return { shown: box.children.length, left: g.achQ.length }; };
     const on = pop('on'), off = pop('no-steam'); window.XIEYI_STEAM = keepS; g.achQ.length = 0; g.achShowing = false; box.innerHTML = '';
     ok('v0.9.76: with Steam on the game shows no achievement popup of its own (Steam\'s overlay does) and drops the queue; with Steam off it still shows', on.shown === 0 && on.left === 0 && off.shown === 1, { on, off });
-    ok('v0.9.76: 無經 says what it costs — the layer stays and every later boss and 共工 is stronger (Chinese and English)', /往後的大魔王與共工都更強/.test(A.BY.NOJING.desc) && /grows stronger/.test(A.BY.NOJING.enDesc)); }
+    ok('v0.9.76: 無經 says what it costs — the layer stays and every later boss and 共工 is stronger (Chinese and English)', /往後的大魔王與共工都更強/.test(A.BY.NOJING.desc) && /never fades: every later great demon, and Gonggong, will be stronger/.test(A.BY.NOJING.enDesc)); }
   // ============ v0.9.75：觀星的五星、青龍拖鱗、魄來前一天沒燈帽就提醒 ============
   { const sky = g.sky, keepT = w.time, E = sky.ephem(g), pl = sky.planets(E), by = (n) => pl.find(q => q.P.n === n);
     const J = by('歲星'), M = by('熒惑'), V = by('太白'), Me = by('辰星');
