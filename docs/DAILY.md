@@ -2519,6 +2519,45 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 
 第四步校對：英文的用語前後一致、句子讀起來順；最好找母語者看一遍（使用者決定找誰）。英文做完做 Steam 第二支宣傳片。
 
+## 七十四、v0.9.88：英文第四步——校對（第一輪）
+
+### 一、做法
+
+1. **機械檢查**：新的 `scripts/en-lint.mjs` 把全部英文（約 4,400 句、45 萬字元）連同對應的中文抽出來——`tr()`、`EN.on` 分支、成對的欄、中文鍵對英文值的表、陣列、頁面的 `data-en`、生存之道英文那一欄——查用語、英美拼法、標點與空白、a／an、重複的字、中文裡的阿拉伯數字英文有沒有、拼字（pyspellchecker）。修的：toward 統一成 towards（英式，跟 armour、centre、fulfil 一致）；英文說明裡引文前後的中文出處（《說文》：、（陸羽《茶經》））拿掉、只留英文出處；匾額、琴曲的出處英文時改寫英文；觀星標籤的雙空白改成 ·。
+2. **讀句子**：全文照檔案與行號切成九批，九個代理對著中文逐句讀，只修真的錯（意思不對、文法、不像英文、用語、拼法、拼接出來的毛病），不為了口味改寫；每一條修正寫成「原字串 → 新字串」，我這裡一次套用、查每一條剛好出現一次、漢字不能變（變了的五條逐條看過才放）、`node --check`、未定義的名字前後一樣。共 **347 條**：意思 39、文法 56、不像英文 103、用語 67、拼法 53、拼接 24。
+3. **全專案統一**（代理各自只看一段，跨段的由我統一）：求教一律 learn from（原本 ask to learn）、叫陣 Call out（生存之道原本寫 Challenge）、旺灶 blazing stove（原本 strong／roaring stove、a stove with a strong fire 混用）、水性 seamanship（原本 water-wise／water-wisdom）、天柱下碑 Beneath the Pillar of Heaven、共工不換相那句跟生存之道一致、Book of Fishes、朱髮 vermilion hair、甕 storage jar、若 Ruomu tree、示範結算與還願回顧都寫 Slain、「力有未逮」兩種譯法併成一種、`G.MEALS` 的英文改小寫開頭（都嵌在句子裡）、魔王與影子是專名不加 the（`theBeast()`）、將醉的果寫 turning（原本 ripe!，意思反了）。
+
+### 二、抓到的意思錯（擇要）
+
+- 新穀、陳穀：英文原本寫成「新穀做的這一頓少三成」像是變弱，其實是傷害少三成（更好）、陳穀只少一成五。
+- 調和：是那一頓**長一半**（`HARMONY_K` 乘時間），不是效果強一半。
+- 共工空相的「亂」三息（英文寫四息）；修蛇纏舟是船動不了（英文寫成人）；力壓千鈞要走出兩格**外**。
+- 垂釣：只有沉的魚要一下一下收（輕的一提就上來）。
+- 鴻雁：白露、寒露兩個節氣的初候（英文寫成整個白露）。
+- 成就：AZURE／TIGER／PHOENIX 原本只寫「把信物帶去」，少了「求教」；REDEEM 少了「斃了共工以後」；SHELTER 少了甓；FISHLOG 少了七種魚的名字；NOJING 說清楚加成不會消。
+- 「天下只有一把神兵」那句把 `godWhere()` 的中文（囊裡、櫃裡）原樣印在英文裡。
+- 單複數與冠詞：1 kinds、1 pieces、a east wind、the skull still stand guard 等七八處，改用 `EN.pl()`／`EN.a()`。
+
+### 三、兩種語言一起改的
+
+- 魄怕的光「隔著磚、門燒不到」——v0.9.53 起門不擋光，改成「隔著磚燒不到」（碑文、魄的說明、生存之道，中英都改）。
+- 滑鼠「左右鍵不分」跟「右鍵修補衣甲」自相矛盾：改成「點地上時左右鍵不分」。
+
+### 四、Steam 後台要跟著改
+
+`docs/ACHIEVEMENTS.md` 重產了：EAGLE 改名 **Eagle on the Arm**（原本 Hawk on the Arm，遊戲裡的生靈一直叫 eagle），SHELTER、NIGHT13、HOME、TOTEM、ZONES、AZURE、TIGER、PHOENIX、FENGXI、NOJING、REDEEM、FISHLOG、WUHOU 的英文說明改了；建成就時照新的表填（`docs/STEAM-RELEASE.md` B5）。
+
+### 五、冒煙測試多查一樣
+
+`SMOKE_HANLOG` 的紀錄另記英文拼出來的毛病（`odd`）：undefined、NaN、[object、1 days／1 pieces 之類、兩個空白、a apple、標點前空白。
+
+### 六、沒改、留給你定的
+
+- 起始頁的「成就」印章寫 Feats（面板標題是 Achievements）：印章只有五十多點寬，放不下 Achievements；Feats 跟戰績 deeds 也近。要不要換字、換版面？
+- 生存之道那本書的題簽寫 Survival（書名是 The Way to Survive），一樣是放不下。
+- 生存之道舊段落有幾處寫「秒」（毒九秒、撲咬一秒六），英文照譯 seconds；遊戲裡的單位是息，要不要兩種語言都改成息？
+- 校對是機器讀的：意思、文法、用語都對過，但英文的語感最好還是找母語者再看一遍（尤其生存之道、結語、碑文、成就）。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。

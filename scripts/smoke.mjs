@@ -23,13 +23,14 @@ const HANLOG = process.env.SMOKE_HANLOG ? new Map() : null;
 const hanInit = () => {
   const han = /[㐀-鿿]/, strip = (t) => String(t).replace(/「[^」]*」/g, '').replace(/『[^』]*』/g, ''), seen = new Set();
   const report = (kind, t) => { t = String(t).trim().replace(/\s+/g, ' '); if (!t || seen.has(kind + t)) return; seen.add(kind + t); console.log('HAN\t' + kind + '\t' + t.slice(0, 240)); };
+  const odd = /\bundefined\b|\bNaN\b|\[object |\b1 (days|breaths|tiles|times|pieces|kinds|slots|nights|boats|seeds|fish)\b|\S {2,}\S|\ba [aeiou]\w|\s[,.;:](?![\d.])/;   // v0.9.88：英文拼起來的毛病（漏值、單複數、兩個空白、a apple、標點前空白）
   const skip = (el) => !el || !el.isConnected || !!el.closest('[data-han], .zh-only, script, style, svg, [data-noconv], .hidden');   // 已經換掉的、藏著的不算（藏著的等它亮出來再查）
   const where = (el) => { const h = el.closest('[id]'); return h ? '#' + h.id : el.tagName.toLowerCase(); };
   const check = (node) => {
     if (!window.EN || !EN.on) return;
-    if (node.nodeType === 3) { const el = node.parentElement; if (node.isConnected && !skip(el) && han.test(strip(node.nodeValue))) report(where(el), node.nodeValue); return; }
+    if (node.nodeType === 3) { const el = node.parentElement; if (node.isConnected && !skip(el) && han.test(strip(node.nodeValue))) report(where(el), node.nodeValue); if (node.isConnected && el && !el.closest('script, style, svg, textarea, pre') && odd.test(node.nodeValue)) report('odd ' + where(el), node.nodeValue); return; }
     if (node.nodeType !== 1 || skip(node)) return;
-    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const el = n.parentElement; if (!skip(el) && han.test(strip(n.nodeValue))) report(where(el), n.nodeValue); }
+    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const el = n.parentElement; if (!skip(el) && han.test(strip(n.nodeValue))) report(where(el), n.nodeValue); if (el && !el.closest('script, style, svg, textarea, pre, .hidden') && odd.test(n.nodeValue)) report('odd ' + where(el), n.nodeValue); }
     for (const e of [node, ...node.querySelectorAll('[title]')]) if (e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title);
   };
   const start = () => new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') check(m.target); else if (m.type === 'attributes') { const e = m.target; if (m.attributeName === 'class') { if (!e.classList.contains('hidden')) check(e); } else if (window.EN && EN.on && e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title); } else for (const n of m.addedNodes) check(n); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'class'] });
@@ -3701,7 +3702,7 @@ const result = await page.evaluate(async () => {
   { const A = window.ACH, keepS = window.XIEYI_STEAM, box = document.getElementById('achpops'), pop = (st) => { window.XIEYI_STEAM = { unlock: () => 0, sync: () => 0, state: () => st }; g.achQ.length = 0; g.achShowing = false; box.innerHTML = ''; g.achQ.push('FIRE'); g.achNext(); return { shown: box.children.length, left: g.achQ.length }; };
     const on = pop('on'), off = pop('no-steam'); window.XIEYI_STEAM = keepS; g.achQ.length = 0; g.achShowing = false; box.innerHTML = '';
     ok('v0.9.76: with Steam on the game shows no achievement popup of its own (Steam\'s overlay does) and drops the queue; with Steam off it still shows', on.shown === 0 && on.left === 0 && off.shown === 1, { on, off });
-    ok('v0.9.76: 無經 says what it costs — the layer stays and every later boss and 共工 is stronger (Chinese and English)', /往後的大魔王與共工都更強/.test(A.BY.NOJING.desc) && /grows stronger/.test(A.BY.NOJING.enDesc)); }
+    ok('v0.9.76: 無經 says what it costs — the layer stays and every later boss and 共工 is stronger (Chinese and English)', /往後的大魔王與共工都更強/.test(A.BY.NOJING.desc) && /never fades: every later great demon, and Gonggong, will be stronger/.test(A.BY.NOJING.enDesc)); }
   // ============ v0.9.75：觀星的五星、青龍拖鱗、魄來前一天沒燈帽就提醒 ============
   { const sky = g.sky, keepT = w.time, E = sky.ephem(g), pl = sky.planets(E), by = (n) => pl.find(q => q.P.n === n);
     const J = by('歲星'), M = by('熒惑'), V = by('太白'), Me = by('辰星');
