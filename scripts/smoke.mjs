@@ -5902,11 +5902,11 @@ try {
       // 生存之道
       const H = XIEYI.Help, hp = document.getElementById('help'); hp.classList.remove('hidden');
       const toc = [...document.querySelectorAll('#help-toc a')].map(x => x.textContent); out.toc = { n: toc.length, has: ['這是什麼', '活下去', '操作', '腳程', '灶', '共工'].every(t => toc.includes(t)) };
-      const n1 = H.find('灶 柴架'), vis = [...hp.querySelectorAll('.cols p, .cols li')].filter(e => !e.classList.contains('nohit')).map(e => e.textContent);
+      const n1 = H.find('灶 柴架'), vis = [...hp.querySelectorAll('.cols.zh-only p, .cols.zh-only li')].filter(e => !e.classList.contains('nohit')).map(e => e.textContent);
       out.find = { n1, all: vis.every(t => t.includes('灶') && t.includes('柴架')), count: document.getElementById('help-count').textContent, one: hp.classList.contains('searching'), hl: window.CSS && CSS.highlights && CSS.highlights.get('help-hit') ? CSS.highlights.get('help-hit').size : -1 };
-      const n0 = H.find('紙飛機九十九'); out.none = { n0, h3: [...hp.querySelectorAll('.cols h3')].every(h => h.classList.contains('nohit')), count: document.getElementById('help-count').textContent };
+      const n0 = H.find('紙飛機九十九'); out.none = { n0, h3: [...hp.querySelectorAll('.cols.zh-only h3')].every(h => h.classList.contains('nohit')), count: document.getElementById('help-count').textContent };
       I18N.set('hans'); const hs = H.find('鱼'), ht = H.find('魚'); I18N.set('hant'); out.hans = [hs, ht];
-      H.find('紙飛機九十九'); const first = hp.querySelector('.cols li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };
+      H.find('紙飛機九十九'); const first = hp.querySelector('.cols.zh-only li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };
       const q = document.getElementById('help-q'); q.value = '船'; H.find('船'); q.focus(); q.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', key: 'm', bubbles: true }));
       out.keyM = document.getElementById('map').classList.contains('hidden');
       q.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape', bubbles: true, isComposing: true })); out.ime = q.value === '船' && !hp.classList.contains('hidden');   // 注音、拼音選字時的 Esc 不清空（v0.9.9）
@@ -6251,6 +6251,13 @@ try {
     ok2('v0.9.82: the boat hold reads in English (Hold 1/3, Skiff, hull, bare prow, repairs)', /^Hold 1\/3/.test(holdEn) && /Skiff/.test(holdEn) && /hull 120\/120/.test(holdEn) && /bare prow/.test(holdEn), holdEn);
     const sw = await hud.evaluate(async () => { const g = XIEYI.game; EN.set(''); await new Promise(r => setTimeout(r, 120)); const zh = document.getElementById('status').textContent; EN.set('en'); await new Promise(r => setTimeout(r, 120)); return { zh, en: document.getElementById('status').textContent, keys: document.getElementById('keys').innerText }; });
     ok2('v0.9.82: switching language mid-game redraws the HUD at once (第 1 日 ↔ Day 1; the key list follows)', /^第 1 日/.test(sw.zh) && /^Day 1/.test(sw.en) && /^WASD move/.test(sw.keys), sw);
+    // ============ v0.9.85 英文的生存之道與古籍地名 ============
+    const hp85 = await hud.evaluate(() => { const hp = document.getElementById('help'); hp.classList.remove('hidden');
+      const han = /[㐀-鿿]/, out = [], seen = (el) => { if (!el || el.closest('[data-han], .hidden, .zh-only')) return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; };
+      const w = document.createTreeWalker(hp, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (han.test(n.nodeValue) && seen(n.parentElement)) out.push(n.nodeValue.trim().slice(0, 40));
+      const toc = [...document.querySelectorAll('#help-toc .toch')].map(a => a.textContent), hits = XIEYI.Help.find('boat'); XIEYI.Help.find(''); hp.classList.add('hidden');
+      return { out, toc, hits, items: XIEYI.Help.items.length, full: EN.full('不周山'), names: [tn('不周山'), tn('招搖山'), tn('丹山'), tn('青島'), tn('玄洲')] }; });
+    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 109 entries, search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 109 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuanzhou', hp85);
     await hud.close(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
