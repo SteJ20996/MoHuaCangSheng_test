@@ -6991,8 +6991,8 @@
           }
         }
       }
-      toc.innerHTML = '<summary>' + tr('目錄', 'Contents') + '</summary>' + this.secs.map(sec => '<div class="tocsec"><a href="#' + sec.id + '" data-go="' + sec.id + '" class="toch">' + sec.h.textContent + '</a>'
-        + sec.items.filter(r => r.title).map(r => '<a href="#' + r.id + '" data-go="' + r.id + '">' + r.title + '</a>').join('') + '</div>').join('');
+      toc.innerHTML = '<summary>' + tr('目錄', 'Contents') + '</summary>' + this.secs.map(sec => '<div class="tocsec"><a href="#' + sec.id + '" data-go="' + sec.id + '" class="toch">' + sec.h.textContent + '</a> '
+        + sec.items.filter(r => r.title).map(r => '<a href="#' + r.id + '" data-go="' + r.id + '">' + r.title + '</a>').join(' ') + '</div>').join('');   // v0.9.85：連結之間留空白，英文才換得了行
       const q = $('help-q'); if (q.value) { q.value = ''; } this.find('');
       if (this.bound) return; this.bound = true;   // 底下的監聽只掛一次（換語言時 init 會再跑）
       if (window.EN) EN.onChange(() => this.init());

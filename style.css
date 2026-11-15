@@ -786,3 +786,5 @@ html.lang-en #keys { font-size: 11px; }
 html.lang-en #name-opts { max-width: 60em; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
 html.lang-en #name-opts button { text-align: left; font-size: 15px; margin: 2px 0; }
 html.lang-en #name-opts button small.gloss { display: block; font-size: 12px; color: var(--dim); margin-left: 1.9em; }
+html.lang-en #namebox .panel { max-width: 1040px; }
+html.lang-en #name-opts { max-width: none; }
