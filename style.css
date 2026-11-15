@@ -782,3 +782,9 @@ html.lang-en #vitals .bar span { font-size: 11px; letter-spacing: 0; }
 html.lang-en #status { letter-spacing: 0; }
 html.lang-en #keys, html.lang-en #msg { letter-spacing: 0; }
 html.lang-en #keys { font-size: 11px; }
+/* v0.9.85 英文的取名框：英文名一行、（漢字, 說明）小字一行；按鈕排成一欄，說明才看得完 */
+html.lang-en #name-opts { max-width: 60em; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
+html.lang-en #name-opts button { text-align: left; font-size: 15px; margin: 2px 0; }
+html.lang-en #name-opts button small.gloss { display: block; font-size: 12px; color: var(--dim); margin-left: 1.9em; }
+html.lang-en #namebox .panel { max-width: 1040px; }
+html.lang-en #name-opts { max-width: none; }

@@ -2417,6 +2417,40 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 
 生存之道（`index.html` 約九百處）、地名池 `NAME_LIST`（292 個古籍地名，陸塊與傳送點的名字）、手柄頁、少數幾個資料表的長句。下一版做生存之道的前半，做完打開 `AUTO`（非中文系統預設英文）。
 
+## 七十一、v0.9.85：英文的生存之道、古籍地名（使用者：精煤用 refined coal；生存之道要翻得體；古籍地名照「Buzhou Mountain (不周山, this mountain is …)」補齊）
+
+### 一、精煤
+
+改回 refined coal（〈七十〉暫用 coke，使用者定 refined coal）。全文取代時連配方的代號 `id: 'coke'` 也被換掉，規格書的表重產時看出來、改回；冒煙測試裡 `g.craft('coke')` 那一項就靠這個代號。
+
+### 二、生存之道
+
+英文版另寫一份，不逐句對譯：`index.html` 的 `#help` 裡中文那份 `.cols.zh-only`、英文那份 `.cols.en-only`，同樣兩欄、同樣的節與條目、每條開頭的粗體是英文的標題（目錄照它建）。五節：What This Is、Seasons, Grains and Cooking、Staying Alive、Controls、Fonts and Licences，共 109 條。
+
+- 照遊戲裡已經用的英文寫（按鈕、面板、物品、魔王招式、地名），數字、按鍵、條件一個不少；開發紀錄的版號不寫。
+- 古書引文照留原文（`data-han`），後面附自己譯的英文與出處。
+- 互相參照照英文標題寫（see “Death”、see “The archipelago”、see “Calendar”）。
+- `Help.init()` 照語言挑那一份建目錄與檢索（條目的 id 分 `help-i…`／`help-ei…`），換語言時重建；目錄的連結之間留空白，英文才會換行；「目錄」「找到幾條」也照語言寫。
+- 分四段同時起草，每段都對過條目數、粗體標題數、按鍵（`<kbd>`）一個不差、阿拉伯數字一個不少；第二、三段中間「共工」那一條的海陸空、換的時候、兵器、淖那幾行兩邊都沒接到，我補寫。
+
+### 三、古籍地名
+
+使用者給的寫法：Buzhou Mountain (不周山, this mountain is …)。`glyphs.js` 加四張表：
+
+- `NAME_EN`：地名池 `NAME_LIST` 全部 292 個（陸上 189、海上 46、陸塊 57），〔英文名, 一句說明〕。名字照漢語拼音、通名翻成英文（山 Mountain、谷 Valley、淵 Abyss、洲 Isle、國 Land of …）；有現成英文譯法的翻（君子國 Land of Gentlemen、北冥 the Northern Darkness、天漢 the Heavenly River）。說明照出處寫一句（多半是《山海經》），拿不準的寫泛稱（a mountain in the Classic of the Central Mountains），不編；泛稱 68 個。
+- `ZONE_NAME_EN`：八處地界（不周山 Buzhou Mountain、青丘 Qingqiu、桑林 the Mulberry Forest、洞庭 Dongting、龍淵 the Dragon Abyss、虎嶺 Tiger Ridge、丹穴 the Cinnabar Cave、玄洲 Xuanzhou），也有說明。原本寫的 Mount Buzhou 全改 Buzhou Mountain。
+- `HEAD_EN`／`TAIL_EN`：地名池用完時字頭配字尾拼的名字（丹山 Cinnabar Mountain）。
+
+`en.js`：`tn()` 先查這兩張表、拼的名字最後才試（青島、青野是別的東西）；`EN.full(地名)` 寫完整的「英文名 (漢字, 說明)」，`EN.gloss()` 給說明。完整的寫法用在取名框（英文名一行、括號裡漢字與說明一行，英文時視窗加寬、兩欄）、初到地界的提示、見聞錄的到過的地方；狀態列、提示列與其他句子只寫英文名，免得太長。
+
+### 四、檢查
+
+英文開生存之道：看得見的字裡沒有漢字（`data-han` 不算）、目錄五節、檢索「boat」找得到、換回中文目錄跟著換。取名框、地界提示截圖看過。冒煙測試中文整套全部 PASS、零報錯；`SMOKE_LANG=en` 零執行錯誤。
+
+### 五、還沒翻的
+
+手柄頁（`#padset`、`#padmenu`）與幾處零散的字；`en-check` 程式的句子九成一、頁面還沒有英文的剩 50 處。這些補完就打開 `AUTO`（非中文系統預設英文），英文試玩就算做完，接著是 Steam 第二支宣傳片。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。

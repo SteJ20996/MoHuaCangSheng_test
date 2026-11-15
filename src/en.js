@@ -38,7 +38,7 @@
     '正式服': 'live', '測試服': 'test server', '試玩': 'demo',
     // 大魔王與共工、他們的地方
     '封豨': 'Fengxi', '修蛇': 'Xiushe', '大風': 'Dafeng', '共工': 'Gonggong',
-    '桑林': 'the Mulberry Forest', '洞庭': 'Dongting', '青丘': 'Qingqiu', '不周山': 'Mount Buzhou',
+    '桑林': 'the Mulberry Forest', '洞庭': 'Dongting', '青丘': 'Qingqiu', '不周山': 'Buzhou Mountain',
     // 四象
     '青龍': 'the Azure Dragon', '白虎': 'the White Tiger', '朱雀': 'the Vermilion Bird', '玄武': 'the Black Tortoise',
     // 下一章的鑰
@@ -67,14 +67,21 @@
   };
 
   let byName = null;   // 字庫裡帶 name 欄的（野豬、野牛、鑿齒……）照 name 反查
+  // 古籍地名（v0.9.85 使用者定：Buzhou Mountain (不周山, …)）：glyphs.js 的 NAME_EN／ZONE_NAME_EN 是〔英文名, 一句說明〕，字頭字尾拼的照 HEAD_EN／TAIL_EN
+  function placeEn(zh, combo) { const G = window.G; if (!G || typeof zh !== 'string') return null; const r = (G.ZONE_NAME_EN && G.ZONE_NAME_EN[zh]) || (G.NAME_EN && G.NAME_EN[zh]); if (r) return r; if (!combo) return null;   // 字頭字尾拼的最後才試（青島、青野是別的東西）
+    if (zh.length === 2 && G.HEAD_EN && G.TAIL_EN && G.HEAD_EN[zh[0]] && G.TAIL_EN[zh[1]]) return [G.HEAD_EN[zh[0]] + ' ' + G.TAIL_EN[zh[1]], ''];
+    const m = /^(海津|建木|新洲)(.+)$/.exec(zh); if (m) return [{ '海津': 'Sea Ford', '建木': 'Jianmu', '新洲': 'New Isle' }[m[1]] + ' ' + ('二三四五六七八九十'.indexOf(m[2]) + 2 || m[2]), ''];
+    return null; }
   function lookup(zh, tileFirst) {
+    const pe = placeEn(zh); if (pe) return pe[0];
     const v = NAMES[zh]; if (v !== undefined) return v;
     const G = window.G; if (!G) return zh;
     const d = G.DB && G.DB[zh], it = G.ITEMS && G.ITEMS[zh];
     const a = tileFirst ? (d && d.en) || (it && it.en) : (it && it.en) || (d && (d.enItem || d.en)); if (a) return a;
     if (!byName && G.DB) { byName = {}; for (const k in G.DB) if (G.DB[k].name && G.DB[k].en) byName[G.DB[k].name] = G.DB[k].en; }
     if (byName && byName[zh]) return byName[zh];
-    return compound(zh, tileFirst);
+    const c = compound(zh, tileFirst); if (c !== zh) return c;
+    const pc = placeEn(zh, true); return pc ? pc[0] : zh;
   }
   // 拼起來的地名（傳送點的位置存成中文，v0.9.84）：某某外、某某外的海上、某某上、海上，原點某方約 n 格
   const DIR_EN = { '東': 'east', '東南': 'southeast', '南': 'south', '西南': 'southwest', '西': 'west', '西北': 'northwest', '北': 'north', '東北': 'northeast' };
@@ -101,6 +108,9 @@
     nth(n) { n = Math.floor(n); const t = n % 100, d = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); },
     // 資料表成對的欄：EN.f(o, 'flavor') 英文時給 o.enFlavor（沒有就退回 o.flavor）；name 的英文欄叫 en（v0.9.84）
     f(o, k) { if (!o) return ''; if (this.lang === 'en') { const e = o[k === 'name' ? 'en' : 'en' + k.charAt(0).toUpperCase() + k.slice(1)]; if (e !== undefined && e !== null) return e; } return o[k]; },
+    // 地名的完整寫法：Buzhou Mountain (不周山, the mountain Gonggong struck)；取名、初到、見聞錄用，其餘只寫英文名（v0.9.85）
+    full(zh) { if (this.lang !== 'en') return zh; const r = this.nm(zh) === zh || placeEn(zh) ? placeEn(zh, true) : null; if (!r) return this.nm(zh); return r[0] + ' (<span data-han>' + zh + '</span>' + (r[1] ? ', ' + r[1] : '') + ')'; },
+    gloss(zh) { const r = placeEn(zh); return r ? r[1] : ''; },   // 只有古籍地名有說明
     // a／an
     a(w) { return (/^[aeiou]/i.test(String(w)) ? 'an ' : 'a ') + w; },
     // 一個、兩個：單複數
