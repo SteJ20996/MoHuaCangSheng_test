@@ -4,6 +4,7 @@
   const U = window.U, G = window.G, DB = G.DB;
   const FONT = '"LXGW WenKai TC", "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif TC", "Noto Serif SC", "Noto Serif CJK TC", "PingFang TC", "WenQuanYi Zen Hei", serif';   // 簡體字霞鶩文楷 TC 也有，缺的幾個落到 SC 字型
   const L = (s) => (window.I18N ? window.I18N.t(s) : s);   // 畫布上的字：選了簡體就轉（v0.5.4）
+  const LN = (s) => (window.EN && EN.on ? EN.cap(window.tn(s).replace(/^the /, '')) : L(s));   // 大地圖上的地名：英文時寫英文名、不帶 the（v0.9.86）；地標字、印、匾照舊是漢字
   const GONG_LOW = '#45204f';   // 共工命剩三成起的黑紫（v0.9.1）
   const MAP_VIEW_R = 30, MAP_MIN_N = MAP_VIEW_R * 2, MAP_GLYPH_PX = 10, MAP_FONT_MAX = 30;   // 大地圖放大（v0.8.24）；v0.8.25 使用者改：放到最大只看得見方圓三十格的圓；一格大過十點就寫字
   const MINI = {
@@ -540,7 +541,17 @@
       ctx.save(); ctx.strokeStyle = 'rgba(244,247,250,' + (0.6 * a) + ')'; ctx.lineWidth = 1.5;
       for (let i = 0; i < 28; i++) { const x = ((i * 97) % 100) / 100 * w, sp = 0.6 + ((i * 37) % 10) / 10, y = h + 80 - ((now * 700 * sp + i * 131) % (h + 200)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 70 * sp); ctx.stroke(); }
       ctx.restore();
-      const bw = Math.min(360, w - 32), bx = (w - bw) / 2, by = h - 120;   // 字幕放在下方（上方有狀態列與提示）
+      const bw = Math.min(360, w - 32), bx = (w - bw) / 2;   // 字幕放在下方（上方有狀態列與提示）
+      if (window.EN && EN.on) {   // v0.9.86 英文：原文照留，底下一行自己譯的英文；北冥南冥寫在進度條底下
+        const by = h - 138;
+        ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(243,235,216,0.88)'; ctx.fillRect(bx, by, bw, 70);
+        ctx.fillStyle = '#1c1a17'; ctx.font = 'bold 16px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('摶扶搖而上者九萬里', w / 2, by + 14);
+        ctx.font = 'italic 12px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.fillText('“It rides the whirlwind up ninety thousand li.” (Zhuangzi)', w / 2, by + 32);
+        ctx.fillStyle = 'rgba(28,26,23,0.18)'; ctx.fillRect(bx + 12, by + 45, bw - 24, 4); ctx.fillStyle = '#9b3a2a'; ctx.fillRect(bx + 12, by + 45, (bw - 24) * k, 4);
+        ctx.font = '11px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.textAlign = 'left'; ctx.fillText('Northern Darkness', bx + 10, by + 60); ctx.textAlign = 'right'; ctx.fillText('Southern Darkness', bx + bw - 10, by + 60); ctx.restore();
+        return;
+      }
+      const by = h - 120;
       ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(243,235,216,0.88)'; ctx.fillRect(bx, by, bw, 52);
       ctx.fillStyle = '#1c1a17'; ctx.font = 'bold 18px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L('摶扶搖而上者九萬里'), w / 2, by + 18);
       ctx.font = '12px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.textAlign = 'left'; ctx.fillText(L('北冥'), bx + 10, by + 40); ctx.textAlign = 'right'; ctx.fillText(L('南冥'), bx + bw - 10, by + 40);
@@ -942,7 +953,7 @@
           const w0 = T * 1.7, h0 = Math.max(4, T * 0.13), x0 = bx - w0 / 2, y0 = by - T * 0.78;
           ctx.save(); ctx.fillStyle = 'rgba(255,250,240,0.7)'; ctx.fillRect(x0 - 1, y0 - 1, w0 + 2, h0 + 2);
           ctx.fillStyle = ten > 0.7 ? '#b4392a' : ten > 0.45 ? '#c9822a' : '#2f5878'; ctx.fillRect(x0, y0, w0 * ten, h0);
-          ctx.fillStyle = 'rgba(40,40,40,0.75)'; ctx.font = Math.round(T * 0.38) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(L('收') + ' ' + f.done + '／' + f.need, bx, y0 - T * 0.1); ctx.restore();
+          ctx.fillStyle = 'rgba(40,40,40,0.75)'; ctx.font = Math.round(T * 0.38) + 'px serif'; ctx.textAlign = 'center'; ctx.fillText(window.EN && EN.on ? 'reel ' + f.done + '/' + f.need : L('收') + ' ' + f.done + '／' + f.need, bx, y0 - T * 0.1); ctx.restore();
         }
       }
       // —— 滑鼠（v0.6.5）：指著的格子淡淡框一下；點過的路畫成一串小點，點的那格（或跟著的生靈）一個圈
@@ -1277,22 +1288,22 @@
       for (const f of w.fogs.values()) for (const k of f.cells) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillRect(X(x), Y(y), px + 0.4, px + 0.4); }
       m.textAlign = 'center'; m.textBaseline = 'middle';
       // 外島：登上過的寫島名（v0.7）
-      for (const id in (p.isles || {})) { const [ci, cj] = U.unkey(id), isl = G.isleAt(ci, cj, w.seed); if (!isl) continue; m.font = F(5, 12); m.fillStyle = 'rgba(28,26,23,0.8)'; m.fillText(L(isl.name), X(isl.cx), Y(isl.cy - isl.R * 0.85)); }
+      for (const id in (p.isles || {})) { const [ci, cj] = U.unkey(id), isl = G.isleAt(ci, cj, w.seed); if (!isl) continue; m.font = F(5, 12); m.fillStyle = 'rgba(28,26,23,0.8)'; m.fillText(LN(isl.name), X(isl.cx), Y(isl.cy - isl.R * 0.85)); }
       // v0.8.27 第三版：登上過的陸塊寫玩家取的名字；點亮的傳送點畫一個小圈
       if (G.GEN >= 3) {
         const ms = G.masses(w.seed).list; m.font = F(7, 14); m.fillStyle = 'rgba(28,26,23,0.82)';
-        for (const id in (p.masses || {})) { const mm = ms[id]; if (mm) m.fillText(L(g.massName(+id)), X(mm.cx), Y(mm.cy)); }
+        for (const id in (p.masses || {})) { const mm = ms[id]; if (mm) m.fillText(LN(g.massName(+id)), X(mm.cx), Y(mm.cy)); }
         for (const k in (p.gates || {})) { const t = p.gates[k]; m.save(); m.fillStyle = t.water ? 'rgba(30,70,110,0.85)' : 'rgba(46,110,58,0.9)'; m.beginPath(); m.arc(X(t.x + 0.5), Y(t.y + 0.5), Math.max(2.5, px * 1.5), 0, 7); m.fill(); m.restore(); }
       }
       // 四方地界：到過的寫名字，水的藍字、陸的赭字（v0.8.4）
       for (const z of G.zones(w.seed)) {
         if (!(p.zones || {})[z.id]) continue;
         const wet = z.type === 'deep' || z.type === 'lake', dy = z.type === 'lake' ? 0 : z.type === 'deep' ? -18 : z.type === 'peak' ? -z.r * 0.8 : -(z.r + 16);
-        m.font = F(z.type === 'peak' ? 9 : 6, 13); m.fillStyle = wet ? 'rgba(30,70,110,0.85)' : 'rgba(122,52,34,0.85)'; m.fillText(L(z.name), X(z.x + 0.5), Y(z.y + dy));
+        m.font = F(z.type === 'peak' ? 9 : 6, 13); m.fillStyle = wet ? 'rgba(30,70,110,0.85)' : 'rgba(122,52,34,0.85)'; m.fillText(LN(z.name), X(z.x + 0.5), Y(z.y + dy));
       }
       for (const z of heard) {   // 聽說了的巢穴：虛線圈＋名字打問號
         m.save(); m.setLineDash([6, 6]); m.strokeStyle = 'rgba(122,52,34,0.6)'; m.lineWidth = 1.5; m.beginPath(); m.arc(X(z.x + 0.5), Y(z.y + 0.5), Math.max(6, (z.ext || z.r) * px), 0, 7); m.stroke(); m.restore();
-        m.font = F(6, 12); m.fillStyle = 'rgba(122,52,34,0.75)'; m.fillText(L(z.name + '？'), X(z.x + 0.5), Y(z.y + 0.5));
+        m.font = F(6, 12); m.fillStyle = 'rgba(122,52,34,0.75)'; m.fillText(window.EN && EN.on ? LN(z.name) + '?' : L(z.name + '？'), X(z.x + 0.5), Y(z.y + 0.5));
       }
       if (foc) {   // 指路（v0.9.8）：朱紅實線圈住那一處，從你這裡拉一條虛線過去
         const fx = X(foc.x + 0.5), fy = Y(foc.y + 0.5), R = Math.max(9, (foc.ext || foc.r) * px);
@@ -1315,7 +1326,7 @@
         m.fillStyle = read ? '#b4392a' : 'rgba(180,57,42,0.45)'; m.fillRect(cx + u * 2.4, cy - u * 2.2, u * 3.2, u * 3.2);
         m.fillStyle = '#f7efe0'; m.font = F(2.4, 8); m.fillText(L(pl.name), cx + u * 4.0, cy - u * 0.5);
       }
-      if (az) { m.font = F(6, 16); m.fillStyle = '#24766b'; m.fillText(L('龍'), X(az.x + 0.5), Y(az.y + 0.5)); m.font = F(3, 11); m.fillText(L(p.azure ? '青龍' : '青龍（帶蜃珠來）'), X(az.x + 0.5), Y(az.y + 0.5) + Math.max(14, px * 5)); }
+      if (az) { m.font = F(6, 16); m.fillStyle = '#24766b'; m.fillText(L('龍'), X(az.x + 0.5), Y(az.y + 0.5)); m.font = F(3, 11); m.fillText(window.EN && EN.on ? (p.azure ? 'Azure Dragon' : 'Azure Dragon (bring a mirage pearl)') : L(p.azure ? '青龍' : '青龍（帶蜃珠來）'), X(az.x + 0.5), Y(az.y + 0.5) + Math.max(14, px * 5)); }
       // 家、人
       if (p.home) { m.fillStyle = '#9a6b45'; m.beginPath(); m.arc(X(p.home.x + 0.5), Y(p.home.y + 0.5), Math.min(8, Math.max(2.5, px * 1.2)), 0, 7); m.fill(); }
       m.font = F(4, 13); m.fillStyle = '#1c1a17'; m.fillText('人', X(p.x + 0.5), Y(p.y + 0.5));
@@ -1333,10 +1344,10 @@
         }
       }
       // 北、比例
-      m.font = F(3.5, 14); m.fillStyle = '#4a4238'; m.fillText('北', S - 22, 20);
+      m.font = F(3.5, 14); m.fillStyle = '#4a4238'; m.fillText(window.EN && EN.on ? 'N' : L('北'), S - 22, 20);
       m.strokeStyle = '#4a4238'; m.lineWidth = 1.5; m.beginPath(); m.moveTo(S - 22, 32); m.lineTo(S - 22, 52); m.stroke();
       const bar = [10, 25, 50, 100, 250, 500].find(v => v * px >= 50) || 500;
-      m.beginPath(); m.moveTo(14, S - 16); m.lineTo(14 + bar * px, S - 16); m.stroke(); m.font = '12px ' + FONT; m.textAlign = 'left'; m.fillText(bar + ' 格', 14, S - 28);
+      m.beginPath(); m.moveTo(14, S - 16); m.lineTo(14 + bar * px, S - 16); m.stroke(); m.font = '12px ' + FONT; m.textAlign = 'left'; m.fillText(window.EN && EN.on ? bar + ' tiles' : bar + ' ' + L('格'), 14, S - 28);
     }
   }
 

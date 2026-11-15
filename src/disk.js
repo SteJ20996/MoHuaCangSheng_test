@@ -55,7 +55,7 @@
   const P = Storage.prototype, set = P.setItem, rem = P.removeItem;
   P.setItem = function (k, v) {
     set.call(this, k, v);
-    if (this === ls && keep(String(k)) && !D.write(String(k), String(v))) throw new Error('存檔寫不進檔案：' + k);
+    if (this === ls && keep(String(k)) && !D.write(String(k), String(v))) throw new Error((window.tr ? tr('存檔寫不進檔案：', 'Could not write the save file: ') : '存檔寫不進檔案：') + k);
   };
   P.removeItem = function (k) {
     rem.call(this, k);

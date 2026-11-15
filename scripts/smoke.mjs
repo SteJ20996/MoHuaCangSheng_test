@@ -12,6 +12,11 @@ const out = process.argv[3] || 'shots';
 fs.mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8' } });   // v0.9.3：沒設語系（C）時 Chromium 會把中文檔名換成「download」；玩家的電腦都是 UTF-8
+{   // v0.9.86：非中文系統預設英文（en.js 的 AUTO）打開了；Playwright 不給 locale 時一律 en-US，這套檢查照中文寫，所以每一頁都當成繁中系統開（要看英文的另外帶 locale 或 xieyi.lang）
+  const np = browser.newPage.bind(browser), nc = browser.newContext.bind(browser);
+  browser.newPage = (o = {}) => np({ locale: 'zh-TW', ...o });
+  browser.newContext = (o = {}) => nc({ locale: 'zh-TW', ...o });
+}
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 // v0.9.83：SMOKE_LANG=en 整套照英文跑一遍——只看 ERRORS（英文分支的執行錯誤），字串的檢查本來就照中文寫，會 FAIL
 if (process.env.SMOKE_LANG === 'en') await page.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
@@ -6216,9 +6221,20 @@ try {
     await page.click('[data-lang="hant"]'); await page.waitForTimeout(80);
     const ht = await page.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .sub').textContent, lab: document.querySelector('#start .diffbox .lab').textContent, stored: localStorage.getItem('xieyi.lang'), desc: document.getElementById('diff-desc').textContent.slice(0, 12) }));
     ok2('v0.9.81: 简体 → English → 繁體 works both ways (English turns the simplified conversion off; 繁體 restores every Chinese line, the note under the tabs included)', hs.lang === 'en' && !hs.hans && hs.sub === 'Between the Lines · An Island of Paper' && hs.lab === 'Difficulty' && ht.lang === 'zh-TW' && ht.sub === '字裡行間 · 一紙之島' && ht.lab === '難度' && ht.stored === 'hant' && /^人間一日/.test(ht.desc), { hs, ht });
-    // 預設語言（使用者定）：沒選過的人，Steam 的遊戲語言或系統語言不是中文就預設英文；AUTO 等英文試玩做完才打開
+    // 預設語言（使用者定）：沒選過的人，Steam 的遊戲語言或系統語言不是中文就預設英文；v0.9.86 英文試玩做完，AUTO 打開
     const gs = await page.evaluate(() => { const keep = window.XIEYI_STEAM, r = {}; for (const l of ['english', 'tchinese', 'schinese', 'german']) { window.XIEYI_STEAM = { lang: () => l }; r[l] = EN.guess(); } window.XIEYI_STEAM = keep; return { r, auto: EN.AUTO }; });
-    ok2('v0.9.81: the default-language guess follows the Steam game language (English, German → English; 繁中, 简中 → Chinese); it stays off (繁體 for everyone) until the English demo is done', gs.r.english === 'en' && gs.r.german === 'en' && gs.r.tchinese === '' && gs.r.schinese === '' && gs.auto === false, gs);
+    ok2('v0.9.81: the default-language guess follows the Steam game language (English, German → English; 繁中, 简中 → Chinese); it is on from v0.9.86 (the English demo is done)', gs.r.english === 'en' && gs.r.german === 'en' && gs.r.tchinese === '' && gs.r.schinese === '' && gs.auto === true, gs);
+    {   // v0.9.86：沒選過語言的人——英文系統開起來是英文、中文系統（繁或簡）是繁體；選過的照選的
+      const res = {};
+      for (const [loc, pre] of [['en-US', null], ['de-DE', null], ['zh-TW', null], ['zh-CN', null], ['en-US', 'hant']]) {
+        const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: loc }), q = await c.newPage(); q.on('pageerror', (e) => errors.push('locale page ' + loc + ': ' + e.message));
+        if (pre) await q.addInitScript((v) => { try { localStorage.setItem('xieyi.lang', v); } catch (e) { /* ignore */ } }, pre);
+        await q.goto(url.split('?')[0], { waitUntil: 'load' }); await q.waitForTimeout(300);
+        res[loc + (pre ? '+' + pre : '')] = await q.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .sub').textContent, title: document.title }));
+        await c.close();
+      }
+      ok2('v0.9.86: with no language chosen yet, an English (or German) system opens in English, a Chinese one (繁 or 简) in 繁體; a choice made before still wins', res['en-US'].lang === 'en' && /Between the Lines/.test(res['en-US'].sub) && /^InkWild/.test(res['en-US'].title) && res['de-DE'].lang === 'en' && res['zh-TW'].lang === 'zh-TW' && res['zh-CN'].lang === 'zh-TW' && res['zh-TW'].sub === '字裡行間 · 一紙之島' && res['en-US+hant'].lang === 'zh-TW', res);
+    }
     const dpe = await browser.newPage({ viewport: { width: 1280, height: 720 } }); dpe.on('pageerror', (e) => errors.push('demo English page: ' + e.message));
     await dpe.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
     await dpe.goto(base + '?demo=1', { waitUntil: 'load' }); await dpe.waitForTimeout(150);
@@ -6257,7 +6273,7 @@ try {
       const w = document.createTreeWalker(hp, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (han.test(n.nodeValue) && seen(n.parentElement)) out.push(n.nodeValue.trim().slice(0, 40));
       const toc = [...document.querySelectorAll('#help-toc .toch')].map(a => a.textContent), hits = XIEYI.Help.find('boat'); XIEYI.Help.find(''); hp.classList.add('hidden');
       return { out, toc, hits, items: XIEYI.Help.items.length, full: EN.full('不周山'), names: [tn('不周山'), tn('招搖山'), tn('丹山'), tn('青島'), tn('玄洲')] }; });
-    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 109 entries, search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 109 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuanzhou', hp85);
+    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 109 entries, search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 109 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
     await hud.close(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
