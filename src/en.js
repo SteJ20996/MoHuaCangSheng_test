@@ -58,6 +58,7 @@
     '漠島': 'desert isle', '火島': 'fire isle', '川島': 'river isle', '雪島': 'snow isle', '青島': 'green isle',
     '建木': 'Jianmu', '扶桑': 'Fusang', '若木': 'Ruomu',
     '鹿鳴': 'Deer Cry', '流水': 'Flowing Water', '平沙落雁': 'Wild Geese Alight on the Sands', '梅花三弄': 'Plum Blossom in Three Refrains', '鷗鷺忘機': 'Gulls and Egrets Forget Their Cares',
+    '原點': 'the origin', '海上': 'at sea', '湖上': 'on the lake', '地界': 'the territory',
     '陶燈': 'clay lamp', '床邊': 'by your bed', '出生的地方附近': 'near where you started', '腳邊': 'at your feet', '最近的空地上': 'on the nearest open ground',
     // 魔王的招式（提示寫成「Fengxi: Boar Rush」）
     '撞': 'Ram', '咬': 'Bite', '拱地': 'Rooting Quake', '豕突': 'Boar Rush', '荐食': 'Gorging', '頭觸': 'Head Butt', '從水底撞上來': 'Ramming Up from Below', '長蛇纏舟': 'Serpent Coils the Boat', '吞象': 'Swallowing the Elephant',
@@ -72,7 +73,17 @@
     const d = G.DB && G.DB[zh], it = G.ITEMS && G.ITEMS[zh];
     const a = tileFirst ? (d && d.en) || (it && it.en) : (it && it.en) || (d && (d.enItem || d.en)); if (a) return a;
     if (!byName && G.DB) { byName = {}; for (const k in G.DB) if (G.DB[k].name && G.DB[k].en) byName[G.DB[k].name] = G.DB[k].en; }
-    return (byName && byName[zh]) || zh;
+    if (byName && byName[zh]) return byName[zh];
+    return compound(zh, tileFirst);
+  }
+  // 拼起來的地名（傳送點的位置存成中文，v0.9.84）：某某外、某某外的海上、某某上、海上，原點某方約 n 格
+  const DIR_EN = { '東': 'east', '東南': 'southeast', '南': 'south', '西南': 'southwest', '西': 'west', '西北': 'northwest', '北': 'north', '東北': 'northeast' };
+  function compound(zh, tileFirst) {
+    let m = /^海上，原點(東南|東北|西南|西北|東|南|西|北)方?約 (\d+) 格$/.exec(zh); if (m) return 'at sea, about ' + m[2] + ' tiles ' + DIR_EN[m[1]] + ' of the origin';
+    m = /^(.+)外的海上$/.exec(zh); if (m) return 'the sea outside ' + lookup(m[1], tileFirst);
+    m = /^(.+)外$/.exec(zh); if (m) return 'outside ' + lookup(m[1], tileFirst);
+    m = /^(.+)上$/.exec(zh); if (m && m[1].length > 1) return 'on ' + lookup(m[1], tileFirst);
+    return zh;
   }
   const EN = {
     lang: initial(),
@@ -88,6 +99,8 @@
     names: NAMES, guess, AUTO,
     // 英文的第幾：1st 2nd 3rd 4th
     nth(n) { n = Math.floor(n); const t = n % 100, d = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); },
+    // 資料表成對的欄：EN.f(o, 'flavor') 英文時給 o.enFlavor（沒有就退回 o.flavor）；name 的英文欄叫 en（v0.9.84）
+    f(o, k) { if (!o) return ''; if (this.lang === 'en') { const e = o[k === 'name' ? 'en' : 'en' + k.charAt(0).toUpperCase() + k.slice(1)]; if (e !== undefined && e !== null) return e; } return o[k]; },
     // a／an
     a(w) { return (/^[aeiou]/i.test(String(w)) ? 'an ' : 'a ') + w; },
     // 一個、兩個：單複數
@@ -132,6 +145,7 @@
   window.tr = (zh, en) => EN.tr(zh, en);
   window.tn = (zh) => EN.nm(zh);
   window.tnT = (zh) => EN.nmT(zh);   // v0.9.82：地上的字優先
+  window.tf = (o, k) => EN.f(o, k);   // v0.9.84：資料表成對的欄
 
   // en.js 比 i18n.js 先載入，所以這個監聽先跑：按繁體／简体（或暫停面板的繁簡鈕）時先退出英文，i18n.js 接著轉字
   document.addEventListener('click', (ev) => {

@@ -107,10 +107,10 @@ const result = await page.evaluate(async () => {
   ok('craft panel opens with C and lists recipes', !hidden('craft') && document.querySelectorAll('#craft-list .recipe').length === G.RECIPES.length);
   ok('sixteen bag slots', document.querySelectorAll('#bagbar .slot').length === 16);
   ok('craft panel has category buttons on the left, 全部 selected', document.querySelectorAll('#craft-cats button').length === G.CRAFT_CATS.length && document.querySelector('#craft-cats button.on').textContent.indexOf('全部') === 0);
-  [...document.querySelectorAll('#craft-cats button')].find(b => b.textContent.indexOf('衣甲') === 0).click(); await sleep(30);
+  document.querySelectorAll('#craft-cats button')[G.CRAFT_CATS.indexOf('衣甲')].click();   // v0.9.84：照順序找，英文時也找得到 await sleep(30);
   ok('picking 衣甲 shows only armour recipes and digit keys follow the visible list', document.querySelectorAll('#craft-list .recipe').length === G.RECIPES.filter(r => r.cat === '衣甲').length && g.visibleRecipes()[0].id === 'lining' && [...document.querySelectorAll('#craft-list .recipe b')].every(b => b.textContent.indexOf('磚') < 0));
   ok('every recipe has a category', G.RECIPES.every(r => G.CRAFT_CATS.indexOf(r.cat) > 0));
-  [...document.querySelectorAll('#craft-cats button')].find(b => b.textContent.indexOf('全部') === 0).click(); await sleep(30);
+  document.querySelectorAll('#craft-cats button')[0].click(); await sleep(30);
   ok('six tool slots', document.querySelectorAll('#toolbar .slot').length === 6 && document.querySelectorAll('#toolbar .slot.sel').length === 1);
   await press('KeyC', 20); await sleep(30); ok('craft panel closes', hidden('craft'));
 

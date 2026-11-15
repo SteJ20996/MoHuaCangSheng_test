@@ -2380,6 +2380,43 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 
 不是 `message()`／`toast()` 的：說話視窗 `talk()`（玄武、鮫人、字民、門……）、取名框、各面板的 `innerHTML`（製作、灶、鼎、窯、櫃、荷包、傳送、見聞錄、農書、魔物誌）、生存之道；資料表的長句（`G.MEALS` 的效果、`G.FISH` 的出處、`FESTS`、`ROOM_TEXT`、`EV_TEXT`、`ZONE_TEXT`、`JING` 的話、物品的說明 `flavor`）；幾個回傳中文的小函式（`gongTakeText()`、`kilnRefund()`、`keyText()`、`godWhere()`、`shipCapNote()`、`practiceWhy()`、`cancelRound()`）。下一版從製作欄與面板做起。
 
+## 七十、v0.9.84：英文第二步之三——面板、說話、見聞錄與農書、資料表
+
+這一版把畫面上剩下的大塊都寫了英文：製作欄、灶鼎窯櫃荷包傳送船的面板、說話視窗與魔王、取經、許願的流程、見聞錄與農書、教程、讀碑、結語，以及 `glyphs.js` 資料表的說明。程式的句子從六成翻到九成一（4,386／4,828；`game.js` 九成四、`glyphs.js` 八成六）。
+
+### 一、資料表成對的欄
+
+`en.js` 加 `tf(物件, '欄名')`（`EN.f()`）：英文時給 `en` 開頭的那一欄（`flavor` → `enFlavor`、`note` → `enNote`、`text` → `enText`……；`name` 的英文叫 `en`），沒有就退回中文。`glyphs.js` 補上：
+
+- 字庫 127 個字、物品 147 樣的說明 `enFlavor`（開發紀錄的版號不寫進英文）。
+- 配方 75 條 `enNote`；製作欄分類 `CRAFT_CATS_EN`（All、Home、Tools、Divine weapons……）。
+- 一頓的效果 `MEALS[].enText`、魚的出處與原文 `FISH[].enSrc`／`enText`（古文自己譯）、窯 `enNote`、釜甑的動詞 `POT[].enVerb`、節令 `FESTS[].en`／`enWhen`／`enText`、琴曲 `QIN_TUNES[].en`／`enSrc`／`enText`、匾 `PLAQUES[].enSrc`（匾上的字照舊是漢字）、寫生題句 `XIE_LINES[].en`／`enBy`（畫上的字照舊是漢字）、碑文 `STELES[].enHint`、地標的日記 `PLACES[].enText`（孩子寫給先生的口吻，先生 Teacher）、地界 `ZONE_DEFS[].en`。
+- `game.js` 的表：魔物誌 `CODEX`、經卷的話 `JING[].enLines`、魔王 `BOSSES` 與信物 `TOKENS` 的句子、節氣事件 `EV_TEXT`、教程 `TUTORS`、屋 `ROOM_TEXT`、地界 `ZONE_TEXT`（後四個改成〔中文, 英文〕）、來作客的 `VISITORS`、字民 `WRIT`、下一章的鑰 `KEY2`、天柱下的碑 `PILLAR_STELE`。
+
+### 二、面板與說話
+
+- 面板上的大字（囊格、配方、灶上的東西）照舊是漢字、標 `data-han`，英文名寫在旁邊的小字或提示裡。
+- 說話視窗的選項也是英文；匾的那幾個鈕照舊寫漢字（`talk()` 的選項帶 `han: true`）。
+- 傳送點的位置存檔裡一律寫中文（`dirName(dx, dy, zh)`），畫面上才照語言換：`en.js` 的 `compound()` 認得「某某外」「某某外的海上」「某某上」「海上，原點某方約 n 格」。
+- 存在存檔裡的戰績照舊是中文，見聞錄顯示時才換成英文（`featEn()`）。
+- `index.html` 各面板的固定字（標題、頁籤、鈕、說明）加了 `data-en`；程式會改字的鈕（進去、用扇子、拆下、下一頁）不加，在程式裡寫 `tr()`。
+- 順手修了一個中文的錯：琴換絲弦那一列的標題原本落到「磨礪」，改寫「琴換絲弦」。
+
+### 三、用語
+
+照 Steam 成就與前兩版：great demon、shadow、vow、guardian beast、cross-star、black cross。精煤照物品名寫 coke（〈六十八〉的用語表原本寫 refined coal，改掉）。新定的：本相 true form、三副樣子 three guises、練手 practice、鎖血 life locked、原點 the origin、海津 sea ford、柴架 fuel rack（鈕寫 Store）、坯 unfired pieces、丹房 alchemy room、倉 granary、物候冊 Nature log、魚譜 Book of fishes、字典 Dictionary。
+
+### 四、檢查
+
+- 五段同時起草，各自驗過：每一處 `old` 只出現一次、套上去 `node --check` 過、把 `tr()`／`tn()`／`tf()` 收回中文後跟原本一字不差；兩段改到同一個地方（下一章的鑰、字民的話、求教神獸、魔王命條）的，留先套的那一份、其餘的照差異只套沒衝突的部分。
+- `eslint` 的 `no-undef` 比對：只多出新的全域 `tf`。
+- 英文開一局，逐一打開製作、見聞錄、農書、大地圖、灶、鼎、窯、櫃、玄武的話、取經、魔王地界、教程、拆下：看得見的字裡只剩刻意留的古文原文；截圖看過排版。
+- 冒煙測試的製作欄分類改成照順序找鈕（原本照中文字找，英文整套跑時會在這裡停住）。中文整套全部 PASS、零報錯；`SMOKE_LANG=en` 整套照英文跑，零執行錯誤。
+
+### 五、還沒翻的
+
+生存之道（`index.html` 約九百處）、地名池 `NAME_LIST`（292 個古籍地名，陸塊與傳送點的名字）、手柄頁、少數幾個資料表的長句。下一版做生存之道的前半，做完打開 `AUTO`（非中文系統預設英文）。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
