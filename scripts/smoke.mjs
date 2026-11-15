@@ -17,7 +17,28 @@ const browser = await chromium.launch({ env: { ...process.env, LANG: process.env
   browser.newPage = (o = {}) => np({ locale: 'zh-TW', ...o });
   browser.newContext = (o = {}) => nc({ locale: 'zh-TW', ...o });
 }
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+// v0.9.86：SMOKE_HANLOG=檔名（配 SMOKE_LANG=en）：英文時畫面上冒出來的字（頁面上新加或改寫的、畫布上 I18N.t 過手的）還帶漢字的都記下來，跑完寫進那個檔——全本英文找漏網的用。
+// 不算的：data-han、.zh-only、「」『』裡的引文；畫布上單一個字與字庫裡的字（地上的字照舊是漢字）
+const HANLOG = process.env.SMOKE_HANLOG ? new Map() : null;
+const hanInit = () => {
+  const han = /[㐀-鿿]/, strip = (t) => String(t).replace(/「[^」]*」/g, '').replace(/『[^』]*』/g, ''), seen = new Set();
+  const report = (kind, t) => { t = String(t).trim().replace(/\s+/g, ' '); if (!t || seen.has(kind + t)) return; seen.add(kind + t); console.log('HAN\t' + kind + '\t' + t.slice(0, 240)); };
+  const skip = (el) => !el || !el.isConnected || !!el.closest('[data-han], .zh-only, script, style, svg, [data-noconv], .hidden');   // 已經換掉的、藏著的不算（藏著的等它亮出來再查）
+  const where = (el) => { const h = el.closest('[id]'); return h ? '#' + h.id : el.tagName.toLowerCase(); };
+  const check = (node) => {
+    if (!window.EN || !EN.on) return;
+    if (node.nodeType === 3) { const el = node.parentElement; if (node.isConnected && !skip(el) && han.test(strip(node.nodeValue))) report(where(el), node.nodeValue); return; }
+    if (node.nodeType !== 1 || skip(node)) return;
+    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const el = n.parentElement; if (!skip(el) && han.test(strip(n.nodeValue))) report(where(el), n.nodeValue); }
+    for (const e of [node, ...node.querySelectorAll('[title]')]) if (e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title);
+  };
+  const start = () => new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') check(m.target); else if (m.type === 'attributes') { const e = m.target; if (m.attributeName === 'class') { if (!e.classList.contains('hidden')) check(e); } else if (window.EN && EN.on && e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title); } else for (const n of m.addedNodes) check(n); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'class'] });
+  if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
+  const hook = () => { if (!window.I18N) { setTimeout(hook, 100); return; } if (I18N.__han) return; I18N.__han = 1; const t = I18N.t.bind(I18N); I18N.t = (s) => { if (window.EN && EN.on && typeof s === 'string' && s.length > 1 && han.test(strip(s)) && !(window.G && G.DB && G.DB[s])) report('canvas', s); return t(s); }; };
+  hook();
+};
+const hanWatch = async (pg) => { if (!HANLOG) return pg; await pg.addInitScript(hanInit); pg.on('console', (m) => { const t = m.text(); if (t.startsWith('HAN\t')) { const [, k, v] = t.split('\t'); const key = k + '\t' + v; HANLOG.set(key, (HANLOG.get(key) || 0) + 1); } }); return pg; };
+const page = await hanWatch(await browser.newPage({ viewport: { width: 1280, height: 720 } }));
 // v0.9.83：SMOKE_LANG=en 整套照英文跑一遍——只看 ERRORS（英文分支的執行錯誤），字串的檢查本來就照中文寫，會 FAIL
 if (process.env.SMOKE_LANG === 'en') await page.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
 const errors = [];
@@ -6281,5 +6302,6 @@ console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);
 await page.screenshot({ path: out + '/02-end.png' });
 console.log('ERRORS', JSON.stringify(errors));
+if (HANLOG) { fs.writeFileSync(process.env.SMOKE_HANLOG, [...HANLOG.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([k, n]) => n + '\t' + k).join('\n') + '\n'); console.log('HANLOG', HANLOG.size, '→', process.env.SMOKE_HANLOG); }
 await browser.close();
 process.exit(errors.length || result.failed ? 1 : 0);

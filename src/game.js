@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.86';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.87';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -415,7 +415,8 @@
   const JING_LATER = {}, JING_SEA = 26, JING_EXIT = 6, SHADE_K = [0.6, 0.9], TRIAL_LOCK = 15, JING_COUR = 60, WISH_COUR = 20, PAVILION_R = [3, 12], WISH_TEXT = '「這張紙上的字，一個也不讓它化掉。」', WISH_EN = '“I will not let a single word on this paper wash away.”';
   const KEY2 = { name: '地維', unit: '截', line: '〈天文訓〉：「天柱折，地維絕。」', enLine: '「天柱折，地維絕。」 — “The pillar of heaven broke; the cord of the earth snapped.” (Huainanzi, “Celestial Patterns”)' };   // 下一章的鑰（v0.9.11 使用者定：打完共工的都拿得到，還不還願都一樣；v0.9.12 使用者定名「地維」，入口在不周山）
   // 天柱下的碑（v0.9.13 使用者定：紙背照天圓地方的框架，經碑轉述——那孩子記先生的話；字由我擬，等使用者改）。斃了共工才立在不周山的盆地裡，讀起來是一張拓本：黑紙白字
-  const PILLAR_STELE = { title: '天柱下', text: '先生說：天道曰圓，地道曰方。我問：天是圓的，紙是方的，四個角不就蓋不住了？先生笑了，說從前也有人拿這話去問曾子，曾子說：「如誠天圓而地方，則是四角之不揜也。」所以方圓講的不是樣子，是道理：圓的主明，方的主幽；明的吐氣，往外照，像火，像太陽；幽的含氣，收在裡頭，像水，像銅鏡。我把紙翻過來看。正面朝著天，紙白字黑；背面背著天，紙黑字白，像先生從碑上拓下來的那一張。這裡原本有一根柱子撐著天。柱子斷了，紙裂開一道縫，往背面去。我不敢下去。' };
+  const PILLAR_STELE = { title: '天柱下', text: '先生說：天道曰圓，地道曰方。我問：天是圓的，紙是方的，四個角不就蓋不住了？先生笑了，說從前也有人拿這話去問曾子，曾子說：「如誠天圓而地方，則是四角之不揜也。」所以方圓講的不是樣子，是道理：圓的主明，方的主幽；明的吐氣，往外照，像火，像太陽；幽的含氣，收在裡頭，像水，像銅鏡。我把紙翻過來看。正面朝著天，紙白字黑；背面背著天，紙黑字白，像先生從碑上拓下來的那一張。這裡原本有一根柱子撐著天。柱子斷了，紙裂開一道縫，往背面去。我不敢下去。',
+    enTitle: 'Beneath the Sky-Pillar', enText: 'Teacher said: the way of heaven is round, the way of earth is square. I asked: if heaven is round and the paper is square, won’t the four corners be left uncovered? Teacher laughed and said someone once put that very question to Zengzi, and Zengzi answered: 「如誠天圓而地方，則是四角之不揜也。」 — “If heaven were truly round and earth square, the four corners would go uncovered.” (Da Dai Liji, “Heaven Is Round”) So round and square are not about shapes but about principles: the round governs the bright, the square the dark; the bright breathes out and shines outward, like fire, like the sun; the dark holds its breath within, like water, like a bronze mirror. I turned the paper over to look. The front faces heaven: white paper, black characters. The back faces away from heaven: black paper, white characters, like the rubbing Teacher once took from a stele. Once a pillar stood here holding up the sky. The pillar broke, and the paper split along a seam that runs through to the back. I don’t dare go down.' };   // v0.9.87 英文
   const NTH = '一二三四', GONG_GOD_NAME = { sea: '燭龍焚溟', land: '九閽鳴雷', sky: '青冥落羽' };
   const HARPY_SOUTH = 190;   // v0.9.5 紙縮成 1600：蠱雕的南邊從三百格外改成一百九十格外（使用者定）
   const HARPY_CRY = { easy: 3, normal: 5, hard: 7 }, HARPY_FEAR = { easy: 1.5, normal: 2.5, hard: 4 }, FLINT_P = 1 / 50;   // v0.8.9 使用者定：啼 3／5／7、懼 1.5／2.5／4 息
@@ -1483,7 +1484,7 @@
       });
     }
     shipWater(x, y) { const w = this.world, t = w.get(x, y), r = w.raw(x, y); return (DB[r].kind === 'water' || r === '灘') && DB[t].kind === 'water' && !w.shipCells.has(U.key(x, y)) && !w.placeAt(x, y) && !w.netAt(x, y); }   // v0.8.18 使用者定：漲潮時淹了的沙洲（灘）也過得了船，退潮時 tideShips() 把船挪回海裡   // 船開得上、停得住的水：淺水、深水、湖、河、池都算；灘漲潮也不算（退潮會擱淺）
-    shipSize(kind, dir) { const [W, H] = World.shipDims(kind, dir), cn = ['', '一', '二', '三']; return W === H ? cn[W] + '乘' + cn[H] : (dir === 'h' ? '東西長' : '南北長') + '（東西 ' + cn[W] + '、南北 ' + cn[H] + ' 格）'; }   // v0.8.18 起兩種船都是方的
+    shipSize(kind, dir) { const [W, H] = World.shipDims(kind, dir), cn = ['', '一', '二', '三']; if (EN.on) return W === H ? W + '×' + H : (dir === 'h' ? 'long east–west' : 'long north–south') + ' (' + W + ' east–west, ' + H + ' north–south)'; return W === H ? cn[W] + '乘' + cn[H] : (dir === 'h' ? '東西長' : '南北長') + '（東西 ' + cn[W] + '、南北 ' + cn[H] + ' 格）'; }   // v0.9.87 英文   // v0.8.18 起兩種船都是方的
     shipRec(s) { return { kind: s.kind, hp: s.hp, skulls: s.skulls || [], repairs: s.repairs || 0, fid: s.fid, dir: s.dir || 'v', t: s.t, bed: s.bed }; }   // t：下水的時刻（v0.8.21，船數上限照它找最早的）   // 身下的船停下來時寫進世界的那一份
     frontBlock() { const p = this.player, cx = p.x + 2 * p.fx, cy = p.y + 2 * p.fy, out = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) out.push([cx + i, cy + j]); return out; }   // 面前三乘三：從面前那格往前數三格、左右各一格
     frontShip(kind) {   // 放船：船頭朝面對的方向（面朝東西就東西長、朝南北或斜著就南北長），擺在面前三乘三裡、貼著面前那格
@@ -5098,7 +5099,7 @@
       this.festAcc = (this.festAcc || 0) + dt; if (this.festAcc < 1) return; this.festAcc = 0;
       const p = this.player, w = this.world; if (p.dead || this.test) return;
       const d = w.dayIdx(), f = CAL.festival(d), yu = this.yu(), y = this.festYear(d), seen = yu.festSeen || (yu.festSeen = {});
-      if (f && seen[f] !== y) { seen[f] = y; const F = G.FESTS[f]; this.toast(F.when + ' · ' + F.name, F.text, 14000); }
+      if (f && seen[f] !== y) { seen[f] = y; const F = G.FESTS[f]; this.toast(tr(F.when + ' · ' + F.name, F.enWhen + ' · ' + F.en), tf(F, 'text'), 14000); }
       if (f === 'shangyuan' && this.isNight() && !this.festDone(f)) {   // 鬧元宵：身邊八格內三盞以上地上的燈
         let n = 0; for (const k of w.lamps) { const [x, y2] = U.unkey(k); if (U.cheb(x, y2, p.x, p.y) <= G.LANTERN_R && w.get(x, y2) === '燈') n++; }
         if (n >= G.LANTERN_N) this.festReward(f, tr('身邊點著 ' + n + ' 盞燈，鬧元宵。', EN.pl(n, 'lamp') + ' lit around you: a proper Lantern Festival. '));
@@ -5365,7 +5366,7 @@
     landMass(m) {        // 第一次登上一塊陸地：記下來、請玩家挑個名字（v0.8.28 使用者定：不打字，從系統給的地名裡挑；v0.8.29 不再長膽氣）
       const p = this.player; p.masses = p.masses || {}; p.masses[m.id] = 1; p.massOrder = p.massOrder || []; if (p.massOrder.indexOf(m.id) < 0) p.massOrder.push(m.id);   // massOrder：發現的先後（物件的數字鍵會照大小排）
       const n = p.massOrder.length, rg = G.regionAt(p.x, p.y, this.seed);   // v0.8.29 使用者定：大陸塊不給膽氣（膽氣在傳送點）
-      this.askName({ kind: 'mass', id: m.id, title: '登上第 ' + n + ' 塊陸地', text: () => '這塊陸地約 ' + this.areaText(m.area) + '，腳下是' + rg.name + '。給它挑個名字：' });
+      this.askName({ kind: 'mass', id: m.id, title: tr('登上第 ' + n + ' 塊陸地', 'You land on landmass no. ' + n), text: () => tr('這塊陸地約 ' + this.areaText(m.area) + '，腳下是' + rg.name + '。給它挑個名字：', 'This land is about ' + this.areaText(m.area) + '; underfoot is ' + tn(rg.name).replace(/^(?!the )/, 'the ') + '. Choose a name for it:') });   // v0.9.87 英文（原本漏了）
       SFX.learn();
     }
     areaText(a) { if (EN.on) return a >= 1e6 ? (Math.round(a / 1e5) / 10) + ' million tiles' : (a >= 1e4 ? Math.round(a / 1e3) * 1e3 : Math.round(a / 100) * 100).toLocaleString('en') + ' tiles'; return a >= 1e6 ? (Math.round(a / 1e5) / 10) + ' 百萬格' : a >= 1e4 ? Math.round(a / 1e3) / 10 + ' 萬格' : Math.round(a / 100) * 100 + ' 格'; }
@@ -6246,7 +6247,7 @@
       $('takeask-yes').addEventListener('click', () => this.takeYes());
       $('bossask-yes').addEventListener('click', () => this.bossYes()); $('bossask-no').addEventListener('click', () => this.bossNo()); $('pause-flee').addEventListener('click', () => this.fleeButton()); $('pause-call').addEventListener('click', () => this.callBoss()); $('ending-go').addEventListener('click', () => this.closeEnding());
       $('demoend-out').addEventListener('click', () => { this.save(); Xfer.openExport(this.slot); });
-      if (window.XIEYI_DISK && $('demoend-carry')) $('demoend-carry').textContent = tr('存檔留在這一格。完整版裝在同一台電腦上，打開就看得到這一局（試玩與完整版用同一個存檔資料夾）；換了電腦，存檔跟著 Steam 雲端過去。萬一沒帶過去，在這台按「匯出這一局」存成檔案，放進完整版的 import 資料夾（完整版「存檔」裡有一顆鈕打開它），重開遊戲就讀進來。', 'Your save stays in this slot. Install the full game on the same computer and this game will be there when you open it (the demo and the full game share one save folder); on another computer, your saves follow you through Steam Cloud. If they don’t come across, press “Export this game” here to save it as a file, put it in the full game’s import folder (a button in the full game’s Saves panel opens it), and restart the game to read it in.');   // v0.9.77 Steam 版沒有匯入鈕；v0.9.78 試玩共用完整版的雲端   // 試玩到此（v0.9.38）：帶到完整版
+      { const carry = () => { const el = $('demoend-carry'); if (!el) return; el.textContent = window.XIEYI_DISK ? tr('存檔留在這一格。完整版裝在同一台電腦上，打開就看得到這一局（試玩與完整版用同一個存檔資料夾）；換了電腦，存檔跟著 Steam 雲端過去。萬一沒帶過去，在這台按「匯出這一局」存成檔案，放進完整版的 import 資料夾（完整版「存檔」裡有一顆鈕打開它），重開遊戲就讀進來。', 'Your save stays in this slot. Install the full game on the same computer and this game will be there when you open it (the demo and the full game share one save folder); on another computer, your saves follow you through Steam Cloud. If they don’t come across, press “Export this game” here to save it as a file, put it in the full game’s import folder (a button in the full game’s Saves panel opens it), and restart the game to read it in.') : tr('存檔留在這一格。要帶到完整版：按「匯出這一局」存成檔案，到完整版的起始頁「匯入存檔」，就從這個早晨接著玩。', 'Your save stays in this slot. To take it to the full game, press “Export this game” to save it as a file, then use “Import save” on the full game’s start page and carry on from this very morning.'); }; carry(); EN.onChange(carry); }   // v0.9.77 Steam 版沒有匯入鈕；v0.9.78 試玩共用完整版的雲端；v0.9.87 網頁版那句也有英文、換語言跟著換   // 試玩到此（v0.9.38）：帶到完整版
       $('demoend-home').addEventListener('click', () => { this.save(); location.reload(); });
       $('takeask-no').addEventListener('click', () => this.takeNo());
       $('chest-take').addEventListener('click', () => this.takeChest());

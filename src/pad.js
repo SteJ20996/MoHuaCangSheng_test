@@ -458,14 +458,16 @@
   const GLY = { E: 'a', Space: 'a', F: 'x', V: 'y', '[': 'l', ']': 'r', P: 'zl', O: 'zr', M: 'minus', Esc: 'plus', L: 'ls' };
   const FLICK_GLY = { C: '右搖桿↑', R: '右搖桿↓', J: '右搖桿←', K: '右搖桿→' };
   const MENU_GLY = { B: '船艙', Q: '餵', '=': '捉', T: '觀天', X: '寫生', H: '生存之道', N: '靜音', Y: '彈弓', '7': '神兵', '8': '神兵', '9': '神兵' };
+  const MENU_GLY_EN = { B: 'hold', Q: 'feed', '=': 'catch', T: 'sky', X: 'sketch', H: 'manual', N: 'mute', Y: 'slingshot', '7': 'divine arms', '8': 'divine arms', '9': 'divine arms' };   // v0.9.87 英文
+  const PADW = (zh) => (window.EN && EN.on ? { '右搖桿': 'R-stick', '左搖桿': 'L-stick', '十字鍵': 'D-pad' }[zh] || zh : zh);
   function glyph(k, sail) {
     const ok = stickOk(curPad());
     if (GLY[k]) return lbl(GLY[k]);
-    if (ok && (k === 'T' || k === 'R')) return k === 'T' ? '十字鍵↑' : '十字鍵↓';   // v0.9.79
-    if (FLICK_GLY[k]) return FLICK_GLY[k];
-    if (k === 'WASD') return sail ? '右搖桿' : ok ? '左搖桿' : '十字鍵';
-    if (k === '1' || k === '2' || k === '3' || k === '4') return (ok ? '左搖桿' : '十字鍵') + { 1: '←', 2: '↑', 3: '↓', 4: '→' }[k];
-    if (MENU_GLY[k]) return lbl('b') + '·' + MENU_GLY[k];
+    if (ok && (k === 'T' || k === 'R')) return PADW('十字鍵') + (k === 'T' ? '↑' : '↓');   // v0.9.79
+    if (FLICK_GLY[k]) return PADW('右搖桿') + FLICK_GLY[k].slice(-1);
+    if (k === 'WASD') return PADW(sail ? '右搖桿' : ok ? '左搖桿' : '十字鍵');
+    if (k === '1' || k === '2' || k === '3' || k === '4') return PADW(ok ? '左搖桿' : '十字鍵') + { 1: '←', 2: '↑', 3: '↓', 4: '→' }[k];
+    if (MENU_GLY[k]) return lbl('b') + '·' + (window.EN && EN.on ? MENU_GLY_EN[k] : MENU_GLY[k]);
     if (k === 'Enter') return lbl('a');
     return '';
   }
