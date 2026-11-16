@@ -762,8 +762,17 @@ html:not(.lang-en) .en-only { display: none !important; }
 html.lang-en { --ui: "InkWild Latin Punct", "Noto Serif TC", "Noto Serif CJK TC", "PingFang TC", "Microsoft JhengHei", "WenQuanYi Zen Hei", serif; }
 html.lang-en .panel h2, html.lang-en .panel h3, html.lang-en #savepanel .savehead h2 { letter-spacing: .02em; }
 html.lang-en #start .panel button.stack b { letter-spacing: .04em; margin-right: 0; }
-html.lang-en #start .panel button.seal span { writing-mode: horizontal-tb; font-size: 14px; letter-spacing: 0; }
-html.lang-en #start .panel button.book .slip { font-size: 12.5px; letter-spacing: .04em; }
+/* v0.9.89 使用者定「改版面」：英文的印章寫全 Achievements，方印改成長方印（朱文長印）；題簽寫 Survival Notes，照直書的題簽側著分兩行 */
+html.lang-en #start .panel button.seal { width: auto; height: 40px; padding: 0 14px; transform: rotate(-2deg); }
+html.lang-en #start .panel button.seal span { writing-mode: horizontal-tb; font-size: 16px; letter-spacing: .03em; }
+html.lang-en #start .panel button.seal { background: radial-gradient(circle at 6% 74%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red); }
+html.lang-en #start .panel button.seal:hover { background: radial-gradient(circle at 6% 74%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red-2); transform: rotate(0) translateY(-2px); }
+html.lang-en #start .panel button.book .slip { font-size: 12px; line-height: 1.12; letter-spacing: .03em; padding: 4px 1px; }
+@media (max-height: 640px) {
+  html.lang-en #start .panel button.seal { height: 30px; padding: 0 10px; }
+  html.lang-en #start .panel button.seal span { font-size: 13px; }
+  html.lang-en #start .panel button.book .slip { font-size: 8.5px; padding: 2px 1px; }
+}
 html.lang-en #start .panel .diffrow button.tab { padding-left: 11px; padding-right: 11px; }
 html.lang-en .panel h1:not(.title-logo) { font-size: 60px; letter-spacing: .02em; }
 html.lang-en #start .diffrow { flex-wrap: wrap; }

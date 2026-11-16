@@ -6222,6 +6222,11 @@ try {
     ok2('v0.9.81: Export and Feedback open in English too (titles, buttons, notes; the feedback questions are English)', h4.length === 0 && /^Export save · slot \d/.test(xf) && h5.length === 0 && /^1\. What took up/.test(tpl) && !/[㐀-鿿]/.test(tpl), { h4, xf, h5, tpl: tpl.slice(0, 60) });
     const fitEn = await page.evaluate(() => { const out = {}, p = document.querySelector('#start .panel'); for (const b of document.querySelectorAll('#start .diffrow button.tab')) { b.click(); out[b.dataset.diff] = p.scrollHeight - p.clientHeight; } document.querySelector('#start .diffrow button.tab[data-diff="normal"]').click(); return out; });
     ok2('v0.9.81: the English start page still fits 1280×720 without scrolling, whichever difficulty is picked', Object.values(fitEn).every(v => v <= 1), fitEn);
+    {   // v0.9.89 使用者定「改版面」：英文的印章寫全 Achievements（長方印、字不出框），書的題簽寫 Survival Notes（兩行、整條在書面上）；中文照舊是方印「成就」
+      const sl = await page.evaluate(() => { const seal = document.getElementById('btn-ach'), sp = seal.querySelector('span'), slip = document.querySelector('#btn-help .slip'), book = document.getElementById('btn-help'), sr = slip.getBoundingClientRect(), br = book.getBoundingClientRect(), r = seal.getBoundingClientRect();
+        return { seal: sp.textContent, w: Math.round(r.width), h: Math.round(r.height), fits: sp.scrollWidth <= seal.clientWidth && sp.getBoundingClientRect().right <= r.right, slip: slip.innerText.replace(/\s+/g, ' ').trim(), slipIn: sr.bottom <= br.bottom && sr.right <= br.right && sr.top >= br.top }; });
+      ok2('v0.9.89: the English start page’s red seal reads “Achievements” in full on a wider oblong seal, and the book’s title slip reads “Survival Notes” on two lines, inside the cover', sl.seal === 'Achievements' && sl.fits && sl.w > sl.h * 2 && sl.slip === 'Survival Notes' && sl.slipIn, sl);
+    }
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
     const e2 = await page.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .sub').textContent, begin: document.getElementById('btn-new').textContent }));
     ok2('v0.9.81: reloading keeps English', e2.lang === 'en' && e2.sub === 'Between the Lines · An Island of Paper' && e2.begin === 'Begin', e2);
