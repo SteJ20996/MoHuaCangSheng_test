@@ -11,7 +11,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const SKIP = new Set(['hans.js', 'stars.js', 'ach-glyphs.js', 'en.js', 'i18n.js']);
+const SKIP = new Set(['hans.js', 'stars.js', 'ach-glyphs.js', 'en.js', 'i18n.js', 'ja-data.js']);
 const args = process.argv.slice(2), opt = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : null);
 const dumpTo = opt('--dump'), applyFrom = opt('--apply'), only = (dumpTo || applyFrom) ? args[args.indexOf(dumpTo ? '--dump' : '--apply') + 2] : null;
 const files = fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.js') && !SKIP.has(f) && (!only || f === only));

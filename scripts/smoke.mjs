@@ -6388,6 +6388,22 @@ try {
       ok2('v0.9.94: switching back to 繁體 mid-game redraws the status line in Chinese (第 1 日)', /^第 1 日/.test(zh), zh);
       await jh.close();
     }
+    // ============ v0.9.96 日文第二步之三：資料表（物品與地上的字的說明、配方、魔物誌、經卷、節氣事件、教學、地界、屋子） ============
+    {
+      const jd = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jd.on('pageerror', (e) => errors.push('Japanese data page: ' + e.message));
+      await jd.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
+      await jd.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jd.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jd.waitForTimeout(200);
+      const dj = await jd.evaluate(() => { const g = XIEYI.game, J = G.JA_TEXT || {};
+        return { missDB: Object.keys(G.DB).filter(k => G.DB[k].flavor && !G.DB[k].jaFlavor).join(''), missIT: Object.keys(G.ITEMS).filter(k => G.ITEMS[k].flavor && !G.ITEMS[k].jaFlavor).join(','), missNote: G.RECIPES.filter(r => r.note && !r.jaNote).map(r => r.id).join(','),
+          tip: g.tipOf('石子'), note: tf(G.RECIPES.find(r => r.id === 'brick'), 'note'), codex: Object.keys(J.codex || {}).length, jing: Object.keys(J.jing || {}).join(','), ev: Object.keys(J.ev || {}).length, tut: (J.tut || []).length, zone: Object.keys(J.zone || {}).length };
+      });
+      ok2('v0.9.96: every ground glyph, item and recipe with a Chinese description has a Japanese one (src/ja-data.js), and Japanese reads them (tipOf, tf)', !dj.missDB && !dj.missIT && !dj.missNote && /^小石\n砥石/.test(dj.tip) && /^獣は通れない/.test(dj.note), dj);
+      await jd.evaluate(() => XIEYI.game.openTutor('farm')); await jd.waitForTimeout(80);
+      const tj = await jd.evaluate(() => { const r = { t: document.getElementById('tutor-title').textContent, b: document.getElementById('tutor-body').textContent.slice(0, 20) }; XIEYI.game.closeTutor(); return r; });
+      const cj = await jd.evaluate(() => { const g = XIEYI.game, p = g.player; p.codex = { '蜃': 1 }; return g.codexHtml(); });
+      ok2('v0.9.96: the tables in game.js read Japanese too — the farming tutorial, the bestiary (Shen: 海の大蜃…), scroll strategies for all four scrolls, the solar-term events and the territories', dj.codex === 12 && dj.jing === '封豨,修蛇,大風,共工' && dj.ev === 6 && dj.tut === 5 && dj.zone === 8 && tj.t === '種を蒔く' && /^五穀はそのまま種/.test(tj.b) && /海の大蜃/.test(cj), { dj, tj, cj: cj.slice(0, 200) });
+      await jd.close();
+    }
     // ============ v0.9.82 英文第二步之一：HUD（狀態列、數值、膽氣、囊與具欄、身上、按鍵一覽、提示列、船艙） ============
     const hud = await browser.newPage({ viewport: { width: 1280, height: 720 } }); hud.on('pageerror', (e) => errors.push('English HUD page: ' + e.message));
     await hud.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });

@@ -16,7 +16,7 @@ const ts = require('typescript');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const HAN = /[㐀-鿿豈-﫿]/;
 const PUNCT = /[　-〿＀-￯，。、；：？！「」『』（）《》〈〉…—·\s0-9A-Za-z%+\-./]/;
-const SKIP_FILES = new Set(['hans.js', 'stars.js', 'ach-glyphs.js', 'en.js', 'i18n.js']);
+const SKIP_FILES = new Set(['hans.js', 'stars.js', 'ach-glyphs.js', 'en.js', 'i18n.js', 'ja-data.js']);
 const args = process.argv.slice(2), listOf = args.includes('--list') ? args[args.indexOf('--list') + 1] || 'all' : null, showHtml = args.includes('--html');
 
 function calleeName(call) {
