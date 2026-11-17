@@ -11,7 +11,7 @@
 //   AUTO：v0.9.81–v0.9.85 關著（英文還沒做完）；v0.9.86 英文試玩做完，打開。
 // 日文（v0.9.93 起；使用者：可以加日文，做完後網頁與 Steam 標注有日文版；方案在 DAILY〈八十〉）：照《力透紙背》，lang 多一個 'ja'——
 //   - tr(繁體, 英文, 日文)：日文時給第三格，還沒翻的退回英文（不退回中文）；EN.on 是「不是中文」（英文或日文），EN.ja 是日文。
-//   - 名字 tn()：日文先查 NAMES_JA（EN.addJa()）、glyphs.js 的 ja 欄，沒有退回英文；資料表成對的欄 tf(o, 'flavor') 日文給 jaFlavor（name 給 ja），沒有退回英文。
+//   - 名字 tn()：日文先查 NAMES_JA（EN.addJa()）、glyphs.js 的 ja 欄，沒有就照漢字寫、轉新字體（JA_KANJI）；資料表成對的欄 tf(o, 'flavor') 日文給 jaFlavor（name 給 ja），沒有退回英文。
 //   - 頁面：data-ja、data-ja-title、data-ja-ph（沒寫的退回 data-en）；大段的用 .ja-only（跟它成對的 .en-only 標 ja-paired 收起）。
 //   - html 照舊加 lang-en（外文的版面：英文的寬度與標點規則），日文另加 lang-ja 蓋過去；html.lang 是 ja。
 //   - 預設：JA_AUTO 關著（日文做完才打開），日文系統照舊先給英文。
@@ -77,9 +77,14 @@
     '逍遙': '逍遥', '初履': '初履', '人間': '人間', '宗師': '宗師',
     '入門': '初履', '資深': '人間', '大師': '宗師', '簡單': '初履', '一般': '人間', '困難': '宗師',
     '正式服': '本番', '測試服': 'テストサーバー', '試玩': '体験版',
+    '狸': '山猫',   // 日文的狸是貉（たぬき），遊戲裡的狸是野貓
     '封豨': '封豨', '修蛇': '修蛇', '大風': '大風', '共工': '共工',
     '青龍': '青龍', '白虎': '白虎', '朱雀': '朱雀', '玄武': '玄武',
   };
+  // 日文的名字照漢字寫、轉成新字體（鐵→鉄、膽→胆）：表由 scripts/gen-kanji.py 照 OpenCC t2jp 產生，只收遊戲裡用到的字
+  const JA_KANJI = '乘乗亂乱來来俱倶值値假仮傳伝價価儉倹兒児兔兎內内兩両冰氷剩剰劍剣勞労區区卷巻卻却參参吳呉單単圈圏國国圍囲圓円圖図團団堯尭填塡增増壓圧壞壊壽寿學学寢寝實実寫写寬寛寶宝將将專専對対屬属嶽岳巢巣帶帯廢廃廣広彈弾徑径從従徵徴德徳恆恒惠恵惱悩應応懷懐戰戦戲戯戶戸戾戻拂払拔抜插挿搖揺搜捜擇択擊撃據拠擴拡收収效効數数斷断晉晋晚晩晝昼曆暦曉暁曾曽會会查査條条棧桟榮栄樂楽樓楼樞枢樣様橫横檢検權権歐欧歡歓步歩歲歳歷歴歸帰殘残殼殻每毎氣気沒没涉渉淚涙淨浄淺浅渴渇溪渓溫温滯滞滿満潑溌潛潜澤沢濕湿濤涛灣湾燈灯燒焼爐炉狀状狹狭獨独獵猟獸獣產産畫画當当疊畳瘦痩發発皋皐盡尽碎砕礪砺祕秘禦御禪禅禮礼禱祷稱称稻稲穗穂穩穏穰穣絕絶絲糸經経綠緑緣縁縣県縱縦總総繡繍繩縄繪絵繫繋繼継續続纖繊缺欠聯連聲声聽聴肅粛脫脱腦脳腳脚膽胆臟臓臺台與与舉挙舊旧舍舎荔茘莊荘萊莱萬万蔥葱薰薫藏蔵藥薬蘆芦處処虛虚號号螢蛍蟬蝉蟲虫蠟蝋蠶蚕裝装覺覚覽覧觀観觸触說説證証譯訳讀読變変讓譲豐豊豫予貓猫賣売輕軽轉転辭辞遙遥遞逓遲遅邊辺鄉郷鄰隣醉酔釀醸釋釈鋪舗錄録錢銭鐵鉄鑄鋳關関陷陥隨随險険隱隠雙双雞鶏靈霊靜静顏顔顯顕餘余驅駆體体髮髪鬥闘鷗鴎鹽塩麥麦黃黄黑黒默黙點点齊斉齋斎齒歯齡齢龜亀';
+  const KANJI = {}; for (let i = 0; i + 1 < JA_KANJI.length; i += 2) KANJI[JA_KANJI[i]] = JA_KANJI[i + 1];
+  function kanji(s) { return typeof s === 'string' ? s.replace(/[\u3400-\u9fff]/g, (c) => KANJI[c] || c) : s; }
   let byName = null;   // 字庫裡帶 name 欄的（野豬、野牛、鑿齒……）照 name 反查
   // 古籍地名（v0.9.85 使用者定：Buzhou Mountain (不周山, …)）：glyphs.js 的 NAME_EN／ZONE_NAME_EN 是〔英文名, 一句說明〕，字頭字尾拼的照 HEAD_EN／TAIL_EN
   function placeEn(zh, combo) { const G = window.G; if (!G || typeof zh !== 'string') return null; const r = (G.ZONE_NAME_EN && G.ZONE_NAME_EN[zh]) || (G.NAME_EN && G.NAME_EN[zh]); if (r) return r; if (!combo) return null;   // 字頭字尾拼的最後才試（青島、青野是別的東西）
@@ -90,7 +95,19 @@
     if (Object.prototype.hasOwnProperty.call(NAMES_JA, zh)) return NAMES_JA[zh];
     const G = window.G; if (!G) return null;
     const d = G.DB && G.DB[zh], it = G.ITEMS && G.ITEMS[zh];
-    const a = tileFirst ? (d && d.ja) || (it && it.ja) : (it && it.ja) || (d && (d.jaItem || d.ja)); return a || null;
+    const a = tileFirst ? (d && d.ja) || (it && it.ja) : (it && it.ja) || (d && (d.jaItem || d.ja)); if (a) return a;
+    if (G.DB && !G.DB[zh]) { if (!byNameJa) { byNameJa = {}; for (const k in G.DB) if (G.DB[k].name && G.DB[k].ja) byNameJa[G.DB[k].name] = G.DB[k].ja; } if (byNameJa[zh]) return byNameJa[zh]; }
+    return null;
+  }
+  let byNameJa = null;
+  // 日文：查不到就照漢字寫（v0.9.93 定：名字留漢字、轉新字體）；拼起來的地名照日文的語序
+  const DIR_JA = { '東': '東', '東南': '南東', '南': '南', '西南': '南西', '西': '西', '西北': '北西', '北': '北', '東北': '北東' };
+  function nameJa(zh, tileFirst) {
+    const j = lookupJa(zh, tileFirst); if (j) return j;
+    let m = /^海上，原點(東南|東北|西南|西北|東|南|西|北)方?約 (\d+) 格$/.exec(zh); if (m) return '海上、原点の' + DIR_JA[m[1]] + '約 ' + m[2] + ' マス';
+    m = /^(.+)外的海上$/.exec(zh); if (m) return nameJa(m[1], tileFirst) + 'の外の海上';
+    m = /^(.+)外$/.exec(zh); if (m && m[1].length > 1) return nameJa(m[1], tileFirst) + 'の外';
+    return kanji(zh);
   }
   function lookup(zh, tileFirst) {
     const pe = placeEn(zh); if (pe) return pe[0];
@@ -119,8 +136,9 @@
     ready: false, listeners: [],
     tr(zh, en, ja) { if (this.lang === 'ja' && ja !== undefined) return ja; return this.on && en !== undefined ? en : zh; },   // 日文沒翻的退回英文
     // 名字：先查這裡的 NAMES，再查 glyphs.js 的物品（ITEM_EN）、字庫（DB_EN，含野豬這類 name 欄）；tnT() 是地上的字優先（鐵：礦脈）
-    nm(zh) { if (!this.on || typeof zh !== 'string') return zh; if (this.lang === 'ja') { const j = lookupJa(zh, false); if (j) return j; } return lookup(zh, false); },
-    nmT(zh) { if (!this.on || typeof zh !== 'string') return zh; if (this.lang === 'ja') { const j = lookupJa(zh, true); if (j) return j; } return lookup(zh, true); },
+    nm(zh) { if (!this.on || typeof zh !== 'string') return zh; if (this.lang === 'ja') return nameJa(zh, false); return lookup(zh, false); },
+    nmT(zh) { if (!this.on || typeof zh !== 'string') return zh; if (this.lang === 'ja') return nameJa(zh, true); return lookup(zh, true); },
+    kanji,   // 日文：繁體轉新字體
     cap(s) { return typeof s === 'string' && s ? s.charAt(0).toUpperCase() + s.slice(1) : s; },
     has(zh) { return Object.prototype.hasOwnProperty.call(NAMES, zh); },
     add(o) { for (const k in o) NAMES[k] = o[k]; },   // 之後各表自己補名字
@@ -130,10 +148,10 @@
     nth(n) { n = Math.floor(n); const t = n % 100, d = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); },
     // 資料表成對的欄：EN.f(o, 'flavor') 英文時給 o.enFlavor（沒有就退回 o.flavor）；name 的英文欄叫 en（v0.9.84）
     f(o, k) { if (!o) return ''; const K = k.charAt(0).toUpperCase() + k.slice(1);
-      if (this.lang === 'ja') { const j = o[k === 'name' ? 'ja' : 'ja' + K]; if (j !== undefined && j !== null) return j; }   // 日文的欄（v0.9.93），沒有退回英文
+      if (this.lang === 'ja') { const j = o[k === 'name' ? 'ja' : 'ja' + K]; if (j !== undefined && j !== null) return j; if (k === 'name' && typeof o.name === 'string') return nameJa(o.name, false); }   // 日文的欄（v0.9.93）：名字沒有就照漢字，說明沒有退回英文
       if (this.on) { const e = o[k === 'name' ? 'en' : 'en' + K]; if (e !== undefined && e !== null) return e; } return o[k]; },
     // 地名的完整寫法：Buzhou Mountain (不周山, the mountain Gonggong struck)；取名、初到、見聞錄用，其餘只寫英文名（v0.9.85）
-    full(zh) { if (this.lang !== 'en') return zh; const r = this.nm(zh) === zh || placeEn(zh) ? placeEn(zh, true) : null; if (!r) return this.nm(zh); return r[0] + ' (<span data-han>' + zh + '</span>' + (r[1] ? ', ' + r[1] : '') + ')'; },
+    full(zh) { if (this.lang === 'ja') return nameJa(zh, false); if (this.lang !== 'en') return zh; const r = this.nm(zh) === zh || placeEn(zh) ? placeEn(zh, true) : null; if (!r) return this.nm(zh); return r[0] + ' (<span data-han>' + zh + '</span>' + (r[1] ? ', ' + r[1] : '') + ')'; },
     gloss(zh) { const r = placeEn(zh); return r ? r[1] : ''; },   // 只有古籍地名有說明
     // a／an
     a(w) { return (/^[aeiou]/i.test(String(w)) ? 'an ' : 'a ') + w; },
@@ -159,7 +177,7 @@
       if (!root) {
         const ja = this.lang === 'ja'; html.classList.toggle('lang-en', on); html.classList.toggle('lang-ja', ja); html.lang = ja ? 'ja' : on ? 'en' : window.I18N && I18N.hans ? 'zh-CN' : 'zh-TW';   // 日文也加 lang-en（外文的版面），另加 lang-ja 蓋過去
         if (this.zhTitle === undefined) this.zhTitle = document.title;   // v0.9.86：分頁標題（build-single.py 會加「 · 測試服」「 · 試玩」）
-        document.title = ja ? this.zhTitle.replace('字裡行間', '字裡行間').replace('一紙之島', '一枚の紙の島').replace('測試服', 'テストサーバー').replace('試玩', '体験版')
+        document.title = ja ? this.zhTitle.replace('字裡行間', '字裏行間').replace('一紙之島', '一枚の紙の島').replace('測試服', 'テストサーバー').replace('試玩', '体験版')
           : on ? this.zhTitle.replace('墨畫蒼生', 'InkWild').replace('字裡行間', 'Between the Lines').replace('一紙之島', 'An Island of Paper').replace('測試服', 'Test Server').replace('試玩', 'Demo') : this.zhTitle;
       }
       const jaOn = this.lang === 'ja';

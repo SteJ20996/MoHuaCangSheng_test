@@ -649,6 +649,7 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #start .seg { display: inline-flex; gap: 2px; padding: 2px; border: 2px solid var(--ink); border-radius: 999px; }
 #start .panel .seg button { min-width: 0; padding: 1px 14px; font: 15px/1.5 var(--font); color: var(--ink); background: transparent; border: 0; border-radius: 999px; transform: none; }
 #start .panel .seg button.on { background: var(--ink); color: var(--paper); }
+html.lang-en #start .panel .seg button { padding-left: 8px; padding-right: 8px; }   /* v0.9.93 多了日本語：外文的最下一行收窄，跟按鍵一覽、吐槽擠在同一行 */
 #start .panel .seg button:not(.on):hover { background: rgba(180,57,42,.12); color: var(--red-2); }
 #start .footrow .keys { margin: 0 0 0 auto; }
 @media (max-height: 1100px) {
@@ -761,6 +762,7 @@ html:not(.lang-en) .en-only { display: none !important; }
    介面字先用玩家電腦上的日文明朝（假名、標點、字形照日本的寫法），沒有再退回原本的思源宋體 TC */
 html:not(.lang-ja) .ja-only { display: none !important; }
 html.lang-ja .en-only.ja-paired { display: none !important; }
+html.lang-ja .en-only:has(+ .ja-only), html.lang-ja .ja-only + .en-only { display: none !important; }   /* 程式重寫 innerHTML 後 ja-paired 會掉，照兄弟關係再收一次 */
 html.lang-ja { --ui: "InkWild Latin Punct", "Noto Serif JP", "Noto Serif CJK JP", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "MS PMincho", "Noto Serif TC", "Noto Serif CJK TC", serif; }
 /* 英文句子裡的引號、撇號、刪節號借本機的西文字型：思源宋體的 “ ” ‘ ’ … 是全形，英文裡會空一大塊（霞鶩文楷的本來就是比例寬，不動）。
    v0.9.86 使用者定「要調」：原本本機都沒有這幾套時用 halt 收成半形，但 halt 連引文裡的「。」「，」也收成半形，台灣的句號在字身正中，收了像「◦」夾在字中間；

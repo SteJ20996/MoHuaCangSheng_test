@@ -43,11 +43,12 @@ const esc = (s) => String(s).replace(/\|/g, '\\|');
 let md = '# 成就清單（Steamworks 後台照這張表填）\n\n由 `scripts/make-ach-icons.mjs` 從 `src/ach.js` 產生，不要手改；改了 `src/ach.js` 就重跑。API 名定了就別改（改了玩家已經拿到的會對不上）。\n\n'
   + '共 ' + list.length + ' 條（Valve 對還沒建立信任的新遊戲上限 100 條）。圖示在 `assets/achievements/`：`<API名>.png` 拿到的、`<API名>_locked.png` 還沒拿到的，都是 256×256 PNG。\n\n'
   + '**隱藏成就的提示（v0.9.59 使用者定；v0.9.60 改）**：Steam 的 Hidden 一勾，解鎖前什麼都不顯示；不勾的話名字與說明解鎖前就看得到。`FU`（服了？服了！）的名字看不出條件，所以**不勾 Hidden**、說明欄填遊戲裡那句提示（表上「說明」那欄就是要填的字；真正的條件寫在「遊戲裡解鎖後」，不填進 Steam；說明只有一欄，拿到以後照舊是那句提示）。`LOCUST`（飛蝗）、`BOLT`（雷擊不死）的名字本身就說了答案，**照舊勾 Hidden**、說明欄填真正的條件，提示只在遊戲裡看得到。\n\n'
-  + '| # | API 名 | 繁中 | 簡中 | 英文 | 隱藏 | 試玩拿得到 |\n|---|---|---|---|---|---|---|\n';
+  + '**日文欄（v0.9.93）**：日文介面做完、在 Steam 勾上日文以後，照「日文」那欄填 Japanese 的名字與說明；之前先空著。\n\n'
+  + '| # | API 名 | 繁中 | 簡中 | 英文 | 日文 | 隱藏 | 試玩拿得到 |\n|---|---|---|---|---|---|---|---|\n';
 list.forEach((a, i) => {
   const hint = a.hidden && a.hint && !a.steamHidden;   // 隱藏成就：Steam 上說明欄填提示、不勾 Hidden（v0.9.59）；帶 steamHidden 的照舊勾 Hidden（v0.9.60）
   const cell = (nm, d, real, sep) => `**${esc(nm)}**${sep}${esc(hint ? d : real)}` + (hint ? `（遊戲裡解鎖後：${esc(real)}）` : '');
-  md += `| ${i + 1} | \`${a.id}\` | ${cell(a.name, a.hint, a.desc, '：')} | ${cell(a.hans, a.hansHint, a.hansDesc, '：')} | ${cell(a.en, a.enHint || a.hint, a.enDesc, ': ')} | ${a.hidden ? (hint ? '不勾（遊戲裡隱藏，Steam 上露提示）' : '是' + (a.hint ? '（遊戲裡的提示：' + esc(a.hint) + '）' : '')) : ''} | ${a.demo ? '○' : ''} |\n`;
+  md += `| ${i + 1} | \`${a.id}\` | ${cell(a.name, a.hint, a.desc, '：')} | ${cell(a.hans, a.hansHint, a.hansDesc, '：')} | ${cell(a.en, a.enHint || a.hint, a.enDesc, ': ')} | ${cell(a.ja, a.jaHint || a.hint, a.jaDesc, '：')} | ${a.hidden ? (hint ? '不勾（遊戲裡隱藏，Steam 上露提示）' : '是' + (a.hint ? '（遊戲裡的提示：' + esc(a.hint) + '）' : '')) : ''} | ${a.demo ? '○' : ''} |\n`;
 });
 fs.writeFileSync(path.join(root, 'docs/ACHIEVEMENTS.md'), md);
 console.log('icons ' + list.length * 2 + ' → ' + path.relative(root, outDir) + '；docs/ACHIEVEMENTS.md');
