@@ -52,7 +52,7 @@
 | 40 | `NOJING` | **無經**：沒拿牠的經卷，斃一隻大魔王。這一層加成不會消：往後的大魔王與共工都更強。 | **无经**：没拿牠的经卷，毙一只大魔王。这一层加成不会消：往后的大魔王与共工都更强。 | **Without Scripture**: Defeat a great demon without its scroll. The extra strength this adds never fades: every later great demon, and Gonggong, will be stronger. | **無経**：その経巻を持たずに大魔王を一体倒す。この一層の強化は消えない：この先の大魔王と共工がみな強くなる。 |  |  |
 | 41 | `GONG` | **立四極**：斃共工。「斷鼇足以立四極。」 | **立四极**：毙共工。「断鼇足以立四极。」 | **Setting Up the Four Pillars**: Defeat Gonggong. | **立四極**：共工を倒す。「鼇の足を断ちて以て四極を立つ。」 |  |  |
 | 42 | `MASTER` | **擎天**：在宗師難度斃共工。 | **擎天**：在宗师难度毙共工。 | **Holding Up the Sky**: Defeat Gonggong on Grandmaster difficulty. | **擎天**：宗師で共工を倒す。 |  |  |
-| 43 | `REDEEM` | **還願**：斃了共工，回惜字亭還願。 | **还愿**：毙了共工，回惜字亭还愿。 | **Vow Fulfilled**: After defeating Gonggong, return to the pavilion and fulfil your vow. | **還願**：共工を倒し、惜字亭に戻って願をほどく。 |  |  |
+| 43 | `REDEEM` | **還願**：斃了共工，回惜字亭還願。 | **还愿**：毙了共工，回惜字亭还愿。 | **Vow Fulfilled**: After defeating Gonggong, return to the pavilion and fulfil your vow. | **願ほどき**：共工を倒し、惜字亭に戻って願をほどく。 |  |  |
 | 44 | `FISHLOG` | **山海魚譜**：釣齊《山海經》的七種魚：何羅、鰼鰼、冉遺、鯥、赤鱬、文鰩、陵魚。 | **山海鱼谱**：钓齐《山海经》的七种鱼：何罗、鳛鳛、冉遗、鯥、赤鱬、文鳐、陵鱼。 | **Classic of Fishes**: Catch all seven fishes of the Classic of Mountains and Seas: Heluo, Xixi, Ranyi, Lu, Chiru, Wenyao and Ling. | **山海魚譜**：《山海経》の七種の魚を釣りそろえる：何羅・鰼鰼・冉遺・鯥・赤鱬・文鰩・陵魚。 |  |  |
 | 45 | `WUHOU` | **七十二候**：物候冊的七十二候都記上。 | **七十二候**：物候册的七十二候都记上。 | **Seventy-Two Pentads**: Fill in all 72 pentads in the Almanac’s nature log. | **七十二候**：物候帳に七十二候をすべて記す。 |  |  |
 | 46 | `XIU` | **二十八宿**：抬頭觀星，記齊二十八宿。 | **二十八宿**：擡头观星，记齐二十八宿。 | **Twenty-Eight Mansions**: Record all 28 lunar mansions by stargazing. | **二十八宿**：空を見上げて二十八宿をすべて記す。 |  |  |

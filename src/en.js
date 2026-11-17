@@ -14,11 +14,11 @@
 //   - 名字 tn()：日文先查 NAMES_JA（EN.addJa()）、glyphs.js 的 ja 欄，沒有就照漢字寫、轉新字體（JA_KANJI）；資料表成對的欄 tf(o, 'flavor') 日文給 jaFlavor（name 給 ja），沒有退回英文。
 //   - 頁面：data-ja、data-ja-title、data-ja-ph（沒寫的退回 data-en）；大段的用 .ja-only（跟它成對的 .en-only 標 ja-paired 收起）。
 //   - html 照舊加 lang-en（外文的版面：英文的寬度與標點規則），日文另加 lang-ja 蓋過去；html.lang 是 ja。
-//   - 預設：JA_AUTO 關著（日文做完才打開），日文系統照舊先給英文。
+//   - 預設：JA_AUTO 在 v0.9.93–v0.9.97 關著（日文還沒做完）；v0.9.98 做完，打開：沒選過語言的，Steam 遊戲語言或系統語言是日文就日文。
 (function () {
   'use strict';
   const KEY = 'xieyi.lang';
-  const AUTO = true, JA_AUTO = false;
+  const AUTO = true, JA_AUTO = true;   // v0.9.98：日文做完，日文系統、Steam 日文開出來就是日文
   let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
 
   // 系統語言：Steam 的遊戲語言（english、tchinese、schinese……）優先，其次瀏覽器的語言；中文以外都算英文
