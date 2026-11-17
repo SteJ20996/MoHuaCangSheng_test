@@ -2687,6 +2687,20 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 
 還沒做的：字民的 `WRIT`、信物 `TOKENS`、大魔王 `BOSSES` 的 `line`／`enter`、吃的 `MEALS`、魚的出處 `FISH`、節令 `FESTS`、琴曲 `QIN_TUNES`、匾 `PLAQUES`、寫生的句子 `XIE_LINES`、碑文 `STELES`、地標 `PLACES`，以及生存之道、古籍地名、星名、手柄；這些在下一版做。
 
+## 八十四、v0.9.97：日文第二步之四（剩下的句子全補上）
+
+這一版把程式裡給人看的句子全部補上日文：`ja-check` 數到的 `tr()` 1975 處全有第三個參數（`game.js` 1931、`pad.js` 39、`world.js` 3、`disk.js`、`entities.js` 各 1）。上一版留下來的，多半是拼起來的長句（死訊、魔王地界的說明、見聞錄、農書幾頁、魔物誌、取名框以外的對話），一句一句照中文的結構另寫日文，不從英文轉。
+
+- **資料表**（`src/ja-data.js` 的 `T97`）：一頓的增益 `MEALS[].jaText`、奇魚的出處與訓讀 `FISH[].jaSrc`／`jaText`（〈山海経〉原文照留，日文寫訓讀）、節令 `FESTS[].jaWhen`／`jaText`、琴曲 `QIN_TUNES[].jaSrc`／`jaText`、匾的出處 `PLAQUES[].jaSrc`（三十四句都寫訓讀）、寫生的句子 `XIE_LINES[].ja`（書き下し）／`jaBy`、碑文 `STELES[].jaHint`（`G.STELES` 這一版才匯出，`stelePlan()` 把 `jaHint` 帶到碑上）、地標的話 `PLACES[].jaText`、釜甑的動詞 `POT[].jaVerb`、窯的說明 `KILN[].jaNote`、製作欄的類別 `G.CRAFT_CATS_JA`。
+- **game.js 的表**（`G.JA_TEXT` 的 `boss`／`token`／`writ`）：大魔王的 `jaLine`（《淮南子》訓讀）、`jaTrophy`、`jaTrophyText`、`jaEnter`；信物的 `jaLook`／`jaFail`／`jaLost`／`jaHard`；字民的字 `WRIT[].jaSw`（《説文》訓讀）／`jaNote`／`jaHow`／`jaDoes`／`jaAsk`。
+- **新的小函式**：農書五穀那頁的 `whereJa()`、魚譜的 `whereJa()`、釜甑那頁的 `effJa()`、戰績的 `featJa()`（戰績存的是中文，照段換）、經卷四顆珠的 `BT_JA`；`NAMES_JA` 多了小囊擱在哪（寝床のそば、生まれた場所の近く、足もと、いちばん近い空き地）、四條戰績名（封豨を桑林に禽にす……）、除夕（除夜）。
+- **手柄**（`src/pad.js`）：指令盤 `MENU` 第四欄、教一遍 `LEARN[].ja`、布局 `FAMILY_JA`，以及讀數、校正、提示的話。
+- 見聞錄「天象初見」的狂風日文寫「強風」（「大風」是魔王的名字）。
+- **順手修的**：完整版的紙在 v0.9.91 擴到 2400×2400 之後，鑿齒、蠱雕的棲地是本島以西、以南約兩百九十格外（`toothWest()`／`harpySouth()` 第五版 288），可是字庫說明、魔物誌與白虎那句「拿虎符來」還寫一百九十格。白虎那句改成照 `toothWest()` 寫數字；字庫與魔物誌的固定說明改寫「約兩百九十格」（試玩是第四版的 190，但試玩只有本島、去不了那裡，看不到這兩處）。英文、日文跟著改。
+- 冒煙測試：上面這些表的日文欄一條不缺；日文時見聞錄、農書四頁、魔物誌、字典、魔王地界的視窗裡沒有只有中文才用的字（這們還沒裡麼嗎呢說對經會與從，引文的原文另算）；手柄指令盤是日文。
+
+還沒做的（日文第三步）：生存之道的日文那一份、古籍地名的日文說明、觀星的星名、大地圖與畫布上的幾個字；做完打開 `JA_AUTO`，再請使用者在網站與 Steam 標日文。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
