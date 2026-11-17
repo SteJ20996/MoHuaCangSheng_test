@@ -134,7 +134,7 @@
       this.netCells = new Map(); // 每一格 -> 錨點
       this.stoves = new Map();   // "x,y" -> 灶裡剩餘的柴火（秒）
       this.shelves = new Map();  // "x,y" -> 灶、鼎（v0.8.15）的柴架：最多四格 [{ n, c }]，存著的燃料點一下就燒
-      this.shelfSlots = SHELF_SLOTS; this.stoveCap = STOVE_CAP;
+      this.shelfSlots = SHELF_SLOTS; this.stoveCap = STOVE_CAP; this.fuelK = 1;   // fuelK：柴燒得多快（v0.9.100：game.js 照難度設成原本一日的長短 ÷ 480，一日燒掉的柴跟以前一樣）
       this.bags = new Map();     // "x,y" -> 落在地上的囊（物品列表）
       this.purses = new Map();   // "x,y" -> 死後的荷包 { until: 幾時沒了, was: 底下原本的字 }（v0.8.27：重生後十八日內）
       this.weirs = new Map();    // "x,y" -> 魚梁下一次有魚的時間
@@ -453,6 +453,8 @@
     stoveFuel(x, y) { return this.stoves.get(U.key(x, y)) || 0; }
     stoveLit(x, y) { const c = this.get(x, y); return (c === '灶' || c === '鼎') && this.stoveFuel(x, y) > 0; }
     addFuel(x, y, sec) { const k = U.key(x, y); this.stoves.set(k, Math.min(STOVE_CAP, (this.stoves.get(k) || 0) + sec)); }
+    fireSec(x, y) { return Math.round(this.stoveFuel(x, y) / this.fuelK); }   // 給人看的：這火實際還燒幾息（v0.9.100）
+    capSec() { return Math.round(this.stoveCap / this.fuelK); }   // 給人看的：火最多存幾息
     stoveRoom(x, y) { return STOVE_CAP - this.stoveFuel(x, y); }   // 還能添幾息
     // 窯（v0.9.21）：借旁邊（八方）有火的灶；沒有就回 null
     kilnFire(x, y) { for (const [dx, dy] of N8) { const nx = x + dx, ny = y + dy; if (this.get(nx, ny) === '灶' && this.stoveFuel(nx, ny) > 0) return { x: nx, y: ny }; } return null; }
@@ -1001,9 +1003,9 @@
       }
       this.roomCache.clear(); this.houseCache.clear(); this.fenceCache.clear(); this.roomInfoVer = -1;
       // —— 灶裡的柴
-      for (const [k, f] of this.stoves) { if (f > 0) { const [x, y] = U.unkey(k), dan = this.get(x, y) === '鼎' && this.roomBy(x, y, '丹房'); this.stoves.set(k, Math.max(0, f - STEP * (dan ? DAN_FUEL : 1))); } }   // 丹房裡的鼎省四分之一的柴（v0.9.26）
+      for (const [k, f] of this.stoves) { if (f > 0) { const [x, y] = U.unkey(k), dan = this.get(x, y) === '鼎' && this.roomBy(x, y, '丹房'); this.stoves.set(k, Math.max(0, f - STEP * this.fuelK * (dan ? DAN_FUEL : 1))); } }   // 丹房裡的鼎省四分之一的柴（v0.9.26）
       // —— 窯（v0.9.21）：旁邊的灶有火才燒，燒的時候那個灶多耗一份柴
-      for (const [k, r] of this.kilns) { if (r.done) continue; const [x, y] = U.unkey(k), f = this.kilnFire(x, y); if (!f) continue; r.left = U.r4(Math.max(0, r.left - STEP)); const fk = U.key(f.x, f.y); this.stoves.set(fk, Math.max(0, this.stoves.get(fk) - STEP * KILN_PULL)); if (r.left <= 0) { r.done = 1; if (this.onKiln) this.onKiln(x, y, r); } }
+      for (const [k, r] of this.kilns) { if (r.done) continue; const [x, y] = U.unkey(k), f = this.kilnFire(x, y); if (!f) continue; r.left = U.r4(Math.max(0, r.left - STEP)); const fk = U.key(f.x, f.y); this.stoves.set(fk, Math.max(0, this.stoves.get(fk) - STEP * KILN_PULL * this.fuelK)); if (r.left <= 0) { r.done = 1; if (this.onKiln) this.onKiln(x, y, r); } }
       // —— 缸（v0.9.21）：屋外下雨下雪就接水
       if (this.jars.size && this.precip()) for (const [k, v] of this.jars) { if (v >= JAR_CAP) continue; const [x, y] = U.unkey(k), wx = this.wxAt(x, y); if ((wx === 'rain' || wx === 'snow' || wx === 'thunder') && !this.roofed(x, y)) this.jars.set(k, U.r4(Math.min(JAR_CAP, v + STEP / (JAR_FILL * DAY)))); }
       // —— 火勢蔓延
@@ -1104,7 +1106,7 @@
     }
     restore(s, briefDay) {
       const t0 = s.time || U.r4(DAY * morning(0)); this.time = t0; this.timeShift = 0;
-      if (s.dayLen !== DAY && s.keepClock && s.dayLen > 0) {   // 遊戲裡改難度（v0.8.2）：第幾日、幾時都不變，只換一日的長度；存著的時刻跟著挪，倒數的息數不變
+      if (s.dayLen !== DAY && s.dayLen > 0) {   // 遊戲裡改難度（v0.8.2）、v0.9.100 一日改成一律 480 息以前的存檔：第幾日、幾時都不變，只換一日的長度；存著的時刻跟著挪，倒數的息數不變
         const d = Math.floor(t0 / s.dayLen), frac = (t0 - d * s.dayLen) / s.dayLen;
         this.time = U.r4(d * DAY + frac * DAY); this.timeShift = U.r4(this.time - t0);
       } else if (s.dayLen !== DAY) {   // 舊存檔（一日長度不同）：日數不換算，時間設成那天的大清早（v0.6.2 使用者定）；存著的時刻跟著挪，倒數不變
