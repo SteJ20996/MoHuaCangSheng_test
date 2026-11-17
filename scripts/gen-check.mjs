@@ -4,13 +4,14 @@
 // v0.8.27 起三個生成版本都查（第三版是大陸與島：陸地三成五到四成五、傳送點網的間距與地界外圈、一千二百格以上的陸塊）。
 // v0.8.26 起兩個生成版本都查（舊存檔第一版、新開的島第二版）：第二版另查孤嶼——每座的中心是陸地、不碰本島方框外島地界與戰場；本島兩版一格不差；印整張紙的陸地比例。
 // 不用瀏覽器，直接在 Node 裡載入 util／glyphs／world。
-// 用法：node scripts/gen-check.mjs [種子數=40] [起始種子=1] [生成版本=4；all 四版都查]
+// 用法：node scripts/gen-check.mjs [種子數=40] [起始種子=1] [生成版本=5；all 五版都查]
 import vm from 'node:vm';
 import fs from 'node:fs';
 for (const f of ['util', 'glyphs', 'calendar', 'world']) vm.runInThisContext(fs.readFileSync(new URL('../src/' + f + '.js', import.meta.url), 'utf8'), { filename: f + '.js' });
 const G = globalThis.G, World = globalThis.World, DB = G.DB, DAY = World.DAY;
 // v0.9.5：舊存檔讀進來一律搬到第四版（1600×1600 的紙），遊戲裡只剩第四版；預設只查第四版，第四個參數給 all 四版都查、給數字只查那一版
-const N = +process.argv[2] || 40, S0 = +process.argv[3] || 1, GENS = process.argv[4] === 'all' ? [1, 2, 3, 4] : process.argv[4] ? [+process.argv[4]] : [4];
+// v0.9.91：正式版用第五版（2400×2400 的紙）、試玩照舊第四版；預設查這兩版，all 五版都查
+const N = +process.argv[2] || 40, S0 = +process.argv[3] || 1, GENS = process.argv[4] === 'all' ? [1, 2, 3, 4, 5] : process.argv[4] ? [+process.argv[4]] : [5, 4];
 // v0.4 起島的面積加倍：可達範圍與礦的下限跟著加倍
 const NEED = { '木林森': 30, '草': 60, '石山磊': 20, '礫': 8, '棉': 6, '麻': 3, '果': 4 }, ORE = { '煤': 32, '鐵': 32 }, REACH = 3000;
 let bad = 0, sumOld = 0, sumNew = 0, gen = 1;
@@ -124,7 +125,7 @@ function skerryProbs(seed, probs) {   // v0.8.26 孤嶼（只有第二版）
 }
 for (const g of GENS) {
 gen = G.setGen(g); sumOld = 0; sumNew = 0; zoneStat = { forced: 0, merged: 0 }; landStat = { share: 0, sk: 0 };
-console.log('—— 第' + '一二三'.charAt(gen - 1) + '版生成（' + ['舊存檔', 'v0.8.26 開的存檔', '新開的島'][gen - 1] + '）——');
+console.log('—— 第' + '一二三四五'.charAt(gen - 1) + '版生成（' + ['舊存檔', 'v0.8.26 開的存檔', 'v0.8.27 開的存檔', '試玩（1600 的紙）', '正式版新開的島（2400 的紙）'][gen - 1] + '，紙 ' + G.WORLD_R * 2 + '）——');
 for (let seed = S0; seed < S0 + N; seed++) {
   const w = new World(seed), sp = w.findSpawn(), probs = [];
   if (w.places.length !== 8) probs.push('地標只有 ' + w.places.length + ' 處');
@@ -146,10 +147,10 @@ for (let seed = S0; seed < S0 + N; seed++) {
   for (const isl of G.isles(seed)) if ((isl.kind === '漠' || isl.kind === '雪') && !G.zoneAt(isl.cx, isl.cy, seed)) { const wl = G.isleWell(isl, seed), t = G.natTile(wl.x, wl.y, seed); if (G.zoneAt(wl.x, wl.y, seed)) continue; if (gen >= 3 && (!G.contLand(wl.x, wl.y, seed) || G.regionAt(wl.x, wl.y, seed) !== isl)) continue; if (t !== (isl.kind === '漠' ? '池' : '湯')) probs.push((isl.kind === '漠' ? '漠島沒有綠洲' : '雪島沒有溫泉') + '（' + wl.x + ', ' + wl.y + ' 是「' + t + '」）'); }
   // v0.7：原本的陸地一格不動；擴出去的陸地；外島
   let oldLand = 0, newLand = 0, moved = 0;
-  let homeDiff = 0; const ref = homeRef[seed] || (gen === 1 ? (homeRef[seed] = []) : null);
-  for (let y = -140, i = 0; y <= 140; y++) for (let x = -140; x <= 140; x++, i++) { const a = G.oldTile(x, y, seed), b = G.natTile(x, y, seed); if (DB[a].kind !== 'water') { oldLand++; if (a !== b) moved++; } if (DB[b].kind !== 'water') newLand++; if (gen === 1) ref[i] = b; else if (ref && ref[i] !== b) homeDiff++; }
+  let homeDiff = 0; const ref = homeRef[seed] || (gen === GENS[0] ? (homeRef[seed] = []) : null);   // v0.9.91：拿清單裡第一版的本島當基準（預設第五版，比第四版＝試玩搬進正式版只擴邊界）
+  for (let y = -140, i = 0; y <= 140; y++) for (let x = -140; x <= 140; x++, i++) { const a = G.oldTile(x, y, seed), b = G.natTile(x, y, seed); if (DB[a].kind !== 'water') { oldLand++; if (a !== b) moved++; } if (DB[b].kind !== 'water') newLand++; if (gen === GENS[0]) ref[i] = b; else if (ref && ref[i] !== b) homeDiff++; }
   if (moved) probs.push('原本的陸地有 ' + moved + ' 格變了');
-  if (homeDiff) probs.push('本島跟第一版有 ' + homeDiff + ' 格不同');
+  if (homeDiff) probs.push('本島跟第' + GENS[0] + '版有 ' + homeDiff + ' 格不同');
   if (gen < 3) { let n = 0, l = 0; for (let y = -G.WORLD_R; y < G.WORLD_R; y += 10) for (let x = -G.WORLD_R; x < G.WORLD_R; x += 10) { n++; if (!wet(G.baseTile(x, y, seed))) l++; } landStat.share += l / n; }
   else gen3Probs(seed, probs);
   skerryProbs(seed, probs);

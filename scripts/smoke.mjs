@@ -88,11 +88,11 @@ const result = await page.evaluate(async () => {
   w.fogP = 0;   // 霧障是真隨機的，測試途中跳出彈窗會把遊戲停住；專門的霧障測試自己開
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
-  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false;   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
+  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
   // ============ A. 島與採集 ============
-  ok('v0.7: the old island keeps radius 85; the paper is 2500×2500 (v0.9.5: a new island is on a 1600×1600 paper) and the sea around the home island is deep', G.ISLAND_R === 85 && G.WORLD_R === 800 && w.get(0, 160) === '淼' && w.get(-170, 0) === '淼' && w.get(0, 900) === '淼', [G.WORLD_R, w.get(0, 160), w.get(-170, 0), w.get(0, 900)]);
+  ok('v0.7: the old island keeps radius 85; the paper is 2500×2500 (v0.9.5: a new island is on a 1600×1600 paper; v0.9.91: 2400×2400 in the full game) and the sea around the home island is deep', G.ISLAND_R === 85 && G.WORLD_R === 1200 && w.get(0, 160) === '淼' && w.get(-170, 0) === '淼' && w.get(0, 1300) === '淼', [G.WORLD_R, w.get(0, 160), w.get(-170, 0), w.get(0, 1300)]);
   ok('eight landmarks placed', w.places.length === 8, w.places.map(x => x.name).join(''));
   ok('five steles', w.steles.size === 5);
   const sp0 = [p.x, p.y]; await press('KeyD', 600); await sleep(300);
@@ -4092,7 +4092,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.8.26：海上多陸——新開的島是第二版：外島大一些、海上散著孤嶼；孤嶼避開大魔王的戰場（ZONE_DEFS 的 ground 照抄 BOSSES 的 r） ============
   { const sd = g.seed, sk = G.skerries(sd), near = sk.filter(s => s.kind !== '泉').sort((a, b) => Math.hypot(a.cx, a.cy) - Math.hypot(b.cx, b.cy))[0];
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.8.26: a new island is made with the newest generation (v0.9.5: the fourth, saved as world.gen 4), with 孤嶼 out on the open sea', G.GEN === 4 && G.GEN_NEW === 4 && sv.world.gen === 4 && sk.length >= 100, [G.GEN, sv.world.gen, sk.length]);
+    ok('v0.8.26: a new island is made with the newest generation (v0.9.5: the fourth; v0.9.91: the fifth, saved as world.gen 5), with 孤嶼 out on the open sea', G.GEN === 5 && G.GEN_NEW === 5 && sv.world.gen === 5 && sk.length >= 100, [G.GEN, sv.world.gen, sk.length]);
     const far = Math.ceil(near.r) + G.SKERRY_SHOAL + 1, T = (x, y) => G.baseTile(x, y, sd);
     ok('v0.8.26: a 孤嶼 is land at its heart and open deep sea beyond its shallows', G.DB[T(near.cx, near.cy)].kind !== 'water' && [[far, 0], [-far, 0], [0, far], [0, -far]].every(([dx, dy]) => T(near.cx + dx, near.cy + dy) === '淼'), [near, T(near.cx, near.cy)]);
     const keep = { x: p.x, y: p.y }; p.x = near.cx; p.y = near.cy; const pn = g.placeName(); p.x = keep.x; p.y = keep.y;
@@ -4105,7 +4105,7 @@ const result = await page.evaluate(async () => {
     const put2 = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; g.ents.px = x; g.ents.py = y; p.moveT = 0; };
     let n = 0, l = 0; const R = G.WORLD_R; for (let y = -R + 10; y < R; y += 16) for (let x = -R + 10; x < R; x += 16) { n++; if (G.DB[G.natTile(x, y, sd)].kind !== 'water') l++; }
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.8.27: a new island is the third generation (v0.9.5: the fourth — the third\'s rules on the 1600 paper; saved so) — about four tenths of the paper is land', G.GEN === 4 && sv.world.gen === 4 && l / n > 0.33 && l / n < 0.47, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
+    ok('v0.8.27: a new island is the third generation (v0.9.5: the fourth — the third\'s rules on the 1600 paper; v0.9.91: the fifth, on the 2400 paper; saved so) — about four tenths of the paper is land', G.GEN === 5 && sv.world.gen === 5 && l / n > 0.33 && l / n < 0.47, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
     ok('v0.8.27: a 建木 stands near the origin from the start, already lit', !!home && Math.hypot(home.x, home.y) < 60 && w.get(home.x, home.y) === '建' && !!(p.gates || {})['n:' + home.id], home);
     const inBand = (o) => G.zones(sd).some(z => { const d = Math.hypot(o.x - z.x, o.y - z.y), T = G.zoneTerr(z); return d >= T && d <= T + G.GATE_RING; });
     const lg = net.find(o => o.type === 'land' && !o.home && !inBand(o)), m1 = G.massAt(lg.x, lg.y, sd);
@@ -5046,7 +5046,7 @@ const result = await page.evaluate(async () => {
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
     const ox = p.x, oy = p.y; for (let y = oy - 3; y <= oy + 3; y++) for (let x = ox - 3; x <= ox + 3; x++) if (x !== ox || y !== oy) put(x, y, '土');
     // 一格存檔讀不讀得進：壞了、新版存的、舊格式、型別錯都不當空格
-    { const k = GM.slotKey(7), keep = localStorage.getItem(k), set = (raw) => { localStorage.setItem(k, raw); const st = GM.slotState(7); return st ? (st.bad || (st.s ? 'ok' : '?')) : 'empty'; }, base = { v: 6, ver: 'v0.9.30', seed: 5, world: {}, player: {} };
+    { const k = GM.slotKey(7), keep = localStorage.getItem(k), set = (raw) => { localStorage.setItem(k, raw); const st = GM.slotState(7); return st ? (st.bad || (st.s ? 'ok' : '?')) : 'empty'; }, base = { v: 6, ver: 'v0.9.30', seed: 5, world: { gen: 5 }, player: {} };   // v0.9.91：要寫第五版，不然是舊版的紙
       const r = [set('{"v":6,"seed":5,"wor'), set(JSON.stringify(Object.assign({}, base, { ver: 'v9.0.0' }))), set(JSON.stringify(Object.assign({}, base, { v: 4 }))), set(JSON.stringify(Object.assign({}, base, { seed: null }))), set(JSON.stringify(Object.assign({}, base, { world: 'x' }))), set(JSON.stringify(base))];
       const rd = GM.readSave(7); localStorage.removeItem(k); r.push(GM.slotState(7) === null ? 'empty' : 'x'); if (keep === null) localStorage.removeItem(k); else localStorage.setItem(k, keep);
       ok('v0.9.35: a slot with something in it that cannot be read (cut short, saved by a newer version, an old format, wrong types) is told apart from an empty slot; a good save still reads', r.join() === 'broken,newer,old,broken,broken,ok,empty' && rd && rd.seed === 5, r); }
@@ -5881,7 +5881,7 @@ try {
     // v0.9.20 上線：測試的局落在不是測試格的格子裡（正式服拿掉測試格後第八格留下的）——不給接著玩，只能匯出或刪；Enter、換難度後的接著玩也不讀它
     const NT = [1, 2, 3, 4, 5, 6, 7, 8].find(n => TS.indexOf(n) < 0), kN = NT === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + NT;
     const keep = await page.evaluate((kN) => localStorage.getItem(kN), kN);
-    await page.evaluate((kN) => { localStorage.removeItem('xieyi.live'); localStorage.setItem(kN, JSON.stringify({ v: 5, ver: 'v0.9.20', seed: 4321, diff: 'normal', test: true, savedAt: Date.now(), world: { time: 1000 }, player: { cour: 0 } })); localStorage.setItem('xieyi.slot', String(1)); }, kN);
+    await page.evaluate((kN) => { localStorage.removeItem('xieyi.live'); localStorage.setItem(kN, JSON.stringify({ v: 5, ver: 'v0.9.20', seed: 4321, diff: 'normal', test: true, savedAt: Date.now(), world: { time: 1000, gen: 5 }, player: { cour: 0 } })); localStorage.setItem('xieyi.slot', String(1)); }, kN);
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(120);
     const sc = await page.$eval('.save-card[data-slot="' + NT + '"]', c => ({ stray: c.classList.contains('stray'), text: c.textContent, go: c.querySelector('.save-go').disabled, out: !c.querySelector('.save-out').disabled, del: !c.querySelector('.save-del').disabled }));
     await tap('.save-card[data-slot="' + NT + '"] .save-no'); await page.keyboard.press('Enter'); await page.waitForTimeout(120);
@@ -5945,7 +5945,7 @@ try {
     ok2('v0.9.8: …on slow ground too (stone, wood, sand) — the same ×1.5 on top', r.slow[3] && r.slow[1] < 0.7 && Math.abs(r.slow[2] - 1 / 1.5) < 1e-6, r.slow);
     ok2('v0.9.8: a wolf four tiles off takes it away; at five it does not', Math.abs(r.wolf4 - 1) < 1e-6 && Math.abs(r.wolf5 - 1 / 1.5) < 1e-6, [r.wolf4, r.wolf5]);
     ok2('v0.9.8: a 魄 near counts as a foe; a deer does not; inside an unbeaten boss\'s ground there is no quick step', Math.abs(r.ghost - 1) < 1e-6 && Math.abs(r.deer - 1 / 1.5) < 1e-6 && Math.abs(r.boss - 1) < 1e-6, [r.ghost, r.deer, r.boss]);
-    ok2('v0.9.8: 蜃 rise 35% more often than v0.9.5 (1.15 × 1.35 / 160 a try, about one in 103)', Math.abs(r.seaP - 1.15 * 1.35 / 160) < 1e-12, r.seaP);
+    ok2('v0.9.8: 蜃 rise 35% more often than v0.9.5 (v0.9.91: on the 2400 paper the extra ×1.15 for the short crossings is gone — 1.35 / 160 a try)', Math.abs(r.seaP - 1.35 / 160) < 1e-12, r.seaP);
     ok2('v0.9.8: the big map has 指路: the nests heard of or visited are listed (桑林 heard, 青丘 visited); none until you press it', r.guideHidden && r.btns.some(t => /桑林/.test(t)) && r.btns.some(t => /青丘/.test(t)) && r.btns.length === 2, r.btns);
     ok2('v0.9.8: …clicking one writes on the map whose nest it is and how far which way, zooms back to the whole map with it in view', /桑林：封豨的巢穴/.test(r.note) && r.note.includes('往' + r.dir) && /約 \d+ 格/.test(r.note) && r.focus === '封豨' && r.zoom === 0 && r.inView, r);
     ok2('v0.9.8: …pressing 指路 again folds it away', r.off, r.off);
@@ -5965,7 +5965,8 @@ try {
       const g = XIEYI.game, sp = g.spawn, gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home), hb = [sp.x + 2, sp.y + 2];
       g.world.set(hb[0], hb[1], '磚'); g.save(5);   // 本島上砌一塊磚（v0.9.41：存進第五格當存檔點）
       const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))), gen0 = sv.world.gen, W = sv.world, P = sv.player;
-      window.World.loosen(W); delete W.gen;   // v0.9.21：先把 dz 解開成 diff。當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
+      window.World.loosen(W); delete W.gen; sv.demo = 1;   // v0.9.91：舊版的紙存的正式存檔不能接著玩了；帶試玩記號的照樣搬家（這裡拿它測整套搬法）
+        // v0.9.21：先把 dz 解開成 diff。當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
       W.diff['600,600'] = '灶'; W.diff['600,601'] = '櫃'; W.diff['600,602'] = '鼎'; W.diff['600,603'] = '灶'; W.shelves = Object.assign(W.shelves || {}, { '600,602': [['木', 9]], '600,603': [['木', 7], ['精煤', 1]] });   // v0.9.8：一個鼎、一個灶的柴架上有柴
       W.chests = Object.assign(W.chests || {}, { '600,601': [{ n: '木', c: 5 }] });
       W.ships = Object.assign(W.ships || {}, { '610,610': { kind: '孤帆', hp: 80, skulls: [], repairs: 1, dir: 'v', cells: [[610, 610], [610, 611]] } }); W.diff['610,610'] = W.diff['610,611'] = '舟';
@@ -5978,7 +5979,7 @@ try {
       localStorage.setItem(XIEYI.Game.slotKey(5), JSON.stringify(sv)); localStorage.setItem('xieyi.resume', '5'); g.save = () => true;   // 離開頁面時不要再存一次（會把改過的存檔蓋回去）
       return { gen: G.GEN, gen0, at: [gt.x, gt.y], t: G.baseTile(gt.x, gt.y, 31), n: G.skerries(31).length, hb, hc };
     });
-    ok2('v0.8.26: a new island is the newest generation (v0.9.5: the fourth, on the 1600×1600 paper; saved so) — a gate tree stands out on its lands', a.gen === 4 && a.gen0 === 4 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
+    ok2('v0.8.26: a new island is the newest generation (v0.9.5: the fourth, on the 1600×1600 paper; v0.9.91: the fifth, 2400; saved so) — a gate tree stands out on its lands', a.gen === 5 && a.gen0 === 5 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
     await page.goto(base, { waitUntil: 'load' }); await started();
     const b = await page.evaluate((a) => {
       const g = XIEYI.game, p = g.player, w = g.world, sp = g.spawn; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(0)));
@@ -5996,7 +5997,7 @@ try {
       const gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home), c0 = p.cour; g.lightGate(gt, true); while (g.naming) g.nameOk(0); r.lit = !!p.gates['n:' + gt.id]; r.gain = p.cour - c0; r.credit2 = p.gateCredit; g.save = () => true;
       return r;
     }, a);
-    ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper) is moved onto the fourth generation\'s 1600 paper — and saves so', b.slot === 5 && b.gen === 4 && b.R === 800 && b.saved === 4 && b.seen === a.t, b);
+    ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper; v0.9.91: one marked as a demo save) is moved onto the newest paper (v0.9.91: the fifth, 2400) — and saves so', b.slot === 5 && b.gen === 5 && b.R === 1200 && b.saved === 5 && b.seen === a.t, b);
     ok2('v0.9.5: …the home island is untouched (the brick you laid is still there); what stood outside is gone from the land', b.home === '磚' && b.out.every(t => t !== '灶' && t !== '櫃' && t !== '舟') && !b.ships, [b.home, b.out]);
     ok2('v0.9.5: …the stove and the chest outside, with what was in it (and the net and the bag left out, v0.9.6), come back as one sack near where you were born', b.sack === ['中漁網×1', '木×5', '櫃×1', '灶×1', '灶×1', '鼎×1', '青冥落羽×1', '魚×4'].sort().join(',') && b.near !== null && b.near <= 60, [b.sack, b.near]);
     ok2('v0.9.8: …a 灶 and a 鼎 with fuel on their racks come back carrying it, each in a slot of its own (not merged with the bare 灶, the fuel not loose)', b.rack === '灶:木7+精煤1,鼎:木9', b.rack);
@@ -6009,6 +6010,52 @@ try {
     ok2('v0.9.5: …what you heard of and where you have been stay on the big map, now where the 1600 paper puts them (桑林？ west, 青丘 south), and walking into 桑林 still asks first', b.marks.heard && b.marks.visited && b.marks.at[0] < -0.64 * b.marks.R && b.marks.at[1] > 0.64 * b.marks.R && b.marks.ask, b.marks);
     ok2('v0.9.5: …a toast says the paper shrank, where the sack is, the ship, the gates and the fight', /紙縮小了/.test(b.toast) && /出生的地方附近/.test(b.toast) && /1 艘停在外面的船收進了船艙/.test(b.toast) && /點亮過的 4 處傳送點要重新走過去點亮，其中給過膽氣的 2 處/.test(b.toast) && /封豨的戰事作罷/.test(b.toast) && /回到了出生的地方/.test(b.toast), b.toast.slice(0, 300));
     await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5'));
+  }
+  // v0.9.91 浪（使用者定）：湧（小浪）與濤（大浪，只在離陸地十五格外的深海）；孤帆被濤推兩格、湧一格，方舟只被濤推一格；方向照季節
+  { await page.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await started();
+    const wv = await page.evaluate(() => {
+      const g = XIEYI.game, p = g.player, w = g.world, D = XIEYI.DAY, o = {}; g.swellP = 0; g.billowP = 0; g.waves = []; g.ents.seaP = 0; w.gale = null; g.warnEnabled = false;
+      const at = g.nearestTile(0, 320, (x, y) => w.openSea(x, y, 22), 220); o.at = at;
+      const board = (kind, x, y) => { p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip(kind), { dir: 'v', x0: x, y0: y }); p.x = p.rx = x; p.y = p.ry = y; p.moveT = 0; };
+      const push = (kind, wk) => { const [x, y] = at; board(kind, x, y); g.waves = []; const one = g.addWave(wk, x, y - 3, [0, 1]); for (let i = 0; i < 30 && one && !one.hit; i++) g.waveTick(0.5); return p.ship.y0 - y; };
+      if (at) { o.skiffSwell = push('孤帆', '湧'); o.skiffBillow = push('孤帆', '濤'); o.arkSwell = push('方舟', '湧'); o.arkBillow = push('方舟', '濤'); o.msg = g.msgText; }
+      { const [x, y] = at, row0 = (v) => v.cells.filter(c => c[3] === 0); g.waves = []; const s1 = g.addWave('湧', x, y, [0, 1], { seed: 9 }); g.waves = []; const s2 = g.addWave('湧', x, y, [0, 1], { seed: 9 }); g.waves = []; const t1 = g.addWave('濤', x, y, [0, 1], { seed: 4 }); g.waves = [];
+        o.shape = { swLen: row0(s1).length, swRows: new Set(s1.cells.map(c => c[3])).size, swBent: new Set(row0(s1).map(c => c[1])).size, same: JSON.stringify(s1.cells) === JSON.stringify(s2.cells), tLen: t1.cells.length, tBent: new Set(t1.cells.map(c => c[1])).size }; }   // 浪頭照現實的海浪：長、彎、湧成組
+      { const [x, y] = at; board('孤帆', x, y); g.waves = []; g.addWave('濤', x + 1, y + 6, [0, -1]); g.addWave('湧', x - 2, y - 6, [0, 1]); g.renderer.draw(g, 0.016, performance.now()); o.drawn = g.waves.length; g.waves = []; }
+      p.sailing = false; p.ship = null; p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
+      g.billowP = 1; g.waves = []; for (let i = 0; i < 30; i++) g.waveTick(1); o.billowHome = g.waves.filter(v => v.kind === '濤').length; g.billowP = 0; g.waves = [];
+      o.notOnLand = !g.addWave('湧', g.spawn.x, g.spawn.y, [1, 0]);
+      const dayOf = (k) => { for (let d = 0; d < 360; d++) if (window.CAL.term(d).k === k) return d; return 0; };
+      const dirs = (k) => { const t0 = w.time; w.time = (dayOf(k) + 0.5) * D; const seen = new Set(); for (let i = 0; i < 60; i++) seen.add(g.waveDir().join(',')); w.time = t0; return [...seen].sort().join(' '); };
+      o.dirs = { spring: dirs(1), summer: dirs(8), autumn: dirs(13), winter: dirs(20) };
+      w.wx = 'rain'; w.rainUntil = w.time + 100; w.gale = { until: w.time + 100, dir: 2, day: Math.floor(w.time / D) }; o.gale = g.waveDir().join(','); w.gale = null; w.wx = ''; w.rainUntil = 0;
+      return o;
+    });
+    ok2('v0.9.91: a swell (湧) pushes a 孤帆 one tile and a great wave (濤) two; an 方舟 shrugs off a 湧 and moves one tile for a 濤', !!wv.at && wv.skiffSwell === 1 && wv.skiffBillow === 2 && wv.arkSwell === 0 && wv.arkBillow === 1 && /濤打來/.test(wv.msg), wv);
+    ok2('v0.9.91: …crests are long and curved like real waves, not a short straight line — a 湧 comes in a set of two or three crests at least twelve long, a 濤 is one long bent crest; the same seed gives the same shape (for recording)', wv.shape && wv.shape.swLen >= 12 && wv.shape.swRows >= 2 && wv.shape.swBent >= 2 && wv.shape.same && wv.shape.tLen >= 15 && wv.shape.tBent >= 2, wv.shape);
+    ok2('v0.9.91: …濤 only rises on open sea fifteen tiles from land (none while you stand on the home island), a 湧 never starts on land, and both draw on the sea without errors', wv.billowHome === 0 && wv.notOnLand && wv.drawn === 2, wv);
+    ok2('v0.9.91: …waves run downwind of the season (spring east wind → west, summer south → north, autumn west → east, winter north → south, half the time 45° off); in a gale they follow it', wv.dirs.spring === '-1,-1 -1,0 -1,1' && wv.dirs.summer === '-1,-1 0,-1 1,-1' && wv.dirs.autumn === '1,-1 1,0 1,1' && wv.dirs.winter === '-1,1 0,1 1,1' && wv.gale === '1,0', wv);
+  }
+  // v0.9.91 存檔（使用者定）：完整版換成第五版（2400 的紙）——舊版的紙存的正式存檔標「舊版」、只能匯出或刪，匯入也擋；試玩存的照搬（本島不動、只擴邊界）；試玩照舊第四版、讀到完整版的存檔標「完整版」
+  { const k2 = 'xieyi.save.v5.2', k4 = 'xieyi.save.v5.4';
+    await page.goto(base + '?demo=1&autostart=1&seed=41&slot=4', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && window.XIEYI.game.player, null, { timeout: 15000 });
+    const d = await page.evaluate(() => { const g = XIEYI.game, sp = g.spawn; g.world.set(sp.x + 2, sp.y + 2, '磚'); g.save(4); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(4))); g.save = () => true; return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, demo: sv.demo, brick: [sp.x + 2, sp.y + 2] }; });
+    ok2('v0.9.91: the demo still makes the fourth generation (1600 paper) and marks its saves as demo saves', d.gen === 4 && d.R === 800 && d.saved === 4 && d.demo === 1, d);
+    await page.evaluate(([k2]) => { const sv = JSON.parse(localStorage.getItem('xieyi.save.v5.4')); delete sv.demo; localStorage.setItem(k2, JSON.stringify(Object.assign(sv, { seed: 4242 }))); localStorage.removeItem('xieyi.live'); }, [k2]);
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150);
+    const f = await page.evaluate(() => { document.getElementById('btn-saves').click(); const c = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'); const c2 = c(2), c4 = c(4);
+      return { card: c2 ? c2.textContent : '', bad2: !!(c2 && c2.classList.contains('bad')), card4: c4 ? c4.textContent : '', bad4: !!(c4 && c4.classList.contains('bad')) }; });   // 起始頁沒有 XIEYI（開了局才掛上），只看格子
+    ok2('v0.9.91: in the full game an old-paper save (fourth generation, not from the demo) is marked 舊版 on its card (island number shown) while a demo save still reads', f.bad2 && /舊版/.test(f.card) && /島 #?4242/.test(f.card) && !f.bad4 && !/舊版/.test(f.card4), f);
+    await page.evaluate(() => { localStorage.setItem('xieyi.resume', '4'); });
+    await page.goto(base, { waitUntil: 'load' }); await started();
+    const m = await page.evaluate(([brick, k2]) => { const g = XIEYI.game, GM = XIEYI.Game; g.save(); const sv = JSON.parse(localStorage.getItem(GM.slotKey(0))), st2 = GM.slotState(2); return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, brick: g.world.get(brick[0], brick[1]), toast: document.getElementById('toasts').textContent, b2: st2 && st2.bad, imp: XIEYI.Xfer.refuse(JSON.parse(localStorage.getItem(k2)), 3) }; }, [d.brick, k2]);
+    ok2('v0.9.91: …a demo save moves onto the full game\'s 2400 paper: the home island is untouched (the brick is still there) and a toast says the paper unfolds', m.gen === 5 && m.R === 1200 && m.saved === 5 && m.brick === '磚' && /紙展開了/.test(m.toast), m);
+    ok2('v0.9.91: …the old-paper save can only be exported or deleted: its slot reads as paper, and importing one is refused', m.b2 === 'paper' && /舊版的紙/.test(m.imp || ''), { b2: m.b2, imp: m.imp });
+    await page.evaluate(() => { const g = XIEYI.game; g.save = () => true; localStorage.setItem('xieyi.save.v5.3', localStorage.getItem('xieyi.live')); localStorage.removeItem('xieyi.live'); });
+    await page.goto(base + '?demo=1', { waitUntil: 'load' }); await page.waitForTimeout(150);
+    const dm = await page.evaluate(() => { document.getElementById('btn-saves').click(); const card = document.querySelector('.save-card[data-slot="3"]'); return { bad: !!(card && card.classList.contains('bad')), card: card ? card.textContent : '' }; });
+    ok2('v0.9.91: …and the demo marks a full-game save (fifth generation) 完整版 — it cannot play it', dm.bad && /完整版/.test(dm.card), dm);
+    await page.evaluate(() => { for (const n of [2, 3, 4]) localStorage.removeItem(n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5'); localStorage.removeItem('xieyi.live'); localStorage.removeItem('xieyi.resume'); });
   }
   // v0.9.3 匯出／匯入存檔：起始頁每格「匯出」、暫停面板「匯出這一局」；「匯入存檔」讀進選著的格（有存檔要按兩次）；測試格的存檔只進測試格
   { await page.goto(base + '?autostart=1&seed=314&slot=3', { waitUntil: 'load' }); await started();
@@ -6071,7 +6118,7 @@ try {
   {
     const key = (n) => n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5';
     const seedSlots = async (list) => page.evaluate(([list, keys]) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.backup');
-      for (const [n, seed, extra] of list) localStorage.setItem(n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5', JSON.stringify(Object.assign({ v: 5, seed, diff: 'normal', savedAt: Date.now() - n * 1000, world: { time: 1000 }, player: { cour: 0 } }, extra || {}))); }, [list, [1, 2, 3, 4, 5, 6, 7, 8].map(key)]);
+      for (const [n, seed, extra] of list) localStorage.setItem(n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5', JSON.stringify(Object.assign({ v: 5, seed, diff: 'normal', savedAt: Date.now() - n * 1000, world: { time: 1000, gen: 5 }, player: { cour: 0 } }, extra || {}))); }, [list, [1, 2, 3, 4, 5, 6, 7, 8].map(key)]);
     const look = () => page.evaluate((keys) => ({ seeds: keys.map(k => { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v ? v.seed + (v.backup ? '@' + v.backup.from : '') : '-'; }).join(','), flag: localStorage.getItem('xieyi.backup'), note: document.getElementById('backup-note').classList.contains('hidden') ? '' : document.getElementById('backup-note').textContent,
       marks: [...document.querySelectorAll('.save-card .bakmark')].map(e => e.closest('.save-card').dataset.slot + ':' + e.textContent).join(',') }), [1, 2, 3, 4, 5, 6, 7, 8].map(key));
     await page.goto(base, { waitUntil: 'load' });   // 先離開正在玩的那一局（離開時會自動存檔），再擺測試的存檔
@@ -6103,7 +6150,7 @@ try {
     const key = (n) => n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5';
     await page.goto(base, { waitUntil: 'load' });
     await page.evaluate(([k3, k4, k5]) => { localStorage.removeItem('xieyi.live'); localStorage.setItem('xieyi.backup', 'v0.9.20'); localStorage.setItem(k3, '{"v":6,"seed":5,"world":{"time":1'); localStorage.setItem(k4, JSON.stringify({ v: 6, ver: 'v9.0.0', seed: 4, diff: 'normal', world: { time: 1000 }, player: {} }));
-      localStorage.setItem(k5, JSON.stringify({ v: 6, ver: 'v0.9.30', seed: 55, diff: 'constructor', world: { time: 1000 }, player: { cour: 0 }, brief: { level: '<img src=x onerror="window.__xss=1">', deaths: '<b>' } })); localStorage.setItem('xieyi.slot', '3'); }, [key(3), key(4), key(5)]);
+      localStorage.setItem(k5, JSON.stringify({ v: 6, ver: 'v0.9.30', seed: 55, diff: 'constructor', world: { time: 1000, gen: 5 }, player: { cour: 0 }, brief: { level: '<img src=x onerror="window.__xss=1">', deaths: '<b>' } })); localStorage.setItem('xieyi.slot', '3'); }, [key(3), key(4), key(5)]);
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150);
     const c = await page.evaluate(() => { const card = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'); return { c3: card(3).className + '|' + card(3).textContent, c4: card(4).textContent, c5: card(5).textContent, xss: !!window.__xss, img: !!card(5).querySelector('img'), hint: document.getElementById('new-hint').textContent }; });
     await page.keyboard.press('Enter'); await page.waitForTimeout(150);
@@ -6309,7 +6356,7 @@ try {
       const w = document.createTreeWalker(hp, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (han.test(n.nodeValue) && seen(n.parentElement)) out.push(n.nodeValue.trim().slice(0, 40));
       const toc = [...document.querySelectorAll('#help-toc .toch')].map(a => a.textContent), hits = XIEYI.Help.find('boat'); XIEYI.Help.find(''); hp.classList.add('hidden');
       return { out, toc, hits, items: XIEYI.Help.items.length, full: EN.full('不周山'), names: [tn('不周山'), tn('招搖山'), tn('丹山'), tn('青島'), tn('玄洲')] }; });
-    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 109 entries, search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 109 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
+    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 110 entries (v0.9.91 adds swells and great waves), search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 110 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
     await hud.close(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;

@@ -781,6 +781,13 @@
     }
     precip() { return this.time < this.rainUntil; }   // 雨雷雪
     // 深海（v0.9.18 使用者定）：「淼」，而且離陸地與沙洲（灘）至少 DEEP_R 格（照原本的地看，算圓）；算過的格子記著
+    openSea(x, y, r) {   // v0.9.91 濤：這一格是淼、方圓 r 格內（照底稿、算圓）沒有陸地與灘；r 照呼叫的給，各自記快取
+      const k = r + '|' + U.key(x, y), C = this.openCache || (this.openCache = new Map()); let v = C.get(k); if (v !== undefined) return v;
+      if (C.size > 40000) C.clear();
+      v = this.base(x, y) === '淼';
+      for (let dy = -r; dy <= r && v; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); for (let dx = -w; dx <= w; dx++) { const d = DB[this.base(x + dx, y + dy)]; if (!d || d.kind !== 'water') { v = false; break; } } }
+      C.set(k, v); return v;
+    }
     deepSea(x, y) {
       const k = U.key(x, y); let v = this.deepCache.get(k); if (v !== undefined) return v;
       if (this.deepCache.size > 40000) this.deepCache.clear();

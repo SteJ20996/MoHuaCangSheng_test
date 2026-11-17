@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.90';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.91';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -184,6 +184,14 @@
   // 和風（只在晴天）在三十八格以內的屋子外面每 BREEZE_GAP 息愜意 +BREEZE_SAN；狂風每息 GALE_PUSH_P 的機會把人往風向吹一格（海上 GALE_SEA 格、地界裡一樣），
   // 每 GALE_WINDOW 息最多 GALE_MAX_PUSH 回，三十八格以內的屋子裡吹不著；雷雨每 BOLT_GAP 息在你方圓 BOLT_R 格內落一道雷（先亮 BOLT_WARN 息），
   // 三乘三內：魄煙滅、人挨 BOLT_HURT（灼，衣甲不減）、獸挨 BOLT_DMG（劈死的什麼也不留；大魔王、小魔王、影子只傷不死；神獸不挨）；三十八格以內的屋子、洞窟裡打不到
+  // v0.9.91 浪（使用者定）：小浪叫湧（起得少），大浪叫濤（起得極少，只在離陸地 BILLOW_LAND 格外的深海）。浪是一排字，順著方向往前推；碰到你坐的船就把船推開：
+  //   孤帆被濤推兩格、被湧推一格，方舟只被濤推一格（WAVES[].push）。方向照季節：春東風、夏南風、秋西風、冬北風（浪往下風走），一半的機會偏四十五度；起狂風照風向。
+  //   每息在人四周 WAVE_R 格內的海上擲一次（SWELL_P、BILLOW_P）；不存檔，讀檔就散
+  const SWELL_P = 0.05, BILLOW_P = 0.005, WAVE_R = 26, BILLOW_LAND = 15;
+  //   浪頭照現實的海浪（使用者：不是一根直線、也不會這麼短）：沿一條弧線——中間領先、兩端往後彎，帶一點起伏（bow、wobble）；湧一組兩三道平行地來（rows、gap），
+  //   濤是一道長長的大浪、兩排厚；兩端收細（畫得小、淡，濤的浪身只到離端兩格）。一道浪（連同一組湧）只推船一次
+  const WAVES = { '湧': { len: [12, 20], rows: [2, 3], gap: 4, bow: [0.8, 2.2], step: 0.5, run: [12, 18], push: { '孤帆': 1, '方舟': 0 } },
+    '濤': { len: [20, 30], rows: [1, 1], gap: 0, bow: [2, 4.5], step: 0.35, run: [16, 24], push: { '孤帆': 2, '方舟': 1 } } };
   const SNOW_STILL = 20, SNOW_STILL_WARM = 2, SNOW_STILL_STA = 0.4, BREEZE_GAP = 5, BREEZE_SAN = 2, GALE_PUSH_P = 0.05, GALE_WINDOW = 10, GALE_MAX_PUSH = 2, GALE_SEA = 2;
   const BOLT_GAP = [3, 7], BOLT_R = 14, BOLT_WARN = 1, BOLT_HURT = 20, BOLT_DMG = 60, GODS4 = ['青龍', '白虎', '朱雀', '玄武'];
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
@@ -279,7 +287,7 @@
   const WAKE_FREE_DAYS = 3, WAKE_START = 3, WAKE_FIGHT = 0.4, WAKE_MAX = 5, WAKE_STA = 0.15, WAKE_SAN = 1 / 60, WAKE_DOZE = [60, 90], WAKE_DOZE_T = 1, WAKE_WARN = 2.5;
   const LAND_PACE = 0.9;   // v0.9.59 使用者定：人在陸上走路整體慢一成（船上、水裡、撐竹筏過水不算；快走的一倍半照乘在上面）
   const WALK_FAST = 1.5, WALK_SAFE_R = 4;   // v0.9.8 使用者定：方圓四格裡沒有敵對生靈、不在還沒斃的大魔王地界裡，走路快五成（石頭樹木這些慢的地上也照乘）
-  const HOLD_MAX = 3, DEEP_SAIL = 1.8, NEST_HINT_R = 160;   // v0.9.5 紙縮成 1600：遠處指路從二百五十格縮成一百六十格（照紙的比例）
+  const HOLD_MAX = 3, DEEP_SAIL = 1.8, nestHintR = () => G.GEN === 4 ? 160 : Math.round(250 * G.PAPER_NOW);   // v0.9.91：照紙的比例算（第四版照舊 160、第五版 240）   // v0.9.5 紙縮成 1600：遠處指路從二百五十格縮成一百六十格（照紙的比例）
     // DEEP_SAIL：深水上、船頭有獸首骨鎮著、不在大魔王地界裡時船快幾倍（v0.8.20）；NEST_HINT_R：離巢穴這麼遠就先說在哪個方位（至少是地界的兩倍遠）
   // v0.8.27 使用者定：荷包一律落在原點附近，重生後 PURSE_DAYS 日內（不算死的那一天）沒取就沒了；第三版的傳送點走到 GATE_LIGHT 格內點亮；
   //   v0.8.28 使用者定：荷包五日內（PURSE_MERGE）又死一回，這回的東西併進那個荷包，一個荷包最多 PURSE_KEEP 回的遺物（多了擠掉最早那回）；每點亮一處傳送點膽氣 GATE_COUR；
@@ -329,7 +337,8 @@
   const SHARD_TWO = 0.36, PEARL_SHARDS = 9, PEARL_P = 0.83, PEARL_BRINE = 3, PEARL_FRESH = 1, PEARL_STA = 6;
   // v0.8.5 白虎這一路：鑿齒在西邊的外島（島心在本島以西 TOOTH_WEST 格外）走出來；正面打在盾上只吃 TOOTH_SHIELD；
   // 鑿齒殘體九塊加鐵三、鎢鋼一，在火旺的鼎裡鑄虎符（成不成同蜃珠）；白虎沒見到虎符就嘯，震傷看難度
-  const TOOTH_WEST = 190;   // v0.9.5 紙縮成 1600：鑿齒的西邊從三百格外改成一百九十格外（使用者定）
+  const paperK = () => (G.PAPER_NOW || 0.64) / 0.64;   // v0.9.91：這張紙是第四版（1600）的幾倍（第五版 1.5）
+  const toothWest = () => G.GEN === 4 ? 190 : Math.round(300 * G.PAPER_NOW);   // v0.9.91：第五版（2400 的紙）照比例 288；第四版照使用者定的 190   // v0.9.5 紙縮成 1600：鑿齒的西邊從三百格外改成一百九十格外（使用者定）
   const TOOTH_SHIELD = 0.1, TALLY_IRON = 3, TALLY_TUNG = 1, TALLY_STA = 6, TIGER_ROAR = { easy: 4, normal: 6, hard: 8 };
   // v0.8.6 朱雀這一路：蠱雕在南邊（人在本島以南 HARPY_SOUTH 格外）的海上與外島上空；啼一聲是心（愜意掉、懼 HARPY_FEAR 息出不了手）；
   // 鑿石頭 FLINT_P 的機會出燧石；殘體九塊加料在火旺的鼎裡煉信物（TOKENS，成不成同蜃珠）
@@ -418,7 +427,7 @@
   const PILLAR_STELE = { title: '天柱下', text: '先生說：天道曰圓，地道曰方。我問：天是圓的，紙是方的，四個角不就蓋不住了？先生笑了，說從前也有人拿這話去問曾子，曾子說：「如誠天圓而地方，則是四角之不揜也。」所以方圓講的不是樣子，是道理：圓的主明，方的主幽；明的吐氣，往外照，像火，像太陽；幽的含氣，收在裡頭，像水，像銅鏡。我把紙翻過來看。正面朝著天，紙白字黑；背面背著天，紙黑字白，像先生從碑上拓下來的那一張。這裡原本有一根柱子撐著天。柱子斷了，紙裂開一道縫，往背面去。我不敢下去。',
     enTitle: 'Beneath the Pillar of Heaven', enText: 'Teacher said: the way of heaven is round, the way of earth is square. I asked: if heaven is round and the paper is square, won’t the four corners be left uncovered? Teacher laughed and said someone once put that very question to Zengzi, and Zengzi answered: 「如誠天圓而地方，則是四角之不揜也。」 — “If heaven were truly round and earth square, the four corners would go uncovered.” (Da Dai Liji, “Heaven Is Round”) So round and square are not about shapes but about principles: the round governs the bright, the square the dark; the bright breathes out and shines outward, like fire, like the sun; the dark holds its breath within, like water, like a bronze mirror. I turned the paper over to look. The front faces heaven: white paper, black characters. The back faces away from heaven: black paper, white characters, like the rubbing Teacher once took from a stele. Once a pillar stood here holding up the sky. The pillar broke, and the paper split along a seam that runs through to the back. I don’t dare go down.' };   // v0.9.87 英文
   const NTH = '一二三四', GONG_GOD_NAME = { sea: '燭龍焚溟', land: '九閽鳴雷', sky: '青冥落羽' };
-  const HARPY_SOUTH = 190;   // v0.9.5 紙縮成 1600：蠱雕的南邊從三百格外改成一百九十格外（使用者定）
+  const harpySouth = () => G.GEN === 4 ? 190 : Math.round(300 * G.PAPER_NOW);   // v0.9.91：同上   // v0.9.5 紙縮成 1600：蠱雕的南邊從三百格外改成一百九十格外（使用者定）
   const HARPY_CRY = { easy: 3, normal: 5, hard: 7 }, HARPY_FEAR = { easy: 1.5, normal: 2.5, hard: 4 }, FLINT_P = 1 / 50;   // v0.8.9 使用者定：啼 3／5／7、懼 1.5／2.5／4 息
   const TOKENS = {
     '鑿齒殘體': { out: '虎符', need: { '鐵': TALLY_IRON, '鎢鋼': TALLY_TUNG }, verb: '鑄', unit: '枚', mark: '符', god: '白虎', place: '虎嶺', learned: 'bai', look: '一隻伏著的虎。', fail: '鼎裡的鐵水翻了，符沒鑄成', lost: '鐵與鎢鋼都熔掉了', hard: '熔壞', enLook: 'A crouching tiger.', enFail: 'The molten iron in the cauldron spilled over; the tally failed', enLost: 'the iron and tungsten steel all melted away', enHard: 'melted down' },
@@ -440,10 +449,11 @@
       this.savedTo = {}; this.saveArm = 0;   // 暫停面板「存到」：這一局抄過的格與它的存檔時刻、等第二下的格
       { const k = (save && save.diff) || diff; this.diff = Object.prototype.hasOwnProperty.call(DIFF, k) ? DIFF[k] : DIFF.normal; }   // v0.9.35：難度寫成 'constructor' 之類，不從原型鏈拿東西
       DAY = this.diff.day; World.setDay(DAY);   // 一日多長看這座島的難度（v0.6.10）；舊存檔的一日長度不同，讀進來由 world.restore() 換算
-      this.moved = save ? Game.movePaper(save) : null;   // v0.9.5 使用者定：舊存檔（第一到第三版、2500 的紙）讀進來一律搬到第四版（1600 的紙）
-      G.setGen(save ? ((save.world && save.world.gen) || 1) : G.GEN_NEW);   // v0.8.26 使用者定：舊存檔（沒寫 gen）照第一版生成；新開的島（含渡海開的新紙）用第二版（外島大一些、海上有孤嶼）
+      this.moved = save ? Game.movePaper(save, Game.genHere()) : null;   // v0.9.5 使用者定：舊存檔讀進來搬到這裡的紙；v0.9.91 起正式版是第五版（2400 的紙），試玩照舊第四版——試玩存的那一局搬進正式版只擴邊界
+      G.setGen(save ? ((save.world && save.world.gen) || 1) : Game.genHere());   // v0.8.26 使用者定：舊存檔（沒寫 gen）照第一版生成；新開的島（含渡海開的新紙）用第二版（外島大一些、海上有孤嶼）
       this.world = new World(this.seed);
       this.ents = new Entities(this.world);
+      if (G.GEN >= 5) this.ents.seaP = 1.35 / 160;   // v0.9.91 第五版（2400 的紙）：第四版因為紙縮了、航程短了才多乘的 1.15 拿掉（v0.9.8 的 1.35 照舊）
       this.world.playerLit = () => this.hasLight();   // 霧障躲光：玩家手裡或帽上的光也算
       this.world.roomLimitFor = (type) => type === '魄' ? this.diff.ghostRoom : this.diff.room;   // 小屋多小才擋得住，看難度
       this.world.rainLampP = this.diff.lampP; this.world.lampSafe = !!this.diff.lampSafe; this.ents.peace = !!this.diff.beastPeace; this.ents.miniSpd = this.diff.miniSpd || 1;   // 逍遙（v0.9.71）：燈不會壞、野獸不先動手
@@ -479,7 +489,7 @@
       this.world.onKiln = (x, y, r) => { if (U.cheb(x, y, this.player.x, this.player.y) <= 20) { this.message(tr('窯裡的「' + (G.KILN[r.out].label || r.out) + '」燒好了。', 'The kiln has finished firing: ' + (r.out === '燈' ? 'clay lamps' : tn(r.out)) + '.')); this.fx.push({ type: 'float', x, y, text: tr(G.KILN[r.out].label || r.out, EN.cap(tn(r.out))), color: G.INK.red, t: 0, dur: 1.2 }); } };   // v0.9.21
       this.world.peckLive = (x, y) => !this.player.dead && U.cheb(x, y, this.player.x, this.player.y) <= PECK_NEAR;   // v0.9.21
       this.world.onBreeze = () => this.message(tr('今天有和風：在屋外（三十八格以內的屋子外面）每五息愜意 +' + BREEZE_SAN + '。', 'A breeze today: outdoors (outside houses of up to 38 tiles), ease +' + BREEZE_SAN + ' every 5 seconds.'));
-      this.galePushP = GALE_PUSH_P; this.bolts = [];
+      this.galePushP = GALE_PUSH_P; this.bolts = []; this.swellP = SWELL_P; this.billowP = BILLOW_P; this.waves = [];   // v0.9.91 浪（冒煙測試把兩個機率設 0）
       this.world.onFog = (f) => { const c = this.world.fogCenter(f), p = this.player, dx = c.x - p.x, dy = c.y - p.y; this.toast(tr('起霧了', 'Fog rising'), tr(this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步起了一片霧障（' + f.cells.size + ' 格）。走進去，命飽暖力愜意各掉一成；帶著扇子可以吹散。', 'A fog bank (' + f.cells.size + ' tiles) has formed about ' + Math.round(Math.hypot(dx, dy)) + ' steps ' + this.dirName(dx, dy) + '. Walk into it and you lose a tenth of your life, food, warmth, stamina and ease; carry a fan to blow it away.')); };
       this.world.onLampRuined = (x, y) => { this.toast(tr('雨澆壞了一盞燈', 'Rain ruined a lamp'), tr('在 (' + x + ', ' + y + ')，燈沒了。屋外的燈淋著雨，每盞每息有 1/' + Math.round(1 / this.world.rainLampP) + ' 的機會淋壞；四面有磚的屋裡不怕。', 'The lamp at (' + x + ', ' + y + ') is gone. Each lamp left out in the rain has a 1/' + Math.round(1 / this.world.rainLampP) + ' chance per second of being ruined; indoors, behind brick walls, they’re safe.')); SFX.fail(); };
       this.renderer = new Renderer($('world'), $('minimap'));
@@ -707,6 +717,7 @@
           if (n) { this.galeShoves.push(w.time); this.fx.push({ type: 'write', x: p.x, y: p.y, ch: '風', color: '#5b6b7a', t: 0, dur: 0.7 }); this.message(tr('一陣' + w.galeName() + '，把你往' + d[2] + '吹了 ' + n + ' 格。', 'A gust of ' + w.galeName() + ' pushed you ' + EN.pl(n, 'tile') + ' ' + this.dirName(d[0], d[1]) + '.')); }
         }
       } else { this.galeAcc = 0; this.galeShoves = []; }
+      this.waveTick(dt);   // v0.9.91 浪
       if (this.hailing() && !house && !w.eaveNear(p.x, p.y)) {   // 站在瓦簷下也砸不著（v0.9.21）   // 冰雹（v0.9.19）：屋外每兩息挨一下（力，衣甲減得了）；三十八格以內的屋子、洞窟裡砸不到
         this.hailAcc = (this.hailAcc || 0) + dt;
         while (this.hailAcc >= HAIL_GAP) { this.hailAcc -= HAIL_GAP; this.hurt(HAIL_HURT, '力', { name: '冰雹' }); p.hurtT = Math.max(p.hurtT || 0, 1); this.fx.push({ type: 'float', x: p.x, y: p.y, text: '雹', color: '#5b6b7a', t: 0, dur: 0.7 }); }
@@ -753,8 +764,8 @@
       if (pt >= 0 && !w.smallHouse(p.x, p.y)) { this.hurt(BOLT_HURT * BOLT_TIER[pt], '灼', { name: '雷' }); if (p.hp > 0) this.ach('BOLT'); p.hurtT = Math.max(p.hurtT || 0, 2); this.renderer.shake = Math.max(this.renderer.shake || 0, pt ? 0.45 : 0.7); this.message(tr(pt ? '雷劈在身邊（' + BOLT_TIER_NAME[pt] + '）！' : '雷正劈在你頭上！', pt ? 'Lightning struck ' + ['', 'right beside you', 'diagonally beside you'][pt] + '!' : 'Lightning struck right on top of you!')); }   // v0.9.73：雷擊不死照命看（p.dead 這一幀還沒設）
       else if (ghosts) this.message(tr('雷落下來，煙滅了 ' + ghosts + ' 隻魄。', 'Lightning fell and burned away ' + EN.pl(ghosts, 'wraith') + '.'));
     }
-    galeShove(dx, dy) {   // 狂風把人往風向吹：陸上一格、海上（船上或水裡）兩格；碰到擋路的就停在前一格
-      const p = this.player, w = this.world, sea = p.sailing || p.swimming, n = sea ? GALE_SEA : 1; let moved = 0;
+    galeShove(dx, dy, nn) {   // 狂風把人往風向吹：陸上一格、海上（船上或水裡）兩格；碰到擋路的就停在前一格。v0.9.91 浪推船也走這裡（nn 給格數）
+      const p = this.player, w = this.world, sea = p.sailing || p.swimming, n = nn || (sea ? GALE_SEA : 1); let moved = 0;
       for (let k = 0; k < n; k++) {
         const x = p.x + dx, y = p.y + dy;
         if (p.sailing) {   // 連船一起吹（修蛇纏著時吹不動；前面是岸、別的船、獸就停）
@@ -766,6 +777,71 @@
         p.x = p.rx = x; p.y = p.ry = y; moved++;
       }
       if (moved) { this.stopWalk(); p.fromX = p.x; p.fromY = p.y; p.shipMove = false; this.ents.px = p.x; this.ents.py = p.y; p.moveT = 0; }
+      return moved;
+    }
+    seaWater(x, y) { const d = DB[this.world.get(x, y)]; return !!d && d.kind === 'water' && !d.fresh; }   // v0.9.91 浪走得過的：海水（淺水、淼），湖川池湯不算
+    waveDir() {   // v0.9.91 浪往哪走：起狂風照風向；不然照季節的風，一半的機會偏四十五度。回 [dx, dy]
+      const w = this.world; if (w.galeOn()) { const d = w.galeDir(); return [d[0], d[1]]; }
+      const k = CAL.term(this.day() - 1).k, main = k < 6 ? 6 : k < 12 ? 0 : k < 18 ? 2 : 4;   // DIR8：0 北 2 東 4 南 6 西——春東風浪往西、夏南風浪往北、秋西風浪往東、冬北風浪往南
+      const r = Math.random(), i = (main + (r < 0.25 ? 7 : r < 0.5 ? 1 : 0)) % 8, D = World.DIR8[i]; return [D[0], D[1]];
+    }
+    waveSpot(kind) {   // 在人四周的海上找一處起浪的地方（濤要在離陸地十五格外的深海）；找不到回 null
+      const p = this.player, w = this.world;
+      for (let t = 0; t < 6; t++) {
+        const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * (WAVE_R - 6), x = Math.round(p.x + Math.cos(a) * d), y = Math.round(p.y + Math.sin(a) * d);
+        if (!this.seaWater(x, y)) continue;
+        if (kind === '濤' && !w.openSea(x, y, BILLOW_LAND)) continue;
+        return [x, y];
+      }
+      return null;
+    }
+    waveAlive(kind, x, y) { return kind === '濤' ? this.world.openSea(x, y, BILLOW_LAND) : this.seaWater(x, y); }   // 濤出了深海就散，湧上了岸就散
+    addWave(kind, x, y, dir, opt) {   // 起一道浪，浪頭正中在 (x, y)、要在海上（濤要在深海）；opt 可定 len、rows、run、seed（給了 seed 形狀就照它，錄影用）
+      if (!this.waveAlive(kind, x, y)) return null;
+      const K = WAVES[kind], [dx, dy] = dir || this.waveDir(), o = opt || {}, rnd = o.seed != null ? U.mulberry32(o.seed) : Math.random, pick = (a) => a[0] + Math.floor(rnd() * (a[1] - a[0] + 1));
+      const len = o.len || pick(K.len), h = len >> 1, px = -dy, py = dx, rows = o.rows || pick(K.rows);
+      const bow = (K.bow[0] + rnd() * (K.bow[1] - K.bow[0])) * (rnd() < 0.8 ? 1 : -0.5), ph = rnd() * 6.28, fr = 0.3 + rnd() * 0.3, amp = 0.4 + rnd() * 0.6;
+      const back = (i) => Math.round(bow * (i / h) * (i / h) + amp * (Math.sin(ph + i * fr) - Math.sin(ph)));   // 浪頭上第 i 格比正中往後退幾格
+      const cells = [];
+      for (let r = 0; r < rows; r++) {   // 一組湧：後面幾道照同一個彎，短一點
+        const lr = r ? Math.max(4, len - 2 * r - 2 * Math.floor(rnd() * 2)) : len, hr = lr >> 1, sh = r ? Math.floor(rnd() * 3) - 1 : 0;
+        const i1 = lr - 1 - hr + sh, diag = dx && dy;
+        for (let i = -hr + sh; i <= i1; i++) {
+          const bk = back(i) + r * K.gap, cx = x + px * i - dx * bk, cy = y + py * i - dy * bk; if (this.waveAlive(kind, cx, cy)) cells.push([cx, cy, i, r]);
+          if (diag && i < i1) { const bk2 = back(i + 1) + r * K.gap, nx = x + px * (i + 1) - dx * bk2; if (this.waveAlive(kind, nx, cy)) cells.push([nx, cy, i + 0.5, r]); }   // 斜著走的浪頭補成連著的階梯，不然一格一格隔著角排，看起來像虛線
+        }
+      }
+      if (!cells.length) return null;
+      const wv = { kind, dx, dy, cells, h, t: K.step, left: o.run || pick(K.run), hit: false, age: 0 };
+      (this.waves || (this.waves = [])).push(wv); return wv;
+    }
+    waveTick(dt) {   // 起浪、推浪、撞船
+      const p = this.player; if (!this.waves) this.waves = [];
+      this.waveAcc = (this.waveAcc || 0) + dt;
+      while (this.waveAcc >= 1) {
+        this.waveAcc -= 1; if (this.waves.length >= 12) continue;
+        for (const [kind, pr] of [['湧', this.swellP], ['濤', this.billowP]]) if (Math.random() < pr) { const at = this.waveSpot(kind); if (at) this.addWave(kind, at[0], at[1]); }
+      }
+      for (const wv of this.waves) {
+        wv.age += dt; wv.t -= dt;
+        while (wv.t <= 0 && wv.left > 0 && wv.cells.length) {
+          wv.t += WAVES[wv.kind].step; wv.left--;
+          wv.cells = wv.cells.map(([x, y, i, r]) => [x + wv.dx, y + wv.dy, i, r]).filter(([x, y]) => this.waveAlive(wv.kind, x, y) && Math.hypot(x - p.x, y - p.y) < WAVE_R + 14);
+          if (!wv.hit && p.sailing && p.ship) this.waveHit(wv);
+        }
+      }
+      this.waves = this.waves.filter(wv => wv.left > 0 && wv.cells.length);
+    }
+    waveBody(wv) { return wv.kind === '濤' ? wv.cells.filter(c => Math.abs(c[2]) <= wv.h - 2).map(([x, y, i, r]) => [x - wv.dx, y - wv.dy, i, r]).filter(([x, y]) => this.seaWater(x, y)) : []; }   // 濤有兩排厚：浪頭後面跟著一排浪身（兩端收成一排；湧只有一排）
+    waveTaper(wv, i) { return U.clamp((wv.h + 1 - Math.abs(i)) / 4, 0.3, 1); }   // 浪頭兩端收細：離端四格內越來越小、越淡
+    waveCells(wv) { return wv.cells.concat(this.waveBody(wv)); }
+    waveHit(wv) {   // 浪打到你坐的船：照船的種類推開幾格（方舟只怕濤）；一道浪只推一次
+      const p = this.player, s = this.shipNow(); if (!s) return false;
+      const on = new Set(this.world.shipFootprint(s.kind, s.x0, s.y0, s.dir || 'v').map(([x, y]) => U.key(x, y)));
+      if (!this.waveCells(wv).some(([x, y]) => on.has(U.key(x, y)))) return false;
+      wv.hit = true; const n = (WAVES[wv.kind].push[s.kind] | 0); if (!n) return false;
+      const moved = this.galeShove(wv.dx, wv.dy, n);
+      if (moved) { this.fx.push({ type: 'write', x: p.x, y: p.y, ch: wv.kind, color: G.INK.water, t: 0, dur: 0.7 }); this.message(tr('一道' + wv.kind + '打來，' + tn(s.kind) + '被推開了 ' + moved + ' 格。', (wv.kind === '濤' ? 'A great wave (濤)' : 'A swell (湧)') + ' rolls in and pushes your ' + tn(s.kind) + ' ' + EN.pl(moved, 'tile') + '.')); if (window.SFX && SFX.ram) SFX.ram(); this.renderer.shake = Math.max(this.renderer.shake || 0, wv.kind === '濤' ? 0.35 : 0.15); }
       return moved;
     }
     indoors() {          // 屋裡：地標屋舍，或磚圍得住（跟雨淋不淋燈同一個判定）；v0.8.8：站在水上不算，四周得有人造的磚門窗墟（先前海上四面深水也算圍住了）
@@ -1651,7 +1727,7 @@
       if (cap && !this.takeOk) { this.askTake(t, '舟', () => this.confirmed(() => this.launchShip(st)), cap + tr('<br>還要放嗎？', '<br>Launch it anyway?'), [tr('再放一艘？', 'Launch another?'), tr('放下水', 'Launch'), tr('先不', 'Not now')]); return; }   // v0.8.21 使用者定：再放一艘會讓最早下水的那艘消失，先說一聲
       this.shipCap(r.x0, r.y0);
       const nr = Object.assign(this.newShipFrom(st, kind), { dir: r.dir, t: U.r4(w.time) }); w.addShip(r.x0, r.y0, nr); this.takeStack(st); p.holdSel = -1;
-      this.toast(tr(kind + '下水了', EN.cap(tn(kind)) + ' launched'), tr('船身' + this.shipSize(kind, r.dir) + '，命 ' + Math.round(nr.hp) + '/' + k.hp + '。從船邊正面走上去或面向它按 E 上船；面向它再按 F 收回船艙（船身要有一邊靠著岸才收得回）。在船上 WASD 走動，1 左、2 上、3 下、4 右開船（往東西開就東西長、往南北開就南北長），靠了岸按 F 連人帶船收回；C 開船的介面（修船、放取首骨）。船頭放得下 ' + k.slots + ' 個首骨。深水亦可渡；海上散著' + (G.GEN >= 3 ? '大陸、島與孤嶼' : '七十來座外島' + (G.GEN >= 2 ? '與千來座孤嶼' : '')) + '，開出這張紙的邊（1600 格見方）便渡海而去。', 'Size: ' + this.shipSize(kind, r.dir) + '; hull ' + Math.round(nr.hp) + '/' + k.hp + '. Walk onto it head-on from the side, or face it and press E, to board; face it and press F again to stow it in the hold (one side of the hull must touch the shore). On board, WASD walks; 1 left, 2 up, 3 down, 4 right to sail (sailing east–west it lies east–west, north–south it lies north–south). At the shore, press F to stow it with you aboard; C opens the boat panel (repairs, mounting and removing skulls). The prow holds ' + EN.pl(k.slots, 'skull') + '. It crosses deep water too; the sea is strewn with ' + (G.GEN >= 3 ? 'continents, islands and islets' : 'some seventy outer islands' + (G.GEN >= 2 ? ' and a thousand-odd islets' : '')) + '. Sail past the edge of this sheet (1600 tiles square) and you cross the sea.'), 9000); SFX.write();
+      this.toast(tr(kind + '下水了', EN.cap(tn(kind)) + ' launched'), tr('船身' + this.shipSize(kind, r.dir) + '，命 ' + Math.round(nr.hp) + '/' + k.hp + '。從船邊正面走上去或面向它按 E 上船；面向它再按 F 收回船艙（船身要有一邊靠著岸才收得回）。在船上 WASD 走動，1 左、2 上、3 下、4 右開船（往東西開就東西長、往南北開就南北長），靠了岸按 F 連人帶船收回；C 開船的介面（修船、放取首骨）。船頭放得下 ' + k.slots + ' 個首骨。深水亦可渡；海上散著' + (G.GEN >= 3 ? '大陸、島與孤嶼' : '七十來座外島' + (G.GEN >= 2 ? '與千來座孤嶼' : '')) + '，開出這張紙的邊（' + G.WORLD_R * 2 + ' 格見方）便渡海而去。', 'Size: ' + this.shipSize(kind, r.dir) + '; hull ' + Math.round(nr.hp) + '/' + k.hp + '. Walk onto it head-on from the side, or face it and press E, to board; face it and press F again to stow it in the hold (one side of the hull must touch the shore). On board, WASD walks; 1 left, 2 up, 3 down, 4 right to sail (sailing east–west it lies east–west, north–south it lies north–south). At the shore, press F to stow it with you aboard; C opens the boat panel (repairs, mounting and removing skulls). The prow holds ' + EN.pl(k.slots, 'skull') + '. It crosses deep water too; the sea is strewn with ' + (G.GEN >= 3 ? 'continents, islands and islets' : 'some seventy outer islands' + (G.GEN >= 2 ? ' and a thousand-odd islets' : '')) + '. Sail past the edge of this sheet (' + G.WORLD_R * 2 + ' tiles square) and you cross the sea.'), 9000); SFX.write();
       const c = w.shipCenter(w.ships.get(U.key(r.x0, r.y0)));
       this.fx.push({ type: 'write', x: c.x - 0.5, y: c.y - 0.5, ch: '舟', color: DB['舟'].ink, t: 0, dur: 0.35 }); this.holdSig = '';
     }
@@ -2616,12 +2692,12 @@
     }
     toothLand() {        // 人在不在西邊的外島上（v0.8.5）：鑿齒只在這裡走出來；四方地界與本島不算
       const p = this.player, w = this.world; if (p.sailing || p.swimming || DB[w.get(p.x, p.y)].kind === 'water' || G.zoneAt(p.x, p.y, this.seed)) return false;
-      const isl = G.isleOf(p.x, p.y, this.seed); return !!isl && isl.cx < -TOOTH_WEST;
+      const isl = G.isleOf(p.x, p.y, this.seed); return !!isl && isl.cx < -toothWest();
     }
     phoenixCalm() { const p = this.player; return !!p.zhu || this.has('朱羽'); }   // 朱雀肯不肯讓人近（v0.8.6）
     phoenixShy(e) { const now = this.world.time; if (now - (e.shyAt || -99) < 12) return; e.shyAt = now; this.message(tr('朱雀撲著翅膀飛開了——沒帶朱羽，牠不讓人近。', 'The Vermilion Bird flaps away: without ' + EN.a(tn('朱羽')) + ' it won’t let you near.')); }
     harpySky() {         // 人在不在南邊（v0.8.6）：本島以南 HARPY_SOUTH 格外（v0.9.5 前三百、後一百九十），海上或外島上；四方地界裡不算
-      const p = this.player; return p.y > HARPY_SOUTH && !G.zoneAt(p.x, p.y, this.seed);
+      const p = this.player; return p.y > harpySouth() && !G.zoneAt(p.x, p.y, this.seed);
     }
     harpyRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast(tr('蠱雕！', 'Gudiao!'), tr(this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，天上有嬰兒在哭——是蠱雕。牠在高處盤旋時只有彈弓與青冥落羽打得到；等牠撲下來貼著你，再出手。', 'About ' + Math.round(Math.hypot(dx, dy)) + ' steps to the ' + this.dirName(dx, dy) + ', a baby is crying in the sky: it’s a Gudiao. While it circles high, only the slingshot and Feather of the Azure Void can reach it; wait until it swoops down onto you, then strike.')); SFX.beast('雕'); }
     harpyCry(e) {        // 蠱雕的啼（v0.8.6）：心——愜意掉（朱雀的氣順少四分之一），懼一息多出不了手
@@ -3056,13 +3132,14 @@
       if (kind) {
         const fitBy = (ok) => (x, y) => zoned(x, y) ? null : ['h', 'v'].find(d => w.shipFits(kind, x, y, ok, d));
         const sea = fitBy((a, b) => w.get(a, b) === '淼'), any = fitBy((a, b) => this.shipWater(a, b));   // v0.9.34 自查：先找海上的淼；找不到才退到湖川池（原本落進內陸的湖、開不出去）
-        let fit = sea, at = this.nearestTile(tx, ty, (x, y) => !!sea(x, y), PENG_SEEK);
-        if (!at) { fit = any; at = this.nearestTile(tx, ty, (x, y) => !!any(x, y), PENG_SEEK); }
+        const seek = Math.round(PENG_SEEK * paperK());   // v0.9.91：紙大了、陸塊也大了，找海的範圍跟著紙放大
+        let fit = sea, at = this.nearestTile(tx, ty, (x, y) => !!sea(x, y), seek);
+        if (!at) { fit = any; at = this.nearestTile(tx, ty, (x, y) => !!any(x, y), seek); }
         if (!at) return null;
         return { x: at[0], y: at[1], ship: deck ? 'deck' : 'hold', st, kind, r: { dir: fit(at[0], at[1]), x0: at[0], y0: at[1] } };
       }
       const free = (x, y) => { const d = w.info(x, y); return d.walk > 0 && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place' && !d.bog && !zoned(x, y) && !this.ents.at(x, y); };
-      const at = this.nearestTile(tx, ty, free, PENG_SEEK_LAND); return at ? { x: at[0], y: at[1], ship: null } : null;
+      const at = this.nearestTile(tx, ty, free, Math.round(PENG_SEEK_LAND * paperK())); return at ? { x: at[0], y: at[1], ship: null } : null;
     }
     pengFly(dest) {
       const p = this.player; if (!dest || this.rideWhy()) return;
@@ -5528,7 +5605,7 @@
       const p = this.player; p.nestHints = p.nestHints || {};
       for (const z of G.zones(this.seed)) {
         if (p.nestHints[z.id] || (p.zones || {})[z.id]) continue;
-        const ground = BOSSES[z.id] ? BOSSES[z.id].r : (z.ext || z.r), r = Math.max(NEST_HINT_R, 2 * ground), d = Math.hypot(p.x - z.x, p.y - z.y);
+        const ground = BOSSES[z.id] ? BOSSES[z.id].r : (z.ext || z.r), r = Math.max(nestHintR(), 2 * ground), d = Math.hypot(p.x - z.x, p.y - z.y);
         if (d > r) continue;
         p.nestHints[z.id] = 1; const dir = this.dirName(z.x - p.x, z.y - p.y);
         this.toast(tr(z.name + '在' + dir, EN.cap(tn(z.name)) + ' lies to the ' + dir), tr('往' + dir + '約 ' + Math.max(10, Math.round(d / 10) * 10) + ' 格，是' + z.id + '的巢穴（' + z.name + '）。大地圖上畫了一圈。', 'About ' + Math.max(10, Math.round(d / 10) * 10) + ' tiles to the ' + dir + ' lies the lair of ' + tn(z.id) + ' (' + tn(z.name) + '). It’s circled on the big map.'), 9000); SFX.learn();
@@ -6698,7 +6775,7 @@
     saveObj(slot) {   // 存檔的內容（v0.9.62 從 save() 拆出來：分頁被別的接手時，「匯出這一局」照記憶體裡的這一局組檔案）
       const p = this.player;
       if (p.fight) { const e = this.bossEnt(); if (e) Object.assign(p.fight, { hp: Math.max(0.0001, U.r4(e.hp)), x: e.x, y: e.y }, e.type === '共工' ? { mode: e.shiftT > 0 ? e.next : e.mode, modeT: e.shiftT > 0 ? undefined : U.r4(e.modeT || 0) } : {}); p.fight.lockT = U.r4(p.lockT || 0); p.fight.guardT = U.r4(p.guardT || 0); }   // 戰況存進檔，讀進來接著打（v0.8.7）
-      return { v: SAVE_V, ver: GAME_VER, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(), chase: this.demoDone ? undefined : this.pursuit(),
+      return { v: SAVE_V, ver: GAME_VER, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, demo: this.demo() ? 1 : undefined, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(), chase: this.demoDone ? undefined : this.pursuit(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
             places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
     }
@@ -6716,11 +6793,12 @@
     //   外面的地重新長過：在外面蓋的人造物（照拆下來會得到的）、櫃與柴架裡的、地上的小囊與荷包、下在水上的網，收成一包，讀進來以後擱在床邊或出生點附近（afterMove）；
     //   停在外面的船收進船艙（滿了就一起包進那一包）；點亮過的傳送點清掉，重點那幾處不再給膽氣（gateCredit）；陸塊的名字清掉；走過的地圖只留本島；
     //   人在外面就回出生點（離島心二百三十八格內的海上照舊在船上），跟魔王的戰事作罷、不算輸；床、所有地界外最後那一格在外面的就清掉。回傳搬了什麼
-    static movePaper(s) {
-      const w = s && s.world; if (!w || (w.gen || 1) >= 4) return null;
+    static genHere() { return SERVER.demo ? G.GEN_DEMO : G.GEN_NEW; }   // v0.9.91：這一份新開的島用第幾版生成（正式版第五版、試玩第四版）
+    static movePaper(s, to) {
+      to = to || Game.genHere(); const w = s && s.world; if (!w || (w.gen || 1) >= to) return null;
       World.loosen(w);   // v0.9.21 的寫法換回來（照理第四版不會走到這裡）
       const B = G.HOME_BOX, home = (x, y) => Math.abs(x) <= B && Math.abs(y) <= B, xy = (k) => { const i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; }, inK = (k) => home(...xy(k));
-      const r = { gen0: w.gen || 1, sack: [], built: 0, boxes: 0, ships: 0, gates: 0, credit: 0, fight: null, toSpawn: false }, put = (n, c, extra) => { n = RENAMED[n] || n; if (G.item(n) && c > 0) r.sack.push(Object.assign({ n, c }, extra || {})); };
+      const r = { gen0: w.gen || 1, gen: to, sack: [], built: 0, boxes: 0, ships: 0, gates: 0, credit: 0, fight: null, toSpawn: false }, put = (n, c, extra) => { n = RENAMED[n] || n; if (G.item(n) && c > 0) r.sack.push(Object.assign({ n, c }, extra || {})); };
       const keep = (m) => { const o = {}; for (const k in m || {}) if (inK(k)) o[k] = m[k]; return o; };
       const p = s.player || (s.player = {}), hold = p.hold || (p.hold = []), stow = (kind, d) => { const st = { n: kind, c: 1, ship: { hp: d.hp, skulls: d.skulls || [], repairs: d.repairs || 0 } }; if (hold.length < HOLD_MAX) hold.push(st); else r.sack.push(st); r.ships++; };
       const racked = new Set(), diff = {}; for (const k in w.diff || {}) {
@@ -6736,7 +6814,7 @@
         const v = w.nets[k], rec = { size: v[0], fish: v[3] || 0, t: v[4] || 0, dur: v[6] === undefined ? World.prototype.netDur(v[0]) : v[6], rf: v[7] || 0, tidal: String(v[5] || '').indexOf('灘') >= 0 }, fish = World.prototype.netFish.call(World.prototype, rec, w.time || 0);
         put(v[0] === 1 ? '漁網' : v[0] === 2 ? '中漁網' : '大漁網', 1, rec.dur < World.prototype.netDur(v[0]) || rec.rf ? { dur: rec.dur, rf: rec.rf } : {}); put('魚', fish);
       }
-      Object.assign(w, { gen: 4, diff, ships, wallHp: keep(w.wallHp), burn: keep(w.burn), timers: keep(w.timers), stoves: keep(w.stoves), shelves: keep(w.shelves), bags: keep(w.bags), purses: keep(w.purses), weirs: keep(w.weirs), scarecrows: keep(w.scarecrows), ores: keep(w.ores), chests: keep(w.chests), nets: keep(w.nets) });
+      Object.assign(w, { gen: to, diff, ships, wallHp: keep(w.wallHp), burn: keep(w.burn), timers: keep(w.timers), stoves: keep(w.stoves), shelves: keep(w.shelves), bags: keep(w.bags), purses: keep(w.purses), weirs: keep(w.weirs), scarecrows: keep(w.scarecrows), ores: keep(w.ores), chests: keep(w.chests), nets: keep(w.nets) });
       w.fogs = (w.fogs || []).filter(f => f && f[4] && home(f[4][0], f[4][1]));
       const cell = (k) => { const [cx, cy] = xy(k); return cx * 16 + 15 >= -B && cx * 16 <= B && cy * 16 + 15 >= -B && cy * 16 <= B; };   // 走過的地圖：碰得到本島方框的那幾塊
       if (typeof w.ex === 'string') { const m = World.prototype.unpackExplored.call(null, w.ex); for (const k of [...m.keys()]) if (!cell(k)) m.delete(k); w.ex = World.prototype.packExplored.call({ explored: m }); }
@@ -6769,11 +6847,18 @@
       if (this.hatOld) this.hatUp(r.sack);   // v0.9.62：搬家那一包裡的燈帽也照 v0.9.61 換
       const at = r.sack.length ? this.dropSack(r.sack, false, this.spawn) : null;   // 床邊，沒床就出生點附近（不擱在海上的孤嶼）
       this.buildBag();
-      this.toast(tr('紙縮小了', 'The paper shrank'), tr('整張紙從 2500×2500 縮成 1600×1600，四方的地界照比例挪近了；本島一格沒動，本島以外的地重新長過。'
+      if (r.gen0 === 4 && r.gen >= 5) {   // v0.9.91：試玩存的那一局搬進完整版——試玩出不了本島，照理外面沒有東西；萬一有，照樣收成一包
+        this.toast(tr('紙展開了', 'The paper unfolds'), tr('試玩的這一局搬進完整版：本島一格沒動，紙從 1600×1600 擴到 2400×2400，本島以外是完整版的天地。'
+          + (at ? '在外面的東西收成一包，擱在' + at.where + '（' + at.x + ', ' + at.y + '）。' : ''), 'This demo game moves into the full game: the home island hasn’t changed by a single tile; the paper grows from 1600×1600 to 2400×2400, and beyond the home island lies the full game’s world.'
+          + (at ? ' Anything that was out there has been packed into one bundle and left ' + at.where + ' (' + at.x + ', ' + at.y + ').' : '')), 14000);
+        return;
+      }
+      const sz0 = Math.round(1250 * ({ 4: 0.64, 5: 0.96 }[r.gen0] || 1)) * 2, sz1 = G.WORLD_R * 2, shrink = sz1 < sz0, SZ = (v) => v + '×' + v;   // v0.9.91：照兩邊的紙寫縮成還是擴到
+      this.toast(shrink ? tr('紙縮小了', 'The paper shrank') : tr('紙展開了', 'The paper unfolds'), tr('整張紙從 ' + SZ(sz0) + (shrink ? ' 縮成 ' : ' 擴到 ') + SZ(sz1) + '，四方的地界照比例挪' + (shrink ? '近' : '遠') + '了；本島一格沒動，本島以外的地重新長過。'
         + (at ? '你在外面蓋的東西、櫃裡與地上的囊收成一包，擱在' + at.where + '（' + at.x + ', ' + at.y + '）。' : '')
         + (r.ships ? r.ships + ' 艘停在外面的船收進了船艙' + (p.hold.length >= HOLD_MAX ? '（放不下的也在那一包裡）' : '') + '。' : '')
         + (r.gates ? '點亮過的 ' + r.gates + ' 處傳送點要重新走過去點亮' + (r.credit ? '，其中給過膽氣的 ' + r.credit + ' 處，往後先點亮的 ' + r.credit + ' 處不再給。' : '。') : '')
-        + (r.fight ? '跟' + r.fight + '的戰事作罷，不算輸。' : '') + (r.toSpawn ? '你回到了出生的地方。' : '') + '走過的地圖只留本島。', 'The whole paper shrank from 2500×2500 to 1600×1600, and the territories at the four quarters moved closer in proportion. The home island didn’t change by a single tile; the land beyond it grew anew. '
+        + (r.fight ? '跟' + r.fight + '的戰事作罷，不算輸。' : '') + (r.toSpawn ? '你回到了出生的地方。' : '') + '走過的地圖只留本島。', 'The whole paper ' + (shrink ? 'shrank' : 'grew') + ' from ' + SZ(sz0) + ' to ' + SZ(sz1) + ', and the territories at the four quarters moved ' + (shrink ? 'closer' : 'farther out') + ' in proportion. The home island didn’t change by a single tile; the land beyond it grew anew. '
         + (at ? 'What you built out there, and what was in your chests and the small bags on the ground, has been packed into one bundle and left ' + at.where + ' (' + at.x + ', ' + at.y + '). ' : '')
         + (r.ships ? EN.pl(r.ships, 'boat') + ' moored out there went into your hold' + (p.hold.length >= HOLD_MAX ? ' (any that didn’t fit are in that bundle)' : '') + '. ' : '')
         + (r.gates ? 'The ' + EN.pl(r.gates, 'waypoint') + ' you had lit must be walked to and lit again' + (r.credit ? '; ' + r.credit + ' of them had given courage, so the first ' + r.credit + ' you light again won’t give any. ' : '. ') : '')
@@ -6922,14 +7007,20 @@
       if ((typeof s.v === 'number' && s.v > SAVE_V) || verNewer(s.ver)) return { bad: 'newer', raw, ver: verNo(s.ver) ? s.ver : '' };
       if (!saveV(s)) return { bad: typeof s.v === 'number' && s.v < 5 ? 'old' : 'broken', raw };
       if (!Game.saveShape(s)) return { bad: 'broken', raw };
+      { const pb = Game.paperBad(s); if (pb) return { bad: pb, raw, keep: s }; }   // 讀出來的放在 keep、不放 s：s 是「讀得進、能接著玩」，起始頁看到 s 就當能玩的格   // v0.9.91：舊版的紙、試玩讀到完整版的存檔
       return { s };
     }
     static tame(s) {   // 把存檔裡人身上、摘要、匾額的字串去掉 < >（deadText 在 showDead 跳脫、保留 <br>）；用堆疊走，不怕櫃中櫃巢得很深
       const st = [s.player, s.brief]; if (s.world && Array.isArray(s.world.plq)) st.push(s.world.plq);
       while (st.length) { const o = st.pop(); if (!o || typeof o !== 'object') continue; for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'string') { if (k !== 'deadText' && /[<>]/.test(v)) o[k] = v.replace(/[<>]/g, ''); } else if (v && typeof v === 'object') st.push(v); } }
     }
+    // v0.9.91 使用者定：正式版換成第五版（2400×2400 的紙），舊存檔一律不能接著玩（標舊版，只能匯出或刪）；試玩存的（帶 demo）讀進來照 movePaper 只擴邊界。
+    //   試玩照舊第四版：讀到完整版的存檔（第五版）就不能玩。回 ''、'paper'（舊版的紙）、'full'（試玩讀到完整版的）
+    static paperBad(s) { const g = (s && s.world && s.world.gen) || 1; if (SERVER.demo) return g > G.GEN_DEMO ? 'full' : ''; return g < G.GEN_NEW && !s.demo ? 'paper' : ''; }
     static saveShape(s) { return typeof s.seed === 'number' && isFinite(s.seed) && plainObj(s.world) && plainObj(s.player) && (s.brief === undefined || s.brief === null || plainObj(s.brief)); }
-    static badText(st) { return st.bad === 'newer' ? tr('比這裡新的版本存的' + (st.ver ? '（' + st.ver + '）' : '') + '，這裡讀不了；重新整理頁面換上新版再讀', 'Saved by a newer version' + (st.ver ? ' (' + st.ver + ')' : '') + ', so it can’t be read here; reload the page to get the new version, then load it') : st.bad === 'old' ? tr('太舊的存檔格式，這一版讀不了', 'A save format too old for this version') : tr('存檔壞了，讀不出來', 'The save is broken and can’t be read'); }
+    static badLabel(b) { return b === 'paper' ? tr('舊版', 'old') : b === 'full' ? tr('完整版', 'full game') : tr('讀不出來', 'unreadable'); }   // v0.9.91 格子上的小標
+    static badBrief(s) { const m = Game.summary(s); return esc(tr('島 ' + m.seed + ' · ' + m.diff + ' · ', 'Island ' + m.seed + ' · ' + m.diff + ' · ') + m.dayText); }   // 讀得出來、只是不能玩的（舊版的紙）照樣寫是哪一局
+    static badText(st) { return st.bad === 'newer' ? tr('比這裡新的版本存的' + (st.ver ? '（' + st.ver + '）' : '') + '，這裡讀不了；重新整理頁面換上新版再讀', 'Saved by a newer version' + (st.ver ? ' (' + st.ver + ')' : '') + ', so it can’t be read here; reload the page to get the new version, then load it') : st.bad === 'old' ? tr('太舊的存檔格式，這一版讀不了', 'A save format too old for this version') : st.bad === 'paper' ? tr('舊版的紙存的：v0.9.91 起完整版換成 2400×2400 的紙，這一局不能接著玩，可以匯出留念或刪掉', 'Saved on the old paper: from v0.9.91 the full game uses a 2400×2400 paper, so this game can’t be carried on; you can export it as a keepsake or delete it') : st.bad === 'full' ? tr('完整版的存檔（2400×2400 的紙），試玩讀不了；完整版裡照常玩', 'A full-game save (2400×2400 paper); the demo can’t read it, but the full game plays it as usual') : tr('存檔壞了，讀不出來', 'The save is broken and can’t be read'); }
     static clearSave(n) { try { localStorage.removeItem(Game.slotKey(n === 0 ? 0 : (n || 1))); } catch (e) { /* ignore */ } }
     static levelOf(cour) { let l = 0; while (l + 1 < CUM.length && cour >= CUM[l + 1]) l++; return l; }
     // 一格存檔的摘要：島號、難度、第幾日（v0.6.10 起卡片不寫第幾夜；night 仍算著）、膽氣第幾重、死過幾次、存檔時刻（v0.4.13 起卡片不再寫睡過幾夜；nights 仍算著給見聞錄）。舊存檔沒有 brief，就從世界時間與膽氣算
@@ -7106,6 +7197,7 @@
       return { save: s };
     },
     refuse(s, n) {   // 讀不讀得進第 n 格；讀得進回空字串
+      { const pb = Game.paperBad(s); if (pb) return Game.badText({ bad: pb }) + tr('。', '.'); }   // v0.9.91：舊版的紙、試玩匯入完整版的存檔
       if (s.test && TEST_SLOTS.indexOf(n) < 0) return TEST_SLOTS.length ? tr('這是測試格的存檔，只讀得進測試格（第' + TEST_SLOTS.map(k => SLOT_NAMES[k]).join('、') + '格）。', 'This is a test-slot save; it only goes into a test slot (slot ' + TEST_SLOTS.join(', ') + ').') : tr('這是測試格的存檔，這一服沒有測試格。', 'This is a test-slot save, and this server has no test slots.');
       return '';
     },
@@ -7313,7 +7405,7 @@
         go.addEventListener('click', () => { disarm(); if (refresh()) return; if (!lost) start(live.seed, true, true); });
         box.querySelector('.live-out').addEventListener('click', () => { disarm(); Xfer.openExport(0); });
       } else if (liveBad) {
-        box.className = 'live-card bad'; box.innerHTML = '<div class="live-head"><b>' + tr('繼續遊戲', 'Continue') + '</b><span class="testmark">' + tr('讀不出來', 'unreadable') + '</span></div><div class="live-body dim small">' + esc(Game.badText(liveBad)) + tr('。可以匯出原文；讀一格或落筆開新局，就從那一局重新開始自動存。', '. You can export the raw text; load a slot or Begin a new game, and autosave starts again from that game.') + '</div><div class="save-btns"><button class="live-out ghost">' + tr('匯出原文', 'Export raw') + '</button></div>';
+        box.className = 'live-card bad'; box.innerHTML = '<div class="live-head"><b>' + tr('繼續遊戲', 'Continue') + '</b><span class="testmark">' + Game.badLabel(liveBad.bad) + '</span></div><div class="live-body dim small">' + esc(Game.badText(liveBad)) + tr('。可以匯出原文；讀一格或落筆開新局，就從那一局重新開始自動存。', '. You can export the raw text; load a slot or Begin a new game, and autosave starts again from that game.') + '</div><div class="save-btns"><button class="live-out ghost">' + tr('匯出原文', 'Export raw') + '</button></div>';
         box.querySelector('.live-out').addEventListener('click', () => { disarm(); Xfer.openRaw(0, liveBad); });
       } else { box.className = 'live-card empty'; box.innerHTML = '<div class="live-head"><b>' + tr('繼續遊戲', 'Continue') + '</b></div><div class="live-body dim small">' + tr('還沒有。開局以後每十息自動存在這裡，下回點這裡接著玩。<br>存檔點收在右邊的「存檔」：遊戲裡按 Esc，在「存到」點一格才寫進去。', 'Nothing yet. Once you begin, the game autosaves here every 10 seconds.<br>Save points live under “Saves”: in the game, press Esc, then “Save to”.') + '</div>'; }
     };
@@ -7331,7 +7423,7 @@
           card.querySelector('.save-out').addEventListener('click', (ev) => { ev.stopPropagation(); disarm(); pick(n, true); Xfer.openExport(n); });   // v0.9.3
           card.querySelector('.save-del').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; if (armed && armed.el === b) { disarm(); if (refresh()) return; Game.clearSave(n); saves[n] = null; renderLive(); renderSaves(); pick(n, true); } else { pick(n, true); arm(b, tr('真的刪？', 'Really delete?')); } });
         } else if (bads[n]) {   // 有東西卻讀不進（v0.9.35）：不當空格，原文匯得出來，刪要按兩次
-          card.className = 'save-card bad'; card.innerHTML = '<div class="save-no">' + tr(SLOT_NAMES[n], String(n)) + '</div><div class="save-body"><span class="testmark">' + tr('讀不出來', 'unreadable') + '</span><b>' + (bads[n].bad === 'newer' ? tr('新版的存檔', 'A newer save') : bads[n].bad === 'old' ? tr('舊格式的存檔', 'An old-format save') : tr('壞掉的存檔', 'A broken save')) + '</b><br><span class="dim small">' + esc(Game.badText(bads[n])) + tr('。', '.') + '</span></div><div class="save-btns"><button class="save-out ghost">' + tr('匯出原文', 'Export raw') + '</button><button class="save-del ghost">' + tr('刪', 'Delete') + '</button></div>';
+          card.className = 'save-card bad'; card.innerHTML = '<div class="save-no">' + tr(SLOT_NAMES[n], String(n)) + '</div><div class="save-body"><span class="testmark">' + Game.badLabel(bads[n].bad) + '</span><b>' + (bads[n].bad === 'newer' ? tr('新版的存檔', 'A newer save') : bads[n].bad === 'old' ? tr('舊格式的存檔', 'An old-format save') : (bads[n].bad === 'paper' || bads[n].bad === 'full') && bads[n].keep ? Game.badBrief(bads[n].keep) : tr('壞掉的存檔', 'A broken save')) + '</b><br><span class="dim small">' + esc(Game.badText(bads[n])) + tr('。', '.') + '</span></div><div class="save-btns"><button class="save-out ghost">' + tr('匯出原文', 'Export raw') + '</button><button class="save-del ghost">' + tr('刪', 'Delete') + '</button></div>';
           card.querySelector('.save-out').addEventListener('click', (ev) => { ev.stopPropagation(); disarm(); pick(n, true); Xfer.openRaw(n, bads[n]); });
           card.querySelector('.save-del').addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.currentTarget; if (armed && armed.el === b) { disarm(); if (refresh()) return; Game.clearSave(n); bads[n] = null; renderLive(); renderSaves(); pick(n, true); } else { pick(n, true); arm(b, tr('真的刪？', 'Really delete?')); } });
         } else card.innerHTML = '<div class="save-no">' + tr(SLOT_NAMES[n], String(n)) + '</div><div class="save-body">' + (tst ? tr('<span class="testmark">測試</span><b>測試格</b><br>不會死、膽氣無窮，採到的東西無數個。', '<span class="testmark">test</span><b>Test slot</b><br>No dying, endless courage, and everything you gather is unlimited.') : tr('<b>空格</b><br>選這一格，落筆開新島。', '<b>Empty</b><br>Select this slot, then Begin a new island.')) + '</div>';
