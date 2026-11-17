@@ -40,8 +40,8 @@ const hanInit = () => {
 };
 const hanWatch = async (pg) => { if (!HANLOG) return pg; await pg.addInitScript(hanInit); pg.on('console', (m) => { const t = m.text(); if (t.startsWith('HAN\t')) { const [, k, v] = t.split('\t'); const key = k + '\t' + v; HANLOG.set(key, (HANLOG.get(key) || 0) + 1); } }); return pg; };
 const page = await hanWatch(await browser.newPage({ viewport: { width: 1280, height: 720 } }));
-// v0.9.83：SMOKE_LANG=en 整套照英文跑一遍——只看 ERRORS（英文分支的執行錯誤），字串的檢查本來就照中文寫，會 FAIL
-if (process.env.SMOKE_LANG === 'en') await page.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
+// v0.9.83：SMOKE_LANG=en 整套照英文跑一遍——只看 ERRORS（英文分支的執行錯誤），字串的檢查本來就照中文寫，會 FAIL；v0.9.95 起 SMOKE_LANG=ja 照日文跑
+if (process.env.SMOKE_LANG === 'en' || process.env.SMOKE_LANG === 'ja') await page.addInitScript((l) => { try { localStorage.setItem('xieyi.lang', l); } catch (e) { /* ignore */ } }, process.env.SMOKE_LANG);   // v0.9.95：日文也行
 const errors = [];
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
