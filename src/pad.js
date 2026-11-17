@@ -428,7 +428,7 @@
       if (hatOn) { if (!L.t) L.t = now; if (now - L.t > 300) { L.got.hat = true; L.i = 2; L.phase = 'calm'; L.base = null; learnMsg(tr('看到的是帽子軸（八方向）。', 'That is a hat axis (eight directions).')); } return; }
       let bi = -1, bv = 0; gp.axes.forEach((v, i) => { if (hats.has(i) || !Number.isFinite(v)) return; if (step.k === 'ly' && L.got.lx && i === L.got.lx[0]) return; const d = v - (L.base[i] || 0); if (Math.abs(d) > Math.abs(bv)) { bv = d; bi = i; } });
       if (bi >= 0 && Math.abs(bv) > 0.5) { if (!L.pick || L.pick[0] !== bi) { L.pick = [bi, bv > 0 ? 1 : -1]; L.t = now; } else if (now - L.t > 300) { L.got[step.k] = L.pick; L.i++; L.phase = 'calm'; L.base = null; learnMsg(tr('收到：軸 ' + bi + '。', 'Got it: axis ' + bi + '.')); } }
-      else { L.pick = null; if (!L.wait) L.wait = now; if (now - L.wait > 8000) { L.wait = 0; L.got.none = true; L.i = 2; L.phase = 'calm'; L.base = null; learnMsg(tr('八息沒看到搖桿動，先跳過。', 'No stick movement for eight breaths; skipping for now.')); } return; }
+      else { L.pick = null; if (!L.wait) L.wait = now; if (now - L.wait > 8000) { L.wait = 0; L.got.none = true; L.i = 2; L.phase = 'calm'; L.base = null; learnMsg(tr('八息沒看到搖桿動，先跳過。', 'No stick movement for eight seconds; skipping for now.')); } return; }
       L.wait = 0; return;
     }
     const i = bt.findIndex((d, k) => d && !L.bt0[k]);

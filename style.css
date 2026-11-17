@@ -120,6 +120,8 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #bossbar .bb-head { display: flex; align-items: baseline; gap: 10px; color: var(--ink); font-size: 14px; }
 #bossbar .bb-head b { font-size: 20px; color: #5a3e2b; white-space: nowrap; }   /* v0.9.10：「共工影」不折行 */
 #bossbar #bossbar-mode { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 3px; font-size: 18px; font-weight: bold; color: #b4392a; background: #f6eedb; }   /* v0.9 共工的模式：海陸空，換模式時「？」 */
+html.lang-en #bossbar { width: min(520px, calc(100vw - 32px)); }   /* v0.9.90：英文的命數那行（10800/10800 · alone · 9000 breaths left）不擠成兩行 */
+html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6px; box-sizing: border-box; font: bold 14px/1 var(--ui); letter-spacing: .02em; }   /* v0.9.90：英文寫 Sea／Land／Sky，方框照字放寬 */
 #bossbar #bossbar-mode.hidden { display: none; } #bossbar #bossbar-mode.shift { color: var(--ink); animation: low-flash 1s infinite; }
 #bossbar #bossbar-note { margin-left: auto; color: var(--ink-2); text-align: right; }
 #minibars { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + 66px + env(safe-area-inset-bottom, 0px)); width: min(293px, calc((100vw - 32px) * 2 / 3)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; z-index: 3; font-family: var(--font); }   /* v0.8.21 小魔王的命條：大魔王那條的三分之二長；大魔王的命條收著時往下挪到它的位置 */
