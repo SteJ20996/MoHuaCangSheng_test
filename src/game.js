@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.99';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.100';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -29,7 +29,13 @@
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
   if (new URLSearchParams(location.search).get('demo') === '1' && !SERVER.demo) SERVER.demo = {};   // v0.9.38：網址帶 ?demo=1 就照試玩服跑（冒煙測試用；只會收緊、不會打開什麼）
   const num = (c) => (c === Infinity ? '∞' : c);   // 測試格的無數個顯示成 ∞
-  let DAY = 300;   // 一晝夜幾個現實世界秒：v0.6.10 起看難度（DIFF.*.day：初履 420、人間 360、宗師 300；v0.6.2–v0.6.9 一律 300），開島或讀檔時連 world.js 一起定下（World.setDay），之後換難度也不變
+  let DAY = 480;   // 一晝夜幾個現實世界秒：v0.9.100 起一律 480（使用者定）；v0.6.10–v0.9.99 看難度（初履 420、人間 360、宗師 300），v0.6.2–v0.6.9 一律 300。開島或讀檔時連 world.js 一起定下（World.setDay）
+  // v0.9.100 使用者定：一日的消耗照難度定（一夜以晝夜各半算）——飽一日：逍遙 25.2、初履 40.32、人間 50.4（原本人間一日的量）、宗師 55（DIFF.*.dayFood，沒寫就照 FOOD_DAY × hunger）；
+  // 夜裡屋外的冷每息：初履 0.375（一夜 90）、人間 0.45（108）、宗師 0.525（126），逍遙 0.525 再乘 warmK 0.5（63）（DIFF.*.cold）；
+  // 愜意自己掉的、不寐多掉的、屋裡沒燈有魄時掉的乘 paceK()（＝PACE_DAY ÷ DAY＝3/4，一日的量跟原本人間一樣）再乘 DIFF.*.sanFast（逍遙以外快一成五），踏實時回的只乘 paceK()；
+  // 燈帽蠟燭、火把、灶鼎窯的柴、雨澆燈的機會照舊按息算（燈帽 500 息、火把 180 息、煤 150 息……）；力、命、打鬥、中毒、魄蝕心、雪地水裡沼澤大漠這些也照舊按息算；按日算的（作物、節令、荷包、魄第幾夜）照舊按日
+  const PACE_DAY = 360;   // 人間原本一日幾息（v0.6.10–v0.9.99）：愜意的步調照它
+  const FOOD_DAY = 50.4;  // 人間一日掉的飽（原本每息 0.14 × 一日 360 息）
   // 一日從午夜算起（v0.6.2）：天亮、天黑各在一個點，夜色在前後各 0.06 裡漸變。v0.6.2–v0.9.16 固定在 0.25、0.75（卯正、酉正）；
   // v0.9.17 起照節氣與北緯 32 度變（`CAL.dawn()`／`dusk()`：夏至日出約 0.206、日落 0.794，冬至 0.294、0.706，春秋分 0.25、0.75）
   const TWILIGHT = 0.06;
@@ -45,14 +51,14 @@
   const BASE_SLOTS = 16, STACK = 64, CHEST_SLOTS = 24, BASE_TOOLS = 6, MAX_POUCHES = 8, FERMENT_NIGHTS = 15, SHIP_LEVEL = 8, TOTEM_LEVEL = 16, DECAY_LEVEL = 31, DECAY_DAYS = 3;   // TOTEM_LEVEL：山海衣的門檻（v0.4.11 從十重改十六重，另要至少一件鎢鋼護具）
   // 難度：一日幾息（day，v0.6.10）、飽掉得多快（hunger，v0.6.10：初履慢兩成）、魄從第幾夜起、受傷與攻擊倍率、夜裡狼虎豹蛇的數量倍率
   // warn：數值不到四分之一要不要彈窗提醒（宗師只閃不彈）；room／ghostRoom：磚與門圍起不超過幾格的小屋擋得住獸／魄（0 ＝ 磚擋不住魄，只有光）
-  const DIFF = { easy: { key: 'easy', name: '初履', day: 420, hunger: 0.8, ghost: 15, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '人間', day: 360, hunger: 1, ghost: 12, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 8, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '宗師', day: 300, hunger: 1, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
+  const DIFF = { easy: { key: 'easy', name: '初履', day: 480, hunger: 0.8, cold: 0.375, sanFast: 1.15, ghost: 15, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '人間', day: 480, hunger: 1, cold: 0.45, sanFast: 1.15, ghost: 12, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 8, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '宗師', day: 480, hunger: 1, dayFood: 55, cold: 0.525, sanFast: 1.15, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
   // 死了膽氣剩幾成（v0.9.65 使用者定；原本三種難度一樣，剩四成、死在神獸魔王共工手上剩六成）：初履七成（八成）、人間五成（七成）、宗師照舊四成（六成）
   Object.assign(DIFF.easy, { keep: 0.7, bigKeep: 0.8 }); Object.assign(DIFF.normal, { keep: 0.5, bigKeep: 0.7 }); Object.assign(DIFF.hard, { keep: 0.4, bigKeep: 0.6 });
   // 魄不越來越快（v0.9.70 使用者定）：初履、逍遙的魄一直是原本的速度，第廿夜起每四夜快一成那一條只在人間、宗師（逍遙照 Object.assign 抄初履）
   DIFF.easy.ghostFlat = true;
   // 逍遙（v0.9.65 使用者定）：數值同初履（base：照難度分的表查初履那一欄）；死了不落荷包、膽氣東西都不掉，畫面變灰、半息後兩個鈕，選了復活再數三息，原地站起來（revive）；
   // 不睡不罰（noWake）；魔王戰不限時，從進去起每 XY_ASK 息問一聲要不要繼續，認輸不罰（noBossT）；閒遊的三個開關一律開、讀檔甩掉追兵或蜃不扣膽氣（calm）
-  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70, ghostSan: DIFF.easy.ghostSan * 0.75 });   // v0.9.80 使用者定：魄近身蝕心減四分之一（初履每息 −4 → −3）   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
+  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70, ghostSan: DIFF.easy.ghostSan * 0.75, cold: 0.525, sanFast: 1 });   // v0.9.80 使用者定：魄近身蝕心減四分之一（初履每息 −4 → −3）   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
   // 魄來的頭一夜（v0.9.73 使用者定，加快一點點進程）：逍遙第十八、初履第十五、人間第十二、宗師第九夜（原本逍遙與初履第廿一、人間第十三、宗師第九）；試玩照它，玩到這一夜過完
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
@@ -582,6 +588,8 @@
     nightNo() { return this.dayT() >= this.duskT() ? this.day() : this.day() - 1; }
     daylight() { const t = this.dayT(), s = this.sunDay(); return U.smoothstep(s.dawn - TWILIGHT, s.dawn + TWILIGHT, t) * (1 - U.smoothstep(s.dusk - TWILIGHT, s.dusk + TWILIGHT, t)); }
     duskSoon() { const t = this.dayT(), d = this.duskT(); return t > d - 0.12 && t < d; }   // 黃昏：雀歸巢、鹿往泉走
+    paceK() { return U.r4(PACE_DAY / DAY); }   // v0.9.100：人間原本一日的長短 ÷ 現在一日（360 ÷ 480 ＝ 3/4）——愜意一日掉的、回的照人間原本的量（見 DAY 那一行）
+    sanFastK() { return U.r4(this.paceK() * (this.diff.sanFast || 1)); }   // 愜意自己掉的：一日的量照人間原本、再照難度快一成五（逍遙不快，v0.9.100）
     darkness() { return 1 - this.daylight(); }
     viewDark() { return Math.max(this.darkness(), (this.player.caveK || 0) * CAVE_DARK); }   // 看得見多少：洞窟裡白天也黑（v0.7）；魄、獸的晝夜照 darkness()
     isNight() { const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // 凌晨與晚上：與 daylight() 過半的界線一致
@@ -1204,7 +1212,7 @@
       p.caveK = U.clamp((p.caveK || 0) + ((td.cave ? 1 : 0) - (p.caveK || 0)) * Math.min(1, dt * 1.5), 0, 1);   // 進出洞窟，眼前一兩息內暗下來、亮回去
       const dark = this.viewDark(), desert = td.desert && !p.sailing;
       const drain = this.ironDrain();
-      p.food = Math.max(0, p.food - dt * 0.14 * drain * this.diff.hunger * this.mealK('稷'));   // 初履餓得慢兩成（v0.6.10）、逍遙慢一半（v0.9.79）；稷粥那一頓慢四分之一（v0.9.18）
+      p.food = Math.max(0, p.food - dt * drain * this.mealK('稷') * (this.diff.dayFood || FOOD_DAY * this.diff.hunger) / DAY);   // v0.9.100：一日掉的飽照難度定（見 DAY 那一行；宗師一日 55）   // 初履餓得慢兩成（v0.6.10）、逍遙慢一半（v0.9.79）；稷粥那一頓慢四分之一（v0.9.18）
       const nearSnow = w.nearChar(p.x, p.y, '雪', SNOW_R);   // 雪域：五格內待久了越來越冷
       p.snowT = nearSnow ? (p.snowT || 0) + dt : 0; if (!nearSnow) p.warned.snow = false;
       p.heatT = Math.max(0, (p.heatT || 0) - dt);            // 烤食的熱氣慢慢散
@@ -1214,7 +1222,7 @@
       if (td.shelter) dw = 5;
       else if (w.heatNear(p.x, p.y, 2)) dw = 4;
       else {
-        dw = dark > 0.5 ? -0.7 : 1.5;
+        dw = dark > 0.5 ? -(this.diff.cold || 0.525) : 1.5;   // 夜裡屋外的冷照難度（v0.9.100：初履一夜 90、人間 108、宗師 126，逍遙再減半）；雪、水、沼、大漠這些待多久冷多久的照舊
         if (tile === '雪') dw -= 1.2;
         if (desert && dark > 0.5) { dw -= DESERT_COLD; if (!p.warned.desertNight) { p.warned.desertNight = true; this.toast(tr('大漠夜寒', 'Desert night chill', '砂漠の夜寒'), tr('太陽一落，沙漠冷得刺骨，暖每息再 −' + DESERT_COLD + '。生個火、穿上內襯。', 'Once the sun sets, the desert turns bitterly cold: warmth −' + DESERT_COLD + ' more per second. Light a fire and put on an undershirt.', '日が沈むと、砂漠は骨まで凍える寒さになる：暖が毎秒さらに −' + DESERT_COLD + '。火をおこし、肌着を着よう。')); } }
         if (p.snowT > SNOW_GRACE) { dw -= this.snowDrain(); if (!p.warned.snow) { p.warned.snow = true; this.toast(tr('寒氣逼人', 'Biting cold', '寒気が迫る'), tr('離雪域太近，暖越掉越快。離遠些、生個火；或吃口烤的，熱氣九十息內凍不傷命。', 'Too close to the snowfields: your warmth drains faster and faster. Move away, light a fire, or eat something grilled — for 90 seconds the cold can’t hurt your life.', '雪原に近すぎて、暖の減りがどんどん速くなる。離れるか、火をおこすか、焼いたものを食べよう——九十秒は寒さで命が削られない。')); } }
@@ -1266,9 +1274,9 @@
         if (!p.warned.bog) { p.warned.bog = true; this.toast(tr('陷進沼澤', 'Stuck in a marsh', '沼にはまった'), tr('一步一拖，力一直掉、身子發冷，力耗光就要掉命。退出去，或選中棧面向沼按 F 搭上棧（木四成棧二）。', 'Every step drags: stamina keeps falling and you grow cold; once stamina runs out you lose life. Back out, or select boardwalk, face the marsh and press F to lay it (4 wood make 2 lengths of boardwalk).', '一歩ごとに足を取られ、力が減りつづけ体が冷える。力が尽きると命が削られる。引き返すか、桟道を選んで沼に向き F で桟道を渡そう（木四で桟道二）。')); }
       } else if (p.warned.bog) p.warned.bog = false;
       const wk = this.wakeK();
-      if (this.content() && !wk) p.san = Math.min(100, p.san + this.sanUp(SAN_REST * m * dt));   // 吃飽穿暖有力氣：心裡踏實，愜意慢慢回（不寐時不回，v0.9.59）
-      else if (!this.content()) p.san = Math.max(0, p.san - dt / 15 * drain * (this.diff.sanK || 1));   // 逍遙掉一半（v0.9.79）
-      if (wk) p.san = Math.max(0, p.san - WAKE_SAN * wk * dt);   // 不寐：愜意每息多掉（v0.9.59）
+      if (this.content() && !wk) p.san = Math.min(100, p.san + this.sanUp(SAN_REST * m * dt * this.paceK()));   // v0.9.100：一日回的照人間原本   // 吃飽穿暖有力氣：心裡踏實，愜意慢慢回（不寐時不回，v0.9.59）
+      else if (!this.content()) p.san = Math.max(0, p.san - dt / 15 * drain * (this.diff.sanK || 1) * this.sanFastK());   // 逍遙掉一半（v0.9.79）；v0.9.100 起一日的量照人間原本、逍遙以外快一成五
+      if (wk) p.san = Math.max(0, p.san - WAKE_SAN * wk * dt * this.sanFastK());   // 不寐：愜意每息多掉（v0.9.59）
       this.sanAcc += dt;
       if (this.sanAcc >= 60) {                     // 每分鐘：鹿呦、雀鳴、海浪各 +1
         this.sanAcc = 0; const heard = [];
@@ -1280,7 +1288,7 @@
       // 魄：四格內、身上與三格內都無光，蝕心耗力（人間初履每息 −4、宗師 −5）；屋裡沒燈而八格內有魄繞著，愜意也緩緩掉
       const unlit = dark > 0.5 && !this.hasLight() && !w.lightNear(p.x, p.y, 3) && !(p.reviveT > 0);   // 逍遙站起來那三息，魄也蝕不了心（v0.9.65）
       if (unlit && !this.ents.ghostNear(p.x, p.y, 4) && this.ents.ghostNear(p.x, p.y, ROOM_DREAD_R) && this.indoors() && !this.mingNow) {   // 明：月照進窗，屋裡不算沒燈（v0.9.69）
-        p.san = Math.max(0, p.san - ROOM_DREAD * dt);
+        p.san = Math.max(0, p.san - ROOM_DREAD * dt * this.sanFastK());   // v0.9.100：一夜掉的照人間原本、逍遙以外快一成五
         if (!p.warned.dread) { p.warned.dread = true; this.toast(tr('屋外有魄', 'Wraiths outside', '外に魄がいる'), tr('屋裡沒燈，心裡發毛，愜意慢慢掉。屋裡點一盞燈（三格內），魄就近不了。', 'No lamp indoors, and it unsettles you: ease slowly falls. Light a lamp inside (within 3 tiles) and wraiths can’t come near.', '家の中に灯がなく、ぞっとして愜意がじわじわ減る。家の中に灯を一つ点ければ（三マス以内）、魄は近づけない。'), 7000); }
       }
       if (unlit && this.ents.ghostNear(p.x, p.y, 4)) { p.san = Math.max(0, p.san - this.diff.ghostSan * dt * this.mealK('冉遺')); p.sta = Math.max(0, p.sta - 2 * dt * drain); if (!p.warned.drain) { p.warned.drain = true; this.toast(tr('魄近身', 'A wraith is near', '魄が近い'), tr('心裡發涼，手腳發軟。點亮火把或蠟燭。', 'A chill in your heart, weakness in your limbs. Light a torch or a candle.', '胸が冷え、手足の力が抜ける。松明か蝋燭を灯そう。')); } }
@@ -6471,7 +6479,7 @@
     pauseTexts() {   // 暫停面板上程式寫的字（v0.9.81 抽出來：換語言時也重寫）
       { const ids = this.declinedIds(); $('pause-call').classList.toggle('hidden', !ids.length); $('pause-call').textContent = tr('叫陣（' + ids.map(id => BOSSES[id].zone).join('、') + '）', 'Call out (' + ids.map(id => tn(BOSSES[id].zone)).join(', ') + ')', '名乗りを上げる（' + ids.map(id => tn(BOSSES[id].zone)).join('、') + '）'); }   // 今天按過「先不」的才有「叫陣」（v0.9.8）
       if (!this.fleeArm) $('pause-flee').textContent = tr('認輸', 'Yield', '降参'); $('pause-flee').classList.toggle('hidden', !this.player.fight && !this.player.bound);   // 魔王戰中（或沒取經闖了地界、還沒斃那一隻）才有「認輸」（v0.8.9，原本叫逃跑）
-      $('pause-diff-note').textContent = this.player.fight ? tr('正在跟' + BOSSES[this.player.fight.id].zone + '打（走出地界也還掛著），換不了難度；要換先認輸。', 'You are fighting ' + tn(BOSSES[this.player.fight.id].zone) + ' (the fight stays open even if you leave its territory), so the difficulty can’t change; yield first.', tn(BOSSES[this.player.fight.id].zone) + 'と戦っている最中（地界を出ても戦いは続いている）なので、難易度は変えられない。変えるならまず降参を。') : tr('換難度只換數值（一日多長、餓得多快、魄多凶、受傷與攻擊的倍率），東西、配方、兵器四種難度都一樣。第幾日、幾時都不變；按兩次才換，換的時候會存檔、重新讀進來。', 'Difficulty changes only the numbers (how long a day is, how fast you get hungry, how fierce wraiths are, damage taken and dealt); items, recipes and weapons are the same on all four. The day and the hour stay as they are. Press twice to change; the game saves and reloads.', '難易度で変わるのは数値だけ（一日の長さ、腹の減る速さ、魄の凶暴さ、受けるダメージと与えるダメージ）。物、レシピ、武器は四つとも同じ。何日目か、何時かもそのまま。二度押すと切り替わり、そのときセーブして読み込み直す。');
+      $('pause-diff-note').textContent = this.player.fight ? tr('正在跟' + BOSSES[this.player.fight.id].zone + '打（走出地界也還掛著），換不了難度；要換先認輸。', 'You are fighting ' + tn(BOSSES[this.player.fight.id].zone) + ' (the fight stays open even if you leave its territory), so the difficulty can’t change; yield first.', tn(BOSSES[this.player.fight.id].zone) + 'と戦っている最中（地界を出ても戦いは続いている）なので、難易度は変えられない。変えるならまず降参を。') : tr('換難度只換數值（餓得多快、夜裡多冷、愜意掉得多快、魄多凶、受傷與攻擊的倍率；一日都是四百八十息），東西、配方、兵器各難度都一樣。第幾日、幾時都不變；按兩次才換，換的時候會存檔、重新讀進來。', 'Difficulty changes only the numbers (how fast you get hungry, how cold the nights are, how fast ease drains, how fierce wraiths are, damage taken and dealt; a day is 480 seconds on all of them); items, recipes and weapons are the same on every difficulty. The day and the hour stay as they are. Press twice to change; the game saves and reloads.', '難易度で変わるのは数値だけ（腹の減る速さ、夜の冷え、愜意の減る速さ、魄の凶暴さ、受けるダメージと与えるダメージ。一日はどれも四百八十秒）。物、レシピ、武器はどの難易度でも同じ。何日目か、何時かもそのまま。二度押すと切り替わり、そのときセーブして読み込み直す。');
     }
     langChanged() {   // v0.9.81 遊戲開著時換了語言：開著的面板重寫一次；v0.9.82 起 HUD 也重畫（各處的快取清掉）
       this.hudSig = ''; this.barSig = ''; this.courSig = ''; this.holdSig = ''; this.bossSig = null; this.lastMsg = null; this.buildBag(); this.updateHUD();
@@ -7460,10 +7468,10 @@
       }
     }
     const DESC = {   // [中文, 英文, 日文]；英文比中文精簡（英文長，720p 要塞得下），細節在生存之道（v0.9.81）
-      story: ['一日四百二十息，第十八夜起才有魄；餓、冷、愜意都掉得慢一半，力回得快一半；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快、近身蝕心少四分之一，燈不怕雨雹；死了原地站起，膽氣東西都不掉；不睡不罰；魔王戰不限時，每三千息問一聲，認輸不罰。', 'Days are 420 seconds; wraiths from night 18, slower and gentler; hunger and cold half as fast; beasts never strike first. Fall, and you rise on the spot, losing nothing.', '一日は四百二十秒、魄は十八夜目から、遅く穏やか。空腹と寒さは半分の速さ。獣は先に手を出さない。倒れてもその場で起き上がり、何も失わない。'],
-      easy: ['一日四百二十息；餓得慢兩成；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', 'Days are 420 seconds; hunger 20% slower; wraiths from night 15, never speeding up; take 90% damage, deal 110%; die, and keep 70% of your courage.', '一日は四百二十秒。空腹は二割遅い。魄は十五夜目から、だんだん速くはならない。受けるダメージ九割、与えるダメージ一割増し。死ぬと胆力は七割残る。'],
-      normal: ['一日三百六十息；第十二夜起有魄；死了膽氣剩五成。', 'Days are 360 seconds; wraiths from night 12; die, and keep half your courage.', '一日は三百六十秒。魄は十二夜目から。死ぬと胆力は五割残る。'],
-      hard: ['一日三百息；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。', 'Days are 300 seconds; wraiths from night 9, up to ten and fiercer; take 110% damage, deal 90%; more beasts at night; die, and keep 40% of your courage.', '一日は三百秒。魄は九夜目から、最大十体でより凶暴。受けるダメージ一割増し、与えるダメージ九割。夜は獣が増える。死ぬと胆力は四割残る。'] };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
+      story: ['第十八夜起才有魄；餓、冷、愜意都掉得慢得多，力回得快一半；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快、近身蝕心少四分之一，燈不怕雨雹；死了原地站起，膽氣東西都不掉；不睡不罰；魔王戰不限時，每三千息問一聲，認輸不罰。', 'Wraiths from night 18, slower and gentler; hunger and cold far slower; beasts never strike first. Fall, and you rise on the spot, losing nothing.', '魄は十八夜目から、遅く穏やか。空腹と寒さはずっとゆるい。獣は先に手を出さない。倒れてもその場で起き上がり、何も失わない。'],
+      easy: ['餓得慢兩成、夜裡冷得慢一些；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', 'Hunger 20% slower, nights less cold; wraiths from night 15, never speeding up; take 90% damage, deal 110%; die, and keep 70% of your courage.', '空腹は二割遅く、夜の冷えも少しゆるい。魄は十五夜目から、だんだん速くはならない。受けるダメージ九割、与えるダメージ一割増し。死ぬと胆力は七割残る。'],
+      normal: ['第十二夜起有魄；死了膽氣剩五成。', 'Wraiths from night 12; die, and keep half your courage.', '魄は十二夜目から。死ぬと胆力は五割残る。'],
+      hard: ['餓得快近一成、夜裡更冷；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。', 'Hunger nearly 10% faster, colder nights; wraiths from night 9, up to ten and fiercer; take 110% damage, deal 90%; more beasts at night; die, and keep 40% of your courage.', '空腹は一割近く速く、夜はより冷える。魄は九夜目から、最大十体でより凶暴。受けるダメージ一割増し、与えるダメージ九割。夜は獣が増える。死ぬと胆力は四割残る。'] };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     function demoNote(k) { if (!SERVER.demo) return; const el = $('demo-note'); if (!el) return; const n = (SERVER.demo.nights | 0) || DIFF[k].ghost;   // 試玩到魄來的頭一夜過完（v0.9.73 照難度）
       el.textContent = tr('試玩：只有本島，玩到魄來的頭一夜過完——' + DIFF[k].name + '是第' + CAL.cn(n) + '夜（' + DIFF_ORDER.map(x => DIFF[x].name + CAL.cn(DIFF[x].ghost)).join('、') + '）。存檔可以匯出，帶到完整版接著玩。', 'Demo: the home island only, until the wraiths’ first night ends (night ' + n + ' on ' + tn(DIFF[k].name) + '). Your save carries on in the full game.', '体験版：本島だけ、魄が来る最初の夜が明けるまで（' + tn(DIFF[k].name) + 'は' + n + '夜目）。セーブは製品版でそのまま続けられる。'); el.classList.remove('hidden'); }
     const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); $('diff-desc').innerHTML = '<b class="dname">' + tn(DIFF[k].name) + '</b>' + tr(DESC[k][0], ' ' + DESC[k][1], ' ' + DESC[k][2]); demoNote(k);   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點

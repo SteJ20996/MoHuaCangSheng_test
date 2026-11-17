@@ -1104,7 +1104,7 @@
     }
     restore(s, briefDay) {
       const t0 = s.time || U.r4(DAY * morning(0)); this.time = t0; this.timeShift = 0;
-      if (s.dayLen !== DAY && s.keepClock && s.dayLen > 0) {   // 遊戲裡改難度（v0.8.2）：第幾日、幾時都不變，只換一日的長度；存著的時刻跟著挪，倒數的息數不變
+      if (s.dayLen !== DAY && s.dayLen > 0) {   // 遊戲裡改難度（v0.8.2）、v0.9.100 一日改成一律 480 息以前的存檔：第幾日、幾時都不變，只換一日的長度；存著的時刻跟著挪，倒數的息數不變
         const d = Math.floor(t0 / s.dayLen), frac = (t0 - d * s.dayLen) / s.dayLen;
         this.time = U.r4(d * DAY + frac * DAY); this.timeShift = U.r4(this.time - t0);
       } else if (s.dayLen !== DAY) {   // 舊存檔（一日長度不同）：日數不換算，時間設成那天的大清早（v0.6.2 使用者定）；存著的時刻跟著挪，倒數不變
