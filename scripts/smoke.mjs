@@ -1212,6 +1212,9 @@ const result = await page.evaluate(async () => {
     bt(0, 0, true); await sleep(90);
     ok('v0.9.74: the first press only wakes the pad (sends nothing); it is read as an Xbox layout and the hint bar switches to pad words', !!PAD.cur && PAD.last === 'pad' && !g.keys.has('KeyE') && PAD.family(X.id) === 'xbox' && /左搖桿/.test(document.getElementById('keys').textContent) && /A<\/kbd> 取／打|A 取／打/.test(document.getElementById('keys').innerHTML + document.getElementById('keys').textContent), document.getElementById('keys').textContent.slice(0, 60));
     bt(0, 0, false); await sleep(90);
+    { // v0.9.99 使用者用手柄實測：最下面的按鍵說明看不清——字改 --ink-2、底近乎不透（背後的字不透出來，夜裡也不發灰）
+      const ks = getComputedStyle(document.getElementById('keys')), bg = (ks.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+      ok('v0.9.99: the key hints at the bottom are dark ink on an almost opaque paper strip, readable over the map by day and night', ks.color === 'rgb(74, 66, 56)' && bg.length === 4 && bg[3] >= 0.9, { color: ks.color, bg: ks.backgroundColor }); }
     { const x0 = p.x; X.axes[0] = 1; await sleep(650); const held = g.keys.has('KeyD'); X.axes[0] = 0; await sleep(120);
       ok('v0.9.74: left stick right holds D and walks east; letting go releases it', held && p.x > x0 && !g.keys.has('KeyD'), { dx: p.x - x0, held }); }
     { // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用（↑觀天 ↓睡 ←縮小 →放大）；按 160 毫秒，慢的機器也讀得到
