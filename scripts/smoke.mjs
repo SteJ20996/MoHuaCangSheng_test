@@ -23,7 +23,7 @@ const HANLOG = process.env.SMOKE_HANLOG ? new Map() : null;
 const hanInit = () => {
   const han = /[㐀-鿿]/, strip = (t) => String(t).replace(/「[^」]*」/g, '').replace(/『[^』]*』/g, ''), seen = new Set();
   const report = (kind, t) => { t = String(t).trim().replace(/\s+/g, ' '); if (!t || seen.has(kind + t)) return; seen.add(kind + t); console.log('HAN\t' + kind + '\t' + t.slice(0, 240)); };
-  const odd = /\bundefined\b|\bNaN\b|\[object |\b1 (days|breaths|tiles|times|pieces|kinds|slots|nights|boats|seeds|fish)\b|\S {2,}\S|\ba [aeiou]\w|\s[,.;:](?![\d.])/;   // v0.9.88：英文拼起來的毛病（漏值、單複數、兩個空白、a apple、標點前空白）
+  const odd = /\bundefined\b|\bNaN\b|\[object |\b1 (days|breaths|seconds|tiles|times|pieces|kinds|slots|nights|boats|seeds|fish)\b|\S {2,}\S|\ba [aeiou]\w|\s[,.;:](?![\d.])/;   // v0.9.88：英文拼起來的毛病（漏值、單複數、兩個空白、a apple、標點前空白）
   const skip = (el) => !el || !el.isConnected || !!el.closest('[data-han], .zh-only, script, style, svg, [data-noconv], .hidden');   // 已經換掉的、藏著的不算（藏著的等它亮出來再查）
   const where = (el) => { const h = el.closest('[id]'); return h ? '#' + h.id : el.tagName.toLowerCase(); };
   const check = (node) => {
@@ -6292,6 +6292,15 @@ try {
     ok2('v0.9.82: the prompt line names what you face in English with the glyph beside it, and what it gives as an item (a tree gives wood, quicker with an axe); a stove says how to open it', /^Facing: tree \(木\) · E take wood \(quicker with an axe\)/.test(facing['木']) && /open the stove/.test(facing['灶']) && /^Water vat · water/.test(facing['缸']), facing);
     const holdEn = await hud.evaluate(() => { const g = XIEYI.game, p = g.player; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 120 } }]; g.holdSig = ''; g.buildHold(); return document.getElementById('hold').textContent; });
     ok2('v0.9.82: the boat hold reads in English (Hold 1/3, Skiff, hull, bare prow, repairs)', /^Hold 1\/3/.test(holdEn) && /Skiff/.test(holdEn) && /hull 120\/120/.test(holdEn) && /bare prow/.test(holdEn), holdEn);
+    {   // v0.9.90 使用者：英文版共工命條旁的方框寫英文（Sea／Land／Sky，換模式時 ?），小魔王命條的命數用半形斜線
+      const b90 = await hud.evaluate(async () => { const g = XIEYI.game, p = g.player, E = g.ents, out = {}, px = p.x, py = p.y, box = () => document.getElementById('bossbar-mode');
+        g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = e.max = 5000;
+        for (const m of ['sea', 'land', 'sky']) { e.mode = m; e.shiftT = 0; g.bossSig = null; g.bossBar(); out[m] = box().textContent; }
+        out.w = box().getBoundingClientRect().width; out.fit = box().scrollWidth <= box().clientWidth + 1; e.shiftT = 4; g.bossSig = null; g.bossBar(); out.shift = box().textContent; out.shiftCls = box().classList.contains('shift');
+        g.endFight(); p.x = p.rx = px; p.y = p.ry = py; const m = E.add('齒', p.x + 3, p.y); if (m) { m.angry = true; m.provoked = 99; } g.miniSig = null; g.miniBars(); out.mini = document.getElementById('minibars').textContent; if (m) E.remove(m); g.miniBars();
+        return out; });
+      ok2('v0.9.90: in English Gonggong’s mode box beside his health bar reads Sea / Land / Sky (? while he changes) and widens to fit; the small boss bars read “800/800” with a plain slash', b90.sea === 'Sea' && b90.land === 'Land' && b90.sky === 'Sky' && b90.shift === '?' && b90.shiftCls && b90.fit && b90.w > 30 && /Zaochi\s*\d+\/\d+/.test(b90.mini) && !/／/.test(b90.mini), b90);
+    }
     const sw = await hud.evaluate(async () => { const g = XIEYI.game; EN.set(''); await new Promise(r => setTimeout(r, 120)); const zh = document.getElementById('status').textContent; EN.set('en'); await new Promise(r => setTimeout(r, 120)); return { zh, en: document.getElementById('status').textContent, keys: document.getElementById('keys').innerText }; });
     ok2('v0.9.82: switching language mid-game redraws the HUD at once (第 1 日 ↔ Day 1; the key list follows)', /^第 1 日/.test(sw.zh) && /^Day 1/.test(sw.en) && /^WASD move/.test(sw.keys), sw);
     // ============ v0.9.85 英文的生存之道與古籍地名 ============

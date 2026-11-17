@@ -100,7 +100,7 @@ const hit = (k, p, note) => (found[k] = found[k] || []).push({ p, note });
 
 // 1. 用語（左邊是不該出現的、右邊是該用的）
 const TERMS = [
-  [/\bghosts?\b/i, 'wraith（魄）'], [/\b(\d+(\.\d+)?|a|one|two|three|four|five|six|seven|eight|nine|ten|few|several|half a) seconds?\b/i, 'breath（息）'], [/\bMount Buzhou\b/, 'Buzhou Mountain'], [/\bXuanzhou\b/, 'Xuan Isle'],
+  [/\bghosts?\b/i, 'wraith（魄）'], [/\b(\d+(\.\d+)?|a|one|two|three|four|five|six|seven|eight|nine|ten|few|several|half a|per|every|each) breaths?\b(?! of)/i, 'second（息；v0.9.90 起不寫 breath）'], [/\bMount Buzhou\b/, 'Buzhou Mountain'], [/\bXuanzhou\b/, 'Xuan Isle'],
   [/\bcomfort\b/i, 'ease（愜意）'], [/\bbravery\b|\bguts\b/i, 'courage'], [/\bbosses?\b/i, 'great demon／lesser demon'],
   [/\bhalberds?\b/i, 'dagger-axe（戈）'], [/\bpickaxes?\b/i, 'pick（鎬）'], [/\bovens?\b/i, 'stove（灶）'], [/\bportals?\b|\bteleporters?\b/i, 'waypoint（傳送點）'],
   [/\bXuanwu\b|\bQinglong\b|\bBaihu\b|\bZhuque\b/, 'Black Tortoise／Azure Dragon／White Tiger／Vermilion Bird'], [/\bShen pearl\b/i, 'mirage pearl（蜃珠）'],
