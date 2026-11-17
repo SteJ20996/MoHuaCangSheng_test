@@ -3523,10 +3523,26 @@
       if (ch === '台') { const here = w.get(ax, ay); if (here !== '台' && here !== '階') return false; }   // 台要從階或台走上去（下台可以直接跳）
       return d.walk > 0 || ch === '燈' || ('水川湖池'.indexOf(ch) >= 0 && this.has('竹筏'));   // 竹筏：淺水與河湖池（v0.7）   // 燈：人跨得過（獸照 canStand 過不去，魄本來就穿磚）
     }
+    turnBack() {   // v0.9.99 使用者用手柄實測：搖桿拉滿一個方向後突然往回扳，原本要先把這一格走完（還往前多滑一段）才回頭，林地裡一格將近 0.4 息，手感拖泥帶水。
+      // 現在走到一半按了往回的方向（跟這一步夾角超過九十度），就從眼前這一點折回出發的那一格，回去花的時間＝已經走了的時間；轉九十度照舊走完這一格（一格一格走的規矩）。
+      // 只管陸上的平常走路：船上、水裡、撐筏過水、上下船、被擊退、打盹、滑鼠點的路、失控亂走都不折；出發那一格現在走不過去或站了生靈也不折
+      const p = this.player, w = this.world;
+      if (p.sailing || p.swimming || p.shipMove || p.knock > 0 || p.dead || p.dozeT > 0 || (p.insane && !p.ctrl) || this.path || this.follow) return false;
+      const sx = p.x - p.fromX, sy = p.y - p.fromY; if ((!sx && !sy) || Math.abs(sx) > 1 || Math.abs(sy) > 1) return false;
+      let dx = 0, dy = 0; for (const code of this.keys) { const d = DIRS[code]; if (d) { dx += d[0]; dy += d[1]; } }
+      dx = U.sign(dx); dy = U.sign(dy); if (p.confuseT > 0 && (dx || dy)) { const t = dx; dx = -dy; dy = t; }
+      if (dx * sx + dy * sy >= 0) return false;
+      const ox = p.fromX, oy = p.fromY, here = DB[w.get(p.x, p.y)], back = DB[w.get(ox, oy)];
+      if (!here || !back || here.kind === 'water' || back.kind === 'water' || w.shipAt(ox, oy) || w.shipAt(p.x, p.y) || this.ents.beastAt(ox, oy) || !this.pass(ox, oy)) return false;
+      p.moveT = U.r4(p.stepDur - p.moveT); p.fromX = p.x; p.fromY = p.y; p.x = ox; p.y = oy; p.fx = dx; p.fy = dy;
+      if (this.action) this.action = null;
+      return true;
+    }
     handleMove(dt) {
       const p = this.player;
       if (p.moveT > 0) {
         p.moveT -= dt;
+        if (p.moveT > 0) this.turnBack();   // v0.9.99：走到一半往回按，當場折返
         const k = 1 - Math.max(0, p.moveT) / p.stepDur;
         p.rx = U.lerp(p.fromX, p.x, k); p.ry = U.lerp(p.fromY, p.y, k);
         if (p.moveT <= 0) { p.rx = p.x; p.ry = p.y; this.onArrive(); }

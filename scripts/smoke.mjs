@@ -1215,6 +1215,16 @@ const result = await page.evaluate(async () => {
     { // v0.9.99 使用者用手柄實測：最下面的按鍵說明看不清——字改 --ink-2、底近乎不透（背後的字不透出來，夜裡也不發灰）
       const ks = getComputedStyle(document.getElementById('keys')), bg = (ks.backgroundColor.match(/[\d.]+/g) || []).map(Number);
       ok('v0.9.99: the key hints at the bottom are dark ink on an almost opaque paper strip, readable over the map by day and night', ks.color === 'rgb(74, 66, 56)' && bg.length === 4 && bg[3] >= 0.9, { color: ks.color, bg: ks.backgroundColor }); }
+    { // v0.9.99 使用者用手柄實測：搖桿拉滿一個方向後往回扳，原本要先走完這一格才回頭——走到一半往回按就當場折返；轉九十度照舊走完這一格
+      ground(); g.keys.clear(); g.action = null; g.stopWalk(); p.moveT = 0;
+      const x0 = p.x, y0 = p.y; g.keys.add('KeyD'); g.handleMove(0); const S1 = p.stepDur, started = p.x === x0 + 1; g.handleMove(S1 * 0.4); const rx1 = p.rx;
+      g.keys.delete('KeyD'); g.keys.add('KeyA'); g.handleMove(0.0001);
+      const back = { x: p.x - x0, from: p.fromX - x0, left: +(p.moveT / S1).toFixed(2), rx: +(p.rx - x0).toFixed(2), rx1: +(rx1 - x0).toFixed(2), fx: p.fx };
+      g.keys.clear(); g.handleMove(S1); const home = p.x === x0 && p.rx === x0 && p.moveT <= 0;
+      g.keys.add('KeyD'); g.handleMove(0); g.handleMove(S1 * 0.4); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const perp = p.x === x0 + 1 && p.y === y0;
+      g.keys.clear(); g.handleMove(S1);
+      const sw = p.swimming; p.swimming = true; p.moveT = 0; p.fromX = p.x - 1; p.fromY = p.y; p.moveT = 0.1; p.stepDur = 0.2; g.keys.add('KeyA'); const swimBack = g.turnBack(); g.keys.clear(); p.swimming = sw; p.moveT = 0; p.rx = p.x; p.ry = p.y;
+      ok('v0.9.99: flicking the stick (or pressing the opposite key) halfway through a step turns back at once from where you stand — no finishing the tile first, no jump — while a 90° turn still finishes the tile; not while swimming', started && back.x === 0 && back.from === 1 && back.left === 0.4 && back.rx === 0.4 && back.rx1 === 0.4 && back.fx === -1 && home && perp && !swimBack, { back, home, perp, swimBack }); }
     { const x0 = p.x; X.axes[0] = 1; await sleep(650); const held = g.keys.has('KeyD'); X.axes[0] = 0; await sleep(120);
       ok('v0.9.74: left stick right holds D and walks east; letting go releases it', held && p.x > x0 && !g.keys.has('KeyD'), { dx: p.x - x0, held }); }
     { // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用（↑觀天 ↓睡 ←縮小 →放大）；按 160 毫秒，慢的機器也讀得到
