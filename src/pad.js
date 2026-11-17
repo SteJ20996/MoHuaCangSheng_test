@@ -129,7 +129,8 @@
   function use(gp, swap) {
     releaseAll(); S.cur = keyOfPad(gp); S.down = {}; S.wake = true; S.flick = '';
     const f = family(gp.id), L = LBL[f];
-    if (window.EN && EN.on) note((swap ? 'Switched to this gamepad: ' : 'Gamepad connected: ') + shortId(gp.id) + ' (' + (gp.mapping === 'standard' ? 'standard mapping' : 'non-standard mapping') + ', ' + famName(f) + '). ' + (stickOk(gp) ? 'Left stick walks; d-pad ↑ sky, ↓ sleep, ←→ zoom. ' : 'Left stick not read yet, so the d-pad walks for now; push the left stick once and it takes over if it can be read. ') + 'Press ' + L.rs + ' to switch between walking and choosing gear; ' + L.b + ' opens the command wheel. If something is off, see the readout on the Gamepad page or change the layout.');   // v0.9.86 英文
+    if (window.EN && EN.ja) note((swap ? 'このゲームパッドに切り替えた：' : 'ゲームパッドがつながった：') + shortId(gp.id) + '（' + (gp.mapping === 'standard' ? '標準の割り当て' : '非標準の割り当て') + '、' + famName(f) + '）。' + (stickOk(gp) ? '左スティックで歩き、十字キーは ↑空を見る ↓眠る ←→遠近。' : '左スティックがまだ読めないので、ひとまず十字キーで歩く。左スティックを一度倒せば、読めれば切り替わる。') + L.rs + ' で歩きと装備選びを切り替え、' + L.b + ' でコマンド盤。合わなければ「ゲームパッド」ページで読み取り値を見るか、配置を替えて。');   // v0.9.98 日文
+    else if (window.EN && EN.on) note((swap ? 'Switched to this gamepad: ' : 'Gamepad connected: ') + shortId(gp.id) + ' (' + (gp.mapping === 'standard' ? 'standard mapping' : 'non-standard mapping') + ', ' + famName(f) + '). ' + (stickOk(gp) ? 'Left stick walks; d-pad ↑ sky, ↓ sleep, ←→ zoom. ' : 'Left stick not read yet, so the d-pad walks for now; push the left stick once and it takes over if it can be read. ') + 'Press ' + L.rs + ' to switch between walking and choosing gear; ' + L.b + ' opens the command wheel. If something is off, see the readout on the Gamepad page or change the layout.');   // v0.9.86 英文
     else note((swap ? '換成這支手柄：' : '手柄連上了：') + shortId(gp.id) + '（' + (gp.mapping === 'standard' ? '標準對應' : '非標準對應') + '，' + famName(f) + '）。' + (stickOk(gp) ? '左搖桿走，十字鍵 ↑觀天 ↓睡 ←→遠近。' : '左搖桿還沒讀到，十字鍵先管走路；推一下左搖桿，讀得到就換過來。') + L.rs + ' 按下切換走路與選裝備，' + L.b + ' 開指令盤；不對的話到「手柄」頁看讀數、換布局。');
     setLast('pad');
   }
@@ -362,7 +363,7 @@
     const bt = pressedNow(gp).map((d, i) => d ? i : -1).filter(i => i >= 0);
     const axs = gp.axes.map((v, i) => i + ':' + (Number.isFinite(v) ? v.toFixed(2) : '?') + (hats.has(i) ? tr('帽', 'h', 'ハット') : Math.abs(v - (rest[i] || 0)) > 0.3 ? '★' : '')).join(' ');
     const L = LBL[st.fam], down = ROLES.filter(r => st.btn[r]).map(r => L[r]);
-    const v = moveVec(st, true), dirName = v ? (window.EN && EN.on ? ['NW', 'N', 'NE', 'W', '', 'E', 'SW', 'S', 'SE'] : ['西北', '北', '東北', '西', '', '東', '西南', '南', '東南'])[(v[1] + 1) * 3 + v[0] + 1] : tr('不動', 'still', '静止');
+    const v = moveVec(st, true), dirName = v ? (window.EN && EN.ja ? ['北西', '北', '北東', '西', '', '東', '南西', '南', '南東'] : window.EN && EN.on ? ['NW', 'N', 'NE', 'W', '', 'E', 'SW', 'S', 'SE'] : ['西北', '北', '東北', '西', '', '東', '西南', '南', '東南'])[(v[1] + 1) * 3 + v[0] + 1] : tr('不動', 'still', '静止');
     const others = (S.list || []).filter(p => p !== gp).map(p => shortId(p.id) + (p.mapping === 'standard' ? tr('（標準）', ' (standard)', '（標準）') : tr('（非標準）', ' (non-standard)', '（非標準）')));
     if (window.EN && EN.on) return [   // v0.9.86 英文的讀數（貼給開發的人也看得懂）
       'InkWild gamepad readout v1 · ' + (window.XIEYI_VER || ''),
@@ -446,6 +447,7 @@
   const K = (t) => '<kbd class="pad">' + t + '</kbd>';
   function padKeys() {
     const ok = stickOk(curPad());
+    if (window.EN && EN.ja) return (S.equip ? '<b class="padeq">装備を選んでいる：' + K('←') + K('→') + ' 袋のマス · ' + K('↑') + ' 武器 · ' + K('↓') + ' 農具 · ' + K(lbl('rs')) + ' で歩きに戻る</b> · ' : '') + (ok ? K('左スティック') + ' 歩く · ' + K('十字キー') + ' ↑空を見る ↓眠る ←→遠近 · ' : K('十字キー') + ' 歩く（左スティックはまだ読めない） · ') + K(lbl('a')) + ' 取る／打つ · ' + K(lbl('x')) + ' 置く／使う · ' + K(lbl('y')) + ' 食べる · ' + K(lbl('l')) + K(lbl('r')) + ' 袋のマス · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具 · ' + K('右スティック') + ' ↑製作 ↓眠る ←見聞録 →農書 · ' + K(lbl('rs')) + ' 歩き／装備選び · ' + K(lbl('ls')) + ' 神兵 · ' + K(lbl('minus')) + ' 地図 · ' + K(lbl('plus')) + ' 一時停止 · ' + K(lbl('b')) + ' コマンド（餌、捕まえる、パチンコ、写生、船倉……）· 船の上では ' + K(ok ? '左スティック' : '十字キー') + ' で船を進め、' + K('右スティック') + ' で甲板を歩く';   // v0.9.98 日文
     if (window.EN && EN.on) return (S.equip ? '<b class="padeq">Choosing gear: ' + K('←') + K('→') + ' bag slot · ' + K('↑') + ' weapon · ' + K('↓') + ' farm tool · ' + K(lbl('rs')) + ' back to walking</b> · ' : '') + (ok ? K('L-stick') + ' move · ' + K('D-pad') + ' ↑sky ↓sleep ←→zoom · ' : K('D-pad') + ' move (left stick not read yet) · ') + K(lbl('a')) + ' take/hit · ' + K(lbl('x')) + ' place/use · ' + K(lbl('y')) + ' eat · ' + K(lbl('l')) + K(lbl('r')) + ' bag slot · ' + K(lbl('zl')) + ' weapon · ' + K(lbl('zr')) + ' farm tool · ' + K('R-stick') + ' ↑craft ↓sleep ←journal →almanac · ' + K(lbl('rs')) + ' walk / choose gear · ' + K(lbl('ls')) + ' divine arms · ' + K(lbl('minus')) + ' map · ' + K(lbl('plus')) + ' pause · ' + K(lbl('b')) + ' commands (feed, catch, slingshot, sketch, hold…) · afloat ' + K(ok ? 'L-stick' : 'D-pad') + ' sails, ' + K('R-stick') + ' walks the deck';   // v0.9.82 英文
     return (S.equip ? '<b class="padeq">選裝備中：' + K('←') + K('→') + ' 換囊格 · ' + K('↑') + ' 武器 · ' + K('↓') + ' 農具 · ' + K(lbl('rs')) + ' 回到走路</b> · ' : '') + (ok ? K('左搖桿') + ' 走 · ' + K('十字鍵') + ' ↑觀天 ↓睡 ←→遠近 · ' : K('十字鍵') + ' 走（左搖桿還沒讀到） · ') + K(lbl('a')) + ' 取／打 · ' + K(lbl('x')) + ' 放／用 · ' + K(lbl('y')) + ' 吃 · ' + K(lbl('l')) + K(lbl('r')) + ' 換囊格 · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具 · ' + K('右搖桿') + ' ↑製作 ↓睡 ←見聞 →農書 · ' + K(lbl('rs')) + ' 走路／選裝備（←→囊格 ↑武器 ↓農具） · ' + K(lbl('ls')) + ' 神兵 · ' + K(lbl('minus')) + ' 地圖 · ' + K(lbl('plus')) + ' 暫停 · ' + K(lbl('b')) + ' 指令（餵、捉、彈弓、寫生、船艙……）· 船上 ' + K(ok ? '左搖桿' : '十字鍵') + ' 開船、' + K('右搖桿') + ' 船上走';
   }
@@ -459,8 +461,9 @@
   const GLY = { E: 'a', Space: 'a', F: 'x', V: 'y', '[': 'l', ']': 'r', P: 'zl', O: 'zr', M: 'minus', Esc: 'plus', L: 'ls' };
   const FLICK_GLY = { C: '右搖桿↑', R: '右搖桿↓', J: '右搖桿←', K: '右搖桿→' };
   const MENU_GLY = { B: '船艙', Q: '餵', '=': '捉', T: '觀天', X: '寫生', H: '生存之道', N: '靜音', Y: '彈弓', '7': '神兵', '8': '神兵', '9': '神兵' };
+  const MENU_GLY_JA = { B: '船倉', Q: '餌', '=': '捕る', T: '空', X: '写生', H: '生存の道', N: '消音', Y: 'パチンコ', '7': '神兵', '8': '神兵', '9': '神兵' };   // v0.9.98 日文
   const MENU_GLY_EN = { B: 'hold', Q: 'feed', '=': 'catch', T: 'sky', X: 'sketch', H: 'manual', N: 'mute', Y: 'slingshot', '7': 'divine arms', '8': 'divine arms', '9': 'divine arms' };   // v0.9.87 英文
-  const PADW = (zh) => (window.EN && EN.on ? { '右搖桿': 'R-stick', '左搖桿': 'L-stick', '十字鍵': 'D-pad' }[zh] || zh : zh);
+  const PADW = (zh) => (window.EN && EN.ja ? { '右搖桿': '右スティック', '左搖桿': '左スティック', '十字鍵': '十字キー' }[zh] || zh : window.EN && EN.on ? { '右搖桿': 'R-stick', '左搖桿': 'L-stick', '十字鍵': 'D-pad' }[zh] || zh : zh);
   function glyph(k, sail) {
     const ok = stickOk(curPad());
     if (GLY[k]) return lbl(GLY[k]);
@@ -468,7 +471,7 @@
     if (FLICK_GLY[k]) return PADW('右搖桿') + FLICK_GLY[k].slice(-1);
     if (k === 'WASD') return PADW(sail ? '右搖桿' : ok ? '左搖桿' : '十字鍵');
     if (k === '1' || k === '2' || k === '3' || k === '4') return PADW(ok ? '左搖桿' : '十字鍵') + { 1: '←', 2: '↑', 3: '↓', 4: '→' }[k];
-    if (MENU_GLY[k]) return lbl('b') + '·' + (window.EN && EN.on ? MENU_GLY_EN[k] : MENU_GLY[k]);
+    if (MENU_GLY[k]) return lbl('b') + '·' + (window.EN && EN.ja ? MENU_GLY_JA[k] : window.EN && EN.on ? MENU_GLY_EN[k] : MENU_GLY[k]);
     if (k === 'Enter') return lbl('a');
     return '';
   }

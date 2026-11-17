@@ -22,20 +22,24 @@ const browser = await chromium.launch({ env: { ...process.env, LANG: process.env
 const HANLOG = process.env.SMOKE_HANLOG ? new Map() : null;
 const hanInit = () => {
   const han = /[㐀-鿿]/, strip = (t) => String(t).replace(/「[^」]*」/g, '').replace(/『[^』]*』/g, ''), seen = new Set();
+  // v0.9.98：配 SMOKE_LANG=ja 時改查日文的漏網——只有中文才用的字（這們還沒裡麼嗎呢說對經會與從）與退回英文的句子（四個字母以上的英文字；專名、按鍵名另算）
+  const CN = /[這們還沒裡麼嗎呢說對經會與從]/, LATIN_OK = /hello@stejoy\.com|claude\.ai|InkWild|SteJoy|Steam|Xbox|PlayStation|Windows|Electron|LXGW|WenKai|Noto|Serif|Google|SIL Open Font License|Olaf Frohn|BSD-3-Clause|d3-celestial|MIT|APPDATA|xieyi-shanhai|import|json|done|Shift|Enter|Space|WASD|Ctrl|Mac|Esc|Tab|English|View|Menu|Create|Options|GAME_VER|v0\.\d+(\.\d+)*/g;
+  const jaBad = (t) => { t = strip(t); return CN.test(t) || /[A-Za-z]{4,}/.test(t.replace(LATIN_OK, '')); };
+  const bad = (t) => (window.EN && EN.ja ? jaBad(t) : han.test(strip(t)));
   const report = (kind, t) => { t = String(t).trim().replace(/\s+/g, ' '); if (!t || seen.has(kind + t)) return; seen.add(kind + t); console.log('HAN\t' + kind + '\t' + t.slice(0, 240)); };
   const odd = /\bundefined\b|\bNaN\b|\[object |\b1 (days|breaths|seconds|tiles|times|pieces|kinds|slots|nights|boats|seeds|fish)\b|\S {2,}\S|\ba [aeiou]\w|\s[,.;:](?![\d.])/;   // v0.9.88：英文拼起來的毛病（漏值、單複數、兩個空白、a apple、標點前空白）
-  const skip = (el) => !el || !el.isConnected || !!el.closest('[data-han], .zh-only, script, style, svg, [data-noconv], .hidden');   // 已經換掉的、藏著的不算（藏著的等它亮出來再查）
+  const skip = (el) => !el || !el.isConnected || !!el.closest('[data-han], .zh-only, script, style, svg, [data-noconv], .hidden') || !!(window.EN && EN.ja && el.closest('.en-only'));   // 已經換掉的、藏著的不算（藏著的等它亮出來再查）
   const where = (el) => { const h = el.closest('[id]'); return h ? '#' + h.id : el.tagName.toLowerCase(); };
   const check = (node) => {
     if (!window.EN || !EN.on) return;
-    if (node.nodeType === 3) { const el = node.parentElement; if (node.isConnected && !skip(el) && han.test(strip(node.nodeValue))) report(where(el), node.nodeValue); if (node.isConnected && el && !el.closest('script, style, svg, textarea, pre') && odd.test(node.nodeValue)) report('odd ' + where(el), node.nodeValue); return; }
+    if (node.nodeType === 3) { const el = node.parentElement; if (node.isConnected && !skip(el) && bad(node.nodeValue)) report(where(el), node.nodeValue); if (node.isConnected && el && !el.closest('script, style, svg, textarea, pre') && odd.test(node.nodeValue)) report('odd ' + where(el), node.nodeValue); return; }
     if (node.nodeType !== 1 || skip(node)) return;
-    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const el = n.parentElement; if (!skip(el) && han.test(strip(n.nodeValue))) report(where(el), n.nodeValue); if (el && !el.closest('script, style, svg, textarea, pre, .hidden') && odd.test(n.nodeValue)) report('odd ' + where(el), n.nodeValue); }
-    for (const e of [node, ...node.querySelectorAll('[title]')]) if (e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title);
+    const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const el = n.parentElement; if (!skip(el) && bad(n.nodeValue)) report(where(el), n.nodeValue); if (el && !el.closest('script, style, svg, textarea, pre, .hidden') && odd.test(n.nodeValue)) report('odd ' + where(el), n.nodeValue); }
+    for (const e of [node, ...node.querySelectorAll('[title]')]) if (e.title && !skip(e) && bad(e.title)) report('title ' + where(e), e.title);
   };
-  const start = () => new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') check(m.target); else if (m.type === 'attributes') { const e = m.target; if (m.attributeName === 'class') { if (!e.classList.contains('hidden')) check(e); } else if (window.EN && EN.on && e.title && !skip(e) && han.test(strip(e.title))) report('title ' + where(e), e.title); } else for (const n of m.addedNodes) check(n); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'class'] });
+  const start = () => new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') check(m.target); else if (m.type === 'attributes') { const e = m.target; if (m.attributeName === 'class') { if (!e.classList.contains('hidden')) check(e); } else if (window.EN && EN.on && e.title && !skip(e) && bad(e.title)) report('title ' + where(e), e.title); } else for (const n of m.addedNodes) check(n); } }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title', 'class'] });
   if (document.documentElement) start(); else document.addEventListener('DOMContentLoaded', start);
-  const hook = () => { if (!window.I18N) { setTimeout(hook, 100); return; } if (I18N.__han) return; I18N.__han = 1; const t = I18N.t.bind(I18N); I18N.t = (s) => { if (window.EN && EN.on && typeof s === 'string' && s.length > 1 && han.test(strip(s)) && !(window.G && G.DB && G.DB[s])) report('canvas', s); return t(s); }; };
+  const hook = () => { if (!window.I18N) { setTimeout(hook, 100); return; } if (I18N.__han) return; I18N.__han = 1; const t = I18N.t.bind(I18N); I18N.t = (s) => { if (window.EN && EN.on && typeof s === 'string' && s.length > 1 && bad(s) && !(window.G && G.DB && G.DB[s]) && !(EN.ja && s.length < 2)) report('canvas', s); return t(s); }; };
   hook();
 };
 const hanWatch = async (pg) => { if (!HANLOG) return pg; await pg.addInitScript(hanInit); pg.on('console', (m) => { const t = m.text(); if (t.startsWith('HAN\t')) { const [, k, v] = t.split('\t'); const key = k + '\t' + v; HANLOG.set(key, (HANLOG.get(key) || 0) + 1); } }); return pg; };
@@ -6363,12 +6367,12 @@ try {
       const pj2 = await jp.evaluate(() => document.querySelector('#pause h1').textContent);
       ok2('v0.9.93: while paused, 中文 brings back 繁體 at once and 日本語 brings the Japanese back', pz.lang === 'zh-TW' && pz.h === '暫停' && pz.ja === '日本語' && pz.stored === 'hant' && pj2 === '一時停止', { pz, pj2 });
       await jp.close();
-      // 日文還沒做完：日文系統、Steam 日文照舊先給英文（JA_AUTO 關著）
+      // v0.9.98 日文做完（JA_AUTO 打開）：日文系統、Steam 日文開出來就是日文
       const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'ja-JP' }), q = await c.newPage(); q.on('pageerror', (e) => errors.push('ja-JP page: ' + e.message));
       await q.goto(url.split('?')[0], { waitUntil: 'load' }); await q.waitForTimeout(300);
       const jd = await q.evaluate(() => { const keep = window.XIEYI_STEAM; window.XIEYI_STEAM = { lang: () => 'japanese' }; const st = EN.guess(); window.XIEYI_STEAM = keep; return { lang: document.documentElement.lang, st, auto: EN.JA_AUTO }; });
       await c.close();
-      ok2('v0.9.93: until the Japanese is finished (JA_AUTO off) a Japanese system or Steam language still opens in English', jd.lang === 'en' && jd.st === 'en' && jd.auto === false, jd);
+      ok2('v0.9.98: now that the Japanese is finished (JA_AUTO on) a Japanese system or Steam language opens in Japanese', jd.lang === 'ja' && jd.st === 'ja' && jd.auto === true, jd);
     }
     // ============ v0.9.94 日文第二步之一：狀態列、曆法、數值、膽氣、提示列、按鍵一覽、物品名 ============
     {
@@ -6386,6 +6390,25 @@ try {
       await jh.evaluate(() => EN.set('')); await jh.waitForTimeout(80);
       const zh = await jh.evaluate(() => { const g = XIEYI.game; g.updateHUD(); return document.getElementById('status').innerText.slice(0, 12); });
       ok2('v0.9.94: switching back to 繁體 mid-game redraws the status line in Chinese (第 1 日)', /^第 1 日/.test(zh), zh);
+      await jh.close();
+    }
+    // ============ v0.9.98 日文第三步之一：生存之道的日文那一份 ============
+    {
+      const jh = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jh.on('pageerror', (e) => errors.push('Japanese help page: ' + e.message));
+      await jh.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
+      await jh.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
+      await jh.keyboard.press('KeyH'); await jh.waitForTimeout(200);
+      const hj = await jh.evaluate(() => {
+        const box = document.getElementById('help'), vis = (sel) => { const e = box.querySelector(sel); return !!e && e.getBoundingClientRect().height > 0; };
+        const ja = box.querySelector('.cols.ja-only'), toc = document.getElementById('help-toc');
+        const CN = /[這們還沒裡麼嗎呢說對經會與從]/, txt = ja ? [...ja.querySelectorAll('p, li')].map(e => { const c = e.cloneNode(true); c.querySelectorAll('[data-han]').forEach(x => x.remove()); return c.textContent; }).join('\n') : '';
+        const m = txt.match(new RegExp('.{0,12}' + CN.source + '.{0,12}'));
+        const items = ja ? [...ja.querySelectorAll('p, li')].filter(e => e.id && e.id.indexOf('help-ji') === 0).length : 0;
+        return { open: !box.classList.contains('hidden'), ja: vis('.cols.ja-only'), en: vis('.cols.en-only'), zh: vis('.cols.zh-only'), items, toc: toc.textContent.slice(0, 40), leak: m ? m[0] : '' };
+      });
+      await jh.fill('#help-q', '釣り'); await jh.waitForTimeout(80);
+      const hq = await jh.evaluate(() => document.getElementById('help-count').textContent);
+      ok2('v0.9.98: in Japanese the manual (H) shows its own Japanese copy — 110 entries, a Japanese table of contents, search finds 釣り — with no Chinese-only wording outside quoted originals', hj.open && hj.ja && !hj.en && !hj.zh && hj.items === 110 && /^目次これは何か/.test(hj.toc) && /件見つかった/.test(hq) && !hj.leak, { hj, hq });
       await jh.close();
     }
     // ============ v0.9.97 日文第二步之四：剩下的 tr() 全補上、glyphs.js 的資料表、手柄、大魔王與信物、字民的字 ============
