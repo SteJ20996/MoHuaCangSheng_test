@@ -6319,6 +6319,57 @@ try {
     const dfe = await dpe.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { over: p.scrollHeight - p.clientHeight, note: n.textContent }; });
     ok2('v0.9.81: the English 試玩 start page explains the demo in English and still fits 1280×720', dfe.over <= 1 && /^Demo: the home island only/.test(dfe.note), dfe);
     await dpe.close();
+    // ============ v0.9.93 日文第一步：起始頁、存檔、成就、匯出與吐槽、暫停面板（其餘沒翻的退回英文） ============
+    {
+      const jp = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'zh-TW' }); jp.on('pageerror', (e) => errors.push('Japanese page: ' + e.message));
+      const latin = (sel) => jp.evaluate((s) => {   // 看得見的字裡還有沒有英文（專名、按鍵名、版號不算）
+        const out = [], root = document.querySelector(s), strip = (t) => t.replace(/[\w.]+@[\w.]+|claude\.ai|InkWild|SteJoy|Steam|English|Xbox|PlayStation|import|json|Ctrl|Esc|Enter|Space|WASD|v0\.\d+(\.\d+)?|KB|Mac/g, '');
+        const seen = (el) => { if (!el || el.closest('[data-han], script, style, svg, .hidden, [data-noconv]')) return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; };
+        const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+        while ((n = w.nextNode())) if (/[A-Za-z]{3,}/.test(strip(n.textContent)) && seen(n.parentElement)) out.push(n.textContent.trim().slice(0, 50));
+        for (const e of root.querySelectorAll('[title], [placeholder]')) { const t = (e.getAttribute('title') || '') + (e.getAttribute('placeholder') || ''); if (seen(e) && /[A-Za-z]{3,}/.test(strip(t))) out.push('@' + (e.id || e.className) + ': ' + t.slice(0, 40)); }
+        return out;
+      }, sel);
+      await jp.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });   // 先存一局，存檔卡才有字可看（新開的分頁自己一份儲存）
+      await jp.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); });
+      await jp.goto(base, { waitUntil: 'load' }); await jp.waitForTimeout(80);
+      await jp.click('[data-jalang="ja"]'); await jp.waitForTimeout(150);
+      const j1 = await jp.evaluate(() => ({ lang: document.documentElement.lang, en: document.documentElement.classList.contains('lang-en'), ja: document.documentElement.classList.contains('lang-ja'), stored: localStorage.getItem('xieyi.lang'), sub: document.querySelector('#start .sub').textContent, tabs: [...document.querySelectorAll('#start .diffrow button.tab b')].map(b => b.textContent).join(','), begin: document.getElementById('btn-new').textContent, title: document.title, desc: document.getElementById('diff-desc').textContent, on: document.querySelector('[data-jalang="ja"]').classList.contains('on'), enOn: document.querySelector('[data-enlang="en"]').classList.contains('on') }));
+      const l1 = await latin('#start');
+      ok2('v0.9.93: the start page has 日本語 next to English; picking it turns the start page Japanese (title lines in 新字体, difficulty tabs, Begin, the note under the tabs) and remembers it (xieyi.lang = ja)', j1.lang === 'ja' && j1.en && j1.ja && j1.stored === 'ja' && j1.sub === '字裏行間 · 一枚の紙の島' && j1.tabs === '逍遥,初履,人間,宗師' && j1.begin === '書きはじめる' && /一枚の紙の島/.test(j1.title) && /^人間/.test(j1.desc) && /三百六十秒/.test(j1.desc) && j1.on && !j1.enOn, j1);
+      ok2('v0.9.93: no English is left on the Japanese start page (names of the game, keys and the English choice aside)', l1.length === 0, l1);
+      await drawer(jp, true); const l2 = await latin('#savepanel'), cards = await jp.$eval('#saves', e => e.textContent); await drawer(jp, false);
+      ok2('v0.9.93: the eight save slots read in Japanese (島 #…, n日目, 胆力 n 段, ロード／書き出す／削除, 空き)', l2.length === 0 && /島 #/.test(cards) && /\d+日目/.test(cards) && /胆力 \d+ 段/.test(cards) && /ロード/.test(cards) && /書き出す/.test(cards) && /削除/.test(cards), { l2, cards: cards.slice(0, 160) });
+      await jp.click('#btn-ach'); await jp.waitForTimeout(150); const l3 = await latin('#achpanel'), ach = await jp.$eval('#ach-body', e => e.textContent.slice(0, 400)); await jp.keyboard.press('Escape');
+      ok2('v0.9.93: the achievements read in Japanese (names in 新字体, Japanese descriptions; the seals stay characters)', l3.length === 0 && /獲得/.test(ach) && /紙の中へ/.test(ach) && /破暁/.test(ach) && /最初の夜を生き延び/.test(ach), { l3, ach });
+      await drawer(jp, true); await jp.click('.save-card .save-out'); await jp.waitForTimeout(60); const l4 = await latin('#xfer'), xf = await jp.$eval('#xfer-title', e => e.textContent); await jp.keyboard.press('Escape'); await drawer(jp, false);
+      await jp.click('#btn-say'); await jp.waitForTimeout(120); const l5 = await latin('#xfer'), tpl = await jp.$eval('#xfer-area', e => e.value); await jp.keyboard.press('Escape');
+      ok2('v0.9.93: Export and Feedback open in Japanese too (titles, buttons, notes; the feedback questions are Japanese)', l4.length === 0 && /^セーブを書き出す · スロット\d/.test(xf) && l5.length === 0 && /^一、いちばん時間/.test(tpl), { l4, xf, l5, tpl: tpl.slice(0, 40) });
+      const fitJa = await jp.evaluate(() => { const out = {}, p = document.querySelector('#start .panel'); for (const b of document.querySelectorAll('#start .diffrow button.tab')) { b.click(); out[b.dataset.diff] = p.scrollHeight - p.clientHeight; } document.querySelector('#start .diffrow button.tab[data-diff="normal"]').click(); return out; });
+      ok2('v0.9.93: the Japanese start page fits 1280×720 without scrolling, whichever difficulty is picked', Object.values(fitJa).every(v => v <= 1), fitJa);
+      const tj = await jp.evaluate(() => ({ a: tr('中', 'en', 'ja'), b: tr('中', 'en'), iron: tn('鐵'), cat: tn('狸'), zone: tn('桑林'), diff: tn('逍遙'), ring: tn('桑林外的海上') }));
+      ok2('v0.9.93: in Japanese tr() takes the third (Japanese) text and falls back to English, never to Chinese; names stay kanji in 新字体 (鐵 → 鉄), with a few Japanese words where the kanji would mislead (狸 → 山猫)', tj.a === 'ja' && tj.b === 'en' && tj.iron === '鉄' && tj.cat === '山猫' && tj.zone === '桑林' && tj.diff === '逍遥' && tj.ring === '桑林の外の海上', tj);
+      await jp.goto(base, { waitUntil: 'load' }); await jp.waitForTimeout(80);
+      const j2 = await jp.evaluate(() => ({ lang: document.documentElement.lang, begin: document.getElementById('btn-new').textContent }));
+      ok2('v0.9.93: reloading keeps Japanese', j2.lang === 'ja' && j2.begin === '書きはじめる', j2);
+      await jp.click('#btn-new'); await jp.waitForTimeout(200); if (!(await jp.evaluate(() => !!(window.XIEYI && window.XIEYI.game)))) await jp.click('#btn-new');
+      await jp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 }); await jp.waitForTimeout(200);
+      await jp.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; if (!g.userPaused) g.togglePause(); }); await jp.waitForTimeout(100);
+      const l6 = await latin('#pause'), pj = await jp.evaluate(() => ({ diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, ja: document.getElementById('pause-ja').textContent, h: document.querySelector('#pause h1').textContent, resume: document.getElementById('pause-resume').textContent, slot: document.querySelector('#saveas').textContent.slice(0, 80) }));
+      ok2('v0.9.93: the pause panel is Japanese (一時停止, 再開, difficulty names, ここに保存 with its eight slots); its language buttons read English and 中文', l6.length === 0 && pj.diff === '逍遥,初履,人間,宗師' && pj.h === '一時停止' && pj.resume === '再開' && pj.en === 'English' && pj.ja === '中文' && /この一局|空き/.test(pj.slot), { l6, pj });
+      await jp.click('#pause-ja'); await jp.waitForTimeout(120);
+      const pz = await jp.evaluate(() => ({ lang: document.documentElement.lang, h: document.querySelector('#pause h1').textContent, ja: document.getElementById('pause-ja').textContent, stored: localStorage.getItem('xieyi.lang') }));
+      await jp.click('#pause-ja'); await jp.waitForTimeout(120);
+      const pj2 = await jp.evaluate(() => document.querySelector('#pause h1').textContent);
+      ok2('v0.9.93: while paused, 中文 brings back 繁體 at once and 日本語 brings the Japanese back', pz.lang === 'zh-TW' && pz.h === '暫停' && pz.ja === '日本語' && pz.stored === 'hant' && pj2 === '一時停止', { pz, pj2 });
+      await jp.close();
+      // 日文還沒做完：日文系統、Steam 日文照舊先給英文（JA_AUTO 關著）
+      const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'ja-JP' }), q = await c.newPage(); q.on('pageerror', (e) => errors.push('ja-JP page: ' + e.message));
+      await q.goto(url.split('?')[0], { waitUntil: 'load' }); await q.waitForTimeout(300);
+      const jd = await q.evaluate(() => { const keep = window.XIEYI_STEAM; window.XIEYI_STEAM = { lang: () => 'japanese' }; const st = EN.guess(); window.XIEYI_STEAM = keep; return { lang: document.documentElement.lang, st, auto: EN.JA_AUTO }; });
+      await c.close();
+      ok2('v0.9.93: until the Japanese is finished (JA_AUTO off) a Japanese system or Steam language still opens in English', jd.lang === 'en' && jd.st === 'en' && jd.auto === false, jd);
+    }
     // ============ v0.9.82 英文第二步之一：HUD（狀態列、數值、膽氣、囊與具欄、身上、按鍵一覽、提示列、船艙） ============
     const hud = await browser.newPage({ viewport: { width: 1280, height: 720 } }); hud.on('pageerror', (e) => errors.push('English HUD page: ' + e.message));
     await hud.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });

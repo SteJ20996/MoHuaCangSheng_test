@@ -6,8 +6,63 @@
 (function () {
   'use strict';
   const KEY = 'xieyi.ach';
-  const GROUPS = [   // [代號, 中文, 英文（v0.9.81）]
-    ['first', '初入紙中', 'Into the Paper'], ['life', '耕讀漁樵', 'Plough, Book, Line and Axe'], ['sea', '渡海', 'Across the Sea'], ['beast', '斬妖', 'Slaying Demons'], ['four', '四象', 'The Four Symbols'], ['boss', '大魔王', 'Great Demons'], ['sky', '天地', 'Heaven and Earth'], ['hidden', '隱藏', 'Hidden'],
+  // 日文（v0.9.93）：〔名字, 說明, 隱藏時的提示〕；名字照漢字轉新字體（「服了？服了！」另寫），引文照訓讀
+  const JA = {
+    DAWN: ['破暁', '最初の夜を生き延び、二日目の夜明けを見る。'],
+    CRAFT: ['始作', '製作欄で最初の一品を作る。'],
+    FIRE: ['挙火', 'かまど（または鼎の下）に最初の火をおこす。'],
+    SHELTER: ['容膝', '煉瓦・焼き煉瓦・扉・窓で囲まれた三十八マス以内の部屋で眠る。「膝を容るるの安んじ易きを審らかにす。」'],
+    GHOST: ['燭幽', '魄を一体、地面の灯火で消し去る。'],
+    NIGHT13: ['待旦', '魄が来る最初の夜を越えて夜明けを見る（逍遥は十八、初履は十五、人間は十二、宗師は九夜目）。'],
+    EAGLE: ['臂鷹', '鷹を一羽手なずける。'],
+    REVIVE: ['魂兮帰来', '初めて死んで、また生き返る。'],
+    ANGLE: ['垂綸', '釣り竿で魚を一匹釣り上げる。'],
+    HARVEST: ['稼穡', '自分で蒔いた穀物を一畝収穫する。'],
+    HARMONY: ['調和', '調和の取れた食事をとる：五穀の料理に、副菜を一品添えて。'],
+    KILN: ['埏埴', '窯で初めて焼き物を焼き上げる。「埴を埏ねて以て器を為る。」'],
+    CAT: ['狸奴', '山猫が一匹居ついて、あなたの畑を守ってくれる。'],
+    HOME: ['安居', '居で眠る：三十八マス以内の家で、寝床とかまど、櫃か甕のあるもの。'],
+    PLAQUE: ['題匾', '自分の家の扉に扁額を掛ける。'],
+    READ: ['晴耕雨読', '雨や雪の日、または冬の夜に、家の中の灯の下で書を読む。'],
+    PILL: ['丹成', '鼎で丹を一粒錬り上げる。'],
+    SHIP: ['刳木為舟', '船を一艘造り、水に下ろす。'],
+    ISLE: ['乗桴', '本島の外の、名のある陸塊（四百マス以上。地界の島や名もない孤島は数えない）に上陸する。「桴に乗りて海に浮かばん。」'],
+    TOTEM: ['山海衣', '山海衣をまとう：胆力十六段、五つの装備をそろえ、うち一つ以上がタングステン鋼。'],
+    GOD: ['神兵', '神兵を一振り鋳る。'],
+    GATES: ['通衢', '転送点を十か所灯す。'],
+    ZONES: ['八荒', '紙の上の八つの地界を訪れる。大魔王のいる四か所は戦いに応じて入って初めて数える。不周山は先に魂環を三つそろえること。'],
+    REGIONS: ['五方', '大漠・火山・川原・雪原・青野を歩く。'],
+    SHEN: ['破蜃楼', '蜃を一頭倒す。'],
+    TOOTH: ['誅鑿歯', '鑿歯を一体倒す。「鑿歯を疇華の野に誅す。」'],
+    HARPY: ['落蠱雕', '蠱雕を一羽倒す。'],
+    BIFANG: ['止訛火', '畢方を一羽倒す。'],
+    CODEX: ['博物', '魔物誌の十二枚をすべてめくる。'],
+    AZURE: ['竜魂', '蜃珠を携え、東海の青龍に教えを乞う。'],
+    TIGER: ['虎魄', '虎符を携え、白虎に教えを乞う。'],
+    PHOENIX: ['鳳翎', '朱羽を携え、朱雀に教えを乞う。'],
+    XUAN: ['惜字', '玄武に会い、惜字亭が建つ。'],
+    WISH: ['許願', '惜字亭で願をかける。'],
+    JING: ['取経', '影から経を一巻取る。'],
+    FENGXI: ['禽封豨', '封豨を倒す。「封豨を桑林に禽にす。」'],
+    XIUSHE: ['断修蛇', '修蛇を倒す。「修蛇を洞庭に断つ。」'],
+    DAFENG: ['繳大風', '大風を倒す。「大風を青丘の沢に繳す。」'],
+    SOLO: ['独力', '神獣の護りに頼らず、大魔王を一体倒す。'],
+    NOJING: ['無経', 'その経巻を持たずに大魔王を一体倒す。この一層の強化は消えない：この先の大魔王と共工がみな強くなる。'],
+    GONG: ['立四極', '共工を倒す。「鼇の足を断ちて以て四極を立つ。」'],
+    MASTER: ['擎天', '宗師で共工を倒す。'],
+    REDEEM: ['還願', '共工を倒し、惜字亭に戻って願をほどく。'],
+    FISHLOG: ['山海魚譜', '《山海経》の七種の魚を釣りそろえる：何羅・鰼鰼・冉遺・鯥・赤鱬・文鰩・陵魚。'],
+    WUHOU: ['七十二候', '物候帳に七十二候をすべて記す。'],
+    XIU: ['二十八宿', '空を見上げて二十八宿をすべて記す。'],
+    TUNAN: ['図南', '北冥の鯤が化して鵬となるのを見届ける。'],
+    FUYAO: ['扶揺', '鵬に乗って北冥から南冥へ飛ぶ。'],
+    PEARL: ['泣珠', '鮫人の涙の珠を得る。'],
+    FU: ['参った？参った！', '最初から最後まで宗師、誰にも頼らず共工を倒す。', '第一章でいちばん難しい一条。始めから終わりまで、外の力を借りずに。'],
+    LOCUST: ['飛蝗', '雀を打ちすぎて、蝗の群れを招く。', '螳螂蝉を捕らえんとして、黄雀後に在り。'],
+    BOLT: ['雷撃不死', '落雷を一発くらって、なお立っている。', '天に不測の風雲あり。'],
+  };
+  const GROUPS = [   // [代號, 中文, 英文（v0.9.81）, 日文（v0.9.93）]
+    ['first', '初入紙中', 'Into the Paper', '紙の中へ'], ['life', '耕讀漁樵', 'Plough, Book, Line and Axe', '耕読漁樵'], ['sea', '渡海', 'Across the Sea', '渡海'], ['beast', '斬妖', 'Slaying Demons', '妖を斬る'], ['four', '四象', 'The Four Symbols', '四象'], ['boss', '大魔王', 'Great Demons', '大魔王'], ['sky', '天地', 'Heaven and Earth', '天地'], ['hidden', '隱藏', 'Hidden', '隠し'],
   ];
   const LIST = [
     // 初入紙中：試玩裡都拿得到（v0.9.73 起試玩照難度到魄來的頭一夜過完，宗師最短，第九夜）
@@ -71,6 +126,7 @@
     { id: 'LOCUST', g: 'hidden', ch: '蝗', name: '飛蝗', desc: '雀打得太兇，招來一場蝗。', hint: '螳螂捕蟬，黃雀在後。', enHint: 'The mantis stalks the cicada, unaware of the sparrow behind.', steamHidden: 1, en: 'Locust Plague', enDesc: 'Shoot so many sparrows that locusts descend on your fields.', hidden: 1 },
     { id: 'BOLT', g: 'hidden', ch: '雷', name: '雷擊不死', desc: '挨了一記落雷，還站著。', hint: '天有不測風雲。', enHint: 'Wind and cloud keep no schedule.', steamHidden: 1, en: 'Thunderstruck', enDesc: 'Get struck by lightning and live.', hidden: 1 },
   ];
+  for (const a of LIST) { const j = JA[a.id]; if (j) { a.ja = j[0]; a.jaDesc = j[1]; if (j[2]) a.jaHint = j[2]; } }
   const BY = {}; for (const a of LIST) BY[a.id] = a;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let mem = null;   // 讀進來的紀錄；localStorage 壞了或不給用時就只記在這裡
@@ -94,6 +150,8 @@
   const A = {
     KEY, LIST, GROUPS, BY,
     has(id) { return !!read().got[id]; },
+    nameOf(a) { const L = window.EN; return L && L.ja && a.ja ? a.ja : L && L.on ? a.en || a.name : a.name; },   // v0.9.93：照介面語言
+    descOf(a) { const L = window.EN; return L && L.ja && a.jaDesc ? a.jaDesc : L && L.on ? a.enDesc || a.desc : a.desc; },
     count() { return Object.keys(read().got).length; },
     got(id) { return read().got[id] || null; },
     // 解鎖：新拿到的回 true（叫的人去跳通知）；info 記第幾日、難度、版號
@@ -131,16 +189,16 @@
     },
     // 清單的 HTML：見聞錄的「成就」與起始頁的成就面板共用
     html() {
-      const o = read(), n = Object.keys(o.got).length, isDemo = demo(), E = !!(window.EN && window.EN.on), T = (zh, en) => (E ? en : zh);   // v0.9.81：英文時寫 en／enDesc（Steamworks 的英文欄）
-      let h = '<p class="ach-sum">' + T('已得 <b>' + n + '</b>／' + LIST.length, '<b>' + n + '</b> / ' + LIST.length + ' earned') + '<span class="dim small">' + T('　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : ''), ' — achievements belong to you, not to a save: whichever slot or game you earn them in, they count; the test slot earns none.' + (isDemo ? ' What you earn in the demo is kept on this machine and added when you open the full game.' : '')) + '</span></p>';
-      for (const [g, label, labelEn] of GROUPS) {
+      const o = read(), n = Object.keys(o.got).length, isDemo = demo(), E = !!(window.EN && window.EN.on), J = !!(window.EN && window.EN.ja), T = (zh, en, ja) => (J && ja !== undefined ? ja : E ? en : zh);   // v0.9.81：英文時寫 en／enDesc（Steamworks 的英文欄）；v0.9.93 日文寫 ja／jaDesc
+      let h = '<p class="ach-sum">' + T('已得 <b>' + n + '</b>／' + LIST.length, '<b>' + n + '</b> / ' + LIST.length + ' earned', '<b>' + n + '</b>／' + LIST.length + ' 獲得') + '<span class="dim small">' + T('　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : ''), ' — achievements belong to you, not to a save: whichever slot or game you earn them in, they count; the test slot earns none.' + (isDemo ? ' What you earn in the demo is kept on this machine and added when you open the full game.' : ''), '　実績はあなたについてくる：どのスロット、どの一局で取っても数える。テストスロットでは取れない。' + (isDemo ? '体験版で取ったものはこのパソコンに記録され、製品版を開いたときに加わる。' : '')) + '</span></p>';
+      for (const [g, label, labelEn, labelJa] of GROUPS) {
         const rows = LIST.filter(a => a.g === g); if (!rows.length) continue;
         const k = rows.filter(a => o.got[a.id]).length;
-        h += '<h3 class="ach-h">' + T(label, labelEn) + T('　', ' ') + '<span class="dim small">' + k + T('／', ' / ') + rows.length + '</span></h3><ul class="ach-list">';
+        h += '<h3 class="ach-h">' + T(label, labelEn, labelJa) + T('　', ' ', '　') + '<span class="dim small">' + k + T('／', ' / ', '／') + rows.length + '</span></h3><ul class="ach-list">';
         for (const a of rows) {
           const r = o.got[a.id], veil = a.hidden && !r, dn = r && r.diffName ? (E && window.tn ? window.tn(r.diffName) : r.diffName) : '';
-          const when = r ? (r.day ? T('第 ' + r.day + ' 日', 'day ' + r.day) : '') + (r.diff ? T('　', ' · ') + esc(dn) : '') : (isDemo && !a.demo ? T('完整版', 'full game') : '');
-          h += '<li class="ach' + (r ? ' got' : '') + (veil ? ' veil' : '') + '" data-ach="' + a.id + '">' + A.seal(a.id, !!r, veil ? '？' : a.ch) + '<span class="ach-text"><b>' + (veil ? '？？？' : esc(T(a.name, a.en || a.name))) + '</b><span>' + (veil ? (a.hint ? T('隱藏成就。' + esc(a.hint), 'Hidden achievement. ' + esc(a.enHint || a.hint)) : T('隱藏成就，拿到才知道是什麼。', 'Hidden achievement: you will know what it is once you earn it.')) : esc(T(a.desc, a.enDesc || a.desc))) + '</span></span><span class="ach-when dim small">' + when + '</span></li>';
+          const when = r ? (r.day ? T('第 ' + r.day + ' 日', 'day ' + r.day, r.day + '日目') : '') + (r.diff ? T('　', ' · ', '　') + esc(dn) : '') : (isDemo && !a.demo ? T('完整版', 'full game', '製品版') : '');
+          h += '<li class="ach' + (r ? ' got' : '') + (veil ? ' veil' : '') + '" data-ach="' + a.id + '">' + A.seal(a.id, !!r, veil ? '？' : a.ch) + '<span class="ach-text"><b>' + (veil ? '？？？' : esc(T(a.name, a.en || a.name, a.ja))) + '</b><span>' + (veil ? (a.hint ? T('隱藏成就。' + esc(a.hint), 'Hidden achievement. ' + esc(a.enHint || a.hint), '隠し実績。' + esc(a.jaHint || a.enHint || a.hint)) : T('隱藏成就，拿到才知道是什麼。', 'Hidden achievement: you will know what it is once you earn it.', '隠し実績。取ってみるまで何かはわからない。')) : esc(T(a.desc, a.enDesc || a.desc, a.jaDesc))) + '</span></span><span class="ach-when dim small">' + when + '</span></li>';
         }
         h += '</ul>';
       }
