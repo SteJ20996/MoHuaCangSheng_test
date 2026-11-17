@@ -187,7 +187,8 @@
   // v0.9.91 浪（使用者定）：小浪叫湧（起得少），大浪叫濤（起得極少，只在離陸地 BILLOW_LAND 格外的深海）。浪是一排字，順著方向往前推；碰到你坐的船就把船推開：
   //   孤帆被濤推兩格、被湧推一格，方舟只被濤推一格（WAVES[].push）。方向照季節：春東風、夏南風、秋西風、冬北風（浪往下風走），一半的機會偏四十五度；起狂風照風向。
   //   每息在人四周 WAVE_R 格內的海上擲一次（SWELL_P、BILLOW_P）；不存檔，讀檔就散
-  const SWELL_P = 0.05, BILLOW_P = 0.005, WAVE_R = 26, BILLOW_LAND = 15, WAVE_BOSS_K = 2;   // v0.9.92 使用者定：還沒斃的修蛇戰場裡湧與濤都起得多一倍（洞庭是淡水湖，浪在戰場裡的海上）
+  const SWELL_P = 0.05, BILLOW_P = 0.005, WAVE_R = 26, BILLOW_LAND = 15, WAVE_BOSS_K = 2;
+  const SHORE_R = 8, SHORE_COS = 0.383;   // v0.9.99 使用者定：離岸 SHORE_R 格內的湧一定朝陸地拍——起浪時對準陸地（world.shoreDir），走著走著到了岸邊卻背著陸地（跟朝陸地的方向差過 67.5°，cos 0.383）的那幾格就散；濤只在離陸地十五格外，碰不到   // v0.9.92 使用者定：還沒斃的修蛇戰場裡湧與濤都起得多一倍（洞庭是淡水湖，浪在戰場裡的海上）
   //   浪頭照現實的海浪（使用者：不是一根直線、也不會這麼短）：沿一條弧線——中間領先、兩端往後彎，帶一點起伏（bow、wobble）；湧一組兩三道平行地來（rows、gap），
   //   濤是一道長長的大浪、兩排厚；兩端收細（畫得小、淡，濤的浪身只到離端兩格）。一道浪（連同一組湧）只推船一次
   const WAVES = { '湧': { len: [12, 20], rows: [2, 3], gap: 4, bow: [0.8, 2.2], step: 0.5, run: [12, 18], push: { '孤帆': 1, '方舟': 0 } },
@@ -792,8 +793,10 @@
       return moved;
     }
     seaWater(x, y) { const d = DB[this.world.get(x, y)]; return !!d && d.kind === 'water' && !d.fresh; }   // v0.9.91 浪走得過的：海水（淺水、淼），湖川池湯不算
-    waveDir() {   // v0.9.91 浪往哪走：起狂風照風向；不然照季節的風，一半的機會偏四十五度。回 [dx, dy]
-      const w = this.world; if (w.galeOn()) { const d = w.galeDir(); return [d[0], d[1]]; }
+    waveDir(x, y) {   // v0.9.91 浪往哪走：起狂風照風向；不然照季節的風，一半的機會偏四十五度。回 [dx, dy]。v0.9.99：給了 (x, y) 又離岸 SHORE_R 格內，就對準陸地（八方裡最近朝陸地的那一方）
+      const w = this.world;
+      if (x != null) { const L = w.shoreDir(x, y, SHORE_R); if (L) { let bi = 0, bd = -2; World.DIR8.forEach(([dx, dy], i) => { const d = (dx * L[0] + dy * L[1]) / Math.hypot(dx, dy); if (d > bd) { bd = d; bi = i; } }); const D = World.DIR8[bi]; return [D[0], D[1]]; } }
+      if (w.galeOn()) { const d = w.galeDir(); return [d[0], d[1]]; }
       const k = CAL.term(this.day() - 1).k, main = k < 6 ? 6 : k < 12 ? 0 : k < 18 ? 2 : 4;   // DIR8：0 北 2 東 4 南 6 西——春東風浪往西、夏南風浪往北、秋西風浪往東、冬北風浪往南
       const r = Math.random(), i = (main + (r < 0.25 ? 7 : r < 0.5 ? 1 : 0)) % 8, D = World.DIR8[i]; return [D[0], D[1]];
     }
@@ -807,10 +810,11 @@
       }
       return null;
     }
-    waveAlive(kind, x, y) { return kind === '濤' ? this.world.openSea(x, y, BILLOW_LAND) : this.seaWater(x, y); }   // 濤出了深海就散，湧上了岸就散
+    waveAlive(kind, x, y, dx, dy) { return kind === '濤' ? this.world.openSea(x, y, BILLOW_LAND) : this.seaWater(x, y) && (dx === undefined || this.shoreward(x, y, dx, dy)); }   // 濤出了深海就散，湧上了岸就散；v0.9.99 給了方向的話，湧在近岸背著陸地也散
+    shoreward(x, y, dx, dy) { const L = this.world.shoreDir(x, y, SHORE_R); return !L || (dx * L[0] + dy * L[1]) / Math.hypot(dx, dy) >= SHORE_COS; }   // v0.9.99：離岸 SHORE_R 格外都行；近岸要朝著陸地（跟朝陸地的方向差在 67.5° 內）
     addWave(kind, x, y, dir, opt) {   // 起一道浪，浪頭正中在 (x, y)、要在海上（濤要在深海）；opt 可定 len、rows、run、seed（給了 seed 形狀就照它，錄影用）
       if (!this.waveAlive(kind, x, y)) return null;
-      const K = WAVES[kind], [dx, dy] = dir || this.waveDir(), o = opt || {}, rnd = o.seed != null ? U.mulberry32(o.seed) : Math.random, pick = (a) => a[0] + Math.floor(rnd() * (a[1] - a[0] + 1));
+      const K = WAVES[kind], [dx, dy] = dir || this.waveDir(x, y), o = opt || {}, rnd = o.seed != null ? U.mulberry32(o.seed) : Math.random, pick = (a) => a[0] + Math.floor(rnd() * (a[1] - a[0] + 1));
       const len = o.len || pick(K.len), h = len >> 1, px = -dy, py = dx, rows = o.rows || pick(K.rows);
       const bow = (K.bow[0] + rnd() * (K.bow[1] - K.bow[0])) * (rnd() < 0.8 ? 1 : -0.5), ph = rnd() * 6.28, fr = 0.3 + rnd() * 0.3, amp = 0.4 + rnd() * 0.6;
       const back = (i) => Math.round(bow * (i / h) * (i / h) + amp * (Math.sin(ph + i * fr) - Math.sin(ph)));   // 浪頭上第 i 格比正中往後退幾格
@@ -819,8 +823,8 @@
         const lr = r ? Math.max(4, len - 2 * r - 2 * Math.floor(rnd() * 2)) : len, hr = lr >> 1, sh = r ? Math.floor(rnd() * 3) - 1 : 0;
         const i1 = lr - 1 - hr + sh, diag = dx && dy;
         for (let i = -hr + sh; i <= i1; i++) {
-          const bk = back(i) + r * K.gap, cx = x + px * i - dx * bk, cy = y + py * i - dy * bk; if (this.waveAlive(kind, cx, cy)) cells.push([cx, cy, i, r]);
-          if (diag && i < i1) { const bk2 = back(i + 1) + r * K.gap, nx = x + px * (i + 1) - dx * bk2; if (this.waveAlive(kind, nx, cy)) cells.push([nx, cy, i + 0.5, r]); }   // 斜著走的浪頭補成連著的階梯，不然一格一格隔著角排，看起來像虛線
+          const bk = back(i) + r * K.gap, cx = x + px * i - dx * bk, cy = y + py * i - dy * bk; if (this.waveAlive(kind, cx, cy, dx, dy)) cells.push([cx, cy, i, r]);
+          if (diag && i < i1) { const bk2 = back(i + 1) + r * K.gap, nx = x + px * (i + 1) - dx * bk2; if (this.waveAlive(kind, nx, cy, dx, dy)) cells.push([nx, cy, i + 0.5, r]); }   // 斜著走的浪頭補成連著的階梯，不然一格一格隔著角排，看起來像虛線
         }
       }
       if (!cells.length) return null;
@@ -839,7 +843,7 @@
         wv.age += dt; wv.t -= dt;
         while (wv.t <= 0 && wv.left > 0 && wv.cells.length) {
           wv.t += WAVES[wv.kind].step; wv.left--;
-          wv.cells = wv.cells.map(([x, y, i, r]) => [x + wv.dx, y + wv.dy, i, r]).filter(([x, y]) => this.waveAlive(wv.kind, x, y) && Math.hypot(x - p.x, y - p.y) < WAVE_R + 14);
+          wv.cells = wv.cells.map(([x, y, i, r]) => [x + wv.dx, y + wv.dy, i, r]).filter(([x, y]) => this.waveAlive(wv.kind, x, y, wv.dx, wv.dy) && Math.hypot(x - p.x, y - p.y) < WAVE_R + 14);
           if (!wv.hit && p.sailing && p.ship) this.waveHit(wv);
         }
       }

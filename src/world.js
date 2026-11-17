@@ -788,6 +788,15 @@
       for (let dy = -r; dy <= r && v; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); for (let dx = -w; dx <= w; dx++) { const d = DB[this.base(x + dx, y + dy)]; if (!d || d.kind !== 'water') { v = false; break; } } }
       C.set(k, v); return v;
     }
+    shoreDir(x, y, r) {   // v0.9.99 近岸的湧：方圓 r 格（照底稿、算圓）有陸地（不是海水的都算，灘、淡水也算）就回朝陸地的方向 [ux, uy]（每格陸地的單位向量照距離平方倒數加權再合起來；兩邊抵消時照最近那格），沒有回 null；有快取
+      const k = r + '|' + U.key(x, y), C = this.shoreCache || (this.shoreCache = new Map()); let v = C.get(k); if (v !== undefined) return v;
+      if (C.size > 40000) C.clear();
+      let sx = 0, sy = 0, sw = 0, best = Infinity, bx = 0, by = 0;
+      for (let dy = -r; dy <= r; dy++) { const wd = Math.floor(Math.sqrt(r * r - dy * dy)); for (let dx = -wd; dx <= wd; dx++) { if (!dx && !dy) continue; const d = DB[this.base(x + dx, y + dy)]; if (d && d.kind === 'water' && !d.fresh) continue;
+        const q = dx * dx + dy * dy, s = Math.sqrt(q); sx += dx / (s * q); sy += dy / (s * q); sw += 1 / q; if (q < best) { best = q; bx = dx / s; by = dy / s; } } }
+      if (!sw) v = null; else { const m = Math.hypot(sx, sy); v = m > 0.15 * sw ? [sx / m, sy / m] : [bx, by]; }
+      C.set(k, v); return v;
+    }
     deepSea(x, y) {
       const k = U.key(x, y); let v = this.deepCache.get(k); if (v !== undefined) return v;
       if (this.deepCache.size > 40000) this.deepCache.clear();
