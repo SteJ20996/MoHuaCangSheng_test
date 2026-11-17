@@ -6022,6 +6022,9 @@ try {
       { const [x, y] = at, row0 = (v) => v.cells.filter(c => c[3] === 0); g.waves = []; const s1 = g.addWave('湧', x, y, [0, 1], { seed: 9 }); g.waves = []; const s2 = g.addWave('湧', x, y, [0, 1], { seed: 9 }); g.waves = []; const t1 = g.addWave('濤', x, y, [0, 1], { seed: 4 }); g.waves = [];
         o.shape = { swLen: row0(s1).length, swRows: new Set(s1.cells.map(c => c[3])).size, swBent: new Set(row0(s1).map(c => c[1])).size, same: JSON.stringify(s1.cells) === JSON.stringify(s2.cells), tLen: t1.cells.length, tBent: new Set(t1.cells.map(c => c[1])).size }; }   // 浪頭照現實的海浪：長、彎、湧成組
       { const [x, y] = at; board('孤帆', x, y); g.waves = []; g.addWave('濤', x + 1, y + 6, [0, -1]); g.addWave('湧', x - 2, y - 6, [0, 1]); g.renderer.draw(g, 0.016, performance.now()); o.drawn = g.waves.length; g.waves = []; }
+      { const [x, y] = at; p.sailing = false; p.ship = null; p.swimming = false; const px = x - 12, rec = Object.assign(World.newShip('孤帆'), { dir: 'v' }); w.addShip(px, y, rec); g.waves = [];   // 停著的船不被浪推走（v0.9.92 使用者定）
+        const one = g.addWave('濤', px, y - 3, [0, 1], { seed: 2 }); for (let i = 0; i < 30 && one && one.left > 0; i++) g.waveTick(0.5); o.parked = !!one && w.ships.has(U.key(px, y)) && w.get(px, y) === '舟'; w.removeShip(U.key(px, y)); g.waves = []; }
+      { const keepB = p.bosses, z = g.bossZone('修蛇'); p.x = p.rx = z.x; p.y = p.ry = z.y + 60; p.bosses = {}; const inG = g.waveBossK(); p.bosses = { '修蛇': { day: 1 } }; const beat = g.waveBossK(); p.bosses = {}; p.x = p.rx = z.x + 200; const out = g.waveBossK(); p.bosses = keepB; o.bossK = [inG, beat, out]; }
       p.sailing = false; p.ship = null; p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
       g.billowP = 1; g.waves = []; for (let i = 0; i < 30; i++) g.waveTick(1); o.billowHome = g.waves.filter(v => v.kind === '濤').length; g.billowP = 0; g.waves = [];
       o.notOnLand = !g.addWave('湧', g.spawn.x, g.spawn.y, [1, 0]);
@@ -6032,6 +6035,7 @@ try {
       return o;
     });
     ok2('v0.9.91: a swell (湧) pushes a 孤帆 one tile and a great wave (濤) two; an 方舟 shrugs off a 湧 and moves one tile for a 濤', !!wv.at && wv.skiffSwell === 1 && wv.skiffBillow === 2 && wv.arkSwell === 0 && wv.arkBillow === 1 && /濤打來/.test(wv.msg), wv);
+    ok2('v0.9.92: a parked boat is not pushed by waves (only the one you are on); inside the unbeaten 修蛇\'s battlefield 湧 and 濤 rise twice as often, after it falls or outside its ground as usual', wv.parked && wv.bossK.join() === '2,1,1', { parked: wv.parked, bossK: wv.bossK });
     ok2('v0.9.91: …crests are long and curved like real waves, not a short straight line — a 湧 comes in a set of two or three crests at least twelve long, a 濤 is one long bent crest; the same seed gives the same shape (for recording)', wv.shape && wv.shape.swLen >= 12 && wv.shape.swRows >= 2 && wv.shape.swBent >= 2 && wv.shape.same && wv.shape.tLen >= 15 && wv.shape.tBent >= 2, wv.shape);
     ok2('v0.9.91: …濤 only rises on open sea fifteen tiles from land (none while you stand on the home island), a 湧 never starts on land, and both draw on the sea without errors', wv.billowHome === 0 && wv.notOnLand && wv.drawn === 2, wv);
     ok2('v0.9.91: …waves run downwind of the season (spring east wind → west, summer south → north, autumn west → east, winter north → south, half the time 45° off); in a gale they follow it', wv.dirs.spring === '-1,-1 -1,0 -1,1' && wv.dirs.summer === '-1,-1 0,-1 1,-1' && wv.dirs.autumn === '1,-1 1,0 1,1' && wv.dirs.winter === '-1,1 0,1 1,1' && wv.gale === '1,0', wv);
