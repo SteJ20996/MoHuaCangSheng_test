@@ -2673,6 +2673,20 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 - 一次補上千句，我是照中文逐句改寫成日文，沒有回頭跟英文對照每一句的資訊量；遊戲裡的數字與鍵名都照程式算，不會錯，但語氣（遊戲說明用「〜しよう」、玄武說話用「〜じゃ／〜ぬ」）要母語者通讀一遍才知道順不順。
 - 訓讀照常見讀法，沒有對過權威的訓讀本（新釈漢文大系等）；同一句有不同讀法時我挑的是最常見的那一種。
 
+## 八十三、v0.9.96：日文第二步之三（資料表）
+
+資料表的日文另放一個檔 `src/ja-data.js`（在 `glyphs.js` 後面載入），中文與英文照舊寫在原處，日文集中在這裡，改起來好對照：
+
+- **物品與地上的字的說明**（`DB_JA` 127 條、`ITEM_JA` 147 條）：載入時寫進 `G.DB[k].jaFlavor`、`G.ITEMS[k].jaFlavor`；`tf(o, 'flavor')` 與 `tipOf()` 日文時給它。說明裡的版號註記（「（v0.9.66）」這類）日文版不寫——那是開發紀錄，不是給玩家看的。
+- **配方的說明**（`NOTE_JA` 75 條、`TITLE_JA`）：寫進 `r.jaNote`、`r.jaTitle`，製作欄照 `tf(r, 'note')`。
+- **game.js 的說明表**（`G.JA_TEXT`）：節氣事件 `EV_TEXT`（第五、六欄）、來作客的 `VISITORS`（`ja`／`jaWhen`／`jaText`／`jaHint`）、天象初見 `FIRSTS`（第四欄）、農事教學 `TUTORS`（第五、六欄）、地界的說明 `ZONE_TEXT`（第三欄）、魔物誌 `CODEX`（`jaFrom`／`jaNote`／`jaWhere`／`jaHint`）、經卷攻略 `JING[].jaLines`——`game.js` 定義完這些表後照 `G.JA_TEXT` 併進去。屋子的說明 `ROOM_TEXT` 帶著常數（`HOME_SAN` 等），日文直接寫在 `game.js` 那一條的第五、六欄。
+- 取經的橫幅、見聞錄的經卷那一段改成三種語言。
+- 冒煙測試：每一條有中文說明的字庫、物品、配方都要有日文；教學、魔物誌、經卷、節氣事件、地界讀得出日文。
+
+物品名：柘在日文是黃楊（つげ），遊戲裡的柘是養蠶的柘樹（Cudrania），日文寫ハリグワ（針桑）；稷寫粟、菽寫豆；箔寫蚕箔。
+
+還沒做的：字民的 `WRIT`、信物 `TOKENS`、大魔王 `BOSSES` 的 `line`／`enter`、吃的 `MEALS`、魚的出處 `FISH`、節令 `FESTS`、琴曲 `QIN_TUNES`、匾 `PLAQUES`、寫生的句子 `XIE_LINES`、碑文 `STELES`、地標 `PLACES`，以及生存之道、古籍地名、星名、手柄；這些在下一版做。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
