@@ -9,22 +9,28 @@
 //   - 地上的字、物品的字、印、選語言的「繁體」「简体」永遠是漢字（使用者定）：那些元素標 data-han，冒煙測試查英文時跳過。
 // 預設語言（使用者定）：沒選過的人，系統語言（桌面版先看 Steam 的遊戲語言）不是中文就預設英文、是中文照舊繁體；選過的照選的。
 //   AUTO：v0.9.81–v0.9.85 關著（英文還沒做完）；v0.9.86 英文試玩做完，打開。
+// 日文（v0.9.93 起；使用者：可以加日文，做完後網頁與 Steam 標注有日文版；方案在 DAILY〈八十〉）：照《力透紙背》，lang 多一個 'ja'——
+//   - tr(繁體, 英文, 日文)：日文時給第三格，還沒翻的退回英文（不退回中文）；EN.on 是「不是中文」（英文或日文），EN.ja 是日文。
+//   - 名字 tn()：日文先查 NAMES_JA（EN.addJa()）、glyphs.js 的 ja 欄，沒有退回英文；資料表成對的欄 tf(o, 'flavor') 日文給 jaFlavor（name 給 ja），沒有退回英文。
+//   - 頁面：data-ja、data-ja-title、data-ja-ph（沒寫的退回 data-en）；大段的用 .ja-only（跟它成對的 .en-only 標 ja-paired 收起）。
+//   - html 照舊加 lang-en（外文的版面：英文的寬度與標點規則），日文另加 lang-ja 蓋過去；html.lang 是 ja。
+//   - 預設：JA_AUTO 關著（日文做完才打開），日文系統照舊先給英文。
 (function () {
   'use strict';
   const KEY = 'xieyi.lang';
-  const AUTO = true;
+  const AUTO = true, JA_AUTO = false;
   let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
 
   // 系統語言：Steam 的遊戲語言（english、tchinese、schinese……）優先，其次瀏覽器的語言；中文以外都算英文
   function guess() {
     let st = ''; try { const s = window.XIEYI_STEAM; if (s && typeof s.lang === 'function') st = String(s.lang() || ''); } catch (e) { st = ''; }
-    if (st) return /chinese/i.test(st) ? '' : 'en';
+    if (st) return /chinese/i.test(st) ? '' : JA_AUTO && /japanese/i.test(st) ? 'ja' : 'en';
     const langs = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']).filter(Boolean);
     if (!langs.length) return '';
-    return /^zh\b/i.test(langs[0]) ? '' : 'en';
+    return /^zh\b/i.test(langs[0]) ? '' : JA_AUTO && /^ja\b/i.test(langs[0]) ? 'ja' : 'en';
   }
   function initial() {
-    if (saved === 'en') return 'en';
+    if (saved === 'en' || saved === 'ja') return saved;
     if (saved) return '';                  // 選過繁體或簡體
     return AUTO ? guess() : '';
   }
@@ -66,12 +72,26 @@
     '從你腳下鑽出來（入地如入水）': 'Bursting Up Beneath You (Into Earth as Into Water)', '鑽出來翻身一撞': 'Breaching Slam', '的隕石砸下來': 'Falling Meteors', '的淖': 'Mire', '燒焦的地': 'Scorched Ground', '力壓千鈞': 'Crushing Weight', '星移斗轉': 'Turning Stars',
   };
 
+  // 日文的名字（v0.9.93 起一步一步補；沒有的退回英文）
+  const NAMES_JA = {
+    '逍遙': '逍遥', '初履': '初履', '人間': '人間', '宗師': '宗師',
+    '入門': '初履', '資深': '人間', '大師': '宗師', '簡單': '初履', '一般': '人間', '困難': '宗師',
+    '正式服': '本番', '測試服': 'テストサーバー', '試玩': '体験版',
+    '封豨': '封豨', '修蛇': '修蛇', '大風': '大風', '共工': '共工',
+    '青龍': '青龍', '白虎': '白虎', '朱雀': '朱雀', '玄武': '玄武',
+  };
   let byName = null;   // 字庫裡帶 name 欄的（野豬、野牛、鑿齒……）照 name 反查
   // 古籍地名（v0.9.85 使用者定：Buzhou Mountain (不周山, …)）：glyphs.js 的 NAME_EN／ZONE_NAME_EN 是〔英文名, 一句說明〕，字頭字尾拼的照 HEAD_EN／TAIL_EN
   function placeEn(zh, combo) { const G = window.G; if (!G || typeof zh !== 'string') return null; const r = (G.ZONE_NAME_EN && G.ZONE_NAME_EN[zh]) || (G.NAME_EN && G.NAME_EN[zh]); if (r) return r; if (!combo) return null;   // 字頭字尾拼的最後才試（青島、青野是別的東西）
     if (zh.length === 2 && G.HEAD_EN && G.TAIL_EN && G.HEAD_EN[zh[0]] && G.TAIL_EN[zh[1]]) return [G.HEAD_EN[zh[0]] + ' ' + G.TAIL_EN[zh[1]], ''];
     const m = /^(海津|建木|新洲)(.+)$/.exec(zh); if (m) return [{ '海津': 'Sea Ford', '建木': 'Jianmu', '新洲': 'New Isle' }[m[1]] + ' ' + ('二三四五六七八九十'.indexOf(m[2]) + 2 || m[2]), ''];
     return null; }
+  function lookupJa(zh, tileFirst) {   // 日文：NAMES_JA、glyphs.js 的 ja 欄；沒有回 null（呼叫的退回英文）
+    if (Object.prototype.hasOwnProperty.call(NAMES_JA, zh)) return NAMES_JA[zh];
+    const G = window.G; if (!G) return null;
+    const d = G.DB && G.DB[zh], it = G.ITEMS && G.ITEMS[zh];
+    const a = tileFirst ? (d && d.ja) || (it && it.ja) : (it && it.ja) || (d && (d.jaItem || d.ja)); return a || null;
+  }
   function lookup(zh, tileFirst) {
     const pe = placeEn(zh); if (pe) return pe[0];
     const v = NAMES[zh]; if (v !== undefined) return v;
@@ -94,20 +114,24 @@
   }
   const EN = {
     lang: initial(),
-    get on() { return this.lang === 'en'; },
+    get on() { return this.lang === 'en' || this.lang === 'ja'; },   // 不是中文（英文或日文，v0.9.93）
+    get ja() { return this.lang === 'ja'; },
     ready: false, listeners: [],
-    tr(zh, en) { return this.lang === 'en' && en !== undefined ? en : zh; },
+    tr(zh, en, ja) { if (this.lang === 'ja' && ja !== undefined) return ja; return this.on && en !== undefined ? en : zh; },   // 日文沒翻的退回英文
     // 名字：先查這裡的 NAMES，再查 glyphs.js 的物品（ITEM_EN）、字庫（DB_EN，含野豬這類 name 欄）；tnT() 是地上的字優先（鐵：礦脈）
-    nm(zh) { if (this.lang !== 'en' || typeof zh !== 'string') return zh; return lookup(zh, false); },
-    nmT(zh) { if (this.lang !== 'en' || typeof zh !== 'string') return zh; return lookup(zh, true); },
+    nm(zh) { if (!this.on || typeof zh !== 'string') return zh; if (this.lang === 'ja') { const j = lookupJa(zh, false); if (j) return j; } return lookup(zh, false); },
+    nmT(zh) { if (!this.on || typeof zh !== 'string') return zh; if (this.lang === 'ja') { const j = lookupJa(zh, true); if (j) return j; } return lookup(zh, true); },
     cap(s) { return typeof s === 'string' && s ? s.charAt(0).toUpperCase() + s.slice(1) : s; },
     has(zh) { return Object.prototype.hasOwnProperty.call(NAMES, zh); },
     add(o) { for (const k in o) NAMES[k] = o[k]; },   // 之後各表自己補名字
-    names: NAMES, guess, AUTO,
+    addJa(o) { for (const k in o) NAMES_JA[k] = o[k]; },   // 日文的名字（v0.9.93）
+    names: NAMES, namesJa: NAMES_JA, guess, AUTO, JA_AUTO,
     // 英文的第幾：1st 2nd 3rd 4th
     nth(n) { n = Math.floor(n); const t = n % 100, d = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); },
     // 資料表成對的欄：EN.f(o, 'flavor') 英文時給 o.enFlavor（沒有就退回 o.flavor）；name 的英文欄叫 en（v0.9.84）
-    f(o, k) { if (!o) return ''; if (this.lang === 'en') { const e = o[k === 'name' ? 'en' : 'en' + k.charAt(0).toUpperCase() + k.slice(1)]; if (e !== undefined && e !== null) return e; } return o[k]; },
+    f(o, k) { if (!o) return ''; const K = k.charAt(0).toUpperCase() + k.slice(1);
+      if (this.lang === 'ja') { const j = o[k === 'name' ? 'ja' : 'ja' + K]; if (j !== undefined && j !== null) return j; }   // 日文的欄（v0.9.93），沒有退回英文
+      if (this.on) { const e = o[k === 'name' ? 'en' : 'en' + K]; if (e !== undefined && e !== null) return e; } return o[k]; },
     // 地名的完整寫法：Buzhou Mountain (不周山, the mountain Gonggong struck)；取名、初到、見聞錄用，其餘只寫英文名（v0.9.85）
     full(zh) { if (this.lang !== 'en') return zh; const r = this.nm(zh) === zh || placeEn(zh) ? placeEn(zh, true) : null; if (!r) return this.nm(zh); return r[0] + ' (<span data-han>' + zh + '</span>' + (r[1] ? ', ' + r[1] : '') + ')'; },
     gloss(zh) { const r = placeEn(zh); return r ? r[1] : ''; },   // 只有古籍地名有說明
@@ -116,29 +140,37 @@
     // 一個、兩個：單複數
     pl(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); },
     set(lang) {
-      lang = lang === 'en' ? 'en' : '';
+      lang = lang === 'en' || lang === 'ja' ? lang : '';
       if (lang && window.I18N && I18N.hans) I18N.set('hant');   // 先轉回繁體，記下的原文才是繁體
-      try { if (lang) localStorage.setItem(KEY, 'en'); else if (localStorage.getItem(KEY) === 'en') localStorage.setItem(KEY, 'hant'); } catch (e) { /* ignore */ }
+      try { if (lang) localStorage.setItem(KEY, lang); else { const v = localStorage.getItem(KEY); if (v === 'en' || v === 'ja') localStorage.setItem(KEY, 'hant'); } } catch (e) { /* ignore */ }
       if (lang === this.lang && this.ready) { this.sync(); return; }
       this.lang = lang; this.apply();
     },
     toggle() { this.set(this.on ? '' : 'en'); },
-    swap(el, from, to, store, on) {   // 一個屬性換成英文（from 的值寫進 to，原文記在 data-<store>）或換回原文
-      const en = el.getAttribute(from); if (en === null) return;
-      if (on) { if (el.dataset[store] === undefined) el.dataset[store] = el.getAttribute(to) || ''; el.setAttribute(to, en); }
+    swap(el, from, to, store, on) {   // 一個屬性換成外文（from 的值寫進 to，原文記在 data-<store>）或換回原文；日文時 data-ja-* 優先、沒有退回 data-en-*（v0.9.93）
+      const jaFrom = from.replace('data-en', 'data-ja'), v = this.lang === 'ja' && el.hasAttribute(jaFrom) ? el.getAttribute(jaFrom) : el.getAttribute(from);
+      if (v === null) return;
+      if (on) { if (el.dataset[store] === undefined) el.dataset[store] = el.getAttribute(to) || ''; el.setAttribute(to, v); }
       else if (el.dataset[store] !== undefined) el.setAttribute(to, el.dataset[store]);
     },
     apply(root) {
       this.ready = true;
       const html = document.documentElement, on = this.on, base = root || document;
       if (!root) {
-        html.classList.toggle('lang-en', on); html.lang = on ? 'en' : window.I18N && I18N.hans ? 'zh-CN' : 'zh-TW';
+        const ja = this.lang === 'ja'; html.classList.toggle('lang-en', on); html.classList.toggle('lang-ja', ja); html.lang = ja ? 'ja' : on ? 'en' : window.I18N && I18N.hans ? 'zh-CN' : 'zh-TW';   // 日文也加 lang-en（外文的版面），另加 lang-ja 蓋過去
         if (this.zhTitle === undefined) this.zhTitle = document.title;   // v0.9.86：分頁標題（build-single.py 會加「 · 測試服」「 · 試玩」）
-        document.title = on ? this.zhTitle.replace('墨畫蒼生', 'InkWild').replace('字裡行間', 'Between the Lines').replace('一紙之島', 'An Island of Paper').replace('測試服', 'Test Server').replace('試玩', 'Demo') : this.zhTitle;
+        document.title = ja ? this.zhTitle.replace('字裡行間', '字裡行間').replace('一紙之島', '一枚の紙の島').replace('測試服', 'テストサーバー').replace('試玩', '体験版')
+          : on ? this.zhTitle.replace('墨畫蒼生', 'InkWild').replace('字裡行間', 'Between the Lines').replace('一紙之島', 'An Island of Paper').replace('測試服', 'Test Server').replace('試玩', 'Demo') : this.zhTitle;
       }
-      base.querySelectorAll('[data-en]').forEach(el => {
-        if (on) { if (el.dataset.zh === undefined) el.dataset.zh = el.innerHTML; el.innerHTML = el.dataset.en; }
+      const jaOn = this.lang === 'ja';
+      base.querySelectorAll('[data-en], [data-ja]').forEach(el => {   // 日文時 data-ja 優先、沒有退回 data-en（v0.9.93）
+        const v = jaOn && el.dataset.ja !== undefined ? el.dataset.ja : on && el.dataset.en !== undefined ? el.dataset.en : null;
+        if (v !== null) { if (el.dataset.zh === undefined) el.dataset.zh = el.innerHTML; el.innerHTML = v; }
         else if (el.dataset.zh !== undefined) el.innerHTML = el.dataset.zh;
+      });
+      base.querySelectorAll('.en-only').forEach(el => {   // 有日文那一段的英文段，日文時收起（.ja-paired）
+        const sib = [el.previousElementSibling, el.nextElementSibling].some(x => x && x.classList.contains('ja-only'));
+        el.classList.toggle('ja-paired', sib);
       });
       base.querySelectorAll('[data-en-title]').forEach(el => this.swap(el, 'data-en-title', 'title', 'zhTitle', on));
       base.querySelectorAll('[data-en-ph]').forEach(el => this.swap(el, 'data-en-ph', 'placeholder', 'zhPh', on));
@@ -148,24 +180,28 @@
     },
     // 選項的樣子：英文時只亮 English 那一顆；暫停面板那顆寫要切去的那一種
     sync() {
-      document.querySelectorAll('[data-enlang]').forEach(b => b.classList.toggle('on', this.on));
+      document.querySelectorAll('[data-enlang]').forEach(b => b.classList.toggle('on', this.lang === 'en'));
+      document.querySelectorAll('[data-jalang]').forEach(b => b.classList.toggle('on', this.lang === 'ja'));
       if (this.on) document.querySelectorAll('[data-lang]').forEach(b => b.classList.remove('on'));
-      const p = document.getElementById('pause-en'); if (p) p.textContent = this.on ? '中文' : 'English';
+      const p = document.getElementById('pause-en'); if (p) p.textContent = this.lang === 'en' ? '中文' : 'English';
+      const j = document.getElementById('pause-ja'); if (j) j.textContent = this.lang === 'ja' ? '中文' : '日本語';   // v0.9.93
       const q = document.getElementById('pause-lang'); if (q) q.classList.toggle('hidden', this.on);   // 英文時繁簡那顆收起來（按「中文」回繁體）
     },
     onChange(f) { this.listeners.push(f); },
   };
   window.EN = EN;
-  window.tr = (zh, en) => EN.tr(zh, en);
+  window.tr = (zh, en, ja) => EN.tr(zh, en, ja);
   window.tn = (zh) => EN.nm(zh);
   window.tnT = (zh) => EN.nmT(zh);   // v0.9.82：地上的字優先
   window.tf = (o, k) => EN.f(o, k);   // v0.9.84：資料表成對的欄
 
   // en.js 比 i18n.js 先載入，所以這個監聽先跑：按繁體／简体（或暫停面板的繁簡鈕）時先退出英文，i18n.js 接著轉字
   document.addEventListener('click', (ev) => {
-    const b = ev.target.closest && ev.target.closest('[data-lang], [data-enlang], #pause-lang, #pause-en'); if (!b) return;
+    const b = ev.target.closest && ev.target.closest('[data-lang], [data-enlang], [data-jalang], #pause-lang, #pause-en, #pause-ja'); if (!b) return;
     if (b.hasAttribute('data-enlang')) EN.set('en');
-    else if (b.id === 'pause-en') EN.set(EN.on ? '' : 'en');
+    else if (b.hasAttribute('data-jalang')) EN.set('ja');
+    else if (b.id === 'pause-en') EN.set(EN.lang === 'en' ? '' : 'en');
+    else if (b.id === 'pause-ja') EN.set(EN.lang === 'ja' ? '' : 'ja');
     else EN.set('');
   });
   // 靜態的字等所有程式載完再換（game.js 先照 EN.on 畫好動態的部分，換完再請它重畫一次）

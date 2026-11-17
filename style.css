@@ -757,6 +757,11 @@ body.padequip #bagbar, body.padequip #toolbar { border: 2px solid var(--red); bo
 /* 英文介面（v0.9.81，src/en.js）：html.lang-en 時 .zh-only 收起、.en-only 露出；直書的地方英文改橫寫或照書背那樣側著寫 */
 html.lang-en .zh-only { display: none !important; }
 html:not(.lang-en) .en-only { display: none !important; }
+/* 日文介面（v0.9.93）：html 加 lang-en（外文的版面）與 lang-ja；.ja-only 只在日文時露出，跟它成對的 .en-only（ja-paired）日文時收起；
+   介面字先用玩家電腦上的日文明朝（假名、標點、字形照日本的寫法），沒有再退回原本的思源宋體 TC */
+html:not(.lang-ja) .ja-only { display: none !important; }
+html.lang-ja .en-only.ja-paired { display: none !important; }
+html.lang-ja { --ui: "InkWild Latin Punct", "Noto Serif JP", "Noto Serif CJK JP", "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", "Hiragino Mincho Pro", "MS PMincho", "Noto Serif TC", "Noto Serif CJK TC", serif; }
 /* 英文句子裡的引號、撇號、刪節號借本機的西文字型：思源宋體的 “ ” ‘ ’ … 是全形，英文裡會空一大塊（霞鶩文楷的本來就是比例寬，不動）。
    v0.9.86 使用者定「要調」：原本本機都沒有這幾套時用 halt 收成半形，但 halt 連引文裡的「。」「，」也收成半形，台灣的句號在字身正中，收了像「◦」夾在字中間；
    拿掉 halt、本機字型多列幾套（Windows、Mac 一定有 Georgia，Linux 多半有 DejaVu 或 Liberation，最後退到無襯線的） */
