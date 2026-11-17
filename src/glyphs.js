@@ -840,18 +840,21 @@
   // v0.9.5 使用者定：第四版——紙從 2500×2500 縮成 1600×1600（WORLD_R 800），規則照第三版，跟距離有關的照紙的比例（0.64）一起縮：
   //   大陸的尺度 CONT_S、紙邊的淡出 CONT_EDGE、地域的方塊 ISLE_CELL 與扭動 REGION_WARP、陸塊的門檻 MASS_MIN（面積照 0.64²）、傳送點的間距 GATE_*；
   //   本島、本島四周的海 HOME_SEA、地界與戰場的大小一律不變（魔王戰照舊），地界的位置本來就寫成紙的比例。舊存檔讀進來都搬到第四版（game.js 的 movePaper）。
-  const GEN_NEW = 4, ISLE_R2 = [28, 72], PAPER_K = 0.64;
+  // v0.9.91 使用者定：第五版——正式版的紙擴到 2400×2400（WORLD_R 1200），規則照第三版、比例 0.96（第四版 0.64）；整張照比例放大，地界跟著紙的比例往外挪。
+  //   試玩照舊第四版（看不到本島以外，一格不差）；試玩存的第四版存檔讀進正式版，照 movePaper 搬到第五版——本島一格不動、只擴邊界。第二章再擴照樣加一版。
+  const GEN_NEW = 5, GEN_DEMO = 4, ISLE_R2 = [28, 72], PAPER = { 1: 1, 2: 1, 3: 1, 4: 0.64, 5: 0.96 }, PAPER_K = PAPER[4];
+  const MASS_BY = { 1: 1200, 2: 1200, 3: 1200, 4: 400, 5: 1100 };   // 有名字的陸塊至少幾格：第四版照面積 0.64² 是 490，量過八十個種子 400 才每張紙都有五塊以上；第五版照面積 0.96² 是 1106（v0.9.91 量過八十個種子）
   let GEN = 1;
-  function paper(small) {   // 照版本定紙的大小與跟著縮的那幾樣
-    const k = small ? PAPER_K : 1;
-    WORLD_R = small ? 800 : 1250; ISLE_CELL = small ? 160 : 250; ISLE_N = WORLD_R / ISLE_CELL;
+  function paper(g) {   // 照版本定紙的大小與跟著縮放的那幾樣（第一到第三版比例 1）
+    const k = PAPER[g] || 1;
+    WORLD_R = Math.round(1250 * k); ISLE_CELL = Math.round(250 * k); ISLE_N = WORLD_R / ISLE_CELL;
     CONT_S = [Math.round(560 * k), Math.round(170 * k)]; CONT_EDGE = [Math.round(40 * k), Math.round(120 * k)]; REGION_WARP = [Math.round(90 * k), Math.round(120 * k)];
-    MASS_MIN = small ? 400 : 1200;   // 照面積 0.64² 是 490；量過八十個種子，400 才每張紙都有五塊以上有名字的陸塊
+    MASS_MIN = MASS_BY[g] || 1200;
     GATE_LAND_MIN = Math.round(260 * k); GATE_LAND_MAX = Math.round(350 * k); GATE_SEA_MIN = Math.round(350 * k); GATE_SEA_MAX = Math.round(500 * k); GATE_EDGE = Math.round(60 * k);
   }
   function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島、大陸有關的快取都要重算
-    g = g >= 4 ? 4 : g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
-    GEN = g; paper(g >= 4); isleCache.clear(); skerryCache.clear(); siteCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
+    g = g >= 5 ? 5 : g >= 4 ? 4 : g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
+    GEN = g; paper(g); isleCache.clear(); skerryCache.clear(); siteCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
     return GEN;
   }
   const FLINT_BEACH = 1 / 120, FLINT_ROCK = 1 / 80;   // v0.8.6 燧石：海邊沙礫帶（擴出去的新地、外島、地界）與火島的岩地偶爾一格「燧」；本島原本的陸地不長
@@ -1896,5 +1899,5 @@
   function biomeNameEn(ch) { return BIOME_EN[ch] || (DB[ch] && DB[ch].en) || ch; }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
