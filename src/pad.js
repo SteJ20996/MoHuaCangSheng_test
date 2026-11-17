@@ -24,7 +24,8 @@
   };
   const FAMILY_NAME = { nintendo: '任天堂布局（A 在右、B 在下）', xbox: 'Xbox 布局（A 在下、B 在右）', ps: 'PlayStation 布局（✕ 在下、○ 在右）' };
   const FAMILY_EN = { nintendo: 'Nintendo layout (A on the right, B at the bottom)', xbox: 'Xbox layout (A at the bottom, B on the right)', ps: 'PlayStation layout (✕ at the bottom, ○ on the right)' };   // v0.9.86 英文
-  const famName = (k) => tr(FAMILY_NAME[k], FAMILY_EN[k]);
+  const FAMILY_JA = { nintendo: '任天堂の配置（A が右、B が下）', xbox: 'Xbox の配置（A が下、B が右）', ps: 'PlayStation の配置（✕ が下、○ が右）' };   // v0.9.97 日文
+  const famName = (k) => tr(FAMILY_NAME[k], FAMILY_EN[k], FAMILY_JA[k]);
   // 沒開面板時的對應（照按鍵上印的字：A 取／打、X 放／用、Y 吃；布局只決定 A 在哪個位置）
   const WORLD = { a: 'KeyE', x: 'KeyF', y: 'KeyV', l: 'BracketLeft', r: 'BracketRight', zl: 'KeyP', zr: 'KeyO', minus: 'KeyM', plus: 'Escape', ls: 'KeyL' };   // RS 不在這裡：按下切換走路／選裝備（v0.9.80）；彈弓挪到指令盤
   // v0.9.80 使用者提：右搖桿按下一下，方向（左搖桿與十字鍵）在「走路」與「選裝備」之間切換。選裝備時人站著，← → 換囊格（[ ]）、↑ 換武器（P）、↓ 換農具（O），按著連換；
@@ -34,23 +35,23 @@
   // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用——↑觀天（抬頭）、↓睡（躺下）、←縮小 →放大（畫面遠近）。
   // 左搖桿讀不到的手柄（非標準、還沒看到軸 0／1 動、也沒教過）十字鍵照舊走路，免得整支不能走；一推得動左搖桿就換過來
   const DPAD = { u: 'KeyT', d: 'KeyR', l: 'NumpadSubtract', r: 'NumpadAdd' }, DPAD_GAZE = { u: 'KeyT', d: 'KeyT', l: 'Minus', r: 'Equal' };
-  const MENU = [   // B：指令盤（少用的都在這裡；括號裡是鍵盤的鍵）；第三欄英文（v0.9.86）
-    ['製作', 'KeyC', 'Craft'], ['睡', 'KeyR', 'Sleep'], ['見聞錄', 'KeyJ', 'Journal'], ['農書', 'KeyK', 'Almanac'],
-    ['地圖', 'KeyM', 'Map'], ['餵', 'KeyQ', 'Feed'], ['捉', 'Equal', 'Catch'], ['觀天', 'KeyT', 'Look at the sky'],
-    ['寫生', 'KeyX', 'Sketch'], ['船艙換一艘', 'KeyB', 'Next boat in hold'], ['換武器', 'KeyP', 'Next weapon'], ['換農具', 'KeyO', 'Next farm tool'],
-    ['神兵', 'KeyL', 'Divine arms'], ['彈弓', 'KeyY', 'Slingshot'], ['生存之道', 'KeyH', 'The Way to Survive'], ['截圖', 'Slash', 'Screenshot'],
-    ['畫面放大', 'NumpadAdd', 'Zoom in'], ['畫面縮小', 'NumpadSubtract', 'Zoom out'], ['靜音', 'KeyN', 'Mute'], ['山海衣開關', 'totem', 'Raiment on/off'],
-    ['手柄', 'pad', 'Gamepad'],
+  const MENU = [   // B：指令盤（少用的都在這裡；括號裡是鍵盤的鍵）；第三欄英文（v0.9.86）、第四欄日文（v0.9.97）
+    ['製作', 'KeyC', 'Craft', '製作'], ['睡', 'KeyR', 'Sleep', '眠る'], ['見聞錄', 'KeyJ', 'Journal', '見聞録'], ['農書', 'KeyK', 'Almanac', '農書'],
+    ['地圖', 'KeyM', 'Map', '地図'], ['餵', 'KeyQ', 'Feed', '餌をやる'], ['捉', 'Equal', 'Catch', '捕まえる'], ['觀天', 'KeyT', 'Look at the sky', '空を見る'],
+    ['寫生', 'KeyX', 'Sketch', '写生'], ['船艙換一艘', 'KeyB', 'Next boat in hold', '船倉の次の船'], ['換武器', 'KeyP', 'Next weapon', '武器を替える'], ['換農具', 'KeyO', 'Next farm tool', '農具を替える'],
+    ['神兵', 'KeyL', 'Divine arms', '神兵'], ['彈弓', 'KeyY', 'Slingshot', 'パチンコ'], ['生存之道', 'KeyH', 'The Way to Survive', '生存の道'], ['截圖', 'Slash', 'Screenshot', 'スクリーンショット'],
+    ['畫面放大', 'NumpadAdd', 'Zoom in', '画面を拡大'], ['畫面縮小', 'NumpadSubtract', 'Zoom out', '画面を縮小'], ['靜音', 'KeyN', 'Mute', '消音'], ['山海衣開關', 'totem', 'Raiment on/off', '山海衣のオンオフ'],
+    ['手柄', 'pad', 'Gamepad', 'ゲームパッド'],
   ];
   const KB_LABEL = { KeyC: 'C', KeyR: 'R', KeyJ: 'J', KeyK: 'K', KeyM: 'M', KeyQ: 'Q', Equal: '=', KeyT: 'T', KeyX: 'X', KeyB: 'B', KeyP: 'P', KeyO: 'O', KeyL: 'L', KeyY: 'Y', KeyH: 'H', Slash: '/', NumpadAdd: '＋', NumpadSubtract: '−', KeyN: 'N' };
   const SEL = 'button, .slot, .save-card, .hrow[data-i], [data-pad], a[href], select, input[type=checkbox], input[type=radio]';
   const LEARN = [
-    { k: 'lx', t: '把左搖桿推到最右邊，按住別放', en: 'Push the left stick all the way right and hold it there' },
-    { k: 'ly', t: '把左搖桿推到最下面，按住別放', en: 'Push the left stick all the way down and hold it there' },
-    { k: 'a', t: '按一下你要當「A」的鍵（取／打、確定）', en: 'Press the button you want as “A” (take/hit, confirm)' },
-    { k: 'b', t: '按一下你要當「B」的鍵（返回、指令盤）', en: 'Press the button you want as “B” (back, command wheel)' },
-    { k: 'x', t: '按一下你要當「X」的鍵（放／用）', en: 'Press the button you want as “X” (place/use)' },
-    { k: 'y', t: '按一下你要當「Y」的鍵（吃、用）', en: 'Press the button you want as “Y” (eat, use)' },
+    { k: 'lx', t: '把左搖桿推到最右邊，按住別放', en: 'Push the left stick all the way right and hold it there', ja: '左スティックを右いっぱいまで倒して、そのまま押さえて' },
+    { k: 'ly', t: '把左搖桿推到最下面，按住別放', en: 'Push the left stick all the way down and hold it there', ja: '左スティックを下いっぱいまで倒して、そのまま押さえて' },
+    { k: 'a', t: '按一下你要當「A」的鍵（取／打、確定）', en: 'Press the button you want as “A” (take/hit, confirm)', ja: '「A」にしたいボタンを一度押して（取る／打つ、決定）' },
+    { k: 'b', t: '按一下你要當「B」的鍵（返回、指令盤）', en: 'Press the button you want as “B” (back, command wheel)', ja: '「B」にしたいボタンを一度押して（戻る、コマンド盤）' },
+    { k: 'x', t: '按一下你要當「X」的鍵（放／用）', en: 'Press the button you want as “X” (place/use)', ja: '「X」にしたいボタンを一度押して（置く／使う）' },
+    { k: 'y', t: '按一下你要當「Y」的鍵（吃、用）', en: 'Press the button you want as “Y” (eat, use)', ja: '「Y」にしたいボタンを一度押して（食べる、使う）' },
   ];
 
   const S = {
@@ -120,7 +121,7 @@
     if (S.cur) {
       const c = list.find(p => keyOfPad(p) === S.cur);
       if (c) { const o = list.find(p => p !== c && edges.get(p) && !edges.get(c) && !busy(c)); if (!o) return c; use(o, true); return o; }   // 換到另一支：那支有人按、這支沒有（Steam 的模擬與實體同時動，不換）
-      S.cur = null; releaseAll(); S.down = {}; note(tr('手柄不見了，換回鍵盤。', 'Gamepad gone; back to the keyboard.')); setLast('kb');
+      S.cur = null; releaseAll(); S.down = {}; note(tr('手柄不見了，換回鍵盤。', 'Gamepad gone; back to the keyboard.', 'ゲームパッドが外れた。キーボードに戻る。')); setLast('kb');
     }
     const cs = list.filter(p => edges.get(p)); if (!cs.length) return null;
     const p = cs.find(x => x.mapping === 'standard') || cs[0]; use(p, false); return p;
@@ -132,7 +133,7 @@
     else note((swap ? '換成這支手柄：' : '手柄連上了：') + shortId(gp.id) + '（' + (gp.mapping === 'standard' ? '標準對應' : '非標準對應') + '，' + famName(f) + '）。' + (stickOk(gp) ? '左搖桿走，十字鍵 ↑觀天 ↓睡 ←→遠近。' : '左搖桿還沒讀到，十字鍵先管走路；推一下左搖桿，讀得到就換過來。') + L.rs + ' 按下切換走路與選裝備，' + L.b + ' 開指令盤；不對的話到「手柄」頁看讀數、換布局。');
     setLast('pad');
   }
-  const shortId = (id) => String(id || '').replace(/\s*\((STANDARD GAMEPAD|Vendor:[^)]*)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 48) || tr('手柄', 'Gamepad');
+  const shortId = (id) => String(id || '').replace(/\s*\((STANDARD GAMEPAD|Vendor:[^)]*)\)\s*/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 48) || tr('手柄', 'Gamepad', 'ゲームパッド');
 
   // ---------- 讀成一樣的格式 ----------
   function stickOk(gp) {   // 左搖桿讀不讀得到（v0.9.79）：標準對應一定讀得到；非標準的要教過、或看過軸 0／1 推過一半以上
@@ -265,7 +266,7 @@
     const md = modeNow(), mk = md.k + (md.el ? ':' + md.el.id : '');
     if (mk !== S.mode) { releaseAll(); S.mode = mk; S.rep.k = ''; S.sec = null; S.dpad = padDir(st); if (md.el && md.el.id === 'start') S.equip = false; }   // 換了狀態：還按著的十字鍵不算新的一下；回到起始頁就回到走路
     if (S.wake) { S.wake = false; for (const r of ROLES) S.down[r] = !!st.btn[r]; S.flick = Math.hypot(st.rx, st.ry) >= FLICK_OFF ? 'x' : ''; S.dpad = padDir(st); S.stick = st.stick; if (md.el) keepFocus(md.el); return; }   // 頭一下只是叫醒手柄，不當成按了什麼
-    if (st.stick !== S.stick) { S.stick = st.stick; S.dpad = padDir(st); if (st.stick && !st.std) note(tr('讀到左搖桿了：走路改用左搖桿，十字鍵換成 ↑觀天、↓睡、←→畫面遠近。', 'Left stick found: it walks now, and the d-pad becomes ↑ sky, ↓ sleep, ←→ zoom.')); refreshHints(); }
+    if (st.stick !== S.stick) { S.stick = st.stick; S.dpad = padDir(st); if (st.stick && !st.std) note(tr('讀到左搖桿了：走路改用左搖桿，十字鍵換成 ↑觀天、↓睡、←→畫面遠近。', 'Left stick found: it walks now, and the d-pad becomes ↑ sky, ↓ sleep, ←→ zoom.', '左スティックを認識した：歩くのは左スティックに、十字キーは ↑空を見る、↓眠る、←→画面の遠近になる。')); refreshHints(); }
     const e = edges(st);
     if (md.k === 'panel') { panel(md.el, st, e, now); return; }
     if (md.k === 'idle') { hold([]); return; }
@@ -319,10 +320,10 @@
   }
 
   // ---------- 走路／選裝備（v0.9.80） ----------
-  function equipText() { return tr('選裝備：← → 換囊格、↑ 換武器、↓ 換農具 · ' + lbl('rs') + ' 回到走路', 'Choosing gear: ← → bag slot, ↑ next weapon, ↓ next farm tool · ' + lbl('rs') + ' back to walking'); }
+  function equipText() { return tr('選裝備：← → 換囊格、↑ 換武器、↓ 換農具 · ' + lbl('rs') + ' 回到走路', 'Choosing gear: ← → bag slot, ↑ next weapon, ↓ next farm tool · ' + lbl('rs') + ' back to walking', '装備を選ぶ：← → 袋のマス、↑ 武器を替える、↓ 農具を替える · ' + lbl('rs') + ' で歩きに戻る'); }
   function setEquip(on) {
     S.equip = !!on; S.rep.k = ''; S.sec = null; hold([]);
-    if (on && !S.equipTold) { S.equipTold = true; note(equipText() + tr('。囊與具欄框紅的時候就是在選裝備。', '. While the bag and tool slots are framed in red, you are choosing gear.')); }   // 頭一回說一聲，之後看框紅的囊與具欄、按鍵一覽最前面那一段
+    if (on && !S.equipTold) { S.equipTold = true; note(equipText() + tr('。囊與具欄框紅的時候就是在選裝備。', '. While the bag and tool slots are framed in red, you are choosing gear.', '。袋と道具欄が赤く囲まれているあいだは、装備を選んでいる。')); }   // 頭一回說一聲，之後看框紅的囊與具欄、按鍵一覽最前面那一段
     syncBadge(); refreshHints();
   }
   function syncBadge() {   // 選裝備時：囊與具欄框紅（body.padequip），按鍵一覽最前面寫「選裝備中」；只在走路的畫面、手柄是最後用的時候
@@ -334,7 +335,7 @@
   function openMenu() {
     const m = $('padmenu'); if (!m) return; releaseAll();
     const L = LBL[S.fam || 'xbox'];
-    $('padmenu-note').textContent = tr('A 選、' + L.b + ' 收起；括號裡是鍵盤的鍵。少用的都在這裡。', 'A picks, ' + L.b + ' closes; the keyboard key is shown beside each. Everything you need less often is here.');
+    $('padmenu-note').textContent = tr('A 選、' + L.b + ' 收起；括號裡是鍵盤的鍵。少用的都在這裡。', 'A picks, ' + L.b + ' closes; the keyboard key is shown beside each. Everything you need less often is here.', 'A で選ぶ、' + L.b + ' で閉じる。かっこ内はキーボードのキー。あまり使わないものはみなここに。');
     m.classList.remove('hidden'); S.focus = null; S.scope = null;
   }
   function closeMenu() { const m = $('padmenu'); if (m) m.classList.add('hidden'); }
@@ -353,16 +354,16 @@
     const row = $('padset-layout'); if (!row) return;
     row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lay === (S.cfg.layout || 'auto')));
   }
-  function setLayout(k) { S.cfg.layout = k; save(); drawLayout(); S.fam = null; refreshHints(); msg(tr('布局：', 'Layout: ') + (k === 'auto' ? tr('自動（照手柄的名字猜）', 'automatic (guessed from the gamepad’s name)') : famName(k))); }
+  function setLayout(k) { S.cfg.layout = k; save(); drawLayout(); S.fam = null; refreshHints(); msg(tr('布局：', 'Layout: ', '配置：') + (k === 'auto' ? tr('自動（照手柄的名字猜）', 'automatic (guessed from the gamepad’s name)', '自動（ゲームパッドの名前から推測）') : famName(k))); }
   function curPad() { return (S.list || []).find(p => keyOfPad(p) === S.cur) || null; }
   function readout(gp) {
-    if (!gp) return tr('還沒看到手柄。按一下手柄上任一鍵（瀏覽器要按過鍵才把手柄交給頁面）。', 'No gamepad seen yet. Press any button on it (the browser only hands a gamepad to the page after a button press).');
+    if (!gp) return tr('還沒看到手柄。按一下手柄上任一鍵（瀏覽器要按過鍵才把手柄交給頁面）。', 'No gamepad seen yet. Press any button on it (the browser only hands a gamepad to the page after a button press).', 'まだゲームパッドが見えない。ゲームパッドのボタンをどれか押そう（ブラウザはボタンが押されてからゲームパッドをページに渡す）。');
     const st = read(gp), rest = S.rest[gp.id] || [], hats = S.hats[gp.id] || new Set(), m = S.cfg.pads[gp.id] || {};
     const bt = pressedNow(gp).map((d, i) => d ? i : -1).filter(i => i >= 0);
-    const axs = gp.axes.map((v, i) => i + ':' + (Number.isFinite(v) ? v.toFixed(2) : '?') + (hats.has(i) ? tr('帽', 'h') : Math.abs(v - (rest[i] || 0)) > 0.3 ? '★' : '')).join(' ');
+    const axs = gp.axes.map((v, i) => i + ':' + (Number.isFinite(v) ? v.toFixed(2) : '?') + (hats.has(i) ? tr('帽', 'h', 'ハット') : Math.abs(v - (rest[i] || 0)) > 0.3 ? '★' : '')).join(' ');
     const L = LBL[st.fam], down = ROLES.filter(r => st.btn[r]).map(r => L[r]);
-    const v = moveVec(st, true), dirName = v ? (window.EN && EN.on ? ['NW', 'N', 'NE', 'W', '', 'E', 'SW', 'S', 'SE'] : ['西北', '北', '東北', '西', '', '東', '西南', '南', '東南'])[(v[1] + 1) * 3 + v[0] + 1] : tr('不動', 'still');
-    const others = (S.list || []).filter(p => p !== gp).map(p => shortId(p.id) + (p.mapping === 'standard' ? tr('（標準）', ' (standard)') : tr('（非標準）', ' (non-standard)')));
+    const v = moveVec(st, true), dirName = v ? (window.EN && EN.on ? ['NW', 'N', 'NE', 'W', '', 'E', 'SW', 'S', 'SE'] : ['西北', '北', '東北', '西', '', '東', '西南', '南', '東南'])[(v[1] + 1) * 3 + v[0] + 1] : tr('不動', 'still', '静止');
+    const others = (S.list || []).filter(p => p !== gp).map(p => shortId(p.id) + (p.mapping === 'standard' ? tr('（標準）', ' (standard)', '（標準）') : tr('（非標準）', ' (non-standard)', '（非標準）')));
     if (window.EN && EN.on) return [   // v0.9.86 英文的讀數（貼給開發的人也看得懂）
       'InkWild gamepad readout v1 · ' + (window.XIEYI_VER || ''),
       'Gamepad: ' + gp.id,
@@ -392,27 +393,27 @@
     const el = $('padset-live'); if (!el) return;
     const gp = curPad() || (S.list || [])[0] || null, t = readout(gp);
     if (t !== S.liveText) { S.liveText = t; el.textContent = t; }
-    const who = $('padset-who'); if (who) { const s = gp ? shortId(gp.id) + ' · ' + famName(family(gp.id)) : tr('還沒看到手柄', 'No gamepad seen yet'); if (who.textContent !== s) who.textContent = s; }
+    const who = $('padset-who'); if (who) { const s = gp ? shortId(gp.id) + ' · ' + famName(family(gp.id)) : tr('還沒看到手柄', 'No gamepad seen yet', 'まだゲームパッドが見えない'); if (who.textContent !== s) who.textContent = s; }
   }
   function copyLive() {
     const t = S.liveText || readout(curPad());
-    const done = () => msg(tr('讀數複製好了，貼給開發的人就能對症。', 'Readout copied. Paste it to the developer and they can see what is wrong.'));
-    const fail = () => msg(tr('複製不了：請選取上面的讀數自己複製。', 'Could not copy: select the readout above and copy it yourself.'));
+    const done = () => msg(tr('讀數複製好了，貼給開發的人就能對症。', 'Readout copied. Paste it to the developer and they can see what is wrong.', '読み取り値をコピーした。開発者に貼りつければ、原因がわかる。'));
+    const fail = () => msg(tr('複製不了：請選取上面的讀數自己複製。', 'Could not copy: select the readout above and copy it yourself.', 'コピーできない：上の読み取り値を選んで自分でコピーしてほしい。'));
     try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, fail); else fail(); } catch (e) { fail(); }
   }
-  function recenter() { const gp = curPad(); if (!gp) { msg(tr('還沒看到手柄。', 'No gamepad seen yet.')); return; } noteRest(gp, true); msg(tr('中點校好了：放開搖桿時的位置當作不動。', 'Centre set: wherever the sticks rest now counts as still.')); }
-  function resetPad() { const gp = curPad(); if (gp) delete S.cfg.pads[gp.id]; S.cfg.layout = 'auto'; save(); drawLayout(); S.fam = null; refreshHints(); msg(tr('改回預設了。', 'Back to the defaults.')); }
+  function recenter() { const gp = curPad(); if (!gp) { msg(tr('還沒看到手柄。', 'No gamepad seen yet.', 'まだゲームパッドが見えない。')); return; } noteRest(gp, true); msg(tr('中點校好了：放開搖桿時的位置當作不動。', 'Centre set: wherever the sticks rest now counts as still.', '中心を合わせた：スティックを離したときの位置を静止とみなす。')); }
+  function resetPad() { const gp = curPad(); if (gp) delete S.cfg.pads[gp.id]; S.cfg.layout = 'auto'; save(); drawLayout(); S.fam = null; refreshHints(); msg(tr('改回預設了。', 'Back to the defaults.', '初期設定に戻した。')); }
   // 教一遍：六步，每步先等放開、靜下來
-  function startLearn() { const gp = curPad(); if (!gp) { msg(tr('先按一下手柄上任一鍵，讓瀏覽器看到它。', 'Press any button on the gamepad first so the browser can see it.')); return; } releaseAll(); S.learn = { i: 0, phase: 'calm', t: 0, got: {}, id: gp.id }; learnMsg(); }
-  function learnMsg(extra) { const L = S.learn; if (!L) return; const s = LEARN[L.i]; msg(tr('教一遍 ', 'Teach it ') + (L.i + 1) + tr('／', '/', '／') + LEARN.length + tr('：', ': ', '：') + (L.phase === 'calm' ? tr('先放開，等一下……', 'Let go and wait a moment…') : tr(s.t, s.en)) + (extra ? tr('　', ' ') + extra : '') + tr('（鍵盤 Esc 取消、空白鍵略過這一步）', ' (Esc on the keyboard cancels, Space skips this step)')); }
-  function learnSkip() { const L = S.learn; if (!L) return; L.i++; L.phase = 'calm'; L.t = 0; if (L.i >= LEARN.length) learnDone(); else learnMsg(tr('略過了。', 'Skipped.')); }
+  function startLearn() { const gp = curPad(); if (!gp) { msg(tr('先按一下手柄上任一鍵，讓瀏覽器看到它。', 'Press any button on the gamepad first so the browser can see it.', 'まずゲームパッドのボタンをどれか押して、ブラウザに見せよう。')); return; } releaseAll(); S.learn = { i: 0, phase: 'calm', t: 0, got: {}, id: gp.id }; learnMsg(); }
+  function learnMsg(extra) { const L = S.learn; if (!L) return; const s = LEARN[L.i]; msg(tr('教一遍 ', 'Teach it ', '教える ') + (L.i + 1) + tr('／', '/', '／') + LEARN.length + tr('：', ': ', '：') + (L.phase === 'calm' ? tr('先放開，等一下……', 'Let go and wait a moment…', 'いったん離して、少し待って……') : tr(s.t, s.en, s.ja || s.en)) + (extra ? tr('　', ' ', '　') + extra : '') + tr('（鍵盤 Esc 取消、空白鍵略過這一步）', ' (Esc on the keyboard cancels, Space skips this step)', '（キーボードの Esc で取り消し、スペースでこの手順を飛ばす）')); }
+  function learnSkip() { const L = S.learn; if (!L) return; L.i++; L.phase = 'calm'; L.t = 0; if (L.i >= LEARN.length) learnDone(); else learnMsg(tr('略過了。', 'Skipped.', '飛ばした。')); }
   function learnDone() {
     const L = S.learn; S.learn = null; if (!L) return;
     const m = {}; const g = L.got;
     if (g.lx && g.ly) { m.lx = g.lx; m.ly = g.ly; }
     for (const r of ['a', 'b', 'x', 'y']) if (Number.isInteger(g[r])) m[r] = g[r];
     S.cfg.pads[L.id] = m; save(); S.down = {}; S.wake = true;
-    msg(tr('學好了' + (g.hat ? '：左搖桿報成帽子軸（八個方向），照十字鍵讀' : '') + (g.none ? '：推搖桿時瀏覽器沒看到任何軸在動，左搖桿可能讀不到；先用十字鍵走，或從 Steam 啟動、開 Steam 輸入' : '') + '。存在這個瀏覽器裡。', 'Learned' + (g.hat ? ': the left stick reports as a hat axis (eight directions), so it is read like the d-pad' : '') + (g.none ? ': the browser saw no axis move when you pushed the stick, so the left stick may not be readable; walk with the d-pad for now, or start from Steam with Steam Input on' : '') + '. Saved in this browser.'));
+    msg(tr('學好了' + (g.hat ? '：左搖桿報成帽子軸（八個方向），照十字鍵讀' : '') + (g.none ? '：推搖桿時瀏覽器沒看到任何軸在動，左搖桿可能讀不到；先用十字鍵走，或從 Steam 啟動、開 Steam 輸入' : '') + '。存在這個瀏覽器裡。', 'Learned' + (g.hat ? ': the left stick reports as a hat axis (eight directions), so it is read like the d-pad' : '') + (g.none ? ': the browser saw no axis move when you pushed the stick, so the left stick may not be readable; walk with the d-pad for now, or start from Steam with Steam Input on' : '') + '. Saved in this browser.', '覚えた' + (g.hat ? '：左スティックはハット軸（八方向）として届くので、十字キーと同じように読む' : '') + (g.none ? '：スティックを倒してもブラウザはどの軸の動きも見ていない。左スティックは読めないかもしれない。まず十字キーで歩くか、Steam から起動して Steam 入力をオンにしよう' : '') + '。このブラウザに保存した。'));
   }
   function learnTick(gp, now) {
     const L = S.learn, step = LEARN[L.i]; if (!step) { learnDone(); return; }
@@ -425,14 +426,14 @@
       return;
     }
     if (step.k === 'lx' || step.k === 'ly') {
-      if (hatOn) { if (!L.t) L.t = now; if (now - L.t > 300) { L.got.hat = true; L.i = 2; L.phase = 'calm'; L.base = null; learnMsg(tr('看到的是帽子軸（八方向）。', 'That is a hat axis (eight directions).')); } return; }
+      if (hatOn) { if (!L.t) L.t = now; if (now - L.t > 300) { L.got.hat = true; L.i = 2; L.phase = 'calm'; L.base = null; learnMsg(tr('看到的是帽子軸（八方向）。', 'That is a hat axis (eight directions).', 'これはハット軸（八方向）だ。')); } return; }
       let bi = -1, bv = 0; gp.axes.forEach((v, i) => { if (hats.has(i) || !Number.isFinite(v)) return; if (step.k === 'ly' && L.got.lx && i === L.got.lx[0]) return; const d = v - (L.base[i] || 0); if (Math.abs(d) > Math.abs(bv)) { bv = d; bi = i; } });
-      if (bi >= 0 && Math.abs(bv) > 0.5) { if (!L.pick || L.pick[0] !== bi) { L.pick = [bi, bv > 0 ? 1 : -1]; L.t = now; } else if (now - L.t > 300) { L.got[step.k] = L.pick; L.i++; L.phase = 'calm'; L.base = null; learnMsg(tr('收到：軸 ' + bi + '。', 'Got it: axis ' + bi + '.')); } }
-      else { L.pick = null; if (!L.wait) L.wait = now; if (now - L.wait > 8000) { L.wait = 0; L.got.none = true; L.i = 2; L.phase = 'calm'; L.base = null; learnMsg(tr('八息沒看到搖桿動，先跳過。', 'No stick movement for eight seconds; skipping for now.')); } return; }
+      if (bi >= 0 && Math.abs(bv) > 0.5) { if (!L.pick || L.pick[0] !== bi) { L.pick = [bi, bv > 0 ? 1 : -1]; L.t = now; } else if (now - L.t > 300) { L.got[step.k] = L.pick; L.i++; L.phase = 'calm'; L.base = null; learnMsg(tr('收到：軸 ' + bi + '。', 'Got it: axis ' + bi + '.', '受け取った：軸 ' + bi + '。')); } }
+      else { L.pick = null; if (!L.wait) L.wait = now; if (now - L.wait > 8000) { L.wait = 0; L.got.none = true; L.i = 2; L.phase = 'calm'; L.base = null; learnMsg(tr('八息沒看到搖桿動，先跳過。', 'No stick movement for eight seconds; skipping for now.', '八秒のあいだスティックが動かなかったので、ひとまず飛ばす。')); } return; }
       L.wait = 0; return;
     }
     const i = bt.findIndex((d, k) => d && !L.bt0[k]);
-    if (i >= 0) { const dup = ['a', 'b', 'x', 'y'].find(r => r !== step.k && L.got[r] === i); if (dup) { learnMsg(tr('這顆已經當「' + dup.toUpperCase() + '」了，換一顆。', 'That button is already “' + dup.toUpperCase() + '”; pick another.')); L.bt0 = bt; return; } L.got[step.k] = i; L.i++; L.phase = 'calm'; L.base = null; if (L.i >= LEARN.length) learnDone(); else learnMsg(tr('收到：鍵 ' + i + '。', 'Got it: button ' + i + '.')); }
+    if (i >= 0) { const dup = ['a', 'b', 'x', 'y'].find(r => r !== step.k && L.got[r] === i); if (dup) { learnMsg(tr('這顆已經當「' + dup.toUpperCase() + '」了，換一顆。', 'That button is already “' + dup.toUpperCase() + '”; pick another.', 'このボタンはもう「' + dup.toUpperCase() + '」になっている。別のボタンを。')); L.bt0 = bt; return; } L.got[step.k] = i; L.i++; L.phase = 'calm'; L.base = null; if (L.i >= LEARN.length) learnDone(); else learnMsg(tr('收到：鍵 ' + i + '。', 'Got it: button ' + i + '.', '受け取った：ボタン ' + i + '。')); }
   }
 
   // ---------- 鍵盤還是手柄：按鍵說明與提示列換字 ----------
@@ -479,7 +480,7 @@
 
   // ---------- 小提示 ----------
   function note(t) {
-    const g = game(); if (g && g.toast && $('start') && hidden($('start'))) { g.toast(tr('手柄', 'Gamepad'), t, 6000); return; }
+    const g = game(); if (g && g.toast && $('start') && hidden($('start'))) { g.toast(tr('手柄', 'Gamepad', 'ゲームパッド'), t, 6000); return; }
     let el = $('padnote'); if (!el) return; el.textContent = t; el.classList.remove('hidden'); clearTimeout(S.noteT); S.noteT = setTimeout(() => el.classList.add('hidden'), 6000);
   }
 
@@ -499,7 +500,7 @@
   }
   function init() {
     const grid = $('padmenu-grid');
-    const fill = () => { if (grid) grid.innerHTML = MENU.map(([t, c, en]) => '<button data-code="' + c + '">' + tr(t, en) + (KB_LABEL[c] ? ' <kbd>' + KB_LABEL[c] + '</kbd>' : '') + '</button>').join(''); };
+    const fill = () => { if (grid) grid.innerHTML = MENU.map(([t, c, en, ja]) => '<button data-code="' + c + '">' + tr(t, en, ja || en) + (KB_LABEL[c] ? ' <kbd>' + KB_LABEL[c] + '</kbd>' : '') + '</button>').join(''); };
     fill(); if (window.EN) EN.onChange(fill);   // v0.9.86：換語言重畫指令盤
     if (grid) grid.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-code]'); if (b) menuPick(b.dataset.code); });
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
@@ -510,7 +511,7 @@
       if (S.sending) return;
       if (ev.isTrusted) setLast('kb');
       const pm = $('padmenu'), ps = $('padset');
-      if (ps && !hidden(ps)) { if (ev.code === 'Escape') { if (S.learn) { S.learn = null; msg(tr('取消了。', 'Cancelled.')); } else closePadset(); } else if (ev.code === 'Space' && S.learn) learnSkip(); ev.preventDefault(); ev.stopImmediatePropagation(); return; }
+      if (ps && !hidden(ps)) { if (ev.code === 'Escape') { if (S.learn) { S.learn = null; msg(tr('取消了。', 'Cancelled.', '取り消した。')); } else closePadset(); } else if (ev.code === 'Space' && S.learn) learnSkip(); ev.preventDefault(); ev.stopImmediatePropagation(); return; }
       if (pm && !hidden(pm)) { if (ev.code === 'Escape') closeMenu(); ev.preventDefault(); ev.stopImmediatePropagation(); }
     }, true);
     window.addEventListener('mousedown', (ev) => { if (ev.isTrusted) setLast('kb'); }, true);

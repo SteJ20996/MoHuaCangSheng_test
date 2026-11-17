@@ -6388,6 +6388,30 @@ try {
       ok2('v0.9.94: switching back to 繁體 mid-game redraws the status line in Chinese (第 1 日)', /^第 1 日/.test(zh), zh);
       await jh.close();
     }
+    // ============ v0.9.97 日文第二步之四：剩下的 tr() 全補上、glyphs.js 的資料表、手柄、大魔王與信物、字民的字 ============
+    {
+      const jp = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jp.on('pageerror', (e) => errors.push('Japanese panels page: ' + e.message));
+      await jp.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
+      await jp.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jp.waitForTimeout(200);
+      const pj = await jp.evaluate(() => {
+        const g = XIEYI.game, p = g.player, CN = /[這們還沒裡麼嗎呢說對經會與從]/, strip = (h) => String(h).replace(/<span data-han[^>]*>[^<]*<\/span>/g, '').replace(/<b data-han[^>]*>[^<]*<\/b>/g, '').replace(/data-han[^>]*>[^<]*</g, '');
+        const bad = (h) => { const m = strip(h).match(new RegExp('.{0,12}' + CN.source + '.{0,12}')); return m ? m[0] : ''; };
+        const miss = { meals: Object.keys(G.MEALS).filter(k => !G.MEALS[k].jaText), fish: G.FISH.filter(f => f.src && !(f.jaSrc && f.jaText)).map(f => f.n), fests: Object.keys(G.FESTS).filter(k => !(G.FESTS[k].jaWhen && G.FESTS[k].jaText)), qin: G.QIN_TUNES.filter(t => !(t.jaSrc && t.jaText)).map(t => t.id),
+          plaq: G.PLAQUES.filter(q => !q.jaSrc).map(q => q.nm), xie: G.XIE_LINES.filter(l => !(l.ja && l.jaBy)).length, stele: G.STELES.filter(x => !x.jaHint).length, places: G.PLACES.filter(x => !x.jaText).map(x => x.id), pot: Object.keys(G.POT).filter(k => !G.POT[k].jaVerb), kiln: Object.keys(G.KILN).filter(k => !G.KILN[k].jaNote), cats: (G.CRAFT_CATS_JA || []).length === G.CRAFT_CATS.length ? '' : 'cats' };
+        const missN = Object.keys(miss).filter(k => miss[k].length || miss[k] > 0);
+        p.codex = {}; for (const c of ['蜃', '鑿齒', '蠱雕', '畢方', '青龍', '白虎', '朱雀', '玄武', '封豨', '修蛇', '大風', '共工']) p.codex[c] = 1;
+        p.creatures = ['齒', '雕', '畢', '青龍', '白虎', '朱雀', '玄武', '豨', '修蛇', '大風', '共工', '龜', '狸', '鹿'];
+        const pages = { travel: g.travelHtml(), season: g.seasonHtml(true), grain: g.grainHtml(), cook: g.cookHtml(), wuhou: g.wuhouHtml(), codex: g.codexHtml(), zi: g.ziHtml() };
+        g.journalTab = 'see'; g.renderJournal(); pages.journal = document.getElementById('journal-body').innerHTML;
+        g.askBoss('封豨'); pages.boss = document.getElementById('bossask-title').textContent + document.getElementById('bossask-text').innerHTML; g.bossNo();
+        const leaks = {}; for (const k in pages) { const b = bad(pages[k]); if (b) leaks[k] = b; }
+        const st = [...g.world.steles.values()][0];
+        return { missN, miss, leaks, stele: st ? tf(st, 'hint').slice(0, 10) : '', boss: pages.boss.slice(0, 60), pad: (document.getElementById('padmenu-grid') || {}).textContent || '' };
+      });
+      ok2('v0.9.97: every data table that the Japanese panels read has its Japanese field (meals, fish, festivals, qin tunes, plaques, poems, steles, landmarks, pot and kiln, craft tabs)', !pj.missN.length && /^綿六つ/.test(pj.stele), pj.miss);
+      ok2('v0.9.97: in Japanese the journal, almanac pages, bestiary, Zi dictionary and the great-demon gate show no Chinese-only wording; the gamepad command wheel is Japanese', !Object.keys(pj.leaks).length && /^封豨の地界/.test(pj.boss) && /製作/.test(pj.pad) && /空を見る/.test(pj.pad), { leaks: pj.leaks, boss: pj.boss, pad: pj.pad.slice(0, 60) });
+      await jp.close();
+    }
     // ============ v0.9.96 日文第二步之三：資料表（物品與地上的字的說明、配方、魔物誌、經卷、節氣事件、教學、地界、屋子） ============
     {
       const jd = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jd.on('pageerror', (e) => errors.push('Japanese data page: ' + e.message));
