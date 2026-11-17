@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.91';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.92';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -187,7 +187,7 @@
   // v0.9.91 浪（使用者定）：小浪叫湧（起得少），大浪叫濤（起得極少，只在離陸地 BILLOW_LAND 格外的深海）。浪是一排字，順著方向往前推；碰到你坐的船就把船推開：
   //   孤帆被濤推兩格、被湧推一格，方舟只被濤推一格（WAVES[].push）。方向照季節：春東風、夏南風、秋西風、冬北風（浪往下風走），一半的機會偏四十五度；起狂風照風向。
   //   每息在人四周 WAVE_R 格內的海上擲一次（SWELL_P、BILLOW_P）；不存檔，讀檔就散
-  const SWELL_P = 0.05, BILLOW_P = 0.005, WAVE_R = 26, BILLOW_LAND = 15;
+  const SWELL_P = 0.05, BILLOW_P = 0.005, WAVE_R = 26, BILLOW_LAND = 15, WAVE_BOSS_K = 2;   // v0.9.92 使用者定：還沒斃的修蛇戰場裡湧與濤都起得多一倍（洞庭是淡水湖，浪在戰場裡的海上）
   //   浪頭照現實的海浪（使用者：不是一根直線、也不會這麼短）：沿一條弧線——中間領先、兩端往後彎，帶一點起伏（bow、wobble）；湧一組兩三道平行地來（rows、gap），
   //   濤是一道長長的大浪、兩排厚；兩端收細（畫得小、淡，濤的浪身只到離端兩格）。一道浪（連同一組湧）只推船一次
   const WAVES = { '湧': { len: [12, 20], rows: [2, 3], gap: 4, bow: [0.8, 2.2], step: 0.5, run: [12, 18], push: { '孤帆': 1, '方舟': 0 } },
@@ -820,7 +820,8 @@
       this.waveAcc = (this.waveAcc || 0) + dt;
       while (this.waveAcc >= 1) {
         this.waveAcc -= 1; if (this.waves.length >= 12) continue;
-        for (const [kind, pr] of [['湧', this.swellP], ['濤', this.billowP]]) if (Math.random() < pr) { const at = this.waveSpot(kind); if (at) this.addWave(kind, at[0], at[1]); }
+        const k = this.waveBossK();
+        for (const [kind, pr] of [['湧', this.swellP], ['濤', this.billowP]]) if (Math.random() < pr * k) { const at = this.waveSpot(kind); if (at) this.addWave(kind, at[0], at[1]); }
       }
       for (const wv of this.waves) {
         wv.age += dt; wv.t -= dt;
@@ -831,6 +832,10 @@
         }
       }
       this.waves = this.waves.filter(wv => wv.left > 0 && wv.cells.length);
+    }
+    waveBossK() {   // v0.9.92：人在還沒斃的修蛇戰場（方圓 BOSSES.修蛇.r）裡，浪起得多一倍；其他大魔王、蜃照舊
+      const p = this.player; if ((p.bosses || {})['修蛇']) return 1;
+      const z = this.bossZone('修蛇'); return z && Math.hypot(p.x - z.x, p.y - z.y) <= BOSSES['修蛇'].r ? WAVE_BOSS_K : 1;
     }
     waveBody(wv) { return wv.kind === '濤' ? wv.cells.filter(c => Math.abs(c[2]) <= wv.h - 2).map(([x, y, i, r]) => [x - wv.dx, y - wv.dy, i, r]).filter(([x, y]) => this.seaWater(x, y)) : []; }   // 濤有兩排厚：浪頭後面跟著一排浪身（兩端收成一排；湧只有一排）
     waveTaper(wv, i) { return U.clamp((wv.h + 1 - Math.abs(i)) / 4, 0.3, 1); }   // 浪頭兩端收細：離端四格內越來越小、越淡
