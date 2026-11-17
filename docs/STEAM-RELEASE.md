@@ -156,7 +156,7 @@
 - **Basic Info**：名稱、開發商與發行商（建議都寫 **SteJoy**，跟 exe 的公司名一致；收款與稅務照你的法定名字，兩者不衝突）、類型（Survival / Sandbox / Exploration 之類）、預定發售日（可以先寫 "Coming soon" 或一個季度）。
 - **Short Description**：頁首的一小段，幾百字元以內、純文字。**About This Game**：長介紹，可放圖與粗體。
 - **Support Info**（商店頁的支援資訊；欄位名照後台為準）：**Support Email** 填 `hello@stejoy.com`（網站等 `stejoy.com` 架了再填）。Steamworks 帳號自己的聯絡信箱用 `admin@stejoy.com`，不要跟公開的混在一起。兩個地址都是 Cloudflare Email Routing 轉進開發的人的信箱（`docs/STEAM.md` 一）。
-- **Supported Languages**：勾 **Traditional Chinese**、**Simplified Chinese** 的 Interface 與 Subtitles（沒有配音就不勾 Full Audio）。兩者都在 **Full Platform Support** 那一級，API 代碼是 `tchinese`、`schinese`。**不要勾 English**，除非真的做了英文版（商店頁只能寫發售時有的東西）。
+- **Supported Languages**：勾 **Traditional Chinese**、**Simplified Chinese**、**English**（v0.9.81–v0.9.92 做完、2026-11-17 上線）、**Japanese**（v0.9.93–v0.9.98 做完、2026-11-17 上線）的 Interface 與 Subtitles（沒有配音就不勾 Full Audio）。四種都在 **Full Platform Support** 那一級，API 代碼是 `tchinese`、`schinese`、`english`、`japanese`。別的語言不要勾（商店頁只能寫發售時有的東西）。
 - **System Requirements**：Windows（之後加 Linux）最低與建議配置。
 - **Content Survey**：見 4.3。
 
@@ -345,6 +345,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 ### D. 新品節（2027 年 6 月；報名 4 月 25 日截止）前
 - [ ] D1（你）報名、試玩先發售、本體掛上 Demo。
 - [ ] D2（你＋我）英文介面：**v0.9.80 使用者定要做；方案在 `docs/DAILY.md`〈六十六〉（使用者答「照推薦」）；v0.9.81 第一步做完（框架、起始頁、暫停面板，〈六十七〉）；v0.9.82 第二步之一（名字、HUD、提示列，〈六十八〉）；v0.9.83 第二步之二（提示與橫幅，〈六十九〉）；v0.9.84 第二步之三（面板、說話、見聞錄與農書、資料表，〈七十〉）；v0.9.85 生存之道與古籍地名（〈七十一〉）；v0.9.86 英文試玩做完、打開非中文系統預設英文（〈七十二〉）；v0.9.87 全本（冒煙測試替我玩一遍、記下英文時還露出的漢字，〈七十三〉）；v0.9.88 校對第一輪（機器逐句讀、347 條，〈七十四〉；EAGLE 改名 Eagle on the Arm、十三條成就英文說明改了，B5 建成就時照新的 `docs/ACHIEVEMENTS.md`）；v0.9.89 起始頁英文的印章寫全 Achievements、題簽 Survival Notes（〈七十五〉）；母語者校對使用者自己定；下一步請母語者看一遍，最好 2027-03 前做完、留時間給母語者校對，趕 5 月 10 日送審；Steam 的 Supported Languages 等那一份做完才勾 English。預設語言照 Steam 的遊戲語言猜（`steam:lang` 用 steamworks.js 的 `apps.currentGameLanguage()`，接上 App ID 後在 Steam 裡換語言實測一次）**（基本名稱是英文 InkWild，做好之前商店頁只能勾繁中、簡中）；**已定**：試玩開 Steam Cloud、Shared cloud APP ID 填完整版（5.2，v0.9.78；原本建議不開）；中文系統預設繁體，起始頁「文字：繁體｜简体｜English」自己換（v0.9.75；v0.9.86 起非中文系統預設英文）；Steam 開著時遊戲裡不另跳成就通知、「無經」說明寫明代價（v0.9.76，後台那一條的說明要照 `docs/ACHIEVEMENTS.md` 改）；存檔搬家照甲——Steam 版沒有匯入鈕、改用 import 資料夾，網頁版照舊（v0.9.77）；手柄 v0.9.74 測試服試做，等使用者實測再說。
+- [ ] D2a（你）日文介面：v0.9.93–v0.9.98 做完、2026-11-17 上線正式服（`docs/DAILY.md`〈八十〉–〈八十六〉）。Steam 後台 **Supported Languages** 勾 **Japanese** 的 Interface 與 Subtitles；成就的日文名稱與說明照 `docs/ACHIEVEMENTS.md` 的日文欄填（**Achievements** 每一條的語言下拉選 Japanese）；商店頁的日文說明可以照 SteJoy 介紹頁日文那一頁改寫；日文母語者校對你安排。
 - [ ] D3（我）**Steam 第二支宣傳片**（2026-11-14 使用者定：英文做完再做）：最多 75 秒、配樂恢宏一些、主要是打鬥場面、節奏比網頁上那支快。錄影腳本在 SteJoy 庫的 `tools/capture/`。
 
 ---
