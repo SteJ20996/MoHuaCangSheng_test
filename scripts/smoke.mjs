@@ -6039,12 +6039,23 @@ try {
       const dirs = (k) => { const t0 = w.time; w.time = (dayOf(k) + 0.5) * D; const seen = new Set(); for (let i = 0; i < 60; i++) seen.add(g.waveDir().join(',')); w.time = t0; return [...seen].sort().join(' '); };
       o.dirs = { spring: dirs(1), summer: dirs(8), autumn: dirs(13), winter: dirs(20) };
       w.wx = 'rain'; w.rainUntil = w.time + 100; w.gale = { until: w.time + 100, dir: 2, day: Math.floor(w.time / D) }; o.gale = g.waveDir().join(','); w.gale = null; w.wx = ''; w.rainUntil = 0;
+      { // v0.9.99 使用者定：離岸八格內的湧一定朝陸地拍，不會往外海走（四季、狂風都一樣）；給了背著陸地的方向，近岸那一段不出
+        let a2 = null; for (let d = 1; d < 200 && !a2; d++) for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = g.spawn.x + ux * d, y = g.spawn.y + uy * d; if (!a2 && g.seaWater(x, y) && g.seaWater(x + ux * 5, y + uy * 5)) a2 = [x + ux * 5, y + uy * 5]; }
+        const [x, y] = a2, L = w.shoreDir(x, y, 8), cos = (d) => (d[0] * L[0] + d[1] * L[1]) / Math.hypot(d[0], d[1]), t0 = w.time, seen = [];
+        for (const k of [1, 8, 13, 20]) { w.time = (dayOf(k) + 0.5) * D; for (let i = 0; i < 12; i++) seen.push(cos(g.waveDir(x, y))); }
+        w.wx = 'rain'; w.rainUntil = w.time + 100; w.gale = { until: w.time + 100, dir: 6, day: Math.floor(w.time / D) }; seen.push(cos(g.waveDir(x, y))); w.gale = null; w.wx = ''; w.rainUntil = 0; w.time = t0;
+        p.sailing = false; p.ship = null; p.x = p.rx = x; p.y = p.ry = y; g.waves = []; g.swellP = 1; let near = 0, bad = 0;
+        for (let s = 0; s < 120; s++) { g.waveTick(0.5); for (const v of g.waves) for (const [cx, cy] of v.cells) { const S = w.shoreDir(cx, cy, 8); if (!S) continue; near++; if ((v.dx * S[0] + v.dy * S[1]) / Math.hypot(v.dx, v.dy) < 0.383) bad++; } }
+        g.swellP = 0; g.waves = []; const dir = g.waveDir(x, y), away = g.addWave('湧', x, y, [-dir[0], -dir[1]]), awayNear = away ? away.cells.filter(([cx, cy]) => w.shoreDir(cx, cy, 8)).length : 0; g.waves = []; const toward = g.addWave('湧', x, y, dir); g.waves = [];
+        p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
+        o.shore = { at: a2, minCos: Math.min(...seen), near, bad, awayNear, toward: toward ? toward.cells.length : 0 }; }
       return o;
     });
     ok2('v0.9.91: a swell (湧) pushes a 孤帆 one tile and a great wave (濤) two; an 方舟 shrugs off a 湧 and moves one tile for a 濤', !!wv.at && wv.skiffSwell === 1 && wv.skiffBillow === 2 && wv.arkSwell === 0 && wv.arkBillow === 1 && /濤打來/.test(wv.msg), wv);
     ok2('v0.9.92: a parked boat is not pushed by waves (only the one you are on); inside the unbeaten 修蛇\'s battlefield 湧 and 濤 rise twice as often, after it falls or outside its ground as usual', wv.parked && wv.bossK.join() === '2,1,1', { parked: wv.parked, bossK: wv.bossK });
     ok2('v0.9.91: …crests are long and curved like real waves, not a short straight line — a 湧 comes in a set of two or three crests at least twelve long, a 濤 is one long bent crest; the same seed gives the same shape (for recording)', wv.shape && wv.shape.swLen >= 12 && wv.shape.swRows >= 2 && wv.shape.swBent >= 2 && wv.shape.same && wv.shape.tLen >= 15 && wv.shape.tBent >= 2, wv.shape);
     ok2('v0.9.91: …濤 only rises on open sea fifteen tiles from land (none while you stand on the home island), a 湧 never starts on land, and both draw on the sea without errors', wv.billowHome === 0 && wv.notOnLand && wv.drawn === 2, wv);
+    ok2('v0.9.99: within eight tiles of the shore a swell (湧) always rolls toward land — in every season and in a gale it is aimed at the land, swells left running near the coast never head away from it, and a swell sent the wrong way has no crest near the shore', wv.shore && wv.shore.minCos >= 0.9 && wv.shore.near > 100 && wv.shore.bad === 0 && wv.shore.awayNear === 0 && wv.shore.toward > 0, wv.shore);
     ok2('v0.9.91: …waves run downwind of the season (spring east wind → west, summer south → north, autumn west → east, winter north → south, half the time 45° off); in a gale they follow it', wv.dirs.spring === '-1,-1 -1,0 -1,1' && wv.dirs.summer === '-1,-1 0,-1 1,-1' && wv.dirs.autumn === '1,-1 1,0 1,1' && wv.dirs.winter === '-1,1 0,1 1,1' && wv.gale === '1,0', wv);
   }
   // v0.9.91 存檔（使用者定）：完整版換成第五版（2400 的紙）——舊版的紙存的正式存檔標「舊版」、只能匯出或刪，匯入也擋；試玩存的照搬（本島不動、只擴邊界）；試玩照舊第四版、讀到完整版的存檔標「完整版」
