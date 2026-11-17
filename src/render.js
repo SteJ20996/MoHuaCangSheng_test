@@ -588,7 +588,8 @@
       let sub = null;   // 共工的地（v0.9）：游過、鑽出來的淖（凝成泥）、隕石砸過的焦，蓋掉原字
       if ((g.mud && g.mud.size) || (g.burns && g.burns.length)) { sub = new Map(); for (const m of (g.mud || new Map()).values()) sub.set(U.key(m.x, m.y), g.mudAt(m.x, m.y)); for (const b of g.burns || []) sub.set(U.key(b.x, b.y), '焦'); }
       const waveGl = [];   // v0.9.91 浪的字等地上畫完再寫（濤的字比一格大，先寫會被下一排的水蓋住）
-      if (g.waves && g.waves.length) { sub = sub || new Map(); for (const wv of g.waves) { if (wv.kind === '濤') for (const [x, y] of g.waveBody(wv)) if (!sub.has(U.key(x, y))) sub.set(U.key(x, y), '濤身'); for (const [x, y] of wv.cells) sub.set(U.key(x, y), wv.kind); waveGl.push([wv, wv.cells]); } }   // v0.9.91 浪：一排湧，或兩排厚的濤（浪頭＋浪身），蓋在海面上
+      const waveTp = new Map();   // 浪頭兩端收細：每格淡到幾成
+      if (g.waves && g.waves.length) { sub = sub || new Map(); for (const wv of g.waves) { if (wv.kind === '濤') for (const [x, y, i] of g.waveBody(wv)) { const k = U.key(x, y); if (!sub.has(k)) { sub.set(k, '濤身'); waveTp.set(k, g.waveTaper(wv, i)); } } for (const [x, y, i] of wv.cells) { const k = U.key(x, y); sub.set(k, wv.kind); waveTp.set(k, g.waveTaper(wv, i)); } waveGl.push([wv, wv.cells]); } }   // v0.9.91 浪：一排湧，或兩排厚的濤（浪頭＋浪身），蓋在海面上
       // 這一幀擋光的字畫在哪、多大、斜幾度、什麼色（wallPos）；天色到了換字的時候（wallF > 0）墨字先不畫，等地上的字畫完、知道哪幾盞燈照著哪幾塊再畫（v0.9.56）
       const wallPos = this.wallPos = new Map(), wallF = g.wallGlow ? g.wallGlow() : (g.isNight() ? 1 : 0);
       this.wallAny = wallF > 0; if (!this.wallAny) this.wallOn = null;   // 白天不記；入夜重記時各塊照當下照著沒照著直接定下
@@ -604,10 +605,10 @@
         const gs = sub && sub.get(U.key(x, y));
         if (gs) {   // 淖：褐、微微晃；泥：淡褐；焦：焦黑帶一點火光
           if (gs === '湧' || gs === '濤' || gs === '濤身') {   // v0.9.91 浪：湧是一排淺淺的浪花；濤是兩排厚、深藍的一道水牆，浪頭一排白沫（字等地上畫完再寫）
-            const bob = Math.sin(now * 6 + x * 0.9 + y * 0.7), px0 = ox + x * T, py0 = oy + y * T;
-            if (gs === '湧') { ctx.fillStyle = 'rgba(240,245,248,' + (0.4 + 0.06 * bob) + ')'; ctx.fillRect(px0, py0, T, T); }
-            else if (gs === '濤身') { ctx.fillStyle = 'rgba(24,52,80,' + (0.3 + 0.05 * bob) + ')'; ctx.fillRect(px0, py0, T, T); }
-            else { ctx.fillStyle = 'rgba(24,52,80,0.2)'; ctx.fillRect(px0, py0, T, T); ctx.fillStyle = 'rgba(246,250,252,' + (0.5 + 0.1 * bob) + ')'; ctx.fillRect(px0, py0, T, T); }
+            const bob = Math.sin(now * 6 + x * 0.9 + y * 0.7), px0 = ox + x * T, py0 = oy + y * T, tp = waveTp.get(U.key(x, y)) || 1;
+            if (gs === '湧') { ctx.fillStyle = 'rgba(240,245,248,' + tp * (0.4 + 0.06 * bob) + ')'; ctx.fillRect(px0, py0, T, T); }
+            else if (gs === '濤身') { ctx.fillStyle = 'rgba(24,52,80,' + tp * (0.3 + 0.05 * bob) + ')'; ctx.fillRect(px0, py0, T, T); }
+            else { ctx.fillStyle = 'rgba(24,52,80,' + 0.2 * tp + ')'; ctx.fillRect(px0, py0, T, T); ctx.fillStyle = 'rgba(246,250,252,' + tp * (0.5 + 0.1 * bob) + ')'; ctx.fillRect(px0, py0, T, T); }
             continue;
           }
           ctx.fillStyle = gs === '淖' ? 'rgba(110,84,52,0.32)' : gs === '泥' ? 'rgba(140,112,78,0.18)' : 'rgba(58,36,24,' + (0.3 + 0.06 * Math.sin(now * 9 + x * 3 + y)) + ')'; ctx.fillRect(ox + x * T, oy + y * T, T, T);
@@ -656,21 +657,23 @@
         if (ch === '缸' && world.jarWater(x, y) >= 1) this.drawGlyph('水', G.INK.water, ox + x * T + T * 0.78, oy + y * T + T * 0.76, T * 0.3, 0, 0.8);   // 缸裡有水
       }
 
-      for (const [wv, cells] of waveGl) {   // v0.9.91 浪的字：湧一格一個小字、淡、輕輕起伏；濤兩格一個大字（約湧的兩倍半）、深藍、跨著浪頭與浪身兩排，浪頭前緣捲一道白沫
-        const big = wv.kind === '濤', len = Math.hypot(wv.dx, wv.dy) || 1, ux = wv.dx / len, uy = wv.dy / len, px = -wv.dy, py = wv.dx;
-        if (!big) { for (const [x, y] of cells) { const bob = Math.sin(now * 5 + x * 0.9 + y * 0.7); this.drawGlyph('湧', '#386486', ox + x * T + T / 2, oy + y * T + T / 2 - bob * 1.2, T * 0.78, bob * 0.04, 0.9); } continue; }
-        ctx.save(); ctx.strokeStyle = 'rgba(250,252,253,0.85)'; ctx.lineWidth = Math.max(1.5, T * 0.09); ctx.lineCap = 'round';   // 浪頭的白沫：每格沿前緣一道往前捲的弧
-        for (const [x, y] of cells) { const bob = Math.sin(now * 7 + x * 0.9 + y * 0.7), fx = ox + x * T + T / 2 + ux * T * 0.42, fy = oy + y * T + T / 2 + uy * T * 0.42;
+      for (const [wv, cells] of waveGl) {   // v0.9.91 浪的字：湧一格一個小字、淡、輕輕起伏；濤兩格一個大字（約湧的兩倍半）、深藍、跨著浪頭與浪身兩排，浪頭前緣捲一道白沫；兩端收細
+        const big = wv.kind === '濤', len = Math.hypot(wv.dx, wv.dy) || 1, ux = wv.dx / len, uy = wv.dy / len;
+        if (!big) { for (const [x, y, i] of cells) { const bob = Math.sin(now * 5 + x * 0.9 + y * 0.7), tp = g.waveTaper(wv, i); this.drawGlyph('湧', '#386486', ox + x * T + T / 2, oy + y * T + T / 2 - bob * 1.2, T * 0.78 * (0.55 + 0.45 * tp), bob * 0.04, 0.9 * (0.4 + 0.6 * tp)); } continue; }
+        ctx.save(); ctx.strokeStyle = 'rgba(250,252,253,0.85)'; ctx.lineCap = 'round';   // 浪頭的白沫：每格沿前緣一道往前捲的弧
+        for (const [x, y, i] of cells) { const bob = Math.sin(now * 7 + x * 0.9 + y * 0.7), tp = g.waveTaper(wv, i), fx = ox + x * T + T / 2 + ux * T * 0.42, fy = oy + y * T + T / 2 + uy * T * 0.42;
+          ctx.lineWidth = Math.max(1, T * 0.09 * tp); ctx.globalAlpha = 0.4 + 0.6 * tp;
           ctx.beginPath(); ctx.moveTo(fx + uy * T * 0.5, fy - ux * T * 0.5); ctx.quadraticCurveTo(fx + ux * T * (0.22 + 0.06 * bob), fy + uy * T * (0.22 + 0.06 * bob), fx - uy * T * 0.5, fy + ux * T * 0.5); ctx.stroke(); }
         ctx.restore();
-        const along = cells.map(([x, y]) => [x * px + y * py, x, y]).sort((a, b) => a[0] - b[0]), runs = [];   // 沿著浪排開，連著的分成一段一段，每段兩格寫一個大字
-        for (const c of along) { const r = runs[runs.length - 1]; if (r && c[0] - r[r.length - 1][0] === 1) r.push(c); else runs.push([c]); }
+        const runs = [], byI = cells.slice().sort((a, b) => a[3] - b[3] || a[2] - b[2]);   // 沿著浪頭排開（照浪頭上的第幾格），連著的分成一段一段，每段兩格寫一個大字
+        for (const c of byI) { const r = runs[runs.length - 1]; if (r && c[2] - r[r.length - 1][2] <= 1 && c[3] === r[r.length - 1][3]) r.push(c); else runs.push([c]); }
         for (const r of runs) {
-          const m = r.length, k = Math.ceil(m / 2), sp = m / k, size = T * Math.min(1.9, sp * 0.95), st = T * 1.9 / size;   // 一段只有一格時字照一格寬、往浪走的方向拉長到兩排
-          for (let i = 0; i < k; i++) {
-            const f = (i + 0.5) * sp - 0.5, i0 = Math.min(m - 1, Math.floor(f)), i1 = Math.min(m - 1, i0 + 1), t = f - i0, x = r[i0][1] + (r[i1][1] - r[i0][1]) * t, y = r[i0][2] + (r[i1][2] - r[i0][2]) * t;
-            const bob = Math.sin(now * 7 + x * 0.9 + y * 0.7), cx = ox + (x - ux * 0.5) * T + T / 2, cy = oy + (y - uy * 0.5) * T + T / 2;
-            this.drawGlyph('濤', '#163250', cx, cy - bob * 2.6, size, bob * 0.04, 0.95, Math.abs(ux) > 0.5 ? st : 1, Math.abs(uy) > 0.5 ? st : 1);
+          const m = r.length, k = Math.ceil(m / 2), sp = m / k;
+          for (let n = 0; n < k; n++) {
+            const f = (n + 0.5) * sp - 0.5, i0 = Math.min(m - 1, Math.floor(f)), i1 = Math.min(m - 1, i0 + 1), t = f - i0, x = r[i0][0] + (r[i1][0] - r[i0][0]) * t, y = r[i0][1] + (r[i1][1] - r[i0][1]) * t;
+            const tp = g.waveTaper(wv, r[i0][2] + (r[i1][2] - r[i0][2]) * t), body = tp >= 0.7 ? 1 : 0, size = T * Math.min(1.9, sp * 0.95) * (0.6 + 0.4 * tp), st = T * (1 + body * 0.9) / size;   // 浪身到離端兩格為止；兩端只剩浪頭一排，字小一點
+            const bob = Math.sin(now * 7 + x * 0.9 + y * 0.7), cx = ox + (x - ux * 0.5 * body) * T + T / 2, cy = oy + (y - uy * 0.5 * body) * T + T / 2;
+            this.drawGlyph('濤', '#163250', cx, cy - bob * 2.6 * tp, size, bob * 0.04, 0.95 * (0.45 + 0.55 * tp), Math.abs(ux) > 0.5 ? Math.max(1, st) : 1, Math.abs(uy) > 0.5 ? Math.max(1, st) : 1);
           }
         }
       }
