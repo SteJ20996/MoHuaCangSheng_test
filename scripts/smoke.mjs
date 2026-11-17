@@ -6370,6 +6370,24 @@ try {
       await c.close();
       ok2('v0.9.93: until the Japanese is finished (JA_AUTO off) a Japanese system or Steam language still opens in English', jd.lang === 'en' && jd.st === 'en' && jd.auto === false, jd);
     }
+    // ============ v0.9.94 日文第二步之一：狀態列、曆法、數值、膽氣、提示列、按鍵一覽、物品名 ============
+    {
+      const jh = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jh.on('pageerror', (e) => errors.push('Japanese HUD page: ' + e.message));
+      await jh.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
+      await jh.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
+      const hj = await jh.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; g.msgUntil = 0; g.lastMsg = null; g.updateHUD();
+        const latin = (id) => { const e = document.getElementById(id); if (!e) return ''; const out = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;   // 看得見的字裡的英文（kbd、地上的字、WASD 不算）
+          while ((n = w.nextNode())) { const el = n.parentElement; if (!el || el.closest('kbd, [data-han]') || !el.getClientRects().length) continue; out.push(...(n.textContent.replace(/WASD/g, '').match(/[A-Za-z]{2,}/g) || [])); } return out.join(','); };
+        return { status: document.getElementById('status').innerText, cour: document.getElementById('courlabel').textContent, hp: document.getElementById('hplabel').innerText.split('\n')[0], msg: document.getElementById('msg').innerText, keys: document.getElementById('keys').innerText.slice(0, 20), lat: ['status', 'courlabel', 'msg', 'keys', 'vitals'].map(latin).filter(Boolean),
+          cal: CAL.label(60), term: CAL.termName(2), names: [tn('石子'), tn('彈弓'), tn('茶'), tnT('茶'), tnT('鐵'), tn('箔'), tn('鎢鋼劍')].join(','), worn: [...document.querySelectorAll('.slot.bag')].map(e => e.title).filter(t => /身に着けている/.test(t)).length };
+      });
+      ok2('v0.9.94: the Japanese HUD reads Japanese — status line (n日目, 旧暦 date, 節気, 辰の刻, 満ち潮, biome in kanji), 胆力, the vitals in kanji, the facing line (正面：), the key list', /^1日目 正月一日 · 立春 1日目/.test(hj.status) && /の刻/.test(hj.status) && /潮/.test(hj.status) && /^胆力/.test(hj.cour) && hj.hp === '命' && /^正面：/.test(hj.msg) && /^WASD 移動/.test(hj.keys) && hj.lat.length === 0 && hj.worn > 0, hj);
+      ok2('v0.9.94: the calendar and names in Japanese — Japanese term names (驚蟄 → 啓蟄), dates as 三月一日, item words where the kanji would mislead (石子 → 小石, 彈弓 → パチンコ, 箔 → 蚕箔), the ground glyph first for tiles (茶 → 茶の木, 鐵 → 鉄の鉱脈)', /^三月一日 · 清明 2日目$/.test(hj.cal) && hj.term === '啓蟄' && hj.names === '小石,パチンコ,茶葉,茶の木,鉄の鉱脈,蚕箔,タングステン鋼の剣', hj);
+      await jh.evaluate(() => EN.set('')); await jh.waitForTimeout(80);
+      const zh = await jh.evaluate(() => { const g = XIEYI.game; g.updateHUD(); return document.getElementById('status').innerText.slice(0, 12); });
+      ok2('v0.9.94: switching back to 繁體 mid-game redraws the status line in Chinese (第 1 日)', /^第 1 日/.test(zh), zh);
+      await jh.close();
+    }
     // ============ v0.9.82 英文第二步之一：HUD（狀態列、數值、膽氣、囊與具欄、身上、按鍵一覽、提示列、船艙） ============
     const hud = await browser.newPage({ viewport: { width: 1280, height: 720 } }); hud.on('pageerror', (e) => errors.push('English HUD page: ' + e.message));
     await hud.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
