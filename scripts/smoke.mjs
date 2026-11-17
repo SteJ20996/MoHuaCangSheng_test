@@ -3226,13 +3226,13 @@ const result = await page.evaluate(async () => {
     const cells = [['磚', [220, 194, 162]], ['甓', [200, 207, 212]], ['墟', [210, 207, 201]], ['門', null]], keep = [];
     for (let i = 0; i < cells.length; i++) { const x = p.x - 3 + i * 2, y = p.y - 3; keep.push([x, y, w.get(x, y)]); w.set(x, y, cells[i][0]); }
     keep.push([p.x - 3, p.y - 1, w.get(p.x - 3, p.y - 1)]); w.set(p.x - 3, p.y - 1, '白');   // 比對用的紙：白紙不畫字（原本用草，量的那一點有時落在草字的暈上、偏暗）
-    const fx0 = g.fx, el0 = g.ents.list, rain0 = w.rainUntil; g.fx = []; g.ents.list = el0.filter(e => Math.abs(e.x - p.x) > 8 || Math.abs(e.y - p.y) > 8); w.rainUntil = 0;   // v0.9.68：量色前拿開飄字（「鹿呦 +1」飄過量的那一點會變藍黑）與附近的生靈
+    const fx0 = g.fx, el0 = g.ents.list, rain0 = w.rainUntil; g.fx = []; g.ents.list = el0.filter(e => Math.abs(e.x - p.x) > 8 || Math.abs(e.y - p.y) > 8); w.rainUntil = 0; const veil0 = [R.rainA, R.snowA]; R.rainA = 0; R.snowA = 0;   // v0.9.99：前面剛下過雨，雨幕還沒淡完（這一幀 dt 是 0，不會淡）整個畫面暗一成，量色前一起歸零；v0.9.68：量色前拿開飄字（「鹿呦 +1」飄過量的那一點會變藍黑）與附近的生靈
     R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000);
     const T = R.tile, ox = R.w / 2 - R.camX * T, oy = R.h / 2 - R.camY * T, cv = document.getElementById('world'), cx2 = cv.getContext('2d'), dpr = R.dpr;
     // v0.9.77：量四個角取中位數（原本只量左上角一點：雨絲之類畫在上面的東西剛好劃過那一點，就差了五十）
     const one = (x, y, fx, fy) => { const d = cx2.getImageData(Math.round((ox + x * T + T * fx) * dpr), Math.round((oy + y * T + T * fy) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
     const at = (x, y) => { const pts = [[0.12, 0.12], [0.88, 0.12], [0.12, 0.88], [0.88, 0.88]].map(([fx, fy]) => one(x, y, fx, fy)); return [0, 1, 2].map(k => { const v = pts.map(q => q[k]).sort((a, b) => a - b); return Math.round((v[1] + v[2]) / 2); }); };
-    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1); g.fx = fx0.concat(g.fx); g.ents.list = el0; w.rainUntil = rain0;
+    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1); g.fx = fx0.concat(g.fx); g.ents.list = el0; w.rainUntil = rain0; R.rainA = veil0[0]; R.snowA = veil0[1];
     const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 18);
     ok('v0.9.52: 磚 甓 墟 — the tiles that block light — sit on a solid base (light brown, blue-grey, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => !c[1] || c[0] === '墟' || near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);   // 墟的角 v0.9.54 起崩掉了，底色由 v0.9.54 那一項照整格量
     ok('v0.9.53: a door has no block under it — it is drawn like a window, on the bare paper', near(got[3], paper), [got[3], paper]);
