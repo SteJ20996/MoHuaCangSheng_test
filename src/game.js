@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.99';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.100';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -29,9 +29,13 @@
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
   if (new URLSearchParams(location.search).get('demo') === '1' && !SERVER.demo) SERVER.demo = {};   // v0.9.38：網址帶 ?demo=1 就照試玩服跑（冒煙測試用；只會收緊、不會打開什麼）
   const num = (c) => (c === Infinity ? '∞' : c);   // 測試格的無數個顯示成 ∞
-  let DAY = 480;   // 一晝夜幾個現實世界秒：v0.9.100 起一律 480（使用者定）；v0.6.10–v0.9.99 看難度（初履 420、人間 360、宗師 300，現在記在 DIFF.*.pace），v0.6.2–v0.6.9 一律 300。開島或讀檔時連 world.js 一起定下（World.setDay）
-  // v0.9.100 使用者定：每天的消耗保持人間原本的手感（各難度一樣，初履、逍遙的減免照舊乘上去）——飽、夜裡的冷、愜意自己掉與回的、屋裡沒燈有魄時掉的、不寐多掉的，與燈帽蠟燭、火把、灶鼎窯的柴、雨澆燈的機會，都乘 paceK()＝PACE_DAY ÷ DAY＝3/4，一日、一夜用掉的跟以前人間一樣；力、命、打鬥、按時辰與日數算的東西都不動
-  const PACE_DAY = 360;   // 人間原本一日幾息（v0.6.10–v0.9.99）：每日消耗的步調照它
+  let DAY = 480;   // 一晝夜幾個現實世界秒：v0.9.100 起一律 480（使用者定）；v0.6.10–v0.9.99 看難度（初履 420、人間 360、宗師 300），v0.6.2–v0.6.9 一律 300。開島或讀檔時連 world.js 一起定下（World.setDay）
+  // v0.9.100 使用者定：一日的消耗照難度定（一夜以晝夜各半算）——飽一日：逍遙 25.2、初履 40.32、人間 50.4（原本人間一日的量）、宗師 55（DIFF.*.dayFood，沒寫就照 FOOD_DAY × hunger）；
+  // 夜裡屋外的冷每息：初履 0.375（一夜 90）、人間 0.45（108）、宗師 0.525（126），逍遙 0.525 再乘 warmK 0.5（63）（DIFF.*.cold）；
+  // 愜意自己掉的、不寐多掉的、屋裡沒燈有魄時掉的乘 paceK()（＝PACE_DAY ÷ DAY＝3/4，一日的量跟原本人間一樣）再乘 DIFF.*.sanFast（逍遙以外快一成五），踏實時回的只乘 paceK()；
+  // 燈帽蠟燭、火把、灶鼎窯的柴、雨澆燈的機會照舊按息算（燈帽 500 息、火把 180 息、煤 150 息……）；力、命、打鬥、中毒、魄蝕心、雪地水裡沼澤大漠這些也照舊按息算；按日算的（作物、節令、荷包、魄第幾夜）照舊按日
+  const PACE_DAY = 360;   // 人間原本一日幾息（v0.6.10–v0.9.99）：愜意的步調照它
+  const FOOD_DAY = 50.4;  // 人間一日掉的飽（原本每息 0.14 × 一日 360 息）
   // 一日從午夜算起（v0.6.2）：天亮、天黑各在一個點，夜色在前後各 0.06 裡漸變。v0.6.2–v0.9.16 固定在 0.25、0.75（卯正、酉正）；
   // v0.9.17 起照節氣與北緯 32 度變（`CAL.dawn()`／`dusk()`：夏至日出約 0.206、日落 0.794，冬至 0.294、0.706，春秋分 0.25、0.75）
   const TWILIGHT = 0.06;
@@ -47,14 +51,14 @@
   const BASE_SLOTS = 16, STACK = 64, CHEST_SLOTS = 24, BASE_TOOLS = 6, MAX_POUCHES = 8, FERMENT_NIGHTS = 15, SHIP_LEVEL = 8, TOTEM_LEVEL = 16, DECAY_LEVEL = 31, DECAY_DAYS = 3;   // TOTEM_LEVEL：山海衣的門檻（v0.4.11 從十重改十六重，另要至少一件鎢鋼護具）
   // 難度：一日幾息（day，v0.6.10）、飽掉得多快（hunger，v0.6.10：初履慢兩成）、魄從第幾夜起、受傷與攻擊倍率、夜裡狼虎豹蛇的數量倍率
   // warn：數值不到四分之一要不要彈窗提醒（宗師只閃不彈）；room／ghostRoom：磚與門圍起不超過幾格的小屋擋得住獸／魄（0 ＝ 磚擋不住魄，只有光）
-  const DIFF = { easy: { key: 'easy', name: '初履', day: 480, hunger: 0.8, ghost: 15, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '人間', day: 480, hunger: 1, ghost: 12, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 8, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '宗師', day: 480, hunger: 1, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
+  const DIFF = { easy: { key: 'easy', name: '初履', day: 480, hunger: 0.8, cold: 0.375, sanFast: 1.15, ghost: 15, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '人間', day: 480, hunger: 1, cold: 0.45, sanFast: 1.15, ghost: 12, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 8, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '宗師', day: 480, hunger: 1, dayFood: 55, cold: 0.525, sanFast: 1.15, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
   // 死了膽氣剩幾成（v0.9.65 使用者定；原本三種難度一樣，剩四成、死在神獸魔王共工手上剩六成）：初履七成（八成）、人間五成（七成）、宗師照舊四成（六成）
   Object.assign(DIFF.easy, { keep: 0.7, bigKeep: 0.8 }); Object.assign(DIFF.normal, { keep: 0.5, bigKeep: 0.7 }); Object.assign(DIFF.hard, { keep: 0.4, bigKeep: 0.6 });
   // 魄不越來越快（v0.9.70 使用者定）：初履、逍遙的魄一直是原本的速度，第廿夜起每四夜快一成那一條只在人間、宗師（逍遙照 Object.assign 抄初履）
   DIFF.easy.ghostFlat = true;
   // 逍遙（v0.9.65 使用者定）：數值同初履（base：照難度分的表查初履那一欄）；死了不落荷包、膽氣東西都不掉，畫面變灰、半息後兩個鈕，選了復活再數三息，原地站起來（revive）；
   // 不睡不罰（noWake）；魔王戰不限時，從進去起每 XY_ASK 息問一聲要不要繼續，認輸不罰（noBossT）；閒遊的三個開關一律開、讀檔甩掉追兵或蜃不扣膽氣（calm）
-  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70, ghostSan: DIFF.easy.ghostSan * 0.75 });   // v0.9.80 使用者定：魄近身蝕心減四分之一（初履每息 −4 → −3）   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
+  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70, ghostSan: DIFF.easy.ghostSan * 0.75, cold: 0.525, sanFast: 1 });   // v0.9.80 使用者定：魄近身蝕心減四分之一（初履每息 −4 → −3）   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
   // 魄來的頭一夜（v0.9.73 使用者定，加快一點點進程）：逍遙第十八、初履第十五、人間第十二、宗師第九夜（原本逍遙與初履第廿一、人間第十三、宗師第九）；試玩照它，玩到這一夜過完
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
@@ -471,8 +475,7 @@
       if (G.GEN >= 5) this.ents.seaP = 1.35 / 160;   // v0.9.91 第五版（2400 的紙）：第四版因為紙縮了、航程短了才多乘的 1.15 拿掉（v0.9.8 的 1.35 照舊）
       this.world.playerLit = () => this.hasLight();   // 霧障躲光：玩家手裡或帽上的光也算
       this.world.roomLimitFor = (type) => type === '魄' ? this.diff.ghostRoom : this.diff.room;   // 小屋多小才擋得住，看難度
-      this.world.rainLampP = U.r4(this.diff.lampP * this.paceK()); this.world.fuelK = this.paceK();   // v0.9.100：一日 480 息，柴燒得照原本一日的長短放慢、雨澆燈的機會也照比例（一場雨壞的燈跟以前一樣）
-      this.world.lampSafe = !!this.diff.lampSafe; this.ents.peace = !!this.diff.beastPeace; this.ents.miniSpd = this.diff.miniSpd || 1;   // 逍遙（v0.9.71）：燈不會壞、野獸不先動手
+      this.world.rainLampP = this.diff.lampP; this.world.lampSafe = !!this.diff.lampSafe; this.ents.peace = !!this.diff.beastPeace; this.ents.miniSpd = this.diff.miniSpd || 1;   // 逍遙（v0.9.71）：燈不會壞、野獸不先動手
       this.ents.bigHp = (b) => this.bigHp(b);   // 小魔王的命照難度加（v0.8.10）
       this.world.oreBlocked = (x, y) => (this.player.x === x && this.player.y === y) || !!this.ents.at(x, y);   // 鐵礦長回來時那格有人或生靈就等一等   // 雨裡屋外的燈多容易壞，看難度
       this.world.onDiscover = (pl) => this.discover(pl);
@@ -585,9 +588,8 @@
     nightNo() { return this.dayT() >= this.duskT() ? this.day() : this.day() - 1; }
     daylight() { const t = this.dayT(), s = this.sunDay(); return U.smoothstep(s.dawn - TWILIGHT, s.dawn + TWILIGHT, t) * (1 - U.smoothstep(s.dusk - TWILIGHT, s.dusk + TWILIGHT, t)); }
     duskSoon() { const t = this.dayT(), d = this.duskT(); return t > d - 0.12 && t < d; }   // 黃昏：雀歸巢、鹿往泉走
-    paceK() { return U.r4(PACE_DAY / DAY); }   // v0.9.100：人間原本一日的長短 ÷ 現在一日（360 ÷ 480 ＝ 3/4）——一日的消耗照人間原本的手感（見 DAY 那一行）
-    fuelSec(n) { return Math.round(this.fuelOf(n) / this.paceK()); }   // 一件柴實際燒幾息（柴照原本一日的長短燒得慢，v0.9.100）
-    hatSec(fuel) { return Math.ceil((fuel || 0) / this.paceK()); }   // 燈帽剩的蠟燭實際還燒幾息（v0.9.100）
+    paceK() { return U.r4(PACE_DAY / DAY); }   // v0.9.100：人間原本一日的長短 ÷ 現在一日（360 ÷ 480 ＝ 3/4）——愜意一日掉的、回的照人間原本的量（見 DAY 那一行）
+    sanFastK() { return U.r4(this.paceK() * (this.diff.sanFast || 1)); }   // 愜意自己掉的：一日的量照人間原本、再照難度快一成五（逍遙不快，v0.9.100）
     darkness() { return 1 - this.daylight(); }
     viewDark() { return Math.max(this.darkness(), (this.player.caveK || 0) * CAVE_DARK); }   // 看得見多少：洞窟裡白天也黑（v0.7）；魄、獸的晝夜照 darkness()
     isNight() { const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // 凌晨與晚上：與 daylight() 過半的界線一致
@@ -1019,7 +1021,7 @@
     }
     repairWorn(slot) {   // 布件用麻布一；鐵件、鎢鋼件照 fixCost 加價（力 4；鎢鋼力 12、飽 15）：壽命回滿，損耗從 1.5 倍重新起算；燈帽則是續蠟燭
       const p = this.player, s = p.worn[slot]; if (!s || !this.canAct()) return false;
-      if (slot === '帽') { if (this.count('蠟燭') < 1) { this.message(tr('續燈帽要一根蠟燭。', 'Refitting the lamp hat takes one candle.', '灯の帽子を継ぐには蝋燭が一本要る。')); SFX.fail(); return false; } this.removeItem('蠟燭', 1); s.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：' + this.hatSec(HAT_FUEL) + ' 息。', 'The lamp hat takes a fresh candle: ' + this.hatSec(HAT_FUEL) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + this.hatSec(HAT_FUEL) + ' 秒。')); SFX.write(); return true; }
+      if (slot === '帽') { if (this.count('蠟燭') < 1) { this.message(tr('續燈帽要一根蠟燭。', 'Refitting the lamp hat takes one candle.', '灯の帽子を継ぐには蝋燭が一本要る。')); SFX.fail(); return false; } this.removeItem('蠟燭', 1); s.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：五百息。', 'The lamp hat takes a fresh candle: 500 seconds.', '灯の帽子に蝋燭を一本継いだ：五百秒。')); SFX.write(); return true; }
       if (!this.canRenew(s)) { this.tooNew(s, '修補'); return false; }
       const it = ITEMS[s.n], need = this.fixCost(s) || { '麻布': 1 }, sta = it.tung ? 12 : 4, food = it.tung ? 15 : 0;   // 鎢鋼件修補耗力也耗飽
       if (!this.hasAll(need)) { this.message(tr('修補「' + s.n + '」' + (s.rg ? '（修過 ' + s.rg + ' 次）' : '') + '要' + this.matText(need) + (food ? '，力 ' + sta + '、飽 ' + food : '') + '。', 'Mending the ' + tn(s.n) + (s.rg ? ' (mended ' + EN.pl(s.rg, 'time') + ' already)' : '') + ' takes ' + this.matText(need) + (food ? ', stamina ' + sta + ', food ' + food : '') + '.', '「' + tn(s.n) + '」の繕い' + (s.rg ? '（これまで ' + s.rg + ' 回）' : '') + 'には' + this.matText(need) + (food ? '、力 ' + sta + '、飽 ' + food : '') + 'が要る。')); SFX.fail(); return false; }
@@ -1210,7 +1212,7 @@
       p.caveK = U.clamp((p.caveK || 0) + ((td.cave ? 1 : 0) - (p.caveK || 0)) * Math.min(1, dt * 1.5), 0, 1);   // 進出洞窟，眼前一兩息內暗下來、亮回去
       const dark = this.viewDark(), desert = td.desert && !p.sailing;
       const drain = this.ironDrain();
-      p.food = Math.max(0, p.food - dt * 0.14 * drain * this.diff.hunger * this.mealK('稷') * this.paceK());   // v0.9.100：照原本一日的長短，一日掉的飽跟以前一樣   // 初履餓得慢兩成（v0.6.10）、逍遙慢一半（v0.9.79）；稷粥那一頓慢四分之一（v0.9.18）
+      p.food = Math.max(0, p.food - dt * drain * this.mealK('稷') * (this.diff.dayFood || FOOD_DAY * this.diff.hunger) / DAY);   // v0.9.100：一日掉的飽照難度定（見 DAY 那一行；宗師一日 55）   // 初履餓得慢兩成（v0.6.10）、逍遙慢一半（v0.9.79）；稷粥那一頓慢四分之一（v0.9.18）
       const nearSnow = w.nearChar(p.x, p.y, '雪', SNOW_R);   // 雪域：五格內待久了越來越冷
       p.snowT = nearSnow ? (p.snowT || 0) + dt : 0; if (!nearSnow) p.warned.snow = false;
       p.heatT = Math.max(0, (p.heatT || 0) - dt);            // 烤食的熱氣慢慢散
@@ -1220,7 +1222,7 @@
       if (td.shelter) dw = 5;
       else if (w.heatNear(p.x, p.y, 2)) dw = 4;
       else {
-        dw = dark > 0.5 ? -0.7 * this.paceK() : 1.5;   // 夜裡屋外的冷照原本一日的長短（v0.9.100：一夜掉的暖跟以前一樣）；雪、水、沼、大漠這些待多久冷多久的照舊
+        dw = dark > 0.5 ? -(this.diff.cold || 0.525) : 1.5;   // 夜裡屋外的冷照難度（v0.9.100：初履一夜 90、人間 108、宗師 126，逍遙再減半）；雪、水、沼、大漠這些待多久冷多久的照舊
         if (tile === '雪') dw -= 1.2;
         if (desert && dark > 0.5) { dw -= DESERT_COLD; if (!p.warned.desertNight) { p.warned.desertNight = true; this.toast(tr('大漠夜寒', 'Desert night chill', '砂漠の夜寒'), tr('太陽一落，沙漠冷得刺骨，暖每息再 −' + DESERT_COLD + '。生個火、穿上內襯。', 'Once the sun sets, the desert turns bitterly cold: warmth −' + DESERT_COLD + ' more per second. Light a fire and put on an undershirt.', '日が沈むと、砂漠は骨まで凍える寒さになる：暖が毎秒さらに −' + DESERT_COLD + '。火をおこし、肌着を着よう。')); } }
         if (p.snowT > SNOW_GRACE) { dw -= this.snowDrain(); if (!p.warned.snow) { p.warned.snow = true; this.toast(tr('寒氣逼人', 'Biting cold', '寒気が迫る'), tr('離雪域太近，暖越掉越快。離遠些、生個火；或吃口烤的，熱氣九十息內凍不傷命。', 'Too close to the snowfields: your warmth drains faster and faster. Move away, light a fire, or eat something grilled — for 90 seconds the cold can’t hurt your life.', '雪原に近すぎて、暖の減りがどんどん速くなる。離れるか、火をおこすか、焼いたものを食べよう——九十秒は寒さで命が削られない。')); } }
@@ -1244,12 +1246,12 @@
       if (p.confuseT > 0) { p.confuseT = Math.max(0, p.confuseT - dt * (this.mealOn('文鰩') ? 2 : 1)); if (!p.confuseT) this.message(tr('頭不暈了，方向回來了。', 'Your head clears; your sense of direction returns.', 'めまいがおさまり、方向感覚が戻った。')); }   // 亂（v0.8.25）：方向鍵轉九十度
       if (p.snuffT > 0) { p.snuffT = Math.max(0, p.snuffT - dt); if (!p.snuffT && hit && hit.light) this.message(tr('手裡的「' + hs.n + '」又點著了。', 'The ' + tn(hs.n) + ' in your hand is lit again.', '手の「' + tn(hs.n) + '」にまた火が点いた。')); }
       if (dark > 0.5 && hit && hit.light && hit.life && !(p.snuffT > 0)) {
-        p.burn[hs.n] = (p.burn[hs.n] || 0) + dt * this.paceK();   // v0.9.100：一夜燒掉的火把跟以前一樣
+        p.burn[hs.n] = (p.burn[hs.n] || 0) + dt;
         if (p.burn[hs.n] >= hit.life) { p.burn[hs.n] = 0; this.removeItem(hs.n, 1); this.message(tr('一支' + hs.n + '燃盡了。', EN.cap(EN.a(tn(hs.n))) + ' burned out.', tn(hs.n) + 'が一本燃え尽きた。')); }
       }
       const hat = this.hat();
       const otherLight = w.lightNear(p.x, p.y, 3) || this.heldLight() > 0 || this.ents.dragonNear(p.x, p.y, 3);   // 三格內有別的光，燈帽先熄著
-      if (dark > 0.5 && hat && hat.fuel > 0 && !otherLight) { hat.fuel = Math.max(0, hat.fuel - dt * this.paceK() * (this.ents.ghostNear(p.x, p.y, 2) ? HAT_GHOST_BURN : 1));   // v0.9.100：蠟燭照原本一日的長短燒得慢，一夜用掉的跟以前一樣   // 魄兩格內：蠟燭燒三倍快
+      if (dark > 0.5 && hat && hat.fuel > 0 && !otherLight) { hat.fuel = Math.max(0, hat.fuel - dt * (this.ents.ghostNear(p.x, p.y, 2) ? HAT_GHOST_BURN : 1));   // 魄兩格內：蠟燭燒三倍快
         if (hat.fuel <= 0) { this.toast(tr('燈帽暗了', 'Lamp hat out', '灯の帽子が消えた'), tr('蠟燭燒完了。選中蠟燭按 V 續上。', 'The candle burned down. Select a candle and press V to refit it.', '蝋燭が燃え尽きた。蝋燭を選んで V で継ごう。')); this.barSig = ''; } }
       // 力：每兩息回一點；愜意：每十五息掉一點
       if (p.swimming) p.sta = Math.max(0, p.sta - 0.5 * this.swimK() * dt);       // 游泳：力不回，反而每息掉 0.5（水性減半）
@@ -1272,9 +1274,9 @@
         if (!p.warned.bog) { p.warned.bog = true; this.toast(tr('陷進沼澤', 'Stuck in a marsh', '沼にはまった'), tr('一步一拖，力一直掉、身子發冷，力耗光就要掉命。退出去，或選中棧面向沼按 F 搭上棧（木四成棧二）。', 'Every step drags: stamina keeps falling and you grow cold; once stamina runs out you lose life. Back out, or select boardwalk, face the marsh and press F to lay it (4 wood make 2 lengths of boardwalk).', '一歩ごとに足を取られ、力が減りつづけ体が冷える。力が尽きると命が削られる。引き返すか、桟道を選んで沼に向き F で桟道を渡そう（木四で桟道二）。')); }
       } else if (p.warned.bog) p.warned.bog = false;
       const wk = this.wakeK();
-      if (this.content() && !wk) p.san = Math.min(100, p.san + this.sanUp(SAN_REST * m * dt * this.paceK()));   // v0.9.100：一日回的、掉的照原本一日的長短   // 吃飽穿暖有力氣：心裡踏實，愜意慢慢回（不寐時不回，v0.9.59）
-      else if (!this.content()) p.san = Math.max(0, p.san - dt / 15 * drain * (this.diff.sanK || 1) * this.paceK());   // 逍遙掉一半（v0.9.79）
-      if (wk) p.san = Math.max(0, p.san - WAKE_SAN * wk * dt * this.paceK());   // 不寐：愜意每息多掉（v0.9.59）
+      if (this.content() && !wk) p.san = Math.min(100, p.san + this.sanUp(SAN_REST * m * dt * this.paceK()));   // v0.9.100：一日回的照人間原本   // 吃飽穿暖有力氣：心裡踏實，愜意慢慢回（不寐時不回，v0.9.59）
+      else if (!this.content()) p.san = Math.max(0, p.san - dt / 15 * drain * (this.diff.sanK || 1) * this.sanFastK());   // 逍遙掉一半（v0.9.79）；v0.9.100 起一日的量照人間原本、逍遙以外快一成五
+      if (wk) p.san = Math.max(0, p.san - WAKE_SAN * wk * dt * this.sanFastK());   // 不寐：愜意每息多掉（v0.9.59）
       this.sanAcc += dt;
       if (this.sanAcc >= 60) {                     // 每分鐘：鹿呦、雀鳴、海浪各 +1
         this.sanAcc = 0; const heard = [];
@@ -1286,7 +1288,7 @@
       // 魄：四格內、身上與三格內都無光，蝕心耗力（人間初履每息 −4、宗師 −5）；屋裡沒燈而八格內有魄繞著，愜意也緩緩掉
       const unlit = dark > 0.5 && !this.hasLight() && !w.lightNear(p.x, p.y, 3) && !(p.reviveT > 0);   // 逍遙站起來那三息，魄也蝕不了心（v0.9.65）
       if (unlit && !this.ents.ghostNear(p.x, p.y, 4) && this.ents.ghostNear(p.x, p.y, ROOM_DREAD_R) && this.indoors() && !this.mingNow) {   // 明：月照進窗，屋裡不算沒燈（v0.9.69）
-        p.san = Math.max(0, p.san - ROOM_DREAD * dt * this.paceK());   // v0.9.100：一夜掉的跟以前一樣
+        p.san = Math.max(0, p.san - ROOM_DREAD * dt * this.sanFastK());   // v0.9.100：一夜掉的照人間原本、逍遙以外快一成五
         if (!p.warned.dread) { p.warned.dread = true; this.toast(tr('屋外有魄', 'Wraiths outside', '外に魄がいる'), tr('屋裡沒燈，心裡發毛，愜意慢慢掉。屋裡點一盞燈（三格內），魄就近不了。', 'No lamp indoors, and it unsettles you: ease slowly falls. Light a lamp inside (within 3 tiles) and wraiths can’t come near.', '家の中に灯がなく、ぞっとして愜意がじわじわ減る。家の中に灯を一つ点ければ（三マス以内）、魄は近づけない。'), 7000); }
       }
       if (unlit && this.ents.ghostNear(p.x, p.y, 4)) { p.san = Math.max(0, p.san - this.diff.ghostSan * dt * this.mealK('冉遺')); p.sta = Math.max(0, p.sta - 2 * dt * drain); if (!p.warned.drain) { p.warned.drain = true; this.toast(tr('魄近身', 'A wraith is near', '魄が近い'), tr('心裡發涼，手腳發軟。點亮火把或蠟燭。', 'A chill in your heart, weakness in your limbs. Light a torch or a candle.', '胸が冷え、手足の力が抜ける。松明か蝋燭を灯そう。')); } }
@@ -2868,12 +2870,11 @@
       const t = this.stovePos(), w = this.world, sec = this.fuelOf(name);
       if (!sec || this.count(name) < 1) return false;
       if (!this.fuelFits(t, sec)) return false;
-      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); if (name === '竹' && this.chuxiNight()) this.crackers(t); /* 除夕夜的爆竹（v0.9.66） */ this.message(tr((name === '煤' || name === '精煤' ? '添煤' : '添柴') + '。灶火還能燒 ' + w.fireSec(t.x, t.y) + ' 息。', (name === '煤' || name === '精煤' ? 'Coal added' : 'Fuel added') + '. The stove fire will burn ' + w.fireSec(t.x, t.y) + ' more seconds.', (name === '煤' || name === '精煤' ? '石炭をくべた' : '薪をくべた') + '。かまどの火はあと ' + w.fireSec(t.x, t.y) + ' 秒燃える。')); SFX.write(); this.buildBag(); this.buildStove(); return true;
+      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); if (name === '竹' && this.chuxiNight()) this.crackers(t); /* 除夕夜的爆竹（v0.9.66） */ this.message(tr((name === '煤' || name === '精煤' ? '添煤' : '添柴') + '。灶火還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。', (name === '煤' || name === '精煤' ? 'Coal added' : 'Fuel added') + '. The stove fire will burn ' + Math.round(w.stoveFuel(t.x, t.y)) + ' more seconds.', (name === '煤' || name === '精煤' ? '石炭をくべた' : '薪をくべた') + '。かまどの火はあと ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 秒燃える。')); SFX.write(); this.buildBag(); this.buildStove(); return true;
     }
     fuelFits(t, sec) {   // 添了會超過上限 999 息就不添，免得白燒
       const room = this.world.stoveRoom(t.x, t.y); if (sec <= room) return true;
-      const add = Math.round(sec / this.paceK());   // 給人看的是實際燒幾息（v0.9.100）
-      this.message(tr('火還能燒 ' + this.world.fireSec(t.x, t.y) + ' 息，再添這個（+' + add + '）就過了上限 ' + this.world.capSec() + ' 息，等燒一會兒再添。', 'The fire has ' + EN.pl(this.world.fireSec(t.x, t.y), 'second') + ' left; adding this (+' + sec + ') would pass the limit of ' + this.world.capSec() + ' seconds. Let it burn a while first.', '火はあと ' + this.world.fireSec(t.x, t.y) + ' 秒燃える。これ（+' + add + '）をくべると上限の ' + this.world.capSec() + ' 秒を超えるので、少し燃えてからくべよう。')); SFX.fail(); return false;
+      this.message(tr('火還能燒 ' + Math.round(this.world.stoveFuel(t.x, t.y)) + ' 息，再添這個（+' + sec + '）就過了上限 ' + this.world.stoveCap + ' 息，等燒一會兒再添。', 'The fire has ' + EN.pl(Math.round(this.world.stoveFuel(t.x, t.y)), 'second') + ' left; adding this (+' + sec + ') would pass the limit of ' + this.world.stoveCap + ' seconds. Let it burn a while first.', '火はあと ' + Math.round(this.world.stoveFuel(t.x, t.y)) + ' 秒燃える。これ（+' + sec + '）をくべると上限の ' + this.world.stoveCap + ' 秒を超えるので、少し燃えてからくべよう。')); SFX.fail(); return false;
     }
     // 柴架（v0.5.1）：灶裡四格，每格一種燃料、最多一疊；「存」把囊裡那種燃料搬上去，點柴架上的格子就燒一個。v0.8.15 鼎也有（使用者定），灶鼎共用 shelfStore()／shelfBurn()
     shelfable(name) { return !!FUEL[name]; }
@@ -2891,15 +2892,15 @@
       const w = this.world, shelf = w.shelf(t.x, t.y), s = shelf[i]; if (!s) return false;
       const sec = this.fuelOf(s.n); if (!this.fuelFits(t, sec)) return false;
       w.addFuel(t.x, t.y, sec); this.ach('FIRE'); s.c--; if (s.c <= 0) shelf.splice(i, 1);
-      this.message(tr('從柴架上添了「' + s.n + '」。' + (w.get(t.x, t.y) === '鼎' ? '鼎下的火' : '灶火') + '還能燒 ' + w.fireSec(t.x, t.y) + ' 息。', 'Added ' + tn(s.n) + ' from the fuel rack. ' + (w.get(t.x, t.y) === '鼎' ? 'The fire under the cauldron' : 'The stove fire') + ' will burn ' + w.fireSec(t.x, t.y) + ' more seconds.', '薪棚から「' + tn(s.n) + '」をくべた。' + (w.get(t.x, t.y) === '鼎' ? '鼎の下の火' : 'かまどの火') + 'はあと ' + w.fireSec(t.x, t.y) + ' 秒燃える。')); SFX.write(); this.rebuildFire(); return true;
+      this.message(tr('從柴架上添了「' + s.n + '」。' + (w.get(t.x, t.y) === '鼎' ? '鼎下的火' : '灶火') + '還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。', 'Added ' + tn(s.n) + ' from the fuel rack. ' + (w.get(t.x, t.y) === '鼎' ? 'The fire under the cauldron' : 'The stove fire') + ' will burn ' + Math.round(w.stoveFuel(t.x, t.y)) + ' more seconds.', '薪棚から「' + tn(s.n) + '」をくべた。' + (w.get(t.x, t.y) === '鼎' ? '鼎の下の火' : 'かまどの火') + 'はあと ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 秒燃える。')); SFX.write(); this.rebuildFire(); return true;
     }
     rebuildFire() { if (this.stoveAt) this.buildStove(); if (this.dingAt) this.buildDing(); }
     shelfRows(t, shelfId, fuelId) {   // 柴架四格與囊裡能燒的（灶、鼎的界面共用）
       const w = this.world, shelf = w.shelf(t.x, t.y); let html = '';
-      for (let i = 0; i < w.shelfSlots; i++) { const s = shelf[i]; html += s ? '<button class="shelfslot" data-shelf="' + i + '"><span class="ch" data-han>' + s.n + '</span> ×' + s.c + ' <small>' + tr('燒一個 +' + this.fuelSec(s.n) + ' 息', EN.cap(tn(s.n)) + ': burn one, +' + this.fuelSec(s.n) + ' seconds', tn(s.n) + '：一つ燃やす +' + this.fuelSec(s.n) + ' 秒') + '</small></button>' : '<span class="shelfslot empty">' + tr('空', 'empty', '空') + '</span>'; }
+      for (let i = 0; i < w.shelfSlots; i++) { const s = shelf[i]; html += s ? '<button class="shelfslot" data-shelf="' + i + '"><span class="ch" data-han>' + s.n + '</span> ×' + s.c + ' <small>' + tr('燒一個 +' + this.fuelOf(s.n) + ' 息', EN.cap(tn(s.n)) + ': burn one, +' + this.fuelOf(s.n) + ' seconds', tn(s.n) + '：一つ燃やす +' + this.fuelOf(s.n) + ' 秒') + '</small></button>' : '<span class="shelfslot empty">' + tr('空', 'empty', '空') + '</span>'; }
       $(shelfId).innerHTML = html;
       const fuels = [];
-      for (const s of this.player.bag) { const sec = this.fuelOf(s.n); if (sec && !fuels.some(f => f.n === s.n)) fuels.push({ n: s.n, c: this.count(s.n), sec: this.fuelSec(s.n) }); }
+      for (const s of this.player.bag) { const sec = this.fuelOf(s.n); if (sec && !fuels.some(f => f.n === s.n)) fuels.push({ n: s.n, c: this.count(s.n), sec }); }
       $(fuelId).innerHTML = fuels.length ? fuels.map(f => '<span class="fuelpair"><button class="ghost" data-fuel="' + f.n + '"><span class="ch" data-han>' + f.n + '</span> ×' + num(f.c) + ' <small>' + tr('+' + f.sec + ' 息', EN.cap(tn(f.n)) + ' +' + f.sec + ' seconds', tn(f.n) + ' +' + f.sec + ' 秒') + '</small></button>' + (this.shelfable(f.n) ? '<button class="ghost small" data-store="' + f.n + '" title="' + tr('整疊擺上柴架', 'Put the whole stack on the rack', '一山まるごと薪棚に置く') + '">' + tr('存', 'Store', '置く') + '</button>' : '') + '</span>').join('') : '<span class="dim">' + tr('囊裡沒有能燒的東西（木、煤、精煤……）。', 'Nothing in your bag will burn (wood, coal, refined coal…).', '袋に燃やせるもの（木、石炭、精炭……）がない。') + '</span>';
     }
     stoveCook(name) {
@@ -2952,7 +2953,7 @@
     buildStove() {
       if (!this.stoveAt) return;
       const t = this.stovePos(), w = this.world, lit = w.stoveLit(t.x, t.y);
-      $('stove-fire').innerHTML = tr((lit ? '<i class="fire">火旺，還能燒 ' + w.fireSec(t.x, t.y) + ' 息</i>' : '<i>灶是冷的，先添柴</i>') + ' <small class="dim">（最多存 ' + w.capSec() + ' 息）</small>', (lit ? '<i class="fire">Blazing: it can burn ' + w.fireSec(t.x, t.y) + ' more seconds</i>' : '<i>The stove is cold; add fuel first</i>') + ' <small class="dim">(holds up to ' + w.capSec() + ' seconds)</small>', (lit ? '<i class="fire">火が強い、あと ' + w.fireSec(t.x, t.y) + ' 秒燃える</i>' : '<i>かまどが冷えている。まず薪をくべよう</i>') + ' <small class="dim">（最大 ' + w.capSec() + ' 秒ためられる）</small>');
+      $('stove-fire').innerHTML = tr((lit ? '<i class="fire">火旺，還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>' : '<i>灶是冷的，先添柴</i>') + ' <small class="dim">（最多存 ' + w.stoveCap + ' 息）</small>', (lit ? '<i class="fire">Blazing: it can burn ' + Math.round(w.stoveFuel(t.x, t.y)) + ' more seconds</i>' : '<i>The stove is cold; add fuel first</i>') + ' <small class="dim">(holds up to ' + w.stoveCap + ' seconds)</small>', (lit ? '<i class="fire">火が強い、あと ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 秒燃える</i>' : '<i>かまどが冷えている。まず薪をくべよう</i>') + ' <small class="dim">（最大 ' + w.stoveCap + ' 秒ためられる）</small>');
       this.shelfRows(t, 'stove-shelf', 'stove-fuel');
       const cooks = [];
       for (const n in G.COOK) { const c = this.count(n); if (c > 0) cooks.push({ n, c, ck: G.COOK[n] }); }
@@ -2975,7 +2976,7 @@
       if (w.get(t.x, t.y) !== '灶' || U.cheb(this.player.x, this.player.y, t.x, t.y) > 1) { this.closeStove(); return; }
       const sig = (w.stoveLit(t.x, t.y) ? 1 : 0) + '|' + this.player.bag.map(s => s.n + s.c).join(',') + '|' + this.player.tools.map(s => s.n).join(',');
       if (sig !== this.stoveSig) { this.stoveSig = sig; this.buildStove(); }
-      else if (w.stoveLit(t.x, t.y)) { const left = w.fireSec(t.x, t.y); if (left !== this.stoveLeft) { this.stoveLeft = left; $('stove-fire').innerHTML = tr('<i class="fire">火旺，還能燒 ' + left + ' 息</i>', '<i class="fire">Blazing: ' + left + ' seconds of fire left</i>', '<i class="fire">火が強い、あと ' + left + ' 秒燃える</i>'); } }
+      else if (w.stoveLit(t.x, t.y)) { const left = Math.round(w.stoveFuel(t.x, t.y)); if (left !== this.stoveLeft) { this.stoveLeft = left; $('stove-fire').innerHTML = tr('<i class="fire">火旺，還能燒 ' + left + ' 息</i>', '<i class="fire">Blazing: ' + left + ' seconds of fire left</i>', '<i class="fire">火が強い、あと ' + left + ' 秒燃える</i>'); } }
     }
     // ---------- 窯（v0.9.21 使用者定：窯不另生火，借旁邊灶的火）：面向窯按 F 開；一次燒一窯，燒好了取出 ----------
     openKiln(t) { this.kilnAt = U.key(t.x, t.y); $('kiln').classList.remove('hidden'); this.keys.clear(); this.action = null; this.kilnSig = ''; this.buildKiln(); }
@@ -3009,7 +3010,7 @@
     buildKiln() {
       if (!this.kilnAt) return;
       const t = this.kilnPos(), w = this.world, st = w.kilnStove(t.x, t.y), f = w.kilnFire(t.x, t.y), r = w.kilns.get(this.kilnAt);
-      $('kiln-fire').innerHTML = tr(!st ? '<i>旁邊沒有灶。窯不另生火，擺在灶旁一格（八方都算），借灶的火。</i>' : !f ? '<i>旁邊的灶冷著：去灶裡添柴，窯才燒得起來。</i>' : '<i class="fire">借灶火：那個灶還能燒 ' + w.fireSec(f.x, f.y) + ' 息</i> <small class="dim">（燒窯時灶火耗得快一倍）</small>', !st ? '<i>No stove beside it. A kiln makes no fire of its own: set it one tile from a stove (any of the eight directions) to borrow the stove’s fire.</i>' : !f ? '<i>The stove beside it is cold: add fuel to the stove to fire the kiln.</i>' : '<i class="fire">Borrowing the stove’s fire: it can burn ' + w.fireSec(f.x, f.y) + ' more seconds</i> <small class="dim">(the stove burns twice as fast while the kiln fires)</small>', !st ? '<i>隣にかまどがない。窯は自分では火をおこさないので、かまどの隣（八方どこでも）に置いて火を借りる。</i>' : !f ? '<i>隣のかまどが冷えている：かまどに薪をくべれば、窯も焼ける。</i>' : '<i class="fire">かまどの火を借りている：あのかまどはあと ' + w.fireSec(f.x, f.y) + ' 秒燃える</i> <small class="dim">（窯を焼くあいだ、かまどの火は倍の速さで減る）</small>');
+      $('kiln-fire').innerHTML = tr(!st ? '<i>旁邊沒有灶。窯不另生火，擺在灶旁一格（八方都算），借灶的火。</i>' : !f ? '<i>旁邊的灶冷著：去灶裡添柴，窯才燒得起來。</i>' : '<i class="fire">借灶火：那個灶還能燒 ' + Math.round(w.stoveFuel(f.x, f.y)) + ' 息</i> <small class="dim">（燒窯時灶火耗得快一倍）</small>', !st ? '<i>No stove beside it. A kiln makes no fire of its own: set it one tile from a stove (any of the eight directions) to borrow the stove’s fire.</i>' : !f ? '<i>The stove beside it is cold: add fuel to the stove to fire the kiln.</i>' : '<i class="fire">Borrowing the stove’s fire: it can burn ' + Math.round(w.stoveFuel(f.x, f.y)) + ' more seconds</i> <small class="dim">(the stove burns twice as fast while the kiln fires)</small>', !st ? '<i>隣にかまどがない。窯は自分では火をおこさないので、かまどの隣（八方どこでも）に置いて火を借りる。</i>' : !f ? '<i>隣のかまどが冷えている：かまどに薪をくべれば、窯も焼ける。</i>' : '<i class="fire">かまどの火を借りている：あのかまどはあと ' + Math.round(w.stoveFuel(f.x, f.y)) + ' 秒燃える</i> <small class="dim">（窯を焼くあいだ、かまどの火は倍の速さで減る）</small>');
       if (r) { const K = G.KILN[r.out], all = this.kilnSecs(r.out), pct = Math.round(100 * (1 - r.left / all));
         $('kiln-now').innerHTML = tr(r.done ? '燒好了：<b>' + (K.label || r.out) + '</b> ×' + K.k + ' <button id="kiln-take">取出</button>' : '正燒著：<b>' + (K.label || r.out) + '</b> ×' + K.k + ' · ' + pct + '%，還要約 ' + Math.ceil(r.left) + ' 息' + (f ? '' : '（灶冷了，停著）'), r.done ? 'Done: <b>' + tn(K.label || r.out) + '</b> ×' + K.k + ' <button id="kiln-take">Take out</button>' : 'Firing: <b>' + tn(K.label || r.out) + '</b> ×' + K.k + ' · ' + pct + '%, about ' + EN.pl(Math.ceil(r.left), 'second') + ' to go' + (f ? '' : ' (the stove is cold; paused)'), r.done ? '焼き上がり：<b>' + tn(K.label || r.out) + '</b> ×' + K.k + ' <button id="kiln-take">取り出す</button>' : '焼いている：<b>' + tn(K.label || r.out) + '</b> ×' + K.k + ' · ' + pct + '%、あと約 ' + Math.ceil(r.left) + ' 秒' + (f ? '' : '（かまどが冷えて止まっている）'));
         const b = $('kiln-take'); if (b) b.addEventListener('click', () => this.kilnTake()); }
@@ -3023,7 +3024,7 @@
       const t = this.kilnPos(), w = this.world;
       if (w.get(t.x, t.y) !== '窯' || U.cheb(this.player.x, this.player.y, t.x, t.y) > 1) { this.closeKiln(); return; }
       const r = w.kilns.get(this.kilnAt), f = w.kilnFire(t.x, t.y);
-      const sig = (f ? w.fireSec(f.x, f.y) : -1) + '|' + (r ? r.out + Math.ceil(r.left) + r.done : '') + '|' + this.player.bag.map(s => s.n + s.c).join(',') + '|' + this.count('油脂');
+      const sig = (f ? Math.round(w.stoveFuel(f.x, f.y)) : -1) + '|' + (r ? r.out + Math.ceil(r.left) + r.done : '') + '|' + this.player.bag.map(s => s.n + s.c).join(',') + '|' + this.count('油脂');
       if (sig !== this.kilnSig) { this.kilnSig = sig; this.buildKiln(); }
     }
     // 缸（v0.9.21）：拿空瓶舀水；拿著鯤放進去養
@@ -3229,7 +3230,7 @@
       const t = this.dingPos(), w = this.world, sec = this.fuelOf(name);
       if (!sec || this.count(name) < 1) return false;
       if (!this.fuelFits(t, sec)) return false;
-      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); if (name === '竹' && this.chuxiNight()) this.crackers(t); /* 除夕夜的爆竹（v0.9.66） */ this.message(tr('鼎下添' + (name === '煤' || name === '精煤' ? '煤' : '柴') + '。還能燒 ' + w.fireSec(t.x, t.y) + ' 息。', 'Added ' + (name === '煤' || name === '精煤' ? 'coal' : 'fuel') + ' under the cauldron. It will burn ' + w.fireSec(t.x, t.y) + ' more seconds.', '鼎の下に' + (name === '煤' || name === '精煤' ? '石炭' : '薪') + 'をくべた。あと ' + w.fireSec(t.x, t.y) + ' 秒燃える。')); SFX.write(); this.buildBag(); this.buildDing(); return true;
+      w.addFuel(t.x, t.y, sec); this.ach('FIRE'); this.removeItem(name, 1); if (name === '竹' && this.chuxiNight()) this.crackers(t); /* 除夕夜的爆竹（v0.9.66） */ this.message(tr('鼎下添' + (name === '煤' || name === '精煤' ? '煤' : '柴') + '。還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息。', 'Added ' + (name === '煤' || name === '精煤' ? 'coal' : 'fuel') + ' under the cauldron. It will burn ' + Math.round(w.stoveFuel(t.x, t.y)) + ' more seconds.', '鼎の下に' + (name === '煤' || name === '精煤' ? '石炭' : '薪') + 'をくべた。あと ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 秒燃える。')); SFX.write(); this.buildBag(); this.buildDing(); return true;
     }
     dingMake(what) {      // what：蟾蜍肉／毒蟾肉（煉丹）、蜃殘體（熬蜃珠）、TOKENS 的殘體（鑄虎符、煉朱羽）；成不成、退什麼照原本的煉法
       if (!this.dingAt) return false;
@@ -3250,7 +3251,7 @@
     buildDing() {
       if (!this.dingAt) return;
       const t = this.dingPos(), w = this.world, lit = w.stoveLit(t.x, t.y), p = this.player, pct = (v) => (this.test ? 100 : Math.round(v * 100)) + '%';
-      $('ding-fire').innerHTML = tr((lit ? '<i class="fire">火旺，還能燒 ' + Math.round(w.stoveFuel(t.x, t.y) / w.fuelK / (w.roomBy(t.x, t.y, '丹房') ? World.ROOM.dan : 1)) + ' 息</i>' : '<i>鼎冷火熄，先添柴</i>') + ' <small class="dim">（最多存 ' + w.capSec() + ' 息' + (w.roomBy(t.x, t.y, '丹房') ? '；在丹房裡，柴燒得慢四分之一' : '') + '）</small>', (lit ? '<i class="fire">Blazing: it can burn ' + Math.round(w.stoveFuel(t.x, t.y) / w.fuelK / (w.roomBy(t.x, t.y, '丹房') ? World.ROOM.dan : 1)) + ' more seconds</i>' : '<i>The cauldron is cold; add fuel first</i>') + ' <small class="dim">(holds up to ' + w.capSec() + ' seconds' + (w.roomBy(t.x, t.y, '丹房') ? '; in an alchemy room, fuel burns a quarter slower' : '') + ')</small>', (lit ? '<i class="fire">火が強い、あと ' + Math.round(w.stoveFuel(t.x, t.y) / w.fuelK / (w.roomBy(t.x, t.y, '丹房') ? World.ROOM.dan : 1)) + ' 秒燃える</i>' : '<i>鼎は冷えて火が消えている。まず薪をくべよう</i>') + ' <small class="dim">（最大 ' + w.capSec() + ' 秒ためられる' + (w.roomBy(t.x, t.y, '丹房') ? '。丹房の中なので薪の減りが四分の一遅い' : '') + '）</small>');
+      $('ding-fire').innerHTML = tr((lit ? '<i class="fire">火旺，還能燒 ' + Math.round(w.stoveFuel(t.x, t.y) / (w.roomBy(t.x, t.y, '丹房') ? World.ROOM.dan : 1)) + ' 息</i>' : '<i>鼎冷火熄，先添柴</i>') + ' <small class="dim">（最多存 ' + w.stoveCap + ' 息' + (w.roomBy(t.x, t.y, '丹房') ? '；在丹房裡，柴燒得慢四分之一' : '') + '）</small>', (lit ? '<i class="fire">Blazing: it can burn ' + Math.round(w.stoveFuel(t.x, t.y) / (w.roomBy(t.x, t.y, '丹房') ? World.ROOM.dan : 1)) + ' more seconds</i>' : '<i>The cauldron is cold; add fuel first</i>') + ' <small class="dim">(holds up to ' + w.stoveCap + ' seconds' + (w.roomBy(t.x, t.y, '丹房') ? '; in an alchemy room, fuel burns a quarter slower' : '') + ')</small>', (lit ? '<i class="fire">火が強い、あと ' + Math.round(w.stoveFuel(t.x, t.y) / (w.roomBy(t.x, t.y, '丹房') ? World.ROOM.dan : 1)) + ' 秒燃える</i>' : '<i>鼎は冷えて火が消えている。まず薪をくべよう</i>') + ' <small class="dim">（最大 ' + w.stoveCap + ' 秒ためられる' + (w.roomBy(t.x, t.y, '丹房') ? '。丹房の中なので薪の減りが四分の一遅い' : '') + '）</small>');
       this.shelfRows(t, 'ding-shelf', 'ding-fuel');
       $('ding-pillnote').textContent = tr('已煉 ' + p.pillsMade + ' 顆' + (p.pillsMade < 3 ? '；前三顆無毒肉 8%、有毒肉 12%，第四顆起 1%、2%' : '；第四顆起無毒肉 1%、有毒肉 2%') + '；耗力 3', 'Elixirs made: ' + p.pillsMade + (p.pillsMade < 3 ? '; the first three succeed 8% of the time with toad meat and 12% with poison toad meat, then 1% and 2%' : '; from the fourth on, 1% with toad meat, 2% with poison toad meat') + '; costs 3 stamina', 'これまで ' + p.pillsMade + ' 粒' + (p.pillsMade < 3 ? '。最初の三粒は毒のない肉 8%、毒のある肉 12%、四粒目からは 1%、2%' : '。四粒目からは毒のない肉 1%、毒のある肉 2%') + '。力 3 を使う');
       $('ding-pill').innerHTML = ['蟾蜍肉', '毒蟾肉'].map(n => { const c = this.count(n); return '<button data-make="' + n + '"' + (lit && c > 0 ? '' : ' disabled') + '><span class="ch" data-han>' + n + '</span> ×' + num(c) + ' <small>' + tr('煉丹：一塊 → 丹（這次 ' + pct(this.pillChance(n)) + '）', EN.cap(tn(n)) + ': one piece → elixir (' + pct(this.pillChance(n)) + ' this time)', tn(n) + '：一つ → 丹（今回 ' + pct(this.pillChance(n)) + '）') + '</small></button>'; }).join('');
@@ -3265,7 +3266,7 @@
       if (w.get(t.x, t.y) !== '鼎' || U.cheb(this.player.x, this.player.y, t.x, t.y) > 1) { this.closeDing(); return; }
       const sig = (w.stoveLit(t.x, t.y) ? 1 : 0) + '|' + this.player.bag.map(s => s.n + s.c).join(',') + '|' + this.player.pillsMade;
       if (sig !== this.dingSig) { this.dingSig = sig; this.buildDing(); }
-      else if (w.stoveLit(t.x, t.y)) { const left = w.fireSec(t.x, t.y); if (left !== this.dingLeft) { this.dingLeft = left; $('ding-fire').innerHTML = tr('<i class="fire">火旺，還能燒 ' + left + ' 息</i> <small class="dim">（最多存 ' + w.capSec() + ' 息）</small>', '<i class="fire">Blazing: ' + left + ' seconds of fire left</i> <small class="dim">(holds up to ' + w.capSec() + ' seconds)</small>', '<i class="fire">火が強い、あと ' + left + ' 秒燃える</i> <small class="dim">（最大 ' + w.capSec() + ' 秒ためられる）</small>'); } }
+      else if (w.stoveLit(t.x, t.y)) { const left = Math.round(w.stoveFuel(t.x, t.y)); if (left !== this.dingLeft) { this.dingLeft = left; $('ding-fire').innerHTML = tr('<i class="fire">火旺，還能燒 ' + left + ' 息</i> <small class="dim">（最多存 ' + w.stoveCap + ' 息）</small>', '<i class="fire">Blazing: ' + left + ' seconds of fire left</i> <small class="dim">(holds up to ' + w.stoveCap + ' seconds)</small>', '<i class="fire">火が強い、あと ' + left + ' 秒燃える</i> <small class="dim">（最大 ' + w.stoveCap + ' 秒ためられる）</small>'); } }
     }
     // ---------- 數值提醒：不到五成亮燈（HUD），不到四分之一彈窗（宗師只亮燈）；回到五成以上才會再提醒 ----------
     vitalFracs() { const p = this.player; return [['hp', '命', p.hp / p.hpMax], ['food', '飽', p.food / 100], ['warm', '暖', p.warm / 100], ['sta', '力', p.sta / p.staMax], ['san', '愜意', p.san / 100]]; }
@@ -4666,7 +4667,7 @@
       }
       if (s.n === '蠟燭') {
         const hat = this.anyHat();
-        if (hat && hat.fuel < HAT_FUEL) { this.removeItem('蠟燭', 1); hat.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：' + this.hatSec(HAT_FUEL) + ' 息。', 'You fit a fresh candle into the lamp hat: ' + this.hatSec(HAT_FUEL) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + this.hatSec(HAT_FUEL) + ' 秒。')); SFX.write(); return; }
+        if (hat && hat.fuel < HAT_FUEL) { this.removeItem('蠟燭', 1); hat.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：五百息。', 'You fit a fresh candle into the lamp hat: 500 seconds.', '灯の帽子に蝋燭を一本継いだ：五百秒。')); SFX.write(); return; }
         this.message(tr(hat ? '燈帽裡的蠟燭還是滿的。' : '蠟燭拿在手上就亮；有燈帽時按 V 可以續進去。', hat ? 'The candle in your lamp hat is still full.' : 'A candle gives light while you hold it; with a lamp hat, press V to fit it in.', hat ? '灯の帽子の蝋燭はまだ満ちている。' : '蝋燭は手に持てば明るくなる。灯の帽子があれば V で継げる。')); return;
       }
       if (s.n === '海水瓶') { this.message(tr('海水鹹，喝不得。放在旺的灶上蒸餾。', 'Seawater is salty; you can’t drink it. Distil it on a blazing stove.', '海水は塩辛くて飲めない。強いかまどで蒸留しよう。')); return; }
@@ -6478,7 +6479,7 @@
     pauseTexts() {   // 暫停面板上程式寫的字（v0.9.81 抽出來：換語言時也重寫）
       { const ids = this.declinedIds(); $('pause-call').classList.toggle('hidden', !ids.length); $('pause-call').textContent = tr('叫陣（' + ids.map(id => BOSSES[id].zone).join('、') + '）', 'Call out (' + ids.map(id => tn(BOSSES[id].zone)).join(', ') + ')', '名乗りを上げる（' + ids.map(id => tn(BOSSES[id].zone)).join('、') + '）'); }   // 今天按過「先不」的才有「叫陣」（v0.9.8）
       if (!this.fleeArm) $('pause-flee').textContent = tr('認輸', 'Yield', '降参'); $('pause-flee').classList.toggle('hidden', !this.player.fight && !this.player.bound);   // 魔王戰中（或沒取經闖了地界、還沒斃那一隻）才有「認輸」（v0.8.9，原本叫逃跑）
-      $('pause-diff-note').textContent = this.player.fight ? tr('正在跟' + BOSSES[this.player.fight.id].zone + '打（走出地界也還掛著），換不了難度；要換先認輸。', 'You are fighting ' + tn(BOSSES[this.player.fight.id].zone) + ' (the fight stays open even if you leave its territory), so the difficulty can’t change; yield first.', tn(BOSSES[this.player.fight.id].zone) + 'と戦っている最中（地界を出ても戦いは続いている）なので、難易度は変えられない。変えるならまず降参を。') : tr('換難度只換數值（餓得多快、魄多凶、受傷與攻擊的倍率；一日都是四百八十息），東西、配方、兵器各難度都一樣。第幾日、幾時都不變；按兩次才換，換的時候會存檔、重新讀進來。', 'Difficulty changes only the numbers (how fast you get hungry, how fierce wraiths are, damage taken and dealt; a day is 480 seconds on all of them); items, recipes and weapons are the same on every difficulty. The day and the hour stay as they are. Press twice to change; the game saves and reloads.', '難易度で変わるのは数値だけ（腹の減る速さ、魄の凶暴さ、受けるダメージと与えるダメージ。一日はどれも四百八十秒）。物、レシピ、武器はどの難易度でも同じ。何日目か、何時かもそのまま。二度押すと切り替わり、そのときセーブして読み込み直す。');
+      $('pause-diff-note').textContent = this.player.fight ? tr('正在跟' + BOSSES[this.player.fight.id].zone + '打（走出地界也還掛著），換不了難度；要換先認輸。', 'You are fighting ' + tn(BOSSES[this.player.fight.id].zone) + ' (the fight stays open even if you leave its territory), so the difficulty can’t change; yield first.', tn(BOSSES[this.player.fight.id].zone) + 'と戦っている最中（地界を出ても戦いは続いている）なので、難易度は変えられない。変えるならまず降参を。') : tr('換難度只換數值（餓得多快、夜裡多冷、愜意掉得多快、魄多凶、受傷與攻擊的倍率；一日都是四百八十息），東西、配方、兵器各難度都一樣。第幾日、幾時都不變；按兩次才換，換的時候會存檔、重新讀進來。', 'Difficulty changes only the numbers (how fast you get hungry, how cold the nights are, how fast ease drains, how fierce wraiths are, damage taken and dealt; a day is 480 seconds on all of them); items, recipes and weapons are the same on every difficulty. The day and the hour stay as they are. Press twice to change; the game saves and reloads.', '難易度で変わるのは数値だけ（腹の減る速さ、夜の冷え、愜意の減る速さ、魄の凶暴さ、受けるダメージと与えるダメージ。一日はどれも四百八十秒）。物、レシピ、武器はどの難易度でも同じ。何日目か、何時かもそのまま。二度押すと切り替わり、そのときセーブして読み込み直す。');
     }
     langChanged() {   // v0.9.81 遊戲開著時換了語言：開著的面板重寫一次；v0.9.82 起 HUD 也重畫（各處的快取清掉）
       this.hudSig = ''; this.barSig = ''; this.courSig = ''; this.holdSig = ''; this.bossSig = null; this.lastMsg = null; this.buildBag(); this.updateHUD();
@@ -6577,7 +6578,7 @@
           const it = G.item(s.n);
           let sub = s.inf ? '∞' : '×' + s.c;
           if (s.dur !== undefined) sub = this.durText(s);
-          else if (s.fuel !== undefined) sub = s.fuel > 0 ? this.hatSec(s.fuel) + tr('息', 's', '秒') : tr('滅', 'out', '消');
+          else if (s.fuel !== undefined) sub = s.fuel > 0 ? Math.ceil(s.fuel) + tr('息', 's', '秒') : tr('滅', 'out', '消');
           else if (s.n === '果' && !s.inf) { const age = this.day() - this.fruitDays(s)[0]; sub = '×' + s.c + (age >= FERMENT_NIGHTS - 3 ? tr(' 將醉', ' turning', ' 発酵') : age >= 1 ? ' ' + age + tr('夜', 'd', '夜') : ''); }
           else if (this.aged(s.n) && !s.inf) { const age = this.grainAge(s); sub = '×' + s.c + (age <= GRAIN_NEW ? tr(' 新', ' new', ' 新') : age >= GRAIN_OLD ? tr(' 陳', ' aged', ' 古') : ''); }   // 五穀（v0.9.19）：最陳的那顆是新穀還是陳穀
           else if (s.q) sub = '×' + s.c + (s.q === 'new' ? tr(' 新', ' new', ' 新') : tr(' 陳', ' aged', ' 古'));
@@ -6615,7 +6616,7 @@
         for (const k of keys) {
           const s = p.worn[k], el = document.createElement('div');
           el.className = 'slot bag worn' + (s ? '' : ' empty');
-          if (s && s.fuel !== undefined) { el.innerHTML = '<span class="ch word" data-han>' + s.n + '</span><span class="cost">' + (s.fuel > 0 ? this.hatSec(s.fuel) + tr('息', 's', '秒') : tr('滅', 'out', '消')) + '</span><i class="dur" style="width:' + Math.round(100 * s.fuel / HAT_FUEL) + '%"></i>'; el.title = EN.on ? this.tipOf(s.n) + (EN.ja ? '\n（押せば脱ぎ、右クリックで蠟燭を一本継ぐ）' : '\n(click to take it off; right-click to add a candle)') : ITEMS[s.n].flavor + '（點一下脫下，右鍵用一根蠟燭續上）'; }
+          if (s && s.fuel !== undefined) { el.innerHTML = '<span class="ch word" data-han>' + s.n + '</span><span class="cost">' + (s.fuel > 0 ? Math.ceil(s.fuel) + tr('息', 's', '秒') : tr('滅', 'out', '消')) + '</span><i class="dur" style="width:' + Math.round(100 * s.fuel / HAT_FUEL) + '%"></i>'; el.title = EN.on ? this.tipOf(s.n) + (EN.ja ? '\n（押せば脱ぎ、右クリックで蠟燭を一本継ぐ）' : '\n(click to take it off; right-click to add a candle)') : ITEMS[s.n].flavor + '（點一下脫下，右鍵用一根蠟燭續上）'; }
           else if (s) { const rate = Math.round(this.wearRate(s) * 100) + '%'; el.innerHTML = '<span class="ch word' + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + this.effDays(s) + tr('日', 'd', '日') + '</span><i class="dur" style="width:' + Math.round(100 * s.dur / this.lifeOf(s)) + '%"></i>'; el.title = EN.ja ? this.tipOf(s.n) + '\n（いまの傷みの速さ ' + rate + ' なら、あと ' + this.effDays(s) + ' 日着られる。押せば脱ぎ、右クリックで繕う：' + this.matText(this.fixCost(s) || { '麻布': 1 }) + (ITEMS[s.n].tung ? '、力 12、腹 15' : '、力 4') + (s.rg ? '。これまで ' + s.rg + ' 回繕った' : '') + '）' : EN.on ? this.tipOf(s.n) + '\n(at the current wear rate of ' + rate + ' it lasts ' + EN.pl(this.effDays(s), 'more day') + '; click to take it off, right-click to mend: ' + this.matText(this.fixCost(s) || { '麻布': 1 }) + (ITEMS[s.n].tung ? ', stamina 12, food 15' : ', stamina 4') + (s.rg ? '; mended ' + EN.pl(s.rg, 'time') + ' so far' : '') + ')' : ITEMS[s.n].flavor + '（照目前損耗速度 ' + rate + ' 還能穿 ' + this.effDays(s) + ' 日；點一下脫下，右鍵修補：' + this.matText(this.fixCost(s) || { '麻布': 1 }) + (ITEMS[s.n].tung ? '，力 12、飽 15' : '，力 4') + (s.rg ? '；修過 ' + s.rg + ' 次' : '') + '）'; }
           else { el.innerHTML = '<span class="ch" data-han>' + k + '</span>'; el.title = tr('身上：' + k + '。囊裡選中衣甲按 F 穿上。', 'Worn: ' + WORN_EN[k] + '. Select clothes or armour in the bag and press F to put it on.', '身に着けているもの：' + WORN_JA[k] + '。袋の中の衣や鎧を選んで F で着る。'); }
           el.addEventListener('mousedown', (ev) => { ev.stopPropagation(); if (!s) return; if (ev.button === 2) this.repairWorn(k); else this.takeOff(k); });
@@ -6792,7 +6793,7 @@
       else if (ch === '田' && hs && ((ITEMS[hs.n] || {}).seed || hs.n === '灰')) { const it = ITEMS[hs.n], why = it.seed ? this.sowWhy(it.seed, t.x, t.y) : ''; s = tr('田 · 地力 ', 'Field · fertility ', '田 · 地力 ') + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + (it.seed ? (why ? ' · <i>' + why + '</i>' : tr(' · <kbd>F</kbd> 下種「' + it.seed + '」', ' · <kbd>F</kbd> sow ' + tn(it.seed), ' · <kbd>F</kbd> 「' + tn(it.seed) + '」を蒔く')) : tr(' · <kbd>F</kbd> 撒灰（地力 +1）', ' · <kbd>F</kbd> spread ash (fertility +1)', ' · <kbd>F</kbd> 灰をまく（地力 +1）')); }
       else if (ch === '偶') { const days = w.scareDays(t.x, t.y); s = tr('稻草人 · 還能守 ' + Math.ceil(days) + ' 天', 'Scarecrow · guards for ' + EN.pl(Math.ceil(days), 'more day'), '案山子 · あと ' + Math.ceil(days) + ' 日守れる') + (hs && hs.n === '偶' ? tr(' · <kbd>F</kbd> 續', ' · <kbd>F</kbd> renew', ' · <kbd>F</kbd> 延ばす') : '') + tr(' · <kbd>E</kbd> 拆下（重放重計）', ' · <kbd>E</kbd> take it down (the count restarts when replaced)', ' · <kbd>E</kbd> 取り外す（置き直すと数え直し）'); }
       else {
-        s = tr('面前：', 'Facing: ', '正面：') + (ch === '白' ? tr('白紙', 'blank paper', '白紙') : EN.on ? '<b>' + tnT(ch) + '</b>' + (tnT(ch) !== ch ? ' (<span data-han>' + ch + '</span>)' : '') : '<b>' + ch + '</b>') + (ch === '田' ? tr('（地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + '）', ' (fertility ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + ')', '（地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + '）') : '') + (w.isBurning(t.x, t.y) ? tr(' <i class="fire">燃燒中</i>', ' <i class="fire">burning</i>', ' <i class="fire">燃えている</i>') : '') + ((ch === '灶' || ch === '鼎') ? (w.stoveLit(t.x, t.y) ? tr(' <i class="fire">火旺 ' + w.fireSec(t.x, t.y) + ' 息</i>', ' <i class="fire">blazing, ' + EN.pl(w.fireSec(t.x, t.y), 'second') + '</i>', ' <i class="fire">火が強い ' + w.fireSec(t.x, t.y) + ' 秒</i>') : tr(' <i>冷的，先添柴</i>', ' <i>cold; add fuel first</i>', ' <i>冷えている。まず薪をくべよう</i>')) : '');
+        s = tr('面前：', 'Facing: ', '正面：') + (ch === '白' ? tr('白紙', 'blank paper', '白紙') : EN.on ? '<b>' + tnT(ch) + '</b>' + (tnT(ch) !== ch ? ' (<span data-han>' + ch + '</span>)' : '') : '<b>' + ch + '</b>') + (ch === '田' ? tr('（地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + '）', ' (fertility ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + ')', '（地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + '）') : '') + (w.isBurning(t.x, t.y) ? tr(' <i class="fire">燃燒中</i>', ' <i class="fire">burning</i>', ' <i class="fire">燃えている</i>') : '') + ((ch === '灶' || ch === '鼎') ? (w.stoveLit(t.x, t.y) ? tr(' <i class="fire">火旺 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>', ' <i class="fire">blazing, ' + EN.pl(Math.round(w.stoveFuel(t.x, t.y)), 'second') + '</i>', ' <i class="fire">火が強い ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 秒</i>') : tr(' <i>冷的，先添柴</i>', ' <i>cold; add fuel first</i>', ' <i>冷えている。まず薪をくべよう</i>')) : '');
         const tool = this.heldTool();
         if (hs && hs.n === '玻璃瓶' && (d.fresh || ch === '湯')) s += tr(' · <kbd>E</kbd> 取淡水', ' · <kbd>E</kbd> draw fresh water', ' · <kbd>E</kbd> 真水を汲む');
         else if (hs && hs.n === '玻璃瓶' && d.kind === 'water') s += tr(' · <kbd>E</kbd> 取海水', ' · <kbd>E</kbd> draw seawater', ' · <kbd>E</kbd> 海水を汲む');
@@ -7467,10 +7468,10 @@
       }
     }
     const DESC = {   // [中文, 英文, 日文]；英文比中文精簡（英文長，720p 要塞得下），細節在生存之道（v0.9.81）
-      story: ['第十八夜起才有魄；餓、冷、愜意都掉得慢一半，力回得快一半；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快、近身蝕心少四分之一，燈不怕雨雹；死了原地站起，膽氣東西都不掉；不睡不罰；魔王戰不限時，每三千息問一聲，認輸不罰。', 'Wraiths from night 18, slower and gentler; hunger and cold half as fast; beasts never strike first. Fall, and you rise on the spot, losing nothing.', '魄は十八夜目から、遅く穏やか。空腹と寒さは半分の速さ。獣は先に手を出さない。倒れてもその場で起き上がり、何も失わない。'],
-      easy: ['餓得慢兩成；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', 'Hunger 20% slower; wraiths from night 15, never speeding up; take 90% damage, deal 110%; die, and keep 70% of your courage.', '空腹は二割遅い。魄は十五夜目から、だんだん速くはならない。受けるダメージ九割、与えるダメージ一割増し。死ぬと胆力は七割残る。'],
+      story: ['第十八夜起才有魄；餓、冷、愜意都掉得慢得多，力回得快一半；野獸不先動手，小魔王慢兩成、下手輕一成，魄慢三成、不會越來越快、近身蝕心少四分之一，燈不怕雨雹；死了原地站起，膽氣東西都不掉；不睡不罰；魔王戰不限時，每三千息問一聲，認輸不罰。', 'Wraiths from night 18, slower and gentler; hunger and cold far slower; beasts never strike first. Fall, and you rise on the spot, losing nothing.', '魄は十八夜目から、遅く穏やか。空腹と寒さはずっとゆるい。獣は先に手を出さない。倒れてもその場で起き上がり、何も失わない。'],
+      easy: ['餓得慢兩成、夜裡冷得慢一些；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', 'Hunger 20% slower, nights less cold; wraiths from night 15, never speeding up; take 90% damage, deal 110%; die, and keep 70% of your courage.', '空腹は二割遅く、夜の冷えも少しゆるい。魄は十五夜目から、だんだん速くはならない。受けるダメージ九割、与えるダメージ一割増し。死ぬと胆力は七割残る。'],
       normal: ['第十二夜起有魄；死了膽氣剩五成。', 'Wraiths from night 12; die, and keep half your courage.', '魄は十二夜目から。死ぬと胆力は五割残る。'],
-      hard: ['第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。', 'Wraiths from night 9, up to ten and fiercer; take 110% damage, deal 90%; more beasts at night; die, and keep 40% of your courage.', '魄は九夜目から、最大十体でより凶暴。受けるダメージ一割増し、与えるダメージ九割。夜は獣が増える。死ぬと胆力は四割残る。'] };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
+      hard: ['餓得快近一成、夜裡更冷；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。', 'Hunger nearly 10% faster, colder nights; wraiths from night 9, up to ten and fiercer; take 110% damage, deal 90%; more beasts at night; die, and keep 40% of your courage.', '空腹は一割近く速く、夜はより冷える。魄は九夜目から、最大十体でより凶暴。受けるダメージ一割増し、与えるダメージ九割。夜は獣が増える。死ぬと胆力は四割残る。'] };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     function demoNote(k) { if (!SERVER.demo) return; const el = $('demo-note'); if (!el) return; const n = (SERVER.demo.nights | 0) || DIFF[k].ghost;   // 試玩到魄來的頭一夜過完（v0.9.73 照難度）
       el.textContent = tr('試玩：只有本島，玩到魄來的頭一夜過完——' + DIFF[k].name + '是第' + CAL.cn(n) + '夜（' + DIFF_ORDER.map(x => DIFF[x].name + CAL.cn(DIFF[x].ghost)).join('、') + '）。存檔可以匯出，帶到完整版接著玩。', 'Demo: the home island only, until the wraiths’ first night ends (night ' + n + ' on ' + tn(DIFF[k].name) + '). Your save carries on in the full game.', '体験版：本島だけ、魄が来る最初の夜が明けるまで（' + tn(DIFF[k].name) + 'は' + n + '夜目）。セーブは製品版でそのまま続けられる。'); el.classList.remove('hidden'); }
     const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); $('diff-desc').innerHTML = '<b class="dname">' + tn(DIFF[k].name) + '</b>' + tr(DESC[k][0], ' ' + DESC[k][1], ' ' + DESC[k][2]); demoNote(k);   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點

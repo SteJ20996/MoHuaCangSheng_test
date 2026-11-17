@@ -1608,7 +1608,7 @@ const result = await page.evaluate(async () => {
     const cx = 76, cy = 0, put = (x, y, c) => { area.push([x, y, w.get(x, y)]); w.set(x, y, c); };
     for (let dy = -9; dy <= 9; dy++) for (let dx = -13; dx <= 13; dx++) put(cx + dx, cy + dy, '草');
     E.list = []; p.x = cx; p.y = cy; p.rx = cx; p.ry = cy; p.bag = []; p.tools = []; p.tool = -1; p.sel = 0; g.barSig = ''; p.hp = 100;
-    ok('v0.6.10: a day lasts 420 / 360 / 300 s for easy / normal / hard; this normal island runs 360 in both game and world', DAY === 360 && XIEYI.DIFF.easy.day === 420 && XIEYI.DIFF.normal.day === 360 && XIEYI.DIFF.hard.day === 300 && window.World.DAY === 360 && w.serialize().dayLen === 360, [DAY, window.World.DAY]);
+    ok('v0.9.100: a day lasts 480 s on every difficulty (v0.6.10–v0.9.99: 420 / 360 / 300); game and world agree', DAY === 480 && ['story', 'easy', 'normal', 'hard'].every(k => XIEYI.DIFF[k].day === 480) && window.World.DAY === 480 && w.serialize().dayLen === 480, [DAY, window.World.DAY]);
     const night = (f) => { setDay(f); return g.isNight(); };
     const sd = Math.floor(w.time / DAY), sdn = window.CAL.dawn(sd), sdk = window.CAL.dusk(sd);
     ok('the day starts at midnight: night until sunrise, day until sunset, night again after (v0.9.17: sunrise and sunset follow the season at 32°N)', night(0.01) && night(sdn - 0.002) && !night(sdn + 0.002) && !night(sdk - 0.002) && night(sdk + 0.002) && night(0.99), [sd, sdn, sdk]);
@@ -1920,10 +1920,10 @@ const result = await page.evaluate(async () => {
     for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) w.set(X + dx, Y + dy, w.base(X + dx, Y + dy)); }
   // ============ v0.6.10：一日多長看難度（初履 420、人間 360、宗師 300） ============
   { const W = window.World, sv = JSON.parse(JSON.stringify(w.serialize())); sv.dayLen = 300; sv.time = 300 * 5 + 300 * 0.6; sv.scarecrows = { '0,0': sv.time + 100 };
-    W.setDay(420); const we = new W(w.seed), fresh = we.time; we.restore(sv, 6); const keep = we.serialize().dayLen;
-    W.setDay(360); const wn = new W(w.seed); wn.restore(w.serialize(), g.day());
-    ok('v0.6.10: an easy island starts just after that day\'s sunrise (v0.9.16 and earlier: 420 × 0.26); a 300-s save read into it keeps day 6 and wakes at that early morning, countdowns kept', fresh === U.r4(420 * (window.CAL.dawn(0) + 0.01)) && we.time === U.r4(420 * 5 + 420 * (window.CAL.dawn(5) + 0.01)) && Math.abs(we.scarecrows.get('0,0') - (we.time + 100)) < 1e-6 && keep === 420, [fresh, we.time]);
-    ok('v0.6.10: a save made now at 360 reads back with its exact time', wn.time === U.r4(w.time) && wn.timeShift === 0 && W.DAY === DAY);
+    W.setDay(480); const we = new W(w.seed), fresh = we.time; we.restore(sv, 6); const keep = we.serialize().dayLen;
+    W.setDay(DAY); const wn = new W(w.seed); wn.restore(w.serialize(), g.day());
+    ok('v0.9.100: a new island starts just after that day\'s sunrise (480-s days); a 300-s save from before keeps day 6 and the time of day (0.6 → 0.6), countdowns kept', fresh === U.r4(480 * (window.CAL.dawn(0) + 0.01)) && we.time === U.r4(480 * 5 + 480 * 0.6) && Math.abs(we.scarecrows.get('0,0') - (we.time + 100)) < 1e-6 && keep === 480, [fresh, we.time]);
+    ok('v0.6.10: a save made now reads back with its exact time', wn.time === U.r4(w.time) && wn.timeShift === 0 && W.DAY === DAY);
     const t0 = w.time; w.time = DAY * 3 + DAY * 0.5; const mid = g.dayT(), d4 = g.day(); w.time = DAY * 3 + 300; const notYet = g.day(); w.time = t0;
     ok('v0.6.10: the clock runs on 360-s days (300 s past day four\'s midnight is still day four)', mid === 0.5 && d4 === 4 && notYet === 4, [mid, d4, notYet]);
     const r0 = U.trueRand, cb = w.onWeather, ra = w.rainUntil, rn = w.nextRainAt; w.onWeather = null; U.trueRand = () => 0; w.rainUntil = 0; w.nextRainAt = w.time; w.step(p.x, p.y); const rainLen = w.rainUntil - w.time;
@@ -3191,7 +3191,23 @@ const result = await page.evaluate(async () => {
     w.ores.clear(); for (let i = 0; i < 6; i++) w.set(X + i, Y, '草'); g.removeItem('鐵礦', 99); g.removeItem('鎢礦', 99); p.cour = c0; }
   // ============ v0.6.10：初履餓得慢兩成 ============
   { const d0 = g.diff, f0 = p.food; p.food = 50; g.diff = XIEYI.DIFF.normal; g.updateStats(1); const dn = 50 - p.food; p.food = 50; g.diff = XIEYI.DIFF.easy; g.updateStats(1); const de = 50 - p.food; p.food = 50; g.diff = XIEYI.DIFF.hard; g.updateStats(1); const dh = 50 - p.food; g.diff = d0; p.food = f0;
-    ok('v0.6.10: on easy hunger falls 20% slower than normal (hard as normal)', Math.abs(de - dn * 0.8) < 1e-3 && Math.abs(dh - dn) < 1e-3 && Math.abs(dn - 0.14 * g.ironDrain()) < 1e-3 && XIEYI.DIFF.easy.hunger === 0.8, [dn, de, dh]); }
+    ok('v0.9.100: hunger a day — 人間 50.4 (as before), 初履 20% less, 宗師 55', Math.abs(de - dn * 0.8) < 1e-6 && Math.abs(dn - 50.4 / 480 * g.ironDrain()) < 1e-6 && Math.abs(dh - 55 / 480 * g.ironDrain()) < 1e-6 && XIEYI.DIFF.easy.hunger === 0.8, [dn, de, dh]); }
+  // ============ v0.9.100：一日一律 480 息；夜裡的冷、愜意照難度；燈帽火把柴雨澆燈照舊按息 ============
+  { const D = XIEYI.DIFF, d0 = g.diff, kp = { food: p.food, warm: p.warm, san: p.san, sta: p.sta, meal: p.meal, t: w.time, snowT: p.snowT, stillT: p.stillT, awake: p.awake, caveK: p.caveK }, ww = g.wornWarm, tl = g.torchLit, area = [];
+    g.wornWarm = () => false; g.torchLit = () => false; p.meal = null; p.caveK = 0;
+    for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { area.push([p.x + dx, p.y + dy, w.get(p.x + dx, p.y + dy)]); w.set(p.x + dx, p.y + dy, '草'); }
+    const night = {}; setDay(0.02);
+    for (const k of ['story', 'easy', 'normal', 'hard']) { g.diff = D[k]; p.snowT = 0; p.stillT = 0; p.warm = 80; p.food = 95; p.san = 90; g.updateStats(1); night[k] = U.r4((80 - p.warm) * 240); }
+    ok('v0.9.100: a night outdoors (taken as half of 480 s) costs 63 / 90 / 108 / 126 warmth on 逍遙 / 初履 / 人間 / 宗師', Math.abs(night.story - 63) < 0.01 && Math.abs(night.easy - 90) < 0.01 && Math.abs(night.normal - 108) < 0.01 && Math.abs(night.hard - 126) < 0.01, night);
+    setDay(0.53); const drop = {}, gain = {};
+    for (const k of ['story', 'easy', 'normal', 'hard']) { g.diff = D[k]; p.awake = 0; g.sanAcc = 0; p.sta = p.staMax; p.food = 50; p.warm = 95; p.san = 50; g.updateStats(1); drop[k] = 50 - p.san;
+      g.sanAcc = 0; p.food = 95; p.warm = 95; p.sta = p.staMax; p.san = 50; g.updateStats(1); gain[k] = p.san - 50; }
+    const want = (k) => 1 / 15 * g.ironDrain() * (D[k].sanK || 1) * 0.75 * (D[k].sanFast || 1);
+    ok('v0.9.100: ease left to itself drains at 人間\'s old daily amount (×3/4 a second) and 15% faster still except on 逍遙 (about one point per 17 s; 逍遙 one per 40 s)', g.paceK() === 0.75 && ['story', 'easy', 'normal', 'hard'].every(k => Math.abs(drop[k] - want(k)) < 1e-4) && D.story.sanFast === 1 && D.easy.sanFast === 1.15 && D.hard.sanFast === 1.15, drop);
+    ok('v0.9.100: …and settles back at the same pace on every difficulty (×3/4 a second)', gain.normal > 0 && Math.abs(gain.easy - gain.normal) < 1e-6 && Math.abs(gain.hard - gain.normal) < 1e-6 && Math.abs(gain.story - gain.normal) < 1e-6, gain);
+    ok('v0.9.100: lamp-hat candles, torches, fuel and rain on lamps still count in seconds (500 / 180 / coal 150; rain chance as the difficulty says)', G.ITEMS['燈帽'].fuel === 500 && g.fuelOf('煤') === 150 && w.rainLampP === g.diff.lampP && !('fuelK' in w), [G.ITEMS['燈帽'].fuel, g.fuelOf('煤'), w.rainLampP]);
+    g.diff = d0; g.wornWarm = ww; g.torchLit = tl; for (const [x, y, c] of area) w.set(x, y, c);
+    p.food = kp.food; p.warm = kp.warm; p.san = kp.san; p.sta = kp.sta; p.meal = kp.meal; w.time = kp.t; p.snowT = kp.snowT; p.stillT = kp.stillT; p.awake = kp.awake; p.caveK = kp.caveK; }
   // ============ v0.6.10：魚多八成、鷹多兩成五 ============
   { const r0 = Math.random; Math.random = () => 0.99; const lo = g.ents.spawnCaps(false, 1); Math.random = () => 0.01; const hi = g.ents.spawnCaps(false, 1); Math.random = r0;
     let fs = 0, es = 0; for (let i = 0; i < 4000; i++) { const c = g.ents.spawnCaps(false, 1); fs += c['魚']; es += c['鷹']; }
@@ -3349,7 +3365,7 @@ const result = await page.evaluate(async () => {
     ok('…strength comes back 15% slower per step of the penalty (×2 → 70%, ×5 → 25%)', r0 > 0 && Math.abs(r2 / r0 - 0.7) < 0.02 && Math.abs(r5 / r0 - 0.25) < 0.02, { r0, r2, r5 });
     const calm = (a) => { p.awake = a; p.dozeAt = w.time + 999; p.sta = p.staMax; p.food = 95; p.warm = 95; p.san = 50; g.updateStats(1); return p.san - 50; };
     const c0 = calm(0), c1 = calm(3.2), c5 = calm(8);
-    ok('…well fed and warm no longer settles the mind: sanity stops rising and slips (×1 about 1 per 60 s, ×5 about 1 per 12 s)', c0 > 0 && c1 < 0 && c5 < c1 && Math.abs(c5 + 5 / 60) < 0.02, { c0, c1, c5 });
+    ok('…well fed and warm no longer settles the mind: sanity stops rising and slips (v0.9.100: ×1 about 1 per 70 s, ×5 about 1 per 14 s)', c0 > 0 && c1 < 0 && c5 < c1 && Math.abs(c5 + 5 / 60 * g.sanFastK()) < 1e-3, { c0, c1, c5 });
     p.awake = 3.5; p.dozeT = 0; p.dozeAt = w.time - 0.01; g.wakeTick(0.01); const dozing = p.dozeT > 0 && !g.canAct();
     const x0 = p.x; g.keys.add('KeyD'); p.moveT = 0; g.handleMove(0.05); const stuck = p.x === x0; g.keys.delete('KeyD');
     g.hudSig = ''; g.updateHUD(); const badge = document.getElementById('debuffs').textContent;
@@ -5851,7 +5867,7 @@ try {
   const r2 = await page.evaluate(() => { XIEYI.game.save(); return { slot: XIEYI.game.home, live: XIEYI.game.slot, seed: XIEYI.game.seed, s2: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).seed, s1: JSON.parse(localStorage.getItem('xieyi.save.v5')).seed, s3: JSON.parse(localStorage.getItem('xieyi.save.v5.3')).seed, dl: JSON.parse(localStorage.getItem('xieyi.save.v5.2')).world.dayLen }; });
   ok2('落筆 on an empty slot starts island 123 in slot 2 (its start is saved there; v0.9.41: the game itself autosaves to the 繼續遊戲) and leaves slots 1 and 3 alone', r2.slot === 2 && r2.live === 0 && r2.seed === 123 && r2.s2 === 123 && r2.s1 === 7 && r2.s3 === 99, r2);
   ok2('v0.8.22: a new island begun on 人間 is not "hard all the way"', await page.evaluate(() => XIEYI.game.diff.key === 'normal' && XIEYI.game.player.hardOnly === false));
-  ok2('v0.6.10: a new normal island saves 360-s days', r2.dl === 360, r2);
+  ok2('v0.9.100: a new island saves 480-s days', r2.dl === 480, r2);
   await page.goto(base, { waitUntil: 'load' });
   await tap('.save-card[data-slot="1"] .save-no'); await tap('#btn-new'); await page.waitForTimeout(150);
   const armed = await page.evaluate(() => ({ started: !!window.XIEYI, text: document.getElementById('btn-new').textContent }));
@@ -5914,7 +5930,7 @@ try {
     ok2('v0.8.2: the pause panel has the four difficulties (逍遙 since v0.9.65), this one marked; the first click only asks', b0.buttons === 4 && b0.on === 'normal' && /再按一次換成初履/.test(b0.armed) && b0.still === 'normal', b0);
     await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.evaluate(() => document.querySelector('#pause-diff button[data-diff="easy"]').click())]); await started();
     const b1 = await page.evaluate(() => { const g = XIEYI.game; return { slot: g.home, seed: g.seed, diff: g.diff.key, DAY: XIEYI.DAY, day: g.day(), frac: g.dayT(), toast: document.getElementById('toasts').textContent, saved: JSON.parse(localStorage.getItem('xieyi.live')).diff, resume: localStorage.getItem('xieyi.resume') }; });
-    ok2('v0.8.2: the second click saves, reloads and goes straight back in — same slot and island, now easy with 420-s days', b1.slot === 4 && b1.seed === 31 && b1.diff === 'easy' && b1.DAY === 420 && b1.saved === 'easy' && b1.resume === null, b1);
+    ok2('v0.8.2: the second click saves, reloads and goes straight back in — same slot and island, now easy (v0.9.100: the day stays 480 s)', b1.slot === 4 && b1.seed === 31 && b1.diff === 'easy' && b1.DAY === 480 && b1.saved === 'easy' && b1.resume === null, b1);
     ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了初履/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
   // v0.9.8：腳程（四下無敵快五成）、蜃再多三成五、大地圖的主動指路、生存之道的檢索與目錄
   { await page.goto(base + '?autostart=1&seed=7&slot=3', { waitUntil: 'load' }); await started();
