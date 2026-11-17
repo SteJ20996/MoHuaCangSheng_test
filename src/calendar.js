@@ -38,7 +38,11 @@
     ['Major Snow', 'The night bird falls silent', 'Tigers begin to mate', 'Iris shoots appear'], ['Winter Solstice', 'Earthworms knot together', 'Elk shed their antlers', 'Springs begin to flow'],
     ['Minor Cold', 'Geese turn north', 'Magpies begin to nest', 'Pheasants begin to call'], ['Major Cold', 'Hens begin to lay', 'Birds of prey grow fierce', 'Marshes freeze solid']
   ];
-  const EN_ON = () => !!(root.EN && root.EN.on);
+  const EN_ON = () => !!(root.EN && root.EN.on && !root.EN.ja);   // 英文（v0.9.94 起日文另走 JA_ON，照漢字）
+  const JA_ON = () => !!(root.EN && root.EN.ja);
+  const TERMS_JA = ['立春', '雨水', '啓蟄', '春分', '清明', '穀雨', '立夏', '小満', '芒種', '夏至', '小暑', '大暑', '立秋', '処暑', '白露', '秋分', '寒露', '霜降', '立冬', '小雪', '大雪', '冬至', '小寒', '大寒'];   // 日本の二十四節気
+  const kj = (s) => (root.EN && root.EN.kanji ? root.EN.kanji(s) : s);
+  const monthJa = (m) => (m.leap ? '閏' : '') + (m.m === 0 ? '正' : yearName(m.m + 1)) + '月' + yearName(m.day) + '日';
   const NTH_EN = (n) => { const t = n % 100, d = n % 10; return n + (t >= 11 && t <= 13 ? 'th' : d === 1 ? 'st' : d === 2 ? 'nd' : d === 3 ? 'rd' : 'th'); };
   const YEAR = 360, MONTH = 30, SOLAR = 365, CYCLE_M = 73;   // 六年 73 個月
   const total = TERMS.reduce((a, t) => a + t[1], 0), K = SOLAR / total;
@@ -141,11 +145,11 @@
   function festival(d) { const m = month(d); return m.leap ? '' : FEST_DAYS[m.m + '/' + m.day] || ''; }
 
   // 狀態列與見聞錄的寫法
-  function label(d) { const m = month(d), t = term(d); if (EN_ON()) return monthEn(m) + ' · ' + TERMS_EN[t.k][0] + ', day ' + t.day; return m.name + ' · ' + t.name + '第' + t.day + '天'; }
-  function longLabel(d) { const m = month(d), t = term(d); if (EN_ON()) return 'Year ' + m.year + ', ' + monthEn(m) + ' · ' + TERMS_EN[t.k][0] + ', day ' + t.day + ' (' + ['1st', '2nd', '3rd'][t.hou] + ' pentad: ' + TERMS_EN[t.k][1 + t.hou] + ')'; return m.yearName + m.name + ' · ' + t.name + '第' + t.day + '天（' + ['初', '二', '三'][t.hou] + '候 ' + t.houName + '）'; }
+  function label(d) { const m = month(d), t = term(d); if (JA_ON()) return monthJa(m) + ' · ' + TERMS_JA[t.k] + ' ' + t.day + '日目'; if (EN_ON()) return monthEn(m) + ' · ' + TERMS_EN[t.k][0] + ', day ' + t.day; return m.name + ' · ' + t.name + '第' + t.day + '天'; }
+  function longLabel(d) { const m = month(d), t = term(d); if (JA_ON()) return m.year + '年目 ' + monthJa(m) + ' · ' + TERMS_JA[t.k] + ' ' + t.day + '日目（' + ['初', '次', '末'][t.hou] + '候 ' + kj(t.houName) + '）'; if (EN_ON()) return 'Year ' + m.year + ', ' + monthEn(m) + ' · ' + TERMS_EN[t.k][0] + ', day ' + t.day + ' (' + ['1st', '2nd', '3rd'][t.hou] + ' pentad: ' + TERMS_EN[t.k][1 + t.hou] + ')'; return m.yearName + m.name + ' · ' + t.name + '第' + t.day + '天（' + ['初', '二', '三'][t.hou] + '候 ' + t.houName + '）'; }
   function monthEn(m) { return NTH_EN(m.m + 1) + ' month' + (m.leap ? ' (leap)' : '') + ', ' + NTH_EN(m.day); }
-  const termName = (k) => EN_ON() ? TERMS_EN[k][0] : TERMS[k][0];   // 節氣名，照語言
-  const houName = (k, h) => EN_ON() ? TERMS_EN[k][1 + h] : TERMS[k][2 + h];
+  const termName = (k) => JA_ON() ? TERMS_JA[k] : EN_ON() ? TERMS_EN[k][0] : TERMS[k][0];   // 節氣名，照語言
+  const houName = (k, h) => JA_ON() ? kj(TERMS[k][2 + h]) : EN_ON() ? TERMS_EN[k][1 + h] : TERMS[k][2 + h];
 
   root.CAL = { TERMS_EN, termName, houName, monthEn, LAT, decl, dayFrac, dawn, dusk, TERMS, LEN, START, START_DAY, YEAR, MONTH, SOLAR, CYCLE_M, LEAP_AT, SNOW_BY, THUNDER_BY, CYCLE, term, month, zhongqi, wxOdds, events, festival, FEST_DAYS, sunLon, moonAge, label, longLabel, dayName, cn: yearName };   // cn：一般的中文數字（v0.9.38 試玩的第十三夜借用）
 })();
