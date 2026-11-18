@@ -2967,6 +2967,10 @@ Steamworks 本身有排行榜：一個遊戲可以有好幾個榜，照分數升
 - 按「回頭」取消，下回再開出紙邊從頭問（`voyArm`、`voyageArmUI()`、`#voyage-warn`）。
 - 渡海視窗一向不收鍵盤（回車、Esc 都不作數），手柄是點鈕，所以兩下都得是刻意按的。
 
+## 九十七、v0.9.103–v0.9.105 上線正式服
+
+2026-11-18 使用者說「上線」：v0.9.103（龍虎榜、暫停面板的語言單獨一行）、v0.9.104（照開過的最低難度分四榜、Steam 世界榜的橋、打包收進 steamworks.js 與 koffi）、v0.9.105（Hall of Legends／天下番付、渡海接錶、渡海按兩次）搬到正式庫，`src/server.js` 照舊不搬。正式服玩家 v0.9.103 以前開的局存檔裡沒有 `clock`，斃了共工也不上榜（`lhbWhy()` 照實說），新開的局才計時。Steam 的世界榜要等拿到 App ID、照 `docs/STEAM-RELEASE.md` 5.3a 裝套件、建四個榜才報得上去；在那之前遊戲裡只有本機的榜。Steam 的完整版與試玩照正式庫 Actions 的 Artifacts 重新下載上傳（`InkWild-full-win64-v0.9.105`、`InkWild-demo-win64-v0.9.105`）。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
