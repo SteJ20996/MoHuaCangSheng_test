@@ -808,3 +808,27 @@ html.lang-en #name-opts button { text-align: left; font-size: 15px; margin: 2px 
 html.lang-en #name-opts button small.gloss { display: block; font-size: 12px; color: var(--dim); margin-left: 1.9em; }
 html.lang-en #namebox .panel { max-width: 1040px; }
 html.lang-en #name-opts { max-width: none; }
+
+/* 龍虎榜（v0.9.103）：起始頁成就旁一張直書的黃榜；點開是一張表。暫停面板宗師的局多一行 */
+#start .panel button.bang { width: 34px; height: 58px; padding: 0; border: 1px solid rgba(74,54,24,.7); border-radius: 2px; font: 15px/1 var(--font); color: var(--ink); background: linear-gradient(#efd98e, #e0c36a); box-shadow: inset 0 0 0 2px #efd98e, inset 0 0 0 3px rgba(74,54,24,.45), 1px 2px 0 rgba(0,0,0,.12); transform: rotate(2.5deg); }
+#start .panel button.bang span { writing-mode: vertical-rl; letter-spacing: .1em; }
+#start .panel button.bang:hover { background: linear-gradient(#f5e4a6, #e8cd7c); transform: rotate(0) translateY(-2px); }
+html.lang-en:not(.lang-ja) #start .panel button.bang { width: auto; height: 38px; padding: 0 9px; transform: rotate(1.5deg); }
+html.lang-en:not(.lang-ja) #start .panel button.bang span { writing-mode: horizontal-tb; font-size: 14px; letter-spacing: .01em; }
+html.lang-en:not(.lang-ja) #start .panel button.seal { padding: 0 11px; }   /* 黃榜一擠，英文落筆那一列的提示被推到下一行（試玩超出 720p 五點）：兩顆收窄一點 */
+@media (max-height: 640px) { #start .panel button.bang { width: 26px; height: 42px; font-size: 12px; } html.lang-en:not(.lang-ja) #start .panel button.bang { height: 30px; padding: 0 9px; } html.lang-en:not(.lang-ja) #start .panel button.bang span { font-size: 13px; } }
+#lhbpanel { z-index: 12; }
+#lhbpanel .panel { max-width: 640px; }
+#lhb-rule { line-height: 1.55; margin: 2px 0 10px; }
+#lhb-body { max-height: calc(100vh - 260px); overflow: auto; margin-bottom: 12px; }
+table.lhb { border-collapse: collapse; width: 100%; font-size: 15px; }
+table.lhb th { color: var(--ink-2); font-weight: normal; font-size: 13px; text-align: left; padding: 2px 12px 4px 0; border-bottom: 1px solid rgba(40,30,20,.25); white-space: nowrap; }
+table.lhb td { padding: 5px 12px 5px 0; border-bottom: 1px dashed rgba(40,30,20,.12); white-space: nowrap; }
+table.lhb td.rk { font-weight: bold; text-align: center; width: 2.2em; }
+table.lhb td.tm { font-variant-numeric: tabular-nums; font-size: 16px; }
+table.lhb tr.top1 td.rk { color: var(--red); } table.lhb tr.top2 td.rk, table.lhb tr.top3 td.rk { color: #8a5a1c; }
+table.lhb td.mk .gold { color: #9a7413; margin-right: 8px; } table.lhb td.mk span { font-size: 13px; color: var(--ink-2); }
+.lhb-empty { padding: 14px 0; color: var(--ink-2); }
+#pause .lhbline { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; line-height: 1.5; }
+
+#pause .pause-langs { margin-top: 28px; } #pause .pause-langs .lab { font-size: 14px; margin-right: 2px; }   /* v0.9.103 使用者定：暫停面板的語言單獨一行 */
