@@ -162,11 +162,20 @@
     const lv = S.live[gp.id] || (S.live[gp.id] = new Set()); gp.axes.forEach((v, i) => { if (Number.isFinite(v) && !hats.has(i) && Math.abs(v - (rest[i] || 0)) > 0.5) lv.add(i); });
     return { btn, dx, dy, lx, ly, rx, ry, dz: std ? DZ : DZ_RAW, std, fam: f, P, stick: stickOk(gp) };
   }
-  function dir8(x, y, dz, prev) {   // 搖桿 → 八方向（帶一點遲滯，免得在兩向之間抖）
+  // v0.9.109 使用者用 PS5 手柄實測：有時換不了方向、甚至一秒後才換得過來。病根是 dir8 的角度差沒繞回來（見下面那一行）；另外原本八個方向各 45°，遲滯又寬（離原方向的中心要過 30.5° 才換）：
+  // 從東北推往上，拇指得推到離正上方 14.5° 以內才算「北」——拇指往上推偏個十五到二十度很常見，就一直斜著走。改成正四方各 54°、斜四方各 36°（CARD_HALF），
+  // 遲滯只留 HYST（4°）防邊界抖：斜著時推到離正方 23° 以內就轉成正方
+  const CARD_HALF = Math.PI * 27 / 180, DIAG_HALF = Math.PI / 4 - CARD_HALF, HYST = 0.07;
+  function sector8(a) {   // atan2 的角 → 八方扇區：正方 ±27°、斜方 ±18°
+    const q = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), ci = Math.round(q / (Math.PI / 2)), c = ci % 4, off = q - ci * Math.PI / 2;
+    if (Math.abs(off) <= CARD_HALF) return c * 2;
+    return (c * 2 + (off > 0 ? 1 : -1) + 8) % 8;
+  }
+  function dir8(x, y, dz, prev) {   // 搖桿 → 八方向（偏向正方，帶一點遲滯免得在兩向之間抖）
     const mag = Math.hypot(x, y); if (mag < dz) return null;
-    const a = Math.atan2(y, x), sec = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
-    if (prev !== null && prev !== undefined) { const c = prev * Math.PI / 4; let d = Math.abs(a - c); if (d > Math.PI) d = 2 * Math.PI - d; if (d < Math.PI / 8 + 0.14) return prev; }
-    return sec;
+    const a = Math.atan2(y, x);
+    if (prev !== null && prev !== undefined) { const c = prev * Math.PI / 4; let d = Math.abs(a - c) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; if (d < (prev % 2 ? DIAG_HALF : CARD_HALF) + HYST) return prev; }   // v0.9.109：角度差先取 2π 的餘數——原本 |a − c| 可以超過 2π，2π − d 變成負的，往北、東北、西北走時往左或左上扳都被當成「還在原方向」，人一直照舊走，要等搖桿掉到水平線下或放開才換得過來
+    return sector8(a);
   }
   const SEC_V = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];   // atan2 的扇區（y 往下為正）：0 東、1 東南、2 南……
   function moveVec(st, useStick, noPad) {   // noPad：十字鍵不算（左搖桿讀得到時，走路只看左搖桿）

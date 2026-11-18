@@ -1,0 +1,130 @@
+<title>墨畫蒼生聲景</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* 版面：一張紙，上面一行說明與總音量，底下一處一張卡，卡左邊是地上的那個字；正在響的那張墨色加深、下面一條墨跡跟著聲音走 */
+:root {
+  --paper: #efe5cf; --paper-2: #e6d9bd; --card: #f5eddb; --ink: #1c1a17; --ink-2: #4a4238; --dim: #857a66; --red: #b4392a; --line: rgba(28,26,23,.14); --glow: rgba(180,57,42,.10);
+  --font: "LXGW WenKai TC", "Kaiti TC", "BiauKai", "DFKai-SB", "標楷體", "Noto Serif TC", serif;
+  --ui: "Noto Serif TC", "Noto Serif CJK TC", "PingFang TC", "Microsoft JhengHei", serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper: #15161b; --paper-2: #1d1f26; --card: #1b1c22; --ink: #ece3c8; --ink-2: #c9bea2; --dim: #8d8574; --red: #d2604c; --line: rgba(236,227,200,.14); --glow: rgba(210,96,76,.14); color-scheme: dark; } }
+:root[data-theme="dark"] { --paper: #15161b; --paper-2: #1d1f26; --card: #1b1c22; --ink: #ece3c8; --ink-2: #c9bea2; --dim: #8d8574; --red: #d2604c; --line: rgba(236,227,200,.14); --glow: rgba(210,96,76,.14); color-scheme: dark; }
+body { background: var(--paper); color: var(--ink); font-family: var(--ui); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+header { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+.seal { width: 64px; height: 64px; border-radius: 4px; background: var(--red); color: #f7efe0; display: grid; place-items: center; font: 700 34px/1 var(--font); box-shadow: inset 0 0 0 2px rgba(255,255,255,.3); }
+h1 { margin: 0; font: 700 30px/1.2 var(--font); letter-spacing: .06em; text-wrap: balance; }
+.sub { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.7; max-width: 62ch; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper-2); }
+.bar label { font: 15px var(--font); color: var(--ink-2); display: flex; gap: 10px; align-items: center; }
+.bar input[type=range] { width: 160px; accent-color: var(--red); }
+.now { font: 15px var(--font); color: var(--ink-2); min-width: 0; flex: 1 1 200px; }
+.now b { color: var(--red); font-weight: 700; }
+.stopall { font: 15px var(--font); padding: 6px 14px; border: 1px solid var(--ink-2); background: transparent; color: var(--ink); border-radius: 4px; cursor: pointer; }
+.stopall:disabled { opacity: .4; cursor: default; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.card { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: auto auto 1fr auto; gap: 6px 14px; padding: 16px 16px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; position: relative; min-width: 0; transition: background .4s, border-color .4s; }
+.card.on { border-color: var(--red); background: linear-gradient(var(--glow), var(--glow)), var(--card); }
+.ch { grid-row: 1 / span 3; font: 48px/1 var(--font); color: var(--ink-2); text-align: center; padding-top: 4px; transition: color .4s; }
+.card.on .ch { color: var(--red); }
+.name { font: 700 20px/1.3 var(--font); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.name small { font: 400 13px var(--ui); color: var(--dim); letter-spacing: .02em; }
+.where { font-size: 13px; color: var(--dim); }
+.desc { font-size: 14px; line-height: 1.7; color: var(--ink-2); margin: 2px 0 0; min-width: 0; }
+.row { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; margin-top: 6px; }
+.play { font: 16px var(--font); padding: 6px 16px; border-radius: 4px; border: 1px solid var(--red); color: var(--red); background: transparent; cursor: pointer; min-width: 5.5em; }
+.play:hover { background: var(--glow); }
+.card.on .play { background: var(--red); color: #f7efe0; }
+.play:focus-visible, .stopall:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+canvas.ink { flex: 1; height: 26px; min-width: 0; opacity: 0; transition: opacity .5s; }
+.card.on canvas.ink { opacity: 1; }
+footer { color: var(--dim); font-size: 13px; line-height: 1.8; max-width: 70ch; }
+@media (max-width: 480px) { h1 { font-size: 24px; } .seal { width: 52px; height: 52px; font-size: 28px; } .bar input[type=range] { width: 120px; } }
+@media (prefers-reduced-motion: reduce) { .card, .ch, canvas.ink { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="seal" aria-hidden="true">聲</div>
+    <div>
+      <h1>墨畫蒼生 · 聲景試聽</h1>
+      <p class="sub">十二處背景聲，全是瀏覽器裡即時合成的，沒有一個錄音檔——風、水、火是濾過的噪聲慢慢起伏，鳥、浪、鐘、木魚、水滴是隨機排出來的一聲一聲，所以每次聽都不一樣、不會聽出循環。按「聽」開始；換一處會交叉淡入。</p>
+    </div>
+  </header>
+  <div class="bar">
+    <label for="vol">音量 <input id="vol" type="range" min="0" max="100" value="70"></label>
+    <div class="now" id="now">還沒在播。</div>
+    <button class="stopall" id="stopall" disabled>停</button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <footer>
+    建議戴耳機聽：低的風、海湧、鐘的嗡聲在手機喇叭上聽不太出來。放進遊戲時，會照人站的那一格換（草原、樹林、海邊、屋裡……），走過交界慢慢交叉淡入；晝夜、下雨會換層（夜裡蟲鳴、雨天屋裡聽雨）；整體比音效小聲，暫停面板另有一條音量。這一頁只是先聽聽看。
+  </footer>
+</div>
+
+<script>
+/*AMBIENCE*/
+</script>
+<script>
+(function () {
+  'use strict';
+  const CH = { grass: '草', night: '蟲', forest: '林', sea: '海', stream: '川', temple: '寺', hearth: '灶', rainroom: '雨', snow: '雪', desert: '漠', cave: '洞', marsh: '沼' };
+  const grid = document.getElementById('grid'), nowEl = document.getElementById('now'), stopBtn = document.getElementById('stopall'), volEl = document.getElementById('vol');
+  let ctx = null, master = null, analyser = null, data = null, cur = null, curId = '';
+  const cards = {};
+  for (const sc of AMB.SCENES) {
+    const el = document.createElement('article'); el.className = 'card';
+    el.innerHTML = '<div class="ch" aria-hidden="true"></div><div class="name"></div><div class="where"></div><p class="desc"></p><div class="row"><button class="play" type="button"></button><canvas class="ink" width="400" height="52"></canvas></div>';
+    el.querySelector('.ch').textContent = CH[sc.id] || '';
+    el.querySelector('.name').innerHTML = ''; const nm = el.querySelector('.name'); nm.textContent = sc.name; const sm = document.createElement('small'); sm.textContent = sc.en; nm.appendChild(sm);
+    el.querySelector('.where').textContent = '遊戲裡：' + sc.where;
+    el.querySelector('.desc').textContent = sc.desc;
+    const b = el.querySelector('.play'); b.id = 'play-' + sc.id; b.textContent = '聽'; b.addEventListener('click', () => toggle(sc.id));
+    grid.appendChild(el); cards[sc.id] = el;
+  }
+  function vol() { return Math.pow(+volEl.value / 100, 1.6) * 1.1; }
+  function ensure() {
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { nowEl.textContent = '這個瀏覽器不支援 Web Audio，聽不了。'; return false; }
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = vol();
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 4; comp.knee.value = 6; comp.attack.value = 0.005; comp.release.value = 0.25;
+    analyser = ctx.createAnalyser(); analyser.fftSize = 1024; data = new Float32Array(analyser.fftSize);
+    master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+    return true;
+  }
+  function toggle(id) {
+    if (!ensure()) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    if (cur) { cur.stop(1.5); cur = null; }
+    if (curId === id) { curId = ''; paint(); return; }
+    const sc = AMB.SCENES.find(s => s.id === id);
+    cur = AMB.Runner(ctx, master, sc, (Math.random() * 1e9) | 0).start(2); curId = id; paint();
+  }
+  function paint() {
+    for (const id in cards) { const on = id === curId; cards[id].classList.toggle('on', on); cards[id].querySelector('.play').textContent = on ? '停' : '聽'; }
+    stopBtn.disabled = !curId;
+    if (curId) { const sc = AMB.SCENES.find(s => s.id === curId); nowEl.innerHTML = '正在聽：<b></b>'; nowEl.querySelector('b').textContent = sc.name; } else nowEl.textContent = ctx ? '停了。再按一處的「聽」接著聽。' : '還沒在播。';
+  }
+  stopBtn.addEventListener('click', () => { if (curId) toggle(curId); });
+  volEl.addEventListener('input', () => { if (master) master.gain.setTargetAtTime(vol(), ctx.currentTime, 0.05); });
+  // 墨跡：正在響的那一張，底下一條跟著響度走的墨線（往左捲）
+  const hist = [];
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!curId || !analyser) return;
+    analyser.getFloatTimeDomainData(data); let s = 0; for (let i = 0; i < data.length; i++) s += data[i] * data[i];
+    hist.push(Math.min(1, Math.sqrt(s / data.length) * 9)); if (hist.length > 200) hist.shift();
+    const cv = cards[curId].querySelector('canvas.ink'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    g.clearRect(0, 0, W, H); g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ink-2').trim() || '#4a4238';
+    const n = hist.length, step = W / 200;
+    g.beginPath(); g.moveTo(W - n * step, H / 2);
+    for (let i = 0; i < n; i++) g.lineTo(W - (n - i) * step, H / 2 - hist[i] * H * 0.46 - 0.6);
+    for (let i = n - 1; i >= 0; i--) g.lineTo(W - (n - i) * step, H / 2 + hist[i] * H * 0.46 + 0.6);
+    g.closePath(); g.globalAlpha = 0.85; g.fill(); g.globalAlpha = 1;
+  }
+  requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) { if (cur) { cur.stop(0.3); cur = null; } curId = ''; paint(); } });
+})();
+</script>

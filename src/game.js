@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.108';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.109';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -302,6 +302,7 @@
   // 一倍是：力回慢 WAKE_STA、愜意每息多掉 WAKE_SAN、吃飽穿暖愜意也不回；每 WAKE_DOZE 息打一次盹（WAKE_DOZE_T 息動不了），罰幾倍就幾倍常
   const WAKE_FREE_DAYS = 3, WAKE_START = 3, WAKE_FIGHT = 0.4, WAKE_MAX = 5, WAKE_STA = 0.15, WAKE_SAN = 1 / 60, WAKE_DOZE = [60, 90], WAKE_DOZE_T = 1, WAKE_WARN = 2.5;
   const LAND_PACE = 0.9;   // v0.9.59 使用者定：人在陸上走路整體慢一成（船上、水裡、撐竹筏過水不算；快走的一倍半照乘在上面）
+  const STEER_FRAC = 0.5;   // v0.9.109 使用者用 PS5 手柄實測：一步走不到一半就換了方向（九十度以內），從出發那一格改朝新方向走（steer()）；走過一半照舊走完
   const WALK_FAST = 1.5, WALK_SAFE_R = 4;   // v0.9.8 使用者定：方圓四格裡沒有敵對生靈、不在還沒斃的大魔王地界裡，走路快五成（石頭樹木這些慢的地上也照乘）
   const HOLD_MAX = 3, DEEP_SAIL = 1.8, nestHintR = () => G.GEN === 4 ? 160 : Math.round(250 * G.PAPER_NOW);   // v0.9.91：照紙的比例算（第四版照舊 160、第五版 240）   // v0.9.5 紙縮成 1600：遠處指路從二百五十格縮成一百六十格（照紙的比例）
     // DEEP_SAIL：深水上、船頭有獸首骨鎮著、不在大魔王地界裡時船快幾倍（v0.8.20）；NEST_HINT_R：離巢穴這麼遠就先說在哪個方位（至少是地界的兩倍遠）
@@ -1694,7 +1695,7 @@
       const deep = cells.every(([x, y]) => w.get(x, y) === '淼') && this.shipWarded() && !this.inBossLand(p.x, p.y) && !this.seaNear(SEA_CLEAR);   // v0.8.20 使用者定：深水上、船頭有獸首骨鎮著時船快 1.8 倍，在（還沒斃的）大魔王地界裡不算；v0.8.21：方圓七格裡還要沒有蜃
       const fast = !this.inBossLand(p.x, p.y) && !this.seaNear(SHEN_NEAR);   // v0.9.6：遇到蜃就是原本的速度（深水加速照舊看方圓七格）
       p.stepDur = 0.14 / ((G.SHIPS[s.kind] || G.SHIPS['孤帆']).speed || 1) * (dx && dy ? 1.3 : 1) / this.ironSpeed() / (deep ? DEEP_SAIL : 1) / (fast ? SAIL_FAST : 1);
-      p.moveT = p.stepDur + Math.max(-p.stepDur / 2, Math.min(0, p.moveT || 0));   // v0.9.6：上一步多過的那一點時間接著算——船一幀最多走一格，不接著算的話快了的船會被畫面的幀數卡慢（最多接半步，切出去再回來不會一下竄出去）
+      p.moveT = p.stepDur + Math.max(-p.stepDur / 2, Math.min(0, p.moveT || 0)); p.leg = null;   // v0.9.6：上一步多過的那一點時間接著算——船一幀最多走一格，不接著算的話快了的船會被畫面的幀數卡慢（最多接半步，切出去再回來不會一下竄出去）
       return true;
     }
     shipLoss(s, d) { if (this.test || !s) return; s.hp = Math.max(0, U.r4(s.hp - d)); }   // 船掉命；測試服的測試格船不掉命（v0.8.21 使用者定）
@@ -1810,7 +1811,7 @@
       const keep = { hp: U.r4(s.hp), skulls: this.shipSkulls(s), repairs: s.repairs || 0 }; if (s.fid !== undefined) keep.fid = s.fid; if (s.bed) keep.bed = s.bed.slice();   // 方舟上的床跟著進船艙（v0.9.59）   // 船的命、首骨、修過幾次跟著進船艙，再放下水照舊
       if (aboard) {
         const at = land.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0];   // 最近的岸，正前方比斜角先
-        p.sailing = false; p.ship = null; p.shipMove = false; p.fromX = p.x; p.fromY = p.y; p.x = at[0]; p.y = at[1]; p.moveT = p.stepDur = 0.2;
+        p.sailing = false; p.ship = null; p.shipMove = false; p.fromX = p.x; p.fromY = p.y; p.x = at[0]; p.y = at[1]; p.moveT = p.stepDur = 0.2; p.leg = null;
       } else w.removeShip(w.shipCells.get(U.key(rec.cells[0][0], rec.cells[0][1])));
       this.addItem(s.kind, 1, { ship: keep }); this.barSig = ''; this.buildBag(); SFX.write();
       this.message(tr('把' + s.kind + '收回船艙（命 ' + Math.round(keep.hp) + '/' + k.hp + (keep.skulls.length ? '，船頭' + keep.skulls.map(x => x[0]).join('、') + '照樣鎮著' : '') + '）。' + (aboard ? '人上了岸。' : ''), 'You stow the ' + tn(s.kind) + ' in the hold (hull ' + Math.round(keep.hp) + '/' + k.hp + (keep.skulls.length ? '; the ' + keep.skulls.map(x => tn(x[0])).join(', ') + ' on the prow ' + (keep.skulls.length === 1 ? 'still stands' : 'still stand') + ' guard' : '') + ').' + (aboard ? ' You step ashore.' : ''), tn(s.kind) + 'を船倉にしまった（命 ' + Math.round(keep.hp) + '/' + k.hp + (keep.skulls.length ? '、船首の' + keep.skulls.map(x => tn(x[0])).join('、') + 'はそのまま鎮めている' : '') + '）。' + (aboard ? '岸に上がった。' : '')));
@@ -3633,29 +3634,69 @@
       if (ch === '台') { const here = w.get(ax, ay); if (here !== '台' && here !== '階') return false; }   // 台要從階或台走上去（下台可以直接跳）
       return d.walk > 0 || ch === '燈' || ('水川湖池'.indexOf(ch) >= 0 && this.has('竹筏'));   // 竹筏：淺水與河湖池（v0.7）   // 燈：人跨得過（獸照 canStand 過不去，魄本來就穿磚）
     }
-    turnBack() {   // v0.9.99 使用者用手柄實測：搖桿拉滿一個方向後突然往回扳，原本要先把這一格走完（還往前多滑一段）才回頭，林地裡一格將近 0.4 息，手感拖泥帶水。
-      // 現在走到一半按了往回的方向（跟這一步夾角超過九十度），就從眼前這一點折回出發的那一格，回去花的時間＝已經走了的時間；轉九十度照舊走完這一格（一格一格走的規矩）。
-      // 只管陸上的平常走路：船上、水裡、撐筏過水、上下船、被擊退、打盹、滑鼠點的路、失控亂走都不折；出發那一格現在走不過去或站了生靈也不折
-      const p = this.player, w = this.world;
-      if (p.sailing || p.swimming || p.shipMove || p.knock > 0 || p.dead || p.dozeT > 0 || (p.insane && !p.ctrl) || this.path || this.follow) return false;
-      const sx = p.x - p.fromX, sy = p.y - p.fromY; if ((!sx && !sy) || Math.abs(sx) > 1 || Math.abs(sy) > 1) return false;
-      let dx = 0, dy = 0; for (const code of this.keys) { const d = DIRS[code]; if (d) { dx += d[0]; dy += d[1]; } }
+    stepPos() {   // 這一步現在畫在哪（v0.9.109）：一般的一步從出發那一格線性走到目標；轉過向、折返過的照 p.leg 從轉的那一點走
+      const p = this.player, L = p.leg && p.leg.x === p.x && p.leg.y === p.y && p.leg.fx === p.fromX && p.leg.fy === p.fromY ? p.leg : null;
+      const k = 1 - Math.max(0, p.moveT) / (L ? L.d : p.stepDur || 1);
+      return [U.lerp(L ? L.ox : p.fromX, p.x, k), U.lerp(L ? L.oy : p.fromY, p.y, k)];
+    }
+    walkKeys() {   // 現在按著的方向（亂的時候轉九十度）；turnBack 與 steer 共用
+      const p = this.player; let dx = 0, dy = 0; for (const code of this.keys) { const d = DIRS[code]; if (d) { dx += d[0]; dy += d[1]; } }
       dx = U.sign(dx); dy = U.sign(dy); if (p.confuseT > 0 && (dx || dy)) { const t = dx; dx = -dy; dy = t; }
+      return [dx, dy];
+    }
+    midStep() {   // 走到一半可以改向的情形：只管陸上的平常走路——船上、水裡、撐筏過水、上下船、被擊退、打盹、滑鼠點的路、失控亂走都不管
+      const p = this.player;
+      if (p.sailing || p.swimming || p.shipMove || p.knock > 0 || p.dead || p.dozeT > 0 || (p.insane && !p.ctrl) || this.path || this.follow) return false;
+      const sx = p.x - p.fromX, sy = p.y - p.fromY; return (sx || sy) && Math.abs(sx) <= 1 && Math.abs(sy) <= 1;
+    }
+    turnBack() {   // v0.9.99 使用者用手柄實測：搖桿拉滿一個方向後突然往回扳，原本要先把這一格走完（還往前多滑一段）才回頭，林地裡一格將近 0.4 息，手感拖泥帶水。
+      // 現在走到一半按了往回的方向（跟這一步夾角超過九十度），就從眼前這一點折回出發的那一格，回去花的時間＝照這一步的快慢走回去的距離；轉九十度以內交給 steer()。
+      // 出發那一格現在走不過去或站了生靈也不折
+      const p = this.player, w = this.world;
+      if (!this.midStep()) return false;
+      const sx = p.x - p.fromX, sy = p.y - p.fromY, [dx, dy] = this.walkKeys();
       if (dx * sx + dy * sy >= 0) return false;
       const ox = p.fromX, oy = p.fromY, here = DB[w.get(p.x, p.y)], back = DB[w.get(ox, oy)];
       if (!here || !back || here.kind === 'water' || back.kind === 'water' || w.shipAt(ox, oy) || w.shipAt(p.x, p.y) || this.ents.beastAt(ox, oy) || !this.pass(ox, oy)) return false;
-      p.moveT = U.r4(p.stepDur - p.moveT); p.fromX = p.x; p.fromY = p.y; p.x = ox; p.y = oy; p.fx = dx; p.fy = dy;
+      const V = this.stepPos(), sp = Math.hypot(sx, sy) / (p.stepDur || 1);   // 這一步的快慢（格／息）
+      p.fromX = p.x; p.fromY = p.y; p.x = ox; p.y = oy; p.fx = dx; p.fy = dy;
+      p.moveT = U.r4(Math.hypot(V[0] - ox, V[1] - oy) / sp); p.leg = { ox: V[0], oy: V[1], x: ox, y: oy, fx: p.fromX, fy: p.fromY, d: p.moveT };
       if (this.action) this.action = null;
       return true;
+    }
+    steer() {   // v0.9.109 使用者用 PS5 手柄實測：走著走著有時轉不了向。原本轉九十度、四十五度都要先走完這一格；搖桿從東掃到北，中途碰到東北，還會整整多走一步斜格（斜格長 1.3 倍），
+      // 林、森、沼裡一步本來就慢，加起來近半息到一息。現在這一步還沒走過 STEER_FRAC（一半）時換了方向（九十度以內；往回的是 turnBack），就從出發那一格改朝新方向走，
+      // 畫面從眼前這一點接過去、不跳；新方向走不過去照方向鍵的老規矩試橫、直，試到的就是現在這一步的方向就照舊走完
+      const p = this.player, w = this.world;
+      if (!this.midStep()) return false;
+      const sx = p.x - p.fromX, sy = p.y - p.fromY, [dx, dy] = this.walkKeys();
+      if ((!dx && !dy) || (dx === sx && dy === sy) || dx * sx + dy * sy < 0) return false;
+      const V = this.stepPos(), F = [p.fromX, p.fromY], T = [p.x, p.y];
+      if (Math.hypot(V[0] - F[0], V[1] - F[1]) / Math.hypot(sx, sy) >= STEER_FRAC) return false;   // 走過一半了：照舊走完（剩下的不到半步）
+      const from = DB[w.get(F[0], F[1])]; if (!from || from.kind === 'water') return false;
+      const tries = dx && dy ? [[dx, dy], [dx, 0], [0, dy]] : [[dx, dy]];
+      for (const [ex, ey] of tries) {
+        if (ex === sx && ey === sy) return false;   // 退而求其次的那個方向就是現在走的：照舊走完
+        const nx = F[0] + ex, ny = F[1] + ey, to = DB[w.get(nx, ny)];
+        if (!to || to.kind === 'water' || w.shipAt(nx, ny)) continue;
+        p.x = F[0]; p.y = F[1];
+        if (this.tryStep(ex, ey)) {   // tryStep 照新的一步算出發點、目標與一步多長；畫面從 V 接著走剩下的距離
+          p.moveT = U.r4(p.stepDur * Math.hypot(nx - V[0], ny - V[1]) / Math.hypot(ex, ey));
+          p.leg = { ox: V[0], oy: V[1], x: nx, y: ny, fx: p.fromX, fy: p.fromY, d: p.moveT }; p.fx = dx; p.fy = dy;
+          if (this.action) this.action = null;
+          return true;
+        }
+        p.x = T[0]; p.y = T[1];
+      }
+      return false;
     }
     handleMove(dt) {
       const p = this.player;
       if (p.moveT > 0) {
         p.moveT -= dt;
-        if (p.moveT > 0) this.turnBack();   // v0.9.99：走到一半往回按，當場折返
-        const k = 1 - Math.max(0, p.moveT) / p.stepDur;
-        p.rx = U.lerp(p.fromX, p.x, k); p.ry = U.lerp(p.fromY, p.y, k);
-        if (p.moveT <= 0) { p.rx = p.x; p.ry = p.y; this.onArrive(); }
+        if (p.moveT > 0) this.turnBack() || this.steer();   // v0.9.99：走到一半往回按，當場折返；v0.9.109：九十度以內的換向，走不到一半就改走新方向
+        const V = this.stepPos(); p.rx = V[0]; p.ry = V[1];
+        if (p.moveT <= 0) { p.rx = p.x; p.ry = p.y; p.leg = null; this.onArrive(); }
         else return;
       } else if (p.moveT < 0) p.moveT = 0;   // v0.9.6：上一幀走完了、這一幀沒接著走——多過的那一點時間不留到下回（只接給緊接著的那一步）
       if (p.knock > 0 || p.dead || p.dozeT > 0) return;   // 打盹（v0.9.59）
@@ -3779,7 +3820,7 @@
       if (p.swimming && d.kind !== 'water') { p.swimming = false; p.swimT = 0; p.deploy = null; p.swimShips = 0; this.toast(tr('上岸了', 'Ashore', '上陸した'), tr('撿回一條命。船沒了，要渡海得再造一艘。', 'You escaped with your life. The boat is gone; to cross the sea you’ll have to build another.', '命拾いした。船はなくなった。海を渡るなら、また造らねばならない。')); SFX.learn(); }
       p.fromX = p.x; p.fromY = p.y; p.x = nx; p.y = ny; p.shipMove = false;
       p.stepDur = (deck ? 0.17 : p.swimming ? 0.17 + (SWIM_STEP - 0.17) * this.swimK() : 0.17 / (d.walk > 0 ? d.walk : 0.6)) * (dx && dy ? 1.3 : 1) / this.ironSpeed() / (!deck && (this.mudAt(p.x, p.y) === '淖' || this.mudAt(p.fromX, p.fromY) === '淖') ? MUD_SLOW : 1) / (!deck && this.walkFast() ? WALK_FAST : 1) / (!deck && !p.swimming && d.kind !== 'water' ? LAND_PACE : 1);   // 陸上慢一成（v0.9.59）；共工的淖：慢六成五（v0.9）；四下無敵快五成（v0.9.8）
-      p.moveT = p.stepDur;
+      p.moveT = p.stepDur; p.leg = null;
       return true;
     }
     walkFast() {   // v0.9.8：走路快五成——不在船上水裡、不在還沒斃的大魔王地界裡、方圓四格裡沒有敵對生靈（魄也算）
@@ -5585,7 +5626,7 @@
       const on = at && rec.cells.some(([x, y]) => x === at.x && y === at.y) ? [at.x, at.y] : rec.cells.slice().sort((a, b) => dist(a) - dist(b))[0];   // 站上踩的那格；沒指定就最近的一格
       w.removeShip(w.shipCells.get(U.key(ax, ay)) || U.key(ax, ay));
       p.ship = { kind: rec.kind, hp: rec.hp, skulls: this.shipSkulls(rec), repairs: rec.repairs || 0, fid: rec.fid, dir: World.shipDir(rec), x0: Math.min(...xs), y0: Math.min(...ys), t: rec.t, bed: rec.bed };
-      p.fromX = p.x; p.fromY = p.y; p.x = on[0]; p.y = on[1]; p.moveT = 0.2; p.stepDur = 0.2; p.sailing = true; p.shipMove = false;
+      p.fromX = p.x; p.fromY = p.y; p.x = on[0]; p.y = on[1]; p.moveT = 0.2; p.stepDur = 0.2; p.leg = null; p.sailing = true; p.shipMove = false;
       if (p.swimming) { p.swimming = false; p.swimT = 0; p.deploy = null; }   // 游到停著的船邊爬上去
       this.offBed();   // 踩上的那格是床：站到旁邊（v0.9.59）
       this.toast(tr('上了' + rec.kind, 'Aboard the ' + tn(rec.kind), tn(rec.kind) + 'に乗った'), tr(this.shipText(p.ship) + '。WASD 在船上走，1 左、2 上、3 下、4 右開船；走上岸就下船，船停在原地。深水亦可渡，海上有' + (G.GEN >= 3 ? '大陸與島' : '外島') + (G.GEN >= 2 ? '、孤嶼' : '') + '可登，開出這張紙的邊便渡海而去。海上有蜃。', this.shipText(p.ship) + '. WASD walks on deck; 1 (left), 2 (up), 3 (down) and 4 (right) sail the boat. Step ashore to disembark; the boat stays where it is. Deep water can be crossed, and there are ' + (G.GEN >= 3 ? 'continents and islands' : 'outer islands') + (G.GEN >= 2 ? ' and islets' : '') + ' to land on; sail off the edge of this paper to cross the sea for good. Shen roam the sea.', this.shipText(p.ship) + '。WASD で船の上を歩き、1 左、2 上、3 下、4 右で船を進める。岸に上がれば下船し、船はその場に停まる。深い水も渡れ、海には' + (G.GEN >= 3 ? '大陸と島' : '外島') + (G.GEN >= 2 ? '、孤島' : '') + 'があって上陸できる。この紙の縁を越えれば海を渡って去る。海には蜃がいる。'));
