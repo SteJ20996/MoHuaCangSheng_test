@@ -67,6 +67,15 @@
   SFX.thunder = function () {   // 雷（v0.9.15）：一聲炸裂、接著低沉滾過去
     this.play((c, o, t) => { swoosh(c, o, t, 3800, 600, 0.25, 0.55); swoosh(c, o, t + 0.05, 420, 60, 1.6, 0.45); tone(c, o, t + 0.02, 70, 1.4, 0.22, 'sawtooth', 32); tone(c, o, t + 0.3, 55, 1.2, 0.12, 'sine', 30); });
   };
+  SFX.surge = function () {   // v0.9.108 濤聚起來：低低一聲浪響，由弱轉強再收（低通噪聲往上掃＋一聲低音）
+    this.play((c, o, t) => {
+      const src = c.createBufferSource(); src.buffer = SFX.noiseBuf; src.loop = true;
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.7; f.frequency.setValueAtTime(160, t); f.frequency.exponentialRampToValueAtTime(520, t + 1.3);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 1.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+      src.connect(f); f.connect(g); g.connect(o); src.start(t); src.stop(t + 2);
+      tone(c, o, t + 0.1, 58, 1.6, 0.08, 'sine', 46);
+    });
+  };
   SFX.tiger = function () {
     this.play((c, o, t) => {
       const osc = c.createOscillator(); osc.type = 'sawtooth'; osc.frequency.setValueAtTime(75, t); osc.frequency.linearRampToValueAtTime(55, t + 0.6);

@@ -6161,6 +6161,11 @@ try {
       o.harm = g.billowHurt();
       if (at) {   // v0.9.107 使用者定：濤打船照難度 2／10／20／35
         const keepD = g.diff; o.byDiff = ['story', 'easy', 'normal', 'hard'].map(k => { g.diff = XIEYI.DIFF[k]; const [x, y] = at; board('孤帆', x, y); g.waves = []; const one = g.addWave('濤', x, y - 3, [0, 1]); for (let i = 0; i < 30 && one && !one.hit; i++) g.waveTick(0.5); return 125 - p.ship.hp; }); g.diff = keepD; }
+      if (at) {   // v0.9.108 使用者定（甲，十二格）：濤只在離人十二格外起（整道浪頭與浪身），起來先聚一息半——原地不動、由淡轉濃——才往前推
+        const [x, y] = at; board('孤帆', x, y); g.waves = []; const ws = []; for (let i = 0; i < 40; i++) { const v = g.spawnBillow(); if (v) ws.push(v); }
+        const minD = ws.length ? Math.min(...ws.map(v => Math.min(...g.waveCells(v).map(([cx, cy]) => Math.hypot(cx - x, cy - y))))) : -1;
+        const v0 = ws[0], c0 = v0 && JSON.stringify(v0.cells), k0 = v0 && g.waveRiseK(v0); g.waves = v0 ? [v0] : []; g.waveTick(1); const still = !!v0 && JSON.stringify(v0.cells) === c0, k1 = v0 && g.waveRiseK(v0); g.waveTick(0.6); g.waveTick(0.4);
+        o.rise = { n: ws.length, minD, rise: v0 && v0.riseT, k0, k1, still, moved: !!v0 && JSON.stringify(v0.cells) !== c0, sound: !!(window.SFX && SFX.surge) }; g.waves = []; }
       if (at) {   // v0.9.107 使用者定：落水的人被濤打到照難度掉命（十息一下）；湧不傷人
         const [x, y] = at; p.sailing = false; p.ship = null; p.swimming = true; p.swimT = 60; p.x = p.rx = x; p.y = p.ry = y; p.hp = 100; g.waveSwimCd = 0; g.waves = [];
         const sw = g.addWave('湧', x, y - 3, [0, 1]); for (let i = 0; i < 30 && sw && sw.left > 0 && sw.cells.length; i++) g.waveTick(0.5); const afterSwell = p.hp;
@@ -6214,6 +6219,7 @@ try {
     });
     ok2('v0.9.91: a swell (湧) pushes a 孤帆 one tile and leaves its hull alone; v0.9.106 (user): a great wave (濤) pushes a 孤帆 three tiles and an 方舟 two (an 方舟 still shrugs off a 湧), and hurts the hull of either (v0.9.107: by difficulty; a 孤帆 has 125)', !!wv.at && wv.skiffSwell === 1 && wv.hpSwell === 125 && wv.skiffBillow === 3 && wv.hpSkiff === 125 - wv.harm && wv.arkSwell === 0 && wv.arkBillow === 2 && wv.hpArk === 420 - wv.harm && new RegExp('濤打來，孤帆被推開了 3 格，船的命 ' + (125 - wv.harm) + '/125').test(wv.msg), wv);
     ok2('v0.9.107 (user): a 濤 knocks 2 / 10 / 20 / 35 off the boat you are on, on 逍遙 / 初履 / 人間 / 宗師', wv.byDiff && wv.byDiff.join() === '2,10,20,35', wv.byDiff);
+    ok2('v0.9.108 (user, 甲 at twelve tiles): a 濤 only rises more than twelve tiles from you — every cell of its crest and body — and first gathers for a second and a half: it stays put and fades in from faint, with a low roar, then rolls', wv.rise && wv.rise.n >= 30 && wv.rise.minD >= 12 && wv.rise.rise === 1.5 && Math.abs(wv.rise.k0 - 0.2) < 1e-9 && wv.rise.still && wv.rise.k1 > wv.rise.k0 && wv.rise.moved && wv.rise.sound, wv.rise);
     ok2('v0.9.107 (user): in the water a 湧 never hurts you; a 濤 takes the same 2 / 10 / 20 / 35 (here 人間: 20), at most once every ten seconds — a second 濤 right after does nothing, after the ten seconds it hurts again', wv.swim && wv.swim.afterSwell === 100 && wv.swim.after1 === 100 - wv.harm && wv.swim.after2 === wv.swim.after1 && wv.swim.cd > 0 && wv.swim.after3 === wv.swim.after1 - wv.harm && /嗆了一大口海水/.test(wv.swim.msg), wv.swim);
     ok2('v0.9.107 (user): a 湧 does not push a boat that is up against the shore (and never hurts it); the wave is spent', wv.ashore && wv.ashore.y0 === 0 && wv.ashore.hp === 125 && wv.ashore.hit, wv.ashore);
     ok2('v0.9.106: …a 濤 still hurts a boat it cannot push (pinned against something), and a boat with that much or less left is smashed and you are in the water', wv.pinned && wv.pinned.hp === 125 - wv.harm && wv.pinned.y0 === 0 && /推不動/.test(wv.pinned.msg) && wv.wreck && wv.wreck.swim && !wv.wreck.sail && !wv.wreck.ship && /碎了/.test(wv.wreck.msg), { pinned: wv.pinned, wreck: wv.wreck });
