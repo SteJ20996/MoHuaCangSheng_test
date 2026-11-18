@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.106';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.107';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -36,7 +36,8 @@
   // 龍虎榜（v0.9.103 使用者定）：從頭到尾選宗師、斃共工的那一刻停錶，照用時排前十（src/lhb.js、存 xieyi.lhb）；用時是世界在走的時間（frameStep()），讀檔不倒轉，存檔帶 clock／clockNo／lhb
   // v0.9.104 使用者定：龍虎榜照本局開過的最低難度分四榜（p.lowDiff）；桌面版連著 Steam 另報世界榜（desktop/main.js 的 lbApi()、src/lhb.js 的 upload()／sync()／world()）
   // v0.9.105 使用者定：龍虎榜的外文另取名（英文 Hall of Legends、日文 天下番付，各難度寫「〜の部」）；渡海開的新局錶接著走（CARRY_CLK_KEY，乙）；渡海「再來一座島」按兩次（voyArm／voyageArmUI()）
-  // v0.9.106 使用者定：濤推孤帆三格、方舟兩格（原本兩格、一格），打到你坐的船另掉 25 點命（WAVES.濤.hull，照數不照難度）——考驗在水上走位躲浪
+  // v0.9.106 使用者定：濤推孤帆三格、方舟兩格（原本兩格、一格），打到你坐的船另掉命——考驗在水上走位躲浪
+  // v0.9.107 使用者定：濤認的陸地只算三百格以上的大陸，走進大陸十五格內化成湧（billowSoften()）；湧推不動靠岸的船、從不傷人傷船；濤打船、打落水的人照難度 2／10／20／35（BILLOW_HURT，落水的人十息最多一下，waveSwim()）；孤帆的命 120 → 125
   // 愜意自己掉的、不寐多掉的、屋裡沒燈有魄時掉的乘 paceK()（＝PACE_DAY ÷ DAY＝3/4，一日的量跟原本人間一樣）再乘 DIFF.*.sanFast（逍遙以外快一成五），踏實時回的只乘 paceK()；
   // 燈帽蠟燭、火把、灶鼎窯的柴、雨澆燈的機會照舊按息算（燈帽 500 息、火把 180 息、煤 150 息……）；力、命、打鬥、中毒、魄蝕心、雪地水裡沼澤大漠這些也照舊按息算；按日算的（作物、節令、荷包、魄第幾夜）照舊按日
   const PACE_DAY = 360;   // 人間原本一日幾息（v0.6.10–v0.9.99）：愜意的步調照它
@@ -198,12 +199,13 @@
   // v0.9.91 浪（使用者定）：小浪叫湧（起得少），大浪叫濤（起得極少，只在離陸地 BILLOW_LAND 格外的深海）。浪是一排字，順著方向往前推；碰到你坐的船就把船推開：
   //   孤帆被濤推兩格、被湧推一格，方舟只被濤推一格（WAVES[].push；v0.9.106 起濤推孤帆三格、方舟兩格，另打船 WAVES[].hull 點命）。方向照季節：春東風、夏南風、秋西風、冬北風（浪往下風走），一半的機會偏四十五度；起狂風照風向。
   //   每息在人四周 WAVE_R 格內的海上擲一次（SWELL_P、BILLOW_P）；不存檔，讀檔就散
-  const SWELL_P = 0.05, BILLOW_P = 0.005, WAVE_R = 26, BILLOW_LAND = 15, WAVE_BOSS_K = 2;
+  const SWELL_P = 0.05, BILLOW_P = 0.005, WAVE_R = 26, BILLOW_LAND = 15, WAVE_BOSS_K = 2;   // v0.9.107：BILLOW_LAND 量的「陸地」只算大陸（world.js 的 BIG_LAND 三百格），濤走進大陸十五格內就化成湧
   const SHORE_R = 8, SHORE_COS = 0.383;   // v0.9.99 使用者定：離岸 SHORE_R 格內的湧一定朝陸地拍——起浪時對準陸地（world.shoreDir），走著走著到了岸邊卻背著陸地（跟朝陸地的方向差過 67.5°，cos 0.383）的那幾格就散；濤只在離陸地十五格外，碰不到   // v0.9.92 使用者定：還沒斃的修蛇戰場裡湧與濤都起得多一倍（洞庭是淡水湖，浪在戰場裡的海上）
   //   浪頭照現實的海浪（使用者：不是一根直線、也不會這麼短）：沿一條弧線——中間領先、兩端往後彎，帶一點起伏（bow、wobble）；湧一組兩三道平行地來（rows、gap），
   //   濤是一道長長的大浪、兩排厚；兩端收細（畫得小、淡，濤的浪身只到離端兩格）。一道浪（連同一組湧）只推船一次
   const WAVES = { '湧': { len: [12, 20], rows: [2, 3], gap: 4, bow: [0.8, 2.2], step: 0.5, run: [12, 18], push: { '孤帆': 1, '方舟': 0 } },
-    '濤': { len: [20, 30], rows: [1, 1], gap: 0, bow: [2, 4.5], step: 0.35, run: [16, 24], push: { '孤帆': 3, '方舟': 2 }, hull: 25 } };   // v0.9.106 使用者定：濤推孤帆三格、方舟兩格，打到船掉 25 點命（照數不照難度、推不推得動都算；湧照舊不傷船）
+    '濤': { len: [20, 30], rows: [1, 1], gap: 0, bow: [2, 4.5], step: 0.35, run: [16, 24], push: { '孤帆': 3, '方舟': 2 } } };   // v0.9.106 使用者定：濤推孤帆三格、方舟兩格；v0.9.107 打船掉的命照難度（BILLOW_HURT），湧從不傷船
+  const BILLOW_HURT = { story: 2, easy: 10, normal: 20, hard: 35 }, WAVE_SWIM_GAP = 10;   // v0.9.107 使用者定：濤打你坐的船、打落水的你都掉這麼多（逍遙／初履／人間／宗師）；落水的人每 WAVE_SWIM_GAP 息最多挨一下
   const SNOW_STILL = 20, SNOW_STILL_WARM = 2, SNOW_STILL_STA = 0.4, BREEZE_GAP = 5, BREEZE_SAN = 2, GALE_PUSH_P = 0.05, GALE_WINDOW = 10, GALE_MAX_PUSH = 2, GALE_SEA = 2;
   const BOLT_GAP = [3, 7], BOLT_R = 14, BOLT_WARN = 1, BOLT_HURT = 20, BOLT_DMG = 60, GODS4 = ['青龍', '白虎', '朱雀', '玄武'];
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
@@ -867,15 +869,43 @@
         const k = this.waveBossK();
         for (const [kind, pr] of [['湧', this.swellP], ['濤', this.billowP]]) if (Math.random() < pr * k) { const at = this.waveSpot(kind); if (at) this.addWave(kind, at[0], at[1]); }
       }
+      this.waveSwimCd = Math.max(0, (this.waveSwimCd || 0) - dt);
+      const born = [];
       for (const wv of this.waves) {
         wv.age += dt; wv.t -= dt;
         while (wv.t <= 0 && wv.left > 0 && wv.cells.length) {
           wv.t += WAVES[wv.kind].step; wv.left--;
-          wv.cells = wv.cells.map(([x, y, i, r]) => [x + wv.dx, y + wv.dy, i, r]).filter(([x, y]) => this.waveAlive(wv.kind, x, y, wv.dx, wv.dy) && Math.hypot(x - p.x, y - p.y) < WAVE_R + 14);
-          if (!wv.hit && p.sailing && p.ship) this.waveHit(wv);
+          const moved = wv.cells.map(([x, y, i, r]) => [x + wv.dx, y + wv.dy, i, r]).filter(([x, y]) => Math.hypot(x - p.x, y - p.y) < WAVE_R + 14);
+          if (wv.kind === '濤') {   // v0.9.107：濤走進大陸十五格內的那幾格化成湧（billowSoften），其餘照舊是濤
+            const keep = [], soft = []; for (const c of moved) { if (this.waveAlive('濤', c[0], c[1])) keep.push(c); else if (this.waveAlive('湧', c[0], c[1], wv.dx, wv.dy)) soft.push(c); }
+            wv.cells = keep; if (soft.length) { const kid = this.billowSoften(wv, soft); if (kid && born.indexOf(kid) < 0 && this.waves.indexOf(kid) < 0) born.push(kid); }
+          } else wv.cells = moved.filter(([x, y]) => this.waveAlive(wv.kind, x, y, wv.dx, wv.dy));
+          if (!wv.hit) { if (p.sailing && p.ship) this.waveHit(wv); else if (p.swimming) this.waveSwim(wv); }
         }
       }
+      if (born.length) this.waves.push(...born);
       this.waves = this.waves.filter(wv => wv.left > 0 && wv.cells.length);
+    }
+    billowSoften(wv, cells) {   // v0.9.107 使用者定：濤到了大陸十五格內就化成湧——那幾格交給這道濤的「子浪」（一道湧），照湧的規矩走（慢、推得輕、不傷人、上了岸就碎）；跟母浪共用推過沒有（一道浪只推一次）
+      let kid = wv.kid; const S = WAVES['湧'];
+      if (!kid || !kid.cells) { kid = wv.kid = { kind: '湧', dx: wv.dx, dy: wv.dy, cells: [], h: wv.h, t: S.step, left: 0, hit: wv.hit, age: 0, mom: wv, soft: true }; }
+      const had = new Set(kid.cells.map(([x, y]) => U.key(x, y)));
+      for (const c of cells) { const k = U.key(c[0], c[1]); if (!had.has(k)) { had.add(k); kid.cells.push(c); } }
+      kid.left = Math.max(kid.left, wv.left, 6); kid.hit = kid.hit || wv.hit;
+      return kid;
+    }
+    waveDone(wv) { wv.hit = true; if (wv.kid) wv.kid.hit = true; if (wv.mom) wv.mom.hit = true; }   // 一道浪（連同化成的湧）只推一次、只打一次
+    billowHurt() { const k = this.diff && this.diff.key; return BILLOW_HURT[k] != null ? BILLOW_HURT[k] : BILLOW_HURT.normal; }   // v0.9.107：濤打一下掉多少（照難度）
+    waveSwim(wv) {   // v0.9.107 使用者定：濤打到落水的人——照難度掉命（溺；山海衣、青龍的水性、玄甲照舊減，難度不再乘一次），每 WAVE_SWIM_GAP 息最多一下；湧不傷人
+      const p = this.player; if (wv.kind !== '濤') return 0;
+      if (!this.waveCells(wv).some(([x, y]) => x === p.x && y === p.y)) return 0;
+      this.waveDone(wv); if (this.waveSwimCd > 0) return 0;
+      this.waveSwimCd = WAVE_SWIM_GAP;
+      const d = this.hurt(this.billowHurt() / (this.diff.taken || 1), '溺', { name: '濤' });
+      this.fx.push({ type: 'write', x: p.x, y: p.y, ch: '濤', color: G.INK.water, t: 0, dur: 0.7 }); if (window.SFX && SFX.ram) SFX.ram(); this.renderer.shake = Math.max(this.renderer.shake || 0, 0.5);
+      if (d > 0) { const s = this.shown('hurt', d); this.fx.push({ type: 'float', x: p.x, y: p.y, text: '−' + s, color: G.INK.red, t: 0, dur: 0.9 }); p.hurtT = Math.max(p.hurtT || 0, 0.6);
+        this.message(tr('一道濤從頭上壓下來，嗆了一大口海水，命 −' + s + '。', 'A great wave (濤) crashes over your head and you swallow seawater: life −' + s + '.', '大波（濤）が頭上から覆いかぶさり、海水をしたたか飲んだ。命 −' + s + '。')); }
+      return d;
     }
     waveBossK() {   // v0.9.92：人在還沒斃的修蛇戰場（方圓 BOSSES.修蛇.r）裡，浪起得多一倍；其他大魔王、蜃照舊
       const p = this.player; if ((p.bosses || {})['修蛇']) return 1;
@@ -884,15 +914,17 @@
     waveBody(wv) { return wv.kind === '濤' ? wv.cells.filter(c => Math.abs(c[2]) <= wv.h - 2).map(([x, y, i, r]) => [x - wv.dx, y - wv.dy, i, r]).filter(([x, y]) => this.seaWater(x, y)) : []; }   // 濤有兩排厚：浪頭後面跟著一排浪身（兩端收成一排；湧只有一排）
     waveTaper(wv, i) { return U.clamp((wv.h + 1 - Math.abs(i)) / 4, 0.3, 1); }   // 浪頭兩端收細：離端四格內越來越小、越淡
     waveCells(wv) { return wv.cells.concat(this.waveBody(wv)); }
-    waveHit(wv) {   // 浪打到你坐的船：照船的種類推開幾格（方舟只怕濤）；一道浪只推一次；v0.9.106 濤另打船 WAVES.濤.hull 點命
+    waveHit(wv) {   // 浪打到你坐的船：照船的種類推開幾格（方舟只怕濤）；一道浪只推一次；v0.9.106 濤另打船（v0.9.107 照難度 billowHurt()）；v0.9.107 湧推不動靠岸的船
       const p = this.player, s = this.shipNow(); if (!s) return false;
       const on = new Set(this.world.shipFootprint(s.kind, s.x0, s.y0, s.dir || 'v').map(([x, y]) => U.key(x, y)));
       if (!this.waveCells(wv).some(([x, y]) => on.has(U.key(x, y)))) return false;
-      wv.hit = true; const K = WAVES[wv.kind], n = (K.push[s.kind] | 0), dmg = K.hull || 0; if (!n && !dmg) return false;
+      this.waveDone(wv); const K = WAVES[wv.kind], billow = wv.kind === '濤';
+      if (!billow && this.landBeside(this.world.shipFootprint(s.kind, s.x0, s.y0, s.dir || 'v')).length) return 0;   // v0.9.107 使用者定：湧推不動靠了岸的船（船身上下左右碰到站得住的岸）
+      const n = (K.push[s.kind] | 0), dmg = billow ? this.billowHurt() : 0; if (!n && !dmg) return false;   // 湧從不傷船（v0.9.107）
       const moved = n ? this.galeShove(wv.dx, wv.dy, n) : 0;
       if (!moved && !dmg) return 0;
       this.fx.push({ type: 'write', x: p.x, y: p.y, ch: wv.kind, color: G.INK.water, t: 0, dur: 0.7 }); if (window.SFX && SFX.ram) SFX.ram(); this.renderer.shake = Math.max(this.renderer.shake || 0, wv.kind === '濤' ? (dmg ? 0.6 : 0.35) : 0.15);
-      if (dmg) {   // v0.9.106：濤打船掉命（推不推得動都算；測試格的船照舊不掉命）
+      if (dmg) {   // v0.9.106：濤打船掉命（推不推得動都算；測試格的船照舊不掉命）；v0.9.107 照難度 BILLOW_HURT
         this.shipLoss(s, dmg); this.fx.push({ type: 'float', x: p.x, y: p.y, text: tr('船 −', 'boat −', '船 −') + Math.round(dmg), color: G.INK.red, t: 0, dur: 0.9 });
         if (s.hp <= 0) { this.message(tr('一道' + wv.kind + '打來，' + s.kind + '碎了！', (wv.kind === '濤' ? 'A great wave (濤)' : 'A swell (湧)') + ' crashes over your ' + tn(s.kind) + ' and smashes it!', (wv.kind === '濤' ? '大波（濤）' : 'うねり（湧）') + 'が打ちつけ、' + tn(s.kind) + 'が砕けた！')); this.wreck(); return moved; }
       }
@@ -7157,7 +7189,10 @@
         if (p.ship && p.ship.t > 0) p.ship.t = U.r4(p.ship.t + dt); p.hitWin = { start: -99, n: 0 }; if (p.ship && p.ship.skulls) p.ship.skulls = p.ship.skulls.map(([n, e]) => [n, U.r4(e + dt)]); for (const h of p.hold || []) if (h.ship && h.ship.skulls) h.ship.skulls = h.ship.skulls.map(([n, e]) => [n, U.r4(e + dt)]); }   // 身下這艘船頭的首骨也跟著挪（v0.8.8；停著的船在 world.restore 裡挪）
       for (const s of p.bag) if (s.n === '燈帽' && s.fuel === undefined) { s.fuel = HAT_FUEL; s.c = 1; }   // 舊存檔的燈帽補上蠟燭
       { const a = verNo(s.ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 61)));   // v0.9.61：燈帽一根蠟燭 400 → 500 息，v0.9.61 以前存的燈帽剩的蠟燭照樣多兩成五（身上、囊裡、櫃裡）
-        this.hatOld = old; if (old) { this.hatUp([p.worn && p.worn['帽']]); this.hatUp(p.bag); for (const list of this.world.chests.values()) this.hatUp(list); for (const list of this.world.bags.values()) this.hatUp(list); } }   // v0.9.62：櫃裡的櫃、拆下帶著的櫃、地上的小囊與荷包也換（原本漏了）；搬家那一包在 afterMove 換
+        this.hatOld = old; if (old) { this.hatUp([p.worn && p.worn['帽']]); this.hatUp(p.bag); for (const list of this.world.chests.values()) this.hatUp(list); for (const list of this.world.bags.values()) this.hatUp(list); } }
+      { const a = verNo(s.ver), old107 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 107)));   // v0.9.107：孤帆的命 120 → 125，舊存檔的孤帆照比例補（滿的還是滿的）：身下、船艙、停著的、囊櫃小囊荷包裡的
+        if (old107) { const top = G.SHIPS['孤帆'].hp, up = (o) => { if (o && typeof o.hp === 'number' && o.hp > 0) o.hp = U.r4(Math.min(top, o.hp * top / 120)); }, list = (L) => { if (!Array.isArray(L)) return; for (const st of L) { if (!st || typeof st !== 'object') continue; if (st.n === '孤帆' && st.ship) up(st.ship); if (Array.isArray(st.store)) list(st.store); } };
+          if (p.ship && p.ship.kind === '孤帆') up(p.ship); list(p.hold); list(p.bag); for (const r of this.world.ships.values()) if (r && r.kind === '孤帆') up(r); for (const L of this.world.chests.values()) list(L); for (const L of this.world.bags.values()) list(L); } }   // v0.9.62：櫃裡的櫃、拆下帶著的櫃、地上的小囊與荷包也換（原本漏了）；搬家那一包在 afterMove 換
       { const a = verNo(s.ver), old73 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 73))), was = GHOST_OLD[this.diff.key], now = this.diff.ghost;   // v0.9.73：魄來的頭一夜提早了，還沒碰過魄的舊存檔說一聲
         if (old73 && !this.test && was && was !== now && this.nightNo() <= was) this.toast(tr('魄來得早了', 'Wraiths come earlier', '魄が早く来るようになった'), tr('這一版起，' + this.diff.name + '第' + CAL.cn(now) + '夜起有魄（原本第' + CAL.cn(was) + '夜）。' + (this.nightNo() >= now ? '今夜就有，備好燈火。' : '還有 ' + (now - this.nightNo()) + ' 夜，備好燈火。'), 'From this version on, wraiths appear on ' + tn(this.diff.name) + ' from night ' + now + ' (it used to be night ' + was + '). ' + (this.nightNo() >= now ? 'They come tonight; get your lamps ready.' : EN.pl(now - this.nightNo(), 'night') + ' to go; get your lamps ready.'), 'この版から、' + tn(this.diff.name) + 'では' + now + '夜目から魄が出る（以前は' + was + '夜目）。' + (this.nightNo() >= now ? '今夜から出る。灯火を用意しよう。' : 'あと ' + (now - this.nightNo()) + ' 夜。灯火を用意しよう。')), 12000); }
       // v0.8.3：囊裡的船一艘一欄（孤帆兩格、方舟五格），舊存檔疊著的拆開；散放的油脂裝進麻布包（一包八份，舊存檔照份數送包）
