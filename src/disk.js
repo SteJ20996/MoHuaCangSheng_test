@@ -27,13 +27,14 @@
   const put = (k, v) => { let ok = false; try { ok = !!D.write(k, v); } catch (e) { ok = false; } if (!ok) bad = true; };
   const stamp = (v) => { try { const o = JSON.parse(v); return o && typeof o === 'object' && isFinite(+o.savedAt) ? +o.savedAt : 0; } catch (e) { return 0; } };
   const achMerge = (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); if (!x || !y || typeof x.got !== 'object' || typeof y.got !== 'object' || !x.got || !y.got) return null; return JSON.stringify(Object.assign({}, x, { got: Object.assign({}, y.got, x.got) })); } catch (e) { return null; } };
-  const lhbMerge = (a, b) => {   // 龍虎榜（v0.9.103）：同一局（gid）取先記下的那一回，照用時排、留前十；每局的時鐘取大的。照 src/lhb.js 的 merge()，這裡先載入、還叫不到它
+  const lhbMerge = (a, b) => {   // 龍虎榜（v0.9.103）：同一局（gid）取先記下的那一回，照用時排、每一榜留前十；每局的時鐘取大的。照 src/lhb.js 的 merge()，這裡先載入、還叫不到它
     try {
       const x = JSON.parse(a), y = JSON.parse(b); if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return null;
       const by = new Map(); for (const e of [].concat(Array.isArray(x.runs) ? x.runs : [], Array.isArray(y.runs) ? y.runs : [])) { if (!e || typeof e.gid !== 'string' || !(+e.t > 0)) continue; const o = by.get(e.gid); if (!o || (+e.at || 0) < (+o.at || 0)) by.set(e.gid, e); }
       const clk = Object.assign({}, x.clk && typeof x.clk === 'object' ? x.clk : {}); const yc = y.clk && typeof y.clk === 'object' ? y.clk : {};
       for (const g of Object.keys(yc)) if (Array.isArray(yc[g]) && (!Array.isArray(clk[g]) || +yc[g][0] > +clk[g][0])) clk[g] = yc[g];
-      return JSON.stringify({ v: 1, runs: [...by.values()].sort((p, q) => p.t - q.t || (p.at || 0) - (q.at || 0)).slice(0, 10), clk });
+      const all = [...by.values()].sort((p, q) => p.t - q.t || (p.at || 0) - (q.at || 0)), runs = []; for (const d of ['story', 'easy', 'normal', 'hard']) runs.push(...all.filter(e => (e.d || 'hard') === d).slice(0, 10));   // v0.9.104：四個難度各一榜、各留前十
+      return JSON.stringify({ v: 1, runs, clk });
     } catch (e) { return null; }
   };
   let first = true; try { first = !ls.getItem(MARK); } catch (e) { /* ignore */ }

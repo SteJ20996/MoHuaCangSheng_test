@@ -64,6 +64,9 @@ try {
   // v0.9.54 成就：殼給頁面一個 Steam 的橋（沒裝 steamworks.js、沒有 App ID 就什麼都不做）；解鎖記在 xieyi.ach，也寫成 .sav 跟著 Steam Cloud
   const ach = await page.evaluate(() => { const g = window.XIEYI.game, S = window.XIEYI_STEAM; g.ach('CRAFT'); return { api: !!S && typeof S.unlock === 'function' && typeof S.sync === 'function', state: S && S.state(), got: !!window.ACH && window.ACH.has('CRAFT'), ls: localStorage.getItem('xieyi.ach') }; });
   ok('achievements: the page gets a Steam bridge that quietly does nothing without steamworks.js; an unlock is kept in xieyi.ach and written as a .sav for Steam Cloud (v0.9.54)', ach.api && ach.state === 'no-module' && ach.got && !!ach.ls && read('xieyi.ach') === ach.ls, { api: ach.api, state: ach.state, got: ach.got });
+  // v0.9.104 龍虎榜的 Steam 世界榜：沒裝 steamworks.js（或 koffi）時，橋照樣在、說原因、不擋遊戲
+  const lbs = await page.evaluate(async () => { const S = window.XIEYI_STEAM; return { api: typeof S.lbUpload === 'function' && typeof S.lbTop === 'function', state: S.lbState(), top: await S.lbTop('CLEAR_HARD'), bad: await S.lbTop('NOT_A_BOARD') }; });
+  ok('Steam world board: the bridge is there, says why it is off without steamworks.js, and refuses unknown board names (v0.9.104)', lbs.api && lbs.state === 'no-module' && lbs.top && lbs.top.ok === false && lbs.top.why === 'no-module' && lbs.bad.why === 'bad', lbs);
   // 升級前只在 localStorage 的鍵：拿掉那個檔與「對過」的記號，下回開機要寫回成檔
   await page.evaluate(() => { window.XIEYI_DISK.remove('xieyi.slot'); localStorage.removeItem('xieyi.disk'); });
   await app.close();

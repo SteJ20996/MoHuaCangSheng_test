@@ -94,6 +94,84 @@ ipcMain.on('steam:state', (e) => { e.returnValue = steamWhy; });
 // v0.9.81 英文介面：玩家在 Steam 替這款遊戲選的語言（steamworks.js 的 apps.currentGameLanguage()，例如 english、tchinese）；Steam 沒開或讀不到就回空字串，src/en.js 改看系統語言
 ipcMain.on('steam:lang', (e) => { let l = ''; try { if (steam && steam.apps && typeof steam.apps.currentGameLanguage === 'function') l = String(steam.apps.currentGameLanguage() || ''); } catch (err) { l = ''; } e.returnValue = l.slice(0, 40); });
 
+// v0.9.104 龍虎榜的 Steam 世界榜（使用者定：「就是要的 steam 世界榜」）。steamworks.js 0.4.0 的 JS 介面沒有排行榜，但它帶的 steam_api 函式庫有
+// （flat API：SteamAPI_ISteamUserStats_FindOrCreateLeaderboard／UploadLeaderboardScore／DownloadLeaderboardEntries……，用 nm 查過 linux64 那份），
+// 這裡用 koffi（npm 套件，免編譯的 FFI）直接叫同一個函式庫——steamworks.js 已經初始化過 Steam，這裡不另外初始化，只是多用幾個函式。
+// 非同步的結果（找榜、上傳、下載）用 ISteamUtils 的 IsAPICallCompleted／GetAPICallResult 輪詢；回呼結構的位移照 Steam 的對齊：Windows 8 位元組、Linux／macOS 4 位元組。
+// 四個榜 CLEAR_STORY／EASY／NORMAL／HARD（src/lhb.js 的 BOARDS），照用時升冪（越快越前）、顯示成毫秒、上傳 KeepBest（只留各人最快的一次）。
+// 沒裝 koffi 或 steamworks.js、沒有 App ID、Steam 沒開、找不到函式，都只回原因（lbWhy），遊戲照玩、本機的榜照記；拿到 App ID 後要實測，步驟在 docs/STEAM-RELEASE.md 5.3a。
+const LB_NAME = /^CLEAR_(STORY|EASY|NORMAL|HARD)$/;
+let lb = null, lbTried = false, lbWhy = 'off';
+function lbApi() {
+  if (lb || lbTried) return lb;
+  if (!steam) { lbWhy = steamWhy; return null; }
+  lbTried = true;
+  let koffi = null; try { koffi = require('koffi'); } catch (e) { lbWhy = 'no-koffi'; return null; }
+  try {
+    const dir = path.dirname(require.resolve('steamworks.js/package.json')).replace(/app\.asar([\\/])/, 'app.asar.unpacked$1');   // 打包後函式庫在 app.asar.unpacked 裡
+    const file = process.platform === 'win32' ? 'dist/win64/steam_api64.dll' : process.platform === 'darwin' ? 'dist/osx/libsteam_api.dylib' : 'dist/linux64/libsteam_api.so';
+    const L = koffi.load(path.join(dir, file));
+    const acc = (names) => { for (const n of names) { try { const f = L.func('void *' + n + '()'); return f(); } catch (e) { /* 換下一個版本號 */ } } return null; };
+    const us = acc(['SteamAPI_SteamUserStats_v013', 'SteamAPI_SteamUserStats_v012', 'SteamAPI_SteamUserStats_v011']);
+    const ut = acc(['SteamAPI_SteamUtils_v010', 'SteamAPI_SteamUtils_v009']);
+    const fr = acc(['SteamAPI_SteamFriends_v017', 'SteamAPI_SteamFriends_v016', 'SteamAPI_SteamFriends_v015']);
+    if (!us || !ut) { lbWhy = 'no-api'; return null; }
+    const f = {
+      find: L.func('uint64_t SteamAPI_ISteamUserStats_FindOrCreateLeaderboard(void *self, const char *name, int sort, int display)'),
+      up: L.func('uint64_t SteamAPI_ISteamUserStats_UploadLeaderboardScore(void *self, uint64_t board, int method, int32_t score, void *details, int count)'),
+      down: L.func('uint64_t SteamAPI_ISteamUserStats_DownloadLeaderboardEntries(void *self, uint64_t board, int request, int start, int end)'),
+      entry: L.func('bool SteamAPI_ISteamUserStats_GetDownloadedLeaderboardEntry(void *self, uint64_t entries, int index, void *entry, void *details, int max)'),
+      done: L.func('bool SteamAPI_ISteamUtils_IsAPICallCompleted(void *self, uint64_t call, void *failed)'),
+      result: L.func('bool SteamAPI_ISteamUtils_GetAPICallResult(void *self, uint64_t call, void *buf, int size, int expected, void *failed)'),
+      name: fr ? L.func('const char *SteamAPI_ISteamFriends_GetFriendPersonaName(void *self, uint64_t id)') : null,
+      ask: fr ? L.func('bool SteamAPI_ISteamFriends_RequestUserInformation(void *self, uint64_t id, bool nameOnly)') : null
+    };
+    const W = process.platform === 'win32';
+    const CB = { find: { id: 1104, size: W ? 16 : 12 }, down: { id: 1105, size: W ? 24 : 20 }, up: { id: 1106, size: W ? 32 : 28 } };   // k_iSteamUserStatsCallbacks 1100 + 4／5／6
+    const ENTRY = W ? 32 : 28, DET = 8;   // LeaderboardEntry_t：uint64 SteamID、int32 名次、int32 分數、int32 細目數、uint64 UGC
+    const big = (v) => typeof v === 'bigint' ? v : BigInt(v || 0);
+    const wait = (call, cb, ms = 15000) => new Promise((ok) => {   // 輪詢一個非同步呼叫，成了回結果的位元組，不成回 null
+      if (!call || big(call) === 0n) { ok(null); return; }
+      const t0 = Date.now(), fail = Buffer.alloc(1);
+      const tick = () => {
+        let fin = false; try { fin = f.done(ut, call, fail); } catch (e) { ok(null); return; }
+        if (!fin) { if (Date.now() - t0 > ms) ok(null); else setTimeout(tick, 100); return; }
+        const buf = Buffer.alloc(cb.size), bad = Buffer.alloc(1); let got = false;
+        try { got = f.result(ut, call, buf, cb.size, cb.id, bad); } catch (e) { got = false; }
+        ok(got && !bad[0] ? buf : null);
+      };
+      tick();
+    });
+    const boards = {};
+    const board = async (name) => {   // 找榜（沒有就建：照用時升冪、顯示毫秒）
+      if (boards[name]) return boards[name];
+      const r = await wait(f.find(us, name, 1, 3), CB.find); if (!r || !r[8]) return null;
+      const h = r.readBigUInt64LE(0); if (!h) return null; boards[name] = h; return h;
+    };
+    let myId = ''; try { myId = String(steam.localplayer.getSteamId().steamId64); } catch (e) { myId = ''; }
+    const who = (id) => { if (!f.name) return ''; let n = ''; try { n = String(f.name(fr, id) || ''); } catch (e) { n = ''; } if (!n || n === '[unknown]') { try { f.ask(fr, id, true); } catch (e) { /* 等下回 */ } return ''; } return n.slice(0, 40); };
+    const rows = async (h, req, a, b) => {
+      const r = await wait(f.down(us, h, req, a, b), CB.down); if (!r) return null;
+      const entries = r.readBigUInt64LE(8), n = Math.min(50, r.readInt32LE(16)), out = [];
+      for (let i = 0; i < n; i++) {
+        const e = Buffer.alloc(ENTRY), d = Buffer.alloc(4 * DET); let ok = false; try { ok = f.entry(us, entries, i, e, d, DET); } catch (err) { ok = false; } if (!ok) continue;
+        const id = e.readBigUInt64LE(0), nd = Math.min(DET, Math.max(0, e.readInt32LE(16))), det = []; for (let k = 0; k < nd; k++) det.push(d.readInt32LE(4 * k));
+        out.push({ rank: e.readInt32LE(8), ms: e.readInt32LE(12), det, name: who(id), me: !!myId && String(id) === myId });
+      }
+      return out;
+    };
+    lb = {
+      async upload(name, ms, det) { const h = await board(name); if (!h) return false; const a = Int32Array.from(det.slice(0, DET)); const r = await wait(f.up(us, h, 1, ms | 0, a, a.length), CB.up); return !!(r && r[0]); },
+      async top(name) { const h = await board(name); if (!h) return { ok: false, why: 'no-board' }; const top = await rows(h, 0, 1, 10); if (!top) return { ok: false, why: 'timeout' }; const near = (await rows(h, 1, -2, 2)) || []; return { ok: true, top, near }; }
+    };
+    lbWhy = 'on'; return lb;
+  } catch (e) { lb = null; lbWhy = 'no-lib'; return null; }
+}
+const lbDet = (d) => Array.isArray(d) ? d.slice(0, 8).map(x => (x | 0)) : [];
+ipcMain.on('steam:lbUp', (e, name, ms, det) => { if (typeof name !== 'string' || !LB_NAME.test(name) || !(ms > 0)) return; const api = lbApi(); if (api) api.upload(name, Math.min(2147483647, Math.round(ms)), lbDet(det)).catch(() => { /* 沒報成，下回開遊戲 LHB.sync() 再報 */ }); });
+ipcMain.handle('steam:lbTop', async (e, name) => { if (typeof name !== 'string' || !LB_NAME.test(name)) return { ok: false, why: 'bad' }; const api = lbApi(); if (!api) return { ok: false, why: lbWhy }; try { return await api.top(name); } catch (err) { return { ok: false, why: 'error' }; } });
+ipcMain.on('steam:lbState', (e) => { lbApi(); e.returnValue = lb ? 'on' : lbWhy; });
+
 // 同時只開一個：兩個視窗共用一份 localStorage 會互相蓋存檔
 if (!app.requestSingleInstanceLock()) app.quit();
 

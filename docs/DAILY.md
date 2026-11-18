@@ -2852,6 +2852,82 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 3. Steam 全球排行榜要不要做（得換綁定、要防假分數）？
 4. 「渡海帶著膽氣開的局不上榜」對不對——它的膽氣不是這一局掙的，但渡海本身也算一種走法。
 
+## 九十五、v0.9.104：龍虎榜分四榜、Steam 世界榜
+
+使用者對〈九十四〉七的答覆：
+
+1. 「開著介面遊戲是暫停狀態，應該不算龍虎榜時間吧」——對，v0.9.103 就是這樣：介面一開世界停（`halt`），`frameStep()` 只在 `!halt` 才加用時。不用改。
+2. 「按本局遊戲開過的最低難度檔位來排位」——照做，見一。
+3. 「就是要的 steam 世界榜，這個是不是可以借助 steam 世界排位功能的？」——可以，見二。
+4. 「請你詳細解釋我沒看懂」——渡海那一條，解釋在三，仍待使用者定。
+
+### 一、分四榜：照本局開過的最低難度
+
+- 逍遙、初履、人間、宗師各一榜，各留前十名（`src/lhb.js` 的 `runs[].d`、`top()`、`list(d)`、`rankOf()` 照它那一榜算）；v0.9.103 記的（只有宗師）沒寫 `d`，一律算宗師。
+- `p.lowDiff`：新局是開局的難度；換難度是「存檔、改難度、重讀」（v0.8.2），所以只在 `load()` 照讀進來的難度往下降，換回高的不會升回去。v0.9.103 有計時而沒記 `lowDiff` 的局（只有測試服的），不知道開過哪幾種，從寬算逍遙。
+- 不再只收全程宗師：`lhbWhy()` 拿掉 `hardOnly` 那條。還是不收：測試格、試玩、渡海帶著膽氣開的、v0.9.103 以前開的。
+- 「服了？服了！」照舊要全程宗師（`p.hardOnly`），跟龍虎榜分開；榜上那顆金色的「服」只是標記。
+- 暫停面板每個難度都寫那一行，寫明記在哪一榜；斃共工的那一則、還願回顧寫「某某榜第幾名」。
+- 起始頁的黃榜點開，上面一排四頁（`#lhb-tabs`），預設是起始頁選著的那個難度。
+
+### 二、Steam 世界榜
+
+Steamworks 本身有排行榜：一個遊戲可以有好幾個榜，照分數升冪或降冪，分數可以顯示成時間（秒或毫秒），上傳時可以只留各人最好的一次（KeepBest），也能下載前幾名、自己附近、朋友（[Steamworks 排行榜文件](https://partner.steamgames.com/doc/features/leaderboards)、[Leaderboards guide](https://partner.steamgames.com/doc/features/leaderboards/guide)）。Steam 的社群頁面也會列出遊戲的排行榜，所以就算遊戲裡不顯示，玩家也看得到。
+
+難處在本作接 Steam 用的套件。v0.9.54 選的 steamworks.js 0.4.0，JS 那一層只包了成就、雲端、語言等，沒有排行榜（[GDevelop 論壇也提到這一點](https://forum.gdevelop.io/t/steamworks-leaderboards/51702)）。我看過的路有三條：
+
+- **換成 steamworks-ffi-node**：有排行榜（[README](https://raw.githubusercontent.com/ArtyProf/steamworks-ffi-node/main/README.md)），但要開發者自己從 Steamworks SDK 抄可轉發的函式庫進專案，還要把成就、語言整個搬過去，等於重做 v0.9.54 那一層。
+- **自己寫原生外掛**：要裝 Visual Studio 編，CI 也得跟著改。
+- **用 koffi 直接叫 steamworks.js 帶的那個 steam_api 函式庫**（我選的）：我把 npm 上 steamworks.js 0.4.0 抓下來，用 `nm` 查 Linux 那份函式庫，排行榜的 flat API 都在（`SteamAPI_ISteamUserStats_FindOrCreateLeaderboard`、`UploadLeaderboardScore`、`DownloadLeaderboardEntries`、`GetDownloadedLeaderboardEntry`，取介面用 `SteamAPI_SteamUserStats_v012`、`SteamAPI_SteamUtils_v010`、`SteamAPI_SteamFriends_v017`）。koffi 是免編譯的 FFI 套件，不必重新初始化 Steam：steamworks.js 已經連上了，這裡只是同一份連線多叫幾個函式。
+
+做法（`desktop/main.js` 的 `lbApi()`）：
+
+- **四個榜**：`CLEAR_STORY`／`CLEAR_EASY`／`CLEAR_NORMAL`／`CLEAR_HARD`（`src/lhb.js` 的 `BOARDS`，定了別改）。`FindOrCreateLeaderboard` 找不到就建：升冪、顯示成毫秒。
+- **上傳**：用 KeepBest。分數是毫秒（int32 上限約 596 小時），細目四個數：第幾日、服、獨力、島號。
+- **非同步的結果**：用 `ISteamUtils::IsAPICallCompleted`／`GetAPICallResult` 每 0.1 息輪詢，15 息沒回就算連不上。
+- **回呼結構**：照 Steam 的對齊讀位元組：Windows 8 位元組、Linux／macOS 4 位元組；回呼編號 1104／1105／1106。
+- **讀榜**：前十名加自己附近（前後兩名）。名字用 `GetFriendPersonaName`，不認得的先 `RequestUserInformation`、這回寫「Steam 玩家」。
+- **報榜的時機**：斃共工那一刻報（`game.lhbSteam()`）；開遊戲時本機各榜最快的那一局補報一次（`LHB.sync()`；KeepBest 讓重報不礙事）；那時 Steam 沒開，下回也補得上。
+- **試玩**是另一個 App，不報也不顯示。
+- **黃榜**：多一頁「Steam 世界榜」（桌面版才有）。名字一律跳脫，自己那一列標出來；Steam 沒開或連不上就說原因。
+- **出錯不擋遊戲**：沒裝 koffi 或 steamworks.js、沒有 App ID、Steam 沒開、找不到函式，都只回原因（`lbWhy`），遊戲照玩、本機的榜照記。
+
+在這台機器上驗到哪裡：
+
+- 每一個函式宣告都解析得到、找得到符號；沒連 Steam 時取介面回空，沒有當掉。
+- 包好的 Linux 程式（模擬拿到 App ID 那天把兩個套件裝成 dependencies）裡，steamworks.js 載得進來：沒 App ID 回 no-appid，給了 App ID 沒開 Steam 回 no-steam，世界榜跟著回同樣的原因。koffi 也照「app.asar 換成 app.asar.unpacked」的路徑把函式庫載進來。
+- 桌面版冒煙測試（沒裝套件）十五項全過，含新加的一項。
+
+**缺口**：
+
+- **真的跟 Steam 說話的那一段沒驗過**：找榜、上傳、下載、讀名字都要等 App ID、Steam 開著才能試。輪詢 `GetAPICallResult` 跟 steamworks.js 自己的回呼迴圈會不會搶同一個結果，我只能照 Steamworks 的設計推測不會，得實測；萬一會，改用 `SteamAPI_ManualDispatch_GetAPICallResult` 或換 steamworks-ffi-node。
+- **結構位移是照標頭檔的對齊規則算的**，沒在 Windows 上讀過真的回呼。
+- **分數可以被改**：用戶端報的分數，懂的人改得了。Steamworks 能把榜設成只收伺服器寫的（Trusted），但本作沒有伺服器。目前的辦法只有在後台看到離譜的成績手動刪。這是所有單機遊戲世界榜的通病，不是這裡特有。
+
+**順手抓到的舊問題**：`desktop/pack.mjs` 打包時整個 `node_modules` 都不收（v0.9.43 起），所以就算 v0.9.54 說的「拿到 App ID 那天 `npm i steamworks.js`」照做了，成就也報不上去——套件根本沒被包進遊戲。改成只收 steamworks.js 與 koffi，原生檔（`.node`、`.dll`、`.so`、`.dylib`）放在 asar 外面。套件要裝成 `dependencies`：我試過不寫進 `package.json` 的話，打包時的修剪會把它們刪掉。
+
+### 三、第四點：渡海帶著膽氣開的局，為什麼不上榜
+
+**渡海是什麼**：本作的地圖是一張 2400×2400 的紙。船開出紙的邊，跳出「渡海」視窗，可以選「再來一座島」：在一張新紙上重開一局，**這一局累積的膽氣帶過去**（`xieyi.carry`），其他東西都不帶。
+
+**膽氣為什麼要緊**：膽氣卡著好幾道門：
+
+- 八重才能造船出海；
+- 十六重穿得了山海衣；
+- 卅一重才鑄得了神兵（九閽鳴雷、燭龍焚溟），斃大魔王、共工幾乎都靠神兵。
+
+新開的局本來要從零慢慢攢到卅一重，這段要花不少時間。帶著膽氣過去的局，一開局就能造船、鑄神兵。
+
+**問題**：龍虎榜只從新局開局那一刻計時。前一局攢膽氣花的時間不算，後一局就省下攢膽氣的那一段——兩局加起來才是真的用時，但榜上只看得到後一局。所以 v0.9.103 先把這種局排除。
+
+**三種做法**：
+
+- **甲（現在）**：不上榜。最簡單，代價是走渡海這條路的人沒有成績。
+- **乙**：上榜，但時間接著算——新局的錶從前一局走到的時間起算（前一局要有計時、也要合格）。這樣攢膽氣的時間算進去了，跟沒渡海的局比是公平的。分榜照兩局開過的最低難度。我推薦乙：不擋玩法，也不讓人省時間。
+- **丙**：上榜、照新局自己的時間算，旁邊標「渡海」。最寬鬆，但這種局一定比別人快，標了也是比不公平的東西。
+
+使用者還沒定，程式照甲。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
@@ -2881,3 +2957,4 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 - 我手上**沒有**的資料：休閒模式能留住多少玩家、華語休閒玩家的動機分布。這兩點都是判斷，不是數據。
 - Steam 語言佔比（v0.9.90〈七十六〉）：第三方整理的 Steam 硬體與軟體調查（gigazine 2026-03、gamingonlinux 2026-02／03／10、quantumrun、lingobright 等），沒有直接讀 Valve 的頁面；越南文那一筆沒有日期。缺口：調查量的是 Steam 客戶端的語言，不是會不會買這種遊戲；韓國、日本玩家對「沒有在地語言」與「翻譯差」各自的評價影響，沒找到研究，只是業界常見的說法。
 - 龍虎榜（v0.9.103〈九十四〉）：speedrun.com 論壇關於 RTA 與 IGT 的討論（Load Times vs. In-Game Time、Console Timing | RTA vs IGT、Why are runs timed with RTA?；都是社群意見，沒找到正式的計時指引）；Steamworks 排行榜文件（ascending、KeepBest）。steamworks.js 0.4.0 沒有排行榜是我抓 npm 套件看的，沒問過作者有沒有計畫。
+- Steam 世界榜（v0.9.104〈九十五〉）：Steamworks 排行榜文件與 Leaderboards guide；GDevelop 論壇說 steamworks.js 沒有排行榜；steamworks-ffi-node 的 README（有排行榜、要自己放 SDK 的可轉發檔）。steamworks.js 0.4.0 的函式庫裡有哪些函式，是我抓 npm 套件用 nm 查的；回呼結構的位移照 Steamworks 標頭檔的對齊規則算，沒在 Windows 上讀過。
