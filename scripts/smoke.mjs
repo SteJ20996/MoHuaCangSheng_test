@@ -2136,7 +2136,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8.16: with the 修蛇卷 one press goes in; the 修蛇 rises in the lake (3000 on normal)', !!p.fight && p.fight.id === '修蛇' && !!sk && sk.type === '修蛇' && sk.max === 3000 && DB[w.get(sk.x, sk.y)].kind === 'water' && /湖面一下子靜了/.test(toasts()), sk && [sk.max, w.get(sk.x, sk.y)]);
       ok('v0.8.16: the 方舟 you sailed in on is the first of three ships', p.fight.ships === 1 && p.ship.fid === p.fight.no, p.fight.ships);
       g.updateStats(0.05);
-      ok('v0.8.16: inside the ground a 方舟 is capped at two thirds (420 → 280); a 孤帆 is not', g.shipMax(p.ship) === 280 && p.ship.hp === 280 && /方舟進了洞庭/.test(toasts()) && g.shipMax({ kind: '孤帆' }) === 120, [g.shipMax(p.ship), p.ship.hp]);
+      ok('v0.8.16: inside the ground a 方舟 is capped at two thirds (420 → 280); a 孤帆 is not', g.shipMax(p.ship) === 280 && p.ship.hp === 280 && /方舟進了洞庭/.test(toasts()) && g.shipMax({ kind: '孤帆' }) === 125, [g.shipMax(p.ship), p.ship.hp]);
       p.ship = World.newShip('孤帆'); p.ship.fid = p.fight.no;
       const near = () => { const sc = g.shipCells(), lx = Math.min(...sc.map(c => c[0])) - 1; sk.x = sk.rx = lx; sk.y = sk.ry = p.y; sk.tail = [1, 2, 3, 4, 5, 6].map(i => [lx - i, p.y]); sk.under = false; sk.bubble = null; sk.state = 'swim'; sk.diveCD = sk.coilCD = sk.gapeCD = sk.spitCD = 99; sk.atk = 0; sk.moveT = 0; sk.spit = null; };
       near(); p.hp = 100; E.snakeAct(sk, g, p, false);
@@ -2655,7 +2655,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.19: ships go into the hold, not the bag — two 孤帆 and a 方舟 are three entries there and the bag stays empty', p.hold.length === 3 && p.bag.length === 0 && g.bagUsed() === 0 && g.count('孤帆') === 2 && g.count('方舟') === 1, [p.hold.map(s => s.n), g.bagUsed()]);
     ok('v0.8.19: the hold takes three at most — a fourth is refused', !g.canAdd('孤帆', 1) && g.addItem('孤帆', 1) === 1 && p.hold.length === 3);
     g.holdSig = ''; g.buildHold(); const hrows = document.querySelectorAll('#hold .hrow');
-    ok('v0.8.19: the hold panel (bottom right) lists each ship with its hp, skulls and repairs', !document.getElementById('hold').classList.contains('hidden') && hrows.length === 3 && /命 120\/120/.test(hrows[0].textContent) && /船頭空著/.test(hrows[0].textContent) && /修 0\/4/.test(hrows[0].textContent) && /修 0\/3/.test(hrows[2].textContent) && /船艙 3\/3/.test(document.getElementById('hold').textContent), document.getElementById('hold').textContent);
+    ok('v0.8.19: the hold panel (bottom right) lists each ship with its hp, skulls and repairs', !document.getElementById('hold').classList.contains('hidden') && hrows.length === 3 && /命 125\/125/.test(hrows[0].textContent) && /船頭空著/.test(hrows[0].textContent) && /修 0\/4/.test(hrows[0].textContent) && /修 0\/3/.test(hrows[2].textContent) && /船艙 3\/3/.test(document.getElementById('hold').textContent), document.getElementById('hold').textContent);
     hrows[2].dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); const clicked = p.holdSel;
     await press('KeyB', 20); const b1 = p.holdSel; await press('KeyB', 20); const b2 = p.holdSel;
     ok('v0.8.19: clicking a row selects that ship; B steps through them (and back to none)', clicked === 2 && b1 === -1 && b2 === 0, [clicked, b1, b2]);
@@ -2664,7 +2664,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.3: swimming with a 孤帆 in hand, F starts setting it down — four breaths on normal', !!p.deploy && p.deploy.n === '孤帆' && Math.abs(p.deploy.t - 4) < 1e-6 && /撐住孤帆/.test(g.msgText), p.deploy);
     p.x += 1; g.tickDeploy(0.1); ok('v0.8.3: moving lets the hull drift off — start over', !p.deploy && /重新撐/.test(g.msgText)); p.x -= 1; p.rx = p.x;
     hold('孤帆'); g.pressPlace(); g.tickDeploy(4.01);
-    ok('v0.8.3: after four breaths you are aboard a fresh 孤帆; the item is gone; one of three used', p.sailing && !p.swimming && p.ship && p.ship.kind === '孤帆' && p.ship.hp === 120 && g.count('孤帆') === 0 && p.swimShips === 1 && /上了船/.test(toasts()));
+    ok('v0.8.3: after four breaths you are aboard a fresh 孤帆; the item is gone; one of three used', p.sailing && !p.swimming && p.ship && p.ship.kind === '孤帆' && p.ship.hp === 125 && g.count('孤帆') === 0 && p.swimShips === 1 && /上了船/.test(toasts()));
     p.sailing = false; p.ship = null; p.swimming = true; p.swimT = 30; p.swimShips = 3; hold('方舟'); g.pressPlace();
     ok('v0.8.3: three ships per fall — the fourth is refused', !p.deploy && /放過 3 艘/.test(g.msgText) && g.count('方舟') === 1, g.msgText);
     const dk = g.diff; g.diff = XIEYI.DIFF.easy; p.swimShips = 0; g.pressPlace(); const te = p.deploy && p.deploy.t; p.deploy = null; g.diff = XIEYI.DIFF.hard; g.pressPlace(); const th = p.deploy && p.deploy.t; p.deploy = null; g.diff = dk;
@@ -2704,7 +2704,7 @@ const result = await page.evaluate(async () => {
       const stowed = p.hold.find(x => x.n === '孤帆');
       ok('v0.8.18: facing the parked ship, F takes it back (into the hold, v0.8.19) with its hp and skulls; the water is water again', !w.shipAt(X, Y - 1) && w.get(X, Y - 1) === w.base(X, Y - 1) && G.DB[w.get(X, Y - 1)].kind === 'water' && !!stowed && stowed.ship && stowed.ship.hp === 77 && stowed.ship.skulls.length === 1 && /收回/.test(g.msgText), [stowed && JSON.stringify(stowed.ship), g.msgText]);
       g.barSig = ''; g.buildBag(); g.holdSig = ''; g.buildHold();
-      ok('v0.8.19: the hold shows the ship\'s own hp (77/120) and skulls; the bag cells carry no number keys', /命 77\/120/.test(document.getElementById('hold').textContent) && /骨 狼/.test(document.getElementById('hold').textContent) && !document.querySelector('#bagbar .slot .num'), document.getElementById('bagbar').textContent.slice(0, 80));
+      ok('v0.8.19: the hold shows the ship\'s own hp (77/125; v0.9.107 the 孤帆 has 125) and skulls; the bag cells carry no number keys', /命 77\/125/.test(document.getElementById('hold').textContent) && /骨 狼/.test(document.getElementById('hold').textContent) && !document.querySelector('#bagbar .slot .num'), document.getElementById('bagbar').textContent.slice(0, 80));
       hold('孤帆'); g.pressPlace(); const r4 = w.shipAt(X, Y - 1);
       ok('v0.8.18: F again puts the same ship back on the water — hp and skulls as they were', !!r4 && r4.hp === 77 && r4.skulls.length === 1 && g.count('孤帆') === 0, r4 && [r4.hp, r4.skulls.length]);
       g.tryStep(0, -1); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0; g.shipStep(0, -1); p.moveT = 0;
@@ -2747,7 +2747,7 @@ const result = await page.evaluate(async () => {
       document.getElementById('craft').classList.remove('hidden'); g.buildCraft(); const fixRow = document.querySelector('#craft-list .recipe.shipfix');
       ok('v0.8.19: aboard, the craft panel (C) starts with a row to mend this ship', !!fixRow && /修孤帆/.test(fixRow.textContent) && /木板/.test(fixRow.textContent), fixRow && fixRow.textContent);
       fixRow.querySelector('button').click(); document.getElementById('craft').classList.add('hidden');
-      ok('v0.8.19: the first mend of a 孤帆 takes two planks and brings it to 90% (108/120)', p.ship.hp === 108 && p.ship.repairs === 1 && g.count('木板') === 28, [p.ship.hp, p.ship.repairs, g.count('木板')]);
+      ok('v0.8.19: the first mend of a 孤帆 takes two planks and brings it to 90% (v0.9.107: 112.5/125)', p.ship.hp === 112.5 && p.ship.repairs === 1 && g.count('木板') === 28, [p.ship.hp, p.ship.repairs, g.count('木板')]);
       g.repairShip(p.ship); ok('v0.8.19: above 90% there is nothing to mend', p.ship.repairs === 1 && /用不著修/.test(g.msgText));
       const mats = []; for (let k = 2; k <= 4; k++) { p.ship.hp = 20; const b0 = g.count('木板'), i0 = g.count('鐵'), t0 = g.count('鎢鋼'); g.repairShip(p.ship); mats.push([b0 - g.count('木板'), i0 - g.count('鐵'), t0 - g.count('鎢鋼')].join('/')); }
       p.ship.hp = 20; g.repairShip(p.ship);
@@ -2972,7 +2972,7 @@ const result = await page.evaluate(async () => {
       ok('v0.8: two tiles from it the hint line names the 東海青龍', /東海青龍/.test(document.getElementById('msg').textContent), document.getElementById('msg').textContent);
       g.pressGather(); ok('v0.8: once taught, E only gets a word from the 青龍 (never an attack)', /去吧/.test(g.msgText) && dr.hp === G.DB['青龍'].hp, g.msgText); }
     const hp0 = p.ship.hp; g.mendShips(DAY);
-    ok('v0.8: taught by the 青龍, a 孤帆 mends itself — half its hull a day, full in two', Math.abs(p.ship.hp - Math.min(120, hp0 + 60)) < 1e-3, p.ship.hp);
+    ok('v0.8: taught by the 青龍, a 孤帆 mends itself — half its hull a day, full in two', Math.abs(p.ship.hp - Math.min(125, hp0 + 62.5)) < 1e-3, p.ship.hp);
     const pk = w.addShip(az.x - 12, az.y + 6, { kind: '方舟', hp: 20, skulls: [], repairs: 0 }); g.mendShips(DAY / 2);
     ok('v0.8: …and a parked ship mends too (方舟: a quarter of 420 in half a day)', Math.abs(pk.hp - (20 + 105)) < 1e-3, pk.hp); w.removeShip(U.key(az.x - 12, az.y + 6));
     g.toggleMap(); await sleep(60); const mv = g.renderer.mapView; g.toggleMap();
@@ -6158,8 +6158,21 @@ try {
       const board = (kind, x, y) => { p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip(kind), { dir: 'v', x0: x, y0: y }); p.x = p.rx = x; p.y = p.ry = y; p.moveT = 0; };
       const push = (kind, wk) => { const [x, y] = at; board(kind, x, y); g.waves = []; const one = g.addWave(wk, x, y - 3, [0, 1]); for (let i = 0; i < 30 && one && !one.hit; i++) g.waveTick(0.5); return p.ship.y0 - y; };
       if (at) { o.skiffSwell = push('孤帆', '湧'); o.hpSwell = p.ship.hp; o.skiffBillow = push('孤帆', '濤'); o.hpSkiff = p.ship.hp; o.msg = g.msgText; o.arkSwell = push('方舟', '湧'); o.arkBillow = push('方舟', '濤'); o.hpArk = p.ship.hp; }
+      o.harm = g.billowHurt();
+      if (at) {   // v0.9.107 使用者定：濤打船照難度 2／10／20／35
+        const keepD = g.diff; o.byDiff = ['story', 'easy', 'normal', 'hard'].map(k => { g.diff = XIEYI.DIFF[k]; const [x, y] = at; board('孤帆', x, y); g.waves = []; const one = g.addWave('濤', x, y - 3, [0, 1]); for (let i = 0; i < 30 && one && !one.hit; i++) g.waveTick(0.5); return 125 - p.ship.hp; }); g.diff = keepD; }
+      if (at) {   // v0.9.107 使用者定：落水的人被濤打到照難度掉命（十息一下）；湧不傷人
+        const [x, y] = at; p.sailing = false; p.ship = null; p.swimming = true; p.swimT = 60; p.x = p.rx = x; p.y = p.ry = y; p.hp = 100; g.waveSwimCd = 0; g.waves = [];
+        const sw = g.addWave('湧', x, y - 3, [0, 1]); for (let i = 0; i < 30 && sw && sw.left > 0 && sw.cells.length; i++) g.waveTick(0.5); const afterSwell = p.hp;
+        g.waves = []; const b1 = g.addWave('濤', x, y - 3, [0, 1]); for (let i = 0; i < 30 && b1 && !b1.hit; i++) g.waveTick(0.5); const after1 = p.hp;
+        g.waves = []; const b2 = g.addWave('濤', x, y - 3, [0, 1]); for (let i = 0; i < 8 && b2 && !b2.hit; i++) g.waveTick(0.5); const after2 = p.hp, cd = g.waveSwimCd;
+        g.waveSwimCd = 0; g.waves = []; const b3 = g.addWave('濤', x, y - 3, [0, 1]); for (let i = 0; i < 30 && b3 && !b3.hit; i++) g.waveTick(0.5); const after3 = p.hp;
+        o.swim = { afterSwell, after1, after2, after3, cd, msg: g.msgText }; p.swimming = false; p.hp = 100; g.waves = []; }
+      if (at) {   // v0.9.107 使用者定：湧推不動靠岸的船（船身碰到岸）——這裡把「碰到岸」接上去看規矩
+        const [x, y] = at; board('孤帆', x, y); const keepLB = g.landBeside; g.landBeside = () => [[x - 1, y]]; g.waves = []; const sw = g.addWave('湧', x, y - 3, [0, 1]); for (let i = 0; i < 30 && sw && !sw.hit; i++) g.waveTick(0.5); g.landBeside = keepLB;
+        o.ashore = { y0: p.ship.y0 - y, hp: p.ship.hp, hit: !!(sw && sw.hit) }; g.waves = []; }
       if (at) {   // v0.9.106：濤推不動（前面是岸）也照樣打船；命不夠就碎、落水
-        const [x, y] = at; board('孤帆', x, y); p.ship.hp = 20; g.waves = []; const one = g.addWave('濤', x, y - 3, [0, 1]); for (let i = 0; i < 30 && one && !one.hit; i++) g.waveTick(0.5); o.wreck = { swim: p.swimming, sail: p.sailing, ship: p.ship, msg: g.msgText }; p.swimming = false;
+        const [x, y] = at; board('孤帆', x, y); p.ship.hp = o.harm; g.waves = []; const one = g.addWave('濤', x, y - 3, [0, 1]); for (let i = 0; i < 30 && one && !one.hit; i++) g.waveTick(0.5); o.wreck = { swim: p.swimming, sail: p.sailing, ship: p.ship, msg: g.msgText }; p.swimming = false;
         board('孤帆', x, y); const keep = g.galeShove; g.galeShove = () => 0; g.waves = []; const two = g.addWave('濤', x, y - 3, [0, 1]); for (let i = 0; i < 30 && two && !two.hit; i++) g.waveTick(0.5); g.galeShove = keep; o.pinned = { hp: p.ship.hp, y0: p.ship.y0 - y, msg: g.msgText }; }
       { const [x, y] = at, row0 = (v) => v.cells.filter(c => c[3] === 0); g.waves = []; const s1 = g.addWave('湧', x, y, [0, 1], { seed: 9 }); g.waves = []; const s2 = g.addWave('湧', x, y, [0, 1], { seed: 9 }); g.waves = []; const t1 = g.addWave('濤', x, y, [0, 1], { seed: 4 }); g.waves = [];
         o.shape = { swLen: row0(s1).length, swRows: new Set(s1.cells.map(c => c[3])).size, swBent: new Set(row0(s1).map(c => c[1])).size, same: JSON.stringify(s1.cells) === JSON.stringify(s2.cells), tLen: t1.cells.length, tBent: new Set(t1.cells.map(c => c[1])).size }; }   // 浪頭照現實的海浪：長、彎、湧成組
@@ -6167,6 +6180,19 @@ try {
       { const [x, y] = at; p.sailing = false; p.ship = null; p.swimming = false; const px = x - 12, rec = Object.assign(World.newShip('孤帆'), { dir: 'v' }); w.addShip(px, y, rec); g.waves = [];   // 停著的船不被浪推走（v0.9.92 使用者定）
         const one = g.addWave('濤', px, y - 3, [0, 1], { seed: 2 }); for (let i = 0; i < 30 && one && one.left > 0; i++) g.waveTick(0.5); o.parked = !!one && w.ships.has(U.key(px, y)) && w.get(px, y) === '舟'; w.removeShip(U.key(px, y)); g.waves = []; }
       { const keepB = p.bosses, z = g.bossZone('修蛇'); p.x = p.rx = z.x; p.y = p.ry = z.y + 60; p.bosses = {}; const inG = g.waveBossK(); p.bosses = { '修蛇': { day: 1 } }; const beat = g.waveBossK(); p.bosses = {}; p.x = p.rx = z.x + 200; const out = g.waveBossK(); p.bosses = keepB; o.bossK = [inG, beat, out]; }
+      { const rf = G.reefs(g.seed)[0], rc = rf && rf[0], z = G.zones(g.seed).find(q => q.id === '青龍');   // v0.9.107：大陸三百格；龍淵的小礁不算
+        let sea = null; if (rf) { const own = new Set(rf.map(([a, b]) => a + ',' + b)); for (let d = 1; d < 6 && !sea; d++) for (const [a, b] of rf) for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = [a + ux * d, b + uy * d]; if (!sea && !own.has(q.join()) && g.seaWater(q[0], q[1])) sea = q; } }
+        o.land = { home: w.bigLand(g.spawn.x, g.spawn.y), reef: rc ? w.bigLand(rc[0], rc[1]) : true, reefSea: !!sea && w.openSea(sea[0], sea[1], 15), z: !!z }; }
+      { // v0.9.107：從本島往外找第一處開闊的海，讓濤朝本島來；走進本島十五格內的那幾格化成湧
+        let st = null, ux = 1, uy = 0; for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { if (st) break; for (let d = 40; d < 400; d++) { const x = g.spawn.x + a * d, y = g.spawn.y + b * d; if (w.openSea(x, y, 15)) { st = [x + a * 3, y + b * 3]; ux = a; uy = b; break; } } }
+        o.soften = { st }; if (st) { p.sailing = false; p.ship = null; p.x = p.rx = st[0] - ux * 10; p.y = p.ry = st[1] - uy * 10; g.waves = []; const tw = g.addWave('濤', st[0], st[1], [-ux, -uy], { len: 12, run: 30 }); let ever = false, close = 0;
+          for (let i = 0; i < 60 && tw; i++) { g.waveTick(0.35); if (tw.kid && tw.kid.cells.length) ever = true; for (const [cx, cy] of tw.cells) if (!w.openSea(cx, cy, 15)) close++; }
+          o.soften = { st, kid: !!(tw && tw.kid), kidKind: tw && tw.kid && tw.kid.kind, ever, close }; g.waves = []; } }
+      { // v0.9.107：舊存檔的孤帆照比例補命
+        p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip('孤帆'), { dir: 'v', x0: at[0], y0: at[1] }); p.x = p.rx = at[0]; p.y = p.ry = at[1]; p.ship.hp = 60; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 120, skulls: [], repairs: 0 } }];
+        const mk = (at[0] + 9) + ',' + at[1]; w.addShip(at[0] + 9, at[1], Object.assign(World.newShip('孤帆'), { hp: 120, dir: 'v' })); g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(sv)); old.ver = 'v0.9.106';
+        g.load(old); const moored = [...w.ships.values()].find(r => r.kind === '孤帆'), r1 = [p.ship && p.ship.hp, p.hold[0] && p.hold[0].ship.hp, moored && moored.hp];
+        g.load(sv); r1.push(p.ship && p.ship.hp); o.oldSkiff = r1; for (const k of [...w.ships.keys()]) w.removeShip(k); p.hold = []; }
       p.sailing = false; p.ship = null; p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
       g.billowP = 1; g.waves = []; for (let i = 0; i < 30; i++) g.waveTick(1); o.billowHome = g.waves.filter(v => v.kind === '濤').length; g.billowP = 0; g.waves = [];
       o.notOnLand = !g.addWave('湧', g.spawn.x, g.spawn.y, [1, 0]);
@@ -6186,8 +6212,14 @@ try {
         o.shore = { at: a2, minCos: Math.min(...seen), near, bad, awayNear, toward: toward ? toward.cells.length : 0 }; }
       return o;
     });
-    ok2('v0.9.91: a swell (湧) pushes a 孤帆 one tile and leaves its hull alone; v0.9.106 (user): a great wave (濤) pushes a 孤帆 three tiles and an 方舟 two (an 方舟 still shrugs off a 湧), and knocks 25 off the hull of either', !!wv.at && wv.skiffSwell === 1 && wv.hpSwell === 120 && wv.skiffBillow === 3 && wv.hpSkiff === 95 && wv.arkSwell === 0 && wv.arkBillow === 2 && wv.hpArk === 395 && /濤打來，孤帆被推開了 3 格，船的命 95\/120/.test(wv.msg), wv);
-    ok2('v0.9.106: …a 濤 still hurts a boat it cannot push (pinned against something), and a boat with 25 or less left is smashed and you are in the water', wv.pinned && wv.pinned.hp === 95 && wv.pinned.y0 === 0 && /推不動/.test(wv.pinned.msg) && wv.wreck && wv.wreck.swim && !wv.wreck.sail && !wv.wreck.ship && /碎了/.test(wv.wreck.msg), { pinned: wv.pinned, wreck: wv.wreck });
+    ok2('v0.9.91: a swell (湧) pushes a 孤帆 one tile and leaves its hull alone; v0.9.106 (user): a great wave (濤) pushes a 孤帆 three tiles and an 方舟 two (an 方舟 still shrugs off a 湧), and hurts the hull of either (v0.9.107: by difficulty; a 孤帆 has 125)', !!wv.at && wv.skiffSwell === 1 && wv.hpSwell === 125 && wv.skiffBillow === 3 && wv.hpSkiff === 125 - wv.harm && wv.arkSwell === 0 && wv.arkBillow === 2 && wv.hpArk === 420 - wv.harm && new RegExp('濤打來，孤帆被推開了 3 格，船的命 ' + (125 - wv.harm) + '/125').test(wv.msg), wv);
+    ok2('v0.9.107 (user): a 濤 knocks 2 / 10 / 20 / 35 off the boat you are on, on 逍遙 / 初履 / 人間 / 宗師', wv.byDiff && wv.byDiff.join() === '2,10,20,35', wv.byDiff);
+    ok2('v0.9.107 (user): in the water a 湧 never hurts you; a 濤 takes the same 2 / 10 / 20 / 35 (here 人間: 20), at most once every ten seconds — a second 濤 right after does nothing, after the ten seconds it hurts again', wv.swim && wv.swim.afterSwell === 100 && wv.swim.after1 === 100 - wv.harm && wv.swim.after2 === wv.swim.after1 && wv.swim.cd > 0 && wv.swim.after3 === wv.swim.after1 - wv.harm && /嗆了一大口海水/.test(wv.swim.msg), wv.swim);
+    ok2('v0.9.107 (user): a 湧 does not push a boat that is up against the shore (and never hurts it); the wave is spent', wv.ashore && wv.ashore.y0 === 0 && wv.ashore.hp === 125 && wv.ashore.hit, wv.ashore);
+    ok2('v0.9.106: …a 濤 still hurts a boat it cannot push (pinned against something), and a boat with that much or less left is smashed and you are in the water', wv.pinned && wv.pinned.hp === 125 - wv.harm && wv.pinned.y0 === 0 && /推不動/.test(wv.pinned.msg) && wv.wreck && wv.wreck.swim && !wv.wreck.sail && !wv.wreck.ship && /碎了/.test(wv.wreck.msg), { pinned: wv.pinned, wreck: wv.wreck });
+    ok2('v0.9.107 (user): land for a 濤 is a mainland of three hundred tiles or more — the home island counts, a little reef in the Dragon Abyss does not, so the sea right beside the reef is still open sea for a 濤', wv.land && wv.land.home && !wv.land.reef && wv.land.reefSea, wv.land);
+    ok2('v0.9.107 (user): a 濤 rolling toward a mainland turns into a 湧 once it is within fifteen tiles of it (the 湧 part carries on toward the shore; no 濤 cell is ever left that close)', wv.soften && wv.soften.kid && wv.soften.kidKind === '湧' && wv.soften.close === 0 && wv.soften.ever, wv.soften);
+    ok2('v0.9.107: a save from before v0.9.107 has its 孤帆 topped up in proportion (120 → 125 full, 60 → 62.5), aboard, in the hold and moored; one saved now is left as it is', wv.oldSkiff && wv.oldSkiff.join() === '62.5,125,125,60', wv.oldSkiff);
     ok2('v0.9.92: a parked boat is not pushed by waves (only the one you are on); inside the unbeaten 修蛇\'s battlefield 湧 and 濤 rise twice as often, after it falls or outside its ground as usual', wv.parked && wv.bossK.join() === '2,1,1', { parked: wv.parked, bossK: wv.bossK });
     ok2('v0.9.91: …crests are long and curved like real waves, not a short straight line — a 湧 comes in a set of two or three crests at least twelve long, a 濤 is one long bent crest; the same seed gives the same shape (for recording)', wv.shape && wv.shape.swLen >= 12 && wv.shape.swRows >= 2 && wv.shape.swBent >= 2 && wv.shape.same && wv.shape.tLen >= 15 && wv.shape.tBent >= 2, wv.shape);
     ok2('v0.9.91: …濤 only rises on open sea fifteen tiles from land (none while you stand on the home island), a 湧 never starts on land, and both draw on the sea without errors', wv.billowHome === 0 && wv.notOnLand && wv.drawn === 2, wv);
@@ -6623,8 +6655,8 @@ try {
       for (const ch of ['木', '灶', '缸']) { w.set(p.x + 1, p.y, ch); p.fx = 1; p.fy = 0; g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); out[ch] = document.getElementById('msg').textContent; }
       w.set(p.x + 1, p.y, '草'); return out; });
     ok2('v0.9.82: the prompt line names what you face in English with the glyph beside it, and what it gives as an item (a tree gives wood, quicker with an axe); a stove says how to open it', /^Facing: tree \(木\) · E take wood \(quicker with an axe\)/.test(facing['木']) && /open the stove/.test(facing['灶']) && /^Water vat · water/.test(facing['缸']), facing);
-    const holdEn = await hud.evaluate(() => { const g = XIEYI.game, p = g.player; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 120 } }]; g.holdSig = ''; g.buildHold(); return document.getElementById('hold').textContent; });
-    ok2('v0.9.82: the boat hold reads in English (Hold 1/3, Skiff, hull, bare prow, repairs)', /^Hold 1\/3/.test(holdEn) && /Skiff/.test(holdEn) && /hull 120\/120/.test(holdEn) && /bare prow/.test(holdEn), holdEn);
+    const holdEn = await hud.evaluate(() => { const g = XIEYI.game, p = g.player; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 125 } }]; g.holdSig = ''; g.buildHold(); return document.getElementById('hold').textContent; });
+    ok2('v0.9.82: the boat hold reads in English (Hold 1/3, Skiff, hull, bare prow, repairs)', /^Hold 1\/3/.test(holdEn) && /Skiff/.test(holdEn) && /hull 125\/125/.test(holdEn) && /bare prow/.test(holdEn), holdEn);
     {   // v0.9.90 使用者：英文版共工命條旁的方框寫英文（Sea／Land／Sky，換模式時 ?），小魔王命條的命數用半形斜線
       const b90 = await hud.evaluate(async () => { const g = XIEYI.game, p = g.player, E = g.ents, out = {}, px = p.x, py = p.y, box = () => document.getElementById('bossbar-mode');
         g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = e.max = 5000;

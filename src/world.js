@@ -23,6 +23,7 @@
   const TIDE_WET = 0.7;          // 灘一天裡有七成時間在水下（退潮 0.12–0.42）；放在灘上的網魚來得慢，間隔除以這個數
   const N8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
   const N4 = [[0, -1], [-1, 0], [1, 0], [0, 1]];
+  const BIG_LAND = 300;   // v0.9.107 使用者定：濤認的「陸地」是連著三百格以上不是水的地（openSea()、bigLand()）
   // 天氣：雨。一場雨下 RAIN_MIN–RAIN_MAX 秒，停後隔 RAIN_GAP_MIN–RAIN_GAP_MAX 秒再來（真隨機，不走種子）；
   // 下雨時屋外的燈每盞每息有 rainLampP 的真隨機機會被澆壞（預設 RAIN_LAMP_P；開局由 game.js 照難度改成 DIFF.*.lampP：初履 1/4500、人間 1/2500、宗師 1/800）；ROOM_LIMIT 格內被磚圍得住才算屋裡
   // 霧障：每日擲 FOG_ROLLS 次、每次 FOG_P 的真隨機機會起一片霧（每日最多兩片，第二日起）；一片 FOG_MIN–FOG_MAX 格、形狀隨機長；
@@ -781,12 +782,26 @@
     }
     precip() { return this.time < this.rainUntil; }   // 雨雷雪
     // 深海（v0.9.18 使用者定）：「淼」，而且離陸地與沙洲（灘）至少 DEEP_R 格（照原本的地看，算圓）；算過的格子記著
-    openSea(x, y, r) {   // v0.9.91 濤：這一格是淼、方圓 r 格內（照底稿、算圓）沒有陸地與灘；r 照呼叫的給，各自記快取
+    openSea(x, y, r) {   // v0.9.91 濤：這一格是海、方圓 r 格內（照底稿、算圓）沒有陸地；r 照呼叫的給，各自記快取
+      // v0.9.107 使用者定：陸地只算大陸——上下左右連著 BIG_LAND 格以上不是水的地（灘也算地）；小礁、小孤嶼不算，濤照樣起、照樣過。這一格是海水就行（淺水也算，淡水不算）
       const k = r + '|' + U.key(x, y), C = this.openCache || (this.openCache = new Map()); let v = C.get(k); if (v !== undefined) return v;
       if (C.size > 40000) C.clear();
-      v = this.base(x, y) === '淼';
-      for (let dy = -r; dy <= r && v; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); for (let dx = -w; dx <= w; dx++) { const d = DB[this.base(x + dx, y + dy)]; if (!d || d.kind !== 'water') { v = false; break; } } }
+      const d0 = DB[this.base(x, y)]; v = !!d0 && d0.kind === 'water' && !d0.fresh;
+      for (let dy = -r; dy <= r && v; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); for (let dx = -w; dx <= w; dx++) { const d = DB[this.base(x + dx, y + dy)]; if ((!d || d.kind !== 'water') && this.bigLand(x + dx, y + dy)) { v = false; break; } } }
       C.set(k, v); return v;
+    }
+    bigLand(x, y) {   // v0.9.107：這格（底稿）是不是一塊大陸——上下左右連著 BIG_LAND 格以上、不是水的地；數到 BIG_LAND 就停，整塊記快取
+      const K = U.key(x, y), C = this.bigCache || (this.bigCache = new Map()); let v = C.get(K); if (v !== undefined) return v;
+      const land = (a, b) => { const d = DB[this.base(a, b)]; return !d || d.kind !== 'water'; };
+      if (!land(x, y)) return false;
+      if (C.size > 200000) C.clear();
+      const seen = new Set([K]), q = [[x, y]]; let big = false;
+      for (let i = 0; i < q.length && !big; i++) {
+        const [a, b] = q[i]; if (C.get(U.key(a, b)) === true) { big = true; break; }
+        for (const [dx, dy] of N4) { const na = a + dx, nb = b + dy, nk = U.key(na, nb); if (seen.has(nk) || !land(na, nb)) continue; seen.add(nk); q.push([na, nb]); if (seen.size >= BIG_LAND) { big = true; break; } }
+      }
+      for (const k2 of seen) C.set(k2, big);
+      return big;
     }
     shoreDir(x, y, r) {   // v0.9.99 近岸的湧：方圓 r 格（照底稿、算圓）有陸地（不是海水的都算，灘、淡水也算）就回朝陸地的方向 [ux, uy]（每格陸地的單位向量照距離平方倒數加權再合起來；兩邊抵消時照最近那格），沒有回 null；有快取
       const k = r + '|' + U.key(x, y), C = this.shoreCache || (this.shoreCache = new Map()); let v = C.get(k); if (v !== undefined) return v;
