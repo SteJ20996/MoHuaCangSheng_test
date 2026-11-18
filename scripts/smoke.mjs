@@ -6384,7 +6384,7 @@ try {
     // 開一局、暫停：暫停面板也是英文；遊戲開著時換語言，面板跟著重寫
     await drawer(page, false); await page.click('#btn-new'); await page.waitForTimeout(200); if (!(await page.evaluate(() => !!(window.XIEYI && window.XIEYI.game)))) await page.click('#btn-new');
     await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 }); await page.waitForTimeout(200);
-    await page.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; if (!g.userPaused) g.togglePause(); }); await page.waitForTimeout(100);
+    await page.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; for (let i = 0; i < 8 && g.naming; i++) g.nameOk(0); if (!g.userPaused) g.togglePause(); }); await page.waitForTimeout(100);
     const h6 = await hanIn('#pause'), pe = await page.evaluate(() => ({ diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, langHidden: document.getElementById('pause-lang').classList.contains('hidden'), slot: document.querySelector('#saveas .saveas-slot span').textContent }));
     ok2('v0.9.81: the pause panel is English (Resume, Main Menu, difficulty names, Save to with its eight slots); its language button reads 中文', h6.length === 0 && pe.diff === 'Carefree,First Steps,Mortal Realm,Grandmaster' && pe.en === '中文' && pe.langHidden && /This game|Island|Empty/.test(pe.slot), { h6, pe });
     await page.click('#pause-en'); await page.waitForTimeout(120);
@@ -6454,7 +6454,7 @@ try {
       ok2('v0.9.93: reloading keeps Japanese', j2.lang === 'ja' && j2.begin === '書きはじめる', j2);
       await jp.click('#btn-new'); await jp.waitForTimeout(200); if (!(await jp.evaluate(() => !!(window.XIEYI && window.XIEYI.game)))) await jp.click('#btn-new');
       await jp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 }); await jp.waitForTimeout(200);
-      await jp.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; if (!g.userPaused) g.togglePause(); }); await jp.waitForTimeout(100);
+      await jp.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; for (let i = 0; i < 8 && g.naming; i++) g.nameOk(0); if (!g.userPaused) g.togglePause(); }); await jp.waitForTimeout(100);
       const l6 = await latin('#pause'), pj = await jp.evaluate(() => ({ diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, ja: document.getElementById('pause-ja').textContent, h: document.querySelector('#pause h1').textContent, resume: document.getElementById('pause-resume').textContent, slot: document.querySelector('#saveas').textContent.slice(0, 80) }));
       ok2('v0.9.93: the pause panel is Japanese (一時停止, 再開, difficulty names, ここに保存 with its eight slots); its language buttons read English and 中文', l6.length === 0 && pj.diff === '逍遥,初履,人間,宗師' && pj.h === '一時停止' && pj.resume === '再開' && pj.en === 'English' && pj.ja === '中文' && /この一局|空き/.test(pj.slot), { l6, pj });
       await jp.click('#pause-ja'); await jp.waitForTimeout(120);
