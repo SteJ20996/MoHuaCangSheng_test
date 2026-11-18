@@ -1726,6 +1726,8 @@ const result = await page.evaluate(async () => {
     ok('back to 繁體: the original text is put back, including the toast written while simplified', !I18N.hans && document.documentElement.lang === 'zh-TW' && lore.textContent === lore0 && help.textContent === help0 && toasts().indexOf('櫃裡的鐵與鳥') >= 0 && localStorage.getItem('xieyi.lang') === 'hant', toasts().slice(-20));
     document.getElementById('pause-lang').click(); await sleep(20); const viaPause = I18N.hans; document.getElementById('pause-lang').click(); await sleep(20);
     ok('the pause-panel button switches back and forth', viaPause && !I18N.hans && document.getElementById('pause-lang').textContent === '简体中文');
+    { const row = document.getElementById('pause-langs'), ids = row ? [...row.querySelectorAll('button')].map(b => b.id) : [], main = document.getElementById('pause-resume').parentElement;
+      ok('v0.9.103 (user): the pause panel puts the language buttons on a row of their own, labelled 文字, below 繼續 / 生存之道 / 回到主頁', ids.join() === 'pause-lang,pause-en,pause-ja' && main !== row && !main.querySelector('#pause-lang, #pause-en, #pause-ja') && /文字/.test(row.querySelector('.lab').textContent) && main.nextElementSibling === row, ids); }
     g.removeItem('鐵', 1); }
   // ============ v0.6.2：一日三百息從半夜起算、精確到四位、墟與補牆、草花田路上放東西、舊存檔 ============
   { ok('v0.6.2: a fresh island wakes in the early morning, just after dawn (v0.9.17: that day\'s sunrise, 立春 at 32°N)', new window.World(w.seed + 7).time === U.r4(DAY * (window.CAL.dawn(0) + 0.01)) && window.CAL.dawn(0) > 0.27);
