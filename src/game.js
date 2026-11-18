@@ -17,7 +17,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.100';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.101';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -30,8 +30,8 @@
   if (new URLSearchParams(location.search).get('demo') === '1' && !SERVER.demo) SERVER.demo = {};   // v0.9.38：網址帶 ?demo=1 就照試玩服跑（冒煙測試用；只會收緊、不會打開什麼）
   const num = (c) => (c === Infinity ? '∞' : c);   // 測試格的無數個顯示成 ∞
   let DAY = 480;   // 一晝夜幾個現實世界秒：v0.9.100 起一律 480（使用者定）；v0.6.10–v0.9.99 看難度（初履 420、人間 360、宗師 300），v0.6.2–v0.6.9 一律 300。開島或讀檔時連 world.js 一起定下（World.setDay）
-  // v0.9.100 使用者定：一日的消耗照難度定（一夜以晝夜各半算）——飽一日：逍遙 25.2、初履 40.32、人間 50.4（原本人間一日的量）、宗師 55（DIFF.*.dayFood，沒寫就照 FOOD_DAY × hunger）；
-  // 夜裡屋外的冷每息：初履 0.375（一夜 90）、人間 0.45（108）、宗師 0.525（126），逍遙 0.525 再乘 warmK 0.5（63）（DIFF.*.cold）；
+  // v0.9.100 使用者定：一日的消耗照難度定（一夜以晝夜各半算）——飽一日：逍遙 10（v0.9.101；v0.9.100 是 25.2）、初履 40.32、人間 50.4（原本人間一日的量）、宗師 55（DIFF.*.dayFood，沒寫就照 FOOD_DAY × hunger）；
+  // 夜裡屋外的冷每息：初履 0.375（一夜 90）、人間 0.45（108）、宗師 0.525（126），逍遙 1/6 再乘 warmK 0.5（20；v0.9.101，v0.9.100 是 63）（DIFF.*.cold）；
   // 愜意自己掉的、不寐多掉的、屋裡沒燈有魄時掉的乘 paceK()（＝PACE_DAY ÷ DAY＝3/4，一日的量跟原本人間一樣）再乘 DIFF.*.sanFast（逍遙以外快一成五），踏實時回的只乘 paceK()；
   // 燈帽蠟燭、火把、灶鼎窯的柴、雨澆燈的機會照舊按息算（燈帽 500 息、火把 180 息、煤 150 息……）；力、命、打鬥、中毒、魄蝕心、雪地水裡沼澤大漠這些也照舊按息算；按日算的（作物、節令、荷包、魄第幾夜）照舊按日
   const PACE_DAY = 360;   // 人間原本一日幾息（v0.6.10–v0.9.99）：愜意的步調照它
@@ -58,7 +58,7 @@
   DIFF.easy.ghostFlat = true;
   // 逍遙（v0.9.65 使用者定）：數值同初履（base：照難度分的表查初履那一欄）；死了不落荷包、膽氣東西都不掉，畫面變灰、半息後兩個鈕，選了復活再數三息，原地站起來（revive）；
   // 不睡不罰（noWake）；魔王戰不限時，從進去起每 XY_ASK 息問一聲要不要繼續，認輸不罰（noBossT）；閒遊的三個開關一律開、讀檔甩掉追兵或蜃不扣膽氣（calm）
-  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70, ghostSan: DIFF.easy.ghostSan * 0.75, cold: 0.525, sanFast: 1 });   // v0.9.80 使用者定：魄近身蝕心減四分之一（初履每息 −4 → −3）   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
+  DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70, ghostSan: DIFF.easy.ghostSan * 0.75, dayFood: 10, cold: 1 / 6, sanFast: 1 });   // v0.9.101 使用者定（逍遙不夠逍遙）：飽一日 10、夜裡屋外一夜的暖 20（cold 1/6 × warmK 0.5 × 240 息）；睡一覺扣的飽照舊 12 × hunger   // v0.9.80 使用者定：魄近身蝕心減四分之一（初履每息 −4 → −3）   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
   // 魄來的頭一夜（v0.9.73 使用者定，加快一點點進程）：逍遙第十八、初履第十五、人間第十二、宗師第九夜（原本逍遙與初履第廿一、人間第十三、宗師第九）；試玩照它，玩到這一夜過完
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
@@ -1222,7 +1222,7 @@
       if (td.shelter) dw = 5;
       else if (w.heatNear(p.x, p.y, 2)) dw = 4;
       else {
-        dw = dark > 0.5 ? -(this.diff.cold || 0.525) : 1.5;   // 夜裡屋外的冷照難度（v0.9.100：初履一夜 90、人間 108、宗師 126，逍遙再減半）；雪、水、沼、大漠這些待多久冷多久的照舊
+        dw = dark > 0.5 ? -(this.diff.cold || 0.525) : 1.5;   // 夜裡屋外的冷照難度（v0.9.100：初履一夜 90、人間 108、宗師 126，逍遙 20）；雪、水、沼、大漠這些待多久冷多久的照舊
         if (tile === '雪') dw -= 1.2;
         if (desert && dark > 0.5) { dw -= DESERT_COLD; if (!p.warned.desertNight) { p.warned.desertNight = true; this.toast(tr('大漠夜寒', 'Desert night chill', '砂漠の夜寒'), tr('太陽一落，沙漠冷得刺骨，暖每息再 −' + DESERT_COLD + '。生個火、穿上內襯。', 'Once the sun sets, the desert turns bitterly cold: warmth −' + DESERT_COLD + ' more per second. Light a fire and put on an undershirt.', '日が沈むと、砂漠は骨まで凍える寒さになる：暖が毎秒さらに −' + DESERT_COLD + '。火をおこし、肌着を着よう。')); } }
         if (p.snowT > SNOW_GRACE) { dw -= this.snowDrain(); if (!p.warned.snow) { p.warned.snow = true; this.toast(tr('寒氣逼人', 'Biting cold', '寒気が迫る'), tr('離雪域太近，暖越掉越快。離遠些、生個火；或吃口烤的，熱氣九十息內凍不傷命。', 'Too close to the snowfields: your warmth drains faster and faster. Move away, light a fire, or eat something grilled — for 90 seconds the cold can’t hurt your life.', '雪原に近すぎて、暖の減りがどんどん速くなる。離れるか、火をおこすか、焼いたものを食べよう——九十秒は寒さで命が削られない。')); } }
