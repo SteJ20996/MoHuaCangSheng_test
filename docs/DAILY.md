@@ -2786,6 +2786,10 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 - 冬天夜長，一夜掉得多；雪地、水裡、沼澤、大漠的冷照舊另算。
 - 生存之道中英日的「難度」「暖」「日夜」、`docs/SPEC.md` 的表、冒煙測試跟著改。
 
+## 九十三、v0.9.101–v0.9.102 上線正式服
+
+2026-11-18 使用者說「上線」：v0.9.101（逍遙飽一日 10、夜寒 20）與 v0.9.102（夜寒一夜逍遙 20、初履 50、人間 70、宗師 100）搬到正式庫，`src/server.js` 照舊不搬。Steam 的完整版與試玩照正式庫 Actions 的 Artifacts 重新下載上傳（`InkWild-full-win64-v0.9.102`、`InkWild-demo-win64-v0.9.102`）。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
