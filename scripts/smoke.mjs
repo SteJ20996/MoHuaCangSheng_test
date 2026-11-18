@@ -5825,8 +5825,8 @@ try {
     await lp.keyboard.press('Enter'); await lp.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 });
     const before = await lp.evaluate(() => { const g = XIEYI.game; for (let i = 0; i < 8 && g.naming; i++) g.nameOk(0); g.clock = 5000; g.player.cour = Math.max(g.player.cour, 1200); g.save(); g.crossSea(); document.getElementById('voyage-new').click(); return { home: g.home, low: g.player.lowDiff, cour: g.player.cour, armed: !!g.voyArm, carry: localStorage.getItem('xieyi.carry') }; });
     await Promise.all([lp.waitForNavigation({ waitUntil: 'load' }), lp.click('#voyage-new')]); await lp.waitForTimeout(300);
-    const keys = await lp.evaluate(() => { const raw = localStorage.getItem('xieyi.carry'), clk = JSON.parse(localStorage.getItem('xieyi.carry.clk') || 'null');
-      localStorage.setItem('xieyi.carry', raw.replace(/@\d+/, '@3')); clk.slot = 3; localStorage.setItem('xieyi.carry.clk', JSON.stringify(clk));   // 當作從第三格渡的海：第一、二格空著，落筆也要寫回第三格
+    const keys = await lp.evaluate(() => { const raw = localStorage.getItem('xieyi.carry'), clkRaw = localStorage.getItem('xieyi.carry.clk'), clk = JSON.parse(clkRaw || 'null'), moved = JSON.parse(clkRaw || 'null');
+      localStorage.setItem('xieyi.carry', raw.replace(/@\d+/, '@3')); moved.slot = 3; localStorage.setItem('xieyi.carry.clk', JSON.stringify(moved));   // 當作從第三格渡的海：第一、二格空著，落筆也要寫回第三格
       return { raw, clk, s1: !!localStorage.getItem('xieyi.save.v5'), live: !!localStorage.getItem('xieyi.live') }; });
     await lp.click('[data-diff="hard"]'); await lp.click('#btn-new'); await lp.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 });
     const after = await lp.evaluate(() => { const g = XIEYI.game; return { home: g.home, clock: g.clock, low: g.player.lowDiff, cour: g.player.cour, why: g.lhbWhy(), line: g.lhbLine(), left: [localStorage.getItem('xieyi.carry'), localStorage.getItem('xieyi.carry.clk')] }; });
