@@ -3198,7 +3198,7 @@ const result = await page.evaluate(async () => {
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { area.push([p.x + dx, p.y + dy, w.get(p.x + dx, p.y + dy)]); w.set(p.x + dx, p.y + dy, '草'); }
     const night = {}; setDay(0.02);
     for (const k of ['story', 'easy', 'normal', 'hard']) { g.diff = D[k]; p.snowT = 0; p.stillT = 0; p.warm = 80; p.food = 95; p.san = 90; g.updateStats(1); night[k] = U.r4((80 - p.warm) * 240); }
-    ok('v0.9.100: a night outdoors (taken as half of 480 s) costs 90 / 108 / 126 warmth on 初履 / 人間 / 宗師; v0.9.101: 20 on 逍遙', Math.abs(night.story - 20) < 0.01 && Math.abs(night.easy - 90) < 0.01 && Math.abs(night.normal - 108) < 0.01 && Math.abs(night.hard - 126) < 0.01, night);
+    ok('v0.9.102: a night outdoors (taken as half of 480 s) costs 20 / 50 / 70 / 100 warmth on 逍遙 / 初履 / 人間 / 宗師', Math.abs(night.story - 20) < 0.01 && Math.abs(night.easy - 50) < 0.01 && Math.abs(night.normal - 70) < 0.01 && Math.abs(night.hard - 100) < 0.01, night);
     setDay(0.53); const drop = {}, gain = {};
     for (const k of ['story', 'easy', 'normal', 'hard']) { g.diff = D[k]; p.awake = 0; g.sanAcc = 0; p.sta = p.staMax; p.food = 50; p.warm = 95; p.san = 50; g.updateStats(1); drop[k] = 50 - p.san;
       g.sanAcc = 0; p.food = 95; p.warm = 95; p.sta = p.staMax; p.san = 50; g.updateStats(1); gain[k] = p.san - 50; }
@@ -3840,7 +3840,7 @@ const result = await page.evaluate(async () => {
     const S = run('story'), E = run('easy');
     g.viewDark = keep.vd;
     const r = (a, b) => b ? a / b : NaN;
-    ok('v0.9.79: one breath at night on 逍遙 vs 初履: stamina comes back 1.5×; v0.9.101: food 10 vs 40.32 a day, the night\'s cold 20 vs 90 a night; v0.9.100: sanity (not content) drops half as fast without 初履\'s extra 15%', Math.abs(r(S.food, E.food) - 10 / 40.32) < 1e-3 && Math.abs(r(S.warm, E.warm) - 20 / 90) < 1e-3 && Math.abs(r(S.sta, E.sta) - 1.5) < 1e-3 && Math.abs(r(S.san, E.san) - 0.5 / 1.15) < 1e-3 && E.warm > 0 && E.san > 0, { S, E });
+    ok('v0.9.79: one breath at night on 逍遙 vs 初履: stamina comes back 1.5×; v0.9.101: food 10 vs 40.32 a day; v0.9.102: the night\'s cold 20 vs 50 a night; v0.9.100: sanity (not content) drops half as fast without 初履\'s extra 15%', Math.abs(r(S.food, E.food) - 10 / 40.32) < 1e-3 && Math.abs(r(S.warm, E.warm) - 20 / 50) < 1e-3 && Math.abs(r(S.sta, E.sta) - 1.5) < 1e-3 && Math.abs(r(S.san, E.san) - 0.5 / 1.15) < 1e-3 && E.warm > 0 && E.san > 0, { S, E });
     p.food = 75; p.warm = 75; p.sta = p.staMax * 0.75; g.diff = D.story; const cS = g.content(); g.diff = D.easy; const cE = g.content();
     ok('v0.9.79: 飽暖力 at seven and a half tenths is content on 逍遙 (sanity comes back) but not on 初履 (needs nine)', cS && !cE, { cS, cE });
     g.diff = keep.diff; p.food = keep.food; p.warm = keep.warm; p.sta = keep.sta; p.san = keep.san; p.hp = keep.hp; p.awake = keep.awake; p.warned = Object.assign(p.warned, keep.warned); }
