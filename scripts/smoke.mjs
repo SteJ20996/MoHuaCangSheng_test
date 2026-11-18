@@ -3213,19 +3213,19 @@ const result = await page.evaluate(async () => {
     g.diff = d0; g.wornWarm = ww; g.torchLit = tl; for (const [x, y, c] of area) w.set(x, y, c);
     p.food = kp.food; p.warm = kp.warm; p.san = kp.san; p.sta = kp.sta; p.meal = kp.meal; w.time = kp.t; p.snowT = kp.snowT; p.stillT = kp.stillT; p.awake = kp.awake; p.caveK = kp.caveK; }
   // ============ v0.9.103 龍虎榜（使用者定）：全程宗師、斃共工的那一刻停錶；用時是世界在走的時間，讀檔不倒轉 ============
-  { const D = XIEYI.DIFF, d0 = g.diff, kp = { clock: g.clock, no: g.lhbNo, rec: g.lhbRec, ho: p.hardOnly, last: g.last, paused: g.paused, test: g.test }, lhb0 = localStorage.getItem('xieyi.lhb');
+  { const D = XIEYI.DIFF, d0 = g.diff, kp = { clock: g.clock, no: g.lhbNo, rec: g.lhbRec, ho: p.hardOnly, low: p.lowDiff, last: g.last, paused: g.paused, test: g.test }, lhb0 = localStorage.getItem('xieyi.lhb');
     localStorage.removeItem('xieyi.lhb'); g.test = false;
     const step = (ts) => { const up = g.update; g.update = () => {}; try { g.last = ts - 50; g.frameStep(ts); } finally { g.update = up; } };   // 只看時鐘：這一幀不跑世界（不然人站的地方會觸發登島取名之類）
     g.clock = 100; g.paused = false; step(1050); const run1 = g.clock;
     g.paused = true; step(2050); const held = g.clock; g.paused = false;
     ok('v0.9.103: the board\'s clock runs only while the world runs (here +0.05 s for a frame); paused, it stands still', Math.abs(run1 - 100.05) < 1e-6 && held === run1, [run1, held]);
-    g.diff = D.normal; p.hardOnly = false; const whyN = g.lhbWhy(), lineN = g.lhbLine();
-    g.diff = D.hard; p.hardOnly = false; const whyH = g.lhbWhy();
-    p.hardOnly = true; g.lhbNo = 'carry'; const whyC = g.lhbWhy(); g.lhbNo = '';
+    g.diff = D.normal; p.hardOnly = false; p.lowDiff = 'normal'; const whyN = g.lhbWhy(), lineN = g.lhbLine();
+    g.diff = D.hard; p.lowDiff = 'story'; const lineS = g.lhbLine();
+    p.hardOnly = true; p.lowDiff = 'hard'; g.lhbNo = 'carry'; const whyC = g.lhbWhy(); g.lhbNo = '';
     const keepC = g.clock; g.clock = null; const whyO = g.lhbWhy(); g.clock = keepC;
     g.test = true; const whyT = g.lhbWhy(); g.test = false;
     const okNow = g.lhbWhy(), line = g.lhbLine();
-    ok('v0.9.103: only games on 宗師 from start to finish are timed for the board — not other difficulties, a changed difficulty, a carried-over game, a pre-v0.9.103 game or a test slot', /宗師/.test(whyN) && lineN === '' && /換過難度/.test(whyH) && /渡海/.test(whyC) && /v0\.9\.103/.test(whyO) && /測試格/.test(whyT) && okNow === '' && /^龍虎榜計時 1:40（/.test(line), [whyN, lineN, whyH, whyC, whyO, whyT, okNow, line]);
+    ok('v0.9.104: every difficulty is timed now — a game goes on the board of the lowest difficulty it has been played on (人間 here; switched down to 逍遙 once, it is the 逍遙 board even on 宗師); still not a carried-over game, a pre-v0.9.103 game or a test slot', whyN === '' && /記在人間榜/.test(lineN) && /記在逍遙榜/.test(lineS) && /渡海/.test(whyC) && /v0\.9\.103/.test(whyO) && /測試格/.test(whyT) && okNow === '' && /^龍虎榜計時 1:40（記在宗師榜/.test(line), [whyN, lineN, lineS, whyC, whyO, whyT, okNow, line]);
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), clk = LHB.clockOf(g.gid);
     ok('v0.9.103: the save carries the clock, and the board remembers the longest this game has run (so loading an older save cannot turn it back)', Math.abs(sv.clock - 100.05) < 1e-6 && Math.abs(clk - 100.05) < 1e-6 && sv.lhb === undefined, [sv.clock, clk]);
     LHB.add({ gid: 'other-1', seed: 5, t: 50, day: 30, at: 1 }); LHB.add({ gid: 'other-2', seed: 6, t: 9000, day: 90, at: 2 });
@@ -3235,19 +3235,26 @@ const result = await page.evaluate(async () => {
     const z = g.bossZone('共工'), E = g.ents, ents0 = E.list.slice(), keep = { x: p.x, y: p.y }, sv0 = { bosses: p.bosses, trophies: p.trophies, feats: p.feats, gold: p.gold, codex: p.codex, cour: p.cour, azure: p.azure, bai: p.bai, zhu: p.zhu, gongLost: p.gongLost, jingFor: p.jingFor, scrolls: p.scrolls, xuanjia: p.xuanjia, pav: p.pavilion, key2: p.key2, stele: p.gongStele };
     p.x = p.rx = z.x + 20; p.y = p.ry = z.y; E.px = p.x; E.py = p.y; p.sailing = false; p.swimming = false; p.fight = null; p.bosses = {}; p.trophies = {}; p.feats = []; p.gongLost = undefined;
     const stub = { pav: g.placePavilion, key: g.grantKey, stele: g.placePillarStele }; g.placePavilion = () => null; g.grantKey = () => {}; g.placePillarStele = () => {};   // 亭、鑰、碑不在這裡立（別的測試要用）
+    const ups = [], steam0 = window.XIEYI_STEAM; window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a) };   // 假的 Steam 橋：只收上傳
     g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = 1; document.getElementById('toasts').innerHTML = ''; g.kill(e); g.placePavilion = stub.pav; g.grantKey = stub.key; g.placePillarStele = stub.stele;
+    if (steam0 === undefined) delete window.XIEYI_STEAM; else window.XIEYI_STEAM = steam0;
     const rec = g.lhbRec, toast = document.getElementById('toasts').textContent, list = LHB.list().map(r => r.gid + ':' + r.t), c1 = g.clock; step(3050); const c2 = g.clock;
     const recap = g.recapHtml(), sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.9.103: slaying 共工 puts the game on the board (2nd here, behind a faster one) with its time and day; a toast says so; the clock stops', !!rec && rec.rank === 2 && Math.abs(rec.t - 3725.4) < 1e-6 && rec.day === g.day() && list[1] === g.gid + ':3725.4' && /龍虎榜/.test(toast) && /第 2 名/.test(toast) && /1:02:05/.test(toast) && c1 === c2 && sv2.lhb && sv2.lhb.rank === 2, [rec, list, toast.slice(0, 120), c1, c2]);
-    ok('v0.9.103: the recap at the vow has a 龍虎榜 row (time, day, rank now)', /<th>龍虎榜<\/th><td>用時 1:02:05 · 第 \d+ 日 · 第 2 名/.test(recap), recap.slice(0, 400));
+    ok('v0.9.103: slaying 共工 puts the game on the board (2nd on the 宗師 board here, behind a faster one) with its time and day; a toast says so; the clock stops', !!rec && rec.rank === 2 && rec.d === 'hard' && Math.abs(rec.t - 3725.4) < 1e-6 && rec.day === g.day() && list[1] === g.gid + ':3725.4' && /龍虎榜/.test(toast) && /宗師榜第 2 名/.test(toast) && /1:02:05/.test(toast) && c1 === c2 && sv2.lhb && sv2.lhb.rank === 2 && sv2.lhb.d === 'hard', [rec, list, toast.slice(0, 120), c1, c2]);
+    ok('v0.9.104: …and, on the desktop with Steam, the same moment is sent to the Steam world board CLEAR_HARD in milliseconds with day, 服, solo and island', ups.length === 1 && ups[0][0] === 'CLEAR_HARD' && ups[0][1] === 3725400 && ups[0][2][0] === g.day() && ups[0][2].length === 4 && ups[0][2][3] === (g.seed | 0), ups);
+    ok('v0.9.103: the recap at the vow has a 龍虎榜 row (board, time, day, rank now)', /<th>龍虎榜<\/th><td>宗師榜 · 用時 1:02:05 · 第 \d+ 日 · 第 2 名/.test(recap), recap.slice(0, 400));
     { const r2 = LHB.add({ gid: g.gid, seed: 1, t: 10, day: 1, at: 9 }), first = LHB.list().find(r => r.gid === g.gid);
       ok('v0.9.103: one game goes on the board once — slaying 共工 again from an older save does not replace the first time', r2 === 2 && Math.abs(first.t - 3725.4) < 1e-6, [r2, first]); }
     { const m = JSON.parse(JSON.stringify(LHB.merge({ v: 1, runs: [{ gid: 'x', t: 300, day: 9, at: 5 }], clk: { x: [300, 5], y: [40, 1] } }, { v: 1, runs: [{ gid: 'z', t: 200, day: 8, at: 6 }, { gid: 'x', t: 250, day: 9, at: 7 }], clk: { y: [80, 2] } })));
       ok('v0.9.103: two copies of the board (e.g. from Steam Cloud) merge — both games kept, the same game keeps its first record, clocks take the longer', m.runs.map(r => r.gid + r.t).join() === 'z200,x300' && m.clk.y[0] === 80 && m.clk.x[0] === 300, m); }
+    { for (let i = 0; i < 12; i++) LHB.add({ d: 'easy', gid: 'e' + i, seed: i, t: 1000 + i, day: 9, at: 100 + i }); const easy = LHB.list('easy'), hard = LHB.list('hard'), r0 = LHB.rankOf('e0');
+      ok('v0.9.104: four boards, one per difficulty, each keeping its own top ten (twelve 初履 runs leave ten there and the 宗師 board as it was)', easy.length === 10 && easy[0].gid === 'e0' && easy.every(r => r.d === 'easy') && hard.length === 3 && hard.every(r => r.d === 'hard') && r0 === 1 && !LHB.list('story').length, [easy.length, hard.length, r0]); }
+    { const ups = [], steam0 = window.XIEYI_STEAM; window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a), state: () => 'on' }; const n = LHB.sync(); window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a), state: () => 'no-steam' }; const n2 = LHB.sync(); if (steam0 === undefined) delete window.XIEYI_STEAM; else window.XIEYI_STEAM = steam0;
+      ok('v0.9.104: opening the game with Steam running re-sends the fastest run of each board (Steam keeps the best), nothing when Steam is off', n === 2 && ups.length === 2 && ups.map(u => u[0]).sort().join() === 'CLEAR_EASY,CLEAR_HARD' && ups.find(u => u[0] === 'CLEAR_EASY')[1] === 1000000 && n2 === 0, ups); }
     ok('v0.9.103: times read as h:mm:ss (m:ss under an hour)', LHB.fmt(65) === '1:05' && LHB.fmt(3725.9) === '1:02:05' && LHB.fmt(0) === '0:00', [LHB.fmt(65), LHB.fmt(3725.9)]);
     E.list = ents0; p.fight = null; p.inBoss = {}; g.mud = new Map(); g.burns = []; g.bossSig = null; g.bossZero = null; p.x = p.rx = keep.x; p.y = p.ry = keep.y; E.px = p.x; E.py = p.y;
     p.bosses = sv0.bosses; p.trophies = sv0.trophies; p.feats = sv0.feats; p.gold = sv0.gold; p.codex = sv0.codex; p.cour = sv0.cour; p.azure = sv0.azure; p.bai = sv0.bai; p.zhu = sv0.zhu; p.gongLost = sv0.gongLost; p.jingFor = sv0.jingFor; p.scrolls = sv0.scrolls; p.xuanjia = sv0.xuanjia; p.pavilion = sv0.pav; p.key2 = sv0.key2; p.gongStele = sv0.stele; g.courSig = '';
-    g.diff = d0; g.clock = kp.clock; g.lhbNo = kp.no; g.lhbRec = kp.rec; p.hardOnly = kp.ho; g.paused = kp.paused; g.test = kp.test; g.last = kp.last;
+    g.diff = d0; g.clock = kp.clock; g.lhbNo = kp.no; g.lhbRec = kp.rec; p.hardOnly = kp.ho; p.lowDiff = kp.low; g.paused = kp.paused; g.test = kp.test; g.last = kp.last;
     ok('v0.9.103: the board tests leave no name box or pause behind', !g.naming && !g.userPaused, [!!g.naming, g.userPaused]);
     if (lhb0 == null) localStorage.removeItem('xieyi.lhb'); else localStorage.setItem('xieyi.lhb', lhb0); g.save(); }
   // ============ v0.6.10：魚多八成、鷹多兩成五 ============
@@ -5775,15 +5782,38 @@ try {
     const empty = await lp.evaluate(() => { document.getElementById('btn-lhb').click(); const t = document.getElementById('lhb-body').textContent, r = document.getElementById('lhb-rule').textContent, open = !document.getElementById('lhbpanel').classList.contains('hidden'); return { t, r, open }; });
     await lp.keyboard.press('Enter'); await lp.waitForTimeout(200); const noStart = await lp.evaluate(() => !window.XIEYI || !XIEYI.game);
     await lp.keyboard.press('Escape'); const shut = await lp.evaluate(() => document.getElementById('lhbpanel').classList.contains('hidden'));
-    ok2('v0.9.103: the start page has a 龍虎榜 slip by 成就; it opens the board (empty: no names yet) with the rules; Enter does not start a game behind it; Esc closes it', empty.open && /榜上還沒有名字/.test(empty.t) && /從頭到尾都選宗師/.test(empty.r) && /讀回早一點的存檔，錶不倒轉/.test(empty.r) && noStart && shut, [empty, noStart, shut]);
+    ok2('v0.9.103: the start page has a 龍虎榜 slip by 成就; it opens the board (empty: no names yet) with the rules; Enter does not start a game behind it; Esc closes it', empty.open && /榜上還沒有名字/.test(empty.t) && /開過的最低難度那一榜/.test(empty.r) && /讀回早一點的存檔，錶不倒轉/.test(empty.r) && noStart && shut, [empty, noStart, shut]);
     await lp.click('[data-diff="hard"]'); await lp.click('#btn-new'); await lp.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 });
     const a = await lp.evaluate(() => { const g = XIEYI.game, r = { clock: g.clock, why: g.lhbWhy(), ho: g.player.hardOnly, gid: g.gid }; g.clock = 50; g.save(); localStorage.setItem('xieyi.lhb', JSON.stringify({ v: 1, runs: [{ gid: 'old-run', seed: 3, t: 7777, day: 50, at: Date.now(), gold: 1 }], clk: { [g.gid]: [900, Date.now()] } })); return r; });
     await lp.goto(base, { waitUntil: 'load' }); await lp.waitForTimeout(300);
-    const board = await lp.evaluate(() => { document.getElementById('btn-lhb').click(); const t = document.querySelector('#lhb-body table.lhb tbody').textContent; document.getElementById('lhb-close').click(); return t; });
+    const board = await lp.evaluate(() => { document.getElementById('btn-lhb').click(); document.querySelector('#lhb-tabs [data-lhbd="hard"]').click(); const t = document.querySelector('#lhb-body table.lhb tbody').textContent; document.getElementById('lhb-close').click(); return t; });
     await lp.keyboard.press('Enter'); await lp.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 });
     const b = await lp.evaluate(() => ({ clock: XIEYI.game.clock, gid: XIEYI.game.gid }));
     ok2('v0.9.103: a new 宗師 game starts timed from zero; reloading it after the board has seen it run longer (900 s) picks up from 900, not the save\'s 50 — loading never turns the clock back', a.clock < 5 && a.why === '' && a.ho === true && b.gid === a.gid && b.clock >= 900 && b.clock < 905, [a, b]);
     ok2('v0.9.103: the board lists a game: rank, time 2:09:37, day, island, 服 for the golden one', /^1\s*2:09:37第 50 日#3/.test(board.replace(/\d{4}-\d\d-\d\d/, '')) && /服/.test(board), board);
+    // v0.9.104：中途換到較低的難度，這一局就記在那一榜；換回宗師也不再回宗師榜
+    await lp.evaluate(() => { const g = XIEYI.game; g.changeDiff('easy'); g.changeDiff('easy'); });
+    await lp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.diff.key === 'easy' && !XIEYI.game.paused, null, { timeout: 20000 });
+    const low1 = await lp.evaluate(() => ({ low: XIEYI.game.player.lowDiff, line: XIEYI.game.lhbLine() }));
+    await lp.evaluate(() => { const g = XIEYI.game; g.changeDiff('hard'); g.changeDiff('hard'); });
+    await lp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.diff.key === 'hard' && !XIEYI.game.paused, null, { timeout: 20000 });
+    const low2 = await lp.evaluate(() => ({ low: XIEYI.game.player.lowDiff, ho: XIEYI.game.player.hardOnly, line: XIEYI.game.lhbLine(), clock: XIEYI.game.clock }));
+    ok2('v0.9.104: a 宗師 game switched down to 初履 goes on the 初履 board, and stays there after switching back up; the clock carries on through the reloads', low1.low === 'easy' && /記在初履榜/.test(low1.line) && low2.low === 'easy' && low2.ho === false && /記在初履榜/.test(low2.line) && low2.clock >= 900, [low1, low2]);
+    // 起始頁的榜：四個難度各一頁；網頁版沒有世界榜，桌面版連著 Steam 多一頁（這裡用假的 Steam 橋）
+    await lp.goto(base, { waitUntil: 'load' }); await lp.waitForTimeout(300);
+    const tabs = await lp.evaluate(async () => {
+      localStorage.setItem('xieyi.lhb', JSON.stringify({ v: 1, runs: [{ d: 'easy', gid: 'e1', seed: 8, t: 600, day: 20, at: Date.now() }, { d: 'hard', gid: 'h1', seed: 3, t: 7777, day: 50, at: Date.now() }], clk: {} }));
+      const $ = (q) => document.querySelector(q); $('#btn-lhb').click(); $('#lhb-tabs [data-lhbd="easy"]').click();
+      const r = { names: [...document.querySelectorAll('#lhb-tabs [data-lhbd]')].map(b => b.textContent).join(), easy: $('#lhb-body').textContent, world0: !!$('#lhb-tabs [data-lhbw]') };
+      $('#lhb-tabs [data-lhbd="story"]').click(); r.story = $('#lhb-body').textContent;
+      window.XIEYI_STEAM = { lbUpload() {}, state: () => 'on', lbState: () => 'on', lbTop: async (name) => name === 'CLEAR_HARD' ? { ok: true, top: [{ rank: 1, ms: 5400000, det: [40, 1, 1, 7], name: '<b>墨客</b>' }, { rank: 2, ms: 7777000, det: [50, 0, 0, 3], name: '', me: true }], near: [{ rank: 2, ms: 7777000, det: [50, 0, 0, 3], name: '', me: true }] } : { ok: false, why: 'no-steam' } };
+      $('#lhb-close').click(); $('#btn-lhb').click(); $('#lhb-tabs [data-lhbd="hard"]').click(); r.world1 = !!$('#lhb-tabs [data-lhbw="1"]'); $('#lhb-tabs [data-lhbw="1"]').click();
+      await new Promise(ok => setTimeout(ok, 80)); r.hardWorld = $('#lhb-body').innerHTML;
+      $('#lhb-tabs [data-lhbd="easy"]').click(); await new Promise(ok => setTimeout(ok, 80)); r.easyWorld = $('#lhb-body').textContent;
+      delete window.XIEYI_STEAM; $('#lhb-close').click(); return r;
+    });
+    ok2('v0.9.104: the start-page board has a page per difficulty (逍遙 初履 人間 宗師); each shows only its own runs; the web version has no world page', tabs.names === '逍遙榜,初履榜,人間榜,宗師榜' && /10:00/.test(tabs.easy) && !/2:09:37/.test(tabs.easy) && /逍遙榜上還沒有名字/.test(tabs.story) && !tabs.world0, tabs);
+    ok2('v0.9.104: with Steam running there is a Steam world page — names (escaped), times, 服, you marked and your rank; when Steam is off it says so', tabs.world1 && /1:30:00/.test(tabs.hardWorld) && /&lt;b&gt;墨客/.test(tabs.hardWorld) && /Steam 玩家（你）/.test(tabs.hardWorld) && /class="top2 me"/.test(tabs.hardWorld) && /第 2 名/.test(tabs.hardWorld) && /Steam 沒開著/.test(tabs.easyWorld), tabs);
     await lp.close(); }
   { // ============ v0.9.67 起始頁改版（使用者定）：故事兩句、生存之道成書挪到故事後面、難度頁籤連著說明、文字一欄寫明遊戲裡能換、各鈕各有樣子、吐槽在最下面一行 ============
     const st = await page.evaluate(() => {

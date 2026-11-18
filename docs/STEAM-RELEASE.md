@@ -233,7 +233,7 @@
 1. **後台建成就**：App Admin → Stats & Achievements → Achievements，照 `docs/ACHIEVEMENTS.md` 一條一條建。**API Name 照表抄、大小寫一樣、定了別改**（遊戲用它報；改了已經拿到的玩家對不上）。顯示名與說明分語言填：english、tchinese（繁中）、schinese（簡中），表上三欄都有。三條隱藏的：`FU` **不勾 Hidden**（v0.9.59 使用者定：要露一點提示；Steam 的 Hidden 解鎖前什麼都不顯示），說明欄填表上的那句提示、不填真正的條件；`LOCUST`、`BOLT` **勾 Hidden**（v0.9.60 使用者定：這兩條的名字「飛蝗」「雷擊不死」解鎖前就看得到、等於說了答案），說明欄照填真正的條件，提示只在遊戲裡。
 2. **圖示**：`assets/achievements/<API名>.png` 是拿到的、`<API名>_locked.png` 是沒拿到的，都是 256×256 PNG（Valve 建議 256 的 PNG、最小 64；沒拿到的那張後台也能自動轉灰，我們給的是自己畫的雙鉤，隱藏的寫「？」、旁邊一點提示的圖）。改了清單就重跑 `NODE_PATH=$(npm root -g) node scripts/make-ach-icons.mjs`。
 3. **Publish**：成就跟商店頁一樣要到 Publish 那頁發佈才生效（這一步我沒能在後台核對：這次的工作環境連不上 partner.steamgames.com，照 Steamworks 一般的流程寫，到時候看後台的提示）。
-4. **裝 steamworks.js**：`cd desktop && npm i steamworks.js`（會進 `package.json` 與 lockfile，CI 的 `npm ci` 跟著裝）。它帶的是 Steam 可轉發的 `steam_api` 函式庫，不是 Steamworks SDK（SDK 照舊不進 GitHub）。裝了以後先在 Windows 上跑一次桌面冒煙測試：`XIEYI_STEAM.state()` 沒有 App ID 時應該是 `no-appid`（冒煙測試目前查的是 `no-module`，裝了要改這一項）。
+4. **裝 steamworks.js**（v0.9.104 起連 koffi 一起裝、都要進 `dependencies`，見 5.3a）：`cd desktop && npm i steamworks.js`（會進 `package.json` 與 lockfile，CI 的 `npm ci` 跟著裝）。它帶的是 Steam 可轉發的 `steam_api` 函式庫，不是 Steamworks SDK（SDK 照舊不進 GitHub）。裝了以後先在 Windows 上跑一次桌面冒煙測試：`XIEYI_STEAM.state()` 沒有 App ID 時應該是 `no-appid`（冒煙測試目前查的是 `no-module`，裝了要改這一項）。
 5. **本機試**：Steam 開著、執行檔旁邊放一個 `steam_appid.txt`（內容只有 App ID；**上架的包裡不放**，從 Steam 啟動時 Steam 會給 `SteamAppId`）。也可以設環境變數 `XIEYI_STEAM_APPID`。拿一條成就看 Steam 的覆蓋層跳不跳；後台的 Stats & Achievements 有重設自己帳號成就的工具，或用 steamworks.js 的 `achievement.clear(id)`。
 6. **試玩不設成就**：試玩是另一個 App，`src/ach.js` 在試玩裡不報 Steam、只記在本機；同一台電腦開完整版時一併補報。
 
@@ -241,9 +241,29 @@ steamworks.js 的函式照它 GitHub 上的型別檔（`client.d.ts`）核過：
 
 Valve 對還沒建立信任（「Steam is learning about this game」）的新遊戲，成就上限 100 條；我們五十二條。
 
-### 5.3a 龍虎榜（v0.9.103：只有本機的榜，Steam 排行榜沒接）
+### 5.3a 龍虎榜與 Steam 世界榜（v0.9.103 本機的榜；v0.9.104 接上 Steam，等 App ID 實測）
 
-遊戲裡的龍虎榜（全程宗師、斃共工的那一刻停錶，`src/lhb.js`）記在 `xieyi.lhb`，桌面版寫成 `.sav` 跟著 Steam Cloud（5.2 的 `*.sav` 規則已經涵蓋，不用另設）。**Steam 的全球排行榜沒接**：Steamworks 本身合用（後台建一個 ascending 的排行榜、顯示成時間，上傳用 KeepBest），但遊戲接 Steam 用的 steamworks.js 0.4.0 沒有排行榜的 JS 介面。要做得換綁定或自己寫原生外掛，也得先想好怎麼防改過的分數；使用者還沒定要不要（`docs/DAILY.md`〈九十四〉七之 3）。
+遊戲裡的龍虎榜（斃共工的那一刻停錶；四個難度各一榜，一局記在它開過的最低難度）記在 `xieyi.lhb`，桌面版寫成 `.sav` 跟著 Steam Cloud（5.2 的 `*.sav` 規則已經涵蓋）。完整版另報上 Steam 的世界榜：`desktop/main.js` 的 `lbApi()` 用 koffi 叫 steamworks.js 帶的 steam_api 函式庫（steamworks.js 0.4.0 的 JS 介面沒有排行榜，函式庫裡有）。
+
+拿到 App ID 那天，跟 5.3 第 4 步一起做：
+
+1. **裝兩個套件，都要進 `dependencies`**：`cd desktop && npm i steamworks.js@0.4.0 koffi@2.16.4`（koffi 用 2.x：原生檔在套件裡，3.x 拆成另外的套件，打包規則沒算進去）。`desktop/pack.mjs`（v0.9.104 起）只把這兩個套件包進遊戲、原生檔放在 asar 外面；沒寫進 `dependencies` 的話，打包時的修剪會把它們刪掉。v0.9.104 以前的打包整個 `node_modules` 都不收，5.3 的成就照那時的寫法也報不上去，已一起修了。
+2. **後台建四個排行榜**（App Admin → Stats & Achievements → Leaderboards；不建也行，遊戲第一次報時 `FindOrCreateLeaderboard` 會照下面的設定建）：
+
+   | 名稱（照抄、定了別改） | 排序 | 顯示 |
+   |---|---|---|
+   | `CLEAR_STORY` | Ascending（越小越前） | Time (milliseconds) |
+   | `CLEAR_EASY` | Ascending | Time (milliseconds) |
+   | `CLEAR_NORMAL` | Ascending | Time (milliseconds) |
+   | `CLEAR_HARD` | Ascending | Time (milliseconds) |
+
+   顯示名分語言填：逍遙／初履／人間／宗師（英文 Carefree／First Steps／Mortal Realm／Grandmaster、日文同漢字）。**Writes 不要勾 Trusted**：Trusted 只收伺服器經 Web API 寫的分數，本作沒有伺服器，勾了遊戲就報不上去。代價是分數可以被改，看到離譜的成績在後台刪。
+3. **本機實測**（Steam 開著、`steam_appid.txt` 或 `XIEYI_STEAM_APPID`；試玩不報，用完整版）：
+   - 開遊戲，起始頁黃榜要多一頁「Steam 世界榜」，點開不是「這一版還沒接上」——是的話看主控台的 `lbWhy`（`no-koffi` 沒裝 koffi、`no-api` 找不到介面、`no-lib` 函式庫載不進來）。
+   - 用一局測試用的存檔斃共工（或在主控台叫 `LHB.upload({ d: 'hard', t: 3600, day: 30, seed: 1 })`），過一會兒重開黃榜，世界榜上要有自己、名次對、時間寫 1:00:00；Steam 社群頁的排行榜也看得到。
+   - 再報一次比較慢的時間，榜上要留著快的那一次（KeepBest）。
+   - 看不到結果、一直「連不上」：可能是輪詢 `GetAPICallResult` 被 steamworks.js 的回呼迴圈先收走了，改用 `SteamAPI_ManualDispatch_GetAPICallResult`，或改用 steamworks-ffi-node（`docs/DAILY.md`〈九十五〉）。
+4. **試玩**是另一個 App，不建排行榜、不報。
 
 ### 5.4 Steam Deck
 - 要先過一般的 **Build Review**，才能申請 **Steam Deck Compatibility Review**；Valve 一週左右測完，結果先給你看，約一週後自動公開。
@@ -335,6 +355,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - [ ] B3（你）兩個 App 各建 Windows Depot、Launch Options 填 `InkWild.exe`（2.7 第 4 步）。
 - [ ] B4（我）**裝 steamworks.js**：`desktop/package.json` 加套件；`desktop/main.js` 的橋接照它的 README 對函式名；桌面冒煙測試原本照 `no-module` 驗，要改成照 `no-steam`（Steam 沒開時）驗。
 - [ ] B5（你）後台照 `docs/ACHIEVEMENTS.md` 建五十二條成就、上傳 `assets/achievements/` 的圖、Publish（5.3）。**照最新的表建**：待旦（v0.9.73 改成「熬過魄來的頭一夜」）、容膝／安居／乘桴／八荒（v0.9.63）、擎天／服了（v0.9.67）的說明改過；`FU` 不勾 Hidden，`LOCUST`、`BOLT` 勾。
+- [ ] B5a（你建榜、我實測）龍虎榜的 Steam 世界榜：後台建 `CLEAR_STORY`／`CLEAR_EASY`／`CLEAR_NORMAL`／`CLEAR_HARD` 四個榜（升冪、毫秒、不勾 Trusted），B4 那一步連 koffi 一起裝，照 5.3a 第 3 步實測（v0.9.104）。
 - [ ] B6（你）Steam Cloud：Auto-Cloud，Windows `WinAppDataRoaming`、子資料夾 `xieyi-shanhai/saves`、`*.sav`（5.2；根目錄的名字是照記憶寫的，設的時候對畫面）。
 - [ ] B6a（你）試玩的 Steam Cloud：同一條 Root Path，**Shared cloud APP ID** 填完整版的 App ID、完整版那一欄留 0（5.2，v0.9.78）。完整版發售後用兩台電腦驗一次試玩存檔帶得過去。
 - [ ] B7（你）從正式庫 Actions 下載 `InkWild-full-win64-版號`、`InkWild-demo-win64-版號`，照 2.7 第 6 步用 ContentBuilder 傳。
