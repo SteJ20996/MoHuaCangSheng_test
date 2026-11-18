@@ -2766,6 +2766,10 @@ v0.9.73 把魄提早到第十八、十五、十二、九夜，數目卻跟著從
 
 **位置**：`src/game.js` 的 `DAY`=480、`PACE_DAY`=360、`FOOD_DAY`=50.4、`paceK()`、`sanFastK()`，`DIFF.*.day`=480、`cold`、`sanFast`、`DIFF.hard.dayFood`；`updateStats()` 的飽、夜裡的冷、愜意、不寐、屋裡有魄；`src/world.js` 的 `restore()`。說明：生存之道中英日的「難度」「暖」「封豨」（時限改寫成息數與約幾日）「愜意」「魄」「日夜」「不寐」，暫停面板換難度的說明，起始頁難度的短句。SteJoy 介紹頁只寫試玩到第幾夜，沒提一日多長，不用改。
 
+## 九十、v0.9.100 上線正式服
+
+2026-11-18 使用者說「上線」：v0.9.100（一日一律 480 息、每日消耗照難度另定、試玩照舊按夜數）搬到正式庫，`src/server.js` 照舊不搬。Steam 的完整版與試玩照正式庫 Actions 的 Artifacts 重新下載上傳（`InkWild-full-win64-v0.9.100`、`InkWild-demo-win64-v0.9.100`）。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
