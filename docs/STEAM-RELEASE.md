@@ -241,6 +241,10 @@ steamworks.js 的函式照它 GitHub 上的型別檔（`client.d.ts`）核過：
 
 Valve 對還沒建立信任（「Steam is learning about this game」）的新遊戲，成就上限 100 條；我們五十二條。
 
+### 5.3a 龍虎榜（v0.9.103：只有本機的榜，Steam 排行榜沒接）
+
+遊戲裡的龍虎榜（全程宗師、斃共工的那一刻停錶，`src/lhb.js`）記在 `xieyi.lhb`，桌面版寫成 `.sav` 跟著 Steam Cloud（5.2 的 `*.sav` 規則已經涵蓋，不用另設）。**Steam 的全球排行榜沒接**：Steamworks 本身合用（後台建一個 ascending 的排行榜、顯示成時間，上傳用 KeepBest），但遊戲接 Steam 用的 steamworks.js 0.4.0 沒有排行榜的 JS 介面。要做得換綁定或自己寫原生外掛，也得先想好怎麼防改過的分數；使用者還沒定要不要（`docs/DAILY.md`〈九十四〉七之 3）。
+
 ### 5.4 Steam Deck
 - 要先過一般的 **Build Review**，才能申請 **Steam Deck Compatibility Review**；Valve 一週左右測完，結果先給你看，約一週後自動公開。
 - 評等是 **Verified**／**Playable**／**Unsupported**。Linux 版有問題時 Valve 改用 Windows 版跑 Proton 測。

@@ -3208,6 +3208,42 @@ const result = await page.evaluate(async () => {
     ok('v0.9.100: lamp-hat candles, torches, fuel and rain on lamps still count in seconds (500 / 180 / coal 150; rain chance as the difficulty says)', G.ITEMS['燈帽'].fuel === 500 && g.fuelOf('煤') === 150 && w.rainLampP === d0.lampP && !('fuelK' in w), [G.ITEMS['燈帽'].fuel, g.fuelOf('煤'), w.rainLampP]);
     g.diff = d0; g.wornWarm = ww; g.torchLit = tl; for (const [x, y, c] of area) w.set(x, y, c);
     p.food = kp.food; p.warm = kp.warm; p.san = kp.san; p.sta = kp.sta; p.meal = kp.meal; w.time = kp.t; p.snowT = kp.snowT; p.stillT = kp.stillT; p.awake = kp.awake; p.caveK = kp.caveK; }
+  // ============ v0.9.103 龍虎榜（使用者定）：全程宗師、斃共工的那一刻停錶；用時是世界在走的時間，讀檔不倒轉 ============
+  { const D = XIEYI.DIFF, d0 = g.diff, kp = { clock: g.clock, no: g.lhbNo, rec: g.lhbRec, ho: p.hardOnly, last: g.last, paused: g.paused, test: g.test }, lhb0 = localStorage.getItem('xieyi.lhb');
+    localStorage.removeItem('xieyi.lhb'); g.test = false;
+    g.clock = 100; g.paused = false; g.last = 1000; g.frameStep(1050); const run1 = g.clock;
+    g.paused = true; g.last = 2000; g.frameStep(2050); const held = g.clock; g.paused = false;
+    ok('v0.9.103: the board\'s clock runs only while the world runs (here +0.05 s for a frame); paused, it stands still', Math.abs(run1 - 100.05) < 1e-6 && held === run1, [run1, held]);
+    g.diff = D.normal; p.hardOnly = false; const whyN = g.lhbWhy(), lineN = g.lhbLine();
+    g.diff = D.hard; p.hardOnly = false; const whyH = g.lhbWhy();
+    p.hardOnly = true; g.lhbNo = 'carry'; const whyC = g.lhbWhy(); g.lhbNo = '';
+    const keepC = g.clock; g.clock = null; const whyO = g.lhbWhy(); g.clock = keepC;
+    g.test = true; const whyT = g.lhbWhy(); g.test = false;
+    const okNow = g.lhbWhy(), line = g.lhbLine();
+    ok('v0.9.103: only games on 宗師 from start to finish are timed for the board — not other difficulties, a changed difficulty, a carried-over game, a pre-v0.9.103 game or a test slot', /宗師/.test(whyN) && lineN === '' && /換過難度/.test(whyH) && /渡海/.test(whyC) && /v0\.9\.103/.test(whyO) && /測試格/.test(whyT) && okNow === '' && /^龍虎榜計時 1:40（/.test(line), [whyN, lineN, whyH, whyC, whyO, whyT, okNow, line]);
+    g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), clk = LHB.clockOf(g.gid);
+    ok('v0.9.103: the save carries the clock, and the board remembers the longest this game has run (so loading an older save cannot turn it back)', Math.abs(sv.clock - 100.05) < 1e-6 && Math.abs(clk - 100.05) < 1e-6 && sv.lhb === undefined, [sv.clock, clk]);
+    LHB.add({ gid: 'other-1', seed: 5, t: 50, day: 30, at: 1 }); LHB.add({ gid: 'other-2', seed: 6, t: 9000, day: 90, at: 2 });
+    g.clock = 3725.4; g.togglePause(); const pl = document.getElementById('pause-lhb'), plT = pl.textContent, plOn = !pl.classList.contains('hidden'); g.togglePause();
+    ok('v0.9.103: the pause panel shows the running clock on a 宗師 game (1:02:05)', plOn && /龍虎榜計時 1:02:05/.test(plT), plT);
+    // 斃共工：入榜、停錶、回顧有一列
+    const z = g.bossZone('共工'), E = g.ents, ents0 = E.list.slice(), keep = { x: p.x, y: p.y }, sv0 = { bosses: p.bosses, trophies: p.trophies, feats: p.feats, gold: p.gold, codex: p.codex, cour: p.cour, azure: p.azure, bai: p.bai, zhu: p.zhu, gongLost: p.gongLost, jingFor: p.jingFor, scrolls: p.scrolls, xuanjia: p.xuanjia, pav: p.pavilion, key2: p.key2, stele: p.gongStele };
+    p.x = p.rx = z.x + 20; p.y = p.ry = z.y; E.px = p.x; E.py = p.y; p.sailing = false; p.swimming = false; p.fight = null; p.bosses = {}; p.trophies = {}; p.feats = []; p.gongLost = undefined;
+    const stub = { pav: g.placePavilion, key: g.grantKey, stele: g.placePillarStele }; g.placePavilion = () => null; g.grantKey = () => {}; g.placePillarStele = () => {};   // 亭、鑰、碑不在這裡立（別的測試要用）
+    g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = 1; document.getElementById('toasts').innerHTML = ''; g.kill(e); g.placePavilion = stub.pav; g.grantKey = stub.key; g.placePillarStele = stub.stele;
+    const rec = g.lhbRec, toast = document.getElementById('toasts').textContent, list = LHB.list().map(r => r.gid + ':' + r.t), c1 = g.clock; g.last = 3000; g.frameStep(3050); const c2 = g.clock;
+    const recap = g.recapHtml(), sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+    ok('v0.9.103: slaying 共工 puts the game on the board (2nd here, behind a faster one) with its time and day; a toast says so; the clock stops', !!rec && rec.rank === 2 && Math.abs(rec.t - 3725.4) < 1e-6 && rec.day === g.day() && list[1] === g.gid + ':3725.4' && /龍虎榜/.test(toast) && /第 2 名/.test(toast) && /1:02:05/.test(toast) && c1 === c2 && sv2.lhb && sv2.lhb.rank === 2, [rec, list, toast.slice(0, 120), c1, c2]);
+    ok('v0.9.103: the recap at the vow has a 龍虎榜 row (time, day, rank now)', /<th>龍虎榜<\/th><td>用時 1:02:05 · 第 \d+ 日 · 第 2 名/.test(recap), recap.slice(0, 400));
+    { const r2 = LHB.add({ gid: g.gid, seed: 1, t: 10, day: 1, at: 9 }), first = LHB.list().find(r => r.gid === g.gid);
+      ok('v0.9.103: one game goes on the board once — slaying 共工 again from an older save does not replace the first time', r2 === 2 && Math.abs(first.t - 3725.4) < 1e-6, [r2, first]); }
+    { const m = JSON.parse(JSON.stringify(LHB.merge({ v: 1, runs: [{ gid: 'x', t: 300, day: 9, at: 5 }], clk: { x: [300, 5], y: [40, 1] } }, { v: 1, runs: [{ gid: 'z', t: 200, day: 8, at: 6 }, { gid: 'x', t: 250, day: 9, at: 7 }], clk: { y: [80, 2] } })));
+      ok('v0.9.103: two copies of the board (e.g. from Steam Cloud) merge — both games kept, the same game keeps its first record, clocks take the longer', m.runs.map(r => r.gid + r.t).join() === 'z200,x300' && m.clk.y[0] === 80 && m.clk.x[0] === 300, m); }
+    ok('v0.9.103: times read as h:mm:ss (m:ss under an hour)', LHB.fmt(65) === '1:05' && LHB.fmt(3725.9) === '1:02:05' && LHB.fmt(0) === '0:00', [LHB.fmt(65), LHB.fmt(3725.9)]);
+    E.list = ents0; p.fight = null; p.inBoss = {}; g.mud = new Map(); g.burns = []; g.bossSig = null; g.bossZero = null; p.x = p.rx = keep.x; p.y = p.ry = keep.y; E.px = p.x; E.py = p.y;
+    p.bosses = sv0.bosses; p.trophies = sv0.trophies; p.feats = sv0.feats; p.gold = sv0.gold; p.codex = sv0.codex; p.cour = sv0.cour; p.azure = sv0.azure; p.bai = sv0.bai; p.zhu = sv0.zhu; p.gongLost = sv0.gongLost; p.jingFor = sv0.jingFor; p.scrolls = sv0.scrolls; p.xuanjia = sv0.xuanjia; p.pavilion = sv0.pav; p.key2 = sv0.key2; p.gongStele = sv0.stele; g.courSig = '';
+    g.diff = d0; g.clock = kp.clock; g.lhbNo = kp.no; g.lhbRec = kp.rec; p.hardOnly = kp.ho; g.paused = kp.paused; g.test = kp.test; g.last = kp.last;
+    if (lhb0 == null) localStorage.removeItem('xieyi.lhb'); else localStorage.setItem('xieyi.lhb', lhb0); g.save(); }
   // ============ v0.6.10：魚多八成、鷹多兩成五 ============
   { const r0 = Math.random; Math.random = () => 0.99; const lo = g.ents.spawnCaps(false, 1); Math.random = () => 0.01; const hi = g.ents.spawnCaps(false, 1); Math.random = r0;
     let fs = 0, es = 0; for (let i = 0; i < 4000; i++) { const c = g.ents.spawnCaps(false, 1); fs += c['魚']; es += c['鷹']; }
@@ -5727,6 +5763,22 @@ try {
     await rp.close(); }
   { const fit = await page.evaluate(() => { const p = document.querySelector('#start .panel'), b = document.getElementById('btn-new').getBoundingClientRect(), pr = p.getBoundingClientRect(); return { vh: innerHeight, sh: p.scrollHeight, ch: p.clientHeight, btnInView: b.bottom <= pr.bottom }; });
     ok2('v0.9.43: at 1280×720 the start page fits without scrolling and 落筆 is in view (it used to need a scroll)', fit.vh === 720 && fit.sh <= fit.ch + 1 && fit.btnInView, fit); }
+  { // ============ v0.9.103 龍虎榜：起始頁的黃榜、讀檔不倒轉（另開一頁，存檔各自分開）============
+    const lp = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'zh-TW' }); lp.on('pageerror', (e) => errors.push('lhb page: ' + e.message));
+    await lp.goto(base, { waitUntil: 'load' }); await lp.waitForTimeout(300);
+    const empty = await lp.evaluate(() => { document.getElementById('btn-lhb').click(); const t = document.getElementById('lhb-body').textContent, r = document.getElementById('lhb-rule').textContent, open = !document.getElementById('lhbpanel').classList.contains('hidden'); return { t, r, open }; });
+    await lp.keyboard.press('Enter'); await lp.waitForTimeout(200); const noStart = await lp.evaluate(() => !window.XIEYI || !XIEYI.game);
+    await lp.keyboard.press('Escape'); const shut = await lp.evaluate(() => document.getElementById('lhbpanel').classList.contains('hidden'));
+    ok2('v0.9.103: the start page has a 龍虎榜 slip by 成就; it opens the board (empty: no names yet) with the rules; Enter does not start a game behind it; Esc closes it', empty.open && /榜上還沒有名字/.test(empty.t) && /從頭到尾都選宗師/.test(empty.r) && /讀回早一點的存檔，錶不倒轉/.test(empty.r) && noStart && shut, [empty, noStart, shut]);
+    await lp.click('[data-diff="hard"]'); await lp.click('#btn-new'); await lp.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 });
+    const a = await lp.evaluate(() => { const g = XIEYI.game, r = { clock: g.clock, why: g.lhbWhy(), ho: g.player.hardOnly, gid: g.gid }; g.clock = 50; g.save(); localStorage.setItem('xieyi.lhb', JSON.stringify({ v: 1, runs: [{ gid: 'old-run', seed: 3, t: 7777, day: 50, at: Date.now(), gold: 1 }], clk: { [g.gid]: [900, Date.now()] } })); return r; });
+    await lp.goto(base, { waitUntil: 'load' }); await lp.waitForTimeout(300);
+    const board = await lp.evaluate(() => { document.getElementById('btn-lhb').click(); const t = document.querySelector('#lhb-body table.lhb tbody').textContent; document.getElementById('lhb-close').click(); return t; });
+    await lp.keyboard.press('Enter'); await lp.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 });
+    const b = await lp.evaluate(() => ({ clock: XIEYI.game.clock, gid: XIEYI.game.gid }));
+    ok2('v0.9.103: a new 宗師 game starts timed from zero; reloading it after the board has seen it run longer (900 s) picks up from 900, not the save\'s 50 — loading never turns the clock back', a.clock < 5 && a.why === '' && a.ho === true && b.gid === a.gid && b.clock >= 900 && b.clock < 905, [a, b]);
+    ok2('v0.9.103: the board lists a game: rank, time 2:09:37, day, island, 服 for the golden one', /^1\s*2:09:37第 50 日#3/.test(board.replace(/\d{4}-\d\d-\d\d/, '')) && /服/.test(board), board);
+    await lp.close(); }
   { // ============ v0.9.67 起始頁改版（使用者定）：故事兩句、生存之道成書挪到故事後面、難度頁籤連著說明、文字一欄寫明遊戲裡能換、各鈕各有樣子、吐槽在最下面一行 ============
     const st = await page.evaluate(() => {
       const $ = (s) => document.querySelector(s), R = (e) => e.getBoundingClientRect(), tabs = [...document.querySelectorAll('#start .diffrow button.tab')], was = $('#start .diffrow button.tab.on');
@@ -6448,7 +6500,7 @@ try {
       });
       await jh.fill('#help-q', '釣り'); await jh.waitForTimeout(80);
       const hq = await jh.evaluate(() => document.getElementById('help-count').textContent);
-      ok2('v0.9.98: in Japanese the manual (H) shows its own Japanese copy — 110 entries, a Japanese table of contents, search finds 釣り — with no Chinese-only wording outside quoted originals', hj.open && hj.ja && !hj.en && !hj.zh && hj.items === 110 && /^目次これは何か/.test(hj.toc) && /件見つかった/.test(hq) && !hj.leak, { hj, hq });
+      ok2('v0.9.98: in Japanese the manual (H) shows its own Japanese copy — 111 entries (v0.9.103 adds 竜虎榜), a Japanese table of contents, search finds 釣り — with no Chinese-only wording outside quoted originals', hj.open && hj.ja && !hj.en && !hj.zh && hj.items === 111 && /^目次これは何か/.test(hj.toc) && /件見つかった/.test(hq) && !hj.leak, { hj, hq });
       await jh.close();
     }
     // ============ v0.9.97 日文第二步之四：剩下的 tr() 全補上、glyphs.js 的資料表、手柄、大魔王與信物、字民的字 ============
@@ -6532,7 +6584,7 @@ try {
       const w = document.createTreeWalker(hp, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (han.test(n.nodeValue) && seen(n.parentElement)) out.push(n.nodeValue.trim().slice(0, 40));
       const toc = [...document.querySelectorAll('#help-toc .toch')].map(a => a.textContent), hits = XIEYI.Help.find('boat'); XIEYI.Help.find(''); hp.classList.add('hidden');
       return { out, toc, hits, items: XIEYI.Help.items.length, full: EN.full('不周山'), names: [tn('不周山'), tn('招搖山'), tn('丹山'), tn('青島'), tn('玄洲')] }; });
-    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 110 entries (v0.9.91 adds swells and great waves), search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 110 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
+    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 111 entries (v0.9.91 adds swells and great waves; v0.9.103 the Dragon-Tiger Board), search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 111 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
     await hud.close(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
