@@ -7,6 +7,7 @@
   const BACKUP_KEY = 'xieyi.backup';   // 改版前的存檔抄過備份了沒（v0.9.20；值是抄的那一版）
   const TAB_KEY = 'xieyi.tab';   // 哪個分頁在玩哪一格（xieyi.tab.N = 分頁的記號；v0.9.35：兩個分頁玩同一格，後開的接手，先開的不再存，免得悄悄蓋掉）
   const RESUME_KEY = 'xieyi.resume';   // 遊戲裡換了難度、重新讀檔：記下要直接接著玩哪一格（讀過就刪，v0.8.2）
+  const CARRY_CLK_KEY = 'xieyi.carry.clk';   // v0.9.105 使用者定（乙）：渡海開的新局，龍虎榜的錶接著前一局走（{ t, low, no, slot }，跟著 xieyi.carry 一起寫一起拿）
   const SAVE_KEY = 'xieyi.save.v5', CARRY_KEY = 'xieyi.carry', SLOT_KEY = 'xieyi.slot', SAVE_SLOTS = 8, SLOT_NAMES = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
   // v0.9.41「繼續遊戲」（使用者選乙）：另開一個即時存檔 xieyi.live，當作第 0 格——遊戲裡的 this.slot 一律是 0，自動存檔（每 AUTOSAVE_T 息、切到背景、關頁面）只寫它；
   // 八格改成手動存檔點，只在暫停面板或魔王地界的「存到」、落筆開新局時寫入。this.home 是這一局出自哪一格（測試格、渡海帶膽氣照它算）
@@ -17,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.104';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.105';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -34,6 +35,7 @@
   // 夜裡屋外的冷一夜（DIFF.*.nightWarm，v0.9.102 使用者定）：逍遙 20、初履 50、人間 70、宗師 100（v0.9.100 是 63／90／108／126；每息＝一夜 ÷ 半日，逍遙再除以 warmK 抵掉後面乘的那一下）；
   // 龍虎榜（v0.9.103 使用者定）：從頭到尾選宗師、斃共工的那一刻停錶，照用時排前十（src/lhb.js、存 xieyi.lhb）；用時是世界在走的時間（frameStep()），讀檔不倒轉，存檔帶 clock／clockNo／lhb
   // v0.9.104 使用者定：龍虎榜照本局開過的最低難度分四榜（p.lowDiff）；桌面版連著 Steam 另報世界榜（desktop/main.js 的 lbApi()、src/lhb.js 的 upload()／sync()／world()）
+  // v0.9.105 使用者定：龍虎榜的外文另取名（英文 Hall of Legends、日文 天下番付，各難度寫「〜の部」）；渡海開的新局錶接著走（CARRY_CLK_KEY，乙）；渡海「再來一座島」按兩次（voyArm／voyageArmUI()）
   // 愜意自己掉的、不寐多掉的、屋裡沒燈有魄時掉的乘 paceK()（＝PACE_DAY ÷ DAY＝3/4，一日的量跟原本人間一樣）再乘 DIFF.*.sanFast（逍遙以外快一成五），踏實時回的只乘 paceK()；
   // 燈帽蠟燭、火把、灶鼎窯的柴、雨澆燈的機會照舊按息算（燈帽 500 息、火把 180 息、煤 150 息……）；力、命、打鬥、中毒、魄蝕心、雪地水裡沼澤大漠這些也照舊按息算；按日算的（作物、節令、荷包、魄第幾夜）照舊按日
   const PACE_DAY = 360;   // 人間原本一日幾息（v0.6.10–v0.9.99）：愜意的步調照它
@@ -550,7 +552,17 @@
         this.player.x = this.player.rx = this.spawn.x; this.player.y = this.player.ry = this.spawn.y;
         try {   // 渡海帶來的膽氣：值@格；沒寫格（舊格式）就誰先開新島誰拿
           const raw = localStorage.getItem(CARRY_KEY) || '', at = raw.indexOf('@'), forSlot = at >= 0 ? parseInt(raw.slice(at + 1), 10) : 0, c = parseInt(raw, 10);
-          if (c > 0 && (!forSlot || forSlot === this.home)) { this.player.cour = c; localStorage.removeItem(CARRY_KEY); this.lhbNo = 'carry'; }   // v0.9.103：帶著膽氣開的局不上龍虎榜
+          if (c > 0 && (!forSlot || forSlot === this.home)) {
+            this.player.cour = c; localStorage.removeItem(CARRY_KEY);
+            // v0.9.105 使用者定（乙）：渡海開的新局照樣上龍虎榜，錶接著渡海前那一局走（攢膽氣花的時間算進去），分榜照兩局開過的最低難度；v0.9.105 以前渡的海沒帶錶，照舊不上榜
+            let k = null; try { k = JSON.parse(localStorage.getItem(CARRY_CLK_KEY) || 'null'); } catch (e2) { k = null; }
+            if (k && typeof k === 'object' && (!(k.slot | 0) || (k.slot | 0) === this.home)) {
+              this.clock = k.t != null && isFinite(+k.t) && +k.t >= 0 ? U.r4(+k.t) : null;
+              if (DIFF_ORDER.indexOf(k.low) >= 0 && DIFF_ORDER.indexOf(k.low) < DIFF_ORDER.indexOf(this.player.lowDiff)) this.player.lowDiff = k.low;
+              this.lhbNo = k.no === 'carry' ? 'carry' : '';
+            } else this.lhbNo = 'carry';
+            try { localStorage.removeItem(CARRY_CLK_KEY); } catch (e3) { /* ignore */ }
+          }
         } catch (e) { /* ignore */ }
       }
       if (!save && G.GEN >= 3) this.gatesFill();   // v0.8.27 第三版：原點的傳送點一開始就亮著
@@ -2208,7 +2220,7 @@
         const t = U.r4(this.clock), day = this.day(), b = this.lhbBoard(), d = b.key, rank = window.LHB ? LHB.add({ d, gid: this.gid, seed: this.seed, t, day, at: Date.now(), ver: GAME_VER, gold: fu ? 1 : 0, solo: f.solo ? 1 : 0 }) : 0;
         this.lhbRec = { t, day, rank, d };
         this.lhbSteam(d, t, day, fu, f.solo);   // Steam 世界榜（v0.9.104）：桌面版連著 Steam 才報
-        this.toast(tr('龍虎榜', 'Dragon-Tiger Board', '竜虎榜'), tr(b.name + '榜', tn(b.name) + ' board', tn(b.name) + '榜') + (rank ? tr('第 ' + rank + ' 名 · ', ' No. ' + rank + ' · ', '第 ' + rank + ' 位 · ') : tr(' · ', ' · ', ' · ')) + tr('用時 ' + LHB.fmt(t) + (rank ? '' : '，沒進前十') + '（本局開過的最低難度；斃共工的那一刻停錶）', 'time ' + LHB.fmt(t) + (rank ? '' : ', outside the top ten') + ' (the lowest difficulty this game was played on; the clock stopped the moment Gonggong fell)', '所要 ' + LHB.fmt(t) + (rank ? '' : '、十位の外') + '（この一局で選んだいちばん低い難易度。共工を倒した瞬間に時計を止めた）'), 8000);
+        this.toast(tr('龍虎榜', 'Hall of Legends', '天下番付'), tr(b.name + '榜', tn(b.name) + ' board', tn(b.name) + 'の部') + (rank ? tr('第 ' + rank + ' 名 · ', ' No. ' + rank + ' · ', '第 ' + rank + ' 位 · ') : tr(' · ', ' · ', ' · ')) + tr('用時 ' + LHB.fmt(t) + (rank ? '' : '，沒進前十') + '（本局開過的最低難度；斃共工的那一刻停錶）', 'time ' + LHB.fmt(t) + (rank ? '' : ', outside the top ten') + ' (the lowest difficulty this game was played on; the clock stopped the moment Gonggong fell)', '所要 ' + LHB.fmt(t) + (rank ? '' : '、十位の外') + '（この一局で選んだいちばん低い難易度。共工を倒した瞬間に時計を止めた）'), 8000);
       }
       SFX.learn(); this.renderer.shake = 1; this.save();
     }
@@ -2217,22 +2229,22 @@
     lhbWhy() {   // 這一局上不上得了榜：'' 上得了，不然是原因
       if (this.test) return tr('測試格不上榜', 'Test slots don’t count', 'テストスロットは載らない');
       if (this.demo()) return tr('試玩不上榜', 'The demo doesn’t count', '体験版は載らない');
-      if (this.clock == null) return tr('這一局在龍虎榜開張（v0.9.103）以前就開了，沒有計時', 'This game began before the board opened (v0.9.103), so it was never timed', 'この一局は竜虎榜ができる（v0.9.103）前に始まったので、時間を計っていない');
-      if (this.lhbNo === 'carry') return tr('渡海帶著膽氣開的局不上榜', 'A game begun with courage carried across the sea doesn’t count', '海を渡って胆力を持ち込んだ一局は載らない');
+      if (this.clock == null) return tr('這一局（或渡海前的那一局）在龍虎榜開張（v0.9.103）以前就開了，沒有計時', 'This game (or the one it crossed the sea from) began before the Hall of Legends opened (v0.9.103), so it was never timed', 'この一局（または海を渡る前の一局）は天下番付ができる（v0.9.103）前に始まったので、時間を計っていない');
+      if (this.lhbNo === 'carry') return tr('渡海前那一局沒有接上計時（v0.9.105 以前渡的海），不上榜', 'The game before this one crossed the sea before v0.9.105, so its clock didn’t come along; this one doesn’t count', 'この一局は v0.9.105 より前に海を渡って始まったので時計が引き継がれておらず、載らない');
       return '';
     }
     lhbSteam(d, t, day, gold, solo) { if (this.test || this.demo() || !window.LHB) return; LHB.upload({ d, t, day, gold, solo, seed: this.seed }); }   // Steam 世界榜（v0.9.104）：沒連著 Steam 就什麼也不做，下回開遊戲 LHB.sync() 補報
     lhbBoard() { const k = DIFF_ORDER.indexOf(this.player.lowDiff) >= 0 ? this.player.lowDiff : this.diff.key; return DIFF[k]; }   // v0.9.104：記在哪一榜（本局開過的最低難度）
     lhbText() {   // 斃共工時記下的：哪一榜、用時、第幾日、現在第幾名（後來被擠出前十就寫榜外）
       const r = this.lhbRec, now = window.LHB ? LHB.rankOf(this.gid) : 0, b = DIFF[r.d] || this.lhbBoard();
-      return tr(b.name + '榜 · 用時 ' + LHB.fmt(r.t) + ' · 第 ' + r.day + ' 日 · ' + (now ? '第 ' + now + ' 名' : '榜外'), tn(b.name) + ' board · time ' + LHB.fmt(r.t) + ' · day ' + r.day + ' · ' + (now ? 'No. ' + now : 'off the board'), tn(b.name) + '榜 · 所要 ' + LHB.fmt(r.t) + ' · ' + r.day + '日目 · ' + (now ? '第 ' + now + ' 位' : '圏外'));
+      return tr(b.name + '榜 · 用時 ' + LHB.fmt(r.t) + ' · 第 ' + r.day + ' 日 · ' + (now ? '第 ' + now + ' 名' : '榜外'), tn(b.name) + ' board · time ' + LHB.fmt(r.t) + ' · day ' + r.day + ' · ' + (now ? 'No. ' + now : 'off the board'), tn(b.name) + 'の部 · 所要 ' + LHB.fmt(r.t) + ' · ' + r.day + '日目 · ' + (now ? '第 ' + now + ' 位' : '圏外'));
     }
     lhbLine() {   // 暫停面板那一行（v0.9.104 起每個難度都寫：記在本局開過的最低難度那一榜）
-      if (this.lhbRec) return tr('龍虎榜：', 'Dragon-Tiger Board: ', '竜虎榜：') + this.lhbText();
+      if (this.lhbRec) return tr('龍虎榜：', 'Hall of Legends: ', '天下番付：') + this.lhbText();
       const why = this.lhbWhy();
-      if (why) return tr('龍虎榜：', 'Dragon-Tiger Board: ', '竜虎榜：') + why + tr('。', '.', '。');
+      if (why) return tr('龍虎榜：', 'Hall of Legends: ', '天下番付：') + why + tr('。', '.', '。');
       const b = this.lhbBoard();
-      return tr('龍虎榜計時 ', 'Dragon-Tiger Board clock ', '竜虎榜の時計 ') + LHB.fmt(this.clock) + tr('（記在' + b.name + '榜：本局開過的最低難度；世界在走的時間，暫停、開介面、睡過去的夜不算；讀檔不倒轉；斃共工的那一刻停錶）', ' (on the ' + tn(b.name) + ' board, the lowest difficulty this game has been played on; time the world is running: pauses, open panels and nights slept through don’t count; loading a save doesn’t turn it back; it stops the moment Gonggong falls)', '（' + tn(b.name) + '榜に載る：この一局で選んだいちばん低い難易度。世界が動いている時間。一時停止・パネル・眠って飛ばした夜は数えない。ロードしても戻らない。共工を倒した瞬間に止まる）');
+      return tr('龍虎榜計時 ', 'Hall of Legends clock ', '天下番付・計時 ') + LHB.fmt(this.clock) + tr('（記在' + b.name + '榜：本局開過的最低難度；世界在走的時間，暫停、開介面、睡過去的夜不算；讀檔不倒轉；斃共工的那一刻停錶）', ' (on the ' + tn(b.name) + ' board, the lowest difficulty this game has been played on; time the world is running: pauses, open panels and nights slept through don’t count; loading a save doesn’t turn it back; it stops the moment Gonggong falls)', '（' + tn(b.name) + 'の部に載る：この一局で選んだいちばん低い難易度。世界が動いている時間。一時停止・パネル・眠って飛ばした夜は数えない。ロードしても戻らない。共工を倒した瞬間に止まる）');
     }
     hogWind(e) { this.fx.push({ type: 'write', x: e.x + 0.5, y: e.y + 1.2, ch: '塵', color: G.INK.brown, t: 0, dur: 0.9 }); }
     hogQuake(e) { SFX.ram(); this.renderer.shake = 0.4; this.fx.push({ type: 'write', x: e.x + 0.5, y: e.y + 0.5, ch: '塵', color: G.INK.brown, t: 0, dur: 1 }); }
@@ -2727,7 +2739,7 @@
       const learned = [['azure', '青龍'], ['bai', '白虎'], ['zhu', '朱雀']].filter(([k]) => p[k]).map(([, n]) => n);
       const taken = (p.scrolls || []).filter(x => !x.lost).length;
       return '<table class="recap">' + row(tr('島', 'Island', '島'), tr('#' + this.seed + ' · ' + this.diff.name + (p.hardOnly ? '（從頭到尾都選宗師）' : ''), '#' + this.seed + ' · ' + tn(this.diff.name) + (p.hardOnly ? ' (Grandmaster from start to finish)' : ''), '#' + this.seed + ' · ' + tn(this.diff.name) + (p.hardOnly ? '（最初から最後まで宗師）' : '')))
-        + row(tr('日子', 'Days', '日々'), tr('第 ' + this.day() + ' 日 · 睡過 ' + (this.stats.nights || 0) + ' 夜', 'Day ' + this.day() + ' · slept ' + EN.pl(this.stats.nights || 0, 'night'), this.day() + '日目 · 眠った夜 ' + (this.stats.nights || 0))) + (this.lhbRec ? row(tr('龍虎榜', 'Dragon-Tiger Board', '竜虎榜'), this.lhbText()) : '') + row(tr('膽氣', 'Courage', '胆力'), this.test ? '∞' : tr('第 ' + this.level() + ' 重', 'tier ' + this.level(), this.level() + ' 段')) + row(tr('死', 'Deaths', '死'), tr(p.deaths ? p.deaths + ' 次' : '一次也沒死', p.deaths ? String(p.deaths) : 'not once', p.deaths ? p.deaths + ' 回' : '一度も死ななかった')) + row(tr('斃敵', 'Slain', '倒した敵'), tr((this.stats.kills || 0) + ' 隻', String(this.stats.kills || 0), (this.stats.kills || 0) + ' 体'))
+        + row(tr('日子', 'Days', '日々'), tr('第 ' + this.day() + ' 日 · 睡過 ' + (this.stats.nights || 0) + ' 夜', 'Day ' + this.day() + ' · slept ' + EN.pl(this.stats.nights || 0, 'night'), this.day() + '日目 · 眠った夜 ' + (this.stats.nights || 0))) + (this.lhbRec ? row(tr('龍虎榜', 'Hall of Legends', '天下番付'), this.lhbText()) : '') + row(tr('膽氣', 'Courage', '胆力'), this.test ? '∞' : tr('第 ' + this.level() + ' 重', 'tier ' + this.level(), this.level() + ' 段')) + row(tr('死', 'Deaths', '死'), tr(p.deaths ? p.deaths + ' 次' : '一次也沒死', p.deaths ? String(p.deaths) : 'not once', p.deaths ? p.deaths + ' 回' : '一度も死ななかった')) + row(tr('斃敵', 'Slain', '倒した敵'), tr((this.stats.kills || 0) + ' 隻', String(this.stats.kills || 0), (this.stats.kills || 0) + ' 体'))
         + row(tr('經卷', 'Scrolls', '経巻'), tr((taken ? '取過 ' + taken + ' 卷' : '一卷也沒取') + (this.missCount() ? '，黑叉 ' + this.missCount() + ' 個' : '') + (this.xuanLayers() ? '；玄甲 ' + this.xuanLayers() + ' 層' : ''), (taken ? 'took ' + EN.pl(taken, 'scroll') : 'took none') + (this.missCount() ? ', ' + EN.pl(this.missCount(), 'black cross', 'black crosses') : '') + (this.xuanLayers() ? '; Black Shell, ' + EN.pl(this.xuanLayers(), 'layer') : ''), (taken ? taken + ' 巻取った' : '一巻も取らなかった') + (this.missCount() ? '、黒い✕ ' + this.missCount() + ' つ' : '') + (this.xuanLayers() ? '；玄甲 ' + this.xuanLayers() + ' 層' : '')))
         + row(tr('求教', 'Learned from', '教えを乞うた相手'), tr(learned.length ? learned.join('、') : '誰也沒求教', learned.length ? learned.map(n => tn(n)).join(', ') : 'no one', learned.length ? learned.map(n => tn(n)).join('、') : '誰にも乞わなかった')) + row(tr('願', 'Vow', '願'), tr(r.late ? '第 ' + r.day + ' 日補許即還' : '第 ' + (p.wish || {}).day + ' 日許、第 ' + r.day + ' 日還', r.late ? 'made and fulfilled at once on day ' + r.day : 'made on day ' + (p.wish || {}).day + ', fulfilled on day ' + r.day, r.late ? r.day + '日目に願をかけてすぐほどいた' : (p.wish || {}).day + '日目にかけ、' + r.day + '日目にほどいた')) + (p.key2 ? row(tr('下一章', 'Next chapter', '次の章'), tr('第 ' + p.key2.day + ' 日得一' + KEY2.unit + KEY2.name + '（通往下一章的鑰，下一章還沒寫成）', 'Day ' + p.key2.day + ': gained a length of ' + tn(KEY2.name) + ' (the key to the next chapter, which is not written yet)', p.key2.day + '日目に' + tn(KEY2.name) + 'をひと筋得た（次の章へ通じる鍵。次の章はまだ書かれていない）')) : '')
         + '</table><ul class="recap-boss">' + boss + '</ul>' + (p.gold ? tr('<p class="gold"><b>服了？服了！</b>——從頭到尾都選宗師，誰也不靠。</p>', '<p class="gold"><b>Convinced? Convinced!</b> — Grandmaster from start to finish, relying on no one.</p>', '<p class="gold"><b>参った？参った！</b>——最初から最後まで宗師、誰にも頼らず。</p>') : '');
@@ -5528,8 +5540,15 @@
     crossSea() {
       const p = this.player; p.crossed = true; this.paused = true;
       $('voyage-text').innerHTML = tr('第 ' + this.day() + ' 日，你駕著自己造的船，開出了這張紙。<br>膽氣第 ' + (this.test ? '∞' : this.level()) + ' 重 · 睡過 ' + this.stats.nights + ' 夜 · 讀了 ' + this.stats.read + ' 處 · 死過 ' + p.deaths + ' 次。', 'On day ' + this.day() + ', you sailed off the edge of this paper in a boat you built yourself.<br>Courage tier ' + (this.test ? '∞' : this.level()) + ' · ' + EN.pl(this.stats.nights, 'night') + ' slept · ' + EN.pl(this.stats.read, 'inscription') + ' read · ' + EN.pl(p.deaths, 'death') + '.', this.day() + '日目、あなたは自分で造った船で、この紙から漕ぎ出した。<br>胆力 ' + (this.test ? '∞' : this.level()) + ' 段 · 眠った夜 ' + this.stats.nights + ' · 読んだ場所 ' + this.stats.read + ' · 死んだ回数 ' + p.deaths + '。');
+      this.voyArm = false; this.voyageArmUI();
       $('voyage').classList.remove('hidden');
       this.save();
+    }
+    voyageArmUI() {   // 渡海的確認（v0.9.105 使用者定）：頭一下說清楚留下什麼，第二下才渡
+      const b = $('voyage-new'), w = $('voyage-warn'), on = !!this.voyArm; if (!b || !w) return;
+      b.textContent = on ? tr('確定渡海？再按一下', 'Cross for good? Press again', '本当に渡る？もう一度押す') : tr('再來一座島', 'Another island', '次の島へ'); b.classList.toggle('armed', on);
+      w.classList.toggle('hidden', !on);
+      w.innerHTML = on ? tr('渡了海就回不來：這一座島留在身後——屋子、田、櫃裡的東西、停著的船、馴過的鷹與狸都帶不走，「繼續遊戲」與這一局那一格的存檔也會清掉。只帶走膽氣，龍虎榜的錶接著走。想留著這座島，先按「回頭」，在暫停面板「存到」另存一格。', 'There is no coming back. This island stays behind: your houses, fields, what is in your chests, the boats you left moored, the eagles and wildcats you tamed. The “Continue” save and this game’s slot are cleared too. Only your courage comes with you, and the Hall of Legends clock keeps running. To keep this island, press “Turn back” and use “Save to” in the pause panel first.', '渡ればもう戻れない。この島は後に残る——家、畑、櫃の中身、停めた船、手なずけた鷹や山猫は持っていけず、「続きから」とこの一局のスロットのセーブも消える。持っていけるのは胆力だけで、天下番付の時計はそのまま進む。この島を残したいなら、まず「引き返す」を押し、一時停止パネルの「ここに保存」で別のスロットに保存しよう。') : '';
     }
 
     // ---------- 探索 ----------
@@ -6501,8 +6520,9 @@
       $('seaask-no').addEventListener('click', () => this.closeSea());
       $('fogask-use').addEventListener('click', () => this.fogUseFan());
       $('fogask-no').addEventListener('click', () => this.fogRefuse());
-      $('voyage-back').addEventListener('click', () => { $('voyage').classList.add('hidden'); this.paused = false; this.message(tr('回頭。再開出去就走了。', 'You turn back. Sail out again and you’ll be gone for good.', '引き返した。もう一度漕ぎ出せば、もう戻れない。')); });
-      $('voyage-new').addEventListener('click', () => { try { localStorage.setItem(CARRY_KEY, this.player.cour + '@' + this.home + (this.test ? '' : ':n')); } catch (e) { $('voyage-text').innerHTML += tr('<br><b class="warn">瀏覽器存不進去了，膽氣帶不走——這一格先不清。到起始頁刪一格或匯出、騰出空間再開出去。</b>', '<br><b class="warn">The browser can’t save any more, so your courage can’t come with you; this slot is left as it is. Delete or export a slot on the start page to make room, then sail out again.</b>', '<br><b class="warn">ブラウザにもう保存できないため、胆力を持っていけない。このスロットはそのままにしておく。タイトルでスロットを一つ削除するか書き出して空きを作り、それから漕ぎ出そう。</b>'); this.saveFail(); return; } this.frozen = true; Game.clearSave(0); { const st = Game.slotState(this.home); if (st && st.s && sameGame(st.s, this)) Game.clearSave(this.home); } try { localStorage.setItem(SLOT_KEY, String(this.home)); } catch (e) { /* ignore */ } location.reload(); });   // v0.9.41：清掉「繼續遊戲」；這一局出自的那格存的是這座島，也清掉（從前清這一格），落筆就寫回那格   // v0.9.35 自查：帶走的膽氣寫不進去就不清舊存檔（原本照清，新島膽氣是 0、舊的也沒了）   // 這一格清掉，重載後還選著它，落筆就寫回這格   // v0.9.62：出自的那一格存的是這一局才清（原本照「上回存在哪格」判斷：存到過別格就不清，讀回舊島第一日；那一格換成別局（匯入）了照清）
+      $('voyage-back').addEventListener('click', () => { this.voyArm = false; this.voyageArmUI(); $('voyage').classList.add('hidden'); this.paused = false; this.message(tr('回頭。再開出去就走了。', 'You turn back. Sail out again and you’ll be gone for good.', '引き返した。もう一度漕ぎ出せば、もう戻れない。')); });
+      $('voyage-new').addEventListener('click', () => { if (!this.voyArm) { this.voyArm = true; this.voyageArmUI(); return; }   // v0.9.105 使用者定：渡海要先問一聲，按兩次才渡
+        try { localStorage.setItem(CARRY_KEY, this.player.cour + '@' + this.home + (this.test ? '' : ':n')); localStorage.setItem(CARRY_CLK_KEY, JSON.stringify({ t: this.clock == null ? null : U.r4(this.clock), low: this.player.lowDiff, no: this.lhbNo || undefined, slot: this.home })); } catch (e) { $('voyage-text').innerHTML += tr('<br><b class="warn">瀏覽器存不進去了，膽氣帶不走——這一格先不清。到起始頁刪一格或匯出、騰出空間再開出去。</b>', '<br><b class="warn">The browser can’t save any more, so your courage can’t come with you; this slot is left as it is. Delete or export a slot on the start page to make room, then sail out again.</b>', '<br><b class="warn">ブラウザにもう保存できないため、胆力を持っていけない。このスロットはそのままにしておく。タイトルでスロットを一つ削除するか書き出して空きを作り、それから漕ぎ出そう。</b>'); this.saveFail(); return; } this.frozen = true; Game.clearSave(0); { const st = Game.slotState(this.home); if (st && st.s && sameGame(st.s, this)) Game.clearSave(this.home); } try { localStorage.setItem(SLOT_KEY, String(this.home)); } catch (e) { /* ignore */ } location.reload(); });   // v0.9.41：清掉「繼續遊戲」；這一局出自的那格存的是這座島，也清掉（從前清這一格），落筆就寫回那格   // v0.9.35 自查：帶走的膽氣寫不進去就不清舊存檔（原本照清，新島膽氣是 0、舊的也沒了）   // 這一格清掉，重載後還選著它，落筆就寫回這格   // v0.9.62：出自的那一格存的是這一局才清（原本照「上回存在哪格」判斷：存到過別格就不清，讀回舊島第一日；那一格換成別局（匯入）了照清）
     }
     cycle(d) { const p = this.player; if (p.bag.length) p.sel = (p.sel + d + p.bag.length) % p.bag.length; if (p.holdSel >= 0) { p.holdSel = -1; this.holdSig = ''; } this.buildBag(); }   // 換囊格就不選船艙裡的船
     togglePause() {
@@ -7544,7 +7564,8 @@
     const slotMsg = (n) => bads[n] ? tr('第' + SLOT_NAMES[n] + '格的' + Game.badText(bads[n]) + '。可以匯出原文；落筆會覆蓋它，要按兩次。', 'Slot ' + n + ': ' + Game.badText(bads[n]) + '. You can export the raw text; Begin will overwrite it (press twice).', 'スロット' + n + '：' + Game.badText(bads[n]) + '。原文は書き出せる。「書きはじめる」で上書きするなら二度押す。') : stray(saves[n], n) ? tr('第' + SLOT_NAMES[n] + '格是測試的局，這一服不能接著玩；落筆會覆蓋它。', 'Slot ' + n + ' is a test game, and this server can’t carry it on; Begin will overwrite it.', 'スロット' + n + 'はテストの一局で、このサーバーでは続けられない。「書きはじめる」で上書きされる。') : Game.demoBeyond(saves[n]) ? tr('第' + SLOT_NAMES[n] + '格' + Game.demoBeyond(saves[n]) + '，試玩不能接著玩；可以匯出，帶到完整版。落筆會覆蓋它。', 'Slot ' + n + ' is ' + Game.demoBeyond(saves[n]) + ', so the demo can’t carry it on; you can export it to the full game. Begin will overwrite it.', 'スロット' + n + 'は' + Game.demoBeyond(saves[n]) + 'ため、体験版では続けられない。書き出して製品版へ持っていける。「書きはじめる」で上書きされる。') : saves[n] ? tr('第' + SLOT_NAMES[n] + '格有存檔，落筆會覆蓋它。', 'Slot ' + n + ' has a save; Begin will overwrite it.', 'スロット' + n + 'にはセーブがある。「書きはじめる」で上書きされる。') : tr('落筆寫在第' + SLOT_NAMES[n] + '格。', 'Begin writes to slot ' + n + '.', 'スロット' + n + 'に書きはじめる。');
     // v0.9.68：八格收進「存檔」，看不到格子——沒在裡面點過格，落筆寫第一個空格（測試格不算）；都滿了才照選著的那格（上回玩的），照舊按兩次才覆蓋
     const freeSlot = () => { for (let n = 1; n <= SAVE_SLOTS; n++) if (!saves[n] && !bads[n] && TEST_SLOTS.indexOf(n) < 0) return n; return 0; };
-    const target = () => chosen ? slot : (freeSlot() || slot);
+    const carryFor = () => { let raw = ''; try { raw = localStorage.getItem(CARRY_KEY) || ''; } catch (e) { raw = ''; } const at = raw.indexOf('@'), n = at >= 0 ? parseInt(raw.slice(at + 1), 10) : 0; return n >= 1 && n <= SAVE_SLOTS && !saves[n] && !bads[n] && parseInt(raw, 10) > 0 ? n : 0; };   // v0.9.105：渡海帶過來的膽氣與錶認的是原來那一格（渡海時清空了）
+    const target = () => chosen ? slot : (carryFor() || freeSlot() || slot);   // v0.9.105：沒點過格時先寫回渡海出發的那一格（v0.9.68 起寫第一個空格，前面還有空格時帶過來的就接不上）
     const newHint = () => { const t = target(); $('new-hint').textContent = chosen ? slotMsg(t) : saves[t] || bads[t] ? tr('沒有空格了：落筆會覆蓋第' + SLOT_NAMES[t] + '格，要按兩次；要換一格，打開「存檔」挑。', 'No empty slot left: Begin will overwrite slot ' + t + ' (press twice). To pick another, open “Saves”.', '空きスロットがない：「書きはじめる」でスロット' + t + 'を上書きする（二度押す）。別のスロットにするなら「セーブ」を開いて選ぼう。') : tr('落筆寫在第' + SLOT_NAMES[t] + '格。', 'Begin writes to slot ' + t + '.', 'スロット' + t + 'に書きはじめる。'); };
     const say = (t) => { $('new-hint').textContent = t; $('saves-hint').textContent = t; };   // 落筆旁邊與「存檔」裡都寫
     const pick = (n, user) => { slot = n; if (user) chosen = true; disarm(); document.querySelectorAll('.save-card').forEach(c => c.classList.toggle('on', +c.dataset.slot === n)); $('saves-hint').textContent = slotMsg(n); newHint(); };   // user：玩家自己點的（點了就照它落筆）
@@ -7645,36 +7666,36 @@
       const hasWorld = () => !!(window.XIEYI_STEAM && typeof XIEYI_STEAM.lbTop === 'function') && !SERVER.demo;   // 試玩是另一個 App，沒有世界榜
       const marks = (e) => (e.gold ? '<b class="gold" title="' + tr('服了？服了！', 'Convinced? Convinced!', '参った？参った！') + '" data-han>服</b>' : '') + (e.solo ? '<span title="' + tr('獨力斃共工', 'Slew Gonggong alone', '独力で共工を倒した') + '">' + tr('獨力', 'solo', '独力') + '</span>' : '');
       const head = (cols) => '<table class="lhb"><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>';
-      const whyText = (why) => why === 'no-steam' ? tr('Steam 沒開著，看不到世界榜；本機的榜照記。', 'Steam isn’t running, so the world board can’t be shown; your own board is kept as usual.', 'Steam が起動していないので世界の榜は見られない。このパソコンの榜はいつもどおり記録される。')
+      const whyText = (why) => why === 'no-steam' ? tr('Steam 沒開著，看不到世界榜；本機的榜照記。', 'Steam isn’t running, so the world board can’t be shown; your own board is kept as usual.', 'Steam が起動していないので世界番付は見られない。このパソコンの番付はいつもどおり記録される。')
         : /^(timeout|error|no-board)$/.test(why) ? tr('連不上 Steam 的排行榜，等一下再看。', 'Couldn’t reach the Steam leaderboard; try again in a moment.', 'Steam のリーダーボードにつながらない。少し待ってからもう一度。')
-        : tr('這一版還沒接上 Steam 世界榜；本機的榜照記，接上以後斃共工的成績會補報上去。', 'This build isn’t connected to the Steam world board yet; your own board is kept, and your times will be sent once it is.', 'このビルドはまだ Steam の世界の榜につながっていない。このパソコンの榜は記録され、つながったら成績を送る。');
+        : tr('這一版還沒接上 Steam 世界榜；本機的榜照記，接上以後斃共工的成績會補報上去。', 'This build isn’t connected to the Steam world board yet; your own board is kept, and your times will be sent once it is.', 'このビルドはまだ Steam の世界番付につながっていない。このパソコンの番付は記録され、つながったら成績を送る。');
       const tabs = () => {
-        const t = $('lhb-tabs'); t.innerHTML = DIFF_ORDER.map(k => '<button class="ghost' + (k === st.d ? ' on' : '') + '" data-lhbd="' + k + '">' + tr(DIFF[k].name + '榜', tn(DIFF[k].name), tn(DIFF[k].name) + '榜') + '</button>').join('')
-          + (hasWorld() ? '<span class="lhb-scope"><button class="ghost' + (!st.world ? ' on' : '') + '" data-lhbw="0">' + tr('本機', 'This computer', 'このパソコン') + '</button><button class="ghost' + (st.world ? ' on' : '') + '" data-lhbw="1">' + tr('Steam 世界榜', 'Steam world', 'Steam 世界の榜') + '</button></span>' : '');
+        const t = $('lhb-tabs'); t.innerHTML = DIFF_ORDER.map(k => '<button class="ghost' + (k === st.d ? ' on' : '') + '" data-lhbd="' + k + '">' + tr(DIFF[k].name + '榜', tn(DIFF[k].name), tn(DIFF[k].name) + 'の部') + '</button>').join('')
+          + (hasWorld() ? '<span class="lhb-scope"><button class="ghost' + (!st.world ? ' on' : '') + '" data-lhbw="0">' + tr('本機', 'This computer', 'このパソコン') + '</button><button class="ghost' + (st.world ? ' on' : '') + '" data-lhbw="1">' + tr('Steam 世界榜', 'Steam world', 'Steam 世界番付') + '</button></span>' : '');
       };
       const local = () => {
         const runs = LHB.list(st.d);
-        return !runs.length ? '<p class="lhb-empty">' + tr(DIFF[st.d].name + '榜上還沒有名字。', 'No names on the ' + tn(DIFF[st.d].name) + ' board yet.', tn(DIFF[st.d].name) + '榜にはまだ名がない。') + '</p>'
+        return !runs.length ? '<p class="lhb-empty">' + tr(DIFF[st.d].name + '榜上還沒有名字。', 'No names on the ' + tn(DIFF[st.d].name) + ' board yet.', tn(DIFF[st.d].name) + 'の部にはまだ名がない。') + '</p>'
           : head([tr('名次', 'Rank', '順位'), tr('用時', 'Time', '所要'), tr('遊戲裡', 'In game', 'ゲーム内'), tr('島', 'Island', '島'), tr('日期', 'Date', '日付'), ''])
             + runs.map((e, i) => '<tr' + (i < 3 ? ' class="top' + (i + 1) + '"' : '') + '><td class="rk">' + (i + 1) + '</td><td class="tm">' + LHB.fmt(e.t) + '</td><td>' + tr('第 ' + e.day + ' 日', 'day ' + e.day, e.day + '日目') + '</td><td>#' + e.seed + '</td><td>' + day(e.at) + '</td><td class="mk">' + marks(e) + '</td></tr>').join('') + '</tbody></table>';
       };
       const worldRows = (list) => list.map(e => '<tr class="' + (e.rank <= 3 ? 'top' + e.rank : '') + (e.me ? ' me' : '') + '"><td class="rk">' + e.rank + '</td><td class="nm">' + esc(e.name || tr('Steam 玩家', 'Steam player', 'Steam プレイヤー')) + (e.me ? tr('（你）', ' (you)', '（あなた）') : '') + '</td><td class="tm">' + LHB.fmt(e.t) + '</td><td>' + (e.day ? tr('第 ' + e.day + ' 日', 'day ' + e.day, e.day + '日目') : '') + '</td><td class="mk">' + marks(e) + '</td></tr>').join('');
       const world = () => {
-        const seq = ++st.seq, d = st.d; $('lhb-body').innerHTML = '<p class="lhb-empty">' + tr('向 Steam 要世界榜……', 'Asking Steam for the world board…', 'Steam に世界の榜を問い合わせ中……') + '</p>';
+        const seq = ++st.seq, d = st.d; $('lhb-body').innerHTML = '<p class="lhb-empty">' + tr('向 Steam 要世界榜……', 'Asking Steam for the world board…', 'Steam に世界番付を問い合わせ中……') + '</p>';
         LHB.world(d).then(r => {
           if (seq !== st.seq || box.classList.contains('hidden')) return;
           if (!r.ok) { $('lhb-body').innerHTML = '<p class="lhb-empty">' + whyText(r.why) + '</p>'; return; }
           const extra = r.near.filter(e => e.rank > 10), mine = r.near.find(e => e.me);
-          $('lhb-body').innerHTML = !r.top.length ? '<p class="lhb-empty">' + tr('世界的' + DIFF[d].name + '榜上還沒有名字。', 'No names on the world ' + tn(DIFF[d].name) + ' board yet.', '世界の' + tn(DIFF[d].name) + '榜にはまだ名がない。') + '</p>'
+          $('lhb-body').innerHTML = !r.top.length ? '<p class="lhb-empty">' + tr('世界的' + DIFF[d].name + '榜上還沒有名字。', 'No names on the world ' + tn(DIFF[d].name) + ' board yet.', '世界番付の' + tn(DIFF[d].name) + 'の部にはまだ名がない。') + '</p>'
             : head([tr('名次', 'Rank', '順位'), tr('玩家', 'Player', 'プレイヤー'), tr('用時', 'Time', '所要'), tr('遊戲裡', 'In game', 'ゲーム内'), '']) + worldRows(r.top)
               + (extra.length ? '<tr class="gap"><td colspan="5">⋯</td></tr>' + worldRows(extra) : '') + '</tbody></table>'
-              + '<p class="dim small">' + (mine ? tr('你在世界的' + DIFF[d].name + '榜第 ' + mine.rank + ' 名。', 'You are No. ' + mine.rank + ' on the world ' + tn(DIFF[d].name) + ' board.', 'あなたは世界の' + tn(DIFF[d].name) + '榜で第 ' + mine.rank + ' 位。') : tr('你還不在這一榜上。', 'You aren’t on this board yet.', 'あなたはまだこの榜にいない。')) + '</p>';
+              + '<p class="dim small">' + (mine ? tr('你在世界的' + DIFF[d].name + '榜第 ' + mine.rank + ' 名。', 'You are No. ' + mine.rank + ' on the world ' + tn(DIFF[d].name) + ' board.', 'あなたは世界番付の' + tn(DIFF[d].name) + 'の部で第 ' + mine.rank + ' 位。') : tr('你還不在這一榜上。', 'You aren’t on this board yet.', 'あなたはまだこの部にいない。')) + '</p>';
         });
       };
       const render = () => {
-        $('lhb-rule').textContent = tr('斃共工的那一刻停錶，照用時排。一局記在它開過的最低難度那一榜（中途換過難度，照最低的那個算），四個難度各留前十名。用時是世界在走的時間：暫停、開著介面、說話、倒下的畫面不算，睡過去的夜也不算（一覺是一瞬）；讀回早一點的存檔，錶不倒轉。測試格、試玩、渡海帶著膽氣開的局、龍虎榜開張（v0.9.103）以前開的局不上榜。本機的榜記在這台電腦' + (window.XIEYI_DISK ? '，跟著 Steam Cloud 走；連著 Steam 時也報上 Steam 的世界榜。' : '的瀏覽器裡；Steam 版另有世界榜。'),
-          'The clock stops the moment Gonggong falls; ranked by time. A game goes on the board of the lowest difficulty it has been played on (if you changed difficulty partway, the lowest counts), and each of the four boards keeps its top ten. The time is the time the world is running: pauses, open panels, dialogue and the fallen screen don’t count, nor do nights slept through (a night’s sleep is an instant). Loading an earlier save doesn’t turn the clock back. Test slots, the demo, games begun with courage carried across the sea, and games begun before the board opened (v0.9.103) don’t count. Your own board is kept on this ' + (window.XIEYI_DISK ? 'computer and follows Steam Cloud; with Steam running, times also go to the Steam world board.' : 'computer, in this browser; the Steam version also has a world board.'),
-          '共工を倒した瞬間に時計を止め、かかった時間で並べる。一局はそれまでに選んだいちばん低い難易度の榜に載る（途中で難易度を変えたら、いちばん低いものが基準）。四つの難易度それぞれ十位まで残す。時間は世界が動いている時間：一時停止、開いたパネル、会話、倒れた画面は数えず、眠って飛ばした夜も数えない（一眠りは一瞬）。前のセーブをロードしても時計は戻らない。テストスロット、体験版、海を渡って胆力を持ち込んだ一局、竜虎榜ができる（v0.9.103）前に始めた一局は載らない。このパソコンの榜は' + (window.XIEYI_DISK ? 'このパソコンに記録し、Steam Cloud についていく。Steam が起動していれば Steam の世界の榜にも送る。' : 'このパソコンのブラウザに記録する。Steam 版には世界の榜もある。'));
+        $('lhb-rule').textContent = tr('斃共工的那一刻停錶，照用時排。一局記在它開過的最低難度那一榜（中途換過難度，照最低的那個算），四個難度各留前十名。用時是世界在走的時間：暫停、開著介面、說話、倒下的畫面不算，睡過去的夜也不算（一覺是一瞬）；讀回早一點的存檔，錶不倒轉；渡海開的新局，錶接著渡海前那一局走。測試格、試玩、龍虎榜開張（v0.9.103）以前開的局不上榜。本機的榜記在這台電腦' + (window.XIEYI_DISK ? '，跟著 Steam Cloud 走；連著 Steam 時也報上 Steam 的世界榜。' : '的瀏覽器裡；Steam 版另有世界榜。'),
+          'The clock stops the moment Gonggong falls; ranked by time. A game is entered on the board of the lowest difficulty it has been played on (if you changed difficulty partway, the lowest counts), and each of the four boards keeps its top ten. The time is the time the world is running: pauses, open panels, dialogue and the fallen screen don’t count, nor do nights slept through (a night’s sleep is an instant). Loading an earlier save doesn’t turn the clock back, and a game begun across the sea carries on the clock of the game before it. Test slots, the demo and games begun before the Hall of Legends opened (v0.9.103) don’t count. Your own Hall is kept on this ' + (window.XIEYI_DISK ? 'computer and follows Steam Cloud; with Steam running, times also go to the Steam world Hall.' : 'computer, in this browser; the Steam version also has a world Hall.'),
+          '共工を倒した瞬間に時計を止め、かかった時間で並べる。一局はそれまでに選んだいちばん低い難易度の部に載る（途中で難易度を変えたら、いちばん低いものが基準）。四つの部それぞれ十位まで残す。時間は世界が動いている時間：一時停止、開いたパネル、会話、倒れた画面は数えず、眠って飛ばした夜も数えない（一眠りは一瞬）。前のセーブをロードしても時計は戻らず、海を渡って始めた一局は渡る前の一局の時計をそのまま引き継ぐ。テストスロット、体験版、天下番付ができる（v0.9.103）前に始めた一局は載らない。このパソコンの番付は' + (window.XIEYI_DISK ? 'このパソコンに記録し、Steam Cloud についていく。Steam が起動していれば Steam の世界番付にも送る。' : 'このパソコンのブラウザに記録する。Steam 版には世界番付もある。'));
         tabs(); if (st.world && hasWorld()) world(); else { st.world = false; $('lhb-body').innerHTML = local(); }
       };
       $('lhb-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lhbd) st.d = b.dataset.lhbd; if (b.dataset.lhbw) st.world = b.dataset.lhbw === '1'; render(); });

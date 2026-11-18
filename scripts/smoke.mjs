@@ -3257,6 +3257,13 @@ const result = await page.evaluate(async () => {
     g.diff = d0; g.clock = kp.clock; g.lhbNo = kp.no; g.lhbRec = kp.rec; p.hardOnly = kp.ho; p.lowDiff = kp.low; g.paused = kp.paused; g.test = kp.test; g.last = kp.last;
     ok('v0.9.103: the board tests leave no name box or pause behind', !g.naming && !g.userPaused, [!!g.naming, g.userPaused]);
     if (lhb0 == null) localStorage.removeItem('xieyi.lhb'); else localStorage.setItem('xieyi.lhb', lhb0); g.save(); }
+  // ============ v0.9.105 使用者定：渡海要先問一聲（按兩次才渡） ============
+  { const keepCrossed = p.crossed, c0 = localStorage.getItem('xieyi.carry'), k0 = localStorage.getItem('xieyi.carry.clk'); g.crossSea();
+    const v = document.getElementById('voyage'), b = document.getElementById('voyage-new'), w = document.getElementById('voyage-warn');
+    const shown = !v.classList.contains('hidden'), t0 = b.textContent; b.click(); const armed = b.textContent, red = b.classList.contains('armed'), warn = w.classList.contains('hidden') ? '' : w.textContent, carried = localStorage.getItem('xieyi.carry'), clk = localStorage.getItem('xieyi.carry.clk');
+    document.getElementById('voyage-back').click(); const back = { hidden: v.classList.contains('hidden'), txt: b.textContent, warnHidden: w.classList.contains('hidden'), arm: !!g.voyArm, paused: g.paused };
+    p.crossed = keepCrossed;
+    ok('v0.9.105 (user): sailing off the paper asks first — the first press of 再來一座島 only turns red and says what stays behind (the island, the save) and what comes along (courage, the 龍虎榜 clock); 回頭 cancels it', shown && t0 === '再來一座島' && /確定渡海/.test(armed) && red && /回不來/.test(warn) && /存檔也會清掉/.test(warn) && /龍虎榜的錶接著走/.test(warn) && carried === c0 && clk === k0 && back.hidden && back.txt === '再來一座島' && back.warnHidden && !back.arm && !back.paused, [t0, armed, warn.slice(0, 60), back]); }
   // ============ v0.6.10：魚多八成、鷹多兩成五 ============
   { const r0 = Math.random; Math.random = () => 0.99; const lo = g.ents.spawnCaps(false, 1); Math.random = () => 0.01; const hi = g.ents.spawnCaps(false, 1); Math.random = r0;
     let fs = 0, es = 0; for (let i = 0; i < 4000; i++) { const c = g.ents.spawnCaps(false, 1); fs += c['魚']; es += c['鷹']; }
@@ -5814,6 +5821,17 @@ try {
     });
     ok2('v0.9.104: the start-page board has a page per difficulty (逍遙 初履 人間 宗師); each shows only its own runs; the web version has no world page', tabs.names === '逍遙榜,初履榜,人間榜,宗師榜' && /10:00/.test(tabs.easy) && !/2:09:37/.test(tabs.easy) && /逍遙榜上還沒有名字/.test(tabs.story) && !tabs.world0, tabs);
     ok2('v0.9.104: with Steam running there is a Steam world page — names (escaped), times, 服, you marked and your rank; when Steam is off it says so', tabs.world1 && /1:30:00/.test(tabs.hardWorld) && /&lt;b&gt;墨客/.test(tabs.hardWorld) && /Steam 玩家（你）/.test(tabs.hardWorld) && /class="top2 me"/.test(tabs.hardWorld) && /第 2 名/.test(tabs.hardWorld) && /Steam 沒開著/.test(tabs.easyWorld), tabs);
+    // v0.9.105（乙）：渡海開的新局錶接著走、分榜照兩局最低難度；按兩次才渡；落筆寫回渡海出發的那一格
+    await lp.keyboard.press('Enter'); await lp.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 });
+    const before = await lp.evaluate(() => { const g = XIEYI.game; for (let i = 0; i < 8 && g.naming; i++) g.nameOk(0); g.clock = 5000; g.player.cour = Math.max(g.player.cour, 1200); g.save(); g.crossSea(); document.getElementById('voyage-new').click(); return { home: g.home, low: g.player.lowDiff, cour: g.player.cour, armed: !!g.voyArm, carry: localStorage.getItem('xieyi.carry') }; });
+    await Promise.all([lp.waitForNavigation({ waitUntil: 'load' }), lp.click('#voyage-new')]); await lp.waitForTimeout(300);
+    const keys = await lp.evaluate(() => { const raw = localStorage.getItem('xieyi.carry'), clk = JSON.parse(localStorage.getItem('xieyi.carry.clk') || 'null');
+      localStorage.setItem('xieyi.carry', raw.replace(/@\d+/, '@3')); clk.slot = 3; localStorage.setItem('xieyi.carry.clk', JSON.stringify(clk));   // 當作從第三格渡的海：第一、二格空著，落筆也要寫回第三格
+      return { raw, clk, s1: !!localStorage.getItem('xieyi.save.v5'), live: !!localStorage.getItem('xieyi.live') }; });
+    await lp.click('[data-diff="hard"]'); await lp.click('#btn-new'); await lp.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 });
+    const after = await lp.evaluate(() => { const g = XIEYI.game; return { home: g.home, clock: g.clock, low: g.player.lowDiff, cour: g.player.cour, why: g.lhbWhy(), line: g.lhbLine(), left: [localStorage.getItem('xieyi.carry'), localStorage.getItem('xieyi.carry.clk')] }; });
+    ok2('v0.9.105: the first press only arms; the second sails off — the 繼續遊戲 and the slot are cleared, and the courage, the clock (5000 s) and the lowest difficulty (初履) are written for the next island', before.armed && /^\d+@1:n$/.test(keys.raw) && keys.clk && keys.clk.t === 5000 && keys.clk.low === 'easy' && keys.clk.slot === 1 && !keys.s1 && !keys.live, [before, keys]);
+    ok2('v0.9.105 (乙): the island across the sea goes on the board — its clock carries on from 5000 s, its board is the lowest of both games (初履), its courage came along; 落筆 wrote back into the slot the voyage left from (3, though 1 and 2 were empty)', after.home === 3 && after.clock >= 5000 && after.clock < 5010 && after.low === 'easy' && after.cour === before.cour && after.why === '' && /記在初履榜/.test(after.line) && after.left[0] == null && after.left[1] == null, after);
     await lp.close(); }
   { // ============ v0.9.67 起始頁改版（使用者定）：故事兩句、生存之道成書挪到故事後面、難度頁籤連著說明、文字一欄寫明遊戲裡能換、各鈕各有樣子、吐槽在最下面一行 ============
     const st = await page.evaluate(() => {

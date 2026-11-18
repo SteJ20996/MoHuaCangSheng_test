@@ -839,3 +839,9 @@ table.lhb td.mk .gold { color: #9a7413; margin-right: 8px; } table.lhb td.mk spa
 #lhbpanel .lhb-scope { display: inline-flex; gap: 6px; margin-left: auto; }
 table.lhb tr.me td { background: rgba(176, 54, 38, .08); } table.lhb td.nm { max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
 table.lhb tr.gap td { text-align: center; color: var(--ink-2); border-bottom: 0; }
+/* v0.9.105 渡海先問一聲：頭一下鈕變紅、寫明留下什麼 */
+#voyage-warn { color: var(--red); line-height: 1.6; margin: 8px 0 0; max-width: 42em; }
+#voyage button.armed { background: var(--red); border-color: var(--red); color: #f7efe0; }
+/* v0.9.105 龍虎榜外文另取名：英文 Hall of Legends 分兩行、日文「天下番付」四字直書 */
+html.lang-en:not(.lang-ja) #start .panel button.bang span { font-size: 13px; line-height: 1.05; letter-spacing: 0; }
+html.lang-ja #start .panel button.bang span { font-size: 12.5px; letter-spacing: 0; }

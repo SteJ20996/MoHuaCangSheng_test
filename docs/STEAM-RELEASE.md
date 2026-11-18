@@ -257,7 +257,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
    | `CLEAR_NORMAL` | Ascending | Time (milliseconds) |
    | `CLEAR_HARD` | Ascending | Time (milliseconds) |
 
-   顯示名分語言填：逍遙／初履／人間／宗師（英文 Carefree／First Steps／Mortal Realm／Grandmaster、日文同漢字）。**Writes 不要勾 Trusted**：Trusted 只收伺服器經 Web API 寫的分數，本作沒有伺服器，勾了遊戲就報不上去。代價是分數可以被改，看到離譜的成績在後台刪。
+   顯示名分語言填（v0.9.105 起外文另取名）：繁中「龍虎榜・宗師」、簡中「龙虎榜・宗师」、英文「Hall of Legends — Grandmaster」、日文「天下番付・宗師の部」，其他三個難度照換（逍遙 Carefree、初履 First Steps、人間 Mortal Realm）。**Writes 不要勾 Trusted**：Trusted 只收伺服器經 Web API 寫的分數，本作沒有伺服器，勾了遊戲就報不上去。代價是分數可以被改，看到離譜的成績在後台刪。
 3. **本機實測**（Steam 開著、`steam_appid.txt` 或 `XIEYI_STEAM_APPID`；試玩不報，用完整版）：
    - 開遊戲，起始頁黃榜要多一頁「Steam 世界榜」，點開不是「這一版還沒接上」——是的話看主控台的 `lbWhy`（`no-koffi` 沒裝 koffi、`no-api` 找不到介面、`no-lib` 函式庫載不進來）。
    - 用一局測試用的存檔斃共工（或在主控台叫 `LHB.upload({ d: 'hard', t: 3600, day: 30, seed: 1 })`），過一會兒重開黃榜，世界榜上要有自己、名次對、時間寫 1:00:00；Steam 社群頁的排行榜也看得到。
