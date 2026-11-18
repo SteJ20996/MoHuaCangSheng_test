@@ -1221,12 +1221,41 @@ const result = await page.evaluate(async () => {
       g.keys.delete('KeyD'); g.keys.add('KeyA'); g.handleMove(0.0001);
       const back = { x: p.x - x0, from: p.fromX - x0, left: +(p.moveT / S1).toFixed(2), rx: +(p.rx - x0).toFixed(2), rx1: +(rx1 - x0).toFixed(2), fx: p.fx };
       g.keys.clear(); g.handleMove(S1); const home = p.x === x0 && p.rx === x0 && p.moveT <= 0;
-      g.keys.add('KeyD'); g.handleMove(0); g.handleMove(S1 * 0.4); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const perp = p.x === x0 + 1 && p.y === y0;
-      g.keys.clear(); g.handleMove(S1);
+      g.keys.add('KeyD'); g.handleMove(0); g.handleMove(S1 * 0.6); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const perp = p.x === x0 + 1 && p.y === y0;   // v0.9.109：走過一半的九十度照舊走完這一格（不到一半的改向另有一項）
+      g.keys.clear(); g.handleMove(S1); g.keys.add('KeyA'); g.handleMove(0); g.handleMove(S1 * 2); g.keys.clear(); g.handleMove(S1 * 2);
       const sw = p.swimming; p.swimming = true; p.moveT = 0; p.fromX = p.x - 1; p.fromY = p.y; p.moveT = 0.1; p.stepDur = 0.2; g.keys.add('KeyA'); const swimBack = g.turnBack(); g.keys.clear(); p.swimming = sw; p.moveT = 0; p.rx = p.x; p.ry = p.y;
-      ok('v0.9.99: flicking the stick (or pressing the opposite key) halfway through a step turns back at once from where you stand — no finishing the tile first, no jump — while a 90° turn still finishes the tile; not while swimming', started && back.x === 0 && back.from === 1 && back.left === 0.4 && back.rx === 0.4 && back.rx1 === 0.4 && back.fx === -1 && home && perp && !swimBack, { back, home, perp, swimBack }); }
+      ok('v0.9.99: flicking the stick (or pressing the opposite key) halfway through a step turns back at once from where you stand — no finishing the tile first, no jump — while a 90° turn past the half-way point still finishes the tile; not while swimming', started && back.x === 0 && back.from === 1 && back.left === 0.4 && back.rx === 0.4 && back.rx1 === 0.4 && back.fx === -1 && home && perp && !swimBack, { back, home, perp, swimBack }); }
+    { // v0.9.109 使用者用 PS5 手柄實測：有時換不了向、甚至一秒後才換得過來——一步走不到一半就換方向（九十度以內）從出發那一格改朝新方向走，畫面不跳；搖桿掃過斜角多出來的那一步斜格也改得回來
+      ground(); p.moveT = 0; p.leg = null; const x0 = p.x, y0 = p.y;
+      g.keys.add('KeyD'); g.handleMove(0); const S1 = p.stepDur; g.handleMove(S1 * 0.3); const rxA = p.rx;
+      g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001);
+      const turn = { x: p.x - x0, y: p.y - y0, from: [p.fromX - x0, p.fromY - y0], rx: +(p.rx - x0).toFixed(2), ry: +(p.ry - y0).toFixed(2), rxA: +(rxA - x0).toFixed(2), fy: p.fy, left: +(p.moveT / p.stepDur).toFixed(2) };
+      g.keys.clear(); g.handleMove(p.moveT + 0.001); const arrived = p.x === x0 && p.y === y0 - 1 && p.rx === x0 && p.ry === y0 - 1 && p.moveT <= 0 && !p.leg;
+      g.keys.clear(); g.handleMove(1); p.moveT = 0;
+      // 搖桿從東掃到北：東這一步走完，剛好碰上東北，接著一步斜格才走 0.2 成，就推到北
+      const x1 = p.x, y1 = p.y; g.keys.add('KeyD'); g.handleMove(0); const S2 = p.stepDur; g.handleMove(S2 * 0.98); g.keys.add('KeyW'); g.handleMove(S2 * 0.03);
+      const diag = p.x === x1 + 2 && p.y === y1 - 1; const D = p.stepDur; g.handleMove(D * 0.2); g.keys.delete('KeyD'); g.handleMove(0.0001);
+      const fix = { x: p.x - x1, y: p.y - y1 }; g.keys.clear(); g.handleMove(2);
+      // 走過一半就不改：照舊走完，下一步才轉
+      const x2 = p.x, y2 = p.y; g.keys.add('KeyD'); g.handleMove(0); const S3 = p.stepDur; g.handleMove(S3 * 0.55); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const late = p.x === x2 + 1 && p.y === y2;
+      g.keys.clear(); g.handleMove(2);
+      // 新方向走不過去：照舊走完（不卡在原地）
+      const x3 = p.x, y3 = p.y; w.set(x3, y3 - 1, '山'); g.keys.add('KeyD'); g.handleMove(0); g.handleMove(p.stepDur * 0.3); g.keys.clear(); g.keys.add('KeyW'); g.handleMove(0.0001); const blocked = p.x === x3 + 1 && p.y === y3; w.set(x3, y3 - 1, '草');
+      g.keys.clear(); g.handleMove(2); p.moveT = 0; p.leg = null; p.rx = p.x; p.ry = p.y;
+      ok('v0.9.109: changing direction (up to 90°) in the first half of a step re-aims it from the tile you set out from, picking up from where you are drawn (no jump); a diagonal step taken while the stick swept past the corner is re-aimed too; past half-way, or into a wall, the step finishes as before',
+        turn.x === 0 && turn.y === -1 && turn.from[0] === 0 && turn.from[1] === 0 && turn.rx === turn.rxA && turn.ry === 0 && turn.fy === -1 && turn.left > 1 && turn.left < 1.1 && arrived && diag && fix.x === 1 && fix.y === -1 && late && blocked, { turn, arrived, diag, fix, late, blocked }); }
     { const x0 = p.x; X.axes[0] = 1; await sleep(650); const held = g.keys.has('KeyD'); X.axes[0] = 0; await sleep(120);
       ok('v0.9.74: left stick right holds D and walks east; letting go releases it', held && p.x > x0 && !g.keys.has('KeyD'), { dx: p.x - x0, held }); }
+    { // v0.9.109：八方向偏向正方（正方各 60°、斜方各 30°），遲滯只 4°——從東北往上推，偏右二十度也算北，不再一直斜著走
+      ground(); const ang = async (deg, ms) => { X.axes[0] = Math.cos(deg * Math.PI / 180); X.axes[1] = Math.sin(deg * Math.PI / 180); await sleep(ms); };
+      await ang(-45, 160); const ne = g.keys.has('KeyW') && g.keys.has('KeyD');
+      await ang(-70, 160); const n = g.keys.has('KeyW') && !g.keys.has('KeyD');
+      await ang(-35, 160); const ne2 = g.keys.has('KeyW') && g.keys.has('KeyD');   // 從北推到偏右五十五度：過了正方的二十七度加四度遲滯，是東北
+      await ang(-20, 160); const east = g.keys.has('KeyD') && !g.keys.has('KeyW');
+      await ang(-90, 160); await ang(-178, 160); const west = g.keys.has('KeyA') && !g.keys.has('KeyW');   // 病根：往北走時往左扳到略高於水平——原本角度差沒繞回來，一直當成北
+      await ang(-45, 160); await ang(-140, 160); const nw = g.keys.has('KeyA') && g.keys.has('KeyW') && !g.keys.has('KeyD');
+      X.axes[0] = 0; X.axes[1] = 0; await sleep(140); g.keys.clear();
+      ok('v0.9.109: the left stick turns wherever you push it — walking north and pushing left a little above level now walks west, north-east to north-west turns (the angle used to wrap wrong and keep the old direction); it also favours the four straight directions (20° right of up from north-east is north, 20° off east is east)', ne && n && ne2 && east && west && nw, { ne, n, ne2, east, west, nw }); }
     { // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用（↑觀天 ↓睡 ←縮小 →放大）；按 160 毫秒，慢的機器也讀得到
       const tapL = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(140); };
       ground(); const at0 = { x: p.x, y: p.y }, tile0 = g.renderer.tile, sl = g.sleep; let slept = 0; g.sleep = function () { slept++; };
