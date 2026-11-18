@@ -3215,8 +3215,9 @@ const result = await page.evaluate(async () => {
   // ============ v0.9.103 龍虎榜（使用者定）：全程宗師、斃共工的那一刻停錶；用時是世界在走的時間，讀檔不倒轉 ============
   { const D = XIEYI.DIFF, d0 = g.diff, kp = { clock: g.clock, no: g.lhbNo, rec: g.lhbRec, ho: p.hardOnly, last: g.last, paused: g.paused, test: g.test }, lhb0 = localStorage.getItem('xieyi.lhb');
     localStorage.removeItem('xieyi.lhb'); g.test = false;
-    g.clock = 100; g.paused = false; g.last = 1000; g.frameStep(1050); const run1 = g.clock;
-    g.paused = true; g.last = 2000; g.frameStep(2050); const held = g.clock; g.paused = false;
+    const step = (ts) => { const up = g.update; g.update = () => {}; try { g.last = ts - 50; g.frameStep(ts); } finally { g.update = up; } };   // 只看時鐘：這一幀不跑世界（不然人站的地方會觸發登島取名之類）
+    g.clock = 100; g.paused = false; step(1050); const run1 = g.clock;
+    g.paused = true; step(2050); const held = g.clock; g.paused = false;
     ok('v0.9.103: the board\'s clock runs only while the world runs (here +0.05 s for a frame); paused, it stands still', Math.abs(run1 - 100.05) < 1e-6 && held === run1, [run1, held]);
     g.diff = D.normal; p.hardOnly = false; const whyN = g.lhbWhy(), lineN = g.lhbLine();
     g.diff = D.hard; p.hardOnly = false; const whyH = g.lhbWhy();
@@ -3235,7 +3236,7 @@ const result = await page.evaluate(async () => {
     p.x = p.rx = z.x + 20; p.y = p.ry = z.y; E.px = p.x; E.py = p.y; p.sailing = false; p.swimming = false; p.fight = null; p.bosses = {}; p.trophies = {}; p.feats = []; p.gongLost = undefined;
     const stub = { pav: g.placePavilion, key: g.grantKey, stele: g.placePillarStele }; g.placePavilion = () => null; g.grantKey = () => {}; g.placePillarStele = () => {};   // 亭、鑰、碑不在這裡立（別的測試要用）
     g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = 1; document.getElementById('toasts').innerHTML = ''; g.kill(e); g.placePavilion = stub.pav; g.grantKey = stub.key; g.placePillarStele = stub.stele;
-    const rec = g.lhbRec, toast = document.getElementById('toasts').textContent, list = LHB.list().map(r => r.gid + ':' + r.t), c1 = g.clock; g.last = 3000; g.frameStep(3050); const c2 = g.clock;
+    const rec = g.lhbRec, toast = document.getElementById('toasts').textContent, list = LHB.list().map(r => r.gid + ':' + r.t), c1 = g.clock; step(3050); const c2 = g.clock;
     const recap = g.recapHtml(), sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.9.103: slaying 共工 puts the game on the board (2nd here, behind a faster one) with its time and day; a toast says so; the clock stops', !!rec && rec.rank === 2 && Math.abs(rec.t - 3725.4) < 1e-6 && rec.day === g.day() && list[1] === g.gid + ':3725.4' && /龍虎榜/.test(toast) && /第 2 名/.test(toast) && /1:02:05/.test(toast) && c1 === c2 && sv2.lhb && sv2.lhb.rank === 2, [rec, list, toast.slice(0, 120), c1, c2]);
     ok('v0.9.103: the recap at the vow has a 龍虎榜 row (time, day, rank now)', /<th>龍虎榜<\/th><td>用時 1:02:05 · 第 \d+ 日 · 第 2 名/.test(recap), recap.slice(0, 400));
@@ -3247,6 +3248,7 @@ const result = await page.evaluate(async () => {
     E.list = ents0; p.fight = null; p.inBoss = {}; g.mud = new Map(); g.burns = []; g.bossSig = null; g.bossZero = null; p.x = p.rx = keep.x; p.y = p.ry = keep.y; E.px = p.x; E.py = p.y;
     p.bosses = sv0.bosses; p.trophies = sv0.trophies; p.feats = sv0.feats; p.gold = sv0.gold; p.codex = sv0.codex; p.cour = sv0.cour; p.azure = sv0.azure; p.bai = sv0.bai; p.zhu = sv0.zhu; p.gongLost = sv0.gongLost; p.jingFor = sv0.jingFor; p.scrolls = sv0.scrolls; p.xuanjia = sv0.xuanjia; p.pavilion = sv0.pav; p.key2 = sv0.key2; p.gongStele = sv0.stele; g.courSig = '';
     g.diff = d0; g.clock = kp.clock; g.lhbNo = kp.no; g.lhbRec = kp.rec; p.hardOnly = kp.ho; g.paused = kp.paused; g.test = kp.test; g.last = kp.last;
+    ok('v0.9.103: the board tests leave no name box or pause behind', !g.naming && !g.userPaused, [!!g.naming, g.userPaused]);
     if (lhb0 == null) localStorage.removeItem('xieyi.lhb'); else localStorage.setItem('xieyi.lhb', lhb0); g.save(); }
   // ============ v0.6.10：魚多八成、鷹多兩成五 ============
   { const r0 = Math.random; Math.random = () => 0.99; const lo = g.ents.spawnCaps(false, 1); Math.random = () => 0.01; const hi = g.ents.spawnCaps(false, 1); Math.random = r0;
