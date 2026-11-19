@@ -3199,6 +3199,10 @@ v0.9.114 的劈地已經頂到最後那道軟削頂的天花板附近（再加 `
 
 **還沒做、沒量的**：手機上十二處的耗電與發熱沒量；海上遠洋與近岸用同一處「海邊」（浪拍岸的聲音在大海中央不太對）；屋裡沒火沒雨時不放（使用者確認：「很合理」）。
 
+## 一百一十一、v0.9.116 上線正式服
+
+2026-11-19 使用者說「上線」：v0.9.116（背景聲進遊戲、雷挑到水面只三分之一落、試玩最後兩夜雲裡的悶雷）搬到正式庫，`src/server.js` 照舊不搬，`scripts/ambience/ambience.js` 跟著搬成 `src/amb.js`。正式庫冒煙測試 1840 項全過、零報錯。Steam 的完整版與試玩照正式庫 Actions 的 Artifacts 重新下載上傳（`InkWild-full-win64-v0.9.116`、`InkWild-demo-win64-v0.9.116`）。試玩這一回聽得到背景聲，也聽得到最後兩夜雲裡的悶雷；雷雨照舊要到春分二候，試玩碰不到。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
