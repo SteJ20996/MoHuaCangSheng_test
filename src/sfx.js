@@ -13,7 +13,7 @@
       this.noiseBuf = buf;
     } catch (e) { this.ctx = null; }
   };
-  SFX.toggle = function () { this.muted = !this.muted; this.rainSync(); return this.muted; };
+  SFX.toggle = function () { this.muted = !this.muted; this.rainSync(); if (window.AMB) AMB.sync(); return this.muted; };   // v0.9.116：靜音連背景聲一起收
   // 雨聲：一段低通噪聲循環，起雨淡入、收雨淡出；靜音或暫停時收起
   SFX.rain = function (on) { this.rainOn = !!on; this.rainSync(); };
   SFX.rainSync = function () {
@@ -179,10 +179,11 @@
     TH.used[kind] = a[i]; if (thHave(kind) < TH_KIND[kind].n) thQueue(kind);
     return a[i];
   }
-  SFX.thunderPrep = function () {   // 雷雨一起：先排中、遠、悶、近各一份，再補到各自的份數
+  SFX.thunderPrep = function (kinds) {   // 雷雨一起：先排中、遠、悶、近各一份，再補到各自的份數；kinds 只排哪幾檔（試玩最後兩夜只要悶雷，v0.9.116）
     if (!this.ctx || this.muted) return;
-    for (const k of ['mid', 'far', 'cloud', 'near']) if (thHave(k) < 1) thQueue(k);
-    for (let r = 1; r < 3; r++) for (const k of ['mid', 'far', 'cloud', 'near']) if (thHave(k) <= r && r < TH_KIND[k].n) thQueue(k);
+    kinds = kinds || ['mid', 'far', 'cloud', 'near'];
+    for (const k of kinds) if (thHave(k) < 1) thQueue(k);
+    for (let r = 1; r < 3; r++) for (const k of kinds) if (thHave(k) <= r && r < TH_KIND[k].n) thQueue(k);
   };
   SFX.thunderFree = function () { TH.q.length = 0; TH.ready = {}; TH.used = {}; if (TH.timer) { clearTimeout(TH.timer); TH.timer = 0; } };
   SFX.thunderMake = function (kind, seed) { const it = thBuild(kind, seed >>> 0); let r; while (!(r = it.next()).done); return r.value; };   // 冒煙測試用：當場算一份，給陣列

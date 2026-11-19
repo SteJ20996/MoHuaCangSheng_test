@@ -1,4 +1,5 @@
-// 墨畫蒼生 · 背景聲試聽稿：全靠 Web Audio 現場合成，沒有錄音檔。放進遊戲時就是這一段（接在 sfx.js 的 SFX.out 後面）。
+// 墨畫蒼生 · 背景聲（v0.9.109 試聽稿，v0.9.116 使用者定放進遊戲）：全靠 Web Audio 現場合成，沒有錄音檔，接在 sfx.js 的 SFX.out 後面。
+// 遊戲裡照人站的地方挑一處（game.js 的 ambScene()），這裡最後那段 AMB.want()／halt()／dim()／setVol() 管換處、淡入淡出與大小。
 // 每一處是幾層連續的「底」（風、水、火、蟲鳴的噪聲經濾波，慢慢起伏）加上隨機出現的「事件」（鳥、浪、鐘、木魚、水滴……）。
 // 同一套程式可以即時播（Runner.start），也可以離線算成檔案（Runner 掛在 OfflineAudioContext 上，tick 到結尾）。
 (function (root) {
@@ -271,5 +272,35 @@
       } },
   ];
 
-  root.AMB = { SCENES, Runner, rng };
+  // ---------- 遊戲裡（v0.9.116）：一次放一處，換處時舊的淡出、新的淡入（交疊三息） ----------
+  // 大小：暫停面板「背景聲」那一條（0–100，存 xieyi.amb，預設 60），照 v^1.6 換成增益再乘 AMB_K；
+  // 暫停或開著任何介面時壓到三成（halt），屋外下雨壓到一半（dim）；靜音（N）收起。
+  const AMB_K = 1.5, VOL_KEY = 'xieyi.amb', VOL_DEF = 60, HALT_K = 0.3, FADE = 3;
+  const M = { node: null, ctx: null, run: null, id: '', vol: null, halted: false, dimK: 1, seed: 1 };
+  function volGet() { if (M.vol != null) return M.vol; let v = VOL_DEF; try { const s = localStorage.getItem(VOL_KEY); if (s != null && s !== '' && isFinite(+s)) v = Math.max(0, Math.min(100, Math.round(+s))); } catch (e) { /* 讀不到照預設 */ } return (M.vol = v); }
+  function level() { const v = volGet() / 100; return Math.max(0.0001, AMB_K * Math.pow(v, 1.6) * (M.halted ? HALT_K : 1) * M.dimK); }
+  function ready() { const S = root.SFX; if (!S || !S.ctx || !S.out || S.muted) return null; if (M.ctx !== S.ctx) { M.ctx = S.ctx; M.node = S.ctx.createGain(); M.node.gain.value = level(); M.node.connect(S.out); M.run = null; M.id = ''; } return S.ctx; }
+  function setLevel(tc) { if (!M.node) return; const t = M.ctx.currentTime; M.node.gain.cancelScheduledValues(t); M.node.gain.setTargetAtTime(level(), t, tc || 0.4); }
+  function stopRun(fade) { if (M.run) { try { M.run.stop(fade); } catch (e) { /* 已停 */ } } M.run = null; M.id = ''; }
+  const API = {
+    want(id) {   // 要放哪一處（'' 是不放）；跟現在一樣就不動
+      id = id || ''; const c = ready();
+      if (!c) { stopRun(0.5); return; }
+      if (id === M.id) return;
+      stopRun(FADE);
+      const sc = SCENES.find(s => s.id === id); if (!sc) return;
+      if (c.state === 'suspended') { try { c.resume(); } catch (e) { /* 等使用者按鍵 */ } }
+      M.seed = (M.seed * 1103515245 + 12345) >>> 0 || 1;
+      try { M.run = Runner(c, M.node, sc, M.seed).start(FADE); M.id = id; } catch (e) { M.run = null; M.id = ''; }
+    },
+    current() { return M.id; },
+    halt(on) { on = !!on; if (on !== M.halted) { M.halted = on; setLevel(on ? 0.25 : 0.6); } },
+    dim(k) { k = Math.max(0, Math.min(1, k)); if (Math.abs(k - M.dimK) > 1e-3) { M.dimK = k; setLevel(1.2); } },
+    vol() { return volGet(); },
+    setVol(v) { M.vol = Math.max(0, Math.min(100, Math.round(+v || 0))); try { localStorage.setItem(VOL_KEY, String(M.vol)); } catch (e) { /* 存不進去這一回照用 */ } setLevel(0.08); },
+    sync() { const S = root.SFX; if (!S || S.muted || !S.ctx) stopRun(0.4); },   // 靜音時收起；開回來由下一回 want() 接上
+    stop() { stopRun(0.5); },
+    state() { return { id: M.id, vol: volGet(), gain: M.node ? +M.node.gain.value.toFixed(4) : 0, level: +level().toFixed(4), halted: M.halted, dim: M.dimK }; },
+  };
+  root.AMB = Object.assign({ SCENES, Runner, rng, AMB_K }, API);
 })(typeof window !== 'undefined' ? window : globalThis);
