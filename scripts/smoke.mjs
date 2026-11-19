@@ -6715,7 +6715,7 @@ try {
       });
       await jh.fill('#help-q', '釣り'); await jh.waitForTimeout(80);
       const hq = await jh.evaluate(() => document.getElementById('help-count').textContent);
-      ok2('v0.9.98: in Japanese the manual (H) shows its own Japanese copy — 111 entries (v0.9.103 adds 竜虎榜), a Japanese table of contents, search finds 釣り — with no Chinese-only wording outside quoted originals', hj.open && hj.ja && !hj.en && !hj.zh && hj.items === 111 && /^目次これは何か/.test(hj.toc) && /件見つかった/.test(hq) && !hj.leak, { hj, hq });
+      ok2('v0.9.98: in Japanese the manual (H) shows its own Japanese copy — 112 entries (v0.9.103 adds 竜虎榜, v0.9.116 環境音), a Japanese table of contents, search finds 釣り — with no Chinese-only wording outside quoted originals', hj.open && hj.ja && !hj.en && !hj.zh && hj.items === 112 && /^目次これは何か/.test(hj.toc) && /件見つかった/.test(hq) && !hj.leak, { hj, hq });
       await jh.close();
     }
     // ============ v0.9.97 日文第二步之四：剩下的 tr() 全補上、glyphs.js 的資料表、手柄、大魔王與信物、字民的字 ============
@@ -6799,7 +6799,7 @@ try {
       const w = document.createTreeWalker(hp, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (han.test(n.nodeValue) && seen(n.parentElement)) out.push(n.nodeValue.trim().slice(0, 40));
       const toc = [...document.querySelectorAll('#help-toc .toch')].map(a => a.textContent), hits = XIEYI.Help.find('boat'); XIEYI.Help.find(''); hp.classList.add('hidden');
       return { out, toc, hits, items: XIEYI.Help.items.length, full: EN.full('不周山'), names: [tn('不周山'), tn('招搖山'), tn('丹山'), tn('青島'), tn('玄洲')] }; });
-    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 111 entries (v0.9.91 adds swells and great waves; v0.9.103 the Dragon-Tiger Board), search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 111 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
+    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 112 entries (v0.9.91 adds swells and great waves; v0.9.103 the Dragon-Tiger Board; v0.9.116 Ambience), search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 112 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
     await hud.close(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
