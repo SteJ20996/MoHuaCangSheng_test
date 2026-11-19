@@ -222,6 +222,74 @@
     this.play((c, out, t) => thPlay(c, out, t, thBuf(c, thGet(kind)), TH_K * TH_FAR[kind] * k, o.pan, o.muffle ? 700 : 0, 0.94 + Math.random() * 0.12));
   };
   SFX.cloud = function (o) { o = o || {}; this.play((c, out, t) => thPlay(c, out, t, thBuf(c, thGet('cloud')), CLOUD_K * (o.k == null ? 1 : o.k), o.pan, o.muffle ? 500 : 0, 0.92 + Math.random() * 0.16)); };
+  // 落雷（v0.9.113 使用者：v0.9.112 的雷聲很好；四十格內有閃電就再用第一支預告片的閃電聲，另外模擬劈到地面的聲音）
+  // 閃電：預告片 music.py 的 crack()，式子照搬——白雜訊每息衰 30，疊一層 2.5 kHz 以上、每息衰 70 的脆響，三分之一息多一點。
+  // 劈到地面：雷擊的電流把土裡的水一下子化成汽，地炸開——
+  //   轟：一記低響（五十幾到八十赫茲往下掉的身子，加 180 Hz 低通的雜訊），兩毫秒起、零點二息收；噗嚓：土石噴起來，中頻的雜訊一下；
+  //   落：零點一五到一點三息，一顆顆土塊石子砂粒落回地上（大的低悶、小的細脆，越後越稀）；焦：燒著的草與冒起的汽，細細的嘶夾著劈啪，兩息慢慢收。
+  // 劈到水上：更沉的一記、水花炸開、落回的水點，接著一長段滾燙的嘶與咕嘟（不用有音高的正弦——v0.9.109 屋裡的雨滴那樣會像雷射）。
+  // 三份輪著放，一個 AudioContext 算一次（各兩息半，便宜）。
+  function lp1(x, sr, fc) { const a = Math.exp(-2 * Math.PI * fc / sr), o = new Float32Array(x.length); let y = 0; for (let i = 0; i < x.length; i++) { y = (1 - a) * x[i] + a * y; o[i] = y; } return o; }
+  function band(x, sr, lo, hi) { const a = lp1(x, sr, hi), b = lp1(x, sr, lo), o = new Float32Array(x.length); for (let i = 0; i < x.length; i++) o[i] = a[i] - b[i]; return o; }
+  function noise(n) { const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = gauss(); return x; }
+  function peakTo(o, to) { let m = 1e-9; for (let i = 0; i < o.length; i++) m = Math.max(m, Math.abs(o[i])); for (let i = 0; i < o.length; i++) o[i] *= to / m; return o; }
+  const HIT = {
+    crack(sr) {   // 預告片的閃電（照搬）
+      const n = Math.floor(0.35 * sr), x = noise(n), lo = lp1(x, sr, 2500), o = new Float32Array(n);
+      for (let i = 0; i < n; i++) { const t = i / sr; o[i] = (x[i] * Math.exp(-t * 30) + 0.5 * (x[i] - lo[i]) * Math.exp(-t * 70)) * 0.9; }
+      // 白雜訊的尖峰是均方根的四倍上下，照搬放大聲就頂到天花板：先軟軟壓一下（雜訊壓過還是雜訊，聽不出來），一樣響、尖峰低六 dB
+      const m = Math.floor(0.05 * sr); let q = 0; for (let i = 0; i < m; i++) q += o[i] * o[i]; const g = 0.35 / Math.sqrt(q / m);
+      for (let i = 0; i < n; i++) o[i] = 0.92 * Math.tanh(o[i] * g / 0.5);
+      return o;
+    },
+    ground(sr) {
+      const n = Math.floor(2.5 * sr), o = new Float32Array(n), R = Math.random;
+      const f0 = 52 + R() * 26, lo = lp1(lp1(noise(n), sr, 180), sr, 180); let ph = 0, ml = 1e-9; for (let i = 0; i < n; i++) ml = Math.max(ml, Math.abs(lo[i]));
+      for (let i = 0; i < n; i++) { const t = i / sr, a = Math.min(1, t / 0.002); ph += 2 * Math.PI * (f0 + 45 * Math.exp(-t * 30)) / sr; o[i] += (Math.sin(ph) * Math.exp(-t * 9) * 0.8 + lo[i] / ml * Math.exp(-t * 14) * 0.9) * a; }   // 轟
+      const sp = band(noise(Math.floor(0.4 * sr)), sr, 600, 3500); let ms = 1e-9; for (const v of sp) ms = Math.max(ms, Math.abs(v));
+      for (let i = 0; i < sp.length; i++) { const t = i / sr; o[i] += sp[i] / ms * Math.min(1, t / 0.004) * Math.exp(-t * 16) * 0.45; }   // 噗嚓
+      for (let g = 0, G = 90 + Math.floor(R() * 50); g < G; g++) {   // 落：大的少、小的多
+        const t0 = 0.13 + 1.15 * Math.pow((R() + R() + R()) / 3, 1.3), sz = R() * R(), m = Math.floor((0.003 + 0.022 * sz) * sr), at = Math.floor(t0 * sr); if (at + m >= n) continue;
+        const a = (0.12 + 0.75 * sz) * (1.15 - 0.6 * (t0 - 0.13)), ka = 1 - Math.exp(-2 * Math.PI * (5200 - 4500 * sz) / sr), kh = Math.exp(-2 * Math.PI * (120 + 1500 * (1 - sz)) / sr);
+        let y = 0, hpx = 0, hpy = 0; for (let j = 0; j < m; j++) { y += ka * (gauss() - y); const h = kh * (hpy + y - hpx); hpx = y; hpy = h; o[at + j] += h * a * Math.exp(-j / m * 4); }
+      }
+      const hs = band(noise(n), sr, 2800, 7000); let mh = 1e-9; for (const v of hs) mh = Math.max(mh, Math.abs(v));
+      for (let i = 0; i < n; i++) { const t = i / sr, e = Math.min(1, t / 0.15) * Math.exp(-t * 1.3); o[i] += hs[i] / mh * e * 0.05; if (R() < (22 * Math.exp(-t * 1.4) + 1.5) / sr) { for (let j = 0; j < 90 && i + j < n; j++) o[i + j] += gauss() * 0.13 * e * Math.exp(-j / 18); } }   // 焦：嘶與劈啪
+      return peakTo(lp1(lp1(o, sr, 6500), sr, 6500), 0.9);   // 六千五以上收掉：碎土、焦草的嘶不刺耳
+    },
+    water(sr) {
+      const n = Math.floor(2.8 * sr), o = new Float32Array(n), R = Math.random;
+      const lo = lp1(lp1(noise(n), sr, 120), sr, 120); let ph = 0, ml = 1e-9; for (let i = 0; i < n; i++) ml = Math.max(ml, Math.abs(lo[i]));
+      for (let i = 0; i < n; i++) { const t = i / sr, a = Math.min(1, t / 0.003); ph += 2 * Math.PI * (42 + 30 * Math.exp(-t * 20)) / sr; o[i] += (Math.sin(ph) * Math.exp(-t * 6) * 0.8 + lo[i] / ml * Math.exp(-t * 8) * 0.8) * a; }   // 沉沉的一記
+      const sp = band(noise(Math.floor(0.7 * sr)), sr, 400, 3000); let ms = 1e-9; for (const v of sp) ms = Math.max(ms, Math.abs(v));
+      for (let i = 0; i < sp.length; i++) { const t = i / sr; o[i] += sp[i] / ms * Math.min(1, t / 0.01) * Math.exp(-t * 7) * (0.75 + 0.25 * gauss()) * 0.6; }   // 水花炸開
+      for (let g = 0, G = 140 + Math.floor(R() * 60); g < G; g++) {   // 水點落回
+        const t0 = 0.2 + 1.0 * Math.pow((R() + R()) / 2, 1.2), m = Math.floor((0.004 + 0.01 * R()) * sr), at = Math.floor(t0 * sr); if (at + m >= n) continue;
+        const a = (0.1 + 0.3 * R()) * (1.2 - 0.7 * (t0 - 0.2)), ka = 1 - Math.exp(-2 * Math.PI * (2500 + 2500 * R()) / sr); let y = 0, py = 0;
+        for (let j = 0; j < m; j++) { y += ka * (gauss() - y); o[at + j] += (y - py) * 3 * a * Math.exp(-j / m * 5); py = y; }
+      }
+      const hs = band(noise(n), sr, 2000, 8000), bb = band(noise(n), sr, 250, 900); let mh = 1e-9, mb = 1e-9; for (let i = 0; i < n; i++) { mh = Math.max(mh, Math.abs(hs[i])); mb = Math.max(mb, Math.abs(bb[i])); }
+      let gate = 0;
+      for (let i = 0; i < n; i++) { const t = i / sr, e = Math.min(1, t / 0.08) * Math.exp(-t * 0.9); o[i] += hs[i] / mh * e * 0.12; if (R() < (30 * Math.exp(-t * 1.2) + 2) / sr) gate = 1; gate *= 0.9985; o[i] += bb[i] / mb * gate * e * 0.1; }   // 嘶與咕嘟
+      return peakTo(lp1(lp1(o, sr, 6500), sr, 6500), 0.8);
+    },
+  };
+  function hitBuf(c, kind) {
+    if (TH.hitCtx !== c) { TH.hitCtx = c; TH.hit = {}; }
+    const a = TH.hit[kind] || (TH.hit[kind] = []);
+    if (a.length < 3) { const d = HIT[kind](c.sampleRate), b = c.createBuffer(1, d.length, c.sampleRate); b.getChannelData(0).set(d); a.push(b); return b; }
+    return a[Math.floor(Math.random() * a.length)];
+  }
+  const HIT_K = 1.0, GROUND_K = 1.6, BOLT_NEAR = 40;   // BOLT_NEAR：四十格內才有閃電與劈地聲（使用者定）
+  // o：d 落點離人幾格、pan、water 劈在水上、muffle 屋裡
+  SFX.boltHit = function (o) {
+    o = o || {}; const d = Math.max(0, o.d || 0); if (d > BOLT_NEAR) return;
+    const kc = Math.pow(1 - d / BOLT_NEAR, 1.3), kg = Math.pow(1 - d / BOLT_NEAR, 2);
+    this.play((c, out, t) => {
+      thPlay(c, out, t, hitBuf(c, 'crack'), HIT_K * kc, o.pan, o.muffle ? 900 : 0);
+      thPlay(c, out, t + 0.01, hitBuf(c, o.water ? 'water' : 'ground'), GROUND_K * kg, o.pan, o.muffle ? 600 : 0);
+    });
+  };
   SFX.surge = function () {   // v0.9.108 濤聚起來：低低一聲浪響，由弱轉強再收（低通噪聲往上掃＋一聲低音）
     this.play((c, o, t) => {
       const src = c.createBufferSource(); src.buffer = SFX.noiseBuf; src.loop = true;

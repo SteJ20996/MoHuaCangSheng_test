@@ -4576,15 +4576,15 @@ const result = await page.evaluate(async () => {
     at(cx, cy + 6); p.hp = 100; g.bolts = []; g.boltT = 0.001; g.weatherTick(0.01); const warned = g.bolts.length === 1 && g.fx.some(f => f.type === 'boltWarn'); g.weatherTick(0.5); const still = g.bolts.length; g.weatherTick(0.6);
     ok('v0.9.15: in a thunderstorm a strike is marked first (boltWarn) and lands a breath later (bolt, leaving a scorch mark)', warned && still === 1 && g.bolts.length === 0 && g.fx.some(f => f.type === 'bolt') && g.fx.some(f => f.type === 'boltScar'), [warned, still, g.bolts.length]);
     { // v0.9.110 使用者定：雷照第一支預告片——落雷前一息細細的電聲、劈下來的爆裂、三息半的滾雷、低鼓；雷雨天另有雲層裡的悶雷；遠的小、偏左偏右、屋裡悶
-      const rec = [], keep = { bw: SFX.boltWarn, th: SFX.thunder, cl: SFX.cloud };
-      SFX.boltWarn = (o) => rec.push(['warn', o]); SFX.thunder = (o) => rec.push(['bolt', o]); SFX.cloud = (o) => rec.push(['cloud', o]);
+      const rec = [], keep = { bw: SFX.boltWarn, th: SFX.thunder, cl: SFX.cloud, bh: SFX.boltHit };
+      SFX.boltWarn = (o) => rec.push(['warn', o]); SFX.thunder = (o) => rec.push(['bolt', o]); SFX.cloud = (o) => rec.push(['cloud', o]); SFX.boltHit = (o) => rec.push(['hit', o]);
       at(cx, cy + 6); g.bolts = []; g.boltT = 99; g.cloudT = 0.001; g.weatherTick(0.01); const cl1 = rec.filter(r => r[0] === 'cloud').length, gap = g.cloudT;
       g.boltWarn(cx + 10, cy + 6); g.boltStrike(cx + 10, cy + 6); g.boltWarn(cx + 1, cy + 6); g.bolts = [];
-      const wFar = rec.filter(r => r[0] === 'warn')[0][1], bFar = rec.find(r => r[0] === 'bolt')[1], wNear = rec.filter(r => r[0] === 'warn')[1][1];
+      const wFar = rec.filter(r => r[0] === 'warn')[0][1], bFar = rec.find(r => r[0] === 'bolt')[1], wNear = rec.filter(r => r[0] === 'warn')[1][1], hFar = (rec.find(r => r[0] === 'hit') || [])[1] || {};
       at(cx + 4, cy - 7); rec.length = 0; g.cloudT = 0.001; g.weatherTick(0.01); g.boltWarn(cx + 4, cy - 4); g.bolts = [];
       const inCloud = (rec.find(r => r[0] === 'cloud') || [])[1] || {}, inWarn = (rec.find(r => r[0] === 'warn') || [])[1] || {};
       w.wx = 'rain'; g.weatherTick(0.01); const reset = g.cloudT === undefined; w.wx = 'thunder'; g.boltT = 99; at(cx, cy + 6);
-      Object.assign(SFX, { boltWarn: keep.bw, thunder: keep.th, cloud: keep.cl });
+      Object.assign(SFX, { boltWarn: keep.bw, thunder: keep.th, cloud: keep.cl, boltHit: keep.bh });
       // 真的算一回：離線把電聲、雷、悶雷算出來，要有聲、不爆
       const o0 = { ctx: SFX.ctx, out: SFX.out, play: SFX.play, muted: SFX.muted }, sr = 44100, oc = new OfflineAudioContext(2, sr * 9, sr), out = oc.createGain();
       out.gain.value = 0.45; out.connect(oc.destination); let T = 0;
@@ -4611,7 +4611,17 @@ const result = await page.evaluate(async () => {
       ok('v0.9.112: thunder is computed from a tortuous lightning channel — over ten seconds long, a near strike peaks at once and is brighter, far strikes and cloud rumbles build up and are darker, it rolls across the stereo field, no sample clips; storms queue the computing ahead and drop it after',
         th.near.sec >= 10 && th.mid.sec >= 10 && th.cloud.sec >= 8 && th.near.sr === 16000 && th.near.peakAt < 0.6 && th.far.peakAt > th.near.peakAt &&
         th.near.tail6 > -45 && th.mid.tail6 > -40 && th.near.bright > th.far.bright && th.far.bright > th.cloud.bright && th.near.corr < 0.98 && th.cloud.corr < 0.98 &&
-        Object.values(th).every(v => v.pk <= 0.95 && v.pk > 0.3) && st1.queued >= 4 && st2.queued === 0 && st2.near === 0, { th, st0, st1, st2 }); }
+        Object.values(th).every(v => v.pk <= 0.95 && v.pk > 0.3) && st1.queued >= 4 && st2.queued === 0 && st2.near === 0, { th, st0, st1, st2 });
+      // v0.9.113 使用者定：四十格內的落雷再疊預告片的閃電爆裂與劈到地上（水上）的聲音
+      const oc2 = new OfflineAudioContext(2, sr * 5, sr), out2 = oc2.createGain(); out2.gain.value = 0.45; out2.connect(oc2.destination); let T2 = 0, plays = 0;
+      const k2 = { ctx: SFX.ctx, out: SFX.out, play: SFX.play, muted: SFX.muted };
+      Object.assign(SFX, { ctx: oc2, out: out2, muted: false, play(fn) { plays++; fn(oc2, out2, T2); } });
+      SFX.boltHit({ d: 41 }); const farPlays = plays; T2 = 0.2; SFX.boltHit({ d: 0 }); T2 = 2.6; SFX.boltHit({ d: 1, water: true });
+      const hb = await oc2.startRendering(), H = hb.getChannelData(0), hpk = (a, b) => { let m = 0; for (let i = Math.floor(a * sr); i < Math.floor(b * sr); i++) m = Math.max(m, Math.abs(H[i])); return m; }, hrms = (a, b) => { let q = 0, n = 0; for (let i = Math.floor(a * sr); i < Math.floor(b * sr); i++) { q += H[i] * H[i]; n++; } return Math.sqrt(q / n); };
+      Object.assign(SFX, k2);
+      const hit = { farPlays, crack: +hpk(0.2, 0.45).toFixed(3), debris: +hrms(0.8, 1.5).toFixed(4), hiss: +hrms(3.4, 4.4).toFixed(4), quiet: +hrms(0, 0.18).toFixed(5), all: +hpk(0, 5).toFixed(3) };
+      ok('v0.9.113: a strike within forty tiles adds the first trailer’s crack and the sound of the ground (or water) being struck — earth blasting, clods and grit falling back, steam hissing on water; past forty tiles it adds nothing; nothing clips',
+        hFar.d === 10 && hFar.water === false && Math.abs(hFar.pan - bFar.pan) < 1e-9 && farPlays === 0 && hit.crack > 0.15 && hit.debris > 0.002 && hit.hiss > 0.002 && hit.quiet < 1e-4 && hit.all < 0.9, { hFar, hit }); }
     g.boltT = 99; p.hp = 100;
     // 狂風：往風向吹，陸上一格、水裡兩格；十息最多兩回；屋裡吹不著
     w.wx = 'rain'; w.gale = { until: w.time + 100, dir: 2, day: today() }; g.galePushP = 1; g.galeShoves = []; g.galeAcc = 0; at(cx - 8, cy + 9);
