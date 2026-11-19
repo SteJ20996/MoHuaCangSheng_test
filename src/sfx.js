@@ -201,13 +201,28 @@
   }
   const TH_K = 1.6, CLOUD_K = 1.1, STAT_K = 0.22;   // 整體音量（ebur128 量過，見 docs/DAILY.md〈一百零五〉）：近雷瞬時最大約 −15 LUFS（v0.9.111 −20）、悶雷大約 3 dB（使用者「悶雷還是要大一些」）；電聲照 v0.9.110
   const TH_FAR = { near: 1, mid: 0.65, far: 0.55 };   // 各檔的大小（再乘 k）：近的最響
+  const TH_CEIL = 0.8;   // v0.9.114：雷、閃電、劈地疊在一起，送出去最多到這麼大（約 −2 dBFS；取樣之間的峰值再高一點點）——v0.9.115 使用者「劈地再大一點點」0.7 → 0.8
+  function thOut(c, out) {   // v0.9.114：雷、閃電、劈地最後都過這一道軟削頂——照真正送出去的大小（SFX.out 的 0.45 先乘進來再除回去）：
+    // 送出去不到天花板七成的照原樣，再大的軟軟彎到天花板為止。不用壓縮器：它照規格會自動補增益，連小聲的雷也一起變大，尖峰又壓不住
+    if (TH.toCtx === c && TH.toOut === out) return TH.to;
+    const og = (out.gain && out.gain.value) || 1, D = 4, N = 4096, curve = new Float32Array(N);
+    for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * D, u = Math.abs(x); curve[i] = Math.sign(x) * (u <= 0.7 ? u : 0.7 + 0.3 * Math.tanh((u - 0.7) / 0.3)); }
+    const a = c.createGain(), w = c.createWaveShaper(), b = c.createGain();
+    a.gain.value = og / TH_CEIL / D; w.curve = curve; w.oversample = '2x'; b.gain.value = TH_CEIL / og;
+    a.connect(w); w.connect(b); b.connect(out); TH.toCtx = c; TH.toOut = out; TH.to = a; return a;
+  }
   function thBus(c, out) {   // v0.9.111：雷與悶雷都過這一個壓縮器（一個 AudioContext 一個），驚雷響但頂不到天花板
     if (TH.busCtx === c && TH.busOut === out) return TH.bus;
     const g = c.createGain(), k = c.createDynamicsCompressor(); k.threshold.value = -4; k.knee.value = 6; k.ratio.value = 4; k.attack.value = 0.004; k.release.value = 0.25;
-    g.connect(k); k.connect(out); TH.busCtx = c; TH.busOut = out; TH.bus = g; return g;
+    g.connect(k); k.connect(thOut(c, out)); TH.busCtx = c; TH.busOut = out; TH.bus = g; return g;
   }
-  function thPlay(c, out, t, buf, gain, pan, muffle, rate) {
-    out = thBus(c, out);
+  function hitBus(c, out) {   // v0.9.114：劈地、劈水另走這一條（近乎限幅：門檻 −8 dB、12:1，再補 HIT_MAKEUP 倍），不跟雷聲擠同一個壓縮器、不被壓下去
+    if (TH.hbCtx === c && TH.hbOut === out) return TH.hb;
+    const g = c.createGain(), k = c.createDynamicsCompressor(), m = c.createGain(); k.threshold.value = -8; k.knee.value = 2; k.ratio.value = 12; k.attack.value = 0.001; k.release.value = 0.12; m.gain.value = HIT_MAKEUP;
+    g.connect(k); k.connect(m); m.connect(thOut(c, out)); TH.hbCtx = c; TH.hbOut = out; TH.hb = g; return g;
+  }
+  function thPlay(c, out, t, buf, gain, pan, muffle, rate, bus) {
+    out = (bus || thBus)(c, out);
     const s = c.createBufferSource(); s.buffer = buf; if (rate) s.playbackRate.value = rate; let last = s;
     if (muffle) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = muffle; f.Q.value = 0.5; last.connect(f); last = f; }
     const g = c.createGain(); g.gain.value = gain; last.connect(g); last = g;
@@ -232,6 +247,10 @@
   function lp1(x, sr, fc) { const a = Math.exp(-2 * Math.PI * fc / sr), o = new Float32Array(x.length); let y = 0; for (let i = 0; i < x.length; i++) { y = (1 - a) * x[i] + a * y; o[i] = y; } return o; }
   function band(x, sr, lo, hi) { const a = lp1(x, sr, hi), b = lp1(x, sr, lo), o = new Float32Array(x.length); for (let i = 0; i < x.length; i++) o[i] = a[i] - b[i]; return o; }
   function noise(n) { const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = gauss(); return x; }
+  function squash(o, sr, rmsTo, ceil) {   // v0.9.114：最響的五十毫秒方均根定到 rmsTo，再把尖峰軟軟壓到 ceil 以下——一樣的天花板底下響得多
+    const W = Math.floor(0.05 * sr); let best = 1e-9; for (let i = 0; i + W <= o.length; i += W >> 1) { let q = 0; for (let j = i; j < i + W; j++) q += o[j] * o[j]; best = Math.max(best, q / W); }
+    const g = rmsTo / Math.sqrt(best); for (let i = 0; i < o.length; i++) o[i] = ceil * Math.tanh(o[i] * g / ceil); return o;
+  }
   function peakTo(o, to) { let m = 1e-9; for (let i = 0; i < o.length; i++) m = Math.max(m, Math.abs(o[i])); for (let i = 0; i < o.length; i++) o[i] *= to / m; return o; }
   const HIT = {
     crack(sr) {   // 預告片的閃電（照搬）
@@ -247,22 +266,26 @@
       const f0 = 52 + R() * 26, lo = lp1(lp1(noise(n), sr, 180), sr, 180); let ph = 0, ml = 1e-9; for (let i = 0; i < n; i++) ml = Math.max(ml, Math.abs(lo[i]));
       for (let i = 0; i < n; i++) { const t = i / sr, a = Math.min(1, t / 0.002); ph += 2 * Math.PI * (f0 + 45 * Math.exp(-t * 30)) / sr; o[i] += (Math.sin(ph) * Math.exp(-t * 9) * 0.8 + lo[i] / ml * Math.exp(-t * 14) * 0.9) * a; }   // 轟
       const sp = band(noise(Math.floor(0.4 * sr)), sr, 600, 3500); let ms = 1e-9; for (const v of sp) ms = Math.max(ms, Math.abs(v));
-      for (let i = 0; i < sp.length; i++) { const t = i / sr; o[i] += sp[i] / ms * Math.min(1, t / 0.004) * Math.exp(-t * 16) * 0.45; }   // 噗嚓
+      for (let i = 0; i < sp.length; i++) { const t = i / sr; o[i] += sp[i] / ms * Math.min(1, t / 0.004) * Math.exp(-t * 16) * 0.7; }   // 噗嚓
+      const bx = band(noise(Math.floor(0.6 * sr)), sr, 120, 1100); let mx = 1e-9; for (const v of bx) mx = Math.max(mx, Math.abs(v));
+      for (let i = 0; i < bx.length; i++) { const t = i / sr; o[i] += bx[i] / mx * Math.min(1, t / 0.001) * Math.exp(-t * 11) * 1.0; }   // 炸：v0.9.114 使用者「劈地的聲音再大很多」——喇叭放得出來的一百二到一千一赫茲，地炸開的那一記
       for (let g = 0, G = 90 + Math.floor(R() * 50); g < G; g++) {   // 落：大的少、小的多
         const t0 = 0.13 + 1.15 * Math.pow((R() + R() + R()) / 3, 1.3), sz = R() * R(), m = Math.floor((0.003 + 0.022 * sz) * sr), at = Math.floor(t0 * sr); if (at + m >= n) continue;
-        const a = (0.12 + 0.75 * sz) * (1.15 - 0.6 * (t0 - 0.13)), ka = 1 - Math.exp(-2 * Math.PI * (5200 - 4500 * sz) / sr), kh = Math.exp(-2 * Math.PI * (120 + 1500 * (1 - sz)) / sr);
+        const a = 1.6 * (0.12 + 0.75 * sz) * (1.15 - 0.6 * (t0 - 0.13)), ka = 1 - Math.exp(-2 * Math.PI * (5200 - 4500 * sz) / sr), kh = Math.exp(-2 * Math.PI * (120 + 1500 * (1 - sz)) / sr);
         let y = 0, hpx = 0, hpy = 0; for (let j = 0; j < m; j++) { y += ka * (gauss() - y); const h = kh * (hpy + y - hpx); hpx = y; hpy = h; o[at + j] += h * a * Math.exp(-j / m * 4); }
       }
       const hs = band(noise(n), sr, 2800, 7000); let mh = 1e-9; for (const v of hs) mh = Math.max(mh, Math.abs(v));
       for (let i = 0; i < n; i++) { const t = i / sr, e = Math.min(1, t / 0.15) * Math.exp(-t * 1.3); o[i] += hs[i] / mh * e * 0.05; if (R() < (22 * Math.exp(-t * 1.4) + 1.5) / sr) { for (let j = 0; j < 90 && i + j < n; j++) o[i + j] += gauss() * 0.13 * e * Math.exp(-j / 18); } }   // 焦：嘶與劈啪
-      return peakTo(lp1(lp1(o, sr, 6500), sr, 6500), 0.9);   // 六千五以上收掉：碎土、焦草的嘶不刺耳
+      return squash(lp1(lp1(o, sr, 6500), sr, 6500), sr, 0.5, 0.95);   // 六千五以上收掉：碎土、焦草的嘶不刺耳；v0.9.115 方均根 0.42 → 0.5
     },
     water(sr) {
       const n = Math.floor(2.8 * sr), o = new Float32Array(n), R = Math.random;
       const lo = lp1(lp1(noise(n), sr, 120), sr, 120); let ph = 0, ml = 1e-9; for (let i = 0; i < n; i++) ml = Math.max(ml, Math.abs(lo[i]));
       for (let i = 0; i < n; i++) { const t = i / sr, a = Math.min(1, t / 0.003); ph += 2 * Math.PI * (42 + 30 * Math.exp(-t * 20)) / sr; o[i] += (Math.sin(ph) * Math.exp(-t * 6) * 0.8 + lo[i] / ml * Math.exp(-t * 8) * 0.8) * a; }   // 沉沉的一記
       const sp = band(noise(Math.floor(0.7 * sr)), sr, 400, 3000); let ms = 1e-9; for (const v of sp) ms = Math.max(ms, Math.abs(v));
-      for (let i = 0; i < sp.length; i++) { const t = i / sr; o[i] += sp[i] / ms * Math.min(1, t / 0.01) * Math.exp(-t * 7) * (0.75 + 0.25 * gauss()) * 0.6; }   // 水花炸開
+      for (let i = 0; i < sp.length; i++) { const t = i / sr; o[i] += sp[i] / ms * Math.min(1, t / 0.01) * Math.exp(-t * 7) * (0.75 + 0.25 * gauss()) * 0.75; }   // 水花炸開
+      const bx = band(noise(Math.floor(0.6 * sr)), sr, 100, 900); let mx = 1e-9; for (const v of bx) mx = Math.max(mx, Math.abs(v));
+      for (let i = 0; i < bx.length; i++) { const t = i / sr; o[i] += bx[i] / mx * Math.min(1, t / 0.002) * Math.exp(-t * 9) * 0.85; }   // 水一下子化成汽炸開（v0.9.114）
       for (let g = 0, G = 140 + Math.floor(R() * 60); g < G; g++) {   // 水點落回
         const t0 = 0.2 + 1.0 * Math.pow((R() + R()) / 2, 1.2), m = Math.floor((0.004 + 0.01 * R()) * sr), at = Math.floor(t0 * sr); if (at + m >= n) continue;
         const a = (0.1 + 0.3 * R()) * (1.2 - 0.7 * (t0 - 0.2)), ka = 1 - Math.exp(-2 * Math.PI * (2500 + 2500 * R()) / sr); let y = 0, py = 0;
@@ -271,7 +294,7 @@
       const hs = band(noise(n), sr, 2000, 8000), bb = band(noise(n), sr, 250, 900); let mh = 1e-9, mb = 1e-9; for (let i = 0; i < n; i++) { mh = Math.max(mh, Math.abs(hs[i])); mb = Math.max(mb, Math.abs(bb[i])); }
       let gate = 0;
       for (let i = 0; i < n; i++) { const t = i / sr, e = Math.min(1, t / 0.08) * Math.exp(-t * 0.9); o[i] += hs[i] / mh * e * 0.12; if (R() < (30 * Math.exp(-t * 1.2) + 2) / sr) gate = 1; gate *= 0.9985; o[i] += bb[i] / mb * gate * e * 0.1; }   // 嘶與咕嘟
-      return peakTo(lp1(lp1(o, sr, 6500), sr, 6500), 0.8);
+      return squash(lp1(lp1(lp1(o, sr, 5500), sr, 5500), sr, 5500), sr, 0.38, 0.95);   // v0.9.115：水汽的嘶在取樣之間的峰值高，多收一點（三級 5.5 kHz）
     },
   };
   function hitBuf(c, kind) {
@@ -280,14 +303,14 @@
     if (a.length < 3) { const d = HIT[kind](c.sampleRate), b = c.createBuffer(1, d.length, c.sampleRate); b.getChannelData(0).set(d); a.push(b); return b; }
     return a[Math.floor(Math.random() * a.length)];
   }
-  const HIT_K = 1.0, GROUND_K = 1.6, BOLT_NEAR = 40;   // BOLT_NEAR：四十格內才有閃電與劈地聲（使用者定）
+  const HIT_K = 1.0, GROUND_K = 2.0, HIT_MAKEUP = 3.0, BOLT_NEAR = 40;   // BOLT_NEAR：四十格內才有閃電與劈地聲（使用者定）；v0.9.115 HIT_MAKEUP 2.4 → 3.0
   // o：d 落點離人幾格、pan、water 劈在水上、muffle 屋裡
   SFX.boltHit = function (o) {
     o = o || {}; const d = Math.max(0, o.d || 0); if (d > BOLT_NEAR) return;
-    const kc = Math.pow(1 - d / BOLT_NEAR, 1.3), kg = Math.pow(1 - d / BOLT_NEAR, 2);
+    const kc = Math.pow(1 - d / BOLT_NEAR, 1.3), kg = Math.pow(1 - d / BOLT_NEAR, 1.6);
     this.play((c, out, t) => {
       thPlay(c, out, t, hitBuf(c, 'crack'), HIT_K * kc, o.pan, o.muffle ? 900 : 0);
-      thPlay(c, out, t + 0.01, hitBuf(c, o.water ? 'water' : 'ground'), GROUND_K * kg, o.pan, o.muffle ? 600 : 0);
+      thPlay(c, out, t + 0.01, hitBuf(c, o.water ? 'water' : 'ground'), GROUND_K * kg, o.pan, o.muffle ? 600 : 0, 0, hitBus);
     });
   };
   SFX.surge = function () {   // v0.9.108 濤聚起來：低低一聲浪響，由弱轉強再收（低通噪聲往上掃＋一聲低音）
