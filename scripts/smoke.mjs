@@ -4593,9 +4593,25 @@ const result = await page.evaluate(async () => {
       const buf = await oc.startRendering(), L = buf.getChannelData(0), seg = (a, b) => { let m = 0; for (let i = Math.floor(a * sr); i < Math.floor(b * sr); i++) m = Math.max(m, Math.abs(L[i])); return m; };
       const lv = { warn: +seg(0.6, 1.08).toFixed(3), crack: +seg(1.1, 1.3).toFixed(3), tail: +seg(2.4, 2.9).toFixed(3), cloud: +seg(5, 8.5).toFixed(3), all: +seg(0, 9).toFixed(3) };
       Object.assign(SFX, o0);
-      ok('v0.9.110: thunder follows the first trailer — a faint crackle the second before a strike, then the crack, a rolling tail and a low drum; storms add rumbles in the clouds every few seconds; far strikes are quieter with less crack and pan to their side; indoors everything is muffled; nothing clips',
+      ok('v0.9.110/v0.9.112: a faint crackle the second before a strike, then the thunder (a crack and a long rolling tail); storms add rumbles in the clouds every few seconds; far strikes are quieter and pan to their side; indoors everything is muffled; nothing clips',
         cl1 === 1 && gap >= 6 && gap <= 16 && wFar.k < wNear.k && wFar.pan > 0.5 && bFar.far > 0.6 && bFar.k < 0.8 && bFar.pan > 0.5 && inCloud.muffle === true && inWarn.muffle === true && reset &&
-        lv.warn > 0.005 && lv.crack > lv.warn && lv.tail > 0.001 && lv.cloud > 0.02 && lv.all < 0.9, { cl1, gap, wFar, wNear, bFar, inCloud, inWarn, reset, lv }); }
+        lv.warn > 0.005 && lv.crack > lv.warn && lv.tail > 0.001 && lv.cloud > 0.02 && lv.all < 0.9, { cl1, gap, wFar, wNear, bFar, inCloud, inWarn, reset, lv });
+      // v0.9.112 使用者「閃電雷聲請你參考網路上，現在不行」：照雷聲的物理算（曲折的通道、每一點一個 N 型激波、照遠近先後到、遠處高頻被空氣吃掉）
+      const th = {};
+      for (const kd of ['near', 'mid', 'far', 'cloud']) {
+        const d = SFX.thunderMake(kd, 7), N = d.N, sr = d.sr, W = sr >> 3, env = [];
+        for (let i = 0; i + W <= N; i += W) { let q = 0; for (let j = i; j < i + W; j++) q += d.L[j] * d.L[j] + d.R[j] * d.R[j]; env.push(Math.sqrt(q / (2 * W))); }
+        const top = Math.max(...env), at = env.indexOf(top) * W / sr, db = (v) => 20 * Math.log10(v / top + 1e-12), win = (a, b) => Math.max(...env.slice(Math.floor(a * 8), Math.floor(b * 8)));
+        let hi = 0, all = 0, lo = 0; for (const ch of [d.L, d.R]) for (let i = 1; i < N; i++) { const v = ch[i] - ch[i - 1]; hi += v * v; all += ch[i] * ch[i]; }
+        let x = 0; for (let i = 0; i < N; i++) x += d.L[i] * d.R[i];
+        let pk = 0; for (const ch of [d.L, d.R]) for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(ch[i]));
+        th[kd] = { sec: +(N / sr).toFixed(1), sr, peakAt: +at.toFixed(2), tail6: +db(win(5, 7)).toFixed(1), bright: +(10 * Math.log10(hi / all)).toFixed(1), corr: +(x / Math.sqrt(d.L.reduce((s, v) => s + v * v, 0) * d.R.reduce((s, v) => s + v * v, 0))).toFixed(2), pk: +pk.toFixed(2) };
+      }
+      const st0 = SFX.thunderState(), kc = { ctx: SFX.ctx, muted: SFX.muted }; Object.assign(SFX, { ctx: oc, muted: false }); SFX.thunderPrep(); const st1 = SFX.thunderState(); SFX.thunderFree(); const st2 = SFX.thunderState(); Object.assign(SFX, kc);
+      ok('v0.9.112: thunder is computed from a tortuous lightning channel — over ten seconds long, a near strike peaks at once and is brighter, far strikes and cloud rumbles build up and are darker, it rolls across the stereo field, no sample clips; storms queue the computing ahead and drop it after',
+        th.near.sec >= 10 && th.mid.sec >= 10 && th.cloud.sec >= 8 && th.near.sr === 16000 && th.near.peakAt < 0.6 && th.far.peakAt > th.near.peakAt &&
+        th.near.tail6 > -45 && th.mid.tail6 > -40 && th.near.bright > th.far.bright && th.far.bright > th.cloud.bright && th.near.corr < 0.98 && th.cloud.corr < 0.98 &&
+        Object.values(th).every(v => v.pk <= 0.95 && v.pk > 0.3) && st1.queued >= 4 && st2.queued === 0 && st2.near === 0, { th, st0, st1, st2 }); }
     g.boltT = 99; p.hp = 100;
     // 狂風：往風向吹，陸上一格、水裡兩格；十息最多兩回；屋裡吹不著
     w.wx = 'rain'; w.gale = { until: w.time + 100, dir: 2, day: today() }; g.galePushP = 1; g.galeShoves = []; g.galeAcc = 0; at(cx - 8, cy + 9);

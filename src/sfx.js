@@ -64,72 +64,164 @@
   SFX.cracker = function () {   // 爆竹（v0.9.66）：一串短促的炸響
     this.play((c, o, t) => { for (let i = 0; i < 9; i++) { const tt = t + i * 0.09 + Math.random() * 0.05; swoosh(c, o, tt, 4200, 900, 0.07, 0.45); tone(c, o, tt, 120 + Math.random() * 60, 0.06, 0.15, 'square', 60); } });
   };
-  // 雷（v0.9.110 使用者定：v0.9.15 那一聲「不對」，照第一支預告片的雷——stejoy 庫 tools/trailer/music.py 的 static()、crack()、rumble()、drum()，式子照搬；另加雲層裡的悶雷）
-  // 一道雷四樣：落下前一息細細的電聲（越來越近）、劈下來寬頻的爆裂、接著三息半往下沉的滾雷（每息三下的顫）、一聲音高往下掉的低鼓。
-  // 雲層裡的悶雷：雷雨天另外隔一陣滾一回，只有低沉的隆隆（兩道 240 Hz 低通），五到九息裡起伏三五回，不炸。
-  // 都先算成幾段緩衝（各三份，每回挑一份），第一回用到時才算，往後直接放
-  const TH = {};
-  function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
-  function lowpass(d, sr, fc) { const a = Math.exp(-2 * Math.PI * fc / sr), o = new Float32Array(d.length); let y = 0; for (let i = 0; i < d.length; i++) { y = (1 - a) * d[i] + a * y; o[i] = y; } return o; }   // 一階低通（預告片的 lowpass()）
-  function brown(n, sr) {   // 棕色雜訊減掉兩千點（44.1 kHz）的移動平均：只留低沉起伏的那一段（預告片 rumble() 的 w）
-    const w = new Float32Array(n), S = new Float64Array(n + 1), W = Math.round(2000 * sr / 44100), h = W >> 1; let a = 0;
-    for (let i = 0; i < n; i++) { a += gauss(); w[i] = a; S[i + 1] = S[i] + a; }
-    let m = 1e-9; for (let i = 0; i < n; i++) { w[i] -= (S[Math.min(n, i + h)] - S[Math.max(0, i - h)]) / W; m = Math.max(m, Math.abs(w[i])); }
-    for (let i = 0; i < n; i++) w[i] /= m; return w;
-  }
-  function mk(c, d) { const b = c.createBuffer(1, d.length, c.sampleRate); b.getChannelData(0).set(d); return b; }
-  const TH_PARTS = {
-    crack(sr) {   // v0.9.111 使用者：雷太小、要驚雷感但不刺耳——預告片的爆裂留著，脆的那段減半、整個壓掉 5 kHz 以上的嘶，另疊一下低沉的「轟」（600 Hz 低通的雜訊快起快收）
-      const n = Math.floor(0.45 * sr), x = new Float32Array(n), y = new Float32Array(n); for (let i = 0; i < n; i++) { x[i] = gauss(); y[i] = gauss(); }
-      const lo = lowpass(x, sr, 2500), base = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr; base[i] = x[i] * Math.exp(-t * 30) + 0.25 * (x[i] - lo[i]) * Math.exp(-t * 70); }
-      const soft = lowpass(lowpass(base, sr, 5000), sr, 5000), boom = lowpass(lowpass(y, sr, 600), sr, 600); let mb = 1e-9, ms = 1e-9; for (let i = 0; i < n; i++) { mb = Math.max(mb, Math.abs(boom[i])); ms = Math.max(ms, Math.abs(soft[i])); }
-      const o = new Float32Array(n); let pk = 1e-9; for (let i = 0; i < n; i++) { const t = i / sr; o[i] = soft[i] / ms * 0.8 + boom[i] / mb * Math.min(1, t / 0.004) * Math.exp(-t * 7) * 0.9; pk = Math.max(pk, Math.abs(o[i])); }
-      for (let i = 0; i < n; i++) o[i] /= pk; return o;
-    },
-    rumble(sr) { const n = Math.floor(3.5 * sr), w = brown(n, sr), z = new Float32Array(n); for (let i = 0; i < n; i++) z[i] = gauss() * Math.exp(-i / sr * 25) * 0.6; const zs = lowpass(lowpass(z, sr, 5000), sr, 5000), o = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr, env = Math.min(1, t / 0.02) * Math.exp(-t * 1.1) * (1 + 0.4 * Math.sin(2 * Math.PI * 3 * t) * Math.exp(-t)); o[i] = (w[i] * env + zs[i]) * 0.7; } return o; },   // v0.9.111：開頭那陣雜訊也壓掉 5 kHz 以上
-    drum(sr) { const n = Math.floor(1.4 * sr), o = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 2 * Math.PI * (40 + 50 * Math.exp(-t * 18)) / sr; o[i] = (Math.sin(ph) * Math.exp(-t * 5) + gauss() * Math.exp(-t * 40) * 0.3) * 0.55; } return o; },
-    stat(sr) { const n = Math.floor(1.0 * sr), x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = gauss(); const lo = lowpass(x, sr, 3000), o = new Float32Array(n), pk = 0.0009 * 44100 / sr; for (let i = 0; i < n; i++) { const u = i / n, cl = Math.random() < pk * u * u ? gauss() * 3 : 0; o[i] = ((x[i] - lo[i]) * 0.15 + cl) * u * u * 0.25; } return o; },
-    cloud(sr) {   // 雲層裡的悶雷：棕色雜訊再過兩道 240 Hz 低通（再低筆電、手機的喇叭就放不出來），三到五回起伏（慢起、拖著收），加一點每息兩三下的滾動
-      const dur = 5 + Math.random() * 4, n = Math.floor(dur * sr); let w = brown(n, sr); w = lowpass(lowpass(w, sr, 240), sr, 240);
-      let m = 1e-9; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(w[i]));
-      const bumps = []; for (let k = 0, K = 3 + Math.floor(Math.random() * 3); k < K; k++) bumps.push([dur * (0.1 + 0.7 * Math.random()), 0.4 + 0.6 * Math.random(), 0.3 + 0.6 * Math.random(), 0.8 + Math.random()]);
-      const rr = 2 + Math.random() * 2, ph = Math.random() * 6, o = new Float32Array(n); let pk = 1e-9;
-      for (let i = 0; i < n; i++) { const t = i / sr; let e = 0; for (const [c0, a, up, dn] of bumps) e += a * (t < c0 ? Math.exp(-Math.pow((c0 - t) / up, 2)) : Math.exp(-(t - c0) / dn));
-        e *= Math.min(1, t / 0.3) * Math.min(1, (dur - t) / 0.6) * (1 + 0.25 * Math.sin(2 * Math.PI * rr * t + ph)); o[i] = w[i] / m * e; pk = Math.max(pk, Math.abs(o[i])); }
-      for (let i = 0; i < n; i++) o[i] /= pk; return o;
-    },
+  // 雷（v0.9.112 使用者：v0.9.110–v0.9.111 照第一支預告片拼的爆裂、滾雷、低鼓「現在不行」，要參考網路上的）
+  // 改照雷聲的物理算（Ribner & Roy 1982 的做法、Few 1969 的頻譜；跟真錄音對過，見 docs/DAILY.md〈一百零五〉）：
+  // 閃電通道是一串五到七十公尺、方向各偏一點的曲折小段——主幹從落點往上到雲底，在雲裡分三到五條橫走三到八公里，雲下另生五到十條小枝；
+  // 一次閃電回擊兩到四次（隔三十五到一百一十毫秒，後幾擊只走主幹與雲裡）。通道上每零點三五公尺一點，各發一個 N 型激波
+  // （半長約一點四毫秒、越遠越長），照離人多遠先後到（音速 343）、照 1/r 變小、照方位分左右：跟視線垂直的那幾段同時到，
+  // 成一聲「霹靂」；順著視線的拉長、互相抵掉大半，成「隆隆」——一道雷是好幾聲霹靂夾在十幾息的滾雷裡，每一份都不一樣。
+  // 遠處的高頻被空氣吃掉（t 時到的聲來自 r = c·t，低通照 r 變暗），再加地形的十個回聲；近雷細處的曲折小、聽得出一聲聲撕裂，遠雷糊成一片。
+  // 悶雷（SFX.cloud）是雲裡的閃電：四到九公里外、四千五到七千公尺高、橫走的一張網，沒有落地那一段，只剩低沉的滾動。
+  // 一份 16 kHz 立體聲十三到十五息，算一份要幾十到兩百毫秒，所以切成小段趁空檔算：雷雨一起 thunderPrep() 就排好中、遠、悶、近，
+  // 用到的時候還沒算好才當場算完（會頓一下）；雷雨停了 thunderFree() 丟掉。落雷前一息的電聲照 v0.9.110。
+  const TH = { ready: {}, q: [], used: {}, timer: 0 };
+  const TH_SR = 16000, TH_C = 343, TH_SLICE = 6;   // TH_SLICE：一回最多算幾毫秒
+  const TH_KIND = {   // D 落點離人多遠（公尺）、lead 第一聲前留多久、len 最長幾息、n 備幾份；回聲 span 散多久、edec 多快收、eg 多大
+    near: { cg: 1, D: [70, 140], lead: 0.02, len: 14, n: 2, strokes: [3, 5], span: 1.6, edec: 1.0, eg: 0.35, width: 0.85 },
+    mid: { cg: 1, D: [450, 800], lead: 0.25, len: 15, n: 3, span: 1.8, edec: 1.2, eg: 0.35, width: 0.85 },
+    far: { cg: 1, D: [1100, 1700], lead: 0.6, len: 13, n: 3, span: 2.0, edec: 1.4, eg: 0.35, width: 0.85 },
+    cloud: { cg: 0, D: [4000, 9000], lead: 0.4, len: 14, n: 3, span: 2.2, edec: 1.5, eg: 0.3, width: 0.9 },
   };
-  function thBank(c) {
-    if (TH.ctx !== c) { TH.ctx = c; TH.bank = {}; }
-    for (const k in TH_PARTS) if (!TH.bank[k]) { TH.bank[k] = []; for (let j = 0; j < 3; j++) TH.bank[k].push(mk(c, TH_PARTS[k](c.sampleRate))); }
-    return TH.bank;
+  const TH_P = {   // T0 N 波半長（百公尺處）、step 點距、micro 細處的曲折（近處乘 microNear）、wob 每點強弱、tort 每段偏多少、fk 吸收、hp 高通
+    T0: 0.0014, step: 0.35, micro: 4, microNear: 0.25, wob: 0.9, tort: 0.45, fk: 2.5, fe: 0.85, fmin: 110, fmax: 5500, hp: 35, taps: 10,
+    strokes: [2, 4], icN: [3, 5], icLen: [3000, 8000], icE: [0.8, 1.1], brN: [5, 10], brLen: [200, 1500], brE: [0.3, 0.6],
+  };
+  function thRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function thWalk(R, p, dir, len, sig, segs, E, keep, rs) {   // 一條曲折的路：大致朝 dir 走 len 公尺，每段 5–70 公尺（對數均勻），方向偏 sig
+    let x = p[0], y = p[1], z = p[2], left = len; const pts = [[x, y, z]], g = () => (R() + R() + R() + R() - 2) * 1.73;
+    while (left > 0) {
+      const L = Math.min(left, 5 * Math.pow(14, R()));
+      let ax = dir[0] + g() * sig, ay = dir[1] + g() * sig, az = dir[2] + g() * sig; if (keep != null) az = Math.max(az, keep);
+      const n = Math.hypot(ax, ay, az) || 1, nx = x + ax / n * L, ny = y + ay / n * L, nz = Math.max(0, z + az / n * L);
+      segs.push([x, y, z, nx, ny, nz, E, rs ? 1 : 0]); x = nx; y = ny; z = nz; left -= L; pts.push([x, y, z]);
+    }
+    return pts;
   }
-  const TH_K = 1.1, CLOUD_K = 0.7, CRACK_K = 1.0, DRUM_K = 0.9, STAT_K = 0.2;   // STAT_K：落雷前的電聲另算，照 v0.9.110 的大小（0.2 × 1.1 ≈ 0.8 × 0.28），不跟著雷放大
-  //   // 整體音量（離線量過）：v0.9.111 使用者「閃電聲音太小、要驚雷感但不刺耳」「燜雷可以稍大一點點」——雷比 v0.9.110 響約 10 dB（4 kHz 以上的嘶聲佔比 −9 → −23 dB、峰值約 −6 dB），悶雷大 2 dB；雷聲另過一個壓縮器 thBus()
+  const thSpan = (R, a) => a[0] + R() * (a[1] - a[0]), thInt = (R, a) => a[0] + Math.floor(R() * (a[1] - a[0] + 1));
+  function thCG(R, D) {   // 落地雷：落點在前方 D 公尺，主幹往上兩千二到三千六百公尺，雲裡分幾條橫走，主幹中下段生幾條往下的小枝
+    const P = TH_P, segs = [], az = (R() - 0.5) * 0.6;
+    const main = thWalk(R, [D * Math.cos(az), D * Math.sin(az), 0], [(R() - 0.5) * 0.5, (R() - 0.5) * 0.5, 1], 2200 + R() * 1400, P.tort, segs, 1, 0.25, true);
+    for (let i = 0, n = thInt(R, P.icN); i < n; i++) { const s = main[Math.max(1, main.length - 1 - Math.floor(R() * 4))], a = R() * Math.PI * 2; thWalk(R, s, [Math.cos(a), Math.sin(a), 0.15 + R() * 0.25], thSpan(R, P.icLen), P.tort, segs, thSpan(R, P.icE), -0.05, true); }
+    for (let i = 0, n = thInt(R, P.brN); i < n; i++) { const s = main[1 + Math.floor(R() * Math.max(1, main.length * 0.7))], a = R() * Math.PI * 2; thWalk(R, s, [Math.cos(a) * 0.7, Math.sin(a) * 0.7, -0.7], thSpan(R, P.brLen), P.tort + 0.1, segs, thSpan(R, P.brE), null, false); }
+    return segs;
+  }
+  function thIC(R, D) {   // 雲裡的閃電（悶雷）：四到九公里外、四千五到七千公尺高，一張橫走的網
+    const P = TH_P, segs = [], az = (R() - 0.5) * 2.4; let s = [D * Math.cos(az), D * Math.sin(az), 4500 + R() * 2500];
+    for (let i = 0, n = thInt(R, P.icN) + 1; i < n; i++) { const a = R() * Math.PI * 2, pts = thWalk(R, s, [Math.cos(a), Math.sin(a), (R() - 0.5) * 0.3], thSpan(R, P.icLen), P.tort, segs, thSpan(R, P.icE), null, true); s = pts[Math.floor(R() * pts.length)]; }
+    return segs;
+  }
+  function* thBuild(kind, seed) {   // 算一份：一步一步 yield，好切成小段
+    const K = TH_KIND[kind], P = TH_P, R = thRng(seed), sr = TH_SR, D = thSpan(R, K.D), segs = K.cg ? thCG(R, D) : thIC(R, D);
+    let rmin = Infinity, rmax = 0; for (const s of segs) for (const q of [0, 3]) { const r = Math.hypot(s[q], s[q + 1], s[q + 2] - 1.6); rmin = Math.min(rmin, r); rmax = Math.max(rmax, r); }
+    const t0 = rmin / TH_C - K.lead, N = Math.ceil(Math.min(K.len, rmax / TH_C - t0 + 3) * sr), L = new Float32Array(N), Rr = new Float32Array(N), kern = [];
+    const ker = (n) => { let k = kern[n]; if (k) return k; k = new Float32Array(2 * n + 1); for (let i = 0; i <= 2 * n; i++) k[i] = 1 - i / n; k[0] *= 0.5; k[2 * n] *= 0.5; return (kern[n] = k); };   // N 波：從 +1 直直落到 −1，兩頭是激波
+    const strokes = [[0, 1]]; for (let i = 1, ds = 0, n = thInt(R, K.strokes || P.strokes); i < n; i++) { ds += 0.035 + R() * 0.075; strokes.push([ds, 0.4 + R() * 0.35]); }
+    let work = 0;
+    for (const [sd, se] of strokes) for (const s of segs) {
+      if (sd > 0 && !s[7]) continue;
+      const len = Math.hypot(s[3] - s[0], s[4] - s[1], s[5] - s[2]), n = Math.max(1, Math.ceil(len / P.step)), E = s[6] * se;
+      for (let i = 0; i < n; i++) {
+        const f = (i + R()) / n; let x = s[0] + (s[3] - s[0]) * f, y = s[1] + (s[4] - s[1]) * f, z = s[2] + (s[5] - s[2]) * f;
+        const mi = P.micro * Math.max(P.microNear, Math.min(1, Math.hypot(x, y, z) / 500)); x += (R() - 0.5) * mi; y += (R() - 0.5) * mi; z += (R() - 0.5) * mi;
+        const r = Math.hypot(x, y, z - 1.6), t = r / TH_C - t0 + sd; if (t < 0) continue;
+        const at = Math.round(t * sr); if (at >= N) continue;
+        const k = ker(Math.max(1, Math.round(P.T0 * Math.sqrt(E) * Math.pow(Math.max(r, 30) / 100, 0.25) * sr)));
+        const w = Math.exp((R() + R() + R() - 1.5) * P.wob), a = E * P.step * w / Math.max(r, 20);
+        const pan = Math.max(-1, Math.min(1, y / Math.max(1, Math.hypot(x, y)) * K.width)), gl = a * Math.cos((pan + 1) * Math.PI / 4), gr = a * Math.sin((pan + 1) * Math.PI / 4);
+        const m = Math.min(k.length, N - at); for (let j = 0; j < m; j++) { L[at + j] += k[j] * gl; Rr[at + j] += k[j] * gr; }
+        if ((work += m) > 40000) { work = 0; yield; }
+      }
+    }
+    for (const ch of [L, Rr]) {   // 空氣吸收：兩級一階低通，截止頻率照那一刻的聲從多遠來
+      let a1 = 0, a2 = 0, k = 0;
+      for (let i = 0; i < N; i++) {
+        if ((i & 31) === 0) { const r = Math.max(30, TH_C * (i / sr + t0)), fc = Math.max(P.fmin, Math.min(P.fmax, P.fk * 1000 * Math.pow(1200 / r, P.fe))); k = 1 - Math.exp(-2 * Math.PI * fc / sr); }
+        a1 += k * (ch[i] - a1); a2 += k * (a1 - a2); ch[i] = a2;
+        if ((i & 32767) === 32767) yield;
+      }
+    }
+    const dl = L.slice(), dr = Rr.slice();
+    for (let e = 0; e < P.taps; e++) {   // 地形的回聲：延遲、變暗、有的左右對調
+      const d = 0.06 + Math.pow(R(), 1.4) * K.span, gn = K.eg * Math.exp(-d / K.edec) * (0.5 + 0.5 * R()), sh = Math.round(d * sr), k = 1 - Math.exp(-2 * Math.PI * (400 + R() * 900) / sr), sw = R() < 0.5;
+      let pl = 0, pr = 0; for (let i = 0; i + sh < N; i++) { pl += k * (dl[i] - pl); pr += k * (dr[i] - pr); if (sw) { L[i + sh] += pr * gn; Rr[i + sh] += pl * gn; } else { L[i + sh] += pl * gn; Rr[i + sh] += pr * gn; } }
+      yield;
+    }
+    const hk = 1 - 2 * Math.PI * P.hp / sr, fo = Math.min(N, 2 * sr);
+    for (const ch of [L, Rr]) for (let pass = 0; pass < 2; pass++) { let px = 0, py = 0; for (let i = 0; i < N; i++) { const y = ch[i] - px + hk * py; px = ch[i]; py = y; ch[i] = y; } }   // 濾掉 35 Hz 以下（喇叭放不出、只會吃掉壓縮器）
+    for (const ch of [L, Rr]) for (let i = 0; i < fo; i++) ch[N - 1 - i] *= i / fo;
+    yield;
+    // 響度：最響的那四分之一息方均根定到 0.25，再把尖峰軟軟壓到 0.95 以下（近雷那一下霹靂很尖，照峰值正規化整道雷就小了）
+    const W = sr >> 2; let best = 1e-9; for (let i = 0; i + W <= N; i += W >> 1) { let q = 0; for (let j = i; j < i + W; j++) q += L[j] * L[j] + Rr[j] * Rr[j]; best = Math.max(best, q / (2 * W)); }
+    const g0 = 0.25 / Math.sqrt(best), knee = 0.6;
+    for (const ch of [L, Rr]) for (let i = 0; i < N; i++) { const v = ch[i] * g0, u = Math.abs(v); ch[i] = u <= knee ? v : Math.sign(v) * (knee + (0.95 - knee) * Math.tanh((u - knee) / (0.95 - knee))); }
+    return { L, R: Rr, sr, N, kind };
+  }
+  function thBuf(c, d) {   // 算好的一份換成 AudioBuffer（不綁在哪個 AudioContext 上；建好就丟掉原本的陣列）
+    if (d.ab) return d.ab;
+    let b = null; try { b = new AudioBuffer({ numberOfChannels: 2, length: d.N, sampleRate: d.sr }); } catch (e) { b = c.createBuffer(2, d.N, d.sr); }
+    b.getChannelData(0).set(d.L); b.getChannelData(1).set(d.R); d.ab = b; d.L = d.R = null; return b;
+  }
+  const thSeed = () => Math.floor(Math.random() * 4294967296);
+  function thPump() {
+    TH.timer = 0; const now = () => (window.performance ? performance.now() : Date.now()), end = now() + TH_SLICE;
+    while (TH.q.length && now() < end) { const j = TH.q[0]; if (!j.it) j.it = thBuild(j.kind, j.seed); const r = j.it.next(); if (r.done) { TH.q.shift(); (TH.ready[j.kind] = TH.ready[j.kind] || []).push(r.value); } }
+    if (TH.q.length) TH.timer = setTimeout(thPump, 0);
+  }
+  function thQueue(kind) { TH.q.push({ kind, seed: thSeed() }); if (!TH.timer) TH.timer = setTimeout(thPump, 0); }
+  function thHave(kind) { return (TH.ready[kind] || []).length + TH.q.filter(j => j.kind === kind).length; }
+  function thGet(kind) {   // 挑一份（不連著兩回同一份）；還沒算好就當場算完
+    let a = TH.ready[kind];
+    if (!a || !a.length) {
+      const i = TH.q.findIndex(j => j.kind === kind), j = i < 0 ? { kind, seed: thSeed() } : TH.q.splice(i, 1)[0];
+      if (!j.it) j.it = thBuild(j.kind, j.seed); let r; while (!(r = j.it.next()).done); (TH.ready[kind] = TH.ready[kind] || []).push(r.value); a = TH.ready[kind];
+    }
+    let i = Math.floor(Math.random() * a.length); if (a.length > 1 && a[i] === TH.used[kind]) i = (i + 1) % a.length;
+    TH.used[kind] = a[i]; if (thHave(kind) < TH_KIND[kind].n) thQueue(kind);
+    return a[i];
+  }
+  SFX.thunderPrep = function () {   // 雷雨一起：先排中、遠、悶、近各一份，再補到各自的份數
+    if (!this.ctx || this.muted) return;
+    for (const k of ['mid', 'far', 'cloud', 'near']) if (thHave(k) < 1) thQueue(k);
+    for (let r = 1; r < 3; r++) for (const k of ['mid', 'far', 'cloud', 'near']) if (thHave(k) <= r && r < TH_KIND[k].n) thQueue(k);
+  };
+  SFX.thunderFree = function () { TH.q.length = 0; TH.ready = {}; TH.used = {}; if (TH.timer) { clearTimeout(TH.timer); TH.timer = 0; } };
+  SFX.thunderMake = function (kind, seed) { const it = thBuild(kind, seed >>> 0); let r; while (!(r = it.next()).done); return r.value; };   // 冒煙測試用：當場算一份，給陣列
+  SFX.thunderState = function () { const o = {}; for (const k in TH_KIND) o[k] = (TH.ready[k] || []).length; o.queued = TH.q.length; return o; };
+  // 落雷前一息的電聲（v0.9.110，照第一支預告片的 static()）：高通的細雜訊越來越密、夾著劈啪
+  function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
+  function statBuf(c) {
+    if (TH.statCtx === c) return TH.stat[Math.floor(Math.random() * TH.stat.length)];
+    TH.statCtx = c; TH.stat = [];
+    for (let j = 0; j < 3; j++) {
+      const sr = c.sampleRate, n = Math.floor(sr), b = c.createBuffer(1, n, sr), o = b.getChannelData(0), pk = 0.0009 * 44100 / sr, a = Math.exp(-2 * Math.PI * 3000 / sr); let lo = 0;
+      for (let i = 0; i < n; i++) { const x = gauss(), u = i / n, cl = Math.random() < pk * u * u ? gauss() * 3 : 0; lo = (1 - a) * x + a * lo; o[i] = ((x - lo) * 0.15 + cl) * u * u * 0.25; }
+      TH.stat.push(b);
+    }
+    return TH.stat[0];
+  }
+  const TH_K = 1.6, CLOUD_K = 1.1, STAT_K = 0.22;   // 整體音量（ebur128 量過，見 docs/DAILY.md〈一百零五〉）：近雷瞬時最大約 −15 LUFS（v0.9.111 −20）、悶雷大約 3 dB（使用者「悶雷還是要大一些」）；電聲照 v0.9.110
+  const TH_FAR = { near: 1, mid: 0.65, far: 0.55 };   // 各檔的大小（再乘 k）：近的最響
   function thBus(c, out) {   // v0.9.111：雷與悶雷都過這一個壓縮器（一個 AudioContext 一個），驚雷響但頂不到天花板
     if (TH.busCtx === c && TH.busOut === out) return TH.bus;
-    const g = c.createGain(), k = c.createDynamicsCompressor(); k.threshold.value = -10; k.knee.value = 6; k.ratio.value = 4; k.attack.value = 0.005; k.release.value = 0.3;
+    const g = c.createGain(), k = c.createDynamicsCompressor(); k.threshold.value = -4; k.knee.value = 6; k.ratio.value = 4; k.attack.value = 0.004; k.release.value = 0.25;
     g.connect(k); k.connect(out); TH.busCtx = c; TH.busOut = out; TH.bus = g; return g;
   }
-  function thPlay(c, out, t, buf, gain, pan, muffle) {
+  function thPlay(c, out, t, buf, gain, pan, muffle, rate) {
     out = thBus(c, out);
-    const s = c.createBufferSource(); s.buffer = buf; let last = s;
+    const s = c.createBufferSource(); s.buffer = buf; if (rate) s.playbackRate.value = rate; let last = s;
     if (muffle) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = muffle; f.Q.value = 0.5; last.connect(f); last = f; }
     const g = c.createGain(); g.gain.value = gain; last.connect(g); last = g;
     if (c.createStereoPanner && pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); last.connect(p); last = p; }
     last.connect(out); s.start(t);
   }
-  const pick = (a) => a[Math.floor(Math.random() * a.length)];
-  // o：pan 左右、k 遠近（1 在身邊、越遠越小）、far 0–1（越遠爆裂越弱）、muffle 屋裡（低通）
-  SFX.boltWarn = function (o) { o = o || {}; this.play((c, out, t) => { const B = thBank(c); thPlay(c, out, t, pick(B.stat), STAT_K * TH_K * (o.k == null ? 1 : o.k), o.pan, o.muffle ? 1200 : 0); }); };
+  const thKind = (far) => far < 0.3 ? 'near' : far < 0.7 ? 'mid' : 'far';
+  // o：pan 左右、k 遠近（1 在身邊、越遠越小）、far 0–1（落點多遠：不到三成是近雷、七成以上是遠雷）、muffle 屋裡（低通）
+  SFX.boltWarn = function (o) { o = o || {}; this.play((c, out, t) => thPlay(c, out, t, statBuf(c), STAT_K * (o.k == null ? 1 : o.k), o.pan, o.muffle ? 1200 : 0)); };
   SFX.thunder = function (o) {
-    o = o || {}; const k = o.k == null ? 1 : o.k, far = o.far || 0, mf = o.muffle ? 700 : 0;
-    this.play((c, out, t) => { const B = thBank(c);
-      thPlay(c, out, t, pick(B.crack), CRACK_K * TH_K * k * (1 - 0.5 * far), o.pan, mf);
-      thPlay(c, out, t + 0.04, pick(B.rumble), TH_K * k, (o.pan || 0) * 0.6, mf ? 900 : 0);
-      thPlay(c, out, t, pick(B.drum), DRUM_K * TH_K * k, 0, 0); });
+    o = o || {}; const k = o.k == null ? 1 : o.k, kind = thKind(o.far || 0);
+    this.play((c, out, t) => thPlay(c, out, t, thBuf(c, thGet(kind)), TH_K * TH_FAR[kind] * k, o.pan, o.muffle ? 700 : 0, 0.94 + Math.random() * 0.12));
   };
-  SFX.cloud = function (o) { o = o || {}; this.play((c, out, t) => { const B = thBank(c); thPlay(c, out, t, pick(B.cloud), CLOUD_K * (o.k == null ? 1 : o.k), o.pan, o.muffle ? 500 : 0); }); };
+  SFX.cloud = function (o) { o = o || {}; this.play((c, out, t) => thPlay(c, out, t, thBuf(c, thGet('cloud')), CLOUD_K * (o.k == null ? 1 : o.k), o.pan, o.muffle ? 500 : 0, 0.92 + Math.random() * 0.16)); };
   SFX.surge = function () {   // v0.9.108 濤聚起來：低低一聲浪響，由弱轉強再收（低通噪聲往上掃＋一聲低音）
     this.play((c, o, t) => {
       const src = c.createBufferSource(); src.buffer = SFX.noiseBuf; src.loop = true;
