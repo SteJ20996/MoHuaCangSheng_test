@@ -64,9 +64,59 @@
   SFX.cracker = function () {   // 爆竹（v0.9.66）：一串短促的炸響
     this.play((c, o, t) => { for (let i = 0; i < 9; i++) { const tt = t + i * 0.09 + Math.random() * 0.05; swoosh(c, o, tt, 4200, 900, 0.07, 0.45); tone(c, o, tt, 120 + Math.random() * 60, 0.06, 0.15, 'square', 60); } });
   };
-  SFX.thunder = function () {   // 雷（v0.9.15）：一聲炸裂、接著低沉滾過去
-    this.play((c, o, t) => { swoosh(c, o, t, 3800, 600, 0.25, 0.55); swoosh(c, o, t + 0.05, 420, 60, 1.6, 0.45); tone(c, o, t + 0.02, 70, 1.4, 0.22, 'sawtooth', 32); tone(c, o, t + 0.3, 55, 1.2, 0.12, 'sine', 30); });
+  // 雷（v0.9.110 使用者定：v0.9.15 那一聲「不對」，照第一支預告片的雷——stejoy 庫 tools/trailer/music.py 的 static()、crack()、rumble()、drum()，式子照搬；另加雲層裡的悶雷）
+  // 一道雷四樣：落下前一息細細的電聲（越來越近）、劈下來寬頻的爆裂、接著三息半往下沉的滾雷（每息三下的顫）、一聲音高往下掉的低鼓。
+  // 雲層裡的悶雷：雷雨天另外隔一陣滾一回，只有低沉的隆隆（兩道 240 Hz 低通），五到九息裡起伏三五回，不炸。
+  // 都先算成幾段緩衝（各三份，每回挑一份），第一回用到時才算，往後直接放
+  const TH = {};
+  function gauss() { let u = 0; while (!u) u = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * Math.random()); }
+  function lowpass(d, sr, fc) { const a = Math.exp(-2 * Math.PI * fc / sr), o = new Float32Array(d.length); let y = 0; for (let i = 0; i < d.length; i++) { y = (1 - a) * d[i] + a * y; o[i] = y; } return o; }   // 一階低通（預告片的 lowpass()）
+  function brown(n, sr) {   // 棕色雜訊減掉兩千點（44.1 kHz）的移動平均：只留低沉起伏的那一段（預告片 rumble() 的 w）
+    const w = new Float32Array(n), S = new Float64Array(n + 1), W = Math.round(2000 * sr / 44100), h = W >> 1; let a = 0;
+    for (let i = 0; i < n; i++) { a += gauss(); w[i] = a; S[i + 1] = S[i] + a; }
+    let m = 1e-9; for (let i = 0; i < n; i++) { w[i] -= (S[Math.min(n, i + h)] - S[Math.max(0, i - h)]) / W; m = Math.max(m, Math.abs(w[i])); }
+    for (let i = 0; i < n; i++) w[i] /= m; return w;
+  }
+  function mk(c, d) { const b = c.createBuffer(1, d.length, c.sampleRate); b.getChannelData(0).set(d); return b; }
+  const TH_PARTS = {
+    crack(sr) { const n = Math.floor(0.35 * sr), x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = gauss(); const lo = lowpass(x, sr, 2500), o = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr; o[i] = (x[i] * Math.exp(-t * 30) + 0.5 * (x[i] - lo[i]) * Math.exp(-t * 70)) * 0.9; } return o; },
+    rumble(sr) { const n = Math.floor(3.5 * sr), w = brown(n, sr), o = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr, env = Math.min(1, t / 0.02) * Math.exp(-t * 1.1) * (1 + 0.4 * Math.sin(2 * Math.PI * 3 * t) * Math.exp(-t)); o[i] = (w[i] * env + gauss() * Math.exp(-t * 25) * 0.6) * 0.7; } return o; },
+    drum(sr) { const n = Math.floor(1.4 * sr), o = new Float32Array(n); let ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; ph += 2 * Math.PI * (40 + 50 * Math.exp(-t * 18)) / sr; o[i] = (Math.sin(ph) * Math.exp(-t * 5) + gauss() * Math.exp(-t * 40) * 0.3) * 0.55; } return o; },
+    stat(sr) { const n = Math.floor(1.0 * sr), x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = gauss(); const lo = lowpass(x, sr, 3000), o = new Float32Array(n), pk = 0.0009 * 44100 / sr; for (let i = 0; i < n; i++) { const u = i / n, cl = Math.random() < pk * u * u ? gauss() * 3 : 0; o[i] = ((x[i] - lo[i]) * 0.15 + cl) * u * u * 0.25; } return o; },
+    cloud(sr) {   // 雲層裡的悶雷：棕色雜訊再過兩道 240 Hz 低通（再低筆電、手機的喇叭就放不出來），三到五回起伏（慢起、拖著收），加一點每息兩三下的滾動
+      const dur = 5 + Math.random() * 4, n = Math.floor(dur * sr); let w = brown(n, sr); w = lowpass(lowpass(w, sr, 240), sr, 240);
+      let m = 1e-9; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(w[i]));
+      const bumps = []; for (let k = 0, K = 3 + Math.floor(Math.random() * 3); k < K; k++) bumps.push([dur * (0.1 + 0.7 * Math.random()), 0.4 + 0.6 * Math.random(), 0.3 + 0.6 * Math.random(), 0.8 + Math.random()]);
+      const rr = 2 + Math.random() * 2, ph = Math.random() * 6, o = new Float32Array(n); let pk = 1e-9;
+      for (let i = 0; i < n; i++) { const t = i / sr; let e = 0; for (const [c0, a, up, dn] of bumps) e += a * (t < c0 ? Math.exp(-Math.pow((c0 - t) / up, 2)) : Math.exp(-(t - c0) / dn));
+        e *= Math.min(1, t / 0.3) * Math.min(1, (dur - t) / 0.6) * (1 + 0.25 * Math.sin(2 * Math.PI * rr * t + ph)); o[i] = w[i] / m * e; pk = Math.max(pk, Math.abs(o[i])); }
+      for (let i = 0; i < n; i++) o[i] /= pk; return o;
+    },
   };
+  function thBank(c) {
+    if (TH.ctx !== c) { TH.ctx = c; TH.bank = {}; }
+    for (const k in TH_PARTS) if (!TH.bank[k]) { TH.bank[k] = []; for (let j = 0; j < 3; j++) TH.bank[k].push(mk(c, TH_PARTS[k](c.sampleRate))); }
+    return TH.bank;
+  }
+  const TH_K = 0.28, CLOUD_K = 0.55;   // 整體音量（離線量過、五回平均）：近雷比虎嘯響約三 dB、峰值留六 dB 上下的餘裕；悶雷比近雷小五 dB 上下
+  function thPlay(c, out, t, buf, gain, pan, muffle) {
+    const s = c.createBufferSource(); s.buffer = buf; let last = s;
+    if (muffle) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = muffle; f.Q.value = 0.5; last.connect(f); last = f; }
+    const g = c.createGain(); g.gain.value = gain; last.connect(g); last = g;
+    if (c.createStereoPanner && pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); last.connect(p); last = p; }
+    last.connect(out); s.start(t);
+  }
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  // o：pan 左右、k 遠近（1 在身邊、越遠越小）、far 0–1（越遠爆裂越弱）、muffle 屋裡（低通）
+  SFX.boltWarn = function (o) { o = o || {}; this.play((c, out, t) => { const B = thBank(c); thPlay(c, out, t, pick(B.stat), 0.8 * TH_K * (o.k == null ? 1 : o.k), o.pan, o.muffle ? 1200 : 0); }); };
+  SFX.thunder = function (o) {
+    o = o || {}; const k = o.k == null ? 1 : o.k, far = o.far || 0, mf = o.muffle ? 700 : 0;
+    this.play((c, out, t) => { const B = thBank(c);
+      thPlay(c, out, t, pick(B.crack), TH_K * k * (1 - 0.5 * far), o.pan, mf);
+      thPlay(c, out, t + 0.04, pick(B.rumble), TH_K * k, (o.pan || 0) * 0.6, mf ? 900 : 0);
+      thPlay(c, out, t, pick(B.drum), 0.7 * TH_K * k, 0, 0); });
+  };
+  SFX.cloud = function (o) { o = o || {}; this.play((c, out, t) => { const B = thBank(c); thPlay(c, out, t, pick(B.cloud), CLOUD_K * (o.k == null ? 1 : o.k), o.pan, o.muffle ? 500 : 0); }); };
   SFX.surge = function () {   // v0.9.108 濤聚起來：低低一聲浪響，由弱轉強再收（低通噪聲往上掃＋一聲低音）
     this.play((c, o, t) => {
       const src = c.createBufferSource(); src.buffer = SFX.noiseBuf; src.loop = true;
