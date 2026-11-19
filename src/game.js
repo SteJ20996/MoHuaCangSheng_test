@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.111';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.112';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -777,7 +777,7 @@
       }
       this.wxLast = here; this.wxRain = w.rainUntil;
       if (here === 'thunder' || here === 'dry') {   // 雷雨與乾雷：每三到七息在你方圓十四格內落一道雷，先亮一圈
-        if (this.cloudT === undefined) this.cloudT = CLOUD_FIRST[0] + Math.random() * (CLOUD_FIRST[1] - CLOUD_FIRST[0]);
+        if (this.cloudT === undefined) { this.cloudT = CLOUD_FIRST[0] + Math.random() * (CLOUD_FIRST[1] - CLOUD_FIRST[0]); SFX.thunderPrep(); }   // v0.9.112：雷聲照物理算，一份要幾十到兩百毫秒——雷雨一起就趁空檔先算
         this.cloudT -= dt;
         if (this.cloudT <= 0) { this.cloudT = CLOUD_GAP[0] + Math.random() * (CLOUD_GAP[1] - CLOUD_GAP[0]); this.cloudN = (this.cloudN || 0) + 1; SFX.cloud({ pan: (Math.random() * 2 - 1) * 0.7, k: 0.65 + Math.random() * 0.35, muffle: !!w.smallHouse(p.x, p.y) }); }   // v0.9.110：雲層裡的悶雷
         if (this.boltT === undefined) this.boltT = BOLT_GAP[0] + U.trueRand() * (BOLT_GAP[1] - BOLT_GAP[0]);
@@ -787,7 +787,7 @@
           if (this.fishing && !w.smallHouse(p.x, p.y) && U.trueRand() < ROD_BOLT_P) { this.boltWarn(p.x, p.y); if (!p.warned.rodBolt) { p.warned.rodBolt = true; this.message(tr('雷雨天拿著竿，雷衝著你來了！收竿（F）、走開。', 'Holding a rod in a thunderstorm — the lightning is coming for you! Reel in (F) and move away.', '雷雨の中で竿を持っている——雷がこちらへ来る！竿を上げて（F）離れよう。')); } }   // 釣竿招雷（v0.9.17）
           else for (let k = 0; k < 8; k++) { const x = p.x + Math.round((U.trueRand() * 2 - 1) * BOLT_R), y = p.y + Math.round((U.trueRand() * 2 - 1) * BOLT_R); if (w.smallHouse(x, y)) continue; this.boltWarn(x, y); break; }
         }
-      } else { this.boltT = undefined; this.cloudT = undefined; }
+      } else { if (this.cloudT !== undefined) SFX.thunderFree(); this.boltT = undefined; this.cloudT = undefined; }   // v0.9.112：雷雨停了，算好的雷聲丟掉
       for (let i = this.bolts.length - 1; i >= 0; i--) { const b = this.bolts[i]; b.t -= dt; if (b.t <= 0) { this.bolts.splice(i, 1); this.boltStrike(b.x, b.y); } }
     }
     boltWarn(x, y) { this.bolts.push({ x, y, t: BOLT_WARN }); this.fx.push({ type: 'boltWarn', x, y, t: 0, dur: BOLT_WARN }); const h = this.boltHear(x, y); SFX.boltWarn({ pan: h.pan, k: 1 - 0.7 * h.far, muffle: h.muffle }); }   // 雷要落的那一格先亮一圈；v0.9.110 同時起一息細細的電聲（照第一支預告片），越遠越小
