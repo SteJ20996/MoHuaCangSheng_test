@@ -201,7 +201,7 @@
   }
   const TH_K = 1.6, CLOUD_K = 1.1, STAT_K = 0.22;   // 整體音量（ebur128 量過，見 docs/DAILY.md〈一百零五〉）：近雷瞬時最大約 −15 LUFS（v0.9.111 −20）、悶雷大約 3 dB（使用者「悶雷還是要大一些」）；電聲照 v0.9.110
   const TH_FAR = { near: 1, mid: 0.65, far: 0.55 };   // 各檔的大小（再乘 k）：近的最響
-  const TH_CEIL = 0.7;   // v0.9.114：雷、閃電、劈地疊在一起，送出去最多到這麼大（約 −3 dBFS；取樣之間的峰值再高一點點）
+  const TH_CEIL = 0.8;   // v0.9.114：雷、閃電、劈地疊在一起，送出去最多到這麼大（約 −2 dBFS；取樣之間的峰值再高一點點）——v0.9.115 使用者「劈地再大一點點」0.7 → 0.8
   function thOut(c, out) {   // v0.9.114：雷、閃電、劈地最後都過這一道軟削頂——照真正送出去的大小（SFX.out 的 0.45 先乘進來再除回去）：
     // 送出去不到天花板七成的照原樣，再大的軟軟彎到天花板為止。不用壓縮器：它照規格會自動補增益，連小聲的雷也一起變大，尖峰又壓不住
     if (TH.toCtx === c && TH.toOut === out) return TH.to;
@@ -276,7 +276,7 @@
       }
       const hs = band(noise(n), sr, 2800, 7000); let mh = 1e-9; for (const v of hs) mh = Math.max(mh, Math.abs(v));
       for (let i = 0; i < n; i++) { const t = i / sr, e = Math.min(1, t / 0.15) * Math.exp(-t * 1.3); o[i] += hs[i] / mh * e * 0.05; if (R() < (22 * Math.exp(-t * 1.4) + 1.5) / sr) { for (let j = 0; j < 90 && i + j < n; j++) o[i + j] += gauss() * 0.13 * e * Math.exp(-j / 18); } }   // 焦：嘶與劈啪
-      return squash(lp1(lp1(o, sr, 6500), sr, 6500), sr, 0.42, 0.95);   // 六千五以上收掉：碎土、焦草的嘶不刺耳
+      return squash(lp1(lp1(o, sr, 6500), sr, 6500), sr, 0.5, 0.95);   // 六千五以上收掉：碎土、焦草的嘶不刺耳；v0.9.115 方均根 0.42 → 0.5
     },
     water(sr) {
       const n = Math.floor(2.8 * sr), o = new Float32Array(n), R = Math.random;
@@ -294,7 +294,7 @@
       const hs = band(noise(n), sr, 2000, 8000), bb = band(noise(n), sr, 250, 900); let mh = 1e-9, mb = 1e-9; for (let i = 0; i < n; i++) { mh = Math.max(mh, Math.abs(hs[i])); mb = Math.max(mb, Math.abs(bb[i])); }
       let gate = 0;
       for (let i = 0; i < n; i++) { const t = i / sr, e = Math.min(1, t / 0.08) * Math.exp(-t * 0.9); o[i] += hs[i] / mh * e * 0.12; if (R() < (30 * Math.exp(-t * 1.2) + 2) / sr) gate = 1; gate *= 0.9985; o[i] += bb[i] / mb * gate * e * 0.1; }   // 嘶與咕嘟
-      return squash(lp1(lp1(o, sr, 6500), sr, 6500), sr, 0.38, 0.95);
+      return squash(lp1(lp1(lp1(o, sr, 5500), sr, 5500), sr, 5500), sr, 0.38, 0.95);   // v0.9.115：水汽的嘶在取樣之間的峰值高，多收一點（三級 5.5 kHz）
     },
   };
   function hitBuf(c, kind) {
@@ -303,7 +303,7 @@
     if (a.length < 3) { const d = HIT[kind](c.sampleRate), b = c.createBuffer(1, d.length, c.sampleRate); b.getChannelData(0).set(d); a.push(b); return b; }
     return a[Math.floor(Math.random() * a.length)];
   }
-  const HIT_K = 1.0, GROUND_K = 2.0, HIT_MAKEUP = 2.4, BOLT_NEAR = 40;   // BOLT_NEAR：四十格內才有閃電與劈地聲（使用者定）
+  const HIT_K = 1.0, GROUND_K = 2.0, HIT_MAKEUP = 3.0, BOLT_NEAR = 40;   // BOLT_NEAR：四十格內才有閃電與劈地聲（使用者定）；v0.9.115 HIT_MAKEUP 2.4 → 3.0
   // o：d 落點離人幾格、pan、water 劈在水上、muffle 屋裡
   SFX.boltHit = function (o) {
     o = o || {}; const d = Math.max(0, o.d || 0); if (d > BOLT_NEAR) return;

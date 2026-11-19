@@ -4621,9 +4621,9 @@ const result = await page.evaluate(async () => {
       Object.assign(SFX, k2);
       const hit = { farPlays, crack: +hpk(0.2, 0.45).toFixed(3), debris: +hrms(0.8, 1.5).toFixed(4), hiss: +hrms(3.4, 4.4).toFixed(4), quiet: +hrms(0, 0.18).toFixed(5), all: +hpk(0, 5).toFixed(3), blast: +hrms(0.25, 0.6).toFixed(4) };
       ok('v0.9.113: a strike within forty tiles adds the first trailer’s crack and the sound of the ground (or water) being struck — earth blasting, clods and grit falling back, steam hissing on water; past forty tiles it adds nothing; nothing clips',
-        hFar.d === 10 && hFar.water === false && Math.abs(hFar.pan - bFar.pan) < 1e-9 && farPlays === 0 && hit.crack > 0.15 && hit.debris > 0.002 && hit.hiss > 0.002 && hit.quiet < 1e-4 && hit.all < 0.9, { hFar, hit });
-      ok('v0.9.114: the ground being struck is much louder (about four times v0.9.113 in the first third of a second), and a final soft clip keeps thunder, crack and blast together under the ceiling',
-        hit.blast > 0.18 && hit.all < 0.85, hit); }
+        hFar.d === 10 && hFar.water === false && Math.abs(hFar.pan - bFar.pan) < 1e-9 && farPlays === 0 && hit.crack > 0.15 && hit.debris > 0.002 && hit.hiss > 0.002 && hit.quiet < 1e-4 && hit.all < 0.95, { hFar, hit });
+      ok('v0.9.114/v0.9.115: the ground being struck is much louder (over four times v0.9.113 in the first third of a second), and a final soft clip keeps thunder, crack and blast together under full scale',
+        hit.blast > 0.25 && hit.all < 0.95, hit); }
     g.boltT = 99; p.hp = 100;
     // 狂風：往風向吹，陸上一格、水裡兩格；十息最多兩回；屋裡吹不著
     w.wx = 'rain'; w.gale = { until: w.time + 100, dir: 2, day: today() }; g.galePushP = 1; g.galeShoves = []; g.galeAcc = 0; at(cx - 8, cy + 9);
