@@ -134,6 +134,12 @@
     k.hit(t, { f: f * 2.4, q: 3, dur: 0.012, vol: vol * 0.25, pan, wet });
   }
 
+  function drop(k, t, f, vol, pan, wet) {   // 簷下滴水落在石階上：「答」一下脆的、石階一點共鳴、底下一聲悶的，偶爾濺起一點水花；不滑音（往下滑的純音聽起來像雷射）
+    k.hit(t, { type: 'highpass', f: 1500, q: 0.7, dur: 0.008, att: 0.0005, vol, pan, wet });
+    k.hit(t, { f, q: 9, dur: 0.08, att: 0.001, vol: vol * 3, pan, wet });
+    k.hit(t, { type: 'lowpass', f: 500, q: 0.7, dur: 0.04, att: 0.001, vol: vol * 0.9, pan, wet });
+    if (k.rnd() < 0.35) k.hit(t + k.R(0.05, 0.11), { type: 'highpass', f: 2500, q: 0.7, dur: 0.012, att: 0.0005, vol: vol * 0.35, pan: pan + k.R(-0.1, 0.1), wet });
+  }
   // ---------- 各處 ----------
   const SCENES = [
     { id: 'grass', trim: 2.85, name: '草原（晝）', en: 'Grassland, day', where: '草、花、田', desc: '風吹過草（低的風聲＋高的草葉沙沙，一起起伏）、高空雲雀一長串顫音、草蟲嘶嘶、偶爾幾聲麻雀。', verb: [1.2, 0.5, 0.5],
@@ -222,15 +228,15 @@
         k.every(0.04, 0.35, (t) => { const big = k.rnd() < 0.08; k.hit(t, { f: big ? k.R(900, 1600) : k.R(1800, 6000), q: big ? 1.2 : 2.5, dur: big ? k.R(0.02, 0.05) : k.R(0.003, 0.012), vol: big ? k.R(0.12, 0.25) : k.R(0.01, 0.07), pan: k.R(-0.4, 0), wet: 0.15 }); }, 0);
         k.every(15, 32, (t) => k.tone(t, { type: 'sawtooth', f0: k.R(90, 130), f1: k.R(70, 160), dur: k.R(0.3, 0.6), vol: 0.012, att: 0.05, bp: 420, q: 4, pan: k.R(0.2, 0.7), wet: 0.3, vib: [k.R(9, 14), 6] }), 7);
       } },
-    { id: 'rainroom', trim: 3.39, name: '屋裡聽雨', en: 'Rain heard indoors', where: '下雨時在屋裡（晴耕雨讀）', desc: '雨打在瓦上，悶悶的一片（屋外的雨聲隔了一層）、瓦上細碎的雨點、簷下一滴一滴往下掉、雨勢一陣大一陣小。', verb: [0.7, 0.25, 0.6],
+    { id: 'rainroom', trim: 3.39, name: '屋裡聽雨', en: 'Rain heard indoors', where: '下雨時在屋裡（晴耕雨讀）', desc: '雨打在瓦上，悶悶的一片（屋外的雨聲隔了一層）、瓦上細碎的雨點、簷下的水一滴一滴答在石階上、雨勢一陣大一陣小。', verb: [0.7, 0.25, 0.6],
       build(k) {
         const lp = k.filt('lowpass', 1000, 0.5), g = k.gain(0.07); k.chain(k.loop('pink'), lp, g); k.send(g, 0);
         const lp2 = k.filt('lowpass', 1000, 0.5), g2 = k.gain(0.06); k.chain(k.loop('pink'), lp2, g2); k.send(g2, 0.6);
         const pat = k.grains(5.9, 160, (d, i0, sr, rnd) => { const n = Math.floor(sr * (0.002 + rnd() * 0.004)), a = (0.2 + rnd() * 0.8) * 0.6; let lpz = 0; for (let i = 0; i < n && i0 + i < d.length; i++) { lpz = lpz * 0.4 + (rnd() * 2 - 1) * 0.6; d[i0 + i] += lpz * a * (1 - i / n); } });
         const pf = k.filt('bandpass', 3200, 0.7), pg = k.gain(0.05); k.chain(k.loop(pat), pf, pg); k.send(pg, -0.3, 0.1);
         k.drift([[g.gain, 0.04, 0.1], [g2.gain, 0.03, 0.09], [pg.gain, 0.025, 0.07], [lp.frequency, 800, 1300]], 4, 10, 3);
-        const drips = [[k.R(1200, 1500), k.R(0.6, 0.9), -0.6], [k.R(900, 1100), k.R(1.1, 1.6), 0.5]];
-        for (const [f, per, pan] of drips) k.every(per * 0.8, per * 1.25, (t) => plip(k, t, f * k.R(0.97, 1.03), 0.05, pan, 0.25), k.R(0, 1));
+        const drips = [[k.R(1900, 2400), k.R(0.7, 1.0), -0.6], [k.R(1500, 1800), k.R(1.2, 1.8), 0.5]];
+        for (const [f, per, pan] of drips) k.every(per * 0.75, per * 1.3, (t) => drop(k, t, f * k.R(0.95, 1.05), 0.3, pan, 0.2), k.R(0, 1));
       } },
     { id: 'snow', trim: 4.17, name: '雪原', en: 'Snowfield', where: '雪地', desc: '冷風在雪原上嗚嗚地吹（窄頻的風，像從縫裡擠過去）、雪粒細細刷過、低低的悶響；偶爾一兩聲遠處的烏鴉。', verb: [2.5, 1, 0.6],
       build(k) {
