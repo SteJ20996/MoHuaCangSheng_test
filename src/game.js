@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.109';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.110';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -210,6 +210,7 @@
   const BILLOW_NEAR = 12, BILLOW_RISE = 1.5;   // v0.9.108 使用者定（甲，改成十二格）：濤只在離人 BILLOW_NEAR 格外起（整道浪頭與浪身都在外），起來先「聚」BILLOW_RISE 息——原地不動、字由淡轉濃、低低一聲浪響，然後才往前推   // v0.9.107 使用者定：濤打你坐的船、打落水的你都掉這麼多（逍遙／初履／人間／宗師）；落水的人每 WAVE_SWIM_GAP 息最多挨一下
   const SNOW_STILL = 20, SNOW_STILL_WARM = 2, SNOW_STILL_STA = 0.4, BREEZE_GAP = 5, BREEZE_SAN = 2, GALE_PUSH_P = 0.05, GALE_WINDOW = 10, GALE_MAX_PUSH = 2, GALE_SEA = 2;
   const BOLT_GAP = [3, 7], BOLT_R = 14, BOLT_WARN = 1, BOLT_HURT = 20, BOLT_DMG = 60, GODS4 = ['青龍', '白虎', '朱雀', '玄武'];
+  const CLOUD_GAP = [6, 16], CLOUD_FIRST = [1, 4];   // v0.9.110 使用者定：雷雨天（乾雷也是）雲層裡隔六到十六息滾一回悶雷（SFX.cloud），起雷雨後一到四息先來一回
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
   const boltTier = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); return ax > 1 || ay > 1 ? -1 : ax + ay; };   // 0 正中、1 十字、2 四角、-1 不在三乘三裡
   // v0.9.16 觀星（使用者定）：T 抬頭，畫面從俯視地面轉成仰望天空（GAZE_T 息的動畫，低頭反過來）；屋裡、洞裡、水裡、戰中看不了；
@@ -776,6 +777,9 @@
       }
       this.wxLast = here; this.wxRain = w.rainUntil;
       if (here === 'thunder' || here === 'dry') {   // 雷雨與乾雷：每三到七息在你方圓十四格內落一道雷，先亮一圈
+        if (this.cloudT === undefined) this.cloudT = CLOUD_FIRST[0] + Math.random() * (CLOUD_FIRST[1] - CLOUD_FIRST[0]);
+        this.cloudT -= dt;
+        if (this.cloudT <= 0) { this.cloudT = CLOUD_GAP[0] + Math.random() * (CLOUD_GAP[1] - CLOUD_GAP[0]); this.cloudN = (this.cloudN || 0) + 1; SFX.cloud({ pan: (Math.random() * 2 - 1) * 0.7, k: 0.65 + Math.random() * 0.35, muffle: !!w.smallHouse(p.x, p.y) }); }   // v0.9.110：雲層裡的悶雷
         if (this.boltT === undefined) this.boltT = BOLT_GAP[0] + U.trueRand() * (BOLT_GAP[1] - BOLT_GAP[0]);
         this.boltT -= dt;
         if (this.boltT <= 0) {
@@ -783,14 +787,15 @@
           if (this.fishing && !w.smallHouse(p.x, p.y) && U.trueRand() < ROD_BOLT_P) { this.boltWarn(p.x, p.y); if (!p.warned.rodBolt) { p.warned.rodBolt = true; this.message(tr('雷雨天拿著竿，雷衝著你來了！收竿（F）、走開。', 'Holding a rod in a thunderstorm — the lightning is coming for you! Reel in (F) and move away.', '雷雨の中で竿を持っている——雷がこちらへ来る！竿を上げて（F）離れよう。')); } }   // 釣竿招雷（v0.9.17）
           else for (let k = 0; k < 8; k++) { const x = p.x + Math.round((U.trueRand() * 2 - 1) * BOLT_R), y = p.y + Math.round((U.trueRand() * 2 - 1) * BOLT_R); if (w.smallHouse(x, y)) continue; this.boltWarn(x, y); break; }
         }
-      } else this.boltT = undefined;
+      } else { this.boltT = undefined; this.cloudT = undefined; }
       for (let i = this.bolts.length - 1; i >= 0; i--) { const b = this.bolts[i]; b.t -= dt; if (b.t <= 0) { this.bolts.splice(i, 1); this.boltStrike(b.x, b.y); } }
     }
-    boltWarn(x, y) { this.bolts.push({ x, y, t: BOLT_WARN }); this.fx.push({ type: 'boltWarn', x, y, t: 0, dur: BOLT_WARN }); }   // 雷要落的那一格先亮一圈
+    boltWarn(x, y) { this.bolts.push({ x, y, t: BOLT_WARN }); this.fx.push({ type: 'boltWarn', x, y, t: 0, dur: BOLT_WARN }); const h = this.boltHear(x, y); SFX.boltWarn({ pan: h.pan, k: 1 - 0.7 * h.far, muffle: h.muffle }); }   // 雷要落的那一格先亮一圈；v0.9.110 同時起一息細細的電聲（照第一支預告片），越遠越小
+    boltHear(x, y) { const p = this.player, d = Math.min(1, U.cheb(p.x, p.y, x, y) / BOLT_R); return { pan: Math.max(-0.8, Math.min(0.8, (x - p.x) / 10)), far: d, k: 1 - 0.4 * d, muffle: !!this.world.smallHouse(p.x, p.y) }; }   // v0.9.110：雷聲照遠近（越遠越小、爆裂越弱）、左右、人在屋裡（悶）
     boltStrike(x, y) {   // 一道雷：三乘三內魄煙滅、人與獸挨打；三十八格以內的屋子裡、洞窟裡的不挨
       const p = this.player, w = this.world, E = this.ents;
       const seed = Math.floor(U.trueRand() * 1e9);
-      this.fx.push({ type: 'bolt', x, y, t: 0, dur: 1.1, seed }, { type: 'boltScar', x, y, t: 0, dur: 7, seed }); this.renderer.flash = 0.5; SFX.thunder();
+      this.fx.push({ type: 'bolt', x, y, t: 0, dur: 1.1, seed }, { type: 'boltScar', x, y, t: 0, dur: 7, seed }); this.renderer.flash = 0.5; SFX.thunder(this.boltHear(x, y));
       if (U.cheb(p.x, p.y, x, y) <= 6) this.renderer.shake = Math.max(this.renderer.shake || 0, 0.3);
       let ghosts = 0;
       for (const o of E.list.slice()) {
