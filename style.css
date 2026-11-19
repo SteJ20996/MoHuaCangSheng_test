@@ -832,6 +832,7 @@ table.lhb td.mk .gold { color: #9a7413; margin-right: 8px; } table.lhb td.mk spa
 #pause .lhbline { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; line-height: 1.5; }
 
 #pause .pause-langs { margin-top: 28px; } #pause .pause-langs .lab { font-size: 14px; margin-right: 2px; }   /* v0.9.103 使用者定：暫停面板的語言單獨一行 */
+#pause .pause-amb { margin-top: 10px; align-items: center; gap: 10px; } #pause .pause-amb .lab { font-size: 14px; } #pause .pause-amb input { width: 180px; accent-color: var(--red, #b4392a); } #pause .pause-amb #pause-amb-val { min-width: 3em; }   /* v0.9.116 背景聲的大小 */
 /* v0.9.104 龍虎榜：四個難度各一榜的頁籤；桌面版多「本機／Steam 世界榜」 */
 #lhbpanel .lhb-tabs { gap: 6px; margin: 4px 0 10px; }
 #lhbpanel .lhb-tabs button { font-size: 14px; padding: 3px 12px; }

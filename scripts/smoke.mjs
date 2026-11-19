@@ -92,7 +92,7 @@ const result = await page.evaluate(async () => {
   w.fogP = 0;   // 霧障是真隨機的，測試途中跳出彈窗會把遊戲停住；專門的霧障測試自己開
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
-  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
+  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
   // ============ A. 島與採集 ============
@@ -4624,6 +4624,47 @@ const result = await page.evaluate(async () => {
         hFar.d === 10 && hFar.water === false && Math.abs(hFar.pan - bFar.pan) < 1e-9 && farPlays === 0 && hit.crack > 0.15 && hit.debris > 0.002 && hit.hiss > 0.002 && hit.quiet < 1e-4 && hit.all < 0.95, { hFar, hit });
       ok('v0.9.114/v0.9.115: the ground being struck is much louder (over four times v0.9.113 in the first third of a second), and a final soft clip keeps thunder, crack and blast together under full scale',
         hit.blast > 0.25 && hit.all < 0.95, hit); }
+    { // v0.9.116 使用者定：雷挑到水面只三分之一落；試玩最後兩夜雲裡滾悶雷、不落雷；背景聲照站的地方換
+      const og = { get: w.get, sh: w.smallHouse }; w.get = () => '水'; w.smallHouse = () => false;
+      g.boltWaterP = undefined; let hitN = 0; for (let i = 0; i < 600; i++) if (g.boltSpot()) hitN++;
+      g.boltWaterP = 0; const none = [0, 0, 0, 0, 0].every(() => !g.boltSpot()); g.boltWaterP = 1;
+      w.get = () => '草'; const land = [0, 0, 0, 0, 0].every(() => !!g.boltSpot()); w.get = og.get; w.smallHouse = og.sh;
+      ok('v0.9.116: a bolt that picks open water comes down only one time in three (on land always); otherwise that strike is skipped', hitN > 600 * 0.25 && hitN < 600 * 0.42 && none && land, { hitN, none, land });
+      const rec = [], ks = { cl: SFX.cloud, pr: SFX.thunderPrep }, stub = { demo: g.demo, demoNights: g.demoNights, nightNo: g.nightNo, isNight: g.isNight }, warned0 = p.warned.demoRumble;
+      SFX.cloud = (o) => rec.push(o); SFX.thunderPrep = (k) => rec.push({ prep: k }); delete p.warned.demoRumble;
+      Object.assign(g, { demo: () => ({}), demoNights: () => 9, isNight: () => true, nightNo: () => 7 }); g.rumbleT = undefined; g.bolts = [];
+      for (let i = 0; i < 40; i++) g.demoTick(1); const early = rec.length;
+      g.nightNo = () => 8; for (let i = 0; i < 40; i++) g.demoTick(1); const n8 = rec.filter(r => !r.prep).length, prep = rec.find(r => r.prep);
+      g.nightNo = () => 9; for (let i = 0; i < 40; i++) g.demoTick(1); const n9 = rec.filter(r => !r.prep).length - n8;
+      g.isNight = () => false; const before = rec.length; for (let i = 0; i < 40; i++) g.demoTick(1); const day = rec.length - before;
+      const msg = !!p.warned.demoRumble, bolts = g.bolts.length;
+      for (const k in stub) delete g[k]; Object.assign(SFX, { cloud: ks.cl, thunderPrep: ks.pr }); g.rumbleT = undefined; if (warned0) p.warned.demoRumble = warned0; else delete p.warned.demoRumble;
+      ok('v0.9.116: in the demo’s last two nights the clouds rumble now and then (sound only, no bolt falls); not on earlier nights or by day; it says so once',
+        early === 0 && n8 >= 2 && n9 >= 2 && day === 0 && msg && bolts === 0 && prep && prep.prep.join() === 'cloud', { early, n8, n9, day, msg, bolts, prep });
+      // 背景聲：挑哪一處
+      const ax = cx + 30, ay = cy + 30, keep = { isNight: g.isNight, wxHere: g.wxHere, indoors: g.indoors, hn: w.heatNear };
+      const sceneOn = (tile, under, f) => { paint(ax - 7, ay - 7, ax + 7, ay + 7, tile); paint(ax, ay, ax, ay, under || tile); at(ax, ay); if (f) f(); const r = g.ambScene(); return r; };
+      g.isNight = () => false; g.wxHere = () => '';
+      const sc = { grass: sceneOn('草'), forest: sceneOn('木', '草'), sea: sceneOn('水', '灘'), stream: sceneOn('川', '草'), marsh: sceneOn('沼', '草'), snow: sceneOn('雪'), desert: sceneOn('漠'),
+        temple: sceneOn('草', '草', () => paint(ax + 4, ay + 2, ax + 4, ay + 2, '寺')), night: (g.isNight = () => true, sceneOn('草')), snowing: (g.isNight = () => false, g.wxHere = () => 'snow', sceneOn('草')) };
+      g.wxHere = () => ''; g.indoors = () => true; w.heatNear = () => true; sc.hearth = g.ambScene(); w.heatNear = () => false; g.wxHere = () => 'rain'; sc.rainroom = g.ambScene(); g.wxHere = () => ''; sc.quiet = g.ambScene();
+      g.indoors = keep.indoors; w.heatNear = keep.hn; p.swimming = true; sc.swim = g.ambScene(); p.swimming = false; paint(ax, ay, ax, ay, '窟'); sc.cave = g.ambScene();
+      for (const k of ['isNight', 'wxHere', 'indoors']) delete g[k]; paint(ax - 7, ay - 7, ax + 7, ay + 7, '草');
+      ok('v0.9.116: the ambience follows where you stand — grass, forest, shore, stream, marsh, snow, desert, temple, night insects, the stove indoors, rain heard from inside, silence in a cold dry room, the sea when swimming, the cave',
+        sc.grass === 'grass' && sc.forest === 'forest' && sc.sea === 'sea' && sc.stream === 'stream' && sc.marsh === 'marsh' && sc.snow === 'snow' && sc.desert === 'desert' && sc.temple === 'temple' && sc.night === 'night' && sc.snowing === 'snow' &&
+        sc.hearth === 'hearth' && sc.rainroom === 'rainroom' && sc.quiet === '' && sc.swim === 'sea' && sc.cave === 'cave', sc);
+      // 播放：換處、暫停壓低、下雨壓一半、音量條、靜音收起
+      const o0 = { ctx: SFX.ctx, out: SFX.out, muted: SFX.muted }, ac = new AudioContext(), aout = ac.createGain(); aout.connect(ac.destination);
+      Object.assign(SFX, { ctx: ac, out: aout, muted: false }); const v0 = AMB.vol();
+      g.isNight = () => false; g.wxHere = () => ''; at(ax, ay); g.ambOn = true; g.ambT = 0; g.ambCand = undefined; g.ambTick(0.6, false); const first = AMB.current(); g.ambTick(0.6, false);
+      paint(ax - 4, ay - 4, ax + 4, ay + 4, '木'); paint(ax, ay, ax, ay, '草'); g.ambTick(0.6, false); const held = AMB.current(); g.ambTick(0.6, false); g.ambTick(0.6, false); const moved = AMB.current();
+      const lv = AMB.state().level; g.ambTick(0.01, true); const ducked = AMB.state().level; g.ambTick(0.01, false);
+      g.wxHere = () => 'rain'; g.ambT = 0; g.ambTick(0.6, false); const rainy = AMB.state().level; g.wxHere = () => ''; g.ambT = 0; g.ambTick(0.6, false);
+      g.togglePause(); const el = document.getElementById('pause-amb'); el.value = 30; el.dispatchEvent(new Event('input')); const vol30 = AMB.vol(), lab = document.getElementById('pause-amb-val').textContent, stored = localStorage.getItem('xieyi.amb'); g.togglePause();
+      SFX.toggle(); const muted = AMB.current(); SFX.toggle(); AMB.setVol(v0); AMB.stop(); g.ambOn = false; delete g.isNight; delete g.wxHere; paint(ax - 7, ay - 7, ax + 7, ay + 7, '草');
+      Object.assign(SFX, o0); try { ac.close(); } catch (e) { /* ignore */ }
+      ok('v0.9.116: the ambience starts at once, waits a moment before switching at a border, drops to a third when paused and to half outdoors in rain; the pause panel slider sets and remembers its volume; muting stops it',
+        first === 'grass' && held === 'grass' && moved === 'forest' && Math.abs(ducked / lv - 0.3) < 0.02 && Math.abs(rainy / lv - 0.5) < 0.02 && vol30 === 30 && lab === '30%' && stored === '30' && muted === '', { first, held, moved, lv, ducked, rainy, vol30, lab, stored, muted }); }
     g.boltT = 99; p.hp = 100;
     // 狂風：往風向吹，陸上一格、水裡兩格；十息最多兩回；屋裡吹不著
     w.wx = 'rain'; w.gale = { until: w.time + 100, dir: 2, day: today() }; g.galePushP = 1; g.galeShoves = []; g.galeAcc = 0; at(cx - 8, cy + 9);

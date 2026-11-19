@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const DUR = +(process.argv[2] || 40), ONLY = process.argv[3] || '', OUT = process.argv[4] || 'wav';
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch(); const page = await browser.newPage();
-await page.setContent('<html><body></body></html>'); await page.addScriptTag({ path: 'ambience.js' });
+await page.setContent('<html><body></body></html>'); await page.addScriptTag({ path: '../../src/amb.js' });
 const ids = await page.evaluate(() => AMB.SCENES.map(s => s.id));
 const res = {};
 for (const id of ids) {

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.115';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.116';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -211,6 +211,9 @@
   const SNOW_STILL = 20, SNOW_STILL_WARM = 2, SNOW_STILL_STA = 0.4, BREEZE_GAP = 5, BREEZE_SAN = 2, GALE_PUSH_P = 0.05, GALE_WINDOW = 10, GALE_MAX_PUSH = 2, GALE_SEA = 2;
   const BOLT_GAP = [3, 7], BOLT_R = 14, BOLT_WARN = 1, BOLT_HURT = 20, BOLT_DMG = 60, GODS4 = ['青龍', '白虎', '朱雀', '玄武'];
   const CLOUD_GAP = [6, 16], CLOUD_FIRST = [1, 4];   // v0.9.110 使用者定：雷雨天（乾雷也是）雲層裡隔六到十六息滾一回悶雷（SFX.cloud），起雷雨後一到四息先來一回
+  const BOLT_WATER_P = 1 / 3;   // v0.9.116 使用者定：雷選到水面的那一回只三分之一真的落（海上的雷本來就比陸上少），其餘那一回不落
+  const DEMO_RUMBLE_NIGHTS = 2, DEMO_RUMBLE_GAP = [9, 20], DEMO_RUMBLE_FIRST = [3, 8];   // v0.9.116 使用者定：試玩最後兩夜，雲裡滾悶雷，還沒落下來
+  const AMB_EVERY = 0.5, AMB_HOLD = 1, AMB_R = 3, AMB_TEMPLE_R = 6, AMB_RAIN_DIM = 0.5, AMB_TREES = ['木', '林', '森', '竹', '柘'];   // 背景聲（v0.9.116）：每半息看一回、連一息才換、看方圓三格（寺看六格）、屋外下雨壓一半
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
   const boltTier = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); return ax > 1 || ay > 1 ? -1 : ax + ay; };   // 0 正中、1 十字、2 四角、-1 不在三乘三裡
   // v0.9.16 觀星（使用者定）：T 抬頭，畫面從俯視地面轉成仰望天空（GAZE_T 息的動畫，低頭反過來）；屋裡、洞裡、水裡、戰中看不了；
@@ -785,10 +788,19 @@
         if (this.boltT <= 0) {
           this.boltT = BOLT_GAP[0] + U.trueRand() * (BOLT_GAP[1] - BOLT_GAP[0]);
           if (this.fishing && !w.smallHouse(p.x, p.y) && U.trueRand() < ROD_BOLT_P) { this.boltWarn(p.x, p.y); if (!p.warned.rodBolt) { p.warned.rodBolt = true; this.message(tr('雷雨天拿著竿，雷衝著你來了！收竿（F）、走開。', 'Holding a rod in a thunderstorm — the lightning is coming for you! Reel in (F) and move away.', '雷雨の中で竿を持っている——雷がこちらへ来る！竿を上げて（F）離れよう。')); } }   // 釣竿招雷（v0.9.17）
-          else for (let k = 0; k < 8; k++) { const x = p.x + Math.round((U.trueRand() * 2 - 1) * BOLT_R), y = p.y + Math.round((U.trueRand() * 2 - 1) * BOLT_R); if (w.smallHouse(x, y)) continue; this.boltWarn(x, y); break; }
+          else { const at = this.boltSpot(); if (at) this.boltWarn(at.x, at.y); }
         }
       } else { if (this.cloudT !== undefined) SFX.thunderFree(); this.boltT = undefined; this.cloudT = undefined; }   // v0.9.112：雷雨停了，算好的雷聲丟掉
       for (let i = this.bolts.length - 1; i >= 0; i--) { const b = this.bolts[i]; b.t -= dt; if (b.t <= 0) { this.bolts.splice(i, 1); this.boltStrike(b.x, b.y); } }
+    }
+    boltSpot() {   // 雷落在哪：方圓十四格內挑一格（三十八格以內的屋子不挑，試八回）；v0.9.116 使用者定：挑到水面那一回只三分之一真的落，其餘這一回不落
+      const p = this.player, w = this.world;
+      for (let k = 0; k < 8; k++) {
+        const x = p.x + Math.round((U.trueRand() * 2 - 1) * BOLT_R), y = p.y + Math.round((U.trueRand() * 2 - 1) * BOLT_R); if (w.smallHouse(x, y)) continue;
+        const d = DB[w.get(x, y)]; if (d && d.kind === 'water' && U.trueRand() >= (this.boltWaterP == null ? BOLT_WATER_P : this.boltWaterP)) return null;
+        return { x, y };
+      }
+      return null;
     }
     boltWarn(x, y) { this.bolts.push({ x, y, t: BOLT_WARN }); this.fx.push({ type: 'boltWarn', x, y, t: 0, dur: BOLT_WARN }); const h = this.boltHear(x, y); SFX.boltWarn({ pan: h.pan, k: 1 - 0.7 * h.far, muffle: h.muffle }); }   // 雷要落的那一格先亮一圈；v0.9.110 同時起一息細細的電聲（照第一支預告片），越遠越小
     boltHear(x, y) { const p = this.player, d = Math.min(1, U.cheb(p.x, p.y, x, y) / BOLT_R); return { pan: Math.max(-0.8, Math.min(0.8, (x - p.x) / 10)), far: d, k: 1 - 0.4 * d, muffle: !!this.world.smallHouse(p.x, p.y) }; }   // v0.9.110：雷聲照遠近（越遠越小、爆裂越弱）、左右、人在屋裡（悶）
@@ -1225,13 +1237,14 @@
       this.renderer.draw(this, rdt, this.animT || 0);
       if (this.gaze) this.gazeTick(rdt, !halt);   // 觀星：天空畫在地上那張上面（v0.9.16）
       { const wx = this.wxHere(); SFX.rain(!halt && (wx === 'rain' || wx === 'thunder')); }   // 乾地上聽不到雨（v0.9.17）
+      this.ambTick(dt, halt);   // 背景聲（v0.9.116）
       if (!$('map').classList.contains('hidden')) { this.mapAcc += dt; if (this.mapAcc > 0.5) { this.mapAcc = 0; this.renderer.drawBigMap(this, $('bigmap')); } }
     }
     update(dt) {
       const p = this.player;
       this.world.tick(dt, p.x, p.y);
       if (this.day() !== p.lastDay) this.newDay();
-      if (this.demo() && !this.demoDone) { if (this.demoOver()) { this.demoEnd(); return; } this.demoTick(); }   // 試玩服（v0.9.38）：魄來的頭一夜過完的天亮就到這裡（v0.9.73 照難度）
+      if (this.demo() && !this.demoDone) { if (this.demoOver()) { this.demoEnd(); return; } this.demoTick(dt); }   // 試玩服（v0.9.38）：魄來的頭一夜過完的天亮就到這裡（v0.9.73 照難度）
       this.handleMove(dt);
       this.qinTick(dt); this.festTick(dt);   // 琴、節令（v0.9.66）
       if (this.flockWait && !p.sailing && !p.swimming && this.flockWait !== U.key(p.x, p.y)) this.gatherCompanions();   // 上了岸、挪了一步：叫留在原地的馴鷹過來（v0.9.34）
@@ -2814,8 +2827,19 @@
     demoOver() { const n = this.demoNights(); return !!n && (this.nightNo() > n || (this.day() > n && !this.isNight())); }
     demoNoSea(what) { if (!this.demo()) return false; this.message(tr('試玩只有本島，' + what + '——渡海在完整版。', 'The demo has only the home island, so ' + ({ '放不了船': 'you can’t launch a boat', '撐不了船': 'you can’t launch a boat from the water', '造不了船': 'you can’t build a boat', '上不了船': 'you can’t board a boat' }[what] || what) + '. Crossing the sea is in the full game.', '体験版には本島しかないので、' + ({ '放不了船': '船を下ろせない', '撐不了船': '水の中から船を出せない', '造不了船': '船を造れない', '上不了船': '船に乗れない' }[what] || what) + '——海を渡るのは製品版で。')); SFX.fail(); return true; }
     demoShip(r) { return !!this.demo() && !!r && !!r.out && !!G.SHIPS[r.out]; }   // 這一列是不是造船
-    demoTick() {   // 最後一夜說一聲
+    demoTick(dt) {   // 最後一夜說一聲
       const p = this.player, n = this.demoNights();
+      { const nn = this.nightNo();   // v0.9.116 使用者定：最後兩夜，雲裡滾悶雷（只有聲音，還沒落下來）——雷雨要到春分以後，試玩碰不到
+        if (this.isNight() && nn > n - DEMO_RUMBLE_NIGHTS && nn <= n) {
+          if (this.rumbleT === undefined) { this.rumbleT = DEMO_RUMBLE_FIRST[0] + Math.random() * (DEMO_RUMBLE_FIRST[1] - DEMO_RUMBLE_FIRST[0]); SFX.thunderPrep(['cloud']); }
+          this.rumbleT -= dt || 0;
+          if (this.rumbleT <= 0) {
+            this.rumbleT = DEMO_RUMBLE_GAP[0] + Math.random() * (DEMO_RUMBLE_GAP[1] - DEMO_RUMBLE_GAP[0]); this.rumbleN = (this.rumbleN || 0) + 1;
+            SFX.cloud({ pan: (Math.random() * 2 - 1) * 0.7, k: 0.55 + Math.random() * 0.35, muffle: !!this.world.smallHouse(p.x, p.y) });
+            if (!(p.warned || {}).demoRumble) { (p.warned || (p.warned = {})).demoRumble = true; this.message(tr('遠天的雲層裡隱隱滾著雷——還沒落下來。', 'Thunder rolls somewhere deep in the far clouds. It hasn’t come down yet.', '遠い雲の奥で雷がかすかに転がっている——まだ落ちてはこない。')); }
+          }
+        } else this.rumbleT = undefined;
+      }
       if (this.nightNo() === n && this.isNight() && !(p.warned || {}).demoLast) { (p.warned || (p.warned = {})).demoLast = true; this.toast(tr('試玩的最後一夜', 'The demo’s last night', '体験版の最後の夜'), tr('第' + CAL.cn(n) + '夜。天一亮，試玩就到這裡；存檔會留著。', 'Night ' + n + '. When day breaks, the demo ends here; your save will be kept.', n + '夜目。夜が明ければ体験版はここまで。セーブは残る。'), 9000); }
     }
     demoEnd() {
@@ -6600,6 +6624,7 @@
       $('btn-pause').addEventListener('click', () => this.togglePause());
       $('totemswitch').addEventListener('click', () => { if (!this.player.dead) this.toggleTotem(); });
       $('pause-resume').addEventListener('click', () => this.togglePause());
+      $('pause-amb').addEventListener('input', (e) => { if (window.AMB) { AMB.setVol(e.target.value); this.ambVolUI(); } });   // 背景聲的大小（v0.9.116）
       $('pause-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
       $('pause-export').addEventListener('click', () => {   // v0.9.3 匯出這一局：先存一次，再把這一格存成檔案
         const ok = this.save() !== false;
@@ -6626,12 +6651,53 @@
         try { localStorage.setItem(CARRY_KEY, this.player.cour + '@' + this.home + (this.test ? '' : ':n')); localStorage.setItem(CARRY_CLK_KEY, JSON.stringify({ t: this.clock == null ? null : U.r4(this.clock), low: this.player.lowDiff, no: this.lhbNo || undefined, slot: this.home })); } catch (e) { $('voyage-text').innerHTML += tr('<br><b class="warn">瀏覽器存不進去了，膽氣帶不走——這一格先不清。到起始頁刪一格或匯出、騰出空間再開出去。</b>', '<br><b class="warn">The browser can’t save any more, so your courage can’t come with you; this slot is left as it is. Delete or export a slot on the start page to make room, then sail out again.</b>', '<br><b class="warn">ブラウザにもう保存できないため、胆力を持っていけない。このスロットはそのままにしておく。タイトルでスロットを一つ削除するか書き出して空きを作り、それから漕ぎ出そう。</b>'); this.saveFail(); return; } this.frozen = true; Game.clearSave(0); { const st = Game.slotState(this.home); if (st && st.s && sameGame(st.s, this)) Game.clearSave(this.home); } try { localStorage.setItem(SLOT_KEY, String(this.home)); } catch (e) { /* ignore */ } location.reload(); });   // v0.9.41：清掉「繼續遊戲」；這一局出自的那格存的是這座島，也清掉（從前清這一格），落筆就寫回那格   // v0.9.35 自查：帶走的膽氣寫不進去就不清舊存檔（原本照清，新島膽氣是 0、舊的也沒了）   // 這一格清掉，重載後還選著它，落筆就寫回這格   // v0.9.62：出自的那一格存的是這一局才清（原本照「上回存在哪格」判斷：存到過別格就不清，讀回舊島第一日；那一格換成別局（匯入）了照清）
     }
     cycle(d) { const p = this.player; if (p.bag.length) p.sel = (p.sel + d + p.bag.length) % p.bag.length; if (p.holdSel >= 0) { p.holdSel = -1; this.holdSig = ''; } this.buildBag(); }   // 換囊格就不選船艙裡的船
+    // 背景聲（v0.9.116 使用者定放進遊戲；聲音本身在 src/amb.js）：照人站的地方挑一處，每半息看一回，同一處要連著一息才換（走過交界不會來回跳），
+    // 換的時候交疊三息淡入淡出；屋外下雨壓一半，暫停或開著介面壓到三成；靜音收起。
+    ambTick(dt, halt) {
+      if (!window.AMB || this.ambOn === false) return;   // ambOn：冒煙測試先關，專門的測試自己開
+      AMB.halt(halt);
+      this.ambT = (this.ambT || 0) - dt; if (this.ambT > 0) return; this.ambT = AMB_EVERY;
+      const want = this.ambScene();
+      if (want !== this.ambCand) { this.ambCand = want; this.ambSince = 0; } else this.ambSince = (this.ambSince || 0) + AMB_EVERY;
+      if (want !== AMB.current() && (this.ambSince >= AMB_HOLD || !AMB.current())) AMB.want(want);
+      const wx = this.wxHere(), inside = want === 'hearth' || want === 'rainroom' || want === 'cave';
+      AMB.dim(!inside && (wx === 'rain' || wx === 'thunder') ? AMB_RAIN_DIM : 1);
+    }
+    ambScene() {   // 這一刻該放哪一處（'' 是不放）
+      const p = this.player, w = this.world, here = w.get(p.x, p.y), hd = DB[here] || {};
+      if (hd.cave || (p.caveK || 0) > 0.5) return 'cave';
+      const wx = this.wxHere();
+      if (!p.sailing && !p.swimming && (this.indoors() || w.smallHouse(p.x, p.y))) {   // 屋裡：灶邊三格有火是灶火，下雨聽雨，不然靜靜的
+        if (w.heatNear(p.x, p.y, 3)) return 'hearth';
+        return wx === 'rain' || wx === 'thunder' ? 'rainroom' : '';
+      }
+      if (p.sailing || p.swimming) return hd.fresh ? 'stream' : 'sea';
+      let sea = 0, fresh = 0, marsh = 0, snow = 0, desert = 0, tree = 0, temple = false;
+      for (let j = -AMB_TEMPLE_R; j <= AMB_TEMPLE_R; j++) for (let i = -AMB_TEMPLE_R; i <= AMB_TEMPLE_R; i++) {
+        const t = w.get(p.x + i, p.y + j); if (t === '寺') temple = true;
+        if (Math.abs(i) > AMB_R || Math.abs(j) > AMB_R) continue;
+        const d = DB[t]; if (!d) continue;
+        if (d.kind === 'water') { if (d.fresh) fresh++; else sea++; }
+        else if (t === '灘') sea += 0.5;
+        if (t === '沼') marsh++; else if (t === '雪') snow++; else if (d.desert) desert++; else if (AMB_TREES.indexOf(t) >= 0) tree++;
+      }
+      if (temple) return 'temple';
+      if (marsh >= 2) return 'marsh';
+      if (sea >= 3) return 'sea';
+      if (fresh >= 2) return 'stream';
+      if (wx === 'snow' || snow >= 6) return 'snow';
+      if (desert >= 10) return 'desert';
+      if (this.isNight()) return 'night';
+      if (tree >= 8) return 'forest';
+      return 'grass';
+    }
+    ambVolUI() { if (!window.AMB) return; const v = AMB.vol(), el = $('pause-amb'); if (el && +el.value !== v) el.value = v; $('pause-amb-val').textContent = v ? v + '%' : tr('關', 'off', 'オフ'); }
     togglePause() {
       if (this.player.dead || this.fogAsk || this.seaAsk || this.warnOpen || this.takeAsk || this.bossAsk || this.talking || this.naming || this.endingOpen || this.demoDone || !$('start').classList.contains('hidden') || !$('voyage').classList.contains('hidden')) return;
       this.userPaused = !this.userPaused; this.paused = this.userPaused;
       $('pause').classList.toggle('hidden', !this.userPaused); this.keys.clear(); this.action = null;
       if (this.userPaused) { this.saveArm = 0; this.diffArm = null; this.diffHint = false; $('saveas-note').textContent = ''; this.renderSaveAs('saveas', 'saveas-note'); this.renderDiffRow(); this.renderIdleRow(); }
-      this.fleeArm = 0; this.pauseTexts();
+      this.fleeArm = 0; this.pauseTexts(); this.ambVolUI();
     }
     pauseTexts() {   // 暫停面板上程式寫的字（v0.9.81 抽出來：換語言時也重寫）
       { const t = this.lhbLine(), el = $('pause-lhb'); el.textContent = t; el.classList.toggle('hidden', !t); }   // 龍虎榜（v0.9.103）
