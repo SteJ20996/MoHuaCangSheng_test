@@ -44,7 +44,7 @@
     ['手柄', 'pad', 'Gamepad', 'ゲームパッド'],
   ];
   const KB_LABEL = { KeyC: 'C', KeyR: 'R', KeyJ: 'J', KeyK: 'K', KeyM: 'M', KeyQ: 'Q', Equal: '=', KeyT: 'T', KeyX: 'X', KeyB: 'B', KeyP: 'P', KeyO: 'O', KeyL: 'L', KeyY: 'Y', KeyH: 'H', Slash: '/', NumpadAdd: '＋', NumpadSubtract: '−', KeyN: 'N' };
-  const SEL = 'button, .slot, .save-card, .hrow[data-i], [data-pad], a[href], select, input[type=checkbox], input[type=radio]';
+  const SEL = 'button, .slot, .save-card, .hrow[data-i], [data-pad], a[href], select, input[type=checkbox], input[type=radio], input[type=text], input[type=search], summary';   // v0.9.118：文字框（生存之道的檢索、世界種子）與目錄的 <summary> 也選得到
   const LEARN = [
     { k: 'lx', t: '把左搖桿推到最右邊，按住別放', en: 'Push the left stick all the way right and hold it there', ja: '左スティックを右いっぱいまで倒して、そのまま押さえて' },
     { k: 'ly', t: '把左搖桿推到最下面，按住別放', en: 'Push the left stick all the way down and hold it there', ja: '左スティックを下いっぱいまで倒して、そのまま押さえて' },
@@ -244,6 +244,7 @@
     if (best) { setFocus(best); S.focusIdx = cs.indexOf(best); }
   }
   function activate(el) {
+    if (el.matches('input[type=text], input[type=search]')) { openKb(el); return; }   // v0.9.118：手柄打字用螢幕鍵盤
     if (el.matches('.slot, .hrow')) { const o = { bubbles: true, cancelable: true, button: 0 }; el.dispatchEvent(new MouseEvent('mousedown', o)); el.dispatchEvent(new MouseEvent('mouseup', o)); }
     else el.click();
   }
@@ -317,6 +318,12 @@
   function panel(scope, st, e, now) {
     keepFocus(scope);
     const id = scope.id, pan = id === 'map' || id === 'xie';
+    if (id === 'padkb') {   // v0.9.118 螢幕鍵盤
+      const v = moveVec(st, true); repeatDir(v ? (v[0] && v[1] ? [v[0], 0] : v) : null, now, (vv) => nav(scope, vv));
+      if (e.a === 1 && S.focus && scope.contains(S.focus)) activate(S.focus);
+      if (e.x === 1) kbBack(); if (e.y === 1) kbType(' '); if (e.b === 1 || e.plus === 1) kbClose();
+      return;
+    }
     if (pan) { const v = dir8(st.lx, st.ly, st.dz, null); repeatDir(v === null ? null : SEC_V[v], now, (vv, rep) => { for (const c of ARROWS(vv)) send('keydown', c, rep); for (const c of ARROWS(vv)) send('keyup', c); });
       if (st.dx || st.dy) { if (S.rep.d !== st.dx + ',' + st.dy) { S.rep.d = st.dx + ',' + st.dy; nav(scope, [st.dx, st.dy]); } } else S.rep.d = ''; }
     else { const v = moveVec(st, true); repeatDir(v ? (v[0] && v[1] ? [v[0], 0] : v) : null, now, (vv) => nav(scope, vv)); }
@@ -448,7 +455,7 @@
 
   // ---------- 鍵盤還是手柄：按鍵說明與提示列換字 ----------
   function setLast(k) {
-    if (S.last === k) return; S.last = k; syncBadge();
+    if (S.last === k) return; S.last = k; syncBadge(); document.body.classList.toggle('padlast', k === 'pad');
     if (k !== 'pad' && S.focus) setFocus(null);
     refreshHints();
   }
@@ -465,7 +472,83 @@
     const k = $('keys'), sk = document.querySelector('#start .footrow .keys');
     if (k && S.keysHtml !== null) k.innerHTML = S.last === 'pad' ? padKeys() : S.keysHtml;
     if (sk && S.startKeys !== null) sk.innerHTML = S.last === 'pad' ? tr('手柄：左搖桿或十字鍵選、' + lbl('a') + ' 按下、' + lbl('b') + ' 返回', 'Gamepad: left stick or d-pad to choose, ' + lbl('a') + ' to press, ' + lbl('b') + ' to go back', 'ゲームパッド：左スティックか十字キーで選び、' + lbl('a') + ' で決定、' + lbl('b') + ' で戻る') : S.startKeys;   // v0.9.81：起始頁那行原文帶著中英兩段（.zh-only／.en-only）
+    panelHints();
     const g = game(); if (g) g.lastMsg = null;
+  }
+  // v0.9.118：面板標題旁的按鍵說明（「點一下就做 · E/F/Esc 離開」）——手柄是最後用的時候藏起來，換成「A 按下 · B 返回」（CSS 的 body.padlast）
+  function panelHints() {
+    const t = tr('手柄：' + K(lbl('a')) + ' 按下 · ' + K(lbl('b')) + ' 返回 · ' + K(lbl('l')) + K(lbl('r')) + ' 換頁', 'Gamepad: ' + K(lbl('a')) + ' press · ' + K(lbl('b')) + ' back · ' + K(lbl('l')) + K(lbl('r')) + ' tabs', 'ゲームパッド：' + K(lbl('a')) + ' で決定 · ' + K(lbl('b')) + ' で戻る · ' + K(lbl('l')) + K(lbl('r')) + ' でページ');
+    for (const sp of document.querySelectorAll('.maphead span')) {
+      if (sp.classList.contains('padhint') || !sp.querySelector(':scope > kbd')) continue;
+      let h = sp.nextElementSibling; if (!h || !h.classList.contains('padhint')) { h = document.createElement('span'); h.className = 'padhint dim'; sp.after(h); }
+      if (h.innerHTML !== t) h.innerHTML = t;
+    }
+  }
+
+  // ---------- 螢幕鍵盤（v0.9.118，Steam Deck 認證要的：要打字的地方手柄也打得了）----------
+  // 遊戲裡要打字的只有兩處：生存之道的檢索框、起始頁的世界種子（兩樣都不打也照玩）。手柄選到文字框按 A：
+  //  1. 桌面版、在 Steam Deck 上：叫 Steam 的浮動鍵盤（steamworks.js 的 utils.showFloatingGamepadTextInput），中日文都打得了；
+  //  2. 叫不出來（網頁版、電腦上、Steam 沒開）：開遊戲自己的鍵盤——種子是數字與字母；檢索框是生存之道目錄裡的條目名（中日文用手柄拼不出字，挑一個詞就好），英文另有字母。
+  //  A 按下、X 退一格、Y 空白、B 或＋ 打完
+  const KB_DIGITS = '1234567890', KB_LETTERS = 'QWERTYUIOPASDFGHJKLZXCVBNM';
+  function kbOpenNow() { const o = $('padkb'); return !!o && !o.classList.contains('hidden'); }
+  function kbBuild() {
+    let ov = $('padkb'); if (ov) return ov;
+    ov = document.createElement('div'); ov.id = 'padkb'; ov.className = 'overlay hidden';
+    ov.innerHTML = '<div class="panel padkb"><h2 id="padkb-title"></h2><div id="padkb-val" class="padkb-val"></div><div id="padkb-words" class="padkb-words"></div><div id="padkb-keys" class="padkb-keys"></div>'
+      + '<div class="row padkb-row"><button id="padkb-bs" class="ghost"></button><button id="padkb-sp" class="ghost"></button><button id="padkb-clr" class="ghost"></button><button id="padkb-ok"></button></div><p id="padkb-help" class="dim small"></p></div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', (ev) => {
+      if (ev.target === ov) { kbClose(); return; }
+      const b = ev.target.closest('button'); if (!b) return;
+      if (b.id === 'padkb-bs') kbBack(); else if (b.id === 'padkb-sp') kbType(' '); else if (b.id === 'padkb-clr') kbSet(''); else if (b.id === 'padkb-ok') kbClose();
+      else if (b.dataset.ch !== undefined) kbType(b.dataset.ch); else if (b.dataset.word !== undefined) { kbSet(b.dataset.word); kbClose(); }
+    });
+    return ov;
+  }
+  function kbSet(v) {
+    const el = S.kb && S.kb.el; if (!el) return;
+    const max = el.maxLength > 0 ? el.maxLength : 64; el.value = String(v).slice(0, max);
+    el.dispatchEvent(new Event('input', { bubbles: true })); kbShow();
+  }
+  function kbType(ch) { const el = S.kb && S.kb.el; if (el) kbSet(el.value + ch); }
+  function kbBack() { const el = S.kb && S.kb.el; if (el) kbSet(Array.from(el.value).slice(0, -1).join('')); }
+  function kbShow() { const el = S.kb && S.kb.el, v = $('padkb-val'); if (el && v) v.textContent = el.value || tr('（空的）', '(empty)', '（空）'); }
+  function kbWords() {   // 檢索框：照這個語言的生存之道目錄挑條目名（目錄裡沒有的詞，檢索也多半找不到）
+    const seen = new Set(), out = [];
+    for (const a of document.querySelectorAll('#help-toc a[data-go]:not(.toch)')) { const t = a.textContent.trim(); if (t && t.length <= 24 && !seen.has(t)) { seen.add(t); out.push(t); } }
+    return out.slice(0, 140);
+  }
+  function kbOpenOwn(el) {
+    const ov = kbBuild(), seed = el.id === 'seed', words = seed ? [] : kbWords(), latin = !!(window.EN && EN.on && !EN.ja);   // 英文介面的檢索另有字母（中日文用手柄拼不出字，只挑條目）
+    S.kb = { el, back: S.focus };
+    $('padkb-title').textContent = seed ? tr('世界種子', 'World seed', 'ワールドシード') : tr('檢索生存之道', 'Search The Way to Survive', '生存の道を検索');
+    const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    $('padkb-words').innerHTML = words.length ? '<p class="dim small">' + tr('挑一個條目：', 'Pick an entry:', '項目を一つ選ぶ：') + '</p>' + words.map(w => '<button class="ghost" data-word="' + esc(w) + '">' + esc(w) + '</button>').join('') : '';
+    const keys = seed ? KB_DIGITS + KB_LETTERS : latin ? KB_LETTERS.toLowerCase() : '';
+    $('padkb-keys').innerHTML = Array.from(keys).map(c => '<button class="ghost" data-ch="' + c + '" data-han>' + c + '</button>').join('');
+    $('padkb-bs').textContent = tr('⌫ 退一格', '⌫ Back', '⌫ 一字消す'); $('padkb-sp').textContent = tr('空白', 'Space', '空白');
+    $('padkb-clr').textContent = tr('清空', 'Clear', '全部消す'); $('padkb-ok').textContent = tr('打完了', 'Done', '入力終わり');
+    $('padkb-sp').classList.toggle('hidden', seed);
+    $('padkb-help').innerHTML = tr(K(lbl('a')) + ' 按下 · ' + K(lbl('x')) + ' 退一格 · ' + K(lbl('y')) + ' 空白 · ' + K(lbl('b')) + ' 打完', K(lbl('a')) + ' press · ' + K(lbl('x')) + ' back · ' + K(lbl('y')) + ' space · ' + K(lbl('b')) + ' done', K(lbl('a')) + ' で決定 · ' + K(lbl('x')) + ' で一字消す · ' + K(lbl('y')) + ' で空白 · ' + K(lbl('b')) + ' で終わり');
+    ov.classList.remove('hidden'); kbShow(); S.scope = null;
+  }
+  async function openKb(el) {
+    const SK = window.XIEYI_STEAM;
+    if (SK && typeof SK.keyboard === 'function') {   // Steam Deck：Steam 自己的浮動鍵盤，打的字直接進文字框（中日文也行）
+      try {
+        el.focus(); const r = el.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+        const res = await SK.keyboard(0, Math.round(r.left * d), Math.round(r.top * d), Math.round(r.width * d), Math.round(r.height * d));
+        if (res === 'ok') { S.steamKb = res; return; }
+        S.steamKb = res;
+      } catch (e) { S.steamKb = 'err'; }
+    }
+    kbOpenOwn(el);
+  }
+  function kbClose() {
+    const ov = $('padkb'), k = S.kb; if (!ov) return;
+    ov.classList.add('hidden'); S.kb = null;
+    if (k && k.el && k.el.isConnected) { const sc = k.el.closest('.overlay'); if (sc) { S.scope = sc; setFocus(k.el); } }
   }
   const GLY = { E: 'a', Space: 'a', F: 'x', V: 'y', '[': 'l', ']': 'r', P: 'zl', O: 'zr', M: 'minus', Esc: 'plus', L: 'ls' };
   const FLICK_GLY = { C: '右搖桿↑', R: '右搖桿↓', J: '右搖桿←', K: '右搖桿→' };
@@ -484,10 +567,17 @@
     if (k === 'Enter') return lbl('a');
     return '';
   }
+  // v0.9.118（Steam Deck 認證要看的：說明裡的按鍵字要跟著手柄）：提示列以外，小框提示、說話視窗、教程裡的句子多半把鍵寫在字裡——
+  // 中文「按 F」「按住 E」、英文「press F」「hold E」、日文「F で」「E を押す」。手柄是最後用的，就把認得的鍵換成手柄上的字；認不得的（例如荷包的 A 全取）照舊
+  const KT = '(Esc|Enter|Space|WASD|[A-Z]|[0-9]|=)(?![A-Za-z0-9])';
+  const RE_ZH = new RegExp('(按住?|長按) ?' + KT, 'g'), RE_EN = new RegExp('\\b([Pp]ress|[Hh]old) ' + KT, 'g'), RE_JA = new RegExp('(?<![A-Za-z0-9>/])' + KT + ' ?(?=(?:キー)?(?:で|を押|を長押))', 'g');
   function glyphs(s) {   // 提示列：手柄是最後用的就把 <kbd>E</kbd> 換成 A
-    if (S.last !== 'pad' || typeof s !== 'string' || s.indexOf('<kbd>') < 0) return s;
-    const sail = S.mode === 'sail';
-    return s.replace(/<kbd>([^<]{1,8})<\/kbd>/g, (m0, k) => { const t = glyph(k, sail); return t ? K(t) : m0; });
+    if (S.last !== 'pad' || typeof s !== 'string') return s;
+    const sail = S.mode === 'sail', sw = (k) => { const t = glyph(k === 'Space' ? 'Space' : k, sail); return t ? K(t) : ''; };
+    if (s.indexOf('<kbd>') >= 0) s = s.replace(/<kbd>([^<]{1,8})<\/kbd>/g, (m0, k) => sw(k) || m0);
+    return s.replace(RE_ZH, (m0, pre, k) => { const t = sw(k); return t ? pre + ' ' + t : m0; })
+      .replace(RE_EN, (m0, pre, k) => { const t = sw(k); return t ? pre + ' ' + t : m0; })
+      .replace(RE_JA, (m0, k) => { const t = sw(k); return t ? t + ' ' : m0; });
   }
 
   // ---------- 小提示 ----------
@@ -511,6 +601,7 @@
     syncBadge();
   }
   function init() {
+    kbBuild();   // v0.9.118：螢幕鍵盤先建好（遊戲的 panelOpen() 第一次就記下有哪些面板）
     const grid = $('padmenu-grid');
     const fill = () => { if (grid) grid.innerHTML = MENU.map(([t, c, en, ja]) => '<button data-code="' + c + '">' + tr(t, en, ja || en) + (KB_LABEL[c] ? ' <kbd>' + KB_LABEL[c] + '</kbd>' : '') + '</button>').join(''); };
     fill(); if (window.EN) EN.onChange(fill);   // v0.9.86：換語言重畫指令盤
@@ -520,6 +611,7 @@
     on('btn-pad', openPadset); on('pause-pad', openPadset);
     const row = $('padset-layout'); if (row) row.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-lay]'); if (b) setLayout(b.dataset.lay); });
     window.addEventListener('keydown', (ev) => {   // 指令盤、手柄頁開著：鍵盤的鍵歸它們（Esc 收起、教一遍時空白鍵略過），不給遊戲
+      if (ev.code === 'Escape' && kbOpenNow()) { kbClose(); ev.preventDefault(); ev.stopImmediatePropagation(); return; }   // v0.9.118
       if (S.sending) return;
       if (ev.isTrusted) setLast('kb');
       const pm = $('padmenu'), ps = $('padset');
@@ -532,6 +624,7 @@
 
   window.PAD = {
     glyphs, openPadset, closePadset, openMenu, closeMenu, setLayout,
+    openKb, closeKb: kbClose, focusOn: (el) => { S.scope = el && el.closest('.overlay'); setFocus(el); }, get steamKb() { return S.steamKb; },   // v0.9.118 螢幕鍵盤（focusOn 給測試用）
     get last() { return S.last; }, get mode() { return S.mode; }, get equip() { return !!S.equip; }, get focus() { return S.focus; }, get cur() { return S.cur; },
     readout: () => readout(curPad()), family, _S: S,
     enable(v) { S.on = v !== false; if (!S.on) releaseAll(); },

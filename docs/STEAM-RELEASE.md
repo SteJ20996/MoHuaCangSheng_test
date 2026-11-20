@@ -270,7 +270,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 ### 5.4 Steam Deck
 - 要先過一般的 **Build Review**，才能申請 **Steam Deck Compatibility Review**；Valve 一週左右測完，結果先給你看，約一週後自動公開。
 - 評等是 **Verified**／**Playable**／**Unsupported**。Linux 版有問題時 Valve 改用 Windows 版跑 Proton 測。
-- 本作要注意：字小。v0.9.74 起測試服有重寫的手柄（`src/pad.js`，見下面 5.5），但提示列以外的說明還寫鍵盤的鍵、要打字的地方（生存之道的檢索框、世界種子）沒接螢幕鍵盤，這兩樣補上之前拿不到 Verified，Playable 比較實際。
+- 本作要注意：字小。v0.9.74 起有重寫的手柄（`src/pad.js`，見下面 5.5）；v0.9.118 起提示與說話視窗裡的按鍵字跟著手柄換、面板標題的按鍵說明換成手柄的說法，要打字的地方（生存之道的檢索框、世界種子）在 Steam Deck 上叫 Steam 的浮動鍵盤、別處開遊戲自己的螢幕鍵盤（`docs/DAILY.md`〈一百一十四〉）。浮動鍵盤要 steamworks.js 與 App ID，**拿到 App ID 後在 Deck 上實測一次**（B4 之後）。
 
 ### 5.5 手柄與 Steam 輸入（v0.9.74 試做；研究在 `docs/DAILY.md`〈五十九〉）
 - 遊戲讀的是瀏覽器的 Gamepad API：標準對應的手柄（Xbox、Switch Pro、DualSense，以及 **Steam 輸入轉出來的 Xbox 手柄**）直接用；第三方的非標準手柄照 Switch 的鍵序讀、帽子軸當十字鍵；認不準時遊戲裡有「手柄」頁。走路歸左搖桿、十字鍵是 ↑觀天 ↓睡 ←→遠近（v0.9.79）；右搖桿按下切換走路與選裝備（v0.9.80，選裝備時方向鍵挑囊格、武器、農具）；讀不到左搖桿的非標準手柄十字鍵先管走路——Steam 輸入轉成 Xbox 以後左搖桿一定讀得到，這也是勾「使用 Steam 輸入」的理由之一。
@@ -278,7 +278,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - **實例**：使用者自己的第三方 Switch 2 無線手柄（`0e6f:0193`，Turtle Beach Afterglow／Rematch Wireless RGB；Chrome 只替任天堂與 PowerA 的 Switch 手柄握手）在 Chrome 裡只讀得到按鍵、十字鍵與右搖桿上下，左搖桿完全讀不到（另開的手柄測試網頁也一樣）——這類手柄不靠 Steam 輸入，遊戲只能用十字鍵走。下一條勾「使用 Steam 輸入」的時候，一般手柄與 Switch 這兩類尤其要勾。
 - 拿到 App ID 後，後台「Steam 輸入」：PlayStation、Switch、一般手柄要不要勾「使用 Steam 輸入」看上一條的結果——讀得到就勾（Steam 把它們轉成 Xbox，第三方手柄的毛病就交給 Steam），讀不到就先不勾、靠遊戲自己的對應；每種手柄給一份預設設定（官方說不給的話玩家一開就要自己挑）。
 - 更徹底的做法是接 Steam 輸入 API（動作集，steamworks.js 有 `input.getControllers()`、`getDigitalAction()`、`getAnalogActionVector()`），按鍵圖示也照 Steam 給的；要 App ID 與動作清單檔，這一版沒做。
-- 商店頁的「手把支援」先不要勾「完整支援」：衣甲脫下、船艙點選、打字還碰不到，勾「部分支援」比較老實。
+- 商店頁的「手把支援」先不要勾「完整支援」：衣甲脫下、船艙點選還碰不到（打字 v0.9.118 接上了螢幕鍵盤），勾「部分支援」比較老實。
 
 來源：[Uploading to Steam](https://partner.steamgames.com/doc/sdk/uploading)、[Builds](https://partner.steamgames.com/doc/store/application/builds)、[Branches](https://partner.steamgames.com/doc/store/application/branches)、[Steam Cloud](https://partner.steamgames.com/doc/features/cloud)、[Steam Deck Compatibility Review](https://partner.steamgames.com/doc/steamhardware/compat)、steamworks.js 的說明轉引自 [Summer Engine 的教學](https://www.summerengine.com/de/make-great-games/threejs-game-on-steam.md)；成就：[steamworks.js](https://github.com/ceifa/steamworks.js)（README 與 `client.d.ts`）、[Steamworks 成就指南](https://partner.steamgames.com/doc/features/achievements/ach_guide)（圖示 256 建議、64 最小，轉引自搜尋摘要）、[Godot Steam 的成就圖示說明](https://godotsteam.com/tutorials/achievement_icons/)、新遊戲成就上限 100 條見 [Kotaku 2018](https://kotaku.com/valve-adds-limits-to-steam-achievements-to-fight-rise-o-1826873740)
 
