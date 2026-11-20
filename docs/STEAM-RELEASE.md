@@ -176,6 +176,8 @@
 | **Library Header Capsule** | 920×430（沒給就用商店的） | 必要 |
 
 > 本作的畫面全是字，截圖要選「看得出在玩什麼」的：砌屋、夜裡魄在外面、鼎、大地圖、第一隻虎。概念圖、標題畫不能算截圖。
+>
+> 2026-11-20 起，要上傳的圖都在 `assets/steam/`（README 寫了每一張對哪一欄、哪些是定稿）。
 
 ### 4.3 Content Survey 的 AI 那一題
 - 官方把 AI 內容分兩類：**Pre-Generated**（開發時用 AI 做、隨遊戲出貨的內容）與 **Live-Generated**（遊戲執行時才產生的）。
@@ -342,7 +344,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 
 ### A. 現在就能做（不用等 App ID）
 - [ ] A1（你）商店頁文案：Short Description、About This Game，繁中、簡中各一份。網站的介紹頁可以當底稿。
-- [ ] A2（你＋我）**商店圖**：Header、Small、Main、Vertical 膠囊圖，Library 的 Capsule／Hero／Logo（4.2 的尺寸）；截圖至少五張、**1920×1080 以上**（現有 `docs/screenshot-*.jpg` 都是 1280×720，不合格）；深色底用的標誌（現在的都是墨色畫在透明底上）。截圖我可以照網站錄影的辦法用 1920×1080 重錄。
+- [ ] A2（你＋我）**商店圖**：Header、Small、Main、Vertical 膠囊圖，Library 的 Capsule／Hero／Logo（4.2 的尺寸）；截圖至少五張、**1920×1080 以上**；深色底用的標誌（現在的都是墨色畫在透明底上）。**2026-11-20 收進 `assets/steam/`**（細目與哪些是定稿見那裡的 README）：Header（夜裡一盞燈）、Main（蜃字與孤帆）、頁面背景與 Library Hero（使用者的高處海景）使用者看過說可以；Small、Vertical、Library Capsule、Library Logo、Main 的繁中版是候選；截圖九張是遊戲引擎畫的實機畫面，1920×1080 JPG 共 6.5MB（15MB 以內）。還缺：Header 的中文版、海景 3840 寬以上的原圖（現在的 Hero 是放大 2.3 倍）。
 - [ ] A3（你，v0.9.75 使用者說自己測）桌面版的匯出、寫生、`/` 截圖：殼裡退回 `<a download>`，`desktop/main.js` 沒處理 `will-download`。Electron 預設多半會跳另存新檔，請在 Windows 實機各按一次，看有沒有跳出存檔視窗、檔名對不對、中文檔名有沒有亂碼；不對告訴我再補。
 - [ ] A4（你）**權利**：InkWild 西文字母用的字型與授權（`assets/brand/README.md` 第 30 行等你補）；「墨畫蒼生」「InkWild」「SteJoy」到智慧局、USPTO、WIPO 查一次商標（目前只做過網路搜尋）。SDA 要你保證有權使用。 **v0.9.75 查過**：字標上「InkWild」的西文字母不是霞鶩文楷，也不是思源宋體（拿「I」的輪廓對過：原檔是帶托線的古典襯線體、大寫高 683），找不出出處；請確認是哪套字型、授權是否允許商用與做標誌，否則建議用已知授權的字型（例如霞鶩文楷或 Noto Serif 的西文，都是 OFL）重排 InkWild。
 - [ ] A5（你）定價、系統需求（README 的表是 v0.6.4 的估計，要在實機量一次）。
@@ -371,7 +373,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - [ ] D1（你）報名、試玩先發售、本體掛上 Demo。
 - [ ] D2（你＋我）英文介面：**v0.9.80 使用者定要做；方案在 `docs/DAILY.md`〈六十六〉（使用者答「照推薦」）；v0.9.81 第一步做完（框架、起始頁、暫停面板，〈六十七〉）；v0.9.82 第二步之一（名字、HUD、提示列，〈六十八〉）；v0.9.83 第二步之二（提示與橫幅，〈六十九〉）；v0.9.84 第二步之三（面板、說話、見聞錄與農書、資料表，〈七十〉）；v0.9.85 生存之道與古籍地名（〈七十一〉）；v0.9.86 英文試玩做完、打開非中文系統預設英文（〈七十二〉）；v0.9.87 全本（冒煙測試替我玩一遍、記下英文時還露出的漢字，〈七十三〉）；v0.9.88 校對第一輪（機器逐句讀、347 條，〈七十四〉；EAGLE 改名 Eagle on the Arm、十三條成就英文說明改了，B5 建成就時照新的 `docs/ACHIEVEMENTS.md`）；v0.9.89 起始頁英文的印章寫全 Achievements、題簽 Survival Notes（〈七十五〉）；母語者校對使用者自己定；下一步請母語者看一遍，最好 2027-03 前做完、留時間給母語者校對，趕 5 月 10 日送審；Steam 的 Supported Languages 等那一份做完才勾 English。預設語言照 Steam 的遊戲語言猜（`steam:lang` 用 steamworks.js 的 `apps.currentGameLanguage()`，接上 App ID 後在 Steam 裡換語言實測一次）**（基本名稱是英文 InkWild，做好之前商店頁只能勾繁中、簡中）；**已定**：試玩開 Steam Cloud、Shared cloud APP ID 填完整版（5.2，v0.9.78；原本建議不開）；中文系統預設繁體，起始頁「文字：繁體｜简体｜English」自己換（v0.9.75；v0.9.86 起非中文系統預設英文）；Steam 開著時遊戲裡不另跳成就通知、「無經」說明寫明代價（v0.9.76，後台那一條的說明要照 `docs/ACHIEVEMENTS.md` 改）；存檔搬家照甲——Steam 版沒有匯入鈕、改用 import 資料夾，網頁版照舊（v0.9.77）；手柄 v0.9.74 測試服試做，等使用者實測再說。
 - [ ] D2a（你）日文介面：v0.9.93–v0.9.98 做完、2026-11-17 上線正式服（`docs/DAILY.md`〈八十〉–〈八十六〉）。Steam 後台 **Supported Languages** 勾 **Japanese** 的 Interface 與 Subtitles；成就的日文名稱與說明照 `docs/ACHIEVEMENTS.md` 的日文欄填（**Achievements** 每一條的語言下拉選 Japanese）；商店頁的日文說明可以照 SteJoy 介紹頁日文那一頁改寫；日文母語者校對你安排。
-- [ ] D3（我）**Steam 第二支宣傳片**（2026-11-14 使用者定：英文做完再做）：最多 75 秒、配樂恢宏一些、主要是打鬥場面、節奏比網頁上那支快。錄影腳本在 SteJoy 庫的 `tools/capture/`。
+- [x] D3（我）**Steam 第二支宣傳片**（2026-11-14 使用者定：英文做完再做）：最多 75 秒、配樂恢宏一些、主要是打鬥場面、節奏比網頁上那支快。錄影腳本在 SteJoy 庫的 `tools/capture/`。**做好了**：「戰」五種語言（2026-11-17 跟介紹頁一起上線），檔在 SteJoy 庫的 `assets/media/trailer2*.mp4`；上傳 Steam 時照 4.2 的 Trailer 規格（最高 1920×1080、5,000 Kbps 以上）——**網站那份的畫面碼率只有約 3,400 Kbps**（第一支約 2,200 Kbps；都是為了網頁壓小），給 Steam 要從原始素材另出一份高碼率的（2026-11-20 量的）。
 
 ---
 
