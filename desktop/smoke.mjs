@@ -67,6 +67,8 @@ try {
   // v0.9.104 龍虎榜的 Steam 世界榜：沒裝 steamworks.js（或 koffi）時，橋照樣在、說原因、不擋遊戲
   const lbs = await page.evaluate(async () => { const S = window.XIEYI_STEAM; return { api: typeof S.lbUpload === 'function' && typeof S.lbTop === 'function', state: S.lbState(), top: await S.lbTop('CLEAR_HARD'), bad: await S.lbTop('NOT_A_BOARD') }; });
   ok('Steam world board: the bridge is there, says why it is off without steamworks.js, and refuses unknown board names (v0.9.104)', lbs.api && lbs.state === 'no-module' && lbs.top && lbs.top.ok === false && lbs.top.why === 'no-module' && lbs.bad.why === 'bad', lbs);
+  const kb = await page.evaluate(async () => { const S = window.XIEYI_STEAM; return { api: typeof S.keyboard === 'function', res: await S.keyboard(0, 10, 10, 200, 30) }; });
+  ok('Steam Deck keyboard: the bridge is there and says why it is off without steamworks.js, so the game opens its own on-screen keyboard (v0.9.118)', kb.api && kb.res === 'no-module', kb);
   // 升級前只在 localStorage 的鍵：拿掉那個檔與「對過」的記號，下回開機要寫回成檔
   await page.evaluate(() => { window.XIEYI_DISK.remove('xieyi.slot'); localStorage.removeItem('xieyi.disk'); });
   await app.close();

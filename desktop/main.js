@@ -92,6 +92,15 @@ ipcMain.on('steam:ach', (e, id) => { achSet(id); });
 ipcMain.on('steam:sync', (e, ids) => { if (Array.isArray(ids)) for (const id of ids.slice(0, 200)) achSet(id); });
 ipcMain.on('steam:state', (e) => { e.returnValue = steamWhy; });
 // v0.9.81 英文介面：玩家在 Steam 替這款遊戲選的語言（steamworks.js 的 apps.currentGameLanguage()，例如 english、tchinese）；Steam 沒開或讀不到就回空字串，src/en.js 改看系統語言
+// v0.9.118 手柄打字（Steam Deck 認證要的）：在 Steam Deck 上叫 Steam 的浮動鍵盤（steamworks.js 的 utils.showFloatingGamepadTextInput），打的字直接進遊戲裡的文字框，中日文也打得了。
+// 只在 Deck 上叫：電腦上不在大螢幕模式時它可能回「叫出來了」卻什麼也沒有；叫不出來就回原因，遊戲改開自己的螢幕鍵盤（src/pad.js 的 kbOpenOwn()）
+ipcMain.handle('steam:kb', async (e, mode, x, y, w, h) => {
+  if (!steam) return steamWhy;
+  const u = steam.utils; if (!u || typeof u.showFloatingGamepadTextInput !== 'function') return 'no-fn';
+  try { if (typeof u.isSteamRunningOnSteamDeck === 'function' && !u.isSteamRunningOnSteamDeck()) return 'not-deck'; } catch (err) { return 'not-deck'; }
+  const n = (v) => Math.max(0, Math.min(16384, Math.round(Number(v) || 0)));
+  try { return (await u.showFloatingGamepadTextInput(Math.max(0, Math.min(3, Number(mode) | 0)), n(x), n(y), n(w), n(h))) ? 'ok' : 'no-show'; } catch (err) { return 'err'; }
+});
 ipcMain.on('steam:lang', (e) => { let l = ''; try { if (steam && steam.apps && typeof steam.apps.currentGameLanguage === 'function') l = String(steam.apps.currentGameLanguage() || ''); } catch (err) { l = ''; } e.returnValue = l.slice(0, 40); });
 
 // v0.9.104 龍虎榜的 Steam 世界榜（使用者定：「就是要的 steam 世界榜」）。steamworks.js 0.4.0 的 JS 介面沒有排行榜，但它帶的 steam_api 函式庫有

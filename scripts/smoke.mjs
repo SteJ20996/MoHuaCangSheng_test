@@ -1332,6 +1332,50 @@ const result = await page.evaluate(async () => {
       const x0 = p.x; X.axes[0] = 1; await sleep(500); const sk = g.keys.has('Digit4'); X.axes[0] = 0; await sleep(120);
       ok('v0.9.74: on a ship the left stick sails (holds 4) and the right stick would walk the deck', mode() === 'sail' && sk && p.x > x0 && !g.keys.has('Digit4'), { m: mode(), sk, dx: p.x - x0 });
       p.sailing = false; p.ship = null; p.x = p.rx = back.x; p.y = p.ry = back.y; g.keys.clear(); await sleep(80); }
+    { // v0.9.118（Steam Deck 認證要看的）：小框提示、說話視窗裡寫死的鍵也換成手柄的字；面板標題的按鍵說明換成手柄的說法；文字框用螢幕鍵盤打字
+      const lastPad = PAD.last === 'pad';
+      const zh = PAD.glyphs('選中床按 F 放下；按住 E 一直採'), en = PAD.glyphs('then press F to place it; hold E'), ja = PAD.glyphs('E で話す、F を押す'), keep = PAD.glyphs('按 A 全取');
+      g.toast('試', '面向灶按 F 開灶'); const tb = Array.from(document.querySelectorAll('#toasts .toast')).pop(); const toastOk = !!tb && /<kbd class="pad">X<\/kbd> 開灶/.test(tb.innerHTML); if (tb) tb.remove();
+      g.talk('試', ['按 E 說話'], [{ label: '好' }]); const talkOk = /<kbd class="pad">A<\/kbd> 說話/.test(document.getElementById('talk-text').innerHTML); g.talkPick(0);
+      ok('v0.9.118: with the pad last used, keys written into sentences become pad buttons (按 F → X, press E → A, E で → A), in toasts and the talk window too; a key the pad has no button for (按 A 全取) stays', lastPad && /按 <kbd class="pad">X<\/kbd> 放下/.test(zh) && /按住 <kbd class="pad">A<\/kbd>/.test(zh) && /press <kbd class="pad">X<\/kbd>/.test(en) && /hold <kbd class="pad">A<\/kbd>/.test(en) && /<kbd class="pad">A<\/kbd> で話す/.test(ja) && /<kbd class="pad">X<\/kbd> を押す/.test(ja) && keep === '按 A 全取' && toastOk && talkOk, { zh, en, ja, keep, toastOk, talkOk });
+      const sp = document.querySelector('#chest .maphead span.dim'), hint = sp && sp.nextElementSibling;
+      ok('v0.9.118: panel headers swap their keyboard hint (E/Esc close) for the pad one (A press · B back) while the pad is in use', document.body.classList.contains('padlast') && !!sp && getComputedStyle(sp).display === 'none' && !!hint && hint.classList.contains('padhint') && getComputedStyle(hint).display !== 'none' && /A.*按下.*B.*返回/.test(hint.textContent), hint && hint.textContent);
+      // 螢幕鍵盤：生存之道開著，手柄選到檢索框按 A
+      const help = document.getElementById('help'); help.classList.remove('hidden'); const q = document.getElementById('help-q'); q.value = ''; q.dispatchEvent(new Event('input')); await sleep(150);
+      PAD.focusOn(q); await tapB(0, 0); await sleep(60);
+      const kbVis = vis('padkb'), stopped = g.panelOpen(), words = Array.from(document.querySelectorAll('#padkb-words button')).map(b => b.dataset.word), w0 = words[0];
+      const chip = document.querySelector('#padkb-words button'); if (chip) chip.click(); await sleep(60);
+      const picked = q.value === w0 && hidden('padkb') && help.classList.contains('searching') && PAD.focus === q;
+      PAD.focusOn(q); await tapB(0, 0); await sleep(60); const v0 = q.value; await tapB(0, 2); const v1 = q.value; await tapB(0, 1); await sleep(60);
+      ok('v0.9.118: A on the 生存之道 search box (a pad can now select it) opens an on-screen keyboard of the manual\'s entry names; picking one searches it and closes; X deletes a character; B closes the keyboard but leaves 生存之道 open', kbVis && stopped && words.length >= 20 && picked && v1 === Array.from(v0).slice(0, -1).join('') && hidden('padkb') && !help.classList.contains('hidden'), { kbVis, n: words.length, w0, picked, v0, v1 });
+      q.value = ''; q.dispatchEvent(new Event('input')); help.classList.add('hidden'); await sleep(60);
+      // 世界種子：數字與字母
+      const seed = document.getElementById('seed'), sv = seed.value; seed.value = '12'; PAD.openKb(seed); await sleep(40);
+      const keyN = document.querySelectorAll('#padkb-keys button').length; const k7 = document.querySelector('#padkb-keys button[data-ch="7"]'); if (k7) k7.click(); const typed = seed.value; PAD.closeKb(); seed.value = sv;
+      ok('v0.9.118: the world seed gets a keyboard of digits and letters (36 keys) that types into it; on the web there is no Steam keyboard to call', keyN === 36 && typed === '127' && hidden('padkb') && PAD.steamKb === undefined, { keyN, typed, steamKb: PAD.steamKb }); }
+    { // v0.9.119 使用者要的：生存之道右上角切換「檢索／專題」，專題是大類 → 細類 → 條目；三種語言的生存之道一一對應，專題照中文條目名定一次
+      const H = XIEYI.Help, T = XIEYI.HELP_TOPICS, hp = document.getElementById('help'), kd = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+      try { localStorage.removeItem('xieyi.helpmode'); } catch (e) { /* 無痕 */ } H.setMode('search'); hp.classList.remove('hidden'); await sleep(60);
+      const shape = ['zh', 'en', 'ja'].map(L => [...hp.querySelectorAll('.cols.' + L + '-only h3')].map(h => { let n = 0; for (let el = h.nextElementSibling; el && el.tagName !== 'H3'; el = el.nextElementSibling) for (const it of el.tagName === 'UL' ? el.children : [el]) if (it.tagName === 'P' || it.tagName === 'LI') n++; return n; }).join('/'));
+      const bad = [], got = new Set(); for (const t of T) for (const x of t.subs) for (const k of x.k) { const ix = H.topicIdx([k]); if (!ix.length) bad.push(k); ix.forEach(i => got.add(i)); }
+      const n = H.zhIdx().n, miss = []; for (let i = 0; i < n; i++) if (!got.has(i)) miss.push(i);
+      ok('v0.9.119: the manual is the same shape in all three languages (sections and entries line up), every topic key finds its entry, and every entry sits in at least one topic', shape[0] === shape[1] && shape[1] === shape[2] && n === H.items.length && !bad.length && !miss.length && T.length >= 8, { shape, bad, miss, n, topics: T.length });
+      const search0 = document.querySelector('#help-mode [data-mode="search"]').classList.contains('on') && !hp.classList.contains('topics');
+      document.querySelector('#help-mode [data-mode="topics"]').click(); await sleep(40);
+      const cards = hp.querySelectorAll('.tcard').length, colsHidden = [...hp.querySelectorAll('.cols')].every(c => !c.offsetParent), qHidden = !document.getElementById('help-q').offsetParent;
+      hp.querySelector('.tcard[data-tp="2"]').click(); await sleep(40);
+      const subs = hp.querySelectorAll('.tsubh').length, ents = hp.querySelectorAll('.tsub:nth-child(2) .tent').length;
+      hp.querySelector('.tsubh[data-ts="1"]').click(); await sleep(40);
+      const want = H.topicIdx(T[2].subs[1].k), shown = H.items.map((r, i) => (r.el.offsetParent ? i : -1)).filter(i => i >= 0);
+      const lv2 = hp.classList.contains('tl2') && JSON.stringify(shown) === JSON.stringify([...want].sort((a, b) => a - b)) && /武器與戰鬥/.test(hp.querySelector('.tcrumbs').textContent);
+      kd(); await sleep(30); const back1 = hp.classList.contains('tl1') && !hp.classList.contains('hidden'); kd(); await sleep(30); const back0 = hp.classList.contains('tl0') && !hp.classList.contains('hidden');
+      hp.querySelector('.tcard[data-tp="5"]').click(); await sleep(30); const ent = hp.querySelector('.tent'); const ti = +ent.dataset.ti; ent.click(); await sleep(60);
+      const jumped = hp.classList.contains('tl2') && !!H.items[ti].el.offsetParent && H.items[ti].el.classList.contains('flash');
+      const remembered = (() => { try { return localStorage.getItem('xieyi.helpmode'); } catch (e) { return 'topics'; } })();
+      document.querySelector('#help-mode [data-mode="search"]').click(); await sleep(30);
+      const allBack = H.items.every(r => !r.el.classList.contains('nohit')) && !hp.classList.contains('topics') && H.find('船') > 0; H.find('');
+      ok('v0.9.119: 專題 at the top right of the manual: ten topic cards → a topic\'s sub-topics with their entries → a sub-topic shows only its entries; Esc goes back one level at a time; picking an entry jumps to it; the choice is remembered; 檢索 brings the full manual and the search back', search0 && cards === T.length && colsHidden && qHidden && subs === T[2].subs.length && ents === H.topicIdx(T[2].subs[1].k).length && lv2 && back1 && back0 && jumped && remembered === 'topics' && allBack, { search0, cards, colsHidden, qHidden, subs, ents, lv2, shown, want, back1, back0, jumped, remembered, allBack });
+      try { localStorage.removeItem('xieyi.helpmode'); } catch (e) { /* 無痕 */ } hp.classList.add('hidden'); await sleep(30); }
     // 非標準：上回使用者那支第三方的 Switch 類手柄（十六鍵十軸，軸 9 是帽子、閒置 1.2857）
     pads[0] = null; await sleep(120);
     ok('v0.9.74: when the pad goes away the hint bar goes back to the keyboard', PAD.cur === null && PAD.last === 'kb' && /WASD/.test(document.getElementById('keys').textContent));

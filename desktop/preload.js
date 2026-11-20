@@ -23,5 +23,6 @@ contextBridge.exposeInMainWorld('XIEYI_STEAM', {
   // v0.9.104 龍虎榜的 Steam 世界榜（src/lhb.js）：報一局（榜名、毫秒、細目：第幾日、服、獨力、島號）、讀前十名與自己附近、看接上了沒
   lbUpload: (name, ms, det) => ipcRenderer.send('steam:lbUp', String(name), Number(ms) || 0, Array.isArray(det) ? det.slice(0, 8).map(x => Number(x) | 0) : []),
   lbTop: (name) => ipcRenderer.invoke('steam:lbTop', String(name)),
-  lbState: () => { try { return String(ipcRenderer.sendSync('steam:lbState') || ''); } catch (e) { return ''; } }
+  lbState: () => { try { return String(ipcRenderer.sendSync('steam:lbState') || ''); } catch (e) { return ''; } },
+  keyboard: (mode, x, y, w, h) => ipcRenderer.invoke('steam:kb', Number(mode) || 0, Number(x) || 0, Number(y) || 0, Number(w) || 0, Number(h) || 0),   // v0.9.118：Steam Deck 的浮動鍵盤（回 ok 或叫不出來的原因）
 });

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.117';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.119';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -318,7 +318,7 @@
   const MASS_KIND_NAME = { '漠': '沙', '火': '赤', '川': '川', '雪': '雪', '青': '青' }, NAME_PICK = 12;   // NAME_PICK：取名框一批給幾個名字（v0.8.28 八個；v0.8.29 使用者要多一些）
   // 寫生的畫幅（v0.9.66）：鍵、名字、畫心寬高比、成品高寬比、存圖的寬
   const XIE_FRAMES = [['leaf', '冊頁', 4 / 5, 1.36, 1500], ['scroll', '手卷', 3, 0.42, 3000], ['fan', '扇面', 1.8, 0.6, 2000], ['hang', '立軸', 1 / 2, 2.15, 1200]];
-  const PANELS = ['help', 'craft', 'map', 'journal', 'read', 'chest', 'stove', 'kiln', 'ding', 'purse', 'tele', 'shipui', 'nong', 'tutor', 'xfer', 'xie', 'padmenu', 'padset'];   // v0.9.74 手柄的指令盤與手柄頁   // v0.9.66 寫生   // 開著就停住遊戲的面板（v0.8.30）；彈窗與說話視窗本來就停
+  const PANELS = ['help', 'craft', 'map', 'journal', 'read', 'chest', 'stove', 'kiln', 'ding', 'purse', 'tele', 'shipui', 'nong', 'tutor', 'xfer', 'xie', 'padmenu', 'padset', 'padkb'];   // v0.9.118 手柄的螢幕鍵盤   // v0.9.74 手柄的指令盤與手柄頁   // v0.9.66 寫生   // 開著就停住遊戲的面板（v0.8.30）；彈窗與說話視窗本來就停
   const NAME_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], NAME_KEY_LABEL = '1234567890-='.split('');   // 一批十二個對著鍵盤最上一排
   const SHIP_FIX = {
     '孤帆': { cost: [{ '木板': 2 }, { '木板': 4, '鐵': 1 }, { '木板': 5, '鐵': 3 }, { '木板': 7, '鐵': 5, '鎢鋼': 1 }], to: { easy: 0.9, normal: 0.9, hard: 0.75 } },
@@ -2535,7 +2535,7 @@
     trialLeft(id) { return Math.max(0, this.trialCap(id) - ((this.player.trialTries || {})[id] || 0)); }   // 有黑叉時這一卷還能試幾回（v0.8.21）
     talk(title, paras, choices) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）
       this.talking = { choices }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
-      $('talk-title').textContent = title; $('talk-text').innerHTML = paras.map(x => '<p>' + x + '</p>').join('');
+      $('talk-title').textContent = title; $('talk-text').innerHTML = paras.map(x => '<p>' + (window.PAD ? PAD.glyphs(String(x)) : x) + '</p>').join('');   // v0.9.118：說話裡的按鍵字跟著手柄
       const row = $('talk-row'); row.innerHTML = '';
       choices.forEach((c, i) => {
         const b = document.createElement('button'); b.textContent = (choices.length > 1 ? (i + 1) + '　' : '') + c.label; b.disabled = !!c.off; if (c.han) b.setAttribute('data-han', '');
@@ -6363,7 +6363,7 @@
     }
     renderTutor() {
       const t = this.tutor, pages = TUTORS[t.id], pg = pages[t.i];
-      $('tutor-title').textContent = tr(pg[0], pg[1], pg[4]); $('tutor-body').innerHTML = tr(pg[2], pg[3], pg[5]); $('tutor-page').textContent = (t.i + 1) + tr('／', '/', '／') + pages.length;
+      $('tutor-title').textContent = tr(pg[0], pg[1], pg[4]); $('tutor-body').innerHTML = window.PAD ? PAD.glyphs(tr(pg[2], pg[3], pg[5])) : tr(pg[2], pg[3], pg[5]);   // v0.9.118 $('tutor-page').textContent = (t.i + 1) + tr('／', '/', '／') + pages.length;
       $('tutor-prev').disabled = t.i === 0; $('tutor-next').textContent = tr(t.i === pages.length - 1 ? '知道了' : '下一頁', t.i === pages.length - 1 ? 'Got it' : 'Next', t.i === pages.length - 1 ? 'わかった' : '次のページ');
     }
     tutorGo(di) { const t = this.tutor; if (!t) return; const n = TUTORS[t.id].length; t.i += di; if (t.i < 0) t.i = 0; if (t.i >= n) { this.closeTutor(); return; } this.renderTutor(); }
@@ -7105,6 +7105,7 @@
     toast(title, body, ms) {
       if (this.test && body) body = String(body).replace(/Infinity/g, '∞');
       const el = document.createElement('div'); el.className = 'toast';
+      if (body && window.PAD) body = PAD.glyphs(String(body));   // v0.9.118：手柄是最後用的，「按 F」「press E」換成手柄的鍵
       el.innerHTML = '<b>' + title + '</b>' + (body ? '<span>' + body + '</span>' : '');
       $('toasts').appendChild(el);
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, ms || 4500);
@@ -7436,8 +7437,57 @@
   const XFER_KIND = 'xieyi-save';
   // 生存之道的檢索與目錄（v0.9.8 使用者要的）：目錄照三大段與每一條開頭的粗體字列出，點了捲過去、閃一下；
   //   檢索框打字就只留下含那些字的條目（空白隔開的幾個詞都要有），簡繁都找得到；找到的字用 CSS 的標示（::highlight）畫底色，不動文字節點（免得跟簡繁轉換打架）
+  // v0.9.119 使用者要的：生存之道右上角多一套「專題」檢索（原本的打字檢索照留）——大類（武器、器物、生產……）點進去是細類，細類列出條目、點了只看那幾條。
+  // 三種語言的生存之道段落與條目一一對應（五段，11／26／67／7／1 條，順序相同；冒煙測試查），所以專題照中文的條目名定一次：
+  //   '取' 是中文標題叫「取」的那一條；'@操作' 是「操作」那一段的全部；'@這是什麼:0' 是那一段的第一條（沒有粗體標題的）。
+  const HELP_TOPICS = [
+    { g: '入', zh: '入門與操作', en: 'Getting started', ja: 'はじめに', subs: [
+      { zh: '這是什麼', en: 'What this is', ja: 'これは何か', k: ['@這是什麼:0', '探索', '難度', '存檔', '閒遊'] },
+      { zh: '按鍵、手柄與滑鼠', en: 'Keys, gamepad and mouse', ja: 'キー・パッド・マウス', k: ['@操作'] },
+      { zh: '畫面與面板', en: 'Screen and panels', ja: '画面とパネル', k: ['五條數值的閃', '命條', '見聞錄', '農書', '成就', '龍虎榜', '背景聲', '@字型與授權'] } ] },
+    { g: '身', zh: '身體與數值', en: 'Body and needs', ja: '体と数値', subs: [
+      { zh: '五條數值', en: 'The five bars', ja: '五つの数値', k: ['命', '飽', '暖', '力', '愜意', '五條數值的閃'] },
+      { zh: '睡與日夜', en: 'Sleep, day and night', ja: '眠りと昼夜', k: ['睡', '不寐', '日夜', '方舟上的床', '腳程'] },
+      { zh: '傷與死', en: 'Harm and death', ja: '傷と死', k: ['毒', '沼澤', '丹', '死'] },
+      { zh: '膽氣', en: 'Courage', ja: '胆力', k: ['膽氣', '魂環與十字星', '難度'] } ] },
+    { g: '兵', zh: '武器與戰鬥', en: 'Weapons and combat', ja: '武器と戦い', subs: [
+      { zh: '兵器與磨礪', en: 'Weapons and grinding', ja: '武器と研ぎ', k: ['具', '磨礪', '鋼與鎢鋼', '彈弓', '陷阱'] },
+      { zh: '神兵', en: 'Divine arms', ja: '神兵', k: ['燭龍焚溟', '青冥落羽', '神兵雙傷', '神兵一樣一把'] },
+      { zh: '衣甲', en: 'Armour', ja: '衣甲', k: ['衣甲', '舊衣舊鐵'] },
+      { zh: '野獸與魄', en: 'Beasts and wraiths', ja: '獣と魄', k: ['獸的預警', '半友好的', '野豬與野牛', '龜', '鷹', '魄', '台與階'] } ] },
+    { g: '魔', zh: '魔王與神獸', en: 'Demons and guardian beasts', ja: '魔王と神獣', subs: [
+      { zh: '小魔王', en: 'Lesser demons', ja: '小魔王', k: ['海', '群島', '畢方', '命條'] },
+      { zh: '大魔王', en: 'Great demons', ja: '大魔王', k: ['封豨', '修蛇', '大風', '命條'] },
+      { zh: '神獸', en: 'Guardian beasts', ja: '神獣', k: ['白虎', '朱雀', '玄武', '海', '魂環與十字星'] },
+      { zh: '共工與結局', en: 'Gonggong and the ending', ja: '共工と結末', k: ['共工', '共工的加成', '立極', '還願', '地維（下一章的鑰）', '四珠合玄', '閒遊'] } ] },
+    { g: '器', zh: '器物與雜物', en: 'Items and odds and ends', ja: '道具と雑貨', subs: [
+      { zh: '取、放與囊', en: 'Taking, placing, the bag', ja: '取る・置く・袋', k: ['取', '放', '囊', '具', '拆東西先問', '櫃'] },
+      { zh: '製作', en: 'Crafting', ja: '製作', k: ['製作', '磨礪', '鋼與鎢鋼', '舊衣舊鐵'] },
+      { zh: '灶、鼎、窯', en: 'Stove, cauldron, kiln', ja: 'かまど・鼎・窯', k: ['灶', '丹', '窯與陶', '釜甑'] },
+      { zh: '雜物', en: 'Odds and ends', ja: '雑貨', k: ['瓶與酒', '稻草人', '漁網', '彈弓', '陷阱', '琴'] } ] },
+    { g: '產', zh: '生產', en: 'Production', ja: '生産', subs: [
+      { zh: '田事', en: 'Farming', ja: '田仕事', k: ['五穀', '新穀與陳穀', '作物字一筆一筆長', '田鼠與狸', '蝗', '雀', '冰雹', '稻草人', '晴耕雨讀'] },
+      { zh: '漁', en: 'Fishing', ja: '漁', k: ['漁網', '垂釣', '鮫人', '鯤'] },
+      { zh: '吃與料理', en: 'Food and cooking', ja: '食と料理', k: ['飽', '釜甑', '新穀與陳穀', '灶', '瓶與酒'] },
+      { zh: '茶與蠶', en: 'Tea and silkworms', ja: '茶と蚕', k: ['茶與蠶'] } ] },
+    { g: '居', zh: '居所', en: 'Homes', ja: '住まい', subs: [
+      { zh: '砌屋', en: 'Building', ja: '家を建てる', k: ['磚與窗', '小屋', '台與階', '屋有其用'] },
+      { zh: '屋裡', en: 'Indoors', ja: '家の中', k: ['屋有其用', '櫃', '睡', '灶'] },
+      { zh: '字民與村', en: 'The Zi folk and the village', ja: '字民と村', k: ['字民與村'] } ] },
+    { g: '天', zh: '天時與季節', en: 'Weather and seasons', ja: '天候と季節', subs: [
+      { zh: '天氣', en: 'Weather', ja: '天気', k: ['雨', '雪、雷雨', '霧障', '和風、狂風', '冰雹', '湧與濤'] },
+      { zh: '曆與節氣', en: 'Calendar and solar terms', ja: '暦と節気', k: ['曆法', '時令', '節氣事件', '物候冊與來作客的', '節令', '農書'] },
+      { zh: '天象', en: 'The sky', ja: '天象', k: ['觀天', '日夜'] } ] },
+    { g: '行', zh: '行旅', en: 'Travel', ja: '旅', subs: [
+      { zh: '海與船', en: 'Sea and boats', ja: '海と船', k: ['船', '海', '湧與濤', '方舟上的床'] },
+      { zh: '島與傳送', en: 'Islands and travel', ja: '島と転送', k: ['群島', '探索', '傳送', '腳程'] } ] },
+    { g: '閒', zh: '閒情', en: 'Pastimes', ja: '閑な楽しみ', subs: [
+      { zh: '琴與寫生', en: 'The qin and sketching', ja: '古琴と写生', k: ['琴', '寫生'] },
+      { zh: '節令與觀天', en: 'Festivals and the sky', ja: '節句と空', k: ['節令', '觀天', '物候冊與來作客的'] },
+      { zh: '收藏', en: 'Collecting', ja: '集める', k: ['見聞錄', '成就', '龍虎榜', '鯤'] } ] },
+  ];
   const Help = {
-    items: [], secs: [],
+    items: [], secs: [], mode: 'search', tp: -1, ts: -1,   // v0.9.119：mode 檢索／專題；tp、ts 是專題看到第幾大類、第幾細類（-1 是還沒點）
     norm(t) { t = String(t || '').toLowerCase(); return window.I18N && I18N.toHans ? I18N.toHans(t) : t; },   // 比對時都轉成簡體：簡繁怎麼打都找得到
     init() {
       const box = $('help'), toc = $('help-toc'), L = window.EN && EN.ja ? 'j' : window.EN && EN.on ? 'e' : '', cols = box.querySelector(L === 'j' ? '.cols.ja-only' : L ? '.cols.en-only' : '.cols.zh-only') || box.querySelector('.cols'); if (!cols || !toc) return;   // v0.9.85：生存之道中英各一份，照語言換
@@ -7455,7 +7505,24 @@
       toc.innerHTML = '<summary>' + tr('目錄', 'Contents', '目次') + '</summary>' + this.secs.map(sec => '<div class="tocsec"><a href="#' + sec.id + '" data-go="' + sec.id + '" class="toch">' + sec.h.textContent + '</a> '
         + sec.items.filter(r => r.title).map(r => '<a href="#' + r.id + '" data-go="' + r.id + '">' + r.title + '</a>').join(' ') + '</div>').join('');   // v0.9.85：連結之間留空白，英文才換得了行
       const q = $('help-q'); if (q.value) { q.value = ''; } this.find('');
+      if (!this.bound) { let m = ''; try { m = localStorage.getItem('xieyi.helpmode') || ''; } catch (e) { m = ''; } this.mode = m === 'topics' ? 'topics' : 'search'; }   // v0.9.119：上回用哪一套（這台機器記著，跟存檔無關）
+      this.setMode(this.mode, true);   // 換語言時停在同一個專題
       if (this.bound) return; this.bound = true;   // 底下的監聽只掛一次（換語言時 init 會再跑）
+      $('help-mode').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-mode]'); if (b) this.setMode(b.dataset.mode); });
+      $('help-topics').addEventListener('click', (ev) => {
+        const b = ev.target.closest('button'); if (!b) return;
+        if (b.dataset.tgo === 'home') { this.tp = -1; this.ts = -1; } else if (b.dataset.tgo === 't') this.ts = -1;
+        else if (b.dataset.tp !== undefined) { this.tp = +b.dataset.tp; this.ts = -1; } else if (b.dataset.ts !== undefined) this.ts = +b.dataset.ts;
+        this.renderTopics();
+        const r = b.dataset.ti !== undefined && this.items[+b.dataset.ti];
+        if (r) this.go(r.id); else { const pn = box.querySelector('.panel'); if (pn) pn.scrollTop = 0; }
+      });
+      window.addEventListener('keydown', (ev) => {   // 專題裡 Esc（手柄的 B）往上退一層；退到最上面再按才關生存之道
+        if (ev.key !== 'Escape' || box.classList.contains('hidden') || this.mode !== 'topics' || this.tp < 0 || document.activeElement === q) return;
+        ev.preventDefault(); ev.stopImmediatePropagation();
+        if (this.ts >= 0) this.ts = -1; else this.tp = -1;
+        this.renderTopics(); const pn = box.querySelector('.panel'); if (pn) pn.scrollTop = 0;
+      }, true);
       if (window.EN) EN.onChange(() => this.init());
       toc.addEventListener('click', (ev) => { const a = ev.target.closest('a[data-go]'); if (!a) return; ev.preventDefault(); this.go(a.dataset.go); });
       q.addEventListener('input', () => this.find(q.value));
@@ -7465,7 +7532,63 @@
         if (ev.key === 'Escape') { ev.preventDefault(); if (q.value) { q.value = ''; this.find(''); } else { q.blur(); box.classList.add('hidden'); } }
         else if (ev.key === 'Enter') { ev.preventDefault(); const r = this.items.find(x => !x.el.classList.contains('nohit')); if (r && q.value.trim()) this.go(r.id); }
       });
-      window.addEventListener('keydown', (ev) => { if (ev.key === '/' && !box.classList.contains('hidden') && document.activeElement !== q) { ev.preventDefault(); ev.stopImmediatePropagation(); q.focus(); q.select(); } }, true);   // 開著生存之道按 / 跳到檢索框
+      window.addEventListener('keydown', (ev) => { if (ev.key === '/' && !box.classList.contains('hidden') && document.activeElement !== q) { ev.preventDefault(); ev.stopImmediatePropagation(); if (this.mode !== 'search') this.setMode('search'); q.focus(); q.select(); } }, true);   // 開著生存之道按 / 跳到檢索框
+    },
+    // ---------- 專題（v0.9.119）----------
+    zhIdx() {   // 中文那一份的條目：照標題、照段落記第幾條；三種語言同一個位置是同一條（簡體顯示時文字轉過，都照 norm 比）
+      if (this.zhMap) return this.zhMap;
+      const cols = $('help').querySelector('.cols.zh-only'), map = { title: {}, sec: {}, n: 0 }; if (!cols) return map;
+      for (const h of cols.querySelectorAll('h3')) {
+        const arr = map.sec[this.norm(h.textContent.trim())] = [];
+        for (let el = h.nextElementSibling; el && el.tagName !== 'H3'; el = el.nextElementSibling) {
+          for (const it of el.tagName === 'UL' ? el.children : [el]) {
+            if (it.tagName !== 'P' && it.tagName !== 'LI') continue;
+            const b = it.firstElementChild && it.firstElementChild.tagName === 'B' && it.firstChild === it.firstElementChild ? this.norm(it.firstElementChild.textContent.trim()) : '';
+            if (b && map.title[b] === undefined) map.title[b] = map.n; arr.push(map.n); map.n++;
+          }
+        }
+      }
+      return (this.zhMap = map);
+    },
+    topicIdx(keys) {   // '取' 標題、'@操作' 整段、'@這是什麼:0' 那一段的第幾條 → 條目的序號（照列的順序、不重複）
+      const m = this.zhIdx(), out = [];
+      for (const k of keys) {
+        let a = [];
+        if (k[0] === '@') { const [sec, i] = k.slice(1).split(':'), arr = m.sec[this.norm(sec)] || []; a = i === undefined ? arr : arr[+i] !== undefined ? [arr[+i]] : []; }
+        else if (m.title[this.norm(k)] !== undefined) a = [m.title[this.norm(k)]];
+        for (const x of a) if (out.indexOf(x) < 0) out.push(x);
+      }
+      return out;
+    },
+    entryLabel(i) { const r = this.items[i]; if (!r) return '?'; return r.title || r.el.textContent.trim().replace(/\s+/g, ' ').slice(0, 18) + '…'; },
+    setMode(m, keep) {
+      this.mode = m === 'topics' ? 'topics' : 'search'; try { localStorage.setItem('xieyi.helpmode', this.mode); } catch (e) { /* 無痕：不記 */ }
+      const box = $('help'); box.classList.toggle('topics', this.mode === 'topics');
+      for (const b of $('help-mode').querySelectorAll('button')) b.classList.toggle('on', b.dataset.mode === this.mode);
+      if (this.mode === 'search') { $('help-topics').innerHTML = ''; box.classList.remove('tl0', 'tl1', 'tl2'); this.find($('help-q').value); return; }
+      if (!keep) { this.tp = -1; this.ts = -1; }
+      this.renderTopics();
+    },
+    renderTopics() {
+      const box = $('help'), T = HELP_TOPICS, esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      if (this.tp >= T.length) this.tp = -1; if (this.tp < 0 || this.ts >= T[this.tp].subs.length) this.ts = -1;
+      const lv = this.tp < 0 ? 0 : this.ts < 0 ? 1 : 2, nm = (o) => tr(o.zh, o.en, o.ja), cnt = (n) => tr(n + ' 條', EN.pl(n, 'entry', 'entries'), n + ' 件');
+      box.classList.remove('tl0', 'tl1', 'tl2'); box.classList.add('tl' + lv);
+      const crumbs = ['<button class="crumb" data-tgo="home">' + tr('全部專題', 'All topics', 'テーマ一覧') + '</button>'];
+      if (lv >= 1) crumbs.push(lv === 1 ? '<span class="crumb now">' + esc(nm(T[this.tp])) + '</span>' : '<button class="crumb" data-tgo="t">' + esc(nm(T[this.tp])) + '</button>');
+      if (lv === 2) crumbs.push('<span class="crumb now">' + esc(nm(T[this.tp].subs[this.ts])) + '<small>' + cnt(this.topicIdx(T[this.tp].subs[this.ts].k).length) + '</small></span>');
+      let html = '<div class="tcrumbs">' + crumbs.join('<span class="sep">›</span>') + (lv ? '<span class="dim small tback">' + (window.PAD ? PAD.glyphs(tr('（按 Esc 回上一層）', '(press Esc to go back a level)', '（Esc で一つ戻る）')) : tr('（按 Esc 回上一層）', '(press Esc to go back a level)', '（Esc で一つ戻る）')) + '</span>' : '') + '</div>';
+      if (lv === 0) html += '<div class="tgrid">' + T.map((t, i) => '<button class="tcard" data-tp="' + i + '"><span class="tg" data-han>' + t.g + '</span><b>' + esc(nm(t)) + '</b><small>' + t.subs.map(x => esc(nm(x))).join(' · ') + '</small></button>').join('') + '</div>';
+      else if (lv === 1) html += '<div class="tsubs">' + T[this.tp].subs.map((x, j) => { const ix = this.topicIdx(x.k); return '<div class="tsub"><button class="tsubh" data-ts="' + j + '"><b>' + esc(nm(x)) + '</b><small>' + cnt(ix.length) + '</small></button><div class="tents">' + ix.map(i => '<button class="tent" data-ts="' + j + '" data-ti="' + i + '">' + esc(this.entryLabel(i)) + '</button>').join('') + '</div></div>'; }).join('') + '</div>';
+      $('help-topics').innerHTML = html;
+      this.only(lv === 2 ? this.topicIdx(T[this.tp].subs[this.ts].k) : null);
+    },
+    only(ix) {   // 專題的細類：只留這幾條（大類、細類的清單在看時正文收著，CSS 的 .tl0／.tl1）
+      const set = ix ? new Set(ix) : null;
+      this.items.forEach((r, i) => r.el.classList.toggle('nohit', !!set && !set.has(i)));
+      for (const sec of this.secs) sec.h.classList.toggle('nohit', !!set && !sec.items.some(r => !r.el.classList.contains('nohit')));
+      $('help').classList.toggle('searching', !!set); $('help-count').textContent = '';
+      if (window.CSS && CSS.highlights) CSS.highlights.delete('help-hit');
     },
     go(id) {
       const el = document.getElementById(id); if (!el) return;
@@ -7717,7 +7840,7 @@
       if (!src) { game.mark = { n: slot, t: game.played }; game.save(slot); }   // v0.9.41：落筆開的新局，先在選的那一格留一份開頭當存檔點
       game.save();   // 「繼續遊戲」從此是這一局
       try { localStorage.setItem(SLOT_KEY, String(game.home)); } catch (e) { /* ignore */ }
-      window.XIEYI = { game, Game, Xfer, Help, Say, get DAY() { return DAY; }, DIFF };
+      window.XIEYI = { game, Game, Xfer, Help, HELP_TOPICS, Say, get DAY() { return DAY; }, DIFF };
       $('start').classList.add('hidden'); $('savepanel').classList.add('hidden');
       game.paused = false; if (game.player.dead) game.showDead();
       if (!useSave) {   // 開場的兩句只在新開的局說（v0.9.9 自查：從前讀檔接著玩也說，第十五日還在講第幾夜起有魄）
