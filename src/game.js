@@ -7545,7 +7545,8 @@
       let sep = L ? ': ' : '：'; const f = more.firstChild;
       if (f && f.nodeType === 3) { const m = f.nodeValue.match(/^\s*[：:]\s*/); if (m) { sep = m[0]; f.nodeValue = f.nodeValue.slice(m[0].length); } }
       else if (f && f.nodeType === 1 && /^[（(]/.test(f.textContent)) sep = '';   // 標題後面直接接括號的
-      const esc = String(txt).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      let esc = String(txt).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      if (L === 'e') esc = esc.replace(/[\u3400-\u9fff]+/g, '<span data-han>$&</span>');   // 英文提要裡的漢字（休、明、囷）照全文一樣標成漢字
       const kb = L === 'e' ? esc.replace(/([Pp]ress )([A-Z0-9])(?=[ ),])|(^|\. |, |; |and |\()([B-HJ-Z/])(?=[ ),])/g, (m, p1, k1, p2, k2) => (p1 || p2) + '<kbd>' + (k1 || k2) + '</kbd>')   // 英文只認 press X、句首的 M opens 這類，免得把冠詞 A 當成鍵
         : esc.replace(/(^|[^A-Za-z0-9.])([A-Z0-9/])(?![A-Za-z0-9])/g, '$1<kbd>$2</kbd>');
       const gs = document.createElement('span'); gs.className = 'gist'; gs.innerHTML = kb;
