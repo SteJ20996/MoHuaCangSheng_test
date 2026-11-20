@@ -1376,6 +1376,24 @@ const result = await page.evaluate(async () => {
       const allBack = H.items.every(r => !r.el.classList.contains('nohit')) && !hp.classList.contains('topics') && H.find('船') > 0; H.find('');
       ok('v0.9.119: 專題 at the top right of the manual: ten topic cards → a topic\'s sub-topics with their entries → a sub-topic shows only its entries; Esc goes back one level at a time; picking an entry jumps to it; the choice is remembered; 檢索 brings the full manual and the search back', search0 && cards === T.length && colsHidden && qHidden && subs === T[2].subs.length && ents === H.topicIdx(T[2].subs[1].k).length && lv2 && back1 && back0 && jumped && remembered === 'topics' && allBack, { search0, cards, colsHidden, qHidden, subs, ents, lv2, shown, want, back1, back0, jumped, remembered, allBack });
       try { localStorage.removeItem('xieyi.helpmode'); } catch (e) { /* 無痕 */ } hp.classList.add('hidden'); await sleep(30); }
+    { // v0.9.120 使用者：「整個生存之道的解釋和引導可能需要精煉一些，現在看來十分冗長，玩家會懶得讀」——每條一句提要、細節收起；版號拿掉
+      const H = XIEYI.Help, G = window.HELP_GIST || {}, hp = document.getElementById('help'); H.setMode('search'); H.find(''); hp.classList.remove('hidden'); await sleep(60);
+      const keys = Object.keys(G).map(Number), full = (r) => { const m = r.el.querySelector(':scope > .more'); return (r.title + '：' + (m ? m.textContent : '')).length; };
+      const tri = keys.every(k => G[k].length === 3 && G[k].every(t => typeof t === 'string' && t.length >= 8 && t.length < 260));
+      const has = H.items.filter(r => r.el.classList.contains('hasgist')).length, lenOk = keys.filter(k => H.items[k] && full(H.items[k]) < 100);   // 提要掛在長的條目上：序號錯開時會掛到短的
+      const ctl = H.secs.slice(-2).flatMap(sec => sec.items), ctlGist = ctl.filter(r => r.el.classList.contains('hasgist')).length;   // 操作、字型不寫提要
+      const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && !!el.offsetParent, r0 = H.items[keys[0]];
+      const shut = vis(r0.el.querySelector('.gist')) && !vis(r0.el.querySelector('.more')), colV = [...hp.querySelectorAll('.cols')].find(c => vis(c)), shortText = colV.innerText.length / colV.textContent.length;
+      r0.el.querySelector('.moretog').click(); await sleep(20); const opened = vis(r0.el.querySelector('.more')) && !vis(r0.el.querySelector('.gist'));
+      r0.el.querySelector('.moretog').click(); await sleep(20); const closed = !vis(r0.el.querySelector('.more')) && vis(r0.el.querySelector('.gist'));
+      const hits = H.find('蜃'), qo = H.items.filter(r => !r.el.classList.contains('nohit') && r.el.classList.contains('hasgist')), qOpen = qo.length > 0 && qo.every(r => vis(r.el.querySelector('.more')) && r.el.classList.contains('qopen'));
+      const btnWord = r0.el.querySelector('.moretog').textContent, btnHits = H.text(r0.el).indexOf(btnWord); H.find(''); await sleep(20);
+      const cleared = !H.items.some(r => r.el.classList.contains('qopen'));
+      const r1 = H.items[keys[5]]; H.go(r1.id); await sleep(20); const went = r1.el.classList.contains('open') && vis(r1.el.querySelector('.more')); r1.el.classList.remove('open');
+      const tags = [...hp.querySelectorAll('.cols')].filter(c => /v0\.\d/.test(c.textContent)).length, kbd = hp.querySelectorAll('.gist kbd').length;
+      ok('v0.9.120: every long manual entry shows a one-line gist (zh/en/ja) with the details folded under 細節; the controls and fonts stay whole; the gists sit on the right entries', tri && has === keys.length && keys.length >= 80 && !lenOk.length && !ctlGist && shut && kbd >= 20, { n: keys.length, has, lenOk, ctlGist, shut, kbd });
+      ok('v0.9.120: 細節 opens an entry and 收起 folds it; a search opens the entries it finds (the 細節 button\'s own words are not searched); jumping to an entry from the contents opens it; no version tags are left in the manual', opened && closed && hits > 0 && qOpen && btnHits < 0 && cleared && went && !tags && shortText < 0.35, { opened, closed, hits, qOpen, btnWord, btnHits, cleared, went, tags, shortText });
+      hp.classList.add('hidden'); await sleep(20); }
     // 非標準：上回使用者那支第三方的 Switch 類手柄（十六鍵十軸，軸 9 是帽子、閒置 1.2857）
     pads[0] = null; await sleep(120);
     ok('v0.9.74: when the pad goes away the hint bar goes back to the keyboard', PAD.cur === null && PAD.last === 'kb' && /WASD/.test(document.getElementById('keys').textContent));

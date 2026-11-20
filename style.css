@@ -892,3 +892,14 @@ body.padlast .maphead .padhint { display: inline; }
 #help .tents { display: flex; flex-wrap: wrap; gap: 6px; }
 #help .tent { margin: 0; padding: 3px 10px; background: transparent; color: var(--ink); border: 1px dotted rgba(28,26,23,.55); font: 16px var(--ui); }
 #help .tent:hover { background: var(--ink); color: var(--paper); transform: none; }
+
+/* v0.9.120 生存之道精煉：每條先露一句提要（.gist），細節（.more）點「細節」才攤開；檢索找到的（.qopen）與目錄跳過去的（.open）攤開 */
+#help .hasgist > .more { display: none; }
+#help .hasgist.open > .more, #help .hasgist.qopen > .more { display: inline; }
+#help .hasgist.open > .gist, #help .hasgist.qopen > .gist { display: none; }
+#help .gist { color: var(--ink); }
+#help .moretog { display: inline-block; margin: 0 0 0 4px; padding: 0 9px; min-height: 0; height: auto; border: 1px solid rgba(28,26,23,.35); border-radius: 999px; background: transparent; color: var(--red-2); font: 13px/1.6 var(--ui); vertical-align: baseline; transform: none; box-shadow: none; cursor: pointer; white-space: nowrap; }
+#help .moretog:hover, #help .moretog.padfocus { border-color: var(--red); color: var(--red); background: rgba(176,58,46,.06); }
+#help .moretog .mt-less { display: none; }
+#help .open > .moretog .mt-more, #help .qopen > .moretog .mt-more { display: none; }
+#help .open > .moretog .mt-less, #help .qopen > .moretog .mt-less { display: inline; }

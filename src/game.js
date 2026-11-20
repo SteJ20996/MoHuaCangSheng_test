@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.119';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.120';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -7499,6 +7499,7 @@
             if (it.tagName !== 'P' && it.tagName !== 'LI') continue;
             const b = it.firstElementChild && it.firstElementChild.tagName === 'B' && it.firstChild === it.firstElementChild ? it.firstElementChild : null;
             const rec = { el: it, sec, id: 'help-' + L + 'i' + (n++), title: b ? b.textContent : '' }; it.id = rec.id; sec.items.push(rec); this.items.push(rec);
+            if (b) this.gist(it, b, this.items.length - 1, L);   // v0.9.120：一句提要，細節收起
           }
         }
       }
@@ -7509,6 +7510,7 @@
       this.setMode(this.mode, true);   // 換語言時停在同一個專題
       if (this.bound) return; this.bound = true;   // 底下的監聽只掛一次（換語言時 init 會再跑）
       $('help-mode').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-mode]'); if (b) this.setMode(b.dataset.mode); });
+      box.addEventListener('click', (ev) => { const b = ev.target.closest('button.moretog'); if (!b) return; ev.preventDefault(); const it = b.parentElement, on = it.classList.contains('open') || it.classList.contains('qopen'); it.classList.toggle('open', !on); it.classList.remove('qopen'); });   // v0.9.120：細節／收起
       $('help-topics').addEventListener('click', (ev) => {
         const b = ev.target.closest('button'); if (!b) return;
         if (b.dataset.tgo === 'home') { this.tp = -1; this.ts = -1; } else if (b.dataset.tgo === 't') this.ts = -1;
@@ -7533,6 +7535,24 @@
         else if (ev.key === 'Enter') { ev.preventDefault(); const r = this.items.find(x => !x.el.classList.contains('nohit')); if (r && q.value.trim()) this.go(r.id); }
       });
       window.addEventListener('keydown', (ev) => { if (ev.key === '/' && !box.classList.contains('hidden') && document.activeElement !== q) { ev.preventDefault(); ev.stopImmediatePropagation(); if (this.mode !== 'search') this.setMode('search'); q.focus(); q.select(); } }, true);   // 開著生存之道按 / 跳到檢索框
+    },
+    // ---------- 提要（v0.9.120）：每條先露一句，細節收在 .more 裡 ----------
+    text(el) { const bt = el.querySelector(':scope > .moretog'), t = el.textContent; return bt ? t.slice(0, t.length - bt.textContent.length) : t; },   // 檢索比對的字：不算細節鈕
+    gist(it, b, i, L) {
+      const g = window.HELP_GIST && HELP_GIST[i], txt = g && g[L === 'j' ? 2 : L ? 1 : 0]; if (!txt || it.querySelector('.gist')) return;
+      const more = document.createElement('span'); more.className = 'more';
+      while (b.nextSibling) more.appendChild(b.nextSibling);
+      let sep = L ? ': ' : '：'; const f = more.firstChild;
+      if (f && f.nodeType === 3) { const m = f.nodeValue.match(/^\s*[：:]\s*/); if (m) { sep = m[0]; f.nodeValue = f.nodeValue.slice(m[0].length); } }
+      else if (f && f.nodeType === 1 && /^[（(]/.test(f.textContent)) sep = '';   // 標題後面直接接括號的
+      let esc = String(txt).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+      if (L === 'e') esc = esc.replace(/[\u3400-\u9fff]+/g, '<span data-han>$&</span>');   // 英文提要裡的漢字（休、明、囷）照全文一樣標成漢字
+      const kb = L === 'e' ? esc.replace(/([Pp]ress )([A-Z0-9])(?=[ ),])|(^|\. |, |; |and |\()([B-HJ-Z/])(?=[ ),])/g, (m, p1, k1, p2, k2) => (p1 || p2) + '<kbd>' + (k1 || k2) + '</kbd>')   // 英文只認 press X、句首的 M opens 這類，免得把冠詞 A 當成鍵
+        : esc.replace(/(^|[^A-Za-z0-9.])([A-Z0-9/])(?![A-Za-z0-9])/g, '$1<kbd>$2</kbd>');
+      const gs = document.createElement('span'); gs.className = 'gist'; gs.innerHTML = kb;
+      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'moretog';
+      bt.innerHTML = '<span class="mt-more">' + (L === 'j' ? '詳しく' : L ? 'More' : '細節') + '</span><span class="mt-less">' + (L === 'j' ? '閉じる' : L ? 'Less' : '收起') + '</span>';
+      it.append(document.createTextNode(sep), gs, more, document.createTextNode(' '), bt); it.classList.add('hasgist');
     },
     // ---------- 專題（v0.9.119）----------
     zhIdx() {   // 中文那一份的條目：照標題、照段落記第幾條；三種語言同一個位置是同一條（簡體顯示時文字轉過，都照 norm 比）
@@ -7585,7 +7605,7 @@
     },
     only(ix) {   // 專題的細類：只留這幾條（大類、細類的清單在看時正文收著，CSS 的 .tl0／.tl1）
       const set = ix ? new Set(ix) : null;
-      this.items.forEach((r, i) => r.el.classList.toggle('nohit', !!set && !set.has(i)));
+      this.items.forEach((r, i) => { r.el.classList.toggle('nohit', !!set && !set.has(i)); r.el.classList.remove('qopen'); });
       for (const sec of this.secs) sec.h.classList.toggle('nohit', !!set && !sec.items.some(r => !r.el.classList.contains('nohit')));
       $('help').classList.toggle('searching', !!set); $('help-count').textContent = '';
       if (window.CSS && CSS.highlights) CSS.highlights.delete('help-hit');
@@ -7593,12 +7613,13 @@
     go(id) {
       const el = document.getElementById(id); if (!el) return;
       if (el.classList.contains('nohit')) { $('help-q').value = ''; this.find(''); }
+      if (el.classList.contains('hasgist')) el.classList.add('open');   // v0.9.120：點目錄、專題跳過去的那一條直接攤開
       el.scrollIntoView({ block: 'start' });   // scroll-margin-top 留出檢索框的高度
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
     },
     find(text) {
       const terms = String(text || '').trim().split(/\s+/).filter(Boolean), keys = terms.map(t => this.norm(t)); let hits = 0;
-      for (const r of this.items) { const t = this.norm(r.el.textContent), ok = keys.every(k => t.indexOf(k) >= 0); r.el.classList.toggle('nohit', !ok); if (ok) hits++; }
+      for (const r of this.items) { const t = this.norm(this.text(r.el)), ok = keys.every(k => t.indexOf(k) >= 0); r.el.classList.toggle('nohit', !ok); r.el.classList.toggle('qopen', ok && keys.length > 0); if (ok) hits++; }   // v0.9.120：找到的條目攤開細節
       for (const sec of this.secs) { const any = sec.items.some(r => !r.el.classList.contains('nohit')); sec.h.classList.toggle('nohit', !any); }
       for (const a of $('help-toc').querySelectorAll('a[data-go]')) { const el = document.getElementById(a.dataset.go); a.classList.toggle('off', !!el && el.classList.contains('nohit')); }
       $('help').classList.toggle('searching', keys.length > 0);
@@ -7614,6 +7635,7 @@
         if (r.el.classList.contains('nohit')) continue;
         const walker = document.createTreeWalker(r.el, NodeFilter.SHOW_TEXT); let node;
         while ((node = walker.nextNode())) {
+          if (node.parentElement && node.parentElement.closest('.moretog')) continue;   // v0.9.120：細節鈕上的字不畫
           const v = node.nodeValue, low = this.norm(v); if (low.length !== v.length) continue;   // 轉了字數會變的（極少）就不畫
           for (const k of keys) { let i = 0; while ((i = low.indexOf(k, i)) >= 0) { const rg = new Range(); rg.setStart(node, i); rg.setEnd(node, i + k.length); ranges.push(rg); i += k.length; } }
         }
