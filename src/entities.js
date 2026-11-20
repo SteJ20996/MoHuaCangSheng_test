@@ -43,8 +43,9 @@
   // 封豨（v0.8.7，大魔王）：二乘二，左上角在 (x, y)。追人一步 HOG.step 息；貼著撞（力）；豕突：蓄 HOG.wind 息（腳下揚塵、地上畫出衝的路），
   // 再直衝 HOG.len 格（力）；拱地：蓄 HOG.rootT 息，震一圈圈往外傳到 HOG.ringR 格（震，棧與船上不受；v0.8.9 起牠拱得動台，台上照樣挨震、挨撞）；命剩六成以下去吃桑（荐食）回命，
   // 吃的時候挨打超過命上限的 HOG.eatBreak 就吃不成；命剩一半起每 HOG.callGap 息叫兩頭野豬（群豕）。不離桑林島心 HOG.leash 格
-  const HOG = { step: 0.42, melee: 20, meleeGap: 1.8, charge: 40, chargeStep: 0.08, len: 10, wind: 1.2, chargeGap: [7, 10], quake: 22, rootT: 1.0, ringR: 7, ringT: 1.4, quakeGap: [11, 14],
+  const HOG = { step: 0.42, melee: 20, meleeGap: 1.8, charge: 40, chargeStep: 0.08, len: 10, wind: 1.056, chargeGap: [7, 10], quake: 22, rootT: 1.0, ringR: 7, ringT: 1.4, quakeGap: [11, 14],
     eatAt: 0.6, eatT: 2.5, eatHeal: 0.05, eatGap: 20, eatBreak: 0.03, eatFind: 10, callAt: 0.5, callGap: 25, callN: 2, callCap: 4, leash: 40 };
+  // v0.9.117 使用者定：豕突的預警（蓄力、腳下揚塵、地上畫出衝的路）少一成二，HOG.wind 1.2 → 1.056 息；影子（豨影）照同一個數
   const HOG_FOOD = '木林森果竹';
   // 修蛇（v0.8.16，大魔王）：頭在 (x, y)，身後拖 SNAKE.tail 個「尾」，照游過的路一格一格跟著；只在水裡游，不離洞庭島心 SNAKE.leash 格（墨影照自己的 leash）。
   // 浮著追人，貼著船或人咬一口（力）；潛蹤：沉下去 SNAKE.dive 息打不到、看不見，浮上來前 SNAKE.bubbleT 息在那裡冒「泡」，浮上來撞船（船掉 SNAKE.ram）或撞人（力）；

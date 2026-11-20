@@ -2443,6 +2443,7 @@ const result = await page.evaluate(async () => {
     w.set(p.x, p.y, '棧'); p.hp = 100; ringTo(); ok('v0.8.9: …a 棧 still carries you over it (v0.8.22: 橋 is 棧 now)', p.hp === 100 && /震不上來/.test(g.msgText), g.msgText); w.set(p.x, p.y, '草');
     p.hp = 100; for (let i = 3; i <= 7; i++) for (const dy of [0, 1]) w.set(h.x + i, h.y + dy, '草'); put(h.x + 7, h.y); h.state = 'chase'; h.chargeCD = 0; h.quakeCD = 99; h.callCD = 99; h.eatCD = 99; h.moveT = 0; h.atk = 9; E.update(0.01, g);
     ok('v0.8.7: from three to ten tiles off it winds up a charge (豕突), the path marked', h.state === 'wind' && h.cdx === 1 && h.cdy === 0, [h.state, h.cdx, h.cdy]);
+    ok('v0.9.117: the 豕突 wind-up is 12% shorter — 1.056 s (was 1.2)', h.windT > 1.03 && h.windT <= 1.056 + 1e-9, h.windT);
     h.windT = 0; E.hogTimers(h, g, p, 0.01); for (let i = 0; i < 14 && h.state === 'charge'; i++) { h.moveT = 0; E.update(0.01, g); }
     ok('v0.8.7: …then charges straight in — 40, 力', Math.abs(100 - p.hp - U.r4(40 * g.takenMult())) < 1e-6 && /豕突/.test(g.msgText), [100 - p.hp, g.msgText]);
     // 護駕：人間命只剩一點時鎖血一息半，之後求教過的神獸擋六息；一場只一次；宗師不鎖
