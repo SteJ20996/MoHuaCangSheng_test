@@ -6545,7 +6545,7 @@ try {
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(100);
     const n = await page.evaluate(() => { const seal = document.getElementById('seal'), sp = [...seal.children].map(e => getComputedStyle(e).gridColumnStart + '/' + getComputedStyle(e).gridRowStart);
       return { h1: document.querySelector('#start h1').textContent, title: document.title, seal: seal.textContent, sp: sp.join(' '), help: document.querySelector('#help h2').textContent, old: document.body.textContent.indexOf('山海有形') }; });
-    ok2('v0.9.37: the game is called 墨畫蒼生 — start page, seal (墨畫 right column, 蒼生 left), tab title and 生存之道; 山海有形 is gone from the page', /^墨[畫画][蒼苍]生$/.test(n.h1) && /^墨[畫画][蒼苍]生 · /.test(n.title) && /^墨[畫画][蒼苍]生$/.test(n.seal) && n.sp === '2/1 2/2 1/1 1/2' && /^墨[畫画][蒼苍]生 · /.test(n.help) && n.old === -1, n);
+    ok2('v0.9.37: the game is called 墨畫蒼生 — start page, seal (墨畫 right column, 蒼生 left), tab title (v0.9.121: just the name, with · 測試服 or · 試玩 on those builds) and 生存之道; 山海有形 is gone from the page', /^墨[畫画][蒼苍]生$/.test(n.h1) && /^墨[畫画][蒼苍]生( · .+)?$/.test(n.title) && !/字裡行間|一紙之島/.test(n.title) && /^墨[畫画][蒼苍]生$/.test(n.seal) && n.sp === '2/1 2/2 1/1 1/2' && /^墨[畫画][蒼苍]生 · /.test(n.help) && n.old === -1, n);
   }
   // v0.9.38：試玩服（網址 ?demo=1，Steam 免費試玩那一份）——起始頁標試玩，超出試玩的存檔只能匯出；遊戲裡造不了船，第十三夜過完的天亮停在「待續」
   {
