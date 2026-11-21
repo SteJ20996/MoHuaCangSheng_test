@@ -1,7 +1,5 @@
 # 墨畫蒼生 · InkWild
 
-> 字裡行間 · 一紙之島　　寫木為舟 · 寫水成淵
->
 > *All Living Things, Drawn in Ink.*
 >
 > **「寫意」系列 · 第一部**

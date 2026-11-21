@@ -210,8 +210,8 @@
       if (!root) {
         const ja = this.lang === 'ja'; html.classList.toggle('lang-en', on); html.classList.toggle('lang-ja', ja); html.lang = ja ? 'ja' : on ? 'en' : window.I18N && I18N.hans ? 'zh-CN' : 'zh-TW';   // 日文也加 lang-en（外文的版面），另加 lang-ja 蓋過去
         if (this.zhTitle === undefined) this.zhTitle = document.title;   // v0.9.86：分頁標題（build-single.py 會加「 · 測試服」「 · 試玩」）
-        document.title = ja ? this.zhTitle.replace('字裡行間', '字裏行間').replace('一紙之島', '一枚の紙の島').replace('測試服', 'テストサーバー').replace('試玩', '体験版')
-          : on ? this.zhTitle.replace('墨畫蒼生', 'InkWild').replace('字裡行間', 'Between the Lines').replace('一紙之島', 'An Island of Paper').replace('測試服', 'Test Server').replace('試玩', 'Demo') : this.zhTitle;
+        document.title = ja ? this.zhTitle.replace('測試服', 'テストサーバー').replace('試玩', '体験版')
+          : on ? this.zhTitle.replace('墨畫蒼生', 'InkWild').replace('測試服', 'Test Server').replace('試玩', 'Demo') : this.zhTitle;
       }
       const jaOn = this.lang === 'ja';
       base.querySelectorAll('[data-en], [data-ja]').forEach(el => {   // 日文時 data-ja 優先、沒有退回 data-en（v0.9.93）
