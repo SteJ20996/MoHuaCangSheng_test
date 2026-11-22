@@ -1726,7 +1726,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.100: a day lasts 480 s on every difficulty (v0.6.10–v0.9.99: 420 / 360 / 300); game and world agree', DAY === 480 && ['story', 'easy', 'normal', 'hard'].every(k => XIEYI.DIFF[k].day === 480) && window.World.DAY === 480 && w.serialize().dayLen === 480, [DAY, window.World.DAY]);
     const night = (f) => { setDay(f); return g.isNight(); };
     const sd = Math.floor(w.time / DAY), sdn = window.CAL.dawn(sd), sdk = window.CAL.dusk(sd);
-    ok('the day starts at midnight: night until sunrise, day until sunset, night again after (v0.9.17: sunrise and sunset follow the season at 32°N)', night(0.01) && night(sdn - 0.002) && !night(sdn + 0.002) && !night(sdk - 0.002) && night(sdk + 0.002) && night(0.99), [sd, sdn, sdk]);
+    ok('the day starts at midnight: night until sunrise, day until sunset, night again after (v0.9.17: sunrise and sunset follow the season; v0.9.125 at Taipei 101, 25°N)', night(0.01) && night(sdn - 0.002) && !night(sdn + 0.002) && !night(sdk - 0.002) && night(sdk + 0.002) && night(0.99), [sd, sdn, sdk]);
     setDay(0.25); const hDawn = g.shichen(); setDay(0.75); const hDusk = g.shichen(); setDay(0.01); const hMid = g.shichen();
     ok('six o\'clock is 卯時, eighteen 酉時, the start of the day 子時 (the hours are the clock; sunrise moves with the season)', hDawn === '卯時' && hDusk === '酉時' && hMid === '子時', [hDawn, hDusk, hMid]);
     setDay(0.53);
@@ -1847,7 +1847,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.103 (user): …with clear space between it and the row above (28 px)', gap === '28px', gap); }
     g.removeItem('鐵', 1); }
   // ============ v0.6.2：一日三百息從半夜起算、精確到四位、墟與補牆、草花田路上放東西、舊存檔 ============
-  { ok('v0.6.2: a fresh island wakes in the early morning, just after dawn (v0.9.17: that day\'s sunrise, 立春 at 32°N)', new window.World(w.seed + 7).time === U.r4(DAY * (window.CAL.dawn(0) + 0.01)) && window.CAL.dawn(0) > 0.27);
+  { ok('v0.6.2: a fresh island wakes in the early morning, just after dawn (v0.9.17: that day\'s sunrise, 立春 at the game\'s latitude)', new window.World(w.seed + 7).time === U.r4(DAY * (window.CAL.dawn(0) + 0.01)) && window.CAL.dawn(0) > 0.27);
     const old = window.World.loosen(JSON.parse(JSON.stringify(w.serialize()))); delete old.dayLen; old.time = 375 * 9 + 375 * 0.8; old.diff['3,3'] = '牆';
     old.scarecrows = { '0,0': old.time + 100 }; old.timers = { '1,1': ['苗', old.time + 50, '田'] };
     const w3 = new window.World(w.seed); w3.restore(old, 10);
@@ -3493,8 +3493,8 @@ const result = await page.evaluate(async () => {
     w.set(lx, ly, '草'); R.draw(g, 0.15, now); const off1 = Lof(lx, ly - 2); R.draw(g, 0.15, now); const off2 = Lof(lx, ly - 2); R.draw(g, 1, now); const off3 = Lof(lx, ly - 2);
     w.set(lx, ly, '燈'); R.draw(g, 0.15, now); const back1 = Lof(lx, ly - 2); R.draw(g, 1, now); const back2 = Lof(lx, ly - 2);
     ok('…when the lamp goes out the bricks it lit dim over a moment (about 0.6 s), and come back up the same way when it is lit again — not in one frame', on0 === 1 && off1 < 1 && off1 > off2 && off2 > 0 && off3 === 0 && back1 > 0 && back1 < 1 && back2 === 1, { on0, off1: +off1.toFixed(3), off2: +off2.toFixed(3), off3, back1: +back1.toFixed(3), back2 });
-    const dayOf = (d) => { w.time = d * D + D * 0.5; g.sunC = null; return g.sunDay(); }, winter = dayOf(320), summer = dayOf(137);
-    ok('v0.9.55: the change follows each day\'s own sunset and sunrise — summer\'s sunset comes later than winter\'s, so summer walls turn to dim light later in the evening', summer.dusk > winter.dusk + 0.07, { winter: +(winter.dusk * 24).toFixed(2), summer: +(summer.dusk * 24).toFixed(2) });
+    const dayOf = (d) => { w.time = d * D + D * 0.5; g.sunC = null; return g.sunDay(); }, winter = dayOf(320), summer = dayOf(137);   // v0.9.125 起照台北 101：夏冬日落差約 1.56 時（0.065 日），門檻 0.05
+    ok('v0.9.55: the change follows each day\'s own sunset and sunrise — summer\'s sunset comes later than winter\'s, so summer walls turn to dim light later in the evening', summer.dusk > winter.dusk + 0.05, { winter: +(winter.dusk * 24).toFixed(2), summer: +(summer.dusk * 24).toFixed(2) });
     for (const [x, y, ch] of keep.reverse()) w.set(x, y, ch); g.ents.list = ents0; g.playerLight = pl0; g.torchLit = tl0; p.caveK = ck0; w.time = t0; g.sunC = null; }
   // ============ v0.9.54：成就（跟著人走、跨存檔；測試格拿不到；桌面版報給 Steam、試玩不報） ============
   { const A = window.ACH, ids = A.LIST.map(a => a.id), groups = A.GROUPS.map(x => x[0]);
@@ -4124,11 +4124,11 @@ const result = await page.evaluate(async () => {
     Sk.draw(g, o); const a = n; Sk.draw(g, Object.assign({}, o, { az: 3.002, now: 1.016 })); const b = n; Sk.draw(g, Object.assign({}, o, { az: 3.002, now: 1.032 })); const c = n;
     delete Sk.drawMilky; w.time = keepT; w.rainUntil = keepR; w.nextRainAt = keepN; g.sunC = null;
     ok('v0.9.64: while gazing, the Milky Way is redrawn on the very next frame after the view turns even a little (it used to wait 0.12 s and jump in steps); a frame with nothing moved reuses the cached layer', a === 1 && b === 2 && c === 2, { a, b, c }); }
-  // ============ v0.9.54：二十八宿都記得到（尾宿在北緯 32° 最高只有 18.5°，原本過不了 25°） ============
+  // ============ v0.9.54：二十八宿都記得到（尾宿在北緯 32° 最高只有 18.5°，原本過不了 25°；v0.9.125 起在台北 101，最高約 25.5°） ============
   { const Sk = g.sky || window.XIEYI.sky, list = Sk && Sk.xiuNow ? Sk.xiuNow(g) : [], wei = list.find(a => a.n === '尾宿');
     const keepX = p.xiu; p.xiu = {}; const fake = [{ n: '尾宿', alt: wei ? wei.top - 2 : 16, top: wei ? wei.top : 18.5, south: true, mer: 0.5 }, { n: '心宿', alt: 20, top: 33, south: true, mer: 0.6 }]; g.noteXiu(fake);
     const seen = Object.keys(Object.values(p.xiu)[0] || {}); p.xiu = keepX;
-    ok('v0.9.54: every mansion reports how high it can climb; 尾宿 (top ≈ 18.5°) counts within 4° of its top, 心宿 at 20° (it can reach 33°) still has to clear 25°', list.length === 28 && !!wei && wei.top > 17 && wei.top < 20 && seen.indexOf('尾宿') >= 0 && seen.indexOf('心宿') < 0, { n: list.length, top: wei && wei.top, seen }); }
+    ok('v0.9.54: every mansion reports how high it can climb; 尾宿 (top ≈ 25.5° at Taipei 101, v0.9.125) counts within 4° of its top, 心宿 at 20° (it can reach 33°) still has to clear 25°', list.length === 28 && !!wei && wei.top > 24.5 && wei.top < 26.5 && seen.indexOf('尾宿') >= 0 && seen.indexOf('心宿') < 0, { n: list.length, top: wei && wei.top, seen }); }
   // ============ v0.9.53：門跟窗一樣透光（使用者定）：光照得出去、獸看得進來；戈照舊刺不穿門 ============
   { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) w.set(lx + dx, ly + dy, '草');
     for (let dx = -3; dx <= 3; dx++) w.set(lx + dx, ly - 2, dx === 0 ? '門' : '磚');
@@ -4870,7 +4870,7 @@ const result = await page.evaluate(async () => {
     const sky = g.sky, star = (re) => +Object.keys(sky.names).find(k => re.test(sky.names[k])), altOf = (i, day, frac) => { w.time = day * D + D * frac; const th = sky.ephem(g).th, h = sky.hor(sky.x[i], sky.y[i], sky.z[i], th, [0, 0, 0]); return Math.asin(h[2]) * 180 / Math.PI; };
     const pol = star(/北極星/), vega = star(/Vega/), betel = star(/Betelgeuse/), xzd = dayOf('夏至') + 10, dzd = dayOf('冬至');
     const aPol = [altOf(pol, 40, 0.1), altOf(pol, 200, 0.7)], aVega = altOf(vega, xzd, 0.0), aBet = [altOf(betel, dzd, 22 / 24), altOf(betel, xzd, 22 / 24)];
-    ok('v0.9.16: the sky is astronomical — standing at 32°N (v0.9.17; was 34°) the Pole Star is 32° up at any hour; Vega is near the zenith at midsummer midnight; Betelgeuse (參宿四) is high on a midwinter evening and below the horizon on a midsummer one', aPol.every(a => Math.abs(a - 32) < 1.2) && aVega > 78 && aBet[0] > 30 && aBet[1] < 0, [aPol, aVega, aBet]);
+    ok('v0.9.16: the sky is astronomical — standing at Taipei 101, 25°N (v0.9.125; 32° in v0.9.17–v0.9.124, 34° before) the Pole Star is 25° up at any hour; Vega is high (about 76°) at midsummer midnight; Betelgeuse (參宿四) is high on a midwinter evening and below the horizon on a midsummer one', aPol.every(a => Math.abs(a - 25.03) < 1.2) && aVega > 72 && aBet[0] > 30 && aBet[1] < 0, [aPol, aVega, aBet]);
     w.time = 14 * D + D * 0.9; const ilFull = sky.ephem(g).illum; w.time = 0 * D + D * 0.9; const ilNew = sky.ephem(g).illum;
     ok('v0.9.16: the moon follows the calendar — full on the night of 十五, dark at 初一', ilFull > 0.97 && ilNew < 0.03, [ilFull, ilNew]);
     ok('v0.9.16: the star table is all there (5044 stars to magnitude 6, 二十八宿 with their 四象, 88 Western constellations, names)', sky.S.base === 5044 && sky.n > 5044 && sky.S.cn.filter(a => a.g >= 0).length === 28 && [0, 1, 2, 3].every(q => sky.S.cn.filter(a => a.g === q).length === 7) && sky.S.west.length >= 88 && Object.keys(sky.names).length > 200, [sky.n, sky.S.cn.length, sky.S.west.length]);
@@ -4894,7 +4894,11 @@ const result = await page.evaluate(async () => {
       Sk.draw(g, { az: 0, alt: 40 * Math.PI / 180, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 });
       const shown = Sk.labels.filter(b => !b.hidden), boxes = shown.length, minor = shown.filter(b => !b.major).length, ziwei = shown.some(b => b.n === '紫微左垣') && shown.some(b => b.n === '北極');
       const hg = Sk.labels.find(b => b.n === '華蓋');
-      ok('v0.9.125: looking north on a summer night the 紫微垣 walls and 北極 are labelled, the minor asterisms get their (smaller) names too, and labels that would overlap are left out', ziwei && minor >= 10 && Sk.labels.some(b => b.hidden) && !!(hg && hg.e), { boxes, minor, hidden: Sk.labels.filter(b => b.hidden).length, hg: hg && hg.e }); }
+      ok('v0.9.125: looking north on a summer night the 紫微垣 walls and 北極 are labelled, the minor asterisms get their (smaller) names too, and labels that would overlap are left out', ziwei && minor >= 10 && Sk.labels.some(b => b.hidden) && !!(hg && hg.e), { boxes, minor, hidden: Sk.labels.filter(b => b.hidden).length, hg: hg && hg.e });
+      // 四象大字不壓主要的名字（驚蟄朔日黎明前看東南：東方蒼龍原本蓋在心宿上）
+      w.time = 30 * D + D * 0.1875; g.sunC = null; Sk.draw(g, { az: 145 * Math.PI / 180, alt: 24 * Math.PI / 180, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 });
+      const ov = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], six = Sk.sixiang || [], majB = Sk.labels.filter(b => b.major && !b.hidden && b.box), xinL = majB.find(b => b.n === '心宿');
+      ok('v0.9.125: the big Four Symbols names (東方蒼龍…) move up or down to stay clear of the main asterism names — on a dawn in early spring 東方蒼龍 no longer covers 心宿', six.length >= 1 && !!xinL && six.every(q => !majB.some(b => ov(q.box, b.box))), { six: six.map(q => q.g), xin: !!xinL }); }
     // 抬頭、轉頭、換星官、低頭
     const cx = p.x, cy = p.y, saved = new Map(), paint = (x0, y0, x1, y1, ch) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = x + ',' + y; if (!saved.has(k)) saved.set(k, w.get(x, y)); w.set(x, y, ch); } };
     paint(cx - 6, cy - 6, cx + 6, cy + 6, '草'); p.sailing = false; p.swimming = false; p.hp = p.hpMax; w.time = 150 * D + D * 0.92; g.ents.list = g.ents.list.filter(e => e.type !== '魄');
@@ -4924,11 +4928,11 @@ const result = await page.evaluate(async () => {
     const dayOf = (name) => { for (let d = 0; d < 365; d++) if (C.term(d).name === name && C.term(d).day === 3) return d; };
     const xz = dayOf('夏至'), dz = dayOf('冬至'), cf = dayOf('春分');
     const alt = (d, fr) => { w.time = d * D + D * fr; const e = g.sky.ephem(g); return Math.asin(e.sun[2]) * 180 / Math.PI; };
-    ok('v0.9.17: day length follows the season at 32°N — 夏至 about 14.1 hours of daylight, 冬至 about 9.9, 春分 half the day', Math.abs(C.dayFrac(xz) * 24 - 14.1) < 0.1 && Math.abs(C.dayFrac(dz) * 24 - 9.9) < 0.1 && Math.abs(C.dayFrac(cf) - 0.5) < 0.006 && C.LAT === 32, [C.dayFrac(xz) * 24, C.dayFrac(dz) * 24, C.dayFrac(cf)]);
+    ok('v0.9.17: day length follows the season — v0.9.125 at Taipei 101 (25.034°N): 夏至 about 13.56 hours of daylight, 冬至 about 10.44, 春分 half the day', Math.abs(C.dayFrac(xz) * 24 - 13.56) < 0.1 && Math.abs(C.dayFrac(dz) * 24 - 10.44) < 0.1 && Math.abs(C.dayFrac(cf) - 0.5) < 0.006 && C.LAT === 25.034, [C.dayFrac(xz) * 24, C.dayFrac(dz) * 24, C.dayFrac(cf)]);
     w.time = xz * D + D * 0.22; const sumDay = !g.isNight(); w.time = dz * D + D * 0.28; const winNight = g.isNight(); w.time = dz * D + D * 0.72; const winDusk = g.isNight();
     ok('v0.9.17: at 0.22 of a midsummer day it is already light; at 0.28 of a midwinter morning still dark, and dark again by 0.72', sumDay && winNight && winDusk);
     const aS = alt(xz, 0.5), aW = alt(dz, 0.5), aR = alt(xz, C.dawn(xz)), aR2 = alt(dz, C.dusk(dz));
-    ok('v0.9.17: the sky\'s sun follows its real declination — noon 81.4° at 夏至, 34.6° at 冬至, and it sits on the horizon at the game\'s sunrise and sunset', Math.abs(aS - 81.4) < 0.7 && Math.abs(aW - 34.6) < 0.7 && Math.abs(aR) < 0.6 && Math.abs(aR2) < 0.6, [aS, aW, aR, aR2]);
+    ok('v0.9.17: the sky\'s sun follows its real declination — noon 88.4° at 夏至, 41.5° at 冬至 (Taipei 101, v0.9.125), and it sits on the horizon at the game\'s sunrise and sunset', Math.abs(aS - 88.4) < 0.7 && Math.abs(aW - 41.5) < 0.7 && Math.abs(aR) < 0.6 && Math.abs(aR2) < 0.6, [aS, aW, aR, aR2]);
     // 乾地
     let dry = null; for (let r = 180; r < 780 && !dry; r += 16) for (let a = 0; a < 72 && !dry; a++) { const x = Math.round(Math.cos(a / 72 * 6.2832) * r), y = Math.round(Math.sin(a / 72 * 6.2832) * r); if (G.dryAt(x, y, g.seed) && G.DB[w.get(x, y)].kind !== 'water') dry = [x, y]; }
     w.time = 40 * D + D * 0.5; w.rainUntil = w.time + 200; w.wx = 'rain'; const dRain = w.wxAt(dry[0], dry[1]), hRain = w.wxAt(keepX, keepY); w.wx = 'snow'; const dSnow = w.wxAt(dry[0], dry[1]); w.wx = 'thunder'; const dThu = w.wxAt(dry[0], dry[1]), hThu = w.wxAt(keepX, keepY);
@@ -5766,8 +5770,8 @@ const result = await page.evaluate(async () => {
     const capW = capAt(win, 'normal'), capS = capAt(sum, 'normal'), capE = capAt(eq, 'normal'), capWH = capAt(win, 'hard'), capSH = capAt(sum, 'hard'), capWE = capAt(win, 'easy');
     ok('v0.9.25: the 魄 cap follows the length of the night — around the winter solstice eight becomes seven (ten becomes nine on hard); summer and the equinoxes keep the full cap', capW === 7 && capS === 8 && capE === 8 && capWH === 9 && capSH === 10 && capWE === 7, { win, sum, eq, capW, capS, capE, capWH, capSH, capWE });
     const LW = g.nightLen(win), LS = g.nightLen(sum), kS = (w.time = D * (sum - 1) + D * 0.98, g.nightK()), kW = (w.time = D * (win - 1) + D * 0.98, g.nightK());
-    ok('v0.9.25: night length is 41–59% of a day; the factor is half a day ÷ the night (only when longer), so cap × night stays about the same as at the equinox', LW > 0.58 && LW < 0.6 && LS > 0.4 && LS < 0.42 && kS === 1 && Math.abs(kW - 0.5 / LW) < 1e-9 && Math.abs(capW * LW - 8 * 0.5) < 0.4, { LW, LS, kS, kW });
-    const early = capAt(13 + 360 * 2 + 300, 'normal'); let lowWin = 360 * 3 + 300; while (g.nightLen(lowWin) < 0.58) lowWin++;
+    ok('v0.9.25: night length is 43.5–56.5% of a day (Taipei 101, v0.9.125; 41–59% at 32°N); the factor is half a day ÷ the night (only when longer), so cap × night stays about the same as at the equinox', LW > 0.555 && LW < 0.575 && LS > 0.425 && LS < 0.445 && kS === 1 && Math.abs(kW - 0.5 / LW) < 1e-9 && Math.abs(capW * LW - 8 * 0.5) < 0.4, { LW, LS, kS, kW });
+    const early = capAt(13 + 360 * 2 + 300, 'normal'); let lowWin = 360 * 3 + 300; while (g.nightLen(lowWin) < 0.56) lowWin++;
     g.diff = XIEYI.DIFF.normal; const keepGhost = g.diff.ghost; g.diff.ghost = lowWin - 1; const tiny = capAt(lowWin, 'normal'); g.diff.ghost = keepGhost;
     ok('v0.9.25: small caps round back up — the first night of 魄 in deep winter still has two (never less than one)', tiny === 2 && early >= 1, { tiny, early });
     { // v0.9.80 使用者定：魄的數目照原本的頭一夜（初履逍遙廿一、人間十三、宗師九）算——提早來的那幾夜都是兩隻

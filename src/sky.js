@@ -1,6 +1,6 @@
 // sky.js —— 觀星（v0.9.16 使用者定）：按 T 抬頭，畫面從俯視地面轉成仰望天空；白天只有太陽，夜裡照天文。
 // 星的位置、星等、顏色照真的星表（src/stars.js）；天怎麼轉照遊戲的日子與時辰：太陽的黃經照節氣（立春 315°），
-// 恆星時 = 太陽赤經 + 太陽時角，所以夏夜看得到織女、牛郎與銀河，冬夜看得到參宿與天狼。人站在北緯 32 度（v0.9.16 是 34 度；v0.9.17 跟晝長一起改成 32 度，`CAL.LAT`），北極星高 32 度；太陽照節氣的赤緯走，夏天高、冬天低，日出日落跟遊戲的晝夜一致。
+// 恆星時 = 太陽赤經 + 太陽時角，所以夏夜看得到織女、牛郎與銀河，冬夜看得到參宿與天狼。人站在北緯 25.034 度（台北 101；v0.9.16 是 34 度，v0.9.17–v0.9.124 跟晝長一起是 32 度，v0.9.125 使用者定改照台北 101，`CAL.LAT`），北極星高 25 度；太陽照節氣的赤緯走，夏天高、冬天低，日出日落跟遊戲的晝夜一致。
 // 遊戲的晝夜是固定的（卯正天亮、酉正天黑，晝夜跟季節變還沒做），所以畫出來的太陽照赤緯 0 走——卯正從正東升起、酉正在正西落下，
 // 跟地上的天光一致；星與月照真的黃道算。月相照曆法：初一朔、十五夜裡望。
 (function () {
@@ -316,25 +316,33 @@
           const mem = a.s || l; let X = 0, Y = 0, k = 0, sv = 0; for (const i of mem) if (this.su[i] > 0.02 && this.vis[i]) { X += this.sx[i]; Y += this.sy[i]; k++; sv = Math.max(sv, seen(i)); }
           if (k && k >= Math.min(2, mem.length) * 0.5 && (drawn || (!l.length && (sv > 0.3 || this.mag[mem[0]] > 9)))) this.labels.push({ x: X / k, y: Y / k, n: a.n, e: a.e, c, major, cn: !west });   // 連線一條都畫不出來的星官不寫名字（只有一顆星的照那顆看不看得見；星團照寫）
         }
-        // 名字：主要的先寫，寫不下（跟寫過的疊到）的就不寫
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const placed = [];
+        // 名字：主要的先寫，寫不下（跟寫過的疊到）的就不寫；四象大字排在主要的名字之後、次要的之前（v0.9.125：大字避開主要的名字，次要的讓大字）
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const placed = [], hit = (box) => placed.some(r => r[0] < box[2] && box[0] < r[2] && r[1] < box[3] && box[1] < r[3]);
         this.labels.sort((p, q) => q.major - p.major);
-        for (const b of this.labels) {
+        const label = (b) => {
           const fs = (b.major ? 14 : 11) * dpr, txt = asterEn(b.n, b.e), y = b.y - (b.major ? 16 : 11) * dpr; ctx.font = Math.round(fs) + 'px ' + FONT;
           const hw = ctx.measureText(txt).width / 2 + 3 * dpr, hh = fs * 0.62, box = [b.x - hw, y - hh, b.x + hw, y + hh];
-          if (placed.some(r => r[0] < box[2] && box[0] < r[2] && r[1] < box[3] && box[1] < r[3])) { b.hidden = true; continue; }
-          placed.push(box); ctx.globalAlpha = (b.major ? 0.85 : 0.6) * lineK; ctx.fillStyle = rgba(b.c, 1); ctx.fillText(txt, b.x, y);
-        }
-        ctx.font = Math.round(14 * dpr) + 'px ' + FONT;
-        if (o.culture === 'cn') {   // 四象：二十八宿七宿一象，象名大字寫在那七宿中間
+          if (hit(box)) { b.hidden = true; return; }
+          placed.push(box); b.box = box; ctx.globalAlpha = (b.major ? 0.85 : 0.6) * lineK; ctx.fillStyle = rgba(b.c, 1); ctx.fillText(txt, b.x, y);
+        };
+        for (const b of this.labels) if (b.major) label(b);
+        this.sixiang = [];
+        if (o.culture === 'cn') {   // 四象：二十八宿七宿一象，象名大字寫在那七宿中間；疊到主要的名字就上下挪一挪
           ctx.font = Math.round(30 * dpr) + 'px ' + FONT;
           for (let gq = 0; gq < 4; gq++) {
             let vx = 0, vy = 0, vz = 0; for (const a of this.S.cn) if (a.g === gq) for (const i of a.s) { vx += this.x[i]; vy += this.y[i]; vz += this.z[i]; }
             this.hor(vx, vy, vz, th, tmp); const nn = Math.hypot(tmp[0], tmp[1], tmp[2]) || 1; if (tmp[2] / nn < 0.05) continue;
             if (!this.proj(tmp[0] / nn, tmp[1] / nn, tmp[2] / nn, tmp)) continue;
-            ctx.globalAlpha = 0.32 * lineK; ctx.fillStyle = rgba(SIXIANG[gq][1], 1); ctx.fillText(JA_ON() ? KJ(SIXIANG[gq][0]) : EN_ON() ? SIXIANG_EN[gq] : L(SIXIANG[gq][0]), tmp[0], tmp[1]);
+            const txt = JA_ON() ? KJ(SIXIANG[gq][0]) : EN_ON() ? SIXIANG_EN[gq] : L(SIXIANG[gq][0]), hw = ctx.measureText(txt).width / 2 + 4 * dpr, hh = 18 * dpr;
+            let y = tmp[1], box = null;
+            for (const dy of [0, -1, 1, -2, 2, -3, 3]) { const yy = tmp[1] + dy * 26 * dpr, bx = [tmp[0] - hw, yy - hh, tmp[0] + hw, yy + hh]; if (!hit(bx)) { y = yy; box = bx; break; } }
+            if (!box) box = [tmp[0] - hw, y - hh, tmp[0] + hw, y + hh];
+            placed.push(box); this.sixiang.push({ g: gq, x: tmp[0], y, box });
+            ctx.globalAlpha = 0.32 * lineK; ctx.fillStyle = rgba(SIXIANG[gq][1], 1); ctx.fillText(txt, tmp[0], y);
           }
         }
+        for (const b of this.labels) if (!b.major) label(b);
+        ctx.font = Math.round(14 * dpr) + 'px ' + FONT;
       }
       // —— 地：地平線以下是剛才俯視的那張地，照透視壓扁；抬頭時慢慢沉下去
       if (Yh < H + 60 * dpr) {
