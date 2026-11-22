@@ -12,7 +12,7 @@
   // 銀道 → 赤道（J2000）：赤道座標乘這個矩陣得銀道座標，反過來用它的轉置
   const GAL = [[-0.0548755604, -0.8734370902, -0.4838350155], [0.4941094279, -0.4448296300, 0.7469822445], [-0.8676661490, -0.1980763734, 0.4559837762]];
   const SIXIANG = [['東方蒼龍', [94, 196, 172]], ['北方玄武', [150, 162, 226]], ['西方白虎', [232, 234, 244]], ['南方朱雀', [240, 118, 90]]];
-  const GOLD = [236, 204, 128], WESTC = [158, 188, 255];
+  const GOLD = [236, 204, 128], WESTC = [158, 188, 255], MINOR = [196, 200, 214];   // MINOR：v0.9.125 補上的星官（不在二十八宿、三垣、有名的那幾個裡）
   // 星的顏色照色指數（B−V）分八檔：藍白到橙紅
   const BV = [-0.3, 0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8], BVC = [[160, 186, 255], [196, 212, 255], [232, 236, 255], [255, 248, 236], [255, 233, 202], [255, 214, 164], [255, 194, 134], [255, 172, 112]];
   const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')', COLS = BVC.map(c => rgba(c, 1));
@@ -46,7 +46,7 @@
   const DIR_JA = { '東北': '北東', '東南': '南東', '西南': '南西', '西北': '北西' };
   const CN_NUM = '一二三四五六七八九';
   function numOf(t) { if (!t) return 0; if (t === '十') return 10; const m = /^([一二三四五六七八九])?十([一二三四五六七八九])?$/.exec(t); if (m) return (m[1] ? CN_NUM.indexOf(m[1]) + 1 : 1) * 10 + (m[2] ? CN_NUM.indexOf(m[2]) + 1 : 0); return t.length === 1 && CN_NUM.indexOf(t) >= 0 ? CN_NUM.indexOf(t) + 1 : 0; }
-  function asterEn(n) { if (JA_ON()) return WEST_JA[n] || KJ(n); return EN_ON() ? (WEST_EN[n] || (CN_EN[n] ? CN_EN[n] + ' · ' + n : n)) : L(n); }   // 星官／星座的標籤
+  function asterEn(n, e) { if (JA_ON()) return WEST_JA[n] || KJ(n); if (!EN_ON()) return L(n); if (WEST_EN[n]) return WEST_EN[n]; const t = CN_EN[n] || e; return t ? t + ' · ' + n : n; }   // 星官／星座的標籤（e：v0.9.125 起星表帶的英文名，照 Stellarium；CN_EN 有的照 CN_EN）
   function starEn(nm) {   // 指著的星：「天狼 · Sirius」→ Sirius (天狼)；「尾宿八」→ Tail 8 (尾宿八)；認不出的照原字
     if (!EN_ON()) return L(nm);
     if (JA_ON()) { const i = nm.indexOf(' · '); if (i > 0) { const w = nm.slice(i + 3); return (STAR_JA[w] || w) + '（' + KJ(nm.slice(0, i).replace(/（.*）/, '')) + '）'; } return KJ(nm); }
@@ -291,17 +291,41 @@
       this.labels = [];
       if (o.culture !== 'none' && lineK > 0.02) {
         const set = o.culture === 'west' ? this.S.west : this.S.cn;
-        ctx.lineWidth = 1.1 * dpr; ctx.lineCap = 'round';
+        // v0.9.125：星官照通行星圖補齊三百多個。二十八宿、三垣與有名的（k 1）照舊；其餘的線細、淡、偏素，名字小一號，免得蓋過星
+        // 線跟著星：連到看不見的暗星（比這一刻看得到的極限暗）就跟著淡掉，月亮亮的夜裡只剩看得見的星官；線頭在星前留一點空，不壓在星上（v0.9.125）
+        ctx.lineCap = 'round'; const seen = (i) => Math.max(0, Math.min(1, (lim + 0.6 - this.mag[i]) / 1.2)), LV = [0.25, 0.5, 0.75, 1], bucket = [[], [], [], []];
         for (const a of set) {
-          const c = o.culture === 'west' ? WESTC : a.g >= 0 ? SIXIANG[a.g][1] : GOLD, l = a.l;
-          ctx.strokeStyle = rgba(c, 0.5 * lineK); ctx.beginPath(); let any = false;
-          for (let j = 0; j < l.length; j += 2) { const p = l[j], q = l[j + 1]; if (this.su[p] <= 0 || this.su[q] <= 0 || (!this.vis[p] && !this.vis[q])) continue; ctx.moveTo(this.sx[p], this.sy[p]); ctx.lineTo(this.sx[q], this.sy[q]); any = true; }
-          if (any) ctx.stroke();
-          const mem = a.s || l; let X = 0, Y = 0, k = 0; for (const i of mem) if (this.su[i] > 0.02 && this.vis[i]) { X += this.sx[i]; Y += this.sy[i]; k++; }
-          if (k && k >= Math.min(2, mem.length) * 0.5) this.labels.push({ x: X / k, y: Y / k, n: a.n, c, cn: o.culture !== 'west' });
+          const west = o.culture === 'west', major = west || a.k !== 0, c = west ? WESTC : a.g >= 0 ? SIXIANG[a.g][1] : major ? GOLD : MINOR, l = a.l;
+          for (const b of bucket) b.length = 0;
+          for (let j = 0; j < l.length; j += 2) {
+            const p = l[j], q = l[j + 1]; if (this.su[p] <= 0 || this.su[q] <= 0 || (!this.vis[p] && !this.vis[q])) continue;
+            const v = Math.min(seen(p), seen(q)); if (v < 0.08) continue; bucket[Math.min(3, Math.floor(v * 4))].push(p, q);
+          }
+          ctx.lineWidth = (major ? 1.1 : 0.85) * dpr; const drawn = bucket.some(b => b.length);
+          for (let bi = 0; bi < 4; bi++) {
+            const bl = bucket[bi]; if (!bl.length) continue;
+            ctx.strokeStyle = rgba(c, (major ? 0.5 : 0.3) * lineK * LV[bi]); ctx.beginPath();
+            for (let j = 0; j < bl.length; j += 2) {
+              const p = bl[j], q = bl[j + 1], x0 = this.sx[p], y0 = this.sy[p], x1 = this.sx[q], y1 = this.sy[q], len = Math.hypot(x1 - x0, y1 - y0);
+              const g0 = (2.5 + Math.max(0, 3.5 - this.mag[p]) * 1.3) * zs * dpr, g1 = (2.5 + Math.max(0, 3.5 - this.mag[q]) * 1.3) * zs * dpr;
+              if (len <= g0 + g1 + 2 * dpr) continue; const ux = (x1 - x0) / len, uy = (y1 - y0) / len;
+              ctx.moveTo(x0 + ux * g0, y0 + uy * g0); ctx.lineTo(x1 - ux * g1, y1 - uy * g1);
+            }
+            ctx.stroke();
+          }
+          const mem = a.s || l; let X = 0, Y = 0, k = 0, sv = 0; for (const i of mem) if (this.su[i] > 0.02 && this.vis[i]) { X += this.sx[i]; Y += this.sy[i]; k++; sv = Math.max(sv, seen(i)); }
+          if (k && k >= Math.min(2, mem.length) * 0.5 && (drawn || (!l.length && (sv > 0.3 || this.mag[mem[0]] > 9)))) this.labels.push({ x: X / k, y: Y / k, n: a.n, e: a.e, c, major, cn: !west });   // 連線一條都畫不出來的星官不寫名字（只有一顆星的照那顆看不看得見；星團照寫）
         }
-        ctx.font = Math.round(14 * dpr) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        for (const b of this.labels) { ctx.globalAlpha = 0.85 * lineK; ctx.fillStyle = rgba(b.c, 1); ctx.fillText(asterEn(b.n), b.x, b.y - 16 * dpr); }
+        // 名字：主要的先寫，寫不下（跟寫過的疊到）的就不寫
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const placed = [];
+        this.labels.sort((p, q) => q.major - p.major);
+        for (const b of this.labels) {
+          const fs = (b.major ? 14 : 11) * dpr, txt = asterEn(b.n, b.e), y = b.y - (b.major ? 16 : 11) * dpr; ctx.font = Math.round(fs) + 'px ' + FONT;
+          const hw = ctx.measureText(txt).width / 2 + 3 * dpr, hh = fs * 0.62, box = [b.x - hw, y - hh, b.x + hw, y + hh];
+          if (placed.some(r => r[0] < box[2] && box[0] < r[2] && r[1] < box[3] && box[1] < r[3])) { b.hidden = true; continue; }
+          placed.push(box); ctx.globalAlpha = (b.major ? 0.85 : 0.6) * lineK; ctx.fillStyle = rgba(b.c, 1); ctx.fillText(txt, b.x, y);
+        }
+        ctx.font = Math.round(14 * dpr) + 'px ' + FONT;
         if (o.culture === 'cn') {   // 四象：二十八宿七宿一象，象名大字寫在那七宿中間
           ctx.font = Math.round(30 * dpr) + 'px ' + FONT;
           for (let gq = 0; gq < 4; gq++) {
@@ -360,7 +384,8 @@
           const nm = this.names[best] || ''; this.pick = { i: best, name: nm, mag: this.mag[best] };
           const X = this.sx[best], Y = this.sy[best];
           ctx.strokeStyle = 'rgba(240,226,180,0.8)'; ctx.lineWidth = dpr; ctx.beginPath(); ctx.arc(X, Y, 9 * dpr, 0, 6.2832); ctx.stroke();
-          const txt = JA_ON() ? (nm ? starEn(nm) + '　' : '') + '等級 ' + this.mag[best].toFixed(1) : EN_ON() ? (nm ? starEn(nm) + ' · ' : '') + 'mag ' + this.mag[best].toFixed(1) : (nm ? L(nm) + '　' : '') + L('星等 ') + this.mag[best].toFixed(1);
+          const en = this.S.en && this.S.en[best], enNm = nm && en && nm.indexOf(' · ') < 0 && !STAR_EN[nm] ? en + ' (' + nm.replace(/（.*）/, '') + ')' : nm ? starEn(nm) : '';   // v0.9.125：星官裡的星照星表的英文名（Stellarium）
+          const txt = JA_ON() ? (nm ? starEn(nm) + '　' : '') + '等級 ' + this.mag[best].toFixed(1) : EN_ON() ? (nm ? enNm + ' · ' : '') + 'mag ' + this.mag[best].toFixed(1) : (nm ? L(nm) + '　' : '') + L('星等 ') + this.mag[best].toFixed(1);
           ctx.font = Math.round(14 * dpr) + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const tw2 = ctx.measureText(txt).width;
           ctx.fillStyle = 'rgba(10,12,20,0.7)'; ctx.fillRect(X + 13 * dpr, Y - 12 * dpr, tw2 + 12 * dpr, 24 * dpr); ctx.fillStyle = '#efe6cc'; ctx.fillText(txt, X + 19 * dpr, Y);
         }
