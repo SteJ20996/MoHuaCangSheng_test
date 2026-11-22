@@ -746,6 +746,9 @@ kbd.pad { border-radius: 9px; background: rgba(28,26,23,.08); font-weight: bold;
 #padnote { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 14; max-width: min(720px, calc(100vw - 32px)); padding: 8px 14px; background: var(--paper); border: 2px solid var(--ink); font: 14px/1.5 var(--ui); box-shadow: 4px 4px 0 rgba(28,26,23,.15); }
 /* v0.9.80：手柄選裝備（右搖桿按下切換）時，囊與具欄框紅，按鍵一覽最前面那一段紅字（pad.js 的 syncBadge()、padKeys()）；不另擺浮動的牌子，免得蓋住提示列 */
 body.padequip #bagbar, body.padequip #toolbar { border: 2px solid var(--red); border-radius: 8px; background: rgba(239,229,207,.42); box-shadow: 0 0 0 3px rgba(178,46,30,.14); }
+body.padgear #bagbar, body.padgear #toolbar, body.padgear #worn, body.padgear #hold:not(.hidden) { border: 2px dashed var(--red); border-radius: 8px; box-shadow: 0 0 0 3px rgba(178,46,30,.12); }   /* v0.9.124 手柄「整理身上」：紅框走得到的幾塊 */
+body.padgear #bagbar, body.padgear #toolbar, body.padgear #worn { background: rgba(239,229,207,.6); }   /* 船艙本來就有自己的底，不蓋 */
+body.padgear #hold .hrow.padfocus { outline-offset: 0; }
 #keys .padeq { color: var(--red); font-weight: 600; }
 
 /* 英文介面（v0.9.81，src/en.js）：html.lang-en 時 .zh-only 收起、.en-only 露出；直書的地方英文改橫寫或照書背那樣側著寫 */
