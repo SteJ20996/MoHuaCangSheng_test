@@ -270,6 +270,22 @@
         }
         k.every(6, 14, (t) => { const f = k.R(160, 280), pan = k.R(-0.6, 0.6); k.tone(t, { f0: f, f1: f * 2, glide: 0.06, dur: 0.12, vol: 0.1, att: 0.01, pan, wet: 0.3 }); }, 2);
       } },
+    // 遠洋（v0.9.123）：船上、水裡的深海（world.deepSea：淼、方圓十八格沒有陸地與灘）。沒有拍岸，換成長長的湧、海上的風、浪拍船身、船板、帆繩
+    { id: 'opensea', trim: 4.2, name: '遠洋', en: 'Open sea', where: '船上、水裡的深海（淼，方圓十八格沒有陸地與灘）', desc: '長長的湧一起一伏（十秒上下一回）、海上的風一陣一陣、浪輕拍船身、船板吱呀、帆繩偶爾抖一下；遠處偶爾一道浪頭碎開的嘶。沒有拍岸，也沒有海鷗。', verb: [1.4, 0.35, 0.5],
+    build(k) {
+      { const f = k.filt('lowpass', 130, 0.5), g = k.gain(0.05); k.chain(k.loop('brown'), f, g); k.send(g, 0); k.drift([[g.gain, 0.025, 0.09], [f.frequency, 95, 190]], 8, 13, 3.2); }   // 湧：很低、很慢地起伏
+      { const f = k.filt('bandpass', 650, 0.45), g = k.gain(0.012); k.chain(k.loop('pink'), f, g); k.send(g, -0.3, 0.1); k.drift([[g.gain, 0.006, 0.03], [f.frequency, 420, 950]], 2.5, 6, 1.6); }   // 海上的風
+      { const f = k.filt('highpass', 5200, 0.6), g = k.gain(0.002); k.chain(k.loop('white'), f, g); k.send(g, 0.35, 0.1); k.drift([[g.gain, 0.0008, 0.005]], 3, 7, 2); }   // 風裡的細嘶
+      k.every(2.4, 5.2, (t) => { const p = k.R(-0.5, 0.5); k.hit(t, { kind: 'pink', type: 'lowpass', f: k.R(260, 420), q: 0.8, dur: k.R(0.35, 0.6), att: 0.03, vol: k.R(0.05, 0.1), pan: p, wet: 0.15 }); k.hit(t + 0.03, { kind: 'white', f: 1400, q: 0.8, dur: 0.25, att: 0.02, vol: 0.018, pan: p, wet: 0.2 }); }, 0.6);   // 浪拍船身
+      k.every(5, 11, (t) => {   // 船板吱呀：鋸齒波過窄帶通，音高往上滑一點
+        const f0 = k.R(75, 115), dur = k.R(0.35, 0.75), os = k.c.createOscillator(), bp = k.filt('bandpass', k.R(950, 1450), 11), g = k.c.createGain(), p = k.R(-0.6, 0.6);
+        os.type = 'sawtooth'; os.frequency.setValueAtTime(f0, t); os.frequency.linearRampToValueAtTime(f0 * k.R(1.15, 1.4), t + dur);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + dur * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        k.chain(os, bp, g); k.send(g, p, 0.25); os.start(t); os.stop(t + dur + 0.05);
+      }, 2);
+      k.every(9, 18, (t) => { const n = Math.round(k.R(4, 8)), p = k.R(-0.4, 0.4); for (let i = 0; i < n; i++) k.hit(t + i * k.R(0.06, 0.09), { kind: 'pink', f: 1100, q: 1.2, dur: 0.05, att: 0.004, vol: 0.03 * (1 - i / n * 0.6), pan: p, wet: 0.1 }); }, 4);   // 帆繩抖一下
+      k.every(8, 16, (t) => { const p = k.R(-0.8, 0.8), up = k.R(1.2, 2.2); k.hit(t, { kind: 'white', type: 'highpass', f: 2600, f1: 1800, q: 0.6, dur: up + 1.6, att: up, vol: 0.022, pan: p, wet: 0.5 }); }, 5);   // 遠處一道浪頭碎開
+    } },
   ];
 
   // ---------- 遊戲裡（v0.9.116）：一次放一處，換處時舊的淡出、新的淡入（交疊三息） ----------
