@@ -4747,7 +4747,7 @@ const result = await page.evaluate(async () => {
       const sc = { grass: sceneOn('草'), forest: sceneOn('木', '草'), sea: sceneOn('水', '灘'), stream: sceneOn('川', '草'), marsh: sceneOn('沼', '草'), snow: sceneOn('雪'), desert: sceneOn('漠'),
         temple: sceneOn('草', '草', () => paint(ax + 4, ay + 2, ax + 4, ay + 2, '寺')), night: (g.isNight = () => true, sceneOn('草')), snowing: (g.isNight = () => false, g.wxHere = () => 'snow', sceneOn('草')) };
       g.wxHere = () => ''; g.indoors = () => true; w.heatNear = () => true; sc.hearth = g.ambScene(); w.heatNear = () => false; g.wxHere = () => 'rain'; sc.rainroom = g.ambScene(); g.wxHere = () => ''; sc.quiet = g.ambScene();
-      g.indoors = keep.indoors; w.heatNear = keep.hn; p.swimming = true; sc.swim = g.ambScene(); p.swimming = false; paint(ax, ay, ax, ay, '窟'); sc.cave = g.ambScene();
+      g.indoors = keep.indoors; w.heatNear = keep.hn; p.swimming = true; { const ds = w.deepSea; w.deepSea = () => false; sc.swim = g.ambScene(); w.deepSea = ds; } p.swimming = false;   // v0.9.123：深海另放遠洋，這裡量的是近岸的海 paint(ax, ay, ax, ay, '窟'); sc.cave = g.ambScene();
       for (const k of ['isNight', 'wxHere', 'indoors']) delete g[k]; paint(ax - 7, ay - 7, ax + 7, ay + 7, '草');
       ok('v0.9.116: the ambience follows where you stand — grass, forest, shore, stream, marsh, snow, desert, temple, night insects, the stove indoors, rain heard from inside, silence in a cold dry room, the sea when swimming, the cave',
         sc.grass === 'grass' && sc.forest === 'forest' && sc.sea === 'sea' && sc.stream === 'stream' && sc.marsh === 'marsh' && sc.snow === 'snow' && sc.desert === 'desert' && sc.temple === 'temple' && sc.night === 'night' && sc.snowing === 'snow' &&
