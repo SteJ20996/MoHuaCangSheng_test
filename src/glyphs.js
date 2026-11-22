@@ -617,7 +617,7 @@
     { t: '白日依山盡，黃河入海流。', en: 'The white sun sinks along the hills; the Yellow River flows into the sea.', by: '王之渙〈登鸛雀樓〉（《國秀集》作朱斌）', enBy: 'Wang Zhihuan, “On Stork Tower” (the Guoxiu Ji gives Zhu Bin)', tags: '山海' },
     { t: '落霞與孤鶩齊飛，秋水共長天一色。', en: 'Sunset clouds fly with a lone wild duck; the autumn water shares one colour with the endless sky.', by: '王勃〈滕王閣序〉', enBy: 'Wang Bo, “Preface to the Pavilion of Prince Teng”', tags: '水秋' }
   ];
-  const XIE_SEALS = ['墨畫蒼生', '寫意', '逍遙', '一紙之島', '山中人', '如是'];
+  const XIE_SEALS = ['墨畫蒼生', '寫意', '逍遙', '山中人', '如是'];   // v0.9.122：拿掉原本第四方（起始頁那兩句的半句，使用者定不要再出現）
   const FISH_MEAL_T = 0.25, MEAL_CUT = 0.75;   // 一頓管四分之一日；增益多半是少四分之一（五穀的菜一樣）
 
   // 配方（製作耗力；level 要幾重膽氣）
@@ -699,7 +699,7 @@
     { id: 'skygod', out: '青冥落羽', n: 1, need: { '畢方羽': 6, '鎢鋼': 3, '竹': 6, '麻布': 3 }, sta: 60, level: 31, note: '對空神兵（v0.8.25）：面前十格內一隻，天上的 120、陸上海中一成；射中天上的纏住兩息半（繳）', enNote: 'Anti-air divine weapon: one target within ten tiles ahead, 120 to fliers, a tenth on land and at sea; a flier you hit is bound for two and a half seconds' },
   ];
 
-  // ---------- 一紙之島 ----------
+  // ---------- 紙上的島 ----------
   // 島的半徑與海的盡頭：v0.4 起面積加倍，邊長 ×√2（60 → 85；海的盡頭 80 → 113）
   const ISLAND_R = 85, SEA_EDGE = 113;
   const BOG_H = 0.47, BOG_M = 0.63, BOG_F = 0.73;   // 沼澤長在哪：高度在灘之上不遠、夠濕、再加一層噪聲篩得很稀

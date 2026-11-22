@@ -1,4 +1,4 @@
-// world.js —— 一紙之島：程序生成的"底稿" + 玩家改動的"差異層" + 火勢/演替/復原模擬 + 潮汐、地標、探索迷霧、小路、灶與落囊
+// world.js —— 紙上的島：程序生成的"底稿" + 玩家改動的"差異層" + 火勢/演替/復原模擬 + 潮汐、地標、探索迷霧、小路、灶與落囊
 (function () {
   'use strict';
   const root = typeof window !== 'undefined' ? window : globalThis;

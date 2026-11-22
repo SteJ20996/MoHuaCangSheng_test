@@ -1,0 +1,173 @@
+<title>墨畫蒼生提示聲</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* 版面：照背景聲試聽那一頁——一張紙，上面一行說明與音量，底下兩段：海上的背景聲（兩處對照）、提示聲（一張卡一種，卡裡一排鈕） */
+:root {
+  --paper: #efe5cf; --paper-2: #e6d9bd; --card: #f5eddb; --ink: #1c1a17; --ink-2: #4a4238; --dim: #857a66; --red: #b4392a; --line: rgba(28,26,23,.14); --glow: rgba(180,57,42,.10); --on-red: #f7efe0;
+  --font: "LXGW WenKai TC", "Kaiti TC", "BiauKai", "DFKai-SB", "標楷體", "Noto Serif TC", serif;
+  --ui: "Noto Serif TC", "Noto Serif CJK TC", "PingFang TC", "Microsoft JhengHei", serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper: #15161b; --paper-2: #1d1f26; --card: #1b1c22; --ink: #ece3c8; --ink-2: #c9bea2; --dim: #8d8574; --red: #d2604c; --line: rgba(236,227,200,.14); --glow: rgba(210,96,76,.14); --on-red: #15161b; color-scheme: dark; } }
+:root[data-theme="dark"] { --paper: #15161b; --paper-2: #1d1f26; --card: #1b1c22; --ink: #ece3c8; --ink-2: #c9bea2; --dim: #8d8574; --red: #d2604c; --line: rgba(236,227,200,.14); --glow: rgba(210,96,76,.14); --on-red: #15161b; color-scheme: dark; }
+body { background: var(--paper); color: var(--ink); font-family: var(--ui); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+header { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+.seal { width: 64px; height: 64px; border-radius: 4px; background: var(--red); color: var(--on-red); display: grid; place-items: center; font: 700 34px/1 var(--font); box-shadow: inset 0 0 0 2px rgba(255,255,255,.3); }
+h1 { margin: 0; font: 700 30px/1.2 var(--font); letter-spacing: .06em; text-wrap: balance; }
+h2 { margin: 6px 0 0; font: 700 21px/1.3 var(--font); letter-spacing: .04em; }
+.sub { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.7; max-width: 64ch; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper-2); }
+.bar label { font: 15px var(--font); color: var(--ink-2); display: flex; gap: 10px; align-items: center; }
+.bar input[type=range] { width: 160px; accent-color: var(--red); }
+.now { font: 15px var(--font); color: var(--ink-2); min-width: 0; flex: 1 1 200px; }
+.now b { color: var(--red); font-weight: 700; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.card { display: grid; grid-template-columns: 64px 1fr; gap: 6px 14px; padding: 16px 16px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; align-content: start; }
+.card.on { border-color: var(--red); background: linear-gradient(var(--glow), var(--glow)), var(--card); }
+.ch { grid-row: 1 / span 3; font: 48px/1 var(--font); color: var(--ink-2); text-align: center; padding-top: 4px; transition: color .4s; }
+.card.on .ch { color: var(--red); }
+.name { font: 700 20px/1.3 var(--font); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.name small { font: 400 13px var(--ui); color: var(--dim); letter-spacing: .02em; }
+.where { font-size: 13px; color: var(--dim); line-height: 1.6; }
+.desc { font-size: 14px; line-height: 1.7; color: var(--ink-2); margin: 2px 0 0; min-width: 0; }
+.row { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+button.play { font: 16px var(--font); padding: 6px 14px; border-radius: 4px; border: 1px solid var(--red); color: var(--red); background: transparent; cursor: pointer; }
+button.play:hover { background: var(--glow); }
+button.play.on { background: var(--red); color: var(--on-red); }
+button.play:focus-visible, .chk:focus-within { outline: 2px solid var(--red); outline-offset: 2px; }
+.chk { font-size: 13px; color: var(--ink-2); display: flex; gap: 6px; align-items: center; }
+.chk input { accent-color: var(--red); }
+.meter { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: var(--red); transition: width .12s linear; }
+footer { color: var(--dim); font-size: 13px; line-height: 1.8; max-width: 72ch; }
+@media (max-width: 480px) { h1 { font-size: 24px; } .seal { width: 52px; height: 52px; font-size: 28px; } .bar input[type=range] { width: 120px; } }
+@media (prefers-reduced-motion: reduce) { .ch, .meter i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="seal" aria-hidden="true">聽</div>
+    <div>
+      <h1>墨畫蒼生 · 提示聲試聽</h1>
+      <p class="sub">第二批聲音的試聽稿，還沒進遊戲。跟遊戲裡的音效一樣全在瀏覽器裡即時合成、沒有錄音檔，播放也走遊戲同一條路（同一個總音量），大小可以直接跟遊戲裡的比。聽過告訴我哪些要、哪些要改，再放進去。</p>
+    </div>
+  </header>
+  <div class="bar">
+    <label for="vol">音量 <input id="vol" type="range" min="0" max="100" value="80"></label>
+    <div class="now" id="now">還沒在播。先按一個「聽」。</div>
+    <button class="play" id="stopall" type="button" disabled>全停</button>
+  </div>
+
+  <h2>海上的背景聲</h2>
+  <p class="sub">現在船上、水裡都用「海邊」那一處，大海中央也聽得到浪拍岸。新的「遠洋」打算用在方圓十五格裡沒有陸地的海上；近岸照舊用海邊。兩處輪著聽對照。</p>
+  <div class="grid" id="scenes"></div>
+
+  <h2>提示聲</h2>
+  <p class="sub">這幾聲有玩法上的意思：提醒你畫面外來了什麼、什麼東西要用完了。每一聲都短、不重複播，免得吵。</p>
+  <div class="grid" id="cues"></div>
+
+  <footer>
+    建議戴耳機聽：魄的低語左右分得出方向，湧與船板的低音手機喇叭放不太出來。
+    獸撲上來前那一聲的長度，跟遊戲裡字縮一圈發紅的預警一樣（虎 0.4、豹 0.3、狼 0.3、野豬 0.35、野牛 0.4 息），打勾「接著撲上來」會在預警結束那一刻接遊戲裡現在撲咬的那一聲，聽得出時間對不對得上。
+  </footer>
+</div>
+
+<script>
+/*SFX*/
+</script>
+<script>
+/*AMB*/
+</script>
+<script>
+/*CUES*/
+</script>
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id), nowEl = $('now'), volEl = $('vol'), stopAll = $('stopall');
+  let master = null, ambGain = null, scene = null, sceneId = '', whisper = null, sweepT = null;
+  const meters = [];
+  function vol() { return Math.pow(+volEl.value / 100, 1.3) * 1.25; }
+  function ensure() {
+    SFX.init(); if (!SFX.ctx) { nowEl.textContent = '這個瀏覽器不支援 Web Audio，聽不了。'; return null; }
+    const c = SFX.ctx; if (c.state === 'suspended') c.resume();
+    if (!master) { master = c.createGain(); master.gain.value = vol(); master.connect(SFX.out); ambGain = c.createGain(); ambGain.gain.value = 1.5 * Math.pow(0.6, 1.6); ambGain.connect(master); }   // 背景聲照遊戲的預設大小（60）
+    return c;
+  }
+  function say(html) { nowEl.innerHTML = html; stopAll.disabled = !sceneId && !whisper; }
+  function card(host, o) {
+    const el = document.createElement('article'); el.className = 'card'; el.id = 'card-' + o.id;
+    el.innerHTML = '<div class="ch" aria-hidden="true"></div><div class="name"></div><div class="where"></div><p class="desc"></p><div class="row"></div><div class="meter" aria-hidden="true"><i></i></div>';
+    el.querySelector('.ch').textContent = o.ch; const nm = el.querySelector('.name'); nm.textContent = o.name; if (o.en) { const sm = document.createElement('small'); sm.textContent = o.en; nm.appendChild(sm); }
+    el.querySelector('.where').textContent = o.where; el.querySelector('.desc').textContent = o.desc;
+    const row = el.querySelector('.row');
+    for (const b of o.buttons) { const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'play'; bt.id = o.id + '-' + b.id; bt.textContent = b.label; bt.addEventListener('click', () => b.fn(bt)); row.appendChild(bt); }
+    if (o.extra) row.appendChild(o.extra);
+    host.appendChild(el); meters.push(el); return el;
+  }
+  // ---------- 海上的背景聲 ----------
+  const SEA = AMB.SCENES.find(s => s.id === 'sea');
+  function playScene(id, sc) {
+    const c = ensure(); if (!c) return;
+    if (scene) { scene.stop(1.5); scene = null; }
+    for (const el of document.querySelectorAll('#scenes .card')) { el.classList.remove('on'); el.querySelector('button').classList.remove('on'); el.querySelector('button').textContent = '聽'; }
+    if (sceneId === id) { sceneId = ''; say('停了。'); return; }
+    scene = AMB.Runner(c, ambGain, sc, (Math.random() * 1e9) | 0).start(2); sceneId = id;
+    const el = $('card-' + id); el.classList.add('on'); const b = el.querySelector('button'); b.classList.add('on'); b.textContent = '停';
+    say('正在聽：<b>' + sc.name + '</b>');
+  }
+  card($('scenes'), { id: 'sea', ch: '海', name: '海邊', en: '現在用的', where: '遊戲裡：灘、海邊兩三格內；目前船上、水裡也是這一處', desc: SEA.desc, buttons: [{ id: 'play', label: '聽', fn: () => playScene('sea', SEA) }] });
+  card($('scenes'), { id: 'opensea', ch: '淼', name: CUES.OPEN_SEA.name, en: '新的', where: '打算：' + CUES.OPEN_SEA.where, desc: CUES.OPEN_SEA.desc, buttons: [{ id: 'play', label: '聽', fn: () => playScene('opensea', CUES.OPEN_SEA) }] });
+
+  // ---------- 魄的低語 ----------
+  function whisperAt(d, p, label) {
+    const c = ensure(); if (!c) return;
+    if (sweepT) { clearInterval(sweepT); sweepT = null; }
+    if (!whisper) whisper = CUES.Whisper(c, master).start();
+    whisper.set(d, p, 0.3); $('card-ghost').classList.add('on'); say('魄的低語：<b>' + label + '</b>');
+  }
+  function whisperStop() { if (sweepT) { clearInterval(sweepT); sweepT = null; } if (whisper) { whisper.stop(0.6); whisper = null; } $('card-ghost').classList.remove('on'); say('停了。'); }
+  function whisperSweep() {
+    const c = ensure(); if (!c) return;
+    if (!whisper) whisper = CUES.Whisper(c, master).start();
+    if (sweepT) clearInterval(sweepT);
+    const t0 = performance.now(), T = 9000; whisper.set(10, -0.9, 0.05); $('card-ghost').classList.add('on');
+    sweepT = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / T), d = 10 - 9 * k, p = -0.9 + 1.3 * k; whisper.set(d, p, 0.12); say('魄的低語：<b>從左邊 ' + Math.round(10 - 9 * k) + ' 格繞到右邊身旁</b>'); if (k >= 1) { clearInterval(sweepT); sweepT = null; } }, 100);
+  }
+  card($('cues'), { id: 'ghost', ch: '魄', name: '魄的低語', en: 'Wraith whisper', where: '遊戲裡：夜裡最近那隻魄在十格內就有，越近越大、越清楚，照牠在你哪一邊分左右；魄穿得過磚，屋裡也聽得到。',
+    desc: '像有人貼著說話卻聽不清的氣聲，偶爾一聲「斯」。遠的悶、帶回聲；近的亮、貼著耳朵。現在魄常從畫面外撲進來，只能靠看。',
+    buttons: [{ id: 'far', label: '十格', fn: () => whisperAt(10, -0.5, '十格外（剛聽得到）') }, { id: 'mid', label: '五格', fn: () => whisperAt(5, 0.4, '五格') }, { id: 'near', label: '兩格', fn: () => whisperAt(2, -0.2, '兩格') }, { id: 'close', label: '貼身', fn: () => whisperAt(0.6, 0.1, '貼身') }, { id: 'sweep', label: '從遠到近', fn: whisperSweep }, { id: 'stop', label: '停', fn: whisperStop }] });
+
+  // ---------- 獸撲上來前 ----------
+  const thenBox = document.createElement('label'); thenBox.className = 'chk'; thenBox.innerHTML = '<input type="checkbox" id="then" checked> 接著撲上來';
+  const BEASTS = [['虎', '虎'], ['豹', '豹'], ['狼', '狼'], ['豬', '野豬'], ['牛', '野牛']];
+  card($('cues'), { id: 'pounce', ch: '撲', name: '獸撲上來前', en: 'Before a pounce', where: '遊戲裡：虎、豹、狼、野豬、野牛撲之前那 0.3–0.4 息（字縮一成五、發紅的時候）響一聲；跟預警一樣長，漲到撲的那一刻最大。',
+    desc: '虎是一口低吼往上提，豹嘶一聲帶短吼，狼齜牙低嚎，野豬哼兩聲往前衝，野牛鼻子重重噴一口氣。聽到就該往旁邊閃一格。',
+    buttons: BEASTS.map(([k, n]) => ({ id: k, label: n, fn: () => { const c = ensure(); if (!c) return; const t = c.currentTime + 0.05, w = CUES.pounceWarn(c, master, t, k); if ($('then').checked) setTimeout(() => SFX.beast(k), Math.round((w + 0.05) * 1000)); say('<b>' + n + '</b>：預警 ' + w + ' 息' + ($('then').checked ? '，接著撲上來' : '')); } })), extra: thenBox });
+
+  // ---------- 燈帽的蠟燭、灶火 ----------
+  card($('cues'), { id: 'candle', ch: '燭', name: '蠟燭快燒完', en: 'Lamp hat running low', where: '遊戲裡：戴著的燈帽剩一分鐘、剩二十息各響一次（還沒做決定，可以改）。',
+    desc: '火苗嗶啵兩三下、一聲輕輕的「噗」，像要滅不滅，後面一縷細煙。魄來的夜裡燈帽滅了最危險。',
+    buttons: [{ id: 'play', label: '聽', fn: () => { const c = ensure(); if (!c) return; CUES.candleLow(c, master, c.currentTime + 0.05); say('<b>蠟燭快燒完</b>'); } }] });
+  card($('cues'), { id: 'fire', ch: '灶', name: '灶火快熄', en: 'Stove fire dying', where: '遊戲裡：你在灶旁十格內、灶火只剩三十息時響一次（鼎、窯借的灶火同理）。',
+    desc: '炭還在劈啪、越來越稀，底下的火聲慢慢沉下去。煮著東西、靠灶取暖、燒窯的時候提醒你添柴。',
+    buttons: [{ id: 'play', label: '聽', fn: () => { const c = ensure(); if (!c) return; CUES.fireLow(c, master, c.currentTime + 0.05); say('<b>灶火快熄</b>'); } }] });
+
+  stopAll.addEventListener('click', () => { if (scene) { scene.stop(1.2); scene = null; } sceneId = ''; for (const el of document.querySelectorAll('#scenes .card')) { el.classList.remove('on'); const b = el.querySelector('button'); b.classList.remove('on'); b.textContent = '聽'; } whisperStop(); });
+  volEl.addEventListener('input', () => { if (master) master.gain.setTargetAtTime(vol(), SFX.ctx.currentTime, 0.05); });
+  // 響度條：整個總音量的大小，畫在正在響的那幾張卡底下
+  let an = null, buf = null;
+  function frame() {
+    requestAnimationFrame(frame);
+    if (!master) return;
+    if (!an) { an = SFX.ctx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); master.connect(an); }
+    an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+    const w = Math.min(100, Math.sqrt(s / buf.length) * 900);
+    for (const el of meters) el.querySelector('.meter i').style.width = (el.classList.contains('on') || !document.querySelector('.card.on') ? w : 0) + '%';
+  }
+  requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll.click(); });
+})();
+</script>

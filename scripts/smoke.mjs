@@ -3842,6 +3842,42 @@ const result = await page.evaluate(async () => {
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.cun = keep.cun; w.time = keep.t; g.sunC = null; p.bag = keep.bag; p.sel = keep.sel; p.san = keep.san; p.sta = keep.sta; p.hurtT = keep.hurtT; p.sailing = keep.sail; p.swimming = keep.swim; g.barSig = '';
     p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; E.list = E.list.filter(e => e.type !== '字'); g.xiuOn = false; g.mingNow = false; }
+  // ============ v0.9.122：行字——做了就認得的字（只進字典、不給好處，使用者要「不麻煩」）；遠雷（14–40 格外只有天光與雷聲） ============
+  { const keep = { cun: p.cun, bag: JSON.stringify(p.bag), sel: p.sel, tools: p.tools, tool: p.tool, sta: p.sta, san: p.san, cour: p.cour, hp: p.hp, fx: p.fx, fy: p.fy, list: g.ents.list.slice(), xing: g.xing, vd: g.viewDark, hl: g.hatLight, flash: g.renderer.flash, farQ: g.farQ, wp: g.boltWaterP };
+    const nums = () => JSON.stringify([p.hp, p.hpMax, p.sta, p.staMax, p.san, p.food, p.warm, p.cour]);
+    p.cun = {}; const n0 = nums(), first = g.xing('炙'), again = g.xing('炙'), n1 = nums(), day = p.cun.wrote && p.cun.wrote['炙'];
+    ok('v0.9.122: 行字 — doing it the first time writes 炙 (「炮肉也。从肉在火上」) with the day; the second time says nothing; no number changes (life, stamina, ease, food, warmth, courage)', first === true && again === false && day === g.day() && n0 === n1 && /炮肉也/.test(toasts()), { first, again, day, n0, n1 });
+    const calls = []; g.xing = function (ch) { calls.push(ch); return keep.xing.call(this, ch); };
+    const tx = p.x + 30, ty = p.y + 30, tk = tx + ',' + ty, tHad = w.diff.has(tk) ? w.diff.get(tk) : null;
+    w.set(tx, ty, '木'); g.finishGather({ type: 'gather', x: tx, y: ty, ch: '木', t: 0, dur: 1, useTool: false }); const byHand = calls.indexOf('析') < 0;
+    w.set(tx, ty, '木'); g.finishGather({ type: 'gather', x: tx, y: ty, ch: '木', t: 0, dur: 1, useTool: true }); const byAxe = calls.indexOf('析') >= 0;
+    if (tHad === null) w.diff.delete(tk); else w.diff.set(tk, tHad);
+    const ox = p.x, oy = p.y, give = (n) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; p.atkT = 0; p.sta = 100; p.fx = 1; p.fy = 0; };
+    const fk = (ox + 1) + ',' + oy, fHad = w.diff.has(fk) ? w.diff.get(fk) : null; w.set(ox + 1, oy, '土');
+    g.ents.list = []; give('石刀'); g.ents.add('狼', ox + 1, oy, { moveT: 99, calm: 9 }); g.pressGather(); const knife = calls.indexOf('伐') < 0;
+    g.ents.list = []; give('石戈'); g.ents.add('狼', ox + 1, oy, { moveT: 99, calm: 9 }); g.pressGather(); const ge = calls.indexOf('伐') >= 0;
+    if (fHad === null) w.diff.delete(fk); else w.diff.set(fk, fHad);
+    g.addItem('土', 2); g.addItem('草', 1); p.sta = 100; g.craft('brick'); const brick = calls.indexOf('初') < 0;
+    const rL = G.RECIPES.find(r => r.id === 'lining'); for (const m in rL.need) g.addItem(m, rL.need[m]); p.sta = 100; g.craft('lining'); const cloth = calls.indexOf('初') >= 0;
+    g.ents.list = []; const eg = g.ents.add('鷹', ox + 2, oy + 2, { moveT: 99 }); g.addItem('魚', 1); const mr = Math.random; Math.random = () => 0; try { g.feedEagle(eg); } finally { Math.random = mr; } const tamed = calls.indexOf('友') >= 0 && eg.tame;
+    g.viewDark = () => 0; g.hatLight = () => 2; g.update(0.001); const dayHat = calls.indexOf('光') < 0;
+    g.viewDark = () => 1; g.update(0.001); const nightHat = calls.indexOf('光') >= 0; g.viewDark = keep.vd; g.hatLight = keep.hl;
+    ok('v0.9.122: 行字 are written by things you already do — 析 felling a tree with an axe (not by hand), 伐 striking with a 戈 (not a 刀), 初 making clothes (not bricks), 友 taming an eagle, 光 a lit lamp hat in the dark (not by day)', byHand && byAxe && knife && ge && brick && cloth && tamed && dayHat && nightHat, { calls, byHand, byAxe, knife, ge, brick, cloth, tamed, dayHat, nightHat });
+    const wr = p.cun.wrote, written = Object.keys(wr), allXing = ['光', '炙', '析', '伐', '秉', '初', '寒', '友'];
+    const zh = g.ziHtml(), lists = /日常裡寫成的字/.test(zh) && /炮肉也/.test(zh) && /破木也/.test(zh) && /擊也。从人持戈/.test(zh) && !/禾束也/.test(zh) && !/凍也/.test(zh) && /還沒寫成過字/.test(zh);
+    ok('v0.9.122: the journal’s dictionary lists only the 行字 already written (with 《說文》 and the day) and never the ones still to come — no checklist; with no village character yet it still points to the village', lists && written.every(k => allXing.indexOf(k) >= 0), { written, zh: zh.slice(0, 400) });
+    { const save = JSON.parse(JSON.stringify(g.saveObj ? g.saveObj() : {})); ok('v0.9.122: the 行字 go in the save with the village’s characters (cun.wrote)', !save.player || (save.player.cun && save.player.cun.wrote && save.player.cun.wrote['伐'] === g.day()), save.player && save.player.cun); }
+    p.cun = keep.cun; p.bag = JSON.parse(keep.bag); p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; p.sta = keep.sta; p.san = keep.san; p.cour = keep.cour; p.hp = keep.hp; p.fx = keep.fx; p.fy = keep.fy; g.ents.list = keep.list; g.xing = keep.xing; g.barSig = ''; g.buildBag();
+    // 遠雷：十五到四十格外、畫面外；只有天光一閃，隔一會兒才響；不劈東西
+    g.boltWaterP = 1; g.farQ = []; g.renderer.flash = 0; const T = g.renderer.tile, hx = Math.ceil(g.renderer.w / T / 2) + 1, hy = Math.ceil(g.renderer.h / T / 2) + 1, got = [];
+    for (let i = 0; i < 40; i++) { const b = g.farBolt(); if (b) got.push(b); }
+    const where = got.every(b => b.d > 14 && b.d <= 40 && (Math.abs(b.x - p.x) > hx || Math.abs(b.y - p.y) > hy)), delay = got.every(b => b.t >= 0.5 && b.t <= 2.2), farther = got.filter(b => b.d > 30).every(b => b.t > 1.3), flash = g.renderer.flash > 0 && g.renderer.flash <= 0.28;
+    const b0 = got[0], prey = b0 && g.ents.add('狼', b0.x, b0.y, { moveT: 99, calm: 9 }), preyHp = prey && prey.hp, hp0 = p.hp, heard = [], th = SFX.thunder, bh = SFX.boltHit, wx0 = w.wx;
+    SFX.thunder = (o) => heard.push(['t', o]); SFX.boltHit = (o) => heard.push(['h', o]);
+    try { w.wx = ''; const q0 = g.farQ.length; g.weatherTick(0.2); const early = heard.length; g.weatherTick(3); const late = heard.filter(h => h[0] === 't').length;
+      ok('v0.9.122: 遠雷 fall 15–40 tiles away and off screen; the sky flashes (fainter than a near bolt), and the thunder comes later the farther it is (0.5–2.2 s); it strikes nothing — a wolf standing on the spot and you keep every point of life', got.length > 10 && where && delay && farther && flash && q0 === got.length && early < q0 && late === q0 && g.farQ.length === 0 && (!prey || prey.hp === preyHp) && p.hp === hp0 && heard.every(h => h[0] !== 'h' || (h[1].d > 14 && h[1].d <= 40)), { n: got.length, where, delay, farther, flash: g.renderer.flash, q0, early, late, hx, hy, sample: got.slice(0, 3) }); }
+    finally { SFX.thunder = th; SFX.boltHit = bh; w.wx = wx0; if (prey) g.ents.remove(prey); g.farQ = keep.farQ; g.renderer.flash = keep.flash; g.boltWaterP = keep.wp; }
+  }
   // ============ v0.9.70：初履、逍遙的魄不再越來越快（使用者定） ============
   { const D = window.XIEYI.DIFF, keepDiff = g.diff, keepNight = g.nightNo, keepRed = p.redeemed, keepIdle = p.idle;
     const at = (k, n) => { g.diff = D[k]; g.nightNo = () => n; return g.ghostSpeed(); };
@@ -5906,6 +5942,7 @@ const tap = async (sel, pg = page) => { if (/save-card|#btn-import/.test(sel)) a
 try {
   const base = url.replace(/\?.*$/, '');
   await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); const s = JSON.parse(localStorage.getItem('xieyi.save.v5')), s3 = JSON.parse(JSON.stringify(s)); s3.seed = 99; s3.savedAt = s.savedAt - 60000; s3.diff = 'hard'; s3.brief.level = 5; localStorage.setItem('xieyi.save.v5.3', JSON.stringify(s3)); localStorage.removeItem('xieyi.save.v5.2'); localStorage.removeItem('xieyi.slot'); });
+  await page.evaluate(() => { try { sessionStorage.removeItem('xieyi.inked'); } catch (e) {} });   // v0.9.122：同一次開啟只寫一回水；下面要量動畫的時間，先當成這一次頭一回
   await page.goto(base, { waitUntil: 'load' });
   const cards = await page.$$eval('.save-card', (cs) => cs.map(c => ({ slot: c.dataset.slot, on: c.classList.contains('on'), empty: c.classList.contains('empty'), text: c.textContent })));
   await drawer(page, true); const cols = await page.$eval('#saves', e => getComputedStyle(e).gridTemplateColumns.split(' ').length); await drawer(page, false);   // v0.9.68：八格在「存檔」裡，打開才量得到
@@ -5957,6 +5994,9 @@ try {
     const { a: m1, b: m2 } = mid;
     ok2('v0.9.46/v0.9.50: 0.9 s in, the 蜃 body is written and settled, the crest is being written, the wave body, the boat, the sail and the 蜃 head have not started; at 2.85 s the crest, the wave body and the boat are settled and the sail is going up, the 蜃 head still not started; left to run, once the last ink settles the mask is dropped and the logo is pixel for pixel the artwork', mid.n >= 14 && m1.band < 0.01 && m1.fband === 1 && m1.crest > 0.01 && m1.crest < 1.04 && m1.fcrest === 0 && m1.body > 1 && m1.hull > 1 && m1.head > 1 && m1.sail === 0 && m1.sailm === 0 && m1.bleed === 0
       && m2.fcrest === 1 && m2.fbody === 1 && m2.fboat === 1 && m2.mast < 0.01 && m2.sailm === 1 && m2.sail > 0.5 && m2.head > 1 && m2.fhead === 0 && m2.bleed === 0 && end.inked && /none/.test(end.mask) && shot.equals(raw), { mid, end, same: shot.equals(raw) });
+    await ep.reload({ waitUntil: 'load' }); await ep.waitForSelector('#title-logo');
+    { const again = await ep.evaluate((own) => { const g = document.querySelector('#title-logo .shui'), sl = document.querySelector('#title-logo .shui-sail'); return { inked: g.classList.contains('inked'), mask: getComputedStyle(g).maskImage || getComputedStyle(g).mask, sail: +getComputedStyle(sl).opacity, key: sessionStorage.getItem('xieyi.inked') }; }, '(' + own.toString() + ')');
+      ok2('v0.9.122: the 水 is written once per launch — back on the start page in the same tab (a reload, as 回到主頁 does) it is already written: no mask, the sail up; a new tab writes it again (above)', again.inked && /none/.test(again.mask) && again.sail === 1 && again.key === '1', again); }
     await ep.close();
     const rp = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' }); rp.on('pageerror', (e) => errors.push('reduced-motion page: ' + e.message));
     await rp.goto(base, { waitUntil: 'load' }); await rp.waitForSelector('#title-logo');
