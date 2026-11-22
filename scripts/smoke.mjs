@@ -1281,6 +1281,30 @@ const result = await page.evaluate(async () => {
       { const menu = Array.from(document.querySelectorAll('#padmenu-grid button')).map(b => b.textContent).join(' ');
         ok('v0.9.80: the slingshot (once on RS) is reached from the B menu', /彈弓/.test(menu), menu.slice(0, 80)); }
       p.bag = keep.bag; p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; g.barSig = ''; g.buildBag(); g.msgUntil = 0; }   // 換武器農具的「手持……」會蓋住提示列 2.4 息，下一項要讀提示列
+    { // v0.9.124 使用者定（照推薦）：手柄碰不到的三樣——衣甲脫下、具欄卸下、船艙點選——收進指令盤的「整理身上」
+      const tapS = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(160); };
+      ground(); const keep = { bag: p.bag, sel: p.sel, tools: p.tools, tool: p.tool, worn: p.worn['襯'], hold: p.hold, holdSel: p.holdSel, rep: g.repairWorn };
+      p.bag = [{ n: '木', c: 3 }]; p.sel = 0; p.tools = [{ n: '石刀', c: 1, dur: 30 }, { n: '石鎬', c: 1, dur: 30 }]; p.tool = 0; p.worn['襯'] = { n: '絲衣', c: 1, dur: 180 };
+      p.hold = [{ n: '孤帆', c: 1, ship: { hp: 120 } }, { n: '孤帆', c: 1, ship: { hp: 90 } }]; p.holdSel = -1; g.holdSig = ''; g.buildHold(); g.barSig = ''; g.buildBag();
+      const menuHas = !!document.querySelector('#padmenu-grid button[data-code="gear"]');
+      await tapS(1); const menuOpen = !hidden('padmenu'); document.querySelector('#padmenu-grid button[data-code="gear"]').click(); await sleep(200);
+      const on = PAD.gear && document.body.classList.contains('padgear') && g.panelOpen() && hidden('padmenu') && /整理身上/.test(document.getElementById('keys').textContent);
+      const f0 = PAD.focus, startTool = !!f0 && f0.matches('#toolbar .slot.sel'), hint0 = document.getElementById('keys').textContent;
+      const x0 = p.x, y0 = p.y; X.axes[0] = 1; await sleep(300); X.axes[0] = 0; await sleep(160); const f1 = PAD.focus, moved = f1 && f1 !== f0 && f1.matches('#bagbar .slot, #toolbar .slot, #worn .slot, #hold .hrow, #totemswitch'), stood = p.x === x0 && p.y === y0 && !['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyE'].some(k => g.keys.has(k));
+      ok('v0.9.124: “Arrange gear” in the B menu puts the red frame on the HUD — the bag, tool belt, clothes and armour, the hold — starting on the tool in hand; the game waits, the key line says what A and X do, and the stick moves the frame instead of walking', menuHas && menuOpen && on && startTool && /拿在手上|收起/.test(hint0) && /移回囊/.test(hint0) && moved && stood, { menuHas, menuOpen, on, startTool, hint0: hint0.slice(0, 90), moved, stood });
+      // 具欄：X 移回囊、A 拿在手上
+      PAD.focusOn(document.querySelectorAll('#toolbar .slot:not(.empty)')[0]); await sleep(60); await tapS(2); const back = p.tools.length === 1 && p.bag.some(x => x.n === '石刀');
+      PAD.focusOn(document.querySelectorAll('#toolbar .slot:not(.empty)')[0]); await sleep(60); const t0 = p.tool; await tapS(0); const held = p.tool !== t0;
+      // 衣甲：A 脫下、X 修補（照滑鼠右鍵）
+      let mended = ''; g.repairWorn = (k) => { mended = k; };
+      PAD.focusOn(document.querySelector('#worn .slot:not(.empty)')); await sleep(60); await tapS(2); const fixed = mended === '襯' && !!p.worn['襯'];
+      PAD.focusOn(document.querySelector('#worn .slot:not(.empty)')); await sleep(150); const wh = document.getElementById('keys').textContent; await tapS(0); const off = !p.worn['襯'] && p.bag.some(x => x.n === '絲衣');
+      g.repairWorn = keep.rep;
+      // 船艙：A 選這艘，再按一下不選；重畫以後紅框還停在那一列
+      PAD.focusOn(document.querySelectorAll('#hold .hrow[data-i]')[1]); await sleep(60); await tapS(0); const pick = p.holdSel === 1, still = PAD.focus && PAD.focus.matches('#hold .hrow[data-i="1"]'), hh = document.getElementById('keys').textContent; await tapS(0); const unpick = p.holdSel === -1;
+      await tapS(1); const done = !PAD.gear && !document.body.classList.contains('padgear') && !g.panelOpen() && !/整理身上/.test(document.getElementById('keys').textContent);
+      ok('v0.9.124: in “Arrange gear” X moves a tool back to the bag and A holds it (as left and right clicks do); on clothes A takes them off and X mends; on the hold A picks a boat and again unpicks it, the frame staying on that row after the hold redraws; B is done and the game goes on', back && held && fixed && /脫下/.test(wh) && /修補/.test(wh) && off && pick && still && /不選/.test(hh) && unpick && done, { back, held, fixed, wh: wh.slice(0, 60), off, pick, still, unpick, done });
+      p.bag = keep.bag; p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; p.worn['襯'] = keep.worn; p.hold = keep.hold; p.holdSel = keep.holdSel; g.holdSig = ''; g.buildHold(); g.barSig = ''; g.buildBag(); g.msgUntil = 0; }
     { ground(); face(0, 1); w.set(T().x, T().y, '木'); g.lastMsg = null; await sleep(120); const m = document.getElementById('msg').innerHTML;
       ok('v0.9.74: the prompt line shows the pad\'s A instead of <kbd>E</kbd>', /<kbd class="pad">A<\/kbd>/.test(m) && m.indexOf('<kbd>E</kbd>') < 0, m.slice(0, 120));
       bt(0, 0, true); await sleep(90); const holdE = g.keys.has('KeyE'); bt(0, 0, false); await sleep(90);
