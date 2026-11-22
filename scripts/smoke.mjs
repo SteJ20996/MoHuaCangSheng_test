@@ -1288,7 +1288,7 @@ const result = await page.evaluate(async () => {
       p.hold = [{ n: '孤帆', c: 1, ship: { hp: 120 } }, { n: '孤帆', c: 1, ship: { hp: 90 } }]; p.holdSel = -1; g.holdSig = ''; g.buildHold(); g.barSig = ''; g.buildBag();
       const menuHas = !!document.querySelector('#padmenu-grid button[data-code="gear"]');
       await tapS(1); const menuOpen = !hidden('padmenu'); document.querySelector('#padmenu-grid button[data-code="gear"]').click(); await sleep(200);
-      const on = PAD.gear && document.body.classList.contains('padgear') && g.panelOpen() && hidden('padmenu') && /整理身上/.test(document.getElementById('keys').textContent);
+      const on = PAD.gear && document.body.classList.contains('padgear') && g.panelOpen() && hidden('padmenu') && /整理身上：/.test(document.getElementById('keys').textContent);
       const f0 = PAD.focus, startTool = !!f0 && f0.matches('#toolbar .slot.sel'), hint0 = document.getElementById('keys').textContent;
       const x0 = p.x, y0 = p.y; X.axes[0] = 1; await sleep(300); X.axes[0] = 0; await sleep(160); const f1 = PAD.focus, moved = f1 && f1 !== f0 && f1.matches('#bagbar .slot, #toolbar .slot, #worn .slot, #hold .hrow, #totemswitch'), stood = p.x === x0 && p.y === y0 && !['KeyA', 'KeyD', 'KeyW', 'KeyS', 'KeyE'].some(k => g.keys.has(k));
       ok('v0.9.124: “Arrange gear” in the B menu puts the red frame on the HUD — the bag, tool belt, clothes and armour, the hold — starting on the tool in hand; the game waits, the key line says what A and X do, and the stick moves the frame instead of walking', menuHas && menuOpen && on && startTool && /拿在手上|收起/.test(hint0) && /移回囊/.test(hint0) && moved && stood, { menuHas, menuOpen, on, startTool, hint0: hint0.slice(0, 90), moved, stood });
@@ -1302,7 +1302,7 @@ const result = await page.evaluate(async () => {
       g.repairWorn = keep.rep;
       // 船艙：A 選這艘，再按一下不選；重畫以後紅框還停在那一列
       PAD.focusOn(document.querySelectorAll('#hold .hrow[data-i]')[1]); await sleep(60); await tapS(0); const pick = p.holdSel === 1, still = PAD.focus && PAD.focus.matches('#hold .hrow[data-i="1"]'), hh = document.getElementById('keys').textContent; await tapS(0); const unpick = p.holdSel === -1;
-      await tapS(1); const done = !PAD.gear && !document.body.classList.contains('padgear') && !g.panelOpen() && !/整理身上/.test(document.getElementById('keys').textContent);
+      await tapS(1); const done = !PAD.gear && !document.body.classList.contains('padgear') && !g.panelOpen() && !/整理身上：/.test(document.getElementById('keys').textContent) && /指令（整理身上/.test(document.getElementById('keys').textContent);   // 平常的按鍵一覽在指令那一段也寫著「整理身上」
       ok('v0.9.124: in “Arrange gear” X moves a tool back to the bag and A holds it (as left and right clicks do); on clothes A takes them off and X mends; on the hold A picks a boat and again unpicks it, the frame staying on that row after the hold redraws; B is done and the game goes on', back && held && fixed && /脫下/.test(wh) && /修補/.test(wh) && off && pick && still && /不選/.test(hh) && unpick && done, { back, held, fixed, wh: wh.slice(0, 60), off, pick, still, unpick, done });
       p.bag = keep.bag; p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; p.worn['襯'] = keep.worn; p.hold = keep.hold; p.holdSel = keep.holdSel; g.holdSig = ''; g.buildHold(); g.barSig = ''; g.buildBag(); g.msgUntil = 0; }
     { ground(); face(0, 1); w.set(T().x, T().y, '木'); g.lastMsg = null; await sleep(120); const m = document.getElementById('msg').innerHTML;
