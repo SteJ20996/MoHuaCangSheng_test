@@ -3427,6 +3427,7 @@ v0.9.114 的劈地已經頂到最後那道軟削頂的天花板附近（再加 `
 
 - 搬到正式庫的：手柄指令盤的「整理身上」（囊、具欄、衣甲、船艙、山海衣開關之間走，A 等於左鍵、X 等於右鍵，開著時遊戲停住）、生存之道「手柄」那一條中英日各補一句、冒煙測試兩項；`docs/STEAM-RELEASE.md` D3 記上 `steam-trailers` 分支。`src/server.js` 不搬。
 - 第一支預告 Steam 版（正式庫 `steam-trailers` 分支的 `trailer1-*.mp4`）最後一條字幕從「即將登上 Steam」換成「加入願望清單」：繁中「加入願望清單」、簡中「加入愿望单」、英文 Wishlist now、日文「ウィッシュリストに追加」——照第二支片尾「加入 Steam 願望清單／Wishlist now on Steam／Steam でウィッシュリストに追加」拿掉「Steam」（放在 Steam 自己的頁面上不必再說一次）；簡中的「愿望单」、日文的「ウィッシュリスト」照 Steam 各語言商店頁的叫法。用剪好的沒字幕版照原本的字型重燒（`tools/trailer/build.mjs --burn --reuse`），畫面與其他字幕不動。網站那一份照舊是「即將登上 Steam」（還沒上架，那句在網站上是對的）。
+- 合併後正式庫 Actions 第 70 次的 Windows 紅了：兩個執行檔都打好了，桌面冒煙測試最後刪暫存資料夾時 Electron 剛關、`declarative_performance_observer.db` 還被鎖著，丟了 EBUSY，整支測試在印結果前就掛了（不是遊戲的問題，Linux 那份同一次也過）。`desktop/smoke.mjs` 改成刪的時候重試、刪不掉也不算失敗（兩個庫一起改），第 71 次全綠，`InkWild-full-win64-v0.9.124`、`InkWild-demo-win64-v0.9.124` 都在。
 
 ## 附：引用與缺口
 
