@@ -19,7 +19,7 @@ import opencc
 src = pathlib.Path(sys.argv[1]); cs = pathlib.Path(sys.argv[2])
 root = pathlib.Path(__file__).resolve().parent.parent
 _s2t = opencc.OpenCC('s2t').convert
-FIX = {'鬥': '斗', '三臺': '三台', '東鹹': '東咸', '西鹹': '西咸', '八谷': '八穀', '捲舌': '卷舌', '倖臣': '幸臣', '女牀': '女床', '天牀': '天床'}   # OpenCC 轉錯的星官名（v0.9.125 查過全部三百一十二個）：斗不是鬥、咸不是鹹、八穀是穀、卷舌不是捲、幸臣不是倖；牀照臺灣寫床
+FIX = {'鬥': '斗', '三臺': '三台', '東鹹': '東咸', '西鹹': '西咸', '八谷': '八穀', '捲舌': '卷舌', '倖臣': '幸臣', '女牀': '女床', '天牀': '天床', '槓': '杠'}   # OpenCC 轉錯的星官名（v0.9.125 查過全部三百一十二個）：斗不是鬥、咸不是鹹、八穀是穀、卷舌不是捲、幸臣不是倖；牀照臺灣寫床
 def s2t(t):
     t = _s2t(t)
     for a, b in FIX.items(): t = t.replace(a, b)
