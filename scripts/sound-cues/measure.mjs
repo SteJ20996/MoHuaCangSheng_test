@@ -5,7 +5,8 @@ const require = createRequire(process.env.NODE_PATH + '/x'); const { chromium } 
 const OUT = process.argv[2] || 'wav'; fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch(); const page = await browser.newPage();
 await page.setContent('<html><body></body></html>');
-for (const f of ['../../src/sfx.js', '../../src/amb.js', 'cues.js']) await page.addScriptTag({ path: f });
+for (const f of ['../../src/sfx.js', '../../src/amb.js']) await page.addScriptTag({ path: f });
+await page.addScriptTag({ content: "window.CUES = Object.assign({}, SFX.cue, { OPEN_SEA: AMB.SCENES.find(s => s.id === 'opensea') });" });   // v0.9.123 起提示聲在 SFX.cue、遠洋在 AMB.SCENES
 const JOBS = [['tiger', 2], ['pounce-虎', 1.5], ['pounce-豹', 1.5], ['pounce-狼', 1.5], ['pounce-豬', 1.5], ['pounce-牛', 1.5], ['whisper-1', 8], ['whisper-5', 8], ['whisper-10', 8], ['candle', 2], ['fire', 4], ['sea', 40], ['opensea', 40], ['learn', 1.5]];
 for (const [id, dur] of JOBS) {
   const b64 = await page.evaluate(async ([id, dur]) => {

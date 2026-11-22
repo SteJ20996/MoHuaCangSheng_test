@@ -305,7 +305,7 @@
       e.chaseAt = this.world.time;   // 追著人（v0.9.63：讀檔甩掉照蜃罰）
       if (e.atk > 0 || e.warnT > 0) return;
       const wt = POUNCE_WARN[e.type];
-      if (wt && !e.tame) { e.warnT = wt; e.warnAt = { x: g.player.x, y: g.player.y }; return; }   // 先縮一下、發紅（v0.9.24），撲不撲得中看人動了沒
+      if (wt && !e.tame) { e.warnT = wt; e.warnAt = { x: g.player.x, y: g.player.y }; if (g.pounceCue) g.pounceCue(e); return; }   // 先縮一下、發紅（v0.9.24），撲不撲得中看人動了沒；v0.9.123 同時一聲
       g.hit(e, DB[e.type].atk); e.atk = HOSTILE.indexOf(e.type) >= 0 ? 1.6 : 1.2;
     }
     pounce(e, g) {         // 預警過了（v0.9.24）：人還在原地、還搆得著就撲中；換了一格就撲空。撲中撲空都照樣要等下一回

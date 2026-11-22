@@ -4747,7 +4747,8 @@ const result = await page.evaluate(async () => {
       const sc = { grass: sceneOn('草'), forest: sceneOn('木', '草'), sea: sceneOn('水', '灘'), stream: sceneOn('川', '草'), marsh: sceneOn('沼', '草'), snow: sceneOn('雪'), desert: sceneOn('漠'),
         temple: sceneOn('草', '草', () => paint(ax + 4, ay + 2, ax + 4, ay + 2, '寺')), night: (g.isNight = () => true, sceneOn('草')), snowing: (g.isNight = () => false, g.wxHere = () => 'snow', sceneOn('草')) };
       g.wxHere = () => ''; g.indoors = () => true; w.heatNear = () => true; sc.hearth = g.ambScene(); w.heatNear = () => false; g.wxHere = () => 'rain'; sc.rainroom = g.ambScene(); g.wxHere = () => ''; sc.quiet = g.ambScene();
-      g.indoors = keep.indoors; w.heatNear = keep.hn; p.swimming = true; sc.swim = g.ambScene(); p.swimming = false; paint(ax, ay, ax, ay, '窟'); sc.cave = g.ambScene();
+      // v0.9.123：深海另放遠洋，游泳這一項量的是近岸的海
+      g.indoors = keep.indoors; w.heatNear = keep.hn; p.swimming = true; { const ds = w.deepSea; w.deepSea = () => false; sc.swim = g.ambScene(); w.deepSea = ds; } p.swimming = false; paint(ax, ay, ax, ay, '窟'); sc.cave = g.ambScene();
       for (const k of ['isNight', 'wxHere', 'indoors']) delete g[k]; paint(ax - 7, ay - 7, ax + 7, ay + 7, '草');
       ok('v0.9.116: the ambience follows where you stand — grass, forest, shore, stream, marsh, snow, desert, temple, night insects, the stove indoors, rain heard from inside, silence in a cold dry room, the sea when swimming, the cave',
         sc.grass === 'grass' && sc.forest === 'forest' && sc.sea === 'sea' && sc.stream === 'stream' && sc.marsh === 'marsh' && sc.snow === 'snow' && sc.desert === 'desert' && sc.temple === 'temple' && sc.night === 'night' && sc.snowing === 'snow' &&
@@ -4763,7 +4764,34 @@ const result = await page.evaluate(async () => {
       SFX.toggle(); const muted = AMB.current(); SFX.toggle(); AMB.setVol(v0); AMB.stop(); g.ambOn = false; delete g.isNight; delete g.wxHere; paint(ax - 7, ay - 7, ax + 7, ay + 7, '草');
       Object.assign(SFX, o0); try { ac.close(); } catch (e) { /* ignore */ }
       ok('v0.9.116: the ambience starts at once, waits a moment before switching at a border, drops to a third when paused and to half outdoors in rain; the pause panel slider sets and remembers its volume; muting stops it',
-        first === 'grass' && held === 'grass' && moved === 'forest' && Math.abs(ducked / lv - 0.3) < 0.02 && Math.abs(rainy / lv - 0.5) < 0.02 && vol30 === 30 && lab === '30%' && stored === '30' && muted === '', { first, held, moved, lv, ducked, rainy, vol30, lab, stored, muted }); }
+        first === 'grass' && held === 'grass' && moved === 'forest' && Math.abs(ducked / lv - 0.3) < 0.02 && Math.abs(rainy / lv - 0.5) < 0.02 && vol30 === 30 && lab === '30%' && stored === '30' && muted === '', { first, held, moved, lv, ducked, rainy, vol30, lab, stored, muted });
+      // v0.9.123 使用者定：提示聲與遠洋背景聲放進遊戲——只是聲音，不改數值、不擋操作
+      { const ds = w.deepSea; at(ax, ay); p.swimming = true; w.deepSea = () => true; const open = g.ambScene(); w.deepSea = () => false; const near = g.ambScene(); w.deepSea = ds; p.swimming = false;
+        const sc0 = AMB.SCENES.find(s => s.id === 'opensea');
+        ok('v0.9.123: out on the deep sea (淼 with no land or beach within eighteen tiles) the ambience is the open sea — long swells, wind, the hull and rigging — and the shore sea everywhere else on the water', open === 'opensea' && near === 'sea' && !!sc0 && typeof sc0.build === 'function', { open, near, has: !!sc0 }); }
+      { const o1 = { ctx: SFX.ctx, out: SFX.out, muted: SFX.muted, wNode: SFX.wNode }, ac2 = new AudioContext(), out2 = ac2.createGain(); out2.connect(ac2.destination); Object.assign(SFX, { ctx: ac2, out: out2, muted: false, wNode: null });
+        const nums = () => JSON.stringify([p.hp, p.sta, p.san, p.food, p.warm, p.cour]), n0 = nums();
+        const gh = g.ents.add('魄', p.x + 4, p.y, { fade: 1, moveT: 99 }); g.whT = 0; g.whisperTick(0.2, false); const d4 = g.whisperD, node = !!SFX.wNode;
+        gh.x = p.x - 2; g.whT = 0; g.whisperTick(0.2, false); const d2 = g.whisperD; g.whT = 0; g.whisperTick(0.2, true); const paused = g.whisperD === null && !SFX.wNode;
+        gh.x = p.x + 12; g.whT = 0; g.whisperTick(0.2, false); const far = g.whisperD === null && !SFX.wNode;
+        gh.x = p.x + 3; g.whT = 0; g.whisperTick(0.2, false); SFX.toggle(); const mute = !SFX.wNode; SFX.toggle(); g.ents.remove(gh); g.whT = 0; g.whisperTick(0.2, false); const gone = !SFX.wNode;
+        const L = SFX.cue.whisperLevel, louder = L(1).vol > L(5).vol && L(5).vol > L(10).vol && L(1).cut > L(10).cut;
+        ok('v0.9.123: the wraith’s whisper follows the nearest 魄 within ten tiles — louder and brighter as it closes in — and stops when it is farther, when paused, when muted, or when it is gone; it changes no number', d4 === 4 && node && d2 === 2 && paused && far && mute && gone && louder && nums() === n0, { d4, node, d2, paused, far, mute, gone, louder });
+        SFX.whisper(null); Object.assign(SFX, o1); try { ac2.close(); } catch (e) { /* ignore */ } }
+      { const rec = [], keep = { pw: SFX.pounceWarn, cl: SFX.candleLow, fl: SFX.fireLow, msg: g.message }; SFX.pounceWarn = (t, o) => rec.push(['p', t, o]); SFX.candleLow = () => rec.push(['c']); SFX.fireLow = (o) => rec.push(['f', o]);
+        const said = []; g.message = (t) => said.push(String(t));
+        try {
+          const wolf = g.ents.add('狼', p.x + 1, p.y, { moveT: 99 }); wolf.atk = 0; wolf.warnT = 0; g.ents.maul(wolf, g, 0.1); const pw = rec.filter(r => r[0] === 'p'), warned = wolf.warnT > 0 && pw.length === 1 && pw[0][1] === '狼' && pw[0][2].pan > 0; g.ents.maul(wolf, g, 0.1); const once = rec.filter(r => r[0] === 'p').length === 1; g.ents.remove(wolf);
+          ok('v0.9.123: a beast about to pounce gives one cue at the moment it shrinks and reddens (as long as its warning), from the side it is on — not again while the warning runs', warned && once, { pw, once });
+          rec.length = 0; said.length = 0; g.candleCue(61, 59.9); g.candleCue(59.9, 40); g.candleCue(21, 19.8); g.candleCue(19.8, 5); g.candleCue(0.5, 0);
+          ok('v0.9.123: the lamp hat’s candle gives one cue with a line at 60 seconds left and again at 20 — not in between, and not when it is out (that has its own banner)', rec.length === 2 && said.length === 2 && /六十息|60 seconds|六十秒/.test(said[0]), { rec: rec.length, said });
+          rec.length = 0; said.length = 0; const sx = ax + 3, sy = ay, fx = ax + 14; paint(sx, sy, sx, sy, '灶'); paint(fx, sy, fx, sy, '灶'); const k1 = sx + ',' + sy, k2 = fx + ',' + sy;
+          w.stoves.set(k1, 31); w.stoves.set(k2, 31); at(ax, ay); g.fireSeen = null; g.fireT = 0; g.fireCue(0.6); const first = rec.length;
+          w.stoves.set(k1, 29.5); w.stoves.set(k2, 29.5); g.fireT = 0; g.fireCue(0.6); const one = rec.length, oneMsg = said.length; w.stoves.set(k1, 28); g.fireT = 0; g.fireCue(0.6); const stay = rec.length;
+          w.stoves.set(k1, 60); g.fireT = 0; g.fireCue(0.6); w.stoves.set(k1, 29); g.fireT = 0; g.fireCue(0.6); const again = rec.length; w.stoves.set(k1, 0); w.stoves.set(k2, 0);
+          ok('v0.9.123: a lit stove within ten tiles gives one cue with a line when it falls to 30 seconds of fuel (from the side it is on); not one farther away, not again until it is fed and burns down again, and not for one first seen already low', first === 0 && one === 1 && oneMsg === 1 && rec[0][1].pan > 0 && stay === 1 && again === 2 && /三十息|30 seconds|三十秒/.test(said[0]), { first, one, oneMsg, stay, again, said });
+          paint(sx, sy, sx, sy, '草'); paint(fx, sy, fx, sy, '草'); g.fireSeen = null;
+        } finally { SFX.pounceWarn = keep.pw; SFX.candleLow = keep.cl; SFX.fireLow = keep.fl; g.message = keep.msg; } } }
     g.boltT = 99; p.hp = 100;
     // 狂風：往風向吹，陸上一格、水裡兩格；十息最多兩回；屋裡吹不著
     w.wx = 'rain'; w.gale = { until: w.time + 100, dir: 2, day: today() }; g.galePushP = 1; g.galeShoves = []; g.galeAcc = 0; at(cx - 8, cy + 9);

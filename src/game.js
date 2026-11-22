@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.122';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.123';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -243,6 +243,7 @@
   const INK_KEY = 'xieyi.inked';   // v0.9.122：這一次開啟已經寫過起始頁的「水」（sessionStorage）
   const BOLT_WATER_P = 1 / 3;   // v0.9.116 使用者定：雷選到水面的那一回只三分之一真的落（海上的雷本來就比陸上少），其餘那一回不落
   const DEMO_RUMBLE_NIGHTS = 2, DEMO_RUMBLE_GAP = [9, 20], DEMO_RUMBLE_FIRST = [3, 8];   // v0.9.116 使用者定：試玩最後兩夜，雲裡滾悶雷，還沒落下來
+  const WHISPER_GAP = 0.1, CANDLE_LOW = [60, 20], FIRE_LOW = 30, FIRE_LOW_R = 10, FIRE_GAP = 0.5;   // 提示聲（v0.9.123）：低語每零點一息跟一回；燈帽的蠟燭剩六十、二十息各響一聲；十格內的灶鼎剩三十息響一聲
   const AMB_EVERY = 0.5, AMB_HOLD = 1, AMB_R = 3, AMB_TEMPLE_R = 6, AMB_RAIN_DIM = 0.5, AMB_TREES = ['木', '林', '森', '竹', '柘'];   // 背景聲（v0.9.116）：每半息看一回、連一息才換、看方圓三格（寺看六格）、屋外下雨壓一半
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
   const boltTier = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); return ax > 1 || ay > 1 ? -1 : ax + ay; };   // 0 正中、1 十字、2 四角、-1 不在三乘三裡
@@ -1292,11 +1293,13 @@
       if (this.gaze) this.gazeTick(rdt, !halt);   // 觀星：天空畫在地上那張上面（v0.9.16）
       { const wx = this.wxHere(); SFX.rain(!halt && (wx === 'rain' || wx === 'thunder')); }   // 乾地上聽不到雨（v0.9.17）
       this.ambTick(dt, halt);   // 背景聲（v0.9.116）
+      this.whisperTick(dt, halt);   // 魄的低語（v0.9.123）
       if (!$('map').classList.contains('hidden')) { this.mapAcc += dt; if (this.mapAcc > 0.5) { this.mapAcc = 0; this.renderer.drawBigMap(this, $('bigmap')); } }
     }
     update(dt) {
       const p = this.player;
       this.world.tick(dt, p.x, p.y);
+      this.fireCue(dt);   // 灶火快熄的一聲（v0.9.123）
       if (this.day() !== p.lastDay) this.newDay();
       if (this.demo() && !this.demoDone) { if (this.demoOver()) { this.demoEnd(); return; } this.demoTick(dt); }   // 試玩服（v0.9.38）：魄來的頭一夜過完的天亮就到這裡（v0.9.73 照難度）
       this.handleMove(dt);
@@ -1400,7 +1403,8 @@
       }
       const hat = this.hat();
       const otherLight = w.lightNear(p.x, p.y, 3) || this.heldLight() > 0 || this.ents.dragonNear(p.x, p.y, 3);   // 三格內有別的光，燈帽先熄著
-      if (dark > 0.5 && hat && hat.fuel > 0 && !otherLight) { hat.fuel = Math.max(0, hat.fuel - dt * (this.ents.ghostNear(p.x, p.y, 2) ? HAT_GHOST_BURN : 1));   // 魄兩格內：蠟燭燒三倍快
+      if (dark > 0.5 && hat && hat.fuel > 0 && !otherLight) { const was = hat.fuel; hat.fuel = Math.max(0, hat.fuel - dt * (this.ents.ghostNear(p.x, p.y, 2) ? HAT_GHOST_BURN : 1));   // 魄兩格內：蠟燭燒三倍快
+        this.candleCue(was, hat.fuel);   // 剩六十、二十息各響一聲（v0.9.123）
         if (hat.fuel <= 0) { this.toast(tr('燈帽暗了', 'Lamp hat out', '灯の帽子が消えた'), tr('蠟燭燒完了。選中蠟燭按 V 續上。', 'The candle burned down. Select a candle and press V to refit it.', '蝋燭が燃え尽きた。蝋燭を選んで V で継ごう。')); this.barSig = ''; } }
       // 力：每兩息回一點；愜意：每十五息掉一點
       if (p.swimming) p.sta = Math.max(0, p.sta - 0.5 * this.swimK() * dt);       // 游泳：力不回，反而每息掉 0.5（水性減半）
@@ -6741,7 +6745,7 @@
         if (w.heatNear(p.x, p.y, 3)) return 'hearth';
         return wx === 'rain' || wx === 'thunder' ? 'rainroom' : '';
       }
-      if (p.sailing || p.swimming) return hd.fresh ? 'stream' : 'sea';
+      if (p.sailing || p.swimming) return hd.fresh ? 'stream' : w.deepSea(p.x, p.y) ? 'opensea' : 'sea';   // 深海是遠洋（v0.9.123）：沒有拍岸，換成長長的湧、海上的風、船板與帆繩
       let sea = 0, fresh = 0, marsh = 0, snow = 0, desert = 0, tree = 0, temple = false;
       for (let j = -AMB_TEMPLE_R; j <= AMB_TEMPLE_R; j++) for (let i = -AMB_TEMPLE_R; i <= AMB_TEMPLE_R; i++) {
         const t = w.get(p.x + i, p.y + j); if (t === '寺') temple = true;
@@ -6760,6 +6764,48 @@
       if (this.isNight()) return 'night';
       if (tree >= 8) return 'forest';
       return 'grass';
+    }
+    // 提示聲（v0.9.123 使用者定放進遊戲；聲音在 src/sfx.js 的 SFX.cue）：只是聲音，不改任何數值、不擋操作
+    whisperTick(dt, halt) {   // 魄的低語：十格內最近那隻，越近越大越亮、照牠在哪一邊分左右；暫停、開著介面、倒下時收起
+      if (!window.SFX || !SFX.whisper) return;
+      this.whT = (this.whT || 0) - dt; if (this.whT > 0) return; this.whT = WHISPER_GAP;
+      const p = this.player; let best = null, bd = Infinity;
+      if (!halt && !p.dead && !this.fallStage) for (const o of this.ents.list) {
+        if (!o || o.type !== '魄' || (o.fade !== undefined && o.fade < 1)) continue;
+        const d = Math.hypot(o.x - p.x, o.y - p.y); if (d < bd) { bd = d; best = o; }
+      }
+      const r = SFX.cue ? SFX.cue.WHISPER_R : 10;
+      if (!best || bd > r) { this.whisperD = null; SFX.whisper(null); return; }
+      this.whisperD = U.r4(bd); SFX.whisper(bd, U.clamp((best.x - p.x) / 6, -0.9, 0.9));
+    }
+    pounceCue(e) {   // 獸撲上來前（entities.js 的 maul 起預警那一刻）：跟字縮一下發紅一樣長，漲到撲的那一刻
+      this.pounceN = (this.pounceN || 0) + 1;
+      if (window.SFX && SFX.pounceWarn) SFX.pounceWarn(e.type, { pan: U.clamp((e.x - this.player.x) / 4, -0.8, 0.8) });
+    }
+    candleCue(before, after) {   // 燈帽的蠟燭剩六十息、二十息各響一聲、說一句
+      for (const t of CANDLE_LOW) if (before > t && after <= t && after > 0) {
+        this.candleN = (this.candleN || 0) + 1;
+        if (window.SFX && SFX.candleLow) SFX.candleLow();
+        this.message(t >= 60 ? tr('燈帽的蠟燭快燒完了（剩六十息上下）。', 'The lamp hat’s candle is burning low (about 60 seconds left).', '灯の帽子の蝋燭が残り少ない（あと六十秒ほど）。')
+          : tr('燈帽的蠟燭只剩一點了。', 'The lamp hat’s candle is almost gone.', '灯の帽子の蝋燭がもう尽きかけている。'));
+        return;
+      }
+    }
+    fireCue(dt) {   // 十格內點著的灶、鼎剩三十息時響一聲（照灶在哪一邊、多遠），說一句；只認「看著它燒下去」的那一下，走遠了再回來不算
+      this.fireT = (this.fireT || 0) - dt; if (this.fireT > 0) return; this.fireT = FIRE_GAP;
+      const p = this.player, w = this.world, seen = new Map(), prev = this.fireSeen || new Map();
+      for (const [k, f] of w.stoves) {
+        const [x, y] = U.unkey(k); if (U.cheb(x, y, p.x, p.y) > FIRE_LOW_R) continue;
+        seen.set(k, f);
+        const was = prev.get(k);
+        if (was !== undefined && was > FIRE_LOW && f <= FIRE_LOW && f > 0) {
+          const t = w.get(x, y), d = Math.hypot(x - p.x, y - p.y);
+          this.fireN = (this.fireN || 0) + 1;
+          if (window.SFX && SFX.fireLow) SFX.fireLow({ pan: U.clamp((x - p.x) / 6, -0.8, 0.8), k: U.clamp(1 - d / (FIRE_LOW_R + 4), 0.3, 1) });
+          this.message(tr(t + '裡的火快熄了（剩三十息）。', 'The fire in the ' + tn(t) + ' is dying down (30 seconds left).', tn(t) + 'の火が消えかけている（あと三十秒）。'));
+        }
+      }
+      this.fireSeen = seen;
     }
     ambVolUI() { if (!window.AMB) return; const v = AMB.vol(), el = $('pause-amb'); if (el && +el.value !== v) el.value = v; $('pause-amb-val').textContent = v ? v + '%' : tr('關', 'off', 'オフ'); }
     togglePause() {
