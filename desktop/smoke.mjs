@@ -97,7 +97,9 @@ try {
   ok('the Steam build has no 匯入存檔 button; an exported save dropped in userData/import is read into the first empty slot on start, written as its .sav, and the file renamed .done (v0.9.77)', imp.btn && imp.hint.includes(inbox) && !!imp.one && read('xieyi.save.v5') === imp.one && fs.existsSync(path.join(inbox, '墨畫蒼生-第一格.json.done')) && /讀進了1份存檔|Read 1 save/.test(imp.note), { btn: imp.btn, hint: imp.hint, one: !!imp.one, note: imp.note });
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
-fs.rmSync(userData, { recursive: true, force: true });
+// v0.9.124：Windows 上 Electron 關了以後，暫存資料夾裡的檔（declarative_performance_observer.db）會再被鎖一下，
+// 直接刪會 EBUSY、整支測試在印出結果前就掛了（正式庫 Actions 第 70 次）。刪不掉就重試幾次，還是不行也不算測試失敗。
+try { fs.rmSync(userData, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }); } catch (e) { console.log('temp dir left behind (' + e.code + '): ' + userData); }
 for (const c of checks) console.log(c);
 const failed = checks.filter(c => !c.startsWith('PASS')).length;
 console.log('failed ' + failed + ' of ' + checks.length); console.log('ERRORS ' + JSON.stringify(errors));
