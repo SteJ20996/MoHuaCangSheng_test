@@ -4240,9 +4240,11 @@ v0.9.114 的劈地已經頂到最後那道軟削頂的天花板附近（再加 `
   - 正式庫的 `CLAUDE.md` 下一次上線時照這樣拆（照舊只同步規則的段落）。
 - **`ch2/`**：第二章的程式、資料、聲音、圖都放這裡，將來就是 DLC 那個 depot；本體只經載入點接它（`ch2/README.md`）。現在只有說明，地維 v0.10.0 從這裡開始。
 - **分支**：
-  - `claude/home-demo` 早就合進去了，刪掉；
-  - `claude/ach-art-wip` 有十九個提交沒合（成就圖示的草稿，v0.9.58–v0.9.59 已經另外整理進 `src/ach-art.js`），先打標籤 `archive/ach-art-wip` 留著、再刪分支；
-  - 剩 `main`（第二章）、`ch1`（第一章）、工作分支 `claude/xieyi-open-world`。
+  - 要留的：`main`（第二章）、`ch1`（第一章，已跟上這一版的文件；遊戲程式兩邊一樣）、工作分支 `claude/xieyi-open-world`。
+  - 要清的兩個：
+    - `claude/home-demo` 早就合進去了，可以刪；
+    - `claude/ach-art-wip` 有十九個提交沒合（成就圖示的草稿，v0.9.58–v0.9.59 已經另外整理進 `src/ach-art.js`），建議改名成 `archive/ach-art-wip` 留著，不要直接刪。
+  - 這個環境的代理不准推標籤、也不准刪遠端分支（HTTP 403，照規定不重試、不繞路），**留給使用者在 GitHub 網頁的 Branches 頁做**：刪一個、改名一個。
 - **沒動的**：
   - `docs/mock/` 的樣張影片與圖（26 MB，第二章的設計還要對照）、`assets/steam`（上 Steam 要用）、`docs/DAILY.md`（太多地方照〈幾〉引用，不拆）。
   - 歷史裡的大檔（`.git` 235 MB）要改寫歷史才縮得掉，風險大，不做。
