@@ -11,7 +11,7 @@ const { chromium } = pw;
 const fs = await import('node:fs'); fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'zh-TW' });
-for (const [q, name] of [['', 'underground.png'], ['?ann=1', 'underground-notes.png']]) {
+for (const [q, name] of [['', 'underground.png'], ['?ann=1', 'underground-notes.png'], ['?t=1', 'underground-t.png'], ['?t=1&ann=1', 'underground-t-notes.png']]) {   // ?t=1：低頭看紙（〈一百四十二〉）
   await page.goto('file://' + path.join(here, 'underground.html') + q);
   await page.waitForFunction(() => window.READY === true, null, { timeout: 30000 });
   await page.locator('#c').screenshot({ path: path.join(out, name) });
