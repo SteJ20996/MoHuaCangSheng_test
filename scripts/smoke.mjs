@@ -6028,6 +6028,70 @@ const result = await page.evaluate(async () => {
     const allLen = JSON.stringify(w.packExplored()).length, oldLen = JSON.stringify(Object.fromEntries([...all].map(([k, b]) => [k, Array.from(b, v => v.toString(16).padStart(2, '0')).join('')]))).length;
     ok('v0.9.3: the whole paper seen costs about 50 thousand characters instead of nearly two million', allLen < 60000 && oldLen > 1800000, { allLen, oldLen });
     w.explored = keep; }
+  // ============ v0.10.0 地維（第二章的開頭）：天柱下的地縫「罅」、按兩次順著地維下去、過場、紙背（黑紙白字、極夜、同一個鐘）、燈帽升級、黃獸、低頭看紙、存讀、回到地上 ============
+  { const C = g.ch2, w = g.front, cx = p.x, cy = p.y, keepCells = new Map(), keepKey2 = p.key2, keepStele = p.gongStele, keepCh2 = p.ch2, keepHat = p.worn['帽'], keepList = g.ents.list, keepT = w.time, keepSlot = localStorage.getItem(XIEYI.Game.slotKey(g.slot));
+    const cheb = (a, b, x, y) => Math.max(Math.abs(a - x), Math.abs(b - y)), sleep2 = (ms) => new Promise(r => setTimeout(r, ms));
+    ok('v0.10.0: chapter two is loaded from ch2/ (the back of the paper, the descent and its sound) and attached to the game', !!C && !!window.CH2 && !!window.CH2_CUT && !!window.CH2_AUDIO && typeof C.cross === 'function' && !g.under());
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!keepCells.has(k)) keepCells.set(k, w.get(x, y)); w.set(x, y, ch); };
+    try {
+      for (let y = cy - 9; y <= cy + 9; y++) for (let x = cx - 9; x <= cx + 14; x++) put(x, y, '草');
+      g.ents.list = []; g.paused = false; g.userPaused = false; w.time = Math.floor(w.time / DAY) * DAY + DAY * 0.5;
+      put(cx + 3, cy, '碑'); p.gongStele = { x: cx + 3, y: cy }; p.key2 = null; p.ch2 = {}; C.crackT = 0; C.tick(0.1); const noKey = !C.crack();
+      p.key2 = { day: g.day() }; C.crackT = 0; C.tick(0.1); const c = C.crack(), cells = C.cells();
+      const placed = !!c && cells.length === 3 && cells.every(([a, b]) => w.get(a, b) === '罅' && cheb(a, b, cx + 3, cy) >= 2 && cheb(a, b, cx + 3, cy) <= 10);
+      ok('v0.10.0: the rift 罅 opens by the stele beneath the Pillar only once you hold the cord of the earth (three tiles, at least a step away from the stele)', noKey && placed, { noKey, c, cells });
+      // 面向地縫按 E：問一次、再問一次（紅字），第二下才下去；過場蓋在遊戲上、遊戲停著
+      p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] - 1; p.fx = 0; p.fy = 1; g.ents.px = p.x; g.ents.py = p.y; p.worn['帽'] = { n: '燈帽', c: 1, fuel: 250 };
+      g.action = null; g.pressGather(); const t1 = !!g.talking && /天柱下/.test(document.getElementById('talk-title').textContent) && !/再按一次/.test(document.getElementById('talk-text').textContent);
+      g.talkPick(0); const t2 = !!g.talking && /再按一次/.test(document.getElementById('talk-text').textContent);
+      g.talkPick(0); const cutOn = CH2_CUT.on && g.paused && !!document.getElementById('ch2cut') && !g.under();
+      ok('v0.10.0: facing the rift, E asks once and E again (the second time in red) before you climb down; the descent then plays over the game, which stands still', t1 && t2 && cutOn, { t1, t2, cutOn });
+      await sleep2(700); const px0 = p.x; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', bubbles: true })); const swallowed = !g.keys.has('KeyD'); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', bubbles: true }));
+      const stillUp = !g.under(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Escape', bubbles: true }));
+      const skipped = !CH2_CUT.on && !document.getElementById('ch2cut') && !g.paused && g.under();
+      const toastBack = [...document.querySelectorAll('.toast')].some(t => /幽　都/.test(t.textContent));
+      ok('v0.10.0: during the descent your keys don’t reach the game; Esc skips it — you are on the back of the paper and the title 幽都 comes up', swallowed && stillUp && skipped && toastBack && p.x !== undefined, { swallowed, stillUp, skipped, toastBack, px0 });
+      const B = g.world, st = p.ch2, hat = p.worn['帽'];
+      const isBack = B instanceof CH2.BackWorld && B !== w && g.ents !== g.frontEnts && Math.abs(B.time - w.time) < 1e-6;
+      const night = g.isNight() && !g.ghostNight() && g.viewDark() > 0.99, onCrack = cells.every(([a, b]) => B.get(a, b) === "罅"), stand = G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0 && cheb(p.x, p.y, c[0] + 1, c[1]) <= 3;
+      ok('v0.10.0: the back of the paper is its own world on the same clock — polar night (dark all day, but no wraith nights), the same rift above you, and you stand on open ground by it', isBack && night && onCrack && stand, { isBack, night, onCrack, stand, t: [B.time, w.time] });
+      const upg = !!st.hat && st.been === 1 && hat.fuel === 500 && g.hatMax() === 1000 && Math.abs(g.playerLight() - 10.4) < 1e-6 && /一千/.test(g.hatRefitText());
+      ok('v0.10.0: the first time down the lamp hat upgrades by itself — a candle lasts 1000 s (what was left doubles: 250 → 500) and you see ten tiles', upg, { hat: st.hat, been: st.been, fuel: hat.fuel, max: g.hatMax(), pl: g.playerLight() });
+      // 黃獸：兩隻蹲在地縫兩頭、不走動，跟牠們說話一次說一段
+      C.tick(0.1); const yb = g.ents.list.filter(e => e.type === '黃獸'), two = yb.length === 2 && yb.every(e => C.yellowCells().some(([a, b]) => a === e.x && b === e.y));
+      const y0 = yb[0] && [yb[0].x, yb[0].y]; for (let i = 0; i < 40; i++) g.ents.update(0.1, g); const still = !!yb[0] && yb[0].x === y0[0] && yb[0].y === y0[1];
+      p.x = p.rx = yb[0].x + 1; p.y = p.ry = yb[0].y; p.fx = -1; p.fy = 0; g.action = null; g.pressGather(); const say1 = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
+      g.action = null; g.pressGather(); const say2 = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
+      ok('v0.10.0: two yellow beasts crouch at the two ends of the rift and don’t wander; E by one of them talks, a different piece each time (Youdu, Houtu…)', two && still && /幽都/.test(say1) && /后土/.test(say1) && say2 && say2 !== say1 && st.yellow === 2, { two, still, n: yb.length, say1: say1.slice(0, 40), say2: say2.slice(0, 40) });
+      // 低頭看紙：T 在紙背不是觀星，是低頭；有東西逼近就回神
+      p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 3; g.ents.list = g.ents.list.filter(e => e.type === '黃獸');
+      await press('KeyT', 20); const lookOn = !!C.look && !g.gaze; C.lookTick(1); const full = C.lookK() > 0.99;
+      g.renderer.draw(g, 0, 1); const drawn = g.renderer.back === true;
+      const wolf = g.ents.add('狼', p.x + 5, p.y, { moveT: 99, calm: 0 }); if (wolf) wolf.chaseAt = B.time; C.look.scanT = 0; C.lookTick(0.05); const snap = !!C.look && C.look.dir < 0 && C.look.fast; C.lookTick(0.5); const gone = !C.look;
+      g.ents.list = g.ents.list.filter(e => e !== wolf);
+      ok('v0.10.0: on the back T looks down at the paper (not up at a sky); the ink from above shows where your lamp reaches; a beast closing in snaps you out of it fast', lookOn && full && drawn && snap && gone, { lookOn, full, drawn, snap, gone });
+      // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
+      p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+      const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;
+      const fresh = () => JSON.parse(JSON.stringify(sv));   // 每次讀都用一份新的（讀檔會直接拿存檔裡的物件來用）
+      g.load(fresh()); const back2 = g.under() && g.world instanceof CH2.BackWorld && p.x === c[0] + 1 && p.y === c[1] + 2 && g.front.get(cx + 3, cy) === '碑' && g.world.get(c[0], c[1]) === '罅';
+      ok('v0.10.0: the save keeps the surface as world and the back of the paper as back (anchor = the rift); loading it puts you back where you stood under the paper', shape && back2, { shape, back2, side: sv.player.ch2 && sv.player.ch2.side });
+      const C0 = g.ch2; g.ch2 = null; g.load(fresh()); const orphan = !g.under() && cheb(p.x, p.y, c[0] + 1, c[1]) <= 4 && !!g.backRaw && g.saveObj().back === g.backRaw; g.ch2 = C0; g.load(fresh());
+      ok('v0.10.0: a copy without chapter two that loads such a save puts you on the surface by the rift and keeps the back of the paper in the save untouched', orphan && g.under(), { orphan, under: g.under() });
+      // 回到地上（不演過場）：天柱下、站在地縫旁；地上那一張照舊
+      C.noCut = true; C.cross('front'); C.noCut = false;
+      const upOk = !g.under() && g.world === w && g.ents === g.frontEnts && cheb(p.x, p.y, c[0] + 1, c[1]) <= 3 && [...document.querySelectorAll('.toast')].some(t => /天柱下/.test(t.textContent)) && p.ch2.side === 'front' && p.ch2.been === 1;
+      ok('v0.10.0: climbing back up puts you beside the rift on the surface with the title 天柱下; going down again is the same rift (it stays open)', upOk && C.crack()[0] === c[0], { upOk, x: p.x, y: p.y });
+      C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > 490 && p.worn['帽'].fuel <= 500; p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
+      ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead });
+    } finally {
+      if (g.under() && C) C.surface('test'); if (CH2_CUT.on) CH2_CUT.stop();
+      for (const [k, v] of keepCells) { const [x, y] = k.split(',').map(Number); w.set(x, y, v); }
+      g.ents.list = keepList; p.key2 = keepKey2; p.gongStele = keepStele; p.ch2 = keepCh2; p.worn['帽'] = keepHat; w.time = keepT; if (C) { C.back = null; C.backEnts = null; C.look = null; } g.backRaw = null;
+      p.x = p.rx = cx; p.y = p.ry = cy; g.ents.px = cx; g.ents.py = cy; p.hp = p.hpMax; p.dead = false; g.paused = false; g.talking = null; document.getElementById('talk').classList.add('hidden'); document.querySelectorAll('.toast').forEach(t => t.remove());
+      if (keepSlot) localStorage.setItem(XIEYI.Game.slotKey(g.slot), keepSlot);
+    }
+  }
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
   let frames = 0; const t0 = performance.now(); await new Promise((res) => { const tick = () => { frames++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });

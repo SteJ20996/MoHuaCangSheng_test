@@ -25,6 +25,21 @@
   // 門 v0.9.53 起跟窗一樣：不墊底、不擋光（使用者定）
   const WALL_GLOW = [0.24, 0.38, 0.35, 0.16];   // 夜裡擋光的字換成暗光字（v0.9.55，乙）：透明度 = 底 + 近燈加的 × 近的程度、暈的濃淡、暈開幾成格（暈只給朝燈的）
   const AFTER_NIGHT = new Set(['thunder', 'scorch', 'feather', 'stars', 'bolt', 'boltWarn', 'geese', 'kun', 'peng', 'grain']);   // 畫在夜色上面的特效（晚上也亮）；其餘的在夜色底下
+  // v0.10.0 地縫：照 scripts/mock/descent.html 的 TEAR（座標以格為單位，原點是地縫的中心）
+  const TEAR = (() => {
+    const hs = (a, b, k) => { const v = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); }, lerp = (a, b, k) => a + (b - a) * k;
+    const N = 10, A = [-1.45, -0.34], B = [1.5, 0.4], c = [], ux = B[0] - A[0], uy = B[1] - A[1], ul = Math.hypot(ux, uy), nx0 = -uy / ul, ny0 = ux / ul;
+    for (let i = 0; i <= N; i++) { const k = i / N, j = i && i < N ? (hs(i, 7, 71) - 0.5) * 0.3 : 0; c.push([A[0] + ux * k + nx0 * j, A[1] + uy * k + ny0 * j]); }
+    const Lt = [], Rt = [];
+    for (let i = 0; i <= N; i++) { const k = i / N, w = 0.21 * Math.pow(Math.sin(Math.PI * k), 0.7) * (0.7 + 0.6 * hs(i, 8, 71)), p0 = c[Math.max(0, i - 1)], p1 = c[Math.min(N, i + 1)], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l, w2 = w * (0.7 + 0.6 * hs(i, 9, 71)); Lt.push([c[i][0] + nx * w, c[i][1] + ny * w]); Rt.push([c[i][0] - nx * w2, c[i][1] - ny * w2]); }
+    const jag = (pts, sd) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { out.push(pts[i]); for (let m = 1; m < 4; m++) { const k = m / 4; out.push([lerp(pts[i][0], pts[i + 1][0], k) + (hs(i, m + sd, 72) - 0.5) * 0.07, lerp(pts[i][1], pts[i + 1][1], k) + (hs(i, m + sd + 7, 72) - 0.5) * 0.07]); } } out.push(pts[pts.length - 1]); return out; };
+    const br = (i, dx, dy) => { const a = c[i]; return [a, [a[0] + dx * 0.5 + 0.05, a[1] + dy * 0.5], [a[0] + dx, a[1] + dy]]; };
+    return { c, poly: jag(Lt, 0).concat(jag(Rt, 20).reverse()), branches: [br(3, -0.22, -0.62), br(7, 0.28, 0.58), br(5, 0.12, -0.45)] };
+  })();
+  // v0.10.0 低頭看紙：地上的字透到紙背的墨有多濃（[大小, 濃淡]；實心的墨透得濃，草只一點點，〈一百四十二〉）
+  const STAIN = { '山': [1.1, 0.4], '石': [0.95, 0.26], '磊': [1, 0.32], '岩': [0.95, 0.26], '草': [0.9, 0.07], '花': [0.85, 0.1], '木': [0.95, 0.22], '林': [1, 0.26], '森': [1.05, 0.3], '竹': [0.9, 0.2], '果': [0.95, 0.22], '土': [0.9, 0.08], '路': [0.85, 0.08], '沙': [0.85, 0.06], '碑': [1.05, 0.55], '磚': [1, 0.5], '甓': [1, 0.5], '墟': [0.95, 0.36], '門': [0.95, 0.36], '窗': [0.95, 0.28], '床': [0.86, 0.32], '灶': [0.86, 0.34], '鼎': [0.9, 0.36], '櫃': [0.86, 0.3], '甕': [0.86, 0.3], '田': [0.92, 0.32], '苗': [0.86, 0.2], '水': [0.95, 0.12], '湖': [0.95, 0.12], '川': [0.95, 0.12], '池': [0.95, 0.12], '若': [1.2, 0.5], '亭': [1.05, 0.45], '燈': [0.86, 0.3], '籬': [0.86, 0.2], '棧': [0.9, 0.22] };
+  const STAIN_BLOCK = '磚甓';
+  const HAT2_CUT = (r) => [[0, 'rgba(0,0,0,1)'], [Math.min(0.95, 6 / r), 'rgba(0,0,0,1)'], [Math.min(0.985, 10 / r), 'rgba(0,0,0,0.36)'], [1, 'rgba(0,0,0,0)']];   // v0.10.0 升級後的燈帽：六格全亮、六到十格漸暗到三成六、十格外半格內收成全黑（〈一百三十三〉〈一百三十四〉）
   const NIGHT = [12, 16, 36], NIGHT_A = 0.8;   // 夜色（lightMap 鋪的那一層 rgba(12,16,36, 0.8 × 夜色)）：算墨字、光字在全黑時看起來是什麼顏色（v0.9.56）
   const WALL_TINT = { peak: 0.7, width: 0.16, k: [0.45, 0.2, 0.05] };   // 半路的餘燼色（v0.9.56）：墨字變光字的半路，字的亮度會跟夜裡的底一樣（深字變淺字一定會經過這一點，wallCross() 照當下的夜色算是 L 幾成），那一段字帶一點燈色的暗紅（燈色 × k），靠顏色跟偏藍的底分開；亮度照樣只往一個方向走，不閃
   const WALL_COVER = 0.01, WALL_EASE = 0.6;   // v0.9.56 使用者定：字塊至少百分之一落在燈的半徑裡（而且燈照得到它那一面）才換成發光字；燈點上、熄了、人帶著光走近走遠，那幾塊照 0.6 息慢慢亮、慢慢暗
@@ -63,14 +78,14 @@
     }
 
     // 宣紙：暖色底 + 細碎噪點 + 若干纖維
-    makePaper() {
+    makePaper(dark) {   // dark：紙背的黑紙（v0.10.0），纖維只淡淡一點
       const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
       const x = c.getContext('2d');
-      x.fillStyle = '#efe5cf'; x.fillRect(0, 0, S, S);
+      x.fillStyle = dark ? (G.BACK_PAPER || '#0c0b0a') : '#efe5cf'; x.fillRect(0, 0, S, S);
       const img = x.getImageData(0, 0, S, S), d = img.data, rnd = U.mulberry32(7);
-      for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 14; d[i] += n; d[i + 1] += n; d[i + 2] += n * 0.8; }
+      for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * (dark ? 6 : 14); d[i] += n; d[i + 1] += n; d[i + 2] += n * 0.8; }
       x.putImageData(img, 0, 0);
-      x.strokeStyle = 'rgba(120, 95, 60, 0.07)'; x.lineWidth = 1;
+      x.strokeStyle = dark ? 'rgba(239, 227, 200, 0.05)' : 'rgba(120, 95, 60, 0.07)'; x.lineWidth = 1;
       for (let i = 0; i < 160; i++) {
         const ax = rnd() * S, ay = rnd() * S, a = rnd() * Math.PI * 2, l = 10 + rnd() * 40;
         x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo(ax + Math.cos(a + 0.5) * l * 0.5, ay + Math.sin(a + 0.5) * l * 0.5, ax + Math.cos(a) * l, ay + Math.sin(a) * l); x.stroke();
@@ -195,14 +210,18 @@
       const spot = (c, cx, cy, r, stops) => { const X = toX(cx), Y = toY(cy), Rr = r * P, gr = c.createRadialGradient(X, Y, 0, X, Y, Rr); for (const [o, col] of stops) gr.addColorStop(o, col); c.fillStyle = gr; c.fillRect(X - Rr, Y - Rr, Rr * 2, Rr * 2); };
       const CUT = [[0, 'rgba(0,0,0,1)'], [0.55, 'rgba(0,0,0,0.7)'], [0.75, 'rgba(0,0,0,0.33)'], [0.9, 'rgba(0,0,0,0.08)'], [1, 'rgba(0,0,0,0)']];
       const each = (fn) => {   // 每道光（含人身邊看得見的那一圈）：照得到的形與畫法
-        fn(p.rx + 0.5, p.ry + 0.5, g.playerLight(), null);
+        fn(p.rx + 0.5, p.ry + 0.5, g.playerLight(), null, true);
         for (const l of lights) fn(l.cx === undefined ? l.x + 0.5 : l.cx, l.cy === undefined ? l.y + 0.5 : l.cy, l.r + 0.25 * Math.sin(now * 6 + l.x * 3 + l.y), l.c || LAMP);
       };
       const inView = (cx, cy, r) => cx + r >= x0 && cx - r <= x1 + 1 && cy + r >= y0 && cy - r <= y1 + 1;
       if (dark > 0.02) {
-        dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, cols, rows); dc.fillStyle = 'rgba(12,16,36,' + (0.8 * dark) + ')'; dc.fillRect(0, 0, cols, rows);
+        dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, cols, rows); dc.fillStyle = this.back ? 'rgba(5,5,7,0.975)' : 'rgba(12,16,36,' + (0.8 * dark) + ')'; dc.fillRect(0, 0, cols, rows);   // 紙背（v0.10.0）：極夜，光照不到的地方全黑
         dc.globalCompositeOperation = 'destination-out';
-        each((cx, cy, r) => { if (r <= 0 || !inView(cx, cy, r)) return; const sh = this.lightShape(world, cx, cy, r); dc.save(); if (sh) clipTo(dc, sh); spot(dc, cx, cy, r, CUT); dc.restore(); });
+        const hat2 = !!(g.hat2 && g.hat2() && g.hatLight() > 0);
+        const prof = (stops, t) => { let a = 0; for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [t0, c0] = stops[i - 1], [t1, c1] = stops[i], v0 = parseFloat(c0.split(',')[3]), v1 = parseFloat(c1.split(',')[3]); a = v0 + (v1 - v0) * (t - t0) / ((t1 - t0) || 1); break; } return a; };
+        each((cx, cy, r, col, me) => { if (r <= 0 || !inView(cx, cy, r)) return; const sh = this.lightShape(world, cx, cy, r), stops = me && hat2 ? HAT2_CUT(r) : CUT; dc.save(); if (sh) clipTo(dc, sh); spot(dc, cx, cy, r, stops); dc.restore();
+          if (this.back && sh && sh.walls) for (let i = 0; i < sh.walls.length; i += 2) { const wx = sh.walls[i], wy = sh.walls[i + 1], a = prof(stops, Math.hypot(wx + 0.5 - cx, wy + 0.5 - cy) / r); if (a > 0.01) { dc.fillStyle = 'rgba(0,0,0,' + a.toFixed(3) + ')'; dc.fillRect(toX(wx), toY(wy), P, P); } }   // 紙背的石壁：朝光的那一面照得到（v0.10.0）
+        });
         dc.globalCompositeOperation = 'source-over';
       }
       gc.clearRect(0, 0, cols, rows); let glow = false;
@@ -350,7 +369,60 @@
       }
       ctx.restore();
     }
+    backInk(ch, color) {   // 紙背的顏色（v0.10.0）：有配的照 G.BACK_INK，沒配的照原色變淺（同色相、淡一點），黑紙上看得見
+      const B = G.BACK_INK || {}; if (B[ch]) return B[ch];
+      const m = this.backCache || (this.backCache = new Map()); let v = m.get(color); if (v) return v;
+      v = color; const h = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color || ''));
+      if (h) { let s = h[1]; if (s.length === 3) s = s.split('').map(c => c + c).join(''); const r = parseInt(s.slice(0, 2), 16) / 255, gg = parseInt(s.slice(2, 4), 16) / 255, b = parseInt(s.slice(4, 6), 16) / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L0 = (mx + mn) / 2, S0 = mx === mn ? 0 : (mx - mn) / (1 - Math.abs(2 * L0 - 1));
+        let H = 0; if (mx !== mn) { H = mx === r ? ((gg - b) / (mx - mn)) % 6 : mx === gg ? (b - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4; H *= 60; if (H < 0) H += 360; }
+        const L = 0.86 - 0.5 * L0, S = S0 * 0.5, C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((H / 60) % 2 - 1)), M = L - C / 2, [a, bb, c] = H < 60 ? [C, X, 0] : H < 120 ? [X, C, 0] : H < 180 ? [0, C, X] : H < 240 ? [0, X, C] : H < 300 ? [X, 0, C] : [C, 0, X];
+        v = '#' + [a, bb, c].map(t => Math.round((t + M) * 255).toString(16).padStart(2, '0')).join(''); }
+      m.set(color, v); return v;
+    }
+    drawTear(px, py, T, side, t) {   // 地縫（v0.10.0，照 scripts/mock/descent.html）：紙撕開的一道，約三格長、鋸齒邊、兩三條岔縫；地上縫裡露出黑的紙背，紙背縫裡露出米色的正面、漏下天光
+      const ctx = this.ctx, TR = TEAR, rnd = (a, b, k) => this.fxRnd(k * 131 + b, a);
+      const P = TR.poly.map(([x, y]) => [px + x * T, py + y * T]), path = () => { ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+      const mid = [px + TR.c[5][0] * T, py + TR.c[5][1] * T];
+      const hair = (col, w, a) => { for (const b of TR.branches) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineCap = 'round'; for (let k = 0; k < 2; k++) { ctx.lineWidth = w * (1 - k * 0.5); ctx.beginPath(); ctx.moveTo(px + b[k][0] * T, py + b[k][1] * T); ctx.lineTo(px + b[k + 1][0] * T, py + b[k + 1][1] * T); ctx.stroke(); } ctx.restore(); } };
+      const fibers = (col, w, a, k0) => { for (let i = 0; i < P.length; i += 2) { const [x, y] = P[i], dx = mid[0] - x, dy = mid[1] - y, l = Math.hypot(dx, dy) || 1, len = T * (0.04 + 0.08 * rnd(i, 5, k0)), an = (rnd(i, 6, k0) - 0.5) * 0.9, cs = Math.cos(an), sn = Math.sin(an), fx = (dx * cs - dy * sn) / l, fy = (dx * sn + dy * cs) / l; ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.6, T * w); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + fx * len, y + fy * len); ctx.stroke(); } ctx.globalAlpha = 1; };
+      ctx.save();
+      if (side === 'front') {
+        hair('#2a2420', T * 0.05, 0.85);
+        ctx.save(); ctx.shadowColor = 'rgba(60,44,28,0.55)'; ctx.shadowBlur = T * 0.3; ctx.shadowOffsetY = T * 0.07; path(); ctx.fillStyle = '#0c0b0a'; ctx.fill(); ctx.restore();
+        ctx.save(); path(); ctx.clip(); const gr = ctx.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], T * 1.6); gr.addColorStop(0, '#1d1a16'); gr.addColorStop(1, '#060505'); ctx.fillStyle = gr; ctx.fillRect(px - T * 2, py - T * 2, T * 4, T * 4);
+        for (let i = 0; i < 10; i++) { const k = 0.1 + 0.8 * rnd(i, 1, 74), q = TR.c[Math.floor(k * 10)], tw = 0.5 + 0.5 * Math.sin(t * (1.5 + rnd(i, 2, 74) * 2) + i * 2); ctx.globalAlpha = 0.25 + 0.5 * tw; ctx.fillStyle = i % 3 ? '#e8dcc4' : '#f2d98a'; ctx.beginPath(); ctx.arc(px + (q[0] + (rnd(i, 3, 74) - 0.5) * 0.12) * T, py + (q[1] + (rnd(i, 4, 74) - 0.5) * 0.1) * T, T * 0.025, 0, 7); ctx.fill(); }
+        ctx.restore(); ctx.globalAlpha = 1;
+        path(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, T * 0.06); ctx.strokeStyle = '#fbf6ea'; ctx.stroke(); ctx.lineWidth = Math.max(0.8, T * 0.022); ctx.strokeStyle = 'rgba(150,128,92,0.7)'; ctx.stroke();
+        fibers('#fbf6ea', 0.012, 0.85, 75);
+      } else {
+        ctx.globalAlpha = 0.32; ctx.drawImage(this.bloom, mid[0] - T * 2.4, mid[1] - T * 2.4, T * 4.8, T * 4.8); ctx.globalAlpha = 1;
+        hair('#efe5cf', T * 0.045, 0.6);
+        ctx.save(); path(); ctx.clip(); const gr = ctx.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], T * 1.6); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(1, '#d9cdb0'); ctx.fillStyle = gr; ctx.fillRect(px - T * 2, py - T * 2, T * 4, T * 4);
+        for (let i = 0; i < 12; i++) { const q = TR.c[1 + Math.floor(rnd(i, 1, 76) * 9)]; ctx.globalAlpha = 0.25; ctx.fillStyle = '#4a4238'; ctx.fillRect(px + (q[0] + (rnd(i, 2, 76) - 0.5) * 0.15) * T, py + (q[1] + (rnd(i, 3, 76) - 0.5) * 0.12) * T, T * 0.05, T * 0.018); }
+        ctx.restore(); ctx.globalAlpha = 1;
+        path(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, T * 0.06); ctx.strokeStyle = '#1a1714'; ctx.stroke();
+        fibers('#1a1714', 0.014, 0.9, 77);
+      }
+      ctx.restore();
+    }
+    drawStains(g, ox, oy, x0, x1, y0, y1, k) {   // 在紙背低頭看紙（v0.10.0，〈一百四十三〉）：地上每一字的墨從背面透出來——反著、糊開（認不出字），只在燈帽照得到的地方（六格清楚、六到十格漸淡）
+      const ctx = this.ctx, T = this.tile, p = g.player, F = g.front; if (!F) return;
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+        const d = Math.hypot(x - p.x, y - p.y); if (d > 10.4) continue;
+        const ch = F.get(x, y), st = STAIN[ch]; if (!st) continue;
+        const see = d <= 6 ? 1 : d <= 10 ? 1 - 0.64 * (d - 6) / 4 : 0.36 * (10.4 - d) / 0.4, r = U.hash2(x, y, 77), rot = ((r & 255) / 255 - 0.5) * 0.16, sc = 0.84 + ((r >>> 8) & 255) / 255 * 0.16, dx = ((r >>> 16) & 255) / 255 * 6 - 3, dy = ((r >>> 24) & 255) / 255 * 6 - 3;
+        ctx.save(); ctx.translate(ox + x * T + T / 2 + dx, oy + y * T + T / 2 + dy); ctx.rotate(-rot); ctx.globalAlpha = st[1] * see * k; const kk = T * st[0] * sc * 1.3 * 160 / 128; ctx.drawImage(this.stainImg(ch), -kk / 2, -kk / 2, kk, kk); ctx.restore();
+      }
+    }
+    stainImg(ch) {   // 反著寫、糊兩層：一層大的暈、一層小的（實心的磚糊成一塊方的）
+      const m = this.stainCache || (this.stainCache = new Map()); let c = m.get(ch); if (c) return c; const S = 160; c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+      x.translate(S, 0); x.scale(-1, 1); x.fillStyle = '#ddd1b8';
+      if (STAIN_BLOCK.indexOf(ch) >= 0) { x.filter = 'blur(22px)'; x.globalAlpha = 0.55; x.fillRect(26, 26, 108, 108); x.filter = 'blur(12px)'; x.globalAlpha = 0.85; x.fillRect(36, 36, 88, 88); }
+      else { x.font = Math.round(128 * 0.72) + 'px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.filter = 'blur(26px)'; x.globalAlpha = 0.7; x.fillText(L(ch), S / 2, S / 2 + 4); x.filter = 'blur(13px)'; x.globalAlpha = 0.9; x.fillText(L(ch), S / 2 + 3, S / 2 + 6); }
+      m.set(ch, c); return c;
+    }
     drawGlyph(ch, color, px, py, size, rot, alpha, kx, ky) {   // kx、ky：橫、縱拉長幾倍（野牛的身子，v0.7.2）
+      if (this.back) color = this.backInk(ch, color);   // 紙背（v0.10.0）
       const ctx = this.ctx, s = this.dpr, c = rot ? Math.cos(rot) : 1, sn = rot ? Math.sin(rot) : 0, ax = kx || 1, ay = ky || 1;
       ctx.setTransform(s * c * ax, s * sn * ax, -s * sn * ay, s * c * ay, px * s, py * s);
       const a = alpha === undefined ? 1 : alpha, a0 = ctx.globalAlpha;   // v0.9.14 自查：乘在外面已有的透明度上（原本直接蓋成 a、畫完設回 1，墨影外層的半透明被蓋掉）
@@ -574,6 +646,7 @@
 
     draw(g, dt, now) {
       const ctx = this.ctx, T = this.tile, w = this.w, h = this.h, world = g.world, p = g.player;
+      const back = this.back = !!(g.under && g.under()), ch2 = g.ch2 || null, lookK = back && ch2 ? ch2.lookK() : 0, crackAt = ch2 && ch2.crack ? ch2.crack() : null;   // v0.10.0 紙背：黑紙白字（drawGlyph 換色）、低頭看紙的墨痕、地縫
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       // —— 相機：跟著玩家，略帶遲滯
       const cx = p.rx + 0.5, cy = p.ry + 0.5;
@@ -585,7 +658,8 @@
 
       // —— 宣紙隨世界滾動
       if (!this.pattern) this.pattern = ctx.createPattern(this.paper, 'repeat');
-      ctx.save(); ctx.translate(ox, oy); ctx.fillStyle = this.pattern; ctx.fillRect(-ox - 2, -oy - 2, w + 4, h + 4); ctx.restore();
+      if (back && !this.patternBack) this.patternBack = ctx.createPattern(this.makePaper(true), 'repeat');
+      ctx.save(); ctx.translate(ox, oy); ctx.fillStyle = back ? this.patternBack : this.pattern; ctx.fillRect(-ox - 2, -oy - 2, w + 4, h + 4); ctx.restore();
 
       const x0 = Math.floor(-ox / T) - 1, x1 = Math.floor((w - ox) / T) + 1;
       const y0 = Math.floor(-oy / T) - 1, y1 = Math.floor((h - oy) / T) + 1;
@@ -610,7 +684,7 @@
         const lr = ch === '燈' && world.isBig(x, y) ? 10 : d.light;   // 島外那盞燈塔照得最遠（v0.6.10 起燈都多照一格：燈 6、燈塔 10）
         let lavaSkip = false;   // 熔岩連成一片：每二乘二只點一盞（那一塊裡第一格熔岩，半徑 4），光差不多、算得少到四分之一；落單的熔岩照樣亮（v0.7）
         if (d.lava) { const bx = x & ~1, by = y & ~1; for (const [cx, cy] of [[bx, by], [bx + 1, by], [bx, by + 1], [bx + 1, by + 1]]) if (DB[world.get(cx, cy)].lava) { lavaSkip = cx !== x || cy !== y; break; } }
-        if (!lavaSkip && (lr > 0 || burning || lit)) lights.push({ x, y, r: Math.max(d.lava ? 4 : lr, burning ? 2.5 : 0, lit ? 3 : 0), c: burning || d.kind === 'fire' || d.lava ? FIRE : lit ? STOVE : lr >= 9 ? BEACON : LAMP });
+        if (!lavaSkip && (lr > 0 || burning || lit)) lights.push({ x, y, r: Math.max(d.lava ? 4 : lr, burning ? 2.5 : 0, lit ? 3 : 0), c: d.lightCol && !burning ? d.lightCol : burning || d.kind === 'fire' || d.lava ? FIRE : lit ? STOVE : lr >= 9 ? BEACON : LAMP });
         const gs = sub && sub.get(U.key(x, y));
         if (gs) {   // 淖：褐、微微晃；泥：淡褐；焦：焦黑帶一點火光
           if (gs === '湧' || gs === '濤' || gs === '濤身') {   // v0.9.91 浪：湧是一排淺淺的浪花；濤是兩排厚、深藍的一道水牆，浪頭一排白沫（字等地上畫完再寫）
@@ -626,9 +700,11 @@
           continue;
         }
         if (ch === '白' || world.isBig(x, y) || (ch === '舟' && world.shipCells.has(U.key(x, y)))) continue;      // 大字地標、停著的船整體另畫
+        if (ch === '罅' && crackAt) continue;   // 地縫（v0.10.0）整條等地上的字畫完再畫
         const r = U.hash2(x, y, 99);
         let rot = ((r & 255) / 255 - 0.5) * 0.16, scale = (0.84 + ((r >>> 8) & 255) / 255 * 0.16) * d.vis[0];
         let dx = ((r >>> 16) & 255) / 255 * 4 - 2, dy = ((r >>> 24) & 255) / 255 * 4 - 2, alpha = d.vis[1];
+        if (lookK) alpha *= 1 - 0.9 * lookK;   // 低頭看紙：紙背的字退下去，墨痕浮上來
         if (lean) {   // 地在傾：越近斜得越厲害、也往他那邊挪一點
           let bx = 0, by = 0, bd = 99; for (const [cx2, cy2] of lean) { const dd = Math.max(Math.abs(cx2 - x), Math.abs(cy2 - y)); if (dd < bd) { bd = dd; bx = cx2 - x; by = cy2 - y; } }
           if (bd > 0 && bd <= 9) { const k = 1 - (bd - 1) / 9, n = Math.hypot(bx, by); rot += 0.34 * k * bx / n; dx += T * 0.1 * k * bx / n; dy += T * 0.1 * k * by / n; }
@@ -666,6 +742,12 @@
         if (ch === '缸' && world.jarWater(x, y) >= 1) this.drawGlyph('水', G.INK.water, ox + x * T + T * 0.78, oy + y * T + T * 0.76, T * 0.3, 0, 0.8);   // 缸裡有水
       }
 
+      if (crackAt && Math.abs(crackAt[0] - p.x) < 50 && Math.abs(crackAt[1] - p.y) < 50 && world.get(crackAt[0], crackAt[1]) === '罅') {   // 地縫（v0.10.0）：兩面都是同一道；紙背那一面漏著天光，是一處自然的光
+        this.drawTear(ox + (crackAt[0] + 1.5) * T, oy + (crackAt[1] + 0.9) * T, T, back ? 'back' : 'front', now);
+        this.drawGlyph('罅', G.INK.black, ox + (crackAt[0] + 3.05) * T, oy + (crackAt[1] + 1.55) * T, T * 0.7, 0.05, 0.9);
+        if (back) lights.push({ x: crackAt[0] + 1, y: crackAt[1], cx: crackAt[0] + 1.5, cy: crackAt[1] + 0.9, r: 2.8, c: [239, 229, 207] });
+      }
+      if (lookK > 0.01) this.drawStains(g, ox, oy, x0, x1, y0, y1, lookK);
       for (const [wv, cells] of waveGl) {   // v0.9.91 浪的字：湧一格一個小字、淡、輕輕起伏；濤兩格一個大字（約湧的兩倍半）、深藍、跨著浪頭與浪身兩排，浪頭前緣捲一道白沫；兩端收細
         const big = wv.kind === '濤', len = Math.hypot(wv.dx, wv.dy) || 1, ux = wv.dx / len, uy = wv.dy / len;
         if (!big) { for (const [x, y, i] of cells) { const bob = Math.sin(now * 5 + x * 0.9 + y * 0.7), tp = g.waveTaper(wv, i); this.drawGlyph('湧', '#386486', ox + x * T + T / 2, oy + y * T + T / 2 - bob * 1.2, T * 0.78 * (0.55 + 0.45 * tp), bob * 0.04, 0.9 * (0.4 + 0.6 * tp)); } continue; }
@@ -735,6 +817,10 @@
       for (const e of g.ents.list) {
         if (e.x < x0 || e.x > x1 || e.y < y0 || e.y > y1) continue;
         const px = ox + e.rx * T + T / 2, py = oy + e.ry * T + T / 2, d = DB[e.type];
+        if (back) {   // v0.10.0 紙背：生靈八格內在燈帽的光裡才看得清，在別的光（若華、燈、地縫）裡多遠都看得見
+          if (Math.hypot(e.x - p.x, e.y - p.y) > 8 && !lights.some(l => Math.hypot(e.x + 0.5 - (l.cx === undefined ? l.x + 0.5 : l.cx), e.y + 0.5 - (l.cy === undefined ? l.y + 0.5 : l.cy)) <= l.r)) continue;
+          if (ch2 && ch2.drawEnt(this, e, px, py, T, now)) continue;
+        }
         if (e.type === '魄') {
           // 魄：半透明、搖曳、腳下沒影子；煙滅時散開
           const wob = Math.sin(now * 6 + e.bob) * 0.12, fade = e.fade !== undefined ? e.fade : 1;
@@ -935,7 +1021,8 @@
         // 一圈留白讓「人」從字海里浮出來，腳邊一點硃砂像印章
         ctx.save();
         const halo = ctx.createRadialGradient(px, py, T * 0.2, px, py, T * 0.78);
-        halo.addColorStop(0, 'rgba(243,235,216,0.92)'); halo.addColorStop(0.7, 'rgba(243,235,216,0.7)'); halo.addColorStop(1, 'rgba(243,235,216,0)');
+        const hc = back ? '10,9,8' : '243,235,216';   // v0.10.0 紙背：留白是黑紙的顏色（米色那圈會把白的人字吃掉）
+        halo.addColorStop(0, 'rgba(' + hc + ',0.92)'); halo.addColorStop(0.7, 'rgba(' + hc + ',0.7)'); halo.addColorStop(1, 'rgba(' + hc + ',0)');
         ctx.fillStyle = halo; ctx.fillRect(px - T, py - T, T * 2, T * 2);
         ctx.fillStyle = 'rgba(30,20,10,0.16)'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.44, T * 0.32, T * 0.1, 0, 0, 7); ctx.fill();
         ctx.restore();
@@ -1238,13 +1325,14 @@
 
     drawMini(g) {
       const m = this.mctx, S = this.mini.width, N = 50, px = S / N, p = g.player;
-      m.fillStyle = '#efe5cf'; m.fillRect(0, 0, S, S);
+      const back = !!(g.under && g.under());   // v0.10.0 紙背：黑紙，看過的空地淡一點、石壁再淡一點
+      m.fillStyle = back ? '#0c0b0a' : '#efe5cf'; m.fillRect(0, 0, S, S);
       const half = N >> 1;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const x = p.x - half + i, y = p.y - half + j;
         if (!g.world.isSeen(x, y)) continue;                    // 沒看過的地方還是白紙
         const ch = g.world.get(x, y);
-        m.fillStyle = g.world.isBurning(x, y) ? MINI['火'] : (MINI[ch] || '#999');
+        m.fillStyle = back ? (ch === '白' ? '#2a2723' : ch === '壁' ? '#5a5853' : ch === '華' || ch === '罅' ? '#fbe7a6' : (G.BACK_INK || {})[ch] ? '#7d776c' : '#4a4640') : g.world.isBurning(x, y) ? MINI['火'] : (MINI[ch] || '#999');
         m.fillRect(i * px, j * px, px + 0.5, px + 0.5);
       }
       m.font = '11px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillStyle = '#1c1a17';
