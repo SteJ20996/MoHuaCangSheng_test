@@ -690,6 +690,7 @@
     openKb, closeKb: kbClose, focusOn: (el) => { S.scope = el && el.closest('.overlay'); setFocus(el); }, get steamKb() { return S.steamKb; },   // v0.9.118 螢幕鍵盤（focusOn 給測試用）
     get last() { return S.last; }, get mode() { return S.mode; }, get equip() { return !!S.equip; }, get gear() { return !!S.gear; }, setGear, get focus() { return S.focus; }, get cur() { return S.cur; },
     readout: () => readout(curPad()), family, _S: S,
+    label: (r) => lbl(r), word: (w) => PADW(w), stick: () => stickOk(curPad()),   // v0.9.129 教程的手柄版：照手柄的家族寫鈕上的字、照語言寫「左搖桿／十字鍵」、左搖桿讀不讀得到
     enable(v) { S.on = v !== false; if (!S.on) releaseAll(); },
   };
   if (window.EN) EN.onChange(() => { refreshHints(); if ($('padset') && !hidden($('padset'))) { S.liveText = ''; renderLive(); } });   // v0.9.82：換語言時手柄的按鍵一覽跟著換
