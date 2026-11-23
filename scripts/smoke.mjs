@@ -4917,7 +4917,7 @@ const result = await page.evaluate(async () => {
     w.time = 100 * D + D * 0.5; g.toggleGaze(); g.gaze && g.gazeTick(2, true); const dayInfo = g.sky.draw(g, { az: 3, alt: 0.8, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }); g.gaze && g.gazeTick(0.6, true); const dayTxt = document.getElementById('gaze-info').textContent;
     w.time = 150 * D + D * 0.98; const nightInfo = g.sky.draw(g, { az: 3, alt: 0.8, zoom: 1, culture: 'cn', now: 1, dt: 0.016, live: false, groundA: 0, horizonA: 1 }); g.gaze.dir = -1; g.gaze && g.gazeTick(2, true);
     ok('v0.9.16: by day the sky has only the sun (no stars drawn); on a clear moonless night every star to magnitude 6 is out', dayInfo.lim < -1 && nightInfo.lim > 5.5 && /只有太陽/.test(dayTxt), [dayInfo.lim, nightInfo.lim, dayTxt.slice(-12)]);
-    { // v0.10.0（使用者定：觀星不放慢時間）兩層保險：危險那一邊滲朱墨；盯上你的獸、沒光時的魄、雷要落在身旁，就快快低頭（GAZE_SNAP 0.4 息）；近處有動靜抬不了頭
+    { // v0.9.128（使用者定：觀星不放慢時間）兩層保險：危險那一邊滲朱墨；盯上你的獸、沒光時的魄、雷要落在身旁，就快快低頭（GAZE_SNAP 0.4 息）；近處有動靜抬不了頭
       const keepL = g.ents.list, keepB = g.bolts; g.ents.list = []; g.bolts = []; w.time = 150 * D + D * 0.92; p.hp = p.hpMax; p.x = p.rx = cx; p.y = p.ry = cy; g.msgText = '';
       const up = () => { g.msgText = ''; g.toggleGaze(); if (g.gaze) { g.gazeTick(2, true); g.gaze.az = 0; } return !!g.gaze && g.gaze.s === 1; }, scan = () => { if (g.gaze) { g.gaze.scanT = 0; g.gazeTick(0.016, true); } };
       const down = () => { if (g.gaze) { g.gaze.dir = -1; g.gazeTick(2, true); } };
@@ -4926,20 +4926,22 @@ const result = await page.evaluate(async () => {
       if (mk) mk.v = 1; g.gazeTick(0, false);   // 面向北：東邊的狼，墨在右緣
       const cv = g.sky.cv, cx2 = cv.getContext('2d'), Wc = cv.width, Hc = cv.height, px = (x, y) => cx2.getImageData(x, y, 1, 1).data;
       const R = px(Wc - 3, Hc >> 1), L = px(2, Hc >> 1), side = R[0] - R[2] > L[0] - L[2] + 25;
-      ok('v0.10.0: a wolf that has marked you, eight tiles east, only seeps cinnabar ink in from the right edge of the sky (you face north) — you keep watching', up1 && farStay && inkOn && side, { up1, farStay, inkOn, R: [...R], L: [...L] });
+      ok('v0.9.128: a wolf that has marked you, eight tiles east, only seeps cinnabar ink in from the right edge of the sky (you face north) — you keep watching', up1 && farStay && inkOn && side, { up1, farStay, inkOn, R: [...R], L: [...L] });
       wolf.x = wolf.rx = cx + 5; wolf.chaseAt = w.time; scan(); const snapped = !!g.gaze && g.gaze.dir < 0 && g.gaze.fast && /聽見動靜/.test(g.msgText);
       g.gazeTick(0.45, true); const quick = !g.gaze;
       const blockUp = (g.msgText = '', g.toggleGaze(), !g.gaze && /四周有動靜/.test(g.msgText));
-      ok('v0.10.0: when it closes to five tiles you snap out of it and look down in 0.4 s (not 1.6), and you can’t look up again while it is that close', snapped && quick && blockUp, { snapped, quick, blockUp, msg: g.msgText });
+      ok('v0.9.128: when it closes to five tiles you snap out of it and look down in 0.4 s (not 1.6), and you can’t look up again while it is that close', snapped && quick && blockUp, { snapped, quick, blockUp, msg: g.msgText });
       wolf.chaseAt = undefined; wolf.x = wolf.rx = cx + 3; const calmUp = up(); scan(); const calmStay = !!g.gaze && g.gaze.dir > 0;
       wolf.warnT = 0.3; scan(); const pounce = !!g.gaze && g.gaze.dir < 0 && g.gaze.fast; wolf.warnT = 0; down();
-      ok('v0.10.0: a beast three tiles off that hasn’t marked you doesn’t interrupt; the moment it winds up to pounce, you snap out of it', calmUp && calmStay && pounce, { calmUp, calmStay, pounce });
+      ok('v0.9.128: a beast three tiles off that hasn’t marked you doesn’t interrupt; the moment it winds up to pounce, you snap out of it', calmUp && calmStay && pounce, { calmUp, calmStay, pounce });
       g.ents.list = []; const ghost = g.ents.add('魄', cx, cy - 4, { moveT: 99 });
       g.hasLight = () => true; ghost.dash = 2; const litUp = up(); scan(); const litStay = !!g.gaze && g.gaze.dir > 0, litInk = !!g.gaze && !!g.gaze.ink.get(ghost);
       g.hasLight = () => false; ghost.dash = 0; ghost.y = ghost.ry = cy - 6; scan(); const darkSnap = !!g.gaze && g.gaze.dir < 0 && /背後一涼/.test(g.msgText); down(); delete g.hasLight;
-      ok('v0.10.0: with a light on you, a wraith swooping in only seeps ink (it can only blow out a hand light); with no light, a wraith six tiles off snaps you out of it', litUp && litStay && litInk && darkSnap, { litUp, litStay, litInk, darkSnap, msg: g.msgText });
+      ok('v0.9.128: with a light on you, a wraith swooping in only seeps ink (it can only blow out a hand light); with no light, a wraith six tiles off snaps you out of it', litUp && litStay && litInk && darkSnap, { litUp, litStay, litInk, darkSnap, msg: g.msgText });
       g.ents.list = []; const bUp = up(); g.bolts = [{ x: cx + 1, y: cy, t: 0.9 }]; scan(); const bolt = !!g.gaze && g.gaze.dir < 0 && /天上一亮/.test(g.msgText); g.bolts = []; down();
-      ok('v0.10.0: lightning about to strike beside you snaps you out of it (its one-second warning leaves time to step away)', bUp && bolt, { bUp, bolt, msg: g.msgText });
+      ok('v0.9.128: lightning about to strike beside you snaps you out of it (its one-second warning leaves time to step away)', bUp && bolt, { bUp, bolt, msg: g.msgText });
+      { const X = XIEYI.Xfer, al = X.parse(JSON.stringify({ v: 6, ver: 'v0.10.0', seed: 1, world: {}, player: {} })), nw = X.parse(JSON.stringify({ v: 6, ver: 'v0.10.1', seed: 1, world: {}, player: {} }));
+        ok('v0.9.128: saves written while this version was briefly labelled v0.10.0 still load (only that exact tag; v0.10.1 is still refused as newer)', !(al.why && /新的版本/.test(al.why)) && !!(nw.why && /新的版本/.test(nw.why)), { al: al.why || 'ok', nw: nw.why }); }
       g.ents.list = keepL; g.bolts = keepB; g.gaze = null; document.body.classList.remove('gazing'); document.getElementById('sky').classList.add('hidden'); document.getElementById('gazebar').classList.add('hidden'); g.msgText = ''; }
     paint(cx + 2, cy - 2, cx + 4, cy + 4, '草'); { const x0 = cx - 1, y0 = cy - 1; paint(x0 - 1, y0 - 1, x0 + 3, y0 + 3, '磚'); paint(x0, y0, x0 + 2, y0 + 2, '草'); } p.x = p.rx = cx; p.y = p.ry = cy; g.ents.px = cx; g.ents.py = cy; g.message(''); g.msgText = '';
     g.toggleGaze(); const blocked = !g.gaze && /頭上有頂/.test(g.msgText);
