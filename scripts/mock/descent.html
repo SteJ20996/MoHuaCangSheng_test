@@ -17,7 +17,7 @@
 (async () => {
   const FONT = '"LXGW WenKai TC", serif';
   await document.fonts.load('40px "LXGW WenKai TC"', '山草土石礫花木碑人罅岩苔菌淖泥水根華螢狐豹蛇蠹燈伯幽都極夜天柱下裂口把地維繫在這裡順著去先不再按一次身上的東西都帶房子田照舊回來爬就是火換成淡金色得更遠燒久紙背終日黑光只你第日冬月初三午時息變了1234567890·①②　，。：、？「」');
-  const cv = document.getElementById('c'), ctx = cv.getContext('2d'), W = 1920, H = 1080;
+  const cv = document.getElementById('c'), W = 1920, H = 1080; let ctx = cv.getContext('2d');   // ctx 可暫時換成翻紙用的畫布
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
   const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); }, eIn = (v) => { v = clamp(v); return v * v * v; }, eOut = (v) => { v = clamp(v); return 1 - Math.pow(1 - v, 3); };
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -143,8 +143,11 @@
   const PARTS = Array.from({ length: 96 }, (_, i) => ({ a: rnd(i, 1, 51) * Math.PI * 2, z0: rnd(i, 2, 51), ch: '土石礫根泥水苔紙墨岩'[Math.floor(rnd(i, 3, 51) * 10)], sp: 0.55 + rnd(i, 4, 51) * 0.35, tilt: (rnd(i, 5, 51) - 0.5) * 0.3 }));
   const PARTS2 = Array.from({ length: 96 }, (_, i) => ({ a: rnd(i, 1, 53) * Math.PI * 2, z0: rnd(i, 2, 53), ch: '岩石礫根苔菌土泥紙墨'[Math.floor(rnd(i, 3, 53) * 10)], sp: 0.55 + rnd(i, 4, 53) * 0.35, tilt: (rnd(i, 5, 53) - 0.5) * 0.3 }));
   const FIB = Array.from({ length: 260 }, (_, i) => ({ a: rnd(i, 1, 52) * Math.PI * 2, z0: rnd(i, 2, 52), len: 0.15 + rnd(i, 3, 52) * 0.5 }));
-  const T0 = 3.55, FLIP = [5.45, 6.25];
-  const speed = (t) => t < 5.0 ? lerp(0.45, 1.7, eIn(seg(t, T0, 5.0))) : t < 5.4 ? lerp(1.7, 0, eOut(seg(t, 5.0, 5.4))) : t < 6.25 ? 0 : t < 6.6 ? -1.05 * ease(seg(t, 6.25, 6.6)) : -lerp(1.05, 0.2, eOut(seg(t, 6.6, 7.5)));   // 往下墜越來越快 → 停住 → 往上浮先快後慢
+  // 第四版（使用者：「翻轉那一刻的動畫可不可以更自然一些，現在有點僵硬」）：不急停——墜到底慢下來的時候翻轉就開始了，
+  // 字一路還在漂、翻過去以後慢慢轉成往上浮；翻轉是真的立體翻（近大遠小），起手往回收一點、收尾翻過頭一點再回正；人是紙上的字，跟著紙一起翻
+  const T0 = 3.55, FLIP = [5.15, 6.45];
+  const speed = (t) => t < 4.9 ? lerp(0.45, 1.7, eIn(seg(t, T0, 4.9))) : t < 5.45 ? lerp(1.7, 0.14, eOut(seg(t, 4.9, 5.45))) : t < 5.85 ? lerp(0.14, 0, ease(seg(t, 5.45, 5.85)))
+    : t < 6.45 ? -0.4 * eIn(seg(t, 5.85, 6.45)) : t < 6.8 ? -lerp(0.4, 1.0, ease(seg(t, 6.45, 6.8))) : -lerp(1.0, 0.2, eOut(seg(t, 6.8, 7.7)));
   const TRAVEL = (() => { const a = [0], dt = 1 / 240; for (let k = 1; k <= 13 * 240; k++) a.push(a[k - 1] + speed(T0 + k * dt) * dt); return a; })();
   const travel = (t) => TRAVEL[Math.max(0, Math.min(TRAVEL.length - 1, Math.round((t - T0) * 240)))];
   const frac = (v) => ((v % 1) + 1) % 1;
@@ -173,27 +176,48 @@
     if (back) { ctx.moveTo(0, 34); ctx.lineTo(0, H); } else { ctx.moveTo(0, -H); ctx.lineTo(0, -30); } ctx.stroke();
     ctx.restore();
   }
-  function drawPlayerT(t, back) {   // 紙裡的人：墜的時候墨字、暖黃的火；最深處翻身、火換淡金；翻過來正著、白字，往上浮向你（大一點）
-    const CX = W / 2, CY = H / 2, gold = ease(seg(t, 5.2, 5.45)), flame = mix('#f6b84e', '#fff1bf', gold), halo = mix('#f0a848', '#f2d98a', gold);
-    const burst = Math.exp(-Math.pow((t - 5.35) / 0.2, 2)), rot = back ? 0 : Math.PI * ease(seg(t, 5.0, 5.45)), sc = back ? lerp(1, 1.4, ease(seg(t, 6.3, 7.5))) : 1, white = !back && t < 5.25 ? 0 : 1;
-    bloom(CX + 30 * Math.sin(rot), CY - 30 * Math.cos(rot) * sc, (60 + 260 * burst) * sc, halo, 0.55 + 0.4 * burst);
+  function drawPlayerT(t, back) {   // 紙裡的人：墜的時候墨字、暖黃的火；最深處往後仰一下、火換淡金、變白字；翻過來正著，往上浮向你（大一點）
+    const CX = W / 2, CY = H / 2, gold = ease(seg(t, 5.15, 5.45)), flame = mix('#f6b84e', '#fff1bf', gold), halo = mix('#f0a848', '#f2d98a', gold);
+    const rot = back ? 0.06 * Math.sin(Math.PI * seg(t, 6.2, 6.9)) : -0.3 * Math.sin(Math.PI * 0.5 * seg(t, 4.95, 5.4)), sc = back ? lerp(1, 1.4, ease(seg(t, 6.3, 7.5))) : 1, white = !back && t < 5.2 ? 0 : 1;
+    bloom(CX + 30 * Math.sin(rot), CY - 30 * Math.cos(rot) * sc, 60 * sc, halo, 0.55);
     ctx.save(); ctx.translate(CX, CY + 8); ctx.rotate(rot); ctx.scale(sc, sc);
     if (!white) draw('人', '#2a2420', 0, 0, 52, 0, 1); else draw('人', '#ffffff', 0, 0, 52, 0, 1, halo);
     ctx.fillStyle = flame; ctx.beginPath(); ctx.ellipse(0, -30, 4, 8, 0, 0, 7); ctx.fill(); ctx.restore();
   }
+  // 翻紙：起手往回收一點（蓄勢）、收尾翻過頭一點再回正（easeInOutBack 的力道收小）
+  const flipEase = (u) => { const c1 = 0.9, c2 = c1 * 1.525; u = clamp(u); return u < 0.5 ? (Math.pow(2 * u, 2) * ((c2 + 1) * 2 * u - c2)) / 2 : (Math.pow(2 * u - 2, 2) * ((c2 + 1) * (u * 2 - 2) + c2) + 2) / 2; };
+  const face = document.createElement('canvas'); face.width = W; face.height = H; const fc = face.getContext('2d');
+  function drawCard(ang) {   // 把 face 那一面照立體翻的角度畫上來：一條一條橫的切片，越近的越寬（近大遠小），ang 在 −90°～90° 之間、正面朝你是 0
+    const D = 1700, c = Math.cos(ang), sn = Math.sin(ang), STEP = 4, proj = (ys) => { const f = D / (D + ys * sn); return { y: H / 2 + ys * c * f, w: W * f }; };
+    for (let y0 = 0; y0 < H; y0 += STEP) {
+      const a = proj(y0 - H / 2), b = proj(y0 - H / 2 + STEP), w = (a.w + b.w) / 2, top = Math.min(a.y, b.y), h = Math.abs(b.y - a.y) + 0.7;
+      if (h < 0.25) continue; ctx.drawImage(face, 0, y0, W, STEP, W / 2 - w / 2, top, w, h);
+    }
+    // 轉開時暗一點、一道柔光從紙面掃過去：照紙投影出來的梯形一次蓋上（不一條一條蓋，免得接縫處疊出橫紋）
+    const T = proj(-H / 2), B = proj(H / 2), trap = () => { ctx.beginPath(); ctx.moveTo(W / 2 - T.w / 2, T.y); ctx.lineTo(W / 2 + T.w / 2, T.y); ctx.lineTo(W / 2 + B.w / 2, B.y); ctx.lineTo(W / 2 - B.w / 2, B.y); ctx.closePath(); };
+    const shade = 0.55 * (1 - c); if (shade > 0.005) { ctx.fillStyle = 'rgba(0,0,0,' + shade + ')'; trap(); ctx.fill(); }
+    const sheenA = 0.16 * Math.sin(Math.PI * (1 - c)); if (sheenA > 0.004) { const k = ang / (Math.PI / 2), m = proj(k * H / 2).y, lo = proj(clamp(k - 0.3, -1, 1) * H / 2).y, hi = proj(clamp(k + 0.3, -1, 1) * H / 2).y;
+      if (Math.abs(hi - lo) > 1) { const g = ctx.createLinearGradient(0, lo, 0, hi), mid = clamp((m - lo) / (hi - lo)); g.addColorStop(0, 'rgba(248,241,222,0)'); g.addColorStop(mid, 'rgba(248,241,222,' + sheenA + ')'); g.addColorStop(1, 'rgba(248,241,222,0)'); ctx.fillStyle = g; trap(); ctx.fill(); } }
+  }
   function drawTunnel(t) {
-    const u = seg(t, FLIP[0], FLIP[1]), back = u >= 0.5, sy = Math.abs(Math.cos(Math.PI * u));   // 翻一張紙：先壓成一條線，再翻開另一面
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0c0b0a'; ctx.fillRect(0, 0, W, H);
-    ctx.setTransform(1, 0, 0, Math.max(0.002, sy), 0, H / 2 * (1 - Math.max(0.002, sy)));
-    tunnelFace(t, back); drawPlayerT(t, back);
-    if (u > 0 && u < 1) { ctx.fillStyle = back ? 'rgba(0,0,0,' + 0.6 * (1 - sy) + ')' : 'rgba(30,26,22,' + 0.55 * (1 - sy) + ')'; ctx.fillRect(0, 0, W, H); }   // 翻到側面時暗下去
+    const u = seg(t, FLIP[0], FLIP[1]), th = Math.PI * flipEase(u), back = th > Math.PI / 2, ang = back ? th - Math.PI : th, c = Math.abs(Math.cos(ang));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (u > 0 && u < 1) {   // 翻到側面：看得見紙的邊——上米白、下墨黑的一道，帶纖維
-      const e = clamp(1 - sy * 5), y0 = H / 2; if (e > 0) { ctx.save(); ctx.globalAlpha = e; bloom(W / 2, y0, 900, '#efe5cf', 0.25);
-        const g = ctx.createLinearGradient(0, y0 - 7, 0, y0 + 7); g.addColorStop(0, '#fbf6ea'); g.addColorStop(0.5, '#a99f8c'); g.addColorStop(1, '#121010'); ctx.fillStyle = g; ctx.fillRect(0, y0 - 7, W, 14);
-        for (let i = 0; i < 160; i++) { const x = rnd(i, 1, 57) * W, l = 6 + rnd(i, 2, 57) * 18, up = i % 2 ? -1 : 1; ctx.strokeStyle = up < 0 ? '#fbf6ea' : '#2a2622'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y0 + up * 6); ctx.lineTo(x + (rnd(i, 3, 57) - 0.5) * 8, y0 + up * (6 + l)); ctx.stroke(); }
-        ctx.restore(); } }
-    toast(t, 5.45, 6.9, '燈帽變了', '火換成淡金色：照得更遠、燒得更久。', 1);
+    if (u <= 0) { tunnelFace(t, false); drawPlayerT(t, false); }
+    else if (u >= 1 && Math.abs(ang) < 0.002) { tunnelFace(t, true); drawPlayerT(t, true); }
+    else {
+      // 這一面先畫在另一張畫布上，再照角度切片貼上來；紙後面是深的空
+      fc.setTransform(1, 0, 0, 1, 0, 0); const keep = ctx; ctx = fc; tunnelFace(t, back); drawPlayerT(t, back); ctx = keep;
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#060505'; ctx.fillRect(0, 0, W, H); bloom(W / 2, H / 2, 900, back ? '#1c1a2a' : '#3a342c', 0.35);
+      drawCard(ang);
+      // 翻到側面：紙的邊（上米白、下墨黑、帶纖維）只亮一下
+      const e = clamp(1 - c / 0.16); if (e > 0) { ctx.save(); ctx.globalAlpha = e; const y0 = H / 2, hh = 3 + 4 * e;
+        const g = ctx.createLinearGradient(0, y0 - hh, 0, y0 + hh); g.addColorStop(0, '#fbf6ea'); g.addColorStop(0.5, '#a99f8c'); g.addColorStop(1, '#121010'); ctx.fillStyle = g; ctx.fillRect(0, y0 - hh, W, hh * 2);
+        for (let i = 0; i < 120; i++) { const x = rnd(i, 1, 57) * W, l = 4 + rnd(i, 2, 57) * 12, up = i % 2 ? -1 : 1; ctx.strokeStyle = up < 0 ? '#fbf6ea' : '#2a2622'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y0 + up * hh); ctx.lineTo(x + (rnd(i, 3, 57) - 0.5) * 8, y0 + up * (hh + l)); ctx.stroke(); }
+        ctx.restore(); }
+    }
+    // 燈帽換淡金的那一閃畫在畫面上，不跟著紙翻
+    const burst = Math.exp(-Math.pow((t - 5.3) / 0.22, 2)); if (burst > 0.01) bloom(W / 2, H / 2 - 20, 60 + 300 * burst, '#f2d98a', 0.6 * burst);
+    toast(t, 6.35, 7.4, '燈帽變了', '火換成淡金色：照得更遠、燒得更久。', 1);
   }
   // ================= 三、紙背 =================
   const T = 48, PX = 20, PY = 11, ox = W / 2 - (PX * T + T / 2), oy = H / 2 - (PY * T + T / 2);
