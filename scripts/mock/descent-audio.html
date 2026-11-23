@@ -23,15 +23,20 @@ window.renderAudio = async (UP) => {
   const gain = (v) => { const g = ac.createGain(); g.gain.value = v; return g; };
   const pan = (p) => { const n = ac.createStereoPanner(); n.pan.value = p; return n; };
   const chain = (...ns) => { for (let i = 0; i < ns.length - 1; i++) ns[i].connect(ns[i + 1]); return ns[ns.length - 1]; };
-  const send = (node, dry, wetAmt) => { const d = gain(dry); node.connect(d).connect(master); if (wetAmt) { const w = gain(wetAmt); node.connect(w).connect(verb); } };
+  const send = (node, dry, wetAmt, dark) => { const d = gain(dry); node.connect(d).connect(master); if (wetAmt) { const w = gain(wetAmt); if (dark) node.connect(filt('lowpass', dark, 0.5)).connect(w).connect(verb); else node.connect(w).connect(verb); } };   // dark：送進混響前先低通，尾巴不嘶
   const env = (p, pts) => { p.setValueAtTime(pts[0][1], pts[0][0]); for (let i = 1; i < pts.length; i++) { const [t, v, k] = pts[i]; if (k === 'exp') p.exponentialRampToValueAtTime(Math.max(1e-4, v), t); else p.linearRampToValueAtTime(v, t); } };
   // ---------- 聲音 ----------
+  const M = window.MUTE || {};   // 除錯用：window.MUTE = { wind: 1, rustle: 1, bird: 1, qing: 1 } 把某一樣關掉，找是哪一樣在響
   function wind(t0, t1, lvl) {   // 地上的風拂過草（粉紅噪音、低通、慢慢起伏）＋草葉的沙沙
+    if (M.wind) return;
     const a = gain(0); chain(noise('pink', t0, t1), filt('lowpass', 850, 0.5), a); env(a.gain, [[t0, 0], [t0 + 0.9, lvl], [t1 - 0.9, lvl], [t1, 0]]);
     const lfo = osc('sine', 0.16, t0, t1), lg = gain(lvl * 0.4); lfo.connect(lg).connect(a.gain); send(a, 1, 0.1);
-    const r = gain(0); chain(noise('white', t0, t1), filt('highpass', 3500), r); env(r.gain, [[t0, 0], [t0 + 1.2, lvl * 0.16], [t1 - 0.9, lvl * 0.16], [t1, 0]]); const rl = osc('sine', 0.31, t0, t1), rg = gain(lvl * 0.12); rl.connect(rg).connect(r.gain); send(chain(r, pan(0.3)), 1, 0.05);
+    if (M.rustle) return;
+    // 草葉的沙沙（〈一百四十一〉：原本是高通 3.5k 的白噪音、起伏深，安靜時聽得出兩息一陣的嘶聲——改成粉紅噪音在 3k 附近、小聲、起伏淺而慢、不送混響）
+    const r = gain(0); chain(noise('pink', t0, t1), filt('bandpass', 3000, 0.8), filt('lowpass', 5500, 0.5), r); env(r.gain, [[t0, 0], [t0 + 1.2, lvl * 0.07], [t1 - 0.9, lvl * 0.07], [t1, 0]]); const rl = osc('sine', 0.19, t0, t1), rg = gain(lvl * 0.025); rl.connect(rg).connect(r.gain); send(chain(r, pan(0.3)), 1, 0);
   }
   function bird(t, p) {   // 雀叫：兩三聲快的上滑
+    if (M.bird) return;
     const n = 2 + Math.floor(rand() * 2); for (let k = 0; k < n; k++) { const s = t + k * 0.11, o = osc('sine', 2600, s, s + 0.09), g = gain(0); o.frequency.setValueAtTime(2500 + rand() * 300, s); o.frequency.exponentialRampToValueAtTime(3700 + rand() * 500, s + 0.045); o.frequency.exponentialRampToValueAtTime(3000, s + 0.085);
       env(g.gain, [[s, 0], [s + 0.01, 0.05], [s + 0.085, 0.0001, 'exp']]); send(chain(o, g, pan(p)), 1, 0.25); }
   }
@@ -75,8 +80,10 @@ window.renderAudio = async (UP) => {
     env(fl.gain, [[t0, 0], [t1 - 0.15, lvl * 0.22], [t1, 0]]); env(lg.gain, [[t0, 0], [t1 - 0.15, lvl * 0.2], [t1, 0]]); send(chain(fl, pan(0.15)), 1, 0.05);
     for (const det of [0, 0.7]) { const o = osc('sawtooth', 98 + det, t0, t1 + 0.1), lp = filt('lowpass', 420, 0.7), og = gain(0); o.frequency.exponentialRampToValueAtTime(131 + det, t1); env(og.gain, [[t0, 0], [t1 - 0.2, lvl * 0.09], [t1, 0]]); send(chain(o, lp, og), 1, 0.1); }
   }
-  function qing(t, f0, lvl, wetAmt) {   // 磬：石頭的幾個不成倍的泛音，各自長短不一
-    [[1, 1, 3.6], [2.76, 0.5, 2.3], [5.4, 0.3, 1.5], [8.93, 0.17, 0.9], [13.34, 0.09, 0.6]].forEach(([r, a, d]) => { const o = osc('sine', f0 * r, t, t + d + 0.1), g = gain(0); env(g.gain, [[t, 0], [t + 0.004, lvl * a], [t + d, 0.0001, 'exp']]); send(chain(o, g), 1, wetAmt); });
+  function qing(t, f0, lvl, wetAmt, soft) {
+    if (M.qing) return;   // 磬：石頭的幾個不成倍的泛音，各自長短不一；soft：只留下面三個泛音、短一點、混響先低通（〈一百四十一〉：回到天柱下那一聲原本拖兩息的嘶聲）
+    const parts = [[1, 1, 3.6], [2.76, 0.5, 2.3], [5.4, 0.3, 1.5], [8.93, 0.17, 0.9], [13.34, 0.09, 0.6]];
+    (soft ? parts.slice(0, 3).map(([r, a, d]) => [r, a, d * 0.8]) : parts).forEach(([r, a, d]) => { const o = osc('sine', f0 * r, t, t + d + 0.1), g = gain(0); env(g.gain, [[t, 0], [t + 0.004, lvl * a], [t + d, 0.0001, 'exp']]); send(chain(o, g), 1, wetAmt, soft ? 2800 : 0); });
   }
   function impact(t, f0) {   // 落水：一聲水滴（短促上揚）、底下一聲悶、濺起水花；接著一聲磬
     const o = osc('sine', 520, t, t + 0.2), g = gain(0); o.frequency.exponentialRampToValueAtTime(1500, t + 0.03); env(g.gain, [[t, 0], [t + 0.004, 0.45], [t + 0.14, 0.0001, 'exp']]); send(chain(o, g), 1, 0.35);
