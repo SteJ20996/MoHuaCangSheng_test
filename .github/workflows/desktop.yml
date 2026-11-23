@@ -11,7 +11,7 @@ name: 桌面版（Electron）
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, ch1]   # v0.9.128 起兩份：main 是第二章這條線（0.10.x），ch1 是第一章（0.9.x，上 Steam 的第一章從正式庫的 ch1 打）
     paths: ['src/**', 'index.html', 'style.css', 'scripts/build-single.py', 'desktop/**', '.github/workflows/desktop.yml']
 permissions:
   contents: read

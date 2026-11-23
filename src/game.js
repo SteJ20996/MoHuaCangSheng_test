@@ -18,14 +18,16 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.0';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.128';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
   const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const verNo = (v) => { const m = /^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(v || '')); return m ? [+m[1], +m[2], +(m[3] || 0)] : null; };
   window.XIEYI_VER = GAME_VER;   // 手柄讀數附上版號（v0.9.74）
-  const verNewer = (v) => { const a = verNo(v), b = verNo(GAME_VER); if (!a || !b) return false; for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+  // v0.9.128 先用 v0.10.0 發到測試服、試玩預覽一回（2026-11-23，一兩個鐘頭；使用者定 v0.10.0 留給地維），那時存的檔當 v0.9.128 讀
+  const verAlias = (v) => (String(v || '') === 'v0.10.0' && (verNo(GAME_VER) || [])[1] === 9 ? 'v0.9.128' : v);
+  const verNewer = (v0) => { const v = verAlias(v0), a = verNo(v), b = verNo(GAME_VER); if (!a || !b) return false; for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
   const plainObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
   if (new URLSearchParams(location.search).get('demo') === '1' && !SERVER.demo) SERVER.demo = {};   // v0.9.38：網址帶 ?demo=1 就照試玩服跑（冒煙測試用；只會收緊、不會打開什麼）
@@ -248,10 +250,10 @@
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
   const boltTier = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); return ax > 1 || ay > 1 ? -1 : ax + ay; };   // 0 正中、1 十字、2 四角、-1 不在三乘三裡
   // v0.9.16 觀星（使用者定）：T 抬頭，畫面從俯視地面轉成仰望天空（GAZE_T 息的動畫，低頭反過來）；屋裡、洞裡、水裡、戰中看不了；
-  // 挨了打就低頭（v0.10.0 起有東西逼近也低頭，見下）；夜裡晴天看著星，每 GAZE_SAN_GAP 息愜意 +GAZE_SAN
+  // 挨了打就低頭（v0.9.128 起有東西逼近也低頭，見下）；夜裡晴天看著星，每 GAZE_SAN_GAP 息愜意 +GAZE_SAN
   const GAZE_T = 1.6, GAZE_ALT = 52 * Math.PI / 180, GAZE_ALT_MIN = 4 * Math.PI / 180, GAZE_ALT_MAX = 89.5 * Math.PI / 180, GAZE_PAN = 70 * Math.PI / 180, GAZE_SAN = 1, GAZE_SAN_GAP = 5;
   const GAZE_CULTURES = [['cn', '星官'], ['west', '星座'], ['none', '不連線']];
-  // v0.10.0 使用者定（觀星不放慢時間，照建議做兩層保險）：
+  // v0.9.128 使用者定（觀星不放慢時間，照建議做兩層保險）：
   // ①危險從哪一邊來，畫面那一邊就從邊上滲進一層淡朱墨，越近越濃（GAZE_INK_R 格內；`gazeInk()`）——前方在下緣、身後在上緣、左右在左右；
   // ②逼近了自己回過神來，快快低頭（GAZE_SNAP 息，平常低頭 GAZE_T）：盯上你（GAZE_AWARE 息內朝你走過來、要撲、被惹）的敵對獸 GAZE_BEAST 格、
   //   身上沒光時魄 GAZE_GHOST 格、小魔王 GAZE_MINI 格、海上的蜃 GAZE_SHEN 格、雷要落在身旁一格內（`gazeDanger()`）；還在近處時抬不了頭。
@@ -746,8 +748,8 @@
       else if (c === 'Minus' || c === 'NumpadSubtract') this.gazeZoom(-1);
       else if (c === 'KeyN') this.message(SFX.toggle() ? tr('已靜音', 'Muted', '消音') : tr('聲音已開', 'Sound on', '音あり'));
     }
-    gazeEnd(why, fast) { if (this.gaze && this.gaze.dir > 0) { this.gaze.dir = -1; if (fast) this.gaze.fast = true; if (why) this.message(why); } }   // fast：回過神來，GAZE_SNAP 息低頭（v0.10.0）
-    // v0.10.0 觀星的兩層保險：四周有什麼在逼近。g 給了就順手把要滲墨的記進 g.ink（Map：生靈 → { a 方位, k 濃淡目標, v 現在的濃淡 }）
+    gazeEnd(why, fast) { if (this.gaze && this.gaze.dir > 0) { this.gaze.dir = -1; if (fast) this.gaze.fast = true; if (why) this.message(why); } }   // fast：回過神來，GAZE_SNAP 息低頭（v0.9.128）
+    // v0.9.128 觀星的兩層保險：四周有什麼在逼近。g 給了就順手把要滲墨的記進 g.ink（Map：生靈 → { a 方位, k 濃淡目標, v 現在的濃淡 }）
     // 回傳回過神來的那一句（空字串就是還安全）；start 是按 T 那一下（近處有動靜就抬不了頭）
     gazeDanger(start, g) {
       const p = this.player, E = this.ents, now = this.world.time, lit = this.hasLight();
@@ -816,7 +818,7 @@
         const why = (this.hitN || 0) !== g.hit ? tr('挨了一下，回過神來。', 'A blow snaps you out of it.', '一撃くらって我に返った。') : this.gazeBlock();
         if (why) { this.gazeWhy = why; this.gazeEnd(why === '…' ? '' : why, true); }
       }
-      if (live && g.dir > 0) {   // v0.10.0：每 GAZE_SCAN 息看一次四周；逼近了就回過神來
+      if (live && g.dir > 0) {   // v0.9.128：每 GAZE_SCAN 息看一次四周；逼近了就回過神來
         g.scanT -= dt;
         if (g.scanT <= 0) { g.scanT = GAZE_SCAN; const why = this.gazeDanger(false, g); if (why) { this.gazeWhy = why; this.gazeEnd(why, true); this.gazeSnapN = (this.gazeSnapN || 0) + 1; } }
       }
@@ -829,7 +831,7 @@
       const e = U.smoothstep(0, 1, g.s), a0 = sky.altStart(), alt = a0 + (g.alt - a0) * e, sG = Math.max(0, Math.min(1, (alt - a0) / (0 - a0)));   // 鏡頭從看著地（地平線在畫面頂上）仰到看著天
       const tile = DB[this.world.get(p.x, p.y)], sea = !!(p.sailing || p.swimming || (tile && tile.kind === 'water'));
       const fest = this.festNow(), sr = sky.draw(this, { az: g.az, alt, zoom: g.zoom, culture: this.gazeCulture, now: this.animT || 0, dt, live, ground: $('world'), groundK: 1 + 3 * sG, groundA: 1 - U.smoothstep(0.55, 0.95, g.s), horizonA: U.smoothstep(0.1, 0.55, g.s), sea, mouse: g.mouse, qixi: fest === 'qixi' && this.isNight() });
-      this.gazeInk(sky, g, e, live ? dt : 0);   // v0.10.0：危險那一邊滲朱墨
+      this.gazeInk(sky, g, e, live ? dt : 0);   // v0.9.128：危險那一邊滲朱墨
       const w = this.world, night = this.darkness(), wx = this.wxHere(), clear = !wx;
       if (live && g.s >= 1 && night > 0.7 && clear && sr) {   // 節令（v0.9.66）：七夕看見鵲橋、中秋賞到月
         if (fest === 'qixi' && sr.qixi) this.festReward('qixi', tr('織女與牽牛之間，鵲搭起了橋。', 'Magpies have built a bridge between the Weaver Girl and the Cowherd. ', '織女と牽牛のあいだに、鵲が橋を架けた。'));
