@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.127';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.0';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -248,9 +248,15 @@
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
   const boltTier = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); return ax > 1 || ay > 1 ? -1 : ax + ay; };   // 0 正中、1 十字、2 四角、-1 不在三乘三裡
   // v0.9.16 觀星（使用者定）：T 抬頭，畫面從俯視地面轉成仰望天空（GAZE_T 息的動畫，低頭反過來）；屋裡、洞裡、水裡、戰中看不了；
-  // 挨了打就低頭；夜裡晴天看著星，每 GAZE_SAN_GAP 息愜意 +GAZE_SAN
+  // 挨了打就低頭（v0.10.0 起有東西逼近也低頭，見下）；夜裡晴天看著星，每 GAZE_SAN_GAP 息愜意 +GAZE_SAN
   const GAZE_T = 1.6, GAZE_ALT = 52 * Math.PI / 180, GAZE_ALT_MIN = 4 * Math.PI / 180, GAZE_ALT_MAX = 89.5 * Math.PI / 180, GAZE_PAN = 70 * Math.PI / 180, GAZE_SAN = 1, GAZE_SAN_GAP = 5;
   const GAZE_CULTURES = [['cn', '星官'], ['west', '星座'], ['none', '不連線']];
+  // v0.10.0 使用者定（觀星不放慢時間，照建議做兩層保險）：
+  // ①危險從哪一邊來，畫面那一邊就從邊上滲進一層淡朱墨，越近越濃（GAZE_INK_R 格內；`gazeInk()`）——前方在下緣、身後在上緣、左右在左右；
+  // ②逼近了自己回過神來，快快低頭（GAZE_SNAP 息，平常低頭 GAZE_T）：盯上你（GAZE_AWARE 息內朝你走過來、要撲、被惹）的敵對獸 GAZE_BEAST 格、
+  //   身上沒光時魄 GAZE_GHOST 格、小魔王 GAZE_MINI 格、海上的蜃 GAZE_SHEN 格、雷要落在身旁一格內（`gazeDanger()`）；還在近處時抬不了頭。
+  //   身上有光時魄只徘徊、撲上來也只吹手裡的燈與燒蠟燭，不打斷（只滲墨），免得魄夜裡十來息就被拉下來一次
+  const GAZE_SNAP = 0.4, GAZE_BEAST = 5, GAZE_GHOST = 6, GAZE_MINI = 6, GAZE_SHEN = 6, GAZE_AWARE = 1.5, GAZE_INK_R = 10, GAZE_SCAN = 0.1, GAZE_INK_EASE = 5;
   // v0.9.17 垂釣（使用者定：撒網只撈淺水，垂釣釣中層與深海，兩樣不重疊）：浮子落在面前 ROD_REACH 格內的第二格水上（沒有就第一格）；
   // 離岸 ROD_SHORE 格內的海、池、湯算淺水，竿不拋；等 ROD_WAIT 息（晨昏快四成、下雨快一成五）浮子沉 ROD_BITE 息，這時按 F 才上鉤；
   // 要收幾下的魚：每下耗力 ROD_STA、線繃 +ROD_PRESS，魚每 ROD_PULL 息扯一回 +ROD_TUG，線繃每息退 ROD_EASE，繃到 1 線斷（竿耗 ROD_BREAK），
@@ -723,12 +729,12 @@
     toggleGaze() {
       if (this.gaze) { this.gaze.dir = -1; return; }
       if (!this.sky) return;
-      const why = this.gazeBlock(); this.gazeWhy = why; if (why) { if (why !== '…') this.message(why); return; }
+      const why = this.gazeBlock() || this.gazeDanger(true); this.gazeWhy = why; if (why) { if (why !== '…') this.message(why); return; }
       const p = this.player;
-      this.gaze = { s: 0, dir: 1, az: Math.atan2(p.fx || 0, -(p.fy === undefined ? -1 : p.fy || 0)), alt: GAZE_ALT, zoom: 1, held: new Set(), hit: this.hitN || 0, acc: 0, mouse: null, drag: null, infoT: 0 };
+      this.gaze = { s: 0, dir: 1, az: Math.atan2(p.fx || 0, -(p.fy === undefined ? -1 : p.fy || 0)), alt: GAZE_ALT, zoom: 1, held: new Set(), hit: this.hitN || 0, acc: 0, mouse: null, drag: null, infoT: 0, scanT: 0, ink: new Map(), fast: false };
       this.stopWalk(); this.keys.clear(); this.action = null;
       document.body.classList.add('gazing'); $('sky').classList.remove('hidden'); $('gazebar').classList.remove('hidden');
-      if (!this.gazeIntro) { this.gazeIntro = true; this.toast(tr('觀天', 'Sky-watching', '空を見る'), tr('抬頭看天：WASD 或拖曳轉頭，滾輪遠近，空白鍵換星官、西洋星座或不連線，指著星看名字；T 或 Esc 低頭。白天只看得到太陽；夜裡晴天，星的位置照真的天文——夏夜有銀河、織女牛郎，冬夜有參宿、天狼。看著星空，愜意慢慢回來。挨了打會回過神來。', 'You look up at the sky: WASD or drag to turn your head, scroll to zoom, Space to cycle through Chinese asterisms, Western constellations and no lines; point at a star to see its name; T or Esc to look down. By day you see only the sun; on clear nights the stars sit where real astronomy puts them — summer nights bring the Milky Way, the Weaver Girl and the Cowherd; winter nights bring Orion and Sirius. Watching the stars slowly restores your ease. Getting hit snaps you out of it.', '空を見上げる：WASD かドラッグで首を回し、ホイールで遠近、スペースで星官・西洋の星座・線なしを切り替え、星を指すと名前が出る。T か Esc で下を向く。昼は太陽しか見えない。晴れた夜は星の位置が本物の天文どおり——夏の夜には天の川と織女・牽牛、冬の夜には参宿と天狼。星空を眺めていると、愜意がゆっくり戻ってくる。攻撃されると我に返る。'), 12000); }
+      if (!this.gazeIntro) { this.gazeIntro = true; this.toast(tr('觀天', 'Sky-watching', '空を見る'), tr('抬頭看天：WASD 或拖曳轉頭，滾輪遠近，空白鍵換星官、西洋星座或不連線，指著星看名字；T 或 Esc 低頭。白天只看得到太陽；夜裡晴天，星的位置照真的天文——夏夜有銀河、織女牛郎，冬夜有參宿、天狼。看著星空，愜意慢慢回來。挨了打、有東西逼近，都會回過神來；危險從哪一邊來，天的那一邊就滲進朱墨。', 'You look up at the sky: WASD or drag to turn your head, scroll to zoom, Space to cycle through Chinese asterisms, Western constellations and no lines; point at a star to see its name; T or Esc to look down. By day you see only the sun; on clear nights the stars sit where real astronomy puts them — summer nights bring the Milky Way, the Weaver Girl and the Cowherd; winter nights bring Orion and Sirius. Watching the stars slowly restores your ease. A blow, or something closing in, snaps you out of it; cinnabar ink seeps in from the side the danger comes from.', '空を見上げる：WASD かドラッグで首を回し、ホイールで遠近、スペースで星官・西洋の星座・線なしを切り替え、星を指すと名前が出る。T か Esc で下を向く。昼は太陽しか見えない。晴れた夜は星の位置が本物の天文どおり——夏の夜には天の川と織女・牽牛、冬の夜には参宿と天狼。星空を眺めていると、愜意がゆっくり戻ってくる。攻撃されたり何かが迫ったりすると我に返る。危険が来る側の空の端には朱の墨がにじむ。'), 12000); }
     }
     gazeZoom(d) { const g = this.gaze; if (g) g.zoom = Math.max(1, Math.min(4, g.zoom * (d > 0 ? 1.18 : 1 / 1.18))); }
     gazeKey(ev) {
@@ -740,17 +746,79 @@
       else if (c === 'Minus' || c === 'NumpadSubtract') this.gazeZoom(-1);
       else if (c === 'KeyN') this.message(SFX.toggle() ? tr('已靜音', 'Muted', '消音') : tr('聲音已開', 'Sound on', '音あり'));
     }
-    gazeEnd(why) { if (this.gaze && this.gaze.dir > 0) { this.gaze.dir = -1; if (why) this.message(why); } }
+    gazeEnd(why, fast) { if (this.gaze && this.gaze.dir > 0) { this.gaze.dir = -1; if (fast) this.gaze.fast = true; if (why) this.message(why); } }   // fast：回過神來，GAZE_SNAP 息低頭（v0.10.0）
+    // v0.10.0 觀星的兩層保險：四周有什麼在逼近。g 給了就順手把要滲墨的記進 g.ink（Map：生靈 → { a 方位, k 濃淡目標, v 現在的濃淡 }）
+    // 回傳回過神來的那一句（空字串就是還安全）；start 是按 T 那一下（近處有動靜就抬不了頭）
+    gazeDanger(start, g) {
+      const p = this.player, E = this.ents, now = this.world.time, lit = this.hasLight();
+      let why = '', best = Infinity;
+      const seen = g ? new Set() : null;
+      const note = (o, d, snapR, line) => {
+        if (snapR && d <= snapR && d < best) { best = d; why = line; }
+        if (!g || d > GAZE_INK_R) return;
+        const k = U.clamp((GAZE_INK_R + 1 - d) / GAZE_INK_R, 0, 1) * (snapR && d <= snapR ? 1 : 0.75);
+        const a = Math.atan2(o.x - p.x, -(o.y - p.y)); let m = g.ink.get(o);
+        if (!m) { m = { a, k, v: 0, seed: Math.random() * 1000 }; g.ink.set(o, m); } else { m.a = a; m.k = k; }
+        seen.add(o);
+      };
+      for (const o of E.list) {
+        if (!o || !(o.hp > 0) || o.tame || o.shade) continue;
+        const d = U.cheb(o.x, o.y, p.x, p.y); if (d > GAZE_INK_R) continue;
+        if (o.type === '魄') {
+          if (o.frozen || (o.fade !== undefined && o.fade < 1)) continue;
+          if (!lit) note(o, d, GAZE_GHOST, tr('背後一涼，回過神來。', 'A chill at your back snaps you out of it.', '背筋がひやりとして我に返った。'));
+          else if (o.dash > 0) note(o, d, 0, '');   // 身上有光：撲上來只吹手裡的燈、燒蠟燭，只滲墨不打斷
+        } else if (o.type === '蜃') note(o, d, GAZE_SHEN, tr('海上起了腥氣，回過神來。', 'A fishy reek rises from the sea and snaps you out of it.', '海から生臭い気が立ちのぼり、我に返った。'));
+        else if (CHASE_MINI.indexOf(o.type) >= 0) note(o, d, GAZE_MINI, tr('聽見動靜，回過神來。', 'A sound nearby snaps you out of it.', '物音がして我に返った。'));
+        else if (E.isHostile(o) || o.provoked > 0) {
+          const hostile = E.isHostile(o), aware = o.warnT > 0 || (hostile && o.provoked > 0) || (o.chaseAt !== undefined && now - o.chaseAt <= GAZE_AWARE);   // 盯上你了：要撲、被惹的敵對獸、這一息半內朝你走過來（被惹的鹿只會跑，不算）
+          if (aware) note(o, d, GAZE_BEAST, tr('聽見動靜，回過神來。', 'A sound nearby snaps you out of it.', '物音がして我に返った。'));
+        }
+      }
+      for (const b of this.bolts || []) if (U.cheb(b.x, b.y, p.x, p.y) <= 1 && !why) why = tr('天上一亮，回過神來。', 'A flash overhead snaps you out of it.', '空がぱっと光って我に返った。');   // 雷要落在身旁
+      if (g) for (const [o, m] of g.ink) if (!seen.has(o)) m.k = 0;   // 走遠了、死了：慢慢退掉
+      if (start && why) return tr('四周有動靜，這時候顧不上看天。', 'Something is stirring nearby; this is no time to watch the sky.', 'あたりに気配がある。今は空を見ている場合ではない。');
+      return why;
+    }
+    gazeInk(sky, g, e, dt) {   // 危險那一邊從畫面邊上滲進淡朱墨：前方在下緣、身後在上緣、左右照左右；越近越濃，抬頭低頭時跟著淡
+      if (!g.ink || !g.ink.size) return;
+      const ctx = sky.ctx, W = sky.cv.width, H = sky.cv.height, m0 = Math.min(W, H), t = this.animT || 0, ease = Math.min(1, dt * GAZE_INK_EASE);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over';
+      for (const [o, m] of g.ink) {
+        m.v += (m.k - m.v) * (dt > 0 ? ease : 0);
+        if (m.k <= 0 && m.v < 0.02) { g.ink.delete(o); continue; }
+        const v = m.v * e; if (v < 0.01) continue;
+        const r = m.a - g.az, sx = Math.sin(r), sy = Math.cos(r);   // 前方 (0,1) 下緣、右方 (1,0)、身後 (0,−1) 上緣
+        const tt = Math.min(W / 2 / Math.max(1e-6, Math.abs(sx)), H / 2 / Math.max(1e-6, Math.abs(sy)));
+        const cx = W / 2 + sx * tt, cy = H / 2 + sy * tt, tx = -sy, ty = sx;   // 邊上那一點、沿著邊的方向
+        const R0 = m0 * (0.22 + 0.2 * v), pulse = v > 0.7 ? 0.08 * Math.sin(t * 9) : 0;
+        for (let i = 0; i < 6; i++) {   // 幾團墨，沿邊散開、慢慢洇
+          const h = Math.sin(m.seed + i * 12.9898) * 43758.5453, f = h - Math.floor(h), f2 = (f * 7.13) % 1;
+          const off = (i - 2.5) / 2.5 * R0 * 0.9 + Math.sin(t * 0.7 + m.seed + i) * R0 * 0.08;
+          const bx = cx + tx * off - sx * R0 * 0.15 * f2, by = cy + ty * off - sy * R0 * 0.15 * f2;
+          const rr = R0 * (0.55 + 0.45 * f) * (1 + pulse) * (i === 2 || i === 3 ? 1.25 : 1);
+          const a = Math.min(0.62, (0.18 + 0.4 * v) * (0.7 + 0.3 * f2));
+          const gr = ctx.createRadialGradient(bx, by, 0, bx, by, rr);
+          gr.addColorStop(0, 'rgba(176,48,30,' + a.toFixed(3) + ')'); gr.addColorStop(0.45, 'rgba(160,40,26,' + (a * 0.55).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(140,32,22,0)');
+          ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(bx, by, rr, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
     moonPhase(d) { const n = (d % 30) + 1; return n === 1 ? '朔' : n <= 6 ? '蛾眉月' : n <= 8 ? '上弦月' : n <= 14 ? '盈凸月' : n <= 16 ? '望（滿月）' : n <= 22 ? '虧凸月' : n <= 24 ? '下弦月' : n <= 29 ? '殘月' : '晦'; }
     gazeTick(dt, live) {
       const g = this.gaze, p = this.player, R = this.renderer, sky = this.sky;
-      g.s = Math.max(0, Math.min(1, g.s + g.dir * dt / GAZE_T));
+      g.s = Math.max(0, Math.min(1, g.s + g.dir * dt / (g.dir < 0 && g.fast ? GAZE_SNAP : GAZE_T)));
       if (g.dir < 0 && g.s <= 0) {   // 低頭完了：回到地上
         this.gaze = null; document.body.classList.remove('gazing'); $('sky').classList.add('hidden'); $('gazebar').classList.add('hidden'); return;
       }
       if (live && g.dir > 0) {   // 挨了打、落水、打起來、走進屋裡：回過神來低頭
         const why = (this.hitN || 0) !== g.hit ? tr('挨了一下，回過神來。', 'A blow snaps you out of it.', '一撃くらって我に返った。') : this.gazeBlock();
-        if (why) { this.gazeWhy = why; this.gazeEnd(why === '…' ? '' : why); }
+        if (why) { this.gazeWhy = why; this.gazeEnd(why === '…' ? '' : why, true); }
+      }
+      if (live && g.dir > 0) {   // v0.10.0：每 GAZE_SCAN 息看一次四周；逼近了就回過神來
+        g.scanT -= dt;
+        if (g.scanT <= 0) { g.scanT = GAZE_SCAN; const why = this.gazeDanger(false, g); if (why) { this.gazeWhy = why; this.gazeEnd(why, true); this.gazeSnapN = (this.gazeSnapN || 0) + 1; } }
       }
       if (live && g.s >= 1) {   // 轉頭
         const az = (g.held.has('KeyD') || g.held.has('ArrowRight') ? 1 : 0) - (g.held.has('KeyA') || g.held.has('ArrowLeft') ? 1 : 0), al = (g.held.has('KeyW') || g.held.has('ArrowUp') ? 1 : 0) - (g.held.has('KeyS') || g.held.has('ArrowDown') ? 1 : 0);
@@ -761,6 +829,7 @@
       const e = U.smoothstep(0, 1, g.s), a0 = sky.altStart(), alt = a0 + (g.alt - a0) * e, sG = Math.max(0, Math.min(1, (alt - a0) / (0 - a0)));   // 鏡頭從看著地（地平線在畫面頂上）仰到看著天
       const tile = DB[this.world.get(p.x, p.y)], sea = !!(p.sailing || p.swimming || (tile && tile.kind === 'water'));
       const fest = this.festNow(), sr = sky.draw(this, { az: g.az, alt, zoom: g.zoom, culture: this.gazeCulture, now: this.animT || 0, dt, live, ground: $('world'), groundK: 1 + 3 * sG, groundA: 1 - U.smoothstep(0.55, 0.95, g.s), horizonA: U.smoothstep(0.1, 0.55, g.s), sea, mouse: g.mouse, qixi: fest === 'qixi' && this.isNight() });
+      this.gazeInk(sky, g, e, live ? dt : 0);   // v0.10.0：危險那一邊滲朱墨
       const w = this.world, night = this.darkness(), wx = this.wxHere(), clear = !wx;
       if (live && g.s >= 1 && night > 0.7 && clear && sr) {   // 節令（v0.9.66）：七夕看見鵲橋、中秋賞到月
         if (fest === 'qixi' && sr.qixi) this.festReward('qixi', tr('織女與牽牛之間，鵲搭起了橋。', 'Magpies have built a bridge between the Weaver Girl and the Cowherd. ', '織女と牽牛のあいだに、鵲が橋を架けた。'));
