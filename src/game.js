@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.126';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.127';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -7551,7 +7551,7 @@
   // 存成檔案：在 claude.ai 的 Artifact 裡用 downloads 能力（會先問玩家要不要存）；桌面版與一般瀏覽器用下載連結；都不行就給一段文字讓玩家自己複製。
   // 讀進來：選檔案或貼上文字，寫進起始頁選著的那一格；那格有存檔要按兩次。測試格的存檔只讀得進測試格（照「測試格不抄到正式格」）
   const XFER_KIND = 'xieyi-save';
-  // v0.9.126 整包（使用者定：正式服換連結，舊連結改成搬家頁）：搬家頁把那個瀏覽器裡這一服的 xieyi.* 原樣包成一份，新連結一次讀進來。
+  // v0.9.126 整包：把一個瀏覽器裡這一服的 xieyi.* 原樣包成一份，另一個連結一次讀進來（v0.9.127 使用者定：原連結就是第一章、不換連結、遊戲裡不提搬家；留著給第二章的新連結帶存檔用）。
   // keys 是 localStorage 的鍵與原文；八格與「繼續遊戲」照原格號讀進來，成就、龍虎榜跟這裡的併，設定只補這裡沒有的
   const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode'];
   // 生存之道的檢索與目錄（v0.9.8 使用者要的）：目錄照三大段與每一條開頭的粗體字列出，點了捲過去、閃一下；
@@ -7927,7 +7927,7 @@
     },
     openImport(n, has, done, bundleDone) {
       this.show(tr('匯入存檔 · 讀進第' + SLOT_NAMES[n] + '格', 'Import save · into slot ' + n, 'セーブを取り込む · スロット' + n + 'へ'), has ? tr('第' + SLOT_NAMES[n] + '格現在有存檔，讀進來會蓋掉它。', 'Slot ' + n + ' has a save now; importing will overwrite it.', 'スロット' + n + 'には今セーブがある。取り込むと上書きされる。') : tr('第' + SLOT_NAMES[n] + '格是空的。', 'Slot ' + n + ' is empty.', 'スロット' + n + 'は空いている。'),
-        tr('選一個匯出的存檔檔案，或把存檔的文字貼在上面。要讀進別格，先關掉，在起始頁點那一格，再按「匯入存檔」。舊連結搬家頁匯出的整包也讀得進來：八格照原本的格號，成就與龍虎榜跟這裡的併。', 'Choose an exported save file, or paste the save’s text above. To import into another slot, close this, click that slot, then press “Import save”. A bundle exported from the old link’s moving page also works: each save goes back into its own slot, and achievements and the leaderboard are merged with the ones here.', '書き出したセーブのファイルを選ぶか、セーブの文章を上に貼り付けよう。別のスロットに取り込むなら、いったん閉じて、タイトルでそのスロットをクリックしてから「セーブを取り込む」を押そう。旧リンクの引っ越しページで書き出した一括ファイルも読み込める：セーブは元のスロット番号のまま入り、実績と天下番付はここのものと合わせる。'));
+        tr('選一個匯出的存檔檔案，或把存檔的文字貼在上面。要讀進別格，先關掉，在起始頁點那一格，再按「匯入存檔」。', 'Choose an exported save file, or paste the save’s text above. To import into another slot, close this, click that slot, then press “Import save”.', '書き出したセーブのファイルを選ぶか、セーブの文章を上に貼り付けよう。別のスロットに取り込むなら、いったん閉じて、タイトルでそのスロットをクリックしてから「セーブを取り込む」を押そう。'));
       this.area('', false, tr('把存檔的文字貼在這裡', 'Paste the save text here', 'ここにセーブの文章を貼り付ける'));
       const file = $('xfer-file'); file.value = '';
       file.onchange = () => {
@@ -7990,7 +7990,7 @@
         if (!f || typeof f.name !== 'string') continue;
         const nm = tr('「' + f.name.slice(0, 60) + '」', '“' + f.name.slice(0, 60) + '”: ', '「' + f.name.slice(0, 60) + '」'), r = Xfer.parse(f.text);   // 寫進 textContent，不必跳脫
         if (r.why) { skip.push(nm + r.why); tag(f, 'bad'); continue; }
-        if (r.bundle) {   // v0.9.126 整包（網頁版舊連結搬家頁匯出的）：每一份放第一個空格（「繼續遊戲」空著就照放回去），成就龍虎榜照併；一份都放不進就留著下回再讀
+        if (r.bundle) {   // v0.9.126 整包（網頁版匯出的一個瀏覽器的全部）：每一份放第一個空格（「繼續遊戲」空著就照放回去），成就龍虎榜照併；一份都放不進就留著下回再讀
           const plan = Xfer.bundlePlan(r.bundle, (sv, from, used) => {
             if (from === 0 && !live && !liveBad && !used.has(0)) return 0;
             for (let k = 1; k <= SAVE_SLOTS; k++) if (!saves[k] && !bads[k] && !used.has(k) && (sv.test ? TEST_SLOTS.indexOf(k) >= 0 : TEST_SLOTS.indexOf(k) < 0)) return k;
