@@ -1,0 +1,30 @@
+// 第二章「順著地維下去」的過場樣張（DAILY〈一百三十五〉）：開 descent.html，一格一格叫 render(t) 存成圖，用 ffmpeg 接成 MP4。
+// 用法：NODE_PATH=$(npm root -g) node scripts/mock/descent.mjs [輸出資料夾] [每秒幾格，預設 30] [--stills 0.5,2,4]（只存這幾個時刻的圖）
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const require = createRequire(import.meta.url);
+let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const here = path.dirname(fileURLToPath(import.meta.url));
+const args = process.argv.slice(2), si = args.indexOf('--stills'), stills = si >= 0 ? args.splice(si, 2)[1].split(',').map(Number) : null;
+const out = args[0] || path.join(here, '..', '..', 'docs', 'mock'), fps = Number(args[1] || 30);
+fs.mkdirSync(out, { recursive: true });
+const browser = await pw.chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1, locale: 'zh-TW' });
+await page.goto('file://' + path.join(here, 'descent.html'));
+await page.waitForFunction(() => window.READY === true, null, { timeout: 30000 });
+const grab = (t, q) => page.evaluate(([t, q]) => { window.render(t); return document.getElementById('c').toDataURL(q ? 'image/jpeg' : 'image/png', q || undefined); }, [t, q]);
+if (stills) {
+  for (const t of stills) { const d = await grab(t); fs.writeFileSync(path.join(out, 'descent-' + String(t).replace('.', '_') + 's.png'), Buffer.from(d.split(',')[1], 'base64')); }
+  console.log('stills', stills.join(' '));
+} else {
+  const dur = await page.evaluate(() => window.DURATION), n = Math.round(dur * fps), tmp = fs.mkdtempSync(path.join(out, 'frames-'));
+  for (let f = 0; f < n; f++) { const d = await grab(f / fps, 0.93); fs.writeFileSync(path.join(tmp, String(f).padStart(4, '0') + '.jpg'), Buffer.from(d.split(',')[1], 'base64')); }
+  const mp4 = path.join(out, 'descent.mp4');
+  execSync(`ffmpeg -y -loglevel error -framerate ${fps} -i "${tmp}/%04d.jpg" -c:v libx264 -preset slow -crf 20 -pix_fmt yuv420p -movflags +faststart "${mp4}"`);
+  fs.rmSync(tmp, { recursive: true, force: true });
+  console.log('wrote', mp4, n, 'frames');
+}
+await browser.close();
