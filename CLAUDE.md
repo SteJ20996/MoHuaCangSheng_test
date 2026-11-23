@@ -21,7 +21,7 @@
    動到試玩時另附：**試玩預覽：** https://claude.ai/artifact/RakUwGATMUjfz4Ak7zDrHK
 
 5. 提交、推到測試庫（`SteJ20996/MoHuaCangSheng_test`，v0.9.38 前叫 `ShanHaiYouXing_test`）的分支 `claude/xieyi-open-world`，然後**直接合進測試庫的 `main`**（開 PR、合併，不用等人審）。
-   - **上線**（使用者說「上線」才做）：把測試庫這一版的檔案搬到正式庫（`SteJ20996/Qidofun_Xieyi_MoHuaCangSheng`，v0.9.38 前叫 `Qidofun_Xieyi_ShanHaiYouXing`），**`src/server.js` 不搬**（正式庫是 `{ name: '正式服', test: [] }`：v0.9.2–v0.9.19 第八格是測試格，v0.9.20 上線時使用者定拿掉）；正式庫的 `CLAUDE.md` 照正式庫的入口與流程寫，只把規則的段落同步過去。在正式庫跑同一套冒煙測試（測試格那幾項照 server.js 列的格檢查）、打包、發佈到正式的 Artifact https://claude.ai/artifact/AaW9h52xsssPP5beWgBErX （v0.9.3 起第一次上線要帶 `capabilities: {downloads: true}`；v0.9.19 起是 `{downloads: true, comments: {composer_only: true}}`）、提交推到正式庫的 `claude/xieyi-open-world` 並合進正式庫的 `main`。
+   - **上線**（使用者說「上線」才做）：把測試庫這一版的檔案搬到正式庫（`SteJ20996/Qidofun_Xieyi_MoHuaCangSheng`，v0.9.38 前叫 `Qidofun_Xieyi_ShanHaiYouXing`），**`src/server.js` 不搬**（正式庫是 `{ name: '正式服', test: [] }`：v0.9.2–v0.9.19 第八格是測試格，v0.9.20 上線時使用者定拿掉）；正式庫的 `CLAUDE.md` 照正式庫的入口與流程寫，只把規則的段落同步過去。在正式庫跑同一套冒煙測試（測試格那幾項照 server.js 列的格檢查）、打包、發佈到正式的 Artifact https://claude.ai/artifact/38pjiTLSUdvu2Dnp1w6dgR （v0.9.126 上線時換的新連結；舊的 https://claude.ai/artifact/AaW9h52xsssPP5beWgBErX 是搬家頁，不再發佈遊戲；v0.9.3 起第一次上線要帶 `capabilities: {downloads: true}`；v0.9.19 起是 `{downloads: true, comments: {composer_only: true}}`）、提交推到正式庫的 `claude/xieyi-open-world` 並合進正式庫的 `main`。
 6. 回覆裡報目前的檔案大小：單檔遊戲 `dist/xieyi.html` 多大，以及原始碼（`src/`、`index.html`、`style.css`）與整個專案（不含 `.git`）各多大，用 `du -b`／`wc -c` 量。
 
 ## 版號
