@@ -14,8 +14,9 @@ fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8' } });   // v0.9.3：沒設語系（C）時 Chromium 會把中文檔名換成「download」；玩家的電腦都是 UTF-8
 {   // v0.9.86：非中文系統預設英文（en.js 的 AUTO）打開了；Playwright 不給 locale 時一律 en-US，這套檢查照中文寫，所以每一頁都當成繁中系統開（要看英文的另外帶 locale 或 xieyi.lang）
   const np = browser.newPage.bind(browser), nc = browser.newContext.bind(browser);
-  browser.newPage = (o = {}) => np({ locale: 'zh-TW', ...o });
-  browser.newContext = (o = {}) => nc({ locale: 'zh-TW', ...o });
+  const noTut = () => { try { if (!/[?&]tut=1/.test(location.search) && !localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); } catch (e) { /* ignore */ } };   // v0.9.129：開局問要不要教程會停住遊戲；測試的每一頁先當成看過了（教程自己的測試用 ?tut=1）
+  browser.newPage = async (o = {}) => { const pg = await np({ locale: 'zh-TW', ...o }); await pg.addInitScript(noTut); return pg; };
+  browser.newContext = async (o = {}) => { const c = await nc({ locale: 'zh-TW', ...o }); await c.addInitScript(noTut); return c; };
 }
 // v0.9.86：SMOKE_HANLOG=檔名（配 SMOKE_LANG=en）：英文時畫面上冒出來的字（頁面上新加或改寫的、畫布上 I18N.t 過手的）還帶漢字的都記下來，跑完寫進那個檔——全本英文找漏網的用。
 // 不算的：data-han、.zh-only、「」『』裡的引文；畫布上單一個字與字庫裡的字（地上的字照舊是漢字）
@@ -6346,6 +6347,53 @@ try {
     const b3 = await np.evaluate(() => { const g = XIEYI.game; g.save(); return { home: g.home, seed: g.seed, diff: g.diff.key, s4: !!localStorage.getItem('xieyi.save.v5.4'), s1: !!localStorage.getItem('xieyi.save.v5') }; });
     await np.close();
     ok2('v0.10.1: on an empty slot 在這格落筆 begins a new island there at once, with the island number and difficulty chosen on the start page (slot 4, island 4321, 初履)', b3.home === 4 && b3.seed === 4321 && b3.diff === 'easy' && b3.s4, b3);
+  }
+  { // v0.9.129 使用者：開局的手把手教程（鍵盤、手柄兩套，開頭讓玩家選）；做到了才下一步
+    const tp = await browser.newPage({ viewport: { width: 1280, height: 720 } }); tp.on('pageerror', (e) => errors.push('tutorial page: ' + e.message));
+    await tp.goto(base + '?tut=1', { waitUntil: 'load' }); await tp.waitForTimeout(300);
+    await tp.click('#btn-new'); await tp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.talking, null, { timeout: 15000 });
+    const t0 = await tp.evaluate(() => ({ paused: XIEYI.game.paused, title: document.getElementById('talk-title').textContent, btns: [...document.querySelectorAll('#talk-row button')].map(b => b.textContent.replace(/^\d\s*/, '').trim()), box: !document.getElementById('tut').classList.contains('hidden') }));
+    ok2('v0.9.129: a new island first asks whether you want the tutorial (the game waits): keyboard, gamepad, or no thanks', t0.paused && t0.title === '教程' && t0.btns.join('|') === '鍵盤教程|手柄教程|不用了' && !t0.box, t0);
+    await tp.click('#talk-row button:nth-child(1)'); await tp.waitForTimeout(200);
+    const st = () => tp.evaluate(() => ({ step: TUT.step, mode: TUT.mode, paused: XIEYI.game.paused, body: document.getElementById('tut-body').textContent, hl: [...document.querySelectorAll('.tut-hl')].map(e => e.id).join(',') }));
+    const s1 = await st();
+    for (const k of ['KeyD', 'KeyD', 'KeyS', 'KeyS', 'KeyA', 'KeyW']) { await tp.keyboard.down(k); await tp.waitForTimeout(230); await tp.keyboard.up(k); await tp.waitForTimeout(40); }
+    await tp.waitForTimeout(300); const s2 = await st();
+    ok2('v0.9.129: the keyboard tutorial starts with walking (WASD or the arrows, or click the ground) while the game runs, and walking a few steps moves on to taking wood with E (the prompt line flashes)', s1.step === 'walk' && s1.mode === 'kb' && !s1.paused && /WASD/.test(s1.body) && s2.step === 'wood' && /按 E 取木/.test(s2.body) && s2.hl === 'msg', { s1, s2 });
+    await tp.evaluate(() => XIEYI.game.addItem('木', 3)); await tp.waitForTimeout(300); const s3 = await st();
+    await tp.evaluate(() => XIEYI.game.addItem('果', 2)); await tp.waitForTimeout(300); const s4 = await st();
+    await tp.waitForTimeout(500); const s4b = await st();
+    await tp.keyboard.press('Tab'); await tp.waitForTimeout(300); const s5 = await st();
+    ok2('v0.9.129: three pieces of wood move on to picking fruit, fruit to switching slots — which waits for you to actually switch (picking something up doesn’t count), then crafting', s3.step === 'fruit' && s4.step === 'sel' && s4b.step === 'sel' && s4.hl === 'bagbar' && s5.step === 'craft' && /按 C 打開製作/.test(s5.body), { s3: s3.step, s4: s4.step, s4b: s4b.step, s5: s5.step });
+    await tp.keyboard.press('KeyC'); await tp.waitForTimeout(200);
+    const crafted = await tp.evaluate(() => { const r = (Array.isArray(G.RECIPES) ? G.RECIPES : Object.values(G.RECIPES)).find(r => r.out === '門'); XIEYI.game.craft(r.id); return XIEYI.game.count('門'); });
+    await tp.keyboard.press('Escape'); await tp.waitForTimeout(300); const s6 = await st();
+    const placed = await tp.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ch = w.get(p.x + dx, p.y + dy); if (G.DB[ch] && G.DB[ch].walk > 0 && !G.DB[ch].yield && !g.ents.at(p.x + dx, p.y + dy)) { p.fx = dx; p.fy = dy; p.sel = p.bag.findIndex(s => s.n === '門'); return [p.x + dx, p.y + dy]; } } const x = p.x + 1, y = p.y; w.set(x, y, '土'); p.fx = 1; p.fy = 0; p.sel = p.bag.findIndex(s => s.n === '門'); return [x, y]; });
+    await tp.keyboard.press('KeyF'); await tp.waitForTimeout(300); const s7 = await st(), door = await tp.evaluate((a) => XIEYI.game.world.get(a[0], a[1]), placed);
+    await tp.evaluate(() => { const p = XIEYI.game.player; p.sel = p.bag.findIndex(s => s.n === '果'); }); await tp.keyboard.press('KeyV'); await tp.waitForTimeout(300); const s8 = await st();
+    ok2('v0.9.129: making a door (C) moves on to setting it down with F, setting it down to eating with V (the five bars flash), eating to the map', crafted >= 1 && s6.step === 'place' && /按 F 放下/.test(s6.body) && door === '門' && s7.step === 'eat' && s7.hl === 'vitals' && s8.step === 'map' && s8.hl === 'btn-map', { crafted, s6: s6.step, door, s7: s7.step, s8: s8.step });
+    await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); const s9 = await st();
+    await tp.click('#tut-next'); await tp.waitForTimeout(200); const s10 = await st();
+    await tp.click('#tut-next'); await tp.waitForTimeout(200);
+    const end = await tp.evaluate(() => ({ on: TUT.on, flag: localStorage.getItem('xieyi.tut'), box: !document.getElementById('tut').classList.contains('hidden'), toast: [...document.querySelectorAll('.toast')].some(t => /教程走完了/.test(t.textContent)) }));
+    ok2('v0.9.129: opening and closing the map moves on to two read-only steps (night and sleep with the wraith night of this difficulty; the other keys along the bottom) with 知道了; at the end it says so and remembers', s9.step === 'night' && /第 12 夜起有魄/.test(s9.body) && /按 R/.test(s9.body) && s10.step === 'more' && s10.hl === 'keys' && !end.on && !end.box && end.flag === 'kb' && end.toast, { s9: s9.step, s10: s10.step, end });
+    // 暫停面板叫出來，選手柄：鈕上的字照手柄
+    await tp.keyboard.press('Escape'); await tp.waitForTimeout(150); await tp.click('#pause-tut'); await tp.waitForTimeout(150);
+    const again = await tp.evaluate(() => ({ talking: !!XIEYI.game.talking, pause: !document.getElementById('pause').classList.contains('hidden') }));
+    await tp.click('#talk-row button:nth-child(2)'); await tp.waitForTimeout(200);
+    await tp.evaluate(() => TUT.go(1)); const pd = await st(); const pdKeys = await tp.evaluate(() => [...document.querySelectorAll('#tut-body kbd.pad')].map(k => k.textContent));
+    await tp.evaluate(() => TUT.go(4)); const pdCraft = await st();
+    await tp.click('#tut-end'); await tp.waitForTimeout(150); const pdEnd = await tp.evaluate(() => ({ on: TUT.on, flag: localStorage.getItem('xieyi.tut') }));
+    ok2('v0.9.129: 教程 in the pause panel offers it again; the gamepad tutorial names the pad’s buttons (A takes, the right stick flicked up crafts, B closes) and 結束教程 stops it', again.talking && !again.pause && pd.mode === 'pad' && pd.step === 'wood' && pdKeys.indexOf('A') >= 0 && /按 A 取木/.test(pd.body) && /右搖桿往上撥/.test(pdCraft.body) && /按 B 合上/.test(pdCraft.body) && !pdEnd.on && pdEnd.flag === 'pad', { again, pd: pd.body.slice(0, 40), pdKeys, pdCraft: pdCraft.body.slice(0, 40), pdEnd });
+    await tp.close();
+    const tn2 = await browser.newPage({ viewport: { width: 1280, height: 720 } }); tn2.on('pageerror', (e) => errors.push('tutorial page 2: ' + e.message));
+    await tn2.goto(base + '?tut=1', { waitUntil: 'load' }); await tn2.waitForTimeout(300); await tn2.click('#btn-new'); await tn2.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.talking, null, { timeout: 15000 });
+    await tn2.click('#talk-row button:nth-child(3)'); await tn2.waitForTimeout(200);
+    const no = await tn2.evaluate(() => ({ on: TUT.on, flag: localStorage.getItem('xieyi.tut'), paused: XIEYI.game.paused }));
+    await tn2.goto(base, { waitUntil: 'load' }); await tn2.waitForTimeout(300); await tn2.click('#btn-new'); await tn2.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 15000 }); await tn2.waitForTimeout(300);
+    const no2 = await tn2.evaluate(() => ({ talking: !!XIEYI.game.talking, paused: XIEYI.game.paused }));
+    await tn2.close();
+    ok2('v0.9.129: 不用了 starts the game without it and remembers — the next new island doesn’t ask again', !no.on && no.flag === 'off' && !no.paused && !no2.talking && !no2.paused, { no, no2 });
   }
   await tap('.save-card[data-slot="3"] .save-no');
   ok2('clicking a card selects it and the hint warns that 落筆 would overwrite', await page.$eval('.save-card.on', c => c.dataset.slot) === '3' && /覆蓋/.test(await page.$eval('#new-hint', e => e.textContent)));

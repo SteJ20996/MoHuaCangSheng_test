@@ -898,3 +898,16 @@ body.padlast .maphead .padhint { display: inline; }
 #help .moretog .mt-less { display: none; }
 #help .open > .moretog .mt-more, #help .qopen > .moretog .mt-more { display: none; }
 #help .open > .moretog .mt-less, #help .qopen > .moretog .mt-less { display: inline; }
+/* v0.9.129 開局的手把手教程（src/tut.js）：畫面下方、底下那幾排上面一個小框；遊戲照走；面板開著時也看得到 */
+#tut { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 15; width: min(520px, calc(100vw - 32px)); padding: 10px 14px 8px; background: rgba(247,240,224,.97); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 18px rgba(28,26,23,.22); font-family: var(--ui); color: var(--ink); pointer-events: auto; }
+#tut-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--dim); }
+#tut-head b { color: var(--red-2); font-family: var(--font); font-size: 15px; font-weight: normal; }
+#tut-head b.tut-title { color: var(--ink); font-size: 18px; margin-left: 4px; }
+#tut-body { margin: 6px 0 8px; font-size: 15px; line-height: 1.65; }
+#tut-body kbd, #tut-body kbd.pad { display: inline-block; min-width: 1.4em; padding: 0 5px; border: 1px solid var(--ink-2); border-bottom-width: 2px; border-radius: 4px; background: #fffaf0; font: 13px/1.5 var(--ui); text-align: center; }
+#tut-body kbd.pad { border-radius: 9px; background: #f3ead6; }
+#tut-bar { height: 3px; background: rgba(28,26,23,.12); margin: 0 0 8px; } #tut-bar i { display: block; height: 100%; width: 100%; background: var(--red); }
+#tut .tutbtns { justify-content: flex-end; gap: 6px; margin: 0; } #tut .tutbtns button { font-size: 14px; padding: 3px 10px; }
+.tut-hl { outline: 2px solid var(--red) !important; outline-offset: 3px; animation: tut-hl 1.2s ease-in-out infinite; }
+@keyframes tut-hl { 50% { outline-color: rgba(180,57,42,.2); } }
+@media (max-width: 720px) { #tut { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); } #tut-body { font-size: 14px; } }
