@@ -14,10 +14,13 @@
 // 四、往上浮：一層一層往裡收、越收越慢，人往上浮向你；五、從紙背那道縫爬出來，燈帽的光鋪到十格，「幽都」。
 // 第五版（使用者：「想像這張紙是一個水面，往下墜之後，水面被水滴點了一下後形成第一道波浪，這道波浪翻轉了整個紙面」）：
 // 人像一滴水落到紙上，濺起一圈水花；第一道波浪從落點往外擴，浪頭過處紙翻成背面（浪頭有折射與明暗，後面拖兩三道漸弱的漣漪）。
+// 第六版（使用者：「波浪再慢一點，擴完再來一圈小的餘波。然後也做出一版反面回到正面的動畫」）：浪慢成兩息、擴完再起一圈不翻面的小餘波；
+// 網址帶 ?up=1 就是反過來的一版：紙背 → 縫 → 往下墜（深處是正面的光）→ 落水、第一道波浪把紙翻回正面 → 往上浮 → 從地上的縫爬出來、「天柱下」。
 // 另有側看的一版 descent-side.html（第二版，使用者說可以保留）。
 // 只是樣張，不是遊戲的程式；字形照 render.js 的 glyph()。
 (async () => {
   const FONT = '"LXGW WenKai TC", serif';
+  const UP = new URLSearchParams(location.search).has('up');   // ?up=1：反過來，從紙背順著地維回到地上（〈一百三十九〉）
   await document.fonts.load('40px "LXGW WenKai TC"', '山草土石礫花木碑人罅岩苔菌淖泥水根華螢狐豹蛇蠹燈伯幽都極夜天柱下裂口把地維繫在這裡順著去先不再按一次身上的東西都帶房子田照舊回來爬就是火換成淡金色得更遠燒久紙背終日黑光只你第日冬月初三午時息變了1234567890·①②　，。：、？「」');
   const cv = document.getElementById('c'), W = 1920, H = 1080; let ctx = cv.getContext('2d');   // ctx 可暫時換成翻紙用的畫布
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
@@ -104,8 +107,32 @@
     for (let i = 0; i < 14000; i++) { const px = rnd(i, 1, 9) * W, py = rnd(i, 2, 9) * H, a = rnd(i, 3, 9) * Math.PI, l = 3 + rnd(i, 4, 9) * 12; x.globalAlpha = 0.06 + rnd(i, 5, 9) * 0.06; x.strokeStyle = rnd(i, 6, 9) < 0.5 ? '#bfae8a' : '#fffaf0'; x.lineWidth = 0.8; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
     return c; })();
   const CR = [2, 0], STELE = [-2, -1];
+  const E0 = 7.65;   // 出來的那一段從這裡起（浪慢了，比第五版晚 0.4 息）
+  function talkBox(t, dark, title, body, opt1, opt1Armed) {   // 說話視窗（照遊戲的 #talk；按兩次才算：第一下那一列變紅，第二下才走）
+    const op = ease(seg(t, 0.35, 0.6)) * (1 - ease(seg(t, 2.05, 2.3))); if (op <= 0) return;
+    const bw = 820, bh = 232, bx = (W - bw) / 2, by = H - bh - 70; ctx.save(); ctx.globalAlpha = op;
+    ctx.fillStyle = dark ? 'rgba(18,16,14,0.94)' : 'rgba(239,229,207,0.96)'; ctx.strokeStyle = dark ? 'rgba(242,217,138,0.55)' : '#1c1a17'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
+    const ink = dark ? '#efe5cf' : '#1c1a17', ink2 = dark ? '#cdbb98' : '#4a4238', red = dark ? '#e0705a' : '#b4392a';
+    ctx.fillStyle = ink; ctx.font = '26px ' + FONT; ctx.textBaseline = 'top'; ctx.fillText(title, bx + 28, by + 22);
+    ctx.fillStyle = ink2; ctx.font = '20px ' + FONT; ctx.fillText(body, bx + 28, by + 64);
+    const armed = t > 1.25, sure = t > 1.85, o1y = by + 112, o2y = by + 166;
+    ctx.fillStyle = armed ? 'rgba(180,57,42,0.16)' : (dark ? 'rgba(239,229,207,0.06)' : 'rgba(28,26,23,0.06)'); ctx.fillRect(bx + 20, o1y - 6, bw - 40, 44);
+    ctx.strokeStyle = armed ? red : (dark ? 'rgba(239,229,207,0.3)' : 'rgba(28,26,23,0.3)'); ctx.lineWidth = sure ? 2.5 : 1.2; ctx.strokeRect(bx + 20.5, o1y - 5.5, bw - 41, 43);
+    ctx.font = '22px ' + FONT; ctx.fillStyle = armed ? red : ink; ctx.fillText(armed ? opt1Armed : opt1, bx + 34, o1y + 4);
+    ctx.fillStyle = ink2; ctx.fillText('2　先不', bx + 34, o2y + 4); ctx.restore();
+  }
+  function statusBox(a, dark, segs) {   // 狀態列（照遊戲的 #status，框貼著字長；紙背是黑底淺字）
+    if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; let tw = 0; for (const [s, f] of segs) { ctx.font = f + 'px ' + FONT; tw += ctx.measureText(s).width; } const bw = Math.ceil(tw) + 24, bh = 38;
+    ctx.fillStyle = dark ? 'rgba(18,16,14,0.86)' : 'rgba(239,229,207,0.82)'; ctx.beginPath(); ctx.roundRect(16, 14, bw, bh, 4); ctx.fill(); ctx.strokeStyle = dark ? 'rgba(239,229,207,0.3)' : 'rgba(28,26,23,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(16.5, 14.5, bw - 1, bh - 1, 4); ctx.stroke();
+    let tx = 28; ctx.textBaseline = 'alphabetic'; for (const [s, f] of segs) { ctx.font = f + 'px ' + FONT; ctx.fillStyle = dark ? (f > 16 ? '#f3ead6' : '#d8cdb5') : (f > 16 ? '#1c1a17' : '#4a4238'); ctx.fillText(s, tx, 39); tx += ctx.measureText(s).width; } ctx.restore();
+  }
+  function bigName(a, dark, name, line) {   // 地名大字（照遊戲進地界時的寫法）
+    if (a <= 0) return; ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '84px ' + FONT; ctx.fillStyle = dark ? '#f3ead6' : '#1c1a17';
+    ctx.shadowColor = dark ? 'rgba(242,217,138,0.6)' : 'rgba(239,229,207,0.95)'; ctx.shadowBlur = 24; ctx.fillText(name, W / 2, 190); ctx.shadowBlur = dark ? 0 : 12; ctx.font = '24px ' + FONT; ctx.fillStyle = dark ? '#cdbb98' : '#4a4238'; ctx.fillText(line, W / 2, 262); ctx.restore();
+  }
+  // 地上：下去時（!UP）是開頭——說話、繫地維、走進縫、鏡頭往縫裡推；回來時（UP）是結尾——鏡頭從縫裡退出來、人爬出來、「天柱下」
   function drawSurface(t) {
-    const zoom = lerp(1, 16, eIn(seg(t, 2.85, 3.75))), pvx = scx(CR[0]), pvy = scy(CR[1]);
+    const zoom = !UP ? lerp(1, 16, eIn(seg(t, 2.85, 3.75))) : lerp(5, 1, eOut(seg(t, E0, E0 + 1.65))), pvx = scx(CR[0]), pvy = scy(CR[1]);
     ctx.setTransform(zoom, 0, 0, zoom, pvx * (1 - zoom), pvy * (1 - zoom));
     ctx.drawImage(paperTex, 0, 0);
     for (let j = -1; j < 28; j++) for (let i = -1; i < 49; i++) {
@@ -117,50 +144,46 @@
     const cxp = scx(CR[0]), cyp = scy(CR[1]);
     drawTear(cxp, cyp, ST, 'front', t);
     draw('罅', '#5a3e2b', cxp + TEAR.c[10][0] * ST + ST * 0.55, cyp + TEAR.c[10][1] * ST + ST * 0.2, ST * 0.62, 0, 0.9);   // 字寫在地縫東南頭
-    // 地維：從人手上拉到裂口邊的樁
-    const tie = seg(t, 2.25, 2.6), walk = ease(seg(t, 2.6, 2.95));
-    const px = lerp(scx(0), cxp, walk), py = lerp(scy(0), cyp, walk);
-    if (tie > 0) { const sx = cxp + TEAR.c[0][0] * ST - ST * 0.15, sy = cyp + TEAR.c[0][1] * ST - ST * 0.25, ex = lerp(sx, px + ST * 0.12, tie), ey = lerp(sy, py - ST * 0.05, tie); ctx.strokeStyle = '#7a5a35'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + ex) / 2, Math.max(sy, ey) + ST * 0.25, ex, ey); ctx.stroke(); ctx.save(); ctx.globalAlpha = clamp(1 - (zoom - 1) / 2); ctx.fillStyle = '#5a3e2b'; ctx.fillRect(sx - 3, sy - 6, 6, 9); ctx.restore(); }   // 樁：鏡頭一推近就淡掉，免得放大成一塊
-    // 人與燈帽（地上：暖黃的火）
-    const ps = lerp(1, 0.55, walk), pa = 1 - seg(t, 2.85, 3.05);
-    bloom(px, py - ST * 0.5 * ps, ST * 0.5, '#f0a848', 0.55 * pa);
+    const sx = cxp + TEAR.c[0][0] * ST - ST * 0.15, sy = cyp + TEAR.c[0][1] * ST - ST * 0.25;   // 地維繫在縫邊的樁
+    let px, py, ps, pa, tie;
+    if (!UP) { const walk = ease(seg(t, 2.6, 2.95)); tie = seg(t, 2.25, 2.6); px = lerp(scx(0), cxp, walk); py = lerp(scy(0), cyp, walk); ps = lerp(1, 0.55, walk); pa = 1 - seg(t, 2.85, 3.05); }
+    else { const out = ease(seg(t, E0 + 0.7, E0 + 1.35)); tie = 1; pa = ease(seg(t, E0 + 0.2, E0 + 0.6)); ps = lerp(0.55, 1, out); px = lerp(cxp, scx(0), out); py = lerp(cyp, scy(0), out); }
+    ctx.save(); ctx.globalAlpha = clamp(1 - (zoom - 1) / 2); ctx.fillStyle = '#5a3e2b'; ctx.fillRect(sx - 3, sy - 6, 6, 9); ctx.restore();   // 樁：鏡頭一推近就淡掉
+    if (tie > 0) { const ex = lerp(sx, px + ST * 0.12, tie), ey = lerp(sy, py - ST * 0.05, tie); ctx.save(); ctx.globalAlpha = UP ? pa : 1; ctx.strokeStyle = '#7a5a35'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + ex) / 2, Math.max(sy, ey) + ST * 0.25, ex, ey); ctx.stroke(); ctx.restore(); }
+    // 人與燈帽：下去前是暖黃的火；回到地上，燈帽已經升級，火是淡金的
+    const fl = UP ? '#fff1bf' : '#f6b84e', hl = UP ? HAT : '#f0a848';
+    bloom(px, py - ST * 0.5 * ps, ST * (UP ? 0.7 : 0.5), hl, 0.55 * pa);
     draw('人', INK.black, px, py, ST * 0.92 * ps, 0, pa);
-    ctx.save(); ctx.globalAlpha = pa; ctx.fillStyle = '#f6b84e'; ctx.beginPath(); ctx.ellipse(px, py - ST * 0.56 * ps, 2.6 * ps, 5 * ps, 0, 0, 7); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.globalAlpha = pa; ctx.fillStyle = fl; ctx.beginPath(); ctx.ellipse(px, py - ST * 0.56 * ps, 2.6 * ps, 5 * ps, 0, 0, 7); ctx.fill(); ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // 說話視窗（照遊戲的 #talk：紙色、墨框；按兩次才算）
-    const op = ease(seg(t, 0.35, 0.6)) * (1 - ease(seg(t, 2.05, 2.3)));
-    if (op > 0) {
-      const bw = 760, bh = 232, bx = (W - bw) / 2, by = H - bh - 70; ctx.save(); ctx.globalAlpha = op;
-      ctx.fillStyle = 'rgba(239,229,207,0.96)'; ctx.strokeStyle = '#1c1a17'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 6); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#1c1a17'; ctx.font = '26px ' + FONT; ctx.textBaseline = 'top'; ctx.fillText('天柱下 · 裂口', bx + 28, by + 22);
-      ctx.fillStyle = '#4a4238'; ctx.font = '20px ' + FONT; ctx.fillText('柱腳裂開一道縫，往背面去。把地維繫在這裡，順著下去？', bx + 28, by + 64);
-      const armed = t > 1.25, sure = t > 1.85, o1y = by + 112, o2y = by + 166;
-      ctx.fillStyle = armed ? 'rgba(180,57,42,0.12)' : 'rgba(28,26,23,0.06)'; ctx.fillRect(bx + 20, o1y - 6, bw - 40, 44);
-      ctx.strokeStyle = armed ? '#b4392a' : 'rgba(28,26,23,0.3)'; ctx.lineWidth = sure ? 2.5 : 1.2; ctx.strokeRect(bx + 20.5, o1y - 5.5, bw - 41, 43);
-      ctx.font = '22px ' + FONT; ctx.fillStyle = armed ? '#b4392a' : '#1c1a17'; ctx.fillText(armed ? '1　再按一次：身上的都帶著，房子田照舊，順著地維爬上來就回到這裡' : '1　把地維繫在這裡，順著下去', bx + 34, o1y + 4);
-      ctx.fillStyle = '#4a4238'; ctx.fillText('2　先不', bx + 34, o2y + 4); ctx.restore();
+    if (!UP) talkBox(t, false, '天柱下 · 裂口', '柱腳裂開一道縫，往背面去。把地維繫在這裡，順著下去？', '1　把地維繫在這裡，順著下去', '1　再按一次：身上的都帶著，房子田照舊，順著地維爬上來就回到這裡');
+    else {
+      statusBox(ease(seg(t, E0 + 2.25, E0 + 2.75)), false, [['第 287 日', 20], ['  冬月初三 午時 · 晴 · 不周山 · 燈帽 986 息', 16]]);
+      bigName(ease(seg(t, E0 + 2.45, E0 + 2.95)) * (1 - ease(seg(t, E0 + 4.75, E0 + 5.25))), false, '天柱下', '回到地上。地維還繫在縫邊，面向地縫按 E 就再下去。');
     }
   }
   // ================= 二、在紙裡：往下墜 → 停住、翻身 → 翻轉地面 → 往上浮 =================
   const PARTS = Array.from({ length: 96 }, (_, i) => ({ a: rnd(i, 1, 51) * Math.PI * 2, z0: rnd(i, 2, 51), ch: '土石礫根泥水苔紙墨岩'[Math.floor(rnd(i, 3, 51) * 10)], sp: 0.55 + rnd(i, 4, 51) * 0.35, tilt: (rnd(i, 5, 51) - 0.5) * 0.3 }));
   const PARTS2 = Array.from({ length: 96 }, (_, i) => ({ a: rnd(i, 1, 53) * Math.PI * 2, z0: rnd(i, 2, 53), ch: '岩石礫根苔菌土泥紙墨'[Math.floor(rnd(i, 3, 53) * 10)], sp: 0.55 + rnd(i, 4, 53) * 0.35, tilt: (rnd(i, 5, 53) - 0.5) * 0.3 }));
   const FIB = Array.from({ length: 260 }, (_, i) => ({ a: rnd(i, 1, 52) * Math.PI * 2, z0: rnd(i, 2, 52), len: 0.15 + rnd(i, 3, 52) * 0.5 }));
-  // 第五版：越墜越快，落到紙上那一下像水滴落水，一下子頓住；第一道波浪擴出去、紙翻過來；之後慢慢轉成往上浮
-  const T0 = 3.55, HIT = 5.05, RING = [5.05, 6.4];
-  const speed = (t) => t < 4.9 ? lerp(0.45, 1.7, eIn(seg(t, T0, 4.9))) : t < HIT ? lerp(1.7, 0.5, eOut(seg(t, 4.9, HIT))) : t < 5.5 ? lerp(0.5, 0, eOut(seg(t, HIT, 5.5)))
-    : t < 6.1 ? -0.45 * eIn(seg(t, 5.5, 6.1)) : t < 6.5 ? -lerp(0.45, 1.0, ease(seg(t, 6.1, 6.5))) : -lerp(1.0, 0.2, eOut(seg(t, 6.5, 7.5)));
+  // 第五、六版：越墜越快，落到紙上那一下像水滴落水，一下子頓住；第一道波浪擴出去、紙翻過來；之後慢慢轉成往上浮
+  const T0 = 3.55, HIT = 5.05, RING = [5.05, 7.05], AFTER = [6.4, 8.1];   // 第一道波浪兩息擴完；餘波在第一道擴到八成時從落點再起
+  const speed = (t) => t < 4.9 ? lerp(0.45, 1.7, eIn(seg(t, T0, 4.9))) : t < HIT ? lerp(1.7, 0.5, eOut(seg(t, 4.9, HIT))) : t < 5.6 ? lerp(0.5, 0, eOut(seg(t, HIT, 5.6)))
+    : t < 6.5 ? -0.45 * eIn(seg(t, 5.6, 6.5)) : t < 6.9 ? -lerp(0.45, 1.0, ease(seg(t, 6.5, 6.9))) : -lerp(1.0, 0.2, eOut(seg(t, 6.9, 8.0)));
+  const FALL_B = UP, FLOAT_B = !UP;   // 墜的時候在哪一面、浮的時候在哪一面（下去：正面墜、背面浮；回來反過來）
   const TRAVEL = (() => { const a = [0], dt = 1 / 240; for (let k = 1; k <= 13 * 240; k++) a.push(a[k - 1] + speed(T0 + k * dt) * dt); return a; })();
   const travel = (t) => TRAVEL[Math.max(0, Math.min(TRAVEL.length - 1, Math.round((t - T0) * 240)))];
   const frac = (v) => ((v % 1) + 1) % 1;
   function tunnelFace(t, back) {   // 畫紙裡的一面：back = false 是往下墜的那一面（米色、墨字），true 是翻過來的紙背（黑、白字）
     const CX = W / 2, CY = H / 2, tt = travel(t) * 0.9, sp = Math.abs(speed(t));
+    const deep = back === FALL_B ? ease(seg(t, 3.6, 5.3)) : 0.2 * (1 - ease(seg(t, HIT + 0.3, 7.6)));   // 墜的那一面：深處另一面越來越大；浮的那一面：另一面越浮越遠
     if (!back) {
-      const deep = ease(seg(t, 3.6, 5.3)), outer = mix('#d6cdbb', '#a79d8b', deep);   // 越墜越深，底下的黑越來越大
+      const outer = mix('#d6cdbb', '#a79d8b', deep);   // 正面：深處是紙背的黑
       const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, 1100); g.addColorStop(0, '#120f0d'); g.addColorStop(lerp(0.04, 0.42, deep), '#2a2420'); g.addColorStop(Math.min(0.95, lerp(0.16, 0.7, deep)), outer); g.addColorStop(1, outer);
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     } else {
-      ctx.fillStyle = '#0c0b0a'; ctx.fillRect(0, 0, W, H);
-      bloom(CX, CY, 300, '#efe5cf', 0.22 * (1 - ease(seg(t, 6.3, 7.4))));   // 正面的光從深處透過來，越浮越遠
+      const g = ctx.createRadialGradient(CX, CY, 0, CX, CY, 1100); g.addColorStop(0, '#f3ecda'); g.addColorStop(lerp(0.03, 0.4, deep), '#6b6152'); g.addColorStop(Math.min(0.95, lerp(0.14, 0.68, deep)), '#0c0b0a'); g.addColorStop(1, '#0c0b0a');   // 紙背：深處是正面的光
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     }
     ctx.save(); ctx.translate(CX, CY);
     for (const f of FIB) { const z = 1 - frac(f.z0 + tt * 0.7), r0 = 40 / Math.max(0.04, z), r1 = 40 / Math.max(0.04, z - f.len * 0.25 * (0.4 + sp)); ctx.globalAlpha = clamp((1 - z) * 1.4) * (back ? 0.32 : 0.45); ctx.strokeStyle = back ? '#3a342c' : '#8d8372'; ctx.lineWidth = 1 + (1 - z) * 2; ctx.beginPath(); ctx.moveTo(Math.cos(f.a) * r0, Math.sin(f.a) * r0); ctx.lineTo(Math.cos(f.a) * r1, Math.sin(f.a) * r1); ctx.stroke(); }
@@ -177,58 +200,68 @@
     if (back) { ctx.moveTo(0, 34); ctx.lineTo(0, H); } else { ctx.moveTo(0, -H); ctx.lineTo(0, -30); } ctx.stroke();
     ctx.restore();
   }
-  function drawPlayerT(t, back) {   // 紙裡的人：墜的時候墨字、暖黃的火；最深處往後仰一下、火換淡金、變白字；翻過來正著，往上浮向你（大一點）
-    const CX = W / 2, CY = H / 2, gold = ease(seg(t, HIT, HIT + 0.3)), flame = mix('#f6b84e', '#fff1bf', gold), halo = mix('#f0a848', '#f2d98a', gold);
-    const rot = back ? 0.06 * Math.sin(Math.PI * seg(t, 6.2, 6.9)) : 0, sc = (back ? lerp(1, 1.4, ease(seg(t, 6.3, 7.5))) : 1) * (1 - 0.22 * Math.exp(-Math.pow((t - HIT - 0.05) / 0.08, 2))), white = !back && t < HIT ? 0 : 1;   // 落水那一下往下一沉再彈回
-    bloom(CX + 30 * Math.sin(rot), CY - 30 * Math.cos(rot) * sc, 60 * sc, halo, 0.55);
+  function drawPlayerT(t, back) {   // 紙裡的人：正面是墨字、紙背是白字帶暈；下去時火在落水那一下換淡金，回來時一直是淡金；落水一沉再彈回，浮的時候往上浮向你（大一點）
+    const CX = W / 2, CY = H / 2, gold = UP ? 1 : ease(seg(t, HIT, HIT + 0.3)), flame = mix('#f6b84e', '#fff1bf', gold), halo = mix('#f0a848', '#f2d98a', gold), up = t >= HIT;
+    const rot = up ? 0.06 * Math.sin(Math.PI * seg(t, 6.6, 7.3)) : 0, sc = (up ? lerp(1, 1.4, ease(seg(t, 6.7, 7.9))) : 1) * (1 - 0.22 * Math.exp(-Math.pow((t - HIT - 0.05) / 0.08, 2)));
+    bloom(CX + 30 * Math.sin(rot), CY - 30 * Math.cos(rot) * sc, 60 * sc, halo, back ? 0.55 : 0.4);
     ctx.save(); ctx.translate(CX, CY + 8); ctx.rotate(rot); ctx.scale(sc, sc);
-    if (!white) draw('人', '#2a2420', 0, 0, 52, 0, 1); else draw('人', '#ffffff', 0, 0, 52, 0, 1, halo);
+    if (!back) draw('人', '#2a2420', 0, 0, 52, 0, 1); else draw('人', '#ffffff', 0, 0, 52, 0, 1, halo);
     ctx.fillStyle = flame; ctx.beginPath(); ctx.ellipse(0, -30, 4, 8, 0, 0, 7); ctx.fill(); ctx.restore();
   }
-  // ---------- 水面的第一道波浪：浪頭過處紙翻成背面 ----------
+  // ---------- 水面的波浪：第一道翻面，擴完再起一圈不翻面的小餘波 ----------
   const fa = document.createElement('canvas'), fb = document.createElement('canvas'); fa.width = fb.width = W; fa.height = fb.height = H;
   const faC = fa.getContext('2d', { willReadFrequently: true }), fbC = fb.getContext('2d', { willReadFrequently: true });
   const faceTo = (c2, t, back) => { const keep = ctx; ctx = c2; ctx.setTransform(1, 0, 0, 1, 0, 0); tunnelFace(t, back); ctx = keep; };
-  const ringR = (t) => 1300 * (1 - Math.pow(1 - seg(t, RING[0], RING[1]), 1.6));   // 第一道波浪的半徑：起頭快、往外慢下來
-  const SIG = 36, BIN = 320, BOUT = 90, LX = -0.45, LY = -0.89;                      // 浪頭寬、身後漣漪拖多遠、身前多遠、光從左上來
-  function rippleComposite(t) {
-    faceTo(faC, t, false); faceTo(fbC, t, true);
-    const a = faC.getImageData(0, 0, W, H).data, b = fbC.getImageData(0, 0, W, H).data, out = ctx.createImageData(W, H), o = out.data;
-    const R = ringR(t), cx = W / 2, cy = H / 2, k = seg(t, RING[0], RING[1]), amp = 30 * (1 - 0.55 * k), rin = Math.max(0, R - BIN), rout = R + BOUT;
-    o.set(a);
+  const easeR = (u) => 1 - Math.pow(1 - clamp(u), 1.5);
+  const ringR = (t) => 1750 * easeR(seg(t, RING[0], RING[1]));     // 第一道：兩息擴出畫面，起頭快、往外慢下來
+  const afterR = (t) => 1000 * easeR(seg(t, AFTER[0], AFTER[1]));  // 餘波：小、慢、淡
+  const LX = -0.45, LY = -0.89;                                      // 光從左上來
+  const W1 = { sig: 36, bin: 320, bout: 90, trail: 0.6, lam: 26, dec: 190 }, W2 = { sig: 26, bin: 200, bout: 60, trail: 0.45, lam: 22, dec: 140 };
+  // 一道浪：在 r = R 附近照坡度折射、上明暗；flip 為真時浪頭裡外取不同的一面（inD／outD），否則都取 inD
+  function wave(o, inD, outD, R, amp, w, flip) {
+    const cx = W / 2, cy = H / 2, rin = Math.max(0, R - w.bin), rout = R + w.bout, s2 = 2 * w.sig * w.sig;
     for (let y = 0; y < H; y++) {
-      const dy = y - cy, dy2 = dy * dy; let xi0 = W, xi1 = 0;
-      if (rin * rin > dy2) { const hx = Math.sqrt(rin * rin - dy2); xi0 = Math.max(0, Math.ceil(cx - hx)); xi1 = Math.min(W, Math.floor(cx + hx)); if (xi1 > xi0) o.set(b.subarray((y * W + xi0) * 4, (y * W + xi1) * 4), (y * W + xi0) * 4); }
-      if (rout * rout <= dy2) continue;
+      const dy = y - cy, dy2 = dy * dy; if (rout * rout <= dy2) continue;
       const hxo = Math.sqrt(rout * rout - dy2), xo0 = Math.max(0, Math.floor(cx - hxo)), xo1 = Math.min(W, Math.ceil(cx + hxo));
+      let xi0 = W, xi1 = 0; if (rin * rin > dy2) { const hx = Math.sqrt(rin * rin - dy2); xi0 = Math.ceil(cx - hx); xi1 = Math.floor(cx + hx); }
       for (let x = xo0; x < xo1; x++) {
         if (x >= xi0 && x < xi1) { x = xi1 - 1; continue; }
-        const dx = x - cx, r = Math.sqrt(dx * dx + dy2), d = r - R;
-        if (d > BOUT || d < -BIN) continue;
-        const g = Math.exp(-(d * d) / (2 * SIG * SIG)), e = d < 0 ? Math.exp(d / 190) : 0, w2 = -d / 26;
-        const slope = -d / (SIG * SIG) * g + (d < 0 ? 0.6 * (-(1 / 26) * Math.cos(w2) * e + Math.sin(w2) * e / 190) : 0);   // 浪的坡度：浪頭＋身後漸弱的漣漪
-        const ux = r ? dx / r : 0, uy = r ? dy / r : 0, off = -slope * amp * SIG, sx = Math.max(0, Math.min(W - 1, Math.round(x + ux * off))), sy = Math.max(0, Math.min(H - 1, Math.round(y + uy * off)));
-        const src = d < 0 ? b : a, i = (sy * W + sx) * 4, j = (y * W + x) * 4, lit = slope * SIG * (ux * LX + uy * LY), shade = 1 + 0.8 * lit, spec = lit > 0.25 ? (lit - 0.25) * 70 : 0;   // 折射＋明暗＋浪頭的反光
+        const dx = x - cx, r = Math.sqrt(dx * dx + dy2), d = r - R; if (d > w.bout || d < -w.bin) continue;
+        const g = Math.exp(-(d * d) / s2), e = d < 0 ? Math.exp(d / w.dec) : 0, ph = -d / w.lam;
+        const slope = -d / (w.sig * w.sig) * g + (d < 0 ? w.trail * (-(1 / w.lam) * Math.cos(ph) * e + Math.sin(ph) * e / w.dec) : 0);   // 浪頭＋身後漸弱的漣漪
+        const ux = r ? dx / r : 0, uy = r ? dy / r : 0, off = -slope * amp * w.sig, sx = Math.max(0, Math.min(W - 1, Math.round(x + ux * off))), sy = Math.max(0, Math.min(H - 1, Math.round(y + uy * off)));
+        const src = flip && d >= 0 ? outD : inD, i = (sy * W + sx) * 4, j = (y * W + x) * 4, lit = slope * w.sig * (ux * LX + uy * LY), shade = 1 + 0.8 * lit, spec = lit > 0.25 ? (lit - 0.25) * 70 : 0;   // 折射＋明暗＋浪頭的反光
         o[j] = Math.min(255, src[i] * shade + spec); o[j + 1] = Math.min(255, src[i + 1] * shade + spec * 0.95); o[j + 2] = Math.min(255, src[i + 2] * shade + spec * 0.85); o[j + 3] = 255;
       }
     }
+  }
+  const firstOn = (t) => t >= HIT && ringR(t) - W1.bin < 1110, afterOn = (t) => t >= AFTER[0] && t <= AFTER[1];
+  function rippleComposite(t) {
+    const R1 = ringR(t), k1 = seg(t, RING[0], RING[1]), first = firstOn(t), cx = W / 2, cy = H / 2;
+    faceTo(faC, t, FLOAT_B); const inD = faC.getImageData(0, 0, W, H).data, out = ctx.createImageData(W, H), o = out.data;   // 浪圈裡：翻過來的那一面
+    if (first) {
+      faceTo(fbC, t, FALL_B); const outD = fbC.getImageData(0, 0, W, H).data; o.set(outD);   // 浪圈外：還沒翻的那一面
+      const rin = Math.max(0, R1 - W1.bin); for (let y = 0; y < H; y++) { const dy = y - cy; if (rin * rin <= dy * dy) continue; const hx = Math.sqrt(rin * rin - dy * dy), x0 = Math.max(0, Math.ceil(cx - hx)), x1 = Math.min(W, Math.floor(cx + hx)); if (x1 > x0) o.set(inD.subarray((y * W + x0) * 4, (y * W + x1) * 4), (y * W + x0) * 4); }
+      wave(o, inD, outD, R1, 30 * (1 - 0.55 * k1), W1, true);
+    } else o.set(inD);
+    if (afterOn(t)) { const k2 = seg(t, AFTER[0], AFTER[1]); wave(o, inD, inD, afterR(t), 13 * (1 - k2), W2, false); }   // 餘波不翻面
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.putImageData(out, 0, 0);
-    if (R < 1500) { ctx.save(); ctx.globalAlpha = 0.75 * (1 - 0.5 * k); ctx.strokeStyle = '#fbf6ea'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, R + 1, 0, 7); ctx.stroke(); ctx.strokeStyle = '#121010'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, cy, Math.max(0.1, R - 2), 0, 7); ctx.stroke(); ctx.restore(); }   // 浪頭那一圈：紙翻過去的邊
+    if (first) { const inner = FLOAT_B ? '#121010' : '#fbf6ea', outer = FLOAT_B ? '#fbf6ea' : '#121010'; ctx.save(); ctx.globalAlpha = 0.75 * (1 - 0.5 * k1); ctx.lineWidth = 2; ctx.strokeStyle = outer; ctx.beginPath(); ctx.arc(cx, cy, R1 + 1, 0, 7); ctx.stroke(); ctx.strokeStyle = inner; ctx.beginPath(); ctx.arc(cx, cy, Math.max(0.1, R1 - 2), 0, 7); ctx.stroke(); ctx.restore(); }   // 浪頭那一圈：紙翻過去的邊
   }
   const SPLASH = Array.from({ length: 30 }, (_, i) => ({ a: rnd(i, 1, 58) * Math.PI * 2, v: 260 + rnd(i, 2, 58) * 520, s: 2 + rnd(i, 3, 58) * 4, up: 0.6 + rnd(i, 4, 58) * 0.8 }));
-  function splash(t) {   // 落水濺起的一圈水花（金的、米白的點，往外飛、往上拋再落下、淡去）
+  function splash(t) {   // 落水濺起的一圈水花（往外飛、往上拋再落下、淡去）
     const u = t - HIT; if (u < 0 || u > 0.75) return;
-    for (const p of SPLASH) { const r = p.v * u, lift = Math.max(0, p.up * 160 * u - 420 * u * u), x = W / 2 + Math.cos(p.a) * r, y = H / 2 + Math.sin(p.a) * r * 0.85 - lift; ctx.globalAlpha = (1 - u / 0.75) * 0.9; ctx.fillStyle = p.s > 4 ? '#f2d98a' : '#fbf6ea'; ctx.beginPath(); ctx.arc(x, y, p.s * (1 - u * 0.6), 0, 7); ctx.fill(); }
+    for (const p of SPLASH) { const r = p.v * u, lift = Math.max(0, p.up * 160 * u - 420 * u * u), x = W / 2 + Math.cos(p.a) * r, y = H / 2 + Math.sin(p.a) * r * 0.85 - lift; ctx.globalAlpha = (1 - u / 0.75) * 0.9; ctx.fillStyle = p.s > 4 ? (UP ? '#2a2420' : '#f2d98a') : (UP ? '#6b6152' : '#fbf6ea'); ctx.beginPath(); ctx.arc(x, y, p.s * (1 - u * 0.6), 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
   }
   function drawTunnel(t) {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (t < HIT) { tunnelFace(t, false); drawPlayerT(t, false); }
-    else if (ringR(t) - BIN < 1110) { rippleComposite(t); drawPlayerT(t, true); }
-    else { tunnelFace(t, true); drawPlayerT(t, true); }
+    if (t < HIT) { tunnelFace(t, FALL_B); drawPlayerT(t, FALL_B); }
+    else if (firstOn(t) || afterOn(t)) { rippleComposite(t); drawPlayerT(t, FLOAT_B); }
+    else { tunnelFace(t, FLOAT_B); drawPlayerT(t, FLOAT_B); }
     splash(t);
-    const burst = Math.exp(-Math.pow((t - HIT - 0.04) / 0.16, 2)); if (burst > 0.01) bloom(W / 2, H / 2 - 10, 50 + 320 * burst, '#f2d98a', 0.65 * burst);   // 落水那一閃（燈帽換淡金）
-    toast(t, 6.35, 7.4, '燈帽變了', '火換成淡金色：照得更遠、燒得更久。', 1);
+    const burst = Math.exp(-Math.pow((t - HIT - 0.04) / 0.16, 2)); if (burst > 0.01) bloom(W / 2, H / 2 - 10, 50 + 320 * burst, UP ? '#fbf6ea' : '#f2d98a', 0.65 * burst);   // 落水那一閃（下去時燈帽在這一下換淡金）
+    if (!UP) toast(t, 6.75, 7.8, '燈帽變了', '火換成淡金色：照得更遠、燒得更久。', 1);
   }
   // ================= 三、紙背 =================
   const T = 48, PX = 20, PY = 11, ox = W / 2 - (PX * T + T / 2), oy = H / 2 - (PY * T + T / 2);
@@ -259,9 +292,10 @@
   const BEASTS = [{ ch: '狐', x: 14.6, y: -5.3, s: 1.0, halo: '#b9a7e0' }, { ch: '豹', x: -6, y: -5, s: 1.0, halo: '#d9593c' }, { ch: '蛇', x: 5, y: -2, s: 0.8, halo: '#d9593c' }, { ch: '伯', x: 9, y: -4, s: 1.1, halo: '#d9593c' },
     ...[[-11.4, 5.0], [-12.1, 7.6], [-14.6, 7.2], [-14.7, 4.8], [-11.0, 6.7], [-13.4, 4.1]].map(([x, y]) => ({ ch: '蠹', x, y, s: 0.72, halo: '#d9593c' }))];
   const showsUp = (b) => { const L = lit(b.x, b.y); return (Math.hypot(b.x, b.y) <= 8 && L.v > 0) || L.other > 0.3; };
+  // 紙背：下去時（!UP）是結尾——鏡頭從縫裡退出來、人爬出來、光鋪開、「幽都」；回來時（UP）是開頭——說話、走進縫、鏡頭往縫裡推
   function drawUnder(t) {
-    HK = lerp(0.12, 1, eOut(seg(t, 8.3, 9.8)));
-    const zoom = lerp(5, 1, eOut(seg(t, 7.25, 8.9))), pvx = cx(UCR[0]), pvy = cy(UCR[1]);
+    HK = UP ? 1 : lerp(0.12, 1, eOut(seg(t, E0 + 1.05, E0 + 2.55)));
+    const zoom = UP ? lerp(1, 16, eIn(seg(t, 2.85, 3.75))) : lerp(5, 1, eOut(seg(t, E0, E0 + 1.65))), pvx = cx(UCR[0]), pvy = cy(UCR[1]);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0c0b0a'; ctx.fillRect(0, 0, W, H);
     ctx.setTransform(zoom, 0, 0, zoom, pvx * (1 - zoom), pvy * (1 - zoom));
     const taken = new Set(BEASTS.filter(showsUp).map(b => Math.round(b.x) + ',' + Math.round(b.y)));
@@ -282,18 +316,14 @@
     draw('罅', '#cdbb98', ux + TEAR.c[10][0] * T + T * 0.55, uy + TEAR.c[10][1] * T + T * 0.2, T * 0.62, 0, 0.9);
     for (const b of BEASTS) { if (!showsUp(b)) continue; const L = lit(b.x, b.y); draw(b.ch, '#ffffff', cx(b.x), cy(b.y), T * b.s, b.ch === '蛇' ? 0.12 : 0, Math.min(1, 0.55 + 0.6 * Math.max(L.v, L.other)), b.halo); }
     // 地維從縫裡出來，繫在你手上
-    const out = ease(seg(t, 7.95, 8.6)), pa = ease(seg(t, 7.45, 7.85)), ps = lerp(0.55, 1, out);   // 人從紙背的縫裡爬出來
+    const out = UP ? 1 - ease(seg(t, 2.6, 2.95)) : ease(seg(t, E0 + 0.7, E0 + 1.35)), pa = UP ? 1 - seg(t, 2.85, 3.05) : ease(seg(t, E0 + 0.2, E0 + 0.6)), ps = lerp(0.55, 1, out);   // 下去：人從縫裡爬出來；回來：人走進縫裡
     const px = lerp(ux, cx(0), out), py = lerp(uy, cy(0), out); ctx.save(); ctx.globalAlpha = pa; ctx.strokeStyle = '#bfa98a'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(ux - T * 0.1, uy + T * 0.05); ctx.quadraticCurveTo(px + T * 0.4, py + T * 0.6, px + T * 0.16, py - T * 0.02); ctx.stroke();
     bloom(px, py - T * 0.45 * ps, T * 0.75 * ps, HAT, 0.75); draw('人', '#ffffff', px, py, T * 0.95 * ps, 0, 1, HAT);
     ctx.fillStyle = '#fff1bf'; ctx.beginPath(); ctx.ellipse(px, py - T * 0.56 * ps, 3 * ps, 6 * ps, 0, 0, 7); ctx.fill(); ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // 狀態列（照遊戲的 #status，框貼著字長）
-    const so = ease(seg(t, 9.5, 10.0)); if (so > 0) { ctx.save(); ctx.globalAlpha = so; const segs = [['第 287 日', 20], ['  冬月初三 午時 · 極夜 · 幽都 · 燈帽 1000 息', 16]]; let tw = 0; for (const [s, f] of segs) { ctx.font = f + 'px ' + FONT; tw += ctx.measureText(s).width; } const bw = Math.ceil(tw) + 24, bh = 38;
-      ctx.fillStyle = 'rgba(18,16,14,0.86)'; ctx.beginPath(); ctx.roundRect(16, 14, bw, bh, 4); ctx.fill(); ctx.strokeStyle = 'rgba(239,229,207,0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(16.5, 14.5, bw - 1, bh - 1, 4); ctx.stroke();
-      let tx = 28; for (const [s, f] of segs) { ctx.font = f + 'px ' + FONT; ctx.fillStyle = f > 16 ? '#f3ead6' : '#d8cdb5'; ctx.fillText(s, tx, 39); tx += ctx.measureText(s).width; } ctx.restore(); }
-    // 頭一回到：地名大字（照遊戲進地界時的寫法）
-    const na = ease(seg(t, 9.7, 10.2)) * (1 - ease(seg(t, 12.0, 12.5)));
-    if (na > 0) { ctx.save(); ctx.globalAlpha = na; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '84px ' + FONT; ctx.fillStyle = '#f3ead6'; ctx.shadowColor = 'rgba(242,217,138,0.6)'; ctx.shadowBlur = 24; ctx.fillText('幽　都', W / 2, 190); ctx.shadowBlur = 0; ctx.font = '24px ' + FONT; ctx.fillStyle = '#cdbb98'; ctx.fillText('紙背。終日黑天，看得見的，只有你的燈照到的地方。', W / 2, 262); ctx.restore(); }
+    if (UP) { talkBox(t, true, '幽都 · 地縫', '縫裡漏著天光。順著地維爬回地上？', '1　順著地維爬回地上', '1　再按一次：身上的都帶著，紙背的東西照舊，順著地維下來就回到這裡'); statusBox(1, true, [['第 287 日', 20], ['  冬月初三 午時 · 極夜 · 幽都 · 燈帽 994 息', 16]]); return; }
+    statusBox(ease(seg(t, E0 + 2.25, E0 + 2.75)), true, [['第 287 日', 20], ['  冬月初三 午時 · 極夜 · 幽都 · 燈帽 1000 息', 16]]);
+    bigName(ease(seg(t, E0 + 2.45, E0 + 2.95)) * (1 - ease(seg(t, E0 + 4.75, E0 + 5.25))), true, '幽　都', '紙背。終日黑天，看得見的，只有你的燈照到的地方。');
   }
   function toast(t, a, b, title, body, dark) {
     const o = ease(seg(t, a, a + 0.25)) * (1 - ease(seg(t, b - 0.3, b))); if (o <= 0) return;
@@ -302,18 +332,19 @@
     ctx.textBaseline = 'top'; ctx.font = '22px ' + FONT; ctx.fillStyle = dark > 0.5 ? '#f2d98a' : '#1c1a17'; ctx.fillText(title, bx + 24, by + 14); ctx.font = '19px ' + FONT; ctx.fillStyle = dark > 0.5 ? '#d8cdb5' : '#4a4238'; ctx.fillText(body, bx + 24, by + 50); ctx.restore();
   }
   // ---------- 總：照時間挑哪一段，兩段之間交疊淡換 ----------
+  const startScene = UP ? drawUnder : drawSurface, endScene = UP ? drawSurface : drawUnder;
   window.render = (t) => {
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    const aT = seg(t, 3.45, 3.75), aU = seg(t, 7.2, 7.55);
-    if (t < 3.75) drawSurface(t);
-    if (aT > 0 && t < 7.55) { if (aT < 1) { snap(); drawTunnel(t); blend(aT); } else drawTunnel(t); }
-    if (aU > 0) { if (aU < 1) { snap(); drawUnder(t); blend(aU); } else drawUnder(t); }
+    const aT = seg(t, 3.45, 3.75), aU = seg(t, E0 - 0.05, E0 + 0.3);
+    if (t < 3.75) startScene(t);
+    if (aT > 0 && t < E0 + 0.3) { if (aT < 1) { snap(); drawTunnel(t); blend(aT); } else drawTunnel(t); }
+    if (aU > 0) { if (aU < 1) { snap(); endScene(t); blend(aU); } else endScene(t); }
   };
   // 淡換：先把底下那一段存起來，新的一段畫完後照比例疊回舊的
   const prev = document.createElement('canvas'); prev.width = W; prev.height = H; const pc = prev.getContext('2d');
   function snap() { pc.setTransform(1, 0, 0, 1, 0, 0); pc.clearRect(0, 0, W, H); pc.drawImage(cv, 0, 0); }
   function blend(a) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - a; ctx.drawImage(prev, 0, 0); ctx.globalAlpha = 1; }
-  window.DURATION = 13;
+  window.DURATION = 13.4;
   window.READY = true;
 })();
 </script>
