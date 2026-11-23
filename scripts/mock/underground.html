@@ -190,18 +190,20 @@
   if (TM) {
     const cxs = (x) => ox + (x + PX) * T + T / 2, cys = (y) => oy + (y + PY) * T + T / 2;
     // 紙的纖維整片都看得到一點（低頭看的就是紙）
-    for (let i = 0; i < 16000; i++) { const x = rnd(i, 1, 23) * W, y = rnd(i, 2, 23) * H, gx = (x - ox) / T - PX - 0.5, gy = (y - oy) / T - PY - 0.5, k = 1 - smooth(13, 21, Math.hypot(gx, gy)); if (k <= 0) continue;
+    // 使用者定（〈一百四十三〉）：墨痕只在燈帽照得到的地方看得見——六格內清楚、六到十格漸淡、十格外（邊參差）看不見
+    const seeAt = (x, y) => Math.min(1, hatV(Math.hypot(x, y), x, y) * 1.15);
+    for (let i = 0; i < 16000; i++) { const x = rnd(i, 1, 23) * W, y = rnd(i, 2, 23) * H, gx = (x - ox) / T - PX - 0.5, gy = (y - oy) / T - PY - 0.5, k = seeAt(gx, gy); if (k <= 0) continue;
       ctx.globalAlpha = 0.05 * k; ctx.strokeStyle = '#efe3c8'; ctx.lineWidth = 0.7; const a = rnd(i, 3, 23) * Math.PI, len = 3 + rnd(i, 4, 23) * 10; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke(); }
     // 池塘的水漬：一片淡藍灰的暈
-    { const g = ctx.createRadialGradient(cxs(7), cys(4), 0, cxs(7), cys(4), T * 2.6); g.addColorStop(0, 'rgba(160,184,202,0.16)'); g.addColorStop(1, 'rgba(160,184,202,0)'); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cxs(7), cys(4), T * 2.9, T * 2.1, 0, 0, 7); ctx.fill(); }
+    { const g = ctx.createRadialGradient(cxs(7), cys(4), 0, cxs(7), cys(4), T * 2.6); g.addColorStop(0, 'rgba(160,184,202,' + (0.16 * seeAt(7, 4)) + ')'); g.addColorStop(1, 'rgba(160,184,202,0)'); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cxs(7), cys(4), T * 2.9, T * 2.1, 0, 0, 7); ctx.fill(); }
     for (let j = -1; j < 25; j++) for (let i = -1; i < 42; i++) {
       const x = i - PX, y = j - PY, ch = above(x, y); if (!ch || !STAIN[ch]) continue;
-      const fall = 1 - smooth(14, 21, Math.hypot(x, y)); if (fall <= 0) continue;
+      const fall = seeAt(x, y); if (fall <= 0) continue;
       const r = hash(x, y, 77), rot = ((r & 255) / 255 - 0.5) * 0.16, sc = 0.84 + ((r >>> 8) & 255) / 255 * 0.16, dx = ((r >>> 16) & 255) / 255 * 6 - 3, dy = ((r >>> 24) & 255) / 255 * 6 - 3, [sz, al] = STAIN[ch];
       ctx.save(); ctx.translate(cxs(x) + dx, cys(y) + dy); ctx.rotate(-rot); ctx.globalAlpha = al * fall * (ch === '若' ? 1 : 1); const k = T * sz * sc * 1.3 * 160 / 128; ctx.drawImage(stainImg(ch), -k / 2, -k / 2, k, k); ctx.restore();
     }
     // 若木的墨痕帶一點金（底下就是若華）
-    { const g = ctx.createRadialGradient(cxs(16), cys(-8), 0, cxs(16), cys(-8), T * 1.6); g.addColorStop(0, 'rgba(246,220,140,0.22)'); g.addColorStop(1, 'rgba(246,220,140,0)'); ctx.fillStyle = g; ctx.globalAlpha = 1; ctx.fillRect(cxs(16) - T * 2, cys(-8) - T * 2, T * 4, T * 4); }
+    { const g = ctx.createRadialGradient(cxs(16), cys(-8), 0, cxs(16), cys(-8), T * 1.6); g.addColorStop(0, 'rgba(246,220,140,' + (0.22 * seeAt(16, -8)) + ')'); g.addColorStop(1, 'rgba(246,220,140,0)'); ctx.fillStyle = g; ctx.globalAlpha = 1; ctx.fillRect(cxs(16) - T * 2, cys(-8) - T * 2, T * 4, T * 4); }
     ctx.globalAlpha = 1;
   }
   const DIM = TM ? 0.1 : 1, CDIM = TM ? 0.4 : 1;   // 低頭看紙時，紙背上的字、生靈退淡，讓墨痕浮出來
@@ -277,7 +279,7 @@
       ctx.font = '20px ' + FONT; const w = ctx.measureText(txt).width; const bx = side === 'l' ? px - T * 0.7 - w : px + T * 0.7, by = py - 14; ctx.fillStyle = 'rgba(10,9,8,0.85)'; ctx.fillRect(bx - 6, by - 2, w + 12, 30); ctx.fillStyle = col; ctx.textBaseline = 'top'; ctx.fillText(txt, bx, by + 3); };
     if (TM) {
       tag(2.4, -8.4, '你的家：磚圍的屋子（門、窗，裡頭床、灶、櫃）', '#e8dcc4'); tag(-5.6, 5.5, '田', '#e8dcc4', false, 'l'); tag(9.6, 4, '池（水漬）', '#a0b8ca');
-      tag(-4, 1, '天柱下的碑', '#e8dcc4', false, 'l'); tag(2.6, 3.3, '地縫（漏著天光）', '#efe5cf'); tag(16, -8, '若木（底下就是若華）', '#f6dc8c', false, 'l'); tag(-12.6, -4, '不周山的一圈山', '#e8dcc4', false, 'l');
+      tag(-4, 1, '天柱下的碑', '#e8dcc4', false, 'l'); tag(2.6, 3.3, '地縫（漏著天光）', '#efe5cf'); tag(-7.6, -5.6, '不周山的一圈山', '#e8dcc4', false, 'l'); tag(14, -7, '若木在十五格外，燈帽照不到：只看得見若華', '#f6dc8c', false, 'l');
     } else for (const b of BEASTS) if (b.note) tag(b.x, b.y, b.note, b.show ? '#e8e0cf' : '#e88a6a', !b.show, b.side);
     if (!TM) { tag(14, -7, '若華：自然的光', '#f6dc8c', false, 'l'); tag(-13, 6, '擺的燈：蠹往光裡湊', '#f3b65a'); tag(16.6, -4.6, '螢群', '#d6ef8a');
     tag(10.8, -2.4, '共工鑽過的地道（淖、泥）', '#c9b08a'); tag(-7, 9.2, '黑水', '#8fb0c9'); }
