@@ -14,7 +14,7 @@
   const FONT = '"LXGW WenKai TC", serif';
   await document.fonts.load('40px "LXGW WenKai TC"', '岩石礫土苔菌淖泥水根華螢狐豹蛇蠹燈人伯幽都極夜');
   const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-  const W = 1920, H = 1080, T = 40, PX = 24, PY = 13;   // 一格四十點；人站在第 24 欄、第 13 列
+  const W = 1920, H = 1080, T = 48, PX = 20, PY = 11;   // 第二版：地下一格四十八點（地上四十點），看得見的那一圈佔得多一些；人站在第 20 欄、第 11 列
   const ox = W / 2 - (PX * T + T / 2), oy = H / 2 - (PY * T + T / 2);
   const hash = (x, y, k) => { let h = Math.imul(x * 374761393 + y * 668265263 + k * 2147483647, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return (h ^ (h >>> 16)) >>> 0; };
   const rnd = (x, y, k) => (hash(x, y, k) & 65535) / 65535;
@@ -62,10 +62,12 @@
     { x: -13, y: 6, full: 3, end: 6, col: LAMP, who: 'lamp' },                                   // 擺的燈：地上的燈照六格
   ];
   // 燈帽（使用者定）：六格內全亮；六到十格漸弱，但十格內不動的東西還看得清（弱到 HAT_FLOOR 為止）；十格外半格內收成全黑
-  const HAT_FLOOR = 0.36, hatV = (d) => d <= 6 ? 1 : d <= 10 ? 1 - (1 - HAT_FLOOR) * smooth(6, 10, d) : d <= 10.6 ? HAT_FLOOR * (1 - (d - 10) / 0.6) : 0;
+  // 第二版：十格那一圈不畫成正圓——邊照方位角起伏、每格再差一點，最多進出半格，像光被石頭擋住
+  const HAT_FLOOR = 0.36, edgeAt = (x, y) => { const a = Math.atan2(y, x); return 10 + 0.5 * Math.max(-1, Math.min(1, 0.55 * Math.sin(3 * a + 1.3) + 0.3 * Math.sin(7 * a + 2.1) + 0.25 * Math.sin(13 * a + 0.4) + 0.35 * (rnd(Math.round(x), Math.round(y), 61) - 0.5))); };
+  const hatV = (d, x, y) => { const E = edgeAt(x, y); return d <= 6 ? 1 : d <= E ? 1 - (1 - HAT_FLOOR) * smooth(6, E, d) : d <= E + 0.4 ? HAT_FLOOR * (1 - (d - E) / 0.4) : 0; };
   function lit(x, y) {   // 這一格多亮、主要是誰的光
     let best = 0, col = HAT, other = 0;
-    for (const L of lights) { const d = Math.hypot(x - L.x, y - L.y), v = L.who === 'hat' ? hatV(d) : 1 - smooth(L.full, L.end, d); if (v > best) { best = v; col = L.col; } if (L.who !== 'hat') other = Math.max(other, v); }
+    for (const L of lights) { const d = Math.hypot(x - L.x, y - L.y), v = L.who === 'hat' ? hatV(d, x - L.x, y - L.y) : 1 - smooth(L.full, L.end, d); if (v > best) { best = v; col = L.col; } if (L.who !== 'hat') other = Math.max(other, v); }
     return { v: best, col, other };
   }
   // ---------- 字 ----------
@@ -76,6 +78,20 @@
     x.font = Math.round(S * 0.72) + 'px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = color;
     x.filter = 'blur(3px)'; x.globalAlpha = 0.42; x.fillText(ch, S / 2, S / 2 + 4); x.filter = 'none'; x.globalAlpha = 1; x.fillText(ch, S / 2, S / 2 + 4);
     atlas.set(key, c); return c;
+  }
+  const creatureAtlas = new Map();
+  function creature(ch, halo) {   // 第二版：生靈的字純白，字下那層暈換成一圈大一點的光（敵對的朱色），跟地分得開
+    const key = ch + halo; let c = creatureAtlas.get(key); if (c) return c;
+    const S = 160; c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    x.font = Math.round(128 * 0.72) + 'px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillStyle = halo; x.filter = 'blur(9px)'; x.globalAlpha = 0.9; x.fillText(ch, S / 2, S / 2 + 4); x.fillText(ch, S / 2, S / 2 + 4);
+    x.filter = 'blur(2px)'; x.globalAlpha = 0.6; x.fillText(ch, S / 2, S / 2 + 4);
+    x.filter = 'none'; x.globalAlpha = 1; x.fillStyle = '#ffffff'; x.fillText(ch, S / 2, S / 2 + 4);
+    creatureAtlas.set(key, c); return c;
+  }
+  function drawCreature(ch, halo, px, py, size, rot, alpha) {
+    ctx.save(); ctx.translate(px, py); ctx.rotate(rot || 0); ctx.globalAlpha = Math.min(1, alpha);
+    const k = size * 1.3 * 160 / 128; ctx.drawImage(creature(ch, halo), -k / 2, -k / 2, k, k); ctx.restore();
   }
   function draw(ch, color, px, py, size, rot, alpha) {
     if (alpha <= 0.004) return;
@@ -95,12 +111,22 @@
     const a = rnd(i, 3, 21) * Math.PI, len = 3 + rnd(i, 4, 21) * 9; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  // ---------- 生靈（先列出來：牠站的那一格不畫地上的字）----------
+  const BEASTS = [
+    { ch: '狐', x: 14.6, y: -5.3, s: 1.0, halo: '#b9a7e0', note: '玄狐（在若華的光裡，十五格也看得見；偷光，不撲人：淡紫暈）', side: 'l' },
+    { ch: '豹', x: -6, y: -5, s: 1.0, halo: '#d9593c', note: '玄豹（七格多，在光的邊上；敵對：朱色暈）', side: 'l' },
+    { ch: '蛇', x: 5, y: -2, s: 0.8, halo: '#d9593c', note: '玄蛇（在淖裡）' },
+    { ch: '伯', x: 9, y: -4, s: 1.1, halo: '#d9593c', note: '土伯（九格多，看不見）' },
+    ...[[-11.4, 5.0], [-12.1, 7.6], [-14.6, 7.2], [-14.7, 4.8], [-11.0, 6.7], [-13.4, 4.1]].map(([x, y]) => ({ ch: '蠹', x, y, s: 0.72, halo: '#d9593c', swarm: true })),
+  ];
+  const showsUp = (b) => { const L = lit(b.x, b.y); return (Math.hypot(b.x, b.y) <= 8 && L.v > 0) || L.other > 0.3; };   // 八格內在燈帽的光裡，或在別的光裡
+  const taken = new Set(BEASTS.filter(showsUp).map(b => Math.round(b.x) + ',' + Math.round(b.y)));   // 看不見的不挖空，免得露餡
   const cells = [];
-  for (let j = 0; j < 27; j++) for (let i = 0; i < 48; i++) {
+  for (let j = 0; j < 24; j++) for (let i = 0; i < 41; i++) {
     const x = i - PX, y = j - PY; let ch = tile(x, y);
     if (ROOTS.some(([a, b]) => a === x && b === y)) ch = '根';
     if (FLOWERS.some(([a, b]) => a === x && b === y)) ch = '華';
-    if ((x === 0 && y === 0) || (x === -13 && y === 6)) ch = null;
+    if ((x === 0 && y === 0) || (x === -13 && y === 6) || taken.has(x + ',' + y)) ch = null;
     if (!ch) continue;
     const L = lit(x, y); if (L.v <= 0.003 && ch !== '華') continue;
     const r = hash(x, y, 99), rot = ((r & 255) / 255 - 0.5) * 0.16, sc = 0.84 + ((r >>> 8) & 255) / 255 * 0.16, dx = ((r >>> 16) & 255) / 255 * 4 - 2, dy = ((r >>> 24) & 255) / 255 * 4 - 2;
@@ -114,38 +140,33 @@
   const cx = (x) => ox + (x + PX) * T + T / 2, cy = (y) => oy + (y + PY) * T + T / 2;
   for (const [x, y] of FLOWERS) { bloom(cx(x), cy(y), T * 1.1, HUA, 0.5); draw('華', INK['華'], cx(x), cy(y) - 2, T * 0.95, 0, 1); }
   // 螢群：小點加幾個小字
-  for (let i = 0; i < 26; i++) { const a = rnd(i, 5, 31) * 6.28, d = rnd(i, 6, 31) * 1.9, x = cx(15) + Math.cos(a) * d * T, y = cy(-4.5) + Math.sin(a) * d * T * 0.8; bloom(x, y, 7, FLY, 0.85); ctx.fillStyle = '#f4ffc8'; ctx.globalAlpha = 0.9; ctx.fillRect(x - 1, y - 1, 2, 2); ctx.globalAlpha = 1; }
-  for (const [a, b] of [[14.2, -4.0], [15.6, -5.2], [15.9, -3.7]]) draw('螢', '#dff3a0', cx(a), cy(b), T * 0.36, 0, 0.9);
+  for (let i = 0; i < 16; i++) { const a = rnd(i, 5, 31) * 6.28, d = rnd(i, 6, 31) * 1.9, x = cx(15) + Math.cos(a) * d * T, y = cy(-4.5) + Math.sin(a) * d * T * 0.8; bloom(x, y, 7, FLY, 0.85); ctx.fillStyle = '#f4ffc8'; ctx.globalAlpha = 0.9; ctx.fillRect(x - 1, y - 1, 2, 2); ctx.globalAlpha = 1; }
+  for (const [a, b] of [[14.0, -3.8], [15.9, -5.1], [16.2, -3.4]]) { bloom(cx(a), cy(b), T * 0.45, FLY, 0.5); draw('螢', '#e6f7b0', cx(a), cy(b), T * 0.62, 0, 1); }   // 第二版：大一號，認得出字
   // 擺的燈
   bloom(cx(-13), cy(6), T * 1.3, LAMP, 0.55); draw('燈', '#f7cf7e', cx(-13), cy(6), T * 0.95, 0, 1);
-  // ---------- 生靈：八格內，或在別的光裡 ----------
-  const BEASTS = [
-    { ch: '狐', x: 14.6, y: -5.3, s: 0.85, col: '#efe6f6', note: '玄狐（在若華的光裡，十五格也看得見）', side: 'l' },
-    { ch: '豹', x: -6, y: -5, s: 0.85, col: '#f1e3c6', note: '玄豹（七格多，在光的邊上）', side: 'l' },
-    { ch: '蛇', x: 5, y: -2, s: 0.6, col: '#d6eac4', note: '玄蛇（在淖裡）' },
-    { ch: '伯', x: 9, y: -4, s: 0.95, col: '#f0d4c8', note: '土伯（九格多，看不見）' },
-    ...[[-11.6, 5.2], [-12.2, 7.4], [-14.4, 7.1], [-14.6, 5.0], [-11.4, 6.6], [-13.4, 4.4], [-12.6, 8.0]].map(([x, y]) => ({ ch: '蠹', x, y, s: 0.55, col: '#eadbb2', swarm: true })),
-  ];
   const seen = [];
   for (const b of BEASTS) {
-    const d = Math.hypot(b.x, b.y), L = lit(b.x, b.y), show = (d <= 8 && L.v > 0) || L.other > 0.3;
+    const d = Math.hypot(b.x, b.y), L = lit(b.x, b.y), show = showsUp(b);
     b.d = d; b.show = show; if (!show) continue;
-    const a = Math.min(1, 0.35 + 0.75 * Math.max(L.v, L.other)), px = cx(b.x), py = cy(b.y);
+    const a = Math.min(1, 0.55 + 0.6 * Math.max(L.v, L.other)), px = cx(b.x), py = cy(b.y);
     if (b.ch === '豹') for (let k = 0; k < 7; k++) { const aa = rnd(k, 1, 41) * 6.28, rr = T * (0.35 + rnd(k, 2, 41) * 0.25); ctx.fillStyle = '#fff4d6'; ctx.globalAlpha = 0.55 * a; ctx.beginPath(); ctx.arc(px + Math.cos(aa) * rr, py + Math.sin(aa) * rr, 1.6, 0, 7); ctx.fill(); ctx.globalAlpha = 1; }   // 身上的斑像散落的光點
-    draw(b.ch, b.col, px, py, T * b.s, b.ch === '蛇' ? 0.12 : 0, a);
+    drawCreature(b.ch, b.halo, px, py, T * b.s, b.ch === '蛇' ? 0.12 : 0, a);
     if (b.ch === '蛇') { ctx.save(); ctx.strokeStyle = '#9a8466'; ctx.lineWidth = 1.4; for (const k of [0.55, 0.8]) { ctx.globalAlpha = 0.7 * a * (1.2 - k); ctx.beginPath(); ctx.ellipse(px, py + T * 0.32, T * k * 0.6, T * k * 0.18, 0, 0, 7); ctx.stroke(); } ctx.restore(); }   // 在淖裡游，身旁兩圈波紋
     seen.push(b);
   }
   // ---------- 人與燈帽 ----------
   bloom(cx(0), cy(-0.45), T * 0.75, HAT, 0.75);
-  draw('人', '#fffaf0', cx(0), cy(0), T * 0.92, 0, 1);
+  drawCreature('人', '#f2d98a', cx(0), cy(0), T * 0.95, 0, 1);
   ctx.save(); ctx.globalAlpha = 0.95; ctx.fillStyle = '#fff1bf'; ctx.beginPath(); ctx.ellipse(cx(0), cy(0) - T * 0.56, 3, 6, 0, 0, 7); ctx.fill(); ctx.restore();   // 燈帽的淡金火
   // ---------- 狀態列（樣張用，照遊戲的寫法） ----------
-  {   // 框照字量出來的寬度定，兩邊各留十六點（原本寫死 520 點，字突出框外）
-    const txt = '幽都 · 極夜　｜　冬月初三 · 午時　｜　燈帽 812 息', PAD = 16, BX = 24, BY = 22, BH = 44;
-    ctx.font = '22px ' + FONT; ctx.textBaseline = 'middle'; const bw = Math.ceil(ctx.measureText(txt).width) + PAD * 2;
-    ctx.fillStyle = 'rgba(20,18,16,0.82)'; ctx.fillRect(BX, BY, bw, BH); ctx.strokeStyle = 'rgba(239,229,207,0.25)'; ctx.strokeRect(BX + 0.5, BY + 0.5, bw - 1, BH - 1);
-    ctx.fillStyle = '#e9dfc8'; ctx.fillText(txt, BX + PAD, BY + BH / 2 + 1);
+  {   // 狀態列照遊戲的 #status：框貼著字長（左右各十二點、上下各六點，跟 style.css 一樣），字多框就長、字少框就短，不留多餘的空白
+    const segs = Q.has('ann') ? [['第 287 日', 20], ['  冬月初三 午時 · 極夜 · 幽都 · 燈帽 812 息 · 食 · 豆羹', 16]] : [['第 287 日', 20], ['  冬月初三 午時 · 極夜 · 幽都 · 燈帽 812 息', 16]];
+    const PADX = 12, PADY = 6, BX = 16, BY = 14, LH = 26;
+    let tw = 0; for (const [t, f] of segs) { ctx.font = f + 'px ' + FONT; tw += ctx.measureText(t).width; }
+    const bw = Math.ceil(tw) + PADX * 2, bh = LH + PADY * 2;
+    ctx.fillStyle = 'rgba(18,16,14,0.86)'; ctx.beginPath(); ctx.roundRect(BX, BY, bw, bh, 4); ctx.fill(); ctx.strokeStyle = 'rgba(239,229,207,0.3)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(BX + 0.5, BY + 0.5, bw - 1, bh - 1, 4); ctx.stroke();
+    let tx = BX + PADX; ctx.textBaseline = 'alphabetic';
+    for (const [t, f] of segs) { ctx.font = f + 'px ' + FONT; ctx.fillStyle = f > 16 ? '#f3ead6' : '#d8cdb5'; ctx.fillText(t, tx, BY + PADY + 19); tx += ctx.measureText(t).width; }
   }
   // ---------- 標註版 ----------
   if (ANN) {
@@ -155,8 +176,8 @@
     const tag = (x, y, txt, col, dash, side) => { const px = cx(x), py = cy(y); if (dash) { ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.strokeRect(px - T * 0.55, py - T * 0.55, T * 1.1, T * 1.1); ctx.restore(); }
       ctx.font = '20px ' + FONT; const w = ctx.measureText(txt).width; const bx = side === 'l' ? px - T * 0.7 - w : px + T * 0.7, by = py - 14; ctx.fillStyle = 'rgba(10,9,8,0.85)'; ctx.fillRect(bx - 6, by - 2, w + 12, 30); ctx.fillStyle = col; ctx.textBaseline = 'top'; ctx.fillText(txt, bx, by + 3); };
     for (const b of BEASTS) if (b.note) tag(b.x, b.y, b.note, b.show ? '#e8e0cf' : '#e88a6a', !b.show, b.side);
-    tag(18.6, -7, '若華：自然的光', '#f6dc8c'); tag(-13, 6, '擺的燈：蠹往光裡湊', '#f3b65a'); tag(16.6, -4.6, '螢群', '#d6ef8a');
-    tag(10.8, -2.4, '共工鑽過的地道（淖、泥）', '#c9b08a'); tag(-7.6, 11, '黑水', '#8fb0c9');
+    tag(14, -7, '若華：自然的光', '#f6dc8c', false, 'l'); tag(-13, 6, '擺的燈：蠹往光裡湊', '#f3b65a'); tag(16.6, -4.6, '螢群', '#d6ef8a');
+    tag(10.8, -2.4, '共工鑽過的地道（淖、泥）', '#c9b08a'); tag(-7, 9.2, '黑水', '#8fb0c9');
   }
   window.READY = true;
 })();
