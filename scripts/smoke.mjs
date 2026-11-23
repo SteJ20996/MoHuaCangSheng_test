@@ -4940,8 +4940,8 @@ const result = await page.evaluate(async () => {
       ok('v0.9.128: with a light on you, a wraith swooping in only seeps ink (it can only blow out a hand light); with no light, a wraith six tiles off snaps you out of it', litUp && litStay && litInk && darkSnap, { litUp, litStay, litInk, darkSnap, msg: g.msgText });
       g.ents.list = []; const bUp = up(); g.bolts = [{ x: cx + 1, y: cy, t: 0.9 }]; scan(); const bolt = !!g.gaze && g.gaze.dir < 0 && /天上一亮/.test(g.msgText); g.bolts = []; down();
       ok('v0.9.128: lightning about to strike beside you snaps you out of it (its one-second warning leaves time to step away)', bUp && bolt, { bUp, bolt, msg: g.msgText });
-      { const X = XIEYI.Xfer, al = X.parse(JSON.stringify({ v: 6, ver: 'v0.10.0', seed: 1, world: {}, player: {} })), nw = X.parse(JSON.stringify({ v: 6, ver: 'v0.10.1', seed: 1, world: {}, player: {} }));
-        ok('v0.9.128: saves written while this version was briefly labelled v0.10.0 still load (only that exact tag; v0.10.1 is still refused as newer)', !(al.why && /新的版本/.test(al.why)) && !!(nw.why && /新的版本/.test(nw.why)), { al: al.why || 'ok', nw: nw.why }); }
+      { const X = XIEYI.Xfer, al = X.parse(JSON.stringify({ v: 6, ver: 'v0.10.0', seed: 1, world: {}, player: {} })), nw = X.parse(JSON.stringify({ v: 6, ver: 'v0.11.0', seed: 1, world: {}, player: {} }));   // v0.10.1：這條線已經在 0.10.x，拿 0.11 當「比較新」
+        ok('v0.9.128: saves written while this version was briefly labelled v0.10.0 still load; a save from a newer version (v0.11.0) is still refused', !(al.why && /新的版本/.test(al.why)) && !!(nw.why && /新的版本/.test(nw.why)), { al: al.why || 'ok', nw: nw.why }); }
       g.ents.list = keepL; g.bolts = keepB; g.gaze = null; document.body.classList.remove('gazing'); document.getElementById('sky').classList.add('hidden'); document.getElementById('gazebar').classList.add('hidden'); g.msgText = ''; }
     paint(cx + 2, cy - 2, cx + 4, cy + 4, '草'); { const x0 = cx - 1, y0 = cy - 1; paint(x0 - 1, y0 - 1, x0 + 3, y0 + 3, '磚'); paint(x0, y0, x0 + 2, y0 + 2, '草'); } p.x = p.rx = cx; p.y = p.ry = cy; g.ents.px = cx; g.ents.py = cy; g.message(''); g.msgText = '';
     g.toggleGaze(); const blocked = !g.gaze && /頭上有頂/.test(g.msgText);
@@ -6329,6 +6329,24 @@ try {
     await page.click('#btn-saves'); await page.mouse.click(5, 5); await page.waitForTimeout(40);
     const d3 = await page.evaluate(() => document.getElementById('savepanel').classList.contains('hidden'));
     ok2('v0.9.68: 存檔 opens the panel (the last played slot framed, the note says 落筆 goes to slot 2, the first empty one); Esc and a click outside close it', d1.open && d1.vis > 0 && d1.on === '1' && /上回玩的是第一格/.test(d1.hint) && /第二格（第一個空格）/.test(d1.hint) && d2 && d3, { d1, d2, d3 }); }
+  { // v0.10.1 使用者：開新局時在「存檔」裡就能挑開在哪一格——每一格都有「在這格落筆」；空格一按就開，有存檔的格按兩次才覆蓋
+    await drawer(page, true);
+    const b0 = await page.evaluate(() => [...document.querySelectorAll('.save-card')].map(c => { const b = c.querySelector('.save-new'); return b ? b.textContent : ''; }));
+    await page.click('.save-card[data-slot="3"] .save-new'); await page.waitForTimeout(40);
+    const b1 = await page.evaluate(() => ({ text: document.querySelector('.save-card[data-slot="3"] .save-new').textContent, on: document.querySelector('.save-card.on').dataset.slot, game: !!(window.XIEYI && XIEYI.game) }));
+    await page.click('.save-card[data-slot="1"] .save-no'); await page.waitForTimeout(40);
+    const b2 = await page.evaluate(() => document.querySelector('.save-card[data-slot="3"] .save-new').textContent);
+    ok2('v0.10.1: every slot in 存檔 has 在這格落筆; on a slot with a save the first press only asks 覆蓋第三格？ (no new game yet), and clicking elsewhere takes it back', b0.length === 8 && b0.every(t => t === '在這格落筆') && /覆蓋第三格/.test(b1.text) && b1.on === '3' && !b1.game && b2 === '在這格落筆', { b0, b1, b2 });
+    await drawer(page, false);
+    const np = await browser.newPage({ viewport: { width: 1280, height: 720 } }); np.on('pageerror', (e) => errors.push('begin-here page: ' + e.message));
+    await np.goto(base, { waitUntil: 'load' }); await np.waitForTimeout(300);
+    await np.fill('#seed', '4321'); await np.click('.diffrow button[data-diff="easy"]');
+    await np.click('#btn-saves'); await np.waitForTimeout(60); await np.click('.save-card[data-slot="4"] .save-new');
+    await np.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 });
+    const b3 = await np.evaluate(() => { const g = XIEYI.game; g.save(); return { home: g.home, seed: g.seed, diff: g.diff.key, s4: !!localStorage.getItem('xieyi.save.v5.4'), s1: !!localStorage.getItem('xieyi.save.v5') }; });
+    await np.close();
+    ok2('v0.10.1: on an empty slot 在這格落筆 begins a new island there at once, with the island number and difficulty chosen on the start page (slot 4, island 4321, 初履)', b3.home === 4 && b3.seed === 4321 && b3.diff === 'easy' && b3.s4, b3);
+  }
   await tap('.save-card[data-slot="3"] .save-no');
   ok2('clicking a card selects it and the hint warns that 落筆 would overwrite', await page.$eval('.save-card.on', c => c.dataset.slot) === '3' && /覆蓋/.test(await page.$eval('#new-hint', e => e.textContent)));
   await drawer(page, false); await page.keyboard.press('Enter'); await started();
@@ -6658,7 +6676,7 @@ try {
     const sv6 = await page.evaluate(() => { const g = XIEYI.game; g.world.markSeen(g.player.x + 40, g.player.y, 9); g.player.cour = 4321; g.save(3); g.save(); return { seed: g.seed, seen: g.world.seenCount(), test: g.test }; });   // v0.9.41：存進第三格當存檔點（自動存只寫繼續遊戲）
     ok2('v0.9.3: (the export source is a normal slot)', sv6.test === false, sv6);
     await page.goto(base, { waitUntil: 'load' });
-    ok2('v0.9.3: every occupied save card has 匯出 between 繼續 and 刪; the start page has 匯入存檔', await page.$eval('.save-card[data-slot="3"] .save-btns', e => e.textContent) === '讀這格匯出刪' && !!(await page.$('#btn-import')) && !(await page.$('.save-card.empty .save-out')));
+    ok2('v0.9.3: every occupied save card has 匯出 before 刪 (v0.10.1: 讀這格, 在這格落筆, 匯出, 刪); the start page has 匯入存檔', await page.$eval('.save-card[data-slot="3"] .save-btns', e => e.textContent) === '讀這格在這格落筆匯出刪' && !!(await page.$('#btn-import')) && !(await page.$('.save-card.empty .save-out')));
     await tap('.save-card[data-slot="3"] .save-out'); await page.waitForTimeout(60);
     const ex0 = await page.evaluate(() => ({ open: !document.getElementById('xfer').classList.contains('hidden'), title: document.getElementById('xfer-title').textContent, text: document.getElementById('xfer-text').textContent, sel: document.querySelector('.save-card.on').dataset.slot }));
     ok2('v0.9.3: 匯出 opens the export window for that slot (island, difficulty, day, courage, size)', ex0.open && /第三格/.test(ex0.title) && /島 #314/.test(ex0.text) && /千字/.test(ex0.text) && ex0.sel === '3', ex0);
