@@ -141,8 +141,12 @@
   draw('人', '#fffaf0', cx(0), cy(0), T * 0.92, 0, 1);
   ctx.save(); ctx.globalAlpha = 0.95; ctx.fillStyle = '#fff1bf'; ctx.beginPath(); ctx.ellipse(cx(0), cy(0) - T * 0.56, 3, 6, 0, 0, 7); ctx.fill(); ctx.restore();   // 燈帽的淡金火
   // ---------- 狀態列（樣張用，照遊戲的寫法） ----------
-  ctx.font = '22px ' + FONT; ctx.textBaseline = 'top'; ctx.fillStyle = 'rgba(20,18,16,0.82)'; ctx.fillRect(24, 22, 520, 44); ctx.strokeStyle = 'rgba(239,229,207,0.25)'; ctx.strokeRect(24.5, 22.5, 519, 43);
-  ctx.fillStyle = '#e9dfc8'; ctx.fillText('幽都 · 極夜　｜　冬月初三 · 午時　｜　燈帽 812 息', 40, 32);
+  {   // 框照字量出來的寬度定，兩邊各留十六點（原本寫死 520 點，字突出框外）
+    const txt = '幽都 · 極夜　｜　冬月初三 · 午時　｜　燈帽 812 息', PAD = 16, BX = 24, BY = 22, BH = 44;
+    ctx.font = '22px ' + FONT; ctx.textBaseline = 'middle'; const bw = Math.ceil(ctx.measureText(txt).width) + PAD * 2;
+    ctx.fillStyle = 'rgba(20,18,16,0.82)'; ctx.fillRect(BX, BY, bw, BH); ctx.strokeStyle = 'rgba(239,229,207,0.25)'; ctx.strokeRect(BX + 0.5, BY + 0.5, bw - 1, BH - 1);
+    ctx.fillStyle = '#e9dfc8'; ctx.fillText(txt, BX + PAD, BY + BH / 2 + 1);
+  }
   // ---------- 標註版 ----------
   if (ANN) {
     const ring = (r, col, txt, ang) => { ctx.save(); ctx.setLineDash([10, 8]); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx(0), cy(0), r * T, 0, 7); ctx.stroke(); ctx.restore();
