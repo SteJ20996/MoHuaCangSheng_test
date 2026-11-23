@@ -656,6 +656,8 @@
     if (!gp) return;
     if (S.learn) { learnTick(gp, now); return; }
     const st = read(gp); S.fam = st.fam;
+    if (window.CH2_CUT && CH2_CUT.on) { const b = ROLES.some(r => st.btn[r]); if (S.cutWas && b && !S.cutHeld) CH2_CUT.stop(); S.cutHeld = b; S.cutWas = true; return; }   // v0.10.0：地維的過場裡按手柄任一鍵就跳過（進過場那一下還按著的不算）
+    S.cutWas = false;
     const any = ROLES.some(r => st.btn[r]) || st.dx || st.dy || Math.hypot(st.lx, st.ly) > st.dz || Math.hypot(st.rx, st.ry) > st.dz;
     if (any) setLast('pad');
     try { route(st, now); } catch (e) { if (!S.errs) S.errs = 0; if (S.errs++ < 5) console.error(e); }

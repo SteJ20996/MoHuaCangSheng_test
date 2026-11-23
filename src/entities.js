@@ -683,9 +683,9 @@
         }
       }
       const dusk = g.duskSoon ? g.duskSoon() : false;
-      // —— 獸的刷新
+      // —— 獸的刷新（紙背那一組 this.back 不刷地上的獸、不出魄，生靈由 ch2/ 自己放，v0.10.0）
       this.spawnAcc += dt;
-      if (this.spawnAcc > 1.5) {
+      if (this.spawnAcc > 1.5 && !this.back) {
         this.spawnAcc = 0;
         const bm = night && g.beastMult ? g.beastMult() : 1;   // 宗師：夜裡狼虎豹蛇一倍半
         const ev = g.seasonEv ? g.seasonEv() : null, caps = this.spawnCaps(night, bm, ev);
@@ -735,7 +735,7 @@
       }
       // —— 魄：魄來的頭一夜起夜行（DIFF.*.ghost，v0.9.73 起 18／15／12／9）
       this.ghostAcc += dt;
-      if (this.ghostAcc > 2) {
+      if (this.ghostAcc > 2 && !this.back) {
         this.ghostAcc = 0;
         if (g.ghostNight() && !p.dead && this.count('魄') < g.ghostCap()) this.spawnNear('魄', p, 12, 20, true);
       }
@@ -881,6 +881,7 @@
           if (bz && U.cheb(e.x, e.y, bz.x, bz.y) > 3) this.stepTo(e, bz.x, bz.y, false, night); else if (Math.random() < 0.4) this.wander(e, night, null);
           continue;
         }
+        if (e.type === '黃獸') { e.moveT = 2 + Math.random(); if (d <= 6) this.faceTo(e, p.x, p.y); continue; }   // v0.10.0 守地縫的兩隻黃獸：不動、會說話（ch2/）
         if (e.type === '玄武') { e.moveT = 1.5 + Math.random(); if (d <= 6) this.faceTo(e, p.x, p.y); continue; }   // 玄武一動也不動（v0.8.8），人來了才轉過頭
         if (e.type === '白虎') {   // 伏在虎嶺島心三格內，不近人也不避人；人來了四格內就停下來
           e.moveT = 1.4 + Math.random() * 1.6; const tz = g.tigerAt;

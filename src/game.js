@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.128';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.0';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -311,7 +311,7 @@
   };   // 〔標題, 英文標題, 說明, 英文說明〕（v0.9.84）
   const KILL_ONLY_LEVEL = 22, KILL_DAY = 0.8, KILL_NIGHT = 1.05;   // 廿二重起膽氣只從斃敵對生靈得來（製作採集讀碑都不長）；斃敵的膽氣白日八成、夜裡加半成（四捨五入）
   const WARN_LIGHT = 0.5, WARN_POP = 0.25;    // 五條數值不到五成亮燈、不到四分之一彈窗提醒（回到五成以上才會再提醒）
-  const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 500;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500）
+  const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 500, HAT2_FUEL = 1000, HAT2_LIGHT = 7.4;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500）；v0.10.0 使用者定：打完第一章、第一次順著地維下去，燈帽自己升級——一根蠟燭 1000 息、全黑時看得見十格（4.5 − 1.5 + 7.4 = 10.4；六格全亮、六到十格漸暗，畫法在 render.js），地上地下同一套
   const RENEW_AT = 0.5;   // 有耐久的東西（衣甲、工具、漁網、燈帽）要用過一半（剩不到五成）才能翻新、修補、重磨、加固（v0.7.1 使用者定）
   // 修鐵器與鎢鋼器（v0.6.3 使用者定）：同一件第 n 次修。鐵器（鐵甲盔靴、鋼具）鐵 1、2、4、8；鎢鋼器（鎢鋼甲盔靴、鎢鋼具）鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二；之後都照最後一檔
   const IRON_FIX = [1, 2, 4, 8], TUNG_FIX = [{ '鐵': 1 }, { '鐵': 2 }, { '鐵': 3, '鎢鋼': 1 }, { '鐵': 6, '鎢鋼': 2 }], GOD_FIX = 2;   // 神兵修理是鎢鋼的兩倍（料、力、飽，v0.6.5）
@@ -528,6 +528,7 @@
       G.setGen(save ? ((save.world && save.world.gen) || 1) : Game.genHere());   // v0.8.26 使用者定：舊存檔（沒寫 gen）照第一版生成；新開的島（含渡海開的新紙）用第二版（外島大一些、海上有孤嶼）
       this.world = new World(this.seed);
       this.ents = new Entities(this.world);
+      this.front = this.world; this.frontEnts = this.ents; this.backRaw = null;   // v0.10.0 第二章：地上（正面）這一張；紙背另一張由 ch2/ 開（this.ch2.back），走地維時 this.world、this.ents 整組換過去
       if (G.GEN >= 5) this.ents.seaP = 1.35 / 160;   // v0.9.91 第五版（2400 的紙）：第四版因為紙縮了、航程短了才多乘的 1.15 拿掉（v0.9.8 的 1.35 照舊）
       this.world.playerLit = () => this.hasLight();   // 霧障躲光：玩家手裡或帽上的光也算
       this.world.roomLimitFor = (type) => type === '魄' ? this.diff.ghostRoom : this.diff.room;   // 小屋多小才擋得住，看難度
@@ -596,6 +597,7 @@
       { const hz = G.zones(seed).find(z => z.id === '封豨'); this.hogDen = { x: hz.x, y: hz.y }; }   // v0.8.7 封豨的窩在桑林島心
       this.bossAsk = null; this.fleeArm = 0; this.talking = null;
       this.tabId = Math.random().toString(36).slice(2) + Date.now().toString(36); { const tk = TAB_KEY + '.' + this.slot; try { localStorage.setItem(tk, this.tabId); } catch (e) { try { localStorage.removeItem(tk); localStorage.setItem(tk, this.tabId); } catch (e2) { try { localStorage.removeItem(tk); } catch (e3) { /* ignore */ } } } }   // v0.9.62：空間滿寫不進鎖時，先拿掉舊的鎖（原本舊的留著，一存就誤報「別的分頁接著玩了」，真正的原因沒說）
+      this.ch2 = window.CH2 && CH2.attach ? CH2.attach(this) : null;   // v0.10.0 第二章（ch2/，Steam 上是 DLC）：沒有就照舊只有地上
       if (save) this.load(save);
       else {
         this.player.x = this.player.rx = this.spawn.x; this.player.y = this.player.ry = this.spawn.y;
@@ -653,19 +655,28 @@
     dawnT() { return this.sunDay().dawn; }
     duskT() { return this.sunDay().dusk; }
     nightNo() { return this.dayT() >= this.duskT() ? this.day() : this.day() - 1; }
-    daylight() { const t = this.dayT(), s = this.sunDay(); return U.smoothstep(s.dawn - TWILIGHT, s.dawn + TWILIGHT, t) * (1 - U.smoothstep(s.dusk - TWILIGHT, s.dusk + TWILIGHT, t)); }
+    daylight() { if (this.front && this.world !== this.front) return 0; const t = this.dayT(), s = this.sunDay(); return U.smoothstep(s.dawn - TWILIGHT, s.dawn + TWILIGHT, t) * (1 - U.smoothstep(s.dusk - TWILIGHT, s.dusk + TWILIGHT, t)); }
     duskSoon() { const t = this.dayT(), d = this.duskT(); return t > d - 0.12 && t < d; }   // 黃昏：雀歸巢、鹿往泉走
     paceK() { return U.r4(PACE_DAY / DAY); }   // v0.9.100：人間原本一日的長短 ÷ 現在一日（360 ÷ 480 ＝ 3/4）——愜意一日掉的、回的照人間原本的量（見 DAY 那一行）
     nightCold() { return (this.diff.nightWarm || 70) / (DAY / 2) / (this.diff.warmK || 1); }   // 夜裡屋外的冷每息：一夜（晝夜各半）掉 nightWarm；下面還會乘 warmK，這裡先除掉（v0.9.102）
     sanFastK() { return U.r4(this.paceK() * (this.diff.sanFast || 1)); }   // 愜意自己掉的：一日的量照人間原本、再照難度快一成五（逍遙不快，v0.9.100）
     darkness() { return 1 - this.daylight(); }
     viewDark() { return Math.max(this.darkness(), (this.player.caveK || 0) * CAVE_DARK); }   // 看得見多少：洞窟裡白天也黑（v0.7）；魄、獸的晝夜照 darkness()
-    isNight() { const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // 凌晨與晚上：與 daylight() 過半的界線一致
+    frontSer() { if (this.under()) this.front.time = this.world.time; return this.front.serialize(); }   // 存檔的 world 一律是地上那一張（v0.10.0）：人在紙背時把同一個鐘抄過去
+    ch2Orphan() {   // 存檔人在紙背，這一份卻沒有第二章：送回天柱下的地縫旁
+      const p = this.player, c = p.ch2 && p.ch2.crack, ok = (x, y) => { const d = DB[this.world.get(x, y)]; return d && d.walk > 0 && d.kind !== 'water' && !this.ents.at(x, y); };
+      p.ch2.side = 'front'; const at = c ? this.nearestTile(c[0], c[1] + 2, ok, 12) : null;
+      if (at) { p.x = at[0]; p.y = at[1]; } else { p.x = this.spawn.x; p.y = this.spawn.y; }
+      p.sailing = false; p.swimming = false;
+      this.toast(tr('回到天柱下', 'Back beneath the Pillar of Heaven', '天柱の下に戻った'), tr('這一局停在紙背，可是這一份沒有第二章，只能先回到地上。紙背的東西照原樣留在存檔裡。', 'This game was saved on the back of the paper, but this copy doesn’t have Chapter Two, so you are back above ground. Everything on the back is kept in the save as it was.', 'この局は紙の裏で保存されているが、この版には第二章がないので、ひとまず表に戻った。紙の裏のものはセーブにそのまま残っている。'), 9000);
+    }
+    under() { return !!this.front && this.world !== this.front; }   // v0.10.0：人在紙背（幽都）；紙背是極夜，同一個鐘
+    isNight() { if (this.under()) return true; const t = this.dayT(), s = this.sunDay(); return t >= s.dusk || t < s.dawn; }   // 凌晨與晚上：與 daylight() 過半的界線一致
     wallGlow() {   // 被燈照著的磚甓墟換成發光字換到幾成（0 墨字、1 發光字；v0.9.56）：傍晚以昏（日落後二刻半）、清早以晨（日出前二刻半）為中點，前後各 GLOW_FADE，全畫面同時
       const s = this.sunDay(), t = this.dayT();
       return t >= 0.5 ? U.smoothstep(s.dusk + GLOW_KE - GLOW_FADE, s.dusk + GLOW_KE + GLOW_FADE, t) : 1 - U.smoothstep(s.dawn - GLOW_KE - GLOW_FADE, s.dawn - GLOW_KE + GLOW_FADE, t);
     }
-    ghostNight() { return this.darkness() > 0.5 && this.nightNo() >= this.diff.ghost && this.world.time >= (this.player.noGhostUntil || 0) && !this.snowCalm() && !this.solsticeNight() && !this.cunCryNight(); }   // v0.9.69：字民誕生那一夜「鬼夜哭」
+    ghostNight() { return !this.under() && this.darkness() > 0.5 && this.nightNo() >= this.diff.ghost && this.world.time >= (this.player.noGhostUntil || 0) && !this.snowCalm() && !this.solsticeNight() && !this.cunCryNight(); }   // v0.9.69：字民誕生那一夜「鬼夜哭」
     seasonEv() { const d = this.world.dayIdx(), c = this.evC; if (c && c.d === d) return c.e; return (this.evC = { d, e: CAL.events(d) }).e; }   // 今天的節氣事件（v0.9.21）
     solsticeNight() { const d = Math.floor(this.world.time / DAY), t = this.dayT(); return t >= this.duskT() ? CAL.events(d).solstice : t < this.dawnT() && d > 0 ? CAL.events(d - 1).solstice : false; }   // 冬至那一夜（日落到次日日出）
     snowCalm() { return this.nightNo() <= SNOW_CALM_NIGHTS && this.wxHere() === 'snow'; }   // v0.9.18 使用者定：開局頭十天（第十夜以前）下著雪，魄不出來，所有難度一樣
@@ -729,6 +740,7 @@
       return '';
     }
     toggleGaze() {
+      if (this.ch2 && this.under()) { this.ch2.lookDown(); return; }   // v0.10.0：在紙背按 T 是低頭看紙（〈一百四十三〉）
       if (this.gaze) { this.gaze.dir = -1; return; }
       if (!this.sky) return;
       const why = this.gazeBlock() || this.gazeDanger(true); this.gazeWhy = why; if (why) { if (why !== '…') this.message(why); return; }
@@ -1128,7 +1140,7 @@
     }
     leftFrac(s) {        // 這件還剩幾成：衣甲照壽命、燈帽照蠟燭、漁網照網的耐久、工具照耐久；沒用過的算全新；沒有耐久的回 null
       const it = ITEMS[s.n] || {};
-      if (it.slot && it.light) return (s.fuel || 0) / HAT_FUEL;
+      if (it.slot && it.light) return (s.fuel || 0) / this.hatMax();
       if (it.slot) return s.dur === undefined ? 1 : s.dur / this.lifeOf(s);
       if (it.tile && DB[it.tile] && DB[it.tile].net) return s.dur === undefined ? 1 : s.dur / this.world.netDur(DB[it.tile].net);
       if (it.dur) return s.dur === undefined ? 1 : s.dur / it.dur;
@@ -1239,7 +1251,7 @@
     }
     repairWorn(slot) {   // 布件用麻布一；鐵件、鎢鋼件照 fixCost 加價（力 4；鎢鋼力 12、飽 15）：壽命回滿，損耗從 1.5 倍重新起算；燈帽則是續蠟燭
       const p = this.player, s = p.worn[slot]; if (!s || !this.canAct()) return false;
-      if (slot === '帽') { if (this.count('蠟燭') < 1) { this.message(tr('續燈帽要一根蠟燭。', 'Refitting the lamp hat takes one candle.', '灯の帽子を継ぐには蝋燭が一本要る。')); SFX.fail(); return false; } this.removeItem('蠟燭', 1); s.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：五百息。', 'The lamp hat takes a fresh candle: 500 seconds.', '灯の帽子に蝋燭を一本継いだ：五百秒。')); SFX.write(); return true; }
+      if (slot === '帽') { if (this.count('蠟燭') < 1) { this.message(tr('續燈帽要一根蠟燭。', 'Refitting the lamp hat takes one candle.', '灯の帽子を継ぐには蝋燭が一本要る。')); SFX.fail(); return false; } this.removeItem('蠟燭', 1); s.fuel = this.hatMax(); this.barSig = ''; this.buildBag(); this.message(this.hatRefitText()); SFX.write(); return true; }
       if (!this.canRenew(s)) { this.tooNew(s, '修補'); return false; }
       const it = ITEMS[s.n], need = this.fixCost(s) || { '麻布': 1 }, sta = it.tung ? 12 : 4, food = it.tung ? 15 : 0;   // 鎢鋼件修補耗力也耗飽
       if (!this.hasAll(need)) { this.message(tr('修補「' + s.n + '」' + (s.rg ? '（修過 ' + s.rg + ' 次）' : '') + '要' + this.matText(need) + (food ? '，力 ' + sta + '、飽 ' + food : '') + '。', 'Mending the ' + tn(s.n) + (s.rg ? ' (mended ' + EN.pl(s.rg, 'time') + ' already)' : '') + ' takes ' + this.matText(need) + (food ? ', stamina ' + sta + ', food ' + food : '') + '.', '「' + tn(s.n) + '」の繕い' + (s.rg ? '（これまで ' + s.rg + ' 回）' : '') + 'には' + this.matText(need) + (food ? '、力 ' + sta + '、飽 ' + food : '') + 'が要る。')); SFX.fail(); return false; }
@@ -1319,7 +1331,11 @@
       ], [{ label: tr('看製作欄（燈火）', 'Open crafting (Light)', '製作欄を見る（灯火）'), fn: () => { this.craftCat = '燈火'; if ($('craft').classList.contains('hidden')) this.toggleCraft(); else this.buildCraft(); } }, { label: tr('知道了', 'Got it', 'わかった') }]);
     }
     anyHat() { return this.player.worn['帽'] || this.player.bag.find(s => s.n === '燈帽') || null; }
-    hatLight() { const h = this.hat(); return h && h.fuel > 0 ? ITEMS['燈帽'].light : 0; }
+    hatLight() { const h = this.hat(); return h && h.fuel > 0 ? (this.hat2() ? HAT2_LIGHT : ITEMS['燈帽'].light) : 0; }
+    hat2() { const c = this.player && this.player.ch2; return !!(c && c.hat); }   // v0.10.0：燈帽升級了沒（第一次順著地維下去時升級，ch2/ 叫 hatUpgrade()）
+    hatMax() { return this.hat2() ? HAT2_FUEL : HAT_FUEL; }
+    hatRefitText() { const two = this.hat2(); return tr('燈帽續上一根蠟燭：' + (two ? '一千' : '五百') + '息。', 'The lamp hat takes a fresh candle: ' + (two ? 1000 : 500) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + (two ? '千' : '五百') + '秒。'); }
+    hatScale(list, k, cap) { for (const st of list || []) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(cap, U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatScale(st.store, k, cap); } }   // 燈帽剩的蠟燭照比例換算（連櫃裡的櫃）
     lightRadius() { return Math.max(this.heldLight(), this.hatLight()); }
     hasLight() { return this.lightRadius() > 0; }
     torchLit() { return this.viewDark() > 0.5 && this.hasLight(); }
@@ -1388,11 +1404,10 @@
       if (this.player.azure) { this.mendAcc = (this.mendAcc || 0) + dt; if (this.mendAcc >= 1) { this.mendShips(this.mendAcc); this.mendAcc = 0; } }
       this.weatherTick(dt);
       this.fishTick(dt);   // 垂釣（v0.9.17）
-      this.wuhouTick(dt);   // 物候冊（v0.9.19）
-      this.jiaoTick(dt); this.kunTick(dt);   // 鮫人、鯤（v0.9.21）
+      if (!this.under()) { this.wuhouTick(dt); this.jiaoTick(dt); this.kunTick(dt); }   // 物候冊（v0.9.19）；鮫人、鯤（v0.9.21）——紙背（v0.10.0）都沒有
       this.roomTick();   // 屋有其用、匾（v0.9.26）
       this.wakeTick(dt);   // 不寐（v0.9.59）
-      this.xiuTick(dt); this.cunTick(dt);   // 字民與村（v0.9.69）：休、明、囷，字民
+      this.xiuTick(dt); if (!this.under()) this.cunTick(dt);   // 字民與村（v0.9.69）：休、明、囷，字民
       if (!(this.player.cun && this.player.cun.wrote && this.player.cun.wrote['光']) && this.hatLight() > 0 && this.viewDark() > 0.5) this.xing('光');   // 行字（v0.9.122）：火在人上
       if (this.player.sailing) this.offBed();   // 方舟上的床：人不站在床那格（v0.9.59）
       this.updateStats(dt);
@@ -1565,15 +1580,16 @@
       // 渡海：開出這張紙（v0.7 起 2500×2500，v0.9.5 第四版 1600×1600）
       if (p.sailing && !p.crossed && this.paperOut(p.x, p.y) > 0) this.crossSea();
       else if (p.crossed && !this.paperOut(p.x, p.y)) p.crossed = false;   // v0.9.34 自查：按了「回頭」回到紙裡，再開出去才會再問（原本問過一次就再也不問、往外開不停）   // v0.7：整張紙 2500×2500（v0.9.5 起 1600×1600），開出方框才是渡海
-      { const z = G.zoneAt(p.x, p.y, this.seed), wet = z && (z.type === 'deep' || z.type === 'lake'), onLand = !p.sailing && !p.swimming && td.kind !== 'water';   // v0.8.4 四方地界：水的開進方圓 r 格、陸的登上島就算到了
+      if (!this.under()) { const z = G.zoneAt(p.x, p.y, this.seed), wet = z && (z.type === 'deep' || z.type === 'lake'), onLand = !p.sailing && !p.swimming && td.kind !== 'water';   // v0.8.4 四方地界：水的開進方圓 r 格、陸的登上島就算到了
         if (z && !(p.zones || {})[z.id] && (wet ? Math.hypot(p.x - z.x, p.y - z.y) <= z.r : onLand)) this.enterZone(z);
         if (onLand && !(z && !wet)) {
           if (G.GEN >= 3) { const m = G.massAt(p.x, p.y, this.seed); if (m && m.area > G.MASS_MIN && !m.home && !m.zone && !(p.masses || {})[m.id]) this.landMass(m); }   // v0.8.27：第三版是陸塊
           else { const isl = G.isleOf(p.x, p.y, this.seed); if (isl && !(p.isles || {})[isl.id]) this.landIsle(isl); } }
         if (G.GEN >= 3) this.netGates(); }
       this.purseAcc = (this.purseAcc || 0) + dt; if (this.purseAcc >= 1) { this.purseAcc = 0; this.purseTick(); }   // v0.8.27 荷包的期限
-      this.bossTick(dt);   // v0.8.7 魔王的地界與戰事
+      if (!this.under()) this.bossTick(dt);   // v0.8.7 魔王的地界與戰事（紙背的座標不算地界，v0.10.0）
       this.trialTick(dt);  // v0.8.8 玄武的試煉
+      if (this.ch2) this.ch2.tick(dt);   // v0.10.0 第二章
       if (this.test) this.fillTest();
       if (p.hp <= 0) this.die(this.deathCause());
     }
@@ -1585,7 +1601,8 @@
       const p = this.player, w = this.world;
       if (this.test) { this.fillTest(); return; }   // 測試格不會死（v0.8.10）
       if (p.trial || p.trialLockT > 0) { p.hp = Math.max(p.hp, 1); if (p.trial) this.trialSave(); return; }   // 影子不取人命（v0.8.10）：試煉中、玄武鎖著命時死不了
-      if (this.diff.revive) { this.fallDown(cause); return; }   // 逍遙（v0.9.65）：不落荷包、膽氣不掉，原地站起來
+      if (this.diff.revive) { this.fallDown(cause); return; }   // 逍遙（v0.9.65）
+      if (this.under() && this.ch2) { this.ch2.surface('die'); return this.die(cause); }   // v0.10.0：死在紙背，先回到地上那一張的地縫旁，再照地上的死法走（荷包落在地縫旁、膽氣照難度掉、在床邊醒來）
       p.dead = true; p.deaths++; p.knock = 0; $('knock').classList.add('hidden');
       const lh = p.lastHit, big = !!(lh && lh.big && w.time - lh.t <= LAST_HIT_T && cause === '傷');   // 死在神獸、魔王、共工手上：膽氣只掉四成（v0.8.13；v0.8.5 起原本是一半）
       p.deathKeep = this.idleOn('death') ? 1 : big ? this.diff.bigKeep : this.diff.keep;   // 閒遊（v0.9.19）：死了不減膽氣；剩幾成看難度（v0.9.65）
@@ -2905,7 +2922,7 @@
       this.fx.push({ type: 'float', x: p.x, y: p.y - 0.6, text: '願', color: G.INK.red, t: 0, dur: 1.6 }); SFX.learn(); this.renderer.shake = 0.3;
       this.save(); this.showEnding();
     }
-    grantKey(day, diff) {      // 下一章的鑰（v0.9.11 使用者定）：斃了共工就給，還願不還願都一樣；不佔囊、死了也不掉（記在身上，不是囊裡的東西）。下一章還沒寫成，現在只記著
+    grantKey(day, diff) {      // 下一章的鑰（v0.9.11 使用者定）：斃了共工就給，還願不還願都一樣；不佔囊、死了也不掉（記在身上，不是囊裡的東西）。v0.10.0 起入口是天柱下碑旁的地縫（ch2/）
       const p = this.player; if (p.key2) return false;
       p.key2 = { day: day || this.day(), diff: diff || this.diff.key }; return true;
     }
@@ -2921,7 +2938,7 @@
       $('read-title').textContent = tf(PILLAR_STELE, 'title'); $('read-text').textContent = tf(PILLAR_STELE, 'text');
       $('read').querySelector('.panel').classList.add('rubbing'); $('read').classList.remove('hidden'); this.keys.clear();
     }
-    keyText() { return tr('不周山天柱折斷的裂口，垂下一截斷了的<b>' + KEY2.name + '</b>，往紙的背面去——' + KEY2.line + '這是通往下一章的鑰：不佔囊，死了也不會掉。下一章還沒寫成。' + (this.player.gongStele ? '裂口旁立著一塊碑。' : ''), 'From the rift where the pillar of heaven on Buzhou Mountain broke, a snapped length of <b>' + tn(KEY2.name) + '</b> hangs down towards the back of the paper. ' + tf(KEY2, 'line') + ' It is the key to the next chapter: it takes no bag space and is never lost when you die. The next chapter is not yet written.' + (this.player.gongStele ? ' A stele stands beside the rift.' : ''), '不周山の天柱が折れた裂け目から、折れた<b>' + tn(KEY2.name) + '</b>がひと筋垂れ下がり、紙の裏へと続いている——' + KEY2.jaLine + 'これは次の章へ通じる鍵だ：袋の場所を取らず、死んでも落とさない。次の章はまだ書かれていない。' + (this.player.gongStele ? '裂け目のそばに碑が一つ立っている。' : '')); }
+    keyText() { return tr('不周山天柱折斷的裂口，垂下一截斷了的<b>' + KEY2.name + '</b>，往紙的背面去——' + KEY2.line + '這是通往下一章的鑰：不佔囊，死了也不會掉。' + (this.player.gongStele ? '裂口旁立著一塊碑。' : '') + (this.ch2 ? '碑旁的紙撕開一道地縫，面向它按兩次 E，就順著地維下到紙背。' : ''), 'From the rift where the pillar of heaven on Buzhou Mountain broke, a snapped length of <b>' + tn(KEY2.name) + '</b> hangs down towards the back of the paper. ' + tf(KEY2, 'line') + ' It is the key to the next chapter: it takes no bag space and is never lost when you die.' + (this.player.gongStele ? ' A stele stands beside the rift.' : '') + (this.ch2 ? ' Beside the stele the paper has torn open: face the tear and press E twice to climb down the cord to the back of the paper.' : ''), '不周山の天柱が折れた裂け目から、折れた<b>' + tn(KEY2.name) + '</b>がひと筋垂れ下がり、紙の裏へと続いている——' + KEY2.jaLine + 'これは次の章へ通じる鍵だ：袋の場所を取らず、死んでも落とさない。' + (this.player.gongStele ? '裂け目のそばに碑が一つ立っている。' : '') + (this.ch2 ? '碑のそばで紙が裂けている。向かって E を二度押せば、地維を伝って紙の裏へ下りられる。' : '')); }   // v0.10.0：「下一章還沒寫成」拿掉，有第二章（ch2/）就指地縫
     endingText() {       // 結語（v0.9.10，我先擬，使用者再改）：補許即還的沒有「守信」那一段；全程宗師、誰也不靠的多一句；最後一句照設計稿
       const p = this.player, r = p.redeemed || {}, w = p.wish || {}, out = [];
       out.push(tr('你把手伸進亭裡那爐灰。灰是溫的。', 'You reach into the burner of ash in the pavilion. The ash is warm.', '亭の香炉の灰に手を入れた。灰は温かい。'));
@@ -2945,7 +2962,7 @@
       return '<table class="recap">' + row(tr('島', 'Island', '島'), tr('#' + this.seed + ' · ' + this.diff.name + (p.hardOnly ? '（從頭到尾都選宗師）' : ''), '#' + this.seed + ' · ' + tn(this.diff.name) + (p.hardOnly ? ' (Grandmaster from start to finish)' : ''), '#' + this.seed + ' · ' + tn(this.diff.name) + (p.hardOnly ? '（最初から最後まで宗師）' : '')))
         + row(tr('日子', 'Days', '日々'), tr('第 ' + this.day() + ' 日 · 睡過 ' + (this.stats.nights || 0) + ' 夜', 'Day ' + this.day() + ' · slept ' + EN.pl(this.stats.nights || 0, 'night'), this.day() + '日目 · 眠った夜 ' + (this.stats.nights || 0))) + (this.lhbRec ? row(tr('龍虎榜', 'Hall of Legends', '天下番付'), this.lhbText()) : '') + row(tr('膽氣', 'Courage', '胆力'), this.test ? '∞' : tr('第 ' + this.level() + ' 重', 'tier ' + this.level(), this.level() + ' 段')) + row(tr('死', 'Deaths', '死'), tr(p.deaths ? p.deaths + ' 次' : '一次也沒死', p.deaths ? String(p.deaths) : 'not once', p.deaths ? p.deaths + ' 回' : '一度も死ななかった')) + row(tr('斃敵', 'Slain', '倒した敵'), tr((this.stats.kills || 0) + ' 隻', String(this.stats.kills || 0), (this.stats.kills || 0) + ' 体'))
         + row(tr('經卷', 'Scrolls', '経巻'), tr((taken ? '取過 ' + taken + ' 卷' : '一卷也沒取') + (this.missCount() ? '，黑叉 ' + this.missCount() + ' 個' : '') + (this.xuanLayers() ? '；玄甲 ' + this.xuanLayers() + ' 層' : ''), (taken ? 'took ' + EN.pl(taken, 'scroll') : 'took none') + (this.missCount() ? ', ' + EN.pl(this.missCount(), 'black cross', 'black crosses') : '') + (this.xuanLayers() ? '; Black Shell, ' + EN.pl(this.xuanLayers(), 'layer') : ''), (taken ? taken + ' 巻取った' : '一巻も取らなかった') + (this.missCount() ? '、黒い✕ ' + this.missCount() + ' つ' : '') + (this.xuanLayers() ? '；玄甲 ' + this.xuanLayers() + ' 層' : '')))
-        + row(tr('求教', 'Learned from', '教えを乞うた相手'), tr(learned.length ? learned.join('、') : '誰也沒求教', learned.length ? learned.map(n => tn(n)).join(', ') : 'no one', learned.length ? learned.map(n => tn(n)).join('、') : '誰にも乞わなかった')) + row(tr('願', 'Vow', '願'), tr(r.late ? '第 ' + r.day + ' 日補許即還' : '第 ' + (p.wish || {}).day + ' 日許、第 ' + r.day + ' 日還', r.late ? 'made and fulfilled at once on day ' + r.day : 'made on day ' + (p.wish || {}).day + ', fulfilled on day ' + r.day, r.late ? r.day + '日目に願をかけてすぐほどいた' : (p.wish || {}).day + '日目にかけ、' + r.day + '日目にほどいた')) + (p.key2 ? row(tr('下一章', 'Next chapter', '次の章'), tr('第 ' + p.key2.day + ' 日得一' + KEY2.unit + KEY2.name + '（通往下一章的鑰，下一章還沒寫成）', 'Day ' + p.key2.day + ': gained a length of ' + tn(KEY2.name) + ' (the key to the next chapter, which is not written yet)', p.key2.day + '日目に' + tn(KEY2.name) + 'をひと筋得た（次の章へ通じる鍵。次の章はまだ書かれていない）')) : '')
+        + row(tr('求教', 'Learned from', '教えを乞うた相手'), tr(learned.length ? learned.join('、') : '誰也沒求教', learned.length ? learned.map(n => tn(n)).join(', ') : 'no one', learned.length ? learned.map(n => tn(n)).join('、') : '誰にも乞わなかった')) + row(tr('願', 'Vow', '願'), tr(r.late ? '第 ' + r.day + ' 日補許即還' : '第 ' + (p.wish || {}).day + ' 日許、第 ' + r.day + ' 日還', r.late ? 'made and fulfilled at once on day ' + r.day : 'made on day ' + (p.wish || {}).day + ', fulfilled on day ' + r.day, r.late ? r.day + '日目に願をかけてすぐほどいた' : (p.wish || {}).day + '日目にかけ、' + r.day + '日目にほどいた')) + (p.key2 ? row(tr('下一章', 'Next chapter', '次の章'), tr('第 ' + p.key2.day + ' 日得一' + KEY2.unit + KEY2.name + '（通往下一章的鑰）', 'Day ' + p.key2.day + ': gained a length of ' + tn(KEY2.name) + ' (the key to the next chapter)', p.key2.day + '日目に' + tn(KEY2.name) + 'をひと筋得た（次の章へ通じる鍵）')) : '')
         + '</table><ul class="recap-boss">' + boss + '</ul>' + (p.gold ? tr('<p class="gold"><b>服了？服了！</b>——從頭到尾都選宗師，誰也不靠。</p>', '<p class="gold"><b>Convinced? Convinced!</b> — Grandmaster from start to finish, relying on no one.</p>', '<p class="gold"><b>参った？参った！</b>——最初から最後まで宗師、誰にも頼らず。</p>') : '');
     }
     // ---------- 試玩服（v0.9.38 使用者定：Steam 免費試玩＝第一章的前面一點點）----------
@@ -3996,6 +4013,8 @@
     pressGather(silent) {
       if (this.action || !this.canAct()) { if (!this.canAct() && !silent) this.message(tr(this.player.ctrl ? '' : '手腳不聽使喚。', this.player.ctrl ? '' : 'Your limbs won’t obey.', this.player.ctrl ? '' : '手足が言うことをきかない。')); return; }
       const p = this.player, w = this.world, t = this.facing(), e = this.ents.at(t.x, t.y);
+      if (this.ch2 && this.ch2.gather(t, e)) return;   // v0.10.0 第二章：地縫、黃獸
+      if (!this.ch2 && w.get(t.x, t.y) === '罅') { this.message(tr('地縫往紙的背面去。這一份沒有第二章。', 'The rift leads to the back of the paper. This copy doesn’t have Chapter Two.', '地の裂け目は紙の裏へ通じている。この版には第二章がない。')); return; }
       const az = this.ents.list.find(o => o.type === '青龍' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
       if (az && (!e || e === az)) { this.askAzure(); return; }   // v0.8：青龍兩格內，E 是求教
       const bh = this.ents.list.find(o => o.type === '白虎' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
@@ -4972,7 +4991,7 @@
       }
       if (s.n === '蠟燭') {
         const hat = this.anyHat();
-        if (hat && hat.fuel < HAT_FUEL) { this.removeItem('蠟燭', 1); hat.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：五百息。', 'You fit a fresh candle into the lamp hat: 500 seconds.', '灯の帽子に蝋燭を一本継いだ：五百秒。')); SFX.write(); return; }
+        if (hat && hat.fuel < this.hatMax()) { this.removeItem('蠟燭', 1); hat.fuel = this.hatMax(); this.barSig = ''; this.buildBag(); this.message(this.hatRefitText()); SFX.write(); return; }
         this.message(tr(hat ? '燈帽裡的蠟燭還是滿的。' : '蠟燭拿在手上就亮；有燈帽時按 V 可以續進去。', hat ? 'The candle in your lamp hat is still full.' : 'A candle gives light while you hold it; with a lamp hat, press V to fit it in.', hat ? '灯の帽子の蝋燭はまだ満ちている。' : '蝋燭は手に持てば明るくなる。灯の帽子があれば V で継げる。')); return;
       }
       if (s.n === '海水瓶') { this.message(tr('海水鹹，喝不得。放在旺的灶上蒸餾。', 'Seawater is salty; you can’t drink it. Distil it on a blazing stove.', '海水は塩辛くて飲めない。強いかまどで蒸留しよう。')); return; }
@@ -5132,7 +5151,7 @@
         if (!this.canRenew(owned)) { this.tooNew(owned, tr('翻新', 'renew', '新調')); return; }
         for (const m in r.need) this.removeItem(m, r.need[m]);
         p.sta -= r.sta; const gain = this.afterCraft(r);
-        if (def.light) owned.fuel = HAT_FUEL; else { owned.dur = this.lifeOf(owned); owned.wm = 1; }
+        if (def.light) owned.fuel = this.hatMax(); else { owned.dur = this.lifeOf(owned); owned.wm = 1; }
         this.barSig = ''; this.toast(tr('「' + out + '」翻新了', EN.cap(tn(out)) + ' renewed', '「' + tn(out) + '」を新調した'), tr('同一類衣甲只留一件：壽命回滿，損耗重新起算。　愜意 +', 'You keep only one of each kind of clothing or armour: its life is full again and wear starts over. Ease +', '同じ種類の衣と鎧は一つだけ残す：寿命は満ちに戻り、損耗は数え直し。　愜意 +') + this.shown('san', gain)); SFX.fuse();
         this.buildCraft(); this.buildBag(); return;
       }
@@ -5938,6 +5957,7 @@
       return '';
     }
     openTele(from) {     // from：'home'（惜字亭）或某棵樹的 key
+      if (this.under()) { this.message(tr('紙背傳不出去：若木的路都在地上。', 'Nothing carries you from the back of the paper: the Ruomu roads are all above.', '紙の裏からは渡れない：若木の道はみな表にある。')); return; }   // v0.10.0
       const p = this.player, g = p.gates || {}, here = { x: p.x, y: p.y };
       const rows = [];
       if (from !== 'home' && p.pavilion) rows.push({ key: 'home', label: tr('惜字亭（家）', 'Pavilion of Cherished Words (home)', '惜字亭（家）'), d: Math.hypot(p.pavilion.x - here.x, p.pavilion.y - here.y) });
@@ -6005,6 +6025,7 @@
     }
     zoneName() { const z = G.zoneAt(this.player.x, this.player.y, this.seed); return z ? z.name : ''; }
     placeName() {   // v0.8.26 孤嶼；v0.8.27 第三版：陸塊（一千二百格以上）寫名字，再寫地域
+      if (this.under()) return tr('幽都', 'Youdu', '幽都') + ' · ' + tr('極夜', 'polar night', '極夜');   // v0.10.0 紙背
       const p = this.player, z = G.zoneAt(p.x, p.y, this.seed), ch0 = this.world.get(p.x, p.y), bio = EN.ja ? EN.kanji(G.biomeName(ch0)) : EN.on ? G.biomeNameEn(ch0) : G.biomeName(ch0);   // v0.9.82 英文
       if (z) return tn(z.name) + ' · ' + bio;
       if (this.inCun(p.x, p.y)) return tn('村') + ' · ' + bio;   // v0.9.69 村地（村井方圓二十格）
@@ -6557,7 +6578,7 @@
       if (p.codex) h += tr('<p class="dim small">魔物誌在上面另一頁。</p>', '<p class="dim small">The Bestiary has its own page, above.</p>', '<p class="dim small">魔物誌は上の別のページに。</p>');
       { const bs = p.bosses || {}, ids = Object.keys(BOSSES).filter(id => bs[id]), feats = p.feats || [];   // 大魔王與成就（v0.8.7）
         if (ids.length || p.fight || p.bossBuff) h += tr('<h3>大魔王</h3>' + (this.buffLayers() ? '<p class="small">剩下的大魔王都 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%（命與傷害；沒拿經斃過 ' + (p.bossBuff || 0) + ' 隻，一隻兩成' + (p.fight && p.fight.penal ? '，這一場沒拿經也算一層' : '') + '）。</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + BOSSES[id].feat + '</b>　第 ' + bs[id].day + ' 日 · ' + DIFF[bs[id].diff].name + ' · ' + (bs[id].solo ? '獨力' : '有神獸護駕') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · 無經' : '') + (RING[id] ? ' · 得' + RING[id][1] : '') + ((p.trophies || {})[id] ? ' · 得' + p.trophies[id].n : '') : p.fight && p.fight.id === id ? '<b>' + BOSSES[id].zone + '</b>　正在打' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>', '<h3>Great demons</h3>' + (this.buffLayers() ? '<p class="small">The remaining great demons are all +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '% (life and damage: ' + (p.bossBuff || 0) + ' slain without their scrolls, 20% each' + (p.fight && p.fight.penal ? ', and entering this fight without the scroll counts as one more layer' : '') + ').</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + tn(BOSSES[id].feat) + '</b> — day ' + bs[id].day + ' · ' + tn(DIFF[bs[id].diff].name) + ' · ' + (bs[id].solo ? 'alone' : 'with guardian aid') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · no scroll' : '') + (RING[id] ? ' · gained the ' + tn(RING[id][1]) : '') + ((p.trophies || {})[id] ? ' · gained ' + ({ '豨牙': 'a Fengxi tusk', '修蛇骨': 'a Xiushe vertebra', '風羽': 'a Dafeng plume', '朱髮': 'a lock of vermilion hair' }[p.trophies[id].n] || tn(p.trophies[id].n)) : '') : p.fight && p.fight.id === id ? '<b>' + tn(BOSSES[id].zone) + '</b> — fighting now' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>', '<h3>大魔王</h3>' + (this.buffLayers() ? '<p class="small">残りの大魔王はみな +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%（命と攻撃。経なしで倒したのが ' + (p.bossBuff || 0) + ' 体、一体につき二割' + (p.fight && p.fight.penal ? '、この一戦に経なしで入ったのも一層に数える' : '') + '）。</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + tn(BOSSES[id].feat) + '</b>　' + bs[id].day + '日目 · ' + tn(DIFF[bs[id].diff].name) + ' · ' + (bs[id].solo ? '独力' : '神獣の護りあり') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · 経なし' : '') + (RING[id] ? ' · ' + tn(RING[id][1]) + 'を得た' : '') + ((p.trophies || {})[id] ? ' · ' + tf(BOSSES[id], 'trophy') + 'を得た' : '') : p.fight && p.fight.id === id ? '<b>' + tn(BOSSES[id].zone) + '</b>　戦っている最中' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>');
-        if (p.key2) h += tr('<p class="small">第 ' + p.key2.day + ' 日得一' + KEY2.unit + '<b>' + KEY2.name + '</b>：從不周山天柱折斷的裂口垂下來，往紙的背面去。通往下一章的鑰——不佔囊，死了也不會掉；下一章還沒寫成，入口就在那道裂口' + (p.gongStele ? '，旁邊立著一塊碑' : '') + '。</p>', '<p class="small">On day ' + p.key2.day + ' you gained a length of <b>' + tn(KEY2.name) + '</b>. It hangs from the crack where the pillar of heaven broke on Buzhou Mountain, leading to the back of the paper: the key to the next chapter. It takes no bag space and is not lost when you die. The next chapter is not written yet; its entrance is that crack' + (p.gongStele ? ', with a stele standing beside it' : '') + '.</p>', '<p class="small">' + p.key2.day + '日目に<b>' + tn(KEY2.name) + '</b>をひと筋得た：不周山の天柱が折れた裂け目から垂れ下がり、紙の裏へと続いている。次の章へ通じる鍵——袋の場所を取らず、死んでも落とさない。次の章はまだ書かれていない。入り口はその裂け目' + (p.gongStele ? '、そばに碑が一つ立っている' : '') + '。</p>');   // v0.9.11；v0.9.12 入口定在不周山；v0.9.13 裂口旁的碑
+        if (p.key2) h += tr('<p class="small">第 ' + p.key2.day + ' 日得一' + KEY2.unit + '<b>' + KEY2.name + '</b>：從不周山天柱折斷的裂口垂下來，往紙的背面去。通往下一章的鑰——不佔囊，死了也不會掉；入口就在那道裂口' + (p.gongStele ? '，旁邊立著一塊碑' : '') + (this.ch2 ? '，碑旁撕開一道地縫，面向它按兩次 E 順著地維下到紙背' : '') + '。</p>', '<p class="small">On day ' + p.key2.day + ' you gained a length of <b>' + tn(KEY2.name) + '</b>. It hangs from the crack where the pillar of heaven broke on Buzhou Mountain, leading to the back of the paper: the key to the next chapter. It takes no bag space and is not lost when you die. Its entrance is that crack' + (p.gongStele ? ', with a stele standing beside it' : '') + (this.ch2 ? '; beside the stele the paper has torn open — face the tear and press E twice to climb down to the back of the paper' : '') + '.</p>', '<p class="small">' + p.key2.day + '日目に<b>' + tn(KEY2.name) + '</b>をひと筋得た：不周山の天柱が折れた裂け目から垂れ下がり、紙の裏へと続いている。次の章へ通じる鍵——袋の場所を取らず、死んでも落とさない。入り口はその裂け目' + (p.gongStele ? '、そばに碑が一つ立っている' : '') + (this.ch2 ? '。碑のそばで紙が裂けていて、向かって E を二度押せば紙の裏へ下りられる' : '') + '。</p>');   // v0.9.11；v0.9.12 入口定在不周山；v0.9.13 裂口旁的碑
         const solos = Object.keys(RING).filter(id => bs[id] && bs[id].solo).length, pct = (k) => '+' + Math.round((k - 1) * 100) + '%';
         h += tr('<h3 id="j-feats">戰績</h3>' + (feats.length ? '<ul>' + feats.map(x => '<li>' + esc(x.text) + '　<span class="dim">第 ' + x.day + ' 日</span></li>').join('') + '</ul>' : '<p class="dim">還沒有戰績。斃了大魔王，難度、加成、獨力與否都記在這裡。</p>')
           + '<p class="dim small">' + ((p.bosses || {})['共工'] ? '共工已斃（' + (p.bosses['共工'].jing ? '拿著立極卷' : '無經') + '）。' : this.ringsAll() ? '共工在不周山等著：' : '共工（三個魂環集齊才進得了不周山）：') + '拿了共工經去打 ' + pct(this.gongK(true)) + '，沒拿 ' + pct(this.gongK(false)) + '（算法見生存之道）；其中獨力斃的大魔王 ' + solos + ' 隻，+' + SOLO_BUFF[Math.min(3, solos)] + '%，另外加上去、不相乘。</p>', '<h3 id="j-feats">Deeds</h3>' + (feats.length ? '<ul>' + feats.map(x => '<li>' + featEn(x.text) + ' — <span class="dim">day ' + x.day + '</span></li>').join('') + '</ul>' : '<p class="dim">No deeds yet. Slay a great demon and the difficulty, the bonus, and whether you did it alone are recorded here.</p>')
@@ -6809,6 +6830,7 @@
       AMB.dim(!inside && (wx === 'rain' || wx === 'thunder') ? AMB_RAIN_DIM : 1);
     }
     ambScene() {   // 這一刻該放哪一處（'' 是不放）
+      if (this.under()) return 'cave';   // v0.10.0 紙背：先借洞窟的聲音
       const p = this.player, w = this.world, here = w.get(p.x, p.y), hd = DB[here] || {};
       if (hd.cave || (p.caveK || 0) > 0.5) return 'cave';
       const wx = this.wxHere();
@@ -6997,7 +7019,7 @@
           else if (s.n === '麻布包') sub = s.inf ? tr('油 ∞', 'fat ∞', '油 ∞') : tr('油 ', 'fat ', '油 ') + (s.oil || 0) + '/' + OIL_PER_BAG;
           el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + sub + '</span>';   // v0.9.82：囊格裡的字照舊是漢字（英文寫在提示裡）
           if (s.dur !== undefined) { const pct = Math.round(100 * s.dur / (it.dur || this.lifeOf(s))); el.classList.add('ringed'); el.innerHTML += '<i class="ring' + (pct <= 25 ? ' low' : '') + '" style="--p:' + pct + '%"></i>'; }   // 耐久：一圈環包著格子
-          else if (s.fuel !== undefined) el.innerHTML += '<i class="dur" style="width:' + Math.round(100 * s.fuel / HAT_FUEL) + '%"></i>';
+          else if (s.fuel !== undefined) el.innerHTML += '<i class="dur" style="width:' + Math.round(100 * s.fuel / this.hatMax()) + '%"></i>';
           el.title = EN.on ? this.tipOf(s.n) + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'new' ? (EN.ja ? '新穀で作った：一食の効き目は三割減' : 'Made with new grain: its meal buff cuts by 30%') : (EN.ja ? '古米で作った：一食の効き目は一割五分減だけ' : 'Made with aged grain: its meal buff cuts only 15%')) : '') + (s.store ? (EN.ja ? '\n中身：' : '\nInside: ') + s.store.map(x => tn(x.n) + (x.inf ? ' ∞' : ' ×' + x.c)).join(EN.ja ? '、' : ', ') : '')
             : it.flavor + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'new' ? '新穀做的：這一頓少三成' : '陳穀做的：這一頓只少一成五') : '') + (s.store ? '\n裡面：' + s.store.map(x => x.n + (x.inf ? '∞' : '×' + x.c)).join('、') : '');
         }
@@ -7027,7 +7049,7 @@
         for (const k of keys) {
           const s = p.worn[k], el = document.createElement('div');
           el.className = 'slot bag worn' + (s ? '' : ' empty');
-          if (s && s.fuel !== undefined) { el.innerHTML = '<span class="ch word" data-han>' + s.n + '</span><span class="cost">' + (s.fuel > 0 ? Math.ceil(s.fuel) + tr('息', 's', '秒') : tr('滅', 'out', '消')) + '</span><i class="dur" style="width:' + Math.round(100 * s.fuel / HAT_FUEL) + '%"></i>'; el.title = EN.on ? this.tipOf(s.n) + (EN.ja ? '\n（押せば脱ぎ、右クリックで蠟燭を一本継ぐ）' : '\n(click to take it off; right-click to add a candle)') : ITEMS[s.n].flavor + '（點一下脫下，右鍵用一根蠟燭續上）'; }
+          if (s && s.fuel !== undefined) { el.innerHTML = '<span class="ch word" data-han>' + s.n + '</span><span class="cost">' + (s.fuel > 0 ? Math.ceil(s.fuel) + tr('息', 's', '秒') : tr('滅', 'out', '消')) + '</span><i class="dur" style="width:' + Math.round(100 * s.fuel / this.hatMax()) + '%"></i>'; el.title = EN.on ? this.tipOf(s.n) + (EN.ja ? '\n（押せば脱ぎ、右クリックで蠟燭を一本継ぐ）' : '\n(click to take it off; right-click to add a candle)') : ITEMS[s.n].flavor + '（點一下脫下，右鍵用一根蠟燭續上）'; }
           else if (s) { const rate = Math.round(this.wearRate(s) * 100) + '%'; el.innerHTML = '<span class="ch word' + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + this.effDays(s) + tr('日', 'd', '日') + '</span><i class="dur" style="width:' + Math.round(100 * s.dur / this.lifeOf(s)) + '%"></i>'; el.title = EN.ja ? this.tipOf(s.n) + '\n（いまの傷みの速さ ' + rate + ' なら、あと ' + this.effDays(s) + ' 日着られる。押せば脱ぎ、右クリックで繕う：' + this.matText(this.fixCost(s) || { '麻布': 1 }) + (ITEMS[s.n].tung ? '、力 12、腹 15' : '、力 4') + (s.rg ? '。これまで ' + s.rg + ' 回繕った' : '') + '）' : EN.on ? this.tipOf(s.n) + '\n(at the current wear rate of ' + rate + ' it lasts ' + EN.pl(this.effDays(s), 'more day') + '; click to take it off, right-click to mend: ' + this.matText(this.fixCost(s) || { '麻布': 1 }) + (ITEMS[s.n].tung ? ', stamina 12, food 15' : ', stamina 4') + (s.rg ? '; mended ' + EN.pl(s.rg, 'time') + ' so far' : '') + ')' : ITEMS[s.n].flavor + '（照目前損耗速度 ' + rate + ' 還能穿 ' + this.effDays(s) + ' 日；點一下脫下，右鍵修補：' + this.matText(this.fixCost(s) || { '麻布': 1 }) + (ITEMS[s.n].tung ? '，力 12、飽 15' : '，力 4') + (s.rg ? '；修過 ' + s.rg + ' 次' : '') + '）'; }
           else { el.innerHTML = '<span class="ch" data-han>' + k + '</span>'; el.title = tr('身上：' + k + '。囊裡選中衣甲按 F 穿上。', 'Worn: ' + WORN_EN[k] + '. Select clothes or armour in the bag and press F to put it on.', '身に着けているもの：' + WORN_JA[k] + '。袋の中の衣や鎧を選んで F で着る。'); }
           el.addEventListener('mousedown', (ev) => { ev.stopPropagation(); if (!s) return; if (ev.button === 2) this.repairWorn(k); else this.takeOff(k); });
@@ -7315,9 +7337,9 @@
     saveObj(slot) {   // 存檔的內容（v0.9.62 從 save() 拆出來：分頁被別的接手時，「匯出這一局」照記憶體裡的這一局組檔案）
       const p = this.player;
       if (p.fight) { const e = this.bossEnt(); if (e) Object.assign(p.fight, { hp: Math.max(0.0001, U.r4(e.hp)), x: e.x, y: e.y }, e.type === '共工' ? { mode: e.shiftT > 0 ? e.next : e.mode, modeT: e.shiftT > 0 ? undefined : U.r4(e.modeT || 0) } : {}); p.fight.lockT = U.r4(p.lockT || 0); p.fight.guardT = U.r4(p.guardT || 0); }   // 戰況存進檔，讀進來接著打（v0.8.7）
-      return { v: SAVE_V, ver: GAME_VER, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, clock: this.clock == null ? undefined : U.r4(this.clock), clockNo: this.lhbNo || undefined, lhb: this.lhbRec || undefined, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, demo: this.demo() ? 1 : undefined, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(), chase: this.demoDone ? undefined : this.pursuit(),
+      return { v: SAVE_V, ver: GAME_VER, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, clock: this.clock == null ? undefined : U.r4(this.clock), clockNo: this.lhbNo || undefined, lhb: this.lhbRec || undefined, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, demo: this.demo() ? 1 : undefined, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.frontSer(), ents: this.frontEnts.serialize(), back: this.ch2 ? this.ch2.serialize() : (this.backRaw || undefined), chase: this.demoDone ? undefined : this.pursuit(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
-            places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
+            places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, ch2: p.ch2 || undefined, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
     }
     tabLost() {   // 同一格在別的分頁讀進去了：這個分頁從此不存，說一聲（只說一回）
       if (this.tabGone) return; this.tabGone = true;
@@ -7413,10 +7435,12 @@
       const p = this.player; this.nameQueue = []; this.naming = null; $('namebox').classList.add('hidden');   // v0.8.28 取名框不跨檔
       if (this.purseAt) this.closePurse();   // v0.8.29 荷包的介面也不跨檔
       Game.tame(s);   // v0.9.35：人身上記的字（地名、匾、成就……）拿掉角括號，匯入的存檔夾帶不了標籤
+      if (this.front && this.world !== this.front) { this.world = this.front; this.ents = this.frontEnts; }   // v0.10.0：在紙背時讀檔（換難度、測試）——先回到地上那一張，存檔的 world 一律是地上
+      if (this.ch2) { this.ch2.back = null; this.ch2.backEnts = null; this.ch2.look = null; }   // 紙背照這一份存檔重開
       this.world.restore(s.world || {}, s.brief && s.brief.day);
       this.ents.restore(s.ents);
       const sp = s.player || {};
-      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
+      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'ch2', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
       if (Array.isArray(p.feats)) for (const f of p.feats) if (f && typeof f.text === 'string') f.text = Game.diffRename(f.text);   // v0.9.67 難度改名：舊戰績裡寫的難度跟著改
       this.fixNums();   // v0.9.35：數值壞了（NaN 存成 null、小數座標、字串）照預設補，不再卡死或一死再死
       { const ok = (v) => typeof v === 'number' && isFinite(v) && v >= 0;   // v0.9.62：窒懼亂吹熄、製作紀錄也存了，照型別收；影子的窒毒（試煉不存檔）與戰事已了的魔王窒不帶進來
@@ -7502,7 +7526,7 @@
         if (p.meal) for (const k of ['until', 'at']) if (p.meal[k] > 0) p.meal[k] = U.r4(p.meal[k] + dt);   // 一頓的增益：換難度不白白多吃或少吃一段
         if (p.yu) for (const k of ['teaUntil', 'lureUntil', 'plumUntil']) if (p.yu[k] > 0) p.yu[k] = U.r4(p.yu[k] + dt);   // 茶、流水、梅花三弄的時效（v0.9.66）
         if (p.ship && p.ship.t > 0) p.ship.t = U.r4(p.ship.t + dt); p.hitWin = { start: -99, n: 0 }; if (p.ship && p.ship.skulls) p.ship.skulls = p.ship.skulls.map(([n, e]) => [n, U.r4(e + dt)]); for (const h of p.hold || []) if (h.ship && h.ship.skulls) h.ship.skulls = h.ship.skulls.map(([n, e]) => [n, U.r4(e + dt)]); }   // 身下這艘船頭的首骨也跟著挪（v0.8.8；停著的船在 world.restore 裡挪）
-      for (const s of p.bag) if (s.n === '燈帽' && s.fuel === undefined) { s.fuel = HAT_FUEL; s.c = 1; }   // 舊存檔的燈帽補上蠟燭
+      for (const s of p.bag) if (s.n === '燈帽' && s.fuel === undefined) { s.fuel = this.hatMax(); s.c = 1; }   // 舊存檔的燈帽補上蠟燭
       { const a = verNo(s.ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 61)));   // v0.9.61：燈帽一根蠟燭 400 → 500 息，v0.9.61 以前存的燈帽剩的蠟燭照樣多兩成五（身上、囊裡、櫃裡）
         this.hatOld = old; if (old) { this.hatUp([p.worn && p.worn['帽']]); this.hatUp(p.bag); for (const list of this.world.chests.values()) this.hatUp(list); for (const list of this.world.bags.values()) this.hatUp(list); } }
       { const a = verNo(s.ver), old107 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 107)));   // v0.9.107：孤帆的命 120 → 125，舊存檔的孤帆照比例補（滿的還是滿的）：身下、船艙、停著的、囊櫃小囊荷包裡的
@@ -7537,6 +7561,7 @@
         this.ents.list = this.ents.list.filter(e => e.type !== '龍'); p.dragon = false;
         this.toast(tr('小龍入了魂環', 'The little dragon joined the soul ring', '小龍が魂環に入った'), tr('跟著你的小龍化進了右上角的魂環（青龍那三分之一）。牠不再照路、驅魄，青龍教的水性與船回命照舊。', 'The little dragon that followed you has become part of the soul ring at the top right (the Azure Dragon’s third). It no longer lights the way or drives off wraiths; the Azure Dragon’s gifts, the ways of the water and self-mending boats, remain.', 'ついてきた小龍は、右上の魂環（青龍の三分の一）に溶け込んだ。もう道を照らしたり魄を追い払ったりはしないが、青龍に教わった水練と船の自己修復はそのまま。'), 10000);
       }
+      this.backRaw = s.back || null; if (this.ch2) this.ch2.load(s); else if (p.ch2 && p.ch2.side === 'back') this.ch2Orphan();   // v0.10.0：紙背那一張；沒有第二章（沒買 DLC）就送回天柱下，紙背的東西照原樣留在存檔裡
       p.rx = p.x; p.ry = p.y; p.moveT = 0;
       Object.assign(this.stats, s.stats || {});
       if (G.GEN >= 3) this.nameResume();   // v0.8.28：挑名字挑到一半就關掉的，讀進來再問（v0.8.27 的陸塊紀錄漏了存檔，那時登過的陸地要再登一次）
