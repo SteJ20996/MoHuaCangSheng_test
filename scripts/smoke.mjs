@@ -6211,6 +6211,17 @@ try {
       // 測試服第六格是測試格，測試存檔讀進那裡；正式服沒有測試格，測試存檔標 .bad、說「這一服沒有測試格」
       const tOk = im.tests ? im.s6 === true && /從 import 資料夾讀進了2份存檔：第一格、第六格/.test(im.note) : im.s6 == null && im.tbad === 'bad' && /從 import 資料夾讀進了1份存檔：第一格/.test(im.note) && /test\.json.*沒有測試格/.test(im.note);
       ok2('v0.9.77: an exported save dropped in the import folder is read into the first empty slot when the game opens (and written to its save file for Steam Cloud), the file marked .done; a file that is not a save is marked .bad; a test save goes to a test slot (or, on a server without test slots, is marked .bad); the start page says what was read and what was not', im.s1 === good.seed && im.file1 && tOk && im.done === 'done' && im.bad === 'bad' && im.left === 0 && /notes\.json/.test(im.note) && new RegExp('島 #' + good.seed).test(im.card1), im);
+      { // v0.9.126 整包（舊正式服連結的搬家頁匯出的）丟進 import 資料夾：每一份放第一個空格、「繼續遊戲」空著就放回去，成就照併，檔案標 .done
+        const b1 = Object.assign({}, good, { seed: 601 }), b0 = Object.assign({}, good, { seed: 602 });
+        await dp.evaluate(() => { localStorage.removeItem('xieyi.live'); localStorage.setItem('xieyi.ach', JSON.stringify({ v: 1, got: { FIRE: { t: 1 } } })); });
+        await dp.evaluate((files) => sessionStorage.setItem('__inbox', JSON.stringify(files)), [{ name: 'InkWild-moving-20261123.json', text: JSON.stringify({ kind: 'xieyi-bundle', game: '墨畫蒼生', keys: { 'xieyi.save.v5.2': JSON.stringify(b1), 'xieyi.live': JSON.stringify(b0), 'xieyi.ach': JSON.stringify({ v: 1, got: { DAWN: { t: 2 } } }) } }) }]);
+        await dp.reload({ waitUntil: 'load' });
+        const bi = await dp.evaluate(() => { const seeds = []; for (let n = 1; n <= 8; n++) { const s = JSON.parse(localStorage.getItem(n === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + n) || 'null'); if (s) seeds.push(s.seed); }
+          const lv = JSON.parse(localStorage.getItem('xieyi.live') || 'null'), ach = JSON.parse(localStorage.getItem('xieyi.ach') || '{"got":{}}');
+          return { seeds, live: lv && lv.seed, ach: Object.keys(ach.got).sort().join(','), done: sessionStorage.getItem('__done.InkWild-moving-20261123.json'), note: document.getElementById('backup-note').textContent }; });
+        ok2('v0.9.126: a whole bundle (from the old link\'s moving page) dropped in the import folder goes in too — each save into the first empty slot, 繼續遊戲 back into 繼續遊戲 when it is empty — achievements are merged, the file is marked .done and the start page says what was read', bi.seeds.indexOf(601) >= 0 && bi.live === 602 && bi.ach === 'DAWN,FIRE' && bi.done === 'done' && /讀進了2份存檔.*繼續遊戲/.test(bi.note), bi);
+        await dp.evaluate(() => { localStorage.removeItem('xieyi.live'); for (let n = 2; n <= 8; n++) { const k = 'xieyi.save.v5.' + n, s = JSON.parse(localStorage.getItem(k) || 'null'); if (s && s.seed === 601) localStorage.removeItem(k); } });
+      }
     }
     await ctx.close(); }
   ok2('the newest save (slot 1) is selected by default', cards[0].on && cards.slice(1).every(c => !c.on));
@@ -6608,6 +6619,26 @@ try {
     const pe2 = await page.evaluate(() => ({ xfer: document.getElementById('xfer').classList.contains('hidden'), paused: XIEYI.game.paused, pause: !document.getElementById('pause').classList.contains('hidden') }));
     ok2('v0.9.3: 匯出這一局 in the pause panel opens the export window on top for this game (v0.9.41: the 繼續遊戲); Esc closes only that window', pe.open && /繼續遊戲/.test(pe.title) && pe.z && pe2.xfer && pe2.paused && pe2.pause, { pe, pe2 });
     await page.evaluate(() => { localStorage.removeItem('xieyi.save.v5.5'); localStorage.removeItem('xieyi.save.v5.3'); });
+    { // v0.9.126 整包：正式服換連結，舊連結的搬家頁把八格、繼續遊戲、成就、龍虎榜、設定原樣包成一份，新連結的「匯入存檔」一次讀進來（按一下先列出讀進哪幾格，再按一下才讀；有存檔的格寫明會蓋掉）
+      const keep = await page.evaluate(() => ({ ach: localStorage.getItem('xieyi.ach'), pad: localStorage.getItem('xieyi.pad2'), live: localStorage.getItem('xieyi.live') }));
+      await page.evaluate(() => { localStorage.removeItem('xieyi.save.v5.5'); localStorage.removeItem('xieyi.live'); localStorage.removeItem('xieyi.pad2'); localStorage.setItem('xieyi.ach', JSON.stringify({ v: 1, got: { FIRE: { t: 1 } } })); });
+      const g5 = Object.assign({}, file.save, { seed: 501 }), g0 = Object.assign({}, file.save, { seed: 502 }), gt = Object.assign({}, file.save, { seed: 503, test: true });
+      const bundle = { kind: 'xieyi-bundle', game: '墨畫蒼生', from: 'https://claude.ai/artifact/old', keys: { 'xieyi.save.v5.5': JSON.stringify(g5), 'xieyi.live': JSON.stringify(g0), 'xieyi.save.v5.3': JSON.stringify(gt), 'xieyi.ach': JSON.stringify({ v: 1, got: { DAWN: { t: 2 } } }), 'xieyi.lhb': JSON.stringify({ v: 1, runs: [], clk: {} }), 'xieyi.pad2': '{"lay":"x"}' } };
+      await page.goto(base, { waitUntil: 'load' }); await tap('#btn-import'); await page.waitForTimeout(60);
+      await page.setInputFiles('#xfer-file', { name: 'InkWild-moving-20261123.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bundle)) }); await page.waitForTimeout(120);
+      const read0 = await page.$eval('#xfer-note', e => e.textContent);
+      await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(60);
+      const plan = await page.evaluate(() => ({ note: document.getElementById('xfer-note').textContent, btn: document.querySelector('#xfer-btns button:nth-child(2)').textContent, s5: localStorage.getItem('xieyi.save.v5.5') }));
+      await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(100);
+      const got = await page.evaluate(() => { const j = (k) => JSON.parse(localStorage.getItem(k) || 'null'); return { open: !document.getElementById('xfer').classList.contains('hidden'), s5: (j('xieyi.save.v5.5') || {}).seed, live: (j('xieyi.live') || {}).seed, s3: (j('xieyi.save.v5.3') || {}).seed, ach: Object.keys((j('xieyi.ach') || { got: {} }).got).sort().join(','), pad: localStorage.getItem('xieyi.pad2'), liveCard: document.getElementById('live').textContent, hint: document.getElementById('saves-hint').textContent, card5: (document.querySelector('.save-card[data-slot="5"]') || {}).textContent || '' }; });
+      const testSlots = await page.evaluate(() => ((window.XIEYI_SERVER || {}).test || []).indexOf(3) >= 0);
+      ok2('v0.9.126: 匯入存檔 reads a whole bundle — the first press lists what goes where (a test save is refused for a normal slot) and nothing is written yet; the second press writes 第五格 and 繼續遊戲 back into their own places, merges achievements, fills in settings missing here, and the start page shows them', /整包/.test(read0) && /2份存檔.*繼續遊戲.*第五格/.test(plan.note) && /讀不進來.*第三格/.test(plan.note) && /全部讀進來/.test(plan.btn) && plan.s5 === null && !got.open && got.s5 === 501 && got.live === 502 && (testSlots || got.s3 !== 503) && got.ach === 'DAWN,FIRE' && got.pad === '{"lay":"x"}' && /島 #502/.test(got.liveCard) && /島 #501/.test(got.card5) && /整包讀進來了/.test(got.hint), { read0, plan, got });
+      await tap('#btn-import'); await page.fill('#xfer-area', JSON.stringify(bundle)); await page.click('#xfer-btns button:nth-child(2)'); await page.waitForTimeout(60);
+      const again = await page.evaluate(() => ({ note: document.getElementById('xfer-note').textContent, btn: document.querySelector('#xfer-btns button:nth-child(2)').textContent }));
+      await page.keyboard.press('Escape');
+      ok2('v0.9.126: reading the same bundle again names the slots it would overwrite (繼續遊戲, 第五格) on the button and in the note before anything is written', /會蓋掉.*繼續遊戲.*第五格/.test(again.note) && /蓋掉2格/.test(again.btn), again);
+      await page.evaluate((k) => { localStorage.removeItem('xieyi.save.v5.5'); localStorage.removeItem('xieyi.save.v5.3'); for (const [a, v] of [['xieyi.ach', k.ach], ['xieyi.pad2', k.pad], ['xieyi.live', k.live]]) { if (v === null) localStorage.removeItem(a); else localStorage.setItem(a, v); } }, keep);
+    }
   }
   // v0.9.20 改版前的存檔先抄一份備份：之前就有存檔的抄到最後一個空格、起始頁說一聲；沒空格就只提醒；只做一回
   {

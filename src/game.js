@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.125';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.126';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -7551,6 +7551,9 @@
   // 存成檔案：在 claude.ai 的 Artifact 裡用 downloads 能力（會先問玩家要不要存）；桌面版與一般瀏覽器用下載連結；都不行就給一段文字讓玩家自己複製。
   // 讀進來：選檔案或貼上文字，寫進起始頁選著的那一格；那格有存檔要按兩次。測試格的存檔只讀得進測試格（照「測試格不抄到正式格」）
   const XFER_KIND = 'xieyi-save';
+  // v0.9.126 整包（使用者定：正式服換連結，舊連結改成搬家頁）：搬家頁把那個瀏覽器裡這一服的 xieyi.* 原樣包成一份，新連結一次讀進來。
+  // keys 是 localStorage 的鍵與原文；八格與「繼續遊戲」照原格號讀進來，成就、龍虎榜跟這裡的併，設定只補這裡沒有的
+  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode'];
   // 生存之道的檢索與目錄（v0.9.8 使用者要的）：目錄照三大段與每一條開頭的粗體字列出，點了捲過去、閃一下；
   //   檢索框打字就只留下含那些字的條目（空白隔開的幾個詞都要有），簡繁都找得到；找到的字用 CSS 的標示（::highlight）畫底色，不動文字節點（免得跟簡繁轉換打架）
   // v0.9.119 使用者要的：生存之道右上角多一套「專題」檢索（原本的打字檢索照留）——大類（武器、器物、生產……）點進去是細類，細類列出條目、點了只看那幾條。
@@ -7812,6 +7815,7 @@
     },
     parse(text) {   // 匯出的檔案、或 localStorage 裡那一格的原文，都認
       let o = null; try { o = JSON.parse(String(text || '').trim()); } catch (e) { return { why: tr('看不懂這段文字，不是存檔。', 'This text can’t be understood; it isn’t a save.', 'この文章は読み取れない。セーブではない。') }; }
+      if (plainObj(o) && o.kind === BUNDLE_KIND) return plainObj(o.keys) ? { bundle: o } : { why: tr('這份整包是空的，裡面沒有東西。', 'This bundle is empty.', 'この一括ファイルは空っぽだ。') };   // v0.9.126
       const s = o && o.kind === XFER_KIND ? o.save : o;
       if (s && typeof s === 'object' && typeof s.v === 'number' && s.v > SAVE_V) return { why: tr('這份存檔是比這裡新的版本存的（' + (s.ver || '新版') + '），這裡讀不了。請到存它的那一服去讀。', 'This save was made by a newer version (' + (s.ver || 'newer') + ') and can’t be read here. Load it where it was saved.', 'このセーブはここより新しい版で保存されたもの（' + (s.ver || '新しい版') + '）で、ここでは読めない。保存したサーバーで読もう。') };   // v0.9.21
       if (plainObj(s) && verNewer(s.ver)) return { why: tr('這份存檔是比這裡新的版本存的（' + s.ver + '），這裡讀不了。請到存它的那一服去讀。', 'This save was made by a newer version (' + s.ver + ') and can’t be read here. Load it where it was saved.', 'このセーブはここより新しい版で保存されたもの（' + s.ver + '）で、ここでは読めない。保存したサーバーで読もう。') };   // v0.9.35：存檔格式一樣、內容較新的也擋（新版的字、生靈、魔王，這裡不認得）
@@ -7823,6 +7827,45 @@
       { const pb = Game.paperBad(s); if (pb) return Game.badText({ bad: pb }) + tr('。', '.', '。'); }   // v0.9.91：舊版的紙、試玩匯入完整版的存檔
       if (s.test && TEST_SLOTS.indexOf(n) < 0) return TEST_SLOTS.length ? tr('這是測試格的存檔，只讀得進測試格（第' + TEST_SLOTS.map(k => SLOT_NAMES[k]).join('、') + '格）。', 'This is a test-slot save; it only goes into a test slot (slot ' + TEST_SLOTS.join(', ') + ').', 'これはテストスロットのセーブで、テストスロット（スロット' + TEST_SLOTS.join('、') + '）にしか読み込めない。') : tr('這是測試格的存檔，這一服沒有測試格。', 'This is a test-slot save, and this server has no test slots.', 'これはテストスロットのセーブだが、このサーバーにはテストスロットがない。');
       return '';
+    },
+    // v0.9.126 整包：先算好哪幾份讀得進哪一格（place 給了就照它挑格，桌面版 import 資料夾用：放第一個空格）
+    bundlePlan(b, place) {
+      const K = b.keys, items = [], skip = [], used = new Set();
+      for (let n = 0; n <= SAVE_SLOTS; n++) {
+        const raw = K[Game.slotKey(n)]; if (typeof raw !== 'string') continue;
+        const where = n === 0 ? tr('「繼續遊戲」', '“Continue”', '「続きから」') : tr('第' + SLOT_NAMES[n] + '格', 'slot ' + n, 'スロット' + n);
+        const r = this.parse(raw); if (r.why || !r.save) { skip.push(where + tr('：', ': ', '：') + (r.why || tr('讀不出來', 'can’t be read', '読めない'))); continue; }
+        const to = place ? place(r.save, n, used) : n; if (to < 0) { skip.push(where + tr('：', ': ', '：') + tr('沒有空格放', 'no empty slot for it', '空きスロットがない')); continue; }
+        const bad = this.refuse(r.save, to); if (bad) { skip.push(where + tr('：', ': ', '：') + bad); continue; }
+        used.add(to); items.push({ from: n, n: to, save: r.save, raw, over: !!Game.slotState(to) });
+      }
+      const ach = typeof K['xieyi.ach'] === 'string' ? K['xieyi.ach'] : null, lhb = typeof K['xieyi.lhb'] === 'string' ? K['xieyi.lhb'] : null;
+      return { items, skip, ach, lhb, over: items.filter(it => it.over) };
+    },
+    bundleApply(b, plan) {   // 回寫不進去的那幾份（空陣列＝全進了）
+      const failed = [];
+      for (const it of plan.items) { try { localStorage.setItem(Game.slotKey(it.n), it.raw); } catch (e) { failed.push(it); } }
+      if (plan.ach) try {   // 成就：兩邊拿到的都算（同一條取這裡記的那一筆）
+        const x = JSON.parse(localStorage.getItem('xieyi.ach') || 'null'), y = JSON.parse(plan.ach);
+        if (plainObj(y) && plainObj(y.got)) { const got = Object.assign({}, y.got, plainObj(x) && plainObj(x.got) ? x.got : {}); localStorage.setItem('xieyi.ach', JSON.stringify(Object.assign({ v: 1 }, plainObj(x) ? x : {}, { got }))); if (window.ACH && ACH.reload) ACH.reload(); }
+      } catch (e) { /* 壞了就不併 */ }
+      if (plan.lhb && window.LHB) try {   // 龍虎榜：照 lhb.js 的 merge 併（同一局取先記的、時鐘取大的）
+        let y = null; try { y = JSON.parse(plan.lhb); } catch (e) { y = null; }
+        if (y) localStorage.setItem(LHB.KEY, JSON.stringify(LHB.merge(LHB.read(), y)));
+      } catch (e) { /* 壞了就不併 */ }
+      for (const k of BUNDLE_PREFS.concat([CARRY_KEY, CARRY_CLK_KEY])) {   // 設定、渡海帶著的膽氣與錶：這裡沒有的才補
+        const v = b.keys[k]; if (typeof v !== 'string' || v.length > 4000) continue;
+        try { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (e) { /* ignore */ }
+      }
+      return failed;
+    },
+    bundleText(plan) {
+      const names = plan.items.map(it => it.n === 0 ? tr('繼續遊戲', 'Continue', '続きから') : tr('第' + SLOT_NAMES[it.n] + '格', 'slot ' + it.n, 'スロット' + it.n));
+      let t = plan.items.length ? tr('整包裡有' + plan.items.length + '份存檔讀得進來：' + names.join('、') + '。', 'The bundle has ' + EN.pl(plan.items.length, 'save') + ' that can be read in: ' + names.join(', ') + '.', '一括ファイルに読み込めるセーブが' + plan.items.length + '件ある：' + names.join('、') + '。') : tr('整包裡沒有讀得進來的存檔。', 'The bundle has no saves that can be read in.', '一括ファイルに読み込めるセーブがない。');
+      if (plan.ach || plan.lhb) t += tr('成就與龍虎榜跟這裡的併在一起。', ' Achievements and the leaderboard are merged with the ones here.', '実績と天下番付はここのものと合わせる。');
+      if (plan.over.length) t += tr('會蓋掉這裡已經有的：' + plan.over.map(it => it.n === 0 ? '繼續遊戲' : '第' + SLOT_NAMES[it.n] + '格').join('、') + '。', ' This will overwrite what’s here in: ' + plan.over.map(it => it.n === 0 ? 'Continue' : 'slot ' + it.n).join(', ') + '.', 'ここにすでにあるものを上書きする：' + plan.over.map(it => it.n === 0 ? '続きから' : 'スロット' + it.n).join('、') + '。');
+      if (plan.skip.length) t += tr('讀不進來的：' + plan.skip.join('；') + '。', ' Not read: ' + plan.skip.join('; ') + '.', '読み込めないもの：' + plan.skip.join('；') + '。');
+      return t;
     },
     async saveFile(name, text, type) {   // 'saved'／'link'（下載連結，看不到結果）／'declined'／'busy'／'none'（這裡存不了檔案）；v0.9.66 寫生：text 也可以是 Blob（圖）
       const blob = text instanceof Blob ? text : new Blob([text], { type: type || 'application/json' }), c = window.claude;
@@ -7882,21 +7925,32 @@
       this.btn(tr('關閉', 'Close', '閉じる'), () => this.close(), true);
       return true;
     },
-    openImport(n, has, done) {
+    openImport(n, has, done, bundleDone) {
       this.show(tr('匯入存檔 · 讀進第' + SLOT_NAMES[n] + '格', 'Import save · into slot ' + n, 'セーブを取り込む · スロット' + n + 'へ'), has ? tr('第' + SLOT_NAMES[n] + '格現在有存檔，讀進來會蓋掉它。', 'Slot ' + n + ' has a save now; importing will overwrite it.', 'スロット' + n + 'には今セーブがある。取り込むと上書きされる。') : tr('第' + SLOT_NAMES[n] + '格是空的。', 'Slot ' + n + ' is empty.', 'スロット' + n + 'は空いている。'),
-        tr('選一個匯出的存檔檔案，或把存檔的文字貼在上面。要讀進別格，先關掉，在起始頁點那一格，再按「匯入存檔」。', 'Choose an exported save file, or paste the save’s text above. To import into another slot, close this, click that slot, then press “Import save”.', '書き出したセーブのファイルを選ぶか、セーブの文章を上に貼り付けよう。別のスロットに取り込むなら、いったん閉じて、タイトルでそのスロットをクリックしてから「セーブを取り込む」を押そう。'));
+        tr('選一個匯出的存檔檔案，或把存檔的文字貼在上面。要讀進別格，先關掉，在起始頁點那一格，再按「匯入存檔」。舊連結搬家頁匯出的整包也讀得進來：八格照原本的格號，成就與龍虎榜跟這裡的併。', 'Choose an exported save file, or paste the save’s text above. To import into another slot, close this, click that slot, then press “Import save”. A bundle exported from the old link’s moving page also works: each save goes back into its own slot, and achievements and the leaderboard are merged with the ones here.', '書き出したセーブのファイルを選ぶか、セーブの文章を上に貼り付けよう。別のスロットに取り込むなら、いったん閉じて、タイトルでそのスロットをクリックしてから「セーブを取り込む」を押そう。旧リンクの引っ越しページで書き出した一括ファイルも読み込める：セーブは元のスロット番号のまま入り、実績と天下番付はここのものと合わせる。'));
       this.area('', false, tr('把存檔的文字貼在這裡', 'Paste the save text here', 'ここにセーブの文章を貼り付ける'));
       const file = $('xfer-file'); file.value = '';
       file.onchange = () => {
         const f = file.files && file.files[0]; if (!f) return;
         const rd = new FileReader();
-        rd.onload = () => { $('xfer-area').value = String(rd.result || ''); this.note(tr('讀到檔案「' + f.name + '」，按「讀進第' + SLOT_NAMES[n] + '格」。', 'Read the file “' + f.name + '” — press “Import into slot ' + n + '”.', 'ファイル「' + f.name + '」を読んだ。「スロット' + n + 'へ取り込む」を押そう。')); };
+        rd.onload = () => { const txt = String(rd.result || ''); $('xfer-area').value = txt; const r0 = this.parse(txt); this.note(r0.bundle ? tr('讀到整包「' + f.name + '」，按「讀進第' + SLOT_NAMES[n] + '格」先看看會讀進哪幾格。', 'Read the bundle “' + f.name + '” — press “Import into slot ' + n + '” to see which slots it fills first.', '一括ファイル「' + f.name + '」を読んだ。「スロット' + n + 'へ取り込む」を押すと、どのスロットに入るかを先に見せる。') : tr('讀到檔案「' + f.name + '」，按「讀進第' + SLOT_NAMES[n] + '格」。', 'Read the file “' + f.name + '” — press “Import into slot ' + n + '”.', 'ファイル「' + f.name + '」を読んだ。「スロット' + n + 'へ取り込む」を押そう。')); };   // v0.9.126：整包另說
         rd.onerror = () => this.note(tr('這個檔案讀不出來。', 'This file can’t be read.', 'このファイルは読めない。'));
         rd.readAsText(f);
       };
       this.btn(tr('選檔案', 'Choose file', 'ファイルを選ぶ'), () => file.click(), true);
       const goText = tr('讀進第' + SLOT_NAMES[n] + '格', 'Import into slot ' + n, 'スロット' + n + 'へ取り込む'), go = this.btn(goText, (b) => {
         const r = this.parse($('xfer-area').value); if (r.why) { this.note(r.why); return; }
+        if (r.bundle) {   // v0.9.126 整包：頭一下列出要讀進哪幾格、會蓋掉哪幾格，再按一次才讀
+          const plan = this.bundlePlan(r.bundle);
+          if (!b.classList.contains('arm')) {
+            this.note(this.bundleText(plan)); if (!plan.items.length && !plan.ach && !plan.lhb) return;
+            b.classList.add('arm'); b.textContent = plan.over.length ? tr('全部讀進來（蓋掉' + plan.over.length + '格）', 'Import all (overwrite ' + plan.over.length + ')', 'すべて取り込む（' + plan.over.length + '件上書き）') : tr('全部讀進來', 'Import all', 'すべて取り込む');
+            clearTimeout(this.armT); this.armT = setTimeout(() => { b.classList.remove('arm'); b.textContent = goText; }, 8000); return;
+          }
+          clearTimeout(this.armT); const failed = this.bundleApply(r.bundle, plan);
+          if (failed.length) { b.classList.remove('arm'); b.textContent = goText; this.note(tr('瀏覽器的空間不夠，有' + failed.length + '份寫不進去。刪掉用不到的存檔再試。', 'The browser ran out of space; ' + EN.pl(failed.length, 'save') + ' couldn’t be written. Delete saves you don’t need and try again.', 'ブラウザの容量が足りず、' + failed.length + '件書き込めなかった。要らないセーブを消してからもう一度試そう。')); if (bundleDone) bundleDone(plan, failed); return; }
+          this.close(); if (bundleDone) bundleDone(plan, failed); return;
+        }
         const bad = this.refuse(r.save, n); if (bad) { this.note(bad); return; }
         if (has && !b.classList.contains('arm')) {
           b.classList.add('arm'); b.textContent = tr('真的蓋掉第' + SLOT_NAMES[n] + '格？', 'Really overwrite slot ' + n + '?', '本当にスロット' + n + 'を上書きする？'); this.note(tr('再按一次才蓋掉。', 'Press again to overwrite.', 'もう一度押すと上書きする。'));
@@ -7936,6 +7990,18 @@
         if (!f || typeof f.name !== 'string') continue;
         const nm = tr('「' + f.name.slice(0, 60) + '」', '“' + f.name.slice(0, 60) + '”: ', '「' + f.name.slice(0, 60) + '」'), r = Xfer.parse(f.text);   // 寫進 textContent，不必跳脫
         if (r.why) { skip.push(nm + r.why); tag(f, 'bad'); continue; }
+        if (r.bundle) {   // v0.9.126 整包（網頁版舊連結搬家頁匯出的）：每一份放第一個空格（「繼續遊戲」空著就照放回去），成就龍虎榜照併；一份都放不進就留著下回再讀
+          const plan = Xfer.bundlePlan(r.bundle, (sv, from, used) => {
+            if (from === 0 && !live && !liveBad && !used.has(0)) return 0;
+            for (let k = 1; k <= SAVE_SLOTS; k++) if (!saves[k] && !bads[k] && !used.has(k) && (sv.test ? TEST_SLOTS.indexOf(k) >= 0 : TEST_SLOTS.indexOf(k) < 0)) return k;
+            return -1;
+          });
+          if (!plan.items.length && !plan.ach && !plan.lhb) { skip.push(nm + (plan.skip.join('；') || tr('整包裡沒有讀得進來的', 'nothing in the bundle could be read in', '一括ファイルに読み込めるものがない'))); continue; }
+          const failed = Xfer.bundleApply(r.bundle, plan);
+          for (const it of plan.items) if (failed.indexOf(it) < 0) { if (it.n === 0) { live = it.save; liveBad = null; } else { saves[it.n] = it.save; bads[it.n] = null; } got.push(it.n === 0 ? tr('繼續遊戲', 'Continue', '続きから') : tr('第' + SLOT_NAMES[it.n] + '格', 'slot ' + it.n, 'スロット' + it.n)); }
+          if (plan.skip.length || failed.length) skip.push(nm + plan.skip.concat(failed.map(it => tr('第' + SLOT_NAMES[it.n] + '格寫不進去', 'slot ' + it.n + ' couldn’t be written', 'スロット' + it.n + 'に書き込めなかった'))).join('；'));
+          tag(f, 'done'); continue;
+        }
         let n = 0; for (let k = 1; k <= SAVE_SLOTS && !n; k++) if (!saves[k] && !bads[k] && !Xfer.refuse(r.save, k) && (r.save.test || TEST_SLOTS.indexOf(k) < 0)) n = k;
         if (!n) { const why = Xfer.refuse(r.save, 1) && !TEST_SLOTS.length ? Xfer.refuse(r.save, 1) : ''; if (why) tag(f, 'bad'); skip.push(nm + (why || tr('八格都滿了，刪一格再開遊戲就讀得進來。', 'all eight slots are full; delete one and restart the game to read it in.', '八つのスロットがすべて埋まっている。一つ消してからゲームを起動し直せば読み込まれる。'))); continue; }
         try { localStorage.setItem(Game.slotKey(n), JSON.stringify(r.save)); } catch (e) { skip.push(nm + tr('寫不進存檔，下回開遊戲再試。', 'couldn’t be written; it will be tried again next time.', 'セーブに書き込めなかった。次にゲームを起動したときにもう一度試す。')); continue; }
@@ -8136,7 +8202,12 @@
       EN.onChange(() => { if (!box.classList.contains('hidden')) render(); });
       LHB.sync();   // 桌面版連著 Steam：本機各榜最快的那一局補報世界榜（v0.9.104）
     }
-    $('btn-import').addEventListener('click', () => { if (game) return; disarm(); if (refresh()) return; const n = slot; Xfer.openImport(n, !!saves[n] || !!bads[n], (s) => { saves[n] = s; bads[n] = null; renderSaves(); pick(n); renderLive(); say(tr('讀進第' + SLOT_NAMES[n] + '格了，按那一格的「讀這格」接著玩。', 'Imported into slot ' + n + '. Press that slot’s “Load” to carry on.', 'スロット' + n + 'に取り込んだ。そのスロットの「ロード」を押せば続けられる。')); }); });   // v0.9.3
+    $('btn-import').addEventListener('click', () => { if (game) return; disarm(); if (refresh()) return; const n = slot; Xfer.openImport(n, !!saves[n] || !!bads[n], (s) => { saves[n] = s; bads[n] = null; renderSaves(); pick(n); renderLive(); say(tr('讀進第' + SLOT_NAMES[n] + '格了，按那一格的「讀這格」接著玩。', 'Imported into slot ' + n + '. Press that slot’s “Load” to carry on.', 'スロット' + n + 'に取り込んだ。そのスロットの「ロード」を押せば続けられる。')); },
+      (plan, failed) => {   // v0.9.126 整包讀完：照 localStorage 重讀八格與「繼續遊戲」，成就面板與龍虎榜下次打開就是併過的
+        refresh(); renderLive(); renderSaves();
+        const ok = plan.items.length - failed.length, first = plan.items.find(it => it.n > 0 && failed.indexOf(it) < 0); if (first) pick(first.n);
+        say(tr('整包讀進來了：' + ok + '份存檔' + (plan.ach || plan.lhb ? '，成就與龍虎榜併好了' : '') + '。' + (plan.items.some(it => it.n === 0) ? '按「繼續遊戲」接著玩。' : '開「存檔」挑一格接著玩。'), 'Bundle imported: ' + EN.pl(ok, 'save') + (plan.ach || plan.lhb ? ', with achievements and the leaderboard merged' : '') + '. ' + (plan.items.some(it => it.n === 0) ? 'Press “Continue” to carry on.' : 'Open “Saves” and pick a slot to carry on.'), '一括ファイルを取り込んだ：セーブ' + ok + '件' + (plan.ach || plan.lhb ? '、実績と天下番付も合わせた' : '') + '。' + (plan.items.some(it => it.n === 0) ? '「続きから」で続けよう。' : '「セーブ」を開いてスロットを選んで続けよう。')));
+      }); });   // v0.9.3；v0.9.126 整包
     $('help-close').addEventListener('click', () => $('help').classList.add('hidden'));
     let rs = NaN; try { rs = parseInt(localStorage.getItem(RESUME_KEY), 10); localStorage.removeItem(RESUME_KEY); } catch (e) { /* ignore */ }
     if (rs === 0 && live) {   // v0.9.41：遊戲裡換了難度，從「繼續遊戲」接著玩
