@@ -3508,6 +3508,15 @@ v0.9.114 的劈地已經頂到最後那道軟削頂的天花板附近（再加 `
 - 舊連結一換成搬家頁就不能再玩；換之前在舊連結開著遊戲的分頁，照 Artifact 的規矩會在空檔時換成新的頁面，遊戲最後十息內沒存的進度會丟。
 - 第五版以前的「舊版」存檔在新址也一樣只能匯出；整包裡有它們，新址讀的時候會列為讀不進的，原檔照樣留在整包檔案裡。
 
+## 一百二十八、v0.9.125–v0.9.126 上線，正式服換新連結
+
+使用者說「上線」（2026-11-23）。照〈一百二十七〉的步驟：
+- 正式庫照測試庫搬 `docs/DAILY.md`、`docs/SPEC.md`、`index.html`、`scripts/gen-stars.py`、`scripts/smoke.mjs`、`src/calendar.js`、`src/game.js`、`src/sky.js`、`src/stars.js` 與新加的 `moved/`；`src/server.js` 不搬（照舊 `{ name: '正式服', test: [] }`）；CLAUDE.md 只同步規則的段落。正式庫冒煙測試 1870 項全過、零報錯（比測試服少的是測試格那幾項）。
+- **新的正式服**：https://claude.ai/artifact/38pjiTLSUdvu2Dnp1w6dgR （帶 `downloads`、`comments`）。新的 Artifact 一開始只有擁有者看得到，要使用者在 Share 設成知道連結的人都能開。
+- **舊的** https://claude.ai/artifact/AaW9h52xsssPP5beWgBErX 換成搬家頁（`moved/index.html`，`NEW_URL` 填上新連結）：等新連結開放分享才發佈，免得玩家點到打不開的新網址。往後遊戲只發佈到新連結。
+- 正式庫的 CLAUDE.md、README、SPEC 的入口換成新連結；測試庫 CLAUDE.md 的上線流程也改。
+- 試玩預覽、測試服的連結照舊。
+
 ## 附：引用與缺口
 
 - 手柄：W3C Gamepad（2022 工作草案）、MDN／freeCodeCamp 的 Gamepad API 整理、Mozilla bug 1704419／2082306、electron#45732／#45989、Steamworks「Steam 輸入入門」「Steam 硬體建議」、Steam 社群討論（CrossCode、Switch 2 手柄）。社群與整理文是個案，沒有官方對第三方 Switch 手柄在 Chromium 下表現的整理。
