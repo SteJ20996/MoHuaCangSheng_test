@@ -4,7 +4,7 @@
 
 由漢字構成的生存與探索沙盒：收集、製作、砌磚，夜裡有怕光的魄，海上有蜃，四方有神獸與大魔王，打完共工得「地維」通往第二章（地下）。純瀏覽器單頁、零依賴；預設繁體，可切簡體（只在顯示那一層轉）、英文、日文。
 
-**每一版做了什麼、常數與函式叫什麼，在 `docs/CHANGELOG.md`（照版號分節，v0.3–v0.9.128 從本檔原樣搬去）；為什麼這樣定、提案與取捨在 `docs/DAILY.md`（〈一〉…〈一百四十八〉）；資料表在 `docs/SPEC.md`；魔王設計稿在 `docs/BOSSES.md`；上 Steam 的流程在 `docs/STEAM-RELEASE.md`。** 改一個系統以前，先在這三份裡找它的版號與函式名。
+**每一版做了什麼、常數與函式叫什麼，在 `docs/CHANGELOG.md`（照版號分節，v0.3–v0.9.128 從本檔原樣搬去）；為什麼這樣定、提案與取捨在 `docs/DAILY.md`（〈一〉…〈一百五十二〉；〈一百四十九〉–〈一百五十一〉是第二章那條線的，在 `main`）；資料表在 `docs/SPEC.md`；魔王設計稿在 `docs/BOSSES.md`；上 Steam 的流程在 `docs/STEAM-RELEASE.md`。** 改一個系統以前，先在這三份裡找它的版號與函式名。
 
 ## 一直有效的規矩（使用者定的，改之前先問）
 
@@ -49,7 +49,7 @@
 ## 位置
 - 兩個庫（v0.8.10 使用者定；v0.9.38 起改名、都是私有）：先在測試庫 `SteJ20996/MoHuaCangSheng_test` 改、發佈到測試服的 Artifact；使用者看過、說上線，才同步到正式庫 `SteJ20996/Qidofun_Xieyi_MoHuaCangSheng`（見上面「每次更新後必做」第 5 條）。
 - 分支 `claude/xieyi-open-world`；每次更新都合進 `main`（PR #1 在 v0.3.11、PR #2 在 v0.4.2 合併）。
-- **v0.9.128 起兩份**（2026-11-23 使用者定，`docs/DAILY.md`〈一百四十六〉）：`main` 是第二章這條線（0.10.x，新內容；工作分支照舊 `claude/xieyi-open-world`）；`ch1` 是第一章（從 v0.9.128 分出，只修第一章的問題，0.9.129 往上；工作分支 `claude/xieyi-ch1` 合進 `ch1`，再把 `ch1` 合進 `main`，合時 `GAME_VER` 留 `main` 的）。第二章的新東西不倒回 `ch1`。同一個第一章的修正：在 `ch1` 是 0.9.129 這樣往上加；合進已經在 0.10.x 的 `main` 時照 `main` 自己往上加（例如 v0.10.4），`docs/CHANGELOG.md` 兩節互相註明。測試服 `64NPnJ8…` 跟第二章；第一章的測試服等第一次修第一章時另開。正式庫的 `ch1` 在 v0.9.128 上線那天分出來，上 Steam 的第一章從正式庫的 `ch1` 打（`desktop.yml` 合進 `ch1` 也打包）。
+- **v0.9.128 起兩份**（2026-11-23 使用者定，`docs/DAILY.md`〈一百四十六〉）：`main` 是第二章這條線（0.10.x，新內容；工作分支照舊 `claude/xieyi-open-world`）；`ch1` 是第一章（從 v0.9.128 分出，只修第一章的問題，0.9.129 往上；工作分支 `claude/xieyi-ch1` 合進 `ch1`，再把 `ch1` 合進 `main`，合時 `GAME_VER` 留 `main` 的）。第二章的新東西不倒回 `ch1`。同一個第一章的修正：在 `ch1` 是 0.9.129 這樣往上加；合進已經在 0.10.x 的 `main` 時照 `main` 自己往上加（例如 v0.10.4），`docs/CHANGELOG.md` 兩節互相註明。測試服 `64NPnJ8…` 跟第二章；**第一章的測試服** https://claude.ai/artifact/69GDXidVByvkbQozoGz7Ms （v0.9.129 第一次修第一章時開；在 `ch1` 打的 `dist/xieyi.html` 把標題換成「墨畫蒼生 · 第一章測試服」另存 `dist/xieyi-ch1.html` 再發佈，回覆裡照第 4 條的格式附「第一章測試服入口」）。正式庫的 `ch1` 在 v0.9.128 上線那天分出來，上 Steam 的第一章從正式庫的 `ch1` 打（`desktop.yml` 合進 `ch1` 也打包）。
 - 改版紀錄：`docs/CHANGELOG.md`（v0.9.128 整理 repo 時從本檔第五行原樣搬去；往後每一版在最後加一節）。第二章的東西：`ch2/`（見 `ch2/README.md`）。
 - 規則表：`src/glyphs.js`（`DB` 字庫與取物、`ITEMS` 物品與工具、`RECIPES` 配方、`PLACES` 地標、`STELES` 碑文）。
 - 文字：`src/i18n.js`（`window.I18N`：`set('hans'|'hant')`、`toggle()`、`t()`、`toHans()`；選擇存 `xieyi.lang`）、`src/hans.js`（字表 `HANS_DATA`，由 `scripts/gen-hans.py` 用 OpenCC 產生並逐行比對，要 `pip install opencc-python-reimplemented`；動到大量文案時可重跑確認，平常不必）。
