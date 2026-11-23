@@ -38,7 +38,7 @@
 3. `python3 scripts/build-single.py` 產出 `dist/xieyi.html`（已 gitignore），**發佈到同一個 Artifact**，不要另開新的。
 4. 回覆裡用這個格式附上入口，網址獨立成行、後面不接任何文字（這樣才會顯示成可點的卡片）：
 
-   **遊戲入口（點開即玩）：** https://claude.ai/artifact/AaW9h52xsssPP5beWgBErX
+   **遊戲入口（點開即玩）：** https://claude.ai/artifact/38pjiTLSUdvu2Dnp1w6dgR
 
 5. 提交、推到分支 `claude/xieyi-open-world`，然後**直接合進 `main`**（開 PR、合併，不用等人審；PR #1 在 v0.3.11、PR #2 在 v0.4.2 合併）。GitHub 首頁顯示的是 `main`。
 
