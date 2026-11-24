@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.13';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.14';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -3763,6 +3763,14 @@
       p.tool = p.tool + d; if (p.tool >= n) p.tool = -1; else if (p.tool < -1) p.tool = n - 1;
       this.message(tr(p.tool < 0 ? '空手。' : '手持「' + p.tools[p.tool].n + '」。', p.tool < 0 ? 'Empty-handed.' : 'In hand: ' + tn(p.tools[p.tool].n) + '.', p.tool < 0 ? '素手。' : '「' + tn(p.tools[p.tool].n) + '」を手にした。')); this.buildBag();
     }
+    keysCtx() {   // v0.9.134（docs/DAILY.md〈一百六十六〉第 7 點）按鍵列照情境：帶著武器才列 P、農具才列 O、兩樣都有才列 /、帶著神兵才列 L、有彈弓才列 Y、船艙有船才列 B、在船上才列 1–4、附近有鷹才列 Q；紙背的 T 是低頭看紙
+      const k = $('keys'); if (!k) return;
+      const p = this.player, tools = (p.tools || []).filter(Boolean), all = tools.concat((p.bag || []).filter(Boolean)), under = !!(this.under && this.under());
+      const weap = tools.some(s => this.toolGroup(s.n) === 'weapon'), farm = tools.some(s => this.toolGroup(s.n) === 'farm');
+      const ctx = { pet: this.ents.list.some(e => e.type === '鷹' && (e.tame || U.cheb(e.x, e.y, p.x, p.y) <= 8)), weap, farm, swap: weap && farm, god: this.hasGod(), sling: all.some(s => s.n === '彈弓'), sky: !under, under, hold: !!p.sailing || (p.hold || []).length > 0, sail: !!p.sailing };
+      const sig = Object.keys(ctx).filter(n => ctx[n]).join(); if (sig === this.keysSig) return; this.keysSig = sig;
+      for (const n in ctx) k.classList.toggle('n-' + n, !!ctx[n]);
+    }
     toolGroup(n) { const t = ITEMS[n] && ITEMS[n].tool; return t && FARM_KINDS.indexOf(t) >= 0 ? 'farm' : 'weapon'; }   // 鎬鋤斧是農具，其餘（刀劍彈弓神兵）是武器
     sortTools() {   // 武器在前、農具在後（穩定排序，同一段裡照放進來的先後）；手上那把跟著走
       const p = this.player, cur = p.tools[p.tool] || null, w = (s) => (this.toolGroup(s.n) === 'farm' ? 1 : 0);
@@ -7288,6 +7296,7 @@
     }
     updateHUD() {
       const p = this.player, w = this.world, t = this.facing();
+      this.keysCtx();
       this.bossBar(); this.miniBars(); this.buildHold(); if (this.shipUIOpen) this.buildShipUI();
       // 身上的四個數會隨膽氣、衣甲變，變了就重畫囊與身上
       const hat = this.hat();
