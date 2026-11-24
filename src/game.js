@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.2';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.3';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -57,7 +57,7 @@
   const SHIP_KEYS = { Digit1: [-1, 0], Digit2: [0, -1], Digit3: [0, 1], Digit4: [1, 0] };   // v0.8.17 使用者定：在船上 1 左 2 上 3 下 4 右開船（WASD 是人在船上走）
   const N8 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
   const N4 = [[0, -1], [-1, 0], [1, 0], [0, 1]];
-  const BASE_SLOTS = 16, STACK = 64, CHEST_SLOTS = 24, BASE_TOOLS = 6, MAX_POUCHES = 8, FERMENT_NIGHTS = 15, SHIP_LEVEL = 8, TOTEM_LEVEL = 16, DECAY_LEVEL = 31, DECAY_DAYS = 3;   // TOTEM_LEVEL：山海衣的門檻（v0.4.11 從十重改十六重，另要至少一件鎢鋼護具）
+  const BASE_SLOTS = 16, STACK = 64, CHEST_SLOTS = 24, BASE_TOOLS = 9, TOOL_KEEP = 2, MAX_POUCHES = 8, FERMENT_NIGHTS = 15, SHIP_LEVEL = 8, TOTEM_LEVEL = 16, DECAY_LEVEL = 31, DECAY_DAYS = 3;   // TOTEM_LEVEL：山海衣的門檻（v0.4.11 從十重改十六重，另要至少一件鎢鋼護具）
   // 難度：一日幾息（day，v0.6.10）、飽掉得多快（hunger，v0.6.10：初履慢兩成）、魄從第幾夜起、受傷與攻擊倍率、夜裡狼虎豹蛇的數量倍率
   // warn：數值不到四分之一要不要彈窗提醒（宗師只閃不彈）；room／ghostRoom：磚與門圍起不超過幾格的小屋擋得住獸／魄（0 ＝ 磚擋不住魄，只有光）
   const DIFF = { easy: { key: 'easy', name: '初履', day: 480, hunger: 0.8, nightWarm: 50, sanFast: 1.15, ghost: 15, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '人間', day: 480, hunger: 1, nightWarm: 70, sanFast: 1.15, ghost: 12, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 8, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '宗師', day: 480, hunger: 1, dayFood: 55, nightWarm: 100, sanFast: 1.15, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
@@ -281,6 +281,20 @@
   const SAN_REST = 0.1, CONTENT_AT = 90;   // 飽、暖、力都在九成以上：愜意不掉，反而每息回 0.1×倍率（v0.5.1）
   const CRUSH_PEBBLES = 2, STONE_TOOLS = ['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'];   // 舊石器磨回石子（v0.6.4）
   const FARM_KINDS = '鎬鋤斧';
+  // v0.9.130 使用者：製作欄的材料都是連結，去處與標法不同——做得出來的跳到那一條；地圖上採得到的標「採」、灶窯釜甑釣獵等別的辦法得到的標那個辦法，點了跳出小窗說怎麼得到。
+  // 斃了掉什麼（kill() 也照這張；蟾有毒的掉毒蟾肉）；表裡算不出來的幾樣另寫怎麼來〔中, 英, 日〕
+  const KILL_DROPS = { '鹿': ['肉', 2], '狸': ['肉', 1], '虎': ['肉', 3], '豹': ['肉', 2], '狼': ['肉', 2], '蛇': ['蛇肉', 1], '蟾': ['蟾蜍肉', 1], '龜': ['龜甲', 1], '豬': ['肉', 3], '牛': ['肉', 4] };
+  const GRAIN_HOW = ['種在田裡，熟了面向它按 E 收割；田裡落的「穗」按 E 也拾得到一把。', 'Grow it in a field and press E to reap it when ripe; ears left lying in fields (穗) can be gleaned with E too.', '田に植えて、熟したら向かって E で刈る。田に落ちた「穗」も E で拾える。'];
+  const GET_HOW = {
+    '油脂': ['斃野豬、野牛時，35% 的機會割下一份；要有空的麻布包才裝得走。', 'A 35% chance of a portion when you slay a wild boar or wild ox; you need an empty hemp fat bag to carry it.', '猪や野牛を倒すと 35% で一つ切り取れる。空の麻布袋がないと持てない。'],
+    '畢方羽': ['斃畢方（火島上的小魔王）留下一或二根。', 'Left by a slain Bifang (the small demon of the fire isle), one or two.', '畢方（火の島の小魔王）を倒すと一、二本残る。'],
+    '海水瓶': ['拿空的玻璃瓶面向海水按 E，取一瓶。', 'Hold an empty glass bottle, face the sea and press E.', '空のガラス瓶を持って海に向かい E で汲む。'],
+    '醉果': ['果子放過十五夜就醉了（放在甕裡不會）。', 'Fruit kept for fifteen nights ferments (not in a jar).', '果を十五夜おくと酔う（甕に入れておけば酔わない）。'],
+    '埴': ['拿鋤在淡水（川、湖、池、泉）邊兩格內鋤土、鋤草，三成的機會帶出一塊；在沼裡鋤，五成。', 'Hoe earth or grass within two tiles of fresh water (river, lake, pool, spring): a 30% chance of a lump; in a marsh, 50%.', '淡水（川・湖・池・泉）から二マス以内で土や草を鍬で耕すと三割で一塊、沼なら五割。'],
+    '稷': GRAIN_HOW, '菽': GRAIN_HOW, '稻': GRAIN_HOW, '黍': GRAIN_HOW, '麥': GRAIN_HOW,
+    '魚': ['拿著漁網面向淺水按 F 撒網，過一陣收網得魚。', 'Hold a fishing net, face shallow water and press F to cast it; haul it in after a while for fish.', '漁網を持って浅い水に向かい F で投げ、しばらくして引き上げれば魚。'],
+    '繭': ['養蠶：把蠶放在箔上、餵柘葉，結了繭面向箔按 E 收。', 'Raise silkworms: put them on a tray, feed them silkthorn leaves, and press E at the tray to collect the cocoons.', '蚕を飼う：箔に蚕を置き柘の葉を与え、繭になったら箔に向かって E で集める。'],
+  };
   // 兵器有形（v0.9.27 使用者定：只改形、不改數）：刀橫掃面前三格、劍直刺兩格、戈往前突刺三格（使用者定：前兩格照原本的傷害、第三格戈尖 GE_TIP 一半，跟劍分開）；斧一下 AXE_K 倍、揮得也慢 AXE_K 倍（每息的傷害不變）
   // 每隻挨中的照一下的數值算，同一隻（大身子的魔王）一揮只算一下；旁邊那幾格只打敵對的、惹惱了的與魔王影子，不會順手砍到半友好的獸
   // v0.9.31 使用者定：戈長柄收回慢，冷卻 GE_CD（刀劍 0.45）——每下傷害不動，近身連砍刀贏、先手搆遠戈贏，不讓戈全面壓過刀
@@ -1117,7 +1131,11 @@
     }
     shichen() { const hour = (this.dayT() * 24) % 24; if (EN.ja) return SHICHEN[Math.floor(((hour + 1) % 24) / 2)] + 'の刻'; if (EN.on) { const m = Math.floor(hour * 6) * 10, h = Math.floor(m / 60) % 24, mm = m % 60; return (h < 10 ? '0' : '') + h + ':' + (mm < 10 ? '0' : '') + mm; } return SHICHEN[Math.floor(((hour + 1) % 24) / 2)] + '時'; }   // v0.9.82 英文寫鐘點、十分鐘一跳
     slots() { return BASE_SLOTS + 2 * this.player.pouches + (this.test ? TEST_BAG : 0); }          // 錦囊：每個多兩格；測試格另多三十格（v0.8.14）
-    toolSlots() { return BASE_TOOLS + this.player.pouches; }           // 錦囊：每個多一格具欄
+    toolSlots() { return BASE_TOOLS + this.player.pouches; }           // 錦囊：每個多一格具欄（v0.9.130 使用者定：六格改九格）
+    toolRoom(group) {   // v0.9.130 使用者定：具欄武、農共用，但各至少留 TOOL_KEEP 格——這一段還放得下幾把
+      const p = this.player, T = this.toolSlots(), w = p.tools.filter(s => this.toolGroup(s.n) !== 'farm').length, f = p.tools.length - w;
+      return group === 'farm' ? Math.max(0, T - Math.max(w, TOOL_KEEP) - f) : Math.max(0, T - Math.max(f, TOOL_KEEP) - w);
+    }
     pouchFull() { return this.player.pouches + this.count('錦囊') >= MAX_POUCHES; }   // 錦囊上限八個（v0.6.10）：已用的加上囊裡的湊滿八個就不給再織
     beastMult() { return this.diff.beasts; }
     hasGod() { const is = (s) => GODS.indexOf(s.n) >= 0; return this.player.tools.some(is) || this.player.bag.some(is); }   // 身上帶著神兵（具欄或囊；幾件都只算一重減益）
@@ -3625,7 +3643,7 @@
       const bag = this.player.bag, it = G.item(n), used = this.bagUsed();
       if (n === '油脂') return this.oilRoom() >= c;
       if (this.infOk(n, extra)) return bag.some(s => s.n === n && s.dur === undefined && !s.store) || used < this.slots();   // 測試格：有一疊就收得下
-      if ((it && (it.dur || it.single)) || (extra && (extra.dur !== undefined || extra.store))) return Math.max(0, c - (this.isTool(n) ? Math.max(0, this.toolSlots() - this.player.tools.length) : 0)) * this.spanOf(n) + used <= this.slots();   // 只有兵器農具進具欄（陶釜陶甑、衣甲只進囊）
+      if ((it && (it.dur || it.single)) || (extra && (extra.dur !== undefined || extra.store))) return Math.max(0, c - (this.isTool(n) ? this.toolRoom(this.toolGroup(n)) : 0)) * this.spanOf(n) + used <= this.slots();   // 只有兵器農具進具欄（陶釜陶甑、衣甲只進囊）
       const q = (extra && extra.q) || '';
       for (const s of bag) if (s.n === n && s.dur === undefined && !s.store && s.c < STACK && (s.q || '') === q) c -= Math.min(c, STACK - s.c);   // 裝著東西的櫃、灶、鼎自成一格，不算空位（跟 addItem 一致；v0.8.15 自查）
       return c <= 0 || used + Math.ceil(c / STACK) <= this.slots();
@@ -3644,7 +3662,7 @@
       if ((it && (it.dur || it.single)) || (extra && (extra.dur !== undefined || extra.store))) {     // 工具、穿過的衣甲、燈帽、裝著東西的櫃、船、麻布包各佔一欄
         const tools = this.player.tools, isTool = this.isTool(n), ex = {}; for (const k in extra || {}) if (extra[k] !== undefined) ex[k] = extra[k]; extra = ex;   // 沒值的欄位不帶（免得蓋掉預設，例如麻布包的油 0）
         if (n === '麻布包' && extra.oil === undefined) extra.oil = 0;
-        while (c > 0 && isTool && tools.length < this.toolSlots()) { tools.push(Object.assign({ n, c: 1, dur: it.dur }, extra || {})); if (this.player.tool < 0) this.player.tool = tools.length - 1; c--; }
+        while (c > 0 && isTool && this.toolRoom(this.toolGroup(n)) > 0) { tools.push(Object.assign({ n, c: 1, dur: it.dur }, extra || {})); if (this.player.tool < 0) this.player.tool = tools.length - 1; c--; }
         while (c > 0 && this.bagUsed() + this.spanOf(n) <= this.slots()) { bag.push(Object.assign({ n, c: 1 }, it && it.dur ? { dur: it.dur } : {}, it && it.single && it.fuel !== undefined ? { fuel: it.fuel } : {}, extra || {})); c--; }
         this.barSig = ''; return c;
       }
@@ -3746,6 +3764,37 @@
       this.prevTool = null; this.barSig = '';
       this.message(tr(p.tool < 0 ? '空手。' : '手持「' + p.tools[p.tool].n + '」。', p.tool < 0 ? 'Empty-handed.' : 'In hand: ' + tn(p.tools[p.tool].n) + '.', p.tool < 0 ? '素手。' : '「' + tn(p.tools[p.tool].n) + '」を手にした。')); this.buildBag();
     }
+    // v0.9.130 使用者（測手柄時提）：/（手柄按左搖桿）武器、農具互換；手柄 L2／R2 單按拿出武器／農具、拿著的就換右邊下一把，按住再撥右搖桿左右換一格；L1／R1 長按在物品與吃的之間跳
+    armsList(group) { const p = this.player; this.sortTools(); const idx = []; p.tools.forEach((s, i) => { if (this.toolGroup(s.n) === group) idx.push(i); }); return idx; }   // 這一段的格（神兵也算武器）
+    armsHold(i) {   // 拿起具欄第 i 把，說一聲
+      const p = this.player; p.tool = i; this.prevTool = null; this.barSig = '';
+      this.message(tr(i < 0 ? '空手。' : '手持「' + p.tools[i].n + '」。', i < 0 ? 'Empty-handed.' : 'In hand: ' + tn(p.tools[i].n) + '.', i < 0 ? '素手。' : '「' + tn(p.tools[i].n) + '」を手にした。')); this.buildBag();
+    }
+    armsNone(group) { this.message(tr(group === 'farm' ? '具欄裡沒有農具。' : '具欄裡沒有武器。', group === 'farm' ? 'No farm tools on your belt.' : 'No weapons on your belt.', group === 'farm' ? '道具欄に農具がない。' : '道具欄に武器がない。')); }
+    swapArms() {   // /：拿著武器就換成上回拿的農具；拿著農具或空手就換成上回拿的武器
+      const p = this.player, cur = this.activeTool(), to = cur && this.toolGroup(cur.n) === 'weapon' ? 'farm' : 'weapon', idx = this.armsList(to);
+      if (!idx.length) { this.armsNone(to); return; }
+      const last = (this.lastArm || {})[to], at = last ? p.tools.indexOf(last) : -1;
+      this.armsHold(idx.indexOf(at) >= 0 ? at : idx[0]);
+    }
+    padArms(group) {   // 手柄 L2（武器）／R2（農具）單按：手上不是這一段的就拿出上回拿的那把；是的就換右邊下一把（到頭繞回第一把，不空手）
+      const p = this.player, idx = this.armsList(group); if (!idx.length) { this.armsNone(group); return; }
+      const cur = idx.indexOf(p.tool);
+      if (cur < 0) { const last = (this.lastArm || {})[group], at = last ? p.tools.indexOf(last) : -1; this.armsHold(idx.indexOf(at) >= 0 ? at : idx[0]); }
+      else this.armsHold(idx[(cur + 1) % idx.length]);
+    }
+    stepArms(group, d) {   // 手柄按住 L2／R2 撥右搖桿：這一段往左、往右換一格（手上不是這一段的就從上回那把起算）
+      const p = this.player, idx = this.armsList(group); if (!idx.length) { this.armsNone(group); return; }
+      let cur = idx.indexOf(p.tool); if (cur < 0) { const last = (this.lastArm || {})[group], at = last ? p.tools.indexOf(last) : -1; cur = idx.indexOf(at); if (cur < 0) { this.armsHold(idx[0]); return; } }
+      this.armsHold(idx[(cur + d + idx.length) % idx.length]);
+    }
+    isFoodStack(st) { const it = st && G.item(st.n); return !!(it && it.food); }
+    jumpKind(d) {   // 手柄長按 L1（往左）／R1（往右）：選著物品就跳到這個方向最近的吃的，選著吃的就跳到最近的物品
+      const p = this.player, n = p.bag.length; if (n < 2) return;
+      const food = this.isFoodStack(p.bag[p.sel]);
+      for (let k = 1; k < n; k++) { const i = ((p.sel + d * k) % n + n) % n; if (this.isFoodStack(p.bag[i]) !== food) { p.sel = i; this.stats.picked = (this.stats.picked || 0) + 1; if (p.holdSel >= 0) { p.holdSel = -1; this.holdSig = ''; } this.buildBag(); return; } }
+      this.message(tr(food ? '囊裡只有吃的。' : '囊裡沒有吃的。', food ? 'Your bag holds only food.' : 'There is no food in your bag.', food ? '袋には食べ物しかない。' : '袋に食べ物がない。'));
+    }
     stoneToCrush() {   // 要磨回石子的那把：手上是石器就是它，否則囊裡第一把石器
       const p = this.player, s = this.activeTool();
       if (s && STONE_TOOLS.indexOf(s.n) >= 0) return { s, from: 'tools' };
@@ -3788,7 +3837,7 @@
     }
     equipFromBag(i) {
       const p = this.player, s = p.bag[i]; if (!s || !this.isTool(s.n)) return false;
-      if (p.tools.length >= this.toolSlots()) { this.message(tr('具欄滿了。', 'Your tool slots are full.', '道具欄がいっぱいだ。')); SFX.fail(); return false; }
+      if (this.toolRoom(this.toolGroup(s.n)) <= 0) { const fm = this.toolGroup(s.n) === 'farm'; this.message(tr('具欄滿了：' + (fm ? '農具' : '武器') + '那一段沒有空格（武器、農具各至少留兩格）。', 'Your tool slots are full: no room for another ' + (fm ? 'farm tool' : 'weapon') + ' (weapons and farm tools each keep at least two slots).', '道具欄がいっぱいだ：' + (fm ? '農具' : '武器') + 'の側に空きがない（武器と農具はそれぞれ二枠以上残してある）。')); SFX.fail(); return false; }
       p.bag.splice(i, 1); p.tools.push(s); if (p.tool < 0) p.tool = p.tools.length - 1;
       if (p.sel >= p.bag.length) p.sel = Math.max(0, p.bag.length - 1);
       this.barSig = ''; this.buildBag(); this.message(tr('「' + s.n + '」移進具欄。', EN.cap(tn(s.n)) + ' moved to your tool slots.', '「' + tn(s.n) + '」を道具欄へ移した。')); SFX.write(); return true;
@@ -4380,7 +4429,7 @@
       if (e.shade) { this.shadeDown(e); return; }        // 玄武吐的墨影（v0.8.8）
       if (this.bossGlyph(e.type)) { this.bossDown(e); return; }   // 大魔王（v0.8.7 封豨、v0.8.16 修蛇）
       if (e.type === '雀') { this.sparrowDown(e); return; }   // v0.9.22：彈弓打得死雀，不掉東西，膽氣照非敵對的算；v0.9.25 田邊打得太兇招蝗
-      const drops = { '鹿': ['肉', 2], '狸': ['肉', 1], '虎': ['肉', 3], '豹': ['肉', 2], '狼': ['肉', 2], '蛇': ['蛇肉', 1], '蟾': [e.venom ? '毒蟾肉' : '蟾蜍肉', 1], '龜': ['龜甲', 1], '豬': ['肉', 3], '牛': ['肉', 4] }[e.type];
+      const drops = e.type === '蟾' && e.venom ? ['毒蟾肉', 1] : KILL_DROPS[e.type];   // v0.9.130 抽成 KILL_DROPS（製作欄的「獵」也照這張）
       const cour = { '鹿': 3, '狸': 2, '虎': 30, '豹': 15, '狼': 15, '蛇': 7.5, '蛛': 5, '蟾': 3, '鷹': 5, '龜': 3, '蜃': 40, '豬': 15, '牛': 10, '齒': 40, '雕': 40, '畢': 40 }[e.type] || 2;   // v0.4.13：虎加倍、豹狼蛇一倍半；v0.6 野豬同豹、野牛十
       const hostile = e.type !== '鹿' && e.type !== '龜' && e.type !== '狸', gain = hostile ? cour * (this.isNight() ? KILL_NIGHT : KILL_DAY) : cour;   // 敵對的：白日八成、夜裡加半成；難度加成在 addCourage 裡乘，最後一次取整
       this.ents.remove(e); this.stats.kills++; const got = this.addCourage(gain, hostile ? 'kill' : 'other');
@@ -5046,8 +5095,72 @@
 
     // ---------- 製作（C） ----------
     toggleCraft() {
-      const el = $('craft'); el.classList.toggle('hidden'); this.keys.clear();
+      const el = $('craft'); el.classList.toggle('hidden'); this.keys.clear(); this.craftBack = [];   // v0.9.130：開、合都清掉「回到剛才那一樣」
+      this.srcClose();
       if (!el.classList.contains('hidden')) this.buildCraft();
+    }
+    // v0.9.130 使用者：「製作」材料那一列每個材料加連結，點了跳到做它的那一條；右下角回到跳之前那一樣（一層一層回）
+    makerOf(n) {   // 做得出 n 的第一條配方（採來的木、石、草……沒有）
+      if (!this.makers) { this.makers = {}; for (const r of G.RECIPES) { if (r.out && !this.makers[r.out]) this.makers[r.out] = r; for (const c of r.choose || []) if (!this.makers[c]) this.makers[c] = r; } }
+      return this.makers[n] || null;
+    }
+    sourcesOf(n) {   // 不是配方做的：哪裡來（照字庫的取物、灶的 COOK、窯、釜甑、垂釣、斃了掉的；都沒有就照 GET_HOW）〔{k, text}〕
+      const out = [], L = (ch) => '「' + ch + '」', Ln = (ch) => (EN.on ? tn(ch) + ' (<span data-han>' + ch + '</span>)' : L(ch)), list = (o) => Object.keys(o).map(m => tn(m) + ' ×' + o[m]).join(tr('、', ', ', '、'));
+      const tiles = Object.keys(DB).filter(ch => !DB[ch].back && ((DB[ch].yield && DB[ch].yield[n]) || (DB[ch].bonus && DB[ch].bonus[n])));
+      const main = tiles.filter(ch => DB[ch].yield && DB[ch].yield[n]), rare = tiles.filter(ch => !(DB[ch].yield && DB[ch].yield[n]));
+      const TJ = { '鎬': 'つるはし', '鋤': '鍬', '劍': '剣' }, tz = (k) => G.TOOL_NAMES[k] || k, te = (k) => EN.a(G.TOOL_EN[k] || k), tj = (k) => TJ[k] || tn(G.TOOL_NAMES[k] || k);   // 工具的叫法照提示列
+      for (const need of [...new Set(main.map(ch => DB[ch].need || ''))]) {   // 照要不要工具分開寫
+        const ts = main.filter(ch => (DB[ch].need || '') === need).slice(0, 6);
+        out.push({ k: 'gather', text: tr('在地圖上採：面向' + ts.map(L).join('') + '按 E' + (need ? '（要用' + tz(need) + '）' : '') + '。', 'Gather it on the map: face ' + ts.map(Ln).join(', ') + ' and press E' + (need ? ' (you need ' + te(need) + ')' : '') + '.', '地図で採る：' + ts.map(L).join('') + 'に向かって E' + (need ? '（' + tj(need) + 'が要る）' : '') + '。') });
+      }
+      for (const ch of rare) { const pr = DB[ch].bonus[n], need = DB[ch].need; out.push({ k: 'gather', text: tr('在地圖上偶爾採到：' + (need ? '拿' + tz(need) : '') + '採' + L(ch) + '時約 ' + Math.round(1 / pr) + ' 次有一次。', 'Now and then on the map: about one time in ' + Math.round(1 / pr) + ' when you take ' + Ln(ch) + (need ? ' with ' + te(need) : '') + '.', '地図でまれに：' + (need ? tj(need) + 'で' : '') + L(ch) + 'を採るとおよそ ' + Math.round(1 / pr) + ' 回に一回。') }); }
+      for (const k in G.COOK) { const c = G.COOK[k]; if (c.out !== n) continue; const need = Object.assign({ [k]: c.n || 1 }, c.extra || {}); out.push({ k: 'stove', text: tr('灶上燒（灶裡生著火，面向灶按 F）：' + list(need) + ' → ' + n + ' ×' + (c.k || 1) + '。', 'On a stove (with a fire lit, face it and press F): ' + list(need) + ' → ' + tn(n) + ' ×' + (c.k || 1) + '.', 'かまどで焼く（火を入れて、向かって F）：' + list(need) + ' → ' + tn(n) + ' ×' + (c.k || 1) + '。') }); }
+      if (G.KILN[n]) out.push({ k: 'kiln', text: tr('窯裡燒（窯旁邊的灶要生著火，面向窯按 F）：' + list(G.KILN[n].need) + ' → ' + n + ' ×' + G.KILN[n].k + '。', 'Fired in a kiln (a stove beside it must be lit; face the kiln and press F): ' + list(G.KILN[n].need) + ' → ' + tn(n) + ' ×' + G.KILN[n].k + '.', '窯で焼く（そばのかまどに火を入れて、窯に向かって F）：' + list(G.KILN[n].need) + ' → ' + tn(n) + ' ×' + G.KILN[n].k + '。') });
+      if (G.POT[n]) { const r = G.POT[n]; out.push({ k: 'pot', text: tr('帶著' + (r.vessel === '甑' ? '釜和甑，在生著火的灶上蒸' : '釜，在生著火的灶上' + r.verb) + '：' + list(r.need) + ' → ' + n + ' ×' + r.k + '。', 'Carry a ' + (r.vessel === '甑' ? 'pot and a steamer' : 'pot') + ' and ' + (r.vessel === '甑' ? 'steam' : r.enVerb || 'cook') + ' it on a lit stove: ' + list(r.need) + ' → ' + tn(n) + ' ×' + r.k + '.', (r.vessel === '甑' ? '釜と甑を持って、火の入ったかまどで蒸す' : '釜を持って、火の入ったかまどで' + (r.jaVerb || r.verb)) + '：' + list(r.need) + ' → ' + tn(n) + ' ×' + r.k + '。') }); }
+      { const fs = (G.FISH || []).filter(f => f.n === n); if (fs.length) { const w = fs.map(f => tr((f.layer === 'deep' ? '深海（淼）' : f.fresh ? '湖、川' : f.sea ? '離岸兩格外的海' : '湖、川或離岸兩格外的海') + (f.night ? '、夜裡' : '') + (f.summer ? '、夏天' : '') + (f.zone ? '、' + f.zone + '的地界' : ''), (f.layer === 'deep' ? 'the deep sea (淼)' : f.fresh ? 'lakes and rivers' : f.sea ? 'the sea two tiles or more offshore' : 'lakes, rivers or the sea two tiles offshore') + (f.night ? ', at night' : '') + (f.summer ? ', in summer' : '') + (f.zone ? ', in the ' + tn(f.zone) + ' realm' : ''), (f.layer === 'deep' ? '深い海（淼）' : f.fresh ? '湖・川' : f.sea ? '岸から二マス以上の海' : '湖・川か岸から二マス以上の海') + (f.night ? '、夜' : '') + (f.summer ? '、夏' : '') + (f.zone ? '、' + tn(f.zone) + 'の地界' : ''))); out.push({ k: 'fish', text: tr('垂釣：', 'Fishing with a rod: ', '竿で釣る：') + [...new Set(w)].join(tr('；', '; ', '；')) + tr('。', '.', '。') }); } }
+      { const by = Object.keys(KILL_DROPS).filter(t => KILL_DROPS[t][0] === n).concat(n === '毒蟾肉' ? ['蟾'] : []); if (by.length) { const nm = (t) => tn((DB[t] && DB[t].name) || t); out.push({ k: 'hunt', text: tr('打獵：斃了' + by.map(t => L((DB[t] && DB[t].name) || t)).join('') + '會掉' + (n === '毒蟾肉' ? '（有毒的蟾）' : n === '蟾蜍肉' ? '（無毒的蟾）' : '') + '。', 'Hunting: dropped by ' + by.map(nm).join(', ') + (n === '毒蟾肉' ? ' (a poisonous toad)' : n === '蟾蜍肉' ? ' (a harmless toad)' : '') + '.', '狩り：' + by.map(nm).join('・') + 'を倒すと落とす' + (n === '毒蟾肉' ? '（毒のある蟾）' : n === '蟾蜍肉' ? '（毒のない蟾）' : '') + '。') }); } }
+      if (GET_HOW[n]) out.push({ k: 'how', text: tr(GET_HOW[n][0], GET_HOW[n][1], GET_HOW[n][2]) });
+      if (!out.length) { const it = G.item(n); out.push({ k: 'how', text: (it && tf(it, 'flavor')) || tr('還沒寫怎麼得到。', 'How to get it isn’t written yet.', '入手方法はまだ書かれていない。') }); }
+      return out;
+    }
+    matHtml(n, have, need) {   // 材料一格：做得出來的跳到那一條（點線）；採得到的標「採」、別的辦法得到的標那個辦法（點了跳出小窗）
+      const mk = this.makerOf(n), cls = have >= need ? 'ok' : 'lack';
+      if (mk) return '<span class="' + cls + '"><a href="#" class="mk" data-mk="' + mk.id + '" title="' + tr('跳到做「' + n + '」那一條', 'Go to the recipe for ' + tn(n), '「' + tn(n) + '」の作り方へ') + '">' + tn(n) + '</a> ' + num(have) + '/' + need + '</span>';
+      const src = this.sourcesOf(n), k = src[0].k, TAG = { gather: ['採', 'gather', '採'], stove: ['灶', 'stove', '竈'], kiln: ['窯', 'kiln', '窯'], pot: ['釜', 'pot', '釜'], fish: ['釣', 'fish', '釣'], hunt: ['獵', 'hunt', '狩'], how: ['得', 'how', '入手'] }[k];
+      const tip = k === 'gather' ? tr('地圖上採得到：點一下看在哪裡採', 'Gathered on the map: click to see where', '地図で採れる：押すとどこで採るかが出る') : tr('點一下看怎麼得到', 'Click to see how to get it', '押すと入手方法が出る');
+      return '<span class="' + cls + '"><a href="#" class="src ' + (k === 'gather' ? 'gather' : 'other') + '" data-src="' + n + '" title="' + tip + '">' + tn(n) + '<sup class="srctag">' + tr(TAG[0], TAG[1], TAG[2]) + '</sup></a> ' + num(have) + '/' + need + '</span>';
+    }
+    srcPop(n, a) {   // 怎麼得到的小窗（v0.9.130）：在製作欄裡、連結旁邊；點別處、Esc（手柄 B）收起
+      const pop = $('craft-pop'), panel = pop && pop.parentElement; if (!pop) return;
+      const src = this.sourcesOf(n), LBL = { gather: tr('採', 'Gather', '採る'), stove: tr('灶', 'Stove', 'かまど'), kiln: tr('窯', 'Kiln', '窯'), pot: tr('釜甑', 'Pot', '釜'), fish: tr('釣', 'Fishing', '釣り'), hunt: tr('獵', 'Hunting', '狩り'), how: tr('得', 'How', '入手') };
+      pop.innerHTML = '<div class="pophead"><b>' + tr('「' + n + '」怎麼得到', 'How to get ' + tn(n), '「' + tn(n) + '」の手に入れ方') + '</b><button type="button" class="ghost popx" aria-label="close">×</button></div>' + src.map(x => '<p><span class="srctag ' + x.k + '">' + LBL[x.k] + '</span>' + x.text + '</p>').join('');
+      pop.classList.remove('hidden'); this.srcOpen = n; this.srcA = a; if (a.scrollIntoView) a.scrollIntoView({ block: 'nearest' }); this.srcPlace();   // 半露的連結先捲進清單
+      pop.querySelector('.popx').addEventListener('click', (ev) => { ev.stopPropagation(); this.srcClose(); });
+      if (window.PAD && PAD.last === 'pad' && PAD.focusOn) PAD.focusOn(pop.querySelector('.popx'));
+    }
+    srcPlace() {   // 小窗擺在連結下面（放不下就上面）；清單捲動時跟著連結走，連結捲出清單外就收
+      const pop = $('craft-pop'), a = this.srcA, panel = pop && pop.parentElement, list = $('craft-list'); if (!pop || !a || !a.isConnected) { this.srcClose(); return; }
+      const pr = panel.getBoundingClientRect(), ar = a.getBoundingClientRect(), lr = list.getBoundingClientRect(), W = pop.offsetWidth, H = pop.offsetHeight;
+      if (ar.bottom < lr.top || ar.top > lr.bottom) { this.srcClose(); return; }
+      let x = ar.left - pr.left, y = ar.bottom - pr.top + 6; if (x + W > pr.width - 12) x = pr.width - 12 - W; if (y + H > pr.height - 12) y = ar.top - pr.top - H - 6;
+      pop.style.left = Math.max(12, x) + 'px'; pop.style.top = (Math.max(12, y) + panel.scrollTop) + 'px';   // 面板本身也會捲
+    }
+    srcClose() { const pop = $('craft-pop'); if (pop) pop.classList.add('hidden'); this.srcOpen = null; this.srcA = null; }
+    craftJump(id, from) {
+      const r = G.RECIPES.find(x => x.id === id); if (!r) return;
+      (this.craftBack = this.craftBack || []).push({ cat: this.craftCat, id: from });
+      if (this.craftCat !== '全部' && r.cat !== this.craftCat) this.craftCat = r.cat;
+      this.buildCraft(); this.craftFocus(id);
+    }
+    craftReturn() {
+      const b = (this.craftBack || []).pop(); if (!b) return;
+      this.craftCat = b.cat; this.buildCraft(); this.craftFocus(b.id);
+    }
+    craftFocus(id) {   // 捲到那一列、閃一下；手柄的紅框落在它的鈕上
+      const row = id && $('craft-list').querySelector('.recipe[data-id="' + id + '"]'); if (!row) return;
+      if (row.scrollIntoView) row.scrollIntoView({ block: 'center' });
+      row.classList.remove('flash'); void row.offsetWidth; row.classList.add('flash');
+      const b = row.querySelector('button:not([disabled])') || row.querySelector('button'); if (b && window.PAD && PAD.last === 'pad' && PAD.focusOn) PAD.focusOn(b);
     }
     canCraft(r) { if (r.crush) return !!this.stoneToCrush(); const need = this.needOf(r); for (const n in need) if (this.count(n) < need[n]) return false; return true; }
     regrindCost(s) { return Math.min(REGRIND_CAP, Math.pow(2, (s && s.rg) || 0)); }   // 1、2、4、8、8……
@@ -5071,23 +5184,23 @@
       }
       if (p.sailing && p.ship) {   // v0.8.19 使用者定：在船上按 C，最上面一列是修這艘船
         const sh = p.ship, f = SHIP_FIX[sh.kind] || SHIP_FIX['孤帆'], need = this.shipFixCost(sh), to = this.shipFixTo(sh), max = this.shipMax(sh), ok = need && this.hasAll(need) && sh.hp < to;
-        const row = document.createElement('div'); row.className = 'recipe shipfix' + (ok ? '' : ' cant');
-        row.innerHTML = '<span class="head"><span class="num" data-han>船</span><b>' + tr('修' + sh.kind, 'Repair the ' + tn(sh.kind), tn(sh.kind) + 'を修理') + '</b></span><span class="needs">' + (need ? Object.keys(need).map(n => '<span class="' + (this.count(n) >= need[n] ? 'ok' : 'lack') + '">' + tn(n) + ' ' + num(this.count(n)) + '/' + need[n] + '</span>').join(' ') : '<span class="lack">' + tr('修滿 ' + f.cost.length + ' 次了', 'all ' + f.cost.length + ' repairs used', f.cost.length + ' 回とも修理済み') + '</span>') + '</span><span class="sta">' + tr('命 ', 'Hull ', '命 ') + Math.round(sh.hp) + '/' + Math.round(max) + '</span><span class="note">' + tr('第 ' + Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ' 次，修回 ' + Math.round(to) + '（命上限的 ' + Math.round(to / max * 100) + '%）', 'repair ' + Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ', back to ' + Math.round(to) + ' (' + Math.round(to / max * 100) + '% of max hull)', Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ' 回目、' + Math.round(to) + 'まで戻る（命の上限の ' + Math.round(to / max * 100) + '%）') + '</span><button data-shipfix="1"' + (need ? '' : ' disabled') + '>' + tr('修', 'Fix', '修') + '</button>';
+        const row = document.createElement('div'); row.className = 'recipe shipfix' + (ok ? '' : ' cant'); row.dataset.id = 'shipfix';
+        row.innerHTML = '<span class="head"><span class="num" data-han>船</span><b>' + tr('修' + sh.kind, 'Repair the ' + tn(sh.kind), tn(sh.kind) + 'を修理') + '</b></span><span class="needs">' + (need ? Object.keys(need).map(n => this.matHtml(n, this.count(n), need[n])).join(' ') : '<span class="lack">' + tr('修滿 ' + f.cost.length + ' 次了', 'all ' + f.cost.length + ' repairs used', f.cost.length + ' 回とも修理済み') + '</span>') + '</span><span class="sta">' + tr('命 ', 'Hull ', '命 ') + Math.round(sh.hp) + '/' + Math.round(max) + '</span><span class="note">' + tr('第 ' + Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ' 次，修回 ' + Math.round(to) + '（命上限的 ' + Math.round(to / max * 100) + '%）', 'repair ' + Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ', back to ' + Math.round(to) + ' (' + Math.round(to / max * 100) + '% of max hull)', Math.min(f.cost.length, (sh.repairs || 0) + 1) + '/' + f.cost.length + ' 回目、' + Math.round(to) + 'まで戻る（命の上限の ' + Math.round(to / max * 100) + '%）') + '</span><button data-shipfix="1"' + (need ? '' : ' disabled') + '>' + tr('修', 'Fix', '修') + '</button>';
         list.appendChild(row);
       }
       if (this.craftCat === '神兵') this.godsOwned().forEach((s, gi) => {   // v0.8.22：神兵那一類的最上面，一件神兵一列「修」
         const max = ITEMS[s.n].dur, left = s.dur === undefined ? max : s.dur, need = this.fixCost(s), fresh = !this.canRenew(s), ok = !fresh && this.hasAll(need) && p.sta >= 16 && p.food >= 20;
-        const row = document.createElement('div'); row.className = 'recipe godfix' + (ok ? '' : ' cant');
-        row.innerHTML = '<span class="head"><span class="num"' + (EN.on ? '>' : ' data-han>修') + '</span><b>' + tr('修' + s.n, 'Repair ' + tn(s.n), tn(s.n) + 'を修理') + '</b></span><span class="needs">' + Object.keys(need).map(n => '<span class="' + (this.count(n) >= need[n] ? 'ok' : 'lack') + '">' + tn(n) + ' ' + num(this.count(n)) + '/' + need[n] + '</span>').join(' ') + '</span><span class="sta">' + tr('力 16<br>飽 20', 'Stam 16<br>Food 20', '力 16<br>飽 20') + '</span><span class="note">' + tr('耐久 ' + Math.ceil(left) + '／' + max + '；這一把第 ' + ((s.rg || 0) + 1) + ' 次修（料是鎢鋼的兩倍）', 'durability ' + Math.ceil(left) + '/' + max + '; repair no. ' + ((s.rg || 0) + 1) + ' for this one (twice the materials of tungsten steel)', '耐久 ' + Math.ceil(left) + '／' + max + '。この一振りの ' + ((s.rg || 0) + 1) + ' 回目の修理（材料はタングステン鋼の倍）') + (fresh ? '<br><i class="fresh">' + tr('還剩 ' + Math.round(this.leftFrac(s) * 100) + '%，用過一半才能修', Math.round(this.leftFrac(s) * 100) + '% left; it must be half worn before you can repair it', '残り ' + Math.round(this.leftFrac(s) * 100) + '%。半分使ってからでないと修理できない') + '</i>' : '') + '</span><button data-godfix="' + gi + '"' + (fresh ? ' disabled title="' + tr('用過一半才能修', 'Must be half worn before repair', '半分使ってからでないと修理できない') + '"' : '') + '>' + tr('修', 'Fix', '修') + '</button>';
+        const row = document.createElement('div'); row.className = 'recipe godfix' + (ok ? '' : ' cant'); row.dataset.id = 'godfix-' + gi;
+        row.innerHTML = '<span class="head"><span class="num"' + (EN.on ? '>' : ' data-han>修') + '</span><b>' + tr('修' + s.n, 'Repair ' + tn(s.n), tn(s.n) + 'を修理') + '</b></span><span class="needs">' + Object.keys(need).map(n => this.matHtml(n, this.count(n), need[n])).join(' ') + '</span><span class="sta">' + tr('力 16<br>飽 20', 'Stam 16<br>Food 20', '力 16<br>飽 20') + '</span><span class="note">' + tr('耐久 ' + Math.ceil(left) + '／' + max + '；這一把第 ' + ((s.rg || 0) + 1) + ' 次修（料是鎢鋼的兩倍）', 'durability ' + Math.ceil(left) + '/' + max + '; repair no. ' + ((s.rg || 0) + 1) + ' for this one (twice the materials of tungsten steel)', '耐久 ' + Math.ceil(left) + '／' + max + '。この一振りの ' + ((s.rg || 0) + 1) + ' 回目の修理（材料はタングステン鋼の倍）') + (fresh ? '<br><i class="fresh">' + tr('還剩 ' + Math.round(this.leftFrac(s) * 100) + '%，用過一半才能修', Math.round(this.leftFrac(s) * 100) + '% left; it must be half worn before you can repair it', '残り ' + Math.round(this.leftFrac(s) * 100) + '%。半分使ってからでないと修理できない') + '</i>' : '') + '</span><button data-godfix="' + gi + '"' + (fresh ? ' disabled title="' + tr('用過一半才能修', 'Must be half worn before repair', '半分使ってからでないと修理できない') + '"' : '') + '>' + tr('修', 'Fix', '修') + '</button>';
         list.appendChild(row);
       });
       this.visibleRecipes().forEach((r, i) => {
         const locked = (r.level && this.level() < r.level) || this.demoShip(r);   // v0.9.38：試玩造不了船
-        const row = document.createElement('div'); row.className = 'recipe' + (r.choose ? ' choose' : '') + (this.canCraft(r) && p.sta >= r.sta && !locked ? '' : ' cant');
+        const row = document.createElement('div'); row.className = 'recipe' + (r.choose ? ' choose' : '') + (this.canCraft(r) && p.sta >= r.sta && !locked ? '' : ' cant'); row.dataset.id = r.id;
         const need = this.needOf(r);
         const crush = r.crush ? this.stoneToCrush() : null;
         const needs = r.crush ? (crush ? '<span class="ok">' + tr((crush.from === 'tools' ? '手上' : '囊裡') + '的「' + crush.s.n + '」', 'the ' + tn(crush.s.n) + (crush.from === 'tools' ? ' in hand' : ' in your bag'), (crush.from === 'tools' ? '手の' : '袋の') + '「' + tn(crush.s.n) + '」') + '</span>' : '<span class="lack">' + tr('要有一把石器', 'You need a stone tool', '石の道具が一つ要る') + '</span>')
-          : Object.keys(need).map(n => '<span class="' + (this.count(n) >= need[n] ? 'ok' : 'lack') + '">' + tn(n) + ' ' + num(this.count(n)) + '/' + need[n] + '</span>').join(' ');
+          : Object.keys(need).map(n => this.matHtml(n, this.count(n), need[n])).join(' ');
         const owned = r.out && ITEMS[r.out] && ITEMS[r.out].slot && this.ownedPiece(r.out);
         const better = r.out && !owned ? this.betterPiece(r.out) : null;   // 已經有同一格更強的衣甲（v0.7.1）
         const fixing = r.regrind ? this.activeTool() : r.mend ? this.heldNet() : owned || null;   // 這一列要翻新、修、加固的是哪一件
@@ -5104,6 +5217,11 @@
         row.innerHTML = '<span class="head"><span class="num">' + (i + 1) + '</span><b>' + title + '</b></span><span class="needs">' + needs + '</span><span class="sta">' + tr('力 ', 'Stam ', '力 ') + r.sta + (r.food ? tr('<br>飽 ', '<br>Food ', '<br>飽 ') + r.food : '') + (locked ? '<br><i>' + tr(this.demoShip(r) ? '試玩造不了船' : '需' + r.level + '重', this.demoShip(r) ? 'Demo: no boats' : 'Tier ' + r.level, this.demoShip(r) ? '体験版では船を造れない' : r.level + ' 段が要る') + '</i>' : '') + '</span><span class="note">' + (EN.on ? (r.out ? '<strong>' + EN.cap(tn(r.out)) + '</strong> · ' : '') : '') + tf(r, 'note') + (fresh ? '<br><i class="fresh">' + tr('還剩 ' + Math.round(this.leftFrac(fixing) * 100) + '%，用過一半才能' + (r.mend ? '加固' : r.regrind ? (this.metalOf(fixing.n) ? '修' : '重磨') : '翻新'), Math.round(this.leftFrac(fixing) * 100) + '% left; it must be half worn before you can ' + (r.mend ? 'reinforce' : r.regrind ? (this.metalOf(fixing.n) ? 'repair' : 'regrind') : 'renew') + ' it', '残り ' + Math.round(this.leftFrac(fixing) * 100) + '%。半分使ってからでないと' + (r.mend ? '補強' : r.regrind ? (this.metalOf(fixing.n) ? '修理' : '研ぎ直し') : '新調') + 'できない') + '</i>' : '') + (r.regrind && this.activeTool() ? tr('（這把第 ' + (((this.activeTool().rg) || 0) + 1) + ' 次：' + Object.entries(this.needOf(r)).map(([k, v]) => k + ' ' + v).join('、') + '）', ' (' + EN.nth(((this.activeTool().rg) || 0) + 1) + ' time for this tool: ' + Object.entries(this.needOf(r)).map(([k, v]) => tn(k) + ' ' + v).join(', ') + ')', '（この一振りの ' + (((this.activeTool().rg) || 0) + 1) + ' 回目：' + Object.entries(this.needOf(r)).map(([k, v]) => tn(k) + ' ' + v).join('、') + '）') : '') + (r.mend && this.heldNet() ? '<br><i>' + tr('這張第 ' + ((this.heldNet().rf || 0) + 1) + ' 次：棉麻各 ' + this.mendCost(this.heldNet()) + (this.heldNet().dur === undefined ? '；還沒用過，不用固' : '，耐 ' + this.heldNet().dur + '／' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net)), EN.nth((this.heldNet().rf || 0) + 1) + ' time for this net: ' + this.mendCost(this.heldNet()) + ' each of cotton and hemp' + (this.heldNet().dur === undefined ? '; never used, no need yet' : ', durability ' + this.heldNet().dur + '/' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net)), 'この網の ' + ((this.heldNet().rf || 0) + 1) + ' 回目：綿と麻を各 ' + this.mendCost(this.heldNet()) + (this.heldNet().dur === undefined ? '。まだ使っていないので補強は要らない' : '、耐 ' + this.heldNet().dur + '／' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net))) + '</i>' : '') + '</span><span class="btns">' + btns + '</span>';
         list.appendChild(row);
       });
+      list.querySelectorAll('a.mk').forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const row = a.closest('.recipe'); this.craftJump(a.dataset.mk, row && row.dataset.id); }));   // v0.9.130 材料的連結
+      list.querySelectorAll('a.src').forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); if (this.srcOpen === a.dataset.src) { this.srcClose(); return; } this.srcPop(a.dataset.src, a); }));   // 採得到的、別的辦法得到的：小窗
+      this.srcClose();
+      { const bk = $('craft-back'), top = (this.craftBack || [])[(this.craftBack || []).length - 1], tr0 = top && G.RECIPES.find(x => x.id === top.id), nm = tr0 ? (tr0.out || tr0.title || '') : '';
+        if (bk) { bk.classList.toggle('hidden', !top); if (top) bk.textContent = nm ? tr('← 回到「' + nm + '」', '← Back to ' + tn(nm), '← 「' + tn(nm) + '」に戻る') : tr('← 回到剛才那一樣', '← Back', '← さっきのものに戻る'); } }
       list.querySelectorAll('button').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); if (b.dataset.shipfix) { this.repairShip(this.player.ship); this.buildCraft(); return; } if (b.dataset.godfix !== undefined) { this.godFix(this.godsOwned()[+b.dataset.godfix]); return; } this.craft(b.dataset.r, b.dataset.c); }));
     }
     craft(id, choice) {
@@ -6633,7 +6751,7 @@
         if (!$('start').classList.contains('hidden')) return;   // 起始頁的按鍵在 boot() 裡管
         if (Xfer.isOpen()) return;   // 匯出／匯入的視窗開著（v0.9.3）：打字、Esc 都歸它
         if (this.demoDone) { ev.preventDefault(); return; }   // 試玩到此（v0.9.38）：只剩「匯出這一局」「回到主頁」兩顆鈕
-        if ((ev.code === 'Slash' || ev.code === 'NumpadDivide' || ev.key === '/') && !this.xie) { ev.preventDefault(); this.snapshot(); return; }   // 一鍵截圖（v0.9.66 使用者提）：生存之道開著時 / 照舊跳到檢索框（那邊先攔下）
+        if ((ev.code === 'Backslash' || ev.code === 'IntlBackslash' || ev.key === '\\') && !this.xie) { ev.preventDefault(); this.snapshot(); return; }   // 一鍵截圖（v0.9.130 從 / 挪到 \：/ 讓給武器、農具互換）   // 一鍵截圖（v0.9.66 使用者提）：生存之道開著時 / 照舊跳到檢索框（那邊先攔下）
         if (this.player.dead) { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); if (this.player.fallCause && this.diff.revive) this.fallPick('up'); else this.respawn(); } return; }
         if (this.flight && !this.paused) { ev.preventDefault(); return; }   // 騎鵬（v0.9.26）：飛的十六息裡按什麼都不作數；v0.9.34 自查：飛到一半暫停了（切走分頁），Esc 照樣關得掉暫停
         if (this.naming) {   // 取名框：v0.8.28 數字鍵挑；v0.8.29 一批十二個，鍵盤最上一排 1–9、0、−、= 挑，空白鍵換一批；Enter／E／Esc 第一個（一定要有個名字）
@@ -6684,6 +6802,7 @@
           const d = /^Digit([1-4])$/.exec(ev.code); if (d) { this.nongTab = NONG_TABS[+d[1] - 1][0]; this.renderNong(); } else if (['KeyK', 'Escape', 'KeyE'].indexOf(ev.code) >= 0) this.toggleNong();
           if (ev.code !== 'Tab') ev.preventDefault(); return; }
         if (ev.code === 'KeyK') { this.toggleNong(); ev.preventDefault(); return; }   // 農書（v0.9.19）
+        if (this.srcOpen && ev.code === 'Escape') { this.srcClose(); ev.preventDefault(); return; }   // v0.9.130 製作欄的小窗先收
         if (ev.code === 'Escape') {
           const open = ['help', 'map', 'journal', 'craft'].filter(id => !$(id).classList.contains('hidden'));
           if (open.length) open.forEach(id => $(id).classList.add('hidden')); else this.togglePause();
@@ -6719,6 +6838,7 @@
           case 'KeyR': this.sleep(); break;
           case 'KeyP': { const h = this.activeTool(); if (h && GODS.indexOf(h.n) >= 0) this.putAway(); else this.cycleGroup('weapon'); break; }   // P 換武器；拿著神兵時 P 收回
           case 'KeyO': this.cycleGroup('farm'); break;   // O 換農具（v0.6.4；N 是靜音）
+          case 'Slash': case 'NumpadDivide': this.swapArms(); break;   // v0.9.130 使用者定：/ 武器、農具互換（截圖挪到 \）
           case 'KeyL': this.drawGod(); break;
           case 'KeyY': this.toggleSling(); break;
           case 'KeyT': this.toggleGaze(); break;   // 觀天（v0.9.16）
@@ -6774,6 +6894,9 @@
           if (dx || dy) { const pan = this.mapPan || (this.mapPan = { x: 0, y: 0 }); pan.x += dx; pan.y += dy; drag.x -= dx / k; drag.y -= dy / k; this.renderer.drawBigMap(this, cv); } });
         const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
       $('craft-close').addEventListener('click', () => this.toggleCraft());
+      $('craft-back').addEventListener('click', (ev) => { ev.stopPropagation(); this.craftReturn(); });   // v0.9.130
+      $('craft').addEventListener('click', (ev) => { if (this.srcOpen && !ev.target.closest('#craft-pop')) this.srcClose(); });   // 怎麼得到的小窗：點別處收起
+      $('craft-list').addEventListener('scroll', () => { if (this.srcOpen) this.srcPlace(); }, { passive: true });   // 清單捲了，小窗跟著連結走
       $('chest-close').addEventListener('click', () => this.closeChest());
       $('stove-close').addEventListener('click', () => this.closeStove());
       $('kiln-close').addEventListener('click', () => this.closeKiln());
@@ -7031,17 +7154,19 @@
       }
       const tb = $('toolbar'); tb.innerHTML = '';
       this.sortTools();
-      const nWeap = p.tools.filter(s => this.toolGroup(s.n) !== 'farm').length, mkTag = (t, tip) => { const l = document.createElement('span'); l.className = 'rowlabel sub'; l.textContent = t; l.title = tip; return l; };
+      { const held = p.tools[p.tool]; if (held) (this.lastArm = this.lastArm || {})[this.toolGroup(held.n)] = held; }   // v0.9.130：記著兩段各自上回拿的那把（/ 互換、手柄 L2／R2 拿出時用）
+      const nWeap = p.tools.filter(s => this.toolGroup(s.n) !== 'farm').length, nFarm = p.tools.length - nWeap, TS = Math.max(this.toolSlots(), nWeap + Math.max(nFarm, TOOL_KEEP)), wShow = Math.max(nWeap, TS - Math.max(nFarm, TOOL_KEEP)), mkTag = (t, tip) => { const l = document.createElement('span'); l.className = 'rowlabel sub'; l.textContent = t; l.title = tip; return l; };
       tb.appendChild(mkTag(tr('武', 'arms', '武'), tr('武器：刀、劍、彈弓、神兵。P 換', 'Weapons: sabers, swords, dagger-axes, the slingshot, divine weapons. P to switch', '武器：刀、剣、戈、パチンコ、神兵。P で切り替え')));
-      for (let i = 0; i < this.toolSlots(); i++) {
-        if (i === nWeap) tb.appendChild(mkTag(tr('農', 'farm', '農'), tr('農具：鎬、鋤、斧。O 換', 'Farm tools: picks, hoes, axes. O to switch', '農具：つるはし、鍬、斧。O で切り替え')));
-        const s = p.tools[i], el = document.createElement('div');
-        el.className = 'slot bag tool' + (s ? '' : ' empty') + (s && i === p.tool ? ' sel' : '');
+      for (let k = 0; k < TS; k++) {   // v0.9.130：前 wShow 格是武器那一段（空的也留著）、後面是農具那一段（至少兩格）
+        const i = k < wShow ? (k < nWeap ? k : -1) : (k - wShow < nFarm ? nWeap + k - wShow : -1);
+        if (k === wShow) tb.appendChild(mkTag(tr('農', 'farm', '農'), tr('農具：鎬、鋤、斧。O 換', 'Farm tools: picks, hoes, axes. O to switch', '農具：つるはし、鍬、斧。O で切り替え')));
+        const s = i >= 0 ? p.tools[i] : null, el = document.createElement('div');
+        el.className = 'slot bag tool' + (s ? '' : ' empty') + (s && i === p.tool ? ' sel' : '') + (k < wShow ? ' arm' : ' farm');
         if (s) {
           const it = ITEMS[s.n];
           el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + tr('耐 ', '', '耐 ') + Math.ceil(s.dur) + '</span><i class="ring' + (s.dur / it.dur <= 0.25 ? ' low' : '') + '" style="--p:' + Math.round(100 * s.dur / it.dur) + '%"></i>'; el.classList.add('ringed');
           el.title = EN.on ? this.tipOf(s.n) + (EN.ja ? '\n（押せば手に持ち、もう一度押せば素手。右クリックで袋へ戻す）' : '\n(click to hold it, click again for empty hands; right-click to move it back to the bag)') : it.flavor + '（點一下手持，再點一下空手；右鍵移回囊）';
-        } else el.title = tr('具欄：武器與農具共用這些格子；P 換武器、O 換農具', 'Tool belt: weapons and farm tools share these slots. P switches weapons, O farm tools', '道具欄：武器と農具でこの枠を共用する。P で武器、O で農具を切り替え');
+        } else el.title = tr('具欄：武器與農具共用這些格子（各至少留兩格）；P 換武器、O 換農具、/ 兩樣互換', 'Tool belt: weapons and farm tools share these slots (each keeps at least two). P switches weapons, O farm tools, / swaps between them', '道具欄：武器と農具でこの枠を共用する（それぞれ二枠以上残す）。P で武器、O で農具を切り替え、/ で両者を入れ替え');
         el.addEventListener('mousedown', (ev) => { ev.stopPropagation(); if (!s) return; if (ev.button === 2) { this.unequipToBag(i); return; } p.tool = (p.tool === i) ? -1 : i; this.buildBag(); });
         el.addEventListener('contextmenu', (ev) => ev.preventDefault());
         tb.appendChild(el);

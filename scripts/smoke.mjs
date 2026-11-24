@@ -143,7 +143,7 @@ const result = await page.evaluate(async () => {
   ok('picking 衣甲 shows only armour recipes and digit keys follow the visible list', document.querySelectorAll('#craft-list .recipe').length === G.RECIPES.filter(r => r.cat === '衣甲').length && g.visibleRecipes()[0].id === 'lining' && [...document.querySelectorAll('#craft-list .recipe b')].every(b => b.textContent.indexOf('磚') < 0));
   ok('every recipe has a category', G.RECIPES.every(r => G.CRAFT_CATS.indexOf(r.cat) > 0));
   document.querySelectorAll('#craft-cats button')[0].click(); await sleep(30);
-  ok('six tool slots', document.querySelectorAll('#toolbar .slot').length === 6 && document.querySelectorAll('#toolbar .slot.sel').length === 1);
+  ok('nine tool slots (v0.9.130; six before)', document.querySelectorAll('#toolbar .slot').length === 9 && document.querySelectorAll('#toolbar .slot.sel').length === 1);
   await press('KeyC', 20); await sleep(30); ok('craft panel closes', hidden('craft'));
 
   // ============ C. 放置、擋路、灶、鋤、鎬 ============
@@ -412,9 +412,9 @@ const result = await page.evaluate(async () => {
   g.diff = XIEYI.DIFF.normal; w.time = tSave;
   // 錦囊：囊多兩格、具欄多一格，最多八個（v0.6.10；v0.4.13–v0.6.9 六個、更早四個）
   g.addItem('錦囊', 1); hold('錦囊'); g.useItem(); await sleep(60);
-  ok('a pouch adds two bag slots and one tool slot', p.pouches === 1 && g.slots() === 18 && g.toolSlots() === 7 && bagCells() === 18 && document.querySelectorAll('#toolbar .slot').length === 7);
+  ok('a pouch adds two bag slots and one tool slot (v0.9.130: the tool belt starts at nine)', p.pouches === 1 && g.slots() === 18 && g.toolSlots() === 10 && bagCells() === 18 && document.querySelectorAll('#toolbar .slot').length === 10);
   p.pouches = 8; g.addItem('錦囊', 1); hold('錦囊'); g.useItem();
-  ok('no more than eight pouches: 32 bag slots and 14 tool slots', p.pouches === 8 && g.count('錦囊') === 1 && g.slots() === 32 && g.toolSlots() === 14);
+  ok('no more than eight pouches: 32 bag slots and 17 tool slots', p.pouches === 8 && g.count('錦囊') === 1 && g.slots() === 32 && g.toolSlots() === 17);
   g.removeItem('錦囊', 1); p.pouches = 0; g.barSig = '';
   // 同一類衣甲只留一件：再造只翻新
   g.addItem('內襯', 1); const lin = p.bag.find(s => s.n === '內襯'); lin.dur = 1000; lin.wm = 3; g.addItem('棉', 4); g.addItem('麻', 2); p.sta = 50; g.buildCraft();
@@ -625,7 +625,7 @@ const result = await page.evaluate(async () => {
     g.removeItem('燭龍焚溟', 9); g.removeItem('九閽鳴雷', 9); p.tools = p.tools.filter(s => s.n !== '燭龍焚溟' && s.n !== '九閽鳴雷'); if (p.tool >= p.tools.length) p.tool = p.tools.length - 1; g.barSig = '';
     ok('without them the plain rule is back: three days, floor 31', !g.hasGod() && g.decayDays() === 3 && g.decayFloor() === 31);
     const pch = p.pouches; p.pouches = 8; g.addItem('錦囊', 1); hold('錦囊'); g.msgText = ''; g.useItem();
-    ok('eight pouches is the cap (v0.6.10): 32 bag slots, 14 tool slots, a ninth is refused', p.pouches === 8 && g.slots() === 32 && g.toolSlots() === 14 && g.count('錦囊') === 1 && g.msgText.indexOf('八個') >= 0, [g.slots(), g.toolSlots(), g.msgText]);
+    ok('eight pouches is the cap (v0.6.10): 32 bag slots, 17 tool slots, a ninth is refused', p.pouches === 8 && g.slots() === 32 && g.toolSlots() === 17 && g.count('錦囊') === 1 && g.msgText.indexOf('八個') >= 0, [g.slots(), g.toolSlots(), g.msgText]);
     g.removeItem('錦囊', 9); p.pouches = pch; g.barSig = '';
     face(1, 0); const lx = T().x, ly = T().y, keepL = w.raw(lx, ly); w.set(lx, ly, '燈');
     ok('a lamp blocks beasts but not you', g.pass(lx, ly) && !g.ents.canStand('狼', lx, ly, true) && !g.ents.canStand('虎', lx, ly, true), [g.pass(lx, ly)]);
@@ -1337,6 +1337,26 @@ const result = await page.evaluate(async () => {
       X.axes[2] = -1; await sleep(90); X.axes[2] = 0; await sleep(110);
       ok('v0.9.74: flicking it left opens the journal (J); L／R switch its tabs', vis('journal')); const t0 = g.journalTab || 'see'; await tapB(0, 5); const t1 = g.journalTab; await tapB(0, 1);
       ok('v0.9.74: (journal) R went to the next tab and B closed it', t1 && t1 !== t0 && hidden('journal'), [t0, t1]); }
+    { // v0.9.130 使用者（測手柄時提）：L2／R2 單按拿出武器／農具、拿著的就換右邊下一把；按住再撥右搖桿左右換一格；L1／R1 長按在物品與吃的之間跳；按左搖桿武器、農具互換
+      ground(); const keepT = p.tools, keepI = p.tool, keepB = p.bag, keepS = p.sel, keepP = p.pouches;
+      p.tools = [{ n: '石刀', c: 1, dur: 30 }, { n: '石劍', c: 1, dur: 40 }, { n: '石鎬', c: 1, dur: 30 }, { n: '石斧', c: 1, dur: 30 }]; p.tool = -1; g.lastArm = {}; g.barSig = ''; g.buildBag();
+      const held = () => (g.activeTool() || {}).n || '空';
+      await tapB(0, 6); const a1 = held(); await tapB(0, 6); const a2 = held(); await tapB(0, 6); const a3 = held();
+      await tapB(0, 7); const f1 = held(); await tapB(0, 7); const f2 = held();
+      ok('v0.9.130: L2 takes out a weapon and each press moves to the next one on the right (wrapping, never empty-handed); R2 does the same for farm tools', a1 === '石刀' && a2 === '石劍' && a3 === '石刀' && f1 === '石鎬' && f2 === '石斧', [a1, a2, a3, f1, f2]);
+      bt(0, 7, true); await sleep(90); X.axes[2] = -0.95; await sleep(120); X.axes[2] = 0; await sleep(120); const s1 = held(); bt(0, 7, false); await sleep(130); const s2 = held();
+      ok('v0.9.130: holding R2 and flicking the right stick left steps one farm tool left; letting go doesn’t count as a press, and the flick doesn’t open the journal', s1 === '石鎬' && s2 === '石鎬' && hidden('journal'), { s1, s2 });
+      await tapB(0, 10); const sw1 = held(); await tapB(0, 10); const sw2 = held();
+      ok('v0.9.130: pressing the left stick swaps to the weapon you last held, and back to the farm tool (it no longer draws a divine weapon)', sw1 === '石刀' && sw2 === '石鎬', [sw1, sw2]);
+      p.bag = [{ n: '木', c: 1 }, { n: '石', c: 1 }, { n: '果', c: 2 }, { n: '草', c: 1 }]; p.sel = 0; g.barSig = ''; g.buildBag();   // 囊會把吃的排到前面：照排好的順序算
+      const nm = () => (p.bag[p.sel] || {}).n, N = p.bag.length, fi = p.bag.findIndex(s => s.n === '果'), start = nm();
+      bt(0, 5, true); await sleep(560); const j1 = nm(); bt(0, 5, false); await sleep(130); const j1b = nm();
+      bt(0, 5, true); await sleep(560); bt(0, 5, false); await sleep(130); const j2 = p.sel;
+      await tapB(0, 5); const t1 = p.sel; bt(0, 4, true); await sleep(560); bt(0, 4, false); await sleep(130); const j3 = nm();
+      ok('v0.9.130: holding R1 jumps right to the nearest food and, from food, back to the nearest item; letting go adds no step; a short press still steps one slot; holding L1 looks left', start !== '果' && j1 === '果' && j1b === '果' && j2 === (fi + 1) % N && t1 === (fi + 2) % N && j3 === '果', { start, j1, j1b, j2, t1, j3, fi, order: p.bag.map(s => s.n).join('') });
+      const hint = document.getElementById('keys').textContent;
+      ok('v0.9.130: the pad hint bar says it (L1／R1 hold: items ⇄ food; the left stick swaps; ZR with the right stick steps)', /物品⇄吃的/.test(hint) && /武器⇄農具/.test(hint) && /按著撥右搖桿/.test(hint) && !/神兵 ·/.test(hint), hint.slice(0, 160));
+      p.tools = keepT; p.tool = keepI; p.bag = keepB; p.sel = keepS; p.pouches = keepP; g.barSig = ''; g.buildBag(); }
     { ground(); face(0, 1); w.set(T().x, T().y, '燈'); p.tool = -1; g.action = null; await sleep(60); await tapB(0, 0);
       ok('v0.9.74: A on a lamp asks 拆下？; focus sits on 拆下', vis('takeask') && mode() === 'panel:takeask' && !!PAD.focus && /拆/.test(PAD.focus.textContent), PAD.focus && PAD.focus.textContent);
       await tapB(0, 1); ok('v0.9.74: B answers no (the lamp stays)', hidden('takeask') && w.get(T().x, T().y) === '燈'); w.set(T().x, T().y, '草'); }
@@ -1503,7 +1523,7 @@ const result = await page.evaluate(async () => {
     const prow3 = [...document.querySelectorAll('#craft-list .recipe')].find(r => r.textContent.indexOf('錦囊') >= 0); g.msgText = ''; g.craft('pouch');
     ok('v0.6.10: five used + three carried = eight: no more weaving (row says 已夠八個), the cloth stays', g.count('錦囊') === 3 && g.count('麻布') >= 3 && g.msgText.indexOf('湊滿八個') >= 0 && !!prow3 && prow3.textContent.indexOf('已夠八個') >= 0 && prow3.querySelector('button').disabled, [g.count('錦囊'), g.msgText]);
     hold('錦囊'); g.useItem(); hold('錦囊'); g.useItem(); hold('錦囊'); g.useItem();
-    ok('v0.6.10: …and the three carried ones can all still be used, up to eight', p.pouches === 8 && g.count('錦囊') === 0 && g.slots() === 32 && g.toolSlots() === 14, p.pouches);
+    ok('v0.6.10: …and the three carried ones can all still be used, up to eight', p.pouches === 8 && g.count('錦囊') === 0 && g.slots() === 32 && g.toolSlots() === 17, p.pouches);
     g.removeItem('錦囊', 9); p.pouches = 6; g.buildCraft(); g.msgText = ''; g.craft('pouch');
     ok('v0.6.10: six used and none carried: a seventh can be woven now', g.count('錦囊') === 1, g.msgText);
     p.pouches = pch0; g.removeItem('錦囊', 9); g.removeItem('麻布', 9); g.removeItem('棉', 9); g.barSig = ''; g.buildBag();
@@ -1512,7 +1532,7 @@ const result = await page.evaluate(async () => {
     const costs = []; for (let i = 0; i < 5; i++) { const c0 = g.count('石子'); rsw.dur = 3; g.craft('regrind'); costs.push(c0 - g.count('石子')); }
     ok('regrinding the same tool costs 1, 2, 4, 8, 8 pebbles', costs.join(',') === '1,2,4,8,8' && rsw.rg === 5 && rsw.dur === 40, costs);
     g.buildCraft(); const rrow = [...document.querySelectorAll('#craft-list .recipe')].find(r => r.textContent.indexOf('重磨') >= 0);
-    ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && rrow.textContent.indexOf('石子 7/8') >= 0, rrow && rrow.textContent.slice(0, 80));
+    ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && /石子(採)? 7\/8/.test(rrow.textContent), rrow && rrow.textContent.slice(0, 80));
     g.removeItem('石子', 99); g.addItem('石子', 7); rsw.dur = 3; g.craft('regrind');
     ok('seven pebbles are not enough for an eight-pebble regrind', rsw.dur === 3 && g.count('石子') === 7 && g.msgText.indexOf('材料未備') >= 0);
     g.addItem('石鎬', 1); const rpk = tool('石鎬'); rpk.rg = 0; hold('石鎬'); rpk.dur = 3; g.craft('regrind');
@@ -1880,6 +1900,46 @@ const result = await page.evaluate(async () => {
     for (let i = 0; i < 3; i++) { await press('KeyO', 20); seq.push(g.activeTool() ? g.activeTool().n : '空'); }
     await press('KeyO', 20); await press('KeyP', 20); seq.push(g.activeTool() ? g.activeTool().n : '空');
     ok('v0.6.4: P goes through the weapons then empty hand; O through the farm tools; P from a farm tool picks the first weapon', seq.join(',') === '石劍,石刀,空,石鎬,石斧,空,石劍', seq);
+    { // v0.9.130 使用者：/ 武器、農具互換（截圖挪到 \）；具欄共用九格、武器農具各至少留兩格
+      const kt = p.tools, ki = p.tool, pou = p.pouches; p.pouches = 0; p.tools = [{ n: '石劍', c: 1, dur: 40 }, { n: '石鎬', c: 1, dur: 40 }]; p.tool = 0; g.lastArm = {}; g.barSig = ''; g.buildBag();
+      await press('Slash', 20); const s1 = g.activeTool() && g.activeTool().n; await press('Slash', 20); const s2 = g.activeTool() && g.activeTool().n;
+      ok('v0.9.130: / swaps between the weapon and the farm tool', s1 === '石鎬' && s2 === '石劍', [s1, s2]);
+      p.tools = []; for (let i = 0; i < 7; i++) p.tools.push({ n: '石刀', c: 1, dur: 30 }); p.tool = -1; g.barSig = ''; g.buildBag();
+      const one = { rW: g.toolRoom('weapon'), rF: g.toolRoom('farm'), nA: document.querySelectorAll('#toolbar .slot.arm').length, nF: document.querySelectorAll('#toolbar .slot.farm').length };
+      p.tools = p.tools.slice(0, 2).concat([{ n: '石鎬', c: 1, dur: 30 }, { n: '石鋤', c: 1, dur: 30 }, { n: '石斧', c: 1, dur: 30 }]); g.barSig = ''; g.buildBag();
+      const two = { rW: g.toolRoom('weapon'), rF: g.toolRoom('farm'), nA: document.querySelectorAll('#toolbar .slot.arm').length, nF: document.querySelectorAll('#toolbar .slot.farm').length };
+      ok('v0.9.130: the tool belt is nine shared slots, each side keeping at least two — seven weapons leave room only for farm tools (7 + 2); two weapons and three farm tools leave four free for either', g.toolSlots() === 9 && one.rW === 0 && one.rF === 2 && one.nA === 7 && one.nF === 2 && two.rW === 4 && two.rF === 4 && two.nA === 6 && two.nF === 3, { one, two });
+      p.tools = kt; p.tool = ki; p.pouches = pou; g.barSig = ''; g.buildBag(); }
+    { // v0.9.130 使用者：製作欄材料做得出來的是連結，點了跳到做它那一條；右下角「← 回到「窗」」一層一層回，合上就清掉
+      const cat0 = g.craftCat, win = G.RECIPES.find(r => r.id === 'window'), hemp = G.RECIPES.find(r => r.id === 'hemp');
+      g.toggleCraft(); g.craftCat = win.cat; g.buildCraft();
+      const links = [...document.querySelectorAll('#craft-list .recipe[data-id="window"] .needs a.mk')].map(a => a.textContent).join(), bh0 = document.getElementById('craft-back').classList.contains('hidden');
+      document.querySelector('#craft-list .recipe[data-id="window"] a.mk').click(); await sleep(40);
+      const j = { cat: g.craftCat, flash: [...document.querySelectorAll('#craft-list .recipe.flash')].map(r => r.dataset.id).join(), back: document.getElementById('craft-back').textContent, bh: document.getElementById('craft-back').classList.contains('hidden') };
+      document.getElementById('craft-back').click(); await sleep(40);
+      const b = { cat: g.craftCat, flash: [...document.querySelectorAll('#craft-list .recipe.flash')].map(r => r.dataset.id).join(), bh: document.getElementById('craft-back').classList.contains('hidden') };
+      g.toggleCraft(); g.craftCat = cat0;
+      ok('v0.9.130: in 製作 a material that can be made (麻布 for the window, not 木) is a link; it jumps to its recipe in that recipe’s category and flashes it, and “← 回到「窗」” at the bottom right goes back', links === '麻布' && bh0 && j.cat === hemp.cat && j.flash === 'hemp' && j.back === '← 回到「窗」' && !j.bh && b.cat === win.cat && b.flash === 'window' && b.bh, { links, j, b, cats: [win.cat, hemp.cat] });
+    }
+    { // v0.9.130 使用者：「所有材料都要有一個連結，只是連結目的地不同標示方式不同」——採得到的標「採」、灶窯釜等標那個辦法，點了跳出「怎麼得到」的小窗
+      const cat0 = g.craftCat, W = G.RECIPES.find(r => r.id === 'window'), T = G.RECIPES.find(r => (r.need || {})['鎢鋼'] && !r.hidden);
+      g.toggleCraft(); let bare = [];
+      for (const c of new Set(G.RECIPES.map(r => r.cat))) { g.craftCat = c; g.buildCraft(); document.querySelectorAll('#craft-list .recipe .needs > span').forEach(sp => { if (!sp.querySelector('a.mk, a.src') && /\d+\/\d+/.test(sp.textContent)) bare.push(sp.textContent); }); }
+      g.craftCat = W.cat; g.buildCraft();
+      const wood = document.querySelector('#craft-list .recipe[data-id="window"] a.src[data-src="木"]'), tag = wood && wood.querySelector('.srctag').textContent, cls = wood && wood.className;
+      wood.click(); await sleep(30);
+      const pop = document.getElementById('craft-pop'), t1 = pop.textContent, open1 = !pop.classList.contains('hidden');
+      await press('Escape', 20);
+      const esc = { pop: pop.classList.contains('hidden'), craft: !document.getElementById('craft').classList.contains('hidden') };
+      g.craftCat = T.cat; g.buildCraft();
+      const tung = document.querySelector('#craft-list .recipe[data-id="' + T.id + '"] a.src[data-src="鎢鋼"]'), tag2 = tung && tung.querySelector('.srctag').textContent;
+      tung.click(); await sleep(30); const t2 = pop.textContent, open2 = !pop.classList.contains('hidden');
+      document.querySelector('#craft-list').click(); await sleep(20); const out = pop.classList.contains('hidden');
+      const hunt = g.sourcesOf('肉').map(x => x.k + ':' + x.text).join(), fat = g.sourcesOf('油脂')[0].text;
+      g.toggleCraft(); g.craftCat = cat0;
+      ok('v0.9.130: every material in 製作 is a link (' + bare.length + ' bare); 木 is marked 採 and its popup says to face 木 and press E; Esc closes only the popup', !bare.length && tag === '採' && /gather/.test(cls) && open1 && t1.indexOf('「木」怎麼得到') >= 0 && t1.indexOf('面向「木」') >= 0 && esc.pop && esc.craft, { bare: bare.slice(0, 5), tag, cls, t1, esc });
+      ok('v0.9.130: 鎢鋼 is marked 灶 and its popup gives the smelting (鎢礦 ×1、鐵礦 ×2、精煤 ×1); a click elsewhere closes it; 肉 comes from hunting, 油脂 from the written note', T && tag2 === '灶' && open2 && t2.indexOf('鎢礦 ×1') >= 0 && t2.indexOf('精煤') >= 0 && out && /^hunt:.*「鹿」/.test(hunt) && fat.indexOf('麻布包') >= 0, { id: T && T.id, tag2, t2, out, hunt, fat });
+    }
     g.addItem('鋼鎬', 1); g.barSig = ''; g.buildBag();
     ok('v0.6.4: a new farm tool goes into the farm part, and the weapon in hand stays in hand', p.tools.map(s => s.n).join('') === '石劍石刀石鎬石斧鋼鎬' && g.activeTool().n === '石劍', p.tools.map(s => s.n));
     hold('石刀'); const peb0 = g.count('石子'); p.sta = 50; g.craft('crush');
@@ -2164,7 +2224,7 @@ const result = await page.evaluate(async () => {
     reset();
     // 測試格（這裡把這一局暫時當成測試格；第六到八格開出來的在起始頁那段測）
     { const kb = p.bag, kt = p.tools, ktool = p.tool, kk = p.testKit; p.bag = []; p.tools = []; p.tool = -1; p.testKit = false; g.test = true; g.testKit();
-      ok('v0.8.10 測試格: the pouches are full (32 + v0.8.14 的 30 = 62 in the bag, 14 tools), the god weapons are given (v0.8.25: all three), courage is ∞', g.slots() === 62 && g.toolSlots() === 14 && p.tools.some(s => s.n === '九閽鳴雷') && p.tools.some(s => s.n === '燭龍焚溟') && p.tools.some(s => s.n === '青冥落羽') && p.testKit === 2 && g.level() === 99 && !!document.getElementById('testtag'));
+      ok('v0.8.10 測試格: the pouches are full (32 + v0.8.14 的 30 = 62 in the bag, 17 tools), the god weapons are given (v0.8.25: all three), courage is ∞', g.slots() === 62 && g.toolSlots() === 17 && p.tools.some(s => s.n === '九閽鳴雷') && p.tools.some(s => s.n === '燭龍焚溟') && p.tools.some(s => s.n === '青冥落羽') && p.testKit === 2 && g.level() === 99 && !!document.getElementById('testtag'));
       g.addItem('木', 3); g.addItem('木', 2); const wd = p.bag.filter(s => s.n === '木'); g.removeItem('木', 5);
       ok('v0.8.10 測試格: what you gather is ∞ (one stack) and using it takes none', g.count('木') === Infinity && wd.length === 1 && wd[0].inf && g.canAdd('木', 999));
       g.barSig = ''; g.buildBag(); ok('v0.8.10 測試格: the bag shows ∞', /∞/.test(document.getElementById('bagbar').textContent));
@@ -6468,7 +6528,7 @@ try {
       await tap('.save-card[data-slot="' + T + '"] .save-no'); await page.fill('#seed', '66'); await tap('#btn-new'); await started();
       const t6 = await page.evaluate((T2) => { const g = XIEYI.game, p = g.player; g.addItem('木', 2); const r = { test: g.test, slot: g.home, slots: g.slots(), tools: g.toolSlots(), gods: p.tools.map(s => s.n).join(','), lv: g.level(), inf: g.count('木') === Infinity, tag: !!document.getElementById('testtag') };
         g.togglePause(); r.toNormal = document.querySelector('.saveas-slot[data-slot="1"]').disabled; r.toTest = document.querySelector('.saveas-slot[data-slot="' + T2 + '"]').disabled; g.togglePause(); g.save(); return r; }, T2);
-      ok2('v0.8.10 測試服: 落筆 in a test slot starts a test game — 62 bag slots (v0.8.14: 32 + 30), 14 tools, the god weapons, courage ∞, gathered wood ∞, the corner tag', t6.test && t6.slot === T && t6.slots === 62 && t6.tools === 14 && /九閽鳴雷/.test(t6.gods) && /燭龍焚溟/.test(t6.gods) && t6.lv === 99 && t6.inf && t6.tag, t6);
+      ok2('v0.8.10 測試服: 落筆 in a test slot starts a test game — 62 bag slots (v0.8.14: 32 + 30), 17 tools (v0.9.130: 9 + 8), the god weapons, courage ∞, gathered wood ∞, the corner tag', t6.test && t6.slot === T && t6.slots === 62 && t6.tools === 17 && /九閽鳴雷/.test(t6.gods) && /燭龍焚溟/.test(t6.gods) && t6.lv === 99 && t6.inf && t6.tag, t6);
       ok2('v0.8.10 測試服: a test game cannot be saved into a normal slot (only into the test slots)', t6.toNormal === true && t6.toTest === false, t6);
       await page.goto(base, { waitUntil: 'load' });
       ok2('v0.8.10 測試服: its card reads 膽氣第 ∞ 重', /膽氣第 ∞ 重/.test(await page.$eval('.save-card[data-slot="' + T + '"]', c => c.textContent)));
