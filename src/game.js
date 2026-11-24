@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.5';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.6';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -6877,7 +6877,7 @@
       cv.addEventListener('mousedown', (ev) => {
         if (this.paused || this.flight || this.player.dead || this.player.knock > 0) return;   // 騎鵬（v0.9.26）飛著的時候點了不算
         const r = this.renderer, T = r.tile, p = this.player, q = this.unTilt(ev.clientX, ev.clientY);   // 共工的空把畫面斜了，點的地方照轉回來算（v0.9）
-        const fx = (q.x - (r.w / 2 - r.camX * T)) / T, fy = (q.y - (r.h / 2 - r.camY * T)) / T;
+        const fx = (q.x - (r.w / 2 - r.camX * T)) / T, fy = (q.y - ((r.cy0 ? r.cy0() : r.h / 2) - r.camY * T)) / T;   // v0.9.132 手機矮畫面的中心往上挪
         let ent = null, bd = 0.75;   // 點到會動的生靈（照牠畫在哪裡算，魄摸不著不算）
         for (const e of this.ents.list) { if (e.type === '魄') continue; const big = e.type === '牛', bx = big ? e.bx / 2 : 0, by = big ? e.by / 2 : 0, dd = Math.hypot(e.rx - bx + 0.5 - fx, e.ry - by + 0.5 - fy) - (big ? 0.5 : 0); if (dd < bd) { bd = dd; ent = e; } }   // 野牛照身子的中間算，兩格都點得到
         const wx = ent ? ent.x : Math.floor(fx), wy = ent ? ent.y : Math.floor(fy), d = U.cheb(wx, wy, p.x, p.y);
@@ -7798,7 +7798,7 @@
   const XFER_KIND = 'xieyi-save';
   // v0.9.126 整包：把一個瀏覽器裡這一服的 xieyi.* 原樣包成一份，另一個連結一次讀進來（v0.9.127 使用者定：原連結就是第一章、不換連結、遊戲裡不提搬家；留著給第二章的新連結帶存檔用）。
   // keys 是 localStorage 的鍵與原文；八格與「繼續遊戲」照原格號讀進來，成就、龍虎榜跟這裡的併，設定只補這裡沒有的
-  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode'];
+  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode', 'xieyi.touchpad'];   // v0.9.132 加觸控搖桿的開關
   // 生存之道的檢索與目錄（v0.9.8 使用者要的）：目錄照三大段與每一條開頭的粗體字列出，點了捲過去、閃一下；
   //   檢索框打字就只留下含那些字的條目（空白隔開的幾個詞都要有），簡繁都找得到；找到的字用 CSS 的標示（::highlight）畫底色，不動文字節點（免得跟簡繁轉換打架）
   // v0.9.119 使用者要的：生存之道右上角多一套「專題」檢索（原本的打字檢索照留）——大類（武器、器物、生產……）點進去是細類，細類列出條目、點了只看那幾條。

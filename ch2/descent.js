@@ -138,7 +138,7 @@
   function crackScreen(g) {   // 地縫正中在畫面上的位置（CSS 點）
     const R = g.renderer, c = g.ch2 && g.ch2.crack(), p = g.player; if (!R || !c) { const [W, H] = window.XIEYI_ROT ? XIEYI_ROT.size() : [innerWidth, innerHeight]; return [W / 2, H / 2]; }
     const T = R.tile, cx = R.camInit ? R.camX : p.rx + 0.5, cy = R.camInit ? R.camY : p.ry + 0.5;   // 剛換面、鏡頭還沒對上人時照人算（下一幀就跳過去）
-    return [R.w / 2 + (c[0] + 1.5 - cx) * T, R.h / 2 + (c[1] + 0.9 - cy) * T];
+    return [R.w / 2 + (c[0] + 1.5 - cx) * T, (R.cy0 ? R.cy0() : R.h / 2) + (c[1] + 0.9 - cy) * T];   // v0.10.6 手機矮畫面的中心往上挪（Renderer.cy0()，v0.9.132）
   }
   function live(dc, g, z, fx, fy, tx, ty, a) {   // 遊戲畫面照 z 倍放大、(fx, fy) 那一點畫在 (tx, ty)
     const wc = document.getElementById('world'), R = g.renderer; if (!wc || !R || a <= 0) return;
