@@ -6596,6 +6596,54 @@ const result = await page.evaluate(async () => {
         ok('v0.10.17: wearing the black fur lining halves the cold again on the back of the paper only; the crafting panel says where black pelts and wood come from under the paper', kUnder === 0.5 && kUp === 1 && /玄狐/.test(srcPelt) && /玄豹/.test(srcPelt) && /紙背/.test(srcWood) && /朽/.test(srcWood), { kUnder, kUp, srcPelt: srcPelt.slice(0, 40), srcWood: srcWood.slice(-40) });
         B.set(tx, ty, orig); B.timers.delete(U.key(tx, ty)); g.ents.list = keep17.list; p.bag = keep17.bag; p.sel = keep17.sel; p.worn['襯'] = keep17.worn; p.x = p.rx = keep17.x; p.y = p.ry = keep17.y; p.fx = keep17.fx; p.fy = keep17.fy; p.sta = keep17.sta; p.food = keep17.food; st.been = keep17.been; g.barSig = '';
       }
+      { // v0.10.18 四種紙背的生靈（docs/DAILY.md〈一百七十二〉）：拓、蠹、玄虎、玄鳥
+        const K = window.CH2_KIN, E = g.ents, o = C.riftO(), keep18 = { bag: p.bag, tools: p.tools, tool: p.tool, worn: p.worn['襯'], x: p.x, y: p.y, list: E.list.slice(), invert: p.invertT, time: g.world.time, roots: st.roots, been: st.been, mode: C.mode }, cells18 = new Map();
+        const put18 = (x, y, ch) => { const k = x + ',' + y; if (!cells18.has(k)) cells18.set(k, B.get(x, y)); B.set(x, y, ch); };
+        const px = p.x, py = p.y; for (let y = py - 3; y <= py + 3; y++) for (let x = px - 14; x <= px + 14; x++) put18(x, y, '白');
+        E.list = E.list.filter(e => ['拓', '蠹', '玄虎', '燕', '后土'].indexOf(e.type) < 0); st.been = st.been || 1; p.bag = []; C.mode = 'full'; C.kinT = 1e9;   // 先不讓牠們自己生出來
+        // 拓：左右相反地學你走；碰著了換位置；踩進黑水化成拓片，拓片抄得成符紙
+        const T = E.add('拓', px + 6, py, { moveT: 99, swapCD: 0 }); C.tuoLast = [px, py];
+        p.x = p.rx = px - 1; K.tick(C, g, 0.016); const mirror = T.x === px + 7 && T.y === py;
+        p.y = p.ry = py - 1; K.tick(C, g, 0.016); const upSame = T.y === py - 1;
+        p.x = p.rx = px; p.y = p.ry = py; T.x = T.rx = px + 2; T.y = T.ry = py; T.swapCD = 0; C.tuoLast = [px, py];
+        p.x = p.rx = px + 1; K.tick(C, g, 0.016); const swapped = p.x === px + 2 && T.x === px + 1;
+        T.x = T.rx = p.x + 5; T.y = T.ry = p.y; T.swapCD = 9; put18(T.x + 1, T.y, '黑'); C.tuoLast = [p.x, p.y]; const fu0 = g.count('符紙');
+        p.x = p.rx = p.x - 1; K.tick(C, g, 0.016); const gone = E.list.indexOf(T) < 0 && g.count('拓片') === 1;
+        const tafu = g.recipes().some(r => r.id === 'tafu'); g.craft('tafu'); const paper = g.count('符紙') === fu0 + 2 && g.count('拓片') === 0;
+        ok('v0.10.18: a rubbing copies your steps mirrored left for right (up and down the same); touching you it swaps places with you; stepping into black water it dissolves into a rubbing, which makes two talisman sheets', mirror && upSame && swapped && gone && tafu && paper, { mirror, upSame, swapped, gone, tafu, paper, T: [T.x - px, T.y - py] });
+        // 蠹：挨著就蛀衣甲或工具；帶著蕓囊就退開、不蛀
+        p.x = p.rx = px; p.y = p.ry = py; p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; p.worn['襯'] = { n: '內襯', c: 1 };
+        const D = E.add('蠹', px + 1, py, { moveT: 99, gnawCD: 0 }); K.tick(C, g, 0.016);
+        const gnawed = g.test || p.tools[0].dur === 29 || (p.worn['襯'].dur !== undefined && p.worn['襯'].dur < g.lifeOf(p.worn['襯']));
+        p.bag = [{ n: '蕓囊', c: 1 }]; D.gnawCD = 0; const tdur = p.tools[0].dur, wdur = p.worn['襯'].dur; K.tick(C, g, 0.016); const warded = p.tools[0].dur === tdur && p.worn['襯'].dur === wdur;
+        K.act(C, g, D, p, 1); const fled = U.cheb(D.x, D.y, px, py) >= 2; E.remove(D);
+        ok('v0.10.18: bookworms next to you gnaw your armour or tools; carrying a rue sachet they neither gnaw nor stay close', gnawed && warded && fled && G.RECIPES.some(r => r.id === 'yunnang' && r.need['蕓'] === 3), { gnawed, warded, fled, dur: p.tools[0].dur });
+        // 玄虎：七格內一嘯，方向顛倒（往右按成往左）
+        const H = E.add('玄虎', px + 3, py, { moveT: 99, roarCD: 0 }); p.invertT = 0; K.tick(C, g, 0.016); const roared = g.test || p.invertT === K.HU.invert;
+        p.invertT = 3; g.keys.clear(); g.keys.add('KeyD'); const wk = g.walkKeys(); g.keys.clear(); p.invertT = 0; E.remove(H);
+        ok('v0.10.18: a black tiger roars within seven tiles and your directions turn around (right takes you left) for three and a half seconds', roared && wk[0] === -1 && wk[1] === 0, { roared, wk });
+        // 柱、撐：天柱的碎塊散在地縫四周，鑿下柱石做撐；地縫三格內立兩根，翻紙慢三成
+        let shards = 0; for (let y = -140; y <= 140; y += 2) for (let x = -140; x <= 140; x += 2) { const dA = Math.hypot(x, y); if (dA > 30 && dA < 140 && B.backTile(o.x - 1 + x, o.y + y) === '柱') shards++; }
+        put18(px + 1, py, '柱'); p.fx = 1; p.fy = 0; p.tools = [{ n: '石鎬', c: 1, dur: 30 }]; p.tool = 0; p.sta = 100; g.action = null; g.pressGather(); if (g.action) g.updateAction(g.action.dur + 0.01);
+        const chip = g.count('柱石') === 1; g.addItem('柱石', 1); g.addItem('木', 1); g.craft('cheng'); const prop = g.count('撐') === 1;
+        const k0 = K.propK(C); put18(o.x + 2, o.y, '撐'); put18(o.x - 2, o.y + 1, '撐'); put18(o.x, o.y + 3, '撐'); const k2 = K.propK(C);
+        ok('v0.10.18: shards of the Pillar lie around the rift; a pick chips pillar stone, two stones and a wood make a prop, and props within three tiles of the rift slow the turning (two count, 30%)', shards > 3 && chip && prop && k0 === 1 && Math.abs(k2 - 0.7) < 1e-6, { shards, chip, prop, k0, k2 });
+        // 玄鳥：白露二候到春分在紙背；在根上築巢；人靠近就往沒去過的根飛；一見后土就飛開；春分回地上
+        let dSeason = 0; for (let d = 0; d < 400; d++) { const tm = window.CAL.term(d); if (tm.k === 14 && tm.hou === 1) { dSeason = d; break; } }
+        let dOut = 0; for (let d = dSeason; d < dSeason + 400; d++) { const tm = window.CAL.term(d); if (tm.k === 3) { dOut = d; break; } }
+        const D18 = XIEYI.DAY, gt = B.gates.slice().sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py))[0];
+        g.world.time = dSeason * D18 + D18 * 0.5; const inS = K.inSeason(g); p.x = p.rx = gt.x; p.y = p.ry = gt.y + 6; st.roots = { [gt.id]: g.day() }; C.kinT = 0; K.tick(C, g, 0.016);
+        const Y = E.list.find(e => e.type === '燕' && e.nest === gt.id); let guide = false, scared = false;
+        if (Y) { p.x = p.rx = Y.x; p.y = p.ry = Y.y + 2; K.act(C, g, Y, p, 2); const t = Y.target && B.gates.find(q => q.id === Y.target); guide = !!t && t.id !== gt.id && !st.roots[t.id];
+          const H2 = E.add('后土', Y.x + 2, Y.y, { moveT: 99 }); const d0 = U.cheb(Y.x, Y.y, H2.x, H2.y); K.act(C, g, Y, p, 2); scared = U.cheb(Y.x, Y.y, H2.x, H2.y) > d0 || !!Y.scared; E.remove(H2); }
+        g.world.time = dOut * D18 + D18 * 0.5; C.kinT = 0; K.tick(C, g, 0.016); C.kinT = 1e9; const left = !E.list.some(e => e.type === '燕') && !K.inSeason(g);
+        ok('v0.10.18: from White Dew’s second pentad to the Spring Equinox swallows nest on the Ruomu roots; come close and one flies ahead to a root you have not been to; at the sight of Houtu it flies off; at the equinox they are gone above', inS && !!Y && guide && scared && left, { inS, nest: !!Y, guide, scared, left, dSeason, dOut });
+        // 網頁版（只到第一段）這四種都不出來
+        C.mode = 'first'; E.list = E.list.filter(e => ['拓', '蠹', '玄虎', '燕'].indexOf(e.type) < 0); g.world.time = dSeason * D18 + D18 * 0.5; C.kinT = 0; K.tick(C, g, 0.016); const webNone = !E.list.some(e => ['拓', '蠹', '玄虎', '燕'].indexOf(e.type) >= 0);
+        ok('v0.10.18: on the web (first stretch only) none of the four appear', webNone);
+        for (const [k, v] of cells18) { const [x, y] = k.split(',').map(Number); B.set(x, y, v); }
+        E.list = keep18.list; p.bag = keep18.bag; p.tools = keep18.tools; p.tool = keep18.tool; p.worn['襯'] = keep18.worn; p.x = p.rx = keep18.x; p.y = p.ry = keep18.y; p.invertT = 0; g.world.time = keep18.time; st.roots = keep18.roots; st.been = keep18.been; C.mode = keep18.mode; C.tuoLast = null; C.kinT = 0; g.barSig = '';
+      }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.17';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.18';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -1533,6 +1533,7 @@
       // 手裡的光會燒
       const hs = this.held(), hit = hs && ITEMS[hs.n];
       if (p.fearT > 0) p.fearT = Math.max(0, p.fearT - dt * (this.mealOn('文鰩') ? 2 : this.mealOn('黍') ? 1 / this.mealCut() : 1));   // 黍糕那一頓懼消得快（v0.9.18）   // 懼（v0.8.6）：出不了手；烤文鰩魚消得快一倍（v0.9.17）
+      if (p.invertT > 0) { p.invertT = Math.max(0, p.invertT - dt); if (!p.invertT) this.message(tr('方向回來了。', 'Your directions come right again.', '向きが元に戻った。')); }   // v0.10.18
       if (p.confuseT > 0) { p.confuseT = Math.max(0, p.confuseT - dt * (this.mealOn('文鰩') ? 2 : 1)); if (!p.confuseT) this.message(tr('頭不暈了，方向回來了。', 'Your head clears; your sense of direction returns.', 'めまいがおさまり、方向感覚が戻った。')); }   // 亂（v0.8.25）：方向鍵轉九十度
       if (p.snuffT > 0) { p.snuffT = Math.max(0, p.snuffT - dt); if (!p.snuffT && hit && hit.light) this.message(tr('手裡的「' + hs.n + '」又點著了。', 'The ' + tn(hs.n) + ' in your hand is lit again.', '手の「' + tn(hs.n) + '」にまた火が点いた。')); }
       if (dark > 0.5 && hit && hit.light && hit.life && !(p.snuffT > 0)) {
@@ -1730,7 +1731,7 @@
       p.hp = Math.max(p.hp, Math.min(p.hpMax, 60)); p.sta = p.staMax; p.san = Math.max(p.san, 50);
       if (cause === '餓') p.food = Math.max(p.food, 60);
       if (cause === '凍') p.warm = Math.max(p.warm, 60);
-      p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.biteN = 0; p.chokeT = 0; p.chokePer = 0; p.fearT = 0; p.confuseT = 0; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.knock = 0; p.hurtT = 0;
+      p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.biteN = 0; p.chokeT = 0; p.chokePer = 0; p.fearT = 0; p.confuseT = 0; p.invertT = 0; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.knock = 0; p.hurtT = 0;
       p.dead = false; p.deadText = ''; p.fallCause = null; p.reviveT = XY_SAFE;   // 不寐不歸零、時間不跳（倒下不算睡）
       const healed = this.fallHeal(); this.fallPush();
       document.body.classList.remove('fallen'); $('fall').classList.add('hidden'); this.paused = false;
@@ -1820,7 +1821,7 @@
       p.x = p.rx = at.x; p.y = p.ry = at.y; p.moveT = 0;
       p.hp = Math.min(p.hpMax, 60); p.food = 60; p.warm = 60; p.sta = p.staMax; p.san = Math.max(p.san, 50); p.cour = U.r4(p.cour * (p.deathKeep || this.diff.keep)); p.deathKeep = 0; p.decayAt = 0; p.hitWin = { start: -99, n: 0 };
       p.swimming = false; p.swimT = 0; p.ship = null; p.deploy = null; p.swimShips = 0;
-      p.hurtT = 0; p.dead = false; p.deadText = ''; p.warned = {}; p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.biteN = 0; p.chokeT = 0; p.fearT = 0; p.confuseT = 0; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.sailing = false; p.crossed = false;
+      p.hurtT = 0; p.dead = false; p.deadText = ''; p.warned = {}; p.poisonT = 0; p.poisonPer = 0; p.poisonBy = null; p.biteN = 0; p.chokeT = 0; p.fearT = 0; p.confuseT = 0; p.invertT = 0; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.sailing = false; p.crossed = false;
       p.awake = 0; p.dozeT = 0; p.dozeAt = 0; p.wakeShown = 0;   // 不寐歸零（v0.9.59）
       this.action = null;
       if (this.chuxiNight() && p.yu && p.yu.shousui) p.yu.shousui.slept = 1;   // 除夕夜死了、醒在元日，也不算守歲（v0.9.73）
@@ -3918,7 +3919,7 @@
     }
     walkKeys() {   // 現在按著的方向（亂的時候轉九十度）；turnBack 與 steer 共用
       const p = this.player; let dx = 0, dy = 0; for (const code of this.keys) { const d = DIRS[code]; if (d) { dx += d[0]; dy += d[1]; } }
-      dx = U.sign(dx); dy = U.sign(dy); if (p.confuseT > 0 && (dx || dy)) { const t = dx; dx = -dy; dy = t; }
+      dx = U.sign(dx); dy = U.sign(dy); if (p.confuseT > 0 && (dx || dy)) { const t = dx; dx = -dy; dy = t; } if (p.invertT > 0) { dx = -dx; dy = -dy; }   // v0.10.18 倒（玄虎一嘯）：方向整個顛倒
       return [dx, dy];
     }
     midStep() {   // 走到一半可以改向的情形：只管陸上的平常走路——船上、水裡、撐筏過水、上下船、被擊退、打盹、滑鼠點的路、失控亂走都不管
@@ -3981,7 +3982,8 @@
       if (p.insane && !p.ctrl) { const d = N8[Math.floor(Math.random() * 8)]; dx = d[0]; dy = d[1]; }   // 失控：亂走
       else for (const code of this.keys) { const d = DIRS[code], k = SHIP_KEYS[code]; if (d) { dx += d[0]; dy += d[1]; } if (k) { sx += k[0]; sy += k[1]; } }
       dx = U.sign(dx); dy = U.sign(dy); sx = p.sailing ? U.sign(sx) : 0; sy = p.sailing ? U.sign(sy) : 0;
-      if (p.confuseT > 0) { if (dx || dy) { const t = dx; dx = -dy; dy = t; } if (this.path || this.follow) this.stopWalk(); }   // 亂（v0.8.25，設計稿〈一〉）：方向鍵轉九十度（往上走成往右）；滑鼠點的路也走不成
+      if (p.confuseT > 0) { if (dx || dy) { const t = dx; dx = -dy; dy = t; } if (this.path || this.follow) this.stopWalk(); }
+      if (p.invertT > 0) { dx = -dx; dy = -dy; if (this.path || this.follow) this.stopWalk(); }   // v0.10.18 倒（ch2/ 的玄虎一嘯）：方向鍵顛倒一百八十度   // 亂（v0.8.25，設計稿〈一〉）：方向鍵轉九十度（往上走成往右）；滑鼠點的路也走不成
       if (dx || dy || sx || sy) this.stopWalk();                       // 按了方向鍵（或開船）：滑鼠點的路不走了、也不跟了
       else if ((this.path || this.follow) && !(p.insane && !p.ctrl)) { this.followPath(); return; }
       if (sx && sy) { const k = sx + ',' + sy; if (!this.shipDiag || this.shipDiag.k !== k) this.shipDiag = { k, dir: Math.random() < 0.5 ? 'h' : 'v' }; } else this.shipDiag = null;   // v0.8.21 使用者定：兩鍵一起按斜著開，哪邊長隨機定，放開一個鍵才重抽
