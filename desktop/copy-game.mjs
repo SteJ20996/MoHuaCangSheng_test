@@ -13,7 +13,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2), DEMO = args.includes('--demo'), STEAM = args.includes('--steam');
-const file = DEMO ? 'xieyi-demo.html' : 'xieyi.html';
+// v0.10.8 第二章另放（Steam 上是 DLC 的 depot，docs/DAILY.md〈一百六十〉）：正式版（與測試服的桌面版）用不帶第二章的本體 dist/xieyi-base.html，
+// dist/ch2/ch2.js 抄成 app/ch2/ch2.js（pack.mjs 把它放到 asar 外的 resources/ch2/，就是那個 depot）；殼給得出它，頁面才載第二章。試玩版沒有第二章
+const BASE = !DEMO && fs.existsSync(path.join(here, '..', 'dist', 'xieyi-base.html')) && fs.existsSync(path.join(here, '..', 'dist', 'ch2', 'ch2.js'));
+const file = DEMO ? 'xieyi-demo.html' : BASE ? 'xieyi-base.html' : 'xieyi.html';
 const src = path.join(here, '..', 'dist', file);
 if (!fs.existsSync(src)) { console.error('找不到 dist/' + file + '：先在專案根目錄跑 python3 scripts/build-single.py' + (DEMO ? ' --demo' : '')); process.exit(1); }
 const frag = fs.readFileSync(src, 'utf8');
@@ -73,5 +76,7 @@ const page = /^\s*<!doctype/i.test(body) ? body.replace(/<\/head>/i, LOCAL_FONTS
 fs.mkdirSync(path.join(here, 'app'), { recursive: true });
 const ft = packFonts();
 fs.writeFileSync(path.join(here, 'app', 'index.html'), page, 'utf8');
+fs.rmSync(path.join(here, 'app', 'ch2'), { recursive: true, force: true });   // v0.10.8：上一次打的第二章先清掉（試玩版不帶）
+if (BASE) { fs.mkdirSync(path.join(here, 'app', 'ch2'), { recursive: true }); fs.copyFileSync(path.join(here, '..', 'dist', 'ch2', 'ch2.js'), path.join(here, 'app', 'ch2', 'ch2.js')); console.log('app/ch2/ch2.js ← dist/ch2/ch2.js（第二章，' + fs.statSync(path.join(here, 'app', 'ch2', 'ch2.js')).size + ' 位元組；Steam 上是 DLC 的 depot）'); }
 console.log('app/index.html ← dist/' + file + '（' + Buffer.byteLength(page) + ' 位元組，包成完整頁面、明寫 UTF-8' + (STEAM ? '；查過：' + (DEMO ? '試玩版' : '正式版') + '、沒有測試格，可以上 Steam' : '') + '）');
 console.log('app/fonts ← 字型 ' + ft.files + ' 個分片，' + (ft.bytes / 1048576).toFixed(1) + ' MB（霞鶩文楷 TC、思源宋體 TC／SC），頁面不再連 Google Fonts');

@@ -4,7 +4,7 @@
 
 由漢字構成的生存與探索沙盒：收集、製作、砌磚，夜裡有怕光的魄，海上有蜃，四方有神獸與大魔王，打完共工得「地維」通往第二章（地下）。純瀏覽器單頁、零依賴；預設繁體，可切簡體（只在顯示那一層轉）、英文、日文。
 
-**每一版做了什麼、常數與函式叫什麼，在 `docs/CHANGELOG.md`（照版號分節，v0.3–v0.9.128 從本檔原樣搬去）；為什麼這樣定、提案與取捨在 `docs/DAILY.md`（〈一〉…〈一百五十八〉）；資料表在 `docs/SPEC.md`；魔王設計稿在 `docs/BOSSES.md`；上 Steam 的流程在 `docs/STEAM-RELEASE.md`。** 改一個系統以前，先在這三份裡找它的版號與函式名。
+**每一版做了什麼、常數與函式叫什麼，在 `docs/CHANGELOG.md`（照版號分節，v0.3–v0.9.128 從本檔原樣搬去）；為什麼這樣定、提案與取捨在 `docs/DAILY.md`（〈一〉…〈一百六十〉）；資料表在 `docs/SPEC.md`；魔王設計稿在 `docs/BOSSES.md`；上 Steam 的流程在 `docs/STEAM-RELEASE.md`。** 改一個系統以前，先在這三份裡找它的版號與函式名。
 
 ## 一直有效的規矩（使用者定的，改之前先問）
 
@@ -19,7 +19,7 @@
 - **測試**：新加會隨機跳出來的東西（霧、天氣、浪、魔物出現、提醒視窗……），冒煙測試開頭要能關掉，各自的測試再開。網址的 `autostart=1` 只開在空格、「繼續遊戲」空著時才開，不蓋存檔（v0.9.131）；測試要蓋掉時另帶 `over=1`。手機直拿會自動轉成橫向（`html.rot`），要測直向版面帶 `norot=1`。
 - **封存**：`archive/gamepad/`（v0.4.6–v0.5.7 的手柄）不動；現在的手柄是重寫的 `src/pad.js`。
 - **還欠使用者的**：閒遊（還了願後的三個開關）在第二章上線時要再問使用者一次。
-- **第二章**（設計在 `docs/DAILY.md`〈一百三十〉–〈一百四十七〉）：從天柱下的地維下去，紙翻到背面；地下跟地上同一個鐘、終日黑，靠燈帽（打完第一章穿過地維自動升級）；八格內看得清會動的、十格內看得清不動的；在紙背按 T 是低頭看紙，墨痕只在燈帽照得到的地方。第二章在 Steam 上是 DLC：內容另放一個 depot、遊戲每次開都問擁有權（`isDlcInstalled`）、單機改檔不防、世界榜只做合理性檢查、不加 DRM（〈一百四十五〉）。網頁版：原連結（第一章）照舊公開；正式服新連結的第二章只放到頭一段（像試玩，下地維、到第一處地方為止），完整的第二章只在 Steam（〈一百四十七〉，使用者 2026-11-23 定）。**第二章的程式、資料、聲音、圖放在 `ch2/`**（將來那個 depot），本體只經載入點接它。
+- **第二章**（設計在 `docs/DAILY.md`〈一百三十〉–〈一百四十七〉）：從天柱下的地維下去，紙翻到背面；地下跟地上同一個鐘、終日黑，靠燈帽（打完第一章穿過地維自動升級）；八格內看得清會動的、十格內看得清不動的；在紙背按 T 是低頭看紙，墨痕只在燈帽照得到的地方。第二章在 Steam 上是 DLC：內容另放一個 depot、遊戲每次開都問擁有權（`isDlcInstalled`）、單機改檔不防、世界榜只做合理性檢查、不加 DRM（〈一百四十五〉）。網頁版：原連結（第一章）照舊公開；正式服新連結的第二章只放到頭一段（像試玩，下地維、到第一處地方為止），完整的第二章只在 Steam（〈一百四十七〉，使用者 2026-11-23 定）。放到哪裡由 `Game.ch2Mode()` 定（v0.10.8，〈一百六十〉）：`src/server.js` 的 `ch2`（`full`／`first`／`none`），沒寫的話正式服 `first`、別的 `full`；桌面版看殼給不給得出第二章的檔、Steam 有沒有說沒買。**第二章的程式、資料、聲音、圖放在 `ch2/`**（將來那個 depot），本體只經載入點接它。第一段以後的段落照**四維**排（使用者 2026-11-24 定，〈一百五十八〉〈一百五十九〉）：紙背四角各一條維（《淮南子·天文訓》東北報德、東南常羊、西南背陽、西北蹏通），各一隻守結的土伯；西北的蹏通之維在天柱下，最先到、最後繫。
 
 ## 語言
 - 遊戲文案、程式註解、README、回覆一律繁體中文（台灣用語）。程式裡只寫繁體；簡體是 `src/i18n.js` 在顯示時轉（頁面上的字用 MutationObserver、畫布上的字用 `I18N.t()`），新加的文案不必另外翻譯。不該轉的元素（例如「繁體」這個選項）標 `data-noconv`；畫布上新加的字要過 `render.js` 的 `L()`。
@@ -31,7 +31,7 @@
 1. `python3 -m http.server 8123` 後跑 `NODE_PATH=$(npm root -g) node scripts/smoke.mjs`，全部 PASS、零報錯才算完成；動到生成規則時另跑 `node scripts/gen-check.mjs 80`，八十座島都要通過（v0.7 起也查原本的陸地一格不動、陸地平均 ×1.45 ± 0.05、外島五種都有；v0.8.26 起第一版、第二版生成各查八十座；v0.8.27 起三版；v0.9.5 起預設只查遊戲裡用的第四版，動到共用的規則時加 `1 all` 四版都查）。
 2. 在 `docs/CHANGELOG.md` 最後加這一版的一節（`## vX.Y.Z 標題（使用者定…，`docs/DAILY.md`〈n〉）`，寫做了什麼、常數與函式名）；本檔只在多了一直有效的規矩時才改。
    動到 `src/glyphs.js` 的規則表時跑 `node scripts/spec-tables.mjs`，重產 `docs/SPEC.md` 的資料表，並對照改寫規格書裡相關的段落。
-3. `python3 scripts/build-single.py` 產出 `dist/xieyi.html`（測試庫的標題是「墨畫蒼生 · 測試服」），發佈到**測試服的 Artifact**（網址見下），不要另開新的。v0.9.38 起另跑 `python3 scripts/build-single.py --demo` 產出 `dist/xieyi-demo.html`，發佈到**試玩預覽的 Artifact** https://claude.ai/artifact/RakUwGATMUjfz4Ak7zDrHK （第一次發佈帶了 `capabilities: {downloads: true, comments: {composer_only: true}}`）。v0.9.3 起頁面要 `downloads` 能力（匯出存檔），v0.9.19 起另要 `comments`（吐槽的留言框）：發佈時 `capabilities: {downloads: true, comments: {composer_only: true}}`；之後重發不帶 `capabilities` 就照舊保留，帶了就整組換掉。
+3. `python3 scripts/build-single.py` 產出 `dist/xieyi.html`（測試庫的標題是「墨畫蒼生 · 測試服」；v0.10.8 起同時寫出不帶第二章的本體 `dist/xieyi-base.html` 與 `dist/ch2/ch2.js`，打包後跑 `NODE_PATH=$(npm root -g) node scripts/smoke-noch2.mjs`，查沒有第二章的那一半，全部 PASS 才算），發佈到**測試服的 Artifact**（網址見下），不要另開新的。v0.9.38 起另跑 `python3 scripts/build-single.py --demo` 產出 `dist/xieyi-demo.html`，發佈到**試玩預覽的 Artifact** https://claude.ai/artifact/RakUwGATMUjfz4Ak7zDrHK （第一次發佈帶了 `capabilities: {downloads: true, comments: {composer_only: true}}`）。v0.9.3 起頁面要 `downloads` 能力（匯出存檔），v0.9.19 起另要 `comments`（吐槽的留言框）：發佈時 `capabilities: {downloads: true, comments: {composer_only: true}}`；之後重發不帶 `capabilities` 就照舊保留，帶了就整組換掉。
 4. 回覆裡用這個格式附上入口，網址獨立成行、後面不接任何文字，這樣才會顯示成可點的卡片：
 
    **測試服入口（點開即玩）：** https://claude.ai/artifact/64NPnJ8sN4oCqqCz7z158Q

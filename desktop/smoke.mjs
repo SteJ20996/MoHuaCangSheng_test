@@ -57,6 +57,10 @@ try {
   await page.click('#btn-new'); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
   const seed = await page.evaluate(() => { const g = window.XIEYI.game; g.save(); return g.world.seed; });
   ok('落筆 starts a new island and it can be saved', seed !== undefined, seed);
+  { // v0.10.8 第二章另放：正式版（與開發版）的第二章是另一個檔（resources/ch2，Steam 上是 DLC 的 depot），殼給得出才載；試玩版沒有第二章
+    const c2 = await page.evaluate(() => ({ ch2: !!window.CH2, bridge: !!window.XIEYI_DLC, owned: window.XIEYI_DLC ? window.XIEYI_DLC.owned('ch2') : 'none', mode: window.XIEYI && XIEYI.game ? XIEYI.game.ch2Mode : '', attached: !!(window.XIEYI && XIEYI.game && XIEYI.game.ch2) }));
+    if (want === 'demo') ok('the demo carries no chapter two (v0.10.8)', !c2.ch2 && c2.bridge && c2.mode === 'none' && !c2.attached, c2);
+    else ok('chapter two comes as its own file beside the game (resources/ch2 — the DLC depot on Steam) and is loaded; with Steam not running it plays (v0.10.8)', c2.ch2 && c2.bridge && c2.owned === null && c2.mode === 'full' && c2.attached, c2); }
   // v0.9.43：存檔也寫成檔案（userData/saves/鍵.sav，給 Steam Cloud 同步），內容就是 localStorage 那一格
   const saveDir = path.join(userData, 'saves'), sav = (k) => path.join(saveDir, k + '.sav'), read = (k) => fs.existsSync(sav(k)) ? fs.readFileSync(sav(k), 'utf8') : null;
   const ls1 = await page.evaluate(() => ({ on: !!window.XIEYI_DISK_ON, dir: window.XIEYI_DISK && window.XIEYI_DISK.dir(), live: localStorage.getItem('xieyi.live'), one: localStorage.getItem('xieyi.save.v5') }));
