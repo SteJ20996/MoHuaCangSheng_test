@@ -1,0 +1,74 @@
+// 試玩單獨打包時剪掉什麼（v0.9.135，使用者定：試玩裡不能洩漏後面的內容；docs/DAILY.md〈一百六十九〉）
+// build.mjs 照這裡的名單：後面的名字換成看不懂的記號（同一個名字處處換成同一個，程式照舊對得上）、講到後面的句子整句拿掉、
+// 只屬後面內容的資料表與方法裡的句子全拿掉、註解全拿掉；生存之道只留試玩的條目。打包完再掃一遍，名單上的字一個都不能剩。
+// 改第一章的時候：新加了後面的名字、地名、魔王的台詞，記得加進 STRICT 或 LATER_KEYS；新加的方法只屬後面的，加進 BLANK_FNS。
+
+// 嚴格名單（中文）：出現在任何字串裡，就是後面的內容。
+//   名字樣子的短字串（八個字以內、沒有標點）把這幾個字換成記號；其餘（句子）整句拿掉。
+export const STRICT = [
+  // 大魔王、小魔王、神獸與牠們的地方
+  '共工', '修蛇', '封豨', '大風', '鑿齒', '九嬰', '猰貐', '窫窳', '相柳', '青龍', '白虎', '朱雀', '玄武', '四象', '神獸',
+  '不周', '洞庭', '桑林', '青丘', '龍淵', '虎嶺', '丹穴', '玄洲', '蠱雕', '畢方', '鯤', '鵬', '北冥', '南冥', '鮫', '蜃',
+  '大魔王', '小魔王', '魔王', '巢穴', '地界', '戰場', '戰績',
+  // 神兵、魂環、取經、還願、地維
+  '神兵', '九閽', '燭龍', '曜刃', '青冥', '魂環', '龍魂', '虎魄', '鳳翎', '取經', '經卷', '惜字亭', '還願', '許願', '女媧', '四極', '擎天', '地維', '天柱',
+  '山海衣', '方舟', '建木', '扶桑', '若木', '傳送', '黑曜', '虎符', '朱羽', '青鱗', '龍虎榜', '黃榜',
+  // 外面的地
+  '大漠', '雪原', '青野', '火山', '漠島', '火島', '雪島', '青島', '外島', '大陸', '孤嶼',
+  // 第二章（v0.10.15：「下一章」「紙的背面」這類說法也算）
+  '第二章', '紙背', '后土', '土伯', '幽都', '下一章', '紙的背面', '往背面去',
+  // 還願、立極的試煉、閒遊（v0.10.15 補）
+  '願', '試煉', '閒遊', '立極', '無經', '獸紋', '拿經', '拿著經', '豕影',
+];
+// 嚴格名單（英文、日文）：英文照整個字比（不分大小寫只在開頭）；日文照子字串
+export const STRICT_EN = [
+  'Gonggong', 'Xiushe', 'Fengxi', 'Dafeng', 'Zaochi', 'Jiuying', 'Azure Dragon', 'White Tiger', 'Vermilion Bird', 'Black Tortoise', 'Four Symbols',
+  'Buzhou', 'Dongting', 'Mulberry Forest', 'Qingqiu', 'Dragon Abyss', 'Tiger Ridge', 'Cinnabar Cave', 'Xuan Isle', 'Gudiao', 'Bifang', 'Kun', 'Peng',
+  'Northern Deep', 'Southern Deep', 'jiaoren', 'Shen', 'great demon', 'great demons', 'lesser demon', 'demon king', 'divine weapon', 'divine weapons',
+  'Thunder of the Nine Gates', 'Zhulong', 'Azure Void', 'demon', 'demons', 'soul ring', 'Dragon Soul', 'Tiger Spirit', 'Phoenix Plume', 'scripture', 'scriptures',
+  'Pavilion of Cherished Words', 'Nüwa', 'Nuwa', 'pillar of heaven', 'Pillar of Heaven', 'cord of the earth', 'Cord of the Earth', 'Mountains and Seas robe',
+  'ark', 'arks', 'Jianmu', 'Fusang', 'Ruomu', 'tiger tally', 'azure scale', 'Dragon and Tiger', 'chapter two', 'Chapter Two', 'Houtu', 'Tubo', 'Youdu',
+  'next chapter', 'Next chapter', 'back of the paper', 'Earth Cord', 'rift',
+  'vow', 'vows', 'Vow', 'Vows', 'guardian', 'guardians', 'Guardian', 'Guardians', 'Trial unfinished', 'Pillar trial', 'Pillar Scroll', 'a trial', 'the trial', 'The trial', 'your trial', 'soul rings', 'cross-star', 'Demons', 'Demon', 'Scroll won',
+  'their scrolls', 'its scroll', 'the scroll', 'a scroll', 'no scroll', 'this scroll', 'swine shadow', 'Weeping pearls',
+];
+export const STRICT_JA = ['青竜', '白虎', '朱雀', '玄武', '共工', '神兵', '魂環', '蜃', '鯤', '鵬', '方舟', '大魔王', '魔王', '取経', '惜字亭', '地維', '天柱', '女媧', '龍虎榜', '竜虎榜', '次の章', '紙の裏', '願', '試練', '閑遊', '立極', '経巻', '獣紋',
+  '神獣', '鑿歯', '燭竜', '竜魂', '竜淵', '黒曜', '黄榜', '戦場', '戦績', '転送', '無経', '経を持', '経を取', '経は取', '経なし'];   // 日文新字體寫法跟中文不同的
+
+// 後面的東西的名字（整個字串剛好是它，就換成記號；單字的 齒 雕 畢 豨 龍 只在整個字串時換）
+export const LATER_KEYS = ['鮫', '蜃', '龍', '青龍', '齒', '白虎', '豨', '修蛇', '雕', '畢', '大風', '共工', '朱雀', '玄武', '鯤',
+  '青鱗', '蜃殘體', '蜃珠', '鑿齒殘體', '虎符', '朱羽', '蠱雕殘體', '畢方羽', '青冥落羽', '燭龍焚溟', '九閽鳴雷', '曜刃', '黑曜石', '鮫綃', '鮫珠', '方舟',
+  '桑', '若', '建', '亭', '熔', '曜', '漠島', '火島', '雪島', '青島', '大漠', '火山', '雪原', '青野', '罅', '黃獸', '豕影'];
+
+// 只屬後面內容的方法（game.js 等）：裡面的中日文句子全拿掉（程式照舊，試玩走不到）
+export const BLANK_FNS = [
+  'askAzure', 'startTrial', 'trialTick', 'gongDown', 'gongMode', 'jingTalk', 'jingWarn', 'askTiger', 'askBoss', 'brewPearl', 'learnAsk', 'bossDown', 'wishAt',
+  'redeemAsk', 'startFight', 'endingText', 'askPhoenix', 'askSea', 'capArks', 'bossBar', 'teaseHtml', 'recapHtml', 'lastBead', 'showEnding', 'closeEnding',
+  'harpyRose', 'harpyCry', 'birdRose', 'phoenixShy', 'falseFire', 'jiaoSpot', 'jiaoTick', 'jiaoLeave', 'jiaoHurt', 'shadeDown', 'nestHints', 'crossSea',
+];
+// 只屬後面內容的資料表（頂層的 const 名）：裡面的中日文句子全拿掉
+export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS', 'ENDING'];
+// 連英文句子也全拿掉的（v0.10.15：下一章的鑰、天柱下的碑，英文那句沒有名單上的字也講到紙的背面）
+export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele',
+  // 取經、影子、立極的試煉、惜字亭燒殘體、成就頁的謎、一局的回顧（試玩的結尾另寫 demoEnd）、四珠與見聞錄裡經卷那幾張表
+  'practiceWhy', 'swapAsk', 'bossYes', 'cancelRound', 'firstTalk', 'pickShade', 'burnShards', 'shadeDown', 'trialTick', 'teaseHtml', 'recapHtml',
+  'BT', 'BT_EN', 'BT_JA', 'BEAD_TEXT', 'BEAD_EN', 'BEAD_JA'];
+
+// 試玩沒有的東西（不是後面的內容，是第一章本島上「再少一點」拿掉的）：生存之道的條目碰到就拿掉，畫面上也不該出現（smoke-demo.mjs 照這個查）
+export const SOFT = {
+  zh: /鐵|鎢|鋼具|窯|鼎|釜|甑|蠶|繭|柘|茶(?!色)|琴|首骨|玻璃瓶|淡水瓶|海水瓶|燒瓶|空瓶|果酒|符紙|燧|埴|陶|丹(?!田)|匾|盆景|甕|缸|甓|精煤|大鉤|中漁網|大漁網|龍(?!虎)|渡海而去/,
+  en: /\b(?:iron|tungsten|steel|kiln|cauldron|steamer|silk|silkworms?|qin|skulls?|bottles?|wine|talisman|flint|clay|pottery|elixirs?|dragons?|great hook|medium net|large net)\b/i,
+  ja: /鉄|タングステン|鋼|窯|鼎|釜|甑|蚕|絹|琴|首骨|瓶|果実酒|符紙|燧|埴|陶|甕|竜|龍|扁額/,
+};
+// 不動的檔：星圖（天文的星官名：天柱、四象……是真的星名，跟遊戲裡的魔王無關）
+export const KEEP_FILES = ['src/stars.js', 'src/sky.js'];
+// 打包後的掃描放過的：星圖裡的四象、星官
+export const SCAN_ALLOW = ['東方蒼龍', '北方玄武', '西方白虎', '南方朱雀', 'Azure Dragon of the East', 'Black Tortoise of the North', 'White Tiger of the West', 'Vermilion Bird of the South'];
+// 星表裡的星官名（星圖的資料，照 CC BY-SA 4.0）：天柱、青丘是星官
+export const SCAN_ALLOW_RE = [/"(?:天柱|青丘)[一二三四五六七八九十]*"/g];
+
+// 生存之道：試玩拿掉的條目（中文標題）。碰到 STRICT 的條目自己會拿掉，這裡另列試玩沒有的東西
+export const HELP_DROP = ['鋼與鎢鋼', '釜甑', '窯與陶', '鮫人', '鯤', '茶與蠶', '琴', '龍虎榜'];
+
+// 寫死的換句：原句（解開跳脫之後的字）→ 試玩的句子。找不到原句就停下（原句改了，這裡要跟著改）
+export const TEXT = [];

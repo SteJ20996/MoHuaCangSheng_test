@@ -559,6 +559,7 @@
     return k;
   }
   function wildPlant(x, y, seed, base) {   // 這格底稿（木、草）要不要換成柘、茶；茶還要兩格內有山石（由 world 看）
+    if (GEN === 6) return null;   // v0.9.135 試玩的紙沒有柘、茶
     if (Math.max(Math.abs(x), Math.abs(y)) < PLANT_CLEAR) return null;
     if (base === '木') return U.rand2(x, y, seed + 131) < ZHE_P && PLANT_KINDS[plantKind(x, y, seed)] ? '柘' : null;
     if (base === '草') { if (U.rand2(Math.floor(x / TEA_CELL), Math.floor(y / TEA_CELL), seed + 133) >= TEA_GARDEN || U.rand2(x, y, seed + 134) >= TEA_P) return null; return PLANT_KINDS[plantKind(x, y, seed)] ? '茶' : null; }
@@ -637,7 +638,7 @@
     { id: 'huoshi', out: '火蝕', n: 1, need: { '燧石': 1, '火把': 1, '油脂': 1 }, sta: 2, note: '鑄朱羽的料；油脂從麻布包裡取', enNote: 'Used to cast the vermilion plume; the fat comes from a hemp fat bag' },
     { id: 'oilbag', out: '麻布包', n: 1, need: { '麻布': 2, '麻': 1 }, sta: 2, note: '裝油脂，一包八份；包不會用掉', enNote: 'Holds fat, eight portions a bag; the bag itself is never used up' },
     { id: 'lamp', out: '燈', n: 1, need: { '石': 2, '火把': 1 }, sta: 4, note: '放在地上，長明不滅', enNote: 'Set it on the ground; it never goes out' },
-    { id: 'stove', out: '灶', n: 1, need: { '石': 6 }, sta: 6, note: '烤食、燒瓶、蒸餾；添木續火', enNote: 'Grill food, fire bottles, distil water; add wood to keep it burning' },
+    { id: 'stove', out: '灶', n: 1, need: { '石': 6 }, sta: 6, demoNote: '烤食；添木續火', enDemoNote: 'Grill food; add wood to keep it burning', note: '烤食、燒瓶、蒸餾；添木續火', enNote: 'Grill food, fire bottles, distil water; add wood to keep it burning' },
     { id: 'fu', out: '釜', n: 1, need: { '鐵': 2 }, sta: 4, note: '帶在囊裡，灶上煮粥羹', enNote: 'Carry it in your bag to cook porridge and stew on a stove' },
     { id: 'zeng', out: '甑', n: 1, need: { '鐵': 1, '竹': 2 }, sta: 3, note: '架在釜上蒸飯糕餅，要跟釜一起帶著', enNote: 'Sits on the pot to steam rice and cakes; carry it along with the pot' },
     { id: 'cauldron', out: '鼎', n: 1, need: { '鐵': 3, '石': 4, '鎢鋼': 1, '精煤': 2 }, sta: 12, note: '煉丹用，添柴如灶', enNote: 'For making elixirs; add fuel as you would to a stove' },
@@ -648,7 +649,7 @@
     { id: 'sling', out: '彈弓', n: 1, need: { '木': 2, '麻': 3 }, sta: 4, note: '射石子：九格內，一下六；被打的獸七格內撲過來', enNote: 'Shoots pebbles within nine tiles, 6 a hit; a beast you hit charges you from up to seven tiles' },
     { id: 'seagod', out: '燭龍焚溟', n: 1, need: { '鎢鋼': 4, '精煤': 6, '火把': 4, '海水瓶': 3 }, sta: 60, level: 31, note: '三格內諸獸同受灼燒：海中之物一百二十，陸上天上減半', enNote: 'Burns every beast within three tiles: 120 to sea creatures, half to those on land and in the sky' },
     { id: 'grind', out: null, need: { '石': 1, '石子': 1, '木': 1 }, sta: 8, note: '磨礪：選刀、鎬、鋤、劍、斧、戈', enNote: 'Grind a tool: choose a saber, pick, hoe, sword, axe or dagger-axe', choose: ['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'] },
-    { id: 'regrind', out: null, need: { '石子': 1 }, sta: 3, note: '重磨手中的工具，耐久復滿。同一把第 n 次：石具石子 1、2、4、8；鋼具鐵 1、2、4、8；鎢鋼具鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二；之後照最後一檔', enNote: 'Regrind the tool in hand to full durability. The nth time for the same tool: stone, 1, 2, 4, 8 pebbles; steel, 1, 2, 4, 8 iron; tungsten steel, iron 1, iron 2, iron 3 + tungsten steel 1, iron 6 + tungsten steel 2; after that, the cost stays at the last step', regrind: true },
+    { id: 'regrind', out: null, need: { '石子': 1 }, sta: 3, demoNote: '重磨手中的工具，耐久復滿。同一把第 n 次：石子 1、2、4、8；之後照最後一檔', enDemoNote: 'Regrind the tool in hand to full durability. The nth time for the same tool: 1, 2, 4, 8 pebbles; after that, the cost stays at the last step', note: '重磨手中的工具，耐久復滿。同一把第 n 次：石具石子 1、2、4、8；鋼具鐵 1、2、4、8；鎢鋼具鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二；之後照最後一檔', enNote: 'Regrind the tool in hand to full durability. The nth time for the same tool: stone, 1, 2, 4, 8 pebbles; steel, 1, 2, 4, 8 iron; tungsten steel, iron 1, iron 2, iron 3 + tungsten steel 1, iron 6 + tungsten steel 2; after that, the cost stays at the last step', regrind: true },
     { id: 'crush', out: null, need: {}, sta: 2, note: '舊石器（手上那把石刀、石鎬、石鋤、石劍、石斧；手上不是石器就拿囊裡的）磨回石子二', enNote: 'Grinds an old stone tool (the stone saber, pick, hoe, sword or axe in hand; if you hold none, one from your bag) back into two pebbles', crush: true },
     { id: 'forge', title: '鍛鋼具', enTitle: 'Forge steel tools', out: null, need: { '鐵': 2, '木': 1, '煤': 1 }, sta: 10, note: '鍛鋼具：耐久與戰力是石具的 140%', enNote: 'Forge steel tools: 140% of stone in durability and strength', choose: ['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'] },
     { id: 'coke', out: '精煤', n: 1, need: { '煤': 8 }, sta: 4, note: '八煤成一精煤，煉鎢鋼用', enNote: 'Eight coal make one refined coal, for smelting tungsten steel' },
@@ -693,7 +694,7 @@
     { id: 'plank', out: '木板', n: 2, need: { '木': 2 }, sta: 2, note: '造船用', enNote: 'For building boats' },
     { id: 'oar', out: '船槳', n: 1, need: { '木板': 2, '木': 1 }, sta: 4, note: '造船用', enNote: 'For building boats' },
     { id: 'sail', out: '船帆', n: 1, need: { '麻布': 4, '木': 2 }, sta: 6, note: '造船用', enNote: 'For building boats' },
-    { id: 'ship', out: '孤帆', n: 1, need: { '木板': 8, '船槳': 1, '船帆': 1 }, sta: 16, level: 8, note: '膽氣八重方可造。一乘二，命一百二十，船頭兩個首骨', enNote: 'Needs courage tier 8. 1×2, life 120, two skulls on the prow' },
+    { id: 'ship', out: '孤帆', n: 1, need: { '木板': 8, '船槳': 1, '船帆': 1 }, sta: 16, level: 8, demoNote: '膽氣八重方可造。一乘二，命一百二十五', enDemoNote: 'Needs courage tier 8. 1×2, life 125', note: '膽氣八重方可造。一乘二，命一百二十，船頭兩個首骨', enNote: 'Needs courage tier 8. 1×2, life 120, two skulls on the prow' },
     { id: 'ark', out: '方舟', n: 1, need: { '木板': 36, '船槳': 4, '船帆': 3, '鐵': 8, '麻布': 6, '鎢鋼': 2 }, sta: 48, level: 8, note: '二乘三，命四百二十，船頭五個首骨，船速是孤帆的六成；面前三乘三都是水才放得下', enNote: '2×3, life 420, five skulls on the prow, 60% of a skiff’s speed; needs 3×3 of water in front of you to launch' },
     { id: 'hammer', out: '九閽鳴雷', n: 1, need: { '鐵': 12, '煤': 6, '石子': 9, '麻布': 2, '果酒': 1 }, sta: 60, level: 31, note: '三格內諸獸同受 120 傷（看難度再加 3–5%）；天上海中的減半；隨身膽氣減得快，看難度', enNote: '120 damage to every beast within three tiles (3–5% more by difficulty); half to those in the sky and sea; courage drains faster while you carry it, by difficulty' },
     { id: 'skygod', out: '青冥落羽', n: 1, need: { '畢方羽': 6, '鎢鋼': 3, '竹': 6, '麻布': 3 }, sta: 60, level: 31, note: '對空神兵：面前十格內一隻，天上的 120、陸上海中一成；射中天上的纏住兩息半（繳）', enNote: 'Anti-air divine weapon: one target within ten tiles ahead, 120 to fliers, a tenth on land and at sea; a flier you hit is bound for two and a half seconds' },
@@ -842,8 +843,11 @@
   //   本島、本島四周的海 HOME_SEA、地界與戰場的大小一律不變（魔王戰照舊），地界的位置本來就寫成紙的比例。舊存檔讀進來都搬到第四版（game.js 的 movePaper）。
   // v0.9.91 使用者定：第五版——正式版的紙擴到 2400×2400（WORLD_R 1200），規則照第三版、比例 0.96（第四版 0.64）；整張照比例放大，地界跟著紙的比例往外挪。
   //   試玩照舊第四版（看不到本島以外，一格不差）；試玩存的第四版存檔讀進正式版，照 movePaper 搬到第五版——本島一格不動、只擴邊界。第二章再擴照樣加一版。
-  const GEN_NEW = 5, GEN_DEMO = 4, ISLE_R2 = [28, 72], PAPER = { 1: 1, 2: 1, 3: 1, 4: 0.64, 5: 0.96 }, PAPER_K = PAPER[4];
-  const MASS_BY = { 1: 1200, 2: 1200, 3: 1200, 4: 400, 5: 1100 };   // 有名字的陸塊至少幾格：第四版照面積 0.64² 是 490，量過八十個種子 400 才每張紙都有五塊以上；第五版照面積 0.96² 是 1106（v0.9.91 量過八十個種子）
+  // v0.9.135 使用者定（docs/DAILY.md〈一百六十九〉）：第六版——試玩的紙。本島方框照舊（一格不差），方框外是海，只有一座近島（川，DEMO_ISLE），
+  //   紙縮成 600×600（WORLD_R 300）。地界照舊算（照 ZONE_R 的紙，都落在紙外、到不了），沒有傳送點、孤嶼、大陸；試玩的字照 DEMO_SWAP 換掉幾種。
+  //   試玩以前（v0.9.38–v0.9.134）的試玩存檔是第四版，讀進試玩照 movePaper 搬到第六版（本島一格不動）；第六版的存檔讀進完整版搬到第五版。
+  const GEN_NEW = 5, GEN_DEMO = 6, GEN_DEMO_OLD = 4, ISLE_R2 = [28, 72], PAPER = { 1: 1, 2: 1, 3: 1, 4: 0.64, 5: 0.96, 6: 0.24 }, PAPER_K = PAPER[4];
+  const MASS_BY = { 1: 1200, 2: 1200, 3: 1200, 4: 400, 5: 1100, 6: 600 };   // 有名字的陸塊至少幾格：第四版照面積 0.64² 是 490，量過八十個種子 400 才每張紙都有五塊以上；第五版照面積 0.96² 是 1106（v0.9.91 量過八十個種子）
   let GEN = 1;
   function paper(g) {   // 照版本定紙的大小與跟著縮放的那幾樣（第一到第三版比例 1）
     const k = PAPER[g] || 1;
@@ -853,7 +857,7 @@
     GATE_LAND_MIN = Math.round(260 * k); GATE_LAND_MAX = Math.round(350 * k); GATE_SEA_MIN = Math.round(350 * k); GATE_SEA_MAX = Math.round(500 * k); GATE_EDGE = Math.round(60 * k);
   }
   function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島、大陸有關的快取都要重算
-    g = g >= 5 ? 5 : g >= 4 ? 4 : g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
+    g = g >= 6 ? 6 : g >= 5 ? 5 : g >= 4 ? 4 : g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
     GEN = g; paper(g); isleCache.clear(); skerryCache.clear(); siteCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
     return GEN;
   }
@@ -879,8 +883,36 @@
     }
     isleCache.set(k, isl); return isl;
   }
+  // v0.9.135 試玩的近島（第六版）：照種子挑東南西北哪一邊、偏多少（±25°），整座島（陸地到島半徑的 clear 倍）都在本島方框外——
+  //   本島方框裡一格不碰，試玩存檔搬進完整版時才分得清哪些東西在本島（movePaper）。島心離原點 186–205 格，跟本島的岸隔八、九十格的海
+  const DEMO_ISLE = { R: 42, kind: '川', clear: 1.05, gap: 2, tilt: 0.44 };
+  const DEMO_SWAP = { '鐵': '石', '柘': '木', '茶': '草', '燧': '礫', '棗': '果', '曜': '岩' };   // 試玩沒有的東西，地上的字換成尋常的
+  // v0.9.135 試玩有的配方（使用者定「再少一點」）：取、造、灶、屋、田、釣魚、第一批工具、布衣、孤帆；鐵具以上、窯、釜甑、養蠶、茶、琴、家具、神兵、方舟都沒有
+  const DEMO_RECIPES = ['brick', 'door', 'fence', 'gate', 'window', 'bed', 'chest', 'torch', 'candle', 'candle2', 'oilbag', 'lamp', 'stove', 'fan', 'sling', 'grind', 'regrind', 'crush',
+    'lining', 'pants', 'vest', 'cap', 'shoes', 'pouch', 'hemp', 'hat', 'scarecrow', 'med', 'bridge', 'raft', 'net', 'rod', 'mendnet', 'plank', 'oar', 'sail', 'ship'];
+  // 試玩拿不到的東西（game.js 的 demoNot()）：灶上不燒、地上不出、獸不掉；萬一哪裡漏了，addItem 也不收（記在 game.demoMiss，試玩冒煙測試查它是空的）
+  const DEMO_NOT = ['鐵', '鐵礦', '鎢礦', '鎢鋼', '精煤', '燧石', '埴', '陶釜', '陶甑', '瓦', '甓', '甕', '缸', '陶盆', '盆景', '玻璃瓶', '海水瓶', '淡水瓶', '果酒', '釜', '甑', '鼎', '丹', '柘葉', '蠶', '繭', '絲', '絲衣', '茶芽', '茶', '茶湯', '琴', '箔', '匾', '符紙', '火蝕', '曜刃', '黑曜石', '棗', '大鉤', '中漁網', '大漁網', '方舟', '虎首骨', '豹首骨', '狼首骨', '稷粥', '豆羹', '豉', '黍酒', '稻飯', '黍糕', '麥餅', '魚羹', '粽', '月餅', '鐵甲', '鐵盔', '鐵靴', '鎢鋼甲', '鎢鋼盔', '鎢鋼靴', '鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈', '鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈', '窯', '屏', '案', '几', '台', '階', '阱', '漁', '罟', '罾', '青鱗', '蜃殘體', '蜃珠', '鑿齒殘體', '虎符', '朱羽', '蠱雕殘體', '畢方羽', '青冥落羽', '燭龍焚溟', '九閽鳴雷', '鮫綃', '鮫珠', '鯤'];   // 一個一個寫（打包剪試玩時名字才各自換成記號，見 scripts/demo/build.mjs）
+  const demoCache = {};
+  function demoIsle(seed) {
+    if (demoCache[seed]) return demoCache[seed];
+    const R = DEMO_ISLE.R, side = Math.floor(U.rand2(5, 9, seed + 1701) * 4) % 4, a = side * Math.PI / 2 + (U.rand2(5, 11, seed + 1703) - 0.5) * 2 * DEMO_ISLE.tilt;
+    const c = Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))), D = (HOME_BOX + R * DEMO_ISLE.clear + DEMO_ISLE.gap) / c;
+    const kind = DEMO_ISLE.kind;
+    return (demoCache[seed] = { id: 'demo', ci: 0, cj: 0, cx: Math.round(Math.cos(a) * D), cy: Math.round(Math.sin(a) * D), R, kind, name: REGION_NAMES[kind], key: U.hash2(5, 13, seed + 1705) & 0xffff, region: true, onLand: true });
+  }
+  function demoH(x, y, seed) {   // 近島的高度（照外島 isleTile 的算法）；島外 −1
+    const isl = demoIsle(seed), q = Math.hypot(x - isl.cx, y - isl.cy) / isl.R;
+    if (q > 1.25) return -1;
+    return U.fbm(x / 34, y / 34, seed + 701 + isl.key, 4) * 0.6 + (1 - U.smoothstep(0.2, 1.1, q)) * 0.5 - 0.12;
+  }
+  function demoTile(x, y, seed) {
+    const isl = demoIsle(seed), h = demoH(x, y, seed);
+    if (h < 0) return '淼';
+    return kindTile(isl.kind, x, y, seed + 701 + isl.key, h, null);
+  }
   function isles(seed) { const out = []; for (let cj = -ISLE_N; cj < ISLE_N; cj++) for (let ci = -ISLE_N; ci < ISLE_N; ci++) { const i = isleAt(ci, cj, seed); if (i) out.push(i); } return out; }
   function isleOf(x, y, seed) {     // 這格在哪座外島的範圍裡（海上也算，到島半徑的 1.25 倍）；第三版：陸上這格屬於哪個地域（海上是 null）
+    if (GEN === 6) return contLand(x, y, seed) ? demoIsle(seed) : null;   // v0.9.135 試玩的紙：只有那座近島
     if (GEN >= 3) return contLand(x, y, seed) ? regionAt(x, y, seed) : null;
     const isl = isleAt(Math.floor(x / ISLE_CELL), Math.floor(y / ISLE_CELL), seed);
     return isl && Math.hypot(x - isl.cx, y - isl.cy) <= isl.R * 1.25 ? isl : null;
@@ -896,7 +928,7 @@
   const SKERRY_KINDS = [['林', 38], ['石', 24], ['草', 26], ['泉', 12]], SKERRY_SPRING_R = 5;
   const skerryCache = new Map();
   function skerryAt(ci, cj, seed) {   // 第 (ci, cj) 塊小方塊裡的孤嶼（沒有就 null）
-    if (GEN < 2) return null;
+    if (GEN < 2 || GEN === 6) return null;   // v0.9.135 試玩的紙沒有孤嶼
     const k = seed + ':' + ci + ',' + cj;
     if (skerryCache.has(k)) return skerryCache.get(k);
     let it = null;
@@ -1018,6 +1050,7 @@
     { id: '朱雀', name: '丹穴', en: 'the Cinnabar Cave', fx: 0, fy: 0.48, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'cinnabar', s: 59 },
     { id: '玄武', name: '玄洲', en: 'Xuan Isle', fx: 0, fy: -0.48, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'xuan', s: 61 },
   ];
+  const ZONE_R6 = 1000;   // v0.9.135 第六版（試玩的紙）擺地界用的紙半寬
   const ZONE_SEARCH = 200, ZONE_GAP = 12, ZONE_EDGE = 16, PEAK_BASIN = 40, PEAK_RIDGE = 64, PEAK_MARGIN = 18, LAKE_R = 53;
   function isleClear(x, y, rr, seed) {   // (x, y) 方圓 rr 格內碰不碰得到外島（外島的範圍算到島半徑的 1.25 倍）
     const ci = Math.floor(x / ISLE_CELL), cj = Math.floor(y / ISLE_CELL), k = Math.ceil(rr / ISLE_CELL) + 1;
@@ -1027,13 +1060,13 @@
   const zoneCache = {};
   function zones(seed) {
     if (zoneCache[seed]) return zoneCache[seed];
-    const out = [];
+    const out = [], ZR = GEN === 6 ? ZONE_R6 : WORLD_R;   // v0.9.135：第六版（試玩的紙）的地界照一張 2000 見方的紙擺（ZONE_R6），全落在 600 見方的紙外
     ZONE_DEFS.forEach((z, i) => {
-      const along = (U.rand2(i, 7, seed + 901) - 0.5) * 2 * z.jit * WORLD_R, out0 = (U.rand2(i, 11, seed + 903) - 0.5) * 0.04 * WORLD_R;
+      const along = (U.rand2(i, 7, seed + 901) - 0.5) * 2 * z.jit * ZR, out0 = (U.rand2(i, 11, seed + 903) - 0.5) * 0.04 * ZR;
       const ux = Math.sign(z.fx), uy = Math.sign(z.fy);   // 往外的方向；沿著邊挪就是垂直於它
-      let tx = z.fx * WORLD_R, ty = z.fy * WORLD_R;
+      let tx = z.fx * ZR, ty = z.fy * ZR;
       if (z.type === 'peak') { tx += along; ty += out0; } else if (uy === 0) { tx += ux * out0; ty += along; } else { tx += along; ty += uy * out0; }
-      const fits = (x, y) => Math.abs(x) + z.ext <= WORLD_R - ZONE_EDGE && Math.abs(y) + z.ext <= WORLD_R - ZONE_EDGE && Math.max(Math.abs(x), Math.abs(y)) - z.ext > HOME_BOX + 30 && out.every(o => Math.hypot(x - o.x, y - o.y) > z.ext + o.ext + ZONE_GAP);
+      const fits = (x, y) => Math.abs(x) + z.ext <= ZR - ZONE_EDGE && Math.abs(y) + z.ext <= ZR - ZONE_EDGE && Math.max(Math.abs(x), Math.abs(y)) - z.ext > HOME_BOX + 30 && out.every(o => Math.hypot(x - o.x, y - o.y) > z.ext + o.ext + ZONE_GAP);
       let spot = null, forced = false;
       if (z.type === 'peak' || GEN >= 3) spot = [Math.round(tx), Math.round(ty)];   // 不周山大，外島碰到就併進來，不用另外找；v0.8.27 第三版沒有外島，大陸在地界四周讓出海來
       else {
@@ -1167,6 +1200,7 @@
   }
   function natTile(x, y, seed) {
     if (x < -WORLD_R || y < -WORLD_R || x >= WORLD_R || y >= WORLD_R) return '淼';
+    if (GEN === 6) { const t = Math.abs(x) <= HOME_BOX && Math.abs(y) <= HOME_BOX ? homeTile(x, y, seed) : demoTile(x, y, seed); return DEMO_SWAP[t] || t; }   // v0.9.135 試玩的紙
     if (Math.abs(x) <= HOME_BOX && Math.abs(y) <= HOME_BOX) return homeTile(x, y, seed);
     const nat = GEN >= 3 ? contTile(x, y, seed) : isleTile(x, y, seed), z = zoneAt(x, y, seed);
     return z ? zoneTile(x, y, seed, z, nat) : nat;
@@ -1203,6 +1237,7 @@
   }
   function contLand(x, y, seed) {   // 這格是不是大陸（不看本島、地界、孤嶼）
     if (Math.abs(x) <= HOME_BOX && Math.abs(y) <= HOME_BOX) return false;
+    if (GEN === 6) return demoH(x, y, seed) >= 0.395;   // v0.9.135 試玩的紙：那座近島的陸地
     return contVal(x, y, seed) >= contTheta(seed);
   }
   const siteCache = new Map(), siteFixCache = {};
@@ -1233,6 +1268,7 @@
     siteCache.set(k, st); return st;
   }
   function regionAt(x, y, seed) {   // 這格屬於哪個地域：最近的中心（座標先扭一扭，界線才不會是直的）
+    if (GEN === 6) return demoIsle(seed);   // v0.9.135 試玩的紙只有一個地域
     const [S, A] = REGION_WARP, wx = x + (U.fbm(x / S, y / S, seed + 1311, 2) - 0.5) * A, wy = y + (U.fbm(x / S + 50, y / S - 50, seed + 1313, 2) - 0.5) * A;
     const ci = Math.floor(wx / ISLE_CELL), cj = Math.floor(wy / ISLE_CELL); let best = null, bd = Infinity;
     for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) { const st = siteAt(i, j, seed), d = (wx - st.cx) ** 2 + (wy - st.cy) ** 2; if (d < bd) { bd = d; best = st; } }
@@ -1303,6 +1339,7 @@
   const gateCache = {};
   function gateNet(seed) {
     if (gateCache[seed]) return gateCache[seed];
+    if (GEN === 6) return (gateCache[seed] = { list: [], tiles: new Map() });   // v0.9.135 試玩的紙沒有傳送點
     const M = masses(seed), Z = zones(seed), C = MASS_CELL, gates = [];
     const minD = (a, b) => a.type === 'sea' && b.type === 'sea' ? GATE_SEA_MIN : GATE_LAND_MIN, maxN = (g) => g.type === 'sea' ? GATE_SEA_MAX : GATE_LAND_MAX;
     const okWith = (c, skip) => gates.every(g => g === skip || Math.hypot(g.x - c.x, g.y - c.y) >= minD(g, c));
@@ -1744,6 +1781,14 @@
     { r: 0.70, hint: '過些日子（看難度，第九到第十八夜），魄夜行，穿磚而過，不傷身而蝕心。手持火把或蠟燭、頭戴燈帽，魄退到六格外；地上的燈、火、旺灶三格內才煙滅（要看得見：隔著磚燒不到）。白日藏於林中。', enHint: 'Before long (by difficulty, from the ninth to the eighteenth night), wraiths walk by night. They pass through bricks and do no harm to the body, but gnaw at the heart. Hold a torch or candle, or wear a lamp hat, and they keep six tiles away; they burn away only within three tiles of a lamp, fire or blazing stove on the ground (it must see them: not through bricks). By day they hide in the woods.' },
     { r: 0.83, hint: '野果久藏則醉，醉可昏睡一刻。沙三入旺灶成瓶，瓶取泉水，醉果二合淡水成酒，飲之愜意。膽氣八重，可造孤帆、方舟渡海；卅一重，鐵十二煤六石子九、麻布二果酒一，可鑄九閽鳴雷。', enHint: 'Wild fruit kept long ferments, and fermented fruit can put you to sleep for a while. Three sand in a blazing stove make a bottle; fill the bottle at a spring. Two fermented fruit with fresh water make wine, and drinking it brings ease. At courage tier 8 you can build a skiff or an ark to cross the sea; at tier 31, twelve iron, six coal, nine pebbles, two hemp cloth and one fruit wine cast the Thunder of the Nine Gates.' }
   ];
+  // v0.9.135 試玩那一份的說明（試玩時 EN.f 讀 demoFlavor；其餘的說明在 game.js 的 demoText 剪掉提到試玩沒有的子句）
+  Object.assign(ITEMS['孤帆'], { demoFlavor: '一葉孤帆，一乘二（往東西開就東西長，往南北開就南北長）。木板八、槳一、帆一，命一百二十五。造好放在船艙（右下角，最多帶三艘）。正對著水、面前三乘三都是水就放得下，從船邊走上去或面向按 E 上船，船上 WASD 走、1234 開船、C 開船的介面（修船，最多修四次）；面向它再按 F 收回船艙（船身有一格跟岸共邊才收得回）。落了水按 F 放船下水。', enDemoFlavor: 'A lone skiff, 1×2 (long east–west when you sail east or west, long north–south when you sail north or south). Eight planks, one oar, one sail; life 125. Once built it goes in your hold (bottom right; carry up to three). Face water squarely with a 3×3 of water in front and you can launch it; walk onto it from its side, or face it and press E, to board. Aboard, WASD walks, 1234 sails, and C opens the boat panel (repairs, up to four). Face it and press F again to stow it in the hold (one tile of the hull must share an edge with the shore). In the water, press F to launch a boat.' });
+  Object.assign(DB['灶'], { demoFlavor: '六石為灶。面向灶按 F 開灶：添柴、烤魚肉，都在灶裡做。灶裡有四格柴架，存著的柴點一下就燒；火最多存九百九十九息。', enDemoFlavor: 'Six stones make a stove. Face it and press F to open it: add fuel, grill fish and meat. It has a four-slot fuel rack: click stored fuel to burn it. The fire holds at most 999 seconds.' });
+  Object.assign(ITEMS['釣竿'], { demoFlavor: '竹竿麻線。選中走到水邊，面向水按 F 拋竿，浮子落在前面一兩格的水上；浮子一沉再按 F 收。湖、川與離岸兩格以外的海（中層）釣得到奇魚；近岸的淺水是撒網的地方，竿不拋那裡。耐久四十，釣上一條耗一、線斷耗八，到零竿斷。', enDemoFlavor: 'A bamboo rod with hemp line. Select it, go to the water’s edge, face the water and press F to cast; the float lands a tile or two out. When the float dips, press F to reel in. Lakes, rivers and sea more than two tiles from shore (the middle waters) hold strange fish; the shallows by the shore are for nets, and the rod won’t cast there. Durability 40: each catch costs 1, a snapped line 8; at zero the rod breaks.' });
+  Object.assign(DB['洞'], { demoFlavor: '洞。裡頭黑，涼。', enDemoFlavor: 'A cave: dark and cool inside.' });
+  // v0.9.135 試玩那一份的碑文（試玩沒有鐵、瓶、酒、方舟與神兵）：game.js 的 readStele 在試玩時讀 demoHint
+  Object.assign(STELES[2], { demoHint: '石子磨石加一根木，可成刀、鎬、鋤、劍、斧。蛇與紅色的毒蛛咬人有毒，連咬不斷（兩口相隔不過六息）滿十五口必死；藥可解毒。豹與狼一撲十滴血。', enDemoHint: 'Grind stone with a pebble and add a piece of wood to make a saber, pick, hoe, sword or axe. Snakes and red venomous spiders have a poisonous bite; fifteen bites in a row (no more than six seconds apart) will kill you. Medicine cures poison. Each pounce from a leopard or wolf costs ten life.' });
+  Object.assign(STELES[4], { demoHint: '野果久藏則醉，醉可昏睡一刻。膽氣八重，可造孤帆，渡海到那邊的近島。', enDemoHint: 'Wild fruit kept long ferments, and fermented fruit can put you to sleep for a while. At courage tier 8 you can build a skiff and cross to the nearby isle.' });
   function spiralFind(tx, ty, maxR, test) {
     for (let rr = 0; rr < maxR; rr++) {
       for (let k = -rr; k <= rr; k++) {
@@ -1760,7 +1805,7 @@
       const a = (i / STELES.length) * Math.PI * 2 + U.rand2(i, 7, seed) * 1.1;
       const tx = Math.round(Math.cos(a) * s.r * ISLAND_R), ty = Math.round(Math.sin(a) * s.r * ISLAND_R);
       const found = spiralFind(tx, ty, 40, (x, y) => { const d = DB[oldTile(x, y, seed)]; return d.walk > 0 && d.kind !== 'water' && !onCauseway(x, y, seed); });
-      if (found) out.push({ x: found[0], y: found[1], hint: s.hint, enHint: s.enHint, jaHint: s.jaHint });
+      if (found) out.push({ x: found[0], y: found[1], hint: s.hint, enHint: s.enHint, jaHint: s.jaHint, demoHint: s.demoHint, enDemoHint: s.enDemoHint, jaDemoHint: s.jaDemoHint });   // v0.9.135 試玩那一份也帶著
     });
     return out;
   }
@@ -1807,7 +1852,7 @@
       text: '泉是水從石頭裡出來，像字從筆裡出來。鹿傍晚都會來，牠們不怕我，因為我也是字。', enText: 'A spring is water coming out of the stone, the way a character comes out of the brush. The deer all come at dusk. They aren’t afraid of me, because I am a character too.' },
     { id: 'mu', en: 'grave', ch: '墓', name: '墓', w: 1, h: 1, r: [0.40, 0.72], want: 'grass', effect: 'bricks',
       text: '這裡埋著我寫錯的字。先生說，錯字也能砌磚，別扔。我砌了幾塊磚，你拿去。', enText: 'The characters I wrote wrong are buried here. Teacher says even a wrong character can be laid as a brick, so don’t throw them away. I laid a few bricks; take them.' },
-    { id: 'dong', en: 'dragon’s cave', ch: '洞', name: '洞', w: 1, h: 1, r: [0.48, 0.86], want: 'mountain', effect: 'scale',   // v0.8：龍不在洞裡了，留一片青鱗指向東海
+    { id: 'dong', en: 'dragon’s cave', ch: '洞', name: '洞', w: 1, h: 1, r: [0.48, 0.86], want: 'mountain', effect: 'scale', enDemo: 'cave', demoText: '洞裡黑。先生說，黑處寫字，只聽得見筆落在紙上。我在這裡摸黑寫了一個「洞」字，點了燈一看，三點水寫成了三個圈。', enDemoText: 'It’s dark in the cave. Teacher says that writing in the dark, you hear only the brush on the paper. I wrote the character 洞, “cave”, here by feel; when I lit the lamp, its three water dots had turned into three circles.',   // v0.8：龍不在洞裡了，留一片青鱗指向東海
       text: '洞裡黑。先生說，黑處藏過龍，後來牠往日出的地方去了，只留下一片鱗。你拿著鱗往東走，走到海上去找牠。牠不見閒人：要一顆蜃珠。蜃珠是蜃的殘體在鼎裡熬的，九塊才熬得成一顆，熬的時候四個瓶子的水：三瓶海水、一瓶淡水。', enText: 'It’s dark in the cave. Teacher says a dragon once hid in the dark here, then went off towards where the sun comes up and left only one scale. Take the scale and walk east, out onto the sea, to find it. It won’t see just anyone: you need a mirage pearl. A mirage pearl is boiled down in a cauldron from the Shen’s remains, nine pieces for one pearl, and the boiling takes four bottles of water: three of seawater and one of fresh.' },
     { id: 'deng', en: 'lighthouse', ch: '燈', name: '燈', w: 1, h: 2, islet: true, effect: 'end',
       text: '燈最遠。潮退了才走得到。我把名字寫在這裡，可先生說名字不能寫在紙上，會被風吹走。那就寫在你心裡吧。你來了，就算讀完了這張紙。', enText: 'The lighthouse is the farthest. You can only get there when the tide is out. I wrote my name here, but Teacher says a name can’t be written on paper; the wind will blow it away. Then I’ll write it in your heart. You’ve come, so you’ve read this page to the end.' }
@@ -1899,5 +1944,5 @@
   function biomeNameEn(ch) { return BIOME_EN[ch] || (DB[ch] && DB[ch].en) || ch; }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
-  root.G = { STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_NEW, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_DEMO_OLD, GEN_NEW, demoIsle, DEMO_SWAP, DEMO_ISLE, DEMO_RECIPES, DEMO_NOT, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
