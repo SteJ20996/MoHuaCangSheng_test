@@ -17,6 +17,7 @@
     };
     if (mq) { const f = () => { set(); window.dispatchEvent(new Event('resize')); }; if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f); }
   }
+  const TILE = 40, COMPACT_ROWS = 18, TILE_MIN = 16, COMPACT_H = 500, LIFT_K = 0.08;   // v0.9.132 格子幾點；手機矮畫面（高 500 以下）縱向至少看到 18 格（使用者：「縱方向能看到18個字」）、人往上挪畫面高的 8%
   const L = (s) => (window.I18N ? window.I18N.t(s) : s);   // 畫布上的字：選了簡體就轉（v0.5.4）
   const LN = (s) => (window.EN && EN.ja ? window.tn(s) : window.EN && EN.on ? EN.cap(window.tn(s).replace(/^the /, '')) : L(s));   // v0.9.98 日文：照日文的名字（多半是新字體的漢字）   // 大地圖上的地名：英文時寫英文名、不帶 the（v0.9.86）；地標字、印、匾照舊是漢字
   const GONG_LOW = '#45204f';   // 共工命剩三成起的黑紫（v0.9.1）
@@ -65,7 +66,7 @@
     constructor(canvas, mini) {
       this.cv = canvas; this.ctx = canvas.getContext('2d');
       this.mini = mini; this.mctx = mini.getContext('2d');
-      this.tile = 40;
+      this.tile = TILE;
       this.atlas = new Map();
       this.paper = this.makePaper();
       this.pattern = null;
@@ -84,9 +85,14 @@
         document.fonts.addEventListener('loadingdone', () => this.atlas.clear());
       }
     }
+    cy0() { return this.h / 2 - (this.lift || 0); }   // 畫面上人（鏡頭）對準的那一點的高度（v0.9.132）
     resize() {
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
       [this.w, this.h] = window.XIEYI_ROT ? window.XIEYI_ROT.size() : [window.innerWidth, window.innerHeight];   // v0.9.131 手機直拿轉成橫向時寬高對調
+      // v0.9.132 使用者：「手機版視角稍微抬高」「再高一些，大概縱方向能看到18個字」——矮的畫面（手機橫拿或轉成橫向，高 500 以下）格子照畫面高度算，縱向至少看到 18 格（390 點高一格 21 點）；
+      // 人往上挪畫面高的 8%（LIFT_K），落在底下囊格以上那塊空地的中間。畫面中心一律照 cy0()（點擊換算、第二章過場也用它）
+      const t0 = this.tile, short = this.h <= COMPACT_H; this.tile = short ? Math.max(TILE_MIN, Math.floor(this.h / COMPACT_ROWS)) : TILE; this.lift = short ? Math.round(this.h * LIFT_K) : 0;
+      if (t0 && t0 !== this.tile) { if (this.shapeCache) this.shapeCache.clear(); if (this.sightCache) this.sightCache.clear(); }
       this.cv.width = Math.floor(this.w * this.dpr); this.cv.height = Math.floor(this.h * this.dpr);
       this.cv.style.width = this.w + 'px'; this.cv.style.height = this.h + 'px';
     }
@@ -667,7 +673,7 @@
       if (!this.camInit) { this.camX = cx; this.camY = cy; this.camInit = true; }
       const k = Math.min(1, dt * 7);
       this.camX += (cx - this.camX) * k; this.camY += (cy - this.camY) * k;
-      let ox = w / 2 - this.camX * T, oy = h / 2 - this.camY * T;
+      let ox = w / 2 - this.camX * T, oy = this.cy0() - this.camY * T;   // v0.9.132 手機矮畫面：中心往上挪 lift
       if (this.shake > 0 && dt > 0) { this.shake -= dt; ox += (Math.random() - 0.5) * 10 * this.shake; oy += (Math.random() - 0.5) * 10 * this.shake; }
 
       // —— 宣紙隨世界滾動
