@@ -164,8 +164,10 @@
       const r = rnd(x, y, 11), nearRoot = this.gates.some(g => Math.abs(g.x - x) <= 6 && Math.abs(g.y - y) <= 6);
       if (wall && r < 0.45) return '礫';
       if (wall && r < 0.49) return '朽';   // v0.10.17 坑道邊倒著的老根：採了是木，地下也生得了火
+      if (wall && r < 0.53 && a) { const dA = Math.hypot(x - a[0], y - a[1]); if (dA > 30 && dA < 140) return '柱'; }   // v0.10.18 天柱的碎塊散在地縫四周（玄虎守著）
       if (nearRoot && r < 0.4) return '苔';
       if (r < 0.2) return '土'; if (r < 0.26) return '礫'; if (r < 0.31) return '苔'; if (r < 0.34) return '菌';
+      { const se = (this.knots || []).find(k => k.id === 'SE'); if (se && r < 0.37 && Math.hypot(x - se.x, y - se.y) < 320) return '蕓'; }   // v0.10.18 東南的潮地長蕓草
       return '白';
     }
     chunk(cx, cy) {
@@ -299,6 +301,7 @@
           this.shadeTick();   // v0.10.10 背陽
           this.coilTick(dt);   // v0.10.11 玄蛇纏著
           this.flipTick(dt);   // v0.10.14 反轉
+          if (root.CH2_KIN) root.CH2_KIN.tick(this, g, dt);   // v0.10.18 拓、蠹、玄虎、玄鳥
         }
       },
       // E：地縫（兩面都是下去／上來）、黃獸
@@ -781,7 +784,7 @@
         const brace = !p.dead && (g.keys.has('KeyE') || g.keys.has('Space')) && !!fc && this.onCrack(fc.x, fc.y) && p.sta > 0;   // 頂：面向地縫按住 E
         if (brace) p.sta = Math.max(0, U.r4(p.sta - FLIP.braceSta * dt));
         this.bracing = brace;
-        f.p = Math.min(1, U.r4(f.p + Math.max(0, 1 - FLIP.cutK * ncut) * (brace ? FLIP.braceK : 1) / FLIP.secs * dt));
+        f.p = Math.min(1, U.r4(f.p + Math.max(0, 1 - FLIP.cutK * ncut) * (brace ? FLIP.braceK : 1) * (root.CH2_KIN ? root.CH2_KIN.propK(this) : 1) / FLIP.secs * dt));   // v0.10.18 地縫旁的撐
         f.waveT = U.r4((f.waveT || 0) - dt); if (f.waveT <= 0) { f.waveT = U.r4(FLIP.wave[0] + Math.random() * (FLIP.wave[1] - FLIP.wave[0])); this.flipWave(); }
         if (f.p >= 1) { this.flipOver('fan'); return; }
         this.flipBar();
@@ -1080,6 +1083,7 @@
         if (e.type === '玄狐') return this.foxAct(e, p, d);   // v0.10.9
         if (e.type === '玄豹') return this.pardAct(e, p, d);   // v0.10.10
         if (e.type === '玄蛇') return this.snakeAct(e, p, d);   // v0.10.11
+        if (root.CH2_KIN && root.CH2_KIN.act(this, g, e, p, d)) return true;   // v0.10.18 拓、蠹、玄虎、玄鳥
         if (e.type !== '土伯') return false;
         const E = this.backEnts, B = this.back, s = this.st(), post = e.post || [e.x, e.y];
         if (e.charge || e.stunT > 0) { e.moveT = 0.1; return true; }
@@ -1100,7 +1104,8 @@
         e.moveT = 0.8 + Math.random() * 0.8; if (d <= 12) E.faceTo(e, p.x, p.y); return true;   // 在門口守著，看著來的人
       },
       kill(e) {   // 斃了（game.js 的 kill() 先問這裡）
-        if (root.CH2_LIFE && ['玄蛇', '玄豹', '玄狐', '土伯'].indexOf(e.type) >= 0) root.CH2_LIFE.drop(g, e);   // v0.10.17 紙背的生計：掉角、玄皮、蛇肉
+        if (root.CH2_LIFE && ['玄蛇', '玄豹', '玄狐', '土伯', '玄虎'].indexOf(e.type) >= 0) root.CH2_LIFE.drop(g, e);   // v0.10.17 紙背的生計：掉角、玄皮、蛇肉（v0.10.18 玄虎掉玄皮）
+        if (root.CH2_KIN && root.CH2_KIN.kill(this, g, e)) return true;   // v0.10.18
         if (e.type === '玄蛇') { this.backEnts.remove(e); g.stats.kills++; if (this.coil && this.coil.e === e) this.coil = null; const got = g.addCourage(12, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.11
         if (e.type === '玄豹') { this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(15, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.10
         if (e.type === '玄狐') { this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(5, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.9
