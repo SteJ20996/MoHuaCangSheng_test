@@ -18,12 +18,16 @@
     '華': { s: 12, walk: 0, kind: 'object', light: 2.5, lightCol: [246, 220, 140], flavor: '若華：若木根梢的花，自己亮著。〈天問〉「羲和之未揚，若華何光？」太陽不來，它也亮。', enFlavor: 'A Ruo flower at the tip of a Ruomu root, glowing on its own. “Before Xihe has risen, how does the Ruo flower shine?” (Tianwen). The sun never comes here, and still it shines.', jaFlavor: '若華：若木の根の先に咲く花で、自ら光っている。〈天問〉「羲和の未だ揚がらざるに、若華何ぞ光る」。日は来ないが、それでも光る。' },
     '黑': { s: 12, walk: 0.6, kind: 'ground', name: '黑水', flavor: '黑水：〈海內經〉「黑水出焉」。紙背的水是黑的，化掉的墨都流到這裡。走得慢；土伯抹上的血手印，在這裡洗得掉。', enFlavor: 'Black water: “the Black Water rises there” (Classic of Regions Within the Seas). On the back of the paper the water is black; all the melted ink drains into it. Slow going; the bloody handprint a Tubo smears on you washes off here.', jaFlavor: '黒水：〈海内経〉「黒水焉に出づ」。紙の裏の水は黒く、溶けた墨がみなここへ流れこむ。足が遅くなる。土伯になすりつけられた血の手形は、ここで洗い落とせる。' },   // v0.10.2
   };
-  const TILE_EN = { '黑': 'black water', '壁': 'stone wall', '苔': 'moss', '菌': 'fungus', '淖': 'sludge', '泥': 'mud', '根': 'Ruomu root', '華': 'Ruo flower' };
-  const TILE_JA = { '黑': '黒水', '壁': '石壁', '苔': '苔', '菌': '菌', '淖': 'ぬかるみ', '泥': '泥', '根': '若木の根', '華': '若華' };
+  // v0.10.9 四維（〈一百五十八〉〈一百六十一〉）：紙背四角各一條斷了的維；繫上了就成「結」
+  TILES['維'] = { s: 14, walk: 0, kind: 'object', name: '斷維', flavor: '斷了的地維：一頭從石裡伸出來，斷口毛毛的。〈天文訓〉「天柱折，地維絕」。拿麻搓成繩接上，面向它按 E 繫。', enFlavor: 'A broken cord of the earth: one end juts from the rock, frayed where it snapped. “The Pillar of Heaven broke, the cords of the earth snapped” (Tianwen). Twist hemp into rope to splice it; face it and press E to tie it.', jaFlavor: '断たれた地維：片方の端が石から突き出て、切り口がほつれている。〈天文訓〉「天柱折れ、地維絶ゆ」。麻を撚って縄にすれば継げる。向かって E で結ぶ。' };
+  TILES['結'] = { s: 12, walk: 0, kind: 'object', light: 3, lightCol: [240, 214, 150], name: '維結', flavor: '繫上了的地維：麻繩把斷口接起來，打了一個結，微微亮著。', enFlavor: 'A tied cord of the earth: hemp rope splices the break in a knot that glows faintly.', jaFlavor: '結び直した地維：麻縄が切り口をつなぎ、結び目がほのかに光っている。' };
+  const TILE_EN = { '黑': 'black water', '壁': 'stone wall', '苔': 'moss', '菌': 'fungus', '淖': 'sludge', '泥': 'mud', '根': 'Ruomu root', '華': 'Ruo flower', '維': 'broken cord', '結': 'tied cord' };
+  const TILE_JA = { '黑': '黒水', '壁': '石壁', '苔': '苔', '菌': '菌', '淖': 'ぬかるみ', '泥': '泥', '根': '若木の根', '華': '若華', '維': '断たれた維', '結': '結んだ維' };
   for (const ch in TILES) {
     const d = TILES[ch]; d.ch = ch; d.vis = d.vis || [0.95, 1]; if (d.flam === undefined) d.flam = 0; if (d.light === undefined) d.light = 0; d.ink = d.ink || '#1c1a17';
     d.en = TILE_EN[ch]; d.ja = TILE_JA[ch]; d.back = true; if (!DB[ch]) DB[ch] = d;
   }
+  DB['維'].vis = [0.95, 1]; DB['結'].vis = [0.95, 1];
   DB['壁'].vis = [0.9, 0.62]; DB['苔'].vis = [0.72, 0.62]; DB['菌'].vis = [0.7, 0.7]; DB['淖'].vis = [0.92, 0.72]; DB['泥'].vis = [0.86, 0.6]; DB['根'].vis = [0.92, 0.85]; DB['華'].vis = [0.9, 1]; DB['黑'].vis = [0.95, 0.75];
   // 守地縫的兩隻黃獸（〈大荒西經〉「有山而不合，名曰不周，有兩黃獸守之」）：不動、會說話，像玄武
   if (!DB['黃獸']) DB['黃獸'] = { s: 30, kind: 'beast', ink: '#c9a227', hp: 9999, name: '黃獸', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '黃獸', en: 'Yellow Beast', ja: '黄獣', flavor: '守著不周山地縫的兩隻黃獸（〈大荒西經〉「有兩黃獸守之」），不動，會說話。', enFlavor: 'The two yellow beasts that guard the rift of Buzhou (“two yellow beasts guard it”, Great Wilderness West). They do not move, and they speak.', jaFlavor: '不周山の地の裂け目を守る二頭の黄獣（〈大荒西経〉「両黄獣有りて之を守る」）。動かず、口をきく。' };
@@ -48,12 +52,18 @@
     flavor: '螢囊：一塊麻布盛著八隻螢。《晉書·車胤傳》「家貧不常得油，夏月則練囊盛數十螢火以照書」。拿在手上照兩格半，不用蠟燭；手上有光，燈帽就先熄著省蠟燭。拿著三日螢就散了，囊還是麻布。只是螢光淡，土伯照樣看得見。',
     enFlavor: 'A firefly bag: eight fireflies in a piece of hemp cloth. “Too poor to buy oil, in summer he filled a silk bag with dozens of fireflies to read by” (Book of Jin, Che Yin). Held, it lights two and a half tiles without a candle, and while your hand gives light the lamp hat stays dark and saves its candle. Held for three days, the fireflies are gone and it is just cloth again. The glow is faint, but a Tubo still sees it.',
     jaFlavor: '蛍嚢：麻布ひと切れに蛍を八匹。《晋書·車胤伝》「家貧しくして常には油を得ず、夏月には則ち練嚢に数十の蛍火を盛りて以て書を照らす」。手に持てば二マス半を照らし、蝋燭はいらない。手に光があるあいだ灯の帽子は消えていて蝋燭が減らない。三日持てば蛍は散り、ただの麻布に戻る。光は淡いが、土伯にはやはり見える。' };
+  // 玄狐（v0.10.9；〈海內經〉「有玄狐蓬尾」，〈一百三十一〉四的表）：東北報德之維一帶。遠遠地學你燈的樣子、裝成一盞燈引你過去；靠近了大尾巴一掃，你的燈暗下去一陣；偷完就跑，很少咬人
+  if (!DB['玄狐']) DB['玄狐'] = { s: 13, kind: 'beast', ink: '#9fb3c8', hp: 140, atk: 6, name: '玄狐', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '玄狐', en: 'black fox', ja: '玄狐', flavor: '玄狐：〈海內經〉「有玄狐蓬尾」。遠遠地學你燈的樣子，裝成一盞燈引你過去；走近了，大尾巴一掃，你的燈就暗下去一陣。偷完就跑，很少咬人，打牠才回咬。', enFlavor: 'A black fox: “there are black foxes with bushy tails” (Classic of Regions Within the Seas). From afar it mimics your lamp, passing itself off as a light to draw you in; come close and one sweep of its tail dims your lamp for a while. Then it runs. It seldom bites, unless you strike it.', jaFlavor: '玄狐：〈海内経〉「玄狐の蓬尾なる有り」。遠くからお前の灯をまね、灯のふりをして誘い寄せる。近づくと大きな尾のひと掃きで灯がしばらく暗くなる。盗れば逃げ、めったに噛まない。打てば噛み返す。' };
+  const FOX = { region: 320, n: 3, lureR: 18, near: 6, dashR: 7, fast: 0.16, slow: 0.7, dim: 8, dimK: 0.35, cd: [20, 32], flee: 10 };   // 報德之維三百二十格內最多三隻；十八格內學燈；七格內撲過來掃；燈暗八息、剩三成五
+  // 四維（《淮南子·天文訓》）：紙背四角，照紙的邊往裡一成弱；這一版只開東北報德
+  const KNOTS = [{ id: 'NE', sx: 1, sy: -1, name: '報德', en: 'Repaid Virtue', ja: '報徳', dir: '東北', enDir: 'northeast', jaDir: '北東' }];
+  const KNOT_IN = 0.92, KNOT_R = 6, KNOT_HEMP = 6, KNOT_STA = 10;
   // 后土（〈一百三十一〉三「綱舉目張」的初見：冷）：共工的兒子，在第一條若木的根下背對著人站著；不動、不打
   if (!DB['后土']) DB['后土'] = { s: 9, kind: 'beast', ink: '#d9c08a', hp: 99999, name: '后土', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '后土', en: 'Houtu', ja: '后土', flavor: '后土：共工的兒子，管著幽都。地維絕了以後，紙背一直在塌。他知道你打死了他父親，背對著你，不回頭。', enFlavor: 'Houtu: Gonggong’s child, who rules Youdu. Since the cords of the earth snapped, the back of the paper keeps caving in. He knows you killed his father; he stands with his back to you and does not turn round.', jaFlavor: '后土：共工の子で、幽都を治める。地維が絶たれてから、紙の裏はずっと崩れつづけている。お前が父を倒したことを知っていて、背を向けたまま振り返らない。' };
-  if (root.EN && root.EN.add) { root.EN.add(Object.assign({ '黃獸': 'Yellow Beast', '幽都': 'Youdu', '土伯': 'Tubo', '黑水': 'black water', '螢囊': 'firefly bag', '后土': 'Houtu' }, TILE_EN)); if (root.EN.addJa) root.EN.addJa(Object.assign({ '黃獸': '黄獣', '黑水': '黒水', '螢囊': '蛍嚢' }, TILE_JA)); }
+  if (root.EN && root.EN.add) { root.EN.add(Object.assign({ '黃獸': 'Yellow Beast', '幽都': 'Youdu', '土伯': 'Tubo', '黑水': 'black water', '螢囊': 'firefly bag', '后土': 'Houtu', '玄狐': 'black fox', '斷維': 'broken cord', '維結': 'tied cord' }, TILE_EN)); if (root.EN.addJa) root.EN.addJa(Object.assign({ '黃獸': '黄獣', '黑水': '黒水', '螢囊': '蛍嚢', '斷維': '断たれた維', '維結': '結んだ維' }, TILE_JA)); }
 
   // 紙背的顏色（照樣張〈一百三十四〉）：骨白的土、冷灰的壁、淡玉的苔、淡紫的菌、泥土褐的淖泥、淡琥珀的根、金的若華；人是淡金
-  G.BACK_INK = { '黑': '#7f9cb4', '土伯': '#e0846c', '手': '#ff5a43', '壁': '#aeb0ad', '石': '#c4c0b6', '礫': '#bdb5a6', '土': '#cdbb98', '苔': '#a6c9ad', '菌': '#cdbfd8', '淖': '#9a8466', '泥': '#ab977a', '水': '#8fb0c9', '根': '#d6ae79', '華': '#fbe7a6', '罅': '#efe5cf', '人': '#f4ead2', '黃獸': '#e7c66a' };
+  G.BACK_INK = { '維': '#e8d9b4', '結': '#f0d696', '玄狐': '#9fb3c8', '黑': '#7f9cb4', '土伯': '#e0846c', '手': '#ff5a43', '壁': '#aeb0ad', '石': '#c4c0b6', '礫': '#bdb5a6', '土': '#cdbb98', '苔': '#a6c9ad', '菌': '#cdbfd8', '淖': '#9a8466', '泥': '#ab977a', '水': '#8fb0c9', '根': '#d6ae79', '華': '#fbe7a6', '罅': '#efe5cf', '人': '#f4ead2', '黃獸': '#e7c66a' };
   G.BACK_PAPER = '#0c0b0a';
 
   // ---------- 紙背的生成 ----------
@@ -67,13 +77,18 @@
   const LAND_R = 7.2, ROOT_R = 4.6, TUN_R = 1.5, TUN_MUD = 0.75, TUN_LINK = 3;   // 落腳的洞、若木根下的洞、地道多寬、地道正中是淖泥、每棵若木接最近的幾棵
   function capsule(x, y, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L2)); return [Math.hypot(x - ax - vx * t, y - ay - vy * t), t]; }
   // 共工鑽過的地道：從地縫接到最近的幾棵若木、若木再接最近的幾棵（〈一百三十〉「第一條路，就是他鑽過的地道」）；彎彎曲曲，正中是淖泥
+  function knotsOf(gates) {   // v0.10.9 四維的結：紙背四角往裡一成弱，各接最近的一棵若木
+    const R = G.WORLD_R || 1200;
+    return KNOTS.map(k => { const x = Math.round(k.sx * R * KNOT_IN), y = Math.round(k.sy * R * KNOT_IN); let gt = null, bd = Infinity; for (const g of gates) { const d = Math.hypot(g.x - x, g.y - y); if (d < bd) { bd = d; gt = g; } } return Object.assign({}, k, { x, y, gate: gt }); });
+  }
   function tunnels(seed, anchor) {
     const gates = (G.GEN >= 3 && G.gateNet ? G.gateNet(seed).list : []).filter(g => g.type === 'land' && !g.home);
     const segs = [], seen = new Set(), link = (a, b) => { const k = a.id + '|' + b.id, k2 = b.id + '|' + a.id; if (seen.has(k) || seen.has(k2)) return; seen.add(k); segs.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, ph: rnd(a.x, b.y, 5) * 6.28, ph2: rnd(b.x, a.y, 6) * 6.28 }); };
     const near = (o, n) => gates.filter(g => g !== o).map(g => [g, Math.hypot(g.x - o.x, g.y - o.y)]).sort((a, b) => a[1] - b[1]).slice(0, n).map(a => a[0]);
     if (anchor) { const A = { id: 'crack', x: anchor[0] + 1, y: anchor[1] + 1 }; for (const g of near(A, TUN_LINK)) link(A, g); }
     for (const g of gates) for (const h of near(g, 2)) link(g, h);
-    return { gates, segs };
+    const knots = knotsOf(gates); for (const k of knots) if (k.gate) link({ id: 'knot:' + k.id, x: k.x, y: k.y }, k.gate);   // v0.10.9：每個結有一條地道通到最近的若木
+    return { gates, segs, knots };
   }
   function wiggle(sg, d, t) { const L = Math.hypot(sg.bx - sg.ax, sg.by - sg.ay), s = t * L, env = Math.min(1, t * L / 6, (1 - t) * L / 6); return env * (2.6 * Math.sin(s / 9 + sg.ph) + 1.4 * Math.sin(s / 4.3 + sg.ph2)); }
 
@@ -83,7 +98,7 @@
       this.back = true; this.anchor = anchor ? [anchor[0] | 0, anchor[1] | 0] : null;
       this.steles = new Map(); this.stelePaths = []; this.places = []; this.placeTiles = new Map();   // 地上的碑、地標不到紙背
       this.rainUntil = 0; this.nextRainAt = Infinity; this.fogP = 0; this.fogPlan = []; this.galeP = 0; this.breezeP = 0; this.hailP = 0; this.snowP = 0; this.thunderP = 0;   // 不下雨、不起霧、不颳風
-      const T = tunnels(seed, this.anchor); this.gates = T.gates; this.segs = T.segs;
+      const T = tunnels(seed, this.anchor); this.gates = T.gates; this.segs = T.segs; this.knots = T.knots;
     }
     rootAt(x, y) {   // 這一格在哪一棵若木的根下（給畫若華、低頭看紙用）
       for (const g of this.gates) if (Math.abs(g.x - x) <= 6 && Math.abs(g.y - y) <= 6) return g; return null;
@@ -92,6 +107,7 @@
       const a = this.anchor, w = (rnd(x, y, 7) - 0.5) * 1.2 + Math.sin(x * 0.7 + y * 0.3) * 0.5;
       if (a && Math.hypot((x - a[0] - 1) * 0.95, (y - a[1] - 1) * 1.15) < LAND_R + w) return true;
       for (const g of this.gates) if (Math.abs(g.x - x) <= 7 && Math.abs(g.y - y) <= 7 && Math.hypot(x - g.x, y - g.y) < ROOT_R + w * 0.6) return true;
+      for (const k of this.knots || []) if (Math.abs(k.x - x) <= KNOT_R + 2 && Math.abs(k.y - y) <= KNOT_R + 2 && Math.hypot(x - k.x, y - k.y) < KNOT_R + w * 0.6) return true;   // v0.10.9 維結那一洞
       if (this.tunnelAt(x, y) < TUN_R + w * 0.3) return true;
       return fbm(x / CAVE_S, y / CAVE_S, this.seed & 1023) > CAVE_T;
     }
@@ -113,6 +129,7 @@
         if ((dx === -2 && dy <= -1 && dy >= -2) || (dx === 0 && dy <= -2 && dy >= -3) || (dx === 2 && dy <= -1 && dy >= -2)) return '根';
         if ((dx === -2 && dy === 0) || (dx === 0 && dy === -1) || (dx === 2 && dy === 0)) return '華';
       }
+      for (const k of this.knots || []) if (x === k.x && y === k.y) return '維';   // v0.10.9 斷了的維（繫上了存檔裡記成「結」）
       if (a && Math.hypot(x - (a[0] + POOL[0]), (y - (a[1] + POOL[1])) * 1.2) < 1.3) return '黑';   // 縫邊那一窪黑水（v0.10.2）：被土伯抹了血手印，回到縫邊就洗得掉
       if (!this.openAt(x, y)) return '壁';
       if (a && Math.hypot(x - a[0], y - a[1]) > 12 && this.tunnelAt(x, y) > TUN_R + 0.5 && !this.rootAt(x, y) && fbm(x / 11, y / 11, (this.seed + 303) & 1023) > POOL_T) return '黑';   // 別處洞裡零星的黑水
@@ -138,6 +155,13 @@
       for (const g of this.gates) if (Math.abs(g.x - x) <= 4 && Math.abs(g.y - y) <= 4 && Math.hypot(x - g.x, y - g.y) < TUBO.safe) return true;
       return false;
     }
+    knotAt(x, y, r) { for (const k of this.knots || []) if (Math.hypot(x - k.x, y - k.y) <= r) return k; return null; }
+    knotPost(k) {   // 守結的土伯站哪：從結往那棵若木、洞外一格半
+      const gt = k.gate || { x: k.x - 10, y: k.y + 10 }, dx = gt.x - k.x, dy = gt.y - k.y, L = Math.hypot(dx, dy) || 1, r = KNOT_R + 1.5;
+      const x0 = Math.round(k.x + dx / L * r), y0 = Math.round(k.y + dy / L * r), ok = (x, y) => { const d = DB[this.get(x, y)]; return d && d.walk > 0 && this.get(x, y) !== '黑'; };
+      for (let q = 0; q <= 4; q++) for (let yy = y0 - q; yy <= y0 + q; yy++) for (let xx = x0 - q; xx <= x0 + q; xx++) if (Math.max(Math.abs(xx - x0), Math.abs(yy - y0)) === q && ok(xx, yy)) return [xx, yy];
+      return null;
+    }
     tuboPost(gt) {   // 土伯守的門口：從根往地縫那邊、根下的洞外一格半；那裡站不住就找最近站得住的
       const a = this.anchor || [gt.x, gt.y + 10], dx = a[0] + 1 - gt.x, dy = a[1] + 1 - gt.y, L = Math.hypot(dx, dy) || 1, r = ROOT_R + 1.5;
       const x0 = Math.round(gt.x + dx / L * r), y0 = Math.round(gt.y + dy / L * r);
@@ -151,6 +175,7 @@
   const CRACK = (x, y) => [[x, y], [x + 1, y], [x + 2, y + 1]];   // 地縫三格：斜斜的一道，「罅」寫在東南頭
   const YELLOW = [[-2, 1], [4, 2]];   // 兩隻黃獸蹲在地縫兩頭（照第一格算）
   const T_ = (zh, en, ja) => tr(zh, en, ja);
+  const $ = (id) => document.getElementById(id);
 
   function attach(g) {
     const C = {
@@ -240,6 +265,8 @@
           this.tuboTick(dt); this.rootTick();
           this.huaT = (this.huaT || 0) - dt; if (this.huaT <= 0) { this.huaT = 2; this.huaTick(); }   // v0.10.7
           this.houtuTick();
+          const s9 = this.st(); if (s9.dimT > 0) s9.dimT = Math.max(0, U.r4(s9.dimT - dt));   // v0.10.9 玄狐掃暗的燈
+          this.foxT = (this.foxT || 0) - dt; if (this.foxT <= 0) { this.foxT = 2; this.foxTick(); }
         }
       },
       // E：地縫（兩面都是下去／上來）、黃獸
@@ -252,6 +279,8 @@
         if (ht && (e === ht || (!e && U.cheb(ht.x, ht.y, p.x, p.y) <= 1 && tch !== '華' && !(td && (td.yield || td.kind === 'object'))))) { this.talkHoutu(false); return true; }   // v0.10.8 自查：面向他，或在他身旁、面前沒有可取的東西，才跟他說話（原本兩格內的 E 全被攔下）
         if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.askCrack(); return true; }
         if (g.under() && w.get(t.x, t.y) === '華' && !e) { this.pickHua(t.x, t.y); return true; }   // v0.10.7 摘若華
+        if (g.under() && (tch === '維' || tch === '結') && !e) { this.tieKnot(this.back.knotAt(t.x, t.y, 0.5)); return true; }   // v0.10.9 繫維
+        if (g.under() && tch === '根' && !e) { this.openRoots(); return true; }   // v0.10.9 根路
         return false;
       },
       // ---------- v0.10.7 若華：摘（E）、放回紙背（F）；根梢的三日後再開 ----------
@@ -306,6 +335,86 @@
         else g.message(T_('又捉了一囊螢。', 'Another bag of fireflies.', 'もうひと袋、蛍を捕まえた。'));
         g.barSig = ''; if (g.buildBag) g.buildBag(); return true;
       },
+      // ---------- v0.10.9 根路（使用者定）：若木的根彼此相通——在根下面向「根」按 E，寫一處地上點亮過的若木，就到它的根下（跟地上的傳送一樣：符紙一張、力十、飽八） ----------
+      rootRows(here) {
+        const p = g.player, B = this.back, k0 = (B.knots || []).filter(k => !(this.st().knots || {})[k.id]);
+        return Object.keys(p.gates || {}).map(key => { const t = p.gates[key]; if (!t || t.net === undefined || t.water) return null; const gt = B.gates.find(o => o.id === t.net); if (!gt || (here && gt.id === here.id)) return null;
+          const knot = k0.find(k => k.gate && k.gate.id === gt.id); return { key, gt, label: g.gateLabel ? g.gateLabel(t) : t.name, d: Math.hypot(gt.x - p.x, gt.y - p.y), knot }; }).filter(Boolean).sort((a, b) => (b.knot ? 1 : 0) - (a.knot ? 1 : 0) || a.d - b.d);
+      },
+      openRoots() {
+        const p = g.player, here = this.back.rootAt(p.x, p.y);
+        if (!here || Math.hypot(p.x - here.x, p.y - here.y) > 5) { g.message(T_('若木的根從頭頂垂下來，粗得抱不住。', 'A Ruomu root hangs from above, too thick to get your arms round.', '若木の根が頭上から垂れている。抱えきれないほど太い。')); return true; }
+        if (this.mode === 'first') { g.message(T_('若木的根通到別處，可是網頁版的第二章到這裡為止；根路在 Steam 版。', 'The Ruomu roots lead elsewhere, but on the web Chapter Two stops here; the root roads are in the Steam version.', '若木の根はほかの場所へ通じているが、ウェブ版の第二章はここまで。根の道は Steam 版にある。')); return true; }
+        const rows = this.rootRows(here), block = g.gateBlock ? g.gateBlock() : '', esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+        $('tele-note').textContent = block || T_('若木的根彼此相通：寫一處你在地上點亮過的若木，順著根就到了它的根下。符紙一張、力十、飽八（囊裡符紙 ' + g.count('符紙') + ' 張）。', 'The Ruomu roots all run together: write the name of a Ruomu you lit above ground, and along the roots you come out under it. One talisman sheet, 10 stamina, 8 food (talisman sheets in your bag: ' + g.count('符紙') + ').', '若木の根はみな通じている。表で灯した若木の名を書けば、根を伝ってその根の下に出る。符紙一枚、力十、腹八（袋の符紙 ' + g.count('符紙') + ' 枚）。');
+        $('tele-list').innerHTML = rows.length ? rows.map(r => '<button data-k="' + esc(r.key) + '"' + (block ? ' disabled' : '') + '><span class="ch">' + esc(r.label) + '</span> <small>' + (r.knot ? T_('離' + r.knot.dir + '的' + r.knot.name + '之維最近', 'nearest to the ' + r.knot.en + ' cord in the ' + r.knot.enDir, r.knot.jaDir + 'の' + r.knot.ja + 'の維にいちばん近い') + ' · ' : '') + T_('約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' 格', 'about ' + Math.max(10, Math.round(r.d / 10) * 10) + ' tiles', '約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' マス') + '</small></button>').join('')
+          : '<p class="dim">' + T_('還沒有別處可去：根路只到得了你在地上點亮過的若木（建木、扶桑也算）。', 'Nowhere else to go yet: the root roads only reach Ruomu you lit above ground (Jianmu and Fusang count too).', 'まだほかに行ける所がない。根の道は表で灯した若木（建木・扶桑も）にしか通じない。') + '</p>';
+        $('tele-list').querySelectorAll('button[data-k]').forEach(b => b.addEventListener('click', () => this.rootTo(b.dataset.k)));
+        g.teleOpen = true; $('tele').classList.remove('hidden'); g.keys.clear(); g.action = null; if (g.stopWalk) g.stopWalk();
+        if (!this.st().rootTip) { this.st().rootTip = 1; g.toast(T_('根路', 'Root roads', '根の道'), T_('若木的根在紙背彼此相通。你在地上點亮過的若木，根下都去得了；到的是根下的洞，土伯不進來。', 'Under the paper the Ruomu roots all run together. You can reach the roots of any Ruomu you lit above ground; you come out in the cave under it, where no Tubo comes.', '紙の裏では若木の根がみな通じている。表で灯した若木なら、どの根の下へも行ける。出るのは根の下の洞で、土伯は入ってこない。'), 10000); }
+        return true;
+      },
+      rootTo(key) {
+        const p = g.player, t = (p.gates || {})[key], gt = t && this.back.gates.find(o => o.id === t.net); if (!gt) return;
+        const block = g.gateBlock ? g.gateBlock() : ''; if (block) { g.message(block); if (root.SFX) SFX.fail(); return; }
+        const B = this.back, ok = (x, y) => { const d = DB[B.get(x, y)]; return d && d.walk > 0 && B.get(x, y) !== '黑' && !this.backEnts.at(x, y); };
+        let at = null; for (const [dx, dy] of [[0, 1], [0, 0], [1, 1], [-1, 1], [0, 2], [1, 0], [-1, 0]]) if (ok(gt.x + dx, gt.y + dy)) { at = [gt.x + dx, gt.y + dy]; break; }
+        if (!at) { g.message(T_('那棵若木的根下站不住人。', 'There’s nowhere to stand under that Ruomu’s roots.', 'その若木の根の下には立つ場所がない。')); return; }
+        if (g.closeTele) g.closeTele();
+        if (!g.test) { g.removeItem('符紙', 1); p.sta = Math.max(0, p.sta - 10); p.food = Math.max(0, p.food - 8); }
+        p.x = p.rx = p.fromX = at[0]; p.y = p.ry = p.fromY = at[1]; p.moveT = 0; p.leg = null; if (g.stopWalk) g.stopWalk(); g.keys.clear();
+        const R = g.renderer; if (R) { R.camInit = false; R.lastMobile = []; }
+        g.fx.push({ type: 'float', x: at[0], y: at[1] - 0.5, text: T_('根路', 'root road', '根の道'), color: '#d6ae79', t: 0, dur: 1.2 }); if (root.SFX && SFX.learn) SFX.learn();
+        g.message(T_('順著若木的根，到了「' + (g.gateLabel ? g.gateLabel(t) : t.name) + '」的根下。', 'Along the Ruomu roots you come out under ' + (g.gateLabel ? g.gateLabel(t) : t.name) + '.', '若木の根を伝って、「' + (g.gateLabel ? g.gateLabel(t) : t.name) + '」の根の下に出た。'));
+        g.barSig = ''; if (g.save) g.save();
+      },
+      // ---------- v0.10.9 四維的結：麻搓成繩，接上斷了的維 ----------
+      knotCount() { return Object.keys(this.st().knots || {}).length; },
+      applyKnots() { DB['華'].light = U.r4(2.5 + 0.5 * this.knotCount()); for (const k of this.back ? this.back.knots || [] : []) if ((this.st().knots || {})[k.id] && this.back.get(k.x, k.y) === '維') this.back.set(k.x, k.y, '結'); },   // 每繫一條，若華亮半格（〈一百三十一〉三「地下亮一點」）
+      tieKnot(k) {
+        if (!k) return; const p = g.player, s = this.st(); s.knots = s.knots || {};
+        if (s.knots[k.id]) { g.message(T_(k.dir + '的' + k.name + '之維已經繫上了。', 'The ' + k.en + ' cord in the ' + k.enDir + ' is already tied.', k.jaDir + 'の' + k.ja + 'の維はもう結んである。')); return; }
+        const guard = this.backEnts.list.find(e => e.type === '土伯' && e.gate === 'k:' + k.id && U.cheb(e.x, e.y, p.x, p.y) <= 12);
+        if (guard && !this.calm()) { g.message(T_('守結的土伯還在，手一碰繩牠就撲過來。先把牠引開，或斃了牠。', 'The Tubo that keeps this knot is still here; touch the cord and it lunges. Draw it off first, or slay it.', '結び目を守る土伯がまだいる。縄に触れたとたん飛びかかってくる。まず引き離すか、倒すかだ。')); if (root.SFX) SFX.fail(); return; }
+        if (g.count('麻') < KNOT_HEMP) { g.message(T_('斷口毛毛的，要把麻搓成繩才接得上：麻 ' + KNOT_HEMP + ' 束（囊裡 ' + g.count('麻') + '）。', 'The break is frayed; you need to twist hemp into rope to splice it: ' + KNOT_HEMP + ' hemp (you have ' + g.count('麻') + ').', '切り口がほつれていて、麻を撚って縄にしないと継げない：麻 ' + KNOT_HEMP + ' 束（袋に ' + g.count('麻') + '）。')); if (root.SFX) SFX.fail(); return; }
+        if (p.sta < KNOT_STA) { g.message(T_('力有未逮，繫不緊。', 'You haven’t the strength to pull it tight.', '力が足りず、きつく結べない。')); return; }
+        g.removeItem('麻', KNOT_HEMP); p.sta = U.r4(p.sta - KNOT_STA); s.knots[k.id] = g.day(); this.back.set(k.x, k.y, '結'); this.applyKnots();
+        g.renderer && (g.renderer.shake = 0.35); if (root.SFX && SFX.fuse) SFX.fuse(); g.fx.push({ type: 'float', x: k.x, y: k.y - 0.6, text: T_('繫', 'tied', '結ぶ'), color: '#f0d696', t: 0, dur: 1.6 });
+        const got = g.addCourage(30, 'kill');
+        g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成繩，接上斷了的維，打了一個結。紙背輕輕一震，遠處若木的根下亮了一點。〈天文訓〉：「東北為報德之維也。」膽氣 +', 'You twist the hemp into rope, splice the broken cord and tie a knot. The back of the paper gives a faint shudder, and far off, under the Ruomu roots, it grows a little brighter. “The northeast is the cord of Repaid Virtue” (Tianwen). Courage +', '麻を撚って縄にし、断たれた維を継いで結び目を作った。紙の裏がかすかに震え、遠い若木の根の下が少し明るくなった。〈天文訓〉「東北を報徳の維と為すなり」。胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000);
+        if (g.save) g.save();
+      },
+      // ---------- v0.10.9 玄狐 ----------
+      foxTick() {
+        const p = g.player, B = this.back, k = (B.knots || [])[0]; if (!k) return;
+        const near = Math.hypot(p.x - k.x, p.y - k.y) <= FOX.region + 40; if (!near) return;
+        const foxes = this.backEnts.list.filter(e => e.type === '玄狐' && U.cheb(e.x, e.y, p.x, p.y) <= 60); if (foxes.length >= FOX.n) return;
+        for (let i = 0; i < 24; i++) {
+          const a = Math.random() * 6.283, r = 14 + Math.random() * 10, x = Math.round(p.x + Math.cos(a) * r), y = Math.round(p.y + Math.sin(a) * r);
+          if (Math.hypot(x - k.x, y - k.y) > FOX.region || !this.backEnts.canStand('玄狐', x, y, true) || this.backEnts.at(x, y) || B.rootAt(x, y)) continue;
+          this.backEnts.add('玄狐', x, y, { moveT: 1, cd: 6 + Math.random() * 6, fx: 0, fy: 1 }); return;
+        }
+      },
+      foxAct(e, p, d) {
+        const E = this.backEnts, s = this.st(), lit = g.hasLight();
+        if (e.flee > 0) { e.lure = false; e.moveT = FOX.fast; E.stepTo(e, p.x, p.y, true, true); return true; }   // 偷完就跑
+        if (e.provoked > 0 && d <= 1 && !p.dead) { E.maul(e, g); e.moveT = 0.6; e.flee = 6; e.lure = false; return true; }   // 打牠才回咬
+        if (lit && d <= 1 && !(e.cd > 0) && !p.dead) {   // 大尾巴一掃：燈暗下去一陣
+          s.dimT = FOX.dim; e.cd = FOX.cd[0] + Math.random() * (FOX.cd[1] - FOX.cd[0]); e.flee = FOX.flee; e.lure = false; e.moveT = 0.3;
+          g.fx.push({ type: 'float', x: p.x, y: p.y - 0.5, text: T_('燈暗了', 'dimmed', '灯が暗い'), color: '#9fb3c8', t: 0, dur: 1.2 });
+          if (!s.foxTip) { s.foxTip = 1; g.toast(T_('玄狐', 'Black fox', '玄狐'), T_('那盞「燈」是一隻玄狐（〈海內經〉「有玄狐蓬尾」）。牠學你的燈引你過去，大尾巴一掃，你的燈就暗了一陣。偷完就跑，很少咬人；打牠才回咬。', 'That “lamp” was a black fox (“black foxes with bushy tails”, Classic of Regions Within the Seas). It mimics your lamp to draw you in, and one sweep of its tail dims your light for a while. Then it runs. It seldom bites, unless you strike it.', 'あの「灯」は玄狐だった（〈海内経〉「玄狐の蓬尾なる有り」）。お前の灯をまねて誘い寄せ、大きな尾のひと掃きで灯がしばらく暗くなる。盗れば逃げ、めったに噛まない。打てば噛み返す。'), 12000); }
+          else g.message(T_('玄狐的尾巴一掃，燈暗了下去。', 'A sweep of the black fox’s tail, and your light dims.', '玄狐の尾がひと掃き、灯が暗くなった。'));
+          return true;
+        }
+        if (lit && !(e.cd > 0) && d <= FOX.dashR) { e.lure = false; e.moveT = FOX.fast; E.stepTo(e, p.x, p.y, false, true); return true; }   // 撲過來
+        if (lit && d <= FOX.lureR) {   // 學燈：遠遠地亮著；人走近了就往後退，一路引著
+          e.lure = true;
+          if (d < FOX.near) { e.moveT = FOX.slow * 0.6; E.stepTo(e, p.x, p.y, true, true); } else e.moveT = FOX.slow + Math.random() * 0.6;
+          return true;
+        }
+        e.lure = false; e.moveT = 1 + Math.random(); if (Math.random() < 0.5) E.wander(e, true, null); return true;
+      },
+      lightK() { return g.under() && this.st().dimT > 0 ? FOX.dimK : 1; },   // game.js 的 lightRadius() 乘這個
       // ---------- v0.10.7 后土初見（〈一百三十一〉三「綱舉目張」1：冷）：第一次走到若木的根下，他在根下背對著人站著 ----------
       houtuSpot(gt) {
         const ok = (x, y) => { const d = DB[this.back.get(x, y)]; return d && d.walk > 0 && d.kind !== 'water' && this.back.get(x, y) !== '黑' && !this.backEnts.at(x, y) && !(g.player.x === x && g.player.y === y); };
@@ -335,7 +444,17 @@
         ];
         if (first || !h.told) {
           h.told = 1; if (!h.met) h.met = g.day(); delete h.due;   // 開場白只演一次（v0.10.8 自查：到根下兩息半內先按 E，會再演一次）
-          g.talk(T_('后土', 'Houtu', '后土'), met, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.knotTip) { s.knotTip = 1; g.toast(T_('四維', 'The four cords', '四維'), T_('地維斷成四條，在紙背的四角：東北報德、東南常羊、西南背陽、西北蹏通（《淮南子·天文訓》）。西北那條就是你下來的地縫。', 'The cord of the earth is broken into four, at the four corners of the back of the paper: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest (Huainanzi, Tianwen). The northwest one is the rift you came down.', '地維は四本に断たれ、紙の裏の四隅にある：東北の報徳、東南の常羊、西南の背陽、西北の蹏通（《淮南子·天文訓》）。北西の一本が、お前の下りてきた裂け目だ。'), 12000); } } }]);
+          g.talk(T_('后土', 'Houtu', '后土'), met, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.knotTip) { s.knotTip = 1; g.toast(T_('四維', 'The four cords', '四維'), T_('地維斷成四條，在紙背的四角：東北報德、東南常羊、西南背陽、西北蹏通（《淮南子·天文訓》）。西北那條就是你下來的地縫。若木的根彼此相通：在根下面向「根」按 E，就到得了你在地上點亮過的若木的根下。', 'The cord of the earth is broken into four, at the four corners of the back of the paper: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest (Huainanzi, Tianwen). The northwest one is the rift you came down. The Ruomu roots all run together: under one, face the root and press E to reach the roots of any Ruomu you lit above ground.', '地維は四本に断たれ、紙の裏の四隅にある：東北の報徳、東南の常羊、西南の背陽、西北の蹏通（《淮南子·天文訓》）。北西の一本が、お前の下りてきた裂け目だ。若木の根はみな通じている。根の下で根に向かって E を押せば、表で灯した若木の根の下へ行ける。'), 12000); } } }]);
+          return;
+        }
+        const kn = this.knotCount();
+        if (kn > (h.warm || 0)) {   // v0.10.9 綁定（暖，〈一百三十一〉三2）：每繫一條，后土多說一點
+          h.warm = kn;
+          g.talk(T_('后土', 'Houtu', '后土'), [
+            T_('「……報德。」他轉過半個身子，沒有全轉過來。「東北那一條繫上了。若華亮了一點，你看見了嗎。」', '“…Repaid Virtue.” He turns half round, not all the way. “The northeast one is tied. The Ruo flowers are a little brighter. Did you see?”', '「……報徳か」彼は半分だけ振り向いた。全部ではない。「北東の一本が結ばれた。若華が少し明るくなった。見たか」'),
+            T_('「你打死了我父親，卻替他繫回第一條維。」他停了一下。「報德。這兩個字，是你替我說的。」', '“You killed my father, and yet you tied back the first of his cords.” He pauses. “Repaid Virtue. Those words, you said them for me.”', '「父を倒したお前が、父の断った維の一本目を結び直すとはな」彼は少し間を置いた。「報徳。その二文字は、お前が私に代わって言ったのだ」'),
+            T_('「還有兩條：西南背陽、東南常羊。西北那條……」他看了看頭頂的根。「先不急。」', '“Two more: Turned-from-Sun in the southwest, Wandering Sheep in the southeast. The northwest one…” He glances up at the roots overhead. “No hurry.”', '「あと二本。南西の背陽、南東の常羊。北西のは……」彼は頭上の根を見上げた。「急がなくていい」'),
+          ], [{ label: T_('知道了', 'I see', 'わかった') }]);
           return;
         }
         const i = n % cold.length; h.n = n + 1;
@@ -429,6 +548,12 @@
           const at = B.tuboPost(gt); if (!at || U.cheb(at[0], at[1], p.x, p.y) > TUBO.near || U.cheb(at[0], at[1], p.x, p.y) < 6) continue;   // 太近就先不生（不在人眼前冒出來）
           this.spawnTubo(gt, at[0], at[1]);
         }
+        for (const k of B.knots || []) {   // v0.10.9 每個結也有一隻土伯守著（斃了不再生）
+          const id = 'k:' + k.id; if (dead[id] || (s.knots && s.knots[k.id]) || Math.abs(k.x - p.x) > TUBO.near + 8 || Math.abs(k.y - p.y) > TUBO.near + 8) continue;
+          if (this.backEnts.list.some(e => e.type === '土伯' && e.gate === id)) continue;
+          const at = B.knotPost(k); if (!at || U.cheb(at[0], at[1], p.x, p.y) > TUBO.near || U.cheb(at[0], at[1], p.x, p.y) < 6) continue;
+          this.spawnTubo({ id }, at[0], at[1]);
+        }
         if (s.blood && B.get(p.x, p.y) === '黑') {   // 黑水洗掉血手印
           delete s.blood; g.fx.push({ type: 'float', x: p.x, y: p.y - 0.3, text: T_('洗淨', 'washed', '洗い流した'), color: '#7f9cb4', t: 0, dur: 1 });
           g.message(T_('黑水把土伯的血手印洗掉了。牠又只能看著光找你。', 'The black water washes off the Tubo’s bloody handprint. Now it can only find you by your light again.', '黒水が土伯の血の手形を洗い落とした。これでまた、光を頼りにしか探せない。'));
@@ -441,6 +566,7 @@
       tuboSegs(e) { return Math.max(1, Math.ceil(TUBO.segs * Math.max(0, e.hp) / ((DB['土伯'] && DB['土伯'].hp) || 600) - 1e-9)); },   // 九屈：每掉九分之一的命斷一節
       tuboReach(e) { return 3 + Math.round((e.segs || TUBO.segs) * 2 / 3); },   // 衝多遠：九節九格，剩一節四格
       etick(e, p, d, dt) {   // 不跟著步子走的：斷節、身子的軌跡、衝撞的蓄勢與衝
+        if (e.type === '玄狐') { if (e.cd > 0) e.cd -= dt; if (e.flee > 0) e.flee -= dt; return; }   // v0.10.9
         if (e.type !== '土伯') return;
         const segs = this.tuboSegs(e);
         if (e.segs === undefined) e.segs = segs;
@@ -475,6 +601,7 @@
       },
       act(e, p, d, dt) {   // 照步子走的（entities.js 的 ch2Act）：回 true 就不走本體那一套
         if (e.type === '后土') { e.moveT = 2 + Math.random(); if (d <= 8) { e.fx = Math.sign(e.x - p.x); e.fy = Math.sign(e.y - p.y) || (e.fx ? 0 : -1); } return true; }   // v0.10.7 后土：不動，人來了就背過身去（冷）
+        if (e.type === '玄狐') return this.foxAct(e, p, d);   // v0.10.9
         if (e.type !== '土伯') return false;
         const E = this.backEnts, B = this.back, s = this.st(), post = e.post || [e.x, e.y];
         if (e.charge || e.stunT > 0) { e.moveT = 0.1; return true; }
@@ -495,6 +622,7 @@
         e.moveT = 0.8 + Math.random() * 0.8; if (d <= 12) E.faceTo(e, p.x, p.y); return true;   // 在門口守著，看著來的人
       },
       kill(e) {   // 斃了（game.js 的 kill() 先問這裡）
+        if (e.type === '玄狐') { this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(5, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.9
         if (e.type !== '土伯') return false;
         const s = this.st(); s.tubo = s.tubo || {}; s.tubo[e.gate === undefined ? 'x' : e.gate] = g.day();
         this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(40, 'kill');
@@ -534,6 +662,7 @@
           this.back.time = g.front.time; try { this.backEnts.restore(b.ents); } catch (e) { /* ignore */ }
         }
         if (p.key2 && p.gongStele) this.placeCrack();
+        this.applyKnots();   // v0.10.9 繫過的維：若華亮一點、斷維寫成結
         { const st = this.st(); if (Array.isArray(st.keep) && st.keep.length) { const left = []; for (const it of st.keep) { if (it && G.item(it.n) && g.canAdd(it.n, it.c || 1)) g.addItem(it.n, it.c || 1); else if (it) left.push(it); } if (left.length) st.keep = left; else delete st.keep; } }   // v0.10.7：沒裝第二章時收起來的東西還回囊裡
         if (p.ch2 && p.ch2.side === 'back') {
           if (this.ensureBack()) { const x = p.x, y = p.y, ok = DB[this.back.get(x, y)] && DB[this.back.get(x, y)].walk > 0; const at = ok ? [x, y] : this.landing('back'); this.switchTo('back', at[0], at[1]); }
@@ -543,6 +672,11 @@
       // ---------- 畫 ----------
       drawEnt(R, e, px, py, T, now) {   // 黃獸：一個淡金的大「獸」字，身下一圈暈；土伯：「伯」字帶角，身後拖著九屈的身子
         if (e.type === '土伯') return this.drawTubo(R, e, px, py, T, now);
+        if (e.type === '玄狐') {   // v0.10.9 玄狐：學燈的時候只畫成一盞燈（光畫在 drawLit），走近了才看得出是狐
+          const p = g.player, d = U.cheb(e.x, e.y, p.x, p.y); if (e.lure && d > FOX.near - 1) return true;
+          const c = R.ctx, run = e.flee > 0; c.save(); c.strokeStyle = 'rgba(159,179,200,0.55)'; c.lineWidth = T * 0.16; c.lineCap = 'round'; c.beginPath(); const tx = -(e.fx || 1), ty = -(e.fy || 0); c.moveTo(px + tx * T * 0.25, py + ty * T * 0.25); c.quadraticCurveTo(px + tx * T * 0.7, py + ty * T * 0.7 - T * 0.35, px + tx * T * (run ? 1.1 : 0.8), py + ty * T * (run ? 1.1 : 0.8)); c.stroke(); c.restore();   // 蓬尾
+          R.drawGlyph('狐', '#b7c7d8', px, py, T * 0.9, 0, 1); return true;
+        }
         if (e.type === '后土') {   // v0.10.7 后土：土色的「后」字，身下一圈暗暗的暈，背著人
           const c = R.ctx; c.save(); c.globalAlpha = 0.22; const gr = c.createRadialGradient(px, py, 0, px, py, T * 1.1); gr.addColorStop(0, 'rgba(217,192,138,0.9)'); gr.addColorStop(1, 'rgba(217,192,138,0)'); c.fillStyle = gr; c.fillRect(px - T * 1.2, py - T * 1.2, T * 2.4, T * 2.4); c.restore();
           R.drawGlyph('后', '#d9c08a', px, py, T * 1.1, 0, 0.95); return true;
@@ -589,6 +723,12 @@
             const gr = c.createRadialGradient(sx, sy, 0, sx, sy, rr * 3); gr.addColorStop(0, 'rgba(' + FIREFLY.col + ',' + (0.9 * blink) + ')'); gr.addColorStop(0.35, 'rgba(' + FIREFLY.col + ',' + (0.35 * blink) + ')'); gr.addColorStop(1, 'rgba(' + FIREFLY.col + ',0)');
             c.fillStyle = gr; c.fillRect(sx - rr * 3, sy - rr * 3, rr * 6, rr * 6);
           }
+        }
+        for (const e of this.backEnts.list) {   // v0.10.9 學燈的玄狐：遠遠看是一盞暖黃的燈，一明一暗像燭火
+          if (e.type !== '玄狐' || !e.lure || U.cheb(e.x, e.y, p.x, p.y) <= FOX.near - 1 || e.x < x0 - 2 || e.x > x1 + 2 || e.y < y0 - 2 || e.y > y1 + 2) continue;
+          const sx = ox + (e.rx + 0.5) * T, sy = oy + (e.ry + 0.5) * T, fl = 0.85 + 0.15 * Math.sin(now * 9 + e.x), rr = T * 2.2 * fl;
+          const gr = c.createRadialGradient(sx, sy, 0, sx, sy, rr); gr.addColorStop(0, 'rgba(255,214,140,0.85)'); gr.addColorStop(0.25, 'rgba(255,192,96,0.35)'); gr.addColorStop(1, 'rgba(255,192,96,0)'); c.fillStyle = gr; c.fillRect(sx - rr, sy - rr, rr * 2, rr * 2);
+          R.drawGlyph('燈', '#ffd27a', sx - T * 0.5 + T * 0.5, sy, T * 0.8, 0, 0.9);
         }
         for (const e of this.backEnts.list) {   // 土伯要衝了：衝的那條線先發紅
           if (e.type !== '土伯' || !e.charge || !(e.charge.wind > 0) || U.cheb(e.x, e.y, p.x, p.y) > 14) continue;

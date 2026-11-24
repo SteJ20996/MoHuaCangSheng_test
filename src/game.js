@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.8';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.9';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -1355,7 +1355,7 @@
     hatMax() { return this.hat2() ? HAT2_FUEL : HAT_FUEL; }
     hatRefitText() { const two = this.hat2(); return tr('燈帽續上一根蠟燭：' + (two ? '一千' : '五百') + '息。', 'The lamp hat takes a fresh candle: ' + (two ? 1000 : 500) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + (two ? '千' : '五百') + '秒。'); }
     hatScale(list, k, cap) { for (const st of list || []) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(cap, U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatScale(st.store, k, cap); } }   // 燈帽剩的蠟燭照比例換算（連櫃裡的櫃）
-    lightRadius() { return Math.max(this.heldLight(), this.hatLight()); }
+    lightRadius() { return U.r4(Math.max(this.heldLight(), this.hatLight()) * (this.ch2 && this.ch2.lightK ? this.ch2.lightK() : 1)); }   // v0.10.9：紙背的玄狐尾巴一掃，燈暗一陣（ch2/ 的 lightK）
     lightCol() { const s = this.held(), it = s && ITEMS[s.n]; return it && it.lightCol && this.heldLight() >= this.hatLight() ? it.lightCol : null; }   // v0.10.7：手上的光自己有顏色（螢囊是淡綠）
     hasLight() { return this.lightRadius() > 0; }
     torchLit() { return this.viewDark() > 0.5 && this.hasLight(); }
@@ -6092,6 +6092,7 @@
       return '';
     }
     openTele(from) {     // from：'home'（惜字亭）或某棵樹的 key
+      if (this.under() && this.ch2 && this.ch2.openRoots && this.ch2.openRoots()) return;   // v0.10.9 紙背是根路（ch2/）
       if (this.under()) { this.message(tr('紙背傳不出去：若木的路都在地上。', 'Nothing carries you from the back of the paper: the Ruomu roads are all above.', '紙の裏からは渡れない：若木の道はみな表にある。')); return; }   // v0.10.0
       const p = this.player, g = p.gates || {}, here = { x: p.x, y: p.y };
       const rows = [];

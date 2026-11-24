@@ -6261,6 +6261,45 @@ const result = await page.evaluate(async () => {
         C.mode = 'full'; p.x = p.rx = cx0; p.y = p.ry = cy0 + 1;
         ok('v0.10.8: the test server has all of Chapter Two; with it limited to the first stretch (the new web link), on the back of the paper you can’t walk past a ring round the rift fourteen tiles beyond the first Ruomu root — and if you are already outside it, steps back in are not blocked', full && Math.abs(R - near - 14) < 1e-6 && freeAll && blocked && inside && back, { full, R: Math.round(R), near: Math.round(near), freeAll, blocked, inside, back });
       }
+      { // v0.10.9 四維的第一個角（使用者定：根路、東北報德先做、玄狐）
+        const k = (B.knots || []).find(o => o.id === 'NE'), R0 = G.WORLD_R, gtF = B.gates.slice().sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1]))[0];
+        const geo = !!k && k.x === Math.round(R0 * 0.92) && k.y === -Math.round(R0 * 0.92) && B.get(k.x, k.y) === '維' && !!k.gate && B.openAt(k.x + 3, k.y);
+        // 結那一洞有地道通到最近的若木：沿著線兩旁十二格內找路
+        const lineD = (x, y) => { const vx = k.gate.x - k.x, vy = k.gate.y - k.y, L2 = vx * vx + vy * vy, t = Math.max(0, Math.min(1, ((x - k.x) * vx + (y - k.y) * vy) / L2)); return Math.hypot(x - k.x - vx * t, y - k.y - vy * t); };
+        const seen = new Set([k.x + ',' + (k.y + 1)]), q = [[k.x, k.y + 1]]; let reach = false;
+        while (q.length && seen.size < 60000) { const [x, y] = q.shift(); if (Math.hypot(x - k.gate.x, y - k.gate.y) <= 4) { reach = true; break; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, kk = nx + ',' + ny; if (seen.has(kk) || lineD(nx, ny) > 12) continue; const dd = G.DB[B.get(nx, ny)]; if (!dd || !(dd.walk > 0)) continue; seen.add(kk); q.push([nx, ny]); } }
+        ok('v0.10.9: the northeast cord of Repaid Virtue lies near the northeast corner of the back of the paper (0.92 of the way out), its broken end 維 in a cave of its own, and a tunnel runs from there to the nearest Ruomu root', geo && reach, { geo, reach, k: k && [k.x, k.y], gate: k && k.gate && [k.gate.x, k.gate.y], seen: seen.size });
+        // 根路：在根下面向「根」按 E，到得了地上點亮過的若木的根下（符紙一張、力十、飽八）；離東北的維最近的那一棵標出來
+        const gates0 = p.gates; p.gates = { ['n:' + k.gate.id]: { x: k.gate.x, y: k.gate.y, name: '若木', place: '測試', net: k.gate.id } };
+        const fu0 = g.count('符紙'); g.addItem('符紙', 2); p.sta = 100; p.food = 100; p.x = p.rx = gtF.x - 1; p.y = p.ry = gtF.y - 1; p.fx = -1; p.fy = 0; g.ents.list = g.ents.list.filter(e => e.type !== '土伯');
+        const rootTile = B.get(gtF.x - 2, gtF.y - 1); g.pressGather(); const panel = !document.getElementById('tele').classList.contains('hidden') && /報德/.test(document.getElementById('tele-list').textContent) && /符紙/.test(document.getElementById('tele-note').textContent);
+        const btn = document.querySelector('#tele-list button[data-k]'); if (btn) btn.click(); const there = B.rootAt(p.x, p.y), arrived = !!there && there.id === k.gate.id && (g.test || (g.count('符紙') === fu0 + 1 && p.sta === 90 && p.food === 92)) && document.getElementById('tele').classList.contains('hidden');
+        C.mode = 'first'; g.message('-'); C.openRoots(); const webShut = /Steam/.test(g.msgText || '') && document.getElementById('tele').classList.contains('hidden'); C.mode = 'full';
+        ok('v0.10.9: root roads — under a Ruomu root, E facing the root opens the travel list (the Ruomu you lit above ground, the one nearest the northeast cord marked); going costs a talisman sheet, 10 stamina and 8 food, and you come out in the cave under that root; on the web (first stretch only) the roots don’t lead anywhere', rootTile === '根' && panel && arrived && webShut, { rootTile, panel, arrived, there: there && there.id, fu: [fu0, g.count('符紙')], sta: p.sta, food: p.food, webShut });
+        // 守結的土伯
+        p.x = p.rx = k.gate.x; p.y = p.ry = k.gate.y; const post = B.knotPost(k); p.x = p.rx = post[0] + 8; p.y = p.ry = post[1]; for (let y = post[1] - 1; y <= post[1] + 1; y++) for (let x = post[0] + 1; x <= post[0] + 9; x++) if (!(G.DB[B.get(x, y)] && G.DB[B.get(x, y)].walk > 0)) B.set(x, y, '白');
+        C.spawnT = 0; C.tuboTick(0.1); const guard = g.ents.list.find(e => e.type === '土伯' && e.gate === 'k:NE');
+        ok('v0.10.9: a Tubo keeps the knot too, standing outside the cave toward the tunnel', !!guard && guard.x === post[0] && guard.y === post[1], { post, guard: guard && [guard.x, guard.y] });
+        // 玄狐：學燈、走近了退、撲過來尾巴一掃燈暗、偷完就跑、打牠才回咬
+        const fa = k.x - 30, fb = k.y + 30; for (let y = fb - 26; y <= fb + 26; y++) for (let x = fa - 26; x <= fa + 26; x++) B.set(x, y, '白');
+        p.x = p.rx = fa; p.y = p.ry = fb; g.ents.list = g.ents.list.filter(e => e.type !== '玄狐' && e.type !== '土伯'); for (let i = 0; i < 6; i++) C.foxTick(); const spawned = g.ents.list.filter(e => e.type === '玄狐').length;
+        g.ents.list = g.ents.list.filter(e => e.type !== '玄狐'); const F = g.ents.add('玄狐', fa + 12, fb, { moveT: 0, cd: 99, fx: -1, fy: 0 }); const dist = () => U.cheb(F.x, F.y, p.x, p.y);
+        C.foxAct(F, p, dist()); const lure = F.lure === true && F.x === fa + 12; g.renderer.draw(g, 0.016, 1);
+        F.x = F.rx = fa + 3; C.foxAct(F, p, dist()); const backOff = F.x > fa + 3;
+        F.x = F.rx = fa + 1; F.y = F.ry = fb; F.cd = 0; F.flee = 0; const lr0 = g.lightRadius(); C.foxAct(F, p, dist()); const swept = st.dimT > 0 && g.lightRadius() < lr0 * 0.5 && F.flee > 0;
+        F.x = F.rx = fa + 1; const fx1 = F.x; C.foxAct(F, p, dist()); const ran = F.x > fx1;
+        F.x = F.rx = fa + 1; F.flee = 0; F.cd = 99; F.provoked = 20; const hp0 = p.hp; for (let i = 0; i < 40 && p.hp === hp0; i++) { F.atk = 0; C.foxAct(F, p, dist()); g.ents.update(0.05, g); F.x = F.rx = fa + 1; F.y = F.ry = fb; F.flee = 0; } const bit = p.hp < hp0;
+        st.dimT = 0; p.hp = 100; g.ents.list = g.ents.list.filter(e => e.type !== '玄狐');
+        ok('v0.10.9: black foxes in the northeast — from afar one passes itself off as a lamp, backs off when you come close, then darts in and its tail dims your light for a while before it runs; it bites only once you strike it', spawned >= 1 && lure && backOff && swept && ran && bit, { spawned, lure, backOff, swept, ran, bit, lr0 });
+        // 繫維：守結的土伯在就繫不了；要麻六束、力十；繫上了成「結」、若華亮半格；后土轉暖
+        const G2 = C.spawnTubo({ id: 'k:NE' }, k.x + 3, k.y); p.x = p.rx = k.x; p.y = p.ry = k.y + 1; p.fx = 0; p.fy = -1; g.message('-'); g.pressGather(); const guarded = /土伯/.test(g.msgText || '') && !(st.knots && st.knots.NE);
+        g.ents.list = g.ents.list.filter(e => e !== G2); const hemp0 = g.count('麻'); if (hemp0) g.removeItem('麻', hemp0); g.message('-'); g.pressGather(); const needHemp = /麻/.test(g.msgText || '') && !(st.knots && st.knots.NE);
+        g.addItem('麻', 6); p.sta = 100; g.pressGather(); const tied = !!(st.knots && st.knots.NE) && B.get(k.x, k.y) === '結' && G.DB['華'].light === 3 && g.count('麻') === 0 && p.sta === 90 && [...document.querySelectorAll('.toast')].some(t => /報德之維/.test(t.textContent));
+        st.houtu = { gate: gtF.id, told: 1, met: g.day() }; g.talking = null; C.talkHoutu(false); const warmT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0); g.talking = null; C.talkHoutu(false); const coldT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
+        ok('v0.10.9: tying the cord — not while its Tubo is near; it takes six hemp (twisted into rope) and 10 stamina; tied, the broken end becomes a glowing knot 結 and every Ruo flower shines half a tile further; Houtu turns half round and speaks of it, then goes back to his few words', guarded && needHemp && tied && /報德/.test(warmT) && st.houtu.warm === 1 && !/報德/.test(coldT), { guarded, needHemp, tied, warmT: warmT.slice(0, 24), coldT: coldT.slice(0, 16) });
+        delete st.knots; delete st.houtu; delete st.rootTip; delete st.foxTip; st.dimT = 0; B.set(k.x, k.y, '維'); C.applyKnots(); p.gates = gates0; if (g.count('符紙') > fu0) g.removeItem('符紙', g.count('符紙') - fu0);
+        g.ents.list = g.ents.list.filter(e => e.type !== '土伯' && e.type !== '玄狐'); delete st.tubo; p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2;
+      }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;
