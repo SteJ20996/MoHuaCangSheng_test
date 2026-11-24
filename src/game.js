@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.135';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.136';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -88,6 +88,8 @@
   // 逍遙（v0.9.65 使用者定）：數值同初履（base：照難度分的表查初履那一欄）；死了不落荷包、膽氣東西都不掉，畫面變灰、半息後兩個鈕，選了復活再數三息，原地站起來（revive）；
   // 不睡不罰（noWake）；魔王戰不限時，從進去起每 XY_ASK 息問一聲要不要繼續，認輸不罰（noBossT）；閒遊的三個開關一律開、讀檔甩掉追兵或蜃不扣膽氣（calm）
   DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70, ghostSan: DIFF.easy.ghostSan * 0.75, dayFood: 10, nightWarm: 20, sanFast: 1 });   // v0.9.101 使用者定（逍遙不夠逍遙）：飽一日 10、夜裡屋外一夜的暖 20；睡一覺扣的飽照舊 12 × hunger   // v0.9.80 使用者定：魄近身蝕心減四分之一（初履每息 −4 → −3）   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
+  // v0.9.136 使用者定：修蛇纏舟的預警（蓄勢幾息，蛇停著不動、船四周浮出一圈影子）隨難度縮短（Entities.SNAKE.coilWarn 是沒有難度時的 0.8）
+  DIFF.story.coilWarn = 1.2; DIFF.easy.coilWarn = 1; DIFF.normal.coilWarn = 0.8; DIFF.hard.coilWarn = 0.6;
   // 魄來的頭一夜（v0.9.73 使用者定，加快一點點進程）：逍遙第十八、初履第十五、人間第十二、宗師第九夜（原本逍遙與初履第廿一、人間第十三、宗師第九）；試玩照它，玩到這一夜過完
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
@@ -257,6 +259,7 @@
   const WAVES = { '湧': { len: [12, 20], rows: [2, 3], gap: 4, bow: [0.8, 2.2], step: 0.5, run: [12, 18], push: { '孤帆': 1, '方舟': 0 } },
     '濤': { len: [20, 30], rows: [1, 1], gap: 0, bow: [2, 4.5], step: 0.35, run: [16, 24], push: { '孤帆': 3, '方舟': 2 } } };   // v0.9.106 使用者定：濤推孤帆三格、方舟兩格；v0.9.107 打船掉的命照難度（BILLOW_HURT），湧從不傷船
   const BILLOW_HURT = { story: 2, easy: 10, normal: 20, hard: 35 }, WAVE_SWIM_GAP = 10;
+  const BILLOW_LIFE = [15, 100];   // v0.9.136 使用者定：濤至少撐十五息、最多一百息（含先聚的一息半，起浪時在這中間抽一個）；靠近大陸照舊化成湧（billowSoften），離人再遠也不提早收
   const BILLOW_NEAR = 12, BILLOW_RISE = 1.5;   // v0.9.108 使用者定（甲，改成十二格）：濤只在離人 BILLOW_NEAR 格外起（整道浪頭與浪身都在外），起來先「聚」BILLOW_RISE 息——原地不動、字由淡轉濃、低低一聲浪響，然後才往前推   // v0.9.107 使用者定：濤打你坐的船、打落水的你都掉這麼多（逍遙／初履／人間／宗師）；落水的人每 WAVE_SWIM_GAP 息最多挨一下
   const SNOW_STILL = 20, SNOW_STILL_WARM = 2, SNOW_STILL_STA = 0.4, BREEZE_GAP = 5, BREEZE_SAN = 2, GALE_PUSH_P = 0.05, GALE_WINDOW = 10, GALE_MAX_PUSH = 2, GALE_SEA = 2;
   const BOLT_GAP = [3, 7], BOLT_R = 14, BOLT_WARN = 1, BOLT_HURT = 20, BOLT_DMG = 60, GODS4 = ['青龍', '白虎', '朱雀', '玄武'];
@@ -346,6 +349,8 @@
   const KILL_ONLY_LEVEL = 22, KILL_DAY = 0.8, KILL_NIGHT = 1.05;   // 廿二重起膽氣只從斃敵對生靈得來（製作採集讀碑都不長）；斃敵的膽氣白日八成、夜裡加半成（四捨五入）
   const WARN_LIGHT = 0.5, WARN_POP = 0.25;    // 五條數值不到五成亮燈、不到四分之一彈窗提醒（回到五成以上才會再提醒）
   const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 500;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500）
+  const TOOL_HASTE = { steel: 1.2, tung: 1.35 };   // v0.9.136 使用者定：鋼具採得快兩成、鎢鋼具快三成五（速度乘這個，要花的時間除以它；只在用得上那把具時算）
+  const PAD_FOE_LAND = 5, PAD_FOE_SEA = 3;   // v0.9.136 使用者定：手柄按右搖桿，陸上五格、海上三格內有敵對的生靈就是打，沒有才是切換走路／選裝備
   const RENEW_AT = 0.5;   // 有耐久的東西（衣甲、工具、漁網、燈帽）要用過一半（剩不到五成）才能翻新、修補、重磨、加固（v0.7.1 使用者定）
   // 修鐵器與鎢鋼器（v0.6.3 使用者定）：同一件第 n 次修。鐵器（鐵甲盔靴、鋼具）鐵 1、2、4、8；鎢鋼器（鎢鋼甲盔靴、鎢鋼具）鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二；之後都照最後一檔
   const IRON_FIX = [1, 2, 4, 8], TUNG_FIX = [{ '鐵': 1 }, { '鐵': 2 }, { '鐵': 3, '鎢鋼': 1 }, { '鐵': 6, '鎢鋼': 2 }], GOD_FIX = 2;   // 神兵修理是鎢鋼的兩倍（料、力、飽，v0.6.5）
@@ -483,12 +488,12 @@
     'It can’t climb steps or enter a house; bricks in its way, it rams.'] },
     '修蛇': { scroll: '修蛇卷', shade: '蛇影', glyph: '修蛇', sea: true, lines: [   // v0.8.16 使用者選甲：蛇影在玄洲岸邊的海上，開船去打（岸上也打得到）
     '潛蹤：沉下去就打不到、看不見；冒「泡」的地方，牠一息半後浮上來撞船（船掉二十五）或撞人。看見泡就把船開走。',
-    '長蛇纏舟：貼著船就纏上來，船四息動不了、每息掉八。纏著時頭露在外面，打頭多吃五成。',
+    '長蛇纏舟：貼著船先盤起身子，船四周浮出一圈影子（逍遙一息多、初履一息、人間宗師不到一息），蓄完船還貼著才纏上——趁這一下把船開走就落空。纏上了船四息動不了、每息掉八；纏著時頭露在外面，打頭多吃五成。',
     '吞象：頭抬起來，面前畫出一條三格寬、四格長的紅線，一息半後咬下去（溺，三十）；岸上離水兩格內也搆得到。',
     '毒涎：命剩一半起，六格內吐一口，落地一圈三格，中了照蛇毒。',
     '打尾只吃四分之三；命剩一半以下，打尾只剩四分之一——打頭。方舟進了洞庭，命上限降到三分之二；一場最多用三艘船。'], enLines: [
     'Diving: once it sinks you can neither hit nor see it. Where bubbles (<span data-han>泡</span>) rise, it surfaces a second and a half later and rams the boat (25 damage) or you. When you see bubbles, sail away.',
-    'Serpent Coils the Boat: once alongside, it wraps around the boat; the boat can’t move for four seconds and loses 8 a second. While it is coiled its head is exposed, and hits to the head do 50% more.',
+    'Serpent Coils the Boat: alongside the boat it first coils up, a ring of shadow around the boat (a little over a second on Carefree, a second on First Steps, under a second on Mortal Realm and Grandmaster), and only wraps on if the boat is still alongside — sail off in that moment and it misses. Once on, the boat can’t move for four seconds and loses 8 a second; while it is coiled its head is exposed, and hits to the head do 50% more.',
     'Swallowing the Elephant: it rears its head and a red band three tiles wide and four long is drawn in front of it; a second and a half later it bites (drowning, 30). It reaches two tiles inland from the water.',
     'Venom: from half life it spits within six tiles; the venom lands in a circle three tiles across and poisons you like a snakebite.',
     'Blows to a tail do only three-quarters damage, and only a quarter once it is below half life: aim for the head. In Dongting an ark’s max life drops to two-thirds, and one fight allows at most three boats.'] },
@@ -1042,7 +1047,8 @@
         }
       }
       if (!cells.length) return null;
-      const wv = { kind, dx, dy, cells, h, t: K.step, left: o.run || pick(K.run), hit: false, age: 0, rise: o.rise != null ? o.rise : kind === '濤' ? BILLOW_RISE : 0, riseT: kind === '濤' ? BILLOW_RISE : 0 };   // v0.9.108：濤先聚 rise 息（原地不動）
+      const rise = o.rise != null ? o.rise : kind === '濤' ? BILLOW_RISE : 0, life = kind === '濤' && !o.run ? U.r4(BILLOW_LIFE[0] + rnd() * (BILLOW_LIFE[1] - BILLOW_LIFE[0])) : 0;   // v0.9.136：濤的壽命在十五到一百息之間抽（只換掉原本抽 run 的那一下，錄影用的 seed 浪形不變）
+      const wv = { kind, dx, dy, cells, h, t: K.step, left: o.run || (life ? Math.max(1, Math.round((life - rise) / K.step)) : pick(K.run)), life, hit: false, age: 0, rise, riseT: kind === '濤' ? BILLOW_RISE : 0 };   // v0.9.108：濤先聚 rise 息（原地不動）
       (this.waves || (this.waves = [])).push(wv); return wv;
     }
     waveTick(dt) {   // 起浪、推浪、撞船
@@ -1060,7 +1066,7 @@
         wv.t -= dt;
         while (wv.t <= 0 && wv.left > 0 && wv.cells.length) {
           wv.t += WAVES[wv.kind].step; wv.left--;
-          const moved = wv.cells.map(([x, y, i, r]) => [x + wv.dx, y + wv.dy, i, r]).filter(([x, y]) => Math.hypot(x - p.x, y - p.y) < WAVE_R + 14);
+          const moved = wv.cells.map(([x, y, i, r]) => [x + wv.dx, y + wv.dy, i, r]).filter(([x, y]) => wv.kind === '濤' || Math.hypot(x - p.x, y - p.y) < WAVE_R + 14);   // v0.9.136：濤走遠了也照壽命走完（湧照舊離人四十格就收）
           if (wv.kind === '濤') {   // v0.9.107：濤走進大陸十五格內的那幾格化成湧（billowSoften），其餘照舊是濤
             const keep = [], soft = []; for (const c of moved) { if (this.waveAlive('濤', c[0], c[1])) keep.push(c); else if (this.waveAlive('湧', c[0], c[1], wv.dx, wv.dy)) soft.push(c); }
             wv.cells = keep; if (soft.length) { const kid = this.billowSoften(wv, soft); if (kid && born.indexOf(kid) < 0 && this.waves.indexOf(kid) < 0) born.push(kid); }
@@ -1891,6 +1897,10 @@
       return true;
     }
     shipLoss(s, d) { if (this.test || !s) return; s.hp = Math.max(0, U.r4(s.hp - d)); }   // 船掉命；測試服的測試格船不掉命（v0.8.21 使用者定）
+    padFoeNear() {   // v0.9.136：手柄右搖桿要不要打——陸上 PAD_FOE_LAND、海上（行船、落水）PAD_FOE_SEA 格內有敵對的生靈（魄打不著，不算；蜃算）
+      const p = this.player, r = p.sailing || p.swimming ? PAD_FOE_SEA : PAD_FOE_LAND;
+      return this.ents.list.some(e => e && e.hp > 0 && !e.tame && !e.shade && e.type !== '魄' && (e.type === '蜃' || this.ents.isHostile(e)) && U.cheb(e.x, e.y, p.x, p.y) <= r);
+    }
     seaNear(r) { const p = this.player; return this.ents.list.some(e => e.type === '蜃' && U.cheb(e.x, e.y, p.x, p.y) <= r); }   // 方圓 r 格裡有沒有蜃
     // v0.8.18 使用者定：退潮的那一刻船還壓在沙洲上，就瞬移到最近的水（淺水、深水、湖、河都算）；船上的人跟著船走
     tideShips() {
@@ -2029,10 +2039,36 @@
       const c = w.shipCenter(w.ships.get(U.key(r.x0, r.y0)));
       this.fx.push({ type: 'write', x: c.x - 0.5, y: c.y - 0.5, ch: '舟', color: DB['舟'].ink, t: 0, dur: 0.35 }); this.holdSig = '';
     }
-    cycleHold() {   // B：船艙裡換一艘（不選 → 第一艘 → … → 不選）
+    cycleHold() { this.stepHold(1); }   // B：船艙裡換一艘（不選 → 第一艘 → … → 不選）
+    stepHold(d) {   // 船艙往後（d=1）或往前（d=-1）換一艘，不選也算一格（v0.9.136 手柄選裝備時 L1／R1 用）
       const p = this.player, h = p.hold || []; if (!h.length) { this.message(tr('船艙是空的。', 'Your hold is empty.', '船倉は空だ。')); return; }
-      p.holdSel = p.holdSel + 1 >= h.length ? -1 : p.holdSel + 1; this.holdSig = '';
+      p.holdSel = ((p.holdSel + 1 + d) % (h.length + 1) + h.length + 1) % (h.length + 1) - 1; this.holdSig = '';
       this.message(tr(p.holdSel < 0 ? '不選船。' : '選了船艙裡的' + h[p.holdSel].n + '：面向開闊的水按 F 放下水。', p.holdSel < 0 ? 'No boat selected.' : 'Selected the ' + tn(h[p.holdSel].n) + ' in your hold: face open water and press F to launch it.', p.holdSel < 0 ? '船を選んでいない。' : '船倉の' + tn(h[p.holdSel].n) + 'を選んだ：開けた水に向いて F で水に下ろす。'));
+    }
+    padPick(cat, d) {   // v0.9.136 使用者定：手柄選裝備時在這一類裡往前（-1）／往後（1）挑一樣——身上六格換穿、山海衣開關撥一下、具換手上那把（含空手）、囊換格、船艙換船
+      const p = this.player;
+      if (SLOT_ORDER.indexOf(cat) >= 0) { this.padWear(cat, d); return; }
+      if (cat === 'totem') { this.toggleTotem(); return; }
+      if (cat === 'bag') { this.cycle(d); return; }
+      if (cat === 'hold') { this.stepHold(d); return; }
+      if (cat === 'tool') {
+        const n = p.tools.length; if (!n) { this.message(tr('具欄是空的。', 'Your tool belt is empty.', '道具欄は空だ。')); return; }
+        p.tool = ((p.tool + 1 + d) % (n + 1) + n + 1) % (n + 1) - 1; this.prevTool = null; this.barSig = ''; this.buildBag(); SFX.write();
+        const s = p.tools[p.tool]; this.message(s ? tr('拿著「' + s.n + '」。', 'Holding the ' + tn(s.n) + '.', '「' + tn(s.n) + '」を手に持つ。') : tr('空手。', 'Empty hands.', '素手。'));
+      }
+    }
+    padWear(k, d) {   // 身上這一格：囊裡合這一格的照囊的順序一件一件換穿（原來那件回到新那件的位子），輪過最後一件就脫下空著，再往下從頭
+      const p = this.player, cur = p.worn[k], at = this.padWearAt || (this.padWearAt = {});
+      const cand = []; p.bag.forEach((s, i) => { const it = s && ITEMS[s.n]; if (it && it.slot === k) cand.push(i); });
+      let pick;
+      if (!cur) pick = d > 0 ? cand[0] : cand[cand.length - 1];
+      else { const i0 = at[k] != null ? at[k] : (d > 0 ? -1 : Infinity); pick = d > 0 ? cand.find(i => i > i0) : cand.slice().reverse().find(i => i < i0); }
+      if (pick == null) {
+        if (cur) { this.takeOff(k); at[k] = null; }
+        else this.message(tr('囊裡沒有能穿在「' + k + '」的。', 'Nothing in your bag goes on the ' + ({ '襯': 'undershirt', '褲': 'trousers', '甲': 'armour', '盔': 'helmet', '靴': 'boots', '帽': 'lamp hat' })[k] + ' slot.', '袋に「' + k + '」に着けられるものがない。'));
+        return;
+      }
+      if (this.wearItem(pick)) at[k] = pick;
     }
     buildHold() {   // 船艙（v0.8.19 使用者定）：右下角列出帶著的船（最多三艘），每艘的命、首骨、修過幾次；點一下選中，F 放下水
       const p = this.player, el = $('hold'); if (!el) return;
@@ -2523,6 +2559,8 @@
     snakeCoilStart(e) { this.renderer.shake = 0.5; SFX.beast('修蛇'); this.toast(tr('長蛇纏舟', 'Serpent Coils the Boat', '長蛇纏舟'), tr(this.beastName(e) + '纏住了船：四息動不了，每息掉八。頭露在外面——打頭多吃五成。', EN.cap(tn(this.beastName(e))) + ' has coiled around the boat: the boat can’t move for 4 seconds and takes 8 damage per second. Its head is exposed — strikes to the head do 50% more.', tn(this.beastName(e)) + 'が船に巻きついた：四秒のあいだ動けず、毎秒八ずつ削られる。頭は外に出ている——頭を打てば五割増しで効く。'), 5000); }
     snakeCoilTick(e) { this.bossShip(e, Entities.SNAKE.coilDmg, '絞緊了船身'); }
     snakeCoilEnd(e) { if (this.player.sailing) this.message(tr(this.beastName(e) + '鬆開了船。', EN.cap(tn(this.beastName(e))) + ' lets go of the boat.', tn(this.beastName(e)) + 'が船を放した。')); }
+    snakeCoilWarn(e) { SFX.beast('蛇'); this.message(tr(this.beastName(e) + '貼著船盤起身子（纏舟）——船四周那一圈影子一眨眼就收緊，快把船開走！', EN.cap(tn(this.beastName(e))) + ' coils up beside the boat (Coils the Boat) — the ring of shadow around the boat closes in a blink. Sail away!', tn(this.beastName(e)) + 'が船のそばでとぐろを巻いた（纏舟）——船を囲む影の輪が、またたく間に締まる。早く船を出せ！')); }   // v0.9.136 纏舟的預警
+    snakeCoilMiss(e) { if (this.player.sailing) this.message(tr(this.beastName(e) + '纏了個空。', EN.cap(tn(this.beastName(e))) + ' coils around empty water.', tn(this.beastName(e)) + 'は空を巻いた。')); }   // v0.9.136 船開走了，纏舟落空
     snakeGapeWind(e) { SFX.beast('修蛇'); this.message(tr(this.beastName(e) + '把頭抬起來了（吞象）——面前那條紅線，一息半後咬下去，快讓開！', EN.cap(tn(this.beastName(e))) + ' rears its head (Swallowing the Elephant) — in a second and a half it bites down along that red line in front of it. Get out of the way!', tn(this.beastName(e)) + 'が首をもたげた（呑象）——正面の赤い線に、一秒半後に噛みついてくる。早くよけろ！')); }
     snakeGape(e, cells) {
       const p = this.player; this.fx.push({ type: 'write', x: e.x + (e.gdx || 0) * 2, y: e.y + (e.gdy || 0) * 2, ch: '吞', color: G.INK.red, t: 0, dur: 0.7 });
@@ -3751,6 +3789,7 @@
     isTool(n) { const it = ITEMS[n]; return !!(it && it.tool && it.dur); }
     activeTool() { return this.player.tools[this.player.tool] || null; }
     heldTool() { const s = this.activeTool(); return s ? ITEMS[s.n].tool : null; }
+    toolHaste(s) { s = s || this.activeTool(); const it = s && ITEMS[s.n]; return !it || !it.tool ? 1 : it.tung ? TOOL_HASTE.tung : /^鋼/.test(s.n) ? TOOL_HASTE.steel : 1; }   // v0.9.136：手上那把採得多快（石具 1）
     heldDmg() { const s = this.activeTool(); return s ? (GODS.indexOf(s.n) >= 0 ? this.godDmg(s.n) : ITEMS[s.n].dmg || 0) : 0; }
     wearTool() {
       const p = this.player, s = this.activeTool(); if (!s || this.test) return;   // 測試格：工具、神兵都不掉耐久
@@ -4165,6 +4204,7 @@
       const useTool = (d.fast && tool === d.fast) || (d.need && tool === d.need);
       if (useTool) time /= 2;
       if (ch === '磚' && tool === '鎬') time = 1.0;
+      if (useTool || (ch === '磚' && tool === '鎬')) time = U.r4(time / this.toolHaste());
       this.action = { type: 'gather', x: t.x, y: t.y, ch, t: 0, dur: time, useTool };
     }
     updateAction(dt) {
@@ -7235,7 +7275,7 @@
         const row = $('worn' + (ri + 1)); row.innerHTML = '';
         for (const k of keys) {
           const s = p.worn[k], el = document.createElement('div');
-          el.className = 'slot bag worn' + (s ? '' : ' empty');
+          el.className = 'slot bag worn' + (s ? '' : ' empty'); el.dataset.slot = k;   // v0.9.136 手柄選裝備框紅找它
           if (s && s.fuel !== undefined) { el.innerHTML = '<span class="ch word" data-han>' + s.n + '</span><span class="cost">' + (s.fuel > 0 ? Math.ceil(s.fuel) + tr('息', 's', '秒') : tr('滅', 'out', '消')) + '</span><i class="dur" style="width:' + Math.round(100 * s.fuel / HAT_FUEL) + '%"></i>'; el.title = EN.on ? this.tipOf(s.n) + (EN.ja ? '\n（押せば脱ぎ、右クリックで蠟燭を一本継ぐ）' : '\n(click to take it off; right-click to add a candle)') : ITEMS[s.n].flavor + '（點一下脫下，右鍵用一根蠟燭續上）'; }
           else if (s) { const rate = Math.round(this.wearRate(s) * 100) + '%'; el.innerHTML = '<span class="ch word' + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + this.effDays(s) + tr('日', 'd', '日') + '</span><i class="dur" style="width:' + Math.round(100 * s.dur / this.lifeOf(s)) + '%"></i>'; el.title = EN.ja ? this.tipOf(s.n) + '\n（いまの傷みの速さ ' + rate + ' なら、あと ' + this.effDays(s) + ' 日着られる。押せば脱ぎ、右クリックで繕う：' + this.matText(this.fixCost(s) || { '麻布': 1 }) + (ITEMS[s.n].tung ? '、力 12、腹 15' : '、力 4') + (s.rg ? '。これまで ' + s.rg + ' 回繕った' : '') + '）' : EN.on ? this.tipOf(s.n) + '\n(at the current wear rate of ' + rate + ' it lasts ' + EN.pl(this.effDays(s), 'more day') + '; click to take it off, right-click to mend: ' + this.matText(this.fixCost(s) || { '麻布': 1 }) + (ITEMS[s.n].tung ? ', stamina 12, food 15' : ', stamina 4') + (s.rg ? '; mended ' + EN.pl(s.rg, 'time') + ' so far' : '') + ')' : ITEMS[s.n].flavor + '（照目前損耗速度 ' + rate + ' 還能穿 ' + this.effDays(s) + ' 日；點一下脫下，右鍵修補：' + this.matText(this.fixCost(s) || { '麻布': 1 }) + (ITEMS[s.n].tung ? '，力 12、飽 15' : '，力 4') + (s.rg ? '；修過 ' + s.rg + ' 次' : '') + '）'; }
           else { el.innerHTML = '<span class="ch" data-han>' + k + '</span>'; el.title = tr('身上：' + k + '。囊裡選中衣甲按 F 穿上。', 'Worn: ' + WORN_EN[k] + '. Select clothes or armour in the bag and press F to put it on.', '身に着けているもの：' + WORN_JA[k] + '。袋の中の衣や鎧を選んで F で着る。'); }
@@ -8340,9 +8380,12 @@
       easy: ['餓得慢兩成、夜裡冷得慢一些；第十五夜起有魄、不會越來越快；受傷九成、攻擊加一成；死了膽氣剩七成。', 'Hunger 20% slower, nights less cold; wraiths from night 15, never speeding up; take 90% damage, deal 110%; die, and keep 70% of your courage.', '空腹は二割遅く、夜の冷えも少しゆるい。魄は十五夜目から、だんだん速くはならない。受けるダメージ九割、与えるダメージ一割増し。死ぬと胆力は七割残る。'],
       normal: ['第十二夜起有魄；死了膽氣剩五成。', 'Wraiths from night 12; die, and keep half your courage.', '魄は十二夜目から。死ぬと胆力は五割残る。'],
       hard: ['餓得快近一成、夜裡更冷；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。', 'Hunger nearly 10% faster, colder nights; wraiths from night 9, up to ten and fiercer; take 110% damage, deal 90%; more beasts at night; die, and keep 40% of your courage.', '空腹は一割近く速く、夜はより冷える。魄は九夜目から、最大十体でより凶暴。受けるダメージ一割増し、与えるダメージ九割。夜は獣が増える。死ぬと胆力は四割残る。'] };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
+    const DESC_DEMO = {   // v0.9.136 使用者回報試玩的逍遙只剩名字：原本那句提到小魔王與魔王戰，打包時整句（連英日）剪掉；試玩另給一句只寫試玩有的（英日的字面跟原本不同，免得被當成同一句剪掉）
+      story: ['第十八夜起才有魄；餓、冷、愜意都掉得慢得多，力回得快一半；野獸不先動手，魄慢三成、不會越來越快、近身蝕心少四分之一，燈不怕雨雹；死了原地站起，膽氣東西都不掉；不睡不罰。', 'Wraiths from night 18, slower and gentler; hunger, cold and ease drain far slower; beasts never strike first. Fall, and you rise on the spot, keeping everything.', '魄は十八夜目から、遅く穏やか。空腹・寒さ・愜意の減りはずっとゆるい。獣は先に手を出さない。倒れてもその場で起き上がり、何もなくさない。'],
+    };
     function demoNote(k) { if (!SERVER.demo) return; const el = $('demo-note'); if (!el) return; const n = (SERVER.demo.nights | 0) || DIFF[k].ghost;   // 試玩到魄來的頭一夜過完（v0.9.73 照難度）
       el.textContent = tr('試玩：本島與海那邊的一座近島，玩到魄來的頭一夜過完——' + DIFF[k].name + '是第' + CAL.cn(n) + '夜（' + DIFF_ORDER.map(x => DIFF[x].name + CAL.cn(DIFF[x].ghost)).join('、') + '）。存檔可以匯出，帶到完整版接著玩。', 'Demo: the home island and one nearby isle across the water, until the wraiths’ first night ends (night ' + n + ' on ' + tn(DIFF[k].name) + '). Your save carries on in the full game.', '体験版：本島と海の向こうの近くの島一つ、魄が来る最初の夜が明けるまで（' + tn(DIFF[k].name) + 'は' + n + '夜目）。セーブは製品版でそのまま続けられる。'); el.classList.remove('hidden'); }
-    const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); $('diff-desc').innerHTML = '<b class="dname">' + tn(DIFF[k].name) + '</b>' + tr(DESC[k][0], ' ' + DESC[k][1], ' ' + DESC[k][2]); demoNote(k);   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點
+    const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); const D = (SERVER.demo && DESC_DEMO[k]) || DESC[k]; $('diff-desc').innerHTML = '<b class="dname">' + tn(DIFF[k].name) + '</b>' + tr(D[0], ' ' + D[1], ' ' + D[2]); demoNote(k);   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點
     document.querySelectorAll('.diffrow button').forEach(b => b.addEventListener('click', () => pickDiff(b.dataset.diff)));
     pickDiff(diff);
     const start = (seed, useSave, fromLive) => {   // fromLive：從「繼續遊戲」接著玩（v0.9.41）

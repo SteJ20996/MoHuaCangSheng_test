@@ -49,7 +49,7 @@ export const BLANK_FNS = [
 // 只屬後面內容的資料表（頂層的 const 名）：裡面的中日文句子全拿掉
 export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS', 'ENDING', 'TOKENS'];
 // 連英文句子也全拿掉的（v0.10.15：下一章的鑰、天柱下的碑，英文那句沒有名單上的字也講到紙的背面）
-export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele',
+export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele', 'snakeCoilWarn', 'snakeCoilMiss',   // v0.9.136 修蛇纏舟的預警與落空
   // 取經、影子、立極的試煉、惜字亭燒殘體、成就頁的謎、一局的回顧（試玩的結尾另寫 demoEnd）、四珠與見聞錄裡經卷那幾張表
   'practiceWhy', 'swapAsk', 'bossYes', 'cancelRound', 'firstTalk', 'pickShade', 'burnShards', 'shadeDown', 'trialTick', 'teaseHtml', 'recapHtml',
   'BT', 'BT_EN', 'BT_JA', 'BEAD_TEXT', 'BEAD_EN', 'BEAD_JA',
