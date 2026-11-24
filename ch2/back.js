@@ -163,6 +163,7 @@
       let wall = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!this.openAt(x + dx, y + dy)) wall++;
       const r = rnd(x, y, 11), nearRoot = this.gates.some(g => Math.abs(g.x - x) <= 6 && Math.abs(g.y - y) <= 6);
       if (wall && r < 0.45) return '礫';
+      if (wall && r < 0.49) return '朽';   // v0.10.17 坑道邊倒著的老根：採了是木，地下也生得了火
       if (nearRoot && r < 0.4) return '苔';
       if (r < 0.2) return '土'; if (r < 0.26) return '礫'; if (r < 0.31) return '苔'; if (r < 0.34) return '菌';
       return '白';
@@ -456,6 +457,12 @@
         const E = this.backEnts, s = this.st(), lit = g.hasLight();
         if (e.flee > 0) { e.lure = false; e.moveT = FOX.fast; E.stepTo(e, p.x, p.y, true, true); return true; }   // 偷完就跑
         if (e.provoked > 0 && d <= 1 && !p.dead) { E.maul(e, g); e.moveT = 0.6; e.flee = 6; e.lure = false; return true; }   // 打牠才回咬
+        if (lit && d <= 1 && !(e.cd > 0) && !p.dead && (G.ITEMS[(g.held() || {}).n] || {}).noDim) {   // v0.10.17 拿著角燈：角罩擋著，尾巴掃不暗，牠自己跑了
+          e.cd = FOX.cd[0] + Math.random() * (FOX.cd[1] - FOX.cd[0]); e.flee = FOX.flee; e.lure = false; e.moveT = 0.3;
+          g.fx.push({ type: 'float', x: p.x, y: p.y - 0.5, text: T_('掃不暗', 'not dimmed', '暗くならない'), color: '#f0d696', t: 0, dur: 1.2 });
+          if (!s.hornTip) { s.hornTip = 1; g.message(T_('玄狐的尾巴掃過角燈，角罩擋著，燈一點也沒暗。牠愣了一下，跑了。', 'The black fox’s tail sweeps across the horn lantern, but the horn shade holds and the light does not dim at all. It hesitates, then runs.', '玄狐の尾が角灯をなでたが、角の覆いに遮られて灯は少しも暗くならない。狐は一瞬ひるみ、逃げていった。')); }
+          return true;
+        }
         if (lit && d <= 1 && !(e.cd > 0) && !p.dead) {   // 大尾巴一掃：燈暗下去一陣
           s.dimT = FOX.dim; e.cd = FOX.cd[0] + Math.random() * (FOX.cd[1] - FOX.cd[0]); e.flee = FOX.flee; e.lure = false; e.moveT = 0.3;
           g.fx.push({ type: 'float', x: p.x, y: p.y - 0.5, text: T_('燈暗了', 'dimmed', '灯が暗い'), color: '#9fb3c8', t: 0, dur: 1.2 });
@@ -471,6 +478,8 @@
         }
         e.lure = false; e.moveT = 1 + Math.random(); if (Math.random() < 0.5) E.wander(e, true, null); return true;
       },
+      coldK() { return root.CH2_LIFE ? root.CH2_LIFE.coldK(g) : 1; },   // v0.10.17 game.js 的暖問這裡：紙背穿玄裘，冷再減一半
+      sourcesOf(n) { return root.CH2_LIFE ? root.CH2_LIFE.sourcesOf(g, n) : []; },   // v0.10.17 製作欄的材料連結問這裡：紙背採得到、斃了掉的
       lightK() { if (!g.under()) return 1; return (this.st().dimT > 0 ? FOX.dimK : 1) * (this.shadeK || 1); },   // game.js 的 lightRadius() 乘這個（v0.10.10 多乘背陽）
       shadeTick() {   // v0.10.10 背陽：西南背陽之維三百二十格內，燈只照得到七成五
         const p = g.player, k = (this.back.knots || []).find(o => o.id === 'SW'), inside = !!k && Math.hypot(p.x - k.x, p.y - k.y) <= PARD.region;
@@ -1091,6 +1100,7 @@
         e.moveT = 0.8 + Math.random() * 0.8; if (d <= 12) E.faceTo(e, p.x, p.y); return true;   // 在門口守著，看著來的人
       },
       kill(e) {   // 斃了（game.js 的 kill() 先問這裡）
+        if (root.CH2_LIFE && ['玄蛇', '玄豹', '玄狐', '土伯'].indexOf(e.type) >= 0) root.CH2_LIFE.drop(g, e);   // v0.10.17 紙背的生計：掉角、玄皮、蛇肉
         if (e.type === '玄蛇') { this.backEnts.remove(e); g.stats.kills++; if (this.coil && this.coil.e === e) this.coil = null; const got = g.addCourage(12, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.11
         if (e.type === '玄豹') { this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(15, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.10
         if (e.type === '玄狐') { this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(5, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.9
