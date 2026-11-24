@@ -42,7 +42,7 @@
     ['寫生', 'KeyX', 'Sketch', '写生'], ['船艙換一艘', 'KeyB', 'Next boat in hold', '船倉の次の船'], ['整理身上', 'gear', 'Arrange gear', '持ち物を整える'], ['換武器', 'KeyP', 'Next weapon', '武器を替える'], ['換農具', 'KeyO', 'Next farm tool', '農具を替える'],
     ['神兵', 'KeyL', 'Divine arms', '神兵'], ['彈弓', 'KeyY', 'Slingshot', 'パチンコ'], ['生存之道', 'KeyH', 'The Way to Survive', '生存の道'], ['截圖', 'Backslash', 'Screenshot', 'スクリーンショット'],
     ['畫面放大', 'NumpadAdd', 'Zoom in', '画面を拡大'], ['畫面縮小', 'NumpadSubtract', 'Zoom out', '画面を縮小'], ['靜音', 'KeyN', 'Mute', '消音'], ['山海衣開關', 'totem', 'Raiment on/off', '山海衣のオンオフ'],
-    ['手柄', 'pad', 'Gamepad', 'ゲームパッド'],
+    ['手柄', 'pad', 'Gamepad', 'ゲームパッド'], ['吐槽', 'say', 'Feedback', 'ご意見'],   // v0.9.136：右上角的吐槽原本手柄點不到
   ];
   const KB_LABEL = { KeyC: 'C', KeyR: 'R', KeyJ: 'J', KeyK: 'K', KeyM: 'M', KeyQ: 'Q', Equal: '=', KeyT: 'T', KeyX: 'X', KeyB: 'B', KeyP: 'P', KeyO: 'O', KeyL: 'L', KeyY: 'Y', KeyH: 'H', Backslash: '\\', NumpadAdd: '＋', NumpadSubtract: '−', KeyN: 'N' };
   const SEL = 'button, .slot, .save-card, .hrow[data-i], [data-pad], a[href], select, input[type=checkbox], input[type=radio], input[type=text], input[type=search], summary';   // v0.9.118：文字框（生存之道的檢索、世界種子）與目錄的 <summary> 也選得到
@@ -300,11 +300,17 @@
       if (e.b === 1 || e.plus === 1) tap('Escape');
       return;
     }
-    if (e.rs === 1) setEquip(!S.equip);   // v0.9.80：右搖桿按下，走路／選裝備切換
-    if (S.equip) {   // 選裝備：人站著，左搖桿與十字鍵挑裝備（按著連換）；右搖桿撥一下照舊
+    if (e.rs === 1) {   // v0.9.80：右搖桿按下，走路／選裝備切換。v0.9.136 使用者定：陸上五格、海上三格內有敵對的生靈（g.padFoeNear()）就是打，按著連打（跟 A 一樣）；選裝備時一律回到走路
+      const g = game();
+      if (!S.equip && g && g.padFoeNear && g.canAct && g.canAct() && g.padFoeNear()) { send('keydown', 'KeyE'); S.sent.rs = 'KeyE'; }
+      else setEquip(!S.equip);
+    } else if (e.rs === -1 && S.sent.rs) { send('keyup', S.sent.rs); S.sent.rs = null; }
+    if (S.equip) {   // 選裝備：人站著。v0.9.136 使用者定：L2／R2 換大類（CATS：襯褲甲盔靴帽、山海衣開關、具、囊、船艙），左搖桿或十字鍵在這一類裡挑（←↑ 往前、→↓ 往後，按著連換）；右搖桿撥一下照舊
       hold([]);
+      if (e.zl === 1) stepCat(-1); if (e.zr === 1) stepCat(1);
       const v = moveVec(st, true), d = !v ? '' : v[0] && v[1] ? (Math.abs(st.lx) >= Math.abs(st.ly) && (st.lx || st.ly) ? (v[0] < 0 ? 'l' : 'r') : (v[1] < 0 ? 'u' : 'd')) : v[0] < 0 ? 'l' : v[0] > 0 ? 'r' : v[1] < 0 ? 'u' : 'd';
-      repeatDir(d ? [d] : null, now, (vv) => tap(EQUIP[vv[0]]));
+      repeatDir(d ? [d] : null, now, (vv) => { const g = game(); if (g && g.padPick && g.canAct && g.canAct()) g.padPick(curCat(), vv[0] === 'l' || vv[0] === 'u' ? -1 : 1); });
+      markCat();
       S.dpad = padDir(st);   // 回到走路時，還按著的十字鍵不算新的一下
       if (md.k === 'world') flickTap(st);
     } else {
@@ -326,6 +332,7 @@
   function shoulders(st, e, now) {
     const g = game(), ok = () => g && !g.paused && g.canAct && g.canAct();
     for (const [r, grp] of [['zl', 'weapon'], ['zr', 'farm']]) {
+      if (S.equip) { S.arm[r] = true; continue; }   // v0.9.136：選裝備時 L2／R2 是換大類，放開不拿武器農具
       if (e[r] === 1) S.arm[r] = false;
       else if (e[r] === -1) { if (!S.arm[r] && ok() && g.padArms) g.padArms(grp); S.arm[r] = false; }
     }
@@ -337,7 +344,7 @@
   }
   function flickTap(st) {   // 右搖桿撥一下：按著 L2／R2 時撥左右是換武器／農具（上下不作數），沒按著照舊（上製作、下睡、左見聞、右農書）
     const f = flickOf(st); if (!f) return;
-    const r = st.btn.zl ? 'zl' : st.btn.zr ? 'zr' : '';
+    const r = S.equip ? '' : st.btn.zl ? 'zl' : st.btn.zr ? 'zr' : '';
     if (!r) { tap(FLICKS[f]); return; }
     S.arm[r] = true; const g = game();
     if ((f === 'l' || f === 'r') && g && !g.paused && g.canAct && g.canAct() && g.stepArms) g.stepArms(r === 'zl' ? 'weapon' : 'farm', f === 'l' ? -1 : 1);
@@ -361,13 +368,29 @@
     if (id === 'map') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.minus === 1) tap('KeyM'); if (e.x === 1) tap('KeyG'); return; }
     if (id === 'xie') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.y === 1) tap('KeyY'); if (e.x === 1) tap('KeyT'); return; }
     if (e.l === 1) tabStep(scope, -1); if (e.r === 1) tabStep(scope, 1);
+    if (id === 'craft' && (e.zl === 1 || e.zr === 1) && !scope.querySelector('#craft-pop:not(.hidden)')) craftCat(scope, e.zl === 1 ? -1 : 1);   // v0.9.136 使用者定：製作欄裡 L2 往上、R2 往下換左邊那一列的種類
+  }
+  function craftCat(scope, k) {   // 換到上一類／下一類（到頭就停），換過的那一類捲進看得到的地方
+    const box = scope.querySelector('#craft-cats'); if (!box || !tabStep(box, k)) return false;
+    const on = box.querySelector('button.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' }); return true;
   }
 
-  // ---------- 走路／選裝備（v0.9.80） ----------
-  function equipText() { return tr('選裝備：← → 換囊格、↑ 換武器、↓ 換農具 · ' + lbl('rs') + ' 回到走路', 'Choosing gear: ← → bag slot, ↑ next weapon, ↓ next farm tool · ' + lbl('rs') + ' back to walking', '装備を選ぶ：← → 袋のマス、↑ 武器を替える、↓ 農具を替える · ' + lbl('rs') + ' で歩きに戻る'); }
+  // ---------- 走路／選裝備（v0.9.80；v0.9.136 分大類） ----------
+  const CATS = ['襯', '褲', '甲', '盔', '靴', '帽', 'totem', 'tool', 'bag', 'hold'];   // v0.9.136 使用者定的順序：身上六格、山海衣開關、具、囊、船艙
+  function catOk(c) { const g = game(), p = g && g.player; if (!p) return c === 'bag'; if (c === 'hold') return (p.hold || []).length > 0; if (c === 'totem') { const t = $('totemswitch'); return !!t && !(g.demo && g.demo()) && t.getClientRects().length > 0; } return true; }   // 船艙空著、看不到山海衣開關（試玩）就跳過
+  function curCat() { if (!(S.cat >= 0) || !catOk(CATS[S.cat])) S.cat = CATS.indexOf('bag'); return CATS[S.cat]; }
+  function stepCat(d) { for (let k = 1; k <= CATS.length; k++) { const i = ((S.cat + d * k) % CATS.length + CATS.length) % CATS.length; if (catOk(CATS[i])) { S.cat = i; break; } } markCat(); refreshHints(); }
+  function catName(c) { return c === 'totem' ? tr('山海衣開關', 'Raiment switch', '山海衣のスイッチ') : c === 'tool' ? tr('具', 'tool belt', '道具欄') : c === 'bag' ? tr('囊', 'bag', '袋') : c === 'hold' ? tr('船艙', 'hold', '船倉') : tr('身上・' + c, 'worn: ' + ({ '襯': 'undershirt', '褲': 'trousers', '甲': 'armour', '盔': 'helmet', '靴': 'boots', '帽': 'lamp hat' })[c], '身に着ける・' + c); }
+  function catEls(c) { return c === 'totem' ? [$('totemswitch')] : c === 'tool' ? [$('toolbar')] : c === 'bag' ? [$('bagbar')] : c === 'hold' ? [$('hold')] : [document.querySelector('#worn .slot[data-slot="' + c + '"]')]; }
+  function markCat() {   // 選中的那一類框紅（身上的格子每次重畫，所以每幀補上）
+    const want = S.equip && S.last === 'pad' ? catEls(curCat()).filter(Boolean) : [];
+    for (const el of document.querySelectorAll('.padcat')) if (want.indexOf(el) < 0) el.classList.remove('padcat');
+    for (const el of want) if (!el.classList.contains('padcat')) el.classList.add('padcat');
+  }
+  function equipText() { return tr('選裝備：' + lbl('zl') + lbl('zr') + ' 換大類（身上六格、山海衣開關、具、囊、船艙），← → ↑ ↓ 在這一類裡挑 · ' + lbl('rs') + ' 回到走路', 'Choosing gear: ' + lbl('zl') + '/' + lbl('zr') + ' switch category (six worn slots, Raiment switch, tool belt, bag, hold), ← → ↑ ↓ pick within it · ' + lbl('rs') + ' back to walking', '装備を選ぶ：' + lbl('zl') + lbl('zr') + ' で種類（身の六つ、山海衣のスイッチ、道具欄、袋、船倉）、← → ↑ ↓ でその中から選ぶ · ' + lbl('rs') + ' で歩きに戻る'); }
   function setEquip(on) {
-    S.equip = !!on; S.rep.k = ''; S.sec = null; hold([]);
-    if (on && !S.equipTold) { S.equipTold = true; note(equipText() + tr('。囊與具欄框紅的時候就是在選裝備。', '. While the bag and tool slots are framed in red, you are choosing gear.', '。袋と道具欄が赤く囲まれているあいだは、装備を選んでいる。')); }   // 頭一回說一聲，之後看框紅的囊與具欄、按鍵一覽最前面那一段
+    S.equip = !!on; S.rep.k = ''; S.sec = null; hold([]); S.cat = CATS.indexOf('bag'); markCat();   // 每回從囊開始
+    if (on && !S.equipTold) { S.equipTold = true; note(equipText() + tr('。框紅的那一類就是現在挑的。', '. The category framed in red is the one you are picking from.', '。赤く囲まれた種類がいま選んでいるもの。')); }   // 頭一回說一聲，之後看框紅的囊與具欄、按鍵一覽最前面那一段
     syncBadge(); refreshHints();
   }
   function syncBadge() {   // 選裝備時：囊與具欄框紅（body.padequip），按鍵一覽最前面寫「選裝備中」；只在走路的畫面、手柄是最後用的時候
@@ -444,6 +467,7 @@
   function menuPick(code) {
     closeMenu();
     if (code === 'pad') { openPadset(); return; }
+    if (code === 'say') { const b = $('btn-say2'); if (b) b.click(); return; }   // v0.9.136 吐槽（右上角那顆鈕）
     if (code === 'totem') { const t = $('totemswitch'); if (t) t.click(); return; }   // 山海衣只有那顆開關，手柄點不到它
     if (code === 'gear') { setGear(true); return; }   // v0.9.124：衣甲、具欄、船艙
     tap(code);
@@ -475,7 +499,7 @@
       'Axes: ' + (axs || 'none'),
       'Reading: walk ' + dirName + ' · right stick ' + st.rx.toFixed(2) + ',' + st.ry.toFixed(2) + (st.dx || st.dy ? ' · d-pad/hat ' + st.dx + ',' + st.dy : ''),
       'Left stick: ' + (stickOk(gp) ? 'read → the left stick walks; d-pad ↑ sky ↓ sleep ←→ zoom' : 'not read yet → the d-pad walks for now. Push the left stick and see which axis above gets a ★; if none does, the browser cannot read it: use “Teach it” or start from Steam (Steam Input)'),
-      'Right stick press: ' + (S.equip ? 'choosing gear now (left stick and d-pad pick gear; you stand still)' : 'walking now') + '; press to switch',
+      'Right stick press: ' + (S.equip ? 'choosing gear now (L2/R2 category, left stick and d-pad pick within it; you stand still)' : 'walking now') + '; with no foe near, a press switches; with a foe within 5 tiles on land or 3 at sea, it hits',
       'Walking uses: ' + (Array.isArray(m.lx) ? 'taught axes ' + m.lx[0] + '/' + m.ly[0] : 'axes 0/1') + (hats.size ? ', hat axes ' + Array.from(hats).join(', ') + ' as d-pad' : '') + (Number.isInteger(m.a) ? ' · taught A=' + m.a + ' B=' + m.b + ' X=' + m.x + ' Y=' + m.y : ''),
       'Other gamepads: ' + (others.length ? others.join('; ') + ' (only the one above is read; to switch, press a button on another)' : 'none'),
     ].join('\n');
@@ -487,7 +511,7 @@
       '軸：' + (axs || '無'),
       '判定：走 ' + dirName + ' · 右搖桿 ' + st.rx.toFixed(2) + ',' + st.ry.toFixed(2) + (st.dx || st.dy ? ' · 十字鍵／帽子 ' + st.dx + ',' + st.dy : ''),
       '左搖桿：' + (stickOk(gp) ? '讀得到 → 走路歸左搖桿，十字鍵 ↑觀天 ↓睡 ←→遠近' : '還沒讀到 → 十字鍵先管走路。推一推左搖桿，看上面「軸」哪一根標★；都沒★就是瀏覽器讀不到，按「教一遍」或從 Steam 開（Steam 輸入）'),
-      '右搖桿按下：' + (S.equip ? '現在是選裝備（左搖桿、十字鍵挑裝備，人站著）' : '現在是走路') + '；按一下切換',
+      '右搖桿按下：' + (S.equip ? '現在是選裝備（L2／R2 換類，左搖桿、十字鍵在類裡挑，人站著）' : '現在是走路') + '；近處沒有敵時按一下切換，陸上五格、海上三格內有敵就是打',
       '走路照：' + (Array.isArray(m.lx) ? '教過的軸 ' + m.lx[0] + '／' + m.ly[0] : '軸 0／1') + (hats.size ? '，帽子軸 ' + Array.from(hats).join('、') + ' 當十字鍵' : '') + (Number.isInteger(m.a) ? ' · 教過的 A=' + m.a + ' B=' + m.b + ' X=' + m.x + ' Y=' + m.y : ''),
       '其他手柄：' + (others.length ? others.join('；') + '（只讀上面這一支；要換，按另一支的鍵）' : '沒有'),
     ].join('\n');
@@ -550,9 +574,9 @@
   function padKeys() {
     if (S.gear) return gearKeys();   // v0.9.124
     const ok = stickOk(curPad());
-    if (window.EN && EN.ja) return (S.equip ? '<b class="padeq">装備を選んでいる：' + K('←') + K('→') + ' 袋のマス · ' + K('↑') + ' 武器 · ' + K('↓') + ' 農具 · ' + K(lbl('rs')) + ' で歩きに戻る</b> · ' : '') + (ok ? K('左スティック') + ' 歩く · ' + K('十字キー') + ' ↑空を見る ↓眠る ←→遠近 · ' : K('十字キー') + ' 歩く（左スティックはまだ読めない） · ') + K(lbl('a')) + ' 取る／打つ · ' + K(lbl('x')) + ' 置く／使う · ' + K(lbl('y')) + ' 食べる · ' + K(lbl('l')) + K(lbl('r')) + ' 袋のマス（長押し：物 ⇄ 食べ物） · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具（押しながら右スティック←→で一つずつ） · ' + K('右スティック') + ' ↑製作 ↓眠る ←見聞録 →農書 · ' + K(lbl('rs')) + ' 歩き／装備選び · ' + K(lbl('ls')) + ' 武器 ⇄ 農具 · ' + K(lbl('minus')) + ' 地図 · ' + K(lbl('plus')) + ' 一時停止 · ' + K(lbl('b')) + ' コマンド（持ち物を整える、神兵、餌、捕まえる、パチンコ、写生、船倉……）· 船の上では ' + K(ok ? '左スティック' : '十字キー') + ' で船を進め、' + K('右スティック') + ' で甲板を歩く';   // v0.9.98 日文
-    if (window.EN && EN.on) return (S.equip ? '<b class="padeq">Choosing gear: ' + K('←') + K('→') + ' bag slot · ' + K('↑') + ' weapon · ' + K('↓') + ' farm tool · ' + K(lbl('rs')) + ' back to walking</b> · ' : '') + (ok ? K('L-stick') + ' move · ' + K('D-pad') + ' ↑sky ↓sleep ←→zoom · ' : K('D-pad') + ' move (left stick not read yet) · ') + K(lbl('a')) + ' take/hit · ' + K(lbl('x')) + ' place/use · ' + K(lbl('y')) + ' eat · ' + K(lbl('l')) + K(lbl('r')) + ' bag slot (hold: items ⇄ food) · ' + K(lbl('zl')) + ' weapon · ' + K(lbl('zr')) + ' farm tool (hold + R-stick ←→ to step) · ' + K('R-stick') + ' ↑craft ↓sleep ←journal →almanac · ' + K(lbl('rs')) + ' walk / choose gear · ' + K(lbl('ls')) + ' weapon ⇄ farm tool · ' + K(lbl('minus')) + ' map · ' + K(lbl('plus')) + ' pause · ' + K(lbl('b')) + ' commands (arrange gear, divine arms, feed, catch, slingshot, sketch, hold…) · afloat ' + K(ok ? 'L-stick' : 'D-pad') + ' sails, ' + K('R-stick') + ' walks the deck';   // v0.9.82 英文
-    return (S.equip ? '<b class="padeq">選裝備中：' + K('←') + K('→') + ' 換囊格 · ' + K('↑') + ' 武器 · ' + K('↓') + ' 農具 · ' + K(lbl('rs')) + ' 回到走路</b> · ' : '') + (ok ? K('左搖桿') + ' 走 · ' + K('十字鍵') + ' ↑觀天 ↓睡 ←→遠近 · ' : K('十字鍵') + ' 走（左搖桿還沒讀到） · ') + K(lbl('a')) + ' 取／打 · ' + K(lbl('x')) + ' 放／用 · ' + K(lbl('y')) + ' 吃 · ' + K(lbl('l')) + K(lbl('r')) + ' 換囊格（長按：物品⇄吃的） · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具（按著撥右搖桿←→換一格） · ' + K('右搖桿') + ' ↑製作 ↓睡 ←見聞 →農書 · ' + K(lbl('rs')) + ' 走路／選裝備（←→囊格 ↑武器 ↓農具） · ' + K(lbl('ls')) + ' 武器⇄農具 · ' + K(lbl('minus')) + ' 地圖 · ' + K(lbl('plus')) + ' 暫停 · ' + K(lbl('b')) + ' 指令（整理身上、神兵、餵、捉、彈弓、寫生、船艙……）· 船上 ' + K(ok ? '左搖桿' : '十字鍵') + ' 開船、' + K('右搖桿') + ' 船上走';
+    if (window.EN && EN.ja) return (S.equip ? '<b class="padeq">装備を選んでいる（' + catName(curCat()) + '）：' + K(lbl('zl')) + K(lbl('zr')) + ' 種類 · ' + K('←') + K('→') + K('↑') + K('↓') + ' 選ぶ · ' + K(lbl('rs')) + ' で歩きに戻る</b> · ' : '') + (ok ? K('左スティック') + ' 歩く · ' + K('十字キー') + ' ↑空を見る ↓眠る ←→遠近 · ' : K('十字キー') + ' 歩く（左スティックはまだ読めない） · ') + K(lbl('a')) + ' 取る／打つ · ' + K(lbl('x')) + ' 置く／使う · ' + K(lbl('y')) + ' 食べる · ' + K(lbl('l')) + K(lbl('r')) + ' 袋のマス（長押し：物 ⇄ 食べ物） · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具（押しながら右スティック←→で一つずつ） · ' + K('右スティック') + ' ↑製作 ↓眠る ←見聞録 →農書 · ' + K(lbl('rs')) + ' 近くに敵がいれば打つ、いなければ歩き／装備選び · ' + K(lbl('ls')) + ' 武器 ⇄ 農具 · ' + K(lbl('minus')) + ' 地図 · ' + K(lbl('plus')) + ' 一時停止 · ' + K(lbl('b')) + ' コマンド（持ち物を整える、神兵、餌、捕まえる、パチンコ、写生、船倉……）· 船の上では ' + K(ok ? '左スティック' : '十字キー') + ' で船を進め、' + K('右スティック') + ' で甲板を歩く';   // v0.9.98 日文
+    if (window.EN && EN.on) return (S.equip ? '<b class="padeq">Choosing gear (' + catName(curCat()) + '): ' + K(lbl('zl')) + K(lbl('zr')) + ' category · ' + K('←') + K('→') + K('↑') + K('↓') + ' pick · ' + K(lbl('rs')) + ' back to walking</b> · ' : '') + (ok ? K('L-stick') + ' move · ' + K('D-pad') + ' ↑sky ↓sleep ←→zoom · ' : K('D-pad') + ' move (left stick not read yet) · ') + K(lbl('a')) + ' take/hit · ' + K(lbl('x')) + ' place/use · ' + K(lbl('y')) + ' eat · ' + K(lbl('l')) + K(lbl('r')) + ' bag slot (hold: items ⇄ food) · ' + K(lbl('zl')) + ' weapon · ' + K(lbl('zr')) + ' farm tool (hold + R-stick ←→ to step) · ' + K('R-stick') + ' ↑craft ↓sleep ←journal →almanac · ' + K(lbl('rs')) + ' hit if a foe is near, else walk / choose gear · ' + K(lbl('ls')) + ' weapon ⇄ farm tool · ' + K(lbl('minus')) + ' map · ' + K(lbl('plus')) + ' pause · ' + K(lbl('b')) + ' commands (arrange gear, divine arms, feed, catch, slingshot, sketch, hold…) · afloat ' + K(ok ? 'L-stick' : 'D-pad') + ' sails, ' + K('R-stick') + ' walks the deck';   // v0.9.82 英文
+    return (S.equip ? '<b class="padeq">選裝備中（' + catName(curCat()) + '）：' + K(lbl('zl')) + K(lbl('zr')) + ' 換類 · ' + K('←') + K('→') + K('↑') + K('↓') + ' 挑 · ' + K(lbl('rs')) + ' 回到走路</b> · ' : '') + (ok ? K('左搖桿') + ' 走 · ' + K('十字鍵') + ' ↑觀天 ↓睡 ←→遠近 · ' : K('十字鍵') + ' 走（左搖桿還沒讀到） · ') + K(lbl('a')) + ' 取／打 · ' + K(lbl('x')) + ' 放／用 · ' + K(lbl('y')) + ' 吃 · ' + K(lbl('l')) + K(lbl('r')) + ' 換囊格（長按：物品⇄吃的） · ' + K(lbl('zl')) + ' 武器 · ' + K(lbl('zr')) + ' 農具（按著撥右搖桿←→換一格） · ' + K('右搖桿') + ' ↑製作 ↓睡 ←見聞 →農書 · ' + K(lbl('rs')) + ' 近處有敵是打，沒有是走路／選裝備 · ' + K(lbl('ls')) + ' 武器⇄農具 · ' + K(lbl('minus')) + ' 地圖 · ' + K(lbl('plus')) + ' 暫停 · ' + K(lbl('b')) + ' 指令（整理身上、神兵、餵、捉、彈弓、寫生、船艙……）· 船上 ' + K(ok ? '左搖桿' : '十字鍵') + ' 開船、' + K('右搖桿') + ' 船上走';
   }
   function refreshHints() {
     const gp = curPad(); S.fam = gp ? family(gp.id) : (S.fam || 'xbox');
@@ -565,10 +589,11 @@
   // v0.9.118：面板標題旁的按鍵說明（「點一下就做 · E/F/Esc 離開」）——手柄是最後用的時候藏起來，換成「A 按下 · B 返回」（CSS 的 body.padlast）
   function panelHints() {
     const t = tr('手柄：' + K(lbl('a')) + ' 按下 · ' + K(lbl('b')) + ' 返回 · ' + K(lbl('l')) + K(lbl('r')) + ' 換頁', 'Gamepad: ' + K(lbl('a')) + ' press · ' + K(lbl('b')) + ' back · ' + K(lbl('l')) + K(lbl('r')) + ' tabs', 'ゲームパッド：' + K(lbl('a')) + ' で決定 · ' + K(lbl('b')) + ' で戻る · ' + K(lbl('l')) + K(lbl('r')) + ' でページ');
+    const tc = t + tr(' · ' + K(lbl('zl')) + K(lbl('zr')) + ' 上下換類', ' · ' + K(lbl('zl')) + K(lbl('zr')) + ' category up/down', ' · ' + K(lbl('zl')) + K(lbl('zr')) + ' で種類を上下');   // v0.9.136 製作欄多一句
     for (const sp of document.querySelectorAll('.maphead span')) {
       if (sp.classList.contains('padhint') || !sp.querySelector(':scope > kbd')) continue;
       let h = sp.nextElementSibling; if (!h || !h.classList.contains('padhint')) { h = document.createElement('span'); h.className = 'padhint dim'; sp.after(h); }
-      if (h.innerHTML !== t) h.innerHTML = t;
+      const want = sp.closest('#craft') ? tc : t; if (h.innerHTML !== want) h.innerHTML = want;
     }
   }
 
@@ -714,7 +739,7 @@
   window.PAD = {
     glyphs, openPadset, closePadset, openMenu, closeMenu, setLayout,
     openKb, closeKb: kbClose, focusOn: (el) => { S.scope = el && el.closest('.overlay'); setFocus(el); }, get steamKb() { return S.steamKb; },   // v0.9.118 螢幕鍵盤（focusOn 給測試用）
-    get last() { return S.last; }, get mode() { return S.mode; }, get equip() { return !!S.equip; }, get gear() { return !!S.gear; }, setGear, get focus() { return S.focus; }, get cur() { return S.cur; },
+    get last() { return S.last; }, get mode() { return S.mode; }, get equip() { return !!S.equip; }, get cat() { return S.equip ? curCat() : ''; }, get gear() { return !!S.gear; }, setGear, get focus() { return S.focus; }, get cur() { return S.cur; },
     readout: () => readout(curPad()), family, _S: S,
     label: (r) => lbl(r), word: (w) => PADW(w), stick: () => stickOk(curPad()),   // v0.9.129 教程的手柄版：照手柄的家族寫鈕上的字、照語言寫「左搖桿／十字鍵」、左搖桿讀不讀得到
     enable(v) { S.on = v !== false; if (!S.on) releaseAll(); },

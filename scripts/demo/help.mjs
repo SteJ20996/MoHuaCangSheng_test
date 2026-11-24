@@ -71,7 +71,7 @@ export const HELP_REWRITE = {
     '<li><b>背景聲</b>：照你站的地方響（草原、樹林、海浪、溪川、寺、灶火、屋裡聽雨、洞窟、沼澤、晴夜蟲鳴），交界慢慢淡入；屋外下雨小一半、暫停時小到三成。暫停面板「背景聲」調大小（最左是關），<kbd>N</kbd> 靜音一起關。</li>',
     '<li><b>Ambience</b>: sounds follow where you stand — grassland, forest, shore, stream, temple, stove or rain indoors, cave, marsh, insects on clear nights — crossfading as you go; halved outdoors in rain, a third while paused or in a panel. Set it with the pause panel’s Ambience slider (far left is off); <kbd>N</kbd> mutes all. All synthesised live.</li>',
     '<li><b>環境音</b>：立っている場所の音が鳴る（草原、森、海辺、谷川、寺、家の中のかまど、家で聞く雨、洞窟、沼、晴れた夜の虫）。境目でゆっくり替わり、屋外の雨では半分、一時停止や画面を開いているときは三割。大きさは一時停止画面の「環境音」で（左いっぱいで消える）、<kbd>N</kbd> の消音でも消える。</li>'] },
-  '湧與濤': { hash: 'f29ea3a142', html: [
+  '湧與濤': { hash: '78f510bf68', html: [
     '<li><b>湧</b>：海上偶爾起浪，彎彎的一長道「湧」順風推，碰岸就碎；常一組兩三道。一組浪只推你坐的船一次（孤帆一格），停著的船不動；有岸、船、獸擋著就停，船靠著岸推不動。湧不傷人。浪往下風走：春東風、夏南風、秋西風、冬北風，一半偏四十五度，狂風時照風向；離岸八格內的湧一律朝陸地拍。</li>',
     '<li><b>Swells</b>: now and then curving crests of <span data-han>湧</span> roll downwind across the sea and break on the shore, often in sets of two or three. Each set pushes your boat once (a skiff 1 tile); shore, boats or beasts in the way stop it, swells can’t move a boat touching shore, and moored boats never move. Swells never hurt. Waves follow the season’s wind (spring east, summer south, autumn west, winter north), half the time 45° off, or the gale; within 8 tiles of shore swells always roll landward.</li>',
     '<li><b>湧</b>：海にはときどき「湧」の字が弧を描く小波が風下へ寄せ、岸で砕ける。よく二、三本並ぶ。一組は乗っている船を一度だけ押し（孤帆は一マス）、泊めた船は押さない。岸・船・獣の前で止まり、岸に着けた船は動かない。湧は傷つけない。向きは春は東風、夏は南風、秋は西風、冬は北風の風下（半分は四十五度それる）、強風なら風向きどおり。岸から八マス以内の湧はかならず陸へ向かう。</li>'] },

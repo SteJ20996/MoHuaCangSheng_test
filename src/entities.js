@@ -51,7 +51,8 @@
   // 浮著追人，貼著船或人咬一口（力）；潛蹤：沉下去 SNAKE.dive 息打不到、看不見，浮上來前 SNAKE.bubbleT 息在那裡冒「泡」，浮上來撞船（船掉 SNAKE.ram）或撞人（力）；
   // 長蛇纏舟：貼著船纏 SNAKE.coil 息，船動不了、每息掉 SNAKE.coilDmg，纏著時打頭多吃 SNAKE.coilK；吞象：頭抬起蓄 SNAKE.gapeT 息，面前三格寬、SNAKE.gapeLen 格長一條（溺），
   // 岸上離水 SNAKE.shore 格內也搆得到；命剩一半起加毒涎：SNAKE.spitR 格內吐一口，SNAKE.spitFly 息後落地一圈三格，中了照蛇毒。打尾吃 SNAKE.tailK，命剩一半以下只剩 SNAKE.tailLow（v0.8.16 使用者定）
-  const SNAKE = { tail: 6, step: 0.34, leash: 62, sense: 40, bite: 18, biteGap: 1.8, diveGap: [12, 16], dive: [6, 10], diveStep: 0.2, diveR: 14, bubbleT: 1.5, ram: 25, coil: 4, coilDmg: 8, coilGap: [14, 18], coilK: 1.5,
+  // v0.9.136 使用者定：纏舟先蓄 SNAKE.coilWarn 息（照難度 g.diff.coilWarn：逍遙 1.2、初履 1、人間 0.8、宗師 0.6；船四周浮出一圈蛇身的影、一聲嘶，蛇停著不動），蓄完船還貼著才纏上；開走了就落空，冷卻只剩一半（g.snakeCoilWarn／snakeCoilMiss）
+  const SNAKE = { tail: 6, step: 0.34, leash: 62, sense: 40, bite: 18, biteGap: 1.8, diveGap: [12, 16], dive: [6, 10], diveStep: 0.2, diveR: 14, bubbleT: 1.5, ram: 25, coil: 4, coilDmg: 8, coilGap: [14, 18], coilK: 1.5, coilWarn: 0.8,
     gape: 30, gapeT: 1.5, gapeLen: 4, gapeR: 4, gapeGap: [10, 14], shore: 2, spitAt: 0.5, spitR: 6, spitFly: 0.8, spitGap: [8, 11], spitPer: 1.5, spitT: 9, tailK: 0.75, tailLow: 0.25 };
   // 畢方（v0.8.25，小魔王）：只在火島，一隻腳跳著走，一跳兩格（BIRD.hop 息一跳），落腳的地方起訛火（遊戲端 g.falseFire）；貼著啄一下（力），
   // 啄完一半機會跳開；BIRD.cryR 格內隔 BIRD.cryGap 息一聲鳴，你身邊三處先冒圈、一息後燒起來（遊戲端 g.birdCry）
@@ -469,6 +470,13 @@
     }
     snakeTimers(e, g, p, dt) {   // 不跟著步子走的倒數：招式的冷卻、潛著的時間、冒泡、纏舟、吞象、毒涎
       for (const k of ['diveCD', 'coilCD', 'gapeCD', 'spitCD']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
+      if (e.state === 'coilWind') {   // 纏舟的蓄勢（v0.9.136）
+        e.windLeft -= dt;
+        if (e.windLeft <= 0) {
+          if (p.sailing && this.snakeReach(e, g, p) <= 1) { e.state = 'coil'; e.coilLeft = SNAKE.coil; e.coilAcc = 0; e.moveT = 0.2; if (g.snakeCoilStart) g.snakeCoilStart(e); }
+          else { e.state = 'swim'; e.coilCD = U.r4(rnd(SNAKE.coilGap) / 2); e.moveT = 0.3; if (g.snakeCoilMiss) g.snakeCoilMiss(e); }
+        }
+      }
       if (e.state === 'coil') {
         e.coilLeft -= dt; e.coilAcc = (e.coilAcc || 0) + dt;
         while (e.coilAcc >= 1) { e.coilAcc -= 1; if (g.snakeCoilTick) g.snakeCoilTick(e); }
@@ -484,12 +492,12 @@
     }
     snakeAct(e, g, p, night) {
       const d = U.cheb(e.x, e.y, p.x, p.y), frac = e.hp / (e.max || DB['修蛇'].hp), den = e.den;
-      if (e.state === 'coil' || e.state === 'gape') { e.moveT = 0.2; return; }
+      if (e.state === 'coil' || e.state === 'gape' || e.state === 'coilWind') { e.moveT = 0.2; return; }
       if (e.under) { const t = e.bubble || p; e.moveT = SNAKE.diveStep; if (U.cheb(e.x, e.y, t.x, t.y) > 0) this.snakeStep(e, g, p, t.x, t.y, true); return; }
       if (d > SNAKE.sense) { e.moveT = 1 + Math.random(); if (den && U.dist(e.x, e.y, den.x, den.y) > 12) this.snakeStep(e, g, p, den.x, den.y, false); else { const [dx, dy] = N8[Math.floor(Math.random() * 8)]; this.snakeStep(e, g, p, e.x + dx * 3, e.y + dy * 3, false); } return; }
       const reach = this.snakeReach(e, g, p);
       if (!(e.diveCD > 0) && d <= SNAKE.diveR) { e.under = true; e.diveLeft = rnd(SNAKE.dive); e.bubble = null; e.moveT = 0.3; if (g.snakeDive) g.snakeDive(e); return; }   // 潛蹤
-      if (p.sailing && reach <= 1 && !(e.coilCD > 0)) { e.state = 'coil'; e.coilLeft = SNAKE.coil; e.coilAcc = 0; e.moveT = 0.2; if (g.snakeCoilStart) g.snakeCoilStart(e); return; }   // 長蛇纏舟
+      if (p.sailing && reach <= 1 && !(e.coilCD > 0)) { e.state = 'coilWind'; e.windLeft = e.windT = (g.diff && g.diff.coilWarn) || SNAKE.coilWarn; e.moveT = 0.2; if (g.snakeCoilWarn) g.snakeCoilWarn(e); return; }   // 長蛇纏舟：先蓄勢（v0.9.136），蓄完還貼著才纏上
       if (!(e.gapeCD > 0) && d >= 1 && d <= SNAKE.gapeR) { e.state = 'gape'; e.gapeLeft = SNAKE.gapeT; e.gdx = Math.sign(p.x - e.x); e.gdy = Math.sign(p.y - e.y); e.moveT = 0.2; if (g.snakeGapeWind) g.snakeGapeWind(e); return; }   // 吞象：方向這時定下
       if (frac <= SNAKE.spitAt && !(e.spitCD > 0) && !e.spit && d <= SNAKE.spitR) { e.spit = { x: p.x, y: p.y, t: SNAKE.spitFly }; e.spitCD = rnd(SNAKE.spitGap); if (g.snakeSpitOut) g.snakeSpitOut(e); }   // 毒涎（命剩一半起）
       if (reach <= 1) {

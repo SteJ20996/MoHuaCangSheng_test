@@ -885,6 +885,11 @@
           const shade = !!e.shade, ink = shade ? '#2b2a30' : d.ink, tailInk = shade ? '#55535c' : '#3a4a36', SN = g.ents.constructor.SNAKE;
           if (shade) { ctx.save(); ctx.globalAlpha = 0.72; }
           if (e.state === 'gape') { ctx.save(); ctx.fillStyle = 'rgba(180,57,42,' + (0.14 + 0.08 * Math.sin(now * 12)) + ')'; for (const [cx2, cy2] of g.ents.gapeCells(e)) ctx.fillRect(ox + cx2 * T, oy + cy2 * T, T, T); ctx.restore(); }
+          if (e.state === 'coilWind' && p.sailing) {   // v0.9.136 纏舟的預警：船四周浮出一圈蛇身的影子，越收越緊
+            const box = g.shipBox(), k = 1 - Math.max(0, e.windLeft || 0) / (e.windT || SN.coilWarn), cx = box ? box.x : p.rx + 0.5, cy = box ? box.y : p.ry + 0.5, rx = (box ? box.W / 2 + 0.9 : 1.4) + (1 - k) * 0.9, ry = (box ? box.H / 2 + 0.7 : 1.2) + (1 - k) * 0.9;
+            ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,' + (0.4 + 0.25 * Math.sin(now * 18)) + ')'; ctx.lineWidth = T * 0.18; ctx.setLineDash([T * 0.55, T * 0.3]); ctx.lineDashOffset = -now * T * 2.5;
+            ctx.beginPath(); ctx.ellipse(ox + cx * T, oy + cy * T, rx * T, ry * T, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+          }
           if (e.spit) { ctx.save(); ctx.fillStyle = 'rgba(77,110,58,0.2)'; ctx.fillRect(ox + (e.spit.x - 1) * T, oy + (e.spit.y - 1) * T, T * 3, T * 3); ctx.restore(); this.drawGlyph('涎', G.INK.plant, ox + e.spit.x * T + T / 2, oy + e.spit.y * T + T / 2, T * 0.7, 0, 0.85); }
           if (e.under) {
             ctx.save(); ctx.strokeStyle = 'rgba(47,88,120,0.35)'; ctx.lineWidth = 1.5;
