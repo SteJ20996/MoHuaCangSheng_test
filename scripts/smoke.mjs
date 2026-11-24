@@ -653,12 +653,14 @@ const result = await page.evaluate(async () => {
       const fog = w.addFog(null, w.time + DAY, false, window.World.newFogShape(18), [X + 1.5, Y + 5.5]);
       const rel = () => { const cs = [...fog.cells].map(k => k.split(',').map(Number)), mx = Math.min(...cs.map(c => c[0])), my = Math.min(...cs.map(c => c[1])); return cs.map(([x, y]) => (x - mx) + ':' + (y - my)).sort().join('|'); };
       const dirs = new Set(); let sizes = true, land = true, moves = 0, morphs = 0, last = rel();
+      const rand0 = window.U.trueRand; { let t = 20261124; window.U.trueRand = () => { t = (t + 0x6D2B79F5) | 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }   // v0.9.132（main 的 v0.10.5 先修）：挪的方向靠真隨機（U.trueRand），偶爾四十步只走兩個方向就沒過；這一段換成固定種子，條件照舊
       for (let i = 0; i < 40; i++) {
         const gx = fog.gx, gy = fog.gy; w.moveFog(fog, X, Y - 30);
         if (fog.gx !== gx || fog.gy !== gy) { moves++; dirs.add((Math.round(Math.atan2(fog.gy - gy, fog.gx - gx) / (Math.PI / 4)) + 8) % 8); }
         const cells = [...fog.cells].map(k => k.split(',').map(Number)); if (cells.length < 5 || cells.length > 30) sizes = false; if (!cells.every(([x, y]) => w.fogLand(x, y))) land = false;
         fog.age += 90; const sh = rel(); if (sh !== last) morphs++; last = sh;
       }
+      window.U.trueRand = rand0;
       ok('with no light a fog drifts in several directions, keeps 5–30 cells, never turns back, and keeps changing shape', dirs.size >= 3 && moves === 40 && sizes && morphs >= 10, [[...dirs], moves, sizes, morphs]);
       w.removeFog(fog.id); }
   }
@@ -7238,15 +7240,37 @@ try {
     await ac.close(); }
   { // v0.9.131 使用者：「手機版本自動默認橫版」；審查報告第 9 項（手機直向）：直拿的手機整頁轉成橫向；橫拿（高 500 以下）的版面五條、印、衣甲、囊不互相蓋住；不轉的直向（norot=1）魂環不蓋五條
     const box = (pg) => pg.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
-      return { rot: document.documentElement.classList.contains('rot'), w: XIEYI.game.renderer.w, h: XIEYI.game.renderer.h, seal: R('#seal'), vit: R('#vitals'), ring: R('#soulring'), worn: R('#worn'), stats: R('#wornstats'), bottom: R('#bottom .rowline') || R('#toolbar'), msg: R('#msg'), keys: R('#keys'), tap: (() => { const r = XIEYI.game.renderer, sx = XIEYI_ROT.on() ? innerWidth - r.h / 2 : r.w / 2 + 40, sy = XIEYI_ROT.on() ? r.w / 2 + 40 : r.h / 2; return XIEYI.game.unTilt(sx, sy); })() }; });
+      return { rot: document.documentElement.classList.contains('rot'), w: XIEYI.game.renderer.w, h: XIEYI.game.renderer.h, tile: XIEYI.game.renderer.tile, cy: XIEYI.game.renderer.cy0(), seal: R('#seal'), vit: R('#vitals'), ring: R('#soulring'), worn: R('#worn'), stats: R('#wornstats'), bottom: R('#bottom .rowline') || R('#toolbar'), msg: R('#msg'), keys: R('#keys'), tap: (() => { const r = XIEYI.game.renderer, sx = XIEYI_ROT.on() ? innerWidth - r.h / 2 : r.w / 2 + 40, sy = XIEYI_ROT.on() ? r.w / 2 + 40 : r.h / 2; return XIEYI.game.unTilt(sx, sy); })() }; });
     const hit = (a, b) => !!a && !!b && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
     const mob = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('mobile page: ' + e.message));
       await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(300);
       await pg.evaluate(() => document.querySelectorAll('.toast').forEach(e => e.remove())); const r = await box(pg); await c.close(); return r; };
     const land = await mob(844, 390), rot = await mob(390, 844), por = await mob(390, 844, '&norot=1');
+    const desk = await mob(1280, 720);   // 一般的畫面照舊
     ok2('v0.9.131: a phone held upright turns the whole page to landscape (html.rot) — the canvas is drawn 844×390 and a tap one tile right of you maps back to that tile', rot.rot && rot.w === 844 && rot.h === 390 && Math.abs(rot.tap.x - (844 / 2 + 40)) < 1 && Math.abs(rot.tap.y - 195) < 1 && !land.rot && land.w === 844, { rot: [rot.rot, rot.w, rot.h, rot.tap], land: [land.rot, land.w, land.h] });
+    ok2('v0.9.132 (user: 視角抬高、縱向看到 18 個字): on a short screen (844×390, also when an upright phone is turned) tiles shrink so at least 18 rows show (21 px) and the view centre sits 8% higher (above the bag rows); a normal screen keeps 40 and the middle', land.tile === 21 && rot.tile === 21 && 390 / land.tile >= 18 && Math.abs(land.cy - (195 - Math.round(390 * 0.08))) < 0.5 && desk.tile === 40 && desk.cy === 360, { land: [land.tile, land.cy], rot: [rot.tile, rot.cy], desk });
     ok2('v0.9.131: on a short landscape screen (844×390) the key list is gone and the seal, the five bars, the ring, the worn slots and the bag rows do not cover each other (the worn stats are folded away)', !land.keys && !hit(land.seal, land.vit) && !hit(land.vit, land.ring) && !hit(land.vit, land.worn) && !hit(land.worn, land.bottom) && !land.stats, land);
     ok2('v0.9.131: upright without turning (norot=1, 390×844) the soul ring no longer covers the five bars and the hint at the bottom no longer covers the worn stats', !por.rot && !hit(por.ring, por.vit) && !hit(por.msg, por.stats) && !hit(por.vit, por.worn), por);
+  }
+  { // v0.9.132 使用者：設定裡可以選要不要「左邊走位虛擬旋鈕、右邊幾個操作按鈕」——手機（觸控）預設開、電腦預設關；推搖桿真的走、鈕送的是同一套按鍵；直拿轉成橫向時方向照畫面
+    const touch = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('touch page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      await pg.evaluate(() => { document.querySelectorAll('.toast').forEach(e => e.remove()); const g = XIEYI.game, w = g.world, p = g.player; g.ents.list = []; for (let y = p.y - 6; y <= p.y + 6; y++) for (let x = p.x - 6; x <= p.x + 6; x++) if (x !== p.x || y !== p.y) w.set(x, y, '草'); });
+      const r = await pg.evaluate(() => { const b = document.getElementById('tp-stick').getBoundingClientRect(), e = document.querySelector('#tp-btns .tp-e').getBoundingClientRect(); return { shown: !document.getElementById('touchpad').classList.contains('hidden'), sx: b.left + b.width / 2, sy: b.top + b.height / 2, ex: e.left + e.width / 2, ey: e.top + e.height / 2, rot: document.documentElement.classList.contains('rot') }; });
+      const x0 = await pg.evaluate(() => XIEYI.game.player.x);
+      await pg.mouse.move(r.sx, r.sy); await pg.mouse.down(); await pg.mouse.move(r.rot ? r.sx : r.sx + 40, r.rot ? r.sy + 40 : r.sy, { steps: 4 });   // 畫面上往右推（轉成橫向時是螢幕的往下）
+      const held = await pg.evaluate(() => [...XIEYI.game.keys].join()); await pg.waitForTimeout(700); const x1 = await pg.evaluate(() => XIEYI.game.player.x);
+      await pg.mouse.up(); await pg.waitForTimeout(100); const after = await pg.evaluate(() => [...XIEYI.game.keys].join());
+      await pg.mouse.move(r.ex, r.ey); await pg.mouse.down(); await pg.waitForTimeout(60); const eDown = await pg.evaluate(() => XIEYI.game.keys.has('KeyE')); await pg.mouse.up(); await pg.waitForTimeout(60); const eUp = await pg.evaluate(() => !XIEYI.game.keys.has('KeyE'));
+      await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(200); const pauseHid = await pg.evaluate(() => document.getElementById('touchpad').classList.contains('hidden'));
+      await pg.click('#pause-touch'); const off = await pg.evaluate(() => ({ pref: TOUCH.pref(), stored: localStorage.getItem('xieyi.touchpad'), txt: document.getElementById('pause-touch').textContent }));
+      await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(250); const offHid = await pg.evaluate(() => document.getElementById('touchpad').classList.contains('hidden'));
+      await c.close(); return { r, held, moved: x1 - x0, after, eDown, eUp, pauseHid, off, offHid }; };
+    const tl = await touch(844, 390), tr2 = await touch(390, 844);
+    const deskTouch = await page.evaluate(() => ({ pref: window.TOUCH ? TOUCH.pref() : null, hidden: document.getElementById('touchpad').classList.contains('hidden') }));
+    ok2('v0.9.132: on a touch phone the stick and buttons show by default; pushing the stick right holds D and you walk right, letting go releases it; 取 holds E while pressed', tl.r.shown && /KeyD/.test(tl.held) && tl.moved >= 2 && !/KeyD/.test(tl.after) && tl.eDown && tl.eUp, tl);
+    ok2('v0.9.132: with an upright phone turned to landscape, pushing the stick right on the turned screen still walks right', tr2.r.rot && /KeyD/.test(tr2.held) && tr2.moved >= 2, { rot: tr2.r.rot, held: tr2.held, moved: tr2.moved });
+    ok2('v0.9.132: pausing hides the stick and buttons; 觸控 in the pause panel turns them off (stored in xieyi.touchpad) and they stay hidden; a desktop browser has them off by default', tl.pauseHid && tl.off.pref === false && tl.off.stored === '0' && /關/.test(tl.off.txt) && tl.offHid && deskTouch.pref === false && deskTouch.hidden, { pause: tl.pauseHid, off: tl.off, offHid: tl.offHid, deskTouch });
   }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;

@@ -951,35 +951,54 @@ body.padlast .maphead .padhint { display: inline; }
 /* v0.9.131 使用者：「手機版本自動默認橫版」——手機直拿時（render.js 照直向、寬 600 以下、觸控判斷，加上 html.rot）整頁轉 90°：
    body 寬是螢幕的高、高是螢幕的寬，轉過去貼滿螢幕；裡面固定定位的東西跟著 body 一起轉 */
 html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+/* v0.9.132 使用者：「周圍按鍵大小縮小10%」——下面這組的縮放倍數都乘 0.9（印 .56、五條 .5、魂環 .41、衣甲 .5、囊 .58、提示框 .7），字小一號，位置跟著往上收 */
 /* 矮的橫向螢幕（手機橫拿，高 500 以下）：按鍵列收起（手機沒有鍵盤），五條、魂環、衣甲、底下的囊縮小，衣甲下的數值收起，山海衣的開關挪到右邊 */
 @media (max-height: 500px) {
   #keys { display: none !important; }
-  #seal { zoom: .62; }
-  #vitals { zoom: .56; top: calc((62px + env(safe-area-inset-top, 0px)) / .56); left: calc((14px + env(safe-area-inset-left, 0px)) / .56); }   /* zoom 連 top、left 一起縮：位置先除回去 */
+  #seal { zoom: .56; }
+  #vitals { zoom: .5; top: calc((56px + env(safe-area-inset-top, 0px)) / .5); left: calc((12px + env(safe-area-inset-left, 0px)) / .5); }   /* zoom 連 top、left 一起縮：位置先除回去 */
   #topright { gap: 4px; top: calc(8px + env(safe-area-inset-top, 0px)); }
-  #status { font-size: 13px; padding: 3px 8px; } #status b { font-size: 16px; }
-  #soulring { zoom: .46; }
-  #courlabel { font-size: 12px; padding: 1px 8px; }
-  #topright .hudbtns { gap: 4px; } #topright .hudbtns button { font-size: 12px; padding: 2px 8px; }
-  #wornwrap { zoom: .56; top: calc((196px + env(safe-area-inset-top, 0px)) / .56); left: calc((14px + env(safe-area-inset-left, 0px)) / .56); }
+  #status { font-size: 12px; padding: 2px 7px; } #status b { font-size: 14px; }
+  #soulring { zoom: .36; }   /* v0.9.132 使用者：右上這一圈再縮 12%（.41 → .36） */
+  #jingbeads, #courlabel, #topright .hudbtns { zoom: .88; }
+  #courlabel { font-size: 11px; padding: 1px 7px; }
+  #topright .hudbtns { gap: 4px; } #topright .hudbtns button { font-size: 11px; padding: 2px 7px; }
+  #wornwrap { zoom: .5; top: calc((176px + env(safe-area-inset-top, 0px)) / .5); left: calc((12px + env(safe-area-inset-left, 0px)) / .5); }
   #wornstats { display: none; }
-  #bottom { zoom: .64; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
-  #totemswitch { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: auto; top: calc(232px + env(safe-area-inset-top, 0px)); font-size: 12px; }
-  #toasts { zoom: .78; }
+  #bottom { zoom: .58; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
+  #toasts { zoom: .7; }
   #start .panel { zoom: .8; }
 }
 /* 手機直拿轉成橫向（html.rot）時媒體查詢照的是直著的螢幕，不會跟著轉：同一組再寫一份給 html.rot */
   html.rot #keys { display: none !important; }
-  html.rot #seal { zoom: .62; }
-  html.rot #vitals { zoom: .56; top: calc((62px + env(safe-area-inset-top, 0px)) / .56); left: calc((14px + env(safe-area-inset-left, 0px)) / .56); }   /* zoom 連 top、left 一起縮：位置先除回去 */
+  html.rot #seal { zoom: .56; }
+  html.rot #vitals { zoom: .5; top: calc((56px + env(safe-area-inset-top, 0px)) / .5); left: calc((12px + env(safe-area-inset-left, 0px)) / .5); }   /* zoom 連 top、left 一起縮：位置先除回去 */
   html.rot #topright { gap: 4px; top: calc(8px + env(safe-area-inset-top, 0px)); }
-  html.rot #status { font-size: 13px; padding: 3px 8px; } html.rot #status b { font-size: 16px; }
-  html.rot #soulring { zoom: .46; }
-  html.rot #courlabel { font-size: 12px; padding: 1px 8px; }
-  html.rot #topright .hudbtns { gap: 4px; } html.rot #topright .hudbtns button { font-size: 12px; padding: 2px 8px; }
-  html.rot #wornwrap { zoom: .56; top: calc((196px + env(safe-area-inset-top, 0px)) / .56); left: calc((14px + env(safe-area-inset-left, 0px)) / .56); }
+  html.rot #status { font-size: 12px; padding: 2px 7px; } html.rot #status b { font-size: 14px; }
+  html.rot #soulring { zoom: .36; }   /* v0.9.132 使用者：右上這一圈再縮 12%（.41 → .36） */
+  html.rot #jingbeads, html.rot #courlabel, html.rot #topright .hudbtns { zoom: .88; }
+  html.rot #courlabel { font-size: 11px; padding: 1px 7px; }
+  html.rot #topright .hudbtns { gap: 4px; } html.rot #topright .hudbtns button { font-size: 11px; padding: 2px 7px; }
+  html.rot #wornwrap { zoom: .5; top: calc((176px + env(safe-area-inset-top, 0px)) / .5); left: calc((12px + env(safe-area-inset-left, 0px)) / .5); }
   html.rot #wornstats { display: none; }
-  html.rot #bottom { zoom: .64; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
-  html.rot #totemswitch { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: auto; top: calc(232px + env(safe-area-inset-top, 0px)); font-size: 12px; }
-  html.rot #toasts { zoom: .78; }
+  html.rot #bottom { zoom: .58; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  html.rot #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
+  html.rot #toasts { zoom: .7; }
   html.rot #start .panel { zoom: .8; }
+/* v0.9.132 觸控搖桿與按鈕（src/touch.js）：左下搖桿、右下四顆鈕；淡墨底、按下時朱紅。在囊格上面、衣甲下面 */
+#touchpad { position: fixed; left: 0; top: 0; width: calc(100 * var(--vw)); height: calc(100 * var(--vh)); pointer-events: none; z-index: 40; }
+#touchpad.hidden { display: none; }
+#tp-stick { position: absolute; left: calc(18px + env(safe-area-inset-left, 0px)); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); width: 116px; height: 116px; border-radius: 50%; background: radial-gradient(circle, rgba(239,229,207,.35) 0, rgba(28,26,23,.10) 70%); border: 2px solid rgba(28,26,23,.32); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+#tp-knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(180,57,42,.55); box-shadow: 0 2px 6px rgba(0,0,0,.25); pointer-events: none; }
+#tp-btns { position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); width: 136px; height: 128px; pointer-events: none; }
+#tp-btns button { position: absolute; width: 52px; height: 52px; padding: 0; border-radius: 50%; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; font: 22px/1 var(--font); color: var(--ink); background: rgba(239,229,207,.72); border: 2px solid rgba(28,26,23,.45); box-shadow: 0 2px 5px rgba(0,0,0,.18); }
+#tp-btns button.word { font: 12px/1 var(--ui); }
+#tp-btns button.on { background: rgba(180,57,42,.8); color: #fff; border-color: var(--red-2); }
+#tp-btns .tp-e { right: 0; bottom: 0; width: 64px; height: 64px; font-size: 28px; }
+#tp-btns .tp-f { right: 74px; bottom: 0; }
+#tp-btns .tp-v { right: 6px; bottom: 74px; }
+#tp-btns .tp-c { right: 66px; bottom: 60px; }
+@media (max-height: 500px) { #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 100px; } #tp-btns { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); } }
+html.rot #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 100px; } html.rot #tp-btns { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+#pause .pause-touch { align-items: center; gap: 10px; } #pause .pause-touch .lab { font-size: 14px; } #pause .pause-touch button.on { border-color: var(--red); color: var(--red-2); }
