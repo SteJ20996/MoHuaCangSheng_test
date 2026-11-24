@@ -6464,6 +6464,57 @@ const result = await page.evaluate(async () => {
         delete st.knots; delete st.slack; delete st.trees; delete st.knotTip; delete st.yeming; delete st.tday; delete st.yemTip; delete st.houtu; for (const o of B.knots) B.set(o.x, o.y, '維'); C.applyKnots();
         g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');
       }
+      { // v0.10.14 西北之維與反轉：接上（不強迫、按兩次）、后土一拉、翻、頂、剪、土伯、說、翻滿了回到接上之前、四股都剪
+        const DAYS = XIEYI.DAY, txt = () => g.talking ? document.getElementById('talk-text').textContent : '', btns = () => g.talking ? [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|') : '';
+        const o = C.riftO(), FL = window.CH2.FLIP;
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯');
+        const a0 = B.anchor, gt = B.gates.slice().sort((u, v) => Math.hypot(u.x - a0[0], u.y - a0[1]) - Math.hypot(v.x - a0[0], v.y - a0[1]))[0];
+        st.houtu = { gate: gt.id, told: 1, met: g.day() }; st.trust = 10; delete st.flip; delete st.end; delete st.nw; delete st.trees;
+        // 還沒繫齊：地縫只有上去
+        st.knots = { NE: 1, SW: 1 }; g.talking = null; C.askCrack(); const two = btns(); g.talkPick('last'); g.talking = null;
+        const notYet = !/接回去/.test(two);
+        // 三條都繫上了：多一個「把手上那截地維接回去」；要按兩次；接上了后土、噎鳴走到地縫下，紙開始翻
+        st.knots = { NE: 1, SW: 1, SE: 1 }; st.slack = { SE: 1 }; for (const K of B.knots) B.set(K.x, K.y, '結'); C.applyKnots(); const hua0 = G.DB['華'].light;
+        C.askCrack(); const three = btns(); const ji = three.split('|').findIndex(x => /接回去/.test(x)); g.talkPick(ji); const firstAsk = txt(); g.talkPick(0); const warn = txt(); const armed = !st.flip && /爬回地上/.test(warn); g.talkPick(0);
+        const H = g.ents.list.find(e => e.type === '后土'), Y = g.ents.list.find(e => e.type === '噎鳴');
+        const started = !!st.flip && st.flip.p === 0 && !!st.nw && !!H && U.cheb(H.x, H.y, o.x, o.y) <= 4 && !!Y && U.cheb(Y.x, Y.y, o.x, o.y) <= 5 && [...document.querySelectorAll('.toast')].some(t => /綱舉目張/.test(t.textContent) && /萬目皆張/.test(t.textContent) && /維，綱也/.test(t.textContent));
+        ok('v0.10.14: with all three cords tied, the rift under the paper offers to splice the cord in your hand back on (not before; you can always say not now); it takes a second press with the warning that you can’t climb back up; then Houtu and Yeming come to the rift and the paper starts turning (“pull the headrope once and all the meshes open”)', notYet && /接回去/.test(three) && /西北為蹏通之維/.test(firstAsk) && armed && started, { notYet, three, armed, started, warn: warn.slice(-40) });
+        // 翻：不做事六分鐘翻滿；頂著慢一半、掉力；畫面往西北斜；畫面上方記著幾成；地縫爬不上去
+        p.x = p.rx = o.x; p.y = p.ry = o.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
+        st.flip.waveT = 1e9; C.flipTick(36); const p1 = st.flip.p; g.keys.add('KeyE'); p.sta = 100; C.flipTick(20); const p2 = st.flip.p - p1, sta1 = p.sta; g.keys.delete('KeyE'); C.flipTick(0.01);
+        const rateOk = Math.abs(p1 - 0.1) < 1e-3 && Math.abs(p2 - 20 / 360 / 2) < 1e-3 && Math.abs(sta1 - (100 - FL.braceSta * 20)) < 1e-3;
+        g.tiltTick(10); const tilt = g.tiltDeg; const bar = document.getElementById('flipbar'), barOk = !!bar && bar.style.display !== 'none' && /紙在翻：一成/.test(bar.textContent);
+        g.message('-'); C.askCrack(); const taut = /爬不上去/.test(g.msgText || '') && !g.talking;
+        ok('v0.10.14: left alone the paper turns over in six minutes; holding E facing the rift braces it (half as fast, stamina draining); the screen tilts northwest with it, a bar at the top shows how far it has turned, and the cord can’t be climbed', rateOk && tilt < -0.5 && barOk && taut, { p1, p2, sta1, tilt, barOk, taut, bar: bar && bar.textContent.slice(0, 20) });
+        // 剪：要刀或劍；剪了那一角的結鬆開、若華暗、交情 −5、翻得慢四分之一
+        const ne = [o.x + 2, o.y - 2]; p.x = p.rx = ne[0] - 1; p.y = p.ry = ne[1]; p.fx = 1; p.fy = 0; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白'); if (!(G.DB[B.get(ne[0], ne[1])] && G.DB[B.get(ne[0], ne[1])].walk > 0)) B.set(ne[0], ne[1], '白');
+        const tools0 = p.tools, tool0 = p.tool; p.tools = []; p.tool = -1; g.message('-'); g.pressGather(); const noBlade = /刀或劍/.test(g.msgText || '') && !st.flip.cut.NE;
+        p.tools = [{ n: '石刀', c: 1, dur: 40 }]; p.tool = 0; g.pressGather(); const ask = /西北|東北/.test(txt()) && /若華暗回去/.test(txt()); g.talkPick(0);
+        const t0 = st.trust; const cutOk = !!st.flip.cut.NE && !(st.knots || {}).NE && B.get(B.knots.find(K => K.id === 'NE').x, B.knots.find(K => K.id === 'NE').y) === '維' && G.DB['華'].light < hua0 && st.trust === 10 - FL.cutTrust;
+        const pa = st.flip.p; C.flipTick(36); const slowed = Math.abs(st.flip.p - pa - 0.075) < 1e-3;
+        ok('v0.10.14: cutting a strand needs a saber or sword in hand and a confirmation; the cut corner’s knot comes loose (the Ruo flowers dim), trust drops 5, and the paper turns a quarter more slowly', noBlade && ask && cutOk && slowed, { noBlade, ask, cutOk, slowed, trust: st.trust });
+        // 土伯一波一波來攔
+        st.flip.waveT = 0; C.flipTick(0.01); const wave = g.ents.list.filter(e => e.type === '土伯' && e.gate === 'flip').length;
+        ok('v0.10.14: Tubo come in waves to stop you', wave >= 1, { wave });
+        // 說：翻過六成以前后土不聽；過了六成，條件不夠就說缺什麼；夠了就有「讓光穿過去」→ 透
+        g.talking = null; C.talkHoutu(false); const early = txt(); g.talkPick(0);
+        st.flip.p = 0.65; C.talkHoutu(false); const lack = txt(), lackB = btns(); g.talkPick(0);
+        st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25;
+        C.talkYeming(); const plea = txt(); g.talkPick(0);
+        C.talkHoutu(false); const can = btns(); g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !g.ents.list.some(e => e.gate === 'flip') && [...document.querySelectorAll('.toast')].some(t => /透/.test(t.textContent) && /長明株/.test(t.textContent));
+        ok('v0.10.14: before six tenths Houtu won’t hear of it; after, he says what is lacking (ever-bright trees at four corners, trust); with both, “let the light through” ends it as Through; Yeming begs both sides', /攔不住|早就該翻/.test(early) && /長明株/.test(lack) && /還沒到那裡/.test(lack) && !/讓光穿過去/.test(lackB) && /讓光穿過去/.test(can) && tou && /你剪了|別剪/.test(plea) && /求父親別翻/.test(plea), { early: early.slice(0, 16), lack: lack.slice(0, 40), can, tou, plea: plea.slice(0, 30) });
+        // 翻滿了：回到接上之前（維、交情還原，四股繩收起來）
+        delete st.end; delete st.flip; st.knots = { NE: 1, SW: 1, SE: 1 }; st.trust = 12; C.applyKnots(); for (const K of B.knots) B.set(K.x, K.y, '結');
+        C.startFlip(); st.flip.waveT = 1e9; p.tools = [{ n: '石刀', c: 1, dur: 40 }]; p.tool = 0; C.doCut('SW'); st.flip.p = 0.999; C.flipTick(1);
+        const fan = !st.flip && !st.nw && !!(st.knots && st.knots.SW) && st.trust === 12 && B.get(B.knots.find(K => K.id === 'SW').x, B.knots.find(K => K.id === 'SW').y) === '結' && [...document.querySelectorAll('.toast')].some(t => /回到了接上西北之前/.test(t.textContent)) && C.tiltWant() === 0 && C.canJoin();
+        // 四股都剪：斷
+        C.startFlip(); st.flip.waveT = 1e9; for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); const duan = !!st.end && st.end.kind === 'duan' && !C.flipping() && [...document.querySelectorAll('.toast')].some(t => /四股都斷了/.test(t.textContent));
+        g.journalTab = 'youdu'; g.renderJournal(); const jy = document.getElementById('journal-body').textContent; document.getElementById('journal').classList.add('hidden'); g.journalTab = 'see';
+        ok('v0.10.14: if it turns all the way over, it plays out and comes back to before the splice (cords and trust restored); cutting all four strands ends it as Severed, which the journal records', fan && duan && /斷/.test(jy), { fan, duan, jy: jy.slice(jy.indexOf('西北'), jy.indexOf('西北') + 20) });
+        g.renderer.draw(g, 0.016, 1);
+        p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯');
+      }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;

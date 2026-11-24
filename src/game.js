@@ -2684,7 +2684,7 @@
       const sv = this.shown('hurt', v); this.message(tr('星移斗轉：天上的星繞著你轉（心），愜意 −' + sv + '；暈頭轉向（亂），方向鍵轉九十度，' + G2.dizzy + ' 息。', 'Turning Stars: the stars wheel around you (dread), ease −' + sv + '; your head spins (confusion), and your direction keys turn ninety degrees for ' + G2.dizzy + ' seconds.', '星移斗転：空の星があなたのまわりを巡る（心）、愜意 −' + sv + '。目が回り（乱）、方向キーが九十度ずれる、' + G2.dizzy + ' 秒。'));
     }
     tiltTick(dt) {       // 共工的空（v0.9，設計稿〈七〉）：整個畫面往西北斜三度，慢慢轉過去、轉回來；放大一點蓋住四角。滑鼠點的格子照轉回來的座標算（unTilt）
-      const e = this.ents.list.find(o => o.type === '共工'), want = e && e.mode === 'sky' && !(e.shiftT > 0) ? -GONG_TILT : 0, cur = this.tiltDeg || 0;
+      const e = this.ents.list.find(o => o.type === '共工'), want = e && e.mode === 'sky' && !(e.shiftT > 0) ? -GONG_TILT : (this.ch2 && this.ch2.tiltWant ? this.ch2.tiltWant() : 0), cur = this.tiltDeg || 0;   // v0.10.14 紙背反轉時照翻了幾成往西北斜（ch2/）
       if (cur === want) return;
       let nx = cur + (want - cur) * Math.min(1, dt * 3); if (Math.abs(want - nx) < 0.02) nx = want; this.tiltDeg = nx;
       const r = this.renderer, a = Math.abs(nx) * Math.PI / 180, big = Math.max(r.w, r.h) / Math.max(1, Math.min(r.w, r.h));
