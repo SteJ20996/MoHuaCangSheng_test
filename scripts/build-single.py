@@ -18,7 +18,7 @@ DEMO = '--demo' in sys.argv
 DEMO_SERVER = "// 試玩版（v0.9.38，build-single.py --demo 換上的）：只有本島，玩到魄來的頭一夜過完（v0.9.73 照難度：逍遙十八、初履十五、人間十二、宗師九夜）；沒有測試格。\nwindow.XIEYI_SERVER = { name: '試玩', test: [], demo: {} };"
 def script(m):
     src = DEMO_SERVER if DEMO and m.group(1) == 'src/server.js' else (root / m.group(1)).read_text(encoding='utf-8')
-    return '<script>\n' + src + '\n</script>'
+    return ('<script data-src="' + m.group(1) + '">\n' if DEMO else '<script>\n') + src + '\n</script>'   # v0.9.135：試玩時標上檔名，scripts/demo/build.mjs 照檔名剪
 body = re.sub(r'<script src="([^"]+)"></script>', script, body)
 # v0.8.10：測試服的單檔，標題後面加「測試服」，Artifact 的畫廊裡分得出來（正式服照舊只寫遊戲名；v0.9.37 從山海有形改名墨畫蒼生）
 srv = root / 'src' / 'server.js'
@@ -35,7 +35,12 @@ if '--page' in sys.argv:
             'body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style>\n'
             '</head>\n<body>\n' + fragment + '</body>\n</html>\n')
     (out_dir / 'index.html').write_text(page, encoding='utf-8'); print('wrote dist/index.html', len(page), 'bytes')
-elif DEMO:
-    (out_dir / 'xieyi-demo.html').write_text(fragment, encoding='utf-8'); print('wrote dist/xieyi-demo.html', len(fragment), 'bytes')
+elif DEMO:   # v0.9.135：試玩單獨打包——先寫未剪的 xieyi-demo.raw.html，再由 scripts/demo/build.mjs 剪成只有試玩的東西（剪不乾淨就停下、不寫 xieyi-demo.html）
+    import subprocess
+    raw = out_dir / 'xieyi-demo.raw.html'; raw.write_text(fragment, encoding='utf-8'); out = out_dir / 'xieyi-demo.html'
+    if out.exists(): out.unlink()
+    r = subprocess.run(['node', str(root / 'scripts' / 'demo' / 'build.mjs'), str(raw), str(out)])
+    if r.returncode != 0: sys.exit('試玩打包失敗：見上面 scripts/demo/build.mjs 的訊息')
+    print('wrote dist/xieyi-demo.html', out.stat().st_size, 'bytes')
 else:
     (out_dir / 'xieyi.html').write_text(fragment, encoding='utf-8'); print('wrote dist/xieyi.html', len(fragment), 'bytes')

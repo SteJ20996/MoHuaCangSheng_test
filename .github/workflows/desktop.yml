@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, ch1]   # v0.9.128 起兩份：main 是第二章這條線（0.10.x），ch1 是第一章（0.9.x，上 Steam 的第一章從正式庫的 ch1 打）
-    paths: ['src/**', 'index.html', 'style.css', 'scripts/build-single.py', 'desktop/**', '.github/workflows/desktop.yml']
+    paths: ['src/**', 'index.html', 'style.css', 'scripts/build-single.py', 'scripts/demo/**', 'desktop/**', '.github/workflows/desktop.yml']
 permissions:
   contents: read
 jobs:
@@ -50,9 +50,13 @@ jobs:
           fi
           echo "GAME_VER=$(grep -oE "GAME_VER = 'v[0-9.]+'" src/game.js | grep -oE 'v[0-9.]+')" >> "$GITHUB_ENV"
       - name: 產出單檔遊戲（正式庫另產試玩版）
+        # v0.9.135：試玩單獨打包（scripts/demo/build.mjs 剪掉後面的內容、掃黑名單）要 typescript 的解析器，裝在暫存資料夾、不動 desktop 的 lockfile
         run: |
           python scripts/build-single.py
-          if [ -n "$STEAM" ]; then python scripts/build-single.py --demo; fi
+          if [ -n "$STEAM" ]; then
+            npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/demo-ts" typescript@6.0.2
+            NODE_PATH="$RUNNER_TEMP/demo-ts/node_modules" python scripts/build-single.py --demo
+          fi
       - name: 裝 Electron 與打包工具
         working-directory: desktop
         run: npm ci --no-audit --no-fund
