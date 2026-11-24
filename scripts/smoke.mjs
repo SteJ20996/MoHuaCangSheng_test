@@ -3724,7 +3724,7 @@ const result = await page.evaluate(async () => {
     const free = A.LIST.map(a => a.id).filter(id => !A.has(id) && ['FU', 'LOCUST', 'BOLT'].indexOf(id) < 0), raw0 = localStorage.getItem(A.KEY);
     let merged = null; if (free.length >= 2) { A.reload(); const o = JSON.parse(localStorage.getItem(A.KEY) || '{"v":1,"got":{}}'); o.got[free[0]] = { t: 1 }; localStorage.setItem(A.KEY, JSON.stringify(o)); A.unlock(free[1], { day: 1 }); const st = JSON.parse(localStorage.getItem(A.KEY)); merged = !!st.got[free[0]] && !!st.got[free[1]]; }
     if (raw0 === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, raw0); A.reload();
-    ok('v0.9.62: 破曉 and 待旦 wait for the sunrise after the first night and after the first ghost night (v0.9.73: 18/15/12/9 by difficulty) — they used to come at midnight; 刳木為舟 needs a boat in the water, not just in the hold; 調和 is marked as reachable in the demo; an unlock in one tab no longer wipes one made in another', !dawnMid && dawnSun && !n13Mid && n13Sun && !shipHold && A.BY.HARMONY.demo === 1 && merged === true && !/魄頭一回/.test(A.BY.NIGHT13.desc), { dawnMid, dawnSun, n13Mid, n13Sun, shipHold, merged }); }
+    ok('v0.9.62: 破曉 and 待旦 wait for the sunrise after the first night and after the first ghost night (v0.9.73: 18/15/12/9 by difficulty) — they used to come at midnight; 刳木為舟 needs a boat in the water, not just in the hold; the demo’s achievements are what the demo can reach (v0.9.135: 刳木為舟 and 乘桴 in, 調和 out — no pots in the demo); an unlock in one tab no longer wipes one made in another', !dawnMid && dawnSun && !n13Mid && n13Sun && !shipHold && !A.BY.HARMONY.demo && A.BY.SHIP.demo === 1 && A.BY.ISLE.demo === 1 && merged === true && !/魄頭一回/.test(A.BY.NIGHT13.desc), { dawnMid, dawnSun, n13Mid, n13Sun, shipHold, merged }); }
   { // 手改的怪存檔讀得進
     g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')), bad = JSON.parse(JSON.stringify(sv)); bad.player.worn = Object.assign({}, bad.player.worn, { '帽': { n: '木', c: 1 } }); bad.player.meal = { k: '不知道', until: 1e12 }; bad.player.ship = { kind: '孤帆', hp: 10, x0: 'a', y0: 3 }; bad.player.sailing = false;
     let err = ''; try { g.load(bad); g.hudSig = ''; g.updateHUD(); } catch (e) { err = String(e); } const res = { err, hat: p.worn['帽'], meal: p.meal, x0: p.ship && p.ship.x0 };
@@ -7190,8 +7190,8 @@ try {
   { const k2 = 'xieyi.save.v5.2', k4 = 'xieyi.save.v5.4';
     await page.goto(base + '?demo=1&autostart=1&over=1&seed=41&slot=4', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && window.XIEYI.game.player, null, { timeout: 15000 });
     const d = await page.evaluate(() => { const g = XIEYI.game, sp = g.spawn; g.world.set(sp.x + 2, sp.y + 2, '磚'); g.save(4); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(4))); g.save = () => true; return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, demo: sv.demo, brick: [sp.x + 2, sp.y + 2] }; });
-    ok2('v0.9.91: the demo still makes the fourth generation (1600 paper) and marks its saves as demo saves', d.gen === 4 && d.R === 800 && d.saved === 4 && d.demo === 1, d);
-    await page.evaluate(([k2]) => { const sv = JSON.parse(localStorage.getItem('xieyi.save.v5.4')); delete sv.demo; localStorage.setItem(k2, JSON.stringify(Object.assign(sv, { seed: 4242 }))); localStorage.removeItem('xieyi.live'); }, [k2]);
+    ok2('v0.9.91: the demo makes its own paper (v0.9.135: the sixth generation, 600 paper) and marks its saves as demo saves', d.gen === 6 && d.R === 300 && d.saved === 6 && d.demo === 1, d);
+    await page.evaluate(([k2]) => { const sv = JSON.parse(localStorage.getItem('xieyi.save.v5.4')); delete sv.demo; sv.world.gen = 4; localStorage.setItem(k2, JSON.stringify(Object.assign(sv, { seed: 4242 }))); localStorage.removeItem('xieyi.live'); }, [k2]);
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150);
     const f = await page.evaluate(() => { document.getElementById('btn-saves').click(); const c = (n) => document.querySelector('.save-card[data-slot="' + n + '"]'); const c2 = c(2), c4 = c(4);
       return { card: c2 ? c2.textContent : '', bad2: !!(c2 && c2.classList.contains('bad')), card4: c4 ? c4.textContent : '', bad4: !!(c4 && c4.classList.contains('bad')) }; });   // 起始頁沒有 XIEYI（開了局才掛上），只看格子
@@ -7356,15 +7356,14 @@ try {
       return { note: note.classList.contains('hidden') ? '' : note.textContent, c2: card(2).textContent, g2: go(2).disabled, out2: !!card(2).querySelector('.save-out'), c3: card(3).textContent, g3: go(3).disabled, c4: card(4).textContent, g4: go(4).disabled }; });
     await page.keyboard.press('Enter'); await page.waitForTimeout(150);
     const e = await page.evaluate(() => ({ start: !document.getElementById('start').classList.contains('hidden'), game: !!(window.XIEYI && window.XIEYI.game), hint: document.getElementById('new-hint').textContent }));
-    ok2('v0.9.38: the demo start page says it is only the home island up to the first ghost night (v0.9.73: by difficulty, 逍遙十八、初履十五、人間十二、宗師九); a save past it (day 20) or off the island is marked 超出試玩 — 繼續 off, 匯出 kept, Enter leaves it alone — while a day-5 save carries on', /只有本島/.test(c.note) && /魄來的頭一夜/.test(c.note) && /逍遙十八、初履十五、人間十二、宗師九/.test(c.note) && /超出試玩/.test(c.c2) && c.g2 && c.out2 && !/超出試玩/.test(c.c3) && !c.g3 && /超出試玩/.test(c.c4) && c.g4 && e.start && !e.game && /試玩不能接著玩/.test(e.hint), { c, e });
+    ok2('v0.9.38: the demo start page says it is the home island (v0.9.135: and one nearby isle) up to the first ghost night (v0.9.73: by difficulty, 逍遙十八、初履十五、人間十二、宗師九); a save past it (day 20) is marked 超出試玩 — 繼續 off, 匯出 kept, Enter leaves it alone — while a day-5 save carries on (v0.9.135: so does one away from the home island)', /本島與海那邊的一座近島/.test(c.note) && /魄來的頭一夜/.test(c.note) && /逍遙十八、初履十五、人間十二、宗師九/.test(c.note) && /超出試玩/.test(c.c2) && c.g2 && c.out2 && !/超出試玩/.test(c.c3) && !c.g3 && !/超出試玩/.test(c.c4) && !c.g4 && e.start && !e.game && /試玩不能接著玩/.test(e.hint), { c, e });
     await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(2), key(3), key(4)]);
     await page.goto(base + '?demo=1&autostart=1&over=1&seed=5', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && !window.XIEYI.game.paused, null, { timeout: 15000 });
     const r = await page.evaluate(() => {
       const g = XIEYI.game, w = g.world, D = XIEYI.DAY, msg = () => g.msgText || '', toastT = () => document.getElementById('toasts').textContent; g.warnEnabled = false; w.fogP = 0; g.ents.seaP = 0;
       const o = { demo: !!g.demo(), nights: g.demoNights() };
-      g.craft('ship'); o.craft = msg(); o.boats = g.count('孤帆');
+      g.craft('ark'); o.ark = msg(); g.player.cour = 400; g.addItem('木板', 8); g.addItem('船槳', 1); g.addItem('船帆', 1); g.player.sta = 100; g.player.food = 100; g.craft('ship'); o.boats = (g.player.hold || []).filter(s => s.n === '孤帆').length;   // v0.9.135：試玩造得了孤帆（方舟沒有）
       g.launchShip({ n: '孤帆' }); o.launch = msg();
-      g.startDeploy('孤帆', { n: '孤帆' }); o.deploy = msg();
       const N = o.nights; w.time = N * D + 0.1 * D; g.update(0.016); o.lastNight = /試玩的最後一夜/.test(toastT()); o.stillOn = !g.demoDone && g.nightNo() === N;
       w.time = N * D + 0.5 * D; g.update(0.016); o.N = N; o.ghost = g.diff.ghost; o.cnN = window.CAL.cn(N);
       o.done = !!g.demoDone && g.paused && !document.getElementById('demoend').classList.contains('hidden'); o.text = document.getElementById('demoend-text').textContent; o.recap = document.getElementById('demoend-recap').textContent;
@@ -7372,7 +7371,7 @@ try {
       const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); o.saved = sv && sv.brief && sv.brief.day; o.beyond = XIEYI.Game.demoBeyond(sv);
       return o;
     });
-    ok2('v0.9.38: in the demo you cannot build, launch or deploy a ship (it says the sea is in the full game); the first ghost night (v0.9.73: by difficulty) warns it is the last; at the dawn after it the game stops on 待續 (v0.9.46: which says the island\'s wood makes a 孤帆 and the full game goes to sea) — saved, Esc does not unpause, and the save now counts as past the demo', r.demo && r.nights === r.ghost && r.ghost >= 9 && r.ghost <= 18 && /試玩/.test(r.craft) && r.boats === 0 && /試玩/.test(r.launch) && /試玩/.test(r.deploy) && r.lastNight && r.stillOn && r.done && r.text.indexOf('第' + r.cnN + '夜過去了') >= 0 && /本島的木頭夠造一艘孤帆；完整版裡，膽氣夠了就出海。/.test(r.text) && r.recap.indexOf('第 ' + (r.N + 1) + ' 日') >= 0 && r.noPause && r.saved === r.N + 1 && r.beyond.indexOf('第' + r.cnN + '夜') >= 0, r);
+    ok2('v0.9.38: in the demo (v0.9.135) you can build a skiff but not an ark, and launching is no longer refused for being the demo; the first ghost night (v0.9.73: by difficulty) warns it is the last; at the dawn after it the game stops on 待續 (v0.9.135: naming nothing from later on) — saved, Esc does not unpause, and the save now counts as past the demo', r.demo && r.nights === r.ghost && r.ghost >= 9 && r.ghost <= 18 && /試玩裡做不了/.test(r.ark) && r.boats === 1 && !/試玩/.test(r.launch) && r.lastNight && r.stillOn && r.done && r.text.indexOf('第' + r.cnN + '夜過去了') >= 0 && /近島的那一邊/.test(r.text) && !/共工|青龍|蜃|魔王/.test(r.text) && r.recap.indexOf('第 ' + (r.N + 1) + ' 日') >= 0 && r.noPause && r.saved === r.N + 1 && r.beyond.indexOf('第' + r.cnN + '夜') >= 0, r);
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); });
   }
   // 起始頁上的「生存之道」在起始頁上面（v0.5.6 前被起始頁蓋住）；起始頁沒有手柄設定
@@ -7483,7 +7482,7 @@ try {
     await dpe.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
     await dpe.goto(base + '?demo=1', { waitUntil: 'load' }); await dpe.waitForTimeout(150);
     const dfe = await dpe.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { over: p.scrollHeight - p.clientHeight, note: n.textContent }; });
-    ok2('v0.9.81: the English 試玩 start page explains the demo in English and still fits 1280×720', dfe.over <= 1 && /^Demo: the home island only/.test(dfe.note), dfe);
+    ok2('v0.9.81: the English 試玩 start page explains the demo in English and still fits 1280×720', dfe.over <= 1 && /^Demo: the home island and one nearby isle/.test(dfe.note), dfe);
     await dpe.close();
     // ============ v0.9.93 日文第一步：起始頁、存檔、成就、匯出與吐槽、暫停面板（其餘沒翻的退回英文） ============
     {

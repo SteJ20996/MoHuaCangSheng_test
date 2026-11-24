@@ -72,21 +72,21 @@
     { id: 'SHELTER', g: 'first', ch: '膝', name: '容膝', desc: '睡在磚、甓、門、窗圍起來、三十八格以內的屋裡。「審容膝之易安。」', en: 'Room Enough', enDesc: 'Sleep in a room of at most 38 tiles walled in with bricks, fired bricks, doors and windows.', demo: 1 },
     { id: 'GHOST', g: 'first', ch: '燭', name: '燭幽', desc: '讓一隻魄在地上的燈火裡煙滅。', en: 'Light in the Dark', enDesc: 'Let a wraith burn away in a lamp or fire on the ground.', demo: 1 },
     { id: 'NIGHT13', g: 'first', ch: '旦', name: '待旦', desc: '熬過魄來的頭一夜，看見天亮（逍遙第十八、初履第十五、人間第十二、宗師第九夜）。', en: 'Waiting for Dawn', enDesc: 'Survive the first night the wraiths walk and see the dawn (night 18, 15, 12 or 9, from Carefree to Grandmaster).', demo: 1 },   // v0.9.62：原本寫「魄頭一回出來的那一夜」，只有人間對（初履第二十一夜、宗師第九夜）
-    { id: 'EAGLE', g: 'first', ch: '鷹', name: '臂鷹', desc: '馴服一隻鷹。', en: 'Eagle on the Arm', enDesc: 'Tame an eagle.', demo: 1 },
+    { id: 'EAGLE', g: 'first', ch: '鷹', name: '臂鷹', desc: '馴服一隻鷹。', en: 'Eagle on the Arm', enDesc: 'Tame an eagle.' },
     { id: 'REVIVE', g: 'first', ch: '魂', name: '魂兮歸來', desc: '頭一回死了又活過來。', en: 'Soul, Come Back', enDesc: 'Die for the first time and rise again.', demo: 1 },
     // 耕讀漁樵
     { id: 'ANGLE', g: 'life', ch: '綸', name: '垂綸', desc: '用釣竿釣上一條魚。', en: 'Casting the Line', enDesc: 'Catch a fish with a rod.', demo: 1 },
     { id: 'HARVEST', g: 'life', ch: '穡', name: '稼穡', desc: '收成一畦自己種下的穀。', en: 'Sowing and Reaping', enDesc: 'Harvest grain you planted yourself.' },
-    { id: 'HARMONY', g: 'life', ch: '和', name: '調和', desc: '吃一頓調和的飯：五穀的菜，配一樣配菜。', en: 'In Harmony', enDesc: 'Eat a harmonised meal: a grain dish with a side dish.', demo: 1 },   // v0.9.62：試玩裡拿得到（野生的穗、釜甑、配菜都有）
-    { id: 'KILN', g: 'life', ch: '埴', name: '埏埴', desc: '在窯裡燒成第一件陶器。「埏埴以為器。」', en: 'Shaping Clay', enDesc: 'Fire your first pottery in a kiln.', demo: 1 },
+    { id: 'HARMONY', g: 'life', ch: '和', name: '調和', desc: '吃一頓調和的飯：五穀的菜，配一樣配菜。', en: 'In Harmony', enDesc: 'Eat a harmonised meal: a grain dish with a side dish.' },   // v0.9.62：試玩裡拿得到（野生的穗、釜甑、配菜都有）
+    { id: 'KILN', g: 'life', ch: '埴', name: '埏埴', desc: '在窯裡燒成第一件陶器。「埏埴以為器。」', en: 'Shaping Clay', enDesc: 'Fire your first pottery in a kiln.' },
     { id: 'CAT', g: 'life', ch: '狸', name: '狸奴', desc: '一隻狸肯留下來，守你的田。', en: 'A Cat for the Fields', enDesc: 'A wildcat agrees to stay and guard your fields.' },
     { id: 'HOME', g: 'life', ch: '居', name: '安居', desc: '睡在一間居裡：三十八格以內的屋子，屋裡有床、有灶、有櫃或甕。', en: 'Settled', enDesc: 'Sleep in a proper home: a room of at most 38 tiles with a bed, a stove and a chest or storage jar.', demo: 1 },
-    { id: 'PLAQUE', g: 'life', ch: '匾', name: '題匾', desc: '在自己屋子的門上掛一塊匾。', en: 'Naming the Hall', enDesc: 'Hang a plaque over the door of your house.', demo: 1 },
+    { id: 'PLAQUE', g: 'life', ch: '匾', name: '題匾', desc: '在自己屋子的門上掛一塊匾。', en: 'Naming the Hall', enDesc: 'Hang a plaque over the door of your house.' },
     { id: 'READ', g: 'life', ch: '讀', name: '晴耕雨讀', desc: '雨雪天或冬夜，在屋裡燈下讀書。', en: 'Plough by Sun, Read by Rain', enDesc: 'Read by lamplight indoors on a day of rain or snow, or a winter night.', demo: 1 },
-    { id: 'PILL', g: 'life', ch: '丹', name: '丹成', desc: '在鼎裡煉成一顆丹。', en: 'The Elixir', enDesc: 'Refine an elixir in the cauldron.', demo: 1 },
+    { id: 'PILL', g: 'life', ch: '丹', name: '丹成', desc: '在鼎裡煉成一顆丹。', en: 'The Elixir', enDesc: 'Refine an elixir in the cauldron.' },
     // 渡海
-    { id: 'SHIP', g: 'sea', ch: '舟', name: '刳木為舟', desc: '造一艘船，放下水。', en: 'Hollowing Wood for a Boat', enDesc: 'Build a boat and put it in the water.' },
-    { id: 'ISLE', g: 'sea', ch: '桴', name: '乘桴', desc: '登上本島以外、有名字的陸塊（四百格以上；地界的島、無名的孤嶼不算）。「乘桴浮于海。」', en: 'Afloat on a Raft', enDesc: 'Set foot on a named landmass beyond your home island (400 tiles or more; territory islands and nameless islets do not count).' },
+    { id: 'SHIP', g: 'sea', ch: '舟', name: '刳木為舟', desc: '造一艘船，放下水。', en: 'Hollowing Wood for a Boat', enDesc: 'Build a boat and put it in the water.', demo: 1 },
+    { id: 'ISLE', g: 'sea', ch: '桴', name: '乘桴', desc: '登上本島以外、有名字的陸塊（四百格以上；地界的島、無名的孤嶼不算）。「乘桴浮于海。」', en: 'Afloat on a Raft', enDesc: 'Set foot on a named landmass beyond your home island (400 tiles or more; territory islands and nameless islets do not count).', demo: 1 },
     { id: 'TOTEM', g: 'sea', ch: '衣', name: '山海衣', desc: '穿上山海衣：膽氣十六重、五件衣甲穿齊、至少一件鎢鋼。', en: 'Raiment of Mountains and Seas', enDesc: 'Wear the Raiment: courage tier 16, all five pieces worn, at least one of tungsten steel.' },
     { id: 'GOD', g: 'sea', ch: '兵', name: '神兵', desc: '鑄成一件神兵。', en: 'Divine Weapon', enDesc: 'Forge a divine weapon.' },
     { id: 'GATES', g: 'sea', ch: '津', name: '通衢', desc: '點亮十處傳送點。', en: 'Crossroads', enDesc: 'Light ten waypoints.' },
@@ -146,6 +146,14 @@
   };
   try { window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) mem = null; }); } catch (e) { /* ignore */ }   // 別的分頁寫了：下次重讀
   const demo = () => { const S = window.XIEYI_SERVER || {}; return !!S.demo || /[?&]demo=1\b/.test(location.search || ''); };
+  // v0.9.135 試玩那一份的說明（試玩沒有鼎、甓、甕；近島是有名字的陸塊）：〔中文, 英文, 日文〕
+  const DEMO_DESC = {
+    FIRE: ['在灶裡生起第一把火。', 'Light your first fire in a stove.', 'かまどに最初の火をおこす。'],
+    SHELTER: ['睡在磚、門、窗圍起來、三十八格以內的屋裡。「審容膝之易安。」', 'Sleep in a room of at most 38 tiles walled in with bricks, doors and windows. “I see how easily a space just big enough for my knees can bring peace.”', '煉瓦・扉・窓で囲まれた三十八マス以内の部屋で眠る。「膝を容るるの安んじ易きを審らかにす。」'],
+    HOME: ['睡在一間居裡：三十八格以內的屋子，屋裡有床、有灶、有櫃。', 'Sleep in a proper home: a room of at most 38 tiles with a bed, a stove and a chest.', '居で眠る：三十八マス以内の家で、寝床とかまど、櫃のあるもの。'],
+    ISLE: ['登上本島以外、有名字的陸塊。「乘桴浮于海。」', 'Set foot on a named landmass beyond the home island. “I will get upon a raft and float about on the sea.”', '本島の外の、名のある陸塊に上陸する。「桴に乗りて海に浮かばん。」'],
+  };
+  if (demo()) for (const a of LIST) { const d = DEMO_DESC[a.id]; if (d) { a.desc = d[0]; a.enDesc = d[1]; a.jaDesc = d[2]; } }
   const steam = () => { const s = window.XIEYI_STEAM; return s && typeof s.unlock === 'function' && !demo() ? s : null; };   // 試玩版不報 Steam（試玩是另一個 App）
   const A = {
     KEY, LIST, GROUPS, BY,
@@ -189,10 +197,10 @@
     },
     // 清單的 HTML：見聞錄的「成就」與起始頁的成就面板共用
     html() {
-      const o = read(), n = Object.keys(o.got).length, isDemo = demo(), E = !!(window.EN && window.EN.on), J = !!(window.EN && window.EN.ja), T = (zh, en, ja) => (J && ja !== undefined ? ja : E ? en : zh);   // v0.9.81：英文時寫 en／enDesc（Steamworks 的英文欄）；v0.9.93 日文寫 ja／jaDesc
-      let h = '<p class="ach-sum">' + T('已得 <b>' + n + '</b>／' + LIST.length, '<b>' + n + '</b> / ' + LIST.length + ' earned', '<b>' + n + '</b>／' + LIST.length + ' 獲得') + '<span class="dim small">' + T('　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : ''), ' — achievements belong to you, not to a save: whichever slot or game you earn them in, they count; the test slot earns none.' + (isDemo ? ' What you earn in the demo is kept on this machine and added when you open the full game.' : ''), '　実績はあなたについてくる：どのスロット、どの一局で取っても数える。テストスロットでは取れない。' + (isDemo ? '体験版で取ったものはこのパソコンに記録され、製品版を開いたときに加わる。' : '')) + '</span></p>';
+      const isDemo = demo(), SHOW = isDemo ? LIST.filter(a => a.demo) : LIST, o = read(), n = SHOW.filter(a => o.got[a.id]).length, E = !!(window.EN && window.EN.on), J = !!(window.EN && window.EN.ja), T = (zh, en, ja) => (J && ja !== undefined ? ja : E ? en : zh);   // v0.9.81：英文時寫 en／enDesc（Steamworks 的英文欄）；v0.9.93 日文寫 ja／jaDesc
+      let h = '<p class="ach-sum">' + T('已得 <b>' + n + '</b>／' + SHOW.length, '<b>' + n + '</b> / ' + SHOW.length + ' earned', '<b>' + n + '</b>／' + SHOW.length + ' 獲得') + '<span class="dim small">' + T('　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : ''), ' — achievements belong to you, not to a save: whichever slot or game you earn them in, they count; the test slot earns none.' + (isDemo ? ' What you earn in the demo is kept on this machine and added when you open the full game.' : ''), '　実績はあなたについてくる：どのスロット、どの一局で取っても数える。テストスロットでは取れない。' + (isDemo ? '体験版で取ったものはこのパソコンに記録され、製品版を開いたときに加わる。' : '')) + '</span></p>';
       for (const [g, label, labelEn, labelJa] of GROUPS) {
-        const rows = LIST.filter(a => a.g === g); if (!rows.length) continue;
+        const rows = SHOW.filter(a => a.g === g); if (!rows.length) continue;
         const k = rows.filter(a => o.got[a.id]).length;
         h += '<h3 class="ach-h">' + T(label, labelEn, labelJa) + T('　', ' ', '　') + '<span class="dim small">' + k + T('／', ' / ', '／') + rows.length + '</span></h3><ul class="ach-list">';
         for (const a of rows) {

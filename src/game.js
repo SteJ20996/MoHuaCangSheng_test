@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.14';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.15';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -30,7 +30,27 @@
   const verNewer = (v0) => { const v = verAlias(v0), a = verNo(v), b = verNo(GAME_VER); if (!a || !b) return false; for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
   const plainObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
-  if (new URLSearchParams(location.search).get('demo') === '1' && !SERVER.demo) SERVER.demo = {};   // v0.9.38：網址帶 ?demo=1 就照試玩服跑（冒煙測試用；只會收緊、不會打開什麼）
+  if (new URLSearchParams(location.search).get('demo') === '1' && !SERVER.demo) SERVER.demo = {};
+  if (SERVER.demo) {   // v0.9.135 試玩：<html> 掛 .demo，樣式表收起試玩沒有的（山海衣開關、魂環、四珠、龍虎榜）；洞的英文名不寫龍
+    document.documentElement.classList.add('demo');
+    for (const pl of G.PLACES) if (pl.enDemo) pl.en = pl.enDemo;
+    // 東西、地上的字的說明：有 demoFlavor 的讀它；其餘剪掉提到試玩沒有的東西的子句（照括號深度切在「。；」或英文的「. ; 」）
+    const CUT = /鐵|鎢|鋼|窯|鼎|釜|甑|蠶|繭|柘|茶|琴|首骨|瓶|果酒|符紙|燧|埴|陶|丹|匾|盆景|甕|缸|甓|精煤|大鉤|方舟|神兵|山海衣|魔王|神獸|蜃|龍|鯤|鵬|鮫|地界|外島|大漠|火山|雪原|青野|青丘|共工|傳送|建木|惜字亭|魂環|青鱗|\b(?:iron|tungsten|steel|kiln|cauldron|steamer|pot|silk|silkworms?|tea|qin|skulls?|bottles?|wine|talisman|flint|clay|pottery|elixirs?|plaque|arks?|divine|demons?|dragons?|Shen|Raiment|great hook|jiaoren|Kun|Peng|desert|volcano|Qingqiu|azure scale)\b|鉄|タングステン|竜|絹|果実酒|精炭|扁額|盆栽|神獣|砂漠|頭骨/i;
+    const FIX = [['、大漠的白天不掉力', ''], ['; no stamina lost in the desert by day', ''], ['、砂漠の昼でも力が減らない', ''], ['（孤帆一乘二、方舟二乘三）', '（孤帆一乘二）'], [' (a skiff is 1×2, an ark 2×3)', ' (a skiff is 1×2)'], ['（孤帆は一×二、方舟は二×三）', '（孤帆は一×二）']];
+    const trim = (t) => {
+      for (const [a, b] of FIX) t = t.split(a).join(b);
+      if (!CUT.test(t)) return t;
+      const out = []; let d = 0, cur = '';   // 中英兩種句號都切（英文說明常引一句中文原文，原本照「有沒有漢字」選一種，整段英文被當成一句剪掉；v0.9.135 自查）
+      for (let i = 0; i < t.length; i++) { const c = t[i]; cur += c; if ('（(「『“'.includes(c)) d++; else if ('）)」』”'.includes(c)) d = Math.max(0, d - 1); if (d) continue;
+        if (c === '。' || c === '；' || ((c === '.' || c === ';') && (t[i + 1] === ' ' || t[i + 1] === undefined))) { out.push(cur); cur = ''; } }
+      if (cur) out.push(cur);
+      const keep = []; for (const c of out) { if (CUT.test(c)) { if (/[。.]\s*$/.test(c) && keep.length) keep[keep.length - 1] = keep[keep.length - 1].replace(/；\s*$/, '。').replace(/;(\s*)$/, '.$1'); continue; } keep.push(c); }
+      return keep.join('').trim();
+    };
+    for (const tbl of [G.DB, G.ITEMS]) for (const k in tbl) { const o = tbl[k]; for (const [f, d] of [['flavor', 'demoFlavor'], ['enFlavor', 'enDemoFlavor'], ['jaFlavor', 'jaDemoFlavor']]) { if (o[d]) o[f] = o[d]; if (typeof o[f] === 'string') o[f] = trim(o[f]); } }
+    for (const k in G.MEALS) { const M = G.MEALS[k]; for (const f of ['text', 'enText', 'jaText']) if (typeof M[f] === 'string') M[f] = trim(M[f]); }
+    window.demoTrim = trim;
+  }   // v0.9.38：網址帶 ?demo=1 就照試玩服跑（冒煙測試用；只會收緊、不會打開什麼）
   const num = (c) => (c === Infinity ? '∞' : c);   // 測試格的無數個顯示成 ∞
   let DAY = 480;   // 一晝夜幾個現實世界秒：v0.9.100 起一律 480（使用者定）；v0.6.10–v0.9.99 看難度（初履 420、人間 360、宗師 300），v0.6.2–v0.6.9 一律 300。開島或讀檔時連 world.js 一起定下（World.setDay）
   // v0.9.100 使用者定：一日的消耗照難度定（一夜以晝夜各半算）——飽一日：逍遙 10（v0.9.101；v0.9.100 是 25.2）、初履 40.32、人間 50.4（原本人間一日的量）、宗師 55（DIFF.*.dayFood，沒寫就照 FOOD_DAY × hunger）；
@@ -544,6 +564,7 @@
       this.ents = new Entities(this.world);
       this.front = this.world; this.frontEnts = this.ents; this.backRaw = null;   // v0.10.0 第二章：地上（正面）這一張；紙背另一張由 ch2/ 開（this.ch2.back），走地維時 this.world、this.ents 整組換過去
       if (G.GEN >= 5) this.ents.seaP = 1.35 / 160;   // v0.9.91 第五版（2400 的紙）：第四版因為紙縮了、航程短了才多乘的 1.15 拿掉（v0.9.8 的 1.35 照舊）
+      if (SERVER.demo) this.ents.seaP = 0;   // v0.9.135 試玩的海上沒有蜃（濤見下面 billowP）
       this.world.playerLit = () => this.hasLight();   // 霧障躲光：玩家手裡或帽上的光也算
       this.world.roomLimitFor = (type) => type === '魄' ? this.diff.ghostRoom : this.diff.room;   // 小屋多小才擋得住，看難度
       this.world.rainLampP = this.diff.lampP; this.world.lampSafe = !!this.diff.lampSafe; this.ents.peace = !!this.diff.beastPeace; this.ents.miniSpd = this.diff.miniSpd || 1;   // 逍遙（v0.9.71）：燈不會壞、野獸不先動手
@@ -579,7 +600,7 @@
       this.world.onKiln = (x, y, r) => { if (U.cheb(x, y, this.player.x, this.player.y) <= 20) { this.message(tr('窯裡的「' + (G.KILN[r.out].label || r.out) + '」燒好了。', 'The kiln has finished firing: ' + (r.out === '燈' ? 'clay lamps' : tn(r.out)) + '.', '窯の「' + tn(G.KILN[r.out].label || r.out) + '」が焼き上がった。')); this.fx.push({ type: 'float', x, y, text: tr(G.KILN[r.out].label || r.out, EN.cap(tn(r.out)), tn(G.KILN[r.out].label || r.out)), color: G.INK.red, t: 0, dur: 1.2 }); } };   // v0.9.21
       this.world.peckLive = (x, y) => !this.player.dead && U.cheb(x, y, this.player.x, this.player.y) <= PECK_NEAR;   // v0.9.21
       this.world.onBreeze = () => this.message(tr('今天有和風：在屋外（三十八格以內的屋子外面）每五息愜意 +' + BREEZE_SAN + '。', 'A breeze today: outdoors (outside houses of up to 38 tiles), ease +' + BREEZE_SAN + ' every 5 seconds.', '今日はそよ風が吹いている：外（三十八マス以内の家の外）にいると五秒ごとに愜意 +' + BREEZE_SAN + '。'));
-      this.galePushP = GALE_PUSH_P; this.bolts = []; this.swellP = SWELL_P; this.billowP = BILLOW_P; this.waves = [];   // v0.9.91 浪（冒煙測試把兩個機率設 0）
+      this.galePushP = GALE_PUSH_P; this.bolts = []; this.swellP = SWELL_P; this.billowP = SERVER.demo ? 0 : BILLOW_P; this.waves = [];   // v0.9.91 浪（冒煙測試把兩個機率設 0）
       this.world.onFog = (f) => { const c = this.world.fogCenter(f), p = this.player, dx = c.x - p.x, dy = c.y - p.y; this.toast(tr('起霧了', 'Fog rising', '霧が出た'), tr(this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步起了一片霧障（' + f.cells.size + ' 格）。走進去，命飽暖力愜意各掉一成；帶著扇子可以吹散。', 'A fog bank (' + f.cells.size + ' tiles) has formed about ' + Math.round(Math.hypot(dx, dy)) + ' steps ' + this.dirName(dx, dy) + '. Walk into it and you lose a tenth of your life, food, warmth, stamina and ease; carry a fan to blow it away.', this.dirName(dx, dy) + 'へ約 ' + Math.round(Math.hypot(dx, dy)) + ' 歩のところに霧の壁（' + f.cells.size + ' マス）が出た。入ると命・飽・暖・力・愜意がそれぞれ一割減る。扇子があれば吹き払える。')); };
       this.world.onLampRuined = (x, y) => { this.toast(tr('雨澆壞了一盞燈', 'Rain ruined a lamp', '雨で灯が一つ壊れた'), tr('在 (' + x + ', ' + y + ')，燈沒了。屋外的燈淋著雨，每盞每息有 1/' + Math.round(1 / this.world.rainLampP) + ' 的機會淋壞；四面有磚的屋裡不怕。', 'The lamp at (' + x + ', ' + y + ') is gone. Each lamp left out in the rain has a 1/' + Math.round(1 / this.world.rainLampP) + ' chance per second of being ruined; indoors, behind brick walls, they’re safe.', '(' + x + ', ' + y + ') の灯がなくなった。雨に濡れた外の灯は、一つにつき毎秒 1/' + Math.round(1 / this.world.rainLampP) + ' の確率で壊れる。四方を煉瓦で囲った家の中なら大丈夫。')); SFX.fail(); };
       this.renderer = new Renderer($('world'), $('minimap'));
@@ -708,6 +729,7 @@
     tameChance() { return TAME_CHANCE[Math.min(TAME_CHANCE.length - 1, this.tameCount())]; }
     feedEagle(e) {      // 手持魚面向鷹按 F：野的投魚馴，馴了的餵魚回力
       this.removeItem('魚', 1);
+      if (!e.tame && this.demo()) { this.message(tr('鷹叼了魚，飛開了。', 'The eagle snatches the fish and flies off.', '鷹は魚をくわえて飛び去った。')); return; }   // v0.9.135 試玩不馴鷹（使用者定「再少一點」）
       if (e.tame) { e.sta = Math.min(100, e.sta + EAGLE_FEED); e.hp = Math.min(DB['鷹'].hp, e.hp + 10); this.message(tr('鷹吃了魚，力 +' + EAGLE_FEED + '（' + Math.round(e.sta) + '）。', 'The eagle eats the fish: stamina +' + EAGLE_FEED + ' (' + Math.round(e.sta) + ').', '鷹が魚を食べた。力 +' + EAGLE_FEED + '（' + Math.round(e.sta) + '）。')); SFX.absorb(); return; }
       const chance = this.tameChance(); e.angry = false; e.angryT = 0;
       if (Math.random() < chance) { e.tame = true; e.sta = e.sta === undefined ? 100 : e.sta; e.foe = null; this.toast(tr('鷹馴了', 'Eagle tamed', '鷹が懐いた'), tr('牠跟你走了，替你打獸；餵魚回力。現在跟著你的鷹：' + this.tameCount() + ' 隻。', 'It follows you now and fights beasts for you; feed it fish to restore its stamina. Eagles following you: ' + this.tameCount() + '.', '鷹はあなたについてきて、獣と戦ってくれる。魚をやれば力が戻る。ついてきている鷹：' + this.tameCount() + ' 羽。')); SFX.learn(); this.addCourage(5);  this.xing('友'); }   // 行字（v0.9.122）：二又相交
@@ -717,6 +739,7 @@
     // ---------- 狸（v0.9.19）：投魚馴，跟著人走，到了自己種的田邊就留下守田（田鼠不敢來偷穗） ----------
     feedCat(e) {
       const w = this.world; this.removeItem('魚', 1);
+      if (!e.tame && this.demo()) { this.message(tr('狸叼了魚，躲到一邊吃了。', 'The wildcat snatches the fish and eats it off to one side.', '山猫は魚をくわえ、物陰で食べた。')); return; }   // v0.9.135 試玩不馴狸
       if (e.tame && e.home) { w.cats.delete(e.home); delete e.home; this.message(tr('狸吃了魚，從田邊跟著你走了。帶到別處自己種的田邊，牠會再留下來。', 'The wildcat eats the fish and leaves the field to follow you. Bring it to another field you planted and it will settle there.', '山猫は魚を食べて、畑のそばからついてきた。よそで自分が蒔いた畑のそばへ連れていけば、またそこに居つく。')); SFX.absorb(); return; }
       if (e.tame) { this.message(tr('狸吃了魚，蹭了蹭你的腳。帶到自己種的田邊，牠就留下來守著。', 'The wildcat eats the fish and rubs against your feet. Bring it to a field you planted and it will stay to guard it.', '山猫は魚を食べて、足にすり寄ってきた。自分が蒔いた畑のそばへ連れていけば、そこに残って守ってくれる。')); SFX.absorb(); return; }
       if (U.trueRand() < CAT_TAME) { e.tame = true; this.toast(tr('狸跟你走了', 'The wildcat follows you', '山猫がついてきた'), tr('帶牠到自己種的田邊（三格內），牠就留下來守著，方圓十二格的田鼠不敢來偷穗。想換個地方守，再餵牠一條魚，牠就跟你走。', 'Bring it to a field you planted (within 3 tiles) and it will stay on guard: field mice within 12 tiles won’t dare steal the grain. To move it elsewhere, feed it another fish and it will follow you.', '自分が蒔いた畑のそば（三マス以内）へ連れていけば、そこに残って守ってくれる。十二マス四方の畑には野ねずみが盗みに来なくなる。守る場所を変えたいときは、もう一匹魚をやればついてくる。')); SFX.learn(); this.addCourage(2); }
@@ -1183,7 +1206,7 @@
     swimK() { return (this.player.azure ? 0.5 : 1) * (this.jiaoWorn() ? 0.5 : 1); }   // 鮫綃（v0.9.21）也減半
     jiaoWorn() { const s = this.player.worn && this.player.worn['襯']; return !!(s && s.n === '鮫綃'); }
     pearlShip() { return this.player.sailing && this.isNight() && this.has('鮫珠'); }   // 行船帶著鮫珠：夜裡船邊三格魄近不了（v0.9.21）
-    northSea(x, y) { return y < -KUN_NORTH * G.WORLD_R; }   // 北冥（v0.9.21）：紙的北邊七成以外   // 落水的減益算幾成：青龍的水性減半（v0.8.3）
+    northSea(x, y) { return !SERVER.demo && y < -KUN_NORTH * G.WORLD_R; }   // v0.9.135：試玩的紙小，北邊七成以外還在近處，試玩沒有北冥   // 北冥（v0.9.21）：紙的北邊七成以外   // 落水的減益算幾成：青龍的水性減半（v0.8.3）
     workDrain() { return this.ironDrain() * this.mealK('麥'); }   // 採、鑿、出手耗的力：吃了麥餅那一頓少四分之一（v0.9.18）
     ironDrain() { return (1 + 0.08 * this.ironCount() / 3) * (this.player.swimming ? 1 + (SWIM_DRAIN - 1) * this.swimK() : 1); }   // 落水游泳時再翻倍                                      // 三件鐵飢愜力掉得快八分
     wornWarm() { return this.wornList().some(s => ITEMS[s.n].warm); }
@@ -1322,7 +1345,7 @@
       const l = this.level();
       if (l > l0) {
         let extra = '';
-        if (l === SHIP_LEVEL) extra = tr('可以造孤帆與方舟了。', ' You can now build skiffs and arks.', '孤帆と方舟が造れるようになった。');
+        if (l === SHIP_LEVEL) extra = this.demo() ? tr('可以造孤帆了。', ' You can now build skiffs.', '孤帆が造れるようになった。') : tr('可以造孤帆與方舟了。', ' You can now build skiffs and arks.', '孤帆と方舟が造れるようになった。');
         else if (l === TOTEM_LEVEL) extra = tr('五件衣甲穿齊、其中至少一件鎢鋼，衣上便浮出山海衣的獸紋：七格內獸慢而狠，你的攻擊 ×1.15。', ' Wear all five pieces of clothes and armour, at least one of tungsten steel, and the Raiment’s beast patterns appear: beasts within 7 tiles grow slower but fiercer, and your attack ×1.15.', '五つの衣と鎧をそろえ、うち一つ以上がタングステン鋼なら、衣に山海衣の獣紋が浮かぶ：七マス以内の獣は遅く凶暴になり、あなたの攻撃は ×1.15。');
         else if (l > TOTEM_LEVEL && (l - TOTEM_LEVEL) % 7 === 0) extra = tr('山海衣再深一層：攻擊再 ×1.15，受傷再 ÷1.15。', ' The Raiment deepens: attack ×1.15 again, damage taken ÷1.15 again.', '山海衣がさらに深まった：攻撃をさらに ×1.15、受けるダメージをさらに ÷1.15。');
         else if (l === KILL_ONLY_LEVEL) extra = tr('從此膽氣只從斃敵對的生靈得來：白日八成、夜裡加半成。', ' From now on, courage comes only from slaying hostile creatures: 80% by day, 105% at night.', 'これからは、胆力は敵対する生き物を倒したときにしか得られない：昼は八割、夜は一割と半分増し。');
@@ -1586,7 +1609,7 @@
       if (p.food >= 40) p.warned.food = false;
       if (p.warm < 30 && !p.warned.warm) { p.warned.warm = true; this.toast(tr('寒意侵身', 'The cold sets in', '寒さが身にしみる'), tr('六石成灶，添木取暖；棉可為衣。', 'Six stones make a stove; feed it wood to keep warm. Cotton makes clothes.', '石六つでかまどになり、木をくべれば暖をとれる。綿は衣になる。')); }
       if (p.warm >= 50) p.warned.warm = false;
-      if (p.san < 25 && !p.warned.san) { p.warned.san = true; this.toast(tr('鬱鬱寡歡', 'Low spirits', '気がふさぐ'), tr('愜意快盡了。做點東西 +8，睡床 +20，果酒 +20，聽聽鹿呦雀鳴海浪。', 'Your ease is nearly gone. Making something +8, sleeping in a bed +20, fruit wine +20; listen to the deer, the sparrows, the waves.', '愜意が尽きかけている。何か作れば +8、寝床で眠れば +20、果実酒で +20。鹿の声、雀のさえずり、波の音に耳をすまそう。')); }
+      if (p.san < 25 && !p.warned.san) { p.warned.san = true; this.toast(tr('鬱鬱寡歡', 'Low spirits', '気がふさぐ'), (this.demo() ? tr('愜意快盡了。做點東西 +8，睡床 +20，看看星星，聽聽鹿呦雀鳴海浪。', 'Your ease is nearly gone. Making something +8, sleeping in a bed +20; watch the stars, listen to the deer, the sparrows, the waves.', '愜意が尽きかけている。何か作れば +8、寝床で眠れば +20。星を見上げ、鹿の声、雀のさえずり、波の音に耳をすまそう。') : tr('愜意快盡了。做點東西 +8，睡床 +20，果酒 +20，聽聽鹿呦雀鳴海浪。', 'Your ease is nearly gone. Making something +8, sleeping in a bed +20, fruit wine +20; listen to the deer, the sparrows, the waves.', '愜意が尽きかけている。何か作れば +8、寝床で眠れば +20、果実酒で +20。鹿の声、雀のさえずり、波の音に耳をすまそう。'))); }
       if (p.san >= 40) p.warned.san = false;
       const nn = this.nightNo();
       if (!p.warned.hatEve && this.hatEveOn !== false && !this.test && this.day() >= this.diff.ghost - 1 && nn < this.diff.ghost && !this.paused && !this.panelOpen() && !this.ownsHat()) { p.warned.hatEve = true; this.hatEve(); }   // v0.9.75 使用者定：魄來的前一天還沒有燈帽，停下來提醒一次
@@ -1608,7 +1631,7 @@
         else if (w.time >= p.decayAt) { this.decayCourage(); p.decayAt = w.time + this.decayDays() * DAY; }
       } else p.decayAt = 0;
       // 渡海：開出這張紙（v0.7 起 2500×2500，v0.9.5 第四版 1600×1600）
-      if (p.sailing && !p.crossed && this.paperOut(p.x, p.y) > 0) this.crossSea();
+      if (p.sailing && !p.crossed && !this.demo() && this.paperOut(p.x, p.y) > 0) this.crossSea();   // v0.9.135：試玩開不出紙（船在紙邊停住，見 sailStep）
       else if (p.crossed && !this.paperOut(p.x, p.y)) p.crossed = false;   // v0.9.34 自查：按了「回頭」回到紙裡，再開出去才會再問（原本問過一次就再也不問、往外開不停）   // v0.7：整張紙 2500×2500（v0.9.5 起 1600×1600），開出方框才是渡海
       if (!this.under()) { const z = G.zoneAt(p.x, p.y, this.seed), wet = z && (z.type === 'deep' || z.type === 'lake'), onLand = !p.sailing && !p.swimming && td.kind !== 'water';   // v0.8.4 四方地界：水的開進方圓 r 格、陸的登上島就算到了
         if (z && !(p.zones || {})[z.id] && (wet ? Math.hypot(p.x - z.x, p.y - z.y) <= z.r : onLand)) this.enterZone(z);
@@ -1885,6 +1908,7 @@
         return false;
       }
       if (!turnOnly && hit(cells)) return false;
+      if (this.demo() && !turnOnly && cells.some(([x, y]) => this.paperOut(x + dx, y + dy) > this.paperOut(x, y))) { this.hintOnce(tr('紙到邊了：試玩的紙就這麼大。', 'This is the edge of the paper: the demo’s paper ends here.', '紙の端だ。体験版の紙はここまで。')); return false; }   // v0.9.135
       if (p.crossed && !turnOnly && this.paperOut(p.x + dx, p.y + dy) > this.paperOut(p.x, p.y)) { this.hintOnce(tr('再往外就出了這張紙——要走，先回到紙裡，再開出去。', 'Any farther out and you’d leave this sheet of paper — if you want to go, come back onto the paper first, then sail out.', 'これ以上外へ出るとこの紙を出てしまう——行くなら、いったん紙の中へ戻ってから漕ぎ出そう。')); return false; }   // v0.9.34：回頭了就不能一路往外漂
       s.dir = dir; s.x0 = x0 + (turnOnly ? 0 : dx); s.y0 = y0 + (turnOnly ? 0 : dy);
       p.fromX = p.x; p.fromY = p.y; if (!turnOnly) { p.x += dx; p.y += dy; } p.shipMove = true;
@@ -1923,7 +1947,8 @@
         for (const dir of [s.dir, s.dir === 'h' ? 'v' : 'h']) { const [W, H] = World.shipDims(s.kind, dir); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (this.world.shipFits(s.kind, x - i, y - j, (a, b) => this.shipWater(a, b), dir)) { s.dir = dir; s.x0 = x - i; s.y0 = y - j; return; } }
       }
     }
-    shipText(s) { const a = this.shipSkulls(s), k = G.SHIPS[s.kind] || G.SHIPS['孤帆']; if (EN.ja) return tn(s.kind) + ' · 命 ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s)) + ' · 船首：' + (a.length ? a.map(x => tn(x[0])).join('、') + '（' + a.length + '/' + k.slots + '）、あと ' + this.wardDaysOf(s) + ' 日鎮める' : '空き（首骨は ' + k.slots + ' つまで）') + (s.bed ? ' · 甲板に寝床' : ''); if (EN.on) return EN.cap(tn(s.kind)) + ' · hull ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s)) + ' · prow: ' + (a.length ? a.map(x => tn(x[0])).join(', ') + ' (' + a.length + '/' + k.slots + '), warding ' + EN.pl(this.wardDaysOf(s), 'more day') : 'empty (room for ' + EN.pl(k.slots, 'skull') + ')') + (s.bed ? ' · a bed on deck' : '');
+    shipText(s) { const a = this.shipSkulls(s), k = G.SHIPS[s.kind] || G.SHIPS['孤帆']; if (this.demo()) return tr(s.kind + ' · 命 ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s)), EN.cap(tn(s.kind)) + ' · hull ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s)), tn(s.kind) + ' · 命 ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s))) + (s.bed ? tr(' · 甲板上有床', ' · a bed on deck', ' · 甲板に寝床') : '');   // v0.9.135 試玩沒有首骨
+      if (EN.ja) return tn(s.kind) + ' · 命 ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s)) + ' · 船首：' + (a.length ? a.map(x => tn(x[0])).join('、') + '（' + a.length + '/' + k.slots + '）、あと ' + this.wardDaysOf(s) + ' 日鎮める' : '空き（首骨は ' + k.slots + ' つまで）') + (s.bed ? ' · 甲板に寝床' : ''); if (EN.on) return EN.cap(tn(s.kind)) + ' · hull ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s)) + ' · prow: ' + (a.length ? a.map(x => tn(x[0])).join(', ') + ' (' + a.length + '/' + k.slots + '), warding ' + EN.pl(this.wardDaysOf(s), 'more day') : 'empty (room for ' + EN.pl(k.slots, 'skull') + ')') + (s.bed ? ' · a bed on deck' : '');
       return s.kind + ' · 命 ' + Math.round(s.hp) + '/' + Math.round(this.shipMax(s)) + ' · 船頭' + (a.length ? a.map(x => x[0]).join('、') + '（' + a.length + '/' + k.slots + '）還鎮 ' + this.wardDaysOf(s) + ' 日' : '空著（放得下 ' + k.slots + ' 個首骨）') + (s.bed ? ' · 甲板上有床' : ''); }
     mountSkull(rec, name, st) {   // st：囊裡那一疊（v0.8.21：取下來的首骨帶著還剩幾日，放回去照剩的算）
       if (!rec) return;
@@ -1956,15 +1981,16 @@
       $('shipui-stat').innerHTML = tr('命 <b>' + (this.test ? '∞（測試格的船不掉命）' : Math.round(s.hp) + '／' + Math.round(max)) + '</b> · 船身' + this.shipSize(s.kind, s.dir) + ' · 船快' + (k.speed < 1 ? '是孤帆的' + Math.round(k.speed * 10) + '成' : '一倍') + ' · 船頭放得下 ' + k.slots + ' 個首骨', 'Hull <b>' + (this.test ? '∞ (test-slot boats take no damage)' : Math.round(s.hp) + '/' + Math.round(max)) + '</b> · size ' + World.shipDims(s.kind, s.dir).join('×') + ' · speed ' + (k.speed < 1 ? Math.round(k.speed * 100) + '% of a skiff' : '100%') + ' · prow holds ' + EN.pl(k.slots, 'skull'), '命 <b>' + (this.test ? '∞（テストスロットの船は命が減らない）' : Math.round(s.hp) + '／' + Math.round(max)) + '</b> · 船体' + this.shipSize(s.kind, s.dir) + ' · 速さ' + (k.speed < 1 ? 'は孤帆の' + Math.round(k.speed * 10) + '割' : 'は等倍') + ' · 船首に頭骨を ' + k.slots + ' つ置ける');
       $('shipui-fixnote').textContent = tr('修過 ' + n + '／' + f.cost.length + ' 次；每次修回命上限的' + Math.round((f.to[this.tier()] || f.to.normal) * 100) + '%（' + this.diff.name + '）', 'Repaired ' + n + '/' + f.cost.length + ' times; each repair restores ' + Math.round((f.to[this.tier()] || f.to.normal) * 100) + '% of max hull (' + tn(this.diff.name) + ')', '修理 ' + n + '／' + f.cost.length + ' 回。一回で命の上限の' + Math.round((f.to[this.tier()] || f.to.normal) * 100) + '%まで戻る（' + tn(this.diff.name) + '）');
       $('shipui-fix').innerHTML = need ? '<button data-act="fix"' + (this.hasAll(need) && s.hp < to ? '' : ' disabled') + '><span class="ch">' + tr('第 ' + (n + 1) + ' 次修', 'Repair ' + (n + 1), (n + 1) + ' 回目の修理') + '</span> <small>' + Object.keys(need).map(m => '<span' + (this.count(m) >= need[m] ? '' : ' class="lack"') + '>' + tn(m) + ' ' + num(this.count(m)) + '/' + need[m] + '</span>').join(tr('、', ', ', '、')) + tr('，修回到 ' + Math.round(to) + '（' + pct(to) + '）' + (s.hp >= to ? '；船身還好，用不著修' : ''), '; brings it back to ' + Math.round(to) + ' (' + pct(to) + ')' + (s.hp >= to ? '; the hull is fine, no need' : ''), '、' + Math.round(to) + '（' + pct(to) + '）まで戻る' + (s.hp >= to ? '。船体はまだ大丈夫で、修理は要らない' : '')) + '</small></button>' + f.cost.slice(n + 1).map((c, i) => '<span class="shelfslot empty">' + tr('第 ' + (n + 2 + i) + ' 次：', 'Repair ' + (n + 2 + i) + ': ', (n + 2 + i) + ' 回目：') + this.matText(c) + '</span>').join('') : '<span class="shelfslot empty">' + tr('修滿 ' + f.cost.length + ' 次了，修不了了', 'Repaired ' + f.cost.length + ' times; it can’t be repaired again', f.cost.length + ' 回修理したので、もう修理できない') + '</span>';
-      $('shipui-skullnote').textContent = tr(sk.length + '／' + k.slots + '；有首骨鎮著，蜃不敢近到八格內、深水上船快一點八倍（還沒斃的大魔王地界裡、方圓七格有蜃時不算）', sk.length + '/' + k.slots + '; with a skull on the prow, no Shen dares come within 8 tiles, and on deep water the boat sails 1.8× faster (not in the territory of a great demon you haven’t slain, nor with a Shen within 7 tiles)', sk.length + '／' + k.slots + '。頭骨が鎮めていると、蜃は八マス以内に近づかず、深い水では船が一・八倍速くなる（まだ倒していない大魔王の地界の中や、七マス以内に蜃がいるときは除く）');
-      $('shipui-skulls').innerHTML = sk.map((x, i) => '<button data-act="off" data-i="' + i + '"><span class="ch" data-han>' + x[0] + '</span> <small>' + tr('還鎮 ' + Math.max(1, Math.ceil((x[1] - now) / DAY - 1e-6)) + ' 日 · 拿下來', EN.cap(tn(x[0])) + ' · ' + EN.pl(Math.max(1, Math.ceil((x[1] - now) / DAY - 1e-6)), 'day') + ' left · take it off', tn(x[0]) + ' · あと ' + Math.max(1, Math.ceil((x[1] - now) / DAY - 1e-6)) + ' 日 · 下ろす') + '</small></button>').join('') + Array.from({ length: Math.max(0, k.slots - sk.length) }, () => '<span class="shelfslot empty">' + tr('空著', 'empty', '空き') + '</span>').join('');
-      $('shipui-bag').innerHTML = bagSk.length ? bagSk.map(([x, i]) => '<button data-act="on" data-b="' + i + '"' + (sk.length < k.slots ? '' : ' disabled') + '><span class="ch" data-han>' + x.n + '</span> ×' + num(x.c) + ' <small>' + tr('放上船頭，鎮 ' + Math.max(1, Math.ceil((x.dur !== undefined ? x.dur : ITEMS[x.n].ward) - 1e-6)) + ' 日', EN.cap(tn(x.n)) + ': mount on the prow, wards ' + EN.pl(Math.max(1, Math.ceil((x.dur !== undefined ? x.dur : ITEMS[x.n].ward) - 1e-6)), 'day'), tn(x.n) + '：船首に据える、' + Math.max(1, Math.ceil((x.dur !== undefined ? x.dur : ITEMS[x.n].ward) - 1e-6)) + ' 日鎮める') + '</small></button>').join('') : '<span class="shelfslot empty">' + tr('囊裡沒有獸首骨（殺虎、豹、狼有時會掉）', 'No beast skulls in your bag (tigers, leopards and wolves sometimes drop them)', '袋に獣の頭骨がない（虎、豹、狼を倒すと落とすことがある）') + '</span>';
+      { const demo = !!this.demo(); $('shipui-skullnote').parentElement.hidden = demo; $('shipui-skulls').hidden = demo; $('shipui-bag').hidden = demo; if ($('shipui-bag').previousElementSibling) $('shipui-bag').previousElementSibling.hidden = demo; }   // v0.9.135 試玩沒有首骨：船頭那一段收起
+      if (!this.demo()) $('shipui-skullnote').textContent = tr(sk.length + '／' + k.slots + '；有首骨鎮著，蜃不敢近到八格內、深水上船快一點八倍（還沒斃的大魔王地界裡、方圓七格有蜃時不算）', sk.length + '/' + k.slots + '; with a skull on the prow, no Shen dares come within 8 tiles, and on deep water the boat sails 1.8× faster (not in the territory of a great demon you haven’t slain, nor with a Shen within 7 tiles)', sk.length + '／' + k.slots + '。頭骨が鎮めていると、蜃は八マス以内に近づかず、深い水では船が一・八倍速くなる（まだ倒していない大魔王の地界の中や、七マス以内に蜃がいるときは除く）');
+      if (!this.demo()) $('shipui-skulls').innerHTML = sk.map((x, i) => '<button data-act="off" data-i="' + i + '"><span class="ch" data-han>' + x[0] + '</span> <small>' + tr('還鎮 ' + Math.max(1, Math.ceil((x[1] - now) / DAY - 1e-6)) + ' 日 · 拿下來', EN.cap(tn(x[0])) + ' · ' + EN.pl(Math.max(1, Math.ceil((x[1] - now) / DAY - 1e-6)), 'day') + ' left · take it off', tn(x[0]) + ' · あと ' + Math.max(1, Math.ceil((x[1] - now) / DAY - 1e-6)) + ' 日 · 下ろす') + '</small></button>').join('') + Array.from({ length: Math.max(0, k.slots - sk.length) }, () => '<span class="shelfslot empty">' + tr('空著', 'empty', '空き') + '</span>').join('');
+      if (!this.demo()) $('shipui-bag').innerHTML = bagSk.length ? bagSk.map(([x, i]) => '<button data-act="on" data-b="' + i + '"' + (sk.length < k.slots ? '' : ' disabled') + '><span class="ch" data-han>' + x.n + '</span> ×' + num(x.c) + ' <small>' + tr('放上船頭，鎮 ' + Math.max(1, Math.ceil((x.dur !== undefined ? x.dur : ITEMS[x.n].ward) - 1e-6)) + ' 日', EN.cap(tn(x.n)) + ': mount on the prow, wards ' + EN.pl(Math.max(1, Math.ceil((x.dur !== undefined ? x.dur : ITEMS[x.n].ward) - 1e-6)), 'day'), tn(x.n) + '：船首に据える、' + Math.max(1, Math.ceil((x.dur !== undefined ? x.dur : ITEMS[x.n].ward) - 1e-6)) + ' 日鎮める') + '</small></button>').join('') : '<span class="shelfslot empty">' + tr('囊裡沒有獸首骨（殺虎、豹、狼有時會掉）', 'No beast skulls in your bag (tigers, leopards and wolves sometimes drop them)', '袋に獣の頭骨がない（虎、豹、狼を倒すと落とすことがある）') + '</span>';
       $('shipui').querySelectorAll('button[data-act]').forEach(b => b.addEventListener('click', () => {
         const a = b.dataset.act; if (a === 'fix') this.repairShip(s); else if (a === 'off') this.unmountSkull(s, +b.dataset.i); else if (a === 'on') { const st = p.bag[+b.dataset.b]; if (st) this.mountSkull(s, st.n, st); }
         this.shipUISig = ''; this.buildShipUI();
       }));
     }
-    shipFixCost(rec) { const f = SHIP_FIX[rec.kind] || SHIP_FIX['孤帆'], n = rec.repairs || 0; return n < f.cost.length ? f.cost[n] : null; }   // 下一次修要什麼料；修滿了回 null
+    shipFixCost(rec) { const f = SHIP_FIX[rec.kind] || SHIP_FIX['孤帆'], n = rec.repairs || 0, c = n < f.cost.length ? f.cost[n] : null; return c && this.demo() ? this.demoCost(c) : c; }   // v0.9.135：試玩沒有鐵，修船只要木板   // 下一次修要什麼料；修滿了回 null
     shipFixTo(rec) { const f = SHIP_FIX[rec.kind] || SHIP_FIX['孤帆']; return U.r4(this.shipMax(rec) * (f.to[this.tier()] || f.to.normal)); }   // 修一次回到多少命
     repairShip(rec) {          // v0.8.19 使用者定：孤帆最多修四次、方舟三次，料照 SHIP_FIX；每次修回命上限的九成／七成五（方舟八成五／七成，宗師是後者）
       if (!rec) return;
@@ -2018,7 +2044,6 @@
     // 放船（v0.8.17 使用者定：面前三乘三都是水、船頭朝面前；v0.8.19：船從船艙放、要正對著水、漲潮淹了的沙洲放不得）
     launchWater(x, y) { return this.shipWater(x, y) && this.world.raw(x, y) !== '灘'; }
     launchShip(st) {
-      if (this.demoNoSea('放不了船')) return;   // v0.9.38
       const p = this.player, w = this.world, kind = st.n, k = G.SHIPS[kind] || G.SHIPS['孤帆'], t = this.facing(), fail = () => this.fx.push({ type: 'fail', x: t.x, y: t.y, t: 0, dur: 0.6 });
       if (p.fx && p.fy) { this.message(tr('放船要正對著水（上下左右），不能斜著放。', 'Launch a boat straight onto the water (up, down, left or right), not diagonally.', '船は水に正対して（上下左右）下ろす。斜めには下ろせない。')); fail(); return; }
       if (this.frontBlock().some(([x, y]) => !this.launchWater(x, y))) { this.message(tr('放' + kind + '要面前三乘三九格都是水（淺水、深水、湖、河都算；灘——漲潮淹了也不算——、棧、別的船不算）。往水邊站、面向開闊的水再放。', 'To launch the ' + tn(kind) + ', the 3×3 tiles in front of you must all be water (shallow water, deep water, lakes and rivers count; tidal flats — even flooded at high tide — boardwalks and other boats don’t). Stand at the water’s edge facing open water, then launch.', tn(kind) + 'を下ろすには、正面の三×三の九マスがすべて水であること（浅い水、深い水、湖、川は可。干潟——満ち潮で沈んでいても——、桟道、ほかの船は不可）。水辺に立ち、開けた水に向いてから下ろそう。')); fail(); return; }
@@ -2027,7 +2052,8 @@
       if (cap && !this.takeOk) { this.askTake(t, '舟', () => this.confirmed(() => this.launchShip(st)), cap + tr('<br>還要放嗎？', '<br>Launch it anyway?', '<br>それでも下ろす？'), [tr('再放一艘？', 'Launch another?', 'もう一艘下ろす？'), tr('放下水', 'Launch', '水に下ろす'), tr('先不', 'Not now', '今はやめる')]); return; }   // v0.8.21 使用者定：再放一艘會讓最早下水的那艘消失，先說一聲
       this.shipCap(r.x0, r.y0);
       const nr = Object.assign(this.newShipFrom(st, kind), { dir: r.dir, t: U.r4(w.time) }); w.addShip(r.x0, r.y0, nr); this.takeStack(st); p.holdSel = -1;
-      this.toast(tr(kind + '下水了', EN.cap(tn(kind)) + ' launched', tn(kind) + 'を水に下ろした'), tr('船身' + this.shipSize(kind, r.dir) + '，命 ' + Math.round(nr.hp) + '/' + k.hp + '。從船邊正面走上去或面向它按 E 上船；面向它再按 F 收回船艙（船身要有一邊靠著岸才收得回）。在船上 WASD 走動，1 左、2 上、3 下、4 右開船（往東西開就東西長、往南北開就南北長），靠了岸按 F 連人帶船收回；C 開船的介面（修船、放取首骨）。船頭放得下 ' + k.slots + ' 個首骨。深水亦可渡；海上散著' + (G.GEN >= 3 ? '大陸、島與孤嶼' : '七十來座外島' + (G.GEN >= 2 ? '與千來座孤嶼' : '')) + '，開出這張紙的邊（' + G.WORLD_R * 2 + ' 格見方）便渡海而去。', 'Size: ' + this.shipSize(kind, r.dir) + '; hull ' + Math.round(nr.hp) + '/' + k.hp + '. Walk onto it head-on from the side, or face it and press E, to board; face it and press F again to stow it in the hold (one side of the hull must touch the shore). On board, WASD walks; 1 left, 2 up, 3 down, 4 right to sail (sailing east–west it lies east–west, north–south it lies north–south). At the shore, press F to stow it with you aboard; C opens the boat panel (repairs, mounting and removing skulls). The prow holds ' + EN.pl(k.slots, 'skull') + '. It crosses deep water too; the sea is strewn with ' + (G.GEN >= 3 ? 'continents, islands and islets' : 'some seventy outer islands' + (G.GEN >= 2 ? ' and a thousand-odd islets' : '')) + '. Sail past the edge of this sheet (' + G.WORLD_R * 2 + ' tiles square) and you cross the sea.', '船体' + this.shipSize(kind, r.dir) + '、命 ' + Math.round(nr.hp) + '/' + k.hp + '。船べりから正面に歩いて乗るか、向いて E で乗る。向いてもう一度 F で船倉にしまう（船体の一辺が岸に着いていること）。船の上では WASD で歩き、1 左、2 上、3 下、4 右で船を進める（東西に進めば東西に長く、南北に進めば南北に長くなる）。岸に着いたら F で人ごと船をしまう。C で船の画面（修理、頭骨の据え付けと取り外し）。船首に頭骨を ' + k.slots + ' つ置ける。深い水も渡れる。海には' + (G.GEN >= 3 ? '大陸、島、孤島' : '七十ほどの外島' + (G.GEN >= 2 ? 'と千ほどの孤島' : '')) + 'が散らばり、この紙の縁（' + G.WORLD_R * 2 + ' マス四方）を越えれば海を渡って去る。'), 9000); SFX.write();
+      if (this.demo()) this.toast(tr(kind + '下水了', EN.cap(tn(kind)) + ' launched', tn(kind) + 'を水に下ろした'), tr('船身' + this.shipSize(kind, r.dir) + '，命 ' + Math.round(nr.hp) + '/' + k.hp + '。從船邊正面走上去或面向它按 E 上船；面向它再按 F 收回船艙（船身要有一邊靠著岸才收得回）。在船上 WASD 走動，1 左、2 上、3 下、4 右開船（往東西開就東西長、往南北開就南北長），靠了岸按 F 連人帶船收回；C 開船的介面（修船）。海那邊有一座近島；試玩的紙到那裡再往外一點為止。', 'Size: ' + this.shipSize(kind, r.dir) + '; hull ' + Math.round(nr.hp) + '/' + k.hp + '. Walk onto it head-on from the side, or face it and press E, to board; face it and press F again to stow it in the hold (one side of the hull must touch the shore). On board, WASD walks; 1 left, 2 up, 3 down, 4 right to sail (sailing east–west it lies east–west, north–south it lies north–south). At the shore, press F to stow it with you aboard; C opens the boat panel (repairs). Across the water lies a nearby isle; the demo’s paper ends a little beyond it.', '船体' + this.shipSize(kind, r.dir) + '、命 ' + Math.round(nr.hp) + '/' + k.hp + '。船べりから正面に歩いて乗るか、向いて E で乗る。向いてもう一度 F で船倉にしまう（船体の一辺が岸に着いていること）。船の上では WASD で歩き、1 左、2 上、3 下、4 右で船を進める（東西に進めば東西に長く、南北に進めば南北に長くなる）。岸に着いたら F で人ごと船をしまう。C で船の画面（修理）。海の向こうに近くの島が一つある。体験版の紙はその少し先まで。'), 9000);   // v0.9.135 試玩
+      else this.toast(tr(kind + '下水了', EN.cap(tn(kind)) + ' launched', tn(kind) + 'を水に下ろした'), tr('船身' + this.shipSize(kind, r.dir) + '，命 ' + Math.round(nr.hp) + '/' + k.hp + '。從船邊正面走上去或面向它按 E 上船；面向它再按 F 收回船艙（船身要有一邊靠著岸才收得回）。在船上 WASD 走動，1 左、2 上、3 下、4 右開船（往東西開就東西長、往南北開就南北長），靠了岸按 F 連人帶船收回；C 開船的介面（修船、放取首骨）。船頭放得下 ' + k.slots + ' 個首骨。深水亦可渡；海上散著' + (G.GEN >= 3 ? '大陸、島與孤嶼' : '七十來座外島' + (G.GEN >= 2 ? '與千來座孤嶼' : '')) + '，開出這張紙的邊（' + G.WORLD_R * 2 + ' 格見方）便渡海而去。', 'Size: ' + this.shipSize(kind, r.dir) + '; hull ' + Math.round(nr.hp) + '/' + k.hp + '. Walk onto it head-on from the side, or face it and press E, to board; face it and press F again to stow it in the hold (one side of the hull must touch the shore). On board, WASD walks; 1 left, 2 up, 3 down, 4 right to sail (sailing east–west it lies east–west, north–south it lies north–south). At the shore, press F to stow it with you aboard; C opens the boat panel (repairs, mounting and removing skulls). The prow holds ' + EN.pl(k.slots, 'skull') + '. It crosses deep water too; the sea is strewn with ' + (G.GEN >= 3 ? 'continents, islands and islets' : 'some seventy outer islands' + (G.GEN >= 2 ? ' and a thousand-odd islets' : '')) + '. Sail past the edge of this sheet (' + G.WORLD_R * 2 + ' tiles square) and you cross the sea.', '船体' + this.shipSize(kind, r.dir) + '、命 ' + Math.round(nr.hp) + '/' + k.hp + '。船べりから正面に歩いて乗るか、向いて E で乗る。向いてもう一度 F で船倉にしまう（船体の一辺が岸に着いていること）。船の上では WASD で歩き、1 左、2 上、3 下、4 右で船を進める（東西に進めば東西に長く、南北に進めば南北に長くなる）。岸に着いたら F で人ごと船をしまう。C で船の画面（修理、頭骨の据え付けと取り外し）。船首に頭骨を ' + k.slots + ' つ置ける。深い水も渡れる。海には' + (G.GEN >= 3 ? '大陸、島、孤島' : '七十ほどの外島' + (G.GEN >= 2 ? 'と千ほどの孤島' : '')) + 'が散らばり、この紙の縁（' + G.WORLD_R * 2 + ' マス四方）を越えれば海を渡って去る。'), 9000); SFX.write();
       const c = w.shipCenter(w.ships.get(U.key(r.x0, r.y0)));
       this.fx.push({ type: 'write', x: c.x - 0.5, y: c.y - 0.5, ch: '舟', color: DB['舟'].ink, t: 0, dur: 0.35 }); this.holdSig = '';
     }
@@ -2051,7 +2077,6 @@
     // v0.8.3 落水時放船下水
     startDeploy(kind, st) {
       const p = this.player;
-      if (this.demoNoSea('撐不了船')) return;   // v0.9.38
       if (p.deploy) { this.message(tr('正撐著' + p.deploy.n + '，還要 ' + Math.ceil(p.deploy.t) + ' 息。', 'Already rigging the ' + tn(p.deploy.n) + '; ' + EN.pl(Math.ceil(p.deploy.t), 'second') + ' to go.', tn(p.deploy.n) + 'を組み立てている、あと ' + Math.ceil(p.deploy.t) + ' 秒。')); return; }
       if ((p.swimShips || 0) >= DEPLOY_MAX) { this.message(tr('這一回落水已經放過 ' + DEPLOY_MAX + ' 艘船了，游上岸吧。', 'You’ve already launched ' + EN.pl(DEPLOY_MAX, 'boat') + ' since falling in; swim for shore.', '今回の落水ではもう ' + DEPLOY_MAX + ' 艘下ろした。泳いで岸へ上がろう。')); SFX.fail(); return; }
       if (!this.fightShipOk(null)) { this.message(tr(this.shipLimitText() + '游上岸吧。', 'This fight at Dongting has already used ' + EN.pl(SNAKE_SHIPS, 'boat') + ' (at most ' + SNAKE_SHIPS + ' per fight); you can’t board another. Swim for shore.', this.shipLimitText() + '岸まで泳ごう。')); SFX.fail(); return; }   // 洞庭這一場最多三艘（v0.8.16）
@@ -2998,13 +3023,15 @@
     }
     // ---------- 試玩服（v0.9.38 使用者定：Steam 免費試玩＝第一章的前面一點點）----------
     // 只有本島，玩到魄來的頭一夜過完、次日天亮就停在「待續」（v0.9.73 使用者定甲：照難度，逍遙十八、初履十五、人間十二、宗師九夜；原本一律十三夜）；
-    // 造不了船、放不了船、上不了船。server.js 寫 demo: {}（寫了 nights 就照它），網址 ?demo=1 也行（冒煙測試）。
+    // v0.9.135 起試玩是本島加一座近島（第六版的紙），造得了孤帆、上得了船；做得出的只有 G.DEMO_RECIPES、拿不到 G.DEMO_NOT。server.js 寫 demo: {}（寫了 nights 就照它），網址 ?demo=1 也行（冒煙測試）。
     // 存檔照常寫在同一格、同一個格式：完整版讀得進來，就從那個早晨接著玩。
     demo() { return !this.test && SERVER.demo ? SERVER.demo : null; }
     demoNights() { const d = this.demo(); return d ? (d.nights | 0) || this.diff.ghost : 0; }
     demoOver() { const n = this.demoNights(); return !!n && (this.nightNo() > n || (this.day() > n && !this.isNight())); }
-    demoNoSea(what) { if (!this.demo()) return false; this.message(tr('試玩只有本島，' + what + '——渡海在完整版。', 'The demo has only the home island, so ' + ({ '放不了船': 'you can’t launch a boat', '撐不了船': 'you can’t launch a boat from the water', '造不了船': 'you can’t build a boat', '上不了船': 'you can’t board a boat' }[what] || what) + '. Crossing the sea is in the full game.', '体験版には本島しかないので、' + ({ '放不了船': '船を下ろせない', '撐不了船': '水の中から船を出せない', '造不了船': '船を造れない', '上不了船': '船に乗れない' }[what] || what) + '——海を渡るのは製品版で。')); SFX.fail(); return true; }
-    demoShip(r) { return !!this.demo() && !!r && !!r.out && !!G.SHIPS[r.out]; }   // 這一列是不是造船
+    demoHas(r) { return !this.demo() || G.DEMO_RECIPES.indexOf(r.id) >= 0; }   // v0.9.135 這條配方試玩有沒有
+    demoNot(n) { return !!this.demo() && G.DEMO_NOT.indexOf(n) >= 0; }   // 這樣東西試玩拿不到
+    demoCost(c) { const o = {}; for (const k in c) if (!this.demoNot(k)) o[k] = c[k]; return o; }
+    recipes() { return this.demo() ? G.RECIPES.filter(r => this.demoHas(r)) : G.RECIPES; }
     demoTick(dt) {   // 最後一夜說一聲
       const p = this.player, n = this.demoNights();
       { const nn = this.nightNo();   // v0.9.116 使用者定：最後兩夜，雲裡滾悶雷（只有聲音，還沒落下來）——雷雨要到春分以後，試玩碰不到
@@ -3027,7 +3054,7 @@
       this.userPaused = false; if (this.warnOpen && this.closeWarn) this.closeWarn(); this.paused = true;
       this.save();
       const n = this.demoNights(), row = (k, v) => '<tr><th>' + k + '</th><td>' + v + '</td></tr>';
-      $('demoend-text').innerHTML = [tr('第' + CAL.cn(n) + '夜過去了，天亮了。試玩就到這裡。', 'Night ' + n + ' is over, and day breaks. This is where the demo ends.', n + '夜目が過ぎ、夜が明けた。体験版はここまで。'), tr('海的那一邊還有吞霧的蜃、東海的青龍、四方的大魔王，還有西北不周山上的共工。本島洞裡那片青鱗，指的就是東海。', 'Beyond the sea are fog-swallowing Shen, the Azure Dragon of the East Sea, the great demons of the four quarters, and Gonggong on Buzhou Mountain in the northwest. The azure scale in the cave on your home island points to the East Sea.', '海の向こうには、霧を呑む蜃、東海の青龍、四方の大魔王、そして北西の不周山には共工がいる。本島の洞窟の青い鱗が指していたのは、東海だ。'), tr('本島的木頭夠造一艘孤帆；完整版裡，膽氣夠了就出海。', 'Your home island has enough wood for a skiff; in the full game, once your courage is high enough, you put out to sea.', '本島の木で孤帆が一艘造れる。製品版では、胆力が足りれば海へ出られる。'), tr('完整的第一章會在 Steam 上架。', 'The full first chapter is coming to Steam.', '第一章の全編は Steam で発売予定。')].map(x => '<p>' + x + '</p>').join('');
+      $('demoend-text').innerHTML = [tr('第' + CAL.cn(n) + '夜過去了，天亮了。試玩就到這裡。', 'Night ' + n + ' is over, and day breaks. This is where the demo ends.', n + '夜目が過ぎ、夜が明けた。体験版はここまで。'), tr('近島的那一邊，海還長得很；海上、別的岸上，還有別的東西等著。', 'Past the nearby isle the sea goes on a long way, and other things are waiting out on the water and on other shores.', '近くの島の先にも海は長く続き、海の上にも、ほかの岸にも、まだ別のものが待っている。'), tr('完整版的紙比這裡大得多；膽氣夠了，就走得更遠。', 'In the full game the paper is far larger, and with enough courage you can go much farther.', '製品版の紙はここよりずっと大きい。胆力がつけば、もっと遠くへ行ける。'), tr('完整的第一章會在 Steam 上架。', 'The full first chapter is coming to Steam.', '第一章の全編は Steam で発売予定。')].map(x => '<p>' + x + '</p>').join('');
       $('demoend-recap').innerHTML = '<table class="recap">' + row(tr('島', 'Island', '島'), '#' + this.seed + ' · ' + tn(this.diff.name)) + row(tr('日子', 'Days', '日々'), tr('第 ' + this.day() + ' 日 · 睡過 ' + (this.stats.nights || 0) + ' 夜', 'Day ' + this.day() + ' · ' + EN.pl(this.stats.nights || 0, 'night') + ' slept', this.day() + '日目 · 眠った夜 ' + (this.stats.nights || 0))) + row(tr('膽氣', 'Courage', '胆力'), tr('第 ' + this.level() + ' 重', 'tier ' + this.level(), this.level() + ' 段')) + row(tr('死', 'Deaths', '死'), tr(p.deaths ? p.deaths + ' 次' : '一次也沒死', p.deaths ? String(p.deaths) : 'none', p.deaths ? p.deaths + ' 回' : '一度も死ななかった')) + row(tr('斃敵', 'Slain', '倒した敵'), tr((this.stats.kills || 0) + ' 隻', String(this.stats.kills || 0), (this.stats.kills || 0) + ' 体')) + '</table>';
       $('demoend').classList.remove('hidden');
     }
@@ -3042,13 +3069,13 @@
       if (!this.player.warned.redeemed) { this.player.warned.redeemed = true; this.toast(tr('照常過日子', 'Life goes on', 'いつもどおりの日々'), tr('大魔王都沒了，蜃、鑿齒、蠱雕、畢方照舊在。大地圖的四邊有四象壓著；結語記在見聞錄（J）的「願」裡，也可以回惜字亭再讀一遍。', 'The great demons are gone, but the Shen, Zaochi, Gudiao and Bifang remain. The Four Symbols hold down the edges of the big map; the closing words are kept on the “Vow” page of the journal (J), and you can read them again at the Pavilion of Cherished Words.', '大魔王はもういないが、蜃、鑿歯、蠱雕、畢方は相変わらずいる。大地図の四辺は四象が押さえている。結びの言葉は見聞録（J）の「願」に記され、惜字亭に戻ってもう一度読むこともできる。'), 10000); }
     }
     toothLand() {        // 人在不在西邊的外島上（v0.8.5）：鑿齒只在這裡走出來；四方地界與本島不算
-      const p = this.player, w = this.world; if (p.sailing || p.swimming || DB[w.get(p.x, p.y)].kind === 'water' || G.zoneAt(p.x, p.y, this.seed)) return false;
+      const p = this.player, w = this.world; if (SERVER.demo) return false; if (p.sailing || p.swimming || DB[w.get(p.x, p.y)].kind === 'water' || G.zoneAt(p.x, p.y, this.seed)) return false;
       const isl = G.isleOf(p.x, p.y, this.seed); return !!isl && isl.cx < -toothWest();
     }
     phoenixCalm() { const p = this.player; return !!p.zhu || this.has('朱羽'); }   // 朱雀肯不肯讓人近（v0.8.6）
     phoenixShy(e) { const now = this.world.time; if (now - (e.shyAt || -99) < 12) return; e.shyAt = now; this.message(tr('朱雀撲著翅膀飛開了——沒帶朱羽，牠不讓人近。', 'The Vermilion Bird flaps away: without ' + EN.a(tn('朱羽')) + ' it won’t let you near.', '朱雀は羽ばたいて飛び去った——朱羽を持っていないと、人を近づけない。')); }
     harpySky() {         // 人在不在南邊（v0.8.6）：本島以南 HARPY_SOUTH 格外（v0.9.5 前三百、後一百九十），海上或外島上；四方地界裡不算
-      const p = this.player; return p.y > harpySouth() && !G.zoneAt(p.x, p.y, this.seed);
+      const p = this.player; return !SERVER.demo && p.y > harpySouth() && !G.zoneAt(p.x, p.y, this.seed);   // v0.9.135：試玩沒有蠱雕、鮫人
     }
     harpyRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast(tr('蠱雕！', 'Gudiao!', '蠱雕！'), tr(this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，天上有嬰兒在哭——是蠱雕。牠在高處盤旋時只有彈弓與青冥落羽打得到；等牠撲下來貼著你，再出手。', 'About ' + Math.round(Math.hypot(dx, dy)) + ' steps to the ' + this.dirName(dx, dy) + ', a baby is crying in the sky: it’s a Gudiao. While it circles high, only the slingshot and Feather of the Azure Void can reach it; wait until it swoops down onto you, then strike.', this.dirName(dx, dy) + 'へ約 ' + Math.round(Math.hypot(dx, dy)) + ' 歩、空で赤ん坊が泣いている——蠱雕だ。高く旋回しているあいだはパチンコと青冥落羽しか届かない。急降下してきてそばに来たら、そこで打とう。')); SFX.beast('雕'); }
     harpyCry(e) {        // 蠱雕的啼（v0.8.6）：心——愜意掉（朱雀的氣順少四分之一），懼一息多出不了手
@@ -3059,7 +3086,7 @@
       const sd = this.shown('san', d); this.message(tr('蠱雕一聲啼，像嬰兒在哭——心裡一慌（心）：愜意 −' + sd + '，懼得一時出不了手。', 'The Gudiao cries like a baby, and your heart lurches (dread): ease −' + sd + ', and fear stays your hand for a moment.', '蠱雕がひと声啼く、赤子の泣き声のように——胸が騒ぐ（心）：愜意 −' + sd + '、懼でしばらく手が出せない。'));
     }
     fireIsle() {         // 人在不在火島上（v0.8.25）：畢方只在這裡跳出來；四方地界與本島不算
-      const p = this.player, w = this.world; if (p.sailing || p.swimming || DB[w.get(p.x, p.y)].kind === 'water' || G.zoneAt(p.x, p.y, this.seed)) return false;
+      const p = this.player, w = this.world; if (SERVER.demo) return false; if (p.sailing || p.swimming || DB[w.get(p.x, p.y)].kind === 'water' || G.zoneAt(p.x, p.y, this.seed)) return false;
       const isl = G.isleOf(p.x, p.y, this.seed); return !!isl && isl.kind === '火';
     }
     birdRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast(tr('畢方！', 'Bifang!', '畢方！'), tr(this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，一隻腳跳著過來——是畢方。牠落腳的地方就起火（訛火），別踩；隔一陣一聲鳴，你身邊冒出的圈，一息後也燒起來。', 'About ' + Math.round(Math.hypot(dx, dy)) + ' steps to the ' + this.dirName(dx, dy) + ', something comes hopping on one leg: a Bifang. Wherever it lands, fire springs up (false fire); don’t step there. Every so often it cries out, and the rings that appear around you catch fire a second later.', this.dirName(dx, dy) + 'へ約 ' + Math.round(Math.hypot(dx, dy)) + ' 歩、一本足で跳ねてくる——畢方だ。降り立った場所から火が出る（訛火）ので踏まないこと。ときどきひと鳴きすると、あなたのまわりに輪が現れ、一秒後にそこも燃えだす。')); SFX.beast('畢'); }
@@ -3216,7 +3243,7 @@
     }
     stoveCook(name) {
       if (!this.stoveAt) return false;
-      const t = this.stovePos(), w = this.world, ck = G.COOK[name]; if (!ck) return false;
+      const t = this.stovePos(), w = this.world, ck = G.COOK[name]; if (!ck || this.demoNot(ck.out)) return false;
       const need = ck.n || 1;
       if (!w.stoveLit(t.x, t.y)) { this.message(tr('灶是冷的，先添些柴。', 'The stove is cold. Add some fuel first.', 'かまどが冷えている。まず薪をくべよう。')); SFX.fail(); return false; }
       if (this.count(name) < need) { this.message(tr('要 ' + need + ' 個' + name + '才夠。', 'You need ' + tn(name) + ' ×' + need + '.', tn(name) + 'が ' + need + ' 個要る。')); SFX.fail(); return false; }
@@ -3267,7 +3294,7 @@
       $('stove-fire').innerHTML = tr((lit ? '<i class="fire">火旺，還能燒 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>' : '<i>灶是冷的，先添柴</i>') + ' <small class="dim">（最多存 ' + w.stoveCap + ' 息）</small>', (lit ? '<i class="fire">Blazing: it can burn ' + Math.round(w.stoveFuel(t.x, t.y)) + ' more seconds</i>' : '<i>The stove is cold; add fuel first</i>') + ' <small class="dim">(holds up to ' + w.stoveCap + ' seconds)</small>', (lit ? '<i class="fire">火が強い、あと ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 秒燃える</i>' : '<i>かまどが冷えている。まず薪をくべよう</i>') + ' <small class="dim">（最大 ' + w.stoveCap + ' 秒ためられる）</small>');
       this.shelfRows(t, 'stove-shelf', 'stove-fuel');
       const cooks = [];
-      for (const n in G.COOK) { const c = this.count(n); if (c > 0) cooks.push({ n, c, ck: G.COOK[n] }); }
+      for (const n in G.COOK) { if (this.demoNot(G.COOK[n].out)) continue; const c = this.count(n); if (c > 0) cooks.push({ n, c, ck: G.COOK[n] }); }
       const needText = (n, ck) => tn(n) + (ck.n > 1 ? ' ×' + ck.n : '') + Object.keys(ck.extra || {}).map(m => ' + ' + tn(m) + ' ×' + ck.extra[m]).join('');
       const melts = []; for (const m of this.meltables()) if (!melts.some(x => x.n === m.n)) melts.push({ n: m.n, c: this.meltables().filter(x => x.n === m.n).length, y: this.meltYield(m.n) });
       const cookHtml = cooks.map(({ n, c, ck }) => {
@@ -3464,7 +3491,7 @@
       this.pengAsk();
     }
     // ---------- 騎鵬一程（v0.9.26 使用者定，〈十一〉鯤的乙案）：在北冥看著鯤化而為鵬，可以乘鵬南去——一口氣從北冥飛到南冥，整張紙從底下掠過；身下的船一起帶著，到了放回水上。一生只有這一回 ----------
-    southSea(x, y) { return y > KUN_NORTH * G.WORLD_R; }   // 南冥：紙的南邊七成以外
+    southSea(x, y) { return !SERVER.demo && y > KUN_NORTH * G.WORLD_R; }   // 南冥：紙的南邊七成以外
     rideWhy() { const p = this.player; return p.dead ? tr('人已不在', 'you are gone', 'あなたはもういない') : p.fight ? tr('戰事掛著，走不開', 'a fight is still on and you can’t leave', '戦いが続いていて離れられない') : p.trial ? tr('試煉還沒完', 'your trial isn’t finished', '試練がまだ終わっていない') : ''; }
     pengAsk() {
       const why = this.rideWhy(), dest = why ? null : this.pengDest(), p = this.player;
@@ -3668,6 +3695,7 @@
       for (const s of this.player.bag) { if (s.n !== '麻布包' || c <= 0) continue; const k = Math.min(c, OIL_PER_BAG - (s.oil || 0)); s.oil = (s.oil || 0) + k; c -= k; } this.barSig = ''; return c; }
     takeOil(c) { if (this.test && this.infOf('油脂')) return; const bags = this.player.bag.filter(s => s.n === '麻布包' && s.oil > 0).sort((a, b) => a.oil - b.oil); for (const s of bags) { if (c <= 0) break; const k = Math.min(c, s.oil); s.oil -= k; c -= k; } this.barSig = ''; }   // 先用少的那包
     addItem(n, c, extra) {
+      if (this.demoNot(n)) { (this.demoMiss || (this.demoMiss = [])).push(n); return 0; }   // v0.9.135 試玩拿不到的東西：哪裡漏擋了也不收（試玩冒煙測試查 demoMiss 是空的）
       const bag = this.player.bag, it = G.item(n);
       if (this.isShip(n)) { const h = this.player.hold = this.player.hold || []; while (c > 0 && h.length < HOLD_MAX) { h.push(Object.assign({ n, c: 1 }, extra && extra.ship ? { ship: extra.ship } : {})); c--; } this.holdSig = ''; return c; }   // 船進船艙（v0.8.19），放不下的回傳
       if (n === '油脂') return this.addOil(c);   // 油脂進麻布包（v0.8.3）；沒包、包滿了就回傳放不下的份數
@@ -3767,7 +3795,7 @@
       const k = $('keys'); if (!k) return;
       const p = this.player, tools = (p.tools || []).filter(Boolean), all = tools.concat((p.bag || []).filter(Boolean)), under = !!(this.under && this.under());
       const weap = tools.some(s => this.toolGroup(s.n) === 'weapon'), farm = tools.some(s => this.toolGroup(s.n) === 'farm');
-      const ctx = { pet: this.ents.list.some(e => e.type === '鷹' && (e.tame || U.cheb(e.x, e.y, p.x, p.y) <= 8)), weap, farm, swap: weap && farm, god: this.hasGod(), sling: all.some(s => s.n === '彈弓'), sky: !under, under, hold: !!p.sailing || (p.hold || []).length > 0, sail: !!p.sailing };
+      const ctx = { pet: !this.demo() && this.ents.list.some(e => e.type === '鷹' && (e.tame || U.cheb(e.x, e.y, p.x, p.y) <= 8)), weap, farm, swap: weap && farm, god: this.hasGod(), sling: all.some(s => s.n === '彈弓'), sky: !under, under, hold: !!p.sailing || (p.hold || []).length > 0, sail: !!p.sailing };
       const sig = Object.keys(ctx).filter(n => ctx[n]).join(); if (sig === this.keysSig) return; this.keysSig = sig;
       for (const n in ctx) k.classList.toggle('n-' + n, !!ctx[n]);
     }
@@ -3844,6 +3872,7 @@
       if (got) this.message(tr('拿出「' + got.n + '」。P 收回。', 'Drew ' + tn(got.n) + '. P to put it away.', '「' + tn(got.n) + '」を取り出した。P でしまう。')); else if (got === null) this.message(tr('沒有「' + name + '」。膽氣卅一重可鑄。', 'You have no ' + tn(name) + '. It can be forged at courage tier 31.', '「' + tn(name) + '」がない。胆力三十一段で鋳られる。'));
     }
     drawGod() {
+      if (this.demo()) return;   // v0.9.135 自查：試玩沒有神兵，L 不做事（按鍵列本來就不列；原本會說「沒有神兵。膽氣卅一重可鑄……」）
       const cur = this.activeTool(), holding = !!cur && GODS.indexOf(cur.n) >= 0, got = this.takeOut(GODS);
       if (got) { this.message(tr('拿出「' + got.n + '」。P 收回。', 'Drew ' + tn(got.n) + '. P to put it away.', '「' + tn(got.n) + '」を取り出した。P でしまう。')); return; }
       if (got === false) return;   // 具欄滿了，equipFromBag 已經說了
@@ -4148,13 +4177,13 @@
       if (tool === '鋤' && d.bog) {   // 沼裡鋤埴（v0.9.21）：地不變
         if (p.sta < 1) { if (!silent) this.message(tr('力有未逮，且歇一歇。', 'Your strength is spent; rest a while.', '力が尽きた。ひと休みしよう。')); return; }
         p.sta = Math.max(0, p.sta - this.workDrain()); this.wearTool();
-        if (U.trueRand() < CLAY_BOG_P) { const at = this.giveNear('埴', 1); this.message(tr('從沼裡鋤出一塊埴' + (at ? '（囊滿，擱在' + at.where + '）' : '') + '。', 'You hoe a lump of clay out of the marsh' + (at ? ' (bag full; left ' + tn(at.where) + ')' : '') + '.', '沼から粘土をひと塊掘り出した' + (at ? '（袋がいっぱいなので' + at.where + 'に置いた）' : '') + '。')); this.fx.push({ type: 'float', x: t.x, y: t.y, text: tr('+埴', '+' + tn('埴'), '+' + tn('埴')), color: G.INK.black, t: 0, dur: 0.9 }); } else this.message(tr('沼泥太稀，這一鋤沒帶出埴。', 'The marsh mud is too thin; this stroke brought up no clay.', '沼の泥が緩すぎて、このひと鍬では粘土が出なかった。'));
+        if (!this.demo() && U.trueRand() < CLAY_BOG_P) { const at = this.giveNear('埴', 1); this.message(tr('從沼裡鋤出一塊埴' + (at ? '（囊滿，擱在' + at.where + '）' : '') + '。', 'You hoe a lump of clay out of the marsh' + (at ? ' (bag full; left ' + tn(at.where) + ')' : '') + '.', '沼から粘土をひと塊掘り出した' + (at ? '（袋がいっぱいなので' + at.where + 'に置いた）' : '') + '。')); this.fx.push({ type: 'float', x: t.x, y: t.y, text: tr('+埴', '+' + tn('埴'), '+' + tn('埴')), color: G.INK.black, t: 0, dur: 0.9 }); } else if (this.demo()) this.message(tr('沼泥太稀，鋤不成田。', 'The marsh mud is too thin to make a field.', '沼の泥はゆるすぎて田にならない。')); else this.message(tr('沼泥太稀，這一鋤沒帶出埴。', 'The marsh mud is too thin; this stroke brought up no clay.', '沼の泥が緩すぎて、このひと鍬では粘土が出なかった。'));
         SFX.write(); return;
       }
       if (tool === '鋤' && (ch === '土' || ch === '草')) {
         if (p.sta < 1) { if (!silent) this.message(tr('力有未逮，且歇一歇。', 'Your strength is spent; rest a while.', '力が尽きた。ひと休みしよう。')); return; }
         p.sta = Math.max(0, p.sta - this.workDrain()); w.set(t.x, t.y, '田'); w.extinguish(t.x, t.y); this.wearTool(); this.addCourage(1);
-        const clay = this.freshNear(t.x, t.y, 2) && U.trueRand() < CLAY_P, at = clay ? this.giveNear('埴', 1) : null; this.message(tr(clay ? '鋤之成田，帶出一塊黏黏的埴' + (at ? '（囊滿，擱在' + at.where + '）' : '') + '。' : '鋤之成田。', clay ? 'Hoed into a field, turning up a lump of sticky clay' + (at ? ' (bag full; left ' + tn(at.where) + ')' : '') + '.' : 'Hoed into a field.', clay ? '鍬で田にすると、ねばねばした粘土がひと塊出てきた' + (at ? '（袋がいっぱいなので' + at.where + 'に置いた）' : '') + '。' : '鍬で田にした。')); SFX.write();   // 淡水邊鋤出埴（v0.9.21）
+        const clay = !this.demo() && this.freshNear(t.x, t.y, 2) && U.trueRand() < CLAY_P, at = clay ? this.giveNear('埴', 1) : null; this.message(tr(clay ? '鋤之成田，帶出一塊黏黏的埴' + (at ? '（囊滿，擱在' + at.where + '）' : '') + '。' : '鋤之成田。', clay ? 'Hoed into a field, turning up a lump of sticky clay' + (at ? ' (bag full; left ' + tn(at.where) + ')' : '') + '.' : 'Hoed into a field.', clay ? '鍬で田にすると、ねばねばした粘土がひと塊出てきた' + (at ? '（袋がいっぱいなので' + at.where + 'に置いた）' : '') + '。' : '鍬で田にした。')); SFX.write();   // 淡水邊鋤出埴（v0.9.21）
         this.fx.push({ type: 'write', x: t.x, y: t.y, ch: '田', color: DB['田'].ink, t: 0, dur: 0.35 });
         return;
       }
@@ -4190,7 +4219,7 @@
       let got = [];
       for (const n in d.yield) { if (shelf && shelf.length && n === a.ch) this.addItem(n, 1, { store: shelf }); else this.addItem(n, d.yield[n]); got.push(n + (d.yield[n] > 1 ? '×' + d.yield[n] : '')); }
       if (d.bonus) for (const n in d.bonus) if ((d.trueBonus ? U.trueRand() : Math.random()) < d.bonus[n]) { const at = this.giveNear(n, 1); got.push(n); if (at) this.message(tr('囊滿了，' + n + '用小囊包著擱在' + at.where + '。', 'Your bag is full; the ' + tn(n) + ' is left in a small bag ' + tn(at.where) + '.', '袋がいっぱいなので、' + tn(n) + 'は小袋に包んで' + at.where + 'に置いた。')); }   // 鐵礦脈出鎢礦是真隨機（v0.6.3）
-      if (a.useTool && '石山磊岩'.indexOf(a.ch) >= 0 && U.trueRand() < FLINT_P) { const at = this.giveNear('燧石', 1); got.push('燧石'); if (at) this.message(tr('囊滿了，燧石用小囊包著擱在' + at.where + '。', 'Your bag is full; the flint is left in a small bag ' + tn(at.where) + '.', '袋がいっぱいなので、火打石は小袋に包んで' + at.where + 'に置いた。')); }   // 鑿石頭偶爾鑿出燧石（v0.8.6，真隨機）
+      if (a.useTool && !this.demo() && '石山磊岩'.indexOf(a.ch) >= 0 && U.trueRand() < FLINT_P) { const at = this.giveNear('燧石', 1); got.push('燧石'); if (at) this.message(tr('囊滿了，燧石用小囊包著擱在' + at.where + '。', 'Your bag is full; the flint is left in a small bag ' + tn(at.where) + '.', '袋がいっぱいなので、火打石は小袋に包んで' + at.where + 'に置いた。')); }   // 鑿石頭偶爾鑿出燧石（v0.8.6，真隨機）
       if (eave) { this.giveNear('瓦', 1); got.push('瓦'); }
       if (plq) { this.giveNear('匾', 1); got.push('匾'); }
       if (a.ch === '缸' && p.kun && p.kun.st === 'jar' && p.kun.k === U.key(a.x, a.y)) { this.giveNear('鯤', 1); p.kun = { st: 'bag', at: this.day() }; this.message(tr('缸裡的鯤撈出來帶著了，離了水兩日就乾。', 'You scoop the Kun out of the vat and take it along. Out of water, it dries up in 2 days.', '水甕の鯤をすくい上げて持っていく。水から出して二日で乾く。')); }   // v0.9.21
@@ -4462,7 +4491,7 @@
       const fat = (e.type === '豬' || e.type === '牛') && U.trueRand() < FAT_P;   // 野豬野牛：35% 真隨機得一份油脂（v0.8.3），要有空的麻布包才裝得走
       const fatLost = fat && this.addItem('油脂', 1) > 0, fatText = fat ? tr((fatLost ? '，割下一塊油脂，可沒有空的麻布包，包不住，只好丟了' : '，還割下一份油脂裝進麻布包'), (fatLost ? ', and you cut off some fat, but with no empty hemp fat bag to hold it you have to throw it away' : ', plus a portion of fat, packed into a hemp fat bag'), (fatLost ? '。獣脂を切り取ったが、空いた麻袋がなく、包めないので捨てた' : '。獣脂もひとつ切り取って麻袋に詰めた')) : '';
       if (e.type === '龜') { const p = this.player; p.san = Math.max(0, p.san - TURTLE_SAN); this.toast(tr('殺龜不祥', 'Killing a turtle is ill-omened', '亀を殺すのは不吉'), tr('龜是靈物，殺之心裡不安：愜意減 ' + TURTLE_SAN + '。留下龜甲。', 'Turtles are spirit creatures, and killing one weighs on you: ease −' + TURTLE_SAN + '. It leaves a turtle shell.', '亀は霊物で、殺すと心が落ち着かない：愜意が ' + TURTLE_SAN + ' 減る。亀甲が残った。')); SFX.fuse(); return; }
-      if ('虎豹狼'.indexOf(e.type) >= 0 && U.trueRand() < this.skullP) {      // 獸首骨：16% 真隨機，一個或兩個
+      if ('虎豹狼'.indexOf(e.type) >= 0 && !this.demo() && U.trueRand() < this.skullP) {      // 獸首骨：16% 真隨機，一個或兩個
         const n = U.trueRand() < SKULL_TWO ? 2 : 1, sk = this.giveNear(e.type + '首骨', n);
         this.toast(tr('得了' + e.type + '首骨' + (n > 1 ? ' ×' + n : ''), EN.cap(tn(e.type + '首骨')) + (n > 1 ? ' ×' + n : ''), tn(e.type + '首骨') + (n > 1 ? ' ×' + n : '') + 'を得た'), tr((sk ? '囊滿了，用小囊包著擱在' + sk.where + '。' : '') + '放在船頭鎮船：' + ITEMS[e.type + '首骨'].ward + ' 日內蜃不敢撞船。在船上選中按 V，或面向停著的船按 F。', (sk ? 'Your bag is full; it’s left in a small bag ' + tn(sk.where) + '. ' : '') + 'Mount it on a prow to ward the boat: for ' + EN.pl(ITEMS[e.type + '首骨'].ward, 'day') + ' no Shen dares ram it. Select it aboard and press V, or face a moored boat and press F.', (sk ? '袋がいっぱいなので、小袋に包んで' + sk.where + 'に置いた。' : '') + '船首に置けば船を鎮める：' + ITEMS[e.type + '首骨'].ward + ' 日は蜃が船に体当たりしてこない。船の上で選んで V、または停めた船に向いて F。'));
       }
@@ -4770,6 +4799,7 @@
       const fNow = w.fertOf(a.x, a.y);
       this.message(tr((glean ? '拾了一把遺穗：' : '收了') + '「' + kind + '」×' + n + (straw ? '、草 ×' + straw : '') + (r && (r.pk || r.ms) ? '（' + [r.pk ? '雀啄去 ' + r.pk + ' 把' : '', r.ms ? '鼠偷去 ' + r.ms + ' 把' : ''].filter(Boolean).join('、') + '）' : '') + (r ? (C.cost > 0 ? '。地力 −' + C.cost + '，剩 ' + fNow : C.cost < 0 ? '。菽肥田，地力 +1，現在 ' + fNow : '') : '') + (!r && !glean ? '。野生的收了，這格就是一塊空田' : '') + '。' + (at ? '囊滿了，用小囊包著擱在' + at.where + '。' : ''), (glean ? 'You glean a handful of fallen ears: ' : 'You reap ') + tn(kind) + ' ×' + n + (straw ? ', grass ×' + straw : '') + (r && (r.pk || r.ms) ? ' (' + [r.pk ? 'sparrows took ' + r.pk : '', r.ms ? 'mice stole ' + r.ms : ''].filter(Boolean).join(', ') + ')' : '') + (r ? (C.cost > 0 ? '. Fertility −' + C.cost + ', ' + fNow + ' left' : C.cost < 0 ? '. Beans enrich the soil: fertility +1, now ' + fNow : '') : '') + (!r && !glean ? '. That was a wild crop; this tile is now an empty field' : '') + '.' + (at ? ' Your bag is full; the rest is left in a small bag ' + tn(at.where) + '.' : ''), (glean ? '落ち穂をひとつかみ拾った：' : '収穫した：') + '「' + tn(kind) + '」×' + n + (straw ? '、草 ×' + straw : '') + (r && (r.pk || r.ms) ? '（' + [r.pk ? '雀に ' + r.pk + ' 束ついばまれた' : '', r.ms ? 'ねずみに ' + r.ms + ' 束盗まれた' : ''].filter(Boolean).join('、') + '）' : '') + (r ? (C.cost > 0 ? '。地力 −' + C.cost + '、残り ' + fNow : C.cost < 0 ? '。豆は田を肥やす：地力 +1、いま ' + fNow : '') : '') + (!r && !glean ? '。野生のものを刈ったので、このマスは空いた田になった' : '') + '。' + (at ? '袋がいっぱいなので、小袋に包んで' + at.where + 'に置いた。' : '')));
       this.fx.push({ type: 'float', x: a.x, y: a.y, text: tr('+' + kind + '×' + n, '+' + tn(kind) + ' ×' + n, '+' + tn(kind) + '×' + n), color: G.INK.gold, t: 0, dur: 1 }); SFX.absorb();
+      if (!p.warned.reap && this.demo()) { p.warned.reap = true; this.toast(tr('收成', 'Harvest', '収穫'), tr('五穀是糧也是種：選中面向田按 F 下種（看節氣）。生嚼只有一點飽。', 'The five grains are food and seed alike: select some, face a field and press F to sow (mind the solar term). Chewed raw they barely fill you.', '五穀は糧であり種でもある：選んで田に向き F で蒔く（節気しだい）。生でかじっても少ししか腹は満ちない。')); }   // v0.9.135 試玩沒有釜甑
       if (!p.warned.reap) { p.warned.reap = true; this.toast(tr('收成', 'Harvest', '収穫'), tr('五穀是糧也是種：選中面向田按 F 下種（看節氣），或帶著釜甑在灶上煮、蒸成菜，一頓之內各有一樣小增益（麥力、黍心、稷飽、稻氣、菽暖）。生嚼只有一點飽。', 'The five grains are food and seed alike: select some, face a field and press F to sow (mind the solar term), or with a pot and steamer cook them into dishes on a stove. Each dish gives a small boost for one meal (wheat: stamina; broomcorn millet: dread; foxtail millet: food; rice: breathing; beans: warmth). Chewed raw they barely fill you.', '五穀は糧であり種でもある：選んで田に向き F で蒔く（節気しだい）か、釜と甑を持ってかまどで煮たり蒸したりして料理にする。一食のあいだそれぞれ小さな効き目がある（麦は力、黍は心、粟は腹持ち、稲は気、豆は暖）。生でかじっても少し腹がふくれるだけ。')); }
       if (this.keys.has('KeyE') || this.keys.has('Space')) this.pressGather(true);
     }
@@ -5198,14 +5228,16 @@
     netName(size) { return size === 1 ? '漁網' : size === 2 ? '中漁網' : '大漁網'; }
     takeHeld(s) { const p = this.player, bag = p.bag; if (s.inf) return; if (s.c > 1) s.c--; else { const i = bag.indexOf(s); if (i >= 0) bag.splice(i, 1); } if (p.sel >= bag.length) p.sel = Math.max(0, bag.length - 1); this.barSig = ''; }   // 用掉手裡那疊的一個（帶耐久的那疊只有一個）
     // 製作欄照配方表的順序一條一條列（v0.6.10 使用者定：拿掉 v0.6 的衍生樹，不再分上下層）；數字鍵 1–9 也照這個順序
-    visibleRecipes() { return this.craftCat === '全部' ? G.RECIPES.slice() : G.RECIPES.filter(r => r.cat === this.craftCat); }
+    visibleRecipes() { const R = this.recipes(); return this.craftCat === '全部' ? R.slice() : R.filter(r => r.cat === this.craftCat); }
+    noteOf(r) { return tf(r, this.demo() && r.demoNote ? 'demoNote' : 'note'); }   // v0.9.135 試玩那一份的註（灶不燒瓶、重磨只有石具、孤帆沒有首骨）
     buildCraft() {
       const p = this.player, list = $('craft-list'); list.innerHTML = '';
       $('craft-sta').textContent = Math.floor(p.sta) + '/' + p.staMax + tr(' · 膽氣第 ' + (this.test ? '∞' : this.level()) + ' 重', ' · courage tier ' + (this.test ? '∞' : this.level()), ' · 胆力 ' + (this.test ? '∞' : this.level()) + ' 段');
       const cats = $('craft-cats'); cats.innerHTML = '';
+      const R = this.recipes(); if (this.craftCat !== '全部' && !R.some(r => r.cat === this.craftCat)) this.craftCat = '全部';
       for (const c of G.CRAFT_CATS) {
+        const n = c === '全部' ? R.length : R.filter(r => r.cat === c).length; if (!n) continue;   // v0.9.135：試玩裡沒有配方的大類（神兵）不列
         const b = document.createElement('button'); b.className = c === this.craftCat ? 'on' : '';
-        const n = c === '全部' ? G.RECIPES.length : G.RECIPES.filter(r => r.cat === c).length;
         b.innerHTML = tr(c, (G.CRAFT_CATS_EN || [])[G.CRAFT_CATS.indexOf(c)], (G.CRAFT_CATS_JA || G.CRAFT_CATS_EN || [])[G.CRAFT_CATS.indexOf(c)]) + '<small>' + n + '</small>';
         b.addEventListener('click', (ev) => { ev.stopPropagation(); this.craftCat = c; this.buildCraft(); });
         cats.appendChild(b);
@@ -5223,7 +5255,7 @@
         list.appendChild(row);
       });
       this.visibleRecipes().forEach((r, i) => {
-        const locked = (r.level && this.level() < r.level) || this.demoShip(r);   // v0.9.38：試玩造不了船
+        const locked = !!(r.level && this.level() < r.level);
         const row = document.createElement('div'); row.className = 'recipe' + (r.choose ? ' choose' : '') + (this.canCraft(r) && p.sta >= r.sta && !locked ? '' : ' cant'); row.dataset.id = r.id;
         const need = this.needOf(r);
         const crush = r.crush ? this.stoneToCrush() : null;
@@ -5242,7 +5274,7 @@
         let btns = '';
         if (r.choose) btns = r.choose.map(c => '<button data-r="' + r.id + '" data-c="' + c + '">' + tr(c, '<span data-han>' + c + '</span> ' + tn(c), '<span data-han>' + c + '</span> ' + tn(c)) + '</button>').join('');
         else btns = godHeld ? '<button data-r="' + r.id + '" disabled>' + tr('已有', 'Owned', '持っている') + '</button>' : '<button data-r="' + r.id + '"' + (spent || fresh ? ' disabled' : '') + (fresh ? ' title="' + tr('還剩 ' + Math.round(this.leftFrac(fixing) * 100) + '%，用過一半才能' + (r.mend ? '加固' : r.regrind ? '磨' : '翻新'), Math.round(this.leftFrac(fixing) * 100) + '% left; it must be half worn before you can ' + (r.mend ? 'reinforce' : r.regrind ? 'regrind' : 'renew') + ' it', '残り ' + Math.round(this.leftFrac(fixing) * 100) + '%。半分使ってからでないと' + (r.mend ? '補強' : r.regrind ? '研ぎ' : '新調') + 'できない') + '"' : '') + '>' + tr(spent ? (allUsed ? '已用完' : '已夠') : r.regrind ? '磨' : r.mend ? '固' : r.crush ? '碎' : owned ? '翻新' : '造', spent ? (allUsed ? 'Spent' : 'Full') : r.regrind ? 'Hone' : r.mend ? 'Mend' : r.crush ? 'Crush' : owned ? 'Renew' : 'Make', spent ? (allUsed ? '使い切った' : '足りている') : r.regrind ? '研ぐ' : r.mend ? '補強' : r.crush ? '砕く' : owned ? '新調' : '作る') + '</button>';
-        row.innerHTML = '<span class="head"><span class="num">' + (i + 1) + '</span><b>' + title + '</b></span><span class="needs">' + needs + '</span><span class="sta">' + tr('力 ', 'Stam ', '力 ') + r.sta + (r.food ? tr('<br>飽 ', '<br>Food ', '<br>飽 ') + r.food : '') + (locked ? '<br><i>' + tr(this.demoShip(r) ? '試玩造不了船' : '需' + r.level + '重', this.demoShip(r) ? 'Demo: no boats' : 'Tier ' + r.level, this.demoShip(r) ? '体験版では船を造れない' : r.level + ' 段が要る') + '</i>' : '') + '</span><span class="note">' + (EN.on ? (r.out ? '<strong>' + EN.cap(tn(r.out)) + '</strong> · ' : '') : '') + tf(r, 'note') + (fresh ? '<br><i class="fresh">' + tr('還剩 ' + Math.round(this.leftFrac(fixing) * 100) + '%，用過一半才能' + (r.mend ? '加固' : r.regrind ? (this.metalOf(fixing.n) ? '修' : '重磨') : '翻新'), Math.round(this.leftFrac(fixing) * 100) + '% left; it must be half worn before you can ' + (r.mend ? 'reinforce' : r.regrind ? (this.metalOf(fixing.n) ? 'repair' : 'regrind') : 'renew') + ' it', '残り ' + Math.round(this.leftFrac(fixing) * 100) + '%。半分使ってからでないと' + (r.mend ? '補強' : r.regrind ? (this.metalOf(fixing.n) ? '修理' : '研ぎ直し') : '新調') + 'できない') + '</i>' : '') + (r.regrind && this.activeTool() ? tr('（這把第 ' + (((this.activeTool().rg) || 0) + 1) + ' 次：' + Object.entries(this.needOf(r)).map(([k, v]) => k + ' ' + v).join('、') + '）', ' (' + EN.nth(((this.activeTool().rg) || 0) + 1) + ' time for this tool: ' + Object.entries(this.needOf(r)).map(([k, v]) => tn(k) + ' ' + v).join(', ') + ')', '（この一振りの ' + (((this.activeTool().rg) || 0) + 1) + ' 回目：' + Object.entries(this.needOf(r)).map(([k, v]) => tn(k) + ' ' + v).join('、') + '）') : '') + (r.mend && this.heldNet() ? '<br><i>' + tr('這張第 ' + ((this.heldNet().rf || 0) + 1) + ' 次：棉麻各 ' + this.mendCost(this.heldNet()) + (this.heldNet().dur === undefined ? '；還沒用過，不用固' : '，耐 ' + this.heldNet().dur + '／' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net)), EN.nth((this.heldNet().rf || 0) + 1) + ' time for this net: ' + this.mendCost(this.heldNet()) + ' each of cotton and hemp' + (this.heldNet().dur === undefined ? '; never used, no need yet' : ', durability ' + this.heldNet().dur + '/' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net)), 'この網の ' + ((this.heldNet().rf || 0) + 1) + ' 回目：綿と麻を各 ' + this.mendCost(this.heldNet()) + (this.heldNet().dur === undefined ? '。まだ使っていないので補強は要らない' : '、耐 ' + this.heldNet().dur + '／' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net))) + '</i>' : '') + '</span><span class="btns">' + btns + '</span>';
+        row.innerHTML = '<span class="head"><span class="num">' + (i + 1) + '</span><b>' + title + '</b></span><span class="needs">' + needs + '</span><span class="sta">' + tr('力 ', 'Stam ', '力 ') + r.sta + (r.food ? tr('<br>飽 ', '<br>Food ', '<br>飽 ') + r.food : '') + (locked ? '<br><i>' + tr('需' + r.level + '重', 'Tier ' + r.level, r.level + ' 段が要る') + '</i>' : '') + '</span><span class="note">' + (EN.on ? (r.out ? '<strong>' + EN.cap(tn(r.out)) + '</strong> · ' : '') : '') + this.noteOf(r) + (fresh ? '<br><i class="fresh">' + tr('還剩 ' + Math.round(this.leftFrac(fixing) * 100) + '%，用過一半才能' + (r.mend ? '加固' : r.regrind ? (this.metalOf(fixing.n) ? '修' : '重磨') : '翻新'), Math.round(this.leftFrac(fixing) * 100) + '% left; it must be half worn before you can ' + (r.mend ? 'reinforce' : r.regrind ? (this.metalOf(fixing.n) ? 'repair' : 'regrind') : 'renew') + ' it', '残り ' + Math.round(this.leftFrac(fixing) * 100) + '%。半分使ってからでないと' + (r.mend ? '補強' : r.regrind ? (this.metalOf(fixing.n) ? '修理' : '研ぎ直し') : '新調') + 'できない') + '</i>' : '') + (r.regrind && this.activeTool() ? tr('（這把第 ' + (((this.activeTool().rg) || 0) + 1) + ' 次：' + Object.entries(this.needOf(r)).map(([k, v]) => k + ' ' + v).join('、') + '）', ' (' + EN.nth(((this.activeTool().rg) || 0) + 1) + ' time for this tool: ' + Object.entries(this.needOf(r)).map(([k, v]) => tn(k) + ' ' + v).join(', ') + ')', '（この一振りの ' + (((this.activeTool().rg) || 0) + 1) + ' 回目：' + Object.entries(this.needOf(r)).map(([k, v]) => tn(k) + ' ' + v).join('、') + '）') : '') + (r.mend && this.heldNet() ? '<br><i>' + tr('這張第 ' + ((this.heldNet().rf || 0) + 1) + ' 次：棉麻各 ' + this.mendCost(this.heldNet()) + (this.heldNet().dur === undefined ? '；還沒用過，不用固' : '，耐 ' + this.heldNet().dur + '／' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net)), EN.nth((this.heldNet().rf || 0) + 1) + ' time for this net: ' + this.mendCost(this.heldNet()) + ' each of cotton and hemp' + (this.heldNet().dur === undefined ? '; never used, no need yet' : ', durability ' + this.heldNet().dur + '/' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net)), 'この網の ' + ((this.heldNet().rf || 0) + 1) + ' 回目：綿と麻を各 ' + this.mendCost(this.heldNet()) + (this.heldNet().dur === undefined ? '。まだ使っていないので補強は要らない' : '、耐 ' + this.heldNet().dur + '／' + this.world.netDur(DB[ITEMS[this.heldNet().n].tile].net))) + '</i>' : '') + '</span><span class="btns">' + btns + '</span>';
         list.appendChild(row);
       });
       list.querySelectorAll('a.mk').forEach(a => a.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const row = a.closest('.recipe'); this.craftJump(a.dataset.mk, row && row.dataset.id); }));   // v0.9.130 材料的連結
@@ -5255,7 +5287,7 @@
     craft(id, choice) {
       const p = this.player, r = G.RECIPES.find(x => x.id === id); if (!r || !this.canAct()) return;
       if (p.swimming) { this.message(tr('身在水中，無從下手；先上岸。', 'You can’t make anything in the water; get ashore first.', '水の中では何も作れない。まず岸に上がろう。')); return; }
-      if (this.demoShip(r)) { this.demoNoSea(tr('造不了船', 'you can’t build boats', '船は造れない')); return; }   // v0.9.38
+      if (!this.demoHas(r)) { this.message(tr('試玩裡做不了這個。', 'You can’t make this in the demo.', '体験版ではこれは作れない。')); return; }   // v0.9.135
       if (r.level && this.level() < r.level) { this.message(tr('膽氣不夠：要第 ' + r.level + ' 重。', 'Not enough courage: you need tier ' + r.level + '.', '胆力が足りない：' + r.level + ' 段が要る。')); SFX.fail(); return; }
       if (r.id === 'pouch' && this.pouchFull()) { this.message(tr(p.pouches >= MAX_POUCHES ? '八個錦囊都用了，囊再大也背不動，不用再織。' : '已經用了 ' + p.pouches + ' 個、囊裡還有 ' + this.count('錦囊') + ' 個，湊滿八個了，不用再織。', p.pouches >= MAX_POUCHES ? 'All eight brocade pouches are in use; a bigger bag would be too heavy to carry. No need to weave more.' : 'You’ve used ' + p.pouches + ' and have ' + this.count('錦囊') + ' more in your bag: that makes eight. No need to weave more.', p.pouches >= MAX_POUCHES ? '錦の袋は八つとも使った。袋をどれほど大きくしても背負えないので、もう織らなくていい。' : 'もう ' + p.pouches + ' 個使い、袋にまだ ' + this.count('錦囊') + ' 個あって、八つそろっている。もう織らなくていい。')); SFX.fail(); return; }
       if (GODS.indexOf(r.out) >= 0 && this.godWhere(r.out)) { this.message(tr('「' + r.out + '」天下只此一把：前一把還在' + this.godWhere(r.out) + '，壞了或沒了才能再鑄。', 'There is only one ' + tn(r.out) + ' under heaven, and it is still ' + ({ '具欄裡': 'in your tool slots', '囊裡': 'in your bag', '櫃裡': 'in a chest', '荷包裡': 'in a purse', '地上的囊裡': 'in a small bag on the ground' }[this.godWhere(r.out)] || 'out there') + '. Only once it breaks or is lost can another be forged.', '「' + tn(r.out) + '」は天下に一振りだけ：前の一振りがまだ' + this.godWhere(r.out) + 'にある。壊れるかなくなってからでないと、また鋳られない。')); SFX.fail(); return; }   // v0.8.27 使用者定
@@ -5570,7 +5602,7 @@
       this.talk(tr('字民「字」', 'Zi of the Zi folk', '字民「字」'), paras, [{ label: tr('好', 'All right', 'わかった') }]);
     }
     cunDoor(t) {   // 「對著門問，門會指路」：廢村的四扇門
-      const c = this.cun(), todo = ['休', '明', '囷'].filter(k => !(c.wrote && c.wrote[k]));
+      const c = this.cun(), todo = (this.demo() ? ['休', '明'] : ['休', '明', '囷']).filter(k => !(c.wrote && c.wrote[k]));   // v0.9.135 試玩沒有甕，不提囷
       const paras = [this.roadLine(t), tr('門楣上刻著幾行小字：', 'A few lines of small characters are carved on the lintel:', '門の上の横木に、小さな字が数行刻まれている：')];   // v0.9.73：村門也指路（原本村門按 E 只走到問路）
       if (!c.min) paras.push(tr('「子在宀下，是為字。井裡有水，水裡有月——晴夜月亮出來時，到井邊看看。」', '“A child (<span data-han>子</span>) under a roof (<span data-han>宀</span>) makes <span data-han>字</span>. In the well there is water, and in the water the moon: on a clear night when the moon is out, go and look into the well.”', '「子、宀の下に在り、是れ字と為す。井戸に水あり、水に月あり——晴れた夜に月が出たら、井戸のほとりへ見に来よ。」'));
       else paras.push(tr('「字已經在村裡了。別的字還在字典裡。」', '“Zi is already in the village. The other characters are still in the dictionary.”', '「字はもう村にいる。ほかの字はまだ字典の中だ。」'));
@@ -5953,8 +5985,7 @@
     // ---------- 船 ----------
     board(t) {   // 上船：踩上去的那格（或面向的那格）就是你在船上站的位置（v0.8.17）
       const rec = this.world.shipAt(t.x, t.y); if (!rec) return;
-      if (this.demoNoSea(tr('上不了船', 'you can’t board a boat', '船に乗れない'))) return;   // v0.9.38
-      if (this.level() < SEA_WARN_LEVEL) { this.askSea(rec, t); return; }
+      if (this.level() < SEA_WARN_LEVEL && !this.demo()) { this.askSea(rec, t); return; }   // v0.9.135：試玩的海上沒有蜃，不問
       this.doBoard(rec, t);
     }
     askSea(rec, at) {
@@ -5975,7 +6006,8 @@
       p.fromX = p.x; p.fromY = p.y; p.x = on[0]; p.y = on[1]; p.moveT = 0.2; p.stepDur = 0.2; p.leg = null; p.sailing = true; p.shipMove = false;
       if (p.swimming) { p.swimming = false; p.swimT = 0; p.deploy = null; }   // 游到停著的船邊爬上去
       this.offBed();   // 踩上的那格是床：站到旁邊（v0.9.59）
-      this.toast(tr('上了' + rec.kind, 'Aboard the ' + tn(rec.kind), tn(rec.kind) + 'に乗った'), tr(this.shipText(p.ship) + '。WASD 在船上走，1 左、2 上、3 下、4 右開船；走上岸就下船，船停在原地。深水亦可渡，海上有' + (G.GEN >= 3 ? '大陸與島' : '外島') + (G.GEN >= 2 ? '、孤嶼' : '') + '可登，開出這張紙的邊便渡海而去。海上有蜃。', this.shipText(p.ship) + '. WASD walks on deck; 1 (left), 2 (up), 3 (down) and 4 (right) sail the boat. Step ashore to disembark; the boat stays where it is. Deep water can be crossed, and there are ' + (G.GEN >= 3 ? 'continents and islands' : 'outer islands') + (G.GEN >= 2 ? ' and islets' : '') + ' to land on; sail off the edge of this paper to cross the sea for good. Shen roam the sea.', this.shipText(p.ship) + '。WASD で船の上を歩き、1 左、2 上、3 下、4 右で船を進める。岸に上がれば下船し、船はその場に停まる。深い水も渡れ、海には' + (G.GEN >= 3 ? '大陸と島' : '外島') + (G.GEN >= 2 ? '、孤島' : '') + 'があって上陸できる。この紙の縁を越えれば海を渡って去る。海には蜃がいる。'));
+      if (this.demo()) this.toast(tr('上了' + rec.kind, 'Aboard the ' + tn(rec.kind), tn(rec.kind) + 'に乗った'), tr(this.shipText(p.ship) + '。WASD 在船上走，1 左、2 上、3 下、4 右開船；走上岸就下船，船停在原地。海那邊有一座近島可登。', this.shipText(p.ship) + '. WASD walks on deck; 1 (left), 2 (up), 3 (down) and 4 (right) sail the boat. Step ashore to disembark; the boat stays where it is. Across the water there is a nearby isle to land on.', this.shipText(p.ship) + '。WASD で船の上を歩き、1 左、2 上、3 下、4 右で船を進める。岸に上がれば下船し、船はその場に停まる。海の向こうに上陸できる近くの島がある。'));   // v0.9.135 試玩
+      else this.toast(tr('上了' + rec.kind, 'Aboard the ' + tn(rec.kind), tn(rec.kind) + 'に乗った'), tr(this.shipText(p.ship) + '。WASD 在船上走，1 左、2 上、3 下、4 右開船；走上岸就下船，船停在原地。深水亦可渡，海上有' + (G.GEN >= 3 ? '大陸與島' : '外島') + (G.GEN >= 2 ? '、孤嶼' : '') + '可登，開出這張紙的邊便渡海而去。海上有蜃。', this.shipText(p.ship) + '. WASD walks on deck; 1 (left), 2 (up), 3 (down) and 4 (right) sail the boat. Step ashore to disembark; the boat stays where it is. Deep water can be crossed, and there are ' + (G.GEN >= 3 ? 'continents and islands' : 'outer islands') + (G.GEN >= 2 ? ' and islets' : '') + ' to land on; sail off the edge of this paper to cross the sea for good. Shen roam the sea.', this.shipText(p.ship) + '。WASD で船の上を歩き、1 左、2 上、3 下、4 右で船を進める。岸に上がれば下船し、船はその場に停まる。深い水も渡れ、海には' + (G.GEN >= 3 ? '大陸と島' : '外島') + (G.GEN >= 2 ? '、孤島' : '') + 'があって上陸できる。この紙の縁を越えれば海を渡って去る。海には蜃がいる。'));
     }
     paperOut(x, y) { const R = G.WORLD_R; return Math.max(0, -R - x, x - R + 1) + Math.max(0, -R - y, y - R + 1); }   // 出了紙幾格（v0.9.34；紙是 [−R, R) 見方）
     crossSea() {
@@ -6169,7 +6201,7 @@
       for (const id of Object.keys(p.isles || {})) { const [ci, cj] = id.split(',').map(Number), isl = G.isleAt(ci, cj, this.seed); if (isl) this.isleGate(isl); }
     }
     nestHints() {   // v0.8.19 使用者定：第一趟的指路——離一處巢穴還遠（NEST_HINT_R 或地界的兩倍）就說一聲在哪個方位、是誰的；大地圖上畫一圈
-      const p = this.player; p.nestHints = p.nestHints || {};
+      const p = this.player; p.nestHints = p.nestHints || {}; if (SERVER.demo) return;   // v0.9.135：試玩的地界都在紙外
       for (const z of G.zones(this.seed)) {
         if (p.nestHints[z.id] || (p.zones || {})[z.id]) continue;
         const ground = BOSSES[z.id] ? BOSSES[z.id].r : (z.ext || z.r), r = Math.max(nestHintR(), 2 * ground), d = Math.hypot(p.x - z.x, p.y - z.y);
@@ -6196,17 +6228,18 @@
       this.toast(tr('發現：' + pl.name, 'Found: ' + (pl.en || tnT(pl.name)), '発見：' + tf(pl, 'name')), tr(pl.name === '燈' ? '最遠的燈，在島外。' : '去看看。', pl.name === '燈' ? 'The farthest lamp, out beyond the island.' : 'Go and take a look.', pl.name === '燈' ? 'いちばん遠い灯台、島の外にある。' : '見に行こう。'));
       SFX.learn();
     }
+    placeText(pl, zh) { const k = this.demo() && pl.demoText ? 'demoText' : 'text'; return zh ? pl[k] : tf(pl, k); }   // v0.9.135：試玩那一份（洞裡沒有鱗）
     readPlace(pl) {
       const p = this.player, w = this.world, first = p.places[pl.id] !== 2;
       p.places[pl.id] = 2;
       $('read-title').textContent = tr(pl.name, EN.cap(tf(pl, 'name')), tf(pl, 'name'));
-      $('read-text').textContent = tf(pl, 'text'); $('read').querySelector('.panel').classList.remove('rubbing');
+      $('read-text').textContent = this.placeText(pl); $('read').querySelector('.panel').classList.remove('rubbing');
       $('read').classList.remove('hidden');
       this.keys.clear(); this.rainRead();   // 晴耕雨讀（v0.9.19）
       if (pl.effect === 'well' && pl.drank !== this.day()) { pl.drank = this.day(); p.hp = Math.min(p.hpMax, p.hp + 15); this.message(tr('井水清冽，命 +15。', 'The well water is cool and clear. Life +15.', '井戸の水は冷たく澄んでいる。命 +15。')); }
       if (pl.effect === 'well') this.cunWellRead();   // 井裡有水，水裡有月，月裡有字（v0.9.69）
       if (pl.effect === 'raft' && !p.raftTaken) { if (this.addItem('竹筏', 1) === 0) { p.raftTaken = true; this.toast(tr('船裡有一隻竹筏', 'A bamboo raft in the boat', '船の中に竹の筏が一つ'), tr('囊中有筏，可行於淺水。', 'With a raft in your bag you can cross shallow water.', '袋に筏があれば、浅い水を渡れる。')); } else this.message(tr('囊滿了，筏子先留在船裡。', 'Your bag is full; the raft stays in the boat for now.', '袋がいっぱいなので、筏はひとまず船に残しておく。')); }
-      if (pl.effect === 'scale' && !p.scaleTaken && !p.azure) {   // v0.8：龍不在洞裡了，留一片青鱗指向東海
+      if (pl.effect === 'scale' && !p.scaleTaken && !p.azure && !this.demo()) {   // v0.8：龍不在洞裡了，留一片青鱗指向東海
         p.scaleTaken = true; const at = this.stashItem('青鱗', 1);
         this.toast(tr('黑處只剩一片鱗', 'Only a scale left in the dark', '暗がりに鱗が一枚だけ'), tr('龍往東海去了。本島往東約三百八十格的深海上，青龍盤著' + (at ? '（囊滿了，青鱗用小囊包著擱在' + at.where + '）' : '') + '。除蜃得蜃殘體，九塊加海水瓶三、淡水瓶一在鼎裡熬成蜃珠，帶著去求教。大地圖上標了牠的所在。', 'The dragon has gone to the East Sea. About 380 tiles east of the home island, over deep water, the Azure Dragon lies coiled' + (at ? ' (your bag is full; the azure scale is wrapped in a small bag and left ' + at.where + ')' : '') + '. Slay Shen for Shen remains; nine of them, with three bottles of seawater and one of fresh water, are simmered into a mirage pearl in a cauldron. Bring it and learn from it. The big map marks where the dragon is.', '龍は東の海へ去った。本島から東へ約三百八十マスの深い海の上に、青龍がとぐろを巻いている' + (at ? '（袋がいっぱいなので、青い鱗は小袋に包んで' + tn(at.where) + 'に置いた）' : '') + '。蜃を倒せば蜃の残骸が手に入る。九つに海水の瓶三本、真水の瓶一本を足して鼎で煮れば蜃珠になる。それを持って教えを請いに行こう。大地図に龍の居場所を記した。'), 10000);
       }
@@ -6311,7 +6344,7 @@
       if (!s && p.gongStele && p.gongStele.x === t.x && p.gongStele.y === t.y) { this.readPillarStele(); return; }   // 天柱下的碑（v0.9.13）
       if (!s) return;
       if (p.readSteles.indexOf(k) < 0) { p.readSteles.push(k); p.staMax = Math.min(200, p.staMax + 10); this.toast(tr('讀碑有得', 'Learned from the stele', '碑を読んで得るものがあった'), tr('力氣上限 +10（' + p.staMax + '）', 'Max stamina +10 (' + p.staMax + ')', '力の上限 +10（' + p.staMax + '）')); }
-      this.toast(tr('碑文', 'Stele', '碑文'), tf(s, 'hint'), 9000);
+      this.toast(tr('碑文', 'Stele', '碑文'), tf(s, this.demo() && s.demoHint ? 'demoHint' : 'hint'), 9000);   // v0.9.135 試玩的碑文
     }
     roadLine(t) {   // 門指的路：最近一處還沒進去過的地標（v0.9.73 從 askRoad 拆出來，村門的話也用）
       const p = this.player, w = this.world;
@@ -6398,7 +6431,8 @@
       const ni = Object.keys(p.isles || {}).length; if (ni) h += tr('<li>外島：' + ni + ' 座</li>', '<li>Outer isles: ' + ni + '</li>', '<li>外島：' + ni + ' 島</li>');
       h += tr('</ul><h3>少見的生靈</h3>', '</ul><h3>Rare creatures</h3>', '</ul><h3>めずらしい生き物</h3>');
       const rare = p.rare || {}, seen = RARE.filter(t => rare[t] || p.creatures.indexOf(t) >= 0), k = p.kun;
-      if (!seen.length && !(k && (k.seen || k.st === 'peng'))) h += tr('<p class="dim">還沒碰上。龜、狸、鮫人、四方的神獸與小魔王，見過的記在這裡。</p>', '<p class="dim">None met yet. Turtles, wildcats, jiaoren, the guardian beasts of the four quarters and the lesser demons are noted here once you have seen them.</p>', '<p class="dim">まだ出会っていない。亀、山猫、鮫人、四方の神獣と小魔王は、見かけたらここに記される。</p>');
+      if (!seen.length && !(k && (k.seen || k.st === 'peng')) && this.demo()) h += tr('<p class="dim">還沒碰上。龜、狸，見過的記在這裡。</p>', '<p class="dim">None met yet. Turtles and wildcats are noted here once you have seen them.</p>', '<p class="dim">まだ出会っていない。亀や山猫は、見かけたらここに記される。</p>');   // v0.9.135 試玩
+      else if (!seen.length && !(k && (k.seen || k.st === 'peng'))) h += tr('<p class="dim">還沒碰上。龜、狸、鮫人、四方的神獸與小魔王，見過的記在這裡。</p>', '<p class="dim">None met yet. Turtles, wildcats, jiaoren, the guardian beasts of the four quarters and the lesser demons are noted here once you have seen them.</p>', '<p class="dim">まだ出会っていない。亀、山猫、鮫人、四方の神獣と小魔王は、見かけたらここに記される。</p>');
       else { h += '<ul>' + seen.map(t => tr('<li><b>' + esc((DB[t] && DB[t].name) || t) + '</b>　<span class="dim small">' + (rare[t] ? dayOf(rare[t]) + (rare[t].at ? '，' + esc(rare[t].at) : '') : '以前見過') + '</span></li>', '<li><b>' + esc(EN.cap(tnT(t))) + '</b> — <span class="dim small">' + (rare[t] ? dayOf(rare[t]) + (rare[t].at ? ', ' + nmH(rare[t].at) : '') : 'seen before') + '</span></li>', '<li><b>' + esc(tnT(t)) + '</b>　<span class="dim small">' + (rare[t] ? dayOf(rare[t]) + (rare[t].at ? '、' + esc(tn(rare[t].at)) : '') : '以前に見た') + '</span></li>')).join('');
         if (k && k.seen) h += tr('<li><b>鯤影</b>　<span class="dim small">北冥的海面下見過 ' + k.seen + ' 回，一回比一回大</span></li>', '<li><b>Shadow of the Kun</b> — <span class="dim small">seen ' + EN.pl(k.seen, 'time') + ' beneath the surface of the Northern Darkness, larger each time</span></li>', '<li><b>鯤の影</b>　<span class="dim small">北冥の海面の下に ' + k.seen + ' 回見た。見るたびに大きくなっている</span></li>');
         if (k && k.st === 'peng') h += tr('<li><b>鵬</b>　<span class="dim small">第 ' + k.day + ' 日' + (k.rise ? '，在北冥看著牠離水而起' : '，從頭頂飛過') + (k.rode ? '，乘著牠飛到了南冥' : '') + '，往南冥去了。《列子·湯問》也記北冥有鯤、有鵬，卻沒說鯤化成鵬——說化的是《莊子·逍遙遊》。</span></li>', '<li><b>Peng</b> — <span class="dim small">Day ' + k.day + (k.rise ? ': you watched it rise from the water of the Northern Darkness' : ': it flew over your head') + (k.rode ? ', and you rode it to the Southern Darkness' : '') + '; it has gone to the Southern Darkness. The Liezi also records a Kun and a Peng in the Northern Darkness, but never says the Kun became the Peng; that comes from the Zhuangzi (“Free and Easy Wandering”).</span></li>', '<li><b>鵬</b>　<span class="dim small">' + k.day + '日目' + (k.rise ? '、北冥で水を離れて舞い上がるのを見た' : '、頭上を飛んでいった') + (k.rode ? '。その背に乗って南冥まで飛んだ' : '') + '。南冥へ去った。《列子・湯問》も北冥に鯤と鵬がいると記すが、鯤が鵬に化すとは言わない——化すと言うのは《荘子・逍遥遊》である。</span></li>');
@@ -6556,8 +6590,8 @@
         + '<li' + (tm.k >= HAIL_TERMS[0] && tm.k <= HAIL_TERMS[1] ? ' class="now"' : '') + '><b>雹</b>：立夏から処暑の雷雨にはごくまれに雹がまじり、外にいる人、苗、灯、案山子が打たれる。</li>'
         + '<li' + (tm.k >= G.CROP_FROST[0] || tm.k < G.CROP_FROST[1] ? ' class="now"' : '') + '><b>霜</b>：霜降から雨水まで、まだ熟していない苗や穂は凍え死ぬ。麦は冬を越すので平気。</li></ul>'
         + '<p class="dim small">色のついた行が、この節気に気をつけること。五穀の育て方、料理の作り方は「五穀」「料理」のページへ。<a href="#" id="nong-tutor">田づくりの手引きをもう一度見る</a>。</p>');
-      { const yu = this.player.yu || {}, dn = yu.festDone || {}, y = this.festYear(d0), keys = Object.keys(G.FESTS);   // 節令與茶蠶（v0.9.66）
-        let nxt = null; for (let k = 0; k < 400 && !nxt; k++) { const f = CAL.festival(d0 + k); if (f) nxt = [f, k]; }
+      { const yu = this.player.yu || {}, dn = yu.festDone || {}, y = this.festYear(d0), keys = Object.keys(G.FESTS).filter(f => !this.demo() || f === 'shangyuan');   // v0.9.135 試玩只過得到上元   // 節令與茶蠶（v0.9.66）
+        let nxt = null; for (let k = 0; k < 400 && !nxt; k++) { const f = CAL.festival(d0 + k); if (f && keys.indexOf(f) >= 0) nxt = [f, k]; }
         h += tr('<h3>節令</h3>' + (nxt ? '<p>' + (nxt[1] ? '下一個節是' + G.FESTS[nxt[0]].when + '的' + G.FESTS[nxt[0]].name + '，還有 ' + nxt[1] + ' 日。' : '今天是' + G.FESTS[nxt[0]].name + '。') + '</p>' : '')
           + '<ul>' + keys.map(f => '<li' + (CAL.festival(d0) === f ? ' class="now"' : '') + '><b>' + G.FESTS[f].when + '　' + G.FESTS[f].name + '</b>' + (dn[f] === y ? ' <span class="dim">（今年過了）</span>' : '') + '：' + G.FESTS[f].text + '</li>').join('') + '</ul>'
           + '<h3>茶與蠶</h3><ul><li' + (tm.k >= G.PLUCK_TERMS[0] && tm.k <= G.PLUCK_TERMS[1] ? ' class="now"' : '') + '>春分到霜降：山腳的茶採芽（五日一回；明前四芽、雨前三芽、立夏以後一芽），柘樹摘葉（一日一回）。</li>'
@@ -6572,6 +6606,7 @@
           + '<h3>茶と蚕</h3><ul><li' + (tm.k >= G.PLUCK_TERMS[0] && tm.k <= G.PLUCK_TERMS[1] ? ' class="now"' : '') + '>春分から霜降まで：山すその茶の芽を摘み（五日に一回。清明前は四芽、穀雨前は三芽、立夏からは一芽）、ハリグワの葉を摘む（一日に一回）。</li>'
           + '<li' + (tm.k >= G.WORM_TERMS[0] && tm.k <= G.WORM_TERMS[1] ? ' class="now"' : '') + '>清明から芒種まで：ハリグワの葉を摘むと、ときどき野生の蚕がついてくる。家の中の蚕箔に置けば、葉一枚で一日に四匹を養い、二十日食べると繭をつくる。立冬を過ぎると育たない。</li>'
           + '<li>かまどで釜を使う：茶の芽三つを炒って茶二つ、茶一つに真水を足して淹れれば茶湯（四分の一日のあいだ頭が冴える）、繭三つに真水を足して繰れば絲一つ。</li></ul>'); }
+      if (this.demo()) h = h.replace(/<h3>(?:茶與蠶|Tea and silkworms|茶と蚕)<\/h3><ul>[\s\S]*?<\/ul>/, '').replace('，守田的狸方圓十二格內不敢來', '').replace(', but they keep twelve tiles away from a wildcat guarding a field', '').replace('防げないが、田を守る山猫の十二マス以内には来ない', '防げない');   // v0.9.135 試玩沒有茶、蠶，狸不守田
       return h;
     }
     grainHtml() {   // 五穀：一張表，加上地力、時令、看田的規矩
@@ -6604,9 +6639,16 @@
         + '<li><b>野生の田</b>は節気にしたがってひとりでに育つ。刈れば空いた田になり、もう自然には育たない。人が植えること。</li>'
         + '<li><b>山猫</b>：林や竹やぶで人を見ると隠れる。魚を持って <kbd>F</kbd> で一匹投げれば、半分の確率でついてくる。自分で植えた田の三マス以内へ連れていけば、そこに残って田を守り、十二マス以内には野ねずみが来なくなる。もう一匹やれば、またついてくる。田を守るのは最大 ' + CAT_MAX + ' 匹。</li>'
         + '<li><b>籬と扉</b>：籬（木一・麻一で二つ）は人も獣も通さず、光はさえぎらない。囲っても家にはならない。すきまに扉（木二・麻一）を置けば、人は通れて獣は通れない。</li></ul>');
+      if (this.demo()) {   // v0.9.135 試玩：沒有釜甑（不列菜那一欄）、外面只有近島的川原、狸不守田
+        const t = document.createElement('template'); t.innerHTML = h;
+        for (const row of t.content.querySelectorAll('table.nongtab tr')) if (row.lastElementChild) row.lastElementChild.remove();
+        for (const li of t.content.querySelectorAll('ul.small li')) { const b = li.querySelector('b'); if (b && /新穀|New grain|新穀と古米|狸|Wildcats|山猫/.test(b.textContent)) li.remove(); }
+        h = t.innerHTML.replace(/（青野多麥）| \(mostly wheat in the green wilds\)|（青野は麦が多い）/g, '').replace(/、大漠的草地|, desert grassland|、大漠の草地/g, '').replace(/川原的草地/g, '近島川原的草地').replace(/river-plain grassland/g, 'river-plain grassland on the nearby isle').replace(/川原の草地/g, '近くの島の川原の草地');
+      }
       return h;
     }
     cookHtml() {   // 料理：釜甑、灶上烤的魚、一頓與調和
+      if (this.demo()) return this.cookDemoHtml();   // v0.9.135 試玩沒有釜甑
       const p = this.player, eff = (out) => { const f = (ITEMS[out] || {}).food || {}; if (f.meal) return '一頓：' + G.MEALS[f.meal].text; const s = []; if (f.eat) s.push('飽 +' + f.eat); if (f.san) s.push('愜意 +' + f.san); if (f.warm) s.push('暖 +' + f.warm); if (f.side) s.push('配菜（調和）'); return s.join('、'); };
       const effEn = (out) => { const f = (ITEMS[out] || {}).food || {}; if (f.meal) return 'meal: ' + tf(G.MEALS[f.meal], 'text'); const s = []; if (f.eat) s.push('food +' + f.eat); if (f.san) s.push('ease +' + f.san); if (f.warm) s.push('warmth +' + f.warm); if (f.side) s.push('side dish (harmony)'); return s.join(', '); };   // v0.9.84 英文
       const effJa = (out) => { const f = (ITEMS[out] || {}).food || {}; if (f.meal) return '一食：' + tf(G.MEALS[f.meal], 'text'); const s = []; if (f.eat) s.push('腹 +' + f.eat); if (f.san) s.push('愜意 +' + f.san); if (f.warm) s.push('暖 +' + f.warm); if (f.side) s.push('副菜（調和）'); return s.join('、'); };   // v0.9.97 日文
@@ -6626,6 +6668,17 @@
       h += tr('</table><h3>灶上烤的奇魚</h3><table class="nongtab"><tr><th>魚</th><th>烤了</th></tr>', '</table><h3>Rare fish grilled on the stove</h3><table class="nongtab"><tr><th>Fish</th><th>Grilled</th></tr>', '</table><h3>かまどで焼く奇魚</h3><table class="nongtab"><tr><th>魚</th><th>焼くと</th></tr>');
       for (const k of Object.keys(G.MEALS)) { const M = G.MEALS[k]; if (M.grain) continue; const known = (p.fishLog || {})[k] || (p.fishLog || {})[k + '魚']; h += tr('<tr><td>' + (known ? '<b>' + M.dish + '</b>' : '<span class="dim">' + M.dish + '</span>') + '</td><td>' + M.text + '</td></tr>', '<tr><td>' + (known ? '<b>' + EN.cap(tn(M.dish)) + '</b>' : '<span class="dim">' + EN.cap(tn(M.dish)) + '</span>') + '</td><td>' + tf(M, 'text') + '</td></tr>', '<tr><td>' + (known ? '<b>' + tn(M.dish) + '</b>' : '<span class="dim">' + tn(M.dish) + '</span>') + '</td><td>' + tf(M, 'text') + '</td></tr>'); }
       h += tr('</table><p class="dim small">烤肉、烤魚、烤大魚、烤蛇是配菜，飽而不算一頓；黍酒飽、愜意、暖，也不算一頓。魚的出處見見聞錄的「魚譜」。</p>', '</table><p class="dim small">Grilled meat, grilled fish, grilled great fish and grilled snake are side dishes: filling, but not a meal. Millet wine gives food, ease and warmth, and isn’t a meal either. Where each fish comes from is in the Book of Fishes in your journal.</p>', '</table><p class="dim small">焼き肉、焼き魚、焼いた大魚、焼き蛇は副菜で、腹は満ちるが一食にはならない。黍酒は腹、愜意、暖を満たすが、これも一食にはならない。魚の出典は見聞録の「魚譜」に。</p>');
+      return h;
+    }
+    cookDemoHtml() {   // v0.9.135 試玩的料理頁：只有灶上烤的奇魚（試玩釣得到的）
+      const p = this.player, near = (k) => G.FISH.some(f => (f.n === k || f.n === k + '魚') && !f.zone && f.layer !== 'deep');
+      const txt = (M) => tf(M, 'text').replace(/、大漠白天不掉力|; no stamina lost in the desert by day|、砂漠の昼でも力が減らない/, '');
+      let h = tr('<h3>一頓</h3><p>' + (this.mealOn() ? '這一頓：<b>' + G.MEALS[p.meal.k].dish + '</b>（' + txt(G.MEALS[p.meal.k]) + '）' : '現在沒有一頓的增益。') + '</p><ul class="small"><li>烤過的奇魚有<b>一頓</b>的小增益：管四分之一日；<b>一次只有一頓</b>，吃了新的換掉舊的。</li></ul>',
+        '<h3>Meal</h3><p>' + (this.mealOn() ? 'Current meal: <b>' + EN.cap(tn(G.MEALS[p.meal.k].dish)) + '</b> (' + txt(G.MEALS[p.meal.k]) + ')' : 'No meal buff right now.') + '</p><ul class="small"><li>Grilled rare fish give a small <b>meal</b> buff that lasts a quarter of a day. <b>You have one meal at a time</b>: a new one replaces the old.</li></ul>',
+        '<h3>一食</h3><p>' + (this.mealOn() ? 'いまの一食：<b>' + tn(G.MEALS[p.meal.k].dish) + '</b>（' + txt(G.MEALS[p.meal.k]) + '）' : 'いまは一食の効き目がない。') + '</p><ul class="small"><li>焼いた奇魚には<b>一食</b>ぶんの小さな効き目があり、四分の一日もつ。<b>一度に一食だけ</b>、新しく食べれば前のと入れ替わる。</li></ul>');
+      h += tr('<h3>灶上烤的奇魚</h3><table class="nongtab"><tr><th>魚</th><th>烤了</th></tr>', '<h3>Rare fish grilled on the stove</h3><table class="nongtab"><tr><th>Fish</th><th>Grilled</th></tr>', '<h3>かまどで焼く奇魚</h3><table class="nongtab"><tr><th>魚</th><th>焼けば</th></tr>');
+      for (const k of Object.keys(G.MEALS)) { const M = G.MEALS[k]; if (M.grain || !near(k)) continue; const known = (p.fishLog || {})[k] || (p.fishLog || {})[k + '魚']; h += '<tr><td>' + (known ? '<b>' + tn(M.dish) + '</b>' : '<span class="dim">？？</span>') + '</td><td>' + txt(M) + '</td></tr>'; }
+      h += tr('</table><p class="dim small">烤肉、烤魚、烤大魚、烤蛇飽而不算一頓。魚的出處見見聞錄的「魚譜」。</p>', '</table><p class="dim small">Grilled meat, fish, great fish and snake fill you but are not a meal. Where each fish is found: the journal’s Book of Fishes.</p>', '</table><p class="dim small">焼いた肉・魚・大魚・蛇は腹を満たすが一食にはならない。魚の居場所は見聞録の「魚譜」へ。</p>');
       return h;
     }
     // ---------- 物候冊（v0.9.19）：過了哪一候就記下哪一候；燕、雁、獺來作客；天象初見 ----------
@@ -6719,24 +6772,26 @@
         if ((m = /^第 (\d+) 日許、第 (\d+) 日還$/.exec(x))) return m[1] + '日目に願を立て、' + m[2] + '日目にほどいた';
         return esc(tn(x)); }).join(' · ');
       let h = this.seasonHtml(false) + tr('<p class="dim small">這個節氣的田事、五穀、料理、物候冊，翻右上角的「農書」（<kbd>K</kbd>）。</p>', '<p class="dim small">For this solar term’s fieldwork, the five grains, cooking and the book of seasonal signs, open the Almanac at the top right (<kbd>K</kbd>).</p>', '<p class="dim small">この節気の田仕事、五穀、料理、物候帳は、右上の「農書」（<kbd>K</kbd>）を開こう。</p>');   // v0.9.16 曆法；v0.9.19 田事搬進農書
-      { const log = p.fishLog || {}, kinds = G.FISH.filter((f, i, a) => f.text && a.findIndex(q => q.n === f.n) === i);   // 魚譜（v0.9.17）：釣過的寫出處與原文，沒釣過的只寫在哪
-        const where = (f) => { const es = G.FISH.filter(q => q.n === f.n); return es.map(e => e.zone ? '青丘之澤的湖' : e.layer === 'deep' ? '深海（要大鉤）' : e.sea ? '離岸兩格外的海' : '湖、川').join('或') + (es.every(e => e.night) ? '，夜裡' : '') + (es.every(e => e.summer) ? '，只在夏天' : ''); };
-        const whereEn = (f) => { const es = G.FISH.filter(q => q.n === f.n); return es.map(e => e.zone ? 'the lake in the marsh of Qingqiu' : e.layer === 'deep' ? 'the deep sea (needs a big hook)' : e.sea ? 'the sea more than two tiles from shore' : 'lakes and rivers').join(' or ') + (es.every(e => e.night) ? ', at night' : '') + (es.every(e => e.summer) ? ', only in summer' : ''); };   // v0.9.84 英文
-        const whereJa = (f) => { const es = G.FISH.filter(q => q.n === f.n); return es.map(e => e.zone ? '青丘の沢の湖' : e.layer === 'deep' ? '深い海（大きな鉤が要る）' : e.sea ? '岸から二マスより先の海' : '湖と川').join('か') + (es.every(e => e.night) ? '、夜' : '') + (es.every(e => e.summer) ? '、夏だけ' : ''); };   // v0.9.97 日文
+      { const log = p.fishLog || {}, FISH = this.demo() ? G.FISH.filter(f => !f.zone && f.layer !== 'deep') : G.FISH, kinds = FISH.filter((f, i, a) => f.text && a.findIndex(q => q.n === f.n) === i);   // v0.9.135 試玩：只列近處釣得到的   // 魚譜（v0.9.17）：釣過的寫出處與原文，沒釣過的只寫在哪
+        const where = (f) => { const es = FISH.filter(q => q.n === f.n); return es.map(e => e.zone ? '青丘之澤的湖' : e.layer === 'deep' ? '深海（要大鉤）' : e.sea ? '離岸兩格外的海' : '湖、川').join('或') + (es.every(e => e.night) ? '，夜裡' : '') + (es.every(e => e.summer) ? '，只在夏天' : ''); };
+        const whereEn = (f) => { const es = FISH.filter(q => q.n === f.n); return es.map(e => e.zone ? 'the lake in the marsh of Qingqiu' : e.layer === 'deep' ? 'the deep sea (needs a big hook)' : e.sea ? 'the sea more than two tiles from shore' : 'lakes and rivers').join(' or ') + (es.every(e => e.night) ? ', at night' : '') + (es.every(e => e.summer) ? ', only in summer' : ''); };   // v0.9.84 英文
+        const whereJa = (f) => { const es = FISH.filter(q => q.n === f.n); return es.map(e => e.zone ? '青丘の沢の湖' : e.layer === 'deep' ? '深い海（大きな鉤が要る）' : e.sea ? '岸から二マスより先の海' : '湖と川').join('か') + (es.every(e => e.night) ? '、夜' : '') + (es.every(e => e.summer) ? '、夏だけ' : ''); };   // v0.9.97 日文
         h += tr('<h3>魚譜</h3>' + (this.mealOn() ? '<p>這一頓：' + G.MEALS[p.meal.k].dish + '（' + G.MEALS[p.meal.k].text + '）</p>' : '') + '<ul>', '<h3>Book of Fishes</h3>' + (this.mealOn() ? '<p>Current meal: ' + EN.cap(tn(G.MEALS[p.meal.k].dish)) + ' (' + tf(G.MEALS[p.meal.k], 'text') + ')</p>' : '') + '<ul>', '<h3>魚譜</h3>' + (this.mealOn() ? '<p>いまの一食：' + tn(G.MEALS[p.meal.k].dish) + '（' + tf(G.MEALS[p.meal.k], 'text') + '）</p>' : '') + '<ul>');
         for (const f of kinds) h += tr(log[f.n] ? '<li><b>' + f.n + '</b> ×' + log[f.n] + '　' + f.src + '：「' + f.text + '」<span class="dim">烤了：' + G.MEALS[G.ITEMS['烤' + f.n].food.meal].text + '</span></li>' : '<li class="dim">？？　' + where(f) + '</li>', log[f.n] ? '<li><b>' + EN.cap(tn(f.n)) + '</b> ×' + log[f.n] + ' — ' + tf(f, 'src') + ': <span data-han>「' + f.text + '」</span>' + (f.enText ? ' — ' + f.enText : '') + ' <span class="dim">Grilled: ' + tf(G.MEALS[G.ITEMS['烤' + f.n].food.meal], 'text') + '</span></li>' : '<li class="dim">?? — ' + whereEn(f) + '</li>', log[f.n] ? '<li><b>' + tn(f.n) + '</b> ×' + log[f.n] + '　' + tf(f, 'src') + '：<span data-han>「' + f.text + '」</span>' + (f.jaText ? '——' + f.jaText : '') + ' <span class="dim">焼くと：' + tf(G.MEALS[G.ITEMS['烤' + f.n].food.meal], 'text') + '</span></li>' : '<li class="dim">？？　' + whereJa(f) + '</li>');
-        if (log['大魚']) h += tr('<li><b>大魚</b> ×' + log['大魚'] + '<span class="dim">　離岸的海、深海都有；沒有名目，就是大</span></li>', '<li><b>Great fish</b> ×' + log['大魚'] + '<span class="dim"> — found in the sea off the shore and in the deep sea alike; it has no name, it is simply big</span></li>', '<li><b>大魚</b> ×' + log['大魚'] + '<span class="dim">　岸から離れた海にも深い海にもいる。名はない、ただ大きい</span></li>');
-        h += tr('</ul><p class="dim small">撒網只撈淺水的魚（深海上也撒得，撈上來的還是淺水魚）；釣竿釣湖、川與離岸兩格以外的海，大鉤釣深海（離陸地、沙洲十八格以外的淼，上鉤的四條裡三條是凡魚）。生吃只有飽，在灶上烤了吃，一頓之內有一樣小增益；一次只有一頓，吃了新的換掉舊的。</p>', '</ul><p class="dim small">A cast net catches only shallow-water fish (you can cast it over the deep sea too, but what comes up is still shallow-water fish). A rod fishes lakes, rivers and the sea more than two tiles from shore; a big hook fishes the deep sea (deep water more than eighteen tiles from land and sandbars, where three bites in four are ordinary fish). Eaten raw, fish only fills you; grilled on a stove, it gives a small buff for one meal. You have one meal at a time: a new one replaces the old.</p>', '</ul><p class="dim small">投網は浅い水の魚しかとれない（深い海の上でも打てるが、上がるのはやはり浅い水の魚）。釣り竿は湖、川、岸から二マスより先の海で釣れる。大きな鉤は深い海で釣る（陸や砂州から十八マスより先の淼で、かかる四匹のうち三匹は並の魚）。生で食べれば腹が満ちるだけ。かまどで焼いて食べれば、一食のあいだ小さな効き目がある。一度に一食だけ、新しいものを食べれば古いものと入れ替わる。</p>'); }
+        if (log['大魚'] && this.demo()) h += tr('<li><b>大魚</b> ×' + log['大魚'] + '<span class="dim">　離岸的海；沒有名目，就是大</span></li>', '<li><b>Great fish</b> ×' + log['大魚'] + '<span class="dim"> — offshore; no name, just big</span></li>', '<li><b>大魚</b> ×' + log['大魚'] + '<span class="dim">　沖の海。名もない、ただ大きい</span></li>');
+        else if (log['大魚']) h += tr('<li><b>大魚</b> ×' + log['大魚'] + '<span class="dim">　離岸的海、深海都有；沒有名目，就是大</span></li>', '<li><b>Great fish</b> ×' + log['大魚'] + '<span class="dim"> — found in the sea off the shore and in the deep sea alike; it has no name, it is simply big</span></li>', '<li><b>大魚</b> ×' + log['大魚'] + '<span class="dim">　岸から離れた海にも深い海にもいる。名はない、ただ大きい</span></li>');
+        if (this.demo()) h += tr('</ul><p class="dim small">撒網只撈淺水的魚；釣竿釣湖、川與離岸兩格以外的海。生吃只有飽，在灶上烤了吃，一頓之內有一樣小增益；一次只有一頓，吃了新的換掉舊的。</p>', '</ul><p class="dim small">A cast net catches only shallow-water fish. A rod fishes lakes, rivers and the sea more than two tiles from shore. Eaten raw, fish only fills you; grilled on a stove, it gives a small buff for one meal. You have one meal at a time: a new one replaces the old.</p>', '</ul><p class="dim small">投網は浅い水の魚しかとれない。釣り竿は湖、川、岸から二マスより先の海で釣れる。生では腹が満ちるだけ、かまどで焼いて食べれば一食のあいだ小さな効き目がある。一度に一食だけで、新しく食べれば前のと入れ替わる。</p>');   // v0.9.135 試玩
+        else h += tr('</ul><p class="dim small">撒網只撈淺水的魚（深海上也撒得，撈上來的還是淺水魚）；釣竿釣湖、川與離岸兩格以外的海，大鉤釣深海（離陸地、沙洲十八格以外的淼，上鉤的四條裡三條是凡魚）。生吃只有飽，在灶上烤了吃，一頓之內有一樣小增益；一次只有一頓，吃了新的換掉舊的。</p>', '</ul><p class="dim small">A cast net catches only shallow-water fish (you can cast it over the deep sea too, but what comes up is still shallow-water fish). A rod fishes lakes, rivers and the sea more than two tiles from shore; a big hook fishes the deep sea (deep water more than eighteen tiles from land and sandbars, where three bites in four are ordinary fish). Eaten raw, fish only fills you; grilled on a stove, it gives a small buff for one meal. You have one meal at a time: a new one replaces the old.</p>', '</ul><p class="dim small">投網は浅い水の魚しかとれない（深い海の上でも打てるが、上がるのはやはり浅い水の魚）。釣り竿は湖、川、岸から二マスより先の海で釣れる。大きな鉤は深い海で釣る（陸や砂州から十八マスより先の淼で、かかる四匹のうち三匹は並の魚）。生で食べれば腹が満ちるだけ。かまどで焼いて食べれば、一食のあいだ小さな効き目がある。一度に一食だけ、新しいものを食べれば古いものと入れ替わる。</p>'); }
       h += tr('<h3>地方</h3><ul>', '<h3>Places</h3><ul>', '<h3>場所</h3><ul>');
       for (const pl of w.places) {
         const st = p.places[pl.id] || 0;
-        h += tr('<li>' + (st === 0 ? '<span class="dim">＿＿</span>' : '<b>' + pl.name + '</b>' + (st === 2 ? '　' + esc(pl.text) : '　<span class="dim">（見過，未讀）</span>')) + '</li>', '<li>' + (st === 0 ? '<span class="dim">＿＿</span>' : '<b>' + EN.cap(tf(pl, 'name')) + '</b>' + (st === 2 ? ' — ' + esc(tf(pl, 'text')) : ' <span class="dim">(seen, not yet read)</span>')) + '</li>', '<li>' + (st === 0 ? '<span class="dim">＿＿</span>' : '<b>' + tf(pl, 'name') + '</b>' + (st === 2 ? '　' + esc(tf(pl, 'text')) : '　<span class="dim">（見たが、まだ読んでいない）</span>')) + '</li>');
+        h += tr('<li>' + (st === 0 ? '<span class="dim">＿＿</span>' : '<b>' + pl.name + '</b>' + (st === 2 ? '　' + esc(this.placeText(pl, true)) : '　<span class="dim">（見過，未讀）</span>')) + '</li>', '<li>' + (st === 0 ? '<span class="dim">＿＿</span>' : '<b>' + EN.cap(tf(pl, 'name')) + '</b>' + (st === 2 ? ' — ' + esc(this.placeText(pl)) : ' <span class="dim">(seen, not yet read)</span>')) + '</li>', '<li>' + (st === 0 ? '<span class="dim">＿＿</span>' : '<b>' + tf(pl, 'name') + '</b>' + (st === 2 ? '　' + esc(this.placeText(pl)) : '　<span class="dim">（見たが、まだ読んでいない）</span>')) + '</li>');
       }
       h += tr('</ul><h3>生靈</h3><p>' + (p.creatures.length ? p.creatures.map(t => (DB[t] && DB[t].name) || t).join('　') : '<span class="dim">還沒見過</span>') + '</p>', '</ul><h3>Creatures</h3><p>' + (p.creatures.length ? p.creatures.map(t => EN.cap(tnT(t))).join(' · ') : '<span class="dim">none seen yet</span>') + '</p>', '</ul><h3>生き物</h3><p>' + (p.creatures.length ? p.creatures.map(t => tnT(t)).join('　') : '<span class="dim">まだ見ていない</span>') + '</p>');
       h += this.travelHtml();   // v0.9.21：到過的地域、少見的生靈、觀星
       h += this.ziHtml();   // v0.9.69：字典
       if (p.codex) h += tr('<p class="dim small">魔物誌在上面另一頁。</p>', '<p class="dim small">The Bestiary has its own page, above.</p>', '<p class="dim small">魔物誌は上の別のページに。</p>');
-      { const bs = p.bosses || {}, ids = Object.keys(BOSSES).filter(id => bs[id]), feats = p.feats || [];   // 大魔王與成就（v0.8.7）
+      if (!this.demo()) { const bs = p.bosses || {}, ids = Object.keys(BOSSES).filter(id => bs[id]), feats = p.feats || [];   // v0.9.135 試玩不列   // 大魔王與成就（v0.8.7）
         if (ids.length || p.fight || p.bossBuff) h += tr('<h3>大魔王</h3>' + (this.buffLayers() ? '<p class="small">剩下的大魔王都 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%（命與傷害；沒拿經斃過 ' + (p.bossBuff || 0) + ' 隻，一隻兩成' + (p.fight && p.fight.penal ? '，這一場沒拿經也算一層' : '') + '）。</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + BOSSES[id].feat + '</b>　第 ' + bs[id].day + ' 日 · ' + DIFF[bs[id].diff].name + ' · ' + (bs[id].solo ? '獨力' : '有神獸護駕') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · 無經' : '') + (RING[id] ? ' · 得' + RING[id][1] : '') + ((p.trophies || {})[id] ? ' · 得' + p.trophies[id].n : '') : p.fight && p.fight.id === id ? '<b>' + BOSSES[id].zone + '</b>　正在打' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>', '<h3>Great demons</h3>' + (this.buffLayers() ? '<p class="small">The remaining great demons are all +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '% (life and damage: ' + (p.bossBuff || 0) + ' slain without their scrolls, 20% each' + (p.fight && p.fight.penal ? ', and entering this fight without the scroll counts as one more layer' : '') + ').</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + tn(BOSSES[id].feat) + '</b> — day ' + bs[id].day + ' · ' + tn(DIFF[bs[id].diff].name) + ' · ' + (bs[id].solo ? 'alone' : 'with guardian aid') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · no scroll' : '') + (RING[id] ? ' · gained the ' + tn(RING[id][1]) : '') + ((p.trophies || {})[id] ? ' · gained ' + ({ '豨牙': 'a Fengxi tusk', '修蛇骨': 'a Xiushe vertebra', '風羽': 'a Dafeng plume', '朱髮': 'a lock of vermilion hair' }[p.trophies[id].n] || tn(p.trophies[id].n)) : '') : p.fight && p.fight.id === id ? '<b>' + tn(BOSSES[id].zone) + '</b> — fighting now' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>', '<h3>大魔王</h3>' + (this.buffLayers() ? '<p class="small">残りの大魔王はみな +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%（命と攻撃。経なしで倒したのが ' + (p.bossBuff || 0) + ' 体、一体につき二割' + (p.fight && p.fight.penal ? '、この一戦に経なしで入ったのも一層に数える' : '') + '）。</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + tn(BOSSES[id].feat) + '</b>　' + bs[id].day + '日目 · ' + tn(DIFF[bs[id].diff].name) + ' · ' + (bs[id].solo ? '独力' : '神獣の護りあり') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · 経なし' : '') + (RING[id] ? ' · ' + tn(RING[id][1]) + 'を得た' : '') + ((p.trophies || {})[id] ? ' · ' + tf(BOSSES[id], 'trophy') + 'を得た' : '') : p.fight && p.fight.id === id ? '<b>' + tn(BOSSES[id].zone) + '</b>　戦っている最中' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>');
         if (p.key2) h += tr('<p class="small">第 ' + p.key2.day + ' 日得一' + KEY2.unit + '<b>' + KEY2.name + '</b>：從不周山天柱折斷的裂口垂下來，往紙的背面去。通往下一章的鑰——不佔囊，死了也不會掉；入口就在那道裂口' + (p.gongStele ? '，旁邊立著一塊碑' : '') + (this.ch2 ? '，碑旁撕開一道地縫，面向它按兩次 E 順著地維下到紙背' : '') + '。</p>', '<p class="small">On day ' + p.key2.day + ' you gained a length of <b>' + tn(KEY2.name) + '</b>. It hangs from the crack where the pillar of heaven broke on Buzhou Mountain, leading to the back of the paper: the key to the next chapter. It takes no bag space and is not lost when you die. Its entrance is that crack' + (p.gongStele ? ', with a stele standing beside it' : '') + (this.ch2 ? '; beside the stele the paper has torn open — face the tear and press E twice to climb down to the back of the paper' : '') + '.</p>', '<p class="small">' + p.key2.day + '日目に<b>' + tn(KEY2.name) + '</b>をひと筋得た：不周山の天柱が折れた裂け目から垂れ下がり、紙の裏へと続いている。次の章へ通じる鍵——袋の場所を取らず、死んでも落とさない。入り口はその裂け目' + (p.gongStele ? '、そばに碑が一つ立っている' : '') + (this.ch2 ? '。碑のそばで紙が裂けていて、向かって E を二度押せば紙の裏へ下りられる' : '') + '。</p>');   // v0.9.11；v0.9.12 入口定在不周山；v0.9.13 裂口旁的碑
         const solos = Object.keys(RING).filter(id => bs[id] && bs[id].solo).length, pct = (k) => '+' + Math.round((k - 1) * 100) + '%';
@@ -7236,10 +7291,13 @@
       sw.classList.toggle('on', !p.totemOff); sw.classList.toggle('ready', this.totemReady());
       sw.querySelector('.state').textContent = this.totemText(); if ($('pause-totem')) $('pause-totem').textContent = this.totemText();   // v0.9.133 手機上開關收在暫停面板
       $('wornstats').innerHTML = (on ? tr('<div class="totem">山海衣 · 獸紋已顯</div>', '<div class="totem">Raiment · the beast patterns show</div>', '<div class="totem">山海衣 · 獣紋が浮かぶ</div>') : '')
-        + '<div title="' + tr('受到的傷害（衣甲、山海衣、難度都算進去）', 'Damage you take (armour, Raiment and difficulty all count)', '受けるダメージ（衣甲・山海衣・難易度を含む）') + '"><span>' + tr('受傷', 'Damage taken', '受けるダメージ') + '</span><b>' + Math.round(this.takenMult() * 100) + '%</b></div>'
+        + (this.demo() ? '<div title="' + tr('受到的傷害（衣甲、難度都算進去）', 'Damage you take (clothes and difficulty both count)', '受けるダメージ（衣甲・難易度を含む）') + '"><span>' + tr('受傷', 'Damage taken', '受けるダメージ') + '</span><b>' + Math.round(this.takenMult() * 100) + '%</b></div>'
+          + '<div><span>' + tr('走路', 'Move speed', '移動速度') + '</span><b>' + Math.round(this.ironSpeed() * 100) + '%</b></div>'
+          + '<div title="' + tr('打出去的傷害（兵器另算）', 'Damage you deal (on top of the weapon)', '与えるダメージ（武器とは別）') + '"><span>' + tr('出手', 'Damage dealt', '与えるダメージ') + '</span><b>' + Math.round(this.dmgMult() * 100) + '%</b></div>' : '')   // v0.9.135 試玩沒有山海衣、鐵甲
+        + (this.demo() ? '' : '<div title="' + tr('受到的傷害（衣甲、山海衣、難度都算進去）', 'Damage you take (armour, Raiment and difficulty all count)', '受けるダメージ（衣甲・山海衣・難易度を含む）') + '"><span>' + tr('受傷', 'Damage taken', '受けるダメージ') + '</span><b>' + Math.round(this.takenMult() * 100) + '%</b></div>'
         + '<div title="' + tr('走路的快慢（鐵甲重、會慢）', 'How fast you walk (iron armour is heavy and slows you)', '歩く速さ（鉄の甲は重く遅くなる）') + '"><span>' + tr('走路', 'Move speed', '移動速度') + '</span><b>' + Math.round(this.ironSpeed() * 100) + '%</b></div>'
         + '<div title="' + tr('打出去的傷害（兵器另算）', 'Damage you deal (on top of the weapon)', '与えるダメージ（武器とは別）') + '"><span>' + tr('出手', 'Damage dealt', '与えるダメージ') + '</span><b>' + Math.round(this.dmgMult() * 100) + '%</b></div>'
-        + '<div title="' + tr('山海衣的獸紋顯了，打蟲獸多吃六成七', 'With the Raiment’s beast patterns showing, beasts take 67% more', '山海衣の獣紋が出ていれば、虫獣へのダメージが六割七分増える') + '"><span>' + tr('打獸（山海衣）', 'Vs. beasts (Raiment)', '獣へ（山海衣）') + '</span><b>' + (on ? 167 : 100) + '%</b></div>';
+        + '<div title="' + tr('山海衣的獸紋顯了，打蟲獸多吃六成七', 'With the Raiment’s beast patterns showing, beasts take 67% more', '山海衣の獣紋が出ていれば、虫獣へのダメージが六割七分増える') + '"><span>' + tr('打獸（山海衣）', 'Vs. beasts (Raiment)', '獣へ（山海衣）') + '</span><b>' + (on ? 167 : 100) + '%</b></div>');
     }
     miniBars() {         // 小魔王的命條（v0.8.21 使用者定）：蜃、鑿齒、蠱雕一隻一條，比大魔王的短三分之一；二十格內的才列，最多三條；斃了歸零停五秒
       const p = this.player, now = performance.now(), box = $('minibars'); if (!box) return;
@@ -7533,7 +7591,7 @@
     //   人在外面就回出生點（離島心二百三十八格內的海上照舊在船上），跟魔王的戰事作罷、不算輸；床、所有地界外最後那一格在外面的就清掉。回傳搬了什麼
     static genHere() { return SERVER.demo ? G.GEN_DEMO : G.GEN_NEW; }   // v0.9.91：這一份新開的島用第幾版生成（正式版第五版、試玩第四版）
     static movePaper(s, to) {
-      to = to || Game.genHere(); const w = s && s.world; if (!w || (w.gen || 1) >= to) return null;
+      to = to || Game.genHere(); const w = s && s.world, g0 = (w && w.gen) || 1; if (!w || g0 === to || (g0 > to && g0 !== G.GEN_DEMO)) return null;   // v0.9.135：試玩的第六版比第五版大一號，讀進完整版照樣搬
       World.loosen(w);   // v0.9.21 的寫法換回來（照理第四版不會走到這裡）
       const B = G.HOME_BOX, home = (x, y) => Math.abs(x) <= B && Math.abs(y) <= B, xy = (k) => { const i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; }, inK = (k) => home(...xy(k));
       const r = { gen0: w.gen || 1, gen: to, sack: [], built: 0, boxes: 0, ships: 0, gates: 0, credit: 0, fight: null, toSpawn: false }, put = (n, c, extra) => { n = RENAMED[n] || n; if (G.item(n) && c > 0) r.sack.push(Object.assign({ n, c }, extra || {})); };
@@ -7585,11 +7643,20 @@
       if (this.hatOld) this.hatUp(r.sack);   // v0.9.62：搬家那一包裡的燈帽也照 v0.9.61 換
       const at = r.sack.length ? this.dropSack(r.sack, false, this.spawn) : null;   // 床邊，沒床就出生點附近（不擱在海上的孤嶼）
       this.buildBag();
-      if (r.gen0 === 4 && r.gen >= 5) {   // v0.9.91：試玩存的那一局搬進完整版——試玩出不了本島，照理外面沒有東西；萬一有，照樣收成一包
-        this.toast(tr('紙展開了', 'The paper unfolds', '紙が広がった'), tr('試玩的這一局搬進完整版：本島一格沒動，紙從 1600×1600 擴到 2400×2400，本島以外是完整版的天地。'
-          + (at ? '在外面的東西收成一包，擱在' + at.where + '（' + at.x + ', ' + at.y + '）。' : ''), 'This demo game moves into the full game: the home island hasn’t changed by a single tile; the paper grows from 1600×1600 to 2400×2400, and beyond the home island lies the full game’s world.'
-          + (at ? ' Anything that was out there has been packed into one bundle and left ' + at.where + ' (' + at.x + ', ' + at.y + ').' : ''), '体験版のこの一局を製品版へ移した：本島は一マスも変わらず、紙は 1600×1600 から 2400×2400 に広がり、本島の外は製品版の天地になった。'
-          + (at ? '外にあったものはひとまとめにして、' + tn(at.where) + '（' + at.x + ', ' + at.y + '）に置いた。' : '')), 14000);
+      if (r.gen === G.GEN_DEMO) {   // v0.9.135：舊的試玩存檔（第四版）搬到試玩的新紙——那時出不了本島，照理外面沒有東西；萬一有，照樣收成一包
+        this.toast(tr('試玩的紙換過了', 'The demo’s paper has changed', '体験版の紙が変わった'), tr('本島一格沒動；紙縮成 600×600，海那邊多了一座近島。' + (at ? '在外面的東西收成一包，擱在' + at.where + '（' + at.x + ', ' + at.y + '）。' : ''),
+          'The home island hasn’t changed by a single tile; the paper is now 600×600, with a nearby isle across the water.' + (at ? ' Anything that was out there has been packed into one bundle and left ' + at.where + ' (' + at.x + ', ' + at.y + ').' : ''),
+          '本島は一マスも変わらず、紙は 600×600 になり、海の向こうに近くの島が一つできた。' + (at ? '外にあったものはひとまとめにして、' + tn(at.where) + '（' + at.x + ', ' + at.y + '）に置いた。' : '')), 12000);
+        return;
+      }
+      if ((r.gen0 === G.GEN_DEMO_OLD || r.gen0 === G.GEN_DEMO) && r.gen >= G.GEN_NEW) {   // v0.9.91：試玩存的那一局搬進完整版；v0.9.135 試玩有近島了，近島上與停在外面的照樣收成一包、收進船艙
+        const SZ = (v) => v + '×' + v, sz0 = SZ(r.gen0 === G.GEN_DEMO ? 600 : 1600), sz1 = SZ(G.WORLD_R * 2);
+        this.toast(tr('紙展開了', 'The paper unfolds', '紙が広がった'), tr('試玩的這一局搬進完整版：本島一格沒動，紙從 ' + sz0 + ' 擴到 ' + sz1 + '，本島以外是完整版的天地。'
+          + (at ? '本島外面的東西收成一包，擱在' + at.where + '（' + at.x + ', ' + at.y + '）。' : '') + (r.ships ? r.ships + ' 艘停在外面的船收進了船艙。' : '') + (r.toSpawn ? '你回到了出生的地方。' : ''),
+          'This demo game moves into the full game: the home island hasn’t changed by a single tile; the paper grows from ' + sz0 + ' to ' + sz1 + ', and beyond the home island lies the full game’s world.'
+          + (at ? ' What you had beyond the home island has been packed into one bundle and left ' + at.where + ' (' + at.x + ', ' + at.y + ').' : '') + (r.ships ? ' ' + EN.pl(r.ships, 'boat') + ' moored out there went into your hold.' : '') + (r.toSpawn ? ' You are back where you began.' : ''),
+          '体験版のこの一局を製品版へ移した：本島は一マスも変わらず、紙は ' + sz0 + ' から ' + sz1 + ' に広がり、本島の外は製品版の天地になった。'
+          + (at ? '本島の外にあったものはひとまとめにして、' + tn(at.where) + '（' + at.x + ', ' + at.y + '）に置いた。' : '') + (r.ships ? '外に泊めていた船 ' + r.ships + ' 艘は船倉に入れた。' : '') + (r.toSpawn ? '生まれた場所に戻った。' : '')), 14000);
         return;
       }
       const sz0 = Math.round(1250 * ({ 4: 0.64, 5: 0.96 }[r.gen0] || 1)) * 2, sz1 = G.WORLD_R * 2, shrink = sz1 < sz0, SZ = (v) => v + '×' + v;   // v0.9.91：照兩邊的紙寫縮成還是擴到
@@ -7787,7 +7854,7 @@
     }
     // v0.9.91 使用者定：正式版換成第五版（2400×2400 的紙），舊存檔一律不能接著玩（標舊版，只能匯出或刪）；試玩存的（帶 demo）讀進來照 movePaper 只擴邊界。
     //   試玩照舊第四版：讀到完整版的存檔（第五版）就不能玩。回 ''、'paper'（舊版的紙）、'full'（試玩讀到完整版的）
-    static paperBad(s) { const g = (s && s.world && s.world.gen) || 1; if (SERVER.demo) return g > G.GEN_DEMO ? 'full' : ''; return g < G.GEN_NEW && !s.demo ? 'paper' : ''; }
+    static paperBad(s) { const g = (s && s.world && s.world.gen) || 1; if (SERVER.demo) return g === G.GEN_DEMO || g <= G.GEN_DEMO_OLD ? '' : 'full'; return g < G.GEN_NEW && !s.demo ? 'paper' : ''; }   // v0.9.135：試玩的紙是第六版（舊的試玩存檔第四版，讀進來搬過去）；完整版的第五版試玩讀不了
     static saveShape(s) { return typeof s.seed === 'number' && isFinite(s.seed) && plainObj(s.world) && plainObj(s.player) && (s.brief === undefined || s.brief === null || plainObj(s.brief)); }
     static badLabel(b) { return b === 'paper' ? tr('舊版', 'old', '旧版') : b === 'full' ? tr('完整版', 'full game', '製品版') : tr('讀不出來', 'unreadable', '読めない'); }   // v0.9.91 格子上的小標
     static badBrief(s) { const m = Game.summary(s); return esc(tr('島 ' + m.seed + ' · ' + m.diff + ' · ', 'Island ' + m.seed + ' · ' + m.diff + ' · ', '島 ' + m.seed + ' · ' + m.diff + ' · ') + m.dayText); }   // 讀得出來、只是不能玩的（舊版的紙）照樣寫是哪一局
@@ -7825,7 +7892,6 @@
       const d = SERVER.demo; if (!d || !s || s.test) return '';
       const m = Game.summary(s), n = (d.nights | 0) || (Object.prototype.hasOwnProperty.call(DIFF, s.diff) ? DIFF[s.diff] : DIFF.normal).ghost, p = s.player || {};   // v0.9.73：照那一局的難度
       if ((typeof m.night === 'number' && m.night > n) || (typeof m.day === 'number' && m.day > n && !m.isNight)) return tr('過了試玩的第' + CAL.cn(n) + '夜', 'past night ' + n + ', where the demo ends', n + '夜目を過ぎて体験版の範囲外');
-      if (p.sailing || p.swimming || (typeof p.x === 'number' && typeof p.y === 'number' && Math.max(Math.abs(p.x), Math.abs(p.y)) > G.HOME_BOX)) return tr('人不在本島', 'away from the home island', '本島の外にいる');
       return '';
     }
     static summary(s) {
@@ -7867,7 +7933,7 @@
       { zh: '神兵', en: 'Divine arms', ja: '神兵', k: ['燭龍焚溟', '青冥落羽', '神兵雙傷', '神兵一樣一把'] },
       { zh: '衣甲', en: 'Armour', ja: '衣甲', k: ['衣甲', '舊衣舊鐵'] },
       { zh: '野獸與魄', en: 'Beasts and wraiths', ja: '獣と魄', k: ['獸的預警', '半友好的', '野豬與野牛', '龜', '鷹', '魄', '台與階'] } ] },
-    { g: '魔', zh: '魔王與神獸', en: 'Demons and guardian beasts', ja: '魔王と神獣', subs: [
+    { g: '魔', zh: '魔王與神獸', en: 'Demons and guardian beasts', ja: '魔王と神獣', nodemo: 1, subs: [   // nodemo：試玩不列（v0.9.135）
       { zh: '小魔王', en: 'Lesser demons', ja: '小魔王', k: ['海', '群島', '畢方', '命條'] },
       { zh: '大魔王', en: 'Great demons', ja: '大魔王', k: ['封豨', '修蛇', '大風', '命條'] },
       { zh: '神獸', en: 'Guardian beasts', ja: '神獣', k: ['白虎', '朱雀', '玄武', '海', '魂環與十字星'] },
@@ -7875,7 +7941,7 @@
     { g: '器', zh: '器物與雜物', en: 'Items and odds and ends', ja: '道具と雑貨', subs: [
       { zh: '取、放與囊', en: 'Taking, placing, the bag', ja: '取る・置く・袋', k: ['取', '放', '囊', '具', '拆東西先問', '櫃'] },
       { zh: '製作', en: 'Crafting', ja: '製作', k: ['製作', '磨礪', '鋼與鎢鋼', '舊衣舊鐵'] },
-      { zh: '灶、鼎、窯', en: 'Stove, cauldron, kiln', ja: 'かまど・鼎・窯', k: ['灶', '丹', '窯與陶', '釜甑'] },
+      { zh: '灶、鼎、窯', en: 'Stove, cauldron, kiln', ja: 'かまど・鼎・窯', demo: ['灶', 'Stove', 'かまど'], k: ['灶', '丹', '窯與陶', '釜甑'] },   // demo：試玩的名字（v0.9.135）
       { zh: '雜物', en: 'Odds and ends', ja: '雑貨', k: ['瓶與酒', '稻草人', '漁網', '彈弓', '陷阱', '琴'] } ] },
     { g: '產', zh: '生產', en: 'Production', ja: '生産', subs: [
       { zh: '田事', en: 'Farming', ja: '田仕事', k: ['五穀', '新穀與陳穀', '作物字一筆一筆長', '田鼠與狸', '蝗', '雀', '冰雹', '稻草人', '晴耕雨讀'] },
@@ -7892,9 +7958,9 @@
       { zh: '天象', en: 'The sky', ja: '天象', k: ['觀天', '日夜'] } ] },
     { g: '行', zh: '行旅', en: 'Travel', ja: '旅', subs: [
       { zh: '海與船', en: 'Sea and boats', ja: '海と船', k: ['船', '海', '湧與濤', '方舟上的床'] },
-      { zh: '島與傳送', en: 'Islands and travel', ja: '島と転送', k: ['群島', '探索', '傳送', '腳程'] } ] },
+      { zh: '島與傳送', en: 'Islands and travel', ja: '島と転送', demo: ['島與腳程', 'Islands and pace', '島と足どり'], k: ['群島', '探索', '傳送', '腳程'] } ] },
     { g: '閒', zh: '閒情', en: 'Pastimes', ja: '閑な楽しみ', subs: [
-      { zh: '琴與寫生', en: 'The qin and sketching', ja: '古琴と写生', k: ['琴', '寫生'] },
+      { zh: '琴與寫生', en: 'The qin and sketching', ja: '古琴と写生', demo: ['寫生', 'Sketching', '写生'], k: ['琴', '寫生'] },
       { zh: '節令與觀天', en: 'Festivals and the sky', ja: '節句と空', k: ['節令', '觀天', '物候冊與來作客的'] },
       { zh: '收藏', en: 'Collecting', ja: '集める', k: ['見聞錄', '成就', '龍虎榜', '鯤'] } ] },
   ];
@@ -8001,8 +8067,9 @@
       if (!keep) { this.tp = -1; this.ts = -1; }
       this.renderTopics();
     },
+    topics() { const D = !!SERVER.demo, lab = (o) => D && o.demo ? Object.assign({}, o, { zh: o.demo[0], en: o.demo[1], ja: o.demo[2] }) : o; return HELP_TOPICS.filter(t => !(D && t.nodemo)).map(t => Object.assign({}, lab(t), { subs: t.subs.filter(x => this.topicIdx(x.k).length).map(lab) })).filter(t => t.subs.length); },   // v0.9.135：一條也點不到的細類、大類不列（試玩剪掉了的條目）
     renderTopics() {
-      const box = $('help'), T = HELP_TOPICS, esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const box = $('help'), T = this.topics(), esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
       if (this.tp >= T.length) this.tp = -1; if (this.tp < 0 || this.ts >= T[this.tp].subs.length) this.ts = -1;
       const lv = this.tp < 0 ? 0 : this.ts < 0 ? 1 : 2, nm = (o) => tr(o.zh, o.en, o.ja), cnt = (n) => tr(n + ' 條', EN.pl(n, 'entry', 'entries'), n + ' 件');
       box.classList.remove('tl0', 'tl1', 'tl2'); box.classList.add('tl' + lv);
@@ -8336,7 +8403,7 @@
       normal: ['第十二夜起有魄；死了膽氣剩五成。', 'Wraiths from night 12; die, and keep half your courage.', '魄は十二夜目から。死ぬと胆力は五割残る。'],
       hard: ['餓得快近一成、夜裡更冷；第九夜起有魄，最多十隻、蝕心更狠；受傷加一成、攻擊九成，夜裡狼虎豹蛇一倍半；死了膽氣剩四成。', 'Hunger nearly 10% faster, colder nights; wraiths from night 9, up to ten and fiercer; take 110% damage, deal 90%; more beasts at night; die, and keep 40% of your courage.', '空腹は一割近く速く、夜はより冷える。魄は九夜目から、最大十体でより凶暴。受けるダメージ一割増し、与えるダメージ九割。夜は獣が増える。死ぬと胆力は四割残る。'] };   // v0.9.65：加逍遙、寫死了剩幾成   // 「服了？服了！」的暗示 v0.8.23 起另成一行 #diff-hint，選哪個難度都看得到
     function demoNote(k) { if (!SERVER.demo) return; const el = $('demo-note'); if (!el) return; const n = (SERVER.demo.nights | 0) || DIFF[k].ghost;   // 試玩到魄來的頭一夜過完（v0.9.73 照難度）
-      el.textContent = tr('試玩：只有本島，玩到魄來的頭一夜過完——' + DIFF[k].name + '是第' + CAL.cn(n) + '夜（' + DIFF_ORDER.map(x => DIFF[x].name + CAL.cn(DIFF[x].ghost)).join('、') + '）。存檔可以匯出，帶到完整版接著玩。', 'Demo: the home island only, until the wraiths’ first night ends (night ' + n + ' on ' + tn(DIFF[k].name) + '). Your save carries on in the full game.', '体験版：本島だけ、魄が来る最初の夜が明けるまで（' + tn(DIFF[k].name) + 'は' + n + '夜目）。セーブは製品版でそのまま続けられる。'); el.classList.remove('hidden'); }
+      el.textContent = tr('試玩：本島與海那邊的一座近島，玩到魄來的頭一夜過完——' + DIFF[k].name + '是第' + CAL.cn(n) + '夜（' + DIFF_ORDER.map(x => DIFF[x].name + CAL.cn(DIFF[x].ghost)).join('、') + '）。存檔可以匯出，帶到完整版接著玩。', 'Demo: the home island and one nearby isle across the water, until the wraiths’ first night ends (night ' + n + ' on ' + tn(DIFF[k].name) + '). Your save carries on in the full game.', '体験版：本島と海の向こうの近くの島一つ、魄が来る最初の夜が明けるまで（' + tn(DIFF[k].name) + 'は' + n + '夜目）。セーブは製品版でそのまま続けられる。'); el.classList.remove('hidden'); }
     const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); $('diff-desc').innerHTML = '<b class="dname">' + tn(DIFF[k].name) + '</b>' + tr(DESC[k][0], ' ' + DESC[k][1], ' ' + DESC[k][2]); demoNote(k);   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點
     document.querySelectorAll('.diffrow button').forEach(b => b.addEventListener('click', () => pickDiff(b.dataset.diff)));
     pickDiff(diff);
@@ -8355,7 +8422,7 @@
       $('start').classList.add('hidden'); $('savepanel').classList.add('hidden');
       game.paused = false; if (game.player.dead) game.showDead();
       if (!useSave) {   // 開場的兩句只在新開的局說（v0.9.9 自查：從前讀檔接著玩也說，第十五日還在講第幾夜起有魄）
-        game.toast(tr('墨畫蒼生', 'InkWild', '墨畫蒼生'), tr('取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看生存之道。' + (game.demo() ? '試玩只有本島，到第' + CAL.cn(game.demoNights()) + '夜過完。' : ''), 'Gather wood, cotton and pebbles; lay bricks, build a bed, grind a sword. Wraiths come from night ' + game.diff.ghost + ' — have torches ready. Press H for The Way to Survive.' + (game.demo() ? ' The demo is the home island only, until the end of night ' + game.demoNights() + '.' : ''), '木を取り、綿を取り、小石を取る。煉瓦を積み、寝床を作り、剣を研ぐ。' + game.diff.ghost + '夜目から魄が出る。松明を用意しておこう。H で「生存の道」を開ける。' + (game.demo() ? '体験版は本島だけ、' + game.demoNights() + '夜目が明けるまで。' : '')), 7000);
+        game.toast(tr('墨畫蒼生', 'InkWild', '墨畫蒼生'), tr('取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看生存之道。' + (game.demo() ? '試玩是本島與一座近島，到第' + CAL.cn(game.demoNights()) + '夜過完。' : ''), 'Gather wood, cotton and pebbles; lay bricks, build a bed, grind a sword. Wraiths come from night ' + game.diff.ghost + ' — have torches ready. Press H for The Way to Survive.' + (game.demo() ? ' The demo is the home island and one nearby isle, until the end of night ' + game.demoNights() + '.' : ''), '木を取り、綿を取り、小石を取る。煉瓦を積み、寝床を作り、剣を研ぐ。' + game.diff.ghost + '夜目から魄が出る。松明を用意しておこう。H で「生存の道」を開ける。' + (game.demo() ? '体験版は本島と近くの島一つ、' + game.demoNights() + '夜目が明けるまで。' : '')), 7000);
         setTimeout(() => { if (game) game.toast(tr('聽說島上有一座塔', 'They say there is a tower on the island', '島には塔が一つあるという'), tr('從塔上能看見整座本島。黃昏時跟著雀走。', 'From the tower you can see the whole home island. At dusk, follow the sparrows.', '塔に登れば本島がまるごと見える。夕暮れには雀について行こう。'), 8000); }, 5000);
         if (window.TUT && (q.get('tut') || !AUTO)) TUT.offer(game, !!q.get('tut'));   // v0.9.129 開局問要不要教程（鍵盤／手柄；看過的不再問，?tut=1 一定問）；網址帶 autostart 的（測試、錄影）不問
       }
