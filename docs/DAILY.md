@@ -4853,6 +4853,17 @@ v0.10.9 寫的「有玄狐蓬尾」不對：原文沒有那個「有」字，「
 - 噎鳴：照五的三個角色？還是少一點？
 - 西北那一條要不要強迫去接（建議不強迫）？
 
+### 八、使用者定的（2026-11-24）
+
+- **守紙**：照三之 3，在天柱下剪、頂、說，土伯一波一波來攔。西北那一條不強迫去接。
+- **「透」的條件**：長明株與交情兩件都要。四角的結旁各一株長明株；剪過繩扣交情。
+- **「翻」**：只演畫面，演完回到接西北之前，可以再來（照〈一百三十二〉「翻只做畫面」）。
+- **噎鳴**：三個角色都要：
+  - 地下的鐘，數日子、說節氣；
+  - 交情的來源，託你辦小事；
+  - 反轉時兩邊都求。
+- **下一步**：照六的分版，從 v0.10.12（噎鳴、交情、長明株）做起。
+
 ## 附：引用與缺口
 
 - Steam：Steamworks 文件〈DLC〉（partner.steamgames.com/doc/store/application/dlc：兩種放法、BIsDlcInstalled／BIsSubscribedApp、盜刷四十八小時；頁面後半是摘要讀的）、〈排行榜〉（…/doc/features/leaderboards：Writes 設 Trusted 只能經 Web API 寫，原文照引；文件沒有驗證成績的指引）；steamworks.js 0.4.0 的 `client.d.ts`（`isDlcInstalled`、`isSubscribedApp`、`appBuildId`）。Electron 的 `app.asar` 可直接解開、成就外部工具可點亮，是通行的常識，沒另找出處。
