@@ -747,7 +747,7 @@ kbd.pad { border-radius: 9px; background: rgba(28,26,23,.08); font-weight: bold;
 #start .footrow .padbtn { padding: 2px 10px; font-size: 13px; }
 #padnote { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 14; max-width: min(720px, calc(calc(100 * var(--vw)) - 32px)); padding: 8px 14px; background: var(--paper); border: 2px solid var(--ink); font: 14px/1.5 var(--ui); box-shadow: 4px 4px 0 rgba(28,26,23,.15); }
 /* v0.9.80：手柄選裝備（右搖桿按下切換）時，囊與具欄框紅，按鍵一覽最前面那一段紅字（pad.js 的 syncBadge()、padKeys()）；不另擺浮動的牌子，免得蓋住提示列 */
-body.padequip #bagbar, body.padequip #toolbar { border: 2px solid var(--red); border-radius: 8px; background: rgba(239,229,207,.42); box-shadow: 0 0 0 3px rgba(178,46,30,.14); }
+body.padequip .padcat { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 8px; box-shadow: 0 0 0 6px rgba(178,46,30,.16); }   /* v0.9.136 選裝備：只框紅現在挑的那一類（身上一格、山海衣開關、具欄、囊、船艙） */
 body.padgear #bagbar, body.padgear #toolbar, body.padgear #worn, body.padgear #hold:not(.hidden) { border: 2px dashed var(--red); border-radius: 8px; box-shadow: 0 0 0 3px rgba(178,46,30,.12); }   /* v0.9.124 手柄「整理身上」：紅框走得到的幾塊 */
 body.padgear #bagbar, body.padgear #toolbar, body.padgear #worn { background: rgba(239,229,207,.6); }   /* 船艙本來就有自己的底，不蓋 */
 body.padgear #hold .hrow.padfocus { outline-offset: 0; }
@@ -1053,4 +1053,5 @@ html.rot #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); widt
 #keys .k[data-need] { display: none; }
 #keys.n-pet .k[data-need="pet"], #keys.n-weap .k[data-need="weap"], #keys.n-farm .k[data-need="farm"], #keys.n-swap .k[data-need="swap"], #keys.n-god .k[data-need="god"], #keys.n-sling .k[data-need="sling"], #keys.n-sky .k[data-need="sky"], #keys.n-hold .k[data-need="hold"], #keys.n-sail .k[data-need="sail"], #keys.n-under .k[data-need="under"] { display: inline; }   /* v0.10.14 紙背的 T 是低頭看紙 */
 /* v0.9.135 試玩（docs/DAILY.md〈一百六十九〉）：試玩沒有的介面收起來——山海衣的開關、魂環與四珠、龍虎榜 */
-html.demo #totemswitch, html.demo #pause-totem-row, html.demo #soulring, html.demo #jingbeads, html.demo #btn-lhb, html.demo #pause-lhb { display: none !important; }
+html.demo #totemswitch, html.demo #pause-totem-row, html.demo #jingbeads, html.demo #btn-lhb, html.demo #pause-lhb { display: none !important; }
+html.demo #soulring::before, html.demo #soulring::after, html.demo #soulring .star { display: none !important; }   /* v0.9.136 使用者回報右上角的地圖不見了：小地圖在魂環裡面，原本整個魂環收起來連小地圖一起藏掉；改成只收環（刻度、三分的色、星），小地圖留著 */

@@ -45,9 +45,11 @@ const errs = []; const watch = (page) => { page.on('pageerror', e => errs.push(e
       look('start');
       const ach = document.getElementById('btn-ach'); if (ach) { ach.click(); look('achievements'); }
       const n = document.querySelectorAll('#achpanel li.ach').length;
-      const note = document.getElementById('demo-note'); return { out, n, note: note && !note.classList.contains('hidden') ? note.textContent : '' };
+      const note = document.getElementById('demo-note'), descs = {}; for (const b of document.querySelectorAll('.diffrow button')) { b.click(); const d = document.getElementById('diff-desc'), nm = d.querySelector('.dname'); descs[b.dataset.diff] = d.textContent.length - (nm ? nm.textContent.length : 0); }   // v0.9.136 每個難度都有說明（逍遙原本只剩名字）
+      return { out, n, note: note && !note.classList.contains('hidden') ? note.textContent : '', descs };
     }, [STRICT_SRC, SOFT_SRC]);
     ok('start page (' + (lang || 'zh') + '): nothing from later content or outside the demo shows; the achievements list only the demo’s 12; the note says the home island and one nearby isle', !r.out.length && r.n === 12 && /近島|nearby isle|近くの島/.test(r.note), r);
+    ok('v0.9.136: start page (' + (lang || 'zh') + '): every difficulty, 逍遙 included, has a description sentence, not just its name', Object.keys(r.descs).length === 4 && Object.values(r.descs).every(n => n > 12), r.descs);
     await page.close();
   }
 }
@@ -79,6 +81,8 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
   const setLang = (k) => { if (k === 'hant') { EN.set(''); I18N.set('hant'); } else EN.set(k); };
 
   ok('the demo runs on the demo paper (600×600, sixth generation) with one nearby isle', G.GEN === G.GEN_DEMO && G.WORLD_R === 300 && !!g.demo() && !!G.demoIsle(g.seed), { gen: G.GEN, R: G.WORLD_R });
+  { const mm = document.getElementById('minimap'), ring = document.getElementById('soulring'), r = mm && mm.getBoundingClientRect();   // v0.9.136 使用者回報右上角的地圖不見了
+    ok('v0.9.136: the minimap shows in the top right; only the soul ring around it is put away', !!r && r.width > 40 && r.height > 40 && getComputedStyle(ring, '::before').display === 'none' && getComputedStyle(ring, '::after').display === 'none', r && { w: r.width, h: r.height }); }
   look('first frame');
 
   // 各面板，中英日
