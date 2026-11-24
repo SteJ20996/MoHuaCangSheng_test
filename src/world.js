@@ -66,6 +66,7 @@
   const GALE_P = 0.06, GALE_MAX = 3, BREEZE_P = 0.18, GALE_RUIN_P = 0.0002, GALE_SCARE_P = 0.003, GALE_RUIN_R = 40, HOUSE_MAX = 38;
   const DIR8 = [[0, -1, '北'], [1, -1, '東北'], [1, 0, '東'], [1, 1, '東南'], [0, 1, '南'], [-1, 1, '西南'], [-1, 0, '西'], [-1, -1, '西北']];
   const DIR8_EN = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];   // v0.9.82 英文   // 狂風把人往哪裡吹；風名照它從哪裡來（往南吹的是北風）
+  const SEEN_R = 11.7;   // v0.9.137 使用者定：走過的地方在地圖上畫出的寬度加三成（原本 9 格）
   const SEEN_STEP = 6;   // v0.9.6：走過的地圖每半息記一次、或離上回記的地方六格就記（船快 2.5 倍時半息能走九到十六格）
   // 一日多長（v0.6.10 看難度）：以日計的長度（霧障一日、雨四分之一到一日、雨停一到四日）跟著換
   const setDay = (sec) => { DAY = sec; FOG_LIFE = DAY; RAIN_MIN = DAY * 0.25; RAIN_MAX = DAY * 1.0; RAIN_GAP_MIN = DAY * 1.0; RAIN_GAP_MAX = DAY * 4.0; };
@@ -470,8 +471,9 @@
       const i = (y - cy * CH) * CH + (x - cx * CH);
       return (b[i >> 3] & (1 << (i & 7))) !== 0;
     }
-    markSeen(px, py, r) {
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    markSeen(px, py, r) {   // v0.9.137：r 可以帶小數（走路的 SEEN_R），格子照整數走
+      const n = Math.floor(r);
+      for (let dy = -n; dy <= n; dy++) for (let dx = -n; dx <= n; dx++) {
         if (dx * dx + dy * dy > r * r) continue;
         const x = px + dx, y = py + dy, cx = Math.floor(x / CH), cy = Math.floor(y / CH);
         const i = (y - cy * CH) * CH + (x - cx * CH), b = this.seenBits(cx, cy);
@@ -979,7 +981,7 @@
         for (const f of this.fogs.values()) { f.x += Math.cos(f.ang) * v * dt; f.y += Math.sin(f.ang) * v * dt; f.age += dt * k; }
       }
       this.acc += dt; this.seenAcc += dt;
-      if (this.seenAcc >= 0.5 || Math.max(Math.abs(px - this.seenX), Math.abs(py - this.seenY)) >= SEEN_STEP) { this.seenAcc = 0; this.seenX = px; this.seenY = py; this.markSeen(px, py, 9); }   // v0.9.6 船快了：半息走不到六格才照時間記，免得走過的地圖斷成一顆一顆
+      if (this.seenAcc >= 0.5 || Math.max(Math.abs(px - this.seenX), Math.abs(py - this.seenY)) >= SEEN_STEP) { this.seenAcc = 0; this.seenX = px; this.seenY = py; this.markSeen(px, py, SEEN_R); }   // v0.9.6 船快了：半息走不到六格才照時間記，免得走過的地圖斷成一顆一顆
       while (this.acc >= STEP) { this.acc -= STEP; this.step(px, py); }
     }
 

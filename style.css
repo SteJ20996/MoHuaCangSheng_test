@@ -641,6 +641,9 @@ li.ach.veil .ach-text > span { font-style: italic; }
 /* 文字：一顆藥丸形的切換，旁邊寫明遊戲裡也能換 */
 #start .footrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed rgba(28,26,23,.25); }
 #start .langrow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#start .soundrow { position: absolute; top: 20px; right: 26px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; }   /* v0.9.137 聲音開關在面板右上角，不佔版面 */
+#start .soundrow .dim { font-size: 15px; }
+@media (max-width: 720px) { #start .soundrow { top: 10px; right: 12px; } }
 #start .seg { display: inline-flex; gap: 2px; padding: 2px; border: 2px solid var(--ink); border-radius: 999px; }
 #start .panel .seg button { min-width: 0; padding: 1px 14px; font: 15px/1.5 var(--font); color: var(--ink); background: transparent; border: 0; border-radius: 999px; transform: none; }
 #start .panel .seg button.on { background: var(--ink); color: var(--paper); }

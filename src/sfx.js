@@ -2,7 +2,8 @@
 // 筆觸是掃頻的帶通噪聲；吸墨是反著來的；合字是一聲小磬；虎是低吼。
 (function () {
   'use strict';
-  const SFX = { ctx: null, out: null, muted: false, noiseBuf: null };
+  const MUTE_KEY = 'xieyi.mute';   // v0.9.137 使用者定：起始頁加聲音開關；靜音記下來，下回開起來照舊（遊戲裡按 N 也記）
+  const SFX = { ctx: null, out: null, muted: (() => { try { return localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { return false; } })(), noiseBuf: null };
   SFX.init = function () {
     if (this.ctx) return;
     try {
@@ -13,7 +14,14 @@
       this.noiseBuf = buf;
     } catch (e) { this.ctx = null; }
   };
-  SFX.toggle = function () { this.muted = !this.muted; this.rainSync(); if (window.AMB) AMB.sync(); if (this.muted && this.wNode) this.whisper(null); return this.muted; };   // v0.9.116：靜音連背景聲一起收；v0.9.123 連魄的低語
+  SFX.toggle = function () { return this.setMuted(!this.muted); };
+  SFX.setMuted = function (v) {   // v0.9.137：起始頁的聲音開關與 N 共用；記進 xieyi.mute
+    this.muted = !!v; try { localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0'); } catch (e) { /* 無痕 */ }
+    this.rainSync(); if (window.AMB) AMB.sync(); if (this.muted && this.wNode) this.whisper(null); this.syncButtons(); return this.muted;   // v0.9.116：靜音連背景聲
+  };
+  SFX.syncButtons = function () { document.querySelectorAll('[data-sound]').forEach(b => b.classList.toggle('on', (b.dataset.sound === 'off') === this.muted)); };
+  document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-sound]'); if (!b) return; SFX.setMuted(b.dataset.sound === 'off'); });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => SFX.syncButtons()); else setTimeout(() => SFX.syncButtons(), 0);   // v0.9.116：靜音連背景聲一起收；v0.9.123 連魄的低語
   // 雨聲：一段低通噪聲循環，起雨淡入、收雨淡出；靜音或暫停時收起
   SFX.rain = function (on) { this.rainOn = !!on; this.rainSync(); };
   SFX.rainSync = function () {
