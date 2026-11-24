@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.130';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.131';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -2663,6 +2663,7 @@
       $('world').style.transform = nx ? 'rotate(' + nx.toFixed(3) + 'deg) scale(' + this.tiltK.toFixed(4) + ')' : '';
     }
     unTilt(x, y) {       // 螢幕上的點轉回畫布上的點（畫面斜著時）
+      if (window.XIEYI_ROT && XIEYI_ROT.on()) ({ x, y } = XIEYI_ROT.toView(x, y));   // v0.9.131 手機直拿轉成橫向：先轉回畫面的座標
       const d = this.tiltDeg || 0; if (!d) return { x, y };
       const r = this.renderer, a = -d * Math.PI / 180, cx = r.w / 2, cy = r.h / 2, vx = (x - cx) / this.tiltK, vy = (y - cy) / this.tiltK;
       return { x: cx + vx * Math.cos(a) - vy * Math.sin(a), y: cy + vx * Math.sin(a) + vy * Math.cos(a) };
@@ -5256,13 +5257,19 @@
         this.barSig = ''; this.toast(tr('「' + out + '」翻新了', EN.cap(tn(out)) + ' renewed', '「' + tn(out) + '」を新調した'), tr('同一類衣甲只留一件：壽命回滿，損耗重新起算。　愜意 +', 'You keep only one of each kind of clothing or armour: its life is full again and wear starts over. Ease +', '同じ種類の衣と鎧は一つだけ残す：寿命は満ちに戻り、損耗は数え直し。　愜意 +') + this.shown('san', gain)); SFX.fuse();
         this.buildCraft(); this.buildBag(); return;
       }
-      if (!this.canAdd(out, n)) { this.message(tr(this.isShip(out) ? '船艙滿了（最多帶 ' + HOLD_MAX + ' 艘），造好了也沒處放。' : '囊已滿。', this.isShip(out) ? 'The hold is full (it carries at most ' + HOLD_MAX + ' boats); there’s nowhere to put a new one.' : 'Your bag is full.', this.isShip(out) ? '船倉がいっぱいで（最大 ' + HOLD_MAX + ' 艘）、造っても置き場がない。' : '袋がいっぱいだ。')); SFX.fail(); return; }
+      if (!this.canAdd(out, n) && !this.fitsAfter(r.need, out, n)) { this.message(tr(this.isShip(out) ? '船艙滿了（最多帶 ' + HOLD_MAX + ' 艘），造好了也沒處放。' : '囊已滿。', this.isShip(out) ? 'The hold is full (it carries at most ' + HOLD_MAX + ' boats); there’s nowhere to put a new one.' : 'Your bag is full.', this.isShip(out) ? '船倉がいっぱいで（最大 ' + HOLD_MAX + ' 艘）、造っても置き場がない。' : '袋がいっぱいだ。')); SFX.fail(); return; }
       if (r.food && p.food < r.food) { this.message(tr('太餓了，砌不動（要飽 ' + r.food + '）。', 'Too hungry to build (needs food ' + r.food + ').', '腹が減りすぎて、積めない（飽 ' + r.food + 'が要る）。')); SFX.fail(); return; }   // 台與階：耗力也耗飽
       for (const m in r.need) this.removeItem(m, r.need[m]);
       p.sta -= r.sta; if (r.food) p.food -= r.food; this.addItem(out, n); const gain = this.afterCraft(r);
       { const it = G.item(out); if (it && it.kind === 'wear' && !it.iron && !it.light) this.xing('初'); }   // 行字（v0.9.122）：裁衣之始（布、絲的衣，鐵甲燈帽不算）
       this.toast(tr('造了「' + out + '」' + (n > 1 ? ' ×' + n : ''), 'Made ' + tn(out) + (n > 1 ? ' ×' + n : ''), '「' + tn(out) + '」を作った' + (n > 1 ? ' ×' + n : '')), tr(G.item(out).flavor + '　愜意 +', (G.item(out).enFlavor ? G.item(out).enFlavor + ' ' : '') + 'Ease +', (G.item(out).jaFlavor || G.item(out).enFlavor || G.item(out).flavor) + '　愜意 +') + this.shown('san', gain)); SFX.fuse();
       this.buildCraft(); this.buildBag();
+    }
+    fitsAfter(need, out, n) {   // 材料拿掉以後放不放得下成品（v0.9.131 審查報告第 5 項：囊全滿、其中一格剛好是兩塊木，做木板會空出那一格，原本照「囊已滿」擋下）：試完原樣放回
+      const p = this.player, snap = JSON.stringify({ bag: p.bag, hold: p.hold || null }), sel0 = p.sel, hs0 = p.holdSel;
+      for (const m in need || {}) this.removeItem(m, need[m]);
+      const ok = this.canAdd(out, n), o = JSON.parse(snap); p.bag = o.bag; if (o.hold) p.hold = o.hold; p.sel = sel0; p.holdSel = hs0; this.barSig = '';
+      return ok;
     }
     afterCraft(r) {
       const p = this.player, now = this.world.time, e = p.craftLog[r.id], n = e && now - e.t <= 60 ? e.n + 1 : 1;
@@ -6587,7 +6594,8 @@
       const d0 = w.dayIdx(), tm = CAL.term(d0), n = tm.k * 3 + tm.hou, s = (p.wuhou || '').padEnd(72, '0');
       if (s[n] !== '1') p.wuhou = s.slice(0, n) + '1' + s.slice(n + 1); else if (s !== p.wuhou) p.wuhou = s;
       const f = p.firsts || (p.firsts = {}), wx = this.wxHere(), day = this.day(), first = (k, n2) => { if (!f[k]) { f[k] = day; this.message(tr('物候冊記下了：' + n2 + '。', 'Noted in your book of seasonal signs: ' + n2 + '.', '物候帳に記した：' + n2 + '。')); } };
-      if (G.GEN >= 3 && DB[w.get(p.x, p.y)].kind !== 'water' && !G.zoneAt(p.x, p.y, this.seed)) { const rg = G.regionAt(p.x, p.y, this.seed), R0 = p.regions || (p.regions = {}); if (rg && rg.name && !R0[rg.name]) { R0[rg.name] = { day, at: this.placeName() }; this.message(tr('見聞錄記下了：頭一回走進' + rg.name + '。', 'Noted in your journal: your first time in ' + tn(rg.name).replace(/^(?!the )/, 'the ') + '.', '見聞録に記した：はじめて' + tn(rg.name) + 'に足を踏み入れた。')); } }   // 到過的地域（v0.9.21）
+      // 五方（v0.9.131 審查報告第 6 項）：只記大陸上的地域——isleOf() 在本島、孤嶼、海上回空；原本用 regionAt()，整張紙都回「最近的地域」，人還站在本島草原就記了雪原、川原
+      if (G.GEN >= 3 && DB[w.get(p.x, p.y)].kind !== 'water' && !G.zoneAt(p.x, p.y, this.seed)) { const rg = G.isleOf(p.x, p.y, this.seed), R0 = p.regions || (p.regions = {}); if (rg && rg.name && !R0[rg.name]) { R0[rg.name] = { day, at: this.placeName() }; this.message(tr('見聞錄記下了：頭一回走進' + rg.name + '。', 'Noted in your journal: your first time in ' + tn(rg.name).replace(/^(?!the )/, 'the ') + '.', '見聞録に記した：はじめて' + tn(rg.name) + 'に足を踏み入れた。')); } }   // 到過的地域（v0.9.21）
       if (this.northSea(p.x, p.y) && DB[w.get(p.x, p.y)].kind === 'water') { const R0 = p.regions || (p.regions = {}); if (!R0['北冥']) { R0['北冥'] = { day, at: '北冥' }; this.message(tr('見聞錄記下了：到了北冥。', 'Noted in your journal: you reached the Northern Darkness.', '見聞録に記した：北冥に着いた。')); } }
       if (this.southSea(p.x, p.y) && DB[w.get(p.x, p.y)].kind === 'water') { const R0 = p.regions || (p.regions = {}); if (!R0['南冥']) { R0['南冥'] = { day, at: '南冥' }; this.message(tr('見聞錄記下了：到了南冥。', 'Noted in your journal: you reached the Southern Darkness.', '見聞録に記した：南冥に着いた。')); } }   // v0.9.26
       if (wx === 'snow') first('snow', tr('初雪', 'first snow', '初雪')); if (wx === 'thunder' || wx === 'dry') first('thunder', tr('初雷', 'first thunder', '初雷'));
@@ -6834,9 +6842,9 @@
         ev.preventDefault();
       });
       window.addEventListener('keyup', (ev) => { this.keys.delete(ev.code); if (this.gaze) this.gaze.held.delete(ev.code); });
-      { const sk = $('sky'), at = (ev) => [ev.clientX, ev.clientY];   // 觀星：拖曳轉頭、滾輪遠近、指著星看名字
+      { const sk = $('sky'), at = (ev) => { const v = window.XIEYI_ROT ? XIEYI_ROT.toView(ev.clientX, ev.clientY) : { x: ev.clientX, y: ev.clientY }; return [v.x, v.y]; };   // 觀星：拖曳轉頭、滾輪遠近、指著星看名字（v0.9.131 照轉過去的畫面座標）
         sk.addEventListener('mousedown', (ev) => { if (!this.gaze) return; this.gaze.drag = at(ev); this.gaze.mouse = at(ev); sk.classList.add('drag'); ev.preventDefault(); });
-        window.addEventListener('mousemove', (ev) => { const g = this.gaze; if (!g) return; g.mouse = at(ev); if (g.drag && this.sky && this.sky.F) { const k = (this.renderer.dpr || 1) / this.sky.F; g.az -= (ev.clientX - g.drag[0]) * k; g.alt = Math.max(GAZE_ALT_MIN, Math.min(GAZE_ALT_MAX, g.alt + (ev.clientY - g.drag[1]) * k)); g.drag = at(ev); } });
+        window.addEventListener('mousemove', (ev) => { const g = this.gaze; if (!g) return; g.mouse = at(ev); if (g.drag && this.sky && this.sky.F) { const k = (this.renderer.dpr || 1) / this.sky.F, m = g.mouse; g.az -= (m[0] - g.drag[0]) * k; g.alt = Math.max(GAZE_ALT_MIN, Math.min(GAZE_ALT_MAX, g.alt + (m[1] - g.drag[1]) * k)); g.drag = at(ev); } });
         window.addEventListener('mouseup', () => { if (this.gaze) this.gaze.drag = null; sk.classList.remove('drag'); });
         sk.addEventListener('wheel', (ev) => { if (!this.gaze) return; this.gazeZoom(ev.deltaY < 0 ? 1 : -1); ev.preventDefault(); }, { passive: false });
         sk.addEventListener('contextmenu', (ev) => ev.preventDefault()); }
@@ -6868,8 +6876,9 @@
       $('map-in').addEventListener('click', () => this.zoomMap(1)); $('map-guide').addEventListener('click', () => this.toggleGuide()); $('map-out').addEventListener('click', () => this.zoomMap(-1));   // v0.8.24 大地圖放大縮小
       { const cv = $('bigmap'); let drag = null;
         cv.addEventListener('wheel', (ev) => { ev.preventDefault(); this.zoomMap(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
-        cv.addEventListener('pointerdown', (ev) => { if (this.mapZoom) { drag = { x: ev.clientX, y: ev.clientY }; cv.setPointerCapture(ev.pointerId); } });
-        cv.addEventListener('pointermove', (ev) => { if (!drag) return; const v = this.renderer.mapView, k = cv.width / cv.getBoundingClientRect().width / (v ? v.px : 1), dx = Math.round((drag.x - ev.clientX) * k), dy = Math.round((drag.y - ev.clientY) * k);
+        const P = (ev) => (window.XIEYI_ROT ? XIEYI_ROT.toView(ev.clientX, ev.clientY) : { x: ev.clientX, y: ev.clientY });   // v0.9.131 手機直拿轉成橫向：照畫面的座標拖
+        cv.addEventListener('pointerdown', (ev) => { if (this.mapZoom) { drag = P(ev); cv.setPointerCapture(ev.pointerId); } });
+        cv.addEventListener('pointermove', (ev) => { if (!drag) return; const v = this.renderer.mapView, q = P(ev), k = cv.width / (cv.clientWidth || cv.getBoundingClientRect().width) / (v ? v.px : 1), dx = Math.round((drag.x - q.x) * k), dy = Math.round((drag.y - q.y) * k);
           if (dx || dy) { const pan = this.mapPan || (this.mapPan = { x: 0, y: 0 }); pan.x += dx; pan.y += dy; drag.x -= dx / k; drag.y -= dy / k; this.renderer.drawBigMap(this, cv); } });
         const up = () => { drag = null; }; cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); }
       $('craft-close').addEventListener('click', () => this.toggleCraft());
@@ -6919,6 +6928,11 @@
       $('fogask-no').addEventListener('click', () => this.fogRefuse());
       $('voyage-back').addEventListener('click', () => { this.voyArm = false; this.voyageArmUI(); $('voyage').classList.add('hidden'); this.paused = false; this.message(tr('回頭。再開出去就走了。', 'You turn back. Sail out again and you’ll be gone for good.', '引き返した。もう一度漕ぎ出せば、もう戻れない。')); });
       $('voyage-new').addEventListener('click', () => { if (!this.voyArm) { this.voyArm = true; this.voyageArmUI(); return; }   // v0.9.105 使用者定：渡海要先問一聲，按兩次才渡
+        if (!this.ownsSave()) {   // v0.9.131 審查報告第 2 項：別的分頁接手了這一局，這個分頁的進度是舊的——不渡、不清任何存檔（原本照清「繼續遊戲」，清掉的是那個分頁的）
+          this.tabLost(); this.voyArm = false; this.voyageArmUI();
+          $('voyage-text').innerHTML += tr('<br><b class="warn">別的分頁接著玩這一局了：這個分頁的進度是舊的，不能從這裡渡海（也不清任何存檔）。到那個分頁渡，或重新整理這裡。</b>', '<br><b class="warn">Another tab has taken over this game, so this tab’s progress is out of date: you can’t sail out from here (and no save is cleared). Sail from that tab, or reload this one.</b>', '<br><b class="warn">別のタブがこの一局を引き継いだ。このタブの進み具合は古いので、ここからは海を渡れない（セーブも消さない）。あちらのタブで渡るか、ここを再読み込みしよう。</b>');
+          return;
+        }
         try { localStorage.setItem(CARRY_KEY, this.player.cour + '@' + this.home + (this.test ? '' : ':n')); localStorage.setItem(CARRY_CLK_KEY, JSON.stringify({ t: this.clock == null ? null : U.r4(this.clock), low: this.player.lowDiff, no: this.lhbNo || undefined, slot: this.home })); } catch (e) { $('voyage-text').innerHTML += tr('<br><b class="warn">瀏覽器存不進去了，膽氣帶不走——這一格先不清。到起始頁刪一格或匯出、騰出空間再開出去。</b>', '<br><b class="warn">The browser can’t save any more, so your courage can’t come with you; this slot is left as it is. Delete or export a slot on the start page to make room, then sail out again.</b>', '<br><b class="warn">ブラウザにもう保存できないため、胆力を持っていけない。このスロットはそのままにしておく。タイトルでスロットを一つ削除するか書き出して空きを作り、それから漕ぎ出そう。</b>'); this.saveFail(); return; } this.frozen = true; Game.clearSave(0); { const st = Game.slotState(this.home); if (st && st.s && sameGame(st.s, this)) Game.clearSave(this.home); } try { localStorage.setItem(SLOT_KEY, String(this.home)); } catch (e) { /* ignore */ } location.reload(); });   // v0.9.41：清掉「繼續遊戲」；這一局出自的那格存的是這座島，也清掉（從前清這一格），落筆就寫回那格   // v0.9.35 自查：帶走的膽氣寫不進去就不清舊存檔（原本照清，新島膽氣是 0、舊的也沒了）   // 這一格清掉，重載後還選著它，落筆就寫回這格   // v0.9.62：出自的那一格存的是這一局才清（原本照「上回存在哪格」判斷：存到過別格就不清，讀回舊島第一日；那一格換成別局（匯入）了照清）
     }
     cycle(d) { const p = this.player; this.stats.picked = (this.stats.picked || 0) + 1; if (p.bag.length) p.sel = (p.sel + d + p.bag.length) % p.bag.length; if (p.holdSel >= 0) { p.holdSel = -1; this.holdSig = ''; } this.buildBag(); }   // 換囊格就不選船艙裡的船
@@ -7429,10 +7443,7 @@
     // ---------- 存檔 ----------
     save(slot) {   // slot：抄到別的格（暫停面板「存到」，v0.8）；不給就存在這一局的格。v0.9.2：抄進測試格的那一份記成測試格（讀進來就是測試格）
       if (this.frozen) return;   // 正在換難度、要重新讀檔（v0.8.2）：別再存回去
-      if (!slot || slot === this.slot) {   // 別的分頁接手了這一格（v0.9.35）：不存，免得蓋掉那邊的進度
-        let own = null; try { own = localStorage.getItem(TAB_KEY + '.' + this.slot); } catch (e) { own = null; }
-        if (own && own !== this.tabId) { this.tabLost(); return false; }
-      }
+      if ((!slot || slot === this.slot) && !this.ownsSave()) { this.tabLost(); return false; }   // 別的分頁接手了這一格（v0.9.35）：不存，免得蓋掉那邊的進度
       const p = this.player;
       try {
         localStorage.setItem(Game.slotKey(slot || this.slot), JSON.stringify(this.saveObj(slot)));
@@ -7446,6 +7457,10 @@
       return { v: SAVE_V, ver: GAME_VER, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, clock: this.clock == null ? undefined : U.r4(this.clock), clockNo: this.lhbNo || undefined, lhb: this.lhbRec || undefined, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, demo: this.demo() ? 1 : undefined, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(), chase: this.demoDone ? undefined : this.pursuit(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
             places: p.places, isles: p.isles, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
+    }
+    ownsSave() {   // 這個分頁還能不能寫這一局的存檔（v0.9.131 抽出來：save()、渡海都問這裡；審查報告第 2 項：舊分頁渡海時清掉了新分頁的「繼續遊戲」）
+      let own = null; try { own = localStorage.getItem(TAB_KEY + '.' + this.slot); } catch (e) { own = null; }
+      return !own || own === this.tabId;
     }
     tabLost() {   // 同一格在別的分頁讀進去了：這個分頁從此不存，說一聲（只說一回）
       if (this.tabGone) return; this.tabGone = true;
@@ -7547,6 +7562,10 @@
       for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
       if (Array.isArray(p.feats)) for (const f of p.feats) if (f && typeof f.text === 'string') f.text = Game.diffRename(f.text);   // v0.9.67 難度改名：舊戰績裡寫的難度跟著改
       this.fixNums();   // v0.9.35：數值壞了（NaN 存成 null、小數座標、字串）照預設補，不再卡死或一死再死
+      if (p.regions && typeof p.regions === 'object' && G.REGION_NAMES) {   // v0.9.131 審查報告第 6 項：從前在本島、孤嶼上也照「最近的地域」記了五方，記下的地名只有地貌（例如「草原」）；大陸上記的會帶地域名。不帶的清掉
+        const EN_R = { '大漠': 'desert', '火山': 'volcano', '川原': 'river plain', '雪原': 'snowfield', '青野': 'green wild' };
+        for (const r of Object.values(G.REGION_NAMES)) { const e = p.regions[r]; if (!e || typeof e !== 'object' || typeof e.at !== 'string') continue; const at = e.at.toLowerCase(); if (at.indexOf(r) < 0 && at.indexOf(EN_R[r] || '\u0000') < 0) delete p.regions[r]; }
+      }
       { const ok = (v) => typeof v === 'number' && isFinite(v) && v >= 0;   // v0.9.62：窒懼亂吹熄、製作紀錄也存了，照型別收；影子的窒毒（試煉不存檔）與戰事已了的魔王窒不帶進來
         for (const k of ['chokeT', 'chokePer', 'fearT', 'confuseT', 'snuffT']) if (p[k] !== undefined && !ok(p[k])) p[k] = 0;
         if (p.chokeBy && (typeof p.chokeBy !== 'object' || p.chokeBy.shade || (p.chokeBy.big && !p.fight))) { p.chokeT = 0; p.chokePer = 0; p.chokeBy = null; }
@@ -8028,18 +8047,18 @@
       return '';
     },
     // v0.9.126 整包：先算好哪幾份讀得進哪一格（place 給了就照它挑格，桌面版 import 資料夾用：放第一個空格）
-    bundlePlan(b, place) {
-      const K = b.keys, items = [], skip = [], used = new Set();
+    bundlePlan(b, place) {   // place(存檔, 原本哪格, 用掉的格, 原文)：回放哪一格；-1 沒有空格（v0.9.131：記在 left）、-2 這一份已經讀進來過（記在 dup）
+      const K = b.keys, items = [], skip = [], used = new Set(); let left = 0, dup = 0;
       for (let n = 0; n <= SAVE_SLOTS; n++) {
         const raw = K[Game.slotKey(n)]; if (typeof raw !== 'string') continue;
         const where = n === 0 ? tr('「繼續遊戲」', '“Continue”', '「続きから」') : tr('第' + SLOT_NAMES[n] + '格', 'slot ' + n, 'スロット' + n);
         const r = this.parse(raw); if (r.why || !r.save) { skip.push(where + tr('：', ': ', '：') + (r.why || tr('讀不出來', 'can’t be read', '読めない'))); continue; }
-        const to = place ? place(r.save, n, used) : n; if (to < 0) { skip.push(where + tr('：', ': ', '：') + tr('沒有空格放', 'no empty slot for it', '空きスロットがない')); continue; }
+        const to = place ? place(r.save, n, used, raw) : n; if (to === -2) { dup++; continue; } if (to < 0) { left++; skip.push(where + tr('：', ': ', '：') + tr('沒有空格放', 'no empty slot for it', '空きスロットがない')); continue; }
         const bad = this.refuse(r.save, to); if (bad) { skip.push(where + tr('：', ': ', '：') + bad); continue; }
         used.add(to); items.push({ from: n, n: to, save: r.save, raw, over: !!Game.slotState(to) });
       }
       const ach = typeof K['xieyi.ach'] === 'string' ? K['xieyi.ach'] : null, lhb = typeof K['xieyi.lhb'] === 'string' ? K['xieyi.lhb'] : null;
-      return { items, skip, ach, lhb, over: items.filter(it => it.over) };
+      return { items, skip, ach, lhb, over: items.filter(it => it.over), left, dup };
     },
     bundleApply(b, plan) {   // 回寫不進去的那幾份（空陣列＝全進了）
       const failed = [];
@@ -8167,6 +8186,10 @@
   // ---------- 啟動畫面 ----------
   function boot() {
     const q = new URLSearchParams(location.search);
+    // v0.9.131 審查報告第 1 項：網址的 autostart（測試、錄影用）只認 1——原本只要帶了這個參數（連 autostart=0）就清掉上次玩的那一格開新局，「繼續遊戲」也跟著換掉；
+    // 現在只開在空格、「繼續遊戲」空著時才開，否則停在起始頁說一聲；要蓋掉（冒煙測試）另帶 over=1。用過就從網址拿掉，「返回首頁」重新載入時不會再開一次
+    const AUTO = /^(1|true|yes|on)$/i.test(q.get('autostart') || ''), AUTO_OVER = AUTO && q.get('over') === '1';
+    if (q.has('autostart') || q.has('over')) try { const u = new URL(location.href); u.searchParams.delete('autostart'); u.searchParams.delete('over'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* ignore */ }
     const bk = Game.backupOld();   // v0.9.20：改版前的存檔先抄一份備份
     const saves = [null], bads = [null]; for (let n = 1; n <= SAVE_SLOTS; n++) { const st = Game.slotState(n); saves[n] = (st && st.s) || null; bads[n] = st && st.bad ? st : null; }   // bads：有東西卻讀不進的格（v0.9.35）
     let live = null, liveBad = null; { const st = Game.slotState(0); live = (st && st.s) || null; liveBad = st && st.bad ? st : null; }   // v0.9.41「繼續遊戲」
@@ -8190,16 +8213,26 @@
         const nm = tr('「' + f.name.slice(0, 60) + '」', '“' + f.name.slice(0, 60) + '”: ', '「' + f.name.slice(0, 60) + '」'), r = Xfer.parse(f.text);   // 寫進 textContent，不必跳脫
         if (r.why) { skip.push(nm + r.why); tag(f, 'bad'); continue; }
         if (r.bundle) {   // v0.9.126 整包（網頁版匯出的一個瀏覽器的全部）：每一份放第一個空格（「繼續遊戲」空著就照放回去），成就龍虎榜照併；一份都放不進就留著下回再讀
-          const plan = Xfer.bundlePlan(r.bundle, (sv, from, used) => {
+          const IN_DONE = 'xieyi.disk.inbox';   // v0.9.131：整包讀到一半時，記這個檔裡哪幾份讀過了（xieyi.disk.* 不寫成存檔檔、不上雲）
+          let inDone = {}; try { inDone = JSON.parse(localStorage.getItem(IN_DONE) || '{}') || {}; } catch (e) { inDone = {}; }
+          const had = Array.isArray(inDone[f.name]) ? inDone[f.name] : [];
+          const plan = Xfer.bundlePlan(r.bundle, (sv, from, used, raw) => {
+            if (had.indexOf(from) >= 0) return -2;   // 上回已經讀進來的那幾份不再放一次
+            for (let k = 0; k <= SAVE_SLOTS; k++) { let v = null; try { v = localStorage.getItem(Game.slotKey(k)); } catch (e) { v = null; } if (v === raw) return -2; }
             if (from === 0 && !live && !liveBad && !used.has(0)) return 0;
             for (let k = 1; k <= SAVE_SLOTS; k++) if (!saves[k] && !bads[k] && !used.has(k) && (sv.test ? TEST_SLOTS.indexOf(k) >= 0 : TEST_SLOTS.indexOf(k) < 0)) return k;
             return -1;
           });
+          if (!plan.items.length && !plan.left && plan.dup) { tag(f, 'done'); delete inDone[f.name]; try { localStorage.setItem(IN_DONE, JSON.stringify(inDone)); } catch (e) { /* ignore */ } continue; }   // 全都讀過了（上回讀到一半、這回騰出空格前就已補齊）
           if (!plan.items.length && !plan.ach && !plan.lhb) { skip.push(nm + (plan.skip.join('；') || tr('整包裡沒有讀得進來的', 'nothing in the bundle could be read in', '一括ファイルに読み込めるものがない'))); continue; }
           const failed = Xfer.bundleApply(r.bundle, plan);
           for (const it of plan.items) if (failed.indexOf(it) < 0) { if (it.n === 0) { live = it.save; liveBad = null; } else { saves[it.n] = it.save; bads[it.n] = null; } got.push(it.n === 0 ? tr('繼續遊戲', 'Continue', '続きから') : tr('第' + SLOT_NAMES[it.n] + '格', 'slot ' + it.n, 'スロット' + it.n)); }
           if (plan.skip.length || failed.length) skip.push(nm + plan.skip.concat(failed.map(it => tr('第' + SLOT_NAMES[it.n] + '格寫不進去', 'slot ' + it.n + ' couldn’t be written', 'スロット' + it.n + 'に書き込めなかった'))).join('；'));
-          tag(f, 'done'); continue;
+          // v0.9.131 審查報告第 3 項：還有沒空格放的（或寫不進去的）就先不標 .done，留在 import 資料夾，騰出空格再開遊戲接著讀（讀過的那幾份照原文認得，不會再放一次）；原本照標，剩下的就再也不讀
+          { const now = had.concat(plan.items.filter(it => failed.indexOf(it) < 0).map(it => it.from)); if (plan.left || failed.length) inDone[f.name] = now; else delete inDone[f.name]; try { if (Object.keys(inDone).length) localStorage.setItem(IN_DONE, JSON.stringify(inDone)); else localStorage.removeItem(IN_DONE); } catch (e) { /* ignore */ } }
+          if (plan.left || failed.length) skip.push(nm + tr('還有' + (plan.left + failed.length) + '份沒讀進來，檔案留在 import 資料夾；騰出空格再開遊戲會接著讀。', EN.pl(plan.left + failed.length, 'save') + ' not read in yet; the file stays in the import folder, and once you free a slot the rest is read in the next time the game opens.', 'まだ' + (plan.left + failed.length) + '件読み込めていない。ファイルは import フォルダに残し、スロットを空けて次にゲームを開けば続きを読み込む。'));
+          else tag(f, 'done');
+          continue;
         }
         let n = 0; for (let k = 1; k <= SAVE_SLOTS && !n; k++) if (!saves[k] && !bads[k] && !Xfer.refuse(r.save, k) && (r.save.test || TEST_SLOTS.indexOf(k) < 0)) n = k;
         if (!n) { const why = Xfer.refuse(r.save, 1) && !TEST_SLOTS.length ? Xfer.refuse(r.save, 1) : ''; if (why) tag(f, 'bad'); skip.push(nm + (why || tr('八格都滿了，刪一格再開遊戲就讀得進來。', 'all eight slots are full; delete one and restart the game to read it in.', '八つのスロットがすべて埋まっている。一つ消してからゲームを起動し直せば読み込まれる。'))); continue; }
@@ -8249,7 +8282,7 @@
       if (!useSave) {   // 開場的兩句只在新開的局說（v0.9.9 自查：從前讀檔接著玩也說，第十五日還在講第幾夜起有魄）
         game.toast(tr('墨畫蒼生', 'InkWild', '墨畫蒼生'), tr('取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看生存之道。' + (game.demo() ? '試玩只有本島，到第' + CAL.cn(game.demoNights()) + '夜過完。' : ''), 'Gather wood, cotton and pebbles; lay bricks, build a bed, grind a sword. Wraiths come from night ' + game.diff.ghost + ' — have torches ready. Press H for The Way to Survive.' + (game.demo() ? ' The demo is the home island only, until the end of night ' + game.demoNights() + '.' : ''), '木を取り、綿を取り、小石を取る。煉瓦を積み、寝床を作り、剣を研ぐ。' + game.diff.ghost + '夜目から魄が出る。松明を用意しておこう。H で「生存の道」を開ける。' + (game.demo() ? '体験版は本島だけ、' + game.demoNights() + '夜目が明けるまで。' : '')), 7000);
         setTimeout(() => { if (game) game.toast(tr('聽說島上有一座塔', 'They say there is a tower on the island', '島には塔が一つあるという'), tr('從塔上能看見整座本島。黃昏時跟著雀走。', 'From the tower you can see the whole home island. At dusk, follow the sparrows.', '塔に登れば本島がまるごと見える。夕暮れには雀について行こう。'), 8000); }, 5000);
-        if (window.TUT && (q.get('tut') || !q.get('autostart'))) TUT.offer(game, !!q.get('tut'));   // v0.9.129 開局問要不要教程（鍵盤／手柄；看過的不再問，?tut=1 一定問）；網址帶 autostart 的（測試、錄影）不問
+        if (window.TUT && (q.get('tut') || !AUTO)) TUT.offer(game, !!q.get('tut'));   // v0.9.129 開局問要不要教程（鍵盤／手柄；看過的不再問，?tut=1 一定問）；網址帶 autostart 的（測試、錄影）不問
       }
       window.addEventListener('beforeunload', () => game.save());
       document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
@@ -8338,7 +8371,8 @@
     const newGame = (t) => { slot = t; Game.clearSave(t); saves[t] = null; bads[t] = null; let s = parseInt(seedInput.value, 10); if (isNaN(s)) s = Array.from(seedInput.value).reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7); start(s, false); };
     const begin = (t, b) => { if (game) return; if (refresh()) return; const has = !!(saves[t] || bads[t]), un = liveUnsaved(); if ((has || un) && !(armed && armed.el === b)) { arm(b, has && un ? tr('覆蓋第' + SLOT_NAMES[t] + '格與繼續遊戲？', 'Overwrite slot ' + t + ' and Continue?', 'スロット' + t + 'と「続きから」を上書きする？') : has ? tr('覆蓋第' + SLOT_NAMES[t] + '格？', 'Overwrite slot ' + t + '?', 'スロット' + t + 'を上書きする？') : tr('蓋掉繼續遊戲？', 'Replace Continue?', '「続きから」を上書きする？')); if (un) say(liveWarn('落筆開新島', 'beginning a new island', '新しい島を書きはじめる')); return; } disarm(); newGame(t); };   // v0.9.68：寫在 target()（沒在「存檔」裡點過格就是第一個空格）   // v0.9.41：「繼續遊戲」有沒存進格子的進度，也要按兩次   // v0.9.129（main 是 v0.10.1）：抽出來給「存檔」裡每一格的「在這格落筆」共用
     $('btn-new').addEventListener('click', () => begin(target(), $('btn-new')));
-    window.addEventListener('keydown', (ev) => { if (game || ev.code !== 'Enter' || Xfer.isOpen() || !$('achpanel').classList.contains('hidden') || !$('lhbpanel').classList.contains('hidden')) return; ev.preventDefault(); if (savesOpen()) { const go = document.querySelector('.save-card[data-slot="' + slot + '"] .save-go'); if (go && !go.disabled) go.click(); else pick(slot, true); return; }   /* v0.9.68：「存檔」開著時回車讀選著的那一格 */ if (refresh()) return; if (live && !liveLost()) start(live.seed, true, true); else if (saves[slot]) start(saves[slot].seed, true); else if (bads[slot]) pick(slot); else if (!live) $('btn-new').click(); });   // v0.9.62：「繼續遊戲」超出試玩或是測試的局時，回車改讀選著的那一格（原本什麼都不做）；選著的是空格就不動，免得一按就蓋掉它   // v0.9.41：回車先接著「繼續遊戲」；沒有才照舊（選著的格有存檔就讀，空的就落筆；讀不出來的格不動它）   // 回車：選著的格有存檔就繼續，空的就落筆；讀不出來的格不動它（v0.9.35，原本當空格直接落筆）
+    window.addEventListener('keydown', (ev) => { if (ev.code === 'Enter' && ev.target && ev.target !== document.body && ev.target.closest && ev.target.closest('button, a[href], select, summary, input[type=checkbox], input[type=radio]')) return;   // v0.9.131 審查報告第 7 項：Tab 到「宗師」按 Enter，原本這裡先攔下來（preventDefault 連按鈕本身的點擊也擋掉）、照「人間」開局；焦點在按鈕上就讓按鈕自己處理
+      if (game || ev.code !== 'Enter' || Xfer.isOpen() || !$('achpanel').classList.contains('hidden') || !$('lhbpanel').classList.contains('hidden')) return; ev.preventDefault(); if (savesOpen()) { const go = document.querySelector('.save-card[data-slot="' + slot + '"] .save-go'); if (go && !go.disabled) go.click(); else pick(slot, true); return; }   /* v0.9.68：「存檔」開著時回車讀選著的那一格 */ if (refresh()) return; if (live && !liveLost()) start(live.seed, true, true); else if (saves[slot]) start(saves[slot].seed, true); else if (bads[slot]) pick(slot); else if (!live) $('btn-new').click(); });   // v0.9.62：「繼續遊戲」超出試玩或是測試的局時，回車改讀選著的那一格（原本什麼都不做）；選著的是空格就不動，免得一按就蓋掉它   // v0.9.41：回車先接著「繼續遊戲」；沒有才照舊（選著的格有存檔就讀，空的就落筆；讀不出來的格不動它）   // 回車：選著的格有存檔就繼續，空的就落筆；讀不出來的格不動它（v0.9.35，原本當空格直接落筆）
     // v0.9.68「存檔」：點開才看得到八格；Esc、點外面、「合上」收起來（匯出匯入的視窗開著時 Esc 先關它）
     const savesBox = $('savepanel'), savesOpen = () => !savesBox.classList.contains('hidden');
     const openSaves = () => { if (game) return; disarm(); refresh(); savesBox.classList.remove('hidden'); const t = target(); $('saves-hint').textContent = chosen || t === slot ? slotMsg(slot) : tr((saves[slot] ? '上回玩的是第' + SLOT_NAMES[slot] + '格。' : '') + '落筆寫在第' + SLOT_NAMES[t] + '格（第一個空格）；點一格就改寫在那一格。', (saves[slot] ? 'Last played: slot ' + slot + '. ' : '') + 'Begin writes to slot ' + t + ' (the first empty one); click a slot to write there instead.', (saves[slot] ? '前回遊んだのはスロット' + slot + '。' : '') + 'スロット' + t + '（最初の空き）に書きはじめる。スロットをクリックすればそこに書く。'); };   // 沒點過格：說清楚落筆寫哪一格（不一定是框起來的那格）
@@ -8419,7 +8453,13 @@
     } else if (rs >= 1 && rs <= SAVE_SLOTS && saves[rs]) {   // 遊戲裡換了難度：直接接著玩那一格（v0.8.2；比網址上的 autostart 優先，重新載入時網址還在）
       const from = saves[rs].diffFrom; pick(rs); start(saves[rs].seed, true);
       if (game && from && Object.prototype.hasOwnProperty.call(DIFF, from)) game.toast(tr('難度換成了' + game.diff.name, 'Difficulty is now ' + tn(game.diff.name), '難易度を' + tn(game.diff.name) + 'に変えた'), tr('從' + DIFF[from].name + '換過來：第幾日、幾時都照舊；一日 ' + game.diff.day + ' 息。', 'Changed from ' + tn(DIFF[from].name) + ': the day and the hour are as they were; a day is now ' + game.diff.day + ' seconds.', tn(DIFF[from].name) + 'から変えた：何日目か、何時かはそのまま。一日は ' + game.diff.day + ' 秒になった。'), 8000);
-    } else if (q.get('autostart')) { Game.clearSave(slot); saves[slot] = null; start(parseInt(q.get('seed') || '42', 10), false); }
+    } else if (AUTO) {
+      let t = 0; const qs = parseInt(q.get('slot'), 10);
+      if (AUTO_OVER) t = slot;
+      else for (const k of [qs >= 1 && qs <= SAVE_SLOTS ? qs : slot].concat(Array.from({ length: SAVE_SLOTS }, (_, i) => i + 1))) if (!saves[k] && !bads[k]) { t = k; break; }
+      if (t && (AUTO_OVER || (!live && !liveBad))) { if (AUTO_OVER) Game.clearSave(t); slot = t; saves[t] = null; bads[t] = null; start(parseInt(q.get('seed') || '42', 10), false); }
+      else say(tr('網址要自動開一局新島，可是' + (t ? '「繼續遊戲」裡有一局' : '八格都有存檔') + '——不蓋掉它，停在起始頁。要開新島，按「落筆」。', 'The link asks to start a new island automatically, but ' + (t ? 'there is a game in Continue' : 'all eight slots hold saves') + ', so nothing is overwritten and you stay on the start page. To begin a new island, press Begin.', 'リンクが新しい島を自動で始めようとしたが、' + (t ? '「続きから」に一局ある' : '八つのスロットがすべて埋まっている') + 'ので、何も上書きせずタイトルにとどまった。新しい島を始めるなら「書きはじめる」を押す。'));
+    }
   }
   // v0.9.46 起始頁一筆一筆寫出水：最後一步做完就收尾（.inked）：拿掉遮罩、帆不再掛著動畫，停下來的那一格跟原圖逐點相同
   // （套著遮罩、留著動畫時邊緣的反鋸齒會差一點）；減少動態效果時 style.css 直接不套。v0.9.46–v0.9.48 帆最後出來、看帆；
