@@ -42,6 +42,10 @@ try {
   const want = process.env.XIEYI_EXPECT;   // v0.9.41：Steam 的兩份（full 正式版、demo 試玩版）要查包進去的是哪一份、沒有測試格
   if (want) { const sv = await page.evaluate(() => window.XIEYI_SERVER || null);
     ok('the packed game is the ' + want + ' build for Steam, with no test slots', !!sv && Array.isArray(sv.test) && !sv.test.length && (want === 'demo' ? sv.name === '試玩' && !!sv.demo : sv.name === '正式服' && !sv.demo), sv); }
+  { // v0.10.8 第二章另放：正式版（與開發版）的第二章是另一個檔（resources/ch2，Steam 上是 DLC 的 depot），殼給得出才載；試玩版沒有第二章
+    const c2 = await page.evaluate(() => ({ ch2: !!window.CH2, bridge: !!window.XIEYI_DLC, owned: window.XIEYI_DLC ? window.XIEYI_DLC.owned('ch2') : 'none', mode: window.XIEYI && XIEYI.Game && XIEYI.Game.ch2Mode ? XIEYI.Game.ch2Mode() : '' }));
+    if (want === 'demo') ok('the demo carries no chapter two (v0.10.8)', !c2.ch2 && c2.bridge, c2);
+    else ok('chapter two comes as its own file beside the game (resources/ch2 — the DLC depot on Steam) and is loaded; with Steam not running it plays (v0.10.8)', c2.ch2 && c2.bridge && c2.owned === null && c2.mode === 'full', c2); }
   const ud = await app.evaluate(({ app }) => app.getPath('userData'));
   ok('saves go to the userData folder the test asked for', ud === userData, ud);
   // v0.9.43：字型跟著打包（app/fonts），不連 Google Fonts，沒網路也是霞鶩文楷與思源宋體

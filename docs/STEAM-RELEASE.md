@@ -267,6 +267,26 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
    - 看不到結果、一直「連不上」：可能是輪詢 `GetAPICallResult` 被 steamworks.js 的回呼迴圈先收走了，改用 `SteamAPI_ManualDispatch_GetAPICallResult`，或改用 steamworks-ffi-node（`docs/DAILY.md`〈九十五〉）。
 4. **試玩**是另一個 App，不建排行榜、不報。
 
+### 5.3b 第二章是 DLC（v0.10.8：遊戲這頭的打包與擁有權做好了，Steam 那頭等 App ID；`docs/DAILY.md`〈一百四十五〉〈一百六十〉）
+
+- **檔案怎麼分**：`python3 scripts/build-single.py` 另外寫兩塊：
+  - `dist/xieyi-base.html`：本體，第二章的腳本換成一小段載入；
+  - `dist/ch2/ch2.js`：第二章。
+
+  `desktop/copy-game.mjs` 拿本體當 `app/index.html`，把第二章抄成 `app/ch2/ch2.js`；`desktop/pack.mjs` 把它放到 asar 外面。打好的資料夾是：
+  - `InkWild-win32-x64/resources/app.asar`（本體）
+  - `InkWild-win32-x64/resources/ch2/ch2.js`（第二章）
+- **兩個 Depot**：
+  1. 本體的 Depot 收整個資料夾，但不收 `resources/ch2/`。在 depot 的 VDF 用 `FileExclusion "resources\ch2\*"`。
+  2. 在 Steamworks 開一個 DLC（**DLC 是一個自己的 App ID**），給它一個 Depot，只收 `resources/ch2/`。沒買 DLC 的人，Steam 不會下載這個 Depot。
+- **擁有權**：遊戲每次開，殼都問一次 Steam 有沒有這個 DLC。用的是 steamworks.js 的 `apps.isDlcInstalled(DLC 的 App ID)`，寫在 `desktop/main.js` 的 `steam:dlc`。
+  - Steam 說沒有：不載第二章，跟沒有那個檔一樣，地縫說第二章要另外取得。
+  - Steam 沒開、還沒有 App ID、沒裝 steamworks.js：只要檔案在就照玩，不加 DRM（〈一百四十五〉）。
+- **拿到 DLC 的 App ID 當天**：
+  1. 填進 `desktop/main.js` 的 `CH2_DLC_APPID`。開發時也可以用環境變數 `XIEYI_CH2_DLC`，或執行檔旁邊的 `ch2_dlc_appid.txt`。
+  2. 實測三種情形：買了（第二章在）、沒買（Depot 沒下載）、解除安裝 DLC（`isDlcInstalled` 回 false）。
+- **網頁版**：照舊整份內嵌在 `dist/xieyi.html`。正式服新連結由遊戲自己擋在第一段（`Game.ch2Mode()` 是 `first`）；測試服是 `full`，試玩版沒有第二章。
+
 ### 5.4 Steam Deck
 - 要先過一般的 **Build Review**，才能申請 **Steam Deck Compatibility Review**；Valve 一週左右測完，結果先給你看，約一週後自動公開。
 - 評等是 **Verified**／**Playable**／**Unsupported**。Linux 版有問題時 Valve 改用 Windows 版跑 Proton 測。

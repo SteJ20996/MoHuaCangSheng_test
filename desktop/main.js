@@ -91,6 +91,23 @@ const achSet = (id) => { if (!steam || !achOk(id)) return false; try { return st
 ipcMain.on('steam:ach', (e, id) => { achSet(id); });
 ipcMain.on('steam:sync', (e, ids) => { if (Array.isArray(ids)) for (const id of ids.slice(0, 200)) achSet(id); });
 ipcMain.on('steam:state', (e) => { e.returnValue = steamWhy; });
+// v0.10.8 第二章（Steam 上是 DLC，docs/DAILY.md〈一百四十五〉〈一百六十〉）：程式另放在 asar 外的 resources/ch2/ch2.js（開發時是 desktop/app/ch2/ch2.js），
+// 沒裝那個 depot 就沒有這個檔，頁面就照舊只有地上。每次開遊戲問一次 Steam 有沒有這個 DLC（isDlcInstalled）：Steam 說沒有就不給；
+// Steam 沒開、還沒有 DLC 的 App ID、沒裝 steamworks.js，回 null（不加 DRM：檔案在就給玩，〈一百四十五〉）。DLC 的 App ID 照這個順序找：
+// XIEYI_CH2_DLC、執行檔旁邊的 ch2_dlc_appid.txt（開發時用）、CH2_DLC_APPID（上架前在 Steamworks 開好 DLC 後填進來）。
+const CH2_DLC_APPID = 0;
+function ch2DlcId() {
+  const env = process.env.XIEYI_CH2_DLC || ''; if (/^\d+$/.test(env)) return +env;
+  try { const t = fs.readFileSync(path.join(path.dirname(process.execPath), 'ch2_dlc_appid.txt'), 'utf8').trim(); if (/^\d+$/.test(t)) return +t; } catch (e) { /* 沒有就算了 */ }
+  return CH2_DLC_APPID;
+}
+const ch2File = () => app.isPackaged ? path.join(process.resourcesPath, 'ch2', 'ch2.js') : path.join(__dirname, 'app', 'ch2', 'ch2.js');
+ipcMain.on('dlc:code', (e, name) => { let code = ''; if (name === 'ch2') { try { code = fs.readFileSync(ch2File(), 'utf8'); } catch (er) { code = ''; } } e.returnValue = code; });
+ipcMain.on('steam:dlc', (e, name) => {
+  let r = null; const id = name === 'ch2' ? ch2DlcId() : 0;
+  if (steam && id) { try { r = !!steam.apps.isDlcInstalled(id); } catch (er) { r = null; } }
+  e.returnValue = r;
+});
 // v0.9.81 英文介面：玩家在 Steam 替這款遊戲選的語言（steamworks.js 的 apps.currentGameLanguage()，例如 english、tchinese）；Steam 沒開或讀不到就回空字串，src/en.js 改看系統語言
 // v0.9.118 手柄打字（Steam Deck 認證要的）：在 Steam Deck 上叫 Steam 的浮動鍵盤（steamworks.js 的 utils.showFloatingGamepadTextInput），打的字直接進遊戲裡的文字框，中日文也打得了。
 // 只在 Deck 上叫：電腦上不在大螢幕模式時它可能回「叫出來了」卻什麼也沒有；叫不出來就回原因，遊戲改開自己的螢幕鍵盤（src/pad.js 的 kbOpenOwn()）

@@ -31,6 +31,7 @@ const paths = await packager({
   appVersion: ver, buildVersion: ver, appCopyright: 'Copyright © 2026 SteJoy',
   ...(platform === 'win32' ? { icon: path.join(here, 'icon.ico') } : {}),
   // v0.9.104：node_modules 只收 Steam 要用的兩個套件（steamworks.js 報成就、koffi 接世界榜；拿到 App ID 那天才裝，沒裝就什麼也不收），其餘照舊不包
-  ignore: (p) => /^\/out(\/|$)/.test(p) || (/^\/node_modules(\/|$)/.test(p) && !STEAM_MODS.test(p)) || /^\/smoke/.test(p) || /^\/README/.test(p) || /^\/copy-game/.test(p) || /^\/pack\.mjs/.test(p) || /^\/\.gitignore/.test(p)
+  ...(fs.existsSync(path.join(here, 'app', 'ch2')) ? { extraResource: [path.join(here, 'app', 'ch2')] } : {}),   // v0.10.8 第二章放在 asar 外的 resources/ch2/（Steam 上另一個 depot＝DLC）
+  ignore: (p) => /^\/app\/ch2(\/|$)/.test(p) || /^\/out(\/|$)/.test(p) || (/^\/node_modules(\/|$)/.test(p) && !STEAM_MODS.test(p)) || /^\/smoke/.test(p) || /^\/README/.test(p) || /^\/copy-game/.test(p) || /^\/pack\.mjs/.test(p) || /^\/\.gitignore/.test(p)
 });
 console.log('打好了：' + paths.join('、') + '（InkWild ' + ver + (STEAM ? (DEMO ? '，Steam 試玩版' : '，Steam 正式版') : '') + '）');

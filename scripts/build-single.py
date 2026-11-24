@@ -4,6 +4,11 @@
     python3 scripts/build-single.py            # 輸出 dist/xieyi.html（無 doctype/html/body 外殼，Artifact 發佈時會自動包一層）
     python3 scripts/build-single.py --page     # 輸出 dist/index.html（完整頁面，可直接雙擊打開）
     python3 scripts/build-single.py --demo     # 輸出 dist/xieyi-demo.html：試玩版（v0.9.38；server.js 換成試玩服，只有本島、到魄來的頭一夜過完，v0.9.73 起照難度）
+
+v0.10.8 第二章另放一塊（Steam 上是 DLC 的 depot，docs/DAILY.md〈一百六十〉）：平常那一次另外寫
+    dist/xieyi-base.html   本體：ch2/ 的腳本換成一小段載入（殼說有第二章才載），給桌面版
+    dist/ch2/ch2.js        第二章：ch2/ 的腳本照 index.html 的順序接成一份
+網頁版（Artifact）照舊發佈 dist/xieyi.html（第二章整份內嵌，正式服新連結由遊戲自己擋在第一段）；試玩版不帶第二章。
 """
 import re, sys, pathlib
 
@@ -19,13 +24,23 @@ DEMO_SERVER = "// 試玩版（v0.9.38，build-single.py --demo 換上的）：�
 def script(m):
     src = DEMO_SERVER if DEMO and m.group(1) == 'src/server.js' else (root / m.group(1)).read_text(encoding='utf-8')
     return '<script>\n' + src + '\n</script>'
-body = re.sub(r'<script src="([^"]+)"></script>', script, body)
+SCRIPT = r'<script src="([^"]+)"></script>'
+CH2 = [s for s in re.findall(SCRIPT, body) if s.startswith('ch2/')]
+# v0.10.8：本體那一份，ch2/ 的第一個腳本換成載入，其餘拿掉；殼（desktop/preload.js 的 XIEYI_DLC）給得出第二章的程式才載，讀頁時同步寫進去
+CH2_LOADER = ("<script>\n// v0.10.8 第二章另放（Steam 上是 DLC）：殼給得出 ch2 的程式才載進來；沒有就照舊只有地上\n"
+              "(function () { var D = window.XIEYI_DLC, src = D && D.code ? D.code('ch2') : ''; if (src) document.write('<scr' + 'ipt>' + src.replace(/<\\/script/gi, '<\\\\/script') + '</scr' + 'ipt>'); })();\n</script>")
+def base_script(m):
+    if not m.group(1).startswith('ch2/'): return script(m)
+    return CH2_LOADER if m.group(1) == CH2[0] else ''
+base_body = re.sub(SCRIPT, base_script, body) if CH2 else None
+body = re.sub(SCRIPT, (lambda m: '' if m.group(1).startswith('ch2/') else script(m)) if DEMO else script, body)   # 試玩版不帶第二章（v0.10.8）
 # v0.8.10：測試服的單檔，標題後面加「測試服」，Artifact 的畫廊裡分得出來（正式服照舊只寫遊戲名；v0.9.37 從山海有形改名墨畫蒼生）
 srv = root / 'src' / 'server.js'
 m = re.search(r"XIEYI_SERVER\s*=\s*\{\s*name:\s*'([^']*)'", srv.read_text(encoding='utf-8')) if srv.exists() else None
 title = '墨畫蒼生' + (' · 試玩' if DEMO else ' · ' + m.group(1) if m and m.group(1) and m.group(1) != '正式服' else '')
-fragment = ('<title>' + title + '</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n' + font_links +
-            '\n<style>\n' + css + '\n</style>\n' + body.strip() + '\n')
+def frag_of(b): return ('<title>' + title + '</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n' + font_links +
+            '\n<style>\n' + css + '\n</style>\n' + b.strip() + '\n')
+fragment = frag_of(body)
 
 out_dir = root / 'dist'; out_dir.mkdir(exist_ok=True)
 if '--page' in sys.argv:
@@ -39,3 +54,9 @@ elif DEMO:
     (out_dir / 'xieyi-demo.html').write_text(fragment, encoding='utf-8'); print('wrote dist/xieyi-demo.html', len(fragment), 'bytes')
 else:
     (out_dir / 'xieyi.html').write_text(fragment, encoding='utf-8'); print('wrote dist/xieyi.html', len(fragment), 'bytes')
+    if base_body is not None:   # v0.10.8 本體與第二章兩塊（給桌面版；Steam 上第二章是 DLC 的 depot）
+        base = frag_of(base_body); (out_dir / 'xieyi-base.html').write_text(base, encoding='utf-8')
+        (out_dir / 'ch2').mkdir(exist_ok=True)
+        code = ''.join('// ---- ' + f + ' ----\n' + (root / f).read_text(encoding='utf-8') + '\n' for f in CH2)
+        (out_dir / 'ch2' / 'ch2.js').write_text(code, encoding='utf-8')
+        print('wrote dist/xieyi-base.html', len(base), 'bytes; dist/ch2/ch2.js', len(code), 'bytes (' + '、'.join(CH2) + ')')

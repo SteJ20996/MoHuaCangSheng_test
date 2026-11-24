@@ -26,3 +26,9 @@ contextBridge.exposeInMainWorld('XIEYI_STEAM', {
   lbState: () => { try { return String(ipcRenderer.sendSync('steam:lbState') || ''); } catch (e) { return ''; } },
   keyboard: (mode, x, y, w, h) => ipcRenderer.invoke('steam:kb', Number(mode) || 0, Number(x) || 0, Number(y) || 0, Number(w) || 0, Number(h) || 0),   // v0.9.118：Steam Deck 的浮動鍵盤（回 ok 或叫不出來的原因）
 });
+
+// v0.10.8 第二章（Steam 上是 DLC）：code('ch2') 回第二章的程式（沒裝那個 depot 就是空字串），owned('ch2') 回 Steam 說有沒有（true／false；Steam 沒開、沒有 App ID 是 null）
+contextBridge.exposeInMainWorld('XIEYI_DLC', {
+  code: (n) => { try { return String(ipcRenderer.sendSync('dlc:code', String(n)) || ''); } catch (e) { return ''; } },
+  owned: (n) => { try { const r = ipcRenderer.sendSync('steam:dlc', String(n)); return r === true || r === false ? r : null; } catch (e) { return null; } },
+});
