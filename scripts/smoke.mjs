@@ -6366,6 +6366,74 @@ const result = await page.evaluate(async () => {
         delete st.knots; delete st.slack; delete st.houtu; delete st.snakeTip; delete st.tubo; B.set(k.x, k.y, '維'); for (const o of B.knots) B.set(o.x, o.y, '維'); C.applyKnots(); if (g.count('麻') > hemp0) g.removeItem('麻', g.count('麻') - hemp0); else if (g.count('麻') < hemp0) g.addItem('麻', hemp0 - g.count('麻'));
         g.ents.list = g.ents.list.filter(e => !/^玄/.test(e.type) && e.type !== '土伯'); p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2;
       }
+      { // v0.10.12 噎鳴、交情、長明株
+        const DAYS = XIEYI.DAY, setT = (t) => { B.time = t; w.time = t; }, txt = () => g.talking ? document.getElementById('talk-text').textContent : '', ttl = () => g.talking ? document.getElementById('talk-title').textContent : '', close = () => { if (g.talking) g.talkPick(0); g.talking = null; };
+        const a0 = B.anchor, gt = B.gates.slice().sort((u, v) => Math.hypot(u.x - a0[0], u.y - a0[1]) - Math.hypot(v.x - a0[0], v.y - a0[1]))[0];
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯');
+        st.houtu = { gate: gt.id, told: 1, met: g.day() }; delete st.trust; delete st.tday; delete st.yeming; delete st.trees;
+        p.x = p.rx = gt.x; p.y = p.ry = gt.y + 4; C.houtuTick();
+        const H = g.ents.list.find(e => e.type === '后土'), Y = g.ents.list.find(e => e.type === '噎鳴');
+        const beside = !!H && !!Y && U.cheb(H.x, H.y, Y.x, Y.y) <= 2;
+        // 面向噎鳴按 E：開場（郭璞注、長明株）＋今天第幾日、節氣；一天頭一回交情 +1
+        p.x = p.rx = Y.x; p.y = p.ry = Y.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
+        close(); g.pressGather(); const introT = txt(), introTitle = ttl(); close();
+        const intro = /噎鳴/.test(introTitle) && /郭璞/.test(introT) && /生十二子/.test(introT) && /長明株/.test(introT) && new RegExp('第 ' + g.day() + ' 日').test(introT) && /螢/.test(introT) && C.trust() === 1;
+        const tip = [...document.querySelectorAll('.toast')].some(t => /噎鳴/.test(t.textContent) && /交情/.test(t.textContent));
+        g.pressGather(); const againT = txt(); close(); const sameDay = C.trust() === 1 && !/這一候/.test(againT);
+        // 託事：螢囊給他看（不收）→ 若華（收）→ 地上的花（收）
+        const fly0 = g.count('螢囊'); if (!fly0) g.addItem('螢囊', 1); setT(B.time + DAYS); g.pressGather(); const flyT = txt(); close();
+        const flyOk = /一明一滅/.test(flyT) && /這一候/.test(flyT) && g.count('螢囊') >= 1 && st.yeming.job === 1 && C.trust() === 1 + 1 + 2 && /摘下來還亮嗎/.test(flyT);
+        g.addItem('華', 2); const hua0 = g.count('華'); g.pressGather(); const huaT = txt(); close(); const huaOk = /摘下來也亮/.test(huaT) && g.count('華') === hua0 - 1 && st.yeming.job === 2 && /花/.test(huaT);
+        g.pressGather(); const flNo = txt(); close(); const flWait = st.yeming.job === 2 && /帶一朵下來/.test(flNo);
+        g.addItem('花', 1); g.pressGather(); const flT = txt(); close(); const flOk = /真的是紅的/.test(flT) && st.yeming.job === 3 && /長明株/.test(flT) && /三日長成/.test(flT);
+        ok('v0.10.12: Yeming crouches beside Houtu once Houtu has spoken; face him and press E: he counts Youdu’s days (day and solar term), quotes the Classic and Guo Pu’s note, tells of the ever-bright trees; talking (first time each day) and his errands — show him fireflies, give him a Ruo flower, bring a surface flower — deepen trust', beside && intro && tip && sameDay && flyOk && huaOk && flWait && flOk, { beside, intro, tip, sameDay, flyOk, huaOk, flWait, flOk, trust: C.trust(), introT: introT.slice(-60) });
+        // 長明株：地縫旁五格內種若華；還斷著的維旁長不上去；三日長成，照地上的天光亮暗
+        const cs = C.cells(), spotFor = (cx0, cy0, r) => { for (let q = 1; q <= r; q++) for (let yy = cy0 - q; yy <= cy0 + q; yy++) for (let xx = cx0 - q; xx <= cx0 + q; xx++) { const ch = B.get(xx, yy), d = G.DB[ch]; if (d && (d.kind === 'ground' || d.kind === 'blank') && ch !== '黑' && ch !== '罅' && !g.ents.at(xx, yy) && !(xx === p.x && yy === p.y) && Math.hypot(xx - cx0, yy - cy0) <= r) return { x: xx, y: yy }; } return null; };
+        const nwAt = spotFor(cs[0][0], cs[0][1], 4); g.addItem('華', 1); const h1 = g.count('華'); C.place({ n: '華' }, nwAt);
+        const planted = !!(st.trees && st.trees.NW) && B.get(nwAt.x, nwAt.y) === '華' && g.count('華') === h1 - 1 && [...document.querySelectorAll('.toast')].some(t => /長明株/.test(t.textContent) && /三日/.test(t.textContent));
+        g.renderer.draw(g, 0.016, 1);
+        const ne = B.knots.find(k => k.id === 'NE'), neAt = { x: ne.x, y: ne.y + 2 }; B.set(neAt.x, neAt.y, '白'); g.addItem('華', 1); g.message('-'); C.place({ n: '華' }, neAt); const brokenNo = /還斷著/.test(g.msgText || '') && !st.trees.NE && B.get(neAt.x, neAt.y) === '華';
+        B.set(neAt.x, neAt.y, '白');
+        setT(B.time + DAYS); C.treeTick(); const notYet = B.get(nwAt.x, nwAt.y) === '華' && !st.trees.NW.grown;
+        setT(B.time + 2 * DAYS); C.treeTick(); const grown = B.get(nwAt.x, nwAt.y) === '株' && !!st.trees.NW.grown && C.treeCount() === 1 && [...document.querySelectorAll('.toast')].some(t => /長成一株長明株/.test(t.textContent));
+        const dbase = Math.floor(B.time / DAYS) * DAYS; setT(dbase + DAYS * 0.5); C.applyTrees(); const noonL = G.DB['株'].light; setT(dbase + DAYS * 0.01); C.applyTrees(); const nightL = G.DB['株'].light; setT(dbase + DAYS * 0.5); C.applyTrees();
+        const dayNight = noonL === 7 && nightL === 2.5 && G.DB['株'].lightCol[0] === 222;
+        g.renderer.draw(g, 0.016, 1);
+        // 東南的結旁都是黑水：繫好了，若華浮在黑水上也種得下
+        const se = B.knots.find(k => k.id === 'SE'); st.knots = { SE: g.day() }; const seAt = { x: se.x + 1, y: se.y }; const seCh = B.get(seAt.x, seAt.y); g.addItem('華', 1); g.message('-'); C.place({ n: '華' }, seAt);
+        const afloat = seCh === '黑' && !!st.trees.SE && B.get(seAt.x, seAt.y) === '華' && /浮在黑水上/.test(g.msgText || '');
+        p.x = p.rx = se.x + 2; p.y = p.ry = se.y; C.pickHua(seAt.x, seAt.y); const picked = !st.trees.SE && B.get(seAt.x, seAt.y) === '黑' && /重新種/.test(g.msgText || '');
+        delete st.knots;
+        ok('v0.10.12: ever-bright trees — a Ruo flower set within five tiles of the rift (or of a tied cord; in the southeast it floats on black water) grows for three days, then becomes 株 and lets daylight down: it shines 7 by day above and 2.5 at night; beside a cord still broken it won’t grow, and picking it before it has grown undoes it', planted && brokenNo && notYet && grown && dayNight && afloat && picked, { planted, brokenNo, notYet, grown, dayNight, noonL, nightL, afloat, picked, seCh });
+        // 噎鳴託的最後一件：替他在長明株底下看一次白天（夜裡株頂是暗的）
+        const tr = st.trees.NW; p.x = p.rx = tr.x; p.y = p.ry = tr.y + 1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
+        setT(dbase + DAYS * 0.01); g.message('-'); C.treeTick(); const nightNo = !st.yeming.saw && /株頂是暗的/.test(g.msgText || '');
+        setT(dbase + DAYS * 0.5); C.treeTick(); const saw = !!st.yeming.saw && [...document.querySelectorAll('.toast')].some(t => /天光/.test(t.textContent) && /噎鳴/.test(t.textContent));
+        const t0 = C.trust(); p.x = p.rx = Y.x; p.y = p.ry = Y.y + 1; p.fx = 0; p.fy = -1; g.pressGather(); const skyT = txt(); close();
+        const skyOk = /白天是那個顏色/.test(skyT) && st.yeming.job === 4 && /都數著/.test(skyT) && C.trust() === t0 + 1 + 3;
+        // 后土：一天頭一回 +1；長明株長成了多說一句
+        close(); C.talkHoutu(false); const hT = txt(); close(); const houtuTree = /長明株/.test(hT) && st.houtu.trees === 1 && C.trust() === t0 + 1 + 3 + 1;
+        // 交情深了，噎鳴說后土的話不一樣
+        st.trust = 25; setT(B.time + DAYS); g.pressGather(); const deepT = txt(); close(); const deep = /紙又要翻/.test(deepT);
+        // 繫維 +3
+        const k = B.knots.find(o => o.id === 'NE'); p.x = p.rx = k.x; p.y = p.ry = k.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白'); g.ents.list = g.ents.list.filter(e => e.type !== '土伯'); st.tubo = { 'k:NE': g.day() };
+        const hemp0 = g.count('麻'); g.addItem('麻', 6); p.sta = 100; const tk0 = C.trust(); g.pressGather(); const knotTrust = !!(st.knots && st.knots.NE) && C.trust() === tk0 + 3;
+        ok('v0.10.12: standing under a grown tree while it is day above (at night its top is dark) is the last errand; telling Yeming earns trust, Houtu says a line for the tree, the first talk each day with Houtu and every tied cord add trust too, and Yeming tells how Houtu sees you', nightNo && saw && skyOk && houtuTree && deep && knotTrust, { nightNo, saw, skyOk, houtuTree, deep, knotTrust, trust: C.trust(), hT: hT.slice(0, 30) });
+        // 打不得；舊存檔照繫過的維補交情
+        const hp0 = H.hp; g.message('-'); p.x = p.rx = H.x; p.y = p.ry = H.y + 1; p.fx = 0; p.fy = -1; g.attack(H, { x: H.x, y: H.y }); const spareH = H.hp === hp0 && /放下/.test(g.msgText || '');
+        const yh0 = Y.hp; g.message('-'); g.attack(Y, { x: Y.x, y: Y.y }); const spareY = Y.hp === yh0 && /下不了手/.test(g.msgText || '');
+        delete st.trust; st.knots = { NE: 1, SW: 1 }; C.load({}); const mig = C.trust() === 7;
+        delete st.knots; for (const o of B.knots) B.set(o.x, o.y, '維'); C.applyKnots(); delete st.tubo; if (g.count('麻') > hemp0) g.removeItem('麻', g.count('麻') - hemp0);
+        // 提示列：面向他們寫「E 說話」，不寫命（99999）也不寫攻擊；紙背的狀態列寫地上這會兒是白天還是夜裡，不寫月、不寫「第 0 夜」
+        const hintAt = (o) => { p.x = p.rx = o.x; p.y = p.ry = o.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白'); g.msgText = ''; g.msgUntil = 0; g.lastMsg = null; g.hudSig = ''; g.updateHUD(); return document.getElementById('msg').textContent; };
+        const hY = hintAt(Y), hH = hintAt(H), facingOk = /噎鳴/.test(hY) && /說話/.test(hY) && /后土/.test(hH) && /說話/.test(hH) && !/99999|攻擊/.test(hY + hH);
+        setT(Math.floor(B.time / DAYS) * DAYS + DAYS * 0.5); g.hudSig = ''; g.updateHUD(); const stNoon = document.getElementById('status').textContent; setT(Math.floor(B.time / DAYS) * DAYS + DAYS * 0.02); g.hudSig = ''; g.updateHUD(); const stNight = document.getElementById('status').textContent;
+        const statusOk = /地上白天/.test(stNoon) && /地上夜裡/.test(stNight) && !/第 0 夜|月（|月 （/.test(stNoon + stNight);
+        ok('v0.10.12: Houtu and Yeming can’t be struck; facing them the hint line says E talks (no 99999, no attack); under the paper the status bar says whether it is day or night above instead of “moon (night 0)”; an older save gets its trust from the cords already tied', spareH && spareY && mig && facingOk && statusOk, { spareH, spareY, mig, facingOk, statusOk, hY, hH, stNoon: stNoon.slice(0, 40), stNight: stNight.slice(0, 40) });
+        g.renderer.draw(g, 0.016, 1);
+        delete st.yeming; delete st.trees; delete st.trust; delete st.tday; delete st.houtu; delete st.treeTip; delete st.yemTip; B.set(nwAt.x, nwAt.y, '白');
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');
+      }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;

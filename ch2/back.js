@@ -21,13 +21,14 @@
   // v0.10.9 四維（〈一百五十八〉〈一百六十一〉）：紙背四角各一條斷了的維；繫上了就成「結」
   TILES['維'] = { s: 14, walk: 0, kind: 'object', name: '斷維', flavor: '斷了的地維：一頭從石裡伸出來，斷口毛毛的。〈天文訓〉「天柱折，地維絕」。拿麻搓成繩接上，面向它按 E 繫。', enFlavor: 'A broken cord of the earth: one end juts from the rock, frayed where it snapped. “The Pillar of Heaven broke, the cords of the earth snapped” (Tianwen). Twist hemp into rope to splice it; face it and press E to tie it.', jaFlavor: '断たれた地維：片方の端が石から突き出て、切り口がほつれている。〈天文訓〉「天柱折れ、地維絶ゆ」。麻を撚って縄にすれば継げる。向かって E で結ぶ。' };
   TILES['結'] = { s: 12, walk: 0, kind: 'object', light: 3, lightCol: [240, 214, 150], name: '維結', flavor: '繫上了的地維：麻繩把斷口接起來，打了一個結，微微亮著。', enFlavor: 'A tied cord of the earth: hemp rope splices the break in a knot that glows faintly.', jaFlavor: '結び直した地維：麻縄が切り口をつなぎ、結び目がほのかに光っている。' };
-  const TILE_EN = { '黑': 'black water', '壁': 'stone wall', '苔': 'moss', '菌': 'fungus', '淖': 'sludge', '泥': 'mud', '根': 'Ruomu root', '華': 'Ruo flower', '維': 'broken cord', '結': 'tied cord' };
-  const TILE_JA = { '黑': '黒水', '壁': '石壁', '苔': '苔', '菌': '菌', '淖': 'ぬかるみ', '泥': '泥', '根': '若木の根', '華': '若華', '維': '断たれた維', '結': '結んだ維' };
+  TILES['株'] = { s: 10, walk: 0, kind: 'object', light: 2.5, lightCol: [222, 234, 246], name: '長明株', flavor: '長明株：種在繫好的維旁的若華，往上長、穿過紙，把地上的天光帶下來。地上白天它就亮，入夜它就暗；紙背只有它底下分得出晝夜。', enFlavor: 'An ever-bright tree: a Ruo flower planted beside a tied cord that grew up through the paper and brings the daylight above down with it. When it is day above, it shines; when night falls, it dims. On the back of the paper, only beneath it can you tell day from night.', jaFlavor: '長明株：結び直した維のそばに植えた若華が上へ伸び、紙を突き抜けて、表の天の光を連れてきたもの。表が昼なら明るく、夜になれば暗くなる。紙の裏で昼と夜の区別がつくのは、その下だけ。' };   // v0.10.12
+  const TILE_EN = { '株': 'ever-bright tree', '黑': 'black water', '壁': 'stone wall', '苔': 'moss', '菌': 'fungus', '淖': 'sludge', '泥': 'mud', '根': 'Ruomu root', '華': 'Ruo flower', '維': 'broken cord', '結': 'tied cord' };
+  const TILE_JA = { '株': '長明株', '黑': '黒水', '壁': '石壁', '苔': '苔', '菌': '菌', '淖': 'ぬかるみ', '泥': '泥', '根': '若木の根', '華': '若華', '維': '断たれた維', '結': '結んだ維' };
   for (const ch in TILES) {
     const d = TILES[ch]; d.ch = ch; d.vis = d.vis || [0.95, 1]; if (d.flam === undefined) d.flam = 0; if (d.light === undefined) d.light = 0; d.ink = d.ink || '#1c1a17';
     d.en = TILE_EN[ch]; d.ja = TILE_JA[ch]; d.back = true; if (!DB[ch]) DB[ch] = d;
   }
-  DB['維'].vis = [0.95, 1]; DB['結'].vis = [0.95, 1];
+  DB['維'].vis = [0.95, 1]; DB['結'].vis = [0.95, 1]; DB['株'].vis = [0.95, 1];
   DB['壁'].vis = [0.9, 0.62]; DB['苔'].vis = [0.72, 0.62]; DB['菌'].vis = [0.7, 0.7]; DB['淖'].vis = [0.92, 0.72]; DB['泥'].vis = [0.86, 0.6]; DB['根'].vis = [0.92, 0.85]; DB['華'].vis = [0.9, 1]; DB['黑'].vis = [0.95, 0.75];
   // 守地縫的兩隻黃獸（〈大荒西經〉「有山而不合，名曰不周，有兩黃獸守之」）：不動、會說話，像玄武
   if (!DB['黃獸']) DB['黃獸'] = { s: 30, kind: 'beast', ink: '#c9a227', hp: 9999, name: '黃獸', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '黃獸', en: 'Yellow Beast', ja: '黄獣', flavor: '守著不周山地縫的兩隻黃獸（〈大荒西經〉「有兩黃獸守之」），不動，會說話。', enFlavor: 'The two yellow beasts that guard the rift of Buzhou (“two yellow beasts guard it”, Great Wilderness West). They do not move, and they speak.', jaFlavor: '不周山の地の裂け目を守る二頭の黄獣（〈大荒西経〉「両黄獣有りて之を守る」）。動かず、口をきく。' };
@@ -71,12 +72,18 @@
   const WETS = ['黑', '淖', '泥'];   // 玄蛇待得住的格
   const KNOT_ALL = [['NE', '東北報德', 'Repaid Virtue in the northeast', '北東の報徳'], ['SW', '西南背陽', 'Turned-from-Sun in the southwest', '南西の背陽'], ['SE', '東南常羊', 'Wandering Sheep in the southeast', '南東の常羊']];   // 西北蹏通最後繫，不列
   const KNOT_IN = 0.92, KNOT_R = 6, KNOT_HEMP = 6, KNOT_STA = 10;
+  // v0.10.12 交情與長明株（docs/DAILY.md〈一百六十四〉四、八，〈一百六十五〉）
+  const TRUST = { talk: 1, knot: 3, need: 20, tier: [5, 12, 20] };   // 跟后土、噎鳴說話各一天頭一回 +1；每繫一條維 +3；「透」要二十（v0.10.14 用）；噎鳴照這三級說后土怎麼看你
+  const TREE = { r: 5, grow: 3, day: 7, night: 2.5, see: 2.5, col: [222, 234, 246], moon: [150, 164, 204] };   // 長明株：繫好的結（西北是地縫）五格內種若華；三日長成；地上白天照七格、入夜兩格半；站在株下兩格半內看得見天光
+  const JOBS = ['fly', 'hua', 'flower', 'sky'], JOB_TRUST = { fly: 2, hua: 2, flower: 2, sky: 3 };   // 噎鳴託的事，一件一件來：帶螢囊給他看、給一朵若華、帶一朵地上的花、替他到長明株下看一次白天
   // 后土（〈一百三十一〉三「綱舉目張」的初見：冷）：共工的兒子，在第一條若木的根下背對著人站著；不動、不打
   if (!DB['后土']) DB['后土'] = { s: 9, kind: 'beast', ink: '#d9c08a', hp: 99999, name: '后土', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '后土', en: 'Houtu', ja: '后土', flavor: '后土：共工的兒子，管著幽都。地維絕了以後，紙背一直在塌。他知道你打死了他父親，背對著你，不回頭。', enFlavor: 'Houtu: Gonggong’s child, who rules Youdu. Since the cords of the earth snapped, the back of the paper keeps caving in. He knows you killed his father; he stands with his back to you and does not turn round.', jaFlavor: '后土：共工の子で、幽都を治める。地維が絶たれてから、紙の裏はずっと崩れつづけている。お前が父を倒したことを知っていて、背を向けたまま振り返らない。' };
-  if (root.EN && root.EN.add) { root.EN.add(Object.assign({ '黃獸': 'Yellow Beast', '幽都': 'Youdu', '土伯': 'Tubo', '黑水': 'black water', '螢囊': 'firefly bag', '后土': 'Houtu', '玄狐': 'black fox', '玄豹': 'black leopard', '玄蛇': 'black snake', '斷維': 'broken cord', '維結': 'tied cord' }, TILE_EN)); if (root.EN.addJa) root.EN.addJa(Object.assign({ '黃獸': '黄獣', '黑水': '黒水', '螢囊': '蛍嚢', '斷維': '断たれた維', '維結': '結んだ維' }, TILE_JA)); }
+  // 噎鳴（v0.10.12；〈海內經〉「共工生后土，后土生噎鳴，噎鳴生歲十有二」，郭璞注「生十二子，皆以歲名名之」）：后土的孩子，在第一條若木的根下替幽都數日子
+  if (!DB['噎鳴']) DB['噎鳴'] = { s: 29, kind: 'beast', ink: '#cfdcb4', hp: 99999, name: '噎鳴', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '噎鳴', en: 'Yeming', ja: '噎鳴', flavor: '噎鳴：后土的孩子。〈海內經〉「共工生后土，后土生噎鳴，噎鳴生歲十有二」。紙背沒有太陽，他扳著手指替幽都數日子：今天第幾日、什麼節氣、哪一候，問他就知道。他一次也沒見過天光。', enFlavor: 'Yeming: Houtu’s child. “Gonggong begat Houtu, Houtu begat Yeming, and Yeming begat the twelve years” (Classic of Regions Within the Seas). There is no sun on the back of the paper, so he counts Youdu’s days on his fingers: ask him the day, the solar term and the pentad. He has never once seen daylight.', jaFlavor: '噎鳴：后土の子。〈海内経〉「共工、后土を生み、后土、噎鳴を生み、噎鳴、歳十有二を生む」。紙の裏には日がないので、指を折って幽都の日を数えている。今日が何日目か、どの節気のどの候か、聞けばわかる。天の光を一度も見たことがない。' };
+  if (root.EN && root.EN.add) { root.EN.add(Object.assign({ '噎鳴': 'Yeming', '長明株': 'ever-bright tree', '黃獸': 'Yellow Beast', '幽都': 'Youdu', '土伯': 'Tubo', '黑水': 'black water', '螢囊': 'firefly bag', '后土': 'Houtu', '玄狐': 'black fox', '玄豹': 'black leopard', '玄蛇': 'black snake', '斷維': 'broken cord', '維結': 'tied cord' }, TILE_EN)); if (root.EN.addJa) root.EN.addJa(Object.assign({ '黃獸': '黄獣', '黑水': '黒水', '螢囊': '蛍嚢', '斷維': '断たれた維', '維結': '結んだ維' }, TILE_JA)); }
 
   // 紙背的顏色（照樣張〈一百三十四〉）：骨白的土、冷灰的壁、淡玉的苔、淡紫的菌、泥土褐的淖泥、淡琥珀的根、金的若華；人是淡金
-  G.BACK_INK = { '維': '#e8d9b4', '結': '#f0d696', '玄狐': '#9fb3c8', '玄豹': '#c8ced6', '玄蛇': '#9fbcae', '黑': '#7f9cb4', '土伯': '#e0846c', '手': '#ff5a43', '壁': '#aeb0ad', '石': '#c4c0b6', '礫': '#bdb5a6', '土': '#cdbb98', '苔': '#a6c9ad', '菌': '#cdbfd8', '淖': '#9a8466', '泥': '#ab977a', '水': '#8fb0c9', '根': '#d6ae79', '華': '#fbe7a6', '罅': '#efe5cf', '人': '#f4ead2', '黃獸': '#e7c66a' };
+  G.BACK_INK = { '株': '#e6eef6', '噎鳴': '#cfdcb4', '維': '#e8d9b4', '結': '#f0d696', '玄狐': '#9fb3c8', '玄豹': '#c8ced6', '玄蛇': '#9fbcae', '黑': '#7f9cb4', '土伯': '#e0846c', '手': '#ff5a43', '壁': '#aeb0ad', '石': '#c4c0b6', '礫': '#bdb5a6', '土': '#cdbb98', '苔': '#a6c9ad', '菌': '#cdbfd8', '淖': '#9a8466', '泥': '#ab977a', '水': '#8fb0c9', '根': '#d6ae79', '華': '#fbe7a6', '罅': '#efe5cf', '人': '#f4ead2', '黃獸': '#e7c66a' };
   G.BACK_PAPER = '#0c0b0a';
 
   // ---------- 紙背的生成 ----------
@@ -279,7 +286,8 @@
           if (!this.backEnts.list.some(e => e.type === '黃獸')) for (const [x, y] of this.yellowCells()) if (U.cheb(x, y, p.x, p.y) <= 40) { const sp = this.back.get(x, y) === '罅' ? null : [x, y]; if (sp) this.backEnts.add('黃獸', sp[0], sp[1], { moveT: 2, fx: 0, fy: -1 }); }
           if (this.look) this.lookTick(dt);
           this.tuboTick(dt); this.rootTick();
-          this.huaT = (this.huaT || 0) - dt; if (this.huaT <= 0) { this.huaT = 2; this.huaTick(); }   // v0.10.7
+          this.applyTrees();   // v0.10.12 長明株照地上的天光亮暗
+          this.huaT = (this.huaT || 0) - dt; if (this.huaT <= 0) { this.huaT = 2; this.huaTick(); this.treeTick(); }   // v0.10.7；v0.10.12 長明株
           this.houtuTick();
           const s9 = this.st(); if (s9.dimT > 0) s9.dimT = Math.max(0, U.r4(s9.dimT - dt));   // v0.10.9 玄狐掃暗的燈
           this.foxT = (this.foxT || 0) - dt; if (this.foxT <= 0) { this.foxT = 2; this.foxTick(); }
@@ -292,13 +300,16 @@
         const p = g.player, w = g.world;
         const yb = g.under() ? this.backEnts.list.find(o => o.type === '黃獸' && U.cheb(o.x, o.y, p.x, p.y) <= 2) : null;
         if (yb && (!e || e === yb)) { this.talkYellow(); return true; }
-        const ht = g.under() ? this.backEnts.list.find(o => o.type === '后土' && U.cheb(o.x, o.y, p.x, p.y) <= 2) : null;   // v0.10.7
+        const near = g.under() ? this.backEnts.list.filter(o => (o.type === '后土' || o.type === '噎鳴') && U.cheb(o.x, o.y, p.x, p.y) <= 2) : [];   // v0.10.7 后土；v0.10.12 噎鳴
         const tch = w.get(t.x, t.y), td = DB[tch];
-        if (ht && (e === ht || (!e && U.cheb(ht.x, ht.y, p.x, p.y) <= 1 && tch !== '華' && !(td && (td.yield || td.kind === 'object'))))) { this.talkHoutu(false); return true; }   // v0.10.8 自查：面向他，或在他身旁、面前沒有可取的東西，才跟他說話（原本兩格內的 E 全被攔下）
+        let who = near.find(o => o === e) || null;   // v0.10.8 自查：面向他，或在他身旁、面前沒有可取的東西，才跟他說話（原本兩格內的 E 全被攔下）
+        if (!who && !e && tch !== '華' && !(td && (td.yield || td.kind === 'object'))) { const fl = Math.hypot(p.fx, p.fy) || 1, face = (o) => ((o.x - p.x) * p.fx + (o.y - p.y) * p.fy) / fl / (Math.hypot(o.x - p.x, o.y - p.y) || 1); who = near.filter(o => U.cheb(o.x, o.y, p.x, p.y) <= 1).sort((a, b) => face(b) - face(a))[0] || null; }   // 兩個都在身旁：先跟面朝著的那一個說
+        if (who) { if (who.type === '后土') this.talkHoutu(false); else this.talkYeming(); return true; }
         if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.askCrack(); return true; }
         if (g.under() && w.get(t.x, t.y) === '華' && !e) { this.pickHua(t.x, t.y); return true; }   // v0.10.7 摘若華
         if (g.under() && (tch === '維' || tch === '結') && !e) { this.tieKnot(this.back.knotAt(t.x, t.y, 0.5)); return true; }   // v0.10.9 繫維
         if (g.under() && tch === '根' && !e) { this.openRoots(); return true; }   // v0.10.9 根路
+        if (g.under() && tch === '株' && !e) { this.lookTree(); return true; }   // v0.10.12 長明株
         return false;
       },
       // ---------- v0.10.7 若華：摘（E）、放回紙背（F）；根梢的三日後再開 ----------
@@ -306,25 +317,33 @@
       pickHua(x, y) {
         const s = this.st(), k = U.key(x, y);
         if (!g.canAdd('華', 1)) { g.message(T_('囊裡放不下若華了。', 'No room in your bag for the Ruo flower.', '袋に若華を入れる場所がない。')); if (root.SFX) SFX.fail(); return; }
-        const put = s.huaPut && s.huaPut[k];
+        const put = s.huaPut && s.huaPut[k], young = Object.keys(s.trees || {}).find(id => s.trees[id] && !s.trees[id].grown && s.trees[id].x === x && s.trees[id].y === y);   // v0.10.12
+        if (young) delete s.trees[young];
         this.back.set(x, y, put ? put : '苔');
         if (put) delete s.huaPut[k];
         if (this.huaSpot(x, y)) { s.hua = s.hua || {}; s.hua[k] = g.day(); }   // 根梢那幾格不管是不是自己放的，摘了都記再開（v0.10.8 自查：放回根梢再摘就永遠不開了）
         g.addItem('華', 1); g.stats.picked = (g.stats.picked || 0) + 1;
         g.fx.push({ type: 'float', x, y: y - 0.3, text: '+' + tn('若華'), color: '#fbe7a6', t: 0, dur: 1 }); if (root.SFX && SFX.pick) SFX.pick();
-        if (!s.huaTip) { s.huaTip = 1; g.toast(T_('若華', 'Ruo flower', '若華'), T_('摘下來的若華照樣亮著。拿著面向紙背的空地按 F 放下，就是一盞不用添油的燈；根梢的若華摘了，三日後再開。離了紙背它就不亮，地上放不得。', 'Picked, the Ruo flower still glows. Hold it, face open ground on the back of the paper and press F to set it down: a lamp that needs no oil. Those at the root tips grow back three days after you pick them. Away from the back of the paper it gives no light, so it can’t be set down above ground.', '摘んだ若華もそのまま光っている。持って紙の裏の空き地に向かい F で置けば、油のいらない灯になる。根の先の若華は摘んでも三日でまた咲く。紙の裏を離れると光らないので、表には置けない。'), 10000); }
+        if (young) g.message(T_('還沒長成的長明株被你摘了下來；要長，得重新種。', 'You have picked the ever-bright tree before it grew; to grow one you must plant again.', '育ちきらない長明株を摘んでしまった。育てるには植えなおすしかない。'));
+        else if (!s.huaTip) { s.huaTip = 1; g.toast(T_('若華', 'Ruo flower', '若華'), T_('摘下來的若華照樣亮著。拿著面向紙背的空地按 F 放下，就是一盞不用添油的燈；根梢的若華摘了，三日後再開。離了紙背它就不亮，地上放不得。', 'Picked, the Ruo flower still glows. Hold it, face open ground on the back of the paper and press F to set it down: a lamp that needs no oil. Those at the root tips grow back three days after you pick them. Away from the back of the paper it gives no light, so it can’t be set down above ground.', '摘んだ若華もそのまま光っている。持って紙の裏の空き地に向かい F で置けば、油のいらない灯になる。根の先の若華は摘んでも三日でまた咲く。紙の裏を離れると光らないので、表には置けない。'), 10000); }
         else g.message(T_('摘下一朵若華。', 'You pick a Ruo flower.', '若華を一輪摘んだ。'));
         g.barSig = ''; if (g.buildBag) g.buildBag();
       },
       place(st, t) {   // game.js 的 pressPlace() 先問這裡：拿著若華按 F
         if (!st || st.n !== '華') return false;
         if (!g.under()) { g.message(T_('若華離了紙背就不亮，地上放不得。', 'Away from the back of the paper the Ruo flower gives no light; it can’t be set down above ground.', '若華は紙の裏を離れると光らない。表には置けない。')); if (root.SFX) SFX.fail(); return true; }
-        const w = this.back, base = w.get(t.x, t.y), bd = DB[base];
-        if (!bd || !(bd.kind === 'ground' || bd.kind === 'blank') || base === '黑' || base === '罅' || this.backEnts.at(t.x, t.y) || (t.x === g.player.x && t.y === g.player.y)) { g.message(T_('這裡放不下若華，找一塊空地。', 'There’s no room for the Ruo flower here; find open ground.', 'ここには若華を置けない。空き地を探そう。')); g.fx.push({ type: 'fail', x: t.x, y: t.y, t: 0, dur: 0.6 }); return true; }
-        const s = this.st(); s.huaPut = s.huaPut || {}; s.huaPut[U.key(t.x, t.y)] = base;
+        const w = this.back, base = w.get(t.x, t.y), bd = DB[base], s = this.st(), spot = this.treeSpot(t.x, t.y), grow = !!(spot && spot.tied && !(s.trees && s.trees[spot.id])), afloat = grow && spot.wet && base === '黑';   // v0.10.12：東南的結旁都是黑水，若華浮得住
+        if (!bd || !(bd.kind === 'ground' || bd.kind === 'blank') || (base === '黑' && !afloat) || base === '罅' || this.backEnts.at(t.x, t.y) || (t.x === g.player.x && t.y === g.player.y)) { g.message(T_('這裡放不下若華，找一塊空地。', 'There’s no room for the Ruo flower here; find open ground.', 'ここには若華を置けない。空き地を探そう。')); g.fx.push({ type: 'fail', x: t.x, y: t.y, t: 0, dur: 0.6 }); return true; }
+        s.huaPut = s.huaPut || {}; s.huaPut[U.key(t.x, t.y)] = base;
         w.set(t.x, t.y, '華'); g.removeItem('華', 1); g.stats.placed = (g.stats.placed || 0) + 1;
         g.fx.push({ type: 'write', x: t.x, y: t.y, ch: '華', color: '#fbe7a6', t: 0, dur: 0.35 }); if (root.SFX && SFX.place) SFX.place();
-        g.message(T_('若華放下了，照著兩格半。', 'The Ruo flower is set down; it lights two and a half tiles around.', '若華を置いた。二マス半を照らす。'));
+        if (grow) {   // v0.10.12 長明株：一角一株
+          s.trees = s.trees || {}; s.trees[spot.id] = { x: t.x, y: t.y, day: g.day() };
+          const fl = afloat ? T_('若華浮在黑水上，沒有沉下去。', 'The Ruo flower floats on the black water and does not sink. ', '若華は黒水に浮かび、沈まなかった。') : '';
+          if (!s.treeTip) { s.treeTip = 1; g.toast(T_('長明株', 'An ever-bright tree', '長明株'), fl + T_('若華種在' + spot.where + '，會往上長、穿過紙，三日長成長明株，把地上的天光帶下來：地上白天它亮，入夜它暗。四角各種得一株：東北、西南、東南的結旁，西北是地縫旁。還沒長成以前摘了，就得重種。', 'Planted ' + spot.where + ', the Ruo flower will grow upward through the paper and in three days become an ever-bright tree, bringing the daylight above down with it: it shines while it is day above and dims at night. One can grow at each of the four corners: beside the knots in the northeast, southwest and southeast, and beside the rift for the northwest. Pick it before it has grown and you must plant again.', spot.where + 'に植えた若華は上へ伸びて紙を突き抜け、三日で長明株になって、表の天の光を連れてくる。表が昼なら明るく、夜は暗い。四隅に一株ずつ植えられる：北東・南西・南東の結び目のそば、北西は裂け目のそば。育ちきる前に摘めば、植えなおしだ。'), 12000); }
+          else g.message(fl + T_('若華種在' + spot.where + '，三日後長成長明株。', 'Planted ' + spot.where + '; in three days it will be an ever-bright tree.', spot.where + 'に植えた。三日で長明株になる。'));
+        } else if (spot && !spot.tied) g.message(T_('這條維還斷著，若華種在這裡長不上去；先把維繫上。', 'This cord is still broken; a Ruo flower planted here won’t grow up. Tie the cord first.', 'この維はまだ断たれたままで、ここに植えても若華は伸びない。先に維を結ぼう。'));
+        else g.message(T_('若華放下了，照著兩格半。', 'The Ruo flower is set down; it lights two and a half tiles around.', '若華を置いた。二マス半を照らす。'));
         g.barSig = ''; if (g.buildBag) g.buildBag(); return true;
       },
       huaTick() {   // 根梢摘了的若華，三日後在原處再開（那一格空著才開）
@@ -399,7 +418,7 @@
         if (p.sta < KNOT_STA) { g.message(T_('力有未逮，繫不緊。', 'You haven’t the strength to pull it tight.', '力が足りず、きつく結べない。')); return; }
         g.removeItem('麻', hemp); p.sta = U.r4(p.sta - KNOT_STA); s.knots[k.id] = g.day(); if (k.slack) s.slack = Object.assign(s.slack || {}, { [k.id]: g.day() }); this.back.set(k.x, k.y, '結'); this.applyKnots();   // v0.10.11 東南繫不滿：記在 p.ch2.slack（留給結局）
         g.renderer && (g.renderer.shake = 0.35); if (root.SFX && SFX.fuse) SFX.fuse(); g.fx.push({ type: 'float', x: k.x, y: k.y - 0.6, text: T_('繫', 'tied', '結ぶ'), color: '#f0d696', t: 0, dur: 1.6 });
-        const got = g.addCourage(30, 'kill');
+        const got = g.addCourage(30, 'kill'); this.addTrust(TRUST.knot);   // v0.10.12 交情
         if (k.slack) { g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成長長的一條繩，接上斷了的維。可是怎麼拉都差一截，結打上了，鬆鬆的。〈天問〉：「八柱何當，東南何虧？」〈天文訓〉：' + k.quote[0] + '膽氣 +', 'You twist the hemp into one long rope and splice the broken cord. But pull as you may, it falls a little short: the knot is tied, and slack. “On what do the eight pillars stand? Why is the southeast deficient?” (Tianwen of the Chuci). ' + k.quote[1] + ' (Tianwen of the Huainanzi). Courage +', '麻を長い縄に撚り、断たれた維を継いだ。だがどう引いても少し足りない。結び目はできたが、緩い。〈天問〉「八柱何くにか当たる、東南何ぞ虧く」。〈天文訓〉' + k.quote[2] + '胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000); if (g.save) g.save(); return; }
         g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成繩，接上斷了的維，打了一個結。紙背輕輕一震，遠處若木的根下亮了一點。〈天文訓〉：' + k.quote[0] + '膽氣 +', 'You twist the hemp into rope, splice the broken cord and tie a knot. The back of the paper gives a faint shudder, and far off, under the Ruomu roots, it grows a little brighter. ' + k.quote[1] + ' (Tianwen). Courage +', '麻を撚って縄にし、断たれた維を継いで結び目を作った。紙の裏がかすかに震え、遠い若木の根の下が少し明るくなった。〈天文訓〉' + k.quote[2] + '胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000);
         if (g.save) g.save();
@@ -494,10 +513,12 @@
         const s = this.st(), h = s.houtu; if (!h) return;
         const gt = this.back.gates.find(o => o.id === h.gate); if (!gt) return;
         if (!this.backEnts.list.some(e => e.type === '后土') && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('后土', at[0], at[1], { moveT: 2, fx: 0, fy: -1 }); }
+        if (h.told && this.backEnts.list.some(e => e.type === '后土') && !this.backEnts.list.some(e => e.type === '噎鳴') && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('噎鳴', at[0], at[1], { moveT: 2, fx: 0, fy: 1 }); }   // v0.10.12 噎鳴：后土開過口以後，蹲在他身旁
         if (!h.met && h.due !== undefined && g.world.time >= h.due && !g.paused && !g.talking) { h.met = g.day(); delete h.due; this.talkHoutu(true); }
       },
       talkHoutu(first) {
         const s = this.st(), h = s.houtu || (s.houtu = {}), n = h.n || 0;
+        if (this.talkDay('h')) this.addTrust(TRUST.talk);   // v0.10.12 交情：一天頭一回跟他說話
         const met = [
           T_('根下的光裡站著一個人，背對著你，不回頭。「你就是打死我父親的那個人。」', 'In the light under the roots a figure stands with his back to you, and does not turn. “You are the one who killed my father.”', '根の下の光の中に、背を向けた人影が立っていて、振り返らない。「お前が、父を倒した者か」'),
           T_('「父親撞斷了天柱，地維就絕了。〈天文訓〉說：『東北為報德之維也，西南為背陽之維，東南為常羊之維，西北為蹏通之維。』四條，一條也沒剩。」', '“When my father broke the Pillar of Heaven, the cords of the earth snapped. The Tianwen chapter says: ‘The northeast is the cord of Repaid Virtue, the southwest the cord of Turned-from-Sun, the southeast the cord of Wandering Sheep, the northwest the cord of Passing Hooves.’ Four of them, and not one is left.”', '「父が天柱を折ったとき、地維は絶たれた。〈天文訓〉に『東北を報徳の維と為し、西南を背陽の維と為し、東南を常羊の維と為し、西北を蹏通の維と為す』とある。四本。一本も残っていない」'),
@@ -539,8 +560,109 @@
           g.talk(T_('后土', 'Houtu', '后土'), lines, [{ label: T_('知道了', 'I see', 'わかった') }]);
           return;
         }
+        const nt = this.treeCount();
+        if (nt > (h.trees || 0)) {   // v0.10.12 長明株：每長成一株，后土多說一句
+          h.trees = nt; const nZh = ['', '一', '兩', '三', '四'][nt] || String(nt), nEn = ['', 'one', 'two', 'three', 'four'][nt] || String(nt);
+          const line = nt >= 4 ? T_('「四角都有了。」他很久沒說話。「……紙背從來沒有這麼亮過。」', '“All four corners now.” He is silent a long while. “…The back of the paper has never been this bright.”', '「四隅すべてにか」彼は長いあいだ黙っていた。「……紙の裏がこれほど明るかったことはない」')
+            : nt === 1 ? T_('「你種了長明株。」他沒有回頭，聲音卻不一樣了。「地上的光，原來還透得下來。」', '“You planted an ever-bright tree.” He doesn’t turn round, but his voice has changed. “So the light above can still come through.”', '「長明株を植えたのか」振り返りはしないが、声が違った。「表の光は、まだ透ってくるのだな」')
+            : T_('「又一株。」他看著頭頂的根。「' + nZh + '株了。」', '“Another one.” He looks up at the roots overhead. “That makes ' + nEn + '.”', '「また一株」彼は頭上の根を見上げた。「' + nt + '株になった」');
+          g.talk(T_('后土', 'Houtu', '后土'), [line], [{ label: T_('知道了', 'I see', 'わかった') }]); return;
+        }
         const i = n % cold.length; h.n = n + 1;
         g.talk(T_('后土', 'Houtu', '后土'), cold[i], [{ label: T_('知道了', 'I see', 'わかった') }]);
+      },
+      // ---------- v0.10.12 交情（〈一百六十四〉四）：跟后土、噎鳴說話、替噎鳴辦事、繫維；剪繩扣交情在 v0.10.13 ----------
+      trust() { return this.st().trust || 0; },
+      addTrust(n) {
+        if (!(n > 0)) return; const s = this.st(), p = g.player; s.trust = U.r4((s.trust || 0) + n);
+        g.fx.push({ type: 'float', x: p.x, y: p.y - 0.8, text: T_('交情 +', 'Trust +', '交情 +') + Math.round(n), color: '#e8c27a', t: 0, dur: 1.3 });
+      },
+      talkDay(who) { const s = this.st(), d = s.tday || (s.tday = {}); if (d[who] === g.day()) return false; d[who] = g.day(); return true; },   // 今天頭一回跟他說話
+      spare(e) {   // game.js 的 attack() 先問這裡：說話的打不得
+        if (e.type === '后土') return T_('后土背對著你站著。你舉起手，又放下了。', 'Houtu stands with his back to you. You raise your hand, then lower it.', '后土は背を向けて立っている。手を上げかけて、また下ろした。');
+        if (e.type === '噎鳴') return T_('噎鳴扳著手指在數日子。你下不了手。', 'Yeming is counting the days on his fingers. You can’t bring yourself to strike.', '噎鳴は指を折って日を数えている。手が出せない。');
+        if (e.type === '黃獸') return T_('黃獸看了你一眼。你放下了手。', 'The yellow beast gives you a look. You lower your hand.', '黄獣がちらりとこちらを見た。手を下ろした。');
+        return '';
+      },
+      // ---------- v0.10.12 噎鳴（〈一百六十四〉五）：地下的鐘、託你辦小事、交情的來源 ----------
+      talkYeming() {
+        const s = this.st(), y = s.yeming || (s.yeming = { job: 0 }), d0 = g.world.dayIdx(), sun = this.sun() > 0.5, CAL = root.CAL, first = !y.met, daily = this.talkDay('y');
+        if (daily) this.addTrust(TRUST.talk);
+        const lines = [];
+        if (first) {
+          y.met = g.day(); y.job = y.job || 0;
+          lines.push(T_('后土身旁蹲著一個比他矮一個頭的人，扳著手指，嘴裡念念有詞。看見你，他停了下來。', 'Beside Houtu crouches someone a head shorter than him, counting on his fingers and murmuring. When he sees you, he stops.', '后土のそばに、彼より頭ひとつ低い者がしゃがんで、指を折りながら何かつぶやいている。お前に気づいて、手を止めた。'),
+            T_('「……我在數日子。紙背沒有太陽，總要有人數。我叫噎鳴。」', '“…I’m counting the days. There’s no sun on the back of the paper, so somebody has to count. I’m Yeming.”', '「……日を数えてるんだ。紙の裏には日がないから、誰かが数えなきゃ。ぼくは噎鳴」'),
+            T_('「〈海內經〉說：『后土生噎鳴，噎鳴生歲十有二。』郭璞注：『生十二子，皆以歲名名之。』」他扳著手指。「可是我只數得出日子。一天一天數，數滿了，就是一歲。」', '“The Classic of Regions Within the Seas says: ‘Houtu begat Yeming, and Yeming begat the twelve years.’ Guo Pu’s note says: ‘He had twelve children and named them all with the names of the years.’” He counts on his fingers. “But all I can count is days. Day after day, and when they’re full, that’s a year.”', '「〈海内経〉に『后土、噎鳴を生み、噎鳴、歳十有二を生む』とある。郭璞の注は『十二子を生み、皆歳名を以て之に名づく』」彼は指を折った。「でもぼくに数えられるのは日だけ。一日ずつ数えて、いっぱいになったら一歳」'),
+            T_('「父親說，從前紙背是亮的：維旁長著長明株，把地上的天光帶下來。維斷了，株就枯了。若華種回繫好的維旁，就會再長。你的地維繫在地縫邊上，那裡也算。」', '“Father says the back of the paper used to be bright: ever-bright trees grew beside the cords and brought the daylight down. When the cords snapped, the trees withered. Plant a Ruo flower again beside a tied cord and one will grow. Your cord is tied at the edge of the rift; that counts too.”', '「父さんが言うには、昔は紙の裏も明るかったんだって。維のそばに長明株が生えていて、表の天の光を連れてきてた。維が絶たれて、株は枯れた。結び直した維のそばに若華を植えれば、また生える。お前の地維は裂け目の縁に結んであるから、あそこでもいい」'));
+        }
+        lines.push(T_('「今天是第 ' + g.day() + ' 日，' + CAL.longLabel(d0) + '。地上這會兒是' + g.shichen() + '，' + (sun ? '太陽還在。' : '天黑了。') + '」', '“Today is day ' + g.day() + ': ' + CAL.longLabel(d0) + '. Up above it is ' + g.shichen() + ' now, ' + (sun ? 'and the sun is still up.' : 'and it is dark.') + '”', '「今日は ' + g.day() + ' 日目、' + CAL.longLabel(d0) + '。表はいま' + g.shichen() + '、' + (sun ? 'お日さまはまだ出てる' : 'もう暗い') + '」'));
+        if (daily && !first) { const tm = CAL.term(d0), hou = CAL.houName(tm.k, tm.hou); lines.push(T_('「這一候，地上是『' + hou + '』。」他抬頭看著根。「那是什麼樣子？我只會數，沒見過。」', '“This pentad, up above, is ‘' + hou + '’.” He looks up at the roots. “What does that look like? I can only count it; I’ve never seen it.”', '「この候、表は『' + hou + '』」彼は根を見上げた。「それってどんな様子？ ぼくは数えるだけで、見たことがない」')); }
+        const job = JOBS[y.job || 0];
+        if (job && this.jobDone(job, y)) {   // 託的事辦好了
+          lines.push(this.jobText(job, true)); this.addTrust(JOB_TRUST[job]); y.job = (y.job || 0) + 1; y.saw = undefined;
+          const nx = JOBS[y.job]; if (nx) lines.push(this.jobText(nx, false)); else lines.push(T_('「你替我做的，我都數著。」', '“Everything you’ve done for me, I keep count of.”', '「お前がしてくれたこと、ぜんぶ数えてあるよ」'));
+          g.barSig = ''; if (g.buildBag) g.buildBag();
+        } else if (job) lines.push(this.jobText(job, false));
+        if (!first) { const t = this.trust(), tier = TRUST.tier; lines.push(t >= tier[2] ? T_('「父親說，要是哪天紙又要翻，他想先問問你。」', '“Father says if the paper is ever about to turn over again, he’d like to ask you first.”', '「父さんが言ってた。もしまた紙がひっくり返りそうになったら、まずお前に聞いてみたいって」') : t >= tier[1] ? T_('「父親說你這人說話算話。他從前不誇人的。」', '“Father says you keep your word. He never used to praise anyone.”', '「父さんが、お前は言ったことを守るって。前は人をほめたりしなかったのに」') : t >= tier[0] ? T_('「父親今天問我，你來過沒有。」', '“Today Father asked me whether you’d been by.”', '「今日、父さんに聞かれたよ。お前が来たかって」') : T_('「父親不提你。」', '“Father doesn’t mention you.”', '「父さんは、お前のことを口にしない」')); }
+        g.talk(T_('噎鳴', 'Yeming', '噎鳴'), lines, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.yemTip) { s.yemTip = 1; g.toast(T_('噎鳴', 'Yeming', '噎鳴'), T_('噎鳴替幽都數日子：問他就知道今天第幾日、什麼節氣。他會託你幾件小事。跟他、跟后土說話（一天頭一回），替他辦事，繫回斷了的維，交情就深一點。', 'Yeming counts Youdu’s days: ask him the day and the solar term. He will ask you for a few small favours. Talking with him and with Houtu (the first time each day), doing what he asks and tying back the broken cords all deepen their trust in you.', '噎鳴は幽都の日を数えている。聞けば今日が何日目か、どの節気かがわかる。ちょっとした頼みごとをしてくる。彼や后土と話す（一日に最初の一回）、頼みを果たす、断たれた維を結び直す——そのたびに交情が深まる。'), 12000); } } }]);
+      },
+      jobReady(job, y) { return job === 'fly' ? g.count('螢囊') >= 1 : job === 'hua' ? g.count('華') >= 1 : job === 'flower' ? g.count('花') >= 1 : job === 'sky' ? !!(y && y.saw) : false; },   // 託的事辦得成了沒（不收東西）
+      jobDone(job, y) {   // 交差：螢囊給他看（不收）、若華與地上的花給他（收）、在長明株下看過白天
+        if (!this.jobReady(job, y)) return false;
+        if (job === 'hua') g.removeItem('華', 1); else if (job === 'flower') g.removeItem('花', 1);
+        return true;
+      },
+      facing(e) {   // game.js 的提示列先問這裡（v0.10.12）：說話的不寫命、不寫攻擊
+        if (e.type === '后土') return T_('后土 · 共工的兒子，背對著你 · <kbd>E</kbd> 說話', 'Houtu · Gonggong’s child, his back to you · <kbd>E</kbd> talk', '后土 · 共工の子、背を向けている · <kbd>E</kbd> 話す');
+        if (e.type === '噎鳴') { const y = this.st().yeming, job = y ? JOBS[y.job || 0] : null, ready = !!(y && y.met && job && this.jobReady(job, y)); return T_('噎鳴 · 替幽都數日子 · <kbd>E</kbd> 說話' + (ready ? '（託的事辦好了）' : '（問今天的日子）'), 'Yeming · counts Youdu’s days · <kbd>E</kbd> talk' + (ready ? ' (his favour is done)' : ' (ask the day)'), '噎鳴 · 幽都の日を数えている · <kbd>E</kbd> 話す' + (ready ? '（頼まれごとが済んだ）' : '（今日の日を聞く）')); }
+        if (e.type === '黃獸') return T_('黃獸 · 守著地縫 · <kbd>E</kbd> 說話', 'Yellow Beast · keeps the rift · <kbd>E</kbd> talk', '黄獣 · 裂け目を守る · <kbd>E</kbd> 話す');
+        return '';
+      },
+      jobText(job, done) {
+        if (job === 'fly') return done ? T_('你解開螢囊給他看。八隻螢在他手心上一明一滅。「……原來是這樣的。」他看了很久，才把囊還給你。', 'You open the firefly bag for him. Eight fireflies glow on and off in his palm. “…So that’s what they’re like.” He watches a long while before he gives the bag back.', '蛍嚢を開けて見せてやる。八匹の蛍が彼の手のひらでついたり消えたりする。「……こういうものなんだ」長いあいだ見つめてから、袋を返してくれた。')
+          : T_('「父親說若華旁邊有螢，一明一滅的。我沒離開過他身邊，沒見過。你捉一囊給我看看好不好？」', '“Father says there are fireflies by the Ruo flowers, glowing on and off. I’ve never left his side; I’ve never seen them. Would you catch a bag of them to show me?”', '「父さんが言うには、若華のそばに蛍がいて、ついたり消えたりするんだって。ぼくは父さんのそばを離れたことがなくて、見たことがない。ひと袋捕まえて見せてくれない？」');
+        if (job === 'hua') return done ? T_('他把若華捧在手裡，臉被照得亮亮的。「摘下來也亮。」', 'He cups the Ruo flower in his hands, and his face is lit by it. “It shines even picked.”', '若華を両手で包むと、顔がほんのり照らされた。「摘んでも光るんだ」')
+          : T_('「若華摘下來還亮嗎？給我一朵，我想放在手裡。」', '“Does a Ruo flower still shine once it’s picked? Give me one; I’d like to hold it.”', '「若華って、摘んでも光るの？ 一輪ちょうだい。手に持ってみたいんだ」');
+        if (job === 'flower') return done ? T_('他捏著那朵花翻來覆去地看。「真的是紅的。在這裡，它很快就會化成泥吧。」他還是把它收進懷裡。', 'He turns the flower over and over between his fingers. “It really is red. Down here it will melt into mud soon, won’t it.” He tucks it inside his robe all the same.', '花をつまんで、何度もひっくり返して見ている。「ほんとに赤い。ここだと、すぐに泥になっちゃうんだろうな」それでも懐にしまった。')
+          : T_('「黃獸說地上的花是紅的，一點一點的。你上去的時候，帶一朵下來給我看好不好？」（地上的「花」採一朵帶下來）', '“The yellow beasts say the flowers up above are red, dot after dot. When you go up, would you bring one down to show me?” (Pick a flower above ground and bring it down.)', '「黄獣が言うには、表の花は赤くて、ぽつぽつ咲いてるんだって。上に行ったら、一輪持ってきて見せてくれない？」（表の「花」を一輪摘んで持ってこよう）');
+        if (job === 'sky') return done ? T_('你把看到的說給他聽：光是從很高的地方漏下來的，淡淡的，是白天的顏色。他閉著眼睛聽，手指一根一根地扳著。「……原來白天是那個顏色。我記住了。」', 'You tell him what you saw: the light leaking down from somewhere very high, faint, the colour of day. He listens with his eyes shut, counting on his fingers. “…So that’s the colour of day. I’ll remember it.”', '見てきたことを話して聞かせる。光はずっと高いところから漏れてきて、淡くて、昼の色をしていた。彼は目を閉じて聞き、指を一本ずつ折っていた。「……昼って、そういう色なんだ。覚えておく」')
+          : T_('「長明株底下看得見天光吧？我得在這裡數日子，走不開。等長明株長成了，你替我去它底下看一次白天，回來說給我聽。」', '“You can see daylight under an ever-bright tree, can’t you? I have to stay here and count the days; I can’t leave. Once one has grown, would you go under it and see the daytime for me, and come back and tell me?”', '「長明株の下なら天の光が見えるんでしょ？ ぼくはここで日を数えてなきゃいけなくて、離れられない。長明株が育ったら、代わりにその下で昼を一度見てきて、話して聞かせて」')
+            + (this.treeCount() ? '' : T_('（在繫好的維旁、或地縫旁五格內放一朵若華，三日長成長明株；地上白天時站到株下）', ' (Set a Ruo flower within five tiles of a tied cord or of the rift; in three days it grows into an ever-bright tree. Stand under it while it is day above.)', '（結び直した維か裂け目から五マス以内に若華を置けば、三日で長明株になる。表が昼のうちに株の下に立とう）'));
+        return '';
+      },
+      // ---------- v0.10.12 長明株（〈一百六十四〉四；〈九〉使用者的構想）：繫好的結（西北是地縫）旁種若華，三日往上長穿紙，把地上的天光帶下來 ----------
+      sun() { const s = g.sunDay(), t = g.dayT(), W = 0.06; return U.smoothstep(s.dawn - W, s.dawn + W, t) * (1 - U.smoothstep(s.dusk - W, s.dusk + W, t)); },   // 地上的天光（紙背的 daylight() 一律是 0）
+      cornerName(id) { if (id === 'NW') return T_('地縫旁', 'beside the rift', '裂け目のそば'); const k = ((this.back && this.back.knots) || []).find(o => o.id === id); return k ? T_(k.dir + '的' + k.name + '之維旁', 'beside the ' + k.en + ' cord in the ' + k.enDir, k.jaDir + 'の' + k.ja + 'の維のそば') : ''; },
+      treeSpot(x, y) {   // 這一格算哪一角：三角的結五格內，西北是地縫五格內（地維繫在縫邊）
+        const kn = this.st().knots || {};
+        for (const k of (this.back && this.back.knots) || []) if (Math.hypot(x - k.x, y - k.y) <= TREE.r) return { id: k.id, tied: !!kn[k.id], wet: k.id === 'SE', where: this.cornerName(k.id) };
+        if (this.cells().some(([a, b]) => Math.hypot(x - a, y - b) <= TREE.r)) return { id: 'NW', tied: true, where: this.cornerName('NW') };
+        return null;
+      },
+      treeCount() { const T0 = this.st().trees || {}; let n = 0; for (const id in T0) if (T0[id] && T0[id].grown) n++; return n; },
+      applyTrees() { const k = this.sun(), d = DB['株']; if (!d) return; d.light = U.r4(TREE.night + (TREE.day - TREE.night) * k); d.lightCol = TREE.col.map((c, i) => Math.round(TREE.moon[i] + (c - TREE.moon[i]) * k)); },   // 地上白天照七格、天光色；入夜兩格半、月色
+      treeTick() {
+        const s = this.st(), T0 = s.trees || {}, p = g.player;
+        for (const id of Object.keys(T0)) {
+          const t = T0[id]; if (!t || t.grown) continue;
+          if (this.back.get(t.x, t.y) !== '華') { delete T0[id]; continue; }   // 被摘了、被蓋了
+          if (g.day() - t.day < TREE.grow) continue;
+          t.grown = g.day(); this.back.set(t.x, t.y, '株');
+          g.fx.push({ type: 'float', x: t.x, y: t.y - 0.6, text: tn('長明株'), color: '#e6eef6', t: 0, dur: 1.6 }); if (root.SFX && SFX.learn) SFX.learn();
+          const n = this.treeCount(), nZh = ['', '一', '兩', '三', '四'][n] || String(n), nEn = ['', 'first', 'second', 'third', 'fourth'][n] || String(n);
+          g.toast(T_('長明株', 'An ever-bright tree', '長明株'), T_(this.cornerName(id) + '的若華長穿了紙，長成一株長明株：一道淡淡的天光從上頭漏下來。地上白天它就亮，入夜它就暗。' + (n >= 4 ? '四角都有長明株了。' : '這是第' + nZh + '株；四角各種得一株。'), 'The Ruo flower ' + this.cornerName(id) + ' has grown up through the paper into an ever-bright tree: a faint shaft of daylight leaks down from above. It shines while it is day above and dims at night. ' + (n >= 4 ? 'All four corners have one now.' : 'This is the ' + nEn + '; one can grow at each of the four corners.'), this.cornerName(id) + 'の若華が紙を突き抜け、長明株になった。淡い天の光が上から漏れてくる。表が昼なら明るく、夜は暗い。' + (n >= 4 ? '四隅すべてに長明株がそろった。' : 'これで' + n + '株目。四隅に一株ずつ植えられる。')), 10000);
+        }
+        const y = s.yeming;   // 噎鳴託的：替他在長明株底下看一次白天
+        if (y && JOBS[y.job || 0] === 'sky' && !y.saw) {
+          const at = Object.keys(T0).map(id => T0[id]).find(t => t && t.grown && Math.hypot(p.x - t.x, p.y - t.y) <= TREE.see);
+          if (at && this.sun() > 0.5) { y.saw = g.day(); g.toast(T_('天光', 'Daylight', '天の光'), T_('你站在長明株底下抬起頭：光是從很高的地方漏下來的，淡淡的，是白天的顏色。記下來，回去說給噎鳴聽。', 'You stand under the ever-bright tree and look up: the light leaks down from somewhere very high, faint, the colour of day. Remember it, and go back and tell Yeming.', '長明株の下で顔を上げる。光はずっと高いところから漏れてきて、淡く、昼の色をしている。覚えておいて、噎鳴に話して聞かせよう。'), 10000); }
+          else if (at && y.nightSay !== g.day()) { y.nightSay = g.day(); g.message(T_('株頂是暗的：地上這會兒是夜裡。白天再來替噎鳴看。', 'The top of the tree is dark: up above it is night now. Come back by day to look for Yeming.', '株の上は暗い。表はいま夜だ。昼にまた来て、噎鳴の代わりに見よう。')); }
+        }
+      },
+      lookTree() {   // 面向長明株按 E
+        g.message(this.sun() > 0.5 ? T_('天光從株頂漏下來，淡淡的，是白天的顏色。地上這會兒是白天。', 'Daylight leaks down from the top of the tree, faint, the colour of day. Up above it is daytime now.', '株の上から天の光が漏れてくる。淡い、昼の色だ。表はいま昼。') : T_('株頂是暗的：地上這會兒是夜裡。', 'The top of the tree is dark: up above it is night now.', '株の上は暗い。表はいま夜だ。'));
+        this.treeTick();
       },
       askCrack() {
         const p = g.player, down = !g.under();
@@ -685,6 +807,7 @@
       },
       act(e, p, d, dt) {   // 照步子走的（entities.js 的 ch2Act）：回 true 就不走本體那一套
         if (e.type === '后土') { e.moveT = 2 + Math.random(); if (d <= 8) { e.fx = Math.sign(e.x - p.x); e.fy = Math.sign(e.y - p.y) || (e.fx ? 0 : -1); } return true; }   // v0.10.7 后土：不動，人來了就背過身去（冷）
+        if (e.type === '噎鳴') { e.moveT = 1.5 + Math.random(); if (d <= 8) { e.fx = Math.sign(p.x - e.x); e.fy = Math.sign(p.y - e.y) || (e.fx ? 0 : 1); } return true; }   // v0.10.12 噎鳴：不走，人來了就抬頭看著
         if (e.type === '玄狐') return this.foxAct(e, p, d);   // v0.10.9
         if (e.type === '玄豹') return this.pardAct(e, p, d);   // v0.10.10
         if (e.type === '玄蛇') return this.snakeAct(e, p, d);   // v0.10.11
@@ -751,6 +874,7 @@
         }
         if (p.key2 && p.gongStele) this.placeCrack();
         this.applyKnots();   // v0.10.9 繫過的維：若華亮一點、斷維寫成結
+        { const st = this.st(); if (st.trust === undefined) st.trust = U.r4(TRUST.knot * this.knotCount() + (st.houtu && st.houtu.told ? TRUST.talk : 0)); const T0 = st.trees || {}; for (const id in T0) { const t = T0[id]; if (t && t.grown && this.back && this.back.get(t.x, t.y) !== '株') this.back.set(t.x, t.y, '株'); } }   // v0.10.12：v0.10.11 以前的存檔照繫過的維補交情
         { const st = this.st(); if (Array.isArray(st.keep) && st.keep.length) { const left = []; for (const it of st.keep) { if (it && G.item(it.n) && g.canAdd(it.n, it.c || 1)) g.addItem(it.n, it.c || 1); else if (it) left.push(it); } if (left.length) st.keep = left; else delete st.keep; } }   // v0.10.7：沒裝第二章時收起來的東西還回囊裡
         if (p.ch2 && p.ch2.side === 'back') {
           if (this.ensureBack()) { const x = p.x, y = p.y, ok = DB[this.back.get(x, y)] && DB[this.back.get(x, y)].walk > 0; const at = ok ? [x, y] : this.landing('back'); this.switchTo('back', at[0], at[1]); }
@@ -774,6 +898,11 @@
           const p = g.player, d = U.cheb(e.x, e.y, p.x, p.y); if (e.lure && d > FOX.near - 1) return true;
           const c = R.ctx, run = e.flee > 0; c.save(); c.strokeStyle = 'rgba(159,179,200,0.55)'; c.lineWidth = T * 0.16; c.lineCap = 'round'; c.beginPath(); const tx = -(e.fx || 1), ty = -(e.fy || 0); c.moveTo(px + tx * T * 0.25, py + ty * T * 0.25); c.quadraticCurveTo(px + tx * T * 0.7, py + ty * T * 0.7 - T * 0.35, px + tx * T * (run ? 1.1 : 0.8), py + ty * T * (run ? 1.1 : 0.8)); c.stroke(); c.restore();   // 蓬尾
           R.drawGlyph('狐', '#b7c7d8', px, py, T * 0.9, 0, 1); return true;
+        }
+        if (e.type === '噎鳴') {   // v0.10.12 噎鳴：淡青的「鳴」字，身旁一圈十二點（地下的鐘），亮的那一點照地上的時辰走
+          const c = R.ctx, hr = Math.floor(((g.dayT() * 24 + 1) % 24) / 2); c.save();
+          for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + i / 12 * 6.283, rr = T * 0.72, on = i === hr; c.fillStyle = on ? 'rgba(236,244,206,1)' : 'rgba(207,220,180,0.45)'; c.beginPath(); c.arc(px + Math.cos(a) * rr, py + Math.sin(a) * rr, T * (on ? 0.07 : 0.045), 0, 7); c.fill(); }
+          c.restore(); R.drawGlyph('鳴', '#cfdcb4', px, py + Math.sin(now * 1.6 + e.x) * 0.8, T * 0.86, 0, 1); return true;
         }
         if (e.type === '后土') {   // v0.10.7 后土：土色的「后」字，身下一圈暗暗的暈，背著人
           const c = R.ctx; c.save(); c.globalAlpha = 0.22; const gr = c.createRadialGradient(px, py, 0, px, py, T * 1.1); gr.addColorStop(0, 'rgba(217,192,138,0.9)'); gr.addColorStop(1, 'rgba(217,192,138,0)'); c.fillStyle = gr; c.fillRect(px - T * 1.2, py - T * 1.2, T * 2.4, T * 2.4); c.restore();
@@ -822,6 +951,17 @@
             c.fillStyle = gr; c.fillRect(sx - rr * 3, sy - rr * 3, rr * 6, rr * 6);
           }
         }
+        { const TR = this.st().trees || {}, k = this.sun(), col = TREE.col.join(','); for (const id in TR) {   // v0.10.12 長明株：長成了一道天光從上頭漏下來（地上白天濃、入夜淡，光裡有塵）；還在長的一根細莖往上伸
+          const t = TR[id]; if (!t || t.x < x0 - 3 || t.x > x1 + 3 || t.y < y0 - 1 || t.y > y1 + 30) continue;
+          const sx = ox + (t.x + 0.5) * T, sy = oy + (t.y + 0.5) * T;
+          if (!t.grown) { const pr = Math.max(0, Math.min(1, (g.day() - t.day + g.dayT()) / TREE.grow)), L = T * (0.5 + 4 * pr); c.strokeStyle = 'rgba(251,231,166,' + (0.25 + 0.3 * pr) + ')'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(sx, sy - T * 0.3); c.quadraticCurveTo(sx + Math.sin(now + t.x) * T * 0.15, sy - T * 0.3 - L * 0.5, sx, sy - T * 0.3 - L); c.stroke(); continue; }
+          const top = oy + y0 * T - T, a = 0.035 + 0.1 * k, wb = T * 1.5, wt = T * 0.8;
+          for (const q of [1.7, 1, 0.45]) {   // 三層疊出來：中間濃、邊上淡，不是一道硬邊的探照燈
+            const gr = c.createLinearGradient(0, top, 0, sy); gr.addColorStop(0, 'rgba(' + col + ',0)'); gr.addColorStop(0.35, 'rgba(' + col + ',' + (a * 0.6).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(' + col + ',' + a.toFixed(3) + ')');
+            c.fillStyle = gr; c.beginPath(); c.moveTo(sx - wt * q / 2, top); c.lineTo(sx + wt * q / 2, top); c.lineTo(sx + wb * q / 2, sy + T * 0.2); c.lineTo(sx - wb * q / 2, sy + T * 0.2); c.closePath(); c.fill();
+          }
+          for (let i = 0; i < 7; i++) { const h = (q) => rnd(t.x * 7 + i, t.y * 5 + q, 41), fy = (now * (0.05 + h(1) * 0.06) + h(2)) % 1, yy = top + (sy - top) * fy, xx = sx + (h(3) - 0.5) * (wt + (wb - wt) * fy) * 0.8; c.fillStyle = 'rgba(' + col + ',' + (a * 2.2 * Math.sin(fy * 3.14)).toFixed(3) + ')'; c.beginPath(); c.arc(xx, yy, T * 0.035, 0, 7); c.fill(); }
+        } }
         { const lr = g.lightRadius(); for (const e of this.backEnts.list) {   // v0.10.11 沉著的玄蛇：燈照得到的地方有一圈圈水紋
           if (e.type !== '玄蛇' || e.up > 0 || e.x < x0 - 1 || e.x > x1 + 1 || e.y < y0 - 1 || e.y > y1 + 1 || Math.hypot(e.x - p.x, e.y - p.y) > lr) continue;
           const sx = ox + (e.rx + 0.5) * T, sy = oy + (e.ry + 0.5) * T; for (let i = 0; i < 2; i++) { const ph = ((now * 0.6 + i * 0.5 + e.x * 0.13) % 1); c.strokeStyle = 'rgba(190,214,226,' + (0.35 * (1 - ph)) + ')'; c.lineWidth = 1.2; c.beginPath(); c.ellipse(sx, sy, T * (0.15 + ph * 0.45), T * (0.08 + ph * 0.25), 0, 0, 7); c.stroke(); }
@@ -862,5 +1002,5 @@
     return C;
   }
 
-  root.CH2 = { attach, BackWorld, TILES, CRACK };
+  root.CH2 = { attach, BackWorld, TILES, CRACK, TRUST, TREE, JOBS };
 })(window);
