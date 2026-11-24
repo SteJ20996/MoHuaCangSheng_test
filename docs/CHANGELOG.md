@@ -1134,3 +1134,62 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
   - 加五項：接上（不強迫、按兩次）；翻、頂、畫面斜、上方那一條、爬不上去；剪；土伯；說、透、噎鳴。
   - 另一項：翻滿了回到接上之前、四股都剪是斷。
   - 紙背的按鍵列查 T。
+## v0.9.135 試玩單獨寫出來：本島加一座近島、再少一點、打包時剪掉後面的內容（第一章 `ch1`，合進 `main` 是 v0.10.15；使用者定，`docs/DAILY.md`〈一百六十八〉〈一百六十九〉）
+
+- **試玩的紙（第六版生成）**：
+  - `glyphs.js`：`GEN_DEMO` 改 6（舊的試玩紙是 `GEN_DEMO_OLD` 4）、`PAPER[6]` 0.24（600×600，`WORLD_R` 300）、`MASS_BY[6]` 600。
+  - 近島：`DEMO_ISLE`（川、半徑 42、整座在本島方框外）、`demoIsle()`／`demoH()`／`demoTile()`。
+  - 換掉的字：`DEMO_SWAP`（鐵→石、柘→木、茶→草、燧→礫、棗→果、曜→岩）。
+  - 第六版的分支：`natTile`、`contLand`、`isleOf`、`regionAt` 走近島；`skerryAt` 沒有孤嶼；`gateNet` 沒有傳送點；`wildPlant` 沒有柘茶。
+  - 地界：`zones()` 照 `ZONE_R6` 1000 擺，全在紙外。
+- **game.js 的試玩規則**：
+  - 存檔：`paperBad()` 試玩讀第四、六版；`movePaper()` 第六版讀進完整版也搬；`afterMove()` 兩種說法（試玩的紙換過了／紙展開了）。`demoBeyond()` 不再看人在不在本島。
+  - 船：造得了孤帆（方舟不在試玩的配方裡）、放得了船、上船不問卅一重；`demoNoSea()`／`demoShip()` 拿掉。紙邊在 `shipStep()` 擋住（「紙到邊了」）；`crossSea()` 試玩不叫。修船只要木板（`demoCost()`）。
+  - 海上與照位置來的後面內容：`seaP`、`billowP` 試玩為 0；`northSea()`／`southSea()`／`harpySky()`／`toothLand()`／`fireIsle()` 試玩為假；`nestHints()` 試玩不說。
+  - 東西：`demoHas(r)`／`recipes()`（`G.DEMO_RECIPES` 37 條）、`demoNot(n)`（`G.DEMO_NOT`）。
+    - 灶不燒試玩沒有的；鋤沼、鋤田不出埴；鑿石不出燧石；殺虎豹狼不掉首骨；洞裡不給青鱗。
+    - `addItem()` 試玩拿不到的一律不收，記在 `game.demoMiss`。
+    - 不馴鷹、不馴狸。
+  - 看得到的字（試玩那一份）：
+    - 碑：`STELES[2]`／`[4]` 的 `demoHint`／`enDemoHint`／`jaDemoHint`，`stelePlan()` 一併帶著。
+    - 洞：`demoText`、`enDemo`；`placeText()`。
+    - 製作欄的註：灶、重磨、孤帆的 `demoNote`；`noteOf()`。
+    - 東西的說明：孤帆、灶、釣竿、洞另寫 `demoFlavor`；其餘在開局時剪掉提到試玩沒有的子句（`SERVER.demo` 那一段的 `trim()`／`FIX`，也剪 `G.MEALS` 的說明）。
+    - 提示：下水、上船（`shipText()` 不提首骨；船的介面收起船頭那一段）、收成、沼、愜意快盡。
+    - 衣甲下的數值：不列山海衣那一行。
+    - 見聞錄：魚譜、戰績、少見的生靈。
+    - 農書：節令只列上元、不寫茶與蠶、五穀表不列料理欄；料理頁改 `cookDemoHtml()`。
+    - 村門不提囷。
+    - 起始頁說明、開局提示。
+    - 試玩結尾不點名：「近島的那一邊，海還長得很；海上、別的岸上，還有別的東西等著。」
+  - 介面：`<html>` 掛 `.demo`，`style.css` 收起 `#totemswitch`、`#pause-totem-row`、`#soulring`、`#jingbeads`、`#btn-lhb`、`#pause-lhb`。
+  - 生存之道的專題：`Help.topics()` 不列點不到東西的細類與大類；`nodemo` 的大類（魔王與神獸）試玩不列；三個細類有試玩的名字（`demo`）。
+- **成就**（`ach.js`）：試玩 12 條。
+  - 拿掉：臂鷹、調和、埏埴、題匾、丹成。
+  - 加上：刳木為舟、乘桴。
+  - `DEMO_DESC`：舉火、容膝、安居、乘桴的試玩說明。
+  - 清單 `html()` 試玩只列試玩那幾條。
+- **打包時剪掉**：
+  - `build-single.py --demo` 先寫 `dist/xieyi-demo.raw.html`，再叫 `node scripts/demo/build.mjs`。
+  - `scripts/demo/build.mjs`：
+    - 只換字不動程式：名字換成私用區的記號（同名同記號），講到後面的句子整句拿掉。
+    - `BLANK_FNS`／`BLANK_TABLES` 裡的句子全拿掉；JS、CSS、HTML 的註解全拿掉。
+    - 生存之道照 `cut.mjs` 的 `HELP_DROP`、`SOFT` 與 `help.mjs` 的 `HELP_REWRITE`（41 條中英日、帶原文雜湊）剪，`HELP_GIST` 重排。
+    - 剪完掃 `STRICT`／`STRICT_EN`／`STRICT_JA`，剩了就不寫檔（`--scan` 單掃，`--help-hash` 印雜湊）。
+  - 同一組跟著剪（合進 `main` 時補）：`tr()` 的中文參數被剪，英日參數全拿掉；物件裡成對的欄（`name`／`en`／`ja`、`desc`／`enDesc`／`jaDesc`……）一欄被剪全組拿掉；鍵是後面名字的那一筆；試玩沒有的成就（`ach.js` 的 `LIST` 沒有 `demo`，連 `JA` 表）；`BLANK_ALL`（`KEY2`、`PILLAR_STELE`、取經與影子的方法、四珠的表……）連英文句子也拿；`BLANK_FNS`／`BLANK_TABLES` 也連英文。
+  - HTML 改照引號切標籤（`scrubHtml()`，原本 `data-en` 裡有 `<kbd>` 會被切壞）；同一元素的中文、`data-en`、`data-ja` 一組。正規式字面值也換日文名單。
+  - 名單補：願、試煉、閒遊、立極、無經、拿經、獸紋、豕影、下一章、紙的背面、罅、黃獸；英文 vow、guardian、rift、next chapter、back of the paper、Pillar Scroll、its scroll……；日文 神獣、鑿歯、燭竜、竜魂、黒曜、転送、経を持……。
+  - 名單在 `scripts/demo/cut.mjs`。
+  - `G.DEMO_NOT` 改成一個一個寫：原本寫成一長串，打包時被整串清空，試玩冒煙測試抓到的。
+  - 結果：3.73 MB → 2.93 MB。
+- **CI**（`desktop.yml`）：正式庫打試玩前在暫存資料夾裝 `typescript@6.0.2`（`NODE_PATH` 指過去）；`scripts/demo/**` 也觸發。
+- **測試**：
+  - 新的 `scripts/smoke-demo.mjs`（打出來的檔 27 項，含標籤都還成對；`--raw` 23 項）。
+  - `smoke.mjs` 的試玩項目改照新規則：說明寫近島；超出試玩只看天數；試玩造得了孤帆、造不了方舟；結尾不點名；試玩是第六版、600 的紙。
+## v0.10.15 第一章 v0.9.135（試玩單獨寫出來）合進 `main`（`docs/DAILY.md`〈一百六十八〉〈一百六十九〉）
+
+- 內容同上一節 v0.9.135；`main` 這邊的不同：
+  - `build-single.py --demo`：照舊不帶 `ch2/` 的腳本（v0.10.8），另照 v0.9.135 在每個 `<script>` 標上 `data-src`、寫 `dist/xieyi-demo.raw.html` 再叫 `scripts/demo/build.mjs` 剪。
+  - `src/game.js` 合併時兩邊都留：`this.front`／`frontEnts`（v0.10.0）與試玩的 `seaP` 0。
+  - `style.css` 按鍵列的情境照 `main`（多 `n-under`），試玩收起的介面照 v0.9.135。
+  - `main` 的 `game.js` 多了接第二章的字（地縫「罅」的提示「地縫往紙的背面去……DLC」、碑旁「face the tear and press E twice to climb down … to the back of the paper」、`黃獸`），合進來打試玩時掃到，名單補「下一章」「紙的背面」「罅」「黃獸」「back of the paper」「rift」等（兩條線一起改，見上一節）；`ch2/` 的腳本試玩照舊不帶。
