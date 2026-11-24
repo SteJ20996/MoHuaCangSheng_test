@@ -6300,6 +6300,40 @@ const result = await page.evaluate(async () => {
         delete st.knots; delete st.houtu; delete st.rootTip; delete st.foxTip; st.dimT = 0; B.set(k.x, k.y, '維'); C.applyKnots(); p.gates = gates0; if (g.count('符紙') > fu0) g.removeItem('符紙', g.count('符紙') - fu0);
         g.ents.list = g.ents.list.filter(e => e.type !== '土伯' && e.type !== '玄狐'); delete st.tubo; p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2;
       }
+      { // v0.10.10 西南背陽之維（使用者：「繼續做西南背陽」）：玄豹、背陽、繫西南、后土各一套話
+        const k = (B.knots || []).find(o => o.id === 'SW'), R0 = G.WORLD_R;
+        const geo = !!k && k.x === -Math.round(R0 * 0.92) && k.y === Math.round(R0 * 0.92) && B.get(k.x, k.y) === '維' && !!k.gate && k.beast === '玄豹';
+        const lineD = (x, y) => { const vx = k.gate.x - k.x, vy = k.gate.y - k.y, L2 = vx * vx + vy * vy, t = Math.max(0, Math.min(1, ((x - k.x) * vx + (y - k.y) * vy) / L2)); return Math.hypot(x - k.x - vx * t, y - k.y - vy * t); };
+        const seen = new Set([k.x + ',' + (k.y - 1)]), q = [[k.x, k.y - 1]]; let reach = false;
+        while (q.length && seen.size < 60000) { const [x, y] = q.shift(); if (Math.hypot(x - k.gate.x, y - k.gate.y) <= 4) { reach = true; break; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, kk = nx + ',' + ny; if (seen.has(kk) || lineD(nx, ny) > 12) continue; const dd = G.DB[B.get(nx, ny)]; if (!dd || !(dd.walk > 0)) continue; seen.add(kk); q.push([nx, ny]); } }
+        // 背陽：西南那一帶燈只照得到七成五
+        const fa = k.x + 30, fb = k.y - 30; for (let y = fb - 26; y <= fb + 26; y++) for (let x = fa - 26; x <= fa + 26; x++) B.set(x, y, '白');
+        p.x = p.rx = fa; p.y = p.ry = fb; g.ents.list = g.ents.list.filter(e => e.type !== '玄豹' && e.type !== '玄狐' && e.type !== '土伯'); C.shadeK = 1; const lrFull = g.lightRadius(); C.shadeTick(); const lrShade = g.lightRadius();
+        const shade = C.shadeK === 0.75 && Math.abs(lrShade - lrFull * 0.75) < 1e-3 && [...document.querySelectorAll('.toast')].some(t => /背陽/.test(t.textContent));
+        // 玄豹：生在那一帶；光圈邊上繞（近了退）；蓄勢亮紅眼、撲進來咬一口、退回黑裡；地上擺的光旁邊不近；逍遙不惹不撲
+        for (let i = 0; i < 6; i++) C.foxTick(); const spawned = g.ents.list.filter(e => e.type === '玄豹').length;
+        g.ents.list = g.ents.list.filter(e => e.type !== '玄豹'); const P = g.ents.add('玄豹', fa + 3, fb, { moveT: 0, cd: 99 }); const dist = () => Math.hypot(P.x - p.x, P.y - p.y);
+        C.pardAct(P, p, dist()); const ringBack = P.x > fa + 3 && !P.windT;
+        g.renderer.draw(g, 0.016, 1);
+        P.x = P.rx = fa + 6; P.cd = 0; C.pardAct(P, p, dist()); const wound = P.windT > 0 && !P.leap; g.renderer.draw(g, 0.016, 1);
+        C.etick(P, p, dist(), 0.6); const leapOn = P.leap === true; const hp0 = p.hp;
+        for (let i = 0; i < 12 && P.leap; i++) { P.atk = 0; C.pardAct(P, p, Math.hypot(P.x - p.x, P.y - p.y)); g.ents.update(0.01, g); }
+        const bit = p.hp < hp0 && !P.leap && P.back > 0 && P.cd > 0;
+        const bx0 = P.x; C.pardAct(P, p, dist()); const fallBack = Math.hypot(P.x - p.x, P.y - p.y) > Math.hypot(bx0 - p.x, P.y - p.y) - 0.01;
+        P.back = 0; P.cd = 99; P.x = P.rx = fa + 8; P.y = P.ry = fb; B.set(fa + 9, fb, '華'); const lx = P.x; C.pardAct(P, p, dist()); const shy = P.x < lx; B.set(fa + 9, fb, '白');
+        const d0 = g.diff; g.diff = Object.assign({}, d0, { key: 'story' }); P.x = P.rx = fa + 6; P.cd = 0; P.provoked = 0; P.windT = 0; P.leap = false; P.back = 0; C.pardAct(P, p, dist()); const calmNo = !P.windT; g.diff = d0;
+        p.hp = 100; g.ents.list = g.ents.list.filter(e => e.type !== '玄豹');
+        ok('v0.10.10: the southwest cord of Turned-from-Sun lies near the southwest corner, a tunnel from it to the nearest Ruomu; down there your light reaches only three quarters as far', geo && reach && shade, { geo, reach, shade, k: k && [k.x, k.y], lr: [lrFull, lrShade] });
+        ok('v0.10.10: black leopards in the southwest — they walk the rim of your light and back off when inside it, show two red eyes as they wind up, leap in to bite and fall back into the dark; they keep away from lights set on the ground, and on 逍遙 they don’t spring unprovoked', spawned >= 1 && ringBack && wound && leapOn && bit && fallBack && shy && calmNo, { spawned, ringBack, wound, leapOn, bit, fallBack, shy, calmNo });
+        // 繫西南：后土說西南那一套，「還有幾條」照實際剩下的
+        const hold = p.gates; p.x = p.rx = k.x; p.y = p.ry = k.y - 1; p.fx = 0; p.fy = 1; g.ents.list = g.ents.list.filter(e => e.type !== '土伯'); st.tubo = { 'k:SW': g.day() };
+        const hemp0 = g.count('麻'); g.addItem('麻', 6); p.sta = 100; g.pressGather(); const tiedSW = !!(st.knots && st.knots.SW) && B.get(k.x, k.y) === '結' && G.DB['華'].light === 3 && [...document.querySelectorAll('.toast')].some(t => /背陽之維/.test(t.textContent) && /西南為背陽之維/.test(t.textContent));
+        st.houtu = { gate: B.gates[0].id, told: 1, met: g.day() }; g.talking = null; C.talkHoutu(false); const swT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
+        st.knots.NE = g.day() + 1; C.applyKnots(); g.talking = null; C.talkHoutu(false); const neT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
+        ok('v0.10.10: tying the southwest cord quotes its own line from the Tianwen chapter; Houtu, now facing you, says his southwest piece (where the paper first caved in), and each piece counts the cords really left — after the northeast too, only Wandering Sheep in the southeast', tiedSW && /背陽/.test(swT) && /西南/.test(swT) && /東北報德/.test(swT) && /東南常羊/.test(swT) && /報德/.test(neT) && /還有一條：東南常羊/.test(neT) && G.DB['華'].light === 3.5, { tiedSW, swT: swT.slice(0, 30), neT: neT.slice(-40), hua: G.DB['華'].light });
+        delete st.knots; delete st.houtu; delete st.shadeTip; delete st.pardTip; delete st.tubo; C.shadeK = 1; B.set(k.x, k.y, '維'); const ne = B.knots.find(o => o.id === 'NE'); B.set(ne.x, ne.y, '維'); C.applyKnots(); p.gates = hold; if (g.count('麻') > hemp0) g.removeItem('麻', g.count('麻') - hemp0);
+        g.ents.list = g.ents.list.filter(e => e.type !== '土伯' && e.type !== '玄豹' && e.type !== '玄狐'); p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2;
+      }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;
