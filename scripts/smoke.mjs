@@ -179,6 +179,10 @@ const result = await page.evaluate(async () => {
   ok('鎬 mines 山 into 石 and yields 石×2', w.get(stove.x, stove.y) === '石' && g.count('石') >= 2, [w.get(stove.x, stove.y), g.count('石')]);
   w.set(stove.x, stove.y, '木'); hold('石斧'); g.action = null; g.pressGather();
   ok('斧 halves wood time', g.action && Math.abs(g.action.dur - 0.7) < 0.01, g.action && g.action.dur); g.action = null;
+  { const keepT = p.tools.slice(), keepI = p.tool, durOf = (n, ch) => { p.tools = [{ n, c: 1, dur: G.ITEMS[n].dur }]; p.tool = 0; w.set(stove.x, stove.y, ch); g.action = null; g.pressGather(); const d = g.action && g.action.dur; g.action = null; return d; };   // v0.9.136 使用者定：鋼具採得快兩成、鎢鋼具快三成五
+    const wd = [durOf('石斧', '木'), durOf('鋼斧', '木'), durOf('鎢鋼斧', '木')], sd = [durOf('石鎬', '山'), durOf('鋼鎬', '山'), durOf('鎢鋼鎬', '山')], near = (a, b) => Math.abs(a - b) < 0.001;
+    ok('v0.9.136: steel tools gather 20% faster and tungsten-steel 35% faster than stone (wood with an axe, 山 with a pick: time ÷ 1.2 and ÷ 1.35, four decimals)', near(wd[1], U.r4(wd[0] / 1.2)) && near(wd[2], U.r4(wd[0] / 1.35)) && near(sd[1], U.r4(sd[0] / 1.2)) && near(sd[2], U.r4(sd[0] / 1.35)) && g.toolHaste({ n: '鋼劍' }) === 1.2 && g.toolHaste({ n: '石刀' }) === 1, { wd, sd });
+    p.tools = keepT; p.tool = keepI; w.set(stove.x, stove.y, '石'); }
 
   // ============ D. 戰鬥 ============
   hold('石劍'); const sd0 = tool('石劍').dur;
@@ -1213,7 +1217,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.74: pad.js is loaded with its panels; with no pad the hint bar is the keyboard one', typeof window.PAD === 'object' && PAD.cur === null && PAD.last === 'kb' && !!document.getElementById('pause-pad') && !!document.getElementById('padset') && !!document.getElementById('padmenu') && /WASD/.test(document.getElementById('keys').textContent));
     // 標準對應（Xbox、Steam 輸入模擬的那支）
     ground(); const X = mk(0, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', 17, 4);
-    bt(0, 0, true); await sleep(90);
+    bt(0, 0, true); await sleep(90); for (let i = 0; i < 10 && !/左搖桿/.test(document.getElementById('keys').textContent); i++) await sleep(50);   // v0.9.136：畫面慢（每格五十毫秒上下）時提示列要多等一兩格才換；按著不放，照樣只喚醒、不送鍵
     ok('v0.9.74: the first press only wakes the pad (sends nothing); it is read as an Xbox layout and the hint bar switches to pad words', !!PAD.cur && PAD.last === 'pad' && !g.keys.has('KeyE') && PAD.family(X.id) === 'xbox' && /左搖桿/.test(document.getElementById('keys').textContent) && /A<\/kbd> 取／打|A 取／打/.test(document.getElementById('keys').innerHTML + document.getElementById('keys').textContent), document.getElementById('keys').textContent.slice(0, 60));
     bt(0, 0, false); await sleep(90);
     { // v0.9.99 使用者用手柄實測：最下面的按鍵說明看不清——字改 --ink-2、底近乎不透（背後的字不透出來，夜裡也不發灰）
@@ -1277,14 +1281,37 @@ const result = await page.evaluate(async () => {
       const on1 = PAD.equip && document.body.classList.contains('padequip') && /選裝備中/.test(document.getElementById('keys').textContent) && p.bag.some(x => x.n === '彈弓') && !p.tools.some(x => x.n === '彈弓');   // RS 原本是彈弓（Y）：不再拿出來
       await tapS(15); const s1 = p.sel; X.axes[0] = 1; await sleep(200); const walking = ['KeyA', 'KeyD', 'KeyW', 'KeyS'].some(k => g.keys.has(k)); X.axes[0] = 0; await sleep(140); const s2 = p.sel;
       await tapS(14); const s3 = p.sel;
-      await tapS(12); const up = g.activeTool() && g.activeTool().n; await tapS(13); const down = g.activeTool() && g.activeTool().n;
+      await tapS(12); const sU = p.sel; await tapS(13); const sD = p.sel;   // v0.9.136：↑ 往前、↓ 往後（在「囊」這一類）
+      await tapS(6); const catT = PAD.cat; await tapS(15); const up = g.activeTool() && g.activeTool().n; await tapS(15); const down = g.activeTool() && g.activeTool().n;   // L2 換到「具」，→ 一件一件拿
       const stayed = p.x === at0.x && p.y === at0.y, rd = PAD.readout(), kt = document.getElementById('keys').textContent;
-      ok('v0.9.80: RS (right stick press) switches to choosing gear: the bag and tool bars are outlined and the key line starts with 選裝備中, the d-pad → and the left stick → step the bag slot, ← steps back, ↑ takes a weapon (P), ↓ a farm tool (O), and nobody walks', on1 && s1 === 1 && s2 === 2 && s3 === 1 && up === '石刀' && down === '石鎬' && !walking && stayed && /右搖桿按下：現在是選裝備/.test(rd) && /走路／選裝備/.test(kt), { on1, s1, s2, s3, up, down, walking, stayed, keys: document.getElementById('keys').textContent.slice(0, 40) });
+      ok('v0.9.80 (v0.9.136 categories): RS (right stick press) switches to choosing gear, starting on the bag: the key line starts with 選裝備中, the d-pad → and the left stick → step the bag slot, ← and ↑ step back, ↓ forward; L2 goes to the tool belt, where → takes the first tool, then the next; nobody walks', on1 && s1 === 1 && s2 === 2 && s3 === 1 && sU === 0 && sD === 1 && catT === 'tool' && up === '石刀' && down === '石鎬' && !walking && stayed && /右搖桿按下：現在是選裝備/.test(rd) && /走路／選裝備/.test(kt), { on1, s1, s2, s3, sU, sD, catT, up, down, walking, stayed, keys: document.getElementById('keys').textContent.slice(0, 40) });
       await tapS(11); const x1 = p.x; X.axes[0] = 1; await sleep(600); X.axes[0] = 0; await sleep(140);
       ok('v0.9.80: RS again goes back to walking — the outline and the 選裝備中 line go away and the left stick walks', !PAD.equip && !document.body.classList.contains('padequip') && !/選裝備中/.test(document.getElementById('keys').textContent) && p.x > x1, { equip: PAD.equip, dx: p.x - x1 });
       { const menu = Array.from(document.querySelectorAll('#padmenu-grid button')).map(b => b.textContent).join(' ');
         ok('v0.9.80: the slingshot (once on RS) is reached from the B menu', /彈弓/.test(menu), menu.slice(0, 80)); }
       p.bag = keep.bag; p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; g.barSig = ''; g.buildBag(); g.msgUntil = 0; }   // 換武器農具的「手持……」會蓋住提示列 2.4 息，下一項要讀提示列
+    { // v0.9.136 使用者定：陸上五格、海上三格內有敵對的生靈，RS 是打（按著送 E，放開才放）；沒有才切換走路／選裝備；選裝備時一律回到走路；選裝備時船艙有船，L1／R1 換船
+      const tapS = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(140); };
+      ground(); const list0 = g.ents.list, sw0 = p.swimming, put = (type, dx, extra) => { g.ents.list = list0.filter(e => U_cheb(e, p) > 12).concat([Object.assign({ type, x: p.x + dx, y: p.y, hp: 100 }, extra || {})]); };
+      put('虎', 5); const land5 = g.padFoeNear(); put('虎', 6); const land6 = g.padFoeNear(); put('魄', 1); const ghost = g.padFoeNear(); put('鹿', 1); const deer = g.padFoeNear();
+      p.swimming = true; put('蜃', 3); const sea3 = g.padFoeNear(); put('蜃', 4); const sea4 = g.padFoeNear(); p.swimming = sw0; g.ents.list = list0;
+      ok('v0.9.136: g.padFoeNear() — a hostile creature within 5 tiles on land (not 6), within 3 at sea (not 4); wraiths (can’t be struck) and deer don’t count, the 蜃 does', land5 && !land6 && !ghost && !deer && sea3 && !sea4, { land5, land6, ghost, deer, sea3, sea4 });
+      const pf = g.padFoeNear, keepH = p.hold, keepHS = p.holdSel, keepSel = p.sel;
+      g.padFoeNear = () => true; bt(0, 11, true); await sleep(160); const eDown = g.keys.has('KeyE'); bt(0, 11, false); await sleep(140); const eUp = !g.keys.has('KeyE'), eq0 = PAD.equip; g.action = null;
+      g.padFoeNear = () => false; await tapS(11); const eq1 = PAD.equip, kt = document.getElementById('keys').textContent;
+      const cat0 = PAD.cat; await tapS(7); const catNoHold = PAD.cat;   // 船艙空著：R2 從囊跳過船艙，繞到身上的「襯」
+      await tapS(6); p.hold = [{ n: '孤帆', c: 1 }, { n: '孤帆', c: 1 }]; p.holdSel = -1; g.holdSig = ''; g.buildHold && g.buildHold(); const sel0 = p.sel;
+      await tapS(7); const catHold = PAD.cat, framed = !!document.querySelector('#hold.padcat'), kt2 = document.getElementById('keys').textContent;
+      await tapS(15); const h1 = p.holdSel; await tapS(15); const h2 = p.holdSel; await tapS(13); const h3 = p.holdSel; await tapS(14); const h4 = p.holdSel; const selSame = p.sel === sel0;
+      const cyc = []; for (let i = 0; i < 10; i++) { await tapS(7); cyc.push(PAD.cat); }   // 繞一圈：襯褲甲盔靴帽、山海衣開關、具、囊、船艙
+      g.padFoeNear = () => true; await tapS(11); const back = !PAD.equip && !g.keys.has('KeyE');
+      ok('v0.9.136: with a foe near, RS hits (E held while RS is held, let go on release) instead of choosing gear; with none it switches to choosing gear, on the bag; R2 skips an empty hold; with boats, R2 from the bag reaches the hold (framed red, named on the key line), where →／↓ step none → first → second → none and ← steps back, without moving the bag slot; R2 ten times goes round all ten categories in order; RS while choosing gear always goes back to walking', eDown && eUp && !eq0 && eq1 && cat0 === 'bag' && /選裝備中（囊）/.test(kt) && catNoHold === '襯' && catHold === 'hold' && framed && /選裝備中（船艙）/.test(kt2) && h1 === 0 && h2 === 1 && h3 === -1 && h4 === 1 && selSame && cyc.join() === '襯,褲,甲,盔,靴,帽,totem,tool,bag,hold' && back, { eDown, eUp, eq0, eq1, cat0, catNoHold, catHold, framed, h: [h1, h2, h3, h4], selSame, cyc: cyc.join(), back });
+      { const keepW = p.worn['甲'], keepBag = p.bag, keepSel = p.sel; p.worn['甲'] = null; p.bag = [{ n: '木', c: 2 }, { n: '布甲', c: 1 }, { n: '石', c: 1 }, { n: '鐵甲', c: 1 }]; p.sel = 0; g.padWearAt = {};   // 身上那幾類：照囊的順序換穿，輪過最後一件就脫下
+        const w = () => (p.worn['甲'] || {}).n || '空', seq = []; for (let i = 0; i < 4; i++) { g.padPick('甲', 1); seq.push(w()); } g.padPick('甲', -1); seq.push(w());
+        const t0 = p.totemOff; g.padPick('totem', 1); const flip = p.totemOff !== t0; p.totemOff = t0;
+        ok('v0.9.136: in a worn category the picks wear the bag’s pieces for that slot in bag order (the old piece goes back where the new one was), then take it off, then start over; ← goes the other way; the Raiment switch category flips the switch', seq.join() === '布甲,鐵甲,空,布甲,空' && flip, { seq: seq.join(), flip });
+        p.worn['甲'] = keepW; p.bag = keepBag; p.sel = keepSel; g.barSig = ''; g.buildBag(); }
+      g.padFoeNear = pf; p.hold = keepH; p.holdSel = keepHS; p.sel = keepSel; g.holdSig = ''; g.action = null; g.msgUntil = 0; }
     { // v0.9.124 使用者定（照推薦）：手柄碰不到的三樣——衣甲脫下、具欄卸下、船艙點選——收進指令盤的「整理身上」
       const tapS = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(160); };
       ground(); const keep = { bag: p.bag, sel: p.sel, tools: p.tools, tool: p.tool, worn: p.worn['襯'], hold: p.hold, holdSel: p.holdSel, rep: g.repairWorn };
@@ -1334,7 +1361,11 @@ const result = await page.evaluate(async () => {
       ok('v0.9.74: on the map R zooms in and the left stick pans', z >= 1 && JSON.stringify(g.mapPan) !== pan0, { z, pan: g.mapPan });
       await tapB(0, 8); ok('v0.9.74: − again closes the map', hidden('map') && mode() === 'world'); g.mapZoom = mz0; g.mapPan = mp0; }   // 別的地圖測試照原本的縮放
     { X.axes[3] = -1; await sleep(90); X.axes[3] = 0; await sleep(110);
-      ok('v0.9.74: flicking the right stick up opens the craft panel (C)', vis('craft')); await tapB(0, 1);
+      ok('v0.9.74: flicking the right stick up opens the craft panel (C)', vis('craft'));
+      { const cats = () => Array.from(document.querySelectorAll('#craft-cats button')), onI = () => cats().findIndex(b => b.classList.contains('on')), cat0 = g.craftCat; g.craftCat = '全部'; g.buildCraft(); const c0 = g.craftCat, i0 = onI();   // v0.9.136 使用者定：製作欄裡 L2 往上、R2 往下換左邊那一列的種類
+        await tapB(0, 7); const i1 = onI(), c1 = g.craftCat; await tapB(0, 7); const i2 = onI(); await tapB(0, 6); const i3 = onI(); await tapB(0, 6); const i4 = onI(), c4 = g.craftCat; await tapB(0, 6); const i5 = onI();
+        ok('v0.9.136: in the craft panel R2 steps down the category column and L2 steps back up (stopping at the top), and the gamepad hint says so', cats().length > 2 && i0 === 0 && i1 === 1 && c1 !== c0 && i2 === 2 && i3 === 1 && i4 === 0 && c4 === c0 && i5 === 0 && /上下換類|category up\/down|種類を上下/.test((document.getElementById('craft').querySelector('.padhint') || {}).innerHTML || ''), { n: cats().length, seq: [i0, i1, i2, i3, i4, i5], c0, c1, hint: (document.getElementById('craft').querySelector('.padhint') || {}).innerHTML }); g.craftCat = cat0; }
+      await tapB(0, 1);
       X.axes[2] = 1; await sleep(90); X.axes[2] = 0; await sleep(110);
       ok('v0.9.74: flicking it right opens 農書 (K)', vis('nong')); await tapB(0, 1);
       X.axes[2] = -1; await sleep(90); X.axes[2] = 0; await sleep(110);
@@ -2320,7 +2351,9 @@ const result = await page.evaluate(async () => {
       const near = () => { const sc = g.shipCells(), lx = Math.min(...sc.map(c => c[0])) - 1; sk.x = sk.rx = lx; sk.y = sk.ry = p.y; sk.tail = [1, 2, 3, 4, 5, 6].map(i => [lx - i, p.y]); sk.under = false; sk.bubble = null; sk.state = 'swim'; sk.diveCD = sk.coilCD = sk.gapeCD = sk.spitCD = 99; sk.atk = 0; sk.moveT = 0; sk.spit = null; };
       near(); p.hp = 100; E.snakeAct(sk, g, p, false);
       ok('v0.8.16: right beside the ship it bites the one aboard (力 18, then armour)', Math.abs(100 - p.hp - U.r4(18 * g.takenMult())) < 1e-6, 100 - p.hp);
-      near(); sk.coilCD = 0; E.snakeAct(sk, g, p, false); const s0 = p.ship.hp, moved = g.shipStep(1, 0) || g.shipStep(0, -1);
+      near(); sk.coilCD = 0; E.snakeAct(sk, g, p, false); const wind = { st: sk.state, t: sk.windLeft, want: g.diff.coilWarn, msg: /盤起身子/.test(g.msgText || '') };   // v0.9.136：先蓄勢，蓄完還貼著才纏上
+      ok('v0.9.136: 長蛇纏舟 first winds up (state coilWind, as long as this difficulty’s coilWarn), with a warning line; it has not coiled yet', wind.st === 'coilWind' && wind.t === wind.want && wind.want > 0 && wind.msg && !/纏住了船/.test(toasts()), wind);
+      E.snakeTimers(sk, g, p, wind.t + 0.01); const s0 = p.ship.hp, moved = g.shipStep(1, 0) || g.shipStep(0, -1);
       ok('v0.8.16: 長蛇纏舟 — beside the ship it coils, and the ship cannot move', sk.state === 'coil' && !moved && /纏住了船/.test(toasts()), sk.state);
       E.snakeTimers(sk, g, p, 1);
       ok('v0.8.16: …each breath of the coil takes 8 off the ship (× difficulty)', Math.abs(s0 - p.ship.hp - U.r4(8 * g.diff.taken)) < 1e-6, s0 - p.ship.hp);
@@ -2328,6 +2361,9 @@ const result = await page.evaluate(async () => {
       let h0 = sk.hp; p.atkT = 0; g.attack(sk);
       ok('v0.8.16: while it coils its head is out — a blow on the head takes 1.5×', Math.abs(h0 - sk.hp - U.r4(base * 1.5)) < 1e-6, [h0 - sk.hp, base]);
       E.snakeTimers(sk, g, p, 4); ok('v0.8.16: after four breaths it lets go', sk.state === 'swim' && sk.coilCD > 0);
+      { near(); sk.coilCD = 0; E.snakeAct(sk, g, p, false); const lx = sk.x - 6; sk.x = sk.rx = lx; sk.tail = [1, 2, 3, 4, 5, 6].map(i => [lx - i, p.y]); const hp0 = p.ship.hp;   // v0.9.136：蓄勢時船開走了（這裡把蛇挪開六格）就落空，冷卻只剩一半
+        E.snakeTimers(sk, g, p, sk.windLeft + 0.01); const D = XIEYI.DIFF, gap = E.constructor.SNAKE.coilGap;
+        ok('v0.9.136: if the boat is no longer alongside when the wind-up ends, the coil misses (no coil, no hull lost, “纏了個空”) and the cooldown is half the usual; the wind-up shortens with difficulty (逍遙 1.2, 初履 1, 人間 0.8, 宗師 0.6)', sk.state === 'swim' && p.ship.hp === hp0 && /纏了個空/.test(g.msgText || '') && sk.coilCD >= gap[0] / 2 && sk.coilCD <= gap[1] / 2 && D.story.coilWarn === 1.2 && D.easy.coilWarn === 1 && D.normal.coilWarn === 0.8 && D.hard.coilWarn === 0.6, { st: sk.state, cd: sk.coilCD, msg: g.msgText }); }
       sk.tail[0] = [p.x - 1, p.y]; sk.x = sk.rx = p.x - 2; h0 = sk.hp; p.atkT = 0; g.attack(sk);
       ok('v0.8.16: a blow on the tail takes three quarters', Math.abs(h0 - sk.hp - U.r4(base * 0.75)) < 1e-6, [h0 - sk.hp, base]);
       sk.hp = sk.max * 0.5; h0 = sk.hp; p.atkT = 0; g.attack(sk);
@@ -6716,6 +6752,10 @@ try {
       { const [x, y] = at; board('孤帆', x, y); g.waves = []; g.addWave('濤', x + 1, y + 6, [0, -1]); g.addWave('湧', x - 2, y - 6, [0, 1]); g.renderer.draw(g, 0.016, performance.now()); o.drawn = g.waves.length; g.waves = []; }
       { const [x, y] = at; p.sailing = false; p.ship = null; p.swimming = false; const px = x - 12, rec = Object.assign(World.newShip('孤帆'), { dir: 'v' }); w.addShip(px, y, rec); g.waves = [];   // 停著的船不被浪推走（v0.9.92 使用者定）
         const one = g.addWave('濤', px, y - 3, [0, 1], { seed: 2 }); for (let i = 0; i < 30 && one && one.left > 0; i++) g.waveTick(0.5); o.parked = !!one && w.ships.has(U.key(px, y)) && w.get(px, y) === '舟'; w.removeShip(U.key(px, y)); g.waves = []; }
+      { const [x, y] = at; p.sailing = false; p.ship = null; p.swimming = false; g.waves = [];   // v0.9.136 使用者定：濤撐十五到一百息（含先聚的一息半），走遠了也還在（只有靠近大陸化成湧）
+        const lives = []; for (let i = 0; i < 40; i++) { const v = g.addWave('濤', x, y, [0, 1]); if (v) lives.push([v.life, v.left]); g.waves = []; }
+        p.x = p.rx = x - 70; p.y = p.ry = y; const far = g.addWave('濤', x, y, [1, 0]); for (let i = 0; i < 6; i++) g.waveTick(0.5);
+        o.billowLife = { n: lives.length, min: Math.min(...lives.map(l => l[0])), max: Math.max(...lives.map(l => l[0])), steps: lives.every(([l, st]) => st === Math.max(1, Math.round((l - 1.5) / 0.35))), far: !!far && far.cells.length > 0 && g.waves.indexOf(far) >= 0 }; g.waves = []; }
       { const keepB = p.bosses, z = g.bossZone('修蛇'); p.x = p.rx = z.x; p.y = p.ry = z.y + 60; p.bosses = {}; const inG = g.waveBossK(); p.bosses = { '修蛇': { day: 1 } }; const beat = g.waveBossK(); p.bosses = {}; p.x = p.rx = z.x + 200; const out = g.waveBossK(); p.bosses = keepB; o.bossK = [inG, beat, out]; }
       { const rf = G.reefs(g.seed)[0], rc = rf && rf[0], z = G.zones(g.seed).find(q => q.id === '青龍');   // v0.9.107：大陸三百格；龍淵的小礁不算
         let sea = null; if (rf) { const own = new Set(rf.map(([a, b]) => a + ',' + b)); for (let d = 1; d < 6 && !sea; d++) for (const [a, b] of rf) for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = [a + ux * d, b + uy * d]; if (!sea && !own.has(q.join()) && g.seaWater(q[0], q[1])) sea = q; } }
@@ -6751,6 +6791,7 @@ try {
     });
     ok2('v0.9.91: a swell (湧) pushes a 孤帆 one tile and leaves its hull alone; v0.9.106 (user): a great wave (濤) pushes a 孤帆 three tiles and an 方舟 two (an 方舟 still shrugs off a 湧), and hurts the hull of either (v0.9.107: by difficulty; a 孤帆 has 125)', !!wv.at && wv.skiffSwell === 1 && wv.hpSwell === 125 && wv.skiffBillow === 3 && wv.hpSkiff === 125 - wv.harm && wv.arkSwell === 0 && wv.arkBillow === 2 && wv.hpArk === 420 - wv.harm && new RegExp('濤打來，孤帆被推開了 3 格，船的命 ' + (125 - wv.harm) + '/125').test(wv.msg), wv);
     ok2('v0.9.107 (user): a 濤 knocks 2 / 10 / 20 / 35 off the boat you are on, on 逍遙 / 初履 / 人間 / 宗師', wv.byDiff && wv.byDiff.join() === '2,10,20,35', wv.byDiff);
+    ok2('v0.9.136 (user): a 濤 lasts 15 to 100 seconds (drawn when it rises, the 1.5 s gathering included; steps = (life − 1.5) ÷ 0.35), and seventy tiles from you it still rolls on instead of vanishing', wv.billowLife && wv.billowLife.n >= 30 && wv.billowLife.min >= 15 && wv.billowLife.max <= 100 && wv.billowLife.max - wv.billowLife.min > 40 && wv.billowLife.steps && wv.billowLife.far, wv.billowLife);
     ok2('v0.9.108 (user, 甲 at twelve tiles): a 濤 only rises more than twelve tiles from you — every cell of its crest and body — and first gathers for a second and a half: it stays put and fades in from faint, with a low roar, then rolls', wv.rise && wv.rise.n >= 30 && wv.rise.minD >= 12 && wv.rise.rise === 1.5 && Math.abs(wv.rise.k0 - 0.2) < 1e-9 && wv.rise.still && wv.rise.k1 > wv.rise.k0 && wv.rise.moved && wv.rise.sound, wv.rise);
     ok2('v0.9.107 (user): in the water a 湧 never hurts you; a 濤 takes the same 2 / 10 / 20 / 35 (here 人間: 20), at most once every ten seconds — a second 濤 right after does nothing, after the ten seconds it hurts again', wv.swim && wv.swim.afterSwell === 100 && wv.swim.after1 === 100 - wv.harm && wv.swim.after2 === wv.swim.after1 && wv.swim.cd > 0 && wv.swim.after3 === wv.swim.after1 - wv.harm && /嗆了一大口海水/.test(wv.swim.msg), wv.swim);
     ok2('v0.9.107 (user): a 湧 does not push a boat that is up against the shore (and never hurts it); the wave is spent', wv.ashore && wv.ashore.y0 === 0 && wv.ashore.hp === 125 && wv.ashore.hit, wv.ashore);
