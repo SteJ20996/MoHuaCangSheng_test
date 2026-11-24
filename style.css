@@ -1048,3 +1048,7 @@ html.rot #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); widt
 #pause .pause-touch { align-items: center; gap: 10px; } #pause .pause-touch .lab { font-size: 14px; } #pause .pause-touch button.on { border-color: var(--red); color: var(--red-2); }
 .needs small.have { font-size: .82em; color: var(--dim); margin-left: 1px; }   /* v0.9.133 製作欄材料：要幾個是正字，囊裡有幾個淡一點 */
 .needs .lack small.have { color: inherit; opacity: .8; }
+/* v0.9.134（docs/DAILY.md〈一百六十六〉第 7 點）按鍵列照情境：每個鍵一格，格與格之間的「 · 」畫在後一格前面；看情境的鍵（帶 data-need）平常藏著，game.js 的 keysCtx() 在 #keys 上掛 n-情境 才露出來 */
+#keys .k + .k::before { content: " · "; }
+#keys .k[data-need] { display: none; }
+#keys.n-pet .k[data-need="pet"], #keys.n-weap .k[data-need="weap"], #keys.n-farm .k[data-need="farm"], #keys.n-swap .k[data-need="swap"], #keys.n-god .k[data-need="god"], #keys.n-sling .k[data-need="sling"], #keys.n-sky .k[data-need="sky"], #keys.n-hold .k[data-need="hold"], #keys.n-sail .k[data-need="sail"] { display: inline; }
