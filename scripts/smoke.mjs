@@ -139,7 +139,10 @@ const result = await page.evaluate(async () => {
   ok('craft panel opens with C and lists recipes', !hidden('craft') && document.querySelectorAll('#craft-list .recipe').length === g.recipes().length);   // v0.10.17：照該列的那份（第二章的配方下去過紙背才列）
   ok('sixteen bag slots', document.querySelectorAll('#bagbar .slot').length === 16);
   ok('craft panel has category buttons on the left, 全部 selected', document.querySelectorAll('#craft-cats button').length === G.CRAFT_CATS.length && document.querySelector('#craft-cats button.on').textContent.indexOf('全部') === 0);
+  const craftH = () => document.querySelector('#craft .panel').getBoundingClientRect().height, hAll = craftH();   // v0.9.137 各類跟「全部」一樣高
   document.querySelectorAll('#craft-cats button')[G.CRAFT_CATS.indexOf('衣甲')].click();   // v0.9.84：照順序找，英文時也找得到 await sleep(30);
+  { const hArm = craftH(); document.querySelectorAll('#craft-cats button')[G.CRAFT_CATS.indexOf('神兵') >= 0 && document.querySelectorAll('#craft-cats button').length > 3 ? 2 : 1].click(); const hOther = craftH(); document.querySelectorAll('#craft-cats button')[G.CRAFT_CATS.indexOf('衣甲')].click();
+    ok('v0.9.137: a short category keeps the craft panel exactly as tall as 全部 (it doesn’t shrink when you switch)', hAll > 200 && Math.abs(hArm - hAll) <= 1 && Math.abs(hOther - hAll) <= 1, [hAll, hArm, hOther]); }
   ok('picking 衣甲 shows only armour recipes and digit keys follow the visible list', document.querySelectorAll('#craft-list .recipe').length === g.recipes().filter(r => r.cat === '衣甲').length && g.visibleRecipes()[0].id === 'lining' && [...document.querySelectorAll('#craft-list .recipe b')].every(b => b.textContent.indexOf('磚') < 0));
   ok('every recipe has a category', G.RECIPES.every(r => G.CRAFT_CATS.indexOf(r.cat) > 0));
   document.querySelectorAll('#craft-cats button')[0].click(); await sleep(30);
@@ -1413,6 +1416,13 @@ const result = await page.evaluate(async () => {
       const x0 = p.x; X.axes[0] = 1; await sleep(500); const sk = g.keys.has('Digit4'); X.axes[0] = 0; await sleep(120);
       ok('v0.9.74: on a ship the left stick sails (holds 4) and the right stick would walk the deck', mode() === 'sail' && sk && p.x > x0 && !g.keys.has('Digit4'), { m: mode(), sk, dx: p.x - x0 });
       p.sailing = false; p.ship = null; p.x = p.rx = back.x; p.y = p.ry = back.y; g.keys.clear(); await sleep(80); }
+    { // v0.9.137 使用者回報：船上推著右搖桿走、走上岸換成走路時，還推著的那一下被當成撥了一下——每次下船都開農書；換了狀態時推著的右搖桿要先回中間才算撥
+      const sea = openSea(p.x + 120, p.y, 6), back = { x: p.x, y: p.y }; calm();
+      p.sailing = true; p.swimming = false; p.ship = Object.assign(World.newShip('孤帆'), { dir: 'h', x0: sea.x, y0: sea.y }); p.x = p.rx = sea.x; p.y = p.ry = sea.y; p.moveT = 0; await sleep(150);
+      X.axes[2] = 1; await sleep(150); const m0 = mode(); p.sailing = false; p.ship = null; p.x = p.rx = back.x; p.y = p.ry = back.y; await sleep(300); const opened = vis('nong'), m1 = mode();
+      X.axes[2] = 0; await sleep(150); X.axes[2] = 1; await sleep(120); X.axes[2] = 0; await sleep(200); const again = vis('nong'); if (again) await tapB(0, 1);
+      ok('v0.9.137: the right stick still held from walking the deck is not a flick once you are ashore (the almanac stays shut); let go, flick again, and it opens', m0 === 'sail' && m1 === 'world' && !opened && again, { m0, m1, opened, again });
+      g.keys.clear(); await sleep(80); }
     { // v0.9.118（Steam Deck 認證要看的）：小框提示、說話視窗裡寫死的鍵也換成手柄的字；面板標題的按鍵說明換成手柄的說法；文字框用螢幕鍵盤打字
       const lastPad = PAD.last === 'pad';
       const zh = PAD.glyphs('選中床按 F 放下；按住 E 一直採'), en = PAD.glyphs('then press F to place it; hold E'), ja = PAD.glyphs('E で話す、F を押す'), keep = PAD.glyphs('按 A 全取');
@@ -2365,7 +2375,7 @@ const result = await page.evaluate(async () => {
       E.snakeTimers(sk, g, p, 4); ok('v0.8.16: after four breaths it lets go', sk.state === 'swim' && sk.coilCD > 0);
       { near(); sk.coilCD = 0; E.snakeAct(sk, g, p, false); const lx = sk.x - 6; sk.x = sk.rx = lx; sk.tail = [1, 2, 3, 4, 5, 6].map(i => [lx - i, p.y]); const hp0 = p.ship.hp;   // v0.9.136：蓄勢時船開走了（這裡把蛇挪開六格）就落空，冷卻只剩一半
         E.snakeTimers(sk, g, p, sk.windLeft + 0.01); const D = XIEYI.DIFF, gap = E.constructor.SNAKE.coilGap;
-        ok('v0.9.136: if the boat is no longer alongside when the wind-up ends, the coil misses (no coil, no hull lost, “纏了個空”) and the cooldown is half the usual; the wind-up shortens with difficulty (逍遙 1.2, 初履 1, 人間 0.8, 宗師 0.6)', sk.state === 'swim' && p.ship.hp === hp0 && /纏了個空/.test(g.msgText || '') && sk.coilCD >= gap[0] / 2 && sk.coilCD <= gap[1] / 2 && D.story.coilWarn === 1.2 && D.easy.coilWarn === 1 && D.normal.coilWarn === 0.8 && D.hard.coilWarn === 0.6, { st: sk.state, cd: sk.coilCD, msg: g.msgText }); }
+        ok('v0.9.136: if the boat is no longer alongside when the wind-up ends, the coil misses (no coil, no hull lost, “纏了個空”) and the cooldown is half the usual; the wind-up shortens with difficulty (逍遙 1.2, 初履 1, 人間 0.8, 宗師 0.6)', sk.state === 'swim' && p.ship.hp === hp0 && /纏了個空/.test(g.msgText || '') && sk.coilCD >= gap[0] / 2 / (g.diff.bossPace || 1) - 1e-6 && sk.coilCD <= gap[1] / 2 / (g.diff.bossPace || 1) + 1e-6 && D.story.coilWarn === 1.2 && D.easy.coilWarn === 1 && D.normal.coilWarn === 0.8 && D.hard.coilWarn === 0.6, { st: sk.state, cd: sk.coilCD, msg: g.msgText }); }
       sk.tail[0] = [p.x - 1, p.y]; sk.x = sk.rx = p.x - 2; h0 = sk.hp; p.atkT = 0; g.attack(sk);
       ok('v0.8.16: a blow on the tail takes three quarters', Math.abs(h0 - sk.hp - U.r4(base * 0.75)) < 1e-6, [h0 - sk.hp, base]);
       sk.hp = sk.max * 0.5; h0 = sk.hp; p.atkT = 0; g.attack(sk);
@@ -2433,7 +2443,7 @@ const result = await page.evaluate(async () => {
     { const X = p.x, Y = p.y; for (let dy = -3; dy <= 3; dy++) for (let dx = -2; dx <= 9; dx++) w.set(X + dx, Y + dy, '草');
       const h = E.add('豨', X + 6, Y, { den: { x: X + 7, y: Y + 1 }, state: 'chase', chargeCD: 0, quakeCD: 99, eatCD: 99, callCD: 99, moveT: 0, atk: 9 }); const fx0 = g.fx.length, hx = h.x;
       E.hogAct(h, g, p, false, false);
-      ok('v0.8.8: winding up a charge sets its cooldown (7–10 breaths), raises dust, and the hog stays put that step', h.state === 'wind' && h.chargeCD >= 7 && h.chargeCD <= 10 && h.x === hx && g.fx.length > fx0, [h.state, h.chargeCD]);
+      ok('v0.8.8: winding up a charge sets its cooldown (7–10 breaths; v0.9.137: divided by the difficulty\'s bossPace), raises dust, and the hog stays put that step', h.state === 'wind' && h.chargeCD >= 7 / (g.diff.bossPace || 1) - 1e-6 && h.chargeCD <= 10 / (g.diff.bossPace || 1) + 1e-6 && h.x === hx && g.fx.length > fx0, [h.state, h.chargeCD]);
       E.remove(h); }
     // 毒咬：畫面震一下、有獸的聲音（先前也被註解吃掉）
     { const sn = E.add('蛇', p.x + 1, p.y, { moveT: 99 }); g.renderer.shake = 0; p.hp = 100; g.bite(sn, 1.5); ok('v0.8.8: a venomous bite shakes the screen again', g.renderer.shake > 0, g.renderer.shake); E.remove(sn); p.poisonT = 0; p.poisonPer = 0; p.biteN = 0; p.hp = 100; }
@@ -2631,7 +2641,7 @@ const result = await page.evaluate(async () => {
     w.set(p.x, p.y, '棧'); p.hp = 100; ringTo(); ok('v0.8.9: …a 棧 still carries you over it (v0.8.22: 橋 is 棧 now)', p.hp === 100 && /震不上來/.test(g.msgText), g.msgText); w.set(p.x, p.y, '草');
     p.hp = 100; for (let i = 3; i <= 7; i++) for (const dy of [0, 1]) w.set(h.x + i, h.y + dy, '草'); put(h.x + 7, h.y); h.state = 'chase'; h.chargeCD = 0; h.quakeCD = 99; h.callCD = 99; h.eatCD = 99; h.moveT = 0; h.atk = 9; E.update(0.01, g);
     ok('v0.8.7: from three to ten tiles off it winds up a charge (豕突), the path marked', h.state === 'wind' && h.cdx === 1 && h.cdy === 0, [h.state, h.cdx, h.cdy]);
-    ok('v0.9.117: the 豕突 wind-up is 12% shorter — 1.056 s (was 1.2)', h.windT > 1.03 && h.windT <= 1.056 + 1e-9, h.windT);
+    ok('v0.9.117: the 豕突 wind-up is 12% shorter — 1.056 s (was 1.2; v0.9.137: halved on 人間 and 宗師)', Math.abs(h.windT - U.r4(1.056 * (g.diff.hogWindK || 1))) < 1e-9, h.windT);
     h.windT = 0; E.hogTimers(h, g, p, 0.01); for (let i = 0; i < 14 && h.state === 'charge'; i++) { h.moveT = 0; E.update(0.01, g); }
     ok('v0.8.7: …then charges straight in — 40, 力', Math.abs(100 - p.hp - U.r4(40 * g.takenMult())) < 1e-6 && /豕突/.test(g.msgText), [100 - p.hp, g.msgText]);
     // 護駕：人間命只剩一點時鎖血一息半，之後求教過的神獸擋六息；一場只一次；宗師不鎖
@@ -4454,9 +4464,23 @@ const result = await page.evaluate(async () => {
     put(keep.x, keep.y); p.fx = keep.fx; p.fy = keep.fy; E.list = E.list.filter(e => e.tame); }
 
   // ============ v0.8.26：海上多陸——新開的島是第二版：外島大一些、海上散著孤嶼；孤嶼避開大魔王的戰場（ZONE_DEFS 的 ground 照抄 BOSSES 的 r） ============
+  { // v0.9.137 使用者定：大魔王出招更勤、豕突預警減半、共工隕石更多（人間、宗師）；山海衣受傷下限六成；打完三隻大魔王標出不周山；地圖視野寬三成
+    const D = XIEYI.DIFF, E = g.ents, d0 = g.diff;
+    const pace = (k) => { g.diff = D[k]; const v = E.pace(g, 13); g.diff = d0; return v; };
+    ok('v0.9.137: 大魔王 cooldowns are divided by bossPace — 人間 1.15, 宗師 1.3, 初履 and 逍遙 unchanged; 豕突 wind-up ×0.5 and 共工 4／5 meteors on 人間／宗師 (3 elsewhere)', D.normal.bossPace === 1.15 && D.hard.bossPace === 1.3 && !D.easy.bossPace && !D.story.bossPace && Math.abs(pace('hard') - 10) < 1e-9 && Math.abs(pace('normal') - U.r4(13 / 1.15)) < 1e-9 && pace('easy') === 13 && pace('story') === 13 && D.normal.hogWindK === 0.5 && D.hard.hogWindK === 0.5 && !D.easy.hogWindK && D.normal.meteorN === 4 && D.hard.meteorN === 5 && !D.easy.meteorN && !D.story.meteorN, [pace('normal'), pace('hard')]);
+    { const lad = g.ladder, ar = g.armorRed, t = g.diff.taken; g.ladder = () => 3; g.armorRed = () => 0.17; const t1 = g.takenMult(), b1 = g.baseTaken(); g.armorRed = () => 0.45; const t2 = g.takenMult(); g.ladder = () => 1; g.armorRed = () => 0.17; const t3 = g.takenMult(); delete g.ladder; delete g.armorRed;
+      ok('v0.9.137: with the 山海衣 on its layer cannot push damage taken below 60% (0.17 armour, third step: 60%, not 54.6%); armour already under 60% on its own stays as it is (0.45: 55%); a light step above 60% is untouched', Math.abs(t1 - Math.max(0.83 * t / Math.pow(1.15, 3), Math.min(0.83 * t, 0.6))) < 1e-9 && (t < 0.73 || Math.abs(t1 - 0.6) < 1e-9) && Math.abs(t2 - Math.min(0.55 * t, Math.max(0.55 * t / Math.pow(1.15, 3), 0.6))) < 1e-9 && Math.abs(t3 - 0.83 * t / 1.15) < 1e-9 && b1 >= Math.min(t, 0.6) - 1e-9, [t1, t2, t3, b1]); }
+    { const keep = { bosses: p.bosses, nest: p.nestHints, zones: p.zones, fight: p.fight, feats: (p.feats || []).slice(), trophies: p.trophies, codex: p.codex, cour: p.cour, bag: p.bag.slice(), bossBuff: p.bossBuff, puppet: p.puppet }, list0 = E.list.slice();
+      const kill = (id, type) => { p.fight = { id, solo: true }; const e = E.add(type, p.x + 30, p.y, { hp: 0 }); g.bossDown(e); };
+      p.bosses = { '封豨': { day: 1 } }; p.nestHints = {}; p.zones = {}; kill('大風', '大風'); const two = !!(p.nestHints || {})['共工'];
+      p.bosses = { '封豨': { day: 1 }, '修蛇': { day: 2 } }; p.nestHints = {}; kill('大風', '大風'); const three = (p.nestHints || {})['共工'] === 1; clearTimeout(g.buzhouT);
+      Object.assign(p, { bosses: keep.bosses, nestHints: keep.nest, zones: keep.zones, fight: keep.fight, feats: keep.feats, trophies: keep.trophies, codex: keep.codex, cour: keep.cour, bag: keep.bag, bossBuff: keep.bossBuff, puppet: keep.puppet }); E.list = list0; g.barSig = ''; g.courSig = ''; g.bossSig = null;
+      ok('v0.9.137: once the third 大魔王 falls (封豨, 修蛇, 大風) 不周山 is marked on the map (共工\'s lair counts as heard of); after only two it is not', !two && three, { two, three }); }
+    { const x = p.x + 700, y = p.y + 700; w.markSeen(x, y, 11.7); ok('v0.9.137: walking reveals 11.7 tiles of map around you (was 9): 11 tiles out is seen, 12 is not, and 8 diagonally (11.3) is', w.isSeen(x + 11, y) && !w.isSeen(x + 12, y) && w.isSeen(x + 8, y + 8) && w.isSeen(x, y - 11)); }
+  }
   { const sd = g.seed, sk = G.skerries(sd), near = sk.filter(s => s.kind !== '泉').sort((a, b) => Math.hypot(a.cx, a.cy) - Math.hypot(b.cx, b.cy))[0];
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.8.26: a new island is made with the newest generation (v0.9.5: the fourth; v0.9.91: the fifth, saved as world.gen 5), with 孤嶼 out on the open sea', G.GEN === 5 && G.GEN_NEW === 5 && sv.world.gen === 5 && sk.length >= 100, [G.GEN, sv.world.gen, sk.length]);
+    ok('v0.8.26: a new island is made with the newest generation (v0.9.5: the fourth; v0.9.91: the fifth; v0.9.137: the seventh, saved as world.gen 7), with 孤嶼 out on the open sea', G.GEN === 7 && G.GEN_NEW === 7 && sv.world.gen === 7 && sk.length >= 100, [G.GEN, sv.world.gen, sk.length]);
     const far = Math.ceil(near.r) + G.SKERRY_SHOAL + 1, T = (x, y) => G.baseTile(x, y, sd);
     ok('v0.8.26: a 孤嶼 is land at its heart and open deep sea beyond its shallows', G.DB[T(near.cx, near.cy)].kind !== 'water' && [[far, 0], [-far, 0], [0, far], [0, -far]].every(([dx, dy]) => T(near.cx + dx, near.cy + dy) === '淼'), [near, T(near.cx, near.cy)]);
     const keep = { x: p.x, y: p.y }; p.x = near.cx; p.y = near.cy; const pn = g.placeName(); p.x = keep.x; p.y = keep.y;
@@ -4469,7 +4493,8 @@ const result = await page.evaluate(async () => {
     const put2 = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; g.ents.px = x; g.ents.py = y; p.moveT = 0; };
     let n = 0, l = 0; const R = G.WORLD_R; for (let y = -R + 10; y < R; y += 16) for (let x = -R + 10; x < R; x += 16) { n++; if (G.DB[G.natTile(x, y, sd)].kind !== 'water') l++; }
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.8.27: a new island is the third generation (v0.9.5: the fourth — the third\'s rules on the 1600 paper; v0.9.91: the fifth, on the 2400 paper; saved so) — about four tenths of the paper is land', G.GEN === 5 && sv.world.gen === 5 && l / n > 0.33 && l / n < 0.47, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
+    ok('v0.8.27: a new island is the third generation (v0.9.5: the fourth — the third\'s rules on the 1600 paper; v0.9.91: the fifth, on the 2400 paper; v0.9.137: the seventh, same rules with less land; saved so) — v0.9.137: about 28–30% of the paper is land (sampled every 16 tiles)', G.GEN === 7 && sv.world.gen === 7 && l / n > 0.26 && l / n < 0.32, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
+    { const GM = XIEYI.Game; ok('v0.9.137: a fifth-generation save stays the fifth generation — the full game neither moves it to the seventh nor marks it old; a demo save still moves (onto the seventh)', GM.movePaper({ world: { gen: 5 } }, 7) === null && GM.paperBad({ world: { gen: 5 } }) === '' && GM.paperBad({ world: { gen: 7 } }) === '' && GM.paperBad({ world: { gen: 4 } }) === 'paper' && G.GEN_KEEP === 5); }
     ok('v0.8.27: a 建木 stands near the origin from the start, already lit', !!home && Math.hypot(home.x, home.y) < 60 && w.get(home.x, home.y) === '建' && !!(p.gates || {})['n:' + home.id], home);
     const inBand = (o) => G.zones(sd).some(z => { const d = Math.hypot(o.x - z.x, o.y - z.y), T = G.zoneTerr(z); return d >= T && d <= T + G.GATE_RING; });
     const lg = net.find(o => o.type === 'land' && !o.home && !inBand(o)), m1 = G.massAt(lg.x, lg.y, sd);
@@ -4676,7 +4701,13 @@ const result = await page.evaluate(async () => {
   // ============ v0.9.1 使用者定：共工本來就是朱紅，命剩三成起整個人變黑紫 ============
   { const E = g.ents, R = g.renderer, e = E.add('共工', p.x + 3, p.y, Object.assign(E.gongFresh('land'), { moveT: 99, modeT: 99, meteorCD: 99, buttCD: 99, pullT: 99 }));
     const cols = (k) => { e.hp = (e.max || G.DB['共工'].hp) * k; const got = [], real = R.drawGlyph; R.drawGlyph = function (ch, col) { if (ch === '工') got.push(col); return real.apply(this, arguments); }; try { R.draw(g, 0.016, performance.now() / 1000); } finally { R.drawGlyph = real; } return got; };
-    const hi = cols(1), lo = cols(0.25); E.remove(e); g.mud = new Map(); g.burns = [];
+    const hi = cols(1), lo = cols(0.25);
+    const glowOf = (mode, shade, extra) => { Object.assign(e, E.gongFresh(mode), { moveT: 99, modeT: 99, meteorCD: 99, buttCD: 99, pullT: 99, digCD: 99, pressCD: 99, starCD: 99, shade: shade || undefined }, extra || {}); e.hp = e.max || G.DB['共工'].hp; const calls = [], realG = R.gongGlow, realD = R.drawGlyph; let lit = [];   // v0.9.137 共工三副樣子的字發光
+      R.gongGlow = function () { calls.push(1); return realG.apply(this, arguments); }; R.drawGlyph = function (ch, col) { lit.push(ch + ':' + col); return realD.apply(this, arguments); };
+      try { R.draw(g, 0.016, performance.now() / 1000); } finally { R.gongGlow = realG; R.drawGlyph = realD; } return { n: calls.length, lit: lit.filter(x => /:#(ff9466|c4f7ec|f6f8ff)$/.test(x)) }; };
+    const gl = { land: glowOf('land'), sea: glowOf('sea', false, { under: false, surfaceT: 99 }), seaUnder: glowOf('sea', false, { under: true }), sky: glowOf('sky'), shade: glowOf('land', true) };
+    ok('v0.9.137: 共工\'s glyphs glow in each guise, drawn again over the night — land 工 vermilion, sea 共 teal (only the 彡 hair while underground), sky 天 cold white; the 共工 shade does not glow', gl.land.n === 1 && gl.land.lit.some(x => x === '工:#ff9466') && gl.sea.lit.some(x => x === '共:#c4f7ec') && gl.seaUnder.lit.length && gl.seaUnder.lit.every(x => x === '彡:#c4f7ec') && gl.sky.lit.some(x => x === '天:#f6f8ff') && gl.shade.n === 0 && !gl.shade.lit.length, { land: gl.land.lit.slice(0, 3), sea: gl.sea.lit.slice(0, 3), under: gl.seaUnder.lit.slice(0, 3), sky: gl.sky.lit.slice(0, 3), shade: gl.shade.n });
+    E.remove(e); g.mud = new Map(); g.burns = [];
     ok('v0.9.1: 共工 is vermilion; from three-tenths of his life down he turns black-purple', hi.length > 0 && lo.length > 0 && hi[0] === G.DB['共工'].ink && lo[0] === '#45204f', [hi[0], lo[0]]); }
 
   // ============ v0.9.10 立極（共工影分三段：海 → 陸 → 空）與還願（使用者定） ============
@@ -6196,6 +6227,8 @@ const result = await page.evaluate(async () => {
       const isBack = B instanceof CH2.BackWorld && B !== w && g.ents !== g.frontEnts && Math.abs(B.time - w.time) < 1e-6;
       const night = g.isNight() && !g.ghostNight() && g.viewDark() > 0.99, onCrack = cells.every(([a, b]) => B.get(a, b) === "罅"), stand = G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0 && cheb(p.x, p.y, c[0] + 1, c[1]) <= 3;
       ok('v0.10.0: the back of the paper is its own world on the same clock — polar night (dark all day, but no wraith nights), the same rift above you, and you stand on open ground by it', isBack && night && onCrack && stand, { isBack, night, onCrack, stand, t: [B.time, w.time] });
+      { const bx = p.x + 600, by = p.y + 600, sx = B.seenX, sy = B.seenY, sa = B.seenAcc; B.seenX = bx; B.seenY = by; B.seenAcc = 1; B.tick(0, bx, by); const wide = [11, 10].map(d => B.isSeen(bx + d, by)); B.seenX = sx; B.seenY = sy; B.seenAcc = sa;
+        ok('v0.10.20: on the back of the paper the map you walk only fills in ten tiles out (as far as the lamp hat shows still things), not the 11.7 of the front', B.seenR === 10 && !wide[0] && wide[1] && !w.seenR, { seenR: B.seenR, wide }); }
       const upg = !!st.hat && st.been === 1 && hat.fuel === 500 && g.hatMax() === 1000 && Math.abs(g.playerLight() - 10.4) < 1e-6 && /一千/.test(g.hatRefitText());
       ok('v0.10.0: the first time down the lamp hat upgrades by itself — a candle lasts 1000 s (what was left doubles: 250 → 500) and you see ten tiles', upg, { hat: st.hat, been: st.been, fuel: hat.fuel, max: g.hatMax(), pl: g.playerLight() });
       // 黃獸：兩隻蹲在地縫兩頭、不走動，跟牠們說話一次說一段
@@ -6850,6 +6883,10 @@ try {
     ok2('v0.9.67: the story is two sentences (no 第十三夜, no recipes) with 生存之道 as a bound book right after it; the 宗師 hint sits beside the tabs', /撐過一夜/.test(st.lore) && !/第十三夜|取木|造一艘船/.test(st.lore) && st.book && st.bookAfterLore && st.hintRow, st);
     ok2('v0.9.67: 文字 says it can be changed in the game any time; 落筆 / 匯入存檔 / 成就 each have their own shape; 吐槽 is a speech bubble at the end of the bottom row; the 落筆 note sits in the button row', /隨時.{0,2}換/.test(st.lang) && st.shapes.brush && st.shapes.leaf && st.shapes.seal && st.say && st.sayLast && st.newHint, st);
     ok2('v0.9.67: the 生存之道 contents are a size up (17 px)', st.toc >= 17, st.toc);
+    { const snd = await page.evaluate(() => { const q = (v) => document.querySelector('#start [data-sound="' + v + '"]'), off = q('off'), on = q('on'); if (!off || !on) return null;   // v0.9.137 使用者定：起始頁的聲音開關，記下來
+        off.click(); const a = { m: SFX.muted, k: localStorage.getItem('xieyi.mute'), offOn: off.classList.contains('on'), onOn: on.classList.contains('on') };
+        on.click(); const b = { m: SFX.muted, k: localStorage.getItem('xieyi.mute'), onOn: on.classList.contains('on') }; return { a, b, label: on.closest('.soundrow').textContent }; });
+      ok2('v0.9.137: the start page has a 聲音 開／關 switch next to 文字: 關 mutes (saved as xieyi.mute, the 關 pill dark), 開 turns sound back on', !!snd && snd.a.m === true && snd.a.k === '1' && snd.a.offOn && !snd.a.onOn && snd.b.m === false && snd.b.k === '0' && snd.b.onOn && /聲音/.test(snd.label), snd); }
     const dp = await browser.newPage({ viewport: { width: 1280, height: 720 } }); dp.on('pageerror', (e) => errors.push('demo start page: ' + e.message));
     await dp.goto(base + (base.indexOf('?') >= 0 ? '&' : '?') + 'demo=1', { waitUntil: 'load' }); await dp.waitForTimeout(150);
     const dfit = await dp.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { sh: p.scrollHeight, ch: p.clientHeight, note: !!n && !n.classList.contains('hidden') && !!n.closest('.introtxt') }; });
@@ -7224,7 +7261,7 @@ try {
       localStorage.setItem(XIEYI.Game.slotKey(5), JSON.stringify(sv)); localStorage.setItem('xieyi.resume', '5'); g.save = () => true;   // 離開頁面時不要再存一次（會把改過的存檔蓋回去）
       return { gen: G.GEN, gen0, at: [gt.x, gt.y], t: G.baseTile(gt.x, gt.y, 31), n: G.skerries(31).length, hb, hc };
     });
-    ok2('v0.8.26: a new island is the newest generation (v0.9.5: the fourth, on the 1600×1600 paper; v0.9.91: the fifth, 2400; saved so) — a gate tree stands out on its lands', a.gen === 5 && a.gen0 === 5 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
+    ok2('v0.8.26: a new island is the newest generation (v0.9.5: the fourth, on the 1600×1600 paper; v0.9.91: the fifth, 2400; v0.9.137: the seventh, 2400 with less land; saved so) — a gate tree stands out on its lands', a.gen === 7 && a.gen0 === 7 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
     await page.goto(base, { waitUntil: 'load' }); await started();
     const b = await page.evaluate((a) => {
       const g = XIEYI.game, p = g.player, w = g.world, sp = g.spawn; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(0)));
@@ -7242,7 +7279,7 @@ try {
       const gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home), c0 = p.cour; g.lightGate(gt, true); while (g.naming) g.nameOk(0); r.lit = !!p.gates['n:' + gt.id]; r.gain = p.cour - c0; r.credit2 = p.gateCredit; g.save = () => true;
       return r;
     }, a);
-    ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper; v0.9.91: one marked as a demo save) is moved onto the newest paper (v0.9.91: the fifth, 2400) — and saves so', b.slot === 5 && b.gen === 5 && b.R === 1200 && b.saved === 5 && b.seen === a.t, b);
+    ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper; v0.9.91: one marked as a demo save) is moved onto the newest paper (v0.9.91: the fifth, 2400; v0.9.137: the seventh) — and saves so', b.slot === 5 && b.gen === 7 && b.R === 1200 && b.saved === 7 && b.seen === a.t, b);
     ok2('v0.9.5: …the home island is untouched (the brick you laid is still there); what stood outside is gone from the land', b.home === '磚' && b.out.every(t => t !== '灶' && t !== '櫃' && t !== '舟') && !b.ships, [b.home, b.out]);
     ok2('v0.9.5: …the stove and the chest outside, with what was in it (and the net and the bag left out, v0.9.6), come back as one sack near where you were born', b.sack === ['中漁網×1', '木×5', '櫃×1', '灶×1', '灶×1', '鼎×1', '青冥落羽×1', '魚×4'].sort().join(',') && b.near !== null && b.near <= 60, [b.sack, b.near]);
     ok2('v0.9.8: …a 灶 and a 鼎 with fuel on their racks come back carrying it, each in a slot of its own (not merged with the bare 灶, the fuel not loose)', b.rack === '灶:木7+精煤1,鼎:木9', b.rack);
@@ -7356,7 +7393,7 @@ try {
     await page.evaluate(() => { localStorage.setItem('xieyi.resume', '4'); });
     await page.goto(base, { waitUntil: 'load' }); await started();
     const m = await page.evaluate(([brick, k2]) => { const g = XIEYI.game, GM = XIEYI.Game; g.save(); const sv = JSON.parse(localStorage.getItem(GM.slotKey(0))), st2 = GM.slotState(2); return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, brick: g.world.get(brick[0], brick[1]), toast: document.getElementById('toasts').textContent, b2: st2 && st2.bad, imp: XIEYI.Xfer.refuse(JSON.parse(localStorage.getItem(k2)), 3) }; }, [d.brick, k2]);
-    ok2('v0.9.91: …a demo save moves onto the full game\'s 2400 paper: the home island is untouched (the brick is still there) and a toast says the paper unfolds', m.gen === 5 && m.R === 1200 && m.saved === 5 && m.brick === '磚' && /紙展開了/.test(m.toast), m);
+    ok2('v0.9.91: …a demo save moves onto the full game\'s 2400 paper (v0.9.137: the seventh generation): the home island is untouched (the brick is still there) and a toast says the paper unfolds', m.gen === 7 && m.R === 1200 && m.saved === 7 && m.brick === '磚' && /紙展開了/.test(m.toast), m);
     ok2('v0.9.91: …the old-paper save can only be exported or deleted: its slot reads as paper, and importing one is refused', m.b2 === 'paper' && /舊版的紙/.test(m.imp || ''), { b2: m.b2, imp: m.imp });
     await page.evaluate(() => { const g = XIEYI.game; g.save = () => true; localStorage.setItem('xieyi.save.v5.3', localStorage.getItem('xieyi.live')); localStorage.removeItem('xieyi.live'); });
     await page.goto(base + '?demo=1', { waitUntil: 'load' }); await page.waitForTimeout(150);

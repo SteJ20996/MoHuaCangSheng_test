@@ -230,7 +230,7 @@ if (!RAW || true) {
   await full.goto(base + 'index.html?slot=1&over=0', { waitUntil: 'load' }); await full.waitForTimeout(400);
   const cont = await full.evaluate(() => { const b = document.getElementById('btn-saves'); const txt = document.getElementById('saves') ? document.getElementById('saves').textContent : ''; return { txt: txt.slice(0, 300) }; });
   const r2 = await full.evaluate(() => new Promise((res) => { const card = [...document.querySelectorAll('.save-card')][0]; const load = card && [...card.querySelectorAll('button')].find(b => /讀這格|接著|Load|ロード/.test(b.textContent)); if (load) { load.click(); load.click(); } setTimeout(() => { const g = window.XIEYI && XIEYI.game; res(g ? { gen: G.GEN, demo: !!g.demo(), toasts: [...document.querySelectorAll('.toast')].map(t => t.textContent.slice(0, 80)) } : { nogame: true, card: card && card.textContent.slice(0, 120) }); }, 2500); }));
-  ok('the full game loads the demo save and moves it onto the full paper (gen 5), saying the paper unfolds', r2.gen === 5 && r2.demo === false && (r2.toasts || []).some(t => /紙展開了/.test(t)), { r, r2, cont });
+  ok('the full game loads the demo save and moves it onto the full paper (gen 7 since v0.9.137; gen 5 before), saying the paper unfolds', r2.gen === 7 && r2.demo === false && (r2.toasts || []).some(t => /紙展開了/.test(t)), { r, r2, cont });
   await full.close();
 }
 ok('no page errors and no console errors anywhere', !errs.length, errs.slice(0, 8));
