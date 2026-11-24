@@ -67,6 +67,10 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
   const bad = (t) => { const out = []; for (const re of R) { re.lastIndex = 0; let m; while ((m = re.exec(t))) out.push(m[0]); } for (const re of Fr) { const m = re.exec(t); if (m) out.push('soft:' + m[0]); } if (/[-]/.test(t)) out.push('token'); return out; };
   const found = []; const look = (where) => { const t = document.body.innerText; const b = bad(t); if (b.length) found.push(where + ': ' + b.join(',') + ' …' + t.slice(Math.max(0, t.search(b[0].replace(/^soft:/, '')) - 30), t.search(b[0].replace(/^soft:/, '')) + 30)); };
   const blanks = [];
+  // v0.10.15 自查：整局玩下來，每一次 tr() 的中英日都要齊——一邊有字、一邊被剪成空的（或剩記號），就是剪過頭或漏剪（不靠名單）
+  const trOdd = []; { const o = EN.tr.bind(EN), blank = (x) => typeof x === 'string' && x.trim() === '', full = (x) => typeof x === 'string' && x.trim() !== '';   // 記號由「看得到的字不能有記號」那幾條管（中間的字串可以有，例如農書五穀表顯示前另外剪掉）
+    const TR_OK = ['耐 '];   // 原始碼刻意的：英文版耐久只寫數字
+    EN.tr = (a, b, c) => { const v = [a, b, c]; if (v.some(blank) && v.some(full) && TR_OK.indexOf(a) < 0) { const k = v.map(x => (blank(x) ? '✗' : '') + String(x).replace(/[\ue000-\uf8ff]/g, '⟨記號⟩').slice(0, 400)).join(' ‖ '); if (!trOdd.includes(k)) trOdd.push(k); } return o(a, b, c); }; }
   g.ents.snuffP = 0; w.fogP = 0; g.warnEnabled = false; g.ambOn = false; w.fogStep = 1e9; g.ents.dashT = 1e9; g.swellP = 0;
   const tick = (n, dt) => { for (let i = 0; i < n; i++) g.update(dt || 0.05); };
   const nb = (x, y) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].find(([a, b]) => { const d = DB[w.get(a, b)]; return d && d.walk > 0 && d.kind !== 'water' && !w.placeAt(a, b) && !g.ents.at(a, b); });
@@ -91,6 +95,14 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
   }
   setLang('hant');
   ok('every panel (craft, journal, almanac, map, help, pause) in zh/en/ja shows nothing from later content or outside the demo', !found.length, found.slice(0, 12));
+  { // v0.10.15 自查：試玩裡按得到的動作鍵都按一遍（L 神兵、P、O、Y、V、R、Q、F、Z、T、X），中英日；說的話不能是空的、不能帶後面的內容
+    const n0 = seen.length, acts = [['L', () => g.drawGod()], ['P', () => g.cycleGroup('weapon')], ['O', () => g.cycleGroup('farm')], ['Y', () => g.toggleSling()], ['V', () => g.useItem()], ['R', () => g.sleep()], ['Q', () => g.pressFeed()], ['F', () => g.pressPlace()], ['Z', () => g.cycle(1)], ['T', () => { g.toggleGaze(); if (g.gaze) g.toggleGaze(); }], ['X', () => { g.openXie && g.openXie(); const x = document.getElementById('xie'); if (x && !x.classList.contains('hidden')) (g.closeXie ? g.closeXie() : x.classList.add('hidden')); g.xie = null; }]];
+    const keyLog = [];
+    for (const [k] of langs) { setLang(k); for (const [key, fn] of acts) { const m0 = seen.length; try { fn(); } catch (e) { keyLog.push(key + ' threw ' + e.message); } for (const t of seen.slice(m0)) keyLog.push(k + ' ' + key + ' → ' + t); g.paused = false; } }
+    setLang('hant');
+    const keyBad = keyLog.filter(t => / threw |→ (toast|message|hintOnce|talk)\|\s*$/.test(t) || bad(t.replace(/^.*?→ /, '')).length);
+    ok('v0.10.15: every action key the demo can press (L, P, O, Y, V, R, Q, F, Z, T, X) in zh/en/ja says something readable, never blank, never later content', !keyBad.length, { bad: keyBad.slice(0, 8), said: keyLog.slice(0, 6) });
+  }
   const craftCats = (() => { g.toggleCraft(); g.craftCat = '全部'; g.buildCraft(); const c = [...document.querySelectorAll('#craft-cats button')].map(b => b.textContent.replace(/\d+$/, '')); const n = document.querySelectorAll('#craft-list .recipe').length; g.toggleCraft(); return { c, n }; })();
   ok('the craft panel lists only the demo’s recipes and no empty category', craftCats.n === G.DEMO_RECIPES.length && craftCats.c.indexOf('神兵') < 0, craftCats);
   // 生存之道的專題：每一個細類都點得到東西
@@ -175,14 +187,34 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
   // 一路上的提示、說話、橫幅
   const allSeen = seen.join('\n'), sb = bad(allSeen);
   ok('every toast, message, hint and conversation seen along the way is free of later content, unknown marks and things outside the demo', !sb.length, { bad: sb, sample: [...new Set(seen.filter(s => bad(s).length))].slice(0, 30) });
-  const empties = seen.filter(s => /^(toast|talk)\|\s*$/.test(s));
-  ok('no toast or conversation came up blank (text cut from the demo file)', !empties.length, empties.slice(0, 5));
+  const empties = seen.filter(s => /^(toast|talk|message|hintOnce)\|\s*$/.test(s));
+  ok('no toast, message, hint or conversation came up blank (text cut from the demo file)', !empties.length, empties.slice(0, 5));
   ok('nothing the demo can’t have was ever handed out (game.demoMiss)', !(g.demoMiss || []).length, g.demoMiss);
+  ok('v0.10.15: every tr() call along the way had all of zh/en/ja or none of them (nothing cut on one side only)', !trOdd.length, trOdd.slice(0, 12));
+  const demoKeys = { items: Object.keys(G.ITEMS).filter(k => G.DEMO_NOT.indexOf(k) < 0), tiles: [...new Set(kindList)], recipes: G.DEMO_RECIPES.slice() };
   const save = localStorage.getItem('xieyi.save.v5'); let s = null; try { s = JSON.parse(save); } catch (e) { }
-  return { checks, save: !!s, gen: s && s.world && s.world.gen, demo: s && s.demo };
+  return { checks, save: !!s, gen: s && s.world && s.world.gen, demo: s && s.demo, demoKeys };
 }, [STRICT_SRC, SOFT_SRC, RAW]);
 for (const [name, cond, info] of res.checks) ok(name, cond, info);
-ok('the demo save is written on the demo paper (gen 6) and marked as a demo save', res.save && res.gen === 6, res);
+ok('the demo save is written on the demo paper (gen 6) and marked as a demo save', res.save && res.gen === 6, { save: res.save, gen: res.gen, demo: res.demo });
+
+// ---------- v0.10.15 自查：試玩看得到的說明，沒有被剪過頭 ----------
+{ const dump = () => { const G = window.G, o = {}, F = (x, fs) => fs.map(f => typeof x[f] === 'string' ? x[f] : '');
+    for (const k in G.ITEMS) o['I:' + k] = F(G.ITEMS[k], ['flavor', 'enFlavor', 'jaFlavor']);
+    for (const k in G.DB) o['D:' + k] = F(G.DB[k], ['flavor', 'enFlavor', 'jaFlavor']);
+    for (const r of G.RECIPES) o['R:' + r.id] = F(r, ['note', 'enNote', 'jaNote', 'demoNote', 'enDemoNote', 'jaDemoNote']);
+    for (const k in G.MEALS) o['M:' + k] = F(G.MEALS[k], ['text', 'enText', 'jaText']);
+    return o; };
+  const grab = async (url) => { const pg = await browser.newPage(); watch(pg); await pg.goto(url, { waitUntil: 'load' }); await pg.waitForFunction(() => window.G && window.G.ITEMS); const d = await pg.evaluate(dump); await pg.close(); return d; };
+  const full = await grab(base + 'index.html'), raw = await grab(base + 'index.html?demo=1'), built = RAW ? null : await grab(pageUrl.replace(/[?&]$/, ''));
+  const K = res.demoKeys, keys = [...K.items.map(k => 'I:' + k), ...K.tiles.map(k => 'D:' + k), ...K.recipes.map(k => 'R:' + k)];
+  const gone = []; for (const k of keys) { const f = full[k], r = raw[k]; if (!f || !r) continue; for (let i = 0; i < 3; i++) if (f[i].trim() && !r[i].trim()) gone.push(k + '#' + ['zh', 'en', 'ja'][i] + ': ' + f[i].slice(0, 60)); }
+  ok('v0.10.15: no demo item, tile or recipe has its description trimmed away in zh, en or ja (the demo trim keeps the clauses that are about the demo)', !gone.length, gone.slice(0, 10));
+  if (built) {
+    const diff = []; for (const k of [...keys, ...Object.keys(raw).filter(k => k.startsWith('M:'))]) { const r = raw[k], b = built[k]; if (!r) continue; if (!b) { diff.push(k + ': missing in the demo file'); continue; } for (let i = 0; i < r.length; i++) if (r[i] !== b[i]) diff.push(k + '#' + i + ': ' + JSON.stringify(r[i].slice(0, 50)) + ' → ' + JSON.stringify(b[i].slice(0, 50))); }
+    ok('v0.10.15: every description the demo can show (items, tiles, recipes, meals; zh/en/ja) reads the same in the demo file as in the source with ?demo=1 (the cut only removes what the demo never shows)', !diff.length, diff.slice(0, 10));
+  }
+}
 
 // ---------- 存檔帶到完整版 ----------
 if (!RAW || true) {
