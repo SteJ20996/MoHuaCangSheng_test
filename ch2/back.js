@@ -73,7 +73,7 @@
   const KNOT_ALL = [['NE', '東北報德', 'Repaid Virtue in the northeast', '北東の報徳'], ['SW', '西南背陽', 'Turned-from-Sun in the southwest', '南西の背陽'], ['SE', '東南常羊', 'Wandering Sheep in the southeast', '南東の常羊']];   // 西北蹏通最後繫，不列
   const KNOT_IN = 0.92, KNOT_R = 6, KNOT_HEMP = 6, KNOT_STA = 10;
   // v0.10.12 交情與長明株（docs/DAILY.md〈一百六十四〉四、八，〈一百六十五〉）
-  const TRUST = { talk: 1, knot: 3, need: 20, tier: [5, 12, 20] };   // 跟后土、噎鳴說話各一天頭一回 +1；每繫一條維 +3；「透」要二十（v0.10.14 用）；噎鳴照這三級說后土怎麼看你
+  const TRUST = { talk: 1, knot: 3, need: 20, tier: [5, 12, 20] };   // 跟后土、噎鳴說話各一天頭一回 +1；每繫一條維 +3；「透」要二十（結局那一版用）；噎鳴照這三級說后土怎麼看你
   const TREE = { r: 5, grow: 3, day: 7, night: 2.5, see: 2.5, col: [222, 234, 246], moon: [150, 164, 204] };   // 長明株：繫好的結（西北是地縫）五格內種若華；三日長成；地上白天照七格、入夜兩格半；站在株下兩格半內看得見天光
   const JOBS = ['fly', 'hua', 'flower', 'sky'], JOB_TRUST = { fly: 2, hua: 2, flower: 2, sky: 3 };   // 噎鳴託的事，一件一件來：帶螢囊給他看、給一朵若華、帶一朵地上的花、替他到長明株下看一次白天
   // 后土（〈一百三十一〉三「綱舉目張」的初見：冷）：共工的兒子，在第一條若木的根下背對著人站著；不動、不打
@@ -604,8 +604,34 @@
           const nx = JOBS[y.job]; if (nx) lines.push(this.jobText(nx, false)); else lines.push(T_('「你替我做的，我都數著。」', '“Everything you’ve done for me, I keep count of.”', '「お前がしてくれたこと、ぜんぶ数えてあるよ」'));
           g.barSig = ''; if (g.buildBag) g.buildBag();
         } else if (job) lines.push(this.jobText(job, false));
-        if (!first) { const t = this.trust(), tier = TRUST.tier; lines.push(t >= tier[2] ? T_('「父親說，要是哪天紙又要翻，他想先問問你。」', '“Father says if the paper is ever about to turn over again, he’d like to ask you first.”', '「父さんが言ってた。もしまた紙がひっくり返りそうになったら、まずお前に聞いてみたいって」') : t >= tier[1] ? T_('「父親說你這人說話算話。他從前不誇人的。」', '“Father says you keep your word. He never used to praise anyone.”', '「父さんが、お前は言ったことを守るって。前は人をほめたりしなかったのに」') : t >= tier[0] ? T_('「父親今天問我，你來過沒有。」', '“Today Father asked me whether you’d been by.”', '「今日、父さんに聞かれたよ。お前が来たかって」') : T_('「父親不提你。」', '“Father doesn’t mention you.”', '「父さんは、お前のことを口にしない」')); }
-        g.talk(T_('噎鳴', 'Yeming', '噎鳴'), lines, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.yemTip) { s.yemTip = 1; g.toast(T_('噎鳴', 'Yeming', '噎鳴'), T_('噎鳴替幽都數日子：問他就知道今天第幾日、什麼節氣。他會託你幾件小事。跟他、跟后土說話（一天頭一回），替他辦事，繫回斷了的維，交情就深一點。', 'Yeming counts Youdu’s days: ask him the day and the solar term. He will ask you for a few small favours. Talking with him and with Houtu (the first time each day), doing what he asks and tying back the broken cords all deepen their trust in you.', '噎鳴は幽都の日を数えている。聞けば今日が何日目か、どの節気かがわかる。ちょっとした頼みごとをしてくる。彼や后土と話す（一日に最初の一回）、頼みを果たす、断たれた維を結び直す——そのたびに交情が深まる。'), 12000); } } }]);
+        if (!first) lines.push(this.tierLine());
+        const done = { label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.yemTip) { s.yemTip = 1; g.toast(T_('噎鳴', 'Yeming', '噎鳴'), T_('噎鳴替幽都數日子：問他就知道今天第幾日、什麼節氣。他會託你幾件小事。跟他、跟后土說話（一天頭一回），替他辦事，繫回斷了的維，交情就深一點。', 'Yeming counts Youdu’s days: ask him the day and the solar term. He will ask you for a few small favours. Talking with him and with Houtu (the first time each day), doing what he asks and tying back the broken cords all deepen their trust in you.', '噎鳴は幽都の日を数えている。聞けば今日が何日目か、どの節気かがわかる。ちょっとした頼みごとをしてくる。彼や后土と話す（一日に最初の一回）、頼みを果たす、断たれた維を結び直す——そのたびに交情が深まる。'), 12000); } } };
+        if (first) { const intro = lines.splice(0, 4); g.talk(T_('噎鳴', 'Yeming', '噎鳴'), intro, [{ label: T_('然後呢', 'And then?', 'それで？'), fn: () => g.talk(T_('噎鳴', 'Yeming', '噎鳴'), lines, [done]) }]); return; }   // v0.10.13（DAILY〈一百六十六〉第 9 點）頭一回見面拆成兩頁：先說他是誰，再說今天的日子與託的事
+        g.talk(T_('噎鳴', 'Yeming', '噎鳴'), lines, [done]);
+      },
+      tierLine() { const t = this.trust(), tier = TRUST.tier; return t >= tier[2] ? T_('「父親說，要是哪天紙又要翻，他想先問問你。」', '“Father says if the paper is ever about to turn over again, he’d like to ask you first.”', '「父さんが言ってた。もしまた紙がひっくり返りそうになったら、まずお前に聞いてみたいって」') : t >= tier[1] ? T_('「父親說你這人說話算話。他從前不誇人的。」', '“Father says you keep your word. He never used to praise anyone.”', '「父さんが、お前は言ったことを守るって。前は人をほめたりしなかったのに」') : t >= tier[0] ? T_('「父親今天問我，你來過沒有。」', '“Today Father asked me whether you’d been by.”', '「今日、父さんに聞かれたよ。お前が来たかって」') : T_('「父親不提你。」', '“Father doesn’t mention you.”', '「父さんは、お前のことを口にしない」'); },   // 噎鳴照交情說后土怎麼看你（v0.10.13 抽出來，見聞錄也用）
+      jobShort(job) { return job === 'fly' ? T_('捉一囊螢給他看', 'show him a bag of fireflies', '蛍をひと袋捕まえて見せる') : job === 'hua' ? T_('給他一朵若華', 'give him a Ruo flower', '若華を一輪あげる') : job === 'flower' ? T_('從地上帶一朵花下來', 'bring a flower down from above', '表から花を一輪持ってくる') : job === 'sky' ? T_('替他在長明株底下看一次白天', 'see the daytime under an ever-bright tree for him', '代わりに長明株の下で昼を一度見る') : ''; },
+      // ---------- v0.10.13（DAILY〈一百六十六〉第 8 點）第二章的進度：小地圖的記號、見聞錄的「幽都」 ----------
+      miniMarks() {   // render.js 的小地圖問這裡：地縫（圈外也指著）、走到過的若木根、聽后土說過四維以後的結（還斷著的圈外也指著；網頁版只到第一段就不指）、長成的長明株
+        const s = this.st(), B = this.back, out = []; if (!B) return out;
+        const c = this.crack(); if (c) out.push({ x: c[0] + 1, y: c[1], col: '#efe5cf', r: 3, edge: true });
+        for (const gt of B.gates) if ((s.roots || {})[gt.id]) out.push({ x: gt.x, y: gt.y, col: '#fbe7a6', r: 2.5 });
+        if (s.knotTip) for (const k of B.knots || []) { const tied = !!(s.knots || {})[k.id]; out.push({ x: k.x, y: k.y, col: tied ? '#f0d696' : '#c8b89a', r: 3, ring: !tied, edge: !tied && this.mode !== 'first' }); }
+        for (const id in s.trees || {}) { const t = s.trees[id]; if (t && t.grown) out.push({ x: t.x, y: t.y, col: '#e6eef6', r: 2.5 }); }
+        return out;
+      },
+      journalHtml() {   // game.js 的見聞錄問這裡：四維、長明株、后土與噎鳴、走過的
+        const s = this.st(), B = this.back, kn = s.knots || {}, T0 = s.trees || {}, li = (x) => '<li>' + x + '</li>', d = g.day();
+        let h = '<h3>' + T_('四維', 'The four cords', '四維') + '</h3><p class="dim small">' + T_('《淮南子·天文訓》：東北報德、東南常羊、西南背陽、西北蹏通。', 'Huainanzi, Tianwen: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest.', '《淮南子·天文訓》：東北は報徳、東南は常羊、西南は背陽、西北は蹏通。') + '</p><ul>';
+        for (const k of (B && B.knots) || []) h += li('<b>' + T_(k.dir + k.name, k.en + ' (' + k.enDir + ')', k.jaDir + 'の' + k.ja) + '</b>　' + (kn[k.id] ? T_('繫上了（第 ' + kn[k.id] + ' 日）', 'tied (day ' + kn[k.id] + ')', '結んだ（' + kn[k.id] + '日目）') + ((s.slack || {})[k.id] ? T_('，鬆的', ', but slack', '、緩い') : '') : T_('還斷著（要麻 ' + (k.hemp || KNOT_HEMP) + ' 束）', 'still broken (takes ' + (k.hemp || KNOT_HEMP) + ' hemp)', 'まだ断たれている（麻 ' + (k.hemp || KNOT_HEMP) + ' 束がいる）')));
+        h += li('<b>' + T_('西北蹏通', 'Passing Hooves (northwest)', '北西の蹏通') + '</b>　' + T_('天柱下，就是你手上那一截地維。', 'under the Pillar: the length of cord in your hand.', '天柱の下、お前の手にあるあのひと筋の地維。')) + '</ul>';
+        h += '<h3>' + T_('長明株', 'Ever-bright trees', '長明株') + '</h3><p class="dim small">' + T_('繫好的維旁、或地縫旁五格內放一朵若華，三日長成。', 'Set a Ruo flower within five tiles of a tied cord or of the rift; it grows in three days.', '結び直した維か裂け目から五マス以内に若華を置けば、三日で育つ。') + '</p><ul>';
+        for (const id of ['NE', 'SW', 'SE', 'NW']) { const t = T0[id]; h += li('<b>' + this.cornerName(id) + '</b>　' + (t && t.grown ? T_('長成了（第 ' + t.grown + ' 日）', 'grown (day ' + t.grown + ')', '育った（' + t.grown + '日目）') : t ? T_('還在長，再 ' + Math.max(1, TREE.grow - (d - t.day)) + ' 日', 'growing, ' + Math.max(1, TREE.grow - (d - t.day)) + ' more day(s)', '育っている、あと ' + Math.max(1, TREE.grow - (d - t.day)) + ' 日') : (id === 'NW' || kn[id]) ? T_('還沒種', 'not planted yet', 'まだ植えていない') : T_('維還斷著，種了也不長', 'the cord is still broken; nothing will grow', '維がまだ断たれていて、植えても育たない'))); }
+        h += '</ul><h3>' + T_('后土與噎鳴', 'Houtu and Yeming', '后土と噎鳴') + '</h3><ul>';
+        h += li(s.houtu && s.houtu.met ? T_('后土在第一條若木的根下。', 'Houtu stands under the first Ruomu root.', '后土は最初の若木の根の下にいる。') : T_('還沒見過后土。', 'You have not met Houtu yet.', 'まだ后土に会っていない。'));
+        const y = s.yeming; if (y && y.met) { const job = JOBS[y.job || 0]; h += li(T_('噎鳴託的事：', 'Yeming’s favour: ', '噎鳴の頼みごと：') + (job ? this.jobShort(job) + (this.jobReady(job, y) ? T_('（辦好了，回去跟他說）', ' (done: go back and tell him)', '（済んだ。戻って話そう）') : '') : T_('都辦好了。', 'all done.', 'みな済んだ。'))); h += li(T_('噎鳴說：', 'Yeming says: ', '噎鳴いわく：') + this.tierLine()); }
+        h += '</ul><h3>' + T_('走過的', 'Where you have been', '歩いたところ') + '</h3><p>' + T_('到過 ' + Object.keys(s.roots || {}).length + ' 處若木的根下；斃了 ' + Object.keys(s.tubo || {}).length + ' 隻土伯。', 'Under ' + Object.keys(s.roots || {}).length + ' Ruomu root(s); ' + Object.keys(s.tubo || {}).length + ' Tubo slain.', '若木の根の下に ' + Object.keys(s.roots || {}).length + ' か所、土伯を ' + Object.keys(s.tubo || {}).length + ' 匹倒した。') + '</p>';
+        return h;
       },
       jobReady(job, y) { return job === 'fly' ? g.count('螢囊') >= 1 : job === 'hua' ? g.count('華') >= 1 : job === 'flower' ? g.count('花') >= 1 : job === 'sky' ? !!(y && y.saw) : false; },   // 託的事辦得成了沒（不收東西）
       jobDone(job, y) {   // 交差：螢囊給他看（不收）、若華與地上的花給他（收）、在長明株下看過白天

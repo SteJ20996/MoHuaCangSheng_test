@@ -6383,7 +6383,7 @@ const result = await page.evaluate(async () => {
         const beside = !!H && !!Y && U.cheb(H.x, H.y, Y.x, Y.y) <= 2;
         // 面向噎鳴按 E：開場（郭璞注、長明株）＋今天第幾日、節氣；一天頭一回交情 +1
         p.x = p.rx = Y.x; p.y = p.ry = Y.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
-        close(); g.pressGather(); const introT = txt(), introTitle = ttl(); close();
+        close(); g.pressGather(); const introTitle = ttl(), intro1 = txt(); g.talkPick(0); const introT = intro1 + txt(); close();   // v0.10.13 頭一回見面拆成兩頁
         const intro = /噎鳴/.test(introTitle) && /郭璞/.test(introT) && /生十二子/.test(introT) && /長明株/.test(introT) && new RegExp('第 ' + g.day() + ' 日').test(introT) && /螢/.test(introT) && C.trust() === 1;
         const tip = [...document.querySelectorAll('.toast')].some(t => /噎鳴/.test(t.textContent) && /交情/.test(t.textContent));
         g.pressGather(); const againT = txt(); close(); const sameDay = C.trust() === 1 && !/這一候/.test(againT);
@@ -6439,6 +6439,29 @@ const result = await page.evaluate(async () => {
         ok('v0.10.12: Houtu and Yeming can’t be struck; facing them the hint line says E talks (no 99999, no attack); under the paper the status bar says whether it is day or night above instead of “moon (night 0)”; an older save gets its trust from the cords already tied', spareH && spareY && mig && facingOk && statusOk, { spareH, spareY, mig, facingOk, statusOk, hY, hH, stNoon: stNoon.slice(0, 40), stNight: stNight.slice(0, 40) });
         g.renderer.draw(g, 0.016, 1);
         delete st.yeming; delete st.trees; delete st.trust; delete st.tday; delete st.houtu; delete st.treeTip; delete st.yemTip; B.set(nwAt.x, nwAt.y, '白');
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');
+      }
+      { // v0.10.13（DAILY〈一百六十六〉第 8、9 點）：見聞錄的「幽都」、紙背小地圖的記號、噎鳴頭一回見面拆兩頁
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
+        const a0 = B.anchor, gt = B.gates.slice().sort((u, v) => Math.hypot(u.x - a0[0], u.y - a0[1]) - Math.hypot(v.x - a0[0], v.y - a0[1]))[0];
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯');
+        st.houtu = { gate: gt.id, told: 1, met: g.day() }; delete st.yeming; delete st.tday; delete st.yemTip; p.x = p.rx = gt.x; p.y = p.ry = gt.y + 4; C.houtuTick();
+        const Y = g.ents.list.find(e => e.type === '噎鳴'); p.x = p.rx = Y.x; p.y = p.ry = Y.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
+        g.talking = null; g.pressGather(); const p1 = txt(); g.talkPick(0); const p2 = txt(); g.talkPick(0);
+        const twoPages = /郭璞/.test(p1) && /長明株/.test(p1) && !/第 \d+ 日/.test(p1) && /第 \d+ 日/.test(p2) && /螢/.test(p2) && !g.talking && [...document.querySelectorAll('.toast')].some(t => /噎鳴/.test(t.textContent) && /交情/.test(t.textContent));
+        // 見聞錄：下過紙背才有「幽都」；寫四維、長明株、后土與噎鳴、走過的
+        const k = B.knots.find(o => o.id === 'NE'); st.knots = { NE: g.day() }; st.slack = {}; st.trees = { NW: { x: 0, y: 0, day: 1, grown: 4 }, NE: { x: k.x, y: k.y + 2, day: g.day() } }; st.roots = { [gt.id]: 1 }; st.knotTip = 1;
+        const been0 = st.been; st.been = 0; g.journalTab = 'youdu'; g.renderJournal(); const noTab = !document.querySelector('#journal-tabs button[data-tab="youdu"]') && g.journalTab === 'see';
+        st.been = been0 || 1; g.journalTab = 'youdu'; g.renderJournal(); const jy = document.getElementById('journal-body').textContent, tabOk = !!document.querySelector('#journal-tabs button[data-tab="youdu"].on');
+        const journalOk = noTab && tabOk && /四維/.test(jy) && /東北報德/.test(jy) && /繫上了/.test(jy) && /西南背陽/.test(jy) && /還斷著/.test(jy) && /長成了/.test(jy) && /還在長/.test(jy) && /噎鳴託的事/.test(jy) && /若華/.test(jy) && /到過 1 處/.test(jy);
+        g.journalTab = 'see'; document.getElementById('journal').classList.add('hidden');
+        // 小地圖：地縫、根、結、長明株；遠的地縫與還斷著的結在圈邊指著
+        p.x = p.rx = gt.x; p.y = p.ry = gt.y + 1; const mk = C.miniMarks(), rift = mk.find(o => o.col === '#efe5cf'), sw = mk.find(o => o.x === B.knots.find(q => q.id === 'SW').x);
+        let drew = true; try { g.renderer.drawMini(g); } catch (e) { drew = String(e); }
+        const md = C.mode; C.mode = 'first'; const firstNoEdge = C.miniMarks().filter(o => o.ring).every(o => !o.edge); C.mode = md;
+        const miniOk = !!rift && rift.edge && !!sw && sw.ring && sw.edge && mk.some(o => o.col === '#fbe7a6') && mk.some(o => o.col === '#f0d696' && !o.ring) && mk.some(o => o.col === '#e6eef6') && drew === true && firstNoEdge;
+        ok('v0.10.13: meeting Yeming the first time is two pages (who he is, then today and his favour); the journal gets a 幽都 page once you have been down (the four cords, ever-bright trees per corner, Houtu and Yeming’s favour, roots reached); the minimap under the paper marks the rift, roots, cords and trees, with arrows at the rim pointing to the rift and to cords still broken (not on the web’s first stretch)', twoPages && journalOk && miniOk, { twoPages, journalOk, miniOk, noTab, tabOk, drew, firstNoEdge, jy: jy.slice(0, 60) });
+        delete st.knots; delete st.slack; delete st.trees; delete st.knotTip; delete st.yeming; delete st.tday; delete st.yemTip; delete st.houtu; for (const o of B.knots) B.set(o.x, o.y, '維'); C.applyKnots();
         g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背

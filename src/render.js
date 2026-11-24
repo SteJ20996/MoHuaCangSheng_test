@@ -1353,7 +1353,7 @@
         const x = p.x - half + i, y = p.y - half + j;
         if (!g.world.isSeen(x, y)) continue;                    // 沒看過的地方還是白紙
         const ch = g.world.get(x, y);
-        m.fillStyle = back ? (ch === '白' ? '#2a2723' : ch === '壁' ? '#5a5853' : ch === '華' || ch === '罅' ? '#fbe7a6' : (G.BACK_INK || {})[ch] ? '#7d776c' : '#4a4640') : g.world.isBurning(x, y) ? MINI['火'] : (MINI[ch] || '#999');
+        m.fillStyle = back ? (ch === '白' ? '#5d584e' : ch === '壁' ? '#262422' : ch === '黑' ? '#35506a' : ch === '華' || ch === '罅' || ch === '株' ? '#fbe7a6' : (G.BACK_INK || {})[ch] ? '#7d776c' : '#4a4640') : g.world.isBurning(x, y) ? MINI['火'] : (MINI[ch] || '#999');
         m.fillRect(i * px, j * px, px + 0.5, px + 0.5);
       }
       m.font = '11px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillStyle = '#1c1a17';
@@ -1362,6 +1362,16 @@
         const i = pl.x + (pl.w - 1) / 2 - p.x + half, j = pl.y + (pl.h - 1) / 2 - p.y + half;
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
         m.fillText(L(pl.ch || pl.name), i * px + px / 2, j * px + px / 2);
+      }
+      if (back && g.ch2 && g.ch2.miniMarks) {   // v0.10.13（DAILY〈一百六十六〉第 8 點）紙背：地縫、走到過的若木根、四維、長明株；在圈外的畫成圈邊的小箭頭
+        const R0 = S / 2 - 7, c0 = half * px + px / 2;
+        for (const mk of g.ch2.miniMarks()) {
+          const i = mk.x - p.x + half, j = mk.y - p.y + half, inside = Math.hypot(i - half, j - half) < half - 1.5;
+          m.fillStyle = mk.col; m.strokeStyle = mk.col; m.lineWidth = 1.5;
+          if (inside) { m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, mk.r, 0, 7); if (mk.ring) m.stroke(); else m.fill(); continue; }
+          if (!mk.edge) continue;
+          const a = Math.atan2(mk.y - p.y, mk.x - p.x); m.save(); m.translate(c0 + Math.cos(a) * R0, c0 + Math.sin(a) * R0); m.rotate(a); m.beginPath(); m.moveTo(5, 0); m.lineTo(-3, -4); m.lineTo(-3, 4); m.closePath(); if (mk.ring) m.stroke(); else m.fill(); m.restore();
+        }
       }
       m.fillStyle = 'rgba(200,198,192,0.85)';
       for (const f of g.world.fogs.values()) for (const k of f.cells) { const [x, y] = U.unkey(k), i = x - p.x + half, j = y - p.y + half; if (i >= 0 && j >= 0 && i < N && j < N && g.world.isSeen(x, y)) m.fillRect(i * px, j * px, px + 0.5, px + 0.5); }
