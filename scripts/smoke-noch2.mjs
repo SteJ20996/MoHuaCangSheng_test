@@ -44,6 +44,12 @@ try {
   // 存檔裡有第二章的東西（螢囊、若華）：沒有第二章時先收在 p.ch2.keep，不丟
   const keep = await pg.evaluate(() => { const g = XIEYI.game; g.save(); const s = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); s.player.bag = (s.player.bag || []).concat([{ n: '螢囊', c: 1 }, { n: '華', c: 2 }]); g.load(s); const p = g.player; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); localStorage.setItem('smoke.keep', JSON.stringify(sv)); return { bag: p.bag.some(x => x.n === '螢囊' || x.n === '華'), keep: (p.ch2 && p.ch2.keep || []).map(x => x.n + x.c).join(','), save: ((sv.player.ch2 || {}).keep || []).length }; });
   ok('v0.10.8: without Chapter Two, its things in a save (a firefly bag, Ruo flowers) are kept aside in the save, not thrown away', !keep.bag && keep.keep === '螢囊1,華2' && keep.save === 2, keep);
+  // 櫃裡的也收（v0.10.8 自查）：帶在身上的櫃、地上的櫃；收了以後那口櫃打得開
+  const keep2 = await pg.evaluate(() => { const g = XIEYI.game, p = g.player; g.save(); const s = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); delete s.player.ch2.keep;
+    s.player.bag = (s.player.bag || []).filter(x => x.n !== '櫃').concat([{ n: '櫃', c: 1, store: [{ n: '木', c: 3 }, { n: '螢囊', c: 1 }] }]); const ck = (p.x + 2) + ',' + p.y; s.world.chests = Object.assign({}, s.world.chests || {}, { [ck]: [{ n: '石', c: 2 }, { n: '華', c: 1 }] });
+    g.load(s); const ch = g.player.bag.find(x => x.n === '櫃' && x.store), wc = g.world.chests.get(ck) || []; let opened = true; try { g.world.set(p.x + 2, p.y, '櫃'); if (g.openChest) g.openChest({ x: p.x + 2, y: p.y }); else if (g.buildChest) { g.chestAt = { x: p.x + 2, y: p.y }; g.buildChest(); } } catch (e) { opened = String(e); } if (g.closeChest) g.closeChest();
+    return { inBag: !!ch && ch.store.map(x => x.n).join(), inWorld: wc.map(x => x.n).join(), keep: (g.player.ch2.keep || []).map(x => x.n).sort().join(), opened }; });
+  ok('v0.10.8: chapter-two things inside a chest you carry or a chest on the ground are kept aside too, and the chest still opens', keep2.inBag === '木' && keep2.inWorld === '石' && keep2.keep === '華,螢囊' && keep2.opened === true, keep2);
   await pg.close();
   // 二、殼給得出第二章、Steam 沒開：整章
   pg = await open('null');

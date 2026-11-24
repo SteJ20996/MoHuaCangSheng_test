@@ -1505,11 +1505,11 @@
       if (p.snuffT > 0) { p.snuffT = Math.max(0, p.snuffT - dt); if (!p.snuffT && hit && hit.light) this.message(tr('手裡的「' + hs.n + '」又點著了。', 'The ' + tn(hs.n) + ' in your hand is lit again.', '手の「' + tn(hs.n) + '」にまた火が点いた。')); }
       if (dark > 0.5 && hit && hit.light && hit.life && !(p.snuffT > 0)) {
         p.burn[hs.n] = (p.burn[hs.n] || 0) + dt;
-        if (p.burn[hs.n] >= hit.life) { p.burn[hs.n] = 0; this.removeItem(hs.n, 1); const om = hit.outMsg; this.message(om ? tr(om[0], om[1], om[2]) : tr('一支' + hs.n + '燃盡了。', EN.cap(EN.a(tn(hs.n))) + ' burned out.', tn(hs.n) + 'が一本燃え尽きた。')); if (hit.spent) { this.addItem(hit.spent, 1); this.barSig = ''; this.buildBag(); } }   // v0.10.7：燒完剩下東西的（螢囊剩麻布）
+        if (p.burn[hs.n] >= hit.life) { p.burn[hs.n] = 0; this.removeItem(hs.n, 1); const om = hit.outMsg; this.message(om ? tr(om[0], om[1], om[2]) : tr('一支' + hs.n + '燃盡了。', EN.cap(EN.a(tn(hs.n))) + ' burned out.', tn(hs.n) + 'が一本燃え尽きた。')); if (hit.spent) { const left = this.addItem(hit.spent, 1); if (left > 0) this.dropSack([{ n: hit.spent, c: left }], true); this.barSig = ''; this.buildBag(); } }   // v0.10.7：燒完剩下東西的（螢囊剩麻布）；v0.10.8：囊滿就擱在腳邊的小囊
       }
       const hat = this.hat();
       const otherLight = w.lightNear(p.x, p.y, 3) || this.heldLight() > 0 || this.ents.dragonNear(p.x, p.y, 3);   // 三格內有別的光，燈帽先熄著
-      p.hatIdle = !!(dark > 0.5 && otherLight);   // v0.10.7：記下來給 hatLight()（升級過的燈帽照這個真的熄掉）
+      p.hatIdle = !!(this.under() && dark > 0.5 && this.heldLight() > 0);   // v0.10.7：記下來給 hatLight()——只在紙背、手上有光（螢囊、火把）時，升級過的燈帽才真的熄掉；地上照舊（燈旁熄了會讓虎豹、魄不怕人，v0.10.8 自查改）
       if (dark > 0.5 && hat && hat.fuel > 0 && !otherLight) { const was = hat.fuel; hat.fuel = Math.max(0, hat.fuel - dt * (this.ents.ghostNear(p.x, p.y, 2) ? HAT_GHOST_BURN : 1));   // 魄兩格內：蠟燭燒三倍快
         this.candleCue(was, hat.fuel);   // 剩六十、二十息各響一聲（v0.9.123）
         if (hat.fuel <= 0) { this.toast(tr('燈帽暗了', 'Lamp hat out', '灯の帽子が消えた'), tr('蠟燭燒完了。選中蠟燭按 V 續上。', 'The candle burned down. Select a candle and press V to refit it.', '蝋燭が燃え尽きた。蝋燭を選んで V で継ごう。')); this.barSig = ''; } }
@@ -7667,7 +7667,12 @@
         } }
       // 舊存檔裡已經不存在的東西丟掉，身上的衣甲要對得上格子
       const known = (s) => !!(s && G.item(s.n));
-      if (!this.ch2) { const keep = (p.bag || []).filter(s => s && !known(s)); if (keep.length) { if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; p.ch2.keep = (p.ch2.keep || []).concat(keep); } }   // v0.10.7：沒有第二章（沒裝 DLC）時，第二章的東西（螢囊、若華……）先收在 p.ch2.keep，裝回來再還給你
+      if (!this.ch2) {   // v0.10.7：沒有第二章（沒裝 DLC）時，第二章的東西（螢囊、若華……）先收在 p.ch2.keep，裝回來再還給你；v0.10.8 自查：連帶在身上的櫃裡、地上的櫃與囊裡的也收
+        const keep = [], pick = (list) => Array.isArray(list) ? list.filter(s => { if (s && !known(s)) { keep.push(s); return false; } if (s && Array.isArray(s.store)) s.store = pick(s.store); return true; }) : list;
+        p.bag = pick(p.bag || []);
+        for (const M of [this.world.chests, this.world.bags]) if (M) for (const [k, list] of M) M.set(k, pick(list));
+        if (keep.length) { if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; p.ch2.keep = (p.ch2.keep || []).concat(keep); }
+      }
       p.bag = (p.bag || []).filter(known); p.tools = (p.tools || []).filter(known);
       for (const s of p.bag) if (s.store) { s.store = s.store.filter(known); if (!s.store.length) delete s.store; }   // 拆下來的櫃裡的東西也要是還存在的
       if (p.tool >= p.tools.length) p.tool = p.tools.length - 1;

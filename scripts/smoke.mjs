@@ -6236,6 +6236,18 @@ const result = await page.evaluate(async () => {
         let pages = []; for (let i = 0; i < 4; i++) { g.talking = null; C.talkHoutu(false); pages.push(g.talking ? document.getElementById('talk-text').textContent : ''); g.talkPick(0); }
         const cold = pages.every(t => t && !/打死我父親/.test(t)) && new Set(pages).size >= 3;
         ok('v0.10.7: the first time you reach a Ruomu root, Houtu (Gonggong’s son) stands under it with his back to you and speaks, coldly: he names the four cords of the earth (Tianwen chapter); after that E gets only a line or two, a different one each time', met && knot && still && cold, { met, knot, still, cold, metT: metT.slice(0, 30), pages: pages.map(t => t.slice(0, 16)) });
+        // v0.10.8 自查修的五條
+        const und2 = g.under; g.under = () => false; p.x = p.rx = ax; p.y = p.ry = ay + 5; p.sel = p.bag.findIndex(s0 => s0.n === '螢囊'); g.updateStats(0.01); const surf = !p.hatIdle && g.hatLight() > 7; g.under = und2; p.sel = -1; g.updateStats(0.01);   // 地上：手上有光，升級過的燈帽照樣亮（燈旁熄了虎豹、魄就不怕人）
+        p.x = p.rx = ht.x - 1; p.y = p.ry = ht.y; p.fx = -1; p.fy = 0; const fx0 = ht.x - 2; B.set(fx0, ht.y, '華'); g.talking = null; const hua0 = g.count('華'); g.pressGather(); const pickBy = g.count('華') === hua0 + 1 && !g.talking;   // 后土身旁、面向若華：E 是摘，不是說話
+        p.fx = 1; g.pressGather(); const talkFace = !!g.talking; g.talkPick(0); B.set(fx0, ht.y, '白');
+        p.x = p.rx = gt.x; p.y = p.ry = gt.y; p.fx = 0; p.fy = -1; delete st.hua; g.pressGather(); p.sel = p.bag.findIndex(s0 => s0.n === '華'); g.pressPlace(); st.hua[fk] = g.day() - 3; C.huaTick(); g.pressGather(); const reGrow = !!(st.hua && st.hua[fk] === g.day()) && B.get(gt.x, gt.y - 1) === '苔';   // 根梢放回自己的若華再摘，照樣記再開
+        st.hua[fk] = g.day() - 3; C.huaTick();
+        st.houtu = { gate: gt.id, due: 1e12 }; g.talking = null; C.talkHoutu(false); const once0 = /打死我父親/.test(g.talking ? document.getElementById('talk-text').textContent : ''); g.talkPick(0); st.houtu.due = 0; C.houtuTick(); const once = once0 && !!st.houtu.met && st.houtu.due === undefined && !g.talking;   // 開場白只演一次
+        delete st.houtu; st.roots = { [gt.id]: g.day() - 5 }; p.x = p.rx = gt.x; p.y = p.ry = gt.y + 1; C.rootTick(); const oldSave = !!st.houtu && st.houtu.gate === gt.id && st.houtu.due > 0; delete st.roots;   // 舊存檔：到過根下、沒有后土的，下次到根下補排
+        const hold = p.bag; p.bag = [{ n: '螢囊', c: 2 }]; for (let i = 0; i < 80 && g.canAdd('麻布', 1); i++) p.bag.push({ n: '石', c: 1, q: 'x' + i }); p.sel = 0; p.x = p.rx = ax; p.y = p.ry = ay + 5; p.burn['螢囊'] = 1439.9; const bagKeys = new Set(B.bags.keys()); g.updateStats(0.5);
+        const newBag = [...B.bags.keys()].find(k => !bagKeys.has(k)), dropped = !!newBag && B.bags.get(newBag).some(s0 => s0.n === '麻布') && g.count('螢囊') === 1;   // 囊滿時燒完的麻布擱腳邊
+        if (newBag) { B.bags.delete(newBag); const [bx, by] = newBag.split(',').map(Number); if (B.get(bx, by) === '囊') B.set(bx, by, '白'); } p.bag = hold;
+        ok('v0.10.8 (self-check fixes): above ground a held light no longer puts out the upgraded lamp hat; beside Houtu, E facing a Ruo flower picks it (facing him, you talk); a root-tip flower picked after you set your own back there still regrows; his opening speech plays once; an older save that reached a root gets him on the next visit; a burnt-out firefly bag with a full bag leaves its cloth in a sack at your feet', surf && pickBy && talkFace && reGrow && once && oldSave && dropped, { surf, pickBy, talkFace, reGrow, once, oldSave, dropped });
         g.ents.list = g.ents.list.filter(e => e.type !== '后土'); for (const k of ['houtu', 'knotTip', 'fly', 'flyTip', 'hua', 'huaPut', 'huaTip']) delete st[k];
         p.bag = bag0; p.sel = sel0; p.hatIdle = false;
       }

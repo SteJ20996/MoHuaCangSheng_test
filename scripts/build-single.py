@@ -28,7 +28,7 @@ SCRIPT = r'<script src="([^"]+)"></script>'
 CH2 = [s for s in re.findall(SCRIPT, body) if s.startswith('ch2/')]
 # v0.10.8：本體那一份，ch2/ 的第一個腳本換成載入，其餘拿掉；殼（desktop/preload.js 的 XIEYI_DLC）給得出第二章的程式才載，讀頁時同步寫進去
 CH2_LOADER = ("<script>\n// v0.10.8 第二章另放（Steam 上是 DLC）：殼給得出 ch2 的程式才載進來；沒有就照舊只有地上\n"
-              "(function () { var D = window.XIEYI_DLC, src = D && D.code ? D.code('ch2') : ''; if (src) document.write('<scr' + 'ipt>' + src.replace(/<\\/script/gi, '<\\\\/script') + '</scr' + 'ipt>'); })();\n</script>")
+              "(function () { var D = window.XIEYI_DLC, src = D && D.code ? D.code('ch2') : ''; if (!src) return; var s = document.createElement('script'); s.text = src; (document.head || document.documentElement).appendChild(s); })();\n</script>")   # v0.10.8 自查：DOM 插入的 script 插進去就同步執行，不經 HTML 解析
 def base_script(m):
     if not m.group(1).startswith('ch2/'): return script(m)
     return CH2_LOADER if m.group(1) == CH2[0] else ''

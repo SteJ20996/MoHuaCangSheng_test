@@ -248,7 +248,8 @@
         const yb = g.under() ? this.backEnts.list.find(o => o.type === '黃獸' && U.cheb(o.x, o.y, p.x, p.y) <= 2) : null;
         if (yb && (!e || e === yb)) { this.talkYellow(); return true; }
         const ht = g.under() ? this.backEnts.list.find(o => o.type === '后土' && U.cheb(o.x, o.y, p.x, p.y) <= 2) : null;   // v0.10.7
-        if (ht && (!e || e === ht)) { this.talkHoutu(false); return true; }
+        const tch = w.get(t.x, t.y), td = DB[tch];
+        if (ht && (e === ht || (!e && U.cheb(ht.x, ht.y, p.x, p.y) <= 1 && tch !== '華' && !(td && (td.yield || td.kind === 'object'))))) { this.talkHoutu(false); return true; }   // v0.10.8 自查：面向他，或在他身旁、面前沒有可取的東西，才跟他說話（原本兩格內的 E 全被攔下）
         if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.askCrack(); return true; }
         if (g.under() && w.get(t.x, t.y) === '華' && !e) { this.pickHua(t.x, t.y); return true; }   // v0.10.7 摘若華
         return false;
@@ -260,7 +261,8 @@
         if (!g.canAdd('華', 1)) { g.message(T_('囊裡放不下若華了。', 'No room in your bag for the Ruo flower.', '袋に若華を入れる場所がない。')); if (root.SFX) SFX.fail(); return; }
         const put = s.huaPut && s.huaPut[k];
         this.back.set(x, y, put ? put : '苔');
-        if (put) delete s.huaPut[k]; else if (this.huaSpot(x, y)) { s.hua = s.hua || {}; s.hua[k] = g.day(); }
+        if (put) delete s.huaPut[k];
+        if (this.huaSpot(x, y)) { s.hua = s.hua || {}; s.hua[k] = g.day(); }   // 根梢那幾格不管是不是自己放的，摘了都記再開（v0.10.8 自查：放回根梢再摘就永遠不開了）
         g.addItem('華', 1); g.stats.picked = (g.stats.picked || 0) + 1;
         g.fx.push({ type: 'float', x, y: y - 0.3, text: '+' + tn('若華'), color: '#fbe7a6', t: 0, dur: 1 }); if (root.SFX && SFX.pick) SFX.pick();
         if (!s.huaTip) { s.huaTip = 1; g.toast(T_('若華', 'Ruo flower', '若華'), T_('摘下來的若華照樣亮著。拿著面向紙背的空地按 F 放下，就是一盞不用添油的燈；根梢的若華摘了，三日後再開。離了紙背它就不亮，地上放不得。', 'Picked, the Ruo flower still glows. Hold it, face open ground on the back of the paper and press F to set it down: a lamp that needs no oil. Those at the root tips grow back three days after you pick them. Away from the back of the paper it gives no light, so it can’t be set down above ground.', '摘んだ若華もそのまま光っている。持って紙の裏の空き地に向かい F で置けば、油のいらない灯になる。根の先の若華は摘んでも三日でまた咲く。紙の裏を離れると光らないので、表には置けない。'), 10000); }
@@ -332,7 +334,7 @@
           [T_('「四角的維，你自己去看。」', '“The cords at the four corners: go and see for yourself.”', '「四隅の維は、自分の目で見てこい」')],
         ];
         if (first || !h.told) {
-          h.told = 1;
+          h.told = 1; if (!h.met) h.met = g.day(); delete h.due;   // 開場白只演一次（v0.10.8 自查：到根下兩息半內先按 E，會再演一次）
           g.talk(T_('后土', 'Houtu', '后土'), met, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.knotTip) { s.knotTip = 1; g.toast(T_('四維', 'The four cords', '四維'), T_('地維斷成四條，在紙背的四角：東北報德、東南常羊、西南背陽、西北蹏通（《淮南子·天文訓》）。西北那條就是你下來的地縫。', 'The cord of the earth is broken into four, at the four corners of the back of the paper: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest (Huainanzi, Tianwen). The northwest one is the rift you came down.', '地維は四本に断たれ、紙の裏の四隅にある：東北の報徳、東南の常羊、西南の背陽、西北の蹏通（《淮南子·天文訓》）。北西の一本が、お前の下りてきた裂け目だ。'), 12000); } } }]);
           return;
         }
@@ -511,7 +513,9 @@
       rootTick() {   // 走到若木的根下（若華三格內）：第一段的目的地
         const p = g.player, s = this.st(), gt = this.back.rootAt(p.x, p.y);
         if (!gt || Math.hypot(p.x - gt.x, p.y - gt.y) > 3) return;
-        s.roots = s.roots || {}; if (s.roots[gt.id]) return;
+        s.roots = s.roots || {};
+        if (!s.houtu && Object.keys(s.roots).length) s.houtu = { gate: gt.id, due: U.r4(g.world.time + 2.5) };   // v0.10.8 自查：v0.10.4–v0.10.6 已經到過根下的存檔，下次走到根下再請后土出來
+        if (s.roots[gt.id]) return;
         const first = !Object.keys(s.roots).length; s.roots[gt.id] = g.day(); if (first) s.root1 = g.day();
         if (first && !s.houtu) s.houtu = { gate: gt.id, due: U.r4(g.world.time + 2.5) };   // v0.10.7：后土在第一條根下，兩息半後開口
         g.toast(T_('若木之根', 'The root of a Ruomu tree', '若木の根'), T_('若木的根從頭頂垂下來，根梢開著若華，自己亮著——〈天問〉「羲和之未揚，若華何光？」這裡是地上那棵若木的正下方。土伯守在門口，不進來。' + (first ? '找到光了。' : ''), 'Ruomu roots hang from overhead, and at their tips the Ruo flowers glow on their own: “Before Xihe has risen, how does the Ruo flower shine?” (Tianwen). You are right under the Ruomu tree on the surface. The Tubo keeps the gate and does not come in.' + (first ? ' You have found light.' : ''), '若木の根が頭上から垂れ、根の先に若華が咲いて自ら光っている。〈天問〉「羲和の未だ揚がらざるに、若華何ぞ光る」。ここは表の若木の真下だ。土伯は門を守り、中へは入ってこない。' + (first ? '光を見つけた。' : '')), first ? 12000 : 6000);
