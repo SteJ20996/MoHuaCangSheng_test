@@ -6334,6 +6334,38 @@ const result = await page.evaluate(async () => {
         delete st.knots; delete st.houtu; delete st.shadeTip; delete st.pardTip; delete st.tubo; C.shadeK = 1; B.set(k.x, k.y, '維'); const ne = B.knots.find(o => o.id === 'NE'); B.set(ne.x, ne.y, '維'); C.applyKnots(); p.gates = hold; if (g.count('麻') > hemp0) g.removeItem('麻', g.count('麻') - hemp0);
         g.ents.list = g.ents.list.filter(e => e.type !== '土伯' && e.type !== '玄豹' && e.type !== '玄狐'); p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2;
       }
+      { // v0.10.11 東南常羊之維（使用者：「繼續做東南常羊」）：地不滿東南（黑水淹著）、玄蛇、繫不滿、后土
+        const k = (B.knots || []).find(o => o.id === 'SE'), R0 = G.WORLD_R;
+        const geo = !!k && k.x === Math.round(R0 * 0.92) && k.y === Math.round(R0 * 0.92) && B.get(k.x, k.y) === '維' && !!k.gate && k.beast === '玄蛇' && k.hemp === 9;
+        let wet = 0, open = 0; for (let y = k.y - 12; y <= k.y + 12; y++) for (let x = k.x - 12; x <= k.x + 12; x++) { const ch = B.get(x, y); if (ch === '壁') continue; open++; if (ch === '黑') wet++; }
+        const ring = [[1, 0], [0, 1], [-1, 0], [0, -1]].every(([dx, dy]) => B.get(k.x + dx, k.y + dy) === '黑'), flood = ring && open > 0 && wet / open > 0.5;
+        const lineD = (x, y) => { const vx = k.gate.x - k.x, vy = k.gate.y - k.y, L2 = vx * vx + vy * vy, t = Math.max(0, Math.min(1, ((x - k.x) * vx + (y - k.y) * vy) / L2)); return Math.hypot(x - k.x - vx * t, y - k.y - vy * t); };
+        const seen = new Set([(k.x - 1) + ',' + k.y]), q = [[k.x - 1, k.y]]; let reach = false;
+        while (q.length && seen.size < 60000) { const [x, y] = q.shift(); if (Math.hypot(x - k.gate.x, y - k.gate.y) <= 4) { reach = true; break; } for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, kk = nx + ',' + ny; if (seen.has(kk) || lineD(nx, ny) > 12) continue; const dd = G.DB[B.get(nx, ny)]; if (!dd || !(dd.walk > 0)) continue; seen.add(kk); q.push([nx, ny]); } }
+        ok('v0.10.11: the southeast cord of Wandering Sheep lies near the southeast corner — “the earth is not full in the southeast, so the waters gather there”: round it the caves are mostly black water, and a tunnel still leads to the nearest Ruomu', geo && flood && reach, { geo, flood, wet, open, reach, k: k && [k.x, k.y] });
+        // 玄蛇：只待在黑水與淖；沉著只見水紋；人到水邊兩格內冒出來纏：走不動、一息三點命、兩息半鬆開；打牠也鬆開；逍遙不惹不纏
+        const sa = k.x - 30, sb = k.y - 30; for (let y = sb - 8; y <= sb + 8; y++) for (let x = sa - 8; x <= sa + 8; x++) B.set(x, y, x >= sa + 2 ? '黑' : '白');
+        p.x = p.rx = sa; p.y = p.ry = sb; g.ents.list = g.ents.list.filter(e => !/^玄/.test(e.type) && e.type !== '土伯');
+        const dry = !g.ents.canStand('玄蛇', sa - 2, sb, true) && g.ents.canStand('玄蛇', sa + 4, sb, true) && g.ents.canStand('狼', sa - 2, sb, true);
+        for (let i = 0; i < 6; i++) C.foxTick(); const spawned = g.ents.list.filter(e => e.type === '玄蛇').length; g.ents.list = g.ents.list.filter(e => e.type !== '玄蛇');
+        const N = g.ents.add('玄蛇', sa + 2, sb, { moveT: 0, cd: 0 }); g.renderer.draw(g, 0.016, 1);
+        const hp0 = p.hp; C.snakeAct(N, p, 2); const coiled = !!C.coil && C.coil.e === N && N.up > 0 && !g.pass(sa - 1, sb) && !g.pass(sa, sb + 1);
+        g.renderer.draw(g, 0.016, 1); C.coilTick(1.01); const hurt = p.hp < hp0;
+        C.coilTick(1.6); const freed = !C.coil && g.pass(sa - 1, sb);
+        N.cd = 0; C.snakeAct(N, p, 2); const again = !!C.coil; N.hp -= 20; C.coilTick(0.1); const struck = !C.coil;
+        const d0 = g.diff; g.diff = Object.assign({}, d0, { key: 'story' }); N.cd = 0; N.provoked = 0; C.coil = null; C.snakeAct(N, p, 2); const calmNo = !C.coil; g.diff = d0;
+        p.hp = 100; C.coil = null; g.ents.list = g.ents.list.filter(e => e.type !== '玄蛇');
+        ok('v0.10.11: black snakes keep to black water and sludge, showing only ripples; come within two tiles of the water and one rises and coils round you — you can’t move and lose life each second until it lets go after two and a half; a blow makes it let go too; on 逍遙 it leaves you alone unprovoked', dry && spawned >= 1 && coiled && hurt && freed && again && struck && calmNo, { dry, spawned, coiled, hurt, freed, again, struck, calmNo });
+        // 繫東南：麻九束；繫上了也是鬆的（記 slack）；后土說東南那一套（東南何虧）
+        p.x = p.rx = k.x - 1; p.y = p.ry = k.y; p.fx = 1; p.fy = 0; st.tubo = { 'k:SE': g.day() }; const hemp0 = g.count('麻'); if (hemp0) g.removeItem('麻', hemp0);
+        g.addItem('麻', 6); p.sta = 100; g.message('-'); g.pressGather(); const short = /麻 9/.test(g.msgText || '') && !(st.knots && st.knots.SE);
+        g.addItem('麻', 3); g.pressGather(); const tiedSE = !!(st.knots && st.knots.SE) && !!(st.slack && st.slack.SE) && B.get(k.x, k.y) === '結' && g.count('麻') === 0 && [...document.querySelectorAll('.toast')].some(t => /常羊之維/.test(t.textContent) && /鬆/.test(t.textContent) && /東南何虧/.test(t.textContent));
+        st.houtu = { gate: B.gates[0].id, told: 1, met: g.day() }; g.talking = null; C.talkHoutu(false); const seT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
+        st.knots.NE = st.knots.SW = g.day() + 1; st.houtu.heard = { SE: 1, NE: 1 }; g.talking = null; C.talkHoutu(false); const lastT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
+        ok('v0.10.11: the southeast cord takes nine hemp — a longer rope — and even tied it stays slack (“Why is the southeast deficient?”), which the save remembers; Houtu expects it, and once all three are tied he points you to the northwest, under the Pillar', short && tiedSE && /常羊/.test(seT) && /東南何虧/.test(seT) && /三條都繫上了/.test(lastT) && /西北/.test(lastT), { short, tiedSE, seT: seT.slice(0, 20), lastT: lastT.slice(-50) });
+        delete st.knots; delete st.slack; delete st.houtu; delete st.snakeTip; delete st.tubo; B.set(k.x, k.y, '維'); for (const o of B.knots) B.set(o.x, o.y, '維'); C.applyKnots(); if (g.count('麻') > hemp0) g.removeItem('麻', g.count('麻') - hemp0); else if (g.count('麻') < hemp0) g.addItem('麻', hemp0 - g.count('麻'));
+        g.ents.list = g.ents.list.filter(e => !/^玄/.test(e.type) && e.type !== '土伯'); p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2;
+      }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;
