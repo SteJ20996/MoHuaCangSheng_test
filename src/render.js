@@ -44,6 +44,7 @@
   const WALL_TINT = { peak: 0.7, width: 0.16, k: [0.45, 0.2, 0.05] };   // 半路的餘燼色（v0.9.56）：墨字變光字的半路，字的亮度會跟夜裡的底一樣（深字變淺字一定會經過這一點，wallCross() 照當下的夜色算是 L 幾成），那一段字帶一點燈色的暗紅（燈色 × k），靠顏色跟偏藍的底分開；亮度照樣只往一個方向走，不閃
   const WALL_COVER = 0.01, WALL_EASE = 0.6;   // v0.9.56 使用者定：字塊至少百分之一落在燈的半徑裡（而且燈照得到它那一面）才換成發光字；燈點上、熄了、人帶著光走近走遠，那幾塊照 0.6 息慢慢亮、慢慢暗
   const BLOCK_FILL = { '磚': ['#dcc2a2', 'rgba(110,66,44,0.30)'], '甓': ['#c8cfd4', 'rgba(60,72,82,0.30)'], '墟': ['#d2cfc9', 'rgba(90,86,82,0.26)'] };
+  const GONG_GLOW = { land: ['255,92,48', '#ff9466'], sea: ['70,215,190', '#c4f7ec'], sky: ['205,220,255', '#f6f8ff'], pulse: 2.4 };   // v0.9.137 共工的字發光：[光的顏色, 提亮的筆畫色]
   const LM_PX = 10, LAMP = [255, 192, 96], BEACON = [255, 214, 130], FIRE = [255, 138, 58], STOVE = [255, 158, 70], TORCH = [255, 172, 82], DRAGON = [236, 214, 160], AZURE = [150, 230, 205];
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -369,6 +370,18 @@
         this.drawGlyph(at[5], fin, at[0], at[1], at[2], at[3], f);   // 同一個字疊在墨字上，透明度 L：墨色一路漸變成光色
       }
       ctx.restore();
+    }
+    // v0.9.137 使用者定（看過示意第二版，「我指的只是共工三種狀態下的字發光」）：只讓字發光——同一個字在夜色上再畫一次，筆畫提亮、外面一圈同色的光（canvas 的 shadowBlur），
+    //   不照四周、沒有光暈。陸「工」朱紅、海「共」青綠（潛在地裡時只有劃過的朱髮「彡」）、空倒懸的「天」冷白，朱髮跟著同色、淡一些；現本相時「共」照下一個模式的顏色。
+    //   夜裡亮、白天淡（照 this.dark），隨呼吸一明一暗（GONG_GLOW.pulse 弧度每息）。共工影不發光
+    gongGlow(e, px, py, now) {
+      const ctx = this.ctx, T = this.tile, m = e.shiftT > 0 ? (e.next || e.mode) : e.mode, dk = this.dark || 0;
+      const C = GONG_GLOW[m] || GONG_GLOW.land, pulse = 0.78 + 0.22 * Math.sin(now * GONG_GLOW.pulse), a = (0.5 + 0.5 * dk) * pulse;
+      const glow = (ch, x, y, size, rot, kx, ky, k) => { ctx.save(); ctx.shadowColor = 'rgba(' + C[0] + ',1)'; for (const [b, aa] of [[1.0, 0.75], [0.4, 0.9]]) { ctx.shadowBlur = size * b * this.dpr * 0.5; this.drawGlyph(ch, C[1], x, y, size, rot, a * aa * (k || 1), kx, ky); } ctx.restore(); };
+      if (e.shiftT > 0) { glow('共', px, py + T * 0.1, T * 1.9, 0); glow('彡', px, py - T * 1.05, T * 1.0, 0, 1, 1, 0.7); return; }
+      if (m === 'sea') { if (e.under) { for (let i = 0; i < 3; i++) glow('彡', px + (i - 1) * T * 0.22, py - T * 0.1 + Math.sin(now * 6 + i) * 2, T * 0.75, (i - 1) * 0.25, 1, 1, 0.8); } else { glow('共', px, py, T * 1.5, Math.sin(now * 2) * 0.05); glow('彡', px, py - T * 0.85, T * 0.8, 0, 1, 1, 0.6); } return; }
+      if (m === 'land') { glow('工', px, py, T * 1.25, 0, 1.1, 2.3); glow('彡', px, py - T * 1.75, T * 0.8, 0, 1, 1, 0.6); return; }
+      const lift = T * 1.0 + Math.sin(now * 1.2 + (e.bob || 0)) * 3; glow('天', px, py - lift, T * 1.9, Math.PI); glow('彡', px, py - lift + T * 0.95, T * 0.8, Math.PI, 1, 1, 0.6);
     }
     drawGlyph(ch, color, px, py, size, rot, alpha, kx, ky) {   // kx、ky：橫、縱拉長幾倍（野牛的身子，v0.7.2）
       const ctx = this.ctx, s = this.dpr, c = rot ? Math.cos(rot) : 1, sn = rot ? Math.sin(rot) : 0, ax = kx || 1, ay = ky || 1;
@@ -1134,6 +1147,7 @@
         ctx.restore();
       }
       if (this.wallAny) this.drawWallGlow(g);   // v0.9.55：被燈照著的擋光字換成發光字，畫在夜色之上；v0.9.56 照晨昏同時慢慢亮、慢慢暗
+      for (const e of g.ents.list) if (e.type === '共工' && !e.shade && e.x >= x0 && e.x <= x1 && e.y >= y0 && e.y <= y1) this.gongGlow(e, ox + e.rx * T + T / 2, oy + e.ry * T + T / 2, now);   // v0.9.137 使用者定：共工三副樣子的字發光（畫在夜色上面，夜裡亮、白天淡）
       // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
       for (const f of g.fx) {
         if (!AFTER_NIGHT.has(f.type) || f.t < 0) continue;   // v0.9.70：原本這一行漏了鯤、鵬（v0.9.21 起畫不出來），改成一張表
