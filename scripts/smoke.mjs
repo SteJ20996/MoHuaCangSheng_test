@@ -5103,6 +5103,13 @@ const result = await page.evaluate(async () => {
     ok('v0.9.17: the meal and the fish register are saved', sv.player.meal && sv.player.meal.k === '鯥' && sv.player.fishLog['何羅魚'] === 2, sv.player.meal);
     g.renderJournal(); const jt = document.getElementById('journal-body').textContent;
     ok('v0.9.17: the journal\'s 魚譜 quotes the source of a caught fish and only says where to look for the rest; 時令 gives today\'s sunrise and sunset', /魚譜/.test(jt) && /譙水出焉/.test(jt) && /青丘之澤的湖/.test(jt) && /日出約/.test(jt), jt.slice(0, 80));
+    { // v0.9.133（使用者問介面哪裡不明確，DAILY〈一百六十六〉第 3、4 點）：時令的晝長照曆法算；字典、製作欄的說明裡不再有版號
+      const yrs = (() => { let mx = 0, mn = 1; for (let d = 0; d < 365; d++) { const f = CAL.dayFrac(d); mx = Math.max(mx, f); mn = Math.min(mn, f); } const hm = (fr) => { const m = Math.round(fr * 1440); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }; return [hm(mx), hm(mn)]; })();
+      const latOk = jt.indexOf('北緯二十五度') >= 0 && jt.indexOf('夏至最長約 ' + yrs[0]) >= 0 && jt.indexOf('冬至最短約 ' + yrs[1]) >= 0 && jt.indexOf('三十二度') < 0;
+      const vers = []; const scanV = (o, path, dep) => { if (dep > 4 || !o) return; if (typeof o === 'string') { if (/v0\.\d/.test(o) && /[\u3040-\u30ff\u4e00-\u9fff]/.test(o)) vers.push(path); return; } if (typeof o !== 'object') return; for (const k of Object.keys(o)) scanV(o[k], path + '.' + k, dep + 1); };
+      for (const k of ['DB', 'ITEMS', 'RECIPES', 'KILN', 'PLACES', 'STELES']) scanV(G[k], k, 0);
+      ok('v0.9.133: the journal’s season line gives the longest and shortest day from the calendar (25° north: ' + yrs.join(' / ') + ', not the old 32° 14:06 / 9:54), and no description in the dictionary or crafting panel carries a version number', latOk && vers.length === 0, { latOk, yrs, vers: vers.slice(0, 5) });
+    }
     // 夜裡深海行船，文鰩魚飛上船
     { let deepX = null; for (let r = 30; r < 400 && !deepX; r++) if (w.raw(r, 0) === '淼' && w.deepSea(r, 0)) deepX = r; const kx = p.x, ky = p.y, ks = p.sailing; p.x = deepX; p.y = 0; p.sailing = true; w.time = 50 * D + D * 0.95; g.flyAcc = 20; U.trueRand = () => 0.01; p.bag = []; g.fishTick(0.01); U.trueRand = tr; const flew = g.count('文鰩魚') === 1; p.sailing = ks; p.x = kx; p.y = ky;
       ok('v0.9.17: sailing the deep sea at night, now and then a 文鰩魚 flies aboard (以夜飛)', flew); }
