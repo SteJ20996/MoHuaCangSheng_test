@@ -93,13 +93,13 @@
       pad: (g) => ['天黑以前要有光：做「火把」拿在手上，或做「燈帽」戴著。第 ' + g.diff.ghost + ' 夜起有魄，牠們怕光。累了，在床邊按十字鍵 ↓（或右搖桿往下撥）睡，一覺到天亮。',
         'Have a light before dark: a torch (火把) in your hand or a lamp hat (燈帽) on your head. Wraiths come from night ' + g.diff.ghost + ', and they fear light. When you are tired, press D-pad ↓ (or flick the right stick down) beside a bed to sleep till morning.',
         '暗くなる前に明かりを用意しよう。「松明」を手に持つか、「灯の帽子」をかぶる。' + g.diff.ghost + ' 夜目から魄が出る。魄は光を嫌う。疲れたら寝床のそばで十字キー ↓（か右スティックを下にはじく）で、朝まで眠る。'] },
-    { id: 'more', title: ['其他的鍵', 'Other keys', 'ほかのキー'], info: true, hl: '#keys',
-      kb: () => ['其他的鍵都寫在畫面最底下那一排：' + K('J') + ' 見聞錄、' + K('K') + ' 農書、' + K('H') + ' 生存之道（什麼都查得到）、' + K('Esc') + ' 暫停。暫停面板裡可以再走一遍教程。',
-        'The other keys are listed along the very bottom: ' + K('J') + ' journal, ' + K('K') + ' almanac, ' + K('H') + ' The Way to Survive (you can look anything up there), ' + K('Esc') + ' pause. The pause panel can run this tutorial again.',
-        'ほかのキーは画面のいちばん下の列に並んでいる：' + K('J') + ' 見聞録、' + K('K') + ' 農書、' + K('H') + ' 生存の道（何でも調べられる）、' + K('Esc') + ' 一時停止。一時停止画面から、この手引きをもう一度やり直せる。'],
-      pad: () => ['少用的都在 ' + P('b') + ' 的指令盤裡：見聞錄、農書、生存之道（什麼都查得到）、觀天、寫生……右搖桿往左撥是見聞錄、往右撥是農書。' + P('plus') + ' 暫停；暫停面板裡可以再走一遍教程，也能調手柄。',
-        'Everything else is on the ' + P('b') + ' command wheel: journal, almanac, The Way to Survive (you can look anything up there), sky, sketch… Flick the right stick left for the journal, right for the almanac. ' + P('plus') + ' pauses; the pause panel can run this tutorial again and set up the pad.',
-        'あまり使わないものは ' + P('b') + ' の指令盤にある：見聞録、農書、生存の道（何でも調べられる）、空を見る、写生……右スティックを左にはじくと見聞録、右にはじくと農書。' + P('plus') + ' で一時停止。一時停止画面から、この手引きのやり直しやパッドの設定ができる。'] },
+    { id: 'more', title: ['換兵器與其他的鍵', 'Switching tools, and other keys', '道具の替え方とほかのキー'], info: true, hl: '#keys',
+      kb: () => ['' + K('P') + ' 換武器、' + K('O') + ' 換農具、' + K('/') + ' 兩樣互換。其他的鍵都寫在畫面最底下那一排：' + K('J') + ' 見聞錄、' + K('K') + ' 農書、' + K('H') + ' 生存之道（什麼都查得到）、' + K('Esc') + ' 暫停。暫停面板裡可以再走一遍教程。',
+        K('P') + ' switches weapons, ' + K('O') + ' farm tools, ' + K('/') + ' swaps between them. The other keys are listed along the very bottom: ' + K('J') + ' journal, ' + K('K') + ' almanac, ' + K('H') + ' The Way to Survive (you can look anything up there), ' + K('Esc') + ' pause. The pause panel can run this tutorial again.',
+        K('P') + ' で武器、' + K('O') + ' で農具を替え、' + K('/') + ' で両者を入れ替える。ほかのキーは画面のいちばん下の列に並んでいる：' + K('J') + ' 見聞録、' + K('K') + ' 農書、' + K('H') + ' 生存の道（何でも調べられる）、' + K('Esc') + ' 一時停止。一時停止画面から、この手引きをもう一度やり直せる。'],
+      pad: () => [P('zl') + ' 拿出武器、再按換右邊一把，' + P('zr') + ' 是農具；按著它們把右搖桿往左右撥，一格一格換；按左搖桿兩樣互換。少用的都在 ' + P('b') + ' 的指令盤裡：見聞錄、農書、生存之道（什麼都查得到）、觀天、寫生……右搖桿往左撥是見聞錄、往右撥是農書。' + P('plus') + ' 暫停；暫停面板裡可以再走一遍教程，也能調手柄。',
+        P('zl') + ' takes out a weapon and, pressed again, the next one; ' + P('zr') + ' does the same for farm tools; hold either and flick the right stick left or right to step one slot; press the left stick to swap the two. Everything else is on the ' + P('b') + ' command wheel: journal, almanac, The Way to Survive (you can look anything up there), sky, sketch… Flick the right stick left for the journal, right for the almanac. ' + P('plus') + ' pauses; the pause panel can run this tutorial again and set up the pad.',
+        P('zl') + ' で武器を取り出し、もう一度で右隣へ。' + P('zr') + ' は農具。押したまま右スティックを左右にはじくと一つずつ替わる。左スティック押しこみで両者を入れ替える。あまり使わないものは ' + P('b') + ' の指令盤にある：見聞録、農書、生存の道（何でも調べられる）、空を見る、写生……右スティックを左にはじくと見聞録、右にはじくと農書。' + P('plus') + ' で一時停止。一時停止画面から、この手引きのやり直しやパッドの設定ができる。'] },
   ];
 
   let T = null;   // 進行中的：{ g, mode, i, s, infoT, sig }

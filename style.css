@@ -911,3 +911,23 @@ body.padlast .maphead .padhint { display: inline; }
 .tut-hl { outline: 2px solid var(--red) !important; outline-offset: 3px; animation: tut-hl 1.2s ease-in-out infinite; }
 @keyframes tut-hl { 50% { outline-color: rgba(180,57,42,.2); } }
 @media (max-width: 720px) { #tut { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); } #tut-body { font-size: 14px; } }
+/* v0.9.130 製作欄：材料做得出來的是連結（點了跳到做它那一條），右下角「回到剛才那一樣」 */
+.recipe .needs a.mk { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+.recipe .needs a.mk:hover { color: var(--red-2); text-decoration-style: solid; }
+.recipe.flash { animation: craft-flash 1.4s ease-out; }
+@keyframes craft-flash { 0%, 30% { box-shadow: 0 0 0 3px var(--red); background: rgba(180,57,42,.12); } 100% { box-shadow: 0 0 0 0 rgba(180,57,42,0); } }
+.craftfoot { justify-content: space-between; margin: 0; }
+#craft-back { margin-left: auto; }
+/* 不是配方做的材料：採得到的標綠「採」，灶窯釜釣獵等標褐；點了在旁邊跳出「怎麼得到」 */
+.recipe .needs a.src { color: inherit; text-decoration: underline dashed; text-underline-offset: 3px; cursor: help; }
+.recipe .needs a.src:hover { color: var(--red-2); }
+.recipe .needs .srctag { font-size: 10px; margin-left: 1px; padding: 0 2px; border-radius: 3px; vertical-align: super; line-height: 1; }
+.recipe .needs a.gather .srctag { color: #3d6b35; background: rgba(61,107,53,.12); }
+.recipe .needs a.other .srctag { color: #7a5320; background: rgba(122,83,32,.12); }
+.craftpanel { position: relative; }
+#craft-pop { position: absolute; z-index: 5; max-width: min(380px, calc(100% - 24px)); padding: 8px 12px 6px; background: var(--paper, #f6efe0); border: 1px solid var(--ink-2); border-radius: 6px; box-shadow: 0 6px 22px rgba(28,26,23,.28); font-size: 14px; line-height: 1.6; }
+#craft-pop .pophead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+#craft-pop .popx { padding: 0 8px; font-size: 16px; line-height: 1.4; }
+#craft-pop p { margin: 4px 0; }
+#craft-pop .srctag { display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 4px; border-radius: 3px; font-size: 12px; text-align: center; color: #7a5320; background: rgba(122,83,32,.14); }
+#craft-pop .srctag.gather { color: #3d6b35; background: rgba(61,107,53,.14); }
