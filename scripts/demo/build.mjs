@@ -257,7 +257,7 @@ if (args[0] === '--scan') {
   console.log(hits.length ? '掃到 ' + hits.length + ' 處' : '乾淨'); process.exit(hits.length ? 1 : 0);
 }
 if (args.length === 2 && !args[0].startsWith('--')) {
-  const ts = loadTs(); let html = fs.readFileSync(args[0], 'utf8');
+  const ts = loadTs(); let html = fs.readFileSync(args[0], 'utf8').replace(/\r\n/g, '\n');   // v0.9.135 上線時補：Windows 上 build-single.py 的 write_text 把換行寫成 CRLF，跨行的生存之道條目雜湊就對不上（正式庫的 Actions 抓到的）
   // 生存之道先剪（只動 HTML），拿到條目新舊序號的對照，提要（help-gist.js）照它重排
   const hp = scrubHelp(html); html = hp.html;
   { const m = /<script data-src="src\/game\.js">([\s\S]*?)<\/script>/.exec(html); if (!m) throw new Error('找不到 src/game.js 那一段'); loadTrim(m[1]); }
@@ -281,7 +281,7 @@ if (args.length === 2 && !args[0].startsWith('--')) {
   console.log('試玩剪好：拿掉生存之道 ' + hp.dropped.length + ' 條（' + hp.dropped.join('、') + '；其中試玩沒有的東西：' + softDropped.join('、') + '），記號 ' + TOK.size + ' 個，' + Buffer.byteLength(html) + ' 位元組，掃描乾淨');
 }
 if (args[0] === '--help-hash') {   // 印出 help.mjs 每條原本的雜湊（原本的條目改過、對完試玩那一份以後抄回 help.mjs）
-  const html = fs.readFileSync(args[1] || path.join(root, 'index.html'), 'utf8'); const cols = [];
+  const html = fs.readFileSync(args[1] || path.join(root, 'index.html'), 'utf8').replace(/\r\n/g, '\n'); const cols = [];
   const re = /<div class="cols (zh|en|ja)-only">([\s\S]*?)\n    <\/div>/g; let m; while ((m = re.exec(html))) cols.push(helpEntries(m[2]));
   for (const k of Object.keys(HELP_REWRITE)) { const i = cols[0].findIndex(e => keyOf(e.html) === k); console.log(JSON.stringify(k), i < 0 ? '找不到' : hashOf(cols.map(c => c[i].html))); }
 }
