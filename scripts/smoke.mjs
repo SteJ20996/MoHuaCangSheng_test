@@ -6191,7 +6191,7 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.7 收第一段（使用者定：逍遙的土伯不追只守門）：捉螢做螢囊、若華摘放、后土初見
         const gt = B.gates.slice().sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1]))[0];
-        const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|'), msg = () => document.getElementById('msg').textContent;
+        const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|'), msg = () => g.msgText || '', bag0 = p.bag, sel0 = p.sel; p.bag = [];   // 囊先騰空（前面的測試塞滿了），最後放回去
         // 逍遙的土伯：不追、只守門；挨了打才在門口還手，不抹血手印
         const ax = c[0] - 30, ay = c[1] - 30; for (let y = ay - 12; y <= ay + 12; y++) for (let x = ax - 12; x <= ax + 12; x++) B.set(x, y, '白');
         const d0 = g.diff; g.diff = Object.assign({}, d0, { key: 'story' });
@@ -6207,15 +6207,17 @@ const result = await page.evaluate(async () => {
         const hemp0 = g.count('麻布'); if (hemp0) g.removeItem('麻布', hemp0);
         g.pressCatch(); const needCloth = /麻布/.test(msg()) && g.count('螢囊') === 0;
         g.addItem('麻布', 2); g.pressCatch(); const caught = g.count('螢囊') === 1 && g.count('麻布') === 1 && C.flies(gt) === 8 && /螢囊/.test(toasts());
-        g.pressCatch(); g.pressCatch(); const few = g.count('螢囊') === 2 && C.flies(gt) === 0 && /不夠一囊/.test(msg());
+        g.pressCatch(); g.message('-'); g.pressCatch(); const few = g.count('螢囊') === 2 && C.flies(gt) === 0 && /不夠一囊/.test(msg());
         st.fly[gt.id].day = g.day() - 2; const regrow = C.flies(gt) === 8; st.fly[gt.id].day = g.day() - 9; const cap = C.flies(gt) === 16;
         ok('v0.10.7: by the Ruo flowers = catches fireflies — it needs a piece of hemp cloth for the bag; a bag takes eight, so a root’s sixteen make two; four come back a day, up to sixteen', needCloth && caught && few && regrow && cap, { needCloth, caught, few, regrow, cap });
         // 螢囊：拿在手上照兩格半、淡綠；燈帽先熄著不燒；三日散了剩麻布
         const hat = p.worn['帽'], fuel0 = hat && hat.fuel; p.sel = p.bag.findIndex(s0 => s0.n === '螢囊'); p.burn = p.burn || {}; p.burn['螢囊'] = 0;
-        const held = g.heldLight() === 2.5 && Array.isArray(g.lightCol()) && g.hasLight();
+        p.x = p.rx = ax; p.y = p.ry = ay + 5;   // 走到沒有別的光的地方（若華、燈三格內燈帽本來就熄著）
+        g.updateStats(0.01); const held = g.heldLight() === 2.5 && Array.isArray(g.lightCol()) && g.hasLight() && g.lightRadius() === 2.5 && g.hatLight() === 0;
         g.updateStats(5); const saveHat = !!hat && hat.fuel === fuel0 && p.burn['螢囊'] >= 4.9;
-        p.burn['螢囊'] = 1439.9; const cloth0 = g.count('麻布'); g.updateStats(0.5); const spent = g.count('螢囊') === 1 && g.count('麻布') === cloth0 + 1 && /螢散了/.test(msg());
-        ok('v0.10.7: held, the firefly bag lights two and a half tiles in a pale green with no candle, and the lamp hat stays dark meanwhile; after three days held the fireflies go and the hemp cloth is left', held && saveHat && spent, { held, saveHat, spent, fuel: [fuel0, hat && hat.fuel] });
+        p.sel = -1; g.updateStats(0.01); const hatBack = g.hatLight() > 7;   // 放下螢囊，燈帽又點著
+        p.sel = p.bag.findIndex(s0 => s0.n === '螢囊'); p.burn['螢囊'] = 1439.9; const cloth0 = g.count('麻布'); g.updateStats(0.5); const spent = g.count('螢囊') === 1 && g.count('麻布') === cloth0 + 1 && /螢散了/.test(msg());
+        ok('v0.10.7: held, the firefly bag lights two and a half tiles in a pale green with no candle, and the lamp hat goes dark meanwhile (it burns nothing and lights nothing, coming back on when you put the bag away); after three days held the fireflies go and the hemp cloth is left', held && saveHat && hatBack && spent, { held, saveHat, hatBack, spent, fuel: [fuel0, hat && hat.fuel] });
         // 若華：E 摘下（根梢的三日後再開）、F 放回紙背當燈；地上放不得
         p.x = p.rx = gt.x; p.y = p.ry = gt.y; p.fx = 0; p.fy = -1; const fk = U.key(gt.x, gt.y - 1);
         const was = B.get(gt.x, gt.y - 1); g.pressGather(); const picked = was === '華' && g.count('華') === 1 && B.get(gt.x, gt.y - 1) === '苔' && st.hua && st.hua[fk] === g.day() && /若華/.test(toasts());
@@ -6235,7 +6237,7 @@ const result = await page.evaluate(async () => {
         const cold = pages.every(t => t && !/打死我父親/.test(t)) && new Set(pages).size >= 3;
         ok('v0.10.7: the first time you reach a Ruomu root, Houtu (Gonggong’s son) stands under it with his back to you and speaks, coldly: he names the four cords of the earth (Tianwen chapter); after that E gets only a line or two, a different one each time', met && knot && still && cold, { met, knot, still, cold, metT: metT.slice(0, 30), pages: pages.map(t => t.slice(0, 16)) });
         g.ents.list = g.ents.list.filter(e => e.type !== '后土'); for (const k of ['houtu', 'knotTip', 'fly', 'flyTip', 'hua', 'huaPut', 'huaTip']) delete st[k];
-        if (g.count('螢囊')) g.removeItem('螢囊', g.count('螢囊')); if (g.count('華')) g.removeItem('華', g.count('華')); p.sel = 0;
+        p.bag = bag0; p.sel = sel0; p.hatIdle = false;
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
