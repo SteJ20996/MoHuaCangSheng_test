@@ -823,3 +823,43 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
 - **沒做、留到之後**：
   - 魔物誌第二章那一組：「魔物誌集齊」的成就只算第一章的十二張，第二章的成就要另成一組、跟 DLC 一起定（〈一百四十五〉）。
   - 紙背自己的背景聲：現在借洞窟的聲音；新的聲音照往例先做試聽頁給使用者聽。
+
+## v0.10.8 打底：網頁版擋在第一段、第二章另放一塊、Steam DLC 擁有權的橋、有／沒有第二章兩種測試（`docs/DAILY.md`〈一百六十〉）
+
+**v0.10.8**：照〈一百五十八〉四第 2 步、〈一百五十九〉三。
+
+- **第二章放到哪裡**：`Game.ch2Mode()` 回 `full`（整章）、`first`（只到第一段）或 `none`（不給）。
+  - 試玩版、沒載到 `ch2/` 的：`none`。
+  - 桌面版：殼給得出第二章的檔，而且 Steam 沒說「沒買」，就是 `full`。Steam 沒開也給，不加 DRM。
+  - 網頁版：照 `src/server.js` 的 `ch2`；沒寫的話，正式服 `first`、別的 `full`。
+  - 測試服另認網址的 `?ch2=full|first|none`，正式服不認。
+  - `new Game()` 時記在 `game.ch2Mode`；`none` 就不接上 `ch2/`（`this.ch2` 是 null），跟沒有第二章一樣。
+- **網頁版只到第一段**（`first`，〈一百四十七〉）：
+  - 以地縫為圓心畫一個圈，半徑是到最近那棵若木（第一條根）的距離再多 `FIRST_PAD` 十四格。圈外走不過去：`game.pass()` 先問 `ch2.fence(x, y)`，`fenceR()`／`fenceD()`／`outside()`。
+  - 碰到圈的時候說一句：網頁版的第二章到第一條若木的根為止，完整的第二章在 Steam 版（`FENCE_SAY` 八息說一次）。
+  - 人走近時，圈的邊上點一排淡墨點（`drawLit`）。
+  - 已經在圈外的（例如測試服玩過去的存檔），往回走的步子不擋，免得困住。
+- **地縫的說法**：沒有第二章時照舊說「這一份沒有第二章」。桌面版（有殼）改說「第二章是另外的 DLC，這裡還沒有裝」。
+- **第二章另放一塊**（Steam 上是 DLC 的 depot）：
+  - `scripts/build-single.py` 平常那一次，另外寫 `dist/xieyi-base.html`（本體：`ch2/` 的腳本換成一小段載入 `CH2_LOADER`）與 `dist/ch2/ch2.js`（`ch2/` 的腳本照順序接成一份）。
+  - 網頁版照舊發佈整份的 `dist/xieyi.html`。試玩版不帶第二章。
+- **桌面版**：
+  - `desktop/copy-game.mjs` 正式版（與測試服的桌面版）拿本體當 `app/index.html`，把第二章抄成 `app/ch2/ch2.js`；試玩版先清掉它。
+  - `desktop/pack.mjs` 用 `extraResource` 把它放在 asar 外的 `resources/ch2/ch2.js`，asar 裡不收。
+  - `desktop/main.js`：
+    - `dlc:code` 讀那個檔（開發時是 `desktop/app/ch2/ch2.js`）。
+    - `steam:dlc` 問 steamworks.js 的 `apps.isDlcInstalled(DLC 的 App ID)`。App ID 依序取 `XIEYI_CH2_DLC`、`ch2_dlc_appid.txt`、`CH2_DLC_APPID`；`CH2_DLC_APPID` 現在是 0，在 Steamworks 開好 DLC 後填。
+    - Steam 沒開、沒有 App ID 都回 null。
+  - `desktop/preload.js` 開 `XIEYI_DLC.code()`／`owned()`。
+  - 頁面讀到一半，就照 `code('ch2')` 用 `document.write` 把第二章同步寫進去；沒有就照舊只有地上，不報錯。
+- **測試**：
+  - `scripts/smoke.mjs` 加兩項：測試服預設整章，`first` 的圈擋得住、往回不擋；`?ch2=first`／`?ch2=none`。
+  - 新的 `scripts/smoke-noch2.mjs`（打包之後跑）查本體不帶第二章的那一份，共五項：
+    1. 只有本體也照玩，地縫說沒有第二章；
+    2. 存檔裡第二章的東西先收著；
+    3. 殼給得出第二章、Steam 沒開時整章都在；
+    4. 第二章回來了，收著的東西也還回來；
+    5. Steam 說沒買時不接上，地縫說是 DLC。
+  - 桌面冒煙測試加一項：正式版與開發版的第二章是另一個檔、載得進來；試玩版沒有第二章。
+  - 本機打包過 Linux 版：`resources/ch2/ch2.js` 在、asar 裡沒有。把那個資料夾拿掉（等於沒裝 DLC），遊戲照開、沒有報錯。
+- **其他**：`.github/workflows/desktop.yml` 的觸發路徑加 `ch2/**`；`docs/STEAM-RELEASE.md` 加 5.3b，寫第二章兩個 Depot 怎麼設、拿到 DLC App ID 當天要做的事。

@@ -6239,6 +6239,16 @@ const result = await page.evaluate(async () => {
         g.ents.list = g.ents.list.filter(e => e.type !== '后土'); for (const k of ['houtu', 'knotTip', 'fly', 'flyTip', 'hua', 'huaPut', 'huaTip']) delete st[k];
         p.bag = bag0; p.sel = sel0; p.hatIdle = false;
       }
+      { // v0.10.8 第二章放到哪裡：測試服預設整章；只到第一段（正式服新連結）時，紙背離地縫比第一條根遠十四格以外走不過去
+        const full = XIEYI.Game.ch2Mode() === 'full' && g.ch2Mode === 'full' && C.mode === 'full';
+        const R = C.fenceR(), a0 = B.anchor, cx0 = a0[0] + 1, cy0 = a0[1] + 1, near = Math.min(...B.gates.map(t => Math.hypot(t.x - cx0, t.y - cy0)));
+        const ix = Math.floor(cx0 + R), ox = ix + 1; for (let x = ix - 2; x <= ox + 6; x++) B.set(x, cy0, '白');
+        const freeAll = g.pass(ox, cy0); C.mode = 'first'; p.x = p.rx = ix; p.y = p.ry = cy0; g.message('-'); C.fenceSaid = undefined;
+        const blocked = !g.pass(ox, cy0) && /Steam/.test(g.msgText || ''), inside = g.pass(ix - 1, cy0);
+        p.x = p.rx = ox + 3; const back = g.pass(ox + 2, cy0) && !g.pass(ox + 4, cy0);   // 已經在圈外：往回走不擋、往外照擋
+        C.mode = 'full'; p.x = p.rx = cx0; p.y = p.ry = cy0 + 1;
+        ok('v0.10.8: the test server has all of Chapter Two; with it limited to the first stretch (the new web link), on the back of the paper you can’t walk past a ring round the rift fourteen tiles beyond the first Ruomu root — and if you are already outside it, steps back in are not blocked', full && Math.abs(R - near - 14) < 1e-6 && freeAll && blocked && inside && back, { full, R: Math.round(R), near: Math.round(near), freeAll, blocked, inside, back });
+      }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;
@@ -7419,6 +7429,13 @@ try {
     ok2('v0.9.132: on a touch phone the stick and buttons show by default; pushing the stick right holds D and you walk right, letting go releases it; 取 holds E while pressed', tl.r.shown && /KeyD/.test(tl.held) && tl.moved >= 2 && !/KeyD/.test(tl.after) && tl.eDown && tl.eUp, tl);
     ok2('v0.9.132: with an upright phone turned to landscape, pushing the stick right on the turned screen still walks right', tr2.r.rot && /KeyD/.test(tr2.held) && tr2.moved >= 2, { rot: tr2.r.rot, held: tr2.held, moved: tr2.moved });
     ok2('v0.9.132: pausing hides the stick and buttons; 觸控 in the pause panel turns them off (stored in xieyi.touchpad) and they stay hidden; a desktop browser has them off by default', tl.pauseHid && tl.off.pref === false && tl.off.stored === '0' && /關/.test(tl.off.txt) && tl.offHid && deskTouch.pref === false && deskTouch.hidden, { pause: tl.pauseHid, off: tl.off, offHid: tl.offHid, deskTouch });
+  }
+  { // v0.10.8 第二章放到哪裡（Game.ch2Mode）：測試服認網址的 ?ch2=first|none；none 就跟沒有第二章一樣
+    const mode = async (q) => { const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', (e) => errors.push('ch2 mode page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7&ch2=' + q, { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
+      const r = await pg.evaluate(() => ({ loaded: !!window.CH2, mode: XIEYI.Game.ch2Mode(), gm: XIEYI.game.ch2Mode, attached: !!XIEYI.game.ch2, cm: XIEYI.game.ch2 ? XIEYI.game.ch2.mode : '' })); await pg.close(); return r; };
+    const m1 = await mode('first'), m2 = await mode('none');
+    ok2('v0.10.8: on the test server ?ch2=first limits Chapter Two to its first stretch and ?ch2=none leaves it out (loaded but not attached, as with no Chapter Two)', m1.loaded && m1.mode === 'first' && m1.attached && m1.cm === 'first' && m2.loaded && m2.mode === 'none' && !m2.attached, { m1, m2 });
   }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;

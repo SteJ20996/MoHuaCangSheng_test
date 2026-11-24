@@ -39,6 +39,8 @@
   const FLY = { take: 8, regrow: 4, catchR: 3.5 };
   // 若華摘得下（E）、放得回紙背（F）；根梢摘掉的三日後再開
   const HUA_REGROW = 3;
+  // v0.10.8 網頁版只放第一段（ch2Mode 是 first，〈一百四十七〉〈一百六十〉）：以地縫為圓心，半徑是到最近那棵若木（第一條根）再多十四格；再往外走不過去
+  const FIRST_PAD = 14, FENCE_SAY = 8;
   DB['華'].name = '若華'; DB['華'].yield = { '華': 1 };
   // 螢囊（《晉書·車胤傳》「練囊盛數十螢火以照書」）：拿在手上照兩格半、不用蠟燭；手上有光時燈帽先熄著（省蠟燭）。拿著三日（一千四百四十息）螢就散了，囊還是那塊麻布
   if (G.ITEMS && !G.ITEMS['螢囊']) G.ITEMS['螢囊'] = { s: 38, kind: 'tool', light: 2.5, life: 1440, spent: '麻布', lightCol: [196, 240, 150], ch2: true,
@@ -178,7 +180,7 @@
       ensureBack() {
         if (this.back) return this.back;
         const c = this.crack(); if (!c) return null;
-        this.back = new BackWorld(g.seed, c); this.back.time = g.world.time;
+        this.back = new BackWorld(g.seed, c); this.back.time = g.world.time; this.fenceRc = undefined;
         this.backEnts = new Entities(this.back); this.backEnts.back = true; this.backEnts.bigHp = (b) => g.bigHp(b);
         this.backEnts.ch2Act = (e, gg, p, d, night, dt) => this.act(e, p, d, dt); this.backEnts.ch2Tick = (e, gg, p, d, dt) => this.etick(e, p, d, dt);   // v0.10.4 紙背生靈的行為（土伯）
         this.back.playerLit = () => g.hasLight(); this.back.roomLimitFor = (type) => type === '魄' ? g.diff.ghostRoom : g.diff.room; this.back.oreBlocked = (x, y) => (g.player.x === x && g.player.y === y) || !!this.backEnts.at(x, y);
@@ -212,6 +214,21 @@
         g.hatScale([p.worn && p.worn['帽']], k, cap); g.hatScale(p.bag, k, cap);
         for (const W of [g.front, this.back]) if (W) { for (const list of W.chests.values()) g.hatScale(list, k, cap); for (const list of W.bags.values()) g.hatScale(list, k, cap); }
         g.barSig = ''; if (g.buildBag) g.buildBag(); return true;
+      },
+      // ---------- v0.10.8 網頁版的第二章只到第一段 ----------
+      fenceR() {
+        if (this.fenceRc !== undefined) return this.fenceRc;
+        const B = this.back, a = B && B.anchor; if (!a) return Infinity;
+        let best = Infinity; for (const gt of B.gates) best = Math.min(best, Math.hypot(gt.x - a[0] - 1, gt.y - a[1] - 1));
+        return (this.fenceRc = best === Infinity ? 40 : best + FIRST_PAD);
+      },
+      fenceD(x, y) { const a = this.back && this.back.anchor; return a ? Math.hypot(x - a[0] - 1, y - a[1] - 1) : 0; },
+      outside(x, y) { const p = g.player, R = this.fenceR(), d = this.fenceD(x, y); if (d <= R) return false; const dp = this.fenceD(p.x, p.y); return !(dp > R && d <= dp); },   // 人已經在圈外（例如測試服玩過去的存檔）：往回走的步子不擋，免得困住
+      fence(x, y) {   // game.js 的 pass() 先問這裡：在紙背、只到第一段、這一格在圈外
+        if (this.mode !== 'first' || !g.under() || !this.outside(x, y)) return false;
+        const p = g.player, now = g.world.time;
+        if (U.cheb(x, y, p.x, p.y) <= 1 && !(now < (this.fenceSaid || -1e9) + FENCE_SAY)) { this.fenceSaid = now; g.message(T_('紙背再往外，這一份走不過去：網頁版的第二章到第一條若木的根為止，完整的第二章在 Steam 版。', 'You can’t go further across the back of the paper in this version: on the web, Chapter Two stops at the first Ruomu root. The full Chapter Two is in the Steam version.', '紙の裏をこれ以上先へは進めない。ウェブ版の第二章は最初の若木の根までで、第二章の全部は Steam 版にある。')); }
+        return true;
       },
       yellowCells() { const c = this.crack(); return c ? YELLOW.map(([dx, dy]) => [c[0] + dx, c[1] + dy]) : []; },
       tick(dt) {
@@ -574,6 +591,14 @@
           const k = 1 - e.charge.wind / TUBO.wind, n = e.charge.n;
           c.strokeStyle = 'rgba(255,106,77,' + (0.35 + 0.45 * k) + ')'; c.lineWidth = Math.max(2, T * 0.12); c.setLineDash([T * 0.22, T * 0.14]); c.lineDashOffset = -now * 40;
           c.beginPath(); c.moveTo(ox + (e.x + 0.5) * T, oy + (e.y + 0.5) * T); c.lineTo(ox + (e.x + 0.5 + e.charge.dx * n) * T, oy + (e.y + 0.5 + e.charge.dy * n) * T); c.stroke(); c.setLineDash([]);
+        }
+        if (this.mode === 'first' && B.anchor) {   // v0.10.8 只到第一段：圈的邊上點一排淡淡的墨點，人走近了才看得見
+          const R0 = this.fenceR(), cx0 = B.anchor[0] + 1, cy0 = B.anchor[1] + 1;
+          if (Math.abs(Math.hypot(p.x - cx0, p.y - cy0) - R0) < 9) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+            const dd = Math.hypot(x - cx0, y - cy0); if (dd <= R0 || dd > R0 + 1 || U.cheb(x, y, p.x, p.y) > 6) continue;
+            const dch = DB[B.get(x, y)]; if (!dch || !(dch.walk > 0)) continue;
+            c.fillStyle = 'rgba(244,234,210,' + (0.22 + 0.1 * Math.sin(now * 2 + x + y)) + ')'; c.beginPath(); c.arc(ox + (x + 0.5) * T, oy + (y + 0.5) * T, T * 0.07, 0, 7); c.fill();
+          }
         }
         if (this.st().blood && !p.dead) {   // 血手印：人肩上一個發紅的「手」
           const px = ox + (p.rx + 0.5) * T, py = oy + (p.ry + 0.5) * T, a = 0.55 + 0.25 * Math.sin(now * 3);

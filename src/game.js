@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.7';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.8';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -611,7 +611,8 @@
       { const hz = G.zones(seed).find(z => z.id === '封豨'); this.hogDen = { x: hz.x, y: hz.y }; }   // v0.8.7 封豨的窩在桑林島心
       this.bossAsk = null; this.fleeArm = 0; this.talking = null;
       this.tabId = Math.random().toString(36).slice(2) + Date.now().toString(36); { const tk = TAB_KEY + '.' + this.slot; try { localStorage.setItem(tk, this.tabId); } catch (e) { try { localStorage.removeItem(tk); localStorage.setItem(tk, this.tabId); } catch (e2) { try { localStorage.removeItem(tk); } catch (e3) { /* ignore */ } } } }   // v0.9.62：空間滿寫不進鎖時，先拿掉舊的鎖（原本舊的留著，一存就誤報「別的分頁接著玩了」，真正的原因沒說）
-      this.ch2 = window.CH2 && CH2.attach ? CH2.attach(this) : null;   // v0.10.0 第二章（ch2/，Steam 上是 DLC）：沒有就照舊只有地上
+      this.ch2Mode = Game.ch2Mode(); this.ch2 = this.ch2Mode !== 'none' && window.CH2 && CH2.attach ? CH2.attach(this) : null;   // v0.10.0 第二章（ch2/，Steam 上是 DLC）：沒有就照舊只有地上；v0.10.8 放到哪裡照 ch2Mode()
+      if (this.ch2) this.ch2.mode = this.ch2Mode;
       if (save) this.load(save);
       else {
         this.player.x = this.player.rx = this.spawn.x; this.player.y = this.player.ry = this.spawn.y;
@@ -3856,6 +3857,7 @@
     // ---------- 移動 ----------
     pass(x, y, ox, oy) {   // (ox, oy)：從哪一格走過來，不給就是人現在站的那格（找路時一格一格試）
       const ch = this.world.get(x, y), d = DB[ch];
+      if (this.ch2 && this.ch2.fence && this.ch2.fence(x, y)) return false;   // v0.10.8：網頁版的第二章只到第一段（ch2/ 的 fence）
       if (this.player.sailing) { if (this.onDeck(x, y)) return !this.isDeckBed(x, y); if (this.world.raw(x, y) === '灘') return true; }   // 方舟上的床擋路（v0.9.59）   // v0.8.17 船上：船身裡隨便走；走下船照陸上的規矩（灘漲潮也涉得上岸）
       else if (this.player.swimming) return d.kind === 'water' || d.walk > 0;
       const w = this.world, p = this.player, ax = ox === undefined ? p.x : ox, ay = oy === undefined ? p.y : oy;
@@ -4067,7 +4069,7 @@
       if (this.action || !this.canAct()) { if (!this.canAct() && !silent) this.message(tr(this.player.ctrl ? '' : '手腳不聽使喚。', this.player.ctrl ? '' : 'Your limbs won’t obey.', this.player.ctrl ? '' : '手足が言うことをきかない。')); return; }
       const p = this.player, w = this.world, t = this.facing(), e = this.ents.at(t.x, t.y);
       if (this.ch2 && this.ch2.gather(t, e)) return;   // v0.10.0 第二章：地縫、黃獸
-      if (!this.ch2 && w.get(t.x, t.y) === '罅') { this.message(tr('地縫往紙的背面去。這一份沒有第二章。', 'The rift leads to the back of the paper. This copy doesn’t have Chapter Two.', '地の裂け目は紙の裏へ通じている。この版には第二章がない。')); return; }
+      if (!this.ch2 && w.get(t.x, t.y) === '罅') { this.message(window.XIEYI_DLC ? tr('地縫往紙的背面去。第二章是另外的 DLC，這裡還沒有裝。', 'The rift leads to the back of the paper. Chapter Two is a separate DLC, and it isn’t installed here.', '地の裂け目は紙の裏へ通じている。第二章は別売りの DLC で、ここにはまだ入っていない。') : tr('地縫往紙的背面去。這一份沒有第二章。', 'The rift leads to the back of the paper. This copy doesn’t have Chapter Two.', '地の裂け目は紙の裏へ通じている。この版には第二章がない。')); return; }   // v0.10.8：桌面版沒有那個 DLC 時另一種說法
       const az = this.ents.list.find(o => o.type === '青龍' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
       if (az && (!e || e === az)) { this.askAzure(); return; }   // v0.8：青龍兩格內，E 是求教
       const bh = this.ents.list.find(o => o.type === '白虎' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
@@ -7723,6 +7725,17 @@
     brief() { const p = this.player; return { day: this.day(), night: this.nightNo(), isNight: this.isNight(), level: this.level(), deaths: p.deaths, nights: this.stats.nights, redeemed: p.redeemed ? 1 : undefined, key2: p.key2 ? 1 : undefined }; }   // 起始頁的存檔格要顯示的摘要
     static diffRename(t) { return String(t).replace(/\u5165\u9580/g, '初履').replace(/\u8cc7\u6df1/g, '人間').replace(/\u5927\u5e2b/g, '宗師'); }   // v0.9.67 難度改名（使用者定）：入門→初履、資深→人間、大師→宗師（寫成 \u 免得全專案改字時被換掉）
     static carryReal(slot) { try { const raw = localStorage.getItem(CARRY_KEY) || ''; return /:n$/.test(raw) && parseInt(raw.slice(raw.indexOf('@') + 1), 10) === slot; } catch (e) { return false; } }   // 渡海帶走的膽氣寫成「值@格:n」：那一局是正式的（v0.9.14）
+    // v0.10.8 第二章放到哪裡（docs/DAILY.md〈一百四十五〉〈一百四十七〉〈一百六十〉）：full 整章、first 只到第一段（正式服新連結的網頁版）、none 不給
+    //   試玩版、沒載到 ch2/ 的：none。桌面版：殼給得出第二章的檔（Steam 上是 DLC 的 depot）、Steam 沒說「沒有」就 full（Steam 沒開也給，不加 DRM）。
+    //   網頁版：照 src/server.js 的 ch2；沒寫的話正式服 first、別的 full。測試服另認網址的 ?ch2=full|first|none（正式服不認）
+    static ch2Mode() {
+      const S = window.XIEYI_SERVER || {}, D = window.XIEYI_DLC;
+      if (!window.CH2 || S.demo) return 'none';
+      if (D) return D.owned && D.owned('ch2') === false ? 'none' : 'full';
+      let q = ''; try { q = new URLSearchParams(location.search).get('ch2') || ''; } catch (e) { q = ''; }
+      if (S.name !== '正式服' && /^(full|first|none)$/.test(q)) return q;
+      return /^(full|first|none)$/.test(S.ch2 || '') ? S.ch2 : S.name === '正式服' ? 'first' : 'full';
+    }
     static slotKey(n) { return n === 0 ? LIVE_KEY : n > 1 ? SAVE_KEY + '.' + n : SAVE_KEY; }   // 0 是「繼續遊戲」（v0.9.41）
     static readSave(n) { const st = Game.slotState(n); return (st && st.s) || null; }
     // v0.9.35 自查：一格存檔的狀態——null 是真的空；{ s } 讀得進；{ bad, raw } 有東西卻讀不進（broken 壞了、newer 比這裡新的版本存的、old 太舊的格式）。
