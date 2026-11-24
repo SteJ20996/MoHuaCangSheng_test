@@ -1206,7 +1206,7 @@ const result = await page.evaluate(async () => {
     Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
     const mk = (i, id, mapping, nb, na, rest) => (pads[i] = { id, index: i, mapping, connected: true, timestamp: 0, buttons: Array.from({ length: nb }, () => ({ pressed: false, value: 0 })), axes: Array.from({ length: na }, (_, k) => (rest && rest[k] !== undefined ? rest[k] : 0)) });
     const bt = (i, k, d) => { const b = pads[i].buttons[k]; b.pressed = d; b.value = d ? 1 : 0; };
-    const tapB = async (i, k) => { bt(i, k, true); await sleep(70); bt(i, k, false); await sleep(110); };
+    const tapB = async (i, k) => { bt(i, k, true); await sleep(100); bt(i, k, false); await sleep(140); };   // v0.9.133：按住 100、放開等 140（原本 70／110；畫面慢到每格 55 毫秒時，按一下可能只被讀到一次或沒讀到）
     const vis = (id) => !hidden(id), mode = () => PAD.mode, top_ = () => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; };
     const ground = () => { calm(); g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 14); for (let j = -3; j <= 3; j++) for (let i = -8; i <= 8; i++) w.set(p.x + i, p.y + j, '草'); g.keys.clear(); g.action = null; g.stopWalk(); };
     try { localStorage.removeItem('xieyi.pad2'); } catch (e) { /* 無痕 */ }
