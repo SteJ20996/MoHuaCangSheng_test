@@ -136,7 +136,7 @@
   const IC = document.createElement('canvas'); IC.width = CW; IC.height = CH; const icx = IC.getContext('2d');
   let S = null;
   function crackScreen(g) {   // 地縫正中在畫面上的位置（CSS 點）
-    const R = g.renderer, c = g.ch2 && g.ch2.crack(), p = g.player; if (!R || !c) return [innerWidth / 2, innerHeight / 2];
+    const R = g.renderer, c = g.ch2 && g.ch2.crack(), p = g.player; if (!R || !c) { const [W, H] = window.XIEYI_ROT ? XIEYI_ROT.size() : [innerWidth, innerHeight]; return [W / 2, H / 2]; }
     const T = R.tile, cx = R.camInit ? R.camX : p.rx + 0.5, cy = R.camInit ? R.camY : p.ry + 0.5;   // 剛換面、鏡頭還沒對上人時照人算（下一幀就跳過去）
     return [R.w / 2 + (c[0] + 1.5 - cx) * T, R.h / 2 + (c[1] + 0.9 - cy) * T];
   }
@@ -148,7 +148,7 @@
   }
   function frame(now) {
     if (!S) return;
-    const g = S.g, el = (now - S.t0) / 1000, t = START + el, dc = S.dc, D = devicePixelRatio || 1, vw = innerWidth, vh = innerHeight;
+    const g = S.g, el = (now - S.t0) / 1000, t = START + el, dc = S.dc, D = devicePixelRatio || 1, [vw, vh] = window.XIEYI_ROT ? XIEYI_ROT.size() : [innerWidth, innerHeight];   // v0.10.5 手機直拿轉成橫向時寬高對調
     if (S.cv.width !== Math.round(vw * D) || S.cv.height !== Math.round(vh * D)) { S.cv.width = Math.round(vw * D); S.cv.height = Math.round(vh * D); }
     dc.setTransform(1, 0, 0, 1, 0, 0); dc.fillStyle = '#000'; dc.fillRect(0, 0, S.cv.width, S.cv.height);
     if (t >= SWAP && !S.swapped) { S.swapped = true; try { S.swap(); } catch (e) { console.error(e); } }
@@ -181,7 +181,7 @@
   function play(g, dir, swap, done) {
     if (S) return false;
     UP = dir === 'up'; FALL_B = UP; FLOAT_B = !UP;
-    const cv = document.createElement('canvas'); cv.id = 'ch2cut'; cv.style.cssText = 'position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:9000;background:#000';
+    const cv = document.createElement('canvas'); cv.id = 'ch2cut'; cv.style.cssText = 'position:fixed;left:0;top:0;width:calc(100 * var(--vw, 1vw));height:calc(100 * var(--vh, 1vh));z-index:9000;background:#000';   // v0.10.5：照轉過去的寬高
     document.body.appendChild(cv); document.body.classList.add('ch2cut');
     S = { g, cv, dc: cv.getContext('2d'), t0: performance.now(), swap, done, swapped: false, from: crackScreen(g), wasPaused: !!g.paused };
     g.paused = true; g.keys.clear(); if (g.stopWalk) g.stopWalk();

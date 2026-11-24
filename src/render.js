@@ -3,6 +3,20 @@
   'use strict';
   const U = window.U, G = window.G, DB = G.DB;
   const FONT = '"LXGW WenKai TC", "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif TC", "Noto Serif SC", "Noto Serif CJK TC", "PingFang TC", "WenQuanYi Zen Hei", serif';   // 簡體字霞鶩文楷 TC 也有，缺的幾個落到 SC 字型
+  // v0.9.131 使用者：「手機版本自動默認橫版」——手機直拿（直向、寬 600 以下、觸控）時整頁轉 90°（html.rot，樣式在 style.css 最後），
+  // 畫布照轉過去的寬高畫；畫布上的點擊、拖曳、手柄的上下左右都照 XIEYI_ROT 轉回畫面的座標。網址帶 norot=1 不轉（測試直向版面用）
+  { const Q = '(orientation: portrait) and (max-width: 600px) and (pointer: coarse)', mq = window.matchMedia ? window.matchMedia(Q) : null;
+    const want = () => !!(mq && mq.matches) && !/(^|[?&])norot=1(&|$)/.test(location.search);
+    const set = () => document.documentElement.classList.toggle('rot', want());
+    set();
+    window.XIEYI_ROT = {
+      on: () => document.documentElement.classList.contains('rot'),
+      size() { return this.on() ? [window.innerHeight, window.innerWidth] : [window.innerWidth, window.innerHeight]; },   // 畫面（轉過去以後）的寬、高
+      toView(x, y) { return this.on() ? { x: y, y: window.innerWidth - x } : { x, y }; },   // 螢幕上的點 → 畫面上的點
+      dir(v) { return this.on() ? [-v[1], v[0]] : v; },   // 畫面上的方向 → 螢幕上的方向（手柄找上下左右的下一格）
+    };
+    if (mq) { const f = () => { set(); window.dispatchEvent(new Event('resize')); }; if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f); }
+  }
   const L = (s) => (window.I18N ? window.I18N.t(s) : s);   // 畫布上的字：選了簡體就轉（v0.5.4）
   const LN = (s) => (window.EN && EN.ja ? window.tn(s) : window.EN && EN.on ? EN.cap(window.tn(s).replace(/^the /, '')) : L(s));   // v0.9.98 日文：照日文的名字（多半是新字體的漢字）   // 大地圖上的地名：英文時寫英文名、不帶 the（v0.9.86）；地標字、印、匾照舊是漢字
   const GONG_LOW = '#45204f';   // 共工命剩三成起的黑紫（v0.9.1）
@@ -72,7 +86,7 @@
     }
     resize() {
       this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.w = window.innerWidth; this.h = window.innerHeight;
+      [this.w, this.h] = window.XIEYI_ROT ? window.XIEYI_ROT.size() : [window.innerWidth, window.innerHeight];   // v0.9.131 手機直拿轉成橫向時寬高對調
       this.cv.width = Math.floor(this.w * this.dpr); this.cv.height = Math.floor(this.h * this.dpr);
       this.cv.style.width = this.w + 'px'; this.cv.style.height = this.h + 'px';
     }
