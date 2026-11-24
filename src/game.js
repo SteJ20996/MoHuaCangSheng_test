@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.16';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.17';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -1367,7 +1367,7 @@
       this.toast(tr('膽氣衰減', 'Courage fades', '胆力が衰えた'), tr((this.hasGod() ? '身攜神兵，' + ['', '一', '二', '三', '四'][this.decayDays()] + '日一減' : '過了卅一重，三日一減') + '：現在第 ' + this.level() + ' 重。', (this.hasGod() ? 'Carrying divine arms: −1 tier every ' + (this.decayDays() === 1 ? 'day' : this.decayDays() + ' days') : 'Past tier 31: −1 tier every 3 days') + '. Now at tier ' + this.level() + '.', (this.hasGod() ? '神兵を帯びているので、' + this.decayDays() + '日ごとに一段減る' : '三十一段を過ぎたので、三日ごとに一段減る') + '：いまは ' + this.level() + ' 段。'), 6000);
     }
     // 照明：手裡的火把或蠟燭、頭上的燈帽
-    heldLight() { if (this.player.snuffT > 0) return 0; const s = this.held(); const it = s && ITEMS[s.n]; return it && it.light ? it.light : 0; }   // 被魄吹熄時手裡的光不算
+    heldLight() { if (this.player.snuffT > 0) return 0; const s = this.held(); const it = s && ITEMS[s.n]; return it && it.light && !(it.backOnly && !this.under()) ? it.light : 0; }   // v0.10.17 backOnly：只在紙背亮（角燈裡的若華）   // 被魄吹熄時手裡的光不算
     hat() { return this.player.worn['帽'] || null; }                                     // 戴在頭上的燈帽才亮
     ownsHat() {   // 身上、囊裡、櫃裡（連櫃裡的櫃）有沒有燈帽（v0.9.75）
       const p = this.player, has = (l) => Array.isArray(l) && l.some(st => st && (st.n === '燈帽' || has(st.store)));
@@ -1518,7 +1518,7 @@
         if (p.snowT > SNOW_GRACE) { dw -= this.snowDrain(); if (!p.warned.snow) { p.warned.snow = true; this.toast(tr('寒氣逼人', 'Biting cold', '寒気が迫る'), tr('離雪域太近，暖越掉越快。離遠些、生個火；或吃口烤的，熱氣九十息內凍不傷命。', 'Too close to the snowfields: your warmth drains faster and faster. Move away, light a fire, or eat something grilled — for 90 seconds the cold can’t hurt your life.', '雪原に近すぎて、暖の減りがどんどん速くなる。離れるか、火をおこすか、焼いたものを食べよう——九十秒は寒さで命が削られない。')); } }
         if (td.kind === 'water') dw -= 1.0;
         if (snowStill) { dw -= SNOW_STILL_WARM; if (!p.warned.snowStill) { p.warned.snowStill = true; this.toast(tr('站著挨凍', 'Standing in the cold', '立ったまま凍える'), tr('雪天在屋外站了二十息不動：暖每息多掉 ' + SNOW_STILL_WARM + '、力不回反掉（每息 −' + SNOW_STILL_STA + '）。走動走動、進屋、靠著火就好。', 'You’ve stood still outdoors in the snow for 20 seconds: warmth drops ' + SNOW_STILL_WARM + ' more per second, and stamina drains instead of recovering (−' + SNOW_STILL_STA + ' per second). Move about, go inside or stand by a fire.', '雪の日に外で二十秒じっと立っていた：暖が毎秒さらに ' + SNOW_STILL_WARM + ' 減り、力は戻らずむしろ減る（毎秒 −' + SNOW_STILL_STA + '）。歩き回るか、家に入るか、火のそばに寄れば大丈夫。')); } }
-        if (dw < 0) { if (this.wornWarm()) dw *= 0.5; if (this.torchLit()) dw *= 0.4; dw *= this.mealK('菽') * (this.diff.warmK || 1); }   // 豆羹那一頓暖掉得慢四分之一（v0.9.18）；逍遙暖的流失減半（v0.9.79）
+        if (dw < 0) { if (this.wornWarm()) dw *= 0.5; if (this.torchLit()) dw *= 0.4; dw *= this.mealK('菽') * (this.diff.warmK || 1); if (this.ch2 && this.ch2.coldK) dw *= this.ch2.coldK(); }   // v0.10.17 紙背穿玄裘再減一半（ch2/）   // 豆羹那一頓暖掉得慢四分之一（v0.9.18）；逍遙暖的流失減半（v0.9.79）
       }
       p.warm = U.clamp(p.warm + dw * dt, 0, 100);
       if (w.nearChar(p.x, p.y, '泉', 1)) { p.hp = Math.min(p.hpMax, p.hp + 2 * dt); p.warm = Math.min(100, p.warm + 1.5 * dt); }
@@ -3031,7 +3031,7 @@
     demoHas(r) { return !this.demo() || G.DEMO_RECIPES.indexOf(r.id) >= 0; }   // v0.9.135 這條配方試玩有沒有
     demoNot(n) { return !!this.demo() && G.DEMO_NOT.indexOf(n) >= 0; }   // 這樣東西試玩拿不到
     demoCost(c) { const o = {}; for (const k in c) if (!this.demoNot(k)) o[k] = c[k]; return o; }
-    recipes() { return this.demo() ? G.RECIPES.filter(r => this.demoHas(r)) : G.RECIPES; }
+    recipes() { const R = G.RECIPES.filter(r => !r.when || r.when(this)); return this.demo() ? R.filter(r => this.demoHas(r)) : R; }   // v0.10.17 配方可帶 when（第二章的，下去過紙背才列）
     demoTick(dt) {   // 最後一夜說一聲
       const p = this.player, n = this.demoNights();
       { const nn = this.nightNo();   // v0.9.116 使用者定：最後兩夜，雲裡滾悶雷（只有聲音，還沒落下來）——雷雨要到春分以後，試玩碰不到
@@ -5176,6 +5176,7 @@
       if (G.POT[n]) { const r = G.POT[n]; out.push({ k: 'pot', text: tr('帶著' + (r.vessel === '甑' ? '釜和甑，在生著火的灶上蒸' : '釜，在生著火的灶上' + r.verb) + '：' + list(r.need) + ' → ' + n + ' ×' + r.k + '。', 'Carry a ' + (r.vessel === '甑' ? 'pot and a steamer' : 'pot') + ' and ' + (r.vessel === '甑' ? 'steam' : r.enVerb || 'cook') + ' it on a lit stove: ' + list(r.need) + ' → ' + tn(n) + ' ×' + r.k + '.', (r.vessel === '甑' ? '釜と甑を持って、火の入ったかまどで蒸す' : '釜を持って、火の入ったかまどで' + (r.jaVerb || r.verb)) + '：' + list(r.need) + ' → ' + tn(n) + ' ×' + r.k + '。') }); }
       { const fs = (G.FISH || []).filter(f => f.n === n); if (fs.length) { const w = fs.map(f => tr((f.layer === 'deep' ? '深海（淼）' : f.fresh ? '湖、川' : f.sea ? '離岸兩格外的海' : '湖、川或離岸兩格外的海') + (f.night ? '、夜裡' : '') + (f.summer ? '、夏天' : '') + (f.zone ? '、' + f.zone + '的地界' : ''), (f.layer === 'deep' ? 'the deep sea (淼)' : f.fresh ? 'lakes and rivers' : f.sea ? 'the sea two tiles or more offshore' : 'lakes, rivers or the sea two tiles offshore') + (f.night ? ', at night' : '') + (f.summer ? ', in summer' : '') + (f.zone ? ', in the ' + tn(f.zone) + ' realm' : ''), (f.layer === 'deep' ? '深い海（淼）' : f.fresh ? '湖・川' : f.sea ? '岸から二マス以上の海' : '湖・川か岸から二マス以上の海') + (f.night ? '、夜' : '') + (f.summer ? '、夏' : '') + (f.zone ? '、' + tn(f.zone) + 'の地界' : ''))); out.push({ k: 'fish', text: tr('垂釣：', 'Fishing with a rod: ', '竿で釣る：') + [...new Set(w)].join(tr('；', '; ', '；')) + tr('。', '.', '。') }); } }
       { const by = Object.keys(KILL_DROPS).filter(t => KILL_DROPS[t][0] === n).concat(n === '毒蟾肉' ? ['蟾'] : []); if (by.length) { const nm = (t) => tn((DB[t] && DB[t].name) || t); out.push({ k: 'hunt', text: tr('打獵：斃了' + by.map(t => L((DB[t] && DB[t].name) || t)).join('') + '會掉' + (n === '毒蟾肉' ? '（有毒的蟾）' : n === '蟾蜍肉' ? '（無毒的蟾）' : '') + '。', 'Hunting: dropped by ' + by.map(nm).join(', ') + (n === '毒蟾肉' ? ' (a poisonous toad)' : n === '蟾蜍肉' ? ' (a harmless toad)' : '') + '.', '狩り：' + by.map(nm).join('・') + 'を倒すと落とす' + (n === '毒蟾肉' ? '（毒のある蟾）' : n === '蟾蜍肉' ? '（毒のない蟾）' : '') + '。') }); } }
+      if (this.ch2 && this.ch2.sourcesOf) for (const o of this.ch2.sourcesOf(n) || []) out.push(o);   // v0.10.17 紙背採得到、斃了掉的（ch2/）
       if (GET_HOW[n]) out.push({ k: 'how', text: tr(GET_HOW[n][0], GET_HOW[n][1], GET_HOW[n][2]) });
       if (!out.length) { const it = G.item(n); out.push({ k: 'how', text: (it && tf(it, 'flavor')) || tr('還沒寫怎麼得到。', 'How to get it isn’t written yet.', '入手方法はまだ書かれていない。') }); }
       return out;
@@ -7761,7 +7762,8 @@
       const known = (s) => !!(s && G.item(s.n));
       if (!this.ch2) {   // v0.10.7：沒有第二章（沒裝 DLC）時，第二章的東西（螢囊、若華……）先收在 p.ch2.keep，裝回來再還給你；v0.10.8 自查：連帶在身上的櫃裡、地上的櫃與囊裡的也收
         const keep = [], pick = (list) => Array.isArray(list) ? list.filter(s => { if (s && !known(s)) { keep.push(s); return false; } if (s && Array.isArray(s.store)) s.store = pick(s.store); return true; }) : list;
-        p.bag = pick(p.bag || []);
+        p.bag = pick(p.bag || []); p.tools = pick(p.tools || []);   // v0.10.17：具欄裡的也收
+        for (const k of SLOT_ORDER) { const s = p.worn && p.worn[k]; if (s && !known(s)) { keep.push(s); p.worn[k] = null; } }   // v0.10.17：身上穿的第二章的衣（玄裘）也收
         for (const M of [this.world.chests, this.world.bags]) if (M) for (const [k, list] of M) M.set(k, pick(list));
         if (keep.length) { if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; p.ch2.keep = (p.ch2.keep || []).concat(keep); }
       }

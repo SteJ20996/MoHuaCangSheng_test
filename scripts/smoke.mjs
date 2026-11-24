@@ -136,11 +136,11 @@ const result = await page.evaluate(async () => {
   sword.dur = 5; hold('石劍'); const pebbles = g.count('石子'); g.craft('regrind');
   ok('regrind restores durability for one 石子', sword.dur === 40 && g.count('石子') === pebbles - 1, [sword.dur, g.count('石子')]);
   await press('KeyC', 20); await sleep(30);
-  ok('craft panel opens with C and lists recipes', !hidden('craft') && document.querySelectorAll('#craft-list .recipe').length === G.RECIPES.length);
+  ok('craft panel opens with C and lists recipes', !hidden('craft') && document.querySelectorAll('#craft-list .recipe').length === g.recipes().length);   // v0.10.17：照該列的那份（第二章的配方下去過紙背才列）
   ok('sixteen bag slots', document.querySelectorAll('#bagbar .slot').length === 16);
   ok('craft panel has category buttons on the left, 全部 selected', document.querySelectorAll('#craft-cats button').length === G.CRAFT_CATS.length && document.querySelector('#craft-cats button.on').textContent.indexOf('全部') === 0);
   document.querySelectorAll('#craft-cats button')[G.CRAFT_CATS.indexOf('衣甲')].click();   // v0.9.84：照順序找，英文時也找得到 await sleep(30);
-  ok('picking 衣甲 shows only armour recipes and digit keys follow the visible list', document.querySelectorAll('#craft-list .recipe').length === G.RECIPES.filter(r => r.cat === '衣甲').length && g.visibleRecipes()[0].id === 'lining' && [...document.querySelectorAll('#craft-list .recipe b')].every(b => b.textContent.indexOf('磚') < 0));
+  ok('picking 衣甲 shows only armour recipes and digit keys follow the visible list', document.querySelectorAll('#craft-list .recipe').length === g.recipes().filter(r => r.cat === '衣甲').length && g.visibleRecipes()[0].id === 'lining' && [...document.querySelectorAll('#craft-list .recipe b')].every(b => b.textContent.indexOf('磚') < 0));
   ok('every recipe has a category', G.RECIPES.every(r => G.CRAFT_CATS.indexOf(r.cat) > 0));
   document.querySelectorAll('#craft-cats button')[0].click(); await sleep(30);
   ok('nine tool slots (v0.9.130; six before)', document.querySelectorAll('#toolbar .slot').length === 9 && document.querySelectorAll('#toolbar .slot.sel').length === 1);
@@ -1834,9 +1834,9 @@ const result = await page.evaluate(async () => {
     ok('棉一油脂一 makes three candles — the fat comes out of the bag, the bag stays', g.count('蠟燭') === 3 && g.count('油脂') === 1 && ob().oil === 1 && g.count('麻布包') === 1, bag());
     ob().oil = 8; ok('v0.8.3: a full bag takes no more fat', !g.canAdd('油脂', 1) && g.addItem('油脂', 1) === 1);
     // 製作欄：v0.6.10 起照配方表一條一條列，不畫衍生樹
-    g.craftCat = '燈火'; const vr = g.visibleRecipes().map(r => r.id), want = G.RECIPES.filter(r => r.cat === '燈火').map(r => r.id);
+    g.craftCat = '燈火'; const vr = g.visibleRecipes().map(r => r.id), want = g.recipes().filter(r => r.cat === '燈火').map(r => r.id);
     ok('v0.6.10: craft panel 燈火 lists its recipes in table order, no parent/child levels', vr.join() === want.join() && typeof g.craftTree !== 'function' && typeof g.craftParents !== 'function', vr);
-    g.craftCat = '全部'; ok('v0.6.10: 全部 lists every recipe once, in table order', g.visibleRecipes().map(r => r.id).join() === G.RECIPES.map(r => r.id).join());
+    g.craftCat = '全部'; ok('v0.6.10: 全部 lists every recipe once, in table order', g.visibleRecipes().map(r => r.id).join() === g.recipes().map(r => r.id).join() && g.recipes().length === G.RECIPES.filter(r => !r.when).length);
     g.craftCat = '燈火'; g.toggleCraft(); await sleep(30);
     ok('v0.6.10: the craft panel draws no tree lines or indented rows', document.querySelectorAll('#craft-list .recipe').length === want.length && !document.querySelector('#craft-list .tree, #craft-list .recipe.child, #craft-list .recipe.parent, #craft-list .from'));
     g.toggleCraft(); g.craftCat = '全部';
@@ -3472,7 +3472,7 @@ const result = await page.evaluate(async () => {
   // ============ v0.6.9／v0.6.10：製作欄各欄每列對齊（v0.6.10 拿掉衍生樹，品名全在同一欄） ============
   { g.addItem('燈帽', 1); g.toggleCraft(); g.craftCat = '全部'; g.buildCraft(); await sleep(60);
     const rows = [...document.querySelectorAll('#craft-list .recipe')], info = rows.map(r => ({ x: Math.round(r.querySelector('b').getBoundingClientRect().left), sta: Math.round(r.querySelector('.sta').getBoundingClientRect().left), choose: r.classList.contains('choose'), btn: Math.round(r.querySelector('.btns').getBoundingClientRect().left) }));
-    ok('v0.6.10: every item name starts in the same column (1 and 10 alike), no level indents', rows.length === G.RECIPES.length && new Set(info.map(r => r.x)).size === 1, [...new Set(info.map(r => r.x))]);
+    ok('v0.6.10: every item name starts in the same column (1 and 10 alike), no level indents', rows.length === g.recipes().length && new Set(info.map(r => r.x)).size === 1, [...new Set(info.map(r => r.x))]);
     ok('v0.6.9: the stamina and button columns line up on every row (a wider 翻新 button no longer pushes them)', new Set(info.map(r => r.sta)).size === 1 && new Set(info.filter(r => !r.choose).map(r => r.btn)).size === 1, [[...new Set(info.map(r => r.sta))], [...new Set(info.filter(r => !r.choose).map(r => r.btn))]]);
     ok('v0.6.9: the forge rows are named for what they make', G.RECIPES.find(r => r.id === 'forge').title === '鍛鋼具' && G.RECIPES.find(r => r.id === 'forgew').title === '鍛鎢鋼具');
     g.toggleCraft(); g.removeItem('燈帽', 9); }
@@ -6566,6 +6566,35 @@ const result = await page.evaluate(async () => {
       { // v0.10.14 紙背的按鍵列：T 是低頭看紙，不列觀天
         g.keysSig = null; g.keysCtx(); const shownK = [...document.querySelectorAll('#keys .zh-only .k')].filter(el => getComputedStyle(el).display !== 'none').map(el => el.textContent.trim()).join('|');
         ok('v0.10.14: under the paper the key line lists T as looking down at the paper, not sky-gazing', /低頭看紙/.test(shownK) && !/觀天/.test(shownK), shownK);
+      }
+      { // v0.10.17 紙背的生計（docs/DAILY.md〈一百七十一〉）：採菌苔朽、斃了掉角與玄皮、做角燈與玄裘、灶上烤菌；紙背穿玄裘冷再減一半；角燈在地上不亮、玄狐掃不暗
+        const keep17 = { bag: p.bag, sel: p.sel, worn: p.worn['襯'], x: p.x, y: p.y, fx: p.fx, fy: p.fy, sta: p.sta, food: p.food, been: st.been, list: g.ents.list.slice() };
+        const o = C.riftO(), tx = p.x + 1, ty = p.y, orig = B.get(tx, ty); p.bag = []; p.sel = 0; p.sta = 100; st.been = st.been || 1;
+        const take = (ch) => { B.set(tx, ty, ch); p.fx = 1; p.fy = 0; g.action = null; g.pressGather(); const a = g.action; if (a) g.updateAction(a.dur + 0.01); return B.get(tx, ty); };
+        const leftJ = take('菌'), leftT = take('苔'), leftX = take('朽');
+        const gathered = g.count('菌') === 1 && g.count('苔') === 1 && g.count('木') === 1 && leftJ === '白' && leftT === '白' && leftX === '白';
+        B.set(tx, ty, '菌'); take('菌'); const regrow = !!B.timers.get(U.key(tx, ty)) && B.timers.get(U.key(tx, ty)).to === '菌';
+        p.food = 50; p.sel = p.bag.findIndex(q => q.n === '菌'); g.useItem(); const ate = p.food === 56;
+        let rot = 0; for (let y = -60; y <= 60; y++) for (let x = -60; x <= 60; x++) if (B.backTile(o.x + x, o.y + y) === '朽') rot++;
+        ok('v0.10.17: on the back of the paper E takes fungus, moss and rotten roots (wood); picked fungus grows back, raw fungus is food +6, and rotten roots lie along the tunnels', gathered && regrow && ate && rot > 5 && G.COOK['菌'] && G.COOK['菌'].out === '烤菌', { gathered, regrow, ate, rot, bag: p.bag.map(q => q.n + q.c).join(',') });
+        // 斃了掉的
+        const E = g.ents; p.bag = [];
+        for (const [t, at] of [['土伯', 4], ['玄狐', 5], ['玄豹', 6], ['玄蛇', 7]]) { const e = E.add(t, p.x + at, p.y + 3, { gate: 'x', moveT: 99 }); g.kill(e); }
+        const drops = g.count('土伯角') === 1 && g.count('玄皮') === 2 && g.count('蛇肉') === 1;
+        ok('v0.10.17: slain on the back of the paper, a Tubo leaves its horn, black foxes and leopards their black pelts, black snakes snake meat', drops, p.bag.map(q => q.n + q.c).join(','));
+        // 做：下去過紙背才列；角燈、玄裘
+        st.been = 0; const hidden = !g.recipes().some(r => r.id === 'jiaodeng' || r.id === 'xuanqiu'); st.been = 1; const listed = g.recipes().some(r => r.id === 'jiaodeng') && g.recipes().some(r => r.id === 'xuanqiu');
+        g.addItem('華', 1); g.addItem('麻布', 2); g.addItem('玄皮', 1); g.addItem('苔', 2); g.craft('jiaodeng'); g.craft('xuanqiu');
+        const made = g.count('角燈') === 1 && g.count('玄裘') === 1 && g.count('土伯角') === 0 && g.count('玄皮') === 0;
+        p.sel = p.bag.findIndex(q => q.n === '角燈'); const litUnder = g.heldLight() === 3.5; g.under = () => false; const darkUp = g.heldLight() === 0; delete g.under;
+        const F = E.add('玄狐', p.x + 1, p.y, { moveT: 99, cd: 0 }); st.dimT = 0; C.foxAct(F, p, 1); const noDim = !(st.dimT > 0) && F.flee > 0;
+        p.sel = p.bag.findIndex(q => q.n === '麻布'); F.cd = 0; F.flee = 0; C.foxAct(F, p, 1); const dimmed = st.dimT > 0; st.dimT = 0; E.remove(F);
+        ok('v0.10.17: the horn lantern and black fur lining are listed only once you have been under the paper; the lantern lights 3.5 tiles below but is dark above ground, and a black fox cannot sweep it dim (without it, it can)', hidden && listed && made && litUnder && darkUp && noDim && dimmed, { hidden, listed, made, litUnder, darkUp, noDim, dimmed });
+        // 玄裘：紙背冷再減一半；材料的來處
+        p.worn['襯'] = { n: '玄裘', c: 1, dur: 1 }; const kUnder = C.coldK(); g.under = () => false; const kUp = C.coldK(); delete g.under;
+        const srcPelt = g.sourcesOf('玄皮').map(q => q.text).join(' '), srcWood = g.sourcesOf('木').map(q => q.text).join(' ');
+        ok('v0.10.17: wearing the black fur lining halves the cold again on the back of the paper only; the crafting panel says where black pelts and wood come from under the paper', kUnder === 0.5 && kUp === 1 && /玄狐/.test(srcPelt) && /玄豹/.test(srcPelt) && /紙背/.test(srcWood) && /朽/.test(srcWood), { kUnder, kUp, srcPelt: srcPelt.slice(0, 40), srcWood: srcWood.slice(-40) });
+        B.set(tx, ty, orig); B.timers.delete(U.key(tx, ty)); g.ents.list = keep17.list; p.bag = keep17.bag; p.sel = keep17.sel; p.worn['襯'] = keep17.worn; p.x = p.rx = keep17.x; p.y = p.ry = keep17.y; p.fx = keep17.fx; p.fy = keep17.fy; p.sta = keep17.sta; p.food = keep17.food; st.been = keep17.been; g.barSig = '';
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
