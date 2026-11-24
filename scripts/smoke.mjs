@@ -391,7 +391,7 @@ const result = await page.evaluate(async () => {
   g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('鐵甲', 1); g.addItem('鐵盔', 1); g.addItem('鐵靴', 1);
   for (const n of ['內襯', '布褲', '鐵甲', '鐵盔', '鐵靴']) { hold(n); g.pressPlace(); }
   p.cour = 0; await sleep(80);
-  ok('worn panel shows the four live numbers', (() => { const t = document.getElementById('wornstats').textContent; return t.indexOf('傷害獲取70%') >= 0 && t.indexOf('移動速度75%') >= 0 && t.indexOf('傷害輸出105%') >= 0 && t.indexOf('現今蟲獸傷害輸出100%') >= 0 && document.querySelectorAll('#worn1 .slot').length === 3 && document.querySelectorAll('#worn2 .slot').length === 3; })(), document.getElementById('wornstats').textContent);
+  ok('worn panel shows the four live numbers', (() => { const t = document.getElementById('wornstats').textContent; return t.indexOf('受傷70%') >= 0 && t.indexOf('走路75%') >= 0 && t.indexOf('出手105%') >= 0 && t.indexOf('打獸（山海衣）100%') >= 0 && document.querySelectorAll('#worn1 .slot').length === 3 && document.querySelectorAll('#worn2 .slot').length === 3; })(), document.getElementById('wornstats').textContent);
   ok('full iron (甲盔靴 + cloth lining and trousers): 30% less damage, poison immune, 25% slower, +5% attack, +8% drain', Math.abs(g.armorRed() - 0.30) < 1e-9 && g.ironFull() && Math.abs(g.ironSpeed() - 0.75) < 1e-9 && Math.abs(g.dmgMult() - 1.05) < 1e-9 && Math.abs(g.ironDrain() - 1.08) < 1e-9 && Math.abs(g.takenMult() - 0.7) < 1e-9, [g.armorRed(), g.dmgMult(), g.takenMult()]);
   p.poisonT = 0; p.poisonPer = 0; g.bite({ type: '蛇', x: p.x + 1, y: p.y }, 3);
   ok('iron-clad, a snake bite does not poison', p.poisonT === 0 && p.poisonPer === 0);
@@ -1927,7 +1927,7 @@ const result = await page.evaluate(async () => {
     { // v0.9.130 使用者：「所有材料都要有一個連結，只是連結目的地不同標示方式不同」——採得到的標「採」、灶窯釜等標那個辦法，點了跳出「怎麼得到」的小窗
       const cat0 = g.craftCat, W = G.RECIPES.find(r => r.id === 'window'), T = G.RECIPES.find(r => (r.need || {})['鎢鋼'] && !r.hidden);
       g.toggleCraft(); let bare = [];
-      for (const c of new Set(G.RECIPES.map(r => r.cat))) { g.craftCat = c; g.buildCraft(); document.querySelectorAll('#craft-list .recipe .needs > span').forEach(sp => { if (!sp.querySelector('a.mk, a.src') && /\d+\/\d+/.test(sp.textContent)) bare.push(sp.textContent); }); }
+      for (const c of new Set(G.RECIPES.map(r => r.cat))) { g.craftCat = c; g.buildCraft(); document.querySelectorAll('#craft-list .recipe .needs > span').forEach(sp => { if (!sp.querySelector('a.mk, a.src') && /\d+（有\d+）/.test(sp.textContent)) bare.push(sp.textContent); }); }
       g.craftCat = W.cat; g.buildCraft();
       const wood = document.querySelector('#craft-list .recipe[data-id="window"] a.src[data-src="木"]'), tag = wood && wood.querySelector('.srctag').textContent, cls = wood && wood.className;
       wood.click(); await sleep(30);
@@ -7278,6 +7278,27 @@ try {
     ok2('v0.9.132: on a touch phone the stick and buttons show by default; pushing the stick right holds D and you walk right, letting go releases it; 取 holds E while pressed', tl.r.shown && /KeyD/.test(tl.held) && tl.moved >= 2 && !/KeyD/.test(tl.after) && tl.eDown && tl.eUp, tl);
     ok2('v0.9.132: with an upright phone turned to landscape, pushing the stick right on the turned screen still walks right', tr2.r.rot && /KeyD/.test(tr2.held) && tr2.moved >= 2, { rot: tr2.r.rot, held: tr2.held, moved: tr2.moved });
     ok2('v0.9.132: pausing hides the stick and buttons; 觸控 in the pause panel turns them off (stored in xieyi.touchpad) and they stay hidden; a desktop browser has them off by default', tl.pauseHid && tl.off.pref === false && tl.off.stored === '0' && /關/.test(tl.off.txt) && tl.offHid && deskTouch.pref === false && deskTouch.hidden, { pause: tl.pauseHid, off: tl.off, offHid: tl.offHid, deskTouch });
+  }
+  { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
+    const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(500);
+      const r = await pg.evaluate(() => {
+        document.querySelectorAll('.toast').forEach(e => e.remove());
+        const box = (el) => { if (!el) return null; const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') return null; const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 ? [b.left, b.top, b.right, b.bottom] : null; };
+        const parts = { vitals: '#vitals', worn: '#worn', stick: '#tp-stick', e: '#tp-btns .tp-e', f: '#tp-btns .tp-f', v: '#tp-btns .tp-v', c: '#tp-btns .tp-c', status: '#status', btns: '#topright .hudbtns', toolbar: '#toolbar', bagbar: '#bagbar' };
+        const B = {}; for (const k in parts) B[k] = box(document.querySelector(parts[k]));
+        const hits = [], ks = Object.keys(B).filter(k => B[k]);
+        for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = B[ks[i]], b = B[ks[j]], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(ks[i] + '×' + ks[j] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+        return { hits, missing: Object.keys(parts).filter(k => !B[k]), totem: !!box(document.getElementById('totemswitch')) };
+      });
+      await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(150);
+      const pz = await pg.evaluate(() => { const row = document.getElementById('pause-totem-row'), b = document.getElementById('pause-totem'); const vis = !!row && getComputedStyle(row).display !== 'none'; const t0 = b && b.textContent; if (b) b.click(); return { vis, t0, t1: b && b.textContent, off: !!XIEYI.game.player.totemOff }; });
+      await c.close(); return Object.assign(r, { pz }); };
+    const L = { 'iPhone 13': await lay(750, 342), '844×390': await lay(844, 390), 'Pixel 7': await lay(863, 360), 'iPhone SE': await lay(568, 320), 'upright→landscape': await lay(390, 844) };
+    const bad = Object.keys(L).filter(k => L[k].hits.length || L[k].missing.length || L[k].totem);
+    ok2('v0.9.133: on landscape phones (iPhone 13 750×342, 844×390, Pixel 7 863×360, iPhone SE 568×320, and an upright phone turned) the worn slots, the stick, the four buttons, the status line and buttons up top and the bag rows don’t cover each other; the Raiment switch is gone from the corner', bad.length === 0, bad.length ? Object.fromEntries(bad.map(k => [k, L[k]])) : 'ok');
+    const pz = L['iPhone 13'].pz;
+    ok2('v0.9.133: on a phone the Raiment switch sits in the pause panel and toggles there', pz.vis && /開/.test(pz.t0 || '') && /關/.test(pz.t1 || '') && pz.off, pz);
   }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
