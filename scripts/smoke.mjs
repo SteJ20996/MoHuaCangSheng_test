@@ -6509,12 +6509,16 @@ const result = await page.evaluate(async () => {
         // 土伯一波一波來攔
         st.flip.waveT = 0; C.flipTick(0.01); const wave = g.ents.list.filter(e => e.type === '土伯' && e.gate === 'flip').length;
         ok('v0.10.14: Tubo come in waves to stop you', wave >= 1, { wave });
-        // 說：翻過六成以前后土不聽；過了六成，條件不夠就說缺什麼；夠了就有「讓光穿過去」→ 透
-        g.talking = null; C.talkHoutu(false); const early = txt(); g.talkPick(0);
+        // 說：翻過六成以前后土不聽；過了六成，條件不夠就說缺什麼；夠了就有「讓光穿過去」→ 透（v0.10.16 起結局先演畫面：這幾項不演，直接看結果；畫面另外測）
+        C.noCut = true; g.talking = null; C.talkHoutu(false); const early = txt(); g.talkPick(0);
         st.flip.p = 0.65; C.talkHoutu(false); const lack = txt(), lackB = btns(); g.talkPick(0);
         st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25;
         C.talkYeming(); const plea = txt(); g.talkPick(0);
         C.talkHoutu(false); const can = btns(); g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !g.ents.list.some(e => e.gate === 'flip') && [...document.querySelectorAll('.toast')].some(t => /透/.test(t.textContent) && /長明株/.test(t.textContent));
+        // v0.10.16 透之後：地上白天紙背的黑淡一些、入夜照舊全黑；后土、噎鳴換一套話
+        const bw = g.world, bt0 = bw.time, D16 = XIEYI.DAY, base16 = Math.floor(bt0 / D16) * D16; bw.time = base16 + D16 * 0.5; const darkNoon = C.backDark(); bw.time = base16 + D16 * 0.02; const darkNight = C.backDark(); bw.time = bt0;
+        g.talking = null; C.talkHoutu(false); const touH = txt(); g.talkPick(0); C.talkYeming(); const touY = txt(); g.talkPick(0);
+        ok('v0.10.16: after Through, the back of the paper is less dark while it is day above (pitch black again at night); Houtu and Yeming speak of the tunnel and of daylight', darkNoon < 0.8 && darkNight === 0.975 && /大隧之中/.test(touH) && /白天/.test(touY), { darkNoon, darkNight, touH: touH.slice(0, 20), touY: touY.slice(0, 20) });
         ok('v0.10.14: before six tenths Houtu won’t hear of it; after, he says what is lacking (ever-bright trees at four corners, trust); with both, “let the light through” ends it as Through; Yeming begs both sides', /攔不住|早就該翻/.test(early) && /長明株/.test(lack) && /還沒到那裡/.test(lack) && !/讓光穿過去/.test(lackB) && /讓光穿過去/.test(can) && tou && /你剪了|別剪/.test(plea) && /求父親別翻/.test(plea), { early: early.slice(0, 16), lack: lack.slice(0, 40), can, tou, plea: plea.slice(0, 30) });
         // 翻滿了：回到接上之前（維、交情還原，四股繩收起來）
         delete st.end; delete st.flip; st.knots = { NE: 1, SW: 1, SE: 1 }; st.trust = 12; C.applyKnots(); for (const K of B.knots) B.set(K.x, K.y, '結');
@@ -6524,6 +6528,37 @@ const result = await page.evaluate(async () => {
         C.startFlip(); st.flip.waveT = 1e9; for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); const duan = !!st.end && st.end.kind === 'duan' && !C.flipping() && [...document.querySelectorAll('.toast')].some(t => /四股都斷了/.test(t.textContent));
         g.journalTab = 'youdu'; g.renderJournal(); const jy = document.getElementById('journal-body').textContent; document.getElementById('journal').classList.add('hidden'); g.journalTab = 'see';
         ok('v0.10.14: if it turns all the way over, it plays out and comes back to before the splice (cords and trust restored); cutting all four strands ends it as Severed, which the journal records', fan && duan && /斷/.test(jy), { fan, duan, jy: jy.slice(jy.indexOf('西北'), jy.indexOf('西北') + 20) });
+        // v0.10.16 斷之後：爬回地上；地縫上下不得；地上點亮過的若木旁按 E 可以順著根下去，紙背的根下多一個「順著根爬上去」
+        const upTop = !g.under(), duanJ = /斷之後/.test(jy); g.message('-'); C.askCrack(); const shutDown = /地維斷了/.test(g.msgText || '') && /下不去/.test(g.msgText || '') && !g.talking;
+        const fw = g.world, gates16 = p.gates, gtR = B.gates[0], tx = p.x, ty = p.y + 3, put16 = [];   // 地縫在北邊：假的若木放在南邊三格
+        for (const [x, y] of [[tx, ty], [tx, ty + 1], [tx - 1, ty], [tx + 1, ty], [tx, ty - 1]]) { const d = G.DB[fw.get(x, y)]; if ((!d || !(d.walk > 0) || d.kind === 'water') && !C.onCrack(x, y)) { put16.push([x, y, fw.get(x, y)]); fw.set(x, y, '草'); } }
+        p.gates = { 'n:t16': { x: tx, y: ty, name: '若木', place: '測試', net: gtR.id } }; const been16 = st.been;   // 順著根下去也算下去一次：測完還原（後面 v0.10.0 那幾項數著）
+        g.talking = null; const treeAsk = C.gather({ x: tx, y: ty }, null) && /順著根下去/.test(btns()) && /傳送/.test(btns()); g.talkPick(1);
+        const downOk = g.under() && U.cheb(p.x, p.y, gtR.x, gtR.y) <= 3;
+        p.x = p.rx = gtR.x; p.y = p.ry = gtR.y + 1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
+        C.openRoots(); const upBtn = document.querySelector('#tele-list button[data-up]'), upList = !!upBtn && /爬上去/.test(upBtn.textContent); if (upBtn) upBtn.click();
+        const upOk16 = !g.under() && U.cheb(p.x, p.y, tx, ty) <= 2 && document.getElementById('tele').classList.contains('hidden');
+        g.message('-'); C.askCrack(); const shutUp = /下不去/.test(g.msgText || '');
+        C.switchTo('back', o.x, o.y + 1); g.message('-'); C.askCrack(); const shutUp2 = /爬不上去/.test(g.msgText || '') && /根/.test(g.msgText || '');
+        g.talking = null; C.talkHoutu(false); const duanH = txt(); g.talkPick(0);
+        p.gates = gates16; st.been = been16; for (const [x, y, ch] of put16) fw.set(x, y, ch);
+        ok('v0.10.16: after Severed you climb out on the surface; the rift can’t be climbed either way; beside a Ruomu you lit, E offers to travel or climb down its roots, and under that root the roots panel offers to climb back up; Houtu, his back turned: “until the Yellow Springs”', upTop && duanJ && shutDown && treeAsk && downOk && upList && upOk16 && shutUp && shutUp2 && /不及黃泉/.test(duanH), { upTop, duanJ, shutDown, treeAsk, downOk, upList, upOk16, shutUp, shutUp2, duanH: duanH.slice(0, 16) });
+        // v0.10.16 結局的畫面：先演、遊戲停著；演到換場才改狀態；Esc 跳過；演完遊戲照舊
+        C.noCut = false; const paused0 = g.paused, scene = [];
+        const setFlip = () => { g.talking = null; delete st.end; delete st.flip; delete st.nw; st.knots = { NE: 1, SW: 1, SE: 1 }; st.trust = 12; C.applyKnots(); for (const K of B.knots) B.set(K.x, K.y, '結'); C.startFlip(); st.flip.waveT = 1e9; };
+        setFlip(); st.flip.p = 0.999; C.flipTick(1);
+        const on = CH2_END.on && CH2_END.kind === 'fan' && !!document.getElementById('ch2end') && document.querySelectorAll('#ch2end-text .cap').length === 3 && /翻了過去/.test(document.getElementById('ch2end-text').textContent) && g.paused && !!st.flip;
+        await sleep(700); const still = CH2_END.on && !!st.flip; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true }));
+        const skipped = !CH2_END.on && !document.getElementById('ch2end') && !document.getElementById('ch2end-text') && !st.flip && g.paused === paused0 && [...document.querySelectorAll('.toast')].some(t => /回到了接上西北之前/.test(t.textContent));
+        for (const kind of ['fan', 'duan', 'tou']) {   // 從頭演到尾（跳著演），每一段都畫得出來
+          setFlip(); if (kind === 'fan') { st.flip.p = 0.999; C.flipTick(1); } else if (kind === 'duan') { for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); g.talking = null; } else { st.flip.p = 0.65; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25; C.talkHoutu(false); g.talkPick(0); }
+          const began = CH2_END.on && CH2_END.kind === kind && !st.end, L16 = CH2_END.len(kind);
+          for (let t = 0.3; t < L16 + 0.6; t += 0.7) { CH2_END.seek(t); await sleep(34); if (!CH2_END.on) break; }
+          await sleep(60);
+          const endOk = !CH2_END.on && !document.getElementById('ch2end') && g.paused === paused0 && (kind === 'fan' ? !st.flip && !st.end : st.end && st.end.kind === kind) && (kind === 'duan' ? !g.under() : g.under());
+          scene.push(kind + ':' + began + '/' + endOk); if (kind === 'duan') C.switchTo('back', o.x, o.y + 1);
+        }
+        ok('v0.10.16: each ending first plays its scene over the paused game (captions through tr()); the state only changes at the cut — a full turn goes back to before the splice, Severed climbs out on the surface, Through stays below; Esc skips; afterwards the game carries on', on && still && skipped && scene.every(x => /true\/true/.test(x)), { on, still, skipped, scene });
         g.renderer.draw(g, 0.016, 1);
         p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
         g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯');
@@ -6547,6 +6582,7 @@ const result = await page.evaluate(async () => {
       C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > 490 && p.worn['帽'].fuel <= 500; p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
       ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead });
     } finally {
+      if (window.CH2_END && CH2_END.on) CH2_END.stop(); if (C) C.noCut = false;   // v0.10.16
       if (g.under() && C) C.surface('test'); if (CH2_CUT.on) CH2_CUT.stop();
       for (const [k, v] of keepCells) { const [x, y] = k.split(',').map(Number); w.set(x, y, v); }
       g.ents.list = keepList; p.key2 = keepKey2; p.gongStele = keepStele; p.ch2 = keepCh2; p.worn['帽'] = keepHat; w.time = keepT; if (C) { C.back = null; C.backEnts = null; C.look = null; } g.backRaw = null;

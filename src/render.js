@@ -235,7 +235,7 @@
       };
       const inView = (cx, cy, r) => cx + r >= x0 && cx - r <= x1 + 1 && cy + r >= y0 && cy - r <= y1 + 1;
       if (dark > 0.02) {
-        dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, cols, rows); dc.fillStyle = this.back ? 'rgba(5,5,7,0.975)' : 'rgba(12,16,36,' + (0.8 * dark) + ')'; dc.fillRect(0, 0, cols, rows);   // 紙背（v0.10.0）：極夜，光照不到的地方全黑
+        dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, cols, rows); dc.fillStyle = this.back ? 'rgba(5,5,7,' + (g.ch2 && g.ch2.backDark ? g.ch2.backDark() : 0.975) + ')' : 'rgba(12,16,36,' + (0.8 * dark) + ')'; dc.fillRect(0, 0, cols, rows);   // 紙背（v0.10.0）：極夜，光照不到的地方全黑（v0.10.16 結局「透」之後，地上白天時淡一些：ch2 的 backDark()）
         dc.globalCompositeOperation = 'destination-out';
         const hat2 = !!(g.hat2 && g.hat2() && g.hatLight() > 0);
         const prof = (stops, t) => { let a = 0; for (let i = 1; i < stops.length; i++) if (t <= stops[i][0]) { const [t0, c0] = stops[i - 1], [t1, c1] = stops[i], v0 = parseFloat(c0.split(',')[3]), v1 = parseFloat(c1.split(',')[3]); a = v0 + (v1 - v0) * (t - t0) / ((t1 - t0) || 1); break; } return a; };

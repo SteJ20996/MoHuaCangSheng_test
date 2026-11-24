@@ -77,6 +77,7 @@
   const TREE = { r: 5, grow: 3, day: 7, night: 2.5, see: 2.5, col: [222, 234, 246], moon: [150, 164, 204] };   // 長明株：繫好的結（西北是地縫）五格內種若華；三日長成；地上白天照七格、入夜兩格半；站在株下兩格半內看得見天光
   // v0.10.14 西北之維與反轉（〈一百六十四〉三、八；〈一百六十七〉）：三條都繫上了，把手上那截地維接回紙背；后土一拉，紙開始翻
   const FLIP = { secs: 360, cutK: 0.25, braceK: 0.5, braceSta: 4, tilt: 9, talkAt: 0.6, firstWave: 25, wave: [35, 50], waveN: 2, waveCap: 4, waveR: [10, 14], cutTrust: 5, len: 6 };   // 不做事六分鐘翻滿；剪一股慢四分之一；頂著慢一半、每息掉力四；畫面最多斜九度；翻過六成才說得上話；土伯每三十五到五十息來兩隻（最多四隻）；剪一股扣交情五；繩離地縫二到六格才剪得到
+  const END_DAY = 0.27;   // v0.10.16 透之後：地上正午時，紙背光照不到的地方黑少幾分（0.975 → 0.705）
   const STRANDS = [['NE', 1, -1], ['SE', 1, 1], ['SW', -1, 1], ['NW', -1, -1]];   // 四股繩從地縫往四角拉
   const JOBS = ['fly', 'hua', 'flower', 'sky'], JOB_TRUST = { fly: 2, hua: 2, flower: 2, sky: 3 };   // 噎鳴託的事，一件一件來：帶螢囊給他看、給一朵若華、帶一朵地上的花、替他到長明株下看一次白天
   // 后土（〈一百三十一〉三「綱舉目張」的初見：冷）：共工的兒子，在第一條若木的根下背對著人站著；不動、不打
@@ -314,6 +315,7 @@
           const sk = !e && this.strandAt(t.x, t.y); if (sk) { this.cutStrand(sk); return true; }
         }
         if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.askCrack(); return true; }
+        if (!g.under() && !e && this.severed()) { const k = (g.gateKeyAt && g.gateKeyAt(t.x, t.y)) || (g.netGateAt && g.netGateAt(t.x, t.y)), gt = k && g.player.gates[k] && g.player.gates[k].net !== undefined && !g.player.gates[k].water && (this.ensureBack().gates || []).find(o => o.id === g.player.gates[k].net); if (gt && !g.naming) { this.askTree(k); return true; } }   // v0.10.16 斷之後的路
         if (g.under() && w.get(t.x, t.y) === '華' && !e) { this.pickHua(t.x, t.y); return true; }   // v0.10.7 摘若華
         if (g.under() && (tch === '維' || tch === '結') && !e) { this.tieKnot(this.back.knotAt(t.x, t.y, 0.5)); return true; }   // v0.10.9 繫維
         if (g.under() && tch === '根' && !e) { this.openRoots(); return true; }   // v0.10.9 根路
@@ -357,7 +359,7 @@
       huaTick() {   // 根梢摘了的若華，三日後在原處再開（那一格空著才開）
         const s = this.st(); if (!s.hua) return;
         for (const k of Object.keys(s.hua)) {
-          if (g.day() - s.hua[k] < HUA_REGROW) continue;
+          if (g.day() - s.hua[k] < HUA_REGROW * (s.end && s.end.kind === 'tou' ? 0.5 : 1)) continue;   // v0.10.16 透之後光透得下來，長得快一倍
           const [x, y] = k.split(',').map(Number), ch = this.back.get(x, y);
           if (ch === '華') { delete s.hua[k]; continue; }
           if ((ch === '苔' || ch === '白' || ch === '土' || ch === '礫' || ch === '菌') && !this.backEnts.at(x, y) && !(g.player.x === x && g.player.y === y)) { this.back.set(x, y, '華'); delete s.hua[k]; }
@@ -394,6 +396,12 @@
         $('tele-note').textContent = block || T_('若木的根彼此相通：寫一處你在地上點亮過的若木，順著根就到了它的根下。符紙一張、力十、飽八（囊裡符紙 ' + g.count('符紙') + ' 張）。', 'The Ruomu roots all run together: write the name of a Ruomu you lit above ground, and along the roots you come out under it. One talisman sheet, 10 stamina, 8 food (talisman sheets in your bag: ' + g.count('符紙') + ').', '若木の根はみな通じている。表で灯した若木の名を書けば、根を伝ってその根の下に出る。符紙一枚、力十、腹八（袋の符紙 ' + g.count('符紙') + ' 枚）。');
         $('tele-list').innerHTML = rows.length ? rows.map(r => '<button data-k="' + esc(r.key) + '"' + (block ? ' disabled' : '') + '><span class="ch">' + esc(r.label) + '</span> <small>' + (r.knot ? T_('離' + r.knot.dir + '的' + r.knot.name + '之維最近', 'nearest to the ' + r.knot.en + ' cord in the ' + r.knot.enDir, r.knot.jaDir + 'の' + r.knot.ja + 'の維にいちばん近い') + ' · ' : '') + T_('約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' 格', 'about ' + Math.max(10, Math.round(r.d / 10) * 10) + ' tiles', '約 ' + Math.max(10, Math.round(r.d / 10) * 10) + ' マス') + '</small></button>').join('')
           : '<p class="dim">' + T_('還沒有別處可去：根路只到得了你在地上點亮過的若木（建木、扶桑也算）。', 'Nowhere else to go yet: the root roads only reach Ruomu you lit above ground (Jianmu and Fusang count too).', 'まだほかに行ける所がない。根の道は表で灯した若木（建木・扶桑も）にしか通じない。') + '</p>';
+        if (this.severed()) {   // v0.10.16 斷之後：這條根通到地上點亮過的若木，就爬得上去
+          const up = this.rootKey(here.id), t = up && p.gates[up];
+          $('tele-list').insertAdjacentHTML('afterbegin', up ? '<button data-up="' + esc(up) + '"' + (this.climbBlock() ? ' disabled' : '') + '><span class="ch">' + T_('順著根爬上去', 'Climb up the root', '根を伝って上る') + '</span> <small>' + T_('到地上的「' + esc(g.gateLabel ? g.gateLabel(t) : t.name) + '」旁', 'to ' + esc(g.gateLabel ? g.gateLabel(t) : t.name) + ' above', '表の「' + esc(g.gateLabel ? g.gateLabel(t) : t.name) + '」のそばへ') + '</small></button>'
+            : '<p class="dim">' + T_('這棵若木在地上還沒點亮，順著根爬不上去。', 'This Ruomu is not lit above ground; its root can’t be climbed.', 'この若木は表でまだ灯していない。根を伝って上れない。') + '</p>');
+          const ub = $('tele-list').querySelector('button[data-up]'); if (ub) ub.addEventListener('click', () => this.rootUp(ub.dataset.up));
+        }
         $('tele-list').querySelectorAll('button[data-k]').forEach(b => b.addEventListener('click', () => this.rootTo(b.dataset.k)));
         g.teleOpen = true; $('tele').classList.remove('hidden'); g.keys.clear(); g.action = null; if (g.stopWalk) g.stopWalk();
         if (!this.st().rootTip) { this.st().rootTip = 1; g.toast(T_('根路', 'Root roads', '根の道'), T_('若木的根在紙背彼此相通。你在地上點亮過的若木，根下都去得了；到的是根下的洞，土伯不進來。', 'Under the paper the Ruomu roots all run together. You can reach the roots of any Ruomu you lit above ground; you come out in the cave under it, where no Tubo comes.', '紙の裏では若木の根がみな通じている。表で灯した若木なら、どの根の下へも行ける。出るのは根の下の洞で、土伯は入ってこない。'), 10000); }
@@ -527,6 +535,7 @@
       talkHoutu(first) {
         const s = this.st(), h = s.houtu || (s.houtu = {}), n = h.n || 0;
         if (this.flipping()) { this.flipTalkHoutu(); return; }   // v0.10.14 反轉中
+        if (s.end) { this.endTalk('h'); return; }   // v0.10.16 結局之後
         if (this.talkDay('h')) this.addTrust(TRUST.talk);   // v0.10.12 交情：一天頭一回跟他說話
         const met = [
           T_('根下的光裡站著一個人，背對著你，不回頭。「你就是打死我父親的那個人。」', 'In the light under the roots a figure stands with his back to you, and does not turn. “You are the one who killed my father.”', '根の下の光の中に、背を向けた人影が立っていて、振り返らない。「お前が、父を倒した者か」'),
@@ -596,6 +605,7 @@
       // ---------- v0.10.12 噎鳴（〈一百六十四〉五）：地下的鐘、託你辦小事、交情的來源 ----------
       talkYeming() {
         if (this.flipping()) { this.flipTalkYeming(); return; }   // v0.10.14 反轉中：兩邊都求
+        if (this.st().end) { this.endTalk('y'); return; }   // v0.10.16 結局之後
         const s = this.st(), y = s.yeming || (s.yeming = { job: 0 }), d0 = g.world.dayIdx(), sun = this.sun() > 0.5, CAL = root.CAL, first = !y.met, daily = this.talkDay('y');
         if (daily) this.addTrust(TRUST.talk);
         const lines = [];
@@ -639,6 +649,8 @@
         for (const id of ['NE', 'SW', 'SE', 'NW']) { const t = T0[id]; h += li('<b>' + this.cornerName(id) + '</b>　' + (t && t.grown ? T_('長成了（第 ' + t.grown + ' 日）', 'grown (day ' + t.grown + ')', '育った（' + t.grown + '日目）') : t ? T_('還在長，再 ' + Math.max(1, TREE.grow - (d - t.day)) + ' 日', 'growing, ' + Math.max(1, TREE.grow - (d - t.day)) + ' more day(s)', '育っている、あと ' + Math.max(1, TREE.grow - (d - t.day)) + ' 日') : (id === 'NW' || kn[id]) ? T_('還沒種', 'not planted yet', 'まだ植えていない') : T_('維還斷著，種了也不長', 'the cord is still broken; nothing will grow', '維がまだ断たれていて、植えても育たない'))); }
         h += '</ul><h3>' + T_('后土與噎鳴', 'Houtu and Yeming', '后土と噎鳴') + '</h3><ul>';
         h += li(s.houtu && s.houtu.met ? T_('后土在第一條若木的根下。', 'Houtu stands under the first Ruomu root.', '后土は最初の若木の根の下にいる。') : T_('還沒見過后土。', 'You have not met Houtu yet.', 'まだ后土に会っていない。'));
+        if (s.end) h += li(s.end.kind === 'tou' ? T_('透之後：紙背跟著地上的晝夜，地上白天，紙背也透著淡淡的天光；若華長得快一倍。', 'After Through: the back keeps the days above; when it is day up there, faint daylight comes through, and the Ruo flowers grow back twice as fast.', '透ののち：紙の裏は表の昼夜とともにあり、表が昼なら淡い天の光が透る。若華は倍の速さで咲き戻る。')
+          : T_('斷之後：縫邊的地維斷了，地縫上下不得。若木的根通著兩面：紙背的根下面向「根」按 E 爬上去，地上點亮過的若木旁按 E 順著根下去。', 'After Severed: the cord at the rift is cut and the rift can’t be climbed. The Ruomu roots join the two sides: under a root on the back, face the root and press E to climb up; above ground, press E beside a Ruomu you lit to climb down.', '断ののち：裂け目の地維は切れ、裂け目は上り下りできない。若木の根が両面をつなぐ。紙の裏では根の下で「根」に向かって E で上がり、表では灯した若木のそばで E を押して根を伝って下りる。'));   // v0.10.16
         const y = s.yeming; if (y && y.met) { const job = JOBS[y.job || 0]; h += li(T_('噎鳴託的事：', 'Yeming’s favour: ', '噎鳴の頼みごと：') + (job ? this.jobShort(job) + (this.jobReady(job, y) ? T_('（辦好了，回去跟他說）', ' (done: go back and tell him)', '（済んだ。戻って話そう）') : '') : T_('都辦好了。', 'all done.', 'みな済んだ。'))); h += li(T_('噎鳴說：', 'Yeming says: ', '噎鳴いわく：') + this.tierLine()); }
         h += '</ul><h3>' + T_('走過的', 'Where you have been', '歩いたところ') + '</h3><p>' + T_('到過 ' + Object.keys(s.roots || {}).length + ' 處若木的根下；斃了 ' + Object.keys(s.tubo || {}).length + ' 隻土伯。', 'Under ' + Object.keys(s.roots || {}).length + ' Ruomu root(s); ' + Object.keys(s.tubo || {}).length + ' Tubo slain.', '若木の根の下に ' + Object.keys(s.roots || {}).length + ' か所、土伯を ' + Object.keys(s.tubo || {}).length + ' 匹倒した。') + '</p>';
         return h;
@@ -702,6 +714,7 @@
       },
       askCrack() {
         const p = g.player, down = !g.under();
+        if (this.severed()) { g.message(down ? T_('縫邊的地維斷了，縫底黑沉沉的，下不去。到你點亮過的若木旁按 E，順著根下去。', 'The cord at the rift is cut; the bottom of the rift is pitch dark and there is no way down. Go to a Ruomu you lit and press E beside it to climb down its roots.', '裂け目の地維は切れて、底は真っ暗、下りられない。灯した若木のそばで E を押し、根を伝って下りよう。') : T_('縫邊的地維斷了：縫裡漏著天光，可是爬不上去。若木的根通到地上：在根下面向「根」按 E。', 'The cord at the rift is cut: daylight leaks through, but there is no climbing up. The Ruomu roots reach the surface: under a root, face the root and press E.', '裂け目の地維は切れた。天の光は漏れてくるが、上れない。若木の根は表へ通じている。根の下で「根」に向かって E を押そう。')); return; }   // v0.10.16
         if (!down && this.flipping()) { g.message(T_('四條維都繃得緊緊的，順著地維爬不上去。', 'All four cords are drawn taut; you can’t climb the cord back up.', '四本の維がぴんと張りつめていて、地維を伝って上れない。')); return; }   // v0.10.14
         if (down && !p.key2) { g.message(T_('地縫往紙背去，可是沒有地維，下不去。', 'The rift leads to the back of the paper, but without the cord of the earth you cannot go down.', '地の裂け目は紙の裏へ通じているが、地維がなくては下りられない。')); return; }
         if (g.inBossFight && g.inBossFight()) { g.message(T_('正打著，顧不上地縫。', 'You’re in a fight; the rift will have to wait.', '戦っている最中に、裂け目どころではない。')); return; }
@@ -809,24 +822,110 @@
           T_('「也許不必翻過去。」他看著你。「讓光穿過去，兩面都亮著。」', '“Perhaps it need not turn over.” He looks at you. “Let the light pass through, and both sides stay lit.”', '「めくり返すまでもないのかもしれない」彼はお前を見た。「光を透せば、両面とも明るいままだ」')],
           [{ label: T_('讓光穿過去', 'Let the light through', '光を透す'), fn: () => this.flipOver('tou') }, { label: T_('再想想', 'Not yet', 'もう少し考える') }]);
       },
+      endTalk(who) {   // v0.10.16 結局之後后土、噎鳴的話（輪著說）
+        const s = this.st(), tou = s.end.kind === 'tou', seen = s.endTalk || (s.endTalk = {}), key = who + s.end.kind, n = seen[key] || 0; seen[key] = n + 1;
+        const H = tou ? [
+          T_('「大隧之中，其樂也融融。」他把那句話又念了一遍，像是怕忘了。', '“Within the great tunnel, the joy is warm and full.” He says it over again, as if afraid to forget it.', '「大隧の中、其の楽しみや融融たり」彼はその言葉をもう一度口にした。忘れるのを恐れるように。'),
+          T_('「父親撞斷天柱，是想翻紙。我也是。」他抬頭看了看。「原來不必翻。」', '“My father broke the Pillar because he wanted to turn the paper over. So did I.” He glances up. “It turns out it need not turn.”', '「父が天柱を折ったのは、紙をめくり返したかったからだ。私もそうだった」彼は上を見た。「めくるまでもなかったのだな」'),
+          T_('「地上白天的時候，抬頭看看。紙背也有天光了。」', '“When it is day up above, look up. There is daylight on the back of the paper now too.”', '「表が昼のときは、見上げてみろ。紙の裏にも天の光がある」'),
+        ] : [
+          T_('他背對著你，不回頭。「不及黃泉，無相見也。」', 'He keeps his back to you and does not turn. “Until the Yellow Springs, we shall not meet again.”', '彼は背を向けたまま、振り返らない。「黄泉に及ばずんば、相見ること無からん」'),
+          T_('「這裡就是黃泉。」說完，他就不再開口了。', '“This is the Yellow Springs.” With that, he says nothing more.', '「ここが黄泉だ」それきり、彼は口をつぐんだ。'),
+          T_('「……」', '“…”', '「……」'),
+        ];
+        const Y = tou ? [
+          T_('「原來白天是這個顏色。」他瞇著眼睛往上看。', '“So this is the colour of day.” He squints upward.', '「昼って、こういう色なんだ」彼は目を細めて上を見た。'),
+          T_('「父親笑了。我從來沒見過他笑。」', '“Father smiled. I’ve never seen him smile before.”', '「父さんが笑った。笑うところなんて、見たことなかった」'),
+          T_('「我還是在數日子。可是現在，數得出白天和夜裡了。」', '“I still count the days. But now I can tell day from night.”', '「ぼくはまだ日を数えてる。でもいまは、昼と夜が数えられる」'),
+        ] : [
+          T_('「父親不說話了。」他小聲說。', '“Father won’t speak any more,” he says quietly.', '「父さん、しゃべらなくなった」彼は小さな声で言った。'),
+          T_('「你還會下來嗎？從若木的根下來。」', '“Will you come down again? Down the Ruomu roots.”', '「また下りてくる？ 若木の根を伝って」'),
+          T_('「我還在數日子。」', '“I’m still counting the days.”', '「ぼくはまだ日を数えてる」'),
+        ];
+        const L = who === 'h' ? H : Y;
+        g.talk(who === 'h' ? T_('后土', 'Houtu', '后土') : T_('噎鳴', 'Yeming', '噎鳴'), [L[n % L.length]], [{ label: T_('知道了', 'I see', 'わかった') }]);
+      },
       flipTalkYeming() {
         const f = this.st().flip, ncut = Object.keys(f.cut || {}).length;
         g.talk(T_('噎鳴', 'Yeming', '噎鳴'), [ncut ? T_('「你剪了……父親的手在抖。」', '“You cut it… Father’s hands are shaking.”', '「切ったんだ……父さんの手が震えてる」') : T_('「父親在拉繩。你別剪，好不好？」', '“Father is pulling the rope. Please don’t cut it.”', '「父さんが縄を引いてる。切らないで、お願い」'),
           T_('「我也求父親別翻。他不聽我的。」', '“I’ve begged Father not to turn it, too. He won’t listen to me.”', '「父さんにも、めくらないでって頼んだ。ぼくの言うことは聞いてくれない」') + (f.p >= FLIP.talkAt ? T_('「現在……也許他會聽你的。」', ' “Now… maybe he’d listen to you.”', '「いまなら……お前の言うことは聞くかもしれない」') : '')], [{ label: T_('知道了', 'I see', 'わかった') }]);
       },
-      flipOver(kind) {   // 翻滿了（翻）、四股都剪了（斷）、讓光穿過去（透）
+      flipOver(kind) {   // 翻滿了（翻）、四股都剪了（斷）、讓光穿過去（透）：先演結局的畫面（ch2/ending.js，v0.10.16），換場那一刻改狀態（endApply），演完再交代（endAfter）
+        const s = this.st(), f = s.flip; if (!f || f.done || this.ending) return;
+        this.backEnts.list = this.backEnts.list.filter(e => !(e.type === '土伯' && e.gate === 'flip')); this.bracing = false; this.ending = kind;
+        const apply = () => this.endApply(kind), after = () => { this.ending = null; this.endAfter(kind); };
+        if (root.CH2_END && !this.noCut && root.CH2_END.play(g, kind, apply, after)) return;
+        apply(); after();
+      },
+      endApply(kind) {
         const s = this.st(), f = s.flip; if (!f) return;
-        this.backEnts.list = this.backEnts.list.filter(e => !(e.type === '土伯' && e.gate === 'flip')); this.bracing = false;
         if (kind === 'fan') {   // 翻：只演畫面，演完回到接上西北之前（〈一百六十四〉八）；剪過的維、扣掉的交情都還原
           s.knots = Object.assign({}, f.knots0); s.slack = Object.assign({}, f.slack0); s.trust = f.trust0; delete s.flip; delete s.nw;
           for (const K of this.back.knots || []) this.back.set(K.x, K.y, s.knots[K.id] ? '結' : '維'); this.applyKnots();
           this.backEnts.list = this.backEnts.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');   // 回到若木的根下（houtuTick 再請他們出來）
-          g.toast(T_('翻', 'Turned over', '翻る'), T_('紙翻了過去。地上的光沉到底下，幽都翻到了上面……（翻的畫面在下一版）。一回神，你又站在地縫旁，手上那截地維還沒接上：回到了接上西北之前。', 'The paper turns over. The light above sinks to the bottom, and Youdu rises to the top… (the scene for this comes in the next version). When you come to, you are standing by the rift again with the cord still in your hand, not yet spliced: back to before you joined the northwest.', '紙がめくり返った。表の光は底に沈み、幽都が上になる……（この場面は次の版で）。我に返ると、また裂け目のそばに立っていて、手の地維はまだ継いでいない。北西を継ぐ前に戻った。'), 14000);
         } else {
           f.done = kind; s.end = { kind, day: g.day() };
-          g.toast(kind === 'tou' ? T_('透', 'Through', '透') : T_('斷', 'Severed', '断'), kind === 'tou' ? T_('后土鬆開了總繩。紙沒有翻過去，光從四角的長明株穿過紙，兩面都亮著……（結局「透」的畫面在下一版）。', 'Houtu lets go of the headrope. The paper does not turn over; light passes through it from the ever-bright trees at the four corners, and both sides are lit… (the ending scene for “Through” comes in the next version).', '后土が総縄を離した。紙はめくり返らず、四隅の長明株から光が紙を透し、両面とも明るい……（結末「透」の場面は次の版で）。') : T_('四股都斷了。紙不翻了，可是四角的結也都鬆了……（結局「斷」的畫面在下一版）。', 'All four strands are cut. The paper no longer turns, but the knots at all four corners have come loose… (the ending scene for “Severed” comes in the next version).', '四本とも切れた。紙はもうめくれないが、四隅の結び目もみなゆるんだ……（結末「断」の場面は次の版で）。'), 14000);
+          if (kind === 'duan') this.duanUp();   // 斷：縫邊的地維斷了，順著若木的根爬回地上（使用者定）
         }
         this.flipTxt = ''; this.flipBar(); if (g.save) g.save();
+      },
+      endAfter(kind) {
+        if (kind === 'fan') g.toast(T_('翻', 'Turned over', '翻る'), T_('紙翻了過去，地上的光沉到底下，幽都翻到了上面。一回神，你又站在地縫旁，手上那截地維還沒接上：回到了接上西北之前。剪過的維、扣掉的交情都還原了。', 'The paper turned over: the light above sank to the bottom and Youdu rose to the top. When you came to, you were standing by the rift again with the cord still in your hand, not yet spliced: back to before you joined the northwest. Cut strands and lost trust are all restored.', '紙はめくり返り、表の光は底に沈み、幽都が上になった。我に返ると、また裂け目のそばに立っていて、手の地維はまだ継いでいない。北西を継ぐ前に戻った。切った維も、減った交情も元どおり。'), 14000);
+        else if (kind === 'tou') g.toast(T_('透', 'Through', '透'), T_('光從四角的長明株穿過紙，兩面都亮著。從此紙背跟著地上的晝夜：地上白天，紙背也透著淡淡的天光，若華長得快一倍。地縫照舊上下得了。', 'Light passes through the paper from the ever-bright trees at the four corners, and both sides are lit. From now on the back keeps the days above: when it is day up there, faint daylight comes through down here, and the Ruo flowers grow back twice as fast. The rift can still be climbed both ways.', '四隅の長明株から光が紙を透し、両面とも明るい。これより紙の裏は表の昼夜とともにある。表が昼なら紙の裏にも淡い天の光が透り、若華は倍の速さで咲き戻る。裂け目はこれまでどおり上り下りできる。'), 16000);
+        else g.toast(T_('斷', 'Severed', '断'), T_('四股都斷了。紙不翻了，可是四角的結也都鬆了，后土留在黑裡。縫邊的地維斷了，地縫上下不得；若木的根通著兩面：在紙背的根下面向「根」按 E 爬上來，在地上點亮過的若木旁按 E 順著根下去。', 'All four strands are cut. The paper no longer turns, but the knots at the four corners have come loose, and Houtu is left in the dark. With the cord at the rift cut, the rift can’t be climbed either way; the Ruomu roots join the two sides: under a root on the back, face the root and press E to climb up; above ground, press E beside a Ruomu you lit to climb down its roots.', '四本とも切れた。紙はもうめくれないが、四隅の結び目もみなゆるみ、后土は闇に残された。裂け目の地維が切れたので、裂け目は上りも下りもできない。若木の根が両面をつないでいる。紙の裏では根の下で「根」に向かって E を押せば上がれ、表では灯した若木のそばで E を押せば根を伝って下りられる。'), 18000);
+      },
+      severed() { const e = this.st().end; return !!(e && e.kind === 'duan'); },   // v0.10.16 斷之後：地縫上下不得，靠若木的根
+      dayGlow() { const e = this.st().end; return e && e.kind === 'tou' && g.under() ? this.sun() : 0; },   // v0.10.16 透之後：紙背跟著地上的晝夜，有淡淡的天光
+      backDark() { return U.r4(0.975 - END_DAY * this.dayGlow()); },   // render.js 紙背的黑問這裡
+      rootKey(gid) { const gs = g.player.gates || {}; return Object.keys(gs).find(k => gs[k] && !gs[k].water && gs[k].net === gid) || null; },   // 紙背這條根，地上那棵點亮過的若木
+      treeFoot(t) {   // 地上一棵若木旁站得住的一格
+        const w = g.front, ok = (x, y) => { const d = DB[w.get(x, y)]; return !!d && d.walk > 0 && d.kind !== 'water' && !g.frontEnts.at(x, y); };
+        for (const [dx, dy] of [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, -1]]) if (ok(t.x + dx, t.y + dy)) return [t.x + dx, t.y + dy];
+        return g.nearestTile ? g.nearestTile(t.x, t.y + 1, ok, 6) : null;
+      },
+      rootFoot(gt) {   // 紙背一條根下站得住的一格（照 rootTo）
+        const B = this.ensureBack(), ok = (x, y) => { const d = DB[B.get(x, y)]; return !!d && d.walk > 0 && B.get(x, y) !== '黑' && !this.backEnts.at(x, y); };
+        for (const [dx, dy] of [[0, 1], [0, 0], [1, 1], [-1, 1], [0, 2], [1, 0], [-1, 0]]) if (ok(gt.x + dx, gt.y + dy)) return [gt.x + dx, gt.y + dy];
+        return null;
+      },
+      duanUp() {   // 斷的畫面演到爬上去那一刻：從最近一條通到點亮過的若木的根爬上去；一棵都沒有就從地縫邊出來
+        if (!g.under()) return;
+        const p = g.player, B = this.back, rows = (B.gates || []).map(gt => { const key = this.rootKey(gt.id); return key ? { key, d: Math.hypot(gt.x - p.x, gt.y - p.y) } : null; }).filter(Boolean).sort((a, b) => a.d - b.d);
+        for (const r of rows) { const at = this.treeFoot(p.gates[r.key]); if (at) { this.switchTo('front', at[0], at[1]); return; } }
+        this.surface('duan');
+      },
+      climbBlock() {   // 斷之後順著根上下：不花符紙、力、飽（地縫原本也不花），只擋打魔王、試煉、在水上
+        const p = g.player;
+        if (p.fight && !p.fight.away) return T_('正打著，走不開。', 'You’re in a fight; you can’t leave now.', '戦っている最中で、離れられない。');
+        if (p.trial) return T_('試煉中，走不開。', 'You can’t leave during a trial.', '試練の最中は離れられない。');
+        if (p.swimming || p.sailing) return T_('人在水上，先上岸。', 'You’re on the water; go ashore first.', '水の上にいる。まず岸に上がろう。');
+        return '';
+      },
+      rootUp(key) {   // 斷之後：在紙背的根下，順著根爬回地上那棵若木旁
+        const p = g.player, t = (p.gates || {})[key]; if (!t) return;
+        const block = this.climbBlock(); if (block) { g.message(block); if (root.SFX) SFX.fail(); return; }
+        const at = this.treeFoot(t); if (!at) { g.message(T_('地上那棵若木旁站不住人。', 'There’s nowhere to stand beside that Ruomu above.', '表のその若木のそばには立つ場所がない。')); return; }
+        if (g.closeTele) g.closeTele();
+        this.switchTo('front', at[0], at[1]);
+        const name = g.gateLabel ? g.gateLabel(t) : t.name;
+        g.fx.push({ type: 'float', x: at[0], y: at[1] - 0.5, text: T_('爬上來了', 'climbed up', '上がってきた'), color: '#8a6a3a', t: 0, dur: 1.2 }); if (root.SFX && SFX.learn) SFX.learn();
+        g.message(T_('順著若木的根，爬回地上的「' + name + '」旁。', 'You climb the Ruomu root back up and come out beside ' + name + '.', '若木の根を伝って、表の「' + name + '」のそばに這い上がった。'));
+        g.barSig = ''; if (g.save) g.save();
+      },
+      rootDown(key) {   // 斷之後：在地上點亮過的若木旁，順著根下到它的根下
+        const p = g.player, t = (p.gates || {})[key], B = this.ensureBack(), gt = t && B && (B.gates || []).find(o => o.id === t.net); if (!gt) return;
+        const block = this.climbBlock(); if (block) { g.message(block); if (root.SFX) SFX.fail(); return; }
+        const at = this.rootFoot(gt); if (!at) { g.message(T_('那棵若木的根下站不住人。', 'There’s nowhere to stand under that Ruomu’s roots.', 'その若木の根の下には立つ場所がない。')); return; }
+        this.switchTo('back', at[0], at[1]); this.st().been = (this.st().been || 0) + 1;
+        const name = g.gateLabel ? g.gateLabel(t) : t.name;
+        g.fx.push({ type: 'float', x: at[0], y: at[1] - 0.5, text: T_('根路', 'root road', '根の道'), color: '#d6ae79', t: 0, dur: 1.2 }); if (root.SFX && SFX.learn) SFX.learn();
+        g.message(T_('順著「' + name + '」的根往下，到了紙背的根下。', 'You climb down the roots of ' + name + ' and come out beneath them on the back of the paper.', '「' + name + '」の根を伝って下り、紙の裏の根の下に出た。'));
+        g.barSig = ''; if (g.save) g.save();
+      },
+      askTree(key) {   // 斷之後：地上點亮過的若木旁按 E——傳送，或順著根下去
+        const t = g.player.gates[key], name = g.gateLabel ? g.gateLabel(t) : t.name;
+        g.talk(name, [T_('若木的根從這裡往下，一直通到紙背。地縫邊的地維斷了以後，這是下去的路。', 'From here the Ruomu’s roots run down all the way to the back of the paper. With the cord at the rift cut, this is the way down.', 'ここから若木の根が下へ、紙の裏までずっと通じている。裂け目の地維が切れてからは、これが下りる道だ。')],
+          [{ label: T_('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => g.openTele(key) }, { label: T_('順著根下去', 'Climb down the roots', '根を伝って下りる'), fn: () => this.rootDown(key) }, { label: T_('先不', 'Not now', 'やめておく') }]);
       },
       flipBar() {   // 畫面上方記著翻了幾成、剪了幾股、怎麼守
         const f = this.st().flip, on = !!(f && !f.done && g.under()); let el = $('flipbar');
