@@ -372,7 +372,7 @@
           if (!o || o.k < k) best.set(key, { k, col: col || LAMP });
         }
       };
-      if (g.torchLit && g.torchLit()) each(p.rx + 0.5, p.ry + 0.5, g.playerLight(), TORCH);
+      if (g.torchLit && g.torchLit()) each(p.rx + 0.5, p.ry + 0.5, g.playerLight(), (g.lightCol && g.lightCol()) || TORCH);   // v0.10.7 螢囊的光是淡綠
       for (const l of lights) if (!l.me) each(l.cx === undefined ? l.x + 0.5 : l.cx, l.cy === undefined ? l.y + 0.5 : l.cy, l.r, l.c || LAMP);
       return best;
     }
@@ -1194,7 +1194,7 @@
       const wxHere = g.wxHere ? g.wxHere() : '';   // 人站的這一格的天氣：乾地上不畫雨雪（v0.9.17）
       this.rainA = (this.rainA || 0) + ((wxHere === 'rain' || wxHere === 'thunder' ? 1 : 0) - (this.rainA || 0)) * Math.min(1, dt / 1.5);   // 起雨收雨各淡入淡出一息半
       const glowK = Math.max(dark, 0.55 * this.rainA);   // 下雨的白天，燈也透出一點微光（v0.6.4）
-      if (g.torchLit()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: TORCH, me: true });   // me：人身上的光，擋光的字照 playerLight 另算（litWalls）
+      if (g.torchLit()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: (g.lightCol && g.lightCol()) || TORCH, me: true });   // me：人身上的光，擋光的字照 playerLight 另算（litWalls）
       if (g.pearlShip && g.pearlShip()) lights.push({ x: p.x, y: p.y, cx: p.rx + 0.5, cy: p.ry + 0.5, r: 3, c: AZURE });   // 行船帶著鮫珠（v0.9.21）
       for (const e of g.ents.list) if (e.type === '鮫') lights.push({ x: e.x, y: e.y, r: 1.5, c: AZURE });   // 鮫人身邊微微發光
       this.lastMobile = lights.slice(nGround).filter(l => !l.me);   // 生靈身上的光、訛火：下一幀算哪幾塊擋光的字被照著時用（地上的燈火當幀就算得到）

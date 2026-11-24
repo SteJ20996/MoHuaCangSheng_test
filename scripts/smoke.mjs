@@ -6189,6 +6189,54 @@ const result = await page.evaluate(async () => {
         ok('v0.10.4: reaching the cave under a Ruomu root (where the Ruo flowers glow, fireflies around them) marks the first stretch of chapter two; the yellow beasts now tell of the Tubo and black water', root && drew && /土伯/.test(sayT) && /黑水/.test(sayT), { root, drew, sayT: sayT.slice(0, 40) });
         g.ents.list = g.ents.list.filter(e => e.type !== '土伯'); delete st.blood; delete st.tubo; delete st.roots; delete st.root1; st.yellow = 2;
       }
+      { // v0.10.7 收第一段（使用者定：逍遙的土伯不追只守門）：捉螢做螢囊、若華摘放、后土初見
+        const gt = B.gates.slice().sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1]))[0];
+        const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|'), msg = () => document.getElementById('msg').textContent;
+        // 逍遙的土伯：不追、只守門；挨了打才在門口還手，不抹血手印
+        const ax = c[0] - 30, ay = c[1] - 30; for (let y = ay - 12; y <= ay + 12; y++) for (let x = ax - 12; x <= ax + 12; x++) B.set(x, y, '白');
+        const d0 = g.diff; g.diff = Object.assign({}, d0, { key: 'story' });
+        const T2 = C.spawnTubo({ id: 'calm' }, ax, ay); p.x = p.rx = ax + 7; p.y = p.ry = ay + 1; g.ents.px = p.x; g.ents.py = p.y; T2.chargeCD = 0;
+        for (let i = 0; i < 8; i++) { T2.moveT = 0; g.ents.update(0.05, g); } const calmStay = g.hasLight() && T2.x === ax && T2.y === ay && !T2.charge;
+        p.x = p.rx = ax + 1; p.y = p.ry = ay; g.ents.px = p.x; g.ents.py = p.y; p.hp = 100; for (let i = 0; i < 8; i++) { T2.moveT = 0; g.ents.update(0.05, g); } const calmNoHit = p.hp === 100;
+        T2.provoked = 20; for (let i = 0; i < 60; i++) { T2.moveT = 0; g.ents.update(0.05, g); } const calmBack = p.hp < 100;
+        C.onHit(T2, 5); const calmNoBlood = !st.blood;
+        g.diff = d0; g.ents.list = g.ents.list.filter(e => e !== T2); p.hp = 100;
+        ok('v0.10.7: on 逍遙 the Tubo only keeps its gate — it doesn’t come for your light or charge, leaves you alone beside it, strikes back only after you hit it, and never smears a handprint', calmStay && calmNoHit && calmBack && calmNoBlood, { calmStay, calmNoHit, calmBack, calmNoBlood });
+        // 捉螢：若華三格半內按 =；要麻布；一囊八隻、一日長回四隻
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土'); p.x = p.rx = gt.x; p.y = p.ry = gt.y + 1; p.fx = 0; p.fy = 1; B.set(gt.x, gt.y + 2, '白');
+        const hemp0 = g.count('麻布'); if (hemp0) g.removeItem('麻布', hemp0);
+        g.pressCatch(); const needCloth = /麻布/.test(msg()) && g.count('螢囊') === 0;
+        g.addItem('麻布', 2); g.pressCatch(); const caught = g.count('螢囊') === 1 && g.count('麻布') === 1 && C.flies(gt) === 8 && /螢囊/.test(toasts());
+        g.pressCatch(); g.pressCatch(); const few = g.count('螢囊') === 2 && C.flies(gt) === 0 && /不夠一囊/.test(msg());
+        st.fly[gt.id].day = g.day() - 2; const regrow = C.flies(gt) === 8; st.fly[gt.id].day = g.day() - 9; const cap = C.flies(gt) === 16;
+        ok('v0.10.7: by the Ruo flowers = catches fireflies — it needs a piece of hemp cloth for the bag; a bag takes eight, so a root’s sixteen make two; four come back a day, up to sixteen', needCloth && caught && few && regrow && cap, { needCloth, caught, few, regrow, cap });
+        // 螢囊：拿在手上照兩格半、淡綠；燈帽先熄著不燒；三日散了剩麻布
+        const hat = p.worn['帽'], fuel0 = hat && hat.fuel; p.sel = p.bag.findIndex(s0 => s0.n === '螢囊'); p.burn = p.burn || {}; p.burn['螢囊'] = 0;
+        const held = g.heldLight() === 2.5 && Array.isArray(g.lightCol()) && g.hasLight();
+        g.updateStats(5); const saveHat = !!hat && hat.fuel === fuel0 && p.burn['螢囊'] >= 4.9;
+        p.burn['螢囊'] = 1439.9; const cloth0 = g.count('麻布'); g.updateStats(0.5); const spent = g.count('螢囊') === 1 && g.count('麻布') === cloth0 + 1 && /螢散了/.test(msg());
+        ok('v0.10.7: held, the firefly bag lights two and a half tiles in a pale green with no candle, and the lamp hat stays dark meanwhile; after three days held the fireflies go and the hemp cloth is left', held && saveHat && spent, { held, saveHat, spent, fuel: [fuel0, hat && hat.fuel] });
+        // 若華：E 摘下（根梢的三日後再開）、F 放回紙背當燈；地上放不得
+        p.x = p.rx = gt.x; p.y = p.ry = gt.y; p.fx = 0; p.fy = -1; const fk = U.key(gt.x, gt.y - 1);
+        const was = B.get(gt.x, gt.y - 1); g.pressGather(); const picked = was === '華' && g.count('華') === 1 && B.get(gt.x, gt.y - 1) === '苔' && st.hua && st.hua[fk] === g.day() && /若華/.test(toasts());
+        p.fx = 1; p.fy = 0; B.set(gt.x + 1, gt.y, '白'); p.sel = p.bag.findIndex(s0 => s0.n === '華'); g.pressPlace(); const put = B.get(gt.x + 1, gt.y) === '華' && g.count('華') === 0 && st.huaPut && st.huaPut[U.key(gt.x + 1, gt.y)] === '白';
+        const lit = B.lightNear ? B.lightNear(gt.x + 2, gt.y, 2) : true;
+        g.pressGather(); const back = g.count('華') === 1 && B.get(gt.x + 1, gt.y) === '白' && !st.huaPut[U.key(gt.x + 1, gt.y)];
+        const und = g.under; g.under = () => false; const front = C.place({ n: '華' }, { x: gt.x + 1, y: gt.y }) && /地上放不得/.test(msg()) && g.count('華') === 1; g.under = und;
+        st.hua[fk] = g.day() - 3; C.huaTick(); const again = B.get(gt.x, gt.y - 1) === '華' && !st.hua[fk];
+        ok('v0.10.7: E picks a Ruo flower (it still glows), F sets it down on the back as a lamp that needs no oil and E takes it back; it can’t be set down above ground; one picked at a root tip grows back three days later', picked && put && lit && back && front && again, { picked, put, lit, back, front, again });
+        // 后土初見：第一次到若木的根下，兩息半後他在根下開口（冷）；之後按 E 只說一兩句
+        if (!st.houtu) st.houtu = { gate: gt.id, due: 0 }; st.houtu.due = 0; p.x = p.rx = gt.x; p.y = p.ry = gt.y + 1;
+        C.houtuTick(); const ht = g.ents.list.find(e => e.type === '后土'), metT = g.talking ? document.getElementById('talk-text').textContent : '';
+        const met = !!ht && U.cheb(ht.x, ht.y, gt.x, gt.y) <= 2 && /打死我父親/.test(metT) && !!st.houtu.met;
+        g.talkPick(0); const knot = /四維/.test(toasts()) && st.knotTip === 1;
+        const hx = ht ? ht.x : 0, hy = ht ? ht.y : 0; for (let i = 0; i < 6; i++) { if (ht) ht.moveT = 0; g.ents.update(0.05, g); } const still = !!ht && ht.x === hx && ht.y === hy;
+        let pages = []; for (let i = 0; i < 4; i++) { g.talking = null; C.talkHoutu(false); pages.push(g.talking ? document.getElementById('talk-text').textContent : ''); g.talkPick(0); }
+        const cold = pages.every(t => t && !/打死我父親/.test(t)) && new Set(pages).size >= 3;
+        ok('v0.10.7: the first time you reach a Ruomu root, Houtu (Gonggong’s son) stands under it with his back to you and speaks, coldly: he names the four cords of the earth (Tianwen chapter); after that E gets only a line or two, a different one each time', met && knot && still && cold, { met, knot, still, cold, metT: metT.slice(0, 30), pages: pages.map(t => t.slice(0, 16)) });
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土'); for (const k of ['houtu', 'knotTip', 'fly', 'flyTip', 'hua', 'huaPut', 'huaTip']) delete st[k];
+        if (g.count('螢囊')) g.removeItem('螢囊', g.count('螢囊')); if (g.count('華')) g.removeItem('華', g.count('華')); p.sel = 0;
+      }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;

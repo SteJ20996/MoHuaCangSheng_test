@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.6';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.7';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -1355,6 +1355,7 @@
     hatRefitText() { const two = this.hat2(); return tr('燈帽續上一根蠟燭：' + (two ? '一千' : '五百') + '息。', 'The lamp hat takes a fresh candle: ' + (two ? 1000 : 500) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + (two ? '千' : '五百') + '秒。'); }
     hatScale(list, k, cap) { for (const st of list || []) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(cap, U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatScale(st.store, k, cap); } }   // 燈帽剩的蠟燭照比例換算（連櫃裡的櫃）
     lightRadius() { return Math.max(this.heldLight(), this.hatLight()); }
+    lightCol() { const s = this.held(), it = s && ITEMS[s.n]; return it && it.lightCol && this.heldLight() >= this.hatLight() ? it.lightCol : null; }   // v0.10.7：手上的光自己有顏色（螢囊是淡綠）
     hasLight() { return this.lightRadius() > 0; }
     torchLit() { return this.viewDark() > 0.5 && this.hasLight(); }
     playerLight() { return 4.5 - 1.5 * this.viewDark() + this.lightRadius(); }
@@ -1503,7 +1504,7 @@
       if (p.snuffT > 0) { p.snuffT = Math.max(0, p.snuffT - dt); if (!p.snuffT && hit && hit.light) this.message(tr('手裡的「' + hs.n + '」又點著了。', 'The ' + tn(hs.n) + ' in your hand is lit again.', '手の「' + tn(hs.n) + '」にまた火が点いた。')); }
       if (dark > 0.5 && hit && hit.light && hit.life && !(p.snuffT > 0)) {
         p.burn[hs.n] = (p.burn[hs.n] || 0) + dt;
-        if (p.burn[hs.n] >= hit.life) { p.burn[hs.n] = 0; this.removeItem(hs.n, 1); this.message(tr('一支' + hs.n + '燃盡了。', EN.cap(EN.a(tn(hs.n))) + ' burned out.', tn(hs.n) + 'が一本燃え尽きた。')); }
+        if (p.burn[hs.n] >= hit.life) { p.burn[hs.n] = 0; this.removeItem(hs.n, 1); const om = hit.outMsg; this.message(om ? tr(om[0], om[1], om[2]) : tr('一支' + hs.n + '燃盡了。', EN.cap(EN.a(tn(hs.n))) + ' burned out.', tn(hs.n) + 'が一本燃え尽きた。')); if (hit.spent) { this.addItem(hit.spent, 1); this.barSig = ''; this.buildBag(); } }   // v0.10.7：燒完剩下東西的（螢囊剩麻布）
       }
       const hat = this.hat();
       const otherLight = w.lightNear(p.x, p.y, 3) || this.heldLight() > 0 || this.ents.dragonNear(p.x, p.y, 3);   // 三格內有別的光，燈帽先熄著
@@ -3992,6 +3993,7 @@
     }
     pressCatch() {   // = 捉（v0.6.7 使用者定）：面前的魚；以後可捉的生靈也走這裡
       if (!this.canAct()) return; const t = this.facing(), e = this.ents.at(t.x, t.y);
+      if (this.ch2 && this.ch2.catchAt && this.ch2.catchAt(t, e)) return;   // v0.10.7 第二章：若華旁捉螢（ch2/）
       if (!e) { this.message(tr('面前沒有能捉的。面向水裡的魚按 = 捉。', 'Nothing in front of you to catch. Face a fish in the water and press = to catch it.', '正面に捕まえられるものがない。水の中の魚に向いて = で捕まえる。')); return; }
       if (e.type === '魚') { this.catchFish(e); return; }
       if (e.type === '字') { this.message(tr('他是字民，不是獵物。面向他按 E 說話。', 'He is one of the Zi folk, not prey. Face him and press E to talk.', '彼は字民で、獲物ではない。向いて E で話そう。')); return; }   // v0.9.69
@@ -4558,6 +4560,7 @@
       const ent = this.ents.at(t.x, t.y);
       if (ent && ent.type === '鷹' && name === '魚') { this.feedEagle(ent); return; }
       if (ent && ent.type === '狸' && name === '魚') { this.feedCat(ent); return; }   // v0.9.19
+      if (this.ch2 && this.ch2.place && this.ch2.place(s, t)) return;   // v0.10.7 第二章：若華放回紙背（ch2/）
       if (name === '子') { this.placeZi(); return; }   // 偏旁「子」擺進村裡的屋（v0.9.69）
       if (it.seed) { this.sow(t, it.seed); return; }   // 五穀：面向田下種（v0.9.18）
       if (name === '灰' && (base === '田' || bd.crop)) { this.ashField(t); return; }   // 草木灰撒在田裡，地力 +1
@@ -7661,6 +7664,7 @@
         } }
       // 舊存檔裡已經不存在的東西丟掉，身上的衣甲要對得上格子
       const known = (s) => !!(s && G.item(s.n));
+      if (!this.ch2) { const keep = (p.bag || []).filter(s => s && !known(s)); if (keep.length) { if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; p.ch2.keep = (p.ch2.keep || []).concat(keep); } }   // v0.10.7：沒有第二章（沒裝 DLC）時，第二章的東西（螢囊、若華……）先收在 p.ch2.keep，裝回來再還給你
       p.bag = (p.bag || []).filter(known); p.tools = (p.tools || []).filter(known);
       for (const s of p.bag) if (s.store) { s.store = s.store.filter(known); if (!s.store.length) delete s.store; }   // 拆下來的櫃裡的東西也要是還存在的
       if (p.tool >= p.tools.length) p.tool = p.tools.length - 1;
