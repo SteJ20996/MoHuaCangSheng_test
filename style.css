@@ -1001,4 +1001,50 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
 #tp-btns .tp-c { right: 66px; bottom: 60px; }
 @media (max-height: 500px) { #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 100px; } #tp-btns { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); } }
 html.rot #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 100px; } html.rot #tp-btns { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+/* v0.9.133（docs/DAILY.md〈一百六十六〉第 10、11 點）手機橫向：衣甲六格排成一列、放在五條正下面（原本兩列，壓在搖桿上）；
+   右下四顆鈕排成二乘二、往下挪（原本「吃」壓到右上的吐槽，「吃」「造」壓到山海衣的開關）；山海衣的開關收進暫停面板；具欄、囊的空格底色加深（原本幾乎透明，疊在地圖字上看不清）。
+   iPhone 13／SE、Pixel 7 橫拿量過不互相壓（冒煙測試查）；SE 這種高 330 以下的，搖桿與鈕再縮一點 */
+#pause-totem-row { display: none; }
+@media (max-height: 500px) {
+  #wornwrap { top: calc((150px + env(safe-area-inset-top, 0px)) / .5); }
+  #worn { flex-direction: row; gap: 6px; }
+  #totemswitch { display: none; }
+  #pause-totem-row { display: flex; }
+  #tp-btns { bottom: calc(40px + env(safe-area-inset-bottom, 0px)); width: 118px; height: 112px; }
+  #tp-btns .tp-e { right: 0; bottom: 0; width: 56px; height: 56px; font-size: 26px; }
+  #tp-btns .tp-f { right: 62px; bottom: 2px; }
+  #tp-btns .tp-v { right: 2px; bottom: 60px; }
+  #tp-btns .tp-c { right: 62px; bottom: 60px; }
+  .slot.bag.empty { background: rgba(239,229,207,.82); border-color: rgba(74,66,56,.55); }
+  #toolbar { background: rgba(226,214,186,.8); border-color: rgba(74,66,56,.55); }
+}
+@media (max-height: 330px) {
+  #tp-stick { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 92px; height: 92px; }
+  #tp-btns { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 98px; }
+  #tp-btns button, #tp-btns .tp-e { width: 46px; height: 46px; font-size: 20px; }
+  #tp-btns .tp-f, #tp-btns .tp-c { right: 54px; }
+  #tp-btns .tp-f { bottom: 0; }
+  #tp-btns .tp-v, #tp-btns .tp-c { bottom: 52px; }
+}
+  html.rot #wornwrap { top: calc((150px + env(safe-area-inset-top, 0px)) / .5); }
+  html.rot #worn { flex-direction: row; gap: 6px; }
+  html.rot #totemswitch { display: none; }
+  html.rot #pause-totem-row { display: flex; }
+  html.rot #tp-btns { bottom: calc(40px + env(safe-area-inset-bottom, 0px)); width: 118px; height: 112px; }
+  html.rot #tp-btns .tp-e { right: 0; bottom: 0; width: 56px; height: 56px; font-size: 26px; }
+  html.rot #tp-btns .tp-f { right: 62px; bottom: 2px; }
+  html.rot #tp-btns .tp-v { right: 2px; bottom: 60px; }
+  html.rot #tp-btns .tp-c { right: 62px; bottom: 60px; }
+  html.rot .slot.bag.empty { background: rgba(239,229,207,.82); border-color: rgba(74,66,56,.55); }
+  html.rot #toolbar { background: rgba(226,214,186,.8); border-color: rgba(74,66,56,.55); }
+@media (max-width: 330px) {   /* 直拿轉成橫向：橫向的高是直著的寬 */
+  html.rot #tp-stick { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 92px; height: 92px; }
+  html.rot #tp-btns { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 98px; }
+  html.rot #tp-btns button, html.rot #tp-btns .tp-e { width: 46px; height: 46px; font-size: 20px; }
+  html.rot #tp-btns .tp-f, html.rot #tp-btns .tp-c { right: 54px; }
+  html.rot #tp-btns .tp-f { bottom: 0; }
+  html.rot #tp-btns .tp-v, html.rot #tp-btns .tp-c { bottom: 52px; }
+}
 #pause .pause-touch { align-items: center; gap: 10px; } #pause .pause-touch .lab { font-size: 14px; } #pause .pause-touch button.on { border-color: var(--red); color: var(--red-2); }
+.needs small.have { font-size: .82em; color: var(--dim); margin-left: 1px; }   /* v0.9.133 製作欄材料：要幾個是正字，囊裡有幾個淡一點 */
+.needs .lack small.have { color: inherit; opacity: .8; }

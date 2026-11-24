@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.12';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.13';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -1191,6 +1191,7 @@
     wornTung() { return ARMOR_SLOTS.some(k => { const s = this.player.worn[k]; return s && ITEMS[s.n] && ITEMS[s.n].tung; }); }   // 身上有沒有鎢鋼護具
     totemReady() { return this.level() >= TOTEM_LEVEL && this.wornFull() && this.wornTung(); }   // 山海衣：十六重、五件穿齊、至少一件鎢鋼
     totemOn() { return this.totemReady() && !this.player.totemOff; }
+    totemText() { const p = this.player; return p.totemOff ? tr('關 · 普通服', 'off · plain clothes', 'オフ · 普段着') : (this.totemReady() ? tr('開 · 山海衣', 'on · Raiment', 'オン · 山海衣') : tr('開（未齊）', 'on (incomplete)', 'オン（未完成）')); }
     toggleTotem() {
       const p = this.player; p.totemOff = !p.totemOff; this.barSig = '';
       if (!this.totemReady()) this.message(tr(p.totemOff ? '開關撥到「關」。' : '開關撥到「開」，但要五件穿齊、其中至少一件鎢鋼、膽氣十六重，獸紋才會顯。', p.totemOff ? 'Switch set to “off”.' : 'Switch set to “on” — but the beast patterns only show with all five pieces worn, at least one of tungsten steel, and courage tier 16.', p.totemOff ? 'スイッチを「オフ」にした。' : 'スイッチを「オン」にした。ただし五つをそろえ、うち一つ以上がタングステン鋼、胆力十六段で、はじめて獣紋が浮かぶ。'));
@@ -5143,11 +5144,12 @@
     }
     matHtml(n, have, need) {   // 材料一格：做得出來的跳到那一條（點線）；採得到的標「採」、別的辦法得到的標那個辦法（點了跳出小窗）
       const mk = this.makerOf(n), cls = have >= need ? 'ok' : 'lack';
-      if (mk) return '<span class="' + cls + '"><a href="#" class="mk" data-mk="' + mk.id + '" title="' + tr('跳到做「' + n + '」那一條', 'Go to the recipe for ' + tn(n), '「' + tn(n) + '」の作り方へ') + '">' + tn(n) + '</a> ' + num(have) + '/' + need + '</span>';
+      if (mk) return '<span class="' + cls + '"><a href="#" class="mk" data-mk="' + mk.id + '" title="' + tr('跳到做「' + n + '」那一條', 'Go to the recipe for ' + tn(n), '「' + tn(n) + '」の作り方へ') + '">' + tn(n) + '</a> ' + this.needHave(have, need) + '</span>';
       const src = this.sourcesOf(n), k = src[0].k, TAG = { gather: ['採', 'gather', '採'], stove: ['灶', 'stove', '竈'], kiln: ['窯', 'kiln', '窯'], pot: ['釜', 'pot', '釜'], fish: ['釣', 'fish', '釣'], hunt: ['獵', 'hunt', '狩'], how: ['得', 'how', '入手'] }[k];
       const tip = k === 'gather' ? tr('地圖上採得到：點一下看在哪裡採', 'Gathered on the map: click to see where', '地図で採れる：押すとどこで採るかが出る') : tr('點一下看怎麼得到', 'Click to see how to get it', '押すと入手方法が出る');
-      return '<span class="' + cls + '"><a href="#" class="src ' + (k === 'gather' ? 'gather' : 'other') + '" data-src="' + n + '" title="' + tip + '">' + tn(n) + '<sup class="srctag">' + tr(TAG[0], TAG[1], TAG[2]) + '</sup></a> ' + num(have) + '/' + need + '</span>';
+      return '<span class="' + cls + '"><a href="#" class="src ' + (k === 'gather' ? 'gather' : 'other') + '" data-src="' + n + '" title="' + tip + '">' + tn(n) + '<sup class="srctag">' + tr(TAG[0], TAG[1], TAG[2]) + '</sup></a> ' + this.needHave(have, need) + '</span>';
     }
+    needHave(have, need) { return need + '<small class="have">' + tr('（有' + num(have) + '）', ' (have ' + num(have) + ')', '（手持' + num(have) + '）') + '</small>'; }   // v0.9.133（DAILY〈一百六十六〉第 6 點）：先寫要幾個、再寫囊裡有幾個；原本「木 12/3」看起來像分數或日期
     srcPop(n, a) {   // 怎麼得到的小窗（v0.9.130）：在製作欄裡、連結旁邊；點別處、Esc（手柄 B）收起
       const pop = $('craft-pop'), panel = pop && pop.parentElement; if (!pop) return;
       const src = this.sourcesOf(n), LBL = { gather: tr('採', 'Gather', '採る'), stove: tr('灶', 'Stove', 'かまど'), kiln: tr('窯', 'Kiln', '窯'), pot: tr('釜甑', 'Pot', '釜'), fish: tr('釣', 'Fishing', '釣り'), hunt: tr('獵', 'Hunting', '狩り'), how: tr('得', 'How', '入手') };
@@ -6494,10 +6496,11 @@
     seasonHtml(full) {   // 時令：今天是哪一天、日出日落、這個節氣有什麼（見聞錄只寫前半，農書寫全）
       const p = this.player, w = this.world, d0 = this.day() - 1, tm = CAL.term(d0), sun = this.sunDay();
       const hm = (fr) => { const m = Math.round(fr * 1440); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
-      let h = tr('<h3>時令</h3><p>' + CAL.longLabel(d0) + '　<span class="dim">第 ' + this.day() + ' 日</span></p><p>今天日出約 ' + hm(sun.dawn) + '、日落約 ' + hm(sun.dusk) + '，晝長 ' + hm(sun.dusk - sun.dawn) + '<span class="dim">（北緯三十二度：夏至最長約 14:06，冬至最短約 9:54，春分秋分各半）</span></p><p class="dim small">一年十二個月、每月三十日；六年一閏，閏在第三年的六月之後。節氣照太陽走，一年 365 日，跟月不同步——立春有時在正月，有時在臘月。'
+      const yr = this.yearSpan || (this.yearSpan = (() => { let mx = 0, mn = 1; for (let d = 0; d < 365; d++) { const f = CAL.dayFrac(d); if (f > mx) mx = f; if (f < mn) mn = f; } return { mx, mn, lat: Math.round(CAL.LAT) }; })());   // v0.9.133：一年裡最長、最短的晝長與緯度照曆法算（原本寫死北緯三十二度的 14:06、9:54，v0.9.125 換緯度後沒跟著改）
+      let h = tr('<h3>時令</h3><p>' + CAL.longLabel(d0) + '　<span class="dim">第 ' + this.day() + ' 日</span></p><p>今天日出約 ' + hm(sun.dawn) + '、日落約 ' + hm(sun.dusk) + '，晝長 ' + hm(sun.dusk - sun.dawn) + '<span class="dim">（北緯' + CAL.cn(yr.lat) + '度，台北 101 的緯度：夏至最長約 ' + hm(yr.mx) + '，冬至最短約 ' + hm(yr.mn) + '，春分秋分各半）</span></p><p class="dim small">一年十二個月、每月三十日；六年一閏，閏在第三年的六月之後。節氣照太陽走，一年 365 日，跟月不同步——立春有時在正月，有時在臘月。'
         + (tm.k >= 18 || tm.k <= 1 ? '這幾節下雨常成雪。' : tm.k >= 2 && tm.k <= 4 ? '這幾節還會倒春寒，偶爾下雪。' : '') + (tm.k > 3 && tm.k < 15 || (tm.k === 3 && tm.hou >= 1) ? '春分二候「雷乃發聲」到秋分「雷始收聲」之間，下雨可能是雷雨。' : '') + (tm.k >= HAIL_TERMS[0] && tm.k <= HAIL_TERMS[1] ? '立夏到處暑的雷雨，極少夾著冰雹。' : '') + '</p>',
-        '<h3>Season</h3><p>' + CAL.longLabel(d0) + ' — <span class="dim">day ' + this.day() + '</span></p><p>Sunrise today is around ' + hm(sun.dawn) + ' and sunset around ' + hm(sun.dusk) + '; the day lasts ' + hm(sun.dusk - sun.dawn) + '<span class="dim"> (at 32° north: longest at the summer solstice, about 14:06; shortest at the winter solstice, about 9:54; half and half at the equinoxes)</span></p><p class="dim small">A year has twelve months of thirty days each; one year in six has a leap month, after the sixth month of the third year. The solar terms follow the sun, 365 days a year, out of step with the months: the Start of Spring sometimes falls in the first month and sometimes in the twelfth.'
-        + (tm.k >= 18 || tm.k <= 1 ? ' In these terms rain often falls as snow.' : tm.k >= 2 && tm.k <= 4 ? ' In these terms the cold can still come back, and now and then it snows.' : '') + (tm.k > 3 && tm.k < 15 || (tm.k === 3 && tm.hou >= 1) ? ' Between “Thunder speaks” (Spring Equinox, second pentad) and “Thunder falls silent” (Autumn Equinox), rain may come as a thunderstorm.' : '') + (tm.k >= HAIL_TERMS[0] && tm.k <= HAIL_TERMS[1] ? ' Thunderstorms from Start of Summer to End of Heat very rarely bring hail.' : '') + '</p>', '<h3>時令</h3><p>' + CAL.longLabel(d0) + '　<span class="dim">' + this.day() + '日目</span></p><p>今日の日の出は約 ' + hm(sun.dawn) + '、日の入りは約 ' + hm(sun.dusk) + '、昼の長さ ' + hm(sun.dusk - sun.dawn) + '<span class="dim">（北緯三十二度：夏至がいちばん長く約 14:06、冬至がいちばん短く約 9:54、春分と秋分は半々）</span></p><p class="dim small">一年は十二か月、ひと月は三十日。六年に一度閏月があり、三年目の六月のあとに入る。節気は太陽にしたがって一年 365 日、月とはずれていく——立春は正月のこともあれば、十二月のこともある。'
+        '<h3>Season</h3><p>' + CAL.longLabel(d0) + ' — <span class="dim">day ' + this.day() + '</span></p><p>Sunrise today is around ' + hm(sun.dawn) + ' and sunset around ' + hm(sun.dusk) + '; the day lasts ' + hm(sun.dusk - sun.dawn) + '<span class="dim"> (at ' + yr.lat + '° north, the latitude of Taipei 101: longest at the summer solstice, about ' + hm(yr.mx) + '; shortest at the winter solstice, about ' + hm(yr.mn) + '; half and half at the equinoxes)</span></p><p class="dim small">A year has twelve months of thirty days each; one year in six has a leap month, after the sixth month of the third year. The solar terms follow the sun, 365 days a year, out of step with the months: the Start of Spring sometimes falls in the first month and sometimes in the twelfth.'
+        + (tm.k >= 18 || tm.k <= 1 ? ' In these terms rain often falls as snow.' : tm.k >= 2 && tm.k <= 4 ? ' In these terms the cold can still come back, and now and then it snows.' : '') + (tm.k > 3 && tm.k < 15 || (tm.k === 3 && tm.hou >= 1) ? ' Between “Thunder speaks” (Spring Equinox, second pentad) and “Thunder falls silent” (Autumn Equinox), rain may come as a thunderstorm.' : '') + (tm.k >= HAIL_TERMS[0] && tm.k <= HAIL_TERMS[1] ? ' Thunderstorms from Start of Summer to End of Heat very rarely bring hail.' : '') + '</p>', '<h3>時令</h3><p>' + CAL.longLabel(d0) + '　<span class="dim">' + this.day() + '日目</span></p><p>今日の日の出は約 ' + hm(sun.dawn) + '、日の入りは約 ' + hm(sun.dusk) + '、昼の長さ ' + hm(sun.dusk - sun.dawn) + '<span class="dim">（北緯' + yr.lat + '度、台北101の緯度：夏至がいちばん長く約 ' + hm(yr.mx) + '、冬至がいちばん短く約 ' + hm(yr.mn) + '、春分と秋分は半々）</span></p><p class="dim small">一年は十二か月、ひと月は三十日。六年に一度閏月があり、三年目の六月のあとに入る。節気は太陽にしたがって一年 365 日、月とはずれていく——立春は正月のこともあれば、十二月のこともある。'
         + (tm.k >= 18 || tm.k <= 1 ? 'この時期の雨はよく雪になる。' : tm.k >= 2 && tm.k <= 4 ? 'この時期はまだ寒の戻りがあり、ときに雪が降る。' : '') + (tm.k > 3 && tm.k < 15 || (tm.k === 3 && tm.hou >= 1) ? '春分の次候「雷乃ち声を発す」から秋分の「雷始めて声を収む」までは、雨が雷雨になることがある。' : '') + (tm.k >= HAIL_TERMS[0] && tm.k <= HAIL_TERMS[1] ? '立夏から処暑の雷雨には、ごくまれに雹がまじる。' : '') + '</p>');
       if (!full) return h;
       let nx = 1; while (nx < 30 && CAL.term(d0 + nx).k === tm.k) nx++;
@@ -6941,6 +6944,7 @@
       $('chest-take').addEventListener('click', () => this.takeChest());
       $('btn-pause').addEventListener('click', () => this.togglePause());
       $('totemswitch').addEventListener('click', () => { if (!this.player.dead) this.toggleTotem(); });
+      if ($('pause-totem')) $('pause-totem').addEventListener('click', () => { if (this.player.dead) return; this.toggleTotem(); $('pause-totem').textContent = this.totemText(); });   // v0.9.133 手機：暫停面板裡的山海衣開關
       $('pause-resume').addEventListener('click', () => this.togglePause());
       $('pause-amb').addEventListener('input', (e) => { if (window.AMB) { AMB.setVol(e.target.value); this.ambVolUI(); } });   // 背景聲的大小（v0.9.116）
       $('pause-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
@@ -7219,12 +7223,12 @@
       });
       const on = this.totemOn(), sw = $('totemswitch');
       sw.classList.toggle('on', !p.totemOff); sw.classList.toggle('ready', this.totemReady());
-      sw.querySelector('.state').textContent = p.totemOff ? tr('關 · 普通服', 'off · plain clothes', 'オフ · 普段着') : (this.totemReady() ? tr('開 · 山海衣', 'on · Raiment', 'オン · 山海衣') : tr('開（未齊）', 'on (incomplete)', 'オン（未完成）'));
+      sw.querySelector('.state').textContent = this.totemText(); if ($('pause-totem')) $('pause-totem').textContent = this.totemText();   // v0.9.133 手機上開關收在暫停面板
       $('wornstats').innerHTML = (on ? tr('<div class="totem">山海衣 · 獸紋已顯</div>', '<div class="totem">Raiment · the beast patterns show</div>', '<div class="totem">山海衣 · 獣紋が浮かぶ</div>') : '')
-        + '<div><span>' + tr('傷害獲取', 'Damage taken', '受けるダメージ') + '</span><b>' + Math.round(this.takenMult() * 100) + '%</b></div>'
-        + '<div><span>' + tr('移動速度', 'Move speed', '移動速度') + '</span><b>' + Math.round(this.ironSpeed() * 100) + '%</b></div>'
-        + '<div><span>' + tr('傷害輸出', 'Damage dealt', '与えるダメージ') + '</span><b>' + Math.round(this.dmgMult() * 100) + '%</b></div>'
-        + '<div><span>' + tr('現今蟲獸傷害輸出', 'Damage vs. beasts', '獣への与ダメージ') + '</span><b>' + (on ? 167 : 100) + '%</b></div>';
+        + '<div title="' + tr('受到的傷害（衣甲、山海衣、難度都算進去）', 'Damage you take (armour, Raiment and difficulty all count)', '受けるダメージ（衣甲・山海衣・難易度を含む）') + '"><span>' + tr('受傷', 'Damage taken', '受けるダメージ') + '</span><b>' + Math.round(this.takenMult() * 100) + '%</b></div>'
+        + '<div title="' + tr('走路的快慢（鐵甲重、會慢）', 'How fast you walk (iron armour is heavy and slows you)', '歩く速さ（鉄の甲は重く遅くなる）') + '"><span>' + tr('走路', 'Move speed', '移動速度') + '</span><b>' + Math.round(this.ironSpeed() * 100) + '%</b></div>'
+        + '<div title="' + tr('打出去的傷害（兵器另算）', 'Damage you deal (on top of the weapon)', '与えるダメージ（武器とは別）') + '"><span>' + tr('出手', 'Damage dealt', '与えるダメージ') + '</span><b>' + Math.round(this.dmgMult() * 100) + '%</b></div>'
+        + '<div title="' + tr('山海衣的獸紋顯了，打蟲獸多吃六成七', 'With the Raiment’s beast patterns showing, beasts take 67% more', '山海衣の獣紋が出ていれば、虫獣へのダメージが六割七分増える') + '"><span>' + tr('打獸（山海衣）', 'Vs. beasts (Raiment)', '獣へ（山海衣）') + '</span><b>' + (on ? 167 : 100) + '%</b></div>';
     }
     miniBars() {         // 小魔王的命條（v0.8.21 使用者定）：蜃、鑿齒、蠱雕一隻一條，比大魔王的短三分之一；二十格內的才列，最多三條；斃了歸零停五秒
       const p = this.player, now = performance.now(), box = $('minibars'); if (!box) return;

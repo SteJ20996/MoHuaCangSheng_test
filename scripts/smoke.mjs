@@ -391,7 +391,7 @@ const result = await page.evaluate(async () => {
   g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('鐵甲', 1); g.addItem('鐵盔', 1); g.addItem('鐵靴', 1);
   for (const n of ['內襯', '布褲', '鐵甲', '鐵盔', '鐵靴']) { hold(n); g.pressPlace(); }
   p.cour = 0; await sleep(80);
-  ok('worn panel shows the four live numbers', (() => { const t = document.getElementById('wornstats').textContent; return t.indexOf('傷害獲取70%') >= 0 && t.indexOf('移動速度75%') >= 0 && t.indexOf('傷害輸出105%') >= 0 && t.indexOf('現今蟲獸傷害輸出100%') >= 0 && document.querySelectorAll('#worn1 .slot').length === 3 && document.querySelectorAll('#worn2 .slot').length === 3; })(), document.getElementById('wornstats').textContent);
+  ok('worn panel shows the four live numbers', (() => { const t = document.getElementById('wornstats').textContent; return t.indexOf('受傷70%') >= 0 && t.indexOf('走路75%') >= 0 && t.indexOf('出手105%') >= 0 && t.indexOf('打獸（山海衣）100%') >= 0 && document.querySelectorAll('#worn1 .slot').length === 3 && document.querySelectorAll('#worn2 .slot').length === 3; })(), document.getElementById('wornstats').textContent);
   ok('full iron (甲盔靴 + cloth lining and trousers): 30% less damage, poison immune, 25% slower, +5% attack, +8% drain', Math.abs(g.armorRed() - 0.30) < 1e-9 && g.ironFull() && Math.abs(g.ironSpeed() - 0.75) < 1e-9 && Math.abs(g.dmgMult() - 1.05) < 1e-9 && Math.abs(g.ironDrain() - 1.08) < 1e-9 && Math.abs(g.takenMult() - 0.7) < 1e-9, [g.armorRed(), g.dmgMult(), g.takenMult()]);
   p.poisonT = 0; p.poisonPer = 0; g.bite({ type: '蛇', x: p.x + 1, y: p.y }, 3);
   ok('iron-clad, a snake bite does not poison', p.poisonT === 0 && p.poisonPer === 0);
@@ -1535,7 +1535,7 @@ const result = await page.evaluate(async () => {
     const costs = []; for (let i = 0; i < 5; i++) { const c0 = g.count('石子'); rsw.dur = 3; g.craft('regrind'); costs.push(c0 - g.count('石子')); }
     ok('regrinding the same tool costs 1, 2, 4, 8, 8 pebbles', costs.join(',') === '1,2,4,8,8' && rsw.rg === 5 && rsw.dur === 40, costs);
     g.buildCraft(); const rrow = [...document.querySelectorAll('#craft-list .recipe')].find(r => r.textContent.indexOf('重磨') >= 0);
-    ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && /石子(採)? 7\/8/.test(rrow.textContent), rrow && rrow.textContent.slice(0, 80));
+    ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && /石子(採)? 8（有7）/.test(rrow.textContent), rrow && rrow.textContent.slice(0, 80));
     g.removeItem('石子', 99); g.addItem('石子', 7); rsw.dur = 3; g.craft('regrind');
     ok('seven pebbles are not enough for an eight-pebble regrind', rsw.dur === 3 && g.count('石子') === 7 && g.msgText.indexOf('材料未備') >= 0);
     g.addItem('石鎬', 1); const rpk = tool('石鎬'); rpk.rg = 0; hold('石鎬'); rpk.dur = 3; g.craft('regrind');
@@ -1927,7 +1927,7 @@ const result = await page.evaluate(async () => {
     { // v0.9.130 使用者：「所有材料都要有一個連結，只是連結目的地不同標示方式不同」——採得到的標「採」、灶窯釜等標那個辦法，點了跳出「怎麼得到」的小窗
       const cat0 = g.craftCat, W = G.RECIPES.find(r => r.id === 'window'), T = G.RECIPES.find(r => (r.need || {})['鎢鋼'] && !r.hidden);
       g.toggleCraft(); let bare = [];
-      for (const c of new Set(G.RECIPES.map(r => r.cat))) { g.craftCat = c; g.buildCraft(); document.querySelectorAll('#craft-list .recipe .needs > span').forEach(sp => { if (!sp.querySelector('a.mk, a.src') && /\d+\/\d+/.test(sp.textContent)) bare.push(sp.textContent); }); }
+      for (const c of new Set(G.RECIPES.map(r => r.cat))) { g.craftCat = c; g.buildCraft(); document.querySelectorAll('#craft-list .recipe .needs > span').forEach(sp => { if (!sp.querySelector('a.mk, a.src') && /\d+（有\d+）/.test(sp.textContent)) bare.push(sp.textContent); }); }
       g.craftCat = W.cat; g.buildCraft();
       const wood = document.querySelector('#craft-list .recipe[data-id="window"] a.src[data-src="木"]'), tag = wood && wood.querySelector('.srctag').textContent, cls = wood && wood.className;
       wood.click(); await sleep(30);
@@ -5103,6 +5103,13 @@ const result = await page.evaluate(async () => {
     ok('v0.9.17: the meal and the fish register are saved', sv.player.meal && sv.player.meal.k === '鯥' && sv.player.fishLog['何羅魚'] === 2, sv.player.meal);
     g.renderJournal(); const jt = document.getElementById('journal-body').textContent;
     ok('v0.9.17: the journal\'s 魚譜 quotes the source of a caught fish and only says where to look for the rest; 時令 gives today\'s sunrise and sunset', /魚譜/.test(jt) && /譙水出焉/.test(jt) && /青丘之澤的湖/.test(jt) && /日出約/.test(jt), jt.slice(0, 80));
+    { // v0.9.133（使用者問介面哪裡不明確，DAILY〈一百六十六〉第 3、4 點）：時令的晝長照曆法算；字典、製作欄的說明裡不再有版號
+      const yrs = (() => { let mx = 0, mn = 1; for (let d = 0; d < 365; d++) { const f = CAL.dayFrac(d); mx = Math.max(mx, f); mn = Math.min(mn, f); } const hm = (fr) => { const m = Math.round(fr * 1440); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }; return [hm(mx), hm(mn)]; })();
+      const latOk = jt.indexOf('北緯二十五度') >= 0 && jt.indexOf('夏至最長約 ' + yrs[0]) >= 0 && jt.indexOf('冬至最短約 ' + yrs[1]) >= 0 && jt.indexOf('三十二度') < 0;
+      const vers = []; const scanV = (o, path, dep) => { if (dep > 4 || !o) return; if (typeof o === 'string') { if (/v0\.\d/.test(o) && /[\u3040-\u30ff\u4e00-\u9fff]/.test(o)) vers.push(path); return; } if (typeof o !== 'object') return; for (const k of Object.keys(o)) scanV(o[k], path + '.' + k, dep + 1); };
+      for (const k of ['DB', 'ITEMS', 'RECIPES', 'KILN', 'PLACES', 'STELES']) scanV(G[k], k, 0);
+      ok('v0.9.133: the journal’s season line gives the longest and shortest day from the calendar (25° north: ' + yrs.join(' / ') + ', not the old 32° 14:06 / 9:54), and no description in the dictionary or crafting panel carries a version number', latOk && vers.length === 0, { latOk, yrs, vers: vers.slice(0, 5) });
+    }
     // 夜裡深海行船，文鰩魚飛上船
     { let deepX = null; for (let r = 30; r < 400 && !deepX; r++) if (w.raw(r, 0) === '淼' && w.deepSea(r, 0)) deepX = r; const kx = p.x, ky = p.y, ks = p.sailing; p.x = deepX; p.y = 0; p.sailing = true; w.time = 50 * D + D * 0.95; g.flyAcc = 20; U.trueRand = () => 0.01; p.bag = []; g.fishTick(0.01); U.trueRand = tr; const flew = g.count('文鰩魚') === 1; p.sailing = ks; p.x = kx; p.y = ky;
       ok('v0.9.17: sailing the deep sea at night, now and then a 文鰩魚 flies aboard (以夜飛)', flew); }
@@ -7621,6 +7628,27 @@ try {
       const r = await pg.evaluate(() => ({ loaded: !!window.CH2, mode: XIEYI.Game.ch2Mode(), gm: XIEYI.game.ch2Mode, attached: !!XIEYI.game.ch2, cm: XIEYI.game.ch2 ? XIEYI.game.ch2.mode : '' })); await pg.close(); return r; };
     const m1 = await mode('first'), m2 = await mode('none');
     ok2('v0.10.8: on the test server ?ch2=first limits Chapter Two to its first stretch and ?ch2=none leaves it out (loaded but not attached, as with no Chapter Two)', m1.loaded && m1.mode === 'first' && m1.attached && m1.cm === 'first' && m2.loaded && m2.mode === 'none' && !m2.attached, { m1, m2 });
+  }
+  { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
+    const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(500);
+      const r = await pg.evaluate(() => {
+        document.querySelectorAll('.toast').forEach(e => e.remove());
+        const box = (el) => { if (!el) return null; const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') return null; const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 ? [b.left, b.top, b.right, b.bottom] : null; };
+        const parts = { vitals: '#vitals', worn: '#worn', stick: '#tp-stick', e: '#tp-btns .tp-e', f: '#tp-btns .tp-f', v: '#tp-btns .tp-v', c: '#tp-btns .tp-c', status: '#status', btns: '#topright .hudbtns', toolbar: '#toolbar', bagbar: '#bagbar' };
+        const B = {}; for (const k in parts) B[k] = box(document.querySelector(parts[k]));
+        const hits = [], ks = Object.keys(B).filter(k => B[k]);
+        for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = B[ks[i]], b = B[ks[j]], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(ks[i] + '×' + ks[j] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+        return { hits, missing: Object.keys(parts).filter(k => !B[k]), totem: !!box(document.getElementById('totemswitch')) };
+      });
+      await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(150);
+      const pz = await pg.evaluate(() => { const row = document.getElementById('pause-totem-row'), b = document.getElementById('pause-totem'); const vis = !!row && getComputedStyle(row).display !== 'none'; const t0 = b && b.textContent; if (b) b.click(); return { vis, t0, t1: b && b.textContent, off: !!XIEYI.game.player.totemOff }; });
+      await c.close(); return Object.assign(r, { pz }); };
+    const L = { 'iPhone 13': await lay(750, 342), '844×390': await lay(844, 390), 'Pixel 7': await lay(863, 360), 'iPhone SE': await lay(568, 320), 'upright→landscape': await lay(390, 844) };
+    const bad = Object.keys(L).filter(k => L[k].hits.length || L[k].missing.length || L[k].totem);
+    ok2('v0.9.133: on landscape phones (iPhone 13 750×342, 844×390, Pixel 7 863×360, iPhone SE 568×320, and an upright phone turned) the worn slots, the stick, the four buttons, the status line and buttons up top and the bag rows don’t cover each other; the Raiment switch is gone from the corner', bad.length === 0, bad.length ? Object.fromEntries(bad.map(k => [k, L[k]])) : 'ok');
+    const pz = L['iPhone 13'].pz;
+    ok2('v0.9.133: on a phone the Raiment switch sits in the pause panel and toggles there', pz.vis && /開/.test(pz.t0 || '') && /關/.test(pz.t1 || '') && pz.off, pz);
   }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
