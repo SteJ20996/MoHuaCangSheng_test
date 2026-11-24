@@ -1187,6 +1187,7 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
     - `BLANK_ALL` 加傳送點、魔王戰的地界與認輸、神獸護駕、許願、鵬、鮫人、首骨鎮船、鑄信物、神兵的減益；`BLANK_TABLES` 加 `TOKENS`。
     - `drawGod()` 試玩不做事。
   - 名單在 `scripts/demo/cut.mjs`。
+  - 上線時補（正式庫的 Actions 抓到的）：Windows 上 `build-single.py` 用 `write_text` 寫的中間檔換行是 CRLF，跨行的生存之道條目雜湊對不上、打包停下；`build.mjs` 讀檔時先把 CRLF 換成 LF（`--help-hash` 也是）。
   - `G.DEMO_NOT` 改成一個一個寫：原本寫成一長串，打包時被整串清空，試玩冒煙測試抓到的。
   - 結果：3.73 MB → 2.92 MB（第一章；`main` 是 2.94 MB）。
 - **CI**（`desktop.yml`）：正式庫打試玩前在暫存資料夾裝 `typescript@6.0.2`（`NODE_PATH` 指過去）；`scripts/demo/**` 也觸發。
