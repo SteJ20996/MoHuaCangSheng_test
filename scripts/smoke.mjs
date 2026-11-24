@@ -391,7 +391,7 @@ const result = await page.evaluate(async () => {
   g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('鐵甲', 1); g.addItem('鐵盔', 1); g.addItem('鐵靴', 1);
   for (const n of ['內襯', '布褲', '鐵甲', '鐵盔', '鐵靴']) { hold(n); g.pressPlace(); }
   p.cour = 0; await sleep(80);
-  ok('worn panel shows the four live numbers', (() => { const t = document.getElementById('wornstats').textContent; return t.indexOf('傷害獲取70%') >= 0 && t.indexOf('移動速度75%') >= 0 && t.indexOf('傷害輸出105%') >= 0 && t.indexOf('現今蟲獸傷害輸出100%') >= 0 && document.querySelectorAll('#worn1 .slot').length === 3 && document.querySelectorAll('#worn2 .slot').length === 3; })(), document.getElementById('wornstats').textContent);
+  ok('worn panel shows the four live numbers', (() => { const t = document.getElementById('wornstats').textContent; return t.indexOf('受傷70%') >= 0 && t.indexOf('走路75%') >= 0 && t.indexOf('出手105%') >= 0 && t.indexOf('打獸（山海衣）100%') >= 0 && document.querySelectorAll('#worn1 .slot').length === 3 && document.querySelectorAll('#worn2 .slot').length === 3; })(), document.getElementById('wornstats').textContent);
   ok('full iron (甲盔靴 + cloth lining and trousers): 30% less damage, poison immune, 25% slower, +5% attack, +8% drain', Math.abs(g.armorRed() - 0.30) < 1e-9 && g.ironFull() && Math.abs(g.ironSpeed() - 0.75) < 1e-9 && Math.abs(g.dmgMult() - 1.05) < 1e-9 && Math.abs(g.ironDrain() - 1.08) < 1e-9 && Math.abs(g.takenMult() - 0.7) < 1e-9, [g.armorRed(), g.dmgMult(), g.takenMult()]);
   p.poisonT = 0; p.poisonPer = 0; g.bite({ type: '蛇', x: p.x + 1, y: p.y }, 3);
   ok('iron-clad, a snake bite does not poison', p.poisonT === 0 && p.poisonPer === 0);
@@ -1206,7 +1206,7 @@ const result = await page.evaluate(async () => {
     Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
     const mk = (i, id, mapping, nb, na, rest) => (pads[i] = { id, index: i, mapping, connected: true, timestamp: 0, buttons: Array.from({ length: nb }, () => ({ pressed: false, value: 0 })), axes: Array.from({ length: na }, (_, k) => (rest && rest[k] !== undefined ? rest[k] : 0)) });
     const bt = (i, k, d) => { const b = pads[i].buttons[k]; b.pressed = d; b.value = d ? 1 : 0; };
-    const tapB = async (i, k) => { bt(i, k, true); await sleep(70); bt(i, k, false); await sleep(110); };
+    const tapB = async (i, k) => { bt(i, k, true); await sleep(100); bt(i, k, false); await sleep(140); };   // v0.9.133：按住 100、放開等 140（原本 70／110；畫面慢到每格 55 毫秒時，按一下可能只被讀到一次或沒讀到）
     const vis = (id) => !hidden(id), mode = () => PAD.mode, top_ = () => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; };
     const ground = () => { calm(); g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 14); for (let j = -3; j <= 3; j++) for (let i = -8; i <= 8; i++) w.set(p.x + i, p.y + j, '草'); g.keys.clear(); g.action = null; g.stopWalk(); };
     try { localStorage.removeItem('xieyi.pad2'); } catch (e) { /* 無痕 */ }
@@ -1535,7 +1535,7 @@ const result = await page.evaluate(async () => {
     const costs = []; for (let i = 0; i < 5; i++) { const c0 = g.count('石子'); rsw.dur = 3; g.craft('regrind'); costs.push(c0 - g.count('石子')); }
     ok('regrinding the same tool costs 1, 2, 4, 8, 8 pebbles', costs.join(',') === '1,2,4,8,8' && rsw.rg === 5 && rsw.dur === 40, costs);
     g.buildCraft(); const rrow = [...document.querySelectorAll('#craft-list .recipe')].find(r => r.textContent.indexOf('重磨') >= 0);
-    ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && /石子(採)? 7\/8/.test(rrow.textContent), rrow && rrow.textContent.slice(0, 80));
+    ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && /石子(採)? 8（有7）/.test(rrow.textContent), rrow && rrow.textContent.slice(0, 80));
     g.removeItem('石子', 99); g.addItem('石子', 7); rsw.dur = 3; g.craft('regrind');
     ok('seven pebbles are not enough for an eight-pebble regrind', rsw.dur === 3 && g.count('石子') === 7 && g.msgText.indexOf('材料未備') >= 0);
     g.addItem('石鎬', 1); const rpk = tool('石鎬'); rpk.rg = 0; hold('石鎬'); rpk.dur = 3; g.craft('regrind');
@@ -1927,7 +1927,7 @@ const result = await page.evaluate(async () => {
     { // v0.9.130 使用者：「所有材料都要有一個連結，只是連結目的地不同標示方式不同」——採得到的標「採」、灶窯釜等標那個辦法，點了跳出「怎麼得到」的小窗
       const cat0 = g.craftCat, W = G.RECIPES.find(r => r.id === 'window'), T = G.RECIPES.find(r => (r.need || {})['鎢鋼'] && !r.hidden);
       g.toggleCraft(); let bare = [];
-      for (const c of new Set(G.RECIPES.map(r => r.cat))) { g.craftCat = c; g.buildCraft(); document.querySelectorAll('#craft-list .recipe .needs > span').forEach(sp => { if (!sp.querySelector('a.mk, a.src') && /\d+\/\d+/.test(sp.textContent)) bare.push(sp.textContent); }); }
+      for (const c of new Set(G.RECIPES.map(r => r.cat))) { g.craftCat = c; g.buildCraft(); document.querySelectorAll('#craft-list .recipe .needs > span').forEach(sp => { if (!sp.querySelector('a.mk, a.src') && /\d+（有\d+）/.test(sp.textContent)) bare.push(sp.textContent); }); }
       g.craftCat = W.cat; g.buildCraft();
       const wood = document.querySelector('#craft-list .recipe[data-id="window"] a.src[data-src="木"]'), tag = wood && wood.querySelector('.srctag').textContent, cls = wood && wood.className;
       wood.click(); await sleep(30);
@@ -5103,6 +5103,13 @@ const result = await page.evaluate(async () => {
     ok('v0.9.17: the meal and the fish register are saved', sv.player.meal && sv.player.meal.k === '鯥' && sv.player.fishLog['何羅魚'] === 2, sv.player.meal);
     g.renderJournal(); const jt = document.getElementById('journal-body').textContent;
     ok('v0.9.17: the journal\'s 魚譜 quotes the source of a caught fish and only says where to look for the rest; 時令 gives today\'s sunrise and sunset', /魚譜/.test(jt) && /譙水出焉/.test(jt) && /青丘之澤的湖/.test(jt) && /日出約/.test(jt), jt.slice(0, 80));
+    { // v0.9.133（使用者問介面哪裡不明確，DAILY〈一百六十六〉第 3、4 點）：時令的晝長照曆法算；字典、製作欄的說明裡不再有版號
+      const yrs = (() => { let mx = 0, mn = 1; for (let d = 0; d < 365; d++) { const f = CAL.dayFrac(d); mx = Math.max(mx, f); mn = Math.min(mn, f); } const hm = (fr) => { const m = Math.round(fr * 1440); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); }; return [hm(mx), hm(mn)]; })();
+      const latOk = jt.indexOf('北緯二十五度') >= 0 && jt.indexOf('夏至最長約 ' + yrs[0]) >= 0 && jt.indexOf('冬至最短約 ' + yrs[1]) >= 0 && jt.indexOf('三十二度') < 0;
+      const vers = []; const scanV = (o, path, dep) => { if (dep > 4 || !o) return; if (typeof o === 'string') { if (/v0\.\d/.test(o) && /[\u3040-\u30ff\u4e00-\u9fff]/.test(o)) vers.push(path); return; } if (typeof o !== 'object') return; for (const k of Object.keys(o)) scanV(o[k], path + '.' + k, dep + 1); };
+      for (const k of ['DB', 'ITEMS', 'RECIPES', 'KILN', 'PLACES', 'STELES']) scanV(G[k], k, 0);
+      ok('v0.9.133: the journal’s season line gives the longest and shortest day from the calendar (25° north: ' + yrs.join(' / ') + ', not the old 32° 14:06 / 9:54), and no description in the dictionary or crafting panel carries a version number', latOk && vers.length === 0, { latOk, yrs, vers: vers.slice(0, 5) });
+    }
     // 夜裡深海行船，文鰩魚飛上船
     { let deepX = null; for (let r = 30; r < 400 && !deepX; r++) if (w.raw(r, 0) === '淼' && w.deepSea(r, 0)) deepX = r; const kx = p.x, ky = p.y, ks = p.sailing; p.x = deepX; p.y = 0; p.sailing = true; w.time = 50 * D + D * 0.95; g.flyAcc = 20; U.trueRand = () => 0.01; p.bag = []; g.fishTick(0.01); U.trueRand = tr; const flew = g.count('文鰩魚') === 1; p.sailing = ks; p.x = kx; p.y = ky;
       ok('v0.9.17: sailing the deep sea at night, now and then a 文鰩魚 flies aboard (以夜飛)', flew); }
@@ -6376,7 +6383,7 @@ const result = await page.evaluate(async () => {
         const beside = !!H && !!Y && U.cheb(H.x, H.y, Y.x, Y.y) <= 2;
         // 面向噎鳴按 E：開場（郭璞注、長明株）＋今天第幾日、節氣；一天頭一回交情 +1
         p.x = p.rx = Y.x; p.y = p.ry = Y.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
-        close(); g.pressGather(); const introT = txt(), introTitle = ttl(); close();
+        close(); g.pressGather(); const introTitle = ttl(), intro1 = txt(); g.talkPick(0); const introT = intro1 + txt(); close();   // v0.10.13 頭一回見面拆成兩頁
         const intro = /噎鳴/.test(introTitle) && /郭璞/.test(introT) && /生十二子/.test(introT) && /長明株/.test(introT) && new RegExp('第 ' + g.day() + ' 日').test(introT) && /螢/.test(introT) && C.trust() === 1;
         const tip = [...document.querySelectorAll('.toast')].some(t => /噎鳴/.test(t.textContent) && /交情/.test(t.textContent));
         g.pressGather(); const againT = txt(); close(); const sameDay = C.trust() === 1 && !/這一候/.test(againT);
@@ -6432,6 +6439,29 @@ const result = await page.evaluate(async () => {
         ok('v0.10.12: Houtu and Yeming can’t be struck; facing them the hint line says E talks (no 99999, no attack); under the paper the status bar says whether it is day or night above instead of “moon (night 0)”; an older save gets its trust from the cords already tied', spareH && spareY && mig && facingOk && statusOk, { spareH, spareY, mig, facingOk, statusOk, hY, hH, stNoon: stNoon.slice(0, 40), stNight: stNight.slice(0, 40) });
         g.renderer.draw(g, 0.016, 1);
         delete st.yeming; delete st.trees; delete st.trust; delete st.tday; delete st.houtu; delete st.treeTip; delete st.yemTip; B.set(nwAt.x, nwAt.y, '白');
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');
+      }
+      { // v0.10.13（DAILY〈一百六十六〉第 8、9 點）：見聞錄的「幽都」、紙背小地圖的記號、噎鳴頭一回見面拆兩頁
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
+        const a0 = B.anchor, gt = B.gates.slice().sort((u, v) => Math.hypot(u.x - a0[0], u.y - a0[1]) - Math.hypot(v.x - a0[0], v.y - a0[1]))[0];
+        g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯');
+        st.houtu = { gate: gt.id, told: 1, met: g.day() }; delete st.yeming; delete st.tday; delete st.yemTip; p.x = p.rx = gt.x; p.y = p.ry = gt.y + 4; C.houtuTick();
+        const Y = g.ents.list.find(e => e.type === '噎鳴'); p.x = p.rx = Y.x; p.y = p.ry = Y.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
+        g.talking = null; g.pressGather(); const p1 = txt(); g.talkPick(0); const p2 = txt(); g.talkPick(0);
+        const twoPages = /郭璞/.test(p1) && /長明株/.test(p1) && !/第 \d+ 日/.test(p1) && /第 \d+ 日/.test(p2) && /螢/.test(p2) && !g.talking && [...document.querySelectorAll('.toast')].some(t => /噎鳴/.test(t.textContent) && /交情/.test(t.textContent));
+        // 見聞錄：下過紙背才有「幽都」；寫四維、長明株、后土與噎鳴、走過的
+        const k = B.knots.find(o => o.id === 'NE'); st.knots = { NE: g.day() }; st.slack = {}; st.trees = { NW: { x: 0, y: 0, day: 1, grown: 4 }, NE: { x: k.x, y: k.y + 2, day: g.day() } }; st.roots = { [gt.id]: 1 }; st.knotTip = 1;
+        const been0 = st.been; st.been = 0; g.journalTab = 'youdu'; g.renderJournal(); const noTab = !document.querySelector('#journal-tabs button[data-tab="youdu"]') && g.journalTab === 'see';
+        st.been = been0 || 1; g.journalTab = 'youdu'; g.renderJournal(); const jy = document.getElementById('journal-body').textContent, tabOk = !!document.querySelector('#journal-tabs button[data-tab="youdu"].on');
+        const journalOk = noTab && tabOk && /四維/.test(jy) && /東北報德/.test(jy) && /繫上了/.test(jy) && /西南背陽/.test(jy) && /還斷著/.test(jy) && /長成了/.test(jy) && /還在長/.test(jy) && /噎鳴託的事/.test(jy) && /若華/.test(jy) && /到過 1 處/.test(jy);
+        g.journalTab = 'see'; document.getElementById('journal').classList.add('hidden');
+        // 小地圖：地縫、根、結、長明株；遠的地縫與還斷著的結在圈邊指著
+        p.x = p.rx = gt.x; p.y = p.ry = gt.y + 1; const mk = C.miniMarks(), rift = mk.find(o => o.col === '#efe5cf'), sw = mk.find(o => o.x === B.knots.find(q => q.id === 'SW').x);
+        let drew = true; try { g.renderer.drawMini(g); } catch (e) { drew = String(e); }
+        const md = C.mode; C.mode = 'first'; const firstNoEdge = C.miniMarks().filter(o => o.ring).every(o => !o.edge); C.mode = md;
+        const miniOk = !!rift && rift.edge && !!sw && sw.ring && sw.edge && mk.some(o => o.col === '#fbe7a6') && mk.some(o => o.col === '#f0d696' && !o.ring) && mk.some(o => o.col === '#e6eef6') && drew === true && firstNoEdge;
+        ok('v0.10.13: meeting Yeming the first time is two pages (who he is, then today and his favour); the journal gets a 幽都 page once you have been down (the four cords, ever-bright trees per corner, Houtu and Yeming’s favour, roots reached); the minimap under the paper marks the rift, roots, cords and trees, with arrows at the rim pointing to the rift and to cords still broken (not on the web’s first stretch)', twoPages && journalOk && miniOk, { twoPages, journalOk, miniOk, noTab, tabOk, drew, firstNoEdge, jy: jy.slice(0, 60) });
+        delete st.knots; delete st.slack; delete st.trees; delete st.knotTip; delete st.yeming; delete st.tday; delete st.yemTip; delete st.houtu; for (const o of B.knots) B.set(o.x, o.y, '維'); C.applyKnots();
         g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
@@ -7621,6 +7651,27 @@ try {
       const r = await pg.evaluate(() => ({ loaded: !!window.CH2, mode: XIEYI.Game.ch2Mode(), gm: XIEYI.game.ch2Mode, attached: !!XIEYI.game.ch2, cm: XIEYI.game.ch2 ? XIEYI.game.ch2.mode : '' })); await pg.close(); return r; };
     const m1 = await mode('first'), m2 = await mode('none');
     ok2('v0.10.8: on the test server ?ch2=first limits Chapter Two to its first stretch and ?ch2=none leaves it out (loaded but not attached, as with no Chapter Two)', m1.loaded && m1.mode === 'first' && m1.attached && m1.cm === 'first' && m2.loaded && m2.mode === 'none' && !m2.attached, { m1, m2 });
+  }
+  { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
+    const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(500);
+      const r = await pg.evaluate(() => {
+        document.querySelectorAll('.toast').forEach(e => e.remove());
+        const box = (el) => { if (!el) return null; const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') return null; const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 ? [b.left, b.top, b.right, b.bottom] : null; };
+        const parts = { vitals: '#vitals', worn: '#worn', stick: '#tp-stick', e: '#tp-btns .tp-e', f: '#tp-btns .tp-f', v: '#tp-btns .tp-v', c: '#tp-btns .tp-c', status: '#status', btns: '#topright .hudbtns', toolbar: '#toolbar', bagbar: '#bagbar' };
+        const B = {}; for (const k in parts) B[k] = box(document.querySelector(parts[k]));
+        const hits = [], ks = Object.keys(B).filter(k => B[k]);
+        for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = B[ks[i]], b = B[ks[j]], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(ks[i] + '×' + ks[j] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+        return { hits, missing: Object.keys(parts).filter(k => !B[k]), totem: !!box(document.getElementById('totemswitch')) };
+      });
+      await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(150);
+      const pz = await pg.evaluate(() => { const row = document.getElementById('pause-totem-row'), b = document.getElementById('pause-totem'); const vis = !!row && getComputedStyle(row).display !== 'none'; const t0 = b && b.textContent; if (b) b.click(); return { vis, t0, t1: b && b.textContent, off: !!XIEYI.game.player.totemOff }; });
+      await c.close(); return Object.assign(r, { pz }); };
+    const L = { 'iPhone 13': await lay(750, 342), '844×390': await lay(844, 390), 'Pixel 7': await lay(863, 360), 'iPhone SE': await lay(568, 320), 'upright→landscape': await lay(390, 844) };
+    const bad = Object.keys(L).filter(k => L[k].hits.length || L[k].missing.length || L[k].totem);
+    ok2('v0.9.133: on landscape phones (iPhone 13 750×342, 844×390, Pixel 7 863×360, iPhone SE 568×320, and an upright phone turned) the worn slots, the stick, the four buttons, the status line and buttons up top and the bag rows don’t cover each other; the Raiment switch is gone from the corner', bad.length === 0, bad.length ? Object.fromEntries(bad.map(k => [k, L[k]])) : 'ok');
+    const pz = L['iPhone 13'].pz;
+    ok2('v0.9.133: on a phone the Raiment switch sits in the pause panel and toggles there', pz.vis && /開/.test(pz.t0 || '') && /關/.test(pz.t1 || '') && pz.off, pz);
   }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
