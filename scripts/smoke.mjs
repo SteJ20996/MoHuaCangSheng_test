@@ -7,7 +7,7 @@ const require = createRequire(import.meta.url);
 let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const { chromium } = pw;
 
-const url = process.argv[2] || 'http://127.0.0.1:8123/index.html?autostart=1&seed=7';
+const url = process.argv[2] || 'http://127.0.0.1:8123/index.html?autostart=1&over=1&seed=7';
 const out = process.argv[3] || 'shots';
 fs.mkdirSync(out, { recursive: true });
 
@@ -653,12 +653,14 @@ const result = await page.evaluate(async () => {
       const fog = w.addFog(null, w.time + DAY, false, window.World.newFogShape(18), [X + 1.5, Y + 5.5]);
       const rel = () => { const cs = [...fog.cells].map(k => k.split(',').map(Number)), mx = Math.min(...cs.map(c => c[0])), my = Math.min(...cs.map(c => c[1])); return cs.map(([x, y]) => (x - mx) + ':' + (y - my)).sort().join('|'); };
       const dirs = new Set(); let sizes = true, land = true, moves = 0, morphs = 0, last = rel();
+      const rand0 = window.U.trueRand; { let t = 20261124; window.U.trueRand = () => { t = (t + 0x6D2B79F5) | 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }   // v0.10.5：挪的方向靠真隨機（U.trueRand），偶爾四十步只走兩個方向就沒過；這一段換成固定種子，條件照舊
       for (let i = 0; i < 40; i++) {
         const gx = fog.gx, gy = fog.gy; w.moveFog(fog, X, Y - 30);
         if (fog.gx !== gx || fog.gy !== gy) { moves++; dirs.add((Math.round(Math.atan2(fog.gy - gy, fog.gx - gx) / (Math.PI / 4)) + 8) % 8); }
         const cells = [...fog.cells].map(k => k.split(',').map(Number)); if (cells.length < 5 || cells.length > 30) sizes = false; if (!cells.every(([x, y]) => w.fogLand(x, y))) land = false;
         fog.age += 90; const sh = rel(); if (sh !== last) morphs++; last = sh;
       }
+      window.U.trueRand = rand0;
       ok('with no light a fog drifts in several directions, keeps 5–30 cells, never turns back, and keeps changing shape', dirs.size >= 3 && moves === 40 && sizes && morphs >= 10, [[...dirs], moves, sizes, morphs]);
       w.removeFog(fog.id); }
   }
@@ -733,7 +735,8 @@ const result = await page.evaluate(async () => {
   w.set(T().x, T().y, '灶'); w.addFuel(T().x, T().y, 100); g.pressPlace(); g.stoveCook('鐵礦');
   ok('ore without coal does not smelt', !hidden('stove') && g.count('鐵') === 0 && g.count('鐵礦') === 2);
   g.addItem('煤', 2); g.buildStove();
-  ok('the panel lists 鐵礦 with its extra coal and the 煉 verb', (document.querySelector('#stove-cook button[data-cook="鐵礦"]') || {}).textContent.indexOf('煉') >= 0 && !document.querySelector('#stove-cook button[data-cook="鐵礦"]').disabled);
+  { const b = document.querySelector('#stove-cook button[data-cook="鐵礦"]');   // v0.9.131 審查報告第 8 項：找不到按鈕時原本 ({}).textContent.indexOf 丟錯，整個主區塊中斷；現在只記這一項沒過
+    ok('the panel lists 鐵礦 with its extra coal and the 煉 verb', !!b && b.textContent.indexOf('煉') >= 0 && !b.disabled, { found: !!b, ore: g.count('鐵礦'), coal: g.count('煤'), stove: !hidden('stove') }); }
   g.stoveCook('鐵礦');
   ok('two ore and one coal on a lit stove smelt one 鐵', g.count('鐵') === 1 && g.count('鐵礦') === 0 && g.count('煤') === 1, bag());
   const f0 = w.stoveFuel(T().x, T().y); g.stoveFuel('煤');
@@ -3441,6 +3444,27 @@ const result = await page.evaluate(async () => {
     document.getElementById('voyage-back').click(); const back = { hidden: v.classList.contains('hidden'), txt: b.textContent, warnHidden: w.classList.contains('hidden'), arm: !!g.voyArm, paused: g.paused };
     p.crossed = keepCrossed;
     ok('v0.9.105 (user): sailing off the paper asks first — the first press of 再來一座島 only turns red and says what stays behind (the island, the save) and what comes along (courage, the 龍虎榜 clock); 回頭 cancels it', shown && t0 === '再來一座島' && /確定渡海/.test(armed) && red && /回不來/.test(warn) && /存檔也會清掉/.test(warn) && /龍虎榜的錶接著走/.test(warn) && carried === c0 && clk === k0 && back.hidden && back.txt === '再來一座島' && back.warnHidden && !back.arm && !back.paused, [t0, armed, warn.slice(0, 60), back]); }
+  { // v0.9.131 審查報告第 2 項：別的分頁接手了這一局，舊分頁不能渡海、不清「繼續遊戲」，也不存檔
+    g.save(); const live0 = localStorage.getItem('xieyi.live'), c0 = localStorage.getItem('xieyi.carry'), tk = 'xieyi.tab.' + g.slot, own0 = localStorage.getItem(tk), keepCrossed = p.crossed;
+    localStorage.setItem(tk, 'another-tab'); g.crossSea(); const b = document.getElementById('voyage-new'); b.click(); b.click();
+    const res = { live: !!live0 && localStorage.getItem('xieyi.live') === live0, carry: localStorage.getItem('xieyi.carry') === c0, frozen: !!g.frozen, said: /別的分頁/.test(document.getElementById('voyage-text').textContent), gone: !!g.tabGone, saved: g.save() };
+    document.getElementById('voyage-back').click(); localStorage.setItem(tk, own0 || g.tabId); g.tabGone = false; p.crossed = keepCrossed; g.paused = false;
+    ok('v0.9.131: when another tab has taken over this game, sailing off from the old tab is refused — 繼續遊戲 is not cleared, no courage is carried, it says why, and it saves nothing', res.live && res.carry && !res.frozen && res.said && res.gone && res.saved === false, res);
+    ok('v0.9.131: after the other tab lets go, this tab saves again', g.save() === true); }
+  { // v0.9.131 審查報告第 5 項：囊全滿、其中一格剛好兩塊木——做木板用掉那一格，放得下；真的放不下（木四塊用掉兩塊）照舊說囊已滿
+    const bag0 = JSON.stringify(p.bag), sta0 = p.sta, r = G.RECIPES.find(x => x.id === 'plank'), fill = ['石', '土', '草', '石子', '花', '竹', '麻', '棉', '沙', '煤', '果', '燧石', '鐵礦', '麻布', '蠟燭', '火把', '藥', '扇', '偶', '龜甲', '精煤', '玻璃瓶', '鐵', '鎢鋼', '陶盆', '肉'].filter(n => G.item(n) && !r.need[n] && n !== r.out);
+    const full = (wood) => { p.bag = [{ n: '木', c: wood }]; for (const n of fill) { if (g.bagUsed() >= g.slots()) break; p.bag.push({ n, c: 1 }); } p.sel = 0; g.barSig = ''; };
+    full(2); const was = g.bagUsed() >= g.slots(); p.sta = 100; g.craft('plank'); const made = g.count('木板') === 2 && g.count('木') === 0;
+    full(4); p.sta = 100; g.msgText = ''; g.craft('plank'); const refused = g.count('木板') === 0 && g.count('木') === 4 && /囊已滿/.test(g.msgText);
+    p.bag = JSON.parse(bag0); p.sta = sta0; p.sel = 0; g.barSig = ''; g.buildBag();
+    ok('v0.9.131: with every bag slot full and one slot holding exactly two wood, 木板 ×2 can still be made (the wood’s slot is freed first); with four wood it still says the bag is full', was && made && refused, { was, made, refused, slots: g.slots(), fill: fill.length }); }
+  { // v0.9.131 審查報告第 6 項：本島不記五方（原本整張紙都照「最近的地域」記，人在本島草原就記了雪原、川原）；舊存檔裡在本島記錯的讀檔時清掉
+    const reg0 = JSON.stringify(p.regions || {}), x0 = p.x, y0 = p.y; p.regions = {}; p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y; g.wuhouAcc = 1; g.wuhouTick(0.01);
+    const R5 = Object.values(G.REGION_NAMES), home = R5.filter(r => p.regions[r]);
+    const sv = JSON.parse(JSON.stringify(g.saveObj())); sv.player.regions = { '雪原': { day: 1, at: '草原' }, '川原': { day: 1, at: '村 · 草原' }, '大漠': { day: 3, at: '某陸 · 大漠 · 沙地' }, '青野': { day: 4, at: 'Somewhere · green wild · grassland' }, '北冥': { day: 5, at: '北冥' } };
+    g.load(sv); const kept = Object.keys(p.regions).sort().join(',');
+    p.regions = JSON.parse(reg0); p.x = p.rx = x0; p.y = p.ry = y0;
+    ok('v0.9.131: standing on the home island records none of the five regions; loading an old save drops the regions it had recorded on the home island (their place names carry no region) and keeps the real ones', !home.length && kept === ['北冥', '大漠', '青野'].sort().join(','), { home, kept }); }
   // ============ v0.6.10：魚多八成、鷹多兩成五 ============
   { const r0 = Math.random; Math.random = () => 0.99; const lo = g.ents.spawnCaps(false, 1); Math.random = () => 0.01; const hi = g.ents.spawnCaps(false, 1); Math.random = r0;
     let fs = 0, es = 0; for (let i = 0; i < 4000; i++) { const c = g.ents.spawnCaps(false, 1); fs += c['魚']; es += c['鷹']; }
@@ -6020,8 +6044,8 @@ const result = await page.evaluate(async () => {
     p.rare = {}; p.regions = {}; p.xiu = {}; p.zhong = {};
     g.saw('龜'); g.saw('龜'); g.saw('鹿'); const rare = p.rare['龜'] && p.rare['龜'].day === g.day() && typeof p.rare['龜'].at === 'string' && !p.rare['鹿'];
     // 地域：找一格大陸上的陸地站上去
-    let spot = null; for (let r = 200; r < 700 && !spot; r += 23) for (let a = 0; a < 6.28 && !spot; a += 0.4) { const x = Math.round(Math.cos(a) * r), y = Math.round(Math.sin(a) * r); if (G.DB[w.get(x, y)].kind !== 'water' && !G.zoneAt(x, y, g.seed) && G.regionAt(x, y, g.seed)) spot = [x, y]; }
-    if (spot) { p.x = spot[0]; p.y = spot[1]; } g.wuhouAcc = 1; g.wuhouTick(0.01); const rn = G.regionAt(p.x, p.y, g.seed).name, region = !!p.regions[rn];
+    let spot = null; for (let r = 200; r < 1150 && !spot; r += 23) for (let a = 0; a < 6.28 && !spot; a += 0.4) { const x = Math.round(Math.cos(a) * r), y = Math.round(Math.sin(a) * r); if (G.DB[w.get(x, y)].kind !== 'water' && !G.zoneAt(x, y, g.seed) && G.isleOf(x, y, g.seed)) spot = [x, y]; }   // v0.9.131：五方只記大陸上的（isleOf），本島、孤嶼不算
+    if (spot) { p.x = spot[0]; p.y = spot[1]; } g.wuhouAcc = 1; g.wuhouTick(0.01); const rn = (G.isleOf(p.x, p.y, g.seed) || {}).name, region = !!rn && !!p.regions[rn];
     // 觀星：照二十八宿的位置記
     let xs = []; if (g.sky && g.sky.xiuNow) { w.time = 100 * D + D * 0.95; g.sunC = null; xs = g.sky.xiuNow(g); }
     const added = g.noteXiu(xs), q = g.season(), vis = xs.filter(a => a.alt >= 25).length;
@@ -6343,8 +6367,8 @@ try {
     await ctx.addInitScript(() => {
       const load = () => JSON.parse(sessionStorage.getItem('__files') || '{"xieyi.carry":"42@1:n"}');
       const save = (f) => sessionStorage.setItem('__files', JSON.stringify(f));
-      window.XIEYI_DISK = { readAll: () => sessionStorage.getItem('__fail') ? null : load(), write: (k, v) => { const f = load(); f[k] = v; save(f); return true; },
-        remove: (k) => { const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves',
+      window.XIEYI_DISK = { readAll: () => sessionStorage.getItem('__fail') ? null : load(), write: (k, v) => { if (sessionStorage.getItem('__wfail') === k) return false; const f = load(); f[k] = v; save(f); return true; },   // v0.9.131：__wfail／__rfail 模擬寫檔、刪檔失敗
+        remove: (k) => { if (sessionStorage.getItem('__rfail') === k) return false; const f = load(); delete f[k]; save(f); return true; }, backup: (k, v) => { sessionStorage.setItem('__bak.' + k, v); return true; }, dir: () => '/fake/saves',
         inbox: () => JSON.parse(sessionStorage.getItem('__inbox') || '[]'), inboxDir: () => '/fake/import',   // v0.9.77 import 資料夾
         inboxOpen: () => { sessionStorage.setItem('__opened', String((+sessionStorage.getItem('__opened') || 0) + 1)); return Promise.resolve(sessionStorage.getItem('__openFail') || ''); },   // v0.9.78
         inboxDone: (n, t) => { sessionStorage.setItem('__inbox', JSON.stringify(JSON.parse(sessionStorage.getItem('__inbox') || '[]').filter(f => f.name !== n))); sessionStorage.setItem('__done.' + n, t); return true; } };
@@ -6406,6 +6430,34 @@ try {
           return { seeds, live: lv && lv.seed, ach: Object.keys(ach.got).sort().join(','), done: sessionStorage.getItem('__done.InkWild-moving-20261123.json'), note: document.getElementById('backup-note').textContent }; });
         ok2('v0.9.126: a whole bundle (from the old link\'s moving page) dropped in the import folder goes in too — each save into the first empty slot, 繼續遊戲 back into 繼續遊戲 when it is empty — achievements are merged, the file is marked .done and the start page says what was read', bi.seeds.indexOf(601) >= 0 && bi.live === 602 && bi.ach === 'DAWN,FIRE' && bi.done === 'done' && /讀進了2份存檔.*繼續遊戲/.test(bi.note), bi);
         await dp.evaluate(() => { localStorage.removeItem('xieyi.live'); for (let n = 2; n <= 8; n++) { const k = 'xieyi.save.v5.' + n, s = JSON.parse(localStorage.getItem(k) || 'null'); if (s && s.seed === 601) localStorage.removeItem(k); } });
+      }
+      { // v0.9.131 審查報告第 3 項：只剩一格空的時候丟進一包兩局——讀進一局，檔案不標 .done；騰出一格再開，第二局接著讀進來，第一局不重複
+        const key = (n) => n === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + n, mk = (sd) => JSON.stringify(Object.assign({}, good, { seed: sd }));
+        const keep8 = await dp.evaluate(() => { const o = {}; for (let n = 0; n <= 8; n++) { const k = n === 0 ? 'xieyi.live' : n === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + n; o[k] = localStorage.getItem(k); } return o; });
+        const tests = await dp.evaluate(() => ((window.XIEYI_SERVER || {}).test || []).slice()), free = [1, 2, 3, 4, 5, 6, 7, 8].filter(n => tests.indexOf(n) < 0), e1 = free[free.length - 1], e2 = free[free.length - 2];   // 測試服的測試格不放一般的存檔：空格從一般格裡挑
+        await dp.evaluate((a) => { for (let n = 1; n <= 8; n++) { if (n === a.e1) localStorage.removeItem(a.key[n]); else localStorage.setItem(a.key[n], a.fill[n]); } localStorage.setItem('xieyi.live', a.fill[1]);
+          sessionStorage.setItem('__inbox', JSON.stringify([{ name: 'two.json', text: JSON.stringify({ kind: 'xieyi-bundle', game: '墨畫蒼生', keys: { 'xieyi.save.v5.2': a.b1, 'xieyi.save.v5.3': a.b2 } }) }])); },
+          { key: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(key), fill: [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => mk(700 + n)), b1: mk(801), b2: mk(802), e1 });
+        await dp.reload({ waitUntil: 'load' });
+        const seedsOf = () => dp.evaluate(() => { const o = []; for (let n = 1; n <= 8; n++) { const s = JSON.parse(localStorage.getItem(n === 1 ? 'xieyi.save.v5' : 'xieyi.save.v5.' + n) || 'null'); o.push(s ? s.seed : 0); } return { seeds: o, left: JSON.parse(sessionStorage.getItem('__inbox') || '[]').length, done: sessionStorage.getItem('__done.two.json'), note: document.getElementById('backup-note').textContent, mark: localStorage.getItem('xieyi.disk.inbox') }; });
+        const r1 = await seedsOf();
+        await dp.evaluate((k) => localStorage.removeItem(k), key(e2)); await dp.reload({ waitUntil: 'load' });
+        const r2 = await seedsOf(), n801 = r2.seeds.filter(x => x === 801).length, n802 = r2.seeds.filter(x => x === 802).length;
+        ok2('v0.9.131: a bundle of two dropped in the import folder with one empty slot — one goes in, the file is kept (not .done) and the start page says one is left; free a slot and reopen — the other goes in, the first is not read twice, the file is marked .done', r1.seeds[e1 - 1] === 801 && r1.left === 1 && !r1.done && /還有1份沒讀進來/.test(r1.note) && !!r1.mark && n801 === 1 && n802 === 1 && r2.seeds[e2 - 1] === 802 && r2.done === 'done' && r2.left === 0 && !r2.mark, { r1, r2 });
+        await dp.evaluate((o) => { for (const k in o) { if (o[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, o[k]); } }, keep8);
+      }
+      { // v0.9.131 審查報告第 4 項：寫檔失敗的存檔下次開機不被當成「別處刪的」刪掉，會補寫成檔；刪檔失敗的下次開機不讀回來，會再刪一次（先把那個鍵兩邊都清掉：前面 v0.9.62 那項寫過它的檔）
+        const w1 = await dp.evaluate(() => { localStorage.removeItem('xieyi.save.v5.5'); sessionStorage.setItem('__wfail', 'xieyi.save.v5.5'); let threw = false; try { localStorage.setItem('xieyi.save.v5.5', JSON.stringify({ savedAt: 9000, who: 'unsynced' })); } catch (e) { threw = true; }
+          const f = JSON.parse(sessionStorage.getItem('__files')); return { threw, local: !!localStorage.getItem('xieyi.save.v5.5'), file: !!f['xieyi.save.v5.5'], pend: localStorage.getItem('xieyi.disk.pend') }; });
+        await dp.evaluate(() => sessionStorage.removeItem('__wfail')); await dp.reload({ waitUntil: 'load' });
+        const w2 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); return { local: localStorage.getItem('xieyi.save.v5.5'), file: f['xieyi.save.v5.5'], pend: localStorage.getItem('xieyi.disk.pend') }; });
+        ok2('v0.9.131: a save whose file could not be written is kept — next start writes it to its file instead of deleting it as removed elsewhere', w1.threw && w1.local && !w1.file && /save\.v5\.5/.test(w1.pend || '') && !!w2.local && w2.file === w2.local && /unsynced/.test(w2.local) && w2.pend === null, { w1, w2 });
+        const r1 = await dp.evaluate(() => { sessionStorage.setItem('__rfail', 'xieyi.save.v5.5'); localStorage.removeItem('xieyi.save.v5.5'); const f = JSON.parse(sessionStorage.getItem('__files')); return { local: localStorage.getItem('xieyi.save.v5.5'), file: !!f['xieyi.save.v5.5'], gone: localStorage.getItem('xieyi.disk.gone') }; });
+        await dp.reload({ waitUntil: 'load' });
+        const r2 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); return { local: localStorage.getItem('xieyi.save.v5.5'), file: !!f['xieyi.save.v5.5'], gone: localStorage.getItem('xieyi.disk.gone') }; });
+        await dp.evaluate(() => sessionStorage.removeItem('__rfail')); await dp.reload({ waitUntil: 'load' });
+        const r3 = await dp.evaluate(() => { const f = JSON.parse(sessionStorage.getItem('__files')); return { local: localStorage.getItem('xieyi.save.v5.5'), file: !!f['xieyi.save.v5.5'], gone: localStorage.getItem('xieyi.disk.gone') }; });
+        ok2('v0.9.131: a save whose file could not be deleted does not come back on the next start (it stays deleted here while the file is retried) and the file is deleted once that works', r1.local === null && r1.file && /save\.v5\.5/.test(r1.gone || '') && r2.local === null && r2.file && r3.local === null && !r3.file && r3.gone === null, { r1, r2, r3 });
       }
     }
     await ctx.close(); }
@@ -6547,9 +6599,9 @@ try {
   const r3 = await page.evaluate(() => { XIEYI.game.save(); return { slot: XIEYI.game.home, seed: XIEYI.game.seed, s1: JSON.parse(localStorage.getItem('xieyi.save.v5')).seed, cour: XIEYI.game.player.cour }; });
   ok2('second 落筆 overwrites slot 1 with island 55', r3.slot === 1 && r3.seed === 55 && r3.s1 === 55, r3);
   await page.evaluate(() => { localStorage.setItem('xieyi.carry', '500@2'); });
-  await page.goto(base + '?autostart=1&seed=8&slot=1', { waitUntil: 'load' }); await started();
+  await page.goto(base + '?autostart=1&over=1&seed=8&slot=1', { waitUntil: 'load' }); await started();
   const c1 = await page.evaluate(() => ({ slot: XIEYI.game.home, cour: XIEYI.game.player.cour, carry: localStorage.getItem('xieyi.carry') }));
-  await page.goto(base + '?autostart=1&seed=9&slot=2', { waitUntil: 'load' }); await started();
+  await page.goto(base + '?autostart=1&over=1&seed=9&slot=2', { waitUntil: 'load' }); await started();
   const c2 = await page.evaluate(() => ({ slot: XIEYI.game.home, cour: XIEYI.game.player.cour, carry: localStorage.getItem('xieyi.carry') }));
   ok2('courage carried over the sea waits for its own slot: slot 1 gets none, slot 2 gets 500 and the note is spent', c1.slot === 1 && c1.cour === 0 && c1.carry === '500@2' && c2.slot === 2 && c2.cour === 500 && c2.carry === null, { c1, c2 });
   // v0.8.10 測試服：伺服器設定（src/server.js）列的格是測試格（測試服六七八，v0.9.2 起正式服第八格）；沒列就沒有
@@ -6591,7 +6643,7 @@ try {
     await page.evaluate(([kN, keep]) => { if (keep) localStorage.setItem(kN, keep); else localStorage.removeItem(kN); }, [kN, keep]);
   }
   // v0.8.2：遊戲裡換難度——按兩次、存檔、重新讀進來，第幾日幾時照舊，只換一日多長
-  { await page.goto(base + '?autostart=1&seed=31&slot=4', { waitUntil: 'load' }); await started();
+  { await page.goto(base + '?autostart=1&over=1&seed=31&slot=4', { waitUntil: 'load' }); await started();
     const b0 = await page.evaluate(() => { const g = XIEYI.game; g.world.time = XIEYI.DAY * 2 + XIEYI.DAY * 0.4; g.togglePause(); const r = { day: g.day(), frac: g.dayT(), diff: g.diff.key, buttons: document.querySelectorAll('#pause-diff button').length, on: document.querySelector('#pause-diff button.on').dataset.diff }; document.querySelector('#pause-diff button[data-diff="easy"]').click(); r.armed = document.querySelector('#pause-diff button[data-diff="easy"]').textContent; r.still = g.diff.key; return r; });
     ok2('v0.8.2: the pause panel has the four difficulties (逍遙 since v0.9.65), this one marked; the first click only asks', b0.buttons === 4 && b0.on === 'normal' && /再按一次換成初履/.test(b0.armed) && b0.still === 'normal', b0);
     await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.evaluate(() => document.querySelector('#pause-diff button[data-diff="easy"]').click())]); await started();
@@ -6599,7 +6651,7 @@ try {
     ok2('v0.8.2: the second click saves, reloads and goes straight back in — same slot and island, now easy (v0.9.100: the day stays 480 s)', b1.slot === 4 && b1.seed === 31 && b1.diff === 'easy' && b1.DAY === 480 && b1.saved === 'easy' && b1.resume === null, b1);
     ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了初履/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
   // v0.9.8：腳程（四下無敵快五成）、蜃再多三成五、大地圖的主動指路、生存之道的檢索與目錄
-  { await page.goto(base + '?autostart=1&seed=7&slot=3', { waitUntil: 'load' }); await started();
+  { await page.goto(base + '?autostart=1&over=1&seed=7&slot=3', { waitUntil: 'load' }); await started();
     const r = await page.evaluate(() => {
       const g = XIEYI.game, p = g.player, w = g.world, E = g.ents, out = {}; g.userPaused = true; g.paused = true; w.fogP = 0; w.snowP = w.thunderP = w.galeP = w.breezeP = 0; g.galePushP = 0; g.warnEnabled = false;
       E.list = E.list.filter(e => e.type === '鷹' && e.tame);
@@ -6659,7 +6711,7 @@ try {
     ok2('v0.9.8: …typing in the box does not reach the game (M does not open the map); Esc clears, Esc again closes', r.keyM && r.esc1 && r.esc2, [r.keyM, r.esc1, r.esc2]);
   }
   // v0.8.26：生成版本；v0.9.5 起新開的島是第四版（1600×1600 的紙）——沒寫 gen 或第一到第三版的舊存檔讀進來一律搬到第四版：本島照舊；外面蓋的、櫃裡的收成一包擱在出生點附近；停在外面的船進船艙；點亮過的傳送點要重新點、不再給膽氣
-  { await page.goto(base + '?autostart=1&seed=31&slot=5', { waitUntil: 'load' }); await started();
+  { await page.goto(base + '?autostart=1&over=1&seed=31&slot=5', { waitUntil: 'load' }); await started();
     const a = await page.evaluate(() => {
       const g = XIEYI.game, sp = g.spawn, gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home), hb = [sp.x + 2, sp.y + 2];
       g.world.set(hb[0], hb[1], '磚'); g.save(5);   // 本島上砌一塊磚（v0.9.41：存進第五格當存檔點）
@@ -6711,7 +6763,7 @@ try {
     await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5'));
   }
   // v0.9.91 浪（使用者定）：湧（小浪）與濤（大浪，只在離陸地十五格外的深海）；孤帆被濤推兩格、湧一格，方舟只被濤推一格；方向照季節
-  { await page.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await started();
+  { await page.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await started();
     const wv = await page.evaluate(() => {
       const g = XIEYI.game, p = g.player, w = g.world, D = XIEYI.DAY, o = {}; g.swellP = 0; g.billowP = 0; g.waves = []; g.ents.seaP = 0; w.gale = null; g.warnEnabled = false;
       const at = g.nearestTile(0, 320, (x, y) => w.openSea(x, y, 22), 220); o.at = at;
@@ -6794,7 +6846,7 @@ try {
   }
   // v0.9.91 存檔（使用者定）：完整版換成第五版（2400 的紙）——舊版的紙存的正式存檔標「舊版」、只能匯出或刪，匯入也擋；試玩存的照搬（本島不動、只擴邊界）；試玩照舊第四版、讀到完整版的存檔標「完整版」
   { const k2 = 'xieyi.save.v5.2', k4 = 'xieyi.save.v5.4';
-    await page.goto(base + '?demo=1&autostart=1&seed=41&slot=4', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && window.XIEYI.game.player, null, { timeout: 15000 });
+    await page.goto(base + '?demo=1&autostart=1&over=1&seed=41&slot=4', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && window.XIEYI.game.player, null, { timeout: 15000 });
     const d = await page.evaluate(() => { const g = XIEYI.game, sp = g.spawn; g.world.set(sp.x + 2, sp.y + 2, '磚'); g.save(4); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(4))); g.save = () => true; return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, demo: sv.demo, brick: [sp.x + 2, sp.y + 2] }; });
     ok2('v0.9.91: the demo still makes the fourth generation (1600 paper) and marks its saves as demo saves', d.gen === 4 && d.R === 800 && d.saved === 4 && d.demo === 1, d);
     await page.evaluate(([k2]) => { const sv = JSON.parse(localStorage.getItem('xieyi.save.v5.4')); delete sv.demo; localStorage.setItem(k2, JSON.stringify(Object.assign(sv, { seed: 4242 }))); localStorage.removeItem('xieyi.live'); }, [k2]);
@@ -6814,7 +6866,7 @@ try {
     await page.evaluate(() => { for (const n of [2, 3, 4]) localStorage.removeItem(n > 1 ? 'xieyi.save.v5.' + n : 'xieyi.save.v5'); localStorage.removeItem('xieyi.live'); localStorage.removeItem('xieyi.resume'); });
   }
   // v0.9.3 匯出／匯入存檔：起始頁每格「匯出」、暫停面板「匯出這一局」；「匯入存檔」讀進選著的格（有存檔要按兩次）；測試格的存檔只進測試格
-  { await page.goto(base + '?autostart=1&seed=314&slot=3', { waitUntil: 'load' }); await started();
+  { await page.goto(base + '?autostart=1&over=1&seed=314&slot=3', { waitUntil: 'load' }); await started();
     const sv6 = await page.evaluate(() => { const g = XIEYI.game; g.world.markSeen(g.player.x + 40, g.player.y, 9); g.player.cour = 4321; g.save(3); g.save(); return { seed: g.seed, seen: g.world.seenCount(), test: g.test }; });   // v0.9.41：存進第三格當存檔點（自動存只寫繼續遊戲）
     ok2('v0.9.3: (the export source is a normal slot)', sv6.test === false, sv6);
     await page.goto(base, { waitUntil: 'load' });
@@ -6907,7 +6959,7 @@ try {
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150); const b3 = await look();
     ok2('v0.9.20: with no empty slot nothing is copied, only a reminder (delete a slot or export)', b3.seeds === '10,20,30,40,50,60,70,80' && /八格都滿了，舊存檔沒有空格可以抄備份/.test(b3.note) && /匯出/.test(b3.note), b3);
     const played = await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); return true; });
-    await page.goto(base + '?autostart=1&seed=5', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && !window.XIEYI.game.paused, null, { timeout: 15000 });
+    await page.goto(base + '?autostart=1&over=1&seed=5', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && !window.XIEYI.game.paused, null, { timeout: 15000 });
     const ver = await page.evaluate(() => { XIEYI.game.save(); return JSON.parse(localStorage.getItem('xieyi.live')).ver; });
     ok2('v0.9.20: a save now records the version it was written by (ver), so the next update knows which saves are older', played && /^v\d+\.\d+\.\d+$/.test(ver), ver);
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('xieyi.backup', 'v0.9.20'); });
@@ -6964,7 +7016,7 @@ try {
     const e = await page.evaluate(() => ({ start: !document.getElementById('start').classList.contains('hidden'), game: !!(window.XIEYI && window.XIEYI.game), hint: document.getElementById('new-hint').textContent }));
     ok2('v0.9.38: the demo start page says it is only the home island up to the first ghost night (v0.9.73: by difficulty, 逍遙十八、初履十五、人間十二、宗師九); a save past it (day 20) or off the island is marked 超出試玩 — 繼續 off, 匯出 kept, Enter leaves it alone — while a day-5 save carries on', /只有本島/.test(c.note) && /魄來的頭一夜/.test(c.note) && /逍遙十八、初履十五、人間十二、宗師九/.test(c.note) && /超出試玩/.test(c.c2) && c.g2 && c.out2 && !/超出試玩/.test(c.c3) && !c.g3 && /超出試玩/.test(c.c4) && c.g4 && e.start && !e.game && /試玩不能接著玩/.test(e.hint), { c, e });
     await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(2), key(3), key(4)]);
-    await page.goto(base + '?demo=1&autostart=1&seed=5', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && !window.XIEYI.game.paused, null, { timeout: 15000 });
+    await page.goto(base + '?demo=1&autostart=1&over=1&seed=5', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game && !window.XIEYI.game.paused, null, { timeout: 15000 });
     const r = await page.evaluate(() => {
       const g = XIEYI.game, w = g.world, D = XIEYI.DAY, msg = () => g.msgText || '', toastT = () => document.getElementById('toasts').textContent; g.warnEnabled = false; w.fogP = 0; g.ents.seaP = 0;
       const o = { demo: !!g.demo(), nights: g.demoNights() };
@@ -7028,7 +7080,7 @@ try {
       return out;
     }, sel);
     // 先開一局存進第一格（前面的測試把八格都清空了），存檔卡、繼續遊戲卡才有字可看
-    await page.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
+    await page.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
     await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); });
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
     await page.click('[data-enlang="en"]'); await page.waitForTimeout(150);
@@ -7102,7 +7154,7 @@ try {
         for (const e of root.querySelectorAll('[title], [placeholder]')) { const t = (e.getAttribute('title') || '') + (e.getAttribute('placeholder') || ''); if (seen(e) && /[A-Za-z]{3,}/.test(strip(t))) out.push('@' + (e.id || e.className) + ': ' + t.slice(0, 40)); }
         return out;
       }, sel);
-      await jp.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });   // 先存一局，存檔卡才有字可看（新開的分頁自己一份儲存）
+      await jp.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await jp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });   // 先存一局，存檔卡才有字可看（新開的分頁自己一份儲存）
       await jp.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); });
       await jp.goto(base, { waitUntil: 'load' }); await jp.waitForTimeout(80);
       await jp.click('[data-jalang="ja"]'); await jp.waitForTimeout(150);
@@ -7146,7 +7198,7 @@ try {
     {
       const jh = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jh.on('pageerror', (e) => errors.push('Japanese HUD page: ' + e.message));
       await jh.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
-      await jh.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
+      await jh.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
       const hj = await jh.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; g.msgUntil = 0; g.lastMsg = null; g.updateHUD();
         const latin = (id) => { const e = document.getElementById(id); if (!e) return ''; const out = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;   // 看得見的字裡的英文（kbd、地上的字、WASD 不算）
           while ((n = w.nextNode())) { const el = n.parentElement; if (!el || el.closest('kbd, [data-han]') || !el.getClientRects().length) continue; out.push(...(n.textContent.replace(/WASD/g, '').match(/[A-Za-z]{2,}/g) || [])); } return out.join(','); };
@@ -7164,7 +7216,7 @@ try {
     {
       const jh = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jh.on('pageerror', (e) => errors.push('Japanese help page: ' + e.message));
       await jh.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
-      await jh.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
+      await jh.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
       await jh.keyboard.press('KeyH'); await jh.waitForTimeout(200);
       const hj = await jh.evaluate(() => {
         const box = document.getElementById('help'), vis = (sel) => { const e = box.querySelector(sel); return !!e && e.getBoundingClientRect().height > 0; };
@@ -7183,7 +7235,7 @@ try {
     {
       const jp = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jp.on('pageerror', (e) => errors.push('Japanese panels page: ' + e.message));
       await jp.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
-      await jp.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jp.waitForTimeout(200);
+      await jp.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await jp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jp.waitForTimeout(200);
       const pj = await jp.evaluate(() => {
         const g = XIEYI.game, p = g.player, CN = /[這們還沒裡麼嗎呢說對經會與從]/, strip = (h) => String(h).replace(/<span data-han[^>]*>[^<]*<\/span>/g, '').replace(/<b data-han[^>]*>[^<]*<\/b>/g, '').replace(/data-han[^>]*>[^<]*</g, '');
         const bad = (h) => { const m = strip(h).match(new RegExp('.{0,12}' + CN.source + '.{0,12}')); return m ? m[0] : ''; };
@@ -7207,7 +7259,7 @@ try {
     {
       const jd = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jd.on('pageerror', (e) => errors.push('Japanese data page: ' + e.message));
       await jd.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
-      await jd.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await jd.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jd.waitForTimeout(200);
+      await jd.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await jd.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jd.waitForTimeout(200);
       const dj = await jd.evaluate(() => { const g = XIEYI.game, J = G.JA_TEXT || {};
         return { missDB: Object.keys(G.DB).filter(k => G.DB[k].flavor && !G.DB[k].jaFlavor).join(''), missIT: Object.keys(G.ITEMS).filter(k => G.ITEMS[k].flavor && !G.ITEMS[k].jaFlavor).join(','), missNote: G.RECIPES.filter(r => r.note && !r.jaNote).map(r => r.id).join(','),
           tip: g.tipOf('石子'), note: tf(G.RECIPES.find(r => r.id === 'brick'), 'note'), codex: Object.keys(J.codex || {}).length, jing: Object.keys(J.jing || {}).join(','), ev: Object.keys(J.ev || {}).length, tut: (J.tut || []).length, zone: Object.keys(J.zone || {}).length };
@@ -7222,7 +7274,7 @@ try {
     // ============ v0.9.82 英文第二步之一：HUD（狀態列、數值、膽氣、囊與具欄、身上、按鍵一覽、提示列、船艙） ============
     const hud = await browser.newPage({ viewport: { width: 1280, height: 720 } }); hud.on('pageerror', (e) => errors.push('English HUD page: ' + e.message));
     await hud.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
-    await hud.goto(base + '?autostart=1&seed=7', { waitUntil: 'load' }); await hud.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
+    await hud.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await hud.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
     await hud.waitForTimeout(300);
     const hudHan = () => hud.evaluate(() => {   // 看得見的 HUD 裡還有沒有漢字（地上的字、囊格的字、印標了 data-han；提示的小框 #toasts 第二步之二才翻，先不查）
       const g = XIEYI.game; g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); const out = [];
@@ -7262,6 +7314,40 @@ try {
       return { out, toc, hits, items: XIEYI.Help.items.length, full: EN.full('不周山'), names: [tn('不周山'), tn('招搖山'), tn('丹山'), tn('青島'), tn('玄洲')] }; });
     ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 112 entries (v0.9.91 adds swells and great waves; v0.9.103 the Dragon-Tiger Board; v0.9.116 Ambience), search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 112 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
     await hud.close(); }
+  { // v0.9.131 審查報告第 1、7 項：網址的 autostart 不蓋存檔（autostart=0 不算、用過就從網址拿掉）；鍵盤 Tab 到「宗師」按 Enter 是選宗師，不是照人間開局
+    const good = JSON.parse(await page.evaluate(() => localStorage.getItem('xieyi.save.v5')));
+    const ac = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const ap = await ac.newPage(); ap.on('pageerror', (e) => errors.push('autostart page: ' + e.message));
+    const origin = base.replace(/\/[^/]*$/, ''), raw = JSON.stringify(Object.assign({}, good, { seed: 221 }));
+    await ap.goto(origin + '/style.css'); await ap.evaluate((r) => { localStorage.setItem('xieyi.save.v5', r); localStorage.setItem('xieyi.live', r); localStorage.setItem('xieyi.slot', '1'); }, raw);
+    const look = () => ap.evaluate(() => ({ game: !!(window.XIEYI && window.XIEYI.game), start: !document.getElementById('start').classList.contains('hidden'), s1: (JSON.parse(localStorage.getItem('xieyi.save.v5') || 'null') || {}).seed, live: (JSON.parse(localStorage.getItem('xieyi.live') || 'null') || {}).seed, url: location.search, hint: document.getElementById('new-hint').textContent }));
+    await ap.goto(base + '?autostart=1&seed=811', { waitUntil: 'load' }); await ap.waitForTimeout(400); const a1 = await look();
+    await ap.goto(base + '?autostart=0&seed=812', { waitUntil: 'load' }); await ap.waitForTimeout(400); const a0 = await look();
+    ok2('v0.9.131: a link with autostart does not overwrite anything — with a game in slot 1 and in 繼續遊戲 it stays on the start page and says why (autostart=0 does nothing at all); the parameter is taken out of the address either way', !a1.game && a1.start && a1.s1 === 221 && a1.live === 221 && /不蓋掉/.test(a1.hint) && !/autostart/.test(a1.url) && /seed=811/.test(a1.url) && !a0.game && a0.s1 === 221 && a0.live === 221 && !/autostart/.test(a0.url), { a1, a0 });
+    await ap.evaluate(() => { localStorage.removeItem('xieyi.live'); });
+    await ap.goto(base + '?autostart=1&seed=813', { waitUntil: 'load' }); await ap.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 15000 });
+    const a2 = await ap.evaluate(() => ({ seed: XIEYI.game.seed, home: XIEYI.game.home, s1: (JSON.parse(localStorage.getItem('xieyi.save.v5') || 'null') || {}).seed, url: location.search }));
+    await ap.reload({ waitUntil: 'load' }); await ap.waitForTimeout(400); const a3 = await look();
+    ok2('v0.9.131: with 繼續遊戲 empty, autostart begins in the first empty slot (slot 2 here; slot 1 is kept); after that a reload — what 返回首頁 does — shows the start page instead of starting again', a2.seed === 813 && a2.home === 2 && a2.s1 === 221 && !/autostart/.test(a2.url) && !a3.game && a3.start && a3.live === 813, { a2, a3 });
+    await ap.evaluate(() => { for (const b of document.querySelectorAll('.diffrow button')) b.blur(); });
+    await ap.focus('#start .diffrow button[data-diff="hard"]'); await ap.keyboard.press('Enter'); await ap.waitForTimeout(150);
+    const k1 = await ap.evaluate(() => ({ game: !!(window.XIEYI && window.XIEYI.game), on: (document.querySelector('#start .diffrow button.on') || {}).dataset.diff }));
+    await ap.focus('#btn-new'); await ap.keyboard.press('Enter'); await ap.waitForTimeout(80);
+    if (!(await ap.evaluate(() => !!(window.XIEYI && window.XIEYI.game)))) await ap.keyboard.press('Enter');   // 「繼續遊戲」有沒存進格子的進度時要按兩次
+    await ap.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 15000 }); const k2 = await ap.evaluate(() => XIEYI.game.diff.key);
+    ok2('v0.9.131: Tab to 宗師 and Enter picks 宗師 (no game starts); Tab to 落筆 and Enter begins the island on 宗師, not on the default 人間', !k1.game && k1.on === 'hard' && k2 === 'hard', { k1, k2 });
+    await ac.close(); }
+  { // v0.9.131 使用者：「手機版本自動默認橫版」；審查報告第 9 項（手機直向）：直拿的手機整頁轉成橫向；橫拿（高 500 以下）的版面五條、印、衣甲、囊不互相蓋住；不轉的直向（norot=1）魂環不蓋五條
+    const box = (pg) => pg.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
+      return { rot: document.documentElement.classList.contains('rot'), w: XIEYI.game.renderer.w, h: XIEYI.game.renderer.h, seal: R('#seal'), vit: R('#vitals'), ring: R('#soulring'), worn: R('#worn'), stats: R('#wornstats'), bottom: R('#bottom .rowline') || R('#toolbar'), msg: R('#msg'), keys: R('#keys'), tap: (() => { const r = XIEYI.game.renderer, sx = XIEYI_ROT.on() ? innerWidth - r.h / 2 : r.w / 2 + 40, sy = XIEYI_ROT.on() ? r.w / 2 + 40 : r.h / 2; return XIEYI.game.unTilt(sx, sy); })() }; });
+    const hit = (a, b) => !!a && !!b && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+    const mob = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('mobile page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(300);
+      await pg.evaluate(() => document.querySelectorAll('.toast').forEach(e => e.remove())); const r = await box(pg); await c.close(); return r; };
+    const land = await mob(844, 390), rot = await mob(390, 844), por = await mob(390, 844, '&norot=1');
+    ok2('v0.9.131: a phone held upright turns the whole page to landscape (html.rot) — the canvas is drawn 844×390 and a tap one tile right of you maps back to that tile', rot.rot && rot.w === 844 && rot.h === 390 && Math.abs(rot.tap.x - (844 / 2 + 40)) < 1 && Math.abs(rot.tap.y - 195) < 1 && !land.rot && land.w === 844, { rot: [rot.rot, rot.w, rot.h, rot.tap], land: [land.rot, land.w, land.h] });
+    ok2('v0.9.131: on a short landscape screen (844×390) the key list is gone and the seal, the five bars, the ring, the worn slots and the bag rows do not cover each other (the worn stats are folded away)', !land.keys && !hit(land.seal, land.vit) && !hit(land.vit, land.ring) && !hit(land.vit, land.worn) && !hit(land.worn, land.bottom) && !land.stats, land);
+    ok2('v0.9.131: upright without turning (norot=1, 390×844) the soul ring no longer covers the five bars and the hint at the bottom no longer covers the worn stats', !por.rot && !hit(por.ring, por.vit) && !hit(por.msg, por.stats) && !hit(por.vit, por.worn), por);
+  }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));

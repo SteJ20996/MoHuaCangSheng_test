@@ -236,6 +236,7 @@
   }
   function nav(scope, v) {
     const cs = cands(scope); if (!cs.length) return;
+    if (window.XIEYI_ROT) v = XIEYI_ROT.dir(v);   // v0.9.131 手機直拿轉成橫向：畫面上的「右」在螢幕上是「下」
     if (!S.focus || cs.indexOf(S.focus) < 0) { setFocus(firstOf(scope, cs)); S.focusIdx = cs.indexOf(S.focus); return; }
     const a = S.focus.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bs = Infinity;
@@ -389,6 +390,7 @@
   }
   function navList(cs, v) {   // 照畫面上的位置挑下一格（跟面板裡的紅框同一套）
     if (!cs.length) return;
+    if (window.XIEYI_ROT) v = XIEYI_ROT.dir(v);   // v0.9.131
     if (!S.focus || cs.indexOf(S.focus) < 0) { setFocus(cs[Math.min(S.focusIdx || 0, cs.length - 1)]); S.focusIdx = cs.indexOf(S.focus); return; }
     const a = S.focus.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bs = Infinity;
