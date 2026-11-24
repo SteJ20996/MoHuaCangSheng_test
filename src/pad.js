@@ -279,7 +279,7 @@
 
   function route(st, now) {
     const md = modeNow(), mk = md.k + (md.el ? ':' + md.el.id : '');
-    if (mk !== S.mode) { releaseAll(); S.mode = mk; S.rep.k = ''; S.sec = null; S.dpad = padDir(st); if (md.el && md.el.id === 'start') S.equip = false; }   // 換了狀態：還按著的十字鍵不算新的一下；回到起始頁就回到走路
+    if (mk !== S.mode) { releaseAll(); S.mode = mk; S.rep.k = ''; S.sec = null; S.dpad = padDir(st); if (Math.hypot(st.rx, st.ry) >= FLICK_OFF) S.flick = 'x'; if (md.el && md.el.id === 'start') S.equip = false; }   // 換了狀態：還按著的十字鍵不算新的一下；回到起始頁就回到走路。v0.9.137 使用者回報：船上用右搖桿走、走上岸換成走路時，還推著的右搖桿被當成撥了一下，每次下船都開農書——換了狀態時推著的右搖桿要先回中間才算撥
     if (S.wake) { S.wake = false; for (const r of ROLES) S.down[r] = !!st.btn[r]; S.flick = Math.hypot(st.rx, st.ry) >= FLICK_OFF ? 'x' : ''; S.dpad = padDir(st); S.stick = st.stick; if (md.el) keepFocus(md.el); return; }   // 頭一下只是叫醒手柄，不當成按了什麼
     if (st.stick !== S.stick) { S.stick = st.stick; S.dpad = padDir(st); if (st.stick && !st.std) note(tr('讀到左搖桿了：走路改用左搖桿，十字鍵換成 ↑觀天、↓睡、←→畫面遠近。', 'Left stick found: it walks now, and the d-pad becomes ↑ sky, ↓ sleep, ←→ zoom.', '左スティックを認識した：歩くのは左スティックに、十字キーは ↑空を見る、↓眠る、←→画面の遠近になる。')); refreshHints(); }
     const e = edges(st);

@@ -120,6 +120,7 @@
     constructor(seed, anchor) {
       super(seed);
       this.back = true; this.anchor = anchor ? [anchor[0] | 0, anchor[1] | 0] : null;
+      this.seenR = 10;   // v0.10.20：走過的地圖畫多寬——地上是 SEEN_R 11.7（v0.9.137 寬三成），紙背終日黑、燈帽十格內才看得清不動的，地圖不畫到看不見的地方
       this.steles = new Map(); this.stelePaths = []; this.places = []; this.placeTiles = new Map();   // 地上的碑、地標不到紙背
       this.rainUntil = 0; this.nextRainAt = Infinity; this.fogP = 0; this.fogPlan = []; this.galeP = 0; this.breezeP = 0; this.hailP = 0; this.snowP = 0; this.thunderP = 0;   // 不下雨、不起霧、不颳風
       const T = tunnels(seed, this.anchor); this.gates = T.gates; this.segs = T.segs; this.knots = T.knots;

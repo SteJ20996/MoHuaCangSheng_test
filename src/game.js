@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.19';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.20';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -90,6 +90,10 @@
   DIFF.story = Object.assign({}, DIFF.easy, { key: 'story', name: '逍遙', base: 'easy', ghost: 18, keep: 1, bigKeep: 1, revive: true, noWake: true, noBossT: true, calm: true, lampSafe: true, ghostK: 0.7, beastPeace: true, miniDmg: 0.9, miniSpd: 0.8, hunger: 0.5, warmK: 0.5, staK: 1.5, sanK: 0.5, content: 70, ghostSan: DIFF.easy.ghostSan * 0.75, dayFood: 10, nightWarm: 20, sanFast: 1 });   // v0.9.101 使用者定（逍遙不夠逍遙）：飽一日 10、夜裡屋外一夜的暖 20；睡一覺扣的飽照舊 12 × hunger   // v0.9.80 使用者定：魄近身蝕心減四分之一（初履每息 −4 → −3）   // v0.9.79 使用者定（照建議）：飽掉得只有人間的一半（初履八成）、暖的流失減半、力回快一半、愜意掉一半、飽暖力七成就算踏實（原本九成）   // v0.9.72 使用者定：小魔王（蜃鑿齒蠱雕畢方）下手只剩九成、行動只剩八成快，命不動   // v0.9.71 使用者定：lampSafe 地上的燈不會被雨澆壞、被冰雹砸壞；ghostK 魄的行動再慢三成；beastPeace 野獸不先動手（魔王、神獸、共工、影子照舊）
   // v0.9.136 使用者定：修蛇纏舟的預警（蓄勢幾息，蛇停著不動、船四周浮出一圈影子）隨難度縮短（Entities.SNAKE.coilWarn 是沒有難度時的 0.8）
   DIFF.story.coilWarn = 1.2; DIFF.easy.coilWarn = 1; DIFF.normal.coilWarn = 0.8; DIFF.hard.coilWarn = 0.6;
+  // v0.9.137 使用者定：大魔王（封豨、修蛇、大風、共工，連影子）人間、宗師出招更勤——各招的冷卻除以 bossPace（Entities 的 pace()；預警多長不動，回血、叫豕、共工換模式不算出招）；
+  //   封豨豕突的預警（HOG.wind，蓄力、揚塵、畫路）人間、宗師乘 hogWindK 縮短一半。初履、逍遙都不變
+  DIFF.normal.bossPace = 1.15; DIFF.hard.bossPace = 1.3; DIFF.normal.hogWindK = 0.5; DIFF.hard.hogWindK = 0.5;
+  DIFF.normal.meteorN = 4; DIFF.hard.meteorN = 5;   // v0.9.137 使用者定：共工的隕石人間一次四顆、宗師五顆（原本三顆，初履、逍遙照舊）
   // 魄來的頭一夜（v0.9.73 使用者定，加快一點點進程）：逍遙第十八、初履第十五、人間第十二、宗師第九夜（原本逍遙與初履第廿一、人間第十三、宗師第九）；試玩照它，玩到這一夜過完
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
@@ -350,6 +354,7 @@
   const WARN_LIGHT = 0.5, WARN_POP = 0.25;    // 五條數值不到五成亮燈、不到四分之一彈窗提醒（回到五成以上才會再提醒）
   const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 500, HAT2_FUEL = 1000, HAT2_LIGHT = 7.4;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500）；v0.10.0 使用者定：打完第一章、第一次順著地維下去，燈帽自己升級——一根蠟燭 1000 息、全黑時看得見十格（4.5 − 1.5 + 7.4 = 10.4；六格全亮、六到十格漸暗，畫法在 render.js），地上地下同一套
   const TOOL_HASTE = { steel: 1.2, tung: 1.35 };   // v0.9.136 使用者定：鋼具採得快兩成、鎢鋼具快三成五（速度乘這個，要花的時間除以它；只在用得上那把具時算）
+  const TOTEM_TAKEN_MIN = 0.6;   // v0.9.137 使用者定：山海衣太強——山海衣那一層壓不到受傷六成以下（衣甲本身的減傷照舊）
   const PAD_FOE_LAND = 5, PAD_FOE_SEA = 3;   // v0.9.136 使用者定：手柄按右搖桿，陸上五格、海上三格內有敵對的生靈就是打，沒有才是切換走路／選裝備
   const RENEW_AT = 0.5;   // 有耐久的東西（衣甲、工具、漁網、燈帽）要用過一半（剩不到五成）才能翻新、修補、重磨、加固（v0.7.1 使用者定）
   // 修鐵器與鎢鋼器（v0.6.3 使用者定）：同一件第 n 次修。鐵器（鐵甲盔靴、鋼具）鐵 1、2、4、8；鎢鋼器（鎢鋼甲盔靴、鎢鋼具）鐵一、鐵二、鐵三鎢鋼一、鐵六鎢鋼二；之後都照最後一檔
@@ -1228,8 +1233,11 @@
     }
     ladder() { return this.totemOn() ? Math.floor(((this.test ? DECAY_LEVEL : this.level()) - TOTEM_LEVEL) / 7) : -1; }     // 十六至二十二重 0，二十三重 1，三十重 2……
     dmgMult() { const k = this.ladder(); return (k < 0 ? 1 : Math.pow(1.15, k + 1)) * this.ironAtk() * this.diff.dmg * (this.player.swimming ? 1 - (1 - SWIM_DMG) * this.swimK() : 1) * (this.onMud() ? MUD_ATK : 1); }        // 造成的傷害（v0.9 站在淖上七成五）
-    baseTaken() { const k = this.ladder(); return (k < 0 ? 1 : Math.pow(1.15, -k)) * this.diff.taken; }   // 受到的傷害：山海衣的階、難度（不算衣甲）
-    takenMult() { return this.baseTaken() * (1 - this.armorRed()); }  // 受到的「力」：再算衣甲
+    baseTaken() { const k = this.ladder(), raw = (k < 0 ? 1 : Math.pow(1.15, -k)) * this.diff.taken; return k < 0 ? raw : Math.max(raw, Math.min(this.diff.taken, TOTEM_TAKEN_MIN)); }   // 受到的傷害：山海衣的階、難度（不算衣甲）；v0.9.137 山海衣那一層壓不到 TOTEM_TAKEN_MIN 以下
+    takenMult() {   // 受到的「力」：再算衣甲。v0.9.137 使用者定：山海衣那一層不能把受傷壓到六成以下；衣甲本身已經不到六成的照舊（這時山海衣不再加減傷）
+      const armor = 1 - this.armorRed(), raw = this.baseTaken() * armor; if (this.ladder() < 0) return raw;
+      return Math.max(raw, Math.min(this.diff.taken * armor, TOTEM_TAKEN_MIN));
+    }
     quakeSafe(noPlat) { const p = this.player, t = this.world.get(p.x, p.y); return p.sailing || (QUAKE_SAFE.indexOf(t) >= 0 && !(noPlat && t === '台')); }   // 震傳不上台、棧與船；封豨拱得動台（noPlat，v0.8.9）
     kindMult(kind, noPlat) {   // 各質的傷害打幾折（v0.8.5）
       const p = this.player;
@@ -2510,7 +2518,13 @@
       this.ents.list = this.ents.list.filter(o => !(o.type === '豬' && o.callBy));
       p.fight = null; p.lockT = 0; p.guardT = 0; this.bossSig = null; this.courSig = '';
       this.toast(tn(b.feat), tr(b.line + '膽氣 +', b.line.replace(/（《.*》）$/, '') + ' — ' + ({ '封豨': '“He took Fengxi in the Mulberry Forest.”', '修蛇': '“He cut Xiushe apart at Dongting.”', '大風': '“He shot down Dafeng with a corded arrow on the marsh of Qingqiu.”' }[b.zone] || '') + ' (Huainanzi) Courage +', tf(b, 'line') + '胆力 +') + fmt(this.shown('cour', got)) + tr('，得' + meat[0] + (meat[1] === 8 ? '八' : ' ×' + meat[1]) + (meatAt ? '（囊滿了，用小囊包著擱在' + meatAt.where + '）' : '') + '，還有一' + b.trophyUnit + '<b>' + b.trophy + '</b>（不佔囊，帶去給玄武看）。' + (ring ? '魂環的' + ring[1] + '亮了起來。' : '') + (f.solo ? '獨力斃之，記一筆戰績（' + this.diff.name + buffText + '）。自傲是有代價的：獨力斃的大魔王越多，將來的共工越強（現在 +' + SOLO_BUFF[Math.min(3, solos)] + '%）。' : f.guardBy + '護駕過，這一場不算獨力（照樣記進戰績：' + this.diff.name + buffText + '）。') + (jingText ? '<br>' + jingText : ''), '; you get ' + meat[1] + ' ' + tn(meat[0]) + (meatAt ? ' (your bag was full, so it was wrapped in a small bag and left ' + ({ '床邊': 'by your bed', '出生的地方附近': 'near where you started', '腳邊': 'at your feet', '最近的空地上': 'on the nearest open ground' }[meatAt.where] || meatAt.where) + ')' : '') + ', plus <b>' + ({ '豨牙': 'a Fengxi tusk', '修蛇骨': 'a Xiushe vertebra', '風羽': 'a Dafeng plume' }[b.trophy] || tn(b.trophy)) + '</b> (takes no bag space; show it to the Black Tortoise).' + (ring ? ' The ' + tn(ring[1]) + ' in your soul ring lights up.' : '') + (f.solo ? ' Slain alone: a deed is recorded (' + tn(this.diff.name) + (layers ? ' · great demons +' + Math.round(layers * BUFF_STEP * 100) + '%' : '') + '). Pride has its price: the more great demons you slay alone, the stronger Gonggong will be (now +' + SOLO_BUFF[Math.min(3, solos)] + '%).' : ' ' + EN.cap(tn(f.guardBy)) + ' came to your aid, so this fight doesn’t count as alone (still recorded in your deeds: ' + tn(this.diff.name) + (layers ? ' · great demons +' + Math.round(layers * BUFF_STEP * 100) + '%' : '') + ').') + (jingText ? '<br>' + jingText : ''), '。' + tn(meat[0]) + ' ×' + meat[1] + (meatAt ? '（袋がいっぱいなので、小袋に包んで' + ({ '床邊': '寝床のそば', '出生的地方附近': '生まれた場所の近く', '腳邊': '足もと', '最近的空地上': 'いちばん近い空き地' }[meatAt.where] || meatAt.where) + 'に置いた）' : '') + '、それに<b>' + tf(b, 'trophy') + '</b>（袋の場所を取らない。玄武に見せに行こう）を得た。' + (ring ? '魂環の' + tn(ring[1]) + 'が光りはじめた。' : '') + (f.solo ? '独力で倒した。戦績に記す（' + tn(this.diff.name) + (layers ? ' · 大魔王 +' + Math.round(layers * BUFF_STEP * 100) + '%' : '') + '）。驕りには代償がある：独力で倒した大魔王が多いほど、いずれ戦う共工は強くなる（いま +' + SOLO_BUFF[Math.min(3, solos)] + '%）。' : tn(f.guardBy) + 'が護りに来たので、この一戦は独力とはみなされない（戦績には記す：' + tn(this.diff.name) + (layers ? ' · 大魔王 +' + Math.round(layers * BUFF_STEP * 100) + '%' : '') + '）。') + (jingText ? '<br>' + jingText : '')), 16000);
-      SFX.learn(); this.renderer.shake = 0.6; this.save();
+      SFX.learn(); this.renderer.shake = 0.6;
+      if (Object.keys(RING).every(id => p.bosses[id]) && !(p.nestHints || {})['共工'] && !(p.zones || {})['共工']) {   // v0.9.137 使用者定：三隻大魔王都斃了，地圖自動標出不周山（共工的巢穴）的方位
+        const z = G.zones(this.seed).find(q => q.id === '共工');
+        if (z) { p.nestHints = p.nestHints || {}; p.nestHints['共工'] = 1; const dir = this.dirName(z.x - p.x, z.y - p.y), far = Math.max(10, Math.round(Math.hypot(z.x - p.x, z.y - p.y) / 10) * 10);
+          clearTimeout(this.buzhouT); this.buzhouT = setTimeout(() => { if (this.player === p) this.toast(tr(z.name + '在' + dir, EN.cap(tn(z.name)) + ' lies to the ' + dir, tn(z.name) + 'は' + dir), tr('三隻大魔王都斃了，地維歪向的那一頭露了出來：往' + dir + '約 ' + far + ' 格，是共工的巢穴（' + z.name + '）。大地圖上畫了一圈。', 'All three great demons have fallen, and the place the earth tilts toward shows itself: about ' + far + ' tiles to the ' + dir + ', the lair of Gonggong (' + tn(z.name) + '). It is circled on the big map.', '三体の大魔王をみな斃し、地維の傾く先が姿を現した：' + dir + 'へ約 ' + far + ' マス、共工の巣（' + tn(z.name) + '）。大きな地図に丸で囲んだ。'), 7000); }, 5600); }
+      }
+      this.save();
     }
     gongDown(e, f) {     // 斃了共工（v0.9）：立四極——記下、膽氣、朱髮、成就；全程宗師、一顆十字星都不拿、三隻都沒拿經就斃、沒披玄甲、也沒拿立極卷，就是「服了？服了！」
       const p = this.player, b = BOSSES['共工'], k = this.gongK(!!f.jing), pct = Math.round((k - 1) * 100);
@@ -5327,6 +5341,13 @@
       { const bk = $('craft-back'), top = (this.craftBack || [])[(this.craftBack || []).length - 1], tr0 = top && G.RECIPES.find(x => x.id === top.id), nm = tr0 ? (tr0.out || tr0.title || '') : '';
         if (bk) { bk.classList.toggle('hidden', !top); if (top) bk.textContent = nm ? tr('← 回到「' + nm + '」', '← Back to ' + tn(nm), '← 「' + tn(nm) + '」に戻る') : tr('← 回到剛才那一樣', '← Back', '← さっきのものに戻る'); } }
       list.querySelectorAll('button').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); if (b.dataset.shipfix) { this.repairShip(this.player.ship); this.buildCraft(); return; } if (b.dataset.godfix !== undefined) { this.godFix(this.godsOwned()[+b.dataset.godfix]); return; } this.craft(b.dataset.r, b.dataset.c); }));
+      this.craftHold(list);   // v0.9.137 使用者定：各類跟「全部」一樣高
+    }
+    craftHold(list) {   // v0.9.137 使用者：「整個介面保持和『全部』那一頁一樣長，不然介面大小變化太大容易讓玩家頭暈」——量「全部」那一頁的清單多高（配方數、視窗大小、語言變了才重量），別的類照這個高度撐著
+      const sig = this.recipes().length + '|' + innerWidth + 'x' + innerHeight + '|' + EN.lang;
+      if (this.craftCat === '全部') { list.style.minHeight = ''; const h = list.offsetHeight; if (h > 0) { this.craftAllH = h; this.craftAllSig = sig; } return; }
+      if (this.craftAllSig !== sig && !this.craftMeasuring && list.offsetParent) { const c = this.craftCat; this.craftMeasuring = true; this.craftCat = '全部'; this.buildCraft(); this.craftCat = c; this.craftMeasuring = false; this.buildCraft(); return; }
+      list.style.minHeight = this.craftAllH ? this.craftAllH + 'px' : '';
     }
     craft(id, choice) {
       const p = this.player, r = G.RECIPES.find(x => x.id === id); if (!r || !this.canAct()) return;
@@ -7633,9 +7654,9 @@
     //   外面的地重新長過：在外面蓋的人造物（照拆下來會得到的）、櫃與柴架裡的、地上的小囊與荷包、下在水上的網，收成一包，讀進來以後擱在床邊或出生點附近（afterMove）；
     //   停在外面的船收進船艙（滿了就一起包進那一包）；點亮過的傳送點清掉，重點那幾處不再給膽氣（gateCredit）；陸塊的名字清掉；走過的地圖只留本島；
     //   人在外面就回出生點（離島心二百三十八格內的海上照舊在船上），跟魔王的戰事作罷、不算輸；床、所有地界外最後那一格在外面的就清掉。回傳搬了什麼
-    static genHere() { return SERVER.demo ? G.GEN_DEMO : G.GEN_NEW; }   // v0.9.91：這一份新開的島用第幾版生成（正式版第五版、試玩第四版）
+    static genHere() { return SERVER.demo ? G.GEN_DEMO : G.GEN_NEW; }   // v0.9.91：這一份新開的島用第幾版生成（v0.9.137 起正式版第七版、試玩第六版）
     static movePaper(s, to) {
-      to = to || Game.genHere(); const w = s && s.world, g0 = (w && w.gen) || 1; if (!w || g0 === to || (g0 > to && g0 !== G.GEN_DEMO)) return null;   // v0.9.135：試玩的第六版比第五版大一號，讀進完整版照樣搬
+      to = to || Game.genHere(); const w = s && s.world, g0 = (w && w.gen) || 1; if (!w || g0 === to || (g0 > to && g0 !== G.GEN_DEMO) || (to === G.GEN_NEW && g0 === G.GEN_KEEP)) return null;   // v0.9.137：第五版的存檔照舊是第五版，不搬到第七版   // v0.9.135：試玩的第六版比第五版大一號，讀進完整版照樣搬
       World.loosen(w);   // v0.9.21 的寫法換回來（照理第四版不會走到這裡）
       const B = G.HOME_BOX, home = (x, y) => Math.abs(x) <= B && Math.abs(y) <= B, xy = (k) => { const i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; }, inK = (k) => home(...xy(k));
       const r = { gen0: w.gen || 1, gen: to, sack: [], built: 0, boxes: 0, ships: 0, gates: 0, credit: 0, fight: null, toSpawn: false }, put = (n, c, extra) => { n = RENAMED[n] || n; if (G.item(n) && c > 0) r.sack.push(Object.assign({ n, c }, extra || {})); };
@@ -7899,7 +7920,7 @@
     }
     // v0.9.91 使用者定：正式版換成第五版（2400×2400 的紙），舊存檔一律不能接著玩（標舊版，只能匯出或刪）；試玩存的（帶 demo）讀進來照 movePaper 只擴邊界。
     //   試玩照舊第四版：讀到完整版的存檔（第五版）就不能玩。回 ''、'paper'（舊版的紙）、'full'（試玩讀到完整版的）
-    static paperBad(s) { const g = (s && s.world && s.world.gen) || 1; if (SERVER.demo) return g === G.GEN_DEMO || g <= G.GEN_DEMO_OLD ? '' : 'full'; return g < G.GEN_NEW && !s.demo ? 'paper' : ''; }   // v0.9.135：試玩的紙是第六版（舊的試玩存檔第四版，讀進來搬過去）；完整版的第五版試玩讀不了
+    static paperBad(s) { const g = (s && s.world && s.world.gen) || 1; if (SERVER.demo) return g === G.GEN_DEMO || g <= G.GEN_DEMO_OLD ? '' : 'full'; return g < G.GEN_NEW && g !== G.GEN_KEEP && !s.demo ? 'paper' : ''; }   // v0.9.137：完整版讀第五版、第七版   // v0.9.135：試玩的紙是第六版（舊的試玩存檔第四版，讀進來搬過去）；完整版的第五版試玩讀不了
     static saveShape(s) { return typeof s.seed === 'number' && isFinite(s.seed) && plainObj(s.world) && plainObj(s.player) && (s.brief === undefined || s.brief === null || plainObj(s.brief)); }
     static badLabel(b) { return b === 'paper' ? tr('舊版', 'old', '旧版') : b === 'full' ? tr('完整版', 'full game', '製品版') : tr('讀不出來', 'unreadable', '読めない'); }   // v0.9.91 格子上的小標
     static badBrief(s) { const m = Game.summary(s); return esc(tr('島 ' + m.seed + ' · ' + m.diff + ' · ', 'Island ' + m.seed + ' · ' + m.diff + ' · ', '島 ' + m.seed + ' · ' + m.diff + ' · ') + m.dayText); }   // 讀得出來、只是不能玩的（舊版的紙）照樣寫是哪一局

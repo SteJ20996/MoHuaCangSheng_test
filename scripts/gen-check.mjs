@@ -11,7 +11,7 @@ for (const f of ['util', 'glyphs', 'calendar', 'world']) vm.runInThisContext(fs.
 const G = globalThis.G, World = globalThis.World, DB = G.DB, DAY = World.DAY;
 // v0.9.5：舊存檔讀進來一律搬到第四版（1600×1600 的紙），遊戲裡只剩第四版；預設只查第四版，第四個參數給 all 四版都查、給數字只查那一版
 // v0.9.91：正式版用第五版（2400×2400 的紙）、試玩照舊第四版；預設查這兩版，all 五版都查
-const N = +process.argv[2] || 40, S0 = +process.argv[3] || 1, GENS = process.argv[4] === 'all' ? [1, 2, 3, 4, 5] : process.argv[4] ? [+process.argv[4]] : [5, 4];
+const N = +process.argv[2] || 40, S0 = +process.argv[3] || 1, GENS = process.argv[4] === 'all' ? [1, 2, 3, 4, 5, 7] : process.argv[4] ? [+process.argv[4]] : [7, 5];   // v0.9.137：新開的局第七版、第五版的存檔照舊
 // v0.4 起島的面積加倍：可達範圍與礦的下限跟著加倍
 const NEED = { '木林森': 30, '草': 60, '石山磊': 20, '礫': 8, '棉': 6, '麻': 3, '果': 4 }, ORE = { '煤': 32, '鐵': 32 }, REACH = 3000;
 let bad = 0, sumOld = 0, sumNew = 0, gen = 1;
@@ -88,7 +88,8 @@ function gen3Probs(seed, probs) {   // v0.8.27 第三版：陸地比例（不連
     while (qh < qt) { const k = q[qh++], i = k % W, j = (k - i) / W; if (!i || !j || i === W - 1 || j === W - 1) edge = true; for (const nk of [i > 0 ? k - 1 : -1, i < W - 1 ? k + 1 : -1, j > 0 ? k - W : -1, j < W - 1 ? k + W : -1]) if (nk >= 0 && wt[nk] && !lab[nk]) { lab[nk] = 1; q[qt++] = nk; } }
     if (edge || qt * ST * ST > 200) sea += qt; }
   const share = 1 - sea / (W * W); landStat.share += share;
-  if (share < 0.35 || share > 0.45) probs.push('陸地佔 ' + (share * 100).toFixed(1) + '%（要三成五到四成五）');
+  const band = gen === 7 ? [0.28, 0.30] : [0.35, 0.45];   // v0.9.137 使用者定：第七版整張紙的陸地兩成八到三成
+  if (share < band[0] || share > band[1]) probs.push('陸地佔 ' + (share * 100).toFixed(1) + '%（要' + Math.round(band[0] * 100) + '%到' + Math.round(band[1] * 100) + '%）');
   const big = G.masses(seed).list.filter(m => m.area > G.MASS_MIN && !m.home && !m.zone); landStat.masses = (landStat.masses || 0) + big.length;
   if (big.length < 5) probs.push('' + G.MASS_MIN + ' 格以上的陸塊只有 ' + big.length + ' 塊');
   const gs = G.gateNet(seed).list; landStat.gates = (landStat.gates || 0) + gs.length;
@@ -125,7 +126,7 @@ function skerryProbs(seed, probs) {   // v0.8.26 孤嶼（只有第二版）
 }
 for (const g of GENS) {
 gen = G.setGen(g); sumOld = 0; sumNew = 0; zoneStat = { forced: 0, merged: 0 }; landStat = { share: 0, sk: 0 };
-console.log('—— 第' + '一二三四五'.charAt(gen - 1) + '版生成（' + ['舊存檔', 'v0.8.26 開的存檔', 'v0.8.27 開的存檔', '試玩（1600 的紙）', '正式版新開的島（2400 的紙）'][gen - 1] + '，紙 ' + G.WORLD_R * 2 + '）——');
+console.log('—— 第' + '一二三四五六七'.charAt(gen - 1) + '版生成（' + ['舊存檔', 'v0.8.26 開的存檔', 'v0.8.27 開的存檔', '試玩（1600 的紙）', '第五版的存檔（2400 的紙）', '試玩（600 的紙）', '正式版新開的島（2400 的紙，陸地兩成八到三成）'][gen - 1] + '，紙 ' + G.WORLD_R * 2 + '）——');
 for (let seed = S0; seed < S0 + N; seed++) {
   const w = new World(seed), sp = w.findSpawn(), probs = [];
   if (w.places.length !== 8) probs.push('地標只有 ' + w.places.length + ' 處');
