@@ -607,12 +607,17 @@
         if (!first) { const t = this.trust(), tier = TRUST.tier; lines.push(t >= tier[2] ? T_('「父親說，要是哪天紙又要翻，他想先問問你。」', '“Father says if the paper is ever about to turn over again, he’d like to ask you first.”', '「父さんが言ってた。もしまた紙がひっくり返りそうになったら、まずお前に聞いてみたいって」') : t >= tier[1] ? T_('「父親說你這人說話算話。他從前不誇人的。」', '“Father says you keep your word. He never used to praise anyone.”', '「父さんが、お前は言ったことを守るって。前は人をほめたりしなかったのに」') : t >= tier[0] ? T_('「父親今天問我，你來過沒有。」', '“Today Father asked me whether you’d been by.”', '「今日、父さんに聞かれたよ。お前が来たかって」') : T_('「父親不提你。」', '“Father doesn’t mention you.”', '「父さんは、お前のことを口にしない」')); }
         g.talk(T_('噎鳴', 'Yeming', '噎鳴'), lines, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.yemTip) { s.yemTip = 1; g.toast(T_('噎鳴', 'Yeming', '噎鳴'), T_('噎鳴替幽都數日子：問他就知道今天第幾日、什麼節氣。他會託你幾件小事。跟他、跟后土說話（一天頭一回），替他辦事，繫回斷了的維，交情就深一點。', 'Yeming counts Youdu’s days: ask him the day and the solar term. He will ask you for a few small favours. Talking with him and with Houtu (the first time each day), doing what he asks and tying back the broken cords all deepen their trust in you.', '噎鳴は幽都の日を数えている。聞けば今日が何日目か、どの節気かがわかる。ちょっとした頼みごとをしてくる。彼や后土と話す（一日に最初の一回）、頼みを果たす、断たれた維を結び直す——そのたびに交情が深まる。'), 12000); } } }]);
       },
-      jobDone(job, y) {   // 託的事辦好了沒：螢囊給他看（不收）、若華與地上的花給他（收）、在長明株下看過白天
-        if (job === 'fly') return g.count('螢囊') >= 1;
-        if (job === 'hua') { if (g.count('華') < 1) return false; g.removeItem('華', 1); return true; }
-        if (job === 'flower') { if (g.count('花') < 1) return false; g.removeItem('花', 1); return true; }
-        if (job === 'sky') return !!y.saw;
-        return false;
+      jobReady(job, y) { return job === 'fly' ? g.count('螢囊') >= 1 : job === 'hua' ? g.count('華') >= 1 : job === 'flower' ? g.count('花') >= 1 : job === 'sky' ? !!(y && y.saw) : false; },   // 託的事辦得成了沒（不收東西）
+      jobDone(job, y) {   // 交差：螢囊給他看（不收）、若華與地上的花給他（收）、在長明株下看過白天
+        if (!this.jobReady(job, y)) return false;
+        if (job === 'hua') g.removeItem('華', 1); else if (job === 'flower') g.removeItem('花', 1);
+        return true;
+      },
+      facing(e) {   // game.js 的提示列先問這裡（v0.10.12）：說話的不寫命、不寫攻擊
+        if (e.type === '后土') return T_('后土 · 共工的兒子，背對著你 · <kbd>E</kbd> 說話', 'Houtu · Gonggong’s child, his back to you · <kbd>E</kbd> talk', '后土 · 共工の子、背を向けている · <kbd>E</kbd> 話す');
+        if (e.type === '噎鳴') { const y = this.st().yeming, job = y ? JOBS[y.job || 0] : null, ready = !!(y && y.met && job && this.jobReady(job, y)); return T_('噎鳴 · 替幽都數日子 · <kbd>E</kbd> 說話' + (ready ? '（託的事辦好了）' : '（問今天的日子）'), 'Yeming · counts Youdu’s days · <kbd>E</kbd> talk' + (ready ? ' (his favour is done)' : ' (ask the day)'), '噎鳴 · 幽都の日を数えている · <kbd>E</kbd> 話す' + (ready ? '（頼まれごとが済んだ）' : '（今日の日を聞く）')); }
+        if (e.type === '黃獸') return T_('黃獸 · 守著地縫 · <kbd>E</kbd> 說話', 'Yellow Beast · keeps the rift · <kbd>E</kbd> talk', '黄獣 · 裂け目を守る · <kbd>E</kbd> 話す');
+        return '';
       },
       jobText(job, done) {
         if (job === 'fly') return done ? T_('你解開螢囊給他看。八隻螢在他手心上一明一滅。「……原來是這樣的。」他看了很久，才把囊還給你。', 'You open the firefly bag for him. Eight fireflies glow on and off in his palm. “…So that’s what they’re like.” He watches a long while before he gives the bag back.', '蛍嚢を開けて見せてやる。八匹の蛍が彼の手のひらでついたり消えたりする。「……こういうものなんだ」長いあいだ見つめてから、袋を返してくれた。')

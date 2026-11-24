@@ -6424,7 +6424,12 @@ const result = await page.evaluate(async () => {
         const yh0 = Y.hp; g.message('-'); g.attack(Y, { x: Y.x, y: Y.y }); const spareY = Y.hp === yh0 && /下不了手/.test(g.msgText || '');
         delete st.trust; st.knots = { NE: 1, SW: 1 }; C.load({}); const mig = C.trust() === 7;
         delete st.knots; for (const o of B.knots) B.set(o.x, o.y, '維'); C.applyKnots(); delete st.tubo; if (g.count('麻') > hemp0) g.removeItem('麻', g.count('麻') - hemp0);
-        ok('v0.10.12: Houtu and Yeming can’t be struck; an older save gets its trust from the cords already tied', spareH && spareY && mig, { spareH, spareY, mig, trust: C.trust(), msg: g.msgText });
+        // 提示列：面向他們寫「E 說話」，不寫命（99999）也不寫攻擊；紙背的狀態列寫地上這會兒是白天還是夜裡，不寫月、不寫「第 0 夜」
+        const hintAt = (o) => { p.x = p.rx = o.x; p.y = p.ry = o.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白'); g.msgText = ''; g.msgUntil = 0; g.lastMsg = null; g.hudSig = ''; g.updateHUD(); return document.getElementById('msg').textContent; };
+        const hY = hintAt(Y), hH = hintAt(H), facingOk = /噎鳴/.test(hY) && /說話/.test(hY) && /后土/.test(hH) && /說話/.test(hH) && !/99999|攻擊/.test(hY + hH);
+        setT(Math.floor(B.time / DAYS) * DAYS + DAYS * 0.5); g.hudSig = ''; g.updateHUD(); const stNoon = document.getElementById('status').textContent; setT(Math.floor(B.time / DAYS) * DAYS + DAYS * 0.02); g.hudSig = ''; g.updateHUD(); const stNight = document.getElementById('status').textContent;
+        const statusOk = /地上白天/.test(stNoon) && /地上夜裡/.test(stNight) && !/第 0 夜|月（|月 （/.test(stNoon + stNight);
+        ok('v0.10.12: Houtu and Yeming can’t be struck; facing them the hint line says E talks (no 99999, no attack); under the paper the status bar says whether it is day or night above instead of “moon (night 0)”; an older save gets its trust from the cords already tied', spareH && spareY && mig && facingOk && statusOk, { spareH, spareY, mig, facingOk, statusOk, hY, hH, stNoon: stNoon.slice(0, 40), stNight: stNight.slice(0, 40) });
         g.renderer.draw(g, 0.016, 1);
         delete st.yeming; delete st.trees; delete st.trust; delete st.tday; delete st.houtu; delete st.treeTip; delete st.yemTip; B.set(nwAt.x, nwAt.y, '白');
         g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');
