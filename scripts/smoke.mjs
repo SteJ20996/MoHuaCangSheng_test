@@ -6270,14 +6270,14 @@ const result = await page.evaluate(async () => {
         p.bag = bag0; p.sel = sel0; p.hatIdle = false;
       }
       { // v0.10.8 第二章放到哪裡：測試服預設整章；只到第一段（正式服新連結）時，紙背離地縫比第一條根遠十四格以外走不過去
-        const live = (window.XIEYI_SERVER || {}).name === '正式服', mode0 = C.mode, want = live ? 'first' : 'full';   // v0.10.15 上線時補：正式庫跑同一套，正式服預設只到第一段
+        const live = (window.XIEYI_SERVER || {}).name === '正式服', want = live ? 'first' : 'full';   // v0.10.15 上線時補：正式庫跑同一套，正式服預設只到第一段
         const full = XIEYI.Game.ch2Mode() === want && g.ch2Mode === want && C.mode === want;
         const R = C.fenceR(), a0 = B.anchor, cx0 = a0[0] + 1, cy0 = a0[1] + 1, near = Math.min(...B.gates.map(t => Math.hypot(t.x - cx0, t.y - cy0)));
         const ix = Math.floor(cx0 + R), ox = ix + 1; for (let x = ix - 2; x <= ox + 6; x++) B.set(x, cy0, '白');
-        const freeAll = g.pass(ox, cy0); C.mode = 'first'; p.x = p.rx = ix; p.y = p.ry = cy0; g.message('-'); C.fenceSaid = undefined;
+        C.mode = 'full'; const freeAll = g.pass(ox, cy0); C.mode = 'first'; p.x = p.rx = ix; p.y = p.ry = cy0; g.message('-'); C.fenceSaid = undefined;
         const blocked = !g.pass(ox, cy0) && /Steam/.test(g.msgText || ''), inside = g.pass(ix - 1, cy0);
         p.x = p.rx = ox + 3; const back = g.pass(ox + 2, cy0) && !g.pass(ox + 4, cy0);   // 已經在圈外：往回走不擋、往外照擋
-        C.mode = mode0; p.x = p.rx = cx0; p.y = p.ry = cy0 + 1;
+        C.mode = 'full'; p.x = p.rx = cx0; p.y = p.ry = cy0 + 1;   // 之後的是整章的測試（Steam 上有）：正式服這裡也換成整章跑（測試服本來就是）
         ok('v0.10.8: the test server has all of Chapter Two (the live server only the first stretch); with it limited to the first stretch (the new web link), on the back of the paper you can’t walk past a ring round the rift fourteen tiles beyond the first Ruomu root — and if you are already outside it, steps back in are not blocked', full && Math.abs(R - near - 14) < 1e-6 && freeAll && blocked && inside && back, { full, R: Math.round(R), near: Math.round(near), freeAll, blocked, inside, back });
       }
       { // v0.10.9 四維的第一個角（使用者定：根路、東北報德先做、玄狐）
