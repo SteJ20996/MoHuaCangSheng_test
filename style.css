@@ -969,6 +969,7 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   #wornwrap { zoom: .5; top: calc((176px + env(safe-area-inset-top, 0px)) / .5); left: calc((12px + env(safe-area-inset-left, 0px)) / .5); }
   #wornstats { display: none; }
   #bottom { zoom: .58; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  #bottom .rowline { zoom: .8; }   /* v0.9.138 使用者：「手機版裡面這些物品按鈕再小20%」——具欄、囊的格子（.58 × .8），上面那行提示的字不跟著縮 */
   #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
   #toasts { zoom: .7; }
   #start .panel { zoom: .8; }
@@ -986,6 +987,7 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   html.rot #wornwrap { zoom: .5; top: calc((176px + env(safe-area-inset-top, 0px)) / .5); left: calc((12px + env(safe-area-inset-left, 0px)) / .5); }
   html.rot #wornstats { display: none; }
   html.rot #bottom { zoom: .58; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  html.rot #bottom .rowline { zoom: .8; }   /* v0.9.138 同上 */
   html.rot #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
   html.rot #toasts { zoom: .7; }
   html.rot #start .panel { zoom: .8; }

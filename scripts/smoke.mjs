@@ -7375,7 +7375,8 @@ try {
         const B = {}; for (const k in parts) B[k] = box(document.querySelector(parts[k]));
         const hits = [], ks = Object.keys(B).filter(k => B[k]);
         for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = B[ks[i]], b = B[ks[j]], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(ks[i] + '×' + ks[j] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
-        return { hits, missing: Object.keys(parts).filter(k => !B[k]), totem: !!box(document.getElementById('totemswitch')) };
+        const sl = document.querySelector('#bagbar .slot').getBoundingClientRect(), tl = document.querySelector('#toolbar .slot').getBoundingClientRect();   // v0.9.138 囊、具欄的格子（直拿轉橫時寬高對調，取短邊、長邊）
+        return { hits, missing: Object.keys(parts).filter(k => !B[k]), totem: !!box(document.getElementById('totemswitch')), slot: [Math.min(sl.width, sl.height), Math.max(sl.width, sl.height)].map(v => +v.toFixed(2)), tool: [Math.min(tl.width, tl.height), Math.max(tl.width, tl.height)].map(v => +v.toFixed(2)), msgZ: getComputedStyle(document.getElementById('msg')).zoom, rowZ: getComputedStyle(document.querySelector('#bottom .rowline')).zoom };
       });
       await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(150);
       const pz = await pg.evaluate(() => { const row = document.getElementById('pause-totem-row'), b = document.getElementById('pause-totem'); const vis = !!row && getComputedStyle(row).display !== 'none'; const t0 = b && b.textContent; if (b) b.click(); return { vis, t0, t1: b && b.textContent, off: !!XIEYI.game.player.totemOff }; });
@@ -7383,6 +7384,11 @@ try {
     const L = { 'iPhone 13': await lay(750, 342), '844×390': await lay(844, 390), 'Pixel 7': await lay(863, 360), 'iPhone SE': await lay(568, 320), 'upright→landscape': await lay(390, 844) };
     const bad = Object.keys(L).filter(k => L[k].hits.length || L[k].missing.length || L[k].totem);
     ok2('v0.9.133: on landscape phones (iPhone 13 750×342, 844×390, Pixel 7 863×360, iPhone SE 568×320, and an upright phone turned) the worn slots, the stick, the four buttons, the status line and buttons up top and the bag rows don’t cover each other; the Raiment switch is gone from the corner', bad.length === 0, bad.length ? Object.fromEntries(bad.map(k => [k, L[k]])) : 'ok');
+    {   // v0.9.138 使用者：「手機版裡面這些物品按鈕再小20%」——囊格 43×54 × 底下那排 .58 × 格子那兩行 .8 ≈ 20×25（原本 25×31）；提示那行不跟著縮
+      const sz = Object.fromEntries(Object.keys(L).map(k => [k, { slot: L[k].slot, tool: L[k].tool, rowZ: L[k].rowZ, msgZ: L[k].msgZ }]));
+      const okSz = Object.values(sz).every(v => Math.abs(v.slot[0] - 43 * 0.58 * 0.8) < 0.6 && Math.abs(v.slot[1] - 54 * 0.58 * 0.8) < 0.6 && v.tool[0] < 56 * 0.58 * 0.8 + 0.6 && v.rowZ === '0.8' && v.msgZ !== '0.8');
+      ok2('v0.9.138: on landscape phones (and an upright phone turned) the bag and tool slots are a fifth smaller than before — a bag slot is about 20×25 (was 25×31) — while the prompt line above them keeps its size', okSz, sz);
+    }
     const pz = L['iPhone 13'].pz;
     ok2('v0.9.133: on a phone the Raiment switch sits in the pause panel and toggles there', pz.vis && /開/.test(pz.t0 || '') && /關/.test(pz.t1 || '') && pz.off, pz);
   }
