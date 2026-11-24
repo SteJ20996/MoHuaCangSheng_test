@@ -1196,6 +1196,7 @@
         ctx.restore();
       }
       if (this.wallAny) this.drawWallGlow(g);   // v0.9.55：被燈照著的擋光字換成發光字，畫在夜色之上；v0.9.56 照晨昏同時慢慢亮、慢慢暗
+      if (back && ch2 && ch2.drawLit) ch2.drawLit(this, ox, oy, x0, x1, y0, y1, now);   // v0.10.4 紙背畫在夜色上面的：若華旁的螢、土伯衝撞的預告、身上的血手印（ch2/）
       // —— 神兵的招牌特效（v0.8.31 使用者要的）：畫在夜色上面，晚上也亮
       for (const f of g.fx) {
         if (!AFTER_NIGHT.has(f.type) || f.t < 0) continue;   // v0.9.70：原本這一行漏了鯤、鵬（v0.9.21 起畫不出來），改成一張表

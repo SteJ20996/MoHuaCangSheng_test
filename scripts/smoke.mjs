@@ -6131,6 +6131,40 @@ const result = await page.evaluate(async () => {
       const wolf = g.ents.add('狼', p.x + 5, p.y, { moveT: 99, calm: 0 }); if (wolf) wolf.chaseAt = B.time; C.look.scanT = 0; C.lookTick(0.05); const snap = !!C.look && C.look.dir < 0 && C.look.fast; C.lookTick(0.5); const gone = !C.look;
       g.ents.list = g.ents.list.filter(e => e !== wolf);
       ok('v0.10.0: on the back T looks down at the paper (not up at a sky); the ink from above shows where your lamp reaches; a beast closing in snaps you out of it fast', lookOn && full && drawn && snap && gone, { lookOn, full, drawn, snap, gone });
+      { // v0.10.4 第二章第一段：土伯守若木的根門（追光、血手印、九屈、直線狂奔）、黑水洗血、到若木的根；若華旁的螢
+        const gt = B.gates.slice().sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1]))[0], post = B.tuboPost(gt);
+        const pool = B.get(c[0] - 4, c[1] + 3) === '黑', postOk = !!post && Math.hypot(post[0] - gt.x, post[1] - gt.y) >= 4.6 && Math.hypot(post[0] - gt.x, post[1] - gt.y) <= 9;
+        p.x = p.rx = post[0] + 10; p.y = p.ry = post[1]; C.spawnT = 0; C.tick(0.1); const tb = g.ents.list.find(e => e.type === '土伯');
+        const spawned = !!tb && tb.x === post[0] && tb.y === post[1] && tb.gate === gt.id; C.spawnT = 0; C.tick(0.1); const one = g.ents.list.filter(e => e.type === '土伯').length === 1;
+        ok('v0.10.4: a Tubo keeps the gate of the nearest Ruomu root (outside the cave under the root, toward the rift), only one; a pool of black water lies southwest of the rift', pool && postOk && spawned && one, { pool, post, gt: gt && [gt.x, gt.y], spawned, one });
+        g.ents.list = g.ents.list.filter(e => e.type !== '土伯');
+        const ax = c[0] - 30, ay = c[1] - 30; for (let y = ay - 12; y <= ay + 12; y++) for (let x = ax - 12; x <= ax + 12; x++) B.set(x, y, '白');
+        const T1 = C.spawnTubo({ id: 'test' }, ax, ay), reset = (px, py) => { T1.x = T1.rx = ax; T1.y = T1.ry = ay; T1.charge = null; T1.stunT = 0; T1.warnT = 0; T1.atk = 0; T1.moveT = 0; p.x = p.rx = px; p.y = p.ry = py; g.ents.px = px; g.ents.py = py; };
+        const hat = p.worn['帽']; reset(ax + 7, ay + 1); T1.chargeCD = 99; for (let i = 0; i < 6; i++) { T1.moveT = 0; g.ents.update(0.05, g); } const litChase = g.hasLight() && T1.x > ax;
+        reset(ax + 7, ay + 1); p.worn['帽'] = null; for (let i = 0; i < 6; i++) { T1.moveT = 0; g.ents.update(0.05, g); } const darkStay = !g.hasLight() && T1.x === ax && T1.y === ay;
+        reset(ax + 7, ay + 1); C.onHit(T1, 5); const blood = !!st.blood && [...document.querySelectorAll('.toast')].some(t => /血手印/.test(t.textContent)); for (let i = 0; i < 6; i++) { T1.moveT = 0; g.ents.update(0.05, g); } const bloodChase = T1.x > ax;
+        p.worn['帽'] = hat;
+        ok('v0.10.4: the Tubo follows light — with your lamp hat lit it comes for you from seven tiles; in the dark it doesn’t notice you; once it has smeared its bloody handprint on you it comes even in the dark', litChase && darkStay && blood && bloodChase, { litChase, darkStay, blood, bloodChase });
+        B.set(p.x, p.y, '黑'); C.spawnT = 0; C.tuboTick(0.1); const washed = !st.blood; B.set(p.x, p.y, '白');
+        B.set(ax + 3, ay + 3, '黑'); const shunBlack = !g.ents.canStand('土伯', ax + 3, ay + 3, true) && g.ents.canStand('狼', ax + 3, ay + 3, true); B.set(ax + 3, ay + 3, '白');
+        const shunRoot = !g.ents.canStand('土伯', gt.x + 1, gt.y + 1, true);
+        ok('v0.10.4: standing in black water washes the handprint off; the Tubo won’t step into black water, nor in under the Ruo flowers (other beasts can)', washed && shunBlack && shunRoot, { washed, shunBlack, shunRoot });
+        reset(ax + 5, ay); T1.chargeCD = 0; g.ents.update(0.01, g); const wind = !!T1.charge && T1.charge.wind > 0 && T1.charge.dx === 1 && T1.charge.dy === 0;
+        const hp0 = p.hp; for (let i = 0; i < 40; i++) g.ents.update(0.05, g); const hitC = Math.round(hp0 - p.hp), stopped = T1.x === ax + 4 && T1.y === ay;
+        p.hp = 100; reset(ax + 5, ay); T1.chargeCD = 0; g.ents.update(0.01, g); p.y = p.ry = ay + 2; g.ents.py = p.y; const hp1 = p.hp; for (let i = 0; i < 40; i++) g.ents.update(0.05, g);
+        const dodged = p.hp === hp1 && T1.x === ax + 9 && T1.y === ay;
+        reset(ax + 5, ay); B.set(ax + 3, ay, '壁'); T1.chargeCD = 0; g.ents.update(0.01, g); const blocked = !T1.charge; B.set(ax + 3, ay, '白');
+        ok('v0.10.4: lined up three or more tiles away, the Tubo winds up (its path glows red) and charges straight — standing still it hits you (30 before armour), one step aside and it runs on to the end of its reach (9); it won’t charge through a wall', wind && hitC > 0 && stopped && dodged && blocked, { wind, hitC, stopped, dodged, at: [T1.x - ax, T1.y - ay], blocked });
+        p.hp = 100; T1.hp = 300; g.ents.update(0.01, g); const segs = [T1.segs, C.tuboReach(T1)];
+        T1.hp = 0; g.kill(T1); const dead = !g.ents.list.includes(T1) && st.tubo && st.tubo.test === g.day() && [...document.querySelectorAll('.toast')].some(t => /土伯斃/.test(t.textContent));
+        p.x = p.rx = post[0] + 10; p.y = p.ry = post[1]; st.tubo[gt.id] = g.day(); C.spawnT = 0; C.tick(0.1); const noRespawn = !g.ents.list.some(e => e.type === '土伯'); delete st.tubo[gt.id];
+        ok('v0.10.4: nine coils — at half its life five are left and its charge reaches six; slain, it is gone for good from that gate (a slain gate gets no new Tubo)', segs[0] === 5 && segs[1] === 6 && dead && noRespawn, { segs, dead, noRespawn });
+        p.x = p.rx = gt.x; p.y = p.ry = gt.y + 1; C.tick(0.1); const root = !!(st.roots && st.roots[gt.id]) && st.root1 === g.day() && [...document.querySelectorAll('.toast')].some(t => /若木之根/.test(t.textContent));
+        g.renderer.draw(g, 0.016, 1); const drew = g.renderer.back === true;
+        st.yellow = 3; C.talkYellow(); const sayT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
+        ok('v0.10.4: reaching the cave under a Ruomu root (where the Ruo flowers glow, fireflies around them) marks the first stretch of chapter two; the yellow beasts now tell of the Tubo and black water', root && drew && /土伯/.test(sayT) && /黑水/.test(sayT), { root, drew, sayT: sayT.slice(0, 40) });
+        g.ents.list = g.ents.list.filter(e => e.type !== '土伯'); delete st.blood; delete st.tubo; delete st.roots; delete st.root1; st.yellow = 2;
+      }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;

@@ -16,20 +16,28 @@
     '泥': { s: 8, walk: 0.8, kind: 'ground', flavor: '泥：化掉的字。第一章被水泡開的字，墨往低處流，透到紙背就成了這個。', enFlavor: 'Mud: melted words. Words soaked loose by water above let their ink run down, and on the back of the paper this is what they become.', jaFlavor: '泥：溶けた字。表で水にふやけた字の墨が低いほうへ流れ、紙の裏に染みてこうなった。' },
     '根': { s: 10, walk: 0, kind: 'object', flavor: '若木的根，從頭頂垂下來。地上那棵若木就在正上方。', enFlavor: 'A root of the Ruomu tree hanging from above. The Ruomu tree on the surface stands right overhead.', jaFlavor: '若木の根が頭上から垂れ下がっている。表の若木がちょうど真上にある。' },
     '華': { s: 12, walk: 0, kind: 'object', light: 2.5, lightCol: [246, 220, 140], flavor: '若華：若木根梢的花，自己亮著。〈天問〉「羲和之未揚，若華何光？」太陽不來，它也亮。', enFlavor: 'A Ruo flower at the tip of a Ruomu root, glowing on its own. “Before Xihe has risen, how does the Ruo flower shine?” (Tianwen). The sun never comes here, and still it shines.', jaFlavor: '若華：若木の根の先に咲く花で、自ら光っている。〈天問〉「羲和の未だ揚がらざるに、若華何ぞ光る」。日は来ないが、それでも光る。' },
+    '黑': { s: 12, walk: 0.6, kind: 'ground', name: '黑水', flavor: '黑水：〈海內經〉「黑水出焉」。紙背的水是黑的，化掉的墨都流到這裡。走得慢；土伯抹上的血手印，在這裡洗得掉。', enFlavor: 'Black water: “the Black Water rises there” (Classic of Regions Within the Seas). On the back of the paper the water is black; all the melted ink drains into it. Slow going; the bloody handprint a Tubo smears on you washes off here.', jaFlavor: '黒水：〈海内経〉「黒水焉に出づ」。紙の裏の水は黒く、溶けた墨がみなここへ流れこむ。足が遅くなる。土伯になすりつけられた血の手形は、ここで洗い落とせる。' },   // v0.10.2
   };
-  const TILE_EN = { '壁': 'stone wall', '苔': 'moss', '菌': 'fungus', '淖': 'sludge', '泥': 'mud', '根': 'Ruomu root', '華': 'Ruo flower' };
-  const TILE_JA = { '壁': '石壁', '苔': '苔', '菌': '菌', '淖': 'ぬかるみ', '泥': '泥', '根': '若木の根', '華': '若華' };
+  const TILE_EN = { '黑': 'black water', '壁': 'stone wall', '苔': 'moss', '菌': 'fungus', '淖': 'sludge', '泥': 'mud', '根': 'Ruomu root', '華': 'Ruo flower' };
+  const TILE_JA = { '黑': '黒水', '壁': '石壁', '苔': '苔', '菌': '菌', '淖': 'ぬかるみ', '泥': '泥', '根': '若木の根', '華': '若華' };
   for (const ch in TILES) {
     const d = TILES[ch]; d.ch = ch; d.vis = d.vis || [0.95, 1]; if (d.flam === undefined) d.flam = 0; if (d.light === undefined) d.light = 0; d.ink = d.ink || '#1c1a17';
     d.en = TILE_EN[ch]; d.ja = TILE_JA[ch]; d.back = true; if (!DB[ch]) DB[ch] = d;
   }
-  DB['壁'].vis = [0.9, 0.62]; DB['苔'].vis = [0.72, 0.62]; DB['菌'].vis = [0.7, 0.7]; DB['淖'].vis = [0.92, 0.72]; DB['泥'].vis = [0.86, 0.6]; DB['根'].vis = [0.92, 0.85]; DB['華'].vis = [0.9, 1];
+  DB['壁'].vis = [0.9, 0.62]; DB['苔'].vis = [0.72, 0.62]; DB['菌'].vis = [0.7, 0.7]; DB['淖'].vis = [0.92, 0.72]; DB['泥'].vis = [0.86, 0.6]; DB['根'].vis = [0.92, 0.85]; DB['華'].vis = [0.9, 1]; DB['黑'].vis = [0.95, 0.75];
   // 守地縫的兩隻黃獸（〈大荒西經〉「有山而不合，名曰不周，有兩黃獸守之」）：不動、會說話，像玄武
   if (!DB['黃獸']) DB['黃獸'] = { s: 30, kind: 'beast', ink: '#c9a227', hp: 9999, name: '黃獸', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '黃獸', en: 'Yellow Beast', ja: '黄獣', flavor: '守著不周山地縫的兩隻黃獸（〈大荒西經〉「有兩黃獸守之」），不動，會說話。', enFlavor: 'The two yellow beasts that guard the rift of Buzhou (“two yellow beasts guard it”, Great Wilderness West). They do not move, and they speak.', jaFlavor: '不周山の地の裂け目を守る二頭の黄獣（〈大荒西経〉「両黄獣有りて之を守る」）。動かず、口をきく。' };
-  if (root.EN && root.EN.add) { root.EN.add(Object.assign({ '黃獸': 'Yellow Beast', '幽都': 'Youdu' }, TILE_EN)); if (root.EN.addJa) root.EN.addJa(Object.assign({ '黃獸': '黄獣' }, TILE_JA)); }
+  // 土伯（v0.10.2；〈招魂〉「土伯九約，其角觺觺些。敦脄血拇，逐人駓駓些」與王逸注，〈一百三十一〉四的表）：守若木根門的第一個追人的
+  if (!DB['土伯']) DB['土伯'] = { s: 7, kind: 'beast', ink: '#8a3b2c', hp: 600, atk: 22, name: '土伯', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '土伯', en: 'Tubo', ja: '土伯', flavor: '土伯：后土的侯伯，守著若木的根門。〈招魂〉「土伯九約，其角觺觺些。敦脄血拇，逐人駓駓些。」身子九屈、頭上有角、三隻眼不睡，追著光走；角一頂二十二滴血，對準了會直直衝過來。被牠打中，手上的血就抹在你身上，之後你走到哪牠都知道，要到黑水裡洗掉。身子打斷一節短一截，衝得也短一截。', enFlavor: 'Tubo, the earl-guardian of Houtu, who keeps the root-gate of a Ruomu tree. “Tubo with his nine coils and his sharp horns… his bloody thumbs, chasing people at a gallop” (Summons of the Soul). A long body of nine coils, horns, three eyes that never sleep; it follows light. A horn-thrust takes 22 life, and when it lines up on you it charges straight. If it hits you, its bloody hand leaves a print on you, and from then on it knows where you are until you wash it off in black water. Each coil you break shortens it, and its charge with it.', jaFlavor: '土伯：后土の侯伯で、若木の根の門を守る。〈招魂〉「土伯九約、其の角觺々たり。敦脄血拇、人を逐ふこと駓々たり」。身は九つに屈し、角があり、三つの眼は眠らない。光を追う。角のひと突きで命二十二、狙いを定めるとまっすぐ突進してくる。打たれると血の手形をなすりつけられ、それからはどこへ行っても居場所を知られる。黒水で洗い落とすまで。身をひと節断つごとに短くなり、突進も短くなる。' };
+  if (Entities && Entities.POUNCE_WARN) Entities.POUNCE_WARN['土伯'] = 0.45;   // 角頂之前先縮一下、發紅（照獸的預警與撲空，v0.9.24）
+  // 土伯的數（v0.10.4）：追光——燈帽亮著、看得見就十格內追，摸黑只覺得到三格；抹了血手印四十格內都知道、不回門口
+  const TUBO = { lightR: 10, darkR: 3, bloodR: 40, leash: 16, step: 0.3, home: 0.5, segs: 9, wind: 0.85, dash: 0.07, chargeDmg: 30, chargeCD: [5, 8], stun: 1.4, near: 32, safe: 3.5 };
+  // 若華旁的螢（v0.10.4；《晉書·車胤傳》「練囊盛數十螢火以照書」）：每處根下十六隻，畫在夜色上面
+  const FIREFLY = { n: 16, col: '216,245,154' };
+  if (root.EN && root.EN.add) { root.EN.add(Object.assign({ '黃獸': 'Yellow Beast', '幽都': 'Youdu', '土伯': 'Tubo', '黑水': 'black water' }, TILE_EN)); if (root.EN.addJa) root.EN.addJa(Object.assign({ '黃獸': '黄獣', '黑水': '黒水' }, TILE_JA)); }
 
   // 紙背的顏色（照樣張〈一百三十四〉）：骨白的土、冷灰的壁、淡玉的苔、淡紫的菌、泥土褐的淖泥、淡琥珀的根、金的若華；人是淡金
-  G.BACK_INK = { '壁': '#aeb0ad', '石': '#c4c0b6', '礫': '#bdb5a6', '土': '#cdbb98', '苔': '#a6c9ad', '菌': '#cdbfd8', '淖': '#9a8466', '泥': '#ab977a', '水': '#8fb0c9', '根': '#d6ae79', '華': '#fbe7a6', '罅': '#efe5cf', '人': '#f4ead2', '黃獸': '#e7c66a' };
+  G.BACK_INK = { '黑': '#7f9cb4', '土伯': '#e0846c', '手': '#ff5a43', '壁': '#aeb0ad', '石': '#c4c0b6', '礫': '#bdb5a6', '土': '#cdbb98', '苔': '#a6c9ad', '菌': '#cdbfd8', '淖': '#9a8466', '泥': '#ab977a', '水': '#8fb0c9', '根': '#d6ae79', '華': '#fbe7a6', '罅': '#efe5cf', '人': '#f4ead2', '黃獸': '#e7c66a' };
   G.BACK_PAPER = '#0c0b0a';
 
   // ---------- 紙背的生成 ----------
@@ -39,6 +47,7 @@
   function vnoise(x, y, k) { const x0 = Math.floor(x), y0 = Math.floor(y), fx = smooth(x - x0), fy = smooth(y - y0); const a = rnd(x0, y0, k), b = rnd(x0 + 1, y0, k), c = rnd(x0, y0 + 1, k), d = rnd(x0 + 1, y0 + 1, k); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
   function fbm(x, y, k) { return vnoise(x, y, k) * 0.55 + vnoise(x * 2.1, y * 2.1, k + 7) * 0.3 + vnoise(x * 4.3, y * 4.3, k + 13) * 0.15; }
   const CAVE_S = 21, CAVE_T = 0.6;   // 洞：一片片的空處（約兩成的地）
+  const POOL = [-4, 3], POOL_T = 0.74;   // v0.10.2 黑水：落腳的洞西南那一窪（照地縫第一格算）、別處洞裡的（雜訊門檻）
   const LAND_R = 7.2, ROOT_R = 4.6, TUN_R = 1.5, TUN_MUD = 0.75, TUN_LINK = 3;   // 落腳的洞、若木根下的洞、地道多寬、地道正中是淖泥、每棵若木接最近的幾棵
   function capsule(x, y, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L2)); return [Math.hypot(x - ax - vx * t, y - ay - vy * t), t]; }
   // 共工鑽過的地道：從地縫接到最近的幾棵若木、若木再接最近的幾棵（〈一百三十〉「第一條路，就是他鑽過的地道」）；彎彎曲曲，正中是淖泥
@@ -88,7 +97,9 @@
         if ((dx === -2 && dy <= -1 && dy >= -2) || (dx === 0 && dy <= -2 && dy >= -3) || (dx === 2 && dy <= -1 && dy >= -2)) return '根';
         if ((dx === -2 && dy === 0) || (dx === 0 && dy === -1) || (dx === 2 && dy === 0)) return '華';
       }
+      if (a && Math.hypot(x - (a[0] + POOL[0]), (y - (a[1] + POOL[1])) * 1.2) < 1.3) return '黑';   // 縫邊那一窪黑水（v0.10.2）：被土伯抹了血手印，回到縫邊就洗得掉
       if (!this.openAt(x, y)) return '壁';
+      if (a && Math.hypot(x - a[0], y - a[1]) > 12 && this.tunnelAt(x, y) > TUN_R + 0.5 && !this.rootAt(x, y) && fbm(x / 11, y / 11, (this.seed + 303) & 1023) > POOL_T) return '黑';   // 別處洞裡零星的黑水
       const tu = this.tunnelAt(x, y);
       if (tu < TUN_MUD) return rnd(x, y, 5) < 0.6 ? '淖' : '泥';
       let wall = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!this.openAt(x + dx, y + dy)) wall++;
@@ -105,6 +116,19 @@
       this.chunks.set(k, c); return c;
     }
     findSpawn() { const a = this.anchor || [0, 0]; return { x: a[0] + 1, y: a[1] + 2 }; }
+    shun(type, x, y, ch) {   // 生靈不進的格（entities.js 的 canStand 問這裡）：土伯不進黑水、不進若華底下（守門不進門）
+      if (type !== '土伯') return false;
+      if (ch === '黑') return true;
+      for (const g of this.gates) if (Math.abs(g.x - x) <= 4 && Math.abs(g.y - y) <= 4 && Math.hypot(x - g.x, y - g.y) < TUBO.safe) return true;
+      return false;
+    }
+    tuboPost(gt) {   // 土伯守的門口：從根往地縫那邊、根下的洞外一格半；那裡站不住就找最近站得住的
+      const a = this.anchor || [gt.x, gt.y + 10], dx = a[0] + 1 - gt.x, dy = a[1] + 1 - gt.y, L = Math.hypot(dx, dy) || 1, r = ROOT_R + 1.5;
+      const x0 = Math.round(gt.x + dx / L * r), y0 = Math.round(gt.y + dy / L * r);
+      const ok = (x, y) => { const ch = this.get(x, y), d = DB[ch]; return d && d.walk > 0 && !d.gate && !this.shun('土伯', x, y, ch) && Math.hypot(x - gt.x, y - gt.y) >= ROOT_R; };
+      for (let k = 0; k <= 4; k++) { let best = null, bd = 1e9; for (let yy = y0 - k; yy <= y0 + k; yy++) for (let xx = x0 - k; xx <= x0 + k; xx++) { if (Math.max(Math.abs(xx - x0), Math.abs(yy - y0)) !== k || !ok(xx, yy)) continue; const dd = Math.hypot(xx - a[0], yy - a[1]); if (dd < bd) { bd = dd; best = [xx, yy]; } } if (best) return best; }
+      return null;
+    }
   }
 
   // ---------- 接上本體 ----------
@@ -142,6 +166,7 @@
         const c = this.crack(); if (!c) return null;
         this.back = new BackWorld(g.seed, c); this.back.time = g.world.time;
         this.backEnts = new Entities(this.back); this.backEnts.back = true; this.backEnts.bigHp = (b) => g.bigHp(b);
+        this.backEnts.ch2Act = (e, gg, p, d, night, dt) => this.act(e, p, d, dt); this.backEnts.ch2Tick = (e, gg, p, d, dt) => this.etick(e, p, d, dt);   // v0.10.4 紙背生靈的行為（土伯）
         this.back.playerLit = () => g.hasLight(); this.back.roomLimitFor = (type) => type === '魄' ? g.diff.ghostRoom : g.diff.room; this.back.oreBlocked = (x, y) => (g.player.x === x && g.player.y === y) || !!this.backEnts.at(x, y);
         return this.back;
       },
@@ -181,6 +206,7 @@
         if (g.under()) {
           if (!this.backEnts.list.some(e => e.type === '黃獸')) for (const [x, y] of this.yellowCells()) if (U.cheb(x, y, p.x, p.y) <= 40) { const sp = this.back.get(x, y) === '罅' ? null : [x, y]; if (sp) this.backEnts.add('黃獸', sp[0], sp[1], { moveT: 2, fx: 0, fy: -1 }); }
           if (this.look) this.lookTick(dt);
+          this.tuboTick(dt); this.rootTick();
         }
       },
       // E：地縫（兩面都是下去／上來）、黃獸
@@ -240,6 +266,8 @@
             T_('「要回去，順著地維爬上去就是。」右邊那隻說。「縫裡漏著天光，在這裡一眼就看得見。」', '“To go back, just climb the cord,” says the one on the right. “Daylight leaks through the rift; down here you can see it at a glance.”', '「戻るなら地維を伝って上ればよい」と右の一頭が言う。「裂け目から天の光が漏れている。ここでは一目でわかる」')],
           [T_('「先去找光。」左邊那隻說。「共工鑽過的地道通到若木的根下，根梢開著若華，自己亮著。你在地上點亮過的若木，正下方就是。」', '“First, go and find light,” says the one on the left. “The tunnels Gonggong bored lead under the Ruomu roots, and at the root tips the Ruo flowers glow on their own. Under every Ruomu you lit above, there they are.”', '「まず光を探せ」と左の一頭が言う。「共工が掘った地道は若木の根の下へ通じていて、根の先には若華が咲き、自ら光っている。お前が表で灯した若木の真下にある」'),
             T_('「地上的字都透到這一面來了。」右邊那隻說。「低頭看看紙（T），你的燈照得到的地方，看得見上頭的墨痕。」', '“Everything written above seeps through to this side,” says the one on the right. “Look down at the paper (T): wherever your lamp reaches, you can see the ink of what is above.”', '「表の字はみなこちら側へ染みてきている」と右の一頭が言う。「紙を見下ろしてみろ（T）。お前の灯が届くところなら、上の墨の跡が見える」')],
+          [T_('「若木的根門有土伯守著。」左邊那隻說。「后土的侯伯。〈招魂〉說牠『土伯九約，其角觺觺』，身子九屈、頭上有角，三隻眼不睡。你帶著燈，十格外牠就看見了。」', '“A Tubo keeps the gate of every Ruomu root,” says the one on the left. “Houtu’s earl. The Summons of the Soul says ‘Tubo with his nine coils and his sharp horns’: a body of nine coils, horns on its head, three eyes that never sleep. Carry a lamp, and it sees you from ten tiles off.”', '「若木の根の門には土伯が守っている」と左の一頭が言う。「后土の侯伯だ。〈招魂〉に『土伯九約、其の角觺々たり』とある。身は九つに屈し、頭に角、三つの眼は眠らない。灯を持っていれば、十マス先から見つかる」'),
+            T_('「『敦脄血拇，逐人駓駓』。」右邊那隻說。「牠手上的血抹到你身上，你走到哪牠都知道。到黑水裡洗掉——縫邊西南就有一窪。牠不進黑水，也不進若華底下。」', '“‘Bloody thumbs, chasing people at a gallop,’” says the one on the right. “If the blood on its hands gets on you, it knows where you are wherever you go. Wash it off in black water: there is a pool just southwest of the rift. It won’t go into black water, nor in under the Ruo flowers.”', '「『敦脄血拇、人を逐ふこと駓々たり』」と右の一頭が言う。「あいつの手の血がお前につけば、どこへ行っても居場所を知られる。黒水で洗い落とせ。裂け目の南西に一つ溜まりがある。あいつは黒水にも、若華の下にも入らない」')],
           [T_('「繩繫得越緊，紙就越……」左邊那隻沒說完，右邊那隻看了牠一眼。', '“The tighter the cord is tied, the more the paper…” The one on the left doesn’t finish; the one on the right gives it a look.', '「縄をきつく結ぶほど、紙は……」左の一頭は言い終えず、右の一頭がちらりとそちらを見た。')],
         ];
         const i = Math.min(n, lines.length - 1); s.yellow = n + 1;
@@ -267,6 +295,98 @@
         }
       },
       lookK() { return this.look ? U.smoothstep(0, 1, this.look.s) : 0; },
+      // ---------- 土伯（v0.10.4；〈招魂〉「土伯九約，其角觺觺些。敦脄血拇，逐人駓駓些」）：守若木的根門，追光，血手印，九屈，直線狂奔 ----------
+      tuboTick(dt) {   // 走到某處若木的根門三十二格內，門口沒有土伯（也沒斃過）就生一隻
+        const p = g.player, s = this.st(), dead = s.tubo || {}, B = this.back;
+        this.spawnT = (this.spawnT || 0) - dt; if (this.spawnT > 0) return; this.spawnT = 1;
+        for (const gt of B.gates) {
+          if (dead[gt.id] || Math.abs(gt.x - p.x) > TUBO.near + 8 || Math.abs(gt.y - p.y) > TUBO.near + 8) continue;
+          if (this.backEnts.list.some(e => e.type === '土伯' && e.gate === gt.id)) continue;
+          const at = B.tuboPost(gt); if (!at || U.cheb(at[0], at[1], p.x, p.y) > TUBO.near || U.cheb(at[0], at[1], p.x, p.y) < 6) continue;   // 太近就先不生（不在人眼前冒出來）
+          this.spawnTubo(gt, at[0], at[1]);
+        }
+        if (s.blood && B.get(p.x, p.y) === '黑') {   // 黑水洗掉血手印
+          delete s.blood; g.fx.push({ type: 'float', x: p.x, y: p.y - 0.3, text: T_('洗淨', 'washed', '洗い流した'), color: '#7f9cb4', t: 0, dur: 1 });
+          g.message(T_('黑水把土伯的血手印洗掉了。牠又只能看著光找你。', 'The black water washes off the Tubo’s bloody handprint. Now it can only find you by your light again.', '黒水が土伯の血の手形を洗い落とした。これでまた、光を頼りにしか探せない。'));
+        }
+      },
+      spawnTubo(gt, x, y) {
+        const fx = Math.sign((this.back.anchor ? this.back.anchor[0] : x) - gt.x), fy = Math.sign((this.back.anchor ? this.back.anchor[1] : y) - gt.y);
+        return this.backEnts.add('土伯', x, y, { gate: gt.id, post: [x, y], segs: TUBO.segs, trail: [], fx: fx || 0, fy: fy || 1, moveT: 1, chargeCD: 2 });
+      },
+      tuboSegs(e) { return Math.max(1, Math.ceil(TUBO.segs * Math.max(0, e.hp) / ((DB['土伯'] && DB['土伯'].hp) || 600) - 1e-9)); },   // 九屈：每掉九分之一的命斷一節
+      tuboReach(e) { return 3 + Math.round((e.segs || TUBO.segs) * 2 / 3); },   // 衝多遠：九節九格，剩一節四格
+      etick(e, p, d, dt) {   // 不跟著步子走的：斷節、身子的軌跡、衝撞的蓄勢與衝
+        if (e.type !== '土伯') return;
+        const segs = this.tuboSegs(e);
+        if (e.segs === undefined) e.segs = segs;
+        if (segs < e.segs) { e.segs = segs; g.fx.push({ type: 'float', x: e.x, y: e.y - 0.4, text: T_('斷一節', 'a coil breaks', '一節断つ'), color: G.INK.red, t: 0, dur: 1 }); if (!this.st().segTip) { this.st().segTip = 1; g.message(T_('土伯的身子斷了一節：短一截，衝也衝不了那麼遠。', 'One of the Tubo’s coils breaks: it is shorter now, and its charge won’t carry as far.', '土伯の身がひと節断たれた。短くなり、突進もそこまで届かない。')); } }
+        if (!e.trail) e.trail = [];
+        if (!e.trail.length || e.trail[0][0] !== e.x || e.trail[0][1] !== e.y) { e.trail.unshift([e.x, e.y]); if (e.trail.length > TUBO.segs + 1) e.trail.length = TUBO.segs + 1; }
+        if (e.chargeCD > 0) e.chargeCD -= dt;
+        if (e.stunT > 0) e.stunT -= dt;
+        const c = e.charge; if (!c) return;
+        e.moveT = Math.max(e.moveT, 0.2);
+        if (c.wind > 0) { c.wind -= dt; return; }
+        c.go -= dt;
+        while (c.go <= 0 && c.n > 0) {
+          c.go += TUBO.dash;
+          const nx = e.x + c.dx, ny = e.y + c.dy;
+          if (!p.dead && nx === p.x && ny === p.y) { g.hit(e, TUBO.chargeDmg); this.endCharge(e, 0.6); return; }   // 衝到人：頂一下，停住
+          if (!this.backEnts.canStand('土伯', nx, ny, true) || this.backEnts.beastAt(nx, ny, e) || (c.dx && c.dy && (!this.backEnts.canStand('土伯', e.x + c.dx, e.y, true) || !this.backEnts.canStand('土伯', e.x, e.y + c.dy, true)))) {   // 撞上東西：愣一下
+            g.fx.push({ type: 'float', x: e.x, y: e.y - 0.4, text: T_('撞', 'thud', 'ドン'), color: G.INK.black, t: 0, dur: 0.8 }); if (root.SFX && SFX.ram) SFX.ram();
+            this.endCharge(e, TUBO.stun); return;
+          }
+          e.x = nx; e.y = ny; c.n--; e.trail.unshift([nx, ny]); if (e.trail.length > TUBO.segs + 1) e.trail.length = TUBO.segs + 1;
+        }
+        if (c.n <= 0) this.endCharge(e, 0.6);
+      },
+      endCharge(e, stun) { e.charge = null; e.stunT = stun; e.moveT = stun; e.chargeCD = TUBO.chargeCD[0] + Math.random() * (TUBO.chargeCD[1] - TUBO.chargeCD[0]); },
+      chargeLine(e, p) {   // 跟人在同一條直線（橫、豎、斜）、三格以上、衝得到、中間沒有擋的
+        const dx = p.x - e.x, dy = p.y - e.y, n = Math.max(Math.abs(dx), Math.abs(dy));
+        if (n < 3 || n > this.tuboReach(e) || !(dx === 0 || dy === 0 || Math.abs(dx) === Math.abs(dy))) return null;
+        const sx = Math.sign(dx), sy = Math.sign(dy);
+        for (let i = 1; i < n; i++) { const x = e.x + sx * i, y = e.y + sy * i; if (!this.backEnts.canStand('土伯', x, y, true) || this.backEnts.beastAt(x, y, e)) return null; if (sx && sy && (!this.backEnts.canStand('土伯', x - sx, y, true) || !this.backEnts.canStand('土伯', x, y - sy, true))) return null; }
+        return { dx: sx, dy: sy };
+      },
+      act(e, p, d, dt) {   // 照步子走的（entities.js 的 ch2Act）：回 true 就不走本體那一套
+        if (e.type !== '土伯') return false;
+        const E = this.backEnts, B = this.back, s = this.st(), post = e.post || [e.x, e.y];
+        if (e.charge || e.stunT > 0) { e.moveT = 0.1; return true; }
+        const sees = B.clear(e.x, e.y, p.x, p.y), lit = g.hasLight();
+        const range = s.blood ? TUBO.bloodR : (sees ? (lit ? TUBO.lightR : TUBO.darkR) : (lit ? TUBO.darkR : 1));
+        const hunt = !p.dead && d <= range && (s.blood || U.cheb(p.x, p.y, post[0], post[1]) <= TUBO.leash) && !B.sheltered(p.x, p.y, '土伯');
+        if (hunt) {
+          if (d <= 1) { E.maul(e, g); e.moveT = 0.5; return true; }
+          if (!(e.chargeCD > 0) && sees) { const ln = this.chargeLine(e, p); if (ln) { E.faceTo(e, p.x, p.y); e.charge = { dx: ln.dx, dy: ln.dy, n: this.tuboReach(e), wind: TUBO.wind, go: 0 }; e.moveT = 0.2; if (g.pounceCue) g.pounceCue(e); return true; } }
+          e.moveT = TUBO.step; E.stepTo(e, p.x, p.y, false, true); return true;
+        }
+        if (U.cheb(e.x, e.y, post[0], post[1]) > 0) { e.moveT = TUBO.home; E.stepTo(e, post[0], post[1], false, true); if (U.cheb(e.x, e.y, post[0], post[1]) > 0 && Math.random() < 0.15) E.wander(e, true, null); return true; }
+        e.moveT = 0.8 + Math.random() * 0.8; if (d <= 12) E.faceTo(e, p.x, p.y); return true;   // 在門口守著，看著來的人
+      },
+      kill(e) {   // 斃了（game.js 的 kill() 先問這裡）
+        if (e.type !== '土伯') return false;
+        const s = this.st(); s.tubo = s.tubo || {}; s.tubo[e.gate === undefined ? 'x' : e.gate] = g.day();
+        this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(40, 'kill');
+        g.toast(T_('土伯斃', 'Tubo slain', '土伯を倒した'), T_('九屈的身子癱在根門口，三隻眼閉上了。膽氣 +', 'Its nine-coiled body slumps across the root gate, and its three eyes close. Courage +', '九つに屈した身が根の門に崩れ、三つの眼が閉じた。胆力 +') + g.shown('cour', got) + T_('。這道門以後沒有土伯守了。', '. No Tubo will keep this gate again.', '。この門を守る土伯はもういない。'), 6000);
+        if (root.SFX && SFX.fuse) SFX.fuse();
+        return true;
+      },
+      onHit(e, dmg) {   // 被土伯打中：抹上血手印（game.js 的 hit() 呼叫）
+        if (e.type !== '土伯' || !g.under()) return;
+        const s = this.st(), first = !s.bloodTip; if (s.blood) return;
+        s.blood = { day: g.day() };
+        if (first) { s.bloodTip = 1; g.toast(T_('血手印', 'A bloody handprint', '血の手形'), T_('土伯手上的血抹在你身上了（〈招魂〉「敦脄血拇」）。之後你走到哪牠都知道，不必看見你、也不必看見光，還會離開門口一路追。到黑水裡洗掉：縫邊西南就有一窪。', 'The blood on the Tubo’s hand is smeared on you (“bloody thumbs”, Summons of the Soul). From now on it knows where you are wherever you go — it doesn’t need to see you or your light, and it will leave its gate to follow. Wash it off in black water: there is a pool just southwest of the rift.', '土伯の手の血がお前になすりつけられた（〈招魂〉「敦脄血拇」）。これからはどこへ行っても居場所を知られる。姿も光も見えなくてよく、門を離れてどこまでも追ってくる。黒水で洗い落とせ。裂け目の南西に一つ溜まりがある。'), 12000); }
+        else g.message(T_('又被抹上了血手印。', 'Another bloody handprint.', 'また血の手形をつけられた。'));
+      },
+      rootTick() {   // 走到若木的根下（若華三格內）：第一段的目的地
+        const p = g.player, s = this.st(), gt = this.back.rootAt(p.x, p.y);
+        if (!gt || Math.hypot(p.x - gt.x, p.y - gt.y) > 3) return;
+        s.roots = s.roots || {}; if (s.roots[gt.id]) return;
+        const first = !Object.keys(s.roots).length; s.roots[gt.id] = g.day(); if (first) s.root1 = g.day();
+        g.toast(T_('若木之根', 'The root of a Ruomu tree', '若木の根'), T_('若木的根從頭頂垂下來，根梢開著若華，自己亮著——〈天問〉「羲和之未揚，若華何光？」這裡是地上那棵若木的正下方。土伯守在門口，不進來。' + (first ? '找到光了。' : ''), 'Ruomu roots hang from overhead, and at their tips the Ruo flowers glow on their own: “Before Xihe has risen, how does the Ruo flower shine?” (Tianwen). You are right under the Ruomu tree on the surface. The Tubo keeps the gate and does not come in.' + (first ? ' You have found light.' : ''), '若木の根が頭上から垂れ、根の先に若華が咲いて自ら光っている。〈天問〉「羲和の未だ揚がらざるに、若華何ぞ光る」。ここは表の若木の真下だ。土伯は門を守り、中へは入ってこない。' + (first ? '光を見つけた。' : '')), first ? 12000 : 6000);
+        if (g.save) g.save();
+      },
       // ---------- 存讀 ----------
       serialize() {
         if (!this.back) return g.backRaw || undefined;
@@ -286,11 +406,61 @@
         }
       },
       // ---------- 畫 ----------
-      drawEnt(R, e, px, py, T, now) {   // 黃獸：一個淡金的大「獸」字，身下一圈暈
+      drawEnt(R, e, px, py, T, now) {   // 黃獸：一個淡金的大「獸」字，身下一圈暈；土伯：「伯」字帶角，身後拖著九屈的身子
+        if (e.type === '土伯') return this.drawTubo(R, e, px, py, T, now);
         if (e.type !== '黃獸') return false;
         const c = R.ctx; c.save(); c.globalAlpha = 0.25; const gr = c.createRadialGradient(px, py, 0, px, py, T * 0.9); gr.addColorStop(0, 'rgba(231,198,106,0.9)'); gr.addColorStop(1, 'rgba(231,198,106,0)'); c.fillStyle = gr; c.fillRect(px - T, py - T, T * 2, T * 2); c.restore();
         R.drawGlyph('獸', '#e7c66a', px, py + Math.sin(now * 1.2 + e.x) * 1.2, T * 1.08, 0, 1);
         return true;
+      },
+      drawTubo(R, e, px, py, T, now) {
+        const c = R.ctx, ox = px - (e.rx + 0.5) * T, oy = py - (e.ry + 0.5) * T, red = e.warnT > 0 || (e.charge && e.charge.wind > 0), col = red ? '#ff6a4d' : '#e0846c';
+        const tr0 = (e.trail || []).slice(1, (e.segs || TUBO.segs));
+        c.save();
+        if (tr0.length) {   // 脊：從頭穿過每一節，九屈的身子連成一條
+          c.strokeStyle = 'rgba(224,132,108,0.32)'; c.lineWidth = T * 0.24; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath(); c.moveTo(px, py);
+          for (let i = 0; i < tr0.length; i++) { const [tx, ty] = tr0[i]; c.lineTo(ox + (tx + 0.5) * T, oy + (ty + 0.5) * T + Math.sin(now * 3 + i) * 1.2); }
+          c.stroke();
+        }
+        for (let i = tr0.length - 1; i >= 0; i--) {   // 身子：一節一節的墨團，越後越小
+          const [tx, ty] = tr0[i], k = 1 - i / (TUBO.segs + 2), bx = ox + (tx + 0.5) * T, by = oy + (ty + 0.5) * T + Math.sin(now * 3 + i) * 1.2;
+          c.globalAlpha = 0.85; c.fillStyle = 'rgba(224,132,108,0.22)'; c.beginPath(); c.arc(bx, by, T * 0.42 * k, 0, 7); c.fill();
+          c.strokeStyle = 'rgba(224,132,108,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.arc(bx, by, T * 0.3 * k, 0, 7); c.stroke();
+        }
+        c.globalAlpha = 0.3; const gr = c.createRadialGradient(px, py, 0, px, py, T * 0.85); gr.addColorStop(0, 'rgba(224,132,108,0.8)'); gr.addColorStop(1, 'rgba(224,132,108,0)'); c.fillStyle = gr; c.fillRect(px - T, py - T, T * 2, T * 2);
+        c.restore();
+        const shake = e.charge && e.charge.wind > 0 ? Math.sin(now * 60) * 1.5 : 0, sz = e.warnT > 0 ? 0.85 : e.stunT > 0 ? 0.92 : 1;
+        R.drawGlyph('伯', col, px + shake, py, T * 1.02 * sz, e.stunT > 0 ? Math.sin(now * 9) * 0.12 : 0, 1);
+        c.save(); c.strokeStyle = col; c.lineWidth = 2; c.lineCap = 'round';   // 角（「其角觺觺」）
+        for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(px + shake + sx * T * 0.2, py - T * 0.42); c.quadraticCurveTo(px + shake + sx * T * 0.42, py - T * 0.6, px + shake + sx * T * 0.34, py - T * 0.78); c.stroke(); }
+        c.restore();
+        return true;
+      },
+      drawLit(R, ox, oy, x0, x1, y0, y1, now) {   // 畫在夜色上面的：若華旁的螢、衝撞的預告、身上的血手印
+        const c = R.ctx, T = R.T || R.tile || 32, B = this.back, p = g.player; if (!B) return;
+        c.save();
+        for (const gt of B.gates) {   // 螢：繞著若華飛，一明一滅
+          if (gt.x < x0 - 6 || gt.x > x1 + 6 || gt.y < y0 - 6 || gt.y > y1 + 6) continue;
+          for (let i = 0; i < FIREFLY.n; i++) {
+            const h = (k) => rnd(gt.x * 31 + i, gt.y * 17 + k, 21), ax = 1.2 + h(1) * 2.6, ay = 0.8 + h(2) * 1.8, w1 = 0.15 + h(3) * 0.35, w2 = 0.12 + h(4) * 0.3;
+            const fx = gt.x + 0.5 + Math.sin(now * w1 + h(5) * 6.28) * ax + Math.sin(now * w1 * 2.3 + h(9) * 6.28) * 0.4, fy = gt.y - 0.4 + Math.cos(now * w2 + h(6) * 6.28) * ay;
+            const blink = Math.max(0, Math.sin(now * (0.9 + h(7) * 1.4) + h(8) * 6.28)); if (blink < 0.05) continue;
+            const sx = ox + fx * T, sy = oy + fy * T, rr = T * (0.1 + 0.08 * blink);
+            const gr = c.createRadialGradient(sx, sy, 0, sx, sy, rr * 3); gr.addColorStop(0, 'rgba(' + FIREFLY.col + ',' + (0.9 * blink) + ')'); gr.addColorStop(0.35, 'rgba(' + FIREFLY.col + ',' + (0.35 * blink) + ')'); gr.addColorStop(1, 'rgba(' + FIREFLY.col + ',0)');
+            c.fillStyle = gr; c.fillRect(sx - rr * 3, sy - rr * 3, rr * 6, rr * 6);
+          }
+        }
+        for (const e of this.backEnts.list) {   // 土伯要衝了：衝的那條線先發紅
+          if (e.type !== '土伯' || !e.charge || !(e.charge.wind > 0) || U.cheb(e.x, e.y, p.x, p.y) > 14) continue;
+          const k = 1 - e.charge.wind / TUBO.wind, n = e.charge.n;
+          c.strokeStyle = 'rgba(255,106,77,' + (0.35 + 0.45 * k) + ')'; c.lineWidth = Math.max(2, T * 0.12); c.setLineDash([T * 0.22, T * 0.14]); c.lineDashOffset = -now * 40;
+          c.beginPath(); c.moveTo(ox + (e.x + 0.5) * T, oy + (e.y + 0.5) * T); c.lineTo(ox + (e.x + 0.5 + e.charge.dx * n) * T, oy + (e.y + 0.5 + e.charge.dy * n) * T); c.stroke(); c.setLineDash([]);
+        }
+        if (this.st().blood && !p.dead) {   // 血手印：人肩上一個發紅的「手」
+          const px = ox + (p.rx + 0.5) * T, py = oy + (p.ry + 0.5) * T, a = 0.55 + 0.25 * Math.sin(now * 3);
+          R.drawGlyph('手', '#c0392b', px + T * 0.36, py - T * 0.34, T * 0.42, -0.3, a);
+        }
+        c.restore();
       },
     };
     return C;

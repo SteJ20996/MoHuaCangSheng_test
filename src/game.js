@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.3';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.4';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -4427,6 +4427,7 @@
     kill(e) {
       if (MINI_TYPES.indexOf(e.type) >= 0 && !e.shade) { this.miniZero = (this.miniZero || []).concat([{ k: (this.miniN = (this.miniN || 0) + 1), name: this.beastName(e), max: e.max || DB[e.type].hp, until: performance.now() + ZERO_MS }]); }   // 小魔王的命條歸零停五秒（v0.8.21）
       if (e.shade) { this.shadeDown(e); return; }        // 玄武吐的墨影（v0.8.8）
+      if (this.ch2 && this.ch2.kill && this.ch2.kill(e)) return;   // v0.10.4 紙背的生靈（土伯……）斃了由 ch2/ 收
       if (this.bossGlyph(e.type)) { this.bossDown(e); return; }   // 大魔王（v0.8.7 封豨、v0.8.16 修蛇）
       if (e.type === '雀') { this.sparrowDown(e); return; }   // v0.9.22：彈弓打得死雀，不掉東西，膽氣照非敵對的算；v0.9.25 田邊打得太兇招蝗
       const drops = e.type === '蟾' && e.venom ? ['毒蟾肉', 1] : KILL_DROPS[e.type];   // v0.9.130 抽成 KILL_DROPS（製作欄的「獵」也照這張）
@@ -4472,6 +4473,7 @@
     hit(e, dmg) {
       const p = this.player, d = this.hurt(dmg * this.miniK(e) * (this.totemNear(e.x, e.y) ? 5 / 3 : 1), '力', { name: this.beastName(e) });   // v0.6.2：精確到小數點後四位，畫面上才四捨五入
       p.hurtT = 6; this.renderer.shake = 0.5; SFX.beast(e.type); this.armorHit();
+      if (this.ch2 && this.ch2.onHit) this.ch2.onHit(e, d);   // v0.10.4：土伯打中了抹上血手印（ch2/）
       const rc = this.platformRecoil(e);
       this.message(tr(this.beastName(e) + '！命 −', EN.cap(tn(this.beastName(e))) + '! Life −', tn(this.beastName(e)) + '！命 −') + this.shown('hurt', d) + tr('。' + (rc ? '牠撞在台邊，−' + rc + '，慢了下來。' : ''), '.' + (rc ? ' It hits the edge of the platform, −' + rc + ', and slows down.' : ''), '。' + (rc ? '台の縁にぶつかって −' + rc + '、動きが鈍った。' : '')));
     }

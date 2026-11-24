@@ -131,7 +131,7 @@
     peaceful(o) { return this.peace && PEACE_BEASTS.indexOf(o.type) >= 0 && !o.shade && !o.callBy && !o.angry && !(o.provoked > 0); }   // 逍遙裡沒被惹的野獸（v0.9.71；v0.9.73 封豨叫來的群豕是魔王的招，照常動手）
     isHostile(o) {           // 會主動找人的：虎豹狼蛇、野豬、毒蛛；惹了才找人的：無毒蛛、蟾、野牛、沒馴的鷹
       if (this.peaceful(o)) return false;   // 逍遙：沒被惹的不算敵對（v0.9.71）
-      return '虎豹狼蛇豬齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '大風' || o.type === '共工' || (o.type === '修蛇' && !o.under) || (o.type === '蛛' && o.venom) || (o.angry && (o.type === '蛛' || o.type === '蟾' || o.type === '牛' || (o.type === '鷹' && !o.tame)));
+      return '虎豹狼蛇豬齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '大風' || o.type === '共工' || o.type === '土伯' || (o.type === '修蛇' && !o.under) || (o.type === '蛛' && o.venom) || (o.angry && (o.type === '蛛' || o.type === '蟾' || o.type === '牛' || (o.type === '鷹' && !o.tame)));
     }
     hostileNear(p, r) {      // 玩家 r 格內最近的敵對獸（鷹替你打的對象）
       let best = null, bd = Infinity;
@@ -201,6 +201,7 @@
       if ((type === '白虎' || type === '玄武') && d.kind === 'water') return false;
       if (d.walk <= 0 || d.shelter || d.gate) return false;
       if (d.bog && type !== '蟾') return false;                             // 沼澤：除了蟾，獸都不進
+      if (this.world.shun && this.world.shun(type, x, y, ch)) return false;   // v0.10.4 紙背：土伯不進黑水、不進若華底下（ch2/ 的 BackWorld.shun）
       if (SCARED.indexOf(type) >= 0 && this.world.scared(x, y)) return false;
       if ((type === '虎' || type === '豹') && !night) return d.kind === 'plant';   // 白天不出林
       return true;
@@ -779,6 +780,7 @@
           e.cryT = (e.cryT === undefined ? 3 : e.cryT) - dt; if (e.cryT <= 0 && d <= HARPY_CRY_R) { e.cryT = HARPY_CRY_GAP + Math.random() * 2; if (g.harpyCry) g.harpyCry(e); }
           if (e.mode === 'circle') e.diveT = (e.diveT === undefined ? HARPY_DIVE[0] : e.diveT) - dt;
         }
+        if (this.back && this.ch2Tick) this.ch2Tick(e, g, p, d, dt);   // v0.10.4 紙背生靈不跟著步子走的倒數（ch2/）
         if (e.type === '豨') this.hogTimers(e, g, p, dt);
         if (e.type === '修蛇') this.snakeTimers(e, g, p, dt);
         if (e.type === '大風') this.windTimers(e, g, p, dt);
@@ -881,6 +883,7 @@
           if (bz && U.cheb(e.x, e.y, bz.x, bz.y) > 3) this.stepTo(e, bz.x, bz.y, false, night); else if (Math.random() < 0.4) this.wander(e, night, null);
           continue;
         }
+        if (this.back && this.ch2Act && this.ch2Act(e, g, p, d, night, dt)) continue;   // v0.10.4 紙背的生靈（土伯……）：行為寫在 ch2/
         if (e.type === '黃獸') { e.moveT = 2 + Math.random(); if (d <= 6) this.faceTo(e, p.x, p.y); continue; }   // v0.10.0 守地縫的兩隻黃獸：不動、會說話（ch2/）
         if (e.type === '玄武') { e.moveT = 1.5 + Math.random(); if (d <= 6) this.faceTo(e, p.x, p.y); continue; }   // 玄武一動也不動（v0.8.8），人來了才轉過頭
         if (e.type === '白虎') {   // 伏在虎嶺島心三格內，不近人也不避人；人來了四格內就停下來
