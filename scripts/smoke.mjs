@@ -6499,6 +6499,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.14: left alone the paper turns over in six minutes; holding E facing the rift braces it (half as fast, stamina draining); the screen tilts northwest with it, a bar at the top shows how far it has turned, and the cord can’t be climbed', rateOk && tilt < -0.5 && barOk && taut, { p1, p2, sta1, tilt, barOk, taut, bar: bar && bar.textContent.slice(0, 20) });
         // 剪：要刀或劍；剪了那一角的結鬆開、若華暗、交情 −5、翻得慢四分之一
         const ne = [o.x + 2, o.y - 2]; p.x = p.rx = ne[0] - 1; p.y = p.ry = ne[1]; p.fx = 1; p.fy = 0; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白'); if (!(G.DB[B.get(ne[0], ne[1])] && G.DB[B.get(ne[0], ne[1])].walk > 0)) B.set(ne[0], ne[1], '白');
+        const Hn = g.ents.list.find(q => q.type === '后土'); if (Hn) { Hn.x = Hn.rx = p.x; Hn.y = Hn.ry = p.y - 1; }   // 后土就在身旁（反轉時他握著總繩站在地縫下）：面向繩按 E 還是剪，不是跟他說話
         const tools0 = p.tools, tool0 = p.tool; p.tools = []; p.tool = -1; g.message('-'); g.pressGather(); const noBlade = /刀或劍/.test(g.msgText || '') && !st.flip.cut.NE;
         p.tools = [{ n: '石刀', c: 1, dur: 40 }]; p.tool = 0; g.pressGather(); const ask = /西北|東北/.test(txt()) && /若華暗回去/.test(txt()); g.talkPick(0);
         const t0 = st.trust; const cutOk = !!st.flip.cut.NE && !(st.knots || {}).NE && B.get(B.knots.find(K => K.id === 'NE').x, B.knots.find(K => K.id === 'NE').y) === '維' && G.DB['華'].light < hua0 && st.trust === 10 - FL.cutTrust;
