@@ -9,6 +9,8 @@ html.hans { --font: "LXGW WenKai TC", "Kaiti SC", "STKaiti", "KaiTi", "楷体", 
 .langrow button { min-width: 64px; }
 
 * { box-sizing: border-box; }
+:root { --vw: 1vw; --vh: 1vh; }   /* v0.9.131：樣式裡的 vw、vh 都經這兩個變數；手機直拿轉成橫向（html.rot）時兩者對調 */
+html.rot { --vw: 1vh; --vh: 1vw; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font-family: var(--ui); }
 canvas#world { position: fixed; inset: 0; display: block; }
 /* 觀星（v0.9.16）：天空的畫布蓋在地上那張上面、HUD 下面；抬頭時 HUD 淡出，只留訊息與橫幅 */
@@ -17,7 +19,7 @@ canvas#sky.drag { cursor: grabbing; }
 #hud > * { transition: opacity .6s; }
 body.gazing #hud > *:not(#toasts):not(#achpops):not(#bottom), body.gazing #bottom > *:not(#msg) { opacity: 0; pointer-events: none; }
 body.flying #hud > *:not(#toasts):not(#achpops) { opacity: 0; pointer-events: none; }   /* 騎鵬（v0.9.26）：飛的時候介面淡出，只留提示 */
-#gazebar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: 94vw; text-align: center; font: 15px/1.6 var(--font); color: #ece3c8; background: rgba(8,10,20,.5); border: 1px solid rgba(236,227,200,.18); border-radius: 8px; padding: 6px 16px; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+#gazebar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(94 * var(--vw)); text-align: center; font: 15px/1.6 var(--font); color: #ece3c8; background: rgba(8,10,20,.5); border: 1px solid rgba(236,227,200,.18); border-radius: 8px; padding: 6px 16px; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 #gazebar #gaze-keys { font-size: 12.5px; opacity: .78; }
 #gazebar kbd { font: 12px var(--font); border: 1px solid rgba(236,227,200,.4); border-radius: 3px; padding: 0 4px; }
 body.gazing #msg:empty { display: none; }
@@ -116,15 +118,15 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .recipe.shipfix { background: rgba(200,214,226,.35); }
 .recipe.godfix { background: rgba(212,175,55,.16); }   /* v0.8.22 神兵那一類最上面的「修」 */
 /* 大魔王的命條（v0.8.7）：畫面下方、「面前」那行之上 */
-#bossbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(100vw - 32px)); padding: 6px 12px 8px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 6px; font-family: var(--font); z-index: 3; pointer-events: none; }
+#bossbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(calc(100 * var(--vw)) - 32px)); padding: 6px 12px 8px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 6px; font-family: var(--font); z-index: 3; pointer-events: none; }
 #bossbar .bb-head { display: flex; align-items: baseline; gap: 10px; color: var(--ink); font-size: 14px; }
 #bossbar .bb-head b { font-size: 20px; color: #5a3e2b; white-space: nowrap; }   /* v0.9.10：「共工影」不折行 */
 #bossbar #bossbar-mode { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 3px; font-size: 18px; font-weight: bold; color: #b4392a; background: #f6eedb; }   /* v0.9 共工的模式：海陸空，換模式時「？」 */
-html.lang-en #bossbar { width: min(520px, calc(100vw - 32px)); }   /* v0.9.90：英文的命數那行（10800/10800 · alone · 9000 breaths left）不擠成兩行 */
+html.lang-en #bossbar { width: min(520px, calc(calc(100 * var(--vw)) - 32px)); }   /* v0.9.90：英文的命數那行（10800/10800 · alone · 9000 breaths left）不擠成兩行 */
 html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6px; box-sizing: border-box; font: bold 14px/1 var(--ui); letter-spacing: .02em; }   /* v0.9.90：英文寫 Sea／Land／Sky，方框照字放寬 */
 #bossbar #bossbar-mode.hidden { display: none; } #bossbar #bossbar-mode.shift { color: var(--ink); animation: low-flash 1s infinite; }
 #bossbar #bossbar-note { margin-left: auto; color: var(--ink-2); text-align: right; }
-#minibars { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + 66px + env(safe-area-inset-bottom, 0px)); width: min(293px, calc((100vw - 32px) * 2 / 3)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; z-index: 3; font-family: var(--font); }   /* v0.8.21 小魔王的命條：大魔王那條的三分之二長；大魔王的命條收著時往下挪到它的位置 */
+#minibars { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + 66px + env(safe-area-inset-bottom, 0px)); width: min(293px, calc((calc(100 * var(--vw)) - 32px) * 2 / 3)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; z-index: 3; font-family: var(--font); }   /* v0.8.21 小魔王的命條：大魔王那條的三分之二長；大魔王的命條收著時往下挪到它的位置 */
 #bossbar.hidden ~ #minibars { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
 #minibars .minibar { padding: 4px 10px 6px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 4px; }
 #minibars .bb-head { display: flex; align-items: baseline; gap: 8px; color: var(--ink); font-size: 13px; } #minibars .bb-head b { font-size: 16px; color: #5a3e2b; } #minibars .bb-head span { margin-left: auto; color: var(--ink-2); }
@@ -142,7 +144,7 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 #bossbar.wrong { border-color: #1c1a17; } #bossbar.wrong .bb-bar i { background: #1c1a17; } #bossbar.wrong #bossbar-note { color: var(--red); }   /* v0.8.20 要先斃別隻：這一隻命鎖在一點 */
 #bossbar.away { opacity: .88; border-style: dotted; } #bossbar.away .bb-bar i { background: linear-gradient(90deg, #a89b80, #c2b496); }   /* v0.8.10 戰事掛著、人在地界外 */
 #bossbar.shade { border-style: dashed; background: rgba(224,220,212,.94); } #bossbar.shade .bb-head b { color: #3b3a40; } #bossbar.shade .bb-bar i { background: linear-gradient(90deg, #2b2a30, #55535c); }
-#talk-text { text-align: left; max-height: 52vh; overflow-y: auto; } #talk-text p { margin: 6px 0; line-height: 1.6; }
+#talk-text { text-align: left; max-height: calc(52 * var(--vh)); overflow-y: auto; } #talk-text p { margin: 6px 0; line-height: 1.6; }
 #name-opts { flex-wrap: wrap; justify-content: center; max-width: 30em; margin: 6px auto 4px; } #name-opts button { margin: 4px; min-width: 6.5em; font-size: 17px; } #name-opts kbd { font-size: 12px; opacity: .6; }   /* v0.8.28 取名框：挑系統給的地名 */
 #talk-row { flex-wrap: wrap; justify-content: center; } #talk-row button { margin: 4px; } #talk-row button:disabled { opacity: .45; cursor: default; }
 #debuffs span { font-size: 16px; } #debuffs small { font-size: 12px; color: var(--ink-2); }
@@ -180,7 +182,7 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 #minimap { cursor: zoom-in; }
 
 #bottom { position: absolute; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
-#msg { min-height: 24px; max-width: 90vw; font: 16px/1.5 var(--font); color: var(--ink); background: rgba(239,229,207,.8); padding: 3px 14px; border-radius: 4px; border: 1px solid rgba(28,26,23,.25); }
+#msg { min-height: 24px; max-width: calc(90 * var(--vw)); font: 16px/1.5 var(--font); color: var(--ink); background: rgba(239,229,207,.8); padding: 3px 14px; border-radius: 4px; border: 1px solid rgba(28,26,23,.25); }
 #msg b { font-size: 19px; } #msg i { color: var(--red-2); font-style: normal; } #msg i.fire { color: var(--red); }
 .rowline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
 #toolbar { display: flex; gap: 5px; align-items: stretch; padding: 4px; border-radius: 8px; border: 1px dashed rgba(74,66,56,.35); background: rgba(226,214,186,.35); margin-right: 6px; }
@@ -306,7 +308,7 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 #craft-cats button { font: 17px var(--font); padding: 6px 10px; text-align: left; background: rgba(239,229,207,.9); color: var(--ink); border: 1px solid rgba(28,26,23,.35); }
 #craft-cats button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 #craft-cats button small { float: right; color: inherit; opacity: .6; font: 12px var(--ui); margin-left: 6px; }
-#craft-list { flex: 1; display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 220px); overflow: auto; }
+#craft-list { flex: 1; display: flex; flex-direction: column; gap: 6px; max-height: calc(calc(100 * var(--vh)) - 220px); overflow: auto; }
 @media (max-width: 720px) { .craftbody { flex-direction: column; } #craft-cats { flex-direction: row; flex-wrap: wrap; } }
 .recipe { display: grid; grid-template-columns: 230px 1fr 56px 1fr 80px; align-items: center; gap: 10px; padding: 6px 10px; position: relative; border: 1px solid rgba(28,26,23,.25); border-radius: 4px; background: rgba(255,248,234,.6); font-size: 14px; }
 .recipe.cant { opacity: .55; }
@@ -340,7 +342,7 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 #keys { font: 12px var(--ui); color: var(--ink-2); background: rgba(239,229,207,.93); padding: 2px 10px; border-radius: 3px; border: 1px solid rgba(28,26,23,.18); }   /* v0.9.99 使用者用手柄實測：字原本是 --dim、底六成透明，背後的字透出來、夜裡底發灰，看不清；字加深、底近乎不透 */
 
 #toasts { position: absolute; top: calc(20px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
-.toast { background: rgba(28,26,23,.88); color: #efe5cf; padding: 10px 18px; border-radius: 4px; border-left: 4px solid var(--red); max-width: 70vw; animation: toast-in .35s ease; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.toast { background: rgba(28,26,23,.88); color: #efe5cf; padding: 10px 18px; border-radius: 4px; border-left: 4px solid var(--red); max-width: calc(70 * var(--vw)); animation: toast-in .35s ease; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .toast b { font: 20px/1.2 var(--font); display: block; }
 .toast span { display: block; margin-top: 3px; font-size: 14px; opacity: .9; }
 .toast.out { animation: toast-out .6s ease forwards; }
@@ -349,7 +351,7 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 
 /* 覆蓋層：開場與幫助 */
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(239,229,207,.55); backdrop-filter: blur(3px); z-index: 10; }
-.panel { background: var(--paper); border: 2px solid var(--ink); box-shadow: 8px 8px 0 rgba(28,26,23,.12), 0 20px 50px rgba(0,0,0,.2); padding: 28px 36px; max-width: 860px; width: calc(100vw - 40px); max-height: calc(100vh - 40px); overflow: auto; position: relative; }
+.panel { background: var(--paper); border: 2px solid var(--ink); box-shadow: 8px 8px 0 rgba(28,26,23,.12), 0 20px 50px rgba(0,0,0,.2); padding: 28px 36px; max-width: 860px; width: calc(calc(100 * var(--vw)) - 40px); max-height: calc(calc(100 * var(--vh)) - 40px); overflow: auto; position: relative; }
 /* 面板內側的細框：用 outline 畫在可見的框上，面板捲動時框不會跟著內容跑掉（以前用絕對定位的 ::before，捲下去字就像溢出框外） */
 .panel { outline: 1px solid rgba(28,26,23,.35); outline-offset: -8px; }
 .panel h1 { margin: 0; font: 88px/1 var(--font); letter-spacing: .1em; display: flex; gap: .15em; }
@@ -392,12 +394,12 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 .panel.mapwrap { width: auto; padding: 20px 24px; }
 .maphead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
 .maphead h2 { margin: 0; }
-#bigmap { display: block; width: min(608px, calc(100vw - 100px), calc(100vh - var(--map-chrome, 235px))); height: auto; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); }
-#journal-body { max-height: calc(100vh - 220px); overflow: auto; }
+#bigmap { display: block; width: min(608px, calc(calc(100 * var(--vw)) - 100px), calc(calc(100 * var(--vh)) - var(--map-chrome, 235px))); height: auto; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); }
+#journal-body { max-height: calc(calc(100 * var(--vh)) - 220px); overflow: auto; }
 #journal-body ul { padding-left: 1em; }
 #journal-body li { margin: 6px 0; }
-.panel.readpanel { width: auto; max-width: min(90vw, 760px); padding: 28px 36px 18px; }
-.vtext { writing-mode: vertical-rl; text-orientation: upright; height: min(60vh, 440px); max-width: calc(90vw - 80px); overflow-x: auto; margin: 0 auto; }
+.panel.readpanel { width: auto; max-width: min(calc(90 * var(--vw)), 760px); padding: 28px 36px 18px; }
+.vtext { writing-mode: vertical-rl; text-orientation: upright; height: min(calc(60 * var(--vh)), 440px); max-width: calc(calc(90 * var(--vw)) - 80px); overflow-x: auto; margin: 0 auto; }
 .vtext h3 { margin: 0 0 0 18px; font: 34px/1.4 var(--font); color: var(--red); writing-mode: vertical-rl; }
 .vtext p { margin: 0; font: 22px/2.1 var(--font); color: var(--ink); letter-spacing: .08em; max-height: 100%; }
 /* 天柱下的碑（v0.9.13）：讀起來是一張拓本——黑紙白字，紙背的樣子 */
@@ -411,7 +413,7 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 .panel .grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 .panel .grid .slot { cursor: pointer; }
 .panel.fogpanel { max-width: 560px; }
-#bossask-text { max-height: 36vh; overflow-y: auto; padding-right: 6px; }   /* v0.9.41：規矩一長串自己捲，下面的「先存一份」與進去／先不不用捲就看得到 */
+#bossask-text { max-height: calc(36 * var(--vh)); overflow-y: auto; padding-right: 6px; }   /* v0.9.41：規矩一長串自己捲，下面的「先存一份」與進去／先不不用捲就看得到 */
 #bossask .bossask-saveh { margin-top: 10px; }
 #bossask .saveas button.saveas-slot { padding: 4px 8px; font-size: 12px; }
 #bossask .saveas-slot b { font-size: 17px; }
@@ -428,14 +430,14 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 .stoverow button:disabled:hover { background: var(--ink); border-color: var(--ink); }
 .stoverow .fuelpair { display: inline-flex; gap: 4px; }
 .stoverow .shelfslot { min-width: 120px; }
-.stoverow.telelist { max-height: 52vh; overflow-y: auto; }   /* v0.8.21 傳送：到過的地方多了就捲 */
+.stoverow.telelist { max-height: calc(52 * var(--vh)); overflow-y: auto; }   /* v0.8.21 傳送：到過的地方多了就捲 */
 .stoverow button small .lack { color: #f0a08f; font-weight: 600; }   /* 鼎：不夠的料標紅（v0.8.14） */
 .stoverow .potrow { flex-basis: 100%; font: 15px var(--font); margin-top: 6px; border-top: 1px dashed rgba(28,26,23,.25); padding-top: 6px; }   /* 灶裡的釜甑那一欄（v0.9.18） */
 .stoverow span.shelfslot.empty { display: inline-flex; align-items: center; justify-content: center; border: 2px dashed rgba(28,26,23,.3); border-radius: 6px; padding: 6px 14px; color: var(--dim); font: 16px var(--font); }
 .panel.fogpanel h2 { margin: 0 0 8px; }
 .panel.fogpanel p { line-height: 1.8; }
 /* 還願（v0.9.10）：一頁結語，下面是這一局的回顧 */
-.panel.ending { max-height: 86vh; overflow-y: auto; }
+.panel.ending { max-height: calc(86 * var(--vh)); overflow-y: auto; }
 #ending-text p { margin: 0 0 10px; text-indent: 2em; }
 #ending-text p:last-child { text-indent: 0; text-align: center; margin-top: 18px; color: var(--ink-2); }
 .panel.ending h3 { margin: 18px 0 6px; padding-top: 10px; border-top: 1px solid rgba(28,26,23,.2); }
@@ -461,14 +463,14 @@ ul.recap-boss { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } ul.recap
 
 /* v0.9.3 匯出／匯入存檔 */
 #xfer { z-index: 12; }
-.xferpanel { width: min(560px, calc(100vw - 32px)); }
+.xferpanel { width: min(560px, calc(calc(100 * var(--vw)) - 32px)); }
 #xfer-area { width: 100%; height: 150px; box-sizing: border-box; margin: 8px 0 4px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; background: rgba(255,248,234,.85); border: 1px solid rgba(28,26,23,.35); color: inherit; }
 #xfer-note { min-height: 1.4em; color: var(--red-2); }
 
 /* v0.9.4 停著時（暫停、開著任何介面）HUD 上一閃一閃的也停 */
 body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #bossbar #bossbar-mode, body.halted .knocktext { animation-play-state: paused; }
 /* 農書與教程（v0.9.19） */
-#nong-body { max-height: calc(100vh - 260px); overflow: auto; }
+#nong-body { max-height: calc(calc(100 * var(--vh)) - 260px); overflow: auto; }
 #nong-body ul { padding-left: 1em; } #nong-body li { margin: 5px 0; }
 #nong-body li.now { background: rgba(178, 34, 34, .08); } #nong-body li.warn { color: var(--red); }
 .nongtab { border-collapse: collapse; width: 100%; font-size: 13px; margin: 4px 0 10px; }
@@ -520,7 +522,7 @@ body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #b
 
 /* 成就（v0.9.54）：通知從右邊滑進來、一個一個來；清單在見聞錄「成就」那一頁與起始頁的成就面板（同一份 ACH.html()） */
 #achpops { position: absolute; top: calc(410px + env(safe-area-inset-top, 0px)); right: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; z-index: 30; }
-.achpop { display: flex; gap: 12px; align-items: center; background: rgba(28,26,23,.92); color: var(--paper); padding: 10px 16px 10px 10px; border-radius: 4px; border-right: 4px solid var(--red); max-width: min(400px, calc(100vw - 32px)); box-shadow: 0 4px 14px rgba(0,0,0,.3); animation: ach-in .45s cubic-bezier(.2,.8,.2,1); }
+.achpop { display: flex; gap: 12px; align-items: center; background: rgba(28,26,23,.92); color: var(--paper); padding: 10px 16px 10px 10px; border-radius: 4px; border-right: 4px solid var(--red); max-width: min(400px, calc(calc(100 * var(--vw)) - 32px)); box-shadow: 0 4px 14px rgba(0,0,0,.3); animation: ach-in .45s cubic-bezier(.2,.8,.2,1); }
 .achpop.out { opacity: 0; transform: translateX(24px); transition: opacity .5s, transform .5s; }
 @keyframes ach-in { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 .ach-seal { flex: none; width: 40px; height: 40px; box-sizing: border-box; padding-bottom: .05em; display: grid; place-items: center; background: var(--red); color: #f6eedc; font-family: var(--font); font-size: 25px; line-height: 1; border-radius: 3px; box-shadow: inset 0 0 0 2px rgba(246,238,220,.4); }
@@ -542,7 +544,7 @@ li.ach .ach-text > span { font-size: 12.5px; color: var(--ink-2); }
 li.ach:not(.got) .ach-text { opacity: .62; }
 li.ach.veil .ach-text > span { font-style: italic; }
 .ach-when { flex: none; white-space: nowrap; align-self: flex-start; padding-top: 2px; }
-#ach-body { max-height: calc(100vh - 200px); overflow: auto; }
+#ach-body { max-height: calc(calc(100 * var(--vh)) - 200px); overflow: auto; }
 @media (max-height: 700px) { #achpops { top: auto; bottom: 120px; } }
 #achpanel { z-index: 12; }
 
@@ -553,8 +555,8 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #fall .fall-count:empty { min-height: 0; margin: 0; }
 
 /* v0.9.66 寫生、撫琴、節令 */
-#xie .xiepanel { display: flex; gap: 18px; width: min(96vw, 1240px); max-height: 94vh; align-items: stretch; }
-#xie .xie-view { flex: 1 1 auto; min-width: 0; height: min(84vh, 760px); display: flex; align-items: center; justify-content: center; background: rgba(60,48,32,.08); border-radius: 4px; }
+#xie .xiepanel { display: flex; gap: 18px; width: min(calc(96 * var(--vw)), 1240px); max-height: calc(94 * var(--vh)); align-items: stretch; }
+#xie .xie-view { flex: 1 1 auto; min-width: 0; height: min(calc(84 * var(--vh)), 760px); display: flex; align-items: center; justify-content: center; background: rgba(60,48,32,.08); border-radius: 4px; }
 #xie-canvas { box-shadow: 0 6px 22px rgba(40,30,20,.28); }
 #xie .xie-side { flex: 0 0 250px; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
 #xie .xie-side h2 { margin: 0; }
@@ -565,8 +567,8 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #xie-line { font-size: 15px; line-height: 1.6; }
 #xie-line small { display: block; }
 .xie-sealtxt { color: #b8352a; }
-@media (max-width: 760px) { #xie .xiepanel { flex-direction: column; } #xie .xie-view { height: 56vh; } #xie .xie-side { flex: none; } }
-#qinbar { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30; max-width: 96vw; padding: 8px 12px; background: rgba(241,232,212,.94); border: 1px solid rgba(60,48,32,.35); border-radius: 6px; box-shadow: 0 4px 14px rgba(40,30,20,.2); font: 14px/1.5 var(--font); color: #2b2620; }
+@media (max-width: 760px) { #xie .xiepanel { flex-direction: column; } #xie .xie-view { height: calc(56 * var(--vh)); } #xie .xie-side { flex: none; } }
+#qinbar { position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 30; max-width: calc(96 * var(--vw)); padding: 8px 12px; background: rgba(241,232,212,.94); border: 1px solid rgba(60,48,32,.35); border-radius: 6px; box-shadow: 0 4px 14px rgba(40,30,20,.2); font: 14px/1.5 var(--font); color: #2b2620; }
 #qinbar .qin-keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 4px; }
 #qinbar .qk { padding: 1px 6px; border-radius: 4px; }
 #qinbar .qk.on { background: #b8352a; color: #fbefe2; }
@@ -743,7 +745,7 @@ kbd.pad { border-radius: 9px; background: rgba(28,26,23,.08); font-weight: bold;
 .padlive { white-space: pre-wrap; word-break: break-all; font: 12px/1.55 var(--ui); background: rgba(28,26,23,.05); border: 1px solid rgba(28,26,23,.2); padding: 8px 10px; margin: 6px 0 10px; max-height: 210px; overflow: auto; user-select: text; }
 .padmsg { min-height: 1.5em; color: var(--red-2); }
 #start .footrow .padbtn { padding: 2px 10px; font-size: 13px; }
-#padnote { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 14; max-width: min(720px, calc(100vw - 32px)); padding: 8px 14px; background: var(--paper); border: 2px solid var(--ink); font: 14px/1.5 var(--ui); box-shadow: 4px 4px 0 rgba(28,26,23,.15); }
+#padnote { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 14; max-width: min(720px, calc(calc(100 * var(--vw)) - 32px)); padding: 8px 14px; background: var(--paper); border: 2px solid var(--ink); font: 14px/1.5 var(--ui); box-shadow: 4px 4px 0 rgba(28,26,23,.15); }
 /* v0.9.80：手柄選裝備（右搖桿按下切換）時，囊與具欄框紅，按鍵一覽最前面那一段紅字（pad.js 的 syncBadge()、padKeys()）；不另擺浮動的牌子，免得蓋住提示列 */
 body.padequip #bagbar, body.padequip #toolbar { border: 2px solid var(--red); border-radius: 8px; background: rgba(239,229,207,.42); box-shadow: 0 0 0 3px rgba(178,46,30,.14); }
 body.padgear #bagbar, body.padgear #toolbar, body.padgear #worn, body.padgear #hold:not(.hidden) { border: 2px dashed var(--red); border-radius: 8px; box-shadow: 0 0 0 3px rgba(178,46,30,.12); }   /* v0.9.124 手柄「整理身上」：紅框走得到的幾塊 */
@@ -815,7 +817,7 @@ html.lang-en:not(.lang-ja) #start .panel button.seal { padding: 0 11px; }   /* �
 #lhbpanel { z-index: 12; }
 #lhbpanel .panel { max-width: 640px; }
 #lhb-rule { line-height: 1.55; margin: 2px 0 10px; }
-#lhb-body { max-height: calc(100vh - 260px); overflow: auto; margin-bottom: 12px; }
+#lhb-body { max-height: calc(calc(100 * var(--vh)) - 260px); overflow: auto; margin-bottom: 12px; }
 table.lhb { border-collapse: collapse; width: 100%; font-size: 15px; }
 table.lhb th { color: var(--ink-2); font-weight: normal; font-size: 13px; text-align: left; padding: 2px 12px 4px 0; border-bottom: 1px solid rgba(40,30,20,.25); white-space: nowrap; }
 table.lhb td { padding: 5px 12px 5px 0; border-bottom: 1px dashed rgba(40,30,20,.12); white-space: nowrap; }
@@ -847,7 +849,7 @@ html.lang-ja #start .panel button.bang span { font-size: 12.5px; letter-spacing:
 body.padlast .maphead span:has(> kbd) { display: none; }
 body.padlast .maphead .padhint { display: inline; }
 #padkb { z-index: 14; }
-#padkb .panel.padkb { width: min(720px, 94vw); max-height: 88vh; overflow: auto; }
+#padkb .panel.padkb { width: min(720px, calc(94 * var(--vw))); max-height: calc(88 * var(--vh)); overflow: auto; }
 #padkb h2 { margin: 0 0 6px; }
 #padkb .padkb-val { font-size: 22px; min-height: 1.5em; padding: 6px 12px; margin: 0 0 10px; border: 1px solid rgba(28,26,23,.35); background: #fbf4e3; word-break: break-all; }
 #padkb .padkb-words { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -899,7 +901,7 @@ body.padlast .maphead .padhint { display: inline; }
 #help .open > .moretog .mt-more, #help .qopen > .moretog .mt-more { display: none; }
 #help .open > .moretog .mt-less, #help .qopen > .moretog .mt-less { display: inline; }
 /* v0.9.129 開局的手把手教程（src/tut.js）：畫面下方、底下那幾排上面一個小框；遊戲照走；面板開著時也看得到 */
-#tut { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 15; width: min(520px, calc(100vw - 32px)); padding: 10px 14px 8px; background: rgba(247,240,224,.97); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 18px rgba(28,26,23,.22); font-family: var(--ui); color: var(--ink); pointer-events: auto; }
+#tut { position: fixed; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 15; width: min(520px, calc(calc(100 * var(--vw)) - 32px)); padding: 10px 14px 8px; background: rgba(247,240,224,.97); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 18px rgba(28,26,23,.22); font-family: var(--ui); color: var(--ink); pointer-events: auto; }
 #tut-head { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--dim); }
 #tut-head b { color: var(--red-2); font-family: var(--font); font-size: 15px; font-weight: normal; }
 #tut-head b.tut-title { color: var(--ink); font-size: 18px; margin-left: 4px; }
@@ -931,3 +933,53 @@ body.padlast .maphead .padhint { display: inline; }
 #craft-pop p { margin: 4px 0; }
 #craft-pop .srctag { display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 4px; border-radius: 3px; font-size: 12px; text-align: center; color: #7a5320; background: rgba(122,83,32,.14); }
 #craft-pop .srctag.gather { color: #3d6b35; background: rgba(61,107,53,.14); }
+/* v0.9.131 手機直向（審查報告第 9 項：390×844 時右上的魂環蓋到左邊五條的「力」「愜」，下方的提示蓋到衣甲下的數值）：
+   照桌面排的兩組各兩百多點寬，窄的直向螢幕放不下——用 zoom（連版面一起縮，不像 transform 留下原來的空位）把魂環、五條、衣甲縮小，
+   狀態列不蓋左上的印、右上的鈕兩個一排，衣甲往上收到五條底下 */
+@media (max-width: 560px) and (orientation: portrait) {
+  html:not(.rot) #vitals { zoom: .72; top: calc(132px + env(safe-area-inset-top, 0px)); }
+  html:not(.rot) #topright { gap: 6px; }
+  html:not(.rot) #status { max-width: calc(calc(100 * var(--vw)) - 120px); font-size: 14px; padding: 4px 8px; }
+  html:not(.rot) #status b { font-size: 17px; }
+  html:not(.rot) #soulring { zoom: .6; }
+  html:not(.rot) #topright .hudbtns { flex-wrap: wrap; justify-content: flex-end; max-width: 170px; }
+  html:not(.rot) #topright .hudbtns button { font-size: 13px; padding: 3px 8px; }
+  html:not(.rot) #wornwrap { zoom: .78; top: calc(390px + env(safe-area-inset-top, 0px)); }
+  html:not(.rot) #msg { font-size: 14px; }
+  html:not(.rot) #totemswitch { left: auto; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: auto; top: calc(352px + env(safe-area-inset-top, 0px)); font-size: 13px; }   /* 山海衣的開關原本在左下、壓在囊格上：挪到右上那幾顆鈕底下 */
+}
+/* v0.9.131 使用者：「手機版本自動默認橫版」——手機直拿時（render.js 照直向、寬 600 以下、觸控判斷，加上 html.rot）整頁轉 90°：
+   body 寬是螢幕的高、高是螢幕的寬，轉過去貼滿螢幕；裡面固定定位的東西跟著 body 一起轉 */
+html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; transform-origin: 0 0; transform: translateX(100vw) rotate(90deg); }
+/* 矮的橫向螢幕（手機橫拿，高 500 以下）：按鍵列收起（手機沒有鍵盤），五條、魂環、衣甲、底下的囊縮小，衣甲下的數值收起，山海衣的開關挪到右邊 */
+@media (max-height: 500px) {
+  #keys { display: none !important; }
+  #seal { zoom: .62; }
+  #vitals { zoom: .56; top: calc((62px + env(safe-area-inset-top, 0px)) / .56); left: calc((14px + env(safe-area-inset-left, 0px)) / .56); }   /* zoom 連 top、left 一起縮：位置先除回去 */
+  #topright { gap: 4px; top: calc(8px + env(safe-area-inset-top, 0px)); }
+  #status { font-size: 13px; padding: 3px 8px; } #status b { font-size: 16px; }
+  #soulring { zoom: .46; }
+  #courlabel { font-size: 12px; padding: 1px 8px; }
+  #topright .hudbtns { gap: 4px; } #topright .hudbtns button { font-size: 12px; padding: 2px 8px; }
+  #wornwrap { zoom: .56; top: calc((196px + env(safe-area-inset-top, 0px)) / .56); left: calc((14px + env(safe-area-inset-left, 0px)) / .56); }
+  #wornstats { display: none; }
+  #bottom { zoom: .64; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  #totemswitch { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: auto; top: calc(232px + env(safe-area-inset-top, 0px)); font-size: 12px; }
+  #toasts { zoom: .78; }
+  #start .panel { zoom: .8; }
+}
+/* 手機直拿轉成橫向（html.rot）時媒體查詢照的是直著的螢幕，不會跟著轉：同一組再寫一份給 html.rot */
+  html.rot #keys { display: none !important; }
+  html.rot #seal { zoom: .62; }
+  html.rot #vitals { zoom: .56; top: calc((62px + env(safe-area-inset-top, 0px)) / .56); left: calc((14px + env(safe-area-inset-left, 0px)) / .56); }   /* zoom 連 top、left 一起縮：位置先除回去 */
+  html.rot #topright { gap: 4px; top: calc(8px + env(safe-area-inset-top, 0px)); }
+  html.rot #status { font-size: 13px; padding: 3px 8px; } html.rot #status b { font-size: 16px; }
+  html.rot #soulring { zoom: .46; }
+  html.rot #courlabel { font-size: 12px; padding: 1px 8px; }
+  html.rot #topright .hudbtns { gap: 4px; } html.rot #topright .hudbtns button { font-size: 12px; padding: 2px 8px; }
+  html.rot #wornwrap { zoom: .56; top: calc((196px + env(safe-area-inset-top, 0px)) / .56); left: calc((14px + env(safe-area-inset-left, 0px)) / .56); }
+  html.rot #wornstats { display: none; }
+  html.rot #bottom { zoom: .64; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  html.rot #totemswitch { left: auto; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: auto; top: calc(232px + env(safe-area-inset-top, 0px)); font-size: 12px; }
+  html.rot #toasts { zoom: .78; }
+  html.rot #start .panel { zoom: .8; }

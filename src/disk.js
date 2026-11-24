@@ -9,11 +9,15 @@
 // v0.9.62 自查（存讀的極端測試）：讀不到資料夾的那一回拿掉記號、說一聲，下次讀得到時照第一次對（原本記號留著，下次檔案為準，
 // 那一回玩的進度被舊檔蓋掉、存到的格被當成別處刪的刪掉）；第一次對檔有一個寫不進去就不寫記號；兩邊都有而內容不同時，
 // 存檔照存檔時刻（savedAt）比，本機的比較新就留本機的、寫回檔案（檔案那份抄到 saves-backup）；成就紀錄兩邊併起來。
+// v0.9.131 審查報告第 4 項（模擬磁碟故障重現）：寫檔失敗時 localStorage 已經寫進去、檔案沒有，下次開機（已對過檔）把它當成「別台電腦刪掉的」也刪了；
+// 刪檔失敗則吞掉，下次開機檔案還在又讀回來。現在寫不進去的鍵記在 xieyi.disk.pend、刪不掉的記在 xieyi.disk.gone（連刪之前那份的存檔時刻），
+// 開機對檔時：pend 裡的照本機那份補寫成檔、不刪；gone 裡的再刪一次、不讀回來（檔案比刪的那份新——別台電腦後來又存了——才照讀）。兩個記號都不寫成檔、不上雲。
 (function () {
   'use strict';
   const D = window.XIEYI_DISK;
   if (!D || typeof D.readAll !== 'function') return;
   const MARK = 'xieyi.disk';   // 這個 localStorage 已經跟存檔資料夾對過一次的記號（只記在本機，不寫成檔）
+  const PEND = 'xieyi.disk.pend', GONE = 'xieyi.disk.gone';   // v0.9.131：寫檔失敗的鍵〔鍵…〕、刪檔失敗的鍵 { 鍵: 刪之前的存檔時刻 }
   // 要寫成檔的鍵：xieyi.* 裡，分頁鎖（xieyi.tab.N）、換難度的接著玩（xieyi.resume）、上面那個記號除外
   const keep = (k) => typeof k === 'string' && /^xieyi\.[A-Za-z0-9._-]+$/.test(k) && !/^xieyi\.(tab|resume|disk)(\.|$)/.test(k);
   let ls = null; try { ls = window.localStorage; } catch (e) { ls = null; }
@@ -37,40 +41,59 @@
       return JSON.stringify({ v: 1, runs, clk });
     } catch (e) { return null; }
   };
+  const rd = (k, d) => { try { const v = JSON.parse(ls.getItem(k) || 'null'); return v && typeof v === 'object' ? v : d; } catch (e) { return d; } };
+  const wr = (k, v, empty) => { try { if (empty) ls.removeItem(k); else ls.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } };   // 這時 setItem 還沒換成會寫檔的那一個
+  const pend = new Set((Array.isArray(rd(PEND, [])) ? rd(PEND, []) : []).filter(k => typeof k === 'string')), gone = rd(GONE, {});
   let first = true; try { first = !ls.getItem(MARK); } catch (e) { /* ignore */ }
   const local = [];
   for (let i = 0; i < ls.length; i++) { const k = ls.key(i); if (keep(k)) local.push(k); }
   try {
     for (const k of Object.keys(files)) {
       if (!keep(k) || typeof files[k] !== 'string') continue;
+      if (Object.prototype.hasOwnProperty.call(gone, k)) {   // v0.9.131：上回刪不掉的檔：再刪一次，不讀回來（除非檔案比刪的那份新）
+        if (stamp(files[k]) > (+gone[k] || 0)) { delete gone[k]; }
+        else { let ok = false; try { ok = !!D.remove(k); } catch (e) { ok = false; } if (ok) delete gone[k]; continue; }
+      }
       const mine = ls.getItem(k);
-      if (mine === files[k]) continue;
+      if (mine === files[k]) { pend.delete(k); continue; }
       if (mine != null) {
         if (k === 'xieyi.ach') { const m = achMerge(files[k], mine); if (m) { ls.setItem(k, m); if (m !== files[k]) put(k, m); continue; } }   // 成就：兩邊拿到的都算
         if (k === 'xieyi.lhb') { const m = lhbMerge(files[k], mine); if (m) { ls.setItem(k, m); if (m !== files[k]) put(k, m); continue; } }   // 龍虎榜（v0.9.103）：兩邊上的榜都算、時鐘取大的
         const a = stamp(mine), b = stamp(files[k]);
-        if (a > b) { try { D.backup(k, files[k]); } catch (e) { /* ignore */ } put(k, mine); continue; }   // 本機這份比較新（上回寫檔沒寫成）：留本機的
+        if (a > b || (pend.has(k) && a >= b)) { try { D.backup(k, files[k]); } catch (e) { /* ignore */ } put(k, mine); continue; }   // 本機這份比較新（上回寫檔沒寫成）：留本機的；v0.9.131 記在 pend 的（寫檔失敗過）時刻一樣也留本機的
         if (first || a) { try { D.backup(k, mine); } catch (e) { /* ignore */ } }
       }
       ls.setItem(k, files[k]);
     }
     for (const k of local) {
       if (Object.prototype.hasOwnProperty.call(files, k)) continue;
-      if (first) put(k, ls.getItem(k));   // 升級前的存檔：寫成檔
+      if (first || pend.has(k)) put(k, ls.getItem(k));   // 升級前的存檔、v0.9.131 上回寫檔失敗的：寫成檔
       else ls.removeItem(k);              // 別台電腦刪掉的：這裡也刪
     }
     if (bad) { ls.removeItem(MARK); window.XIEYI_DISK_FAIL = true; }   // 有寫不進去的：不寫記號，下次再對一次（v0.9.62）
     else ls.setItem(MARK, '1');
+    if (!bad) pend.clear();   // 這一回都寫成了
+    wr(PEND, [...pend], !pend.size); wr(GONE, gone, !Object.keys(gone).length);
   } catch (e) { /* localStorage 滿了之類：下面照樣接上寫檔，存檔失敗的提醒由遊戲自己的 saveFail() 處理 */ }
   // 之後每寫、每刪都跟著寫檔。寫不進去就丟錯，讓遊戲的存檔流程照「存不進去」處理（跳提醒），不默默只存一半
   const P = Storage.prototype, set = P.setItem, rem = P.removeItem;
+  const note = (key, list) => { try { if (!list || (Array.isArray(list) ? !list.length : !Object.keys(list).length)) rem.call(ls, key); else set.call(ls, key, JSON.stringify(list)); } catch (e) { /* ignore */ } };
   P.setItem = function (k, v) {
     set.call(this, k, v);
-    if (this === ls && keep(String(k)) && !D.write(String(k), String(v))) throw new Error((window.tr ? tr('存檔寫不進檔案：', 'Could not write the save file: ', 'セーブをファイルに書けない：') : '存檔寫不進檔案：') + k);
+    if (this !== ls || !keep(String(k))) return;
+    let ok = false; try { ok = !!D.write(String(k), String(v)); } catch (e) { ok = false; }
+    if (ok) { if (pend.delete(String(k))) note(PEND, [...pend]); if (Object.prototype.hasOwnProperty.call(gone, String(k))) { delete gone[String(k)]; note(GONE, gone); } return; }
+    pend.add(String(k)); note(PEND, [...pend]);   // v0.9.131：記下來，下次開機補寫，不當成別處刪的
+    throw new Error((window.tr ? tr('存檔寫不進檔案：', 'Could not write the save file: ', 'セーブをファイルに書けない：') : '存檔寫不進檔案：') + k);
   };
   P.removeItem = function (k) {
+    const old = this === ls && keep(String(k)) ? this.getItem(k) : null;
     rem.call(this, k);
-    if (this === ls && keep(String(k))) { try { D.remove(String(k)); } catch (e) { /* ignore */ } }
+    if (this !== ls || !keep(String(k))) return;
+    if (pend.delete(String(k))) note(PEND, [...pend]);
+    let ok = false; try { ok = !!D.remove(String(k)); } catch (e) { ok = false; }
+    if (!ok) { gone[String(k)] = old == null ? 0 : stamp(old); note(GONE, gone); }   // v0.9.131：記下來，下次開機再刪、不讀回來
+    else if (Object.prototype.hasOwnProperty.call(gone, String(k))) { delete gone[String(k)]; note(GONE, gone); }
   };
   window.XIEYI_DISK_ON = true;   // 給冒煙測試與起始頁看：這一份的存檔有寫成檔
 })();
