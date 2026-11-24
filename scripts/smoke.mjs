@@ -6270,14 +6270,15 @@ const result = await page.evaluate(async () => {
         p.bag = bag0; p.sel = sel0; p.hatIdle = false;
       }
       { // v0.10.8 第二章放到哪裡：測試服預設整章；只到第一段（正式服新連結）時，紙背離地縫比第一條根遠十四格以外走不過去
-        const full = XIEYI.Game.ch2Mode() === 'full' && g.ch2Mode === 'full' && C.mode === 'full';
+        const live = (window.XIEYI_SERVER || {}).name === '正式服', mode0 = C.mode, want = live ? 'first' : 'full';   // v0.10.15 上線時補：正式庫跑同一套，正式服預設只到第一段
+        const full = XIEYI.Game.ch2Mode() === want && g.ch2Mode === want && C.mode === want;
         const R = C.fenceR(), a0 = B.anchor, cx0 = a0[0] + 1, cy0 = a0[1] + 1, near = Math.min(...B.gates.map(t => Math.hypot(t.x - cx0, t.y - cy0)));
         const ix = Math.floor(cx0 + R), ox = ix + 1; for (let x = ix - 2; x <= ox + 6; x++) B.set(x, cy0, '白');
         const freeAll = g.pass(ox, cy0); C.mode = 'first'; p.x = p.rx = ix; p.y = p.ry = cy0; g.message('-'); C.fenceSaid = undefined;
         const blocked = !g.pass(ox, cy0) && /Steam/.test(g.msgText || ''), inside = g.pass(ix - 1, cy0);
         p.x = p.rx = ox + 3; const back = g.pass(ox + 2, cy0) && !g.pass(ox + 4, cy0);   // 已經在圈外：往回走不擋、往外照擋
-        C.mode = 'full'; p.x = p.rx = cx0; p.y = p.ry = cy0 + 1;
-        ok('v0.10.8: the test server has all of Chapter Two; with it limited to the first stretch (the new web link), on the back of the paper you can’t walk past a ring round the rift fourteen tiles beyond the first Ruomu root — and if you are already outside it, steps back in are not blocked', full && Math.abs(R - near - 14) < 1e-6 && freeAll && blocked && inside && back, { full, R: Math.round(R), near: Math.round(near), freeAll, blocked, inside, back });
+        C.mode = mode0; p.x = p.rx = cx0; p.y = p.ry = cy0 + 1;
+        ok('v0.10.8: the test server has all of Chapter Two (the live server only the first stretch); with it limited to the first stretch (the new web link), on the back of the paper you can’t walk past a ring round the rift fourteen tiles beyond the first Ruomu root — and if you are already outside it, steps back in are not blocked', full && Math.abs(R - near - 14) < 1e-6 && freeAll && blocked && inside && back, { full, R: Math.round(R), near: Math.round(near), freeAll, blocked, inside, back });
       }
       { // v0.10.9 四維的第一個角（使用者定：根路、東北報德先做、玄狐）
         const k = (B.knots || []).find(o => o.id === 'NE'), R0 = G.WORLD_R, gtF = B.gates.slice().sort((a, b) => Math.hypot(a.x - c[0], a.y - c[1]) - Math.hypot(b.x - c[0], b.y - c[1]))[0];
@@ -7714,9 +7715,10 @@ try {
   { // v0.10.8 第二章放到哪裡（Game.ch2Mode）：測試服認網址的 ?ch2=first|none；none 就跟沒有第二章一樣
     const mode = async (q) => { const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', (e) => errors.push('ch2 mode page: ' + e.message));
       await pg.goto(base + '?autostart=1&over=1&seed=7&ch2=' + q, { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
-      const r = await pg.evaluate(() => ({ loaded: !!window.CH2, mode: XIEYI.Game.ch2Mode(), gm: XIEYI.game.ch2Mode, attached: !!XIEYI.game.ch2, cm: XIEYI.game.ch2 ? XIEYI.game.ch2.mode : '' })); await pg.close(); return r; };
-    const m1 = await mode('first'), m2 = await mode('none');
-    ok2('v0.10.8: on the test server ?ch2=first limits Chapter Two to its first stretch and ?ch2=none leaves it out (loaded but not attached, as with no Chapter Two)', m1.loaded && m1.mode === 'first' && m1.attached && m1.cm === 'first' && m2.loaded && m2.mode === 'none' && !m2.attached, { m1, m2 });
+      const r = await pg.evaluate(() => ({ loaded: !!window.CH2, mode: XIEYI.Game.ch2Mode(), gm: XIEYI.game.ch2Mode, attached: !!XIEYI.game.ch2, cm: XIEYI.game.ch2 ? XIEYI.game.ch2.mode : '', live: (window.XIEYI_SERVER || {}).name === '正式服' })); await pg.close(); return r; };
+    const m1 = await mode('first'), m2 = await mode('none'), m3 = m1.live ? await mode('full') : null;
+    if (!m1.live) ok2('v0.10.8: on the test server ?ch2=first limits Chapter Two to its first stretch and ?ch2=none leaves it out (loaded but not attached, as with no Chapter Two)', m1.loaded && m1.mode === 'first' && m1.attached && m1.cm === 'first' && m2.loaded && m2.mode === 'none' && !m2.attached, { m1, m2 });
+    else ok2('v0.10.15: the live server ignores ?ch2= (first, none and full all stay at the first stretch), so nobody opens all of Chapter Two from the address bar', [m1, m2, m3].every(m => m.loaded && m.mode === 'first' && m.attached && m.cm === 'first'), { m1, m2, m3 });   // 上線時補：正式庫跑同一套
   }
   { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
     const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));
