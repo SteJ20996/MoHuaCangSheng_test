@@ -873,4 +873,5 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
   7. **到根下兩息半內先按 E，后土的開場白演兩次**：第一次說話就記 `met`、刪掉 `due`。
   8. **第二章的載入**：原本用 `document.write`，第二章的程式裡若有 `<!--<script` 之類，後面整頁會被吞掉。改成用 DOM 插一個 `script`（插進去就同步執行，不經 HTML 解析）。
   - 冒煙測試加一項，查上面一到四、六、七；`smoke-noch2.mjs` 加一項，查櫃裡的收存與開櫃。
+- **合併後補修**：Actions 在 Windows 上打包時，`build-single.py` 印出的那一行有中文頓號「、」，Windows 主控台的編碼印不出來，整支腳本中止（Linux 那一份照過）。改成英文逗號；在本機用 `PYTHONIOENCODING=cp1252` 重現過、修好後通過。
 - **其他**：`.github/workflows/desktop.yml` 的觸發路徑加 `ch2/**`；`docs/STEAM-RELEASE.md` 加 5.3b，寫第二章兩個 Depot 怎麼設、拿到 DLC App ID 當天要做的事。

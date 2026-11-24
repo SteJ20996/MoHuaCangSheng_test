@@ -59,4 +59,4 @@ else:
         (out_dir / 'ch2').mkdir(exist_ok=True)
         code = ''.join('// ---- ' + f + ' ----\n' + (root / f).read_text(encoding='utf-8') + '\n' for f in CH2)
         (out_dir / 'ch2' / 'ch2.js').write_text(code, encoding='utf-8')
-        print('wrote dist/xieyi-base.html', len(base), 'bytes; dist/ch2/ch2.js', len(code), 'bytes (' + '、'.join(CH2) + ')')
+        print('wrote dist/xieyi-base.html', len(base), 'bytes; dist/ch2/ch2.js', len(code), 'bytes (' + ', '.join(CH2) + ')')
