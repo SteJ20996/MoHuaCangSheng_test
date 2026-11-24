@@ -798,10 +798,17 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
   - 同一組跟著剪（合進 `main` 時補）：`tr()` 的中文參數被剪，英日參數全拿掉；物件裡成對的欄（`name`／`en`／`ja`、`desc`／`enDesc`／`jaDesc`……）一欄被剪全組拿掉；鍵是後面名字的那一筆；試玩沒有的成就（`ach.js` 的 `LIST` 沒有 `demo`，連 `JA` 表）；`BLANK_ALL`（`KEY2`、`PILLAR_STELE`、取經與影子的方法、四珠的表……）連英文句子也拿；`BLANK_FNS`／`BLANK_TABLES` 也連英文。
   - HTML 改照引號切標籤（`scrubHtml()`，原本 `data-en` 裡有 `<kbd>` 會被切壞）；同一元素的中文、`data-en`、`data-ja` 一組。正規式字面值也換日文名單。
   - 名單補：願、試煉、閒遊、立極、無經、拿經、獸紋、豕影、下一章、紙的背面、罅、黃獸；英文 vow、guardian、rift、next chapter、back of the paper、Pillar Scroll、its scroll……；日文 神獣、鑿歯、燭竜、竜魂、黒曜、転送、経を持……。
+  - 自查補的（`docs/DAILY.md`〈一百六十九〉七）：
+    - 正規式字面值裡的英文名連量詞換成 `[^\s\S]`（`EN_RQ`；原本 `arks?` 變成 `Ꙭ?`，執行時 `CUT` 碰到英文字母就成立，英文說明全被剪空）。
+    - `game.js` 試玩那一段的 `trim()` 中英兩種句號都切、`“”` 也算括號（原本英文說明引了中文原文就整段被剪）。打包的 `loadTrim()` 直接讀 `game.js` 的 `CUT`、`FIX`、`trim()`，東西與地上的字的說明（`flavor`／`enFlavor`／`jaFlavor`／`demoFlavor`…）、`MEALS` 的說明、`ja-data.js` 的 `DB_JA`／`ITEM_JA` 先照它剪子句。
+    - `tr()` 的英日改成逐句對應（`shape()`、`allDead()`、`litDead()`）；拿掉陣列一起剪的規則。
+    - `KEEP_TEXT`（古詩、立冬三候原文、本島雪地的日文提示）、`TEXT`（三候的英文）、`PATTERN_TABLES`（`FIX` 的原句剪了換成 `\uf8ff`）。
+    - `BLANK_ALL` 加傳送點、魔王戰的地界與認輸、神獸護駕、許願、鵬、鮫人、首骨鎮船、鑄信物、神兵的減益；`BLANK_TABLES` 加 `TOKENS`。
+    - `drawGod()` 試玩不做事。
   - 名單在 `scripts/demo/cut.mjs`。
   - `G.DEMO_NOT` 改成一個一個寫：原本寫成一長串，打包時被整串清空，試玩冒煙測試抓到的。
-  - 結果：3.73 MB → 2.93 MB。
+  - 結果：3.73 MB → 2.92 MB（第一章；`main` 是 2.94 MB）。
 - **CI**（`desktop.yml`）：正式庫打試玩前在暫存資料夾裝 `typescript@6.0.2`（`NODE_PATH` 指過去）；`scripts/demo/**` 也觸發。
 - **測試**：
-  - 新的 `scripts/smoke-demo.mjs`（打出來的檔 27 項，含標籤都還成對；`--raw` 23 項）。
+  - 新的 `scripts/smoke-demo.mjs`（打出來的檔 31 項，含標籤都還成對；`--raw` 26 項）。自查後加的四條不靠名單：說明打包前後一字不差（東西、地上的字、配方、料理，中英日）、整局每一次 `tr()` 中英日都齊（包一層 `EN.tr`）、動作鍵（L P O Y V R Q F Z T X）都按一遍、訊息與提示不能是空的。
   - `smoke.mjs` 的試玩項目改照新規則：說明寫近島；超出試玩只看天數；試玩造得了孤帆、造不了方舟；結尾不點名；試玩是第六版、600 的紙。

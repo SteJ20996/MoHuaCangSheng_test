@@ -40,9 +40,9 @@
     const trim = (t) => {
       for (const [a, b] of FIX) t = t.split(a).join(b);
       if (!CUT.test(t)) return t;
-      const en = !/[\u3040-\u30ff\u3400-\u9fff]/.test(t), out = []; let d = 0, cur = '';
-      for (let i = 0; i < t.length; i++) { const c = t[i]; cur += c; if ('（(「『'.includes(c)) d++; else if ('）)」』'.includes(c)) d = Math.max(0, d - 1); if (d) continue;
-        if (en ? ((c === '.' || c === ';') && (t[i + 1] === ' ' || t[i + 1] === undefined)) : (c === '。' || c === '；')) { out.push(cur); cur = ''; } }
+      const out = []; let d = 0, cur = '';   // 中英兩種句號都切（英文說明常引一句中文原文，原本照「有沒有漢字」選一種，整段英文被當成一句剪掉；v0.9.135 自查）
+      for (let i = 0; i < t.length; i++) { const c = t[i]; cur += c; if ('（(「『“'.includes(c)) d++; else if ('）)」』”'.includes(c)) d = Math.max(0, d - 1); if (d) continue;
+        if (c === '。' || c === '；' || ((c === '.' || c === ';') && (t[i + 1] === ' ' || t[i + 1] === undefined))) { out.push(cur); cur = ''; } }
       if (cur) out.push(cur);
       const keep = []; for (const c of out) { if (CUT.test(c)) { if (/[。.]\s*$/.test(c) && keep.length) keep[keep.length - 1] = keep[keep.length - 1].replace(/；\s*$/, '。').replace(/;(\s*)$/, '.$1'); continue; } keep.push(c); }
       return keep.join('').trim();
@@ -3844,6 +3844,7 @@
       if (got) this.message(tr('拿出「' + got.n + '」。P 收回。', 'Drew ' + tn(got.n) + '. P to put it away.', '「' + tn(got.n) + '」を取り出した。P でしまう。')); else if (got === null) this.message(tr('沒有「' + name + '」。膽氣卅一重可鑄。', 'You have no ' + tn(name) + '. It can be forged at courage tier 31.', '「' + tn(name) + '」がない。胆力三十一段で鋳られる。'));
     }
     drawGod() {
+      if (this.demo()) return;   // v0.9.135 自查：試玩沒有神兵，L 不做事（按鍵列本來就不列；原本會說「沒有神兵。膽氣卅一重可鑄……」）
       const cur = this.activeTool(), holding = !!cur && GODS.indexOf(cur.n) >= 0, got = this.takeOut(GODS);
       if (got) { this.message(tr('拿出「' + got.n + '」。P 收回。', 'Drew ' + tn(got.n) + '. P to put it away.', '「' + tn(got.n) + '」を取り出した。P でしまう。')); return; }
       if (got === false) return;   // 具欄滿了，equipFromBag 已經說了

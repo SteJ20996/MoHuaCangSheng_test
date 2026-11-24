@@ -47,12 +47,17 @@ export const BLANK_FNS = [
   'harpyRose', 'harpyCry', 'birdRose', 'phoenixShy', 'falseFire', 'jiaoSpot', 'jiaoTick', 'jiaoLeave', 'jiaoHurt', 'shadeDown', 'nestHints', 'crossSea',
 ];
 // 只屬後面內容的資料表（頂層的 const 名）：裡面的中日文句子全拿掉
-export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS', 'ENDING'];
+export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS', 'ENDING', 'TOKENS'];
 // 連英文句子也全拿掉的（v0.10.15：下一章的鑰、天柱下的碑，英文那句沒有名單上的字也講到紙的背面）
 export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele',
   // 取經、影子、立極的試煉、惜字亭燒殘體、成就頁的謎、一局的回顧（試玩的結尾另寫 demoEnd）、四珠與見聞錄裡經卷那幾張表
   'practiceWhy', 'swapAsk', 'bossYes', 'cancelRound', 'firstTalk', 'pickShade', 'burnShards', 'shadeDown', 'trialTick', 'teaseHtml', 'recapHtml',
-  'BT', 'BT_EN', 'BT_JA', 'BEAD_TEXT', 'BEAD_EN', 'BEAD_JA'];
+  'BT', 'BT_EN', 'BT_JA', 'BEAD_TEXT', 'BEAD_EN', 'BEAD_JA',
+  // 傳送點（試玩沒有建木、扶桑、若木，也沒有惜字亭）
+  'lightGate', 'gateNews', 'gateShut', 'gateBlock', 'teleTo',
+  // 魔王戰的地界與認輸、神獸護駕、許願、鵬、鮫人、蜃與鑿齒畢方的出沒、首骨鎮船、鑄信物、神兵的減益（試玩都走不到）
+  'leaveGround', 'busyGround', 'callBoss', 'declinedGround', 'awayRule', 'shipLimitText', 'surrender', 'trialSave', 'callGuard', 'tigerRoar', 'hogCall',
+  'makeWish', 'pengAsk', 'pengLand', 'talkJiao', 'ramShip', 'seaMonsterRose', 'toothRose', 'birdCry', 'mountSkull', 'castToken', 'godText'];
 
 // 試玩沒有的東西（不是後面的內容，是第一章本島上「再少一點」拿掉的）：生存之道的條目碰到就拿掉，畫面上也不該出現（smoke-demo.mjs 照這個查）
 export const SOFT = {
@@ -70,5 +75,15 @@ export const SCAN_ALLOW_RE = [/"(?:天柱|青丘)[一二三四五六七八九十
 // 生存之道：試玩拿掉的條目（中文標題）。碰到 STRICT 的條目自己會拿掉，這裡另列試玩沒有的東西
 export const HELP_DROP = ['鋼與鎢鋼', '釜甑', '窯與陶', '鮫人', '鯤', '茶與蠶', '琴', '龍虎榜'];
 
+// 〔原句, 換句〕的表（v0.10.15）：原句剪了換成永遠配不到的字，不變成空字串（game.js 試玩那一段的 FIX 拿它 split／join）
+export const PATTERN_TABLES = ['FIX'];
+
+// 照原樣留著的句子（v0.10.15）：碰到名單上的字，可是那個字在這裡是普通的詞，試玩看得到。打包不動它，掃描也放過
+//   古詩（寫字的詩句）、七十二候的原文（立冬三候「雉入大水為蜃」，《禮記·月令》）、本島雪地的日文提示（「雪原」在日文是普通的詞；本島有雪）
+export const KEEP_TEXT = ['大漠孤煙直，長河落日圓。', '大漠 孤煙直く、長河 落日円かなり。', '雉入大水為蜃',
+  '雪原に近すぎて、暖の減りがどんどん速くなる。離れるか、火をおこすか、焼いたものを食べよう——九十秒は寒さで命が削られない。'];
+
 // 寫死的換句：原句（解開跳脫之後的字）→ 試玩的句子。找不到原句就停下（原句改了，這裡要跟著改）
-export const TEXT = [];
+export const TEXT = [
+  ['Pheasants enter the sea and become Shen', 'Pheasants enter the sea and become great clams'],   // 立冬三候：英文不寫成魔物的名字，照鄭玄注「大蛤曰蜃」
+];
