@@ -5110,6 +5110,17 @@ const result = await page.evaluate(async () => {
       for (const k of ['DB', 'ITEMS', 'RECIPES', 'KILN', 'PLACES', 'STELES']) scanV(G[k], k, 0);
       ok('v0.9.133: the journal’s season line gives the longest and shortest day from the calendar (25° north: ' + yrs.join(' / ') + ', not the old 32° 14:06 / 9:54), and no description in the dictionary or crafting panel carries a version number', latOk && vers.length === 0, { latOk, yrs, vers: vers.slice(0, 5) });
     }
+    { // v0.9.134（DAILY〈一百六十六〉第 7 點）按鍵列照情境：用得到的才列
+      const shown = () => [...document.querySelectorAll('#keys .zh-only .k')].filter(el => getComputedStyle(el).display !== 'none').map(el => el.textContent.trim()).join('|');
+      const tools0 = p.tools, bag0 = p.bag, hold0 = p.hold, sail0 = p.sailing, ents0 = g.ents.list;
+      p.tools = []; p.bag = []; p.hold = []; p.sailing = false; g.ents.list = ents0.filter(e => e.type !== '鷹'); g.keysSig = null; g.keysCtx(); const bare = shown();
+      const bareOk = /WASD/.test(bare) && /取／打/.test(bare) && /製作/.test(bare) && /觀天/.test(bare) && !/武器|農具|互換|神兵|彈弓|船艙|開船|餵/.test(bare);
+      p.tools = [{ n: '石刀', c: 1 }, { n: '石鎬', c: 1 }]; p.bag = [{ n: '彈弓', c: 1 }]; p.hold = [{ kind: '孤帆', hp: 125 }]; p.sailing = true; g.keysCtx(); const full = shown();
+      const fullOk = /武器/.test(full) && /農具/.test(full) && /互換/.test(full) && /彈弓/.test(full) && /船艙/.test(full) && /開船/.test(full) && !/神兵/.test(full);
+      const k2 = document.querySelector('#keys .zh-only .k + .k'), sep = !!k2 && getComputedStyle(k2, '::before').content.indexOf('·') >= 0;
+      p.tools = tools0; p.bag = bag0; p.hold = hold0; p.sailing = sail0; g.ents.list = ents0; g.keysSig = null; g.keysCtx();
+      ok('v0.9.134: the key line lists only what applies — no weapon, farm-tool, swap, divine-weapon, slingshot, hold or sailing keys until you carry or do those things; with a knife and a pick, a slingshot, a ship in the hold and out at sea they appear', bareOk && fullOk && sep, { bare, full, sep });
+    }
     // 夜裡深海行船，文鰩魚飛上船
     { let deepX = null; for (let r = 30; r < 400 && !deepX; r++) if (w.raw(r, 0) === '淼' && w.deepSea(r, 0)) deepX = r; const kx = p.x, ky = p.y, ks = p.sailing; p.x = deepX; p.y = 0; p.sailing = true; w.time = 50 * D + D * 0.95; g.flyAcc = 20; U.trueRand = () => 0.01; p.bag = []; g.fishTick(0.01); U.trueRand = tr; const flew = g.count('文鰩魚') === 1; p.sailing = ks; p.x = kx; p.y = ky;
       ok('v0.9.17: sailing the deep sea at night, now and then a 文鰩魚 flies aboard (以夜飛)', flew); }
