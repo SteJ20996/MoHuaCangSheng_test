@@ -19,6 +19,8 @@ else {
   const html = fs.readFileSync(DEMO, 'utf8'), hits = scan(html);
   ok('the demo file has nothing from later content (names of demons, guardian beasts, divine weapons, outer lands, chapter two; zh/en/ja)', !hits.length, hits.slice(0, 8));
   ok('the demo file is the demo server, with no test slots and no comments left', /XIEYI_SERVER = \{ name: '試玩', test: \[\], demo: \{\} \}/.test(html) && !/\/\/ v0\.\d/.test(html) && !/\/\* v0\.\d/.test(html));
+  { const page = html.replace(/<script[^>]*>[\s\S]*?<\/script>|<style[^>]*>[\s\S]*?<\/style>/g, '').replace(/"[^"]*"/g, '""'), bad = ['div', 'span', 'p', 'button', 'h2', 'h3', 'ul', 'li', 'b', 'kbd', 'label', 'select', 'section'].filter(t => (page.match(new RegExp('<' + t + '[\\s>]', 'g')) || []).length !== (page.match(new RegExp('</' + t + '>', 'g')) || []).length);
+    ok('v0.10.15: cutting text left every tag whole (each opening tag still has its closing tag; attribute values with <kbd> inside are not split)', !bad.length, bad); }
   const dir = path.join(root, 'dist', 'demo-check'); fs.mkdirSync(dir, { recursive: true });   // 單檔沒有 <meta charset>（Artifact 發佈時才包），測試時照桌面版那樣包一層
   fs.writeFileSync(path.join(dir, 'index.html'), '<!DOCTYPE html>\n<html lang="zh-Hant">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n</head>\n<body>\n' + html + '</body>\n</html>\n');
   pageUrl = base + 'dist/demo-check/index.html?';

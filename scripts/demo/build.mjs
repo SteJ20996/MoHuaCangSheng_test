@@ -40,6 +40,10 @@ function scrubString(s, zone) {
     return '';
   }
   if (zone && hasCjk(s) && !nameLike(s)) return '';   // 只屬後面內容的方法、資料表裡的句子
+  if ((zone === 'all' || zone === 'allx') && /[A-Za-z]+\s+[A-Za-z]+\s+[A-Za-z]+/.test(s)) return '';
+  if (zone === 'allx' && (/[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(s) || (hasCjk(s) && [...s].length >= 4))) return '';   // 不是當鍵、當比較用的：兩個字的英文、四個字以上的中日文也拿掉   // BLANK_ALL 裡連英文句子也拿掉（三個字以上的才算句子，'title' 這類鍵照留）
+  if (zone === 'sib' && (/[A-Za-z]{2,}/.test(s) || hasCjk(s))) return '';   // v0.10.15：tr() 的中文那句是後面的內容，英文、日文那句也拿掉（英文句子不一定帶名單上的字）
+  if (zone === 'rec' && ((hasCjk(s) && !nameLike(s)) || /[A-Za-z]{2,}[^A-Za-z]+[A-Za-z]{2,}/.test(s))) return '';   // 物件裡成對的欄、鍵是後面名字的那一筆：句子與兩個字以上的英文拿掉，單字（代號）照留
   return s;
 }
 const quote = (s) => JSON.stringify(s).split(String.fromCharCode(0x2028)).join('\\u2028').split(String.fromCharCode(0x2029)).join('\\u2029');
@@ -48,16 +52,43 @@ const quote = (s) => JSON.stringify(s).split(String.fromCharCode(0x2028)).join('
 function scrubJs(ts, src, file) {
   if (CUT.KEEP_FILES.includes(file)) return stripComments(ts, src);
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true), edits = [];
+  const sib = new Map(), achOff = new Set();   // v0.10.15：要跟著拿掉的同組兄弟（tr 的英文日文參數、物件裡成對的 en／ja 欄、鍵是後面的名字的那一筆）
+  const isStr = (n) => ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n);
   const zoneOf = (node) => {
     for (let n = node; n; n = n.parent) {
-      if ((ts.isMethodDeclaration(n) || ts.isFunctionDeclaration(n)) && n.name && CUT.BLANK_FNS.includes(n.name.getText())) return true;
-      if (ts.isVariableDeclaration(n) && n.name && CUT.BLANK_TABLES.includes(n.name.getText())) return true;
+      if (sib.has(n)) return sib.get(n);
+      const nm = n.name && (ts.isMethodDeclaration(n) || ts.isFunctionDeclaration(n) || ts.isVariableDeclaration(n)) ? n.name.getText() : '';
+      if (nm && CUT.BLANK_ALL.includes(nm)) return 'all';
+      if ((ts.isMethodDeclaration(n) || ts.isFunctionDeclaration(n)) && nm && CUT.BLANK_FNS.includes(nm)) return 'all';   // v0.10.15：英文句子也一起拿掉
+      if (ts.isVariableDeclaration(n) && nm && CUT.BLANK_TABLES.includes(nm)) return 'all';
     }
     return false;
   };
+  const dead = (node) => { let d = false; const go = (n) => { if (d) return; if (isStr(n)) { const z = zoneOf(n); if (z !== 'sib' && z !== 'rec' && scrubString(n.text, z) !== n.text) d = true; } ts.forEachChild(n, go); }; go(node); return d; };
+  const keyText = (p) => p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : '';
+  const base = (k) => k === 'en' || k === 'ja' || k === 'zh' ? 'name' : k.replace(/^(?:en|ja)(?=[A-Z])/, '').replace(/^./, (c) => c.toLowerCase());
+  const pre = (node) => {
+    if (ts.isCallExpression(node) && /(?:^|\.)tr$/.test(node.expression.getText(sf)) && node.arguments.length >= 2 && dead(node.arguments[0])) for (const a of node.arguments.slice(1)) sib.set(a, 'sib');
+    if (ts.isObjectLiteralExpression(node)) {
+      const groups = new Map(); for (const p of node.properties) if (ts.isPropertyAssignment(p) && keyText(p)) { const b = base(keyText(p)); if (!groups.has(b)) groups.set(b, []); groups.get(b).push(p); }
+      for (const ps of groups.values()) if (ps.length > 1 && ps.some(p => dead(p.initializer))) for (const p of ps) sib.set(p.initializer, 'rec');
+    }
+    if (ts.isPropertyAssignment(node) && ts.isStringLiteral(node.name) && (LATER.has(node.name.text) || hit(node.name.text))) sib.set(node.initializer, ts.isObjectLiteralExpression(node.initializer) ? 'rec' : 'sib');   // 鍵是後面的名字：那一筆的字全拿掉（是物件的只拿句子，代號照留）
+    if (file === 'src/ach.js' && ts.isVariableDeclaration(node) && node.name.getText(sf) === 'LIST' && node.initializer && ts.isArrayLiteralExpression(node.initializer)) {   // 試玩沒有的成就：名字與說明都拿掉，id 照留（Steam 的 API 名）；日文那張表照 id 一起拿
+      for (const o of node.initializer.elements) if (ts.isObjectLiteralExpression(o) && !o.properties.some(p => keyText(p) === 'demo')) {
+        for (const p of o.properties) if (ts.isPropertyAssignment(p) && !['id', 'g'].includes(keyText(p))) sib.set(p.initializer, 'sib');
+        const id = o.properties.find(p => keyText(p) === 'id'); if (id) achOff.add(id.initializer.text);
+      }
+    }
+    if (file === 'src/ach.js' && ts.isPropertyAssignment(node) && ts.isIdentifier(node.name) && achOff.has(node.name.text) && ts.isVariableDeclaration(node.parent.parent) && node.parent.parent.name.getText(sf) === 'JA') sib.set(node.initializer, 'sib');
+    if (ts.isArrayLiteralExpression(node) && node.elements.length >= 2 && node.elements.length <= 4 && node.elements.every(isStr) && node.elements.some(e => dead(e))) for (const e of node.elements) sib.set(e, 'rec');
+    ts.forEachChild(node, pre);
+  };
+  pre(sf); if (file === 'src/ach.js') pre(sf);   // 成就的日文表在 LIST 前面：再走一次才知道哪些 id 試玩沒有
+  const keep = (node) => { const p = node.parent; return p && ((ts.isCallExpression(p) && !/(?:^|\.)tr$/.test(p.expression.getText(sf)) && p.expression !== node) || ts.isElementAccessExpression(p) || (ts.isPropertyAssignment(p) && p.name === node) || ts.isBinaryExpression(p) && /^[=!]==?$/.test(p.operatorToken.getText(sf))); };   // 兄弟裡當鍵、當比較用的字照留（只在名單上才換）
   const visit = (node) => {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
-      const s = node.text, t = scrubString(s, zoneOf(node));
+      const z0 = zoneOf(node), s = node.text, t = scrubString(s, (z0 === 'sib' || z0 === 'rec') && keep(node) ? false : z0 === 'all' && !keep(node) ? 'allx' : z0);
       if (t !== s) {
         // 物件的鍵（'共工': …）也照換；import 之類不會有
         edits.push([node.getStart(sf), node.getEnd(), ts.isNoSubstitutionTemplateLiteral(node) ? '`' + t.replace(/[`\\$]/g, (c) => '\\' + c) + '`' : quote(t)]);
@@ -70,7 +101,7 @@ function scrubJs(ts, src, file) {
       }
     } else if (node.kind === ts.SyntaxKind.RegularExpressionLiteral) {
       const raw = node.getText(sf);
-      ZH_RE.lastIndex = 0; let t = raw.replace(ZH_RE, (w) => tokOf(w)); EN_RE.lastIndex = 0; t = t.replace(EN_RE, 'Ꙭ');
+      ZH_RE.lastIndex = 0; let t = raw.replace(ZH_RE, (w) => tokOf(w)); JA_RE.lastIndex = 0; t = t.replace(JA_RE, (w) => tokOf(w)); EN_RE.lastIndex = 0; t = t.replace(EN_RE, 'Ꙭ');
       if (t !== raw) edits.push([node.getStart(sf), node.getEnd(), t]);
     }
     ts.forEachChild(node, visit);
@@ -91,6 +122,30 @@ function applyEdits(src, edits) {
   edits.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
   const keep = []; let end = -1; for (const e of edits) { if (e[0] < end) continue; keep.push(e); end = e[1]; }   // 包在別的修改裡的不重複改
   let out = ''; let at = 0; for (const [a, b, t] of keep) { out += src.slice(at, a) + t; at = b; } return out + src.slice(at);
+}
+
+// ---------- HTML 的字 ----------
+// v0.10.15：標籤照引號切（data-en 的值裡可以有 <kbd>，原本的 >…< 正規式會把屬性切壞）；同一個元素的中文、data-en、data-ja 是一組，一個碰到名單三個一起拿掉
+const TAG_RE = /<(?:[^>"']|"[^"]*"|'[^']*')*>/g, ATTR_RE = /(\s(title|data-en|data-ja|data-en-title|data-ja-title|data-ja-ph|placeholder)=")([^"]*)(")/g;
+const texty = (t) => hasCjk(t) || /[a-zA-Z]/.test(t);
+function scrubHtml(part) {
+  const toks = []; let at = 0, m; TAG_RE.lastIndex = 0;
+  while ((m = TAG_RE.exec(part))) { if (m.index > at) toks.push({ text: true, s: part.slice(at, m.index) }); toks.push({ text: false, s: m[0] }); at = TAG_RE.lastIndex; }
+  if (at < part.length) toks.push({ text: true, s: part.slice(at) });
+  for (let i = 0; i < toks.length; i++) {
+    const k = toks[i];
+    if (k.text) { if (k.blank || (texty(k.s) && hit(k.s))) k.s = ''; continue; }
+    const attrs = [...k.s.matchAll(ATTR_RE)], next = toks[i + 1] && toks[i + 1].text ? toks[i + 1] : null;
+    const textGroup = attrs.filter(a => a[2] === 'data-en' || a[2] === 'data-ja'), titleGroup = attrs.filter(a => /title$/.test(a[2])), other = attrs.filter(a => a[2] === 'data-ja-ph' || a[2] === 'placeholder');
+    const textDead = textGroup.length && (textGroup.some(a => hit(a[3])) || (next && texty(next.s) && hit(next.s)));
+    const titleDead = titleGroup.some(a => hit(a[3])), otherDead = other.some(a => hit(a[3]));
+    if (textDead && next) next.blank = true;
+    k.s = k.s.replace(ATTR_RE, (all, a, name, t, b) => {
+      const dead = (name === 'data-en' || name === 'data-ja') ? textDead : /title$/.test(name) ? titleDead : otherDead;
+      return dead ? a + b : all;
+    });
+  }
+  return toks.map(t => t.s).join('');
 }
 
 // ---------- 生存之道 ----------
@@ -176,9 +231,7 @@ if (args.length === 2 && !args[0].startsWith('--')) {
       if (file === 'src/help-gist.js') src = regist(ts, src, hp.map, hp.rewritten);
       return '<script>' + scrubJs(ts, src, file) + '</script>';
     }
-    part = part.replace(/<!--[\s\S]*?-->/g, '');   // HTML 的註解
-    part = part.replace(/(>)([^<>]+)(<)/g, (all, a, t, b) => (hasCjk(t) || /[a-zA-Z]/.test(t)) && hit(t) ? a + b : all);
-    return part.replace(/(\s(?:title|data-en|data-ja|data-en-title|data-ja-title|data-ja-ph|placeholder)=")([^"]*)(")/g, (all, a, t, b) => hit(t) ? a + b : all);
+    return scrubHtml(part.replace(/<!--[\s\S]*?-->/g, ''));   // HTML 的註解拿掉，字照名單剪
   }).join('');
   if (/<script data-src=/.test(html)) throw new Error('有 <script data-src> 沒剪到');
   for (const [a] of CUT.TEXT) if (!textUsed.has(a)) throw new Error('cut.mjs 的換句找不到原句（原句改了？）：' + a.slice(0, 40));

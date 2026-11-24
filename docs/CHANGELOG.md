@@ -753,7 +753,7 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
   - 手柄測試按一下改成按住 100 毫秒、放開等 140 毫秒（原本 70／110）。畫面慢到每格 55 毫秒時，按一下可能只被讀到一次或沒讀到，v0.9.133 連著兩輪因此沒過，跟改的東西無關。
 - **合進 `main`** 是 v0.10.14（見那一節）。
 
-## v0.9.135 試玩單獨寫出來：本島加一座近島、再少一點、打包時剪掉後面的內容（使用者定，`docs/DAILY.md`〈一百六十八〉〈一百六十九〉）
+## v0.9.135 試玩單獨寫出來：本島加一座近島、再少一點、打包時剪掉後面的內容（第一章 `ch1`，合進 `main` 是 v0.10.15；使用者定，`docs/DAILY.md`〈一百六十八〉〈一百六十九〉）
 
 - **試玩的紙（第六版生成）**：
   - `glyphs.js`：`GEN_DEMO` 改 6（舊的試玩紙是 `GEN_DEMO_OLD` 4）、`PAPER[6]` 0.24（600×600，`WORLD_R` 300）、`MASS_BY[6]` 600。
@@ -795,10 +795,13 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
     - `BLANK_FNS`／`BLANK_TABLES` 裡的句子全拿掉；JS、CSS、HTML 的註解全拿掉。
     - 生存之道照 `cut.mjs` 的 `HELP_DROP`、`SOFT` 與 `help.mjs` 的 `HELP_REWRITE`（41 條中英日、帶原文雜湊）剪，`HELP_GIST` 重排。
     - 剪完掃 `STRICT`／`STRICT_EN`／`STRICT_JA`，剩了就不寫檔（`--scan` 單掃，`--help-hash` 印雜湊）。
+  - 同一組跟著剪（合進 `main` 時補）：`tr()` 的中文參數被剪，英日參數全拿掉；物件裡成對的欄（`name`／`en`／`ja`、`desc`／`enDesc`／`jaDesc`……）一欄被剪全組拿掉；鍵是後面名字的那一筆；試玩沒有的成就（`ach.js` 的 `LIST` 沒有 `demo`，連 `JA` 表）；`BLANK_ALL`（`KEY2`、`PILLAR_STELE`、取經與影子的方法、四珠的表……）連英文句子也拿；`BLANK_FNS`／`BLANK_TABLES` 也連英文。
+  - HTML 改照引號切標籤（`scrubHtml()`，原本 `data-en` 裡有 `<kbd>` 會被切壞）；同一元素的中文、`data-en`、`data-ja` 一組。正規式字面值也換日文名單。
+  - 名單補：願、試煉、閒遊、立極、無經、拿經、獸紋、豕影、下一章、紙的背面、罅、黃獸；英文 vow、guardian、rift、next chapter、back of the paper、Pillar Scroll、its scroll……；日文 神獣、鑿歯、燭竜、竜魂、黒曜、転送、経を持……。
   - 名單在 `scripts/demo/cut.mjs`。
   - `G.DEMO_NOT` 改成一個一個寫：原本寫成一長串，打包時被整串清空，試玩冒煙測試抓到的。
-  - 結果：3.73 MB → 3.01 MB。
+  - 結果：3.73 MB → 2.93 MB。
 - **CI**（`desktop.yml`）：正式庫打試玩前在暫存資料夾裝 `typescript@6.0.2`（`NODE_PATH` 指過去）；`scripts/demo/**` 也觸發。
 - **測試**：
-  - 新的 `scripts/smoke-demo.mjs`（打出來的檔 26 項、`--raw` 23 項）。
+  - 新的 `scripts/smoke-demo.mjs`（打出來的檔 27 項，含標籤都還成對；`--raw` 23 項）。
   - `smoke.mjs` 的試玩項目改照新規則：說明寫近島；超出試玩只看天數；試玩造得了孤帆、造不了方舟；結尾不點名；試玩是第六版、600 的紙。

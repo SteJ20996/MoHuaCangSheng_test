@@ -15,8 +15,10 @@ export const STRICT = [
   '山海衣', '方舟', '建木', '扶桑', '若木', '傳送', '黑曜', '虎符', '朱羽', '青鱗', '龍虎榜', '黃榜',
   // 外面的地
   '大漠', '雪原', '青野', '火山', '漠島', '火島', '雪島', '青島', '外島', '大陸', '孤嶼',
-  // 第二章
-  '第二章', '紙背', '后土', '土伯', '幽都',
+  // 第二章（v0.10.15：「下一章」「紙的背面」這類說法也算）
+  '第二章', '紙背', '后土', '土伯', '幽都', '下一章', '紙的背面', '往背面去',
+  // 還願、立極的試煉、閒遊（v0.10.15 補）
+  '願', '試煉', '閒遊', '立極', '無經', '獸紋', '拿經', '拿著經', '豕影',
 ];
 // 嚴格名單（英文、日文）：英文照整個字比（不分大小寫只在開頭）；日文照子字串
 export const STRICT_EN = [
@@ -26,13 +28,17 @@ export const STRICT_EN = [
   'Thunder of the Nine Gates', 'Zhulong', 'Azure Void', 'demon', 'demons', 'soul ring', 'Dragon Soul', 'Tiger Spirit', 'Phoenix Plume', 'scripture', 'scriptures',
   'Pavilion of Cherished Words', 'Nüwa', 'Nuwa', 'pillar of heaven', 'Pillar of Heaven', 'cord of the earth', 'Cord of the Earth', 'Mountains and Seas robe',
   'ark', 'arks', 'Jianmu', 'Fusang', 'Ruomu', 'tiger tally', 'azure scale', 'Dragon and Tiger', 'chapter two', 'Chapter Two', 'Houtu', 'Tubo', 'Youdu',
+  'next chapter', 'Next chapter', 'back of the paper', 'Earth Cord', 'rift',
+  'vow', 'vows', 'Vow', 'Vows', 'guardian', 'guardians', 'Guardian', 'Guardians', 'Trial unfinished', 'Pillar trial', 'Pillar Scroll', 'a trial', 'the trial', 'The trial', 'your trial', 'soul rings', 'cross-star', 'Demons', 'Demon', 'Scroll won',
+  'their scrolls', 'its scroll', 'the scroll', 'a scroll', 'no scroll', 'this scroll', 'swine shadow', 'Weeping pearls',
 ];
-export const STRICT_JA = ['青竜', '白虎', '朱雀', '玄武', '共工', '神兵', '魂環', '蜃', '鯤', '鵬', '方舟', '大魔王', '魔王', '取経', '惜字亭', '地維', '天柱', '女媧', '龍虎榜', '竜虎榜'];
+export const STRICT_JA = ['青竜', '白虎', '朱雀', '玄武', '共工', '神兵', '魂環', '蜃', '鯤', '鵬', '方舟', '大魔王', '魔王', '取経', '惜字亭', '地維', '天柱', '女媧', '龍虎榜', '竜虎榜', '次の章', '紙の裏', '願', '試練', '閑遊', '立極', '経巻', '獣紋',
+  '神獣', '鑿歯', '燭竜', '竜魂', '竜淵', '黒曜', '黄榜', '戦場', '戦績', '転送', '無経', '経を持', '経を取', '経は取', '経なし'];   // 日文新字體寫法跟中文不同的
 
 // 後面的東西的名字（整個字串剛好是它，就換成記號；單字的 齒 雕 畢 豨 龍 只在整個字串時換）
 export const LATER_KEYS = ['鮫', '蜃', '龍', '青龍', '齒', '白虎', '豨', '修蛇', '雕', '畢', '大風', '共工', '朱雀', '玄武', '鯤',
   '青鱗', '蜃殘體', '蜃珠', '鑿齒殘體', '虎符', '朱羽', '蠱雕殘體', '畢方羽', '青冥落羽', '燭龍焚溟', '九閽鳴雷', '曜刃', '黑曜石', '鮫綃', '鮫珠', '方舟',
-  '桑', '若', '建', '亭', '熔', '曜', '漠島', '火島', '雪島', '青島', '大漠', '火山', '雪原', '青野'];
+  '桑', '若', '建', '亭', '熔', '曜', '漠島', '火島', '雪島', '青島', '大漠', '火山', '雪原', '青野', '罅', '黃獸', '豕影'];
 
 // 只屬後面內容的方法（game.js 等）：裡面的中日文句子全拿掉（程式照舊，試玩走不到）
 export const BLANK_FNS = [
@@ -42,6 +48,11 @@ export const BLANK_FNS = [
 ];
 // 只屬後面內容的資料表（頂層的 const 名）：裡面的中日文句子全拿掉
 export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS', 'ENDING'];
+// 連英文句子也全拿掉的（v0.10.15：下一章的鑰、天柱下的碑，英文那句沒有名單上的字也講到紙的背面）
+export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele',
+  // 取經、影子、立極的試煉、惜字亭燒殘體、成就頁的謎、一局的回顧（試玩的結尾另寫 demoEnd）、四珠與見聞錄裡經卷那幾張表
+  'practiceWhy', 'swapAsk', 'bossYes', 'cancelRound', 'firstTalk', 'pickShade', 'burnShards', 'shadeDown', 'trialTick', 'teaseHtml', 'recapHtml',
+  'BT', 'BT_EN', 'BT_JA', 'BEAD_TEXT', 'BEAD_EN', 'BEAD_JA'];
 
 // 試玩沒有的東西（不是後面的內容，是第一章本島上「再少一點」拿掉的）：生存之道的條目碰到就拿掉，畫面上也不該出現（smoke-demo.mjs 照這個查）
 export const SOFT = {
