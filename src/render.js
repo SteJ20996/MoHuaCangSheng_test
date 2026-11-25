@@ -649,7 +649,7 @@
         const lr = ch === '燈' && world.isBig(x, y) ? 10 : d.light;   // 島外那盞燈塔照得最遠（v0.6.10 起燈都多照一格：燈 6、燈塔 10）
         let lavaSkip = false;   // 熔岩連成一片：每二乘二只點一盞（那一塊裡第一格熔岩，半徑 4），光差不多、算得少到四分之一；落單的熔岩照樣亮（v0.7）
         if (d.lava) { const bx = x & ~1, by = y & ~1; for (const [cx, cy] of [[bx, by], [bx + 1, by], [bx, by + 1], [bx + 1, by + 1]]) if (DB[world.get(cx, cy)].lava) { lavaSkip = cx !== x || cy !== y; break; } }
-        if (!lavaSkip && (lr > 0 || burning || lit)) lights.push({ x, y, r: Math.max(d.lava ? 4 : lr, burning ? 2.5 : 0, lit ? 3 : 0), c: burning || d.kind === 'fire' || d.lava ? FIRE : lit ? STOVE : lr >= 9 ? BEACON : LAMP });
+        if (!lavaSkip && (lr > 0 || burning || lit)) lights.push({ x, y, r: Math.max(d.lava ? 4 : lr, burning ? 2.5 : 0, lit ? 3 : 0), c: burning || d.kind === 'fire' || d.lava ? FIRE : lit ? STOVE : d.lightC ? d.lightC : lr >= 9 ? BEACON : LAMP });   // v0.9.142 燐：淡金（lightC）
         const gs = sub && sub.get(U.key(x, y));
         if (gs) {   // 淖：褐、微微晃；泥：淡褐；焦：焦黑帶一點火光
           if (gs === '湧' || gs === '濤' || gs === '濤身') {   // v0.9.91 浪：湧是一排淺淺的浪花；濤是兩排厚、深藍的一道水牆，浪頭一排白沫（字等地上畫完再寫）

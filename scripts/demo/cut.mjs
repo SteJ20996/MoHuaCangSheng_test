@@ -38,7 +38,7 @@ export const STRICT_JA = ['青竜', '白虎', '朱雀', '玄武', '共工', '神
 // 後面的東西的名字（整個字串剛好是它，就換成記號；單字的 齒 雕 畢 豨 龍 只在整個字串時換）
 export const LATER_KEYS = ['鮫', '蜃', '龍', '青龍', '齒', '白虎', '豨', '修蛇', '雕', '畢', '大風', '共工', '朱雀', '玄武', '鯤',
   '青鱗', '蜃殘體', '蜃珠', '鑿齒殘體', '虎符', '朱羽', '蠱雕殘體', '畢方羽', '青冥落羽', '燭龍焚溟', '九閽鳴雷', '曜刃', '黑曜石', '鮫綃', '鮫珠', '方舟',
-  '桑', '若', '建', '亭', '熔', '曜', '漠島', '火島', '雪島', '青島', '大漠', '火山', '雪原', '青野', '罅', '黃獸', '豕影'];
+  '桑', '若', '建', '亭', '熔', '曜', '漠島', '火島', '雪島', '青島', '大漠', '火山', '雪原', '青野', '罅', '黃獸', '豕影', '燐'];
 
 // 只屬後面內容的方法（game.js 等）：裡面的中日文句子全拿掉（程式照舊，試玩走不到）
 export const BLANK_FNS = [
@@ -49,7 +49,8 @@ export const BLANK_FNS = [
 // 只屬後面內容的資料表（頂層的 const 名）：裡面的中日文句子全拿掉
 export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS', 'ENDING', 'TOKENS'];
 // 連英文句子也全拿掉的（v0.10.15：下一章的鑰、天柱下的碑，英文那句沒有名單上的字也講到紙的背面）
-export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele', 'snakeCoilWarn', 'snakeCoilMiss',   // v0.9.136 修蛇纏舟的預警與落空
+export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele', 'rushText', 'placePhos',   // v0.9.142 衝榜的字、碑四周的燐
+  'snakeCoilWarn', 'snakeCoilMiss',   // v0.9.136 修蛇纏舟的預警與落空
   // 取經、影子、立極的試煉、惜字亭燒殘體、成就頁的謎、一局的回顧（試玩的結尾另寫 demoEnd）、四珠與見聞錄裡經卷那幾張表
   'practiceWhy', 'swapAsk', 'bossYes', 'cancelRound', 'firstTalk', 'pickShade', 'burnShards', 'shadeDown', 'trialTick', 'teaseHtml', 'recapHtml',
   'BT', 'BT_EN', 'BT_JA', 'BEAD_TEXT', 'BEAD_EN', 'BEAD_JA',
