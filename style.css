@@ -138,6 +138,7 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 #bossbar.stages .bb-bar::before, #bossbar.stages .bb-bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--paper); z-index: 1; }   /* v0.9.10 立極：三段的線 */
 #bossbar.stages .bb-bar::before { left: 33.333%; } #bossbar.stages .bb-bar::after { left: 66.667%; }
 #bossbar.guard { border-color: #24766b; } #bossbar.lock { border-color: var(--red); animation: low-flash 1s infinite; }
+#bossbar.regen .bb-bar i { background: linear-gradient(90deg, #8f2c20, #b4392a 70%, #4f8a5b); animation: regen-pulse 1.2s ease-in-out infinite; } @keyframes regen-pulse { 50% { filter: brightness(1.25) saturate(1.2); } }   /* v0.9.140 共工久未受傷回血：命條尾巴泛綠、一明一暗 */
 #bossask-text ul { margin: 8px 0 0; padding-left: 20px; text-align: left; } #bossask-text li { margin: 3px 0; }
 #bossask-text li.warn { color: var(--red); } #bossask-text li.warn.ink { color: #1c1a17; }
 .panel button.red { background: var(--red); border-color: var(--red); color: var(--paper); }   /* v0.8.21：拿錯經的「確認」是紅色，沒經的是黑色（照舊的墨色鈕） */
