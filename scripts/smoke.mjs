@@ -3835,6 +3835,33 @@ const result = await page.evaluate(async () => {
           keepMeta && notInto && offField, { keepMeta, tf, bf, fish, notInto, spot, at: [p.x, p.y], fx });
       } finally { p.bag = keepBag; p.sel = keepSel; g.barSig = ''; g.buildBag(); for (const k of mine()) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, '草'); w.tossed.delete(k); } } }
   }
+  { // v0.9.144（使用者問：扔掉的東西能不能保留成色、計數）扔出去再撿回來，菜的成色、果與五穀每顆的日子、個數都在，擱在地上照樣算日子；地上的小囊寫著新陳；囊滿撿不全時留下的照原樣（網的加固次數、琴的絲弦）
+    calm(); p.sailing = false; p.ship = null; p.swimming = false; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i || j) w.set(p.x + i, p.y + j, '草');
+    const keepBag = p.bag, keepSel = p.sel, keepTools = p.tools, keepTool = p.tool, keepT = w.time, keepF = [p.fx, p.fy], tossed0 = new Set(w.tossed.keys()), mine = () => [...w.tossed.keys()].filter(k => !tossed0.has(k)), sel = (n) => { p.sel = p.bag.findIndex(s => s.n === n); };
+    const wipe = () => { for (const k of mine()) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, '草'); w.tossed.delete(k); } };
+    try {
+      const d0 = g.day(); p.tools = []; p.tool = -1;
+      p.bag = [{ n: '稻飯', c: 5, q: 'old' }, { n: '果', c: 4, ds: [d0 - 6, d0 - 5, d0 - 2, d0 - 1] }, { n: '稻', c: 3, ds: [d0 - 30, d0 - 20, d0 - 1] }]; g.barSig = ''; g.buildBag();
+      sel('稻飯'); g.openToss(); g.tossSet(2); g.tossYes(); sel('果'); g.openToss(); g.tossSet(4); g.tossYes(); sel('稻'); g.openToss(); g.tossSet(2); g.tossYes();
+      const k0 = mine()[0], [bx, by] = k0 ? U.unkey(k0) : [0, 0], one = mine().length === 1;
+      w.time = U.r4(w.time + 3 * XIEYI.DAY); const d1 = g.day();   // 在地上擱三日
+      g.pickBag({ x: bx, y: by });
+      const dish = p.bag.filter(x => x.n === '稻飯'), fr = p.bag.find(x => x.n === '果'), gr = p.bag.find(x => x.n === '稻');
+      const back = one && dish.length === 1 && dish[0].c === 5 && dish[0].q === 'old' && !!fr && fr.c === 4 && fr.ds.join() === [d0 - 6, d0 - 5, d0 - 2, d0 - 1].join() && !!gr && gr.c === 3 && gr.ds.join() === [d0 - 30, d0 - 20, d0 - 1].join() && d1 - d0 === 3 && d1 - fr.ds[0] === 9;
+      wipe();
+      p.bag = [{ n: '稻飯', c: 3, q: 'new' }]; g.barSig = ''; g.buildBag(); sel('稻飯'); g.openToss(); g.tossSet(3); g.tossYes(); const k1 = mine()[0], [hx, hy] = U.unkey(k1);
+      p.fx = hx - p.x; p.fy = hy - p.y; g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); const said = document.getElementById('msg').textContent;
+      wipe();
+      const full = []; for (let i = 0; i < g.slots(); i++) full.push({ n: '石', c: 64 }); p.bag = full; g.barSig = '';
+      const kx = p.x + 2, ky = p.y, kk = U.key(kx, ky); w.set(kx, ky, '囊'); w.bags.set(kk, [{ n: '琴', c: 1, silk: 1 }, { n: '漁網', c: 1, dur: 12, rf: 2 }, { n: '果', c: 2, ds: [d0 - 4, d0 - 3] }]); w.tossed.set(kk, { until: U.r4(w.time + 19 * XIEYI.DAY), was: '草' });
+      g.pickBag({ x: kx, y: ky }); const left = w.bags.get(kk) || [], qin = left.find(x => x.n === '琴'), net = left.find(x => x.n === '漁網'), lf = left.find(x => x.n === '果');
+      const kept = !!qin && qin.silk === 1 && !!net && net.rf === 2 && net.dur === 12 && !!lf && lf.ds.join() === [d0 - 4, d0 - 3].join();
+      w.bags.delete(kk); w.tossed.delete(kk); w.set(kx, ky, '草');
+      ok('v0.9.144 (user): discarded things keep their quality and their count — a dish made with aged grain comes back aged, fruit and grain keep the day each one was picked or reaped (and go on ageing while they lie on the ground), and the numbers add up; when your bag is too full to take everything back, what stays in the small bag stays as it was (a net keeps how many times it was mended, a qin keeps its silk strings)',
+        back && kept, { back, kept, one, dish, fr, gr, d0, d1, left });
+      ok('v0.9.144: facing a discarded small bag, the prompt says whether the dish in it was made with new or aged grain', /小囊（稻飯（新）×3）/.test(said), said);
+    } finally { p.bag = keepBag; p.sel = keepSel; p.tools = keepTools; p.tool = keepTool; w.time = keepT; p.fx = keepF[0]; p.fy = keepF[1]; g.barSig = ''; g.buildBag(); wipe(); }
+  }
   // ============ v0.9.59：不寐（第四日起罰、每日加一倍到五倍、頭三日不算、戰中四成、打盹）、方舟上的床、陸上慢一成、小印畫成圖 ============
   { const D = window.XIEYI.DAY, t0 = w.time, keepTest = g.test, keepAw = p.awake, keepTr = p.trial, keepF = p.fight, keepX = p.x, keepY = p.y, ents0 = g.ents.list.slice();
     g.test = false; p.fight = null; p.trial = null; g.ents.list = g.ents.list.filter(e => e.type !== '魄' && e.type !== '蜃');
@@ -8343,10 +8370,17 @@ try {
       return { rush: g.rush, seed: g.seed, saved: sv.rush, ex, exText: /衝榜/.test(exText), imp: imp.why || '', on, off }; });
     ok2('v0.9.142 (user): the 衝榜 (Ranked) switch shows on the start page only once you have felled Gonggong (achievement 立極), with a one-time note; switched on it greys the seed box and says the island is random, no export or import, the time goes to the Steam world board', r0.hid && r1.shown && r1.text === '衝榜：關' && r1.note && r2.text === '衝榜：開' && r2.seedOff && r2.hint && r2.told === '1', { r0, r1, r2 });
     ok2('v0.9.142 (user): …a ranked game ignores the typed or linked seed (a random island), is saved as ranked, refuses export and import, and only a ranked game sends its time to the Steam world board', r3.rush && r3.seed !== 4242 && r3.saved === 1 && r3.ex === true && r3.exText && /衝榜/.test(r3.imp) && r3.on === 1 && r3.off === 0, r3);
+    const dm = await page.evaluate(() => { try { const g = XIEYI.game, GM = XIEYI.Game, sv = g.saveObj(); sv.demo = 1; sv.rush = 1; const s = JSON.parse(GM.sealStr(sv)); g.load(s); return { rush: g.rush }; } catch (e) { return { err: String(e && e.message || e) }; } });   // v0.9.144：試玩的存檔（帶封、卻寫著衝榜）讀進正式版也不衝榜
+    ok2('v0.9.144 (user): a demo save brought into the full game is never ranked, even one that says it is', dm.rush === false, dm);
     const rushBtn = () => page.evaluate(() => { const b = document.getElementById('btn-rush'); return { dis: b.disabled, text: b.textContent, hint: document.getElementById('new-hint').textContent }; });
     await page.goto(base, { waitUntil: 'load' }); await page.evaluate(() => { localStorage.setItem('xieyi.carry', '50@2:n'); localStorage.setItem('xieyi.carry.clk', JSON.stringify({ t: 100, low: 'normal', slot: 2 })); }); await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150); const c0 = await rushBtn();
     await page.evaluate(() => localStorage.setItem('xieyi.carry.clk', JSON.stringify({ t: 100, low: 'normal', slot: 2, rush: 1 }))); await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150); const c1 = await rushBtn();
     ok2('v0.9.142: …crossing the sea carries it over — from an unranked game the switch is locked off, from a ranked one locked on', c0.dis && c0.text === '衝榜：關' && /不是衝榜/.test(c0.hint) && c1.dis && c1.text === '衝榜：開' && /也衝榜/.test(c1.hint), { c0, c1 });
+    await page.evaluate(() => { localStorage.removeItem('xieyi.carry'); localStorage.removeItem('xieyi.carry.clk'); localStorage.setItem('xieyi.ach', JSON.stringify({ v: 1, got: { GONG: { t: 1, day: 30, edited: 1 } } })); }); await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150);
+    const e0 = await page.evaluate(() => ({ hid: document.getElementById('btn-rush').classList.contains('hidden'), ed: (window.ACH.got('GONG') || {}).edited }));
+    await page.evaluate(() => localStorage.setItem('xieyi.ach', JSON.stringify({ v: 1, got: { GONG: { t: 1, day: 30, ver: 'v0.9.143', k: 'forged' } } }))); await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150);
+    const e1 = await page.evaluate(() => ({ hid: document.getElementById('btn-rush').classList.contains('hidden'), ed: (window.ACH.got('GONG') || {}).edited }));
+    ok2('v0.9.144 (user): the 衝榜 switch needs Gonggong felled in your own full game — a 立極 from an edited save (marked edited, never sent to Steam) or one whose seal was forged does not open it', e0.hid && e0.ed === 1 && e1.hid && e1.ed === 1, { e0, e1 });
     await clear(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
