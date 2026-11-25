@@ -6923,8 +6923,9 @@ const result = await page.evaluate(async () => {
           const mOk = !!mv && sw.x >= mv.ox && sw.x <= mv.ox + mv.N && sw.y >= mv.oy && sw.y <= mv.oy + mv.N;
           ok('v0.10.27 (user): under the paper the big map’s Directions (G) lists the rift, the four cords (once Houtu has told of them) and the Ruomu roots you have reached — not the lairs above — and picking one says which way and how far and draws the map out to it', gOk && mOk, { ids: gp.map(z => z.id), gt, mv: mv && [mv.ox, mv.oy, mv.N] });
           const D27 = XIEYI.DAY; g.world.time = 2 * D27 + 10; const n0 = C.nudge('houtu'); g.world.time = 5 * D27 + 10; const n1 = C.nudge('houtu'), n2 = C.nudge('houtu'); st.nudged = 0; const y1 = C.nudge('yellow');
-          const dOk = !n0 && !!n1 && /西南背陽那一條還鬆著/.test(n1) && /約 \d+ 格/.test(n1) && !n2 && !!y1 && /嗅/.test(y1);
-          ok('v0.10.27 (user): after three days with no cord tied (or tree grown), Houtu — or the yellow beasts at the rift, once they have said all they had to — says which loose cord is nearest and which way it lies; once a day, not before three days', dOk, { n0, n1, n2, y1 });
+          const near = C.untied().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0], nearName = near ? near.dir + near.name : '?';   // 照離你最近的那一條（地縫在哪一角附近，各島不同）
+          const dOk = !n0 && !!n1 && n1.indexOf(nearName + '那一條還鬆著') >= 0 && /約 \d+ 格/.test(n1) && !n2 && !!y1 && /嗅/.test(y1) && y1.indexOf(nearName) >= 0;
+          ok('v0.10.27 (user): after three days with no cord tied (or tree grown), Houtu — or the yellow beasts at the rift, once they have said all they had to — says which loose cord is nearest and which way it lies; once a day, not before three days', dOk, { n0, n1, n2, y1, nearName });
         } finally { g.under = un0; st.knots = keep27.knots; st.knotTip = keep27.tip; st.houtu = keep27.houtu; st.trees = keep27.trees; st.nudged = keep27.nudged; st.end = keep27.end; p.x = p.rx = keep27.x; p.y = p.ry = keep27.y; g.world.time = keep27.time; }
       }
       { // v0.10.23 成就「幽都」一組十五個、魔物誌「幽都」八張（docs/DAILY.md〈一百七十四〉）
