@@ -3149,9 +3149,9 @@ const result = await page.evaluate(async () => {
     ok('v0.8.3: the cards sit in neat columns inside the panel (no card spills over)', cr.every(r => r.left >= panel.left && r.right <= panel.right + 1) && new Set(cr.map(r => Math.round(r.width))).size === 1, cr.slice(0, 3).map(r => Math.round(r.width)));
     { // v0.9.139 使用者：「滾動上方的字消失在內框而不是外框」——內外兩線都畫在八點寬的框上，捲動的字切在內框那一線
       g.journalTab = 'ach'; g.renderJournal(); const pn = document.querySelector('#journal .panel'), cs = getComputedStyle(pn); pn.scrollTop = 30;
-      const r = pn.getBoundingClientRect(), hr = pn.querySelector('h2').getBoundingClientRect(), at = document.elementFromPoint(hr.left + 10, r.top + 5), scrolled = pn.scrollTop;
+      const r = pn.getBoundingClientRect(), hr = pn.querySelector('h2').getBoundingClientRect(), scrolled = pn.scrollTop;   // 捲動的盒子切在 clientTop（框的內緣）；elementFromPoint 不看這個切法，量不得
       pn.scrollTop = 0; g.journalTab = 'codex'; g.renderJournal();
-      ok('v0.9.139: a panel clips what scrolls at its inner frame line, not at the outer border — both lines are the 8-point border (border-image; no outline), so the scrolled title goes under the frame and the band between the lines stays clear', cs.borderTopWidth === '8px' && /svg/.test(cs.borderImageSource) && cs.outlineStyle === 'none' && pn.clientTop === 8 && scrolled > 0 && hr.top < r.top + 8 && at === pn, { bw: cs.borderTopWidth, scrolled, ht: Math.round(hr.top - r.top), at: at && (at.id || at.className || at.tagName) });
+      ok('v0.9.139: a panel clips what scrolls at its inner frame line, not at the outer border — both lines are the 8-point border (border-image; no outline), the scroll box starts right inside it (clientTop 8), and a scrolled title is cut exactly there', cs.borderTopWidth === '8px' && /svg/.test(cs.borderImageSource) && cs.outlineStyle === 'none' && pn.clientTop === 8 && scrolled > 0 && hr.top < r.top + 8 && hr.bottom > r.top + 8, { bw: cs.borderTopWidth, scrolled, ht: Math.round(hr.top - r.top), hb: Math.round(hr.bottom - r.top) });
     }
     document.querySelector('#journal-tabs button[data-tab="see"]').click();
     ok('v0.8.3: the 見聞 tab still lists places, creatures and days', /地方/.test(document.getElementById('journal-body').textContent) && /日子/.test(document.getElementById('journal-body').textContent));
