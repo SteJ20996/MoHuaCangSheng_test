@@ -323,7 +323,7 @@
       if (st.stick) dpadTap(st, DPAD); else S.dpad = '';   // v0.9.79：十字鍵 ↑觀天 ↓睡 ←→遠近
     }
     press(e, 'a', 'KeyE');
-    for (const r of ['x', 'y', 'minus', 'plus', 'ls']) if (e[r] === 1) tap(WORLD[r]);
+    for (const r of ['x', 'y', 'minus', 'plus', 'ls']) if (e[r] === 1) { if (r === 'y' && st.btn.l && st.btn.r) { const g = game(); if (g && g.openToss) g.openToss(); continue; } tap(WORLD[r]); }   // v0.9.141 使用者定：按住 L1 R1 再按 Y 是扔（Y 單按照舊是吃）
     shoulders(st, e, now);
     if (e.b === 1) openMenu();
   }
@@ -336,8 +336,9 @@
       if (e[r] === 1) S.arm[r] = false;
       else if (e[r] === -1) { if (!S.arm[r] && ok() && g.padArms) g.padArms(grp); S.arm[r] = false; }
     }
+    if (st.btn.l && st.btn.r) { S.lrDone.l = true; S.lrDone.r = true; }   // v0.9.141：L1 R1 一起按著是要扔（再按 Y），放開時不換物品、不跳大類
     for (const [r, d] of [['l', -1], ['r', 1]]) {
-      if (e[r] === 1) { S.lr[r] = now; S.lrDone[r] = false; }
+      if (e[r] === 1) { S.lr[r] = now; S.lrDone[r] = false; if (st.btn.l && st.btn.r) S.lrDone[r] = true; }
       else if (st.btn[r] && S.lr[r] && !S.lrDone[r] && now - S.lr[r] >= LONG) { S.lrDone[r] = true; if (ok() && g.jumpKind) g.jumpKind(d); }
       if (e[r] === -1) { if (S.lr[r] && !S.lrDone[r]) tap(WORLD[r]); S.lr[r] = 0; S.lrDone[r] = false; }
     }
@@ -358,10 +359,15 @@
       if (e.x === 1) kbBack(); if (e.y === 1) kbType(' '); if (e.b === 1 || e.plus === 1) kbClose();
       return;
     }
+    if (id === 'toss') {   // v0.9.141 使用者定：扔多少用右搖桿撥（左右一個、上下十個；按著連調）
+      const g = game(), ax = Math.abs(st.rx) >= Math.abs(st.ry) ? st.rx : 0, ay = ax ? 0 : st.ry, d = ax > 0.5 ? 1 : ax < -0.5 ? -1 : ay < -0.5 ? 10 : ay > 0.5 ? -10 : 0;
+      if (!d) S.tossRep = null; else if (!S.tossRep || S.tossRep.d !== d) { S.tossRep = { d, t: now + 380 }; if (g && g.tossStep) g.tossStep(d); }
+      else if (now >= S.tossRep.t) { S.tossRep.t = now + 70; if (g && g.tossStep) g.tossStep(d); }
+    }
     if (pan) { const v = dir8(st.lx, st.ly, st.dz, null); repeatDir(v === null ? null : SEC_V[v], now, (vv, rep) => { for (const c of ARROWS(vv)) send('keydown', c, rep); for (const c of ARROWS(vv)) send('keyup', c); });
       if (st.dx || st.dy) { if (S.rep.d !== st.dx + ',' + st.dy) { S.rep.d = st.dx + ',' + st.dy; nav(scope, [st.dx, st.dy]); } } else S.rep.d = ''; }
     else { const v = moveVec(st, true); repeatDir(v ? (v[0] && v[1] ? [v[0], 0] : v) : null, now, (vv) => nav(scope, vv)); }
-    if (Math.abs(st.ry) > 0.3) scrollPanel(scope, st.ry * 16);
+    if (Math.abs(st.ry) > 0.3 && id !== 'toss') scrollPanel(scope, st.ry * 16);
     if (e.a === 1) { if (S.focus && scope.contains(S.focus)) activate(S.focus); else tap('Enter'); }
     if (e.b === 1) { if (id === 'padmenu') closeMenu(); else if (id === 'padset') closePadset(); else tap('Escape'); }
     if (e.plus === 1) { if (id === 'padmenu') closeMenu(); else if (id === 'padset') closePadset(); else tap('Escape'); }

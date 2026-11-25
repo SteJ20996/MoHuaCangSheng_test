@@ -174,11 +174,12 @@
       if (!BY[id]) return false;
       const o = read(); if (o.got[id]) return false;
       o.got[id] = Object.assign({ t: Date.now() }, info || {}); write();
-      const s = steam(); if (s) try { s.unlock(id); } catch (e) { /* Steam 沒開也不礙事 */ }
+      const s = steam(); if (s && !(info && info.edited)) try { s.unlock(id); } catch (e) { /* Steam 沒開也不礙事 */ }   // v0.9.141：手改過的存檔裡拿到的不報
       return true;
     },
     // 開遊戲時把本機記著的都報一次給 Steam（離線、網頁版、試玩裡拿到的，在完整版補上）
-    sync() { const s = steam(); if (!s) return 0; const ids = Object.keys(read().got); try { if (typeof s.sync === 'function') s.sync(ids); else ids.forEach(id => s.unlock(id)); } catch (e) { return 0; } return ids.length; },
+    sync() { const s = steam(); if (!s) return 0; const got = read().got, ids = Object.keys(got).filter(id => !(got[id] && got[id].edited));   // v0.9.141：手改過的存檔裡拿到的不補報
+      try { if (typeof s.sync === 'function') s.sync(ids); else ids.forEach(id => s.unlock(id)); } catch (e) { return 0; } return ids.length; },
     reload() { mem = null; return read(); },
     // v0.9.76 使用者定：連上 Steam 時遊戲裡不另跳成就通知（Steam 的覆蓋層自己會跳，兩個疊著重複）；見聞錄照記。試玩、網頁版、Steam 沒開照舊跳
     steamOn() { const s = steam(); if (!s || typeof s.state !== 'function') return false; try { return s.state() === 'on'; } catch (e) { return false; } },
