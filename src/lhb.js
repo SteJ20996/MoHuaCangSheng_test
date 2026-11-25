@@ -15,20 +15,22 @@
     const r = blank(); if (!o || typeof o !== 'object') return r;
     if (Array.isArray(o.runs)) for (const e of o.runs) {
       if (!e || typeof e !== 'object' || typeof e.gid !== 'string' || !(num(e.t) > 0)) continue;
-      r.runs.push({ d: DS.indexOf(e.d) >= 0 ? e.d : 'hard', gid: e.gid.slice(0, 40), seed: num(e.seed) | 0, t: Math.round(num(e.t) * 10000) / 10000, day: Math.max(1, num(e.day) | 0), at: num(e.at), ver: typeof e.ver === 'string' ? e.ver.slice(0, 16).replace(/[<>&"]/g, '') : '', gold: e.gold ? 1 : 0, solo: e.solo ? 1 : 0, ...(e.x ? { x: 1 } : {}) });   // v0.9.141：x＝手改過的存檔打出來的（只記本機、不報 Steam）
+      r.runs.push({ d: DS.indexOf(e.d) >= 0 ? e.d : 'hard', gid: e.gid.slice(0, 40), seed: num(e.seed) | 0, t: Math.round(num(e.t) * 10000) / 10000, day: Math.max(1, num(e.day) | 0), at: num(e.at), ver: typeof e.ver === 'string' ? e.ver.slice(0, 16).replace(/[<>&"]/g, '') : '', gold: e.gold ? 1 : 0, solo: e.solo ? 1 : 0, ...(e.x ? { x: 1 } : {}), ...(e.r ? { r: 1 } : {}) });   // v0.9.142：r＝衝榜的局（只有這種局報 Steam 世界榜）   // v0.9.141：x＝手改過的存檔打出來的（只記本機、不報 Steam）
     }
     if (o.clk && typeof o.clk === 'object') for (const g of Object.keys(o.clk)) { const c = o.clk[g]; if (Array.isArray(c) && num(c[0]) > 0) r.clk[g.slice(0, 40)] = [num(c[0]), num(c[1])]; }
     return r;
   };
   const sort = (runs) => runs.sort((a, b) => a.t - b.t || a.at - b.at);
   const top = (runs) => { const out = []; for (const d of DS) out.push(...sort(runs.filter(e => e.d === d)).slice(0, MAX)); return out; };   // 每一榜各留前 MAX 名（v0.9.104 以前只有宗師一榜，沒寫 d 的算宗師）
-  const read = () => { try { return clean(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return blank(); } };
+  // v0.9.142 使用者定：龍虎榜這一份也加一道輕封。封對不上＝手改過：每一局都記成 x（本機榜照列、不報 Steam）；沒有封的（以前存的）照收
+  const SEAL_L = 'xieyi-lhb-seal-1', sealOf = (o) => { const c = Object.assign({}, o); delete c.seal; return window.U && U.seal ? U.seal(SEAL_L + JSON.stringify(c)) : ''; };
+  const read = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'), bad = !!o && typeof o === 'object' && typeof o.seal === 'string' && o.seal !== sealOf(o), r = clean(o); if (bad) for (const e of r.runs) e.x = 1; return r; } catch (e) { return blank(); } };
   const write = (d) => {   // 寫前先跟 localStorage 裡的併（別的分頁剛寫過的不蓋掉）
     try {
       const m = merge(read(), d), keepG = new Set(m.runs.map(e => e.gid));
       const loose = Object.keys(m.clk).filter(g => !keepG.has(g)).sort((a, b) => m.clk[b][1] - m.clk[a][1]);
       for (const g of loose.slice(CLK_MAX)) delete m.clk[g];   // 沒上榜的局只留最近的二十四局
-      localStorage.setItem(KEY, JSON.stringify(m)); return true;
+      m.seal = sealOf(m); localStorage.setItem(KEY, JSON.stringify(m)); return true;   // v0.9.142 封上
     } catch (e) { return false; }
   };
   const merge = (a, b) => {   // 兩份併起來：同一局取先記下的那一回、時鐘取大的
@@ -64,7 +66,7 @@
     upload(e) { const s = steam(); if (!s || !e || !BOARDS[e.d] || !(e.t > 0)) return false; try { s.lbUpload(BOARDS[e.d], Math.round(e.t * 1000), [e.day | 0, e.gold ? 1 : 0, e.solo ? 1 : 0, e.seed | 0]); return true; } catch (err) { return false; } },
     sync() {   // 開遊戲時：本機各榜最快的那一局補報一次（KeepBest，重報不礙事；斃共工那時 Steam 沒開也補得上）
       const s = steam(); if (!s || typeof s.state !== 'function') return 0; let on = false; try { on = s.state() === 'on'; } catch (e) { on = false; } if (!on) return 0;
-      let n = 0; for (const d of DS) { const r = LHB.list(d).find(e => !e.x); if (r && LHB.upload(r)) n++; } return n;   // v0.9.141：手改過的存檔打出來的（x）不補報
+      let n = 0; for (const d of DS) { const r = LHB.list(d).find(e => !e.x && e.r); if (r && LHB.upload(r)) n++; } return n;   // v0.9.141：手改過的存檔打出來的（x）不補報；v0.9.142：只補報衝榜的局（r）
     },
     world(d) {   // 世界榜：前十名與自己附近；回 Promise<{ ok, top, near, why }>，每一列 { rank, t, day, gold, solo, name, me }
       const s = steam(); if (!s || typeof s.lbTop !== 'function' || !BOARDS[d]) return Promise.resolve({ ok: false, why: 'off' });

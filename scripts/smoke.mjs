@@ -14,7 +14,7 @@ fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8' } });   // v0.9.3：沒設語系（C）時 Chromium 會把中文檔名換成「download」；玩家的電腦都是 UTF-8
 {   // v0.9.86：非中文系統預設英文（en.js 的 AUTO）打開了；Playwright 不給 locale 時一律 en-US，這套檢查照中文寫，所以每一頁都當成繁中系統開（要看英文的另外帶 locale 或 xieyi.lang）
   const np = browser.newPage.bind(browser), nc = browser.newContext.bind(browser);
-  const noTut = () => { try { if (!/[?&]tut=1/.test(location.search) && !localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); } catch (e) { /* ignore */ } };   // v0.9.129：開局問要不要教程會停住遊戲；測試的每一頁先當成看過了（教程自己的測試用 ?tut=1）
+  const noTut = () => { try { if (!/[?&]tut=1/.test(location.search) && !localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); if (!localStorage.getItem('xieyi.rushTold')) localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { /* ignore */ } };   // v0.9.142：衝榜的第一回提醒也先當成說過了（它自己的測試設成 '0' 再看）   // v0.9.129：開局問要不要教程會停住遊戲；測試的每一頁先當成看過了（教程自己的測試用 ?tut=1）
   browser.newPage = async (o = {}) => { const pg = await np({ locale: 'zh-TW', ...o }); await pg.addInitScript(noTut); return pg; };
   browser.newContext = async (o = {}) => { const c = await nc({ locale: 'zh-TW', ...o }); await c.addInitScript(noTut); return c; };
 }
@@ -3501,7 +3501,8 @@ const result = await page.evaluate(async () => {
     p.x = p.rx = z.x + 20; p.y = p.ry = z.y; E.px = p.x; E.py = p.y; p.sailing = false; p.swimming = false; p.fight = null; p.bosses = {}; p.trophies = {}; p.feats = []; p.gongLost = undefined;
     const stub = { pav: g.placePavilion, key: g.grantKey, stele: g.placePillarStele }; g.placePavilion = () => null; g.grantKey = () => {}; g.placePillarStele = () => {};   // 亭、鑰、碑不在這裡立（別的測試要用）
     const ups = [], steam0 = window.XIEYI_STEAM; window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a) };   // 假的 Steam 橋：只收上傳
-    g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = 1; document.getElementById('toasts').innerHTML = ''; g.kill(e); g.placePavilion = stub.pav; g.grantKey = stub.key; g.placePillarStele = stub.stele;
+    const rush0 = g.rush, phos0 = g.placePhos; g.rush = true; g.placePhos = () => 0;   // v0.9.142：只有衝榜的局報 Steam 世界榜，這裡當衝榜的局斃共工；碑四周的燐也不在這裡點
+    g.startFight('共工', 'none'); const e = g.bossEnt(); e.hp = 1; document.getElementById('toasts').innerHTML = ''; g.kill(e); g.placePavilion = stub.pav; g.grantKey = stub.key; g.placePillarStele = stub.stele; g.placePhos = phos0; g.rush = rush0;
     if (steam0 === undefined) delete window.XIEYI_STEAM; else window.XIEYI_STEAM = steam0;
     const rec = g.lhbRec, toast = document.getElementById('toasts').textContent, list = LHB.list().map(r => r.gid + ':' + r.t), c1 = g.clock; step(3050); const c2 = g.clock;
     const recap = g.recapHtml(), sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
@@ -3512,7 +3513,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.103: one game goes on the board once — slaying 共工 again from an older save does not replace the first time', r2 === 2 && Math.abs(first.t - 3725.4) < 1e-6, [r2, first]); }
     { const m = JSON.parse(JSON.stringify(LHB.merge({ v: 1, runs: [{ gid: 'x', t: 300, day: 9, at: 5 }], clk: { x: [300, 5], y: [40, 1] } }, { v: 1, runs: [{ gid: 'z', t: 200, day: 8, at: 6 }, { gid: 'x', t: 250, day: 9, at: 7 }], clk: { y: [80, 2] } })));
       ok('v0.9.103: two copies of the board (e.g. from Steam Cloud) merge — both games kept, the same game keeps its first record, clocks take the longer', m.runs.map(r => r.gid + r.t).join() === 'z200,x300' && m.clk.y[0] === 80 && m.clk.x[0] === 300, m); }
-    { for (let i = 0; i < 12; i++) LHB.add({ d: 'easy', gid: 'e' + i, seed: i, t: 1000 + i, day: 9, at: 100 + i }); const easy = LHB.list('easy'), hard = LHB.list('hard'), r0 = LHB.rankOf('e0');
+    { for (let i = 0; i < 12; i++) LHB.add({ d: 'easy', gid: 'e' + i, seed: i, t: 1000 + i, day: 9, at: 100 + i, r: 1 });   /* v0.9.142：r＝衝榜的局（補報只挑這種） */ const easy = LHB.list('easy'), hard = LHB.list('hard'), r0 = LHB.rankOf('e0');
       ok('v0.9.104: four boards, one per difficulty, each keeping its own top ten (twelve 初履 runs leave ten there and the 宗師 board as it was)', easy.length === 10 && easy[0].gid === 'e0' && easy.every(r => r.d === 'easy') && hard.length === 3 && hard.every(r => r.d === 'hard') && r0 === 1 && !LHB.list('story').length, [easy.length, hard.length, r0]); }
     { const ups = [], steam0 = window.XIEYI_STEAM; window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a), state: () => 'on' }; const n = LHB.sync(); window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a), state: () => 'no-steam' }; const n2 = LHB.sync(); if (steam0 === undefined) delete window.XIEYI_STEAM; else window.XIEYI_STEAM = steam0;
       ok('v0.9.104: opening the game with Steam running re-sends the fastest run of each board (Steam keeps the best), nothing when Steam is off', n === 2 && ups.length === 2 && ups.map(u => u[0]).sort().join() === 'CLEAR_EASY,CLEAR_HARD' && ups.find(u => u[0] === 'CLEAR_EASY')[1] === 1000000 && n2 === 0, ups); }
@@ -3753,12 +3754,35 @@ const result = await page.evaluate(async () => {
     g.save(); const sv2 = JSON.parse(localStorage.getItem('xieyi.live')); g.load(JSON.parse(JSON.stringify(sv2))); const stays = g.edited && sv2.edited === 1 && !GM.sealBad(sv2);
     ok('v0.9.141: …loading an edited save plays on but marks the game: a toast says so once, achievements earned are kept on this machine (marked) but not told to Steam, and the start-up report leaves them out; the mark stays through saving and loading',
       plainLoad && flagged && warned && got && rec.KILN && rec.KILN.edited && sent.join() === 'PILL,sync:PILL' && synced === 1 && stays, { plainLoad, flagged, warned, got, rec: rec.KILN, sent, synced, stays });
-    const ups = []; window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a), state: () => 'on' }; g.lhbSteam('hard', 1234, 9, false, true); const lhbOff = ups.length === 0;
+    const ups = []; window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a), state: () => 'on' }; const rush0 = g.rush; g.rush = true; g.lhbSteam('hard', 1234, 9, false, true); g.rush = rush0; const lhbOff = ups.length === 0;   /* v0.9.142：衝榜的局才報，這裡當衝榜看改過的存檔擋不擋 */
     const L = window.LHB, keepL = localStorage.getItem(L.KEY); let lbSync = '';
-    localStorage.setItem(L.KEY, JSON.stringify({ v: 1, runs: [{ d: 'hard', gid: 'g141a', t: 100, day: 3, seed: 1, at: 1, x: 1 }, { d: 'hard', gid: 'g141b', t: 200, day: 5, seed: 2, at: 2 }], clk: {} })); const kept = L.list('hard').map(e => e.gid + (e.x ? 'x' : '')).join(); ups.length = 0; L.sync(); lbSync = kept + '|' + ups.map(a => a[1]).join(); if (keepL === null) localStorage.removeItem(L.KEY); else localStorage.setItem(L.KEY, keepL);
-    ok('v0.9.141: …nor is its Hall of Legends time sent to Steam; the local board keeps the mark, and the start-up report sends the best time not from an edited save', lhbOff && lbSync === 'g141ax,g141b|200000', { lhbOff, lbSync });
+    localStorage.setItem(L.KEY, JSON.stringify({ v: 1, runs: [{ d: 'hard', gid: 'g141a', t: 100, day: 3, seed: 1, at: 1, x: 1, r: 1 }, { d: 'hard', gid: 'g141b', t: 200, day: 5, seed: 2, at: 2, r: 1 }, { d: 'hard', gid: 'g142c', t: 150, day: 4, seed: 3, at: 3 }], clk: {} }));   /* v0.9.142：只補報衝榜的局（r）——g142c 比 g141b 快，可是沒衝榜 */ const kept = L.list('hard').map(e => e.gid + (e.x ? 'x' : '')).join(); ups.length = 0; L.sync(); lbSync = kept + '|' + ups.map(a => a[1]).join(); if (keepL === null) localStorage.removeItem(L.KEY); else localStorage.setItem(L.KEY, keepL);
+    ok('v0.9.141: …nor is its Hall of Legends time sent to Steam; the local board keeps the mark, and the start-up report sends the best time not from an edited save', lhbOff && lbSync === 'g141ax,g142c,g141b|200000', { lhbOff, lbSync });
     window.XIEYI_STEAM = keepS; if (keepLS === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepLS); A.reload(); g.achQ.length = 0; g.achT = keepT || 0; g.test = keepTest;
     g.load(JSON.parse(raw)); g.edited = false; g.sealOn = false; }
+  { // v0.9.142 使用者定（〈一百七十六〉乙）：斃了共工以後，天柱下的碑四周八點燐（照一格半、淡金；不算燈：魄、霧、睡覺都不認；拿不走）
+    const keepSt = p.gongStele, keepPh = p.phos, put = [];
+    p.gongStele = null; p.phos = undefined; const st = g.placePillarStele(); const n = st ? g.placePhos() : 0, again = g.placePhos();
+    const ph = p.phos || [], ring = ph.length === 8 && ph.every(([x, y]) => w.get(x, y) === '燐' && Math.abs(Math.hypot(x - st.x, y - st.y) - 6) <= 1.5);
+    const [ax, ay] = ph[0] || [0, 0], d = G.DB['燐'];
+    const faint = !w.lightNear(ax + 1, ay, 2) && !w.nearestLight(ax + 1, ay, 2) && g.ents.canStand('魄', ax + 1, ay, true) && d.walk > 0 && d.light > 0 && d.faint && !d.yield;
+    g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')), saved = JSON.stringify(sv.player.phos) === JSON.stringify(ph);
+    const txt = [d.flavor, d.enFlavor, d.jaFlavor].every(s => typeof s === 'string' && /久血為燐/.test(s));
+    ok('v0.9.142 (user): with Gonggong slain, eight will-o’-the-wisps (燐) are lit round the stele beneath the Pillar, six tiles out; only once (lit again it adds none); saved with the game', !!st && n === 8 && again === 0 && ring && saved, { n, again, ring, saved, ph });
+    ok('v0.9.142 (user): …each lights a little (a tile and a half, pale gold) but is not a lamp — wraiths come right up to it, fog and lamps-nearby checks ignore it; you can walk on it and cannot take it; its line (zh/en/ja) quotes 〈氾論訓〉「久血為燐」', faint && txt && d.light === 1.6, { faint, txt, light: d.light });
+    for (const [x, y] of ph) w.set(x, y, '礫'); if (st) w.set(st.x, st.y, '礫'); p.gongStele = keepSt; p.phos = keepPh; }
+  { // v0.9.142 使用者定：成就、龍虎榜兩份也加一道輕封（存檔是 v0.9.141）——封對不上整份記成改過（本機照留、不報 Steam）；沒有封的（以前存的）照收
+    const A = window.ACH, L = window.LHB, keepA = localStorage.getItem(A.KEY), keepL = localStorage.getItem(L.KEY), keepT = g.achT; g.achT = -1e9;
+    try {
+      localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: { KILN: { t: 1 } } })); const legacy = !A.reload().got.KILN.edited;
+      A.unlock('PILL', {}); const ra = JSON.parse(localStorage.getItem(A.KEY)), aSealed = typeof ra.seal === 'string' && Object.keys(ra).pop() === 'seal' && !A.reload().got.PILL.edited;
+      ra.got.FISH = { t: 3 }; localStorage.setItem(A.KEY, JSON.stringify(ra)); const a2 = A.reload(), aFlag = a2.got.KILN.edited === 1 && a2.got.PILL.edited === 1 && (!a2.got.FISH || a2.got.FISH.edited === 1);
+      const rs = JSON.parse(localStorage.getItem(A.KEY)), aKeep = typeof rs.seal === 'string' && A.reload().got.KILN.edited === 1;   // 重新封上了，記號留著
+      localStorage.setItem(L.KEY, JSON.stringify({ v: 1, runs: [{ d: 'hard', gid: 'L0', t: 900, day: 9, seed: 1, at: 1, r: 1 }], clk: {} })); const lLegacy = !L.list('hard')[0].x;
+      L.add({ d: 'hard', gid: 'L1', seed: 2, t: 800, day: 8, at: 2, r: 1 }); const rl = JSON.parse(localStorage.getItem(L.KEY)), lSealed = typeof rl.seal === 'string' && L.list('hard').every(e => !e.x && e.r === 1);
+      rl.runs[0].t = 5; localStorage.setItem(L.KEY, JSON.stringify(rl)); const lFlag = L.list('hard').every(e => e.x === 1);
+      ok('v0.9.142 (user): the achievements and the Hall of Legends get a light seal too — a store from before (no seal) is taken as it is; once written it is sealed; edit it by hand and every record in it is marked (kept here, not sent to Steam) and it is sealed again with the marks', legacy && aSealed && aFlag && aKeep && lLegacy && lSealed && lFlag, { legacy, aSealed, aFlag, aKeep, lLegacy, lSealed, lFlag });
+    } finally { if (keepA === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepA); A.reload(); if (keepL === null) localStorage.removeItem(L.KEY); else localStorage.setItem(L.KEY, keepL); g.achT = keepT || 0; g.achQ.length = 0; } }
   // ============ v0.9.59：不寐（第四日起罰、每日加一倍到五倍、頭三日不算、戰中四成、打盹）、方舟上的床、陸上慢一成、小印畫成圖 ============
   { const D = window.XIEYI.DAY, t0 = w.time, keepTest = g.test, keepAw = p.awake, keepTr = p.trial, keepF = p.fight, keepX = p.x, keepY = p.y, ents0 = g.ents.list.slice();
     g.test = false; p.fight = null; p.trial = null; g.ents.list = g.ents.list.filter(e => e.type !== '魄' && e.type !== '蜃');
@@ -7522,6 +7546,26 @@ try {
     const pz = L['iPhone 13'].pz;
     ok2('v0.9.133: on a phone the Raiment switch sits in the pause panel and toggles there', pz.vis && /開/.test(pz.t0 || '') && /關/.test(pz.t1 || '') && pz.off, pz);
   }
+  { // v0.9.142 衝榜（使用者定）：斃過共工（成就「立極」）才出現；選了島號隨機、存檔不能匯入匯出、只有這種局報 Steam 世界榜（本機的榜照舊）；渡海接錶跟著原本那一局
+    const clear = () => page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^xieyi\.(ach|rush|rushTold|live|save|carry|lhb|slot|resume)/.test(k)) localStorage.removeItem(k); localStorage.setItem('xieyi.lang', 'hant'); if (!localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); });
+    await page.goto(base, { waitUntil: 'load' }); await clear(); await page.goto(base + '?seed=4242', { waitUntil: 'load' }); await page.waitForTimeout(200);
+    const r0 = await page.evaluate(() => ({ hid: document.getElementById('btn-rush').classList.contains('hidden') }));
+    await page.evaluate(() => { localStorage.setItem('xieyi.ach', JSON.stringify({ v: 1, got: { GONG: { t: 1, day: 30 } } })); localStorage.setItem('xieyi.rushTold', '0'); });   // '0'：第一回的提醒還沒說過（測試開頭當成說過了）
+    await page.goto(base + '?seed=4242', { waitUntil: 'load' }); await page.waitForTimeout(200);
+    const r1 = await page.evaluate(() => { const b = document.getElementById('btn-rush'), n = document.getElementById('backup-note'); return { shown: !b.classList.contains('hidden'), text: b.textContent, note: !n.classList.contains('hidden') && /衝榜/.test(n.textContent) }; });
+    await page.click('#btn-rush'); await page.waitForTimeout(80);
+    const r2 = await page.evaluate(() => ({ text: document.getElementById('btn-rush').textContent, seedOff: document.getElementById('seed').disabled, hint: /島號隨機/.test(document.getElementById('new-hint').textContent), told: localStorage.getItem('xieyi.rushTold') }));
+    await page.click('#btn-new'); await started();
+    const r3 = await page.evaluate(() => { const g = XIEYI.game, X = XIEYI.Xfer; g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')); const ex = X.openExport(0), exText = document.getElementById('xfer-text').textContent; X.close(); const imp = X.parse(JSON.stringify(sv));
+      const ups = [], keep = window.XIEYI_STEAM; window.XIEYI_STEAM = { lbUpload: (...a) => ups.push(a), state: () => 'on' }; g.lhbSteam('hard', 1234, 9, false, true); const on = ups.length; g.rush = false; g.lhbSteam('hard', 1234, 9, false, true); const off = ups.length - on; g.rush = true; if (keep === undefined) delete window.XIEYI_STEAM; else window.XIEYI_STEAM = keep;
+      return { rush: g.rush, seed: g.seed, saved: sv.rush, ex, exText: /衝榜/.test(exText), imp: imp.why || '', on, off }; });
+    ok2('v0.9.142 (user): the 衝榜 (Ranked) switch shows on the start page only once you have felled Gonggong (achievement 立極), with a one-time note; switched on it greys the seed box and says the island is random, no export or import, the time goes to the Steam world board', r0.hid && r1.shown && r1.text === '衝榜：關' && r1.note && r2.text === '衝榜：開' && r2.seedOff && r2.hint && r2.told === '1', { r0, r1, r2 });
+    ok2('v0.9.142 (user): …a ranked game ignores the typed or linked seed (a random island), is saved as ranked, refuses export and import, and only a ranked game sends its time to the Steam world board', r3.rush && r3.seed !== 4242 && r3.saved === 1 && r3.ex === true && r3.exText && /衝榜/.test(r3.imp) && r3.on === 1 && r3.off === 0, r3);
+    const rushBtn = () => page.evaluate(() => { const b = document.getElementById('btn-rush'); return { dis: b.disabled, text: b.textContent, hint: document.getElementById('new-hint').textContent }; });
+    await page.goto(base, { waitUntil: 'load' }); await page.evaluate(() => { localStorage.setItem('xieyi.carry', '50@2:n'); localStorage.setItem('xieyi.carry.clk', JSON.stringify({ t: 100, low: 'normal', slot: 2 })); }); await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150); const c0 = await rushBtn();
+    await page.evaluate(() => localStorage.setItem('xieyi.carry.clk', JSON.stringify({ t: 100, low: 'normal', slot: 2, rush: 1 }))); await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(150); const c1 = await rushBtn();
+    ok2('v0.9.142: …crossing the sea carries it over — from an unranked game the switch is locked off, from a ranked one locked on', c0.dis && c0.text === '衝榜：關' && /不是衝榜/.test(c0.hint) && c1.dis && c1.text === '衝榜：開' && /也衝榜/.test(c1.hint), { c0, c1 });
+    await clear(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
