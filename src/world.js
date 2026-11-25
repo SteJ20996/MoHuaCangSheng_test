@@ -138,6 +138,7 @@
       this.shelves = new Map();  // "x,y" -> 灶、鼎（v0.8.15）的柴架：最多四格 [{ n, c }]，存著的燃料點一下就燒
       this.shelfSlots = SHELF_SLOTS; this.stoveCap = STOVE_CAP;
       this.bags = new Map();     // "x,y" -> 落在地上的囊（物品列表）
+      this.tossed = new Map();   // "x,y" -> 扔出來的小囊 { until: 幾時散, was: 底下原本的字 }（v0.9.141 使用者定：十九日沒人撿就散）
       this.purses = new Map();   // "x,y" -> 死後的荷包 { until: 幾時沒了, was: 底下原本的字 }（v0.8.27：重生後十八日內）
       this.weirs = new Map();    // "x,y" -> 魚梁下一次有魚的時間
       this.steps = new Map();    // "x,y" -> 走過的次數（走多了就成路）
@@ -1115,7 +1116,7 @@
       const cats = [...this.cats.values()].map(c => [c.x, c.y, U.r4(c.t)]);
       const trays = {}; for (const [k, r] of this.trays) if (r.n || r.leaf || r.cocoon) trays[k] = [r.n || 0, r.leaf || 0, r.age || 0, r.cocoon || 0];   // v0.9.66
       const plk = {}, dNow = this.dayIdx(); for (const [k, d] of this.plucked) if (dNow - d < G.TEA_REST) plk[k] = d;
-      return { trays: Object.keys(trays).length ? trays : undefined, plk: Object.keys(plk).length ? plk : undefined, kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      return { trays: Object.keys(trays).length ? trays : undefined, plk: Object.keys(plk).length ? plk : undefined, kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), tossed: this.tossed.size ? Object.fromEntries(this.tossed) : undefined, dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t, bed: v.bed }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -1202,6 +1203,7 @@
       this.stoves = new Map(Object.entries(s.stoves || {}));
       this.bags = new Map(Object.entries(s.bags || {}));
       const reDay = (v) => typeof v === 'number' && v > 0 && s.dayLen > 0 && s.dayLen !== DAY ? U.r4(Math.round(v / s.dayLen) * DAY) : v;   // 荷包的期限是「第幾日」：一日的長度換了（換難度、舊存檔），照日數換算，不照息數（v0.9.14 自查：原本沒換算，初履人間換來換去會早幾日或晚幾日沒了）
+      this.tossed = new Map(Object.entries(s.tossed || {}).filter(([k, r]) => r && typeof r.until === 'number').map(([k, r]) => [k, { until: reDay(r.until), was: typeof r.was === 'string' ? r.was : undefined }]));   // v0.9.141 扔出來的小囊
       this.purses = new Map(Object.entries(s.purses || {}).map(([k, r]) => [k, Object.assign({}, r, { until: reDay(r.until) }, r.deaths ? { deaths: r.deaths.map(d => Object.assign({}, d, { until: reDay(d.until), t: sh(d.t) })) } : {})]));   // v0.8.27 荷包的期限（舊存檔的荷包沒有期限）
       this.weirs = new Map(Object.entries(s.weirs || {}).map(([k, v]) => [k, sh(v)]));
       if (typeof s.ex === 'string') this.explored = this.unpackExplored(s.ex);   // v0.9.3 起的寫法
