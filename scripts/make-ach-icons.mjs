@@ -20,7 +20,8 @@ const src = (f) => pathToFileURL(path.join(root, f)).href;
 fs.writeFileSync(tmp, `<!doctype html><meta charset="utf-8">${fs.existsSync(fontCss) ? `<link rel="stylesheet" href="${pathToFileURL(fontCss).href}">` : ''}
 <style>html,body{margin:0;background:transparent}</style>
 <script src="${src('src/hans.js')}"></script><script src="${src('src/i18n.js')}"></script><script src="${src('src/ach.js')}"></script>
-<script src="${src('src/ach-glyphs.js')}"></script><script src="${src('src/ach-art.js')}"></script>`);
+<script src="${src('src/ach-glyphs.js')}"></script><script src="${src('src/ach-art.js')}"></script>
+<script src="${src('ch2/ach-glyphs.js')}"></script><script src="${src('ch2/ach.js')}"></script>`);   // v0.10.23 第二章（DLC）的「幽都」一組也一起畫、一起列表
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 256, height: 256 } });
 await page.goto(pathToFileURL(tmp).href, { waitUntil: 'load' });

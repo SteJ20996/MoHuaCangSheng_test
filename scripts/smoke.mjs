@@ -3631,7 +3631,7 @@ const result = await page.evaluate(async () => {
     for (const [x, y, ch] of keep.reverse()) w.set(x, y, ch); g.ents.list = ents0; g.playerLight = pl0; g.torchLit = tl0; p.caveK = ck0; w.time = t0; g.sunC = null; }
   // ============ v0.9.54：成就（跟著人走、跨存檔；測試格拿不到；桌面版報給 Steam、試玩不報） ============
   { const A = window.ACH, ids = A.LIST.map(a => a.id), groups = A.GROUPS.map(x => x[0]);
-    ok('v0.9.54: 52 achievements, each with a unique ASCII id (the Steamworks API name), a seal character, Chinese and English name and description, in a known group', A.LIST.length === 52 && new Set(ids).size === 52 && ids.every(id => /^[A-Z0-9_]{2,20}$/.test(id)) && A.LIST.every(a => a.ch && a.ch.length === 1 && a.name && a.desc && a.en && a.enDesc && groups.indexOf(a.g) >= 0), ids.filter(id => !/^[A-Z0-9_]{2,20}$/.test(id)));
+    ok('v0.9.54: 52 achievements (v0.10.23: plus chapter two’s YD_ group when it is installed), each with a unique ASCII id (the Steamworks API name), a seal character, Chinese and English name and description, in a known group', A.LIST.filter(a => !/^YD_/.test(a.id)).length === 52 && new Set(ids).size === A.LIST.length && ids.every(id => /^[A-Z0-9_]{2,20}$/.test(id)) && A.LIST.every(a => a.ch && a.ch.length === 1 && a.name && a.desc && a.en && a.enDesc && groups.indexOf(a.g) >= 0), ids.filter(id => !/^[A-Z0-9_]{2,20}$/.test(id)));
     const keepLS = localStorage.getItem(A.KEY), keepTest = g.test, keepS = window.XIEYI_STEAM, keepT = g.achT; localStorage.removeItem(A.KEY); A.reload(); g.achT = -1e9;   // v0.9.63：每兩息的補記掃描別在這幾項中間跑（紀錄清空了，一掃就把讀檔看得出的全解鎖）
     const sent = []; window.XIEYI_STEAM = { unlock: (id) => sent.push(id), sync: (l) => sent.push('sync:' + l.length) };
     g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';   // 先前的測試解鎖、還排著的通知清掉
@@ -3651,7 +3651,7 @@ const result = await page.evaluate(async () => {
     p.bosses = keepB; p.feats = keepF; p.wish = keepW; p.gold = keepG;
     g.journalTab = 'ach'; g.toggleJournal(); await sleep(40);
     const jt = document.getElementById('journal-tabs').textContent, jb = document.getElementById('journal-body').textContent; g.toggleJournal(); g.journalTab = 'see';
-    ok('v0.9.54: the journal has an 成就 page (always there) listing every group and what has been earned; the start page has an 成就 button', /成就（\d+／52）/.test(jt) && /初入紙中/.test(jb) && /大魔王/.test(jb) && /埏埴/.test(jb) && !!document.getElementById('btn-ach'), jt);
+    ok('v0.9.54: the journal has an 成就 page (always there) listing every group and what has been earned; the start page has an 成就 button', new RegExp('成就（\\d+／' + window.ACH.LIST.length + '）').test(jt) && /初入紙中/.test(jb) && /大魔王/.test(jb) && /埏埴/.test(jb) && !!document.getElementById('btn-ach'), jt);
     const e0 = { x: p.x + 2, y: p.y }; g.ghostBurned(e0); const bolt0 = p.hp; p.hp = 100; g.boltStrike(p.x, p.y); const boltOk = !p.dead && A.has('BOLT'); p.hp = bolt0;
     ok('v0.9.54: events unlock on the spot: a wraith burnt by a lamp (燭幽), a lightning strike survived (雷擊不死, hidden)', A.has('GHOST') && boltOk, { ghost: A.has('GHOST'), boltOk });
     window.XIEYI_STEAM = keepS; if (keepLS === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepLS); A.reload(); g.achQ.length = 0; g.achT = keepT || 0; }
@@ -3710,13 +3710,13 @@ const result = await page.evaluate(async () => {
     { p.sailing = true; p.ship = Object.assign(World.newShip('孤帆'), { dir: 'v', x0: p.x, y0: p.y }); p.fx = 0; p.fy = 1; g.addItem('床', 1); hold('床'); const n1 = g.count('床'); g.msgText = ''; g.pressPlace();
       ok('…a lone sail (孤帆) is too narrow for a bed', !p.ship.bed && g.count('床') === n1 && /孤帆太窄/.test(g.msgText), g.msgText); p.sailing = false; p.ship = null; g.removeItem('床', 99); }
     // 小印畫成圖
-    { g.journalTab = 'ach'; const tP = performance.now(); g.toggleJournal(); await until(() => document.querySelectorAll('#journal-body canvas.ach-seal[data-done]').length >= 52, 15000); const paintMs = Math.round(performance.now() - tP);
+    { g.journalTab = 'ach'; const tP = performance.now(); g.toggleJournal(); await until(() => document.querySelectorAll('#journal-body canvas.ach-seal[data-done]').length >= window.ACH.LIST.length, 15000); const paintMs = Math.round(performance.now() - tP);
       const cs = [...document.querySelectorAll('#journal-body canvas.ach-seal')], done = cs.filter(c => c.dataset.done).length;
       const ink = (c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n / (d.length / 4); };
       const got = cs.find(c => c.dataset.got === '1'), not = cs.find(c => c.dataset.got === '0');
       g.toggleJournal(); g.journalTab = 'see';
       g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = ''; g.achPop('FIRE'); await until(() => document.querySelector('#achpops canvas.ach-seal[data-done]'), 3000); const popC = document.querySelector('#achpops canvas.ach-seal'); const popInk = popC ? ink(popC) : 0;
-      ok('v0.9.59: the in-game seals are the 字有其性 pictures (the same art as Steam): all 52 drawn in the journal, earned and not earned, and in the pop-up', cs.length === 52 && done === 52 && !!not && ink(not) > 0.9 && (!got || ink(got) > 0.9) && popInk > 0.9, { n: cs.length, done, popInk, paintMs });
+      ok('v0.9.59: the in-game seals are the 字有其性 pictures (the same art as Steam): all 52 drawn in the journal (v0.10.23: plus the YD_ group with chapter two once you have been below — before that the group is veiled), earned and not earned, and in the pop-up', cs.length === window.ACH.LIST.filter(a => a.g !== 'youdu' || /data-ach="YD_/.test(document.getElementById('journal-body').innerHTML)).length && done === cs.length && !!not && ink(not) > 0.9 && (!got || ink(got) > 0.9) && popInk > 0.9, { n: cs.length, done, popInk, paintMs });
       document.getElementById('achpops').innerHTML = ''; g.achShowing = false; }
     g.test = keepTest; p.awake = keepAw; p.trial = keepTr; p.fight = keepF; w.time = t0; g.ents.list = ents0; p.x = p.rx = keepX; p.y = p.ry = keepY; p.dozeT = 0; p.dozeAt = 0; g.hudSig = ''; }
   // ============ v0.9.62：極端測試第三輪的修正 ============
@@ -6763,6 +6763,38 @@ const result = await page.evaluate(async () => {
         ok('v0.10.22: on the web build (first stretch only) none of the corner events appear', webNone, { ev: st.ev });
         for (const [k, v] of cells22) { const [x, y] = k.split(',').map(Number); B.set(x, y, v); }
         E.list = keep22.list; p.x = p.rx = keep22.x; p.y = p.ry = keep22.y; p.fx = keep22.fx; p.fy = keep22.fy; p.sta = keep22.sta; p.bag = keep22.bag; p.sel = keep22.sel; p.tool = keep22.tool; st.knots = keep22.knots; st.ev = keep22.ev; st.trust = keep22.trust; g.world.time = keep22.time; B.time = keep22.btime; C.mode = keep22.mode; C.foxT = keep22.foxT; C.kinT = 0; p.worn['帽'] = keep22.hat; st.dimT = keep22.dimT; C.coil = null; g.barSig = '';
+      }
+      { // v0.10.23 成就「幽都」一組十五個、魔物誌「幽都」八張（docs/DAILY.md〈一百七十四〉）
+        const A = window.ACH, H = window.CH2_ACH, yd = A.LIST.filter(a => a.g === 'youdu'), gi = A.GROUPS.findIndex(x => x[0] === 'youdu'), hi = A.GROUPS.findIndex(x => x[0] === 'hidden');
+        const shape = yd.length === 15 && yd.every(a => /^YD_[A-Z]+$/.test(a.id) && a.ch && a.name && a.desc && a.en && a.enDesc && a.ja && a.jaDesc && window.GLYPHS && window.GLYPHS[a.ch]) && yd.filter(a => a.hidden).every(a => a.hint && a.enHint && a.jaHint) && yd.filter(a => a.hidden).length === 2 && gi >= 0 && gi < hi;
+        ok('v0.10.23: chapter two adds an achievement group “Youdu” of fifteen (two hidden, with hints), every one in three languages with its seal glyph, ids prefixed YD_ (the Steamworks API names), listed before Hidden', shape, { n: yd.length, gi, hi });
+        const keepAch = localStorage.getItem(A.KEY), keepState = JSON.stringify({ been: st.been, knots: st.knots, trees: st.trees, yeming: st.yeming, ev: st.ev, end: st.end, tuboN: st.tuboN, rootN: st.rootN, fanN: st.fanN, yanN: st.yanN }), keepCodex = p.codex;
+        localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: {} })); A.reload();
+        const been0 = st.been; st.been = 0; const shut = A.html(); st.been = 1; const opened = A.html();
+        ok('v0.10.23: before you have been below (and with none of the group earned) the Youdu group shows only its heading, 0/15, and “seen only once you have been below”: no names, no endings given away; once below it lists all fifteen', /幽都/.test(shut) && /下到紙背以後才看得見/.test(shut) && !/data-ach="YD_/.test(shut) && !/剪斷四股繩/.test(shut) && (opened.match(/data-ach="YD_/g) || []).length === 15, { shut: (shut.match(/data-ach="YD_/g) || []).length, opened: (opened.match(/data-ach="YD_/g) || []).length });
+        st.been = been0;
+        st.been = 1; H.killed(C, g, { type: '土伯' }); H.note(C, 'root'); H.note(C, 'fan'); H.killed(C, g, { type: '燕' });
+        st.knots = { NE: 1, SW: 1, SE: 1 }; st.trees = { NE: { grown: 2 }, SW: { grown: 2 }, SE: { grown: 2 }, NW: { grown: 2 } }; st.yeming = Object.assign({}, st.yeming, { job: 4 }); st.ev = { ne: 'freed', sw: 3, se: 4 }; st.end = { kind: 'tou', day: 9 };
+        const got1 = H.scan(C, g); st.end = { kind: 'duan', day: 9 }; const got2 = H.scan(C, g);
+        const all = yd.every(a => A.has(a.id)), again = H.scan(C, g).length === 0;
+        const html = A.html(), listed = /幽都/.test(html) && (html.match(/data-ach="YD_/g) || []).length === 15;
+        g.achQ = []; document.querySelectorAll('#achpops .achpop').forEach(e => e.remove());
+        ok('v0.10.23: the Youdu achievements come from the save’s own state (down to the back, a Tubo slain, the root road, cords, trees, Yeming’s four favours, the three corner deeds, each ending, and the hidden ones), once each; the list shows the group', got1.length === 14 && got2.length === 1 && got2[0] === 'YD_DUAN' && all && again && listed, { got1: got1.length, got2, all, again, listed });
+        // 測試格拿不到
+        localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: {} })); A.reload(); const t0 = g.test; g.test = true; const testNone = H.scan(C, g).length === 0 && !A.has('YD_DOWN'); g.test = t0;
+        ok('v0.10.23: a test slot earns none of them', testNone);
+        // 沒裝第二章時不認得的 YD_ 紀錄照樣留著、不算在已得裡
+        localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: { YD_ZZZ: { t: 1 }, BOGUS1: { t: 1 } } })); A.reload(); A.unlock('CRAFT', {}); const kept = JSON.parse(localStorage.getItem(A.KEY)).got;
+        ok('v0.10.23: an unknown YD_ record (an achievement of a chapter not installed) is kept when the list is saved, while other unknown ids are still dropped; the earned count skips it', !!kept.YD_ZZZ && !kept.BOGUS1 && A.count() === 1, Object.keys(kept));
+        if (keepAch === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepAch); A.reload();
+        Object.assign(st, JSON.parse(keepState)); for (const k of ['tuboN', 'rootN', 'fanN', 'yanN', 'end', 'ev']) if (JSON.parse(keepState)[k] === undefined) delete st[k];
+        // 魔物誌：幽都八張，遇過（初見）才翻開；第一章「博物」照舊只算十二張
+        const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕'].indexOf(t) < 0);
+        const been1 = st.been; st.been = 0; const hShut = g.codexHtml(), nShut = g.codexList().length; st.been = 1;
+        const h0 = g.codexHtml(); p.creatures.push('土伯', '燕'); const h1 = g.codexHtml(); p.creatures = cr0; p.codex = keepCodex; const nOpen = g.codexList().length; st.been = been1;
+        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 20, { nShut, nOpen });
+        const cards = (h) => (h.split('<h3>幽都</h3>')[1] || '').split('<h3>')[0];
+        ok('v0.10.23: the bestiary gains a Youdu group of eight (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 8 && (cards(h1).match(/codex-card locked/g) || []).length === 6 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));

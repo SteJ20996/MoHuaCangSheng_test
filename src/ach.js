@@ -130,17 +130,19 @@
   const BY = {}; for (const a of LIST) BY[a.id] = a;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let mem = null;   // 讀進來的紀錄；localStorage 壞了或不給用時就只記在這裡
+  const KEEP = /^YD_[A-Z0-9_]+$/;   // v0.10.23 第二章（ch2/，DLC）的成就代號開頭 YD_：沒裝第二章時不認得，也照樣留著不丟
+  const keep = (k) => !!BY[k] || KEEP.test(k);
   const read = () => {
     if (mem) return mem;
     let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
     if (!o || typeof o !== 'object' || !o.got || typeof o.got !== 'object') o = { v: 1, got: {} };
-    for (const k of Object.keys(o.got)) if (!BY[k] || !o.got[k] || typeof o.got[k] !== 'object') delete o.got[k];   // 不認得的、壞掉的丟掉
+    for (const k of Object.keys(o.got)) if (!keep(k) || !o.got[k] || typeof o.got[k] !== 'object') delete o.got[k];   // 不認得的、壞掉的丟掉（第二章的 YD_ 留著）
     return (mem = o);
   };
   const write = () => {   // v0.9.62：寫之前把 localStorage 裡現有的併進來（別的分頁拿到的不被這裡整份蓋掉）
     try {
       let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
-      if (o && o.got && typeof o.got === 'object') for (const k of Object.keys(o.got)) if (BY[k] && o.got[k] && typeof o.got[k] === 'object' && !mem.got[k]) mem.got[k] = o.got[k];
+      if (o && o.got && typeof o.got === 'object') for (const k of Object.keys(o.got)) if (keep(k) && o.got[k] && typeof o.got[k] === 'object' && !mem.got[k]) mem.got[k] = o.got[k];
       localStorage.setItem(KEY, JSON.stringify(mem)); return true;
     } catch (e) { return false; }
   };
@@ -160,7 +162,12 @@
     has(id) { return !!read().got[id]; },
     nameOf(a) { const L = window.EN; return L && L.ja && a.ja ? a.ja : L && L.on ? a.en || a.name : a.name; },   // v0.9.93：照介面語言
     descOf(a) { const L = window.EN; return L && L.ja && a.jaDesc ? a.jaDesc : L && L.on ? a.enDesc || a.desc : a.desc; },
-    count() { return Object.keys(read().got).length; },
+    count() { return Object.keys(read().got).filter(k => BY[k]).length; },   // v0.10.23：沒裝第二章時，留著的 YD_ 不算
+    add(list, group) {   // v0.10.23 第二章（ch2/，DLC）另加一組：加進清單與分組（放在「隱藏」前面）；之前讀進來的重讀
+      if (group && !GROUPS.some(x => x[0] === group[0])) { const i = GROUPS.findIndex(x => x[0] === 'hidden'); GROUPS.splice(i < 0 ? GROUPS.length : i, 0, group); }
+      for (const a of list || []) if (a && a.id && !BY[a.id]) { LIST.push(a); BY[a.id] = a; }
+      mem = null; return LIST.length;
+    },
     got(id) { return read().got[id] || null; },
     // 解鎖：新拿到的回 true（叫的人去跳通知）；info 記第幾日、難度、版號
     unlock(id, info) {
@@ -199,10 +206,13 @@
     html() {
       const isDemo = demo(), SHOW = isDemo ? LIST.filter(a => a.demo) : LIST, o = read(), n = SHOW.filter(a => o.got[a.id]).length, E = !!(window.EN && window.EN.on), J = !!(window.EN && window.EN.ja), T = (zh, en, ja) => (J && ja !== undefined ? ja : E ? en : zh);   // v0.9.81：英文時寫 en／enDesc（Steamworks 的英文欄）；v0.9.93 日文寫 ja／jaDesc
       let h = '<p class="ach-sum">' + T('已得 <b>' + n + '</b>／' + SHOW.length, '<b>' + n + '</b> / ' + SHOW.length + ' earned', '<b>' + n + '</b>／' + SHOW.length + ' 獲得') + '<span class="dim small">' + T('　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : ''), ' — achievements belong to you, not to a save: whichever slot or game you earn them in, they count; the test slot earns none.' + (isDemo ? ' What you earn in the demo is kept on this machine and added when you open the full game.' : ''), '　実績はあなたについてくる：どのスロット、どの一局で取っても数える。テストスロットでは取れない。' + (isDemo ? '体験版で取ったものはこのパソコンに記録され、製品版を開いたときに加わる。' : '')) + '</span></p>';
-      for (const [g, label, labelEn, labelJa] of GROUPS) {
+      for (const [g, label, labelEn, labelJa, open] of GROUPS) {
         const rows = SHOW.filter(a => a.g === g); if (!rows.length) continue;
         const k = rows.filter(a => o.got[a.id]).length;
-        h += '<h3 class="ach-h">' + T(label, labelEn, labelJa) + T('　', ' ', '　') + '<span class="dim small">' + k + T('／', ' / ', '／') + rows.length + '</span></h3><ul class="ach-list">';
+        h += '<h3 class="ach-h">' + T(label, labelEn, labelJa) + T('　', ' ', '　') + '<span class="dim small">' + k + T('／', ' / ', '／') + rows.length + '</span></h3>';
+        // v0.10.23：一組可以帶第五欄「開了沒」（第二章「幽都」：下到紙背以前整組蓋著，免得名字與說明先把結局講了）
+        if (typeof open === 'function' && !k && !open(o)) { h += '<p class="dim small ach-shut">' + T('下到紙背以後才看得見。', 'Seen only once you have been below the paper.', '紙の裏へ下りてから見えるようになる。') + '</p>'; continue; }
+        h += '<ul class="ach-list">';
         for (const a of rows) {
           const r = o.got[a.id], veil = a.hidden && !r, dn = r && r.diffName ? (E && window.tn ? window.tn(r.diffName) : r.diffName) : '';
           const when = r ? (r.day ? T('第 ' + r.day + ' 日', 'day ' + r.day, r.day + '日目') : '') + (r.diff ? T('　', ' · ', '　') + esc(dn) : '') : (isDemo && !a.demo ? T('完整版', 'full game', '製品版') : '');

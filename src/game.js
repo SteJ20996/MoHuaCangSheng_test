@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.22';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.23';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -425,6 +425,10 @@
     { id: '共工', ch: '共', ink: '#b4392a', name: '共工', group: '終極', seen: seenIt('共工'), from: '《淮南子·天文訓》：「怒而觸不周之山，天柱折，地維絕。」', note: ['人面蛇身，朱髮。三副樣子：入地如水、扛柱吸人、壓天亂心；換的時候現出本相。', '古書各記一段，誰因誰果說不準；這張紙上，玄武說紙是他撞歪的。', '凡鐵只傷得了他三分之一；三副樣子各要對的神兵。'], where: '西北的不周山', hint: '紙往西北翹起來了。', en: 'Gonggong', enFrom: '「怒而觸不周之山，天柱折，地維絕。」 — “In his fury he butted Buzhou Mountain; the pillar of heaven broke, the cord of the earth snapped.” (Huainanzi, “Celestial Patterns”)', enNote: ['A man’s face on a serpent’s body, with vermilion hair. Three guises: sinking into earth as into water, standing as a pillar that drags you in, and pressing down the sky to unsettle your heart. Between guises he shows his true form.', 'The old books each tell a piece, and who caused what is hard to say. On this paper, the Black Tortoise says he is the one who knocked it askew.', 'Common iron does only a third of its damage to him; each guise needs the right divine weapon.'], enWhere: 'Buzhou Mountain in the northwest', enHint: 'The paper is curling up towards the northwest.' }
   ];
   const CODEX_GROUPS = ['小魔王', '神獸', '大魔王', '終極'];
+  if (window.CH2_CODEX && Array.isArray(window.CH2_CODEX.list)) {   // v0.10.23 第二章（ch2/ach.js）的魔物誌「幽都」一組：裝了第二章才有
+    for (const c of window.CH2_CODEX.list) if (c && c.id && !CODEX.some(o => o.id === c.id)) CODEX.push(c);
+    if (window.CH2_CODEX.group && CODEX_GROUPS.indexOf(window.CH2_CODEX.group) < 0) CODEX_GROUPS.push(window.CH2_CODEX.group);
+  }
   // v0.8.5 傷害分質（設計稿〈一〉）：力是近身的撲咬撞啄，衣甲減；震從地面一圈圈傳來，隔著磚也到，站在台、棧或船上不受，白虎的抗震減四分之一；
   // 窒、心（以後的大風、共工）朱雀的氣順減四分之一；溺青龍的水性減四分之一；灼是熔岩、訛火。死在神獸、魔王、共工手上，膽氣多留一些（DIFF.*.bigKeep；v0.8.5–v0.8.12 是一半，v0.8.13–v0.9.64 三種難度一樣剩六成）。
   const HURT_KINDS = '力震窒心溺灼', QUAKE_SAFE = '台棧', RESIST = 0.25, LAST_HIT_T = 5;   // 死了膽氣剩幾成：DIFF.*.keep／bigKeep（v0.9.65 起看難度）
@@ -6814,7 +6818,7 @@
       if (!p.codex && this.journalTab === 'codex') this.journalTab = 'see';
       const yd = !!(this.ch2 && this.ch2.journalHtml && p.ch2 && p.ch2.been);   // v0.10.13（DAILY〈一百六十六〉第 8 點）下過紙背才有「幽都」這一頁（ch2/）
       if (!yd && this.journalTab === 'youdu') this.journalTab = 'see';
-      const tabName = (k) => k === 'youdu' ? tr('幽都', 'Youdu', '幽都') : tr(k === 'see' ? '見聞' : k === 'codex' ? '魔物誌（' + CODEX.filter(c => c.seen(p)).length + '／' + CODEX.length + '）' : '成就（' + (window.ACH ? ACH.count() + '／' + ACH.LIST.length : '') + '）', k === 'see' ? 'Seen &amp; heard' : k === 'codex' ? 'Bestiary (' + CODEX.filter(c => c.seen(p)).length + '/' + CODEX.length + ')' : 'Achievements (' + (window.ACH ? ACH.count() + '/' + ACH.LIST.length : '') + ')', k === 'see' ? '見聞' : k === 'codex' ? '魔物誌（' + CODEX.filter(c => c.seen(p)).length + '／' + CODEX.length + '）' : '実績（' + (window.ACH ? ACH.count() + '／' + ACH.LIST.length : '') + '）');   // 成就（v0.9.54）一直在
+      const tabName = (k) => k === 'youdu' ? tr('幽都', 'Youdu', '幽都') : tr(k === 'see' ? '見聞' : k === 'codex' ? '魔物誌（' + this.codexList().filter(c => c.seen(p)).length + '／' + this.codexList().length + '）' : '成就（' + (window.ACH ? ACH.count() + '／' + ACH.LIST.length : '') + '）', k === 'see' ? 'Seen &amp; heard' : k === 'codex' ? 'Bestiary (' + this.codexList().filter(c => c.seen(p)).length + '/' + this.codexList().length + ')' : 'Achievements (' + (window.ACH ? ACH.count() + '/' + ACH.LIST.length : '') + ')', k === 'see' ? '見聞' : k === 'codex' ? '魔物誌（' + this.codexList().filter(c => c.seen(p)).length + '／' + this.codexList().length + '）' : '実績（' + (window.ACH ? ACH.count() + '／' + ACH.LIST.length : '') + '）');   // 成就（v0.9.54）一直在
       tabs.innerHTML = ['see'].concat(yd ? ['youdu'] : [], p.codex ? ['codex'] : [], window.ACH ? ['ach'] : []).map(k => '<button class="ghost' + ((this.journalTab || 'see') === k ? ' on' : '') + '" data-tab="' + k + '">' + tabName(k) + '</button>').join('');
       tabs.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { this.journalTab = b.dataset.tab; this.renderJournal(); }));
       if (this.journalTab === 'ach' && window.ACH) { $('journal-body').innerHTML = ACH.html() + (this.test ? tr('<p class="dim small">這是測試格：做到了也不記。</p>', '<p class="dim small">This is a test slot: nothing you do here is recorded.</p>', '<p class="dim small">ここはテスト用スロット：達成しても記録されない。</p>') : ''); ACH.paint($('journal-body')); return; }   // v0.9.59 小印畫成圖
@@ -6889,14 +6893,15 @@
       if (!t) return ''; const d = G.DEFENSE[t] || [0, 0];
       return tr('<p class="cx-def">' + DMG_NAME.hide + ' ' + pct(d[0]) + '、' + DMG_NAME.ward + ' ' + pct(d[1]) + (c.id === '鑿齒' ? '；正面的盾另擋九成' + DMG_NAME.phys + '傷，' + DMG_NAME.magic + '傷穿得過' : '') + '。</p>', '<p class="cx-def">Hide ' + pct(d[0]) + ', ward ' + pct(d[1]) + (c.id === '鑿齒' ? '; from the front its shield blocks another 90% of form damage, but spirit damage gets through' : '') + '.</p>', '<p class="cx-def">甲 ' + pct(d[0]) + '、守 ' + pct(d[1]) + (c.id === '鑿齒' ? '。正面の盾が形の傷をさらに九割防ぐが、神の傷は通る' : '') + '。</p>');
     }
+    codexList() { const p = this.player, s = p && p.ch2; return CODEX.filter(c => !c.ch2 || !!(s && s.been)); }   // v0.10.23：沒下過紙背，幽都八張不列（免得先劇透），分頁的數字也照這個算
     codexHtml() {   // 魔物誌：四組卡片，遇過的寫全，沒遇過的蓋著
-      const p = this.player;
-      const GN = { '小魔王': 'Lesser demons', '神獸': 'Guardian beasts', '大魔王': 'Great demons', '終極': 'The last foe' };   // v0.9.84 英文：組名（組名本身是鍵，不改）
-      return tr(CODEX_GROUPS.map(g => '<h3>' + g + '</h3><div class="codex">' + CODEX.filter(c => c.group === g).map(c => c.seen(p)
+      const p = this.player, list = this.codexList(), groups = CODEX_GROUPS.filter(g => list.some(c => c.group === g));   // v0.10.23：第二章的「幽都」一組，這一局下過紙背才列
+      const GN = { '小魔王': 'Lesser demons', '神獸': 'Guardian beasts', '大魔王': 'Great demons', '終極': 'The last foe', '幽都': 'Youdu' };   // v0.10.23 加幽都   // v0.9.84 英文：組名（組名本身是鍵，不改）
+      return tr(groups.map(g => '<h3>' + g + '</h3><div class="codex">' + list.filter(c => c.group === g).map(c => c.seen(p)
         ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" style="color:' + c.ink + '">' + c.ch + '</span><b>' + c.name + '</b><span class="cx-tag">' + c.group + '</span></div><div class="cx-from">' + c.from + '</div>' + c.note.map(n => '<p>' + n + '</p>').join('') + this.codexDef(c) + '<div class="cx-where">在' + c.where + '</div></div>'
-        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">？</span><b>未遇</b><span class="cx-tag">' + c.group + '</span></div><p class="cx-hint">' + c.hint + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">遇上了才寫得進來。</p>', CODEX_GROUPS.map(g => '<h3>' + (GN[g] || g) + '</h3><div class="codex">' + CODEX.filter(c => c.group === g).map(c => c.seen(p)
+        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">？</span><b>未遇</b><span class="cx-tag">' + c.group + '</span></div><p class="cx-hint">' + c.hint + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">遇上了才寫得進來。</p>', groups.map(g => '<h3>' + (GN[g] || g) + '</h3><div class="codex">' + list.filter(c => c.group === g).map(c => c.seen(p)
         ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" data-han style="color:' + c.ink + '">' + c.ch + '</span><b>' + EN.cap(c.en || tn(c.name)) + '</b><span class="cx-tag">' + (GN[c.group] || c.group) + '</span></div><div class="cx-from">' + tf(c, 'from') + '</div>' + tf(c, 'note').map(n => '<p>' + n + '</p>').join('') + this.codexDef(c) + '<div class="cx-where">Where: ' + tf(c, 'where') + '</div></div>'
-        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">?</span><b>Not yet met</b><span class="cx-tag">' + (GN[c.group] || c.group) + '</span></div><p class="cx-hint">' + tf(c, 'hint') + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">Only what you have met can be written here.</p>', CODEX_GROUPS.map(g => '<h3>' + tn(g) + '</h3><div class="codex">' + CODEX.filter(c => c.group === g).map(c => c.seen(p)
+        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">?</span><b>Not yet met</b><span class="cx-tag">' + (GN[c.group] || c.group) + '</span></div><p class="cx-hint">' + tf(c, 'hint') + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">Only what you have met can be written here.</p>', groups.map(g => '<h3>' + tn(g) + '</h3><div class="codex">' + list.filter(c => c.group === g).map(c => c.seen(p)
         ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" data-han style="color:' + c.ink + '">' + c.ch + '</span><b>' + tn(c.name) + '</b><span class="cx-tag">' + tn(c.group) + '</span></div><div class="cx-from">' + tf(c, 'from') + '</div>' + tf(c, 'note').map(n => '<p>' + n + '</p>').join('') + this.codexDef(c) + '<div class="cx-where">居場所：' + tf(c, 'where') + '</div></div>'
         : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">？</span><b>未遭遇</b><span class="cx-tag">' + tn(c.group) + '</span></div><p class="cx-hint">' + tf(c, 'hint') + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">出会ったものだけが書きこまれる。</p>');
     }
@@ -7581,7 +7586,7 @@
       A('ISLE', () => n(p.isles) > 0 || n(p.masses) > 0); A('TOTEM', () => this.totemReady()); A('GOD', () => this.godsOwned().length > 0 || GODS.some(g => this.godWhere(g)));
       A('GATES', () => Object.keys(p.gates || {}).filter(k => { const g = p.gates[k]; return g && g.place !== '原點'; }).length >= 10);
       A('ZONES', () => n(p.zones) >= G.ZONE_DEFS.length); A('REGIONS', () => Object.values(G.REGION_NAMES).every(r => p.regions && p.regions[r]));
-      A('SHEN', () => cx['蜃'] > 0); A('TOOTH', () => cx['鑿齒'] > 0); A('HARPY', () => cx['蠱雕'] > 0); A('BIFANG', () => cx['畢方'] > 0); A('CODEX', () => CODEX.every(c => c.seen(p)));
+      A('SHEN', () => cx['蜃'] > 0); A('TOOTH', () => cx['鑿齒'] > 0); A('HARPY', () => cx['蠱雕'] > 0); A('BIFANG', () => cx['畢方'] > 0); A('CODEX', () => CODEX.filter(c => !c.ch2).every(c => c.seen(p)));   // v0.10.23：「博物」照舊只算第一章的十二張
       A('AZURE', () => !!p.azure); A('TIGER', () => !!p.bai); A('PHOENIX', () => !!p.zhu); A('XUAN', () => !!p.xuan); A('WISH', () => !!p.wish);
       A('JING', () => (p.scrolls || []).length > 0 || this.xuanLayers() > 0);
       A('FENGXI', () => !!bs['封豨']); A('XIUSHE', () => !!bs['修蛇']); A('DAFENG', () => !!bs['大風']); A('GONG', () => !!bs['共工']);

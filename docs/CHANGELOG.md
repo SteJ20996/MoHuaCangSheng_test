@@ -1394,3 +1394,35 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
 - 新的字：「銘」（反字）、「漂」（漂來的東西），英文、日文名在 `EN.add`／`addJa`。
 - `index.html` 在 `ch2/kin.js` 後面載 `ch2/corners.js`；`ch2/README.md` 補上 v0.10.4 以後的檔。
 - 冒煙測試加七項：狐報德、斃了壓著的狐、反字、退潮、斗柄指維、后土與見聞錄、網頁版不出來。v0.10.11 玄蛇那一項原本在正午量（正好退潮），這一版起退潮時纏得近，改成在漲潮時量兩格、兩息半。
+
+## v0.10.23 成就「幽都」十五個、魔物誌「幽都」八張（使用者定：照提案十五個、遇到就翻開；`docs/DAILY.md`〈一百七十四〉）
+- 新檔 `ch2/ach.js`（`window.CH2_ACH`：`LIST`、`GROUP`、`COND`、`CODEX`、`tick`、`scan`、`killed`、`note`）。
+- **成就「幽都」一組十五個**，排在「隱藏」前面，代號 `YD_` 開頭（Steamworks 的 API 名）：
+  - YD_DOWN 幽都、YD_TUBO 伏土伯、YD_ROOT 根路、YD_KNOT 繫維、YD_KNOTS 斡維、YD_TREE 長明、YD_TREES 四隅皆明、YD_YEMING 數日子的人；
+  - YD_BAODE 報德、YD_TUO 拓、YD_TIDE 退潮、YD_TOU 透、YD_DUAN 斷；
+  - 隱藏的 YD_FAN 翻、YD_OMEN 不祥。
+  - 中英日三份，隱藏的帶提示。
+- **條件都看存檔**（`p.ch2`），每一息掃一次（`CH2_ACH.tick` → `scan`）；舊存檔讀進來也補得上。存檔多記四個數：
+  - `tuboN`、`yanN`：`back.js` 的 `kill()` 先呼 `CH2_ACH.killed`；
+  - `rootN`：`rootTo`；
+  - `fanN`：`endApply` 的「翻」，經 `CH2_ACH.note`。
+  - 照第一章的規矩不給好處、測試格拿不到。
+- `src/ach.js`：
+  - `ACH.add(list, group)` 加一組（放在「隱藏」前面）；
+  - `KEEP`／`keep()`：沒裝第二章時，讀到的 `YD_` 紀錄照樣留著；
+  - `count()` 只數認得的；
+  - `GROUPS` 的一組可以帶第五欄（開了沒的函式），`html()` 沒開就只寫組名、「0／15」與「下到紙背以後才看得見」。
+  - 「幽都」這一欄看這一局到過紙背（`p.ch2.been`）或拿過 YD_DOWN。
+- **魔物誌「幽都」八張**（`CH2_CODEX`，`game.js` 載入時併進 `CODEX` 與 `CODEX_GROUPS`）：
+  - 土伯、玄狐、玄豹、玄蛇、拓、蠹、玄虎、玄鳥。
+  - 照「初見」（`p.creatures`）頭一回遇到就翻開；到了紙背，見聞錄的魔物誌就打開。
+  - 這一局沒下去過只列第一章的十二張（`codexList()`，分頁的數字也照它）。
+  - 「博物」照舊只算第一章的十二張；`GN` 多「幽都」的英文組名。
+- 小印與圖示：
+  - `scripts/ach-art/make-glyphs.cjs` 另寫 `ch2/ach-glyphs.js`（十五個字的字形，跟著第二章走）；
+  - `scripts/make-ach-icons.mjs` 載第二章的兩個檔，產 `assets/achievements/YD_*.png`（三十張，單純的墨字），更新 `docs/ACHIEVEMENTS.md`。
+- `index.html` 在 `ch2/corners.js` 後面載 `ch2/ach-glyphs.js`、`ch2/ach.js`。
+- 冒煙測試：
+  - 加六項：一組十五個的樣子、照存檔的狀態解鎖、測試格拿不到、沒裝第二章時 `YD_` 留著、沒下去以前整組蓋著、魔物誌八張遇到才翻與沒下去只列十二張；
+  - v0.9.54、v0.9.59 兩項改成「第一章五十二個，裝了第二章另加 `YD_` 一組」；
+  - `smoke-noch2.mjs` 加一項：沒有第二章時五十二個、沒有「幽都」組、`YD_` 紀錄留著不算。
