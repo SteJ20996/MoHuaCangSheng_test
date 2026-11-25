@@ -137,6 +137,8 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 #bossbar .bb-bar { position: relative; }
 #bossbar.stages .bb-bar::before, #bossbar.stages .bb-bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: var(--paper); z-index: 1; }   /* v0.9.10 立極：三段的線 */
 #bossbar.stages .bb-bar::before { left: 33.333%; } #bossbar.stages .bb-bar::after { left: 66.667%; }
+#zitip { position: fixed; z-index: 40; max-width: min(320px, calc(100vw - 16px)); padding: 8px 12px 9px; background: var(--paper); border: 1.5px solid var(--ink); box-shadow: 4px 4px 0 rgba(28,26,23,.12), 0 6px 18px rgba(0,0,0,.18); font: 14px/1.6 var(--ui); color: var(--ink); pointer-events: none; animation: zi-in .35s ease-out; } #zitip b { font: 22px/1.2 var(--font); margin-right: 4px; } #zitip p { margin: 4px 0 0; } @keyframes zi-in { from { opacity: 0; transform: translateY(3px); } }   /* v0.9.141 字塊介紹 */
+.tosspanel .toss-n { gap: 10px; } .tosspanel .toss-n input[type=range] { flex: 1 1 160px; min-width: 120px; width: auto; margin: 0; accent-color: var(--red); } .tosspanel .toss-n button { padding: 4px 14px; min-width: 44px; } .tosspanel #toss-num { min-width: 5em; font: 20px var(--font); }   /* v0.9.141 扔 */
 #bossbar.guard { border-color: #24766b; } #bossbar.lock { border-color: var(--red); animation: low-flash 1s infinite; }
 #bossbar.regen .bb-bar i { background: linear-gradient(90deg, #8f2c20, #b4392a 70%, #4f8a5b); animation: regen-pulse 1.2s ease-in-out infinite; } @keyframes regen-pulse { 50% { filter: brightness(1.25) saturate(1.2); } }   /* v0.9.140 共工久未受傷回血：命條尾巴泛綠、一明一暗 */
 #bossask-text ul { margin: 8px 0 0; padding-left: 20px; text-align: left; } #bossask-text li { margin: 3px 0; }
