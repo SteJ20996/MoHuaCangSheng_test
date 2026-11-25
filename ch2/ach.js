@@ -72,7 +72,7 @@
   const grown = (s, id) => { const t = (s.trees || {})[id]; return !!(t && t.grown); };
   const COND = {
     YD_DOWN: (s) => !!s.been,
-    YD_TUBO: (s) => (s.tuboN || 0) > 0,
+    YD_TUBO: (s) => (s.tuboN || 0) > 0 || Object.keys(s.tubo || {}).length > 0,   // v0.10.28（整體糾察）tuboN 是 v0.10.23 才記的；以前的存檔斃過守結的土伯記在 s.tubo，照那個補
     YD_ROOT: (s) => (s.rootN || 0) > 0,
     YD_KNOT: (s) => Object.keys(s.knots || {}).length > 0,
     YD_KNOTS: (s) => tied(s, ['NE', 'SW', 'SE']),

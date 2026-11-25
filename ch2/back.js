@@ -126,6 +126,7 @@
       this.rainUntil = 0; this.nextRainAt = Infinity; this.fogP = 0; this.fogPlan = []; this.galeP = 0; this.breezeP = 0; this.hailP = 0; this.snowP = 0; this.thunderP = 0;   // 不下雨、不起霧、不颳風
       const T = tunnels(seed, this.anchor); this.gates = T.gates; this.segs = T.segs; this.knots = T.knots;
     }
+    restore(...a) { const r = super.restore(...a); this.rainUntil = 0; this.nextRainAt = Infinity; this.gale = null; this.hail = null; return r; }   // v0.10.28（整體糾察）紙背不下雨：Infinity 存檔時變成 null，讀回來被 World.restore() 換成一個日子，一兩天後紙背就起雨、燈被澆壞
     rootAt(x, y) {   // 這一格在哪一棵若木的根下（給畫若華、低頭看紙用）
       for (const g of this.gates) if (Math.abs(g.x - x) <= 6 && Math.abs(g.y - y) <= 6) return g; return null;
     }
@@ -256,6 +257,7 @@
         const R = g.renderer; if (R) { R.shapeCache.clear(); R.sightCache.clear(); R.camInit = false; R.wallOn = null; R.lastMobile = []; R.fogSeen && R.fogSeen.clear(); }
         if (g.stopWalk) g.stopWalk(); g.keys.clear(); g.action = null; g.barSig = ''; g.hudSig = '';
         if (pets.length) for (const e of pets) { const at = g.freeNear ? g.freeNear(x, y, false) : null; if (at) { e.x = e.rx = at[0]; e.y = e.ry = at[1]; } }
+        this.flipBar();   // v0.10.28（整體糾察）翻紙條只在紙背畫：翻紙中死在紙背、被送回地上時原本一直掛在地上的畫面頂端
         return true;
       },
       landing(side) {   // 從地縫出來站哪：縫的南邊
@@ -311,13 +313,11 @@
       // E：地縫（兩面都是下去／上來）、黃獸
       gather(t, e) {
         const p = g.player, w = g.world;
-        const yb = g.under() ? this.backEnts.list.find(o => o.type === '黃獸' && U.cheb(o.x, o.y, p.x, p.y) <= 2) : null;
-        if (yb && (!e || e === yb)) { this.talkYellow(); return true; }
-        const near = g.under() ? this.backEnts.list.filter(o => (o.type === '后土' || o.type === '噎鳴') && U.cheb(o.x, o.y, p.x, p.y) <= 2) : [];   // v0.10.7 后土；v0.10.12 噎鳴
+        const near = g.under() ? this.backEnts.list.filter(o => (o.type === '后土' || o.type === '噎鳴' || o.type === '黃獸') && U.cheb(o.x, o.y, p.x, p.y) <= 2) : [];   // v0.10.7 后土；v0.10.12 噎鳴；v0.10.28（整體糾察）黃獸也照這個規矩（原本兩格內的 E 一律攔下來說話，面向地縫按 E 爬不上去、翻紙中頂不住）
         const tch = w.get(t.x, t.y), td = DB[tch];
         let who = near.find(o => o === e) || null;   // v0.10.8 自查：面向他，或在他身旁、面前沒有可取的東西，才跟他說話（原本兩格內的 E 全被攔下）
-        if (!who && !e && tch !== '華' && !(td && (td.yield || td.kind === 'object')) && !(g.under() && this.flipping() && (this.strandAt(t.x, t.y) || this.onCrack(t.x, t.y)))) { const fl = Math.hypot(p.fx, p.fy) || 1, face = (o) => ((o.x - p.x) * p.fx + (o.y - p.y) * p.fy) / fl / (Math.hypot(o.x - p.x, o.y - p.y) || 1); who = near.filter(o => U.cheb(o.x, o.y, p.x, p.y) <= 1).sort((a, b) => face(b) - face(a))[0] || null; }   // 兩個都在身旁：先跟面朝著的那一個說   // v0.10.14：反轉中面向一股繩或地縫，就是剪或頂，不是跟身旁的后土說話
-        if (who) { if (who.type === '后土') this.talkHoutu(false); else this.talkYeming(); return true; }
+        if (!who && !e && tch !== '華' && !(td && (td.yield || td.kind === 'object')) && !(tch === '罅' && this.onCrack(t.x, t.y)) && !(g.under() && this.flipping() && this.strandAt(t.x, t.y))) { const fl = Math.hypot(p.fx, p.fy) || 1, face = (o) => ((o.x - p.x) * p.fx + (o.y - p.y) * p.fy) / fl / (Math.hypot(o.x - p.x, o.y - p.y) || 1); who = near.filter(o => U.cheb(o.x, o.y, p.x, p.y) <= 1).sort((a, b) => face(b) - face(a))[0] || null; }   // 兩個都在身旁：先跟面朝著的那一個說   // v0.10.14：反轉中面向一股繩或地縫，就是剪或頂，不是跟身旁的后土說話
+        if (who) { if (who.type === '后土') this.talkHoutu(false); else if (who.type === '黃獸') this.talkYellow(); else this.talkYeming(); return true; }   // v0.10.28：面向地縫是爬（翻紙中是頂），不是跟身旁的誰說話
         if (g.under() && this.flipping()) {   // v0.10.14 反轉中：面向地縫是頂（按住），面向一股繩是剪
           if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.braceHint(); return true; }
           const sk = !e && this.strandAt(t.x, t.y); if (sk) { this.cutStrand(sk); return true; }
@@ -437,6 +437,8 @@
       tieKnot(k) {
         if (!k) return; const p = g.player, s = this.st(); s.knots = s.knots || {};
         if (s.knots[k.id]) { g.message(T_(k.dir + '的' + k.name + '之維已經繫上了。', 'The ' + k.en + ' cord in the ' + k.enDir + ' is already tied.', k.jaDir + 'の' + k.ja + 'の維はもう結んである。')); return; }
+        if (this.flipping()) { g.message(T_('紙正在翻，騰不出手來繫維。', 'The paper is turning; you have no hand free to tie a cord.', '紙が翻りかけていて、維を結ぶ手が空かない。')); return; }   // v0.10.28（整體糾察）翻紙中、斷了以後不能再繫：剪一股再繫回去，膽氣、交情可以一直刷
+        if (s.end && s.end.kind === 'duan') { g.message(T_('四股都斷了，這一角的結再也繫不上。', 'All four strands are cut; this knot can never be tied again.', '四本とも断たれ、この隅の結び目はもう結べない。')); return; }
         const guard = this.backEnts.list.find(e => e.type === '土伯' && e.gate === 'k:' + k.id && U.cheb(e.x, e.y, p.x, p.y) <= 12);
         if (guard && !this.calm()) { g.message(T_('守結的土伯還在，手一碰繩牠就撲過來。先把牠引開，或斃了牠。', 'The Tubo that keeps this knot is still here; touch the cord and it lunges. Draw it off first, or slay it.', '結び目を守る土伯がまだいる。縄に触れたとたん飛びかかってくる。まず引き離すか、倒すかだ。')); if (root.SFX) SFX.fail(); return; }
         const hemp = k.hemp || KNOT_HEMP;
@@ -548,6 +550,10 @@
       },
       houtuTick() {
         const s = this.st(), h = s.houtu; if (!h) return;
+        if (this.flipping()) {   // v0.10.28（整體糾察）翻紙中后土握總繩、噎鳴在旁邊，都在地縫下：紙背的生靈不進存檔、離人四十八格也會收掉，讀檔或走遠回來時照 flipGather() 叫回地縫下（原本在第一條根下重生）
+          const o = this.riftO(); if (o && U.cheb(o.x, o.y, g.player.x, g.player.y) <= 40 && ['后土', '噎鳴'].some(t => !this.backEnts.list.some(e => e.type === t))) this.flipGather();
+          return;
+        }
         const gt = this.back.gates.find(o => o.id === h.gate); if (!gt) return;
         if (!this.backEnts.list.some(e => e.type === '后土') && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('后土', at[0], at[1], { moveT: 2, fx: 0, fy: -1 }); }
         if (h.told && this.backEnts.list.some(e => e.type === '后土') && !this.backEnts.list.some(e => e.type === '噎鳴') && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('噎鳴', at[0], at[1], { moveT: 2, fx: 0, fy: 1 }); }   // v0.10.12 噎鳴：后土開過口以後，蹲在他身旁
@@ -921,6 +927,7 @@
           if (root.CH2_ACH) root.CH2_ACH.note(this, 'fan');   // v0.10.23 成就（隱藏）：看過「翻」
           for (const K of this.back.knots || []) this.back.set(K.x, K.y, s.knots[K.id] ? '結' : '維'); this.applyKnots();
           this.backEnts.list = this.backEnts.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');   // 回到若木的根下（houtuTick 再請他們出來）
+          if (g.under()) { const at = this.landing('back'); if (at) this.switchTo('back', at[0], at[1]); }   // v0.10.28（整體糾察）字幕說「一回神，你又站在地縫旁」：真的站回地縫旁（翻紙中走遠了、順著根路到別角的，原本停在原地）
         } else {
           f.done = kind; s.end = { kind, day: g.day() };
           if (kind === 'duan') this.duanUp();   // 斷：縫邊的地維斷了，順著若木的根爬回地上（使用者定）

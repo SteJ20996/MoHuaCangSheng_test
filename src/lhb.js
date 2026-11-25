@@ -24,7 +24,10 @@
   const top = (runs) => { const out = []; for (const d of DS) out.push(...sort(runs.filter(e => e.d === d)).slice(0, MAX)); return out; };   // 每一榜各留前 MAX 名（v0.9.104 以前只有宗師一榜，沒寫 d 的算宗師）
   // v0.9.142 使用者定：龍虎榜這一份也加一道輕封。封對不上＝手改過：每一局都記成 x（本機榜照列、不報 Steam）；沒有封的（以前存的）照收
   const SEAL_L = 'xieyi-lhb-seal-1', sealOf = (o) => { const c = Object.assign({}, o); delete c.seal; return window.U && U.seal ? U.seal(SEAL_L + JSON.stringify(c)) : ''; };
-  const read = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'), bad = !!o && typeof o === 'object' && typeof o.seal === 'string' && o.seal !== sealOf(o), r = clean(o); if (bad) for (const e of r.runs) e.x = 1; return r; } catch (e) { return blank(); } };
+  // v0.9.143（整體糾察）封被拿掉也算改過：這一份裡有 v0.9.142（main 是 v0.10.27）以後記下的局、卻沒有封（那幾版寫的一定帶封）。以前的版本寫的沒有封照收
+  const sealedEra = (v) => { const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v || '')); if (!m) return false; const a = +m[1], b = +m[2], c = +m[3]; return a >= 1 || b > 10 || (b === 10 && c >= 27) || (b === 9 && c >= 142); };
+  const vet = (o) => { const r = clean(o); if (!o || typeof o !== 'object') return r; const bad = typeof o.seal === 'string' ? o.seal !== sealOf(o) : r.runs.some(e => sealedEra(e.ver)); if (bad && window.U && U.seal) for (const e of r.runs) e.x = 1; return r; };   // 驗一份（本機的、整包匯入的）
+  const read = () => { try { return vet(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return blank(); } };
   const write = (d) => {   // 寫前先跟 localStorage 裡的併（別的分頁剛寫過的不蓋掉）
     try {
       const m = merge(read(), d), keepG = new Set(m.runs.map(e => e.gid));
@@ -45,6 +48,7 @@
   const LHB = {
     KEY, MAX, DS, BOARDS,
     read, merge,
+    mergeIn(y) { return write(vet(y)); },   // v0.9.143 整包匯入：來的那一份照它自己的封驗（對不上、被拿掉的每一局記 x），併好再封上
     list(d) { const runs = read().runs; return d ? sort(runs.filter(e => e.d === d)) : runs; },
     clockOf(gid) { const c = read().clk[gid]; return c ? c[0] : 0; },
     tick(gid, t) {   // 這一局計到幾息了（存檔時叫）：比記著的長才寫

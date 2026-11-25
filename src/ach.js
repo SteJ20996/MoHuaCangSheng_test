@@ -132,22 +132,36 @@
   let mem = null;   // 讀進來的紀錄；localStorage 壞了或不給用時就只記在這裡
   const KEEP = /^YD_[A-Z0-9_]+$/;   // v0.10.23 第二章（ch2/，DLC）的成就代號開頭 YD_：沒裝第二章時不認得，也照樣留著不丟
   const keep = (k) => !!BY[k] || KEEP.test(k);
-  // v0.9.142 使用者定：成就這一份也加一道輕封（存檔是 v0.9.141）。封對不上＝手改過：整份記成 edited（本機照留、不報 Steam），重新封上；沒有封的（以前存的）照收
-  const SEAL_A = 'xieyi-ach-seal-1', sealOf = (o) => { const c = Object.assign({}, o); delete c.seal; return window.U && U.seal ? U.seal(SEAL_A + JSON.stringify(c)) : ''; };
+  // v0.9.142 使用者定：成就這一份也加一道輕封。v0.9.143（整體糾察）改成一條一封：每一條自己帶封（k），對不上的只記那一條 edited（本機照留、不報 Steam）。
+  // 原本整份一道封：整包匯入、桌面版併雲端、舊版的分頁寫回，都會讓沒改過的條目跟著記成改過，那幾條從此報不上 Steam。
+  // 沒有封的：這一版以前拿到的照收（封上）；這一版以後拿到的卻沒有封＝封被拿掉了，記 edited。整份的封（v0.9.142）只在讀舊檔時看：對不上的那一份裡沒有自己封的條目記 edited
+  const SEAL_A = 'xieyi-ach-seal-1', canSeal = () => !!(window.U && U.seal);
+  const sealOf = (o) => { const c = Object.assign({}, o); delete c.seal; return canSeal() ? U.seal(SEAL_A + JSON.stringify(c)) : ''; };
+  const kOf = (id, r) => { const c = Object.assign({}, r); delete c.k; return canSeal() ? U.seal(SEAL_A + id + JSON.stringify(c)) : ''; };
+  const sealedEra = (v) => { const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(v || '')); if (!m) return false; const a = +m[1], b = +m[2], c = +m[3]; return a >= 1 || b > 10 || (b === 10 && c >= 28) || (b === 9 && c >= 143); };   // v0.9.143（main 是 v0.10.28）起拿到的一定帶封
+  const vet = (o) => {   // 驗一份（本機的、整包匯入的）：回驗過、封好的 got
+    const got = {}; if (!o || typeof o !== 'object' || !o.got || typeof o.got !== 'object') return got;
+    const fileBad = canSeal() && typeof o.seal === 'string' && o.seal !== sealOf(o);
+    for (const id of Object.keys(o.got)) {
+      const r = o.got[id]; if (!keep(id) || !r || typeof r !== 'object' || Array.isArray(r)) continue;   // 不認得的、壞掉的丟掉（第二章的 YD_ 留著）
+      const e = Object.assign({}, r); if (canSeal()) { const bad = typeof r.k === 'string' ? r.k !== kOf(id, r) : (fileBad || sealedEra(r.ver)); if (bad) e.edited = 1; e.k = kOf(id, e); }
+      got[id] = e;
+    }
+    return got;
+  };
   const read = () => {
     if (mem) return mem;
     let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
-    if (!o || typeof o !== 'object' || !o.got || typeof o.got !== 'object') o = { v: 1, got: {} };
-    const bad = typeof o.seal === 'string' && o.seal !== sealOf(o); delete o.seal;
-    for (const k of Object.keys(o.got)) if (!keep(k) || !o.got[k] || typeof o.got[k] !== 'object') delete o.got[k];   // 不認得的、壞掉的丟掉（第二章的 YD_ 留著）
-    if (bad) { for (const k of Object.keys(o.got)) o.got[k].edited = 1; mem = o; write(); }
-    return (mem = o);
+    const got = vet(o); mem = { v: 1, got };
+    if (o && typeof o === 'object' && (typeof o.seal === 'string' || JSON.stringify(got) !== JSON.stringify(o.got))) write();   // 記了 edited、補了封、拿掉整份的封：寫回
+    return mem;
   };
-  const write = () => {   // v0.9.62：寫之前把 localStorage 裡現有的併進來（別的分頁拿到的不被這裡整份蓋掉）
+  const write = () => {   // v0.9.62：寫之前把 localStorage 裡現有的併進來（別的分頁拿到的不被這裡整份蓋掉）；併進來的也照驗
     try {
       let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
-      if (o && o.got && typeof o.got === 'object') for (const k of Object.keys(o.got)) if (keep(k) && o.got[k] && typeof o.got[k] === 'object' && !mem.got[k]) mem.got[k] = o.got[k];
-      delete mem.seal; mem.seal = sealOf(mem); localStorage.setItem(KEY, JSON.stringify(mem)); return true;   // v0.9.142 封上（封放在最後一欄）
+      const there = vet(o); for (const id of Object.keys(there)) if (!mem.got[id]) mem.got[id] = there[id];
+      if (canSeal()) for (const id of Object.keys(mem.got)) mem.got[id].k = kOf(id, mem.got[id]);   // 一條一封
+      localStorage.setItem(KEY, JSON.stringify({ v: 1, got: mem.got })); return true;
     } catch (e) { return false; }
   };
   try { window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) mem = null; }); } catch (e) { /* ignore */ }   // 別的分頁寫了：下次重讀
@@ -185,6 +199,7 @@
     sync() { const s = steam(); if (!s) return 0; const got = read().got, ids = Object.keys(got).filter(id => !(got[id] && got[id].edited));   // v0.9.141：手改過的存檔裡拿到的不補報
       try { if (typeof s.sync === 'function') s.sync(ids); else ids.forEach(id => s.unlock(id)); } catch (e) { return 0; } return ids.length; },
     reload() { mem = null; return read(); },
+    mergeIn(y) { if (!y || typeof y !== 'object' || !y.got || typeof y.got !== 'object') return false; const o = read(), g = vet(y); for (const id of Object.keys(g)) if (!o.got[id]) o.got[id] = g[id]; return write(); },   // v0.9.143 整包匯入：來的那一份照它自己的封驗，兩邊拿到的都算（同一條取這裡記的那一筆）
     // v0.9.76 使用者定：連上 Steam 時遊戲裡不另跳成就通知（Steam 的覆蓋層自己會跳，兩個疊著重複）；見聞錄照記。試玩、網頁版、Steam 沒開照舊跳
     steamOn() { const s = steam(); if (!s || typeof s.state !== 'function') return false; try { return s.state() === 'on'; } catch (e) { return false; } },
     // 小印（v0.9.59 使用者定：遊戲裡的小印換成「字有其性」的圖，src/ach-art.js 照 Steam 那一套畫）：先寫一張空畫布，A.paint(root) 再一張一張畫上去；
