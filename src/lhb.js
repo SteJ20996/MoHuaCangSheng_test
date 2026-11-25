@@ -15,7 +15,7 @@
     const r = blank(); if (!o || typeof o !== 'object') return r;
     if (Array.isArray(o.runs)) for (const e of o.runs) {
       if (!e || typeof e !== 'object' || typeof e.gid !== 'string' || !(num(e.t) > 0)) continue;
-      r.runs.push({ d: DS.indexOf(e.d) >= 0 ? e.d : 'hard', gid: e.gid.slice(0, 40), seed: num(e.seed) | 0, t: Math.round(num(e.t) * 10000) / 10000, day: Math.max(1, num(e.day) | 0), at: num(e.at), ver: typeof e.ver === 'string' ? e.ver.slice(0, 16).replace(/[<>&"]/g, '') : '', gold: e.gold ? 1 : 0, solo: e.solo ? 1 : 0 });
+      r.runs.push({ d: DS.indexOf(e.d) >= 0 ? e.d : 'hard', gid: e.gid.slice(0, 40), seed: num(e.seed) | 0, t: Math.round(num(e.t) * 10000) / 10000, day: Math.max(1, num(e.day) | 0), at: num(e.at), ver: typeof e.ver === 'string' ? e.ver.slice(0, 16).replace(/[<>&"]/g, '') : '', gold: e.gold ? 1 : 0, solo: e.solo ? 1 : 0, ...(e.x ? { x: 1 } : {}) });   // v0.9.141：x＝手改過的存檔打出來的（只記本機、不報 Steam）
     }
     if (o.clk && typeof o.clk === 'object') for (const g of Object.keys(o.clk)) { const c = o.clk[g]; if (Array.isArray(c) && num(c[0]) > 0) r.clk[g.slice(0, 40)] = [num(c[0]), num(c[1])]; }
     return r;
@@ -64,7 +64,7 @@
     upload(e) { const s = steam(); if (!s || !e || !BOARDS[e.d] || !(e.t > 0)) return false; try { s.lbUpload(BOARDS[e.d], Math.round(e.t * 1000), [e.day | 0, e.gold ? 1 : 0, e.solo ? 1 : 0, e.seed | 0]); return true; } catch (err) { return false; } },
     sync() {   // 開遊戲時：本機各榜最快的那一局補報一次（KeepBest，重報不礙事；斃共工那時 Steam 沒開也補得上）
       const s = steam(); if (!s || typeof s.state !== 'function') return 0; let on = false; try { on = s.state() === 'on'; } catch (e) { on = false; } if (!on) return 0;
-      let n = 0; for (const d of DS) { const r = LHB.list(d)[0]; if (r && LHB.upload(r)) n++; } return n;
+      let n = 0; for (const d of DS) { const r = LHB.list(d).find(e => !e.x); if (r && LHB.upload(r)) n++; } return n;   // v0.9.141：手改過的存檔打出來的（x）不補報
     },
     world(d) {   // 世界榜：前十名與自己附近；回 Promise<{ ok, top, near, why }>，每一列 { rank, t, day, gold, solo, name, me }
       const s = steam(); if (!s || typeof s.lbTop !== 'function' || !BOARDS[d]) return Promise.resolve({ ok: false, why: 'off' });
