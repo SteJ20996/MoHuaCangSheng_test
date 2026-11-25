@@ -213,14 +213,17 @@
 
 ### 5.2 Steam Cloud（Auto-Cloud）
 - **存檔已經是檔案了**（v0.9.43）：桌面版把每個 `xieyi.*` 鍵寫成 `userData/saves/鍵.sav`（Windows：`%APPDATA%\xieyi-shanhai\saves\`；Linux：`~/.config/xieyi-shanhai/saves/`），開機時檔案為準（`src/disk.js`、`desktop/main.js`）。「繼續遊戲」`xieyi.live.sav` 每十息寫一次，八格 `xieyi.save.v5*.sav` 只在「存到」與落筆時寫。
+- **一個 Steam 帳號一格**（v0.9.146，使用者 2026-11-25 定；`docs/CHANGELOG.md` v0.9.146）：存檔放在 `saves/<64 位 SteamID>/`，同一台電腦換一個 Steam 帳號開，看到的是那個帳號自己的存檔與成就（原本一台電腦只有一份，換帳號會把前一個帳號的成就補報給新帳號、連衝榜的開關也打開）。Steam 沒開著（直接點 exe）時放**第一格**＝這台電腦第一個用 Steam 登入的帳號；升級前的 `saves/*.sav` 交給第一個登入的帳號（`desktop/acct.js`；誰是第一個記在 `userData/steam-first.json`，不上雲）。
 - 在 **Steam Cloud Settings** 開 Auto-Cloud，加一條 **Root Path**：
-  - Windows：根目錄 `WinAppDataRoaming`、**Subdirectory** `xieyi-shanhai/saves`、**Pattern** `*.sav`、不要遞迴（`saves-backup` 是本機的備份，不同步；寫到一半的暫存檔是 `.sav.tmp`，樣式抓不到）。
-  - 之後出 Linux 版：Electron 在 Linux 的 userData 是 `~/.config`，根目錄要選 **XDG 設定資料夾**那一個（`LinuxXdgConfigHome`），**不是** `LinuxXdgDataHome`（那是 `~/.local/share`，原本這裡寫錯）；後台沒有這個選項就用 `LinuxHome`、子資料夾寫 `.config/xieyi-shanhai/saves`。Steam Deck 跑 Windows 版（Proton）時走 Windows 那一條。
-  - 這幾個根目錄的名字是照記得的寫的（Valve 的文件頁這個環境連不上），設的時候以後台下拉選單為準。
+  - Windows：根目錄 `WinAppDataRoaming`、**Subdirectory** `xieyi-shanhai/saves/{64BitSteamID}`、**Pattern** `*.sav`、不要遞迴（`saves-backup` 是本機的備份，不同步；寫到一半的暫存檔是 `.sav.tmp`，樣式抓不到）。
+  - `{64BitSteamID}` 是 Valve 給的代號：照 [Steam Cloud](https://partner.steamgames.com/doc/features/cloud) 的 Auto-Cloud 一節，Subdirectory 那一欄可以用玩家的 Steam 識別碼，`{64BitSteamID}` 填 64 位的 SteamID、`{Steam3AccountID}` 填 Steam3 帳號 ID，例子是 `SavesDir/{64BitSteamID}`。遊戲這邊用的是 steamworks.js 的 `localplayer.getSteamId().steamId64`，跟 `{64BitSteamID}` 是同一個數。
+  - 之後出 Linux 版：Electron 在 Linux 的 userData 是 `~/.config`，根目錄要選 **XDG 設定資料夾**那一個（`LinuxXdgConfigHome`），**不是** `LinuxXdgDataHome`（那是 `~/.local/share`，原本這裡寫錯）；後台沒有這個選項就用 `LinuxHome`、子資料夾寫 `.config/xieyi-shanhai/saves/{64BitSteamID}`。Steam Deck 跑 Windows 版（Proton）時走 Windows 那一條。
+  - Windows 的根目錄名 `WinAppDataRoaming`（`%USERPROFILE%\AppData\Roaming\`）v0.9.146 對過 Valve 的文件頁；Linux 那幾個名字還是照記得的寫的，設的時候以後台下拉選單為準。文件頁沒寫 Root Override 怎麼帶 `{64BitSteamID}`：照它的說法，Add/Replace Path 插在新根目錄與原本的子資料夾之間、勾了 Replace Path 才換掉整個子資料夾，所以不勾 Replace Path 應該會留著代號，設跨平台時要實測。
+  - 文件頁也沒說 Steam 沒開時怎麼辦：Auto-Cloud 只在遊戲開、關時同步，Steam 沒開寫的那幾格（第一格）等那個帳號下回從 Steam 開遊戲時才上雲。
 - **Quota**：存檔一格多半幾十 KB 到幾百 KB，九個存檔加幾個小設定檔；容量給 50 MB、檔數給 50 很寬裕。
 - 新建的 Root Path 預設是否跨平台，官方摘要彼此矛盾，設的時候看清楚。
 - 兩台電腦各自改了同一格：Steam 用戶端開遊戲時會問玩家要留哪一邊；遊戲本身只保證開機時以檔案為準（`docs/DAILY.md`〈二十九〉缺口）。
-- **試玩開 Steam Cloud，共用完整版的雲端**（v0.9.78 使用者定；v0.9.77 原本建議不開）：試玩的 **Steam Cloud Settings** 照上面同一條 Root Path（`WinAppDataRoaming`、`xieyi-shanhai/saves`、`*.sav`、不遞迴，Quota 一樣），**Shared cloud APP ID** 填**完整版**的 App ID；完整版那一欄留 0。
+- **試玩開 Steam Cloud，共用完整版的雲端**（v0.9.78 使用者定；v0.9.77 原本建議不開）：試玩的 **Steam Cloud Settings** 照上面同一條 Root Path（`WinAppDataRoaming`、`xieyi-shanhai/saves/{64BitSteamID}`、`*.sav`、不遞迴，Quota 一樣），**Shared cloud APP ID** 填**完整版**的 App ID；完整版那一欄留 0。
   - 為什麼：試玩是另一個 App ID。不共用時兩個 App 的雲端各存一份，卻都寫本機同一個資料夾 `xieyi-shanhai`，可能互相蓋掉、把完整版刪掉的格帶回來——v0.9.77 建議不開就是怕這個。共用以後試玩寫進的就是完整版那一份雲端，只有一份。
   - 結果：同一台電腦本來就共用 `xieyi-shanhai`，完整版打開就看得到試玩的格；換電腦（含 Steam Deck 跟電腦之間）買了完整版，雲端把試玩的存檔帶過來。
   - **完整版還沒發售時不同步**：照 Valve 的說明，共用的那個 App 還沒發售，共用的雲端不同步。試玩比完整版先上（新品節）那段時間等於沒開；完整版發售後，玩家要在玩試玩的那台電腦上再開一次試玩或完整版，存檔才傳上去。
@@ -378,7 +381,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - [ ] B4（我）**裝 steamworks.js**：`desktop/package.json` 加套件；`desktop/main.js` 的橋接照它的 README 對函式名；桌面冒煙測試原本照 `no-module` 驗，要改成照 `no-steam`（Steam 沒開時）驗。
 - [ ] B5（你）後台照 `docs/ACHIEVEMENTS.md` 建五十二條成就、上傳 `assets/achievements/` 的圖、Publish（5.3）。**照最新的表建**：待旦（v0.9.73 改成「熬過魄來的頭一夜」）、容膝／安居／乘桴／八荒（v0.9.63）、擎天／服了（v0.9.67）的說明改過；`FU` 不勾 Hidden，`LOCUST`、`BOLT` 勾。
 - [ ] B5a（你建榜、我實測）龍虎榜的 Steam 世界榜：後台建 `CLEAR_STORY`／`CLEAR_EASY`／`CLEAR_NORMAL`／`CLEAR_HARD` 四個榜（升冪、毫秒、不勾 Trusted），B4 那一步連 koffi 一起裝，照 5.3a 第 3 步實測（v0.9.104）。
-- [ ] B6（你）Steam Cloud：Auto-Cloud，Windows `WinAppDataRoaming`、子資料夾 `xieyi-shanhai/saves`、`*.sav`（5.2；根目錄的名字是照記憶寫的，設的時候對畫面）。
+- [ ] B6（你）Steam Cloud：Auto-Cloud，Windows `WinAppDataRoaming`、子資料夾 `xieyi-shanhai/saves/{64BitSteamID}`（v0.9.146 起一個 Steam 帳號一格）、`*.sav`（5.2；設的時候對畫面）。
 - [ ] B6a（你）試玩的 Steam Cloud：同一條 Root Path，**Shared cloud APP ID** 填完整版的 App ID、完整版那一欄留 0（5.2，v0.9.78）。完整版發售後用兩台電腦驗一次試玩存檔帶得過去。
 - [ ] B7（你）從正式庫 Actions 下載 `InkWild-full-win64-版號`、`InkWild-demo-win64-版號`，照 2.7 第 6 步用 ContentBuilder 傳。
 

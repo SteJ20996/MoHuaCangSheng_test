@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.30';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.31';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -8742,7 +8742,9 @@
     if (DISK) {
       $('btn-import').classList.add('hidden');
       const h = $('inbox-hint'); let dir = ''; try { dir = typeof DISK.inboxDir === 'function' ? String(DISK.inboxDir() || '') : ''; } catch (e) { dir = ''; }
-      const inboxText = () => tr('要讀進別處匯出的存檔（網頁版、雲端沒帶過來的另一台電腦）：把那個 .json 檔放進 import 資料夾' + (dir ? '（' + dir + '）' : '') + '，重開遊戲就讀進第一個空格。Steam 版的存檔自己跟著雲端走。', 'To read in a save exported elsewhere (the web version, or another computer the cloud didn’t sync): put that .json file in the import folder' + (dir ? ' (' + dir + ')' : '') + ' and restart the game; it goes into the first empty slot. The Steam version’s saves follow the cloud on their own.', '別の場所で書き出したセーブ（ウェブ版や、クラウドが同期しなかった別のパソコン）を読み込むには、その .json ファイルを import フォルダ' + (dir ? '（' + dir + '）' : '') + 'に入れてゲームを起動し直そう。最初の空きスロットに入る。Steam 版のセーブはクラウドに乗って自動でついてくる。');
+      let acct = null; try { acct = typeof DISK.acct === 'function' ? DISK.acct() : null; } catch (e) { acct = null; }   // v0.9.146：存檔照 Steam 帳號分（desktop/acct.js）
+      const acctText = () => !acct || acct.mode === 'legacy' ? '' : acct.mode === 'offline' ? tr('Steam 沒開著：這一回記在這台電腦第一個登入 Steam 的帳號那一份。', 'Steam isn’t running: this session is kept with the first Steam account that signed in on this computer.', 'Steam が起動していない：今回はこのパソコンで最初に Steam にサインインしたアカウントの分に記す。') : tr('同一台電腦上，每個 Steam 帳號的存檔與成就各自一份。', 'On one computer, each Steam account has its own saves and achievements.', '一台のパソコンでも、Steam アカウントごとにセーブと実績は別々。');
+      const inboxText = () => [acctText(), tr('要讀進別處匯出的存檔（網頁版、雲端沒帶過來的另一台電腦）：把那個 .json 檔放進 import 資料夾' + (dir ? '（' + dir + '）' : '') + '，重開遊戲就讀進第一個空格。Steam 版的存檔自己跟著雲端走。', 'To read in a save exported elsewhere (the web version, or another computer the cloud didn’t sync): put that .json file in the import folder' + (dir ? ' (' + dir + ')' : '') + ' and restart the game; it goes into the first empty slot. The Steam version’s saves follow the cloud on their own.', '別の場所で書き出したセーブ（ウェブ版や、クラウドが同期しなかった別のパソコン）を読み込むには、その .json ファイルを import フォルダ' + (dir ? '（' + dir + '）' : '') + 'に入れてゲームを起動し直そう。最初の空きスロットに入る。Steam 版のセーブはクラウドに乗って自動でついてくる。')].filter(Boolean).join(' ');
       if (h) { ($('inbox-text') || h).textContent = inboxText(); h.classList.remove('hidden'); if (window.EN) EN.onChange(() => { ($('inbox-text') || h).textContent = inboxText(); }); }
       const ob = $('inbox-open');   // v0.9.78：一鍵打開 import 資料夾（殼的 shell.openPath）
       if (ob && typeof DISK.inboxOpen === 'function') {

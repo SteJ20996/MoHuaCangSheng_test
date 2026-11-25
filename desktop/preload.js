@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('XIEYI_DISK', {
   remove: (k) => ipcRenderer.sendSync('disk:remove', String(k)),
   backup: (k, v) => ipcRenderer.sendSync('disk:backup', String(k), String(v)),
   dir: () => ipcRenderer.sendSync('disk:dir'),
+  acct: () => { try { return ipcRenderer.sendSync('disk:acct') || null; } catch (e) { return null; } },   // v0.9.146：這一回的存檔是哪一格（mode：first／first-again／other／offline／legacy）
   // v0.9.77：import 資料夾（Steam 版沒有匯入鈕，網頁版匯出的檔放這裡）
   inbox: () => ipcRenderer.sendSync('disk:inbox'),
   inboxDone: (name, tag) => ipcRenderer.sendSync('disk:inboxDone', String(name), String(tag)),
