@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.24';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.25';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -93,8 +93,12 @@
   // v0.9.137 使用者定：大魔王（封豨、修蛇、大風、共工，連影子）人間、宗師出招更勤——各招的冷卻除以 bossPace（Entities 的 pace()；預警多長不動，回血、叫豕、共工換模式不算出招）；
   //   封豨豕突的預警（HOG.wind，蓄力、揚塵、畫路）人間、宗師乘 hogWindK 縮短一半。初履、逍遙都不變
   DIFF.normal.bossPace = 1.15; DIFF.hard.bossPace = 1.3; DIFF.normal.hogWindK = 0.5; DIFF.hard.hogWindK = 0.5;
-  DIFF.normal.meteorN = 4; DIFF.hard.meteorN = 5;   // v0.9.137 使用者定：共工的隕石人間一次四顆、宗師五顆（原本三顆，初履、逍遙照舊）
+  DIFF.normal.meteorN = 5; DIFF.hard.meteorN = 6;   // v0.9.137 使用者定：共工的隕石人間一次四顆、宗師五顆（原本三顆，初履、逍遙照舊）；v0.9.140 使用者定：再加一顆，人間五顆、宗師六顆
+  DIFF.story.gongIdle = 60; DIFF.easy.gongIdle = 45; DIFF.normal.gongIdle = 30; DIFF.hard.gongIdle = 15;   // v0.9.140 使用者定：共工這麼多息沒受傷，就開始回血
+  DIFF.story.gongRegen = 0.01; DIFF.easy.gongRegen = 0.012; DIFF.normal.gongRegen = 0.015; DIFF.hard.gongRegen = 0.02;   // ……每息回命上限的百分之一／一點二／一點五／二（Entities 的 gongRegen()；立極的共工影不回）
+  DIFF.normal.gongPace = 1.25; DIFF.hard.gongPace = 1.6;   // v0.9.140 使用者定：共工出招在 bossPace 之外再快——人間 25%、宗師 60%（合起來人間 1.4375、宗師 2.08 倍；立極的共工影不算；初履、逍遙不變）
   // 魄來的頭一夜（v0.9.73 使用者定，加快一點點進程）：逍遙第十八、初履第十五、人間第十二、宗師第九夜（原本逍遙與初履第廿一、人間第十三、宗師第九）；試玩照它，玩到這一夜過完
+  const DUR_OLD = Object.assign({}, ...['青冥落羽', '燭龍焚溟', '九閽鳴雷'].map(n => ({ [n]: 199 })), ...['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'].map(n => ({ [n]: 40 })), ...['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'].map(n => ({ [n]: 56 })), ...['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'].map(n => ({ [n]: 112 })));   // v0.9.140 以前的工具耐久（舊存檔照比例補，durUp()）
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
   // 逍遙：魔王戰每 XY_ASK 息問一聲；站起來時戰中的怪回命上限的 XY_HEAL（共工 XY_HEAL_GONG）；死後 XY_GRAY 息出鈕、選了復活數 XY_COUNT 息；站起來 XY_SAFE 息不受傷、XY_PUSH 格內的獸推開
@@ -352,7 +356,7 @@
   };   // 〔標題, 英文標題, 說明, 英文說明〕（v0.9.84）
   const KILL_ONLY_LEVEL = 22, KILL_DAY = 0.8, KILL_NIGHT = 1.05;   // 廿二重起膽氣只從斃敵對生靈得來（製作採集讀碑都不長）；斃敵的膽氣白日八成、夜裡加半成（四捨五入）
   const WARN_LIGHT = 0.5, WARN_POP = 0.25;    // 五條數值不到五成亮燈、不到四分之一彈窗提醒（回到五成以上才會再提醒）
-  const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 500, HAT2_FUEL = 1000, HAT2_LIGHT = 7.4;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500）；v0.10.0 使用者定：打完第一章、第一次順著地維下去，燈帽自己升級——一根蠟燭 1000 息、全黑時看得見十格（4.5 − 1.5 + 7.4 = 10.4；六格全亮、六到十格漸暗，畫法在 render.js），地上地下同一套
+  const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 899, HAT2_FUEL = 1899, HAT2_LIGHT = 7.4;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500；v0.9.140 使用者定：500 → 899，升級過的 1000 → 1899（main 的 v0.10.25））；v0.10.0 使用者定：打完第一章、第一次順著地維下去，燈帽自己升級——一根蠟燭 1000 息、全黑時看得見十格（4.5 − 1.5 + 7.4 = 10.4；六格全亮、六到十格漸暗，畫法在 render.js），地上地下同一套
   const TOOL_HASTE = { steel: 1.2, tung: 1.35 };   // v0.9.136 使用者定：鋼具採得快兩成、鎢鋼具快三成五（速度乘這個，要花的時間除以它；只在用得上那把具時算）
   const TOTEM_TAKEN_MIN = 0.6;   // v0.9.137 使用者定：山海衣太強——山海衣那一層壓不到受傷六成以下（衣甲本身的減傷照舊）
   const PAD_FOE_LAND = 5, PAD_FOE_SEA = 3;   // v0.9.136 使用者定：手柄按右搖桿，陸上五格、海上三格內有敵對的生靈就是打，沒有才是切換走路／選裝備
@@ -520,12 +524,12 @@
     '共工': { scroll: '立極卷', shade: '共工影', glyph: '共工', gong: true, lines: [   // v0.9.10 使用者定：立極是三段，共工影照命分三段，海 → 陸 → 空；三段打完才取到
     '換模式：真身每四十到六十息現一回本相（三乘三，八息不出招），後四息地上浮出提示——「氵」要換成海、「土」陸、「風」空。本相時換對神兵打，一倍半；凡兵只吃一成。百分之一換回原樣。',
     '海（氵）：潛在地裡游，地上只見朱髮劃過，身後兩格寬化成淖。貼著你時，你腳下先翻一息多，再從底下鑽出來（溺）、一格內翻身一撞（力）——腳下一翻就走開。鑽出來露在外面兩息，近身打。燭龍焚溟全傷。',
-    '陸（土）：立成三格高的「工」。九格內每一息半把你往他那邊拖一格；九閽鳴雷打中他，七息拖不動你。兩格內頭觸（力）；每七息落三顆隕石，地上先畫「◎」，一息半後砸下（震），砸過的地焦二十息、踩上去灼。九閽鳴雷全傷。',
+    '陸（土）：立成三格高的「工」。九格內每一息半把你往他那邊拖一格；九閽鳴雷打中他，七息拖不動你。兩格內頭觸（力）；每七息落三顆隕石（人間五顆、宗師六顆），地上先畫「◎」，一息半後砸下（震），砸過的地焦二十息、踩上去灼。九閽鳴雷全傷。',
     '空（風）：浮在三到五格外，畫面跟著斜。力壓千鈞：地上一圈「壓」，兩息後還在圈裡就窒四息；星移斗轉：心，再亂三息。青冥落羽全傷。',
     '神兵不對只吃三成，凡兵只吃三分之一。淖上走得慢、兵器只剩七成五，站越久命掉得越快；淖十二息後凝成泥就不礙事。'], enLines: [
     'Changing guise: every forty to sixty seconds the real Gonggong shows his true form (three tiles by three; he doesn’t strike for eight seconds). In the last four seconds a sign rises from the ground: <span data-han>氵</span> means sea is next, <span data-han>土</span> land, <span data-han>風</span> sky. Hit his true form with the right divine weapon for one and a half times the damage; common weapons do only a tenth. One time in a hundred he keeps the guise he had.',
     'Sea (<span data-han>氵</span>): he swims under the ground; only his vermilion hair cuts across the surface, and a strip two tiles wide behind him turns to mire. When he is beside you, the ground under your feet churns for over a second, then he bursts up from below (drowning) and slams anyone within a tile (force). When the ground churns, move. After he bursts out he is exposed for two seconds: close in. Zhulong’s Sea Fire does full damage.',
-    'Land (<span data-han>土</span>): he stands up as a pillar three tiles tall, shaped like <span data-han>工</span>. Within nine tiles he drags you one tile towards him every second and a half; hit him with Thunder of the Nine Gates and he can’t drag you for seven seconds. Within two tiles he head-butts (force). Every seven seconds three meteors fall: a ◎ is drawn on the ground first, and a second and a half later they strike (quake). Where they hit, the ground stays scorched for twenty seconds and burns you if you step on it. Thunder of the Nine Gates does full damage.',
+    'Land (<span data-han>土</span>): he stands up as a pillar three tiles tall, shaped like <span data-han>工</span>. Within nine tiles he drags you one tile towards him every second and a half; hit him with Thunder of the Nine Gates and he can’t drag you for seven seconds. Within two tiles he head-butts (force). Every seven seconds three meteors fall (five on Mortal Realm, six on Grandmaster): a ◎ is drawn on the ground first, and a second and a half later they strike (quake). Where they hit, the ground stays scorched for twenty seconds and burns you if you step on it. Thunder of the Nine Gates does full damage.',
     'Sky (<span data-han>風</span>): he floats three to five tiles away and the whole view tilts. Crushing Weight: a ring of <span data-han>壓</span> (press) appears on the ground; if you are still inside it two seconds later, you are choked for four seconds. Turning Stars: dread, then three seconds of confusion. Feather of the Azure Void does full damage.',
     'The wrong divine weapon does only 30%, common weapons only a third. On mire you walk slowly and your weapons do 75%, and the longer you stand on it the faster you lose life; after twelve seconds the mire sets into mud and no longer hinders you.'] } };
   const SHARD_KINDS = ['蜃殘體', '鑿齒殘體', '蠱雕殘體'], BURN_SHARDS = 9, BURN_TUNG = 2;   // 惜字亭：九塊殘體換兩塊鎢鋼（v0.8.9 使用者定）
@@ -1403,7 +1407,7 @@
     hatLight() { const h = this.hat(); if (!h || !(h.fuel > 0)) return 0; if (this.hat2()) return this.player.hatIdle ? 0 : HAT2_LIGHT; return ITEMS['燈帽'].light; }   // v0.10.7：升級過的燈帽在身邊有別的光（手上的螢囊、若華、燈）時真的熄著，不再白亮著（原本只是不燒蠟燭）
     hat2() { const c = this.player && this.player.ch2; return !!(c && c.hat); }   // v0.10.0：燈帽升級了沒（第一次順著地維下去時升級，ch2/ 叫 hatUpgrade()）
     hatMax() { return this.hat2() ? HAT2_FUEL : HAT_FUEL; }
-    hatRefitText() { const two = this.hat2(); return tr('燈帽續上一根蠟燭：' + (two ? '一千' : '五百') + '息。', 'The lamp hat takes a fresh candle: ' + (two ? 1000 : 500) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + (two ? '千' : '五百') + '秒。'); }
+    hatRefitText() { const two = this.hat2(); return tr('燈帽續上一根蠟燭：' + (two ? '一千八百九十九' : '八百九十九') + '息。', 'The lamp hat takes a fresh candle: ' + (two ? 1899 : 899) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + (two ? '千八百九十九' : '八百九十九') + '秒。'); }   // v0.9.140／v0.10.25 使用者定：899／1899
     hatScale(list, k, cap) { for (const st of list || []) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(cap, U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatScale(st.store, k, cap); } }   // 燈帽剩的蠟燭照比例換算（連櫃裡的櫃）
     lightRadius() { return U.r4(Math.max(Math.max(this.heldLight(), this.hatLight()) * (this.ch2 && this.ch2.lightK ? this.ch2.lightK() : 1), this.ch2 && this.ch2.lightMin ? this.ch2.lightMin() : 0)); }   // v0.10.9：紙背的玄狐尾巴一掃，燈暗一陣（ch2/ 的 lightK）；v0.10.22 至少 lightMin（狐燈）
     lightCol() { const s = this.held(), it = s && ITEMS[s.n]; return it && it.lightCol && this.heldLight() >= this.hatLight() ? it.lightCol : null; }   // v0.10.7：手上的光自己有顏色（螢囊是淡綠）
@@ -2086,6 +2090,14 @@
       const p = this.player, h = p.hold || []; if (!h.length) { this.message(tr('船艙是空的。', 'Your hold is empty.', '船倉は空だ。')); return; }
       p.holdSel = ((p.holdSel + 1 + d) % (h.length + 1) + h.length + 1) % (h.length + 1) - 1; this.holdSig = '';
       this.message(tr(p.holdSel < 0 ? '不選船。' : '選了船艙裡的' + h[p.holdSel].n + '：面向開闊的水按 F 放下水。', p.holdSel < 0 ? 'No boat selected.' : 'Selected the ' + tn(h[p.holdSel].n) + ' in your hold: face open water and press F to launch it.', p.holdSel < 0 ? '船を選んでいない。' : '船倉の' + tn(h[p.holdSel].n) + 'を選んだ：開けた水に向いて F で水に下ろす。'));
+    }
+    padBagRow(d) {   // v0.9.140 使用者：「這種模式下左旋鈕上下左右都可以切換」——選裝備挑囊時 ↑ ↓ 換到上一排／下一排、照畫面上的位置挑最近的那一格（原本 ↑ ↓ 跟 ← → 一樣一格一格）；到頂、到底就不動
+      const p = this.player, els = [...document.querySelectorAll('#bagbar .slot.bag:not(.empty)')]; if (!p.bag.length || els.length !== p.bag.length) { this.cycle(d); return; }
+      const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height }; }, cur = box(els[p.sel] || els[0]);
+      let best = -1, by = 0, bx = 0;
+      els.forEach((el, i) => { const b = box(el), dy = (b.y - cur.y) * d; if (dy <= cur.h / 2) return; const ax = Math.abs(b.x - cur.x); if (best < 0 || dy < by - 1 || (Math.abs(dy - by) <= 1 && ax < bx)) { best = i; by = dy; bx = ax; } });
+      if (best < 0) { const one = els.every(el => Math.abs(box(el).y - cur.y) <= cur.h / 2); if (one) this.cycle(d); return; }   // 整個囊只有一排：照舊往前往後一格
+      this.stats.picked = (this.stats.picked || 0) + 1; p.sel = best; if (p.holdSel >= 0) { p.holdSel = -1; this.holdSig = ''; } this.buildBag();
     }
     padPick(cat, d) {   // v0.9.136 使用者定：手柄選裝備時在這一類裡往前（-1）／往後（1）挑一樣——身上六格換穿、山海衣開關撥一下、具換手上那把（含空手）、囊換格、船艙換船
       const p = this.player;
@@ -7383,7 +7395,7 @@
       const p = this.player, f = p.fight, t = !f && p.trial, e = f ? this.bossEnt() : t ? this.shadeEnt() : null, bar = $('bossbar'), tm = f ? this.bossTimes(f) : null;
       const z = !e && this.bossZero && performance.now() < this.bossZero.until ? this.bossZero : null;   // z：剛斃的那一隻，命條歸零停五秒（v0.8.22 起拿錯經也斃得了，不再鎖在一點）
       const gShift = !!(e && e.type === '共工' && e.shiftT > 0), gm = e && e.type === '共工' ? (gShift ? tr('？', '?', '？') : tr(GONG_MODE_NAME[e.mode], GONG_MODE_EN[e.mode], GONG_MODE_NAME[e.mode])) : '';   // 共工的模式方框（v0.9）：海陸空，換模式時是「？」；v0.9.90 英文寫 Sea／Land／Sky
-      const sig = e ? [f ? f.id : 'trial', gm, e.stage || 0, Math.round(e.hp), f && f.solo ? 1 : 0, Math.ceil(p.lockT || 0), Math.ceil(p.guardT || 0), tm ? Math.ceil(tm.T.cap - tm.all) : ''].join('|') : f && f.away ? ['away', f.id, Math.floor(tm.out), Math.floor(tm.sum), Math.ceil(tm.T.cap - tm.all)].join('|') : z ? 'zero|' + z.name : '';
+      const sig = e ? [f ? f.id : 'trial', gm, e.stage || 0, Math.round(e.hp), e.regen ? 'R' : '', f && f.solo ? 1 : 0, Math.ceil(p.lockT || 0), Math.ceil(p.guardT || 0), tm ? Math.ceil(tm.T.cap - tm.all) : ''].join('|') : f && f.away ? ['away', f.id, Math.floor(tm.out), Math.floor(tm.sum), Math.ceil(tm.T.cap - tm.all)].join('|') : z ? 'zero|' + z.name : '';
       if (sig === this.bossSig) return; this.bossSig = sig;
       const away = !e && !!(f && f.away);
       bar.classList.toggle('hidden', !e && !away && !z); if (!e) bar.classList.remove('stages'); bar.classList.toggle('shade', !!(e && t) || !!(z && z.shade)); bar.classList.toggle('away', away); bar.classList.remove('wrong');
@@ -7402,7 +7414,8 @@
       $('bossbar-fill').style.width = (frac * 100).toFixed(1) + '%';   // v0.8.16 起這一句被上一行尾巴的註解吃掉，命條一直是滿的（v0.8.20 修）
       bar.classList.toggle('stages', !!e.stages);   // 立極（v0.9.10）：命條上畫三分之一、三分之二兩道線
       $('bossbar-note').textContent = this.shownHp(e) + tr('／', '/', '／') + rnd(max) + ' · ' + tr((t ? (e.stages ? '' : '玄武的試煉 · ') + JING[t.id].scroll + (e.stages ? ' 第' + NTH[e.stage || 0] + '段' : '') + '（' + (t.give === false ? '練手 · ' : '') + (t.k >= 0.9 ? '九成' : '六成') + (t.tk > 1 ? ' +' + Math.round((t.tk - 1) * 100) + '%' : '') + '）' : p.lockT > 0 ? '鎖血 ' + Math.ceil(p.lockT) + ' 息' : p.guardT > 0 ? f.guardBy + '護駕 ' + Math.ceil(p.guardT) + ' 息' : f.solo ? '獨力' : f.guardBy + '護駕過') + (tm ? ' · ' + this.fightTimeText(tm) : ''), (t ? (e.stages ? '' : 'the Black Tortoise’s trial · ') + tn(JING[t.id].scroll) + (e.stages ? ' · stage ' + ((e.stage || 0) + 1) : '') + ' (' + (t.give === false ? 'practice · ' : '') + (t.k >= 0.9 ? '90%' : '60%') + (t.tk > 1 ? ' +' + Math.round((t.tk - 1) * 100) + '%' : '') + ')' : p.lockT > 0 ? 'life locked for ' + EN.pl(Math.ceil(p.lockT), 'more second') : p.guardT > 0 ? (({ '龍': 'the Azure Dragon', '虎': 'the White Tiger', '雀': 'the Vermilion Bird' })[f.guardBy] || tn(f.guardBy)) + ' guards you for ' + EN.pl(Math.ceil(p.guardT), 'more second') : f.solo ? 'alone' : 'aided by ' + (({ '龍': 'the Azure Dragon', '虎': 'the White Tiger', '雀': 'the Vermilion Bird' })[f.guardBy] || tn(f.guardBy))) + (tm ? ' · ' + (this.diff.noBossT ? Math.floor(tm.all) + ' seconds fought' : Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' seconds left') : ''), (t ? (e.stages ? '' : '玄武の試練 · ') + tn(JING[t.id].scroll) + (e.stages ? ' 第' + NTH[e.stage || 0] + '段' : '') + '（' + (t.give === false ? '腕試し · ' : '') + (t.k >= 0.9 ? '九割' : '六割') + (t.tk > 1 ? ' +' + Math.round((t.tk - 1) * 100) + '%' : '') + '）' : p.lockT > 0 ? '命の固定 あと ' + Math.ceil(p.lockT) + ' 秒' : p.guardT > 0 ? (({ '龍': '青龍', '虎': '白虎', '雀': '朱雀' })[f.guardBy] || tn(f.guardBy)) + 'の護り あと ' + Math.ceil(p.guardT) + ' 秒' : f.solo ? '独力' : (({ '龍': '青龍', '虎': '白虎', '雀': '朱雀' })[f.guardBy] || tn(f.guardBy)) + 'が護った') + (tm ? ' · ' + this.fightTimeText(tm) : ''));
-      bar.classList.toggle('lock', p.lockT > 0); bar.classList.toggle('guard', p.guardT > 0);
+      if (e.regen) $('bossbar-note').textContent += tr(' · 久未受傷，回血中', ' · unhurt too long, regenerating', ' · 長く無傷、回復中');   // v0.9.140 共工久未受傷回血
+      bar.classList.toggle('regen', !!e.regen); bar.classList.toggle('lock', p.lockT > 0); bar.classList.toggle('guard', p.guardT > 0);
     }
     statusJa(d0, nn) {   // 狀態列的日文（v0.9.94）：照中文那一行的順序寫，地名照漢字
       const p = this.player, w = this.world, fe = CAL.festival(d0), meal = this.mealOn() ? G.MEALS[p.meal.k] : null;
@@ -7698,9 +7711,17 @@
       for (const k of ['bed', 'home', 'bossOut']) if (p[k] && !home(p[k].x, p[k].y)) p[k] = null;
       return r;
     }
+    durUp(list) {   // v0.9.140 使用者定：工具耐久上調（神兵 199→240、石具 40→50、鋼具 56→71、鎢鋼具 112→137）；舊存檔裡用過的照比例補（滿的還是滿的、沒用過的本來就照新的），往下走進櫃（store）裡
+      if (!Array.isArray(list)) return;
+      for (const st of list) { if (!st || typeof st !== 'object') continue; const was = DUR_OLD[st.n], it = ITEMS[st.n]; if (was && it && typeof st.dur === 'number' && st.dur > 0) st.dur = Math.min(it.dur, U.r4(st.dur * it.dur / was)); if (Array.isArray(st.store)) this.durUp(st.store); }
+    }
+    hatUp899(list, k) {   // v0.9.140 使用者定：燈帽一根蠟燭 500 → 899 息；舊存檔剩的照比例補（k 是新的除舊的），往下走進櫃（store）裡
+      if (!Array.isArray(list)) return;
+      for (const st of list) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(this.hatMax(), U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatUp899(st.store, k); }
+    }
     hatUp(list) {   // v0.9.61 燈帽壽命 +25%：舊存檔剩的蠟燭 ×1.25；v0.9.62 往下走進櫃（store）裡
       if (!Array.isArray(list)) return;
-      for (const st of list) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(HAT_FUEL, U.r4(st.fuel * HAT_FUEL / 400)); if (Array.isArray(st.store)) this.hatUp(st.store); }
+      for (const st of list) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(500, U.r4(st.fuel * 500 / 400))   /* v0.9.140：這一步照當時的 500（之後 hatUp899 再補到 899），不跟著 HAT_FUEL 走，免得乘兩次 */; if (Array.isArray(st.store)) this.hatUp(st.store); }
     }
     afterMove(r) {       // 搬到新紙以後（v0.9.5）：人回出生點、那一包擱好、說一聲
       const p = this.player, w = this.world;
@@ -7711,6 +7732,8 @@
       if (r.toSpawn) { p.x = p.rx = this.spawn.x; p.y = p.ry = this.spawn.y; this.gatherCompanions(); }   // 馴過的鷹跟著回來（v0.9.6 自查：不然牠們從舊紙的遠處一格一格飛回來）
       renameItems(r.sack);
       if (this.hatOld) this.hatUp(r.sack);   // v0.9.62：搬家那一包裡的燈帽也照 v0.9.61 換
+      if (this.durOld) this.durUp(r.sack);   // v0.9.140：搬家那一包裡的工具也照新的耐久補
+      if (this.hatK) this.hatUp899(r.sack, this.hatK);   // v0.9.140：搬家那一包裡的燈帽也補
       const at = r.sack.length ? this.dropSack(r.sack, false, this.spawn) : null;   // 床邊，沒床就出生點附近（不擱在海上的孤嶼）
       this.buildBag();
       if (r.gen === G.GEN_DEMO) {   // v0.9.135：舊的試玩存檔（第四版）搬到試玩的新紙——那時出不了本島，照理外面沒有東西；萬一有，照樣收成一包
@@ -7853,6 +7876,9 @@
       for (const s of p.bag) if (s.n === '燈帽' && s.fuel === undefined) { s.fuel = this.hatMax(); s.c = 1; }   // 舊存檔的燈帽補上蠟燭
       { const a = verNo(s.ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 61)));   // v0.9.61：燈帽一根蠟燭 400 → 500 息，v0.9.61 以前存的燈帽剩的蠟燭照樣多兩成五（身上、囊裡、櫃裡）
         this.hatOld = old; if (old) { this.hatUp([p.worn && p.worn['帽']]); this.hatUp(p.bag); for (const list of this.world.chests.values()) this.hatUp(list); for (const list of this.world.bags.values()) this.hatUp(list); } }
+      { const a = verNo(s.ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 140) || (a[1] === 10 && a[2] < 25)));   // v0.9.140（main 是 v0.10.25）：工具耐久上調，舊存檔用過的照比例補：具欄、囊、船艙、櫃、地上的小囊與荷包
+        this.durOld = old; if (old) { this.durUp(p.tools); this.durUp(p.bag); this.durUp(p.hold); for (const L of this.world.chests.values()) this.durUp(L); for (const L of this.world.bags.values()) this.durUp(L); }
+        this.hatK = old ? (this.hat2() ? HAT2_FUEL / 1000 : HAT_FUEL / 500) : 0;   /* main（v0.10.25）：升級過的燈帽 1000 → 1899 */ if (old) { const k = this.hatK; this.hatUp899([p.worn && p.worn['帽']], k); this.hatUp899(p.bag, k); for (const L of this.world.chests.values()) this.hatUp899(L, k); for (const L of this.world.bags.values()) this.hatUp899(L, k); } }   // v0.9.140 燈帽 500 → 899：身上、囊、櫃、地上的小囊荷包
       { const a = verNo(s.ver), old107 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 107)));   // v0.9.107：孤帆的命 120 → 125，舊存檔的孤帆照比例補（滿的還是滿的）：身下、船艙、停著的、囊櫃小囊荷包裡的
         if (old107) { const top = G.SHIPS['孤帆'].hp, up = (o) => { if (o && typeof o.hp === 'number' && o.hp > 0) o.hp = U.r4(Math.min(top, o.hp * top / 120)); }, list = (L) => { if (!Array.isArray(L)) return; for (const st of L) { if (!st || typeof st !== 'object') continue; if (st.n === '孤帆' && st.ship) up(st.ship); if (Array.isArray(st.store)) list(st.store); } };
           if (p.ship && p.ship.kind === '孤帆') up(p.ship); list(p.hold); list(p.bag); for (const r of this.world.ships.values()) if (r && r.kind === '孤帆') up(r); for (const L of this.world.chests.values()) list(L); for (const L of this.world.bags.values()) list(L); } }   // v0.9.62：櫃裡的櫃、拆下帶著的櫃、地上的小囊與荷包也換（原本漏了）；搬家那一包在 afterMove 換
