@@ -1322,6 +1322,12 @@ const result = await page.evaluate(async () => {
       const kA = g.toss && g.toss.k; await tapS(0); const thrown = !g.toss && kA > 0 && kA < 30 && g.count('木') === 30 - kA && w.tossed.size === tossed0 + 1;   // 畫面很慢時一幀會拖過放開搖桿的那一下，多連調一兩下；照扔前實際的數驗
       ok('v0.9.141 (user): on a pad, hold L1 and R1 and press Y to discard the selected bag slot; the right stick sets how many (← one less, ↓ ten less, ↑ ten more), B keeps it all and A discards; letting go of L1 R1 does not switch item',
         open && n0 === '木' && k0 === 30 && k1 >= 27 && k1 <= 29 && k2 >= 1 && k2 <= k1 - 10 && k3 >= Math.min(30, k2 + 10) && kept && thrown, { open, n0, ks: [k0, k1, k2, k3], kept, thrown, kA, wood: g.count('木') });
+      { // v0.9.143（整體糾察，第一章審查報告第 9 項）先按住 L1 過了長按（跳到吃的）才按 R1：湊成 L1＋R1 時選著的放回按下去以前那一格，Y 扔的是它
+        p.bag = [{ n: '肉', c: 3 }, { n: '木', c: 30 }]; g.barSig = ''; g.buildBag(); p.sel = p.bag.findIndex(s => s.n === '木');
+        bt(0, 4, true); await sleep(700); const jumped = p.bag[p.sel] && p.bag[p.sel].n; bt(0, 5, true); await sleep(200); const back = p.bag[p.sel] && p.bag[p.sel].n; await tapS(3); const n9 = g.toss && g.toss.n;
+        bt(0, 4, false); bt(0, 5, false); await sleep(200); if (g.toss) { await tapS(1); if (g.toss) g.tossNo(); }
+        ok('v0.9.143 (review): on a pad, holding L1 past the long press (which jumps to the food) and only then pressing R1 puts the selection back where it was, so Y discards that slot', jumped === '肉' && back === '木' && n9 === '木', { jumped, back, n9 });
+      }
       for (const [k, r] of [...w.tossed]) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, r.was || '草'); w.tossed.delete(k); }
       w.set(p.x + 1, p.y, '石'); p.fx = 1; p.fy = 0; const zw = g.ziTarget(); w.set(p.x + 1, p.y, '草');
       ok('v0.9.141 (user): …and while walking it is the tile you face', !!zw && !zw.item && zw.name === '石', zw && zw.key);
@@ -3775,14 +3781,58 @@ const result = await page.evaluate(async () => {
     const A = window.ACH, L = window.LHB, keepA = localStorage.getItem(A.KEY), keepL = localStorage.getItem(L.KEY), keepT = g.achT; g.achT = -1e9;
     try {
       localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: { KILN: { t: 1 } } })); const legacy = !A.reload().got.KILN.edited;
-      A.unlock('PILL', {}); const ra = JSON.parse(localStorage.getItem(A.KEY)), aSealed = typeof ra.seal === 'string' && Object.keys(ra).pop() === 'seal' && !A.reload().got.PILL.edited;
-      ra.got.FISH = { t: 3 }; localStorage.setItem(A.KEY, JSON.stringify(ra)); const a2 = A.reload(), aFlag = a2.got.KILN.edited === 1 && a2.got.PILL.edited === 1 && (!a2.got.FISH || a2.got.FISH.edited === 1);
-      const rs = JSON.parse(localStorage.getItem(A.KEY)), aKeep = typeof rs.seal === 'string' && A.reload().got.KILN.edited === 1;   // 重新封上了，記號留著
+      A.unlock('PILL', {}); const ra = JSON.parse(localStorage.getItem(A.KEY)), aSealed = typeof ra.seal !== 'string' && typeof ra.got.PILL.k === 'string' && typeof ra.got.KILN.k === 'string' && !A.reload().got.PILL.edited;   // v0.9.143 起一條一封（k），整份不再封
+      ra.got.PILL.t = 99; localStorage.setItem(A.KEY, JSON.stringify(ra)); const a2 = A.reload(), aFlag = a2.got.PILL.edited === 1 && !a2.got.KILN.edited;   // 改了哪一條只記那一條
+      const rs = JSON.parse(localStorage.getItem(A.KEY)), aKeep = typeof rs.got.PILL.k === 'string' && A.reload().got.PILL.edited === 1 && !A.reload().got.KILN.edited;   // 那一條重新封上了，記號留著
       localStorage.setItem(L.KEY, JSON.stringify({ v: 1, runs: [{ d: 'hard', gid: 'L0', t: 900, day: 9, seed: 1, at: 1, r: 1 }], clk: {} })); const lLegacy = !L.list('hard')[0].x;
       L.add({ d: 'hard', gid: 'L1', seed: 2, t: 800, day: 8, at: 2, r: 1 }); const rl = JSON.parse(localStorage.getItem(L.KEY)), lSealed = typeof rl.seal === 'string' && L.list('hard').every(e => !e.x && e.r === 1);
       rl.runs[0].t = 5; localStorage.setItem(L.KEY, JSON.stringify(rl)); const lFlag = L.list('hard').every(e => e.x === 1);
-      ok('v0.9.142 (user): the achievements and the Hall of Legends get a light seal too — a store from before (no seal) is taken as it is; once written it is sealed; edit it by hand and every record in it is marked (kept here, not sent to Steam) and it is sealed again with the marks', legacy && aSealed && aFlag && aKeep && lLegacy && lSealed && lFlag, { legacy, aSealed, aFlag, aKeep, lLegacy, lSealed, lFlag });
+      ok('v0.9.142 (user): the achievements and the Hall of Legends get a light seal too — a store from before (no seal) is taken as it is; once written it is sealed (achievements one seal per record since v0.9.143, the board as a whole); edit an achievement by hand and that record is marked, edit the board and every run in it is (kept here, not sent to Steam), sealed again with the marks', legacy && aSealed && aFlag && aKeep && lLegacy && lSealed && lFlag, { legacy, aSealed, aFlag, aKeep, lLegacy, lSealed, lFlag });
     } finally { if (keepA === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepA); A.reload(); if (keepL === null) localStorage.removeItem(L.KEY); else localStorage.setItem(L.KEY, keepL); g.achT = keepT || 0; g.achQ.length = 0; } }
+  { // v0.9.143（整體糾察，第一章審查報告第 2–8 項）整包匯入、接手後匯出、拿掉封、渡海、扔一部分、田、併進扔的小囊
+    const GM = XIEYI.Game, X = XIEYI.Xfer, A = window.ACH, L = window.LHB, V = XIEYI.game.saveObj().ver, keepA = localStorage.getItem(A.KEY), keepL = localStorage.getItem(L.KEY), keepT = g.achT, keepC = [localStorage.getItem('xieyi.carry'), localStorage.getItem('xieyi.carry.clk')], keepEd = g.edited; g.achT = -1e9;
+    try {
+      // 第 2 項：整包匯入——成就一條一封，來的那一份照它自己的封驗，誰也不連累誰；龍虎榜驗來的那一份、併好封上
+      localStorage.removeItem(A.KEY); A.reload(); A.unlock('PILL', { ver: V }); A.unlock('FIRE', { ver: V }); const theirs = JSON.parse(localStorage.getItem(A.KEY)); theirs.got.FIRE.t = 1;   // 帶過來的那一份裡 FIRE 被改過
+      localStorage.removeItem(L.KEY); L.add({ d: 'hard', gid: 'T1', seed: 1, t: 700, day: 7, at: 1, r: 1, ver: V }); const tl = JSON.parse(localStorage.getItem(L.KEY)); tl.runs[0].t = 3;
+      localStorage.removeItem(A.KEY); A.reload(); A.unlock('KILN', { ver: V }); localStorage.removeItem(L.KEY); L.add({ d: 'hard', gid: 'M1', seed: 2, t: 900, day: 9, at: 2, r: 1, ver: V });
+      X.bundleApply({ keys: {} }, { items: [], ach: JSON.stringify(theirs), lhb: JSON.stringify(tl) });
+      const ga = A.reload().got, runs = L.list('hard'), t1 = runs.find(e => e.gid === 'T1'), m1 = runs.find(e => e.gid === 'M1');
+      const bundle = !!ga.KILN && !ga.KILN.edited && !!ga.PILL && !ga.PILL.edited && ga.FIRE && ga.FIRE.edited === 1 && !!t1 && t1.x === 1 && !!m1 && !m1.x && typeof JSON.parse(localStorage.getItem(L.KEY)).seal === 'string';
+      // 第 4、10 項：拿掉封——這一版拿到的成就沒有自己的封記改過，以前的照收；v0.9.142 整份的封對得上就照收、對不上的那幾條記改過；龍虎榜有封的那幾版記的局卻沒有封，整份記 x；衝榜的局沒有封就是改過
+      localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: { KILN: { t: 1, ver: V }, PILL: { t: 2, ver: 'v0.9.120' } } })); const gs = A.reload().got, stripA = gs.KILN.edited === 1 && !gs.PILL.edited;
+      const o142 = { v: 1, got: { KILN: { t: 1, ver: 'v0.9.142' } } }; o142.seal = U.seal('xieyi-ach-seal-1' + JSON.stringify({ v: 1, got: o142.got })); localStorage.setItem(A.KEY, JSON.stringify(o142)); const ok142 = !A.reload().got.KILN.edited;
+      o142.got.PILL = { t: 9, ver: 'v0.9.142' }; localStorage.setItem(A.KEY, JSON.stringify(o142)); const bad142 = A.reload().got.PILL.edited === 1;
+      localStorage.setItem(L.KEY, JSON.stringify({ v: 1, runs: [{ d: 'hard', gid: 'S1', t: 500, day: 5, seed: 1, at: 1, r: 1, ver: V }], clk: {} })); const stripL = L.list('hard')[0].x === 1;
+      localStorage.setItem(L.KEY, JSON.stringify({ v: 1, runs: [{ d: 'hard', gid: 'S0', t: 500, day: 5, seed: 1, at: 1, ver: 'v0.9.120' }], clk: {} })); const oldL = !L.list('hard')[0].x;
+      const rushBare = GM.sealBad({ ver: 'v0.9.140', rush: 1, seed: 1 }) && !GM.sealBad({ ver: 'v0.9.140', seed: 1 });
+      ok('v0.9.143 (review): importing a bundle no longer marks every achievement as edited — each achievement carries its own seal, the incoming file is checked against its own (only the record changed in it is marked), and the Hall of Legends checks the incoming board too and is sealed after merging; a seal stripped from a record or a board written by a sealing version counts as edited, an old one without seals is taken as it is; a rush save without a seal is edited',
+        bundle && stripA && ok142 && bad142 && stripL && oldL && rushBare, { bundle, ga: Object.keys(ga).map(k => k + (ga[k].edited ? '*' : '')), t1: t1 && t1.x, m1: m1 && m1.x, stripA, ok142, bad142, stripL, oldL, rushBare });
+      // 第 3 項：別的分頁接手後匯出眼前這一局，帶封
+      const pk = X.pack(0, g.saveObj()), packOk = !!pk && typeof pk.s.seal === 'string' && !GM.sealBad(pk.s);
+      // 第 5 項：手改過的局渡海，帶走的錶記著 ed，膽氣與錶一起封
+      g.edited = true; g.carryOut(); const ck = JSON.parse(localStorage.getItem('xieyi.carry.clk')), carryOk = ck.ed === 1 && ck.seal === GM.carrySeal(localStorage.getItem('xieyi.carry'), ck);
+      ok('v0.9.143 (review): exporting the game in front of you after another tab took over carries a seal; crossing the sea from an edited game writes that into the carried clock, and the carried courage and clock are sealed', packOk && carryOk, { packOk, carryOk, ck });
+    } finally { if (keepA === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepA); A.reload(); if (keepL === null) localStorage.removeItem(L.KEY); else localStorage.setItem(L.KEY, keepL); g.achT = keepT || 0; g.achQ.length = 0; g.edited = keepEd;
+      for (const [k, v] of [['xieyi.carry', keepC[0]], ['xieyi.carry.clk', keepC[1]]]) { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } }
+    // 第 6、7、8 項：扔一部分照帶著成色與日數；不擱在田上；遊戲擱的東西不併進扔出來的小囊
+    { calm(); p.sailing = false; p.ship = null; p.swimming = false; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i || j) w.set(p.x + i, p.y + j, '草');
+      const keepBag = p.bag, keepSel = p.sel, tossed0 = new Set(w.tossed.keys()), mine = () => [...w.tossed.keys()].filter(k => !tossed0.has(k)), sel = (n) => { p.sel = p.bag.findIndex(s => s.n === n); };
+      try {
+        p.bag = [{ n: '果', c: 5, ds: [1, 2, 3, 4, 5] }, { n: '魚', c: 4, q: 0.8 }]; g.barSig = ''; g.buildBag(); sel('果'); g.openToss(); g.tossSet(2); g.tossYes();
+        const k0 = mine()[0], list = k0 ? w.bags.get(k0) : [], tf = list.find(x => x.n === '果'), bf = p.bag.find(x => x.n === '果');
+        sel('魚'); g.openToss(); g.tossSet(1); g.tossYes(); p.bag.push({ n: '魚', c: 2 }); g.barSig = ''; g.buildBag(); p.sel = p.bag.findIndex(x => x.n === '魚' && !x.q); g.openToss(); g.tossSet(2); g.tossYes();
+        const fish = list.filter(x => x.n === '魚'), keepMeta = !!tf && tf.ds.join() === '1,2' && !!bf && bf.ds.join() === '3,4,5' && fish.length === 2 && fish.some(x => x.q === 0.8 && x.c === 1) && fish.some(x => !x.q && x.c === 2) && p.bag.find(x => x.n === '魚' && x.q === 0.8).c === 3;
+        const fx = U.unkey(k0); g.dropSack([{ n: '石', c: 3 }], true); const notInto = !list.some(x => x.n === '石') && [...w.bags.entries()].some(([k, l]) => !w.tossed.has(k) && l.some(x => x.n === '石'));
+        for (const [k, l] of [...w.bags.entries()]) if (l.some(x => x.n === '石') && !w.tossed.has(k)) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, '草'); }
+        for (const k of mine()) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, '草'); w.tossed.delete(k); }
+        const field = []; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if ((i || j) && !(i === 2 && j === 0)) { const x = p.x + i, y = p.y + j; w.set(x, y, '苗'); w.crops.set(U.key(x, y), { c: '稻', t: U_r4(w.time), f: 1, pk: 0, ms: 0 }); field.push([x, y]); }
+        const spot = g.tossSpot(), offField = !!spot && spot[0] === p.x + 2 && spot[1] === p.y;
+        for (const [x, y] of field) { w.crops.delete(U.key(x, y)); w.set(x, y, '草'); }
+        ok('v0.9.143 (review): discarding part of a stack keeps what the stack carries — the oldest fruit days go, the rest stay, a dish keeps its quality and stacks of different quality are not merged; the discarded bag is never put on a field (it would wipe the crop); things the game sets down for you do not go into a discarded bag (which scatters after nineteen days)',
+          keepMeta && notInto && offField, { keepMeta, tf, bf, fish, notInto, spot, at: [p.x, p.y], fx });
+      } finally { p.bag = keepBag; p.sel = keepSel; g.barSig = ''; g.buildBag(); for (const k of mine()) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, '草'); w.tossed.delete(k); } } }
+  }
   // ============ v0.9.59：不寐（第四日起罰、每日加一倍到五倍、頭三日不算、戰中四成、打盹）、方舟上的床、陸上慢一成、小印畫成圖 ============
   { const D = window.XIEYI.DAY, t0 = w.time, keepTest = g.test, keepAw = p.awake, keepTr = p.trial, keepF = p.fight, keepX = p.x, keepY = p.y, ents0 = g.ents.list.slice();
     g.test = false; p.fight = null; p.trial = null; g.ents.list = g.ents.list.filter(e => e.type !== '魄' && e.type !== '蜃');
@@ -7545,6 +7595,54 @@ try {
     }
     const pz = L['iPhone 13'].pz;
     ok2('v0.9.133: on a phone the Raiment switch sits in the pause panel and toggles there', pz.vis && /開/.test(pz.t0 || '') && /關/.test(pz.t1 || '') && pz.off, pz);
+  }
+  { // v0.9.143（整體糾察）命條收進 #bottom、疊在提示那行上面：平板上囊排成兩行、手機橫拿，都不蓋具欄、囊、提示、畫面正中的人；手機上衣甲那一列貼左、在五條的數字底下，不伸出螢幕、不壓搖桿
+    const chk = async (w, h, mobile, full) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.143 layout page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async (full) => {
+        const g = XIEYI.game, p = g.player; document.querySelectorAll('.toast').forEach(e => e.remove());
+        p.pouches = full ? 8 : 0; p.bag = []; for (let i = 0; i < g.slots(); i++) p.bag.push({ n: i % 2 ? '木' : '石', c: 1 }); g.buildBag();
+        const bb = document.getElementById('bossbar'); bb.classList.remove('hidden'); document.getElementById('bossbar-name').textContent = '共工'; document.getElementById('bossbar-note').textContent = '10800／10800 · 獨力 · 剩 9000 息';
+        if (full) document.getElementById('minibars').innerHTML = '<div class="minibar"><div class="bb-head"><b>蜃</b><span>550／1100</span></div><div class="bb-bar"><i style="width:50%"></i></div></div>';
+        g.placeBars(true); await new Promise(res => setTimeout(res, 200));
+        const rot = document.documentElement.classList.contains('rot'), W = innerWidth, Wl = rot ? innerHeight : innerWidth, Hl = rot ? innerWidth : innerHeight;   // 版面座標（直拿轉橫時把螢幕座標轉回去）
+        const fx = (b) => rot ? [b.top, W - b.right, b.bottom, W - b.left] : [b.left, b.top, b.right, b.bottom];
+        const box = (sel) => { const el = document.querySelector(sel); if (!el || getComputedStyle(el).display === 'none') return null; const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 ? fx(b) : null; };
+        const uni = (sel) => { let u = null; document.querySelectorAll(sel).forEach(el => { if (getComputedStyle(el).display === 'none') return; const b = el.getBoundingClientRect(); if (b.width < 1) return; const f = fx(b); u = u ? [Math.min(u[0], f[0]), Math.min(u[1], f[1]), Math.max(u[2], f[2]), Math.max(u[3], f[3])] : f; }); return u; };
+        const ov = (a, b) => !!(a && b) && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
+        const B = { boss: box('#bossbar'), mini: box('#minibars'), msg: box('#msg'), tool: box('#toolbar'), bag: box('#bagbar'), worn: uni('#worn .slot'), labels: uni('#vitals, #vitals *'), stick: box('#tp-stick'), status: box('#status'), beads: box('#jingbeads'), ring: box('#soulring') };
+        const R = g.renderer, v = R.view, cv = box('#world'), k = (cv[2] - cv[0]) / R.w, T = v.T * k, px = cv[0] + (v.ox + (p.rx + 0.5) * v.T) * k, py = cv[1] + (v.oy + (p.ry + 0.5) * v.T) * k;
+        B.me = [px - T / 2, py - T / 2, px + T / 2, py + T / 2];   // 人那一格
+        const hits = []; for (const [a, b] of [['boss', 'msg'], ['boss', 'tool'], ['boss', 'bag'], ['mini', 'boss'], ['mini', 'tool'], ['mini', 'bag'], ['worn', 'labels'], ['worn', 'stick'], ['boss', 'worn'], ['boss', 'stick'], ['mini', 'worn'], ['mini', 'stick'], ['boss', 'labels'], ['mini', 'labels'], ['boss', 'status'], ['boss', 'beads'], ['boss', 'ring'], ['mini', 'ring']]) if (ov(B[a], B[b])) hits.push(a + '×' + b);
+        if (ov(B.boss, B.me) || ov(B.mini, B.me)) hits.push('covers the player');
+        for (const k of ['boss', 'mini', 'worn', 'stick']) { const a = B[k]; if (a && (a[0] < -1 || a[1] < -1 || a[2] > Wl + 1 || a[3] > Hl + 1)) hits.push(k + ' off screen'); }
+        const rows = new Set([...document.querySelectorAll('#bagbar .slot, #toolbar .slot')].map(e => Math.round(fx(e.getBoundingClientRect())[1]))).size, up = document.getElementById('bars-top');
+        return { hits, rows, top: [up.contains(document.getElementById('bossbar')) && 'boss', up.contains(document.getElementById('minibars')) && 'mini'].filter(Boolean).join('+'), B: Object.fromEntries(Object.entries(B).map(([k, v]) => [k, v && v.map(Math.round)])) };
+      }, full);
+      await c.close(); return r; };
+    const Lb = {}; for (const [k, w, h, m] of [['tablet 1024×768', 1024, 768, false], ['desk 1280×720', 1280, 720, false], ['iPhone 13', 750, 342, true], ['Pixel 7', 863, 360, true], ['iPhone SE', 568, 320, true], ['upright→landscape', 390, 844, true]]) { Lb[k + ', full bag + mini-boss'] = await chk(w, h, m, true); Lb[k + ', starting bag'] = await chk(w, h, m, false); }
+    const badB = Object.keys(Lb).filter(k => Lb[k].hits.length || (/starting/.test(k) && !/SE/.test(k) && Lb[k].top));   // 開局的囊、只有大魔王：除了最矮的 SE，都該留在提示上面
+    ok2('v0.9.143: the boss and mini-boss bars sit above the prompt line inside the bottom block (with the starting bag and only a boss, everywhere but the 320-high SE) and move up under the status line — the boss bar first, then the mini-boss bars too — when that would cover the player — with a full bag (eight pouches) and a mini-boss too, on a tablet, at 720p and on landscape phones they cover neither the tool and bag rows, the prompt, the vitals, the soul ring nor the player in the middle; on phones the six worn slots start at the left edge under the vitals’ numbers and clear the stick', badB.length === 0 && Lb['tablet 1024×768, full bag + mini-boss'].rows >= 2, badB.length ? Object.fromEntries(badB.map(k => [k, Lb[k]])) : Object.fromEntries(Object.keys(Lb).map(k => [k, Lb[k].rows + ' rows' + (Lb[k].top ? ', on top: ' + Lb[k].top : '')])));
+  }
+  { // v0.9.143（整體糾察，第一章審查報告第 1、5 項）試玩存的檔讀進正式版（搬紙）不算改過；渡海帶過來的「改過」與封
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.143 seal page: ' + e.message));
+    await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
+    const r = await pg.evaluate(() => {
+      const GM = XIEYI.Game, g = XIEYI.game, cp = (o) => JSON.parse(JSON.stringify(o)), out = {};
+      const sv = cp(g.saveObj()); sv.world.gen = G.GEN_DEMO; const sealed = JSON.parse(GM.sealStr(sv));
+      const probe = cp(sealed); GM.movePaper(probe, GM.genHere()); out.movedBreaks = !GM.sealBad(sealed) && GM.sealBad(probe);   // 搬過的檔封一定對不上（原本的毛病就出在這裡）
+      const g1 = new GM(sealed.seed, cp(sealed), sealed.diff, 3); out.demoClean = !!g1.moved && !g1.edited;
+      const t = cp(sealed); t.player.cour = (t.player.cour || 0) + 5; const g2 = new GM(t.seed, t, t.diff, 4); out.demoEdited = !!g2.moved && g2.edited === true;
+      const carry = (raw, k) => { localStorage.setItem('xieyi.carry', raw); localStorage.setItem('xieyi.carry.clk', JSON.stringify(k)); const n = new GM(4242, null, 'normal', 5); return { ed: n.edited, cour: n.player.cour, clock: n.clock }; };
+      const k0 = { t: 100, low: 'normal', slot: 5 }; k0.seal = GM.carrySeal('20@5:n', k0); out.clean = carry('20@5:n', k0);
+      const k1 = { t: 100, low: 'normal', slot: 5, ed: 1 }; k1.seal = GM.carrySeal('20@5:n', k1); out.fromEdited = carry('20@5:n', k1);
+      out.forged = carry('30@5:n', k0);   // 膽氣改大了、封還是 20 的
+      out.old = carry('20@5:n', { t: 100, low: 'normal', slot: 5 });   // 以前渡的海（沒有封）照收
+      return out;
+    });
+    await c.close();
+    ok2('v0.9.143 (review): a sealed demo save loaded into the full game is moved onto the new paper and is not taken as edited (the seal is checked before the move); a changed one still is; crossing the sea from an edited game, or with the carried courage or clock changed by hand, makes the new game edited; an old crossing without a seal is taken as it is',
+      r.movedBreaks && r.demoClean && r.demoEdited && !r.clean.ed && r.clean.cour === 20 && r.clean.clock === 100 && r.fromEdited.ed === true && r.forged.ed === true && !r.old.ed && r.old.cour === 20, r);
   }
   { // v0.9.142 衝榜（使用者定）：斃過共工（成就「立極」）才出現；選了島號隨機、存檔不能匯入匯出、只有這種局報 Steam 世界榜（本機的榜照舊）；渡海接錶跟著原本那一局
     const clear = () => page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^xieyi\.(ach|rush|rushTold|live|save|carry|lhb|slot|resume)/.test(k)) localStorage.removeItem(k); localStorage.setItem('xieyi.lang', 'hant'); if (!localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); });

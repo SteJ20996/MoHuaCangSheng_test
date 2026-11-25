@@ -30,18 +30,20 @@
   let bad = false;
   const put = (k, v) => { let ok = false; try { ok = !!D.write(k, v); } catch (e) { ok = false; } if (!ok) bad = true; };
   const stamp = (v) => { try { const o = JSON.parse(v); return o && typeof o === 'object' && isFinite(+o.savedAt) ? +o.savedAt : 0; } catch (e) { return 0; } };
-  // v0.9.142 輕封：成就、龍虎榜兩份各有一道封（照 util.js 的 U.seal 抄一份，這裡比它先載入）。併之前先驗：封對不上的那一邊整份記成改過（成就 edited、龍虎榜 x），併好再封上
+  // v0.9.142 輕封：成就、龍虎榜兩份各有一道封（照 util.js 的 U.seal 抄一份，這裡比它先載入）。併之前先驗：封對不上的那一邊整份記成改過（成就 edited、龍虎榜 x），併好再封上。
+  // v0.9.143 成就改成一條一封（ach.js 驗），這裡只併；龍虎榜照舊整份封（刪掉一局的時鐘也要看得出來）
   const sealH = (str) => { let h1 = 0xdeadbeef ^ 41, h2 = 0x41c6ce57 ^ 41; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0'); };
   const SEAL_A = 'xieyi-ach-seal-1', SEAL_L = 'xieyi-lhb-seal-1';
   const sealOf = (o, salt) => { const c = Object.assign({}, o); delete c.seal; return sealH(salt + JSON.stringify(c)); };
   const sealBad = (o, salt) => !!o && typeof o === 'object' && typeof o.seal === 'string' && o.seal !== sealOf(o, salt);
+  const stripped = (o) => !!o && typeof o === 'object' && typeof o.seal !== 'string' && Array.isArray(o.runs) && o.runs.some(e => { const m = e && /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(e.ver || '')); return !!m && (+m[1] >= 1 || +m[2] > 10 || (+m[2] === 10 && +m[3] >= 27) || (+m[2] === 9 && +m[3] >= 142)); });   // v0.9.143 龍虎榜：有 v0.9.142（main 是 v0.10.27）以後記的局卻沒有封＝封被拿掉了（照 src/lhb.js 的 vet()）
   const achMerge = (a, b) => { try { const x = JSON.parse(a), y = JSON.parse(b); if (!x || !y || typeof x.got !== 'object' || typeof y.got !== 'object' || !x.got || !y.got) return null;
-    for (const o of [x, y]) if (sealBad(o, SEAL_A)) for (const k of Object.keys(o.got)) if (o.got[k] && typeof o.got[k] === 'object') o.got[k].edited = 1;
-    const m = Object.assign({}, x, { got: Object.assign({}, y.got, x.got) }); delete m.seal; m.seal = sealOf(m, SEAL_A); return JSON.stringify(m); } catch (e) { return null; } };
+    for (const o of [x, y]) if (sealBad(o, SEAL_A)) for (const k of Object.keys(o.got)) if (o.got[k] && typeof o.got[k] === 'object' && typeof o.got[k].k !== 'string') o.got[k].edited = 1;   // 整份的封（v0.9.142）對不上：那一份裡沒有自己封的條目記改過
+    return JSON.stringify({ v: 1, got: Object.assign({}, y.got, x.got) }); } catch (e) { return null; } };   // v0.9.143：成就改成一條一封（src/ach.js 讀進來時一條一條驗、封），這裡只併、不再整份封
   const lhbMerge = (a, b) => {   // 龍虎榜（v0.9.103）：同一局（gid）取先記下的那一回，照用時排、每一榜留前十；每局的時鐘取大的。照 src/lhb.js 的 merge()，這裡先載入、還叫不到它
     try {
       const x = JSON.parse(a), y = JSON.parse(b); if (!x || !y || typeof x !== 'object' || typeof y !== 'object') return null;
-      for (const o of [x, y]) if (sealBad(o, SEAL_L) && Array.isArray(o.runs)) for (const e of o.runs) if (e && typeof e === 'object') e.x = 1;   // v0.9.142
+      for (const o of [x, y]) if ((sealBad(o, SEAL_L) || stripped(o)) && Array.isArray(o.runs)) for (const e of o.runs) if (e && typeof e === 'object') e.x = 1;   // v0.9.142；v0.9.143 封被拿掉也算
       const by = new Map(); for (const e of [].concat(Array.isArray(x.runs) ? x.runs : [], Array.isArray(y.runs) ? y.runs : [])) { if (!e || typeof e.gid !== 'string' || !(+e.t > 0)) continue; const o = by.get(e.gid); if (!o || (+e.at || 0) < (+o.at || 0)) by.set(e.gid, e); }
       const clk = Object.assign({}, x.clk && typeof x.clk === 'object' ? x.clk : {}); const yc = y.clk && typeof y.clk === 'object' ? y.clk : {};
       for (const g of Object.keys(yc)) if (Array.isArray(yc[g]) && (!Array.isArray(clk[g]) || +yc[g][0] > +clk[g][0])) clk[g] = yc[g];
