@@ -3283,7 +3283,9 @@
       const tileAt = (x, y, anchor) => { const ch = this.world.get(x, y), d = DB[ch]; if (!d || !(d.flavor || d.enFlavor)) return null; return { key: 'tile:' + x + ',' + y + ':' + ch, name: ch, item: false, r: anchor }; };
       const cellRect = (x, y) => { const v = R && R.view, b = cv && cv.getBoundingClientRect(); if (!v || !b) return null; const k = b.width / (cv.clientWidth || b.width); return { left: b.left + (v.ox + x * v.T) * k, top: b.top + (v.oy + y * v.T) * k, width: v.T * k, height: v.T * k }; };
       if (pad) {
-        if (PAD.equip) { const el = document.querySelector('#bagbar .slot.sel'); return el && PAD.cat === 'bag' ? slotOf(el) : null; }
+        if (PAD.equip) {   // 選裝備：框紅的那一類裡選著的那一格（囊、具、船艙；身上六格是那一格本身；山海衣開關沒有介紹）
+          const c = PAD.cat, el = c === 'bag' ? document.querySelector('#bagbar .slot.sel:not(.tool):not(.worn)') : c === 'tool' ? document.querySelector('#toolbar .slot.sel') : c === 'hold' ? document.querySelector('#hold .slot.sel') : c && c !== 'totem' ? document.querySelector('#worn .slot[data-slot="' + c + '"]') : null;
+          return el && !el.classList.contains('empty') ? slotOf(el) : null; }
         const x = p.x + (p.fx || 0), y = p.y + (p.fy || 0); if (!p.fx && !p.fy) return null; const rr = cellRect(x, y); return rr ? tileAt(x, y, rr) : null;
       }
       if (this.mouseSlot) return slotOf(this.mouseSlot);
