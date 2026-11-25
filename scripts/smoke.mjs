@@ -6887,6 +6887,22 @@ const result = await page.evaluate(async () => {
         for (const [k, v] of cells22) { const [x, y] = k.split(',').map(Number); B.set(x, y, v); }
         E.list = keep22.list; p.x = p.rx = keep22.x; p.y = p.ry = keep22.y; p.fx = keep22.fx; p.fy = keep22.fy; p.sta = keep22.sta; p.bag = keep22.bag; p.sel = keep22.sel; p.tool = keep22.tool; st.knots = keep22.knots; st.ev = keep22.ev; st.trust = keep22.trust; g.world.time = keep22.time; B.time = keep22.btime; C.mode = keep22.mode; C.foxT = keep22.foxT; C.kinT = 0; p.worn['帽'] = keep22.hat; st.dimT = keep22.dimT; C.coil = null; g.barSig = '';
       }
+      { // v0.10.27 紙背的指引（使用者定，docs/DAILY.md〈一百七十七〉甲乙丁）：幽都帖寫方位與大約多遠、指路列紙背的地方、好幾天沒進展后土與黃獸提一句
+        const keep27 = { knots: st.knots, tip: st.knotTip, houtu: st.houtu, trees: st.trees, nudged: st.nudged, end: st.end, x: p.x, y: p.y, time: g.world.time }, un0 = g.under;
+        try {
+          st.end = null; st.knots = { NE: 1 }; st.trees = {}; st.knotTip = 1; st.houtu = Object.assign({}, st.houtu || {}, { met: 1, told: 1 }); st.nudged = 0;
+          const a = B.anchor, ks = B.knots, sw = ks.find(k => k.id === 'SW'), ne = ks.find(k => k.id === 'NE'); p.x = p.rx = a[0] + 2; p.y = p.ry = a[1] + 2;
+          const jh = C.journalHtml(), jOk = /先去哪一角都行/.test(jh) && jh.indexOf(C.whereText(sw.x, sw.y)) >= 0 && jh.indexOf(C.whereText(ne.x, ne.y)) < 0 && /在你的西南方，約 \d+ 格/.test(jh);
+          ok('v0.10.27 (user): the 幽都 page of the journal says, for each cord still loose, which way and roughly how far it lies from you (“to your southwest, about 1950 tiles”; to fifty tiles), not for a tied one, and that any order will do', jOk, jh.slice(0, 300));
+          const gp = C.guidePlaces(); g.under = () => true; const nk = g.nestKnown(), gt = g.nestGuideText(nk.find(z => z.id === 'yd-SW') || {}); g.mapFocus = 'yd-SW'; g.renderer.drawBigMap(g, document.getElementById('bigmap')); const mv = g.renderer.mapView; g.under = un0; g.mapFocus = null;
+          const gOk = gp[0].id === 'yd-rift' && ['yd-NE', 'yd-SW', 'yd-SE'].every(id => gp.some(z => z.id === id)) && /繫上了/.test((gp.find(z => z.id === 'yd-NE') || {}).name) && nk.length === gp.length && /^西南背陽：在你的西南方，約 \d+ 格。$/.test(gt);
+          const mOk = !!mv && sw.x >= mv.ox && sw.x <= mv.ox + mv.N && sw.y >= mv.oy && sw.y <= mv.oy + mv.N;
+          ok('v0.10.27 (user): under the paper the big map’s Directions (G) lists the rift, the four cords (once Houtu has told of them) and the Ruomu roots you have reached — not the lairs above — and picking one says which way and how far and draws the map out to it', gOk && mOk, { ids: gp.map(z => z.id), gt, mv: mv && [mv.ox, mv.oy, mv.N] });
+          const D27 = XIEYI.DAY; g.world.time = 2 * D27 + 10; const n0 = C.nudge('houtu'); g.world.time = 5 * D27 + 10; const n1 = C.nudge('houtu'), n2 = C.nudge('houtu'); st.nudged = 0; const y1 = C.nudge('yellow');
+          const dOk = !n0 && !!n1 && /西南背陽那一條還鬆著/.test(n1) && /約 \d+ 格/.test(n1) && !n2 && !!y1 && /嗅/.test(y1);
+          ok('v0.10.27 (user): after three days with no cord tied (or tree grown), Houtu — or the yellow beasts at the rift, once they have said all they had to — says which loose cord is nearest and which way it lies; once a day, not before three days', dOk, { n0, n1, n2, y1 });
+        } finally { g.under = un0; st.knots = keep27.knots; st.knotTip = keep27.tip; st.houtu = keep27.houtu; st.trees = keep27.trees; st.nudged = keep27.nudged; st.end = keep27.end; p.x = p.rx = keep27.x; p.y = p.ry = keep27.y; g.world.time = keep27.time; }
+      }
       { // v0.10.23 成就「幽都」一組十五個、魔物誌「幽都」八張（docs/DAILY.md〈一百七十四〉）
         const A = window.ACH, H = window.CH2_ACH, yd = A.LIST.filter(a => a.g === 'youdu'), gi = A.GROUPS.findIndex(x => x[0] === 'youdu'), hi = A.GROUPS.findIndex(x => x[0] === 'hidden');
         const shape = yd.length === 15 && yd.every(a => /^YD_[A-Z]+$/.test(a.id) && a.ch && a.name && a.desc && a.en && a.enDesc && a.ja && a.jaDesc && window.GLYPHS && window.GLYPHS[a.ch]) && yd.filter(a => a.hidden).every(a => a.hint && a.enHint && a.jaHint) && yd.filter(a => a.hidden).length === 2 && gi >= 0 && gi < hi;

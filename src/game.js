@@ -6670,8 +6670,10 @@
       this.renderer.drawBigMap(this, $('bigmap')); this.mapInfo(); this.buildGuide();
     }
     // 主動指路（v0.9.8 使用者要的）：大地圖上按「指路」（G），列出聽說過（v0.8.19 的指路）或到過的巢穴；點一處（或按數字鍵），寫出從你這裡往哪個方位、多遠，圖上圈起來、拉一條虛線
-    nestKnown() { const p = this.player; return G.zones(this.seed).filter(z => (p.nestHints || {})[z.id] || (p.zones || {})[z.id]); }
+    nestKnown() { if (this.under && this.under() && this.ch2 && this.ch2.guidePlaces) return this.ch2.guidePlaces();   // v0.10.27（〈一百七十七〉乙）：紙背的指路列紙背的地方
+      const p = this.player; return G.zones(this.seed).filter(z => (p.nestHints || {})[z.id] || (p.zones || {})[z.id]); }
     nestGuideText(z) {
+      if (z.back && this.ch2 && this.ch2.guideText) return this.ch2.guideText(z);   // v0.10.27 紙背的地方：只寫方位與大約多遠
       const p = this.player, d = Math.hypot(z.x - p.x, z.y - p.y), here = G.zoneAt(p.x, p.y, this.seed), done = BOSSES[z.id] && (p.bosses || {})[z.id];
       const who = tr(z.id + '的巢穴' + (done ? '（' + z.id + '已斃）' : ''), 'lair of ' + tn(z.id) + (done ? ' (slain)' : ''), tn(z.id) + 'の巣' + (done ? '（' + tn(z.id) + 'は斃した）' : ''));
       if (here && here.id === z.id) return tr(z.name + '：' + who + '。你就在這裡，島心往' + this.dirName(z.x - p.x, z.y - p.y) + '約 ' + Math.max(1, Math.round(d)) + ' 格。', EN.cap(tn(z.name)) + ': ' + who + '. You’re here; its heart is about ' + EN.pl(Math.max(1, Math.round(d)), 'tile') + ' to the ' + this.dirName(z.x - p.x, z.y - p.y) + '.', tn(z.name) + '：' + who + '。あなたはその中にいる。中心は' + this.dirName(z.x - p.x, z.y - p.y) + 'へ約 ' + Math.max(1, Math.round(d)) + ' マス。');
@@ -6683,7 +6685,7 @@
       row.classList.toggle('hidden', !on); $('map-guide').classList.toggle('on', on); $('map').classList.toggle('guide', on);
       const z = on && zs.find(x => x.id === this.mapFocus); note.classList.toggle('hidden', !z); if (z) note.textContent = this.nestGuideText(z);
       if (!on) return;
-      list.innerHTML = zs.length ? zs.map((x, i) => '<button class="ghost' + (this.mapFocus === x.id ? ' on' : '') + '" data-z="' + x.id + '"><kbd>' + (i + 1) + '</kbd>' + (EN.on ? esc(EN.cap(tn(x.name).replace(/^the /, ''))) : x.name) + '</button>').join('') : tr('<span class="dim small">還沒聽說哪處巢穴。往遠處走，走近了就會聽說。</span>', '<span class="dim small">You haven’t heard of any lairs yet. Travel farther; you hear of one when you get near.</span>', '<span class="dim small">まだどの巣の噂も聞いていない。遠くへ行こう。近づけば噂が耳に入る。</span>');
+      list.innerHTML = zs.length ? zs.map((x, i) => '<button class="ghost' + (this.mapFocus === x.id ? ' on' : '') + '" data-z="' + x.id + '"><kbd>' + (i + 1) + '</kbd>' + (x.back ? esc(x.name) : EN.on ? esc(EN.cap(tn(x.name).replace(/^the /, ''))) : x.name) + '</button>').join('') : tr('<span class="dim small">還沒聽說哪處巢穴。往遠處走，走近了就會聽說。</span>', '<span class="dim small">You haven’t heard of any lairs yet. Travel farther; you hear of one when you get near.</span>', '<span class="dim small">まだどの巣の噂も聞いていない。遠くへ行こう。近づけば噂が耳に入る。</span>');
       for (const b of list.querySelectorAll('button')) b.addEventListener('click', () => this.guideTo(b.dataset.z));
     }
     guideTo(id) {
