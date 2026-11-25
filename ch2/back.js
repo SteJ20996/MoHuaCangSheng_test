@@ -303,6 +303,7 @@
           this.coilTick(dt);   // v0.10.11 玄蛇纏著
           this.flipTick(dt);   // v0.10.14 反轉
           if (root.CH2_KIN) root.CH2_KIN.tick(this, g, dt);   // v0.10.18 拓、蠹、玄虎、玄鳥
+          if (root.CH2_CORNERS) root.CH2_CORNERS.tick(this, g, dt);   // v0.10.22 四角的小事件
         }
       },
       // E：地縫（兩面都是下去／上來）、黃獸
@@ -319,6 +320,7 @@
           if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.braceHint(); return true; }
           const sk = !e && this.strandAt(t.x, t.y); if (sk) { this.cutStrand(sk); return true; }
         }
+        if (g.under() && root.CH2_CORNERS && root.CH2_CORNERS.gather(this, g, t, e)) return true;   // v0.10.22 石下的玄狐、壁上的反字、漂來的東西
         if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.askCrack(); return true; }
         if (!g.under() && !e && this.severed()) { const k = (g.gateKeyAt && g.gateKeyAt(t.x, t.y)) || (g.netGateAt && g.netGateAt(t.x, t.y)), gt = k && g.player.gates[k] && g.player.gates[k].net !== undefined && !g.player.gates[k].water && (this.ensureBack().gates || []).find(o => o.id === g.player.gates[k].net); if (gt && !g.naming) { this.askTree(k); return true; } }   // v0.10.16 斷之後的路
         if (g.under() && w.get(t.x, t.y) === '華' && !e) { this.pickHua(t.x, t.y); return true; }   // v0.10.7 摘若華
@@ -458,6 +460,7 @@
         }
       },
       foxAct(e, p, d) {
+        if (root.CH2_CORNERS && root.CH2_CORNERS.foxAct(this, g, e, p, d)) return true;   // v0.10.22 狐報德：壓著的、放走的、回來照路的、報德以後的東北玄狐
         const E = this.backEnts, s = this.st(), lit = g.hasLight();
         if (e.flee > 0) { e.lure = false; e.moveT = FOX.fast; E.stepTo(e, p.x, p.y, true, true); return true; }   // 偷完就跑
         if (e.provoked > 0 && d <= 1 && !p.dead) { E.maul(e, g); e.moveT = 0.6; e.flee = 6; e.lure = false; return true; }   // 打牠才回咬
@@ -484,7 +487,8 @@
       },
       coldK() { return root.CH2_LIFE ? root.CH2_LIFE.coldK(g) : 1; },   // v0.10.17 game.js 的暖問這裡：紙背穿玄裘，冷再減一半
       sourcesOf(n) { return root.CH2_LIFE ? root.CH2_LIFE.sourcesOf(g, n) : []; },   // v0.10.17 製作欄的材料連結問這裡：紙背採得到、斃了掉的
-      lightK() { if (!g.under()) return 1; return (this.st().dimT > 0 ? FOX.dimK : 1) * (this.shadeK || 1); },   // game.js 的 lightRadius() 乘這個（v0.10.10 多乘背陽）
+      lightK() { if (!g.under()) return 1; return (this.st().dimT > 0 ? FOX.dimK : 1) * (this.shadeK || 1) * (root.CH2_CORNERS ? root.CH2_CORNERS.lightK(this, g) : 1); },   // v0.10.22 多乘狐燈
+      lightMin() { return g.under() && root.CH2_CORNERS ? root.CH2_CORNERS.lightMin(this, g) : 0; },   // v0.10.22 game.js 的 lightRadius() 至少這麼亮：狐燈在旁邊，燈帽滅了也照得到   // game.js 的 lightRadius() 乘這個（v0.10.10 多乘背陽）
       shadeTick() {   // v0.10.10 背陽：西南背陽之維三百二十格內，燈只照得到七成五
         const p = g.player, k = (this.back.knots || []).find(o => o.id === 'SW'), inside = !!k && Math.hypot(p.x - k.x, p.y - k.y) <= PARD.region;
         this.shadeK = inside ? SHADE_K : 1;
@@ -494,8 +498,9 @@
       snakeAct(e, p, d) {   // v0.10.11 玄蛇：沉在水裡、往人那邊游；人到水邊兩格內就冒出來纏；逍遙不惹不纏
         const E = this.backEnts, s = this.st(), calm = this.calm() && !(e.provoked > 0);
         if (this.coil && this.coil.e === e) { e.moveT = 0.3; e.up = Math.max(e.up || 0, SNAKE.up); return true; }
-        if (!calm && !(e.cd > 0) && !p.dead && d <= SNAKE.reach && !this.coil) {
-          this.coil = { e, t: SNAKE.coil, hurt: 0, hp: e.hp }; e.up = SNAKE.coil + SNAKE.up; e.cd = SNAKE.cd[0] + Math.random() * (SNAKE.cd[1] - SNAKE.cd[0]); e.moveT = 0.3; E.faceTo(e, p.x, p.y); if (g.stopWalk) g.stopWalk();   // 纏著的狀態不進存檔（讀回來就鬆開了）
+        const low = root.CH2_CORNERS ? root.CH2_CORNERS.seLow(this, g) : null;   // v0.10.22 退潮：東南的水淺，纏得近、纏得短
+        if (!calm && !(e.cd > 0) && !p.dead && d <= (low ? low.reach : SNAKE.reach) && !this.coil) {
+          this.coil = { e, t: U.r4(SNAKE.coil * (low ? low.coilK : 1)), hurt: 0, hp: e.hp }; e.up = SNAKE.coil + SNAKE.up; e.cd = SNAKE.cd[0] + Math.random() * (SNAKE.cd[1] - SNAKE.cd[0]); e.moveT = 0.3; E.faceTo(e, p.x, p.y); if (g.stopWalk) g.stopWalk();   // 纏著的狀態不進存檔（讀回來就鬆開了）
           g.fx.push({ type: 'float', x: p.x, y: p.y - 0.5, text: T_('纏', 'coiled', '巻かれた'), color: '#9fbcae', t: 0, dur: 1 });
           if (!s.snakeTip) { s.snakeTip = 1; g.toast(T_('玄蛇', 'Black snake', '玄蛇'), T_('黑水裡冒出一條玄蛇（〈海內經〉幽都之山有玄蛇），纏住了你：走不動，一息掉三點命，兩息半後才鬆開。打牠一下也鬆開。燈照得到的水面，看得見牠沉著時的水紋。', 'A black snake rises from the black water (the mountain of Youdu has black snakes, Classic of Regions Within the Seas) and coils round you: you cannot move and lose 3 life a second until it lets go after two and a half seconds. A blow makes it let go too. Where your lamp reaches the water, you can see its ripples while it lies below.', '黒水から玄蛇が浮き上がり（〈海内経〉幽都の山に玄蛇あり）、巻きついてきた。身動きできず、一秒ごとに命三、二秒半で放す。ひと打ちでも放す。灯の届く水面なら、沈んでいるときの波紋が見える。'), 12000); }
           return true;
@@ -599,6 +604,7 @@
             : T_('「又一株。」他看著頭頂的根。「' + nZh + '株了。」', '“Another one.” He looks up at the roots overhead. “That makes ' + nEn + '.”', '「また一株」彼は頭上の根を見上げた。「' + nt + '株になった」');
           g.talk(T_('后土', 'Houtu', '后土'), [line], [{ label: T_('知道了', 'I see', 'わかった') }]); return;
         }
+        { const ev = root.CH2_CORNERS && root.CH2_CORNERS.houtuLines(this, g); if (ev) { g.talk(T_('后土', 'Houtu', '后土'), ev, [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.22 四角的小事，后土各說一回
         const i = n % cold.length; h.n = n + 1;
         g.talk(T_('后土', 'Houtu', '后土'), cold[i], [{ label: T_('知道了', 'I see', 'わかった') }]);
       },
@@ -610,6 +616,7 @@
       },
       talkDay(who) { const s = this.st(), d = s.tday || (s.tday = {}); if (d[who] === g.day()) return false; d[who] = g.day(); return true; },   // 今天頭一回跟他說話
       spare(e) {   // game.js 的 attack() 先問這裡：說話的打不得
+        { const m = root.CH2_CORNERS ? root.CH2_CORNERS.spare(this, e) : ''; if (m) return m; }   // v0.10.22 替你照路的狐燈
         if (e.type === '后土') return T_('后土背對著你站著。你舉起手，又放下了。', 'Houtu stands with his back to you. You raise your hand, then lower it.', '后土は背を向けて立っている。手を上げかけて、また下ろした。');
         if (e.type === '噎鳴') return T_('噎鳴扳著手指在數日子。你下不了手。', 'Yeming is counting the days on his fingers. You can’t bring yourself to strike.', '噎鳴は指を折って日を数えている。手が出せない。');
         if (e.type === '黃獸') return T_('黃獸看了你一眼。你放下了手。', 'The yellow beast gives you a look. You lower your hand.', '黄獣がちらりとこちらを見た。手を下ろした。');
@@ -631,6 +638,7 @@
         }
         lines.push(T_('「今天是第 ' + g.day() + ' 日，' + CAL.longLabel(d0) + '。地上這會兒是' + g.shichen() + '，' + (sun ? '太陽還在。' : '天黑了。') + '」', '“Today is day ' + g.day() + ': ' + CAL.longLabel(d0) + '. Up above it is ' + g.shichen() + ' now, ' + (sun ? 'and the sun is still up.' : 'and it is dark.') + '”', '「今日は ' + g.day() + ' 日目、' + CAL.longLabel(d0) + '。表はいま' + g.shichen() + '、' + (sun ? 'お日さまはまだ出てる' : 'もう暗い') + '」'));
         if (daily && !first) { const tm = CAL.term(d0), hou = CAL.houName(tm.k, tm.hou); lines.push(T_('「這一候，地上是『' + hou + '』。」他抬頭看著根。「那是什麼樣子？我只會數，沒見過。」', '“This pentad, up above, is ‘' + hou + '’.” He looks up at the roots. “What does that look like? I can only count it; I’ve never seen it.”', '「この候、表は『' + hou + '』」彼は根を見上げた。「それってどんな様子？ ぼくは数えるだけで、見たことがない」')); }
+        if (root.CH2_CORNERS) lines.push(...root.CH2_CORNERS.yemingLines(this, g));   // v0.10.22 斗柄指哪一維、地上的潮（到過東南以後）
         const job = JOBS[y.job || 0];
         if (job && this.jobDone(job, y)) {   // 託的事辦好了
           lines.push(this.jobText(job, true)); this.addTrust(JOB_TRUST[job]); y.job = (y.job || 0) + 1; y.saw = undefined;
@@ -665,7 +673,8 @@
         if (s.end) h += li(s.end.kind === 'tou' ? T_('透之後：紙背跟著地上的晝夜，地上白天，紙背也透著淡淡的天光；若華長得快一倍。', 'After Through: the back keeps the days above; when it is day up there, faint daylight comes through, and the Ruo flowers grow back twice as fast.', '透ののち：紙の裏は表の昼夜とともにあり、表が昼なら淡い天の光が透る。若華は倍の速さで咲き戻る。')
           : T_('斷之後：縫邊的地維斷了，地縫上下不得。若木的根通著兩面：紙背的根下面向「根」按 E 爬上去，地上點亮過的若木旁按 E 順著根下去。', 'After Severed: the cord at the rift is cut and the rift can’t be climbed. The Ruomu roots join the two sides: under a root on the back, face the root and press E to climb up; above ground, press E beside a Ruomu you lit to climb down.', '断ののち：裂け目の地維は切れ、裂け目は上り下りできない。若木の根が両面をつなぐ。紙の裏では根の下で「根」に向かって E で上がり、表では灯した若木のそばで E を押して根を伝って下りる。'));   // v0.10.16
         const y = s.yeming; if (y && y.met) { const job = JOBS[y.job || 0]; h += li(T_('噎鳴託的事：', 'Yeming’s favour: ', '噎鳴の頼みごと：') + (job ? this.jobShort(job) + (this.jobReady(job, y) ? T_('（辦好了，回去跟他說）', ' (done: go back and tell him)', '（済んだ。戻って話そう）') : '') : T_('都辦好了。', 'all done.', 'みな済んだ。'))); h += li(T_('噎鳴說：', 'Yeming says: ', '噎鳴いわく：') + this.tierLine()); }
-        h += '</ul><h3>' + T_('走過的', 'Where you have been', '歩いたところ') + '</h3><p>' + T_('到過 ' + Object.keys(s.roots || {}).length + ' 處若木的根下；斃了 ' + Object.keys(s.tubo || {}).length + ' 隻土伯。', 'Under ' + Object.keys(s.roots || {}).length + ' Ruomu root(s); ' + Object.keys(s.tubo || {}).length + ' Tubo slain.', '若木の根の下に ' + Object.keys(s.roots || {}).length + ' か所、土伯を ' + Object.keys(s.tubo || {}).length + ' 匹倒した。') + '</p>';
+        h += '</ul>' + (root.CH2_CORNERS ? root.CH2_CORNERS.journal(this, g) : '');   // v0.10.22 四角的小事（做過的才寫）
+        h += '<h3>' + T_('走過的', 'Where you have been', '歩いたところ') + '</h3><p>' + T_('到過 ' + Object.keys(s.roots || {}).length + ' 處若木的根下；斃了 ' + Object.keys(s.tubo || {}).length + ' 隻土伯。', 'Under ' + Object.keys(s.roots || {}).length + ' Ruomu root(s); ' + Object.keys(s.tubo || {}).length + ' Tubo slain.', '若木の根の下に ' + Object.keys(s.roots || {}).length + ' か所、土伯を ' + Object.keys(s.tubo || {}).length + ' 匹倒した。') + '</p>';
         return h;
       },
       jobReady(job, y) { return job === 'fly' ? g.count('螢囊') >= 1 : job === 'hua' ? g.count('華') >= 1 : job === 'flower' ? g.count('花') >= 1 : job === 'sky' ? !!(y && y.saw) : false; },   // 託的事辦得成了沒（不收東西）
@@ -1106,6 +1115,7 @@
       },
       kill(e) {   // 斃了（game.js 的 kill() 先問這裡）
         if (root.CH2_LIFE && ['玄蛇', '玄豹', '玄狐', '土伯', '玄虎'].indexOf(e.type) >= 0) root.CH2_LIFE.drop(g, e);   // v0.10.17 紙背的生計：掉角、玄皮、蛇肉（v0.10.18 玄虎掉玄皮）
+        if (root.CH2_CORNERS) root.CH2_CORNERS.kill(this, g, e);   // v0.10.22 斃了石下的玄狐：記下來，就沒有狐報德那一段
         if (root.CH2_KIN && root.CH2_KIN.kill(this, g, e)) return true;   // v0.10.18
         if (e.type === '玄蛇') { this.backEnts.remove(e); g.stats.kills++; if (this.coil && this.coil.e === e) this.coil = null; const got = g.addCourage(12, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.11
         if (e.type === '玄豹') { this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(15, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.10
@@ -1282,6 +1292,7 @@
           R.drawGlyph('手', '#c0392b', px + T * 0.36, py - T * 0.34, T * 0.42, -0.3, a);
         }
         c.restore();
+        if (root.CH2_CORNERS) root.CH2_CORNERS.drawLit(this, g, R, ox, oy, x0, x1, y0, y1, now);   // v0.10.22 石下的玄狐、狐燈、反字、漂來的東西、斗柄指著的那一角
       },
     };
     return C;

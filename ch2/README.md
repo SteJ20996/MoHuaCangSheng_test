@@ -7,12 +7,16 @@
 - 本體裡跟第二章有關、但不算內容的（例如走到天柱下時地維開不開、存檔記「走過地維」、沒有 DLC 時送回天柱下），寫在 `src/`，不放這裡。
 - 版號：第二章這條線寫 v0.10.x，v0.10.0 是地維；第二章上架那天改 1.0（2026-11-23 使用者定）。
 
-## 現在有的（v0.10.0）
+## 現在有的（到 v0.10.22）
 
-- `back.js`：紙背（`BackWorld`、紙背的字與生成）、接上本體的 `CH2.attach(game)`（地縫、換面、燈帽升級、黃獸、低頭看紙、存讀）。
+- `back.js`：紙背（`BackWorld`、紙背的字與生成、四維的結、若木的根與根路）、接上本體的 `CH2.attach(game)`（地縫、換面、燈帽升級、黃獸、低頭看紙、土伯、玄狐、玄豹、玄蛇、后土、噎鳴、交情、長明株、反轉、存讀）。
+- `life.js`：紙背的生計（v0.10.17，`CH2_LIFE`）：菌、苔、朽；土伯角、玄皮；烤菌、角燈、玄裘；紙背的冷。
+- `kin.js`：四種紙背的生靈（v0.10.18，`CH2_KIN`）：拓、蠹、玄虎、玄鳥；拓片、蕓囊、柱石與撐。
+- `corners.js`：四角的小事件（v0.10.22，`CH2_CORNERS`）：東北狐報德、西南反字、東南退潮、斗柄指維。
 - `descent.js`：下去與上來的過場（`CH2_CUT`，由 `scripts/mock/descent.html` 搬來）。
 - `descent-audio.js`：過場的聲音（`CH2_AUDIO`，由 `scripts/mock/descent-audio.html` 搬來）。
+- `ending.js`：三種結局的畫面（v0.10.16，`CH2_END`）：翻、斷、透。
 
-`index.html` 在 `src/game.js` 前載這三個檔；沒有它們，`game.ch2` 是 `null`，遊戲照舊只有地上。
+`index.html` 在 `src/game.js` 前載這幾個檔；沒有它們，`game.ch2` 是 `null`，遊戲照舊只有地上。
 
-設計與樣張：`docs/DAILY.md`〈一百三十〉–〈一百四十九〉、`docs/mock/`、`scripts/mock/`。
+設計與樣張：`docs/DAILY.md`〈一百三十〉–〈一百七十三〉、`docs/mock/`、`scripts/mock/`。

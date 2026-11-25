@@ -6438,13 +6438,14 @@ const result = await page.evaluate(async () => {
         p.x = p.rx = sa; p.y = p.ry = sb; g.ents.list = g.ents.list.filter(e => !/^玄/.test(e.type) && e.type !== '土伯');
         const dry = !g.ents.canStand('玄蛇', sa - 2, sb, true) && g.ents.canStand('玄蛇', sa + 4, sb, true) && g.ents.canStand('狼', sa - 2, sb, true);
         for (let i = 0; i < 6; i++) C.foxTick(); const spawned = g.ents.list.filter(e => e.type === '玄蛇').length; g.ents.list = g.ents.list.filter(e => e.type !== '玄蛇');
+        const T11 = B.time; B.time = Math.floor(T11 / DAY) * DAY + DAY * 0.2;   // v0.10.22：東南退潮時玄蛇纏得近、纏得短（另有一項）；這一項量的是漲潮時的兩格、兩息半
         const N = g.ents.add('玄蛇', sa + 2, sb, { moveT: 0, cd: 0 }); g.renderer.draw(g, 0.016, 1);
         const hp0 = p.hp; C.snakeAct(N, p, 2); const coiled = !!C.coil && C.coil.e === N && N.up > 0 && !g.pass(sa - 1, sb) && !g.pass(sa, sb + 1);
         g.renderer.draw(g, 0.016, 1); C.coilTick(1.01); const hurt = p.hp < hp0;
         C.coilTick(1.6); const freed = !C.coil && g.pass(sa - 1, sb);
         N.cd = 0; C.snakeAct(N, p, 2); const again = !!C.coil; N.hp -= 20; C.coilTick(0.1); const struck = !C.coil;
         const d0 = g.diff; g.diff = Object.assign({}, d0, { key: 'story' }); N.cd = 0; N.provoked = 0; C.coil = null; C.snakeAct(N, p, 2); const calmNo = !C.coil; g.diff = d0;
-        p.hp = 100; C.coil = null; g.ents.list = g.ents.list.filter(e => e.type !== '玄蛇');
+        p.hp = 100; C.coil = null; g.ents.list = g.ents.list.filter(e => e.type !== '玄蛇'); B.time = T11;
         ok('v0.10.11: black snakes keep to black water and sludge, showing only ripples; come within two tiles of the water and one rises and coils round you — you can’t move and lose life each second until it lets go after two and a half; a blow makes it let go too; on 逍遙 it leaves you alone unprovoked', dry && spawned >= 1 && coiled && hurt && freed && again && struck && calmNo, { dry, spawned, coiled, hurt, freed, again, struck, calmNo });
         // 繫東南：麻九束；繫上了也是鬆的（記 slack）；后土說東南那一套（東南何虧）
         p.x = p.rx = k.x - 1; p.y = p.ry = k.y; p.fx = 1; p.fy = 0; st.tubo = { 'k:SE': g.day() }; const hemp0 = g.count('麻'); if (hemp0) g.removeItem('麻', hemp0);
@@ -6714,6 +6715,54 @@ const result = await page.evaluate(async () => {
         ok('v0.10.18: on the web (first stretch only) none of the four appear', webNone);
         for (const [k, v] of cells18) { const [x, y] = k.split(',').map(Number); B.set(x, y, v); }
         E.list = keep18.list; p.bag = keep18.bag; p.tools = keep18.tools; p.tool = keep18.tool; p.worn['襯'] = keep18.worn; p.x = p.rx = keep18.x; p.y = p.ry = keep18.y; p.invertT = 0; g.world.time = keep18.time; st.roots = keep18.roots; st.been = keep18.been; C.mode = keep18.mode; C.tuoLast = null; C.kinT = 0; g.barSig = '';
+      }
+      { // v0.10.22 四角的小事件（docs/DAILY.md〈一百七十三〉）：東北狐報德、西南反字、東南退潮、斗柄指維
+        const K = window.CH2_CORNERS, E = g.ents, CAL = window.CAL, D = XIEYI.DAY, keep22 = { list: E.list.slice(), x: p.x, y: p.y, fx: p.fx, fy: p.fy, sta: p.sta, bag: p.bag, sel: p.sel, tool: p.tool, knots: st.knots, ev: st.ev, trust: st.trust, time: g.world.time, btime: B.time, mode: C.mode, foxT: C.foxT, hat: p.worn['帽'], dimT: st.dimT }, cells22 = new Map();
+        const put22 = (x, y, ch) => { const k = x + ',' + y; if (!cells22.has(k)) cells22.set(k, B.get(x, y)); B.set(x, y, ch); };
+        const kn = (id) => B.knots.find(k => k.id === id), clearAround = (k, r) => { for (let y = k.y - r - 2; y <= k.y + r + 2; y++) for (let x = k.x - r - 2; x <= k.x + r + 2; x++) { const d = Math.hypot(x - k.x, y - k.y); if (x === k.x && y === k.y) continue; if (d <= r) put22(x, y, '白'); else if (d <= r + 2) put22(x, y, '壁'); } };
+        const beside = (x, y) => { for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const a = x + dx, b = y + dy, d = G.DB[B.get(a, b)]; if (d && d.walk > 0 && !E.at(a, b)) return [a, b, -dx, -dy]; } return null; };
+        const go = (s4) => { p.x = p.rx = s4[0]; p.y = p.ry = s4[1]; p.fx = s4[2]; p.fy = s4[3]; E.px = p.x; E.py = p.y; };
+        const tideAt = (frac) => { const t = Math.floor(g.world.time / D) * D + D * frac; g.world.time = t; B.time = t; };
+        const closeTalk = () => { if (g.talking) g.talkPick(0); };
+        C.mode = 'full'; C.foxT = 1e9; C.kinT = 1e9; st.ev = {}; p.bag = []; p.sel = 0; p.tool = -1; E.list = E.list.filter(e => ['土伯', '玄狐', '玄豹', '玄蛇', '蠹', '拓', '玄虎', '燕'].indexOf(e.type) < 0);
+        // 東北：繫上以後落石壓住一隻玄狐；徒手挪要力十、交情 +1；三十息後回來的狐燈走在前頭，燈帽滅了也照兩格半；東北的玄狐不再掃燈
+        const ne = kn('NE'); clearAround(ne, 6); go([ne.x + 2, ne.y, 0, 1]); st.knots = Object.assign({}, st.knots, { NE: g.day() }); K.tick(C, g, 0.016);
+        const pin = st.ev.nePin, fox = E.list.find(e => e.pinned); go(beside(fox.x, fox.y)); p.sta = 50; const t0 = st.trust || 0; g.pressGather();
+        const freed = st.ev.ne === 'freed' && !fox.pinned && fox.freed && p.sta === 40 && (st.trust || 0) === t0 + 1;
+        g.world.time += 31; B.time = g.world.time; for (let i = 0; i < 30; i++) K.tick(C, g, 0.016);
+        const fr = E.list.find(e => e.friend); if (fr) { fr.x = fr.rx = p.x; fr.y = fr.ry = p.y - 1; } p.worn['帽'] = null; const lrOff = g.lightRadius(); p.worn['帽'] = keep22.hat;
+        const other = E.add('玄狐', p.x + 1, p.y, { moveT: 0, cd: 0 }); st.dimT = 0; C.foxAct(other, p, 1); const noDim = !(st.dimT > 0); E.remove(other);
+        const spare = /照著路/.test(C.spare(fr || {}) || '');
+        ok('v0.10.22: tying the northeast cord shakes a stone loose that pins a black fox; shifting it (E, 10 stamina bare-handed) frees it for +1 trust; thirty seconds later it comes back walking ahead as a fox-lamp — 2.5 tiles of light even with the lamp hat out, and it can’t be struck — and the northeast foxes stop dimming your lamp', !!pin && !!fox && freed && !!fr && lrOff >= 2.5 && noDim && spare, { pin, freed, fr: !!fr, lrOff, noDim, spare, sta: p.sta });
+        st.ev = {}; E.list = E.list.filter(e => e.type !== '玄狐'); K.tick(C, g, 0.016); const fox2 = E.list.find(e => e.pinned), t1 = st.trust || 0; if (fox2) C.kill(fox2);
+        g.world.time += 31; B.time = g.world.time; for (let i = 0; i < 10; i++) K.tick(C, g, 0.016);
+        ok('v0.10.22: slaying the pinned fox instead ends it there — no trust, no fox-lamp', !!fox2 && st.ev.ne === 'killed' && (st.trust || 0) === t1 && !E.list.some(e => e.friend), { ev: st.ev });
+        // 西南：結那一洞的壁上有反字；沒有拓片讀不了，拿拓片按上去就正過來讀（引〈天文訓〉），交情 +1、拓片用掉一張
+        const sw = kn('SW'); clearAround(sw, 6); go([sw.x + 1, sw.y, 0, 1]); K.tick(C, g, 0.016); const wall = st.ev.swAt;
+        go(beside(wall[0], wall[1])); g.message('-'); g.pressGather(); const locked = !st.ev.sw && /拓片/.test(g.msgText || '');
+        g.addItem('拓片', 1); const t2 = st.trust || 0; g.pressGather(); const talkTxt = document.getElementById('talk-text').textContent;
+        const read = !!st.ev.sw && g.count('拓片') === 0 && (st.trust || 0) === t2 + 1 && /入西南維/.test(talkTxt) && /寫下這幾個字/.test(talkTxt); closeTalk();
+        ok('v0.10.22: on the southwest knot’s cave wall the words seeped down from above read backwards; a rubbing pressed on them (E) turns them round — Houtu’s note ending with the Tianwen’s “sets at the southwest cord” — for +1 trust, the rubbing used up', !!wall && B.get(wall[0], wall[1]) === '銘' && locked && read, { wall, locked, read });
+        // 東南：結那一洞三格半內的黑水跟著地上的潮；退潮成泥、露出漂來的東西（鮫珠一、麻六，交情 +1，一次）；退潮時玄蛇只纏得到一格、纏一半久；漲潮又淹回來
+        const se = kn('SE'); for (let y = se.y - 8; y <= se.y + 8; y++) for (let x = se.x - 8; x <= se.x + 8; x++) { const d = Math.hypot(x - se.x, y - se.y); if (x === se.x && y === se.y) continue; put22(x, y, d <= 3.5 ? '黑' : d <= 6 ? '白' : '壁'); }
+        go([se.x + 5, se.y, -1, 0]); tideAt(0.2); K.tick(C, g, 0.016); const cs = st.ev.seCells || [], high = cs.length > 20 && cs.every(([x, y]) => B.get(x, y) === '黑');
+        tideAt(0.5); K.tick(C, g, 0.016); const dr = st.ev.seDrift, low = cs.every(([x, y]) => (x === dr[0] && y === dr[1]) ? B.get(x, y) === '漂' : B.get(x, y) === '泥');
+        const sl = K.seLow(C, g), sn = E.add('玄蛇', p.x - 1, p.y, { moveT: 0, cd: 0 }); C.coil = null; C.snakeAct(sn, p, 1); const coilT = C.coil && C.coil.t; C.coil = null; E.remove(sn);
+        go(beside(dr[0], dr[1])); const pearl = g.count('鮫珠'), hemp = g.count('麻'), t3 = st.trust || 0; g.pressGather();
+        const took = !!st.ev.se && g.count('鮫珠') === pearl + 1 && g.count('麻') === hemp + 6 && (st.trust || 0) === t3 + 1 && B.get(dr[0], dr[1]) === '泥';
+        tideAt(0.2); K.tick(C, g, 0.016); const back = cs.every(([x, y]) => B.get(x, y) === '黑'); tideAt(0.5); K.tick(C, g, 0.016); const once = B.get(dr[0], dr[1]) === '泥';
+        ok('v0.10.22: the southeast knot’s flooded cave follows the tide above — at low tide it drains to mud and the flotsam shows (a jiaoren pearl and six hemp, +1 trust, once); black snakes reach one tile and coil half as long at low tide; high tide floods it back', high && low && !!sl && sl.reach === 1 && coilT === 1.25 && took && back && once, { n: cs.length, high, low, sl, coilT, took, back, once });
+        // 丙：斗柄指維——立春指東北、立夏指東南……那十五日噎鳴引〈天文訓〉說斗柄指哪一條；別的節氣不說
+        const T0 = g.world.time, at = (k) => { g.world.time = CAL.START_DAY[k] * D + D * 0.3; B.time = g.world.time; return K.douNow(g); };
+        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /斗柄/.test(l)); g.world.time = T0; B.time = T0;
+        ok('v0.10.22: in the fifteen days the Dipper’s handle points at a cord (立春 northeast, 立夏 southeast, 立秋 southwest, 立冬 northwest) Yeming says so, quoting the Tianwen in 『』; other terms he says nothing of it', douSE === 'SE' && douNE === 'NE' && douSW === 'SW' && douNW === 'NW' && none === null && lines.some(l => /『指常羊之維……立夏，大風濟。』/.test(l)) && noLine, { douSE, douNE, douSW, douNW, none, lines });
+        // 后土照做的先後各說一回；見聞錄記下做過的；網頁版只到第一段，這些都不出來
+        const hl = [K.houtuLines(C, g), K.houtuLines(C, g), K.houtuLines(C, g)], jn = K.journal(C, g);
+        ok('v0.10.22: Houtu speaks once about each corner deed done (the reversed words: “I wrote that”), and the journal lists them', !!hl[1] && hl.some(x => x && /那是我寫的/.test(x[0])) && hl.some(x => x && /東南退潮/.test(x[0])) && K.houtuLines(C, g) === null && /四角的小事/.test(jn), { hl: hl.map(x => x && x[0]) });
+        st.ev = {}; C.mode = 'first'; E.list = E.list.filter(e => e.type !== '玄狐'); go([ne.x + 2, ne.y, 0, 1]); K.tick(C, g, 0.016); const webNone = !st.ev.nePin && !E.list.some(e => e.pinned) && !K.yemingLines(C, g).length;
+        ok('v0.10.22: on the web build (first stretch only) none of the corner events appear', webNone, { ev: st.ev });
+        for (const [k, v] of cells22) { const [x, y] = k.split(',').map(Number); B.set(x, y, v); }
+        E.list = keep22.list; p.x = p.rx = keep22.x; p.y = p.ry = keep22.y; p.fx = keep22.fx; p.fy = keep22.fy; p.sta = keep22.sta; p.bag = keep22.bag; p.sel = keep22.sel; p.tool = keep22.tool; st.knots = keep22.knots; st.ev = keep22.ev; st.trust = keep22.trust; g.world.time = keep22.time; B.time = keep22.btime; C.mode = keep22.mode; C.foxT = keep22.foxT; C.kinT = 0; p.worn['帽'] = keep22.hat; st.dimT = keep22.dimT; C.coil = null; g.barSig = '';
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
