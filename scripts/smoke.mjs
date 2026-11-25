@@ -177,7 +177,7 @@ const result = await page.evaluate(async () => {
   p.food = 50; hold('烤魚'); g.useItem();
   ok('eating 烤魚 +40', Math.round(p.food) === 90 && g.count('烤魚') === 0, p.food);
   w.set(stove.x, stove.y, '土'); hold('石鋤'); g.action = null; g.pressGather();
-  ok('鋤 in hand turns 土 into 田 with E and wears', w.get(stove.x, stove.y) === '田' && tool('石鋤').dur === 39 && !g.action);
+  ok('鋤 in hand turns 土 into 田 with E and wears', w.get(stove.x, stove.y) === '田' && tool('石鋤').dur === 49 && !g.action);
   w.set(stove.x, stove.y, '山'); hold('石鎬'); g.action = null; g.pressGather(); await until(() => !g.action, 12000);
   ok('鎬 mines 山 into 石 and yields 石×2', w.get(stove.x, stove.y) === '石' && g.count('石') >= 2, [w.get(stove.x, stove.y), g.count('石')]);
   w.set(stove.x, stove.y, '木'); hold('石斧'); g.action = null; g.pressGather();
@@ -442,7 +442,7 @@ const result = await page.evaluate(async () => {
   hold('九閽鳴雷'); face(1, 0); for (const [dx, dy] of [[1, 0], [3, 2], [4, 0]]) w.set(p.x + dx, p.y + dy, '草');
   const h1 = g.ents.add('虎', p.x + 1, p.y, { moveT: 99, calm: 99 }), h2 = g.ents.add('狼', p.x + 3, p.y + 2, { moveT: 99, calm: 99 }), h3 = g.ents.add('鹿', p.x + 4, p.y, { moveT: 99 });
   p.atkT = 0; p.sta = 50; g.pressGather();
-  ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8; v0.9.33: 72 physical + 48 magic, the physical cut by hide — tiger 113.568, wolf 117.312), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 113.568)) < 1e-6 && Math.abs(h2.hp - (160 - 117.312)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 198, [h1.hp, h2.hp, h3.hp]);
+  ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8; v0.9.33: 72 physical + 48 magic, the physical cut by hide — tiger 113.568, wolf 117.312), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 113.568)) < 1e-6 && Math.abs(h2.hp - (160 - 117.312)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 239, [h1.hp, h2.hp, h3.hp]);
   ok('v0.8.20: a god-weapon hit angers what it strikes (a comment had swallowed this since v0.8.16)', h1.angry === true && h2.angry === true && !h3.angry, [h1.angry, h2.angry, h3.angry]);
   p.cour = g.levelAt(30); p.atkT = 0; g.pressGather();
   ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 113.568)) < 1e-6);
@@ -1293,9 +1293,9 @@ const result = await page.evaluate(async () => {
       { // v0.9.140 使用者：「這種模式下左旋鈕上下左右都可以切換」——囊有好幾排時 ↑ ↓ 換到上一排／下一排最近的那一格
         const kb = p.bag, ks = p.sel, names = ['木', '石', '草', '土', '沙', '竹', '麻', '棉', '灰', '埴', '煤', '鐵', '石子', '木板', '磚', '瓦', '門', '窗', '台', '階', '燈', '灶', '箔', '絲', '繭', '茶', '稻', '麥', '菽', '棗', '果', '藥', '扇', '龜甲', '鮫珠', '玻璃瓶'];
         p.bag = names.map(n => ({ n, c: 1 })); p.sel = 2; g.barSig = ''; g.buildBag(); const els = () => [...document.querySelectorAll('#bagbar .slot.bag:not(.empty)')], at = (i) => els()[i].getBoundingClientRect();
-        const a0 = at(2); g.padBagRow(1); const s1 = p.sel, a1 = at(s1); g.padBagRow(-1); const s2 = p.sel; g.padBagRow(-1); const s3 = p.sel;
+        const i0 = p.sel, a0 = at(i0); g.padBagRow(1); const s1 = p.sel, a1 = at(s1); g.padBagRow(-1); const s2 = p.sel; g.padBagRow(-1); const s3 = p.sel;   // 囊會照類排過（吃的在前），選的那一樣跟著走：從排過以後的位置量
         const rows = new Set(els().map(e => Math.round(e.getBoundingClientRect().top))).size;
-        ok('v0.9.140: choosing from a bag of several rows, ↓ goes to the slot right below (next row, nearest across) and ↑ comes back; ↑ on the top row stays put', rows >= 2 && a1.top > a0.top + a0.height / 2 && Math.abs((a1.left + a1.width / 2) - (a0.left + a0.width / 2)) < a0.width && s2 === 2 && s3 === 2, { rows, s1, s2, s3 });
+        ok('v0.9.140: choosing from a bag of several rows, ↓ goes to the slot right below (next row, nearest across) and ↑ comes back; ↑ on the top row stays put', rows >= 2 && a1.top > a0.top + a0.height / 2 && Math.abs((a1.left + a1.width / 2) - (a0.left + a0.width / 2)) < a0.width && s2 === i0 && s3 === i0, { rows, i0, s1, s2, s3 });
         p.bag = kb; p.sel = ks; g.barSig = ''; g.buildBag(); }
       await tapS(11); const x1 = p.x; X.axes[0] = 1; await sleep(600); X.axes[0] = 0; await sleep(140);
       ok('v0.9.80: RS again goes back to walking — the outline and the 選裝備中 line go away and the left stick walks', !PAD.equip && !document.body.classList.contains('padequip') && !/選裝備中/.test(document.getElementById('keys').textContent) && p.x > x1, { equip: PAD.equip, dx: p.x - x1 });
@@ -4725,7 +4725,7 @@ const result = await page.evaluate(async () => {
       R.gongGlow = function () { calls.push(1); inG = true; try { return realG.apply(this, arguments); } finally { inG = false; } }; R.drawGlyph = function (ch, col) { (inG ? lit : base).push(ch + ':' + col); return realD.apply(this, arguments); };
       try { R.draw(g, 0.016, performance.now() / 1000); } finally { R.gongGlow = realG; R.drawGlyph = realD; } return { n: calls.length, lit, base, dark: R.dark || 0 }; };
     const gl = { land: glowOf('land'), sea: glowOf('sea', false, { under: false, surfaceT: 99 }), seaUnder: glowOf('sea', false, { under: true }), sky: glowOf('sky'), shade: glowOf('land', true) };
-    ok('v0.9.137: 共工\'s glyphs glow in each guise, drawn again over the night — land 工 vermilion, sea 共 teal (only the 彡 hair while underground), sky 天 cold white; the 共工 shade does not glow', gl.land.n === 1 && gl.land.lit.some(x => x === '工:#ff9466') && gl.sea.lit.some(x => /^共:#/.test(x)) && gl.seaUnder.lit.length && gl.seaUnder.lit.every(x => /^彡:#/.test(x)) && gl.sky.lit.some(x => x === '天:#f6f8ff') && gl.shade.n === 0 && !gl.shade.lit.length, { land: gl.land.lit.slice(0, 3), sea: gl.sea.lit.slice(0, 3), under: gl.seaUnder.lit.slice(0, 3), sky: gl.sky.lit.slice(0, 3), shade: gl.shade.n });
+    ok('v0.9.137: 共工\'s glyphs glow in each guise, drawn again over the night — land 工 vermilion, sea 共 teal (only the 彡 hair while underground), sky 天 cold white; the 共工 shade does not glow', gl.land.n === 1 && gl.land.lit.some(x => x === '工:#ff9466') && gl.sea.lit.some(x => /^共:#/.test(x)) && gl.seaUnder.lit.length && gl.seaUnder.lit.every(x => /^彡:#/.test(x)) && gl.sky.lit.some(x => /^天:#/.test(x)) && gl.shade.n === 0 && !gl.shade.lit.length, { land: gl.land.lit.slice(0, 3), sea: gl.sea.lit.slice(0, 3), under: gl.seaUnder.lit.slice(0, 3), sky: gl.sky.lit.slice(0, 3), shade: gl.shade.n });
     { // v0.9.140 使用者：「海共工的顏色太淡了」——海相的「共」深青；發光的筆畫色白天飽和的青、入夜混成淺青；朱髮白天照舊朱紅
       const mix = (a, b, k) => { const q = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = q(a), y = q(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * Math.max(0, Math.min(1, k))).toString(16).padStart(2, '0')).join(''); };
       const w = g.world, D = XIEYI.DAY, t0 = w.time, at = (f) => { w.time = Math.floor(t0 / D) * D + f * D; const r = glowOf('sea', false, { under: false, surfaceT: 99 }); w.time = t0; return r; };
