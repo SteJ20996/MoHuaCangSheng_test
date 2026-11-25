@@ -3819,9 +3819,9 @@ const result = await page.evaluate(async () => {
     { calm(); p.sailing = false; p.ship = null; p.swimming = false; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i || j) w.set(p.x + i, p.y + j, '草');
       const keepBag = p.bag, keepSel = p.sel, tossed0 = new Set(w.tossed.keys()), mine = () => [...w.tossed.keys()].filter(k => !tossed0.has(k)), sel = (n) => { p.sel = p.bag.findIndex(s => s.n === n); };
       try {
-        p.bag = [{ n: '果', c: 5, ds: [1, 2, 3, 4, 5] }, { n: '魚', c: 4, q: 0.8 }]; g.barSig = ''; g.buildBag(); sel('果'); g.openToss(); g.tossSet(2); g.tossYes();
+        p.bag = [{ n: '果', c: 5, ds: [1, 2, 3, 4, 5] }, { n: '魚', c: 4, q: 0.8 }]; g.barSig = ''; g.buildBag(); sel('果'); g.openToss(); g.tossRow(0); g.tossSet(1); g.tossRow(1); g.tossSet(1); g.tossYes();   // v0.9.145 起日子不一的照種類挑：挑最陳的兩日各一個
         const k0 = mine()[0], list = k0 ? w.bags.get(k0) : [], tf = list.find(x => x.n === '果'), bf = p.bag.find(x => x.n === '果');
-        sel('魚'); g.openToss(); g.tossSet(1); g.tossYes(); p.bag.push({ n: '魚', c: 2 }); g.barSig = ''; g.buildBag(); p.sel = p.bag.findIndex(x => x.n === '魚' && !x.q); g.openToss(); g.tossSet(2); g.tossYes();
+        sel('魚'); g.openToss(); g.tossSet(1); g.tossYes(); p.bag.push({ n: '魚', c: 2 }); g.barSig = ''; g.buildBag(); p.sel = p.bag.findIndex(x => x.n === '魚' && !x.q); g.openToss(); g.tossRow(g.toss.groups.findIndex(x => !x.q)); g.tossSet(2); g.tossYes();   // v0.9.145：新陳不一的照種類挑
         const fish = list.filter(x => x.n === '魚'), keepMeta = !!tf && tf.ds.join() === '1,2' && !!bf && bf.ds.join() === '3,4,5' && fish.length === 2 && fish.some(x => x.q === 0.8 && x.c === 1) && fish.some(x => !x.q && x.c === 2) && p.bag.find(x => x.n === '魚' && x.q === 0.8).c === 3;
         const fx = U.unkey(k0); g.dropSack([{ n: '石', c: 3 }], true); const notInto = !list.some(x => x.n === '石') && [...w.bags.entries()].some(([k, l]) => !w.tossed.has(k) && l.some(x => x.n === '石'));
         for (const [k, l] of [...w.bags.entries()]) if (l.some(x => x.n === '石') && !w.tossed.has(k)) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, '草'); }
@@ -3859,6 +3859,32 @@ const result = await page.evaluate(async () => {
         back && kept, { back, kept, one, dish, fr, gr, d0, d1, left });
       ok('v0.9.144: facing a discarded small bag, the prompt says whether the dish in it was made with new or aged grain', /小囊（稻飯（新）×3）/.test(said), said);
     } finally { p.bag = keepBag; p.sel = keepSel; p.tools = keepTools; p.tool = keepTool; w.time = keepT; p.fx = keepF[0]; p.fy = keepF[1]; g.barSig = ''; g.buildBag(); wipe(); }
+  }
+  { // v0.9.145（使用者定：讓玩家自己挑扔掉的，按不同期限、不同小種類來選）果與五穀照摘、收的那一日，菜照新穀、陳穀做的，囊裡同名的各格合起來分種；一種一行，各挑幾個
+    calm(); p.sailing = false; p.ship = null; p.swimming = false; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i || j) w.set(p.x + i, p.y + j, '草');
+    const keepBag = p.bag, keepSel = p.sel, tossed0 = new Set(w.tossed.keys()), mine = () => [...w.tossed.keys()].filter(k => !tossed0.has(k)), sel = (n, q) => { p.sel = p.bag.findIndex(s => s.n === n && (q === undefined || (s.q || '') === q)); };
+    const wipe = () => { for (const k of mine()) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, '草'); w.tossed.delete(k); } };
+    const key = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+    try {
+      const d0 = g.day();
+      p.bag = [{ n: '果', c: 3, ds: [d0 - 14, d0 - 14, d0 - 2] }, { n: '果', c: 2, ds: [d0 - 2, d0] }, { n: '稻飯', c: 4, q: 'new' }, { n: '稻飯', c: 3 }, { n: '稻飯', c: 2, q: 'old' }, { n: '石', c: 5 }]; g.barSig = ''; g.buildBag();
+      sel('果'); g.openToss(); const t = g.toss, rows = [...document.querySelectorAll('#toss-rows .toss-row')].map(el => el.querySelector('.lab').textContent);
+      const fruitRows = !!t && !!t.groups && t.groups.length === 3 && rows.length === 3 && /14 夜（將醉）/.test(rows[0]) && /2 夜/.test(rows[1]) && /今天摘的/.test(rows[2]) && t.groups.map(x => x.max).join() === '2,2,1' && document.getElementById('toss-yes').disabled && document.querySelector('#toss .toss-n').classList.contains('hidden');
+      key('Enter'); const stayOpen = !!g.toss && mine().length === 0;   // 一種都沒挑：按 Enter 不扔
+      key('ArrowDown'); key('ArrowRight'); key('ArrowRight'); key('ArrowRight'); key('ArrowUp'); key('End');   // 第二種挑兩個（第三下到頂）、回第一種全扔
+      const picked = t.groups.map(x => x.k).join(), sum = g.tossSum(), txt = document.getElementById('toss-text').textContent;
+      key('Enter');
+      const k0 = mine()[0], list = k0 ? w.bags.get(k0) : [], tf = list.find(x => x.n === '果'), left = p.bag.filter(x => x.n === '果');
+      const fruitOk = picked === '2,2,0' && sum === 4 && /挑了 4 個/.test(txt) && !g.toss && !!tf && tf.c === 4 && tf.ds.join() === [d0 - 14, d0 - 14, d0 - 2, d0 - 2].join() && left.length === 1 && left[0].c === 1 && left[0].ds.join() === String(d0) && /14 夜（將醉） ×2、2 夜 ×2/.test(g.msgText);
+      sel('稻飯', 'new'); g.openToss(); const t2 = g.toss, dishRows = !!t2 && !!t2.groups && t2.groups.map(x => (x.q || '-') + x.max).join() === 'new4,-3,old2';
+      g.tossRow(2); g.tossEnd(true); g.tossRow(0); g.tossStep(1); document.querySelector('#toss-rows .toss-row[data-i="1"] button[data-a="1"]').click();   // 點第二行的「＋」：選到那一行、加一個
+      const picked2 = t2.groups.map(x => x.k).join(); g.tossYes();
+      const dl = (w.bags.get(mine()[0]) || []).filter(x => x.n === '稻飯'), db = p.bag.filter(x => x.n === '稻飯');
+      const dishOk = dishRows && picked2 === '1,1,2' && dl.some(x => x.q === 'new' && x.c === 1) && dl.some(x => !x.q && x.c === 1) && dl.some(x => x.q === 'old' && x.c === 2) && db.length === 2 && db.some(x => x.q === 'new' && x.c === 3) && db.some(x => !x.q && x.c === 2);
+      sel('石'); g.openToss(); const plain = !!g.toss && !g.toss.groups && document.getElementById('toss-rows').classList.contains('hidden') && !document.querySelector('#toss .toss-n').classList.contains('hidden'); g.tossNo();
+      ok('v0.9.145 (user): discarding lets you pick by sort — fruit and grain by the day each was picked or reaped (oldest first, “turning” marked), dishes by new or aged grain, counting every stack of that thing in the bag; one row per sort with its own count (↑↓ change sort, ←→ one, Home/End none/all, click − ＋ all); nothing is discarded until something is picked; what you picked goes into the small bag with its days and quality, the rest stays; something of one sort only still asks just how many',
+        fruitRows && stayOpen && fruitOk && dishOk && plain, { fruitRows, rows, stayOpen, picked, sum, fruitOk, tf, left, dishRows, picked2, dishOk, dl, db, plain, msg: g.msgText });
+    } finally { if (g.toss) g.closeToss(); p.bag = keepBag; p.sel = keepSel; g.barSig = ''; g.buildBag(); wipe(); }
   }
   // ============ v0.9.59：不寐（第四日起罰、每日加一倍到五倍、頭三日不算、戰中四成、打盹）、方舟上的床、陸上慢一成、小印畫成圖 ============
   { const D = window.XIEYI.DAY, t0 = w.time, keepTest = g.test, keepAw = p.awake, keepTr = p.trial, keepF = p.fight, keepX = p.x, keepY = p.y, ents0 = g.ents.list.slice();
