@@ -44,7 +44,11 @@
   const WALL_TINT = { peak: 0.7, width: 0.16, k: [0.45, 0.2, 0.05] };   // 半路的餘燼色（v0.9.56）：墨字變光字的半路，字的亮度會跟夜裡的底一樣（深字變淺字一定會經過這一點，wallCross() 照當下的夜色算是 L 幾成），那一段字帶一點燈色的暗紅（燈色 × k），靠顏色跟偏藍的底分開；亮度照樣只往一個方向走，不閃
   const WALL_COVER = 0.01, WALL_EASE = 0.6;   // v0.9.56 使用者定：字塊至少百分之一落在燈的半徑裡（而且燈照得到它那一面）才換成發光字；燈點上、熄了、人帶著光走近走遠，那幾塊照 0.6 息慢慢亮、慢慢暗
   const BLOCK_FILL = { '磚': ['#dcc2a2', 'rgba(110,66,44,0.30)'], '甓': ['#c8cfd4', 'rgba(60,72,82,0.30)'], '墟': ['#d2cfc9', 'rgba(90,86,82,0.26)'] };
-  const GONG_GLOW = { land: ['255,92,48', '#ff9466'], sea: ['70,215,190', '#c4f7ec'], sky: ['205,220,255', '#f6f8ff'], pulse: 2.4 };   // v0.9.137 共工的字發光：[光的顏色, 提亮的筆畫色]
+  const GONG_GLOW = { land: ['255,92,48', '#ff9466'], sea: ['40,200,175', '#a8f3e6', '#1f9e8c', '#c23b22'], sky: ['205,220,255', '#f6f8ff', '#4a63a8', '#c23b22'], pulse: 2.4 };   // v0.9.137 共工的字發光：[光的顏色, 提亮的筆畫色]
+  // v0.9.140 使用者：「海共工的顏色太淡了」——白天把近白的薄荷色疊在朱紅的「共」上，越疊越白。海相改成：「共」本身是深青（GONG_SEA_INK），
+  //   提亮的筆畫色白天是飽和的青（第三欄）、入夜漸漸變成淺青（第二欄，照 this.dark 混）；朱髮「彡」白天照舊朱紅（第四欄），只外面一圈青光。命剩三成起照舊黑紫
+  const GONG_SEA_INK = '#14625b', GONG_SKY_INK = '#2a3760';   // v0.9.140 使用者又說「空共工顏色也比較淡」：空相照海相的做法，倒懸的「天」深靛，白天發光是飽和的藍、入夜照舊冷白
+  const hexMix = (a, b, k) => { const p = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * Math.max(0, Math.min(1, k))).toString(16).padStart(2, '0')).join(''); };   // 兩個 #rrggbb 照 k 混
   const LM_PX = 10, LAMP = [255, 192, 96], BEACON = [255, 214, 130], FIRE = [255, 138, 58], STOVE = [255, 158, 70], TORCH = [255, 172, 82], DRAGON = [236, 214, 160], AZURE = [150, 230, 205];
   const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
@@ -377,7 +381,8 @@
     gongGlow(e, px, py, now) {
       const ctx = this.ctx, T = this.tile, m = e.shiftT > 0 ? (e.next || e.mode) : e.mode, dk = this.dark || 0;
       const C = GONG_GLOW[m] || GONG_GLOW.land, pulse = 0.78 + 0.22 * Math.sin(now * GONG_GLOW.pulse), a = (0.5 + 0.5 * dk) * pulse;
-      const glow = (ch, x, y, size, rot, kx, ky, k) => { ctx.save(); ctx.shadowColor = 'rgba(' + C[0] + ',1)'; for (const [b, aa] of [[1.0, 0.75], [0.4, 0.9]]) { ctx.shadowBlur = size * b * this.dpr * 0.5; this.drawGlyph(ch, C[1], x, y, size, rot, a * aa * (k || 1), kx, ky); } ctx.restore(); };
+      const colOf = (ch) => !C[2] ? C[1] : hexMix(ch === '彡' ? C[3] : C[2], C[1], dk);   // v0.9.140 海相：白天的色（「共」飽和的青、朱髮朱紅）入夜混成淺青
+      const glow = (ch, x, y, size, rot, kx, ky, k) => { const col = colOf(ch); ctx.save(); ctx.shadowColor = 'rgba(' + C[0] + ',1)'; for (const [b, aa] of [[1.0, 0.75], [0.4, 0.9]]) { ctx.shadowBlur = size * b * this.dpr * 0.5; this.drawGlyph(ch, col, x, y, size, rot, a * aa * (k || 1), kx, ky); } ctx.restore(); };
       if (e.shiftT > 0) { glow('共', px, py + T * 0.1, T * 1.9, 0); glow('彡', px, py - T * 1.05, T * 1.0, 0, 1, 1, 0.7); return; }
       if (m === 'sea') { if (e.under) { for (let i = 0; i < 3; i++) glow('彡', px + (i - 1) * T * 0.22, py - T * 0.1 + Math.sin(now * 6 + i) * 2, T * 0.75, (i - 1) * 0.25, 1, 1, 0.8); } else { glow('共', px, py, T * 1.5, Math.sin(now * 2) * 0.05); glow('彡', px, py - T * 0.85, T * 0.8, 0, 1, 1, 0.6); } return; }
       if (m === 'land') { glow('工', px, py, T * 1.25, 0, 1.1, 2.3); glow('彡', px, py - T * 1.75, T * 0.8, 0, 1, 1, 0.6); return; }
@@ -864,7 +869,7 @@
             if (e.under) {
               ctx.save(); ctx.strokeStyle = 'rgba(110,84,52,0.45)'; ctx.lineWidth = 1.5; for (let i = 0; i < 2; i++) { const k = (now * 0.8 + i * 0.5) % 1; ctx.globalAlpha = 1 - k; ctx.beginPath(); ctx.ellipse(px, py, T * (0.4 + k * 0.8), T * (0.16 + k * 0.32), 0, 0, 7); ctx.stroke(); } ctx.restore();
               for (let i = 0; i < 3; i++) this.drawGlyph('彡', hair, px + (i - 1) * T * 0.22, py - T * 0.1 + Math.sin(now * 6 + i) * 2, T * 0.75, (i - 1) * 0.25, 0.9);
-            } else { this.drawGlyph('彡', hair, px, py - T * 0.85, T * 0.8, 0, 0.95); this.drawGlyph('共', ink, px, py, T * 1.5, Math.sin(now * 2) * 0.05, 1); }
+            } else { this.drawGlyph('彡', hair, px, py - T * 0.85, T * 0.8, 0, 0.95); this.drawGlyph('共', shade || ink === GONG_LOW ? ink : GONG_SEA_INK, px, py, T * 1.5, Math.sin(now * 2) * 0.05, 1); }   // v0.9.140 海相的「共」深青（命剩三成起、共工影照舊）
           } else if (e.mode === 'land') {   // 三格高的「工」：他扛著的斷天柱
             this.drawGlyph('彡', hair, px, py - T * 1.75, T * 0.8, 0, 0.95);
             this.drawGlyph('工', ink, px, py, T * 1.25, 0, 1, 1.1, 2.3);
@@ -873,7 +878,7 @@
             ctx.save(); ctx.fillStyle = 'rgba(28,26,23,0.16)'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.3, T * 0.9, T * 0.26, 0, 0, 7); ctx.fill(); ctx.restore();
             const lift = T * 1.0 + Math.sin(now * 1.2 + e.bob) * 3;
             this.drawGlyph('彡', hair, px, py - lift + T * 0.95, T * 0.8, Math.PI, 0.9);
-            this.drawGlyph('天', ink, px, py - lift, T * 1.9, Math.PI, 0.85);
+            this.drawGlyph('天', shade || ink === GONG_LOW ? ink : GONG_SKY_INK, px, py - lift, T * 1.9, Math.PI, shade ? 0.85 : 1);   // v0.9.140 空相的「天」深靛、不透明（命剩三成起、共工影照舊）
           }
           if (shade) { this.drawGlyph('影', '#55535c', px + T * 0.95, py + T * 0.75, T * 0.5, 0, 0.9); ctx.restore(); }
           continue;

@@ -130,11 +130,11 @@ const result = await page.evaluate(async () => {
   g.removeItem('土', 99); g.removeItem('草', 99); g.removeItem('燈', 99); g.removeItem('火把', 99);   // 騰出格子，工具不疊
   g.craft('grind', '石劍'); g.craft('grind', '石鎬'); g.craft('grind', '石斧'); g.craft('grind', '石鋤');
   const sword = tool('石劍');
-  ok('grinding makes tools with durability and they go to the tool bar', !!sword && sword.dur === 40 && tool('石鎬') && tool('石斧') && tool('石鋤') && p.tools.length === 4 && !p.bag.some(s => s.dur !== undefined), bag());
+  ok('grinding makes tools with durability and they go to the tool bar', !!sword && sword.dur === 50 && tool('石鎬') && tool('石斧') && tool('石鋤') && p.tools.length === 4 && !p.bag.some(s => s.dur !== undefined), bag());
   const staBefore = p.sta; p.sta = 2; const bricks = g.count('磚'); g.craft('brick');
   ok('crafting needs stamina', g.count('磚') === bricks && p.sta === 2); p.sta = staBefore;
   sword.dur = 5; hold('石劍'); const pebbles = g.count('石子'); g.craft('regrind');
-  ok('regrind restores durability for one 石子', sword.dur === 40 && g.count('石子') === pebbles - 1, [sword.dur, g.count('石子')]);
+  ok('regrind restores durability for one 石子', sword.dur === 50 && g.count('石子') === pebbles - 1, [sword.dur, g.count('石子')]);
   await press('KeyC', 20); await sleep(30);
   ok('craft panel opens with C and lists recipes', !hidden('craft') && document.querySelectorAll('#craft-list .recipe').length === G.RECIPES.length);
   ok('sixteen bag slots', document.querySelectorAll('#bagbar .slot').length === 16);
@@ -177,7 +177,7 @@ const result = await page.evaluate(async () => {
   p.food = 50; hold('烤魚'); g.useItem();
   ok('eating 烤魚 +40', Math.round(p.food) === 90 && g.count('烤魚') === 0, p.food);
   w.set(stove.x, stove.y, '土'); hold('石鋤'); g.action = null; g.pressGather();
-  ok('鋤 in hand turns 土 into 田 with E and wears', w.get(stove.x, stove.y) === '田' && tool('石鋤').dur === 39 && !g.action);
+  ok('鋤 in hand turns 土 into 田 with E and wears', w.get(stove.x, stove.y) === '田' && tool('石鋤').dur === 49 && !g.action);
   w.set(stove.x, stove.y, '山'); hold('石鎬'); g.action = null; g.pressGather(); await until(() => !g.action, 12000);
   ok('鎬 mines 山 into 石 and yields 石×2', w.get(stove.x, stove.y) === '石' && g.count('石') >= 2, [w.get(stove.x, stove.y), g.count('石')]);
   w.set(stove.x, stove.y, '木'); hold('石斧'); g.action = null; g.pressGather();
@@ -244,22 +244,24 @@ const result = await page.evaluate(async () => {
   g.removeItem('火把', 9); hold('木'); g.addItem('燈帽', 1);
   ok('a lamp hat in the bag gives no light until worn', g.lightRadius() === 0);
   hold('燈帽'); g.pressPlace(); const hat = p.worn['帽'];
-  ok('worn on the head (beside the helmet) it lights with its 500-second candle (v0.9.61: was 400)', hat && hat.fuel === 500 && g.lightRadius() === 2 && p.worn['盔'] === null, hat && hat.fuel);
+  ok('worn on the head (beside the helmet) it lights with its 899-second candle (v0.9.61: 400 → 500; v0.9.140: → 899)', hat && hat.fuel === 899 && g.lightRadius() === 2 && p.worn['盔'] === null, hat && hat.fuel);
   hat.fuel = 0.3; await until(() => hat.fuel <= 0, 3000);
   ok('when the candle burns out the hat goes dark', hat.fuel === 0 && g.lightRadius() === 0);
   g.addItem('蠟燭', 1); hold('蠟燭'); g.useItem();
-  ok('a candle refills the hat (to 500)', hat.fuel === 500 && g.count('蠟燭') === 0 && g.lightRadius() === 2);
+  ok('a candle refills the hat (to 899)', hat.fuel === 899 && g.count('蠟燭') === 0 && g.lightRadius() === 2);
   hold('木'); hat.fuel = 300; w.set(p.x + 2, p.y + 2, '燈'); await sleep(400);
   ok('with another light within three tiles the hat candle does not burn', hat.fuel === 300, hat.fuel);
   w.set(p.x + 2, p.y + 2, '白'); await sleep(300);
   ok('away from other lights it burns again', hat.fuel < 300, hat.fuel);
   { hold('木'); p.worn['帽'].fuel = 320; g.save(); const svh = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(svh)); old.ver = 'v0.9.60'; g.load(old); const h1 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh); const h2 = p.worn['帽'] && p.worn['帽'].fuel;
-    ok('v0.9.61: a hat saved before v0.9.61 keeps a quarter more of its candle (320 → 400); one saved now is left as it is', h1 === 400 && h2 === 320, [h1, h2]); }
+    ok('v0.9.61: a hat saved before v0.9.61 keeps a quarter more of its candle (320 → 400; v0.9.140 then scales 500 → 899, so 719.2 — not twice); one saved now is left as it is', h1 === U.r4(400 * 899 / 500) && h2 === 320, [h1, h2]);
+    old.ver = 'v0.9.139'; old.player.worn['帽'].fuel = 320; g.load(old); const h3 = p.worn['帽'] && p.worn['帽'].fuel; old.player.worn['帽'].fuel = 500; g.load(old); const h4 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh);
+    ok('v0.9.140: a hat saved before v0.9.140 has its candle scaled 500 → 899 (320 → 575.36; a full 500 → 899); one saved now is left as it is', h3 === U.r4(320 * 899 / 500) && h4 === 899 && p.worn['帽'].fuel === 320, [h3, h4]); }
   { const svh = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(svh)), sk = (p.x + 40) + ',' + (p.y + 40); old.ver = 'v0.9.60';
     old.player.bag.push({ n: '櫃', c: 1, store: [{ n: '燈帽', c: 1, fuel: 100 }, { n: '櫃', c: 1, store: [{ n: '燈帽', c: 1, fuel: 80 }] }] }); old.world.bags = Object.assign({}, old.world.bags || {}, { [sk]: [{ n: '燈帽', c: 1, fuel: 240 }] });
     g.load(old); const ch = p.bag.find(s => s.n === '櫃' && s.store), a = ch && ch.store.find(s => s.n === '燈帽'), inner = ch && ch.store.find(s => s.n === '櫃'), b = inner && inner.store && inner.store.find(s => s.n === '燈帽'), sack = w.bags.get(sk), c = sack && sack[0];
     const r = [a && a.fuel, b && b.fuel, c && c.fuel]; g.load(svh);
-    ok('v0.9.62: the v0.9.61 hat bonus also reaches hats in a carried chest, a chest inside it, and a sack on the ground (they were skipped)', r[0] === 125 && r[1] === 100 && r[2] === 300, r); }
+    ok('v0.9.62: the v0.9.61 hat bonus also reaches hats in a carried chest, a chest inside it, and a sack on the ground (they were skipped) — and v0.9.140 scales them on to 899', r[0] === U.r4(125 * 899 / 500) && r[1] === U.r4(100 * 899 / 500) && r[2] === U.r4(300 * 899 / 500), r); }
   g.takeOff('帽'); g.removeItem('燈帽', 1); hold('木');
   // 白天：林裡凍住，林外煙滅
   w.time = DAY * 13 + DAY * 0.48;
@@ -435,12 +437,12 @@ const result = await page.evaluate(async () => {
   g.removeItem('果', 9); g.removeItem('烤魚', 9);
   // 九閽鳴雷：卅一重可造可掄，三格內同受，隨身二日一減、下限廿五重
   p.cour = g.levelAt(31); g.addItem('鐵', 12); g.addItem('煤', 6); g.addItem('石子', 9); g.addItem('麻布', 2); g.addItem('果酒', 1); p.sta = 100; g.craft('hammer');
-  ok('九閽鳴雷 craftable at level 31, durability 199, goes to the tool bar', tool('九閽鳴雷') && tool('九閽鳴雷').dur === 199, bag());
+  ok('九閽鳴雷 craftable at level 31, durability 240 (v0.9.140; 199 before), goes to the tool bar', tool('九閽鳴雷') && tool('九閽鳴雷').dur === 240, bag());
   ok('carrying it on normal: courage decays every three days down to level 27', g.hasGod() && g.decayDays() === 3 && g.decayFloor() === 27);
   hold('九閽鳴雷'); face(1, 0); for (const [dx, dy] of [[1, 0], [3, 2], [4, 0]]) w.set(p.x + dx, p.y + dy, '草');
   const h1 = g.ents.add('虎', p.x + 1, p.y, { moveT: 99, calm: 99 }), h2 = g.ents.add('狼', p.x + 3, p.y + 2, { moveT: 99, calm: 99 }), h3 = g.ents.add('鹿', p.x + 4, p.y, { moveT: 99 });
   p.atkT = 0; p.sta = 50; g.pressGather();
-  ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8; v0.9.33: 72 physical + 48 magic, the physical cut by hide — tiger 113.568, wolf 117.312), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 113.568)) < 1e-6 && Math.abs(h2.hp - (160 - 117.312)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 198, [h1.hp, h2.hp, h3.hp]);
+  ok('one swing hits every beast within three tiles for 120 (v0.8.10: +4% on normal, 124.8; v0.9.33: 72 physical + 48 magic, the physical cut by hide — tiger 113.568, wolf 117.312), not the deer four away', g.godDmg('九閽鳴雷') === 124.8 && Math.abs(h1.hp - (300 - 113.568)) < 1e-6 && Math.abs(h2.hp - (160 - 117.312)) < 1e-6 && h3.hp === 30 && tool('九閽鳴雷').dur === 239, [h1.hp, h2.hp, h3.hp]);
   ok('v0.8.20: a god-weapon hit angers what it strikes (a comment had swallowed this since v0.8.16)', h1.angry === true && h2.angry === true && !h3.angry, [h1.angry, h2.angry, h3.angry]);
   p.cour = g.levelAt(30); p.atkT = 0; g.pressGather();
   ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 113.568)) < 1e-6);
@@ -752,10 +754,10 @@ const result = await page.evaluate(async () => {
   w.set(T().x, T().y, '土'); hold('石劍'); p.hurtT = 0;
   // 鋼具與鎢鋼具：鐵二木一煤一鍛鋼具（140%）；鐵礦脈 1/18 真隨機出鎢礦（v0.6.3）；八煤成精煤；鎢礦一鐵礦二精煤一煉鎢鋼；鎢鋼具 150%／耐久 200%
   trim(['木', '石', '石子', '草', '土', '磚', '孤帆', '方舟']); g.addItem('鐵', 2); g.addItem('木', 1); g.addItem('煤', 1); p.sta = 100; g.craft('forge', '鋼劍');
-  ok('a steel sword: 56 damage and 56 durability (140% of stone)', !!tool('鋼劍') && tool('鋼劍').dur === 56 && G.ITEMS['鋼劍'].dmg === 56 && g.count('鐵') === 0, bag());
+  ok('a steel sword: 56 damage (140% of stone) and 71 durability (v0.9.140; 56 before)', !!tool('鋼劍') && tool('鋼劍').dur === 71 && G.ITEMS['鋼劍'].dmg === 56 && g.count('鐵') === 0, bag());
   { const sw = tool('鋼劍'); hold('鋼劍'); const peb0 = g.count('石子'), sc = []; g.addItem('鐵', 30);
     for (let i = 0; i < 5; i++) { const c0 = g.count('鐵'); sw.dur = 3; p.sta = 50; g.craft('regrind'); sc.push(c0 - g.count('鐵')); }
-    ok('v0.6.3: a steel tool is mended with 鐵 1, 2, 4, 8, 8 — no pebbles', sc.join(',') === '1,2,4,8,8' && sw.dur === 56 && g.count('石子') === peb0, sc);
+    ok('v0.6.3: a steel tool is mended with 鐵 1, 2, 4, 8, 8 — no pebbles', sc.join(',') === '1,2,4,8,8' && sw.dur === 71 && g.count('石子') === peb0, sc);
     g.removeItem('鐵', 99); }
   ok('v0.6.3: iron veins hide tungsten, by true randomness (v0.8.29: one time in twenty-five, was eighteen)', Math.abs(G.DB['鐵'].bonus['鎢礦'] - 1 / 25) < 1e-9 && G.DB['鐵'].trueBonus === true);
   const rndT = U.trueRand; U.trueRand = () => 0.9; face(0, 1); w.set(T().x, T().y, '鐵'); hold('石鎬'); g.action = null; g.pressGather(); await until(() => !g.action, 12000);
@@ -767,12 +769,12 @@ const result = await page.evaluate(async () => {
   w.set(T().x, T().y, '灶'); w.addFuel(T().x, T().y, 100); g.removeItem('鎢礦', 9); g.removeItem('鐵礦', 9); g.addItem('鎢礦', 1); g.addItem('鐵礦', 2); g.pressPlace(); g.stoveCook('鎢礦'); g.closeStove();
   ok('tungsten ore + two iron ore + refined coal smelt one 鎢鋼', g.count('鎢鋼') === 1 && g.count('鎢礦') === 0 && g.count('鐵礦') === 0 && g.count('精煤') === 0, bag());
   g.addItem('鎢鋼', 1); g.addItem('木', 1); g.addItem('精煤', 1); p.sta = 100; p.food = 80; g.craft('forgew', '鎢鋼劍');
-  ok('a tungsten-steel sword: 84 damage, 112 durability', !!tool('鎢鋼劍') && tool('鎢鋼劍').dur === 112 && G.ITEMS['鎢鋼劍'].dmg === 84, bag());
+  ok('a tungsten-steel sword: 84 damage, 137 durability (v0.9.140; 112 before)', !!tool('鎢鋼劍') && tool('鎢鋼劍').dur === 137 && G.ITEMS['鎢鋼劍'].dmg === 84, bag());
   tool('鎢鋼劍').dur = 5; hold('鎢鋼劍'); g.removeItem('鐵', 99); g.removeItem('鎢鋼', 99); g.addItem('鐵', 1); p.sta = 50; p.food = 50; g.craft('regrind');
-  ok('regrinding tungsten steel costs 8 stamina and 10 food (and the first time 鐵 1)', tool('鎢鋼劍').dur === 112 && p.sta === 42 && Math.round(p.food) === 40 && g.count('鐵') === 0, [p.sta, p.food]);
+  ok('regrinding tungsten steel costs 8 stamina and 10 food (and the first time 鐵 1)', tool('鎢鋼劍').dur === 137 && p.sta === 42 && Math.round(p.food) === 40 && g.count('鐵') === 0, [p.sta, p.food]);
   { const ws = tool('鎢鋼劍'), wc = []; g.addItem('鐵', 30); g.addItem('鎢鋼', 9);
     for (let i = 0; i < 4; i++) { const i0 = g.count('鐵'), t0 = g.count('鎢鋼'); ws.dur = 3; p.sta = 50; p.food = 50; g.craft('regrind'); wc.push((i0 - g.count('鐵')) + '+' + (t0 - g.count('鎢鋼'))); }
-    ok('v0.6.3: a tungsten tool then costs 鐵 2; 鐵 3 + 鎢鋼 1; 鐵 6 + 鎢鋼 2; and 鐵 6 + 鎢鋼 2 from then on', wc.join(',') === '2+0,3+1,6+2,6+2' && ws.dur === 112, wc);
+    ok('v0.6.3: a tungsten tool then costs 鐵 2; 鐵 3 + 鎢鋼 1; 鐵 6 + 鎢鋼 2; and 鐵 6 + 鎢鋼 2 from then on', wc.join(',') === '2+0,3+1,6+2,6+2' && ws.dur === 137, wc);
     g.removeItem('鐵', 99); g.removeItem('鎢鋼', 99); }
   w.set(T().x, T().y, '土');   // 面向灶按 F 是開灶，穿衣甲要先轉開
   g.addItem('鎢鋼甲', 1); hold('鎢鋼甲'); g.pressPlace(); const wv = p.worn['甲'];
@@ -970,7 +972,7 @@ const result = await page.evaluate(async () => {
     if (sf) w.removeFog(sf.id);
     p.sailing = false; p.ship = null; p.x = p.rx = X; p.y = p.ry = Y; await sleep(100);
     p.cour = g.levelAt(31); for (const [n, c] of [['鎢鋼', 4], ['精煤', 6], ['火把', 4], ['海水瓶', 3]]) g.addItem(n, c); p.sta = 100; g.craft('seagod');
-    ok('燭龍焚溟 is made at level 31 with tungsten steel, refined coal, torches and sea water; 120 damage, 199 durability', !!tool('燭龍焚溟') && tool('燭龍焚溟').dur === 199 && G.ITEMS['燭龍焚溟'].dmg === 120 && g.count('海水瓶') === 0);
+    ok('燭龍焚溟 is made at level 31 with tungsten steel, refined coal, torches and sea water; 120 damage, 240 durability (v0.9.140; 199 before)', !!tool('燭龍焚溟') && tool('燭龍焚溟').dur === 240 && G.ITEMS['燭龍焚溟'].dmg === 120 && g.count('海水瓶') === 0);
     hold('燭龍焚溟'); face(1, 0);
     const sm = g.ents.add('蜃', X + 2, Y, { moveT: 99, atk: 9, fogT: 999 }), tg = g.ents.add('虎', X - 2, Y, { moveT: 99, calm: 99 });
     p.atkT = 0; p.sta = 100; g.pressGather();
@@ -1288,6 +1290,13 @@ const result = await page.evaluate(async () => {
       await tapS(6); const catT = PAD.cat; await tapS(15); const up = g.activeTool() && g.activeTool().n; await tapS(15); const down = g.activeTool() && g.activeTool().n;   // L2 換到「具」，→ 一件一件拿
       const stayed = p.x === at0.x && p.y === at0.y, rd = PAD.readout(), kt = document.getElementById('keys').textContent;
       ok('v0.9.80 (v0.9.136 categories): RS (right stick press) switches to choosing gear, starting on the bag: the key line starts with 選裝備中, the d-pad → and the left stick → step the bag slot, ← and ↑ step back, ↓ forward; L2 goes to the tool belt, where → takes the first tool, then the next; nobody walks', on1 && s1 === 1 && s2 === 2 && s3 === 1 && sU === 0 && sD === 1 && catT === 'tool' && up === '石刀' && down === '石鎬' && !walking && stayed && /右搖桿按下：現在是選裝備/.test(rd) && /走路／選裝備/.test(kt), { on1, s1, s2, s3, sU, sD, catT, up, down, walking, stayed, keys: document.getElementById('keys').textContent.slice(0, 40) });
+      { // v0.9.140 使用者：「這種模式下左旋鈕上下左右都可以切換」——囊有好幾排時 ↑ ↓ 換到上一排／下一排最近的那一格
+        const kb = p.bag, ks = p.sel, names = ['木', '石', '草', '土', '沙', '竹', '麻', '棉', '灰', '埴', '煤', '鐵', '石子', '木板', '磚', '瓦', '門', '窗', '台', '階', '燈', '灶', '箔', '絲', '繭', '茶', '稻', '麥', '菽', '棗', '果', '藥', '扇', '龜甲', '鮫珠', '玻璃瓶'];
+        p.bag = names.map(n => ({ n, c: 1 })); p.sel = 2; g.barSig = ''; g.buildBag(); const els = () => [...document.querySelectorAll('#bagbar .slot.bag:not(.empty)')], at = (i) => els()[i].getBoundingClientRect();
+        const i0 = p.sel, a0 = at(i0); g.padBagRow(1); const s1 = p.sel, a1 = at(s1); g.padBagRow(-1); const s2 = p.sel; g.padBagRow(-1); const s3 = p.sel;   // 囊會照類排過（吃的在前），選的那一樣跟著走：從排過以後的位置量
+        const rows = new Set(els().map(e => Math.round(e.getBoundingClientRect().top))).size;
+        ok('v0.9.140: choosing from a bag of several rows, ↓ goes to the slot right below (next row, nearest across) and ↑ comes back; ↑ on the top row stays put', rows >= 2 && a1.top > a0.top + a0.height / 2 && Math.abs((a1.left + a1.width / 2) - (a0.left + a0.width / 2)) < a0.width && s2 === i0 && s3 === i0, { rows, i0, s1, s2, s3 });
+        p.bag = kb; p.sel = ks; g.barSig = ''; g.buildBag(); }
       await tapS(11); const x1 = p.x; X.axes[0] = 1; await sleep(600); X.axes[0] = 0; await sleep(140);
       ok('v0.9.80: RS again goes back to walking — the outline and the 選裝備中 line go away and the left stick walks', !PAD.equip && !document.body.classList.contains('padequip') && !/選裝備中/.test(document.getElementById('keys').textContent) && p.x > x1, { equip: PAD.equip, dx: p.x - x1 });
       { const menu = Array.from(document.querySelectorAll('#padmenu-grid button')).map(b => b.textContent).join(' ');
@@ -1574,13 +1583,13 @@ const result = await page.evaluate(async () => {
     // 重磨遞增：同一把 1、2、4、8、8；換一把從 1 起
     g.addItem('石劍', 1); const rsw = tool('石劍'); rsw.rg = 0; hold('石劍'); g.removeItem('石子', 99); g.addItem('石子', 30); p.sta = 100; p.food = 100;
     const costs = []; for (let i = 0; i < 5; i++) { const c0 = g.count('石子'); rsw.dur = 3; g.craft('regrind'); costs.push(c0 - g.count('石子')); }
-    ok('regrinding the same tool costs 1, 2, 4, 8, 8 pebbles', costs.join(',') === '1,2,4,8,8' && rsw.rg === 5 && rsw.dur === 40, costs);
+    ok('regrinding the same tool costs 1, 2, 4, 8, 8 pebbles', costs.join(',') === '1,2,4,8,8' && rsw.rg === 5 && rsw.dur === 50, costs);
     g.buildCraft(); const rrow = [...document.querySelectorAll('#craft-list .recipe')].find(r => r.textContent.indexOf('重磨') >= 0);
     ok('the craft row shows the next cost for the tool in hand (6th: 8)', !!rrow && rrow.textContent.indexOf('第 6 次：石子 8') >= 0 && /石子(採)? 8（有7）/.test(rrow.textContent), rrow && rrow.textContent.slice(0, 80));
     g.removeItem('石子', 99); g.addItem('石子', 7); rsw.dur = 3; g.craft('regrind');
     ok('seven pebbles are not enough for an eight-pebble regrind', rsw.dur === 3 && g.count('石子') === 7 && g.msgText.indexOf('材料未備') >= 0);
     g.addItem('石鎬', 1); const rpk = tool('石鎬'); rpk.rg = 0; hold('石鎬'); rpk.dur = 3; g.craft('regrind');
-    ok('another tool starts at one pebble again', rpk.dur === 40 && g.count('石子') === 6 && rpk.rg === 1);
+    ok('another tool starts at one pebble again', rpk.dur === 50 && g.count('石子') === 6 && rpk.rg === 1);
     g.save(); const svr = JSON.parse(localStorage.getItem('xieyi.live')); const savedSword = (svr.player.tools || []).concat(svr.player.bag || []).find(x => x.n === '石劍');
     ok('the regrind count is saved with the tool', !!savedSword && savedSword.rg === 5);
     g.removeItem('石子', 99); p.tools = p.tools.filter(x => x !== rsw && x !== rpk); p.tool = -1; g.barSig = ''; g.buildBag(); }
@@ -2061,7 +2070,7 @@ const result = await page.evaluate(async () => {
     g.ents.list = g.ents.list.filter(e => e.type !== '魄'); p.worn['帽'] = hat0; p.cour = 0; for (const [x, y, ch] of keepT) w.set(x, y, ch); setDay(0.53); }
   { const keepT = p.tools, keepI = p.tool; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 10 }]; p.tool = 0; g.removeItem('鐵', 99); g.removeItem('鎢鋼', 99); g.addItem('鐵', 40); g.addItem('鎢鋼', 12);
     const gc = []; let sf = true; for (let i = 0; i < 4; i++) { const i0 = g.count('鐵'), t0 = g.count('鎢鋼'); p.tools[0].dur = 3; p.sta = 50; p.food = 50; g.craft('regrind'); gc.push((i0 - g.count('鐵')) + '+' + (t0 - g.count('鎢鋼'))); if (p.sta !== 34 || Math.round(p.food) !== 30) sf = false; }
-    ok('v0.6.5: mending a god weapon costs twice tungsten — 鐵 2; 鐵 4; 鐵 6 + 鎢鋼 2; 鐵 12 + 鎢鋼 4 — and 16 stamina, 20 food', gc.join(',') === '2+0,4+0,6+2,12+4' && sf && p.tools[0].dur === 199, [gc, p.sta, p.food]);
+    ok('v0.6.5: mending a god weapon costs twice tungsten — 鐵 2; 鐵 4; 鐵 6 + 鎢鋼 2; 鐵 12 + 鎢鋼 4 — and 16 stamina, 20 food', gc.join(',') === '2+0,4+0,6+2,12+4' && sf && p.tools[0].dur === 240, [gc, p.sta, p.food]);
     p.tools = keepT; p.tool = keepI; g.removeItem('鐵', 99); g.removeItem('鎢鋼', 99); g.barSig = ''; g.buildBag(); }
   // —— v0.6.5／v0.6.6：滑鼠點遠處的格子，自己找路走到它旁邊（不踩上去）、面向它；點會動的生靈就跟著
   { const X = p.x, Y = p.y; g.ents.list = g.ents.list.filter(e => e.type === '龍' || e.type === '鷹'); unarm(); p.sailing = false; p.swimming = false;
@@ -3326,8 +3335,8 @@ const result = await page.evaluate(async () => {
     g.toggleCraft();
     // 工具與漁網
     g.addItem('石刀', 1); const knife = p.tools.find(t => t.n === '石刀'); p.tool = p.tools.indexOf(knife); knife.dur = 30; g.addItem('石子', 9); const sz0 = g.count('石子'); p.sta = 100; g.craft('regrind');
-    ok('v0.7.1: a 石刀 with 30 of 40 left cannot be reground yet', knife.dur === 30 && g.count('石子') === sz0 && g.msgText.indexOf('用過一半才能重磨') >= 0, g.msgText);
-    knife.dur = 19; g.craft('regrind'); ok('v0.7.1: with 19 of 40 left it can', knife.dur === 40 && g.count('石子') < sz0);
+    ok('v0.7.1: a 石刀 with 30 of 50 left cannot be reground yet', knife.dur === 30 && g.count('石子') === sz0 && g.msgText.indexOf('用過一半才能重磨') >= 0, g.msgText);
+    knife.dur = 19; g.craft('regrind'); ok('v0.7.1: with 19 of 50 left it can', knife.dur === 50 && g.count('石子') < sz0);
     p.tools.splice(p.tools.indexOf(knife), 1); p.tool = -1;
     g.addItem('漁網', 1); g.addItem('棉', 9); g.addItem('麻', 9); const net = p.bag.find(x => x.n === '漁網'); net.dur = 20; hold('漁網'); const cm0 = g.count('棉'); p.sta = 100; g.craft('mendnet');
     ok('v0.7.1: a net with 20 of 30 left cannot be reinforced yet', net.dur === 20 && g.count('棉') === cm0 && g.msgText.indexOf('用過一半才能加固') >= 0, g.msgText);
@@ -3441,7 +3450,7 @@ const result = await page.evaluate(async () => {
     const want = (k) => 1 / 15 * g.ironDrain() * (D[k].sanK || 1) * 0.75 * (D[k].sanFast || 1);
     ok('v0.9.100: ease left to itself drains at 人間\'s old daily amount (×3/4 a second) and 15% faster still except on 逍遙 (about one point per 17 s; 逍遙 one per 40 s)', g.paceK() === 0.75 && ['story', 'easy', 'normal', 'hard'].every(k => Math.abs(drop[k] - want(k)) < 1e-4) && D.story.sanFast === 1 && D.easy.sanFast === 1.15 && D.hard.sanFast === 1.15, drop);
     ok('v0.9.100: …and settles back at the same pace on every difficulty (×3/4 a second)', gain.normal > 0 && Math.abs(gain.easy - gain.normal) < 1e-6 && Math.abs(gain.hard - gain.normal) < 1e-6 && Math.abs(gain.story - gain.normal) < 1e-6, gain);
-    ok('v0.9.100: lamp-hat candles, torches, fuel and rain on lamps still count in seconds (500 / 180 / coal 150; rain chance as the difficulty says)', G.ITEMS['燈帽'].fuel === 500 && g.fuelOf('煤') === 150 && w.rainLampP === d0.lampP && !('fuelK' in w), [G.ITEMS['燈帽'].fuel, g.fuelOf('煤'), w.rainLampP]);
+    ok('v0.9.100: lamp-hat candles, torches, fuel and rain on lamps still count in seconds (899 since v0.9.140 / 180 / coal 150; rain chance as the difficulty says)', G.ITEMS['燈帽'].fuel === 899 && g.fuelOf('煤') === 150 && w.rainLampP === d0.lampP && !('fuelK' in w), [G.ITEMS['燈帽'].fuel, g.fuelOf('煤'), w.rainLampP]);
     g.diff = d0; g.wornWarm = ww; g.torchLit = tl; for (const [x, y, c] of area) w.set(x, y, c);
     p.food = kp.food; p.warm = kp.warm; p.san = kp.san; p.sta = kp.sta; p.meal = kp.meal; w.time = kp.t; p.snowT = kp.snowT; p.stillT = kp.stillT; p.awake = kp.awake; p.caveK = kp.caveK; }
   // ============ v0.9.103 龍虎榜（使用者定）：全程宗師、斃共工的那一刻停錶；用時是世界在走的時間，讀檔不倒轉 ============
@@ -4330,9 +4339,9 @@ const result = await page.evaluate(async () => {
   { const keepB = p.bag, keepT = p.tools, keepI = p.tool, sta0 = p.sta, food0 = p.food, cat0 = g.craftCat;
     p.tools = [{ n: '石刀', c: 1, dur: 30 }]; p.tool = 0; p.bag = [{ n: '燭龍焚溟', c: 1, dur: 150 }, { n: '鐵', c: 10 }]; p.sta = 100; p.food = 100;
     g.craftCat = '神兵'; g.toggleCraft(); let row = document.querySelector('#craft-list .recipe.godfix');
-    ok('v0.8.22: under 神兵 the first row mends a god weapon you are not holding — not yet, it is barely used', !!row && /修燭龍焚溟/.test(row.textContent) && /耐久 150／199/.test(row.textContent) && row.querySelector('button').disabled && /用過一半才能修/.test(row.textContent), row && row.textContent);
+    ok('v0.8.22: under 神兵 the first row mends a god weapon you are not holding — not yet, it is barely used', !!row && /修燭龍焚溟/.test(row.textContent) && /耐久 150／240/.test(row.textContent) && row.querySelector('button').disabled && /用過一半才能修/.test(row.textContent), row && row.textContent);
     p.bag[0].dur = 80; g.buildCraft(); row = document.querySelector('#craft-list .recipe.godfix'); row.querySelector('button').click();
-    ok('v0.8.22: …used past half: one press mends it to full for 鐵 2 (twice the tungsten rate), 力 16, 飽 20; next time 鐵 4', p.bag[0].dur === 199 && p.bag[0].rg === 1 && g.count('鐵') === 8 && p.sta === 84 && p.food === 80 && /下次要鐵 4/.test(g.msgText), [p.bag[0].dur, g.count('鐵'), p.sta, p.food, g.msgText]);
+    ok('v0.8.22: …used past half: one press mends it to full for 鐵 2 (twice the tungsten rate), 力 16, 飽 20; next time 鐵 4', p.bag[0].dur === 240 && p.bag[0].rg === 1 && g.count('鐵') === 8 && p.sta === 84 && p.food === 80 && /下次要鐵 4/.test(g.msgText), [p.bag[0].dur, g.count('鐵'), p.sta, p.food, g.msgText]);
     g.toggleCraft(); g.craftCat = cat0; p.bag = keepB; p.tools = keepT; p.tool = keepI; p.sta = sta0; p.food = food0; g.barSig = ''; }
   // ============ v0.8.22：「服了？服了！」的條件——全程宗師（換過別的難度就不算）、一顆十字星都沒拿；開局暗示一句 ============
   { const keepH = p.hardOnly, rd = () => JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.hardOnly;
@@ -4471,7 +4480,9 @@ const result = await page.evaluate(async () => {
   { // v0.9.137 使用者定：大魔王出招更勤、豕突預警減半、共工隕石更多（人間、宗師）；山海衣受傷下限六成；打完三隻大魔王標出不周山；地圖視野寬三成
     const D = XIEYI.DIFF, E = g.ents, d0 = g.diff;
     const pace = (k) => { g.diff = D[k]; const v = E.pace(g, 13); g.diff = d0; return v; };
-    ok('v0.9.137: 大魔王 cooldowns are divided by bossPace — 人間 1.15, 宗師 1.3, 初履 and 逍遙 unchanged; 豕突 wind-up ×0.5 and 共工 4／5 meteors on 人間／宗師 (3 elsewhere)', D.normal.bossPace === 1.15 && D.hard.bossPace === 1.3 && !D.easy.bossPace && !D.story.bossPace && Math.abs(pace('hard') - 10) < 1e-9 && Math.abs(pace('normal') - U.r4(13 / 1.15)) < 1e-9 && pace('easy') === 13 && pace('story') === 13 && D.normal.hogWindK === 0.5 && D.hard.hogWindK === 0.5 && !D.easy.hogWindK && D.normal.meteorN === 4 && D.hard.meteorN === 5 && !D.easy.meteorN && !D.story.meteorN, [pace('normal'), pace('hard')]);
+    ok('v0.9.137: 大魔王 cooldowns are divided by bossPace — 人間 1.15, 宗師 1.3, 初履 and 逍遙 unchanged; 豕突 wind-up ×0.5 and 共工 5／6 meteors on 人間／宗師 (v0.9.140; 4／5 at v0.9.137, 3 elsewhere)', D.normal.bossPace === 1.15 && D.hard.bossPace === 1.3 && !D.easy.bossPace && !D.story.bossPace && Math.abs(pace('hard') - 10) < 1e-9 && Math.abs(pace('normal') - U.r4(13 / 1.15)) < 1e-9 && pace('easy') === 13 && pace('story') === 13 && D.normal.hogWindK === 0.5 && D.hard.hogWindK === 0.5 && !D.easy.hogWindK && D.normal.meteorN === 5 && D.hard.meteorN === 6 && !D.easy.meteorN && !D.story.meteorN, [pace('normal'), pace('hard')]);
+    { const gp = (k, shade) => { g.diff = D[k]; const v = E.gpace(g, 13, { shade }); g.diff = d0; return v; };
+      ok('v0.9.140: 共工 attacks faster still on 人間 and 宗師 — his cooldowns are also divided by gongPace (1.25／1.6, so 1.4375／2.08 in all); 初履、逍遙 and the 立極 共工影 only follow bossPace', D.normal.gongPace === 1.25 && D.hard.gongPace === 1.6 && !D.easy.gongPace && !D.story.gongPace && Math.abs(gp('normal') - U.r4(U.r4(13 / 1.15) / 1.25)) < 1e-9 && Math.abs(gp('hard') - 6.25) < 1e-9 && gp('easy') === 13 && gp('story') === 13 && Math.abs(gp('hard', true) - 10) < 1e-9 && Math.abs(gp('normal', true) - U.r4(13 / 1.15)) < 1e-9, [gp('normal'), gp('hard'), gp('hard', true)]); }
     { const lad = g.ladder, ar = g.armorRed, t = g.diff.taken; g.ladder = () => 3; g.armorRed = () => 0.17; const t1 = g.takenMult(), b1 = g.baseTaken(); g.armorRed = () => 0.45; const t2 = g.takenMult(); g.ladder = () => 1; g.armorRed = () => 0.17; const t3 = g.takenMult(); delete g.ladder; delete g.armorRed;
       ok('v0.9.137: with the 山海衣 on its layer cannot push damage taken below 60% (0.17 armour, third step: 60%, not 54.6%); armour already under 60% on its own stays as it is (0.45: 55%); a light step above 60% is untouched', Math.abs(t1 - Math.max(0.83 * t / Math.pow(1.15, 3), Math.min(0.83 * t, 0.6))) < 1e-9 && (t < 0.73 || Math.abs(t1 - 0.6) < 1e-9) && Math.abs(t2 - Math.min(0.55 * t, Math.max(0.55 * t / Math.pow(1.15, 3), 0.6))) < 1e-9 && Math.abs(t3 - 0.83 * t / 1.15) < 1e-9 && b1 >= Math.min(t, 0.6) - 1e-9, [t1, t2, t3, b1]); }
     { const keep = { bosses: p.bosses, nest: p.nestHints, zones: p.zones, fight: p.fight, feats: (p.feats || []).slice(), trophies: p.trophies, codex: p.codex, cour: p.cour, bag: p.bag.slice(), bossBuff: p.bossBuff, puppet: p.puppet }, list0 = E.list.slice();
@@ -4690,6 +4701,10 @@ const result = await page.evaluate(async () => {
     { const mt0 = e.modeT; e.modeT = 17.5; g.save(); const sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))).player.fight, back = E.gongFresh(sv2.mode);
       const ghost = g.spawnBoss(Object.assign({}, sv2, { x: undefined, y: undefined })), mt = ghost && ghost.modeT; E.list = E.list.filter(o => o !== ghost); e.modeT = mt0;
       ok('v0.9.14: the save keeps how long until he changes (17.5 s here) and a reload picks it up — reloading no longer re-rolls 40–60 s', sv2.modeT === 17.5 && mt === 17.5 && back.modeT >= 40, [sv2.modeT, mt, back.modeT]); }
+    { // v0.9.140 使用者定：共工久未受傷回血——命條上寫一聲、尾巴泛綠
+      const mx = e.max || G.DB['共工'].hp; e.hp = mx * 0.6; e.hpSeen = e.hp; e.hurtAt = g.world.time - 999; const h0 = e.hp; E.gongRegen(e, g, 0.5); g.bossSig = null; g.bossBar();
+      const note = document.getElementById('bossbar-note').textContent, cls = document.getElementById('bossbar').classList.contains('regen');
+      ok('v0.9.140: while 共工 regenerates the boss bar says so (久未受傷，回血中) and its tail glows green', /回血中/.test(note) && cls && e.hp > h0, [note, cls, e.hp - h0]); e.hp = mx; e.regen = false; e.hurtAt = g.world.time; g.bossSig = null; g.bossBar(); }
     // —— 認輸：第四顆珠退回小灰點
     g.surrender(); ok('v0.9: beaten by 共工 without his scroll (surrender), the fourth bead falls back to the little grey dot', !p.fight && p.gongLost === 'none' && g.lastBead() === '', [p.gongLost, g.lastBead()]);
     // —— 斃了：朱髮、四百膽氣、立四極；全程宗師、一顆十字星都不拿、三隻都無經、沒披玄甲、沒拿立極卷才是「服了？服了！」
@@ -4706,11 +4721,22 @@ const result = await page.evaluate(async () => {
   { const E = g.ents, R = g.renderer, e = E.add('共工', p.x + 3, p.y, Object.assign(E.gongFresh('land'), { moveT: 99, modeT: 99, meteorCD: 99, buttCD: 99, pullT: 99 }));
     const cols = (k) => { e.hp = (e.max || G.DB['共工'].hp) * k; const got = [], real = R.drawGlyph; R.drawGlyph = function (ch, col) { if (ch === '工') got.push(col); return real.apply(this, arguments); }; try { R.draw(g, 0.016, performance.now() / 1000); } finally { R.drawGlyph = real; } return got; };
     const hi = cols(1), lo = cols(0.25);
-    const glowOf = (mode, shade, extra) => { Object.assign(e, E.gongFresh(mode), { moveT: 99, modeT: 99, meteorCD: 99, buttCD: 99, pullT: 99, digCD: 99, pressCD: 99, starCD: 99, shade: shade || undefined }, extra || {}); e.hp = e.max || G.DB['共工'].hp; const calls = [], realG = R.gongGlow, realD = R.drawGlyph; let lit = [];   // v0.9.137 共工三副樣子的字發光
-      R.gongGlow = function () { calls.push(1); return realG.apply(this, arguments); }; R.drawGlyph = function (ch, col) { lit.push(ch + ':' + col); return realD.apply(this, arguments); };
-      try { R.draw(g, 0.016, performance.now() / 1000); } finally { R.gongGlow = realG; R.drawGlyph = realD; } return { n: calls.length, lit: lit.filter(x => /:#(ff9466|c4f7ec|f6f8ff)$/.test(x)) }; };
+    const glowOf = (mode, shade, extra) => { Object.assign(e, E.gongFresh(mode), { moveT: 99, modeT: 99, meteorCD: 99, buttCD: 99, pullT: 99, digCD: 99, pressCD: 99, starCD: 99, shade: shade || undefined }, extra || {}); e.hp = e.max || G.DB['共工'].hp; const calls = [], realG = R.gongGlow, realD = R.drawGlyph; let lit = [], base = [], inG = false;   // v0.9.137 共工三副樣子的字發光（v0.9.140：發光那一層另記，不再照顏色挑）
+      R.gongGlow = function () { calls.push(1); inG = true; try { return realG.apply(this, arguments); } finally { inG = false; } }; R.drawGlyph = function (ch, col) { (inG ? lit : base).push(ch + ':' + col); return realD.apply(this, arguments); };
+      try { R.draw(g, 0.016, performance.now() / 1000); } finally { R.gongGlow = realG; R.drawGlyph = realD; } return { n: calls.length, lit, base, dark: R.dark || 0 }; };
     const gl = { land: glowOf('land'), sea: glowOf('sea', false, { under: false, surfaceT: 99 }), seaUnder: glowOf('sea', false, { under: true }), sky: glowOf('sky'), shade: glowOf('land', true) };
-    ok('v0.9.137: 共工\'s glyphs glow in each guise, drawn again over the night — land 工 vermilion, sea 共 teal (only the 彡 hair while underground), sky 天 cold white; the 共工 shade does not glow', gl.land.n === 1 && gl.land.lit.some(x => x === '工:#ff9466') && gl.sea.lit.some(x => x === '共:#c4f7ec') && gl.seaUnder.lit.length && gl.seaUnder.lit.every(x => x === '彡:#c4f7ec') && gl.sky.lit.some(x => x === '天:#f6f8ff') && gl.shade.n === 0 && !gl.shade.lit.length, { land: gl.land.lit.slice(0, 3), sea: gl.sea.lit.slice(0, 3), under: gl.seaUnder.lit.slice(0, 3), sky: gl.sky.lit.slice(0, 3), shade: gl.shade.n });
+    ok('v0.9.137: 共工\'s glyphs glow in each guise, drawn again over the night — land 工 vermilion, sea 共 teal (only the 彡 hair while underground), sky 天 cold white; the 共工 shade does not glow', gl.land.n === 1 && gl.land.lit.some(x => x === '工:#ff9466') && gl.sea.lit.some(x => /^共:#/.test(x)) && gl.seaUnder.lit.length && gl.seaUnder.lit.every(x => /^彡:#/.test(x)) && gl.sky.lit.some(x => /^天:#/.test(x)) && gl.shade.n === 0 && !gl.shade.lit.length, { land: gl.land.lit.slice(0, 3), sea: gl.sea.lit.slice(0, 3), under: gl.seaUnder.lit.slice(0, 3), sky: gl.sky.lit.slice(0, 3), shade: gl.shade.n });
+    { // v0.9.140 使用者：「海共工的顏色太淡了」——海相的「共」深青；發光的筆畫色白天飽和的青、入夜混成淺青；朱髮白天照舊朱紅
+      const mix = (a, b, k) => { const q = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = q(a), y = q(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * Math.max(0, Math.min(1, k))).toString(16).padStart(2, '0')).join(''); };
+      const w = g.world, D = XIEYI.DAY, t0 = w.time, at = (f) => { w.time = Math.floor(t0 / D) * D + f * D; const r = glowOf('sea', false, { under: false, surfaceT: 99 }); w.time = t0; return r; };
+      const day = at(0.5), night = at(0.02), col = (r, ch) => ((r.lit.find(x => x.startsWith(ch + ':')) || '').split(':')[1]);
+      ok('v0.9.140: the sea guise is no longer washed out — its 共 is drawn deep teal (#14625b); the glow over it is a saturated teal by day (#1f9e8c) turning light cyan by night (#a8f3e6), and the 彡 hair glows vermilion by day', day.base.includes('共:#14625b') && day.dark < 0.2 && night.dark > 0.8 && col(day, '共') === mix('#1f9e8c', '#a8f3e6', day.dark) && col(night, '共') === mix('#1f9e8c', '#a8f3e6', night.dark) && col(day, '彡') === mix('#c23b22', '#a8f3e6', day.dark), { dayBase: day.base.filter(x => /^共/.test(x)), day: [day.dark, col(day, '共'), col(day, '彡')], night: [night.dark, col(night, '共')] });
+      const low = (() => { Object.assign(e, E.gongFresh('sea'), { moveT: 99, modeT: 99, under: false, surfaceT: 99 }); e.hp = (e.max || G.DB['共工'].hp) * 0.25; const got = [], real = R.drawGlyph; R.drawGlyph = function (ch, col) { if (ch === '共') got.push(col); return real.apply(this, arguments); }; try { R.draw(g, 0.016, performance.now() / 1000); } finally { R.drawGlyph = real; } return got; })();
+      ok('…and from three-tenths of his life down the sea 共 still turns black-purple', low[0] === '#45204f', low.slice(0, 2)); }
+    { // v0.9.140 使用者定：共工 60／45／30／15 息沒受傷，就每息回命上限的 1／1.2／1.5／2%（逍遙／初履／人間／宗師）；挨了打從頭算；立極的共工影不回
+      const Dd = XIEYI.DIFF, d0 = g.diff, mx = e.max || G.DB['共工'].hp, run = (k, wait, hit, shade) => { g.diff = Dd[k]; e.shade = shade || undefined; e.hp = mx * 0.5; e.hpSeen = e.hp; e.hurtAt = g.world.time - wait; if (hit) e.hp -= hit; const h0 = e.hp; E.gongRegen(e, g, 1); const r = { up: U.r4(e.hp - h0), on: !!e.regen }; g.diff = d0; e.shade = undefined; return r; };
+      const R4 = { story: run('story', 60), storyEarly: run('story', 59), easy: run('easy', 45), normal: run('normal', 30), normalEarly: run('normal', 29), hard: run('hard', 15), hit: run('hard', 999, 40), shade: run('hard', 999, 0, '共工影') }; e.hp = mx; e.regen = false;
+      ok('v0.9.140: 共工 left unhurt for 60／45／30／15 s (逍遙／初履／人間／宗師) heals 1／1.2／1.5／2% of his life a second; a second short, nothing; a fresh hit starts the count again; the 立極 shade never heals', Math.abs(R4.story.up - mx * 0.01) < 1e-3 && R4.story.on && R4.storyEarly.up === 0 && Math.abs(R4.easy.up - mx * 0.012) < 1e-3 && Math.abs(R4.normal.up - mx * 0.015) < 1e-3 && R4.normalEarly.up === 0 && Math.abs(R4.hard.up - mx * 0.02) < 1e-3 && R4.hit.up === 0 && !R4.hit.on && R4.shade.up === 0, R4); }
     E.remove(e); g.mud = new Map(); g.burns = [];
     ok('v0.9.1: 共工 is vermilion; from three-tenths of his life down he turns black-purple', hi.length > 0 && lo.length > 0 && hi[0] === G.DB['共工'].ink && lo[0] === '#45204f', [hi[0], lo[0]]); }
 
@@ -6811,6 +6837,12 @@ try {
         const mk = (at[0] + 9) + ',' + at[1]; w.addShip(at[0] + 9, at[1], Object.assign(World.newShip('孤帆'), { hp: 120, dir: 'v' })); g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(sv)); old.ver = 'v0.9.106';
         g.load(old); const moored = [...w.ships.values()].find(r => r.kind === '孤帆'), r1 = [p.ship && p.ship.hp, p.hold[0] && p.hold[0].ship.hp, moored && moored.hp];
         g.load(sv); r1.push(p.ship && p.ship.hp); o.oldSkiff = r1; for (const k of [...w.ships.keys()]) w.removeShip(k); p.hold = []; }
+      { // v0.9.140：工具耐久上調，舊存檔用過的照比例補
+        const I = G.ITEMS, want = (ns, v) => ns.every(n => I[n] && I[n].dur === v); o.durTable = want(['九閽鳴雷', '燭龍焚溟', '青冥落羽'], 240) && want(['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'], 50) && want(['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'], 71) && want(['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'], 137) && I['曜刃'].dur === 24 && I['彈弓'].dur === 80;
+        const kT = p.tools, kB = p.bag, kI = p.tool; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }, { n: '鋼刀', c: 1, dur: 28 }, { n: '石斧', c: 1 }]; p.tool = 0; p.bag = [{ n: '鎢鋼劍', c: 1, dur: 112 }];
+        g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(sv)); old.ver = 'v0.9.139';
+        g.load(old); const r = [p.tools[0] && p.tools[0].dur, p.tools[1] && p.tools[1].dur, p.tools[2] && p.tools[2].dur, p.bag[0] && p.bag[0].dur];
+        g.load(sv); r.push(p.tools[0] && p.tools[0].dur); o.oldDur = r; p.tools = kT; p.bag = kB; p.tool = kI; g.barSig = ''; }
       p.sailing = false; p.ship = null; p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
       g.billowP = 1; g.waves = []; for (let i = 0; i < 30; i++) g.waveTick(1); o.billowHome = g.waves.filter(v => v.kind === '濤').length; g.billowP = 0; g.waves = [];
       o.notOnLand = !g.addWave('湧', g.spawn.x, g.spawn.y, [1, 0]);
@@ -6839,6 +6871,7 @@ try {
     ok2('v0.9.106: …a 濤 still hurts a boat it cannot push (pinned against something), and a boat with that much or less left is smashed and you are in the water', wv.pinned && wv.pinned.hp === 125 - wv.harm && wv.pinned.y0 === 0 && /推不動/.test(wv.pinned.msg) && wv.wreck && wv.wreck.swim && !wv.wreck.sail && !wv.wreck.ship && /碎了/.test(wv.wreck.msg), { pinned: wv.pinned, wreck: wv.wreck });
     ok2('v0.9.107 (user): land for a 濤 is a mainland of three hundred tiles or more — the home island counts, a little reef in the Dragon Abyss does not, so the sea right beside the reef is still open sea for a 濤', wv.land && wv.land.home && !wv.land.reef && wv.land.reefSea, wv.land);
     ok2('v0.9.107 (user): a 濤 rolling toward a mainland turns into a 湧 once it is within fifteen tiles of it (the 湧 part carries on toward the shore; no 濤 cell is ever left that close)', wv.soften && wv.soften.kid && wv.soften.kidKind === '湧' && wv.soften.close === 0 && wv.soften.ever, wv.soften);
+    ok2('v0.9.140: tool durability is up — god weapons 240, stone 50, steel 71, tungsten steel 137 (all six of each); a save from before has used tools topped up in proportion (full stays full: 199 → 240, steel 28 → 35.5, tungsten 112 → 137; unused ones were already full), one saved now is left as it is', wv.oldDur && wv.oldDur.join() === '240,35.5,,137,199' && wv.durTable === true, [wv.oldDur, wv.durTable]);
     ok2('v0.9.107: a save from before v0.9.107 has its 孤帆 topped up in proportion (120 → 125 full, 60 → 62.5), aboard, in the hold and moored; one saved now is left as it is', wv.oldSkiff && wv.oldSkiff.join() === '62.5,125,125,60', wv.oldSkiff);
     ok2('v0.9.92: a parked boat is not pushed by waves (only the one you are on); inside the unbeaten 修蛇\'s battlefield 湧 and 濤 rise twice as often, after it falls or outside its ground as usual', wv.parked && wv.bossK.join() === '2,1,1', { parked: wv.parked, bossK: wv.bossK });
     ok2('v0.9.91: …crests are long and curved like real waves, not a short straight line — a 湧 comes in a set of two or three crests at least twelve long, a 濤 is one long bent crest; the same seed gives the same shape (for recording)', wv.shape && wv.shape.swLen >= 12 && wv.shape.swRows >= 2 && wv.shape.swBent >= 2 && wv.shape.same && wv.shape.tLen >= 15 && wv.shape.tBent >= 2, wv.shape);

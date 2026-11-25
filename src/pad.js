@@ -309,7 +309,7 @@
       hold([]);
       if (e.zl === 1) stepCat(-1); if (e.zr === 1) stepCat(1);
       const v = moveVec(st, true), d = !v ? '' : v[0] && v[1] ? (Math.abs(st.lx) >= Math.abs(st.ly) && (st.lx || st.ly) ? (v[0] < 0 ? 'l' : 'r') : (v[1] < 0 ? 'u' : 'd')) : v[0] < 0 ? 'l' : v[0] > 0 ? 'r' : v[1] < 0 ? 'u' : 'd';
-      repeatDir(d ? [d] : null, now, (vv) => { const g = game(); if (g && g.padPick && g.canAct && g.canAct()) g.padPick(curCat(), vv[0] === 'l' || vv[0] === 'u' ? -1 : 1); });
+      repeatDir(d ? [d] : null, now, (vv) => { const g = game(); if (!(g && g.padPick && g.canAct && g.canAct())) return; if (curCat() === 'bag' && (vv[0] === 'u' || vv[0] === 'd') && g.padBagRow) { g.padBagRow(vv[0] === 'u' ? -1 : 1); return; } g.padPick(curCat(), vv[0] === 'l' || vv[0] === 'u' ? -1 : 1); });   // v0.9.140：囊裡 ↑ ↓ 換排
       markCat();
       S.dpad = padDir(st);   // 回到走路時，還按著的十字鍵不算新的一下
       if (md.k === 'world') flickTap(st);
