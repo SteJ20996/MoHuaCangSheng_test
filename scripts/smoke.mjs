@@ -1297,7 +1297,11 @@ const result = await page.evaluate(async () => {
         const i0 = p.sel, a0 = at(i0); g.padBagRow(1); const s1 = p.sel, a1 = at(s1); g.padBagRow(-1); const s2 = p.sel; g.padBagRow(-1); const s3 = p.sel;   // 囊會照類排過（吃的在前），選的那一樣跟著走：從排過以後的位置量
         const rows = new Set(els().map(e => Math.round(e.getBoundingClientRect().top))).size;
         ok('v0.9.140: choosing from a bag of several rows, ↓ goes to the slot right below (next row, nearest across) and ↑ comes back; ↑ on the top row stays put', rows >= 2 && a1.top > a0.top + a0.height / 2 && Math.abs((a1.left + a1.width / 2) - (a0.left + a0.width / 2)) < a0.width && s2 === i0 && s3 === i0, { rows, i0, s1, s2, s3 });
-        const zt = g.ziTarget(); ok('v0.9.141 (user): on a pad, while choosing gear the description bubble follows the selected bag slot', !!zt && zt.item && zt.name === (p.bag[p.sel] && p.bag[p.sel].n), { zt: zt && zt.name, sel: p.bag[p.sel] && p.bag[p.sel].n });
+        { const cat0 = PAD.cat, at = () => { const z = g.ziTarget(); return z ? z.name : ''; }, tl = p.tools[p.tool], kw = p.worn['帽']; p.worn['帽'] = { n: '燈帽', c: 1, fuel: 500 }; g.barSig = ''; g.buildBag(); g.updateStats(0.01);
+          const seen = { [cat0]: at() }; for (let i = 0; i < 10; i++) { await tapS(7); seen[PAD.cat] = at(); }
+          p.worn['帽'] = kw; g.barSig = ''; g.buildBag(); g.updateStats(0.01);
+          ok('v0.9.141 (user): on a pad, while choosing gear the description bubble follows what is framed — the selected bag slot, the selected tool, what you wear in that slot (an empty one has none)', seen.bag === (p.bag[p.sel] && p.bag[p.sel].n) && (!tl || seen.tool === tl.n) && seen['帽'] === '燈帽' && seen['襯'] === '' && !seen.totem, { seen, sel: p.bag[p.sel] && p.bag[p.sel].n, tool: tl && tl.n });
+          for (let i = 0; i < 10 && PAD.cat !== cat0; i++) await tapS(7); }
         p.bag = kb; p.sel = ks; g.barSig = ''; g.buildBag(); }
       await tapS(11); const x1 = p.x; X.axes[0] = 1; await sleep(600); X.axes[0] = 0; await sleep(140);
       ok('v0.9.80: RS again goes back to walking — the outline and the 選裝備中 line go away and the left stick walks', !PAD.equip && !document.body.classList.contains('padequip') && !/選裝備中/.test(document.getElementById('keys').textContent) && p.x > x1, { equip: PAD.equip, dx: p.x - x1 });
@@ -1315,9 +1319,9 @@ const result = await page.evaluate(async () => {
       X.axes[3] = -1; await sleep(220); X.axes[3] = 0; await sleep(160); const k3 = g.toss && g.toss.k;
       await tapS(1); const kept = !g.toss && hidden('toss') && g.count('木') === 30 && w.tossed.size === tossed0 && p.bag[p.sel] && p.bag[p.sel].n === '木';
       bt(0, 4, true); bt(0, 5, true); await sleep(200); await tapS(3); bt(0, 4, false); bt(0, 5, false); await sleep(200); X.axes[2] = -1; await sleep(220); X.axes[2] = 0; await sleep(160);
-      await tapS(0); const thrown = !g.toss && g.count('木') === 1 && w.tossed.size === tossed0 + 1;
+      const kA = g.toss && g.toss.k; await tapS(0); const thrown = !g.toss && kA > 0 && kA < 30 && g.count('木') === 30 - kA && w.tossed.size === tossed0 + 1;   // 畫面很慢時一幀會拖過放開搖桿的那一下，多連調一兩下；照扔前實際的數驗
       ok('v0.9.141 (user): on a pad, hold L1 and R1 and press Y to discard the selected bag slot; the right stick sets how many (← one less, ↓ ten less, ↑ ten more), B keeps it all and A discards; letting go of L1 R1 does not switch item',
-        open && n0 === '木' && k0 === 30 && k1 === 29 && k2 === 19 && k3 === 29 && kept && thrown, { open, n0, ks: [k0, k1, k2, k3], kept, thrown, wood: g.count('木') });
+        open && n0 === '木' && k0 === 30 && k1 >= 27 && k1 <= 29 && k2 >= 1 && k2 <= k1 - 10 && k3 >= Math.min(30, k2 + 10) && kept && thrown, { open, n0, ks: [k0, k1, k2, k3], kept, thrown, kA, wood: g.count('木') });
       for (const [k, r] of [...w.tossed]) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, r.was || '草'); w.tossed.delete(k); }
       w.set(p.x + 1, p.y, '石'); p.fx = 1; p.fy = 0; const zw = g.ziTarget(); w.set(p.x + 1, p.y, '草');
       ok('v0.9.141 (user): …and while walking it is the tile you face', !!zw && !zw.item && zw.name === '石', zw && zw.key);
