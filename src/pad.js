@@ -337,11 +337,14 @@
       else if (e[r] === -1) { if (!S.arm[r] && ok() && g.padArms) g.padArms(grp); S.arm[r] = false; }
     }
     if (st.btn.l && st.btn.r) { S.lrDone.l = true; S.lrDone.r = true; }   // v0.9.141：L1 R1 一起按著是要扔（再按 Y），放開時不換物品、不跳大類
+    // v0.9.143（整體糾察）先按住一邊過了 LONG 才按另一邊：長按已經跳了大類，湊成 L1＋R1 時把選著的那一格放回去，扔的是按下去以前選著的那一格
+    if ((e.l === 1 || e.r === 1) && st.btn.l && st.btn.r && S.preJump != null && g && g.player && g.player.bag[S.preJump]) { g.player.sel = S.preJump; if (g.buildBag) g.buildBag(); }
     for (const [r, d] of [['l', -1], ['r', 1]]) {
       if (e[r] === 1) { S.lr[r] = now; S.lrDone[r] = false; if (st.btn.l && st.btn.r) S.lrDone[r] = true; }
-      else if (st.btn[r] && S.lr[r] && !S.lrDone[r] && now - S.lr[r] >= LONG) { S.lrDone[r] = true; if (ok() && g.jumpKind) g.jumpKind(d); }
+      else if (st.btn[r] && S.lr[r] && !S.lrDone[r] && now - S.lr[r] >= LONG) { S.lrDone[r] = true; if (ok() && g.jumpKind) { S.preJump = g.player ? g.player.sel : null; g.jumpKind(d); } }
       if (e[r] === -1) { if (S.lr[r] && !S.lrDone[r]) tap(WORLD[r]); S.lr[r] = 0; S.lrDone[r] = false; }
     }
+    if (!st.btn.l && !st.btn.r) S.preJump = null;
   }
   function flickTap(st) {   // 右搖桿撥一下：按著 L2／R2 時撥左右是換武器／農具（上下不作數），沒按著照舊（上製作、下睡、左見聞、右農書）
     const f = flickOf(st); if (!f) return;
