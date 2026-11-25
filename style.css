@@ -118,7 +118,7 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .recipe.shipfix { background: rgba(200,214,226,.35); }
 .recipe.godfix { background: rgba(212,175,55,.16); }   /* v0.8.22 神兵那一類最上面的「修」 */
 /* 大魔王的命條（v0.8.7）：畫面下方、「面前」那行之上 */
-#bossbar { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + env(safe-area-inset-bottom, 0px)); width: min(440px, calc(calc(100 * var(--vw)) - 32px)); padding: 6px 12px 8px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 6px; font-family: var(--font); z-index: 3; pointer-events: none; }
+#bossbar { position: relative; flex: none; width: min(440px, calc(calc(100 * var(--vw)) - 32px)); padding: 6px 12px 8px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 6px; font-family: var(--font); z-index: 3; pointer-events: none; }
 #bossbar .bb-head { display: flex; align-items: baseline; gap: 10px; color: var(--ink); font-size: 14px; }
 #bossbar .bb-head b { font-size: 20px; color: #5a3e2b; white-space: nowrap; }   /* v0.9.10：「共工影」不折行 */
 #bossbar #bossbar-mode { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 3px; font-size: 18px; font-weight: bold; color: #b4392a; background: #f6eedb; }   /* v0.9 共工的模式：海陸空，換模式時「？」 */
@@ -126,8 +126,13 @@ html.lang-en #bossbar { width: min(520px, calc(calc(100 * var(--vw)) - 32px)); }
 html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6px; box-sizing: border-box; font: bold 14px/1 var(--ui); letter-spacing: .02em; }   /* v0.9.90：英文寫 Sea／Land／Sky，方框照字放寬 */
 #bossbar #bossbar-mode.hidden { display: none; } #bossbar #bossbar-mode.shift { color: var(--ink); animation: low-flash 1s infinite; }
 #bossbar #bossbar-note { margin-left: auto; color: var(--ink-2); text-align: right; }
-#minibars { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(168px + 66px + env(safe-area-inset-bottom, 0px)); width: min(293px, calc((calc(100 * var(--vw)) - 32px) * 2 / 3)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; z-index: 3; font-family: var(--font); }   /* v0.8.21 小魔王的命條：大魔王那條的三分之二長；大魔王的命條收著時往下挪到它的位置 */
-#bossbar.hidden ~ #minibars { bottom: calc(168px + env(safe-area-inset-bottom, 0px)); }
+#minibars { position: relative; flex: none; box-sizing: border-box; width: min(293px, calc((calc(100 * var(--vw)) - 32px) * 2 / 3)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; z-index: 3; font-family: var(--font); }   /* v0.8.21 小魔王的命條：大魔王那條的三分之二長 */
+#bars { display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; pointer-events: none; }   /* v0.9.143 兩種命條收進 #bottom、在提示那行上面（照 #bottom 的高往上疊，不再固定離底 168 點）：大魔王那條最靠提示，小魔王的疊在上面 */
+#bars:not(:has(> :not(.hidden):not(:empty))) { display: none; }   /* 兩種都沒有時不佔那一格的間距 */
+#bars-top { position: absolute; left: 50%; top: var(--bars-top, 60px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 3; pointer-events: none; }   /* v0.9.143 命條在提示上面會蓋到人（囊排成好幾行、矮的手機）時，game.js 的 placeBars() 挪到這裡：狀態列與經珠底下，大魔王在上 */
+#bars-top:empty { display: none; }
+#bars-top #bossbar { max-width: calc(var(--bars-w, 9999px) - 28px); } #bars-top #minibars { max-width: var(--bars-w, 9999px); }   /* 夾在五條與魂環之間（寬由 placeBars() 量；28 是左右內距加框） */
+#minibars:empty { display: none; }
 #minibars .minibar { padding: 4px 10px 6px; background: rgba(239,229,207,.94); border: 2px solid var(--ink); border-radius: 4px; }
 #minibars .bb-head { display: flex; align-items: baseline; gap: 8px; color: var(--ink); font-size: 13px; } #minibars .bb-head b { font-size: 16px; color: #5a3e2b; } #minibars .bb-head span { margin-left: auto; color: var(--ink-2); }
 #minibars .bb-bar { height: 8px; margin-top: 3px; background: #d8c9a8; border-radius: 3px; overflow: hidden; } #minibars .bb-bar i { display: block; height: 100%; background: linear-gradient(90deg, #8f2c20, #b4392a); transition: width .2s; }
@@ -973,6 +978,8 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   #wornstats { display: none; }
   #bottom { zoom: .58; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
   #bottom .rowline { zoom: .8; }   /* v0.9.138 使用者：「手機版裡面這些物品按鈕再小20%」——具欄、囊的格子（.58 × .8），上面那行提示的字不跟著縮 */
+  #bottom #bars { zoom: 1.35; }   /* v0.9.143 命條收進 #bottom 後跟著縮 .58，字太小：放回到約 .78 */
+  #bars-top { zoom: .68; }   /* 挪到上面時不在 #bottom 裡：照這個縮，左邊不碰五條、右邊不碰魂環 */
   #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
   #toasts { zoom: .7; }
   #start .panel { zoom: .8; }
@@ -991,6 +998,8 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   html.rot #wornstats { display: none; }
   html.rot #bottom { zoom: .58; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
   html.rot #bottom .rowline { zoom: .8; }   /* v0.9.138 同上 */
+  html.rot #bottom #bars { zoom: 1.35; }   /* v0.9.143 同上 */
+  html.rot #bars-top { zoom: .68; }
   html.rot #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
   html.rot #toasts { zoom: .7; }
   html.rot #start .panel { zoom: .8; }
@@ -1007,14 +1016,14 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
 #tp-btns .tp-f { right: 74px; bottom: 0; }
 #tp-btns .tp-v { right: 6px; bottom: 74px; }
 #tp-btns .tp-c { right: 66px; bottom: 60px; }
-@media (max-height: 500px) { #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 100px; } #tp-btns { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); } }
-html.rot #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 100px; } html.rot #tp-btns { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+@media (max-height: 500px) { #tp-stick { bottom: min(calc(58px + env(safe-area-inset-bottom, 0px)), calc(100 * var(--vh) - 300px - env(safe-area-inset-top, 0px))); width: 100px; height: 100px; } #tp-btns { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); } }   /* v0.9.143：搖桿的頂不高過 200（衣甲那一列 170–197 底下）——高 342 的 iPhone 13 從 184 挪到 200 */
+html.rot #tp-stick { bottom: min(calc(58px + env(safe-area-inset-bottom, 0px)), calc(100 * var(--vh) - 300px - env(safe-area-inset-top, 0px))); width: 100px; height: 100px; } html.rot #tp-btns { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
 /* v0.9.133（docs/DAILY.md〈一百六十六〉第 10、11 點）手機橫向：衣甲六格排成一列、放在五條正下面（原本兩列，壓在搖桿上）；
    右下四顆鈕排成二乘二、往下挪（原本「吃」壓到右上的吐槽，「吃」「造」壓到山海衣的開關）；山海衣的開關收進暫停面板；具欄、囊的空格底色加深（原本幾乎透明，疊在地圖字上看不清）。
    iPhone 13／SE、Pixel 7 橫拿量過不互相壓（冒煙測試查）；SE 這種高 330 以下的，搖桿與鈕再縮一點 */
 #pause-totem-row { display: none; }
 @media (max-height: 500px) {
-  #wornwrap { top: calc((150px + env(safe-area-inset-top, 0px)) / .5); }
+  #wornwrap { top: calc((170px + env(safe-area-inset-top, 0px)) / .5); align-items: flex-start; }   /* v0.9.143：原本 150、置中——五條底下那行「命 100」到 168，衣甲蓋在上面；一列六格比外框寬，置中時左邊伸出螢幕 11 點 */
   #worn { flex-direction: row; gap: 6px; }
   #totemswitch { display: none; }
   #pause-totem-row { display: flex; }
@@ -1027,14 +1036,14 @@ html.rot #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); widt
   #toolbar { background: rgba(226,214,186,.8); border-color: rgba(74,66,56,.55); }
 }
 @media (max-height: 330px) {
-  #tp-stick { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 92px; height: 92px; }
+  #tp-stick { bottom: min(calc(44px + env(safe-area-inset-bottom, 0px)), calc(100 * var(--vh) - 284px - env(safe-area-inset-top, 0px))); width: 84px; height: 84px; }   /* v0.9.143：92 → 84，頂在 200、底不碰囊（iPhone SE 囊在 287） */
   #tp-btns { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 98px; }
   #tp-btns button, #tp-btns .tp-e { width: 46px; height: 46px; font-size: 20px; }
   #tp-btns .tp-f, #tp-btns .tp-c { right: 54px; }
   #tp-btns .tp-f { bottom: 0; }
   #tp-btns .tp-v, #tp-btns .tp-c { bottom: 52px; }
 }
-  html.rot #wornwrap { top: calc((150px + env(safe-area-inset-top, 0px)) / .5); }
+  html.rot #wornwrap { top: calc((170px + env(safe-area-inset-top, 0px)) / .5); align-items: flex-start; }   /* v0.9.143 同上 */
   html.rot #worn { flex-direction: row; gap: 6px; }
   html.rot #totemswitch { display: none; }
   html.rot #pause-totem-row { display: flex; }
@@ -1046,7 +1055,7 @@ html.rot #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); widt
   html.rot .slot.bag.empty { background: rgba(239,229,207,.82); border-color: rgba(74,66,56,.55); }
   html.rot #toolbar { background: rgba(226,214,186,.8); border-color: rgba(74,66,56,.55); }
 @media (max-width: 330px) {   /* 直拿轉成橫向：橫向的高是直著的寬 */
-  html.rot #tp-stick { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 92px; height: 92px; }
+  html.rot #tp-stick { bottom: min(calc(44px + env(safe-area-inset-bottom, 0px)), calc(100 * var(--vh) - 284px - env(safe-area-inset-top, 0px))); width: 84px; height: 84px; }   /* v0.9.143 同上 */
   html.rot #tp-btns { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 100px; height: 98px; }
   html.rot #tp-btns button, html.rot #tp-btns .tp-e { width: 46px; height: 46px; font-size: 20px; }
   html.rot #tp-btns .tp-f, html.rot #tp-btns .tp-c { right: 54px; }
