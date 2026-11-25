@@ -574,7 +574,7 @@
     lightNear(x, y, r) {
       for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
         const d = this.info(x + i, y + j);
-        if ((d.light > 0 || this.isBurning(x + i, y + j) || this.stoveLit(x + i, y + j)) && this.clear(x + i, y + j, x, y)) return true;
+        if (((d.light > 0 && !d.faint) || this.isBurning(x + i, y + j) || this.stoveLit(x + i, y + j)) && this.clear(x + i, y + j, x, y)) return true;   // v0.9.142：燐那種淡光（faint）不算燈
       }
       return false;
     }
@@ -733,7 +733,7 @@
       let best = null;
       for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
         const d = this.info(x + i, y + j);
-        if (!(d.light > 0 || this.isBurning(x + i, y + j) || this.stoveLit(x + i, y + j))) continue;
+        if (!((d.light > 0 && !d.faint) || this.isBurning(x + i, y + j) || this.stoveLit(x + i, y + j))) continue;   // v0.9.142：淡光不算（霧不躲它）
         const dist = Math.hypot(i, j); if (!best || dist < best.d) best = { x: x + i, y: y + j, d: dist };
       }
       return best;

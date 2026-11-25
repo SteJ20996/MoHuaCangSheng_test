@@ -69,5 +69,7 @@
   };
   // v0.6.2：所有數值的計算精確到小數點後四位，只有顯示到畫面上才四捨五入
   U.r4 = function (x) { return Math.round(x * 1e4) / 1e4; };
+  // v0.9.141 輕封的雜湊（cyrb53 的寫法，兩個 32 位合成十六個十六進位字）：存檔、成就、龍虎榜共用（v0.9.142）；disk.js 先載入，另抄一份同樣的
+  U.seal = (str) => { let h1 = 0xdeadbeef ^ 41, h2 = 0x41c6ce57 ^ 41; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0'); };
   root.U = U;
 })();

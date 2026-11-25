@@ -132,18 +132,22 @@
   let mem = null;   // 讀進來的紀錄；localStorage 壞了或不給用時就只記在這裡
   const KEEP = /^YD_[A-Z0-9_]+$/;   // v0.10.23 第二章（ch2/，DLC）的成就代號開頭 YD_：沒裝第二章時不認得，也照樣留著不丟
   const keep = (k) => !!BY[k] || KEEP.test(k);
+  // v0.9.142 使用者定：成就這一份也加一道輕封（存檔是 v0.9.141）。封對不上＝手改過：整份記成 edited（本機照留、不報 Steam），重新封上；沒有封的（以前存的）照收
+  const SEAL_A = 'xieyi-ach-seal-1', sealOf = (o) => { const c = Object.assign({}, o); delete c.seal; return window.U && U.seal ? U.seal(SEAL_A + JSON.stringify(c)) : ''; };
   const read = () => {
     if (mem) return mem;
     let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
     if (!o || typeof o !== 'object' || !o.got || typeof o.got !== 'object') o = { v: 1, got: {} };
+    const bad = typeof o.seal === 'string' && o.seal !== sealOf(o); delete o.seal;
     for (const k of Object.keys(o.got)) if (!keep(k) || !o.got[k] || typeof o.got[k] !== 'object') delete o.got[k];   // 不認得的、壞掉的丟掉（第二章的 YD_ 留著）
+    if (bad) { for (const k of Object.keys(o.got)) o.got[k].edited = 1; mem = o; write(); }
     return (mem = o);
   };
   const write = () => {   // v0.9.62：寫之前把 localStorage 裡現有的併進來（別的分頁拿到的不被這裡整份蓋掉）
     try {
       let o = null; try { o = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { o = null; }
       if (o && o.got && typeof o.got === 'object') for (const k of Object.keys(o.got)) if (keep(k) && o.got[k] && typeof o.got[k] === 'object' && !mem.got[k]) mem.got[k] = o.got[k];
-      localStorage.setItem(KEY, JSON.stringify(mem)); return true;
+      delete mem.seal; mem.seal = sealOf(mem); localStorage.setItem(KEY, JSON.stringify(mem)); return true;   // v0.9.142 封上（封放在最後一欄）
     } catch (e) { return false; }
   };
   try { window.addEventListener('storage', (e) => { if (e.key === KEY || e.key === null) mem = null; }); } catch (e) { /* ignore */ }   // 別的分頁寫了：下次重讀

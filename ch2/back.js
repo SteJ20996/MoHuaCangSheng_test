@@ -39,6 +39,7 @@
   const TUBO = { lightR: 10, darkR: 3, bloodR: 40, leash: 16, step: 0.3, home: 0.5, segs: 9, wind: 0.85, dash: 0.07, chargeDmg: 30, chargeCD: [5, 8], stun: 1.4, near: 32, safe: 3.5 };
   // 若華旁的螢（v0.10.4；《晉書·車胤傳》「練囊盛數十螢火以照書」）：每處根下十六隻，畫在夜色上面
   const FIREFLY = { n: 16, col: '216,245,154' };
+  const NUDGE_DAYS = 3;   // v0.10.27 使用者定（〈一百七十七〉丁）：繫維、長明株好幾天沒進展，回到根下（后土）或地縫（黃獸）多說一句方位，一天一回
   // v0.10.7 收第一段（docs/DAILY.md〈一百五十九〉）：
   // 捉螢：若華三格半內按 =，一塊麻布盛八隻成一囊；每處根下的螢一日長回四隻、最多十六隻
   const FLY = { take: 8, regrow: 4, catchR: 3.5 };
@@ -607,6 +608,7 @@
           g.talk(T_('后土', 'Houtu', '后土'), [line], [{ label: T_('知道了', 'I see', 'わかった') }]); return;
         }
         { const ev = root.CH2_CORNERS && root.CH2_CORNERS.houtuLines(this, g); if (ev) { g.talk(T_('后土', 'Houtu', '后土'), ev, [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.22 四角的小事，后土各說一回
+        { const nd = this.nudge('houtu'); if (nd) { g.talk(T_('后土', 'Houtu', '后土'), [nd], [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.27（〈一百七十七〉丁）好幾天沒進展，提一句還鬆著的那一角
         const i = n % cold.length; h.n = n + 1;
         g.talk(T_('后土', 'Houtu', '后土'), cold[i], [{ label: T_('知道了', 'I see', 'わかった') }]);
       },
@@ -663,10 +665,41 @@
         for (const id in s.trees || {}) { const t = s.trees[id]; if (t && t.grown) out.push({ x: t.x, y: t.y, col: '#e6eef6', r: 2.5 }); }
         return out;
       },
+      // ---------- v0.10.27 紙背的指引（使用者定，〈一百七十七〉甲乙丁）：只給方位與大約多遠，確切位置要到過才標 ----------
+      whereText(x, y) {   // 從你這裡往哪個方位、大約多遠（一百格以上取到五十格）
+        const p = g.player, dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d < 3) return T_('就在這裡', 'right here', 'ここ');
+        const n = d < 100 ? Math.max(5, Math.round(d / 5) * 5) : Math.round(d / 50) * 50, dir = g.dirName(dx, dy);
+        return T_('在你的' + dir + '，約 ' + n + ' 格', 'to your ' + dir + ', about ' + n + ' tiles', 'あなたの' + dir + '、およそ' + n + 'マス');
+      },
+      untied() { const kn = this.st().knots || {}; return ((this.back && this.back.knots) || []).filter(k => !kn[k.id]); },
+      progressDay() {   // 最近一回有進展的日子：見到后土、繫上一條維、長成一株長明株
+        const s = this.st(), kn = s.knots || {}, T0 = s.trees || {};
+        return Math.max((s.houtu && s.houtu.met) || 0, ...Object.values(kn).map(v => +v || 0), ...Object.values(T0).map(t => (t && +t.grown) || 0));
+      },
+      guidePlaces() {   // 大地圖的指路在紙背列這些（game.js 的 nestKnown 問這裡）：地縫、四角的結（后土說過以後）、到過的若木之根（最近的三處）
+        const s = this.st(), B = this.back, out = [], a = B && B.anchor, kn = s.knots || {}, p = g.player;
+        if (a) out.push({ id: 'yd-rift', back: true, name: T_('地縫', 'The rift', '裂け目'), x: a[0], y: a[1], r: 4 });
+        if (s.knotTip) for (const k of (B && B.knots) || []) out.push({ id: 'yd-' + k.id, back: true, name: T_(k.dir + k.name + (kn[k.id] ? '（繫上了）' : ''), k.en + ' (' + k.enDir + ')' + (kn[k.id] ? ', tied' : ''), k.jaDir + 'の' + k.ja + (kn[k.id] ? '（結んだ）' : '')), x: k.x, y: k.y, r: 6 });
+        const gates = (G.GEN >= 3 && G.gateNet ? G.gateNet(g.seed).list : []).filter(gt => (s.roots || {})[gt.id]).sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y)).slice(0, 3);
+        gates.forEach((gt, i) => out.push({ id: 'yd-root' + i, back: true, name: T_('若木之根', 'A Ruomu root', '若木の根'), x: gt.x, y: gt.y, r: 4 }));
+        return out;
+      },
+      guideText(z) { return z.name + T_('：', ': ', '：') + this.whereText(z.x, z.y) + T_('。', '.', '。'); },
+      nudge(who) {   // 丁：好幾天沒進展，后土或黃獸提一句還鬆著的那一角在哪（最近的那一條；一天一回）
+        const s = this.st(); if (!s.knotTip || s.end || this.flipping()) return null;
+        const left = this.untied(); if (!left.length) return null;
+        const d = g.day(); if (d - this.progressDay() < NUDGE_DAYS || s.nudged === d) return null;
+        const p = g.player, k = left.slice().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0], dir = g.dirName(k.x - p.x, k.y - p.y), wh = this.whereText(k.x, k.y);
+        s.nudged = d;
+        return who === 'yellow'
+          ? T_('左邊那隻朝' + dir + '嗅了嗅，低低叫了一聲。「' + k.dir + k.name + '那一條還鬆著。」（' + wh + '。）', 'The one on the left sniffs toward the ' + dir + ' and gives a low cry. “The ' + k.en + ' cord is still loose.” (' + wh + '.)', '左の一頭が' + dir + 'のほうを嗅ぎ、低く鳴いた。「' + k.jaDir + 'の' + k.ja + 'はまだ緩んでいる」（' + wh + '。）')
+          : T_('「' + k.dir + k.name + '那一條還鬆著。」他沒有回頭，抬手往' + dir + '指了指。（' + wh + '。）', '“The ' + k.en + ' cord is still loose.” He doesn’t turn round, but raises a hand toward the ' + dir + '. (' + wh + '.)', '「' + k.jaDir + 'の' + k.ja + 'はまだ緩んでいる」彼は振り返らず、' + dir + 'を指さした。（' + wh + '。）');
+      },
       journalHtml() {   // game.js 的見聞錄問這裡：四維、長明株、后土與噎鳴、走過的
         const s = this.st(), B = this.back, kn = s.knots || {}, T0 = s.trees || {}, li = (x) => '<li>' + x + '</li>', d = g.day();
         let h = '<h3>' + T_('四維', 'The four cords', '四維') + '</h3><p class="dim small">' + T_('《淮南子·天文訓》：東北報德、東南常羊、西南背陽、西北蹏通。', 'Huainanzi, Tianwen: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest.', '《淮南子·天文訓》：東北は報徳、東南は常羊、西南は背陽、西北は蹏通。') + '</p><ul>';
-        for (const k of (B && B.knots) || []) h += li('<b>' + T_(k.dir + k.name, k.en + ' (' + k.enDir + ')', k.jaDir + 'の' + k.ja) + '</b>　' + (kn[k.id] ? T_('繫上了（第 ' + kn[k.id] + ' 日）', 'tied (day ' + kn[k.id] + ')', '結んだ（' + kn[k.id] + '日目）') + ((s.slack || {})[k.id] ? T_('，鬆的', ', but slack', '、緩い') : '') : T_('還斷著（要麻 ' + (k.hemp || KNOT_HEMP) + ' 束）', 'still broken (takes ' + (k.hemp || KNOT_HEMP) + ' hemp)', 'まだ断たれている（麻 ' + (k.hemp || KNOT_HEMP) + ' 束がいる）')));
+        if (s.knotTip && !s.end && this.untied().length) h += li('<span class="small">' + T_('還鬆著的維，先去哪一角都行。燈帽照得不遠：大地圖按「指路」（G）看方位與大約多遠。', 'Tie the loose cords in any order. Your lamp doesn’t reach far: on the big map, press “Directions” (G) for the direction and rough distance.', '緩んだ維はどの隅からでもいい。灯の帽子は遠くまで照らさない：大きな地図で「道案内」（G）を押すと方角とおおよその距離が出る。') + '</span>');   // v0.10.27（〈一百七十七〉甲）
+        for (const k of (B && B.knots) || []) h += li('<b>' + T_(k.dir + k.name, k.en + ' (' + k.enDir + ')', k.jaDir + 'の' + k.ja) + '</b>　' + (kn[k.id] ? T_('繫上了（第 ' + kn[k.id] + ' 日）', 'tied (day ' + kn[k.id] + ')', '結んだ（' + kn[k.id] + '日目）') + ((s.slack || {})[k.id] ? T_('，鬆的', ', but slack', '、緩い') : '') : T_('還斷著（要麻 ' + (k.hemp || KNOT_HEMP) + ' 束）', 'still broken (takes ' + (k.hemp || KNOT_HEMP) + ' hemp)', 'まだ断たれている（麻 ' + (k.hemp || KNOT_HEMP) + ' 束がいる）') + (!kn[k.id] && s.knotTip ? '　<span class="dim small">' + this.whereText(k.x, k.y) + '</span>' : '')));
         h += li('<b>' + T_('西北蹏通', 'Passing Hooves (northwest)', '北西の蹏通') + '</b>　' + (s.end ? (s.end.kind === 'tou' ? T_('讓光穿過去了（透）', 'the light let through (Through)', '光を透した（透）') : T_('四股都剪斷了（斷）', 'all four strands cut (Severed)', '四本とも切った（断）')) : s.flip ? T_('接上了，紙在翻（' + Math.floor(s.flip.p * 10) + ' 成）', 'spliced; the paper is turning (' + Math.floor(s.flip.p * 100) + '%)', '継いだ。紙がめくれている（' + Math.floor(s.flip.p * 10) + '割）') : T_('天柱下，就是你手上那一截地維。', 'under the Pillar: the length of cord in your hand.', '天柱の下、お前の手にあるあのひと筋の地維。'))) + '</ul>';
         h += '<h3>' + T_('長明株', 'Ever-bright trees', '長明株') + '</h3><p class="dim small">' + T_('繫好的維旁、或地縫旁五格內放一朵若華，三日長成。', 'Set a Ruo flower within five tiles of a tied cord or of the rift; it grows in three days.', '結び直した維か裂け目から五マス以内に若華を置けば、三日で育つ。') + '</p><ul>';
         for (const id of ['NE', 'SW', 'SE', 'NW']) { const t = T0[id]; h += li('<b>' + this.cornerName(id) + '</b>　' + (t && t.grown ? T_('長成了（第 ' + t.grown + ' 日）', 'grown (day ' + t.grown + ')', '育った（' + t.grown + '日目）') : t ? T_('還在長，再 ' + Math.max(1, TREE.grow - (d - t.day)) + ' 日', 'growing, ' + Math.max(1, TREE.grow - (d - t.day)) + ' more day(s)', '育っている、あと ' + Math.max(1, TREE.grow - (d - t.day)) + ' 日') : (id === 'NW' || kn[id]) ? T_('還沒種', 'not planted yet', 'まだ植えていない') : T_('維還斷著，種了也不長', 'the cord is still broken; nothing will grow', '維がまだ断たれていて、植えても育たない'))); }
@@ -1002,6 +1035,7 @@
             T_('「『敦脄血拇，逐人駓駓』。」右邊那隻說。「牠手上的血抹到你身上，你走到哪牠都知道。到黑水裡洗掉——縫邊西南就有一窪。牠不進黑水，也不進若華底下。」', '“‘Bloody thumbs, chasing people at a gallop,’” says the one on the right. “If the blood on its hands gets on you, it knows where you are wherever you go. Wash it off in black water: there is a pool just southwest of the rift. It won’t go into black water, nor in under the Ruo flowers.”', '「『敦脄血拇、人を逐ふこと駓々たり』」と右の一頭が言う。「あいつの手の血がお前につけば、どこへ行っても居場所を知られる。黒水で洗い落とせ。裂け目の南西に一つ溜まりがある。あいつは黒水にも、若華の下にも入らない」')],
           [T_('「繩繫得越緊，紙就越……」左邊那隻沒說完，右邊那隻看了牠一眼。', '“The tighter the cord is tied, the more the paper…” The one on the left doesn’t finish; the one on the right gives it a look.', '「縄をきつく結ぶほど、紙は……」左の一頭は言い終えず、右の一頭がちらりとそちらを見た。')],
         ];
+        if (n >= lines.length) { const nd = this.nudge('yellow'); if (nd) { g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), [nd], [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.27（〈一百七十七〉丁）：該說的都說過了，好幾天沒進展就提一句方位
         const i = Math.min(n, lines.length - 1); s.yellow = n + 1;
         g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), lines[i], [{ label: T_('知道了', 'I see', 'わかった') }]);
       },

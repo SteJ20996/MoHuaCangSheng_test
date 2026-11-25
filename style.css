@@ -1063,3 +1063,7 @@ html.rot #tp-stick { bottom: calc(58px + env(safe-area-inset-bottom, 0px)); widt
 /* v0.9.135 試玩（docs/DAILY.md〈一百六十九〉）：試玩沒有的介面收起來——山海衣的開關、魂環與四珠、龍虎榜 */
 html.demo #totemswitch, html.demo #pause-totem-row, html.demo #jingbeads, html.demo #btn-lhb, html.demo #pause-lhb { display: none !important; }
 html.demo #soulring::before, html.demo #soulring::after, html.demo #soulring .star { display: none !important; }   /* v0.9.136 使用者回報右上角的地圖不見了：小地圖在魂環裡面，原本整個魂環收起來連小地圖一起藏掉；改成只收環（刻度、三分的色、星），小地圖留著 */
+/* v0.9.142 衝榜的開關：開著時朱紅；種子欄停用時淡一點 */
+#btn-rush { white-space: nowrap; }
+#btn-rush.on { color: var(--seal, #b8322a); border-color: currentColor; }
+#seed.rushseed { opacity: .45; }
