@@ -13,7 +13,7 @@
 Linux 版（`InkWild-linux-x64`）同一頁下載。
 
 - **F11** 切換全螢幕；從 Steam Deck 開（Steam 會設 `SteamDeck=1`）或帶 `--fullscreen` 啟動就直接全螢幕。
-- **存檔**在 `%APPDATA%\xieyi-shanhai`（Linux：`~/.config/xieyi-shanhai`）。跟瀏覽器版的存檔是分開的兩份。v0.9.43 起另寫成檔案：`saves/` 裡一個 `xieyi.*` 鍵一個 `.sav`（內容就是那一格的原文），給 Steam Cloud 同步；開機時以這些檔為準（`preload.js` → `main.js` 讀寫、頁面那邊是 `src/disk.js`）。第一次對檔時被檔案蓋掉的本機存檔抄在 `saves-backup/`。
+- **存檔**在 `%APPDATA%\xieyi-shanhai`（Linux：`~/.config/xieyi-shanhai`）。跟瀏覽器版的存檔是分開的兩份。v0.9.43 起另寫成檔案：`saves/` 裡一個 `xieyi.*` 鍵一個 `.sav`（內容就是那一格的原文），給 Steam Cloud 同步；開機時以這些檔為準（`preload.js` → `main.js` 讀寫、頁面那邊是 `src/disk.js`）。第一次對檔時被檔案蓋掉的本機存檔抄在 `saves-backup/`。v0.9.146 起一個 Steam 帳號一格：`saves/<64 位 SteamID>/`（`acct.js`），第一個登入的帳號用預設那一份 localStorage、別的帳號各用一個分區；Steam 沒開時放第一個登入的帳號那一格，升級前的 `saves/*.sav` 也交給它。冒煙測試用 `XIEYI_TEST_STEAMID` 假裝登入（Steam 開著時不看它）。
 - **字型**：v0.9.43 起自帶霞鶩文楷、思源宋體 TC／SC（`copy-game.mjs` 從 Fontsource 的 npm 套件抄進 `app/fonts`，SIL OFL 1.1，授權全文同資料夾），沒網路也一樣，不連 Google Fonts。
 - 同時只能開一個視窗，免得兩個視窗互相蓋存檔。
 

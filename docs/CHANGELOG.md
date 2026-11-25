@@ -1023,3 +1023,19 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
 - 版面：`#toss-rows`（`index.html`）、`.toss-rows`／`.toss-row`（`style.css`）；矮畫面（高 500 以下、直拿轉橫）收起標題與按鍵說明，那幾行照畫面高度捲，「扔」「不扔」留在畫面裡。
 - 生存之道「囊」那一條中英日加一句（日子、新陳不一的，一種一種挑）。
 - 冒煙測試加一項：果三種、菜三種各挑幾個（鍵盤與點鈕），沒挑時 Enter 不扔，扔下去的日子與新陳、留下的對得上，只有一種的照舊。
+
+## v0.9.146 桌面版的存檔照 Steam 帳號分（使用者定，`docs/DAILY.md`〈一百八十二〉；main 是 v0.10.31）
+
+使用者 2026-11-25 答〈一百八十〉缺口一的兩問：Steam 沒開著時「放第一格」；舊存檔交給第一個登入的帳號「可以」。原本桌面版一台電腦（一個系統使用者）只有一個存檔資料夾、一份 localStorage：換一個 Steam 帳號開遊戲，看到的是前一個帳號的存檔與成就，`ACH.sync()` 還把這些成就補報給現在登入的帳號，「立極」也在裡面、衝榜的開關跟著打開。
+
+- **`desktop/acct.js`**（新檔，只用 fs 與 path）：`pick(userData, steamId)` 定這一回用哪一格，回 `{ id, dir, backup, partition, mode, sweep }`：
+  - 存檔資料夾 `saves/<64 位 SteamID>/`、備份 `saves-backup/<SteamID>/`；
+  - 第一個在這台電腦登入的帳號（記在 `userData/steam-first.json`，不在 saves 裡、不上雲）用預設那一份 localStorage，升級前的存檔就在裡面；別的帳號各用一個 `persist:steam-<SteamID>` 分區，成就、龍虎榜、設定都各自一份；
+  - `mode`：`first`（第一次有人登入）、`first-again`、`other`、`offline`（Steam 沒開：放第一格，就是第一個登入的帳號那一格）、`legacy`（這台電腦還沒有人用 Steam 登入過：照舊用 `saves/` 本身）；
+  - `sweep(userData, id)`：把 `saves/` 本身留下的 `.sav` 搬進第一個帳號那一格（第一次登入、之後用預設 localStorage 的每一回都收）。那邊已經有同名的檔（Steam Cloud 帶來的）就不蓋：這邊那份抄進 `saves-backup/<SteamID>/` 再刪，開機時 `src/disk.js` 照存檔時刻比、成就與龍虎榜兩邊併（跟原本雲端對檔同一套）。搬不動的留著，下回再搬。
+- **`desktop/main.js`**：`acctInit()` 在 `steamInit()` 之後讀 `steam.localplayer.getSteamId().steamId64`；`SAVE_DIR()`／`BACKUP_DIR()` 照 `ACCT`；`BrowserWindow` 的 `webPreferences.partition` 照 `ACCT.partition`；新 IPC `disk:acct` 回 `{ mode, steam }`（不給 SteamID 本身）。`XIEYI_TEST_STEAMID` 只給冒煙測試：Steam 沒開時假裝這個帳號登入，Steam 開著時不看它。
+- **`desktop/preload.js`**：`XIEYI_DISK.acct()`。
+- **起始頁「存檔」**（`src/game.js` 的 `acctText()`，接在 import 資料夾的說明前面）：Steam 開著時說「同一台電腦上，每個 Steam 帳號的存檔與成就各自一份」；沒開時說「Steam 沒開著：這一回記在這台電腦第一個登入 Steam 的帳號那一份」。網頁版、還沒有人登入過的桌面版不說。
+- 生存之道「存檔」那一條中英日加一句（試玩那一份 `scripts/demo/help.mjs` 同一句，換了雜湊）。
+- `docs/STEAM-RELEASE.md` 5.2 與 B6、B6a：Auto-Cloud 的子資料夾改寫 `xieyi-shanhai/saves/{64BitSteamID}`（Valve 的〈Steam Cloud〉文件頁 Auto-Cloud 一節：Subdirectory 那一欄可以用 `{64BitSteamID}`、`{Steam3AccountID}`，例子 `SavesDir/{64BitSteamID}`；這一版讀到原文）。`WinAppDataRoaming` 也對過了；Root Override 怎麼帶代號、Steam 沒開時怎麼同步，文件頁沒寫，記在那一節。
+- `desktop/smoke.mjs` 加十一項：先不開 Electron 直接試 `acct.js`（沒人登入過、第一個登入搬舊檔與撞名的雲端檔、別的帳號、Steam 沒開放第一格並收散檔、壞的 SteamID 當沒開），再真的開 Electron 走一遍：第一個帳號接手舊存檔與成就、「存檔」裡那句話、第二個帳號從空的開始且看不到第一個帳號的成就、第二個帳號的存檔寫進自己那格不動別人的、Steam 沒開打開第一格並說一聲、第一個帳號再登入照舊。

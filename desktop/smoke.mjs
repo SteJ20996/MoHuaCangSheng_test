@@ -12,12 +12,36 @@ const electronPath = require('electron');
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'xieyi-desktop-'));
 const checks = [], errors = [];
 const ok = (name, cond, info) => checks.push((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined && !cond ? ' ' + JSON.stringify(info) : ''));
-const launch = async () => {
+const launch = async (steamId) => {   // v0.9.146：steamId 給了就假裝這個 Steam 帳號登入（XIEYI_TEST_STEAMID，只在 Steam 沒開時算數）
   const exe = process.env.XIEYI_EXE;   // 給了打包好的執行檔就測它，沒給就用 node_modules 裡的 electron 開這個資料夾
-  const app = await pw._electron.launch({ executablePath: exe || electronPath, args: exe ? ['--no-sandbox'] : [here, '--no-sandbox'], env: Object.assign({}, process.env, { XIEYI_USERDATA: userData }) });
+  const env = Object.assign({}, process.env, { XIEYI_USERDATA: userData }); delete env.XIEYI_TEST_STEAMID; if (steamId) env.XIEYI_TEST_STEAMID = steamId;
+  const app = await pw._electron.launch({ executablePath: exe || electronPath, args: exe ? ['--no-sandbox'] : [here, '--no-sandbox'], env });
   const page = await app.firstWindow(); page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForLoadState('load'); await page.waitForTimeout(600); return { app, page };
 };
+// v0.9.146 存檔照 Steam 帳號分（acct.js，只用 fs）：先不開 Electron 直接試它
+{
+  const ACCT = require('./acct.js'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'xieyi-acct-')), A = '76561198000000001', B = '76561198000000002';
+  const w = (p, t) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t, 'utf8'); };
+  try {
+    const leg = ACCT.pick(tmp, '');
+    ok('saves by Steam account: with nobody ever signed in and Steam off, saves stay in saves/ itself and the default localStorage (v0.9.146)', leg.mode === 'legacy' && leg.dir === path.join(tmp, 'saves') && !leg.partition && !fs.existsSync(path.join(tmp, ACCT.FIRST)), leg);
+    w(path.join(tmp, 'saves', 'xieyi.save.v5.sav'), 'old'); w(path.join(tmp, 'saves', 'xieyi.ach.sav'), 'mine');
+    w(path.join(tmp, 'saves', A, 'xieyi.ach.sav'), 'cloud'); w(path.join(tmp, 'saves', 'notes.txt'), 'x');   // A 的雲端已經帶來一份成就；不是存檔的檔不動
+    const f = ACCT.pick(tmp, A), bak = path.join(tmp, 'saves-backup', A);
+    ok('the first account to sign in takes the old saves: moved into saves/<id>/, a clashing cloud file is kept and ours goes to saves-backup/<id>/, other files untouched (v0.9.146)',
+      f.mode === 'first' && f.dir === path.join(tmp, 'saves', A) && !f.partition && ACCT.readFirst(tmp) === A && fs.readFileSync(path.join(f.dir, 'xieyi.save.v5.sav'), 'utf8') === 'old' && fs.readFileSync(path.join(f.dir, 'xieyi.ach.sav'), 'utf8') === 'cloud'
+      && !fs.existsSync(path.join(tmp, 'saves', 'xieyi.save.v5.sav')) && !fs.existsSync(path.join(tmp, 'saves', 'xieyi.ach.sav')) && fs.existsSync(path.join(tmp, 'saves', 'notes.txt'))
+      && fs.existsSync(bak) && fs.readdirSync(bak).some(n => /^xieyi\.ach\..*\.sav$/.test(n) && fs.readFileSync(path.join(bak, n), 'utf8') === 'mine') && f.sweep.moved === 1 && f.sweep.kept === 1, f);
+    const o = ACCT.pick(tmp, B);
+    ok('another Steam account gets its own folder and its own localStorage partition, and the first account stays the first (v0.9.146)', o.mode === 'other' && o.dir === path.join(tmp, 'saves', B) && o.partition === 'persist:steam-' + B && ACCT.readFirst(tmp) === A, o);
+    w(path.join(tmp, 'saves', 'xieyi.slot.sav'), '3');   // 像是舊版的試玩在 Steam 沒開時寫在 saves/ 本身的
+    const off = ACCT.pick(tmp, ''), again = ACCT.pick(tmp, A);
+    ok('with Steam off the game uses the first slot, the first account\'s folder, and gathers stray files left in saves/ (v0.9.146)', off.mode === 'offline' && off.dir === path.join(tmp, 'saves', A) && !off.partition && fs.existsSync(path.join(tmp, 'saves', A, 'xieyi.slot.sav')) && again.mode === 'first-again' && again.dir === off.dir, { off, again });
+    ok('a bad Steam ID is treated as Steam off (v0.9.146)', ACCT.pick(tmp, '../evil').mode === 'offline' && ACCT.pick(tmp, '0').mode === 'offline' && !ACCT.idOk('7656119800000000x'), null);
+  } catch (e) { ok('saves by Steam account (acct.js) runs without throwing (v0.9.146)', false, e.message); }
+  try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* ignore */ }
+}
 // v0.9.42：打包好的 Windows 執行檔要帶著標誌 E 的圖示（scripts/make-icons.mjs 產的 icon.ico，七個尺寸），不是 Electron 的預設圖示
 if (process.env.XIEYI_EXE && /\.exe$/i.test(process.env.XIEYI_EXE)) {
   try {
@@ -95,6 +119,30 @@ try {
   const imp = await page.evaluate(() => ({ btn: document.getElementById('btn-import').classList.contains('hidden'), hint: document.getElementById('inbox-hint').textContent, one: localStorage.getItem('xieyi.save.v5'), note: document.getElementById('backup-note').textContent, open: typeof window.XIEYI_DISK.inboxOpen === 'function' && !document.getElementById('inbox-open').classList.contains('hidden') }));
   ok('the 存檔 panel has an 打開 import 資料夾 button wired to the shell (not clicked here, so no file manager pops up in CI) (v0.9.78)', imp.open, { open: imp.open });
   ok('the Steam build has no 匯入存檔 button; an exported save dropped in userData/import is read into the first empty slot on start, written as its .sav, and the file renamed .done (v0.9.77)', imp.btn && imp.hint.includes(inbox) && !!imp.one && read('xieyi.save.v5') === imp.one && fs.existsSync(path.join(inbox, '墨畫蒼生-第一格.json.done')) && /讀進了1份存檔|Read 1 save/.test(imp.note), { btn: imp.btn, hint: imp.hint, one: !!imp.one, note: imp.note });
+  await app.close();
+  // v0.9.146 存檔照 Steam 帳號分（使用者定：Steam 沒開放第一格；舊存檔交給第一個登入的帳號）。XIEYI_TEST_STEAMID 假裝登入
+  const A = '76561198000000001', B = '76561198000000002', dirA = path.join(saveDir, A), dirB = path.join(saveDir, B);
+  const look = () => page.evaluate(() => ({ dir: window.XIEYI_DISK.dir(), acct: window.XIEYI_DISK.acct(), one: localStorage.getItem('xieyi.save.v5'), ach: !!window.ACH && window.ACH.has('CRAFT'), hint: document.getElementById('inbox-text').textContent }));
+  ({ app, page } = await launch(A));
+  const a1 = await look();
+  ok('the first Steam account to sign in takes the old saves: the .sav files move into saves/<SteamID>/ and the game sees the same saves and achievements (v0.9.146)', a1.acct && a1.acct.mode === 'first' && a1.dir === dirA && a1.one === imp.one && a1.ach && fs.existsSync(path.join(dirA, 'xieyi.save.v5.sav')) && !fs.readdirSync(saveDir).some(n => n.endsWith('.sav')) && JSON.parse(fs.readFileSync(path.join(userData, 'steam-first.json'), 'utf8')).id === A, { acct: a1.acct, dir: a1.dir, one: !!a1.one, ach: a1.ach, root: fs.readdirSync(saveDir) });
+  ok('the 存檔 panel says each Steam account has its own saves (v0.9.146)', /各自一份|its own saves|別々/.test(a1.hint), a1.hint);
+  await app.close();
+  const listA = fs.readdirSync(dirA).sort().join(',');
+  ({ app, page } = await launch(B));
+  const b1 = await look();
+  ok('a second Steam account on the same computer starts clean: no saves and none of the first account\'s achievements (v0.9.146)', b1.acct && b1.acct.mode === 'other' && b1.dir === dirB && b1.one === null && !b1.ach, { acct: b1.acct, dir: b1.dir, one: !!b1.one, ach: b1.ach });
+  await page.click('#btn-new'); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
+  await page.evaluate(() => { const g = window.XIEYI.game; g.save(); g.ach('CRAFT'); });
+  ok('the second account\'s saves go to its own folder and leave the first account\'s files alone (v0.9.146)', fs.existsSync(path.join(dirB, 'xieyi.live.sav')) && fs.existsSync(path.join(dirB, 'xieyi.ach.sav')) && fs.readdirSync(dirA).sort().join(',') === listA, { b: fs.readdirSync(dirB), a: fs.readdirSync(dirA) });
+  await app.close();
+  ({ app, page } = await launch());
+  const off = await look();
+  ok('with Steam off the game opens the first slot: the first account\'s saves, and the 存檔 panel says so (v0.9.146)', off.acct && off.acct.mode === 'offline' && off.dir === dirA && off.one === imp.one && off.ach && /沒開著|isn’t running|起動していない/.test(off.hint), { acct: off.acct, dir: off.dir, one: !!off.one, hint: off.hint });
+  await app.close();
+  ({ app, page } = await launch(A));
+  const a2 = await look();
+  ok('the first account signs in again and finds the same saves (v0.9.146)', a2.acct && a2.acct.mode === 'first-again' && a2.dir === dirA && a2.one === imp.one && a2.ach, { acct: a2.acct, dir: a2.dir });
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
 // v0.9.124：Windows 上 Electron 關了以後，暫存資料夾裡的檔（declarative_performance_observer.db）會再被鎖一下，
