@@ -53,6 +53,9 @@ try {
     g.load(s); const ch = g.player.bag.find(x => x.n === '櫃' && x.store), wc = g.world.chests.get(ck) || []; let opened = true; try { g.world.set(p.x + 2, p.y, '櫃'); if (g.openChest) g.openChest({ x: p.x + 2, y: p.y }); else if (g.buildChest) { g.chestAt = { x: p.x + 2, y: p.y }; g.buildChest(); } } catch (e) { opened = String(e); } if (g.closeChest) g.closeChest();
     return { inBag: !!ch && ch.store.map(x => x.n).join(), inWorld: wc.map(x => x.n).join(), keep: (g.player.ch2.keep || []).map(x => x.n).sort().join(), opened }; });
   ok('v0.10.8: chapter-two things inside a chest you carry or a chest on the ground are kept aside too, and the chest still opens', keep2.inBag === '木' && keep2.inWorld === '石' && keep2.keep === '華,螢囊' && keep2.opened === true, keep2);
+  // v0.10.23：沒有第二章時成就只有第一章的五十二個、沒有「幽都」一組；存著的 YD_ 紀錄不丟（裝回第二章再算）
+  const ach = await pg.evaluate(() => { const A = window.ACH, k0 = localStorage.getItem(A.KEY); localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: { YD_DOWN: { t: 1 } } })); A.reload(); A.unlock('CRAFT', {}); const got = JSON.parse(localStorage.getItem(A.KEY)).got, out = { n: A.LIST.length, youdu: A.GROUPS.some(x => x[0] === 'youdu'), kept: !!got.YD_DOWN, count: A.count(), codex: !window.CH2_CODEX }; if (k0 === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, k0); A.reload(); return out; });
+  ok('v0.10.23: without Chapter Two there are only chapter one’s 52 achievements and no Youdu group or bestiary pages; a stored YD_ achievement is kept, not counted', ach.n === 52 && !ach.youdu && ach.kept && ach.count === 1 && ach.codex, ach);
   await pg.close();
   // 二、殼給得出第二章、Steam 沒開：整章
   pg = await open('null');

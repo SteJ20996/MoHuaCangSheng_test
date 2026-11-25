@@ -289,6 +289,7 @@
       yellowCells() { const c = this.crack(); return c ? YELLOW.map(([dx, dy]) => [c[0] + dx, c[1] + dy]) : []; },
       tick(dt) {
         const p = g.player;
+        if (root.CH2_ACH) root.CH2_ACH.tick(this, g, dt);   // v0.10.23 成就「幽都」一組（每一息看一次存檔）
         if (!this.crack() && p.key2 && p.gongStele) { this.crackT = (this.crackT || 0) - dt; if (this.crackT <= 0) { this.crackT = 2; this.placeCrack(); } }   // 地縫找不到位置時兩息再找一次
         if (g.under()) {
           if (!this.backEnts.list.some(e => e.type === '黃獸')) for (const [x, y] of this.yellowCells()) if (U.cheb(x, y, p.x, p.y) <= 40) { const sp = this.back.get(x, y) === '罅' ? null : [x, y]; if (sp) this.backEnts.add('黃獸', sp[0], sp[1], { moveT: 2, fx: 0, fy: -1 }); }
@@ -422,6 +423,7 @@
         if (!at) { g.message(T_('那棵若木的根下站不住人。', 'There’s nowhere to stand under that Ruomu’s roots.', 'その若木の根の下には立つ場所がない。')); return; }
         if (g.closeTele) g.closeTele();
         if (!g.test) { g.removeItem('符紙', 1); p.sta = Math.max(0, p.sta - 10); p.food = Math.max(0, p.food - 8); }
+        if (root.CH2_ACH) root.CH2_ACH.note(this, 'root');   // v0.10.23 成就：走過根路
         p.x = p.rx = p.fromX = at[0]; p.y = p.ry = p.fromY = at[1]; p.moveT = 0; p.leg = null; if (g.stopWalk) g.stopWalk(); g.keys.clear();
         const R = g.renderer; if (R) { R.camInit = false; R.lastMobile = []; }
         g.fx.push({ type: 'float', x: at[0], y: at[1] - 0.5, text: T_('根路', 'root road', '根の道'), color: '#d6ae79', t: 0, dur: 1.2 }); if (root.SFX && SFX.learn) SFX.learn();
@@ -883,6 +885,7 @@
         const s = this.st(), f = s.flip; if (!f) return;
         if (kind === 'fan') {   // 翻：只演畫面，演完回到接上西北之前（〈一百六十四〉八）；剪過的維、扣掉的交情都還原
           s.knots = Object.assign({}, f.knots0); s.slack = Object.assign({}, f.slack0); s.trust = f.trust0; delete s.flip; delete s.nw;
+          if (root.CH2_ACH) root.CH2_ACH.note(this, 'fan');   // v0.10.23 成就（隱藏）：看過「翻」
           for (const K of this.back.knots || []) this.back.set(K.x, K.y, s.knots[K.id] ? '結' : '維'); this.applyKnots();
           this.backEnts.list = this.backEnts.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');   // 回到若木的根下（houtuTick 再請他們出來）
         } else {
@@ -1115,6 +1118,7 @@
       },
       kill(e) {   // 斃了（game.js 的 kill() 先問這裡）
         if (root.CH2_LIFE && ['玄蛇', '玄豹', '玄狐', '土伯', '玄虎'].indexOf(e.type) >= 0) root.CH2_LIFE.drop(g, e);   // v0.10.17 紙背的生計：掉角、玄皮、蛇肉（v0.10.18 玄虎掉玄皮）
+        if (root.CH2_ACH) root.CH2_ACH.killed(this, g, e);   // v0.10.23 成就：斃過幾隻土伯、殺過幾隻燕
         if (root.CH2_CORNERS) root.CH2_CORNERS.kill(this, g, e);   // v0.10.22 斃了石下的玄狐：記下來，就沒有狐報德那一段
         if (root.CH2_KIN && root.CH2_KIN.kill(this, g, e)) return true;   // v0.10.18
         if (e.type === '玄蛇') { this.backEnts.remove(e); g.stats.kills++; if (this.coil && this.coil.e === e) this.coil = null; const got = g.addCourage(12, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.11

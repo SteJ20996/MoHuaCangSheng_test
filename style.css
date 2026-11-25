@@ -351,9 +351,9 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 
 /* 覆蓋層：開場與幫助 */
 .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(239,229,207,.55); backdrop-filter: blur(3px); z-index: 10; }
-.panel { background: var(--paper); border: 2px solid var(--ink); box-shadow: 8px 8px 0 rgba(28,26,23,.12), 0 20px 50px rgba(0,0,0,.2); padding: 28px 36px; max-width: 860px; width: calc(calc(100 * var(--vw)) - 40px); max-height: calc(calc(100 * var(--vh)) - 40px); overflow: auto; position: relative; }
+.panel { background: var(--paper); border: 8px solid var(--ink); border-image: var(--frame) 8; box-shadow: 8px 8px 0 rgba(28,26,23,.12), 0 20px 50px rgba(0,0,0,.2); padding: 22px 30px; max-width: 860px; width: calc(calc(100 * var(--vw)) - 40px); max-height: calc(calc(100 * var(--vh)) - 40px); overflow: auto; position: relative; }
 /* 面板內側的細框：用 outline 畫在可見的框上，面板捲動時框不會跟著內容跑掉（以前用絕對定位的 ::before，捲下去字就像溢出框外） */
-.panel { outline: 1px solid rgba(28,26,23,.35); outline-offset: -8px; }
+.panel { --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Crect x='1' y='1' width='15' height='15' fill='none' stroke='%231c1a17' stroke-width='2'/%3E%3Crect x='7.5' y='7.5' width='2' height='2' fill='none' stroke='%231c1a17' stroke-opacity='.35'/%3E%3C/svg%3E"); }   /* v0.9.139 使用者定：捲動時上面的字消失在內框、不是外框。原本內框是 outline（-8 點），字從它底下捲過去、到外框才切掉；改成外框兩點、內框一點都畫在八點寬的框上（border-image，位置與顏色照舊），捲動的盒子切在框的內緣，正好是內框那一線。框從兩點加到八點，各處的 padding 跟著少六點，版面不變 */
 .panel h1 { margin: 0; font: 88px/1 var(--font); letter-spacing: .1em; display: flex; gap: .15em; }
 .panel h1 span:first-child { color: var(--red); }
 .panel h2 { margin: 0 0 12px; font: 34px/1.2 var(--font); }
@@ -372,7 +372,7 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 .panel button.ghost:hover { color: var(--paper); }
 #help-close { margin-top: 14px; }
 /* v0.9.8 生存之道的檢索與目錄：檢索框黏在面板頂上；目錄照三大段列出每一條的粗體字 */
-#help .helpfind { position: sticky; top: -28px; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -36px 8px; padding: 8px 36px; background: var(--paper); border-bottom: 1px solid rgba(28,26,23,.2); }
+#help .helpfind { position: sticky; top: -22px; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -30px 8px; padding: 8px 30px; background: var(--paper); border-bottom: 1px solid rgba(28,26,23,.2); }
 #help-q { flex: 1; width: auto; margin: 0; font: 16px var(--ui); }
 #help-count { white-space: nowrap; }
 #help .helptoc { margin: 0 0 10px; font-size: 14px; line-height: 1.9; }
@@ -391,19 +391,19 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 @media (max-width: 720px) { .panel .cols { grid-template-columns: 1fr; } .panel h1 { font-size: 52px; letter-spacing: .04em; gap: .1em; } #ink { display: none; } #keys { display: none; } }
 
 /* 全島地圖、見聞錄、讀碑 */
-.panel.mapwrap { width: auto; padding: 20px 24px; }
+.panel.mapwrap { width: auto; padding: 14px 18px; }
 .maphead { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
 .maphead h2 { margin: 0; }
 #bigmap { display: block; width: min(608px, calc(calc(100 * var(--vw)) - 100px), calc(calc(100 * var(--vh)) - var(--map-chrome, 235px))); height: auto; aspect-ratio: 1; border: 2px solid var(--ink); border-radius: 4px; background: var(--paper); }
 #journal-body { max-height: calc(calc(100 * var(--vh)) - 220px); overflow: auto; }
 #journal-body ul { padding-left: 1em; }
 #journal-body li { margin: 6px 0; }
-.panel.readpanel { width: auto; max-width: min(calc(90 * var(--vw)), 760px); padding: 28px 36px 18px; }
+.panel.readpanel { width: auto; max-width: min(calc(90 * var(--vw)), 760px); padding: 22px 30px 12px; }
 .vtext { writing-mode: vertical-rl; text-orientation: upright; height: min(calc(60 * var(--vh)), 440px); max-width: calc(calc(90 * var(--vw)) - 80px); overflow-x: auto; margin: 0 auto; }
 .vtext h3 { margin: 0 0 0 18px; font: 34px/1.4 var(--font); color: var(--red); writing-mode: vertical-rl; }
 .vtext p { margin: 0; font: 22px/2.1 var(--font); color: var(--ink); letter-spacing: .08em; max-height: 100%; }
 /* 天柱下的碑（v0.9.13）：讀起來是一張拓本——黑紙白字，紙背的樣子 */
-.panel.readpanel.rubbing { background: #1d1b19; border-color: #4a4238; box-shadow: 0 10px 40px rgba(0,0,0,.55), inset 0 0 60px rgba(0,0,0,.6); }
+.panel.readpanel.rubbing { background: #1d1b19; border-color: #4a4238; --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Crect x='1' y='1' width='15' height='15' fill='none' stroke='%234a4238' stroke-width='2'/%3E%3Crect x='7.5' y='7.5' width='2' height='2' fill='none' stroke='%231c1a17' stroke-opacity='.35'/%3E%3C/svg%3E"); box-shadow: 0 10px 40px rgba(0,0,0,.55), inset 0 0 60px rgba(0,0,0,.6); }
 .panel.readpanel.rubbing .vtext h3 { color: #d9cdb4; }
 .panel.readpanel.rubbing .vtext p { color: #ece3cf; text-shadow: 0 0 1px rgba(236,227,207,.35); }
 .panel.readpanel.rubbing .dim { color: #8a7f6c; }
@@ -495,13 +495,13 @@ body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #b
    兩段：1100 以下稍收（1080p），900 以下收緊（720p、768、800）。冒煙測試在 1280×720 八格都有存檔時量過不捲動。
    v0.9.68 八格收進「存檔」，起始頁矮了一大截：收緊那一段改到 640 以下才用，720p、768、800 跟 1080p 一個樣子 */
 @media (max-height: 1100px) {
-  .panel.title { padding: 22px 34px; }
+  .panel.title { padding: 16px 28px; }
   .panel.title .title-logo svg { height: 132px; }
   .panel.title .lore { line-height: 1.6; }
   .panel.title .save-card .save-body { min-height: 3.6em; }
 }
 @media (max-height: 640px) {
-  .panel.title { padding: 16px 30px; }
+  .panel.title { padding: 10px 24px; }
   .panel.title .title-logo svg { height: 100px; }
   .panel.title .lore { max-width: 640px; font-size: 13.5px; line-height: 1.5; margin: 6px 0 0; }
   .panel.title .live-card { margin-top: 8px; padding: 4px 10px; }
@@ -641,9 +641,9 @@ li.ach.veil .ach-text > span { font-style: italic; }
 /* 文字：一顆藥丸形的切換，旁邊寫明遊戲裡也能換 */
 #start .footrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 18px; margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed rgba(28,26,23,.25); }
 #start .langrow { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-#start .soundrow { position: absolute; top: 20px; right: 26px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; }   /* v0.9.137 聲音開關在面板右上角，不佔版面 */
+#start .soundrow { position: absolute; top: 14px; right: 20px; z-index: 2; display: inline-flex; align-items: center; gap: 8px; }   /* v0.9.137 聲音開關在面板右上角，不佔版面 */
 #start .soundrow .dim { font-size: 15px; }
-@media (max-width: 720px) { #start .soundrow { top: 10px; right: 12px; } }
+@media (max-width: 720px) { #start .soundrow { top: 4px; right: 6px; } }   /* v0.9.139 面板的框加寬六點，量的起點跟著往裡六點，這裡少六點，位置不變 */
 #start .seg { display: inline-flex; gap: 2px; padding: 2px; border: 2px solid var(--ink); border-radius: 999px; }
 #start .panel .seg button { min-width: 0; padding: 1px 14px; font: 15px/1.5 var(--font); color: var(--ink); background: transparent; border: 0; border-radius: 999px; transform: none; }
 #start .panel .seg button.on { background: var(--ink); color: var(--paper); }
@@ -715,7 +715,7 @@ html.lang-en #start .panel .seg button { padding-left: 8px; padding-right: 8px; 
 #start .panel button.stack.alert::after { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
 /* 存檔的浮窗：八格四個一排，底下匯入、說明、合上 */
 #savepanel { z-index: 11; }
-#savepanel .panel { max-width: 920px; padding: 22px 30px 20px; }
+#savepanel .panel { max-width: 920px; padding: 16px 24px 14px; }
 #savepanel .savehead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
 #savepanel .savehead h2 { margin: 0; font: 26px var(--font); letter-spacing: .2em; color: var(--ink); }
 #savepanel .saves { margin: 12px 0 10px; }
@@ -727,7 +727,7 @@ html.lang-en #start .panel .seg button { padding-left: 8px; padding-right: 8px; 
   #start .saverow { margin-top: 8px; }
   #start .panel button.stack { min-width: 100px; padding: 3px 14px; }
   #start .panel button.stack b { font-size: 18px; }
-  #savepanel .panel { padding: 16px 24px 14px; }
+  #savepanel .panel { padding: 10px 18px 8px; }
 }
 @media (max-width: 560px) {   /* 手機：「存檔」挪到「繼續遊戲」底下，橫著一長條 */
   #start .saverow { flex-direction: column; gap: 14px; }

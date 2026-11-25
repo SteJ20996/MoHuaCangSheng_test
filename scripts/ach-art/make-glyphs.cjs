@@ -13,3 +13,12 @@ if (!fs.existsSync(licFile)) { console.error('找不到霞鶩文楷的授權全�
 const lic = fs.readFileSync(licFile, 'utf8').trim();
 fs.writeFileSync(path.join(__dirname, '..', '..', 'src', 'ach-glyphs.js'), '// 由 make-glyphs.cjs 產生，不要手改（霞鶩文楷 TC Bold 的輪廓，SIL OFL 1.1）\n/* 字型輪廓取自霞鶩文楷 TC Bold（LXGW WenKai TC），照 SIL OFL 1.1 隨附授權全文（v0.9.59 起這個檔進了遊戲）：\n\n' + lic + '\n*/\nwindow.GLYPHS=' + JSON.stringify(data) + ';\n');
 console.log('glyphs ' + Object.keys(data).length + ' 字 → src/ach-glyphs.js（v0.9.59 起遊戲裡也用）');
+// v0.10.23 第二章（ch2/，DLC）的成就另寫一份 ch2/ach-glyphs.js：只放本體沒有的字，併進 window.GLYPHS
+const src2 = path.join(root, 'ch2/ach.js');
+if (fs.existsSync(src2)) {
+  const have = new Set([...chars]), chars2 = [...new Set((fs.readFileSync(src2, 'utf8').match(/id: 'YD_[A-Z_]+', g: 'youdu', ch: '[^']+'/g) || []).map((m) => m.match(/ch: '([^']+)'/)[1]).join(''))].filter((c) => !have.has(c)).join('');
+  const data2 = require('./glyphdata.cjs')(chars2), miss2 = [...chars2].filter((c) => !data2[c]);
+  if (miss2.length) { console.error('字型裡找不到（第二章）：' + miss2.join('')); process.exit(2); }
+  fs.writeFileSync(path.join(root, 'ch2', 'ach-glyphs.js'), '// 由 scripts/ach-art/make-glyphs.cjs 產生，不要手改：第二章成就印上的字（霞鶩文楷 TC Bold 的輪廓，SIL OFL 1.1，授權全文見 src/ach-glyphs.js 的檔頭）\nwindow.GLYPHS=Object.assign(window.GLYPHS||{},' + JSON.stringify(data2) + ');\n');
+  console.log('glyphs ' + Object.keys(data2).length + ' 字 → ch2/ach-glyphs.js（第二章）');
+}
