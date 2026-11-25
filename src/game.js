@@ -8037,7 +8037,8 @@
         this.ents.list = this.ents.list.filter(e => e.type !== '龍'); p.dragon = false;
         this.toast(tr('小龍入了魂環', 'The little dragon joined the soul ring', '小龍が魂環に入った'), tr('跟著你的小龍化進了右上角的魂環（青龍那三分之一）。牠不再照路、驅魄，青龍教的水性與船回命照舊。', 'The little dragon that followed you has become part of the soul ring at the top right (the Azure Dragon’s third). It no longer lights the way or drives off wraiths; the Azure Dragon’s gifts, the ways of the water and self-mending boats, remain.', 'ついてきた小龍は、右上の魂環（青龍の三分の一）に溶け込んだ。もう道を照らしたり魄を追い払ったりはしないが、青龍に教わった水練と船の自己修復はそのまま。'), 10000);
       }
-      this.backRaw = s.back || null; if (this.ch2) this.ch2.load(s); else if (p.ch2 && p.ch2.side === 'back') this.ch2Orphan();   // v0.10.0：紙背那一張；沒有第二章（沒買 DLC）就送回天柱下，紙背的東西照原樣留在存檔裡
+      this.backRaw = s.back || null; if (this.ch2) this.ch2.load(s); else if (p.ch2 && p.ch2.side === 'back') this.ch2Orphan();
+      { const B = this.ch2 && this.ch2.back; if (B && B !== this.front && (this.durOld || this.hatK)) for (const m of [B.chests, B.bags]) for (const L of (m ? m.values() : [])) { if (this.durOld) this.durUp(L); if (this.hatK) this.hatUp899(L, this.hatK); } }   // v0.10.28（整體糾察）v0.10.25 的換算也換紙背那一張的櫃與小囊（紙背在這裡才讀進來，上面那一段只換到地上）   // v0.10.0：紙背那一張；沒有第二章（沒買 DLC）就送回天柱下，紙背的東西照原樣留在存檔裡
       p.rx = p.x; p.ry = p.y; p.moveT = 0;
       Object.assign(this.stats, s.stats || {});
       if (G.GEN >= 3) this.nameResume();   // v0.8.28：挑名字挑到一半就關掉的，讀進來再問（v0.8.27 的陸塊紀錄漏了存檔，那時登過的陸地要再登一次）

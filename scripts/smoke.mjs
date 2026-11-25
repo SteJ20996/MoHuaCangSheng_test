@@ -6781,6 +6781,36 @@ const result = await page.evaluate(async () => {
         g.renderer.draw(g, 0.016, 1);
         p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
         g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯');
+        { // v0.10.28（整體糾察，第二章審查報告）讀檔後紙背不下雨；翻紙中后土、噎鳴回到地縫下；死在紙背翻紙條收起；黃獸不攔爬地縫；「翻」站回地縫旁；翻紙中、斷以後不能再繫；舊存檔補「斃了土伯」
+          const keep28 = { x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: p.bag, sta: p.sta, list: g.ents.list.slice() }, o28 = C.riftO(), msg28 = () => g.msgText || '';
+          const B2 = new B.constructor(g.seed, B.anchor); B2.restore(JSON.parse(JSON.stringify(B.serialize()))); const dry = B2.nextRainAt === Infinity && !(B2.rainUntil > 0);
+          st.houtu = Object.assign({ met: 1, told: 1, gate: B.gates[0].id }, st.houtu || {}); setFlip(); C.backEnts.list = C.backEnts.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');
+          p.x = p.rx = o28.x; p.y = p.ry = o28.y + 1; C.houtuTick(); const at28 = (t) => C.backEnts.list.find(e => e.type === t), hu = at28('后土'), ym = at28('噎鳴');
+          const gathered = !!hu && !!ym && U.cheb(hu.x, hu.y, o28.x, o28.y) <= 4 && U.cheb(ym.x, ym.y, o28.x, o28.y) <= 5;
+          C.flipBar(); const barDown = !!document.getElementById('flipbar') && document.getElementById('flipbar').style.display !== 'none';
+          C.surface('die'); const barGone = !g.under() && document.getElementById('flipbar').style.display === 'none'; C.switchTo('back', o28.x, o28.y + 1);
+          // 翻紙中、斷以後：剪了一股再繫回去不行
+          const kSW = B.knots.find(K => K.id === 'SW'); delete st.knots.SW; p.bag = [{ n: '麻', c: 99 }]; p.sta = 100; C.backEnts.list = C.backEnts.list.filter(e => e.type !== '土伯');
+          C.tieKnot(kSW); const noTieFlip = !st.knots.SW && /紙正在翻/.test(msg28());
+          delete st.flip; st.end = { kind: 'duan', day: 1 }; C.tieKnot(kSW); const noTieDuan = !st.knots.SW && /再也繫不上/.test(msg28()); delete st.end;
+          // 「翻」：走遠了也站回地縫旁
+          C.noCut = true; setFlip(); const fx28 = o28.x + 25, fy28 = o28.y + 6; for (const [x, y] of [[fx28, fy28], [fx28 + 1, fy28]]) B.set(x, y, '白'); p.x = p.rx = fx28; p.y = p.ry = fy28;
+          st.flip.p = 0.999; C.flipTick(1); const land = C.landing('back'), fanBack = !st.flip && g.under() && !!land && U.cheb(p.x, p.y, o28.x, o28.y) <= 4; C.noCut = false;
+          // 黃獸：面向地縫按 E 是爬，面向牠才說話
+          const yc = C.yellowCells()[0]; let yb = C.backEnts.list.find(e => e.type === '黃獸' && e.x === yc[0] && e.y === yc[1]); if (!yb) yb = C.backEnts.add('黃獸', yc[0], yc[1], { moveT: 99 });
+          let spot = null; for (let dy = -2; dy <= 2 && !spot; dy++) for (let dx = -2; dx <= 2 && !spot; dx++) { const x = yc[0] + dx, y = yc[1] + dy; if (C.onCrack(x, y) || C.backEnts.at(x, y) || !(G.DB[B.get(x, y)] && G.DB[B.get(x, y)].walk > 0)) continue; for (const [ux, uy] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) if (C.onCrack(x + ux, y + uy) && !(x + ux === yb.x && y + uy === yb.y)) { spot = [x, y, ux, uy]; break; } }
+          const calls = { y: 0, c: 0 }, ty0 = C.talkYellow, ac0 = C.askCrack; C.talkYellow = () => { calls.y++; }; C.askCrack = () => { calls.c++; };
+          let climb = false, talk = false;
+          try {
+            if (spot) { p.x = p.rx = spot[0]; p.y = p.ry = spot[1]; p.fx = spot[2]; p.fy = spot[3]; C.gather({ x: spot[0] + spot[2], y: spot[1] + spot[3] }, null); climb = calls.c === 1 && calls.y === 0; }
+            calls.y = 0; calls.c = 0; C.gather({ x: yb.x, y: yb.y }, yb); talk = calls.y === 1;
+          } finally { C.talkYellow = ty0; C.askCrack = ac0; }
+          const tuboOld = CH2_ACH.COND.YD_TUBO({ tubo: { 'k:NE': 3 } }) && !CH2_ACH.COND.YD_TUBO({});
+          ok('v0.10.28 (review): the back of the paper stays dry after a load (no rain date comes back); while the paper turns, Houtu and Yeming come back under the rift when missing (after a load, or walking away); dying below puts the turning-bar away; facing the rift beside a Yellow Beast you climb (face the beast to talk); a full turn puts you back beside the rift; no cord can be tied while the paper turns or after Severed; an old save that killed a knot-keeping Tubo earns that achievement',
+            dry && gathered && barDown && barGone && noTieFlip && noTieDuan && fanBack && !!spot && climb && talk && tuboOld, { dry, gathered, barDown, barGone, noTieFlip, noTieDuan, fanBack, spot, climb, talk, tuboOld });
+          delete st.flip; delete st.end; delete st.nw; st.knots = {}; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
+          p.x = p.rx = keep28.x; p.y = p.ry = keep28.y; p.fx = keep28.fx; p.fy = keep28.fy; p.bag = keep28.bag; p.sta = keep28.sta; C.backEnts.list = C.backEnts.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯'); delete st.houtu;
+        }
       }
       { // v0.10.14 紙背的按鍵列：T 是低頭看紙，不列觀天
         g.keysSig = null; g.keysCtx(); const shownK = [...document.querySelectorAll('#keys .zh-only .k')].filter(el => getComputedStyle(el).display !== 'none').map(el => el.textContent.trim()).join('|');
