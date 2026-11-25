@@ -422,6 +422,7 @@
 
     // ---------- 修蛇（v0.8.16） ----------
     pace(g, v) { const k = g && g.diff && g.diff.bossPace; return k > 0 ? U.r4(v / k) : v; }   // v0.9.137 使用者定：大魔王出招的冷卻照難度除（人間 1.15、宗師 1.3；初履、逍遙不變）；預警多長不動
+    gpace(g, v, e) { const k = !e || e.shade ? 0 : g && g.diff && g.diff.gongPace, v1 = this.pace(g, v); return k > 0 ? U.r4(v1 / k) : v1; }   // v0.9.140 使用者定：共工（不含立極的共工影）人間、宗師再快 25%／60%：bossPace 之外再除 gongPace
     snakeFresh() { return { state: 'swim', tail: [], under: false, diveCD: 8, coilCD: 4, gapeCD: 6, spitCD: 3, moveT: 1 }; }
     snakePart(e, x, y) { return e.x === x && e.y === y ? 'head' : (e.tail || []).some(([tx, ty]) => tx === x && ty === y) ? 'tail' : null; }
     snakeK(e, part) {   // 打在頭還是尾：纏舟時頭多吃五成；尾吃四分之三，命剩一半以下只剩四分之一
@@ -617,7 +618,18 @@
       const st = e.stage || 0, seg = (e.max || 1) / 3, floor = st < 2 ? (e.max || 1) - seg * (st + 1) : 0;
       return e.shiftT > 0 ? floor + seg * GONG.stageKeep : floor;
     }
+    gongRegen(e, g, dt) {   // v0.9.140 使用者定：共工 gongIdle 息沒受傷，就每息回命上限的 gongRegen（逍遙 60 息 1%、初履 45 息 1.2%、人間 30 息 1.5%、宗師 15 息 2%）。
+      // 傷從哪裡來都算（刀劍、彈弓、神兵、雷、台……）：每一息看命有沒有比上一回少，少了就從頭算；回上去的不算受傷。立極的共工影不回
+      const D = g && g.diff, wait = D && D.gongIdle, rate = D && D.gongRegen, now = g && g.world ? g.world.time : 0; e.regen = false;
+      if (e.shade || !(wait > 0) || !(rate > 0) || !(e.hp > 0)) { e.hpSeen = e.hp; return; }
+      if (e.hpSeen === undefined || e.hurtAt === undefined) { e.hpSeen = e.hp; e.hurtAt = now; }
+      if (e.hp < e.hpSeen - 1e-9) e.hurtAt = now;
+      const max = e.max || DB['共工'].hp;
+      if (now - e.hurtAt >= wait && e.hp < max) { e.hp = Math.min(max, U.r4(e.hp + max * rate * dt)); e.regen = true; }
+      e.hpSeen = e.hp;
+    }
     gongTimers(e, g, p, dt) {   // 不跟著步子走的倒數：換模式、本相、招式的冷卻與落下
+      this.gongRegen(e, g, dt);
       for (const k of ['digCD', 'buttCD', 'meteorCD', 'pressCD', 'starCD', 'surfaceT', 'modeT']) if (e[k] > 0) e[k] = Math.max(0, e[k] - dt);
       if (e.stages) {   // 立極：不照時間換，照命換——掉到這一段的線就現本相、換下一段（不會原地不換）
         const fl = this.gongStageFloor(e); if (e.hp < fl) e.hp = fl;
@@ -637,12 +649,12 @@
         e.shiftT = GONG.shiftT; e.under = false; e.dig = null; e.meteor = null; e.press = null; e.moveT = 0.3; if (g.gongShift) g.gongShift(e); return;
       }
       if (e.mode === 'sea') {
-        if (!e.under && !(e.surfaceT > 0) && !e.dig) { e.under = true; e.digCD = this.pace(g, GONG.digGap); }   // 鑽出來夠久了，潛下去
+        if (!e.under && !(e.surfaceT > 0) && !e.dig) { e.under = true; e.digCD = this.gpace(g, GONG.digGap, e); }   // 鑽出來夠久了，潛下去
         if (e.dig) { e.dig.t -= dt; if (e.dig.t <= 0) { const dg = e.dig; e.dig = null; e.under = false; e.surfaceT = GONG.surfaceT; this.gongSurface(e, dg); if (g.gongDig) g.gongDig(e, dg); } }
       }
       if (e.meteor) { e.meteor.t -= dt; if (e.meteor.t <= 0) { const mt = e.meteor; e.meteor = null; if (g.gongMeteor) g.gongMeteor(e, mt.cells); } }
       if (e.press) { e.press.t -= dt; if (e.press.t <= 0) { const pr = e.press; e.press = null; if (g.gongPress) g.gongPress(e, pr); } }
-      if (e.mode === 'land' && Math.min(...this.gongCells(e).map(([cx, cy]) => U.cheb(cx, cy, p.x, p.y))) <= GONG.pullR) { e.pullT -= dt; if (e.pullT <= 0) { e.pullT = this.pace(g, GONG.pullGap); if (g.gongPull) g.gongPull(e); } }
+      if (e.mode === 'land' && Math.min(...this.gongCells(e).map(([cx, cy]) => U.cheb(cx, cy, p.x, p.y))) <= GONG.pullR) { e.pullT -= dt; if (e.pullT <= 0) { e.pullT = this.gpace(g, GONG.pullGap, e); if (g.gongPull) g.gongPull(e); } }
     }
     gongSurface(e, dg) {   // 從人腳下鑽出來：身子落在那一格旁邊（不壓在人身上）
       let best = null, bd = Infinity;
@@ -664,16 +676,16 @@
         const near = Math.min(...this.gongCells(e).map(([cx, cy]) => U.cheb(cx, cy, p.x, p.y)));
         if (!(e.meteorCD > 0) && !e.meteor && near <= 12) {   // 隕石：你腳下一個，身邊再兩個
           const cells = [[p.x, p.y]]; const mN = (g.diff && g.diff.meteorN) || GONG.meteorN; for (let k = 0; k < 30 && cells.length < mN; k++) { const x = p.x + Math.round((Math.random() * 2 - 1) * 2), y = p.y + Math.round((Math.random() * 2 - 1) * 2); if (!cells.some(([a, b]) => a === x && b === y)) cells.push([x, y]); }
-          e.meteor = { t: GONG.meteorT, cells }; e.meteorCD = this.pace(g, GONG.meteorGap); if (g.gongMeteorWarn) g.gongMeteorWarn(e);
+          e.meteor = { t: GONG.meteorT, cells }; e.meteorCD = this.gpace(g, GONG.meteorGap, e); if (g.gongMeteorWarn) g.gongMeteorWarn(e);
         }
         if (near <= GONG.buttR) {
-          if (!(e.buttCD > 0) && g.bossHit) { g.bossHit(e, GONG.butt, '力', '頭觸'); e.buttCD = this.pace(g, GONG.buttGap); e.moveT = 0.6; return; }
+          if (!(e.buttCD > 0) && g.bossHit) { g.bossHit(e, GONG.butt, '力', '頭觸'); e.buttCD = this.gpace(g, GONG.buttGap, e); e.moveT = 0.6; return; }
           e.moveT = 0.4; return;
         }
         e.moveT = GONG.landStep; this.gongStep(e, p.x, p.y, false); return;
       }
-      if (!(e.pressCD > 0) && !e.press && d <= 12) { e.press = { x: p.x, y: p.y, t: GONG.pressT }; e.pressCD = this.pace(g, GONG.pressGap); if (g.gongPressWarn) g.gongPressWarn(e, e.press); }   // 力壓千鈞：你腳下一圈「壓」
-      if (!(e.starCD > 0) && d <= 12) { e.starCD = this.pace(g, GONG.starGap); if (g.gongStars) g.gongStars(e); }   // 星移斗轉
+      if (!(e.pressCD > 0) && !e.press && d <= 12) { e.press = { x: p.x, y: p.y, t: GONG.pressT }; e.pressCD = this.gpace(g, GONG.pressGap, e); if (g.gongPressWarn) g.gongPressWarn(e, e.press); }   // 力壓千鈞：你腳下一圈「壓」
+      if (!(e.starCD > 0) && d <= 12) { e.starCD = this.gpace(g, GONG.starGap, e); if (g.gongStars) g.gongStars(e); }   // 星移斗轉
       if (d > GONG.skyRing[1]) { e.moveT = GONG.skyStep; this.gongStep(e, p.x, p.y, false); }
       else if (d < GONG.skyRing[0]) { e.moveT = GONG.skyStep; this.gongStep(e, p.x, p.y, true); }
       else { e.moveT = 0.4 + Math.random() * 0.3; const [dx, dy] = N8[Math.floor(Math.random() * 8)], nd = U.cheb(e.x + dx, e.y + dy, p.x, p.y); if (nd >= GONG.skyRing[0] && nd <= GONG.skyRing[1]) this.gongStep(e, e.x + dx * 2, e.y + dy * 2, false); }

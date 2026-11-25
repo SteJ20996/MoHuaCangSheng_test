@@ -265,7 +265,7 @@
       },
       hatUpgrade() {   // 第一次順著地維下去：燈帽自己升級（〈一百三十三〉）：舊的數值整個換成新的，剩的蠟燭照新舊比例換算
         const s = this.st(); if (s.hat) return false;
-        s.hat = g.day(); const k = 1000 / 500, cap = 1000, p = g.player;
+        const was = g.hatMax(); s.hat = g.day(); const cap = g.hatMax(), k = cap / was, p = g.player;   // v0.10.25：照兩種燈帽的數換算（899 → 1899），不寫死 500／1000
         g.hatScale([p.worn && p.worn['帽']], k, cap); g.hatScale(p.bag, k, cap);
         for (const W of [g.front, this.back]) if (W) { for (const list of W.chests.values()) g.hatScale(list, k, cap); for (const list of W.bags.values()) g.hatScale(list, k, cap); }
         g.barSig = ''; if (g.buildBag) g.buildBag(); return true;
@@ -978,7 +978,7 @@
       },
       arrive(side, first) {   // 「幽都」「天柱下」每次都出現（〈一百四十〉使用者定）
         if (side === 'back') {
-          g.toast(T_('幽　都', 'Y o u d u', '幽　都'), T_('紙背。終日黑天，看得見的，只有你的燈照到的地方。' + (first ? '燈帽變了：火換成淡金色，照得更遠、燒得更久（一根蠟燭一千息）。地縫兩頭蹲著兩隻黃獸。' : ''), 'The back of the paper. Here it is always night: all you can see is what your lamp lights.' + (first ? ' Your lamp hat has changed: its flame is pale gold now, reaching further and burning longer (1000 seconds a candle). Two yellow beasts crouch at either end of the rift.' : ''), '紙の裏。一日中暗く、見えるのは自分の灯が照らすところだけ。' + (first ? '灯の帽子が変わった：火は淡い金色になり、より遠くを照らし、より長く燃える（蝋燭一本で千秒）。裂け目の両端に黄獣が二頭うずくまっている。' : '')), first ? 12000 : 6000);
+          g.toast(T_('幽　都', 'Y o u d u', '幽　都'), T_('紙背。終日黑天，看得見的，只有你的燈照到的地方。' + (first ? '燈帽變了：火換成淡金色，照得更遠、燒得更久（一根蠟燭一千八百九十九息）。地縫兩頭蹲著兩隻黃獸。' : ''), 'The back of the paper. Here it is always night: all you can see is what your lamp lights.' + (first ? ' Your lamp hat has changed: its flame is pale gold now, reaching further and burning longer (1899 seconds a candle). Two yellow beasts crouch at either end of the rift.' : ''), '紙の裏。一日中暗く、見えるのは自分の灯が照らすところだけ。' + (first ? '灯の帽子が変わった：火は淡い金色になり、より遠くを照らし、より長く燃える（蝋燭一本で千八百九十九秒）。裂け目の両端に黄獣が二頭うずくまっている。' : '')), first ? 12000 : 6000);
         } else {
           g.toast(T_('天柱下', 'Beneath the Pillar of Heaven', '天柱の下'), T_('回到地上。地維還繫在縫邊，面向地縫按 E 就再下去。', 'Back above ground. The cord of the earth is still tied at the edge of the rift; face it and press E to go down again.', '表に戻った。地維はまだ裂け目の縁に結んである。裂け目に向かって E を押せば、また下りる。'), 6000);
         }
