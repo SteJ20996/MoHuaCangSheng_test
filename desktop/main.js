@@ -9,9 +9,11 @@ app.setPath('userData', process.env.XIEYI_USERDATA || path.join(app.getPath('app
 
 // v0.9.43 存檔也寫成檔案，給 Steam Cloud 同步：userData/saves 裡一個 xieyi.* 鍵一個 .sav 檔（內容就是 localStorage 那一格的原文）。
 // 頁面那邊是 src/disk.js：開機時檔案為準讀進 localStorage，之後每寫、每刪一個鍵就跟著寫、刪檔。
-// Steamworks 的 Auto-Cloud 設：Windows 根目錄 WinAppDataRoaming、子資料夾 xieyi-shanhai/saves、樣式 *.sav（docs/STEAM-RELEASE.md 5.2）
-const SAVE_DIR = () => path.join(app.getPath('userData'), 'saves');
-const BACKUP_DIR = () => path.join(app.getPath('userData'), 'saves-backup');   // 第一次對檔時被檔案蓋掉的本機存檔，抄一份在這裡（不同步）
+// Steamworks 的 Auto-Cloud 設：Windows 根目錄 WinAppDataRoaming、子資料夾 xieyi-shanhai/saves/{64BitSteamID}（v0.9.146 起一個帳號一格）、樣式 *.sav（docs/STEAM-RELEASE.md 5.2）
+// v0.9.146 存檔照 Steam 帳號分（使用者定）：saves/<64 位 SteamID>/，子資料夾那一欄改寫 xieyi-shanhai/saves/{64BitSteamID}；誰用哪一格由 acct.js 定（下面 steamInit 之後的 ACCT）
+let ACCT = null;
+const SAVE_DIR = () => ACCT ? ACCT.dir : path.join(app.getPath('userData'), 'saves');
+const BACKUP_DIR = () => ACCT ? ACCT.backup : path.join(app.getPath('userData'), 'saves-backup');   // 第一次對檔時被檔案蓋掉的本機存檔，抄一份在這裡（不同步）
 const keyOk = (k) => typeof k === 'string' && k.length <= 64 && /^xieyi\.[A-Za-z0-9._-]+$/.test(k) && !k.includes('..');
 const fileOf = (k) => path.join(SAVE_DIR(), k + '.sav');
 function writeAtomic(file, text) {   // 先寫暫存檔再改名：寫到一半當機或斷電，留下的不會是半個存檔
@@ -86,6 +88,15 @@ function steamAppId() {
   try { steam = sw.init(id); steamWhy = 'on'; } catch (e) { steam = null; steamWhy = 'no-steam'; return; }
   try { if (typeof sw.electronEnableSteamOverlay === 'function') sw.electronEnableSteamOverlay(); } catch (e) { /* 沒有覆蓋層也照玩 */ }
 })();
+// v0.9.146：這一回用哪一格存檔。Steam 開著就照現在登入的帳號；沒開（直接點 exe、沒有 App ID）放第一格＝這台電腦第一個用 Steam 登入的那位（acct.js）。
+// XIEYI_TEST_STEAMID 只給冒煙測試用：Steam 沒開時假裝這個帳號登入（Steam 開著時不看它，蓋不掉真的登入）
+(function acctInit() {
+  let id = '';
+  if (steam) { try { id = String(steam.localplayer.getSteamId().steamId64); } catch (e) { id = ''; } }
+  else if (process.env.XIEYI_TEST_STEAMID) id = String(process.env.XIEYI_TEST_STEAMID);
+  try { ACCT = require('./acct.js').pick(app.getPath('userData'), id); } catch (e) { ACCT = null; }   // 出了錯就照舊用 saves/ 本身與預設那一份 localStorage
+})();
+ipcMain.on('disk:acct', (e) => { e.returnValue = ACCT ? { mode: ACCT.mode, steam: steamWhy } : { mode: 'legacy', steam: steamWhy }; });   // 給頁面的「存檔」說明用：不給 SteamID 本身
 const achOk = (id) => typeof id === 'string' && /^[A-Z0-9_]{1,40}$/.test(id);
 const achSet = (id) => { if (!steam || !achOk(id)) return false; try { return steam.achievement.isActivated(id) || steam.achievement.activate(id); } catch (e) { return false; } };
 ipcMain.on('steam:ach', (e, id) => { achSet(id); });
@@ -193,7 +204,8 @@ function create() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 960, minHeight: 600,
     backgroundColor: '#efe5cf', title: '墨畫蒼生', icon: path.join(__dirname, 'icon.png'), show: false, fullscreen: wantFull, autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
+    // v0.9.146：第一個登入的帳號（與 Steam 沒開時）用預設那一份 localStorage，別的帳號各用自己的分區，成就、存檔不會串到別人那裡
+    webPreferences: Object.assign({ contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }, ACCT && ACCT.partition ? { partition: ACCT.partition } : {})
   });
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
