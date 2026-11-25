@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.143';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.144';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -572,7 +572,7 @@
       this.played = U.r4(playedOf(save)); this.lastT = null;   // 玩了多久（v0.9.41）
       { const c = save ? save.clock : 0; this.clock = save && (c == null || !isFinite(+c) || +c < 0) ? null : U.r4(+c || 0); if (this.clock != null && window.LHB) this.clock = Math.max(this.clock, LHB.clockOf(this.gid)); }   // 龍虎榜的用時（v0.9.103）：世界在走的時間；v0.9.103 以前開的局沒有（null，不上榜）；讀回早一點的存檔，時鐘照記著最長的那回接著走
       this.lhbNo = save && save.clockNo === 'carry' ? 'carry' : '';   // 渡海帶著膽氣開的局不上榜
-      this.rush = save ? !!save.rush : !!Game.nextRush;   // v0.9.142 使用者定：衝榜的局（島號隨機、不能匯入匯出；只有這種局的龍虎榜報 Steam 世界榜）
+      this.rush = save ? !!save.rush && !save.demo : !!Game.nextRush;   // v0.9.142 使用者定：衝榜的局（島號隨機、不能匯入匯出；只有這種局的龍虎榜報 Steam 世界榜）
       { const r = save && save.lhb; this.lhbRec = r && typeof r === 'object' && +r.t > 0 ? { t: U.r4(+r.t), day: Math.max(1, r.day | 0), rank: Math.max(0, r.rank | 0), d: DIFF_ORDER.indexOf(r.d) >= 0 ? r.d : 'hard' } : null; }   // 斃共工時記下的（上了第幾名、用時、第幾日）
       this.mark = fromLive ? (save.mark && (save.mark.n | 0) >= 1 ? { n: save.mark.n | 0, t: +save.mark.t || 0 } : null) : save ? { n: this.home, t: this.played } : null;   // 上回存進哪一格、那時第幾息
       this.test = TEST_SLOTS.indexOf(this.home) >= 0 && (!save || !!save.test) && !(!save && Game.carryReal(this.home));   // v0.9.14 自查：正式的一局在測試格渡海，開出來的新島照舊是正式的（帶過去的膽氣才算數）   // 測試格（v0.8.10）。v0.9.2：格子原本就有的正式存檔（沒帶 test）照常玩，不會變成測試格——正式服把第八格改成測試格時，玩家原本存在第八格的進度不受影響
@@ -6526,7 +6526,7 @@
         if (which && which.indexOf(i) < 0) { left.push(s); return; }
         const ds = this.aged(s.n) ? this.fruitDays(s).slice() : undefined;
         const r = this.addItem(s.n, s.c, { dur: s.dur, wm: s.wm, fuel: s.fuel, ds, oil: s.oil, store: s.store, ship: s.ship, rg: s.rg, rf: s.rf, q: s.q, silk: s.silk });   // store：櫃裡的東西、灶鼎柴架上的柴跟著回來（v0.8.15 自查）
-        if (r > 0) left.push({ n: s.n, c: r, dur: s.dur, wm: s.wm, fuel: s.fuel, oil: s.oil, store: s.store, ship: s.ship, rg: s.rg, ds: ds ? ds.slice(ds.length - r) : undefined, dz: s.dz, q: s.q });   // ship：收回的船的命與首骨；rg：修過幾次（v0.8.18）；dz：荷包裡是第幾回死的遺物（v0.8.28）
+        if (r > 0) { const L = Object.assign({}, s, { c: r }); if (ds) L.ds = ds.slice(ds.length - r); left.push(L); }   // v0.9.144：放不下留在囊裡的照原樣帶著每一欄（原本一欄一欄抄，漏了網的 rf、琴的絲弦 silk）   // ship：收回的船的命與首骨；rg：修過幾次（v0.8.18）；dz：荷包裡是第幾回死的遺物（v0.8.28）
       });
       const [x, y] = U.unkey(k), pr = w.purses.get(k);
       if (left.length) {
@@ -7627,7 +7627,7 @@
       else if (ch === '亭') s = tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭') + ' · <kbd>E</kbd> ' + ((p.bosses || {})['共工'] && !p.redeemed ? tr('還願、傳送', 'fulfil your vow, travel', '願ほどき、転送') : p.wish ? tr('看看、傳送', 'look, travel', '眺める、転送') : tr('許願、傳送', 'make a vow, travel', '願をかける、転送'));
       else if (ch === '桑' || ch === '若' || ch === '建') s = tr({ '桑': '扶桑', '若': '若木', '建': '建木' }[ch] + '（傳送點）· <kbd>E</kbd> 寫一個地名', { '桑': 'Fusang', '若': 'Ruomu', '建': 'Jianmu' }[ch] + ' (waypoint tree) · <kbd>E</kbd> write a place name', { '桑': '扶桑', '若': '若木', '建': '建木' }[ch] + '（転送点）· <kbd>E</kbd> 地名を一つ書く');
       else if (ch === '包') { const left = this.purseLeft(t.x, t.y); s = tr('落下的荷包', 'Dropped purse', '落ちた巾着') + (left !== null ? tr('（最早的那份' + (left > 1 ? '還剩 ' + left + ' 日，連今日' : '今日過完就沒了') + '）', ' (the oldest share ' + (left > 1 ? 'lasts ' + left + ' days, counting today' : 'is gone after today') + ')', '（いちばん古い分は' + (left > 1 ? '今日を入れてあと ' + left + ' 日' : '今日が終わると消える') + '）') : '') + tr(' · <kbd>E</kbd> 打開', ' · <kbd>E</kbd> open', ' · <kbd>E</kbd> 開ける'); }
-      else if (ch === '囊') s = tr('小囊（', 'Small bag (', '小袋（') + (w.bags.get(U.key(t.x, t.y)) || []).map(it => tn(it.n) + (it.c > 1 ? '×' + it.c : '')).join(tr('、', ', ', '、')) + tr('） · <kbd>E</kbd> 取', ') · <kbd>E</kbd> take', '） · <kbd>E</kbd> 取る');
+      else if (ch === '囊') s = tr('小囊（', 'Small bag (', '小袋（') + (w.bags.get(U.key(t.x, t.y)) || []).map(it => tn(it.n) + (it.q ? (it.q === 'new' ? tr('（新）', ' (new)', '（新）') : tr('（陳）', ' (aged)', '（古）')) : '') + (it.c > 1 ? '×' + it.c : '')).join(tr('、', ', ', '、')) + tr('） · <kbd>E</kbd> 取', ') · <kbd>E</kbd> take', '） · <kbd>E</kbd> 取る');
       else if (d.net) { const rec = w.netAt(t.x, t.y), f = rec ? w.netFish(rec, w.time) : 0, r = w.netRule(d.net, rec && rec.tidal), max = w.netDur(d.net), torn = rec && rec.dur <= 0; s = (d.net === 1 ? tr('小網', 'Small set net', '小さな仕掛け網') : d.net === 2 ? tr('中網', 'Medium set net', '中くらいの仕掛け網') : tr('大網', 'Large set net', '大きな仕掛け網')) + (rec && rec.tidal ? tr('（灘上）', ' (on the flats)', '（干潟）') : '') + tr(' · 魚 ', ' · fish ', ' · 魚 ') + f + '/' + r.cap + (torn ? tr('（<b>破了</b>，不進魚）', ' (<b>torn</b>, catches nothing)', '（<b>破れている</b>、魚は入らない）') : tr('（' + r.every + ' 息一條）', ' (one every ' + r.every + ' seconds)', '（' + r.every + ' 秒に一匹）')) + (rec ? tr(' · 耐 ', ' · durability ', ' · 耐 ') + rec.dur + '/' + max : '') + (f ? tr(' · <kbd>E</kbd> 取魚', ' · <kbd>E</kbd> take the fish', ' · <kbd>E</kbd> 魚を取る') : tr(' · <kbd>E</kbd> 收回', ' · <kbd>E</kbd> pull it in', ' · <kbd>E</kbd> 引き上げる')) + (rec && rec.dur < max ? tr(' · <kbd>F</kbd> 加固（棉麻各 ' + this.mendCost(rec) + '）', ' · <kbd>F</kbd> mend (' + this.mendCost(rec) + ' each of cotton and hemp)', ' · <kbd>F</kbd> 補強（綿と麻を各 ' + this.mendCost(rec) + '）') : ''); }
       else if (ch === '漁') s = tr('魚梁 · <kbd>E</kbd> 取魚', 'Fish weir · <kbd>E</kbd> take the fish', '魚梁 · <kbd>E</kbd> 魚を取る') + (w.time < (w.weirs.get(U.key(t.x, t.y)) || 0) ? tr('（魚還沒來）', ' (no fish yet)', '（魚はまだ来ていない）') : '');
       else if (ch === '門') s = tr('門 · <kbd>E</kbd> 問路、拆下', 'Door · <kbd>E</kbd> ask the way, take it down', '扉 · <kbd>E</kbd> 道を訊く、取り外す');
@@ -7871,7 +7871,7 @@
     load(s) {
       const p = this.player; this.nameQueue = []; this.naming = null; $('namebox').classList.add('hidden');   // v0.8.28 取名框不跨檔
       if (this.purseAt) this.closePurse();   // v0.8.29 荷包的介面也不跨檔
-      this.rush = !!s.rush;   // v0.9.142 衝榜跟著存檔
+      this.rush = !!s.rush && !s.demo;   // v0.9.142 衝榜跟著存檔；v0.9.144 使用者定：試玩的存檔搬進正式版一律不衝榜（試玩開不了衝榜，帶著 rush 的試玩存檔只可能是改過的）
       { const pre = this.sealPre && this.sealPre.s === s ? this.sealPre.bad : null; this.sealPre = null; const bad = this.sealOn !== false && (pre !== null ? pre : Game.sealBad(s)); this.edited = !!s.edited || bad; if (bad && !s.edited) setTimeout(() => this.toast(tr('存檔改過', 'Edited save', '改変されたセーブ'), tr('這份存檔被手改過：照樣能玩，只是這一局拿到的成就、龍虎榜只記在本機，不報給 Steam。', 'This save has been edited by hand. You can play on, but achievements and Hall of Legends times from this game stay on this machine and are not reported to Steam.', 'このセーブは手で書き換えられている。そのまま遊べるが、この局の実績と天下番付はこの機械にだけ記録され、Steam には報告しない。'), 'warn'), 1200); }   // v0.9.141 輕封：要在 tame 之前驗（tame 會改字）
       Game.tame(s);   // v0.9.35：人身上記的字（地名、匾、成就……）拿掉角括號，匯入的存檔夾帶不了標籤
       this.world.restore(s.world || {}, s.brief && s.brief.day);
@@ -8020,7 +8020,7 @@
     static sealStr(s) { delete s.seal; s.seal = Game.sealOf(s); return JSON.stringify(s); }   // 封好、寫成字串（封放在最後一欄）
     static sealNew(ver) { const a = verNo(ver); return !!a && (a[0] >= 1 || a[1] > 10 || (a[1] === 10 && a[2] >= 26) || (a[1] === 9 && a[2] >= 141)); }   // v0.9.141（main 是 v0.10.26）起存的檔都帶封
     // v0.9.142 衝榜（使用者定）：這個人斃過共工（成就「立極」，哪個難度都算）以後，開新局時可以選；試玩沒有
-    static rushOk() { return !SERVER.demo && !!(window.ACH && ACH.has('GONG')); }
+    static rushOk() { const g = window.ACH && ACH.got('GONG'); return !SERVER.demo && !!g && !g.edited; }   // v0.9.144 使用者定：要在自己的正式版裡斃過共工——改過的存檔裡斃的（記 edited、不報 Steam）不算；存檔從外面或試玩匯入進來的照算
     static rushText(k) {
       const T = {
         btn: [tr('衝榜', 'Ranked', 'ランク戦')],
