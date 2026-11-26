@@ -119,7 +119,7 @@
   function yellowSay(C, g, n) {
     const calm = C.calm();
     const L = n === 0 ? [
-      T_('「記著黑水。」黃獸回頭說。「土伯手上有血，抹到你身上，你走到哪牠都知道。站進黑水就洗掉了——地縫西南邊就有一窪。土伯不進黑水。」', '“Remember the black water,” the yellow beast says over its shoulder. “There’s blood on a Tubo’s hands. If it gets on you, it knows where you are wherever you go. Stand in black water and it washes off — there’s a pool just southwest of the rift. The Tubo don’t go into black water.”', '「黒水を覚えておけ」黄獣が振り返って言う。「土伯の手には血がついている。なすりつけられたら、どこへ行っても居場所を知られる。黒水に入れば洗い落とせる——裂け目の南西にひと溜まりある。土伯は黒水に入らない」'),
+      T_('「記著黑水。」黃獸回頭說。「土伯手上有血，抹到你身上，你走到哪牠都知道。站進黑水就洗掉了——地縫東南邊就有一窪。土伯不進黑水。」', '“Remember the black water,” the yellow beast says over its shoulder. “There’s blood on a Tubo’s hands. If it gets on you, it knows where you are wherever you go. Stand in black water and it washes off — there’s a pool just southeast of the rift. The Tubo don’t go into black water.”', '「黒水を覚えておけ」黄獣が振り返って言う。「土伯の手には血がついている。なすりつけられたら、どこへ行っても居場所を知られる。黒水に入れば洗い落とせる——裂け目の南東にひと溜まりある。土伯は黒水に入らない」'),
     ] : n === 1 ? [
       calm ? T_('「快到了。」牠壓低了聲音。「前頭的土伯九屈、三隻眼不睡。牠只守著門，不追人；你不惹牠，牠不動你。」', '“Nearly there,” it says, lowering its voice. “The Tubo ahead has nine coils and three eyes that never sleep. It only keeps the gate and won’t chase you; leave it be and it leaves you be.”', '「もうすぐだ」黄獣は声を落とした。「この先の土伯は身が九つに屈し、三つの眼は眠らない。門を守るだけで、人を追わない。手を出さなければ、向こうも手を出さない」')
         : T_('「快到了。」牠壓低了聲音。「前頭的土伯九屈、三隻眼不睡，追著光走。牠會對準了直直衝過來——別跟牠站在同一條直線上，橫的、豎的、斜的都不要。」', '“Nearly there,” it says, lowering its voice. “The Tubo ahead has nine coils and three eyes that never sleep, and it follows light. It lines up on you and charges straight — don’t stand in line with it: not across, not up and down, not on the slant.”', '「もうすぐだ」黄獣は声を落とした。「この先の土伯は身が九つに屈し、三つの眼は眠らず、光を追う。狙いを定めるとまっすぐ突っ込んでくる——同じ直線上に立つな。横も縦も、斜めもだ」'),
@@ -127,7 +127,10 @@
       T_('「看那團光。」黃獸朝前頭努了努嘴。「根梢開的是若華，自己亮著；若華底下，土伯不進去。」', '“See that glow?” The yellow beast juts its chin ahead. “Those are Ruo flowers on the root tips; they shine on their own. Under the Ruo flowers, no Tubo comes.”', '「あの光が見えるか」黄獣が前方へ顎をしゃくった。「根の先に咲いているのは若華、自ら光っている。若華の下には土伯は入ってこない」'),
       T_('「土伯守著門，我過不去。門，要你自己過。」牠轉過身。「我回地縫去了。」', '“A Tubo keeps the gate, and I can’t pass it. The gate you must get through yourself.” It turns round. “I’m going back to the rift.”', '「門は土伯が守っていて、わたしは通れない。門は自分で抜けろ」黄獣は向きを変えた。「裂け目へ戻る」'),
     ];
-    g.talk(T_('黃獸', 'Yellow Beast', '黄獣'), L, [{ label: T_('知道了', 'I see', 'わかった') }]);
+    const P = pathFor(C, 'y'), end = P && P[P.length - 1], gt = end && C.back && C.back.rootAt(end[0], end[1]), pool = C.poolAt && C.poolAt();   // v0.10.42 D 指給你看：黑水、土伯、若華
+    const tb = n === 1 && end && C.backEnts ? C.backEnts.list.filter(e => e.type === '土伯' && U.cheb(e.x, e.y, end[0], end[1]) <= 24).sort((u, v) => U.cheb(u.x, u.y, end[0], end[1]) - U.cheb(v.x, v.y, end[0], end[1]))[0] : null;
+    const pts = n === 0 && pool ? [{ x: pool[0], y: pool[1], label: T_('黑水', 'black water', '黒水') }] : tb ? [{ x: tb.x, y: tb.y, label: T_('土伯', 'Tubo', '土伯') }] : n === 2 && gt ? [{ x: gt.x, y: gt.y - 1, label: T_('若華', 'Ruo flowers', '若華') }] : null;
+    g.talk(T_('黃獸', 'Yellow Beast', '黄獣'), L, [{ label: T_('知道了', 'I see', 'わかった') }], pts ? { points: pts } : undefined);
   }
 
   // ---------- 二、后土 ----------
@@ -199,8 +202,10 @@
     if (k && k.id === 'NW') {   // v0.10.39 西北最先：繫好了，后土說塊尖那頭醒了的東西（下一版是窮奇）
       g.talk(T_('后土', 'Houtu', '后土'), [T_('「繫上了。」他看著縫邊那個結，很久沒說話。', '“It’s tied.” He looks at the knot at the rift’s edge and is silent a long while.', '「結べたな」裂け目の縁の結び目を見つめ、彼は長いあいだ黙っていた。'),
         T_('「這一塊紙繃緊了，卡在塊尖上的那個東西也被擠醒了。牠在三點鐘那頭、靠圓心的大廳裡。父親在的時候，牠們就在了。」', '“This plate of the paper is taut now, and the thing wedged in its tip has been squeezed awake. It is in the great hall toward three o’clock, near the centre. They were there when my father was.”', '「この一枚の紙が張った。先に挟まっていたものも押し起こされた。三時の方角、中心寄りの大広間にいる。父がいたころから、あれらはいた」'),
-        T_('「另外三條，在別的塊上，骨縫的關卡著，過不去。要回根下，我送你一程。」', '“The other three cords are on other plates, and the gates in the bone seams are jammed shut. If you want to go back under the roots, I’ll see you part of the way.”', '「残りの三本は別の板の上だ。骨の縫い目の關が挟まって通れない。根の下へ戻るなら、途中まで送ろう」')],
-        [{ label: T_('送我回根下', 'Take me back under the roots', '根の下へ送ってもらう'), fn: () => { const e = guideEnt(C, 'h'); if (e) C.backEnts.remove(e); back(); } }, { label: T_('我自己走', 'I’ll make my own way', '自分で行く'), fn: () => { const e = guideEnt(C, 'h'); if (e) e.leaving = true; } }]);
+        T_('「另外三條，在別的塊上，骨縫的關卡著，過不去。」', '“The other three cords are on other plates, and the gates in the bone seams are jammed shut.”', '「残りの三本は別の板の上だ。骨の縫い目の關が挟まって通れない」'),
+        T_('「塊尖離這裡遠。離那裡最近的若木，我送你過去；剩下的，你自己走。要回根下也行。」', '“The tip is a long way from here. I’ll take you to the Ruomu nearest it; the rest of the way, you walk. Or back under the roots, if you’d rather.”', '「先はここから遠い。いちばん近い若木までは送ってやる。そこから先は自分で歩け。根の下へ戻るのでもいい」')],   // v0.10.42（劇本第十場）地縫到大廳一千格：送到離大廳最近的若木
+        [...(root.CH2_XIONG && root.CH2_XIONG.nearRoot(C) ? [{ label: T_('送我到離塊尖最近的若木', 'Take me to the Ruomu nearest the tip', '先にいちばん近い若木へ送ってもらう'), fn: () => { if (!root.CH2_XIONG.sendNear(C, g)) back(); } }] : []),
+          { label: T_('送我回根下', 'Take me back under the roots', '根の下へ送ってもらう'), fn: () => { const e = guideEnt(C, 'h'); if (e) C.backEnts.remove(e); back(); } }, { label: T_('我自己走', 'I’ll make my own way', '自分で行く'), fn: () => { const e = guideEnt(C, 'h'); if (e) e.leaving = true; } }]);
       return true;
     }
     g.talk(T_('后土', 'Houtu', '后土'), [T_('「繫上了。」他看著那個結，很久沒說話。', '“It’s tied.” He looks at the knot and is silent a long while.', '「結べたな」彼は結び目を見つめ、長いあいだ黙っていた。'),
