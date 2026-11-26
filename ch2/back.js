@@ -39,6 +39,9 @@
   const TUBO = { lightR: 10, darkR: 3, bloodR: 40, leash: 16, step: 0.3, home: 0.5, segs: 9, wind: 0.85, dash: 0.07, chargeDmg: 30, chargeCD: [5, 8], stun: 1.4, near: 32, safe: 3.5 };
   // 若華旁的螢（v0.10.4；《晉書·車胤傳》「練囊盛數十螢火以照書」）：每處根下十六隻，畫在夜色上面
   const FIREFLY = { n: 16, col: '216,245,154' };
+  // v0.10.31 石壁打不碎（使用者 2026-11-25：「第二章『壁』應該是不可擊碎」「嘗試做一個動畫我看看效果」，DAILY〈一百八十二〉）：
+  // dur 一下演多久、gap 同一格多久才再演一次、shake 壁字震多久、amp 震多大（格）、hz 震多快、ring 聲音沿壁傳幾格、wave 每格晚幾息、glow 每格白多久、sparks 火星幾點
+  const WALL_HIT = { dur: 0.8, gap: 0.25, shake: 0.34, amp: 0.07, hz: 26, ring: 3, wave: 0.07, glow: 0.34, sparks: 9 };
   const NUDGE_DAYS = 3;   // v0.10.27 使用者定（〈一百七十七〉丁）：繫維、長明株好幾天沒進展，回到根下（后土）或地縫（黃獸）多說一句方位，一天一回
   // v0.10.7 收第一段（docs/DAILY.md〈一百五十九〉）：
   // 捉螢：若華三格半內按 =，一塊麻布盛八隻成一囊；每處根下的螢一日長回四隻、最多十六隻
@@ -297,6 +300,7 @@
         if (g.under()) {
           if (!this.backEnts.list.some(e => e.type === '黃獸')) for (const [x, y] of this.yellowCells()) if (U.cheb(x, y, p.x, p.y) <= 40) { const sp = this.back.get(x, y) === '罅' ? null : [x, y]; if (sp) this.backEnts.add('黃獸', sp[0], sp[1], { moveT: 2, fx: 0, fy: -1 }); }
           if (this.look) this.lookTick(dt);
+          if (this.wallHits && this.wallHits.length) this.wallTick(dt);   // v0.10.31 打不碎的石壁
           this.tuboTick(dt); this.rootTick();
           this.applyTrees();   // v0.10.12 長明株照地上的天光亮暗
           this.huaT = (this.huaT || 0) - dt; if (this.huaT <= 0) { this.huaT = 2; this.huaTick(); this.treeTick(); }   // v0.10.7；v0.10.12 長明株
@@ -323,6 +327,7 @@
           const sk = !e && this.strandAt(t.x, t.y); if (sk) { this.cutStrand(sk); return true; }
         }
         if (g.under() && root.CH2_CORNERS && root.CH2_CORNERS.gather(this, g, t, e)) return true;   // v0.10.22 石下的玄狐、壁上的反字、漂來的東西
+        if (g.under() && !e && tch === '壁') { this.hitWall(t.x, t.y); return true; }   // v0.10.31 石壁：鏗的一聲，紋絲不動（原本只說「取不走」）
         if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.askCrack(); return true; }
         if (!g.under() && !e && this.severed()) { const k = (g.gateKeyAt && g.gateKeyAt(t.x, t.y)) || (g.netGateAt && g.netGateAt(t.x, t.y)), gt = k && g.player.gates[k] && g.player.gates[k].net !== undefined && !g.player.gates[k].water && (this.ensureBack().gates || []).find(o => o.id === g.player.gates[k].net); if (gt && !g.naming) { this.askTree(k); return true; } }   // v0.10.16 斷之後的路
         if (g.under() && w.get(t.x, t.y) === '華' && !e) { this.pickHua(t.x, t.y); return true; }   // v0.10.7 摘若華
@@ -1117,6 +1122,7 @@
           if (!p.dead && nx === p.x && ny === p.y) { g.hit(e, TUBO.chargeDmg); this.endCharge(e, 0.6); return; }   // 衝到人：頂一下，停住
           if (!this.backEnts.canStand('土伯', nx, ny, true) || this.backEnts.beastAt(nx, ny, e) || (c.dx && c.dy && (!this.backEnts.canStand('土伯', e.x + c.dx, e.y, true) || !this.backEnts.canStand('土伯', e.x, e.y + c.dy, true)))) {   // 撞上東西：愣一下
             g.fx.push({ type: 'float', x: e.x, y: e.y - 0.4, text: T_('撞', 'thud', 'ドン'), color: G.INK.black, t: 0, dur: 0.8 }); if (root.SFX && SFX.ram) SFX.ram();
+            if (this.back.get(nx, ny) === '壁') this.wallRing(nx, ny, c.dx, c.dy, false);   // v0.10.31 土伯撞上石壁：壁照樣紋絲不動（只演畫面，聲音是上面那一下）
             this.endCharge(e, TUBO.stun); return;
           }
           e.x = nx; e.y = ny; c.n--; e.trail.unshift([nx, ny]); if (e.trail.length > TUBO.segs + 1) e.trail.length = TUBO.segs + 1;
@@ -1267,6 +1273,88 @@
         c.restore();
         return true;
       },
+      // ---------- v0.10.31 石壁打不碎：鏗的一聲，迸幾點火星，壁字一震、白一下，聲音沿著石壁傳開 ----------
+      // 不耗力、不磨工具、壁一格不少。拿著工具是「鏗」、徒手是「咚」；頭一回多說一句壁是怎麼來的。土伯衝撞撞上壁也演（不說話）。
+      hitWall(x, y) {
+        const p = g.player, hard = !!(g.heldTool && g.heldTool());
+        if (!this.wallRing(x, y, p.fx, p.fy, hard)) return;
+        this.wallSound(hard);
+        const s = this.st(), first = !s.wallTold; s.wallTold = 1;
+        g.message(hard
+          ? (first ? T_('鏗——石壁紋絲不動。紙背的壁是地上的字化成泥、一層一層壓成的，鑿不開，只能繞著走。', 'Clang! The stone wall doesn’t budge. It was pressed layer upon layer from the words above that melted into mud; no tool cuts it. Go around.', 'カーン——石壁はびくともしない。表の字が泥に溶け、幾重にも押し固められたもので、削れない。回り道をしよう。') : T_('鏗——石壁紋絲不動。', 'Clang! The stone wall doesn’t budge.', 'カーン——石壁はびくともしない。'))
+          : (first ? T_('咚——石壁紋絲不動。紙背的壁是地上的字化成泥、一層一層壓成的，鑿不開，只能繞著走。', 'Thud. The stone wall doesn’t budge. It was pressed layer upon layer from the words above that melted into mud; no tool cuts it. Go around.', 'ゴツン——石壁はびくともしない。表の字が泥に溶け、幾重にも押し固められたもので、削れない。回り道をしよう。') : T_('咚——石壁紋絲不動。', 'Thud. The stone wall doesn’t budge.', 'ゴツン——石壁はびくともしない。')));
+      },
+      wallRing(x, y, dx, dy, hard) {   // 記下一下（畫面在 jig() 與 drawWallHits()）；同一格剛演過就不疊，回 false
+        const H = this.wallHits || (this.wallHits = []);
+        if (H.some(h => h.x === x && h.y === y && h.t < WALL_HIT.gap)) return false;
+        H.push({ x, y, dx: Math.sign(dx) || 0, dy: Math.sign(dy) || 0, hard: !!hard, t: 0, seed: (x * 73856093 ^ y * 19349663 ^ (H.length + 1) * 83492791) >>> 0 });
+        if (H.length > 6) H.shift();
+        return true;
+      },
+      wallTick(dt) { for (const h of this.wallHits) h.t += dt; this.wallHits = this.wallHits.filter(h => h.t < WALL_HIT.dur); },
+      wallSound(hard) {   // 石頭的悶響＋一點碎響；拿著工具另有幾個不成倍數的泛音（鏗）
+        if (!root.SFX || !SFX.play) return;
+        SFX.play((c, o, t) => {
+          const tone = (f, dur, v, type, to) => { const os = c.createOscillator(), gn = c.createGain(); os.type = type || 'sine'; os.frequency.setValueAtTime(f, t); if (to) os.frequency.exponentialRampToValueAtTime(to, t + dur); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(v, t + 0.004); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur); os.connect(gn); gn.connect(o); os.start(t); os.stop(t + dur + 0.05); };
+          tone(hard ? 150 : 110, 0.22, 0.34, 'sine', 58);
+          if (SFX.noiseBuf) { const src = c.createBufferSource(), f = c.createBiquadFilter(), gn = c.createGain(); src.buffer = SFX.noiseBuf; f.type = 'bandpass'; f.frequency.value = hard ? 3200 : 900; f.Q.value = hard ? 2.5 : 1; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(hard ? 0.32 : 0.2, t + 0.003); gn.gain.exponentialRampToValueAtTime(0.0001, t + (hard ? 0.06 : 0.09)); src.connect(f); f.connect(gn); gn.connect(o); src.start(t); src.stop(t + 0.15); }
+          if (hard) for (const [f, v, d] of [[1240, 0.07, 0.55], [1835, 0.045, 0.4], [2610, 0.03, 0.3], [3390, 0.018, 0.22]]) tone(f * (0.98 + Math.random() * 0.04), d, v, 'sine');
+        });
+      },
+      jig() {   // 給 render.js：這一幀哪幾格的字要挪（[dx, dy, 轉]，dx dy 以格計）；沒有就回 null
+        const H = this.wallHits; if (!H || !H.length || !g.under()) return null;
+        const B = this.back, m = new Map(), W = WALL_HIT;
+        for (const h of H) for (let j = -W.ring; j <= W.ring; j++) for (let i = -W.ring; i <= W.ring; i++) {
+          const d = Math.hypot(i, j); if (d > W.ring + 0.01) continue;
+          const X = h.x + i, Y = h.y + j; if (B.get(X, Y) !== '壁') continue;
+          const lt = h.t - d * W.wave; if (lt < 0 || lt > W.shake) continue;
+          const k = Math.pow(1 - lt / W.shake, 2) * (d ? 0.22 * (1 - d / (W.ring + 1)) : 1), w = Math.sin(lt * W.hz * 6.2832);
+          const push = d ? 0 : 0.6 * Math.max(0, 1 - lt / 0.06);   // 正中那一格先往裡一頓，再來回震
+          const key = U.key(X, Y), o = m.get(key) || [0, 0, 0];
+          o[0] += (h.dx * (push + w) + (h.dy ? w * 0.35 : 0)) * W.amp * k; o[1] += (h.dy * (push + w) + (h.dx ? w * 0.35 : 0)) * W.amp * k; o[2] += w * 0.05 * k; m.set(key, o);
+        }
+        return m.size ? m : null;
+      },
+      drawWallHits(R, c, T, ox, oy, jig) {
+        const B = this.back, W = WALL_HIT, rr = (sd, i) => { const v = Math.sin(i * 12.9898 + sd * 0.0078233) * 43758.5453; return v - Math.floor(v); };
+        const at = (X, Y) => {   // 照 render.js 畫地上的字那一套算出壁字的位置、大小、轉角（加上這一幀的震）
+          const r = U.hash2(X, Y, 99), j = jig && jig.get(U.key(X, Y));
+          return [ox + X * T + T / 2 + ((r >>> 16) & 255) / 255 * 4 - 2 + (j ? j[0] * T : 0), oy + Y * T + T / 2 + ((r >>> 24) & 255) / 255 * 4 - 2 + (j ? j[1] * T : 0), T * (0.84 + ((r >>> 8) & 255) / 255 * 0.16) * DB['壁'].vis[0], ((r & 255) / 255 - 0.5) * 0.16 + (j ? j[2] : 0)];
+        };
+        const bright = (ch, col, x, y, sz, rot, a) => { const b = R.back; R.back = false; try { R.drawGlyph(ch, col, x, y, sz, rot, a); } finally { R.back = b; } };   // 不走紙背的配色，畫亮白的
+        c.save(); c.globalCompositeOperation = 'lighter';
+        for (const h of this.wallHits) {
+          // 聲音沿著石壁傳開：三格內的壁照遠近先後白一下，正中那格最亮
+          for (let j = -W.ring; j <= W.ring; j++) for (let i = -W.ring; i <= W.ring; i++) {
+            const d = Math.hypot(i, j); if (d > W.ring + 0.01) continue;
+            const X = h.x + i, Y = h.y + j; if (B.get(X, Y) !== '壁') continue;
+            const lt = h.t - d * W.wave; if (lt < 0 || lt > W.glow) continue;
+            const a = Math.sin(Math.PI * lt / W.glow) * (d ? 0.42 * (1 - d / (W.ring + 1)) : 0.75) * (h.hard ? 1 : 0.7); if (a < 0.02) continue;
+            const q = at(X, Y); bright('壁', '#f6f1e2', q[0], q[1], q[2], q[3], a);
+          }
+          const sx = ox + (h.x + 0.5 - h.dx * 0.48) * T, sy = oy + (h.y + 0.5 - h.dy * 0.48) * T;   // 碰到的那一點：壁朝人的那一面
+          if (h.t < 0.12) { const k = 1 - h.t / 0.12, rad = T * (0.25 + 0.45 * (1 - k)), gr = c.createRadialGradient(sx, sy, 0, sx, sy, rad); gr.addColorStop(0, 'rgba(255,246,222,' + (0.85 * k).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,246,222,0)'); c.fillStyle = gr; c.fillRect(sx - rad, sy - rad, rad * 2, rad * 2); }
+          const base = Math.atan2(-h.dy, -h.dx);   // 火星往人這邊彈回來
+          for (let i = 0; i < (h.hard ? W.sparks : 5); i++) {
+            const life = h.hard ? 0.22 + rr(h.seed, i * 3) * 0.3 : 0.35 + rr(h.seed, i * 3) * 0.25; if (h.t > life) continue;
+            const ang = base + (rr(h.seed, i * 3 + 1) - 0.5) * 2.6, sp = (h.hard ? 3.2 + rr(h.seed, i * 3 + 2) * 4.2 : 0.6 + rr(h.seed, i * 3 + 2) * 0.8) * T, k = h.t / life;
+            const dist = (tt) => sp * tt * (1 - tt / (2 * life));   // 越飛越慢
+            const x1 = sx + Math.cos(ang) * dist(h.t), y1 = sy + Math.sin(ang) * dist(h.t);
+            if (h.hard) { const t0 = Math.max(0, h.t - 0.05), x0 = sx + Math.cos(ang) * dist(t0), y0 = sy + Math.sin(ang) * dist(t0), a = (1 - k * k).toFixed(3);   // 一道拖著尾巴的火星：頭白、越飛越橘
+              c.lineCap = 'round'; c.strokeStyle = 'rgba(255,' + Math.round(200 - 80 * k) + ',' + Math.round(120 - 90 * k) + ',' + (0.55 * (1 - k * k)).toFixed(3) + ')'; c.lineWidth = Math.max(2, T * 0.085); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+              c.strokeStyle = 'rgba(255,248,226,' + a + ')'; c.lineWidth = Math.max(1, T * 0.035); c.beginPath(); c.moveTo((x0 + x1) / 2, (y0 + y1) / 2); c.lineTo(x1, y1); c.stroke(); }
+            else { c.fillStyle = 'rgba(200,196,186,' + (0.45 * (1 - k)).toFixed(3) + ')'; c.beginPath(); c.arc(x1, y1, T * (0.04 + 0.05 * k), 0, 7); c.fill(); }   // 徒手：一點石粉
+          }
+        }
+        c.globalCompositeOperation = 'source-over';
+        for (const h of this.wallHits) {   // 「鏗」（徒手「咚」）從碰到的地方浮起來、淡掉
+          if (h.t > 0.75) continue;
+          const k = h.t / 0.75, ch = h.hard ? ((root.I18N && I18N.t) ? I18N.t('鏗') : '鏗') : '咚';
+          const bx = ox + (h.x + 0.5 - h.dx * 0.48) * T + (h.dy ? T * 0.62 : 0), by = oy + (h.y + 0.5 - h.dy * 0.48) * T - (h.dy ? 0 : T * 0.72);   // 碰到那一點的上方（面朝上下時在旁邊），不壓在人字上
+          bright(ch, h.hard ? '#f3e7c8' : '#d9d4c8', bx, by - T * 0.45 * k, T * (0.4 + 0.08 * Math.min(1, h.t * 8)), 0, Math.min(1, h.t * 10) * (1 - k * k) * 0.95);
+        }
+        c.restore();
+      },
       drawLit(R, ox, oy, x0, x1, y0, y1, now) {   // 畫在夜色上面的：若華旁的螢、衝撞的預告、身上的血手印
         const c = R.ctx, T = R.T || R.tile || 32, B = this.back, p = g.player; if (!B) return;
         c.save();
@@ -1292,7 +1380,7 @@
           }
         } }
         { const TR = this.st().trees || {}, k = this.sun(), col = TREE.col.join(','); for (const id in TR) {   // v0.10.12 長明株：長成了一道天光從上頭漏下來（地上白天濃、入夜淡，光裡有塵）；還在長的一根細莖往上伸
-          const t = TR[id]; if (!t || t.x < x0 - 3 || t.x > x1 + 3 || t.y < y0 - 1 || t.y > y1 + 30) continue;
+          const t = TR[id]; if (!t || !isFinite(t.x) || !isFinite(t.y) || t.x < x0 - 3 || t.x > x1 + 3 || t.y < y0 - 1 || t.y > y1 + 30) continue;   // v0.10.31：沒有座標的紀錄（壞檔、測試留下的）跳過，原本整幀畫不出來
           const sx = ox + (t.x + 0.5) * T, sy = oy + (t.y + 0.5) * T;
           if (!t.grown) { const pr = Math.max(0, Math.min(1, (g.day() - t.day + g.dayT()) / TREE.grow)), L = T * (0.5 + 4 * pr); c.strokeStyle = 'rgba(251,231,166,' + (0.25 + 0.3 * pr) + ')'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(sx, sy - T * 0.3); c.quadraticCurveTo(sx + Math.sin(now + t.x) * T * 0.15, sy - T * 0.3 - L * 0.5, sx, sy - T * 0.3 - L); c.stroke(); continue; }
           const top = oy + y0 * T - T, a = 0.035 + 0.1 * k, wb = T * 1.5, wt = T * 0.8;
@@ -1337,6 +1425,7 @@
           R.drawGlyph('手', '#c0392b', px + T * 0.36, py - T * 0.34, T * 0.42, -0.3, a);
         }
         c.restore();
+        if (this.wallHits && this.wallHits.length) this.drawWallHits(R, c, T, ox, oy, this.jig());   // v0.10.31 打不碎的石壁
         if (root.CH2_CORNERS) root.CH2_CORNERS.drawLit(this, g, R, ox, oy, x0, x1, y0, y1, now);   // v0.10.22 石下的玄狐、狐燈、反字、漂來的東西、斗柄指著的那一角
       },
     };

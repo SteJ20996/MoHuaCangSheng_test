@@ -7084,7 +7084,7 @@ const result = await page.evaluate(async () => {
         localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: { YD_ZZZ: { t: 1 }, BOGUS1: { t: 1 } } })); A.reload(); A.unlock('CRAFT', {}); const kept = JSON.parse(localStorage.getItem(A.KEY)).got;
         ok('v0.10.23: an unknown YD_ record (an achievement of a chapter not installed) is kept when the list is saved, while other unknown ids are still dropped; the earned count skips it', !!kept.YD_ZZZ && !kept.BOGUS1 && A.count() === 1, Object.keys(kept));
         if (keepAch === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepAch); A.reload();
-        Object.assign(st, JSON.parse(keepState)); for (const k of ['tuboN', 'rootN', 'fanN', 'yanN', 'end', 'ev']) if (JSON.parse(keepState)[k] === undefined) delete st[k];
+        Object.assign(st, JSON.parse(keepState)); for (const k of ['tuboN', 'rootN', 'fanN', 'yanN', 'end', 'ev', 'trees', 'knots', 'yeming']) if (JSON.parse(keepState)[k] === undefined) delete st[k];   /* v0.10.31：trees、knots、yeming 原本沒有的也刪掉（留下沒座標的株，後面畫紙背時會出錯） */
         // 魔物誌：幽都八張，遇過（初見）才翻開；第一章「博物」照舊只算十二張
         const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕'].indexOf(t) < 0);
         const been1 = st.been; st.been = 0; const hShut = g.codexHtml(), nShut = g.codexList().length; st.been = 1;
@@ -7113,6 +7113,20 @@ const result = await page.evaluate(async () => {
         ok('v0.10.26: under the paper you can discard too — the bag is left on the back of the paper, saved with it (not with the surface), and is still there after loading', bt, { k, under: g.under(), wood: g.count('木') });
         if (k) { const [x, y] = U.unkey(k), r0 = g.world.tossed.get(k); g.world.bags.delete(k); g.world.set(x, y, (r0 && r0.was) || '白'); g.world.tossed.delete(k); }
         p.bag = kb; p.sel = ks; g.barSig = ''; g.buildBag(); C.noCut = true; C.cross('front'); C.noCut = false; p.ch2.been = been0; if (fuel0 !== undefined && p.worn['帽']) p.worn['帽'].fuel = fuel0; }
+      { // v0.10.31 石壁打不碎（使用者 2026-11-25：「第二章『壁』應該是不可擊碎」「嘗試做一個動畫我看看效果」）：鏗的一聲、火星、壁字一震、聲音沿壁傳開；不耗力、不磨工具
+        const been0 = p.ch2.been, kt = p.tools, ki = p.tool, fuel0 = p.worn['帽'] && p.worn['帽'].fuel, told0 = p.ch2.wallTold; C.noCut = true; C.cross('back'); C.noCut = false; const B = g.world;
+        for (let y = p.y - 3; y <= p.y + 3; y++) for (let x = p.x - 3; x <= p.x + 5; x++) B.set(x, y, x >= p.x + 1 ? '壁' : '白');
+        p.fx = 1; p.fy = 0; p.tools = [{ n: '鎢鋼鎬', c: 1, dur: 137 }]; p.tool = 0; delete p.ch2.wallTold; C.wallHits = []; g.action = null; const sta0 = p.sta;
+        g.pressGather(); const h1 = (C.wallHits || [])[0], m1 = g.msgText, j1 = C.jig();
+        const hitOk = B.get(p.x + 1, p.y) === '壁' && !g.action && !!h1 && h1.hard && h1.x === p.x + 1 && h1.dx === 1 && /鏗——石壁紋絲不動。紙背的壁/.test(m1) && p.ch2.wallTold === 1 && p.sta === sta0 && p.tools[0].dur === 137;
+        g.pressGather(); const noStack = C.wallHits.length === 1;   // 同一格剛演過不疊
+        C.wallTick(0.1); const j2 = C.jig(), ring = !!j2 && j2.has((p.x + 2) + ',' + p.y) && !!j1 && j1.has((p.x + 1) + ',' + p.y) && !j1.has((p.x - 1) + ',' + p.y);   // 震先到正中那格，再沿壁傳過去；空地不動
+        let drew = true; try { g.renderer.draw(g, 0.016, 1); } catch (e) { drew = String(e); }
+        C.wallTick(1); const gone = C.wallHits.length === 0 && C.jig() === null;
+        p.tool = -1; g.pressGather(); const h2 = C.wallHits[0], hand = !!h2 && !h2.hard && /^<i>咚——石壁紋絲不動。<\/i>$/.test(g.msgText);
+        ok('v0.10.31 (user): under the paper a stone wall can’t be broken — facing it, E rings (鏗; bare-handed 咚) with sparks, the wall glyph shudders and the ring runs along the wall; the first time it says why; no stamina, no tool wear, the wall stays', hitOk && noStack && ring && drew === true && gone && hand, { hitOk, m1: String(m1).slice(0, 30), noStack, ring, drew, gone, hand, sta: [sta0, p.sta] });
+        C.wallHits = []; p.tools = kt; p.tool = ki; if (told0 === undefined) delete p.ch2.wallTold; else p.ch2.wallTold = told0;
+        C.noCut = true; C.cross('front'); C.noCut = false; p.ch2.been = been0; if (fuel0 !== undefined && p.worn['帽']) p.worn['帽'].fuel = fuel0; }
       C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > U_r4(250 * 1899 / 899) - 10 && p.worn['帽'].fuel <= U_r4(250 * 1899 / 899);   /* v0.10.25：升級照 1899／899 補（原本 1000／500＝五百） */ p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
       ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead, fuel: p.worn['帽'] && p.worn['帽'].fuel });
     } finally {
