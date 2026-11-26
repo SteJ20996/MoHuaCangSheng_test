@@ -861,7 +861,7 @@
         if (e.x < x0 || e.x > x1 || e.y < y0 || e.y > y1) continue;
         const px = ox + e.rx * T + T / 2, py = oy + e.ry * T + T / 2, d = DB[e.type];
         if (back) {   // v0.10.0 紙背：生靈八格內在燈帽的光裡才看得清，在別的光（若華、燈、地縫）裡多遠都看得見
-          if (Math.hypot(e.x - p.x, e.y - p.y) > 8 && !lights.some(l => Math.hypot(e.x + 0.5 - (l.cx === undefined ? l.x + 0.5 : l.cx), e.y + 0.5 - (l.cy === undefined ? l.y + 0.5 : l.cy)) <= l.r)) continue;
+          if (Math.hypot(e.x - p.x, e.y - p.y) > 8 && !e.boss2 && !lights.some(l => Math.hypot(e.x + 0.5 - (l.cx === undefined ? l.x + 0.5 : l.cx), e.y + 0.5 - (l.cy === undefined ? l.y + 0.5 : l.cy)) <= l.r)) continue;
           if (ch2 && ch2.drawEnt(this, e, px, py, T, now)) continue;
         }
         if (e.type === '魄') {

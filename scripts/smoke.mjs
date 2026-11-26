@@ -7181,12 +7181,12 @@ const result = await page.evaluate(async () => {
         if (keepAch === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepAch); A.reload();
         Object.assign(st, JSON.parse(keepState)); for (const k of ['tuboN', 'rootN', 'fanN', 'yanN', 'end', 'ev', 'trees', 'knots', 'yeming']) if (JSON.parse(keepState)[k] === undefined) delete st[k];   /* v0.10.31：trees、knots、yeming 原本沒有的也刪掉（留下沒座標的株，後面畫紙背時會出錯） */
         // 魔物誌：幽都八張，遇過（初見）才翻開；第一章「博物」照舊只算十二張
-        const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕'].indexOf(t) < 0);
+        const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕', '窮奇'].indexOf(t) < 0);
         const been1 = st.been; st.been = 0; const hShut = g.codexHtml(), nShut = g.codexList().length; st.been = 1;
         const h0 = g.codexHtml(); p.creatures.push('土伯', '燕'); const h1 = g.codexHtml(); p.creatures = cr0; p.codex = keepCodex; const nOpen = g.codexList().length; st.been = been1;
-        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 20, { nShut, nOpen });
+        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-one (v0.10.40: Qiongqi)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 21, { nShut, nOpen });
         const cards = (h) => (h.split('<h3>幽都</h3>')[1] || '').split('<h3>')[0];
-        ok('v0.10.23: the bestiary gains a Youdu group of eight (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 8 && (cards(h1).match(/codex-card locked/g) || []).length === 6 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
+        ok('v0.10.23: the bestiary gains a Youdu group of nine (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 9 && (cards(h1).match(/codex-card locked/g) || []).length === 7 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = cB[0] + 1; p.y = p.ry = cB[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
@@ -7233,13 +7233,13 @@ const result = await page.evaluate(async () => {
         st.root1 = g.day(); const b1 = ids(); st.houtu = { gate: (BK.gates[0] || {}).id, met: g.day() }; const b2 = ids();
         st.knotTip = 1; const b3 = ids();   // v0.10.39 西北最先：先在地縫邊繫上手上那截
         st.nw = g.day(); const b3s = ids(); st.open = { '0-2': 1 }; const b3o = ids(), knot = g.nextSteps().find(o => o.id === 'ch2-knot');   // 別塊都封著時指去塊尖的大廳；0–2 的關開了，才指東北那一角
-        const order39 = b3.includes('ch2-nw') && !b3.includes('ch2-knot') && b3s.includes('ch2-lair') && !b3s.includes('ch2-knot') && !b3s.includes('ch2-nw') && b3o.includes('ch2-knot') && !!knot && /東北/.test(knot.t) && /1／4/.test(knot.t);
+        const order39 = b3.includes('ch2-nw') && !b3.includes('ch2-knot') && b3s.includes('ch2-qq') && !b3s.includes('ch2-knot') && !b3s.includes('ch2-nw') && b3o.includes('ch2-knot') && !!knot && /東北/.test(knot.t) && /1／4/.test(knot.t);
         st.knots = { NE: 1, SW: 1, SE: 1 }; const b4 = ids(); st.flip = { p: 0.1 }; const b5 = (g.nextPick()[0] || {}).id; delete st.flip;
         g.toggleNext(); const pan = document.getElementById('nextstep'), shown = !pan.classList.contains('hidden') && /開放世界/.test(pan.textContent) && pan.querySelectorAll('.next-card').length === 3; g.toggleNext();
         JSON.parse(keepV).forEach((v, i) => { if (v === null) delete st[keepK[i]]; else st[keepK[i]] = v; });
         C.noCut = true; C.cross('front'); C.noCut = false; S.been = been1; if (fuel0 !== undefined && p.worn['帽']) p.worn['帽'].fuel = fuel0;
         const ch1Gone = ['ship', 'cour', 'isle', 'ghost', 'lamp', 'hut', 'sky', 'xuan'].every(k => !b0.includes(k));
-        ok('v0.10.32 (user): Next step covers the back of the paper too — above, with the cord in hand, it points down the rift (which way, how far); below, chapter one’s advice gives way to the chapter’s own order: the first Ruomu root, wait for Houtu, talk to him, tie the cord in your hand at the rift first (v0.10.39), then go to the plate’s tip while the other plates are sealed, tie the corners whose plates are open (which way and how far, how much hemp), let Houtu draw the headrope once all four are tied and grow ever-bright trees, hold the paper while it turns; things to do below (look down, fireflies, fungus)',
+        ok('v0.10.32 (user): Next step covers the back of the paper too — above, with the cord in hand, it points down the rift (which way, how far); below, chapter one’s advice gives way to the chapter’s own order: the first Ruomu root, wait for Houtu, talk to him, tie the cord in your hand at the rift first (v0.10.39), then go to the plate’s tip and slay Qiongqi while the other plates are sealed (v0.10.40), tie the corners whose plates are open (which way and how far, how much hemp), let Houtu draw the headrope once all four are tied and grow ever-bright trees, hold the paper while it turns; things to do below (look down, fireflies, fungus)',
           upOk && ch1Gone && b0.includes('ch2-root') && b0.includes('ch2-look') && b1.includes('ch2-houtu') && b2.includes('ch2-talk') && order39 && !!knot && /麻/.test(knot.d) && /方，約/.test(knot.at || '') && b4.includes('ch2-join') && b4.includes('ch2-tree') && b5 === 'ch2-flip' && shown,
           { upOk, down: down && down.at, ch1Gone, b0, b1, b2, b3, b3s, b3o, order39, b4, b5, shown });
         // 舊存檔：第二章的進度清掉，身上的與燈帽留著，紙背櫃裡、囊裡的搬到地縫旁的櫃，人在紙背的送回地縫旁；清過一次就不再清
@@ -7300,6 +7300,63 @@ const result = await page.evaluate(async () => {
         ok('v0.10.39 (user): the plates meet in bone seams 骨 that bend like a pinwheel and bite together tooth by tooth (several runs round a circle), with the fontanel 囟 at the centre ringed in bone; the two gates 關 between plates are sealed; bone, gate and fontanel can’t be walked or seen through, the hard road 坦 can', !r.err && r.hub && r.seams >= 3 && r.gates, r);
         ok('v0.10.39 (user: 70% beyond the walls): about a fifth to a third of the paper is open (caves, tunnels, wide roads), with wide roads among it; from the rift you can walk to the first plate’s great hall but never out of the first plate', !r.err && r.open >= 0.15 && r.open <= 0.32 && r.road > 0.01 && r.walk.lair && !r.walk.cross && r.walk.done, r);
         ok('v0.10.39: under the paper directions are mirrored (screen right is west); bone, gate and fontanel ring when struck, each with its own words; a Ruomu on a sealed plate is listed but the root road won’t go there until that plate’s gate opens', !r.err && r.dir && r.hit && r.sealed === true, r);
+      }
+      { // v0.10.40 窮奇（使用者定，docs/DAILY.md〈一百九十〉）：西北繫上才醒、撲首滅燈帽、翼越落在影上、不離塊尖、逍遙不惹不動手、斃了開往東北的關
+        const been0 = p.ch2.been, fuel0 = p.worn['帽'] && p.worn['帽'].fuel, hat40 = p.worn['帽'], d40 = g.diff, r = {}, X = window.CH2_XIONG;
+        const k40 = ['nw', 'xiong', 'open', 'qqSeen', 'qqHeadTip', 'qqLeapTip', 'root1', 'houtu', 'knotTip', 'knots'], keep40 = JSON.stringify(k40.map(k => p.ch2[k] === undefined ? null : p.ch2[k]));
+        let B = null, gateUndo = [];
+        try {
+          C.noCut = true; C.cross('back'); C.noCut = false; B = g.world; const st = C.st(), L = C.lairOf(0), E = C.backEnts;
+          p.worn['帽'] = { n: '燈帽', c: 1, fuel: 1500 }; E.list = E.list.filter(e => e.type !== '窮奇'); for (const k of k40) delete st[k]; st.root1 = g.day(); st.houtu = { met: 1, told: 1, gate: B.gates[0].id }; st.knotTip = 1;
+          const free = (x, y) => { const d = G.DB[B.get(x, y)]; if (!d || !(d.walk > 0) || B.get(x, y) === '黑') B.set(x, y, '白'); };
+          const put = (x, y) => { free(x, y); p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; };
+          put(L.x - 20, L.y); C.tick(0.1); const before = !X.alive(C);
+          st.nw = g.day(); document.querySelectorAll('.toast').forEach(t => t.remove()); C.tick(0.1); const e = X.alive(C);
+          r.spawn = { before, ok: !!e && U.cheb(e.x, e.y, L.x, L.y) <= 8 && e.hp === g.bigHp(1500) && e.max === e.hp && e.boss2 && e.awake, toast: [...document.querySelectorAll('.toast')].some(t => /窮奇狀如虎/.test(t.textContent)) };
+          const ids = g.nextSteps().map(q => q.id); r.guide = { next: ids.includes('ch2-qq') && !ids.includes('ch2-lair'), place: C.guidePlaces().some(q => q.id === 'yd-qq'), help: !!CH2_HELP.ENTRIES.find(x => x.t[0] === '窮奇'), card: !!CH2_CODEX.list.find(c => c.id === '窮奇') };
+          // 撲首：挨著縮身、頭上紅「首」，撲中了燈帽滅十二息；趁縮身走開就撲空
+          put(e.x + 1, e.y); e.headCD = 0; e.leapCD = 99; e.moveT = 0; e.stunT = 0; e.head = null; e.leap = null; g.updateStats(0.01);
+          const hat0 = g.hatLight(), hp0 = p.hp; C.act(e, p, 1, 0.05); const wound = !!e.head; g.renderer.draw(g, 0.016, 1); C.etick(e, p, 1, 0.8);
+          r.head = { wound, hit: p.hp < hp0, out: C.hatOut() && C.hatOutT === 12, hat: [hat0 > 0, g.hatLight() === 0] };
+          C.tick(12.01); r.head.back = !C.hatOut() && g.hatLight() > 0;
+          p.hp = 100; e.headCD = 0; C.act(e, p, 1, 0.05); put(e.x + 3, e.y); const hp1 = p.hp; C.etick(e, p, 3, 0.8); r.head.miss = p.hp === hp1 && !C.hatOut();
+          // 翼越：隔著幾格振翅飛起，影子落在你腳下；中間有壁也擋不住；落地愣一下；走開就落空
+          for (let x = e.x + 1; x <= e.x + 10; x++) free(x, e.y); B.set(e.x + 4, e.y, '壁'); B.set(e.x + 4, e.y - 1, '壁'); B.set(e.x + 4, e.y + 1, '壁'); gateUndo.push([e.x + 4, e.y], [e.x + 4, e.y - 1], [e.x + 4, e.y + 1]);
+          put(e.x + 8, e.y); p.hp = 100; e.leapCD = 0; e.headCD = 99; e.stunT = 0; e.moveT = 0; const tx = p.x, ty = p.y; C.act(e, p, 8, 0.05);
+          const rise = !!e.leap && e.leap.x === tx && e.leap.y === ty; g.renderer.draw(g, 0.016, 1); C.etick(e, p, 8, 1.4);
+          r.leap = { rise, landed: !e.leap && U.cheb(e.x, e.y, tx, ty) <= 1, hit: p.hp < 100, stun: e.stunT > 0 };
+          e.stunT = 0; e.leapCD = 0; e.headCD = 99; e.x = e.rx = tx - 8; e.y = e.ry = ty; put(tx, ty); C.act(e, p, 8, 0.05); put(tx + 3, ty); const hp2 = p.hp; C.etick(e, p, 8, 1.4); r.leap.miss = p.hp === hp2;
+          // 命條：醒著、三十格內寫窮奇
+          g.bossSig = ''; g.bossBar(); const bar = document.getElementById('bossbar'); r.bar = !bar.classList.contains('hidden') && /窮奇/.test(document.getElementById('bossbar-name').textContent) && new RegExp('／' + e.max).test(document.getElementById('bossbar-note').textContent);
+          // 不離塊尖：人走遠了回大廳
+          e.stunT = 0; e.head = null; e.leap = null; e.x = e.rx = L.x + 6; e.y = e.ry = L.y; put(L.x - 40, L.y); const h0 = e.home; let back = false; for (let i = 0; i < 40 && !back; i++) { e.moveT = 0; C.act(e, p, 40, 0.3); back = U.cheb(e.x, e.y, h0[0], h0[1]) <= 2; } r.leash = back;
+          // 逍遙：不惹不動手、不飛
+          g.diff = Object.assign({}, d40, { key: 'story' }); put(e.x + 1, e.y); e.headCD = 0; e.leapCD = 0; e.angry = 0; e.provoked = 0; e.moveT = 0; C.act(e, p, 1, 0.05); const calmHead = !e.head; put(e.x + 8, e.y); e.moveT = 0; C.act(e, p, 8, 0.05); r.calm = calmHead && !e.leap; g.diff = d40;
+          // 斃了：開往東北那一塊（第三塊）的關，骨變成坦；后土說一回；重新生出的紙背照樣是開的
+          const gt = B.P.gates.find(t => t.a === 0 && t.b === 2); document.querySelectorAll('.toast').forEach(t => t.remove()); e.hp = 0; g.kill(e);
+          let tan = 0, guan = 0; for (let y = gt.y - 3; y <= gt.y + 3; y++) for (let x = gt.x - 3; x <= gt.x + 3; x++) { if (B.shapeAt(x, y) !== 'gate') continue; if (B.get(x, y) === '坦') tan++; else guan++; }
+          const ne = B.knots.find(k => k.id === 'NE'), kn = g.nextSteps().find(q => q.id === 'ch2-knot');
+          r.kill = { gone: !X.alive(C), qq: !!(st.xiong && st.xiong.qq), open: !!(st.open && st.open['0-2']), tan, guan, walk: B.openAt(gt.x, gt.y) && G.DB['坦'].walk > 0, ne: C.plateOpen(ne) && !!kn && /東北/.test(kn.t), toast: [...document.querySelectorAll('.toast')].some(t => /窮奇斃/.test(t.textContent)) && [...document.querySelectorAll('.toast')].some(t => /關開了/.test(t.textContent)) };
+          g.talking = null; C.talkHoutu(false); const hT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0); g.talking = null; C.talkHoutu(false); const hT2 = g.talking ? document.getElementById('talk-text').textContent : ''; if (g.talking) g.talkPick(0);
+          r.houtu = /少皞/.test(hT) && /還有三個/.test(hT) && !/少皞/.test(hT2);
+          B.chunks.clear(); r.regen = B.get(gt.x, gt.y) === '坦' || B.shapeAt(gt.x, gt.y) !== 'gate';
+          C.tick(0.1); r.noRespawn = !X.alive(C);
+          // 檮杌還沒做：東北繫上，往第二塊的關先開
+          st.knots = { NE: g.day() }; document.querySelectorAll('.toast').forEach(t => t.remove()); C.tick(0.1); r.later = !!(st.open && st.open['2-1']) && C.plateOpen(B.knots.find(k => k.id === 'SW'));
+          for (const t of B.P.gates) for (let y = t.y - 3; y <= t.y + 3; y++) for (let x = t.x - 3; x <= t.x + 3; x++) if (B.shapeAt(x, y) === 'gate') gateUndo.push([x, y]);
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          if (B) { const st = C.st(); delete st.open; B.chunks.clear(); for (const [x, y] of gateUndo) { const b0 = B.base(x, y); B.set(x, y, b0); } }
+          C.hatOutT = 0; if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => e.type !== '窮奇'); g.diff = d40;
+          JSON.parse(keep40).forEach((v, i) => { if (v === null) delete p.ch2[k40[i]]; else p.ch2[k40[i]] = v; });
+          if (g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; }
+          p.worn['帽'] = hat40; if (fuel0 !== undefined && p.worn['帽']) p.worn['帽'].fuel = fuel0; p.ch2.been = been0; p.hp = p.hpMax; g.bossSig = ''; document.querySelectorAll('.toast').forEach(t => t.remove());
+        }
+        ok('v0.10.40 (user): Qiongqi sleeps in the first plate’s tip until the northwest cord is tied, then appears in its hall (life by difficulty, a boss bar), says what it is, and is the next step and a place under Directions; it has a help entry and a bestiary card', !r.err && r.spawn.before && r.spawn.ok && r.spawn.toast && r.guide.next && r.guide.place && r.guide.help && r.guide.card && r.bar, r);
+        ok('v0.10.40: “eats people head first” — next to you it crouches (a red 首 over your head), then springs at your head: it hurts and the lamp hat goes out for twelve seconds; step away while it crouches and it misses', !r.err && r.head.wound && r.head.hit && r.head.out && r.head.hat[0] && r.head.hat[1] && r.head.back && r.head.miss, r);
+        ok('v0.10.40: “it has wings” — from a distance it rises and its shadow falls where you stand; walls between do not stop it; it lands there (hurting you if you stayed) and is dazed a moment; step away and it lands on nothing', !r.err && r.leap.rise && r.leap.landed && r.leap.hit && r.leap.stun && r.leap.miss, r);
+        ok('v0.10.40: it never leaves the tip (go far and it goes back to its hall); on 逍遙 it neither springs nor flies unless provoked', !r.err && r.leash && r.calm, r);
+        ok('v0.10.40: slain, its bones loosen from the seam — the gate to the northeast plate opens (the gate’s bone turns to hard road, also after the back is regenerated), the northeast corner becomes the next step, Houtu speaks of it once, and it does not come back; until Taowu exists, tying the northeast opens the gate to the second plate', !r.err && r.kill.gone && r.kill.qq && r.kill.open && r.kill.tan > 0 && r.kill.guan === 0 && r.kill.walk && r.kill.ne && r.kill.toast && r.houtu && r.regen && r.noRespawn && r.later, r);
       }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};

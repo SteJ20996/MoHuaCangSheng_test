@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.39';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.40';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -1493,7 +1493,7 @@
       ], [{ label: tr('看製作欄（燈火）', 'Open crafting (Light)', '製作欄を見る（灯火）'), fn: () => { this.craftCat = '燈火'; if ($('craft').classList.contains('hidden')) this.toggleCraft(); else this.buildCraft(); } }, { label: tr('知道了', 'Got it', 'わかった') }]);
     }
     anyHat() { return this.player.worn['帽'] || this.player.bag.find(s => s.n === '燈帽') || null; }
-    hatLight() { const h = this.hat(); if (!h || !(h.fuel > 0)) return 0; if (this.hat2()) return this.player.hatIdle ? 0 : HAT2_LIGHT; return ITEMS['燈帽'].light; }   // v0.10.7：升級過的燈帽在身邊有別的光（手上的螢囊、若華、燈）時真的熄著，不再白亮著（原本只是不燒蠟燭）
+    hatLight() { const h = this.hat(); if (!h || !(h.fuel > 0)) return 0; if (this.ch2 && this.ch2.hatOut && this.ch2.hatOut()) return 0; if (this.hat2()) return this.player.hatIdle ? 0 : HAT2_LIGHT; return ITEMS['燈帽'].light; }   // v0.10.7：升級過的燈帽在身邊有別的光（手上的螢囊、若華、燈）時真的熄著，不再白亮著（原本只是不燒蠟燭）
     hat2() { const c = this.player && this.player.ch2; return !!(c && c.hat); }   // v0.10.0：燈帽升級了沒（第一次順著地維下去時升級，ch2/ 叫 hatUpgrade()）
     hatMax() { return this.hat2() ? HAT2_FUEL : HAT_FUEL; }
     hatRefitText() { const two = this.hat2(); return tr('燈帽續上一根蠟燭：' + (two ? '一千八百九十九' : '八百九十九') + '息。', 'The lamp hat takes a fresh candle: ' + (two ? 1899 : 899) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + (two ? '千八百九十九' : '八百九十九') + '秒。'); }   // v0.9.140／v0.10.25 使用者定：899／1899
@@ -1655,7 +1655,7 @@
       const hat = this.hat();
       const otherLight = w.lightNear(p.x, p.y, 3) || this.heldLight() > 0 || this.ents.dragonNear(p.x, p.y, 3);   // 三格內有別的光，燈帽先熄著
       p.hatIdle = !!(this.under() && dark > 0.5 && this.heldLight() > 0);   // v0.10.7：記下來給 hatLight()——只在紙背、手上有光（螢囊、火把）時，升級過的燈帽才真的熄掉；地上照舊（燈旁熄了會讓虎豹、魄不怕人，v0.10.8 自查改）
-      if (dark > 0.5 && hat && hat.fuel > 0 && !otherLight) { const was = hat.fuel; hat.fuel = Math.max(0, hat.fuel - dt * (this.ents.ghostNear(p.x, p.y, 2) ? HAT_GHOST_BURN : 1));   // 魄兩格內：蠟燭燒三倍快
+      if (dark > 0.5 && hat && hat.fuel > 0 && !otherLight && !(this.ch2 && this.ch2.hatOut && this.ch2.hatOut())) { const was = hat.fuel; hat.fuel = Math.max(0, hat.fuel - dt * (this.ents.ghostNear(p.x, p.y, 2) ? HAT_GHOST_BURN : 1));   // 魄兩格內：蠟燭燒三倍快   // v0.10.40 窮奇撲首、燈帽滅著時不燒
         this.candleCue(was, hat.fuel);   // 剩六十、二十息各響一聲（v0.9.123）
         if (hat.fuel <= 0) { this.toast(tr('燈帽暗了', 'Lamp hat out', '灯の帽子が消えた'), tr('蠟燭燒完了。選中蠟燭按 V 續上。', 'The candle burned down. Select a candle and press V to refit it.', '蝋燭が燃え尽きた。蝋燭を選んで V で継ごう。')); this.barSig = ''; } }
       // 力：每兩息回一點；愜意：每十五息掉一點
@@ -7861,6 +7861,10 @@
     }
     bossBar() {          // 大魔王的命條（v0.8.7）：名字、命、獨力／鎖血／護駕（v0.8.20 起名字旁不寫鬃、尾）；玄武的試煉（v0.8.8）也用這條，寫影子的名字
       const p = this.player, f = p.fight, t = !f && p.trial, e = f ? this.bossEnt() : t ? this.shadeEnt() : null, bar = $('bossbar'), tm = f ? this.bossTimes(f) : null;
+      const cb = !f && !t && this.ch2 && this.ch2.bossBar ? this.ch2.bossBar() : null;   // v0.10.40 紙背的凶（窮奇）：名字、命，底下寫在哪一塊
+      if (cb) { const sig = ['ch2', cb.name, Math.round(cb.hp), cb.max, cb.note].join('|'); if (sig === this.bossSig) return; this.bossSig = sig;
+        bar.classList.remove('hidden', 'stages', 'shade', 'away', 'wrong', 'lock', 'guard', 'regen'); const mb0 = $('bossbar-mode'); if (mb0) mb0.classList.add('hidden');
+        $('bossbar-name').textContent = cb.name; $('bossbar-fill').style.width = (Math.max(0, cb.hp / cb.max) * 100).toFixed(1) + '%'; $('bossbar-note').textContent = Math.max(0, Math.ceil(cb.hp)) + tr('／', '/', '／') + Math.round(cb.max) + ' · ' + cb.note; return; }
       const z = !e && this.bossZero && performance.now() < this.bossZero.until ? this.bossZero : null;   // z：剛斃的那一隻，命條歸零停五秒（v0.8.22 起拿錯經也斃得了，不再鎖在一點）
       const gShift = !!(e && e.type === '共工' && e.shiftT > 0), gm = e && e.type === '共工' ? (gShift ? tr('？', '?', '？') : tr(GONG_MODE_NAME[e.mode], GONG_MODE_EN[e.mode], GONG_MODE_NAME[e.mode])) : '';   // 共工的模式方框（v0.9）：海陸空，換模式時是「？」；v0.9.90 英文寫 Sea／Land／Sky
       const sig = e ? [f ? f.id : 'trial', gm, e.stage || 0, Math.round(e.hp), e.regen ? 'R' : '', f && f.solo ? 1 : 0, Math.ceil(p.lockT || 0), Math.ceil(p.guardT || 0), tm ? Math.ceil(tm.T.cap - tm.all) : ''].join('|') : f && f.away ? ['away', f.id, Math.floor(tm.out), Math.floor(tm.sum), Math.ceil(tm.T.cap - tm.all)].join('|') : z ? 'zero|' + z.name : '';

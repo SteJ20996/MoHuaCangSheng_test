@@ -1,4 +1,4 @@
-// 第二章（v0.10.23）：成就「幽都」一組十五個、魔物誌「幽都」八張（docs/DAILY.md〈一百七十四〉；使用者定：照提案十五個、遇到就翻開）。
+// 第二章（v0.10.23）：成就「幽都」一組十五個、魔物誌「幽都」九張（v0.10.40 加窮奇）（docs/DAILY.md〈一百七十四〉；使用者定：照提案十五個、遇到就翻開）。
 // 這一份在 Steam 上跟著 DLC 走：成就的代號一律 YD_ 開頭（Steamworks 的 API 名，定了別改；src/ach.js 沒裝第二章時也照樣留著這些紀錄）。
 // 成就照第一章的規矩：不給任何好處、測試格拿不到（game.js 的 ach()）。條件都看存檔裡的狀態（p.ch2），舊存檔讀進來也補得上。
 // 魔物誌照「初見」那一套（p.creatures）：頭一回遇到就翻開；「博物」那一條照舊只算第一章的十二張。
@@ -26,7 +26,7 @@
   ];
   if (root.ACH && root.ACH.add) root.ACH.add(LIST, GROUP);
 
-  // ---------- 魔物誌「幽都」八張（game.js 載入時照 CH2_CODEX 併進 CODEX；seen 照「初見」p.creatures） ----------
+  // ---------- 魔物誌「幽都」九張（v0.10.40 加窮奇）（game.js 載入時照 CH2_CODEX 併進 CODEX；seen 照「初見」p.creatures） ----------
   const met = (t) => (p) => (p.creatures || []).indexOf(t) >= 0;
   const HAI = '〈海內經〉：「北海之內，有山，名曰幽都之山，黑水出焉。其上有玄鳥、玄蛇、玄豹、玄虎、玄孤蓬尾。」';
   const HAI_EN = '“Within the Northern Sea there is a mountain called the Mountain of Youdu, where the Black Water rises. On it are black birds, black snakes, black leopards, black tigers and black foxes with bushy tails.” (Classic of Regions Within the Seas)';
@@ -64,6 +64,10 @@
       from: HAI + '七十二候：白露「玄鳥歸」，春分「玄鳥至」。', note: ['燕子。不打人。白露二候「玄鳥歸」起到春分「玄鳥至」以前，在紙背過冬，在若木的根上築巢。', '人到六格內，牠往你還沒去過、最近的那條根飛，保持在你前頭五格；跟上了，就在那條根上另築一個巢。', '一見后土就飛開。殺燕不祥：愜意 −8。'], where: '若木的根上（白露到春分）', hint: '秋天地上的燕子，去了哪裡？',
       en: 'Black bird (swallow)', enFrom: HAI_EN + ' Of the seventy-two pentads, White Dew brings “the black birds go home” and the Spring Equinox “the black birds arrive”.', enNote: ['The swallow. It never attacks. From the second pentad of White Dew, “the black birds go home”, until the Spring Equinox’s “the black birds arrive”, it winters on the back of the paper, nesting on the Ruomu’s roots.', 'Come within six tiles and it flies toward the nearest root you haven’t been to, keeping five tiles ahead of you; follow it there and it builds another nest on that root.', 'It flies off the moment it sees Houtu. Killing a swallow is ill-omened: ease −8.'], enWhere: 'on the Ruomu’s roots (White Dew to the Spring Equinox)', enHint: 'Where do the swallows go when autumn comes?',
       jaFrom: HAI_JA + '七十二候、白露「玄鳥帰る」、春分「玄鳥至る」。', jaNote: ['つばめ。人を襲わない。白露の次候「玄鳥帰る」から春分の「玄鳥至る」まで紙の裏で冬を越し、若木の根に巣をかける。', '六マス以内に近づくと、お前がまだ行っていないいちばん近い根へ飛び、五マス先を保つ。ついていけば、その根に新しい巣をかける。', '后土を見ると飛び去る。燕を殺すのは不吉：愜意 −8。'], jaWhere: '若木の根の上（白露から春分まで）', jaHint: '秋に表のつばめは、どこへ行くのだろう。' },
+    { id: '窮奇', ch: '窮', ink: '#8a5a3c', name: '窮奇', group: '幽都', ch2: true, seen: met('窮奇'),   // v0.10.40 四凶之一
+      from: '〈海內北經〉：「窮奇狀如虎，有翼，食人從首始。」〈左傳·文公十八年〉：「少皞氏有不才子……謂之窮奇。」', note: ['四凶之一，卡在第一塊紙塊尖的大廳裡，西北繫上才醒。命一千五起（照難度最多兩千二），一咬二十。', '挨著你先縮身、頭上冒紅「首」：一撲撲頭（二十六），燈帽滅十二息。隔著四到十六格振翅飛起，影子落在你腳下，框裡挨三十二；壁擋不住牠。', '落地後愣一下，正好打。不離塊尖，走出四十八格牠縮回縫裡、命又滿了。斃之，往東北那一塊的關開。'], where: '第一塊紙塊尖的大廳（三點鐘那頭、靠圓心）', hint: '生翼的虎，先撲頭。',
+      en: 'Qiongqi', enFrom: '“Qiongqi looks like a tiger, has wings, and eats people head first.” (Classic of Regions Within the Seas, North) “Shaohao had a worthless son… they called him Qiongqi.” (Zuozhuan, Duke Wen 18)', enNote: ['One of the Four Fiends, wedged in the great hall at the tip of the first plate; it wakes once the northwest cord is tied. Life 1500 and up (at most 2200, by difficulty); a bite does 20.', 'Next to you it crouches and a red 首 rises over your head: it springs at your head (26) and your lamp hat goes out for twelve seconds. From four to sixteen tiles it rises on its wings; its shadow falls at your feet and anyone in the frame takes 32. Walls do not stop it.', 'After landing it is dazed for a moment: the time to strike. It never leaves the tip; go more than forty-eight tiles and it shrinks back into the seam at full life. Slain, it opens the gate to the northeast plate.'], enWhere: 'the great hall at the tip of the first plate (toward three o’clock, near the centre)', enHint: 'A winged tiger that goes for the head.',
+      jaFrom: '〈海内北経〉「窮奇は状虎の如く、翼有り、人を食ふに首より始む。」〈左伝·文公十八年〉「少皞氏に不才の子有り……之を窮奇と謂ふ。」', jaNote: ['四凶のひとつ。一枚目の紙の先の大広間に挟まり、北西を結ぶと目を覚ます。命千五百から（難易度で最大二千二百）、ひと噛み二十。', 'そばにいるとまず身を縮め、頭上に赤い「首」：頭に飛びかかり（二十六）、灯の帽子が十二秒消える。四〜十六マス離れると羽ばたいて舞い上がり、影が足もとに落ち、枠の中にいれば三十二。壁では止まらない。', '着地のあとは少しよろける——打ちどき。先から離れず、四十八マスより遠ざかると縫い目へ引っこみ、命が満ちる。倒せば北東の板への関が開く。'], jaWhere: '一枚目の紙の先の大広間（三時の方角、中心寄り）', jaHint: '翼ある虎、まず頭を襲う。' },
   ];
   root.CH2_CODEX = { group: '幽都', en: 'Youdu', ja: '幽都', list: CODEX };
 

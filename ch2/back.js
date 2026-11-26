@@ -140,7 +140,8 @@
     shapeAt(x, y) { return this.P ? this.P.shapeAt(x, y) : 'rock'; }   // v0.10.39：骨、囟、關、寬道、黑水、細地道、空腔、實心（ch2/plates.js）
     plateAt(x, y) { return this.P ? this.P.plateAt(x, y) : 0; }   // 第幾塊：0 第一塊（一到五點，地縫在這裡）、1 第二塊（五到九點）、2 第三塊（九到一點）
     openAt(x, y) {   // 這一格是不是空的（空腔、地道、寬道、根下、維的洞、落腳處）；骨、囟、關、紙外一律不空
-      const sh = this.shapeAt(x, y); if (sh === 'bone' || sh === 'hub' || sh === 'gate' || sh === 'out') return false;
+      const sh = this.shapeAt(x, y); if (sh === 'gate') return !!(this.gateOpen && this.gateOpen(x, y));   // v0.10.40 關開了就走得過
+      if (sh === 'bone' || sh === 'hub' || sh === 'out') return false;
       if (sh !== 'rock') return true;
       const a = this.anchor, w = (rnd(x, y, 7) - 0.5) * 1.2 + Math.sin(x * 0.7 + y * 0.3) * 0.5;
       if (a && Math.hypot((x - a[0] - 1) * 0.95, (y - a[1] - 1) * 1.15) < LAND_R + w) return true;
@@ -243,6 +244,7 @@
         this.back = new BackWorld(g.seed, c); this.back.time = g.world.time; this.fenceRc = undefined;
         this.backEnts = new Entities(this.back); this.backEnts.back = true; this.backEnts.bigHp = (b) => g.bigHp(b);
         this.backEnts.ch2Act = (e, gg, p, d, night, dt) => this.act(e, p, d, dt); this.backEnts.ch2Tick = (e, gg, p, d, dt) => this.etick(e, p, d, dt);   // v0.10.4 紙背生靈的行為（土伯）
+        this.back.gateOpen = (x, y) => this.gateOpenAt(x, y);   // v0.10.40 塊與塊之間的關：開了的那一道是坦
         this.back.playerLit = () => g.hasLight(); this.back.roomLimitFor = (type) => type === '魄' ? g.diff.ghostRoom : g.diff.room; this.back.oreBlocked = (x, y) => (g.player.x === x && g.player.y === y) || !!this.backEnts.at(x, y);
         return this.back;
       },
@@ -296,6 +298,7 @@
       tick(dt) {
         const p = g.player;
         if (root.CH2_ACH) root.CH2_ACH.tick(this, g, dt);   // v0.10.23 成就「幽都」一組（每一息看一次存檔）
+        if (root.CH2_XIONG && this.back) root.CH2_XIONG.tick(this, g, dt);   // v0.10.40 四凶（窮奇）、燈帽滅著的時間、還沒做的凶那一道關
         if (!this.crack() && p.key2 && p.gongStele) { this.crackT = (this.crackT || 0) - dt; if (this.crackT <= 0) { this.crackT = 2; this.placeCrack(); } }   // 地縫找不到位置時兩息再找一次
         if (g.under()) {
           const GD = root.CH2_GUIDE, lead = GD && GD.busy(this, 'y');   // v0.10.33 右邊那隻在前頭帶路時，地縫邊只蹲著左邊那隻
@@ -619,6 +622,8 @@
           g.talk(T_('后土', 'Houtu', '后土'), lines, [{ label: T_('知道了', 'I see', 'わかった') }]);
           return;
         }
+        const qqL = root.CH2_XIONG && root.CH2_XIONG.houtuLines(this, g);   // v0.10.40 斃了窮奇，后土說一回
+        if (qqL) { g.talk(T_('后土', 'Houtu', '后土'), qqL, [{ label: T_('知道了', 'I see', 'わかった') }]); return; }
         const nt = this.treeCount();
         if (nt > (h.trees || 0)) {   // v0.10.12 長明株：每長成一株，后土多說一句
           h.trees = nt; const nZh = ['', '一', '兩', '三', '四'][nt] || String(nt), nEn = ['', 'one', 'two', 'three', 'four'][nt] || String(nt);
@@ -700,6 +705,7 @@
       guidePlaces() {   // 大地圖的指路在紙背列這些（game.js 的 nestKnown 問這裡）：地縫、四角的結（后土說過以後）、到過的若木之根（最近的三處）
         const s = this.st(), B = this.back, out = [], a = B && B.anchor, kn = s.knots || {}, p = g.player;
         if (a) out.push({ id: 'yd-rift', back: true, name: T_('地縫', 'The rift', '裂け目'), x: a[0], y: a[1], r: 4 });
+        const qq = root.CH2_XIONG && root.CH2_XIONG.place(this); if (qq) out.push(qq);   // v0.10.40 塊尖的大廳（窮奇）
         if (s.knotTip) for (const k of (B && B.knots) || []) out.push({ id: 'yd-' + k.id, back: true, name: T_(k.dir + k.name + (kn[k.id] ? '（繫上了）' : ''), k.en + ' (' + k.enDir + ')' + (kn[k.id] ? ', tied' : ''), k.jaDir + 'の' + k.ja + (kn[k.id] ? '（結んだ）' : '')), x: k.x, y: k.y, r: 6 });
         const gates = ((B && B.gates) || []).filter(gt => (s.roots || {})[gt.id]).sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y)).slice(0, 3);
         gates.forEach((gt, i) => out.push({ id: 'yd-root' + i, back: true, name: T_('若木之根', 'A Ruomu root', '若木の根'), x: gt.x, y: gt.y, r: 4 }));
@@ -759,7 +765,7 @@
             if (have < hemp) add({ id: 'ch2-hemp', cat: 'main', w: 60, help: '四維',
               t: T_('帶夠麻', 'Bring enough hemp', '麻を十分に持つ'),
               d: T_('繫一條維要麻 ' + hemp + ' 束，囊裡只有 ' + have + '。地上的「麻」按 E 採，採夠了再下來。', 'Tying a cord takes ' + hemp + ' bundles of hemp and you have ' + have + '. Gather 麻 above with E and come back down with enough.', '維一本に麻 ' + hemp + ' 束が要るが、袋には ' + have + '。表の「麻」を E で採り、そろえてから下りてこよう。') });
-          } else if (s.nw && !this.canJoin()) { const L = this.lairOf(0); if (L) add({ id: 'ch2-lair', cat: 'main', w: 64, at: this.whereText(L.x, L.y), help: '四維',
+          } else if (s.nw && !this.canJoin()) { const L = this.lairOf(0), Q40 = root.CH2_XIONG && root.CH2_XIONG.nextStep(this, g); if (Q40) add(Q40); else if (L) add({ id: 'ch2-lair', cat: 'main', w: 64, at: this.whereText(L.x, L.y), help: '四維',
             t: T_('去塊尖的大廳', 'Go to the great hall at the plate’s tip', '板の先の大広間へ'),
             d: T_('西北繫上以後，這一塊紙繃緊了，卡在塊尖上的東西被擠醒了：三點鐘那頭、靠圓心的大廳。另外三條維在別塊上，骨縫的關卡著，要等那東西倒了才過得去。', 'With the northwest cord tied this plate is taut, and the thing wedged in its tip has been squeezed awake: in the great hall toward three o’clock, near the centre. The other three cords are on other plates; the gates in the bone seams stay jammed until that thing falls.', '北西を結ぶと、この一枚が張り、先に挟まっていたものが押し起こされた。三時の方角、中心寄りの大広間だ。残り三本の維は別の板にあり、骨の縫い目の關はあれが倒れるまで開かない。') }); } if (this.canJoin()) add({ id: 'ch2-join', help: '守紙', cat: 'main', w: 82, at: crack ? this.whereText(crack[0] + 1, crack[1]) : '',
             t: T_('讓后土拉總繩', 'Let Houtu draw the headrope', '后土に総綱を引かせる'),
@@ -909,6 +915,17 @@
         g.barSig = ''; if (g.save) g.save(); return true;
       },
       lairOf(z) { const B = this.back; return B && B.P && B.P.lairs[z] ? { x: B.P.lairs[z][0], y: B.P.lairs[z][1] } : null; },   // 第 z 塊的塊尖：老怪的窩（大廳）
+      gateOpenAt(x, y) { const B = this.back, o = this.st().open || {}; for (const t of (B && B.P && B.P.gates) || []) if (Math.abs(x - t.x) <= 3 && Math.abs(y - t.y) <= 3) return !!o[t.a + '-' + t.b]; return false; },   // v0.10.40 這一格的關開了沒（s.open 的鍵是「塊-塊」）
+      openGate(key, quiet) {   // v0.10.40 開關：記在 s.open，那一道關的骨變成坦（已經畫出來的那幾格也換掉）
+        const s = this.st(); s.open = s.open || {}; if (s.open[key]) return false; s.open[key] = g.day();
+        const B = this.back, t = B && B.P && B.P.gates.find(o => o.a + '-' + o.b === key);
+        if (t) for (let y = t.y - 3; y <= t.y + 3; y++) for (let x = t.x - 3; x <= t.x + 3; x++) if (B.shapeAt(x, y) === 'gate' && B.get(x, y) !== '坦') B.set(x, y, '坦');
+        if (!quiet) { const to = key === '0-2' ? T_('東北那一塊（第三塊）', 'the northeast plate (the third)', '北東の板（三枚目）') : T_('東南、西南那一塊（第二塊）', 'the southeast and southwest plate (the second)', '南東・南西の板（二枚目）');
+          g.toast(T_('關開了', 'A gate opens', '関が開いた'), T_('骨縫裡卡著的關鬆開了：往' + to + '的路通了。' + (t ? this.whereText(t.x, t.y) + '。' : ''), 'The gate jammed in the bone seam has loosened: the way to ' + to + ' is open.' + (t ? ' ' + this.whereText(t.x, t.y) + '.' : ''), '骨の縫い目に挟まっていた関が緩んだ：' + to + 'への道が通じた。' + (t ? this.whereText(t.x, t.y) + '。' : '')), 12000); }
+        g.barSig = ''; return true;
+      },
+      hatOut() { return g.under() && this.hatOutT > 0; },   // v0.10.40 窮奇撲首：燈帽滅著（game.js 的 hatLight() 問這裡）
+      bossBar() { return root.CH2_XIONG ? root.CH2_XIONG.bossBar(this, g) : null; },   // v0.10.40 game.js 的 bossBar() 問這裡
       riftO() { const c = this.crack(); return c ? { x: c[0] + 1, y: c[1] } : null; },   // 總繩繫在地縫正中那一格
       strandAt(x, y) {   // 這一格在哪一股繩上（離地縫二到六格的斜線；剪斷的不算）
         const o = this.riftO(), f = this.st().flip; if (!o || !f) return null; const dx = x - o.x, dy = y - o.y;
@@ -1209,6 +1226,7 @@
       tuboSegs(e) { return Math.max(1, Math.ceil(TUBO.segs * Math.max(0, e.hp) / ((DB['土伯'] && DB['土伯'].hp) || 600) - 1e-9)); },   // 九屈：每掉九分之一的命斷一節
       tuboReach(e) { return 3 + Math.round((e.segs || TUBO.segs) * 2 / 3); },   // 衝多遠：九節九格，剩一節四格
       etick(e, p, d, dt) {   // 不跟著步子走的：斷節、身子的軌跡、衝撞的蓄勢與衝
+        if (e.type === '窮奇') { if (root.CH2_XIONG) root.CH2_XIONG.etick(this, g, e, p, d, dt); return; }   // v0.10.40
         if (e.type === '玄狐') { if (e.cd > 0) e.cd -= dt; if (e.flee > 0) e.flee -= dt; return; }   // v0.10.9
         if (e.type === '玄蛇') { if (e.cd > 0) e.cd -= dt; if (e.up > 0) e.up -= dt; return; }   // v0.10.11
         if (e.type === '玄豹') { if (e.cd > 0) e.cd -= dt; if (e.back > 0) e.back -= dt; if (e.windT > 0) { e.windT -= dt; if (e.windT <= 0) { e.windT = 0; e.leap = true; e.moveT = 0; } } return; }   // v0.10.10
@@ -1254,6 +1272,7 @@
         if (e.type === '玄狐') return this.foxAct(e, p, d);   // v0.10.9
         if (e.type === '玄豹') return this.pardAct(e, p, d);   // v0.10.10
         if (e.type === '玄蛇') return this.snakeAct(e, p, d);   // v0.10.11
+        if (root.CH2_XIONG && root.CH2_XIONG.act(this, g, e, p, d)) return true;   // v0.10.40 窮奇
         if (root.CH2_KIN && root.CH2_KIN.act(this, g, e, p, d)) return true;   // v0.10.18 拓、蠹、玄虎、玄鳥
         if (e.type !== '土伯') return false;
         const E = this.backEnts, B = this.back, s = this.st(), post = e.post || [e.x, e.y];
@@ -1278,6 +1297,7 @@
         if (root.CH2_LIFE && ['玄蛇', '玄豹', '玄狐', '土伯', '玄虎'].indexOf(e.type) >= 0) root.CH2_LIFE.drop(g, e);   // v0.10.17 紙背的生計：掉角、玄皮、蛇肉（v0.10.18 玄虎掉玄皮）
         if (root.CH2_ACH) root.CH2_ACH.killed(this, g, e);   // v0.10.23 成就：斃過幾隻土伯、殺過幾隻燕
         if (root.CH2_CORNERS) root.CH2_CORNERS.kill(this, g, e);   // v0.10.22 斃了石下的玄狐：記下來，就沒有狐報德那一段
+        if (root.CH2_XIONG && root.CH2_XIONG.kill(this, g, e)) return true;   // v0.10.40 窮奇：開往東北那一塊的關
         if (root.CH2_KIN && root.CH2_KIN.kill(this, g, e)) return true;   // v0.10.18
         if (e.type === '玄蛇') { this.backEnts.remove(e); g.stats.kills++; if (this.coil && this.coil.e === e) this.coil = null; const got = g.addCourage(12, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.11
         if (e.type === '玄豹') { this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(15, 'kill'); g.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: T_('膽氣 +', 'Courage +', '胆力 +') + g.shown('cour', got), color: G.INK.red, t: 0, dur: 1 }); return true; }   // v0.10.10
@@ -1291,9 +1311,10 @@
       },
       calm() { return !!(g.diff && g.diff.key === 'story'); },   // v0.10.7 逍遙
       hostile(e) {   // v0.10.38 game.js 的 foeBeside() 問這裡（拿著武器按 E 先打身旁的兇物）：土伯、玄豹、玄虎、玄蛇、蠹會主動傷人；逍遙的土伯只算惹了的；玄狐惹了才算，狐燈、拓、帶路的都不算
-        if (!e || ['黃獸', '后土', '噎鳴', '拓', '土伯', '玄豹', '玄虎', '玄蛇', '蠹', '玄狐'].indexOf(e.type) < 0) return null;   // 不是紙背的生靈：照本體的規則
+        if (!e || ['黃獸', '后土', '噎鳴', '拓', '土伯', '玄豹', '玄虎', '玄蛇', '蠹', '玄狐', '窮奇'].indexOf(e.type) < 0) return null;   // 不是紙背的生靈：照本體的規則
         if (e.guide || e.friend || ['黃獸', '后土', '噎鳴', '拓'].indexOf(e.type) >= 0) return false;
-        if (e.type === '土伯' && this.calm()) return e.provoked > 0;
+        if ((e.type === '土伯' || e.type === '窮奇') && this.calm()) return e.provoked > 0 || !!e.angry;   // v0.10.40 窮奇照土伯
+        if (e.type === '窮奇') return true;
         return ['土伯', '玄豹', '玄虎', '玄蛇', '蠹'].indexOf(e.type) >= 0 || (e.type === '玄狐' && (e.provoked > 0 || !!e.angry));
       },
       onHit(e, dmg) {   // 被土伯打中：抹上血手印（game.js 的 hit() 呼叫）；逍遙不抹
@@ -1338,6 +1359,7 @@
       // ---------- 畫 ----------
       drawEnt(R, e, px, py, T, now) {   // 黃獸：一個淡金的大「獸」字，身下一圈暈；土伯：「伯」字帶角，身後拖著九屈的身子
         if (e.type === '土伯') return this.drawTubo(R, e, px, py, T, now);
+        if (e.type === '窮奇' && root.CH2_XIONG) return root.CH2_XIONG.drawEnt(this, g, R, e, px, py, T, now);   // v0.10.40
         if (e.type === '玄蛇') {   // v0.10.11 玄蛇：浮上來才畫成「蛇」（沉著只畫水紋，在 drawLit）
           if (!(e.up > 0)) return true; const c = R.ctx; c.save(); c.strokeStyle = 'rgba(159,188,174,0.7)'; c.lineWidth = T * 0.14; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283 + now * 2, rr = T * 0.42; const xx = px + Math.cos(a) * rr, yy = py + Math.sin(a) * rr * 0.6; if (i) c.lineTo(xx, yy); else c.moveTo(xx, yy); } c.stroke(); c.restore();
           R.drawGlyph('蛇', '#9fbcae', px, py, T * 0.92, 0, 1); return true;
@@ -1547,6 +1569,7 @@
         }
         c.restore();
         if (this.wallHits && this.wallHits.length) this.drawWallHits(R, c, T, ox, oy, this.jig());   // v0.10.31 打不碎的石壁
+        if (root.CH2_XIONG) root.CH2_XIONG.drawLit(this, g, R, ox, oy, now);   // v0.10.40 窮奇撲首的「首」、翼越的影子
         if (root.CH2_CORNERS) root.CH2_CORNERS.drawLit(this, g, R, ox, oy, x0, x1, y0, y1, now);   // v0.10.22 石下的玄狐、狐燈、反字、漂來的東西、斗柄指著的那一角
       },
     };
