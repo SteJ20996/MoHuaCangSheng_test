@@ -142,10 +142,11 @@
     }
     if (!e0.swTip && !e0.sw && dist(p, { x: e0.swAt[0], y: e0.swAt[1] }) <= SW.tip) { e0.swTip = 1; g.message(T_('壁上有字，墨是從地上那一面透下來的，反著，讀不出來。', 'There are words on the wall, the ink soaked through from the side above. They read backwards; you can’t make them out.', '壁に字がある。墨は表の側から染みてきたもので、裏返しになっていて読めない。')); }
   }
-  function swLines() {
+  function swLines(C) {
     return [
       T_('你把拓片按在壁上，揭下來。反著的字，在拓片上正了過來：', 'You press the rubbing to the wall and peel it away. On the sheet, the backward words come out the right way round:', '拓片を壁に押し当てて、はがした。裏返しの字が、拓片の上では正しい向きになっていた：'),
       T_('「天柱折的那一刻，我在西南，寫下這幾個字。」', '“At the moment the Pillar broke, I was in the southwest, and wrote these words.”', '「天柱が折れたそのとき、私は南西にいて、この字を書いた」'),
+      C.keepName(T_('「共工生后土。」', '“Gonggong begat Houtu.”', '「共工、后土を生む」')),   // v0.10.44 線索三之二：他自己寫的（〈海內經〉「共工生后土，后土生噎鳴」）
       T_('「紙從這一角先塌：字一個一個化成泥，往低處流。」', '“The paper caved in from this corner first: word by word they melted into mud and ran downward.”', '「紙はこの隅から先に崩れた。字がひとつ、またひとつと泥になり、低いほうへ流れていった」'),
       T_('「〈天文訓〉：『日冬至，日出東南維，入西南維。』太陽落下的地方，就是最先黑的地方。」', '“The Tianwen says: ‘At the winter solstice the sun rises at the southeast cord and sets at the southwest cord.’ Where the sun goes down is where it goes dark first.”', '「〈天文訓〉に『日冬至、日は東南の維に出で、西南の維に入る』とある。日の沈むところが、いちばん先に暗くなるところだ」'),
       T_('字到這裡斷了。墨的筆勢很慢，像有人一筆一筆壓著寫。', 'The words break off there. The strokes are slow, as if someone pressed down on every one.', '字はそこで途切れていた。筆の運びは遅く、一画ずつ押しつけるように書かれている。'),
@@ -153,11 +154,11 @@
   }
   function readWall(C, g) {
     const e0 = ev(C), ttl = T_('壁上的反字', 'The reversed inscription', '壁の裏返しの字'), ok = { label: T_('知道了', 'I see', 'わかった') };
-    if (e0.sw) { g.talk(ttl, swLines().slice(1), [ok]); return; }
+    if (e0.sw) { g.talk(ttl, swLines(C).slice(1), [ok]); return; }
     if (g.count('拓片') < 1) { g.message(T_('反著的字，讀不出來。拓片——拓影化在黑水裡留下的那張——印在上頭，也許就正過來了。', 'The words are reversed; you can’t read them. A rubbing — the sheet a rubbing leaves when it dissolves in black water — pressed on them might turn them the right way round.', '裏返しの字で、読めない。拓片——拓が黒水に溶けて残すあの紙——を押し当てれば、正しく読めるかもしれない。')); return; }
     g.removeItem('拓片', 1); e0.sw = g.day(); trust(C, 1); g.barSig = ''; if (g.buildBag) g.buildBag();
     if (root.SFX && SFX.learn) SFX.learn();
-    g.talk(ttl, swLines(), [ok]);
+    g.talk(ttl, swLines(C), [ok]);
     if (g.save) g.save();
   }
 
@@ -242,7 +243,7 @@
       T_('「你讀到了。」他沉默了很久。「那是我寫的。寫在紙的正面，想讓上頭的人看見。」', '“You read it.” He is silent a long while. “I wrote that. On the front of the paper, hoping someone above would see.”', '「読んだのか」長い沈黙。「あれは私が書いた。紙の表に、上の誰かが見てくれればと思って」'),
       T_('「沒有人看見。墨透過來，反著在這一面等了這些年。」', '“No one did. The ink soaked through, and has waited on this side, backwards, all these years.”', '「誰も見なかった。墨は裏へ染みて、こちら側で裏返しのまま、ずっと待っていた」')]; }
     if (e0.se && !told.se) { told.se = 1; return [
-      T_('「東南退潮了？」他望著那個方向。「地上流失的，都往那裡去。父親撞斷天柱那天以後，一直是這樣。」', '“The southeast has ebbed?” He looks that way. “Whatever is lost above ends up there. It has been so ever since the day my father broke the Pillar.”', '「南東が引いたか」彼はそちらを眺めた。「表で失われたものは、みなあそこへ行く。父が天柱を折ったあの日から、ずっとそうだ」')]; }
+      T_('「東南退潮了？」他望著那個方向。「地上流失的，都往那裡去。' + (C.kin && !C.kin() ? '共工' : '父親') + '撞斷天柱那天以後，一直是這樣。」', '“The southeast has ebbed?” He looks that way. “Whatever is lost above ends up there. It has been so ever since the day ' + (C.kin && !C.kin() ? 'Gonggong' : 'my father') + ' broke the Pillar.”', '「南東が引いたか」彼はそちらを眺めた。「表で失われたものは、みなあそこへ行く。' + (C.kin && !C.kin() ? '共工が' : '父が') + '天柱を折ったあの日から、ずっとそうだ」')]; }
     return null;
   }
   function yemingLines(C, g, daily) {   // v0.10.42 斗柄照幽都的年：停著、動了一格、指著哪一維、要等哪一條；四條齊了才照地上的節氣

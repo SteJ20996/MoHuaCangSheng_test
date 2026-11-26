@@ -27,8 +27,9 @@
   TILES['囟'] = { s: 6, walk: 0, kind: 'rock', opaque: true, flavor: '囟：三塊紙在中央會合的地方，像嬰孩頭頂還沒長合的那一塊。封著，進不去。', enFlavor: 'The fontanel: where the three plates meet in the middle, like the soft spot on a baby’s head that hasn’t closed. It is sealed; you can’t get in.', jaFlavor: '囟：三枚の紙が真ん中で会うところ。赤子の頭のまだ閉じていない所のようだ。塞がっていて入れない。' };
   TILES['關'] = { s: 19, walk: 0, kind: 'rock', opaque: true, flavor: '關：骨縫上的一道口子，被一副大骨頭卡死了，推不開、撬不動。這一塊的老怪不倒，它不會開。', enFlavor: 'A gate in the bone seam, jammed shut by a great bone: it won’t push open or pry loose. Until the old fiend of this plate falls, it stays shut.', jaFlavor: '關：骨の縫い目の口。大きな骨が挟まって動かない。押しても抉っても開かない。この一枚の古い怪物が倒れるまで開かない。' };
   TILES['坦'] = { s: 8, walk: 1, kind: 'ground', flavor: '坦：寬道上的硬地。泥早乾了、壓實了，走起來不費力。寬道把根、維、大廳串在一起。', enFlavor: 'Hard road: the floor of a wide road. The mud dried and packed down long ago, and it is easy going. Wide roads string the roots, the cords and the great halls together.', jaFlavor: '坦：広い道の固い地面。泥はとうに乾いて踏み固められ、歩きやすい。広い道は根と維と大広間をつないでいる。' };
-  const TILE_EN = { '骨': 'bone seam', '囟': 'fontanel', '關': 'seam gate', '坦': 'hard road', '株': 'ever-bright tree', '黑': 'black water', '壁': 'stone wall', '苔': 'moss', '菌': 'fungus', '淖': 'sludge', '泥': 'mud', '根': 'Ruomu root', '華': 'Ruo flower', '維': 'broken cord', '結': 'tied cord' };
-  const TILE_JA = { '骨': '骨', '囟': '囟', '關': '関', '坦': '坦', '株': '長明株', '黑': '黒水', '壁': '石壁', '苔': '苔', '菌': '菌', '淖': 'ぬかるみ', '泥': '泥', '根': '若木の根', '華': '若華', '維': '断たれた維', '結': '結んだ維' };
+  TILES['碣'] = { s: 13, walk: 0, kind: 'object', ink: '#cdbf9f', flavor: '斷碑：天柱斷的時候碎了的一方古碑，半截掉到紙背。字刻得深，摸得出來；面向它按 E 讀。', enFlavor: 'A broken stele: an old stone that shattered when the Pillar broke, half of it falling through to the back of the paper. The carving is deep enough to feel; face it and press E to read.', jaFlavor: '断碑：天柱が折れたときに砕けた古い碑。半分が紙の裏に落ちた。字は深く刻まれていて、手で触れればわかる。向いて E で読む。' };   // v0.10.44 線索三之一
+  const TILE_EN = { '碣': 'broken stele', '骨': 'bone seam', '囟': 'fontanel', '關': 'seam gate', '坦': 'hard road', '株': 'ever-bright tree', '黑': 'black water', '壁': 'stone wall', '苔': 'moss', '菌': 'fungus', '淖': 'sludge', '泥': 'mud', '根': 'Ruomu root', '華': 'Ruo flower', '維': 'broken cord', '結': 'tied cord' };
+  const TILE_JA = { '碣': '断碑', '骨': '骨', '囟': '囟', '關': '関', '坦': '坦', '株': '長明株', '黑': '黒水', '壁': '石壁', '苔': '苔', '菌': '菌', '淖': 'ぬかるみ', '泥': '泥', '根': '若木の根', '華': '若華', '維': '断たれた維', '結': '結んだ維' };
   for (const ch in TILES) {
     const d = TILES[ch]; d.ch = ch; d.vis = d.vis || [0.95, 1]; if (d.flam === undefined) d.flam = 0; if (d.light === undefined) d.light = 0; d.ink = d.ink || '#1c1a17';
     d.en = TILE_EN[ch]; d.ja = TILE_JA[ch]; d.back = true; if (!DB[ch]) DB[ch] = d;
@@ -91,9 +92,18 @@
   const JOBS = ['fly', 'hua', 'flower', 'sky'], JOB_TRUST = { fly: 2, hua: 2, flower: 2, sky: 3 };   // 噎鳴託的事，一件一件來：帶螢囊給他看、給一朵若華、帶一朵地上的花、替他到長明株下看一次白天
   // 后土（〈一百三十一〉三「綱舉目張」的初見：冷）：共工的兒子，在第一條若木的根下背對著人站著；不動、不打
   if (!DB['后土']) DB['后土'] = { s: 9, kind: 'beast', ink: '#d9c08a', hp: 99999, name: '后土', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '后土', en: 'Houtu', ja: '后土', flavor: '后土：共工的兒子，管著幽都。地維絕了以後，紙背一直在塌。他知道你打死了他父親，背對著你，不回頭。', enFlavor: 'Houtu: Gonggong’s child, who rules Youdu. Since the cords of the earth snapped, the back of the paper keeps caving in. He knows you killed his father; he stands with his back to you and does not turn round.', jaFlavor: '后土：共工の子で、幽都を治める。地維が絶たれてから、紙の裏はずっと崩れつづけている。お前が父を倒したことを知っていて、背を向けたまま振り返らない。' };
+  // v0.10.44（使用者定，docs/STORY-CH2.md「全章暗線：土正是誰」、DAILY〈一百九十五〉）假名：識破以前他只報官名「土正」（《左傳·昭公二十九年》「土正曰后土」；他本名句龍）。
+  // 名字、字、介紹照存檔的 named 換：沒識破的一律是土正，介紹也不提共工、不提父親。
+  const ALIAS = { zh: '土正', en: 'Tuzheng', ja: '土正', flavor: '土正：管著幽都的人。地維絕了以後，紙背一直在塌。他背對著你，不回頭；黃獸說，他不許牠們提他的名字。', enFlavor: 'Tuzheng, the Earth Steward: the one who keeps Youdu. Since the cords of the earth snapped, the back of the paper keeps caving in. He stands with his back to you and does not turn round; the yellow beasts say he forbids them to speak his name.', jaFlavor: '土正：幽都を治める者。地維が絶たれてから、紙の裏はずっと崩れつづけている。背を向けたまま振り返らない。黄獣が言うには、自分の名を口にすることを許さないのだという。' };
+  const aliasOn = () => { const g0 = root.XIEYI && root.XIEYI.game, c0 = g0 && g0.ch2; return !!(c0 && c0.named && !c0.named()); };
+  const kinOn = () => { const g0 = root.XIEYI && root.XIEYI.game, c0 = g0 && g0.ch2; return !c0 || !c0.kin || c0.kin(); };
+  const NAMED = { flavor: '后土：管著幽都的人；土正是他的官名。地維絕了以後，紙背一直在塌。他背對著你，不回頭。', enFlavor: 'Houtu: the one who keeps Youdu; Tuzheng was only his office. Since the cords of the earth snapped, the back of the paper keeps caving in. He stands with his back to you and does not turn round.', jaFlavor: '后土：幽都を治める者。土正は官の名にすぎなかった。地維が絶たれてから、紙の裏はずっと崩れつづけている。背を向けたまま振り返らない。' };
+  { const D = DB['后土'], real = { name: D.name, ch: D.ch, en: D.en, ja: D.ja, flavor: D.flavor, enFlavor: D.enFlavor, jaFlavor: D.jaFlavor }, al = { name: ALIAS.zh, ch: ALIAS.zh, en: ALIAS.en, ja: ALIAS.ja, flavor: ALIAS.flavor, enFlavor: ALIAS.enFlavor, jaFlavor: ALIAS.jaFlavor };
+    for (const k of Object.keys(real)) Object.defineProperty(D, k, { get: () => aliasOn() ? al[k] : (!kinOn() && NAMED[k]) ? NAMED[k] : real[k], set: (v) => { real[k] = v; }, configurable: true, enumerable: true }); }   // 識破了、還沒到終局：叫后土，可是介紹不提共工
+  const KEEP = (x) => String(x).replace(/后土/g, '后\u2060土').replace(/Houtu/g, 'Hou\u2060tu');   // 古書原文裡的「后土」不換成土正（字中間夾一個看不見的連字號，遮名字的時候認不出來）
   // 噎鳴（v0.10.12；〈海內經〉「共工生后土，后土生噎鳴，噎鳴生歲十有二」，郭璞注「生十二子，皆以歲名名之」）：后土的孩子，在第一條若木的根下替幽都數日子
   if (!DB['噎鳴']) DB['噎鳴'] = { s: 29, kind: 'beast', ink: '#cfdcb4', hp: 99999, name: '噎鳴', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '噎鳴', en: 'Yeming', ja: '噎鳴', flavor: '噎鳴：后土的孩子。〈海內經〉「共工生后土，后土生噎鳴，噎鳴生歲十有二」。紙背沒有太陽，他扳著手指替幽都數日子：今天第幾日、什麼節氣、哪一候，問他就知道。他一次也沒見過天光。', enFlavor: 'Yeming: Houtu’s child. “Gonggong begat Houtu, Houtu begat Yeming, and Yeming begat the twelve years” (Classic of Regions Within the Seas). There is no sun on the back of the paper, so he counts Youdu’s days on his fingers: ask him the day, the solar term and the pentad. He has never once seen daylight.', jaFlavor: '噎鳴：后土の子。〈海内経〉「共工、后土を生み、后土、噎鳴を生み、噎鳴、歳十有二を生む」。紙の裏には日がないので、指を折って幽都の日を数えている。今日が何日目か、どの節気のどの候か、聞けばわかる。天の光を一度も見たことがない。' };
-  if (root.EN && root.EN.add) { root.EN.add(Object.assign({ '噎鳴': 'Yeming', '長明株': 'ever-bright tree', '黃獸': 'Yellow Beast', '幽都': 'Youdu', '土伯': 'Tubo', '黑水': 'black water', '螢囊': 'firefly bag', '后土': 'Houtu', '玄狐': 'black fox', '玄豹': 'black leopard', '玄蛇': 'black snake', '斷維': 'broken cord', '維結': 'tied cord' }, TILE_EN)); if (root.EN.addJa) root.EN.addJa(Object.assign({ '黃獸': '黄獣', '黑水': '黒水', '螢囊': '蛍嚢', '斷維': '断たれた維', '維結': '結んだ維' }, TILE_JA)); }
+  if (root.EN && root.EN.add) { root.EN.add(Object.assign({ '噎鳴': 'Yeming', '長明株': 'ever-bright tree', '黃獸': 'Yellow Beast', '幽都': 'Youdu', '土伯': 'Tubo', '黑水': 'black water', '螢囊': 'firefly bag', '后土': 'Houtu', '土正': 'Tuzheng', '玄狐': 'black fox', '玄豹': 'black leopard', '玄蛇': 'black snake', '斷維': 'broken cord', '維結': 'tied cord' }, TILE_EN)); if (root.EN.addJa) root.EN.addJa(Object.assign({ '黃獸': '黄獣', '黑水': '黒水', '螢囊': '蛍嚢', '斷維': '断たれた維', '維結': '結んだ維' }, TILE_JA)); }
 
   // 紙背的顏色（照樣張〈一百三十四〉）：骨白的土、冷灰的壁、淡玉的苔、淡紫的菌、泥土褐的淖泥、淡琥珀的根、金的若華；人是淡金
   G.BACK_INK = { '骨': '#efe6d2', '囟': '#c2614a', '關': '#f0a184', '坦': '#a08a5e', '株': '#e6eef6', '噎鳴': '#cfdcb4', '維': '#e8d9b4', '結': '#f0d696', '玄狐': '#9fb3c8', '玄豹': '#c8ced6', '玄蛇': '#9fbcae', '黑': '#7f9cb4', '土伯': '#e0846c', '手': '#ff5a43', '壁': '#aeb0ad', '石': '#c4c0b6', '礫': '#bdb5a6', '土': '#cdbb98', '苔': '#a6c9ad', '菌': '#cdbfd8', '淖': '#9a8466', '泥': '#ab977a', '水': '#8fb0c9', '根': '#d6ae79', '華': '#fbe7a6', '罅': '#efe5cf', '人': '#f4ead2', '黃獸': '#e7c66a' };
@@ -149,8 +159,20 @@
       for (const k of this.knots || []) if (Math.abs(k.x - x) <= KNOT_R + 2 && Math.abs(k.y - y) <= KNOT_R + 2 && Math.hypot(x - k.x, y - k.y) < KNOT_R + w * 0.6) return true;   // v0.10.9 維結那一洞
       return false;
     }
+    halfSteles() {   // v0.10.44 兩截斷碑：A 在地縫落腳的洞裡，B 在東北那一角的洞裡；四鄰都空、不擋路、不壓著地縫、黃獸、黑水
+      if (this.halfSt !== undefined) return this.halfSt;
+      const out = {}, a = this.anchor, free4 = (x, y) => this.openAt(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([dx, dy]) => this.openAt(x + dx, y + dy));
+      if (a) {
+        const bad = (x, y) => (y === a[1] && x >= a[0] - 1 && x <= a[0] + 3) || (Math.abs(x - a[0] - 2) <= 1 && Math.abs(y - a[1] - 1) <= 1) || YELLOW.some(([dx, dy]) => Math.abs(x - a[0] - dx) <= 1 && Math.abs(y - a[1] - dy) <= 1) || Math.hypot(x - a[0] - POOL[0], y - a[1] - POOL[1]) < 2.6 || Math.abs(x - a[0] - 1) <= 1 && y >= a[1] - 1 && y <= a[1] + 3;
+        for (const [dx, dy] of [[5, -2], [-3, -3], [5, 4], [-1, -4], [6, 0], [-5, -1], [3, -4], [2, 5]]) { const x = a[0] + dx, y = a[1] + dy; if (!bad(x, y) && free4(x, y)) { out.A = [x, y]; break; } }
+      }
+      const ne = (this.knots || []).find(k => k.id === 'NE');
+      if (ne) for (const [dx, dy] of [[3, -2], [-3, -2], [3, 2], [-3, 2], [0, -4], [4, 0], [-4, 0], [0, 4]]) { const x = ne.x + dx, y = ne.y + dy; if (free4(x, y)) { out.B = [x, y]; break; } }
+      return (this.halfSt = out);
+    }
     backTile(x, y) {
       const a = this.anchor;
+      { const hs = this.halfSteles(); if ((hs.A && x === hs.A[0] && y === hs.A[1]) || (hs.B && x === hs.B[0] && y === hs.B[1])) return '碣'; }
       if (a && ((x === a[0] && y === a[1]) || (x === a[0] + 1 && y === a[1]) || (x === a[0] + 2 && y === a[1] + 1))) return '罅';   // 同一道地縫：紙背這面露出米色的正面
       for (const g of this.gates) if (Math.abs(g.x - x) <= 3 && Math.abs(g.y - y) <= 3) {   // 若木的根從頭頂垂下來，根梢開若華
         const dx = x - g.x, dy = y - g.y;
@@ -215,7 +237,7 @@
   function attach(g) {
     const C = {
       g, back: null, backEnts: null, look: null,
-      st() { const p = g.player; if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; if (!p.ch2.gen) p.ch2.gen = (g.constructor && g.constructor.CH2_GEN) || 1; return p.ch2; },   // v0.10.35（審查⑭）讀 game.js 的 CH2_GEN，以後加一時新開始的第二章不會被誤清   // v0.10.32 gen：第二章紀錄的版次（game.js 的 CH2_GEN；沒有的是舊存檔，讀檔時清掉重來）
+      st() { const p = g.player; if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; if (!p.ch2.gen) p.ch2.gen = (g.constructor && g.constructor.CH2_GEN) || 1; if (p.ch2.hv === undefined) { p.ch2.hv = 44; if (p.ch2.houtu && p.ch2.houtu.met && !p.ch2.named) p.ch2.named = 'old'; } return p.ch2; },   // v0.10.44 hv：這一份紀錄是有假名以後開的；之前就見過他的存檔，照舊叫后土（named 'old'）   // v0.10.35（審查⑭）讀 game.js 的 CH2_GEN，以後加一時新開始的第二章不會被誤清   // v0.10.32 gen：第二章紀錄的版次（game.js 的 CH2_GEN；沒有的是舊存檔，讀檔時清掉重來）
       crackF() { const c = this.st().crack; return Array.isArray(c) && c.length === 2 ? c : null; },   // 地上的地縫（地上座標，存檔記這個）
       crack(side) { const c = this.crackF(); if (!c) return null; return (side || (g.under() ? 'back' : 'front')) === 'back' ? crackBack(c) : c; },   // v0.10.39 紙背左右對調：沒說哪一面就照人現在在哪一面
       cells(side) { const c = this.crack(side); return c ? CRACK(c[0], c[1]) : []; },
@@ -297,6 +319,7 @@
       yellowCells() { const c = this.crack('back'); return c ? YELLOW.map(([dx, dy]) => [c[0] + dx, c[1] + dy]) : []; },   // 黃獸蹲在紙背那一頭
       tick(dt) {
         const p = g.player;
+        { const nm = this.named(); if (this.nameSig !== nm && root.CH2_HELP && CH2_HELP.names) { this.nameSig = nm; CH2_HELP.names(nm); } }   // v0.10.44 生存之道裡的名字跟著識破了沒有換
         if (root.CH2_ACH) root.CH2_ACH.tick(this, g, dt);   // v0.10.23 成就「幽都」一組（每一息看一次存檔）
         if (root.CH2_XIONG && this.back) root.CH2_XIONG.tick(this, g, dt);   // v0.10.40 四凶（窮奇）、燈帽滅著的時間、還沒做的凶那一道關
         if (!this.crack() && p.key2 && p.gongStele) { this.crackT = (this.crackT || 0) - dt; if (this.crackT <= 0) { this.crackT = 2; this.placeCrack(); } }   // 地縫找不到位置時兩息再找一次
@@ -323,6 +346,48 @@
       titleType(title) {   // 說話框的標題是哪一種生靈說的（后土、黃獸、噎鳴；別的回 null）
         const map = [[T_('后土', 'Houtu', '后土'), '后土'], [T_('黃獸', 'Yellow Beast', '黄獣'), '黃獸'], [T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), '黃獸'], [T_('噎鳴', 'Yeming', '噎鳴'), '噎鳴']];
         const hit = map.find(m => m[0] === title); return hit ? hit[1] : null;
+      },
+      // ---------- v0.10.44 土正是誰（使用者定，docs/STORY-CH2.md「全章暗線」、DAILY〈一百九十五〉） ----------
+      named() { return !!this.st().named; },
+      kin() { const s = this.st(); return !!(s.flip || s.end || s.kinTold || s.named === 'told' || s.named === 'old'); },   // 「共工的兒子」說得出口了沒有：只在終局（紙開始翻、結局之後；使用者：「『共工之子』千萬不能在遊戲終局以前就暴露」），或之前的存檔本來就聽過
+      readHalf(x, y) {   // 兩截斷碑（線索三之一：《左傳·昭公二十九年》蔡墨「共工氏有子曰句龍，為后土」）
+        const hs = this.back.halfSteles(), isA = !!hs.A && hs.A[0] === x && hs.A[1] === y, c0 = this.clues();
+        const ttl = T_('半截斷碑', 'Half a broken stele', '断碑の半分'), ok = [{ label: T_('知道了', 'I see', 'わかった') }];
+        const A = T_('「顓頊氏有子曰犁，為祝融；共工氏有子曰句龍，為」', '“Zhuanxu had a son called Li, who became Zhurong; Gonggong had a son called Goulong, who became”', '「顓頊氏に子有り、犁と曰ひ、祝融と為る。共工氏に子有り、句龍と曰ひ、」');
+        const B = KEEP(T_('「后土，此其二祀也。后土為社；稷，田正也。」', '“Houtu; these are the two sacrifices. Houtu is the god of the soil; Ji is the officer of the fields.”', '「后土と為る。此れ其の二祀なり。后土を社と為す。稷は田正なり」'));
+        const src = T_('（《左傳·昭公二十九年》，蔡墨的話。）', '(Zuozhuan, twenty-ninth year of Duke Zhao: the words of Cai Mo.)', '（《左伝·昭公二十九年》、蔡墨の言葉。）');
+        if (isA) {
+          this.clue('stA');
+          g.talk(ttl, [T_('天柱斷的時候，碎了一方古碑，這半截跟著掉到紙背。字刻得深，在黑裡摸得出來：', 'When the Pillar broke, an old stele shattered, and this half fell through to the back of the paper. The carving is deep; you can feel it out in the dark:', '天柱が折れたとき、古い碑がひとつ砕け、その半分が紙の裏に落ちてきた。字は深く刻まれていて、暗がりでも手で読める：'), A,
+            T_('到這裡斷了。', 'It breaks off there.', 'そこで割れている。'), src], ok);   // 不替玩家拼（使用者：共工之子終局以前不能說破）
+        } else {
+          this.clue('stB');
+          g.talk(ttl, [T_('半截斷碑，斷口很新。上半截不在這裡：', 'Half of a broken stele, the break still fresh. The upper half isn’t here:', '断碑の半分。割れ口はまだ新しい。上の半分はここにない：'), B, src], ok);
+        }
+        if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save();
+      },   // 識破了沒有（'read' 自己拼出來叫了他的名字、'told' 他自己說的、'old' 之前的存檔）
+      houName() { return this.named() ? T_('后土', 'Houtu', '后土') : T_('土正', 'Tuzheng', '土正'); },
+      mask(x) {   // 給人看的字：沒識破以前，后土一律寫成土正（古書原文用 KEEP 標過的不換）；game.js 的說話、提示、訊息、建議下一步都過這一道
+        if (x == null || this.named()) return x; const s0 = String(x); if (s0.indexOf('后土') < 0 && s0.indexOf('Houtu') < 0) return x;
+        return s0.replace(/后土/g, '土正').replace(/Houtu/g, 'Tuzheng');
+      },
+      keepName: KEEP,
+      clue(k) { const s = this.st(), c = s.clue || (s.clue = {}); if (!c[k]) { c[k] = g.day(); return true; } return false; },   // 讀到一條線索（five 黃獸引五官、gen 噎鳴說后土生噎鳴、stA／stB 兩截斷碑；西南的反字記在 ev.sw）
+      clues() { const s = this.st(), c = s.clue || {}, ev = s.ev || {}; return { five: c.five, gen: c.gen, stA: c.stA, stB: c.stB, sw: ev.sw }; },
+      canName() {   // 三步拼齊：土正就是后土（黃獸引五官，或噎鳴說后土生噎鳴）＋后土是共工的兒子（西南的反字，或兩截斷碑都讀過）
+        const c = this.clues(); return !this.named() && !!(c.five || c.gen) && !!(c.sw || (c.stA && c.stB));
+      },
+      nameHim() {   // 叫出他的名字
+        const s = this.st(); if (s.named) return; s.named = 'read'; s.namedDay = g.day(); this.addTrust(2);
+        const e = this.backEnts && this.backEnts.list.find(o => o.type === '后土'); if (e) { e.fx = 0; e.fy = 1; }
+        if (root.CH2_HELP && CH2_HELP.names) CH2_HELP.names(true);
+        g.talk(T_('后土', 'Houtu', '后土'), [
+          T_('「……」他第一次整個轉過身來。「你讀到了。」', '“…” For the first time he turns all the way round. “You read it.”', '「……」彼は初めて体ごとこちらを向いた。「読んだのか」'),
+          T_('「土正是官名。后土，也是官名。」他看著你，很久沒說話。', '“Tuzheng is an office. Houtu is an office too.” He looks at you and says nothing for a long while.', '「土正は官の名だ。后土も、官の名だ」彼はお前を見つめ、長いあいだ黙っていた。'),
+          T_('「我沒騙你。我只是沒說。」他轉回去，背對著你。「其餘的，四條都繫上那天，你就知道了。」', '“I did not lie to you. I only did not say.” He turns away again, his back to you. “The rest you will know on the day all four are tied.”', '「騙したのではない。言わなかっただけだ」彼はまた背を向けた。「残りは、四本とも結ばれた日にわかる」'),   // 父子與本名留到終局
+        ], [{ label: T_('知道了', 'I see', 'わかった') }]);
+        g.toast(T_('識破', 'Named', '見破る'), T_('土正就是后土。從此他的名字寫作后土。', 'Tuzheng is Houtu. From now on he goes by Houtu.', '土正は后土だった。これからは后土と記す。'), 9000);
+        g.barSig = ''; if (g.save) g.save();
       },
       // ---------- v0.10.43 對話的低語（使用者定，docs/DAILY.md〈一百九十四〉；合成在 ch2/murmur.js） ----------
       voiceOf(title, e) {   // 這一頁放誰的低語：后土、噎鳴照標題；黃獸分左右（帶路的、離地縫右邊那一頭近的是右邊那隻）
@@ -359,6 +424,7 @@
         const p = g.player, w = g.world;
         const near = g.under() ? this.backEnts.list.filter(o => (o.type === '后土' || o.type === '噎鳴' || o.type === '黃獸') && U.cheb(o.x, o.y, p.x, p.y) <= 2) : [];   // v0.10.7 后土；v0.10.12 噎鳴；v0.10.28（整體糾察）黃獸也照這個規矩（原本兩格內的 E 一律攔下來說話，面向地縫按 E 爬不上去、翻紙中頂不住）
         const tch = w.get(t.x, t.y), td = DB[tch];
+        if (g.under() && tch === '碣') { this.readHalf(t.x, t.y); return true; }   // v0.10.44 斷碑
         let who = near.find(o => o === e) || null;   // v0.10.8 自查：面向他，或在他身旁、面前沒有可取的東西，才跟他說話（原本兩格內的 E 全被攔下）
         if (!who && !e && tch !== '華' && !(td && (td.yield || td.kind === 'object')) && !(tch === '罅' && this.onCrack(t.x, t.y)) && !(g.under() && this.flipping() && this.strandAt(t.x, t.y))) { const fl = Math.hypot(p.fx, p.fy) || 1, face = (o) => ((o.x - p.x) * p.fx + (o.y - p.y) * p.fy) / fl / (Math.hypot(o.x - p.x, o.y - p.y) || 1); who = near.filter(o => U.cheb(o.x, o.y, p.x, p.y) <= 1).sort((a, b) => face(b) - face(a))[0] || null; }   // 兩個都在身旁：先跟面朝著的那一個說   // v0.10.14：反轉中面向一股繩或地縫，就是剪或頂，不是跟身旁的后土說話
         if (who && root.CH2_GUIDE && !this.flipping() && !this.st().end && root.CH2_GUIDE.talk(this, g, who, () => (who.type === '后土' ? this.talkHoutu(false) : this.talkYellow()))) return true;   // v0.10.33 帶路的、要不要帶路
@@ -612,12 +678,14 @@
       },
       talkHoutu(first) {
         const s = this.st(), h = s.houtu || (s.houtu = {}), n = h.n || 0;
+        const say = (L) => g.talk(T_('后土', 'Houtu', '后土'), L, [{ label: T_('知道了', 'I see', 'わかった') }].concat(this.canName() ? [{ label: KEEP(T_('「你是后土。」', '“You are Houtu.”', '「お前は后土だ」')), fn: () => this.nameHim() }] : []));   // v0.10.44 三步拼齊了：多一個選項，叫出他的名字
         if (this.flipping()) { this.flipTalkHoutu(); return; }   // v0.10.14 反轉中
         if (s.end) { this.endTalk('h'); return; }   // v0.10.16 結局之後
         if (this.talkDay('h')) this.addTrust(TRUST.talk);   // v0.10.12 交情：一天頭一回跟他說話
         const met = [
-          T_('根下的光裡站著一個人，背對著你，不回頭。「你就是打死我父親的那個人。」', 'In the light under the roots a figure stands with his back to you, and does not turn. “You are the one who killed my father.”', '根の下の光の中に、背を向けた人影が立っていて、振り返らない。「お前が、父を倒した者か」'),
-          T_('「父親撞斷了天柱，地維就絕了。〈天文訓〉說：『東北為報德之維也，西南為背陽之維，東南為常羊之維，西北為蹏通之維。』四條，一條也沒剩。」', '“When my father broke the Pillar of Heaven, the cords of the earth snapped. The Tianwen chapter says: ‘The northeast is the cord of Repaid Virtue, the southwest the cord of Turned-from-Sun, the southeast the cord of Wandering Sheep, the northwest the cord of Passing Hooves.’ Four of them, and not one is left.”', '「父が天柱を折ったとき、地維は絶たれた。〈天文訓〉に『東北を報徳の維と為し、西南を背陽の維と為し、東南を常羊の維と為し、西北を蹏通の維と為す』とある。四本。一本も残っていない」'),
+          this.kin() ? T_('根下的光裡站著一個人，背對著你，不回頭。「你就是打死我父親的那個人。」', 'In the light under the roots a figure stands with his back to you, and does not turn. “You are the one who killed my father.”', '根の下の光の中に、背を向けた人影が立っていて、振り返らない。「お前が、父を倒した者か」')
+            : T_('根下的光裡站著一個人，背對著你，不回頭。「你就是斃了共工的那個人。」說到「共工」兩個字，他頓了一下。', 'In the light under the roots a figure stands with his back to you, and does not turn. “You are the one who slew Gonggong.” At the name, he falters for a moment.', '根の下の光の中に、背を向けた人影が立っていて、振り返らない。「お前が、共工を倒した者か」「共工」と口にしたとき、彼は一瞬言葉を切った。'),   // v0.10.44 沒識破：不說「我父親」
+          T_((this.kin() ? '「父親' : '「共工') + '撞斷了天柱，地維就絕了。〈天文訓〉說：『東北為報德之維也，西南為背陽之維，東南為常羊之維，西北為蹏通之維。』四條，一條也沒剩。」', (this.kin() ? '“When my father' : '“When Gonggong') + ' broke the Pillar of Heaven, the cords of the earth snapped. The Tianwen chapter says: ‘The northeast is the cord of Repaid Virtue, the southwest the cord of Turned-from-Sun, the southeast the cord of Wandering Sheep, the northwest the cord of Passing Hooves.’ Four of them, and not one is left.”', (this.kin() ? '「父が' : '「共工が') + '天柱を折ったとき、地維は絶たれた。〈天文訓〉に『東北を報徳の維と為し、西南を背陽の維と為し、東南を常羊の維と為し、西北を蹏通の維と為す』とある。四本。一本も残っていない」'),
           T_('「紙背每天都在塌。地上的字化成泥，往低處流，流到這裡。」', '“The back of the paper caves in a little more every day. The words above melt into mud and run downward, down to here.”', '「紙の裏は毎日崩れている。表の字は泥に溶けて、低いほうへ流れ、ここへ流れてくる」'),
           T_('「西北那一條，蹏通之維，就是你順著下來的那一截。另外三條在紙背的三個角上，每一個結都有土伯守著。紙裂成了三塊，骨縫卡著，你現在過不去。」', '“The northwest one, the cord of Passing Hooves, is the length you climbed down. The other three are at three corners of the back of the paper, and a Tubo keeps every knot. The paper has split into three plates and the bone seams are jammed; you can’t get across yet.”', '「北西の一本、蹏通の維は、お前が伝って下りてきたあのひと筋だ。残りの三本は紙の裏の三つの隅にあり、結び目ごとに土伯が守っている。紙は三枚に裂け、骨の縫い目が挟まっていて、いまは渡れない」'),
           T_('「我不求你。只是你要在紙背活下去，紙就不能再塌。」說完，他沒有再開口。', '“I am not asking you. Only, if you mean to live on the back of the paper, it cannot be allowed to cave in any further.” With that, he says nothing more.', '「頼みはしない。ただ、紙の裏で生きていくつもりなら、紙をこれ以上崩させるわけにはいかない」それきり、彼は口をつぐんだ。'),
@@ -642,36 +710,36 @@
           const more = left.length ? T_('還有' + nZh + '條：' + left.map(a => a[1]).join('、') + '。', (left.length === 1 ? 'One more: ' : left.length + ' more: ') + left.map(a => a[2]).join(', ') + '.', 'あと' + left.length + '本。' + left.map(a => a[3]).join('、') + '。') : T_('三條都繫上了。', 'All three are tied.', '三本とも結ばれた。');
           const lines = fresh === 'SE' ? [
             T_('「常羊。」他聽完，沒有意外。「繫上了，可是鬆的，對不對。」', '“Wandering Sheep.” He hears you out, unsurprised. “It is tied, but slack. Isn’t it.”', '「常羊か」聞き終えても、彼は驚かなかった。「結べたが、緩いのだろう」'),
-            T_('「東南本來就虧一角。〈天問〉問『東南何虧』，問了幾千年，沒有人答得出來。父親撞斷天柱那天，水就都往那裡流了。」', '“The southeast was always missing a corner. The Tianwen asks ‘why is the southeast deficient’; it has been asked for thousands of years and no one has answered. The day my father broke the Pillar, all the water ran that way.”', '「南東はもともと一角欠けている。〈天問〉は『東南何ぞ虧く』と問うて、何千年も誰も答えられなかった。父が天柱を折ったあの日、水はみなそちらへ流れた」'),
+            T_('「東南本來就虧一角。〈天問〉問『東南何虧』，問了幾千年，沒有人答得出來。' + (this.kin() ? '父親' : '共工') + '撞斷天柱那天，水就都往那裡流了。」', '“The southeast was always missing a corner. The Tianwen asks ‘why is the southeast deficient’; it has been asked for thousands of years and no one has answered. The day ' + (this.kin() ? 'my father' : 'Gonggong') + ' broke the Pillar, all the water ran that way.”', '「南東はもともと一角欠けている。〈天問〉は『東南何ぞ虧く』と問うて、何千年も誰も答えられなかった。' + (this.kin() ? '父が' : '共工が') + '天柱を折ったあの日、水はみなそちらへ流れた」'),
             T_('「' + more + '」', '“' + more + '”', '「' + more + '」'),
           ] : fresh === 'SW' ? [
             T_('「背陽。」這回他把身子轉過來了。「西南那一條繫上了。那裡背著太陽，連若華都照不遠，你倒走得回來。」', '“Turned-from-Sun.” This time he turns to face you. “The southwest one is tied. Down there it is turned from the sun; even the Ruo flowers barely reach. And yet you walked back.”', '「背陽か」今度は体ごとこちらを向いた。「南西の一本が結ばれた。あそこは日に背いていて、若華さえ遠くまで照らせない。それでもお前は歩いて戻ってきた」'),
-            T_('「父親撞斷天柱那天，我在西南。」他看著自己的手。「紙背第一次塌，就是從那裡塌起的。」', '“The day my father broke the Pillar, I was in the southwest.” He looks at his hands. “That was where the back of the paper first caved in.”', '「父が天柱を折ったあの日、私は南西にいた」彼は自分の手を見つめた。「紙の裏が初めて崩れたのは、あそこからだった」'),
+            T_((this.kin() ? '「父親撞斷天柱那天' : '「天柱斷的那天') + '，我在西南。」他看著自己的手。「紙背第一次塌，就是從那裡塌起的。」', (this.kin() ? '“The day my father broke the Pillar' : '“The day the Pillar broke') + ', I was in the southwest.” He looks at his hands. “That was where the back of the paper first caved in.”', (this.kin() ? '「父が天柱を折ったあの日' : '「天柱が折れたあの日') + '、私は南西にいた」彼は自分の手を見つめた。「紙の裏が初めて崩れたのは、あそこからだった」'),
             T_('「' + more + (tied.SE ? '' : '東南……本來就虧一角。') + '」', '“' + more + (tied.SE ? '' : ' The southeast… was always missing a corner.') + '”', '「' + more + (tied.SE ? '' : '南東は……もともと一角欠けている') + '」'),
           ] : [
             T_('「……報德。」他轉過半個身子，沒有全轉過來。「東北那一條繫上了。若華亮了一點，你看見了嗎。」', '“…Repaid Virtue.” He turns half round, not all the way. “The northeast one is tied. The Ruo flowers are a little brighter. Did you see?”', '「……報徳か」彼は半分だけ振り向いた。全部ではない。「北東の一本が結ばれた。若華が少し明るくなった。見たか」'),
-            T_('「你打死了我父親，卻替他繫回一條維。」他停了一下。「報德。這兩個字，是你替我說的。」', '“You killed my father, and yet you tied back one of his cords.” He pauses. “Repaid Virtue. Those words, you said them for me.”', '「父を倒したお前が、父の断った維の一本を結び直すとはな」彼は少し間を置いた。「報徳。その二文字は、お前が私に代わって言ったのだ」'),
+            T_((this.kin() ? '「你打死了我父親' : '「你斃了共工') + '，卻替他繫回一條維。」他停了一下。「報德。這兩個字，是你替我說的。」', (this.kin() ? '“You killed my father' : '“You slew Gonggong') + ', and yet you tied back one of his cords.” He pauses. “Repaid Virtue. Those words, you said them for me.”', (this.kin() ? '「父を倒したお前が、父の断った維の一本を結び直すとはな」' : '「共工を倒したお前が、その断った維の一本を結び直すとはな」') + '彼は少し間を置いた。「報徳。その二文字は、お前が私に代わって言ったのだ」'),
             T_('「' + more + '」', '“' + more + '”', '「' + more + '」'),
           ];
           if (!left.length) lines.push(T_('「四條都在了。總繩在地縫邊，你下來的地方。」他抬頭看著根，很久沒說話。「……等你準備好了，我來拉。」', '“All four are there now. The great rope is at the rift, where you came down.” He looks up at the roots and is silent a long while. “…When you are ready, I will pull.”', '「四本そろった。綱は裂け目のそば、お前が下りてきた所だ」彼は根を見上げ、長いあいだ黙っていた。「……用意ができたら、私が引こう」'));   // 三角都繫上了（西北早在地縫繫好，v0.10.39）：不論最後繫的是哪一條
-          g.talk(T_('后土', 'Houtu', '后土'), lines, [{ label: T_('知道了', 'I see', 'わかった') }]);
+          say(lines);
           return;
         }
         const qqL = root.CH2_XIONG && root.CH2_XIONG.houtuLines(this, g);   // v0.10.40 斃了窮奇，后土說一回
-        if (qqL) { g.talk(T_('后土', 'Houtu', '后土'), qqL, [{ label: T_('知道了', 'I see', 'わかった') }]); return; }
+        if (qqL) { say(qqL); return; }
         const nt = this.treeCount();
         if (nt > (h.trees || 0)) {   // v0.10.12 長明株：每長成一株，后土多說一句
           h.trees = nt; const nZh = ['', '一', '兩', '三', '四'][nt] || String(nt), nEn = ['', 'one', 'two', 'three', 'four'][nt] || String(nt);
           const line = nt >= 4 ? T_('「四角都有了。」他很久沒說話。「……紙背從來沒有這麼亮過。」', '“All four corners now.” He is silent a long while. “…The back of the paper has never been this bright.”', '「四隅すべてにか」彼は長いあいだ黙っていた。「……紙の裏がこれほど明るかったことはない」')
             : nt === 1 ? T_('「你種了長明株。」他沒有回頭，聲音卻不一樣了。「地上的光，原來還透得下來。」', '“You planted an ever-bright tree.” He doesn’t turn round, but his voice has changed. “So the light above can still come through.”', '「長明株を植えたのか」振り返りはしないが、声が違った。「表の光は、まだ透ってくるのだな」')
             : T_('「又一株。」他看著頭頂的根。「' + nZh + '株了。」', '“Another one.” He looks up at the roots overhead. “That makes ' + nEn + '.”', '「また一株」彼は頭上の根を見上げた。「' + nt + '株になった」');
-          g.talk(T_('后土', 'Houtu', '后土'), [line], [{ label: T_('知道了', 'I see', 'わかった') }]); return;
+          say([line]); return;
         }
-        { const ev = root.CH2_CORNERS && root.CH2_CORNERS.houtuLines(this, g); if (ev) { g.talk(T_('后土', 'Houtu', '后土'), ev, [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.22 四角的小事，后土各說一回
+        { const ev = root.CH2_CORNERS && root.CH2_CORNERS.houtuLines(this, g); if (ev) { say(ev); return; } }   // v0.10.22 四角的小事，后土各說一回
         if (root.CH2_XIONG && root.CH2_XIONG.houtuOffer(this, g)) return;   // v0.10.42（劇本第十場）西北繫了、窮奇還在：送你到離塊尖最近的若木
-        { const nd = this.nudge('houtu'); if (nd) { g.talk(T_('后土', 'Houtu', '后土'), [nd], [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.27（〈一百七十七〉丁）好幾天沒進展，提一句還鬆著的那一角
+        { const nd = this.nudge('houtu'); if (nd) { say([nd]); return; } }   // v0.10.27（〈一百七十七〉丁）好幾天沒進展，提一句還鬆著的那一角
         const i = n % cold.length; h.n = n + 1;
-        g.talk(T_('后土', 'Houtu', '后土'), cold[i], [{ label: T_('知道了', 'I see', 'わかった') }]);
+        say(cold[i]);
       },
       // ---------- v0.10.12 交情（〈一百六十四〉四）：跟后土、噎鳴說話、替噎鳴辦事、繫維；剪繩扣交情在 v0.10.13 ----------
       trust() { return this.st().trust || 0; },
@@ -698,11 +766,13 @@
           y.met = g.day(); y.job = y.job || 0;
           lines.push(T_('后土身旁蹲著一個比他矮一個頭的人，扳著手指，嘴裡念念有詞。看見你，他停了下來。', 'Beside Houtu crouches someone a head shorter than him, counting on his fingers and murmuring. When he sees you, he stops.', '后土のそばに、彼より頭ひとつ低い者がしゃがんで、指を折りながら何かつぶやいている。お前に気づいて、手を止めた。'),
             T_('「……我在數日子。紙背沒有太陽，總要有人數。我叫噎鳴。」', '“…I’m counting the days. There’s no sun on the back of the paper, so somebody has to count. I’m Yeming.”', '「……日を数えてるんだ。紙の裏には日がないから、誰かが数えなきゃ。ぼくは噎鳴」'),
-            T_('「〈海內經〉說：『后土生噎鳴，噎鳴生歲十有二。』郭璞注：『生十二子，皆以歲名名之。』」他扳著手指。「可是我只數得出日子。一天一天數，數滿了，就是一歲。」', '“The Classic of Regions Within the Seas says: ‘Houtu begat Yeming, and Yeming begat the twelve years.’ Guo Pu’s note says: ‘He had twelve children and named them all with the names of the years.’” He counts on his fingers. “But all I can count is days. Day after day, and when they’re full, that’s a year.”', '「〈海内経〉に『后土、噎鳴を生み、噎鳴、歳十有二を生む』とある。郭璞の注は『十二子を生み、皆歳名を以て之に名づく』」彼は指を折った。「でもぼくに数えられるのは日だけ。一日ずつ数えて、いっぱいになったら一歳」'),
+            T_('「〈海內經〉說：『噎鳴生歲十有二。』郭璞注：『生十二子，皆以歲名名之。』」他扳著手指。「可是我只數得出日子。一天一天數，數滿了，就是一歲。」', '“The Classic of Regions Within the Seas says: ‘Yeming begat the twelve years.’ Guo Pu’s note says: ‘He had twelve children and named them all with the names of the years.’” He counts on his fingers. “But all I can count is days. Day after day, and when they’re full, that’s a year.”', '「〈海内経〉に『噎鳴、歳十有二を生む』とある。郭璞の注は『十二子を生み、皆歳名を以て之に名づく』」彼は指を折った。「でもぼくに数えられるのは日だけ。一日ずつ数えて、いっぱいになったら一歳」')   /* v0.10.44 前半句「后土生噎鳴」留到交情深一點才說（線索二） */,
             T_('「父親說，從前紙背是亮的：維旁長著長明株，把地上的天光帶下來。維斷了，株就枯了。若華種回繫好的維旁，就會再長。' + (s.nw ? '你的地維繫在地縫邊上，那裡也算。」' : '你手上那截地維，繫到地縫邊上，那裡也算。」'), '“Father says the back of the paper used to be bright: ever-bright trees grew beside the cords and brought the daylight down. When the cords snapped, the trees withered. Plant a Ruo flower again beside a tied cord and one will grow. ' + (s.nw ? 'Your cord is tied at the edge of the rift; that counts too.”' : 'Tie the cord in your hand to the edge of the rift, and that counts too.”'), '「父さんが言うには、昔は紙の裏も明るかったんだって。維のそばに長明株が生えていて、表の天の光を連れてきてた。維が絶たれて、株は枯れた。結び直した維のそばに若華を植えれば、また生える。' + (s.nw ? 'お前の地維は裂け目の縁に結んであるから、あそこでもいい」' : 'お前の手の地維を裂け目の縁に結べば、あそこでもいい」')));   // v0.10.42（劇本第八場）還沒繫的時候照「繫到」說
         }
         lines.push(T_('「今天是第 ' + g.day() + ' 日，' + CAL.longLabel(d0) + '。地上這會兒是' + g.shichen() + '，' + (sun ? '太陽還在。' : '天黑了。') + '」', '“Today is day ' + g.day() + ': ' + CAL.longLabel(d0) + '. Up above it is ' + g.shichen() + ' now, ' + (sun ? 'and the sun is still up.' : 'and it is dark.') + '”', '「今日は ' + g.day() + ' 日目、' + CAL.longLabel(d0) + '。表はいま' + g.shichen() + '、' + (sun ? 'お日さまはまだ出てる' : 'もう暗い') + '」'));
         if (daily && !first) { const tm = CAL.term(d0), hou = CAL.houName(tm.k, tm.hou); lines.push(T_('「這一候，地上是『' + hou + '』。」他抬頭看著根。「那是什麼樣子？我只會數，沒見過。」', '“This pentad, up above, is ‘' + hou + '’.” He looks up at the roots. “What does that look like? I can only count it; I’ve never seen it.”', '「この候、表は『' + hou + '』」彼は根を見上げた。「それってどんな様子？ ぼくは数えるだけで、見たことがない」')); }
+        if (!first && !y.slip && !this.named()) { y.slip = g.day(); lines.push(T_('「父親不准我說爺爺的事。」他說完，自己先捂住了嘴。', '“Father won’t let me talk about Grandfather.” Having said it, he claps a hand over his own mouth.', '「父さんは、おじいちゃんのことを話しちゃだめだって」言ってから、自分で口を押さえた。')); }   // v0.10.44 說溜嘴（味道，不算線索）
+        if (!first && (y.job || 0) >= 1 && !this.named() && this.clue('gen')) lines.push(KEEP(T_('「〈海內經〉那一句，前頭還有半句。」他壓低聲音。「『后土生噎鳴。』后土，就是父親。」他回頭看了根下一眼。「父親不准我在你面前說。」', '“That line in the Classic has a first half.” He lowers his voice. “‘Houtu begat Yeming.’ Houtu is Father.” He glances back under the roots. “Father told me not to say it in front of you.”', '「〈海内経〉のあの一句には、前半がある」彼は声を落とした。「『后土、噎鳴を生む』。后土って、父さんのこと」根の下を振り返った。「父さんは、お前の前で言うなって」')));   // v0.10.44 線索二：后土是噎鳴的父親（〈海內經〉）
         if (root.CH2_CORNERS) lines.push(...root.CH2_CORNERS.yemingLines(this, g, daily));   // v0.10.22 地上的潮（到過東南以後）；v0.10.42 斗柄照幽都的年
         const job = JOBS[y.job || 0];
         if (job && this.jobDone(job, y)) {   // 託的事辦好了
@@ -779,10 +849,10 @@
         if (this.mode === 'first' && s.root1) {} else if (!s.root1) { const gt = nearGate(); add({ id: 'ch2-root', help: '若木之根', cat: 'main', w: 72, at: gt ? this.whereText(gt.x, gt.y) : '',
           t: T_('找第一條若木的根', 'Find the first Ruomu root', '最初の若木の根を探す'),
           d: T_('地上點亮過的若木，根就垂到紙背來，根梢開著發光的若華。土伯守著根門：追光、抹血手印、還會直線衝過來，別跟牠站在同一條直線上。', 'The Ruomu trees you lit above hang their roots down to the back of the paper, with glowing Ruo flowers at the tips. A Tubo keeps each root gate: it follows light, smears a bloody handprint, and charges in a straight line — don’t stand in line with it.', '表でともした若木は、根を紙の裏へ垂らし、根の先に光る若華を咲かせる。根の門は土伯が守る：光を追い、血の手形を付け、まっすぐ突進してくる。同じ直線上に立たないこと。') }); }
-        else if (!(s.houtu && s.houtu.met)) { const gt = hgate(); add({ id: 'ch2-houtu', help: '后土', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
+        else if (!(s.houtu && s.houtu.met)) { const gt = hgate(); add({ id: 'ch2-houtu', help: '根下的人', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
           t: T_('在若木的根下等后土', 'Wait for Houtu under the Ruomu root', '若木の根の下で后土を待つ'),
           d: T_('后土在第一條若木的根下。站在根下待一會兒，他會先開口。', 'Houtu is under the first Ruomu root. Stand beneath it for a while and he will speak first.', '后土は最初の若木の根の下にいる。根の下にしばらく立っていれば、向こうから口を開く。') }); }
-        else if (!s.knotTip && !Object.keys(s.knots || {}).length) { const gt = hgate(); add({ id: 'ch2-talk', help: '后土', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
+        else if (!s.knotTip && !Object.keys(s.knots || {}).length) { const gt = hgate(); add({ id: 'ch2-talk', help: '根下的人', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
           t: T_('跟后土說話', 'Talk to Houtu', '后土と話す'),
           d: T_('面向后土按 E。他會說紙背為什麼黑，四維是怎麼斷的。', 'Face Houtu and press E. He will tell you why the back of the paper is dark and how the four cords broke.', '后土に向いて E。紙の裏がなぜ暗いのか、四維がどう断たれたのかを語ってくれる。') }); }
         else if (this.flipping()) add({ id: 'ch2-flip', help: '守紙', cat: 'main', w: 96,
@@ -846,8 +916,18 @@
         if (s.yeming && s.yeming.met && root.CH2_CORNERS && !s.end) h += li(root.CH2_CORNERS.yearText(this, g));   // v0.10.42 幽都的年（噎鳴說的）
         const y = s.yeming; if (y && y.met) { const job = JOBS[y.job || 0]; h += li(T_('噎鳴託的事：', 'Yeming’s favour: ', '噎鳴の頼みごと：') + (job ? this.jobShort(job) + (this.jobReady(job, y) ? T_('（辦好了，回去跟他說）', ' (done: go back and tell him)', '（済んだ。戻って話そう）') : '') : T_('都辦好了。', 'all done.', 'みな済んだ。'))); h += li(T_('噎鳴說：', 'Yeming says: ', '噎鳴いわく：') + this.tierLine()); }
         h += '</ul>' + (root.CH2_CORNERS ? root.CH2_CORNERS.journal(this, g) : '');   // v0.10.22 四角的小事（做過的才寫）
+        { const c = this.clues(), w = [];   // v0.10.44 土正其人：只抄你讀到的原句，不提示、不補（讀得細的人自己拼）
+          if (c.five) w.push(KEEP(T_('黃獸引〈左傳〉蔡墨的五官：「土正曰后土。」', 'The yellow beast quoting Cai Mo’s five officers in the Zuozhuan: “The officer of earth was called Houtu.”', '黄獣が引いた〈左伝〉蔡墨の五官：「土正を后土と曰ふ」')));
+          if (c.gen) w.push(KEEP(T_('噎鳴：「〈海內經〉：『后土生噎鳴。』后土，就是父親。」', 'Yeming: “The Classic: ‘Houtu begat Yeming.’ Houtu is Father.”', '噎鳴：「〈海内経〉『后土、噎鳴を生む』。后土って、父さんのこと」')));
+          if (c.stA) w.push(T_('地縫旁的半截斷碑：「……共工氏有子曰句龍，為」（斷了）', 'The half stele by the rift: “…Gonggong had a son called Goulong, who became” (broken off)', '裂け目のそばの断碑：「……共工氏に子有り、句龍と曰ひ、」（割れている）'));
+          if (c.stB) w.push(KEEP(T_('東北的半截斷碑：「后土，此其二祀也。后土為社……」', 'The half stele in the northeast: “Houtu; these are the two sacrifices. Houtu is the god of the soil…”', '北東の断碑：「后土と為る。此れ其の二祀なり。后土を社と為す……」')));
+          if (c.sw) w.push(KEEP(T_('西南壁上的反字：「共工生后土。」', 'The reversed words on the southwest wall: “Gonggong begat Houtu.”', '南西の壁の裏返しの字：「共工、后土を生む」')));
+          if (s.named === 'read') w.push(T_('你叫出了他的名字（第 ' + (s.namedDay || '?') + ' 日）：后土。「其餘的，四條都繫上那天，你就知道了。」', 'You called him by his name (day ' + (s.namedDay || '?') + '): Houtu. “The rest you will know on the day all four are tied.”', '彼の名を呼んだ（' + (s.namedDay || '?') + '日目）：后土。「残りは、四本とも結ばれた日にわかる」'));
+          if (this.kin()) w.push(T_('后土，本名句龍，共工的兒子。', 'Houtu, born Goulong, Gonggong’s son.', '后土、本名は句龍、共工の子。'));   // 終局才寫
+          if (w.length) h += '<h3>' + (s.named ? T_('后土其人', 'Who Houtu is', '后土という人') : T_('土正其人', 'Who is Tuzheng?', '土正という人')) + '</h3><ul>' + w.map(li).join('') + '</ul>';
+        }
         h += '<h3>' + T_('走過的', 'Where you have been', '歩いたところ') + '</h3><p>' + T_('到過 ' + Object.keys(s.roots || {}).length + ' 處若木的根下；斃了 ' + Object.keys(s.tubo || {}).length + ' 隻土伯。', 'Under ' + Object.keys(s.roots || {}).length + ' Ruomu root(s); ' + Object.keys(s.tubo || {}).length + ' Tubo slain.', '若木の根の下に ' + Object.keys(s.roots || {}).length + ' か所、土伯を ' + Object.keys(s.tubo || {}).length + ' 匹倒した。') + '</p>';
-        return h;
+        return this.mask(h);   // v0.10.44 沒識破以前，見聞錄裡也寫土正
       },
       jobReady(job, y) { return job === 'fly' ? g.count('螢囊') >= 1 : job === 'hua' ? g.count('華') >= 1 : job === 'flower' ? g.count('花') >= 1 : job === 'sky' ? !!(y && y.saw) : false; },   // 託的事辦得成了沒（不收東西）
       jobDone(job, y) {   // 交差：螢囊給他看（不收）、若華與地上的花給他（收）、在長明株下看過白天
@@ -856,7 +936,7 @@
         return true;
       },
       facing(e) {   // game.js 的提示列先問這裡（v0.10.12）：說話的不寫命、不寫攻擊
-        if (e.type === '后土') return T_('后土 · 共工的兒子，背對著你 · <kbd>E</kbd> 說話', 'Houtu · Gonggong’s child, his back to you · <kbd>E</kbd> talk', '后土 · 共工の子、背を向けている · <kbd>E</kbd> 話す');
+        if (e.type === '后土') return this.named() ? (!this.kin() ? T_('后土 · 管幽都的人，背對著你 · <kbd>E</kbd> 說話', 'Houtu · keeper of Youdu, his back to you · <kbd>E</kbd> talk', '后土 · 幽都を治める者、背を向けている · <kbd>E</kbd> 話す') : T_('后土 · 共工的兒子，背對著你 · <kbd>E</kbd> 說話', 'Houtu · Gonggong’s child, his back to you · <kbd>E</kbd> talk', '后土 · 共工の子、背を向けている · <kbd>E</kbd> 話す')) : T_('土正 · 管幽都的人，背對著你 · <kbd>E</kbd> 說話', 'Tuzheng · keeper of Youdu, his back to you · <kbd>E</kbd> talk', '土正 · 幽都を治める者、背を向けている · <kbd>E</kbd> 話す');   // v0.10.44
         if (e.type === '噎鳴') { const y = this.st().yeming, job = y ? JOBS[y.job || 0] : null, ready = !!(y && y.met && job && this.jobReady(job, y)); return T_('噎鳴 · 替幽都數日子 · <kbd>E</kbd> 說話' + (ready ? '（託的事辦好了）' : '（問今天的日子）'), 'Yeming · counts Youdu’s days · <kbd>E</kbd> talk' + (ready ? ' (his favour is done)' : ' (ask the day)'), '噎鳴 · 幽都の日を数えている · <kbd>E</kbd> 話す' + (ready ? '（頼まれごとが済んだ）' : '（今日の日を聞く）')); }
         if (e.guide === 'y') return T_('黃獸 · 帶你去若木的根下 · <kbd>E</kbd> 說話', 'Yellow Beast · leading you to the Ruomu root · <kbd>E</kbd> talk', '黄獣 · 若木の根の下へ案内中 · <kbd>E</kbd> 話す');   // v0.10.33
         if (e.guide === 'h') return T_('后土 · 帶你去繫維 · <kbd>E</kbd> 說話', 'Houtu · taking you to tie a cord · <kbd>E</kbd> talk', '后土 · 維を結びに案内中 · <kbd>E</kbd> 話す');
@@ -982,6 +1062,11 @@
         const s = this.st(); if (!this.riftO() || !this.canJoin()) return;
         if (!s.nw) s.nw = g.day(); s.flip = { p: 0, cut: {}, day: g.day(), trust0: s.trust || 0, knots0: Object.assign({}, s.knots || {}), slack0: Object.assign({}, s.slack || {}), waveT: FLIP.firstWave };
         this.flipGather(); this.flipTxt = '';
+        if (s.named !== 'old' && !s.kinTold) {   // v0.10.44 終局：父子與本名到這一刻才說（叫過他名字的，聽到「你讀到的，都是真的」；沒拼出來的，聽他自己說）
+          const read = s.named === 'read'; s.kinTold = g.day(); if (!s.named) { s.named = 'told'; s.namedDay = g.day(); } if (root.CH2_HELP && CH2_HELP.names) CH2_HELP.names(true);
+          g.toast(T_('后土', 'Houtu', '后土'), read ? T_('「你讀到的，都是真的。」他握住總繩，第一次正眼看你。「我是共工的兒子。父親給我取的名字，叫句龍。」', '“What you read was all true.” He grips the headrope and looks you full in the face for the first time. “I am Gonggong’s son. The name my father gave me is Goulong.”', '「お前が読んだことは、みな本当だ」彼は総縄を握り、初めて真正面からお前を見た。「私は共工の子だ。父がつけた名は、句龍という」')
+            : T_('「我是后土。共工的兒子。」他握住總繩，第一次正眼看你。「土正是官名。父親給我取的名字，叫句龍。」', '“I am Houtu. Gonggong’s son.” He grips the headrope and looks you full in the face for the first time. “Tuzheng is an office. The name my father gave me is Goulong.”', '「私は后土。共工の子だ」彼は総縄を握り、初めて真正面からお前を見た。「土正は官の名だ。父がつけた名は、句龍という」'), 12000);
+        }
         if (g.renderer) g.renderer.shake = 0.5; if (root.SFX && SFX.fuse) SFX.fuse();
         g.toast(T_('綱舉目張', 'Lift the headrope', '綱挙がれば目張る'), T_('四條維的繩頭都收到后土手裡。他走到地縫下，握住總繩。王逸注〈天問〉：「維，綱也。」《呂氏春秋·用民》：「壹引其紀，萬目皆起，壹引其綱，萬目皆張。」他一拉，紙開始翻。', 'The ends of all four cords have gathered in Houtu’s hands. He walks to the foot of the rift and grips the headrope. Wang Yi’s note on the Tianwen: “The cords are the headrope.” The Lüshi Chunqiu: “Pull the guide-line once and all the meshes rise; pull the headrope once and all the meshes open.” He pulls, and the paper begins to turn over.', '四本の維の端がみな后土の手に集まった。彼は裂け目の下へ歩み寄り、総縄を握る。王逸の〈天問〉注「維は綱なり」。《呂氏春秋·用民》「壹たび其の紀を引けば、万目皆起こり、壹たび其の綱を引けば、万目皆張る」。彼がひと引きすると、紙がめくれはじめた。'), 14000);
         g.toast(T_('守紙', 'Hold the paper', '紙を守る'), T_('剪：拿刀面向一股繩按 E，翻得慢四分之一，可是那一角的結會鬆開，后土也看在眼裡。頂：面向地縫按住 E，翻得慢一半，一直掉力。說：翻過六成以後，跟后土說話。土伯會一波一波來攔。不做事，紙就一直翻上去。', 'Cut: hold a blade, face a strand and press E; the turning slows by a quarter, but that corner’s knot comes loose, and Houtu sees it. Brace: face the rift and hold E; the turning slows by half while your stamina drains. Speak: once it has turned past six tenths, talk to Houtu. Tubo will come in waves to stop you. Do nothing, and the paper keeps turning.', '切る：刀を持って縄のひと筋に向かい E。めくれが四分の一遅くなるが、その隅の結び目がゆるみ、后土も見ている。支える：裂け目に向かって E を押し続ける。めくれが半分になり、力が減り続ける。話す：六割を過ぎたら后土と話す。土伯が波のように止めに来る。何もしなければ、紙はめくれ続ける。'), 16000);
@@ -1201,7 +1286,7 @@
         const s = this.st(), n = (s.yellow || 0);
         const lines = [
           [T_('「下來了。」左邊那隻說。「這裡叫幽都。王逸說：『地下幽冥，故稱幽都。』你們地上的人都這麼叫。」', '“So you came down,” says the one on the left. “This place is called Youdu. Wang Yi wrote: ‘Under the earth it is dark and deep, so it is called the Dark Capital.’ That is what you above-grounders call it.”', '「下りてきたか」と左の一頭が言う。「ここは幽都という。王逸は『地下は幽冥なり、故に幽都と称す』と書いた。表の者はみなそう呼ぶ」'),
-            T_('「誰管這裡？后土。」右邊那隻說。「共工的兒子。你打死的那一位的兒子。」', '“Who rules here? Houtu,” says the one on the right. “Gonggong’s child. The child of the one you killed.”', '「ここを治めるのは誰か？后土だ」と右の一頭が言う。「共工の子。お前が倒したあの者の子だ」')],
+            T_('「誰管這裡？」右邊那隻說。「根下那一位。我們叫他土正。」左邊那隻張了張嘴，又閉上了。', '“Who rules here?” says the one on the right. “The one under the roots. We call him Tuzheng, the Earth Steward.” The one on the left opens its mouth, then shuts it again.', '「ここを治めているのは？」と右の一頭が言う。「根の下のあのお方だ。我らは土正と呼んでいる」左の一頭は口を開きかけて、また閉じた。')],   // v0.10.44 假名：不說名字、不說是誰的兒子
           [T_('「地維斷了，紙背一直在塌。」左邊那隻說。「你手上那一截，是從上頭垂下來的那一頭。」', '“The cord of the earth is broken, and the back of the paper keeps caving in,” says the one on the left. “The length in your hand is the end that hangs from above.”', '「地維が断たれて、紙の裏はずっと崩れている」と左の一頭が言う。「お前の手のひと筋は、上から垂れているほうの端だ」'),
             T_('「紙背塌一寸，地上的字就化一寸。」右邊那隻說。「你的房子、你的田，都在這張紙上。」', '“For every inch the back of the paper caves in, an inch of the words above melts away,” says the one on the right. “Your house, your fields: they are all on this one sheet.”', '「紙の裏が一寸崩れれば、表の字も一寸溶ける」と右の一頭が言う。「お前の家も、田も、みなこの一枚の紙の上にある」'),   // v0.10.42（劇本第四場）塌了對地上有什麼後果
             T_('「要回去，順著地維爬上去就是。」牠又說。「縫裡漏著天光，在這裡一眼就看得見。」', '“To go back, just climb the cord,” it goes on. “Daylight leaks through the rift; down here you can see it at a glance.”', '「戻るなら地維を伝って上ればよい」と、さらに言う。「裂け目から天の光が漏れている。ここでは一目でわかる」')],
@@ -1209,11 +1294,13 @@
             T_('「地上的字都透到這一面來了。」右邊那隻說。「低頭看看紙（T），你的燈照得到的地方，看得見上頭的墨痕。」', '“Everything written above seeps through to this side,” says the one on the right. “Look down at the paper (T): wherever your lamp reaches, you can see the ink of what is above.”', '「表の字はみなこちら側へ染みてきている」と右の一頭が言う。「紙を見下ろしてみろ（T）。お前の灯が届くところなら、上の墨の跡が見える」')],
           [T_('「若木的根門有土伯守著。」左邊那隻說。「后土的侯伯。〈招魂〉說牠『土伯九約，其角觺觺』，身子九屈、頭上有角，三隻眼不睡。你帶著燈，十格外牠就看見了。」', '“A Tubo keeps the gate of every Ruomu root,” says the one on the left. “Houtu’s earl. The Summons of the Soul says ‘Tubo with his nine coils and his sharp horns’: a body of nine coils, horns on its head, three eyes that never sleep. Carry a lamp, and it sees you from ten tiles off.”', '「若木の根の門には土伯が守っている」と左の一頭が言う。「后土の侯伯だ。〈招魂〉に『土伯九約、其の角觺々たり』とある。身は九つに屈し、頭に角、三つの眼は眠らない。灯を持っていれば、十マス先から見つかる」'),
             T_('「『敦脄血拇，逐人駓駓』。」右邊那隻說。「牠手上的血抹到你身上，你走到哪牠都知道。到黑水裡洗掉——縫邊東南就有一窪。牠不進黑水，也不進若華底下。」', '“‘Bloody thumbs, chasing people at a gallop,’” says the one on the right. “If the blood on its hands gets on you, it knows where you are wherever you go. Wash it off in black water: there is a pool just southeast of the rift. It won’t go into black water, nor in under the Ruo flowers.”', '「『敦脄血拇、人を逐ふこと駓々たり』」と右の一頭が言う。「あいつの手の血がお前につけば、どこへ行っても居場所を知られる。黒水で洗い落とせ。裂け目の南東に一つ溜まりがある。あいつは黒水にも、若華の下にも入らない」')],
+          [T_('「土正？」左邊那隻說。「〈左傳〉裡，蔡墨對魏獻子講五行之官：' + KEEP('『木正曰句芒，火正曰祝融，金正曰蓐收，水正曰玄冥。土正曰后土。』') + '」右邊那隻看了牠一眼，左邊那隻就不往下說了。', '“Tuzheng?” says the one on the left. “In the Zuozhuan, Cai Mo tells Wei Xianzi of the officers of the five phases: ' + KEEP('‘The officer of wood was called Goumang, of fire Zhurong, of metal Rushou, of water Xuanming. The officer of earth was called Houtu.’') + '” The one on the right gives it a look, and the one on the left says no more.', '「土正？」と左の一頭が言う。「〈左伝〉で、蔡墨が魏献子に五行の官を説いている。' + KEEP('『木正を句芒と曰ひ、火正を祝融と曰ひ、金正を蓐収と曰ひ、水正を玄冥と曰ふ。土正を后土と曰ふ』') + '」右の一頭がちらりと見ると、左の一頭はそれ以上言わなかった。')],   // v0.10.44 線索一：土正就是后土（《左傳·昭公二十九年》蔡墨）
           [T_('「繩繫得越緊，紙就越……」左邊那隻沒說完，右邊那隻看了牠一眼。', '“The tighter the cord is tied, the more the paper…” The one on the left doesn’t finish; the one on the right gives it a look.', '「縄をきつく結ぶほど、紙は……」左の一頭は言い終えず、右の一頭がちらりとそちらを見た。')],
         ];
         if (n >= lines.length) { const nd = this.nudge('yellow'); if (nd) { g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), [nd], [{ label: T_('知道了', 'I see', 'わかった') }], { voice: '黃獸左' }); return; } }   // v0.10.27（〈一百七十七〉丁）：該說的都說過了，好幾天沒進展就提一句方位
         const i = Math.min(n, lines.length - 1); s.yellow = n + 1;
-        const voice = i < lines.length - 1 ? ['黃獸左', '黃獸右'] : ['黃獸左'];   // v0.10.43 低語：前四頁左右兩隻都說話（照順序各放一段），最後一頁只有左邊那隻說
+        const voice = i < 4 ? ['黃獸左', '黃獸右'] : ['黃獸左'];   // v0.10.43 低語：前四頁左右兩隻都說話（照順序各放一段），後兩頁只有左邊那隻說
+        if (i === 4) this.clue('five');   // v0.10.44 聽到五官那一頁
         const c = this.crack(), pool = this.poolAt(), pts = i === 1 && c ? [{ x: c[0] + 1, y: c[1], label: T_('地縫', 'the rift', '裂け目') }] : i === 3 && pool ? [{ x: pool[0], y: pool[1], label: T_('黑水', 'black water', '黒水') }] : null;   // v0.10.42 D 指給你看：說到地縫、說到縫邊那一窪黑水
         g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), lines[i], [{ label: T_('知道了', 'I see', 'わかった') }], pts ? { points: pts, voice } : { voice });
       },
@@ -1400,6 +1487,7 @@
       // ---------- 畫 ----------
       drawEnt(R, e, px, py, T, now) {   // 黃獸：一個淡金的大「獸」字，身下一圈暈；土伯：「伯」字帶角，身後拖著九屈的身子
         if (e.type === '土伯') return this.drawTubo(R, e, px, py, T, now);
+        if (e.type === '后土' && !this.named()) { R.drawGlyph('土正', DB['后土'].ink, px, py, T * 0.55, 0, 1); return true; }   // v0.10.44 假名：識破以前，他在地上畫成「土正」
         if (e.type === '窮奇' && root.CH2_XIONG) return root.CH2_XIONG.drawEnt(this, g, R, e, px, py, T, now);   // v0.10.40
         if (e.type === '玄蛇') {   // v0.10.11 玄蛇：浮上來才畫成「蛇」（沉著只畫水紋，在 drawLit）
           if (!(e.up > 0)) return true; const c = R.ctx; c.save(); c.strokeStyle = 'rgba(159,188,174,0.7)'; c.lineWidth = T * 0.14; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283 + now * 2, rr = T * 0.42; const xx = px + Math.cos(a) * rr, yy = py + Math.sin(a) * rr * 0.6; if (i) c.lineTo(xx, yy); else c.moveTo(xx, yy); } c.stroke(); c.restore();

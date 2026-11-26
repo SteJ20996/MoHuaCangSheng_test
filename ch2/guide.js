@@ -201,7 +201,7 @@
     const s = C.st(), h = s.houtu || (s.houtu = {}), back = () => { const gt = (C.back.gates || []).find(o => o.id === h.gate), at = gt && C.rootFoot(gt); if (!at) return; const p = g.player; p.x = p.rx = p.fromX = at[0]; p.y = p.ry = p.fromY = at[1]; p.moveT = 0; p.leg = null; if (g.stopWalk) g.stopWalk(); g.keys.clear(); const R = g.renderer; if (R) { R.camInit = false; R.lastMobile = []; } g.fx.push({ type: 'float', x: at[0], y: at[1] - 0.5, text: T_('根路', 'root road', '根の道'), color: '#d6ae79', t: 0, dur: 1.2 }); g.message(T_('后土帶你順著根，回到了他的根下。', 'Houtu takes you back along the roots to the root where he stands.', '后土に連れられ、根を伝って彼の根の下へ戻った。')); g.barSig = ''; if (g.save) g.save(); };
     if (k && k.id === 'NW') {   // v0.10.39 西北最先：繫好了，后土說塊尖那頭醒了的東西（下一版是窮奇）
       g.talk(T_('后土', 'Houtu', '后土'), [T_('「繫上了。」他看著縫邊那個結，很久沒說話。', '“It’s tied.” He looks at the knot at the rift’s edge and is silent a long while.', '「結べたな」裂け目の縁の結び目を見つめ、彼は長いあいだ黙っていた。'),
-        T_('「這一塊紙繃緊了，卡在塊尖上的那個東西也被擠醒了。牠在三點鐘那頭、靠圓心的大廳裡。父親在的時候，牠們就在了。」', '“This plate of the paper is taut now, and the thing wedged in its tip has been squeezed awake. It is in the great hall toward three o’clock, near the centre. They were there when my father was.”', '「この一枚の紙が張った。先に挟まっていたものも押し起こされた。三時の方角、中心寄りの大広間にいる。父がいたころから、あれらはいた」'),
+        T_('「這一塊紙繃緊了，卡在塊尖上的那個東西也被擠醒了。牠在三點鐘那頭、靠圓心的大廳裡。' + (C.kin() ? '父親' : '共工') + '在的時候，牠們就在了。」', '“This plate of the paper is taut now, and the thing wedged in its tip has been squeezed awake. It is in the great hall toward three o’clock, near the centre. They were there when ' + (C.kin() ? 'my father' : 'Gonggong') + ' was.”', '「この一枚の紙が張った。先に挟まっていたものも押し起こされた。三時の方角、中心寄りの大広間にいる。' + (C.kin() ? '父が' : '共工が') + 'いたころから、あれらはいた」'),
         T_('「另外三條，在別的塊上，骨縫的關卡著，過不去。」', '“The other three cords are on other plates, and the gates in the bone seams are jammed shut.”', '「残りの三本は別の板の上だ。骨の縫い目の關が挟まって通れない」'),
         T_('「塊尖離這裡遠。離那裡最近的若木，我送你過去；剩下的，你自己走。要回根下也行。」', '“The tip is a long way from here. I’ll take you to the Ruomu nearest it; the rest of the way, you walk. Or back under the roots, if you’d rather.”', '「先はここから遠い。いちばん近い若木までは送ってやる。そこから先は自分で歩け。根の下へ戻るのでもいい」')],   // v0.10.42（劇本第十場）地縫到大廳一千格：送到離大廳最近的若木
         [...(root.CH2_XIONG && root.CH2_XIONG.nearRoot(C) ? [{ label: T_('送我到離塊尖最近的若木', 'Take me to the Ruomu nearest the tip', '先にいちばん近い若木へ送ってもらう'), fn: () => { if (!root.CH2_XIONG.sendNear(C, g)) back(); } }] : []),
@@ -340,12 +340,12 @@
     const h = gs.h;
     if (h && h.st === 'go') {
       const e = guideEnt(C, 'h'), P = pathFor(C, 'h'), at = e ? [e.x, e.y] : P && P[Math.min(h.i | 0, P.length - 1)], far = !at || U.cheb(at[0], at[1], p.x, p.y) > GUIDE.wait + 2, k = knotOf(C, h.k), kw = k && knotWords(k);
-      add({ id: 'ch2-hguide', help: '后土', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
+      add({ id: 'ch2-hguide', help: '根下的人', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
         t: far ? T_('回去跟著后土', 'Go back and follow Houtu', '后土のところへ戻ってついて行く') : T_('跟著后土走', 'Follow Houtu', '后土について行く'),
         d: T_('他帶你去' + (kw ? kw.zh : '西北那一條（地縫）') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（E）。', 'He is taking you to ' + (kw ? kw.en : 'the northwest cord at the rift') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (E).', (kw ? kw.ja : '裂け目の北西の維') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E）。') });
     } else if (h && (h.st === 'no' || h.st === 'later') && canOfferHoutu(C)) {
       const hg = s.houtu && (C.back.gates || []).find(o => o.id === s.houtu.gate);
-      add({ id: 'ch2-hguide-ask', help: '后土', cat: 'main', w: 38, at: hg ? C.whereText(hg.x, hg.y) : '',
+      add({ id: 'ch2-hguide-ask', help: '根下的人', cat: 'main', w: 38, at: hg ? C.whereText(hg.x, hg.y) : '',
         t: T_('請后土帶路', 'Ask Houtu to take you', '后土に案内を頼む'),
         d: h.st === 'later' ? T_('帶夠了麻（繫一條要 6 束），回第一條若木的根下跟后土說一聲：他順著根路帶你到下一條維。', 'Once you have enough hemp (6 bundles a cord), go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the next cord.', '麻をそろえたら（一本に 6 束）、最初の若木の根の下へ戻って后土に声をかける。根の道を通って次の維へ連れていってくれる。')
           : T_('回第一條若木的根下跟后土說一聲：他先帶你回地縫，把手上那截地維繫上（西北蹏通）。', 'Go back under the first Ruomu root and tell Houtu: he first takes you back to the rift to tie the cord in your hand (Passing Hooves, northwest).', '最初の若木の根の下へ戻って后土に声をかける。まず裂け目へ連れ戻し、手の地維を結ばせてくれる（北西の蹏通）。') });
@@ -360,8 +360,8 @@
     if (!g.under || !g.under()) return null;
     const s = C.st(), sh = gst(C).h;
     if (!s.end && sh && (sh.st === 'go' || sh.st === 'wait')) {
-      const e = guideEnt(C, 'h'); if (e && !e.leaving) return { x: e.x, y: e.y, lead: 1, who: '后土' };
-      const P = pathFor(C, 'h'); if (P) { const at = P[Math.min(sh.i | 0, P.length - 1)]; return { x: at[0], y: at[1], lead: 1, who: '后土' }; }
+      const e = guideEnt(C, 'h'); if (e && !e.leaving) return { x: e.x, y: e.y, lead: 1, who: '后土', label: C.houName() };
+      const P = pathFor(C, 'h'); if (P) { const at = P[Math.min(sh.i | 0, P.length - 1)]; return { x: at[0], y: at[1], lead: 1, who: '后土', label: C.houName() }; }
     }
     const st = gst(C).y; if (s.root1 || s.end || (st && st.st === 'done')) return null;
     if (st && (st.st === 'go' || st.st === 'wait')) {

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.43';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.44';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -2900,10 +2900,11 @@
     trialLeft(id) { return Math.max(0, this.trialCap(id) - ((this.player.trialTries || {})[id] || 0)); }   // 有黑叉時這一卷還能試幾回（v0.8.21）
     talk(title, paras, choices, opt) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）；v0.10.41 opt：{ who 說話的生靈, points [{x, y, label}] 指給你看的地方 }；v0.10.43 voice：放誰的低語（一個或照順序幾個）
       this.talking = { choices }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
-      $('talk-title').textContent = title; $('talk-text').innerHTML = paras.map(x => '<p>' + (window.PAD ? PAD.glyphs(String(x)) : x) + '</p>').join('');   // v0.9.118：說話裡的按鍵字跟著手柄
+      const M = (x) => this.maskName(x);   // v0.10.44 第二章：識破以前，后土寫成土正（ch2/back.js 的 mask）
+      $('talk-title').textContent = M(title); $('talk-text').innerHTML = paras.map(x => '<p>' + M(window.PAD ? PAD.glyphs(String(x)) : x) + '</p>').join('');   // v0.9.118：說話裡的按鍵字跟著手柄
       const row = $('talk-row'); row.innerHTML = '';
       choices.forEach((c, i) => {
-        const b = document.createElement('button'); b.textContent = (choices.length > 1 ? (i + 1) + '　' : '') + c.label; b.disabled = !!c.off; if (c.han) b.setAttribute('data-han', '');
+        const b = document.createElement('button'); b.textContent = (choices.length > 1 ? (i + 1) + '　' : '') + M(c.label); b.disabled = !!c.off; if (c.han) b.setAttribute('data-han', '');
         if (choices.length > 1 && i === choices.length - 1) b.className = 'ghost';
         b.addEventListener('click', () => this.talkPick(i)); row.appendChild(b);
       });
@@ -6985,7 +6986,7 @@
         t: tr('備好第 ' + ghost + ' 夜（還有 ' + left + ' 夜）', 'Get ready for night ' + ghost + ' (' + left + ' nights to go)', ghost + ' 夜目に備える（あと ' + left + ' 夜）'),
         d: tr('第 ' + ghost + ' 夜起夜裡有魄。趁白天多做幾盞燈、一頂燈帽，把屋子圍好，柴與吃的也備足。', 'From night ' + ghost + ' wraiths come out after dark. Use the days to make more lamps and a lamp hat, finish your hut, and stock up on firewood and food.', ghost + ' 夜目から夜に魄が出る。昼のうちに灯をいくつかと灯の帽子を作り、小屋を囲み、薪と食べ物も蓄えておこう。') });
       if (!demo && !under) this.nextLate(add, { L, ship, isle });   // 試玩打包時整段剪掉（scripts/demo/cut.mjs 的 BLANK_ALL）
-      if (this.ch2 && this.ch2.nextSteps) { try { for (const o of this.ch2.nextSteps() || []) add(o); } catch (e) { /* 第二章那頭出錯不礙這一頁 */ } }
+      if (this.ch2 && this.ch2.nextSteps) { try { for (const o of this.ch2.nextSteps() || []) add(this.ch2.mask ? Object.assign({}, o, { t: this.maskName(o.t), d: this.maskName(o.d), at: this.maskName(o.at) }) : o); } catch (e) { /* 第二章那頭出錯不礙這一頁 */ } }   // v0.10.44 假名
       // 走走看看：幾件不在主線上的事，照日子輪著出，提醒這是開放世界
       const side = [
         { id: 'fish', help: '垂釣', ok: !this.count('釣竿'), t: tr('做根釣竿去釣魚', 'Make a rod and go fishing', '釣り竿を作って釣りに行く'), d: tr('竹二、麻二做釣竿；拿著它到湖、川或離岸兩格外的海，面向水按 F 垂釣。', 'Two bamboo and two hemp make a rod; take it to a lake, a river, or the sea two tiles out from shore, face the water and press F to cast.', '竹二・麻二で釣り竿。湖や川、岸から二マス以上離れた海へ持っていき、水に向いて F で糸を垂れる。') },
@@ -8102,7 +8103,8 @@
       else if (this.gaze) s = '';   // 觀星時不寫面前是什麼（v0.9.16）
       if (s !== this.lastMsg) { this.lastMsg = s; const out = window.PAD ? PAD.glyphs(s) : s; $('msg').innerHTML = this.test ? String(out).replace(/Infinity/g, '∞') : out; }   // v0.9.74：手柄是最後用的，<kbd>E</kbd> 換成手柄上的字
     }
-    message(text) { if (!text) return; if (this.test) text = String(text).replace(/Infinity/g, '∞'); this.msgText = '<i>' + text + '</i>'; this.msgUntil = performance.now() + 2400; this.lastMsg = null; }
+    maskName(x) { return this.ch2 && this.ch2.mask ? this.ch2.mask(x) : x; }   // v0.10.44 給人看的字過第二章的假名（沒有第二章就照原樣）
+    message(text) { if (!text) return; text = this.maskName(text); if (this.test) text = String(text).replace(/Infinity/g, '∞'); this.msgText = '<i>' + text + '</i>'; this.msgUntil = performance.now() + 2400; this.lastMsg = null; }
     // ---------- 成就（v0.9.54 使用者定：Steam 遊戲都要有；清單與存放在 src/ach.js） ----------
     // ach(id)：事件當下解鎖（測試格不給）；achScan()：照存檔的狀態補（舊存檔讀進來、或狀態一到就給），每 ACH_SCAN 息看一次
     ach(id) {
@@ -8154,6 +8156,7 @@
       setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.achShowing = false; this.achNext(); }, 500); }, a ? ACH_POP_MS : ACH_POP_MS + 2000);
     }
     toast(title, body, ms) {
+      title = this.maskName(title); body = this.maskName(body);   // v0.10.44
       if (this.test && body) body = String(body).replace(/Infinity/g, '∞');
       const el = document.createElement('div'); el.className = 'toast';
       if (body && window.PAD) body = PAD.glyphs(String(body));   // v0.9.118：手柄是最後用的，「按 F」「press E」換成手柄的鍵
