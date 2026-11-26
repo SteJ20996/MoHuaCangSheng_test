@@ -760,7 +760,7 @@
             t: T_('種長明株（' + trees + '／4）', 'Grow ever-bright trees (' + trees + '/4)', '長明株を育てる（' + trees + '／4）'),
             d: T_('在繫好的維旁、或地縫旁五格內放一朵若華（若木根梢摘），三日長成，把地上的天光帶下來。', 'Set a Ruo flower (picked at a root’s tip) within five tiles of a tied cord or of the rift; in three days it grows into an ever-bright tree that brings daylight down from above.', '結んだ維か裂け目から五マス以内に若華（根の先で摘む）を置けば、三日で長明株に育ち、表の日の光を下へ運ぶ。') });
         }
-        const y = s.yeming; if (y && y.met && !s.end && !this.flipping() && this.mode !== 'first') {   // v0.10.35（審查⑨）網頁版沒有噎鳴 const job = JOBS[y.job || 0]; if (job) { const ready = this.jobReady(job, y); add({ id: 'ch2-yeming', cat: 'main', w: ready ? 55 : 28,
+        const y = s.yeming; if (y && y.met && !s.end && !this.flipping() && this.mode !== 'first') {   /* v0.10.35（審查⑨）網頁版沒有噎鳴 */ const job = JOBS[y.job || 0]; if (job) { const ready = this.jobReady(job, y); add({ id: 'ch2-yeming', cat: 'main', w: ready ? 55 : 28,
           t: ready ? T_('回去跟噎鳴交差', 'Go back and tell Yeming', '噎鳴に報告しに戻る') : T_('替噎鳴辦一件事', 'Do Yeming a favour', '噎鳴の頼みを果たす'),
           d: T_('噎鳴託的事：', 'Yeming asked you to ', '噎鳴の頼みごと：') + this.jobShort(job) + T_('。辦成了交情多一點；翻紙的時候，交情夠兩邊才聽得進你的話。', '. Each one done earns his trust; when the paper turns, enough trust means both sides will listen to you.', '。果たせば交情が増える。紙が翻るとき、交情が十分なら両方があなたの言葉を聞き入れる。') }); } }
         add({ id: 'ch2-look', cat: 'side', w: 13, t: T_('低頭看紙', 'Look down at the paper', '紙を見下ろす'), d: T_('按 T 低頭：地上的墨痕透下來，只在燈帽照得到的地方看得見。', 'Press T to look down: the ink from above shows through, but only where your lamp reaches.', 'T で見下ろす：表の墨の跡が透けて見えるのは、灯の帽子の届くところだけ。') });
