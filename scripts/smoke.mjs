@@ -3887,7 +3887,7 @@ const result = await page.evaluate(async () => {
     } finally { if (g.toss) g.closeToss(); p.bag = keepBag; p.sel = keepSel; g.barSig = ''; g.buildBag(); wipe(); }
   }
   { // v0.9.147（使用者定）下一步：畫面正上方一顆鈕（I），點開列三個方向（最建議一步＋另兩個，開頭說這是開放世界、只是建議）；暫停面板的聲音開關
-    calm(); const keep = { tools: p.tools, tool: p.tool, bag: p.bag, sel: p.sel, hold: p.hold, cour: p.cour, bosses: p.bosses, redeemed: p.redeemed, xuan: p.xuan, azure: p.azure, bai: p.bai, zhu: p.zhu, bed: p.bed, food: p.food, hat: p.worn['帽'], isles: p.isles, masses: p.masses, ship: p.ship }, stoves = new Map(w.stoves), lamps = new Set(w.lamps), ships = new Map(w.ships), ghost0 = g.diff.ghost, muted0 = SFX.muted;   // 前面的測試在地上停了船：先收起來，最後放回
+    calm(); const keep = { tools: p.tools, tool: p.tool, bag: p.bag, sel: p.sel, hold: p.hold, cour: p.cour, bosses: p.bosses, redeemed: p.redeemed, xuan: p.xuan, azure: p.azure, bai: p.bai, zhu: p.zhu, bed: p.bed, food: p.food, hat: p.worn['帽'], isles: p.isles, masses: p.masses, zones: p.zones, ashore: p.ashore, ship: p.ship }, stoves = new Map(w.stoves), lamps = new Set(w.lamps), ships = new Map(w.ships), ghost0 = g.diff.ghost, muted0 = SFX.muted;   // 前面的測試在地上停了船：先收起來，最後放回
     try {
       const btn = document.getElementById('btn-next'), st = document.getElementById('status'); g.nextAt = 0; g.nextY = 0; g.placeNext();
       const b = btn.getBoundingClientRect(), sb = st.getBoundingClientRect(), placed = b.width > 0 && Math.abs((b.left + b.right) / 2 - innerWidth / 2) < 3 && b.top >= sb.bottom - 1 && b.top < sb.bottom + 20;
@@ -3896,7 +3896,7 @@ const result = await page.evaluate(async () => {
       await press('KeyI'); const shut = pan.classList.contains('hidden') && !g.panelOpen(); btn.click(); const clicked = !pan.classList.contains('hidden'); g.toggleNext();
       ok('v0.9.147 (user): a 下一步 button sits at the top centre just under the status line; I (or the button) opens a panel that pauses the game, first says this is an open world and these are only suggestions, then lists three directions with the most suggested on top (red frame); I closes it', placed && open && free && three && shut && clicked, { b: [b.left, b.top, b.width], sb: sb.bottom, open, free, three, shut, clicked });
       const ids = () => g.nextSteps().map(o => o.id), top = () => (g.nextPick()[0] || {}).id;
-      p.tools = []; p.tool = -1; p.bag = []; p.hold = []; p.ship = null; w.ships.clear(); w.stoves.clear(); w.lamps.clear(); p.worn['帽'] = null; p.bed = null; p.cour = 0; p.food = 90; p.isles = {}; p.masses = {}; p.bosses = {}; p.redeemed = false; p.xuan = p.azure = p.bai = p.zhu = false; g.diff.ghost = g.nightNo() + 20;
+      p.tools = []; p.tool = -1; p.bag = []; p.hold = []; p.ship = null; w.ships.clear(); w.stoves.clear(); w.lamps.clear(); p.worn['帽'] = null; p.bed = null; p.cour = 0; p.food = 90; p.isles = {}; p.masses = {}; p.zones = {}; p.ashore = 0; p.bosses = {}; p.redeemed = false; p.xuan = p.azure = p.bai = p.zhu = false; g.diff.ghost = g.nightNo() + 20;
       const s0 = { top: top(), ids: ids() };
       p.tools = [{ n: '石鎬', c: 1, dur: 50 }, { n: '石斧', c: 1, dur: 50 }]; const s1 = top();
       p.food = 20; const s2 = top(); p.food = 90;
@@ -3909,19 +3909,52 @@ const result = await page.evaluate(async () => {
       ok('v0.9.147: the suggestions follow the save — first stone tools; then a stove; food when nearly starving; lamp, hut and the night when wraiths are near; courage below tier 8, a skiff at 8, the sea once you have one; Gonggong (with which way to Buzhou) once the three demon lords are slain, then the vow; the third card is something to do just for its own sake',
         s0.top === 'tools' && ['stove', 'lamp', 'hut', 'cour'].every(k => s0.ids.includes(k)) && s1 === 'stove' && s2 === 'food' && s3.top === 'ghost' && s3.lamp >= 88 && !s4.includes('lamp') && !s5.includes('cour') && s5.includes('ship') && s5.includes('xuan') && !s6.includes('ship') && s6.includes('isle') && s7 === 'gong' && !!gong && /不周山/.test(gong.at || '') && s8.includes('redeem') && !s8.includes('gong') && pick.length === 3 && pick[2].cat === 'side',
         { s0, s1, s2, s3, s4, s5, s6, s7, s8, gongAt: gong && gong.at, third: pick[2] && pick[2].id });
+      const mode0 = XIEYI.Help.mode, stored0 = localStorage.getItem('xieyi.helpmode'); XIEYI.Help.setMode('topics');   // v0.9.148（審查⑳）玩家選的是專題
       g.toggleNext(); const hb = document.querySelector('#next-list .next-help'), hi = hb ? +hb.dataset.hi : -1; if (hb) hb.click();
       const it = XIEYI.Help.items[hi], helpOk = !!hb && !document.getElementById('help').classList.contains('hidden') && document.getElementById('nextstep').classList.contains('hidden') && !!it && it.el.classList.contains('flash') && !it.el.classList.contains('nohit');
-      document.getElementById('help').classList.add('hidden');
+      const during = { mode: XIEYI.Help.mode, stored: localStorage.getItem('xieyi.helpmode') };
+      document.getElementById('help').classList.add('hidden'); await sleep(20);
+      const back = { next: !document.getElementById('nextstep').classList.contains('hidden'), mode: XIEYI.Help.mode, stored: localStorage.getItem('xieyi.helpmode') }; g.toggleNext();
+      ok('v0.9.148 (review ⑳, user): More in The Way to Survive opens the entry in search without changing the mode you chose (xieyi.helpmode stays), and closing it brings you back to Next step with your mode restored', during.mode === 'search' && during.stored === 'topics' && back.next && back.mode === 'topics' && back.stored === 'topics', { during, back });
+      XIEYI.Help.setMode(mode0, false, true); if (stored0 === null) localStorage.removeItem('xieyi.helpmode'); else localStorage.setItem('xieyi.helpmode', stored0);
       ok('v0.9.147: each card can open The Way to Survive at its own entry (same entry in every language)', helpOk, { hi, title: it && it.title });
       g.togglePause(); const row = document.getElementById('pause-sound-row'), offB = row.querySelector('[data-sound="off"]'), onB = row.querySelector('[data-sound="on"]');
       offB.click(); const m1 = SFX.muted && offB.classList.contains('on') && !onB.classList.contains('on') && document.querySelector('#start [data-sound="off"]').classList.contains('on');
       onB.click(); const m2 = !SFX.muted && onB.classList.contains('on'); SFX.toggle(); const m3 = offB.classList.contains('on'); SFX.toggle(); g.togglePause();
       ok('v0.9.147 (user): the pause panel has a sound on/off switch — the same switch as the start page and N (all sound, ambience included)', !!row && m1 && m2 && m3, { m1, m2, m3 });
     } finally {
-      Object.assign(p, { tools: keep.tools, tool: keep.tool, bag: keep.bag, sel: keep.sel, hold: keep.hold, cour: keep.cour, bosses: keep.bosses, redeemed: keep.redeemed, xuan: keep.xuan, azure: keep.azure, bai: keep.bai, zhu: keep.zhu, bed: keep.bed, food: keep.food, isles: keep.isles, masses: keep.masses, ship: keep.ship }); p.worn['帽'] = keep.hat;
+      Object.assign(p, { tools: keep.tools, tool: keep.tool, bag: keep.bag, sel: keep.sel, hold: keep.hold, cour: keep.cour, bosses: keep.bosses, redeemed: keep.redeemed, xuan: keep.xuan, azure: keep.azure, bai: keep.bai, zhu: keep.zhu, bed: keep.bed, food: keep.food, isles: keep.isles, masses: keep.masses, zones: keep.zones, ashore: keep.ashore, ship: keep.ship }); p.worn['帽'] = keep.hat;
       w.ships.clear(); for (const [k, v] of ships) w.ships.set(k, v); w.stoves.clear(); for (const [k, v] of stoves) w.stoves.set(k, v); w.lamps.clear(); for (const k of lamps) w.lamps.add(k); g.diff.ghost = ghost0; SFX.setMuted(muted0); g.barSig = ''; g.buildBag();
       for (const id of ['nextstep', 'help', 'pause']) document.getElementById(id).classList.add('hidden'); if (g.userPaused) g.togglePause();
     }
+  }
+  { // v0.9.148（審查）下一步：①屋子看貼著床的那間、⑥玄洲與孤嶼也算登上別的陸地（數字照 MASS_MIN）、⑦宗師的屋擋不住魄、⑩沒船不建議點傳送點、⑪走走看看不標「最建議」、㉑焦點在面板的鈕上按 Enter 照按那顆鈕、㉔靜音時背景聲那一列不能拖
+    calm(); const keep = { bed: p.bed, isles: p.isles, masses: p.masses, zones: p.zones, ashore: p.ashore, ship: p.ship, hold: p.hold, cour: p.cour, gates: p.gates, tools: p.tools, tool: p.tool, food: p.food }, ghostRoom0 = g.diff.ghostRoom, ghost0 = g.diff.ghost, ships = new Map(w.ships), muted0 = SFX.muted, cells = [], r = {};
+    try {
+      const ids = () => g.nextSteps().map(o => o.id), card = (id) => g.nextSteps().find(o => o.id === id);
+      g.toggleNext(); const hb = document.querySelector('#next-list .next-help'); if (hb) { hb.focus(); hb.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter', bubbles: true })); }
+      r.enter = !!hb && !document.getElementById('nextstep').classList.contains('hidden'); g.toggleNext();
+      p.tools = [{ n: '石鎬', c: 1, dur: 50 }, { n: '石斧', c: 1, dur: 50 }]; p.food = 90;
+      const cx = p.x + 6, cy = p.y; for (let y = cy - 2; y <= cy + 2; y++) for (let x = cx - 2; x <= cx + 2; x++) { cells.push([x, y, w.get(x, y)]); const edge = Math.abs(x - cx) === 2 || Math.abs(y - cy) === 2; w.set(x, y, edge ? (x === cx && y === cy + 2 ? '門' : '磚') : '土'); }
+      w.set(cx - 1, cy - 1, '床'); p.bed = { x: cx - 1, y: cy - 1 }; r.room = !!w.roomBy(cx - 1, cy - 1); r.hut = ids().includes('hut');
+      p.cour = 0; while (g.level() < 8 && p.cour < 1e6) p.cour += 5; p.hold = []; p.ship = null; w.ships.clear(); p.isles = {}; p.masses = {}; p.zones = {}; delete p.ashore; p.gates = {};
+      r.gates0 = ids().includes('gates'); p.hold = [{ n: '孤帆', c: 1 }]; r.gates1 = ids().includes('gates');
+      const ic = card('isle'); r.isleTxt = !!ic && ic.d.indexOf(String(G.MASS_MIN)) >= 0 && ic.d.indexOf('四百') < 0;
+      const lz = G.zones(g.seed).find(z => z.type !== 'deep' && z.type !== 'lake'), wz = G.zones(g.seed).find(z => z.type === 'deep' || z.type === 'lake');
+      p.zones = { [lz.id]: 1 }; r.landZone = !ids().includes('isle'); p.zones = wz ? { [wz.id]: 1 } : {}; r.wetZone = ids().includes('isle'); p.zones = {}; p.ashore = 1; r.ashore = !ids().includes('isle'); delete p.ashore;
+      g.diff.ghost = g.nightNo() + 1; g.diff.ghostRoom = 0; p.bed = null; const gh = card('ghost'), hu = card('hut'); r.hard = !!gh && /擋不住魄/.test(gh.d) && !/最穩/.test(gh.d) && !!hu && /擋不住魄/.test(hu.d) && /六格外/.test(gh.d);
+      g.diff.ghostRoom = 9; const gh2 = card('ghost'); r.soft = !!gh2 && /最穩/.test(gh2.d); g.diff.ghostRoom = ghostRoom0; g.diff.ghost = ghost0;
+      g.nextPick = () => [{ id: 'fish', cat: 'side', t: '甲', d: '乙' }, { id: 'sky', cat: 'side', t: '丙', d: '丁' }]; g.toggleNext(); const c0 = document.querySelector('#next-list .next-card'); r.side = !!c0 && /走走看看/.test(c0.textContent) && !/最建議/.test(c0.textContent); g.toggleNext(); delete g.nextPick;
+      g.togglePause(); const row = document.getElementById('pause-sound-row'); row.querySelector('[data-sound="off"]').click(); const sl = document.getElementById('pause-amb'); r.mute = sl.disabled && /靜音/.test(document.getElementById('pause-amb-val').textContent);
+      row.querySelector('[data-sound="on"]').click(); r.unmute = !sl.disabled && !/靜音/.test(document.getElementById('pause-amb-val').textContent); g.togglePause();
+    } finally {
+      for (const [x, y, ch] of cells) w.set(x, y, ch); delete g.nextPick; g.diff.ghostRoom = ghostRoom0; g.diff.ghost = ghost0; SFX.setMuted(muted0);
+      Object.assign(p, { bed: keep.bed, isles: keep.isles, masses: keep.masses, zones: keep.zones, ship: keep.ship, hold: keep.hold, cour: keep.cour, gates: keep.gates, tools: keep.tools, tool: keep.tool, food: keep.food }); if (keep.ashore === undefined) delete p.ashore; else p.ashore = keep.ashore;
+      w.ships.clear(); for (const [k, v] of ships) w.ships.set(k, v); g.barSig = ''; g.buildBag();
+      for (const id of ['nextstep', 'help', 'pause']) document.getElementById(id).classList.add('hidden'); if (g.userPaused) g.togglePause();
+    }
+    ok('v0.9.148 (review ①⑥⑦⑩⑪㉑㉔): a hut with the bed inside counts as housed; landing on a territory isle or any land beyond home stops the cross-the-sea card (the open sea of a deep zone does not), whose text uses the real size threshold; on Master the wraith and hut cards say huts do not keep wraiths out (and wraiths hover six tiles off); no waypoint card before you have a boat; side cards are never labelled “suggested first”; Enter on a focused card button is left to the button; muting greys out the ambience slider',
+      r.enter && r.room && !r.hut && !r.gates0 && r.gates1 && r.isleTxt && r.landZone && r.wetZone && r.ashore && r.hard && r.soft && r.side && r.mute && r.unmute, r);
   }
   // ============ v0.9.59：不寐（第四日起罰、每日加一倍到五倍、頭三日不算、戰中四成、打盹）、方舟上的床、陸上慢一成、小印畫成圖 ============
   { const D = window.XIEYI.DAY, t0 = w.time, keepTest = g.test, keepAw = p.awake, keepTr = p.trial, keepF = p.fight, keepX = p.x, keepY = p.y, ents0 = g.ents.list.slice();
@@ -4065,7 +4098,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.63: a beast chasing you, or a 鑿齒／蠱雕／畢方 still in the fight, is written into the save; reading that save drops courage five levels, the same as an unresolved 蜃 — a beast that stopped chasing does not count, and while chased the difficulty cannot be changed', Array.isArray(list) && list.indexOf('狼') >= 0 && sv.chase && sv.chase.indexOf('狼') >= 0 && lv1 === lv0 - 5 && stale === undefined && lv2 === lv2a && Array.isArray(mini) && mini.indexOf('齒') >= 0 && blocked, { list, chase: sv.chase, lv0, lv1, stale, lv2a, lv2, mini, blocked, msg: g.msgText }); }
   { // 二、成就的說明寫明條件
     const B = window.ACH.BY;
-    ok('v0.9.63: the achievement descriptions now say their conditions — 容膝／安居 houses of at most 38 tiles, 乘桴 a named landmass of 400+ tiles, 八荒 the boss territories only once you accept the fight (不周山 also needs the three soul rings)', /三十八格/.test(B.SHELTER.desc) && /三十八格/.test(B.HOME.desc) && /四百格/.test(B.ISLE.desc) && /應戰/.test(B.ZONES.desc) && /魂環/.test(B.ZONES.desc) && /38 tiles/.test(B.SHELTER.enDesc), [B.SHELTER.desc, B.ISLE.desc, B.ZONES.desc]); }
+    ok('v0.9.63: the achievement descriptions now say their conditions — 容膝／安居 houses of at most 38 tiles, 乘桴 a named landmass (v0.9.148: no tile count — the size changed with the paper), 八荒 the boss territories only once you accept the fight (不周山 also needs the three soul rings)', /三十八格/.test(B.SHELTER.desc) && /三十八格/.test(B.HOME.desc) && !/四百格/.test(B.ISLE.desc) && /有名字的陸塊/.test(B.ISLE.desc) && /應戰/.test(B.ZONES.desc) && /魂環/.test(B.ZONES.desc) && /38 tiles/.test(B.SHELTER.enDesc), [B.SHELTER.desc, B.ISLE.desc, B.ZONES.desc]); }
   // ============ v0.9.66：不推主線也好玩——蠶桑與茶、琴、節令、寫生（使用者定 1、2、5、6） ============
   { const D = XIEYI.DAY, E = g.ents, keep = { t: w.time, x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: p.bag, sel: p.sel, san: p.san, warm: p.warm, yu: p.yu, awake: p.awake, worn: Object.assign({}, p.worn), sta: p.sta, cour: p.cour, sail: p.sailing, boost: p.sanBoostUntil }, wormP = G.WORM_P;
     const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
@@ -7639,6 +7672,19 @@ try {
     ok2('v0.9.131: on a short landscape screen (844×390) the key list is gone and the seal, the five bars, the ring, the worn slots and the bag rows do not cover each other (the worn stats are folded away)', !land.keys && !hit(land.seal, land.vit) && !hit(land.vit, land.ring) && !hit(land.vit, land.worn) && !hit(land.worn, land.bottom) && !land.stats, land);
     ok2('v0.9.131: upright without turning (norot=1, 390×844) the soul ring no longer covers the five bars and the hint at the bottom no longer covers the worn stats', !por.rot && !hit(por.ring, por.vit) && !hit(por.msg, por.stats) && !hit(por.vit, por.worn), por);
   }
+  { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
+    const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang || 'hant'); } catch (e) { } }, lang);
+      await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(300);
+      const r = await pg.evaluate(async () => { document.querySelectorAll('.toast').forEach(e => e.remove()); const g = XIEYI.game; g.nextAt = 0; g.placeNext(); g.toast('測試訊息的標題', '一則訊息的內文', 8000); await new Promise(r => setTimeout(r, 300));
+        const R = (el) => { if (!el || !el.getClientRects().length) return null; const q = el.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; }, hit = (a, o) => !!a && !!o && Math.min(a.r, o.r) - Math.max(a.l, o.l) > 1 && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 1;
+        const bn = R(document.getElementById('btn-next')), ts = document.querySelector('.toast'), tt = R(ts), keys = document.getElementById('keys');
+        return { bn: !!bn, toast: hit(bn, tt), jing: hit(bn, R(document.getElementById('jingbeads'))), vit: hit(bn, R(document.getElementById('vitals'))), kh: keys && keys.getClientRects().length ? Math.round(keys.getBoundingClientRect().height) : 0 }; });
+      await c.close(); return r; };
+    const L1 = await lay(844, 390, '', true), L2 = await lay(390, 844, '', true), L3 = await lay(390, 844, '&norot=1', true), L4 = await lay(520, 760), L5 = await lay(1024, 600, '', false, 'ja');
+    ok2('v0.9.148 (review ④⑲㉒): the Next step button never sits on a toast (phone landscape, upright turned, short windows), on narrow screens it moves clear of the five bars and the jing beads, and the Japanese key list stays one line at 1024×600',
+      [L1, L2, L3, L4, L5].every(o => o.bn && !o.toast && !o.jing && !o.vit) && L5.kh > 0 && L5.kh < 34, { L1, L2, L3, L4, L5 });
+  }
   { // v0.9.132 使用者：設定裡可以選要不要「左邊走位虛擬旋鈕、右邊幾個操作按鈕」——手機（觸控）預設開、電腦預設關；推搖桿真的走、鈕送的是同一套按鍵；直拿轉成橫向時方向照畫面
     const touch = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('touch page: ' + e.message));
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
@@ -7649,12 +7695,14 @@ try {
       const held = await pg.evaluate(() => [...XIEYI.game.keys].join()); await pg.waitForTimeout(700); const x1 = await pg.evaluate(() => XIEYI.game.player.x);
       await pg.mouse.up(); await pg.waitForTimeout(100); const after = await pg.evaluate(() => [...XIEYI.game.keys].join());
       await pg.mouse.move(r.ex, r.ey); await pg.mouse.down(); await pg.waitForTimeout(60); const eDown = await pg.evaluate(() => XIEYI.game.keys.has('KeyE')); await pg.mouse.up(); await pg.waitForTimeout(60); const eUp = await pg.evaluate(() => !XIEYI.game.keys.has('KeyE'));
+      await pg.evaluate(() => XIEYI.game.toggleNext()); await pg.waitForTimeout(250); const nextHid = await pg.evaluate(() => ({ hid: document.getElementById('touchpad').classList.contains('hidden'), open: !document.getElementById('nextstep').classList.contains('hidden') })); await pg.evaluate(() => XIEYI.game.toggleNext()); await pg.waitForTimeout(250);   // v0.9.148（審查⑤）
       await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(200); const pauseHid = await pg.evaluate(() => document.getElementById('touchpad').classList.contains('hidden'));
       await pg.click('#pause-touch'); const off = await pg.evaluate(() => ({ pref: TOUCH.pref(), stored: localStorage.getItem('xieyi.touchpad'), txt: document.getElementById('pause-touch').textContent }));
       await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(250); const offHid = await pg.evaluate(() => document.getElementById('touchpad').classList.contains('hidden'));
-      await c.close(); return { r, held, moved: x1 - x0, after, eDown, eUp, pauseHid, off, offHid }; };
+      await c.close(); return { r, held, moved: x1 - x0, after, eDown, eUp, pauseHid, off, offHid, nextHid }; };
     const tl = await touch(844, 390), tr2 = await touch(390, 844);
     const deskTouch = await page.evaluate(() => ({ pref: window.TOUCH ? TOUCH.pref() : null, hidden: document.getElementById('touchpad').classList.contains('hidden') }));
+    ok2('v0.9.148 (review ⑤): with a panel open (Next step) the touch stick and buttons hide, so they no longer float over the panel or resend a held E that closes it', tl.nextHid.hid && tl.nextHid.open, tl.nextHid);
     ok2('v0.9.132: on a touch phone the stick and buttons show by default; pushing the stick right holds D and you walk right, letting go releases it; 取 holds E while pressed', tl.r.shown && /KeyD/.test(tl.held) && tl.moved >= 2 && !/KeyD/.test(tl.after) && tl.eDown && tl.eUp, tl);
     ok2('v0.9.132: with an upright phone turned to landscape, pushing the stick right on the turned screen still walks right', tr2.r.rot && /KeyD/.test(tr2.held) && tr2.moved >= 2, { rot: tr2.r.rot, held: tr2.held, moved: tr2.moved });
     ok2('v0.9.132: pausing hides the stick and buttons; 觸控 in the pause panel turns them off (stored in xieyi.touchpad) and they stay hidden; a desktop browser has them off by default', tl.pauseHid && tl.off.pref === false && tl.off.stored === '0' && /關/.test(tl.off.txt) && tl.offHid && deskTouch.pref === false && deskTouch.hidden, { pause: tl.pauseHid, off: tl.off, offHid: tl.offHid, deskTouch });
