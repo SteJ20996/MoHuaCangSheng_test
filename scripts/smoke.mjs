@@ -7378,6 +7378,40 @@ const result = await page.evaluate(async () => {
           !!d && d.n === E.length && arr.length === E.length && secs.every(x => x.length === 6 && x[3] !== x[4]) && H.norm(secs[0][3]) === H.norm('紙背') && H.norm(secs[0][4]) === H.norm('操作') && gists && top.g === '幽' && arr.every(i => inTopic.has(i)) && titles && cards.length >= 8 && !lost.length,
           { d, n: E.length, arr: arr.length, secs, gists, top: top.zh, cards: cards.length, lost });
       }
+      { // v0.10.38（使用者：「第二章的地圖上前期要標注領頭獸的位置，右上角小地圖要有一個金黃色三角箭頭指向它的方位，放大版地圖要標出金黃發光點」）
+        const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), px0 = p.x, py0 = p.y, r = {}, R = g.renderer;
+        const gold = (cv, rim) => { const c = cv.getContext('2d'), W = cv.width, H = cv.height, d = c.getImageData(0, 0, W, H).data; let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; if (d[k] > 200 && d[k + 1] > 150 && d[k + 1] < 230 && d[k + 2] < 130) { if (!rim || Math.hypot(x - W / 2, y - H / 2) > W / 2 - 18) n++; } } return n; };
+        try {
+          for (const k of Object.keys(p.ch2)) if (['crack', 'gen', 'hat'].indexOf(k) < 0) delete p.ch2[k];
+          C.back = null; C.backEnts = null; g.backRaw = null; C.noCut = true; C.cross('back'); C.noCut = false; C.spawnT = 1e9; C.offerAt = undefined;
+          const E = C.backEnts; E.list = E.list.filter(e => e.type === '黃獸');
+          const m0 = C.leadMark(); r.rift = !!m0 && m0.lead === 0 && E.list.some(e => e.type === '黃獸' && e.x === m0.x && e.y === m0.y);
+          GD.startYellow(C, g); for (let n = 0; n < 30; n++) { if (g.talking) { const b = document.querySelector('#talk button'); if (b) b.click(); } g.update(0.05); }
+          const ge = GD.guideEnt(C, 'y'), m1 = C.leadMark(); r.lead = !!ge && !!m1 && m1.lead === 1 && m1.x === ge.x && m1.y === ge.y;
+          R.drawMini(g); r.miniIn = gold(R.mini, false);
+          p.x = p.rx = ge.x + 60; p.y = p.ry = ge.y; R.drawMini(g); r.miniRim = gold(R.mini, true); r.miniAll = gold(R.mini, false);
+          p.x = p.rx = px0; p.y = p.ry = py0;
+          const bm = document.getElementById('bigmap'); R.drawBigMap(g, bm); r.big = gold(bm, false);
+          p.ch2.root1 = g.day(); r.after = C.leadMark() === null; R.drawBigMap(g, bm); r.bigAfter = gold(bm, false); R.drawMini(g); r.miniAfter = gold(R.mini, false);
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally { if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => !e.guide); if (g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; } p.ch2 = JSON.parse(keep); p.x = p.rx = px0; p.y = p.ry = py0; if (g.talking) { const b = document.querySelector('#talk button'); if (b) b.click(); } document.querySelectorAll('.toast').forEach(t => t.remove()); }
+        ok('v0.10.38 (user): before the first Ruomu root, the leading yellow beast is marked — on the minimap a gold triangle at the rim points its way (and a gold glowing dot when it is in range), on the big map a gold glowing dot; before you follow it marks the beasts at the rift; once you reach the root it goes',
+          !r.err && r.rift && r.lead && r.miniIn > 10 && r.miniRim > 10 && r.miniRim === r.miniAll && r.big > 30 && r.after && r.bigAfter < r.big / 3 && r.miniAfter === 0, r);
+      }
+      { // v0.10.38（使用者：「土伯在身邊玩家持武器也是先割草」）第二章的兇物也照 v0.9.150：拿著武器、面前沒有獸，E 先轉過去打身旁的
+        const r = {}, keep = JSON.stringify(p.ch2), kT = JSON.stringify(p.tools), kI = p.tool, dk = g.diff.key, added = [];
+        try {
+          C.noCut = true; C.cross('back'); C.noCut = false; C.spawnT = 1e9; const E = C.backEnts;
+          if (!p.tools.some(t => t.n === '石劍')) p.tools.push({ n: '石劍', c: 1, dur: 30 }); p.tool = p.tools.findIndex(t => t.n === '石劍');
+          E.list = E.list.filter(o => U.cheb(o.x, o.y, p.x, p.y) > 2); p.fx = 1; p.fy = 0; g.ents.list.filter(o => o.x === p.x + 1 && o.y === p.y).forEach(o => E.remove(o));
+          const tb = E.add('土伯', p.x - 1, p.y, { moveT: 99 }); added.push(tb); const fb = g.foeBeside(); r.tubo = !!fb && fb.o === tb && fb.dx === -1;
+          g.diff.key = 'story'; r.calm = !g.foeBeside(); tb.provoked = 5; r.calmProv = !!g.foeBeside(); g.diff.key = dk; E.remove(tb);
+          const yb = E.add('黃獸', p.x - 1, p.y, { moveT: 99 }); added.push(yb); r.yellow = !g.foeBeside(); E.remove(yb);
+          const fx = E.add('玄狐', p.x, p.y - 1, { moveT: 99, friend: true }); added.push(fx); r.friend = !g.foeBeside(); E.remove(fx);
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally { g.diff.key = dk; if (C.backEnts) for (const o of added) C.backEnts.remove(o); if (g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; } p.ch2 = JSON.parse(keep); p.tools = JSON.parse(kT); p.tool = kI; g.barSig = ''; g.buildBag(); }
+        ok('v0.10.38 (user): on the back of the paper the same rule holds — holding a weapon, E turns to a Tubo beside you; on Carefree only once it has been provoked; the yellow beasts and the fox-lamp are never struck', !r.err && r.tubo && r.calm && r.calmProv && r.yellow && r.friend, r);
+      }
       C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > U_r4(250 * 1899 / 899) - 10 && p.worn['帽'].fuel <= U_r4(250 * 1899 / 899);   /* v0.10.25：升級照 1899／899 補（原本 1000／500＝五百） */ p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
       ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead, fuel: p.worn['帽'] && p.worn['帽'].fuel });
     } finally {

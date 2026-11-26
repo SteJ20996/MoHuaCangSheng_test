@@ -333,6 +333,18 @@
   // 后土帶到結前等著的那一角，「去繫維」先指這一條
   function knotFirst(C) { const h = gst(C).h; return h && (h.st === 'wait' || h.st === 'go') ? h.k : null; }
 
+  // v0.10.38（使用者：「第二章的地圖上前期要標注領頭獸的位置，右上角小地圖要有一個金黃色三角箭頭指向它的方位，放大版地圖要標出金黃發光點」）
+  // 前期＝還沒到過第一條若木的根：帶路的那隻黃獸在哪（走遠被收掉了就照牠在路上的那一格）；還沒跟或說了不用，指地縫旁那兩隻（回去問牠們帶路）。帶完了、到了根下就不標
+  function leadMark(C, g) {
+    if (!g.under || !g.under()) return null;
+    const s = C.st(), st = gst(C).y; if (s.root1 || s.end || (st && st.st === 'done')) return null;
+    if (st && (st.st === 'go' || st.st === 'wait')) {
+      const e = guideEnt(C, 'y'); if (e && !e.leaving) return { x: e.x, y: e.y, lead: 1 };
+      const P = pathFor(C, 'y'); if (P) { const at = P[Math.min(st.i | 0, P.length - 1)]; return { x: at[0], y: at[1], lead: 1 }; }
+    }
+    const b = C.backEnts && C.backEnts.list.find(e => e.type === '黃獸' && !e.guide); if (b) return { x: b.x, y: b.y, lead: 0 };
+    const c = C.crack(); return c ? { x: c[0] - 2, y: c[1] + 1, lead: 0 } : null;   // 黃獸在地縫旁（back.js 的 YELLOW：左邊那隻在 −2, +1）
+  }
   const API = root.CH2_GUIDE = { off: false,   // off：冒煙測試開頭關掉（不問要不要帶路），各自的測試再開
-    GUIDE, SHIELD, AGGRO, shieldKey, shielded, shieldAct, findPath, pathFor, busy, guideEnt, offerYellow, startYellow, declineYellow, offerHoutu, startHoutu, houtuTeach, onTied, canOfferHoutu, tick, act, talk, nextSteps, knotFirst, spawn };
+    GUIDE, SHIELD, AGGRO, shieldKey, shielded, shieldAct, findPath, pathFor, busy, guideEnt, offerYellow, startYellow, declineYellow, offerHoutu, startHoutu, houtuTeach, onTied, canOfferHoutu, tick, act, talk, nextSteps, knotFirst, spawn, leadMark };
 })(typeof window !== 'undefined' ? window : globalThis);

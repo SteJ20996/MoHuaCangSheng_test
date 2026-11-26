@@ -1402,6 +1402,14 @@
           const a = Math.atan2(mk.y - p.y, mk.x - p.x); m.save(); m.translate(c0 + Math.cos(a) * R0, c0 + Math.sin(a) * R0); m.rotate(a); m.beginPath(); m.moveTo(5, 0); m.lineTo(-3, -4); m.lineTo(-3, 4); m.closePath(); if (mk.ring) m.stroke(); else m.fill(); m.restore();
         }
       }
+      const lead = back && g.ch2 && g.ch2.leadMark ? g.ch2.leadMark() : null;   // v0.10.38 領頭的黃獸（還沒到第一條若木的根以前）：圈邊一個金黃三角指著牠的方位，在圈裡另有金黃發光點
+      if (lead) {
+        const c0 = half * px + px / 2, i = lead.x - p.x + half, j = lead.y - p.y + half, dd = Math.hypot(lead.x - p.x, lead.y - p.y), pulse = 0.75 + 0.25 * Math.sin((g.world.time || 0) * 4);
+        m.save(); m.shadowColor = 'rgba(255,214,110,0.95)'; m.shadowBlur = 8;
+        if (dd < half - 1.5) { m.fillStyle = 'rgba(255,214,110,' + (0.45 * pulse) + ')'; m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, 6, 0, 7); m.fill(); m.fillStyle = '#ffd66e'; m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, 3, 0, 7); m.fill(); }
+        if (dd >= 1) { const a = Math.atan2(lead.y - p.y, lead.x - p.x), R = S / 2 - 9; m.translate(c0 + Math.cos(a) * R, c0 + Math.sin(a) * R); m.rotate(a); m.fillStyle = '#f2c14e'; m.strokeStyle = '#3a2a08'; m.lineWidth = 1; m.beginPath(); m.moveTo(8, 0); m.lineTo(-5, -6.5); m.lineTo(-5, 6.5); m.closePath(); m.fill(); m.stroke(); }
+        m.restore();
+      }
       m.fillStyle = 'rgba(200,198,192,0.85)';
       for (const f of g.world.fogs.values()) for (const k of f.cells) { const [x, y] = U.unkey(k), i = x - p.x + half, j = y - p.y + half; if (i >= 0 && j >= 0 && i < N && j < N && g.world.isSeen(x, y)) m.fillRect(i * px, j * px, px + 0.5, px + 0.5); }
       for (const e of g.ents.list) {
@@ -1516,6 +1524,11 @@
       }
       if (az) { m.font = F(6, 16); m.fillStyle = '#24766b'; m.fillText(L('龍'), X(az.x + 0.5), Y(az.y + 0.5)); m.font = F(3, 11); m.fillText(window.EN && EN.ja ? (p.azure ? '青龍' : '青龍（蜃珠を持ってこい）') : window.EN && EN.on ? (p.azure ? 'Azure Dragon' : 'Azure Dragon (bring a mirage pearl)') : L(p.azure ? '青龍' : '青龍（帶蜃珠來）'), X(az.x + 0.5), Y(az.y + 0.5) + Math.max(14, px * 5)); }
       // 家、人
+      { const lead = g.under && g.under() && g.ch2 && g.ch2.leadMark ? g.ch2.leadMark() : null;   // v0.10.38 領頭的黃獸：金黃發光點
+        if (lead) { const lx = X(lead.x + 0.5), ly = Y(lead.y + 0.5), r = Math.min(9, Math.max(4, px * 1.2)), gr = m.createRadialGradient(lx, ly, 0, lx, ly, r * 3.2);
+          gr.addColorStop(0, 'rgba(255,220,120,0.95)'); gr.addColorStop(0.35, 'rgba(242,193,78,0.55)'); gr.addColorStop(1, 'rgba(242,193,78,0)');
+          m.save(); m.fillStyle = gr; m.beginPath(); m.arc(lx, ly, r * 3.2, 0, 7); m.fill(); m.shadowColor = 'rgba(255,214,110,1)'; m.shadowBlur = 10; m.fillStyle = '#ffd66e'; m.beginPath(); m.arc(lx, ly, r, 0, 7); m.fill(); m.restore();
+          m.font = F(3, 11); m.fillStyle = '#c9a227'; m.fillText(LN('黃獸'), lx, ly - r * 2.6); } }
       if (p.home) { m.fillStyle = '#9a6b45'; m.beginPath(); m.arc(X(p.home.x + 0.5), Y(p.home.y + 0.5), Math.min(8, Math.max(2.5, px * 1.2)), 0, 7); m.fill(); }
       m.font = F(4, 13); m.fillStyle = '#1c1a17'; m.fillText('人', X(p.x + 0.5), Y(p.y + 0.5));
       m.fillStyle = '#b4392a'; m.beginPath(); m.arc(X(p.x + 0.5) + Math.min(9, Math.max(4, px * 0.8)), Y(p.y + 0.5) + Math.min(9, Math.max(4, px * 0.8)), Math.min(5, Math.max(2, px * 0.6)), 0, 7); m.fill();

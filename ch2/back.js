@@ -675,6 +675,7 @@
       tierLine() { const t = this.trust(), tier = TRUST.tier; return t >= tier[2] ? T_('「父親說，要是哪天紙又要翻，他想先問問你。」', '“Father says if the paper is ever about to turn over again, he’d like to ask you first.”', '「父さんが言ってた。もしまた紙がひっくり返りそうになったら、まずお前に聞いてみたいって」') : t >= tier[1] ? T_('「父親說你這人說話算話。他從前不誇人的。」', '“Father says you keep your word. He never used to praise anyone.”', '「父さんが、お前は言ったことを守るって。前は人をほめたりしなかったのに」') : t >= tier[0] ? T_('「父親今天問我，你來過沒有。」', '“Today Father asked me whether you’d been by.”', '「今日、父さんに聞かれたよ。お前が来たかって」') : T_('「父親不提你。」', '“Father doesn’t mention you.”', '「父さんは、お前のことを口にしない」'); },   // 噎鳴照交情說后土怎麼看你（v0.10.13 抽出來，見聞錄也用）
       jobShort(job) { return job === 'fly' ? T_('捉一囊螢給他看', 'show him a bag of fireflies', '蛍をひと袋捕まえて見せる') : job === 'hua' ? T_('給他一朵若華', 'give him a Ruo flower', '若華を一輪あげる') : job === 'flower' ? T_('從地上帶一朵花下來', 'bring a flower down from above', '表から花を一輪持ってくる') : job === 'sky' ? T_('替他在長明株底下看一次白天', 'see the daytime under an ever-bright tree for him', '代わりに長明株の下で昼を一度見る') : ''; },
       // ---------- v0.10.13（DAILY〈一百六十六〉第 8 點）第二章的進度：小地圖的記號、見聞錄的「幽都」 ----------
+      leadMark() { return root.CH2_GUIDE && root.CH2_GUIDE.leadMark ? root.CH2_GUIDE.leadMark(this, g) : null; },   // v0.10.38 領頭的黃獸：小地圖金黃三角、大地圖金黃發光點（ch2/guide.js）
       miniMarks() {   // render.js 的小地圖問這裡：地縫（圈外也指著）、走到過的若木根、聽后土說過四維以後的結（還斷著的圈外也指著；網頁版只到第一段就不指）、長成的長明株
         const s = this.st(), B = this.back, out = []; if (!B) return out;
         const c = this.crack(); if (c) out.push({ x: c[0] + 1, y: c[1], col: '#efe5cf', r: 3, edge: true });
@@ -1257,6 +1258,11 @@
         return true;
       },
       calm() { return !!(g.diff && g.diff.key === 'story'); },   // v0.10.7 逍遙
+      hostile(e) {   // v0.10.38 game.js 的 foeBeside() 問這裡（拿著武器按 E 先打身旁的兇物）：土伯、玄豹、玄虎、玄蛇、蠹會主動傷人；逍遙的土伯只算惹了的；玄狐惹了才算，狐燈、拓、帶路的都不算
+        if (!e || e.guide || e.friend || ['黃獸', '后土', '噎鳴', '拓'].indexOf(e.type) >= 0) return false;
+        if (e.type === '土伯' && this.calm()) return e.provoked > 0;
+        return ['土伯', '玄豹', '玄虎', '玄蛇', '蠹'].indexOf(e.type) >= 0 || (e.type === '玄狐' && (e.provoked > 0 || !!e.angry));
+      },
       onHit(e, dmg) {   // 被土伯打中：抹上血手印（game.js 的 hit() 呼叫）；逍遙不抹
         if (e.type !== '土伯' || !g.under() || this.calm()) return;
         const s = this.st(), first = !s.bloodTip; if (s.blood) return;
