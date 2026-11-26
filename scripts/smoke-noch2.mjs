@@ -41,6 +41,9 @@ try {
   const a = await pg.evaluate(() => ({ ch2: !!window.CH2, cut: !!window.CH2_CUT, mode: XIEYI.Game.ch2Mode(), attached: !!XIEYI.game.ch2, ver: XIEYI.game && XIEYI.game.player && true }));
   const sayA = await crackSay(pg);
   ok('v0.10.8: the base build alone (no Chapter Two file) starts and plays — no chapter-two code, mode none, nothing attached; the rift says this copy has no Chapter Two', !a.ch2 && !a.cut && a.mode === 'none' && !a.attached && /沒有第二章/.test(sayA), { a, sayA });
+  // v0.10.37：沒有第二章的本體，生存之道沒有「紙背」那一段、專題沒有那個大類
+  const hp = await pg.evaluate(() => ({ ch: !!window.CH2_HELP, secs: ['zh', 'en', 'ja'].map(L => document.querySelectorAll('#help .cols.' + L + '-only h3').length), top: XIEYI.HELP_TOPICS.some(t => t.g === '幽'), back: /紙背/.test(document.querySelector('#help .cols.zh-only').textContent.replace(/地維（下一章的鑰）[^。]*。/g, '')) && [...document.querySelectorAll('#help .cols.zh-only h3')].some(h => h.textContent.trim() === '紙背') }));
+  ok('v0.10.37: the base build alone has no 紙背 section in the manual (five sections in each language) and no 紙背 topic', !hp.ch && hp.secs.every(n => n === 5) && !hp.top && !hp.back, hp);
   // 存檔裡有第二章的東西（螢囊、若華）：沒有第二章時先收在 p.ch2.keep，不丟
   const keep = await pg.evaluate(() => { const g = XIEYI.game; g.save(); const s = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); s.player.bag = (s.player.bag || []).concat([{ n: '螢囊', c: 1 }, { n: '華', c: 2 }]); g.load(s); const p = g.player; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); localStorage.setItem('smoke.keep', JSON.stringify(sv)); return { bag: p.bag.some(x => x.n === '螢囊' || x.n === '華'), keep: (p.ch2 && p.ch2.keep || []).map(x => x.n + x.c).join(','), save: ((sv.player.ch2 || {}).keep || []).length }; });
   ok('v0.10.8: without Chapter Two, its things in a save (a firefly bag, Ruo flowers) are kept aside in the save, not thrown away', !keep.bag && keep.keep === '螢囊1,華2' && keep.save === 2, keep);

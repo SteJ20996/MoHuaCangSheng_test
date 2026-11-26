@@ -304,13 +304,13 @@
     if (!s.root1) {
       if (y && busy(C, 'y')) {
         const e = guideEnt(C, 'y'), P = pathFor(C, 'y'), at = e ? [e.x, e.y] : P && P[Math.min(y.i | 0, P.length - 1)], far = !at || U.cheb(at[0], at[1], p.x, p.y) > GUIDE.wait + 2;
-        add({ id: 'ch2-guide', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
+        add({ id: 'ch2-guide', help: '黃獸', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
           t: far ? T_('回去跟著黃獸', 'Go back and follow the yellow beast', '黄獣のところへ戻ってついて行く') : T_('跟著黃獸走', 'Follow the yellow beast', '黄獣について行く'),
           d: far ? T_('黃獸在地道裡等你，帶你去最近的若木根下。自己走也行：跟牠說一聲（E）就不帶了。', 'The yellow beast is waiting for you in the tunnel, to take you to the nearest Ruomu root. You can also go on your own: tell it so (E) and it stops leading.', '黄獣が地道で待っていて、いちばん近い若木の根の下へ連れていってくれる。自分で行ってもいい：声をかければ（E）案内をやめる。')
             : T_('牠走在前頭，帶你去最近的若木根下；你落後六格牠就停下來等，走開去採東西也行。自己走也行：跟牠說一聲（E）。', 'It goes ahead and takes you to the nearest Ruomu root; if you fall six paces behind it stops and waits, and you can wander off to gather things too. Or go on your own: tell it so (E).', '先に立って、いちばん近い若木の根の下へ連れていってくれる。六歩以上遅れると立ち止まって待ち、寄り道して採集してもいい。自分で行くなら声をかけて（E）。') });
       } else if (y && (y.st === 'no' || y.st === 'offer')) {
         const c = C.crack();
-        add({ id: 'ch2-guide-ask', cat: 'main', w: 40, at: c ? C.whereText(c[0] + 1, c[1]) : '',
+        add({ id: 'ch2-guide-ask', help: '黃獸', cat: 'main', w: 40, at: c ? C.whereText(c[0] + 1, c[1]) : '',
           t: T_('請黃獸帶路', 'Ask the yellow beasts to lead you', '黄獣に案内を頼む'),
           d: T_('回到地縫邊，面向黃獸按 E，說「帶我去」：牠沿著地道帶你到最近的若木根下。', 'Go back to the rift, face a yellow beast and press E, then say “Take me”: it leads you along the tunnel to the nearest Ruomu root.', '裂け目のそばへ戻り、黄獣に向いて E、「連れていって」と言えば、地道を通っていちばん近い若木の根の下まで案内してくれる。') });
       }
@@ -319,12 +319,12 @@
     const h = gs.h;
     if (h && h.st === 'go') {
       const e = guideEnt(C, 'h'), P = pathFor(C, 'h'), at = e ? [e.x, e.y] : P && P[Math.min(h.i | 0, P.length - 1)], far = !at || U.cheb(at[0], at[1], p.x, p.y) > GUIDE.wait + 2, k = knotOf(C, h.k), kw = k && knotWords(k);
-      add({ id: 'ch2-hguide', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
+      add({ id: 'ch2-hguide', help: '后土', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
         t: far ? T_('回去跟著后土', 'Go back and follow Houtu', '后土のところへ戻ってついて行く') : T_('跟著后土走', 'Follow Houtu', '后土について行く'),
         d: T_('他帶你去' + (kw ? kw.zh : '東北那一角') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（E）。', 'He is taking you to ' + (kw ? kw.en : 'the northeast corner') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (E).', (kw ? kw.ja : '北東の隅') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E）。') });
     } else if (h && (h.st === 'no' || h.st === 'later') && canOfferHoutu(C)) {
       const hg = s.houtu && (C.back.gates || []).find(o => o.id === s.houtu.gate);
-      add({ id: 'ch2-hguide-ask', cat: 'main', w: 38, at: hg ? C.whereText(hg.x, hg.y) : '',
+      add({ id: 'ch2-hguide-ask', help: '后土', cat: 'main', w: 38, at: hg ? C.whereText(hg.x, hg.y) : '',
         t: T_('請后土帶路', 'Ask Houtu to take you', '后土に案内を頼む'),
         d: h.st === 'later' ? T_('帶夠了麻（繫一條要 6 束），回第一條若木的根下跟后土說一聲：他順著根路帶你到東北那一角。', 'Once you have enough hemp (6 bundles a cord), go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the northeast corner.', '麻をそろえたら（一本に 6 束）、最初の若木の根の下へ戻って后土に声をかける。根の道を通って北東の隅へ連れていってくれる。')
           : T_('回第一條若木的根下跟后土說一聲：他順著根路帶你到東北那一角，教你怎麼繫。', 'Go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the northeast corner and shows you how to tie it.', '最初の若木の根の下へ戻って后土に声をかける。根の道を通って北東の隅へ連れていき、結び方を教えてくれる。') });

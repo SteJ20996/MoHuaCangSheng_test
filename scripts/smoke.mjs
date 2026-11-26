@@ -7365,6 +7365,19 @@ const result = await page.evaluate(async () => {
         ok('v0.10.35 (review ②⑨): Houtu replays his opening if it was cut off before “I see” (save or close mid-talk), so the four cords and the next steps come back; on the web (first section only) there is no Houtu and the surface no longer keeps saying go back below once you reached the root',
           !r.err && r.replay && r.web, r);
       }
+      { // v0.10.37（使用者：「生存之道要增加」）第二章的生存之道：一段「紙背」插在「活下去」與「操作」之間，中英日一條對一條、每條有提要；專題多一個大類；下一步的「細看」都找得到條目
+        const H = XIEYI.Help, CH = window.CH2_HELP, d = CH && CH.done, T = XIEYI.HELP_TOPICS, G2 = window.HELP_GIST || {};
+        const secs = ['zh', 'en', 'ja'].map(L => [...document.querySelectorAll('#help .cols.' + L + '-only h3')].map(h => h.textContent.trim()));
+        const m = H.zhIdx(), arr = m.sec[H.norm('紙背')] || [], E = CH ? CH.ENTRIES : [];
+        const gists = arr.every(i => Array.isArray(G2[i]) && G2[i].length === 3 && G2[i].every(t => typeof t === 'string' && t.length >= 8 && t.length < 260));
+        const top = T[T.length - 1] || {}, inTopic = new Set(H.topicIdx(top.subs ? top.subs.flatMap(x => x.k) : []));
+        const titles = E.every(e => g.helpIndexOf(e.t[0]) >= 0) && E.every(e => e.t.length === 3 && e.b.length === 3 && e.g && e.g.length === 3);
+        let cards = []; try { const src = (await (await fetch('ch2/back.js')).text()) + (await (await fetch('ch2/guide.js')).text()); cards = [...new Set([...src.matchAll(/help: '([^']+)'/g)].map(x => x[1]))]; } catch (e) { cards = ['?'] }
+        const lost = cards.filter(t => g.helpIndexOf(t) < 0);
+        ok('v0.10.37 (user): the manual gets a 紙背 section between 活下去 and 操作 in all three languages, one gist per entry; a 紙背 topic covers every entry; every chapter-two next-step card with 細看 finds its entry',
+          !!d && d.n === E.length && arr.length === E.length && secs.every(x => x.length === 6 && x[3] !== x[4]) && H.norm(secs[0][3]) === H.norm('紙背') && H.norm(secs[0][4]) === H.norm('操作') && gists && top.g === '幽' && arr.every(i => inTopic.has(i)) && titles && cards.length >= 8 && !lost.length,
+          { d, n: E.length, arr: arr.length, secs, gists, top: top.zh, cards: cards.length, lost });
+      }
       C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > U_r4(250 * 1899 / 899) - 10 && p.worn['帽'].fuel <= U_r4(250 * 1899 / 899);   /* v0.10.25：升級照 1899／899 補（原本 1000／500＝五百） */ p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
       ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead, fuel: p.worn['帽'] && p.worn['帽'].fuel });
     } finally {
@@ -7529,7 +7542,15 @@ try {
     await dp.goto(base + (base.indexOf('?') >= 0 ? '&' : '?') + 'demo=1', { waitUntil: 'load' }); await dp.waitForTimeout(150);
     const dfit = await dp.evaluate(() => { const p = document.querySelector('#start .panel'), n = document.getElementById('demo-note'); return { sh: p.scrollHeight, ch: p.clientHeight, note: !!n && !n.classList.contains('hidden') && !!n.closest('.introtxt') }; });
     ok2('v0.9.67: in the 試玩 build the red 試玩 line sits under the story (no box of its own) and the page still fits 1280×720', dfit.note && dfit.sh <= dfit.ch + 1, dfit);
-    await dp.close(); }
+    await dp.close(); 
+  { // v0.10.37 網頁版（第二章只到第一段）：生存之道的「紙背」只有第一段有的條目，后土、四維、噎鳴、守紙、結局都不列
+    const fp = await browser.newPage({ viewport: { width: 1280, height: 720 } }); fp.on('pageerror', (e) => errors.push('ch2 first page: ' + e.message));
+    await fp.goto(base + (base.indexOf('?') >= 0 ? '&' : '?') + 'ch2=first', { waitUntil: 'load' }); await fp.waitForTimeout(150);
+    const fh = await fp.evaluate(() => { const CH = window.CH2_HELP, d = CH && CH.done, cols = document.querySelector('#help .cols.zh-only'), h = cols && [...cols.querySelectorAll('h3')].find(x => /^[紙纸]背$/.test(x.textContent.trim())), ul = h && h.nextElementSibling, lis = ul ? [...ul.children].filter(x => x.tagName === 'LI') : [], txt = lis.map(x => x.textContent).join(' '), top = d && d.topic;
+      return { n: d && d.n, want: CH ? CH.ENTRIES.filter(e => e.first).length : -1, all: CH ? CH.ENTRIES.length : -1, arr: lis.length, later: /后土|噎鳴|噎鸣|長明株|长明株|守紙|守纸/.test(txt), top: top && top.g, keys: top && top.subs ? top.subs.flatMap(x => x.k).length : 0, secs: ['zh', 'en', 'ja'].map(L => document.querySelectorAll('#help .cols.' + L + '-only h3').length) }; });
+    ok2('v0.10.37: on the web (chapter two only to its first section) the manual lists just the first section’s back-of-the-paper entries — no Houtu, cords, Yeming, holding the paper or endings', fh.secs.every(n => n === 6) && fh.n === fh.want && fh.arr === fh.want && fh.want > 0 && fh.want < fh.all && !fh.later && fh.top === '幽' && fh.keys === fh.want, fh);
+    await fp.close(); }
+  }
   { // v0.9.43 src/disk.js：桌面版把存檔寫成檔案（給 Steam Cloud）。網頁版沒有 XIEYI_DISK、什麼都不做；這裡另開一個乾淨的瀏覽器環境，用假的檔案夾測對檔的規矩
     const web = await page.evaluate(() => !!window.XIEYI_DISK_ON);
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -8404,11 +8425,11 @@ try {
         const CN = /[這們還沒裡麼嗎呢說對經會與從]/, txt = ja ? [...ja.querySelectorAll('p, li')].map(e => { const c = e.cloneNode(true); c.querySelectorAll('[data-han]').forEach(x => x.remove()); return c.textContent; }).join('\n') : '';
         const m = txt.match(new RegExp('.{0,12}' + CN.source + '.{0,12}'));
         const items = ja ? [...ja.querySelectorAll('p, li')].filter(e => e.id && e.id.indexOf('help-ji') === 0).length : 0;
-        return { open: !box.classList.contains('hidden'), ja: vis('.cols.ja-only'), en: vis('.cols.en-only'), zh: vis('.cols.zh-only'), items, toc: toc.textContent.slice(0, 40), leak: m ? m[0] : '' };
+        return { open: !box.classList.contains('hidden'), ja: vis('.cols.ja-only'), en: vis('.cols.en-only'), zh: vis('.cols.zh-only'), items, ch2: window.CH2_HELP && CH2_HELP.done ? CH2_HELP.done.n : 0, toc: toc.textContent.slice(0, 40), leak: m ? m[0] : '' };
       });
       await jh.fill('#help-q', '釣り'); await jh.waitForTimeout(80);
       const hq = await jh.evaluate(() => document.getElementById('help-count').textContent);
-      ok2('v0.9.98: in Japanese the manual (H) shows its own Japanese copy — 112 entries (v0.9.103 adds 竜虎榜, v0.9.116 環境音), a Japanese table of contents, search finds 釣り — with no Chinese-only wording outside quoted originals', hj.open && hj.ja && !hj.en && !hj.zh && hj.items === 112 && /^目次これは何か/.test(hj.toc) && /件見つかった/.test(hq) && !hj.leak, { hj, hq });
+      ok2('v0.9.98: in Japanese the manual (H) shows its own Japanese copy — 112 entries (v0.9.103 adds 竜虎榜, v0.9.116 環境音), a Japanese table of contents, search finds 釣り — with no Chinese-only wording outside quoted originals', hj.open && hj.ja && !hj.en && !hj.zh && hj.items === 112 + (hj.ch2 || 0) && /^目次これは何か/.test(hj.toc) && /件見つかった/.test(hq) && !hj.leak, { hj, hq });
       await jh.close();
     }
     // ============ v0.9.97 日文第二步之四：剩下的 tr() 全補上、glyphs.js 的資料表、手柄、大魔王與信物、字民的字 ============
@@ -8491,8 +8512,8 @@ try {
       const han = /[㐀-鿿]/, out = [], seen = (el) => { if (!el || el.closest('[data-han], .hidden, .zh-only')) return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; };
       const w = document.createTreeWalker(hp, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (han.test(n.nodeValue) && seen(n.parentElement)) out.push(n.nodeValue.trim().slice(0, 40));
       const toc = [...document.querySelectorAll('#help-toc .toch')].map(a => a.textContent), hits = XIEYI.Help.find('boat'); XIEYI.Help.find(''); hp.classList.add('hidden');
-      return { out, toc, hits, items: XIEYI.Help.items.length, full: EN.full('不周山'), names: [tn('不周山'), tn('招搖山'), tn('丹山'), tn('青島'), tn('玄洲')] }; });
-    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 112 entries (v0.9.91 adds swells and great waves; v0.9.103 the Dragon-Tiger Board; v0.9.116 Ambience), search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 112 && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
+      return { out, toc, hits, items: XIEYI.Help.items.length, ch2: window.CH2_HELP && CH2_HELP.done ? CH2_HELP.done.n : 0, full: EN.full('不周山'), names: [tn('不周山'), tn('招搖山'), tn('丹山'), tn('青島'), tn('玄洲')] }; });
+    ok2('v0.9.85: in English 生存之道 is the English manual (What This Is … Fonts and Licences, 112 entries (v0.9.91 adds swells and great waves; v0.9.103 the Dragon-Tiger Board; v0.9.116 Ambience), search works) with no Chinese showing except quoted originals; classical place names read “Buzhou Mountain (不周山, …)”', hp85.out.length === 0 && hp85.toc.filter(t => t !== 'The Back of the Paper').join('|') === 'What This Is|Seasons, Grains and Cooking|Staying Alive|Controls|Fonts and Licences' && hp85.items === 112 + (hp85.ch2 || 0) && hp85.hits > 0 && /^Buzhou Mountain \(<span data-han>不周山<\/span>, .+\)$/.test(hp85.full) && hp85.names.join('|') === 'Buzhou Mountain|Zhaoyao Mountain|Cinnabar Mountain|green isle|Xuan Isle', hp85);
     await hud.close(); }
   { // v0.9.131 審查報告第 1、7 項：網址的 autostart 不蓋存檔（autostart=0 不算、用過就從網址拿掉）；鍵盤 Tab 到「宗師」按 Enter 是選宗師，不是照人間開局
     const good = JSON.parse(await page.evaluate(() => localStorage.getItem('xieyi.save.v5')));

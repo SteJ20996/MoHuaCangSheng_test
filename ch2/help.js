@@ -1,0 +1,169 @@
+// 第二章的生存之道（v0.10.37，使用者：「生存之道要增加」；docs/DAILY.md〈一百八十八〉）
+// 第二章載入時，把「紙背」一段插進三份生存之道（中英日一條對一條），放在「活下去」與「操作」之間：
+//   本體的 index.html 不寫第二章的條目——沒有第二章的本體、試玩都看不到；網頁版（ch2Mode 'first'，到第一條若木的根為止）只插第一段有的那幾條。
+// 由 game.js 在建生存之道的目錄以前呼叫 CH2_HELP.apply(Game.ch2Mode())（趕在 i18n.js 把頁面轉成簡體之前）；回傳專題的大類，game.js 接到 HELP_TOPICS 後面。
+// 提要（HELP_GIST）照插進去以後的序號掛：插的位置在「操作」前面，後面只有操作、字型兩段（都不寫提要），所以本體原有的提要序號不必挪。
+(function (root) {
+  'use strict';
+  // 每一條：first 網頁版也有；t 標題〔中, 英, 日〕；b 內文〔中, 英, 日〕（HTML，標題後面接的那一段）；g 提要〔中, 英, 日〕
+  const ENTRIES = [
+    // ---------- 第一段（網頁版也有） ----------
+    { first: true,
+      t: ['紙背', 'The back of the paper', '紙の裏'],
+      b: ['天柱下的地縫，面向它按 <kbd>E</kbd>（問兩次）就順著地維下去；在紙背面向同一道縫按 <kbd>E</kbd> 上來。身上帶的都跟著，家與田照舊。紙背跟地上同一個鐘，可是終日黑：沒有雨、霧、風，夜裡的冷一直都在；魄與地上的獸不下來，馴過的鷹跟著你。死在紙背，回到地上的地縫旁。這裡是黑紙白字：「壁」打不碎，只能繞；淖、泥、黑水走得慢。',
+        'Face the rift beneath the Pillar of Heaven and press <kbd>E</kbd> (it asks twice) to climb down the cord; below, face the same rift and press <kbd>E</kbd> to climb back up. Everything you carry comes with you; your home and fields stay as they are. The back keeps the same clock as the surface but is always dark: no rain, fog or wind, and the night cold never lifts. Wraiths and surface beasts don’t come down; a tamed hawk follows you. If you die below, you wake beside the rift above. It is white ink on black paper here: stone walls (<span data-han>壁</span>) can’t be broken, only walked around; sludge, mud and black water slow you down.',
+        '天柱の下の裂け目に向いて <kbd>E</kbd>（二度たずねる）で地維を伝って下りる。紙の裏では同じ裂け目に向いて <kbd>E</kbd> で上がる。身につけたものはみな一緒で、家と田はそのまま。紙の裏は表と同じ時計だが一日じゅう暗い。雨も霧も風もなく、夜の寒さがずっと続く。魄と表の獣は下りてこず、飼い慣らした鷹はついてくる。紙の裏で死ねば表の裂け目のそばに戻る。ここは黒い紙に白い字：石壁（壁）は壊せず回り道するしかない。ぬかるみ・泥・黒水は歩みが遅い。'],
+      g: ['天柱下的地縫按 E（問兩次）上下；同一個鐘、終日黑，魄不下來，壁打不碎。',
+        'Press E at the rift beneath the Pillar (it asks twice) to go down or up. Same clock, always dark, no wraiths; stone walls can’t be broken.',
+        '天柱の下の裂け目で E（二度たずねる）で上り下り。同じ時計で一日じゅう暗く、魄は来ない。石壁は壊せない。'] },
+    { first: true,
+      t: ['紙背的燈帽', 'The lamp hat below', '紙の裏の灯の帽子'],
+      b: ['頭一回下去，燈帽自己升級：一根蠟燭燒一千八百九十九息，地上也一樣。紙背只靠它看：六格內看得清，到十格漸暗；會動的東西在你的光裡八格內才看得見，在若華、燈、地縫的光裡多遠都看得見。手上拿著螢囊、火把或角燈時燈帽先熄著省蠟燭；三格內有別的光也不燒。蠟燭燒完眼前一片黑：選中蠟燭按 <kbd>V</kbd> 續上（棉一、肉一做兩根；棉一、油脂一做三根）。',
+        'The first time you go down, the lamp hat upgrades itself: a candle now burns 1,899 seconds, above ground too. Below, it is your only eyes: clear to six tiles, fading out by ten; moving things show only within eight tiles of your own light, but at any distance inside the light of a Ruo flower, a lamp or the rift. While you hold a firefly bag, a torch or a horn lantern the hat goes dark to save its candle, and it doesn’t burn when another light is within three tiles. When the candle runs out everything goes black: select a candle and press <kbd>V</kbd> to refit it (one cotton and one meat make two; one cotton and one fat make three).',
+        '初めて下りると灯の帽子がひとりでに上等になり、蝋燭一本で千八百九十九秒もつ（表でも同じ）。紙の裏ではこれだけが目：六マスまではっきり、十マスにかけて暗くなる。動くものは自分の明かりの八マス以内でしか見えないが、若華・灯・裂け目の明かりの中ならどれだけ遠くても見える。蛍嚢・松明・角灯を手に持つあいだ帽子は消えて蝋燭を倹約し、三マス以内にほかの明かりがあっても燃えない。蝋燭が尽きると真っ暗：蝋燭を選んで <kbd>V</kbd> で継ぎ足す（綿一・肉一で二本、綿一・油脂一で三本）。'],
+      g: ['一根蠟燭一千八百九十九息；六格清楚、十格內漸暗，會動的要在八格內才看得見。',
+        'A candle lasts 1,899 seconds. Clear to six tiles, fading by ten; moving things show only within eight tiles of your light.',
+        '蝋燭一本で千八百九十九秒。六マスまではっきり、十マスで暗くなる。動くものは自分の明かりの八マス以内でしか見えない。'] },
+    { first: true,
+      t: ['低頭看紙與指路', 'Looking down, and directions', '紙を見下ろす・道案内'],
+      b: ['在紙背按 <kbd>T</kbd> 低頭：地上的墨痕透下來，只在燈帽照得到的地方看得見；一走動、挨打或兇物靠近就抬頭（五格內有兇物盯著你時低不了頭）。迷路時打開大地圖（<kbd>M</kbd>）按 <kbd>G</kbd> 指路：地縫、走過的若木之根與還鬆著的維，寫在你的哪一方、大約多遠。下去過以後，見聞錄（<kbd>J</kbd>）多一頁「幽都」，記著紙背的事與走過的地方。',
+        'Below, press <kbd>T</kbd> to look down: the ink from the surface shows through, but only where your lamp hat reaches. Moving, being hit or a hostile coming close lifts your head (you can’t look down while one has noticed you within five tiles). Lost? Open the big map (<kbd>M</kbd>) and press <kbd>G</kbd> for directions: the rift, the Ruomu roots you have visited and any cord still loose, with which way and roughly how far. Once you have been down, the journal (<kbd>J</kbd>) gains a <span data-han>幽都</span> (Youdu) page recording the back and where you have been.',
+        '紙の裏で <kbd>T</kbd> を押すと見下ろす：表の墨の跡が透けて見えるが、灯の帽子の届くところだけ。歩く・打たれる・敵が近づくと顔を上げる（五マス以内で敵に気づかれているあいだは見下ろせない）。迷ったら大地図（<kbd>M</kbd>）で <kbd>G</kbd> の道案内：裂け目、訪ねた若木の根、まだ緩んでいる維が、どの方角におよそ何マスかを示す。一度下りれば見聞録（<kbd>J</kbd>）に「幽都」の頁が増え、紙の裏のことと歩いた場所が記される。'],
+      g: ['紙背按 T 低頭看地上的墨痕；迷路時大地圖（M）按 G 指路。',
+        'Below, T looks down at the ink from above; when lost, open the big map (M) and press G for directions.',
+        '紙の裏で T で表の墨を見下ろす。迷ったら大地図（M）で G の道案内。'] },
+    { first: true,
+      t: ['黃獸', 'The yellow beasts', '黄獣'],
+      b: ['地縫旁守著兩隻黃獸，不動、打不得；面向牠們按 <kbd>E</kbd> 聽牠們說紙背的事（一次一頁）。頭一回下來、還沒到過若木之根，牠會問要不要帶路：跟著走，牠帶你到離地縫最近那條根前十幾格——門口的土伯要你自己過；你落後六格牠就停下等。說不用，之後回地縫面向牠選「帶我去」。跟著帶路的走（在牠十二格內）時，紙背的兇物都退開、不撲不衝不纏，只有你先動手打的還會還手。',
+        'Two yellow beasts guard the rift; they don’t move and can’t be harmed. Face them and press <kbd>E</kbd> to hear about the back, a page at a time. On your first trip down, before you reach a Ruomu root, one offers to lead you: follow it and it takes you to within a dozen or so tiles of the root nearest the rift — the Tubo at the gate is yours to get past; fall six tiles behind and it stops to wait. If you say no, come back to the rift later and choose “Take me”. While you follow a guide (within twelve tiles of it), the hostile creatures below back away and don’t leap, charge or coil — only one you struck first will strike back.',
+        '裂け目のそばを二頭の黄獣が守っている。動かず、傷つけられない。向いて <kbd>E</kbd> で紙の裏の話を一頁ずつ聞ける。初めて下りて、まだ若木の根に着いていなければ、案内しようかとたずねてくる。ついて行けば裂け目にいちばん近い根の十数マス手前まで連れていく――門の土伯は自分で越えること。六マス遅れると立ち止まって待つ。断ったら、あとで裂け目に戻って「連れていって」を選べばいい。案内について歩くあいだ（十二マス以内）、紙の裏の敵は退いて飛びかからず、突進せず、巻きつかない。こちらが先に打った相手だけは打ち返してくる。'],
+      g: ['地縫旁的兩隻黃獸會說紙背的事，還會帶你到第一條若木之根前；跟著帶路的走，兇物退開。',
+        'The two yellow beasts at the rift tell you about the back and can lead you to the first Ruomu root; while you follow a guide, hostiles back off.',
+        '裂け目の二頭の黄獣は紙の裏のことを話し、最初の若木の根まで案内もする。案内について歩くあいだ敵は退く。'] },
+    { first: true,
+      t: ['土伯', 'Tubo', '土伯'],
+      b: ['守若木根門的侯伯，命六百。追光：你的燈亮著、牠看得見，十格內就追；摸黑只覺得到三格；離門十六格外就不追，慢慢走回去。牠會沿橫、豎、斜的直線衝過來，衝之前縮身、地上一道紅虛線：別跟牠站在同一條直線上；撞到你傷三十，撞到東西會暈一下。打掉九分之一的命就斷一節（九屈），節越少衝得越短。被牠打中，肩上留下血手印：四十格內牠都找得到你，站進黑水才洗得掉（地縫西南邊就有一窪）。土伯不進黑水，也不進若木的根下。斃了的門以後沒有土伯守，掉一支土伯角。逍遙難度牠不追、不衝、不抹血手印。',
+        'The earls who guard the Ruomu root gates; 600 life. They hunt by light: with your lamp lit and in sight they come from ten tiles; in the dark they sense you only within three; more than sixteen tiles from their gate they give up and walk slowly back. A Tubo charges along a straight line — across, up or diagonal — first crouching while a red dashed line shows on the ground: don’t stand in line with it. A charge that hits you does 30; one that hits something stuns it. Every ninth of its life lost breaks a coil (the nine coils), and fewer coils mean shorter charges. A hit leaves a bloody handprint on your shoulder: it can find you from forty tiles until you wash it off by standing in black water (there is a pool just southwest of the rift). Tubo never enter black water or the caves under the roots. A gate whose Tubo you slay stays unguarded, and it drops a Tubo horn. On Carefree they don’t hunt, charge or leave handprints.',
+        '若木の根の門を守る侯伯、命六百。光を追う：こちらの灯がともり見えていれば十マスから追ってくる。暗ければ三マスしか気づかない。門から十六マス離れればあきらめ、ゆっくり戻る。縦・横・斜めの一直線に突進してくる。その前に身を縮め、地面に赤い点線が出る：同じ直線に立たないこと。当たれば三十、物にぶつかれば一瞬目を回す。命の九分の一を削るごとに一節が断たれ（九屈）、節が減るほど突進は短くなる。打たれると肩に血の手形が残り、四十マス以内ならどこにいても見つかる。黒水に立てば洗い落とせる（裂け目の南西にひと溜まりある）。土伯は黒水にも若木の根の下にも入らない。倒した門にはもう土伯は立たず、土伯角を落とす。逍遥では追わず、突進せず、手形も残さない。'],
+      g: ['燈亮著十格內就追，摸黑三格；會沿直線衝過來；血手印站進黑水洗掉。',
+        'They come from ten tiles when your lamp is lit, three in the dark; they charge in straight lines; wash a bloody handprint off in black water.',
+        '灯がともれば十マス、暗ければ三マスで追ってくる。一直線に突進する。血の手形は黒水で洗い落とす。'] },
+    { first: true,
+      t: ['螢囊', 'Firefly bag', '蛍嚢'],
+      b: ['若木根下有螢。站在根下（三格半內）、身上帶一塊麻布，按 <kbd>=</kbd> 捉，一回八隻（每處最多十六隻，一天長回四隻）。拿在手上照兩格半、不用蠟燭，燈帽先熄著省蠟燭；拿著三日（一千四百四十息）螢就散了，麻布還你。土伯照樣看得見這點光。',
+        'Fireflies live under the Ruomu roots. Stand beneath a root (within three and a half tiles) with a piece of hemp cloth and press <kbd>=</kbd> to catch eight at a time (at most sixteen in one place; four come back each day). Held, the bag lights two and a half tiles without a candle and your lamp hat rests to save its own; after three days of holding (1,440 seconds) the fireflies leave and you get the cloth back. A Tubo still sees this light.',
+        '若木の根の下には蛍がいる。根の下（三マス半以内）で麻布を一枚持って <kbd>=</kbd> で一度に八匹捕る（一か所に最大十六匹、一日に四匹戻る）。手に持てば蝋燭なしで二マス半を照らし、灯の帽子は消えて蝋燭を倹約する。三日（千四百四十秒）持つと蛍は散り、麻布が戻る。土伯にはこの明かりも見える。'],
+      g: ['根下帶麻布按 = 捉八隻螢；拿著照兩格半、不用蠟燭，三日後散。',
+        'Under a root, press = with a piece of hemp cloth to catch eight fireflies; held, they light two and a half tiles without a candle for three days.',
+        '根の下で麻布を持って = で蛍を八匹。手に持てば蝋燭なしで二マス半を照らし、三日で散る。'] },
+    { first: true,
+      t: ['若木之根', 'Ruomu roots', '若木の根'],
+      b: ['地上每一棵建木、扶桑、若木（本島原點那一處除外）的正下方，紙背都垂著一條根，根梢三朵若華自己亮著，根下的洞裡土伯不進來。面向若華按 <kbd>E</kbd> 摘（三天長回）；在紙背的空地按 <kbd>F</kbd> 放下，就是一盞不用油的燈；拿到地上就不亮了。',
+        'Under every Jianmu, Fusang and Ruomu tree on the surface (except the home island’s origin) a root hangs down through the back, three Ruo flowers glowing at its tip; no Tubo enters the cave beneath it. Face a Ruo flower and press <kbd>E</kbd> to pick it (it grows back in three days); press <kbd>F</kbd> on open ground below to set it down as a lamp that needs no oil. Taken up to the surface, it goes dark.',
+        '表の建木・扶桑・若木（本島の原点を除く）の真下には、紙の裏に根が一本垂れ、根の先で若華が三つひとりでに光っている。根の下の洞には土伯は入らない。若華に向いて <kbd>E</kbd> で摘む（三日で戻る）。紙の裏の空き地で <kbd>F</kbd> を押せば油の要らない灯になる。表へ持って上がると光らない。'],
+      g: ['地上每棵建木、扶桑、若木下都有一條根；若華摘下來，在紙背放下就是不用油的燈。',
+        'A root hangs beneath every Jianmu, Fusang and Ruomu above; a Ruo flower set down below is a lamp that needs no oil.',
+        '表の建木・扶桑・若木の下にはみな根がある。若華は紙の裏に置けば油の要らない灯になる。'] },
+    { first: true,
+      t: ['紙背的生計', 'Living below', '紙の裏の暮らし'],
+      b: ['下去過以後製作欄才有這幾樣。菌：生吃填一點，灶上烤成烤菌才頂飽、也暖身。苔：做玄裘用。朽（坑道邊倒著的老根）：採了是木，地下也生得了火。土伯掉角，玄狐、玄豹、玄虎掉玄皮，玄蛇掉蛇肉（也要烤）。角燈＝土伯角一、若華一、麻布一：手上照三格半、不用蠟燭，玄狐掃不暗；拿著兩日若華就謝了、角還你；只在紙背亮。玄裘＝玄皮三、苔二、麻布一，穿在襯的位置：冷減半，在紙背再減半。',
+        'These appear in the craft panel once you have been down. Fungus: a little food raw; grilled on a stove it becomes grilled fungus, a proper meal that warms you too. Moss: for the black fur lining. Rotten roots (<span data-han>朽</span>) lying along the tunnels give wood, so you can make fire below. Tubo drop horns; black foxes, leopards and tigers drop black pelts; black snakes drop snake meat (grill it too). Horn lantern = one Tubo horn, one Ruo flower and one hemp cloth: held, it lights three and a half tiles without a candle and a black fox can’t dim it; after two days of holding the flower withers and you keep the horn; it only shines below. Black fur lining = three black pelts, two moss and one hemp cloth, worn as an inner layer: cold is halved, and halved again below.',
+        '一度下りると製作に次のものが出る。茸：生ではわずかに腹にたまるだけ。かまどで焼き茸にすればしっかり腹にたまり、体も温まる。苔：玄裘の材料。朽（坑道の脇に倒れた古い根）：採ると木になり、地の下でも火が起こせる。土伯は角を、玄狐・玄豹・玄虎は玄皮を、玄蛇は蛇肉を落とす（これも焼くこと）。角灯＝土伯角一・若華一・麻布一：手に持てば蝋燭なしで三マス半を照らし、玄狐にも暗くされない。二日持つと若華がしおれ、角が戻る。紙の裏でしか光らない。玄裘＝玄皮三・苔二・麻布一、下着の位置に着る：寒さが半分、紙の裏ではさらに半分。'],
+      g: ['菌烤了才頂飽，朽採了是木；角燈照三格半不用蠟燭，玄裘讓冷減半。',
+        'Grill fungus for a real meal; rotten roots give wood; a horn lantern lights three and a half tiles with no candle; a black fur lining halves the cold.',
+        '茸は焼いてこそ腹にたまり、朽は木になる。角灯は蝋燭なしで三マス半、玄裘は寒さを半分に。'] },
+    // ---------- 第一段以後（網頁版沒有） ----------
+    { t: ['紙背的生靈', 'Creatures of the corners', '四隅の生き物'],
+      b: ['每一角有自己的東西。東北的玄狐：遠看像一盞燈，你走近就退，撲過來尾巴一掃，你的光暗八息；你打牠才咬（角燈掃不暗）。西南的玄豹：繞在你的光外，紅眼一亮就撲進來咬一口再退，怕地上的光（若華、燈、結、株）。西南還有拓：學你走、左右相反，挨著就跟你換位置，打不死；引進黑水就化成拓片（抄得出兩張符紙）。東南的玄蛇：沉在黑水、淖、泥裡，你走到水邊兩格內就纏住，一息掉三點命、兩息半才鬆，打牠一下就鬆。東南的蠹：挨著就蛀你的衣甲或工具；帶一個蕓囊（蕓三、麻布一）牠就退開。地縫四周的柱有玄虎守：一嘯，你的方向顛倒三息半。白露到春分，玄鳥會往你還沒去過的根飛，跟著牠走。',
+        'Each corner has its own. Northeast, the black fox: from afar it passes for a lamp and backs off as you come near, then darts in and a sweep of its tail dims your light for eight seconds; it bites only if you strike it (a horn lantern can’t be dimmed). Southwest, the black leopard: it circles just outside your light, red eyes flash, and it leaps in to bite and retreats; it avoids light on the ground (Ruo flowers, lamps, tied cords, ever-bright trees). The southwest also has rubbings (<span data-han>拓</span>): they copy your steps mirrored left and right and swap places with you when beside you; they can’t be killed, but lured into black water they dissolve into a rubbing that copies out two talisman papers. Southeast, the black snake lies in black water, sludge and mud and coils you if you come within two tiles of the water: three life a second for two and a half seconds, or until you hit it. Southeast bookworms gnaw your armour or tools when beside you; carry a rue sachet (three rue, one hemp cloth) and they back off. Around the rift, black tigers guard the pillar shards: a roar reverses your directions for three and a half seconds. From White Dew to the Spring Equinox, swallows fly toward roots you haven’t visited; follow them.',
+        '隅ごとに主がいる。北東の玄狐：遠目には灯のふりをし、近づくと退き、飛びこんで尾をひと振り、こちらの明かりを八秒暗くする。こちらが打たなければ咬まない（角灯は暗くされない）。南西の玄豹：明かりのすぐ外を回り、赤い目が光ると飛びこんで咬み、また退く。地面の明かり（若華・灯・結・株）を避ける。南西には拓もいる：左右を逆にこちらの歩みをまね、隣に来ると入れ替わる。倒せないが、黒水に誘いこめば溶けて拓片になる（符紙が二枚写せる）。南東の玄蛇は黒水・ぬかるみ・泥に沈み、水辺二マス以内に来ると巻きつく：一秒に命三、二秒半で放す。一打ちでも放す。南東の紙魚は隣に来ると衣甲か道具をかじる。芸香袋（芸三・麻布一）を持てば退く。裂け目のまわりの柱は玄虎が守る：吼えられると三秒半、方向が逆になる。白露から春分まで、燕がまだ行っていない根へ飛ぶ。ついて行こう。'],
+      g: ['東北玄狐掃暗你的光，西南玄豹撲咬、拓換位，東南玄蛇纏人、蠹蛀衣甲，柱旁玄虎一嘯方向顛倒。',
+        'Black foxes dim your light (NE); leopards leap in and rubbings swap places (SW); snakes coil and bookworms gnaw (SE); tigers by the pillar shards roar your directions backwards.',
+        '北東の玄狐は明かりを暗くし、南西の玄豹は飛びかかり拓は入れ替わり、南東の玄蛇は巻きつき紙魚はかじる。柱の玄虎の咆哮で方向が逆になる。'] },
+    { t: ['后土', 'Houtu', '后土'],
+      b: ['共工的兒子，在你頭一回走到的那條若木之根下，背對著你，過一會兒自己開口；面向他按 <kbd>E</kbd> 說話。開場白聽到「知道了」，他才說四維在哪裡；之後每繫一條維、長一棵長明株，他都有話說。還沒繫過維時他會問要不要帶路：跟著他，他走根路（不花符紙）把你帶到東北報德之維前，教你怎麼引開守結的土伯、怎麼繫，你繫的時候他在旁邊看。路上兇物退開，跟著黃獸一樣。說不用，之後面向他選「帶我去繫維」。',
+        'Gonggong’s son. He stands under the first Ruomu root you reach, his back to you, and speaks first after a moment; face him and press <kbd>E</kbd> to talk. Only once you answer “I see” to his opening does he tell you where the four cords are; after that he has something to say each time you tie a cord or a tree grows. Before you have tied any cord he offers to lead you: he takes you by root road (no talisman paper needed) to the cord of Repaid Virtue in the northeast, shows you how to draw off the Tubo guarding it and how to tie it, and watches while you do. Hostiles back off on the way, as with the yellow beasts. If you say no, face him later and choose “Take me to tie a cord”.',
+        '共工の子。初めてたどり着いた若木の根の下に背を向けて立ち、しばらくすると向こうから口を開く。向いて <kbd>E</kbd> で話す。最初の話に「わかった」と答えてはじめて四維の在りかを語り、その後も維を結ぶたび、長明株が育つたびに一言ある。まだ維を結んでいなければ案内しようかとたずねる：ついて行けば根の道で（符紙は要らない）北東の報徳の維の前まで連れていき、結を守る土伯の引き離し方と結び方を教え、結ぶあいだそばで見ている。道中は黄獣のときと同じく敵が退く。断ったら、あとで向いて「維を結びに連れていって」を選ぶ。'],
+      g: ['在第一條若木之根下；聽完開場白他說四維在哪，還會帶你去東北那一角教你繫。',
+        'He waits under the first Ruomu root; after his opening he tells you where the four cords are and can take you to the northeast one to show you how to tie it.',
+        '最初の若木の根の下にいる。最初の話のあと四維の在りかを語り、北東の維まで連れていって結び方を教えてくれる。'] },
+    { t: ['四維', 'The four cords', '四維'],
+      b: ['地維斷成四條，在紙背的四角：東北報德、西南背陽、東南常羊、西北蹏通（《淮南子·天文訓》）。西北那一條就是你順著下來的那一截。另外三角各有一條斷了的「維」，在洞裡，有土伯守著，守結的土伯十二格內繫不了（逍遙不管）。帶麻六束（東南常羊要九束）、留十點力，面向斷維按 <kbd>E</kbd> 搓繩接上，成一個發光的「結」：膽氣加三十、交情 +3，每一朵若華多亮半格。先去哪一角都行，照東北、西南、東南走最順。遠的話借根路：在若木的根下面向「根」按 <kbd>E</kbd>，挑一處點亮過的若木就到（符紙一、力十、飽八）。繫上以後，各角還有一件小事（石下的狐、反字、退潮）。',
+        'The cord of the earth broke into four, one at each corner of the back: Repaid Virtue (northeast), Turned-from-Sun (southwest), Wandering Sheep (southeast) and Passing Hooves (northwest) (Huainanzi, “Celestial Patterns”). The northwest one is the length you climbed down. Each of the other three corners has a broken cord (<span data-han>維</span>) in a cave, guarded by a Tubo; you can’t tie it while its guard is within twelve tiles (except on Carefree). Bring six bundles of hemp (nine for Wandering Sheep) and keep ten stamina, face the broken cord and press <kbd>E</kbd> to twist rope and splice it into a glowing knot (<span data-han>結</span>): courage +30, trust +3, and every Ruo flower shines half a tile further. Any order works; northeast, southwest, southeast is the smoothest. For the far ones take a root road: under a Ruomu root face <span data-han>根</span> and press <kbd>E</kbd>, then pick a Ruomu you have lit (one talisman paper, ten stamina, eight food). Once a corner is tied it has one more small thing for you (a fox under a stone, a reversed inscription, the ebb).',
+        '地維は四本に断たれ、紙の裏の四隅にある：北東の報徳、南西の背陽、南東の常羊、北西の蹏通（《淮南子·天文訓》）。北西の一本は伝って下りてきたその一節。ほかの三隅には断たれた維（維）が洞の中にあり、土伯が守る。守り手が十二マス以内にいるあいだは結べない（逍遥は別）。麻六束（南東の常羊は九束）を持ち、力を十残して断たれた維に向いて <kbd>E</kbd>、縄に綯って継げば光る結（結）になる：胆力三十、交情 +3、若華はみな半マス明るくなる。どの隅からでもいいが、北東・南西・南東の順がいちばん楽。遠ければ根の道：若木の根の下で「根」に向いて <kbd>E</kbd>、ともしたことのある若木を選べば着く（符紙一・力十・腹八）。結んだ隅には、もう一つ小さなことが待っている（石の下の狐、裏返しの字、引き潮）。'],
+      g: ['東北、西南、東南各一條斷維，有土伯守；帶麻六束、留十點力，面向它按 E 繫上。',
+        'A broken cord at each of the northeast, southwest and southeast corners, guarded by a Tubo; bring six hemp, keep ten stamina, face it and press E to tie it.',
+        '北東・南西・南東に断たれた維が一本ずつ、土伯が守る。麻六束を持ち力を十残して、向いて E で結ぶ。'] },
+    { t: ['長明株', 'Ever-bright trees', '長明株'],
+      b: ['在繫好的維旁、或地縫旁五格內放一朵若華（<kbd>F</kbd>），三天長成長明株（一角一棵；東南的能浮在黑水上）；長成以前摘掉就得重種。它穿過紙，把地上的天光帶下來：地上白天照七格，夜裡兩格半；面向它按 <kbd>E</kbd> 看地上這會兒是白天還是夜裡。四角都長齊，是「透」的條件之一。',
+        'Set a Ruo flower (<kbd>F</kbd>) within five tiles of a tied cord or of the rift and in three days it grows into an ever-bright tree (one per corner; the southeast one can float on black water); pick it before then and you must plant again. It grows through the paper and brings the daylight down: seven tiles while it is day above, two and a half at night; face it and press <kbd>E</kbd> to see whether it is day or night up there. A tree at all four corners is one of the conditions for “Through”.',
+        '結んだ維のそば、または裂け目のそば五マス以内に若華を置けば（<kbd>F</kbd>）、三日で長明株に育つ（一隅に一株。南東のものは黒水に浮かべられる）。育つ前に摘めば植え直し。紙を突き抜けて表の日の光を下ろす：表が昼なら七マス、夜は二マス半を照らす。向いて <kbd>E</kbd> で表がいま昼か夜かわかる。四隅にそろうことが「透」の条件の一つ。'],
+      g: ['結旁或地縫旁五格內放若華，三天長成；把地上的天光帶下來，四角長齊才能「透」。',
+        'A Ruo flower set within five tiles of a tied cord or the rift grows in three days and brings daylight down; you need all four for “Through”.',
+        '結か裂け目の五マス以内に若華を置けば三日で育ち、表の光を下ろす。「透」には四隅すべてが要る。'] },
+    { t: ['噎鳴與交情', 'Yeming and trust', '噎鳴と交情'],
+      b: ['噎鳴是后土的兒子，替幽都數日子：面向他按 <kbd>E</kbd>，問今天是第幾日、哪個節氣、太陽出來沒有。他一件一件託你辦事：帶螢囊給他看、給他一朵若華、帶一朵地上的花、替他到長明株下看一次白天。交情：跟后土、噎鳴一天頭一回說話各 +1，每繫一條維 +3，辦成一件事 +2 或 +3，四角的小事各 +1；翻紙時剪一股 −5。噎鳴會照交情說后土怎麼看你；要「透」，交情得到二十。',
+        'Yeming, Houtu’s son, counts the days for Youdu: face him and press <kbd>E</kbd> to ask what day it is, which solar term, and whether the sun is up. He asks favours one at a time: show him a firefly bag, give him a Ruo flower, bring him a flower from the surface, and look at daylight under an ever-bright tree for him. Trust: the first talk each day with Houtu and with Yeming is +1 each, each cord tied +3, each favour +2 or +3, each corner’s small thing +1; cutting a strand while the paper turns is −5. Yeming tells you how Houtu sees you by your trust; “Through” needs 20.',
+        '噎鳴は后土の子で、幽都の日を数えている。向いて <kbd>E</kbd> で、今日が何日目か、どの節気か、日が出ているかをたずねられる。頼みごとを一つずつしてくる：蛍嚢を見せる、若華を一つ渡す、表の花を一つ持ってくる、長明株の下で昼を一度見てくる。交情：后土と噎鳴、それぞれその日初めて話すと +1、維を一本結ぶと +3、頼みごと一つで +2 か +3、四隅の小さなことで各 +1。紙が翻るとき縄を一本切ると −5。噎鳴は交情しだいで后土があなたをどう見ているかを話す。「透」には交情二十が要る。'],
+      g: ['噎鳴替幽都數日子、一件一件託你辦事；說話、繫維、辦事都長交情，「透」要二十。',
+        'Yeming counts Youdu’s days and asks favours one at a time; talking, tying cords and favours raise trust, and “Through” needs 20.',
+        '噎鳴は幽都の日を数え、頼みごとを一つずつしてくる。話す・結ぶ・頼みを果たすで交情が増え、「透」には二十が要る。'] },
+    { t: ['守紙', 'Holding the paper', '紙を守る'],
+      b: ['三角都繫上以後，回到地縫下，面向地縫按 <kbd>E</kbd>，選「把手上那截地維接回去」（問兩次；繩一繃緊就爬不回地上）。紙開始翻，畫面頂上一條「紙在翻」，什麼都不做六分鐘就翻滿。能做三件事——剪：拿刀或劍面向地縫斜出去的一股繩按 <kbd>E</kbd>，翻得慢四分之一，可是那一角的結會鬆開、交情 −5；頂：面向地縫按住 <kbd>E</kbd>，翻得慢一半，力一直掉；說：翻過六成以後跟后土說話。土伯會一波一波來攔。事先在地縫三格內立撐（柱石二、木一；柱石用鎬採柱），每根慢一成半，最多算兩根。',
+        'Once three corners are tied, go back under the rift, face it, press <kbd>E</kbd> and choose “Splice the cord in your hand back on” (it asks twice; once the rope draws tight you can’t climb back up). The paper begins to turn and a “The paper is turning” bar appears at the top; left alone it turns all the way in six minutes. You can do three things. Cut: with a saber or sword, face one of the strands running diagonally from the rift and press <kbd>E</kbd> — the turn slows by a quarter, but that corner’s knot comes loose and trust drops 5. Brace: face the rift and hold <kbd>E</kbd> — the turn halves while your stamina drains. Talk: past six tenths, speak to Houtu. Tubo come in waves to stop you. Props (two pillar stones and one wood; mine pillar shards with a pick) stood within three tiles of the rift beforehand slow it by fifteen percent each, two at most.',
+        '三隅を結んだら裂け目の下に戻り、向いて <kbd>E</kbd>、「手の地維を継ぎ戻す」を選ぶ（二度たずねる。縄が張れば表へは戻れない）。紙が翻りはじめ、画面の上に「紙が翻っている」の帯が出る。何もしなければ六分で翻りきる。できることは三つ。切る：刀か剣を持ち、裂け目から斜めに伸びる縄の一本に向いて <kbd>E</kbd>。翻りは四分の一遅くなるが、その隅の結がほどけ交情 −5。支える：裂け目に向いて <kbd>E</kbd> を押し続ける。翻りは半分になり、力が減り続ける。話す：六割を過ぎたら后土に話しかける。土伯が波のように止めに来る。前もって裂け目の三マス以内に突っ張り（柱石二・木一。柱石は柱をつるはしで採る）を立てれば一本ごとに一割五分遅くなる（二本まで）。'],
+      g: ['三角繫上後在地縫接回手上那截地維，紙就開始翻：剪、頂、說，土伯會來攔。',
+        'With three corners tied, splice the cord in your hand back on at the rift and the paper starts to turn: cut, brace, talk, while Tubo come to stop you.',
+        '三隅を結んだら裂け目で手の地維を継ぎ戻すと紙が翻りはじめる：切る・支える・話す。土伯が止めに来る。'] },
+    { t: ['結局', 'Endings', '結末'],
+      b: ['翻滿了是「翻」：只演一段畫面，演完回到接上之前，可以再來。四股都剪斷是「斷」：結都鬆開、再也繫不上，地縫上下不得，改從點亮過的若木的根爬上爬下（在若木旁或根下按 <kbd>E</kbd>）。翻過六成、四角的長明株長齊、交情到二十，跟后土說話可以選「讓光穿過去」，是「透」：紙背跟著地上有了日夜，若華長得快一倍，地縫照舊通。',
+        'If it turns all the way, that is “Turned over”: a scene plays, then everything goes back to before you spliced the cord and you can try again. Cut all four strands and it is “Severed”: the knots come loose and can never be tied again, the rift is closed both ways, and you climb up and down by the roots of the Ruomu trees you have lit instead (press <kbd>E</kbd> beside the tree or under the root). Past six tenths, with an ever-bright tree at all four corners and trust at 20, talk to Houtu and choose “Let the light through”: that is “Through” — the back gets day and night with the surface, Ruo flowers grow back twice as fast, and the rift stays open.',
+        '翻りきれば「翻」：場面が一つ流れ、継ぐ前に戻って、またやり直せる。四本とも切れば「断」：結はみなほどけてもう結べず、裂け目は上りも下りもできない。かわりに、ともした若木の根を伝って上り下りする（若木のそばか根の下で <kbd>E</kbd>）。六割を過ぎ、四隅に長明株がそろい、交情が二十あれば、后土に話して「光を透す」を選べる。これが「透」：紙の裏にも表とともに昼と夜が来て、若華は倍の速さで戻り、裂け目はこれまでどおり通れる。'],
+      g: ['翻滿是「翻」（回到接上前）；四股剪斷是「斷」；四角長明株齊、交情二十，選「讓光穿過去」是「透」。',
+        'Turned all the way is “Turned over” (back to before the splice); all four strands cut is “Severed”; four trees and 20 trust, then “Let the light through”, is “Through”.',
+        '翻りきれば「翻」（継ぐ前に戻る）。四本とも切れば「断」。四隅の長明株と交情二十で「光を透す」を選べば「透」。'] },
+  ];
+  const SEC = ['紙背', 'The Back of the Paper', '紙の裏'];
+  const BEFORE = ['操作', 'Controls', '操作'];   // 插在這一段前面
+  const LANGS = ['zh', 'en', 'ja'];
+  // 專題的細類：k 是中文標題（照本體 HELP_TOPICS 的寫法）；沒插進去的條目自己略掉
+  const SUBS = [
+    { zh: '下去與看見', en: 'Going down and seeing', ja: '下りる・見る', k: ['紙背', '紙背的燈帽', '低頭看紙與指路', '黃獸'] },
+    { zh: '紙背的生靈', en: 'Creatures below', ja: '紙の裏の生き物', k: ['土伯', '紙背的生靈'] },
+    { zh: '紙背的生計', en: 'Living below', ja: '紙の裏の暮らし', k: ['紙背的生計', '螢囊', '若木之根'] },
+    { zh: '四維與幽都的人', en: 'The cords and the people of Youdu', ja: '四維と幽都の人', k: ['后土', '四維', '長明株', '噎鳴與交情'] },
+    { zh: '翻紙與結局', en: 'The turning and the endings', ja: '紙の翻りと結末', k: ['守紙', '結局'] },
+  ];
+  let done = null;
+
+  function apply(mode) {
+    if (done) return done.topic;
+    if (!mode || mode === 'none') return null;
+    const list = ENTRIES.filter(e => mode === 'full' || e.first), box = root.document && document.getElementById('help');
+    if (!list.length || !box) return null;
+    let at = -1;
+    LANGS.forEach((L, li) => {
+      const cols = box.querySelector('.cols.' + L + '-only'); if (!cols) return;
+      const h = [...cols.querySelectorAll('h3')].find(x => x.textContent.trim() === BEFORE[li]); if (!h) return;
+      if (li === 0) {   // 插的位置是第幾條（中文那一份照 Help.init() 一樣數）
+        let n = 0;
+        for (const hh of cols.querySelectorAll('h3')) { if (hh === h) break; for (let el = hh.nextElementSibling; el && el.tagName !== 'H3'; el = el.nextElementSibling) for (const it of el.tagName === 'UL' ? el.children : [el]) if (it.tagName === 'P' || it.tagName === 'LI') n++; }
+        at = n;
+      }
+      const h3 = document.createElement('h3'); h3.textContent = SEC[li];
+      const ul = document.createElement('ul');
+      ul.innerHTML = list.map(e => '<li><b>' + e.t[li] + '</b>' + (li === 0 ? '：' : li === 1 ? ': ' : '：') + e.b[li] + '</li>').join('');
+      h.parentNode.insertBefore(h3, h); h.parentNode.insertBefore(ul, h);
+    });
+    if (at < 0) return null;
+    const G = root.HELP_GIST || (root.HELP_GIST = {});
+    const keys = Object.keys(G).map(Number).filter(k => k >= at).sort((a, b) => b - a);   // 後面的提要往後挪（照理沒有：操作、字型不寫提要）
+    for (const k of keys) { G[k + list.length] = G[k]; delete G[k]; }
+    list.forEach((e, i) => { if (e.g) G[at + i] = e.g; });
+    const titles = new Set(list.map(e => e.t[0]));
+    const subs = SUBS.map(s => Object.assign({}, s, { k: s.k.filter(k => titles.has(k)) })).filter(s => s.k.length);
+    done = { at, n: list.length, topic: { g: '幽', zh: SEC[0], en: 'The back of the paper', ja: SEC[2], ch2: 1, subs } };
+    return done.topic;
+  }
+  root.CH2_HELP = { apply, ENTRIES, SUBS, get done() { return done; } };
+})(typeof window !== 'undefined' ? window : globalThis);
