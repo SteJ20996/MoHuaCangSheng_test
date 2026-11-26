@@ -13,6 +13,7 @@
 - `life.js`：紙背的生計（v0.10.17，`CH2_LIFE`）：菌、苔、朽；土伯角、玄皮；烤菌、角燈、玄裘；紙背的冷。
 - `kin.js`：四種紙背的生靈（v0.10.18，`CH2_KIN`）：拓、蠹、玄虎、玄鳥；拓片、蕓囊、柱石與撐。
 - `corners.js`：四角的小事件（v0.10.22，`CH2_CORNERS`）：東北狐報德、西南反字、東南退潮、斗柄指維。
+- `guide.js`：帶路（v0.10.33，`CH2_GUIDE`）：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下，走到結前教怎麼繫，繫上就放手。隨時可以不跟。
 - `ach.js`：成就「幽都」一組十五個、魔物誌「幽都」八張（v0.10.23，`CH2_ACH`、`CH2_CODEX`）；代號 `YD_` 開頭（Steamworks 的 API 名，定了別改）。
 - `ach-glyphs.js`：那十五枚小印的字形（`scripts/ach-art/make-glyphs.cjs` 產的，別手改）。
 - `descent.js`：下去與上來的過場（`CH2_CUT`，由 `scripts/mock/descent.html` 搬來）。

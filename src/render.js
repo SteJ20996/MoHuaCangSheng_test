@@ -789,6 +789,7 @@
         this.drawGlyph('罅', G.INK.black, ox + (crackAt[0] + 3.05) * T, oy + (crackAt[1] + 1.55) * T, T * 0.7, 0.05, 0.9);
         if (back) lights.push({ x: crackAt[0] + 1, y: crackAt[1], cx: crackAt[0] + 1.5, cy: crackAt[1] + 0.9, r: 2.8, c: [239, 229, 207] });
       }
+      for (const e of g.ents.list) if (e.glow) lights.push({ x: e.x, y: e.y, cx: e.rx + 0.5, cy: e.ry + 0.5, r: e.glow.r, c: e.glow.c });   // v0.10.33 生靈身上帶的光（第二章帶路的黃獸、后土：e.glow）
       if (lookK > 0.01) this.drawStains(g, ox, oy, x0, x1, y0, y1, lookK);
       for (const [wv, cells] of waveGl) {   // v0.9.91 浪的字：湧一格一個小字、淡、輕輕起伏；濤兩格一個大字（約湧的兩倍半）、深藍、跨著浪頭與浪身兩排，浪頭前緣捲一道白沫；兩端收細
         const big = wv.kind === '濤', len = Math.hypot(wv.dx, wv.dy) || 1, ux = wv.dx / len, uy = wv.dy / len;

@@ -94,6 +94,7 @@ const result = await page.evaluate(async () => {
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
   g.sealOn = false;   // v0.9.141 輕封：測試常把存檔改了再讀，先不驗；封的測試自己開
+  if (window.CH2_GUIDE) CH2_GUIDE.off = true;   // v0.10.33 帶路：頭一回下紙背黃獸會問要不要帶路（對話框會把遊戲停住）；帶路的測試自己開
   g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
@@ -7197,6 +7198,71 @@ const result = await page.evaluate(async () => {
         ok('v0.10.32 (user): an older save’s chapter two starts over — the back of the paper, cords, trust and Houtu are cleared and you stand beside the rift above; what you carry and the upgraded lamp hat stay; things left in chests and bags below come up into a chest by the rift; a toast says so; once cleared it is never cleared again',
           !r1.under && r1.gen === 1 && !r1.knots && !r1.trust && r1.been === undefined && r1.hat && r1.crack && r1.hua && r1.chest && r1.near && r1.toast && r2.gen === 1 && !r2.toast && r2.chest, { r1, r2 });
         ok('v0.10.32 (user): a pillar shard (柱) no longer looks like a stone wall (壁) — old gold, smaller, lying tilted like a fallen piece', (G.DB['柱'].tilt || 0) < -0.3 && G.BACK_INK['柱'] !== G.BACK_INK['壁'] && G.DB['柱'].vis[0] < G.DB['壁'].vis[0], { tilt: G.DB['柱'].tilt, ink: [G.BACK_INK['柱'], G.BACK_INK['壁']] });
+      }
+      { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
+        const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};
+        g.talk = function (t, ps, ch) { talks.push({ t, s: (ps || []).join(''), c: (ch || []).map(x => x.label) }); return ot.call(this, t, ps, ch); };
+        const pick = (i) => { const b = document.querySelectorAll('#talk button')[i]; if (b) b.click(); }, last = () => talks[talks.length - 1] || { s: '', c: [] };
+        const put = (x, y) => { p.x = p.rx = p.fromX = x; p.y = p.ry = p.fromY = y; if (C.backEnts) { C.backEnts.px = x; C.backEnts.py = y; } };
+        const follow = (key, P, until) => { for (let n = 0; n < 12000; n++) { if (g.talking) pick(0); const st = p.ch2.guide[key]; if (st.st !== 'go' || (until && st.i >= until)) break; const j = Math.max(0, (st.i | 0) - 2); put(P[j][0], P[j][1]); g.update(0.05); } };
+        let E = null;
+        try {
+          GD.off = false;
+          for (const k of Object.keys(p.ch2)) if (['crack', 'gen', 'hat'].indexOf(k) < 0) delete p.ch2[k];
+          C.back = null; C.backEnts = null; g.backRaw = null;   // 換一張新的紙背：前面「石壁打不碎」的測試在地縫四周圍了一圈壁，地道被封死了
+          C.noCut = true; C.cross('back'); C.noCut = false; C.spawnT = 1e9; E = C.backEnts; E.list = E.list.filter(e => e.type === '黃獸'); C.offerAt = undefined; document.querySelectorAll('.toast').forEach(t => t.remove());
+          for (let i = 0; i < 100 && !g.talking; i++) { g.world.time += 0.05; C.tick(0.05); }
+          r.offer = { st: p.ch2.guide && p.ch2.guide.y && p.ch2.guide.y.st, c: last().c, s: /帶你去/.test(last().s) };
+          pick(0);   // 跟牠走
+          const P = GD.pathFor(C, 'y'), a = C.crack(), gt = C.back.gates.slice().sort((u, v) => Math.hypot(u.x - a[0] - 1, u.y - a[1] - 1) - Math.hypot(v.x - a[0] - 1, v.y - a[1] - 1))[0];
+          r.path = { len: P && P.length, endD: P && Math.round(Math.hypot(P[P.length - 1][0] - gt.x, P[P.length - 1][1] - gt.y)), walk: !!P && P.every(([x, y]) => E.canStand('黃獸', x, y, true)), right: !!P && P[0].join() === C.yellowCells()[1].join(), atRift: E.list.filter(e => e.type === '黃獸' && !e.guide).length, guide: !!GD.guideEnt(C, 'y') };
+          const ids0 = g.nextSteps().map(o => o.id);
+          follow('y', P, 20); const iA = p.ch2.guide.y.i; put(P[0][0], P[0][1]); for (let n = 0; n < 40; n++) { if (g.talking) pick(0); g.update(0.05); } const iB = p.ch2.guide.y.i;   // 落後六格以上：停下來等
+          const far = g.nextSteps().find(o => o.id === 'ch2-guide');
+          const t0 = talks.length; follow('y', P); const said = talks.slice(t0).map(t => t.s).join('|');
+          r.walk = { iA, iB, far: far && far.t, st: p.ch2.guide.y.st, black: /黑水/.test(said), line: /直線/.test(said), hua: /若華/.test(said) && /過不去/.test(said), ids0: ids0.filter(i => /guide|root/.test(i)) };
+          if (g.talking) pick(0);
+          // 不跟：「下一步」寫請黃獸帶路，也照舊寫自己找根；回地縫跟牠說，還是帶得了
+          E.list = E.list.filter(e => !e.guide); p.ch2.guide = {}; put(P[1][0], P[1][1]); C.offerAt = undefined;
+          for (let i = 0; i < 100 && !g.talking; i++) { g.world.time += 0.05; C.tick(0.05); }
+          pick(1); const idsNo = g.nextSteps().map(o => o.id), beast = E.list.find(e => e.type === '黃獸' && !e.guide);
+          const asked = beast && GD.talk(C, g, beast, () => C.talkYellow()), askC = last().c; pick(0);
+          r.no = { ids: idsNo.filter(i => /guide|root/.test(i)), asked, askC, again: p.ch2.guide.y.st };
+          E.list = E.list.filter(e => !e.guide); p.ch2.guide.y.st = 'no';
+          // 后土：走到第一條根，他開口；說完四維問要不要帶（麻不夠先不帶）
+          const ft = C.rootFoot(gt); put(ft[0], ft[1]); C.rootTick();
+          for (let i = 0; i < 120 && !g.talking; i++) { g.world.time += 0.05; C.houtuTick(); }
+          r.met = /打死我父親/.test(last().s);
+          p.bag = p.bag.filter(x => x.n !== '麻'); const near = C.untied().slice().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0];
+          pick(0);   // 知道了 → 四維 → 麻不夠
+          r.later = { st: p.ch2.guide.h && p.ch2.guide.h.st, s: /麻/.test(last().s) && /採夠/.test(last().s), stay: Math.hypot(p.x - ft[0], p.y - ft[1]) < 1 };
+          pick(0); r.later.ids = g.nextSteps().map(o => o.id).filter(i => /hguide|hemp/.test(i));
+          const m0 = C.mode; C.mode = 'first'; r.web = !GD.canOfferHoutu(C); C.mode = m0;
+          g.addItem('麻', 12); const hou = E.list.find(e => e.type === '后土' && !e.guide);
+          GD.talk(C, g, hou, () => C.talkHoutu(false)); r.offerH = last().c;
+          pick(0);   // 跟他去
+          const hs = p.ch2.guide.h, k = C.back.knots.find(o => o.id === hs.k);
+          r.road = { st: hs.st, nearest: k.id === (near && near.id), at: Math.hypot(p.x - k.gate.x, p.y - k.gate.y) <= 3, guide: !!GD.guideEnt(C, 'h'), homeGone: !E.list.some(e => e.type === '后土' && !e.guide) };
+          const idsH = g.nextSteps().map(o => o.id), Q = GD.pathFor(C, 'h'); follow('h', Q);
+          r.teach = { st: hs.st, d: Q && Math.round(Math.hypot(Q[Q.length - 1][0] - k.x, Q[Q.length - 1][1] - k.y)), hemp: new RegExp((k.hemp || 6) + ' 束').test(last().s), lure: /引出|不追人/.test(last().s), ids: idsH.filter(i => /hguide|knot/.test(i)) };
+          if (g.talking) pick(0);
+          const kn = g.nextSteps().find(o => o.id === 'ch2-knot'); r.teach.knot = !!kn && kn.t.indexOf(k.name) >= 0;
+          E.list = E.list.filter(e => e.type !== '土伯'); p.sta = 100; put(k.x + 1, k.y); C.tieKnot(k);
+          r.tied = { st: hs.st, s: /另外兩角/.test(last().s), c: last().c };
+          pick(0);   // 送我回根下
+          const home = C.back.gates.find(o => o.id === p.ch2.houtu.gate); r.home = Math.hypot(p.x - home.x, p.y - home.y) <= 3 && !GD.guideEnt(C, 'h');
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          g.talk = ot; if (g.talking) pick(0); GD.off = true; C.offerAt = undefined; if (E) E.list = E.list.filter(e => !e.guide);
+          if (g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; }
+          p.ch2 = JSON.parse(keep); p.bag = JSON.parse(bag0); p.sta = sta0; const h0 = JSON.parse(hat0); if (h0) p.worn['帽'] = h0; C.spawnT = spawn0; g.barSig = ''; document.querySelectorAll('.toast').forEach(t => t.remove());
+        }
+        ok('v0.10.33 (user, 甲): the first time down, the yellow beast on the right offers to lead you; follow it and it walks ahead along a walkable route from its spot at the rift to sixteen paces short of the nearest Ruomu root, while the other beast stays at the rift; fall more than six behind and it stops and waits (Next step says go back and follow it); on the way it tells you about black water and the straight charge, and at the gate about the Ruo flowers and that it cannot pass',
+          !r.err && r.offer.st === 'offer' && r.offer.c.length === 2 && r.offer.s && r.path.len > 30 && r.path.endD >= 14 && r.path.endD <= 16 && r.path.walk && r.path.right && r.path.atRift === 1 && r.path.guide && r.walk.ids0.includes('ch2-guide') && r.walk.ids0.includes('ch2-root') && r.walk.iA >= 20 && r.walk.iB === r.walk.iA && /回去跟著黃獸/.test(r.walk.far || '') && r.walk.st === 'done' && r.walk.black && r.walk.line && r.walk.hua, r);
+        ok('v0.10.33 (user, 甲): you can always go your own way — say no and Next step offers both finding the root yourself and asking the yellow beasts; ask a beast at the rift later and it leads you after all',
+          !r.err && r.no.ids.includes('ch2-guide-ask') && r.no.ids.includes('ch2-root') && r.no.asked === true && r.no.askC.length === 3 && r.no.again === 'go', r.no || r);
+        ok('v0.10.33 (user, 甲): after telling of the four cords Houtu offers to take you to the nearest corner — not without enough hemp (he says to gather it; Next step says so), never on the web’s first section; with hemp he takes you along the root road (no talisman) to the root nearest that knot, walks ahead to eighteen paces short of it and says how much hemp and how to draw off the Tubo; once you tie it he lets go (“the other two corners, you go yourself”) and offers to take you back under his root',
+          !r.err && r.met && r.later.st === 'later' && r.later.s && r.later.stay && r.later.ids.includes('ch2-hguide-ask') && r.web && r.offerH.length === 2 && r.road.st === 'go' && r.road.nearest && r.road.at && r.road.guide && r.road.homeGone && r.teach.ids.includes('ch2-hguide') && r.teach.st === 'wait' && r.teach.d >= 16 && r.teach.d <= 18 && r.teach.hemp && r.teach.lure && r.teach.knot && r.tied.st === 'done' && r.tied.s && r.tied.c.length === 2 && r.home, r);
       }
       C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > U_r4(250 * 1899 / 899) - 10 && p.worn['帽'].fuel <= U_r4(250 * 1899 / 899);   /* v0.10.25：升級照 1899／899 補（原本 1000／500＝五百） */ p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
       ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead, fuel: p.worn['帽'] && p.worn['帽'].fuel });
