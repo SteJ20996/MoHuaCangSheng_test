@@ -243,8 +243,8 @@
     const e0 = ev(C), li = []; if (C.mode === 'first') return '';
     if (e0.ne === 'freed') li.push(T_('東北：挪開石頭，放了石下的玄狐（第 ' + e0.neDay + ' 日）' + (e0.neBack ? '；牠回來替你照路' : ''), 'Northeast: shifted the stone and freed the black fox beneath it (day ' + e0.neDay + ')' + (e0.neBack ? '; it came back to light your way' : ''), '北東：石をどけて、下敷きの玄狐を放した（' + e0.neDay + '日目）' + (e0.neBack ? '。あとで道を照らしに戻ってきた' : '')));
     else if (e0.ne === 'killed') li.push(T_('東北：斃了石下的玄狐（第 ' + e0.neDay + ' 日）', 'Northeast: slew the black fox under the stone (day ' + e0.neDay + ')', '北東：石の下の玄狐を仕留めた（' + e0.neDay + '日目）'));
-    if (e0.sw) li.push(T_('西南：用拓片讀了壁上的反字（第 ' + e0.sw + ' 日）', 'Southwest: read the reversed inscription with a rubbing (day ' + e0.sw + ')', '南西：拓片で壁の裏返しの字を読んだ（' + e0.sw + '日目）'));
     if (e0.se) li.push(T_('東南：退潮時拾到漂來的東西（第 ' + e0.se + ' 日）', 'Southeast: picked up flotsam at low tide (day ' + e0.se + ')', '南東：引き潮に漂着物を拾った（' + e0.se + '日目）'));
+    if (e0.sw) li.push(T_('西南：用拓片讀了壁上的反字（第 ' + e0.sw + ' 日）', 'Southwest: read the reversed inscription with a rubbing (day ' + e0.sw + ')', '南西：拓片で壁の裏返しの字を読んだ（' + e0.sw + '日目）'));
     if (!li.length) return '';
     return '<h3>' + T_('四角的小事', 'Small things at the corners', '四隅の小さなこと') + '</h3><ul>' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>';
   }
