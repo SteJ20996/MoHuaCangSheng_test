@@ -524,6 +524,7 @@
       },
       coilTick(dt) {   // 纏著：一息掉三點命；時間到、蛇死了或被打就鬆開
         const C0 = this.coil; if (!C0) return; const sn = C0.e;
+        if (root.CH2_GUIDE && root.CH2_GUIDE.shielded(this, g) && !(sn.provoked > 0)) { this.coil = null; sn.up = SNAKE.up; g.message(T_('玄蛇鬆開了，沉回黑水裡。', 'The black snake lets go and sinks back into the black water.', '玄蛇が放して、黒水に沈んでいった。')); return; }   // v0.10.34 跟著引路人走：不纏
         if (!this.backEnts.list.includes(sn) || g.player.dead || !g.under()) { this.coil = null; return; }
         if (sn.hp < C0.hp) { this.coil = null; sn.up = SNAKE.up; g.message(T_('一下打下去，玄蛇鬆開了，沉回黑水裡。', 'One blow and the black snake lets go, sinking back into the black water.', 'ひと打ちで玄蛇は放し、黒水に沈んでいった。')); return; }   // 打牠一下也鬆開
         C0.t = U.r4(C0.t - dt); C0.hurt = U.r4(C0.hurt + dt);
@@ -1184,6 +1185,7 @@
         if (e.chargeCD > 0) e.chargeCD -= dt;
         if (e.stunT > 0) e.stunT -= dt;
         const c = e.charge; if (!c) return;
+        if (root.CH2_GUIDE && root.CH2_GUIDE.shielded(this, g) && !(e.provoked > 0)) { this.endCharge(e, 0.6); return; }   // v0.10.34 跟著引路人走：衝到一半收住
         e.moveT = Math.max(e.moveT, 0.2);
         if (c.wind > 0) { c.wind -= dt; return; }
         c.go -= dt;
@@ -1210,6 +1212,7 @@
       },
       act(e, p, d, dt) {   // 照步子走的（entities.js 的 ch2Act）：回 true 就不走本體那一套
         if (e.guide && root.CH2_GUIDE) return root.CH2_GUIDE.act(this, g, e, p, d);   // v0.10.33 帶路的黃獸、后土
+        if (root.CH2_GUIDE && root.CH2_GUIDE.shieldAct(this, g, e, p, d)) return true;   // v0.10.34 跟著引路人走：兇物退避三舍
         if (e.type === '后土') { e.moveT = 2 + Math.random(); if (d <= 8) { e.fx = Math.sign(e.x - p.x); e.fy = Math.sign(e.y - p.y) || (e.fx ? 0 : -1); } return true; }   // v0.10.7 后土：不動，人來了就背過身去（冷）
         if (e.type === '噎鳴') { e.moveT = 1.5 + Math.random(); if (d <= 8) { e.fx = Math.sign(p.x - e.x); e.fy = Math.sign(p.y - e.y) || (e.fx ? 0 : 1); } return true; }   // v0.10.12 噎鳴：不走，人來了就抬頭看著
         if (e.type === '玄狐') return this.foxAct(e, p, d);   // v0.10.9

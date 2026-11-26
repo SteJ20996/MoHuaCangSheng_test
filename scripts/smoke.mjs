@@ -7264,6 +7264,38 @@ const result = await page.evaluate(async () => {
         ok('v0.10.33 (user, 甲): after telling of the four cords Houtu offers to take you to the nearest corner — not without enough hemp (he says to gather it; Next step says so), never on the web’s first section; with hemp he takes you along the root road (no talisman) to the root nearest that knot, walks ahead to eighteen paces short of it and says how much hemp and how to draw off the Tubo; once you tie it he lets go (“the other two corners, you go yourself”) and offers to take you back under his root',
           !r.err && r.met && r.later.st === 'later' && r.later.s && r.later.stay && r.later.ids.includes('ch2-hguide-ask') && r.web && r.offerH.length === 2 && r.road.st === 'go' && r.road.nearest && r.road.at && r.road.guide && r.road.homeGone && r.teach.ids.includes('ch2-hguide') && r.teach.st === 'wait' && r.teach.d >= 16 && r.teach.d <= 18 && r.teach.hemp && r.teach.lure && r.teach.knot && r.tied.st === 'done' && r.tied.s && r.tied.c.length === 2 && r.home, r);
       }
+      { // v0.10.34（使用者定）退避三舍：跟著引路人走（黃獸、后土正在帶，人在牠十二格內），會主動傷人的生靈十格內退開、十到十六格停住，不撲不衝不纏不嘯不蛀；帶完了照舊
+        const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), hat0 = JSON.stringify(p.worn['帽'] || null), hp0 = p.hp, spawn0 = C.spawnT, tools0 = JSON.stringify(p.tools), r = {};
+        const put = (x, y) => { p.x = p.rx = p.fromX = x; p.y = p.ry = p.fromY = y; if (C.backEnts) { C.backEnts.px = x; C.backEnts.py = y; } };
+        const close = () => { const b = document.querySelector('#talk button'); if (g.talking && b) b.click(); };
+        let E = null;
+        try {
+          for (const k of Object.keys(p.ch2)) if (['crack', 'gen', 'hat'].indexOf(k) < 0) delete p.ch2[k];
+          C.back = null; C.backEnts = null; g.backRaw = null;
+          C.noCut = true; C.cross('back'); C.noCut = false; C.spawnT = 1e9; E = C.backEnts; E.list = E.list.filter(e => e.type === '黃獸'); close(); document.querySelectorAll('.toast').forEach(t => t.remove());
+          p.ch2.guide = { y: { st: 'go', i: 40, said: { 0: 1, 1: 1 } } }; const P = GD.pathFor(C, 'y'); GD.spawn(C, 'y'); put(P[38][0], P[38][1]);
+          p.hp = 100; p.ch2.blood = { day: g.day() }; p.tools = [{ n: '鎢鋼鎬', c: 1, dur: 100 }]; p.tool = 0; const tools1 = JSON.stringify(p.tools);
+          const near = (r0, r1) => { for (let rr = r0; rr <= r1; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue; const x = p.x + dx, y = p.y + dy; if (E.canStand('土伯', x, y, true) && !E.at(x, y) && !(x === p.x && y === p.y)) return [x, y]; } return null; };
+          const a = near(3, 4), tb = E.add('土伯', a[0], a[1], { gate: 'test', post: [a[0], a[1]], segs: 9, trail: [], fx: 0, fy: 1, moveT: 0.05, chargeCD: 0 });
+          const h = near(4, 5), hu = h && E.add('玄虎', h[0], h[1], { moveT: 0.05, home: [h[0], h[1]] });
+          const u = near(1, 1), du = u && E.add('蠹', u[0], u[1], { moveT: 0.05, gnawCD: 0 });
+          const d0 = U.cheb(tb.x, tb.y, p.x, p.y);
+          for (let n = 0; n < 60; n++) { close(); put(P[38][0], P[38][1]); g.update(0.05); }
+          r.on = { key: GD.shieldKey(C, g), hp: p.hp, d0, d1: U.cheb(tb.x, tb.y, p.x, p.y), charge: !!tb.charge, invert: !!(p.invertT > 0), tools: JSON.stringify(p.tools) === tools1, coil: !!C.coil, hu: !!hu, du: !!du };
+          // 帶完了：照舊追（血手印四十格內）
+          p.ch2.guide.y.st = 'done'; E.list = E.list.filter(e => !e.guide); E.list = E.list.filter(e => e !== hu && e !== du);
+          const d2 = U.cheb(tb.x, tb.y, p.x, p.y); let hit = false, dmin = d2;
+          for (let n = 0; n < 120 && !hit; n++) { close(); put(P[38][0], P[38][1]); g.update(0.05); dmin = Math.min(dmin, U.cheb(tb.x, tb.y, p.x, p.y)); hit = p.hp < 100; }
+          r.off = { key: GD.shieldKey(C, g), d2, dmin, hit };
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          close(); if (E) E.list = E.list.filter(e => !e.guide && e.type !== '土伯' && e.type !== '玄虎' && e.type !== '蠹'); C.coil = null; p.invertT = 0;
+          if (g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; }
+          p.ch2 = JSON.parse(keep); const h0 = JSON.parse(hat0); if (h0) p.worn['帽'] = h0; p.hp = hp0; p.tools = JSON.parse(tools0); p.tool = p.tools.length ? 0 : -1; C.spawnT = spawn0; g.barSig = ''; document.querySelectorAll('.toast').forEach(t => t.remove());
+        }
+        ok('v0.10.34 (user): while you follow a guide (within twelve paces of it), creatures that attack fall back — a Tubo with your bloody handprint backs off instead of mauling or charging, the black tiger does not roar, bookworms do not gnaw; once the guide is done, the Tubo hunts you again',
+          !r.err && r.on.key === 'y' && r.on.hu && r.on.du && r.on.hp === 100 && r.on.d1 >= r.on.d0 && !r.on.charge && !r.on.invert && r.on.tools && !r.on.coil && r.off.key === null && (r.off.hit || r.off.dmin < r.off.d2), r);
+      }
       C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > U_r4(250 * 1899 / 899) - 10 && p.worn['帽'].fuel <= U_r4(250 * 1899 / 899);   /* v0.10.25：升級照 1899／899 補（原本 1000／500＝五百） */ p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
       ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead, fuel: p.worn['帽'] && p.worn['帽'].fuel });
     } finally {
