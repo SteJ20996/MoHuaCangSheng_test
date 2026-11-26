@@ -94,7 +94,8 @@ const result = await page.evaluate(async () => {
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
   g.sealOn = false;   // v0.9.141 輕封：測試常把存檔改了再讀，先不驗；封的測試自己開
-  if (window.CH2_GUIDE) CH2_GUIDE.off = true;   // v0.10.33 帶路：頭一回下紙背黃獸會問要不要帶路（對話框會把遊戲停住）；帶路的測試自己開
+  if (window.CH2_GUIDE) CH2_GUIDE.off = true;
+  if (g.ch2) g.ch2.noWinter = true;   // v0.10.45 立冬倒數：四條繫齊三天後會把人拖到天柱下、紙自己翻；倒數的測試自己開   // v0.10.33 帶路：頭一回下紙背黃獸會問要不要帶路（對話框會把遊戲停住）；帶路的測試自己開
   g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
@@ -6904,13 +6905,14 @@ const result = await page.evaluate(async () => {
         // 西北繫了、三角還沒繫齊：地縫只有上去
         st.knots = { NE: 1, SW: 1 }; g.talking = null; C.askCrack(); const two = btns(); g.talkPick('last'); g.talking = null;
         const notYet = !/拉總繩/.test(two) && !/繫在縫邊/.test(two);
-        // 三角都繫上了：多一個「讓后土拉總繩」；要按兩次；他一拉，后土、噎鳴走到地縫下，紙開始翻
+        // 三角都繫上了：v0.10.45 起地縫不再問「讓后土拉總繩」，只說立冬那天他拉；倒數三天，到了立冬紙自己開始翻，后土、噎鳴走到地縫下
         st.knots = { NE: 1, SW: 1, SE: 1 }; st.slack = { SE: 1 }; for (const K of B.knots) B.set(K.x, K.y, '結'); C.applyKnots(); const hua0 = G.DB['華'].light;
-        C.askCrack(); const three = btns(); const ji = three.split('|').findIndex(x => /拉總繩/.test(x)); g.talkPick(ji); const firstAsk = txt(); g.talkPick(0); const warn = txt(); const armed = !st.flip && /爬回地上/.test(warn); g.talkPick(0);
+        delete st.winter; C.askCrack(); const three = btns(), firstAsk = txt(); g.talkPick('last'); g.talking = null;
+        C.noWinter = false; C.winterT = 0; C.winterTick(0.01); const armed = !st.flip && C.winterLeft() === 3; st.winter.from = g.day() - 3; C.winterT = 0; C.winterTick(0.01); C.noWinter = true; const warn = '';
         const H = g.ents.list.find(e => e.type === '后土'), Y = g.ents.list.find(e => e.type === '噎鳴');
         const started = !!st.flip && st.flip.p === 0 && !!st.nw && !!H && U.cheb(H.x, H.y, o.x, o.y) <= 4 && !!Y && U.cheb(Y.x, Y.y, o.x, o.y) <= 5 && [...document.querySelectorAll('.toast')].some(t => /綱舉目張/.test(t.textContent) && /萬目皆張/.test(t.textContent) && /維，綱也/.test(t.textContent));
         ok('v0.10.39: the northwest comes first — the rift offers to tie the cord in your hand to its edge (no hemp, the cord stays in your hand; trust +3, and something wakes toward three o’clock); before that no corner can be tied', nwOk && nwFirst, { nwOk, nwFirst, b0, trust: st.trust });
-        ok('v0.10.14: with the northwest and all three corners tied, the rift under the paper offers to let Houtu draw the headrope (not before; you can always say not now); it takes a second press with the warning that you can’t climb back up; then Houtu and Yeming come to the rift and the paper starts turning (“pull the headrope once and all the meshes open”)', notYet && /拉總繩/.test(three) && /維，綱也/.test(firstAsk) && armed && started, { notYet, three, armed, started, warn: warn.slice(-40) });
+        ok('v0.10.14 → v0.10.45: with the northwest and all three corners tied the rift no longer asks to let Houtu pull — it says he will pull on the Beginning of Winter; three days later the paper starts turning by itself, Houtu and Yeming come to the rift (“pull the headrope once and all the meshes open”)', notYet && !/拉總繩/.test(three) && /立冬/.test(firstAsk) && armed && started, { notYet, three, firstAsk: firstAsk.slice(-40), armed, started });
         // 翻：不做事六分鐘翻滿；頂著慢一半、掉力；畫面往西北斜；畫面上方記著幾成；地縫爬不上去
         p.x = p.rx = o.x; p.y = p.ry = o.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
         st.flip.waveT = 1e9; C.flipTick(36); const p1 = st.flip.p; g.keys.add('KeyE'); p.sta = 100; C.flipTick(20); const p2 = st.flip.p - p1, sta1 = p.sta; g.keys.delete('KeyE'); C.flipTick(0.01);
@@ -6931,7 +6933,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.14: Tubo come in waves to stop you', wave >= 1, { wave });
         // 說：翻過六成以前后土不聽；過了六成，條件不夠就說缺什麼；夠了就有「讓光穿過去」→ 透（v0.10.16 起結局先演畫面：這幾項不演，直接看結果；畫面另外測）
         C.noCut = true; g.talking = null; C.talkHoutu(false); const early = txt(); g.talkPick(0);
-        st.flip.p = 0.65; C.talkHoutu(false); const lack = txt(), lackB = btns(); g.talkPick(0);
+        st.flip.p = 0.65; st.flip.stag = 5; st.named = 'read'; C.talkHoutu(false); const lack = txt(), lackB = btns(); g.talkPick(0);   // v0.10.45 他鬆手時才聽得進話，名字要自己讀出來
         st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25;
         C.talkYeming(); const plea = txt(); g.talkPick(0);
         C.talkHoutu(false); const can = btns(); g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !g.ents.list.some(e => e.gate === 'flip') && [...document.querySelectorAll('.toast')].some(t => /透/.test(t.textContent) && /長明株/.test(t.textContent));
@@ -6939,11 +6941,11 @@ const result = await page.evaluate(async () => {
         const bw = g.world, bt0 = bw.time, D16 = XIEYI.DAY, base16 = Math.floor(bt0 / D16) * D16; bw.time = base16 + D16 * 0.5; const darkNoon = C.backDark(); bw.time = base16 + D16 * 0.02; const darkNight = C.backDark(); bw.time = bt0;
         g.talking = null; C.talkHoutu(false); const touH = txt(); g.talkPick(0); C.talkYeming(); const touY = txt(); g.talkPick(0);
         ok('v0.10.16: after Through, the back of the paper is less dark while it is day above (pitch black again at night); Houtu and Yeming speak of the tunnel and of daylight', darkNoon < 0.8 && darkNight === 0.975 && /大隧之中/.test(touH) && /白天/.test(touY), { darkNoon, darkNight, touH: touH.slice(0, 20), touY: touY.slice(0, 20) });
-        ok('v0.10.14: before six tenths Houtu won’t hear of it; after, he says what is lacking (ever-bright trees at four corners, trust); with both, “let the light through” ends it as Through; Yeming begs both sides', /攔不住|早就該翻/.test(early) && /長明株/.test(lack) && /還沒到那裡/.test(lack) && !/讓光穿過去/.test(lackB) && /讓光穿過去/.test(can) && tou && /你剪了|別剪/.test(plea) && /求父親別翻/.test(plea), { early: early.slice(0, 16), lack: lack.slice(0, 40), can, tou, plea: plea.slice(0, 30) });
+        ok('v0.10.14 → v0.10.45: while he grips the rope Houtu won’t hear of it; once he has let go, he says what is lacking (ever-bright trees at four corners, trust); with both, “let the light through” ends it as Through; Yeming begs both sides', /攔不住|早就該翻/.test(early) && /長明株/.test(lack) && /還沒到那裡/.test(lack) && !/讓光穿過去/.test(lackB) && /讓光穿過去/.test(can) && tou && /你剪了|別剪/.test(plea) && /求父親別翻/.test(plea), { early: early.slice(0, 16), lack: lack.slice(0, 40), can, tou, plea: plea.slice(0, 30) });
         // 翻滿了：回到接上之前（維、交情還原，四股繩收起來）
         delete st.end; delete st.flip; st.knots = { NE: 1, SW: 1, SE: 1 }; st.trust = 12; C.applyKnots(); for (const K of B.knots) B.set(K.x, K.y, '結');
         C.startFlip(); st.flip.waveT = 1e9; p.tools = [{ n: '石刀', c: 1, dur: 40 }]; p.tool = 0; C.doCut('SW'); st.flip.p = 0.999; C.flipTick(1);
-        const fan = !st.flip && !!st.nw && !!(st.knots && st.knots.SW) && st.trust === 12 && B.get(B.knots.find(K => K.id === 'SW').x, B.knots.find(K => K.id === 'SW').y) === '結' && [...document.querySelectorAll('.toast')].some(t => /回到了后土拉繩之前/.test(t.textContent)) && C.tiltWant() === 0 && C.canJoin();   // v0.10.39 西北照舊繫著
+        const fan = !st.flip && !!st.nw && !!(st.knots && st.knots.SW) && st.trust === 12 && B.get(B.knots.find(K => K.id === 'SW').x, B.knots.find(K => K.id === 'SW').y) === '結' && [...document.querySelectorAll('.toast')].some(t => /回到了立冬前三天/.test(t.textContent)) && C.tiltWant() === 0 && C.canJoin() && C.winterLeft() === 3;   // v0.10.45 回到立冬前三天   // v0.10.39 西北照舊繫著
         // 四股都剪：斷
         C.startFlip(); st.flip.waveT = 1e9; for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); const duan = !!st.end && st.end.kind === 'duan' && !C.flipping() && [...document.querySelectorAll('.toast')].some(t => /四股都斷了/.test(t.textContent));
         g.journalTab = 'youdu'; g.renderJournal(); const jy = document.getElementById('journal-body').textContent; document.getElementById('journal').classList.add('hidden'); g.journalTab = 'see';
@@ -6969,9 +6971,9 @@ const result = await page.evaluate(async () => {
         setFlip(); st.flip.p = 0.999; C.flipTick(1);
         const on = CH2_END.on && CH2_END.kind === 'fan' && !!document.getElementById('ch2end') && document.querySelectorAll('#ch2end-text .cap').length === 3 && /翻了過去/.test(document.getElementById('ch2end-text').textContent) && g.paused && !!st.flip;
         await sleep(700); const still = CH2_END.on && !!st.flip; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true }));
-        const skipped = !CH2_END.on && !document.getElementById('ch2end') && !document.getElementById('ch2end-text') && !st.flip && g.paused === paused0 && [...document.querySelectorAll('.toast')].some(t => /回到了后土拉繩之前/.test(t.textContent));
+        const skipped = !CH2_END.on && !document.getElementById('ch2end') && !document.getElementById('ch2end-text') && !st.flip && g.paused === paused0 && [...document.querySelectorAll('.toast')].some(t => /回到了立冬前三天/.test(t.textContent));
         for (const kind of ['fan', 'duan', 'tou']) {   // 從頭演到尾（跳著演），每一段都畫得出來
-          setFlip(); if (kind === 'fan') { st.flip.p = 0.999; C.flipTick(1); } else if (kind === 'duan') { for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); g.talking = null; } else { st.flip.p = 0.65; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25; C.talkHoutu(false); g.talkPick(0); }
+          setFlip(); if (kind === 'fan') { st.flip.p = 0.999; C.flipTick(1); } else if (kind === 'duan') { for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); g.talking = null; } else { st.flip.p = 0.65; st.flip.stag = 5; st.named = 'read'; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25; C.talkHoutu(false); g.talkPick(0); }
           const began = CH2_END.on && CH2_END.kind === kind && !st.end, L16 = CH2_END.len(kind);
           for (let t = 0.3; t < L16 + 0.6; t += 0.7) { CH2_END.seek(t); await sleep(34); if (!CH2_END.on) break; }
           await sleep(60);
@@ -6980,7 +6982,7 @@ const result = await page.evaluate(async () => {
         }
         ok('v0.10.16: each ending first plays its scene over the paused game (captions through tr()); the state only changes at the cut — a full turn goes back to before Houtu pulled, Severed climbs out on the surface, Through stays below; Esc skips; afterwards the game carries on', on && still && skipped && scene.every(x => /true\/true/.test(x)), { on, still, skipped, scene });
         g.renderer.draw(g, 0.016, 1);
-        p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
+        p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.winter; delete st.named; delete st.namedDay; delete st.kinTold; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
         g.ents.list = g.ents.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.type !== '土伯');
         { // v0.10.28（整體糾察，第二章審查報告）讀檔後紙背不下雨；翻紙中后土、噎鳴回到地縫下；死在紙背翻紙條收起；黃獸不攔爬地縫；「翻」站回地縫旁；翻紙中、斷以後不能再繫；舊存檔補「斃了土伯」
           const keep28 = { x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: p.bag, sta: p.sta, list: g.ents.list.slice() }, o28 = C.riftO(), msg28 = () => g.msgText || '';
@@ -7540,13 +7542,12 @@ const result = await page.evaluate(async () => {
           st.yeming.job = 1; C.talkYeming(); const ym1 = txt(); close();
           r.yeming = { first: !/后土/.test(ym0), gen: /后土生噎鳴/.test(ym1) && !!st.clue.gen, slip: /爺爺/.test(ym1) };
           // 兩截斷碑：地縫旁一截、東北的洞裡一截；讀了記下來，拼起來是全句
-          const hs = B.halfSteles(); r.stele = { A: !!hs.A && B.get(hs.A[0], hs.A[1]) === '碣', B: !!hs.B && B.get(hs.B[0], hs.B[1]) === '碣' };
-          if (hs.A) { C.readHalf(hs.A[0], hs.A[1]); r.stele.ta = /共工氏有子曰句龍，為/.test(txt()) && /斷了/.test(txt()) && !/為后土/.test(txt()) && !!st.clue.stA; close(); }
+          const hs = B.halfSteles(); r.stele = { A: !hs.A, B: !!hs.B && B.get(hs.B[0], hs.B[1]) === '碣' };   // v0.10.45 使用者定只留東北那一截
           if (hs.B) { C.readHalf(hs.B[0], hs.B[1]); r.stele.tb = /后土，此其二祀也/.test(txt()) && !/句龍/.test(txt()) && !!st.clue.stB; close(); }   // 兩截各讀各的，不替玩家拼
           // 三步拼齊才有識破的選項；西南的反字（他自己寫的）也算第三步
-          const c0 = JSON.stringify(st.clue); st.clue = { five: 1 }; const n1 = C.canName(); st.ev = { sw: 1 }; const n2 = C.canName(); st.ev = {}; st.clue = { gen: 1, stA: 1 }; const n3 = C.canName(); st.clue = JSON.parse(c0); const n4 = C.canName();
+          const c0 = JSON.stringify(st.clue); st.clue = { five: 1 }; const n1 = C.canName(); st.ev = { sw: 1 }; const n2 = C.canName(); st.ev = {}; st.clue = { gen: 1 }; const n3 = C.canName(); st.clue = JSON.parse(c0); const n4 = C.canName();
           const jn = C.journalHtml().replace(/⁠/g, '');
-          r.chain = { n1: !n1, n2, n3: !n3, n4, journal: /土正其人/.test(jn) && /土正曰后土/.test(jn) && /后土生噎鳴/.test(jn) && /共工氏有子曰句龍，為/.test(jn) && !/句龍，為后土/.test(jn) };
+          r.chain = { n1: !n1, n2, n3: !n3, n4, journal: /土正其人/.test(jn) && /土正曰后土/.test(jn) && /后土生噎鳴/.test(jn) && /此其二祀也/.test(jn) && !/句龍/.test(jn) };
           // 叫出他的名字：選項在他說話時出現；叫了就換回后土（說話框、DB、生存之道、見聞錄）
           st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: {} }; st.knotTip = 1; C.talkHoutu(false);
           const opts = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent.replace(/⁠/g, '')), oi = opts.findIndex(x => /你是后土/.test(x));
@@ -7566,9 +7567,78 @@ const result = await page.evaluate(async () => {
         ok('v0.10.44: on the map he is drawn as 土正; The Way to Survive files him as “根下的人” with his name written 土正 in the text', !r.err && Object.values(r.look).every(Boolean), r.look || r);
         ok('v0.10.44: the yellow beasts no longer say whose son he is — the bookish one lets slip Cai Mo’s five officers (“土正曰后土”, clue one); his first words say he slew Gonggong, not “my father”', !r.err && r.yellow.p0 && r.yellow.five && r.met, { yellow: r.yellow, met: r.met });
         ok('v0.10.44: Yeming keeps “后土生噎鳴” back until a favour is done (clue two), and slips once about Grandfather', !r.err && Object.values(r.yeming).every(Boolean), r.yeming || r);
-        ok('v0.10.44: two halves of a broken stele — one in the rift cave, one in the northeast — each read is noted, and each is shown on its own: the game never joins them into one sentence for you (clue three)', !r.err && Object.values(r.stele).every(Boolean), r.stele || r);
-        ok('v0.10.44: you can name him only with both steps (土正 is 后土, from the five officers or Yeming; plus the southwest writing or both stele halves); the journal copies only what you have read', !r.err && Object.values(r.chain).every(Boolean), r.chain || r);
+        ok('v0.10.44: half a broken stele in the northeast (v0.10.45: only that half; the half by the rift saying Gonggong had a son is gone) — reading it is noted, and the game never fills in the missing half (clue three)', !r.err && Object.values(r.stele).every(Boolean), r.stele || r);
+        ok('v0.10.44: you can name him only with both steps (土正 is 后土, from the five officers or Yeming; plus the southwest writing or the stele half); the journal copies only what you have read', !r.err && Object.values(r.chain).every(Boolean), r.chain || r);
         ok('v0.10.44 (user: “Gonggong’s son” must never show before the endgame): naming him — only “You are Houtu” — makes him turn round (“You read it… the rest on the day all four are tied”); from then on he is 后土, but nothing you can read (his words, the toast, the journal, his entry, the hint line, the help) says whose son he is or gives his own name; an old save that had met him keeps 后土', !r.err && Object.values(r.name).every(Boolean) && r.old, { name: r.name, old: r.old });
+      }
+      { // v0.10.45（使用者定，DAILY〈一百九十六〉）立冬倒數、強制開始；跟后土打：握力、鬆手、繃繩、反手一推；說要叫得出名字；翻回到立冬前三天
+        const r = {}, keep45 = JSON.stringify(p.ch2), hat45 = JSON.stringify(p.worn['帽'] || null), was45 = g.under(), px45 = p.x, py45 = p.y, tools45 = p.tools, tool45 = p.tool, hp45 = p.hp, sta45 = p.sta;
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const txt = () => g.talking ? (document.getElementById('talk-title').textContent + '｜' + document.getElementById('talk-text').textContent).replace(/⁠/g, '') : '';
+        const btns = () => g.talking ? [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|') : '';
+        const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
+        const BT = window.CH2.BOUT, walk = (W, x, y) => { const d = G.DB[W.get(x, y)]; if (!(d && d.walk > 0 && d.kind !== 'water') || W.get(x, y) === '黑') W.set(x, y, '白'); };
+        try {
+          C.noCut = true; if (!was45) C.cross('back'); close(); clr();
+          const B = g.world, E = C.backEnts, st = C.st(), o = C.riftO();
+          for (const k of ['flip', 'end', 'kinTold', 'winter', 'named', 'namedDay', 'clue', 'ev', 'trees']) delete st[k];
+          E.list = E.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.gate !== 'flip');
+          // 四條繫齊：倒數三天（后土、噎鳴、地縫、建議下一步、見聞錄都說還有幾天）
+          st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: { NE: 1, SW: 1, SE: 1 }, trees: 0 }; st.knotTip = 1; st.roots = Object.assign({}, st.roots, { [B.gates[0].id]: 1 }); st.root1 = st.root1 || g.day(); st.nw = g.day(); st.knots = { NE: 1, SW: 1, SE: 1 }; for (const K of B.knots) B.set(K.x, K.y, '結'); C.applyKnots();   // 四條繫齊的人一定到過根下
+          C.noWinter = false; C.winterT = 0; C.winterTick(0.01); const w3 = C.winterLeft(), quiet = !/斗柄/.test(toasts());
+          C.talkHoutu(false); const hl = txt(); close();
+          C.askCrack(); const ac = txt(), acB = btns(); close();
+          const yl = CH2_CORNERS.yemingLines(C, g, true).join(''), yt = CH2_CORNERS.yearText(C, g), ns = g.nextSteps().find(q => q.id === 'ch2-join'); r.nsIds = g.nextSteps().map(q => q.id + ':' + String(q.t).slice(0, 12)).join(',');
+          r.count = { w3: w3 === 3, quiet, houtu: /還有三天立冬/.test(hl), crack: /立冬那天/.test(ac) && /還有三天/.test(ac) && !/拉總繩/.test(acB), yem: /往西北轉/.test(yl) && /還有三天立冬/.test(yl), year: /還有三天立冬/.test(yt), next: !!ns && /還有三天立冬/.test(ns.t) && /拉回天柱下/.test(ns.d) };
+          // 過一天：斗柄轉一格；明天立冬
+          st.winter.from = g.day() - 1; C.winterT = 0; C.winterTick(0.01); const t2 = toasts(); clr();
+          st.winter.from = g.day() - 2; C.winterT = 0; C.winterTick(0.01); const t1 = toasts(); clr(); const yl1 = CH2_CORNERS.yemingLines(C, g, true).join('');
+          r.turn = { two: /往西北轉了一格/.test(t2) && /還有兩天立冬/.test(t2), one: /明天立冬/.test(t1) && /天柱斷的那一天/.test(t1), yem: /明天立冬/.test(yl1) && /也是立冬/.test(yl1) };
+          // 立冬：人在地上也被拖下去，紙自己開始翻（不用選）
+          C.cross('front'); const upNow = !g.under(); clr(); st.winter.from = g.day() - 3; C.winterT = 0; C.winterTick(0.01); const pulled = g.under(), pt = toasts(); C.winterT = 0; C.winterTick(0.01); C.noWinter = true;
+          r.pull = { upNow, pulled, toast: /拖了下去/.test(pt), flip: !!st.flip && st.flip.grip === BT.grip && !st.winter, near: U.cheb(p.x, p.y, o.x, o.y) <= BT.near, gath: E.list.some(e => e.type === '后土') };
+          st.flip.waveT = 1e9;
+          // 命條寫后土的握力
+          g.bossSig = ''; g.bossBar(); r.bar = /后土/.test(document.getElementById('bossbar-name').textContent) && /握著總繩/.test(document.getElementById('bossbar-note').textContent);
+          // 四股繩繃：先發紅；繃的那一下，站在繩上的挨打、被甩開
+          const sx = o.x + 3, sy = o.y + 3; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (!C.onCrack(sx + dx, sy + dy)) walk(B, sx + dx, sy + dy);
+          p.x = p.rx = sx; p.y = p.ry = sy; const on0 = !!C.onStrand(sx, sy); st.flip.snapT = 1; const warn = C.snapWarn(); p.lastHit = null; g.message('-'); st.flip.snapT = 0.01; C.flipTick(0.02);
+          r.snap = { on0, warn, hit: !!p.lastHit && /總繩/.test(p.lastHit.by), flung: !C.onStrand(p.x, p.y), msg: /抽在你身上/.test(g.msgText || ''), off: !C.onStrand(sx + 1, sy) };
+          // 打后土：扣握力；每打四下反手一推；打光了鬆手（紙不翻、繩不繃）
+          const H = E.list.find(e => e.type === '后土'); walk(B, H.x, H.y + 1); p.x = p.rx = H.x; p.y = p.ry = H.y + 1; p.fx = 0; p.fy = -1;
+          p.tools = [{ n: '石劍', c: 1, dur: 40 }]; p.tool = 0; p.atkT = 0; p.sta = 100; st.flip.grip = BT.grip; st.flip.hits = 0; g.message('-');
+          g.pressGather(); const g1 = st.flip.grip, m1 = g.msgText || '';
+          st.flip.hits = 3; p.atkT = 0; p.lastHit = null; C.gather({ x: H.x, y: H.y }, H); const shove = /反手一推/.test(g.msgText || '') && !!p.lastHit;
+          p.x = p.rx = H.x; p.y = p.ry = H.y + 1; st.flip.grip = 1; st.flip.hits = 0; p.atkT = 0; C.gather({ x: H.x, y: H.y }, H); const stag = st.flip.stag, ms = g.msgText || '';
+          g.bossSig = ''; g.bossBar(); const barLoose = /鬆手了/.test(document.getElementById('bossbar-note').textContent);
+          const pa = st.flip.p; st.flip.snapT = 0.01; C.flipTick(1);
+          r.hit = { less: g1 < BT.grip && /握力/.test(m1), shove, stag: stag === BT.stag && /鬆/.test(ms), barLoose, still: st.flip.p === pa, noSnap: st.flip.snapT === 0.01 };
+          // 說：他鬆手時才聽；他自己說出名字的（told）叫不動他；讀出來的（read）＋四角長明株＋交情 → 讓光穿過去
+          st.named = 'told'; C.talkHoutu(false); const sTold = txt(), bTold = btns(); close();
+          st.named = 'read'; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25; C.talkHoutu(false); const bRead = btns(); close();
+          C.talkYeming(); const yLoose = txt(); close();
+          const sg = st.flip.stag; st.flip.stag = 0; C.talkHoutu(false); const sGrip = txt(); close(); st.flip.stag = sg;
+          r.say = { told: /自己告訴你/.test(sTold) && !/讓光穿過去/.test(bTold), read: /讓光穿過去/.test(bRead), grip: /聽不進話/.test(sGrip), yem: /父親鬆手了/.test(yLoose) };
+          // 鬆手八息以後又握緊
+          st.flip.stag = 0.5; g.message('-'); C.flipTick(1); r.regrip = st.flip.stag === 0 && st.flip.grip === BT.grip && /又握緊/.test(g.msgText || '');
+          // 翻滿了：回到立冬前三天，三天後又立冬
+          clr(); st.flip.p = 0.999; C.flipTick(1); r.fan = !st.flip && C.winterLeft() === 3 && /回到了立冬前三天/.test(toasts());
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          close(); clr(); C.noWinter = true; g.tiltDeg = 0; document.getElementById('world').style.transform = '';
+          if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => e.type !== '后土' && e.type !== '噎鳴' && e.gate !== 'flip');
+          p.ch2 = JSON.parse(keep45); const st0 = C.st(), B0 = C.back; if (B0) { for (const K of B0.knots || []) B0.set(K.x, K.y, (st0.knots || {})[K.id] ? '結' : '維'); C.applyKnots(); }
+          if (!was45 && g.under()) C.cross('front'); else if (was45 && !g.under()) C.cross('back');
+          p.ch2 = JSON.parse(keep45); const h45 = JSON.parse(hat45); if (h45) p.worn['帽'] = h45; else delete p.worn['帽'];
+          p.tools = tools45; p.tool = tool45; p.hp = hp45; p.sta = sta45; p.x = p.rx = px45; p.y = p.ry = py45; C.noCut = false; g.barSig = ''; g.bossSig = ''; C.tick(0.016);
+        }
+        ok('v0.10.45 (user: the last fight starts by force, three days’ countdown): once all four cords are tied the countdown starts — Houtu, Yeming, the rift, the next-step panel and the journal all say how many days to the Beginning of Winter, and the rift no longer offers to let him pull', !r.err && r.count && Object.values(r.count).every(Boolean), { count: r.count, ns: r.nsIds, err: r.err });
+        ok('v0.10.45: each day the Dipper’s handle turns a notch northwest (a toast); the day before, “tomorrow is the Beginning of Winter, the day the Pillar broke”', !r.err && r.turn && Object.values(r.turn).every(Boolean), r.turn || r);
+        ok('v0.10.45: on the Beginning of Winter you are dragged down from the surface and the paper starts turning by itself, Houtu at the rift; his grip shows on the boss bar', !r.err && r.pull && Object.values(r.pull).every(Boolean) && r.bar, { pull: r.pull, bar: r.bar, err: r.err });
+        ok('v0.10.45: the four strands glow red before they snap; standing on one when they snap hurts and flings you off it', !r.err && r.snap && Object.values(r.snap).every(Boolean), r.snap || r);
+        ok('v0.10.45: striking Houtu with a weapon beats down his grip; every fourth blow he shoves you back; at zero he lets go for eight seconds — the paper stops and the strands stay slack — then grips again', !r.err && r.hit && Object.values(r.hit).every(Boolean) && r.regrip, { hit: r.hit, regrip: r.regrip });
+        ok('v0.10.45: he only listens while he has let go; if he had to tell you his name himself, talking gets you nowhere; if you read it, with four trees and trust, “let the light through” is there; Yeming says Father has let go', !r.err && r.say && Object.values(r.say).every(Boolean), r.say || r);
+        ok('v0.10.45: if it turns all the way, you are back three days before the Beginning of Winter, and the countdown starts again', !r.err && r.fan, { fan: r.fan, err: r.err });
       }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};
