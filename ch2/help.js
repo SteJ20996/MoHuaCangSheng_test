@@ -108,6 +108,13 @@
       g: ['噎鳴替幽都數日子、一件一件託你辦事；說話、繫維、辦事都長交情，「透」要二十。',
         'Yeming counts Youdu’s days and asks favours one at a time; talking, tying cords and favours raise trust, and “Through” needs 20.',
         '噎鳴は幽都の日を数え、頼みごとを一つずつしてくる。話す・結ぶ・頼みを果たすで交情が増え、「透」には二十が要る。'] },
+    { t: ['窮奇', 'Qiongqi', '窮奇'],
+      b: ['四凶之一（〈左傳〉「少皞氏有不才子……謂之窮奇」）。卡在第一塊紙塊尖的大廳裡（三點鐘那頭、靠圓心），西北蹏通繫上以後醒。命一千五起（照難度最多兩千二），一咬二十。〈海內北經〉「窮奇狀如虎，有翼，食人從首始」：挨著你時牠先縮身、你頭上冒一個紅「首」，一撲撲頭（二十六），燈帽滅十二息——手上的螢囊、地上的若華照樣亮；趁牠縮身走開，就撲空。隔著四到十六格，牠振翅飛起，地上一團「影」落在你腳下、框出三乘三格，一息多以後落地，框裡挨三十二；壁擋不住牠，落地後愣一下，正好打。牠不離開塊尖：你走遠了牠回大廳，走出四十八格牠縮回縫裡，回來時命是滿的。逍遙的窮奇不惹不動手、不飛。斃了牠，骨頭從縫口鬆開，往東北那一塊的關就開了。',
+        'One of the Four Fiends (“Shaohao had a worthless son… they called him Qiongqi”, Zuozhuan). It is wedged in the great hall at the tip of the first plate (toward three o’clock, near the centre) and wakes once the northwest cord is tied. Life 1500 and up (at most 2200, by difficulty); a bite does 20. “Qiongqi looks like a tiger, has wings, and eats people head first”: next to you it first crouches, a red <span data-han>首</span> appears over your head, and it springs at your head (26) and puts out your lamp hat for twelve seconds — a firefly bag in hand or a Ruo flower on the ground still gives light; step away while it crouches and it misses. From four to sixteen tiles away it beats its wings and rises; its shadow (<span data-han>影</span>) falls at your feet, marking three tiles by three, and a second and more later it lands, 32 to anyone in the frame. Walls do not stop it; after landing it is dazed for a moment — the time to strike. It does not leave the tip: go far and it goes back to its hall; go more than forty-eight tiles and it shrinks back into the seam, at full life when you return. On Carefree it neither attacks nor flies unless provoked. Slay it and its bones loosen from the seam: the gate to the northeast plate opens.',
+        '四凶のひとつ（〈左伝〉「少皞氏に不才の子有り……之を窮奇と謂ふ」）。一枚目の紙の先の大広間（三時の方角、中心寄り）に挟まっていて、北西の蹏通を結ぶと目を覚ます。命千五百から（難易度で最大二千二百）、ひと噛み二十。〈海内北経〉「窮奇は状虎の如く、翼有り、人を食ふに首より始む」：そばにいると、まず身を縮め、お前の頭上に赤い「首」が出て、頭に飛びかかる（二十六）。灯の帽子が十二秒消える——手の螢囊、地面の若華はそのまま明るい。縮んでいるあいだに離れれば空振り。四〜十六マス離れていると羽ばたいて舞い上がり、「影」がお前の足もとに落ちて三×三マスを囲む。一秒あまりで着地し、枠の中にいれば三十二。壁では止まらず、着地のあとは少しよろける——打ちどきだ。先からは離れない：遠ざかれば大広間へ戻り、四十八マスより離れると縫い目へ引っこみ、戻ったときには命が満ちている。逍遥の窮奇は手を出さなければ襲わず、飛ばない。倒せば骨が縫い目から緩み、北東の板への関が開く。'],
+      g: ['西北繫上後，第一塊塊尖的窮奇醒了：一撲先撲頭、燈帽滅十二息；看見地上的影就走開。斃了開往東北的關。',
+        'Once the northwest is tied, Qiongqi wakes at the tip of the first plate: it goes for your head and puts out your lamp hat; step out from under its shadow. Slay it to open the gate to the northeast.',
+        '北西を結ぶと一枚目の先の窮奇が目覚める：頭に飛びかかり灯の帽子を十二秒消す。影が見えたら離れろ。倒せば北東への関が開く。'] },
     { t: ['守紙', 'Holding the paper', '紙を守る'],
       b: ['四條都繫上以後，回到地縫下，面向地縫按 <kbd>E</kbd>，選「讓后土拉總繩」（問兩次；繩一繃緊就爬不回地上）。紙開始翻，畫面頂上一條「紙在翻」，什麼都不做六分鐘就翻滿。能做三件事——剪：拿刀或劍面向地縫斜出去的一股繩按 <kbd>E</kbd>，翻得慢四分之一，可是那一角的結會鬆開、交情 −5；頂：面向地縫按住 <kbd>E</kbd>，翻得慢一半，力一直掉；說：翻過六成以後跟后土說話。土伯會一波一波來攔。事先在地縫三格內立撐（柱石二、木一；柱石用鎬採柱），每根慢一成半，最多算兩根。',
         'Once all four cords are tied, go back under the rift, face it, press <kbd>E</kbd> and choose “Let Houtu draw the headrope” (it asks twice; once the rope draws tight you can’t climb back up). The paper begins to turn and a “The paper is turning” bar appears at the top; left alone it turns all the way in six minutes. You can do three things. Cut: with a saber or sword, face one of the strands running diagonally from the rift and press <kbd>E</kbd> — the turn slows by a quarter, but that corner’s knot comes loose and trust drops 5. Brace: face the rift and hold <kbd>E</kbd> — the turn halves while your stamina drains. Talk: past six tenths, speak to Houtu. Tubo come in waves to stop you. Props (two pillar stones and one wood; mine pillar shards with a pick) stood within three tiles of the rift beforehand slow it by fifteen percent each, two at most.',
@@ -132,6 +139,7 @@
     { zh: '紙背的生靈', en: 'Creatures below', ja: '紙の裏の生き物', k: ['土伯', '紙背的生靈'] },
     { zh: '紙背的生計', en: 'Living below', ja: '紙の裏の暮らし', k: ['紙背的生計', '螢囊', '若木之根'] },
     { zh: '四維與幽都的人', en: 'The cords and the people of Youdu', ja: '四維と幽都の人', k: ['后土', '四維', '長明株', '噎鳴與交情'] },
+    { zh: '四凶', en: 'The Four Fiends', ja: '四凶', k: ['窮奇'] },
     { zh: '翻紙與結局', en: 'The turning and the endings', ja: '紙の翻りと結末', k: ['守紙', '結局'] },
   ];
   let done = null;
