@@ -1428,13 +1428,24 @@
           m.globalAlpha = 1; m.fillStyle = ink; m.font = 'bold ' + Math.round(B * 0.7) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(L(ch), x, y + 1); m.restore();
         }
       }
-      // 北、比例
-      m.font = F(3.5, 14); m.fillStyle = '#4a4238'; m.fillText(window.EN && EN.ja ? '北' : window.EN && EN.on ? 'N' : L('北'), S - 22, 20);
-      m.strokeStyle = '#4a4238'; m.lineWidth = 1.5; m.beginPath(); m.moveTo(S - 22, 32); m.lineTo(S - 22, 52); m.stroke();
+      // 東南西北（v0.9.150 使用者定；原本只寫一個北）、比例
+      this.compass(m, S - 40, 40, false);
+      m.strokeStyle = '#4a4238'; m.lineWidth = 1.5;
       const bar = [10, 25, 50, 100, 250, 500].find(v => v * px >= 50) || 500;
       m.beginPath(); m.moveTo(14, S - 16); m.lineTo(14 + bar * px, S - 16); m.stroke(); m.font = '12px ' + FONT; m.textAlign = 'left'; m.fillText(window.EN && EN.ja ? bar + ' マス' : window.EN && EN.on ? bar + ' tiles' : bar + ' ' + L('格'), 14, S - 28);
     }
   }
+
+  Renderer.prototype.compass = function (m, cx, cy, flip) {   // v0.9.150 使用者定：大地圖右上角標東南西北（北朱、其餘墨；flip 是左右對調，給從背面看的紙用）
+    const ja = window.EN && EN.ja, en = window.EN && EN.on && !ja, N = en ? ['N', 'E', 'S', 'W'] : ['北', '東', '南', '西'].map(c => ja ? c : L(c));
+    const r = 22, a = 10, E = flip ? N[3] : N[1], W = flip ? N[1] : N[3];
+    m.save(); m.fillStyle = 'rgba(239,229,207,0.85)'; m.strokeStyle = 'rgba(74,66,56,0.45)'; m.lineWidth = 1; m.beginPath(); m.arc(cx, cy, r + 10, 0, Math.PI * 2); m.fill(); m.stroke();
+    m.strokeStyle = '#4a4238'; m.lineWidth = 1.2; m.beginPath(); m.moveTo(cx, cy + a); m.lineTo(cx, cy - a + 2); m.moveTo(cx - a, cy); m.lineTo(cx + a, cy); m.stroke();
+    m.fillStyle = '#b4392a'; m.beginPath(); m.moveTo(cx, cy - a - 3); m.lineTo(cx - 3.5, cy - a + 4); m.lineTo(cx + 3.5, cy - a + 4); m.closePath(); m.fill();
+    m.font = 'bold 13px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle';
+    m.fillStyle = '#b4392a'; m.fillText(N[0], cx, cy - r + 1); m.fillStyle = '#4a4238'; m.fillText(N[2], cx, cy + r); m.fillText(E, cx + r, cy); m.fillText(W, cx - r, cy);
+    m.restore(); return { N: N[0], E, S: N[2], W };
+  };
 
   window.Renderer = Renderer;
 })();

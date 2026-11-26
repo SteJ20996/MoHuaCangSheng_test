@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.149';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.150';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -105,6 +105,7 @@
   const TOSS_DAYS = 19;   // v0.9.141 使用者定：扔出來的小囊十九日沒撿就散
   const PHOS_N = 8, PHOS_R = 6;   // v0.9.142 使用者定：斃了共工以後，天柱下的碑四周八點燐、離碑六格
   const DUR_OLD = Object.assign({}, ...['青冥落羽', '燭龍焚溟', '九閽鳴雷'].map(n => ({ [n]: 199 })), ...['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'].map(n => ({ [n]: 40 })), ...['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'].map(n => ({ [n]: 56 })), ...['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'].map(n => ({ [n]: 112 })));   // v0.9.140 以前的工具耐久（舊存檔照比例補，durUp()）
+  const DUR_OLD2 = Object.assign({ '曜刃': 24 }, ...['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'].map(n => ({ [n]: 71 })), ...['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'].map(n => ({ [n]: 137 })));   // v0.9.150（main v0.10.38）以前的耐久上限（使用者定個位數取到 5 或 10），舊存檔照比例補
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
   // 逍遙：魔王戰每 XY_ASK 息問一聲；站起來時戰中的怪回命上限的 XY_HEAL（共工 XY_HEAL_GONG）；死後 XY_GRAY 息出鈕、選了復活數 XY_COUNT 息；站起來 XY_SAFE 息不受傷、XY_PUSH 格內的獸推開
@@ -318,6 +319,7 @@
   const SAN_REST = 0.1, CONTENT_AT = 90;   // 飽、暖、力都在九成以上：愜意不掉，反而每息回 0.1×倍率（v0.5.1）
   const CRUSH_PEBBLES = 2, STONE_TOOLS = ['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'];   // 舊石器磨回石子（v0.6.4）
   const FARM_KINDS = '鎬鋤斧';
+  const NOT_FOES = ['魚', '雀', '鮫', '字', '龍', '魄', '黃獸', '后土', '噎鳴', '拓'];   // v0.9.150 E 不會轉過去打的（說話的、打不得的、打不死的）
   // v0.9.130 使用者：製作欄的材料都是連結，去處與標法不同——做得出來的跳到那一條；地圖上採得到的標「採」、灶窯釜甑釣獵等別的辦法得到的標那個辦法，點了跳出小窗說怎麼得到。
   // 斃了掉什麼（kill() 也照這張；蟾有毒的掉毒蟾肉）；表裡算不出來的幾樣另寫怎麼來〔中, 英, 日〕
   const KILL_DROPS = { '鹿': ['肉', 2], '狸': ['肉', 1], '虎': ['肉', 3], '豹': ['肉', 2], '狼': ['肉', 2], '蛇': ['蛇肉', 1], '蟾': ['蟾蜍肉', 1], '龜': ['龜甲', 1], '豬': ['肉', 3], '牛': ['肉', 4] };
@@ -4356,6 +4358,7 @@
       if (this.heldTool() === '弓') { const st = this.slingTarget(); if (st) { this.slingShot(st); return; } }   // 彈弓：面前九格內有獸就射，沒有就照常取
       if (this.heldTool() === '弋') { const st = this.skyTarget(); if (st) { this.bowShot(st); return; } }   // 青冥落羽（v0.8.25）：面前十格內有獸就射，沒有就照常取
       if (!e) { const gt = this.geTarget(); if (gt) { this.attack(gt.e, gt.at); return; } }   // 戈（v0.9.27）：正前沒有獸，搆兩格、三格外最近的那一隻
+      if (!e && !this.clickAim) { const fb = this.foeBeside(); if (fb) { p.fx = fb.dx; p.fy = fb.dy; this.attack(fb.o); return; } }   // v0.9.150（使用者）拿著武器、面前沒有獸：身旁八格有會找人的或惹惱了的，E 先轉過去打牠，不先割草採東西（滑鼠點哪一格照那一格）
       if (e) {
         if (e.type === '龍') { this.message(tr('你的小龍。', 'Your little dragon.', 'あなたの小龍。')); return; }
         if (e.type === '魄') { this.message(tr('魄無形，打不著；用光。', 'A wraith is formless; you can’t strike it. Use light.', '魄は形がなく、打てない。光を使おう。')); return; }
@@ -4493,6 +4496,17 @@
         return true;
       }
       return false;
+    }
+    foeBeside() {   // v0.9.150 身旁八格裡會主動找人的（isHostile）、惹惱了的（angry、provoked），第二章再問 ch2.hostile；先看正前後左右再看斜的，斜著隔牆角搆不著的不算。手上要是打得了人的武器（彈弓、弋、鎚、焚各有各的瞄法，不在這裡）
+      const p = this.player, ht = this.heldTool(), it = p.tools[p.tool];
+      if (!it || this.toolGroup(it.n) !== 'weapon' || !(this.heldDmg() > 0) || ['弓', '弋', '鎚', '焚'].indexOf(ht) >= 0) return null;
+      const foe = (o) => !!o && !o.tame && NOT_FOES.indexOf(o.type) < 0 && !(o.fade !== undefined && o.fade < 1) && (this.ents.isHostile(o) || !!o.angry || o.provoked > 0 || !!(this.ch2 && this.ch2.hostile && this.ch2.hostile(o)));
+      for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]) {
+        const o = this.ents.at(p.x + dx, p.y + dy); if (!foe(o)) continue;
+        if (dx && dy && this.ents.cornerShut(p.x, p.y, p.x + dx, p.y + dy, '人')) continue;
+        return { o, dx, dy };
+      }
+      return null;
     }
     geTarget() {   // 戈（v0.9.27）：正前沒有獸，搆再往前兩格、三格裡最近的那一隻（三格外是戈尖，只吃一半）；中間有磚石山灶門擋著就搆不到；按 E 只搆 geAim 的
       const p = this.player; if (this.heldTool() !== '戈' || this.ents.at(p.x + p.fx, p.y + p.fy)) return null;
@@ -7323,7 +7337,7 @@
         if (d > 1) { this.walkTo(wx, wy, ent); return; }   // 點遠處：空地就走上去（v0.7.1），其餘走到它旁邊、面向它；點生靈就跟著（v0.6.6）
         if (!ent && this.openGround(wx, wy) && !DB[this.world.get(wx, wy)].yield) { this.walkTo(wx, wy); return; }   // 身旁一格、上頭沒東西可取的空地（白紙、路、灰、雪……）：走過去（v0.7.1）
         this.stopWalk(); p.fx = wx - p.x; p.fy = wy - p.y;
-        this.pressGather();   // 點身旁一格：跟按 E 一樣（v0.6.7 起左右鍵不分，觸控板好用）；放東西用 F
+        this.clickAim = true; try { this.pressGather(); } finally { this.clickAim = false; }   // v0.9.150 點了哪一格就照那一格，不轉去打身旁的獸   // 點身旁一格：跟按 E 一樣（v0.6.7 起左右鍵不分，觸控板好用）；放東西用 F
       });
       cv.addEventListener('mousemove', (ev) => { this.mouse = this.unTilt(ev.clientX, ev.clientY); });   // 畫面上框出滑鼠指著的格子
       cv.addEventListener('mouseleave', () => { this.mouse = null; });
@@ -7770,7 +7784,7 @@
       const ws = (this.totemOn() ? 1 : 0) + (this.totemReady() ? 1 : 0) + '|' + (hat ? Math.ceil(hat.fuel / 10) : '') + '|' + Math.round(this.takenMult() * 1000) + '|' + Math.round(this.dmgMult() * 1000) + '|' + Math.round(this.ironSpeed() * 1000) + '|' + this.wornList().map(s => this.effDays(s)).join(',');
       if (ws !== this.wornSig) { this.wornSig = ws; this.barSig = ''; }
       if (this.barSig === '') this.buildBag();
-      const sig = [this.wakeK(), Math.floor(this.wakeDays()), Math.round(p.hp), Math.round(p.food), Math.round(p.warm), Math.round(p.sta), p.staMax, Math.round(p.san), this.shichen(), p.x, p.y, w.get(p.x, p.y), this.daylight() > 0.5, this.day(), w.tideName(), p.sailing, this.peaceDays(), this.weatherLabel(), p.ship ? Math.round(p.ship.hp) + ':' + this.wardDays() : '', p.swimming ? Math.ceil(p.swimT) + ':' + this.count('木板') + ':' + (p.deploy ? Math.ceil(p.deploy.t) : '') : '', Math.ceil(p.heatT || 0)].join('|');
+      const sig = [this.wakeK(), Math.floor(this.wakeDays()), Math.round(p.hp), Math.round(p.food), Math.round(p.warm), Math.round(p.sta), p.staMax, Math.round(p.hpMax), Math.round(p.san), this.shichen(), p.x, p.y, w.get(p.x, p.y), this.daylight() > 0.5, this.day(), w.tideName(), p.sailing, this.peaceDays(), this.weatherLabel(), p.ship ? Math.round(p.ship.hp) + ':' + this.wardDays() : '', p.swimming ? Math.ceil(p.swimT) + ':' + this.count('木板') + ':' + (p.deploy ? Math.ceil(p.deploy.t) : '') : '', Math.ceil(p.heatT || 0)].join('|');
       // 夥伴：右邊一隻一隻，命與力直條
       const comps = this.ents.tamed(), csig = comps.map(e => e.type + Math.round(e.hp) + '/' + Math.round(e.sta)).join(',');
       if (csig !== this.compSig) {
@@ -7792,7 +7806,8 @@
         fill('hpfill', p.hp / p.hpMax); fill('foodfill', p.food / 100); fill('warmfill', p.warm / 100); fill('stafill', p.sta / p.staMax); fill('sanfill', p.san / 100);
         for (const [k, , v] of this.vitalFracs()) { const el = $(k + 'fill').parentNode; el.classList.toggle('warn', v < WARN_LIGHT); el.classList.toggle('low', v < WARN_POP); }   // 不到五成亮燈，不到四分之一轉紅
         const VL = EN.ja ? ['命', '飽', '暖', '力', '愜', '熱 '] : EN.on ? ['Life', 'Food', 'Warm', 'Stam', 'Ease', 'heat '] : ['命', '飽', '暖', '力', '愜', '熱 '];   // v0.9.94 日文照漢字   // v0.9.82 英文的數值條
-        $('hplabel').innerHTML = VL[0] + '<br>' + Math.round(p.hp) + (p.hpMax > 100 ? '<small>' + tr('／', '/', '／') + Math.round(p.hpMax) + '</small>' : ''); $('foodlabel').innerHTML = VL[1] + '<br>' + Math.round(p.food); $('warmlabel').innerHTML = VL[2] + '<br>' + Math.round(p.warm) + (p.heatT > 0 ? '<small>' + VL[5] + Math.ceil(p.heatT) + '</small>' : ''); $('stalabel').innerHTML = VL[3] + '<br>' + Math.round(p.sta); $('sanlabel').innerHTML = VL[4] + '<br>' + Math.round(p.san);
+        const VT = (i, v, mx) => VL[i] + (Math.round(mx) !== 100 ? '<small class="vmax">(' + Math.round(mx) + ')</small>' : '') + '<br>' + Math.round(v);   // v0.9.150 使用者定：上限不是一百時第一行寫上限「力(115)」、第二行是現在的數；浮條照現在÷上限、刻度照舊四段
+        $('hplabel').innerHTML = VT(0, p.hp, p.hpMax); $('foodlabel').innerHTML = VT(1, p.food, 100); $('warmlabel').innerHTML = VT(2, p.warm, 100) + (p.heatT > 0 ? '<small>' + VL[5] + Math.ceil(p.heatT) + '</small>' : ''); $('stalabel').innerHTML = VT(3, p.sta, p.staMax); $('sanlabel').innerHTML = VT(4, p.san, 100);
         const nn = this.nightNo();
         const d0 = this.day() - 1;   // v0.9.16 曆法：月日與節氣，候名放在指著時的提示裡
         if (EN.ja) $('status').innerHTML = this.statusJa(d0, nn); else if (EN.on) $('status').innerHTML = this.statusEn(d0, nn); else $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (CAL.festival(d0) ? ' · <b class="fest">' + G.FESTS[CAL.festival(d0)].name + '</b>' : '') + '</span> &nbsp;' + this.shichen() + ' ' + (this.daylight() > 0.5 ? '日' : '月') + this.weatherLabel() + (this.isNight() ? '<span class="dim">（第 ' + nn + ' 夜' + (nn >= this.diff.ghost ? '，魄夜' : '') + '）</span>' : '') + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName() + this.roomLabel()) + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span>' : '') + (this.mealOn() ? ' &nbsp;·&nbsp; <span class="dim" title="' + G.MEALS[p.meal.k].text + '">食 · ' + G.MEALS[p.meal.k].dish + '</span>' : '') + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span>';
@@ -7837,6 +7852,7 @@
       }
       else if (p.sailing) s = (p.ship ? this.shipText(p.ship) : tr('船上', 'Aboard', '船上')) + tr(' · <kbd>WASD</kbd> 船上走、走上岸就下船 · <kbd>1</kbd>左 <kbd>2</kbd>上 <kbd>3</kbd>下 <kbd>4</kbd>右 開船', ' · <kbd>WASD</kbd> walk the deck, step ashore to disembark · sail <kbd>1</kbd>← <kbd>2</kbd>↑ <kbd>3</kbd>↓ <kbd>4</kbd>→', ' · <kbd>WASD</kbd> 船の上を歩く、岸に上がれば下船 · <kbd>1</kbd>← <kbd>2</kbd>↑ <kbd>3</kbd>↓ <kbd>4</kbd>→ で船を進める') + (this.landBeside(this.shipCells()).length ? tr(' · <kbd>F</kbd> 收船上岸', ' · <kbd>F</kbd> stow the boat and go ashore', ' · <kbd>F</kbd> 船をしまって上陸') : '') + (e && e.type === '魚' ? tr(' · <kbd>E</kbd> 捉魚', ' · <kbd>E</kbd> catch the fish', ' · <kbd>E</kbd> 魚を捕る') : e && e.type === '蜃' ? tr(' · <kbd>E</kbd> 打蜃', ' · <kbd>E</kbd> attack the ' + tn('蜃'), ' · <kbd>E</kbd> 蜃を打つ') : '') + (hs && ITEMS[hs.n] && ITEMS[hs.n].ward ? tr(' · <kbd>V</kbd> 放上船頭', ' · <kbd>V</kbd> mount it on the prow', ' · <kbd>V</kbd> 船首に据える') : hs && hs.n === '木板' ? tr(' · <kbd>V</kbd> 補船', ' · <kbd>V</kbd> patch the boat', ' · <kbd>V</kbd> 船を繕う') : '') + (this.isDeckBed(t.x, t.y) ? tr(' · <kbd>E</kbd> 拆床', ' · <kbd>E</kbd> take down the bed', ' · <kbd>E</kbd> 寝床を外す') : '') + (this.deckBedNear() ? tr(' · <kbd>R</kbd> 睡', ' · <kbd>R</kbd> sleep', ' · <kbd>R</kbd> 眠る') : '') + (hs && hs.n === '床' && p.ship && p.ship.kind === '方舟' && !p.ship.bed ? tr(' · <kbd>F</kbd> 床擱上甲板', ' · <kbd>F</kbd> set the bed on deck', ' · <kbd>F</kbd> 寝床を甲板に置く') : '');   // 方舟上的床（v0.9.59）
       else if (p.holdSel >= 0 && this.holdPick() && d.kind === 'water' && ch !== '舟') s = tr('選了船艙的' + this.holdPick().n + ' · <kbd>F</kbd> 放下水（要正對著水、面前三乘三都是水）· <kbd>B</kbd> 換一艘', 'From the hold: ' + tn(this.holdPick().n) + ' · <kbd>F</kbd> launch it (face the water; 3×3 of open water ahead) · <kbd>B</kbd> switch boats', '船倉から：' + tn(this.holdPick().n) + ' · <kbd>F</kbd> 水に下ろす（水に正対し、前の三×三がすべて水）· <kbd>B</kbd> 船を切り替え');   // v0.8.19
+      else if (!e && !p.sailing && this.foeBeside()) { const fb = this.foeBeside(); s = tr('「' + this.beastName(fb.o) + '」在身旁 · <kbd>E</kbd> 轉過去打（' + this.activeTool().n + '）', EN.cap(tn(this.beastName(fb.o))) + ' beside you · <kbd>E</kbd> turn and strike (' + tn(this.activeTool().n) + ')', '「' + tn(this.beastName(fb.o)) + '」がすぐそば · <kbd>E</kbd> 向き直って打つ（' + tn(this.activeTool().n) + '）'); }   // v0.9.150
       else if (!e && this.geTarget()) { const gt = this.geTarget(); s = tr('「' + this.beastName(gt.e) + '」在' + GE_NUM[gt.n] + '格外 · <kbd>E</kbd> 拿戈' + (gt.n === GE_REACH ? '尖點牠（一半）' : '搆牠') + '（' + this.activeTool().n + '）', EN.cap(tn(this.beastName(gt.e))) + ', ' + gt.n + ' tiles away · <kbd>E</kbd> ' + (gt.n === GE_REACH ? 'touch it with the tip (half damage)' : 'reach it with your dagger-axe') + ' (' + tn(this.activeTool().n) + ')', tn(this.beastName(gt.e)) + 'が' + gt.n + 'マス先 · <kbd>E</kbd> ' + (gt.n === GE_REACH ? '戈の先で突く（半分）' : '戈で届く') + '（' + tn(this.activeTool().n) + '）'); }   // 戈（v0.9.27；v0.9.29 自查：排在地標前面，跟按 E 先出戈一致）
       else if (plc) s = tr('「' + plc.name + '」 · <kbd>E</kbd> 讀', EN.cap(plc.en || tn(plc.name)) + ' · <kbd>E</kbd> read', '「' + tf(plc, 'name') + '」 · <kbd>E</kbd> 読む') + (hs && hs.n === '玻璃瓶' && (ch === '泉' || ch === '井') ? tr('　<kbd>E</kbd> 取淡水', ' · <kbd>E</kbd> draw fresh water', ' · <kbd>E</kbd> 真水を汲む') : '');
       else if (e && e.type === '龍') s = tr('你的小龍。', 'Your little dragon.', 'あなたの小龍。');
@@ -8036,9 +8052,9 @@
       for (const k of ['bed', 'home', 'bossOut']) if (p[k] && !home(p[k].x, p[k].y)) p[k] = null;
       return r;
     }
-    durUp(list) {   // v0.9.140 使用者定：工具耐久上調（神兵 199→240、石具 40→50、鋼具 56→71、鎢鋼具 112→137）；舊存檔裡用過的照比例補（滿的還是滿的、沒用過的本來就照新的），往下走進櫃（store）裡
-      if (!Array.isArray(list)) return;
-      for (const st of list) { if (!st || typeof st !== 'object') continue; const was = DUR_OLD[st.n], it = ITEMS[st.n]; if (was && it && typeof st.dur === 'number' && st.dur > 0) st.dur = Math.min(it.dur, U.r4(st.dur * it.dur / was)); if (Array.isArray(st.store)) this.durUp(st.store); }
+    durUp(list) {   // v0.9.140 使用者定：工具耐久上調（神兵 199→240、石具 40→50、鋼具 56→71、鎢鋼具 112→137）；舊存檔裡用過的照比例補（滿的還是滿的、沒用過的本來就照新的），往下走進櫃（store）裡；v0.9.150 起 this.durOld 是這一份存檔的舊上限表（DUR_OLD／DUR_OLD2），一步補到現在的上限
+      if (!Array.isArray(list)) return; const T = this.durOld || {};
+      for (const st of list) { if (!st || typeof st !== 'object') continue; const was = T[st.n], it = ITEMS[st.n]; if (was && it && typeof st.dur === 'number' && st.dur > 0) st.dur = Math.min(it.dur, U.r4(st.dur * it.dur / was)); if (Array.isArray(st.store)) this.durUp(st.store); }
     }
     hatUp899(list, k) {   // v0.9.140 使用者定：燈帽一根蠟燭 500 → 899 息；舊存檔剩的照比例補（k 是新的除舊的），往下走進櫃（store）裡
       if (!Array.isArray(list)) return;
@@ -8196,7 +8212,8 @@
       { const a = verNo(s.ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 61)));   // v0.9.61：燈帽一根蠟燭 400 → 500 息，v0.9.61 以前存的燈帽剩的蠟燭照樣多兩成五（身上、囊裡、櫃裡）
         this.hatOld = old; if (old) { this.hatUp([p.worn && p.worn['帽']]); this.hatUp(p.bag); for (const list of this.world.chests.values()) this.hatUp(list); for (const list of this.world.bags.values()) this.hatUp(list); } }
       { const a = verNo(s.ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 140) || (a[1] === 10 && a[2] < 25)));   // v0.9.140（main 是 v0.10.25）：工具耐久上調，舊存檔用過的照比例補：具欄、囊、船艙、櫃、地上的小囊與荷包
-        this.durOld = old; if (old) { this.durUp(p.tools); this.durUp(p.bag); this.durUp(p.hold); for (const L of this.world.chests.values()) this.durUp(L); for (const L of this.world.bags.values()) this.durUp(L); }
+        const old150 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 150) || (a[1] === 10 && a[2] < 38)));   // v0.9.150（main 是 v0.10.38）：上限個位數取到 5 或 10（鋼 71→75、鎢鋼 137→140、曜刃 24→25）
+        this.durOld = old ? Object.assign({}, DUR_OLD2, DUR_OLD) : old150 ? DUR_OLD2 : null; if (this.durOld) { this.durUp(p.tools); this.durUp(p.bag); this.durUp(p.hold); for (const L of this.world.chests.values()) this.durUp(L); for (const L of this.world.bags.values()) this.durUp(L); }
         this.hatK = old ? HAT_FUEL / 500 : 0; if (old) { const k = this.hatK; this.hatUp899([p.worn && p.worn['帽']], k); this.hatUp899(p.bag, k); for (const L of this.world.chests.values()) this.hatUp899(L, k); for (const L of this.world.bags.values()) this.hatUp899(L, k); } }   // v0.9.140 燈帽 500 → 899：身上、囊、櫃、地上的小囊荷包
       { const a = verNo(s.ver), old107 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 107)));   // v0.9.107：孤帆的命 120 → 125，舊存檔的孤帆照比例補（滿的還是滿的）：身下、船艙、停著的、囊櫃小囊荷包裡的
         if (old107) { const top = G.SHIPS['孤帆'].hp, up = (o) => { if (o && typeof o.hp === 'number' && o.hp > 0) o.hp = U.r4(Math.min(top, o.hp * top / 120)); }, list = (L) => { if (!Array.isArray(L)) return; for (const st of L) { if (!st || typeof st !== 'object') continue; if (st.n === '孤帆' && st.ship) up(st.ship); if (Array.isArray(st.store)) list(st.store); } };
