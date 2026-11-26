@@ -7132,8 +7132,9 @@ const result = await page.evaluate(async () => {
         ok('v0.10.22: the southeast knot’s flooded cave follows the tide above — at low tide it drains to mud and the flotsam shows (a jiaoren pearl and six hemp, +1 trust, once); black snakes reach one tile and coil half as long at low tide; high tide floods it back', high && low && !!sl && sl.reach === 1 && coilT === 1.25 && took && back && once, { n: cs.length, high, low, sl, coilT, took, back, once });
         // 丙：斗柄指維——立春指東北、立夏指東南……那十五日噎鳴引〈天文訓〉說斗柄指哪一條；別的節氣不說
         const T0 = g.world.time, at = (k) => { g.world.time = CAL.START_DAY[k] * D + D * 0.3; B.time = g.world.time; return K.douNow(g); };
-        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /斗柄/.test(l)); g.world.time = T0; B.time = T0;
-        ok('v0.10.22: in the fifteen days the Dipper’s handle points at a cord (立春 northeast, 立夏 southeast, 立秋 southwest, 立冬 northwest) Yeming says so, quoting the Tianwen in 『』; other terms he says nothing of it', douSE === 'SE' && douNE === 'NE' && douSW === 'SW' && douNW === 'NW' && none === null && lines.some(l => /『指常羊之維……立夏，大風濟。』/.test(l)) && noLine, { douSE, douNE, douSW, douNW, none, lines });
+        const nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 });   // v0.10.42 斗柄照幽都的年：四條都繫上才跟地上的節氣走
+        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /這幾天指著/.test(l)); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0;
+        ok('v0.10.22 (v0.10.42 once all four cords are tied): in the fifteen days the Dipper’s handle points at a cord (立春 northeast, 立夏 southeast, 立秋 southwest, 立冬 northwest) Yeming says so, quoting the Tianwen in 『』; other terms he says nothing of it', douSE === 'SE' && douNE === 'NE' && douSW === 'SW' && douNW === 'NW' && none === null && lines.some(l => /『指常羊之維……立夏，大風濟。』/.test(l)) && noLine, { douSE, douNE, douSW, douNW, none, lines });
         // 后土照做的先後各說一回；見聞錄記下做過的；網頁版只到第一段，這些都不出來
         const hl = [K.houtuLines(C, g), K.houtuLines(C, g), K.houtuLines(C, g)], jn = K.journal(C, g);
         ok('v0.10.22: Houtu speaks once about each corner deed done (the reversed words: “I wrote that”), and the journal lists them', !!hl[1] && hl.some(x => x && /那是我寫的/.test(x[0])) && hl.some(x => x && /東南退潮/.test(x[0])) && K.houtuLines(C, g) === null && /四角的小事/.test(jn), { hl: hl.map(x => x && x[0]) });
@@ -7415,6 +7416,66 @@ const result = await page.evaluate(async () => {
         ok('v0.10.41 (user: “Houtu too”): while Houtu leads you, the minimap and big map mark him (in earth yellow, named 后土); once he is done, no longer', !r.err && r.mark.who && r.mark.drew && r.mark.after, r);
         ok('v0.10.41 (user): the upgraded lamp hat burns 2000 s a candle; one saved before is scaled 1899 → 2000 (full stays full, half stays half)', !r.err && r.hat.ok, r);
       }
+      { // v0.10.42（使用者定，docs/STORY-CH2.md、DAILY〈一百九十三〉）第一幕劇本進遊戲：黑水在東南、塌一寸、骨縫卡著、幽都的年、送到離塊尖最近的若木、爪痕、后土的伏筆、噎鳴說報德
+        const X = window.CH2_XIONG, K = window.CH2_CORNERS, r = {}, ks = ['nw', 'xiong', 'open', 'qqSeen', 'clawTip', 'qqSent', 'root1', 'houtu', 'knotTip', 'knots', 'yeming', 'yellow', 'ev', 'trees', 'tday', 'trust', 'yemTip'];
+        const keep42 = JSON.stringify(p.ch2), hat42 = JSON.stringify(p.worn['帽'] || null), px42 = p.x, py42 = p.y, was42 = g.under(), ot = g.talk, talks = [], dg = g.renderer.drawGlyph;   // 整個 p.ch2 與燈帽照原樣還回去（這裡下地縫會讓燈帽升級，後面「死在紙背」那一項要看第一次下去的升級）
+        g.talk = function (t, ps, ch, opt) { talks.push({ t, s: (ps || []).join(''), c: (ch || []).map(x => x.label), pts: opt && opt.points }); return ot.call(this, t, ps, ch, opt); };
+        const last = () => talks[talks.length - 1] || { s: '', c: [] }, close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(0); };
+        try {
+          if (!was42) { C.noCut = true; C.cross('back'); C.noCut = false; }
+          const B = g.world, st = C.st(), E = C.backEnts, L = C.lairOf(0); close(); document.querySelectorAll('.toast').forEach(t => t.remove());
+          const free = (x, y) => { const d = G.DB[B.get(x, y)]; if (!d || !(d.walk > 0) || B.get(x, y) === '黑') B.set(x, y, '白'); };
+          const put = (x, y) => { free(x, y); p.x = p.rx = p.fromX = x; p.y = p.ry = p.fromY = y; E.px = x; E.py = y; };
+          for (const k of ks) delete st[k]; st.root1 = g.day(); st.houtu = { gate: B.gates[0].id }; E.list = E.list.filter(e => e.type !== '窮奇' && e.type !== '后土' && e.type !== '噎鳴');
+          // 黑水那一窪：照紙背的方位在地縫東南；黃獸說「縫邊東南」，D 指著那一窪；生存之道也寫東南
+          const a = C.crack(), pool = C.poolAt(), land = C.landing('back'); put(land[0], land[1]);
+          st.yellow = 3; C.talkYellow(); const y3 = last(); close(); st.yellow = 1; C.talkYellow(); const y1 = last(); close();
+          const helpTb = CH2_HELP.ENTRIES.find(x => x.t[0] === '土伯').b.join('');
+          r.pool = { dir: g.dirName(pool[0] - (a[0] + 1), pool[1] - a[1]), say: /縫邊東南/.test(y3.s) && !/西南/.test(y3.s), pt: !!y3.pts && y3.pts[0].x === pool[0] && y3.pts[0].y === pool[1], help: /東南邊就有一窪/.test(helpTb) && /southeast of the rift/.test(helpTb) && /南東に/.test(helpTb) && !/西南邊就有/.test(helpTb), black: B.get(pool[0], pool[1]) === '黑' };
+          r.yellow = { sink: /塌一寸/.test(y1.s) && /你的房子、你的田/.test(y1.s) && /要回去/.test(y1.s), pt: !!y1.pts && /地縫/.test(y1.pts[0].label) };
+          // 后土初見：另外三條隔著骨縫，現在過不去
+          C.talkHoutu(true); r.met = /骨縫卡著/.test(last().s) && /三塊/.test(last().s); close(); document.querySelectorAll('.toast').forEach(t => t.remove());
+          // 幽都的年：停在立冬（西北沒繫）；照西北、東北、東南、西南的順序繫回去，一條轉一季；前一條沒繫，後面的繫了也不轉；四條齊了跟地上走
+          const yd = () => { const y = K.youdu(C); return y.n + ':' + y.id + (y.stuck ? ':stuck' : '') + (y.free ? ':free' : ''); };
+          const y0 = yd(); K.tick(C, g, 0.016); const dou0 = C.dou; st.nw = g.day(); const y1n = yd(); st.knots = { NE: g.day() }; const y2 = yd(); st.knots = { NE: g.day(), SW: g.day() }; const y2b = yd(); st.knots = { NE: 1, SE: 1, SW: 1 }; const y4 = yd(); st.knots = {}; delete st.nw;
+          r.year = { y0, dou0, y1n, y2, y2b, y4, ok: y0 === '0:NW:stuck' && dou0 === 'NW' && y1n === '1:NW' && y2 === '2:NE' && y2b === '2:NE' && y4 === '4:SW:free' };
+          // 噎鳴：頭一回見面時還沒繫，說「繫到地縫邊上」；停著時說一直是立冬；繫了西北說斗柄動了一格；斃了窮奇說報德、還不到立春；見聞錄寫幽都的年
+          C.talkYeming(); const ym0 = last().s; close(); st.yeming.yd = undefined;
+          const l0 = K.yemingLines(C, g, true).join(''); st.nw = g.day(); const l1 = K.yemingLines(C, g, false).join(''), l1b = K.yemingLines(C, g, false).join('');
+          st.xiong = { qq: g.day() }; const l2 = K.yemingLines(C, g, false).join(''), l2b = K.yemingLines(C, g, false).join(''); delete st.xiong;
+          const jn = C.journalHtml();
+          r.yeming = { intro: /繫到地縫邊上/.test(ym0), stuck: /一直是立冬/.test(l0) && /『指蹏通之維……立冬，草木畢死。』/.test(l0), moved: /斗柄動了/.test(l1) && /一格/.test(l1) && /真的立冬/.test(l1), quiet: !/斗柄/.test(l1b), qq: /報德/.test(l2) && /還不到立春/.test(l2) && !/報德/.test(l2b), journal: /幽都的年/.test(jn) && /立冬/.test(jn) };
+          // 后土：西北繫了、窮奇還在，說送你到離塊尖最近的若木；送過去站在那棵根下（第一塊），提示大廳在哪
+          const nr = X.nearRoot(C); st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: {} }; st.knotTip = 1; put(land[0], land[1]); talks.length = 0;
+          C.talkHoutu(false); const off = last(); const fu = g.count('符紙'); g.talkPick(0);
+          r.send = { nr: !!nr && B.plateAt(nr.gt.x, nr.gt.y) === 0, say: /離那裡最近的若木/.test(off.s), c: off.c, at: !!nr && U.cheb(p.x, p.y, nr.foot[0], nr.foot[1]) <= 1, fu: g.count('符紙') === fu, day: !!st.qqSent };
+          // 爪痕：從大廳往外沿路每九格一道，越近越新；都在走得到的地方；走到三格內說一聲；只在燈照得到的地方畫，斃了窮奇就不畫
+          C.claws = null; E.list = E.list.filter(e => e.type !== '窮奇'); C.tick(0.1); const cl = (C.claws && C.claws.list) || [];
+          const dl = cl.map(m => Math.hypot(m.x - L.x, m.y - L.y)), near = cl.slice().sort((u, v) => Math.hypot(u.x - L.x, u.y - L.y) - Math.hypot(v.x - L.x, v.y - L.y));
+          const walk = cl.every(m => { const d = G.DB[B.get(m.x, m.y)]; return !!d && d.walk > 0; });
+          const m0 = near[near.length - 1]; delete st.clawTip; document.querySelectorAll('.toast').forEach(t => t.remove()); put(m0.x, m0.y); C.tick(0.1);   // 走到最遠的那一道（離大廳一百五十格以上，不會叫醒窮奇）
+          let drew = 0; g.renderer.drawGlyph = function (ch) { if (ch === '爪') drew++; return dg.apply(this, arguments); }; g.renderer.draw(g, 0.016, 1);
+          st.xiong = { qq: g.day() }; const drew1 = drew; drew = 0; g.renderer.draw(g, 0.016, 1); const drew2 = drew; delete st.xiong; g.renderer.drawGlyph = dg;
+          r.claw = { n: cl.length, walk, close: dl.length && Math.min(...dl) <= 30, far: dl.length && Math.max(...dl) >= 150, fresh: near.length > 3 && near[0].k > near[near.length - 1].k, tip: !!st.clawTip && [...document.querySelectorAll('.toast')].some(t => /爪痕/.test(t.textContent)), drew1, drew2 };
+          // 斃了窮奇，后土多一句伏筆；生存之道寫幽都的年、爪痕
+          st.xiong = { qq: g.day() }; const hl = X.houtuLines(C, g) || []; delete st.xiong;
+          const hy = CH2_HELP.ENTRIES.find(x => x.t[0] === '噎鳴與交情').b, hq = CH2_HELP.ENTRIES.find(x => x.t[0] === '窮奇').b;
+          r.end = { hl: hl.length === 3 && /外面是什麼在擋/.test(hl[2]), help: /停在立冬/.test(hy[0]) && /Beginning of Winter/.test(hy[1]) && /立冬で止まって/.test(hy[2]) && /爪/.test(hq[0]) && /claw marks/.test(hq[1]) && /爪/.test(hq[2]) };
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          g.talk = ot; g.renderer.drawGlyph = dg; close(); C.claws = null; if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => e.type !== '窮奇');
+          if (!was42 && g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; }
+          p.ch2 = JSON.parse(keep42); const h42 = JSON.parse(hat42); if (h42) p.worn['帽'] = h42; else delete p.worn['帽']; g.barSig = '';
+          p.x = p.rx = px42; p.y = p.ry = py42; document.querySelectorAll('.toast').forEach(t => t.remove());
+        }
+        ok('v0.10.42 (user, script scene 4): the black-water pool by the rift lies southeast by the back’s own compass, and every line that names it says southeast (the yellow beasts, the help) — the bubble rings the pool', !r.err && r.pool.dir.indexOf('東南') === 0 && r.pool.say && r.pool.pt && r.pool.help && r.pool.black, r);
+        ok('v0.10.42 (user, scenes 4 and 7): the yellow beasts say what the caving-in does above (an inch of the back, an inch of the words; your house and fields are on this sheet) and ring the rift; Houtu’s opening says the paper split into three and the bone seams are jammed', !r.err && r.yellow.sink && r.yellow.pt && r.met, r);
+        ok('v0.10.42 (user, scene 8): Youdu’s year is stuck at 立冬 until the northwest is tied; tying the cords in the Dipper’s order turns it a season each (a missing one holds it back); all four tied, it keeps time with the surface; the corner the handle points at is the one that glows', !r.err && r.year.ok, r.year || r);
+        ok('v0.10.42 (user, scenes 8, 10 and 12): Yeming says “tie it to the rift” before the northwest is tied, “always 立冬” while stuck, “the handle moved — one notch” once it is (once, not every time), and after Qiongqi “not spring yet — the northeast is Repaid Virtue” (once); the journal shows Youdu’s year', !r.err && Object.values(r.yeming).every(Boolean), r.yeming || r);
+        ok('v0.10.42 (user, scene 10): with the northwest tied and Qiongqi alive, Houtu offers to take you to the Ruomu nearest the tip (on the first plate) and does, free of talisman paper', !r.err && r.send.nr && r.send.say && r.send.c.length === 2 && r.send.at && r.send.fu && r.send.day, r.send || r);
+        ok('v0.10.42 (user, scene 10): claw marks run from the hall out along the way, fresher the nearer, all on walkable ground; reaching one says so; they are drawn only within your light and not once Qiongqi is slain', !r.err && r.claw.n >= 20 && r.claw.walk && r.claw.close && r.claw.far && r.claw.fresh && r.claw.tip && r.claw.drew1 > 0 && r.claw.drew2 === 0, r.claw || r);
+        ok('v0.10.42 (user, scene 12): after Qiongqi Houtu adds the foreshadowing line (“what holds the outside back?”); the help tells of Youdu’s year and the claw marks (zh, en, ja)', !r.err && r.end.hl && r.end.help, r.end || r);
+      }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};
         g.talk = function (t, ps, ch) { talks.push({ t, s: (ps || []).join(''), c: (ch || []).map(x => x.label) }); return ot.call(this, t, ps, ch); };
@@ -7466,7 +7527,7 @@ const result = await page.evaluate(async () => {
           const kn = g.nextSteps().find(o => o.id === 'ch2-nw'); r.teach.nwStep = !!kn;
           E.list = E.list.filter(e => e.type !== '土伯'); p.sta = 100; C.tieNW();
           r.tied = { st: hs.st, s: /三點鐘/.test(last().s) && /大廳/.test(last().s) && /另外三條/.test(last().s), c: last().c, nw: !!p.ch2.nw, offer: !GD.canOfferHoutu(C) };
-          pick(0);   // 送我回根下
+          pick(last().c.findIndex(l => /送我回根下/.test(l)));   // 送我回根下（v0.10.42 第一個選項是送到離塊尖最近的若木）
           const home = C.back.gates.find(o => o.id === p.ch2.houtu.gate); r.home = Math.hypot(p.x - home.x, p.y - home.y) <= 3 && !GD.guideEnt(C, 'h');
         } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
         finally {
@@ -7479,7 +7540,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.33 (user, 甲): you can always go your own way — say no and Next step offers both finding the root yourself and asking the yellow beasts; ask a beast at the rift later and it leads you after all',
           !r.err && r.no.ids.includes('ch2-guide-ask') && r.no.ids.includes('ch2-root') && r.no.asked === true && r.no.askC.length === 3 && r.no.again === 'go', r.no || r);
         ok('v0.10.33 (user, 甲; v0.10.39 the northwest first): after telling of the four cords Houtu offers to take you back to the rift to tie the cord in your hand (no hemp needed), never on the web’s first section; say no and you can ask him again later; he walks ahead to eighteen paces short of the rift and tells you to face it and tie the cord to its edge; once you tie it he speaks of the thing woken in the great hall toward three o’clock and the gates jammed in the bone seams, offers to take you back under his root, and offers no more escorts',
-          !r.err && r.met && r.nwOffer.s && r.nwOffer.c.length === 2 && r.nwOffer.stay && r.web && r.noH === 'no' && r.offerH.length >= 2 && r.road.st === 'go' && r.road.nw && r.road.at && r.road.guide && r.road.homeGone && r.teach.ids.includes('ch2-hguide') && r.teach.st === 'wait' && r.teach.d >= 16 && r.teach.d <= 18 && r.teach.say && r.teach.noHemp && r.teach.nwStep && r.tied.st === 'done' && r.tied.s && r.tied.c.length === 2 && r.tied.nw && r.tied.offer && r.home, r);
+          !r.err && r.met && r.nwOffer.s && r.nwOffer.c.length === 2 && r.nwOffer.stay && r.web && r.noH === 'no' && r.offerH.length >= 2 && r.road.st === 'go' && r.road.nw && r.road.at && r.road.guide && r.road.homeGone && r.teach.ids.includes('ch2-hguide') && r.teach.st === 'wait' && r.teach.d >= 16 && r.teach.d <= 18 && r.teach.say && r.teach.noHemp && r.teach.nwStep && r.tied.st === 'done' && r.tied.s && r.tied.c.length === 3 && /塊尖/.test(r.tied.c[0]) && r.tied.nw && r.tied.offer && r.home, r);
       }
       { // v0.10.34（使用者定）退避三舍：跟著引路人走（黃獸、后土正在帶，人在牠十二格內），會主動傷人的生靈十格內退開、十到十六格停住，不撲不衝不纏不嘯不蛀；帶完了照舊
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), hat0 = JSON.stringify(p.worn['帽'] || null), hp0 = p.hp, spawn0 = C.spawnT, tools0 = JSON.stringify(p.tools), r = {};

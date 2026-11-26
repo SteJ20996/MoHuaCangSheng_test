@@ -31,12 +31,88 @@
   const nearWalk = (C, x, y, r) => { for (let q = 0; q <= r; q++) for (let dy = -q; dy <= q; dy++) for (let dx = -q; dx <= q; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== q) continue; const X = x + dx, Y = y + dy; if (walk(C, X, Y) && !C.backEnts.at(X, Y)) return [X, Y]; } return null; };
   const angered = (e) => !!(e.angry || e.provoked > 0);
 
+  // ---------- v0.10.42（劇本第十場，使用者定）送到離大廳最近的若木、往大廳的爪痕 ----------
+  // 地縫靠紙邊、大廳離圓心二百三十格，兩處直線就隔了一千格（五個種子量過），這一段原本一句劇情都沒有：
+  // 后土送你到第一塊裡離大廳最近的若木根下（根路，不要符紙）；路上從大廳往外五百多格，每隔幾格地上一道「爪」，越近越新。
+  const CLAW = { span: 520, gap: 9, from: 12, tipR: 3, calc: 700, box: 160, cap: 700000 };   // 離大廳最近的若木量過在二百四十到四百七十格外（五個種子），爪痕拉到五百二十格，從那棵根下走不遠就看得到
+  function nearRoot(C) {   // 第一塊裡離大廳最近、根下站得住的若木
+    const B = C.back, L = lair(C); if (!B || !L || !C.rootFoot) return null; let best = null, bd = Infinity;
+    for (const gt of B.gates || []) { if (B.plateAt(gt.x, gt.y) !== 0) continue; const d = Math.hypot(gt.x - L.x, gt.y - L.y); if (d >= bd) continue; const foot = C.rootFoot(gt); if (foot) { bd = d; best = { gt, foot, d: U.r4(d) }; } }
+    return best;
+  }
+  function sendNear(C, g) {   // 后土順著根路送你過去（跟他帶路一樣不要符紙、不耗力與飽）
+    const r = nearRoot(C), p = g.player, L = lair(C); if (!r || !L) return false;
+    if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => !(e.type === '后土' && e.guide));
+    p.x = p.rx = p.fromX = r.foot[0]; p.y = p.ry = p.fromY = r.foot[1]; p.moveT = 0; p.leg = null; if (g.stopWalk) g.stopWalk(); g.keys.clear();
+    const R = g.renderer; if (R) { R.camInit = false; R.lastMobile = []; }
+    g.fx.push({ type: 'float', x: r.foot[0], y: r.foot[1] - 0.5, text: T_('根路', 'root road', '根の道'), color: '#d6ae79', t: 0, dur: 1.2 }); if (root.SFX && SFX.learn) SFX.learn();
+    g.message(T_('后土走在前頭，你跟著他順著若木的根走了很久，出來時，已經在離塊尖最近的若木根下。大廳' + C.whereText(L.x, L.y) + '。剩下的路，他沒有再送。', 'Houtu goes ahead, and you follow him along the Ruomu roots for a long time; when you come out, you are under the Ruomu root nearest the tip. The hall is ' + C.whereText(L.x, L.y) + '. The rest of the way, he does not see you.', '后土が先に立ち、若木の根をたどって長いこと歩いた。出てみると、先にいちばん近い若木の根の下だった。大広間は' + C.whereText(L.x, L.y) + '。そこから先は、彼はもう送らなかった。'));
+    st(C).qqSent = g.day(); g.barSig = ''; if (g.save) g.save();
+    return true;
+  }
+  function houtuOffer(C, g) {   // 西北繫了、窮奇還在：跟后土說話，他說送你過去（back.js 的 talkHoutu 在冷話之前問這裡）
+    const s = st(C); if (!s.nw || slain(C, 'qq') || s.flip || s.end || !nearRoot(C)) return false;
+    g.talk(T_('后土', 'Houtu', '后土'), [T_('「塊尖離這裡遠。」他沒有回頭。「離那裡最近的若木，我送你過去；剩下的，你自己走。」', '“The tip is a long way from here.” He does not turn. “I’ll take you to the Ruomu nearest it; the rest of the way, you walk.”', '「先はここから遠い」彼は振り返らない。「いちばん近い若木までは送ってやる。そこから先は、自分で歩け」')],
+      [{ label: T_('送我過去', 'Take me there', '送ってもらう'), fn: () => sendNear(C, g) }, { label: T_('不用', 'No need', 'いい') }]);
+    return true;
+  }
+  const isWay = (B, x, y, near) => { const sh = B.shapeAt(x, y); if (sh === 'road' || sh === 'open' || sh === 'tun' || sh === 'water') return true; if (sh === 'gate') return !!(B.gateOpen && B.gateOpen(x, y)); return sh === 'rock' && near && B.openAt(x, y); };
+  function route(B, from, to) {   // 從大廳（from）走到 to 的一條路：加權 A*、八方向、斜走不切牆角；走不到回 null
+    const pad = CLAW.box, x0 = Math.min(from[0], to[0]) - pad, y0 = Math.min(from[1], to[1]) - pad, W = Math.abs(from[0] - to[0]) + pad * 2 + 1, H = Math.abs(from[1] - to[1]) + pad * 2 + 1, N = W * H;
+    const gs = new Float32Array(N).fill(Infinity), par = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
+    const id = (x, y) => (y - y0) * W + (x - x0), hx = (x, y) => { const dx = Math.abs(x - to[0]), dy = Math.abs(y - to[1]); return (Math.max(dx, dy) + 0.4142 * Math.min(dx, dy)) * 1.3; };
+    const push = (f, i) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const q = (k - 1) >> 1; if (heap[q][0] <= heap[k][0]) break; const t = heap[q]; heap[q] = heap[k]; heap[k] = t; k = q; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = k * 2 + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; const t = heap[m]; heap[m] = heap[k]; heap[k] = t; k = m; } } return top; };
+    const s0 = id(from[0], from[1]), goal = id(to[0], to[1]); gs[s0] = 0; push(hx(from[0], from[1]), s0);
+    const close = (x, y) => Math.max(Math.abs(x - to[0]), Math.abs(y - to[1])) <= 10 || Math.max(Math.abs(x - from[0]), Math.abs(y - from[1])) <= 10;
+    let n = 0;
+    while (heap.length && n++ < CLAW.cap) {
+      const i = pop()[1]; if (done[i]) continue; done[i] = 1; if (i === goal) break;
+      const x = x0 + i % W, y = y0 + ((i / W) | 0);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue; const X = x + dx, Y = y + dy; if (X < x0 || Y < y0 || X >= x0 + W || Y >= y0 + H) continue;
+        const j = id(X, Y); if (done[j]) continue; const nr = close(X, Y);
+        if (!isWay(B, X, Y, nr) || (dx && dy && (!isWay(B, x + dx, y, nr) || !isWay(B, x, y + dy, nr)))) continue;
+        const ng = gs[i] + (dx && dy ? 1.4142 : 1); if (ng < gs[j]) { gs[j] = ng; par[j] = i; push(ng + hx(X, Y), j); }
+      }
+    }
+    if (!done[goal]) return null;
+    const out = []; for (let i = goal; i >= 0; i = par[i]) out.push([x0 + i % W, y0 + ((i / W) | 0)]);
+    return out.reverse();
+  }
+  const hash = (x, y, k) => { const v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); };
+  function clawMarks(B, P) {   // 沿一條路從大廳往外，每 CLAW.gap 格一道；k：1 最新（貼著大廳）到 0
+    const out = []; let d = 0, last = -1;
+    for (let i = 1; i < P.length && d <= CLAW.span; i++) {
+      d += (P[i][0] !== P[i - 1][0] && P[i][1] !== P[i - 1][1]) ? 1.4142 : 1;
+      const slot = Math.floor(d / CLAW.gap); if (d < CLAW.from || slot === last) continue; last = slot;
+      let [x, y] = P[i]; const nx = P[Math.min(P.length - 1, i + 1)], tx = Math.sign(nx[0] - P[i - 1][0]), ty = Math.sign(nx[1] - P[i - 1][1]), side = Math.floor(hash(x, y, 1) * 3) - 1;
+      if (side && isWay(B, x - ty * side, y + tx * side, false)) { x -= ty * side; y += tx * side; }
+      out.push({ x, y, k: U.r4(Math.max(0, 1 - d / CLAW.span)), rot: U.r4((hash(x, y, 2) - 0.5) * 1.4) });
+    }
+    return out;
+  }
+  function claws(C) {   // 往大廳的爪痕：兩條路（從地縫來的、從離大廳最近的若木來的）各取靠大廳那一段；一張紙背算一次
+    const B = C.back, L = lair(C); if (!B || !L) return [];
+    if (C.claws && C.claws.B === B) return C.claws.list;
+    let from = null; for (let q = 0; q <= 6 && !from; q++) for (let dy = -q; dy <= q && !from; dy++) for (let dx = -q; dx <= q; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === q && isWay(B, L.x + dx, L.y + dy, true)) { from = [L.x + dx, L.y + dy]; break; }
+    const list = [], ends = [], land = C.landing && C.landing('back'), nr = nearRoot(C);
+    if (land) ends.push(land); if (nr) ends.push(nr.foot);
+    if (from) for (const to of ends) { const P = route(B, from, to); if (P) for (const m of clawMarks(B, P)) if (!list.some(o => Math.abs(o.x - m.x) <= 3 && Math.abs(o.y - m.y) <= 3)) list.push(m); }
+    C.claws = { B, list }; return list;
+  }
+  const clawOn = (C, g) => { const s = st(C); return g.under() && C.mode !== 'first' && !!s.nw && !slain(C, 'qq') && !s.flip && !s.end; };
+
   function tick(C, g, dt) {
     if (C.hatOutT > 0) C.hatOutT = Math.max(0, U.r4(C.hatOutT - dt));
     const s = st(C), p = g.player;
     for (const key in LATER) if (!(s.open || {})[key] && (s.knots || {})[LATER[key]]) C.openGate(key, false);   // 還沒做的凶：前一角繫上就開
     if (!g.under() || C.mode === 'first' || !s.nw || slain(C, 'qq') || s.flip || s.end) return;
     const L = lair(C); if (!L) return;
+    if (U.cheb(p.x, p.y, L.x, L.y) <= CLAW.calc) {   // v0.10.42 爪痕：走近了才算（算一次約兩三百毫秒）；走到三格內說一聲
+      const cl = claws(C);
+      if (!s.clawTip && cl.some(m => U.cheb(m.x, m.y, p.x, p.y) <= CLAW.tipR)) { s.clawTip = g.day(); g.toast(T_('爪痕', 'Claw marks', '爪痕'), T_('地上一道一道的爪痕，越往圓心越新。牠剛剛從縫裡抽出身子——順著爪痕走，就是塊尖的大廳。', 'Claw marks score the ground, one after another, fresher the nearer the centre. It has only just pulled itself out of the seam: follow the marks and you reach the hall at the tip.', '地面に爪の跡が幾筋も続いている。円の中心へ近づくほど新しい。あいつは縫い目から身を抜いたばかりだ——爪痕をたどれば、先の大広間に着く。'), 9000); }
+    }
     let e = alive(C);
     if (!e && U.cheb(p.x, p.y, L.x, L.y) <= QQ.wake) {
       const at = nearWalk(C, L.x, L.y, 8); if (!at) return;
@@ -125,8 +201,13 @@
     return true;
   }
 
-  function drawLit(C, g, R, ox, oy, now) {   // 畫在夜色上面：撲首的預告（頭上一個紅「首」）、翼越的影子（落點三乘三格）
-    const e = alive(C); if (!e) return; const c = R.ctx, T = R.T || R.tile || 32, p = g.player;
+  function drawLit(C, g, R, ox, oy, now) {   // 畫在夜色上面：往大廳的爪痕（v0.10.42）、撲首的預告（頭上一個紅「首」）、翼越的影子（落點三乘三格）
+    const c = R.ctx, T = R.T || R.tile || 32, p = g.player;
+    if (clawOn(C, g) && C.claws && C.claws.B === C.back) {   // 爪痕只在燈照得到的地方看得見；越近大廳越新（暗紅），越遠越淡
+      const lr = Math.max(1.5, g.lightRadius ? g.lightRadius() : 6) + 0.5;
+      for (const m of C.claws.list) { if (Math.hypot(m.x - p.x, m.y - p.y) > lr) continue; const a = 0.3 + 0.5 * m.k, col = m.k > 0.5 ? 'rgba(214,140,104,' + a.toFixed(3) + ')' : 'rgba(176,160,136,' + a.toFixed(3) + ')'; R.drawGlyph('爪', col, ox + (m.x + 0.5) * T, oy + (m.y + 0.5) * T, T * 0.62, m.rot, 1); }
+    }
+    const e = alive(C); if (!e) return;
     if (e.head) { const k = 1 - Math.max(0, e.head.t) / QQ.headWind, sx = ox + (p.rx + 0.5) * T, sy = oy + (p.ry + 0.5) * T - T * 0.95; R.drawGlyph('首', 'rgba(255,106,77,' + (0.35 + 0.6 * k).toFixed(3) + ')', sx, sy, T * (0.55 + 0.25 * k), 0, 1); }
     const lp = e.leap; if (!lp) return;
     const k = 1 - Math.max(0, lp.t) / QQ.rise, cx = ox + (lp.x + 0.5) * T, cy = oy + (lp.y + 0.5) * T;
@@ -152,8 +233,9 @@
   function houtuLines(C, g) {   // 斃了窮奇，后土說一回
     const s = st(C), h = s.houtu || (s.houtu = {}); if (!slain(C, 'qq') || h.qqTold) return null; h.qqTold = 1;
     return [T_('「窮奇。」他沒有回頭。「少皞的不才子。〈左傳〉說舜把四凶丟到四邊去擋螭魅，地維一斷，牠們就順著裂縫滑進來了。」', '“Qiongqi.” He doesn’t turn. “Shaohao’s worthless son. The Zuozhuan says Shun cast the Four Fiends out to the four edges to hold back the goblins; once the cords snapped, they slid in along the cracks.”', '「窮奇か」彼は振り返らない。「少皞の不才の子だ。〈左伝〉に、舜は四凶を四方の果てへ投げて螭魅を防がせたとある。地維が断たれて、裂け目を伝って滑りこんできた」'),
-      T_('「牠的骨卡在往東北的縫口。現在鬆了。」他停了一下。「還有三個。」', '“Its bones were jammed in the seam toward the northeast. They are loose now.” He pauses. “Three more.”', '「その骨が北東への縫い目に挟まっていた。いまは緩んだ」彼は少し間を置いた。「あと三つだ」')];
+      T_('「牠的骨卡在往東北的縫口。現在鬆了。」他停了一下。「還有三個。」', '“Its bones were jammed in the seam toward the northeast. They are loose now.” He pauses. “Three more.”', '「その骨が北東への縫い目に挟まっていた。いまは緩んだ」彼は少し間を置いた。「あと三つだ」'),
+      T_('「牠們本來是擋在外面的。」他抬頭看著根。「現在在裡面——外面是什麼在擋？」', '“They were put out there to hold something back.” He looks up at the roots. “Now they are in here. So what is holding the outside back?”', '「あいつらは、もともと外で何かを防ぐためにいた」彼は根を見上げた。「いまは内にいる——では、外は何が防いでいる？」')];   // v0.10.42 伏筆（〈左傳〉「以禦螭魅」，終幕的渾敦收）
   }
 
-  root.CH2_XIONG = { QQ, LATER, tick, act, etick, kill, bossBar, drawEnt, drawLit, nextStep, place, houtuLines, alive, slain };
+  root.CH2_XIONG = { QQ, LATER, CLAW, tick, act, etick, kill, bossBar, drawEnt, drawLit, nextStep, place, houtuLines, houtuOffer, sendNear, nearRoot, route, claws, alive, slain };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -198,8 +198,24 @@
 
   // ===== 丙：斗柄指維 =====
   // 〈天文訓〉斗柄十五日一節：立春指報德之維、立夏指常羊、立秋指背陽、立冬指蹏通。那一節裡，那一角亮一點，噎鳴說斗柄指著哪一條。
-  function douNow(g) { const CAL = root.CAL, w = g.world; if (!CAL || !w || !w.dayIdx) return null; const tm = CAL.term(w.dayIdx()); return DOU[tm.k] || null; }
-  function douTick(C, g) { C.dou = douNow(g); }
+  function douNow(g) { const CAL = root.CAL, w = g.world; if (!CAL || !w || !w.dayIdx) return null; const tm = CAL.term(w.dayIdx()); return DOU[tm.k] || null; }   // 地上這一節斗柄指哪一維（立春、立夏、立秋、立冬那十五日）
+  // v0.10.42 幽都的年（劇本第八場，使用者定）：維斷了，年就轉不動——幽都停在立冬，斗柄一直指著西北。
+  // 照斗柄一年的順序（西北立冬、東北立春、東南立夏、西南立秋）一條一條繫回去，年才轉一季；前一條沒繫，後面的繫了也轉不過去。
+  // 四條都繫上，幽都的年就跟地上一起走（斗柄照地上的節氣指，跟 v0.10.22 的丙一樣）。噎鳴照舊數地上的日子，另報這裡的年。
+  const YEAR = ['NW', 'NE', 'SE', 'SW'];
+  const SEASON = { NW: ['立冬', 'the Beginning of Winter', '立冬'], NE: ['立春', 'the Beginning of Spring', '立春'], SE: ['立夏', 'the Beginning of Summer', '立夏'], SW: ['立秋', 'the Beginning of Autumn', '立秋'] };
+  function youdu(C) {   // n：照年的順序接連繫上了幾條；id：斗柄指著的那一維；stuck：還停著（西北沒繫）；free：四條齊了、跟地上走
+    const s = C.st(), kn = s.knots || {}, tied = (id) => id === 'NW' ? !!s.nw : !!kn[id]; let n = 0; while (n < 4 && tied(YEAR[n])) n++;
+    return { n, id: YEAR[Math.max(0, n - 1)], next: n < 4 ? YEAR[n] : null, stuck: n === 0, free: n === 4 };
+  }
+  function yearText(C, g) {   // 見聞錄「后土與噎鳴」的一行
+    const y = youdu(C), nm = NAME[y.id], ss = SEASON[y.id];
+    if (y.free) { const id = douNow(g); return T_('幽都的年：四條都繫上了，跟地上一起走' + (id ? '（斗柄這幾天指著' + NAME[id][0] + '的' + NAME[id][1] + '之維）' : '') + '。', 'Youdu’s year: all four cords are tied, and it keeps time with the world above' + (id ? ' (the Dipper’s handle points to the ' + NAME[id][3] + ' cord these days)' : '') + '.', '幽都の年：四本とも結ばれ、表と同じに巡っている' + (id ? '（このところ斗柄は' + NAME[id][4] + 'の' + NAME[id][5] + 'の維を指す）' : '') + '。'); }
+    const nx = y.next && NAME[y.next];
+    return y.stuck ? T_('幽都的年：停在立冬（斗柄指著西北的蹏通之維）。維斷了，年就轉不動。', 'Youdu’s year: stuck at the Beginning of Winter (the Dipper’s handle points to the Passing Hooves cord in the northwest). With the cords snapped, the year cannot turn.', '幽都の年：立冬で止まっている（斗柄は北西の蹏通の維を指す）。維が絶たれて、年が巡らない。')
+      : T_('幽都的年：' + ss[0] + '（斗柄指著' + nm[0] + '的' + nm[1] + '之維）。' + nm[0] + '之後是' + nx[0] + '，要等' + nx[0] + '那一條繫上，才轉得過去。', 'Youdu’s year: ' + ss[1] + ' (the Dipper’s handle points to the ' + nm[3] + ' cord in the ' + nm[2] + '). Next comes the ' + nx[2] + '; the year turns on only once that cord is tied.', '幽都の年：' + ss[2] + '（斗柄は' + nm[4] + 'の' + nm[5] + 'の維を指す）。次は' + nx[4] + '。その一本が結ばれるまで、先へは巡らない。');
+  }
+  function douTick(C, g) { const y = youdu(C); C.dou = y.free ? douNow(g) : y.id; }   // 斗柄指著的那一角亮一點：照幽都的年（v0.10.42；四條齊了才照地上的節氣）
   function douSpot(C, id) {   // 那一角亮的地方：長成的長明株，不然是結（西北是地縫）
     const s = C.st(), t = (s.trees || {})[id]; if (t && t.grown) return [t.x, t.y];
     if (id === 'NW') { const o = C.riftO && C.riftO(); return o ? [o.x, o.y] : null; }
@@ -229,13 +245,26 @@
       T_('「東南退潮了？」他望著那個方向。「地上流失的，都往那裡去。父親撞斷天柱那天以後，一直是這樣。」', '“The southeast has ebbed?” He looks that way. “Whatever is lost above ends up there. It has been so ever since the day my father broke the Pillar.”', '「南東が引いたか」彼はそちらを眺めた。「表で失われたものは、みなあそこへ行く。父が天柱を折ったあの日から、ずっとそうだ」')]; }
     return null;
   }
-  function yemingLines(C, g) {
+  function yemingLines(C, g, daily) {   // v0.10.42 斗柄照幽都的年：停著、動了一格、指著哪一維、要等哪一條；四條齊了才照地上的節氣
     if (C.mode === 'first') return [];
-    const out = [], e0 = ev(C), id = douNow(g);
-    if (id) {   // 噎鳴的話裡再引原文：裡頭那一層改成『』（英文 ‘ ’）
-      const n = NAME[id], inner = (q) => q.replace(/「/g, '『').replace(/」/g, '』'), innerEn = (q) => q.replace(/“/g, '‘').replace(/”/g, '’');
-      out.push(T_('「斗柄這幾天指著' + n[0] + '的' + n[1] + '之維。〈天文訓〉：' + inner(DOU_Q[id][0]) + '這幾天，那一角會亮一點。」', '“These days the Dipper’s handle points to the ' + n[3] + ' cord in the ' + n[2] + '. The Tianwen: ' + innerEn(DOU_Q[id][1]) + ' For these days that corner shines a little brighter.”', '「このところ斗柄は' + n[4] + 'の' + n[5] + 'の維を指している。〈天文訓〉に' + inner(DOU_Q[id][2]) + '。この何日か、あの隅が少し明るくなる」'));
+    const out = [], e0 = ev(C), s = C.st(), ym = s.yeming || (s.yeming = { job: 0 }), y = youdu(C), told = ym.yd;
+    const inner = (q) => q.replace(/「/g, '『').replace(/」/g, '』'), innerEn = (q) => q.replace(/“/g, '‘').replace(/”/g, '’');   // 噎鳴的話裡再引原文：裡頭那一層改成『』（英文 ‘ ’）
+    if (y.free) {
+      if (told !== 4) out.push(T_('「斗柄又轉起來了。」他扳著手指，數得很慢。「四條都繫上了。從今天起，這裡的年跟地上一起走。」', '“The Dipper’s handle is turning again.” He counts on his fingers, slowly. “All four cords are tied. From today, the year down here keeps time with the one above.”', '「斗柄がまた回りだした」彼はゆっくりと指を折る。「四本とも結ばれた。今日から、ここの年も表と同じに巡る」'));
+      const id = douNow(g);
+      if (id) { const n = NAME[id]; out.push(T_('「斗柄這幾天指著' + n[0] + '的' + n[1] + '之維。〈天文訓〉：' + inner(DOU_Q[id][0]) + '這幾天，那一角會亮一點。」', '“These days the Dipper’s handle points to the ' + n[3] + ' cord in the ' + n[2] + '. The Tianwen: ' + innerEn(DOU_Q[id][1]) + ' For these days that corner shines a little brighter.”', '「このところ斗柄は' + n[4] + 'の' + n[5] + 'の維を指している。〈天文訓〉に' + inner(DOU_Q[id][2]) + '。この何日か、あの隅が少し明るくなる」')); }
+    } else if (y.stuck) {
+      if (told === undefined || daily) out.push(T_('「斗柄指著西北的蹏通之維，指了好久了。〈天文訓〉：' + inner(DOU_Q.NW[0]) + '地上換了好幾回節氣，這裡一直是立冬——維斷了，年就轉不動。」', '“The Dipper’s handle has pointed to the Passing Hooves cord in the northwest for a long, long time. The Tianwen: ' + innerEn(DOU_Q.NW[1]) + ' Up above the seasons have changed many times over, but down here it is always the Beginning of Winter. With the cords snapped, the year cannot turn.”', '「斗柄はずっと北西の蹏通の維を指したままだ。〈天文訓〉に' + inner(DOU_Q.NW[2]) + '。表では節気が何度も替わったのに、ここはずっと立冬。維が絶たれて、年が巡らないんだ」'));
+    } else {
+      const nm = NAME[y.id], ss = SEASON[y.id], nx = NAME[y.next];
+      if (told !== undefined && told < y.n) out.push(y.n === 1
+        ? T_('「斗柄動了。」他抬起頭，像聽見了什麼。「一格。西北，立冬——這一回是真的立冬，不是停在那裡。」', '“The Dipper’s handle moved.” He looks up as if he has heard something. “One notch. Northwest, the Beginning of Winter — and this time it is a real Beginning of Winter, not one that is stuck.”', '「斗柄が動いた」何かを聞きつけたように、彼は顔を上げた。「ひと目盛り。北西、立冬——今度はほんとうの立冬だ。止まっているんじゃない」')
+        : T_('「斗柄動了，指著' + nm[0] + '的' + nm[1] + '之維。」他扳著手指。「〈天文訓〉：' + inner(DOU_Q[y.id][0]) + '這裡' + ss[0] + '了。」', '“The Dipper’s handle moved; it points to the ' + nm[3] + ' cord in the ' + nm[2] + '.” He counts on his fingers. “The Tianwen: ' + innerEn(DOU_Q[y.id][1]) + ' Down here it is ' + ss[1] + ' now.”', '「斗柄が動いて、' + nm[4] + 'の' + nm[5] + 'の維を指した」彼は指を折る。「〈天文訓〉に' + inner(DOU_Q[y.id][2]) + '。ここも' + ss[2] + 'になった」'));
+      else if (told === undefined || told !== y.n || daily) out.push(T_('「斗柄指著' + nm[0] + '的' + nm[1] + '之維，這裡是' + ss[0] + '。要等' + nx[0] + '那一條繫上，年才轉得過去。」', '“The Dipper’s handle points to the ' + nm[3] + ' cord in the ' + nm[2] + '; down here it is ' + ss[1] + '. The year can’t turn on until the ' + nx[2] + ' cord is tied.”', '「斗柄は' + nm[4] + 'の' + nm[5] + 'の維を指している。ここは' + ss[2] + '。' + nx[4] + 'の一本が結ばれるまで、年は先へ巡らない」'));
+      const qq = root.CH2_XIONG && root.CH2_XIONG.slain(C, 'qq');
+      if (qq && y.n === 1 && !ym.qqTold) { ym.qqTold = 1; out.push(T_('「斗柄往東北偏了一點。」他扳著手指。「還不到立春——東北那一條繫上了才算。東北那一條，叫報德。」', '“The Dipper’s handle has leaned a little toward the northeast.” He counts on his fingers. “It isn’t the Beginning of Spring yet — not until the northeast cord is tied. The northeast one is called Repaid Virtue.”', '「斗柄が少し北東へ傾いた」彼は指を折る。「まだ立春じゃない——北東の一本が結ばれてからだ。北東の一本は、報徳という」')); }   // 劇本第十二場
     }
+    ym.yd = y.n;
     if (e0.seSeen) { const low = lowTide(C, g); out.push(low ? T_('「地上的海這會兒正在退潮。東南的黑水也跟著退。」', '“Up above, the sea is ebbing just now. The black water in the southeast is ebbing with it.”', '「表の海はいま引き潮だ。南東の黒水もいっしょに引いている」') : T_('「地上的海這會兒正在漲潮。東南的黑水也跟著漲。」', '“Up above, the sea is at high tide just now. The black water in the southeast is high with it.”', '「表の海はいま満ち潮だ。南東の黒水もいっしょに満ちている」')); }
     return out;
   }
@@ -283,5 +312,5 @@
     c.restore();
   }
 
-  root.CH2_CORNERS = { tick, gather, foxAct, lightK, lightMin, spare, kill, seLow, houtuLines, yemingLines, journal, drawLit, douNow, lowTide, NE, SW, SE, DOU, DOU_Q };
+  root.CH2_CORNERS = { tick, gather, foxAct, lightK, lightMin, spare, kill, seLow, houtuLines, yemingLines, journal, drawLit, douNow, youdu, yearText, lowTide, NE, SW, SE, DOU, DOU_Q, YEAR, SEASON };
 })(window);

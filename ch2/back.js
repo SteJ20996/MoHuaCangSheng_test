@@ -106,7 +106,7 @@
   function vnoise(x, y, k) { const x0 = Math.floor(x), y0 = Math.floor(y), fx = smooth(x - x0), fy = smooth(y - y0); const a = rnd(x0, y0, k), b = rnd(x0 + 1, y0, k), c = rnd(x0, y0 + 1, k), d = rnd(x0 + 1, y0 + 1, k); return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy; }
   function fbm(x, y, k) { return vnoise(x, y, k) * 0.55 + vnoise(x * 2.1, y * 2.1, k + 7) * 0.3 + vnoise(x * 4.3, y * 4.3, k + 13) * 0.15; }
   const CAVE_S = 21, CAVE_T = 0.6;   // 洞：一片片的空處（約兩成的地）
-  const POOL = [-4, 3], POOL_T = 0.74;   // v0.10.2 黑水：落腳的洞西南那一窪（照地縫第一格算）、別處洞裡的（雜訊門檻）
+  const POOL = [-4, 3], POOL_T = 0.74;   // v0.10.2 黑水：落腳的洞旁那一窪（照地縫第一格算；v0.10.39 紙背左右對調以後，照紙背的方位是東南，v0.10.42 文字跟著改）、別處洞裡的（雜訊門檻）
   const LAND_R = 7.2, ROOT_R = 4.6, TUN_R = 1.5, TUN_MUD = 0.75, TUN_LINK = 3;   // 落腳的洞、若木根下的洞、地道多寬、地道正中是淖泥、每棵若木接最近的幾棵
   function capsule(x, y, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy || 1, t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / L2)); return [Math.hypot(x - ax - vx * t, y - ay - vy * t), t]; }
   // v0.10.39 紙背拆三塊（使用者定，〈一百九十〉）：形由 ch2/plates.js 照種子生（骨縫、空腔、細地道、寬道、黑水）；這裡只排要地。
@@ -594,7 +594,7 @@
           T_('根下的光裡站著一個人，背對著你，不回頭。「你就是打死我父親的那個人。」', 'In the light under the roots a figure stands with his back to you, and does not turn. “You are the one who killed my father.”', '根の下の光の中に、背を向けた人影が立っていて、振り返らない。「お前が、父を倒した者か」'),
           T_('「父親撞斷了天柱，地維就絕了。〈天文訓〉說：『東北為報德之維也，西南為背陽之維，東南為常羊之維，西北為蹏通之維。』四條，一條也沒剩。」', '“When my father broke the Pillar of Heaven, the cords of the earth snapped. The Tianwen chapter says: ‘The northeast is the cord of Repaid Virtue, the southwest the cord of Turned-from-Sun, the southeast the cord of Wandering Sheep, the northwest the cord of Passing Hooves.’ Four of them, and not one is left.”', '「父が天柱を折ったとき、地維は絶たれた。〈天文訓〉に『東北を報徳の維と為し、西南を背陽の維と為し、東南を常羊の維と為し、西北を蹏通の維と為す』とある。四本。一本も残っていない」'),
           T_('「紙背每天都在塌。地上的字化成泥，往低處流，流到這裡。」', '“The back of the paper caves in a little more every day. The words above melt into mud and run downward, down to here.”', '「紙の裏は毎日崩れている。表の字は泥に溶けて、低いほうへ流れ、ここへ流れてくる」'),
-          T_('「西北那一條，蹏通之維，就是你順著下來的那一截。另外三條在紙背的三個角上，每一個結都有土伯守著。」', '“The northwest one, the cord of Passing Hooves, is the length you climbed down. The other three are at three corners of the back of the paper, and a Tubo keeps every knot.”', '「北西の一本、蹏通の維は、お前が伝って下りてきたあのひと筋だ。残りの三本は紙の裏の三つの隅にあり、結び目ごとに土伯が守っている」'),
+          T_('「西北那一條，蹏通之維，就是你順著下來的那一截。另外三條在紙背的三個角上，每一個結都有土伯守著。紙裂成了三塊，骨縫卡著，你現在過不去。」', '“The northwest one, the cord of Passing Hooves, is the length you climbed down. The other three are at three corners of the back of the paper, and a Tubo keeps every knot. The paper has split into three plates and the bone seams are jammed; you can’t get across yet.”', '「北西の一本、蹏通の維は、お前が伝って下りてきたあのひと筋だ。残りの三本は紙の裏の三つの隅にあり、結び目ごとに土伯が守っている。紙は三枚に裂け、骨の縫い目が挟まっていて、いまは渡れない」'),
           T_('「我不求你。只是你要在紙背活下去，紙就不能再塌。」說完，他沒有再開口。', '“I am not asking you. Only, if you mean to live on the back of the paper, it cannot be allowed to cave in any further.” With that, he says nothing more.', '「頼みはしない。ただ、紙の裏で生きていくつもりなら、紙をこれ以上崩させるわけにはいかない」それきり、彼は口をつぐんだ。'),
         ];
         const cold = [
@@ -643,6 +643,7 @@
           g.talk(T_('后土', 'Houtu', '后土'), [line], [{ label: T_('知道了', 'I see', 'わかった') }]); return;
         }
         { const ev = root.CH2_CORNERS && root.CH2_CORNERS.houtuLines(this, g); if (ev) { g.talk(T_('后土', 'Houtu', '后土'), ev, [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.22 四角的小事，后土各說一回
+        if (root.CH2_XIONG && root.CH2_XIONG.houtuOffer(this, g)) return;   // v0.10.42（劇本第十場）西北繫了、窮奇還在：送你到離塊尖最近的若木
         { const nd = this.nudge('houtu'); if (nd) { g.talk(T_('后土', 'Houtu', '后土'), [nd], [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.27（〈一百七十七〉丁）好幾天沒進展，提一句還鬆著的那一角
         const i = n % cold.length; h.n = n + 1;
         g.talk(T_('后土', 'Houtu', '后土'), cold[i], [{ label: T_('知道了', 'I see', 'わかった') }]);
@@ -673,11 +674,11 @@
           lines.push(T_('后土身旁蹲著一個比他矮一個頭的人，扳著手指，嘴裡念念有詞。看見你，他停了下來。', 'Beside Houtu crouches someone a head shorter than him, counting on his fingers and murmuring. When he sees you, he stops.', '后土のそばに、彼より頭ひとつ低い者がしゃがんで、指を折りながら何かつぶやいている。お前に気づいて、手を止めた。'),
             T_('「……我在數日子。紙背沒有太陽，總要有人數。我叫噎鳴。」', '“…I’m counting the days. There’s no sun on the back of the paper, so somebody has to count. I’m Yeming.”', '「……日を数えてるんだ。紙の裏には日がないから、誰かが数えなきゃ。ぼくは噎鳴」'),
             T_('「〈海內經〉說：『后土生噎鳴，噎鳴生歲十有二。』郭璞注：『生十二子，皆以歲名名之。』」他扳著手指。「可是我只數得出日子。一天一天數，數滿了，就是一歲。」', '“The Classic of Regions Within the Seas says: ‘Houtu begat Yeming, and Yeming begat the twelve years.’ Guo Pu’s note says: ‘He had twelve children and named them all with the names of the years.’” He counts on his fingers. “But all I can count is days. Day after day, and when they’re full, that’s a year.”', '「〈海内経〉に『后土、噎鳴を生み、噎鳴、歳十有二を生む』とある。郭璞の注は『十二子を生み、皆歳名を以て之に名づく』」彼は指を折った。「でもぼくに数えられるのは日だけ。一日ずつ数えて、いっぱいになったら一歳」'),
-            T_('「父親說，從前紙背是亮的：維旁長著長明株，把地上的天光帶下來。維斷了，株就枯了。若華種回繫好的維旁，就會再長。你的地維繫在地縫邊上，那裡也算。」', '“Father says the back of the paper used to be bright: ever-bright trees grew beside the cords and brought the daylight down. When the cords snapped, the trees withered. Plant a Ruo flower again beside a tied cord and one will grow. Your cord is tied at the edge of the rift; that counts too.”', '「父さんが言うには、昔は紙の裏も明るかったんだって。維のそばに長明株が生えていて、表の天の光を連れてきてた。維が絶たれて、株は枯れた。結び直した維のそばに若華を植えれば、また生える。お前の地維は裂け目の縁に結んであるから、あそこでもいい」'));
+            T_('「父親說，從前紙背是亮的：維旁長著長明株，把地上的天光帶下來。維斷了，株就枯了。若華種回繫好的維旁，就會再長。' + (s.nw ? '你的地維繫在地縫邊上，那裡也算。」' : '你手上那截地維，繫到地縫邊上，那裡也算。」'), '“Father says the back of the paper used to be bright: ever-bright trees grew beside the cords and brought the daylight down. When the cords snapped, the trees withered. Plant a Ruo flower again beside a tied cord and one will grow. ' + (s.nw ? 'Your cord is tied at the edge of the rift; that counts too.”' : 'Tie the cord in your hand to the edge of the rift, and that counts too.”'), '「父さんが言うには、昔は紙の裏も明るかったんだって。維のそばに長明株が生えていて、表の天の光を連れてきてた。維が絶たれて、株は枯れた。結び直した維のそばに若華を植えれば、また生える。' + (s.nw ? 'お前の地維は裂け目の縁に結んであるから、あそこでもいい」' : 'お前の手の地維を裂け目の縁に結べば、あそこでもいい」')));   // v0.10.42（劇本第八場）還沒繫的時候照「繫到」說
         }
         lines.push(T_('「今天是第 ' + g.day() + ' 日，' + CAL.longLabel(d0) + '。地上這會兒是' + g.shichen() + '，' + (sun ? '太陽還在。' : '天黑了。') + '」', '“Today is day ' + g.day() + ': ' + CAL.longLabel(d0) + '. Up above it is ' + g.shichen() + ' now, ' + (sun ? 'and the sun is still up.' : 'and it is dark.') + '”', '「今日は ' + g.day() + ' 日目、' + CAL.longLabel(d0) + '。表はいま' + g.shichen() + '、' + (sun ? 'お日さまはまだ出てる' : 'もう暗い') + '」'));
         if (daily && !first) { const tm = CAL.term(d0), hou = CAL.houName(tm.k, tm.hou); lines.push(T_('「這一候，地上是『' + hou + '』。」他抬頭看著根。「那是什麼樣子？我只會數，沒見過。」', '“This pentad, up above, is ‘' + hou + '’.” He looks up at the roots. “What does that look like? I can only count it; I’ve never seen it.”', '「この候、表は『' + hou + '』」彼は根を見上げた。「それってどんな様子？ ぼくは数えるだけで、見たことがない」')); }
-        if (root.CH2_CORNERS) lines.push(...root.CH2_CORNERS.yemingLines(this, g));   // v0.10.22 斗柄指哪一維、地上的潮（到過東南以後）
+        if (root.CH2_CORNERS) lines.push(...root.CH2_CORNERS.yemingLines(this, g, daily));   // v0.10.22 地上的潮（到過東南以後）；v0.10.42 斗柄照幽都的年
         const job = JOBS[y.job || 0];
         if (job && this.jobDone(job, y)) {   // 託的事辦好了
           lines.push(this.jobText(job, true)); this.addTrust(JOB_TRUST[job]); y.job = (y.job || 0) + 1; y.saw = undefined;
@@ -743,7 +744,7 @@
           d: T_('紙背終日黑，燈帽就是你的眼睛。選中蠟燭按 V 續上（棉一、肉一做兩根）。', 'It is always dark down here; your lamp hat is your eyes. Select a candle and press V to refit it (one cotton and one meat make two).', '紙の裏はずっと暗く、灯の帽子があなたの目だ。蝋燭を選んで V で継ぐ（綿一・肉一で二本）。') });
         if (s.blood && B && B.anchor) add({ id: 'ch2-blood', help: '土伯', cat: 'live', w: 86, at: this.whereText(B.anchor[0] + POOL[0], B.anchor[1] + POOL[1]),
           t: T_('洗掉身上的血手印', 'Wash off the bloody handprint', '血の手形を洗い落とす'),
-          d: T_('土伯抹在你肩上的血手印，讓牠在黑裡也追得到你。站進黑水就洗掉了：地縫西南邊就有一窪，土伯不進黑水。', 'The Tubo’s bloody handprint on your shoulder lets it find you even in the dark. Stand in black water and it washes off: there is a pool just southwest of the rift, and the Tubo won’t step into black water.', '土伯が肩に付けた血の手形があると、暗がりでも追ってくる。黒水に立てば洗い落とせる。裂け目の南西に一つ溜まりがあり、土伯は黒水に入らない。') });
+          d: T_('土伯抹在你肩上的血手印，讓牠在黑裡也追得到你。站進黑水就洗掉了：地縫東南邊就有一窪，土伯不進黑水。', 'The Tubo’s bloody handprint on your shoulder lets it find you even in the dark. Stand in black water and it washes off: there is a pool just southeast of the rift, and the Tubo won’t step into black water.', '土伯が肩に付けた血の手形があると、暗がりでも追ってくる。黒水に立てば洗い落とせる。裂け目の南東に一つ溜まりがあり、土伯は黒水に入らない。') });
         const nearGate = () => ((B && B.gates) || []).slice().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0];
         const hgate = () => { const h = s.houtu; return h && ((B && B.gates) || []).find(o => o.id === h.gate); };
         if (this.mode === 'first' && s.root1) add({ id: 'ch2-web', cat: 'main', w: 50,
@@ -817,6 +818,7 @@
         h += li(s.houtu && s.houtu.met ? T_('后土在第一條若木的根下。', 'Houtu stands under the first Ruomu root.', '后土は最初の若木の根の下にいる。') : T_('還沒見過后土。', 'You have not met Houtu yet.', 'まだ后土に会っていない。'));
         if (s.end) h += li(s.end.kind === 'tou' ? T_('透之後：紙背跟著地上的晝夜，地上白天，紙背也透著淡淡的天光；若華長得快一倍。', 'After Through: the back keeps the days above; when it is day up there, faint daylight comes through, and the Ruo flowers grow back twice as fast.', '透ののち：紙の裏は表の昼夜とともにあり、表が昼なら淡い天の光が透る。若華は倍の速さで咲き戻る。')
           : T_('斷之後：縫邊的地維斷了，地縫上下不得。若木的根通著兩面：紙背的根下面向「根」按 E 爬上去，地上點亮過的若木旁按 E 順著根下去。', 'After Severed: the cord at the rift is cut and the rift can’t be climbed. The Ruomu roots join the two sides: under a root on the back, face the root and press E to climb up; above ground, press E beside a Ruomu you lit to climb down.', '断ののち：裂け目の地維は切れ、裂け目は上り下りできない。若木の根が両面をつなぐ。紙の裏では根の下で「根」に向かって E で上がり、表では灯した若木のそばで E を押して根を伝って下りる。'));   // v0.10.16
+        if (s.yeming && s.yeming.met && root.CH2_CORNERS && !s.end) h += li(root.CH2_CORNERS.yearText(this, g));   // v0.10.42 幽都的年（噎鳴說的）
         const y = s.yeming; if (y && y.met) { const job = JOBS[y.job || 0]; h += li(T_('噎鳴託的事：', 'Yeming’s favour: ', '噎鳴の頼みごと：') + (job ? this.jobShort(job) + (this.jobReady(job, y) ? T_('（辦好了，回去跟他說）', ' (done: go back and tell him)', '（済んだ。戻って話そう）') : '') : T_('都辦好了。', 'all done.', 'みな済んだ。'))); h += li(T_('噎鳴說：', 'Yeming says: ', '噎鳴いわく：') + this.tierLine()); }
         h += '</ul>' + (root.CH2_CORNERS ? root.CH2_CORNERS.journal(this, g) : '');   // v0.10.22 四角的小事（做過的才寫）
         h += '<h3>' + T_('走過的', 'Where you have been', '歩いたところ') + '</h3><p>' + T_('到過 ' + Object.keys(s.roots || {}).length + ' 處若木的根下；斃了 ' + Object.keys(s.tubo || {}).length + ' 隻土伯。', 'Under ' + Object.keys(s.roots || {}).length + ' Ruomu root(s); ' + Object.keys(s.tubo || {}).length + ' Tubo slain.', '若木の根の下に ' + Object.keys(s.roots || {}).length + ' か所、土伯を ' + Object.keys(s.tubo || {}).length + ' 匹倒した。') + '</p>';
@@ -924,6 +926,7 @@
         const k = this.nwKnot(); if (root.CH2_GUIDE && root.CH2_GUIDE.onTied && k) root.CH2_GUIDE.onTied(this, g, k);
         g.barSig = ''; if (g.save) g.save(); return true;
       },
+      poolAt() { const a = this.back && this.back.anchor; return a ? [a[0] + POOL[0], a[1] + POOL[1]] : null; },   // v0.10.42 縫邊那一窪黑水的中心（D 指給你看）
       lairOf(z) { const B = this.back; return B && B.P && B.P.lairs[z] ? { x: B.P.lairs[z][0], y: B.P.lairs[z][1] } : null; },   // 第 z 塊的塊尖：老怪的窩（大廳）
       gateOpenAt(x, y) { const B = this.back, o = this.st().open || {}; for (const t of (B && B.P && B.P.gates) || []) if (Math.abs(x - t.x) <= 3 && Math.abs(y - t.y) <= 3) return !!o[t.a + '-' + t.b]; return false; },   // v0.10.40 這一格的關開了沒（s.open 的鍵是「塊-塊」）
       openGate(key, quiet) {   // v0.10.40 開關：記在 s.open，那一道關的骨變成坦（已經畫出來的那幾格也換掉）
@@ -1175,16 +1178,18 @@
           [T_('「下來了。」左邊那隻說。「這裡叫幽都。王逸說：『地下幽冥，故稱幽都。』你們地上的人都這麼叫。」', '“So you came down,” says the one on the left. “This place is called Youdu. Wang Yi wrote: ‘Under the earth it is dark and deep, so it is called the Dark Capital.’ That is what you above-grounders call it.”', '「下りてきたか」と左の一頭が言う。「ここは幽都という。王逸は『地下は幽冥なり、故に幽都と称す』と書いた。表の者はみなそう呼ぶ」'),
             T_('「誰管這裡？后土。」右邊那隻說。「共工的兒子。你打死的那一位的兒子。」', '“Who rules here? Houtu,” says the one on the right. “Gonggong’s child. The child of the one you killed.”', '「ここを治めるのは誰か？后土だ」と右の一頭が言う。「共工の子。お前が倒したあの者の子だ」')],
           [T_('「地維斷了，紙背一直在塌。」左邊那隻說。「你手上那一截，是從上頭垂下來的那一頭。」', '“The cord of the earth is broken, and the back of the paper keeps caving in,” says the one on the left. “The length in your hand is the end that hangs from above.”', '「地維が断たれて、紙の裏はずっと崩れている」と左の一頭が言う。「お前の手のひと筋は、上から垂れているほうの端だ」'),
-            T_('「要回去，順著地維爬上去就是。」右邊那隻說。「縫裡漏著天光，在這裡一眼就看得見。」', '“To go back, just climb the cord,” says the one on the right. “Daylight leaks through the rift; down here you can see it at a glance.”', '「戻るなら地維を伝って上ればよい」と右の一頭が言う。「裂け目から天の光が漏れている。ここでは一目でわかる」')],
+            T_('「紙背塌一寸，地上的字就化一寸。」右邊那隻說。「你的房子、你的田，都在這張紙上。」', '“For every inch the back of the paper caves in, an inch of the words above melts away,” says the one on the right. “Your house, your fields: they are all on this one sheet.”', '「紙の裏が一寸崩れれば、表の字も一寸溶ける」と右の一頭が言う。「お前の家も、田も、みなこの一枚の紙の上にある」'),   // v0.10.42（劇本第四場）塌了對地上有什麼後果
+            T_('「要回去，順著地維爬上去就是。」牠又說。「縫裡漏著天光，在這裡一眼就看得見。」', '“To go back, just climb the cord,” it goes on. “Daylight leaks through the rift; down here you can see it at a glance.”', '「戻るなら地維を伝って上ればよい」と、さらに言う。「裂け目から天の光が漏れている。ここでは一目でわかる」')],
           [T_('「先去找光。」左邊那隻說。「共工鑽過的地道通到若木的根下，根梢開著若華，自己亮著。你在地上點亮過的若木，正下方就是。」', '“First, go and find light,” says the one on the left. “The tunnels Gonggong bored lead under the Ruomu roots, and at the root tips the Ruo flowers glow on their own. Under every Ruomu you lit above, there they are.”', '「まず光を探せ」と左の一頭が言う。「共工が掘った地道は若木の根の下へ通じていて、根の先には若華が咲き、自ら光っている。お前が表で灯した若木の真下にある」'),
             T_('「地上的字都透到這一面來了。」右邊那隻說。「低頭看看紙（T），你的燈照得到的地方，看得見上頭的墨痕。」', '“Everything written above seeps through to this side,” says the one on the right. “Look down at the paper (T): wherever your lamp reaches, you can see the ink of what is above.”', '「表の字はみなこちら側へ染みてきている」と右の一頭が言う。「紙を見下ろしてみろ（T）。お前の灯が届くところなら、上の墨の跡が見える」')],
           [T_('「若木的根門有土伯守著。」左邊那隻說。「后土的侯伯。〈招魂〉說牠『土伯九約，其角觺觺』，身子九屈、頭上有角，三隻眼不睡。你帶著燈，十格外牠就看見了。」', '“A Tubo keeps the gate of every Ruomu root,” says the one on the left. “Houtu’s earl. The Summons of the Soul says ‘Tubo with his nine coils and his sharp horns’: a body of nine coils, horns on its head, three eyes that never sleep. Carry a lamp, and it sees you from ten tiles off.”', '「若木の根の門には土伯が守っている」と左の一頭が言う。「后土の侯伯だ。〈招魂〉に『土伯九約、其の角觺々たり』とある。身は九つに屈し、頭に角、三つの眼は眠らない。灯を持っていれば、十マス先から見つかる」'),
-            T_('「『敦脄血拇，逐人駓駓』。」右邊那隻說。「牠手上的血抹到你身上，你走到哪牠都知道。到黑水裡洗掉——縫邊西南就有一窪。牠不進黑水，也不進若華底下。」', '“‘Bloody thumbs, chasing people at a gallop,’” says the one on the right. “If the blood on its hands gets on you, it knows where you are wherever you go. Wash it off in black water: there is a pool just southwest of the rift. It won’t go into black water, nor in under the Ruo flowers.”', '「『敦脄血拇、人を逐ふこと駓々たり』」と右の一頭が言う。「あいつの手の血がお前につけば、どこへ行っても居場所を知られる。黒水で洗い落とせ。裂け目の南西に一つ溜まりがある。あいつは黒水にも、若華の下にも入らない」')],
+            T_('「『敦脄血拇，逐人駓駓』。」右邊那隻說。「牠手上的血抹到你身上，你走到哪牠都知道。到黑水裡洗掉——縫邊東南就有一窪。牠不進黑水，也不進若華底下。」', '“‘Bloody thumbs, chasing people at a gallop,’” says the one on the right. “If the blood on its hands gets on you, it knows where you are wherever you go. Wash it off in black water: there is a pool just southeast of the rift. It won’t go into black water, nor in under the Ruo flowers.”', '「『敦脄血拇、人を逐ふこと駓々たり』」と右の一頭が言う。「あいつの手の血がお前につけば、どこへ行っても居場所を知られる。黒水で洗い落とせ。裂け目の南東に一つ溜まりがある。あいつは黒水にも、若華の下にも入らない」')],
           [T_('「繩繫得越緊，紙就越……」左邊那隻沒說完，右邊那隻看了牠一眼。', '“The tighter the cord is tied, the more the paper…” The one on the left doesn’t finish; the one on the right gives it a look.', '「縄をきつく結ぶほど、紙は……」左の一頭は言い終えず、右の一頭がちらりとそちらを見た。')],
         ];
         if (n >= lines.length) { const nd = this.nudge('yellow'); if (nd) { g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), [nd], [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.27（〈一百七十七〉丁）：該說的都說過了，好幾天沒進展就提一句方位
         const i = Math.min(n, lines.length - 1); s.yellow = n + 1;
-        g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), lines[i], [{ label: T_('知道了', 'I see', 'わかった') }]);
+        const c = this.crack(), pool = this.poolAt(), pts = i === 1 && c ? [{ x: c[0] + 1, y: c[1], label: T_('地縫', 'the rift', '裂け目') }] : i === 3 && pool ? [{ x: pool[0], y: pool[1], label: T_('黑水', 'black water', '黒水') }] : null;   // v0.10.42 D 指給你看：說到地縫、說到縫邊那一窪黑水
+        g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), lines[i], [{ label: T_('知道了', 'I see', 'わかった') }], pts ? { points: pts } : undefined);
       },
       // ---------- 低頭看紙（T）：地上的墨痕透過紙背，只在燈帽照得到的地方（〈一百四十三〉） ----------
       lookDown() {
@@ -1331,7 +1336,7 @@
         if (e.type !== '土伯' || !g.under() || this.calm()) return;
         const s = this.st(), first = !s.bloodTip; if (s.blood) return;
         s.blood = { day: g.day() };
-        if (first) { s.bloodTip = 1; g.toast(T_('血手印', 'A bloody handprint', '血の手形'), T_('土伯手上的血抹在你身上了（〈招魂〉「敦脄血拇」）。之後你走到哪牠都知道，不必看見你、也不必看見光，還會離開門口一路追。到黑水裡洗掉：縫邊西南就有一窪。', 'The blood on the Tubo’s hand is smeared on you (“bloody thumbs”, Summons of the Soul). From now on it knows where you are wherever you go — it doesn’t need to see you or your light, and it will leave its gate to follow. Wash it off in black water: there is a pool just southwest of the rift.', '土伯の手の血がお前になすりつけられた（〈招魂〉「敦脄血拇」）。これからはどこへ行っても居場所を知られる。姿も光も見えなくてよく、門を離れてどこまでも追ってくる。黒水で洗い落とせ。裂け目の南西に一つ溜まりがある。'), 12000); }
+        if (first) { s.bloodTip = 1; g.toast(T_('血手印', 'A bloody handprint', '血の手形'), T_('土伯手上的血抹在你身上了（〈招魂〉「敦脄血拇」）。之後你走到哪牠都知道，不必看見你、也不必看見光，還會離開門口一路追。到黑水裡洗掉：縫邊東南就有一窪。', 'The blood on the Tubo’s hand is smeared on you (“bloody thumbs”, Summons of the Soul). From now on it knows where you are wherever you go — it doesn’t need to see you or your light, and it will leave its gate to follow. Wash it off in black water: there is a pool just southeast of the rift.', '土伯の手の血がお前になすりつけられた（〈招魂〉「敦脄血拇」）。これからはどこへ行っても居場所を知られる。姿も光も見えなくてよく、門を離れてどこまでも追ってくる。黒水で洗い落とせ。裂け目の南東に一つ溜まりがある。'), 12000); }
         else g.message(T_('又被抹上了血手印。', 'Another bloody handprint.', 'また血の手形をつけられた。'));
       },
       rootTick() {   // 走到若木的根下（若華三格內）：第一段的目的地
