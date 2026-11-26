@@ -215,7 +215,7 @@
   function attach(g) {
     const C = {
       g, back: null, backEnts: null, look: null,
-      st() { const p = g.player; if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; return p.ch2; },
+      st() { const p = g.player; if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; if (!p.ch2.gen) p.ch2.gen = 1; return p.ch2; },   // v0.10.32 gen：第二章紀錄的版次（game.js 的 CH2_GEN；沒有的是舊存檔，讀檔時清掉重來）
       crack() { const c = this.st().crack; return Array.isArray(c) && c.length === 2 ? c : null; },
       cells() { const c = this.crack(); return c ? CRACK(c[0], c[1]) : []; },
       onCrack(x, y) { return this.cells().some(([a, b]) => a === x && b === y); },
@@ -696,6 +696,70 @@
         return out;
       },
       guideText(z) { return z.name + T_('：', ': ', '：') + this.whereText(z.x, z.y) + T_('。', '.', '。'); },
+      // ---------- v0.10.32 下一步（使用者 2026-11-26：「紙面紙背都要有」；game.js 的 nextSteps() 問這裡）：照存檔的狀態挑幾條，只給方位與大約多遠 ----------
+      nextSteps() {
+        const s = this.st(), p = g.player, out = [], add = (o) => out.push(o), crack = this.crack(), B = this.back;
+        if (!g.under()) {   // 地上：拿到地維以後，下紙背
+          if (!p.key2 || !crack || this.severed()) return out;
+          const at = this.whereText(crack[0] + 1, crack[1]);
+          if (!s.been) add({ id: 'ch2-down', cat: 'main', w: 76, help: '地維（下一章的鑰）', at,
+            t: T_('順著地維下紙背', 'Climb down the cord to the back of the paper', '地維を伝って紙の裏へ下りる'),
+            d: T_('天柱下那道地縫往紙的背面去：面向地縫按 E（問兩次）就下去。紙背終日黑，頭一回下去燈帽會自己升級；帶上麻（繫維要用）與吃的。', 'The rift beneath the Pillar of Heaven leads to the back of the paper: face it and press E (it asks twice) to climb down. Down there it is always dark; the first time, your lamp hat upgrades itself. Bring hemp (for tying cords) and food.', '天柱の下の裂け目は紙の裏へ続く。裂け目に向いて E（二度訊かれる）で下りる。裏はずっと暗く、初めて下りると灯帽がひとりでに強くなる。麻（維を結ぶのに使う）と食べ物を持っていこう。') });
+          else if (!s.end) add({ id: 'ch2-back', cat: 'main', w: 45, at,
+            t: T_('回紙背', 'Go back to the back of the paper', '紙の裏へ戻る'),
+            d: T_('紙背的事還沒了，四維還有鬆著的。面向天柱下的地縫按 E 下去。', 'There is unfinished business below: some of the four cords are still loose. Face the rift beneath the Pillar and press E to go down.', '紙の裏の用はまだ済んでいない。四維にまだ緩んだものがある。天柱の下の裂け目に向いて E で下りる。') });
+          return out;
+        }
+        const hat = p.worn && p.worn['帽'];
+        if (hat && hat.n === '燈帽' && hat.fuel < g.hatMax() * 0.2) add({ id: 'ch2-hat', cat: 'live', w: 90, help: '魄',
+          t: T_('燈帽的蠟燭快燒完了', 'Your lamp hat’s candle is nearly spent', '灯帽の蝋燭が尽きかけている'),
+          d: T_('紙背終日黑，燈帽就是你的眼睛。選中蠟燭按 V 續上（棉一、肉一做兩根）。', 'It is always dark down here; your lamp hat is your eyes. Select a candle and press V to refit it (one cotton and one meat make two).', '紙の裏はずっと暗く、灯帽があなたの目だ。蝋燭を選んで V で継ぐ（綿一・肉一で二本）。') });
+        if (s.blood && B && B.anchor) add({ id: 'ch2-blood', cat: 'live', w: 86, at: this.whereText(B.anchor[0] + POOL[0], B.anchor[1] + POOL[1]),
+          t: T_('洗掉身上的血手印', 'Wash off the bloody handprint', '血の手形を洗い落とす'),
+          d: T_('土伯抹在你肩上的血手印，讓牠在黑裡也追得到你。站進黑水就洗掉了：地縫西南邊就有一窪，土伯不進黑水。', 'The Tubo’s bloody handprint on your shoulder lets it find you even in the dark. Stand in black water and it washes off: there is a pool just southwest of the rift, and the Tubo won’t step into black water.', '土伯が肩に付けた血の手形があると、暗がりでも追ってくる。黒水に立てば洗い落とせる。裂け目の南西に一つ溜まりがあり、土伯は黒水に入らない。') });
+        const nearGate = () => ((B && B.gates) || []).slice().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0];
+        const hgate = () => { const h = s.houtu; return h && ((B && B.gates) || []).find(o => o.id === h.gate); };
+        if (this.mode === 'first' && s.root1) add({ id: 'ch2-web', cat: 'main', w: 50,
+          t: T_('網頁版的第二章到這裡', 'On the web, Chapter Two stops here', 'ウェブ版の第二章はここまで'),
+          d: T_('四維、后土、噎鳴與翻紙在 Steam 版。這裡照舊採得、做得、走得。', 'The four cords, Houtu, Yeming and the turning of the paper are in the Steam version. You can still gather, craft and wander here.', '四維・后土・噎鳴・紙の翻りは Steam 版にある。ここでも採集や製作、散策はこれまでどおりできる。') });
+        else if (!s.root1) { const gt = nearGate(); add({ id: 'ch2-root', cat: 'main', w: 72, at: gt ? this.whereText(gt.x, gt.y) : '',
+          t: T_('找第一條若木的根', 'Find the first Ruomu root', '最初の若木の根を探す'),
+          d: T_('地上點亮過的若木，根就垂到紙背來，根梢開著發光的若華。土伯守著根門：追光、抹血手印、還會直線衝過來，別跟牠站在同一條直線上。', 'The Ruomu trees you lit above hang their roots down to the back of the paper, with glowing Ruo flowers at the tips. A Tubo keeps each root gate: it follows light, smears a bloody handprint, and charges in a straight line — don’t stand in line with it.', '表でともした若木は、根を紙の裏へ垂らし、根の先に光る若華を咲かせる。根の門は土伯が守る：光を追い、血の手形を付け、まっすぐ突進してくる。同じ直線上に立たないこと。') }); }
+        else if (!(s.houtu && s.houtu.met)) { const gt = hgate(); add({ id: 'ch2-houtu', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
+          t: T_('在若木的根下等后土', 'Wait for Houtu under the Ruomu root', '若木の根の下で后土を待つ'),
+          d: T_('后土在第一條若木的根下。站在根下待一會兒，他會先開口。', 'Houtu is under the first Ruomu root. Stand beneath it for a while and he will speak first.', '后土は最初の若木の根の下にいる。根の下にしばらく立っていれば、向こうから口を開く。') }); }
+        else if (!s.knotTip) { const gt = hgate(); add({ id: 'ch2-talk', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
+          t: T_('跟后土說話', 'Talk to Houtu', '后土と話す'),
+          d: T_('面向后土按 E。他會說紙背為什麼黑，四維是怎麼斷的。', 'Face Houtu and press E. He will tell you why the back of the paper is dark and how the four cords broke.', '后土に向いて E。紙の裏がなぜ暗いのか、四維がどう断たれたのかを語ってくれる。') }); }
+        else if (this.flipping()) add({ id: 'ch2-flip', cat: 'main', w: 96,
+          t: T_('守紙', 'Hold the paper', '紙を守る'),
+          d: T_('紙在翻。拿刀面向一股繩按 E 剪：翻得慢，可是那一角的結會鬆開；面向地縫按住 E 頂：力一直掉；翻過六成可以跟后土說話。四角的長明株與交情都夠，才能讓光穿過去。', 'The paper is turning. With a blade, face a strand and press E to cut it: the turning slows, but that corner’s knot comes loose. Face the rift and hold E to brace it, draining your stamina. Past six tenths, you can talk to Houtu. Only with ever-bright trees at all four corners and enough trust can you let the light through.', '紙が翻りかけている。刃物を持って縄に向き E で切る：翻りは遅くなるが、その隅の結びがほどける。裂け目に向いて E を押し続けて支える：力が減り続ける。六割を過ぎれば后土と話せる。四隅の長明株と交情がそろって初めて、光を通せる。') });
+        else if (!s.end) {
+          const left = this.untied(), tied = Object.keys(s.knots || {}).length;
+          if (left.length) {
+            const k = left.slice().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0], hemp = k.hemp || KNOT_HEMP, have = g.count('麻');
+            add({ id: 'ch2-knot', cat: 'main', w: 70, at: this.whereText(k.x, k.y), help: '',
+              t: T_('去繫' + k.dir + k.name + '之維（已繫 ' + tied + '／3）', 'Tie the ' + k.en + ' cord in the ' + k.enDir + ' (' + tied + '/3 tied)', k.jaDir + 'の' + k.ja + 'の維を結ぶ（' + tied + '／3）'),
+              d: T_('斷口要用麻搓成繩接上：麻 ' + hemp + ' 束（囊裡 ' + have + '）。守結的土伯要先引開或斃了。先去哪一角都行。', 'The break must be spliced with rope twisted from hemp: ' + hemp + ' bundles (you have ' + have + '). Draw off or slay the Tubo that keeps the knot first. Go to the corners in any order.', '断ち口は麻を撚った縄で継ぐ：麻 ' + hemp + ' 束（袋に ' + have + '）。結びを守る土伯は先に引き離すか倒す。どの隅から行ってもいい。') });
+            if (have < hemp) add({ id: 'ch2-hemp', cat: 'main', w: 60, help: '',
+              t: T_('帶夠麻', 'Bring enough hemp', '麻を十分に持つ'),
+              d: T_('繫一條維要麻 ' + hemp + ' 束，囊裡只有 ' + have + '。地上的「麻」按 E 採，採夠了再下來。', 'Tying a cord takes ' + hemp + ' bundles of hemp and you have ' + have + '. Gather 麻 above with E and come back down with enough.', '維一本に麻 ' + hemp + ' 束が要るが、袋には ' + have + '。表の「麻」を E で採り、そろえてから下りてこよう。') });
+          } else if (this.canJoin()) add({ id: 'ch2-join', cat: 'main', w: 82, at: crack ? this.whereText(crack[0] + 1, crack[1]) : '',
+            t: T_('接上西北蹏通之維', 'Splice the cord of Passing Hooves (northwest)', '北西の蹏通の維を継ぐ'),
+            d: T_('三角的維都繫上了。剩下的就是你手上那截地維：回到地縫下，面向地縫按 E、選「接上」。接上以後紙就開始翻，要守住；先把長明株種齊、交情攢夠，翻起來比較從容。', 'All three corners are tied. The one left is the cord in your hand: go back under the rift, face it, press E and choose “Splice it”. Once spliced the paper starts to turn and must be held; grow the ever-bright trees and earn trust first, and it will go easier.', '三隅の維はみな結ばれた。残るのは手のこの地維。裂け目の下へ戻り、向いて E を押し「継ぐ」を選ぶ。継げば紙が翻りはじめ、守らねばならない。先に長明株をそろえ、交情を積んでおくと楽になる。') });
+          const trees = this.treeCount();
+          if (tied && trees < 4) add({ id: 'ch2-tree', cat: 'main', w: 40,
+            t: T_('種長明株（' + trees + '／4）', 'Grow ever-bright trees (' + trees + '/4)', '長明株を育てる（' + trees + '／4）'),
+            d: T_('在繫好的維旁、或地縫旁五格內放一朵若華（若木根梢摘），三日長成，把地上的天光帶下來。', 'Set a Ruo flower (picked at a root’s tip) within five tiles of a tied cord or of the rift; in three days it grows into an ever-bright tree that brings daylight down from above.', '結んだ維か裂け目から五マス以内に若華（根の先で摘む）を置けば、三日で長明株に育ち、表の日の光を下へ運ぶ。') });
+        }
+        const y = s.yeming; if (y && y.met && !s.end && !this.flipping()) { const job = JOBS[y.job || 0]; if (job) { const ready = this.jobReady(job, y); add({ id: 'ch2-yeming', cat: 'main', w: ready ? 55 : 28,
+          t: ready ? T_('回去跟噎鳴交差', 'Go back and tell Yeming', '噎鳴に報告しに戻る') : T_('替噎鳴辦一件事', 'Do Yeming a favour', '噎鳴の頼みを果たす'),
+          d: T_('噎鳴託的事：', 'Yeming asked you to ', '噎鳴の頼みごと：') + this.jobShort(job) + T_('。辦成了交情多一點；翻紙的時候，交情夠兩邊才聽得進你的話。', '. Each one done earns his trust; when the paper turns, enough trust means both sides will listen to you.', '。果たせば交情が増える。紙が翻るとき、交情が十分なら両方があなたの言葉を聞き入れる。') }); } }
+        add({ id: 'ch2-look', cat: 'side', w: 13, t: T_('低頭看紙', 'Look down at the paper', '紙を見下ろす'), d: T_('按 T 低頭：地上的墨痕透下來，只在燈帽照得到的地方看得見。', 'Press T to look down: the ink from above shows through, but only where your lamp reaches.', 'T で見下ろす：表の墨の跡が透けて見えるのは、灯帽の届くところだけ。') });
+        add({ id: 'ch2-fly', cat: 'side', w: 12, t: T_('若華旁捉一囊螢', 'Catch a bag of fireflies by the Ruo flowers', '若華のそばで蛍をひと袋捕る'), d: T_('若華旁的螢一明一滅；帶一塊麻布，站在根下按 = 捉。', 'Fireflies blink around the Ruo flowers; bring a piece of hemp cloth, stand under the root and press = to catch them.', '若華のまわりで蛍が明滅する。麻布を一枚持ち、根の下で = を押して捕る。') });
+        add({ id: 'ch2-fungus', cat: 'side', w: 11, t: T_('採菌，烤來吃', 'Gather fungus and grill it', '菌を採って焼いて食べる'), d: T_('紙背的「菌」按 E 採，在灶上烤成烤菌。', 'Gather 菌 on the back of the paper with E and grill it on a stove.', '紙の裏の「菌」を E で採り、かまどで焼いて焼き菌に。') });
+        return out;
+      },
       nudge(who) {   // 丁：好幾天沒進展，后土或黃獸提一句還鬆著的那一角在哪（最近的那一條；一天一回）
         const s = this.st(); if (!s.knotTip || s.end || this.flipping()) return null;
         const left = this.untied(); if (!left.length) return null;

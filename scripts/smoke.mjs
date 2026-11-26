@@ -7164,6 +7164,40 @@ const result = await page.evaluate(async () => {
         ok('v0.10.31 (user): under the paper a stone wall can’t be broken — facing it, E rings (鏗; bare-handed 咚) with sparks, the wall glyph shudders and the ring runs along the wall; the first time it says why; no stamina, no tool wear, the wall stays', hitOk && noStack && ring && drew === true && gone && hand, { hitOk, m1: String(m1).slice(0, 30), noStack, ring, drew, gone, hand, sta: [sta0, p.sta] });
         C.wallHits = []; p.tools = kt; p.tool = ki; if (told0 === undefined) delete p.ch2.wallTold; else p.ch2.wallTold = told0;
         C.noCut = true; C.cross('front'); C.noCut = false; p.ch2.been = been0; if (fuel0 !== undefined && p.worn['帽']) p.worn['帽'].fuel = fuel0; }
+      { // v0.10.32（使用者定）下一步的紙背那一半；舊存檔的第二章從頭來（清進度、留物品）；柱畫得跟壁不像
+        const S = C.st(), been1 = S.been;
+        const px0 = p.x; p.x += 30; delete S.been; const up = g.nextSteps(), down = up.find(o => o.id === 'ch2-down'); S.been = been1; p.x = px0;   // 離地縫三十格看方位
+        const upOk = !!down && /地縫/.test(down.d) && /西方，約/.test(down.at || '') && up.filter(o => o.cat !== 'live').every(o => o.w <= down.w);
+        const fuel0 = p.worn['帽'] && p.worn['帽'].fuel; C.noCut = true; C.cross('back'); C.noCut = false; const BK = C.back, st = C.st();
+        const keepK = ['root1', 'houtu', 'knotTip', 'knots', 'flip', 'end', 'blood', 'yeming'], keepV = JSON.stringify(keepK.map(k => st[k] === undefined ? null : st[k]));
+        for (const k of keepK) delete st[k];
+        const ids = () => g.nextSteps().map(o => o.id), b0 = ids();
+        st.root1 = g.day(); const b1 = ids(); st.houtu = { gate: (BK.gates[0] || {}).id, met: g.day() }; const b2 = ids();
+        st.knotTip = 1; const b3 = ids(), knot = g.nextSteps().find(o => o.id === 'ch2-knot');
+        st.knots = { NE: 1, SW: 1, SE: 1 }; const b4 = ids(); st.flip = { p: 0.1 }; const b5 = (g.nextPick()[0] || {}).id; delete st.flip;
+        g.toggleNext(); const pan = document.getElementById('nextstep'), shown = !pan.classList.contains('hidden') && /開放世界/.test(pan.textContent) && pan.querySelectorAll('.next-card').length === 3; g.toggleNext();
+        JSON.parse(keepV).forEach((v, i) => { if (v === null) delete st[keepK[i]]; else st[keepK[i]] = v; });
+        C.noCut = true; C.cross('front'); C.noCut = false; S.been = been1; if (fuel0 !== undefined && p.worn['帽']) p.worn['帽'].fuel = fuel0;
+        const ch1Gone = ['ship', 'cour', 'isle', 'ghost', 'lamp', 'hut', 'sky', 'xuan'].every(k => !b0.includes(k));
+        ok('v0.10.32 (user): Next step covers the back of the paper too — above, with the cord in hand, it points down the rift (which way, how far); below, chapter one’s advice gives way to the chapter’s own order: the first Ruomu root, wait for Houtu, talk to him, tie the nearest loose cord (which way and how far, how much hemp), splice the northwest cord once three are tied and grow ever-bright trees, hold the paper while it turns; things to do below (look down, fireflies, fungus)',
+          upOk && ch1Gone && b0.includes('ch2-root') && b0.includes('ch2-look') && b1.includes('ch2-houtu') && b2.includes('ch2-talk') && b3.includes('ch2-knot') && !!knot && /麻/.test(knot.d) && /方，約/.test(knot.at || '') && b4.includes('ch2-join') && b4.includes('ch2-tree') && b5 === 'ch2-flip' && shown,
+          { upOk, down: down && down.at, ch1Gone, b0, b1, b2, b3, b4, b5, shown });
+        // 舊存檔：第二章的進度清掉，身上的與燈帽留著，紙背櫃裡、囊裡的搬到地縫旁的櫃，人在紙背的送回地縫旁；清過一次就不再清
+        g.save(); const base = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), cr = base.player.ch2.crack, old = JSON.parse(JSON.stringify(base));
+        old.player.ch2 = { been: 2, side: 'back', crack: cr, hat: base.player.ch2.hat, knots: { NE: 3 }, trust: 5, houtu: { met: 2, told: 1 }, knotTip: 1 };
+        old.back = { v: 1, anchor: cr, world: { chests: { '5,5': [{ n: '木', c: 5 }] }, bags: { '6,6': [{ n: '石', c: 2 }] } }, ents: [] };
+        old.player.bag = (old.player.bag || []).filter(x => x.n !== '華').concat([{ n: '華', c: 2 }]);
+        document.querySelectorAll('.toast').forEach(t => t.remove());
+        g.load(JSON.parse(JSON.stringify(old)));
+        const chestOf = () => [...g.world.chests.entries()].find(([k, v]) => v.some(x => x.n === '木' && x.c === 5) && v.some(x => x.n === '石' && x.c === 2));
+        const ck = chestOf(), cxy = ck && U.unkey(ck[0]), r1 = { under: g.under(), gen: p.ch2.gen, knots: !!p.ch2.knots, trust: p.ch2.trust, been: p.ch2.been, hat: p.ch2.hat === base.player.ch2.hat, crack: !!p.ch2.crack && p.ch2.crack[0] === cr[0], hua: g.count('華') === 2, chest: !!ck && g.world.get(cxy[0], cxy[1]) === '櫃' && Math.hypot(cxy[0] - cr[0], cxy[1] - cr[1]) <= 16, near: Math.hypot(p.x - cr[0], p.y - cr[1]) <= 14, toast: [...document.querySelectorAll('.toast')].some(t => /第二章重新開始/.test(t.textContent)) };
+        g.save(); const again = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); document.querySelectorAll('.toast').forEach(t => t.remove()); g.load(again);
+        const r2 = { gen: p.ch2.gen, toast: [...document.querySelectorAll('.toast')].some(t => /第二章重新開始/.test(t.textContent)), chest: !!chestOf() };
+        g.load(JSON.parse(JSON.stringify(base)));
+        ok('v0.10.32 (user): an older save’s chapter two starts over — the back of the paper, cords, trust and Houtu are cleared and you stand beside the rift above; what you carry and the upgraded lamp hat stay; things left in chests and bags below come up into a chest by the rift; a toast says so; once cleared it is never cleared again',
+          !r1.under && r1.gen === 1 && !r1.knots && !r1.trust && r1.been === undefined && r1.hat && r1.crack && r1.hua && r1.chest && r1.near && r1.toast && r2.gen === 1 && !r2.toast && r2.chest, { r1, r2 });
+        ok('v0.10.32 (user): a pillar shard (柱) no longer looks like a stone wall (壁) — old gold, smaller, lying tilted like a fallen piece', (G.DB['柱'].tilt || 0) < -0.3 && G.BACK_INK['柱'] !== G.BACK_INK['壁'] && G.DB['柱'].vis[0] < G.DB['壁'].vis[0], { tilt: G.DB['柱'].tilt, ink: [G.BACK_INK['柱'], G.BACK_INK['壁']] });
+      }
       C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > U_r4(250 * 1899 / 899) - 10 && p.worn['帽'].fuel <= U_r4(250 * 1899 / 899);   /* v0.10.25：升級照 1899／899 補（原本 1000／500＝五百） */ p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
       ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead, fuel: p.worn['帽'] && p.worn['帽'].fuel });
     } finally {

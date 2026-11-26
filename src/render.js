@@ -749,6 +749,7 @@
           let bx = 0, by = 0, bd = 99; for (const [cx2, cy2] of lean) { const dd = Math.max(Math.abs(cx2 - x), Math.abs(cy2 - y)); if (dd < bd) { bd = dd; bx = cx2 - x; by = cy2 - y; } }
           if (bd > 0 && bd <= 9) { const k = 1 - (bd - 1) / 9, n = Math.hypot(bx, by); rot += 0.34 * k * bx / n; dx += T * 0.1 * k * bx / n; dy += T * 0.1 * k * by / n; }
         }
+        if (d.tilt) rot += d.tilt;   // v0.10.32 斜躺著畫的字（紙背的柱：天柱斷下來的碎塊）
         if (jig) { const j = jig.get(U.key(x, y)); if (j) { dx += j[0] * T; dy += j[1] * T; rot += j[2]; } }
         if (d.kind === 'water') dy += Math.sin(now * 1.6 + x * 0.9 + y * 1.3) * 1.8;
         if (d.kind === 'fire' || burning) { scale *= 1 + 0.1 * Math.sin(now * 15 + r); rot += Math.sin(now * 9 + (r & 31)) * 0.06; }

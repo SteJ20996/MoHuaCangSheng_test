@@ -41,7 +41,8 @@
     flavor: '蕓：〈夢溪筆談·辯證一〉「古人藏書辟蠹用蕓。蕓，香草也，今人謂之七里香者是也」。紙背只在東南的潮地裡長。三株加一塊麻布，縫成蕓囊。採過的三日後再長。',
     enFlavor: 'Rue: “The ancients kept bookworms from their books with yun. Yun is a fragrant herb, what people now call seven-li fragrance” (Mengxi Bitan). On the back of the paper it grows only in the damp southeast. Three plants and a piece of hemp cloth sew into a rue sachet. It grows back three days after picking.',
     jaFlavor: '芸：〈夢渓筆談·弁証一〉「古人書を蔵するに蠹を辟くるに蕓を用ふ。蕓は香草なり、今人の七里香と謂ふ者是れなり」。紙の裏では南東の湿地にしか生えない。三株と麻布一枚で芸香袋を縫う。採ったところは三日でまた生える。' });
-  tile('柱', { s: 9, name: '柱石', kind: 'rock', walk: 0.6, opaque: false, yield: { '柱石': 1 }, time: 2.5, need: '鎬', en: 'pillar shard', ja: '柱のかけら',
+  tile('柱', { s: 9, name: '柱石', kind: 'rock', walk: 0.6, opaque: false, vis: [0.8, 0.95], tilt: -0.55,   // v0.10.32 使用者：「柱畫得跟壁更不像」——舊金色、小一點、斜躺著（斷下來的碎塊），不像直立的灰壁
+    yield: { '柱石': 1 }, time: 2.5, need: '鎬', en: 'pillar shard', ja: '柱のかけら',
     flavor: '柱：天柱斷下來的碎塊。〈天文訓〉「天柱折，地維絕」——斷的那一下，碎塊掉到紙背，散在地縫四周，爬得過去。拿鎬鑿得下來。玄虎守著它。',
     enFlavor: 'A shard of the Pillar of Heaven. “The Pillar of Heaven broke and the cords of the earth snapped” (Tianwen): when it broke, the shards fell through to the back of the paper and lie scattered around the rift; you can clamber over them. A pick can chip them free. A black tiger guards them.',
     jaFlavor: '柱：折れた天柱のかけら。〈天文訓〉「天柱折れ、地維絶ゆ」——折れたとき、かけらが紙の裏へ落ち、裂け目のまわりに散らばった。乗り越えられる。鶴嘴で削り取れる。玄虎がこれを守っている。' });
@@ -49,7 +50,7 @@
     flavor: '撐：天柱的柱石做的一根撐。立在地縫三格內，后土拉總繩時，紙翻得慢一成半；最多算兩根。',
     enFlavor: 'A prop made from stone of the Pillar of Heaven. Stood within three tiles of the rift, it slows the paper’s turning by 15% when Houtu hauls the headrope; at most two count.',
     jaFlavor: '突っ張り：天柱の柱石で作った支え。裂け目から三マス以内に立てておけば、后土が総縄を引いたとき紙のめくれが一割五分遅くなる。数えるのは二本まで。' });
-  Object.assign(BACK_INK, { '拓': '#d9d2c2', '蠹': '#cdbb98', '玄虎': '#b9b2a4', '燕': '#c7ccd6', '蕓': '#b9d6a0', '柱': '#d8d0c0', '撐': '#d6c19a' });
+  Object.assign(BACK_INK, { '拓': '#d9d2c2', '蠹': '#cdbb98', '玄虎': '#b9b2a4', '燕': '#c7ccd6', '蕓': '#b9d6a0', '柱': '#d9ac5f', '撐': '#d6c19a' });
   const item = (k, o) => { if (!ITEMS[k]) ITEMS[k] = Object.assign({ ch2: true, kind: 'item' }, o); };
   item('拓片', { s: 12, flavor: '拓片：拓影化在黑水裡留下的一張紙，正面的字反著印在上頭。一張抄得成兩張符紙。', enFlavor: 'A rubbing: the sheet left when a rubbing dissolved in black water, the words from the front printed on it in reverse. One makes two talisman sheets.', jaFlavor: '拓片：拓影が黒水に溶けて残った紙。表の字が裏返しに写っている。一枚で符紙が二枚作れる。' });
   item('蕓囊', { s: 38, ward: '蠹', flavor: '蕓囊：麻布縫的小囊，裡頭裝蕓草。帶在囊裡，蠹不近身（五格內就退）。', enFlavor: 'A rue sachet: a little hemp bag stuffed with rue. Carried in your bag, it keeps bookworms off (they back away within five tiles).', jaFlavor: '芸香袋：麻布の小袋に芸草を詰めたもの。袋に入れておけば紙魚は寄ってこない（五マス以内で退く）。' });

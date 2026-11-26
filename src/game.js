@@ -19,6 +19,7 @@
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
   const GAME_VER = 'v0.10.32';   // 版號（吐槽時附上；每次改版號跟著改）
+  const CH2_GEN = 1;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -738,6 +739,36 @@
     darkness() { return 1 - this.daylight(); }
     viewDark() { return Math.max(this.darkness(), (this.player.caveK || 0) * CAVE_DARK); }   // 看得見多少：洞窟裡白天也黑（v0.7）；魄、獸的晝夜照 darkness()
     frontSer() { if (this.under()) this.front.time = this.world.time; return this.front.serialize(); }   // 存檔的 world 一律是地上那一張（v0.10.0）：人在紙背時把同一個鐘抄過去
+    // v0.10.32（使用者 2026-11-26：「現有的第二章進度看看能不能先全部退回到翻過紙面之前。因為玩家在紙背上太難了解遊戲任務和進程了」；
+    // 選了「清進度、留物品」，docs/DAILY.md〈一百八十三〉）：v0.10.32 以前的存檔，第二章的紀錄（紙背那一張、結、交情、長明株、后土與噎鳴、翻紙與結局……）整個清掉，
+    // 下次下去從頭來；身上帶的東西都留著，升級過的燈帽也照舊（那是身上的東西）；紙背櫃裡、囊裡的東西搬到地縫旁的櫃裡；人在紙背的送回天柱下的地縫旁。
+    // 只做一次：清過的、或 v0.10.32 起開始的第二章，p.ch2 帶 gen（ch2/back.js 的 st() 也補上），不再清。照存檔的原文做，趕在讀進任何東西之前（第二章與本體都可能先碰 p.ch2）
+    static ch2ResetRaw(s) {
+      const sp = s && s.player, st = sp && sp.ch2; if (!st || typeof st !== 'object' || st.gen >= CH2_GEN) return null;
+      const prog = Object.keys(st).filter(k => ['crack', 'gen', 'side', 'hat', 'keep', 'reset'].indexOf(k) < 0);
+      if (!prog.length && !s.back && st.side !== 'back') { st.gen = CH2_GEN; return null; }   // 沒走過紙背：只補記號
+      const items = [], take = (it) => { if (!it || typeof it !== 'object') return; if (Array.isArray(it.items)) { it.items.forEach(take); return; } if (typeof it.n === 'string') items.push(it); };
+      const bw = s.back && s.back.world; if (bw) for (const m of [bw.chests, bw.bags]) for (const k in (m || {})) (Array.isArray(m[k]) ? m[k] : []).forEach(take);
+      const wasBack = st.side === 'back';
+      sp.ch2 = { gen: CH2_GEN, reset: GAME_VER, side: 'front' }; for (const k of ['crack', 'hat', 'keep']) if (st[k] !== undefined) sp.ch2[k] = st[k];   // 地縫的位置、燈帽升級過、還沒還回來的東西留著
+      delete s.back;
+      return { items, wasBack };
+    }
+    ch2ResetPlace(r) {   // 讀完地上那一張以後：人在紙背的送回地縫旁，紙背的東西裝進地縫旁的櫃，說一聲
+      const p = this.player, w = this.world, c = p.ch2 && p.ch2.crack, ok = (x, y) => { const d = DB[w.get(x, y)]; return d && d.walk > 0 && d.kind !== 'water' && !d.bog && d.kind !== 'object' && d.kind !== 'place' && !this.ents.at(x, y) && !(x === p.x && y === p.y); };
+      if (r.wasBack) { const at = c ? this.nearestTile(c[0] + 1, c[1] + 2, (x, y) => ok(x, y) || (x === p.x && y === p.y), 12) : null; if (at) { p.x = at[0]; p.y = at[1]; } else { p.x = this.spawn.x; p.y = this.spawn.y; } p.sailing = false; p.swimming = false; }
+      const odd = r.items.filter(it => !G.item(it.n)); if (odd.length) { p.ch2.keep = (p.ch2.keep || []).concat(odd); r.items = r.items.filter(it => G.item(it.n)); }   // 這一份認不得的（沒有第二章時的若華、螢囊……）照 v0.10.8 收在 keep，裝回第二章再還
+      let boxes = 0;
+      for (let i = 0; i < r.items.length; i += CHEST_SLOTS) {
+        const at = c ? this.nearestTile(c[0] + 1, c[1] - 2 - boxes, ok, 14) : this.nearestTile(p.x + 1, p.y, ok, 14); if (!at) break;
+        w.set(at[0], at[1], '櫃'); w.chests.set(U.key(at[0], at[1]), r.items.slice(i, i + CHEST_SLOTS)); boxes++;
+      }
+      const lost = r.items.length - Math.min(r.items.length, boxes * CHEST_SLOTS);
+      this.toast(tr('第二章重新開始', 'Chapter Two starts over', '第二章をはじめから'),
+        tr('紙背改過了，這一局原本的第二章進度清掉，紙背、四維、交情、長明株都從頭來；身上帶的東西都留著。地縫還在天柱下，順著地維下去就重新開始。' + (r.wasBack ? '你回到了天柱下的地縫旁。' : '') + (boxes ? '紙背櫃裡、囊裡的東西搬了上來，在地縫旁的櫃裡。' : '') + (lost ? '有 ' + lost + ' 樣放不下，沒能搬上來。' : '') + '不知道下一步，按畫面上方的「下一步」（I）。',
+          'The back of the paper has changed, so this game’s Chapter Two progress has been cleared: the back, the four cords, trust and the ever-bright trees all start again. Everything you carry stays with you. The rift is still beneath the Pillar of Heaven; climb down the cord to begin again.' + (r.wasBack ? ' You are back beside the rift.' : '') + (boxes ? ' What was in chests and bags below has been brought up, into the chest(s) beside the rift.' : '') + (lost ? ' ' + lost + ' item(s) had no room and could not be brought up.' : '') + ' Not sure what to do? Press “Next step” at the top of the screen (I).',
+          '紙の裏が変わったため、この一局の第二章の進み具合は消えた。紙の裏、四維、交情、長明株はみなはじめから。身につけたものはすべて残る。裂け目は天柱の下にあり、地維を伝って下りればやり直せる。' + (r.wasBack ? '裂け目のそばに戻った。' : '') + (boxes ? '紙の裏の櫃や袋の中身は上へ運び、裂け目のそばの櫃に入れた。' : '') + (lost ? lost + ' 個は置き場がなく運べなかった。' : '') + '次に何をするか迷ったら、画面上の「次の一歩」（I）を。'), 20000);
+    }
     ch2Orphan() {   // 存檔人在紙背，這一份卻沒有第二章：送回天柱下的地縫旁
       const p = this.player, c = p.ch2 && p.ch2.crack, ok = (x, y) => { const d = DB[this.world.get(x, y)]; return d && d.walk > 0 && d.kind !== 'water' && !this.ents.at(x, y); };
       p.ch2.side = 'front'; const at = c ? this.nearestTile(c[0], c[1] + 2, ok, 12) : null;
@@ -6820,17 +6851,18 @@
       if (!w.stoves.size) add({ id: 'stove', cat: 'live', w: L < SHIP_LEVEL ? 66 : 22, help: '灶',   // v0.9.147：出得了海以後，這幾樣基本的不再壓過主線
         t: tr('砌一座灶', 'Build a stove', 'かまどを築く'),
         d: tr('石六塊在製作欄做一座灶，放在地上，選中木面向它按 F 添柴生火：烤吃的，冷了在火邊取暖。', 'Six stones make a stove in the craft panel. Set it down, then face it with wood selected and press F to light it: grill your food, and warm yourself by it when you are cold.', '石六つで製作からかまどを作り、地面に置く。木を選んで向き合い F で薪をくべて火を起こす：食べ物を焼き、寒ければ火のそばで温まる。') });
+      const under = !!(this.under && this.under());   // v0.10.32 在紙背：第一章那幾條（魄夜、燈、屋、膽氣、船、四方）不說，換第二章的（ch2.nextSteps）
       const near = !pastGhost && left <= 2, light = w.lamps.size > 0 || hat;
-      if (!pastGhost && left <= 3) add({ id: 'ghost', cat: 'live', w: left <= 1 ? 95 : 78, help: '魄',
+      if (!under && !pastGhost && left <= 3) add({ id: 'ghost', cat: 'live', w: left <= 1 ? 95 : 78, help: '魄',
         t: left <= 0 ? tr('今夜魄會來', 'Wraiths come tonight', '今夜は魄が来る') : tr('準備第 ' + ghost + ' 夜', 'Get ready for night ' + ghost, ghost + ' 夜目に備える'),
         d: tr('第 ' + ghost + ' 夜起，夜裡有魄：怕光、會穿磚。地上的燈三格內魄就煙滅；身上戴燈帽（麻布二、蠟燭一）或拿著火把，魄就近不了身。睡在夠小的屋子裡最穩。', 'From night ' + ghost + ' wraiths come out after dark: they fear light and pass through bricks. A lamp on the ground destroys any wraith within three tiles; wear a lamp hat (two hemp cloth, one candle) or hold a torch and they keep their distance. Sleeping in a small enough hut is safest.', ghost + ' 夜目から夜に魄が出る：光を嫌い、煉瓦をすり抜ける。地面の灯から三マス以内なら魄は消える。灯帽（麻布二・蝋燭一）をかぶるか松明を持てば寄ってこない。十分に小さな小屋で眠るのがいちばん確か。') });
-      if (!light) add({ id: 'lamp', cat: 'live', w: near ? 90 : L < SHIP_LEVEL ? 52 : 21, help: '魄',
+      if (!under && !light) add({ id: 'lamp', cat: 'live', w: near ? 90 : L < SHIP_LEVEL ? 52 : 21, help: '魄',
         t: tr('點一盞燈', 'Light a lamp', '灯をともす'),
         d: tr('石子一、草三、木二做四根火把；石二加一根火把做成燈，放在地上長明不滅。屋裡、門口各放一盞。', 'One pebble, three grass and two wood make four torches; two stones and a torch make a lamp that burns on the ground forever. Put one inside your hut and one at the door.', '小石一・草三・木二で松明が四本。石二と松明一本で灯ができ、地面に置けば消えない。小屋の中と戸口に一つずつ。') });
-      if (!housed) add({ id: 'hut', cat: 'live', w: near ? 88 : L < SHIP_LEVEL ? 50 : 20, help: '小屋',
+      if (!under && !housed) add({ id: 'hut', cat: 'live', w: near ? 88 : L < SHIP_LEVEL ? 50 : 20, help: '小屋',
         t: tr('砌一間小屋', 'Build a hut', '小屋を築く'),
         d: tr('土二、草一做兩塊磚，木三做門；用磚圍一圈、留一扇門，屋裡放床（棉六、木二），夜裡面向床按 R 睡。圍得夠小，獸與魄都進不來（多小看難度）。', 'Two earth and one grass make two bricks, three wood a door; ring yourself with bricks, leave a door, and put a bed inside (six cotton, two wood) — face it at night and press R to sleep. Small enough, and neither beasts nor wraiths get in (how small depends on difficulty).', '土二・草一で煉瓦二つ、木三で戸。煉瓦で囲んで戸を一つ残し、中に寝床（綿六・木二）。夜に寝床に向いて R で眠る。十分小さければ獣も魄も入れない（どれだけ小さいかは難易度しだい）。') });
-      if (L < SHIP_LEVEL) add({ id: 'cour', cat: 'main', w: 44, help: '膽氣',
+      if (under) { /* 紙背 */ } else if (L < SHIP_LEVEL) add({ id: 'cour', cat: 'main', w: 44, help: '膽氣',
         t: tr('把膽氣攢到八重（現在 ' + L + ' 重）', 'Raise your courage to tier 8 (now ' + L + ')', '胆力を八段まで上げる（いま ' + L + ' 段）'),
         d: tr('採集、製作、斃獸都長膽氣，右上角那一圈就是。八重可以造船，海那頭還有地方可去。', 'Gathering, crafting and slaying beasts all raise your courage — the ring at the top right. At tier 8 you can build a boat; there is more beyond the sea.', '採集、製作、獣を倒すことで胆力が上がる。右上の輪がそれ。八段で船が造れ、海の向こうにも行く先がある。') });
       else if (!ship && !isle) add({ id: 'ship', cat: 'main', w: 72, help: '船',
@@ -6839,7 +6871,7 @@
       else if (!isle) add({ id: 'isle', cat: 'main', w: 60, help: demo ? '海' : '群島',
         t: demo ? tr('坐船去近島', 'Sail to the nearby isle', '船で近くの島へ') : tr('渡海登上別的陸地', 'Cross the sea to another land', '海を渡って別の陸へ'),
         d: demo ? tr('本島外的海上有一座近島，坐船過去走一走。船上 1 左 2 上 3 下 4 右開船，靠岸按 F 連人帶船收回。', 'Out at sea beyond the home island lies a nearby isle; sail over and walk it. On board, 1 left, 2 up, 3 down, 4 right to steer; at the shore, F lands you and stows the boat.', '本島の外の海に近くの島がある。船で渡って歩いてみよう。船の上では 1 左・2 上・3 下・4 右で舵を取り、岸に着いたら F で船ごと上がる。') : tr('海上散著大小陸地與孤嶼；四百格以上的陸地頭一回登上可以取個名字。船上 1 左 2 上 3 下 4 右開船，靠岸按 F 連人帶船收回。', 'Lands large and small and lone islets lie scattered across the sea; the first time you set foot on one of 400 tiles or more, you name it. On board, 1 left, 2 up, 3 down, 4 right to steer; at the shore, F lands you and stows the boat.', '海には大小の陸と孤島が散らばっている。四百マス以上の陸に初めて上がると名を付けられる。船の上では 1 左・2 上・3 下・4 右で舵を取り、岸に着いたら F で船ごと上がる。') });
-      if (!demo) this.nextLate(add, { L, ship, isle });   // 試玩打包時整段剪掉（scripts/demo/cut.mjs 的 BLANK_ALL）
+      if (!demo && !under) this.nextLate(add, { L, ship, isle });   // 試玩打包時整段剪掉（scripts/demo/cut.mjs 的 BLANK_ALL）
       if (this.ch2 && this.ch2.nextSteps) { try { for (const o of this.ch2.nextSteps() || []) add(o); } catch (e) { /* 第二章那頭出錯不礙這一頁 */ } }
       // 走走看看：幾件不在主線上的事，照日子輪著出，提醒這是開放世界
       const side = [
@@ -6848,7 +6880,7 @@
         { id: 'sketch', help: '寫生', ok: true, t: tr('寫生一幅', 'Sketch the view', '写生を一枚'), d: tr('按 X 把眼前的景定住，挑畫幅、題字、印，存成一幅畫。', 'Press X to hold the scene still, choose a format, an inscription and a seal, and save it as a painting.', 'X で目の前の景色を止め、画幅・題字・印を選んで一枚の絵にする。') }
       ].concat(demo ? [] : this.nextSideLate());
       const off = this.day() % side.length;
-      side.forEach((o, i) => { if (o.ok) add({ id: o.id, cat: 'side', w: 12 + ((i - off + side.length) % side.length === 0 ? 3 : 0) - i * 0.1, help: o.help, t: o.t, d: o.d }); });
+      if (!under) side.forEach((o, i) => { if (o.ok) add({ id: o.id, cat: 'side', w: 12 + ((i - off + side.length) % side.length === 0 ? 3 : 0) - i * 0.1, help: o.help, t: o.t, d: o.d }); });
       return out.sort((a, b) => b.w - a.w);
     }
     nextLate(add, s) {   // v0.9.147 試玩以外才有的：傳送點、四方神獸、大魔王、共工、還願（試玩打包時整段剪掉）
@@ -8135,6 +8167,7 @@
       if (this.purseAt) this.closePurse();   // v0.8.29 荷包的介面也不跨檔
       this.rush = !!s.rush && !s.demo;   // v0.9.142 衝榜跟著存檔；v0.9.144 使用者定：試玩的存檔搬進正式版一律不衝榜（試玩開不了衝榜，帶著 rush 的試玩存檔只可能是改過的）
       { const pre = this.sealPre && this.sealPre.s === s ? this.sealPre.bad : null; this.sealPre = null; const bad = this.sealOn !== false && (pre !== null ? pre : Game.sealBad(s)); this.edited = !!s.edited || bad; if (bad && !s.edited) setTimeout(() => this.toast(tr('存檔改過', 'Edited save', '改変されたセーブ'), tr('這份存檔被手改過：照樣能玩，只是這一局拿到的成就、龍虎榜只記在本機，不報給 Steam。', 'This save has been edited by hand. You can play on, but achievements and Hall of Legends times from this game stay on this machine and are not reported to Steam.', 'このセーブは手で書き換えられている。そのまま遊べるが、この局の実績と天下番付はこの機械にだけ記録され、Steam には報告しない。'), 'warn'), 1200); }   // v0.9.141 輕封：要在 tame 之前驗（tame 會改字）
+      const ch2Reset = Game.ch2ResetRaw(s);   // v0.10.32 使用者定：舊存檔的第二章進度清掉、留物品（只一次）
       Game.tame(s);   // v0.9.35：人身上記的字（地名、匾、成就……）拿掉角括號，匯入的存檔夾帶不了標籤
       if (this.front && this.world !== this.front) { this.world = this.front; this.ents = this.frontEnts; }   // v0.10.0：在紙背時讀檔（換難度、測試）——先回到地上那一張，存檔的 world 一律是地上
       if (this.ch2) { this.ch2.back = null; this.ch2.backEnts = null; this.ch2.look = null; }   // 紙背照這一份存檔重開
@@ -8277,6 +8310,7 @@
         this.ents.list = this.ents.list.filter(e => e.type !== '龍'); p.dragon = false;
         this.toast(tr('小龍入了魂環', 'The little dragon joined the soul ring', '小龍が魂環に入った'), tr('跟著你的小龍化進了右上角的魂環（青龍那三分之一）。牠不再照路、驅魄，青龍教的水性與船回命照舊。', 'The little dragon that followed you has become part of the soul ring at the top right (the Azure Dragon’s third). It no longer lights the way or drives off wraiths; the Azure Dragon’s gifts, the ways of the water and self-mending boats, remain.', 'ついてきた小龍は、右上の魂環（青龍の三分の一）に溶け込んだ。もう道を照らしたり魄を追い払ったりはしないが、青龍に教わった水練と船の自己修復はそのまま。'), 10000);
       }
+      if (ch2Reset) this.ch2ResetPlace(ch2Reset);
       this.backRaw = s.back || null; if (this.ch2) this.ch2.load(s); else if (p.ch2 && p.ch2.side === 'back') this.ch2Orphan();
       { const B = this.ch2 && this.ch2.back; if (B && B !== this.front && (this.durOld || this.hatK)) for (const m of [B.chests, B.bags]) for (const L of (m ? m.values() : [])) { if (this.durOld) this.durUp(L); if (this.hatK) this.hatUp899(L, this.hatK); } }   // v0.10.28（整體糾察）v0.10.25 的換算也換紙背那一張的櫃與小囊（紙背在這裡才讀進來，上面那一段只換到地上）   // v0.10.0：紙背那一張；沒有第二章（沒買 DLC）就送回天柱下，紙背的東西照原樣留在存檔裡
       p.rx = p.x; p.ry = p.y; p.moveT = 0;
