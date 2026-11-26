@@ -34,7 +34,7 @@
   }
   function tick() {   // 要不要露出來；按著的鍵被遊戲清掉了就再按回去
     const g = game(), pad = $('touchpad'); if (!pad) return;
-    const show = pref() && !!g && !g.paused && !g.gaze && !(g.player && g.player.dead) && $('start') && $('start').classList.contains('hidden');
+    const show = pref() && !!g && !g.paused && !(g.panelOpen && g.panelOpen()) && !g.gaze && !(g.player && g.player.dead) && $('start') && $('start').classList.contains('hidden');   // v0.9.148（審查⑤）面板開著時遊戲停著卻不算 paused：觸控鈕浮在面板上，按住「取」補送的 E 還會把剛打開的面板關掉
     if (show !== S.shown) { S.shown = show; pad.classList.toggle('hidden', !show); if (!show) release(); }
     if (show && g && g.keys) { for (const c of S.held) if (!g.keys.has(c)) send('keydown', c); for (const [c] of S.btn) if ((c === 'KeyE') && !g.keys.has(c)) send('keydown', c); }
   }

@@ -19,8 +19,8 @@
     this.muted = !!v; try { localStorage.setItem(MUTE_KEY, this.muted ? '1' : '0'); } catch (e) { /* 無痕 */ }
     this.rainSync(); if (window.AMB) AMB.sync(); if (this.muted && this.wNode) this.whisper(null); this.syncButtons(); return this.muted;   // v0.9.116：靜音連背景聲
   };
-  SFX.syncButtons = function () { document.querySelectorAll('[data-sound]').forEach(b => b.classList.toggle('on', (b.dataset.sound === 'off') === this.muted)); };
-  document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-sound]'); if (!b) return; SFX.setMuted(b.dataset.sound === 'off'); });
+  SFX.syncButtons = function () { document.querySelectorAll('[data-sound]').forEach(b => b.classList.toggle('on', (b.dataset.sound === 'off') === this.muted)); const g = window.XIEYI && XIEYI.game; if (g && g.ambVolUI) g.ambVolUI(); };   // v0.9.148（審查㉔）背景聲那一列跟著靜音
+  document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-sound]'); if (!b) return; SFX.setMuted(b.dataset.sound === 'off'); const g = window.XIEYI && XIEYI.game; if (g) g.msgUntil = 0; });   // v0.9.148（審查㉔）按 N 留下的「已靜音／聲音已開」一併收掉
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => SFX.syncButtons()); else setTimeout(() => SFX.syncButtons(), 0);   // v0.9.116：靜音連背景聲一起收；v0.9.123 連魄的低語
   // 雨聲：一段低通噪聲循環，起雨淡入、收雨淡出；靜音或暫停時收起
   SFX.rain = function (on) { this.rainOn = !!on; this.rainSync(); };
