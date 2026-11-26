@@ -19,6 +19,7 @@
 - `ach-glyphs.js`：那十五枚小印的字形（`scripts/ach-art/make-glyphs.cjs` 產的，別手改）。
 - `descent.js`：下去與上來的過場（`CH2_CUT`，由 `scripts/mock/descent.html` 搬來）。
 - `descent-audio.js`：過場的聲音（`CH2_AUDIO`，由 `scripts/mock/descent-audio.html` 搬來）。
+- `murmur.js`：對話的低語（v0.10.43，`MURMUR`：`VOICES`、`play()`、`length()`；試聽稿 `scripts/talk-murmur/`）。黃獸左右、后土、噎鳴各一種音色、各一段固定旋律；`back.js` 的 `murmur()` 在說話框一打開時照說話的是誰放。
 - `ending.js`：三種結局的畫面（v0.10.16，`CH2_END`）：翻、斷、透。
 
 `index.html` 在 `src/game.js` 前載這幾個檔；沒有它們，`game.ch2` 是 `null`，遊戲照舊只有地上。
