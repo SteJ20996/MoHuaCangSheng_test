@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.40';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.41';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -367,7 +367,7 @@
   };   // 〔標題, 英文標題, 說明, 英文說明〕（v0.9.84）
   const KILL_ONLY_LEVEL = 22, KILL_DAY = 0.8, KILL_NIGHT = 1.05;   // 廿二重起膽氣只從斃敵對生靈得來（製作採集讀碑都不長）；斃敵的膽氣白日八成、夜裡加半成（四捨五入）
   const WARN_LIGHT = 0.5, WARN_POP = 0.25;    // 五條數值不到五成亮燈、不到四分之一彈窗提醒（回到五成以上才會再提醒）
-  const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 899, HAT2_FUEL = 1899, HAT2_LIGHT = 7.4;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500；v0.9.140 使用者定：500 → 899，升級過的 1000 → 1899（main 的 v0.10.25））；v0.10.0 使用者定：打完第一章、第一次順著地維下去，燈帽自己升級——一根蠟燭 1000 息、全黑時看得見十格（4.5 − 1.5 + 7.4 = 10.4；六格全亮、六到十格漸暗，畫法在 render.js），地上地下同一套
+  const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 1000, HAT2_FUEL = 2000, HAT2_LIGHT = 7.4;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500；v0.9.140 使用者定：500 → 899，升級過的 1000 → 1899（main 的 v0.10.25）；v0.9.151／v0.10.41 使用者定：取整到 1000／2000）；v0.10.0 使用者定：打完第一章、第一次順著地維下去，燈帽自己升級——一根蠟燭 1000 息、全黑時看得見十格（4.5 − 1.5 + 7.4 = 10.4；六格全亮、六到十格漸暗，畫法在 render.js），地上地下同一套
   const TOOL_HASTE = { steel: 1.2, tung: 1.35 };   // v0.9.136 使用者定：鋼具採得快兩成、鎢鋼具快三成五（速度乘這個，要花的時間除以它；只在用得上那把具時算）
   const TOTEM_TAKEN_MIN = 0.6;   // v0.9.137 使用者定：山海衣太強——山海衣那一層壓不到受傷六成以下（衣甲本身的減傷照舊）
   const PAD_FOE_LAND = 5, PAD_FOE_SEA = 3;   // v0.9.136 使用者定：手柄按右搖桿，陸上五格、海上三格內有敵對的生靈就是打，沒有才是切換走路／選裝備
@@ -797,7 +797,7 @@
       const loose = (x, y) => { const ch = w.get(x, y), d = DB[ch]; return d && ch !== '田' && d.walk > 0 && d.kind !== 'water' && !d.bog && d.kind !== 'object' && d.kind !== 'place' && !d.light && !d.crop && !bagAt(x, y) && !this.ents.at(x, y) && !(x === p.x && y === p.y); };
       const free = (x, y) => { const d = DB[w.get(x, y)]; return loose(x, y) && d.kind === 'ground' && !d.yield && !(w.stele && w.stele(x, y)) && !(this.ch2 && this.ch2.onCrack && this.ch2.onCrack(x, y)); };   // 審查⑯：櫃不蓋燐、田、苗、秀、沙、樹、囊、碑
       if (r.wasBack) { const at = c ? this.nearestTile(c[0] + 1, c[1] + 2, (x, y) => loose(x, y) || (x === p.x && y === p.y), 12) : null; if (at) { p.x = at[0]; p.y = at[1]; } else { p.x = this.spawn.x; p.y = this.spawn.y; } p.sailing = false; p.swimming = false; }
-      renameItems(r.items); if (this.hatOld) this.hatUp(r.items); if (this.durOld) this.durUp(r.items); if (this.hatK) this.hatUp899(r.items, this.hatK);   // 審查⑬：跟身上、地上的一樣換算（耐久、燈帽燃料、改過名的）
+      renameItems(r.items); if (this.hatOld) this.hatUp(r.items); if (this.durOld) this.durUp(r.items); if (this.hatK) this.hatUp899(r.items, this.hatK); if (this.hat151) this.hatUp1000(r.items, this.hat151[0], this.hat151[1]);   // v0.10.41 燈帽 1000／2000 也補；審查⑬：跟身上、地上的一樣換算（耐久、燈帽燃料、改過名的）
       const keep = [], pick = (list) => list.filter(it => { if (it && !G.item(it.n)) { keep.push(it); return false; } if (it && Array.isArray(it.store)) it.store = pick(it.store); return true; });   // 審查⑰：這一份認不得的（沒有第二章時的若華、螢囊……），櫃裡的櫃也一層層收進 keep
       r.items = pick(r.items); if (keep.length) p.ch2.keep = (p.ch2.keep || []).concat(keep);
       const lists = []; let cur = [], used = 0;   // 照格數裝（孤帆兩格、方舟五格）
@@ -1496,7 +1496,7 @@
     hatLight() { const h = this.hat(); if (!h || !(h.fuel > 0)) return 0; if (this.ch2 && this.ch2.hatOut && this.ch2.hatOut()) return 0; if (this.hat2()) return this.player.hatIdle ? 0 : HAT2_LIGHT; return ITEMS['燈帽'].light; }   // v0.10.7：升級過的燈帽在身邊有別的光（手上的螢囊、若華、燈）時真的熄著，不再白亮著（原本只是不燒蠟燭）
     hat2() { const c = this.player && this.player.ch2; return !!(c && c.hat); }   // v0.10.0：燈帽升級了沒（第一次順著地維下去時升級，ch2/ 叫 hatUpgrade()）
     hatMax() { return this.hat2() ? HAT2_FUEL : HAT_FUEL; }
-    hatRefitText() { const two = this.hat2(); return tr('燈帽續上一根蠟燭：' + (two ? '一千八百九十九' : '八百九十九') + '息。', 'The lamp hat takes a fresh candle: ' + (two ? 1899 : 899) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + (two ? '千八百九十九' : '八百九十九') + '秒。'); }   // v0.9.140／v0.10.25 使用者定：899／1899
+    hatRefitText() { const two = this.hat2(); return tr('燈帽續上一根蠟燭：' + (two ? '兩千' : '一千') + '息。', 'The lamp hat takes a fresh candle: ' + (two ? 2000 : 1000) + ' seconds.', '灯の帽子に蝋燭を一本継いだ：' + (two ? '二千' : '千') + '秒。'); }   // v0.9.140／v0.10.25 使用者定：899／1899；v0.9.151／v0.10.41：1000／2000
     hatScale(list, k, cap) { for (const st of list || []) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(cap, U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatScale(st.store, k, cap); } }   // 燈帽剩的蠟燭照比例換算（連櫃裡的櫃）
     lightRadius() { return U.r4(Math.max(Math.max(this.heldLight(), this.hatLight()) * (this.ch2 && this.ch2.lightK ? this.ch2.lightK() : 1), this.ch2 && this.ch2.lightMin ? this.ch2.lightMin() : 0)); }   // v0.10.9：紙背的玄狐尾巴一掃，燈暗一陣（ch2/ 的 lightK）；v0.10.22 至少 lightMin（狐燈）
     lightCol() { const s = this.held(), it = s && ITEMS[s.n]; return it && it.lightCol && this.heldLight() >= this.hatLight() ? it.lightCol : null; }   // v0.10.7：手上的光自己有顏色（螢囊是淡綠）
@@ -2898,7 +2898,7 @@
     // ---------- 玄武取經、惜字亭與許願（v0.8.8） ----------
     trialCap(id) { return id === '共工' ? TRIAL_TRIES : TRIAL_TRIES_BOSS; }   // 有黑叉時九成的影子一卷幾回（v0.8.24 使用者定：大魔王十回、共工的立極三回）
     trialLeft(id) { return Math.max(0, this.trialCap(id) - ((this.player.trialTries || {})[id] || 0)); }   // 有黑叉時這一卷還能試幾回（v0.8.21）
-    talk(title, paras, choices) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）
+    talk(title, paras, choices, opt) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）；v0.10.41 opt：{ who 說話的生靈, points [{x, y, label}] 指給你看的地方 }
       this.talking = { choices }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       $('talk-title').textContent = title; $('talk-text').innerHTML = paras.map(x => '<p>' + (window.PAD ? PAD.glyphs(String(x)) : x) + '</p>').join('');   // v0.9.118：說話裡的按鍵字跟著手柄
       const row = $('talk-row'); row.innerHTML = '';
@@ -2907,12 +2907,63 @@
         if (choices.length > 1 && i === choices.length - 1) b.className = 'ghost';
         b.addEventListener('click', () => this.talkPick(i)); row.appendChild(b);
       });
-      $('talk').classList.remove('hidden');
+      const who = this.talkSpeaker(title, opt);   // v0.10.41 使用者選 D：說話框貼在說話的生靈旁邊，尾巴指著牠；提到的地方在場景裡圈出來
+      this.talkScene = who ? { e: who, points: (opt && opt.points) || [] } : null;
+      if (!this.talkResize) { this.talkResize = () => { if (this.talkScene && !this.placeTalk()) { this.talkScene = null; $('talk').classList.remove('scene'); this.clearTalkMarks(); } }; window.addEventListener('resize', this.talkResize); }
+      $('talk').classList.toggle('scene', !!who); $('talk').classList.remove('hidden');
+      if (who && !this.placeTalk()) { this.talkScene = null; $('talk').classList.remove('scene'); this.clearTalkMarks(); } else if (!who) this.clearTalkMarks();
+    }
+    talkSpeaker(title, opt) {   // 這一段話是誰說的（場景裡的生靈）；手機轉橫的畫面照舊用置中的框
+      if (document.documentElement.classList.contains('rot')) return null;
+      if (opt && opt.who) return opt.who;
+      return this.ch2 && this.ch2.speakerFor ? this.ch2.speakerFor(title) : null;
+    }
+    tileRect(x, y) {   // 一格在螢幕上的位置（跟字塊介紹的 cellRect 一樣算）
+      const R = this.renderer, v = R && R.view, cv = $('world'), b = cv && cv.getBoundingClientRect(); if (!v || !b || !b.width) return null;
+      const k = b.width / (cv.clientWidth || b.width); return { left: b.left + (v.ox + x * v.T) * k, top: b.top + (v.oy + y * v.T) * k, size: v.T * k };
+    }
+    clearTalkMarks() { const sv = $('talk-marks'); if (sv) sv.innerHTML = ''; const pn = document.querySelector('#talk > .panel'); if (pn) { pn.style.left = ''; pn.style.top = ''; } }
+    placeTalk() {   // D：框擺在說話者旁邊（右邊放不下就放左邊），尾巴從框邊指到牠身上；牠身上一圈虛線；提到的地方圈起來、拉一條虛線到框
+      const S = this.talkScene; if (!S) return false;
+      const e = S.e, r = e && this.tileRect(e.rx === undefined ? e.x : e.rx, e.ry === undefined ? e.y : e.ry); if (!r) return false;
+      const W = window.innerWidth, H = window.innerHeight, sx = r.left + r.size / 2, sy = r.top + r.size / 2;
+      if (sx < 0 || sx > W || sy < 0 || sy > H) return false;   // 說話的不在畫面裡：照舊置中
+      const pn = document.querySelector('#talk > .panel'), sv = $('talk-marks'); if (!pn || !sv) return false;
+      const pw = pn.offsetWidth, ph = pn.offsetHeight, gap = r.size * 0.9 + 22, M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const keep = [[sx, sy, r.size * 0.9]], me = this.tileRect(this.player.rx, this.player.ry); if (me) keep.push([me.left + me.size / 2, me.top + me.size / 2, me.size * 0.8]);   // 不蓋住說話的、你、提到的地方
+      for (const q of S.points || []) { const pr = this.tileRect(q.x, q.y); if (pr) keep.push([pr.left + pr.size / 2, pr.top + pr.size / 2, pr.size * 1.2]); }
+      const cand = [[sx + gap, sy - ph * 0.42, 1], [sx - gap - pw, sy - ph * 0.42, -1], [sx - pw / 2, sy - gap - ph, 0], [sx - pw / 2, sy + gap, 0], [sx + gap, sy - ph + 24, 1], [sx - gap - pw, sy - ph + 24, -1], [sx + gap, sy - 24, 1], [sx - gap - pw, sy - 24, -1]];
+      let best = null;
+      for (const [l0, t0, sd] of cand) {   // 右、左、上、下，再右上右下左上左下：放得進畫面、蓋住的最少、離說話的最近
+        const l = cl(l0, M, W - pw - M), t = cl(t0, M, H - ph - M), moved = Math.abs(l - l0) + Math.abs(t - t0);
+        const hits = keep.reduce((n, [x, y, rr], i) => n + (x + rr > l && x - rr < l + pw && y + rr > t && y - rr < t + ph ? (i === 0 ? 100 : 10) : 0), 0);
+        const score = hits * 1000 + moved; if (!best || score < best[3]) best = [l, t, sd, score];
+      }
+      let [left, top, side] = best;
+      pn.style.left = Math.round(left) + 'px'; pn.style.top = Math.round(top) + 'px';
+      const bg = getComputedStyle(pn).backgroundColor || '#efe5cf', ring = r.size * 0.72, svg = [];
+      const tip = (bx, by) => { const a = Math.atan2(by - sy, bx - sx); return [sx + Math.cos(a) * ring, sy + Math.sin(a) * ring]; };
+      let b1, b2, bx, by;   // 尾巴的底在框邊上，尖在說話者身上那一圈
+      if (side) { bx = side > 0 ? left + 2 : left + pw - 2; by = Math.max(top + 18, Math.min(top + ph - 18, sy)); b1 = [bx, by - 11]; b2 = [bx, by + 11]; }
+      else { by = top > sy ? top + 2 : top + ph - 2; bx = Math.max(left + 22, Math.min(left + pw - 22, sx)); b1 = [bx - 11, by]; b2 = [bx + 11, by]; }
+      const t0 = tip(bx, by);
+      svg.push('<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + ring.toFixed(1) + '" fill="rgba(255,214,110,0.10)" stroke="#e7c66a" stroke-width="2" stroke-dasharray="5 4"/>');
+      for (const q of S.points || []) {
+        const pr = this.tileRect(q.x, q.y); if (!pr) continue; const px = pr.left + pr.size / 2, py = pr.top + pr.size / 2; if (px < 0 || px > W || py < 0 || py > H) continue;
+        const ex = Math.max(left, Math.min(left + pw, px)), ey = Math.max(top, Math.min(top + ph, py));
+        svg.push('<line x1="' + ex.toFixed(1) + '" y1="' + ey.toFixed(1) + '" x2="' + px.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="#c0392b" stroke-width="2" stroke-dasharray="7 5" opacity="0.85"/>');
+        svg.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (pr.size * 0.85).toFixed(1) + '" fill="rgba(192,57,43,0.12)" stroke="#c0392b" stroke-width="2.5"/>');
+        if (q.label) svg.push('<text x="' + px.toFixed(1) + '" y="' + (py - pr.size * 1.1).toFixed(1) + '" text-anchor="middle" class="talk-mark-label">' + String(q.label).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) + '</text>');
+      }
+      svg.push('<polygon points="' + [b1, t0, b2].map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="' + bg + '" stroke="#1c1a17" stroke-width="1.5" stroke-linejoin="round"/>');
+      sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H); sv.innerHTML = svg.join('');
+      S.at = { sx, sy, left, top, side, tip: t0 };   // 冒煙測試看這個
+      return true;
     }
     talkPick(i) {
       const t = this.talking; if (!t) return; if (i === 'first') i = t.choices.findIndex(c => !c.off); if (i === 'last') i = t.choices.length - 1;
       const c = t.choices[i]; if (!c || c.off) return;
-      $('talk').classList.add('hidden'); this.talking = null; this.paused = false; if (c.fn) c.fn();
+      $('talk').classList.add('hidden'); $('talk').classList.remove('scene'); this.clearTalkMarks(); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
     }
     askTortoise() {      // 玄武兩格內按 E
       const p = this.player;
@@ -8193,6 +8244,10 @@
       if (!Array.isArray(list)) return;
       for (const st of list) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(this.hatMax(), U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatUp899(st.store, k); }
     }
+    hatUp1000(list, k, cap) {   // v0.9.151 使用者定：燈帽一根蠟燭 899 → 1000 息；舊存檔剩的照比例補（k＝新÷舊、cap 是新的上限），往下走進櫃（store）裡
+      if (!Array.isArray(list)) return;
+      for (const st of list) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(cap, U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatUp1000(st.store, k, cap); }
+    }
     hatUp(list) {   // v0.9.61 燈帽壽命 +25%：舊存檔剩的蠟燭 ×1.25；v0.9.62 往下走進櫃（store）裡
       if (!Array.isArray(list)) return;
       for (const st of list) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(500, U.r4(st.fuel * 500 / 400))   /* v0.9.140：這一步照當時的 500（之後 hatUp899 再補到 899），不跟著 HAT_FUEL 走，免得乘兩次 */; if (Array.isArray(st.store)) this.hatUp(st.store); }
@@ -8208,6 +8263,7 @@
       if (this.hatOld) this.hatUp(r.sack);   // v0.9.62：搬家那一包裡的燈帽也照 v0.9.61 換
       if (this.durOld) this.durUp(r.sack);   // v0.9.140：搬家那一包裡的工具也照新的耐久補
       if (this.hatK) this.hatUp899(r.sack, this.hatK);   // v0.9.140：搬家那一包裡的燈帽也補
+      if (this.hat151) this.hatUp1000(r.sack, this.hat151[0], this.hat151[1]);   // v0.9.151：搬家那一包裡的燈帽也補到一千
       const at = r.sack.length ? this.dropSack(r.sack, false, this.spawn) : null;   // 床邊，沒床就出生點附近（不擱在海上的孤嶼）
       this.buildBag();
       if (r.gen === G.GEN_DEMO) {   // v0.9.135：舊的試玩存檔（第四版）搬到試玩的新紙——那時出不了本島，照理外面沒有東西；萬一有，照樣收成一包
@@ -8357,7 +8413,9 @@
       { const a = verNo(s.ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 140) || (a[1] === 10 && a[2] < 25)));   // v0.9.140（main 是 v0.10.25）：工具耐久上調，舊存檔用過的照比例補：具欄、囊、船艙、櫃、地上的小囊與荷包
         const old150 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 150) || (a[1] === 10 && a[2] < 38)));   // v0.9.150（main 是 v0.10.38）：上限個位數取到 5 或 10（鋼 71→75、鎢鋼 137→140、曜刃 24→25）
         this.durOld = old ? Object.assign({}, DUR_OLD2, DUR_OLD) : old150 ? DUR_OLD2 : null; if (this.durOld) { this.durUp(p.tools); this.durUp(p.bag); this.durUp(p.hold); for (const L of this.world.chests.values()) this.durUp(L); for (const L of this.world.bags.values()) this.durUp(L); }
-        this.hatK = old ? (this.hat2() ? HAT2_FUEL / 1000 : HAT_FUEL / 500) : 0;   /* main（v0.10.25）：升級過的燈帽 1000 → 1899 */ if (old) { const k = this.hatK; this.hatUp899([p.worn && p.worn['帽']], k); this.hatUp899(p.bag, k); for (const L of this.world.chests.values()) this.hatUp899(L, k); for (const L of this.world.bags.values()) this.hatUp899(L, k); } }   // v0.9.140 燈帽 500 → 899：身上、囊、櫃、地上的小囊荷包
+        this.hatK = old ? (this.hat2() ? 1899 / 1000 : 899 / 500) : 0;   /* main（v0.10.25）：升級過的燈帽 1000 → 1899；v0.9.151／v0.10.41：這一步照當時的 899／1899（之後 hatUp1000 再補到 1000／2000），不跟著 HAT_FUEL 走，免得乘兩次 */ if (old) { const k = this.hatK; this.hatUp899([p.worn && p.worn['帽']], k); this.hatUp899(p.bag, k); for (const L of this.world.chests.values()) this.hatUp899(L, k); for (const L of this.world.bags.values()) this.hatUp899(L, k); } }   // v0.9.140 燈帽 500 → 899：身上、囊、櫃、地上的小囊荷包
+      { const a = verNo(s.ver), old151 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 151) || (a[1] === 10 && a[2] < 41)));   // v0.9.151（main 是 v0.10.41）使用者定：燈帽一根蠟燭 899 → 1000，舊存檔剩的照比例補：身上、囊、櫃、地上的小囊荷包
+        this.hat151 = old151 ? (this.hat2() ? [HAT2_FUEL / 1899, HAT2_FUEL] : [HAT_FUEL / 899, HAT_FUEL]) : null;   /* main：升級過的燈帽 1899 → 2000 */ if (old151) { const [k, cap] = this.hat151; this.hatUp1000([p.worn && p.worn['帽']], k, cap); this.hatUp1000(p.bag, k, cap); for (const L of this.world.chests.values()) this.hatUp1000(L, k, cap); for (const L of this.world.bags.values()) this.hatUp1000(L, k, cap); } }
       { const a = verNo(s.ver), old107 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 107)));   // v0.9.107：孤帆的命 120 → 125，舊存檔的孤帆照比例補（滿的還是滿的）：身下、船艙、停著的、囊櫃小囊荷包裡的
         if (old107) { const top = G.SHIPS['孤帆'].hp, up = (o) => { if (o && typeof o.hp === 'number' && o.hp > 0) o.hp = U.r4(Math.min(top, o.hp * top / 120)); }, list = (L) => { if (!Array.isArray(L)) return; for (const st of L) { if (!st || typeof st !== 'object') continue; if (st.n === '孤帆' && st.ship) up(st.ship); if (Array.isArray(st.store)) list(st.store); } };
           if (p.ship && p.ship.kind === '孤帆') up(p.ship); list(p.hold); list(p.bag); for (const r of this.world.ships.values()) if (r && r.kind === '孤帆') up(r); for (const L of this.world.chests.values()) list(L); for (const L of this.world.bags.values()) list(L); } }   // v0.9.62：櫃裡的櫃、拆下帶著的櫃、地上的小囊與荷包也換（原本漏了）；搬家那一包在 afterMove 換
@@ -8392,7 +8450,7 @@
       }
       if (ch2Reset) this.ch2ResetPlace(ch2Reset);
       this.backRaw = s.back || null; if (this.ch2) this.ch2.load(s); else if (p.ch2 && p.ch2.side === 'back') this.ch2Orphan();
-      { const B = this.ch2 && this.ch2.back; if (B && B !== this.front && (this.durOld || this.hatK)) for (const m of [B.chests, B.bags]) for (const L of (m ? m.values() : [])) { if (this.durOld) this.durUp(L); if (this.hatK) this.hatUp899(L, this.hatK); } }   // v0.10.28（整體糾察）v0.10.25 的換算也換紙背那一張的櫃與小囊（紙背在這裡才讀進來，上面那一段只換到地上）   // v0.10.0：紙背那一張；沒有第二章（沒買 DLC）就送回天柱下，紙背的東西照原樣留在存檔裡
+      { const B = this.ch2 && this.ch2.back; if (B && B !== this.front && (this.durOld || this.hatK || this.hat151)) for (const m of [B.chests, B.bags]) for (const L of (m ? m.values() : [])) { if (this.durOld) this.durUp(L); if (this.hatK) this.hatUp899(L, this.hatK); if (this.hat151) this.hatUp1000(L, this.hat151[0], this.hat151[1]); } }   // v0.10.28（整體糾察）v0.10.25 的換算也換紙背那一張的櫃與小囊（紙背在這裡才讀進來，上面那一段只換到地上）   // v0.10.0：紙背那一張；沒有第二章（沒買 DLC）就送回天柱下，紙背的東西照原樣留在存檔裡
       p.rx = p.x; p.ry = p.y; p.moveT = 0;
       Object.assign(this.stats, s.stats || {});
       if (G.GEN >= 3) this.nameResume();   // v0.8.28：挑名字挑到一半就關掉的，讀進來再問（v0.8.27 的陸塊紀錄漏了存檔，那時登過的陸地要再登一次）

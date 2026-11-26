@@ -246,24 +246,27 @@ const result = await page.evaluate(async () => {
   g.removeItem('火把', 9); hold('木'); g.addItem('燈帽', 1);
   ok('a lamp hat in the bag gives no light until worn', g.lightRadius() === 0);
   hold('燈帽'); g.pressPlace(); const hat = p.worn['帽'];
-  ok('worn on the head (beside the helmet) it lights with its 899-second candle (v0.9.61: 400 → 500; v0.9.140: → 899)', hat && hat.fuel === 899 && g.lightRadius() === 2 && p.worn['盔'] === null, hat && hat.fuel);
+  ok('worn on the head (beside the helmet) it lights with its 1000-second candle (v0.9.61: 400 → 500; v0.9.140: → 899; v0.9.151: → 1000)', hat && hat.fuel === 1000 && g.lightRadius() === 2 && p.worn['盔'] === null, hat && hat.fuel);
   hat.fuel = 0.3; await until(() => hat.fuel <= 0, 3000);
   ok('when the candle burns out the hat goes dark', hat.fuel === 0 && g.lightRadius() === 0);
   g.addItem('蠟燭', 1); hold('蠟燭'); g.useItem();
-  ok('a candle refills the hat (to 899)', hat.fuel === 899 && g.count('蠟燭') === 0 && g.lightRadius() === 2);
+  ok('a candle refills the hat (to 1000)', hat.fuel === 1000 && g.count('蠟燭') === 0 && g.lightRadius() === 2);
   hold('木'); hat.fuel = 300; w.set(p.x + 2, p.y + 2, '燈'); await sleep(400);
   ok('with another light within three tiles the hat candle does not burn', hat.fuel === 300, hat.fuel);
   w.set(p.x + 2, p.y + 2, '白'); await sleep(300);
   ok('away from other lights it burns again', hat.fuel < 300, hat.fuel);
   { hold('木'); p.worn['帽'].fuel = 320; g.save(); const svh = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(svh)); old.ver = 'v0.9.60'; g.load(old); const h1 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh); const h2 = p.worn['帽'] && p.worn['帽'].fuel;
-    ok('v0.9.61: a hat saved before v0.9.61 keeps a quarter more of its candle (320 → 400; v0.9.140 then scales 500 → 899, so 719.2 — not twice); one saved now is left as it is', h1 === U.r4(400 * 899 / 500) && h2 === 320, [h1, h2]);
+    ok('v0.9.61: a hat saved before v0.9.61 keeps a quarter more of its candle (320 → 400; v0.9.140 then scales 500 → 899, so 719.2, and v0.9.151 899 → 1000, so 800 — each once); one saved now is left as it is', h1 === U.r4(U.r4(400 * 899 / 500) * 1000 / 899) && h1 === 800 && h2 === 320, [h1, h2]);
     old.ver = 'v0.9.139'; old.player.worn['帽'].fuel = 320; g.load(old); const h3 = p.worn['帽'] && p.worn['帽'].fuel; old.player.worn['帽'].fuel = 500; g.load(old); const h4 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh);
-    ok('v0.9.140: a hat saved before v0.9.140 has its candle scaled 500 → 899 (320 → 575.36; a full 500 → 899); one saved now is left as it is', h3 === U.r4(320 * 899 / 500) && h4 === 899 && p.worn['帽'].fuel === 320, [h3, h4]); }
+    ok('v0.9.140: a hat saved before v0.9.140 has its candle scaled 500 → 899 and on to 1000 (320 → 575.36 → 640; a full 500 → 1000); one saved now is left as it is', h3 === U.r4(U.r4(320 * 899 / 500) * 1000 / 899) && h3 === 640 && h4 === 1000 && p.worn['帽'].fuel === 320, [h3, h4]);
+    old.ver = 'v0.9.150'; old.player.worn['帽'].fuel = 899; g.load(old); const h5 = p.worn['帽'] && p.worn['帽'].fuel; old.player.worn['帽'].fuel = 449.5; g.load(old); const h6 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh);
+    ok('v0.9.151 (user): a hat saved before v0.9.151 has its candle scaled 899 → 1000 (a full one is full, half stays half); one saved now is left as it is', h5 === 1000 && h6 === 500 && p.worn['帽'].fuel === 320, [h5, h6]); }
   { const svh = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(svh)), sk = (p.x + 40) + ',' + (p.y + 40); old.ver = 'v0.9.60';
     old.player.bag.push({ n: '櫃', c: 1, store: [{ n: '燈帽', c: 1, fuel: 100 }, { n: '櫃', c: 1, store: [{ n: '燈帽', c: 1, fuel: 80 }] }] }); old.world.bags = Object.assign({}, old.world.bags || {}, { [sk]: [{ n: '燈帽', c: 1, fuel: 240 }] });
     g.load(old); const ch = p.bag.find(s => s.n === '櫃' && s.store), a = ch && ch.store.find(s => s.n === '燈帽'), inner = ch && ch.store.find(s => s.n === '櫃'), b = inner && inner.store && inner.store.find(s => s.n === '燈帽'), sack = w.bags.get(sk), c = sack && sack[0];
     const r = [a && a.fuel, b && b.fuel, c && c.fuel]; g.load(svh);
-    ok('v0.9.62: the v0.9.61 hat bonus also reaches hats in a carried chest, a chest inside it, and a sack on the ground (they were skipped) — and v0.9.140 scales them on to 899', r[0] === U.r4(125 * 899 / 500) && r[1] === U.r4(100 * 899 / 500) && r[2] === U.r4(300 * 899 / 500), r); }
+    const up3 = (f) => U.r4(U.r4(f * 899 / 500) * 1000 / 899);
+    ok('v0.9.62: the v0.9.61 hat bonus also reaches hats in a carried chest, a chest inside it, and a sack on the ground (they were skipped) — and v0.9.140 and v0.9.151 scale them on to 899 and 1000', r[0] === up3(125) && r[1] === up3(100) && r[2] === up3(300), r); }
   g.takeOff('帽'); g.removeItem('燈帽', 1); hold('木');
   // 白天：林裡凍住，林外煙滅
   w.time = DAY * 13 + DAY * 0.48;
@@ -3503,7 +3506,7 @@ const result = await page.evaluate(async () => {
     const want = (k) => 1 / 15 * g.ironDrain() * (D[k].sanK || 1) * 0.75 * (D[k].sanFast || 1);
     ok('v0.9.100: ease left to itself drains at 人間\'s old daily amount (×3/4 a second) and 15% faster still except on 逍遙 (about one point per 17 s; 逍遙 one per 40 s)', g.paceK() === 0.75 && ['story', 'easy', 'normal', 'hard'].every(k => Math.abs(drop[k] - want(k)) < 1e-4) && D.story.sanFast === 1 && D.easy.sanFast === 1.15 && D.hard.sanFast === 1.15, drop);
     ok('v0.9.100: …and settles back at the same pace on every difficulty (×3/4 a second)', gain.normal > 0 && Math.abs(gain.easy - gain.normal) < 1e-6 && Math.abs(gain.hard - gain.normal) < 1e-6 && Math.abs(gain.story - gain.normal) < 1e-6, gain);
-    ok('v0.9.100: lamp-hat candles, torches, fuel and rain on lamps still count in seconds (899 since v0.9.140 / 180 / coal 150; rain chance as the difficulty says)', G.ITEMS['燈帽'].fuel === 899 && g.fuelOf('煤') === 150 && w.rainLampP === d0.lampP && !('fuelK' in w), [G.ITEMS['燈帽'].fuel, g.fuelOf('煤'), w.rainLampP]);
+    ok('v0.9.100: lamp-hat candles, torches, fuel and rain on lamps still count in seconds (1000 since v0.9.151 / 180 / coal 150; rain chance as the difficulty says)', G.ITEMS['燈帽'].fuel === 1000 && g.fuelOf('煤') === 150 && w.rainLampP === d0.lampP && !('fuelK' in w), [G.ITEMS['燈帽'].fuel, g.fuelOf('煤'), w.rainLampP]);
     g.diff = d0; g.wornWarm = ww; g.torchLit = tl; for (const [x, y, c] of area) w.set(x, y, c);
     p.food = kp.food; p.warm = kp.warm; p.san = kp.san; p.sta = kp.sta; p.meal = kp.meal; w.time = kp.t; p.snowT = kp.snowT; p.stillT = kp.stillT; p.awake = kp.awake; p.caveK = kp.caveK; }
   // ============ v0.9.103 龍虎榜（使用者定）：全程宗師、斃共工的那一刻停錶；用時是世界在走的時間，讀檔不倒轉 ============
@@ -6571,8 +6574,8 @@ const result = await page.evaluate(async () => {
       ok('v0.10.0: the back of the paper is its own world on the same clock — polar night (dark all day, but no wraith nights), the same rift above you, and you stand on open ground by it', isBack && night && onCrack && stand, { isBack, night, onCrack, stand, t: [B.time, w.time] });
       { const bx = p.x + 600, by = p.y + 600, sx = B.seenX, sy = B.seenY, sa = B.seenAcc; B.seenX = bx; B.seenY = by; B.seenAcc = 1; B.tick(0, bx, by); const wide = [11, 10].map(d => B.isSeen(bx + d, by)); B.seenX = sx; B.seenY = sy; B.seenAcc = sa;
         ok('v0.10.20: on the back of the paper the map you walk only fills in ten tiles out (as far as the lamp hat shows still things), not the 11.7 of the front', B.seenR === 10 && !wide[0] && wide[1] && !w.seenR, { seenR: B.seenR, wide }); }
-      const upg = !!st.hat && st.been === 1 && hat.fuel === U.r4(250 * 1899 / 899) && g.hatMax() === 1899 && Math.abs(g.playerLight() - 10.4) < 1e-6 && /一千八百九十九/.test(g.hatRefitText());   // v0.10.25：899 → 1899
-      ok('v0.10.0: the first time down the lamp hat upgrades by itself — a candle lasts 1899 s (v0.10.25; 1000 before), what was left scaled 899 → 1899 (250 → 528.09), and you see ten tiles', upg, { hat: st.hat, been: st.been, fuel: hat.fuel, max: g.hatMax(), pl: g.playerLight() });
+      const upg = !!st.hat && st.been === 1 && hat.fuel === U.r4(250 * 2000 / 1000) && g.hatMax() === 2000 && Math.abs(g.playerLight() - 10.4) < 1e-6 && /兩千/.test(g.hatRefitText());   // v0.10.25：899 → 1899
+      ok('v0.10.0: the first time down the lamp hat upgrades by itself — a candle lasts 2000 s (v0.10.41; 1899 before), what was left scaled 1000 → 2000 (250 → 500), and you see ten tiles', upg, { hat: st.hat, been: st.been, fuel: hat.fuel, max: g.hatMax(), pl: g.playerLight() });
       // 黃獸：兩隻蹲在地縫兩頭、不走動，跟牠們說話一次說一段
       C.tick(0.1); const yb = g.ents.list.filter(e => e.type === '黃獸'), two = yb.length === 2 && yb.every(e => C.yellowCells().some(([a, b]) => a === e.x && b === e.y));
       const y0 = yb[0] && [yb[0].x, yb[0].y]; for (let i = 0; i < 40; i++) g.ents.update(0.1, g); const still = !!yb[0] && yb[0].x === y0[0] && yb[0].y === y0[1];
@@ -7358,6 +7361,60 @@ const result = await page.evaluate(async () => {
         ok('v0.10.40: it never leaves the tip (go far and it goes back to its hall); on 逍遙 it neither springs nor flies unless provoked', !r.err && r.leash && r.calm, r);
         ok('v0.10.40: slain, its bones loosen from the seam — the gate to the northeast plate opens (the gate’s bone turns to hard road, also after the back is regenerated), the northeast corner becomes the next step, Houtu speaks of it once, and it does not come back; until Taowu exists, tying the northeast opens the gate to the second plate', !r.err && r.kill.gone && r.kill.qq && r.kill.open && r.kill.tan > 0 && r.kill.guan === 0 && r.kill.walk && r.kill.ne && r.kill.toast && r.houtu && r.regen && r.noRespawn && r.later, r);
       }
+      { // v0.10.41（使用者選 D）說話框貼在說話的生靈旁邊，尾巴指著牠；后土帶路標在地圖上；紙背升級的燈帽 1899 → 2000
+        const been0 = p.ch2.been, fuel0 = p.worn['帽'] && p.worn['帽'].fuel, r = {}, keepG = JSON.stringify(p.ch2.guide || null), added = [];
+        try {
+          C.noCut = true; C.cross('back'); C.noCut = false; const B = g.world, E = C.backEnts, txt = () => document.getElementById('talk-text').textContent;
+          const free = (x, y) => { const d = G.DB[B.get(x, y)]; if (!d || !(d.walk > 0) || B.get(x, y) === '黑') B.set(x, y, '白'); };
+          const put = (x, y) => { free(x, y); p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; };
+          E.list = E.list.filter(e => e.type !== '后土' && e.type !== '黃獸' && e.type !== '噎鳴'); put(p.x, p.y); g.renderer.camInit = false; g.renderer.draw(g, 0.016, 1);
+          const add = (t, dx, dy, o) => { free(p.x + dx, p.y + dy); const e = E.add(t, p.x + dx, p.y + dy, Object.assign({ moveT: 99 }, o || {})); added.push(e); return e; };
+          const scr = (e) => { const q = g.tileRect(e.rx, e.ry); return [q.left + q.size / 2, q.top + q.size / 2, q.size]; };
+          const inPanel = (x, y) => { const b = document.querySelector('#talk > .panel').getBoundingClientRect(); return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; };
+          // 后土在右邊三格：框貼著他，尾巴尖落在他身上那一圈，框不蓋住他
+          const H = add('后土', 3, 0); g.renderer.draw(g, 0.016, 1); C.talkEnt = null;
+          g.talk(tr('后土', 'Houtu', '后土'), ['「測試。」'], [{ label: '知道了' }]); const S = g.talkScene, [hx, hy, ts] = scr(H);
+          r.houtu = { scene: document.getElementById('talk').classList.contains('scene'), who: !!S && S.e === H, tip: !!S && Math.hypot(S.at.tip[0] - hx, S.at.tip[1] - hy) <= ts * 0.8, uncovered: !inPanel(hx, hy), poly: (document.getElementById('talk-marks').innerHTML.match(/<polygon/g) || []).length === 1 };
+          g.talkPick(0); r.closed = !document.getElementById('talk').classList.contains('scene') && document.getElementById('talk-marks').innerHTML === '' && !g.talkScene;
+          // 兩隻黃獸：面對哪一隻就指哪一隻（不是最近的那一隻）；換人說話，框跟著換
+          const Y1 = add('黃獸', -2, 0), Y2 = add('黃獸', 0, 4); g.renderer.draw(g, 0.016, 1);
+          C.talkEnt = Y2; g.talk(tr('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), ['「測試。」'], [{ label: '好' }]); const s2 = g.talkScene, [y2x, y2y, ts2] = scr(Y2);
+          const faced = !!s2 && s2.e === Y2 && Math.hypot(s2.at.tip[0] - y2x, s2.at.tip[1] - y2y) <= ts2 * 0.8; g.talkPick(0);
+          C.talkEnt = null; g.talk(tr('黃獸', 'Yellow Beast', '黄獣'), ['「測試。」'], [{ label: '好' }]); const s3 = g.talkScene; const nearest = !!s3 && s3.e === Y1; g.talkPick(0);
+          g.talk(tr('后土', 'Houtu', '后土'), ['「測試。」'], [{ label: '好' }]); const s4 = g.talkScene, [hx2, hy2] = scr(H); const back2 = !!s4 && s4.e === H && Math.hypot(s4.at.tip[0] - hx2, s4.at.tip[1] - hy2) <= ts * 0.8; g.talkPick(0);
+          r.pick = { faced, nearest, back2 };
+          // 不是生靈說的（地縫）照舊置中；說話的不在畫面裡也置中；手機轉橫也置中
+          g.talk(tr('幽都 · 地縫', 'Youdu · the rift', '幽都 · 地の裂け目'), ['x'], [{ label: '好' }]); const plain = !g.talkScene && !document.getElementById('talk').classList.contains('scene'); g.talkPick(0);
+          H.x = H.rx = p.x + 60; g.talk(tr('后土', 'Houtu', '后土'), ['x'], [{ label: '好' }]); const off = !g.talkScene; g.talkPick(0); H.x = H.rx = p.x + 3;
+          document.documentElement.classList.add('rot'); g.talk(tr('后土', 'Houtu', '后土'), ['x'], [{ label: '好' }]); const rot = !g.talkScene; g.talkPick(0); document.documentElement.classList.remove('rot');
+          r.plain = { plain, off, rot };
+          // 指給你看：后土教繫維時圈出那個結、拉一條虛線
+          const GD = window.CH2_GUIDE, st = C.st(); st.guide = st.guide || {}; const nk = C.nwKnot(); B.set(p.x + 5, p.y - 1, '白');
+          st.guide.h = { st: 'wait', k: 'NW', i: 0 }; const Hg = add('后土', 2, 1, { guide: 'h' }); C.talkEnt = Hg;
+          const k0 = C.riftO(); const ox = nk.x, oy = nk.y; nk.x = p.x + 5; nk.y = p.y; const nw0 = C.nwKnot; C.nwKnot = () => Object.assign({}, nk);
+          g.renderer.draw(g, 0.016, 1); GD.houtuTeach(C, g); const mk = document.getElementById('talk-marks').innerHTML; C.nwKnot = nw0; nk.x = ox; nk.y = oy;
+          r.points = { scene: !!g.talkScene && g.talkScene.e === Hg, line: /<line/.test(mk), ring: (mk.match(/<circle/g) || []).length >= 2, label: /地縫/.test(mk) }; g.talkPick(0);
+          // 后土帶路：地圖上標后土（土黃），大地圖寫「后土」
+          st.guide.h = { st: 'go', k: 'NW', i: 0 }; const lm = C.leadMark(); let drew = true; try { g.renderer.drawMini && g.renderer.drawMini(g); g.renderer.drawBigMap(g, document.getElementById('bigmap')); } catch (e) { drew = String(e); }
+          r.mark = { who: !!lm && lm.who === '后土' && lm.x === Hg.x && lm.y === Hg.y, drew: drew === true };
+          st.guide.h = { st: 'done', k: 'NW' }; const lm2 = C.leadMark(); r.mark.after = !lm2 || lm2.who !== '后土';
+          // 紙背升級的燈帽：v0.10.41 以前存的照 1899 → 2000 補
+          g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), old = JSON.parse(JSON.stringify(sv)); old.ver = 'v0.10.40'; old.player.worn['帽'] = { n: '燈帽', c: 1, fuel: 1899 }; old.player.ch2.hat = old.player.ch2.hat || 1;
+          g.load(JSON.parse(JSON.stringify(old))); const f1 = p.worn['帽'] && p.worn['帽'].fuel; old.player.worn['帽'].fuel = 949.5; g.load(JSON.parse(JSON.stringify(old))); const f2 = p.worn['帽'] && p.worn['帽'].fuel; g.load(sv);
+          r.hat = { f1, f2, ok: f1 === 2000 && f2 === 1000 && g.hatMax() === 2000 };
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          if (g.talking) g.talkPick(0); document.documentElement.classList.remove('rot');
+          if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => added.indexOf(e) < 0); C.talkEnt = null; p.ch2.guide = JSON.parse(keepG) || undefined; if (p.ch2.guide === undefined) delete p.ch2.guide;
+          if (g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; } p.ch2.been = been0; if (fuel0 !== undefined && p.worn['帽']) p.worn['帽'].fuel = fuel0;
+        }
+        ok('v0.10.41 (user, D): under the paper Houtu’s words come in a bubble beside him — its tail ends on him, the bubble does not cover him; closing it clears the marks', !r.err && r.houtu.scene && r.houtu.who && r.houtu.tip && r.houtu.uncovered && r.houtu.poly && r.closed, r);
+        ok('v0.10.41 (user: the tail must point at the right speaker): of two yellow beasts the one you face is the speaker (not just the nearest); with none faced, the nearest; when Houtu speaks next the bubble moves to him', !r.err && r.pick.faced && r.pick.nearest && r.pick.back2, r);
+        ok('v0.10.41: words not spoken by a creature (the rift), a speaker off screen, and the phone’s turned screen keep the centred box', !r.err && r.plain.plain && r.plain.off && r.plain.rot, r);
+        ok('v0.10.41: when Houtu teaches the knot, the place he speaks of is ringed in the scene with a dashed line to the bubble and its name', !r.err && r.points.scene && r.points.line && r.points.ring && r.points.label, r);
+        ok('v0.10.41 (user: “Houtu too”): while Houtu leads you, the minimap and big map mark him (in earth yellow, named 后土); once he is done, no longer', !r.err && r.mark.who && r.mark.drew && r.mark.after, r);
+        ok('v0.10.41 (user): the upgraded lamp hat burns 2000 s a candle; one saved before is scaled 1899 → 2000 (full stays full, half stays half)', !r.err && r.hat.ok, r);
+      }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};
         g.talk = function (t, ps, ch) { talks.push({ t, s: (ps || []).join(''), c: (ch || []).map(x => x.label) }); return ot.call(this, t, ps, ch); };
@@ -7539,7 +7596,7 @@ const result = await page.evaluate(async () => {
         finally { g.diff.key = dk; if (C.backEnts) for (const o of added) C.backEnts.remove(o); if (g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; } p.ch2 = JSON.parse(keep); p.tools = JSON.parse(kT); p.tool = kI; g.barSig = ''; g.buildBag(); }
         ok('v0.10.38 (user): on the back of the paper the same rule holds — holding a weapon, E turns to a Tubo beside you; on Carefree only once it has been provoked; the yellow beasts and the fox-lamp are never struck', !r.err && r.tubo && r.calm && r.calmProv && r.yellow && r.friend, r);
       }
-      C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > U_r4(250 * 1899 / 899) - 10 && p.worn['帽'].fuel <= U_r4(250 * 1899 / 899);   /* v0.10.25：升級照 1899／899 補（原本 1000／500＝五百） */ p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
+      C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > U_r4(250 * 2000 / 1000) - 10 && p.worn['帽'].fuel <= U_r4(250 * 2000 / 1000);   /* v0.10.25：升級照兩種燈帽的數補；v0.10.41 是 2000／1000 */ p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
       ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead, fuel: p.worn['帽'] && p.worn['帽'].fuel });
     } finally {
       if (window.CH2_END && CH2_END.on) CH2_END.stop(); if (C) C.noCut = false;   // v0.10.16

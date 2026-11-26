@@ -320,7 +320,17 @@
         }
       },
       // E：地縫（兩面都是下去／上來）、黃獸
+      speakerFor(title) {   // v0.10.41 D：game.js 的 talk() 問這一段話是誰說的——照標題認是后土、黃獸還是噎鳴，先找你剛按 E 面對的那一隻，沒有就找最近的
+        if (!g.under() || !this.backEnts) return null;
+        const map = [[T_('后土', 'Houtu', '后土'), '后土'], [T_('黃獸', 'Yellow Beast', '黄獣'), '黃獸'], [T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), '黃獸'], [T_('噎鳴', 'Yeming', '噎鳴'), '噎鳴']];
+        const hit = map.find(m => m[0] === title); if (!hit) return null;
+        const p = g.player, ty = hit[1], le = this.talkEnt;
+        if (le && le.type === ty && this.backEnts.list.indexOf(le) >= 0 && U.cheb(le.x, le.y, p.x, p.y) <= 16) return le;
+        let best = null, bd = 17; for (const e of this.backEnts.list) if (e.type === ty && !e.leaving) { const d = U.cheb(e.x, e.y, p.x, p.y) + (e.guide ? -0.5 : 0); if (d < bd) { bd = d; best = e; } }   // 帶路的那一隻先
+        return best;
+      },
       gather(t, e) {
+        if (e) this.talkEnt = e;   // v0.10.41 D：面對的那一隻（說話框指著牠）
         const p = g.player, w = g.world;
         const near = g.under() ? this.backEnts.list.filter(o => (o.type === '后土' || o.type === '噎鳴' || o.type === '黃獸') && U.cheb(o.x, o.y, p.x, p.y) <= 2) : [];   // v0.10.7 后土；v0.10.12 噎鳴；v0.10.28（整體糾察）黃獸也照這個規矩（原本兩格內的 E 一律攔下來說話，面向地縫按 E 爬不上去、翻紙中頂不住）
         const tch = w.get(t.x, t.y), td = DB[tch];
@@ -1148,7 +1158,7 @@
       },
       arrive(side, first) {   // 「幽都」「天柱下」每次都出現（〈一百四十〉使用者定）
         if (side === 'back') {
-          g.toast(T_('幽　都', 'Y o u d u', '幽　都'), T_('紙背。終日黑天，看得見的，只有你的燈照到的地方。' + (first ? '燈帽變了：火換成淡金色，照得更遠、燒得更久（一根蠟燭一千八百九十九息）。地縫兩頭蹲著兩隻黃獸。' : ''), 'The back of the paper. Here it is always night: all you can see is what your lamp lights.' + (first ? ' Your lamp hat has changed: its flame is pale gold now, reaching further and burning longer (1899 seconds a candle). Two yellow beasts crouch at either end of the rift.' : ''), '紙の裏。一日中暗く、見えるのは自分の灯が照らすところだけ。' + (first ? '灯の帽子が変わった：火は淡い金色になり、より遠くを照らし、より長く燃える（蝋燭一本で千八百九十九秒）。裂け目の両端に黄獣が二頭うずくまっている。' : '')), first ? 12000 : 6000);
+          g.toast(T_('幽　都', 'Y o u d u', '幽　都'), T_('紙背。終日黑天，看得見的，只有你的燈照到的地方。' + (first ? '燈帽變了：火換成淡金色，照得更遠、燒得更久（一根蠟燭兩千息）。地縫兩頭蹲著兩隻黃獸。' : ''), 'The back of the paper. Here it is always night: all you can see is what your lamp lights.' + (first ? ' Your lamp hat has changed: its flame is pale gold now, reaching further and burning longer (2000 seconds a candle). Two yellow beasts crouch at either end of the rift.' : ''), '紙の裏。一日中暗く、見えるのは自分の灯が照らすところだけ。' + (first ? '灯の帽子が変わった：火は淡い金色になり、より遠くを照らし、より長く燃える（蝋燭一本で二千秒）。裂け目の両端に黄獣が二頭うずくまっている。' : '')), first ? 12000 : 6000);
         } else {
           g.toast(T_('天柱下', 'Beneath the Pillar of Heaven', '天柱の下'), T_('回到地上。地維還繫在縫邊，面向地縫按 E 就再下去。', 'Back above ground. The cord of the earth is still tied at the edge of the rift; face it and press E to go down again.', '表に戻った。地維はまだ裂け目の縁に結んである。裂け目に向かって E を押せば、また下りる。'), 6000);
         }
