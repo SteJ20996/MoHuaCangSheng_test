@@ -743,31 +743,60 @@
     // 選了「清進度、留物品」，docs/DAILY.md〈一百八十三〉）：v0.10.32 以前的存檔，第二章的紀錄（紙背那一張、結、交情、長明株、后土與噎鳴、翻紙與結局……）整個清掉，
     // 下次下去從頭來；身上帶的東西都留著，升級過的燈帽也照舊（那是身上的東西）；紙背櫃裡、囊裡的東西搬到地縫旁的櫃裡；人在紙背的送回天柱下的地縫旁。
     // 只做一次：清過的、或 v0.10.32 起開始的第二章，p.ch2 帶 gen（ch2/back.js 的 st() 也補上），不再清。照存檔的原文做，趕在讀進任何東西之前（第二章與本體都可能先碰 p.ch2）
-    static ch2ResetRaw(s) {
-      const sp = s && s.player, st = sp && sp.ch2; if (!st || typeof st !== 'object' || st.gen >= CH2_GEN) return null;
+    static get CH2_GEN() { return CH2_GEN; }   // v0.10.35（審查⑭）ch2/back.js 的 st() 讀這個，加一時新開始的第二章不會被誤清
+    static ch2ResetRaw(s0) {
+      const sp0 = s0 && s0.player, st = sp0 && sp0.ch2; if (!st || typeof st !== 'object' || st.gen >= CH2_GEN) return null;
       const prog = Object.keys(st).filter(k => ['crack', 'gen', 'side', 'hat', 'keep', 'reset'].indexOf(k) < 0);
-      if (!prog.length && !s.back && st.side !== 'back') { st.gen = CH2_GEN; return null; }   // 沒走過紙背：只補記號
-      const items = [], take = (it) => { if (!it || typeof it !== 'object') return; if (Array.isArray(it.items)) { it.items.forEach(take); return; } if (typeof it.n === 'string') items.push(it); };
-      const bw = s.back && s.back.world; if (bw) for (const m of [bw.chests, bw.bags]) for (const k in (m || {})) (Array.isArray(m[k]) ? m[k] : []).forEach(take);
+      if (!prog.length && !s0.back && st.side !== 'back') { st.gen = CH2_GEN; return null; }   // 沒走過紙背：只補記號
+      // v0.10.35（審查(c)）不改傳進來的存檔：外層與 player 淺複製，紙背那一張複製了再拆，原物件不動
+      const s = Object.assign({}, s0), sp = s.player = Object.assign({}, sp0), items = [];
+      const take = (it) => { if (!it || typeof it !== 'object') return; if (Array.isArray(it.items)) { it.items.forEach(take); return; } if (typeof it.n === 'string') items.push(it); };
+      const put = (n, c, extra) => { n = RENAMED[n] || n; if (typeof n === 'string' && c > 0) items.push(Object.assign({ n, c }, extra || {})); };
+      const crack = Array.isArray(st.crack) && st.crack.length === 2 ? st.crack : (s0.back && Array.isArray(s0.back.anchor) ? [s0.back.anchor[0] | 0, s0.back.anchor[1] | 0] : undefined);   // 審查⑱：沒記地縫、紙背有錨點的拿錨點補，免得地上多開一道縫
+      let built = 0;
+      const bw0 = s0.back && s0.back.world;
+      if (bw0 && typeof bw0 === 'object') {
+        const bw = JSON.parse(JSON.stringify(bw0)); World.loosen(bw);
+        // 審查⑮（使用者定：照拆下來的材料退回）：紙背蓋的東西照 movePaper 的做法退成材料；灶、鼎的柴架記在那個灶、鼎上；窯裡燒好的退成品、沒燒好的退料；箔上的蠶與繭
+        const PROG = ['株', '結', '維', '罅', '根', '華'], racked = new Set();   // 第二章的進度與地形，不是人蓋的
+        for (const k in bw.diff || {}) {
+          const t = bw.diff[k], d = DB[t]; if (!d || PROG.indexOf(t) >= 0 || t === '舟') continue;
+          const rack = (t === '灶' || t === '鼎') && ((bw.shelves || {})[k] || []).length ? bw.shelves[k] : null;
+          if (d.kind === 'object' && (d.place || t === '墟') && d.yield) { for (const n in d.yield) { if (rack && n === t) { items.push({ n, c: 1, store: rack.map(([m, c]) => ({ n: RENAMED[m] || m, c })) }); racked.add(k); } else put(n, d.yield[n]); } built++; }
+        }
+        for (const k in bw.shelves || {}) if (!racked.has(k)) for (const [n, c] of bw.shelves[k] || []) put(n, c);
+        for (const k in bw.kilns || {}) { const v = bw.kilns[k], K = v && G.KILN && G.KILN[v[0]]; if (!K) continue; if (v[2]) put(v[0], K.k); else for (const n in K.need) put(n, K.need[n]); }
+        for (const k in bw.trays || {}) { const v = bw.trays[k] || []; put('蠶', v[0] || 0); put('繭', v[3] || 0); }
+        for (const m of [bw.chests, bw.bags]) for (const k in (m || {})) (Array.isArray(m[k]) ? m[k] : []).forEach(take);
+      }
+      const pets = ((s0.back && s0.back.ents) || []).filter(e => e && e.tame);   // 審查③：跟下紙背的馴鷹回到地上
+      if (pets.length) s.ents = (Array.isArray(s0.ents) ? s0.ents : []).concat(pets.map(e => Object.assign({}, e, crack ? { x: crack[0] + 1, y: crack[1] + 3 } : {})));
       const wasBack = st.side === 'back';
-      sp.ch2 = { gen: CH2_GEN, reset: GAME_VER, side: 'front' }; for (const k of ['crack', 'hat', 'keep']) if (st[k] !== undefined) sp.ch2[k] = st[k];   // 地縫的位置、燈帽升級過、還沒還回來的東西留著
+      sp.ch2 = { gen: CH2_GEN, reset: GAME_VER, side: 'front' }; if (crack) sp.ch2.crack = crack; for (const k of ['hat', 'keep']) if (st[k] !== undefined) sp.ch2[k] = st[k];   // 地縫的位置、燈帽升級過、還沒還回來的東西留著
       delete s.back;
-      return { items, wasBack };
+      return { s, items, wasBack, built, pets: pets.length };
     }
     ch2ResetPlace(r) {   // 讀完地上那一張以後：人在紙背的送回地縫旁，紙背的東西裝進地縫旁的櫃，說一聲
-      const p = this.player, w = this.world, c = p.ch2 && p.ch2.crack, ok = (x, y) => { const d = DB[w.get(x, y)]; return d && d.walk > 0 && d.kind !== 'water' && !d.bog && d.kind !== 'object' && d.kind !== 'place' && !this.ents.at(x, y) && !(x === p.x && y === p.y); };
-      if (r.wasBack) { const at = c ? this.nearestTile(c[0] + 1, c[1] + 2, (x, y) => ok(x, y) || (x === p.x && y === p.y), 12) : null; if (at) { p.x = at[0]; p.y = at[1]; } else { p.x = this.spawn.x; p.y = this.spawn.y; } p.sailing = false; p.swimming = false; }
-      const odd = r.items.filter(it => !G.item(it.n)); if (odd.length) { p.ch2.keep = (p.ch2.keep || []).concat(odd); r.items = r.items.filter(it => G.item(it.n)); }   // 這一份認不得的（沒有第二章時的若華、螢囊……）照 v0.10.8 收在 keep，裝回第二章再還
+      const p = this.player, w = this.world, c = p.ch2 && p.ch2.crack, bagAt = (x, y) => !!(w.bags && w.bags.has(U.key(x, y)));
+      const loose = (x, y) => { const ch = w.get(x, y), d = DB[ch]; return d && ch !== '田' && d.walk > 0 && d.kind !== 'water' && !d.bog && d.kind !== 'object' && d.kind !== 'place' && !d.light && !d.crop && !bagAt(x, y) && !this.ents.at(x, y) && !(x === p.x && y === p.y); };
+      const free = (x, y) => { const d = DB[w.get(x, y)]; return loose(x, y) && d.kind === 'ground' && !d.yield && !(w.stele && w.stele(x, y)) && !(this.ch2 && this.ch2.onCrack && this.ch2.onCrack(x, y)); };   // 審查⑯：櫃不蓋燐、田、苗、秀、沙、樹、囊、碑
+      if (r.wasBack) { const at = c ? this.nearestTile(c[0] + 1, c[1] + 2, (x, y) => loose(x, y) || (x === p.x && y === p.y), 12) : null; if (at) { p.x = at[0]; p.y = at[1]; } else { p.x = this.spawn.x; p.y = this.spawn.y; } p.sailing = false; p.swimming = false; }
+      renameItems(r.items); if (this.hatOld) this.hatUp(r.items); if (this.durOld) this.durUp(r.items); if (this.hatK) this.hatUp899(r.items, this.hatK);   // 審查⑬：跟身上、地上的一樣換算（耐久、燈帽燃料、改過名的）
+      const keep = [], pick = (list) => list.filter(it => { if (it && !G.item(it.n)) { keep.push(it); return false; } if (it && Array.isArray(it.store)) it.store = pick(it.store); return true; });   // 審查⑰：這一份認不得的（沒有第二章時的若華、螢囊……），櫃裡的櫃也一層層收進 keep
+      r.items = pick(r.items); if (keep.length) p.ch2.keep = (p.ch2.keep || []).concat(keep);
+      const lists = []; let cur = [], used = 0;   // 照格數裝（孤帆兩格、方舟五格）
+      for (const it of r.items) { const sp = this.spanOf ? this.spanOf(it.n) : 1; if (cur.length && used + sp > CHEST_SLOTS) { lists.push(cur); cur = []; used = 0; } cur.push(it); used += sp; }
+      if (cur.length) lists.push(cur);
       let boxes = 0;
-      for (let i = 0; i < r.items.length; i += CHEST_SLOTS) {
-        const at = c ? this.nearestTile(c[0] + 1, c[1] - 2 - boxes, ok, 14) : this.nearestTile(p.x + 1, p.y, ok, 14); if (!at) break;
-        w.set(at[0], at[1], '櫃'); w.chests.set(U.key(at[0], at[1]), r.items.slice(i, i + CHEST_SLOTS)); boxes++;
+      for (const list of lists) {
+        const ax = c ? c[0] + 1 : p.x + 1, ay = c ? c[1] - 2 - boxes : p.y, at = this.nearestTile(ax, ay, free, 14) || this.nearestTile(ax, ay, loose, 14); if (!at) break;
+        w.set(at[0], at[1], '櫃'); w.chests.set(U.key(at[0], at[1]), list); boxes++;
       }
-      const lost = r.items.length - Math.min(r.items.length, boxes * CHEST_SLOTS);
+      const lost = lists.slice(boxes).reduce((a, l) => a + l.length, 0), noCh2 = !this.ch2;
       this.toast(tr('第二章重新開始', 'Chapter Two starts over', '第二章をはじめから'),
-        tr('紙背改過了，這一局原本的第二章進度清掉，紙背、四維、交情、長明株都從頭來；身上帶的東西都留著。地縫還在天柱下，順著地維下去就重新開始。' + (r.wasBack ? '你回到了天柱下的地縫旁。' : '') + (boxes ? '紙背櫃裡、囊裡的東西搬了上來，在地縫旁的櫃裡。' : '') + (lost ? '有 ' + lost + ' 樣放不下，沒能搬上來。' : '') + '不知道下一步，按畫面上方的「下一步」（I）。',
-          'The back of the paper has changed, so this game’s Chapter Two progress has been cleared: the back, the four cords, trust and the ever-bright trees all start again. Everything you carry stays with you. The rift is still beneath the Pillar of Heaven; climb down the cord to begin again.' + (r.wasBack ? ' You are back beside the rift.' : '') + (boxes ? ' What was in chests and bags below has been brought up, into the chest(s) beside the rift.' : '') + (lost ? ' ' + lost + ' item(s) had no room and could not be brought up.' : '') + ' Not sure what to do? Press “Next step” at the top of the screen (I).',
-          '紙の裏が変わったため、この一局の第二章の進み具合は消えた。紙の裏、四維、交情、長明株はみなはじめから。身につけたものはすべて残る。裂け目は天柱の下にあり、地維を伝って下りればやり直せる。' + (r.wasBack ? '裂け目のそばに戻った。' : '') + (boxes ? '紙の裏の櫃や袋の中身は上へ運び、裂け目のそばの櫃に入れた。' : '') + (lost ? lost + ' 個は置き場がなく運べなかった。' : '') + '次に何をするか迷ったら、画面上の「次の一歩」（I）を。'), 20000);
+        tr('紙背改過了，這一局原本的第二章進度清掉，紙背、四維、交情、長明株都從頭來；身上帶的東西都留著。' + (noCh2 ? '這一份沒有第二章；裝上第二章以後，從天柱下的地縫重新開始。' : '地縫還在天柱下，順著地維下去就重新開始。') + (r.wasBack ? '你回到了天柱下的地縫旁。' : '') + (r.pets ? '跟你下去的鷹也回來了。' : '') + (boxes ? '紙背櫃裡、囊裡的東西' + (r.built ? '，和你在紙背蓋的東西拆成的材料，' : '') + '搬了上來，在地縫旁的櫃裡。' : '') + (keep.length ? '第二章的東西先收著，裝回第二章再還你。' : '') + (lost ? '有 ' + lost + ' 樣放不下，沒能搬上來。' : '') + '不知道下一步，按畫面上方的「下一步」（I）。',
+          'The back of the paper has changed, so this game’s Chapter Two progress has been cleared: the back, the four cords, trust and the ever-bright trees all start again. Everything you carry stays with you.' + (noCh2 ? ' This copy has no Chapter Two; once it is installed, begin again at the rift beneath the Pillar of Heaven.' : ' The rift is still beneath the Pillar of Heaven; climb down the cord to begin again.') + (r.wasBack ? ' You are back beside the rift.' : '') + (r.pets ? ' The hawk that went down with you has come back too.' : '') + (boxes ? ' What was in chests and bags below' + (r.built ? ', and the materials from what you built there,' : '') + ' has been brought up, into the chest(s) beside the rift.' : '') + (keep.length ? ' Chapter Two things are kept aside and come back when Chapter Two is installed.' : '') + (lost ? ' ' + lost + ' item(s) had no room and could not be brought up.' : '') + ' Not sure what to do? Press “Next step” at the top of the screen (I).',
+          '紙の裏が変わったため、この一局の第二章の進み具合は消えた。紙の裏、四維、交情、長明株はみなはじめから。身につけたものはすべて残る。' + (noCh2 ? 'このコピーには第二章がない。第二章を入れたら、天柱の下の裂け目からやり直せる。' : '裂け目は天柱の下にあり、地維を伝って下りればやり直せる。') + (r.wasBack ? '裂け目のそばに戻った。' : '') + (r.pets ? '一緒に下りた鷹も戻ってきた。' : '') + (boxes ? '紙の裏の櫃や袋の中身' + (r.built ? '、紙の裏で建てたものをばらした材料' : '') + 'は上へ運び、裂け目のそばの櫃に入れた。' : '') + (keep.length ? '第二章のものは預かっておき、第二章を入れたら返す。' : '') + (lost ? lost + ' 個は置き場がなく運べなかった。' : '') + '次に何をするか迷ったら、画面上の「次の一歩」（I）を。'), 20000);
     }
     ch2Orphan() {   // 存檔人在紙背，這一份卻沒有第二章：送回天柱下的地縫旁
       const p = this.player, c = p.ch2 && p.ch2.crack, ok = (x, y) => { const d = DB[this.world.get(x, y)]; return d && d.walk > 0 && d.kind !== 'water' && !this.ents.at(x, y); };
@@ -8167,7 +8196,7 @@
       if (this.purseAt) this.closePurse();   // v0.8.29 荷包的介面也不跨檔
       this.rush = !!s.rush && !s.demo;   // v0.9.142 衝榜跟著存檔；v0.9.144 使用者定：試玩的存檔搬進正式版一律不衝榜（試玩開不了衝榜，帶著 rush 的試玩存檔只可能是改過的）
       { const pre = this.sealPre && this.sealPre.s === s ? this.sealPre.bad : null; this.sealPre = null; const bad = this.sealOn !== false && (pre !== null ? pre : Game.sealBad(s)); this.edited = !!s.edited || bad; if (bad && !s.edited) setTimeout(() => this.toast(tr('存檔改過', 'Edited save', '改変されたセーブ'), tr('這份存檔被手改過：照樣能玩，只是這一局拿到的成就、龍虎榜只記在本機，不報給 Steam。', 'This save has been edited by hand. You can play on, but achievements and Hall of Legends times from this game stay on this machine and are not reported to Steam.', 'このセーブは手で書き換えられている。そのまま遊べるが、この局の実績と天下番付はこの機械にだけ記録され、Steam には報告しない。'), 'warn'), 1200); }   // v0.9.141 輕封：要在 tame 之前驗（tame 會改字）
-      const ch2Reset = Game.ch2ResetRaw(s);   // v0.10.32 使用者定：舊存檔的第二章進度清掉、留物品（只一次）
+      const ch2Reset = Game.ch2ResetRaw(s); if (ch2Reset) s = ch2Reset.s;   // v0.10.35（審查(c)）清第二章用的是複製的那一份，傳進來的存檔不動   // v0.10.32 使用者定：舊存檔的第二章進度清掉、留物品（只一次）
       Game.tame(s);   // v0.9.35：人身上記的字（地名、匾、成就……）拿掉角括號，匯入的存檔夾帶不了標籤
       if (this.front && this.world !== this.front) { this.world = this.front; this.ents = this.frontEnts; }   // v0.10.0：在紙背時讀檔（換難度、測試）——先回到地上那一張，存檔的 world 一律是地上
       if (this.ch2) { this.ch2.back = null; this.ch2.backEnts = null; this.ch2.look = null; }   // 紙背照這一份存檔重開
@@ -8244,7 +8273,7 @@
       renameItems(p.bag); renameItems(p.tools);   // v0.8.31：神兵在具欄裡，具欄也要改
       for (const l of this.world.chests.values()) renameItems(l); for (const l of this.world.bags.values()) renameItems(l); for (const l of this.world.shelves.values()) renameItems(l);   // 櫃、地上的囊與荷包、柴架（v0.8.31 這一行被併進上一行的註解、沒跑，v0.9.6 自查補回）
       { const shen = (s.ents || []).some(e => e && e.t === '蜃'), chase = Array.isArray(s.chase) ? [...new Set(s.chase.filter(t => typeof t === 'string' && DB[t] && t !== '蜃'))] : [];   // v0.9.63 使用者定：追著你的獸、還沒打完的小魔王，讀檔甩掉也跟蜃一樣罰
-        if (!this.test && !this.diff.calm && !(s.player && s.player.dead) && (shen || chase.length)) {   // 逍遙不扣（v0.9.65）   // v0.9.14：死了還沒按重新開始就關掉、再讀進來，死已經罰過，蜃的五重不疊上去
+        if (!this.test && !this.diff.calm && !(s.player && s.player.dead) && !(ch2Reset && ch2Reset.wasBack) && (shen || chase.length)) {   /* v0.10.35（審查）清第二章、從紙背送回地上的那次讀檔：紙背的追兵不算 */   // 逍遙不扣（v0.9.65）   // v0.9.14：死了還沒按重新開始就關掉、再讀進來，死已經罰過，蜃的五重不疊上去
                      // 沒解決的蜃、追兵：讀檔後牠們散了，但膽氣減五重（幾樣一起也只減一回）
           const before = this.level(); this.dropLevels(SEA_PENALTY); const who = tr((shen ? ['海上的蜃'] : []).concat(chase.map(t => '追著你的' + (CHASE_NAME[t] || t))), (shen ? ['the Shen at sea'] : []).concat(chase.map(t => 'the ' + tn(CHASE_NAME[t] || t) + ' chasing you')), (shen ? ['海の蜃'] : []).concat(chase.map(t => '追ってきた' + tn(CHASE_NAME[t] || t))));
           this.toast(tr(shen && !chase.length ? '蜃沒了結' : '沒了結', shen && !chase.length ? 'The Shen was never settled' : 'Unfinished business', shen && !chase.length ? '蜃とけりがつかなかった' : 'けりがつかなかった'), tr('讀檔時' + who.join('、') + '散了，可你是逃掉的：膽氣第 ' + before + ' 重減到第 ' + this.level() + ' 重。其餘都在。', 'When you loaded, ' + who.join(', ') + ' dispersed, but you got away by fleeing: courage dropped from tier ' + before + ' to tier ' + this.level() + '. Everything else is as it was.', '読み込むと' + who.join('、') + 'は消えたが、あなたは逃げたことになる：胆力が ' + before + ' 段から ' + this.level() + ' 段に下がった。ほかはそのまま。'), 10000);

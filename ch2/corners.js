@@ -69,7 +69,7 @@
         const at = freeCell(C, g, k.x, k.y, NE.pin[0], NE.pin[1], '玄狐'); if (!at) return;
         e0.nePin = at; C.backEnts.add('玄狐', at[0], at[1], { moveT: 99, pinned: true, fx: 0, fy: 1 });
         if (g.renderer) g.renderer.shake = 0.3;
-        g.toast(T_('石下的玄狐', 'A fox under the stone', '石の下の玄狐'), T_('結一繫上，洞頂落下一塊石，壓住了一隻玄狐。牠的蓬尾還在動，學燈的那點光一明一滅。面向牠按 E 把石頭挪開（拿著鎬省力，不然要力 ' + NE.lift + '）。要救要斃，看你。', 'As the knot pulls tight, a stone drops from the cave roof and pins a black fox. Its bushy tail still twitches; the lamp-light it mimics flickers on and off. Face it and press E to shift the stone (easy with a pick, otherwise it takes ' + NE.lift + ' stamina). Save it or slay it: your call.', '結び目が締まると、洞の天井から石が落ちて玄狐を押さえつけた。ふさふさの尾はまだ動いていて、灯のまねの光がちらちらする。向かって E で石をどける（鶴嘴があれば楽、なければ力 ' + NE.lift + '）。助けるも仕留めるも、お前次第だ。'));
+        g.toast(T_('石下的玄狐', 'A fox under the stone', '石の下の玄狐'), T_('結一繫上，洞頂落下一塊石，壓住了一隻玄狐。牠的蓬尾還在動，學燈的那點光一明一滅。面向牠按 E 把石頭挪開（拿著鎬省力，不然要力 ' + NE.lift + '）。要救要斃，看你。', 'As the knot pulls tight, a stone drops from the cave roof and pins a black fox. Its bushy tail still twitches; the lamp-light it mimics flickers on and off. Face it and press E to shift the stone (easy with a pick, otherwise it takes ' + NE.lift + ' stamina). Save it or slay it: your call.', '結び目が締まると、洞の天井から石が落ちて玄狐を押さえつけた。ふさふさの尾はまだ動いていて、灯のまねの光がちらちらする。向かって E で石をどける（つるはしがあれば楽、なければ力 ' + NE.lift + '）。助けるも仕留めるも、お前次第だ。'));
         return;
       }
       const [x, y] = e0.nePin; if (Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) > 40) return;   // 讀檔回來（生靈的旗子不進存檔）：照記著的那一格再壓住。v0.10.28（整體糾察）照生靈收掉的量法（切比雪夫四十八格）留餘地：原本直線六十格，四十八到六十格之間每一幀收掉又加回來
@@ -91,7 +91,7 @@
   }
   function freeFox(C, g, e) {
     const p = g.player, held = g.activeTool ? g.activeTool() : null, pick = !!held && (G.ITEMS[held.n] || {}).tool === '鎬';   // 具欄裡拿在手上的那把
-    if (!pick && p.sta < NE.lift) { g.message(T_('石頭太沉，力不夠（要 ' + NE.lift + '）。拿著鎬就省力。', 'The stone is too heavy; you haven’t the stamina (it takes ' + NE.lift + '). With a pick it’s easy.', '石が重すぎて、力が足りない（' + NE.lift + ' いる）。鶴嘴があれば楽だ。')); return; }
+    if (!pick && p.sta < NE.lift) { g.message(T_('石頭太沉，力不夠（要 ' + NE.lift + '）。拿著鎬就省力。', 'The stone is too heavy; you haven’t the stamina (it takes ' + NE.lift + '). With a pick it’s easy.', '石が重すぎて、力が足りない（' + NE.lift + ' いる）。つるはしがあれば楽だ。')); return; }
     if (!pick) p.sta = U.r4(p.sta - NE.lift);
     const e0 = ev(C); e.pinned = false; e.freed = true; e.fleeN = NE.flee; e.moveT = 0.3; e.lure = false;
     e0.ne = 'freed'; e0.neDay = g.day(); e0.neT = U.r4(g.world.time); trust(C, 1);

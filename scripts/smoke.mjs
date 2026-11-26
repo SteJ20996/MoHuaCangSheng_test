@@ -7242,7 +7242,7 @@ const result = await page.evaluate(async () => {
           GD.talk(C, g, hou, () => C.talkHoutu(false)); r.offerH = last().c;
           pick(0);   // 跟他去
           const hs = p.ch2.guide.h, k = C.back.knots.find(o => o.id === hs.k);
-          r.road = { st: hs.st, nearest: k.id === (near && near.id), at: Math.hypot(p.x - k.gate.x, p.y - k.gate.y) <= 3, guide: !!GD.guideEnt(C, 'h'), homeGone: !E.list.some(e => e.type === '后土' && !e.guide) };
+          r.road = { st: hs.st, nearest: k.id === 'NE' && !!near,   /* v0.10.35 使用者定：先帶東北 */ at: Math.hypot(p.x - k.gate.x, p.y - k.gate.y) <= 3, guide: !!GD.guideEnt(C, 'h'), homeGone: !E.list.some(e => e.type === '后土' && !e.guide) };
           const idsH = g.nextSteps().map(o => o.id), Q = GD.pathFor(C, 'h'); follow('h', Q);
           r.teach = { st: hs.st, d: Q && Math.round(Math.hypot(Q[Q.length - 1][0] - k.x, Q[Q.length - 1][1] - k.y)), hemp: new RegExp((k.hemp || 6) + ' 束').test(last().s), lure: /引出|不追人/.test(last().s), ids: idsH.filter(i => /hguide|knot/.test(i)) };
           if (g.talking) pick(0);
@@ -7261,7 +7261,7 @@ const result = await page.evaluate(async () => {
           !r.err && r.offer.st === 'offer' && r.offer.c.length === 2 && r.offer.s && r.path.len > 30 && r.path.endD >= 14 && r.path.endD <= 16 && r.path.walk && r.path.right && r.path.atRift === 1 && r.path.guide && r.walk.ids0.includes('ch2-guide') && r.walk.ids0.includes('ch2-root') && r.walk.iA >= 20 && r.walk.iB === r.walk.iA && /回去跟著黃獸/.test(r.walk.far || '') && r.walk.st === 'done' && r.walk.black && r.walk.line && r.walk.hua, r);
         ok('v0.10.33 (user, 甲): you can always go your own way — say no and Next step offers both finding the root yourself and asking the yellow beasts; ask a beast at the rift later and it leads you after all',
           !r.err && r.no.ids.includes('ch2-guide-ask') && r.no.ids.includes('ch2-root') && r.no.asked === true && r.no.askC.length === 3 && r.no.again === 'go', r.no || r);
-        ok('v0.10.33 (user, 甲): after telling of the four cords Houtu offers to take you to the nearest corner — not without enough hemp (he says to gather it; Next step says so), never on the web’s first section; with hemp he takes you along the root road (no talisman) to the root nearest that knot, walks ahead to eighteen paces short of it and says how much hemp and how to draw off the Tubo; once you tie it he lets go (“the other two corners, you go yourself”) and offers to take you back under his root',
+        ok('v0.10.33 (user, 甲): after telling of the four cords Houtu offers to take you to a corner (the northeast first, v0.10.35) — not without enough hemp (he says to gather it; Next step says so), never on the web’s first section; with hemp he takes you along the root road (no talisman) to the root nearest that knot, walks ahead to eighteen paces short of it and says how much hemp and how to draw off the Tubo; once you tie it he lets go (“the other two corners, you go yourself”) and offers to take you back under his root',
           !r.err && r.met && r.later.st === 'later' && r.later.s && r.later.stay && r.later.ids.includes('ch2-hguide-ask') && r.web && r.offerH.length === 2 && r.road.st === 'go' && r.road.nearest && r.road.at && r.road.guide && r.road.homeGone && r.teach.ids.includes('ch2-hguide') && r.teach.st === 'wait' && r.teach.d >= 16 && r.teach.d <= 18 && r.teach.hemp && r.teach.lure && r.teach.knot && r.tied.st === 'done' && r.tied.s && r.tied.c.length === 2 && r.home, r);
       }
       { // v0.10.34（使用者定）退避三舍：跟著引路人走（黃獸、后土正在帶，人在牠十二格內），會主動傷人的生靈十格內退開、十到十六格停住，不撲不衝不纏不嘯不蛀；帶完了照舊
@@ -7295,6 +7295,42 @@ const result = await page.evaluate(async () => {
         }
         ok('v0.10.34 (user): while you follow a guide (within twelve paces of it), creatures that attack fall back — a Tubo with your bloody handprint backs off instead of mauling or charging, the black tiger does not roar, bookworms do not gnaw; once the guide is done, the Tubo hunts you again',
           !r.err && r.on.key === 'y' && r.on.hu && r.on.du && r.on.hp === 100 && r.on.d1 >= r.on.d0 && !r.on.charge && !r.on.invert && r.on.tools && !r.on.coil && r.off.key === null && (r.off.hit || r.off.dmin < r.off.d2), r);
+      }
+      { // v0.10.35（審查，使用者「跟著你的建議走」）清第二章進度那一套：留鷹、換算、退材料、擺櫃不蓋田燐、錨點補縫、追兵不扣膽氣、不改傳進來的存檔；后土開場白中斷可重演；網頁版沒有后土；斷以後走根；繫維照東北、西南、東南
+        const GD = window.CH2_GUIDE, keepCh2 = JSON.stringify(p.ch2), r = {};
+        try {
+          r.gen = g.constructor.CH2_GEN === 1 && (() => { const k = p.ch2; p.ch2 = {}; const v = C.st().gen; p.ch2 = k; return v === 1; })();
+          g.save(); const base = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))), cr = base.player.ch2.crack;
+          const old = JSON.parse(JSON.stringify(base)); old.ver = 'v0.10.20';
+          old.player.ch2 = { been: 2, side: 'back', hat: base.player.ch2.hat, knots: { NE: 3 }, trust: 5, houtu: { met: 2, told: 1 }, knotTip: 1 };   // 沒記 crack（審查⑱）
+          old.back = { v: 1, anchor: cr, world: { diff: { '7,7': '床', '8,8': '灶' }, shelves: { '8,8': [['木', 3]] }, kilns: {}, chests: { '5,5': [{ n: '石劍', c: 1, dur: 20 }, { n: '木', c: 4 }] }, bags: {} }, ents: [{ t: '鷹', x: 1, y: 1, hp: 60, sta: 60, tame: true }] };
+          old.chase = ['土伯'];
+          for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const x = cr[0] + 1 + dx, y = cr[1] - 2 + dy; if (!(dx === 0 && dy === 0)) w.set(x, y, '田'); }   // 地縫北邊一片田（審查⑯）
+          g.save(); const cur = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); old.world = cur.world;
+          const lvl0 = (() => { g.load(JSON.parse(JSON.stringify(base))); return g.level(); })();
+          document.querySelectorAll('.toast').forEach(t => t.remove());
+          const snap = JSON.stringify(old); g.load(old);
+          const chests = [...g.world.chests.entries()].filter(([k, v]) => v.some(x => x.n === '石劍' || x.n === '床' || x.n === '灶'));
+          const all = chests.flatMap(([k, v]) => v), sword = all.find(x => x.n === '石劍'), stove = all.find(x => x.n === '灶');
+          const onField = chests.some(([k]) => { const [x, y] = U.unkey(k); return Math.abs(x - cr[0] - 1) <= 3 && Math.abs(y - cr[1] + 2) <= 3 && !(x === cr[0] + 1 && y === cr[1] - 2); });
+          const hawk = g.ents.list.find(e => e.type === '鷹' && e.tame);
+          r.reset = { crack: !!p.ch2.crack && p.ch2.crack[0] === cr[0] && p.ch2.crack[1] === cr[1], sword: sword && sword.dur, bed: all.some(x => x.n === '床'), stove: !!stove && Array.isArray(stove.store) && stove.store.some(x => x.n === '木' && x.c === 3), onField, hawk: !!hawk && isFinite(hawk.x) && Math.hypot(hawk.x - cr[0], hawk.y - cr[1]) < 12, lvl: g.level() >= lvl0 - 0, untouched: JSON.stringify(old) === snap };
+          g.load(JSON.parse(JSON.stringify(base)));
+          // 后土：開場白開著時存檔或關頁（told 記了、knotTip 沒記）：再面向他按 E 演一次
+          const talks = [], ot = g.talk; g.talk = function (t, ps, ch) { talks.push((ps || []).join('')); return ot.call(this, t, ps, ch); };
+          const S = C.st(), sv = JSON.stringify({ houtu: S.houtu, knotTip: S.knotTip }); S.houtu = { gate: 'x', met: 1, told: 1 }; delete S.knotTip; C.talkHoutu(false); r.replay = /打死我父親/.test(talks.join('')); g.talk = ot; const b = document.querySelector('#talk button'); if (g.talking && b) b.click();
+          const o = JSON.parse(sv); if (o.houtu === undefined) delete S.houtu; else S.houtu = o.houtu; if (o.knotTip === undefined) delete S.knotTip; else S.knotTip = o.knotTip;
+          // 網頁版：到了第一條若木的根，后土不出來；地上不再掛「回紙背」
+          const m0 = C.mode; C.mode = 'first'; const S2 = C.st(), k2 = JSON.stringify({ root1: S2.root1, houtu: S2.houtu, been: S2.been });
+          S2.been = 2; S2.root1 = 1; delete S2.houtu; const ids = g.nextSteps().map(o => o.id); C.mode = m0;
+          r.web = !ids.includes('ch2-back') && !ids.includes('ch2-down');
+          const o2 = JSON.parse(k2); for (const k of ['root1', 'houtu', 'been']) { if (o2[k] === undefined) delete S2[k]; else S2[k] = o2[k]; }
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally { const b = document.querySelector('#talk button'); if (g.talking && b) b.click(); p.ch2 = JSON.parse(keepCh2); document.querySelectorAll('.toast').forEach(t => t.remove()); }
+        ok('v0.10.35 (review ③⑬⑭⑮⑯⑱ and the three: user): clearing an older save’s chapter two now keeps the tame hawk that went down, converts what comes up like everything else (a stone sword at 20 becomes 25), returns what you built below as materials (a bed; a stove with its shelf of wood), puts the chests off the fields beside the rift, takes the rift from the back’s anchor when the save lost it, does not take courage for a Tubo chasing you below, and leaves the save object it was given untouched; the gen mark comes from one constant',
+          !r.err && r.gen && r.reset.crack && r.reset.sword === 25 && r.reset.bed && r.reset.stove && !r.reset.onField && r.reset.hawk && r.reset.lvl && r.reset.untouched, r);
+        ok('v0.10.35 (review ②⑨): Houtu replays his opening if it was cut off before “I see” (save or close mid-talk), so the four cords and the next steps come back; on the web (first section only) there is no Houtu and the surface no longer keeps saying go back below once you reached the root',
+          !r.err && r.replay && r.web, r);
       }
       C.noCut = true; C.cross('back'); C.noCut = false; const again = g.under() && p.ch2.been === 2 && p.worn['帽'].fuel > U_r4(250 * 1899 / 899) - 10 && p.worn['帽'].fuel <= U_r4(250 * 1899 / 899);   /* v0.10.25：升級照 1899／899 補（原本 1000／500＝五百） */ p.hp = 0; p.lastHit = null; g.die('傷'); const died = !g.under() && p.dead; g.respawn();   // 下去後走了幾百毫秒，燈帽照燒
       ok('v0.10.0: dying under the paper takes you back to the surface first (the purse falls beside the rift there) and you wake as usual', again && died && !p.dead && !g.under(), { again, died, dead: p.dead, fuel: p.worn['帽'] && p.worn['帽'].fuel });
