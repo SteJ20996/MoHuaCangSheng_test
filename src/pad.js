@@ -40,11 +40,12 @@
     ['製作', 'KeyC', 'Craft', '製作'], ['睡', 'KeyR', 'Sleep', '眠る'], ['見聞錄', 'KeyJ', 'Journal', '見聞録'], ['農書', 'KeyK', 'Almanac', '農書'],
     ['地圖', 'KeyM', 'Map', '地図'], ['餵', 'KeyQ', 'Feed', '餌をやる'], ['捉', 'Equal', 'Catch', '捕まえる'], ['觀天', 'KeyT', 'Look at the sky', '空を見る'],
     ['寫生', 'KeyX', 'Sketch', '写生'], ['船艙換一艘', 'KeyB', 'Next boat in hold', '船倉の次の船'], ['整理身上', 'gear', 'Arrange gear', '持ち物を整える'], ['換武器', 'KeyP', 'Next weapon', '武器を替える'], ['換農具', 'KeyO', 'Next farm tool', '農具を替える'],
-    ['神兵', 'KeyL', 'Divine arms', '神兵'], ['彈弓', 'KeyY', 'Slingshot', 'パチンコ'], ['生存之道', 'KeyH', 'The Way to Survive', '生存の道'], ['截圖', 'Backslash', 'Screenshot', 'スクリーンショット'],
+    ['神兵', 'KeyL', 'Divine arms', '神兵'], ['彈弓', 'KeyY', 'Slingshot', 'パチンコ'], ['生存之道', 'KeyH', 'The Way to Survive', '生存の道'], ['下一步', 'KeyI', 'Next step', '次の一歩'],   // v0.9.147 下一步
+     ['截圖', 'Backslash', 'Screenshot', 'スクリーンショット'],
     ['畫面放大', 'NumpadAdd', 'Zoom in', '画面を拡大'], ['畫面縮小', 'NumpadSubtract', 'Zoom out', '画面を縮小'], ['靜音', 'KeyN', 'Mute', '消音'], ['山海衣開關', 'totem', 'Raiment on/off', '山海衣のオンオフ'],
     ['手柄', 'pad', 'Gamepad', 'ゲームパッド'], ['吐槽', 'say', 'Feedback', 'ご意見'],   // v0.9.136：右上角的吐槽原本手柄點不到
   ];
-  const KB_LABEL = { KeyC: 'C', KeyR: 'R', KeyJ: 'J', KeyK: 'K', KeyM: 'M', KeyQ: 'Q', Equal: '=', KeyT: 'T', KeyX: 'X', KeyB: 'B', KeyP: 'P', KeyO: 'O', KeyL: 'L', KeyY: 'Y', KeyH: 'H', Backslash: '\\', NumpadAdd: '＋', NumpadSubtract: '−', KeyN: 'N' };
+  const KB_LABEL = { KeyI: 'I', KeyC: 'C', KeyR: 'R', KeyJ: 'J', KeyK: 'K', KeyM: 'M', KeyQ: 'Q', Equal: '=', KeyT: 'T', KeyX: 'X', KeyB: 'B', KeyP: 'P', KeyO: 'O', KeyL: 'L', KeyY: 'Y', KeyH: 'H', Backslash: '\\', NumpadAdd: '＋', NumpadSubtract: '−', KeyN: 'N' };
   const SEL = 'button, .slot, .save-card, .hrow[data-i], [data-pad], a[href], select, input[type=checkbox], input[type=radio], input[type=text], input[type=search], summary';   // v0.9.118：文字框（生存之道的檢索、世界種子）與目錄的 <summary> 也選得到
   const LEARN = [
     { k: 'lx', t: '把左搖桿推到最右邊，按住別放', en: 'Push the left stick all the way right and hold it there', ja: '左スティックを右いっぱいまで倒して、そのまま押さえて' },
