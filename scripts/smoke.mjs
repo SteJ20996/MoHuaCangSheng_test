@@ -3888,6 +3888,43 @@ const result = await page.evaluate(async () => {
         fruitRows && stayOpen && fruitOk && dishOk && plain, { fruitRows, rows, stayOpen, picked, sum, fruitOk, tf, left, dishRows, picked2, dishOk, dl, db, plain, msg: g.msgText });
     } finally { if (g.toss) g.closeToss(); p.bag = keepBag; p.sel = keepSel; g.barSig = ''; g.buildBag(); wipe(); }
   }
+  { // v0.9.147（使用者定）下一步：畫面正上方一顆鈕（I），點開列三個方向（最建議一步＋另兩個，開頭說這是開放世界、只是建議）；暫停面板的聲音開關
+    calm(); const keep = { tools: p.tools, tool: p.tool, bag: p.bag, sel: p.sel, hold: p.hold, cour: p.cour, bosses: p.bosses, redeemed: p.redeemed, xuan: p.xuan, azure: p.azure, bai: p.bai, zhu: p.zhu, bed: p.bed, food: p.food, hat: p.worn['帽'], isles: p.isles, masses: p.masses, ship: p.ship }, stoves = new Map(w.stoves), lamps = new Set(w.lamps), ships = new Map(w.ships), ghost0 = g.diff.ghost, muted0 = SFX.muted;   // 前面的測試在地上停了船：先收起來，最後放回
+    try {
+      const btn = document.getElementById('btn-next'), st = document.getElementById('status'); g.nextAt = 0; g.nextY = 0; g.placeNext();
+      const b = btn.getBoundingClientRect(), sb = st.getBoundingClientRect(), placed = b.width > 0 && Math.abs((b.left + b.right) / 2 - innerWidth / 2) < 3 && b.top >= sb.bottom - 1 && b.top < sb.bottom + 20;
+      await press('KeyI'); const pan = document.getElementById('nextstep'), open = !pan.classList.contains('hidden') && g.panelOpen(), cards = [...pan.querySelectorAll('.next-card')];
+      const free = /開放世界/.test(pan.querySelector('.next-free').textContent) && /只是建議/.test(pan.querySelector('.next-free').textContent), three = cards.length === 3 && cards[0].classList.contains('next-top') && /最建議/.test(cards[0].textContent);
+      await press('KeyI'); const shut = pan.classList.contains('hidden') && !g.panelOpen(); btn.click(); const clicked = !pan.classList.contains('hidden'); g.toggleNext();
+      ok('v0.9.147 (user): a 下一步 button sits at the top centre just under the status line; I (or the button) opens a panel that pauses the game, first says this is an open world and these are only suggestions, then lists three directions with the most suggested on top (red frame); I closes it', placed && open && free && three && shut && clicked, { b: [b.left, b.top, b.width], sb: sb.bottom, open, free, three, shut, clicked });
+      const ids = () => g.nextSteps().map(o => o.id), top = () => (g.nextPick()[0] || {}).id;
+      p.tools = []; p.tool = -1; p.bag = []; p.hold = []; p.ship = null; w.ships.clear(); w.stoves.clear(); w.lamps.clear(); p.worn['帽'] = null; p.bed = null; p.cour = 0; p.food = 90; p.isles = {}; p.masses = {}; p.bosses = {}; p.redeemed = false; p.xuan = p.azure = p.bai = p.zhu = false; g.diff.ghost = g.nightNo() + 20;
+      const s0 = { top: top(), ids: ids() };
+      p.tools = [{ n: '石鎬', c: 1, dur: 50 }, { n: '石斧', c: 1, dur: 50 }]; const s1 = top();
+      p.food = 20; const s2 = top(); p.food = 90;
+      g.diff.ghost = g.nightNo() + 1; const s3 = { top: top(), ids: ids(), lamp: (g.nextSteps().find(o => o.id === 'lamp') || {}).w };
+      w.lamps.add('0,0'); const s4 = ids(); g.diff.ghost = g.nightNo() + 20; w.stoves.set('1,1', 0);
+      while (g.level() < 8 && p.cour < 1e6) p.cour += 5; const s5 = ids();
+      p.hold = [{ n: '孤帆', c: 1 }]; const s6 = ids();
+      p.isles = { a: 1 }; p.bosses = { '封豨': {}, '修蛇': {}, '大風': {} }; const gong = g.nextSteps().find(o => o.id === 'gong'), s7 = top();
+      p.bosses['共工'] = {}; const s8 = ids(), pick = g.nextPick();
+      ok('v0.9.147: the suggestions follow the save — first stone tools; then a stove; food when nearly starving; lamp, hut and the night when wraiths are near; courage below tier 8, a skiff at 8, the sea once you have one; Gonggong (with which way to Buzhou) once the three demon lords are slain, then the vow; the third card is something to do just for its own sake',
+        s0.top === 'tools' && ['stove', 'lamp', 'hut', 'cour'].every(k => s0.ids.includes(k)) && s1 === 'stove' && s2 === 'food' && s3.top === 'ghost' && s3.lamp >= 88 && !s4.includes('lamp') && !s5.includes('cour') && s5.includes('ship') && s5.includes('xuan') && !s6.includes('ship') && s6.includes('isle') && s7 === 'gong' && !!gong && /不周山/.test(gong.at || '') && s8.includes('redeem') && !s8.includes('gong') && pick.length === 3 && pick[2].cat === 'side',
+        { s0, s1, s2, s3, s4, s5, s6, s7, s8, gongAt: gong && gong.at, third: pick[2] && pick[2].id });
+      g.toggleNext(); const hb = document.querySelector('#next-list .next-help'), hi = hb ? +hb.dataset.hi : -1; if (hb) hb.click();
+      const it = XIEYI.Help.items[hi], helpOk = !!hb && !document.getElementById('help').classList.contains('hidden') && document.getElementById('nextstep').classList.contains('hidden') && !!it && it.el.classList.contains('flash') && !it.el.classList.contains('nohit');
+      document.getElementById('help').classList.add('hidden');
+      ok('v0.9.147: each card can open The Way to Survive at its own entry (same entry in every language)', helpOk, { hi, title: it && it.title });
+      g.togglePause(); const row = document.getElementById('pause-sound-row'), offB = row.querySelector('[data-sound="off"]'), onB = row.querySelector('[data-sound="on"]');
+      offB.click(); const m1 = SFX.muted && offB.classList.contains('on') && !onB.classList.contains('on') && document.querySelector('#start [data-sound="off"]').classList.contains('on');
+      onB.click(); const m2 = !SFX.muted && onB.classList.contains('on'); SFX.toggle(); const m3 = offB.classList.contains('on'); SFX.toggle(); g.togglePause();
+      ok('v0.9.147 (user): the pause panel has a sound on/off switch — the same switch as the start page and N (all sound, ambience included)', !!row && m1 && m2 && m3, { m1, m2, m3 });
+    } finally {
+      Object.assign(p, { tools: keep.tools, tool: keep.tool, bag: keep.bag, sel: keep.sel, hold: keep.hold, cour: keep.cour, bosses: keep.bosses, redeemed: keep.redeemed, xuan: keep.xuan, azure: keep.azure, bai: keep.bai, zhu: keep.zhu, bed: keep.bed, food: keep.food, isles: keep.isles, masses: keep.masses, ship: keep.ship }); p.worn['帽'] = keep.hat;
+      w.ships.clear(); for (const [k, v] of ships) w.ships.set(k, v); w.stoves.clear(); for (const [k, v] of stoves) w.stoves.set(k, v); w.lamps.clear(); for (const k of lamps) w.lamps.add(k); g.diff.ghost = ghost0; SFX.setMuted(muted0); g.barSig = ''; g.buildBag();
+      for (const id of ['nextstep', 'help', 'pause']) document.getElementById(id).classList.add('hidden'); if (g.userPaused) g.togglePause();
+    }
+  }
   // ============ v0.9.59：不寐（第四日起罰、每日加一倍到五倍、頭三日不算、戰中四成、打盹）、方舟上的床、陸上慢一成、小印畫成圖 ============
   { const D = window.XIEYI.DAY, t0 = w.time, keepTest = g.test, keepAw = p.awake, keepTr = p.trial, keepF = p.fight, keepX = p.x, keepY = p.y, ents0 = g.ents.list.slice();
     g.test = false; p.fight = null; p.trial = null; g.ents.list = g.ents.list.filter(e => e.type !== '魄' && e.type !== '蜃');
