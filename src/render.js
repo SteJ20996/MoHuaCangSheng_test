@@ -684,7 +684,8 @@
 
     draw(g, dt, now) {
       const ctx = this.ctx, T = this.tile, w = this.w, h = this.h, world = g.world, p = g.player;
-      const back = this.back = !!(g.under && g.under()), ch2 = g.ch2 || null, lookK = back && ch2 ? ch2.lookK() : 0, crackAt = ch2 && ch2.crack ? ch2.crack() : null;   // v0.10.0 紙背：黑紙白字（drawGlyph 換色）、低頭看紙的墨痕、地縫
+      const back = this.back = !!(g.under && g.under()), ch2 = g.ch2 || null, lookK = back && ch2 ? ch2.lookK() : 0, crackAt = ch2 && ch2.crack ? ch2.crack() : null;
+      const jig = back && ch2 && ch2.jig ? ch2.jig() : null;   // v0.10.31 紙背：挨了一下的石壁，壁字一震（ch2/back.js 的 jig()；平常是 null）   // v0.10.0 紙背：黑紙白字（drawGlyph 換色）、低頭看紙的墨痕、地縫
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       // —— 相機：跟著玩家，略帶遲滯
       const cx = p.rx + 0.5, cy = p.ry + 0.5;
@@ -748,6 +749,7 @@
           let bx = 0, by = 0, bd = 99; for (const [cx2, cy2] of lean) { const dd = Math.max(Math.abs(cx2 - x), Math.abs(cy2 - y)); if (dd < bd) { bd = dd; bx = cx2 - x; by = cy2 - y; } }
           if (bd > 0 && bd <= 9) { const k = 1 - (bd - 1) / 9, n = Math.hypot(bx, by); rot += 0.34 * k * bx / n; dx += T * 0.1 * k * bx / n; dy += T * 0.1 * k * by / n; }
         }
+        if (jig) { const j = jig.get(U.key(x, y)); if (j) { dx += j[0] * T; dy += j[1] * T; rot += j[2]; } }
         if (d.kind === 'water') dy += Math.sin(now * 1.6 + x * 0.9 + y * 1.3) * 1.8;
         if (d.kind === 'fire' || burning) { scale *= 1 + 0.1 * Math.sin(now * 15 + r); rot += Math.sin(now * 9 + (r & 31)) * 0.06; }
         if (ch === '明' || ch === '日') scale *= 1 + 0.04 * Math.sin(now * 3 + r);

@@ -1657,3 +1657,30 @@ v0.8.15 上線前自查修的：v0.8.9 存檔的戰事沒有 `fight.clock` 就�
 - 紙背扔的東西走同一套（果與五穀、菜在紙背也一樣分種），第二章不另做。
 - `docs/DAILY.md`〈一百八十一〉：怎麼分種、操作、手機版面的取捨。〈一百八十〉第二節問的「扔一部分扔最陳的」照使用者答的改了。
 
+## v0.9.146 桌面版的存檔照 Steam 帳號分（使用者定，`docs/DAILY.md`〈一百八十二〉；main 是 v0.10.31）
+
+使用者 2026-11-25 答〈一百八十〉缺口一的兩問：Steam 沒開著時「放第一格」；舊存檔交給第一個登入的帳號「可以」。原本桌面版一台電腦（一個系統使用者）只有一個存檔資料夾、一份 localStorage：換一個 Steam 帳號開遊戲，看到的是前一個帳號的存檔與成就，`ACH.sync()` 還把這些成就補報給現在登入的帳號，「立極」也在裡面、衝榜的開關跟著打開。
+
+- **`desktop/acct.js`**（新檔，只用 fs 與 path）：`pick(userData, steamId)` 定這一回用哪一格，回 `{ id, dir, backup, partition, mode, sweep }`：
+  - 存檔資料夾 `saves/<64 位 SteamID>/`、備份 `saves-backup/<SteamID>/`；
+  - 第一個在這台電腦登入的帳號（記在 `userData/steam-first.json`，不在 saves 裡、不上雲）用預設那一份 localStorage，升級前的存檔就在裡面；別的帳號各用一個 `persist:steam-<SteamID>` 分區，成就、龍虎榜、設定都各自一份；
+  - `mode`：`first`（第一次有人登入）、`first-again`、`other`、`offline`（Steam 沒開：放第一格，就是第一個登入的帳號那一格）、`legacy`（這台電腦還沒有人用 Steam 登入過：照舊用 `saves/` 本身）；
+  - `sweep(userData, id)`：把 `saves/` 本身留下的 `.sav` 搬進第一個帳號那一格（第一次登入、之後用預設 localStorage 的每一回都收）。那邊已經有同名的檔（Steam Cloud 帶來的）就不蓋：這邊那份抄進 `saves-backup/<SteamID>/` 再刪，開機時 `src/disk.js` 照存檔時刻比、成就與龍虎榜兩邊併（跟原本雲端對檔同一套）。搬不動的留著，下回再搬。
+- **`desktop/main.js`**：`acctInit()` 在 `steamInit()` 之後讀 `steam.localplayer.getSteamId().steamId64`；`SAVE_DIR()`／`BACKUP_DIR()` 照 `ACCT`；`BrowserWindow` 的 `webPreferences.partition` 照 `ACCT.partition`；新 IPC `disk:acct` 回 `{ mode, steam }`（不給 SteamID 本身）。`XIEYI_TEST_STEAMID` 只給冒煙測試：Steam 沒開時假裝這個帳號登入，Steam 開著時不看它。
+- **`desktop/preload.js`**：`XIEYI_DISK.acct()`。
+- **起始頁「存檔」**（`src/game.js` 的 `acctText()`，接在 import 資料夾的說明前面）：Steam 開著時說「同一台電腦上，每個 Steam 帳號的存檔與成就各自一份」；沒開時說「Steam 沒開著：這一回記在這台電腦第一個登入 Steam 的帳號那一份」。網頁版、還沒有人登入過的桌面版不說。
+- 生存之道「存檔」那一條中英日加一句（試玩那一份 `scripts/demo/help.mjs` 同一句，換了雜湊）。
+- `docs/STEAM-RELEASE.md` 5.2 與 B6、B6a：Auto-Cloud 的子資料夾改寫 `xieyi-shanhai/saves/{64BitSteamID}`（Valve 的〈Steam Cloud〉文件頁 Auto-Cloud 一節：Subdirectory 那一欄可以用 `{64BitSteamID}`、`{Steam3AccountID}`，例子 `SavesDir/{64BitSteamID}`；這一版讀到原文）。`WinAppDataRoaming` 也對過了；Root Override 怎麼帶代號、Steam 沒開時怎麼同步，文件頁沒寫，記在那一節。
+- `desktop/smoke.mjs` 加十一項：先不開 Electron 直接試 `acct.js`（沒人登入過、第一個登入搬舊檔與撞名的雲端檔、別的帳號、Steam 沒開放第一格並收散檔、壞的 SteamID 當沒開），再真的開 Electron 走一遍：第一個帳號接手舊存檔與成就、「存檔」裡那句話、第二個帳號從空的開始且看不到第一個帳號的成就、第二個帳號的存檔寫進自己那格不動別人的、Steam 沒開打開第一格並說一聲、第一個帳號再登入照舊。
+
+## v0.10.31 合進第一章 v0.9.146；紙背的石壁打不碎（使用者定，`docs/DAILY.md`〈一百八十二〉）
+
+- **合進第一章 v0.9.146**（`ch1`，PR #276）：桌面版的存檔照 Steam 帳號分（`desktop/acct.js`）；Steam 沒開放第一格；舊存檔交給第一個登入的帳號。見上面 v0.9.146 那一節。
+- **石壁打不碎的動畫**（使用者 2026-11-25：「第二章『壁』應該是不可擊碎」「嘗試做一個動畫我看看效果」；原本面向壁按 E 只說「『壁』取不走」）：
+  - `ch2/back.js` 的 `gather()`：紙背面向「壁」按 E 走 `hitWall(x, y)`：拿著工具「鏗」、徒手「咚」；第一回多說一句壁是怎麼來的（`p.ch2.wallTold`）。不耗力、不磨工具，壁一格不少。
+  - `wallRing(x, y, dx, dy, hard)` 記一下（同一格 `WALL_HIT.gap` 0.25 息內不疊、最多六下），`wallTick(dt)` 推時間；土伯衝撞撞上壁也叫 `wallRing()`（只演畫面）。
+  - `wallSound(hard)`：石頭的悶響＋一點碎響；拿著工具另有四個不成倍數的泛音（1240／1835／2610／3390 Hz）。
+  - `jig()`：這一幀哪幾格的壁字要挪；正中那格先往裡一頓、再來回震（`WALL_HIT.shake` 0.34 息、`amp` 0.07 格、`hz` 26），三格內的壁照遠近每格晚 `wave` 0.07 息、震得小一點。`src/render.js` 畫地上的字時照它挪（`jig`，平常是 null）。
+  - `drawWallHits()`（`drawLit()` 最後）：壁照遠近先後白一下（`glow` 0.34 息）、碰到的那一點一閃、九道火星往人這邊彈回來（徒手是五點石粉）、「鏗」（徒手「咚」）從碰到的那一點上方浮起來淡掉。
+- 冒煙測試加一項：紙背面向壁拿鎬按 E，壁還在、沒有開始採、不耗力、鎬的耐久不變、第一回的說法；連按不疊；震從正中那格沿壁傳過去、空地不動；畫得出來；一息後收乾淨；徒手是「咚」。
+- 這一版的冒煙測試順帶查出：長明株的紀錄沒有座標時，紙背畫天光那一段（`drawLit()`）整幀丟錯。改成沒座標的跳過。遊戲裡種下的株都有座標，是 v0.10.23 成就那一項測試留下沒座標的株、收尾又沒刪掉；那一項收尾時，原本沒有的 `trees`、`knots`、`yeming` 也一起刪掉。
