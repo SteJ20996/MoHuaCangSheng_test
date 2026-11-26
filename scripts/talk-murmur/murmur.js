@@ -9,17 +9,21 @@
   const VOW = { a: [820, 1180, 2650], e: [560, 1900, 2650], i: [330, 2300, 3150], o: [620, 920, 2550], u: [370, 840, 2350], 'ə': [540, 1420, 2550] };
 
   // ---------- 角色 ----------
-  // syl：[半音, 長（息）, 之後停多久, 母音, 子音（s 斯、t 特、h 呵、k 咯，可無）, 音節裡滑幾個半音]
+  // syl：[半音, 長（息）, 之後停多久, 母音, 子音（s 斯、t 特、h 呵、k 咯、H 鼻息、p 嗒，可無）, 音節裡滑幾個半音]
+  // vib：[顫幾赫, 顫幾分（cent）]；legato：音和音之間滑過去（每個音最後四成滑到下一個音）
   const VOICES = {
+    // v3（使用者：「噎鳴和兩個黃獸音色和旋律有些太像」）：兩隻黃獸是獸——噪聲多、有音高的少、母音暗、喉嚨裡咕嚕、開口前先噴一口鼻息（H）；
+    // 噎鳴是人家的孩子——反過來，有音高的多、噪聲少、乾、斷音，一下一下在同一個音上數，指頭一下一聲輕輕的「嗒」（p）。
     '黃獸左': {
-      name: '黃獸（左）', pan: -0.45, fs: 1.04, base: 208, wave: 'triangle', tone: 0.17, breath: 1, gain: 0.86, room: 0.2, decay: 1.5,
-      // 愛引古書、話多：九個音節，快，一揚一抑像在吟書，尾音拖長
-      syl: [[0, .12, .03, 'a', 's'], [2, .11, .03, 'i'], [4, .13, .05, 'o', 't'], [2, .11, .03, 'e'], [5, .14, .04, 'a', 's'], [4, .11, .03, 'u'], [2, .12, .03, 'i', 'h'], [0, .13, .04, 'o'], [-1, .3, 0, 'a', null, -0.6]],
+      name: '黃獸（左）', pan: -0.45, fs: 0.92, base: 175, wave: 'triangle', tone: 0.13, breath: 1, gain: 0.81, room: 0.22, decay: 1.6, soft: 3800,
+      vib: [5.2, 35], legato: true, growl: [22, 0.12],
+      // 愛引古書、話多：一口氣連著吟（音和音之間滑過去、帶一點顫），四度五度大跳的五聲調子，尾音拖長往下沉
+      syl: [[0, .16, .02, 'a', 'H'], [5, .18, .02, 'o'], [7, .2, .02, 'a'], [5, .16, .02, 'o'], [3, .18, .02, 'u'], [0, .2, .04, 'a'], [3, .16, .02, 'o'], [0, .38, 0, 'a', null, -1]],
     },
     '黃獸右': {
-      name: '黃獸（右）', pan: 0.45, fs: 0.9, base: 150, wave: 'sawtooth', tone: 0.12, breath: 1, gain: 0.95, room: 0.2, decay: 1.5, growl: [31, 0.28],
-      // 實際、帶路：五個音節，低、穩、短短長，喉嚨裡帶一點獸的咕嚕
-      syl: [[0, .13, .06, 'o', 'h'], [0, .12, .06, 'a'], [-2, .19, .14, 'u', 't'], [0, .12, .05, 'a'], [-3, .32, 0, 'o', null, -0.5]],
+      name: '黃獸（右）', pan: 0.45, fs: 0.78, base: 118, wave: 'sawtooth', tone: 0.1, breath: 1.1, gain: 0.89, room: 0.2, decay: 1.5, soft: 3400, growl: [26, 0.42],
+      // 實際、帶路：兩聲短促的鼻息「哼、哼」，再往下一個五度拖長「嗚——」，像狗催人走；喉嚨裡的咕嚕重
+      syl: [[0, .12, .1, 'a', 'H'], [0, .12, .18, 'a', 'H'], [-5, .16, .05, 'o'], [-7, .42, 0, 'u', null, -1]],
     },
     '后土': {
       name: '后土', pan: 0, fs: 0.8, base: 98, wave: 'sawtooth', tone: 0.1, breath: 1.05, gain: 1, room: 0.42, decay: 2.8, hum: [49, 0.07],
@@ -27,12 +31,12 @@
       syl: [[0, .32, .1, 'o', 'h'], [-1, .36, .38, 'a'], [-3, .3, .1, 'u'], [-5, .52, 0, 'o', null, -1.5]],
     },
     '噎鳴': {
-      name: '噎鳴', pan: 0.12, fs: 1.3, base: 300, wave: 'triangle', tone: 0.24, breath: 0.9, gain: 1.25, room: 0.18, decay: 1.4, soft: 3600,
-      // 后土的兒子，扳著手指數日子：一拍一拍往上數，最後一聲噎住（「噎」）
-      syl: [[0, .1, .08, 'i', 't'], [2, .1, .08, 'e'], [4, .1, .08, 'i', 't'], [5, .1, .08, 'a'], [7, .1, .08, 'i', 't'], [5, .1, .15, 'e'], [9, .07, 0, 'ə', 'k', 3]],
+      name: '噎鳴', pan: 0.12, fs: 1.22, base: 330, wave: 'sine', tone: 0.42, breath: 0.55, gain: 1.9, room: 0.08, decay: 1, soft: 4200,
+      // 后土的兒子，扳著手指數日子：同一個音上一下一下數四下，停一下，再高一點數兩下，最後一聲往上噎住（「噎」）；乾、斷音、幾乎不帶回聲
+      syl: [[0, .07, .13, 'i', 'p'], [0, .07, .13, 'i', 'p'], [0, .07, .13, 'i', 'p'], [0, .07, .28, 'i', 'p'], [2, .07, .13, 'e', 'p'], [2, .07, .22, 'e', 'p'], [14, .06, 0, 'ə', 'k', 2]],
     },
   };
-  const PRE = 0.07;
+  const PRE = 0.13;
   const SOFT = 4300;   // 整段的低通（赫茲）：嘶嘶聲的邊磨掉一點
   const LEVEL = 0.215;   // 照遊戲的路（SFX.out 0.45）量約 −28.5 LUFS：比提示聲（−32 到 −37）大一點、比虎嘯（瞬時最大 −27）小
   const length = (who) => { const V = VOICES[who]; if (!V) return 0; return PRE + V.syl.reduce((s, x) => s + x[1] + x[2], 0) + 0.12; };
@@ -58,11 +62,13 @@
     if (hard) { g.gain.setValueAtTime(peak * 0.82, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.006); }
     else g.gain.linearRampToValueAtTime(0, t + dur + rel);
   }
-  function consonant(c, bus, M, t, kind, F2) {   // 子音：斯（高的嘶）、特（一下輕彈）、呵（送氣）、咯（喉頭一卡）
+  function consonant(c, bus, M, t, kind, F2) {   // 子音：斯（高的嘶）、特（一下輕彈）、呵（送氣）、咯（喉頭一卡）、H 鼻息（獸）、p 指頭的嗒（噎鳴數日子）
     const s = c.createBufferSource(), g = c.createGain(); let f, at = t, dur;
     if (kind === 's') { s.buffer = M.white; f = flt(c, 'highpass', 3900, 0.6); at = t - 0.05; dur = 0.07; env(g, at, dur * 0.6, 0.12, 0.025, 0.035); }
     else if (kind === 't') { s.buffer = M.white; f = bp(c, 2600, 1.2); at = t - 0.014; dur = 0.022; env(g, at, 0.007, 0.28, 0.004, 0.014); }
     else if (kind === 'h') { s.buffer = M.pink; f = bp(c, F2, 1.6); at = t - 0.06; dur = 0.08; env(g, at, 0.05, 0.24, 0.035, 0.035); }
+    else if (kind === 'H') { s.buffer = M.pink; f = flt(c, 'lowpass', 1300, 0.6); at = t - 0.11; dur = 0.1; env(g, at, 0.06, 0.5, 0.025, 0.05); }   // v3 黃獸開口前噴一口鼻息
+    else if (kind === 'p') { s.buffer = M.white; f = bp(c, 2100, 5); at = t - 0.004; dur = 0.012; env(g, at, 0.003, 0.2, 0.001, 0.01); }   // v3 噎鳴扳指頭：輕輕一聲嗒
     else { s.buffer = M.white; f = bp(c, 1300, 2.5); dur = 0.016; env(g, at, 0.005, 0.4, 0.002, 0.012); }
     s.connect(f); f.connect(g); g.connect(bus); s.start(at, (t * 7.13) % 0.8); s.stop(at + dur + 0.05);
   }
@@ -93,7 +99,10 @@
       g.connect(bus); src.start(t, (i * 0.37) % 2.5); src.stop(t + dur + 0.2);
       // 一絲有音高的氣聲：旋律靠它
       const os = c.createOscillator(), og = c.createGain(), f0 = V.base * Math.pow(2, semi / 12);
-      os.type = V.wave; os.frequency.setValueAtTime(f0, t); os.frequency.linearRampToValueAtTime(f0 * Math.pow(2, (bend || 0) / 12), t + dur);
+      os.type = V.wave; os.frequency.setValueAtTime(f0, t);
+      if (V.legato && nx) { os.frequency.setValueAtTime(f0, t + dur * 0.6); os.frequency.linearRampToValueAtTime(V.base * Math.pow(2, nx[0] / 12), t + dur + gap); }
+      else os.frequency.linearRampToValueAtTime(f0 * Math.pow(2, (bend || 0) / 12), t + dur);
+      if (V.vib) { const lv = c.createOscillator(), lg = c.createGain(); lv.frequency.value = V.vib[0]; lg.gain.value = V.vib[1]; lv.connect(lg); lg.connect(os.detune); lv.start(t); lv.stop(t + dur + 0.2); }
       const ob = bp(c, F[0], 1.6), ol = flt(c, 'lowpass', F[1] * 0.85, 0.6); env(og, t, dur, pk * V.tone, Math.min(0.055, dur * 0.4), last ? 0.12 : 0.06, hard);
       os.connect(ob); ob.connect(ol); ol.connect(og); og.connect(bus); os.start(t); os.stop(t + dur + 0.2);
       if (hard) consonant(c, bus, M, t + dur, 'k', F[1]);
