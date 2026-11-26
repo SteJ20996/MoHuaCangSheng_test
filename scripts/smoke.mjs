@@ -6706,9 +6706,9 @@ const result = await page.evaluate(async () => {
         const G2 = C.spawnTubo({ id: 'k:NE' }, k.x + 3, k.y); p.x = p.rx = k.x; p.y = p.ry = k.y + 1; p.fx = 0; p.fy = -1; g.message('-'); g.pressGather(); const guarded = /土伯/.test(g.msgText || '') && !(st.knots && st.knots.NE);
         g.ents.list = g.ents.list.filter(e => e !== G2); const hemp0 = g.count('麻'); if (hemp0) g.removeItem('麻', hemp0); g.message('-'); g.pressGather(); const needHemp = /麻/.test(g.msgText || '') && !(st.knots && st.knots.NE);
         g.addItem('麻', 6); p.sta = 100; g.pressGather(); const tied = !!(st.knots && st.knots.NE) && B.get(k.x, k.y) === '結' && G.DB['華'].light === 3 && g.count('麻') === 0 && p.sta === 90 && [...document.querySelectorAll('.toast')].some(t => /報德之維/.test(t.textContent));
-        st.houtu = { gate: gtF.id, told: 1, met: g.day() }; g.talking = null; C.talkHoutu(false); const warmT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0); g.talking = null; C.talkHoutu(false); const coldT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
+        const kt0 = st.knotTip; st.houtu = { gate: gtF.id, told: 1, met: g.day() }; g.talking = null; C.talkHoutu(false); const warmT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0); g.talking = null; C.talkHoutu(false); const coldT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
         ok('v0.10.9: tying the cord — not while its Tubo is near; it takes six hemp (twisted into rope) and 10 stamina; tied, the broken end becomes a glowing knot 結 and every Ruo flower shines half a tile further; Houtu turns half round and speaks of it, then goes back to his few words', guarded && needHemp && tied && /報德/.test(warmT) && st.houtu.warm === 1 && !/報德/.test(coldT), { guarded, needHemp, tied, warmT: warmT.slice(0, 24), coldT: coldT.slice(0, 16) });
-        delete st.knots; delete st.houtu; delete st.rootTip; delete st.foxTip; st.dimT = 0; B.set(k.x, k.y, '維'); C.applyKnots(); p.gates = gates0; if (g.count('符紙') > fu0) g.removeItem('符紙', g.count('符紙') - fu0);
+        delete st.knots; delete st.houtu; if (kt0 === undefined) delete st.knotTip; delete st.rootTip; delete st.foxTip; st.dimT = 0; B.set(k.x, k.y, '維'); C.applyKnots(); p.gates = gates0; if (g.count('符紙') > fu0) g.removeItem('符紙', g.count('符紙') - fu0);
         g.ents.list = g.ents.list.filter(e => e.type !== '土伯' && e.type !== '玄狐'); delete st.tubo; p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] + 2;
       }
       { // v0.10.10 西南背陽之維（使用者：「繼續做西南背陽」）：玄豹、背陽、繫西南、后土各一套話
@@ -7342,12 +7342,12 @@ const result = await page.evaluate(async () => {
           g.save(); const cur = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); old.world = cur.world;
           const lvl0 = (() => { g.load(JSON.parse(JSON.stringify(base))); return g.level(); })();
           document.querySelectorAll('.toast').forEach(t => t.remove());
-          const snap = JSON.stringify(old); g.load(old);
+          const snap = JSON.stringify(old), rr = g.constructor.ch2ResetRaw(old), same = JSON.stringify(old) === snap && !!rr && rr.items.length >= 3 && !!old.back && !old.player.ch2.gen; g.load(old);   // (c) 清進度那一步不改傳進來的存檔（讀檔本身照舊會攤開世界等等）
           const chests = [...g.world.chests.entries()].filter(([k, v]) => v.some(x => x.n === '石劍' || x.n === '床' || x.n === '灶'));
           const all = chests.flatMap(([k, v]) => v), sword = all.find(x => x.n === '石劍'), stove = all.find(x => x.n === '灶');
           const onField = chests.some(([k]) => { const [x, y] = U.unkey(k); return Math.abs(x - cr[0] - 1) <= 3 && Math.abs(y - cr[1] + 2) <= 3 && !(x === cr[0] + 1 && y === cr[1] - 2); });
           const hawk = g.ents.list.find(e => e.type === '鷹' && e.tame);
-          r.reset = { crack: !!p.ch2.crack && p.ch2.crack[0] === cr[0] && p.ch2.crack[1] === cr[1], sword: sword && sword.dur, bed: all.some(x => x.n === '床'), stove: !!stove && Array.isArray(stove.store) && stove.store.some(x => x.n === '木' && x.c === 3), onField, hawk: !!hawk && isFinite(hawk.x) && Math.hypot(hawk.x - cr[0], hawk.y - cr[1]) < 12, lvl: g.level() >= lvl0 - 0, untouched: JSON.stringify(old) === snap };
+          r.reset = { crack: !!p.ch2.crack && p.ch2.crack[0] === cr[0] && p.ch2.crack[1] === cr[1], sword: sword && sword.dur, bed: all.some(x => x.n === '床'), stove: !!stove && Array.isArray(stove.store) && stove.store.some(x => x.n === '木' && x.c === 3), onField, hawk: !!hawk && isFinite(hawk.x) && Math.hypot(hawk.x - cr[0], hawk.y - cr[1]) < 12, lvl: g.level() >= lvl0 - 0, untouched: same };
           g.load(JSON.parse(JSON.stringify(base)));
           // 后土：開場白開著時存檔或關頁（told 記了、knotTip 沒記）：再面向他按 E 演一次
           const talks = [], ot = g.talk; g.talk = function (t, ps, ch) { talks.push((ps || []).join('')); return ot.call(this, t, ps, ch); };

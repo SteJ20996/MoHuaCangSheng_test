@@ -588,6 +588,7 @@
           [T_('「土伯是我的侯伯。牠守的是門，不是你。」', '“The Tubo are my earls. What they keep is the gate, not you.”', '「土伯は我が侯伯だ。守っているのは門で、お前ではない」')],
           [T_('「四角的維，你自己去看。」', '“The cords at the four corners: go and see for yourself.”', '「四隅の維は、自分の目で見てこい」')],
         ];
+        if (h.told && !s.knotTip && Object.keys(s.knots || {}).length) s.knotTip = 1;   // 已經繫過一角的，四維早就知道了：不再重演開場白
         if (first || !h.told || !s.knotTip) {   // v0.10.35（審查②）開場白開著時存檔或關頁，knotTip 沒記上：再演一次（原本之後只得「……」，四維的指引永遠出不來）
           h.told = 1; if (!h.met) h.met = g.day(); delete h.due;   // 開場白只演一次（v0.10.8 自查：到根下兩息半內先按 E，會再演一次）
           g.talk(T_('后土', 'Houtu', '后土'), met, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.knotTip) { s.knotTip = 1; g.toast(T_('四維', 'The four cords', '四維'), T_('地維斷成四條，在紙背的四角：東北報德、東南常羊、西南背陽、西北蹏通（《淮南子·天文訓》）。西北那條就是你下來的地縫。若木的根彼此相通：在根下面向「根」按 E，就到得了你在地上點亮過的若木的根下。', 'The cord of the earth is broken into four, at the four corners of the back of the paper: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest (Huainanzi, Tianwen). The northwest one is the rift you came down. The Ruomu roots all run together: under one, face the root and press E to reach the roots of any Ruomu you lit above ground.', '地維は四本に断たれ、紙の裏の四隅にある：東北の報徳、東南の常羊、西南の背陽、西北の蹏通（《淮南子·天文訓》）。北西の一本が、お前の下りてきた裂け目だ。若木の根はみな通じている。根の下で根に向かって E を押せば、表で灯した若木の根の下へ行ける。'), 12000); } if (root.CH2_GUIDE && root.CH2_GUIDE.canOfferHoutu(this)) root.CH2_GUIDE.offerHoutu(this, g); } }]);
@@ -736,7 +737,7 @@
         else if (!(s.houtu && s.houtu.met)) { const gt = hgate(); add({ id: 'ch2-houtu', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
           t: T_('在若木的根下等后土', 'Wait for Houtu under the Ruomu root', '若木の根の下で后土を待つ'),
           d: T_('后土在第一條若木的根下。站在根下待一會兒，他會先開口。', 'Houtu is under the first Ruomu root. Stand beneath it for a while and he will speak first.', '后土は最初の若木の根の下にいる。根の下にしばらく立っていれば、向こうから口を開く。') }); }
-        else if (!s.knotTip) { const gt = hgate(); add({ id: 'ch2-talk', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
+        else if (!s.knotTip && !Object.keys(s.knots || {}).length) { const gt = hgate(); add({ id: 'ch2-talk', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
           t: T_('跟后土說話', 'Talk to Houtu', '后土と話す'),
           d: T_('面向后土按 E。他會說紙背為什麼黑，四維是怎麼斷的。', 'Face Houtu and press E. He will tell you why the back of the paper is dark and how the four cords broke.', '后土に向いて E。紙の裏がなぜ暗いのか、四維がどう断たれたのかを語ってくれる。') }); }
         else if (this.flipping()) add({ id: 'ch2-flip', cat: 'main', w: 96,
