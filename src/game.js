@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.150';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.151';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -364,7 +364,7 @@
   };   // 〔標題, 英文標題, 說明, 英文說明〕（v0.9.84）
   const KILL_ONLY_LEVEL = 22, KILL_DAY = 0.8, KILL_NIGHT = 1.05;   // 廿二重起膽氣只從斃敵對生靈得來（製作採集讀碑都不長）；斃敵的膽氣白日八成、夜裡加半成（四捨五入）
   const WARN_LIGHT = 0.5, WARN_POP = 0.25;    // 五條數值不到五成亮燈、不到四分之一彈窗提醒（回到五成以上才會再提醒）
-  const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 899;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500；v0.9.140 使用者定：500 → 899）
+  const WEAR_CAP = 6, REPAIR_WM = 1.5, HAT_FUEL = 1000;   // 燈帽一根蠟燭燒幾息（v0.9.61 使用者定：壽命 +25%，400 → 500；v0.9.140 使用者定：500 → 899；v0.9.151 使用者定：取整到 1000）
   const TOOL_HASTE = { steel: 1.2, tung: 1.35 };   // v0.9.136 使用者定：鋼具採得快兩成、鎢鋼具快三成五（速度乘這個，要花的時間除以它；只在用得上那把具時算）
   const TOTEM_TAKEN_MIN = 0.6;   // v0.9.137 使用者定：山海衣太強——山海衣那一層壓不到受傷六成以下（衣甲本身的減傷照舊）
   const PAD_FOE_LAND = 5, PAD_FOE_SEA = 3;   // v0.9.136 使用者定：手柄按右搖桿，陸上五格、海上三格內有敵對的生靈就是打，沒有才是切換走路／選裝備
@@ -1314,7 +1314,7 @@
     }
     repairWorn(slot) {   // 布件用麻布一；鐵件、鎢鋼件照 fixCost 加價（力 4；鎢鋼力 12、飽 15）：壽命回滿，損耗從 1.5 倍重新起算；燈帽則是續蠟燭
       const p = this.player, s = p.worn[slot]; if (!s || !this.canAct()) return false;
-      if (slot === '帽') { if (this.count('蠟燭') < 1) { this.message(tr('續燈帽要一根蠟燭。', 'Refitting the lamp hat takes one candle.', '灯の帽子を継ぐには蝋燭が一本要る。')); SFX.fail(); return false; } this.removeItem('蠟燭', 1); s.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：八百九十九息。', 'The lamp hat takes a fresh candle: 899 seconds.', '灯の帽子に蝋燭を一本継いだ：八百九十九秒。')); SFX.write(); return true; }
+      if (slot === '帽') { if (this.count('蠟燭') < 1) { this.message(tr('續燈帽要一根蠟燭。', 'Refitting the lamp hat takes one candle.', '灯の帽子を継ぐには蝋燭が一本要る。')); SFX.fail(); return false; } this.removeItem('蠟燭', 1); s.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：一千息。', 'The lamp hat takes a fresh candle: 1000 seconds.', '灯の帽子に蝋燭を一本継いだ：千秒。')); SFX.write(); return true; }
       if (!this.canRenew(s)) { this.tooNew(s, '修補'); return false; }
       const it = ITEMS[s.n], need = this.fixCost(s) || { '麻布': 1 }, sta = it.tung ? 12 : 4, food = it.tung ? 15 : 0;   // 鎢鋼件修補耗力也耗飽
       if (!this.hasAll(need)) { this.message(tr('修補「' + s.n + '」' + (s.rg ? '（修過 ' + s.rg + ' 次）' : '') + '要' + this.matText(need) + (food ? '，力 ' + sta + '、飽 ' + food : '') + '。', 'Mending the ' + tn(s.n) + (s.rg ? ' (mended ' + EN.pl(s.rg, 'time') + ' already)' : '') + ' takes ' + this.matText(need) + (food ? ', stamina ' + sta + ', food ' + food : '') + '.', '「' + tn(s.n) + '」の繕い' + (s.rg ? '（これまで ' + s.rg + ' 回）' : '') + 'には' + this.matText(need) + (food ? '、力 ' + sta + '、飽 ' + food : '') + 'が要る。')); SFX.fail(); return false; }
@@ -5326,7 +5326,7 @@
       }
       if (s.n === '蠟燭') {
         const hat = this.anyHat();
-        if (hat && hat.fuel < HAT_FUEL) { this.removeItem('蠟燭', 1); hat.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：八百九十九息。', 'You fit a fresh candle into the lamp hat: 899 seconds.', '灯の帽子に蝋燭を一本継いだ：八百九十九秒。')); SFX.write(); return; }
+        if (hat && hat.fuel < HAT_FUEL) { this.removeItem('蠟燭', 1); hat.fuel = HAT_FUEL; this.barSig = ''; this.buildBag(); this.message(tr('燈帽續上一根蠟燭：一千息。', 'You fit a fresh candle into the lamp hat: 1000 seconds.', '灯の帽子に蝋燭を一本継いだ：千秒。')); SFX.write(); return; }
         this.message(tr(hat ? '燈帽裡的蠟燭還是滿的。' : '蠟燭拿在手上就亮；有燈帽時按 V 可以續進去。', hat ? 'The candle in your lamp hat is still full.' : 'A candle gives light while you hold it; with a lamp hat, press V to fit it in.', hat ? '灯の帽子の蝋燭はまだ満ちている。' : '蝋燭は手に持てば明るくなる。灯の帽子があれば V で継げる。')); return;
       }
       if (s.n === '海水瓶') { this.message(tr('海水鹹，喝不得。放在旺的灶上蒸餾。', 'Seawater is salty; you can’t drink it. Distil it on a blazing stove.', '海水は塩辛くて飲めない。強いかまどで蒸留しよう。')); return; }
@@ -8060,6 +8060,10 @@
       if (!Array.isArray(list)) return;
       for (const st of list) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(U.r4(500 * k), U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatUp899(st.store, k); }
     }
+    hatUp1000(list, k, cap) {   // v0.9.151 使用者定：燈帽一根蠟燭 899 → 1000 息；舊存檔剩的照比例補（k＝新÷舊、cap 是新的上限），往下走進櫃（store）裡
+      if (!Array.isArray(list)) return;
+      for (const st of list) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(cap, U.r4(st.fuel * k)); if (Array.isArray(st.store)) this.hatUp1000(st.store, k, cap); }
+    }
     hatUp(list) {   // v0.9.61 燈帽壽命 +25%：舊存檔剩的蠟燭 ×1.25；v0.9.62 往下走進櫃（store）裡
       if (!Array.isArray(list)) return;
       for (const st of list) { if (!st || typeof st !== 'object') continue; if (st.n === '燈帽' && st.fuel > 0) st.fuel = Math.min(500, U.r4(st.fuel * 500 / 400))   /* v0.9.140：這一步照當時的 500（之後 hatUp899 再補到 899），不跟著 HAT_FUEL 走，免得乘兩次 */; if (Array.isArray(st.store)) this.hatUp(st.store); }
@@ -8075,6 +8079,7 @@
       if (this.hatOld) this.hatUp(r.sack);   // v0.9.62：搬家那一包裡的燈帽也照 v0.9.61 換
       if (this.durOld) this.durUp(r.sack);   // v0.9.140：搬家那一包裡的工具也照新的耐久補
       if (this.hatK) this.hatUp899(r.sack, this.hatK);   // v0.9.140：搬家那一包裡的燈帽也補
+      if (this.hat151) this.hatUp1000(r.sack, this.hat151[0], this.hat151[1]);   // v0.9.151：搬家那一包裡的燈帽也補到一千
       const at = r.sack.length ? this.dropSack(r.sack, false, this.spawn) : null;   // 床邊，沒床就出生點附近（不擱在海上的孤嶼）
       this.buildBag();
       if (r.gen === G.GEN_DEMO) {   // v0.9.135：舊的試玩存檔（第四版）搬到試玩的新紙——那時出不了本島，照理外面沒有東西；萬一有，照樣收成一包
@@ -8214,7 +8219,9 @@
       { const a = verNo(s.ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 140) || (a[1] === 10 && a[2] < 25)));   // v0.9.140（main 是 v0.10.25）：工具耐久上調，舊存檔用過的照比例補：具欄、囊、船艙、櫃、地上的小囊與荷包
         const old150 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 150) || (a[1] === 10 && a[2] < 38)));   // v0.9.150（main 是 v0.10.38）：上限個位數取到 5 或 10（鋼 71→75、鎢鋼 137→140、曜刃 24→25）
         this.durOld = old ? Object.assign({}, DUR_OLD2, DUR_OLD) : old150 ? DUR_OLD2 : null; if (this.durOld) { this.durUp(p.tools); this.durUp(p.bag); this.durUp(p.hold); for (const L of this.world.chests.values()) this.durUp(L); for (const L of this.world.bags.values()) this.durUp(L); }
-        this.hatK = old ? HAT_FUEL / 500 : 0; if (old) { const k = this.hatK; this.hatUp899([p.worn && p.worn['帽']], k); this.hatUp899(p.bag, k); for (const L of this.world.chests.values()) this.hatUp899(L, k); for (const L of this.world.bags.values()) this.hatUp899(L, k); } }   // v0.9.140 燈帽 500 → 899：身上、囊、櫃、地上的小囊荷包
+        this.hatK = old ? 899 / 500 : 0;   /* v0.9.151：這一步照當時的 899（之後 hatUp1000 再補到 1000），不跟著 HAT_FUEL 走，免得乘兩次 */ if (old) { const k = this.hatK; this.hatUp899([p.worn && p.worn['帽']], k); this.hatUp899(p.bag, k); for (const L of this.world.chests.values()) this.hatUp899(L, k); for (const L of this.world.bags.values()) this.hatUp899(L, k); } }   // v0.9.140 燈帽 500 → 899：身上、囊、櫃、地上的小囊荷包
+      { const a = verNo(s.ver), old151 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 151) || (a[1] === 10 && a[2] < 41)));   // v0.9.151（main 是 v0.10.41）使用者定：燈帽一根蠟燭 899 → 1000，舊存檔剩的照比例補：身上、囊、櫃、地上的小囊荷包
+        this.hat151 = old151 ? [HAT_FUEL / 899, HAT_FUEL] : null; if (old151) { const [k, cap] = this.hat151; this.hatUp1000([p.worn && p.worn['帽']], k, cap); this.hatUp1000(p.bag, k, cap); for (const L of this.world.chests.values()) this.hatUp1000(L, k, cap); for (const L of this.world.bags.values()) this.hatUp1000(L, k, cap); } }
       { const a = verNo(s.ver), old107 = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 107)));   // v0.9.107：孤帆的命 120 → 125，舊存檔的孤帆照比例補（滿的還是滿的）：身下、船艙、停著的、囊櫃小囊荷包裡的
         if (old107) { const top = G.SHIPS['孤帆'].hp, up = (o) => { if (o && typeof o.hp === 'number' && o.hp > 0) o.hp = U.r4(Math.min(top, o.hp * top / 120)); }, list = (L) => { if (!Array.isArray(L)) return; for (const st of L) { if (!st || typeof st !== 'object') continue; if (st.n === '孤帆' && st.ship) up(st.ship); if (Array.isArray(st.store)) list(st.store); } };
           if (p.ship && p.ship.kind === '孤帆') up(p.ship); list(p.hold); list(p.bag); for (const r of this.world.ships.values()) if (r && r.kind === '孤帆') up(r); for (const L of this.world.chests.values()) list(L); for (const L of this.world.bags.values()) list(L); } }   // v0.9.62：櫃裡的櫃、拆下帶著的櫃、地上的小囊與荷包也換（原本漏了）；搬家那一包在 afterMove 換

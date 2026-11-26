@@ -245,24 +245,27 @@ const result = await page.evaluate(async () => {
   g.removeItem('火把', 9); hold('木'); g.addItem('燈帽', 1);
   ok('a lamp hat in the bag gives no light until worn', g.lightRadius() === 0);
   hold('燈帽'); g.pressPlace(); const hat = p.worn['帽'];
-  ok('worn on the head (beside the helmet) it lights with its 899-second candle (v0.9.61: 400 → 500; v0.9.140: → 899)', hat && hat.fuel === 899 && g.lightRadius() === 2 && p.worn['盔'] === null, hat && hat.fuel);
+  ok('worn on the head (beside the helmet) it lights with its 1000-second candle (v0.9.61: 400 → 500; v0.9.140: → 899; v0.9.151: → 1000)', hat && hat.fuel === 1000 && g.lightRadius() === 2 && p.worn['盔'] === null, hat && hat.fuel);
   hat.fuel = 0.3; await until(() => hat.fuel <= 0, 3000);
   ok('when the candle burns out the hat goes dark', hat.fuel === 0 && g.lightRadius() === 0);
   g.addItem('蠟燭', 1); hold('蠟燭'); g.useItem();
-  ok('a candle refills the hat (to 899)', hat.fuel === 899 && g.count('蠟燭') === 0 && g.lightRadius() === 2);
+  ok('a candle refills the hat (to 1000)', hat.fuel === 1000 && g.count('蠟燭') === 0 && g.lightRadius() === 2);
   hold('木'); hat.fuel = 300; w.set(p.x + 2, p.y + 2, '燈'); await sleep(400);
   ok('with another light within three tiles the hat candle does not burn', hat.fuel === 300, hat.fuel);
   w.set(p.x + 2, p.y + 2, '白'); await sleep(300);
   ok('away from other lights it burns again', hat.fuel < 300, hat.fuel);
   { hold('木'); p.worn['帽'].fuel = 320; g.save(); const svh = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(svh)); old.ver = 'v0.9.60'; g.load(old); const h1 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh); const h2 = p.worn['帽'] && p.worn['帽'].fuel;
-    ok('v0.9.61: a hat saved before v0.9.61 keeps a quarter more of its candle (320 → 400; v0.9.140 then scales 500 → 899, so 719.2 — not twice); one saved now is left as it is', h1 === U.r4(400 * 899 / 500) && h2 === 320, [h1, h2]);
+    ok('v0.9.61: a hat saved before v0.9.61 keeps a quarter more of its candle (320 → 400; v0.9.140 then scales 500 → 899, so 719.2, and v0.9.151 899 → 1000, so 800 — each once); one saved now is left as it is', h1 === U.r4(U.r4(400 * 899 / 500) * 1000 / 899) && h1 === 800 && h2 === 320, [h1, h2]);
     old.ver = 'v0.9.139'; old.player.worn['帽'].fuel = 320; g.load(old); const h3 = p.worn['帽'] && p.worn['帽'].fuel; old.player.worn['帽'].fuel = 500; g.load(old); const h4 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh);
-    ok('v0.9.140: a hat saved before v0.9.140 has its candle scaled 500 → 899 (320 → 575.36; a full 500 → 899); one saved now is left as it is', h3 === U.r4(320 * 899 / 500) && h4 === 899 && p.worn['帽'].fuel === 320, [h3, h4]); }
+    ok('v0.9.140: a hat saved before v0.9.140 has its candle scaled 500 → 899 and on to 1000 (320 → 575.36 → 640; a full 500 → 1000); one saved now is left as it is', h3 === U.r4(U.r4(320 * 899 / 500) * 1000 / 899) && h3 === 640 && h4 === 1000 && p.worn['帽'].fuel === 320, [h3, h4]);
+    old.ver = 'v0.9.150'; old.player.worn['帽'].fuel = 899; g.load(old); const h5 = p.worn['帽'] && p.worn['帽'].fuel; old.player.worn['帽'].fuel = 449.5; g.load(old); const h6 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh);
+    ok('v0.9.151 (user): a hat saved before v0.9.151 has its candle scaled 899 → 1000 (a full one is full, half stays half); one saved now is left as it is', h5 === 1000 && h6 === 500 && p.worn['帽'].fuel === 320, [h5, h6]); }
   { const svh = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(svh)), sk = (p.x + 40) + ',' + (p.y + 40); old.ver = 'v0.9.60';
     old.player.bag.push({ n: '櫃', c: 1, store: [{ n: '燈帽', c: 1, fuel: 100 }, { n: '櫃', c: 1, store: [{ n: '燈帽', c: 1, fuel: 80 }] }] }); old.world.bags = Object.assign({}, old.world.bags || {}, { [sk]: [{ n: '燈帽', c: 1, fuel: 240 }] });
     g.load(old); const ch = p.bag.find(s => s.n === '櫃' && s.store), a = ch && ch.store.find(s => s.n === '燈帽'), inner = ch && ch.store.find(s => s.n === '櫃'), b = inner && inner.store && inner.store.find(s => s.n === '燈帽'), sack = w.bags.get(sk), c = sack && sack[0];
     const r = [a && a.fuel, b && b.fuel, c && c.fuel]; g.load(svh);
-    ok('v0.9.62: the v0.9.61 hat bonus also reaches hats in a carried chest, a chest inside it, and a sack on the ground (they were skipped) — and v0.9.140 scales them on to 899', r[0] === U.r4(125 * 899 / 500) && r[1] === U.r4(100 * 899 / 500) && r[2] === U.r4(300 * 899 / 500), r); }
+    const up3 = (f) => U.r4(U.r4(f * 899 / 500) * 1000 / 899);
+    ok('v0.9.62: the v0.9.61 hat bonus also reaches hats in a carried chest, a chest inside it, and a sack on the ground (they were skipped) — and v0.9.140 and v0.9.151 scale them on to 899 and 1000', r[0] === up3(125) && r[1] === up3(100) && r[2] === up3(300), r); }
   g.takeOff('帽'); g.removeItem('燈帽', 1); hold('木');
   // 白天：林裡凍住，林外煙滅
   w.time = DAY * 13 + DAY * 0.48;
@@ -3500,7 +3503,7 @@ const result = await page.evaluate(async () => {
     const want = (k) => 1 / 15 * g.ironDrain() * (D[k].sanK || 1) * 0.75 * (D[k].sanFast || 1);
     ok('v0.9.100: ease left to itself drains at 人間\'s old daily amount (×3/4 a second) and 15% faster still except on 逍遙 (about one point per 17 s; 逍遙 one per 40 s)', g.paceK() === 0.75 && ['story', 'easy', 'normal', 'hard'].every(k => Math.abs(drop[k] - want(k)) < 1e-4) && D.story.sanFast === 1 && D.easy.sanFast === 1.15 && D.hard.sanFast === 1.15, drop);
     ok('v0.9.100: …and settles back at the same pace on every difficulty (×3/4 a second)', gain.normal > 0 && Math.abs(gain.easy - gain.normal) < 1e-6 && Math.abs(gain.hard - gain.normal) < 1e-6 && Math.abs(gain.story - gain.normal) < 1e-6, gain);
-    ok('v0.9.100: lamp-hat candles, torches, fuel and rain on lamps still count in seconds (899 since v0.9.140 / 180 / coal 150; rain chance as the difficulty says)', G.ITEMS['燈帽'].fuel === 899 && g.fuelOf('煤') === 150 && w.rainLampP === d0.lampP && !('fuelK' in w), [G.ITEMS['燈帽'].fuel, g.fuelOf('煤'), w.rainLampP]);
+    ok('v0.9.100: lamp-hat candles, torches, fuel and rain on lamps still count in seconds (1000 since v0.9.151 / 180 / coal 150; rain chance as the difficulty says)', G.ITEMS['燈帽'].fuel === 1000 && g.fuelOf('煤') === 150 && w.rainLampP === d0.lampP && !('fuelK' in w), [G.ITEMS['燈帽'].fuel, g.fuelOf('煤'), w.rainLampP]);
     g.diff = d0; g.wornWarm = ww; g.torchLit = tl; for (const [x, y, c] of area) w.set(x, y, c);
     p.food = kp.food; p.warm = kp.warm; p.san = kp.san; p.sta = kp.sta; p.meal = kp.meal; w.time = kp.t; p.snowT = kp.snowT; p.stillT = kp.stillT; p.awake = kp.awake; p.caveK = kp.caveK; }
   // ============ v0.9.103 龍虎榜（使用者定）：全程宗師、斃共工的那一刻停錶；用時是世界在走的時間，讀檔不倒轉 ============
