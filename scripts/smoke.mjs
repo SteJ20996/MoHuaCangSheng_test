@@ -448,6 +448,18 @@ const result = await page.evaluate(async () => {
   p.cour = g.levelAt(30); p.atkT = 0; g.pressGather();
   ok('below level 31 it cannot be swung', Math.abs(h1.hp - (300 - 113.568)) < 1e-6);
   for (const e of [h1, h2, h3]) g.ents.remove(e);
+  { // v0.9.150（使用者）拿著武器、面前沒有獸：身旁八格有會找人的或惹惱了的，E 先轉過去打牠，不先割草；拿農具、身旁是沒惹的就照常採
+    const kT = JSON.stringify(p.tools), kI = p.tool, near = () => g.ents.list.filter(o => U.cheb(o.x, o.y, p.x, p.y) <= 2).forEach(o => g.ents.remove(o)), r = {};
+    const reset = () => { near(); g.action = null; p.atkT = 0; p.sta = 50; face(1, 0); w.set(p.x + 1, p.y, '草'); };
+    for (const n of ['石劍', '石鎬']) if (!tool(n)) p.tools.push({ n, c: 1, dur: 30 });
+    hold('石劍'); reset(); const wolf = g.ents.add('狼', p.x - 1, p.y + 1, { moveT: 99, calm: 99 }), h0 = wolf.hp; const fb = g.foeBeside(); g.pressGather();
+    r.wolf = { found: !!fb && fb.o === wolf, hit: wolf.hp < h0, face: [p.fx, p.fy].join(), gather: !!g.action };
+    reset(); const toad = g.ents.add('蟾', p.x, p.y - 1, { moveT: 99, calm: 99 }), t0 = toad.hp; g.pressGather(); r.calm = { hit: toad.hp < t0, gather: !!g.action };
+    g.action = null; toad.angry = true; toad.angryAt = w.time; p.atkT = 0; face(1, 0); g.pressGather(); r.angry = { hit: toad.hp < t0, face: [p.fx, p.fy].join() };
+    hold('石鎬'); reset(); const wolf2 = g.ents.add('狼', p.x - 1, p.y, { moveT: 99, calm: 99 }), h2 = wolf2.hp; g.pressGather(); r.farm = { hit: wolf2.hp < h2, gather: !!g.action };
+    near(); g.action = null; p.tools = JSON.parse(kT); p.tool = kI; g.barSig = ''; g.buildBag();
+    ok('v0.9.150 (user): holding a weapon with nothing in the tile you face, E turns to and strikes a creature beside you (diagonals too) that hunts people or has been angered, instead of cutting grass; a calm neutral one is left alone, and with a farm tool E still gathers', r.wolf.found && r.wolf.hit && r.wolf.face === '-1,1' && !r.wolf.gather && !r.calm.hit && r.calm.gather && r.angry.hit && r.angry.face === '0,-1' && !r.farm.hit && r.farm.gather, r);
+  }
   { const tm = g.ents.add('鷹', p.x + 1, p.y, { moveT: 99 }), dr = g.ents.add('鹿', p.x - 2, p.y, { moveT: 99 }); tm.tame = true; tm.sta = 100; const th = tm.hp; p.cour = g.levelAt(31); p.atkT = 0; p.sta = 50; g.pressGather();
     const swung = dr.hp < 30 || !g.ents.list.includes(dr); g.ents.remove(dr); hold('石劍'); p.atkT = 0; g.attack(tm);
     ok('v0.8.21: no weapon hits your own pet — the 九閽鳴雷 swing passes over your eagle, and E with a sword does nothing to it (it stays yours)', swung && tm.hp === th && tm.tame && /下不了手/.test(g.msgText), [swung, tm.hp, g.msgText]); g.ents.remove(tm); }
@@ -502,6 +514,11 @@ const result = await page.evaluate(async () => {
   ok('from the fifty-first pill each adds half a point, not rounded (250.5, 251)', after51 === 250.5 && p.hpMax === 251 && p.pillsEaten === 52, [after51, p.hpMax]);
   p.hp = p.hpMax; await until(() => document.getElementById('hplabel').textContent.indexOf('251') >= 0, 2000);   // 等 HUD 畫過一輪（機器忙時六十毫秒不夠，v0.9.9）
   ok('hp bar and label follow the raised maximum', document.getElementById('hplabel').textContent.indexOf('251') >= 0, document.getElementById('hplabel').textContent);
+  { // v0.9.150 使用者定：上限不是一百時，第一行「力(115)」、第二行現在的數；浮條照現在÷上限，刻度照舊
+    const sm0 = p.staMax, sa0 = p.sta; p.staMax = 115; p.sta = 94; p.hp = 200; g.hudSig = ''; await until(() => /115/.test(document.getElementById('stalabel').textContent), 2000);
+    const lines = (id) => document.getElementById(id).innerText.split('\n').map(t => t.trim()), st = lines('stalabel'), hp = lines('hplabel'), fd = lines('foodlabel'), pv = +getComputedStyle(document.getElementById('stafill')).getPropertyValue('--p');
+    ok('v0.9.150 (user): a raised maximum shows on the first line beside the name — 力(115) over 94, 命(251) over 200; one still at 100 shows just the name (飽); the bar fills 94/115', st[0] === '力(115)' && st[1] === '94' && hp[0] === '命(251)' && hp[1] === '200' && fd[0] === '飽' && Math.abs(pv - 94 / 115) < 0.002, { st, hp, fd, pv });
+    p.staMax = sm0; p.sta = sa0; p.hp = p.hpMax; g.hudSig = ''; }
   face(1, 0); p.cour = g.levelAt(16); g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('布甲', 1); g.addItem('布帽', 1); g.addItem('鎢鋼靴', 1); for (const n of ['內襯', '布褲', '布甲', '布帽', '鎢鋼靴']) { hold(n); g.pressPlace(); }
   face(1, 0); w.set(T().x, T().y, '草'); const rt = g.ents.add('虎', T().x, T().y, { moveT: 99, calm: 99 }); hold('石劍'); p.atkT = 0; g.pressGather();
   ok('damage dealt keeps four decimals (40 × 1.15 × (1 + 0.05/3) × 0.85 tiger hide = 39.7517)', Math.abs(rt.hp - (300 - 39.7517)) < 1e-9, rt.hp);
@@ -755,10 +772,10 @@ const result = await page.evaluate(async () => {
   w.set(T().x, T().y, '土'); hold('石劍'); p.hurtT = 0;
   // 鋼具與鎢鋼具：鐵二木一煤一鍛鋼具（140%）；鐵礦脈 1/18 真隨機出鎢礦（v0.6.3）；八煤成精煤；鎢礦一鐵礦二精煤一煉鎢鋼；鎢鋼具 150%／耐久 200%
   trim(['木', '石', '石子', '草', '土', '磚', '孤帆', '方舟']); g.addItem('鐵', 2); g.addItem('木', 1); g.addItem('煤', 1); p.sta = 100; g.craft('forge', '鋼劍');
-  ok('a steel sword: 56 damage (140% of stone) and 71 durability (v0.9.140; 56 before)', !!tool('鋼劍') && tool('鋼劍').dur === 71 && G.ITEMS['鋼劍'].dmg === 56 && g.count('鐵') === 0, bag());
+  ok('a steel sword: 56 damage (140% of stone) and 75 durability (v0.9.150; 71 from v0.9.140, 56 before)', !!tool('鋼劍') && tool('鋼劍').dur === 75 && G.ITEMS['鋼劍'].dmg === 56 && g.count('鐵') === 0, bag());
   { const sw = tool('鋼劍'); hold('鋼劍'); const peb0 = g.count('石子'), sc = []; g.addItem('鐵', 30);
     for (let i = 0; i < 5; i++) { const c0 = g.count('鐵'); sw.dur = 3; p.sta = 50; g.craft('regrind'); sc.push(c0 - g.count('鐵')); }
-    ok('v0.6.3: a steel tool is mended with 鐵 1, 2, 4, 8, 8 — no pebbles', sc.join(',') === '1,2,4,8,8' && sw.dur === 71 && g.count('石子') === peb0, sc);
+    ok('v0.6.3: a steel tool is mended with 鐵 1, 2, 4, 8, 8 — no pebbles', sc.join(',') === '1,2,4,8,8' && sw.dur === 75 && g.count('石子') === peb0, sc);
     g.removeItem('鐵', 99); }
   ok('v0.6.3: iron veins hide tungsten, by true randomness (v0.8.29: one time in twenty-five, was eighteen)', Math.abs(G.DB['鐵'].bonus['鎢礦'] - 1 / 25) < 1e-9 && G.DB['鐵'].trueBonus === true);
   const rndT = U.trueRand; U.trueRand = () => 0.9; face(0, 1); w.set(T().x, T().y, '鐵'); hold('石鎬'); g.action = null; g.pressGather(); await until(() => !g.action, 12000);
@@ -770,12 +787,12 @@ const result = await page.evaluate(async () => {
   w.set(T().x, T().y, '灶'); w.addFuel(T().x, T().y, 100); g.removeItem('鎢礦', 9); g.removeItem('鐵礦', 9); g.addItem('鎢礦', 1); g.addItem('鐵礦', 2); g.pressPlace(); g.stoveCook('鎢礦'); g.closeStove();
   ok('tungsten ore + two iron ore + refined coal smelt one 鎢鋼', g.count('鎢鋼') === 1 && g.count('鎢礦') === 0 && g.count('鐵礦') === 0 && g.count('精煤') === 0, bag());
   g.addItem('鎢鋼', 1); g.addItem('木', 1); g.addItem('精煤', 1); p.sta = 100; p.food = 80; g.craft('forgew', '鎢鋼劍');
-  ok('a tungsten-steel sword: 84 damage, 137 durability (v0.9.140; 112 before)', !!tool('鎢鋼劍') && tool('鎢鋼劍').dur === 137 && G.ITEMS['鎢鋼劍'].dmg === 84, bag());
+  ok('a tungsten-steel sword: 84 damage, 140 durability (v0.9.150; 137 from v0.9.140, 112 before)', !!tool('鎢鋼劍') && tool('鎢鋼劍').dur === 140 && G.ITEMS['鎢鋼劍'].dmg === 84, bag());
   tool('鎢鋼劍').dur = 5; hold('鎢鋼劍'); g.removeItem('鐵', 99); g.removeItem('鎢鋼', 99); g.addItem('鐵', 1); p.sta = 50; p.food = 50; g.craft('regrind');
-  ok('regrinding tungsten steel costs 8 stamina and 10 food (and the first time 鐵 1)', tool('鎢鋼劍').dur === 137 && p.sta === 42 && Math.round(p.food) === 40 && g.count('鐵') === 0, [p.sta, p.food]);
+  ok('regrinding tungsten steel costs 8 stamina and 10 food (and the first time 鐵 1)', tool('鎢鋼劍').dur === 140 && p.sta === 42 && Math.round(p.food) === 40 && g.count('鐵') === 0, [p.sta, p.food]);
   { const ws = tool('鎢鋼劍'), wc = []; g.addItem('鐵', 30); g.addItem('鎢鋼', 9);
     for (let i = 0; i < 4; i++) { const i0 = g.count('鐵'), t0 = g.count('鎢鋼'); ws.dur = 3; p.sta = 50; p.food = 50; g.craft('regrind'); wc.push((i0 - g.count('鐵')) + '+' + (t0 - g.count('鎢鋼'))); }
-    ok('v0.6.3: a tungsten tool then costs 鐵 2; 鐵 3 + 鎢鋼 1; 鐵 6 + 鎢鋼 2; and 鐵 6 + 鎢鋼 2 from then on', wc.join(',') === '2+0,3+1,6+2,6+2' && ws.dur === 137, wc);
+    ok('v0.6.3: a tungsten tool then costs 鐵 2; 鐵 3 + 鎢鋼 1; 鐵 6 + 鎢鋼 2; and 鐵 6 + 鎢鋼 2 from then on', wc.join(',') === '2+0,3+1,6+2,6+2' && ws.dur === 140, wc);
     g.removeItem('鐵', 99); g.removeItem('鎢鋼', 99); }
   w.set(T().x, T().y, '土');   // 面向灶按 F 是開灶，穿衣甲要先轉開
   g.addItem('鎢鋼甲', 1); hold('鎢鋼甲'); g.pressPlace(); const wv = p.worn['甲'];
@@ -3408,6 +3425,9 @@ const result = await page.evaluate(async () => {
     w.markSeen(p.x, p.y, 9); const tb = performance.now(); g.renderer.drawBigMap(g, document.getElementById('bigmap')); const mapMs = performance.now() - tb, mv = g.renderer.mapView;
     ok('v0.7: the big map widens to take in the far island and the home island, and draws quickly', mv.N > 400 && mv.ox <= -G.HOME_R && mv.ox + mv.N >= p.x && mapMs < 400, [mv, Math.round(mapMs)]);
     p.cour = c0; if (p.isles) delete p.isles[ri.id]; p.x = p.rx = home0.x; p.y = p.ry = home0.y; g.renderer.drawBigMap(g, document.getElementById('bigmap'));
+    { const R = g.renderer, c0m = R.compass; let got = null; R.compass = function (m, cx, cy, flip) { got = Object.assign({ cx, cy, flip }, c0m.apply(this, arguments)); return got; };   // v0.9.150 使用者定：大地圖標東南西北
+      const cv = document.getElementById('bigmap'); R.drawBigMap(g, cv); R.compass = c0m; const flipped = c0m.call(R, document.createElement('canvas').getContext('2d'), 40, 40, true);
+      ok('v0.9.150 (user): the big map marks all four directions in its top-right corner — 北 up, 南 down, 西 left, 東 right (the old map wrote only 北); a back-view flip swaps 東 and 西', !!got && got.N === '北' && got.S === '南' && got.W === '西' && got.E === '東' && got.flip === false && got.cx > cv.width / (window.devicePixelRatio || 1) / 2 && got.cy < 80 && flipped.E === '西' && flipped.W === '東', { got, flipped }); }
     w.revealAll(0, 0); ok('v0.7: from the tower you see the whole grown island', w.isSeen(G.HOME_R - 3, 0) && w.isSeen(0, -(G.HOME_R - 3)));
     // 新地形：在家附近鋪一小塊試
     const X = home0.x + 34, Y = home0.y + 4, patch = (ch) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) w.set(X + dx, Y + dy, ch); };
@@ -7126,11 +7146,15 @@ try {
         g.load(old); const moored = [...w.ships.values()].find(r => r.kind === '孤帆'), r1 = [p.ship && p.ship.hp, p.hold[0] && p.hold[0].ship.hp, moored && moored.hp];
         g.load(sv); r1.push(p.ship && p.ship.hp); o.oldSkiff = r1; for (const k of [...w.ships.keys()]) w.removeShip(k); p.hold = []; }
       { // v0.9.140：工具耐久上調，舊存檔用過的照比例補
-        const I = G.ITEMS, want = (ns, v) => ns.every(n => I[n] && I[n].dur === v); o.durTable = want(['九閽鳴雷', '燭龍焚溟', '青冥落羽'], 240) && want(['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'], 50) && want(['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'], 71) && want(['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'], 137) && I['曜刃'].dur === 24 && I['彈弓'].dur === 80;
+        const I = G.ITEMS, want = (ns, v) => ns.every(n => I[n] && I[n].dur === v); o.durTable = want(['九閽鳴雷', '燭龍焚溟', '青冥落羽'], 240) && want(['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'], 50) && want(['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'], 75) && want(['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'], 140) && I['曜刃'].dur === 25 && I['彈弓'].dur === 80;
         const kT = p.tools, kB = p.bag, kI = p.tool; p.tools = [{ n: '九閽鳴雷', c: 1, dur: 199 }, { n: '鋼刀', c: 1, dur: 28 }, { n: '石斧', c: 1 }]; p.tool = 0; p.bag = [{ n: '鎢鋼劍', c: 1, dur: 112 }];
         g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(sv)); old.ver = 'v0.9.139';
         g.load(old); const r = [p.tools[0] && p.tools[0].dur, p.tools[1] && p.tools[1].dur, p.tools[2] && p.tools[2].dur, p.bag[0] && p.bag[0].dur];
-        g.load(sv); r.push(p.tools[0] && p.tools[0].dur); o.oldDur = r; p.tools = kT; p.bag = kB; p.tool = kI; g.barSig = ''; }
+        g.load(sv); r.push(p.tools[0] && p.tools[0].dur); o.oldDur = r;
+        p.tools = [{ n: '鋼刀', c: 1, dur: 71 }, { n: '鎢鋼劍', c: 1, dur: 68.5 }, { n: '曜刃', c: 1, dur: 12 }, { n: '石刀', c: 1, dur: 20 }]; p.bag = [{ n: '櫃', c: 1, store: [{ n: '鋼斧', c: 1, dur: 35.5 }] }];   // v0.9.150：v0.9.140–149 的存檔照 71／137／24 補到 75／140／25，石具不動，櫃裡的也補
+        g.save(); const sv2 = JSON.parse(localStorage.getItem('xieyi.live')), old2 = JSON.parse(JSON.stringify(sv2)); old2.ver = 'v0.9.149';
+        g.load(old2); const r2 = [p.tools[0] && p.tools[0].dur, p.tools[1] && p.tools[1].dur, p.tools[2] && p.tools[2].dur, p.tools[3] && p.tools[3].dur, p.bag[0] && p.bag[0].store && p.bag[0].store[0].dur];
+        g.load(sv2); r2.push(p.tools[0] && p.tools[0].dur); o.oldDur2 = r2; p.tools = kT; p.bag = kB; p.tool = kI; g.barSig = ''; }
       p.sailing = false; p.ship = null; p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
       g.billowP = 1; g.waves = []; for (let i = 0; i < 30; i++) g.waveTick(1); o.billowHome = g.waves.filter(v => v.kind === '濤').length; g.billowP = 0; g.waves = [];
       o.notOnLand = !g.addWave('湧', g.spawn.x, g.spawn.y, [1, 0]);
@@ -7159,7 +7183,8 @@ try {
     ok2('v0.9.106: …a 濤 still hurts a boat it cannot push (pinned against something), and a boat with that much or less left is smashed and you are in the water', wv.pinned && wv.pinned.hp === 125 - wv.harm && wv.pinned.y0 === 0 && /推不動/.test(wv.pinned.msg) && wv.wreck && wv.wreck.swim && !wv.wreck.sail && !wv.wreck.ship && /碎了/.test(wv.wreck.msg), { pinned: wv.pinned, wreck: wv.wreck });
     ok2('v0.9.107 (user): land for a 濤 is a mainland of three hundred tiles or more — the home island counts, a little reef in the Dragon Abyss does not, so the sea right beside the reef is still open sea for a 濤', wv.land && wv.land.home && !wv.land.reef && wv.land.reefSea, wv.land);
     ok2('v0.9.107 (user): a 濤 rolling toward a mainland turns into a 湧 once it is within fifteen tiles of it (the 湧 part carries on toward the shore; no 濤 cell is ever left that close)', wv.soften && wv.soften.kid && wv.soften.kidKind === '湧' && wv.soften.close === 0 && wv.soften.ever, wv.soften);
-    ok2('v0.9.140: tool durability is up — god weapons 240, stone 50, steel 71, tungsten steel 137 (all six of each); a save from before has used tools topped up in proportion (full stays full: 199 → 240, steel 28 → 35.5, tungsten 112 → 137; unused ones were already full), one saved now is left as it is', wv.oldDur && wv.oldDur.join() === '240,35.5,,137,199' && wv.durTable === true, [wv.oldDur, wv.durTable]);
+    ok2('v0.9.140: tool durability is up — god weapons 240, stone 50, steel 71, tungsten steel 137 (all six of each; v0.9.150: 75 and 140, obsidian blade 25); a save from before has used tools topped up in proportion (full stays full: 199 → 240, steel 28 → 37.5, tungsten 112 → 140; unused ones were already full), one saved now is left as it is', wv.oldDur && wv.oldDur.join() === '240,37.5,,140,199' && wv.durTable === true, [wv.oldDur, wv.durTable]);
+    ok2('v0.9.150 (user): maximum durability ends in 0 or 5 — a save from v0.9.140–149 has steel 71 → 75, tungsten 68.5 → 70, obsidian 12 → 12.5 (in proportion; stone untouched, a chest in the bag too); one saved now is left as it is', wv.oldDur2 && wv.oldDur2.join() === '75,70,12.5,20,37.5,71', wv.oldDur2);
     ok2('v0.9.107: a save from before v0.9.107 has its 孤帆 topped up in proportion (120 → 125 full, 60 → 62.5), aboard, in the hold and moored; one saved now is left as it is', wv.oldSkiff && wv.oldSkiff.join() === '62.5,125,125,60', wv.oldSkiff);
     ok2('v0.9.92: a parked boat is not pushed by waves (only the one you are on); inside the unbeaten 修蛇\'s battlefield 湧 and 濤 rise twice as often, after it falls or outside its ground as usual', wv.parked && wv.bossK.join() === '2,1,1', { parked: wv.parked, bossK: wv.bossK });
     ok2('v0.9.91: …crests are long and curved like real waves, not a short straight line — a 湧 comes in a set of two or three crests at least twelve long, a 濤 is one long bent crest; the same seed gives the same shape (for recording)', wv.shape && wv.shape.swLen >= 12 && wv.shape.swRows >= 2 && wv.shape.swBent >= 2 && wv.shape.same && wv.shape.tLen >= 15 && wv.shape.tBent >= 2, wv.shape);
