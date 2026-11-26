@@ -45,7 +45,7 @@
     yield: { '柱石': 1 }, time: 2.5, need: '鎬', en: 'pillar shard', ja: '柱のかけら',
     flavor: '柱：天柱斷下來的碎塊。〈天文訓〉「天柱折，地維絕」——斷的那一下，碎塊掉到紙背，散在地縫四周，爬得過去。拿鎬鑿得下來。玄虎守著它。',
     enFlavor: 'A shard of the Pillar of Heaven. “The Pillar of Heaven broke and the cords of the earth snapped” (Tianwen): when it broke, the shards fell through to the back of the paper and lie scattered around the rift; you can clamber over them. A pick can chip them free. A black tiger guards them.',
-    jaFlavor: '柱：折れた天柱のかけら。〈天文訓〉「天柱折れ、地維絶ゆ」——折れたとき、かけらが紙の裏へ落ち、裂け目のまわりに散らばった。乗り越えられる。鶴嘴で削り取れる。玄虎がこれを守っている。' });
+    jaFlavor: '柱：折れた天柱のかけら。〈天文訓〉「天柱折れ、地維絶ゆ」——折れたとき、かけらが紙の裏へ落ち、裂け目のまわりに散らばった。乗り越えられる。つるはしで削り取れる。玄虎がこれを守っている。' });
   tile('撐', { s: 15, name: '撐', kind: 'object', place: true, walk: 0, yield: { '撐': 1 }, time: 1, en: 'prop', ja: '突っ張り',
     flavor: '撐：天柱的柱石做的一根撐。立在地縫三格內，后土拉總繩時，紙翻得慢一成半；最多算兩根。',
     enFlavor: 'A prop made from stone of the Pillar of Heaven. Stood within three tiles of the rift, it slows the paper’s turning by 15% when Houtu hauls the headrope; at most two count.',

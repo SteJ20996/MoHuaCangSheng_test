@@ -1,7 +1,7 @@
 // 第二章（v0.10.33）：帶路（docs/DAILY.md〈一百八十四〉；使用者選「甲」：兩段帶路，帶完第一階段就放手）。
 // 一、黃獸引路：頭一回下紙背，右邊那隻黃獸說「跟我來」，沿著共工鑽過的地道走在前頭，到最近的若木根門前停住（土伯守著門，牠過不去）。
 //     你落後六格以上牠就停下來等；走開去採東西也行，回來再跟；跟牠說一聲（E）就不帶了。路上停兩回說話：黑水洗得掉血手印、土伯直線衝撞；到了說若華。
-// 二、后土帶第一條維：后土說完四維，多一句「最近的一角，我帶你去」。他帶你走一趟根路（不要符紙），到離那個結最近的若木根下，
+// 二、后土帶第一條維：后土說完四維，多一句「先去東北，我帶你去」（v0.10.33 是最近的一角；v0.10.35 使用者定先帶東北，照四維的順序）。他帶你走一趟根路（不要符紙），到離那個結最近的若木根下，
 //     再走在前頭到結的十八格外停住，說要幾束麻、守結的土伯怎麼引開；繫上了他說「另外兩角，你自己去」，問要不要送你回根下。
 // 兩段都隨時可以不跟：引路的在原地等，「下一步」面板寫「回去跟著黃獸」或「自己走也行」。網頁版（ch2Mode first）只有第一段。
 // 存檔只記 p.ch2.guide = { y: { st, i, said }, h: { st, i, said, k, from } }；路是照紙背算出來的（同一個種子同一條），讀檔時再算一次。
@@ -133,7 +133,8 @@
   // ---------- 二、后土 ----------
   const KNOT_HEMP = 6;
   function knotWords(k) { return { zh: k.dir + '的' + k.name + '之維', en: 'the ' + k.en + ' cord in the ' + k.enDir, ja: k.jaDir + 'の' + k.ja + 'の維' }; }
-  function nearestKnot(C) { const p = C.g.player, left = C.untied ? C.untied() : []; return left.slice().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0] || null; }
+  const KNOT_ORDER = ['NE', 'SW', 'SE'];   // v0.10.35 使用者定：后土先帶東北（照四維的順序：東北報德、西南背陽、東南常羊，最後西北）
+  function nearestKnot(C) { const left = C.untied ? C.untied() : []; return KNOT_ORDER.map(id => left.find(k => k.id === id)).find(Boolean) || left[0] || null; }
   function canOfferHoutu(C) {
     if (API.off) return false;
     const s = C.st(); if (C.mode === 'first' || s.end || C.flipping() || Object.keys(s.knots || {}).length) return false;
@@ -144,12 +145,12 @@
     const hemp = k.hemp || KNOT_HEMP, have = g.count('麻'), kw = knotWords(k), gs = gst(C);
     if (have < hemp) {   // 麻不夠就先不帶（免得帶到一千格外才發現繫不上、又回不來）
       gs.h = { st: 'later', k: k.id };
-      g.talk(T_('后土', 'Houtu', '后土'), [T_('「最近的一角，是' + kw.zh + '。」他頓了一下。「我可以帶你去。」', '“The nearest corner is ' + kw.en + '.” He pauses. “I can take you there.”', '「いちばん近い隅は' + kw.ja + 'だ」彼は少し間を置いた。「連れていってやれる」'),
+      g.talk(T_('后土', 'Houtu', '后土'), [T_('「先去' + kw.zh + '。」他頓了一下。「我可以帶你去。」', '“Go first to ' + kw.en + '.” He pauses. “I can take you there.”', '「まずは' + kw.ja + 'だ」彼は少し間を置いた。「連れていってやれる」'),
         T_('「可是繫一條維要麻 ' + hemp + ' 束，你只帶了 ' + have + '。上去採夠了再來找我。」', '“But tying a cord takes ' + hemp + ' bundles of hemp, and you have ' + have + '. Go up, gather enough, and come back to me.”', '「だが維を一本結ぶには麻が ' + hemp + ' 束要る。お前は ' + have + ' しか持っていない。上で採りそろえてから、また来い」')],
         [{ label: T_('知道了', 'I see', 'わかった'), fn: after }]);
       return true;
     }
-    g.talk(T_('后土', 'Houtu', '后土'), [T_('「最近的一角，是' + kw.zh + '。」他頓了一下，沒有回頭。「我帶你去。根路，我走得通。」', '“The nearest corner is ' + kw.en + '.” He pauses, without turning. “I’ll take you. The root roads are open to me.”', '「いちばん近い隅は' + kw.ja + 'だ」彼は少し間を置いた。振り返らない。「連れていこう。根の道なら、私は通れる」')],
+    g.talk(T_('后土', 'Houtu', '后土'), [T_('「先去' + kw.zh + '。」他頓了一下，沒有回頭。「我帶你去。根路，我走得通。」', '“Go first to ' + kw.en + '.” He pauses, without turning. “I’ll take you. The root roads are open to me.”', '「まずは' + kw.ja + 'だ」彼は少し間を置いた。振り返らない。「連れていこう。根の道なら、私は通れる」')],
       [{ label: T_('跟他去', 'Go with him', 'ついて行く'), fn: () => startHoutu(C, g, k) }, { label: T_('我自己去', 'I’ll go myself', '自分で行く'), fn: () => { gs.h = { st: 'no', k: k.id }; g.message(T_('「隨你。」', '“As you wish.”', '「好きにしろ」')); if (after) after(); } }]);
     return true;
   }
@@ -288,7 +289,7 @@
     if (e && e.type === '后土' && !e.guide && canOfferHoutu(C) && s.knotTip && (s.houtu && s.houtu.told)) {
       const gsH = gs.h; if (gsH && gsH.st === 'no') {
         g.talk(T_('后土', 'Houtu', '后土'), [T_('他沒有回頭。「……什麼事。」', 'He does not turn round. “…What is it.”', '彼は振り返らない。「……何だ」')],
-          [{ label: T_('帶我去最近的一角', 'Take me to the nearest corner', 'いちばん近い隅へ連れていって'), fn: () => offerHoutu(C, g) }, { label: T_('說說別的', 'Something else', 'ほかの話'), fn: () => fallback() }]);
+          [{ label: T_('帶我去繫維', 'Take me to tie a cord', '維を結びに連れていって'), fn: () => offerHoutu(C, g) }, { label: T_('說說別的', 'Something else', 'ほかの話'), fn: () => fallback() }]);
         return true;
       }
       return offerHoutu(C, g);
@@ -320,13 +321,13 @@
       const e = guideEnt(C, 'h'), P = pathFor(C, 'h'), at = e ? [e.x, e.y] : P && P[Math.min(h.i | 0, P.length - 1)], far = !at || U.cheb(at[0], at[1], p.x, p.y) > GUIDE.wait + 2, k = knotOf(C, h.k), kw = k && knotWords(k);
       add({ id: 'ch2-hguide', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
         t: far ? T_('回去跟著后土', 'Go back and follow Houtu', '后土のところへ戻ってついて行く') : T_('跟著后土走', 'Follow Houtu', '后土について行く'),
-        d: T_('他帶你去' + (kw ? kw.zh : '最近的一角') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（E）。', 'He is taking you to ' + (kw ? kw.en : 'the nearest corner') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (E).', (kw ? kw.ja : 'いちばん近い隅') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E）。') });
+        d: T_('他帶你去' + (kw ? kw.zh : '東北那一角') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（E）。', 'He is taking you to ' + (kw ? kw.en : 'the northeast corner') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (E).', (kw ? kw.ja : '北東の隅') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E）。') });
     } else if (h && (h.st === 'no' || h.st === 'later') && canOfferHoutu(C)) {
       const hg = s.houtu && (C.back.gates || []).find(o => o.id === s.houtu.gate);
       add({ id: 'ch2-hguide-ask', cat: 'main', w: 38, at: hg ? C.whereText(hg.x, hg.y) : '',
         t: T_('請后土帶路', 'Ask Houtu to take you', '后土に案内を頼む'),
-        d: h.st === 'later' ? T_('帶夠了麻（繫一條要 6 束），回第一條若木的根下跟后土說一聲：他順著根路帶你到最近的一角。', 'Once you have enough hemp (6 bundles a cord), go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the nearest corner.', '麻をそろえたら（一本に 6 束）、最初の若木の根の下へ戻って后土に声をかける。根の道を通っていちばん近い隅へ連れていってくれる。')
-          : T_('回第一條若木的根下跟后土說一聲：他順著根路帶你到最近的一角，教你怎麼繫。', 'Go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the nearest corner and shows you how to tie it.', '最初の若木の根の下へ戻って后土に声をかける。根の道を通っていちばん近い隅へ連れていき、結び方を教えてくれる。') });
+        d: h.st === 'later' ? T_('帶夠了麻（繫一條要 6 束），回第一條若木的根下跟后土說一聲：他順著根路帶你到東北那一角。', 'Once you have enough hemp (6 bundles a cord), go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the northeast corner.', '麻をそろえたら（一本に 6 束）、最初の若木の根の下へ戻って后土に声をかける。根の道を通って北東の隅へ連れていってくれる。')
+          : T_('回第一條若木的根下跟后土說一聲：他順著根路帶你到東北那一角，教你怎麼繫。', 'Go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the northeast corner and shows you how to tie it.', '最初の若木の根の下へ戻って后土に声をかける。根の道を通って北東の隅へ連れていき、結び方を教えてくれる。') });
     }
   }
   // 后土帶到結前等著的那一角，「去繫維」先指這一條
