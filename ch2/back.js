@@ -298,13 +298,15 @@
         if (root.CH2_ACH) root.CH2_ACH.tick(this, g, dt);   // v0.10.23 成就「幽都」一組（每一息看一次存檔）
         if (!this.crack() && p.key2 && p.gongStele) { this.crackT = (this.crackT || 0) - dt; if (this.crackT <= 0) { this.crackT = 2; this.placeCrack(); } }   // 地縫找不到位置時兩息再找一次
         if (g.under()) {
-          if (!this.backEnts.list.some(e => e.type === '黃獸')) for (const [x, y] of this.yellowCells()) if (U.cheb(x, y, p.x, p.y) <= 40) { const sp = this.back.get(x, y) === '罅' ? null : [x, y]; if (sp) this.backEnts.add('黃獸', sp[0], sp[1], { moveT: 2, fx: 0, fy: -1 }); }
+          const GD = root.CH2_GUIDE, lead = GD && GD.busy(this, 'y');   // v0.10.33 右邊那隻在前頭帶路時，地縫邊只蹲著左邊那隻
+          if (!this.backEnts.list.some(e => e.type === '黃獸' && !e.guide)) for (const [x, y] of this.yellowCells().slice(0, lead ? 1 : 2)) if (U.cheb(x, y, p.x, p.y) <= 40) { const sp = this.back.get(x, y) === '罅' ? null : [x, y]; if (sp) this.backEnts.add('黃獸', sp[0], sp[1], { moveT: 2, fx: 0, fy: -1 }); }
           if (this.look) this.lookTick(dt);
           if (this.wallHits && this.wallHits.length) this.wallTick(dt);   // v0.10.31 打不碎的石壁
           this.tuboTick(dt); this.rootTick();
           this.applyTrees();   // v0.10.12 長明株照地上的天光亮暗
           this.huaT = (this.huaT || 0) - dt; if (this.huaT <= 0) { this.huaT = 2; this.huaTick(); this.treeTick(); }   // v0.10.7；v0.10.12 長明株
           this.houtuTick();
+          if (root.CH2_GUIDE) root.CH2_GUIDE.tick(this, g);   // v0.10.33 帶路（黃獸、后土）
           const s9 = this.st(); if (s9.dimT > 0) s9.dimT = Math.max(0, U.r4(s9.dimT - dt));   // v0.10.9 玄狐掃暗的燈
           this.foxT = (this.foxT || 0) - dt; if (this.foxT <= 0) { this.foxT = 2; this.foxTick(); }
           this.shadeTick();   // v0.10.10 背陽
@@ -321,6 +323,7 @@
         const tch = w.get(t.x, t.y), td = DB[tch];
         let who = near.find(o => o === e) || null;   // v0.10.8 自查：面向他，或在他身旁、面前沒有可取的東西，才跟他說話（原本兩格內的 E 全被攔下）
         if (!who && !e && tch !== '華' && !(td && (td.yield || td.kind === 'object')) && !(tch === '罅' && this.onCrack(t.x, t.y)) && !(g.under() && this.flipping() && this.strandAt(t.x, t.y))) { const fl = Math.hypot(p.fx, p.fy) || 1, face = (o) => ((o.x - p.x) * p.fx + (o.y - p.y) * p.fy) / fl / (Math.hypot(o.x - p.x, o.y - p.y) || 1); who = near.filter(o => U.cheb(o.x, o.y, p.x, p.y) <= 1).sort((a, b) => face(b) - face(a))[0] || null; }   // 兩個都在身旁：先跟面朝著的那一個說   // v0.10.14：反轉中面向一股繩或地縫，就是剪或頂，不是跟身旁的后土說話
+        if (who && root.CH2_GUIDE && !this.flipping() && !this.st().end && root.CH2_GUIDE.talk(this, g, who, () => (who.type === '后土' ? this.talkHoutu(false) : this.talkYellow()))) return true;   // v0.10.33 帶路的、要不要帶路
         if (who) { if (who.type === '后土') this.talkHoutu(false); else if (who.type === '黃獸') this.talkYellow(); else this.talkYeming(); return true; }   // v0.10.28：面向地縫是爬（翻紙中是頂），不是跟身旁的誰說話
         if (g.under() && this.flipping()) {   // v0.10.14 反轉中：面向地縫是頂（按住），面向一股繩是剪
           if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.braceHint(); return true; }
@@ -452,8 +455,9 @@
         g.removeItem('麻', hemp); p.sta = U.r4(p.sta - KNOT_STA); s.knots[k.id] = g.day(); if (k.slack) s.slack = Object.assign(s.slack || {}, { [k.id]: g.day() }); this.back.set(k.x, k.y, '結'); this.applyKnots();   // v0.10.11 東南繫不滿：記在 p.ch2.slack（留給結局）
         g.renderer && (g.renderer.shake = 0.35); if (root.SFX && SFX.fuse) SFX.fuse(); g.fx.push({ type: 'float', x: k.x, y: k.y - 0.6, text: T_('繫', 'tied', '結ぶ'), color: '#f0d696', t: 0, dur: 1.6 });
         const got = g.addCourage(30, 'kill'); this.addTrust(TRUST.knot);   // v0.10.12 交情
-        if (k.slack) { g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成長長的一條繩，接上斷了的維。可是怎麼拉都差一截，結打上了，鬆鬆的。〈天問〉：「八柱何當，東南何虧？」〈天文訓〉：' + k.quote[0] + '膽氣 +', 'You twist the hemp into one long rope and splice the broken cord. But pull as you may, it falls a little short: the knot is tied, and slack. “On what do the eight pillars stand? Why is the southeast deficient?” (Tianwen of the Chuci). ' + k.quote[1] + ' (Tianwen of the Huainanzi). Courage +', '麻を長い縄に撚り、断たれた維を継いだ。だがどう引いても少し足りない。結び目はできたが、緩い。〈天問〉「八柱何くにか当たる、東南何ぞ虧く」。〈天文訓〉' + k.quote[2] + '胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000); if (g.save) g.save(); return; }
+        if (k.slack) { g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成長長的一條繩，接上斷了的維。可是怎麼拉都差一截，結打上了，鬆鬆的。〈天問〉：「八柱何當，東南何虧？」〈天文訓〉：' + k.quote[0] + '膽氣 +', 'You twist the hemp into one long rope and splice the broken cord. But pull as you may, it falls a little short: the knot is tied, and slack. “On what do the eight pillars stand? Why is the southeast deficient?” (Tianwen of the Chuci). ' + k.quote[1] + ' (Tianwen of the Huainanzi). Courage +', '麻を長い縄に撚り、断たれた維を継いだ。だがどう引いても少し足りない。結び目はできたが、緩い。〈天問〉「八柱何くにか当たる、東南何ぞ虧く」。〈天文訓〉' + k.quote[2] + '胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000); if (root.CH2_GUIDE) root.CH2_GUIDE.onTied(this, g, k); if (g.save) g.save(); return; }
         g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成繩，接上斷了的維，打了一個結。紙背輕輕一震，遠處若木的根下亮了一點。〈天文訓〉：' + k.quote[0] + '膽氣 +', 'You twist the hemp into rope, splice the broken cord and tie a knot. The back of the paper gives a faint shudder, and far off, under the Ruomu roots, it grows a little brighter. ' + k.quote[1] + ' (Tianwen). Courage +', '麻を撚って縄にし、断たれた維を継いで結び目を作った。紙の裏がかすかに震え、遠い若木の根の下が少し明るくなった。〈天文訓〉' + k.quote[2] + '胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000);
+        if (root.CH2_GUIDE) root.CH2_GUIDE.onTied(this, g, k);   // v0.10.33 后土在旁邊看著的：他放手
         if (g.save) g.save();
       },
       // ---------- v0.10.9 玄狐 ----------
@@ -560,7 +564,7 @@
           return;
         }
         const gt = this.back.gates.find(o => o.id === h.gate); if (!gt) return;
-        if (!this.backEnts.list.some(e => e.type === '后土') && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('后土', at[0], at[1], { moveT: 2, fx: 0, fy: -1 }); }
+        if (!this.backEnts.list.some(e => e.type === '后土') && !(root.CH2_GUIDE && root.CH2_GUIDE.busy(this, 'h')) && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('后土', at[0], at[1], { moveT: 2, fx: 0, fy: -1 }); }
         if (h.told && this.backEnts.list.some(e => e.type === '后土') && !this.backEnts.list.some(e => e.type === '噎鳴') && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('噎鳴', at[0], at[1], { moveT: 2, fx: 0, fy: 1 }); }   // v0.10.12 噎鳴：后土開過口以後，蹲在他身旁
         if (!h.met && h.due !== undefined && g.world.time >= h.due && !g.paused && !g.talking) { h.met = g.day(); delete h.due; this.talkHoutu(true); }
       },
@@ -584,7 +588,7 @@
         ];
         if (first || !h.told) {
           h.told = 1; if (!h.met) h.met = g.day(); delete h.due;   // 開場白只演一次（v0.10.8 自查：到根下兩息半內先按 E，會再演一次）
-          g.talk(T_('后土', 'Houtu', '后土'), met, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.knotTip) { s.knotTip = 1; g.toast(T_('四維', 'The four cords', '四維'), T_('地維斷成四條，在紙背的四角：東北報德、東南常羊、西南背陽、西北蹏通（《淮南子·天文訓》）。西北那條就是你下來的地縫。若木的根彼此相通：在根下面向「根」按 E，就到得了你在地上點亮過的若木的根下。', 'The cord of the earth is broken into four, at the four corners of the back of the paper: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest (Huainanzi, Tianwen). The northwest one is the rift you came down. The Ruomu roots all run together: under one, face the root and press E to reach the roots of any Ruomu you lit above ground.', '地維は四本に断たれ、紙の裏の四隅にある：東北の報徳、東南の常羊、西南の背陽、西北の蹏通（《淮南子·天文訓》）。北西の一本が、お前の下りてきた裂け目だ。若木の根はみな通じている。根の下で根に向かって E を押せば、表で灯した若木の根の下へ行ける。'), 12000); } } }]);
+          g.talk(T_('后土', 'Houtu', '后土'), met, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.knotTip) { s.knotTip = 1; g.toast(T_('四維', 'The four cords', '四維'), T_('地維斷成四條，在紙背的四角：東北報德、東南常羊、西南背陽、西北蹏通（《淮南子·天文訓》）。西北那條就是你下來的地縫。若木的根彼此相通：在根下面向「根」按 E，就到得了你在地上點亮過的若木的根下。', 'The cord of the earth is broken into four, at the four corners of the back of the paper: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest (Huainanzi, Tianwen). The northwest one is the rift you came down. The Ruomu roots all run together: under one, face the root and press E to reach the roots of any Ruomu you lit above ground.', '地維は四本に断たれ、紙の裏の四隅にある：東北の報徳、東南の常羊、西南の背陽、西北の蹏通（《淮南子·天文訓》）。北西の一本が、お前の下りてきた裂け目だ。若木の根はみな通じている。根の下で根に向かって E を押せば、表で灯した若木の根の下へ行ける。'), 12000); } if (root.CH2_GUIDE && root.CH2_GUIDE.canOfferHoutu(this)) root.CH2_GUIDE.offerHoutu(this, g); } }]);
           return;
         }
         const kn = this.knotCount(), tied = this.st().knots || {}; h.heard = h.heard || {}; if (h.warm && !Object.keys(h.heard).length && tied.NE) h.heard.NE = 1;   // v0.10.9 的存檔：聽過東北那一套
@@ -722,7 +726,8 @@
         if (this.mode === 'first' && s.root1) add({ id: 'ch2-web', cat: 'main', w: 50,
           t: T_('網頁版的第二章到這裡', 'On the web, Chapter Two stops here', 'ウェブ版の第二章はここまで'),
           d: T_('四維、后土、噎鳴與翻紙在 Steam 版。這裡照舊採得、做得、走得。', 'The four cords, Houtu, Yeming and the turning of the paper are in the Steam version. You can still gather, craft and wander here.', '四維・后土・噎鳴・紙の翻りは Steam 版にある。ここでも採集や製作、散策はこれまでどおりできる。') });
-        else if (!s.root1) { const gt = nearGate(); add({ id: 'ch2-root', cat: 'main', w: 72, at: gt ? this.whereText(gt.x, gt.y) : '',
+        if (root.CH2_GUIDE) root.CH2_GUIDE.nextSteps(this, g, add);   // v0.10.33 跟著黃獸、后土走（或請他們帶路）
+        if (this.mode === 'first' && s.root1) {} else if (!s.root1) { const gt = nearGate(); add({ id: 'ch2-root', cat: 'main', w: 72, at: gt ? this.whereText(gt.x, gt.y) : '',
           t: T_('找第一條若木的根', 'Find the first Ruomu root', '最初の若木の根を探す'),
           d: T_('地上點亮過的若木，根就垂到紙背來，根梢開著發光的若華。土伯守著根門：追光、抹血手印、還會直線衝過來，別跟牠站在同一條直線上。', 'The Ruomu trees you lit above hang their roots down to the back of the paper, with glowing Ruo flowers at the tips. A Tubo keeps each root gate: it follows light, smears a bloody handprint, and charges in a straight line — don’t stand in line with it.', '表でともした若木は、根を紙の裏へ垂らし、根の先に光る若華を咲かせる。根の門は土伯が守る：光を追い、血の手形を付け、まっすぐ突進してくる。同じ直線上に立たないこと。') }); }
         else if (!(s.houtu && s.houtu.met)) { const gt = hgate(); add({ id: 'ch2-houtu', cat: 'main', w: 74, at: gt ? this.whereText(gt.x, gt.y) : '',
@@ -737,7 +742,7 @@
         else if (!s.end) {
           const left = this.untied(), tied = Object.keys(s.knots || {}).length;
           if (left.length) {
-            const k = left.slice().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0], hemp = k.hemp || KNOT_HEMP, have = g.count('麻');
+            const kf = root.CH2_GUIDE && root.CH2_GUIDE.knotFirst(this), k = (kf && left.find(o => o.id === kf)) || left.slice().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0], hemp = k.hemp || KNOT_HEMP, have = g.count('麻');   // v0.10.33 后土帶到結前的那一條先指
             add({ id: 'ch2-knot', cat: 'main', w: 70, at: this.whereText(k.x, k.y), help: '',
               t: T_('去繫' + k.dir + k.name + '之維（已繫 ' + tied + '／3）', 'Tie the ' + k.en + ' cord in the ' + k.enDir + ' (' + tied + '/3 tied)', k.jaDir + 'の' + k.ja + 'の維を結ぶ（' + tied + '／3）'),
               d: T_('斷口要用麻搓成繩接上：麻 ' + hemp + ' 束（囊裡 ' + have + '）。守結的土伯要先引開或斃了。先去哪一角都行。', 'The break must be spliced with rope twisted from hemp: ' + hemp + ' bundles (you have ' + have + '). Draw off or slay the Tubo that keeps the knot first. Go to the corners in any order.', '断ち口は麻を撚った縄で継ぐ：麻 ' + hemp + ' 束（袋に ' + have + '）。結びを守る土伯は先に引き離すか倒す。どの隅から行ってもいい。') });
@@ -796,6 +801,8 @@
       facing(e) {   // game.js 的提示列先問這裡（v0.10.12）：說話的不寫命、不寫攻擊
         if (e.type === '后土') return T_('后土 · 共工的兒子，背對著你 · <kbd>E</kbd> 說話', 'Houtu · Gonggong’s child, his back to you · <kbd>E</kbd> talk', '后土 · 共工の子、背を向けている · <kbd>E</kbd> 話す');
         if (e.type === '噎鳴') { const y = this.st().yeming, job = y ? JOBS[y.job || 0] : null, ready = !!(y && y.met && job && this.jobReady(job, y)); return T_('噎鳴 · 替幽都數日子 · <kbd>E</kbd> 說話' + (ready ? '（託的事辦好了）' : '（問今天的日子）'), 'Yeming · counts Youdu’s days · <kbd>E</kbd> talk' + (ready ? ' (his favour is done)' : ' (ask the day)'), '噎鳴 · 幽都の日を数えている · <kbd>E</kbd> 話す' + (ready ? '（頼まれごとが済んだ）' : '（今日の日を聞く）')); }
+        if (e.guide === 'y') return T_('黃獸 · 帶你去若木的根下 · <kbd>E</kbd> 說話', 'Yellow Beast · leading you to the Ruomu root · <kbd>E</kbd> talk', '黄獣 · 若木の根の下へ案内中 · <kbd>E</kbd> 話す');   // v0.10.33
+        if (e.guide === 'h') return T_('后土 · 帶你去繫維 · <kbd>E</kbd> 說話', 'Houtu · taking you to tie a cord · <kbd>E</kbd> talk', '后土 · 維を結びに案内中 · <kbd>E</kbd> 話す');
         if (e.type === '黃獸') return T_('黃獸 · 守著地縫 · <kbd>E</kbd> 說話', 'Yellow Beast · keeps the rift · <kbd>E</kbd> talk', '黄獣 · 裂け目を守る · <kbd>E</kbd> 話す');
         return '';
       },
@@ -1202,6 +1209,7 @@
         return { dx: sx, dy: sy };
       },
       act(e, p, d, dt) {   // 照步子走的（entities.js 的 ch2Act）：回 true 就不走本體那一套
+        if (e.guide && root.CH2_GUIDE) return root.CH2_GUIDE.act(this, g, e, p, d);   // v0.10.33 帶路的黃獸、后土
         if (e.type === '后土') { e.moveT = 2 + Math.random(); if (d <= 8) { e.fx = Math.sign(e.x - p.x); e.fy = Math.sign(e.y - p.y) || (e.fx ? 0 : -1); } return true; }   // v0.10.7 后土：不動，人來了就背過身去（冷）
         if (e.type === '噎鳴') { e.moveT = 1.5 + Math.random(); if (d <= 8) { e.fx = Math.sign(p.x - e.x); e.fy = Math.sign(p.y - e.y) || (e.fx ? 0 : 1); } return true; }   // v0.10.12 噎鳴：不走，人來了就抬頭看著
         if (e.type === '玄狐') return this.foxAct(e, p, d);   // v0.10.9
