@@ -1079,6 +1079,11 @@ html.demo #soulring::before, html.demo #soulring::after, html.demo #soulring .st
 #btn-rush { white-space: nowrap; }
 #btn-rush.on { color: var(--seal, #b8322a); border-color: currentColor; }
 #seed.rushseed { opacity: .45; }
+/* v0.9.149 世界種子旁的「隨機」：按下（空著）就是隨機種子；衝榜開著時鎖住 */
+#seed-rand { white-space: nowrap; padding: 2px 8px; font-size: .9em; }
+#seed-rand.on { color: var(--seal, #b8322a); border-color: currentColor; }
+#seed-rand:disabled { opacity: .7; cursor: default; }
+#seed::placeholder { color: var(--ink); opacity: .45; }
 
 /* v0.9.147 下一步：畫面正上方、狀態列底下一顆鈕（I；--next-top 由 game.js 的 placeNext() 照狀態列量），點開的面板列三個方向（最建議的一步描朱框）；toasts 往下讓出這一行 */
 #btn-next { position: absolute; top: var(--next-top, 54px); left: var(--next-left, 50%); transform: translateX(-50%); z-index: 4; display: inline-flex; align-items: center; gap: 6px; padding: 3px 14px; font: 15px/1.4 var(--font); color: var(--ink); background: rgba(247,239,224,.9); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 2px 8px rgba(28,26,23,.15); cursor: pointer; }
