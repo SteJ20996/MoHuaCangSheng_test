@@ -99,7 +99,7 @@
     g.talk(T_('黃獸', 'Yellow Beast', '黄獣'), [
       T_('「頭一回下來的，十個有九個在黑裡繞圈。」右邊那隻站起來，抖了抖身上淡金的光。「最近的若木根下有光，我帶你去。」', '“Of those who come down for the first time, nine in ten go round in circles in the dark.” The one on the right stands and shakes the pale gold light from its coat. “There is light under the nearest Ruomu root. I’ll take you there.”', '「初めて下りてきた者は、十人のうち九人が闇の中をぐるぐる回る」右の一頭が立ち上がり、身についた淡い金の光をふるい落とした。「いちばん近い若木の根の下に光がある。連れていってやろう」'),
       T_('「跟緊一點。你走開去採東西也行，我在原地等你；不想跟了，說一聲就是。」', '“Keep close. If you wander off to gather something, that’s fine; I’ll wait where I am. If you’d rather not follow, just say so.”', '「離れるなよ。何か採りに寄り道してもいい、その場で待っている。ついて来たくなければ、そう言えばいい」'),
-    ], [{ label: T_('跟牠走', 'Follow it', 'ついて行く'), fn: () => startYellow(C, g) }, { label: T_('我自己走', 'I’ll find my own way', '自分で行く'), fn: () => declineYellow(C, g) }]);
+    ], [{ label: T_('跟牠走', 'Follow it', 'ついて行く'), fn: () => startYellow(C, g) }, { label: T_('我自己走', 'I’ll find my own way', '自分で行く'), fn: () => declineYellow(C, g) }], { voice: '黃獸右' });   // v0.10.43 低語：右邊那隻開口
   }
   function startYellow(C, g) {
     const gs = gst(C); gs.y = { st: 'go', i: 0, said: {} };
@@ -298,7 +298,7 @@
     }
     if (e && e.type === '黃獸' && !e.guide && !s.root1 && (!gs.y || gs.y.st === 'no' || gs.y.st === 'offer')) {
       g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), [T_('「要我帶你去若木的根下嗎？」右邊那隻問。', '“Shall I take you to the Ruomu root?” asks the one on the right.', '「若木の根の下へ連れていこうか」と右の一頭が尋ねる。')],
-        [{ label: T_('帶我去', 'Take me', '連れていって'), fn: () => startYellow(C, g) }, { label: T_('聽牠們說說', 'Hear what they have to say', '話を聞く'), fn: () => fallback() }, { label: T_('不用', 'No need', 'いい') }]);
+        [{ label: T_('帶我去', 'Take me', '連れていって'), fn: () => startYellow(C, g) }, { label: T_('聽牠們說說', 'Hear what they have to say', '話を聞く'), fn: () => fallback() }, { label: T_('不用', 'No need', 'いい') }], { voice: '黃獸右' });   // 右邊那隻問
       return true;
     }
     if (e && e.guide === 'h' && busy(C, 'h')) {

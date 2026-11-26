@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.42';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.43';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -2898,7 +2898,7 @@
     // ---------- 玄武取經、惜字亭與許願（v0.8.8） ----------
     trialCap(id) { return id === '共工' ? TRIAL_TRIES : TRIAL_TRIES_BOSS; }   // 有黑叉時九成的影子一卷幾回（v0.8.24 使用者定：大魔王十回、共工的立極三回）
     trialLeft(id) { return Math.max(0, this.trialCap(id) - ((this.player.trialTries || {})[id] || 0)); }   // 有黑叉時這一卷還能試幾回（v0.8.21）
-    talk(title, paras, choices, opt) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）；v0.10.41 opt：{ who 說話的生靈, points [{x, y, label}] 指給你看的地方 }
+    talk(title, paras, choices, opt) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）；v0.10.41 opt：{ who 說話的生靈, points [{x, y, label}] 指給你看的地方 }；v0.10.43 voice：放誰的低語（一個或照順序幾個）
       this.talking = { choices }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       $('talk-title').textContent = title; $('talk-text').innerHTML = paras.map(x => '<p>' + (window.PAD ? PAD.glyphs(String(x)) : x) + '</p>').join('');   // v0.9.118：說話裡的按鍵字跟著手柄
       const row = $('talk-row'); row.innerHTML = '';
@@ -2908,6 +2908,7 @@
         b.addEventListener('click', () => this.talkPick(i)); row.appendChild(b);
       });
       const who = this.talkSpeaker(title, opt);   // v0.10.41 使用者選 D：說話框貼在說話的生靈旁邊，尾巴指著牠；提到的地方在場景裡圈出來
+      if (this.ch2 && this.ch2.murmur) this.ch2.murmur(title, who, opt);   // v0.10.43 第二章：照說話的是誰放一段低語（ch2/murmur.js；沒有第二章就不放）
       this.talkScene = who ? { e: who, points: (opt && opt.points) || [] } : null;
       if (!this.talkResize) { this.talkResize = () => { if (this.talkScene && !this.placeTalk()) { this.talkScene = null; $('talk').classList.remove('scene'); this.clearTalkMarks(); } }; window.addEventListener('resize', this.talkResize); }
       $('talk').classList.toggle('scene', !!who); $('talk').classList.remove('hidden');

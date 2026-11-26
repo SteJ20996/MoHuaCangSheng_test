@@ -7476,6 +7476,41 @@ const result = await page.evaluate(async () => {
         ok('v0.10.42 (user, scene 10): claw marks run from the hall out along the way, fresher the nearer, all on walkable ground; reaching one says so; they are drawn only within your light and not once Qiongqi is slain', !r.err && r.claw.n >= 20 && r.claw.walk && r.claw.close && r.claw.far && r.claw.fresh && r.claw.tip && r.claw.drew1 > 0 && r.claw.drew2 === 0, r.claw || r);
         ok('v0.10.42 (user, scene 12): after Qiongqi Houtu adds the foreshadowing line (“what holds the outside back?”); the help tells of Youdu’s year and the claw marks (zh, en, ja)', !r.err && r.end.hl && r.end.help, r.end || r);
       }
+      { // v0.10.43（使用者：「可以了，接進遊戲」，DAILY〈一百九十四〉）對話的低語：說話框一打開照說話的是誰放一段；兩隻黃獸同一頁照順序；翻頁再放；不是生靈說的、靜音、地上都不放
+        const M = window.MURMUR, r = {}, calls = [], p0 = M && M.play, keep43 = JSON.stringify(p.ch2), hat43 = JSON.stringify(p.worn['帽'] || null), was43 = g.under(), mute0 = SFX.muted, px43 = p.x, py43 = p.y;
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        try {
+          r.lib = !!M && Object.keys(M.VOICES).join() === '黃獸左,黃獸右,后土,噎鳴' && Object.keys(M.VOICES).every(w => M.length(w) > 0.8 && M.length(w) < 3.5) && typeof C.murmur === 'function';
+          M.play = function (c, out, who, t0) { calls.push({ who, t0, bus: out !== SFX.out && out && out.context === SFX.ctx }); return p0.apply(this, arguments); };
+          if (!was43) { C.noCut = true; C.cross('back'); C.noCut = false; }
+          close(); SFX.muted = false; const E = C.backEnts, st = C.st(), land = C.landing('back'); p.x = p.rx = land[0]; p.y = p.ry = land[1];
+          const yc = C.yellowCells(); for (const [x, y] of yc) if (!E.list.some(e => e.type === '黃獸' && e.x === x && e.y === y)) E.add('黃獸', x, y, { moveT: 99 });
+          const L = E.list.find(e => e.type === '黃獸' && e.x === yc[0][0] && e.y === yc[0][1]), R = E.list.find(e => e.type === '黃獸' && e.x === yc[1][0] && e.y === yc[1][1]);
+          const take = (fn) => { C.lastMurmur = null; calls.length = 0; fn(); const m = C.lastMurmur; const out = { list: m ? m.list.join() : '', calls: calls.map(c => c.who).join(), seq: calls.length < 2 || calls[1].t0 >= calls[0].t0 + M.length(calls[0].who) - 0.01, bus: calls.every(c => c.bus) }; close(); return out; };
+          st.yellow = 0; r.y0 = take(() => C.talkYellow());
+          st.yellow = 4; r.y4 = take(() => C.talkYellow());
+          r.offer = take(() => CH2_GUIDE.offerYellow(C, g));
+          C.talkEnt = L; r.faceL = take(() => g.talk(tr('黃獸', 'Yellow Beast', '黄獣'), ['……'], [{ label: 'OK' }]));
+          C.talkEnt = R; r.faceR = take(() => g.talk(tr('黃獸', 'Yellow Beast', '黄獣'), ['……'], [{ label: 'OK' }])); C.talkEnt = null;
+          r.houtu = take(() => g.talk(tr('后土', 'Houtu', '后土'), ['……'], [{ label: 'OK' }]));
+          r.yeming = take(() => g.talk(tr('噎鳴', 'Yeming', '噎鳴'), ['……'], [{ label: 'OK' }]));
+          r.rift = take(() => g.talk(tr('地縫', 'The rift', '裂け目'), ['……'], [{ label: 'OK' }]));
+          // 翻頁再放：同一個人說兩頁，放兩回；上一段的路淡掉、換一條新的
+          calls.length = 0; g.talk(tr('后土', 'Houtu', '后土'), ['一'], [{ label: 'OK' }]); const b1 = C.murBus; g.talk(tr('后土', 'Houtu', '后土'), ['二'], [{ label: 'OK' }]); r.page = { n: calls.length, newBus: !!b1 && C.murBus !== b1 }; close();
+          SFX.muted = true; r.mute = take(() => g.talk(tr('后土', 'Houtu', '后土'), ['……'], [{ label: 'OK' }])); SFX.muted = false;
+          C.noCut = true; C.cross('front'); C.noCut = false; r.front = take(() => g.talk(tr('后土', 'Houtu', '后土'), ['……'], [{ label: 'OK' }]));
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          if (M) M.play = p0; SFX.muted = mute0; close(); C.lastMurmur = null;
+          if (!was43 && g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; } else if (was43 && !g.under()) { C.noCut = true; C.cross('back'); C.noCut = false; }
+          p.ch2 = JSON.parse(keep43); const h43 = JSON.parse(hat43); if (h43) p.worn['帽'] = h43; else delete p.worn['帽']; p.x = p.rx = px43; p.y = p.ry = py43; g.barSig = ''; document.querySelectorAll('.toast').forEach(t => t.remove());
+        }
+        const sfxOn = !!SFX.ctx;
+        ok('v0.10.43 (user): the dialogue murmurs come from ch2/murmur.js — four voices (yellow beast left and right, Houtu, Yeming), each a fixed phrase of about one to three seconds', !r.err && r.lib, r);
+        ok('v0.10.43: a yellow-beast page where both speak plays the left then the right, one after the other; the last page (only the left one speaks) plays the left; the right one offering to lead plays the right', !r.err && r.y0.list === '黃獸左,黃獸右' && r.y4.list === '黃獸左' && r.offer.list === '黃獸右' && (!sfxOn || (r.y0.calls === '黃獸左,黃獸右' && r.y0.seq && r.y0.bus)), { y0: r.y0, y4: r.y4, offer: r.offer, sfxOn });
+        ok('v0.10.43: the voice follows who speaks — the beast you face (left or right), Houtu, Yeming; a page that no creature speaks (the rift) plays nothing', !r.err && r.faceL.list === '黃獸左' && r.faceR.list === '黃獸右' && r.houtu.list === '后土' && r.yeming.list === '噎鳴' && r.rift.list === '' && r.rift.calls === '', { faceL: r.faceL, faceR: r.faceR, houtu: r.houtu, yeming: r.yeming, rift: r.rift });
+        ok('v0.10.43: each new page plays again and fades the last one out; muted it plays nothing; above ground nothing', !r.err && (!sfxOn || (r.page.n === 2 && r.page.newBus)) && r.mute.calls === '' && r.front.list === '' && r.front.calls === '', { page: r.page, mute: r.mute, front: r.front, sfxOn });
+      }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};
         g.talk = function (t, ps, ch) { talks.push({ t, s: (ps || []).join(''), c: (ch || []).map(x => x.label) }); return ot.call(this, t, ps, ch); };

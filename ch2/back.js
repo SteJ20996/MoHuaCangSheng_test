@@ -320,11 +320,36 @@
         }
       },
       // E：地縫（兩面都是下去／上來）、黃獸
+      titleType(title) {   // 說話框的標題是哪一種生靈說的（后土、黃獸、噎鳴；別的回 null）
+        const map = [[T_('后土', 'Houtu', '后土'), '后土'], [T_('黃獸', 'Yellow Beast', '黄獣'), '黃獸'], [T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), '黃獸'], [T_('噎鳴', 'Yeming', '噎鳴'), '噎鳴']];
+        const hit = map.find(m => m[0] === title); return hit ? hit[1] : null;
+      },
+      // ---------- v0.10.43 對話的低語（使用者定，docs/DAILY.md〈一百九十四〉；合成在 ch2/murmur.js） ----------
+      voiceOf(title, e) {   // 這一頁放誰的低語：后土、噎鳴照標題；黃獸分左右（帶路的、離地縫右邊那一頭近的是右邊那隻）
+        const ty = (e && e.type) || this.titleType(title); if (!ty) return null;
+        if (ty === '后土' || ty === '噎鳴') return ty;
+        if (ty !== '黃獸') return null;
+        if (!e) e = this.speakerFor(title);
+        if (!e || e.guide) return '黃獸右';
+        const yc = this.yellowCells(); if (yc.length < 2) return '黃獸右';
+        return Math.hypot(e.x - yc[0][0], e.y - yc[0][1]) < Math.hypot(e.x - yc[1][0], e.y - yc[1][1]) ? '黃獸左' : '黃獸右';
+      },
+      murmur(title, e, opt) {   // game.js 的 talk() 一打開說話框就叫：照說話的是誰放一段；opt.voice 指定（兩隻黃獸同一頁都說話就照順序各放一段）；上一段淡掉；靜音不放
+        if (!g.under() || !root.MURMUR) return;
+        const v = (opt && opt.voice) || this.voiceOf(title, e); if (!v) return;
+        const list = (Array.isArray(v) ? v : [v]).filter(w => MURMUR.VOICES[w]); if (!list.length) return;
+        this.lastMurmur = { list, t: g.world.time };
+        if (!root.SFX) return;
+        SFX.play((c, out, t) => {
+          const old = this.murBus; if (old) { try { old.gain.setTargetAtTime(0, t, 0.03); setTimeout(() => { try { old.disconnect(); } catch (err) { /* 已斷 */ } }, 400); } catch (err) { /* 換了 AudioContext */ } }
+          const bus = c.createGain(); bus.connect(out); this.murBus = bus;
+          let at = t; for (const w of list) { MURMUR.play(c, bus, w, at); at = Math.max(at, c.currentTime) + MURMUR.length(w) + 0.18; }
+        });
+      },
       speakerFor(title) {   // v0.10.41 D：game.js 的 talk() 問這一段話是誰說的——照標題認是后土、黃獸還是噎鳴，先找你剛按 E 面對的那一隻，沒有就找最近的
         if (!g.under() || !this.backEnts) return null;
-        const map = [[T_('后土', 'Houtu', '后土'), '后土'], [T_('黃獸', 'Yellow Beast', '黄獣'), '黃獸'], [T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), '黃獸'], [T_('噎鳴', 'Yeming', '噎鳴'), '噎鳴']];
-        const hit = map.find(m => m[0] === title); if (!hit) return null;
-        const p = g.player, ty = hit[1], le = this.talkEnt;
+        const ty = this.titleType(title); if (!ty) return null;
+        const p = g.player, le = this.talkEnt;
         if (le && le.type === ty && this.backEnts.list.indexOf(le) >= 0 && U.cheb(le.x, le.y, p.x, p.y) <= 16) return le;
         let best = null, bd = 17; for (const e of this.backEnts.list) if (e.type === ty && !e.leaving) { const d = U.cheb(e.x, e.y, p.x, p.y) + (e.guide ? -0.5 : 0); if (d < bd) { bd = d; best = e; } }   // 帶路的那一隻先
         return best;
@@ -1186,10 +1211,11 @@
             T_('「『敦脄血拇，逐人駓駓』。」右邊那隻說。「牠手上的血抹到你身上，你走到哪牠都知道。到黑水裡洗掉——縫邊東南就有一窪。牠不進黑水，也不進若華底下。」', '“‘Bloody thumbs, chasing people at a gallop,’” says the one on the right. “If the blood on its hands gets on you, it knows where you are wherever you go. Wash it off in black water: there is a pool just southeast of the rift. It won’t go into black water, nor in under the Ruo flowers.”', '「『敦脄血拇、人を逐ふこと駓々たり』」と右の一頭が言う。「あいつの手の血がお前につけば、どこへ行っても居場所を知られる。黒水で洗い落とせ。裂け目の南東に一つ溜まりがある。あいつは黒水にも、若華の下にも入らない」')],
           [T_('「繩繫得越緊，紙就越……」左邊那隻沒說完，右邊那隻看了牠一眼。', '“The tighter the cord is tied, the more the paper…” The one on the left doesn’t finish; the one on the right gives it a look.', '「縄をきつく結ぶほど、紙は……」左の一頭は言い終えず、右の一頭がちらりとそちらを見た。')],
         ];
-        if (n >= lines.length) { const nd = this.nudge('yellow'); if (nd) { g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), [nd], [{ label: T_('知道了', 'I see', 'わかった') }]); return; } }   // v0.10.27（〈一百七十七〉丁）：該說的都說過了，好幾天沒進展就提一句方位
+        if (n >= lines.length) { const nd = this.nudge('yellow'); if (nd) { g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), [nd], [{ label: T_('知道了', 'I see', 'わかった') }], { voice: '黃獸左' }); return; } }   // v0.10.27（〈一百七十七〉丁）：該說的都說過了，好幾天沒進展就提一句方位
         const i = Math.min(n, lines.length - 1); s.yellow = n + 1;
+        const voice = i < lines.length - 1 ? ['黃獸左', '黃獸右'] : ['黃獸左'];   // v0.10.43 低語：前四頁左右兩隻都說話（照順序各放一段），最後一頁只有左邊那隻說
         const c = this.crack(), pool = this.poolAt(), pts = i === 1 && c ? [{ x: c[0] + 1, y: c[1], label: T_('地縫', 'the rift', '裂け目') }] : i === 3 && pool ? [{ x: pool[0], y: pool[1], label: T_('黑水', 'black water', '黒水') }] : null;   // v0.10.42 D 指給你看：說到地縫、說到縫邊那一窪黑水
-        g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), lines[i], [{ label: T_('知道了', 'I see', 'わかった') }], pts ? { points: pts } : undefined);
+        g.talk(T_('兩隻黃獸', 'The two yellow beasts', '二頭の黄獣'), lines[i], [{ label: T_('知道了', 'I see', 'わかった') }], pts ? { points: pts, voice } : { voice });
       },
       // ---------- 低頭看紙（T）：地上的墨痕透過紙背，只在燈帽照得到的地方（〈一百四十三〉） ----------
       lookDown() {
