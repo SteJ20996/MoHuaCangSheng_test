@@ -179,7 +179,7 @@
   function houtuTeach(C, g) {   // 到了結的十八格外：要幾束麻、守結的土伯怎麼引開
     const st = gst(C).h, k = st && knotOf(C, st.k); if (!k) return;
     if (k.id === 'NW') { g.talk(T_('后土', 'Houtu', '后土'), [T_('「就是那道縫。」后土指著透著天光的那一道。「面向地縫按 E，把手上那截繫在縫邊。」', '“That rift.” Houtu points to the crack where daylight leaks through. “Face the rift, press E, and tie the length in your hand to its edge.”', '「あの裂け目だ」后土は天の光が漏れる一筋を指さした。「裂け目に向いて E を押し、手のその一本を縁に結べ」'),
-      T_('「繫好了，這一塊紙就繃住了。」', '“Once it is tied, this plate of the paper will hold.”', '「結べば、この一枚の紙は張る」')], [{ label: T_('知道了', 'I see', 'わかった') }]); return; }   // v0.10.39
+      T_('「繫好了，這一塊紙就繃住了。」', '“Once it is tied, this plate of the paper will hold.”', '「結べば、この一枚の紙は張る」')], [{ label: T_('知道了', 'I see', 'わかった') }], { points: [{ x: k.x, y: k.y - 1, label: T_('地縫', 'the rift', '裂け目') }] }); return; }   // v0.10.39；v0.10.41 指給你看：地縫
     const hemp = k.hemp || KNOT_HEMP, have = g.count('麻'), kw = knotWords(k);
     const L = [
       T_('「就是那裡。」后土指著黑裡的一點。「' + kw.zh + '。斷口毛毛的，要把麻搓成繩才接得上：' + hemp + ' 束（你帶了 ' + have + '）。手上還要留十點力，才拉得緊。」', '“There.” Houtu points to a spot in the dark. “' + kw.en.charAt(0).toUpperCase() + kw.en.slice(1) + '. The broken ends are frayed; you must twist hemp into rope to splice them: ' + hemp + ' bundles (you have ' + have + '). And keep 10 stamina in hand, or you won’t pull it tight.”', '「あそこだ」后土は闇の中の一点を指さした。「' + kw.ja + '。断ち口がほつれていて、麻を撚って縄にしなければ継げない：' + hemp + ' 束（お前は ' + have + '）。力も十は残しておけ。でないと締まらない」'),
@@ -187,7 +187,7 @@
         : T_('「守結的是我的侯伯，牠守的是結，連我也不讓。提著燈從旁邊過，牠會跟出來；把牠引出十幾格，再繞回去——牠回門口走得慢。不然，就斃了牠。」', '“The one keeping the knot is my earl. What it keeps is the knot, and it won’t give way even for me. Pass by it with your lamp and it will come after you; draw it out a dozen paces or more, then circle back — it is slow going home. Or else, slay it.”', '「結び目を守るのは我が侯伯で、守っているのは結び目だ。私にさえ道を譲らない。灯を提げてそばを通れば、ついて出てくる。十幾歩引き出してから回り込め——門へ戻るのは遅い。さもなくば、倒せ」'),
       T_('「你繫的時候，我在這裡看著。」', '“While you tie it, I’ll be here, watching.”', '「お前が結ぶあいだ、私はここで見ている」'),
     ];
-    g.talk(T_('后土', 'Houtu', '后土'), L, [{ label: T_('知道了', 'I see', 'わかった') }]);
+    g.talk(T_('后土', 'Houtu', '后土'), L, [{ label: T_('知道了', 'I see', 'わかった') }], { points: [{ x: k.x, y: k.y, label: T_(kw.zh, kw.en, kw.ja) }] });   // v0.10.41 指給你看：斷了的維
   }
   // 繫上了（back.js 的 tieKnot 呼叫）：后土在場就放手，問要不要送你回根下
   function onTied(C, g, k) {
@@ -284,6 +284,7 @@
   // 跟引路的說話（E）：走著的就問還跟不跟；沒帶過路、或說過不跟的黃獸，先問要不要帶路
   function talk(C, g, e, fallback) {
     if (API.off && !(e && e.guide)) return false;
+    if (e) C.talkEnt = e;   // v0.10.41 D：說話框指著你面對的這一隻
     const gs = gst(C), s = C.st();
     if (e && e.guide === 'y' && busy(C, 'y')) {
       g.talk(T_('黃獸', 'Yellow Beast', '黄獣'), [T_('牠回頭看著你：「走吧，跟緊。」', 'It looks back at you. “Come on. Keep close.”', '黄獣は振り返った。「行くぞ、離れるな」')],
@@ -350,15 +351,20 @@
 
   // v0.10.38（使用者：「第二章的地圖上前期要標注領頭獸的位置，右上角小地圖要有一個金黃色三角箭頭指向它的方位，放大版地圖要標出金黃發光點」）
   // 前期＝還沒到過第一條若木的根：帶路的那隻黃獸在哪（走遠被收掉了就照牠在路上的那一格）；還沒跟或說了不用，指地縫旁那兩隻（回去問牠們帶路）。帶完了、到了根下就不標
-  function leadMark(C, g) {
+  function leadMark(C, g) {   // 地圖上標誰（who）：后土帶路時標后土（v0.10.41 使用者：「后土也要」）；還沒到第一條根以前標領頭的黃獸
     if (!g.under || !g.under()) return null;
-    const s = C.st(), st = gst(C).y; if (s.root1 || s.end || (st && st.st === 'done')) return null;
-    if (st && (st.st === 'go' || st.st === 'wait')) {
-      const e = guideEnt(C, 'y'); if (e && !e.leaving) return { x: e.x, y: e.y, lead: 1 };
-      const P = pathFor(C, 'y'); if (P) { const at = P[Math.min(st.i | 0, P.length - 1)]; return { x: at[0], y: at[1], lead: 1 }; }
+    const s = C.st(), sh = gst(C).h;
+    if (!s.end && sh && (sh.st === 'go' || sh.st === 'wait')) {
+      const e = guideEnt(C, 'h'); if (e && !e.leaving) return { x: e.x, y: e.y, lead: 1, who: '后土' };
+      const P = pathFor(C, 'h'); if (P) { const at = P[Math.min(sh.i | 0, P.length - 1)]; return { x: at[0], y: at[1], lead: 1, who: '后土' }; }
     }
-    const b = C.backEnts && C.backEnts.list.find(e => e.type === '黃獸' && !e.guide); if (b) return { x: b.x, y: b.y, lead: 0 };
-    const c = C.crack(); return c ? { x: c[0] - 2, y: c[1] + 1, lead: 0 } : null;   // 黃獸在地縫旁（back.js 的 YELLOW：左邊那隻在 −2, +1）
+    const st = gst(C).y; if (s.root1 || s.end || (st && st.st === 'done')) return null;
+    if (st && (st.st === 'go' || st.st === 'wait')) {
+      const e = guideEnt(C, 'y'); if (e && !e.leaving) return { x: e.x, y: e.y, lead: 1, who: '黃獸' };
+      const P = pathFor(C, 'y'); if (P) { const at = P[Math.min(st.i | 0, P.length - 1)]; return { x: at[0], y: at[1], lead: 1, who: '黃獸' }; }
+    }
+    const b = C.backEnts && C.backEnts.list.find(e => e.type === '黃獸' && !e.guide); if (b) return { x: b.x, y: b.y, lead: 0, who: '黃獸' };
+    const c = C.crack(); return c ? { x: c[0] - 2, y: c[1] + 1, lead: 0, who: '黃獸' } : null;   // 黃獸在地縫旁（back.js 的 YELLOW：左邊那隻在 −2, +1）
   }
   const API = root.CH2_GUIDE = { off: false,   // off：冒煙測試開頭關掉（不問要不要帶路），各自的測試再開
     GUIDE, SHIELD, AGGRO, shieldKey, shielded, shieldAct, findPath, pathFor, busy, guideEnt, offerYellow, startYellow, declineYellow, offerHoutu, startHoutu, houtuTeach, onTied, canOfferHoutu, tick, act, talk, nextSteps, knotFirst, spawn, leadMark };

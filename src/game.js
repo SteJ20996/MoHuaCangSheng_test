@@ -2898,7 +2898,7 @@
     // ---------- 玄武取經、惜字亭與許願（v0.8.8） ----------
     trialCap(id) { return id === '共工' ? TRIAL_TRIES : TRIAL_TRIES_BOSS; }   // 有黑叉時九成的影子一卷幾回（v0.8.24 使用者定：大魔王十回、共工的立極三回）
     trialLeft(id) { return Math.max(0, this.trialCap(id) - ((this.player.trialTries || {})[id] || 0)); }   // 有黑叉時這一卷還能試幾回（v0.8.21）
-    talk(title, paras, choices) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）
+    talk(title, paras, choices, opt) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）；v0.10.41 opt：{ who 說話的生靈, points [{x, y, label}] 指給你看的地方 }
       this.talking = { choices }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       $('talk-title').textContent = title; $('talk-text').innerHTML = paras.map(x => '<p>' + (window.PAD ? PAD.glyphs(String(x)) : x) + '</p>').join('');   // v0.9.118：說話裡的按鍵字跟著手柄
       const row = $('talk-row'); row.innerHTML = '';
@@ -2907,12 +2907,55 @@
         if (choices.length > 1 && i === choices.length - 1) b.className = 'ghost';
         b.addEventListener('click', () => this.talkPick(i)); row.appendChild(b);
       });
-      $('talk').classList.remove('hidden');
+      const who = this.talkSpeaker(title, opt);   // v0.10.41 使用者選 D：說話框貼在說話的生靈旁邊，尾巴指著牠；提到的地方在場景裡圈出來
+      this.talkScene = who ? { e: who, points: (opt && opt.points) || [] } : null;
+      if (!this.talkResize) { this.talkResize = () => { if (this.talkScene && !this.placeTalk()) { this.talkScene = null; $('talk').classList.remove('scene'); this.clearTalkMarks(); } }; window.addEventListener('resize', this.talkResize); }
+      $('talk').classList.toggle('scene', !!who); $('talk').classList.remove('hidden');
+      if (who && !this.placeTalk()) { this.talkScene = null; $('talk').classList.remove('scene'); this.clearTalkMarks(); } else if (!who) this.clearTalkMarks();
+    }
+    talkSpeaker(title, opt) {   // 這一段話是誰說的（場景裡的生靈）；手機轉橫的畫面照舊用置中的框
+      if (document.documentElement.classList.contains('rot')) return null;
+      if (opt && opt.who) return opt.who;
+      return this.ch2 && this.ch2.speakerFor ? this.ch2.speakerFor(title) : null;
+    }
+    tileRect(x, y) {   // 一格在螢幕上的位置（跟字塊介紹的 cellRect 一樣算）
+      const R = this.renderer, v = R && R.view, cv = $('world'), b = cv && cv.getBoundingClientRect(); if (!v || !b || !b.width) return null;
+      const k = b.width / (cv.clientWidth || b.width); return { left: b.left + (v.ox + x * v.T) * k, top: b.top + (v.oy + y * v.T) * k, size: v.T * k };
+    }
+    clearTalkMarks() { const sv = $('talk-marks'); if (sv) sv.innerHTML = ''; const pn = document.querySelector('#talk > .panel'); if (pn) { pn.style.left = ''; pn.style.top = ''; } }
+    placeTalk() {   // D：框擺在說話者旁邊（右邊放不下就放左邊），尾巴從框邊指到牠身上；牠身上一圈虛線；提到的地方圈起來、拉一條虛線到框
+      const S = this.talkScene; if (!S) return false;
+      const e = S.e, r = e && this.tileRect(e.rx === undefined ? e.x : e.rx, e.ry === undefined ? e.y : e.ry); if (!r) return false;
+      const W = window.innerWidth, H = window.innerHeight, sx = r.left + r.size / 2, sy = r.top + r.size / 2;
+      if (sx < 0 || sx > W || sy < 0 || sy > H) return false;   // 說話的不在畫面裡：照舊置中
+      const pn = document.querySelector('#talk > .panel'), sv = $('talk-marks'); if (!pn || !sv) return false;
+      const pw = pn.offsetWidth, ph = pn.offsetHeight, gap = r.size * 0.9 + 22, M = 12;
+      let left = sx + gap, side = 1; if (left + pw > W - M) { left = sx - gap - pw; side = -1; } if (left < M) { left = Math.max(M, Math.min(W - pw - M, sx - pw / 2)); side = 0; }
+      let top = side ? sy - ph * 0.42 : (sy - gap - ph > M ? sy - gap - ph : sy + gap); top = Math.max(M, Math.min(H - ph - M, top));
+      pn.style.left = Math.round(left) + 'px'; pn.style.top = Math.round(top) + 'px';
+      const bg = getComputedStyle(pn).backgroundColor || '#efe5cf', ring = r.size * 0.72, svg = [];
+      const tip = (bx, by) => { const a = Math.atan2(by - sy, bx - sx); return [sx + Math.cos(a) * ring, sy + Math.sin(a) * ring]; };
+      let b1, b2, bx, by;   // 尾巴的底在框邊上，尖在說話者身上那一圈
+      if (side) { bx = side > 0 ? left + 2 : left + pw - 2; by = Math.max(top + 18, Math.min(top + ph - 18, sy)); b1 = [bx, by - 11]; b2 = [bx, by + 11]; }
+      else { by = top > sy ? top + 2 : top + ph - 2; bx = Math.max(left + 22, Math.min(left + pw - 22, sx)); b1 = [bx - 11, by]; b2 = [bx + 11, by]; }
+      const t0 = tip(bx, by);
+      svg.push('<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + ring.toFixed(1) + '" fill="rgba(255,214,110,0.10)" stroke="#e7c66a" stroke-width="2" stroke-dasharray="5 4"/>');
+      for (const q of S.points || []) {
+        const pr = this.tileRect(q.x, q.y); if (!pr) continue; const px = pr.left + pr.size / 2, py = pr.top + pr.size / 2; if (px < 0 || px > W || py < 0 || py > H) continue;
+        const ex = Math.max(left, Math.min(left + pw, px)), ey = Math.max(top, Math.min(top + ph, py));
+        svg.push('<line x1="' + ex.toFixed(1) + '" y1="' + ey.toFixed(1) + '" x2="' + px.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="#c0392b" stroke-width="2" stroke-dasharray="7 5" opacity="0.85"/>');
+        svg.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (pr.size * 0.85).toFixed(1) + '" fill="rgba(192,57,43,0.12)" stroke="#c0392b" stroke-width="2.5"/>');
+        if (q.label) svg.push('<text x="' + px.toFixed(1) + '" y="' + (py - pr.size * 1.1).toFixed(1) + '" text-anchor="middle" class="talk-mark-label">' + String(q.label).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) + '</text>');
+      }
+      svg.push('<polygon points="' + [b1, t0, b2].map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="' + bg + '" stroke="#1c1a17" stroke-width="1.5" stroke-linejoin="round"/>');
+      sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H); sv.innerHTML = svg.join('');
+      S.at = { sx, sy, left, top, side, tip: t0 };   // 冒煙測試看這個
+      return true;
     }
     talkPick(i) {
       const t = this.talking; if (!t) return; if (i === 'first') i = t.choices.findIndex(c => !c.off); if (i === 'last') i = t.choices.length - 1;
       const c = t.choices[i]; if (!c || c.off) return;
-      $('talk').classList.add('hidden'); this.talking = null; this.paused = false; if (c.fn) c.fn();
+      $('talk').classList.add('hidden'); $('talk').classList.remove('scene'); this.clearTalkMarks(); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
     }
     askTortoise() {      // 玄武兩格內按 E
       const p = this.player;
