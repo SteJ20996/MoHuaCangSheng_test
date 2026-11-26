@@ -25,6 +25,10 @@
     glow: 2.6,        // 帶路的身上那一點光多大（格）：轉過地道的彎也看得見牠，前頭幾格路也亮
   };
   const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  // v0.10.34 退避三舍（使用者定）：跟著引路人走（黃獸、后土正在帶，你在牠十二格內），會主動傷人的生靈十格內往外退、十到十六格停住不過來，
+  // 不撲、不衝、不纏、不嘯、不蛀。你先打牠的，挨著還是會還手。后土停在結前看你繫的那一段不護（「守結的土伯連我也不讓」）。
+  const SHIELD = { near: 12, r: 10, hold: 16 };
+  const AGGRO = ['土伯', '玄豹', '玄虎', '玄蛇', '蠹'];   // 紙背會主動傷人的：撲咬、衝撞、纏、嘯、蛀
 
   const cost = (ch, diag) => { const d = DB[ch], wk = d && d.walk > 0 ? Math.min(1, d.walk) : 0.6; return (1 / wk) * (diag ? 1.3 : 1) * (ch === '淖' ? GUIDE.mud : 1); };   // 走一格要幾個平地格的時間
   // ---------- 找路（A*，八方向；斜著不能夾在兩個牆角中間，跟 entities.js 的 cornerShut 一樣） ----------
@@ -189,6 +193,28 @@
     return true;
   }
 
+  // ---------- 退避三舍（v0.10.34） ----------
+  function shieldKey(C, g) {   // 現在護著你的是誰（'y' 黃獸、'h' 后土），沒有就 null
+    if (!g.under() || !C.backEnts || !C.back) return null;
+    const gs = gst(C), p = g.player;
+    for (const key of ['y', 'h']) { const st = gs[key]; if (!st || st.st !== 'go') continue; const e = guideEnt(C, key); if (e && U.cheb(e.x, e.y, p.x, p.y) <= SHIELD.near) return key; }
+    return null;
+  }
+  const shielded = (C, g) => !!shieldKey(C, g);
+  const aggro = (C, e) => !e.guide && (AGGRO.indexOf(e.type) >= 0 || (C.backEnts.isHostile && C.backEnts.isHostile(e)));
+  function shieldAct(C, g, e, p, d) {   // back.js 的 act 先問這裡：回 true 就照退避的走
+    if (d > SHIELD.hold || !aggro(C, e)) return false;
+    const key = shieldKey(C, g); if (!key) return false;
+    const E = C.backEnts;
+    if (e.charge && C.endCharge) C.endCharge(e, 0.6);   // 土伯衝到一半也收住
+    e.leap = false;   // 玄豹不撲
+    if (e.provoked > 0 && d <= 1 && !p.dead) { E.maul(e, g); e.moveT = 0.6; return true; }   // 你先動手的，挨著還是會還手
+    if (d < SHIELD.r) { e.moveT = 0.3; E.stepTo(e, p.x, p.y, true, true); } else { e.moveT = 0.6; E.faceTo(e, p.x, p.y); }
+    const st = gst(C)[key];
+    if (!st.shieldTip && d <= 10) { st.shieldTip = 1; g.message(key === 'y' ? T_('紙背的生靈看見黃獸，都退得遠遠的。跟著牠走，牠們不來惹你。', 'The creatures of the back of the paper see the yellow beast and keep well away. Follow it and they will leave you alone.', '紙の裏の生き物は黄獣を見て、遠くへ退いた。ついて行けば、手を出してこない。') : T_('紙背的生靈看見后土，都退開了。跟著他走，牠們不來惹你。', 'The creatures of the back of the paper see Houtu and draw back. Follow him and they will leave you alone.', '紙の裏の生き物は后土を見て、退いた。ついて行けば、手を出してこない。')); }
+    return true;
+  }
+
   // ---------- 引路的生靈 ----------
   function spawn(C, key) {
     const st = gst(C)[key], P = pathFor(C, key); if (!st || !P) return null;
@@ -307,5 +333,5 @@
   function knotFirst(C) { const h = gst(C).h; return h && (h.st === 'wait' || h.st === 'go') ? h.k : null; }
 
   const API = root.CH2_GUIDE = { off: false,   // off：冒煙測試開頭關掉（不問要不要帶路），各自的測試再開
-    GUIDE, findPath, pathFor, busy, guideEnt, offerYellow, startYellow, declineYellow, offerHoutu, startHoutu, houtuTeach, onTied, canOfferHoutu, tick, act, talk, nextSteps, knotFirst, spawn };
+    GUIDE, SHIELD, AGGRO, shieldKey, shielded, shieldAct, findPath, pathFor, busy, guideEnt, offerYellow, startYellow, declineYellow, offerHoutu, startHoutu, houtuTeach, onTied, canOfferHoutu, tick, act, talk, nextSteps, knotFirst, spawn };
 })(typeof window !== 'undefined' ? window : globalThis);

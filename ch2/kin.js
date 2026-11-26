@@ -122,7 +122,7 @@
   function du(C, g) {
     const p = g.player, s = C.st();
     for (const e of C.backEnts.list) {
-      if (e.type !== '蠹' || U.cheb(e.x, e.y, p.x, p.y) > 1 || e.gnawCD > 0 || wards(g)) continue;
+      if (e.type !== '蠹' || U.cheb(e.x, e.y, p.x, p.y) > 1 || e.gnawCD > 0 || wards(g) || (root.CH2_GUIDE && root.CH2_GUIDE.shielded(C, g))) continue;   // v0.10.34 跟著引路人走：不蛀
       e.gnawCD = DU.cd; const hit = gnaw(g); if (!hit) continue;
       g.fx.push({ type: 'float', x: p.x, y: p.y - 0.7, text: T_('蛀', 'gnawed', 'かじられた'), color: '#cdbb98', t: 0, dur: 1 });
       if (!s.duTip) { s.duTip = 1; g.toast(T_('蠹', 'Bookworms', '紙魚'), T_('一群蠹爬上身來，蛀你的「' + hit + '」。牠們吃字的白，也吃衣甲與工具。東南的潮地裡長著蕓草，三株加一塊麻布縫成蕓囊，帶著牠們就不近身（〈夢溪筆談〉「辟蠹殊驗」）。', 'A swarm of bookworms climbs onto you and gnaws your ' + tn(hit) + '. They eat the white out of words, and armour and tools too. Rue grows in the damp of the southeast: three plants and a piece of hemp cloth make a rue sachet, and with it they keep their distance (“it works remarkably well against bookworms”, Mengxi Bitan).', '紙魚の群れが体に這い上がり、「' + tn(hit) + '」をかじっている。字の白も衣甲も道具も食う。南東の湿地に芸草が生えている。三株と麻布一枚で芸香袋を縫えば寄ってこない（〈夢渓筆談〉「蠹を辟くること殊に験あり」）。'), 12000); }
@@ -150,7 +150,7 @@
   function hu(C, g) {
     const p = g.player, s = C.st(), calm = C.calm();
     for (const e of C.backEnts.list) {
-      if (e.type !== '玄虎' || e.roarCD > 0 || U.cheb(e.x, e.y, p.x, p.y) > HU.roarR || (calm && !(e.provoked > 0))) continue;
+      if (e.type !== '玄虎' || e.roarCD > 0 || U.cheb(e.x, e.y, p.x, p.y) > HU.roarR || (calm && !(e.provoked > 0)) || (root.CH2_GUIDE && root.CH2_GUIDE.shielded(C, g) && !(e.provoked > 0))) continue;   // v0.10.34 跟著引路人走：不嘯
       e.roarCD = HU.roarCD[0] + Math.random() * (HU.roarCD[1] - HU.roarCD[0]); if (g.test) continue;
       p.invertT = HU.invert; if (g.renderer) g.renderer.shake = 0.4; if (root.SFX && SFX.beast) SFX.beast('虎');
       g.fx.push({ type: 'float', x: e.x, y: e.y - 0.8, text: T_('嘯', 'ROAR', '咆哮'), color: G.INK.red, t: 0, dur: 1.2 });
