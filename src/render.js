@@ -1530,7 +1530,7 @@
         if (lead) { const hu = lead.who === '后土', lx = X(lead.x + 0.5), ly = Y(lead.y + 0.5), r = Math.min(9, Math.max(4, px * 1.2)), gr = m.createRadialGradient(lx, ly, 0, lx, ly, r * 3.2);   // v0.10.41 后土帶路時標后土（土黃）
           gr.addColorStop(0, hu ? 'rgba(232,206,160,0.95)' : 'rgba(255,220,120,0.95)'); gr.addColorStop(0.35, hu ? 'rgba(217,192,138,0.55)' : 'rgba(242,193,78,0.55)'); gr.addColorStop(1, hu ? 'rgba(217,192,138,0)' : 'rgba(242,193,78,0)');
           m.save(); m.fillStyle = gr; m.beginPath(); m.arc(lx, ly, r * 3.2, 0, 7); m.fill(); m.shadowColor = hu ? 'rgba(226,196,150,1)' : 'rgba(255,214,110,1)'; m.shadowBlur = 10; m.fillStyle = hu ? '#e2c496' : '#ffd66e'; m.beginPath(); m.arc(lx, ly, r, 0, 7); m.fill(); m.restore();
-          m.font = F(3, 11); m.fillStyle = hu ? '#a88a52' : '#c9a227'; m.fillText(LN(lead.who || '黃獸'), lx, ly - r * 2.6); } }
+          m.font = F(3, 11); m.fillStyle = hu ? '#a88a52' : '#c9a227'; m.fillText((lead.label || LN(lead.who || '黃獸')), lx, ly - r * 2.6); } }
       if (p.home && !ub) { m.fillStyle = '#9a6b45'; m.beginPath(); m.arc(X(p.home.x + 0.5), Y(p.home.y + 0.5), Math.min(8, Math.max(2.5, px * 1.2)), 0, 7); m.fill(); }
       m.font = F(4, 13); m.fillStyle = '#1c1a17'; m.fillText('人', X(p.x + 0.5), Y(p.y + 0.5));
       m.fillStyle = '#b4392a'; m.beginPath(); m.arc(X(p.x + 0.5) + Math.min(9, Math.max(4, px * 0.8)), Y(p.y + 0.5) + Math.min(9, Math.max(4, px * 0.8)), Math.min(5, Math.max(2, px * 0.6)), 0, 7); m.fill();

@@ -80,10 +80,10 @@
       g: ['東北玄狐掃暗你的光，西南玄豹撲咬、拓換位，東南玄蛇纏人、蠹蛀衣甲，柱旁玄虎一嘯方向顛倒。',
         'Black foxes dim your light (NE); leopards leap in and rubbings swap places (SW); snakes coil and bookworms gnaw (SE); tigers by the pillar shards roar your directions backwards.',
         '北東の玄狐は明かりを暗くし、南西の玄豹は飛びかかり拓は入れ替わり、南東の玄蛇は巻きつき紙魚はかじる。柱の玄虎の咆哮で方向が逆になる。'] },
-    { t: ['后土', 'Houtu', '后土'],
-      b: ['共工的兒子，在你頭一回走到的那條若木之根下，背對著你，過一會兒自己開口；面向他按 <kbd>E</kbd> 說話。開場白聽到「知道了」，他才說四維在哪裡；之後每繫一條維、長一棵長明株，他都有話說。還沒繫過維時他會問要不要帶路：頭一條是你手上那截地維（西北蹏通），跟著他回到地縫，面向地縫按 <kbd>E</kbd> 繫在縫邊，不要麻；之後的角在別塊紙上，骨縫上的關開了，他再走根路（不花符紙）帶你去，教你怎麼引開守結的土伯、怎麼繫。路上兇物退開，跟著黃獸一樣。說不用，之後面向他選「帶我去繫維」。',
-        'Gonggong’s son. He stands under the first Ruomu root you reach, his back to you, and speaks first after a moment; face him and press <kbd>E</kbd> to talk. Only once you answer “I see” to his opening does he tell you where the four cords are; after that he has something to say each time you tie a cord or a tree grows. Before you have tied any cord he offers to lead you: the first is the length in your hand (Passing Hooves, northwest), so he walks you back to the rift, where you face it and press <kbd>E</kbd> to tie it to the edge, no hemp needed; the other corners are on other plates, and once the gates in the bone seams open he takes you there by root road (no talisman paper needed) and shows you how to draw off the guarding Tubo and tie the cord. Hostiles back off on the way, as with the yellow beasts. If you say no, face him later and choose “Take me to tie a cord”.',
-        '共工の子。初めてたどり着いた若木の根の下に背を向けて立ち、しばらくすると向こうから口を開く。向いて <kbd>E</kbd> で話す。最初の話に「わかった」と答えてはじめて四維の在りかを語り、その後も維を結ぶたび、長明株が育つたびに一言ある。まだ維を結んでいなければ案内しようかとたずねる：最初の一本は手のその地維（北西の蹏通）で、ついて行けば裂け目に戻り、裂け目に向いて <kbd>E</kbd> で縁に結ぶ。麻は要らない。ほかの隅は別の板の上にあり、骨の縫い目の關が開いたら根の道で（符紙は要らない）連れていき、結を守る土伯の引き離し方と結び方を教える。道中は黄獣のときと同じく敵が退く。断ったら、あとで向いて「維を結びに連れていって」を選ぶ。'],
+    { t: ['根下的人', 'The one under the roots', '根の下の人'],   // v0.10.44 條目不用他的名字（假名「土正」；內文的名字由 names() 照識破了沒有換）
+      b: ['管幽都的人，黃獸叫他土正。他在你頭一回走到的那條若木之根下，背對著你，過一會兒自己開口；面向他按 <kbd>E</kbd> 說話。開場白聽到「知道了」，他才說四維在哪裡；之後每繫一條維、長一棵長明株，他都有話說。還沒繫過維時他會問要不要帶路：頭一條是你手上那截地維（西北蹏通），跟著他回到地縫，面向地縫按 <kbd>E</kbd> 繫在縫邊，不要麻；之後的角在別塊紙上，骨縫上的關開了，他再走根路（不花符紙）帶你去，教你怎麼引開守結的土伯、怎麼繫。路上兇物退開，跟著黃獸一樣。說不用，之後面向他選「帶我去繫維」。',
+        'The one who keeps Youdu; the yellow beasts call him Tuzheng, the Earth Steward. He stands under the first Ruomu root you reach, his back to you, and speaks first after a moment; face him and press <kbd>E</kbd> to talk. Only once you answer “I see” to his opening does he tell you where the four cords are; after that he has something to say each time you tie a cord or a tree grows. Before you have tied any cord he offers to lead you: the first is the length in your hand (Passing Hooves, northwest), so he walks you back to the rift, where you face it and press <kbd>E</kbd> to tie it to the edge, no hemp needed; the other corners are on other plates, and once the gates in the bone seams open he takes you there by root road (no talisman paper needed) and shows you how to draw off the guarding Tubo and tie the cord. Hostiles back off on the way, as with the yellow beasts. If you say no, face him later and choose “Take me to tie a cord”.',
+        '幽都を治める者で、黄獣は土正と呼ぶ。初めてたどり着いた若木の根の下に背を向けて立ち、しばらくすると向こうから口を開く。向いて <kbd>E</kbd> で話す。最初の話に「わかった」と答えてはじめて四維の在りかを語り、その後も維を結ぶたび、長明株が育つたびに一言ある。まだ維を結んでいなければ案内しようかとたずねる：最初の一本は手のその地維（北西の蹏通）で、ついて行けば裂け目に戻り、裂け目に向いて <kbd>E</kbd> で縁に結ぶ。麻は要らない。ほかの隅は別の板の上にあり、骨の縫い目の關が開いたら根の道で（符紙は要らない）連れていき、結を守る土伯の引き離し方と結び方を教える。道中は黄獣のときと同じく敵が退く。断ったら、あとで向いて「維を結びに連れていって」を選ぶ。'],
       g: ['在第一條若木之根下；聽完開場白他說四維在哪，先帶你回地縫，把手上那截地維繫上（西北蹏通）。',
         'He waits under the first Ruomu root; after his opening he tells you where the four cords are, then walks you back to the rift to tie the length in your hand (Passing Hooves, northwest).',
         '最初の若木の根の下にいる。最初の話のあと四維の在りかを語り、まず裂け目に連れ戻して手の地維を結ばせる（北西の蹏通）。'] },
@@ -119,9 +119,9 @@
       b: ['四條都繫上以後，回到地縫下，面向地縫按 <kbd>E</kbd>，選「讓后土拉總繩」（問兩次；繩一繃緊就爬不回地上）。紙開始翻，畫面頂上一條「紙在翻」，什麼都不做六分鐘就翻滿。能做三件事——剪：拿刀或劍面向地縫斜出去的一股繩按 <kbd>E</kbd>，翻得慢四分之一，可是那一角的結會鬆開、交情 −5；頂：面向地縫按住 <kbd>E</kbd>，翻得慢一半，力一直掉；說：翻過六成以後跟后土說話。土伯會一波一波來攔。事先在地縫三格內立撐（柱石二、木一；柱石用鎬採柱），每根慢一成半，最多算兩根。',
         'Once all four cords are tied, go back under the rift, face it, press <kbd>E</kbd> and choose “Let Houtu draw the headrope” (it asks twice; once the rope draws tight you can’t climb back up). The paper begins to turn and a “The paper is turning” bar appears at the top; left alone it turns all the way in six minutes. You can do three things. Cut: with a saber or sword, face one of the strands running diagonally from the rift and press <kbd>E</kbd> — the turn slows by a quarter, but that corner’s knot comes loose and trust drops 5. Brace: face the rift and hold <kbd>E</kbd> — the turn halves while your stamina drains. Talk: past six tenths, speak to Houtu. Tubo come in waves to stop you. Props (two pillar stones and one wood; mine pillar shards with a pick) stood within three tiles of the rift beforehand slow it by fifteen percent each, two at most.',
         '四本とも結んだら裂け目の下に戻り、向いて <kbd>E</kbd>、「后土に総綱を引かせる」を選ぶ（二度たずねる。縄が張れば表へは戻れない）。紙が翻りはじめ、画面の上に「紙が翻っている」の帯が出る。何もしなければ六分で翻りきる。できることは三つ。切る：刀か剣を持ち、裂け目から斜めに伸びる縄の一本に向いて <kbd>E</kbd>。翻りは四分の一遅くなるが、その隅の結がほどけ交情 −5。支える：裂け目に向いて <kbd>E</kbd> を押し続ける。翻りは半分になり、力が減り続ける。話す：六割を過ぎたら后土に話しかける。土伯が波のように止めに来る。前もって裂け目の三マス以内に突っ張り（柱石二・木一。柱石は柱をつるはしで採る）を立てれば一本ごとに一割五分遅くなる（二本まで）。'],
-      g: ['四條繫上後后土拉總繩，紙就開始翻：剪、頂、說，土伯會來攔。',
-        'With all four cords tied, Houtu draws the headrope and the paper starts to turn: cut, brace, talk, while Tubo come to stop you.',
-        '四本とも結んで后土が総綱を引くと紙が翻りはじめる：切る・支える・話す。土伯が止めに来る。'] },
+      g: ['四條繫上後，根下的人拉總繩，紙就開始翻：剪、頂、說，土伯會來攔。',
+        'With all four cords tied, the one under the roots draws the headrope and the paper starts to turn: cut, brace, talk, while Tubo come to stop you.',
+        '四本とも結んで根の下の人が総綱を引くと紙が翻りはじめる：切る・支える・話す。土伯が止めに来る。'] },
     { t: ['結局', 'Endings', '結末'],
       b: ['翻滿了是「翻」：只演一段畫面，演完回到后土拉繩之前，可以再來。四股都剪斷是「斷」：結都鬆開、再也繫不上，地縫上下不得，改從點亮過的若木的根爬上爬下（在若木旁或根下按 <kbd>E</kbd>）。翻過六成、四角的長明株長齊、交情到二十，跟后土說話可以選「讓光穿過去」，是「透」：紙背跟著地上有了日夜，若華長得快一倍，地縫照舊通。',
         'If it turns all the way, that is “Turned over”: a scene plays, then everything goes back to before he pulled and you can try again. Cut all four strands and it is “Severed”: the knots come loose and can never be tied again, the rift is closed both ways, and you climb up and down by the roots of the Ruomu trees you have lit instead (press <kbd>E</kbd> beside the tree or under the root). Past six tenths, with an ever-bright tree at all four corners and trust at 20, talk to Houtu and choose “Let the light through”: that is “Through” — the back gets day and night with the surface, Ruo flowers grow back twice as fast, and the rift stays open.',
@@ -138,11 +138,14 @@
     { zh: '下去與看見', en: 'Going down and seeing', ja: '下りる・見る', k: ['紙背', '紙背的燈帽', '低頭看紙與指路', '黃獸'] },
     { zh: '紙背的生靈', en: 'Creatures below', ja: '紙の裏の生き物', k: ['土伯', '紙背的生靈'] },
     { zh: '紙背的生計', en: 'Living below', ja: '紙の裏の暮らし', k: ['紙背的生計', '螢囊', '若木之根'] },
-    { zh: '四維與幽都的人', en: 'The cords and the people of Youdu', ja: '四維と幽都の人', k: ['后土', '四維', '長明株', '噎鳴與交情'] },
+    { zh: '四維與幽都的人', en: 'The cords and the people of Youdu', ja: '四維と幽都の人', k: ['根下的人', '四維', '長明株', '噎鳴與交情'] },
     { zh: '四凶', en: 'The Four Fiends', ja: '四凶', k: ['窮奇'] },
     { zh: '翻紙與結局', en: 'The turning and the endings', ja: '紙の翻りと結末', k: ['守紙', '結局'] },
   ];
   let done = null;
+  // v0.10.44 假名：內文裡的「后土」包一層，識破以前寫土正（names() 換；back.js 每幀看一次識破了沒有）
+  const nameSpans = (h, li) => String(h).replace(li === 1 ? /Houtu/g : /后土/g, m => '<span class="hou-name" data-l="' + li + '">' + m + '</span>');
+  function names(named) { if (!root.document) return; document.querySelectorAll('#help .hou-name').forEach(el => { const en = el.dataset.l === '1', t = named ? (en ? 'Houtu' : '后土') : (en ? 'Tuzheng' : '土正'); if (el.textContent !== t) el.textContent = t; }); }
 
   function apply(mode) {
     if (done) return done.topic;
@@ -160,7 +163,7 @@
       }
       const h3 = document.createElement('h3'); h3.textContent = SEC[li];
       const ul = document.createElement('ul');
-      ul.innerHTML = list.map(e => '<li><b>' + e.t[li] + '</b>' + (li === 0 ? '：' : li === 1 ? ': ' : '：') + e.b[li] + '</li>').join('');
+      ul.innerHTML = list.map(e => '<li><b>' + e.t[li] + '</b>' + (li === 0 ? '：' : li === 1 ? ': ' : '：') + nameSpans(e.b[li], li) + '</li>').join('');
       h.parentNode.insertBefore(h3, h); h.parentNode.insertBefore(ul, h);
     });
     if (at < 0) return null;
@@ -170,8 +173,9 @@
     list.forEach((e, i) => { if (e.g) G[at + i] = e.g; });
     const titles = new Set(list.map(e => e.t[0]));
     const subs = SUBS.map(s => Object.assign({}, s, { k: s.k.filter(k => titles.has(k)) })).filter(s => s.k.length);
+    names(false);
     done = { at, n: list.length, topic: { g: '幽', zh: SEC[0], en: 'The back of the paper', ja: SEC[2], ch2: 1, subs } };
     return done.topic;
   }
-  root.CH2_HELP = { apply, ENTRIES, SUBS, get done() { return done; } };
+  root.CH2_HELP = { apply, names, ENTRIES, SUBS, get done() { return done; } };
 })(typeof window !== 'undefined' ? window : globalThis);

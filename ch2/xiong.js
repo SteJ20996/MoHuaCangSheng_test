@@ -233,6 +233,7 @@
   function houtuLines(C, g) {   // 斃了窮奇，后土說一回
     const s = st(C), h = s.houtu || (s.houtu = {}); if (!slain(C, 'qq') || h.qqTold) return null; h.qqTold = 1;
     return [T_('「窮奇。」他沒有回頭。「少皞的不才子。〈左傳〉說舜把四凶丟到四邊去擋螭魅，地維一斷，牠們就順著裂縫滑進來了。」', '“Qiongqi.” He doesn’t turn. “Shaohao’s worthless son. The Zuozhuan says Shun cast the Four Fiends out to the four edges to hold back the goblins; once the cords snapped, they slid in along the cracks.”', '「窮奇か」彼は振り返らない。「少皞の不才の子だ。〈左伝〉に、舜は四凶を四方の果てへ投げて螭魅を防がせたとある。地維が断たれて、裂け目を伝って滑りこんできた」'),
+      T_('「不才子。」他又說了一遍，停了很久。「做兒子的替父親做了什麼，史書就怎麼寫他。」', '“A worthless son.” He says it again, and is silent a long while. “What a son does for his father is what the histories will write of him.”', '「不才の子」彼はもう一度言って、長いあいだ黙っていた。「子が父のために何をしたか。史書はそれで子を書く」'),   // v0.10.44 小破綻：說的是窮奇，也是他自己
       T_('「牠的骨卡在往東北的縫口。現在鬆了。」他停了一下。「還有三個。」', '“Its bones were jammed in the seam toward the northeast. They are loose now.” He pauses. “Three more.”', '「その骨が北東への縫い目に挟まっていた。いまは緩んだ」彼は少し間を置いた。「あと三つだ」'),
       T_('「牠們本來是擋在外面的。」他抬頭看著根。「現在在裡面——外面是什麼在擋？」', '“They were put out there to hold something back.” He looks up at the roots. “Now they are in here. So what is holding the outside back?”', '「あいつらは、もともと外で何かを防ぐためにいた」彼は根を見上げた。「いまは内にいる——では、外は何が防いでいる？」')];   // v0.10.42 伏筆（〈左傳〉「以禦螭魅」，終幕的渾敦收）
   }
