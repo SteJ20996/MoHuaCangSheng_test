@@ -3887,7 +3887,7 @@ const result = await page.evaluate(async () => {
     } finally { if (g.toss) g.closeToss(); p.bag = keepBag; p.sel = keepSel; g.barSig = ''; g.buildBag(); wipe(); }
   }
   { // v0.9.147（使用者定）下一步：畫面正上方一顆鈕（I），點開列三個方向（最建議一步＋另兩個，開頭說這是開放世界、只是建議）；暫停面板的聲音開關
-    calm(); const keep = { tools: p.tools, tool: p.tool, bag: p.bag, sel: p.sel, hold: p.hold, cour: p.cour, bosses: p.bosses, redeemed: p.redeemed, xuan: p.xuan, azure: p.azure, bai: p.bai, zhu: p.zhu, bed: p.bed, food: p.food, hat: p.worn['帽'], isles: p.isles, masses: p.masses, ship: p.ship }, stoves = new Map(w.stoves), lamps = new Set(w.lamps), ships = new Map(w.ships), ghost0 = g.diff.ghost, muted0 = SFX.muted;   // 前面的測試在地上停了船：先收起來，最後放回
+    calm(); const keep = { tools: p.tools, tool: p.tool, bag: p.bag, sel: p.sel, hold: p.hold, cour: p.cour, bosses: p.bosses, redeemed: p.redeemed, xuan: p.xuan, azure: p.azure, bai: p.bai, zhu: p.zhu, bed: p.bed, food: p.food, hat: p.worn['帽'], isles: p.isles, masses: p.masses, zones: p.zones, ashore: p.ashore, ship: p.ship }, stoves = new Map(w.stoves), lamps = new Set(w.lamps), ships = new Map(w.ships), ghost0 = g.diff.ghost, muted0 = SFX.muted;   // 前面的測試在地上停了船：先收起來，最後放回
     try {
       const btn = document.getElementById('btn-next'), st = document.getElementById('status'); g.nextAt = 0; g.nextY = 0; g.placeNext();
       const b = btn.getBoundingClientRect(), sb = st.getBoundingClientRect(), placed = b.width > 0 && Math.abs((b.left + b.right) / 2 - innerWidth / 2) < 3 && b.top >= sb.bottom - 1 && b.top < sb.bottom + 20;
@@ -3896,7 +3896,7 @@ const result = await page.evaluate(async () => {
       await press('KeyI'); const shut = pan.classList.contains('hidden') && !g.panelOpen(); btn.click(); const clicked = !pan.classList.contains('hidden'); g.toggleNext();
       ok('v0.9.147 (user): a 下一步 button sits at the top centre just under the status line; I (or the button) opens a panel that pauses the game, first says this is an open world and these are only suggestions, then lists three directions with the most suggested on top (red frame); I closes it', placed && open && free && three && shut && clicked, { b: [b.left, b.top, b.width], sb: sb.bottom, open, free, three, shut, clicked });
       const ids = () => g.nextSteps().map(o => o.id), top = () => (g.nextPick()[0] || {}).id;
-      p.tools = []; p.tool = -1; p.bag = []; p.hold = []; p.ship = null; w.ships.clear(); w.stoves.clear(); w.lamps.clear(); p.worn['帽'] = null; p.bed = null; p.cour = 0; p.food = 90; p.isles = {}; p.masses = {}; p.bosses = {}; p.redeemed = false; p.xuan = p.azure = p.bai = p.zhu = false; g.diff.ghost = g.nightNo() + 20;
+      p.tools = []; p.tool = -1; p.bag = []; p.hold = []; p.ship = null; w.ships.clear(); w.stoves.clear(); w.lamps.clear(); p.worn['帽'] = null; p.bed = null; p.cour = 0; p.food = 90; p.isles = {}; p.masses = {}; p.zones = {}; p.ashore = 0; p.bosses = {}; p.redeemed = false; p.xuan = p.azure = p.bai = p.zhu = false; g.diff.ghost = g.nightNo() + 20;
       const s0 = { top: top(), ids: ids() };
       p.tools = [{ n: '石鎬', c: 1, dur: 50 }, { n: '石斧', c: 1, dur: 50 }]; const s1 = top();
       p.food = 20; const s2 = top(); p.food = 90;
@@ -3923,7 +3923,7 @@ const result = await page.evaluate(async () => {
       onB.click(); const m2 = !SFX.muted && onB.classList.contains('on'); SFX.toggle(); const m3 = offB.classList.contains('on'); SFX.toggle(); g.togglePause();
       ok('v0.9.147 (user): the pause panel has a sound on/off switch — the same switch as the start page and N (all sound, ambience included)', !!row && m1 && m2 && m3, { m1, m2, m3 });
     } finally {
-      Object.assign(p, { tools: keep.tools, tool: keep.tool, bag: keep.bag, sel: keep.sel, hold: keep.hold, cour: keep.cour, bosses: keep.bosses, redeemed: keep.redeemed, xuan: keep.xuan, azure: keep.azure, bai: keep.bai, zhu: keep.zhu, bed: keep.bed, food: keep.food, isles: keep.isles, masses: keep.masses, ship: keep.ship }); p.worn['帽'] = keep.hat;
+      Object.assign(p, { tools: keep.tools, tool: keep.tool, bag: keep.bag, sel: keep.sel, hold: keep.hold, cour: keep.cour, bosses: keep.bosses, redeemed: keep.redeemed, xuan: keep.xuan, azure: keep.azure, bai: keep.bai, zhu: keep.zhu, bed: keep.bed, food: keep.food, isles: keep.isles, masses: keep.masses, zones: keep.zones, ashore: keep.ashore, ship: keep.ship }); p.worn['帽'] = keep.hat;
       w.ships.clear(); for (const [k, v] of ships) w.ships.set(k, v); w.stoves.clear(); for (const [k, v] of stoves) w.stoves.set(k, v); w.lamps.clear(); for (const k of lamps) w.lamps.add(k); g.diff.ghost = ghost0; SFX.setMuted(muted0); g.barSig = ''; g.buildBag();
       for (const id of ['nextstep', 'help', 'pause']) document.getElementById(id).classList.add('hidden'); if (g.userPaused) g.togglePause();
     }
@@ -4098,7 +4098,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.63: a beast chasing you, or a 鑿齒／蠱雕／畢方 still in the fight, is written into the save; reading that save drops courage five levels, the same as an unresolved 蜃 — a beast that stopped chasing does not count, and while chased the difficulty cannot be changed', Array.isArray(list) && list.indexOf('狼') >= 0 && sv.chase && sv.chase.indexOf('狼') >= 0 && lv1 === lv0 - 5 && stale === undefined && lv2 === lv2a && Array.isArray(mini) && mini.indexOf('齒') >= 0 && blocked, { list, chase: sv.chase, lv0, lv1, stale, lv2a, lv2, mini, blocked, msg: g.msgText }); }
   { // 二、成就的說明寫明條件
     const B = window.ACH.BY;
-    ok('v0.9.63: the achievement descriptions now say their conditions — 容膝／安居 houses of at most 38 tiles, 乘桴 a named landmass of 400+ tiles, 八荒 the boss territories only once you accept the fight (不周山 also needs the three soul rings)', /三十八格/.test(B.SHELTER.desc) && /三十八格/.test(B.HOME.desc) && /四百格/.test(B.ISLE.desc) && /應戰/.test(B.ZONES.desc) && /魂環/.test(B.ZONES.desc) && /38 tiles/.test(B.SHELTER.enDesc), [B.SHELTER.desc, B.ISLE.desc, B.ZONES.desc]); }
+    ok('v0.9.63: the achievement descriptions now say their conditions — 容膝／安居 houses of at most 38 tiles, 乘桴 a named landmass (v0.9.148: no tile count — the size changed with the paper), 八荒 the boss territories only once you accept the fight (不周山 also needs the three soul rings)', /三十八格/.test(B.SHELTER.desc) && /三十八格/.test(B.HOME.desc) && !/四百格/.test(B.ISLE.desc) && /有名字的陸塊/.test(B.ISLE.desc) && /應戰/.test(B.ZONES.desc) && /魂環/.test(B.ZONES.desc) && /38 tiles/.test(B.SHELTER.enDesc), [B.SHELTER.desc, B.ISLE.desc, B.ZONES.desc]); }
   // ============ v0.9.66：不推主線也好玩——蠶桑與茶、琴、節令、寫生（使用者定 1、2、5、6） ============
   { const D = XIEYI.DAY, E = g.ents, keep = { t: w.time, x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: p.bag, sel: p.sel, san: p.san, warm: p.warm, yu: p.yu, awake: p.awake, worn: Object.assign({}, p.worn), sta: p.sta, cour: p.cour, sail: p.sailing, boost: p.sanBoostUntil }, wormP = G.WORM_P;
     const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; };
