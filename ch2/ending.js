@@ -1,10 +1,10 @@
 // 第二章（v0.10.16）：三種結局的畫面——翻、斷、透（docs/DAILY.md〈一百三十一〉三、〈一百六十四〉、〈一百七十〉）。
-// 使用者定：結局做「透」「斷」兩個，「翻」只演畫面、演完回到接上西北之前；斷之後從若木的根爬上去；透之後紙背從此有淡天光。
+// 使用者定：結局做「透」「斷」兩個，「翻」只演畫面、演完回到后土拉繩之前（v0.10.39）；斷之後從若木的根爬上去；透之後紙背從此有淡天光。
 // 跟 descent.js 一樣是一張蓋在遊戲上的畫布、遊戲停著；Esc、Enter、空白（手柄任一鍵）跳過。畫在 1920×1080 的座標上、照畫面蓋滿縮放。
 // 美術（使用者：「美術需要優化」）：紙用遊戲的紙紋（renderer.makePaper），紙面上是這一局真的地圖——地縫四周的字，地上一張、紙背一張，開演時先畫好；
 // 繩、根、地層用毛筆的筆觸；夜色裡有墨雲與浮塵；整張蓋一層紙紋顆粒與暗角；結尾大字配朱印。
 // 畫布上只畫字形（地上的字永遠是漢字，簡體照 I18N.t()）；字幕與大字用頁面上的字：英日照 tr()、簡體由 i18n 的 MutationObserver 轉。
-// play(g, kind, swap, done)：swap 在換場那一刻改遊戲的狀態（翻：回到接上之前；斷：爬回地上；透：記下結局），done 在演完或跳過以後。
+// play(g, kind, swap, done)：swap 在換場那一刻改遊戲的狀態（翻：回到后土拉繩之前；斷：爬回地上；透：記下結局），done 在演完或跳過以後。
 (function (root) {
   'use strict';
   const FONT = '"LXGW WenKai TC", "BiauKai", "Kaiti TC", "KaiTi", "Noto Serif TC", "Noto Serif CJK TC", serif', W = 1920, H = 1080;
@@ -78,13 +78,15 @@
   // ---------- 紙的兩面：開演時把這一局地縫四周的字畫進去（地上一張、紙背一張） ----------
   const N = 26, TX = 1024, B_CH = '土石根泥岩苔菌礫壁', F_CH = '山水木田禾竹石草花雲';
   function sample(g) {   // 地縫（沒有就是人）四周 N×N 格的字
-    const C = g.ch2, c = C && C.crack ? C.crack() : null, cx = c ? c[0] + 1 : g.player.x, cy = c ? c[1] : g.player.y, F = [], B = [];
+    const C = g.ch2, c = C && C.crack ? C.crack('front') : null, cx = c ? c[0] + 1 : g.player.x, cy = c ? c[1] : g.player.y, F = [], B = [];
+    const cb = C && C.crack ? C.crack('back') : null, bx0 = cb ? cb[0] + 1 : cx, by0 = cb ? cb[1] : cy;   // v0.10.39 紙背左右對調：紙背那一張照紙背的地縫取
     const front = g.front || g.world, back = C && C.back, R = g.renderer, DB = root.G ? root.G.DB : {};
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = cx - N / 2 + i, y = cy - N / 2 + j;
       let ch = front ? front.get(x, y) : null, d = DB[ch];
       if (ch && ch !== '白' && d) F.push({ i, j, ch, ink: d.ink || INK, lit: (d.light || 0) > 0 || d.kind === 'fire' });
-      if (back) { ch = back.get(x, y); d = DB[ch]; if (ch && ch !== '白' && d) B.push({ i, j, ch, ink: R && R.backInk ? R.backInk(ch, d.ink || '#cfc4ad') : '#e8dcc4', lit: (d.light || 0) > 0 || ch === '罅' }); }
+      if (back) { const bx = bx0 - N / 2 + i, by = by0 - N / 2 + j; ch = back.get(bx, by); d = DB[ch]; if (ch === '壁' && back.openAt && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => back.openAt(bx + u, by + v))) ch = null;   // v0.10.39 壁外（四鄰沒有空處）不畫，只留洞的壁緣；寬道的坦跟白一樣是地，不畫
+        if (ch && ch !== '白' && ch !== '坦' && d) B.push({ i, j, ch, ink: R && R.backInk ? R.backInk(ch, d.ink || '#cfc4ad') : '#e8dcc4', lit: (d.light || 0) > 0 || ch === '罅' }); }
       else if (rnd(i, j, 77) < 0.45) B.push({ i, j, ch: B_CH[Math.floor(rnd(i, j, 78) * B_CH.length)], ink: '#cfc2a6', lit: false });
     }
     if (!F.length) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (rnd(i, j, 79) < 0.5) F.push({ i, j, ch: F_CH[Math.floor(rnd(i, j, 80) * F_CH.length)], ink: INK, lit: false });
@@ -102,10 +104,10 @@
     const e = x.createRadialGradient(TX / 2, TX / 2, TX * 0.3, TX / 2, TX / 2, TX * 0.74); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, back ? 'rgba(0,0,0,0.6)' : 'rgba(110,80,40,0.35)'); x.fillStyle = e; x.fillRect(0, 0, TX, TX);   // 紙邊舊一點
     return c;
   }
-  const CORNER = { NE: [0.9, 0.1], SE: [0.9, 0.9], SW: [0.1, 0.9], NW: [0.1, 0.1] }, KIDS = ['NE', 'SE', 'SW', 'NW'];
-  // 紙繞著東北—西南的對角線翻 th（0 正面朝上；π 紙背朝上），整張再斜 tilt（弧度），中心 (cx, cy)、半邊長 half、透視 F
+  const CORNER = { NE: [0.1, 0.1], SE: [0.1, 0.9], SW: [0.9, 0.9], NW: [0.9, 0.1] }, KIDS = ['NE', 'SE', 'SW', 'NW'];
+  // 紙繞著南北的中線翻 th（0 正面朝上；π 紙背朝上；v0.10.39 跟遊戲裡的紙背一樣左右對調，原本繞東北—西南的對角線），整張再斜 tilt（弧度），中心 (cx, cy)、半邊長 half、透視 F；CORNER 是紙背上的位置（東北在左上）
   function sheetPts(th, cx, cy, half, tilt, F) {
-    const k = [Math.SQRT1_2, -Math.SQRT1_2], c = Math.cos(th), s = Math.sin(th);
+    const k = [0, 1], c = Math.cos(th), s = Math.sin(th);
     const rot = ([x, y, z]) => { const d = k[0] * x + k[1] * y; return [x * c + k[1] * z * s + k[0] * d * (1 - c), y * c - k[0] * z * s + k[1] * d * (1 - c), z * c + (k[0] * y - k[1] * x) * s]; };
     const FF = F || 2400, ct = Math.cos(tilt), st = Math.sin(tilt);
     const pr = ([x, y, z]) => { const m = FF / (FF - z * half), X = x * half * m, Y = y * half * m; return [cx + X * ct - Y * st, cy + X * st + Y * ct]; };
@@ -114,12 +116,12 @@
     return out;
   }
   const at = (P, u, v) => [P.NW[0] * (1 - u) * (1 - v) + P.NE[0] * u * (1 - v) + P.SW[0] * (1 - u) * v + P.SE[0] * u * v, P.NW[1] * (1 - u) * (1 - v) + P.NE[1] * u * (1 - v) + P.SW[1] * (1 - u) * v + P.SE[1] * u * v];   // 正面的 (u, v) 在畫面上哪
-  const atB = (P, u, v) => at(P, 1 - v, 1 - u);   // 紙背翻上來以後的 (u, v)：東南在左上
+  const atB = (P, u, v) => at(P, 1 - u, v);   // 紙背翻上來以後的 (u, v)：東北在左上（v0.10.39）
   function sheet(P, S, extra) {   // 照四角把那一面貼上去（仿射，取三個角）；extra(back) 在單位正方形裡多畫的
     const back = !P.up, path = () => { dc.beginPath(); dc.moveTo(P.NW[0], P.NW[1]); dc.lineTo(P.NE[0], P.NE[1]); dc.lineTo(P.SE[0], P.SE[1]); dc.lineTo(P.SW[0], P.SW[1]); dc.closePath(); };
     dc.save(); path(); dc.shadowColor = 'rgba(0,0,0,0.7)'; dc.shadowBlur = 60; dc.shadowOffsetY = 18; dc.fillStyle = back ? BLACK : PAPER; dc.fill(); dc.restore();
     dc.save(); path(); dc.clip();
-    const o0 = back ? P.SE : P.NW, a = P.NE, b = P.SW;   // 正面：西北是原點；翻過來以後東南到了左上，東北、西南不動，紙背就是正的
+    const o0 = back ? P.NE : P.NW, a = back ? P.NW : P.NE, b = back ? P.SE : P.SW;   // 正面：西北是原點；翻過來以後東北到了左上、西北到了右上（v0.10.39 繞南北的中線翻），紙背就是正的
     dc.transform(a[0] - o0[0], a[1] - o0[1], b[0] - o0[0], b[1] - o0[1], o0[0], o0[1]);
     dc.drawImage(back ? S.texB : S.texF, 0, 0, 1, 1);
     if (extra) extra(back);
@@ -347,7 +349,7 @@
     if (!document.getElementById('ch2end-css')) { const st = document.createElement('style'); st.id = 'ch2end-css'; st.textContent = CSS; document.head.appendChild(st); }
     const caps = sc.caps.map(([a, b, html, cls]) => { const el = document.createElement('div'); el.className = 'cap' + (cls ? ' ' + cls : ''); el.innerHTML = html; box.appendChild(el); return { a, b, el }; });
     let ttl = null; if (sc.title) { ttl = document.createElement('div'); ttl.className = 'ttl' + (sc.title[4] ? ' ' + sc.title[4] : ''); ttl.innerHTML = '<span class="mk"><b data-han>' + sc.title[2] + '</b><span class="seal" data-han>結局</span></span>' + (sc.title[3] ? '<small>' + sc.title[3] + '</small>' : ''); box.appendChild(ttl); }
-    const cells = sample(g), f = g.ch2 && g.ch2.st ? g.ch2.st().flip : null, tilt = f ? 9 * Math.min(1, f.p || 0) : 0;
+    const cells = sample(g), f = g.ch2 && g.ch2.st ? g.ch2.st().flip : null, tilt = f ? -9 * Math.min(1, f.p || 0) : 0;   // v0.10.39 紙背左右對調：遊戲裡往西北（右上）歪是正號，這裡跟著反過來
     S = { g, kind, sc, cv, box, dc: cv.getContext('2d'), caps, ttl, ttlA: sc.title ? sc.title[0] : 0, ttlB: sc.title ? sc.title[1] : 0, t0: performance.now(), swap, done, swapped: false, wasPaused: !!g.paused, tilt: Math.max(4, tilt), F: cells.F, texF: faceTex(g, false, cells.F), texB: faceTex(g, true, cells.B) };
     document.body.appendChild(cv); document.body.appendChild(box); document.body.classList.add('ch2cut');
     g.paused = true; g.keys.clear(); g.action = null; if (g.stopWalk) g.stopWalk();

@@ -66,7 +66,7 @@
   // ---------- 狀態 ----------
   const gst = (C) => { const s = C.st(); if (!s.guide || typeof s.guide !== 'object') s.guide = {}; return s.guide; };
   const nearestGate = (C, x, y) => (C.back.gates || []).slice().sort((u, v) => Math.hypot(u.x - x, u.y - y) - Math.hypot(v.x - x, v.y - y))[0] || null;
-  const knotOf = (C, id) => (C.back.knots || []).find(k => k.id === id) || null;
+  const knotOf = (C, id) => id === 'NW' ? (C.nwKnot ? C.nwKnot() : null) : (C.back.knots || []).find(k => k.id === id) || null;   // v0.10.39 西北蹏通在地縫正中
   const paths = new WeakMap();   // C → { y: {sig, P}, h: {sig, P} }
 
   function yellowFrom(C) { const c = C.yellowCells(); return c[1] || c[0] || null; }
@@ -133,16 +133,22 @@
   // ---------- 二、后土 ----------
   const KNOT_HEMP = 6;
   function knotWords(k) { return { zh: k.dir + '的' + k.name + '之維', en: 'the ' + k.en + ' cord in the ' + k.enDir, ja: k.jaDir + 'の' + k.ja + 'の維' }; }
-  const KNOT_ORDER = ['NE', 'SW', 'SE'];   // v0.10.35 使用者定：后土先帶東北（照四維的順序：東北報德、西南背陽、東南常羊，最後西北）
-  function nearestKnot(C) { const left = C.untied ? C.untied() : []; return KNOT_ORDER.map(id => left.find(k => k.id === id)).find(Boolean) || left[0] || null; }
+  const KNOT_ORDER = ['NW', 'NE', 'SE', 'SW'];   // v0.10.39 使用者定（〈一百九十〉）：西北、東北、東南、西南——斗柄從立冬起算的一年；只帶走得到的那一角（別塊要等關開）
+  function nearestKnot(C) { const left = (C.canTieNW && C.canTieNW() && C.nwKnot ? [C.nwKnot()] : []).concat((C.untied ? C.untied() : []).filter(k => !C.plateOpen || C.plateOpen(k))).filter(Boolean); return KNOT_ORDER.map(id => left.find(k => k.id === id)).find(Boolean) || left[0] || null; }
   function canOfferHoutu(C) {
     if (API.off) return false;
-    const s = C.st(); if (C.mode === 'first' || s.end || C.flipping() || Object.keys(s.knots || {}).length) return false;
+    const s = C.st(); if (C.mode === 'first' || s.end || C.flipping() || s.nw || Object.keys(s.knots || {}).length) return false;
     const h = gst(C).h; return !h || h.st === 'later' || h.st === 'no';
   }
   function offerHoutu(C, g, after) {
     const k = nearestKnot(C); if (!k) return false;
-    const hemp = k.hemp || KNOT_HEMP, have = g.count('麻'), kw = knotWords(k), gs = gst(C);
+    const hemp = k.id === 'NW' ? 0 : (k.hemp || KNOT_HEMP), have = g.count('麻'), kw = knotWords(k), gs = gst(C);
+    if (k.id === 'NW') {   // v0.10.39 西北最先：用的是手上那截地維，不要麻；后土帶你回地縫
+      g.talk(T_('后土', 'Houtu', '后土'), [T_('「先把你手上那截繫上。」他頓了一下，沒有回頭。「那是西北的蹏通之維。你順著它下來，它的頭還鬆著。」', '“First tie the length in your hand.” He pauses, without turning. “That is the northwest cord, Passing Hooves. You climbed down it, and its end is still loose.”', '「まず手のその一本を結べ」彼は少し間を置き、振り返らない。「それが北西の蹏通の維だ。お前はそれを伝って下りてきた。端はまだ緩んだままだ」'),
+        T_('「我帶你回地縫。」', '“I’ll take you back to the rift.”', '「裂け目まで連れていこう」')],
+        [{ label: T_('跟他去', 'Go with him', 'ついて行く'), fn: () => startHoutu(C, g, k) }, { label: T_('我自己去', 'I’ll go myself', '自分で行く'), fn: () => { gs.h = { st: 'no', k: k.id }; g.message(T_('「隨你。」', '“As you wish.”', '「好きにしろ」')); if (after) after(); } }]);
+      return true;
+    }
     if (have < hemp) {   // 麻不夠就先不帶（免得帶到一千格外才發現繫不上、又回不來）
       gs.h = { st: 'later', k: k.id };
       g.talk(T_('后土', 'Houtu', '后土'), [T_('「先去' + kw.zh + '。」他頓了一下。「我可以帶你去。」', '“Go first to ' + kw.en + '.” He pauses. “I can take you there.”', '「まずは' + kw.ja + 'だ」彼は少し間を置いた。「連れていってやれる」'),
@@ -172,6 +178,8 @@
   }
   function houtuTeach(C, g) {   // 到了結的十八格外：要幾束麻、守結的土伯怎麼引開
     const st = gst(C).h, k = st && knotOf(C, st.k); if (!k) return;
+    if (k.id === 'NW') { g.talk(T_('后土', 'Houtu', '后土'), [T_('「就是那道縫。」后土指著透著天光的那一道。「面向地縫按 E，把手上那截繫在縫邊。」', '“That rift.” Houtu points to the crack where daylight leaks through. “Face the rift, press E, and tie the length in your hand to its edge.”', '「あの裂け目だ」后土は天の光が漏れる一筋を指さした。「裂け目に向いて E を押し、手のその一本を縁に結べ」'),
+      T_('「繫好了，這一塊紙就繃住了。」', '“Once it is tied, this plate of the paper will hold.”', '「結べば、この一枚の紙は張る」')], [{ label: T_('知道了', 'I see', 'わかった') }]); return; }   // v0.10.39
     const hemp = k.hemp || KNOT_HEMP, have = g.count('麻'), kw = knotWords(k);
     const L = [
       T_('「就是那裡。」后土指著黑裡的一點。「' + kw.zh + '。斷口毛毛的，要把麻搓成繩才接得上：' + hemp + ' 束（你帶了 ' + have + '）。手上還要留十點力，才拉得緊。」', '“There.” Houtu points to a spot in the dark. “' + kw.en.charAt(0).toUpperCase() + kw.en.slice(1) + '. The broken ends are frayed; you must twist hemp into rope to splice them: ' + hemp + ' bundles (you have ' + have + '). And keep 10 stamina in hand, or you won’t pull it tight.”', '「あそこだ」后土は闇の中の一点を指さした。「' + kw.ja + '。断ち口がほつれていて、麻を撚って縄にしなければ継げない：' + hemp + ' 束（お前は ' + have + '）。力も十は残しておけ。でないと締まらない」'),
@@ -188,6 +196,13 @@
     const ent = guideEnt(C, 'h'), near = ent && U.cheb(ent.x, ent.y, g.player.x, g.player.y) <= 24;
     if (!near) { g.message(T_('遠處的后土點了點頭，轉身沒進黑裡。', 'Far off, Houtu nods, turns, and is gone into the dark.', '遠くで后土がうなずき、背を向けて闇に消えた。')); if (ent) C.backEnts.remove(ent); return true; }
     const s = C.st(), h = s.houtu || (s.houtu = {}), back = () => { const gt = (C.back.gates || []).find(o => o.id === h.gate), at = gt && C.rootFoot(gt); if (!at) return; const p = g.player; p.x = p.rx = p.fromX = at[0]; p.y = p.ry = p.fromY = at[1]; p.moveT = 0; p.leg = null; if (g.stopWalk) g.stopWalk(); g.keys.clear(); const R = g.renderer; if (R) { R.camInit = false; R.lastMobile = []; } g.fx.push({ type: 'float', x: at[0], y: at[1] - 0.5, text: T_('根路', 'root road', '根の道'), color: '#d6ae79', t: 0, dur: 1.2 }); g.message(T_('后土帶你順著根，回到了他的根下。', 'Houtu takes you back along the roots to the root where he stands.', '后土に連れられ、根を伝って彼の根の下へ戻った。')); g.barSig = ''; if (g.save) g.save(); };
+    if (k && k.id === 'NW') {   // v0.10.39 西北最先：繫好了，后土說塊尖那頭醒了的東西（下一版是窮奇）
+      g.talk(T_('后土', 'Houtu', '后土'), [T_('「繫上了。」他看著縫邊那個結，很久沒說話。', '“It’s tied.” He looks at the knot at the rift’s edge and is silent a long while.', '「結べたな」裂け目の縁の結び目を見つめ、彼は長いあいだ黙っていた。'),
+        T_('「這一塊紙繃緊了，卡在塊尖上的那個東西也被擠醒了。牠在三點鐘那頭、靠圓心的大廳裡。父親在的時候，牠們就在了。」', '“This plate of the paper is taut now, and the thing wedged in its tip has been squeezed awake. It is in the great hall toward three o’clock, near the centre. They were there when my father was.”', '「この一枚の紙が張った。先に挟まっていたものも押し起こされた。三時の方角、中心寄りの大広間にいる。父がいたころから、あれらはいた」'),
+        T_('「另外三條，在別的塊上，骨縫的關卡著，過不去。要回根下，我送你一程。」', '“The other three cords are on other plates, and the gates in the bone seams are jammed shut. If you want to go back under the roots, I’ll see you part of the way.”', '「残りの三本は別の板の上だ。骨の縫い目の關が挟まって通れない。根の下へ戻るなら、途中まで送ろう」')],
+        [{ label: T_('送我回根下', 'Take me back under the roots', '根の下へ送ってもらう'), fn: () => { const e = guideEnt(C, 'h'); if (e) C.backEnts.remove(e); back(); } }, { label: T_('我自己走', 'I’ll make my own way', '自分で行く'), fn: () => { const e = guideEnt(C, 'h'); if (e) e.leaving = true; } }]);
+      return true;
+    }
     g.talk(T_('后土', 'Houtu', '后土'), [T_('「繫上了。」他看著那個結，很久沒說話。', '“It’s tied.” He looks at the knot and is silent a long while.', '「結べたな」彼は結び目を見つめ、長いあいだ黙っていた。'),
       T_('「另外兩角，你自己去。」他轉過身。「要回根下，我送你一程。」', '“The other two corners, you go to yourself.” He turns. “If you want to go back under the roots, I’ll see you part of the way.”', '「残りの二隅は、自分で行け」彼は背を向けた。「根の下へ戻るなら、途中まで送ろう」')],
       [{ label: T_('送我回根下', 'Take me back under the roots', '根の下へ送ってもらう'), fn: () => { const e = guideEnt(C, 'h'); if (e) C.backEnts.remove(e); back(); } }, { label: T_('我自己走', 'I’ll make my own way', '自分で行く'), fn: () => { const e = guideEnt(C, 'h'); if (e) e.leaving = 1; } }]);
@@ -321,13 +336,13 @@
       const e = guideEnt(C, 'h'), P = pathFor(C, 'h'), at = e ? [e.x, e.y] : P && P[Math.min(h.i | 0, P.length - 1)], far = !at || U.cheb(at[0], at[1], p.x, p.y) > GUIDE.wait + 2, k = knotOf(C, h.k), kw = k && knotWords(k);
       add({ id: 'ch2-hguide', help: '后土', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
         t: far ? T_('回去跟著后土', 'Go back and follow Houtu', '后土のところへ戻ってついて行く') : T_('跟著后土走', 'Follow Houtu', '后土について行く'),
-        d: T_('他帶你去' + (kw ? kw.zh : '東北那一角') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（E）。', 'He is taking you to ' + (kw ? kw.en : 'the northeast corner') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (E).', (kw ? kw.ja : '北東の隅') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E）。') });
+        d: T_('他帶你去' + (kw ? kw.zh : '西北那一條（地縫）') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（E）。', 'He is taking you to ' + (kw ? kw.en : 'the northwest cord at the rift') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (E).', (kw ? kw.ja : '裂け目の北西の維') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E）。') });
     } else if (h && (h.st === 'no' || h.st === 'later') && canOfferHoutu(C)) {
       const hg = s.houtu && (C.back.gates || []).find(o => o.id === s.houtu.gate);
       add({ id: 'ch2-hguide-ask', help: '后土', cat: 'main', w: 38, at: hg ? C.whereText(hg.x, hg.y) : '',
         t: T_('請后土帶路', 'Ask Houtu to take you', '后土に案内を頼む'),
-        d: h.st === 'later' ? T_('帶夠了麻（繫一條要 6 束），回第一條若木的根下跟后土說一聲：他順著根路帶你到東北那一角。', 'Once you have enough hemp (6 bundles a cord), go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the northeast corner.', '麻をそろえたら（一本に 6 束）、最初の若木の根の下へ戻って后土に声をかける。根の道を通って北東の隅へ連れていってくれる。')
-          : T_('回第一條若木的根下跟后土說一聲：他順著根路帶你到東北那一角，教你怎麼繫。', 'Go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the northeast corner and shows you how to tie it.', '最初の若木の根の下へ戻って后土に声をかける。根の道を通って北東の隅へ連れていき、結び方を教えてくれる。') });
+        d: h.st === 'later' ? T_('帶夠了麻（繫一條要 6 束），回第一條若木的根下跟后土說一聲：他順著根路帶你到下一條維。', 'Once you have enough hemp (6 bundles a cord), go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the next cord.', '麻をそろえたら（一本に 6 束）、最初の若木の根の下へ戻って后土に声をかける。根の道を通って次の維へ連れていってくれる。')
+          : T_('回第一條若木的根下跟后土說一聲：他先帶你回地縫，把手上那截地維繫上（西北蹏通）。', 'Go back under the first Ruomu root and tell Houtu: he first takes you back to the rift to tie the cord in your hand (Passing Hooves, northwest).', '最初の若木の根の下へ戻って后土に声をかける。まず裂け目へ連れ戻し、手の地維を結ばせてくれる（北西の蹏通）。') });
     }
   }
   // 后土帶到結前等著的那一角，「去繫維」先指這一條
