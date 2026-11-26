@@ -49,7 +49,8 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 .bar::after { content: ''; position: absolute; left: 3px; right: 3px; top: 3px; bottom: 3px; pointer-events: none;   /* 尺標：25%、50%、75% 三道 */
   background-image: linear-gradient(rgba(28,26,23,.6), rgba(28,26,23,.6)), linear-gradient(rgba(28,26,23,.6), rgba(28,26,23,.6)), linear-gradient(rgba(28,26,23,.6), rgba(28,26,23,.6));
   background-size: 100% 1.5px; background-repeat: no-repeat; background-position: 0 25%, 0 50%, 0 75%; }
-.bar > span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; width: 44px; text-align: center; line-height: 1.15; font: 15px/1.15 var(--font); color: var(--ink); background: rgba(239,229,207,.55); padding: 3px 0; border-radius: 4px; }
+.bar > span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; min-width: 44px; white-space: nowrap; text-align: center; line-height: 1.15; font: 15px/1.15 var(--font); color: var(--ink); background: rgba(239,229,207,.55); padding: 3px 2px; box-sizing: border-box; border-radius: 4px; }
+.bar > span .vmax { font-size: 11px; letter-spacing: -.03em; margin-left: 1px; }   /* v0.9.150：上限不是一百時寫在名字旁，例如 力(115) */
 #inkfill { background: linear-gradient(180deg, #3a3530, var(--ink)); }
 
 .bar.hp > div { background: linear-gradient(180deg, #d0533f, #8f2c20); }

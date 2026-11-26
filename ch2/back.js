@@ -1259,7 +1259,8 @@
       },
       calm() { return !!(g.diff && g.diff.key === 'story'); },   // v0.10.7 逍遙
       hostile(e) {   // v0.10.38 game.js 的 foeBeside() 問這裡（拿著武器按 E 先打身旁的兇物）：土伯、玄豹、玄虎、玄蛇、蠹會主動傷人；逍遙的土伯只算惹了的；玄狐惹了才算，狐燈、拓、帶路的都不算
-        if (!e || e.guide || e.friend || ['黃獸', '后土', '噎鳴', '拓'].indexOf(e.type) >= 0) return false;
+        if (!e || ['黃獸', '后土', '噎鳴', '拓', '土伯', '玄豹', '玄虎', '玄蛇', '蠹', '玄狐'].indexOf(e.type) < 0) return null;   // 不是紙背的生靈：照本體的規則
+        if (e.guide || e.friend || ['黃獸', '后土', '噎鳴', '拓'].indexOf(e.type) >= 0) return false;
         if (e.type === '土伯' && this.calm()) return e.provoked > 0;
         return ['土伯', '玄豹', '玄虎', '玄蛇', '蠹'].indexOf(e.type) >= 0 || (e.type === '玄狐' && (e.provoked > 0 || !!e.angry));
       },

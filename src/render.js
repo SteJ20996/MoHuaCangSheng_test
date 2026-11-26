@@ -1402,14 +1402,6 @@
           const a = Math.atan2(mk.y - p.y, mk.x - p.x); m.save(); m.translate(c0 + Math.cos(a) * R0, c0 + Math.sin(a) * R0); m.rotate(a); m.beginPath(); m.moveTo(5, 0); m.lineTo(-3, -4); m.lineTo(-3, 4); m.closePath(); if (mk.ring) m.stroke(); else m.fill(); m.restore();
         }
       }
-      const lead = back && g.ch2 && g.ch2.leadMark ? g.ch2.leadMark() : null;   // v0.10.38 領頭的黃獸（還沒到第一條若木的根以前）：圈邊一個金黃三角指著牠的方位，在圈裡另有金黃發光點
-      if (lead) {
-        const c0 = half * px + px / 2, i = lead.x - p.x + half, j = lead.y - p.y + half, dd = Math.hypot(lead.x - p.x, lead.y - p.y), pulse = 0.75 + 0.25 * Math.sin((g.world.time || 0) * 4);
-        m.save(); m.shadowColor = 'rgba(255,214,110,0.95)'; m.shadowBlur = 8;
-        if (dd < half - 1.5) { m.fillStyle = 'rgba(255,214,110,' + (0.45 * pulse) + ')'; m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, 6, 0, 7); m.fill(); m.fillStyle = '#ffd66e'; m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, 3, 0, 7); m.fill(); }
-        if (dd >= 1) { const a = Math.atan2(lead.y - p.y, lead.x - p.x), R = S / 2 - 9; m.translate(c0 + Math.cos(a) * R, c0 + Math.sin(a) * R); m.rotate(a); m.fillStyle = '#f2c14e'; m.strokeStyle = '#3a2a08'; m.lineWidth = 1; m.beginPath(); m.moveTo(8, 0); m.lineTo(-5, -6.5); m.lineTo(-5, 6.5); m.closePath(); m.fill(); m.stroke(); }
-        m.restore();
-      }
       m.fillStyle = 'rgba(200,198,192,0.85)';
       for (const f of g.world.fogs.values()) for (const k of f.cells) { const [x, y] = U.unkey(k), i = x - p.x + half, j = y - p.y + half; if (i >= 0 && j >= 0 && i < N && j < N && g.world.isSeen(x, y)) m.fillRect(i * px, j * px, px + 0.5, px + 0.5); }
       for (const e of g.ents.list) {
@@ -1438,6 +1430,14 @@
       }
       // 淡淡的夜色
       const dk = g.darkness(); if (dk > 0.02) { m.fillStyle = 'rgba(12,16,36,' + (0.35 * dk) + ')'; m.fillRect(0, 0, S, S); }
+      const lead = back && g.ch2 && g.ch2.leadMark ? g.ch2.leadMark() : null;   // v0.10.38（畫在夜色之後，紙背終日黑，不蓋暗） 領頭的黃獸（還沒到第一條若木的根以前）：圈邊一個金黃三角指著牠的方位，在圈裡另有金黃發光點
+      if (lead) {
+        const c0 = half * px + px / 2, i = lead.x - p.x + half, j = lead.y - p.y + half, dd = Math.hypot(lead.x - p.x, lead.y - p.y), pulse = 0.75 + 0.25 * Math.sin((g.world.time || 0) * 4);
+        m.save(); m.shadowColor = 'rgba(255,214,110,0.95)'; m.shadowBlur = 8;
+        if (dd < half - 1.5) { m.fillStyle = 'rgba(255,214,110,' + (0.45 * pulse) + ')'; m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, 6, 0, 7); m.fill(); m.fillStyle = '#ffd66e'; m.beginPath(); m.arc(i * px + px / 2, j * px + px / 2, 3, 0, 7); m.fill(); }
+        if (dd >= 1) { const a = Math.atan2(lead.y - p.y, lead.x - p.x), R = S / 2 - 9; m.translate(c0 + Math.cos(a) * R, c0 + Math.sin(a) * R); m.rotate(a); m.fillStyle = '#f2c14e'; m.strokeStyle = '#3a2a08'; m.lineWidth = 1; m.beginPath(); m.moveTo(8, 0); m.lineTo(-5, -6.5); m.lineTo(-5, 6.5); m.closePath(); m.fill(); m.stroke(); }
+        m.restore();
+      }
     }
 
     // 全圖：走過的地方才有墨，地標蓋朱印（v0.7：紙大到 2500×2500，地圖照走過的範圍縮放——只在本島時跟以前一樣大，出了海就拉遠）
@@ -1544,13 +1544,24 @@
           m.globalAlpha = 1; m.fillStyle = ink; m.font = 'bold ' + Math.round(B * 0.7) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(L(ch), x, y + 1); m.restore();
         }
       }
-      // 北、比例
-      m.font = F(3.5, 14); m.fillStyle = '#4a4238'; m.fillText(window.EN && EN.ja ? '北' : window.EN && EN.on ? 'N' : L('北'), S - 22, 20);
-      m.strokeStyle = '#4a4238'; m.lineWidth = 1.5; m.beginPath(); m.moveTo(S - 22, 32); m.lineTo(S - 22, 52); m.stroke();
+      // 東南西北（v0.9.150 使用者定；原本只寫一個北）、比例
+      this.compass(m, S - 40, 40, false);
+      m.strokeStyle = '#4a4238'; m.lineWidth = 1.5;
       const bar = [10, 25, 50, 100, 250, 500].find(v => v * px >= 50) || 500;
       m.beginPath(); m.moveTo(14, S - 16); m.lineTo(14 + bar * px, S - 16); m.stroke(); m.font = '12px ' + FONT; m.textAlign = 'left'; m.fillText(window.EN && EN.ja ? bar + ' マス' : window.EN && EN.on ? bar + ' tiles' : bar + ' ' + L('格'), 14, S - 28);
     }
   }
+
+  Renderer.prototype.compass = function (m, cx, cy, flip) {   // v0.9.150 使用者定：大地圖右上角標東南西北（北朱、其餘墨；flip 是左右對調，給從背面看的紙用）
+    const ja = window.EN && EN.ja, en = window.EN && EN.on && !ja, N = en ? ['N', 'E', 'S', 'W'] : ['北', '東', '南', '西'].map(c => ja ? c : L(c));
+    const r = 22, a = 10, E = flip ? N[3] : N[1], W = flip ? N[1] : N[3];
+    m.save(); m.fillStyle = 'rgba(239,229,207,0.85)'; m.strokeStyle = 'rgba(74,66,56,0.45)'; m.lineWidth = 1; m.beginPath(); m.arc(cx, cy, r + 10, 0, Math.PI * 2); m.fill(); m.stroke();
+    m.strokeStyle = '#4a4238'; m.lineWidth = 1.2; m.beginPath(); m.moveTo(cx, cy + a); m.lineTo(cx, cy - a + 2); m.moveTo(cx - a, cy); m.lineTo(cx + a, cy); m.stroke();
+    m.fillStyle = '#b4392a'; m.beginPath(); m.moveTo(cx, cy - a - 3); m.lineTo(cx - 3.5, cy - a + 4); m.lineTo(cx + 3.5, cy - a + 4); m.closePath(); m.fill();
+    m.font = 'bold 13px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle';
+    m.fillStyle = '#b4392a'; m.fillText(N[0], cx, cy - r + 1); m.fillStyle = '#4a4238'; m.fillText(N[2], cx, cy + r); m.fillText(E, cx + r, cy); m.fillText(W, cx - r, cy);
+    m.restore(); return { N: N[0], E, S: N[2], W };
+  };
 
   window.Renderer = Renderer;
 })();
