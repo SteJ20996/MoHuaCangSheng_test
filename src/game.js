@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.49';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.50';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -134,7 +134,8 @@
   // 畢方的訛火（v0.8.25）：落腳的地方燒 FIRE_T 息，踩上去每息灼 FIRE_BURN；一聲鳴，你身邊 FIRE_RAIN_N 處先冒圈、FIRE_MARK_T 息後燒起來
   const FIRE_T = 7, FIRE_BURN = 3, FIRE_MARK_T = 1, FIRE_RAIN_N = 3;
   const WIND_SEA_CUT = 0.14;   // 大風的陸海比（設計稿〈六〉）：照開島時的原始地形，青丘地界裡海佔幾成，就減幾成的 14%（命與傷害）   // 神兵隨身的減益看難度 DIFF.*.god（v0.4.13 前固定二日一減、下限廿五重、只看九閽鳴雷）
-  const TOAST_MAX = 3;   // v0.10.48 畫面上同時最多幾則提示（toast），多的較早那則先淡出
+  const TOAST_MAX = 3;
+  const SKY_TILT = 9 * Math.PI / 180;   // v0.10.50（〈二百〉甲）第三章的暗示：第二章結局以後，北辰從正北往西北偏九度（〈天文訓〉「天傾西北，故日月星辰移焉」）   // v0.10.48 畫面上同時最多幾則提示（toast），多的較早那則先淡出
   // 農書（v0.9.19 使用者定）：四頁；物候冊來作客的、天象初見；晴耕雨讀一場雨愜意 +RAIN_READ；春分睡在有窗的屋子燕來 +SWALLOW_SAN；白露、寒露初候白天在屋外每息 GEESE_P 見雁
   const NONG_TABS = [['season', '時令', 'Seasons', '時令'], ['grain', '五穀', 'Grains', '五穀'], ['cook', '料理', 'Cooking', '料理'], ['wuhou', '物候冊', 'Nature log', '物候帳']], RAIN_READ = 8, SWALLOW_SAN = 6, GEESE_P = 0.02, HAIL_TERMS = [6, 13];
   // 節氣事件（v0.9.21 使用者定；哪幾天見 calendar.js 的 events()）：頭一天說一聲，一個太陽年一回
@@ -997,7 +998,7 @@
       sky.resize(R.w, R.h, R.dpr || 1); sky.setView(0, 0, g.zoom);
       const e = U.smoothstep(0, 1, g.s), a0 = sky.altStart(), alt = a0 + (g.alt - a0) * e, sG = Math.max(0, Math.min(1, (alt - a0) / (0 - a0)));   // 鏡頭從看著地（地平線在畫面頂上）仰到看著天
       const tile = DB[this.world.get(p.x, p.y)], sea = !!(p.sailing || p.swimming || (tile && tile.kind === 'water'));
-      const fest = this.festNow(), sr = sky.draw(this, { az: g.az, alt, zoom: g.zoom, culture: this.gazeCulture, now: this.animT || 0, dt, live, ground: $('world'), groundK: 1 + 3 * sG, groundA: 1 - U.smoothstep(0.55, 0.95, g.s), horizonA: U.smoothstep(0.1, 0.55, g.s), sea, mouse: g.mouse, qixi: fest === 'qixi' && this.isNight() });
+      const fest = this.festNow(), sr = sky.draw(this, { tilt: this.skyTilt(), az: g.az, alt, zoom: g.zoom, culture: this.gazeCulture, now: this.animT || 0, dt, live, ground: $('world'), groundK: 1 + 3 * sG, groundA: 1 - U.smoothstep(0.55, 0.95, g.s), horizonA: U.smoothstep(0.1, 0.55, g.s), sea, mouse: g.mouse, qixi: fest === 'qixi' && this.isNight() });
       this.gazeInk(sky, g, e, live ? dt : 0);   // v0.9.128：危險那一邊滲朱墨
       const w = this.world, night = this.darkness(), wx = this.wxHere(), clear = !wx;
       if (live && g.s >= 1 && night > 0.7 && clear && sr) {   // 節令（v0.9.66）：七夕看見鵲橋、中秋賞到月
@@ -2972,6 +2973,12 @@
     askTortoise() {      // 玄武兩格內按 E
       const p = this.player;
       if (p.trial) { this.message(tr('玄武不說話，看著那個' + JING[p.trial.id].shade + '。', 'The Black Tortoise says nothing and watches ' + tn(JING[p.trial.id].shade) + '.', '玄武は何も言わず、' + tn(JING[p.trial.id].shade) + 'を見ている。')); return; }
+      const c2s = this.skyTilt() && this.ch2.st();   // 記在第二章的紀錄裡（p.ch2 整份存檔）
+      if (c2s && !c2s.xuanTilt) {   // v0.10.50（〈二百〉丙）第二章有了結局以後，頭一回見玄武：牠很久才睜眼，說北邊的天斜了（接天傾西北）
+        c2s.xuanTilt = this.day();
+        this.talk(tr('北方玄武', 'The Black Tortoise of the North', '北方の玄武'), [tr('石頭沒有動。過了很久，龜才睜開一隻眼；那條蛇盤著，不轉了。', 'The stone does not move. After a long while the tortoise opens one eye; the snake lies coiled and no longer circles.', '石は動かない。しばらくして亀がやっと片目を開けた。蛇はとぐろを巻いたまま、もう回らない。'), tr('「……你也看見了。北邊的天，斜了。」', '“…You have seen it too. The northern sky is tilting.”', '「……お前も見たか。北の天が、傾いている」'), tr('牠又閉上了眼。', 'It closes its eye again.', '亀はまた目を閉じた。')], [{ label: tr('知道了', 'I see', 'わかった'), fn: () => { if (!p.xuan) this.firstTalk(); else this.jingTalk(); } }]);
+        return;
+      }
       if (!p.xuan) this.firstTalk(); else this.jingTalk();
     }
     firstTalk() {        // 第一次見玄武：紙在歪；回出生的地方許願（惜字亭從這時才立起來）
@@ -3228,6 +3235,7 @@
       $('read').querySelector('.panel').classList.add('rubbing'); $('read').classList.remove('hidden'); this.keys.clear();
     }
     keyText() { return tr('不周山天柱折斷的裂口，垂下一截斷了的<b>' + KEY2.name + '</b>，往紙的背面去——' + KEY2.line + '這是通往下一章的鑰：不佔囊，死了也不會掉。' + (this.player.gongStele ? '裂口旁立著一塊碑。' : '') + (this.ch2 ? '碑旁的紙撕開一道地縫，面向它按兩次 E，就順著地維下到紙背。' : ''), 'From the rift where the pillar of heaven on Buzhou Mountain broke, a snapped length of <b>' + tn(KEY2.name) + '</b> hangs down towards the back of the paper. ' + tf(KEY2, 'line') + ' It is the key to the next chapter: it takes no bag space and is never lost when you die.' + (this.player.gongStele ? ' A stele stands beside the rift.' : '') + (this.ch2 ? ' Beside the stele the paper has torn open: face the tear and press E twice to climb down the cord to the back of the paper.' : ''), '不周山の天柱が折れた裂け目から、折れた<b>' + tn(KEY2.name) + '</b>がひと筋垂れ下がり、紙の裏へと続いている——' + KEY2.jaLine + 'これは次の章へ通じる鍵だ：袋の場所を取らず、死んでも落とさない。' + (this.player.gongStele ? '裂け目のそばに碑が一つ立っている。' : '') + (this.ch2 ? '碑のそばで紙が裂けている。向かって E を二度押せば、地維を伝って紙の裏へ下りられる。' : '')); }   // v0.10.0：「下一章還沒寫成」拿掉，有第二章（ch2/）就指地縫
+    skyTilt() { const C = this.ch2, s = C && C.st && C.st(); return s && s.end ? SKY_TILT : 0; }   // v0.10.50 天傾西北：第二章有了結局（透或斷）以後，觀星時天球偏多少（弧度）
     endingText() {       // 結語（v0.9.10，我先擬，使用者再改）：補許即還的沒有「守信」那一段；全程宗師、誰也不靠的多一句；最後一句照設計稿
       const p = this.player, r = p.redeemed || {}, w = p.wish || {}, out = [];
       out.push(tr('你把手伸進亭裡那爐灰。灰是溫的。', 'You reach into the burner of ash in the pavilion. The ash is warm.', '亭の香炉の灰に手を入れた。灰は温かい。'));
