@@ -4,7 +4,7 @@
 
 由漢字構成的生存與探索沙盒：收集、製作、砌磚，夜裡有怕光的魄，海上有蜃，四方有神獸與大魔王，打完共工得「地維」通往第二章（地下）。純瀏覽器單頁、零依賴；預設繁體，可切簡體（只在顯示那一層轉）、英文、日文。
 
-**每一版做了什麼、常數與函式叫什麼，在 `docs/CHANGELOG.md`（照版號分節，v0.3–v0.9.128 從本檔原樣搬去）；為什麼這樣定、提案與取捨在 `docs/DAILY.md`（〈一〉…〈二百零三〉）；資料表在 `docs/SPEC.md`；魔王設計稿在 `docs/BOSSES.md`；第一、二章的關鍵劇情總綱在 `docs/STORY.md`（第二章劇本在 `docs/STORY-CH2.md`）；上 Steam 的流程在 `docs/STEAM-RELEASE.md`。** 改一個系統以前，先在這三份裡找它的版號與函式名。
+**每一版做了什麼、常數與函式叫什麼，在 `docs/CHANGELOG.md`（照版號分節，v0.3–v0.9.128 從本檔原樣搬去）；為什麼這樣定、提案與取捨在 `docs/DAILY.md`（〈一〉…〈二百零四〉）；資料表在 `docs/SPEC.md`；魔王設計稿在 `docs/BOSSES.md`；第一、二章的關鍵劇情總綱在 `docs/STORY.md`（第二章劇本在 `docs/STORY-CH2.md`）；上 Steam 的流程在 `docs/STEAM-RELEASE.md`。** 改一個系統以前，先在這三份裡找它的版號與函式名。
 
 ## 一直有效的規矩（使用者定的，改之前先問）
 
@@ -33,6 +33,7 @@
 ## 每次更新後必做
 1. `python3 -m http.server 8123` 後跑 `NODE_PATH=$(npm root -g) node scripts/smoke.mjs`，全部 PASS、零報錯才算完成；動到生成規則時另跑 `node scripts/gen-check.mjs 80`，八十座島都要通過（v0.7 起也查原本的陸地一格不動、陸地平均 ×1.45 ± 0.05、外島五種都有；v0.8.26 起第一版、第二版生成各查八十座；v0.8.27 起三版；v0.9.5 起預設只查遊戲裡用的第四版，動到共用的規則時加 `1 all` 四版都查）。動到紙背的生成（`ch2/plates.js`）時另跑 `node scripts/ch2-reach.mjs 12`：關全開、從地縫走得到三個大廳、兩道關、三角的結，十二個種子都要通過（v0.10.48 起；原本寬道穿骨就斷，四成多的種子走不到）。
 2. 在 `docs/CHANGELOG.md` 最後加這一版的一節（`## vX.Y.Z 標題（使用者定…，`docs/DAILY.md`〈n〉）`，寫做了什麼、常數與函式名）；本檔只在多了一直有效的規矩時才改。
+   動到主線故事（劇情、台詞、結局、魔王的出處與招式）時，同步 `docs/STORY.md`（第二章第一幕的細本另在 `docs/STORY-CH2.md`），引號裡的句子照遊戲裡實際的字（2026-11-27 使用者定）。
    動到 `src/glyphs.js` 的規則表時跑 `node scripts/spec-tables.mjs`，重產 `docs/SPEC.md` 的資料表，並對照改寫規格書裡相關的段落。
 3. `python3 scripts/build-single.py` 產出 `dist/xieyi.html`（測試庫的標題是「墨畫蒼生 · 測試服」；v0.10.8 起同時寫出不帶第二章的本體 `dist/xieyi-base.html` 與 `dist/ch2/ch2.js`，打包後跑 `NODE_PATH=$(npm root -g) node scripts/smoke-noch2.mjs`，查沒有第二章的那一半，全部 PASS 才算），發佈到**測試服的 Artifact**（網址見下），不要另開新的。v0.9.38 起另跑 `python3 scripts/build-single.py --demo` 產出 `dist/xieyi-demo.html`（v0.9.135 起要 typescript：`NODE_PATH=$(npm root -g)`；打完跑 `NODE_PATH=$(npm root -g) node scripts/smoke-demo.mjs` 對著打出來的檔、再加 `--raw` 對著原始碼，都要全過），發佈到**試玩預覽的 Artifact** https://claude.ai/artifact/RakUwGATMUjfz4Ak7zDrHK （第一次發佈帶了 `capabilities: {downloads: true, comments: {composer_only: true}}`）。v0.9.3 起頁面要 `downloads` 能力（匯出存檔），v0.9.19 起另要 `comments`（吐槽的留言框）：發佈時 `capabilities: {downloads: true, comments: {composer_only: true}}`；之後重發不帶 `capabilities` 就照舊保留，帶了就整組換掉。
 4. 回覆裡用這個格式附上入口，網址獨立成行、後面不接任何文字，這樣才會顯示成可點的卡片：

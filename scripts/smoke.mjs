@@ -7823,6 +7823,68 @@ const result = await page.evaluate(async () => {
         ok('v0.10.51: “不可盈厭” — its hunger climbs (4 a second), and the hungrier it is the further it bites (ravenous: three tiles; sated: one); its life does not refill when you leave and come back', !r.err && r.reach && Object.values(r.reach).every(Boolean) && r.keep && r.keep.hp, { reach: r.reach, keep: r.keep, err: r.err });
         ok('v0.10.51: slain, everything it snatched comes back; Houtu speaks of Jinyun’s worthless son and says “one more” without saying whose son he is; Yeming wonders if it choked; it has a Way to Survive entry and a bestiary card', !r.err && r.kill && Object.values(r.kill).every(Boolean) && r.talk && Object.values(r.talk).every(Boolean) && r.docs && Object.values(r.docs).every(Boolean), { kill: r.kill, talk: r.talk, docs: r.docs, err: r.err });
       }
+      { // v0.10.52（使用者：「第二章紙背我覺得可以做瞬移……」→「跟隨你的建議走」，DAILY〈二百零三〉〈二百零四〉）明（以光為記）與網目（順著繩走）
+        const r = {}, keep52 = JSON.stringify(p.ch2), was52 = g.under(), px52 = p.x, py52 = p.y, bag52 = p.bag, sel52 = p.sel, sta52 = p.sta, tiles = [];
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (g.closeTele) g.closeTele(); };
+        const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
+        const W = window.CH2_WAY, teleOn = () => !document.getElementById('tele').classList.contains('hidden');
+        try {
+          C.noCut = true; if (!was52) C.cross('back'); close(); clr();
+          const B = g.world, st = C.st(), o = C.riftO(), P = B.P;
+          for (const k of ['ming', 'mingTip', 'netTip', 'mingUsed', 'netUsed', 'flip', 'end', 'named', 'namedBy']) delete st[k];
+          st.nw = st.nw || g.day(); st.root1 = st.root1 || g.day(); st.knots = {}; st.open = {};
+          const okT = (x, y) => { const ch = B.get(x, y), d = G.DB[ch]; return d && (d.kind === 'ground' || d.kind === 'blank') && ch !== '黑' && ch !== '罅' && !C.backEnts.at(x, y); };
+          const far = (x, y) => Math.hypot(x - o.x, y - o.y) > 15 && (B.knots || []).every(k => Math.hypot(x - k.x, y - k.y) > 10);
+          const spotsIn = (z, want) => { const out = []; const cs = P.zones[z].caves.map((c, i) => ({ c, i })).filter(q => q.c.r >= 10).sort((a, b) => Math.hypot(a.c.x - o.x, a.c.y - o.y) - Math.hypot(b.c.x - o.x, b.c.y - o.y));
+            for (const q of cs) { if (out.length >= want) break; let at = null; for (let rr = 0; rr <= q.c.r - 3 && !at; rr++) for (let dy = -rr; dy <= rr && !at; dy++) for (let dx = -rr; dx <= rr; dx++) { const x = Math.round(q.c.x) + dx, y = Math.round(q.c.y) + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr || !okT(x, y) || !far(x, y)) continue; const cv = W.caveAt(C, x, y); if (cv && cv.k === z && cv.i === q.i) { at = [x, y]; break; } } if (at) out.push(at); }
+            return out; };
+          const sp = spotsIn(0, 10);
+          p.bag = [{ n: '華', c: 14 }]; p.sel = 0;
+          const ns0 = g.nextSteps().map(q => q.id);
+          const put = (xy) => { p.x = p.rx = xy[0]; p.y = p.ry = xy[1] + 1; tiles.push([xy[0], xy[1], B.get(xy[0], xy[1])]); p.sel = p.bag.findIndex(q => q.n === '華'); C.place(p.bag[p.sel], { x: xy[0], y: xy[1] }); };
+          // 甲　明：放在大空腔裡就記成一處；同一塊最多八處；網頁版不記
+          put(sp[0]); const m1 = (st.ming || []).length === 1 && /何開而明/.test(toasts()); clr();
+          put(sp[1]); const m2 = (st.ming || []).length === 2;
+          C.mode = 'first'; put(sp[2]); const webNo = (st.ming || []).length === 2; C.mode = 'full'; B.set(sp[2][0], sp[2][1], tiles[tiles.length - 1][2]);
+          for (let i = 3; i <= 8; i++) put(sp[i]); const n8 = (st.ming || []).length; g.message('-'); put(sp[9]); const refused = (st.ming || []).length === 8 && /八處/.test(g.msgText || '');
+          r.mark = { spots: sp.length, m1, m2, webNo, n8: n8 === 8, refused };
+          // 面向明的若華按 E：開的是跳的那一面（不是摘）；跳過去力 −5、不要符紙
+          const a = st.ming[0], b = st.ming[1], sa = W.standNear(C, a.x, a.y, 1); p.x = p.rx = sa[0]; p.y = p.ry = sa[1]; p.fx = Math.sign(a.x - sa[0]); p.fy = Math.sign(a.y - sa[1]); p.sta = 50; const fu = g.count('符紙');
+          g.pressGather(); const viaE = teleOn() && B.get(a.x, a.y) === '華', btns = document.querySelectorAll('#tele-list button[data-m]').length, pick = !!document.querySelector('#tele-list button[data-pick]');
+          const bb = document.querySelector('#tele-list button[data-m="1"]'); if (bb) bb.click();
+          const arrived = U.cheb(p.x, p.y, b.x, b.y) <= 3 && Math.abs(p.sta - 45) < 1e-6 && g.count('符紙') === fu && !teleOn() && st.mingUsed === 1;
+          // 若華摘了，那一處就不算；隔著還封著的骨縫，那一處跳不過去
+          C.pickHua(b.x, b.y); const gone = W.marks(C).length === 7 && !W.mingAt(C, b.x, b.y);
+          const s2 = spotsIn(2, 1)[0]; let sealed = false; if (s2) { tiles.push([s2[0], s2[1], B.get(s2[0], s2[1])]); B.set(s2[0], s2[1], '華'); const cv = W.caveAt(C, s2[0], s2[1]); st.ming.push({ x: s2[0], y: s2[1], k: 2, i: cv.i, day: g.day() }); W.openMing(C, g, a.x, a.y); const idx = st.ming.length - 1, btn = document.querySelector('#tele-list button[data-m="' + idx + '"]'); sealed = !!btn && btn.disabled && /封/.test(btn.textContent); close(); }
+          const mk = (C.guidePlaces ? C.guidePlaces() : []).filter(q => /^yd-ming/.test(q.id)).length;
+          r.go = { viaE, btns: btns >= 1, pick, arrived, gone, sealed, map: mk === 3, step: ns0.indexOf('ch2-ming') >= 0 };
+          r.goDbg = { at: [p.x, p.y], b: [b.x, b.y], sta: p.sta, msg: (g.msgText || '').slice(0, 80), btnDis: bb && bb.disabled };
+          // 乙　網目：繫上了才有；面向繫上的結按 E，順著繩滑到地縫；地縫也選得到；翻紙時繃著、剪斷以後沒有、網頁版沒有
+          const NE = B.knots.find(k => k.id === 'NE'); const before = W.nodes(C).map(n => n.id).join(',');
+          st.knots = { NE: g.day() }; st.open = { '0-2': 1 }; tiles.push([NE.x, NE.y, B.get(NE.x, NE.y)]); B.set(NE.x, NE.y, '結');
+          const nodes = W.nodes(C).map(n => n.id).join(','), ns1 = g.nextSteps().map(q => q.id);
+          const sn = W.standNear(C, NE.x, NE.y, 1); p.x = p.rx = sn[0]; p.y = p.ry = sn[1]; p.fx = Math.sign(NE.x - sn[0]); p.fy = Math.sign(NE.y - sn[1]); p.sta = 50; clr();
+          g.message('-'); g.pressGather(); r.netDbg = { tele: teleOn(), msg: (g.msgText || '').slice(0, 80), note: document.getElementById('tele-note').textContent.slice(0, 40) }; const netPanel = teleOn() && !!document.querySelector('#tele-list button[data-n="NW"]') && /萬目皆張/.test(document.getElementById('tele-note').textContent) && /網目/.test(toasts()), alias = /土正/.test(document.getElementById('tele-note').textContent) && !/后土/.test(document.getElementById('tele-note').textContent + toasts());   // 識破以前面板上也寫土正
+          const nb = document.querySelector('#tele-list button[data-n="NW"]'); if (nb) nb.click(); const land = C.landing('back');
+          const slid = !!land && p.x === land[0] && p.y === land[1] && Math.abs(p.sta - 45) < 1e-6 && st.netUsed === 1;
+          g.talking = null; C.askCrack(); const crackOpt = !!g.talking && g.talking.choices.some(c => /順著繩滑過去/.test(c.label)); close();
+          st.flip = { p: 0.1 }; g.message('-'); W.openNet(C, g, 'NE'); const flipNo = !teleOn() && /繃/.test(g.msgText || ''); delete st.flip;
+          st.end = { kind: 'duan' }; const cut = !W.netOn(C) && W.nodes(C).length === 0; delete st.end;
+          C.mode = 'first'; const web = !W.netOn(C) && !W.mingAt(C, a.x, a.y); C.mode = 'full';
+          r.net = { before: before === 'NW', nodes: nodes === 'NW,NE', step: ns1.indexOf('ch2-net') >= 0, netPanel, alias, slid, crackOpt, flipNo, cut, web };
+          const help = CH2_HELP.ENTRIES.find(x => x.t[0] === '明與網目'), sub = CH2_HELP.SUBS.find(x => x.zh === '下去與看見');
+          r.docs = { help: !!help && /何開而明/.test(help.b[0]) && /light-mark/.test(help.b[1]) && /明/.test(help.b[2]) && !!help.g && !help.first, sub: !!sub && sub.k.indexOf('明與網目') >= 0 };
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          close(); clr();
+          if (C.back) for (let i = tiles.length - 1; i >= 0; i--) C.back.set(tiles[i][0], tiles[i][1], tiles[i][2]);
+          if (!was52 && g.under()) C.cross('front');
+          p.ch2 = JSON.parse(keep52); p.bag = bag52; p.sel = sel52; p.sta = sta52; p.x = p.rx = px52; p.y = p.ry = py52; C.mode = 'full'; C.noCut = false; g.barSig = ''; C.tick(0.016);
+        }
+        ok('v0.10.52 (user: “跟隨你的建議走”): a light-mark (〈天問〉“何開而明”) — a Ruo flower set in the middle of a hollow at least eight tiles across marks it; at most eight on a plate; not on the web', !r.err && r.mark && Object.values(r.mark).every(Boolean), { mark: r.mark, err: r.err });
+        ok('v0.10.52: facing a light-mark’s flower, E opens the jump list (and a pick button) instead of picking it; jumping costs 5 stamina and no talisman paper; picked, the mark is gone; across a sealed seam it can’t be reached; the big map shows the nearest three; Next step mentions it', !r.err && r.go && Object.values(r.go).every(Boolean), { go: r.go, dbg: r.goDbg, err: r.err });
+        ok('v0.10.52: the net (〈用民〉“壹引其綱，萬目皆張”) — the rift and each tied knot are meshes; face a tied knot and press E (or choose it at the rift) to slide to another for 5 stamina (the panel calls him 土正 until you have named him); not while the paper turns, not once the strands are cut, not on the web', !r.err && r.net && Object.values(r.net).every(Boolean) && r.docs && Object.values(r.docs).every(Boolean), { net: r.net, dbg: r.netDbg, docs: r.docs, err: r.err });
+      }
       { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
         const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;
         const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
