@@ -368,16 +368,53 @@
       kin() { const s = this.st(); return !!(s.flip || s.end || s.kinTold || s.named === 'told' || s.named === 'old'); },   // 「共工的兒子」說得出口了沒有：只在終局（紙開始翻、結局之後；使用者：「『共工之子』千萬不能在遊戲終局以前就暴露」），或之前的存檔本來就聽過
       readHalf(x, y) {   // 半截斷碑（線索三之一，《左傳·昭公二十九年》蔡墨「共工氏有子曰句龍，為后土」的下半截；v0.10.45 只留這一截）
         const ttl = T_('半截斷碑', 'Half a broken stele', '断碑の半分'), ok = [{ label: T_('知道了', 'I see', 'わかった') }];
+        { const s = this.st(); if (s.steleA && x === s.steleA[0] && y === s.steleA[1]) { this.readHalfA(); return; } }
+        if (this.st().steleA) this.clue('stB');
         const B = KEEP(T_('「后土，此其二祀也。后土為社；稷，田正也。」', '“Houtu; these are the two sacrifices. Houtu is the god of the soil; Ji is the officer of the fields.”', '「后土と為る。此れ其の二祀なり。后土を社と為す。稷は田正なり」'));
         const src = T_('（《左傳·昭公二十九年》，蔡墨的話。）', '(Zuozhuan, twenty-ninth year of Duke Zhao: the words of Cai Mo.)', '（《左伝·昭公二十九年》、蔡墨の言葉。）');
         this.clue('stB');
+        const s0 = this.st();
+        if (s0.steleA) { const p0 = this.pieceSteles(); g.talk(ttl, [T_('半截斷碑，斷口很新。上半截在天柱下的地縫邊：', 'Half of a broken stele, the break still fresh. The upper half lies by the rift beneath the Pillar:', '断碑の半分。割れ口はまだ新しい。上の半分は天柱の下の裂け目のそばにある：'), B, src].concat(p0), ok); if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save(); return; }   // v0.10.49 終局以後（上半截已經震出來）
         g.talk(ttl, [T_('半截斷碑，斷口很新。上半截不知落在哪裡：', 'Half of a broken stele, the break still fresh. Where the upper half fell, no one knows:', '断碑の半分。割れ口はまだ新しい。上の半分がどこに落ちたのかはわからない：'), B, src], ok);   // 不替玩家拼（使用者：共工之子終局以前不能說破）
         if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save();
       },   // 識破了沒有（'read' 自己拼出來叫了他的名字、'told' 他自己說的、'old' 之前的存檔）
+      placeSteleA() {   // v0.10.49 斷碑的上半截（《左傳·昭公二十九年》「共工氏有子曰句龍，為」）：終局才出現（已經說破了），落在地縫邊、不擋繩
+        const s = this.st(), B = this.back, o = this.riftO && this.riftO(); if (s.steleA || !B || !o) return;
+        const ok = (x, y) => { const d = DB[B.get(x, y)]; return !!d && d.walk > 0 && d.kind !== 'water' && B.get(x, y) !== '罅' && !(this.strandAt && this.strandAt(x, y)) && !this.backEnts.at(x, y); };
+        for (let r = 4; r <= 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = o.x + dx, y = o.y + dy;
+          if (ok(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([ax, ay]) => ok(x + ax, y + ay))) { B.set(x, y, '碣'); s.steleA = [x, y]; setTimeout(() => g.toast(T_('斷碑', 'A broken stele', '断碑'), T_('紙一翻，地縫邊震出了半截斷碑。', 'As the paper turns, half a broken stele is shaken loose beside the rift.', '紙がめくれると、裂け目のそばに断碑の半分が揺さぶり出された。'), 9000), 4000); return; }
+        }
+      },
+      canKinName() { const s = this.st(); return s.named === 'told' && !!s.pieced && !s.kinNamed; },   // v0.10.49 拼齊了兩截斷碑，可以叫他的本名
+      nameKin(after) {   // v0.10.49 叫他句龍：跟自己讀出名字一樣（named 'read'），「透」又拿得到
+        const s = this.st(); if (!this.canKinName()) return; s.named = 'read'; s.namedBy = 'pieced'; s.kinNamed = g.day(); this.addTrust(2);
+        g.talk(T_('后土', 'Houtu', '后土'), [
+          T_('「句龍。」', '“Goulong.”', '「句龍」'),
+          T_('他的手停在繩上，很久沒有動。「碑上的字，是你自己拼起來的。」', 'His hands stop on the rope and stay there a long while. “You put the words on that stele together yourself.”', '彼の手は縄の上で止まり、長いあいだ動かなかった。「碑の字は、お前が自分でつなぎ合わせたのだな」'),
+          T_('「父親叫我的時候，就是這樣叫的。」', '“That is how my father used to call me.”', '「父がわたしを呼ぶときは、そう呼んだ」')
+        ], [{ label: T_('知道了', 'I see', 'わかった'), fn: after }]);
+        if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save();
+      },
       houName() { return this.named() ? T_('后土', 'Houtu', '后土') : T_('土正', 'Tuzheng', '土正'); },
       mask(x) {   // 給人看的字：沒識破以前，后土一律寫成土正（古書原文用 KEEP 標過的不換）；game.js 的說話、提示、訊息、建議下一步都過這一道
         if (x == null || this.named()) return x; const s0 = String(x); if (s0.indexOf('后土') < 0 && s0.indexOf('Houtu') < 0) return x;
         return s0.replace(/后土/g, '土正').replace(/Houtu/g, 'Tuzheng');
+      },
+      readHalfA() {   // v0.10.49 上半截：「共工氏有子曰句龍，為」
+        const ttl = T_('半截斷碑', 'Half a broken stele', '断碑の半分'), ok = [{ label: T_('知道了', 'I see', 'わかった') }];
+        this.clue('stA');
+        const A = T_('「共工氏有子曰句龍，為——」', '“Gonggong had a son named Goulong, who became —”', '「共工氏に子有り、句龍と曰ふ。……」');
+        const src = T_('（《左傳·昭公二十九年》，蔡墨的話。）', '(Zuozhuan, twenty-ninth year of Duke Zhao: the words of Cai Mo.)', '（《左伝·昭公二十九年》、蔡墨の言葉。）');
+        const c = this.st().clue || {}, more = this.pieceSteles();
+        g.talk(ttl, [T_('半截斷碑，是上半截，斷口還新。', 'Half of a broken stele — the upper half, the break still fresh.', '断碑の半分。上の半分で、割れ口はまだ新しい。'), A, src].concat(more.length ? more : [c.stB ? '' : T_('下半截不在這裡。', 'The lower half is not here.', '下の半分はここにはない。')]).filter(Boolean), ok);
+        if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save();
+      },
+      pieceSteles() {   // 兩截都讀過了：拼起來是全句；名字是他自己說的，就可以叫他本名了
+        const s = this.st(), c = s.clue || {}; if (!c.stA || !c.stB) return [];
+        const first = !s.pieced; if (first) s.pieced = g.day();
+        const all = KEEP(T_('「共工氏有子曰句龍，為后土，此其二祀也。后土為社；稷，田正也。」', '“Gonggong had a son named Goulong, who became Houtu; these are the two sacrifices. Houtu is the god of the soil; Ji is the officer of the fields.”', '「共工氏に子有り、句龍と曰ふ。后土と為る。此れ其の二祀なり。后土を社と為す。稷は田正なり」'));
+        return [T_('兩截拼在一起，是一整句：', 'Put together, the two halves make one sentence:', '二つを合わせると一つの文になる：'), all].concat(s.named === 'told' && !s.kinNamed ? [T_('你知道該怎麼叫他了。', 'You know what to call him now.', '彼をどう呼べばいいか、もうわかる。')] : []);
       },
       keepName: KEEP,
       clue(k) { const s = this.st(), c = s.clue || (s.clue = {}); if (!c[k]) { c[k] = g.day(); return true; } return false; },   // 讀到一條線索（five 黃獸引五官、gen 噎鳴說后土生噎鳴、stB 東北的半截斷碑；西南的反字記在 ev.sw；v0.10.44 的 stA 那一截 v0.10.45 拿掉了）
@@ -687,7 +724,7 @@
       },
       talkHoutu(first) {
         const s = this.st(), h = s.houtu || (s.houtu = {}), n = h.n || 0;
-        const say = (L) => g.talk(T_('后土', 'Houtu', '后土'), L, [{ label: T_('知道了', 'I see', 'わかった') }].concat(this.canName() ? [{ label: KEEP(T_('「你是后土。」', '“You are Houtu.”', '「お前は后土だ」')), fn: () => this.nameHim() }] : []));   // v0.10.44 三步拼齊了：多一個選項，叫出他的名字
+        const say = (L) => g.talk(T_('后土', 'Houtu', '后土'), L, [{ label: T_('知道了', 'I see', 'わかった') }].concat(this.canName() ? [{ label: KEEP(T_('「你是后土。」', '“You are Houtu.”', '「お前は后土だ」')), fn: () => this.nameHim() }] : [], this.canKinName() ? [{ label: T_('「句龍。」', '“Goulong.”', '「句龍」'), fn: () => this.nameKin() }] : []));   // v0.10.44 三步拼齊了：多一個選項，叫出他的名字
         if (this.flipping()) { this.flipTalkHoutu(); return; }   // v0.10.14 反轉中
         if (s.end) { this.endTalk('h'); return; }   // v0.10.16 結局之後
         if (this.talkDay('h')) this.addTrust(TRUST.talk);   // v0.10.12 交情：一天頭一回跟他說話
@@ -869,7 +906,7 @@
           d: T_('面向后土按 E。他會說紙背為什麼黑，四維是怎麼斷的。', 'Face Houtu and press E. He will tell you why the back of the paper is dark and how the four cords broke.', '后土に向いて E。紙の裏がなぜ暗いのか、四維がどう断たれたのかを語ってくれる。') }); }
         else if (this.flipping()) add({ id: 'ch2-flip', help: '守紙', cat: 'main', w: 96,
           t: T_('守紙', 'Hold the paper', '紙を守る'),
-          d: T_('紙在翻。拿著兵器面向后土按 E 打，握力打光了他鬆手幾息，紙停住、繩不繃，這時跟他說話；拿刀或劍面向一股繩按 E 剪：翻得慢，可是那一角的結會鬆開；面向地縫按住 E 頂：力一直掉。繩發紅就要繃了，別站在繩上。' + (s.named === 'told' ? '他的名字是他自己說的，不是你讀出來的：這一回讓不了光穿過去，只剩剪與頂。' : '叫得出他的名字、四角的長明株與交情都夠，才能讓光穿過去。') + '', 'The paper is turning. Weapon in hand, face Houtu and press E to strike; beat down his grip and he lets go for a few seconds — the paper stops, the strands go slack — and that is when to talk to him. With a blade, face a strand and press E to cut it: the turning slows, but that corner’s knot comes loose. Face the rift and hold E to brace it, draining your stamina. When the strands glow red they are about to snap: get off them. ' + (s.named === 'told' ? 'He told you his name himself — you never read it — so this time the light cannot be let through; only cutting and bracing remain.' : 'Only if you can call him by his name, with ever-bright trees at all four corners and enough trust, can you let the light through.') + '', '紙が翻りかけている。武器を持って后土に向き E で打つ：握る力を打ち尽くせば数秒手を離し、紙は止まり縄はゆるむ。そのときに話しかける。刃物を持って縄に向き E で切る：翻りは遅くなるが、その隅の結びがほどける。裂け目に向いて E を押し続けて支える：力が減り続ける。縄が赤くなったら張る、縄の上に立つな。' + (s.named === 'told' ? '名は彼自身が明かしたもので、お前が読み解いたのではない。今回は光を透せない。残るは切ることと支えることだけだ。' : '彼の名を呼べ、四隅の長明株と交情がそろって初めて、光を通せる。') + '') });
+          d: T_('紙在翻。拿著兵器面向后土按 E 打，握力打光了他鬆手幾息，紙停住、繩不繃，這時跟他說話；拿刀或劍面向一股繩按 E 剪：翻得慢，可是那一角的結會鬆開；面向地縫按住 E 頂：力一直掉。繩發紅就要繃了，別站在繩上。' + (s.named === 'told' ? (s.pieced ? '兩截斷碑拼齊了：趁他鬆手，叫他的本名，再說讓光穿過去。' : '他的名字是他自己說的，不是你讀出來的；地縫邊震出了半截斷碑，跟東北洞裡那半截拼齊了，還叫得出他。') : '叫得出他的名字、四角的長明株與交情都夠，才能讓光穿過去。') + '', 'The paper is turning. Weapon in hand, face Houtu and press E to strike; beat down his grip and he lets go for a few seconds — the paper stops, the strands go slack — and that is when to talk to him. With a blade, face a strand and press E to cut it: the turning slows, but that corner’s knot comes loose. Face the rift and hold E to brace it, draining your stamina. When the strands glow red they are about to snap: get off them. ' + (s.named === 'told' ? (s.pieced ? 'The two halves of the stele are pieced together: while he has let go, call him by the name his father gave him, then speak of letting the light through.' : 'He told you his name himself — you never read it; but half a stele has been shaken loose by the rift, and pieced with the half in the northeast cave you can still call him by it.') : 'Only if you can call him by his name, with ever-bright trees at all four corners and enough trust, can you let the light through.') + '', '紙が翻りかけている。武器を持って后土に向き E で打つ：握る力を打ち尽くせば数秒手を離し、紙は止まり縄はゆるむ。そのときに話しかける。刃物を持って縄に向き E で切る：翻りは遅くなるが、その隅の結びがほどける。裂け目に向いて E を押し続けて支える：力が減り続ける。縄が赤くなったら張る、縄の上に立つな。' + (s.named === 'told' ? (s.pieced ? '断碑の二つはつながった。手を離したすきに父のつけた名で呼び、それから光を透すことを話す。' : '名は彼自身が明かしたもので、お前が読み解いたのではない。だが裂け目のそばに断碑の半分が揺さぶり出された。北東の洞の半分とつなげれば、まだ呼べる。') : '彼の名を呼べ、四隅の長明株と交情がそろって初めて、光を通せる。') + '') });
         else if (!s.end) {
           const tied = Object.keys(s.knots || {}).length + (s.nw ? 1 : 0), left = this.untied().filter(k => this.plateOpen(k));   // v0.10.39 西北最先；別塊的角要等那一塊的關開
           if (this.canTieNW()) add({ id: 'ch2-nw', cat: 'main', w: 76, at: crack ? this.whereText(crack[0] + 1, crack[1]) : '', help: '四維',
@@ -1108,6 +1145,7 @@
         this.flipGather(); this.flipTxt = '';
         if (s.named !== 'old' && !s.kinTold) {   // v0.10.44 終局：父子與本名到這一刻才說（叫過他名字的，聽到「你讀到的，都是真的」；沒拼出來的，聽他自己說）
           const read = s.named === 'read'; s.kinTold = g.day(); if (!s.named) { s.named = 'told'; s.namedDay = g.day(); } if (root.CH2_HELP && CH2_HELP.names) CH2_HELP.names(true);
+          if (s.named === 'told') this.placeSteleA();   // v0.10.49 補救路（使用者：「試試看給一條補救路」）：上半截斷碑震出來，拼齊了叫他本名也算
           g.toast(T_('后土', 'Houtu', '后土'), read ? T_('「你讀到的，都是真的。」他握住總繩，第一次正眼看你。「我是共工的兒子。父親給我取的名字，叫句龍。」', '“What you read was all true.” He grips the headrope and looks you full in the face for the first time. “I am Gonggong’s son. The name my father gave me is Goulong.”', '「お前が読んだことは、みな本当だ」彼は総縄を握り、初めて真正面からお前を見た。「私は共工の子だ。父がつけた名は、句龍という」')
             : T_('「我是后土。共工的兒子。」他握住總繩，第一次正眼看你。「土正是官名。父親給我取的名字，叫句龍。」', '“I am Houtu. Gonggong’s son.” He grips the headrope and looks you full in the face for the first time. “Tuzheng is an office. The name my father gave me is Goulong.”', '「私は后土。共工の子だ」彼は総縄を握り、初めて真正面からお前を見た。「土正は官の名だ。父がつけた名は、句龍という」'), 12000);
         }
@@ -1226,7 +1264,8 @@
       flipTalkHoutu() {   // v0.10.45 說：他鬆手時才聽得進話；要自己讀出他的名字（named 'read'，之前的存檔算 'old'），他自己說出來的不算
         const s = this.st(), f = s.flip, trees = this.treeCount(), t = this.trust(), ttl = T_('后土', 'Houtu', '后土'), ok = { label: T_('知道了', 'I see', 'わかった') };
         if (!(f.stag > 0)) { g.talk(ttl, [f.p < 0.3 ? T_('「綱舉目張。這張紙，早就該翻過來了。」他沒有鬆手。', '“Lift the headrope and every mesh opens. This paper should have been turned over long ago.” He does not let go.', '「綱挙がれば目張る。この紙は、とうにめくり返されるべきだった」彼は手を離さない。') : T_('「你攔不住的。」', '“You cannot stop it.”', '「止められはしない」'), T_('他兩手握著總繩，聽不進話。要先讓他鬆手。', 'Both his hands are on the headrope; he will not listen. You must make him let go first.', '両手で総縄を握っていて、話を聞かない。まず手を離させねば。')], [ok]); return; }
-        if (s.named !== 'read' && s.named !== 'old') { g.talk(ttl, [T_('他喘著氣，手還搭在繩上。「我的名字，是我自己告訴你的。」', 'He is breathing hard, one hand still on the rope. “My name — I had to tell it to you myself.”', '彼は息を切らし、手はまだ縄にかかっている。「私の名は、私が自分で教えたのだ」'), T_('「你沒有讀到。你叫不出我。」', '“You never read it. You cannot call me by it.”', '「お前は読まなかった。私の名を呼べはしない」')], [ok]); return; }
+        if (s.named === 'told' && this.canKinName()) { g.talk(ttl, [T_('他喘著氣，手還搭在繩上，看著你。', 'He is breathing hard, one hand still on the rope, watching you.', '彼は息を切らし、手はまだ縄にかけたまま、お前を見ている。')], [{ label: T_('「句龍。」', '“Goulong.”', '「句龍」'), fn: () => this.nameKin(() => { if (this.flipping() && s.flip && s.flip.stag > 0) this.flipTalkHoutu(); }) }, { label: T_('先不', 'Not now', 'やめておく') }]); return; }   // v0.10.49 補救路
+        if (s.named !== 'read' && s.named !== 'old') { g.talk(ttl, [T_('他喘著氣，手還搭在繩上。「我的名字，是我自己告訴你的。」', 'He is breathing hard, one hand still on the rope. “My name — I had to tell it to you myself.”', '彼は息を切らし、手はまだ縄にかかっている。「私の名は、私が自分で教えたのだ」'), T_('「你沒有讀到。你叫不出我。」', '“You never read it. You cannot call me by it.”', '「お前は読まなかった。私の名を呼べはしない」')].concat(s.steleA ? [T_('他往縫邊那半截斷碑看了一眼。', 'His eyes flick to the half stele by the rift.', '彼は裂け目のそばの断碑の半分にちらりと目をやった。')] : []), [ok]); return; }
         if (trees < 4 || t < TRUST.need) {
           const why = []; if (trees < 4) why.push(T_('「四角的長明株還不全，地上的光透不下來。」', '“The ever-bright trees are not at all four corners; the light above cannot come through.”', '「四隅の長明株がそろっていない。表の光は透ってこない」')); if (t < TRUST.need) why.push(T_('「你我之間，還沒到那裡。」', '“Between you and me, it has not come to that.”', '「お前と私のあいだは、まだそこまでではない」'));
           g.talk(ttl, [T_('他的手停了一下，又握緊了。', 'His hands pause, then tighten again.', '彼の手が一瞬止まり、また握りしめた。')].concat(why), [ok]); return;

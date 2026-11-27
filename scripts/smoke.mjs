@@ -3931,11 +3931,11 @@ const result = await page.evaluate(async () => {
       w.lamps.add('0,0'); const s4 = ids(); g.diff.ghost = g.nightNo() + 20; w.stoves.set('1,1', 0);
       while (g.level() < 8 && p.cour < 1e6) p.cour += 5; const s5 = ids();
       p.hold = [{ n: '孤帆', c: 1 }]; const s6 = ids();
-      p.isles = { a: 1 }; p.bosses = { '封豨': {}, '修蛇': {}, '大風': {} }; const gong = g.nextSteps().find(o => o.id === 'gong'), s7 = top();
+      p.isles = { a: 1 }; p.bosses = { '封豨': {}, '修蛇': {}, '大風': {} }; const s7g = top(), gongNo = (g.nextSteps().find(o => o.id === 'gong') || {}).d || ''; const bag7 = p.bag; p.bag = [{ n: '燭龍焚溟', c: 1, dur: 199 }]; const gong = g.nextSteps().find(o => o.id === 'gong'), s7 = top(); p.bag = bag7;   // v0.9.153 一件神兵也沒有時，造神兵排在最上面
       p.bosses['共工'] = {}; const s8 = ids(), pick = g.nextPick();
       ok('v0.9.147: the suggestions follow the save — first stone tools; then a stove; food when nearly starving; lamp, hut and the night when wraiths are near; courage below tier 8, a skiff at 8, the sea once you have one; Gonggong (with which way to Buzhou) once the three demon lords are slain, then the vow; the third card is something to do just for its own sake',
-        s0.top === 'tools' && ['stove', 'lamp', 'hut', 'cour'].every(k => s0.ids.includes(k)) && s1 === 'stove' && s2 === 'food' && s3.top === 'ghost' && s3.lamp >= 88 && !s4.includes('lamp') && !s5.includes('cour') && s5.includes('ship') && s5.includes('xuan') && !s6.includes('ship') && s6.includes('isle') && s7 === 'gong' && !!gong && /不周山/.test(gong.at || '') && s8.includes('redeem') && !s8.includes('gong') && pick.length === 3 && pick[2].cat === 'side',
-        { s0, s1, s2, s3, s4, s5, s6, s7, s8, gongAt: gong && gong.at, third: pick[2] && pick[2].id });
+        s0.top === 'tools' && ['stove', 'lamp', 'hut', 'cour'].every(k => s0.ids.includes(k)) && s1 === 'stove' && s2 === 'food' && s3.top === 'ghost' && s3.lamp >= 88 && !s4.includes('lamp') && !s5.includes('cour') && s5.includes('ship') && s5.includes('xuan') && !s6.includes('ship') && s6.includes('isle') && s7 === 'gong' && s7g === 'gods' && /凡兵只傷他三分之一/.test(gongNo) && !!gong && /不周山/.test(gong.at || '') && s8.includes('redeem') && !s8.includes('gong') && pick.length === 3 && pick[2].cat === 'side',
+        { s0, s1, s2, s3, s4, s5, s6, s7, s7g, s8, gongAt: gong && gong.at, third: pick[2] && pick[2].id });
       { // v0.9.152 自查（第一章主線）：共工之前要造神兵、斃了共工不再叫人去見玄武許願、見了玄武有一條「許願」
         const sv = { bosses: p.bosses, tools: p.tools, bag: p.bag, xuan: p.xuan, wish: p.wish, pav: p.pavilion };
         p.bosses = { '封豨': {}, '修蛇': {}, '大風': {} }; p.tools = []; p.bag = []; const gd = g.nextSteps().find(o => o.id === 'gods');
@@ -7794,6 +7794,53 @@ const result = await page.evaluate(async () => {
         ok('v0.10.48 (self-check): the paper-guarding bar lives in the HUD under the Next-step button — panels and the talk box cover it, it wraps, toasts make room (--flip-h) — and it goes away with the turning', !r.err && r.bar && Object.values(r.bar).every(Boolean), r);
         ok('v0.10.48 (self-check): at most three toasts at once, oldest short ones fading first (a long, important one stays)', !r.err && r.toast && Object.values(r.toast).every(Boolean), r.toast || r);
         ok('v0.10.48 (self-check): tying the northwest alone earns 繫維; a jammed gate names which plate’s tip; Houtu’s guiding speaks only of the northwest (no hemp); the manual says death below goes as a death above, that three corners hold small things, and no longer says “the first plate”; Yeming’s step no longer ties trust to being heard', !r.err && r.ach && Object.values(r.ach).every(Boolean) && r.gate && r.gate.plate && r.guide && r.guide.nw && r.help && Object.values(r.help).every(Boolean) && r.yeming, r);
+      }
+      { // v0.10.49（使用者：「試試看給一條補救路」「要」）名字是他自己說的：地縫邊震出上半截斷碑，跟東北那半截拼齊了叫他本名，「透」又拿得到；還願的結語多一行引向紙背
+        const r = {}, keep49 = JSON.stringify(p.ch2), was49 = g.under(), px49 = p.x, py49 = p.y, undo49 = [];
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '', btns = () => [...document.querySelectorAll('#talk-row button')].map(b => b.textContent);
+        const clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
+        try {
+          C.noCut = true; if (!was49) C.cross('back'); close(); clr();
+          const B = g.world, st = C.st();
+          for (const k of ['flip', 'end', 'winter', 'named', 'namedDay', 'kinTold', 'steleA', 'pieced', 'kinNamed', 'namedBy', 'clue']) delete st[k];
+          st.nw = st.nw || g.day(); st.knots = { NE: 1, SW: 1, SE: 1 }; C.applyKnots();
+          C.startFlip(); st.flip.waveT = 1e9; close(); clr();
+          const sa = st.steleA; if (sa) undo49.push(sa);
+          r.appear = { told: st.named === 'told', at: !!sa && B.get(sa[0], sa[1]) === '碣' };
+          // 還沒拼：鬆手時說話，他說名字是他自己說的，往斷碑看了一眼
+          st.flip.stag = 5; C.flipTalkHoutu(); const t0 = txt(); close();
+          r.before = { refuse: /我自己告訴你的/.test(t0) && /斷碑看了一眼/.test(t0) };
+          // 讀上半截（還沒讀下半截：拼不起來）
+          C.readHalf(sa[0], sa[1]); const tA = txt(); close();
+          r.A = { text: /共工氏有子曰句龍/.test(tA) && !!(st.clue || {}).stA && !st.pieced };
+          // 讀東北的下半截：拼起來，知道怎麼叫他了
+          const hs = B.halfSteles(); C.readHalf(hs.B[0], hs.B[1]); const tB = txt(); close();
+          r.B = { pieced: !!st.pieced && /兩截拼在一起/.test(tB) && /共工氏有子曰句龍，為后土，此其二祀也/.test(tB.replace(/⁠/g, '')) && /你知道該怎麼叫他了/.test(tB) };
+          // 鬆手時說話：多一個「句龍。」；叫了就跟讀出來的一樣
+          st.flip.stag = 5; C.flipTalkHoutu(); const b1 = btns(), oi = b1.findIndex(x => /句龍/.test(x)); if (oi >= 0) g.talkPick(oi); const tK = txt(); const named = st.named; close();
+          r.kin = { opt: oi >= 0, named: named === 'read' && st.namedBy === 'pieced', said: /父親叫我的時候/.test(tK) };
+          // 長明株與交情都夠：讓光穿過去
+          st.trees = { NE: { x: 0, y: 0, day: 1, grown: 1 }, SW: { x: 0, y: 1, day: 1, grown: 1 }, SE: { x: 0, y: 2, day: 1, grown: 1 }, NW: { x: 0, y: 3, day: 1, grown: 1 } }; st.trust = 25;
+          st.flip.stag = 5; C.flipTalkHoutu(); r.tou = btns().some(x => /讓光穿過去/.test(x)); close();
+          // 守紙那一條的說明照著寫
+          st.root1 = st.root1 || 1; st.knotTip = 1; st.houtu = Object.assign({}, st.houtu || {}, { met: 1, told: 1 });   // 真玩到翻紙時，這幾步都做過了
+          delete st.pieced; st.named = 'told'; delete st.kinNamed; const d0 = ((g.nextSteps() || []).find(o => o.id === 'ch2-flip') || {}).d || ''; st.pieced = 1; const d1 = ((g.nextSteps() || []).find(o => o.id === 'ch2-flip') || {}).d || '';
+          r.step = { before: /震出了半截斷碑/.test(d0), after: /叫他的本名/.test(d1) };
+          // 生存之道「結局」提到補救路（不提名字）
+          const hz = [...document.querySelectorAll('#help .cols.zh-only li')].map(x => x.textContent).join('');
+          r.help = /地縫邊會震出半截斷碑/.test(hz);
+          // 還願的結語：還沒下過紙背的指地縫，下去過的記一筆；都在最後那句之前
+          const been = st.been; delete st.been; const e0 = g.endingText(); st.been = been || 1; const e1 = g.endingText(); if (!been) delete st.been;
+          r.ending = { tear: e0.some(l => /紙撕開了一道縫/.test(l)), been: e1.some(l => /數日子/.test(l)), last: /北方的雪停了/.test(e0[e0.length - 1]) };
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          close(); clr(); for (const [x, y] of undo49) g.world.set(x, y, '坦'); p.ch2 = JSON.parse(keep49); C.applyKnots(); C.flipBar();
+          if (!was49) { C.cross('front'); close(); } C.noCut = false; p.x = p.rx = px49; p.y = p.ry = py49; clr();
+        }
+        ok('v0.10.49 (user: try a way back): if he had to tell you his name, the turning shakes the upper half of the stele loose by the rift; he glances at it when he refuses; read it (“共工氏有子曰句龍，為”) and the northeast half and they piece together', !r.err && r.appear && Object.values(r.appear).every(Boolean) && r.before && r.before.refuse && r.A && r.A.text && r.B && r.B.pieced, r);
+        ok('v0.10.49: pieced, “Goulong.” is offered while he has let go; calling him by it counts as reading his name, so “Let the light through” comes back; the guard-the-paper step and The Way to Survive say so', !r.err && r.kin && Object.values(r.kin).every(Boolean) && r.tou && r.step && Object.values(r.step).every(Boolean) && r.help, r);
+        ok('v0.10.49 (user): the vow’s closing page has a line toward the back of the paper — the tear and the cord if you have not been down, the one counting days if you have — before its last line', !r.err && r.ending && Object.values(r.ending).every(Boolean), r.ending || r);
       }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};
