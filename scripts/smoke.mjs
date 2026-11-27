@@ -7842,6 +7842,27 @@ const result = await page.evaluate(async () => {
         ok('v0.10.49: pieced, “Goulong.” is offered while he has let go; calling him by it counts as reading his name, so “Let the light through” comes back; the guard-the-paper step and The Way to Survive say so', !r.err && r.kin && Object.values(r.kin).every(Boolean) && r.tou && r.step && Object.values(r.step).every(Boolean) && r.help, r);
         ok('v0.10.49 (user): the vow’s closing page has a line toward the back of the paper — the tear and the cord if you have not been down, the one counting days if you have — before its last line', !r.err && r.ending && Object.values(r.ending).every(Boolean), r.ending || r);
       }
+      { // v0.10.50（使用者：「跟著你的建議走」，DAILY〈二百〉甲、丙）第三章的暗示：第二章有了結局以後，天傾西北（觀星時北辰往西北偏）；噎鳴說北辰不在正中；玄武頭一回說北邊的天斜了
+        const r = {}, keep50 = JSON.stringify(p.ch2), xuan50 = p.xuan;
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
+        try {
+          const st = C.st(); delete st.end; const t0 = g.skyTilt(); st.end = { kind: 'tou', day: g.day() }; const t1 = g.skyTilt();
+          const S = g.sky, tilt0 = S.tilt; S.tilt = 0; const a = S.hor(0, 0, 1, 1.234, [0, 0, 0]); S.tilt = t1; const b = S.hor(0, 0, 1, 1.234, [0, 0, 0]); S.tilt = tilt0;
+          const az = Math.atan2(b[1], b[0]) * 180 / Math.PI;
+          r.sky = { off: t0 === 0, on: Math.abs(t1 * 180 / Math.PI - 9) < 0.01, north: Math.abs(a[1]) < 1e-9, nw: az < -8.9 && az > -9.1, alt: Math.abs(a[2] - b[2]) < 1e-9 };
+          // 噎鳴：透之後說北辰不在正中；斷之後說斗柄往西北偏
+          const ys = (kind) => { st.end = { kind, day: g.day() }; st.endTalk = {}; const out = []; for (let i = 0; i < 6; i++) { C.endTalk('y'); out.push(txt()); close(); } return out.join('｜'); };
+          r.yeming = { tou: /北辰……不在正中/.test(ys('tou')), duan: /往西北偏/.test(ys('duan')) };
+          // 玄武：頭一回說北邊的天斜了，第二回照常
+          st.end = { kind: 'tou', day: g.day() }; delete st.xuanTilt; p.xuan = p.xuan || { day: 1 };
+          g.askTortoise(); const x1 = txt(); close(); g.askTortoise(); const x2 = txt(); close();
+          r.xuan = { first: /北邊的天，斜了/.test(x1) && !!st.xuanTilt, once: !/北邊的天，斜了/.test(x2) };
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally { close(); p.ch2 = JSON.parse(keep50); p.xuan = xuan50; }
+        ok('v0.10.50 (user: a hint toward a third chapter): once chapter two has an ending, the sky tilts northwest — the celestial pole sits 9° west of north, at the same height (〈天文訓〉「天傾西北，故日月星辰移焉」); before an ending it does not', !r.err && r.sky && Object.values(r.sky).every(Boolean), r);
+        ok('v0.10.50: after Through, Yeming says the Pole Star is not in the middle; after Severed, that the handle is off toward the northwest; the first time you see the Black Tortoise after an ending, it says the northern sky is tilting (only once)', !r.err && r.yeming && Object.values(r.yeming).every(Boolean) && r.xuan && Object.values(r.xuan).every(Boolean), r);
+      }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};
         g.talk = function (t, ps, ch) { talks.push({ t, s: (ps || []).join(''), c: (ch || []).map(x => x.label) }); return ot.call(this, t, ps, ch); };

@@ -1288,11 +1288,13 @@
         const Y = tou ? [
           T_('「原來白天是這個顏色。」他瞇著眼睛往上看。', '“So this is the colour of day.” He squints upward.', '「昼って、こういう色なんだ」彼は目を細めて上を見た。'),
           T_('「父親笑了。我從來沒見過他笑。」', '“Father smiled. I’ve never seen him smile before.”', '「父さんが笑った。笑うところなんて、見たことなかった」'),
+          T_('「天光透下來，夜裡也看得見星了。」他抬頭看了很久。「斗柄繞著北辰轉。可是北辰……不在正中。」', '“Now the light comes through, I can see the stars at night.” He looks up for a long while. “The Dipper’s handle turns around the Pole Star. But the Pole Star… is not in the middle.”', '「光が透るようになって、夜は星も見える」彼は長いあいだ上を見ていた。「斗柄は北辰のまわりを回る。でも北辰が……真ん中にない」'),   // v0.10.50（〈二百〉甲）
           T_('「我還是在數日子。可是現在，數得出白天和夜裡了。」', '“I still count the days. But now I can tell day from night.”', '「ぼくはまだ日を数えてる。でもいまは、昼と夜が数えられる」'),
         ] : [
           T_('「父親不說話了。」他小聲說。', '“Father won’t speak any more,” he says quietly.', '「父さん、しゃべらなくなった」彼は小さな声で言った。'),
           T_('「你還會下來嗎？從若木的根下來。」', '“Will you come down again? Down the Ruomu roots.”', '「また下りてくる？ 若木の根を伝って」'),
           T_('「我還在數日子。」', '“I’m still counting the days.”', '「ぼくはまだ日を数えてる」'),
+          T_('「我數到斗柄該指哪裡，可是對不上。」他扳著手指，又數了一遍。「差了一點，往西北偏。」', '“I count where the Dipper’s handle should point, but it doesn’t match.” He counts on his fingers again. “It’s off a little — toward the northwest.”', '「斗柄がどこを指すはずか数えたのに、合わない」彼は指を折って数え直した。「少しずれてる。北西のほうに」'),   // v0.10.50（〈二百〉甲）
         ];
         const L = who === 'h' ? H : Y;
         g.talk(who === 'h' ? T_('后土', 'Houtu', '后土') : T_('噎鳴', 'Yeming', '噎鳴'), [L[n % L.length]], [{ label: T_('知道了', 'I see', 'わかった') }]);

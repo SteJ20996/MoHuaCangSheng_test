@@ -124,7 +124,9 @@
       const k = 2 * this.F / (1 + z); out[0] = this.cx + k * (N * r[0] + E * r[1]); out[1] = this.cy - k * (N * u[0] + E * u[1] + Up * u[2]); out[2] = k; return true;
     }
     // 赤道 → 地平：恆星時 theta（弧度）
-    hor(x, y, z, th, out) { const c = x * Math.cos(th) + y * Math.sin(th), s = x * Math.sin(th) - y * Math.cos(th); out[0] = CP * z - SP * c; out[1] = -s; out[2] = SP * z + CP * c; return out; }
+    hor(x, y, z, th, out) { const c = x * Math.cos(th) + y * Math.sin(th), s = x * Math.sin(th) - y * Math.cos(th); out[0] = CP * z - SP * c; out[1] = -s; out[2] = SP * z + CP * c;
+      if (this.tilt) { const ct = Math.cos(this.tilt), st = Math.sin(this.tilt), N = out[0], E = out[1]; out[0] = N * ct + E * st; out[1] = -N * st + E * ct; }   // v0.10.50 天傾西北（〈天文訓〉「天傾西北，故日月星辰移焉」）：o.tilt 弧度，天球繞天頂轉，北辰從正北偏向西北
+      return out; }
     // 二十八宿此刻在哪（v0.9.21 見聞錄記當季看過的宿）：各宿星的平均方向換成地平座標；alt 高度（度）、south 在南半天、mer 離子午線多遠（東西分量，越小越接近中天）
     xiuNow(g) {
       const E = this.ephem(g), out = [], tmp = [0, 0, 0];
@@ -157,6 +159,7 @@
     }
 
     draw(g, o) {
+      this.tilt = o.tilt || 0;
       const ctx = this.ctx, W = this.cv.width, H = this.cv.height, dpr = this.dpr || 1, now = o.now, dt = o.dt;
       this.setView(o.az, o.alt, o.zoom);
       const E = this.ephem(g), w = g.world, dayK = g.daylight(), night = 1 - dayK, tw = 1 - Math.abs(2 * dayK - 1);
@@ -188,7 +191,7 @@
       // —— 銀河：夜裡、沒月亮、晴才看得清
       const mwK = sm(0.6, 1, night) * clear * (1 - Math.min(1, moonK * 1.4));   // 月亮一圓，銀河就看不見了
       if (mwK > 0.01) {
-        const key = [th, this.az, this.alt, this.zoom, W, H], k0 = this.mwKey, moved = !k0 ? 9 : Math.abs(key[0] - k0[0]) + Math.abs(key[1] - k0[1]) + Math.abs(key[2] - k0[2]) + Math.abs(key[3] - k0[3]) * 0.05 + (key[4] !== k0[4] || key[5] !== k0[5] ? 9 : 0);
+        const key = [th + this.tilt * 3, this.az, this.alt, this.zoom, W, H], k0 = this.mwKey, moved = !k0 ? 9 : Math.abs(key[0] - k0[0]) + Math.abs(key[1] - k0[1]) + Math.abs(key[2] - k0[2]) + Math.abs(key[3] - k0[3]) * 0.05 + (key[4] !== k0[4] || key[5] !== k0[5] ? 9 : 0);
         if (moved > 1e-7 || now < this.mwT) { this.drawMilky(th); this.mwKey = key; this.mwT = now; }   // v0.9.64：天一轉、頭一轉就跟著重畫（原本每 0.12 息才畫一次，星每幀動、銀河一格一格跳；量過畫一次不到 1 毫秒）；完全沒動照舊用存著的那張
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = mwK; ctx.imageSmoothingEnabled = true; ctx.drawImage(this.mwC, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
       }
