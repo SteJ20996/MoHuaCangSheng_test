@@ -327,7 +327,7 @@
         { const nm = this.named(); if (this.nameSig !== nm && root.CH2_HELP && CH2_HELP.names) { this.nameSig = nm; CH2_HELP.names(nm); } }   // v0.10.44 生存之道裡的名字跟著識破了沒有換
         if (root.CH2_ACH) root.CH2_ACH.tick(this, g, dt);   // v0.10.23 成就「幽都」一組（每一息看一次存檔）
         this.winterTick(dt);   // v0.10.45 立冬倒數（地上、紙背都走）
-        if (root.CH2_XIONG && this.back) root.CH2_XIONG.tick(this, g, dt);   // v0.10.40 四凶（窮奇）、燈帽滅著的時間、還沒做的凶那一道關
+        if (root.CH2_XIONG && this.back) root.CH2_XIONG.tick(this, g, dt);   // v0.10.40 四凶（窮奇；v0.10.47 檮杌）、燈帽滅著的時間、還沒做的凶那一道關
         if (!this.crack() && p.key2 && p.gongStele) { this.crackT = (this.crackT || 0) - dt; if (this.crackT <= 0) { this.crackT = 2; this.placeCrack(); } }   // 地縫找不到位置時兩息再找一次
         if (g.under()) {
           const GD = root.CH2_GUIDE, lead = GD && GD.busy(this, 'y');   // v0.10.33 右邊那隻在前頭帶路時，地縫邊只蹲著左邊那隻
@@ -1443,7 +1443,7 @@
       tuboSegs(e) { return Math.max(1, Math.ceil(TUBO.segs * Math.max(0, e.hp) / ((DB['土伯'] && DB['土伯'].hp) || 600) - 1e-9)); },   // 九屈：每掉九分之一的命斷一節
       tuboReach(e) { return 3 + Math.round((e.segs || TUBO.segs) * 2 / 3); },   // 衝多遠：九節九格，剩一節四格
       etick(e, p, d, dt) {   // 不跟著步子走的：斷節、身子的軌跡、衝撞的蓄勢與衝
-        if (e.type === '窮奇') { if (root.CH2_XIONG) root.CH2_XIONG.etick(this, g, e, p, d, dt); return; }   // v0.10.40
+        if (e.type === '窮奇' || e.type === '檮杌') { if (root.CH2_XIONG) root.CH2_XIONG.etick(this, g, e, p, d, dt); return; }   // v0.10.40；v0.10.47 檮杌
         if (e.type === '玄狐') { if (e.cd > 0) e.cd -= dt; if (e.flee > 0) e.flee -= dt; return; }   // v0.10.9
         if (e.type === '玄蛇') { if (e.cd > 0) e.cd -= dt; if (e.up > 0) e.up -= dt; return; }   // v0.10.11
         if (e.type === '玄豹') { if (e.cd > 0) e.cd -= dt; if (e.back > 0) e.back -= dt; if (e.windT > 0) { e.windT -= dt; if (e.windT <= 0) { e.windT = 0; e.leap = true; e.moveT = 0; } } return; }   // v0.10.10
@@ -1527,11 +1527,12 @@
         return true;
       },
       calm() { return !!(g.diff && g.diff.key === 'story'); },   // v0.10.7 逍遙
+      takeK(e, tool) { return root.CH2_XIONG && root.CH2_XIONG.takeK ? root.CH2_XIONG.takeK(this, g, e, tool) : 1; },   // v0.10.47 game.js 的 strike() 問這裡：檮杌「告之則頑」
       hostile(e) {   // v0.10.38 game.js 的 foeBeside() 問這裡（拿著武器按 E 先打身旁的兇物）：土伯、玄豹、玄虎、玄蛇、蠹會主動傷人；逍遙的土伯只算惹了的；玄狐惹了才算，狐燈、拓、帶路的都不算
-        if (!e || ['黃獸', '后土', '噎鳴', '拓', '土伯', '玄豹', '玄虎', '玄蛇', '蠹', '玄狐', '窮奇'].indexOf(e.type) < 0) return null;   // 不是紙背的生靈：照本體的規則
+        if (!e || ['黃獸', '后土', '噎鳴', '拓', '土伯', '玄豹', '玄虎', '玄蛇', '蠹', '玄狐', '窮奇', '檮杌'].indexOf(e.type) < 0) return null;   // 不是紙背的生靈：照本體的規則
         if (e.guide || e.friend || ['黃獸', '后土', '噎鳴', '拓'].indexOf(e.type) >= 0) return false;
-        if ((e.type === '土伯' || e.type === '窮奇') && this.calm()) return e.provoked > 0 || !!e.angry;   // v0.10.40 窮奇照土伯
-        if (e.type === '窮奇') return true;
+        if ((e.type === '土伯' || e.type === '窮奇' || e.type === '檮杌') && this.calm()) return e.provoked > 0 || !!e.angry;   // v0.10.40 窮奇照土伯；v0.10.47 檮杌
+        if (e.type === '窮奇' || e.type === '檮杌') return true;
         return ['土伯', '玄豹', '玄虎', '玄蛇', '蠹'].indexOf(e.type) >= 0 || (e.type === '玄狐' && (e.provoked > 0 || !!e.angry));
       },
       onHit(e, dmg) {   // 被土伯打中：抹上血手印（game.js 的 hit() 呼叫）；逍遙不抹
@@ -1577,7 +1578,7 @@
       drawEnt(R, e, px, py, T, now) {   // 黃獸：一個淡金的大「獸」字，身下一圈暈；土伯：「伯」字帶角，身後拖著九屈的身子
         if (e.type === '土伯') return this.drawTubo(R, e, px, py, T, now);
         if (e.type === '后土' && !this.named()) { R.drawGlyph('土正', DB['后土'].ink, px, py, T * 0.55, 0, 1); return true; }   // v0.10.44 假名：識破以前，他在地上畫成「土正」
-        if (e.type === '窮奇' && root.CH2_XIONG) return root.CH2_XIONG.drawEnt(this, g, R, e, px, py, T, now);   // v0.10.40
+        if ((e.type === '窮奇' || e.type === '檮杌') && root.CH2_XIONG) return root.CH2_XIONG.drawEnt(this, g, R, e, px, py, T, now);   // v0.10.40；v0.10.47 檮杌
         if (e.type === '玄蛇') {   // v0.10.11 玄蛇：浮上來才畫成「蛇」（沉著只畫水紋，在 drawLit）
           if (!(e.up > 0)) return true; const c = R.ctx; c.save(); c.strokeStyle = 'rgba(159,188,174,0.7)'; c.lineWidth = T * 0.14; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283 + now * 2, rr = T * 0.42; const xx = px + Math.cos(a) * rr, yy = py + Math.sin(a) * rr * 0.6; if (i) c.lineTo(xx, yy); else c.moveTo(xx, yy); } c.stroke(); c.restore();
           R.drawGlyph('蛇', '#9fbcae', px, py, T * 0.92, 0, 1); return true;

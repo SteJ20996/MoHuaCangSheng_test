@@ -7190,9 +7190,9 @@ const result = await page.evaluate(async () => {
         const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕', '窮奇'].indexOf(t) < 0);
         const been1 = st.been; st.been = 0; const hShut = g.codexHtml(), nShut = g.codexList().length; st.been = 1;
         const h0 = g.codexHtml(); p.creatures.push('土伯', '燕'); const h1 = g.codexHtml(); p.creatures = cr0; p.codex = keepCodex; const nOpen = g.codexList().length; st.been = been1;
-        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-one (v0.10.40: Qiongqi)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 21, { nShut, nOpen });
+        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-two (v0.10.40: Qiongqi; v0.10.47: Taowu)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 22, { nShut, nOpen });
         const cards = (h) => (h.split('<h3>幽都</h3>')[1] || '').split('<h3>')[0];
-        ok('v0.10.23: the bestiary gains a Youdu group of nine (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 9 && (cards(h1).match(/codex-card locked/g) || []).length === 7 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
+        ok('v0.10.23: the bestiary gains a Youdu group of ten (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi; v0.10.47 Taowu), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 10 && (cards(h1).match(/codex-card locked/g) || []).length === 8 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = cB[0] + 1; p.y = p.ry = cB[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
@@ -7347,8 +7347,8 @@ const result = await page.evaluate(async () => {
           r.houtu = /少皞/.test(hT) && /還有三個/.test(hT) && !/少皞/.test(hT2);
           B.chunks.clear(); r.regen = B.get(gt.x, gt.y) === '坦' || B.shapeAt(gt.x, gt.y) !== 'gate';
           C.tick(0.1); r.noRespawn = !X.alive(C);
-          // 檮杌還沒做：東北繫上，往第二塊的關先開
-          st.knots = { NE: g.day() }; document.querySelectorAll('.toast').forEach(t => t.remove()); C.tick(0.1); r.later = !!(st.open && st.open['2-1']) && C.plateOpen(B.knots.find(k => k.id === 'SW'));
+          // v0.10.47 起往大幽（第二塊）的關由檮杌卡著：東北繫上，關不再自己開
+          if (st.open) delete st.open['2-1']; st.knots = { NE: g.day() }; document.querySelectorAll('.toast').forEach(t => t.remove()); C.tick(0.1); r.later = !(st.open && st.open['2-1']) && !C.plateOpen(B.knots.find(k => k.id === 'SW'));
           for (const t of B.P.gates) for (let y = t.y - 3; y <= t.y + 3; y++) for (let x = t.x - 3; x <= t.x + 3; x++) if (B.shapeAt(x, y) === 'gate') gateUndo.push([x, y]);
         } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
         finally {
@@ -7362,7 +7362,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.40: “eats people head first” — next to you it crouches (a red 首 over your head), then springs at your head: it hurts and the lamp hat goes out for twelve seconds; step away while it crouches and it misses', !r.err && r.head.wound && r.head.hit && r.head.out && r.head.hat[0] && r.head.hat[1] && r.head.back && r.head.miss, r);
         ok('v0.10.40: “it has wings” — from a distance it rises and its shadow falls where you stand; walls between do not stop it; it lands there (hurting you if you stayed) and is dazed a moment; step away and it lands on nothing', !r.err && r.leap.rise && r.leap.landed && r.leap.hit && r.leap.stun && r.leap.miss, r);
         ok('v0.10.40: it never leaves the tip (go far and it goes back to its hall); on 逍遙 it neither springs nor flies unless provoked', !r.err && r.leash && r.calm, r);
-        ok('v0.10.40: slain, its bones loosen from the seam — the gate to the northeast plate opens (the gate’s bone turns to hard road, also after the back is regenerated), the northeast corner becomes the next step, Houtu speaks of it once, and it does not come back; until Taowu exists, tying the northeast opens the gate to the second plate', !r.err && r.kill.gone && r.kill.qq && r.kill.open && r.kill.tan > 0 && r.kill.guan === 0 && r.kill.walk && r.kill.ne && r.kill.toast && r.houtu && r.regen && r.noRespawn && r.later, r);
+        ok('v0.10.40: slain, its bones loosen from the seam — the gate to the northeast plate opens (the gate’s bone turns to hard road, also after the back is regenerated), the northeast corner becomes the next step, Houtu speaks of it once, and it does not come back; tying the northeast no longer opens the gate to Dayou by itself (v0.10.47: Taowu holds it)', !r.err && r.kill.gone && r.kill.qq && r.kill.open && r.kill.tan > 0 && r.kill.guan === 0 && r.kill.walk && r.kill.ne && r.kill.toast && r.houtu && r.regen && r.noRespawn && r.later, r);
       }
       { // v0.10.41（使用者選 D）說話框貼在說話的生靈旁邊，尾巴指著牠；后土帶路標在地圖上；紙背升級的燈帽 1899 → 2000
         const been0 = p.ch2.been, fuel0 = p.worn['帽'] && p.worn['帽'].fuel, r = {}, keepG = JSON.stringify(p.ch2.guide || null), added = [];
@@ -7678,6 +7678,59 @@ const result = await page.evaluate(async () => {
         ok('v0.10.46 (user: “就用大玄、玄丘、大幽”): the three plates are named from the Classic of Regions Within the Seas — 大玄 (the rift’s plate), 大幽 (southeast and southwest), 玄丘 (northeast) — in English Daxuan, Dayou, Xuanqiu, in Japanese the same characters', !r.err && r.names && r.lang && Object.values(r.lang).every(Boolean), { names: r.names, lang: r.lang, err: r.err });
         ok('v0.10.46: the first time you walk into a plate its name comes up with its line from the classic (once per plate; it waits a few seconds after you arrive so the 幽都 title can be read)', !r.err && r.enter && Object.values(r.enter).every(Boolean), r.enter || r);
         ok('v0.10.46: the gate opening, the root roads, the journal (plates walked), Houtu’s first words, the Qiongqi step, the Way to Survive and the bone tile all use the names instead of “the first plate”', !r.err && r.text && Object.values(r.text).every(Boolean), r.text || r);
+      }
+      { // v0.10.47（使用者：「跟著你的建議走」，DAILY〈一百九十八〉）檮杌：東北繫上才醒、告之則頑（同一樣兵器連打越打越頑）、舍之則嚚（不打就吼，懼）、斃了開往大幽的關、后土與噎鳴各說一回
+        const r = {}, keep47 = JSON.stringify(p.ch2), hat47 = JSON.stringify(p.worn['帽'] || null), was47 = g.under(), px47 = p.x, py47 = p.y, tools47 = p.tools, tool47 = p.tool, hp47 = p.hp, gateUndo = [];
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
+        const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
+        const X = window.CH2_XIONG, TW = X.TW;
+        try {
+          C.noCut = true; if (!was47) C.cross('back'); close(); clr();
+          const B = g.world, E = C.backEnts, st = C.st(), L2 = C.lairOf(2);
+          for (const k of ['flip', 'end', 'winter', 'twSeen', 'twWanTip', 'twYinTip', 'named', 'namedDay', 'kinTold', 'trees']) delete st[k]; st.hv = 44;   // 前面的測試留下的識破、終局紀錄會讓后土說終局的那一句
+          st.nw = st.nw || g.day(); st.xiong = { qq: g.day() }; st.open = { '0-2': 1 }; st.knots = { NE: g.day() }; st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: { NE: 1 }, qqTold: 1, trees: 0 }; st.knotTip = 1; st.root1 = st.root1 || g.day(); st.yeming = { job: 9, met: 1, yd: 2 };
+          const gt = B.P.gates.find(t => t.a === 2 && t.b === 1); for (let y = gt.y - 3; y <= gt.y + 3; y++) for (let x = gt.x - 3; x <= gt.x + 3; x++) gateUndo.push([x, y, B.get(x, y)]);
+          E.list = E.list.filter(e => e.type !== '檮杌');
+          // 走近玄丘的塊尖：生出來、醒、說牠是什麼；命條、建議下一步、大地圖的指路都指著牠；噎鳴說斗柄在抖
+          const at = (() => { for (let q = 4; q <= 20; q++) for (let dy = -q; dy <= q; dy++) for (let dx = -q; dx <= q; dx++) { const x = L2.x + dx, y = L2.y + dy, d = G.DB[B.get(x, y)]; if (Math.max(Math.abs(dx), Math.abs(dy)) === q && d && d.walk > 0 && B.get(x, y) !== '黑' && !E.at(x, y)) return [x, y]; } return [L2.x + 6, L2.y]; })();
+          p.x = p.rx = at[0]; p.y = p.ry = at[1]; C.tick(0.1); const e = X.alive(C, '檮杌'), t0 = toasts(); clr();
+          g.bossSig = ''; g.bossBar(); const bar = document.getElementById('bossbar-name').textContent + '|' + document.getElementById('bossbar-note').textContent;
+          const ns = g.nextSteps().find(q => q.id === 'ch2-tw'), mk = (C.guidePlaces ? C.guidePlaces() : []), yl = CH2_CORNERS.yemingLines(C, g, true).join('');
+          r.wake = { e: !!e && e.awake && e.hp >= TW.hp, toast: /檮杌/.test(t0) && /告之則頑/.test(t0), bar: /檮杌/.test(bar) && /玄丘/.test(bar), next: !!ns && /檮杌/.test(ns.t) && /大幽/.test(ns.d), place: !!X.place(C) && X.place(C).id === 'yd-tw', yem: /斗柄在抖/.test(yl) && /以亂天常/.test(yl), noGate: !C.plateOpen(B.knots.find(k => k.id === 'SW')) };
+          // 告之則頑：同一樣兵器連打一下比一下打不動，換一樣兵器重新算；strike() 照這個打折
+          e.wan = null; const ks = [C.takeK(e, '劍'), C.takeK(e, '劍'), C.takeK(e, '劍'), C.takeK(e, '劍'), C.takeK(e, '劍'), C.takeK(e, '刀')].join(',');
+          const hp0 = e.hp; e.wan = { t: '刀', n: 0 }; const d1 = g.strike(e, e.x, e.y, 100, '劍').dmg, d2 = g.strike(e, e.x, e.y, 100, '劍').dmg; e.hp = hp0;
+          r.wan = { ks: ks === '1,0.75,0.5,0.25,0.25,1', strike: d1 > 0 && Math.abs(d2 / d1 - 0.75) < 1e-3, tip: /告之則頑/.test(toasts()) };
+          clr();
+          // 舍之則嚚：五息沒打到牠，鼓起喉嚨，一息多以後吼：六格內命 −、懼；六格外沒事
+          p.x = p.rx = e.x + 2; p.y = p.ry = e.y; p.fearT = 0; p.lastHit = null; e.yin = null; e.yinCD = 0; e.idle = TW.yinIdle; X.etick(C, g, e, p, 2, 0.05); const wind = !!e.yin;
+          X.etick(C, g, e, p, 2, TW.yinWind + 0.1); const fear = p.fearT >= TW.yinFear - 1e-6, hit = !!p.lastHit;
+          p.fearT = 0; p.x = p.rx = e.x + TW.yinR + 3; e.yinCD = 0; e.idle = TW.yinIdle; X.etick(C, g, e, p, TW.yinR + 3, 0.05); X.etick(C, g, e, p, TW.yinR + 3, TW.yinWind + 0.1); const farOk = !(p.fearT > 0);
+          e.idle = 0; C.takeK(e, '斧'); const reset = e.idle === 0;
+          r.yin = { wind, fear, hit, farOk, reset };
+          // 斃了：往大幽的關開了；后土說顓頊的不才子（不說是他父親）；噎鳴說斗柄穩了
+          clr(); e.hp = 0; g.kill(e); const tk = toasts();
+          r.kill = { gone: !X.alive(C, '檮杌'), tw: !!(st.xiong && st.xiong.tw), open: !!(st.open && st.open['2-1']) && C.plateOpen(B.knots.find(k => k.id === 'SW')), toast: /檮杌斃/.test(tk) && /關開了/.test(tk) && /大幽/.test(tk) };
+          g.talking = null; C.talkHoutu(false); const ht = txt(); close();
+          const yl2 = CH2_CORNERS.yemingLines(C, g, true).join('');
+          r.talk = { houtu: /顓頊的不才子/.test(ht) && /爭過帝/.test(ht) && /還有兩個/.test(ht) && !/我父親/.test(ht), yem: /斗柄穩了/.test(yl2) };
+          // 生存之道、魔物誌
+          const help = CH2_HELP.ENTRIES.find(x => x.t[0] === '檮杌'), sub = CH2_HELP.SUBS.find(x => x.zh === '四凶'), card = CH2_CODEX.list.find(c => c.id === '檮杌');
+          r.docs = { help: !!help && /告之則頑/.test(help.b[0]) && /stubborn/.test(help.b[1]) && /頑/.test(help.b[2]) && !!help.g, sub: !!sub && sub.k.indexOf('檮杌') >= 0, card: !!card && /顓頊有不才子/.test(card.from) && !!card.enNote && !!card.jaNote, db: G.DB['檮杌'] && G.DB['檮杌'].en === 'Taowu' };
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          close(); clr(); p.fearT = 0;
+          if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => e.type !== '檮杌');
+          if (C.back) for (const [x, y, ch] of gateUndo) C.back.set(x, y, ch);
+          if (!was47 && g.under()) C.cross('front');
+          p.ch2 = JSON.parse(keep47); const h47 = JSON.parse(hat47); if (h47) p.worn['帽'] = h47; else delete p.worn['帽'];
+          p.tools = tools47; p.tool = tool47; p.hp = hp47; p.x = p.rx = px47; p.y = p.ry = py47; C.noCut = false; g.barSig = ''; g.bossSig = ''; C.tick(0.016);
+        }
+        ok('v0.10.47 (user: “跟著你的建議走”): Taowu wakes in the hall at Xuanqiu’s tip once the northeast is tied — it says what it is (“told, it grew stubborn; left alone, it bawled”), shows on the boss bar, is the next step and on the map; Yeming says the Dipper’s handle trembles; the gate to Dayou stays shut', !r.err && r.wake && Object.values(r.wake).every(Boolean), r.wake || r);
+        ok('v0.10.47: told, it grows stubborn — the same weapon does 100%, 75%, 50%, then 25%; switching weapons starts over; strike() applies it', !r.err && r.wan && Object.values(r.wan).every(Boolean), r.wan || r);
+        ok('v0.10.47: left alone, it bawls — five seconds unhit, its throat swells, then it roars: within six tiles you are hurt and afraid (cannot strike), further away nothing; hitting it resets the count', !r.err && r.yin && Object.values(r.yin).every(Boolean), r.yin || r);
+        ok('v0.10.47: slain, the gate to Dayou opens; Houtu speaks of Zhuanxu’s worthless son and of Gonggong fighting Zhuanxu without saying whose son he is; Yeming says the year has steadied; it has a Way to Survive entry and a bestiary card', !r.err && r.kill && Object.values(r.kill).every(Boolean) && r.talk && Object.values(r.talk).every(Boolean) && r.docs && Object.values(r.docs).every(Boolean), { kill: r.kill, talk: r.talk, docs: r.docs, err: r.err });
       }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};
