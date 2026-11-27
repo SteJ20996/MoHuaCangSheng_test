@@ -7885,6 +7885,44 @@ const result = await page.evaluate(async () => {
         ok('v0.10.52: facing a light-mark’s flower, E opens the jump list (and a pick button) instead of picking it; jumping costs 5 stamina and no talisman paper; picked, the mark is gone; across a sealed seam it can’t be reached; the big map shows the nearest three; Next step mentions it', !r.err && r.go && Object.values(r.go).every(Boolean), { go: r.go, dbg: r.goDbg, err: r.err });
         ok('v0.10.52: the net (〈用民〉“壹引其綱，萬目皆張”) — the rift and each tied knot are meshes; face a tied knot and press E (or choose it at the rift) to slide to another for 5 stamina (the panel calls him 土正 until you have named him); not while the paper turns, not once the strands are cut, not on the web', !r.err && r.net && Object.values(r.net).every(Boolean) && r.docs && Object.values(r.docs).every(Boolean), { net: r.net, dbg: r.netDbg, docs: r.docs, err: r.err });
       }
+      { // v0.10.53（使用者：「若華數量要不要漲一點」→「甲」，DAILY〈二百零五〉）初見后土，他遞過三朵若華；只一次
+        const r = {}, keep53 = JSON.stringify(p.ch2), was53 = g.under(), px53 = p.x, py53 = p.y, bag53 = p.bag, sel53 = p.sel;
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
+        let newBags = [];
+        try {
+          C.noCut = true; if (!was53) C.cross('back'); close();
+          const B = g.world, st = C.st(), gt = B.gates[0];
+          for (const k of ['huaGift', 'flip', 'end', 'named', 'namedBy', 'knotTip']) delete st[k]; st.nw = st.nw || g.day(); st.knots = {};
+          if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => e.type !== '后土' && e.type !== '噎鳴');
+          p.bag = [{ n: '螢囊', c: 1 }]; p.sel = 0; p.x = p.rx = gt.x; p.y = p.ry = gt.y + 1;
+          // 初見：開場白裡多一句「往身後一遞」，囊裡多三朵
+          st.houtu = { gate: gt.id, due: 0 }; const h0 = g.count('華'); C.houtuTick(); const t1 = txt();
+          r.first = { talk: /往身後一遞/.test(t1) && /斃了共工|打死我父親/.test(t1), got: g.count('華') === h0 + 3, flag: !!st.huaGift, float: g.fx.some(f => f.type === 'float' && /3/.test(f.text || '')) };
+          close();
+          // 開場白重演（沒記上四維）：那一句不再出現、不再多給
+          delete st.knotTip; st.houtu = { gate: gt.id, due: 1e12 }; g.talking = null; C.talkHoutu(false); const t2 = txt(); close();
+          r.once = { replay: /斃了共工|打死我父親/.test(t2) && !/往身後一遞/.test(t2), same: g.count('華') === h0 + 3 };
+          // 囊滿：用小囊擱在腳邊
+          delete st.huaGift; const keys = new Set(B.bags.keys()); const hold = p.bag; p.bag = [{ n: '螢囊', c: 1 }]; for (let i = 0; i < 80 && g.canAdd('華', 1); i++) p.bag.push({ n: '石', c: 1, q: 'x' + i });
+          g.message('-'); C.huaGift(); newBags = [...B.bags.keys()].filter(k => !keys.has(k)); const sack = newBags.some(k => B.bags.get(k).some(s0 => s0.n === '華' && s0.c === 3));
+          r.full = { sack, msg: /囊滿/.test(g.msgText || '') }; p.bag = hold;
+          // 舊存檔（見過他、沒拿過）：沒有別的話要說時補給一次
+          delete st.huaGift; st.knotTip = 1; st.houtu = { gate: gt.id, told: 1, met: g.day(), heard: {} }; const h1 = g.count('華'); let gave = 0, pages = [];
+          for (let i = 0; i < 8; i++) { g.talking = null; C.talkHoutu(false); const t = txt(); pages.push(t.slice(0, 30)); if (/折下三朵若華/.test(t)) gave++; close(); }
+          r.old = { gave: gave === 1, got: g.count('華') === h1 + 3, pages };
+          // 網頁版（只到第一條根）：后土不在，不給
+          delete st.huaGift; C.mode = 'first'; st.houtu = { gate: gt.id, due: 0 }; const h2 = g.count('華'); C.houtuTick(); r.web = !g.talking && g.count('華') === h2 && !st.huaGift; C.mode = 'full';
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          close();
+          for (const k of newBags) { const [bx, by] = k.split(',').map(Number); g.world.bags.delete(k); if (g.world.get(bx, by) === '囊') g.world.set(bx, by, '白'); }
+          if (!was53 && g.under()) C.cross('front');
+          p.ch2 = JSON.parse(keep53); p.bag = bag53; p.sel = sel53; p.x = p.rx = px53; p.y = p.ry = py53; C.mode = 'full'; C.noCut = false; g.barSig = ''; C.tick(0.016);
+        }
+        ok('v0.10.53 (user chose “甲”): the first time Houtu speaks, he holds out three Ruo flowers behind him without turning round (+3 in your bag); only once — a replayed opening leaves the line out', !r.err && Object.values(r.first).every(Boolean) && Object.values(r.once).every(Boolean), { first: r.first, once: r.once, err: r.err });
+        ok('v0.10.53: bag full, the three flowers go in a small bag at your feet; an older save that met him without them gets them once, after any story lines and before his daily repeats; not on the web (he isn’t there)', !r.err && r.full && Object.values(r.full).every(Boolean) && r.old && r.old.gave && r.old.got && r.web, { full: r.full, old: r.old, web: r.web, err: r.err });
+      }
       { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
         const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;
         const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
