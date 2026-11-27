@@ -7999,7 +7999,7 @@ const result = await page.evaluate(async () => {
       { // v0.10.58（使用者：「照建議」——所有大魔王戰一起接，DAILY〈二百零八〉五、〈二百一十〉）戰鬥音樂：放哪一種、背景聲讓開、斃了收在贏、拍子
         const r = {}, M = window.FIGHT_MUSIC, calls = [], keepWant = M && M.want, keep58 = { fight: p.fight, trial: p.trial, ch2: JSON.stringify(p.ch2), mo: g.musicOn, und: g.under };
         try {
-          r.api = !!M && typeof M.want === 'function' && typeof M.clock === 'function' && M.FLAV.boss.bpm === 144 && M.FLAV.gong.bpm === 152 && M.clock() === null;
+          r.api = !!M && typeof M.want === 'function' && typeof M.clock === 'function' && M.FLAV.boss.bpm === 144 && M.FLAV.gong.bpm === 158 && M.clock() === null;   // v0.10.59 共工那首 152 → 158
           M.want = (k, o) => { calls.push([k, (o && o.how) || '']); return null; };
           const last = () => calls[calls.length - 1] || [];
           g.musicOn = true; g.musicKind = ''; g.musicT = 0; g.fightClock = null; g.bossZero = null;
@@ -8007,7 +8007,7 @@ const result = await page.evaluate(async () => {
           r.boss = last()[0] === 'boss' && g.fightKind() === 'boss' && g.ambScene() === '';
           const b0 = g.fightClock.beat; g.musicTick(0.5, false); r.beat = g.fightClock.src === 'game' && Math.abs(g.fightClock.beat - b0 - 0.5 * 144 / 60) < 1e-3;
           const b1 = g.fightClock.beat; g.musicTick(0.5, true); r.paused = g.fightClock.beat === b1;
-          p.fight = { id: '共工' }; g.musicTick(0.1, false); r.gong = last()[0] === 'gong' && g.fightClock.bpm === 152;
+          p.fight = { id: '共工' }; g.musicTick(0.1, false); r.gong = last()[0] === 'gong' && g.fightClock.bpm === 158;
           p.fight = { id: '封豨', away: true }; r.away = g.fightKind() === '';
           p.fight = null; g.bossZero = { until: performance.now() + 5000 }; g.musicTick(0.1, false); r.win = last()[0] === '' && last()[1] === 'win' && g.fightClock.kind === '' && g.fightClock.beat === 0;
           g.bossZero = null; C.slainT = performance.now() - 50; p.fight = { id: '修蛇' }; g.musicTick(0.6, false); p.fight = null; g.musicTick(0.1, false); r.plain = last()[0] === '' && last()[1] === '';   // 剛在別處斃了一隻凶（這一首開始以前）：走開照常淡出，不算贏
@@ -8018,7 +8018,7 @@ const result = await page.evaluate(async () => {
         } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
         finally { if (M) M.want = keepWant; p.fight = keep58.fight; p.trial = keep58.trial; p.ch2 = JSON.parse(keep58.ch2); g.musicOn = keep58.mo; g.under = keep58.und; g.musicKind = ''; g.bossZero = null; g.fightClock = null; }
         ok('v0.10.58 (user: “照建議”): fight music plays in great-fiend fights (boss), against Gonggong and in the paper-turning fight with Houtu (gong) and in Xuanwu’s trials; the ambience steps aside; leaving the arena stops it; a kill ends on the win cadence, walking away on a plain fade', !r.err && r.api && r.boss && r.gong && r.away && r.win && r.plain && r.ch2Win && r.trial && r.flip && r.front, r);
-        ok('v0.10.58: the fight has a beat clock for the next version’s Hundun (識歌舞): from the music when it plays, otherwise counted in game time (144 / 152 a minute) and held while paused; with music switched off nothing is started', !r.err && r.beat && r.paused && r.off, r);
+        ok('v0.10.58: the fight has a beat clock for the next version’s Hundun (識歌舞): from the music when it plays, otherwise counted in game time (144 / 158 a minute) and held while paused; with music switched off nothing is started', !r.err && r.beat && r.paused && r.off, r);
       }
       { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
         const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;
