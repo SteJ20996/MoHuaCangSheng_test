@@ -57,6 +57,29 @@ if (process.env.XIEYI_EXE && /\.exe$/i.test(process.env.XIEYI_EXE)) {
     ok('the exe is InkWild.exe and its version is the game\'s GAME_VER (v0.9.43)', /InkWild\.exe$/i.test(process.env.XIEYI_EXE) && str.OriginalFilename === 'InkWild.exe' && fv === gv && str.FileVersion === gv && str.ProductVersion === gv, { gv, fv, str });
   } catch (e) { ok('the exe carries the InkWild icon in seven sizes, 16 to 256 (v0.9.42)', false, e.message); }
 }
+// v0.9.155 點「落筆」到遊戲就緒。落筆在點的那一下同步生成整座島，Playwright 的 click 要等頁面回應這一下；
+// GitHub 的 Windows 測試機偶爾很慢（2026-11-27 ch1 那一回，打包好的 exe 點了三十秒沒回、同一份開發版與 Linux 都過，重跑也過）。
+// 點與等都放寬到四十五秒；逾時就再試一次，再逾時才算失敗。再試之前先看第一下是不是其實已經生效（遊戲已經在、或起始頁已經收起來），
+// 是的話只再等、不再點——起始頁收起來以後再點「落筆」只會又一次逾時。
+const START_T = 45000;
+const startNew = async (page, label) => {
+  const within = (p, ms) => Promise.race([p.catch(() => null), new Promise(r => setTimeout(() => r(null), ms))]);   // 頁面卡住時 evaluate 不會自己逾時
+  const state = () => within(page.evaluate(() => window.XIEYI && window.XIEYI.game ? 'game'
+    : (document.getElementById('start') && !document.getElementById('start').classList.contains('hidden') ? 'start' : 'busy')), START_T);
+  for (let i = 0; i < 2; i++) {
+    try {
+      const st = await state();
+      if (st === 'start') await page.click('#btn-new', { timeout: START_T });
+      await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: START_T });
+      if (i) console.log('NOTE 落筆 (' + label + ') was ready on the second try');
+      return;
+    } catch (e) {
+      const msg = String(e && e.message || e);
+      if (i || !/timeout/i.test(msg)) throw e;
+      console.log('NOTE 落筆 (' + label + ') timed out after ' + START_T / 1000 + 's, trying once more: ' + msg.split('\n')[0]);
+    }
+  }
+};
 try {
   let { app, page } = await launch();
   const info = await page.evaluate(() => ({ title: document.title, start: !document.getElementById('start').classList.contains('hidden'), help: !!document.getElementById('btn-help'), pad: !!document.getElementById('btn-pad') && typeof window.PAD === 'object', file: location.protocol, cs: document.characterSet }));
@@ -78,7 +101,7 @@ try {
     return r;
   });
   ok('the fonts come with the app: 霞鶩文楷 and 思源宋體 load from app/fonts, nothing from Google Fonts (v0.9.43)', fonts.local && fonts.a > 0 && fonts.b > 0 && fonts.okA && fonts.okB && !fonts.links && !fonts.net.length, fonts);
-  await page.click('#btn-new'); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
+  await startNew(page, 'first island');
   const seed = await page.evaluate(() => { const g = window.XIEYI.game; g.save(); return g.world.seed; });
   ok('落筆 starts a new island and it can be saved', seed !== undefined, seed);
   // v0.9.43：存檔也寫成檔案（userData/saves/鍵.sav，給 Steam Cloud 同步），內容就是 localStorage 那一格
@@ -132,7 +155,7 @@ try {
   ({ app, page } = await launch(B));
   const b1 = await look();
   ok('a second Steam account on the same computer starts clean: no saves and none of the first account\'s achievements (v0.9.146)', b1.acct && b1.acct.mode === 'other' && b1.dir === dirB && b1.one === null && !b1.ach, { acct: b1.acct, dir: b1.dir, one: !!b1.one, ach: b1.ach });
-  await page.click('#btn-new'); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
+  await startNew(page, 'second Steam account');
   await page.evaluate(() => { const g = window.XIEYI.game; g.save(); g.ach('CRAFT'); });
   ok('the second account\'s saves go to its own folder and leave the first account\'s files alone (v0.9.146)', fs.existsSync(path.join(dirB, 'xieyi.live.sav')) && fs.existsSync(path.join(dirB, 'xieyi.ach.sav')) && fs.readdirSync(dirA).sort().join(',') === listA, { b: fs.readdirSync(dirB), a: fs.readdirSync(dirA) });
   await app.close();
