@@ -7955,9 +7955,9 @@ const result = await page.evaluate(async () => {
           let blackLeft = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (B.get(cx + dx, cy + dy) === '黑') blackLeft++;
           r.bank = { tuo, dryOpen, dry, ashore, water: blackLeft === 25 };
           // 大地圖：看過的地方的小囊寫一個「囊」（扔的淡一點）
-          const cv = document.getElementById('bigmap'), ctx = cv.getContext('2d'), ft = ctx.fillText, seen = [], alpha = [];
-          ctx.fillText = function (t, ...a) { if (String(t) === '囊') { seen.push(t); alpha.push(this.globalAlpha); } return ft.call(this, t, ...a); };
-          try { g.renderer.drawBigMap(g, cv); } finally { ctx.fillText = ft; }
+          const P2 = CanvasRenderingContext2D.prototype, ft = P2.fillText, seen = [], alpha = [];   // 照 v0.9.10 那樣換原型上的 fillText（別在那張畫布上掛自己的，會擋住後面的測試）
+          P2.fillText = function (t) { if (String(t) === '囊') { seen.push(t); alpha.push(this.globalAlpha); } return ft.apply(this, arguments); };
+          try { g.renderer.drawBigMap(g, document.getElementById('bigmap')); } finally { P2.fillText = ft; }
           r.map = { n: seen.length >= 2, faded: alpha.some(a => a < 0.9) && alpha.some(a => a > 0.99) };
           const H = CH2_HELP.ENTRIES.find(x => x.t[0] === '紙背');
           r.docs = !!H && /黑水裡扔的東西沉下去就沒了/.test(H.b[0]) && /sinks for good/.test(H.b[1]) && /沈んで戻らない/.test(H.b[2]) && /沉下去就沒了/.test(G.DB['黑'].flavor);
