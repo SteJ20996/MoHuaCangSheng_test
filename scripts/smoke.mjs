@@ -3953,6 +3953,29 @@ const result = await page.evaluate(async () => {
         EN.set('ja'); g.readPillarStele(); const jt = document.getElementById('read-title').textContent, jx = document.getElementById('read-text').textContent; EN.set(''); g.closeRead();
         ok('v0.9.152 (self-check): the stele beneath the Pillar reads in Japanese in the Japanese interface', jt === '天柱の下' && /曾子/.test(jx) && !/Teacher/.test(jx), { jt, jx: jx.slice(0, 60) });
       }
+      { // v0.9.154（使用者：「第一章我覺得也可以加」，同 main 的 v0.10.54，DAILY〈二百零六〉）大地圖標地上的小囊：看過的地方一枚「囊」印，扔的淡一點；荷包不標
+        const w = g.world, keys = new Set(w.bags.keys()), bag0 = p.bag, sel0 = p.sel, x0 = p.x, y0 = p.y, snap = [], made = [], r = {};
+        for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) snap.push([p.x + dx, p.y + dy, w.get(p.x + dx, p.y + dy)]);
+        try {
+          w.markSeen(p.x, p.y, 6);
+          const at = g.dropSack([{ n: '石', c: 1 }], true); if (at) made.push(U.key(at.x, at.y));
+          const ts = g.tossSpot(); if (ts) g.tossPut(ts, [{ n: '石', c: 1 }]);   // 扔的那一種（不走扔的那一面：測試走到這裡時遊戲可能停著）
+          for (const k of w.bags.keys()) if (!keys.has(k) && made.indexOf(k) < 0) made.push(k);
+          const pk = made.find(k => !(w.tossed && w.tossed.has(k))), purse = (() => { for (const [x, y, ch] of snap) { const k = U.key(x, y); if (!w.bags.has(k) && w.info(x, y).walk > 0 && !(x === p.x && y === p.y)) { w.set(x, y, '包'); w.bags.set(k, [{ n: '石', c: 1 }]); made.push(k); return k; } } return null; })();
+          const P2 = CanvasRenderingContext2D.prototype, ft = P2.fillText, seen = [];   // 照 v0.9.10 那樣換原型上的 fillText（別在那張畫布上掛自己的，會擋住後面的測試）
+          P2.fillText = function (t) { if (String(t) === '囊' || String(t) === '包') seen.push([String(t), this.globalAlpha]); return ft.apply(this, arguments); };
+          try { g.renderer.drawBigMap(g, document.getElementById('bigmap')); } finally { P2.fillText = ft; }
+          const nNang = [...w.bags.keys()].filter(k => { const [x, y] = U.unkey(k); return w.get(x, y) === '囊' && w.isSeen(x, y); }).length;
+          r.made = made.length; r.n = seen.filter(s0 => s0[0] === '囊').length === nNang && nNang >= 2; r.faded = seen.some(s0 => s0[1] < 0.9) && seen.some(s0 => s0[1] > 0.99);
+          r.noPurse = !!purse && !seen.some(s0 => s0[0] === '包'); r.drop = !!pk;
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          for (const k of made) { w.bags.delete(k); if (w.tossed) w.tossed.delete(k); }
+          for (const [x, y, ch] of snap) if (w.get(x, y) !== ch) w.set(x, y, ch);
+          p.bag = bag0; p.sel = sel0; p.x = p.rx = x0; p.y = p.ry = y0; g.barSig = ''; g.buildBag();
+        }
+        ok('v0.9.154 (user: “第一章我覺得也可以加”): the big map marks every seen bag on the ground with a small 囊 seal (bags left because yours was full, and discarded ones fainter); purses are not marked', !r.err && r.n && r.faded && r.noPurse && r.drop, r);
+      }
       const mode0 = XIEYI.Help.mode, stored0 = localStorage.getItem('xieyi.helpmode'); XIEYI.Help.setMode('topics');   // v0.9.148（審查⑳）玩家選的是專題
       g.toggleNext(); const hb = document.querySelector('#next-list .next-help'), hi = hb ? +hb.dataset.hi : -1; if (hb) hb.click();
       const it = XIEYI.Help.items[hi], helpOk = !!hb && !document.getElementById('help').classList.contains('hidden') && document.getElementById('nextstep').classList.contains('hidden') && !!it && it.el.classList.contains('flash') && !it.el.classList.contains('nohit');
@@ -7955,9 +7978,9 @@ const result = await page.evaluate(async () => {
           let blackLeft = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (B.get(cx + dx, cy + dy) === '黑') blackLeft++;
           r.bank = { tuo, dryOpen, dry, ashore, water: blackLeft === 25 };
           // 大地圖：看過的地方的小囊寫一個「囊」（扔的淡一點）
-          const cv = document.getElementById('bigmap'), ctx = cv.getContext('2d'), ft = ctx.fillText, seen = [], alpha = [];
-          ctx.fillText = function (t, ...a) { if (String(t) === '囊') { seen.push(t); alpha.push(this.globalAlpha); } return ft.call(this, t, ...a); };
-          try { g.renderer.drawBigMap(g, cv); } finally { ctx.fillText = ft; }
+          const P2 = CanvasRenderingContext2D.prototype, ft = P2.fillText, seen = [], alpha = [];   // 照 v0.9.10 那樣換原型上的 fillText（別在那張畫布上掛自己的，會擋住後面的測試）
+          P2.fillText = function (t) { if (String(t) === '囊') { seen.push(t); alpha.push(this.globalAlpha); } return ft.apply(this, arguments); };
+          try { g.renderer.drawBigMap(g, document.getElementById('bigmap')); } finally { P2.fillText = ft; }
           r.map = { n: seen.length >= 2, faded: alpha.some(a => a < 0.9) && alpha.some(a => a > 0.99) };
           const H = CH2_HELP.ENTRIES.find(x => x.t[0] === '紙背');
           r.docs = !!H && /黑水裡扔的東西沉下去就沒了/.test(H.b[0]) && /sinks for good/.test(H.b[1]) && /沈んで戻らない/.test(H.b[2]) && /沉下去就沒了/.test(G.DB['黑'].flavor);
