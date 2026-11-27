@@ -1511,6 +1511,14 @@
       // 碑
       m.font = F(2.6, 9); m.fillStyle = '#1c1a17';
       for (const s of w.steles.values()) if (w.isSeen(s.x, s.y)) m.fillText('碑', X(s.x + 0.5), Y(s.y + 0.5));
+      if (w.bags && w.bags.size) {   // v0.10.54 地上的小囊（囊滿擱下的、扔的）：看過的地方寫一個「囊」，扔的那種淡一點（十九日會散）；荷包不標
+        const rb = Math.min(11, Math.max(8, px * 1.1)); m.font = 'bold ' + Math.round(rb * 1.3) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle';   // 小小一枚褐底印，地圖拉遠也看得見
+        for (const k of w.bags.keys()) { const [x, y] = U.unkey(k); if (w.get(x, y) !== '囊' || !w.isSeen(x, y)) continue;
+          const bx = X(x + 0.5), by = Y(y + 0.5); m.globalAlpha = w.tossed && w.tossed.has(k) ? 0.55 : 1;
+          m.fillStyle = '#7a4a26'; m.beginPath(); m.arc(bx, by, rb, 0, 7); m.fill(); m.strokeStyle = '#f7efe0'; m.lineWidth = 1.2; m.stroke();
+          m.fillStyle = '#f7efe0'; m.fillText(L('囊'), bx, by + 0.5); }
+        m.globalAlpha = 1;
+      }
       if (w.plaques && w.plaques.size) { m.font = F(2.6, 9); m.fillStyle = '#9b3a2a'; for (const [k, nm] of w.plaques) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillText(L(nm), X(x + 0.5), Y(y - 0.8)); } }   // 掛了匾的屋子寫屋名（v0.9.26）
       // 地標：大字 + 朱印名
       const k2 = Math.max(1, 3 / Math.max(px, 0.01));   // 拉遠時地標別縮到看不見

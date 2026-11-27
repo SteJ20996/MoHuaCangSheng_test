@@ -7923,6 +7923,56 @@ const result = await page.evaluate(async () => {
         ok('v0.10.53 (user chose “甲”): the first time Houtu speaks, he holds out three Ruo flowers behind him without turning round (+3 in your bag); only once — a replayed opening leaves the line out', !r.err && Object.values(r.first).every(Boolean) && Object.values(r.once).every(Boolean), { first: r.first, once: r.once, err: r.err });
         ok('v0.10.53: bag full, the three flowers go in a small bag at your feet; an older save that met him without them gets them once, after any story lines and before his daily repeats; not on the web (he isn’t there)', !r.err && r.full && Object.values(r.full).every(Boolean) && r.old && r.old.gave && r.old.got && r.web, { full: r.full, old: r.old, web: r.web, err: r.err });
       }
+      { // v0.10.54（使用者：「地圖上可以標記嗎？」「黑水我覺得可以增加設定：人可以活著出來，隨身物品不會有任何問題，但是丟進去的散件就要消失（可能前期需要提醒玩家」，DAILY〈二百零六〉）
+        const r = {}, keep54 = JSON.stringify(p.ch2), was54 = g.under(), px54 = p.x, py54 = p.y, bag54 = p.bag, sel54 = p.sel, tiles = [];
+        const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
+        let newBags = [], ents54 = null;
+        try {
+          C.noCut = true; if (!was54) C.cross('back'); clr();
+          const B = g.world, st = C.st(); delete st.blackTip; delete st.sunk;
+          const cx = p.x + 20, cy = p.y, orig = new Map();
+          const put = (x, y, ch) => { const k = U.key(x, y); if (!orig.has(k)) { orig.set(k, B.get(x, y)); tiles.push([x, y, B.get(x, y)]); } B.set(x, y, ch); };
+          for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) put(cx + dx, cy + dy, Math.max(Math.abs(dx), Math.abs(dy)) <= 2 ? '黑' : '白');   // 中間五乘五是黑水，外圈兩格乾地
+          ents54 = C.backEnts.list; C.backEnts.list = ents54.filter(e => U.cheb(e.x, e.y, cx, cy) > 12);
+          B.markSeen(cx, cy, 6); p.x = p.rx = cx; p.y = p.ry = cy; const keys = new Set(B.bags.keys());
+          // 第一次踩進黑水：提醒一回
+          C.spawnT = 0; C.tuboTick(0.01); const tip1 = /要扔，先上岸/.test(toasts()) && !!st.blackTip; clr(); C.spawnT = 0; C.tuboTick(0.01); const tip2 = !/要扔，先上岸/.test(toasts());
+          r.tip = { tip1, tip2 };
+          // 站在黑水裡扔：那一面寫明、按鈕是「扔進黑水」；扔了就沉，不擱小囊
+          p.bag = [{ n: '石', c: 5 }, { n: '拓片', c: 1 }]; p.sel = 0; g.barSig = ''; g.buildBag(); g.message('-');
+          g.openToss(); const open = !!g.toss && g.toss.sink, btn = document.getElementById('toss-yes').textContent === '扔進黑水', warn = /找不回來/.test(document.getElementById('toss-text').textContent), help = /先上岸再扔/.test(document.getElementById('toss-help').textContent);
+          g.tossSet(2); g.tossYes(); const gone = g.count('石') === 3 && [...B.bags.keys()].every(k => keys.has(k)) && st.sunk === 2 && /沉進黑水/.test(g.msgText || '');
+          r.sink = { open, btn, warn, help, gone };
+          // 拓片沉不下（只有一張、西南的反字要用）
+          p.sel = 1; g.message('-'); g.openToss(); const tuo = !g.toss && g.count('拓片') === 1 && /漂回/.test(g.msgText || ''); if (g.toss) g.tossNo();
+          // 上了岸再扔：照舊擱腳邊的小囊，不擱進黑水
+          p.x = p.rx = cx + 3; p.y = p.ry = cy; p.sel = 0; g.openToss(); const dryOpen = !!g.toss && !g.toss.sink && document.getElementById('toss-yes').textContent === '扔'; g.tossSet(1); g.tossYes();
+          const ring = (k) => { const [x, y] = U.unkey(k); const d = Math.max(Math.abs(x - cx), Math.abs(y - cy)); return d > 2 && d <= 4; };   // 外圈乾地（不是原本的黑水那五乘五）
+          const tb = [...B.bags.keys()].filter(k => !keys.has(k)); newBags.push(...tb); const dry = tb.length === 1 && ring(tb[0]) && B.tossed.has(tb[0]);
+          // 站在黑水裡囊滿了：擱下的小囊落在岸上
+          p.x = p.rx = cx; p.y = p.ry = cy; const at = g.dropSack([{ n: '石', c: 1 }], true); const k2 = at ? U.key(at.x, at.y) : ''; if (k2) newBags.push(k2);
+          const ashore = !!at && ring(k2) && B.get(at.x, at.y) === '囊';
+          let blackLeft = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (B.get(cx + dx, cy + dy) === '黑') blackLeft++;
+          r.bank = { tuo, dryOpen, dry, ashore, water: blackLeft === 25 };
+          // 大地圖：看過的地方的小囊寫一個「囊」（扔的淡一點）
+          const cv = document.getElementById('bigmap'), ctx = cv.getContext('2d'), ft = ctx.fillText, seen = [], alpha = [];
+          ctx.fillText = function (t, ...a) { if (String(t) === '囊') { seen.push(t); alpha.push(this.globalAlpha); } return ft.call(this, t, ...a); };
+          try { g.renderer.drawBigMap(g, cv); } finally { ctx.fillText = ft; }
+          r.map = { n: seen.length >= 2, faded: alpha.some(a => a < 0.9) && alpha.some(a => a > 0.99) };
+          const H = CH2_HELP.ENTRIES.find(x => x.t[0] === '紙背');
+          r.docs = !!H && /黑水裡扔的東西沉下去就沒了/.test(H.b[0]) && /sinks for good/.test(H.b[1]) && /沈んで戻らない/.test(H.b[2]) && /沉下去就沒了/.test(G.DB['黑'].flavor);
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          if (g.toss) g.tossNo(); clr();
+          for (const k of newBags) { g.world.bags.delete(k); if (g.world.tossed) g.world.tossed.delete(k); }
+          if (C.back) for (let i = tiles.length - 1; i >= 0; i--) C.back.set(tiles[i][0], tiles[i][1], tiles[i][2]);
+          if (ents54) C.backEnts.list = ents54.concat(C.backEnts.list.filter(e => ents54.indexOf(e) < 0));
+          if (!was54 && g.under()) C.cross('front');
+          p.ch2 = JSON.parse(keep54); p.bag = bag54; p.sel = sel54; p.x = p.rx = px54; p.y = p.ry = py54; C.noCut = false; g.barSig = ''; C.tick(0.016);
+        }
+        ok('v0.10.54 (user: black water lets you out and leaves what you carry alone, but what you throw in is gone; remind early): the first step into black water shows a tip once; discarding while standing in it says so (button “扔進黑水”) and the things sink instead of going into a bag; the rubbing (拓片) won’t sink', !r.err && r.tip && Object.values(r.tip).every(Boolean) && Object.values(r.sink).every(Boolean), { tip: r.tip, sink: r.sink, err: r.err });
+        ok('v0.10.54 (user: “地圖上可以標記嗎？”): ashore, discarding still leaves a bag at your feet on dry ground; a bag dropped because yours is full never lands in black water; the big map marks bags on the ground “囊” (discarded ones fainter); the back-of-the-paper help entry and the black-water note say so', !r.err && r.bank && Object.values(r.bank).every(Boolean) && Object.values(r.map).every(Boolean) && r.docs, { bank: r.bank, map: r.map, docs: r.docs, err: r.err });
+      }
       { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
         const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;
         const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };

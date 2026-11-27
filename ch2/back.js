@@ -16,7 +16,7 @@
     '泥': { s: 8, walk: 0.8, kind: 'ground', flavor: '泥：化掉的字。第一章被水泡開的字，墨往低處流，透到紙背就成了這個。', enFlavor: 'Mud: melted words. Words soaked loose by water above let their ink run down, and on the back of the paper this is what they become.', jaFlavor: '泥：溶けた字。表で水にふやけた字の墨が低いほうへ流れ、紙の裏に染みてこうなった。' },
     '根': { s: 10, walk: 0, kind: 'object', flavor: '若木的根，從頭頂垂下來。地上那棵若木就在正上方。', enFlavor: 'A root of the Ruomu tree hanging from above. The Ruomu tree on the surface stands right overhead.', jaFlavor: '若木の根が頭上から垂れ下がっている。表の若木がちょうど真上にある。' },
     '華': { s: 12, walk: 0, kind: 'object', light: 2.5, lightCol: [246, 220, 140], flavor: '若華：若木根梢的花，自己亮著。〈天問〉「羲和之未揚，若華何光？」太陽不來，它也亮。', enFlavor: 'A Ruo flower at the tip of a Ruomu root, glowing on its own. “Before Xihe has risen, how does the Ruo flower shine?” (Tianwen). The sun never comes here, and still it shines.', jaFlavor: '若華：若木の根の先に咲く花で、自ら光っている。〈天問〉「羲和の未だ揚がらざるに、若華何ぞ光る」。日は来ないが、それでも光る。' },
-    '黑': { s: 12, walk: 0.6, kind: 'ground', name: '黑水', flavor: '黑水：〈海內經〉「黑水出焉」。紙背的水是黑的，化掉的墨都流到這裡。走得慢；土伯抹上的血手印，在這裡洗得掉。', enFlavor: 'Black water: “the Black Water rises there” (Classic of Regions Within the Seas). On the back of the paper the water is black; all the melted ink drains into it. Slow going; the bloody handprint a Tubo smears on you washes off here.', jaFlavor: '黒水：〈海内経〉「黒水焉に出づ」。紙の裏の水は黒く、溶けた墨がみなここへ流れこむ。足が遅くなる。土伯になすりつけられた血の手形は、ここで洗い落とせる。' },   // v0.10.2
+    '黑': { s: 12, walk: 0.6, kind: 'ground', name: '黑水', flavor: '黑水：〈海內經〉「黑水出焉」。紙背的水是黑的，化掉的墨都流到這裡。走得慢；土伯抹上的血手印，在這裡洗得掉。人走得出來，身上帶的不濕不壞；站在黑水裡扔的東西，沉下去就沒了。', enFlavor: 'Black water: “the Black Water rises there” (Classic of Regions Within the Seas). On the back of the paper the water is black; all the melted ink drains into it. Slow going; the bloody handprint a Tubo smears on you washes off here. You can wade out again, and what you carry stays dry and whole; but whatever you discard while standing in it sinks and is gone.', jaFlavor: '黒水：〈海内経〉「黒水焉に出づ」。紙の裏の水は黒く、溶けた墨がみなここへ流れこむ。足が遅くなる。土伯になすりつけられた血の手形は、ここで洗い落とせる。人は歩いて出られ、身につけたものは濡れも傷みもしない。ただ、黒水の中で捨てた物は沈んで二度と戻らない。' },   // v0.10.2
   };
   // v0.10.9 四維（〈一百五十八〉〈一百六十一〉）：紙背四角各一條斷了的維；繫上了就成「結」
   TILES['維'] = { s: 14, walk: 0, kind: 'object', name: '斷維', flavor: '斷了的地維：一頭從石裡伸出來，斷口毛毛的。〈天文訓〉「天柱折，地維絕」。拿麻搓成繩接上，面向它按 E 繫。', enFlavor: 'A broken cord of the earth: one end juts from the rock, frayed where it snapped. “The Pillar of Heaven broke, the cords of the earth snapped” (Tianwen). Twist hemp into rope to splice it; face it and press E to tie it.', jaFlavor: '断たれた地維：片方の端が石から突き出て、切り口がほつれている。〈天文訓〉「天柱折れ、地維絶ゆ」。麻を撚って縄にすれば継げる。向かって E で結ぶ。' };
@@ -60,6 +60,7 @@
   const FLY = { take: 8, regrow: 4, catchR: 3.5 };
   // 若華摘得下（E）、放得回紙背（F）；根梢摘掉的三日後再開
   const HUA_REGROW = 3;
+  const NOSINK = ['拓片'];   // v0.10.54 黑水吞扔進去的東西，這幾樣除外：拓片是從黑水裡得的、只有一張（西南的反字要用），扔回去也沉不下
   const HUA_GIFT = 3;   // v0.10.53 初見后土送的若華（前期只認得第一條根，手邊不夠用；〈二百零五〉）
   // v0.10.8 網頁版只放第一段（ch2Mode 是 first，〈一百四十七〉〈一百六十〉）：以地縫為圓心，半徑是到最近那棵若木（第一條根）再多十四格；再往外走不過去
   const FIRST_PAD = 14, FENCE_SAY = 8;
@@ -729,6 +730,21 @@
         if (!this.backEnts.list.some(e => e.type === '后土') && !(root.CH2_GUIDE && root.CH2_GUIDE.busy(this, 'h')) && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('后土', at[0], at[1], { moveT: 2, fx: 0, fy: -1 }); }
         if (h.told && this.backEnts.list.some(e => e.type === '后土') && !this.backEnts.list.some(e => e.type === '噎鳴') && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('噎鳴', at[0], at[1], { moveT: 2, fx: 0, fy: 1 }); }   // v0.10.12 噎鳴：后土開過口以後，蹲在他身旁
         if (!h.met && h.due !== undefined && g.world.time >= h.due && !g.paused && !g.talking) { h.met = g.day(); delete h.due; this.talkHoutu(true); }
+      },
+      // ---------- v0.10.54 黑水（使用者：「人可以活著出來，隨身物品不會有任何問題，但是丟進去的散件就要消失（可能前期需要提醒玩家」）----------
+      sinkHere() { const p = g.player; return !!(g.under && g.under() && this.back && this.back.get(p.x, p.y) === '黑'); },   // game.js 的 openToss() 問這裡：站在黑水裡扔，東西沉掉，不擱小囊
+      noSink(n) { return NOSINK.indexOf(n) >= 0; },
+      sinkText(k, n, c) {   // 扔的那一面在黑水裡換的字（字留在第二章這裡，試玩版不帶）
+        const nm = n ? tn(n) : '';
+        if (k === 'btn') return T_('扔進黑水', 'Into the black water', '黒水に捨てる');
+        if (k === 'help') return T_('站在黑水裡扔，東西沉下去就沒了；要留著再撿，先上岸再扔。', 'You are standing in black water: anything you discard sinks and is gone. To be able to pick it up again, step ashore first.', '黒水の中で捨てると、物は沈んで戻らない。あとで拾えるようにしたいなら、岸に上がってから捨てる。');
+        if (k === 'warn') return T_('你站在黑水裡：扔下去就沉了，找不回來。', 'You are standing in black water: it will sink, and you won’t get it back.', '黒水の中に立っている：捨てれば沈み、二度と取り戻せない。');
+        if (k === 'keep') return T_('「' + n + '」是從黑水裡得的，扔回去也沉不下，又漂回你手上。', 'The ' + nm + ' came out of the black water; thrown back, it won’t sink and drifts back into your hand.', '「' + nm + '」は黒水から得たもので、投げ戻しても沈まず、手もとへ漂い戻った。');
+        return T_('「' + n + '」' + (c ? c + ' 個' : '') + '沉進黑水裡，不見了。', (c ? c + ' × ' : 'The ') + nm + ' sank into the black water and ' + (c > 1 ? 'are' : 'is') + ' gone.', '「' + nm + '」' + (c ? 'を ' + c + ' 個' : '') + '黒水に沈み、見えなくなった。');
+      },
+      sunk(pieces) {   // 沉掉的記個數（給測試與將來的成就看），水面冒一圈
+        const s = this.st(), p = g.player, n = pieces.reduce((a, x) => a + (x.c || 1), 0); s.sunk = (s.sunk || 0) + n;
+        g.fx.push({ type: 'float', x: p.x, y: p.y - 0.3, text: T_('沉', 'sunk', '沈んだ'), color: G.BACK_INK['黑'], t: 0, dur: 1.1 });
       },
       huaGift() {   // v0.10.53（使用者選甲）初見后土，他遞過三朵若華；囊放不下的擱在腳邊
         const s = this.st(); if (s.huaGift) return false; s.huaGift = g.day();
@@ -1508,6 +1524,7 @@
           const at = B.knotPost(k); if (!at || U.cheb(at[0], at[1], p.x, p.y) > TUBO.near || U.cheb(at[0], at[1], p.x, p.y) < 6) continue;
           this.spawnTubo({ id }, at[0], at[1]);
         }
+        if (!s.blackTip && B.get(p.x, p.y) === '黑') { s.blackTip = g.day(); g.toast(T_('黑水', 'Black water', '黒水'), T_('走得出來，身上帶的不濕不壞；可是站在黑水裡扔的東西，沉下去就找不回來了。要扔，先上岸。', 'You can wade out, and what you carry stays dry and whole; but anything you discard while standing in black water sinks and can’t be recovered. To discard things, step ashore first.', '歩いて出られるし、身につけたものは濡れも傷みもしない。けれど黒水の中で捨てた物は沈んで取り戻せない。捨てるなら、まず岸に上がる。'), 9000); }   // v0.10.54 第一次踩進黑水提醒一回
         if (s.blood && B.get(p.x, p.y) === '黑') {   // 黑水洗掉血手印
           delete s.blood; g.fx.push({ type: 'float', x: p.x, y: p.y - 0.3, text: T_('洗淨', 'washed', '洗い流した'), color: '#7f9cb4', t: 0, dur: 1 });
           g.message(T_('黑水把土伯的血手印洗掉了。牠又只能看著光找你。', 'The black water washes off the Tubo’s bloody handprint. Now it can only find you by your light again.', '黒水が土伯の血の手形を洗い落とした。これでまた、光を頼りにしか探せない。'));

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.53';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.54';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -3426,7 +3426,7 @@
     tossSpot() {   // 腳邊：身旁已有扔出來的小囊就併進去，不然找兩格內一塊空地（不碰別的小囊、荷包）
       const p = this.player, w = this.world;
       for (const [dx, dy] of N8) { const x = p.x + dx, y = p.y + dy, k = U.key(x, y); if (w.get(x, y) === '囊' && w.tossed.has(k) && w.bags.has(k)) return [x, y]; }
-      const free = (x, y) => { const d = w.info(x, y); return d.walk > 0 && d.kind !== 'object' && d.kind !== 'place' && !d.crop && w.get(x, y) !== '田' && !w.cropKind(x, y) && !w.stele(x, y) && DB[w.raw(x, y)].kind !== 'water' && w.raw(x, y) !== '灘' && !this.ents.at(x, y) && !(x === p.x && y === p.y) && !w.bags.has(U.key(x, y)); };   // v0.9.143（整體糾察）不擱在田、苗、秀、稻上（照狼擺鹿那樣）：擱上去會把種下的穀抹掉
+      const free = (x, y) => { const d = w.info(x, y); return d.walk > 0 && d.kind !== 'object' && d.kind !== 'place' && !d.crop && w.get(x, y) !== '田' && !w.cropKind(x, y) && !w.stele(x, y) && DB[w.raw(x, y)].kind !== 'water' && w.raw(x, y) !== '灘' && w.raw(x, y) !== '黑' && !this.ents.at(x, y) && !(x === p.x && y === p.y) && !w.bags.has(U.key(x, y)); };   // v0.9.143（整體糾察）不擱在田、苗、秀、稻上（照狼擺鹿那樣）：擱上去會把種下的穀抹掉
       return this.nearestTile(p.x, p.y, free, 2);
     }
     openToss() {
@@ -3434,14 +3434,17 @@
       if (!this.canAct() || this.paused) return;
       if (!s) { this.message(tr('囊裡沒選著東西。', 'Nothing is selected in your bag.', '袋の中で何も選んでいない。')); return; }
       if (p.sailing || p.swimming) { this.message(tr('在水上擱不了小囊，上了岸再扔。', 'You can’t leave a bag on the water; go ashore to discard.', '水の上には小袋を置けない。岸に上がってから捨てる。')); return; }
-      if (!this.tossSpot()) { this.message(tr('腳邊沒地方擱，換個空曠的地方再扔。', 'There’s no room at your feet; find open ground to discard.', '足もとに置く場所がない。開けた所で捨てる。')); return; }
+      const C2 = this.ch2, sink = !!(C2 && C2.sinkHere && C2.sinkHere());   // v0.10.54 站在紙背的黑水裡扔：沉下去就沒了，不擱小囊（字在 ch2/back.js）
+      if (sink && C2.noSink(s.n)) { this.message(C2.sinkText('keep', s.n)); SFX.fail(); return; }
+      if (!sink && !this.tossSpot()) { this.message(tr('腳邊沒地方擱，換個空曠的地方再扔。', 'There’s no room at your feet; find open ground to discard.', '足もとに置く場所がない。開けた所で捨てる。')); return; }
       const whole = this.tossWhole(s), max = whole ? 1 : s.c, groups = whole ? [] : this.tossGroups(s.n);
-      this.toss = { i: p.sel, n: s.n, whole, max, k: max }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
+      this.toss = { i: p.sel, n: s.n, whole, max, k: max, sink }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       if (groups.length > 1) { const t = this.toss; t.groups = groups; t.row = 0; }   // v0.9.145 使用者定：同一樣東西日子、新陳不一的，照種類一種一種挑
-      $('toss-yes').textContent = tr('扔', 'Discard', '捨てる'); $('toss-no').textContent = tr('不扔', 'Keep', '捨てない');
+      $('toss-yes').textContent = sink ? C2.sinkText('btn') : tr('扔', 'Discard', '捨てる'); $('toss-no').textContent = tr('不扔', 'Keep', '捨てない');
       this.tossRows();
-      if (this.toss.groups) $('toss-help').innerHTML = tr('↑↓ 換一種、←→ 一個、Home／End 這一種不扔／全扔；手柄右搖桿上下換一種、左右一個 · <kbd>Enter</kbd> 扔 · <kbd>Esc</kbd> 不扔。扔的擱在腳邊的小囊，十九日沒撿就散。', '↑↓ change sort, ←→ one, Home/End none/all of this sort; on a gamepad, push the right stick up/down to change sort, left/right for one · <kbd>Enter</kbd> discard · <kbd>Esc</kbd> keep. Discarded things are left in a bag at your feet and scatter after nineteen days.', '↑↓ 種類を替える、←→ 一つ、Home／End この種類を捨てない／全部・手柄は右スティックの上下で種類、左右で一つ · <kbd>Enter</kbd> 捨てる · <kbd>Esc</kbd> 捨てない。捨てた物は足もとの小袋に入り、十九日拾わないと散る。');
-      else $('toss-help').innerHTML = tr('←→ 一個、↑↓ 十個；手柄撥右搖桿 · <kbd>Enter</kbd> 扔 · <kbd>Esc</kbd> 不扔。扔的擱在腳邊的小囊，十九日沒撿就散。', '←→ one, ↑↓ ten; on a gamepad, push the right stick · <kbd>Enter</kbd> discard · <kbd>Esc</kbd> keep. Discarded things are left in a bag at your feet and scatter after nineteen days.', '←→ 一つ、↑↓ 十・手柄は右スティック · <kbd>Enter</kbd> 捨てる · <kbd>Esc</kbd> 捨てない。捨てた物は足もとの小袋に入り、十九日拾わないと散る。');
+      const tail = sink ? C2.sinkText('help') : tr('扔的擱在腳邊的小囊，十九日沒撿就散。', 'Discarded things are left in a bag at your feet and scatter after nineteen days.', '捨てた物は足もとの小袋に入り、十九日拾わないと散る。');
+      if (this.toss.groups) $('toss-help').innerHTML = tr('↑↓ 換一種、←→ 一個、Home／End 這一種不扔／全扔；手柄右搖桿上下換一種、左右一個 · <kbd>Enter</kbd> 扔 · <kbd>Esc</kbd> 不扔。', '↑↓ change sort, ←→ one, Home/End none/all of this sort; on a gamepad, push the right stick up/down to change sort, left/right for one · <kbd>Enter</kbd> discard · <kbd>Esc</kbd> keep. ', '↑↓ 種類を替える、←→ 一つ、Home／End この種類を捨てない／全部・手柄は右スティックの上下で種類、左右で一つ · <kbd>Enter</kbd> 捨てる · <kbd>Esc</kbd> 捨てない。') + tail;
+      else $('toss-help').innerHTML = tr('←→ 一個、↑↓ 十個；手柄撥右搖桿 · <kbd>Enter</kbd> 扔 · <kbd>Esc</kbd> 不扔。', '←→ one, ↑↓ ten; on a gamepad, push the right stick · <kbd>Enter</kbd> discard · <kbd>Esc</kbd> keep. ', '←→ 一つ、↑↓ 十・手柄は右スティック · <kbd>Enter</kbd> 捨てる · <kbd>Esc</kbd> 捨てない。') + tail;
       $('toss').classList.remove('hidden'); this.tossShow(); SFX.write();
     }
     // v0.9.145 使用者定：扔的時候照種類挑——果與五穀照摘、收的那一日，菜照新穀、陳穀做的；囊裡同名的各格合起來算（一格一件的照舊整格扔）
@@ -3469,6 +3472,7 @@
       box.classList.toggle('hidden', !G); document.querySelector('#toss .toss-n').classList.toggle('hidden', !!G);
       box.innerHTML = G ? G.map((g, i) => '<div class="toss-row" data-i="' + i + '"><span class="lab">' + g.lab + '</span><button class="ghost" data-a="-1" aria-label="−1">−</button><b class="tr-num"></b><button class="ghost" data-a="1" aria-label="+1">＋</button><button class="ghost tr-all" data-a="all"></button></div>').join('') : '';
     }
+    sinkNote() { return this.toss && this.toss.sink && this.ch2 ? '<br><span class="toss-sink">' + this.ch2.sinkText('warn') + '</span>' : ''; }   // v0.10.54
     tossRow(i) { const t = this.toss; if (!t || !t.groups) return; t.row = Math.max(0, Math.min(t.groups.length - 1, i)); this.tossShow(); }
     tossSum() { const t = this.toss; return t && t.groups ? t.groups.reduce((a, g) => a + g.k, 0) : t ? t.k : 0; }
     tossShow() {
@@ -3477,12 +3481,13 @@
         const G = t.groups, sum = this.tossSum(), all = G.reduce((a, g) => a + g.max, 0), by = this.aged(t.n) ? tr('日子', 'age', '日数') : tr('新陳', 'grain', '新古');
         $('toss-text').innerHTML = tr('扔哪些「<b>' + t.n + '</b>」？囊裡 ' + all + ' 個照' + by + '分成 ' + G.length + ' 種，一種一種挑；挑了 <b>' + sum + '</b> 個。', 'Which <b>' + nm + '</b> to discard? Your ' + all + ' come in ' + G.length + ' sorts by ' + by + '; pick from each. Chosen: <b>' + sum + '</b>.', 'どの「<b>' + nm + '</b>」を捨てる？袋の ' + all + ' 個は' + by + 'で ' + G.length + ' 種類。種類ごとに選ぶ。選んだのは <b>' + sum + '</b> 個。');
         document.querySelectorAll('#toss-rows .toss-row').forEach((el, i) => { const g = G[i]; if (!g) return; el.classList.toggle('on', i === t.row); el.classList.toggle('some', g.k > 0); el.querySelector('.tr-num').textContent = g.k + tr('／', ' / ', '／') + g.max; const [mi, pl, al] = el.querySelectorAll('button'); mi.disabled = g.k <= 0; pl.disabled = g.k >= g.max; al.textContent = g.k >= g.max ? tr('不扔', 'none', 'やめる') : tr('全扔', 'all', '全部'); });
-        $('toss-yes').disabled = sum <= 0;
+        $('toss-text').innerHTML += this.sinkNote(); $('toss-yes').disabled = sum <= 0;
         const on = document.querySelector('#toss-rows .toss-row.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
         return;
       }
       $('toss-yes').disabled = false;
       $('toss-text').innerHTML = t.whole ? tr('扔掉「<b>' + t.n + '</b>」這一格？', 'Discard the <b>' + nm + '</b> slot?', '「<b>' + nm + '</b>」の一マスを捨てる？') : tr('扔掉幾個「<b>' + t.n + '</b>」？囊裡有 ' + t.max + ' 個。', 'Discard how many <b>' + nm + '</b>? You have ' + t.max + '.', '「<b>' + nm + '</b>」をいくつ捨てる？袋に ' + t.max + ' 個。');
+      $('toss-text').innerHTML += this.sinkNote();
       r.min = 1; r.max = t.max; r.value = t.k; $('toss-num').textContent = t.whole ? tr('整格', 'whole slot', '一マス全部') : t.k + tr('／', ' / ', '／') + t.max;
       for (const id of ['toss-minus', 'toss-plus', 'toss-range']) $(id).disabled = t.whole || t.max <= 1;
     }
@@ -3498,11 +3503,12 @@
       if (t.groups && this.tossSum() <= 0) { SFX.fail(); return; }   // 一種都還沒挑
       this.closeToss();
       const p = this.player, w = this.world, s = p.bag[t.i]; if (!s || s.n !== t.n) return;
-      const spot = this.tossSpot(); if (!spot) { this.message(tr('腳邊沒地方擱。', 'There’s no room at your feet.', '足もとに置く場所がない。')); return; }
+      const spot = t.sink ? null : this.tossSpot(); if (!spot && !t.sink) { this.message(tr('腳邊沒地方擱。', 'There’s no room at your feet.', '足もとに置く場所がない。')); return; }
       if (t.groups) { this.tossPick(t, spot); return; }
       const n = t.whole ? (s.inf ? 0 : s.c || 1) : t.k; let piece;
       if (t.whole || n >= s.c) { p.bag.splice(t.i, 1); piece = s; if (p.sel >= p.bag.length) p.sel = Math.max(0, p.bag.length - 1); }
       else { const ds = this.aged(s.n) ? this.fruitDays(s).slice() : null; s.c -= n; piece = Object.assign({}, s, { c: n }); if (ds) { piece.ds = ds.slice(0, n); s.ds = ds.slice(n); } }   // v0.9.143（整體糾察）分出去的那幾個照帶著原本的欄（菜的 q、果與五穀一顆一顆的日數 ds，扔陳的）；原本只留名字與個數，扔了再撿回來就變新的
+      if (t.sink) { this.ch2.sunk([piece]); this.barSig = ''; this.buildBag(); SFX.write(); this.message(this.ch2.sinkText('done', piece.n, t.whole ? 0 : n)); return; }   // v0.10.54 黑水裡扔的沉掉
       this.tossPut(spot, [piece]); this.barSig = ''; this.buildBag(); SFX.write();
       this.message(tr('扔了' + (s.inf ? '' : (t.whole ? '' : ' ' + n + ' 個')) + '「' + piece.n + '」，擱在腳邊的小囊裡（' + spot[0] + ', ' + spot[1] + '）；十九日沒撿就散了。', 'Discarded ' + (t.whole ? 'the ' : n + ' × ') + tn(piece.n) + ' into a bag at your feet (' + spot[0] + ', ' + spot[1] + '); it scatters if not picked up within nineteen days.', '「' + tn(piece.n) + '」' + (t.whole ? '' : 'を ' + n + ' 個') + '捨てて、足もとの小袋に入れた（' + spot[0] + ', ' + spot[1] + '）。十九日拾わないと散る。'));
     }
@@ -3532,6 +3538,7 @@
       for (let i = bag.length - 1; i >= 0; i--) if (bag[i].n === t.n && !bag[i].inf && bag[i].dur === undefined && !(bag[i].c > 0)) bag.splice(i, 1);
       if (p.sel >= bag.length) p.sel = Math.max(0, bag.length - 1);
       const total = pieces.reduce((a, x) => a + x.c, 0); if (!total) return;
+      if (!spot && t.sink) { this.ch2.sunk(pieces); this.barSig = ''; this.buildBag(); SFX.write(); this.message(this.ch2.sinkText('done', t.n, total)); return; }   // v0.10.54
       this.tossPut(spot, pieces); this.barSig = ''; this.buildBag(); SFX.write();
       this.message(tr('扔了 ' + total + ' 個「' + t.n + '」（' + said.join('、') + '），擱在腳邊的小囊裡（' + spot[0] + ', ' + spot[1] + '）；十九日沒撿就散了。', 'Discarded ' + total + ' × ' + tn(t.n) + ' (' + said.join(', ') + ') into a bag at your feet (' + spot[0] + ', ' + spot[1] + '); it scatters if not picked up within nineteen days.', '「' + tn(t.n) + '」を ' + total + ' 個捨てて（' + said.join('、') + '）、足もとの小袋に入れた（' + spot[0] + ', ' + spot[1] + '）。十九日拾わないと散る。'));
     }
@@ -6760,7 +6767,7 @@
     }
     dropSack(entries, here, near) {   // 一包東西直接擱進床邊的小囊（不先試囊）；同名的併在一起。here：擱在腳邊（身旁已有小囊就併進去）；near：沒床時擱在這附近（v0.9.5 搬家用出生點）
       const p = this.player, w = this.world, bed = here ? null : [p.bed, p.home].find(b => b && w.get(b.x, b.y) === '床') || null;
-      const free = (x, y) => { const d = w.info(x, y); return d.walk > 0 && d.kind !== 'object' && d.kind !== 'place' && !d.crop && w.get(x, y) !== '田' && !w.cropKind(x, y) && !w.stele(x, y) && DB[w.raw(x, y)].kind !== 'water' && w.raw(x, y) !== '灘' && !this.ents.at(x, y) && !(x === p.x && y === p.y); };
+      const free = (x, y) => { const d = w.info(x, y); return d.walk > 0 && d.kind !== 'object' && d.kind !== 'place' && !d.crop && w.get(x, y) !== '田' && !w.cropKind(x, y) && !w.stele(x, y) && DB[w.raw(x, y)].kind !== 'water' && w.raw(x, y) !== '灘' && w.raw(x, y) !== '黑' && !this.ents.at(x, y) && !(x === p.x && y === p.y); };
       const from = bed || near || p; let spot = null;
       for (const [dx, dy] of N8) if (w.get(from.x + dx, from.y + dy) === '囊' && !(w.tossed && w.tossed.has(U.key(from.x + dx, from.y + dy)))) { spot = [from.x + dx, from.y + dy]; break; }   // v0.9.143（整體糾察）不併進扔出來的小囊（那個十九日會散，擱進去的跟著散）；也不擱在田上
       if (!spot) spot = this.nearestTile(from.x, from.y, free, 60) || this.nearestTile(this.spawn.x, this.spawn.y, free, 60) || [this.spawn.x, this.spawn.y];
