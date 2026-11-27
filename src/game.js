@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.48';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.49';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -3239,6 +3239,11 @@
       out.push(tr('修蛇、封豨、大風都不在了。蜃照舊在海上吐霧，鑿齒照舊守著西邊的島，蠱雕照舊在南邊的天上哭——紙平了，紙上的東西照舊活著。', 'Xiushe, Fengxi and Dafeng are gone. The Shen still breathe fog over the sea, the Zaochi still guard the western isles, the Gudiao still cry in the southern sky: the paper lies flat, and what lives on it lives on.', '修蛇も、封豨も、大風も、もういない。蜃は相変わらず海で霧を吐き、鑿歯は相変わらず西の島を守り、蠱雕は相変わらず南の空で泣いている——紙は平らになり、紙の上のものは相変わらず生きている。'));
       out.push(tr('天黑了照樣要點燈，餓了照樣要吃。一切都還在，又好像一切都已經過去。', 'When it gets dark you still light the lamp; when you are hungry you still eat. Everything is still here, and yet it feels as if everything has passed.', '暗くなれば灯をともし、腹が減れば食べる。何もかもまだここにあり、何もかもがもう過ぎ去ったようでもある。'));
       if (p.gold) out.push(tr('從頭到尾，你誰也沒靠。你身上的「人」是金色的，像先生拿泥金又描了一遍。', 'From first to last, you relied on no one. The <span data-han>人</span> that is you is golden, as if the teacher had traced it over again in gold.', '最初から最後まで、あなたは誰にも頼らなかった。あなたという「人」は金色で、先生が金泥でもう一度なぞったかのようだ。'));
+      if (this.ch2 && p.key2) {   // v0.10.49 使用者：「要」——結語多一行引向第二章（還沒下過紙背的，指地縫；下去過的，記一筆）
+        const C2 = this.ch2.st ? this.ch2.st() : {};
+        out.push(C2.been ? tr('紙的背面你也去過了：黑紙白字，有人在那裡扳著手指數日子。', 'You have been to the back of the paper too: white ink on black, where someone counts the days on his fingers.', '紙の裏にも行った。黒い紙に白い字、そこでは誰かが指を折って日を数えている。')
+          : tr('天柱斷的地方，紙撕開了一道縫。你帶回來的那截地維還垂在縫裡，往紙的背面去。', 'Where the Pillar of Heaven broke, the paper has torn open. The length of cord you brought back still hangs down into the tear, toward the back of the paper.', '天柱の折れたところで、紙が裂けている。持ち帰った地維は今もその裂け目に垂れ、紙の裏へと続いている。'));
+      }
       out.push(tr('北方的雪停了，牠很久沒有動。', 'The snow in the north has stopped. It has not moved for a long time.', '北の雪はやみ、あれはもう長いあいだ動いていない。'));
       return out;
     }
