@@ -60,6 +60,7 @@
   const FLY = { take: 8, regrow: 4, catchR: 3.5 };
   // 若華摘得下（E）、放得回紙背（F）；根梢摘掉的三日後再開
   const HUA_REGROW = 3;
+  const HUA_GIFT = 3;   // v0.10.53 初見后土送的若華（前期只認得第一條根，手邊不夠用；〈二百零五〉）
   // v0.10.8 網頁版只放第一段（ch2Mode 是 first，〈一百四十七〉〈一百六十〉）：以地縫為圓心，半徑是到最近那棵若木（第一條根）再多十四格；再往外走不過去
   const FIRST_PAD = 14, FENCE_SAY = 8;
   DB['華'].name = '若華'; DB['華'].yield = { '華': 1 };
@@ -729,6 +730,13 @@
         if (h.told && this.backEnts.list.some(e => e.type === '后土') && !this.backEnts.list.some(e => e.type === '噎鳴') && U.cheb(gt.x, gt.y, g.player.x, g.player.y) <= 40) { const at = this.houtuSpot(gt); if (at) this.backEnts.add('噎鳴', at[0], at[1], { moveT: 2, fx: 0, fy: 1 }); }   // v0.10.12 噎鳴：后土開過口以後，蹲在他身旁
         if (!h.met && h.due !== undefined && g.world.time >= h.due && !g.paused && !g.talking) { h.met = g.day(); delete h.due; this.talkHoutu(true); }
       },
+      huaGift() {   // v0.10.53（使用者選甲）初見后土，他遞過三朵若華；囊放不下的擱在腳邊
+        const s = this.st(); if (s.huaGift) return false; s.huaGift = g.day();
+        const at = g.giveNear('華', HUA_GIFT), p = g.player;
+        g.fx.push({ type: 'float', x: p.x, y: p.y - 0.5, text: '+' + HUA_GIFT + ' ' + tn('若華'), color: '#fbe7a6', t: 0, dur: 1.2 }); if (root.SFX && SFX.pick) SFX.pick();
+        g.message(at ? T_('接過三朵若華；囊滿了，用小囊包著擱在' + at.where + '。', 'You take the three Ruo flowers; your bag is full, so they go in a small bag ' + tn(at.where) + '.', '若華を三輪受け取った。袋がいっぱいなので、小袋に包んで' + at.where + 'に置いた。') : T_('接過三朵若華。', 'You take the three Ruo flowers.', '若華を三輪受け取った。'));
+        g.barSig = ''; if (g.buildBag) g.buildBag(); return true;
+      },
       talkHoutu(first) {
         const s = this.st(), h = s.houtu || (s.houtu = {}), n = h.n || 0;
         const say = (L) => g.talk(T_('后土', 'Houtu', '后土'), L, [{ label: T_('知道了', 'I see', 'わかった') }].concat(this.canName() ? [{ label: KEEP(T_('「你是后土。」', '“You are Houtu.”', '「お前は后土だ」')), fn: () => this.nameHim() }] : [], this.canKinName() ? [{ label: T_('「句龍。」', '“Goulong.”', '「句龍」'), fn: () => this.nameKin() }] : []));   // v0.10.44 三步拼齊了：多一個選項，叫出他的名字
@@ -741,6 +749,7 @@
           T_((this.kin() ? '「父親' : '「共工') + '撞斷了天柱，地維就絕了。〈天文訓〉說：『東北為報德之維也，西南為背陽之維，東南為常羊之維，西北為蹏通之維。』四條，一條也沒剩。」', (this.kin() ? '“When my father' : '“When Gonggong') + ' broke the Pillar of Heaven, the cords of the earth snapped. The Tianwen chapter says: ‘The northeast is the cord of Repaid Virtue, the southwest the cord of Turned-from-Sun, the southeast the cord of Wandering Sheep, the northwest the cord of Passing Hooves.’ Four of them, and not one is left.”', (this.kin() ? '「父が' : '「共工が') + '天柱を折ったとき、地維は絶たれた。〈天文訓〉に『東北を報徳の維と為し、西南を背陽の維と為し、東南を常羊の維と為し、西北を蹏通の維と為す』とある。四本。一本も残っていない」'),
           T_('「紙背每天都在塌。地上的字化成泥，往低處流，流到這裡。」', '“The back of the paper caves in a little more every day. The words above melt into mud and run downward, down to here.”', '「紙の裏は毎日崩れている。表の字は泥に溶けて、低いほうへ流れ、ここへ流れてくる」'),
           T_('「西北那一條，蹏通之維，就是你順著下來的那一截。另外三條在紙背的三個角上，每一個結都有土伯守著。紙裂成了三塊：大玄、玄丘、大幽，骨縫卡著，你現在過不去。」', '“The northwest one, the cord of Passing Hooves, is the length you climbed down. The other three are at three corners of the back of the paper, and a Tubo keeps every knot. The paper has split into three plates — Daxuan, Xuanqiu, Dayou — and the bone seams are jammed; you can’t get across yet.”', '「北西の一本、蹏通の維は、お前が伝って下りてきたあのひと筋だ。残りの三本は紙の裏の三つの隅にあり、結び目ごとに土伯が守っている。紙は三枚に裂け（大玄・玄丘・大幽）、骨の縫い目が挟まっていて、いまは渡れない」'),
+          ...(s.huaGift ? [] : [T_('他手裡握著三朵若華，沒有回頭，往身後一遞。', 'He is holding three Ruo flowers; without turning round, he holds them out behind him.', '手に若華を三輪握っていて、振り返らずに背中越しに差し出した。')]),   // v0.10.53 前期若華不夠：初見送三朵（只送一次）
           T_('「我不求你。只是你要在紙背活下去，紙就不能再塌。」說完，他沒有再開口。', '“I am not asking you. Only, if you mean to live on the back of the paper, it cannot be allowed to cave in any further.” With that, he says nothing more.', '「頼みはしない。ただ、紙の裏で生きていくつもりなら、紙をこれ以上崩させるわけにはいかない」それきり、彼は口をつぐんだ。'),
         ];
         const cold = [
@@ -752,6 +761,7 @@
         if (h.told && !s.knotTip && Object.keys(s.knots || {}).length) s.knotTip = 1;   // 已經繫過一角的，四維早就知道了：不再重演開場白
         if (first || !h.told || !s.knotTip) {   // v0.10.35（審查②）開場白開著時存檔或關頁，knotTip 沒記上：再演一次（原本之後只得「……」，四維的指引永遠出不來）
           h.told = 1; if (!h.met) h.met = g.day(); delete h.due;   // 開場白只演一次（v0.10.8 自查：到根下兩息半內先按 E，會再演一次）
+          this.huaGift();   // v0.10.53 先遞到手上（關掉對話也拿得到）；重演開場白時那一句不再出現
           g.talk(T_('后土', 'Houtu', '后土'), met, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.knotTip) { s.knotTip = 1; g.toast(T_('四維', 'The four cords', '四維'), T_('地維斷成四條，在紙背的四角：東北報德、東南常羊、西南背陽、西北蹏通（《淮南子·天文訓》）。西北那條就是你順著下來的那一截地維。若木的根彼此相通：在根下面向「根」按 E，就到得了你在地上點亮過的若木的根下。', 'The cord of the earth is broken into four, at the four corners of the back of the paper: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest (Huainanzi, Tianwen). The northwest one is the length of cord you climbed down. The Ruomu roots all run together: under one, face the root and press E to reach the roots of any Ruomu you lit above ground.', '地維は四本に断たれ、紙の裏の四隅にある：東北の報徳、東南の常羊、西南の背陽、西北の蹏通（《淮南子·天文訓》）。北西の一本は、お前が伝って下りてきたその一節だ。若木の根はみな通じている。根の下で根に向かって E を押せば、表で灯した若木の根の下へ行ける。'), 12000); } if (root.CH2_GUIDE && root.CH2_GUIDE.canOfferHoutu(this)) root.CH2_GUIDE.offerHoutu(this, g); } }]);
           return;
         }
@@ -789,6 +799,7 @@
           say([line]); return;
         }
         { const ev = root.CH2_CORNERS && root.CH2_CORNERS.houtuLines(this, g); if (ev) { say(ev); return; } }   // v0.10.22 四角的小事，后土各說一回
+        if (!s.huaGift) { this.huaGift(); say([T_('他沒有回頭，從根梢折下三朵若華，往身後一遞。「拿著。紙背黑。」', 'Without turning round, he breaks three Ruo flowers off the root tips and holds them out behind him. “Take these. It is dark on the back of the paper.”', '振り返らずに根の先から若華を三輪折り取り、背中越しに差し出した。「持っていけ。紙の裏は暗い」')]); return; }   // v0.10.53 見過他的舊存檔：劇情的話說完、每天重複的話（立冬倒數、送你過去、提點）之前補給一次
         { const wl = this.winterLeft(); if (wl > 0 && this.allTied() && !s.flip && !s.end) { say([wl === 1 ? T_('「明天立冬。」他沒有回頭。', '“Tomorrow is the Beginning of Winter.” He does not turn round.', '「明日は立冬だ」彼は振り返らない。') : T_('「還有' + NUMZH[wl] + '天立冬。」他沒有回頭。', '“' + DAYS_EN(wl) + ' to the Beginning of Winter.” He does not turn round.', '「立冬まで、あと' + wl + '日」彼は振り返らない。')]); return; } }   // v0.10.45 倒數
         if (root.CH2_XIONG && root.CH2_XIONG.houtuOffer(this, g)) return;   // v0.10.42（劇本第十場）西北繫了、窮奇還在：送你到離塊尖最近的若木
         { const nd = this.nudge('houtu'); if (nd) { say([nd]); return; } }   // v0.10.27（〈一百七十七〉丁）好幾天沒進展，提一句還鬆著的那一角
