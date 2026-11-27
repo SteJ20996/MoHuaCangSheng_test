@@ -1140,6 +1140,11 @@
         g.barSig = ''; return true;
       },
       hatOut() { return g.under() && this.hatOutT > 0; },   // v0.10.40 窮奇撲首：燈帽滅著（game.js 的 hatLight() 問這裡）
+      fightKind() {   // v0.10.58 戰鬥音樂（game.js 的 fightKind() 問這裡）：翻紙時跟后土那一場放 gong；紙背的三凶醒著、命條亮著放 boss
+        if (!g.under()) return '';
+        const f = this.st().flip; if (f && !f.done) return 'gong';
+        return root.CH2_XIONG && root.CH2_XIONG.bossBar(this, g) ? 'boss' : '';
+      },
       bossBar() {   // v0.10.40 窮奇；v0.10.45 翻紙中是后土的握力
         const f = this.st().flip; if (g.under() && f && !f.done) return { name: T_('后土', 'Houtu', '后土'), hp: f.stag > 0 ? 0 : (f.grip === undefined ? BOUT.grip : f.grip), max: BOUT.grip, note: f.stag > 0 ? T_('鬆手了', 'has let go', '手を離した') : T_('握著總繩', 'gripping the headrope', '総縄を握っている') };
         return root.CH2_XIONG ? root.CH2_XIONG.bossBar(this, g) : null;

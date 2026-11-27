@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.57';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.58';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -290,6 +290,8 @@
   const DEMO_RUMBLE_NIGHTS = 2, DEMO_RUMBLE_GAP = [9, 20], DEMO_RUMBLE_FIRST = [3, 8];   // v0.9.116 使用者定：試玩最後兩夜，雲裡滾悶雷，還沒落下來
   const WHISPER_GAP = 0.1, CANDLE_LOW = [60, 20], FIRE_LOW = 30, FIRE_LOW_R = 10, FIRE_GAP = 0.5;   // 提示聲（v0.9.123）：低語每零點一息跟一回；燈帽的蠟燭剩六十、二十息各響一聲；十格內的灶鼎剩三十息響一聲
   const AMB_EVERY = 0.5, AMB_HOLD = 1, AMB_R = 3, AMB_TEMPLE_R = 6, AMB_RAIN_DIM = 0.5, AMB_TREES = ['木', '林', '森', '竹', '柘'];   // 背景聲（v0.9.116）：每半息看一回、連一息才換、看方圓三格（寺看六格）、屋外下雨壓一半
+  const MUSIC_EVERY = 0.5, MUSIC_WIN_MS = 4000;   // v0.10.58 戰鬥音樂：每半息看一次；斃了魔王四秒內收起的算「贏」（收在贏的那一聲）
+  const FIGHT_BPM = { boss: 144, gong: 152 };   // 沒有 src/fightmusic.js（試玩版）或聲音關著時，照這個數拍
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
   const boltTier = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); return ax > 1 || ay > 1 ? -1 : ax + ay; };   // 0 正中、1 十字、2 四角、-1 不在三乘三裡
   // v0.9.16 觀星（使用者定）：T 抬頭，畫面從俯視地面轉成仰望天空（GAZE_T 息的動畫，低頭反過來）；屋裡、洞裡、水裡、戰中看不了；
@@ -1547,6 +1549,7 @@
       if (this.gaze) this.gazeTick(rdt, !halt);   // 觀星：天空畫在地上那張上面（v0.9.16）
       { const wx = this.wxHere(); SFX.rain(!halt && (wx === 'rain' || wx === 'thunder')); }   // 乾地上聽不到雨（v0.9.17）
       this.ambTick(dt, halt);   // 背景聲（v0.9.116）
+      this.musicTick(dt, halt);   // 戰鬥音樂（v0.10.58）
       this.whisperTick(dt, halt);   // 魄的低語（v0.9.123）
       if (!$('map').classList.contains('hidden')) { this.mapAcc += dt; if (this.mapAcc > 0.5) { this.mapAcc = 0; this.renderer.drawBigMap(this, $('bigmap')); } }
     }
@@ -7657,6 +7660,7 @@
       AMB.dim(!inside && (wx === 'rain' || wx === 'thunder') ? AMB_RAIN_DIM : 1);
     }
     ambScene() {   // 這一刻該放哪一處（'' 是不放）
+      if (this.fightKind()) return '';   // v0.10.58 打大魔王時戰鬥音樂蓋過背景聲
       if (this.under()) return 'cave';   // v0.10.0 紙背：先借洞窟的聲音
       const p = this.player, w = this.world, here = w.get(p.x, p.y), hd = DB[here] || {};
       if (hd.cave || (p.caveK || 0) > 0.5) return 'cave';
@@ -7748,6 +7752,45 @@
     // 遊戲裡換難度（v0.8.2 使用者定）：三種難度只差數值，東西、配方、兵器都一樣；魔王戰中不能換（以後的魔王戰會讓 inBossFight() 回真）。
     // 按兩次才換：存檔、把這格的難度改掉、記下「時刻照舊」，重新讀進來——一日多長、以日計的倒數都照新難度算
     inBossFight() { return !!this.player.fight; }
+    // ---------- 戰鬥音樂（v0.10.58，使用者：「照建議」——所有大魔王戰一起接；DAILY〈二百零八〉五、〈二百一十〉；音樂本身在 src/fightmusic.js） ----------
+    fightKind() {   // 這一刻放哪一種：'boss'、'gong'（共工、翻紙時跟后土那一場）或 ''；走出地界（away）不放
+      const p = this.player;
+      if (p.fight) return p.fight.away ? '' : p.fight.id === '共工' ? 'gong' : 'boss';
+      if (p.trial) return 'boss';   // 玄武的試煉：打魔王的影子
+      return this.ch2 && this.ch2.fightKind ? this.ch2.fightKind() || '' : '';
+    }
+    fightFrac() {   // 魔王還剩幾成命（0–1）：越打越少，音樂越激烈
+      const p = this.player, e = p.fight ? this.bossEnt() : p.trial ? this.shadeEnt() : null;
+      if (e) return Math.max(0, Math.min(1, e.hp / (e.max || (DB[e.type] && DB[e.type].hp) || 1)));
+      const cb = this.ch2 && this.ch2.bossBar ? this.ch2.bossBar() : null;
+      return cb ? Math.max(0, Math.min(1, cb.hp / (cb.max || 1))) : 1;
+    }
+    musicTick(dt, halt) {   // 每半息問一次放哪一種；暫停、開著介面照背景聲壓到三成；靜音不放；斃了魔王收在「贏」的那一聲
+      const kind = this.fightKind(), M = window.FIGHT_MUSIC, now = performance.now();
+      const clk = this.fightClock || (this.fightClock = { kind: '', src: '', bpm: 0, beat: 0 });   // 拍子：有音樂照音樂（聽到的就是算的），沒有就照遊戲的時間數（暫停不走）
+      const bpmOf = (k) => (M && M.FLAV && M.FLAV[k] ? M.FLAV[k].bpm : FIGHT_BPM[k] || 144);
+      let G = null;
+      if (M && this.musicOn !== false) {
+        this.musicT = (this.musicT || 0) - dt;
+        if (kind !== (this.musicKind || '') || this.musicT <= 0) {
+          this.musicT = MUSIC_EVERY;
+          if (kind) { if (!this.musicKind) this.musicSince = now; M.want(kind, { intensity: U.r4(0.3 + 0.7 * (1 - this.fightFrac())) }); }
+          else if (this.musicKind) {   // 收起：這一場裡斃的（斃的時候在這一首開始以後、四秒內）收在贏的那一聲
+            const since = this.musicSince || 0, z = this.bossZero, s2 = this.ch2 && this.ch2.slainT;
+            const won = (z && now < z.until && z.until - ZERO_MS >= since) || (s2 && s2 >= since && now - s2 < MUSIC_WIN_MS);
+            M.want('', { how: won ? 'win' : undefined });
+          }
+          this.musicKind = kind;
+        }
+        G = kind && M.current ? M.current() : null;
+        if (G && G.setGain && window.AMB && AMB.state) { const st = AMB.state(), want = U.r4(st.level / Math.max(0.05, st.dim || 1)); if (Math.abs(want - (this.musicGain || 0)) > 0.002) { this.musicGain = want; G.setGain(want, 0.3); } }
+      } else this.musicKind = '';
+      if (!kind) { clk.kind = ''; clk.src = ''; clk.beat = 0; return; }
+      const c = G && G.clock ? G.clock() : null;
+      if (c) { clk.src = 'music'; clk.bpm = c.bpm; clk.beat = c.beat; }
+      else { if (clk.kind !== kind || clk.src !== 'game') { clk.beat = 0; clk.src = 'game'; } clk.bpm = bpmOf(kind); if (!halt) clk.beat = U.r4(clk.beat + dt * clk.bpm / 60); }
+      clk.kind = kind;
+    }
     // 閒遊（v0.9.19 使用者定；〈DAILY〉十）：還了願才有，每格存檔各自開關——魄不再越來越快、荷包不過期、死了不減膽氣。第二章上線時要再問使用者一次
     idleOn(k) { const p = this.player; if (this.diff.calm) return true; return !!(p.redeemed && p.idle && p.idle[k]); }   // 逍遙：三個開關一律開（v0.9.65）
     renderIdleRow() {

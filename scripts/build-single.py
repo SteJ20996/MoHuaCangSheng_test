@@ -20,6 +20,7 @@ body = html[html.index('<body>') + 6: html.index('</body>')]
 
 font_links = '\n'.join(l.strip() for l in head.splitlines() if 'fonts.g' in l)
 DEMO = '--demo' in sys.argv
+DEMO_SKIP = ['src/fightmusic.js']   # v0.10.58 試玩版不帶的檔（試玩沒有大魔王，戰鬥音樂用不到；game.js 沒有它照遊戲時間數拍）
 DEMO_SERVER = "// 試玩版（v0.9.38，build-single.py --demo 換上的）：只有本島，玩到魄來的頭一夜過完（v0.9.73 照難度：逍遙十八、初履十五、人間十二、宗師九夜）；沒有測試格。\nwindow.XIEYI_SERVER = { name: '試玩', test: [], demo: {} };"
 def script(m):
     src = DEMO_SERVER if DEMO and m.group(1) == 'src/server.js' else (root / m.group(1)).read_text(encoding='utf-8')
@@ -33,7 +34,7 @@ def base_script(m):
     if not m.group(1).startswith('ch2/'): return script(m)
     return CH2_LOADER if m.group(1) == CH2[0] else ''
 base_body = re.sub(SCRIPT, base_script, body) if CH2 else None
-body = re.sub(SCRIPT, (lambda m: '' if m.group(1).startswith('ch2/') else script(m)) if DEMO else script, body)   # 試玩版不帶第二章（v0.10.8）
+body = re.sub(SCRIPT, (lambda m: '' if m.group(1).startswith('ch2/') or m.group(1) in DEMO_SKIP else script(m)) if DEMO else script, body)   # 試玩版不帶第二章（v0.10.8）、不帶戰鬥音樂（v0.10.58，試玩沒有大魔王）
 # v0.8.10：測試服的單檔，標題後面加「測試服」，Artifact 的畫廊裡分得出來（正式服照舊只寫遊戲名；v0.9.37 從山海有形改名墨畫蒼生）
 srv = root / 'src' / 'server.js'
 m = re.search(r"XIEYI_SERVER\s*=\s*\{\s*name:\s*'([^']*)'", srv.read_text(encoding='utf-8')) if srv.exists() else None

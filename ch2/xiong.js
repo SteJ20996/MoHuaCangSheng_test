@@ -357,6 +357,7 @@
     delete s.ttLoot; return n0;
   }
   function kill(C, g, e) {
+    C.slainT = performance.now();   // v0.10.58 戰鬥音樂收在「贏」的那一聲（game.js 的 musicTick）
     if (e.type === '饕餮') {   // v0.10.51 斃了：往圓心的那一截骨縫鬆了（囟還沒做）
       const s = st(C); s.xiong = Object.assign({}, s.xiong || {}, { tt: g.day() });
       C.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(TT.cour, 'kill');
