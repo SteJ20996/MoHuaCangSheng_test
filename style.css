@@ -1135,3 +1135,5 @@ html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kb
 #talk.scene #talk-text { max-height: calc(40 * var(--vh)); }
 #talk.scene #talk-row { justify-content: flex-end; }
 .talk-mark-label { font-family: var(--font); font-size: 13px; font-weight: 600; fill: #f2d7c8; paint-order: stroke; stroke: rgba(20,14,10,.85); stroke-width: 3px; }
+/* v0.10.54 站在紙背的黑水裡扔：扔的那一面多一行朱字 */
+#toss .toss-sink { color: #b4392a; font-weight: 600; }
