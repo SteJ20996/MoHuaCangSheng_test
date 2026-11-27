@@ -7151,8 +7151,8 @@ const result = await page.evaluate(async () => {
         ok('v0.10.22: the southeast knot’s flooded cave follows the tide above — at low tide it drains to mud and the flotsam shows (a jiaoren pearl and six hemp, +1 trust, once); black snakes reach one tile and coil half as long at low tide; high tide floods it back', high && low && !!sl && sl.reach === 1 && coilT === 1.25 && took && back && once, { n: cs.length, high, low, sl, coilT, took, back, once });
         // 丙：斗柄指維——立春指東北、立夏指東南……那十五日噎鳴引〈天文訓〉說斗柄指哪一條；別的節氣不說
         const T0 = g.world.time, at = (k) => { g.world.time = CAL.START_DAY[k] * D + D * 0.3; B.time = g.world.time; return K.douNow(g); };
-        const nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 });   // v0.10.42 斗柄照幽都的年：四條都繫上才跟地上的節氣走
-        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /這幾天指著/.test(l)); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0;
+        const nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming, wi0 = st.winter; delete st.winter; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 });   // v0.10.42 斗柄照幽都的年：四條都繫上才跟地上的節氣走；v0.10.48 前面的測試留下的立冬倒數會讓噎鳴先說「立冬到了」，先清掉
+        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /這幾天指著/.test(l)); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0; if (wi0) st.winter = wi0;
         ok('v0.10.22 (v0.10.42 once all four cords are tied): in the fifteen days the Dipper’s handle points at a cord (立春 northeast, 立夏 southeast, 立秋 southwest, 立冬 northwest) Yeming says so, quoting the Tianwen in 『』; other terms he says nothing of it', douSE === 'SE' && douNE === 'NE' && douSW === 'SW' && douNW === 'NW' && none === null && lines.some(l => /『指常羊之維……立夏，大風濟。』/.test(l)) && noLine, { douSE, douNE, douSW, douNW, none, lines });
         // 后土照做的先後各說一回；見聞錄記下做過的；網頁版只到第一段，這些都不出來
         const hl = [K.houtuLines(C, g), K.houtuLines(C, g), K.houtuLines(C, g)], jn = K.journal(C, g);
@@ -7173,10 +7173,12 @@ const result = await page.evaluate(async () => {
           const gOk = gp[0].id === 'yd-rift' && ['yd-NE', 'yd-SW', 'yd-SE'].every(id => gp.some(z => z.id === id)) && /繫上了/.test((gp.find(z => z.id === 'yd-NE') || {}).name) && nk.length === gp.length && /^西南背陽：在你的(南|西南|東南)方，約 \d+ 格。$/.test(gt);
           const mOk = !!mv && sw.x >= mv.ox && sw.x <= mv.ox + mv.N && sw.y >= mv.oy && sw.y <= mv.oy + mv.N;
           ok('v0.10.27 (user): under the paper the big map’s Directions (G) lists the rift, the four cords (once Houtu has told of them) and the Ruomu roots you have reached — not the lairs above — and picking one says which way and how far and draws the map out to it', gOk && mOk, { ids: gp.map(z => z.id), gt, mv: mv && [mv.ox, mv.oy, mv.N] });
-          const D27 = XIEYI.DAY; g.world.time = 2 * D27 + 10; const n0 = C.nudge('houtu'); g.world.time = 5 * D27 + 10; const n1 = C.nudge('houtu'), n2 = C.nudge('houtu'); st.nudged = 0; const y1 = C.nudge('yellow');
+          const D27 = XIEYI.DAY, nw27 = st.nw, op27 = st.open; delete st.nw; g.world.time = 5 * D27 + 10; const nNW = C.nudge('houtu'); st.nudged = 0;   // v0.10.48 西北沒繫，先指西北
+          st.nw = 1; st.open = { '0-2': 1, '2-1': 1 };   // 繫了西北、關都開了：指走得到的最近那一角
+          g.world.time = 2 * D27 + 10; const n0 = C.nudge('houtu'); g.world.time = 5 * D27 + 10; const n1 = C.nudge('houtu'), n2 = C.nudge('houtu'); st.nudged = 0; const y1 = C.nudge('yellow'); st.nw = nw27; st.open = op27;
           const near = C.untied().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0], nearName = near ? near.dir + near.name : '?';   // 照離你最近的那一條（地縫在哪一角附近，各島不同）
-          const dOk = !n0 && !!n1 && n1.indexOf(nearName + '那一條還鬆著') >= 0 && /約 \d+ 格/.test(n1) && !n2 && !!y1 && /嗅/.test(y1) && y1.indexOf(nearName) >= 0;
-          ok('v0.10.27 (user): after three days with no cord tied (or tree grown), Houtu — or the yellow beasts at the rift, once they have said all they had to — says which loose cord is nearest and which way it lies; once a day, not before three days', dOk, { n0, n1, n2, y1, nearName });
+          const dOk = !!nNW && /西北蹏通那一條還鬆著/.test(nNW) && !n0 && !!n1 && n1.indexOf(nearName + '那一條還鬆著') >= 0 && /約 \d+ 格/.test(n1) && !n2 && !!y1 && /嗅/.test(y1) && y1.indexOf(nearName) >= 0;
+          ok('v0.10.27 (user): after three days with no cord tied (or tree grown), Houtu — or the yellow beasts at the rift, once they have said all they had to — says which loose cord is nearest and which way it lies; once a day, not before three days (v0.10.48: the northwest first while it is loose; never a corner on a sealed plate)', dOk, { nNW, n0, n1, n2, y1, nearName });
         } finally { g.under = un0; st.knots = keep27.knots; st.knotTip = keep27.tip; st.houtu = keep27.houtu; st.trees = keep27.trees; st.nudged = keep27.nudged; st.end = keep27.end; p.x = p.rx = keep27.x; p.y = p.ry = keep27.y; g.world.time = keep27.time; }
       }
       { // v0.10.23 成就「幽都」一組十五個、魔物誌「幽都」八張（docs/DAILY.md〈一百七十四〉）
@@ -7776,8 +7778,8 @@ const result = await page.evaluate(async () => {
           p.fx = 1; p.fy = 0; g.message(''); C.hitWall(gt.x, gt.y); const m1 = g.msgText || ''; st.open = o0;
           r.gate = { plate: /大玄塊尖/.test(m1) || !/關/.test(B.get(gt.x, gt.y)) };
           // 后土帶路：只帶西北，說「不要麻」，不再說「要幾束麻、怎麼引開土伯」
-          const nk = { ...st }; delete st.nw; st.knots = {}; const GS = st.guide || (st.guide = {}); const h0 = GS.h; GS.h = { st: 'go', k: 'NW', i: 0 };
-          const hs = (g.nextSteps() || []).find(o => o.id === 'ch2-hguide'); GS.h = h0; Object.assign(st, nk);
+          const nk = { ...st }; delete st.nw; st.knots = {}; const GS = st.guide || (st.guide = {}); const h0 = GS.h; GS.h = { st: 'go', k: 'NW', i: 0 }; st.root1 = st.root1 || 1;   // 帶路的建議要到過第一條若木的根才排
+          const go0 = window.CH2_GUIDE && CH2_GUIDE.off; if (window.CH2_GUIDE) CH2_GUIDE.off = false; const hs = (g.nextSteps() || []).find(o => o.id === 'ch2-hguide'); if (window.CH2_GUIDE) CH2_GUIDE.off = go0; GS.h = h0; Object.assign(st, nk);
           r.guide = { nw: !!hs && /不要麻/.test(hs.d) && !/幾束麻/.test(hs.d) };
           // 生存之道：死在紙背照地上的死法；三角的小事；不再寫「第一塊」
           const hz = [...document.querySelectorAll('#help .cols.zh-only li')].map(x => x.textContent).join('');
