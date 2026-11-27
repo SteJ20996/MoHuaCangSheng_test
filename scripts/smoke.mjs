@@ -6975,7 +6975,7 @@ const result = await page.evaluate(async () => {
         st.flip.p = 0.65; st.flip.stag = 5; st.named = 'read'; C.talkHoutu(false); const lack = txt(), lackB = btns(); g.talkPick(0);   // v0.10.45 他鬆手時才聽得進話，名字要自己讀出來
         st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25;
         C.talkYeming(); const plea = txt(); g.talkPick(0);
-        C.talkHoutu(false); const can = btns(); g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !g.ents.list.some(e => e.gate === 'flip') && [...document.querySelectorAll('.toast')].some(t => /透/.test(t.textContent) && /長明株/.test(t.textContent));
+        C.talkHoutu(false); const can = btns(); g.talkPick(0); g.talkPick(0); CH2_HUNDUN.finish(C, g); g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !g.ents.list.some(e => e.gate === 'flip') && [...document.querySelectorAll('.toast')].some(t => /透/.test(t.textContent) && /長明株/.test(t.textContent));
         // v0.10.16 透之後：地上白天紙背的黑淡一些、入夜照舊全黑；后土、噎鳴換一套話
         const bw = g.world, bt0 = bw.time, D16 = XIEYI.DAY, base16 = Math.floor(bt0 / D16) * D16; bw.time = base16 + D16 * 0.5; const darkNoon = C.backDark(); bw.time = base16 + D16 * 0.02; const darkNight = C.backDark(); bw.time = bt0;
         g.talking = null; C.talkHoutu(false); const touH = txt(); g.talkPick(0); C.talkYeming(); const touY = txt(); g.talkPick(0);
@@ -7012,7 +7012,7 @@ const result = await page.evaluate(async () => {
         await sleep(700); const still = CH2_END.on && !!st.flip; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true }));
         const skipped = !CH2_END.on && !document.getElementById('ch2end') && !document.getElementById('ch2end-text') && !st.flip && g.paused === paused0 && [...document.querySelectorAll('.toast')].some(t => /回到了立冬前三天/.test(t.textContent));
         for (const kind of ['fan', 'duan', 'tou']) {   // 從頭演到尾（跳著演），每一段都畫得出來
-          setFlip(); if (kind === 'fan') { st.flip.p = 0.999; C.flipTick(1); } else if (kind === 'duan') { for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); g.talking = null; } else { st.flip.p = 0.65; st.flip.stag = 5; st.named = 'read'; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25; C.talkHoutu(false); g.talkPick(0); }
+          setFlip(); if (kind === 'fan') { st.flip.p = 0.999; C.flipTick(1); } else if (kind === 'duan') { for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); g.talking = null; } else { st.flip.p = 0.65; st.flip.stag = 5; st.named = 'read'; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25; C.talkHoutu(false); g.talkPick(0); g.talkPick(0); CH2_HUNDUN.finish(C, g); g.talkPick(0); }   // v0.10.60 先到囟裡（順著總繩過去），七竅開完（直接 finish），后土說完才演「透」
           const began = CH2_END.on && CH2_END.kind === kind && !st.end, L16 = CH2_END.len(kind);
           for (let t = 0.3; t < L16 + 0.6; t += 0.7) { CH2_END.seek(t); await sleep(34); if (!CH2_END.on) break; }
           await sleep(60);
@@ -8019,6 +8019,79 @@ const result = await page.evaluate(async () => {
         finally { if (M) M.want = keepWant; p.fight = keep58.fight; p.trial = keep58.trial; p.ch2 = JSON.parse(keep58.ch2); g.musicOn = keep58.mo; g.under = keep58.und; g.musicKind = ''; g.bossZero = null; g.fightClock = null; }
         ok('v0.10.58 (user: “照建議”): fight music plays in great-fiend fights (boss), against Gonggong and in the paper-turning fight with Houtu (gong) and in Xuanwu’s trials; the ambience steps aside; leaving the arena stops it; a kill ends on the win cadence, walking away on a plain fade', !r.err && r.api && r.boss && r.gong && r.away && r.win && r.plain && r.ch2Win && r.trial && r.flip && r.front, r);
         ok('v0.10.58: the fight has a beat clock for the next version’s Hundun (識歌舞): from the music when it plays, otherwise counted in game time (144 / 158 a minute) and held while paused; with music switched off nothing is started', !r.err && r.beat && r.paused && r.off, r);
+      }
+      { // v0.10.60（使用者：「照建議」「好」，DAILY〈二百零八〉〈二百一十二〉）渾敦與囟：說動后土以後，順總繩到囟；無面目、識歌舞、鑿七竅；透／翻
+        const r = {}, keep60 = JSON.stringify(p.ch2), was60 = g.under(), px60 = p.x, py60 = p.y, tools60 = p.tools, tool60 = p.tool, hp60 = p.hp, sta60 = p.sta, HU = window.CH2_HUNDUN;
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '', btns = () => [...document.querySelectorAll('#talk-row button')].map(b => b.textContent);
+        const clr = () => document.querySelectorAll('.toast').forEach(t => t.remove()), toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜');
+        const setFlip = (st) => { for (const k of ['flip', 'end', 'winter', 'hundun']) delete st[k]; st.nw = st.nw || g.day(); st.knots = { NE: 1, SW: 1, SE: 1 }; C.applyKnots(); C.startFlip(); st.flip.waveT = 1e9; st.named = 'read'; st.trust = 25; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 1 }, SW: { x: 0, y: 1, day: 1, grown: 1 }, SE: { x: 0, y: 2, day: 1, grown: 1 }, NW: { x: 0, y: 3, day: 1, grown: 1 } }; };
+        try {
+          C.noCut = true; if (!was60) C.cross('back'); close(); clr();
+          const B = g.world, st = C.st(), o = C.riftO();
+          setFlip(st); p.x = p.rx = o.x; p.y = p.ry = o.y + 1;
+          // 說動了：選「讓光穿過去」，不再直接是透——網收了，渾敦在囟裡；順著總繩過去
+          st.flip.p = 0.8; st.flip.stag = 5; C.flipTalkHoutu(); const b0 = btns(); g.talkPick(b0.findIndex(x => /讓光穿過去/.test(x)));
+          const t1 = txt(), b1 = btns(); const capped = Math.abs(st.flip.p - 0.5) < 1e-9 && !st.end && !!st.hundun && HU.active(C);
+          g.talkPick(0); clr();
+          r.begin = { lines: /網收了/.test(t1) && /渾敦無面目/.test(t1), btn: /順著總繩過去/.test(b1.join()), capped, at: p.x === 0 && p.y === HU.H.R - 1 && HU.inArena(C, g), tip: !!st.hundun.tip,
+            tiles: B.get(0, 0) === '渾' && B.get(3, 0) === '白' && B.get(0, HU.H.R + 2) === '囟' && D8lit() === '竅', houtu: C.backEnts.list.some(e => e.type === '后土' && Math.hypot(e.x, e.y) <= HU.H.R),
+            bar: (() => { const bb = C.bossBar(); return !!bb && /渾敦/.test(bb.name) && bb.hp === 0 && bb.max === 7; })(), music: g.fightKind() === 'gong' };
+          function D8lit() { const h = HU.state(C), d = HU.D8[h.lit]; return d ? B.get(d[0], d[1]) : ''; }
+          // 刀劍打在身上「沒有要害」；沒拿鎬鑿不了；拿鎬面向亮著的竅一下一下鑿，照難度幾下開一竅
+          const h = HU.state(C), need = HU.H.need[g.diff.key];
+          const stand = (i) => { const d = HU.D8[i]; p.x = p.rx = d[0] * 2; p.y = p.ry = d[1] * 2; p.fx = -Math.sign(d[0] * 2 - d[0]) || 0; p.fy = -Math.sign(d[1] * 2 - d[1]) || 0; return { x: d[0], y: d[1] }; };
+          p.tools = [{ n: '石刀', c: 1, dur: 40 }]; p.tool = 0; g.message('-');
+          const bodyT = (() => { for (let i = 0; i < 8; i++) if (i !== h.lit) { const d = HU.D8[i]; return { x: d[0], y: d[1] }; } })();
+          C.gather(bodyT, null); const noVital = /沒有要害/.test(g.msgText || '');
+          let t = stand(h.lit); g.message('-'); C.gather(t, null); const noPick = /要拿鎬/.test(g.msgText || '') && h.hits === 0;
+          p.tools = [{ n: '石鎬', c: 1, dur: 40 }]; p.tool = 0; p.sta = 100;
+          const lit0 = h.lit; for (let i = 0; i < need - 1; i++) { HU.run(C).cd = 0; C.gather(t, null); }
+          const partial = h.hits === need - 1 && h.open.length === 0;
+          // 拍子到了站在預告的地方挨打：鑿到一半被打斷，這一竅重來
+          const hp0 = p.hp; g.fightClock = { kind: 'gong', src: 'game', bpm: 158, beat: 100 }; const R0 = HU.run(C); R0.next = 100; R0.pat = { kind: 'song', keys: new Set([p.x + ',' + p.y]) };
+          HU.tick(C, g, 0.01); const hitOk = p.hp < hp0 && h.hits === 0 && R0.next > 100 && /重來/.test(g.msgText || '');
+          // 不在預告裡的不挨打；預告照難度提早，兩下換一種（歌、歌、舞、舞）
+          const hp1 = p.hp; g.fightClock.beat = R0.next; R0.pat = { kind: 'dance', keys: new Set(['99,99']) }; HU.tick(C, g, 0.01); const safe = p.hp === hp1;
+          R0.n = 0; const pa = HU.pattern(C, g), pb = (R0.n = 2, HU.pattern(C, g)); const kinds = pa.kind === 'song' && pb.kind === 'dance' && [...pb.keys].every(k => { const [x, y] = k.split(',').map(Number); return x && y; }) && [...pa.keys].every(k => { const [x, y] = k.split(',').map(Number); return Math.max(Math.abs(x), Math.abs(y)) >= 2; });
+          for (let i = 0; i < need; i++) { HU.run(C).cd = 0; C.gather(t, null); }
+          const opened = h.open.length === 1 && h.open[0] === lit0 && B.get(t.x, t.y) === '光' && h.lit !== lit0 && h.lit >= 0 && D8lit() === '竅' && C.bossBar().hp === 1;
+          r.chisel = { noVital, noPick, partial, hitOk, safe, kinds, opened, need };
+          // 翻紙慢一半；死了回來：地縫這一面順著總繩再滑過去（竅照舊）
+          const fp = st.flip.p; C.flipTick(10); const slow = Math.abs(st.flip.p - fp - 0.5 / 360 * 10) < 2e-4; const barOk = /七竅開了/.test(C.flipTxt || '') && !/握力/.test(C.flipTxt || '');
+          p.x = p.rx = o.x; p.y = p.ry = o.y + 1; g.talking = null; C.askCrack(); const back = /順著總繩過去/.test(btns().join()) && /1 竅/.test(txt()); g.talkPick(0); const again = HU.inArena(C, g) && h.open.length === 1;
+          p.x = p.rx = o.x; p.y = p.ry = o.y + 1; g.talking = null; C.flipTalkHoutu(); const viaTalk = /渾敦還在囟裡/.test(txt()); close();
+          r.flow = { slow, barOk, back, again, viaTalk };
+          // 囟裡沒有路出去：在囟裡跟后土說話（拿著刀也不是打他），順著總繩回地縫；渾敦那一段面向地縫是順著繩過去，不是頂
+          HU.toHub(C, g); clr(); const hu = C.backEnts.list.find(e => e.type === '后土'); p.x = p.rx = hu.x + 1; p.y = p.ry = hu.y; p.fx = -1; p.fy = 0; p.tools = [{ n: '石刀', c: 1, dur: 40 }]; p.tool = 0; g.talking = null;
+          const grip0 = st.flip.grip; C.gather({ x: hu.x, y: hu.y }, hu); const exitBtn = btns().findIndex(x => /順著總繩回地縫/.test(x)), noHit = st.flip.grip === grip0 && exitBtn >= 0;
+          g.talkPick(exitBtn); const out = g.under() && !HU.inArena(C, g) && HU.active(C);
+          const cs60 = C.cells(), cc = cs60.find(([a, b]) => B.get(a, b) === '罅') || cs60[0], ck = cc ? { x: cc[0], y: cc[1] } : null, ck0 = ck ? B.get(ck.x, ck.y) : '';   // 前面的測試可能蓋掉了地縫那幾格：這裡先設回「罅」，測完還原
+          if (ck && ck0 !== '罅') B.set(ck.x, ck.y, '罅');
+          g.talking = null; if (ck) { p.x = p.rx = ck.x; p.y = p.ry = ck.y + 1; p.fx = 0; p.fy = -1; C.gather(ck, null); } const crackTalk = !!ck && !!g.talking && /順著總繩過去/.test(btns().join());
+          if (ck && ck0 !== '罅') B.set(ck.x, ck.y, ck0);
+          const ckInfo = crackTalk ? '' : JSON.stringify({ ck, o, cells: C.cells().map(([a, b]) => B.get(a, b)).join(''), talk: txt(), btn: btns(), under: g.under(), act: HU.active(C), arena: HU.inArena(C, g), flip: C.flipping() }); close();
+          p.tools = []; const noPickHas = !HU.hasPick(g) || g.count('石鎬') + g.count('鋼鎬') + g.count('鎢鋼鎬') > 0; p.tools = [{ n: '鋼鎬', c: 1, dur: 40 }]; const pickHas = HU.hasPick(g);
+          r.exit = { noHit, out, crackTalk, noPickHas, pickHas }; if (ckInfo) r.ckInfo = ckInfo;
+          // 七竅都開：渾敦散成光；后土只說前半句「我沒騙你。」，接著是「透」
+          while (h.open.length < 6) { h.open.push(h.lit); h.lit = [0, 1, 2, 3, 4, 5, 6, 7].find(i => h.open.indexOf(i) < 0); }
+          HU.build(C); t = stand(h.lit); for (let i = 0; i < need; i++) { HU.run(C).cd = 0; C.gather(t, null); }
+          const ft = txt(), done = !!h.done && /散成一團光/.test(g.msgText || '') && /我沒騙你。/.test(ft) && !/只是沒說/.test(ft) && [0, 1, 2, 3, 4, 5, 6, 7].every(i => B.get(HU.D8[i][0], HU.D8[i][1]) === '光');
+          g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !HU.inArena(C, g) && !HU.active(C);
+          r.end = { done, tou };
+          // 另一條：渾敦還在、紙翻滿了——算「翻」，回到立冬前三天，囟封回去
+          close(); clr(); setFlip(st); st.flip.stag = 5; C.flipTalkHoutu(); g.talkPick(btns().findIndex(x => /讓光穿過去/.test(x))); g.talkPick(0);
+          st.flip.p = 0.9999; C.flipTick(1); r.fan = !st.flip && !st.end && !st.hundun && B.get(0, 0) === '囟' && B.get(3, 0) === '囟' && !HU.inArena(C, g);
+          const help = CH2_HELP.ENTRIES.find(x => x.t[0] === '渾敦'); r.help = !!help && /鎬/.test(help.b[0]) && /pick/.test(help.b[1]) && /つるはし/.test(help.b[2]) && !help.first;
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 400); }
+        finally {
+          close(); clr(); try { HU.reset(C); } catch (e) { /* 測試清場 */ }
+          if (!was60 && g.under()) C.cross('front');
+          p.ch2 = JSON.parse(keep60); p.tools = tools60; p.tool = tool60; p.hp = hp60; p.sta = sta60; p.x = p.rx = px60; p.y = p.ry = py60; C.noCut = false; g.fightClock = null; C.tick(0.016);
+        }
+        ok('v0.10.60 (user: “照建議”): once Houtu is talked round, “let the light through” no longer ends it — the net has closed, Hundun is in the fontanel; follow the headrope there (the paper pushed back to half, Houtu at the edge, a 7-opening bar, the Gonggong music)', !r.err && r.begin && Object.values(r.begin).every(Boolean), { begin: r.begin, err: r.err });
+        ok('v0.10.60: Hundun has no face — blades find “nothing to strike”; without a pick nothing happens; with a pick, facing the glowing opening, a few blows (by difficulty) open it and another glows; a blow on the beat where the warning lay interrupts and the opening starts over; song and dance alternate', !r.err && r.chisel && Object.values(r.chisel).every(Boolean), { chisel: r.chisel, err: r.err });
+        ok('v0.10.60: the paper turns at half speed; from the rift (or Houtu) you can follow the rope back, openings kept; inside, Houtu (not a target now) takes you back to the rift; seven open and Hundun comes apart into light, Houtu says only “I did not lie to you.”, then Through; a full turn first is Turned over, the fontanel sealed again; the help entry says so', !r.err && r.flow && Object.values(r.flow).every(Boolean) && r.exit && Object.values(r.exit).every(Boolean) && r.end && r.end.done && r.end.tou && r.fan && r.help, { flow: r.flow, exit: r.exit, ckInfo: r.ckInfo, end: r.end, fan: r.fan, help: r.help, err: r.err });
       }
       { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
         const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;

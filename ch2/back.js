@@ -340,7 +340,8 @@
         { const nm = this.named(); if (this.nameSig !== nm && root.CH2_HELP && CH2_HELP.names) { this.nameSig = nm; CH2_HELP.names(nm); } }   // v0.10.44 生存之道裡的名字跟著識破了沒有換
         if (root.CH2_ACH) root.CH2_ACH.tick(this, g, dt);   // v0.10.23 成就「幽都」一組（每一息看一次存檔）
         this.winterTick(dt);   // v0.10.45 立冬倒數（地上、紙背都走）
-        if (root.CH2_XIONG && this.back) root.CH2_XIONG.tick(this, g, dt);   // v0.10.40 四凶（窮奇；v0.10.47 檮杌）、燈帽滅著的時間、還沒做的凶那一道關
+        if (root.CH2_XIONG && this.back) root.CH2_XIONG.tick(this, g, dt);
+        if (root.CH2_HUNDUN && this.back) root.CH2_HUNDUN.tick(this, g, dt);   // v0.10.60 渾敦（囟裡）：照拍子出招   // v0.10.40 四凶（窮奇；v0.10.47 檮杌）、燈帽滅著的時間、還沒做的凶那一道關
         if (!this.crack() && p.key2 && p.gongStele) { this.crackT = (this.crackT || 0) - dt; if (this.crackT <= 0) { this.crackT = 2; this.placeCrack(); } }   // 地縫找不到位置時兩息再找一次
         if (g.under()) {
           const GD = root.CH2_GUIDE, lead = GD && GD.busy(this, 'y');   // v0.10.33 右邊那隻在前頭帶路時，地縫邊只蹲著左邊那隻
@@ -474,13 +475,14 @@
         const near = g.under() ? this.backEnts.list.filter(o => (o.type === '后土' || o.type === '噎鳴' || o.type === '黃獸') && U.cheb(o.x, o.y, p.x, p.y) <= 2) : [];   // v0.10.7 后土；v0.10.12 噎鳴；v0.10.28（整體糾察）黃獸也照這個規矩（原本兩格內的 E 一律攔下來說話，面向地縫按 E 爬不上去、翻紙中頂不住）
         const tch = w.get(t.x, t.y), td = DB[tch];
         if (g.under() && tch === '碣') { this.readHalf(t.x, t.y); return true; }   // v0.10.44 斷碑
+        if (g.under() && root.CH2_HUNDUN && root.CH2_HUNDUN.gather(this, g, t, e)) return true;   // v0.10.60 渾敦：拿鎬鑿亮著的竅
         let who = near.find(o => o === e) || null;   // v0.10.8 自查：面向他，或在他身旁、面前沒有可取的東西，才跟他說話（原本兩格內的 E 全被攔下）
         if (!who && !e && tch !== '華' && !(td && (td.yield || td.kind === 'object')) && !(tch === '罅' && this.onCrack(t.x, t.y)) && !(g.under() && this.flipping() && this.strandAt(t.x, t.y))) { const fl = Math.hypot(p.fx, p.fy) || 1, face = (o) => ((o.x - p.x) * p.fx + (o.y - p.y) * p.fy) / fl / (Math.hypot(o.x - p.x, o.y - p.y) || 1); who = near.filter(o => U.cheb(o.x, o.y, p.x, p.y) <= 1).sort((a, b) => face(b) - face(a))[0] || null; }   // 兩個都在身旁：先跟面朝著的那一個說   // v0.10.14：反轉中面向一股繩或地縫，就是剪或頂，不是跟身旁的后土說話
-        if (who && who.type === '后土' && this.flipping() && !(this.st().flip.stag > 0) && g.heldDmg && g.heldDmg() > 0 && U.cheb(who.x, who.y, p.x, p.y) <= 1) { const m = this.boutHit(who); if (m) g.message(m); return true; }   // v0.10.45 跟后土打：他握著繩時，拿著兵器在身旁按 E 是打；他鬆手了，按 E 是說
+        if (who && who.type === '后土' && this.flipping() && !(this.st().flip.stag > 0) && !(root.CH2_HUNDUN && root.CH2_HUNDUN.active(this)) && g.heldDmg && g.heldDmg() > 0 && U.cheb(who.x, who.y, p.x, p.y) <= 1) { const m = this.boutHit(who); if (m) g.message(m); return true; }   // v0.10.45 跟后土打：他握著繩時，拿著兵器在身旁按 E 是打；他鬆手了，按 E 是說
         if (who && root.CH2_GUIDE && !this.flipping() && !this.st().end && root.CH2_GUIDE.talk(this, g, who, () => (who.type === '后土' ? this.talkHoutu(false) : this.talkYellow()))) return true;   // v0.10.33 帶路的、要不要帶路
         if (who) { if (who.type === '后土') this.talkHoutu(false); else if (who.type === '黃獸') this.talkYellow(); else this.talkYeming(); return true; }   // v0.10.28：面向地縫是爬（翻紙中是頂），不是跟身旁的誰說話
         if (g.under() && this.flipping()) {   // v0.10.14 反轉中：面向地縫是頂（按住），面向一股繩是剪
-          if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { this.braceHint(); return true; }
+          if (w.get(t.x, t.y) === '罅' && this.onCrack(t.x, t.y)) { if (root.CH2_HUNDUN && root.CH2_HUNDUN.askCrack(this, g)) return true; this.braceHint(); return true; }   // v0.10.60 渾敦那一段：面向地縫是順著總繩到囟（他握著繩，不必頂）
           const sk = !e && this.strandAt(t.x, t.y); if (sk) { this.cutStrand(sk); return true; }
         }
         if (g.under() && root.CH2_CORNERS && root.CH2_CORNERS.gather(this, g, t, e)) return true;   // v0.10.22 石下的玄狐、壁上的反字、漂來的東西
@@ -722,6 +724,7 @@
       houtuTick() {
         if (this.mode === 'first') { if (this.backEnts) this.backEnts.list = this.backEnts.list.filter(e => e.type !== '后土' && e.type !== '噎鳴'); return; }   // v0.10.35（審查⑨，使用者定）網頁版到第一條若木的根為止，后土、噎鳴在 Steam 版
         const s = this.st(), h = s.houtu; if (!h) return;
+        if (this.flipping() && root.CH2_HUNDUN && root.CH2_HUNDUN.inArena(this, g) && root.CH2_HUNDUN.active(this)) return;   // v0.10.60 在囟裡：后土在囟邊握著繩，不叫回地縫下
         if (this.flipping()) {   // v0.10.28（整體糾察）翻紙中后土握總繩、噎鳴在旁邊，都在地縫下：紙背的生靈不進存檔、離人四十八格也會收掉，讀檔或走遠回來時照 flipGather() 叫回地縫下（原本在第一條根下重生）
           const o = this.riftO(); if (o && U.cheb(o.x, o.y, g.player.x, g.player.y) <= 40 && ['后土', '噎鳴'].some(t => !this.backEnts.list.some(e => e.type === t))) this.flipGather();
           return;
@@ -1075,6 +1078,7 @@
         this.treeTick();
       },
       askCrack() {
+        if (root.CH2_HUNDUN && root.CH2_HUNDUN.askCrack(this, g)) return;   // v0.10.60 渾敦還在囟裡：地縫這一面順著總繩滑過去
         const p = g.player, down = !g.under();
         if (this.severed()) { g.message(down ? T_('縫邊的地維斷了，縫底黑沉沉的，下不去。到你點亮過的若木旁按 E，順著根下去。', 'The cord at the rift is cut; the bottom of the rift is pitch dark and there is no way down. Go to a Ruomu you lit and press E beside it to climb down its roots.', '裂け目の地維は切れて、底は真っ暗、下りられない。灯した若木のそばで E を押し、根を伝って下りよう。') : T_('縫邊的地維斷了：縫裡漏著天光，可是爬不上去。若木的根通到地上：在根下面向「根」按 E。', 'The cord at the rift is cut: daylight leaks through, but there is no climbing up. The Ruomu roots reach the surface: under a root, face the root and press E.', '裂け目の地維は切れた。天の光は漏れてくるが、上れない。若木の根は表へ通じている。根の下で「根」に向かって E を押そう。')); return; }   // v0.10.16
         if (!down && this.flipping()) { g.message(T_('四條維都繃得緊緊的，順著地維爬不上去。', 'All four cords are drawn taut; you can’t climb the cord back up.', '四本の維がぴんと張りつめていて、地維を伝って上れない。')); return; }   // v0.10.14
@@ -1146,6 +1150,7 @@
         return root.CH2_XIONG && root.CH2_XIONG.bossBar(this, g) ? 'boss' : '';
       },
       bossBar() {   // v0.10.40 窮奇；v0.10.45 翻紙中是后土的握力
+        { const hb = root.CH2_HUNDUN && root.CH2_HUNDUN.bossBar(this, g); if (hb) return hb; }   // v0.10.60 渾敦：鑿開幾竅
         const f = this.st().flip; if (g.under() && f && !f.done) return { name: T_('后土', 'Houtu', '后土'), hp: f.stag > 0 ? 0 : (f.grip === undefined ? BOUT.grip : f.grip), max: BOUT.grip, note: f.stag > 0 ? T_('鬆手了', 'has let go', '手を離した') : T_('握著總繩', 'gripping the headrope', '総縄を握っている') };
         return root.CH2_XIONG ? root.CH2_XIONG.bossBar(this, g) : null;
       },   // v0.10.40 game.js 的 bossBar() 問這裡
@@ -1208,6 +1213,7 @@
       tiltWant() { const f = this.st().flip; return g.under() && f && !f.done ? FLIP.tilt * f.p : 0; },   /* v0.10.39 紙背左右對調：西北在右上，斜的方向也跟著反過來 */   // game.js 的 tiltTick() 問這裡：翻了幾成，畫面就往西北斜幾分
       flipTick(dt) {
         const s = this.st(), f = s.flip; if (!f || f.done) { this.bracing = false; this.flipBar(); return; }
+        if (root.CH2_HUNDUN && root.CH2_HUNDUN.flipTick(this, g, dt)) return;   // v0.10.60 渾敦那一段：后土握著繩，翻得慢一半，不剪不頂不攔不繃
         const p = g.player, fc = g.facing ? g.facing() : null, ncut = Object.keys(f.cut || {}).length;
         if (f.grip === undefined) { f.grip = BOUT.grip; f.stag = 0; f.hits = 0; f.snapT = BOUT.snap[1]; }   // v0.10.44 以前就開始翻的存檔
         const stag = f.stag > 0;
@@ -1305,6 +1311,7 @@
       },
       flipTalkHoutu() {   // v0.10.45 說：他鬆手時才聽得進話；要自己讀出他的名字（named 'read'，之前的存檔算 'old'），他自己說出來的不算
         const s = this.st(), f = s.flip, trees = this.treeCount(), t = this.trust(), ttl = T_('后土', 'Houtu', '后土'), ok = { label: T_('知道了', 'I see', 'わかった') };
+        if (root.CH2_HUNDUN && root.CH2_HUNDUN.talk(this, g)) return;   // v0.10.60 渾敦還在囟裡：他只叫你順著繩過去
         if (!(f.stag > 0)) { g.talk(ttl, [f.p < 0.3 ? T_('「綱舉目張。這張紙，早就該翻過來了。」他沒有鬆手。', '“Lift the headrope and every mesh opens. This paper should have been turned over long ago.” He does not let go.', '「綱挙がれば目張る。この紙は、とうにめくり返されるべきだった」彼は手を離さない。') : T_('「你攔不住的。」', '“You cannot stop it.”', '「止められはしない」'), T_('他兩手握著總繩，聽不進話。要先讓他鬆手。', 'Both his hands are on the headrope; he will not listen. You must make him let go first.', '両手で総縄を握っていて、話を聞かない。まず手を離させねば。')], [ok]); return; }
         if (s.named === 'told' && this.canKinName()) { g.talk(ttl, [T_('他喘著氣，手還搭在繩上，看著你。', 'He is breathing hard, one hand still on the rope, watching you.', '彼は息を切らし、手はまだ縄にかけたまま、お前を見ている。')], [{ label: T_('「句龍。」', '“Goulong.”', '「句龍」'), fn: () => this.nameKin(() => { if (this.flipping() && s.flip && s.flip.stag > 0) this.flipTalkHoutu(); }) }, { label: T_('先不', 'Not now', 'やめておく') }]); return; }   // v0.10.49 補救路
         if (s.named !== 'read' && s.named !== 'old') { g.talk(ttl, [T_('他喘著氣，手還搭在繩上。「我的名字，是我自己告訴你的。」', 'He is breathing hard, one hand still on the rope. “My name — I had to tell it to you myself.”', '彼は息を切らし、手はまだ縄にかかっている。「私の名は、私が自分で教えたのだ」'), T_('「你沒有讀到。你叫不出我。」', '“You never read it. You cannot call me by it.”', '「お前は読まなかった。私の名を呼べはしない」')].concat(s.steleA ? [T_('他往縫邊那半截斷碑看了一眼。', 'His eyes flick to the half stele by the rift.', '彼は裂け目のそばの断碑の半分にちらりと目をやった。')] : []), [ok]); return; }
@@ -1314,7 +1321,7 @@
         }
         g.talk(ttl, [T_('他的手停了一下。「四角的長明株，我都看見了。地上的光，透得下來。」', 'His hands pause. “I have seen the ever-bright trees at all four corners. The light above can come through.”', '彼の手が止まった。「四隅の長明株は、みな見た。表の光は透ってくる」'),
           T_('「也許不必翻過去。」他看著你。「讓光穿過去，兩面都亮著。」', '“Perhaps it need not turn over.” He looks at you. “Let the light pass through, and both sides stay lit.”', '「めくり返すまでもないのかもしれない」彼はお前を見た。「光を透せば、両面とも明るいままだ」')],
-          [{ label: T_('讓光穿過去', 'Let the light through', '光を透す'), fn: () => this.flipOver('tou') }, { label: T_('再想想', 'Not yet', 'もう少し考える') }]);
+          [{ label: T_('讓光穿過去', 'Let the light through', '光を透す'), fn: () => (root.CH2_HUNDUN ? root.CH2_HUNDUN.begin(this, g) : this.flipOver('tou')) }, { label: T_('再想想', 'Not yet', 'もう少し考える') }]);   // v0.10.60 起先到囟裡鑿開渾敦的七竅，才是「透」
       },
       endTalk(who) {   // v0.10.16 結局之後后土、噎鳴的話（輪著說）
         const s = this.st(), tou = s.end.kind === 'tou', seen = s.endTalk || (s.endTalk = {}), key = who + s.end.kind, n = seen[key] || 0; seen[key] = n + 1;
@@ -1356,6 +1363,7 @@
       endApply(kind) {
         const s = this.st(), f = s.flip; if (!f) return;
         if (kind === 'fan') {   // 翻：只演畫面，演完回到后土拉繩之前（〈一百六十四〉八；v0.10.39 西北先繫，翻完照舊繫著）；剪過的維、扣掉的交情都還原
+          if (root.CH2_HUNDUN) root.CH2_HUNDUN.reset(this);   // v0.10.60 渾敦也散了，囟封回去
           s.knots = Object.assign({}, f.knots0); s.slack = Object.assign({}, f.slack0); s.trust = f.trust0; delete s.flip;   /* v0.10.39 西北最先繫，翻回來時還繫著 */
           s.winter = { from: g.day(), said: WINTER.days };   // v0.10.45 回到立冬前三天：斗柄退三格，三天後又是立冬
           if (root.CH2_ACH) root.CH2_ACH.note(this, 'fan');   // v0.10.23 成就（隱藏）：看過「翻」
@@ -1364,6 +1372,7 @@
           if (g.under()) { const at = this.landing('back'); if (at) this.switchTo('back', at[0], at[1]); }   // v0.10.28（整體糾察）字幕說「一回神，你又站在地縫旁」：真的站回地縫旁（翻紙中走遠了、順著根路到別角的，原本停在原地）
         } else {
           f.done = kind; s.end = { kind, day: g.day() };
+          if (kind === 'duan' && root.CH2_HUNDUN) root.CH2_HUNDUN.reset(this);   // v0.10.60 渾敦那一段剪斷四股：囟封回去
           if (kind === 'duan') this.duanUp();   // 斷：縫邊的地維斷了，順著若木的根爬回地上（使用者定）
         }
         this.flipTxt = ''; this.flipBar(); if (g.save) g.save();
@@ -1437,7 +1446,8 @@
         const st = f.stag > 0, warn = this.snapWarn(), grip = Math.ceil(f.grip === undefined ? BOUT.grip : f.grip);   // v0.10.45 他鬆手了沒、繩要繃了沒、握力
         const head = T_('紙在翻：' + NUM[n] + '成' + (cut ? '　剪了' + NUM[cut] + '股' : '') + (this.bracing ? '　頂著' : '') + (st ? '　他鬆手了（' + Math.ceil(f.stag) + ' 息）' : '　握力 ' + grip) + (warn ? '　繩要繃了' : ''), 'The paper is turning: ' + (n * 10) + '%' + (cut ? ' · ' + cut + ' strand' + (cut > 1 ? 's' : '') + ' cut' : '') + (this.bracing ? ' · bracing' : '') + (st ? ' · he has let go (' + Math.ceil(f.stag) + 's)' : ' · grip ' + grip) + (warn ? ' · strands about to snap' : ''), '紙がめくれている：' + n + '割' + (cut ? '　' + cut + '本切った' : '') + (this.bracing ? '　支えている' : '') + (st ? '　手を離した（' + Math.ceil(f.stag) + ' 秒）' : '　握る力 ' + grip) + (warn ? '　縄が張るぞ' : ''));
         const how = st ? T_('說：面向后土按 E　剪：拿刀或劍面向一股繩按 E', 'Speak: face Houtu, E · Cut: blade in hand, face a strand, E', '話す：后土に向かって E　切る：刀か剣を持って縄に向かい E') : T_('打：拿兵器面向后土按 E　剪：拿刀或劍面向一股繩按 E　頂：面向地縫按住 E', 'Strike: weapon in hand, face Houtu, E · Cut: blade in hand, face a strand, E · Brace: face the rift, hold E', '打つ：武器を持って后土に向かい E　切る：刀か剣を持って縄に向かい E　支える：裂け目に向かって E を押し続ける');
-        const html = '<b style="color:#b4392a">' + head + '</b>　<span style="color:#5a534a">' + how + '</span>';
+        const hb = root.CH2_HUNDUN && root.CH2_HUNDUN.barText(this, g);   // v0.10.60 渾敦那一段
+        const html = '<b style="color:#b4392a">' + (hb ? hb.head : head) + '</b>　<span style="color:#5a534a">' + (hb ? hb.how : how) + '</span>';
         if (html !== this.flipTxt) { this.flipTxt = html; el.innerHTML = html; }
         if (el.style.display === 'none') el.style.display = '';
         const fh = el.offsetHeight + 8 + 'px'; if (this.flipH !== fh) { this.flipH = fh; H.setProperty('--flip-h', fh); }
@@ -1866,6 +1876,7 @@
         c.restore();
         if (this.wallHits && this.wallHits.length) this.drawWallHits(R, c, T, ox, oy, this.jig());   // v0.10.31 打不碎的石壁
         if (root.CH2_XIONG) root.CH2_XIONG.drawLit(this, g, R, ox, oy, now);   // v0.10.40 窮奇撲首的「首」、翼越的影子
+        if (root.CH2_HUNDUN) root.CH2_HUNDUN.drawLit(this, g, R, ox, oy, now);   // v0.10.60 渾敦、竅、天窗、預告、跟拍子亮的地圈
         if (root.CH2_CORNERS) root.CH2_CORNERS.drawLit(this, g, R, ox, oy, x0, x1, y0, y1, now);   // v0.10.22 石下的玄狐、狐燈、反字、漂來的東西、斗柄指著的那一角
       },
     };
