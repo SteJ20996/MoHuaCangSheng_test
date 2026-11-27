@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.47';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.48';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -134,6 +134,7 @@
   // 畢方的訛火（v0.8.25）：落腳的地方燒 FIRE_T 息，踩上去每息灼 FIRE_BURN；一聲鳴，你身邊 FIRE_RAIN_N 處先冒圈、FIRE_MARK_T 息後燒起來
   const FIRE_T = 7, FIRE_BURN = 3, FIRE_MARK_T = 1, FIRE_RAIN_N = 3;
   const WIND_SEA_CUT = 0.14;   // 大風的陸海比（設計稿〈六〉）：照開島時的原始地形，青丘地界裡海佔幾成，就減幾成的 14%（命與傷害）   // 神兵隨身的減益看難度 DIFF.*.god（v0.4.13 前固定二日一減、下限廿五重、只看九閽鳴雷）
+  const TOAST_MAX = 3;   // v0.10.48 畫面上同時最多幾則提示（toast），多的較早那則先淡出
   // 農書（v0.9.19 使用者定）：四頁；物候冊來作客的、天象初見；晴耕雨讀一場雨愜意 +RAIN_READ；春分睡在有窗的屋子燕來 +SWALLOW_SAN；白露、寒露初候白天在屋外每息 GEESE_P 見雁
   const NONG_TABS = [['season', '時令', 'Seasons', '時令'], ['grain', '五穀', 'Grains', '五穀'], ['cook', '料理', 'Cooking', '料理'], ['wuhou', '物候冊', 'Nature log', '物候帳']], RAIN_READ = 8, SWALLOW_SAN = 6, GEESE_P = 0.02, HAIL_TERMS = [6, 13];
   // 節氣事件（v0.9.21 使用者定；哪幾天見 calendar.js 的 events()）：頭一天說一聲，一個太陽年一回
@@ -3293,6 +3294,7 @@
     closeEnding() {
       if (!this.endingOpen) return; this.endingOpen = false; $('ending').classList.add('hidden'); this.paused = false;
       if (!this.player.warned.redeemed) { this.player.warned.redeemed = true; this.toast(tr('照常過日子', 'Life goes on', 'いつもどおりの日々'), tr('大魔王都沒了，蜃、鑿齒、蠱雕、畢方照舊在。大地圖的四邊有四象壓著；結語記在見聞錄（J）的「願」裡，也可以回惜字亭再讀一遍。', 'The great demons are gone, but the Shen, Zaochi, Gudiao and Bifang remain. The Four Symbols hold down the edges of the big map; the closing words are kept on the “Vow” page of the journal (J), and you can read them again at the Pavilion of Cherished Words.', '大魔王はもういないが、蜃、鑿歯、蠱雕、畢方は相変わらずいる。大地図の四辺は四象が押さえている。結びの言葉は見聞録（J）の「願」に記され、惜字亭に戻ってもう一度読むこともできる。'), 10000); }
+      if (this.ch2 && this.ch2.st && this.player.key2 && !this.ch2.st().been) setTimeout(() => this.toast(tr('地維還垂在天柱下', 'The cord still hangs beneath the Pillar', '地維はまだ天柱の下に垂れている'), tr('不周山天柱斷的地方，紙撕開了一道縫；順著你帶回的那截地維下去，是紙的背面。按 I 看下一步。', 'Where the Pillar of Heaven broke on Buzhou Mountain, the paper has torn open; climb down the length of cord you brought back and you reach the back of the paper. Press I for next steps.', '不周山の天柱が折れたところで紙が裂けている。持ち帰った地維を伝って下りれば、紙の裏だ。I で次の一歩を見る。'), 14000), 1500);   // v0.10.48 自查：還願的結語只說大魔王沒了，玩家容易以為到此為止
     }
     toothLand() {        // 人在不在西邊的外島上（v0.8.5）：鑿齒只在這裡走出來；四方地界與本島不算
       const p = this.player, w = this.world; if (SERVER.demo) return false; if (p.sailing || p.swimming || DB[w.get(p.x, p.y)].kind === 'water' || G.zoneAt(p.x, p.y, this.seed)) return false;
@@ -7895,7 +7897,7 @@
       let lm = 0; document.querySelectorAll('#vitals, #vitals *').forEach(el => { if (shown(el)) { const o = L(el); lm = Math.max(lm, o.r); walls.push(o); } });
       const clear = (el) => !shown(el) || !walls.some(o => ov(L(el), o));
       // 上面那一塊：狀態列與經珠底下；左邊不碰五條（連底下的數字）、右邊不碰魂環，兩邊取寬的那一邊對稱留空；手機上這一塊另縮 .68，top 與寬都照它換算
-      const ring = $('soulring'), rm = shown(ring) ? Wl - L(ring).l : 0; let y0 = 0; for (const id of ['status', 'jingbeads', 'btn-next']) { const el = $(id); if (shown(el)) y0 = Math.max(y0, L(el).b); }   // v0.9.147 連「下一步」鈕
+      const ring = $('soulring'), rm = shown(ring) ? Wl - L(ring).l : 0; let y0 = 0; for (const id of ['status', 'jingbeads', 'btn-next', 'flipbar']) { const el = $(id); if (shown(el)) y0 = Math.max(y0, L(el).b); }   // v0.9.147 連「下一步」鈕；v0.10.48 連第二章守紙的那一條
       const z = parseFloat(getComputedStyle(top).zoom) || 1;
       top.style.setProperty('--bars-top', Math.round((y0 + 6) / z) + 'px'); top.style.setProperty('--bars-w', Math.max(120, Math.floor((Wl - 2 * Math.max(lm, rm) - 12) / z)) + 'px');
       const toasts = (on) => { if (on) document.documentElement.style.setProperty('--toasts-top', Math.round(L(top).b + 8) + 'px'); else document.documentElement.style.removeProperty('--toasts-top'); };   // v0.9.148（審查④）命條挪到正上方時，訊息排在它底下（不然蓋住第一則）
@@ -8162,7 +8164,11 @@
       const el = document.createElement('div'); el.className = 'toast';
       if (body && window.PAD) body = PAD.glyphs(String(body));   // v0.9.118：手柄是最後用的，「按 F」「press E」換成手柄的鍵
       el.innerHTML = '<b>' + title + '</b>' + (body ? '<span>' + body + '</span>' : '');
-      $('toasts').appendChild(el);
+      const box = $('toasts'); box.appendChild(el);
+      if ((ms || 4500) >= 12000) el.dataset.long = '1';   // 要緊的長提示（斃共工的立四極、地縫在哪……）不先擠掉
+      const live = [...box.children].filter(t => t.classList.contains('toast') && !t.classList.contains('out'));   // v0.10.48 自查：一口氣跳好幾則（到紙背初見三種生靈）會蓋住畫面正中；最多留三則，較早的先淡出（短的先走）
+      const cut = live.filter(t => t !== el && !t.dataset.long).concat(live.filter(t => t !== el && t.dataset.long)).slice(0, Math.max(0, live.length - TOAST_MAX));
+      for (const t of cut) { t.classList.add('out'); setTimeout(() => t.remove(), 600); }
       setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, ms || 4500);
     }
 
@@ -9097,7 +9103,7 @@
       game.paused = false; if (game.player.dead) game.showDead();
       if (!useSave) {   // 開場的兩句只在新開的局說（v0.9.9 自查：從前讀檔接著玩也說，第十五日還在講第幾夜起有魄）
         game.toast(tr('墨畫蒼生', 'InkWild', '墨畫蒼生'), tr('取木、取棉、取石子；砌磚、造床、磨劍。第 ' + game.diff.ghost + ' 夜起有魄，備好火把。按 H 看生存之道。' + (game.demo() ? '試玩是本島與一座近島，到第' + CAL.cn(game.demoNights()) + '夜過完。' : ''), 'Gather wood, cotton and pebbles; lay bricks, build a bed, grind a sword. Wraiths come from night ' + game.diff.ghost + ' — have torches ready. Press H for The Way to Survive.' + (game.demo() ? ' The demo is the home island and one nearby isle, until the end of night ' + game.demoNights() + '.' : ''), '木を取り、綿を取り、小石を取る。煉瓦を積み、寝床を作り、剣を研ぐ。' + game.diff.ghost + '夜目から魄が出る。松明を用意しておこう。H で「生存の道」を開ける。' + (game.demo() ? '体験版は本島と近くの島一つ、' + game.demoNights() + '夜目が明けるまで。' : '')), 7000);
-        setTimeout(() => { if (game) game.toast(tr('聽說島上有一座塔', 'They say there is a tower on the island', '島には塔が一つあるという'), tr('從塔上能看見整座本島。黃昏時跟著雀走。', 'From the tower you can see the whole home island. At dusk, follow the sparrows.', '塔に登れば本島がまるごと見える。夕暮れには雀について行こう。'), 8000); }, 5000);
+        setTimeout(() => { if (game && !(game.under && game.under())) game.toast(tr('聽說島上有一座塔', 'They say there is a tower on the island', '島には塔が一つあるという'), tr('從塔上能看見整座本島。黃昏時跟著雀走。', 'From the tower you can see the whole home island. At dusk, follow the sparrows.', '塔に登れば本島がまるごと見える。夕暮れには雀について行こう。'), 8000); }, 5000);
         if (window.TUT && (q.get('tut') || !AUTO)) TUT.offer(game, !!q.get('tut'));   // v0.9.129 開局問要不要教程（鍵盤／手柄；看過的不再問，?tut=1 一定問）；網址帶 autostart 的（測試、錄影）不問
       }
       window.addEventListener('beforeunload', () => game.save());

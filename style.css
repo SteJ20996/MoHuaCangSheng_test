@@ -353,7 +353,8 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .page { width: 40px; display: flex; align-items: center; justify-content: center; white-space: pre; text-align: center; font: 12px/1.4 var(--ui); color: var(--dim); }
 #keys { font: 12px var(--ui); color: var(--ink-2); background: rgba(239,229,207,.93); padding: 2px 10px; border-radius: 3px; border: 1px solid rgba(28,26,23,.18); }   /* v0.9.99 使用者用手柄實測：字原本是 --dim、底六成透明，背後的字透出來、夜裡底發灰，看不清；字加深、底近乎不透 */
 
-#toasts { position: absolute; top: var(--toasts-top, calc(var(--next-top, 54px) + 36px)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+#toasts { position: absolute; top: var(--toasts-top, calc(var(--next-top, 54px) + 36px + var(--flip-h, 0px))); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+#flipbar { position: absolute; left: 50%; top: calc(var(--next-top, 54px) + 34px); transform: translateX(-50%); z-index: 3; width: max-content; max-width: min(1100px, calc(100 * var(--vw) - 32px)); box-sizing: border-box; text-align: center; background: rgba(239,229,207,.94); color: #1c1a17; border: 1px solid rgba(180,57,42,.6); border-radius: 4px; padding: 3px 12px; font: 13px/1.5 var(--ui); pointer-events: none; }   /* v0.10.48 自查：第二章守紙的那一條（ch2/back.js 的 flipBar()）掛在 #hud 裡、排在「下一步」鈕底下（面板一開就在面板底下）、可以換行；多高寫進 --flip-h，訊息往下讓 */
 .toast { background: rgba(28,26,23,.88); color: #efe5cf; padding: 10px 18px; border-radius: 4px; border-left: 4px solid var(--red); max-width: calc(70 * var(--vw)); animation: toast-in .35s ease; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .toast b { font: 20px/1.2 var(--font); display: block; }
 .toast span { display: block; margin-top: 3px; font-size: 14px; opacity: .9; }
@@ -1106,8 +1107,8 @@ html.demo #soulring::before, html.demo #soulring::after, html.demo #soulring .st
 #pause .seg button { min-width: 0; padding: 1px 14px; font: 15px/1.5 var(--font); color: var(--ink); background: transparent; border: 0; border-radius: 999px; transform: none; }
 #pause .seg button.on { background: var(--ink); color: var(--paper); }
 #pause .seg button:not(.on):hover { background: rgba(180,57,42,.12); color: var(--red-2); }
-@media (max-height: 500px) { #btn-next { font-size: 12px; padding: 1px 10px; } #btn-next kbd { display: none; } #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 26px)) / .7); } .nextpanel h2 { display: none; } .next-card { padding: 5px 10px 6px; } .next-card h3 { font-size: 15px; } .next-card p { font-size: 13px; line-height: 1.45; } }
-html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kbd { display: none; } html.rot #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 26px)) / .7); } html.rot .nextpanel h2 { display: none; } html.rot .next-card { padding: 5px 10px 6px; } html.rot .next-card h3 { font-size: 15px; } html.rot .next-card p { font-size: 13px; line-height: 1.45; }
+@media (max-height: 500px) { #btn-next { font-size: 12px; padding: 1px 10px; } #btn-next kbd { display: none; } #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 26px + var(--flip-h, 0px))) / .7); } #flipbar { top: calc(var(--next-top, 34px) + 24px); font-size: 11px; padding: 1px 8px; } .nextpanel h2 { display: none; } .next-card { padding: 5px 10px 6px; } .next-card h3 { font-size: 15px; } .next-card p { font-size: 13px; line-height: 1.45; } }
+html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kbd { display: none; } html.rot #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 26px + var(--flip-h, 0px))) / .7); } html.rot #flipbar { top: calc(var(--next-top, 34px) + 24px); font-size: 11px; padding: 1px 8px; } html.rot .nextpanel h2 { display: none; } html.rot .next-card { padding: 5px 10px 6px; } html.rot .next-card h3 { font-size: 15px; } html.rot .next-card p { font-size: 13px; line-height: 1.45; }
 
 /* v0.9.148（審查④⑲㉒㉓）
    ④ 手機轉橫、矮的視窗裡 #toasts 整塊 zoom .7，連 top 也被縮：上面兩條的 top 除以 .7，標題才不被「下一步」鈕壓住；
@@ -1119,10 +1120,11 @@ html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kb
 @media (pointer: coarse) {
   #btn-next, html.rot #btn-next { min-height: 34px; padding: 5px 14px; font-size: 13px; }
   #pause .seg button { min-height: 40px; padding: 6px 18px; }
-  #toasts { top: var(--toasts-top, calc(var(--next-top, 54px) + 44px)); }
-  html.rot #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 40px)) / .7); }
+  #toasts { top: var(--toasts-top, calc(var(--next-top, 54px) + 44px + var(--flip-h, 0px))); }
+  html.rot #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 40px + var(--flip-h, 0px))) / .7); }
+  #flipbar, html.rot #flipbar { top: calc(var(--next-top, 54px) + 40px); }   /* v0.10.48 守紙那一條讓開觸控的高鈕 */
 }
-@media (pointer: coarse) and (max-height: 500px) { #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 40px)) / .7); } }
+@media (pointer: coarse) and (max-height: 500px) { #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 40px + var(--flip-h, 0px))) / .7); } #flipbar { top: calc(var(--next-top, 34px) + 38px); } }
 
 /* v0.10.41 使用者選 D：紙背的說話框貼在說話的生靈旁邊，尾巴指著牠；提到的地方圈起來（game.js 的 placeTalk()） */
 #talk-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
