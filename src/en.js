@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   const KEY = 'xieyi.lang';
-  const AUTO = true, JA_AUTO = true;   // v0.9.98：日文做完，日文系統、Steam 日文開出來就是日文
+  const AUTO = false, JA_AUTO = true;   // v0.9.98：日文做完，日文系統、Steam 日文開出來就是日文；v0.9.156 使用者定：所有版本剛進遊戲一律繁體中文，不再照 Steam 或系統語言猜（AUTO 關掉；guess() 留著不用），選過的照選的
   let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* ignore */ }
 
   // 系統語言：Steam 的遊戲語言（english、tchinese、schinese……）優先，其次瀏覽器的語言；中文以外都算英文
