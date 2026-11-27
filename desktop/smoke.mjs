@@ -83,7 +83,7 @@ const startNew = async (page, label) => {
 try {
   let { app, page } = await launch();
   const info = await page.evaluate(() => ({ title: document.title, start: !document.getElementById('start').classList.contains('hidden'), help: !!document.getElementById('btn-help'), pad: !!document.getElementById('btn-pad') && typeof window.PAD === 'object', file: location.protocol, cs: document.characterSet }));
-  ok('the shell opens the game from a local file with the start page showing', info.file === 'file:' && /墨畫蒼生|InkWild/.test(info.title) && info.start, info);   // v0.9.86：非中文系統預設英文，CI 的 Windows 是英文系統
+  ok('the shell opens the game from a local file with the start page showing', info.file === 'file:' && /墨畫蒼生|InkWild/.test(info.title) && info.start, info);   // v0.9.156 起所有版本剛進遊戲一律繁體（之前 v0.9.86：非中文系統預設英文，CI 的 Windows 是英文系統）
   ok('the page is read as UTF-8 (the single file has no charset of its own; copy-game wraps it, v0.8.5)', info.cs === 'UTF-8', info.cs);
   ok('the start page has 生存之道 and the 手柄 button (v0.9.74 gamepad trial; the v0.15–v0.26 code stays archived)', info.help && info.pad, info);
   const want = process.env.XIEYI_EXPECT;   // v0.9.41：Steam 的兩份（full 正式版、demo 試玩版）要查包進去的是哪一份、沒有測試格
