@@ -87,16 +87,63 @@
     // ---------- 要地（紙背座標） ----------
     const crack = opt.crack || null, roots = opt.roots || [], knots = opt.knots || {};
     const lairs = ZONE_MID.map(a => [Math.round(Math.sin(a * Math.PI / 180) * LAIR_R), Math.round(-Math.cos(a * Math.PI / 180) * LAIR_R)]);
-    function gateBetween(a, b) {   // 縫口：第 a 塊與第 b 塊之間、離圓心約 GATE_R 的那一處縫上
-      let best = null;
-      for (let i = 0; i < 1440; i++) {
-        const t = i / 1440 * 2 * Math.PI, x = Math.round(Math.sin(t) * GATE_R), y = Math.round(-Math.cos(t) * GATE_R), x2 = Math.round(Math.sin(t + 0.0044) * GATE_R), y2 = Math.round(-Math.cos(t + 0.0044) * GATE_R);
-        const p = plateAt(x, y), q = plateAt(x2, y2);
-        if ((p === a && q === b) || (p === b && q === a)) { best = [x, y]; break; }
+    // v0.10.48 自查（第二章邏輯審查）：寬道畫過骨就被骨截斷（骨比寬道先算），扭出來的齒、骨圍住的飛地常把要地隔開——
+    // 量了十六個種子，七個從地縫走不到關或結（只能靠根路）。改成：寬道不穿骨；接不上的要地在同一塊裡繞（A*）；關挑兩側都走得回大廳的那一處。
+    const N4 = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+    function crossesBone(pts, skip, thin1) {   // 一條線（中線每半格取一點，連上下左右一格；thin1 只看中線）碰不碰到骨、囟或紙邊；skip：關那幾格不算
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2));
+        for (let s2 = 0; s2 <= n; s2++) {
+          const x = Math.round(x0 + (x1 - x0) * s2 / n), y = Math.round(y0 + (y1 - y0) * s2 / n);
+          for (const [dx, dy] of thin1 ? N4.slice(0, 1) : N4) { const X = x + dx, Y = y + dy; if (skip && skip.has(X + ',' + Y)) continue; if (!inPaper(X, Y) || Math.hypot(X, Y) < HUB + 3 || isBone(X, Y)) return true; }
+        }
       }
-      if (!best) return null;
-      const side = (k) => { for (let r = 6; r < 40; r += 2) for (let a2 = 0; a2 < 360; a2 += 15) { const x = Math.round(best[0] + r * Math.cos(a2 * Math.PI / 180)), y = Math.round(best[1] + r * Math.sin(a2 * Math.PI / 180)); if (plateAt(x, y) === k && !isBone(x, y)) return [x, y]; } return null; };
-      return { a, b, x: best[0], y: best[1], inA: side(a), inB: side(b) };
+      return false;
+    }
+    function platePath(k, a, b, pad) {   // 第 k 塊裡、不碰骨，從 a 走到 b 的一串格子（八方向、斜走兩邊都要空）；走不到回 null
+      pad = pad || 140;
+      const ok = (x, y) => inPaper(x, y) && Math.hypot(x, y) > HUB + 3 && plateAt(x, y) === k && !isBone(x, y);
+      const snap = (p) => { const x0 = Math.round(p[0]), y0 = Math.round(p[1]); for (let r = 0; r <= 8; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && ok(x0 + dx, y0 + dy)) return [x0 + dx, y0 + dy]; return null; };
+      const A = snap(a), Z = snap(b); if (!A || !Z) return null;
+      const bx0 = Math.max(-R + 3, Math.min(A[0], Z[0]) - pad), by0 = Math.max(-R + 3, Math.min(A[1], Z[1]) - pad), bx1 = Math.min(R - 3, Math.max(A[0], Z[0]) + pad), by1 = Math.min(R - 3, Math.max(A[1], Z[1]) + pad);
+      const W = bx1 - bx0 + 1, H = by1 - by0 + 1, N = W * H, at = (x, y) => (y - by0) * W + (x - bx0);
+      const gs = new Float32Array(N).fill(Infinity), par = new Int32Array(N).fill(-1), done = new Uint8Array(N), heap = [];
+      const hx = (x, y) => { const dx = Math.abs(x - Z[0]), dy = Math.abs(y - Z[1]); return Math.max(dx, dy) + 0.4142 * Math.min(dx, dy); };
+      const push = (f, i) => { heap.push([f, i]); let c = heap.length - 1; while (c > 0) { const q = (c - 1) >> 1; if (heap[q][0] <= heap[c][0]) break; const t = heap[q]; heap[q] = heap[c]; heap[c] = t; c = q; } };
+      const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let c = 0; for (;;) { const l = c * 2 + 1, r2 = l + 1; let m = c; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r2 < heap.length && heap[r2][0] < heap[m][0]) m = r2; if (m === c) break; const t = heap[m]; heap[m] = heap[c]; heap[c] = t; c = m; } } return top; };
+      const s0 = at(A[0], A[1]); gs[s0] = 0; push(hx(A[0], A[1]), s0); let n = 0;
+      while (heap.length && n < 400000) {
+        const [, i] = pop(); if (done[i]) continue; done[i] = 1; n++;
+        const x = (i % W) + bx0, y = ((i / W) | 0) + by0;
+        if (x === Z[0] && y === Z[1]) { const out = []; for (let j = i; j >= 0; j = par[j]) out.push([(j % W) + bx0, ((j / W) | 0) + by0]); return out.reverse(); }
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue; const X = x + dx, Y = y + dy; if (X < bx0 || Y < by0 || X > bx1 || Y > by1 || !ok(X, Y)) continue;
+          if (dx && dy && (!ok(x + dx, y) || !ok(x, y + dy))) continue;
+          const j = at(X, Y), ng = gs[i] + (dx && dy ? 1.4142 : 1); if (ng < gs[j]) { gs[j] = ng; par[j] = i; push(ng + hx(X, Y), j); }
+        }
+      }
+      return null;
+    }
+    const thin = (path) => path.filter((q, i) => i % 3 === 0 || i === path.length - 1);   // 格子路每三格取一點畫寬道（寬五格蓋得住原本那串格子）
+    function gateBetween(a, b) {   // 縫口：第 a 塊與第 b 塊之間、離圓心約 GATE_R 的那一處縫上
+      const cands = [];
+      for (const gr of [GATE_R, GATE_R - 15, GATE_R + 15, GATE_R - 30, GATE_R + 30, GATE_R - 50, GATE_R + 50]) {
+        let last = -99;
+        for (let i = 0; i < 1440; i++) {
+          const t = i / 1440 * 2 * Math.PI, x = Math.round(Math.sin(t) * gr), y = Math.round(-Math.cos(t) * gr), x2 = Math.round(Math.sin(t + 0.0044) * gr), y2 = Math.round(-Math.cos(t + 0.0044) * gr);
+          const p = plateAt(x, y), q = plateAt(x2, y2);
+          if (((p === a && q === b) || (p === b && q === a)) && i - last > 8) { cands.push([x, y]); last = i; }
+        }
+      }
+      for (const best of cands) {   // 原本只取第一處；v0.10.48 起第一處兩側走不回各自的大廳（飛地、被齒隔開）就試下一處
+        const side = (k) => { for (let r = 6; r < 40; r += 2) for (let a2 = 0; a2 < 360; a2 += 15) { const x = Math.round(best[0] + r * Math.cos(a2 * Math.PI / 180)), y = Math.round(best[1] + r * Math.sin(a2 * Math.PI / 180)); if (plateAt(x, y) === k && !isBone(x, y)) return [x, y]; } return null; };
+        const inA = side(a), inB = side(b); if (!inA || !inB) continue;
+        const sq = new Set(); for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) sq.add((best[0] + dx) + ',' + (best[1] + dy));
+        if (crossesBone([best, inA], sq, true) || crossesBone([best, inB], sq, true)) continue;
+        if (!platePath(a, inA, lairs[a]) || !platePath(b, inB, lairs[b])) continue;
+        return { a, b, x: best[0], y: best[1], inA, inB };
+      }
+      return null;
     }
     const gates = [gateBetween(0, 2), gateBetween(2, 1)].filter(Boolean);   // 一號（窮奇）打完開往第三塊、二號（檮杌）打完開往第二塊
 
@@ -150,8 +197,15 @@
         const ri = find(i), rj = find(j), tree = ri !== rj;
         if (!tree && (rnd() > 0.16 || deg[i] > 3 || deg[j] > 3)) continue;
         const mx = Math.round((P[i][0] + P[j][0]) / 2), my = Math.round((P[i][1] + P[j][1]) / 2); if (plateAt(mx, my) !== k) continue;
+        const pts = wav(P[i][0], P[i][1], P[j][0], P[j][1], 7, rnd), wd = 5 + Math.floor(rnd() * 4);
+        if (crossesBone(pts)) continue;   // v0.10.48：穿骨的不畫（畫了也被骨截斷）
         if (tree) par[ri] = rj; deg[i]++; deg[j]++;
-        addLine(wav(P[i][0], P[i][1], P[j][0], P[j][1], 7, rnd), 5 + Math.floor(rnd() * 4), 'road');
+        addLine(pts, wd, 'road');
+      }
+      for (let i = 1; i < keys.length; i++) {   // v0.10.48：要地（地縫、維、若木之根、縫口）還沒接上大廳的，在這一塊裡繞一條寬道過去
+        if (find(i) === find(0)) continue;
+        const main = P.map((q, j) => j).filter(j => find(j) === find(0)).sort((u, v) => Math.hypot(P[u][0] - P[i][0], P[u][1] - P[i][1]) - Math.hypot(P[v][0] - P[i][0], P[v][1] - P[i][1]));
+        for (const j of main.slice(0, 3)) { const path = platePath(k, P[i], P[j]); if (path) { addLine(thin(path), 5, 'road'); const ri = find(i); for (let u = 0; u < P.length; u++) if (find(u) === ri) par[find(u)] = find(j); par[ri] = find(j); break; } }
       }
       // 黑水：一成多的中型空腔積水
       for (const c of C) if (c.r > 9 && c.r < 40 && rnd() < 0.13) { const ww = c.r * (0.35 + rnd() * 0.35); addShape({ t: 'water', x: c.x, y: c.y, w: ww }, c.x - ww - 1, c.y - ww - 1, c.x + ww + 1, c.y + ww + 1); }

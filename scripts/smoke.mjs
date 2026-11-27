@@ -3936,6 +3936,23 @@ const result = await page.evaluate(async () => {
       ok('v0.9.147: the suggestions follow the save — first stone tools; then a stove; food when nearly starving; lamp, hut and the night when wraiths are near; courage below tier 8, a skiff at 8, the sea once you have one; Gonggong (with which way to Buzhou) once the three demon lords are slain, then the vow; the third card is something to do just for its own sake',
         s0.top === 'tools' && ['stove', 'lamp', 'hut', 'cour'].every(k => s0.ids.includes(k)) && s1 === 'stove' && s2 === 'food' && s3.top === 'ghost' && s3.lamp >= 88 && !s4.includes('lamp') && !s5.includes('cour') && s5.includes('ship') && s5.includes('xuan') && !s6.includes('ship') && s6.includes('isle') && s7 === 'gong' && !!gong && /不周山/.test(gong.at || '') && s8.includes('redeem') && !s8.includes('gong') && pick.length === 3 && pick[2].cat === 'side',
         { s0, s1, s2, s3, s4, s5, s6, s7, s8, gongAt: gong && gong.at, third: pick[2] && pick[2].id });
+      { // v0.9.152 自查（第一章主線）：共工之前要造神兵、斃了共工不再叫人去見玄武許願、見了玄武有一條「許願」
+        const sv = { bosses: p.bosses, tools: p.tools, bag: p.bag, xuan: p.xuan, wish: p.wish, pav: p.pavilion };
+        p.bosses = { '封豨': {}, '修蛇': {}, '大風': {} }; p.tools = []; p.bag = []; const gd = g.nextSteps().find(o => o.id === 'gods');
+        p.bag = [{ n: '燭龍焚溟', c: 1, dur: 199 }, { n: '九閽鳴雷', c: 1, dur: 199 }, { n: '青冥落羽', c: 1, dur: 199 }]; const gdAll = ids().includes('gods'); p.bag = [];
+        p.xuan = false; p.bosses['共工'] = {}; const noXuan = !ids().includes('xuan'); delete p.bosses['共工'];
+        p.xuan = { day: 1 }; p.wish = null; p.pavilion = { x: 0, y: 0 }; const wish = ids().includes('wish'); p.wish = { day: 1 }; const wished = !ids().includes('wish');
+        // 沒見過玄武就斃了共工：初見玄武說紙平了、叫你還願，不再叫你許願取經；亭一定立起來
+        p.xuan = false; p.wish = null; p.pavilion = null; p.bosses = { '封豨': {}, '修蛇': {}, '大風': {}, '共工': {} }; g.firstTalk(); const ft = document.getElementById('talk-text').textContent; g.talking = null; document.getElementById('talk').classList.add('hidden');
+        const ftOk = /紙平了/.test(ft) && /還個願/.test(ft) && !/許個願/.test(ft) && !/每要去打一隻之前/.test(ft) && !!p.pavilion;
+        ok('v0.9.152 (self-check): with the three demon lords slain a step says to forge the divine arms (listing what is missing; gone once you have all three); once Gonggong is slain there is no “visit the Black Tortoise” step; after meeting it, a step to make the vow until you do; meeting it only after Gonggong, it says the paper lies flat and sends you to fulfil the vow, and the pavilion always rises',
+          !!gd && gd.w >= 80 && /燭龍焚溟/.test(gd.t) && /卅一重/.test(gd.d) && !gdAll && noXuan && wish && wished && ftOk, { gd: gd && [gd.w, gd.t], gdAll, noXuan, wish, wished, ft: ft.slice(0, 200), pav: p.pavilion });
+        if (p.pavilion) w.set(p.pavilion.x, p.pavilion.y, '草');
+        p.bosses = sv.bosses; p.tools = sv.tools; p.bag = sv.bag; p.xuan = sv.xuan; p.wish = sv.wish; p.pavilion = sv.pav;
+        // 天柱下的碑在日文介面讀日文（原本退回英文）
+        EN.set('ja'); g.readPillarStele(); const jt = document.getElementById('read-title').textContent, jx = document.getElementById('read-text').textContent; EN.set(''); g.closeRead();
+        ok('v0.9.152 (self-check): the stele beneath the Pillar reads in Japanese in the Japanese interface', jt === '天柱の下' && /曾子/.test(jx) && !/Teacher/.test(jx), { jt, jx: jx.slice(0, 60) });
+      }
       const mode0 = XIEYI.Help.mode, stored0 = localStorage.getItem('xieyi.helpmode'); XIEYI.Help.setMode('topics');   // v0.9.148（審查⑳）玩家選的是專題
       g.toggleNext(); const hb = document.querySelector('#next-list .next-help'), hi = hb ? +hb.dataset.hi : -1; if (hb) hb.click();
       const it = XIEYI.Help.items[hi], helpOk = !!hb && !document.getElementById('help').classList.contains('hidden') && document.getElementById('nextstep').classList.contains('hidden') && !!it && it.el.classList.contains('flash') && !it.el.classList.contains('nohit');
@@ -7134,8 +7151,8 @@ const result = await page.evaluate(async () => {
         ok('v0.10.22: the southeast knot’s flooded cave follows the tide above — at low tide it drains to mud and the flotsam shows (a jiaoren pearl and six hemp, +1 trust, once); black snakes reach one tile and coil half as long at low tide; high tide floods it back', high && low && !!sl && sl.reach === 1 && coilT === 1.25 && took && back && once, { n: cs.length, high, low, sl, coilT, took, back, once });
         // 丙：斗柄指維——立春指東北、立夏指東南……那十五日噎鳴引〈天文訓〉說斗柄指哪一條；別的節氣不說
         const T0 = g.world.time, at = (k) => { g.world.time = CAL.START_DAY[k] * D + D * 0.3; B.time = g.world.time; return K.douNow(g); };
-        const nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 });   // v0.10.42 斗柄照幽都的年：四條都繫上才跟地上的節氣走
-        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /這幾天指著/.test(l)); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0;
+        const nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming, wi0 = st.winter; delete st.winter; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 });   // v0.10.42 斗柄照幽都的年：四條都繫上才跟地上的節氣走；v0.10.48 前面的測試留下的立冬倒數會讓噎鳴先說「立冬到了」，先清掉
+        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /這幾天指著/.test(l)); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0; if (wi0) st.winter = wi0;
         ok('v0.10.22 (v0.10.42 once all four cords are tied): in the fifteen days the Dipper’s handle points at a cord (立春 northeast, 立夏 southeast, 立秋 southwest, 立冬 northwest) Yeming says so, quoting the Tianwen in 『』; other terms he says nothing of it', douSE === 'SE' && douNE === 'NE' && douSW === 'SW' && douNW === 'NW' && none === null && lines.some(l => /『指常羊之維……立夏，大風濟。』/.test(l)) && noLine, { douSE, douNE, douSW, douNW, none, lines });
         // 后土照做的先後各說一回；見聞錄記下做過的；網頁版只到第一段，這些都不出來
         const hl = [K.houtuLines(C, g), K.houtuLines(C, g), K.houtuLines(C, g)], jn = K.journal(C, g);
@@ -7156,10 +7173,12 @@ const result = await page.evaluate(async () => {
           const gOk = gp[0].id === 'yd-rift' && ['yd-NE', 'yd-SW', 'yd-SE'].every(id => gp.some(z => z.id === id)) && /繫上了/.test((gp.find(z => z.id === 'yd-NE') || {}).name) && nk.length === gp.length && /^西南背陽：在你的(南|西南|東南)方，約 \d+ 格。$/.test(gt);
           const mOk = !!mv && sw.x >= mv.ox && sw.x <= mv.ox + mv.N && sw.y >= mv.oy && sw.y <= mv.oy + mv.N;
           ok('v0.10.27 (user): under the paper the big map’s Directions (G) lists the rift, the four cords (once Houtu has told of them) and the Ruomu roots you have reached — not the lairs above — and picking one says which way and how far and draws the map out to it', gOk && mOk, { ids: gp.map(z => z.id), gt, mv: mv && [mv.ox, mv.oy, mv.N] });
-          const D27 = XIEYI.DAY; g.world.time = 2 * D27 + 10; const n0 = C.nudge('houtu'); g.world.time = 5 * D27 + 10; const n1 = C.nudge('houtu'), n2 = C.nudge('houtu'); st.nudged = 0; const y1 = C.nudge('yellow');
+          const D27 = XIEYI.DAY, nw27 = st.nw, op27 = st.open; delete st.nw; g.world.time = 5 * D27 + 10; const nNW = C.nudge('houtu'); st.nudged = 0;   // v0.10.48 西北沒繫，先指西北
+          st.nw = 1; st.open = { '0-2': 1, '2-1': 1 };   // 繫了西北、關都開了：指走得到的最近那一角
+          g.world.time = 2 * D27 + 10; const n0 = C.nudge('houtu'); g.world.time = 5 * D27 + 10; const n1 = C.nudge('houtu'), n2 = C.nudge('houtu'); st.nudged = 0; const y1 = C.nudge('yellow'); st.nw = nw27; st.open = op27;
           const near = C.untied().sort((u, v) => Math.hypot(u.x - p.x, u.y - p.y) - Math.hypot(v.x - p.x, v.y - p.y))[0], nearName = near ? near.dir + near.name : '?';   // 照離你最近的那一條（地縫在哪一角附近，各島不同）
-          const dOk = !n0 && !!n1 && n1.indexOf(nearName + '那一條還鬆著') >= 0 && /約 \d+ 格/.test(n1) && !n2 && !!y1 && /嗅/.test(y1) && y1.indexOf(nearName) >= 0;
-          ok('v0.10.27 (user): after three days with no cord tied (or tree grown), Houtu — or the yellow beasts at the rift, once they have said all they had to — says which loose cord is nearest and which way it lies; once a day, not before three days', dOk, { n0, n1, n2, y1, nearName });
+          const dOk = !!nNW && /西北蹏通那一條還鬆著/.test(nNW) && !n0 && !!n1 && n1.indexOf(nearName + '那一條還鬆著') >= 0 && /約 \d+ 格/.test(n1) && !n2 && !!y1 && /嗅/.test(y1) && y1.indexOf(nearName) >= 0;
+          ok('v0.10.27 (user): after three days with no cord tied (or tree grown), Houtu — or the yellow beasts at the rift, once they have said all they had to — says which loose cord is nearest and which way it lies; once a day, not before three days (v0.10.48: the northwest first while it is loose; never a corner on a sealed plate)', dOk, { nNW, n0, n1, n2, y1, nearName });
         } finally { g.under = un0; st.knots = keep27.knots; st.knotTip = keep27.tip; st.houtu = keep27.houtu; st.trees = keep27.trees; st.nudged = keep27.nudged; st.end = keep27.end; p.x = p.rx = keep27.x; p.y = p.ry = keep27.y; g.world.time = keep27.time; }
       }
       { // v0.10.23 成就「幽都」一組十五個、魔物誌「幽都」八張（docs/DAILY.md〈一百七十四〉）
@@ -7540,7 +7559,8 @@ const result = await page.evaluate(async () => {
           // 噎鳴：初見不提后土；辦成一件事以後說「后土生噎鳴」（線索二），第二次見面先說溜嘴
           st.yeming = { job: 0 }; C.talkYeming(); const ym0 = txt(); close();
           st.yeming.job = 1; C.talkYeming(); const ym1 = txt(); close();
-          r.yeming = { first: !/后土/.test(ym0), gen: /后土生噎鳴/.test(ym1) && !!st.clue.gen, slip: /爺爺/.test(ym1) };
+          const yd = () => { const D = G.DB['噎鳴']; return [D.flavor, D.enFlavor, D.jaFlavor].join('|'); }, ydPre = yd(), ydPreM = g.maskName(G.DB['噎鳴'].flavor);   // v0.10.48 自查：噎鳴的介紹原本整句引「共工生后土」，初見就說破
+          r.yeming = { first: !/后土/.test(ym0), gen: /后土生噎鳴/.test(ym1) && !!st.clue.gen, slip: /爺爺/.test(ym1), dbPre: !/共工|Gonggong|后土生噎鳴|Houtu begat|后土、噎鳴を生み/.test(ydPre) && /噎鳴生歲十有二/.test(ydPre) && /^噎鳴：土正的孩子/.test(ydPreM) };
           // 兩截斷碑：地縫旁一截、東北的洞裡一截；讀了記下來，拼起來是全句
           const hs = B.halfSteles(); r.stele = { A: !hs.A, B: !!hs.B && B.get(hs.B[0], hs.B[1]) === '碣' };   // v0.10.45 使用者定只留東北那一截
           if (hs.B) { C.readHalf(hs.B[0], hs.B[1]); r.stele.tb = /后土，此其二祀也/.test(txt()) && !/句龍/.test(txt()) && !!st.clue.stB; close(); }   // 兩截各讀各的，不替玩家拼
@@ -7553,8 +7573,9 @@ const result = await page.evaluate(async () => {
           const opts = [...document.querySelectorAll('#talk-row button')].map(b => b.textContent.replace(/⁠/g, '')), oi = opts.findIndex(x => /你是后土/.test(x));
           if (oi >= 0) g.talkPick(oi); const named = txt(); const tst = [...document.querySelectorAll('.toast')].some(t => /識破/.test(t.textContent)); close();
           C.tick(0.016); g.talk(tr('后土', 'Houtu', '后土'), ['……'], [{ label: 'OK' }]); const after = txt(); close();
-          const leak = (x) => /共工的兒子|共工之子|Gonggong’s (son|child)|共工の子|我父親|叫句龍|本名句龍|born Goulong|is Goulong|句龍という/.test(String(x).replace(/\u2060/g, '')); const seen = [named, [...document.querySelectorAll('.toast')].map(t => t.textContent).join(''), C.journalHtml(), G.DB['后土'].flavor, String(C.facing({ type: '后土' }) || ''), [...document.querySelectorAll('#help .cols.zh-only li')].map(x => x.textContent).join('')];   // 使用者：「共工之子」終局以前一個字都不能說
-          r.name = { opt: oi >= 0 && !/共工/.test(opts[oi]), st: st.named === 'read', said: /你讀到了/.test(named) && /四條都繫上那天/.test(named) && !/句龍/.test(named), toast: tst, noLeak: !seen.some(leak), after: /^后土｜/.test(after), db: G.DB['后土'].name === '后土', help: [...document.querySelectorAll('#help .hou-name')].every(x => x.textContent === '后土' || x.textContent === 'Houtu'), jn: /后土其人/.test(C.journalHtml()) };
+          const leak = (x) => /共工的兒子|共工之子|Gonggong’s (son|child)|共工の子|我父親|叫句龍|本名句龍|born Goulong|is Goulong|句龍という|共工生(后|土)|Gonggong begat|共工、后土を生み/.test(String(x).replace(/\u2060/g, '')); const ydN = yd(); const seen = [named, [...document.querySelectorAll('.toast')].map(t => t.textContent).join(''), C.journalHtml(), G.DB['后土'].flavor, ydN, String(C.facing({ type: '后土' }) || ''), [...document.querySelectorAll('#help .cols.zh-only li')].map(x => x.textContent).join('')];   // 使用者：「共工之子」終局以前一個字都不能說
+          const ydK = (() => { const f0 = st.flip; st.flip = { p: 0 }; const t = yd(); if (f0) st.flip = f0; else delete st.flip; return t; })();   // 終局（紙開始翻）才是全句
+          r.name = { ymNamed: /后土生噎鳴/.test(ydN) && !/共工/.test(ydN), ymKin: /共工生后土/.test(ydK) && /Gonggong begat/.test(ydK), opt: oi >= 0 && !/共工/.test(opts[oi]), st: st.named === 'read', said: /你讀到了/.test(named) && /四條都繫上那天/.test(named) && !/句龍/.test(named), toast: tst, noLeak: !seen.some(leak), after: /^后土｜/.test(after), db: G.DB['后土'].name === '后土', help: [...document.querySelectorAll('#help .hou-name')].every(x => x.textContent === '后土' || x.textContent === 'Houtu'), jn: /后土其人/.test(C.journalHtml()) };
           // 舊存檔：之前就見過他的，照舊叫后土
           const k2 = p.ch2; p.ch2 = { gen: k2.gen, houtu: { met: 3, told: 1 } }; const old = C.st().named === 'old' && C.named(); p.ch2 = { gen: k2.gen }; const fresh = !C.named(); p.ch2 = k2; r.old = old && fresh;
         } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
@@ -7731,6 +7752,48 @@ const result = await page.evaluate(async () => {
         ok('v0.10.47: told, it grows stubborn — the same weapon does 100%, 75%, 50%, then 25%; switching weapons starts over; strike() applies it', !r.err && r.wan && Object.values(r.wan).every(Boolean), r.wan || r);
         ok('v0.10.47: left alone, it bawls — five seconds unhit, its throat swells, then it roars: within six tiles you are hurt and afraid (cannot strike), further away nothing; hitting it resets the count', !r.err && r.yin && Object.values(r.yin).every(Boolean), r.yin || r);
         ok('v0.10.47: slain, the gate to Dayou opens; Houtu speaks of Zhuanxu’s worthless son and of Gonggong fighting Zhuanxu without saying whose son he is; Yeming says the year has steadied; it has a Way to Survive entry and a bestiary card', !r.err && r.kill && Object.values(r.kill).every(Boolean) && r.talk && Object.values(r.talk).every(Boolean) && r.docs && Object.values(r.docs).every(Boolean), { kill: r.kill, talk: r.talk, docs: r.docs, err: r.err });
+      }
+      { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
+        const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
+        try {
+          C.noCut = true; if (!was48) C.cross('back'); close(); clr();
+          const B = g.world, st = C.st();
+          for (const k of ['flip', 'end', 'winter', 'named', 'kinTold']) delete st[k]; st.nw = st.nw || g.day(); st.knots = { NE: 1, SW: 1, SE: 1 }; C.applyKnots();
+          // 守紙那一條：掛在 #hud（面板一開就在面板底下）、可以換行、多高寫進 --flip-h；說話框開著時，那一條的位置點下去是說話框
+          C.startFlip(); st.flip.waveT = 1e9; close(); clr(); C.flipTxt = ''; C.flipBar();
+          const fb = document.getElementById('flipbar'), fh = parseFloat(document.documentElement.style.getPropertyValue('--flip-h')) || 0, fr = fb.getBoundingClientRect();
+          g.talk('測', ['……'], [{ label: 'OK' }]); const top = document.elementFromPoint(fr.left + fr.width / 2, fr.top + fr.height / 2); const under = !!top && !!top.closest('#talk'); close();
+          r.bar = { hud: fb.parentNode && fb.parentNode.id === 'hud', wrap: getComputedStyle(fb).whiteSpace !== 'nowrap', fh: fh > 10, under };
+          delete st.flip; C.flipBar(); r.bar.off = fb.style.display === 'none' && !document.documentElement.style.getPropertyValue('--flip-h');
+          // 提示最多三則；長的（要緊的）不先擠掉
+          clr(); for (let i = 0; i < 5; i++) g.toast('t' + i, 'x'); const live1 = document.querySelectorAll('.toast:not(.out)').length;
+          clr(); g.toast('長', 'x', 20000); for (let i = 0; i < 4; i++) g.toast('s' + i, 'x'); const longEl = [...document.querySelectorAll('.toast')].find(t => /^長/.test(t.textContent));
+          r.toast = { three: live1 === 3, keepLong: !!longEl && !longEl.classList.contains('out'), live: document.querySelectorAll('.toast:not(.out)').length === 3 }; clr();
+          // 繫維成就：只繫了西北也算（v0.10.39 起第一條一定是西北，記在 s.nw）
+          r.ach = { nw: CH2_ACH.COND.YD_KNOT({ nw: 1 }), none: !CH2_ACH.COND.YD_KNOT({}) };
+          // 關：寫明是哪一塊塊尖
+          const gt = B.P.gates.find(t => t.a === 0 && t.b === 2), o0 = st.open; st.open = {};
+          p.fx = 1; p.fy = 0; g.message(''); C.hitWall(gt.x, gt.y); const m1 = g.msgText || ''; st.open = o0;
+          r.gate = { plate: /大玄塊尖/.test(m1) || !/關/.test(B.get(gt.x, gt.y)) };
+          // 后土帶路：只帶西北，說「不要麻」，不再說「要幾束麻、怎麼引開土伯」
+          const nk = { ...st }; delete st.nw; st.knots = {}; const GS = st.guide || (st.guide = {}); const h0 = GS.h; GS.h = { st: 'go', k: 'NW', i: 0 }; st.root1 = st.root1 || 1;   // 帶路的建議要到過第一條若木的根才排
+          const go0 = window.CH2_GUIDE && CH2_GUIDE.off; if (window.CH2_GUIDE) CH2_GUIDE.off = false; const hs = (g.nextSteps() || []).find(o => o.id === 'ch2-hguide'); if (window.CH2_GUIDE) CH2_GUIDE.off = go0; GS.h = h0; Object.assign(st, nk);
+          r.guide = { nw: !!hs && /不要麻/.test(hs.d) && !/幾束麻/.test(hs.d) };
+          // 生存之道：死在紙背照地上的死法；三角的小事；不再寫「第一塊」
+          const hz = [...document.querySelectorAll('#help .cols.zh-only li')].map(x => x.textContent).join('');
+          r.help = { die: /死在紙背，照地上的死法走/.test(hz) && /床邊醒來/.test(hz), three: /三角的小事/.test(hz) && !/各角還有一件小事/.test(hz), plate: !/第一塊紙/.test(hz) };
+          // 噎鳴的下一步：交情是「透」的條件，不是聽不聽得進話
+          r.yeming = !/交情夠兩邊才聽得進/.test(JSON.stringify(g.nextSteps()));
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          close(); clr(); if (C.st().flip) delete C.st().flip; C.flipBar(); p.ch2 = JSON.parse(keep48); C.applyKnots();
+          if (!was48) { C.cross('front'); close(); } C.noCut = false; p.x = p.rx = px48; p.y = p.ry = py48; clr();
+        }
+        ok('v0.10.48 (self-check): the paper-guarding bar lives in the HUD under the Next-step button — panels and the talk box cover it, it wraps, toasts make room (--flip-h) — and it goes away with the turning', !r.err && r.bar && Object.values(r.bar).every(Boolean), r);
+        ok('v0.10.48 (self-check): at most three toasts at once, oldest short ones fading first (a long, important one stays)', !r.err && r.toast && Object.values(r.toast).every(Boolean), r.toast || r);
+        ok('v0.10.48 (self-check): tying the northwest alone earns 繫維; a jammed gate names which plate’s tip; Houtu’s guiding speaks only of the northwest (no hemp); the manual says death below goes as a death above, that three corners hold small things, and no longer says “the first plate”; Yeming’s step no longer ties trust to being heard', !r.err && r.ach && Object.values(r.ach).every(Boolean) && r.gate && r.gate.plate && r.guide && r.guide.nw && r.help && Object.values(r.help).every(Boolean) && r.yeming, r);
       }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};

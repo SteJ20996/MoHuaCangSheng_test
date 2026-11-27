@@ -22,9 +22,9 @@
   const LATER = {};
 
   if (!DB['窮奇']) DB['窮奇'] = { s: 9, kind: 'beast', ink: '#8a5a3c', hp: QQ.hp, atk: QQ.atk, name: '窮奇', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '窮奇', back: true, en: 'Qiongqi', ja: '窮奇',
-    flavor: '窮奇：四凶之一。〈海內北經〉「窮奇狀如虎，有翼，食人從首始」；〈左傳〉「少皞氏有不才子……謂之窮奇」。卡在大玄（第一塊紙）塊尖的大廳裡。一撲先撲頭，燈帽就滅；有翼，壁擋不住。',
-    enFlavor: 'Qiongqi, one of the Four Fiends. “Qiongqi looks like a tiger, has wings, and eats people head first” (Classic of Regions Within the Seas, North); “Shaohao had a worthless son… they called him Qiongqi” (Zuozhuan). It is wedged in the great hall at the tip of Daxuan, the first plate. It goes for your head first and puts out your lamp hat; it has wings, and walls do not stop it.',
-    jaFlavor: '窮奇：四凶のひとつ。〈海内北経〉「窮奇は状虎の如く、翼有り、人を食ふに首より始む」、〈左伝〉「少皞氏に不才の子有り……之を窮奇と謂ふ」。大玄（一枚目の紙）の先の大広間に挟まっている。まず頭に飛びかかり、灯の帽子を消す。翼があり、壁では止まらない。' };
+    flavor: '窮奇：四凶之一。〈海內北經〉「窮奇狀如虎，有翼，食人從首始」；〈左傳〉「少皞氏有不才子……謂之窮奇」。卡在大玄塊尖的大廳裡。一撲先撲頭，燈帽就滅；有翼，壁擋不住。',
+    enFlavor: 'Qiongqi, one of the Four Fiends. “Qiongqi looks like a tiger, has wings, and eats people head first” (Classic of Regions Within the Seas, North); “Shaohao had a worthless son… they called him Qiongqi” (Zuozhuan). It is wedged in the great hall at the tip of Daxuan. It goes for your head first and puts out your lamp hat; it has wings, and walls do not stop it.',
+    jaFlavor: '窮奇：四凶のひとつ。〈海内北経〉「窮奇は状虎の如く、翼有り、人を食ふに首より始む」、〈左伝〉「少皞氏に不才の子有り……之を窮奇と謂ふ」。大玄の先の大広間に挟まっている。まず頭に飛びかかり、灯の帽子を消す。翼があり、壁では止まらない。' };
   if (root.Entities && Entities.POUNCE_WARN) Entities.POUNCE_WARN['窮奇'] = 0.5;
   (G.BACK_INK || (G.BACK_INK = {}))['窮奇'] = '#e0a27a';
   if (!DB['檮杌']) DB['檮杌'] = { s: 9, kind: 'beast', ink: '#7a6a4c', hp: TW.hp, atk: TW.atk, name: '檮杌', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '檮杌', back: true, en: 'Taowu', ja: '檮杌',
@@ -67,7 +67,7 @@
     const s = st(C); if (s.flip || s.end) return false;
     const z = s.nw && !slain(C, 'qq') ? 0 : twLoose(C) ? 2 : -1; if (z < 0 || !nearRoot(C, z)) return false;   // v0.10.47 窮奇倒了、東北繫了：送到玄丘
     g.talk(T_('后土', 'Houtu', '后土'), [T_('「塊尖離這裡遠。」他沒有回頭。「離那裡最近的若木，我送你過去；剩下的，你自己走。」', '“The tip is a long way from here.” He does not turn. “I’ll take you to the Ruomu nearest it; the rest of the way, you walk.”', '「先はここから遠い」彼は振り返らない。「いちばん近い若木までは送ってやる。そこから先は、自分で歩け」')],
-      [{ label: T_('送我過去', 'Take me there', '送ってもらう'), fn: () => sendNear(C, g, z) }, { label: T_('不用', 'No need', 'いい') }]);
+      [{ label: T_('送我過去', 'Take me there', '送ってもらう'), fn: () => sendNear(C, g, z) }].concat(C.canName && C.canName() ? [{ label: C.keepName(T_('「你是后土。」', '“You are Houtu.”', '「お前は后土だ」')), fn: () => C.nameHim() }] : [], [{ label: T_('不用', 'No need', 'いい') }]));   // v0.10.48 自查：這一頁每次都搶在冷話之前，拼齊了線索也叫不出名字
     return true;
   }
   const isWay = (B, x, y, near) => { const sh = B.shapeAt(x, y); if (sh === 'road' || sh === 'open' || sh === 'tun' || sh === 'water') return true; if (sh === 'gate') return !!(B.gateOpen && B.gateOpen(x, y)); return sh === 'rock' && near && B.openAt(x, y); };
@@ -322,7 +322,7 @@
     const L = lair(C); if (!s.nw || slain(C, 'qq') || !L) return null;
     return { id: 'ch2-qq', cat: 'main', w: 64, at: C.whereText(L.x, L.y), help: '窮奇',
       t: T_('去大玄塊尖的大廳，斃窮奇', 'Go to the hall at Daxuan’s tip and slay Qiongqi', '大玄の先の大広間へ行き、窮奇を倒す'),   // v0.10.46 寫塊名
-      d: T_('西北繫上以後，大玄這一塊紙繃緊了，卡在塊尖（三點鐘那頭、靠圓心）的窮奇醒了。牠一撲先撲頭、燈帽會滅：帶螢囊或若華；地上看見牠的影子就走開。斃了牠，骨頭從縫口鬆開，往東北玄丘的關就開了。', 'With the northwest cord tied Daxuan, the first plate, is taut, and Qiongqi, wedged at its tip (toward three o’clock, near the centre), has woken. It goes for your head and puts out your lamp hat: bring a firefly bag or a Ruo flower. When its shadow falls on the ground, step away. Slay it and its bones loosen from the seam; the gate to Xuanqiu in the northeast opens.', '北西を結ぶと大玄の紙が張り、先（三時の方角、中心寄り）に挟まっていた窮奇が目を覚ました。まず頭に飛びかかり灯の帽子を消す：螢囊か若華を持て。地面に影が落ちたら離れろ。倒せば骨が縫い目から緩み、北東の玄丘への関が開く。') };
+      d: T_('西北繫上以後，大玄這一塊紙繃緊了，卡在塊尖（三點鐘那頭、靠圓心）的窮奇醒了。牠一撲先撲頭、燈帽會滅：帶螢囊或若華；地上看見牠的影子就走開。斃了牠，骨頭從縫口鬆開，往東北玄丘的關就開了。', 'With the northwest cord tied Daxuan is taut, and Qiongqi, wedged at its tip (toward three o’clock, near the centre), has woken. It goes for your head and puts out your lamp hat: bring a firefly bag or a Ruo flower. When its shadow falls on the ground, step away. Slay it and its bones loosen from the seam; the gate to Xuanqiu in the northeast opens.', '北西を結ぶと大玄の紙が張り、先（三時の方角、中心寄り）に挟まっていた窮奇が目を覚ました。まず頭に飛びかかり灯の帽子を消す：螢囊か若華を持て。地面に影が落ちたら離れろ。倒せば骨が縫い目から緩み、北東の玄丘への関が開く。') };
   }
 
   function place(C) {   // 大地圖的指路：塊尖的大廳

@@ -342,13 +342,13 @@
       const e = guideEnt(C, 'h'), P = pathFor(C, 'h'), at = e ? [e.x, e.y] : P && P[Math.min(h.i | 0, P.length - 1)], far = !at || U.cheb(at[0], at[1], p.x, p.y) > GUIDE.wait + 2, k = knotOf(C, h.k), kw = k && knotWords(k);
       add({ id: 'ch2-hguide', help: '根下的人', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
         t: far ? T_('回去跟著后土', 'Go back and follow Houtu', '后土のところへ戻ってついて行く') : T_('跟著后土走', 'Follow Houtu', '后土について行く'),
-        d: T_('他帶你去' + (kw ? kw.zh : '西北那一條（地縫）') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（E）。', 'He is taking you to ' + (kw ? kw.en : 'the northwest cord at the rift') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (E).', (kw ? kw.ja : '裂け目の北西の維') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E）。') });
+        d: !k || k.id === 'NW' ? T_('他帶你回地縫，把手上那截地維繫在縫邊（不要麻）。自己去也行：跟他說一聲（E）。', 'He is taking you back to the rift to tie the length of cord in your hand at its edge (no hemp needed). Or go on your own: tell him so (E).', '裂け目へ連れ戻し、手の地維をその縁に結ばせてくれる（麻は要らない）。自分で行ってもいい：声をかける（E）。')   // v0.10.48 自查：v0.10.39 起他只帶西北（沒有麻、沒有守結的土伯）
+          : T_('他帶你去' + (kw ? kw.zh : '西北那一條（地縫）') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（E）。', 'He is taking you to ' + (kw ? kw.en : 'the northwest cord at the rift') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (E).', (kw ? kw.ja : '裂け目の北西の維') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E）。') });
     } else if (h && (h.st === 'no' || h.st === 'later') && canOfferHoutu(C)) {
       const hg = s.houtu && (C.back.gates || []).find(o => o.id === s.houtu.gate);
       add({ id: 'ch2-hguide-ask', help: '根下的人', cat: 'main', w: 38, at: hg ? C.whereText(hg.x, hg.y) : '',
         t: T_('請后土帶路', 'Ask Houtu to take you', '后土に案内を頼む'),
-        d: h.st === 'later' ? T_('帶夠了麻（繫一條要 6 束），回第一條若木的根下跟后土說一聲：他順著根路帶你到下一條維。', 'Once you have enough hemp (6 bundles a cord), go back under the first Ruomu root and tell Houtu: he takes you along the root roads to the next cord.', '麻をそろえたら（一本に 6 束）、最初の若木の根の下へ戻って后土に声をかける。根の道を通って次の維へ連れていってくれる。')
-          : T_('回第一條若木的根下跟后土說一聲：他先帶你回地縫，把手上那截地維繫上（西北蹏通）。', 'Go back under the first Ruomu root and tell Houtu: he first takes you back to the rift to tie the cord in your hand (Passing Hooves, northwest).', '最初の若木の根の下へ戻って后土に声をかける。まず裂け目へ連れ戻し、手の地維を結ばせてくれる（北西の蹏通）。') });
+        d: T_('回第一條若木的根下跟后土說一聲：他先帶你回地縫，把手上那截地維繫上（西北蹏通）。', 'Go back under the first Ruomu root and tell Houtu: he first takes you back to the rift to tie the cord in your hand (Passing Hooves, northwest).', '最初の若木の根の下へ戻って后土に声をかける。まず裂け目へ連れ戻し、手の地維を結ばせてくれる（北西の蹏通）。') });
     }
   }
   // 后土帶到結前等著的那一角，「去繫維」先指這一條
