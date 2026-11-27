@@ -271,6 +271,8 @@
       const qq = root.CH2_XIONG && root.CH2_XIONG.slain(C, 'qq');
       if (qq && y.n === 1 && !ym.qqTold) { ym.qqTold = 1; out.push(T_('「斗柄往東北偏了一點。」他扳著手指。「還不到立春——東北那一條繫上了才算。東北那一條，叫報德。」', '“The Dipper’s handle has leaned a little toward the northeast.” He counts on his fingers. “It isn’t the Beginning of Spring yet — not until the northeast cord is tied. The northeast one is called Repaid Virtue.”', '「斗柄が少し北東へ傾いた」彼は指を折る。「まだ立春じゃない——北東の一本が結ばれてからだ。北東の一本は、報徳という」')); }   // 劇本第十二場
     }
+    { const XI = root.CH2_XIONG; if (XI && XI.twLoose && XI.twLoose(C) && !ym.twTold) { ym.twTold = 1; out.push(T_('「斗柄在抖。」他扳著手指，數一數又停下來。「一會兒指東北，一會兒又偏回西北。玄丘塊尖那東西醒了——〈左傳〉說牠『以亂天常』。」', '“The Dipper’s handle is trembling.” He counts on his fingers, then stops. “One moment it points northeast, the next it slips back northwest. The thing at Xuanqiu’s tip has woken. The Zuozhuan says it ‘threw the order of heaven into disorder’.”', '「斗柄が震えてる」指を折りかけて、止まった。「北東を指したかと思うと、また北西へずれる。玄丘の先のあいつが目を覚ましたんだ——〈左伝〉に『以て天常を乱る』って」')); }
+      else if (XI && XI.slain && XI.slain(C, 'tw') && !ym.twDone) { ym.twDone = 1; out.push(T_('「斗柄穩了。」他鬆了一口氣。「現在是真的立春。」', '“The Dipper’s handle has steadied.” He lets out a breath. “Now it really is the Beginning of Spring.”', '「斗柄が落ち着いた」ほっと息をついた。「いまこそ本当の立春だ」')); } }   // v0.10.47 檮杌「以亂天常」：只在話裡
     ym.yd = y.n;
     if (e0.seSeen) { const low = lowTide(C, g); out.push(low ? T_('「地上的海這會兒正在退潮。東南的黑水也跟著退。」', '“Up above, the sea is ebbing just now. The black water in the southeast is ebbing with it.”', '「表の海はいま引き潮だ。南東の黒水もいっしょに引いている」') : T_('「地上的海這會兒正在漲潮。東南的黑水也跟著漲。」', '“Up above, the sea is at high tide just now. The black water in the southeast is high with it.”', '「表の海はいま満ち潮だ。南東の黒水もいっしょに満ちている」')); }
     return out;
