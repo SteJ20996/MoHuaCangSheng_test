@@ -6615,7 +6615,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.4: a Tubo keeps the gate of the nearest Ruomu root (outside the cave under the root, toward the rift), only one; a pool of black water lies southwest of the rift', pool && postOk && spawned && one, { pool, post, gt: gt && [gt.x, gt.y], spawned, one });
         g.ents.list = g.ents.list.filter(e => e.type !== '土伯');
         const ax = cB[0] - 30, ay = cB[1] - 30; for (let y = ay - 12; y <= ay + 12; y++) for (let x = ax - 12; x <= ax + 12; x++) B.set(x, y, '白');
-        const T1 = C.spawnTubo({ id: 'test' }, ax, ay), reset = (px, py) => { T1.x = T1.rx = ax; T1.y = T1.ry = ay; T1.charge = null; T1.stunT = 0; T1.warnT = 0; T1.atk = 0; T1.moveT = 0; p.x = p.rx = px; p.y = p.ry = py; g.ents.px = px; g.ents.py = py; };
+        const T1 = C.spawnTubo({ id: 'test' }, ax, ay), reset = (px, py) => { T1.x = T1.rx = ax; T1.y = T1.ry = ay; T1.charge = null; T1.chaseT = 0; T1.fast = 0; T1.stunT = 0; T1.warnT = 0; T1.atk = 0; T1.moveT = 0; p.x = p.rx = px; p.y = p.ry = py; g.ents.px = px; g.ents.py = py; };
         const hat = p.worn['帽']; reset(ax + 7, ay + 1); T1.chargeCD = 99; for (let i = 0; i < 6; i++) { T1.moveT = 0; g.ents.update(0.05, g); } const litChase = g.hasLight() && T1.x > ax;
         reset(ax + 7, ay + 1); p.worn['帽'] = null; for (let i = 0; i < 6; i++) { T1.moveT = 0; g.ents.update(0.05, g); } const darkStay = !g.hasLight() && T1.x === ax && T1.y === ay;
         reset(ax + 7, ay + 1); C.onHit(T1, 5); const blood = !!st.blood && [...document.querySelectorAll('.toast')].some(t => /血手印/.test(t.textContent)); for (let i = 0; i < 6; i++) { T1.moveT = 0; g.ents.update(0.05, g); } const bloodChase = T1.x > ax;
@@ -6625,16 +6625,14 @@ const result = await page.evaluate(async () => {
         B.set(ax + 3, ay + 3, '黑'); const shunBlack = !g.ents.canStand('土伯', ax + 3, ay + 3, true) && g.ents.canStand('狼', ax + 3, ay + 3, true); B.set(ax + 3, ay + 3, '白');
         const shunRoot = !g.ents.canStand('土伯', gt.x + 1, gt.y + 1, true);
         ok('v0.10.4: standing in black water washes the handprint off; the Tubo won’t step into black water, nor in under the Ruo flowers (other beasts can)', washed && shunBlack && shunRoot, { washed, shunBlack, shunRoot });
-        reset(ax + 5, ay); T1.chargeCD = 0; g.ents.update(0.01, g); const wind = !!T1.charge && T1.charge.wind > 0 && T1.charge.dx === 1 && T1.charge.dy === 0;
-        const hp0 = p.hp; for (let i = 0; i < 40; i++) g.ents.update(0.05, g); const hitC = Math.round(hp0 - p.hp), stopped = T1.x === ax + 4 && T1.y === ay;
-        p.hp = 100; reset(ax + 5, ay); T1.chargeCD = 0; g.ents.update(0.01, g); p.y = p.ry = ay + 2; g.ents.py = p.y; const hp1 = p.hp; for (let i = 0; i < 40; i++) g.ents.update(0.05, g);
-        const dodged = p.hp === hp1 && T1.x === ax + 9 && T1.y === ay;
-        reset(ax + 5, ay); B.set(ax + 3, ay, '壁'); T1.chargeCD = 0; g.ents.update(0.01, g); const blocked = !T1.charge; B.set(ax + 3, ay, '白');
-        ok('v0.10.4: lined up three or more tiles away, the Tubo winds up (its path glows red) and charges straight — standing still it hits you (30 before armour), one step aside and it runs on to the end of its reach (9); it won’t charge through a wall', wind && hitC > 0 && stopped && dodged && blocked, { wind, hitC, stopped, dodged, at: [T1.x - ax, T1.y - ay], blocked });
-        p.hp = 100; T1.hp = 300; g.ents.update(0.01, g); const segs = [T1.segs, C.tuboReach(T1)];
+        reset(ax + 7, ay + 1); T1.chaseT = 0; T1.fast = 0; T1.hunting = false; const s0 = C.tuboStep(T1); T1.moveT = 0; g.ents.update(0.01, g); const hunting = T1.hunting === true && !T1.charge;   // v0.10.51 逐人駓駓：不再直線衝撞，追著就越追越快
+        for (let i = 0; i < 16; i++) C.etick(T1, p, 7, 0.5); const s1 = C.tuboStep(T1), fast = T1.fast === 1 && Math.abs(s1 - C.tuboTop(T1)) < 1e-6 && s1 < 0.17 && s0 >= 0.3 - 1e-9;
+        const c1 = T1.chaseT; T1.hunting = false; for (let i = 0; i < 4; i++) C.etick(T1, p, 20, 0.5); const eased = T1.chaseT < c1 && C.tuboStep(T1) > s1;
+        ok('v0.10.51 (user: “照你寫的改吧”): the Tubo no longer charges in a straight line (that was the 封豨’s 豕突) — chasing you it speeds up, “逐人駓駓”, from a step of 0.3 s to 0.15 s, faster than you walk; once it loses you it eases off', hunting && fast && eased && typeof C.chargeLine !== 'function', { hunting, s0, s1, fast, eased, c1, c2: T1.chaseT });
+        p.hp = 100; T1.hp = 300; g.ents.update(0.01, g); const segs = [T1.segs, C.tuboTop(T1)];
         T1.hp = 0; g.kill(T1); const dead = !g.ents.list.includes(T1) && st.tubo && st.tubo.test === g.day() && [...document.querySelectorAll('.toast')].some(t => /土伯斃/.test(t.textContent));
         p.x = p.rx = post[0] + 10; p.y = p.ry = post[1]; st.tubo[gt.id] = g.day(); C.spawnT = 0; C.tick(0.1); const noRespawn = !g.ents.list.some(e => e.type === '土伯'); delete st.tubo[gt.id];
-        ok('v0.10.4: nine coils — at half its life five are left and its charge reaches six; slain, it is gone for good from that gate (a slain gate gets no new Tubo)', segs[0] === 5 && segs[1] === 6 && dead && noRespawn, { segs, dead, noRespawn });
+        ok('v0.10.4: nine coils — at half its life five are left (v0.10.51: and its top speed drops from a step of 0.15 s to 0.21 s); slain, it is gone for good from that gate (a slain gate gets no new Tubo)', segs[0] === 5 && Math.abs(segs[1] - 0.21) < 1e-6 && dead && noRespawn, { segs, dead, noRespawn });
         p.x = p.rx = gt.x; p.y = p.ry = gt.y + 1; C.tick(0.1); const root = !!(st.roots && st.roots[gt.id]) && st.root1 === g.day() && [...document.querySelectorAll('.toast')].some(t => /若木之根/.test(t.textContent));
         g.renderer.draw(g, 0.016, 1); const drew = g.renderer.back === true;
         st.yellow = 3; C.talkYellow(); const sayT = g.talking ? document.getElementById('talk-text').textContent : ''; g.talkPick(0);
@@ -6737,13 +6735,14 @@ const result = await page.evaluate(async () => {
         const fa = k.x - 30, fb = k.y + 30; for (let y = fb - 26; y <= fb + 26; y++) for (let x = fa - 26; x <= fa + 26; x++) B.set(x, y, '白');
         p.x = p.rx = fa; p.y = p.ry = fb; g.ents.list = g.ents.list.filter(e => e.type !== '玄狐' && e.type !== '土伯'); for (let i = 0; i < 6; i++) C.foxTick(); const spawned = g.ents.list.filter(e => e.type === '玄狐').length;
         g.ents.list = g.ents.list.filter(e => e.type !== '玄狐'); const F = g.ents.add('玄狐', fa + 12, fb, { moveT: 0, cd: 99, fx: -1, fy: 0 }); const dist = () => U.cheb(F.x, F.y, p.x, p.y);
-        C.foxAct(F, p, dist()); const lure = F.lure === true && F.x === fa + 12; g.renderer.draw(g, 0.016, 1);
-        F.x = F.rx = fa + 3; C.foxAct(F, p, dist()); const backOff = F.x > fa + 3;
-        F.x = F.rx = fa + 1; F.y = F.ry = fb; F.cd = 0; F.flee = 0; const lr0 = g.lightRadius(); C.foxAct(F, p, dist()); const swept = st.dimT > 0 && g.lightRadius() < lr0 * 0.5 && F.flee > 0;
-        F.x = F.rx = fa + 1; const fx1 = F.x; C.foxAct(F, p, dist()); const ran = F.x > fx1;
-        F.x = F.rx = fa + 1; F.flee = 0; F.cd = 99; F.provoked = 20; const hp0 = p.hp; for (let i = 0; i < 40 && p.hp === hp0; i++) { F.atk = 0; C.foxAct(F, p, dist()); g.ents.update(0.05, g); F.x = F.rx = fa + 1; F.y = F.ry = fb; F.flee = 0; } const bit = p.hp < hp0;
-        st.dimT = 0; p.hp = 100; g.ents.list = g.ents.list.filter(e => e.type !== '玄狐');
-        ok('v0.10.9: black foxes in the northeast — from afar one passes itself off as a lamp, backs off when you come close, then darts in and its tail dims your light for a while before it runs; it bites only once you strike it', spawned >= 1 && lure && backOff && swept && ran && bit, { spawned, lure, backOff, swept, ran, bit, lr0 });
+        B.set(fa + 16, fb, '黑'); F.trap = null; C.foxAct(F, p, dist()); const lure = F.lure === true && F.x === fa + 12; g.renderer.draw(g, 0.016, 1);   // v0.10.51 扮成燈：看著牠，牠不動
+        p.x = p.rx = fa - 20; for (let i = 0; i < 8; i++) C.foxAct(F, p, dist()); const tp = F.trap && F.trap.at, toTrap = !!tp && F.x === tp[0] && F.y === tp[1] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => B.get(F.x + a, F.y + b) === '黑');   // 沒人看見時，走到黑水邊蹲著
+        p.x = p.rx = F.x - 4; p.y = p.ry = F.y; C.foxAct(F, p, dist()); const still = F.lure === true && !(F.flee > 0);
+        p.x = p.rx = F.x - 2; const lr0 = g.lightRadius(); C.foxAct(F, p, dist()); const reveal = F.flee > 0 && !F.lure && !(st.dimT > 0) && Math.abs(g.lightRadius() - lr0) < 1e-6 && [...document.querySelectorAll('.toast')].some(t => /玄狐/.test(t.textContent) && /險/.test(t.textContent));
+        C.foxAct(F, p, dist()); const ran = dist() > 2;
+        p.x = p.rx = fa; p.y = p.ry = fb; F.x = F.rx = fa + 1; F.y = F.ry = fb; F.flee = 0; F.cd = 99; F.provoked = 20; const hp0 = p.hp; for (let i = 0; i < 40 && p.hp === hp0; i++) { F.atk = 0; C.foxAct(F, p, dist()); g.ents.update(0.05, g); F.x = F.rx = fa + 1; F.y = F.ry = fb; F.flee = 0; } const bit = p.hp < hp0;
+        st.dimT = 0; p.hp = 100; g.ents.list = g.ents.list.filter(e => e.type !== '玄狐'); B.set(fa + 16, fb, '白');
+        ok('v0.10.9 (v0.10.51: user “照你寫的改吧”): black foxes in the northeast — one passes itself off as a lamp and keeps still while you are near; unseen, it goes to crouch at the edge of black water; only within two tiles does it show itself and run, and it no longer dims your light (that was the 魄’s snuffing); it bites only once you strike it', spawned >= 1 && lure && toTrap && still && reveal && ran && bit, { spawned, lure, toTrap, tp, at: [F.x, F.y], still, reveal, ran, bit });
         // 繫維：守結的土伯在就繫不了；要麻六束、力十；繫上了成「結」、若華亮半格；后土轉暖
         const G2 = C.spawnTubo({ id: 'k:NE' }, k.x + 3, k.y); p.x = p.rx = k.x; p.y = p.ry = k.y + 1; p.fx = 0; p.fy = -1; g.message('-'); g.pressGather(); const guarded = /土伯/.test(g.msgText || '') && !(st.knots && st.knots.NE);
         g.ents.list = g.ents.list.filter(e => e !== G2); const hemp0 = g.count('麻'); if (hemp0) g.removeItem('麻', hemp0); g.message('-'); g.pressGather(); const needHemp = /麻/.test(g.msgText || '') && !(st.knots && st.knots.NE);
@@ -7056,9 +7055,8 @@ const result = await page.evaluate(async () => {
         g.addItem('華', 1); g.addItem('麻布', 2); g.addItem('玄皮', 1); g.addItem('苔', 2); g.craft('jiaodeng'); g.craft('xuanqiu');
         const made = g.count('角燈') === 1 && g.count('玄裘') === 1 && g.count('土伯角') === 0 && g.count('玄皮') === 0;
         p.sel = p.bag.findIndex(q => q.n === '角燈'); const litUnder = g.heldLight() === 3.5; g.under = () => false; const darkUp = g.heldLight() === 0; delete g.under;
-        const F = E.add('玄狐', p.x + 1, p.y, { moveT: 99, cd: 0 }); st.dimT = 0; C.foxAct(F, p, 1); const noDim = !(st.dimT > 0) && F.flee > 0;
-        p.sel = p.bag.findIndex(q => q.n === '麻布'); F.cd = 0; F.flee = 0; C.foxAct(F, p, 1); const dimmed = st.dimT > 0; st.dimT = 0; E.remove(F);
-        ok('v0.10.17: the horn lantern and black fur lining are listed only once you have been under the paper; the lantern lights 3.5 tiles below but is dark above ground, and a black fox cannot sweep it dim (without it, it can)', hidden && listed && made && litUnder && darkUp && noDim && dimmed, { hidden, listed, made, litUnder, darkUp, noDim, dimmed });
+        const hard = window.CH2_XIONG.HARD.indexOf('角燈') >= 0 && /饕餮/.test(G.ITEMS['角燈'].flavor) && !/玄狐/.test(G.ITEMS['角燈'].flavor);   // v0.10.51 玄狐不再掃暗燈：角燈改成饕餮咬了會傷自己的硬東西
+        ok('v0.10.17: the horn lantern and black fur lining are listed only once you have been under the paper; the lantern lights 3.5 tiles below but is dark above ground (v0.10.51: its horn shade is one of the hard things the taotie hurts itself on)', hidden && listed && made && litUnder && darkUp && hard, { hidden, listed, made, litUnder, darkUp, hard });
         // 玄裘：紙背冷再減一半；材料的來處
         p.worn['襯'] = { n: '玄裘', c: 1, dur: 1 }; const kUnder = C.coldK(); g.under = () => false; const kUp = C.coldK(); delete g.under;
         const srcPelt = g.sourcesOf('玄皮').map(q => q.text).join(' '), srcWood = g.sourcesOf('木').map(q => q.text).join(' ');
@@ -7087,10 +7085,12 @@ const result = await page.evaluate(async () => {
         p.bag = [{ n: '蕓囊', c: 1 }]; D.gnawCD = 0; const tdur = p.tools[0].dur, wdur = p.worn['襯'].dur; K.tick(C, g, 0.016); const warded = p.tools[0].dur === tdur && p.worn['襯'].dur === wdur;
         K.act(C, g, D, p, 1); const fled = U.cheb(D.x, D.y, px, py) >= 2; E.remove(D);
         ok('v0.10.18: bookworms next to you gnaw your armour or tools; carrying a rue sachet they neither gnaw nor stay close', gnawed && warded && fled && G.RECIPES.some(r => r.id === 'yunnang' && r.need['蕓'] === 3), { gnawed, warded, fled, dur: p.tools[0].dur });
-        // 玄虎：七格內一嘯，方向顛倒（往右按成往左）
-        const H = E.add('玄虎', px + 3, py, { moveT: 99, roarCD: 0 }); p.invertT = 0; K.tick(C, g, 0.016); const roared = g.test || p.invertT === K.HU.invert;
-        p.invertT = 3; g.keys.clear(); g.keys.add('KeyD'); const wk = g.walkKeys(); g.keys.clear(); p.invertT = 0; E.remove(H);
-        ok('v0.10.18: a black tiger roars within seven tiles and your directions turn around (right takes you left) for three and a half seconds', roared && wk[0] === -1 && wk[1] === 0, { roared, wk });
+        // 玄虎（v0.10.51 使用者：「照你寫的改吧」）：虎視眈眈，其欲逐逐——面朝牠，牠伏著不動；背過身，牠就逼上來，比你走得快；不再一嘯方向顛倒（那是共工的星移斗轉）
+        const hat18 = p.worn['帽']; p.worn['帽'] = { n: '燈帽', c: 1, fuel: 1800 }; for (let x = px + 1; x <= px + 5; x++) put18(x, py, '白');
+        const H = E.add('玄虎', px + 4, py, { moveT: 0, home: [px + 4, py] }); p.invertT = 0; p.fx = 1; p.fy = 0; K.tick(C, g, 0.016); K.act(C, g, H, p, 4); const held = H.x === px + 4 && !(p.invertT > 0) && [...document.querySelectorAll('.toast')].some(t => /虎視眈眈/.test(t.textContent));
+        p.fx = -1; K.act(C, g, H, p, 4); const stalked = H.x === px + 3 && Math.abs(H.moveT - K.HU.stalk) < 1e-6 && K.HU.stalk < 0.17;
+        p.fx = 1; K.act(C, g, H, p, 3); const heldAgain = H.x === px + 3; E.remove(H); p.worn['帽'] = hat18;
+        ok('v0.10.51 (user: “照你寫的改吧”): the black tiger — “虎視眈眈，其欲逐逐” — crouches still while you face it, and closes in faster than you walk (a step every 0.15 s) as soon as you turn your back; it no longer roars your directions backwards', held && stalked && heldAgain, { held, stalked, heldAgain, x: H.x - px, moveT: H.moveT });
         // 柱、撐：天柱的碎塊散在地縫四周，鑿下柱石做撐；地縫三格內立兩根，翻紙慢三成
         let shards = 0; for (let y = -140; y <= 140; y += 2) for (let x = -140; x <= 140; x += 2) { const dA = Math.hypot(x, y); if (dA > 30 && dA < 140 && B.backTile(o.x - 1 + x, o.y + y) === '柱') shards++; }
         put18(px + 1, py, '柱'); p.fx = 1; p.fy = 0; p.tools = [{ n: '石鎬', c: 1, dur: 30 }]; p.tool = 0; p.sta = 100; g.action = null; g.pressGather(); if (g.action) g.updateAction(g.action.dur + 0.01);
@@ -7130,7 +7130,7 @@ const result = await page.evaluate(async () => {
         const fr = E.list.find(e => e.friend); if (fr) { fr.x = fr.rx = p.x; fr.y = fr.ry = p.y - 1; } p.worn['帽'] = null; const lrOff = g.lightRadius(); p.worn['帽'] = keep22.hat;
         const other = E.add('玄狐', p.x + 1, p.y, { moveT: 0, cd: 0 }); st.dimT = 0; C.foxAct(other, p, 1); const noDim = !(st.dimT > 0); E.remove(other);
         const spare = /照著路/.test(C.spare(fr || {}) || '');
-        ok('v0.10.22: tying the northeast cord shakes a stone loose that pins a black fox; shifting it (E, 10 stamina bare-handed) frees it for +1 trust; thirty seconds later it comes back walking ahead as a fox-lamp — 2.5 tiles of light even with the lamp hat out, and it can’t be struck — and the northeast foxes stop dimming your lamp', !!pin && !!fox && freed && !!fr && lrOff >= 2.5 && noDim && spare, { pin, freed, fr: !!fr, lrOff, noDim, spare, sta: p.sta });
+        ok('v0.10.22: tying the northeast cord shakes a stone loose that pins a black fox; shifting it (E, 10 stamina bare-handed) frees it for +1 trust; thirty seconds later it comes back walking ahead as a fox-lamp — 2.5 tiles of light even with the lamp hat out, and it can’t be struck — and the northeast foxes stop dimming your lamp (v0.10.51: no black fox dims a lamp any more)', !!pin && !!fox && freed && !!fr && lrOff >= 2.5 && noDim && spare, { pin, freed, fr: !!fr, lrOff, noDim, spare, sta: p.sta });
         st.ev = {}; E.list = E.list.filter(e => e.type !== '玄狐'); K.tick(C, g, 0.016); const fox2 = E.list.find(e => e.pinned), t1 = st.trust || 0; if (fox2) C.kill(fox2);
         g.world.time += 31; B.time = g.world.time; for (let i = 0; i < 10; i++) K.tick(C, g, 0.016);
         ok('v0.10.22: slaying the pinned fox instead ends it there — no trust, no fox-lamp', !!fox2 && st.ev.ne === 'killed' && (st.trust || 0) === t1 && !E.list.some(e => e.friend), { ev: st.ev });
@@ -7206,12 +7206,12 @@ const result = await page.evaluate(async () => {
         if (keepAch === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepAch); A.reload();
         Object.assign(st, JSON.parse(keepState)); for (const k of ['tuboN', 'rootN', 'fanN', 'yanN', 'end', 'ev', 'trees', 'knots', 'yeming']) if (JSON.parse(keepState)[k] === undefined) delete st[k];   /* v0.10.31：trees、knots、yeming 原本沒有的也刪掉（留下沒座標的株，後面畫紙背時會出錯） */
         // 魔物誌：幽都八張，遇過（初見）才翻開；第一章「博物」照舊只算十二張
-        const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕', '窮奇'].indexOf(t) < 0);
+        const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕', '窮奇', '檮杌', '饕餮'].indexOf(t) < 0);
         const been1 = st.been; st.been = 0; const hShut = g.codexHtml(), nShut = g.codexList().length; st.been = 1;
         const h0 = g.codexHtml(); p.creatures.push('土伯', '燕'); const h1 = g.codexHtml(); p.creatures = cr0; p.codex = keepCodex; const nOpen = g.codexList().length; st.been = been1;
-        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-two (v0.10.40: Qiongqi; v0.10.47: Taowu)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 22, { nShut, nOpen });
+        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-three (v0.10.40: Qiongqi; v0.10.47: Taowu; v0.10.51: Taotie)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 23, { nShut, nOpen });
         const cards = (h) => (h.split('<h3>幽都</h3>')[1] || '').split('<h3>')[0];
-        ok('v0.10.23: the bestiary gains a Youdu group of ten (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi; v0.10.47 Taowu), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 10 && (cards(h1).match(/codex-card locked/g) || []).length === 8 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
+        ok('v0.10.23: the bestiary gains a Youdu group of eleven (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi; v0.10.47 Taowu; v0.10.51 Taotie), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 11 && (cards(h1).match(/codex-card locked/g) || []).length === 9 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = cB[0] + 1; p.y = p.ry = cB[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
@@ -7347,10 +7347,11 @@ const result = await page.evaluate(async () => {
           p.hp = 100; e.headCD = 0; C.act(e, p, 1, 0.05); put(e.x + 3, e.y); const hp1 = p.hp; C.etick(e, p, 3, 0.8); r.head.miss = p.hp === hp1 && !C.hatOut();
           // 翼越：隔著幾格振翅飛起，影子落在你腳下；中間有壁也擋不住；落地愣一下；走開就落空
           for (let x = e.x + 1; x <= e.x + 10; x++) free(x, e.y); B.set(e.x + 4, e.y, '壁'); B.set(e.x + 4, e.y - 1, '壁'); B.set(e.x + 4, e.y + 1, '壁'); gateUndo.push([e.x + 4, e.y], [e.x + 4, e.y - 1], [e.x + 4, e.y + 1]);
-          put(e.x + 8, e.y); p.hp = 100; e.leapCD = 0; e.headCD = 99; e.stunT = 0; e.moveT = 0; const tx = p.x, ty = p.y; C.act(e, p, 8, 0.05);
-          const rise = !!e.leap && e.leap.x === tx && e.leap.y === ty; g.renderer.draw(g, 0.016, 1); C.etick(e, p, 8, 1.4);
-          r.leap = { rise, landed: !e.leap && U.cheb(e.x, e.y, tx, ty) <= 1, hit: p.hp < 100, stun: e.stunT > 0 };
-          e.stunT = 0; e.leapCD = 0; e.headCD = 99; e.x = e.rx = tx - 8; e.y = e.ry = ty; put(tx, ty); C.act(e, p, 8, 0.05); put(tx + 3, ty); const hp2 = p.hp; C.etick(e, p, 8, 1.4); r.leap.miss = p.hp === hp2;
+          put(e.x + 8, e.y); p.fx = -1; p.fy = 0; p.hp = 100; e.leapCD = 0; e.headCD = 99; e.stunT = 0; e.moveT = 0; const tx = p.x, ty = p.y, HW = window.CH2_XIONG.QQ.headWind; C.act(e, p, 8, 0.05);   // v0.10.51 翼越：越過壁，落在你背後（你面朝牠，背後是東）
+          const rise = !!e.leap; g.renderer.draw(g, 0.016, 1); C.etick(e, p, 8, 1.4);
+          r.leap = { rise, behind: !e.leap && e.x === tx + 1 && e.y === ty, head: !!e.head, noStun: !(e.stunT > 0), noHurt: p.hp === 100 };
+          C.etick(e, p, 1, HW + 0.05); r.leap.pounce = p.hp < 100 && C.hatOutT > 0; C.hatOutT = 0;   // 落下來就從後面撲首
+          e.head = null; e.headCD = 99; e.leapCD = 0; e.x = e.rx = tx - 8; e.y = e.ry = ty; put(tx, ty); p.fx = -1; p.fy = 0; C.act(e, p, 8, 0.05); C.etick(e, p, 8, 1.4); put(tx - 3, ty); const hp2 = p.hp; C.etick(e, p, 4, HW + 0.05); r.leap.miss = p.hp === hp2;   // 頭上冒「首」時走開：撲空
           // 命條：醒著、三十格內寫窮奇
           g.bossSig = ''; g.bossBar(); const bar = document.getElementById('bossbar'); r.bar = !bar.classList.contains('hidden') && /窮奇/.test(document.getElementById('bossbar-name').textContent) && new RegExp('／' + e.max).test(document.getElementById('bossbar-note').textContent);
           // 不離塊尖：人走遠了回大廳
@@ -7379,7 +7380,7 @@ const result = await page.evaluate(async () => {
         }
         ok('v0.10.40 (user): Qiongqi sleeps in the first plate’s tip until the northwest cord is tied, then appears in its hall (life by difficulty, a boss bar), says what it is, and is the next step and a place under Directions; it has a help entry and a bestiary card', !r.err && r.spawn.before && r.spawn.ok && r.spawn.toast && r.guide.next && r.guide.place && r.guide.help && r.guide.card && r.bar, r);
         ok('v0.10.40: “eats people head first” — next to you it crouches (a red 首 over your head), then springs at your head: it hurts and the lamp hat goes out for twelve seconds; step away while it crouches and it misses', !r.err && r.head.wound && r.head.hit && r.head.out && r.head.hat[0] && r.head.hat[1] && r.head.back && r.head.miss, r);
-        ok('v0.10.40: “it has wings” — from a distance it rises and its shadow falls where you stand; walls between do not stop it; it lands there (hurting you if you stayed) and is dazed a moment; step away and it lands on nothing', !r.err && r.leap.rise && r.leap.landed && r.leap.hit && r.leap.stun && r.leap.miss, r);
+        ok('v0.10.40 (v0.10.51 user: “照你寫的改吧”): “it has wings” — from a distance it rises, walls between do not stop it, and it lands behind you (on the side you are not facing) without hurting you or being dazed — no shadow on the ground any more (that was the 蠱雕) — then springs at your head from behind; step away while the red 首 shows and it misses', !r.err && r.leap.rise && r.leap.behind && r.leap.head && r.leap.noStun && r.leap.noHurt && r.leap.pounce && r.leap.miss, r);
         ok('v0.10.40: it never leaves the tip (go far and it goes back to its hall); on 逍遙 it neither springs nor flies unless provoked', !r.err && r.leash && r.calm, r);
         ok('v0.10.40: slain, its bones loosen from the seam — the gate to the northeast plate opens (the gate’s bone turns to hard road, also after the back is regenerated), the northeast corner becomes the next step, Houtu speaks of it once, and it does not come back; tying the northeast no longer opens the gate to Dayou by itself (v0.10.47: Taowu holds it)', !r.err && r.kill.gone && r.kill.qq && r.kill.open && r.kill.tan > 0 && r.kill.guan === 0 && r.kill.walk && r.kill.ne && r.kill.toast && r.houtu && r.regen && r.noRespawn && r.later, r);
       }
@@ -7701,7 +7702,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.46: the gate opening, the root roads, the journal (plates walked), Houtu’s first words, the Qiongqi step, the Way to Survive and the bone tile all use the names instead of “the first plate”', !r.err && r.text && Object.values(r.text).every(Boolean), r.text || r);
       }
       { // v0.10.47（使用者：「跟著你的建議走」，DAILY〈一百九十八〉）檮杌：東北繫上才醒、告之則頑（同一樣兵器連打越打越頑）、舍之則嚚（不打就吼，懼）、斃了開往大幽的關、后土與噎鳴各說一回
-        const r = {}, keep47 = JSON.stringify(p.ch2), hat47 = JSON.stringify(p.worn['帽'] || null), was47 = g.under(), px47 = p.x, py47 = p.y, tools47 = p.tools, tool47 = p.tool, hp47 = p.hp, gateUndo = [];
+        let sack47 = null; const r = {}, keep47 = JSON.stringify(p.ch2), hat47 = JSON.stringify(p.worn['帽'] || null), was47 = g.under(), px47 = p.x, py47 = p.y, tools47 = p.tools, tool47 = p.tool, hp47 = p.hp, gateUndo = [];
         const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
         const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
         const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
@@ -7724,12 +7725,15 @@ const result = await page.evaluate(async () => {
           const hp0 = e.hp; e.wan = { t: '刀', n: 0 }; const d1 = g.strike(e, e.x, e.y, 100, '劍').dmg, d2 = g.strike(e, e.x, e.y, 100, '劍').dmg; e.hp = hp0;
           r.wan = { ks: ks === '1,0.75,0.5,0.25,0.25,1', strike: d1 > 0 && Math.abs(d2 / d1 - 0.75) < 1e-3, tip: /告之則頑/.test(toasts()) };
           clr();
-          // 舍之則嚚：五息沒打到牠，鼓起喉嚨，一息多以後吼：六格內命 −、懼；六格外沒事
-          p.x = p.rx = e.x + 2; p.y = p.ry = e.y; p.fearT = 0; p.lastHit = null; e.yin = null; e.yinCD = 0; e.idle = TW.yinIdle; X.etick(C, g, e, p, 2, 0.05); const wind = !!e.yin;
-          X.etick(C, g, e, p, 2, TW.yinWind + 0.1); const fear = p.fearT >= TW.yinFear - 1e-6, hit = !!p.lastHit;
-          p.fearT = 0; p.x = p.rx = e.x + TW.yinR + 3; e.yinCD = 0; e.idle = TW.yinIdle; X.etick(C, g, e, p, TW.yinR + 3, 0.05); X.etick(C, g, e, p, TW.yinR + 3, TW.yinWind + 0.1); const farOk = !(p.fearT > 0);
+          // 舍之則嚚：五息沒打到牠，鼓起喉嚨，一息多以後吼：六格內命 −、手上的兵器脫手落進兩三格外的小囊（v0.10.51；原本是懼）；撿回來照舊回具欄；六格外沒事
+          const blade = () => ({ n: '鎢鋼劍', c: 1, dur: 100 });
+          p.tools = [blade()]; p.tool = 0; p.x = p.rx = e.x + 2; p.y = p.ry = e.y; p.fearT = 0; p.lastHit = null; e.yin = null; e.yinCD = 0; e.idle = TW.yinIdle; X.etick(C, g, e, p, 2, 0.05); const wind = !!e.yin;
+          X.etick(C, g, e, p, 2, TW.yinWind + 0.1); const hit = !!p.lastHit, gone = p.tools.length === 0 && !(p.fearT > 0);
+          for (let dy = -6; dy <= 6 && !sack47; dy++) for (let dx = -6; dx <= 6; dx++) { const x = p.x + dx, y = p.y + dy; if (B.get(x, y) === '囊' && (B.bags.get(U.key(x, y)) || []).some(q => q.n === '鎢鋼劍')) { sack47 = [x, y]; break; } }
+          const thrown = !!sack47 && U.cheb(sack47[0], sack47[1], p.x, p.y) >= 2; if (sack47) g.pickBag({ x: sack47[0], y: sack47[1] }); const back = p.tools.some(q => q.n === '鎢鋼劍');
+          p.tools = [blade()]; p.tool = 0; p.x = p.rx = e.x + TW.yinR + 3; e.yinCD = 0; e.idle = TW.yinIdle; X.etick(C, g, e, p, TW.yinR + 3, 0.05); X.etick(C, g, e, p, TW.yinR + 3, TW.yinWind + 0.1); const farOk = p.tools.length === 1;
           e.idle = 0; C.takeK(e, '斧'); const reset = e.idle === 0;
-          r.yin = { wind, fear, hit, farOk, reset };
+          r.yin = { wind, hit, gone, thrown, back, farOk, reset };
           // 斃了：往大幽的關開了；后土說顓頊的不才子（不說是他父親）；噎鳴說斗柄穩了
           clr(); e.hp = 0; g.kill(e); const tk = toasts();
           r.kill = { gone: !X.alive(C, '檮杌'), tw: !!(st.xiong && st.xiong.tw), open: !!(st.open && st.open['2-1']) && C.plateOpen(B.knots.find(k => k.id === 'SW')), toast: /檮杌斃/.test(tk) && /關開了/.test(tk) && /大幽/.test(tk) };
@@ -7743,6 +7747,7 @@ const result = await page.evaluate(async () => {
         finally {
           close(); clr(); p.fearT = 0;
           if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => e.type !== '檮杌');
+          if (sack47 && C.back && C.back.get(sack47[0], sack47[1]) === '囊') { C.back.set(sack47[0], sack47[1], '白'); C.back.bags.delete(U.key(sack47[0], sack47[1])); }
           if (C.back) for (const [x, y, ch] of gateUndo) C.back.set(x, y, ch);
           if (!was47 && g.under()) C.cross('front');
           p.ch2 = JSON.parse(keep47); const h47 = JSON.parse(hat47); if (h47) p.worn['帽'] = h47; else delete p.worn['帽'];
@@ -7750,8 +7755,73 @@ const result = await page.evaluate(async () => {
         }
         ok('v0.10.47 (user: “跟著你的建議走”): Taowu wakes in the hall at Xuanqiu’s tip once the northeast is tied — it says what it is (“told, it grew stubborn; left alone, it bawled”), shows on the boss bar, is the next step and on the map; Yeming says the Dipper’s handle trembles; the gate to Dayou stays shut', !r.err && r.wake && Object.values(r.wake).every(Boolean), r.wake || r);
         ok('v0.10.47: told, it grows stubborn — the same weapon does 100%, 75%, 50%, then 25%; switching weapons starts over; strike() applies it', !r.err && r.wan && Object.values(r.wan).every(Boolean), r.wan || r);
-        ok('v0.10.47: left alone, it bawls — five seconds unhit, its throat swells, then it roars: within six tiles you are hurt and afraid (cannot strike), further away nothing; hitting it resets the count', !r.err && r.yin && Object.values(r.yin).every(Boolean), r.yin || r);
+        ok('v0.10.47 (v0.10.51 user: “照你寫的改吧”): left alone, it bawls — five seconds unhit, its throat swells, then it roars: within six tiles you are hurt and the weapon in your hand flies into a small bag two or three tiles off (picked up, it goes back on your tool bar; it used to be fear, like the 蠱雕’s cry), further away nothing; hitting it resets the count', !r.err && r.yin && Object.values(r.yin).every(Boolean), r.yin || r);
         ok('v0.10.47: slain, the gate to Dayou opens; Houtu speaks of Zhuanxu’s worthless son and of Gonggong fighting Zhuanxu without saying whose son he is; Yeming says the year has steadied; it has a Way to Survive entry and a bestiary card', !r.err && r.kill && Object.values(r.kill).every(Boolean) && r.talk && Object.values(r.talk).every(Boolean) && r.docs && Object.values(r.docs).every(Boolean), { kill: r.kill, talk: r.talk, docs: r.docs, err: r.err });
+      }
+      { // v0.10.51（使用者：「接著做饕餮」；招式不跟兩章重複，〈二百零二〉三）饕餮：大幽繫了一角才醒、刀兵傷不了、饑三段、照手上的東西咬（害及其身／吞／叼走）、命不回滿、斃了吐還、后土與噎鳴各說一回
+        let sacks = []; const r = {}, keep51 = JSON.stringify(p.ch2), was51 = g.under(), px51 = p.x, py51 = p.y, bag51 = p.bag, sel51 = p.sel, hp51 = p.hp, tools51 = p.tools, tool51 = p.tool;
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
+        const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
+        const X = window.CH2_XIONG, TT = X.TT;
+        try {
+          C.noCut = true; if (!was51) C.cross('back'); close(); clr();
+          const B = g.world, E = C.backEnts, st = C.st(), L1 = C.lairOf(1);
+          for (const k of ['flip', 'end', 'winter', 'ttSeen', 'tt', 'ttLoot', 'ttHarm', 'ttSpitTip', 'ttFoodTip', 'ttLootTip', 'ttHardTip', 'named', 'namedDay', 'kinTold', 'trees']) delete st[k]; st.hv = 44;
+          st.nw = st.nw || g.day(); st.xiong = { qq: g.day(), tw: g.day() }; st.open = { '0-2': 1, '2-1': 1 }; st.knots = { NE: g.day(), SE: g.day() }; st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: { NE: 1, SE: 1 }, qqTold: 1, twTold: 1, trees: 0 }; st.knotTip = 1; st.root1 = st.root1 || g.day(); st.yeming = { job: 9, met: 1, yd: 3, twDone: 1, twTold: 1 };
+          E.list = E.list.filter(e => e.type !== '饕餮');
+          const ring = (cx, cy, q0, q1) => { for (let q = q0; q <= q1; q++) for (let dy = -q; dy <= q; dy++) for (let dx = -q; dx <= q; dx++) { const x = cx + dx, y = cy + dy, d = G.DB[B.get(x, y)]; if (Math.max(Math.abs(dx), Math.abs(dy)) === q && d && d.walk > 0 && B.get(x, y) !== '黑' && !E.at(x, y)) return [x, y]; } return null; };
+          const put = (xy) => { p.x = p.rx = p.fromX = xy[0]; p.y = p.ry = p.fromY = xy[1]; p.moveT = 0; };
+          // 走近大幽的塊尖：生出來、醒、說牠是什麼；命條、建議下一步、大地圖都指著牠；噎鳴說「不可盈厭」
+          put(ring(L1.x, L1.y, 10, 24) || [L1.x + 12, L1.y]); C.tick(0.1); const e = X.alive(C, '饕餮'), t0 = toasts(); clr();
+          g.bossSig = ''; g.bossBar(); const bar = document.getElementById('bossbar-name').textContent + '|' + document.getElementById('bossbar-note').textContent;
+          const ns = g.nextSteps().find(q => q.id === 'ch2-tt'), yl = CH2_CORNERS.yemingLines(C, g, true).join('');
+          let zhu = 0; for (let y = L1.y - 40; y <= L1.y + 40; y++) for (let x = L1.x - 40; x <= L1.x + 40; x++) if (B.backTile(x, y) === '柱') zhu++;
+          r.wake = { e: !!e && e.awake && e.hp >= TT.hp, toast: /饕餮/.test(t0) && /害及其身/.test(t0), bar: /饕餮/.test(bar) && /大幽/.test(bar) && /飽/.test(bar), next: !!ns && /饕餮/.test(ns.t) && /土伯角/.test(ns.d), place: !!X.place(C) && X.place(C).id === 'yd-tt', yem: /不可盈厭/.test(yl), zhu: zhu >= 4 };
+          r.zhuN = zhu;
+          // 周鼎著饕餮：刀兵完全傷不了，不飄「−0」
+          const hp0 = e.hp, fx0 = g.fx.length, d1 = g.strike(e, e.x, e.y, 100, '劍').dmg, noMinus = !g.fx.slice(fx0).some(f => /^−/.test(f.text || ''));
+          r.bronze = { zero: d1 === 0 && e.hp === hp0, noMinus, bronze: g.fx.slice(fx0).some(f => f.text === '鼎'), tip: /鼎/.test(g.msgText || '') };
+          // 挨著牠：照手上的東西咬
+          const adj = ring(e.x, e.y, 1, 1); put(adj); const max = e.max, hold = (n, c) => { p.bag = [{ n, c: c || 1 }]; p.sel = 0; };
+          const bite = (hu) => { e.hu = hu; e.bite = { t: 0.01, r: 1 }; X.etick(C, g, e, p, 1, 0.02); };
+          const sackWith = (n) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { const x = p.x + dx, y = p.y + dy; if (B.get(x, y) === '囊' && (B.bags.get(U.key(x, y)) || []).some(q => q.n === n)) return [x, y]; } return null; };
+          hold('土伯角'); bite(0); const sk = sackWith('土伯角'); if (sk) sacks.push(sk);
+          r.sated = { spat: g.count('土伯角') === 0 && !!sk && e.hp === hp0, msg: /吐/.test(g.msgText || '') };
+          hold('土伯角'); p.hp = 100; p.lastHit = null; bite(50); const h1 = e.hp;
+          hold('柱石'); bite(90); const h2 = e.hp;
+          r.harm = { craving: Math.abs(hp0 - h1 - U.r4(max * TT.self[1])) < 0.01, ravenous: Math.abs(h1 - h2 - U.r4(max * TT.self[2])) < 0.01, used: g.count('柱石') === 0, halfBite: p.hp < 100 && !!p.lastHit, persist: st.tt && Math.abs(st.tt.hp - e.hp) < 0.01 };
+          hold('烤菌', 2); p.hp = 100; bite(90); r.food = { sated: e.hu < 40, noHeal: e.hp === h2, unhurt: p.hp === 100, ate: g.count('烤菌') === 1 };
+          p.bag = [{ n: '木', c: 1 }, { n: '麻', c: 2 }]; p.sel = 0; p.hp = 100; bite(50); const lootN = (st.ttLoot || []).reduce((a, q) => a + q.c, 0);
+          r.snatch = { bitten: p.hp < 100, loot: lootN === 1 && g.count('木') + g.count('麻') === 2, tip: /冒于貨賄/.test(g.msgText || '') };
+          // 越餓咬得越遠：饕的時候三格外也咬；飽的時候三格外不咬
+          const far = ring(e.x, e.y, 3, 3); put(far); e.bite = null; e.biteCD = 0; e.hu = 90; X.etick(C, g, e, p, 3, 0.01); const reach3 = !!e.bite && e.bite.r === 3;
+          e.bite = null; e.biteCD = 0; e.hu = 0; X.etick(C, g, e, p, 3, 0.01); const reach1 = !e.bite;
+          r.reach = { reach3, reach1, rises: (() => { e.bite = null; e.biteCD = 99; e.hu = 0; X.etick(C, g, e, p, 3, 5); return Math.abs(e.hu - TT.rate * 5) < 0.01; })() };
+          // 命不回滿：走開再回來，傷還在
+          const left = e.hp; E.remove(e); put(ring(L1.x, L1.y, 10, 24)); C.tick(0.1); const e2 = X.alive(C, '饕餮'); r.keep = { hp: !!e2 && Math.abs(e2.hp - left) < 0.01 && e2.hp < e2.max };
+          // 斃了：叼走的吐出來還你；后土說縉雲氏的不才子、還有一個（不說是誰的兒子）；噎鳴說噎
+          clr(); const before = g.count('木') + g.count('麻'); e2.hp = 0; g.kill(e2); const tk = toasts();
+          r.kill = { gone: !X.alive(C, '饕餮'), tt: !!(st.xiong && st.xiong.tt), back: g.count('木') + g.count('麻') === before + 1 && !st.ttLoot && !st.tt, toast: /饕餮斃/.test(tk) && /吐/.test(tk), step: !g.nextSteps().some(q => q.id === 'ch2-tt') };
+          g.talking = null; C.talkHoutu(false); const ht = txt(); close();
+          const yl2 = CH2_CORNERS.yemingLines(C, g, true).join('');
+          r.talk = { houtu: /縉雲氏的不才子/.test(ht) && /還有一個/.test(ht) && !/共工之子|句龍|我父親/.test(ht), yem: /噎/.test(yl2) && /名字/.test(yl2) };
+          // 生存之道、魔物誌
+          const help = CH2_HELP.ENTRIES.find(x => x.t[0] === '饕餮'), sub = CH2_HELP.SUBS.find(x => x.zh === '四凶'), card = CH2_CODEX.list.find(c => c.id === '饕餮');
+          r.docs = { help: !!help && /害及其身/.test(help.b[0]) && /harm/.test(help.b[1]) && /害/.test(help.b[2]) && !!help.g, sub: !!sub && sub.k.indexOf('饕餮') >= 0, card: !!card && /周鼎著饕餮/.test(card.from) && !!card.enNote && !!card.jaNote, db: G.DB['饕餮'] && G.DB['饕餮'].en === 'Taotie' };
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          close(); clr();
+          if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => e.type !== '饕餮');
+          for (const sk of sacks) if (C.back && C.back.get(sk[0], sk[1]) === '囊') { C.back.set(sk[0], sk[1], '白'); C.back.bags.delete(U.key(sk[0], sk[1])); }
+          if (!was51 && g.under()) C.cross('front');
+          p.ch2 = JSON.parse(keep51); p.bag = bag51; p.sel = sel51; p.tools = tools51; p.tool = tool51; p.hp = hp51; p.x = p.rx = px51; p.y = p.ry = py51; C.noCut = false; g.barSig = ''; g.bossSig = ''; C.tick(0.016);
+        }
+        ok('v0.10.51 (user: “接著做饕餮”): the taotie wakes in the hall at Dayou’s tip once a Dayou cord is tied — it says what it is (“食人未咽，害及其身”), shows on the boss bar with how hungry it is, is the next step and on the map; Yeming says it “could never be sated”; pillar shards lie at the edge of its hall', !r.err && r.wake && Object.values(r.wake).every(Boolean), { wake: r.wake, zhu: r.zhuN, err: r.err });
+        ok('v0.10.51: “周鼎著饕餮” — blades do nothing at all (0, and no “−0” floats up), only a clang of bronze and a word on how to hurt it', !r.err && r.bronze && Object.values(r.bronze).every(Boolean), r.bronze || r);
+        ok('v0.10.51: it bites what you hold — sated, it spits a Tubo horn out at your feet; craving, a horn hurts it 12%; ravenous, a pillar stone 25% (you take half a bite); food sates it without healing it or hurting you; anything else, it bites you and snatches something from your bag', !r.err && r.sated && Object.values(r.sated).every(Boolean) && Object.values(r.harm).every(Boolean) && Object.values(r.food).every(Boolean) && Object.values(r.snatch).every(Boolean), { sated: r.sated, harm: r.harm, food: r.food, snatch: r.snatch, err: r.err });
+        ok('v0.10.51: “不可盈厭” — its hunger climbs (4 a second), and the hungrier it is the further it bites (ravenous: three tiles; sated: one); its life does not refill when you leave and come back', !r.err && r.reach && Object.values(r.reach).every(Boolean) && r.keep && r.keep.hp, { reach: r.reach, keep: r.keep, err: r.err });
+        ok('v0.10.51: slain, everything it snatched comes back; Houtu speaks of Jinyun’s worthless son and says “one more” without saying whose son he is; Yeming wonders if it choked; it has a Way to Survive entry and a bestiary card', !r.err && r.kill && Object.values(r.kill).every(Boolean) && r.talk && Object.values(r.talk).every(Boolean) && r.docs && Object.values(r.docs).every(Boolean), { kill: r.kill, talk: r.talk, docs: r.docs, err: r.err });
       }
       { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
         const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;
@@ -7884,7 +7954,7 @@ const result = await page.evaluate(async () => {
           follow('y', P, 20); const iA = p.ch2.guide.y.i; put(P[0][0], P[0][1]); for (let n = 0; n < 40; n++) { if (g.talking) pick(0); g.update(0.05); } const iB = p.ch2.guide.y.i;   // 落後六格以上：停下來等
           const far = g.nextSteps().find(o => o.id === 'ch2-guide');
           const t0 = talks.length; follow('y', P); const said = talks.slice(t0).map(t => t.s).join('|');
-          r.walk = { iA, iB, far: far && far.t, st: p.ch2.guide.y.st, black: /黑水/.test(said), line: /直線/.test(said), hua: /若華/.test(said) && /過不去/.test(said), ids0: ids0.filter(i => /guide|root/.test(i)) };
+          r.walk = { iA, iB, far: far && far.t, st: p.ch2.guide.y.st, black: /黑水/.test(said), line: /駓駓/.test(said) && !/直線/.test(said),   /* v0.10.51 土伯不再直線衝撞：黃獸改說「逐人駓駓」 */ hua: /若華/.test(said) && /過不去/.test(said), ids0: ids0.filter(i => /guide|root/.test(i)) };
           if (g.talking) pick(0);
           // 不跟：「下一步」寫請黃獸帶路，也照舊寫自己找根；回地縫跟牠說，還是帶得了
           E.list = E.list.filter(e => !e.guide); p.ch2.guide = {}; put(P[1][0], P[1][1]); C.offerAt = undefined;
@@ -7922,7 +7992,7 @@ const result = await page.evaluate(async () => {
           if (g.under()) { C.noCut = true; C.cross('front'); C.noCut = false; }
           p.ch2 = JSON.parse(keep); p.bag = JSON.parse(bag0); p.sta = sta0; const h0 = JSON.parse(hat0); if (h0) p.worn['帽'] = h0; C.spawnT = spawn0; g.barSig = ''; document.querySelectorAll('.toast').forEach(t => t.remove());
         }
-        ok('v0.10.33 (user, 甲): the first time down, the yellow beast on the right offers to lead you; follow it and it walks ahead along a walkable route from its spot at the rift to sixteen paces short of the nearest Ruomu root, while the other beast stays at the rift; fall more than six behind and it stops and waits (Next step says go back and follow it); on the way it tells you about black water and the straight charge, and at the gate about the Ruo flowers and that it cannot pass',
+        ok('v0.10.33 (user, 甲): the first time down, the yellow beast on the right offers to lead you; follow it and it walks ahead along a walkable route from its spot at the rift to sixteen paces short of the nearest Ruomu root, while the other beast stays at the rift; fall more than six behind and it stops and waits (Next step says go back and follow it); on the way it tells you about black water and the Tubo’s chase (v0.10.51: “逐人駓駓”, no longer the straight charge), and at the gate about the Ruo flowers and that it cannot pass',
           !r.err && r.offer.st === 'offer' && r.offer.c.length === 2 && r.offer.s && r.path.len > 30 && r.path.endD >= 14 && r.path.endD <= 16 && r.path.walk && r.path.right && r.path.atRift === 1 && r.path.guide && r.walk.ids0.includes('ch2-guide') && r.walk.ids0.includes('ch2-root') && r.walk.iA >= 20 && r.walk.iB === r.walk.iA && /回去跟著黃獸/.test(r.walk.far || '') && r.walk.st === 'done' && r.walk.black && r.walk.line && r.walk.hua, r);
         ok('v0.10.33 (user, 甲): you can always go your own way — say no and Next step offers both finding the root yourself and asking the yellow beasts; ask a beast at the rift later and it leads you after all',
           !r.err && r.no.ids.includes('ch2-guide-ask') && r.no.ids.includes('ch2-root') && r.no.asked === true && r.no.askC.length === 3 && r.no.again === 'go', r.no || r);

@@ -34,9 +34,9 @@
     jaFlavor: '玄狐や玄豹の皮。黒すぎて毛が見えない。三枚に苔と麻布を足せば玄裘ができる。' });
   add('角燈', { s: 23, kind: 'tool', light: 3.5, life: 2 * DAY, spent: '土伯角', backOnly: true, noDim: true, lightCol: [250, 226, 160],
     outMsg: ['角燈裡的若華謝了，剩下角做的燈罩。再放一朵若華、一塊麻布，又是一盞。', 'The Ruo flower in the horn lantern has withered, leaving the horn shade. Another flower and piece of hemp cloth make it a lantern again.', '角灯の中の若華がしおれ、角の火袋だけが残った。若華と麻布をもう一度入れれば、また灯になる。'],
-    flavor: '角燈：土伯角熬薄當燈罩，裡頭放一朵若華。拿在手上照三格半，不燒蠟燭；角罩擋著，玄狐的尾巴掃不暗。拿著兩日若華就謝，剩下角。若華離了紙背不亮，帶到地上是暗的。',
-    enFlavor: 'A horn lantern: a Tubo’s horn boiled thin for a shade, with a Ruo flower inside. Held, it lights three and a half tiles and burns no candle; with the horn shade around it, a black fox’s tail cannot sweep it dim. After two days held the flower withers and the horn is left. A Ruo flower does not shine away from the back of the paper, so above ground the lantern is dark.',
-    jaFlavor: '角灯：土伯の角を薄くして火袋にし、中に若華を一輪入れる。手に持てば三マス半を照らし、蝋燭はいらない。角の覆いがあるので、玄狐の尾でも暗くならない。持って二日で若華はしおれ、角が残る。若華は紙の裏を離れると光らないので、表へ持って出ると暗い。' });
+    flavor: '角燈：土伯角熬薄當燈罩，裡頭放一朵若華。拿在手上照三格半，不燒蠟燭。罩子是角做的，硬：饕餮咬下去，傷的是牠自己。拿著兩日若華就謝，剩下角。若華離了紙背不亮，帶到地上是暗的。',
+    enFlavor: 'A horn lantern: a Tubo’s horn boiled thin for a shade, with a Ruo flower inside. Held, it lights three and a half tiles and burns no candle. The shade is horn, and hard: if the taotie bites it, it is the taotie that gets hurt. After two days held the flower withers and the horn is left. A Ruo flower does not shine away from the back of the paper, so above ground the lantern is dark.',
+    jaFlavor: '角灯：土伯の角を薄くして火袋にし、中に若華を一輪入れる。手に持てば三マス半を照らし、蝋燭はいらない。火袋は角で硬く、饕餮が噛めば傷つくのは饕餮のほうだ。持って二日で若華はしおれ、角が残る。若華は紙の裏を離れると光らないので、表へ持って出ると暗い。' });
   add('玄裘', { s: 18, kind: 'wear', slot: '襯', red: 0.02, warm: true, backCold: 0.5,
     flavor: '玄裘：玄皮三張、裡頭絮苔，當內襯穿。禦寒減半、受傷減二分；在紙背，冷再減一半。',
     enFlavor: 'A black fur lining: three black pelts padded with moss, worn as an undershirt. It halves the cold and cuts injuries by 2%; on the back of the paper, it halves the cold again.',
@@ -50,7 +50,7 @@
   const been = (g) => !!(g.ch2 && g.player.ch2 && g.player.ch2.been);   // 下去過紙背才列（第一章的配方欄不多出看不懂的東西）
   if (!G.RECIPES.some(r => r.id === 'jiaodeng')) G.RECIPES.push(
     { id: 'jiaodeng', out: '角燈', n: 1, need: { '土伯角': 1, '華': 1, '麻布': 1 }, sta: 3, cat: '燈火', ch2: true, when: been,
-      note: '明角燈：照三格半、不燒蠟燭，玄狐掃不暗；兩日若華就謝。在地上是暗的', enNote: 'Horn lantern: lights 3.5 tiles, burns no candle, a black fox can’t dim it; the flower withers in two days. Dark above ground', jaNote: '明角灯：三マス半を照らし蝋燭いらず、玄狐でも暗くならない。若華は二日でしおれる。表では暗い' },
+      note: '明角燈：照三格半、不燒蠟燭，角罩硬；兩日若華就謝。在地上是暗的', enNote: 'Horn lantern: lights 3.5 tiles, burns no candle, its horn shade is hard; the flower withers in two days. Dark above ground', jaNote: '明角灯：三マス半を照らし蝋燭いらず、角の火袋は硬い。若華は二日でしおれる。表では暗い' },
     { id: 'xuanqiu', out: '玄裘', n: 1, need: { '玄皮': 3, '苔': 2, '麻布': 1 }, sta: 5, cat: '衣甲', ch2: true, when: been,
       note: '內襯：禦寒減半；在紙背冷再減一半', enNote: 'Undershirt: halves the cold; on the back of the paper, halves it again', jaNote: '肌着：寒さ半減。紙の裏ではさらに半分' });
   if (G.COOK && !G.COOK['菌']) G.COOK['菌'] = { out: '烤菌' };

@@ -1,6 +1,6 @@
 // 第二章（v0.10.18）：四種紙背的生靈——拓、蠹、玄虎、玄鳥（docs/DAILY.md〈一百七十二〉；設計照〈一百三十一〉四那張表，使用者：「生活習慣和攻擊特性可以發揮想像」）。
 // 一角一種，讓每個角各有自己的機制：西南背陽加拓（左右相反地學你走，碰著了跟你換位置；引它踩進黑水就化成拓片，拓片抄得成符紙）；
-// 東南常羊加蠹（成群吃字的白，挨著你就蛀衣甲與工具；東南長蕓草，做成蕓囊帶著，蠹不近身）；天柱下加玄虎（一嘯，方向整個顛倒幾息；
+// 東南常羊加蠹（成群吃字的白，挨著你就蛀衣甲與工具；東南長蕓草，做成蕓囊帶著，蠹不近身）；天柱下加玄虎（v0.10.51 起照〈頤〉「虎視眈眈，其欲逐逐」：你看著牠，牠伏著不動；你一背過身，牠就逼上來，比你走得快，挨著就撲——原本一嘯方向顛倒，跟共工的星移斗轉重複；
 // 守著天柱的碎塊，鑿下來的柱石做成「撐」，立在地縫旁，翻紙時翻得慢一點）；玄鳥照節氣（白露二候「玄鳥歸」到春分「玄鳥至」在紙背過冬，
 // 不打人，在若木的根上築巢；跟著牠找得到你還沒去過的根；一見后土就飛開）。網頁版只放第一段（ch2Mode first），這四種都不出來。
 (function (root) {
@@ -11,7 +11,7 @@
   // ---------- 數 ----------
   const TUO = { region: 320, near: 40, gap: 10, swapCD: 2.5, again: DAY };   // 拓：背陽之維三百二十格內；在人旁邊十格處生；換位置後兩息半內不再換；化了一日後才再出
   const DU = { region: 320, n: 3, step: 0.5, flee: 0.3, ward: 5, cd: 3, armor: 0.01, eat: 0.3 };   // 蠹：常羊之維三百二十格內最多三隻；挨著三息蛀一下（衣甲掉壽命的一成的十分之一、工具掉一次）；走過的字三成被吃白；帶蕓囊五格內就退
-  const HU = { far: 160, near: 25, n: 1, chase: 10, step: 0.36, roarR: 7, roarCD: [14, 20], invert: 3.5, again: DAY };   // 玄虎：地縫一百六十格內、二十五格外；十格內看見燈就追；七格內一嘯，方向顛倒三息半
+  const HU = { far: 160, near: 25, n: 1, chase: 10, step: 0.36, stalk: 0.15, cone: 0.5, see: 12, again: DAY };   // 玄虎：地縫一百六十格內、二十五格外；十格內看見燈就追；v0.10.51 你面朝牠（左右六十度、十二格內、看得見）牠就伏著，背過身牠一步○點一五息逼上來（比你快）
   const PROP = { k: 0.15, max: 2, r: 3 };   // 撐：地縫三格內立一根，紙翻得慢一成半，最多算兩根
   const YAN = { near: 40, n: 4, guide: 6, ahead: 5, fly: 0.2, scare: 6 };   // 玄鳥：四十格內的根上築巢、最多四隻；人到六格內就往你沒去過的根飛，保持在前頭五格；后土六格內就飛開
   const BACK_INK = G.BACK_INK || (G.BACK_INK = {});
@@ -27,9 +27,9 @@
     enFlavor: 'Bookworms: they eat the white out of words in swarms, leaving only bare black paper. Close to you, they gnaw the armour you wear and the tools in your tool slots. “The ancients kept bookworms from their books with yun (rue)… it works remarkably well” (Mengxi Bitan): carry a rue sachet and they keep away.',
     jaFlavor: '蠹：群れて字の白を食い、食われたところは黒い紙だけになる。そばにいれば、身につけた衣甲や具欄の道具をかじる。〈夢渓筆談·弁証一〉「古人書を蔵するに蠹を辟くるに蕓を用ふ」「蠹を辟くること殊に験あり」——芸香袋を持てば寄ってこない。' });
   beast('玄虎', { s: 13, ch: '玄虎', ink: '#8f8a80', hp: 320, atk: 18, en: 'black tiger', ja: '玄虎',
-    flavor: '玄虎：〈海內經〉幽都之山「玄鳥、玄蛇、玄豹、玄虎」。守著天柱斷下來的碎塊。一嘯，你的方向整個顛倒幾息：往前走成往後，往左走成往右。命三百二十，一撲十八。斃了掉玄皮。',
-    enFlavor: 'A black tiger: “black birds, black snakes, black leopards, black tigers” on the Mountain of Youdu (Classic of Regions Within the Seas). It guards the shards of the broken Pillar of Heaven. One roar turns your directions clean around for a few seconds: forward becomes back, left becomes right. Life 320, a pounce does 18. Slain, it leaves a black pelt.',
-    jaFlavor: '玄虎：〈海内経〉幽都の山「玄鳥・玄蛇・玄豹・玄虎」。折れた天柱のかけらを守る。ひと吼えで、お前の向きが数秒まるごと逆さになる。前が後ろに、左が右に。命三百二十、ひと飛びで十八。倒せば玄皮を落とす。' });
+    flavor: '玄虎：〈海內經〉幽都之山「玄鳥、玄蛇、玄豹、玄虎」。守著天柱斷下來的碎塊。〈頤〉「虎視眈眈，其欲逐逐」：你看著牠，牠伏著不動，眼睛跟著你；你一背過身，牠就逼上來，比你走得快。命三百二十，一撲十八。斃了掉玄皮。',
+    enFlavor: 'A black tiger: “black birds, black snakes, black leopards, black tigers” on the Mountain of Youdu (Classic of Regions Within the Seas). It guards the shards of the broken Pillar of Heaven. “The tiger glares and glares, its desire is to chase and chase” (Book of Changes, Yi): while you look at it, it crouches still and its eyes follow you; turn your back and it closes in, faster than you can walk. Life 320, a pounce does 18. Slain, it leaves a black pelt.',
+    jaFlavor: '玄虎：〈海内経〉幽都の山「玄鳥・玄蛇・玄豹・玄虎」。折れた天柱のかけらを守る。〈頤〉「虎視眈眈、其の欲逐逐たり」——見ているあいだは伏せて動かず、目だけがお前を追う。背を向ければ、お前より速く迫ってくる。命三百二十、ひと飛びで十八。倒せば玄皮を落とす。' });
   beast('燕', { s: 16, ch: '燕', name: '玄鳥', ink: '#3a3f4a', hp: 20, atk: 0, en: 'swallow', ja: '燕',
     flavor: '玄鳥：燕子。七十二候白露「玄鳥歸」、春分「玄鳥至」——秋天歸到紙背過冬，在若木的根上築巢，春分再回地上。不打人。跟著牠，找得到你還沒去過的若木的根。牠一見后土就飛開。',
     enFlavor: 'The black bird: the swallow. Of the seventy-two pentads, White Dew brings “the black birds go home” and the Spring Equinox “the black birds arrive” — in autumn they go home to the back of the paper for the winter and nest on the Ruomu roots, and at the equinox they return above. It harms no one. Follow it and you will find Ruomu roots you have not yet been to. At the sight of Houtu it flies off.',
@@ -88,7 +88,7 @@
       for (const sx of [1, -1]) { const x = p.x + sx * TUO.gap; if (free(C, g, '拓', x, p.y)) { E.add('拓', x, p.y, { moveT: 99, swapCD: 1, fx: -sx, fy: 0 }); if (!s.tuoTip) { s.tuoTip = 1; g.toast(T_('拓', 'A rubbing', '拓'), T_('黑紙上浮出一個白的人形，學你站著——是你下來時留在紙背的拓影。牠照你的步子走，可是左右相反；碰著了就跟你換位置。打不死；引牠踩進黑水，墨就化了。', 'A white figure rises out of the black paper, standing as you stand: the rubbing you left on the back of the paper when you came down. It copies your steps, mirrored left for right; if it touches you, you swap places. It cannot be killed; lead it into black water and its ink will run.', '黒い紙から白い人影が浮かび、お前と同じ姿で立っている——下りてきたとき紙の裏に残った拓影だ。お前の歩みをまねるが左右が逆。触れれば入れ替わる。倒せない。黒水に踏みこませれば墨が溶ける。'), 12000); } break; } }
     }
     if (se && dist(p, se) <= DU.region && count('蠹', 40) < DU.n) { const at = around(C, g, '蠹', p.x, p.y, 12, 20); if (at) E.add('蠹', at[0], at[1], { moveT: 1, gnawCD: DU.cd }); }
-    if (a && s.root1 && !(s.huT > day - 1)) { const d = Math.hypot(p.x - a[0], p.y - a[1]); if (d <= HU.far && count('玄虎', 60) < HU.n) { const at = around(C, g, '玄虎', p.x, p.y, 14, 22, (x, y) => Math.hypot(x - a[0], y - a[1]) >= HU.near); if (at) E.add('玄虎', at[0], at[1], { moveT: 1, roarCD: 6, home: at.slice() }); } }
+    if (a && s.root1 && !(s.huT > day - 1)) { const d = Math.hypot(p.x - a[0], p.y - a[1]); if (d <= HU.far && count('玄虎', 60) < HU.n) { const at = around(C, g, '玄虎', p.x, p.y, 14, 22, (x, y) => Math.hypot(x - a[0], y - a[1]) >= HU.near); if (at) E.add('玄虎', at[0], at[1], { moveT: 1, home: at.slice() }); } }
     if (inSeason(g)) { if (count('燕', YAN.near) < YAN.n) for (const gt of B.gates) { if (dist(p, gt) > YAN.near || E.list.some(e => e.type === '燕' && e.nest === gt.id)) continue; const at = around(C, g, '燕', gt.x, gt.y + 1, 1, 3); if (at) { E.add('燕', at[0], at[1], { moveT: 1, nest: gt.id, home: [gt.x, gt.y + 1] }); if (!s.yanTip) { s.yanTip = 1; g.toast(T_('玄鳥', 'Swallows', '玄鳥'), T_('若木的根上有燕子的巢。七十二候白露「玄鳥歸」——燕子秋天歸到紙背過冬，春分「玄鳥至」再回地上。牠們不打人；跟著飛，找得到你還沒去過的根。', 'There is a swallows’ nest on the Ruomu roots. White Dew brings “the black birds go home”: in autumn the swallows go home to the back of the paper for the winter, and at the Spring Equinox, “the black birds arrive”, they go back above. They harm no one; follow them and you will find roots you have not been to.', '若木の根に燕の巣がある。七十二候の白露「玄鳥帰る」——燕は秋に紙の裏へ帰って冬を越し、春分「玄鳥至る」でまた表へ戻る。人は襲わない。ついて飛べば、まだ行ったことのない根が見つかる。'), 12000); } if (E.list.filter(e => e.type === '燕').length >= YAN.n) break; } } }
     else E.list = E.list.filter(e => e.type !== '燕');   // 春分以後回地上去了
   }
@@ -146,21 +146,29 @@
     const ch = C.back.get(e.x, e.y); if (EATS.indexOf(ch) >= 0 && Math.random() < DU.eat) C.back.set(e.x, e.y, '白');   // 吃字的白：爬過的地方只剩黑紙
     return true;
   }
-  // 玄虎：十格內看見燈就追、挨著就撲；七格內一嘯，方向顛倒三息半（逍遙：惹了才嘯、才追）
-  function hu(C, g) {
-    const p = g.player, s = C.st(), calm = C.calm();
+  // 玄虎（v0.10.51）：虎視眈眈，其欲逐逐——你面朝牠（左右六十度、十二格內、中間沒擋），牠伏著不動；你一背過身，牠就逼上來，比你走得快；挨著就撲（逍遙：惹了才追）
+  function watched(C, g, e) {
+    const p = g.player, dx = e.x - p.x, dy = e.y - p.y, L = Math.hypot(dx, dy), fx = p.fx || 0, fy = p.fy || 0, fl = Math.hypot(fx, fy);
+    if (!L) return true; if (!fl || L > HU.see) return false;
+    return (dx * fx + dy * fy) / (L * fl) >= HU.cone && (!C.back.clear || C.back.clear(p.x, p.y, e.x, e.y));
+  }
+  function hu(C, g) {   // 頭一回看見牠伏著盯你，說一聲；眈與逐換了就飄一個字（兩息內不再飄）
+    const p = g.player, s = C.st(), now = g.world.time;
     for (const e of C.backEnts.list) {
-      if (e.type !== '玄虎' || e.roarCD > 0 || U.cheb(e.x, e.y, p.x, p.y) > HU.roarR || (calm && !(e.provoked > 0)) || (root.CH2_GUIDE && root.CH2_GUIDE.shielded(C, g) && !(e.provoked > 0))) continue;   // v0.10.34 跟著引路人走：不嘯
-      e.roarCD = HU.roarCD[0] + Math.random() * (HU.roarCD[1] - HU.roarCD[0]); if (g.test) continue;
-      p.invertT = HU.invert; if (g.renderer) g.renderer.shake = 0.4; if (root.SFX && SFX.beast) SFX.beast('虎');
-      g.fx.push({ type: 'float', x: e.x, y: e.y - 0.8, text: T_('嘯', 'ROAR', '咆哮'), color: G.INK.red, t: 0, dur: 1.2 });
-      if (!s.huTip) { s.huTip = 1; g.toast(T_('玄虎', 'Black tiger', '玄虎'), T_('玄虎一嘯，乾坤顛倒：三息半裡，你按往前走成往後、往左走成往右。牠守著天柱斷下來的碎塊（柱）；鑿下來的柱石做成「撐」，立在地縫旁，翻紙時翻得慢一點。', 'The black tiger roars and heaven and earth turn over: for three and a half seconds, forward takes you back and left takes you right. It guards the shards of the broken Pillar of Heaven; chip the pillar stone free and make props, and stood by the rift they slow the paper’s turning.', '玄虎がひと吼えすると乾坤が逆さになる。三秒半のあいだ、前を押せば後ろへ、左を押せば右へ進む。玄虎は折れた天柱のかけら（柱）を守っている。削った柱石で突っ張りを作り裂け目のそばに立てれば、紙のめくれが遅くなる。'), 12000); }
+      if (e.type !== '玄虎' || p.dead || U.cheb(e.x, e.y, p.x, p.y) > HU.chase) continue;
+      const w = watched(C, g, e), was = e.eyed;
+      if (w !== was && !(now - (e.cueAt || -9) < 2)) { e.cueAt = now; g.fx.push({ type: 'float', x: e.x, y: e.y - 0.8, text: w ? T_('眈', 'glare', '眈') : T_('逐', 'stalks', '逐'), color: w ? '#b9b2a4' : G.INK.red, t: 0, dur: 0.9 }); }
+      e.eyed = w;
+      if (!s.huTip && w) { s.huTip = 1; g.toast(T_('玄虎', 'Black tiger', '玄虎'), T_('玄虎伏在那裡，眼睛跟著你的燈轉。〈頤〉：「虎視眈眈，其欲逐逐。」你看著牠，牠就不動；你一背過身，牠就逼上來，比你走得快，挨著就撲。鑿柱、繫維、轉身走開的時候，記得牠在身後。牠守著天柱斷下來的碎塊（柱）；鑿下來的柱石做成「撐」，立在地縫旁，翻紙時翻得慢一點。', 'The black tiger crouches there, its eyes following your lamp. The Book of Changes: “The tiger glares and glares; its desire is to chase and chase.” While you look at it, it does not move; turn your back and it closes in, faster than you can walk, and springs when it reaches you. When you chip at a shard, tie a cord or turn to walk away, remember it is behind you. It guards the shards of the broken Pillar of Heaven; pillar stone chipped from them makes a prop, which, stood by the rift, slows the turning of the paper.', '玄虎が伏せたまま、目でお前の灯を追っている。〈頤〉「虎視眈眈、其の欲逐逐たり」。見ているあいだは動かない。背を向ければお前より速く迫り、追いつけば飛びかかる。柱を削るとき、維を結ぶとき、背を向けて立ち去るとき、背後にいることを忘れるな。折れた天柱のかけら（柱）を守っている。削り取った柱石で「撐」を作り、裂け目のそばに立てれば、紙の翻りが少し遅くなる。'), 14000); }
     }
   }
   function huAct(C, g, e, p, d) {
     const E = C.backEnts, lit = g.hasLight(), calm = C.calm() && !(e.provoked > 0);
     if (!p.dead && d <= 1 && !calm) { E.maul(e, g); e.moveT = 0.6; return true; }
-    if (!calm && lit && d <= HU.chase) { e.moveT = HU.step; E.stepTo(e, p.x, p.y, false, true); return true; }
+    if (!calm && lit && d <= HU.chase) {
+      if (watched(C, g, e)) { e.moveT = 0.3; E.faceTo(e, p.x, p.y); return true; }   // 虎視眈眈：被你看著就伏著
+      e.moveT = HU.stalk; E.stepTo(e, p.x, p.y, false, true); return true;   // 其欲逐逐：一背過身就逼上來
+    }
     e.moveT = 1 + Math.random(); const h = e.home || [e.x, e.y]; if (U.cheb(e.x, e.y, h[0], h[1]) > 8) E.stepTo(e, h[0], h[1], false, true); else E.wander(e, true, null); return true;
   }
   // 玄鳥：后土六格內就飛開；人到六格內，往人還沒去過的根飛、保持在前頭五格；到了就在那裡築巢
