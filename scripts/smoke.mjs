@@ -12,7 +12,7 @@ const out = process.argv[3] || 'shots';
 fs.mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8' } });   // v0.9.3：沒設語系（C）時 Chromium 會把中文檔名換成「download」；玩家的電腦都是 UTF-8
-{   // v0.9.86：非中文系統預設英文（en.js 的 AUTO）打開了；Playwright 不給 locale 時一律 en-US，這套檢查照中文寫，所以每一頁都當成繁中系統開（要看英文的另外帶 locale 或 xieyi.lang）
+{   // v0.9.86：非中文系統預設英文（en.js 的 AUTO）打開了；Playwright 不給 locale 時一律 en-US，這套檢查照中文寫，所以每一頁都當成繁中系統開（要看英文的另外帶 locale 或 xieyi.lang）。v0.9.156 起 AUTO 關掉、一律繁體，這一段留著也無妨
   const np = browser.newPage.bind(browser), nc = browser.newContext.bind(browser);
   const noTut = () => { try { if (!/[?&]tut=1/.test(location.search) && !localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); if (!localStorage.getItem('xieyi.rushTold')) localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { /* ignore */ } };   // v0.9.142：衝榜的第一回提醒也先當成說過了（它自己的測試設成 '0' 再看）   // v0.9.129：開局問要不要教程會停住遊戲；測試的每一頁先當成看過了（教程自己的測試用 ?tut=1）
   browser.newPage = async (o = {}) => { const pg = await np({ locale: 'zh-TW', ...o }); await pg.addInitScript(noTut); return pg; };
@@ -7513,19 +7513,19 @@ try {
     await page.click('[data-lang="hant"]'); await page.waitForTimeout(80);
     const ht = await page.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .introtxt .lore').textContent, lab: document.querySelector('#start .diffbox .lab').textContent, stored: localStorage.getItem('xieyi.lang'), desc: document.getElementById('diff-desc').textContent.slice(0, 12) }));
     ok2('v0.9.81: 简体 → English → 繁體 works both ways (English turns the simplified conversion off; 繁體 restores every Chinese line, the note under the tabs included)', hs.lang === 'en' && !hs.hans && /^A bird/.test(hs.sub) && hs.lab === 'Difficulty' && ht.lang === 'zh-TW' && /^鳥棲於山/.test(ht.sub) && ht.lab === '難度' && ht.stored === 'hant' && /^人間第十二夜/.test(ht.desc), { hs, ht });
-    // 預設語言（使用者定）：沒選過的人，Steam 的遊戲語言或系統語言不是中文就預設英文；v0.9.86 英文試玩做完，AUTO 打開
+    // 預設語言：v0.9.86–v0.9.155 沒選過的人照 Steam 的遊戲語言或系統語言猜（不是中文就英文）；v0.9.156 使用者定：所有版本剛進遊戲一律繁體中文（AUTO 關掉，guess() 留著不用）
     const gs = await page.evaluate(() => { const keep = window.XIEYI_STEAM, r = {}; for (const l of ['english', 'tchinese', 'schinese', 'german']) { window.XIEYI_STEAM = { lang: () => l }; r[l] = EN.guess(); } window.XIEYI_STEAM = keep; return { r, auto: EN.AUTO }; });
-    ok2('v0.9.81: the default-language guess follows the Steam game language (English, German → English; 繁中, 简中 → Chinese); it is on from v0.9.86 (the English demo is done)', gs.r.english === 'en' && gs.r.german === 'en' && gs.r.tchinese === '' && gs.r.schinese === '' && gs.auto === true, gs);
-    {   // v0.9.86：沒選過語言的人——英文系統開起來是英文、中文系統（繁或簡）是繁體；選過的照選的
+    ok2('v0.9.156 (user: every version opens in 繁體 first): the language guess is switched off (AUTO false); guess() itself still reads the Steam language if it is ever turned back on', gs.auto === false && gs.r.english === 'en' && gs.r.tchinese === '', gs);
+    {   // v0.9.156：沒選過語言的人——不管系統是英文、德文、日文、繁中還是簡中，開起來都是繁體；選過的照選的
       const res = {};
-      for (const [loc, pre] of [['en-US', null], ['de-DE', null], ['zh-TW', null], ['zh-CN', null], ['en-US', 'hant']]) {
+      for (const [loc, pre] of [['en-US', null], ['de-DE', null], ['ja-JP', null], ['zh-TW', null], ['zh-CN', null], ['en-US', 'en'], ['ja-JP', 'ja']]) {
         const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: loc }), q = await c.newPage(); q.on('pageerror', (e) => errors.push('locale page ' + loc + ': ' + e.message));
         if (pre) await q.addInitScript((v) => { try { localStorage.setItem('xieyi.lang', v); } catch (e) { /* ignore */ } }, pre);
         await q.goto(url.split('?')[0], { waitUntil: 'load' }); await q.waitForTimeout(300);
         res[loc + (pre ? '+' + pre : '')] = await q.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .introtxt .lore').textContent, title: document.title }));
         await c.close();
       }
-      ok2('v0.9.86: with no language chosen yet, an English (or German) system opens in English, a Chinese one (繁 or 简) in 繁體; a choice made before still wins', res['en-US'].lang === 'en' && /^A bird/.test(res['en-US'].sub) && /^InkWild/.test(res['en-US'].title) && res['de-DE'].lang === 'en' && res['zh-TW'].lang === 'zh-TW' && res['zh-CN'].lang === 'zh-TW' && /^鳥棲於山/.test(res['zh-TW'].sub) && res['en-US+hant'].lang === 'zh-TW', res);
+      ok2('v0.9.156 (user: “所有版本剛進遊戲默認選擇繁體中文而不是英文版”): with no language chosen yet, an English, German, Japanese, 繁中 or 简中 system all open in 繁體; a language chosen before (English, 日本語) still wins', ['en-US', 'de-DE', 'ja-JP', 'zh-TW', 'zh-CN'].every(k => res[k].lang === 'zh-TW' && /^鳥棲於山/.test(res[k].sub) && /^墨畫蒼生/.test(res[k].title)) && res['en-US+en'].lang === 'en' && /^A bird/.test(res['en-US+en'].sub) && res['ja-JP+ja'].lang === 'ja', res);
     }
     const dpe = await browser.newPage({ viewport: { width: 1280, height: 720 } }); dpe.on('pageerror', (e) => errors.push('demo English page: ' + e.message));
     await dpe.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); } catch (e) { /* ignore */ } });
@@ -7577,12 +7577,12 @@ try {
       const pj2 = await jp.evaluate(() => document.querySelector('#pause h1').textContent);
       ok2('v0.9.93: while paused, 中文 brings back 繁體 at once and 日本語 brings the Japanese back', pz.lang === 'zh-TW' && pz.h === '暫停' && pz.ja === '日本語' && pz.stored === 'hant' && pj2 === '一時停止', { pz, pj2 });
       await jp.close();
-      // v0.9.98 日文做完（JA_AUTO 打開）：日文系統、Steam 日文開出來就是日文
+      // v0.9.98 日文做完（JA_AUTO 打開）：日文系統、Steam 日文開出來就是日文；v0.9.156 起剛進遊戲一律繁體（AUTO 關掉），guess() 認得日文留著
       const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'ja-JP' }), q = await c.newPage(); q.on('pageerror', (e) => errors.push('ja-JP page: ' + e.message));
       await q.goto(url.split('?')[0], { waitUntil: 'load' }); await q.waitForTimeout(300);
       const jd = await q.evaluate(() => { const keep = window.XIEYI_STEAM; window.XIEYI_STEAM = { lang: () => 'japanese' }; const st = EN.guess(); window.XIEYI_STEAM = keep; return { lang: document.documentElement.lang, st, auto: EN.JA_AUTO }; });
       await c.close();
-      ok2('v0.9.98: now that the Japanese is finished (JA_AUTO on) a Japanese system or Steam language opens in Japanese', jd.lang === 'ja' && jd.st === 'ja' && jd.auto === true, jd);
+      ok2('v0.9.156: a Japanese system now opens in 繁體 too (every version starts in 繁體); guess() would still say Japanese if the guess were ever turned back on', jd.lang === 'zh-TW' && jd.st === 'ja' && jd.auto === true, jd);
     }
     // ============ v0.9.94 日文第二步之一：狀態列、曆法、數值、膽氣、提示列、按鍵一覽、物品名 ============
     {
