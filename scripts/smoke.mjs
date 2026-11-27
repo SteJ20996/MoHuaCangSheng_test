@@ -7640,6 +7640,45 @@ const result = await page.evaluate(async () => {
         ok('v0.10.45: he only listens while he has let go; if he had to tell you his name himself, talking gets you nowhere; if you read it, with four trees and trust, “let the light through” is there; Yeming says Father has let go', !r.err && r.say && Object.values(r.say).every(Boolean), r.say || r);
         ok('v0.10.45: if it turns all the way, you are back three days before the Beginning of Winter, and the countdown starts again', !r.err && r.fan, { fan: r.fan, err: r.err });
       }
+      { // v0.10.46（使用者定，DAILY〈一百九十七〉）紙背三塊的名字：大玄、玄丘、大幽（〈海內經〉）；頭一回走進一塊打出名字；關開了、根路、見聞錄、后土、窮奇都寫名字
+        const r = {}, keep46 = JSON.stringify(p.ch2), hat46 = JSON.stringify(p.worn['帽'] || null), was46 = g.under(), px46 = p.x, py46 = p.y, keepCells = [];
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
+        const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
+        try {
+          C.noCut = true; if (!was46) C.cross('back'); close(); clr();
+          const B = g.world, st = C.st(), X = window.CH2_XIONG;
+          r.names = C.plateName(0) === '大玄' && C.plateName(1) === '大幽' && C.plateName(2) === '玄丘';
+          // 頭一回走進一塊：打出名字與〈海內經〉的一句；第二回不再打
+          delete st.plates; C.arriveT = -1e9; const land = C.landing('back'); p.x = p.rx = land[0]; p.y = p.ry = land[1]; g.talking = null;
+          C.plateT = 0; C.plateTick(1); const t0 = toasts(); clr(); C.plateT = 0; C.plateTick(1); const again = toasts(); clr();
+          const ne = B.knots.find(k => k.id === 'NE'); p.x = p.rx = ne.x; p.y = p.ry = ne.y + 1; C.plateT = 0; C.plateTick(1); const t2 = toasts(); clr();
+          C.arriveT = g.world.time; delete st.plates; C.plateT = 0; C.plateTick(1); const wait = !toasts() && !st.plates; C.arriveT = -1e9;   // 剛下來：先讓「幽都」那一張看一會兒
+          r.enter = { first: /大玄/.test(t0) && /有大玄之山/.test(t0), once: !again, ne: B.plateAt(ne.x, ne.y) === 2 && /玄丘/.test(t2) && /有玄丘之民/.test(t2), wait };
+          // 關開了：寫往玄丘
+          const gt = B.P.gates.find(t => t.a === 0 && t.b === 2); for (let y = gt.y - 3; y <= gt.y + 3; y++) for (let x = gt.x - 3; x <= gt.x + 3; x++) keepCells.push([x, y, B.get(x, y)]);
+          const open0 = st.open; st.open = {}; C.openGate('0-2'); const tg = toasts(); clr(); st.open = open0;
+          // 根路、見聞錄、后土、窮奇、生存之道、骨
+          st.plates = { 0: 1, 2: 1 }; const jn = C.journalHtml();
+          st.houtu = { gate: B.gates[0].id }; C.talkHoutu(true); const ht = txt(); close(); clr();
+          const xk = st.xiong; st.xiong = {}; st.nw = st.nw || g.day(); const qs = X.nextStep(C, g); st.xiong = xk;
+          const help = CH2_HELP.ENTRIES.find(x => x.t[0] === '窮奇'), four = CH2_HELP.ENTRIES.find(x => x.t[0] === '四維');
+          r.text = { gate: /關開了/.test(tg) && /玄丘/.test(tg), root: C.plateNameAt(ne.x, ne.y) === '玄丘', journal: /走過的紙：大玄、玄丘/.test(jn), houtu: /大玄、玄丘、大幽/.test(ht), qq: !!qs && /大玄/.test(qs.t) && /玄丘/.test(qs.d), help: !!help && /大玄/.test(help.b[0]) && /Daxuan/.test(help.b[1]) && /大玄/.test(help.b[2]) && !!four && /大幽/.test(four.b[0]) && /Dayou/.test(four.b[1]), bone: /大玄、玄丘、大幽/.test(G.DB['骨'].flavor) };
+          // 英文、日文
+          EN.set('en'); const en = [C.plateName(0), C.plateName(1), C.plateName(2)].join(','); EN.set('ja'); const ja = [C.plateName(0), C.plateName(1), C.plateName(2)].join(','); EN.set('');
+          r.lang = { en: en === 'Daxuan,Dayou,Xuanqiu', ja: ja === '大玄,大幽,玄丘' };
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally {
+          close(); clr(); if (EN.lang) EN.set('');
+          if (C.back) for (const [x, y, ch] of keepCells) C.back.set(x, y, ch);
+          if (!was46 && g.under()) C.cross('front');
+          p.ch2 = JSON.parse(keep46); const h46 = JSON.parse(hat46); if (h46) p.worn['帽'] = h46; else delete p.worn['帽'];
+          p.x = p.rx = px46; p.y = p.ry = py46; C.noCut = false; C.arriveT = undefined; g.barSig = ''; C.tick(0.016);
+        }
+        ok('v0.10.46 (user: “就用大玄、玄丘、大幽”): the three plates are named from the Classic of Regions Within the Seas — 大玄 (the rift’s plate), 大幽 (southeast and southwest), 玄丘 (northeast) — in English Daxuan, Dayou, Xuanqiu, in Japanese the same characters', !r.err && r.names && r.lang && Object.values(r.lang).every(Boolean), { names: r.names, lang: r.lang, err: r.err });
+        ok('v0.10.46: the first time you walk into a plate its name comes up with its line from the classic (once per plate; it waits a few seconds after you arrive so the 幽都 title can be read)', !r.err && r.enter && Object.values(r.enter).every(Boolean), r.enter || r);
+        ok('v0.10.46: the gate opening, the root roads, the journal (plates walked), Houtu’s first words, the Qiongqi step, the Way to Survive and the bone tile all use the names instead of “the first plate”', !r.err && r.text && Object.values(r.text).every(Boolean), r.text || r);
+      }
       { // v0.10.33（使用者選「甲」，docs/DAILY.md〈一百八十四〉）帶路：頭一回下來黃獸沿著地道帶到最近的若木根門前；后土說完四維，借根路帶到離最近一角最近的根下、走到結前教繫、繫上就放手；隨時可以不跟
         const GD = window.CH2_GUIDE, keep = JSON.stringify(p.ch2), bag0 = JSON.stringify(p.bag), sta0 = p.sta, hat0 = JSON.stringify(p.worn['帽'] || null), spawn0 = C.spawnT, ot = g.talk, talks = [], r = {};
         g.talk = function (t, ps, ch) { talks.push({ t, s: (ps || []).join(''), c: (ch || []).map(x => x.label) }); return ot.call(this, t, ps, ch); };

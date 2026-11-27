@@ -16,9 +16,9 @@
   const LATER = { '2-1': 'NE' };
 
   if (!DB['窮奇']) DB['窮奇'] = { s: 9, kind: 'beast', ink: '#8a5a3c', hp: QQ.hp, atk: QQ.atk, name: '窮奇', walk: 1, vis: [0.95, 1], flam: 0, light: 0, ch: '窮奇', back: true, en: 'Qiongqi', ja: '窮奇',
-    flavor: '窮奇：四凶之一。〈海內北經〉「窮奇狀如虎，有翼，食人從首始」；〈左傳〉「少皞氏有不才子……謂之窮奇」。卡在第一塊紙塊尖的大廳裡。一撲先撲頭，燈帽就滅；有翼，壁擋不住。',
-    enFlavor: 'Qiongqi, one of the Four Fiends. “Qiongqi looks like a tiger, has wings, and eats people head first” (Classic of Regions Within the Seas, North); “Shaohao had a worthless son… they called him Qiongqi” (Zuozhuan). It is wedged in the great hall at the tip of the first plate. It goes for your head first and puts out your lamp hat; it has wings, and walls do not stop it.',
-    jaFlavor: '窮奇：四凶のひとつ。〈海内北経〉「窮奇は状虎の如く、翼有り、人を食ふに首より始む」、〈左伝〉「少皞氏に不才の子有り……之を窮奇と謂ふ」。一枚目の紙の先の大広間に挟まっている。まず頭に飛びかかり、灯の帽子を消す。翼があり、壁では止まらない。' };
+    flavor: '窮奇：四凶之一。〈海內北經〉「窮奇狀如虎，有翼，食人從首始」；〈左傳〉「少皞氏有不才子……謂之窮奇」。卡在大玄（第一塊紙）塊尖的大廳裡。一撲先撲頭，燈帽就滅；有翼，壁擋不住。',
+    enFlavor: 'Qiongqi, one of the Four Fiends. “Qiongqi looks like a tiger, has wings, and eats people head first” (Classic of Regions Within the Seas, North); “Shaohao had a worthless son… they called him Qiongqi” (Zuozhuan). It is wedged in the great hall at the tip of Daxuan, the first plate. It goes for your head first and puts out your lamp hat; it has wings, and walls do not stop it.',
+    jaFlavor: '窮奇：四凶のひとつ。〈海内北経〉「窮奇は状虎の如く、翼有り、人を食ふに首より始む」、〈左伝〉「少皞氏に不才の子有り……之を窮奇と謂ふ」。大玄（一枚目の紙）の先の大広間に挟まっている。まず頭に飛びかかり、灯の帽子を消す。翼があり、壁では止まらない。' };
   if (root.Entities && Entities.POUNCE_WARN) Entities.POUNCE_WARN['窮奇'] = 0.5;
   (G.BACK_INK || (G.BACK_INK = {}))['窮奇'] = '#e0a27a';
 
@@ -184,7 +184,7 @@
 
   function bossBar(C, g) {   // game.js 的 bossBar() 問這裡：醒著、三十格內
     if (!g.under()) return null; const e = alive(C), p = g.player; if (!e || !e.awake || U.cheb(e.x, e.y, p.x, p.y) > QQ.barR) return null;
-    return { name: T_('窮奇', 'Qiongqi', '窮奇'), hp: e.hp, max: e.max || QQ.hp, note: T_('第一塊塊尖', 'the tip of the first plate', '一枚目の先') };
+    return { name: T_('窮奇', 'Qiongqi', '窮奇'), hp: e.hp, max: e.max || QQ.hp, note: T_('大玄的塊尖', 'the tip of Daxuan', '大玄の先') };
   }
 
   function drawEnt(C, g, R, e, px, py, T, now) {
@@ -221,8 +221,8 @@
   function nextStep(C, g) {   // back.js 的 nextSteps() 問這裡：西北繫了、窮奇還在
     const s = st(C), L = lair(C); if (!s.nw || slain(C, 'qq') || !L) return null;
     return { id: 'ch2-qq', cat: 'main', w: 64, at: C.whereText(L.x, L.y), help: '窮奇',
-      t: T_('去塊尖的大廳，斃窮奇', 'Go to the hall at the plate’s tip and slay Qiongqi', '先の大広間へ行き、窮奇を倒す'),
-      d: T_('西北繫上以後，第一塊紙繃緊了，卡在塊尖（三點鐘那頭、靠圓心）的窮奇醒了。牠一撲先撲頭、燈帽會滅：帶螢囊或若華；地上看見牠的影子就走開。斃了牠，骨頭從縫口鬆開，往東北那一塊的關就開了。', 'With the northwest cord tied the first plate is taut, and Qiongqi, wedged at its tip (toward three o’clock, near the centre), has woken. It goes for your head and puts out your lamp hat: bring a firefly bag or a Ruo flower. When its shadow falls on the ground, step away. Slay it and its bones loosen from the seam; the gate to the northeast plate opens.', '北西を結ぶと一枚目の紙が張り、先（三時の方角、中心寄り）に挟まっていた窮奇が目を覚ました。まず頭に飛びかかり灯の帽子を消す：螢囊か若華を持て。地面に影が落ちたら離れろ。倒せば骨が縫い目から緩み、北東の板への関が開く。') };
+      t: T_('去大玄塊尖的大廳，斃窮奇', 'Go to the hall at Daxuan’s tip and slay Qiongqi', '大玄の先の大広間へ行き、窮奇を倒す'),   // v0.10.46 寫塊名
+      d: T_('西北繫上以後，大玄這一塊紙繃緊了，卡在塊尖（三點鐘那頭、靠圓心）的窮奇醒了。牠一撲先撲頭、燈帽會滅：帶螢囊或若華；地上看見牠的影子就走開。斃了牠，骨頭從縫口鬆開，往東北玄丘的關就開了。', 'With the northwest cord tied Daxuan, the first plate, is taut, and Qiongqi, wedged at its tip (toward three o’clock, near the centre), has woken. It goes for your head and puts out your lamp hat: bring a firefly bag or a Ruo flower. When its shadow falls on the ground, step away. Slay it and its bones loosen from the seam; the gate to Xuanqiu in the northeast opens.', '北西を結ぶと大玄の紙が張り、先（三時の方角、中心寄り）に挟まっていた窮奇が目を覚ました。まず頭に飛びかかり灯の帽子を消す：螢囊か若華を持て。地面に影が落ちたら離れろ。倒せば骨が縫い目から緩み、北東の玄丘への関が開く。') };
   }
 
   function place(C) {   // 大地圖的指路：塊尖的大廳
