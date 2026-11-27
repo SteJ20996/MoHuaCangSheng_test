@@ -176,6 +176,13 @@
     peak: [[0, 4, [3, 8], 's'], [4, 8, 8, 't'], [12, 1, 9], [13, 1, 8], [14, 1, 7], [15, 1, 6]],   // 頂點：E 輪指，一串十六分音符衝回主題
     tremA: [[0, 16, 5, 't'], [16, 16, 8, 't']],   // 歇段：A 與 E 的長輪指（預告共工一段的弦樂顫音）
     pick: [[12, 1, 3], [13, 1, 4], [14, 1, 5], [15, 1, 6]],   // 弱起：E G A C，接主題的 D
+    // v0.10.59 共工自己的旋律（使用者：「旋律也要改一改，和 boss fight 不同點更多一些」）：大魔王的主題一路往下（D–G–E–C–A），共工的一路往上衝、撞上頂再落；
+    // 節奏用附點與同音反覆（撞），音域拉到 A5，低處落在 A3。
+    GX: [[0, 2, 0, 'g'], [2, 2, 3], [4, 4, 5], [8, 3, 6], [11, 1, 7], [12, 4, 8], [16, 8, 8, 't'], [24, 2, 9], [26, 2, 10], [28, 4, 7]],   // 主題：A E A｜C 附點 D E｜E 輪指、G A 衝到頂、落在 D
+    GY: [[0, 2, 5], [2, 2, 5], [4, 3, 5], [7, 1, 4], [8, 4, 3], [12, 4, 2], [16, 3, 3], [19, 3, 4], [22, 2, 5], [24, 8, 0, 't']],   // 回答：A A A 撞三下、往下踩到 D，再 E G A 一提，跌到低處 A 輪指
+    GXd: [[0, 1, 0], [1, 1, 3], [2, 2, 5], [4, 2, 6], [6, 2, 7], [8, 8, 8, 't']],   // 主題縮成一小節：十六分音符起跳、八分音符爬上去、E 輪指
+    GPeak: [[0, 4, [3, 8], 's'], [4, 6, 10, 't'], [10, 2, 8], [12, 1, 5], [13, 1, 6], [14, 1, 7], [15, 1, 8]],   // 頂點：掃弦、A5 輪指，一串十六分音符再往上衝（大魔王的頂點往下）
+    GK: [[0, 16, 0, 't'], [16, 16, 3, 't']],   // 共工的歇段：低一個八度的 A 與 E 輪指（大魔王歇段在 A4、E5）
   };
   const shiftK = (k, d) => Array.isArray(k) ? k.map(x => x + d) : k + d;
   function mkBars(sec, prog, key, extra) { return prog.split('').map((ch, i) => Object.assign({ sec, i, n: prog.length, ch, key, lead: [] }, extra || {})); }
@@ -240,41 +247,41 @@
       },
     },
     gong: {
-      bpm: 152, trim: 0.47, name: '共工', en: 'Gonggong',
-      mix: { taiko: 0.8, bass: 0.8, dagu: 0.85, tang: 0.85 },   // 共工的鼓與低音比大魔王密，各收一點，免得低頻糊成一片
+      bpm: 158, trim: 0.47, name: '共工', en: 'Gonggong',   // v0.10.59 使用者：「gong fight 可能需要激昂一些些」——152 → 158 拍
+      mix: { taiko: 0.8, bass: 0.8, dagu: 0.85, tang: 0.85, lead: 1.12, brass: 1.15 },   // 共工的鼓與低音比大魔王密，各收一點，免得低頻糊成一片；v0.10.59 主題與銅管往前一點
       SEC: { I: '起', A: '甲', B: '乙', L: '乙·升', K: '歇' },
       PROG: { I: 'Am', A: 'Am F G Em', B: 'F G Am Am F G Em Em', L: 'G A Bm Bm G A F♯m F♯m', K: 'Am Am F G' },
-      layers(I) { return { tick: ramp(I, 0.1, 0.3), pop: ramp(I, 0.2, 0.35), yang16: 0, canon: ramp(I, 0.3, 0.5), tang16: 0.45 + 0.55 * ramp(I, 0.2, 0.6), pad: 0.45 + 0.35 * ramp(I, 0.3, 0.8), dagu: ramp(I, 0.7, 0.9), bdouble: ramp(I, 0.45, 0.6), brassEven: I >= 0.4, crashEven: I >= 0.6 }; },
+      layers(I) { return { tick: ramp(I, 0.05, 0.25), pop: ramp(I, 0.15, 0.3), yang16: 0.7 * ramp(I, 0.55, 0.8), canon: ramp(I, 0.25, 0.45), tang16: 0.55 + 0.45 * ramp(I, 0.15, 0.5), pad: 0.45 + 0.35 * ramp(I, 0.3, 0.8), dagu: ramp(I, 0.55, 0.8), bdouble: ramp(I, 0.35, 0.5), brassEven: I >= 0.3, crashEven: I >= 0.5 }; },   // v0.10.59 推力層提早：大鼓、銅管加倍、鈸、揚琴十六分音
       padLevel(L, b) { return L.pad * (b.padK || 1); }, subLevel(L, b) { return b.sec === 'K' || b.sec === 'I' ? 0.4 : 0.12; },
       next(prev, st) {
         const I = st.I;
         if (!prev) return 'I';
         if (prev === 'I') return 'A';
-        if (prev === 'K') return st.chance(0.6 + 0.2 * I) ? 'L' : 'B';
-        if (st.sinceK >= 5) return 'K';
-        const canK = st.sinceK >= 2, r = st.rnd();
-        if (prev === 'A') return canK && r < 0.25 - 0.1 * I ? 'K' : 'B';
-        if (prev === 'L') return r < 0.65 ? 'A' : canK ? 'K' : 'B';
-        return r < 0.2 + 0.15 * I ? 'L' : canK && r < 0.6 - 0.15 * I ? 'K' : 'A';
+        if (prev === 'K') return st.chance(0.7 + 0.2 * I) ? 'L' : 'B';   // v0.10.59 歇段少一點、升段多一點
+        if (st.sinceK >= 6) return 'K';
+        const canK = st.sinceK >= 3, r = st.rnd();
+        if (prev === 'A') return canK && r < 0.15 - 0.08 * I ? 'K' : 'B';
+        if (prev === 'L') return r < 0.7 ? 'A' : canK && r < 0.85 ? 'K' : 'B';
+        return r < 0.28 + 0.17 * I ? 'L' : canK && r < 0.5 - 0.15 * I ? 'K' : 'A';
       },
       make(name, st) {
         let b;
         if (name === 'I') {   // 起：一聲大鑼，〈戰〉共工一段那樣鼓越來越密（每一下間隔乘 0.94），四小節衝進去
           b = mkBars('I', 'AAAA', 0, { drums: 'GK', ost: 'K', padK: 1.2 });
           b[0].ost = null; Object.assign(b[0], { luo: 1, accel: { bars: 4, f: 0.94, inst: 'taiko' } });
-          lay(b, 2, PH.tremA); Object.assign(b[2], { riser: 2 }); Object.assign(b[3], { gliss: { s: 8, d: 7, from: 0, to: 10 }, push: true });
+          lay(b, 2, PH.GK); Object.assign(b[2], { riser: 2 }); Object.assign(b[3], { gliss: { s: 8, d: 7, from: 0, to: 10 }, push: true });
         } else if (name === 'A') {
           b = mkBars('A', 'AFGEAFGE', 0, { drums: 'GA', ost: 'G' });
-          lay(b, 0, PH.X, 0, 'brass'); lay(b, 2, PH.Yg); if (st.chance(0.5)) lay(b, 4, PH.X, 1); else lay(b, 4, PH.Xr); lay(b, 6, PH.Yg);
+          lay(b, 0, PH.GX, 0, 'brass'); lay(b, 2, PH.GY); if (st.chance(0.5)) lay(b, 4, PH.GX, -1); else { lay(b, 4, PH.GXd); lay(b, 5, PH.GXd, 1); } lay(b, 6, st.chance(0.5) ? PH.GY : PH.Yg, st.chance(0.5) ? 1 : 0);   // v0.10.59 共工自己的主題與回答
           Object.assign(b[0], { luo: 0.8, crash: 1, brass: 1 }); b[4].brass = 0.8;
           b[7].fill = st.pick(FILLS); if (st.chance(0.4)) b[7].gliss = { s: 8, d: 7, from: 0, to: 10 };
-        } else if (name === 'B' || name === 'L') {   // 乙：F G Am、F G Em，主題四句一級一級往上，最後一句銅管跟著吹
+        } else if (name === 'B' || name === 'L') {   // 乙：F G Am、F G Em；v0.10.59 起是共工自己的主題、回答一級一級往上，縮句帶銅管，衝到頂點
           b = mkBars(name, 'FGAAFGEE', name === 'L' ? 2 : 0, { drums: 'GB', ost: 'G', even: true, crashEven: true });
-          lay(b, 0, PH.X); lay(b, 2, PH.X, 1); lay(b, 4, PH.X, 2, st.chance(0.5) ? 'brass' : ''); lay(b, 6, PH.X, 3, 'brass');
+          lay(b, 0, PH.GX); lay(b, 2, PH.GY, 1); lay(b, 4, PH.GXd, 1, 'brass'); lay(b, 5, PH.GXd, 2, 'brass'); lay(b, 6, PH.GPeak, 0, st.chance(0.5) ? 'brass' : '');   // v0.10.59 主題、回答一級一級往上，衝到頂點
           Object.assign(b[0], { luo: 0.8, crash: 1, brass: 1 }); b[7].fill = st.pick(FILLS);
         } else {   // K 歇：A 的持續音、輪指、人聲墊底撐大，三小節越來越密的鼓，箏刮上去
           b = mkBars('K', 'AAFG', 0, { drums: 'GK', ost: 'K', padK: 1.4 });
-          lay(b, 0, PH.tremA);
+          lay(b, 0, PH.GK);   // v0.10.59 低一個八度
           Object.assign(b[0], { luo: 0.6 }); Object.assign(b[1], { accel: { bars: 3, f: 0.92, inst: 'taiko' } });
           Object.assign(b[2], { riser: 2, zarp: true }); Object.assign(b[3], { gliss: { s: 6, d: 9, from: 0, to: 10 }, zarp: true, push: true });
         }

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.58';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.59';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -291,7 +291,7 @@
   const WHISPER_GAP = 0.1, CANDLE_LOW = [60, 20], FIRE_LOW = 30, FIRE_LOW_R = 10, FIRE_GAP = 0.5;   // 提示聲（v0.9.123）：低語每零點一息跟一回；燈帽的蠟燭剩六十、二十息各響一聲；十格內的灶鼎剩三十息響一聲
   const AMB_EVERY = 0.5, AMB_HOLD = 1, AMB_R = 3, AMB_TEMPLE_R = 6, AMB_RAIN_DIM = 0.5, AMB_TREES = ['木', '林', '森', '竹', '柘'];   // 背景聲（v0.9.116）：每半息看一回、連一息才換、看方圓三格（寺看六格）、屋外下雨壓一半
   const MUSIC_EVERY = 0.5, MUSIC_WIN_MS = 4000;   // v0.10.58 戰鬥音樂：每半息看一次；斃了魔王四秒內收起的算「贏」（收在贏的那一聲）
-  const FIGHT_BPM = { boss: 144, gong: 152 };   // 沒有 src/fightmusic.js（試玩版）或聲音關著時，照這個數拍
+  const FIGHT_BPM = { boss: 144, gong: 158 };   // 沒有 src/fightmusic.js（試玩版）或聲音關著時，照這個數拍
   const BOLT_TIER = [1, 0.6, 0.3], BOLT_TIER_NAME = ['正中', '十字', '四角'];   // 落雷分三檔（v0.9.15 使用者定）：正中、上下左右、四角；人 20／12／6、獸 60／36／18，魄不分檔一律煙滅
   const boltTier = (dx, dy) => { const ax = Math.abs(dx), ay = Math.abs(dy); return ax > 1 || ay > 1 ? -1 : ax + ay; };   // 0 正中、1 十字、2 四角、-1 不在三乘三裡
   // v0.9.16 觀星（使用者定）：T 抬頭，畫面從俯視地面轉成仰望天空（GAZE_T 息的動畫，低頭反過來）；屋裡、洞裡、水裡、戰中看不了；
