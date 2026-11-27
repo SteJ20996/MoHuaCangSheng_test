@@ -3936,6 +3936,23 @@ const result = await page.evaluate(async () => {
       ok('v0.9.147: the suggestions follow the save — first stone tools; then a stove; food when nearly starving; lamp, hut and the night when wraiths are near; courage below tier 8, a skiff at 8, the sea once you have one; Gonggong (with which way to Buzhou) once the three demon lords are slain, then the vow; the third card is something to do just for its own sake',
         s0.top === 'tools' && ['stove', 'lamp', 'hut', 'cour'].every(k => s0.ids.includes(k)) && s1 === 'stove' && s2 === 'food' && s3.top === 'ghost' && s3.lamp >= 88 && !s4.includes('lamp') && !s5.includes('cour') && s5.includes('ship') && s5.includes('xuan') && !s6.includes('ship') && s6.includes('isle') && s7 === 'gong' && !!gong && /不周山/.test(gong.at || '') && s8.includes('redeem') && !s8.includes('gong') && pick.length === 3 && pick[2].cat === 'side',
         { s0, s1, s2, s3, s4, s5, s6, s7, s8, gongAt: gong && gong.at, third: pick[2] && pick[2].id });
+      { // v0.9.152 自查（第一章主線）：共工之前要造神兵、斃了共工不再叫人去見玄武許願、見了玄武有一條「許願」
+        const sv = { bosses: p.bosses, tools: p.tools, bag: p.bag, xuan: p.xuan, wish: p.wish, pav: p.pavilion };
+        p.bosses = { '封豨': {}, '修蛇': {}, '大風': {} }; p.tools = []; p.bag = []; const gd = g.nextSteps().find(o => o.id === 'gods');
+        p.bag = [{ n: '燭龍焚溟', c: 1, dur: 199 }, { n: '九閽鳴雷', c: 1, dur: 199 }, { n: '青冥落羽', c: 1, dur: 199 }]; const gdAll = ids().includes('gods'); p.bag = [];
+        p.xuan = false; p.bosses['共工'] = {}; const noXuan = !ids().includes('xuan'); delete p.bosses['共工'];
+        p.xuan = { day: 1 }; p.wish = null; p.pavilion = { x: 0, y: 0 }; const wish = ids().includes('wish'); p.wish = { day: 1 }; const wished = !ids().includes('wish');
+        // 沒見過玄武就斃了共工：初見玄武說紙平了、叫你還願，不再叫你許願取經；亭一定立起來
+        p.xuan = false; p.wish = null; p.pavilion = null; p.bosses = { '封豨': {}, '修蛇': {}, '大風': {}, '共工': {} }; g.firstTalk(); const ft = document.getElementById('talk-text').textContent; g.talking = null; document.getElementById('talk').classList.add('hidden');
+        const ftOk = /紙平了/.test(ft) && /還個願/.test(ft) && !/許個願/.test(ft) && !/每要去打一隻之前/.test(ft) && !!p.pavilion;
+        ok('v0.9.152 (self-check): with the three demon lords slain a step says to forge the divine arms (listing what is missing; gone once you have all three); once Gonggong is slain there is no “visit the Black Tortoise” step; after meeting it, a step to make the vow until you do; meeting it only after Gonggong, it says the paper lies flat and sends you to fulfil the vow, and the pavilion always rises',
+          !!gd && gd.w >= 80 && /燭龍焚溟/.test(gd.t) && /卅一重/.test(gd.d) && !gdAll && noXuan && wish && wished && ftOk, { gd: gd && [gd.w, gd.t], gdAll, noXuan, wish, wished, ft: ft.slice(0, 200), pav: p.pavilion });
+        if (p.pavilion) w.set(p.pavilion.x, p.pavilion.y, '草');
+        p.bosses = sv.bosses; p.tools = sv.tools; p.bag = sv.bag; p.xuan = sv.xuan; p.wish = sv.wish; p.pavilion = sv.pav;
+        // 天柱下的碑在日文介面讀日文（原本退回英文）
+        EN.set('ja'); g.readPillarStele(); const jt = document.getElementById('read-title').textContent, jx = document.getElementById('read-text').textContent; EN.set(''); g.closeRead();
+        ok('v0.9.152 (self-check): the stele beneath the Pillar reads in Japanese in the Japanese interface', jt === '天柱の下' && /曾子/.test(jx) && !/Teacher/.test(jx), { jt, jx: jx.slice(0, 60) });
+      }
       const mode0 = XIEYI.Help.mode, stored0 = localStorage.getItem('xieyi.helpmode'); XIEYI.Help.setMode('topics');   // v0.9.148（審查⑳）玩家選的是專題
       g.toggleNext(); const hb = document.querySelector('#next-list .next-help'), hi = hb ? +hb.dataset.hi : -1; if (hb) hb.click();
       const it = XIEYI.Help.items[hi], helpOk = !!hb && !document.getElementById('help').classList.contains('hidden') && document.getElementById('nextstep').classList.contains('hidden') && !!it && it.el.classList.contains('flash') && !it.el.classList.contains('nohit');
