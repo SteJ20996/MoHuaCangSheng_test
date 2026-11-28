@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.163';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.164';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -652,6 +652,9 @@
       this.toss = null;   // v0.9.141 扔：正在問扔多少的那一格
       this.takeAsk = null; this.takeOk = false;   // 拆人造的東西先問一聲：takeAsk 是正在問的那格，takeOk 是問過了、這次照拆
       this.spawn = this.world.findSpawn();
+      // v0.9.164（自查）本島是「(0,0) 那一小格所在的那塊陸地」（glyphs.js 的 masses()）；少數地圖（約三百分之一，例如種子 263）那一格剛好是水，
+      // 整張圖就沒有一塊算本島，開局腳下那塊被當成新登上的陸地、一開局就跳取名框。不動生成（改了會牽動傳送點、舊存檔），這裡補：認不出本島時，出生點那一塊就是本島
+      this.homeMass = null; if (G.GEN >= 3) { const hm = G.masses(this.seed).list.find(m => m.home), sm = hm ? null : G.massAt(this.spawn.x, this.spawn.y, this.seed); this.homeMass = hm ? hm.id : sm ? sm.id : null; }
       this.azure = G.azureAt(seed);   // v0.8 東海青龍盤著的地方
       { const tz = G.zones(seed).find(z => z.id === '白虎'); this.tigerAt = { x: tz.x, y: tz.y }; }   // v0.8.5 白虎伏在虎嶺島心
       { const bz = G.zones(seed).find(z => z.id === '朱雀'); this.birdAt = { x: bz.x, y: bz.y }; }    // v0.8.6 朱雀棲在丹穴島心
@@ -1645,7 +1648,7 @@
       { const z = G.zoneAt(p.x, p.y, this.seed), wet = z && (z.type === 'deep' || z.type === 'lake'), onLand = !p.sailing && !p.swimming && td.kind !== 'water';   // v0.8.4 四方地界：水的開進方圓 r 格、陸的登上島就算到了
         if (z && !(p.zones || {})[z.id] && (wet ? Math.hypot(p.x - z.x, p.y - z.y) <= z.r : onLand)) this.enterZone(z);
         if (onLand && !(z && !wet)) {
-          if (G.GEN >= 3) { const m = G.massAt(p.x, p.y, this.seed); if (m && !m.home && !p.ashore) p.ashore = 1;   /* v0.9.148：登上本島以外的陸地（孤嶼、小陸塊也算），「下一步」的渡海那條就不再出 */ if (m && m.area > G.MASS_MIN && !m.home && !m.zone && !(p.masses || {})[m.id]) this.landMass(m); }   // v0.8.27：第三版是陸塊
+          if (G.GEN >= 3) { const m = G.massAt(p.x, p.y, this.seed); if (m && !this.isHome(m) && !p.ashore) p.ashore = 1;   /* v0.9.148：登上本島以外的陸地（孤嶼、小陸塊也算），「下一步」的渡海那條就不再出 */ if (m && m.area > G.MASS_MIN && !this.isHome(m) && !m.zone && !(p.masses || {})[m.id]) this.landMass(m); }   // v0.8.27：第三版是陸塊
           else { const isl = G.isleOf(p.x, p.y, this.seed); if (isl && !(p.isles || {})[isl.id]) this.landIsle(isl); } }
         if (G.GEN >= 3) this.netGates(); }
       this.purseAcc = (this.purseAcc || 0) + dt; if (this.purseAcc >= 1) { this.purseAcc = 0; this.purseTick(); this.tossTick(); }   // v0.8.27 荷包的期限
@@ -6305,6 +6308,7 @@
       this.toast(tr((z.type === 'deep' || z.type === 'lake' ? '到了' : '登上') + z.name, (z.type === 'deep' || z.type === 'lake' ? 'Reached ' : 'Landed on ') + tn(z.name), tn(z.name) + (z.type === 'deep' || z.type === 'lake' ? 'に着いた' : 'に上陸した')), tr(ZONE_TEXT[z.id][0], EN.full(z.name) + ' — ' + ZONE_TEXT[z.id][1], EN.full(z.name) + '——' + ZONE_TEXT[z.id][2]) + (gain > 0 ? tr(' 膽氣 +', ' Courage +', ' 胆力 +') + fmt(this.shown('isle', gain)) + tr('。', '.', '。') : '') + this.gateNews(gt), 8000); SFX.learn();
     }
     // ---------- v0.8.27 第三版：陸塊與取名（使用者定：一千二百格以上的陸地才有名字、膽氣、傳送點，名字盡量讓玩家取） ----------
+    isHome(m) { return !!m && (m.home || m.id === this.homeMass); }   // v0.9.164：本島（認不出時是出生點那一塊，見建構式）
     landMass(m) {        // 第一次登上一塊陸地：記下來、請玩家挑個名字（v0.8.28 使用者定：不打字，從系統給的地名裡挑；v0.8.29 不再長膽氣）
       const p = this.player; p.masses = p.masses || {}; p.masses[m.id] = 1; p.massOrder = p.massOrder || []; if (p.massOrder.indexOf(m.id) < 0) p.massOrder.push(m.id);   // massOrder：發現的先後（物件的數字鍵會照大小排）
       const n = p.massOrder.length, rg = G.regionAt(p.x, p.y, this.seed);   // v0.8.29 使用者定：大陸塊不給膽氣（膽氣在傳送點）
@@ -6483,7 +6487,7 @@
       if (this.inCun(p.x, p.y)) return tn('村') + ' · ' + bio;   // v0.9.69 村地（村井方圓二十格）
       if (this.northSea(p.x, p.y) && DB[this.world.get(p.x, p.y)].kind === 'water') return tn('北冥') + ' · ' + bio;   // v0.9.21
       if (this.southSea(p.x, p.y) && DB[this.world.get(p.x, p.y)].kind === 'water') return tn('南冥') + ' · ' + bio;   // v0.9.26
-      if (G.GEN >= 3) { const m = G.massAt(p.x, p.y, this.seed), rg = G.isleOf(p.x, p.y, this.seed); if (m && m.area > G.MASS_MIN && !m.home && !m.zone) return tn(this.massName(m.id)) + ' · ' + (rg ? tn(rg.name) + ' · ' : '') + bio; return (G.skerryOf(p.x, p.y, this.seed) ? tn('孤嶼') + ' · ' : '') + bio; }
+      if (G.GEN >= 3) { const m = G.massAt(p.x, p.y, this.seed), rg = G.isleOf(p.x, p.y, this.seed); if (m && m.area > G.MASS_MIN && !this.isHome(m) && !m.zone) return tn(this.massName(m.id)) + ' · ' + (rg ? tn(rg.name) + ' · ' : '') + bio; return (G.skerryOf(p.x, p.y, this.seed) ? tn('孤嶼') + ' · ' : '') + bio; }
       const isl = G.isleOf(p.x, p.y, this.seed), sk = isl ? null : G.skerryOf(p.x, p.y, this.seed); return (isl ? tn(isl.name) + ' · ' : sk ? tn('孤嶼') + ' · ' : '') + bio;
     }
     discover(pl) {
@@ -6820,7 +6824,15 @@
         t: tr('砌一座灶', 'Build a stove', 'かまどを築く'),
         d: tr('石六塊在製作欄做一座灶，放在地上，選中木面向它按 F 添柴生火：烤吃的，冷了在火邊取暖。', 'Six stones make a stove in the craft panel. Set it down, then face it with wood selected and press F to light it: grill your food, and warm yourself by it when you are cold.', '石六つで製作からかまどを作り、地面に置く。木を選んで向き合い F で薪をくべて火を起こす：食べ物を焼き、寒ければ火のそばで温まる。') });
       const near = !pastGhost && left <= 2, light = w.lamps.size > 0 || hat;
-      if (!pastGhost && left <= 3) add({ id: 'ghost', cat: 'live', w: left <= 1 ? 95 : 78, help: '魄',
+      // v0.9.164（〈二百一十五〉4，使用者：「先把試玩版和第一章做好打磨好」）魄夜的準備清單：燈或火把、燈帽、擋得住魄的屋（這個難度磚擋不住魄就改看擋不擋得住獸），做到一樣勾一樣；三樣齊了這張卡往後排
+      const hr = (p.bed && w.roomBy(p.bed.x, p.bed.y)) || this.roomHere(), hs = this.shelterOf(hr), gr = this.diff.ghostRoom || 0;
+      const chk = [
+        { ok: w.lamps.size > 0 || this.count('火把') > 0, t: tr('一盞燈或火把', 'A lamp or a torch', '灯か松明') },
+        { ok: hat, t: tr('戴上燈帽', 'A lamp hat on', '灯帽をかぶる') },
+        room ? { ok: !!(hs && hs.ghost), t: tr('擋得住魄的屋（' + gr + ' 格以內' + (hs && !hs.ghost ? '，現在 ' + hs.n + ' 格' : '') + '）', 'A hut that keeps wraiths out (' + gr + ' tiles or fewer' + (hs && !hs.ghost ? '; now ' + hs.n : '') + ')', '魄の入れない小屋（' + gr + ' マス以内' + (hs && !hs.ghost ? '、いま ' + hs.n + ' マス' : '') + '）') }
+          : { ok: !!(hs && hs.beast), t: tr('擋得住獸的屋（這個難度磚擋不住魄，靠光）', 'A hut that keeps beasts out (on this difficulty bricks don’t stop wraiths; light does)', '獣の入れない小屋（この難易度では煉瓦で魄は防げない。頼りは光）') },
+      ], ready = chk.every(c => c.ok);
+      if (!pastGhost && left <= 3) add({ id: 'ghost', cat: 'live', w: ready ? (left <= 0 ? 60 : 30) : left <= 1 ? 95 : 78, help: '魄', chk,
         t: left <= 0 ? tr('今夜魄會來', 'Wraiths come tonight', '今夜は魄が来る') : tr('準備第 ' + ghost + ' 夜', 'Get ready for night ' + ghost, ghost + ' 夜目に備える'),
         d: tr('第 ' + ghost + ' 夜起，夜裡有魄：怕光、會穿磚。地上的燈三格內魄就煙滅；戴燈帽（麻布二、蠟燭一）或拿著火把，魄只在六格外徘徊，隔一陣撲一次，手上的火把還會被吹熄（燈帽吹不熄）。' + (room ? '睡在夠小的屋子裡最穩。' : '這個難度屋子擋不住魄：屋裡、門口都要點燈。'), 'From night ' + ghost + ' wraiths come out after dark: they fear light and pass through bricks. A lamp on the ground destroys any wraith within three tiles; wear a lamp hat (two hemp cloth, one candle) or hold a torch and they hover six tiles off, lunging now and then — and they can blow out a hand-held torch (not the lamp hat).' + (room ? ' Sleeping in a small enough hut is safest.' : ' On this difficulty huts don’t keep wraiths out: light lamps inside and at the door.'), ghost + ' 夜目から夜に魄が出る：光を嫌い、煉瓦をすり抜ける。地面の灯から三マス以内なら魄は消える。灯の帽子（麻布二・蝋燭一）をかぶるか松明を持てば、魄は六マス先をうろつき、ときどき飛びかかってくる。手に持った松明は吹き消されることもある（灯の帽子は消えない）。' + (room ? '十分に小さな小屋で眠るのがいちばん確か。' : 'この難易度では小屋は魄を防げない。中にも戸口にも灯を置こう。')) });
       if (!light) add({ id: 'lamp', cat: 'live', w: near ? 90 : L < SHIP_LEVEL ? 52 : 21, help: '魄',
@@ -6925,6 +6937,7 @@
       list.innerHTML = pick.map((o, i) => {
         const hi = this.helpIndexOf(o.help), lab = o.cat === 'side' ? labs[2] : i === 0 ? labs[0] : labs[1];   // v0.9.148（審查⑪）走走看看不標「最建議」
         return '<div class="next-card' + (i ? '' : ' next-top') + '" data-id="' + o.id + '"><small class="next-lab">' + lab + '</small><h3>' + esc(o.t) + '</h3><p>' + esc(o.d) + '</p>'
+          + (o.chk ? '<ul class="next-chk">' + o.chk.map(c => '<li' + (c.ok ? ' class="on"' : '') + '>' + esc(c.t) + '</li>').join('') + '</ul>' : '')   // v0.9.164 魄夜的準備清單
           + (o.at ? '<p class="next-at">' + esc(o.at) + '</p>' : '')
           + (hi >= 0 ? '<button class="ghost next-help" data-hi="' + hi + '">' + tr('生存之道裡細看', 'More in The Way to Survive', '生存の道でくわしく') + '</button>' : '') + '</div>';
       }).join('') || '<p class="dim">' + tr('眼下沒有特別要做的事。', 'Nothing in particular calls for you right now.', 'いまは特にやるべきことはない。') + '</p>';
