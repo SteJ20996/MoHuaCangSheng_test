@@ -10,6 +10,8 @@
 //   MutationObserver 一出現就換（跟簡體那一層一樣），記住原文，對照一換就從原文重算；對照是原樣時什麼都不做。
 // 鍵上印的字：按下去時記 ev.key（法文、德文鍵盤上 WASD 那幾顆印的字不一樣），沒按過的照瀏覽器給的鍵盤對照（Keyboard API，拿得到才用），
 //   都沒有就照美式鍵盤。
+// v0.9.162 鍵位設定第三步：手柄改鍵也在這個面板（上面切「電腦／手柄」）。手柄那邊的換法在 pad.js（read() 讀完實體鍵就照手柄那一套換）；
+//   這裡只管列動作、截一顆鍵（PAD.capture）、對調、存進 xieyi.keys 手柄那五套（pad.sets[i].keys：換過的那顆 → 實體鍵）。
 (function () {
   'use strict';
   const KEY = 'xieyi.keys';
@@ -34,8 +36,42 @@
     ['KeyN', '靜音', 'Mute', '消音', 'etc'], ['KeyZ', '囊往後一格（Tab 也行）', 'Next bag slot (Tab too)', '袋の次のマス（Tab でも）', 'etc'], ['BracketLeft', '囊往前一格', 'Previous bag slot', '袋の前のマス', 'etc'],
     ['Minus', '畫面縮小', 'Zoom out', '画面を縮小', 'etc'], ['Backslash', '截圖', 'Screenshot', 'スクリーンショット', 'etc'],
   ];
+  // v0.9.162 手柄能改的鍵：〔換過的那顆, 中, 英, 日, 組〕；＋（暫停）列出來但不給改
+  const PGROUPS = [['face', '正面四顆', 'Face buttons', '正面の四つ'], ['shoulder', '肩上四顆', 'Shoulder buttons', '肩の四つ'], ['etc', '其他', 'Other', 'その他']];
+  const PACTIONS = [
+    ['a', '取／打（面板裡是按下）', 'Take / strike (in panels: press)', '取る・打つ（パネルでは決定）', 'face'], ['b', '指令盤（面板裡是返回）', 'Command wheel (in panels: back)', 'コマンド（パネルでは戻る）', 'face'],
+    ['x', '放／用', 'Place / use', '置く・使う', 'face'], ['y', '吃', 'Eat', '食べる', 'face'],
+    ['l', '囊往前一格（長按：物品⇄吃的）', 'Previous bag slot (hold: items ⇄ food)', '袋の前のマス（長押し：物 ⇄ 食べ物）', 'shoulder'], ['r', '囊往後一格（長按：物品⇄吃的）', 'Next bag slot (hold: items ⇄ food)', '袋の次のマス（長押し：物 ⇄ 食べ物）', 'shoulder'],
+    ['zl', '武器', 'Weapon', '武器', 'shoulder'], ['zr', '農具', 'Farm tool', '農具', 'shoulder'],
+    ['minus', '地圖', 'Map', '地図', 'etc'], ['ls', '武器⇄農具（按下左搖桿）', 'Weapon ⇄ farm tool (left stick click)', '武器 ⇄ 農具（左スティック押し込み）', 'etc'],
+    ['rs', '近處有敵是打，沒有是走路／選裝備（按下右搖桿）', 'Strike a foe nearby, else walk / choose gear (right stick click)', '近くに敵がいれば打つ、いなければ歩き／装備選び（右スティック押し込み）', 'etc'],
+    ['plus', '暫停（不改）', 'Pause (fixed)', '一時停止（固定）', 'etc', { fixed: 1 }],
+  ];
   const named = (c) => ACTIONS.find(a => a[0] === c);
-  const S = { open: false, listen: null, note: '', swapped: [], layout: {}, from: null };
+  const S = { open: false, listen: null, note: '', swapped: [], layout: {}, from: null, kind: 'kb' };
+  const PAD = () => window.PAD || null;
+  const pnamed = (r) => PACTIONS.find(a => a[0] === r);
+  const pname = (r) => { const a = pnamed(r); return a ? T(a[1], a[2], a[3]) : r; };
+  const plab = (p) => { const P = PAD(); return P && P.physLabel ? P.physLabel(p) : p; };
+  function pmap() { const P = PAD(), m = P && P.map ? P.map() : null, o = {}; for (const r of (P && P.ROLES) || []) o[r] = m && m[r] ? m[r] : r; return o; }   // 換過的那顆 → 實體鍵（整張）
+  function bindPad(r, p) {   // 把「r 那個動作」搬到實體鍵 p；p 原本頂替的那顆搬到 r 原本的實體鍵（對調）
+    const o = store(); if (!o) return; const set = o.pad.sets[o.pad.cur], M = pmap(), q = Object.keys(M).find(k => M[k] === p);
+    if (!q) return;
+    if (q === r) { S.note = T('「' + pname(r) + '」本來就在 ' + plab(p) + '。', '“' + pname(r) + '” is already on ' + plab(p) + '.', '「' + pname(r) + '」はもともと ' + plab(p) + '。'); S.swapped = [r]; return; }
+    const old = M[r]; M[r] = p; M[q] = old;
+    const keys = {}; for (const k in M) if (M[k] !== k) keys[k] = M[k];
+    set.keys = keys; delete set.lab; saveStore(o); S.swapped = [r, q];
+    S.note = T('「' + pname(r) + '」換到 ' + plab(p) + '；「' + pname(q) + '」換到 ' + plab(old) + '（兩顆對調）。', '“' + pname(r) + '” moved to ' + plab(p) + '; “' + pname(q) + '” moved to ' + plab(old) + ' (swapped).', '「' + pname(r) + '」を ' + plab(p) + ' に、「' + pname(q) + '」を ' + plab(old) + ' に（入れ替え）。');
+  }
+  function listenPad(r) {   // 等手柄上按一顆
+    const P = PAD(); if (!P || !P.capture) return;
+    P.capture((p) => {
+      if (!S.open || S.listen !== r) return; S.listen = null;
+      if (p === null) S.note = T('沒改。', 'Unchanged.', '変更なし。'); else bindPad(r, p);
+      render();
+    });
+  }
+  function stopListen() { const P = PAD(); if (S.kind === 'pad' && S.listen && P && P.cancel) P.cancel(); S.listen = null; }
   const demo = () => !!(window.SERVER && window.SERVER.demo);
   const LAY = () => window.XIEYI_LAYOUT || null;
 
@@ -154,20 +190,24 @@
     refresh();
   }
   const nameOf = (d) => { const a = named(d); return a ? T(a[1], a[2], a[3]) : US(d); };
-  function resetSet() { const o = store(); if (!o) return; const set = o.kb.sets[o.kb.cur]; set.keys = {}; set.lab = {}; saveStore(o); S.swapped = []; S.note = T('這一套的鍵都還原了。', 'This set’s keys are back to the defaults.', 'このセットのキーを元に戻した。'); refresh(); render(); }
+  function resetSet() { const o = store(); if (!o) return; stopListen(); const set = o[S.kind].sets[o[S.kind].cur]; set.keys = {}; set.lab = {}; saveStore(o); S.swapped = []; S.note = T('這一套的鍵都還原了。', 'This set’s keys are back to the defaults.', 'このセットのキーを元に戻した。'); refresh(); render(); }
   function pickSet(i) {
-    const o = store(); if (!o) return; const b = o.kb;
+    const o = store(); if (!o) return; const b = o[S.kind];
     if (b.cur === i) { nameBox(true); return; }   // 點目前這一套：改名（v0.9.161 輸入框，不用瀏覽器的問答框）
-    b.cur = i; saveStore(o); nameBox(false); S.listen = null; S.swapped = []; S.note = ''; const L = LAY(); if (L && L.apply) L.apply(); refresh(); render();
+    stopListen(); b.cur = i; saveStore(o); nameBox(false); S.swapped = []; S.note = ''; const L = LAY(); if (L && L.apply) L.apply(); refresh(); render();
+  }
+  function pickKind(k) {   // v0.9.162 電腦／手柄
+    if (k !== 'kb' && k !== 'pad') return; if (k === S.kind) return;
+    stopListen(); nameBox(false); S.kind = k; S.swapped = []; S.note = ''; render();
   }
   function nameBox(on) {
     const box = $('ks-namebox'), btn = $('ks-rename'), inp = $('ks-setname'); if (!box || !inp) return;
     box.classList.toggle('hidden', !on); if (btn) btn.classList.toggle('hidden', !!on);
-    if (on) { const o = store(), L = LAY(); if (!o) return; S.listen = null; inp.value = o.kb.sets[o.kb.cur].name || ''; inp.placeholder = L && L.defName ? L.defName(o.kb.cur) : ''; inp.focus(); inp.select(); render(); }
+    if (on) { const o = store(), L = LAY(); if (!o) return; stopListen(); const b = o[S.kind]; inp.value = b.sets[b.cur].name || ''; inp.placeholder = L && L.defName ? L.defName(b.cur) : ''; inp.focus(); inp.select(); render(); }
   }
   function nameOk() {
-    const o = store(), L = LAY(); if (!o || !L || !L.renameSet) return; const nm = L.renameSet('kb', o.kb.cur, $('ks-setname').value);
-    nameBox(false); S.note = nm ? T('這一套叫「' + nm + '」。', 'This set is now called “' + nm + '”.', 'このセットの名前は「' + nm + '」。') : T('名字拿掉了，回到「' + L.defName(o.kb.cur) + '」。', 'Name cleared; back to “' + L.defName(o.kb.cur) + '”.', '名前を消して「' + L.defName(o.kb.cur) + '」に戻した。'); render();
+    const o = store(), L = LAY(); if (!o || !L || !L.renameSet) return; const i = o[S.kind].cur, nm = L.renameSet(S.kind, i, $('ks-setname').value);
+    nameBox(false); S.note = nm ? T('這一套叫「' + nm + '」。', 'This set is now called “' + nm + '”.', 'このセットの名前は「' + nm + '」。') : T('名字拿掉了，回到「' + L.defName(i) + '」。', 'Name cleared; back to “' + L.defName(i) + '”.', '名前を消して「' + L.defName(i) + '」に戻した。'); render();
   }
   function panelKey(ev) {
     ev.stopImmediatePropagation();
@@ -175,18 +215,40 @@
       if (ev.code === 'Enter' || ev.code === 'NumpadEnter') { ev.preventDefault(); nameOk(); } else if (ev.code === 'Escape') { ev.preventDefault(); nameBox(false); }
       return;
     }
+    if (S.listen && S.kind === 'pad') {   // v0.9.162 等的是手柄上的鍵：鍵盤只認 Esc（不改）
+      ev.preventDefault();
+      if (ev.code === 'Escape') { stopListen(); S.note = T('沒改。', 'Unchanged.', '変更なし。'); render(); return; }
+      S.note = T('要按手柄上的鍵。', 'Press a button on the gamepad.', 'ゲームパッドのボタンを押す。'); render(); return;
+    }
     if (S.listen) {
       ev.preventDefault(); const d = S.listen;
       if (ev.code === 'Escape') { S.listen = null; S.note = T('沒改。', 'Unchanged.', '変更なし。'); render(); return; }
+      if (/^(Shift|Control|Alt|Meta)/.test(ev.code)) return;   // v0.9.162（自查）先按下 Shift 這類鍵不算（等的是跟著按的那顆）
       if (UNI.indexOf(ev.code) < 0) { S.note = T('這顆不能用：Esc、Enter、空白鍵、Tab、方向鍵、數字鍵、F1–F12 留給遊戲本身。再按一顆，或按 Esc 不改。', 'That key can’t be used: Esc, Enter, Space, Tab, the arrows, the number keys and F1–F12 stay as they are. Press another, or Esc to leave it.', 'そのキーは使えない：Esc・Enter・スペース・Tab・矢印・数字・F1–F12 はそのまま。別のキーを押すか、Esc でやめる。'); render(); return; }
-      S.listen = null; bind(d, ev.code, printable(ev.key) || S.layout[ev.code] || ''); render(); return;
+      S.listen = null; bind(d, ev.code, (!ev.shiftKey && !ev.altKey && printable(ev.key)) || S.layout[ev.code] || ''); render(); return;   // v0.9.162（自查）按著 Shift、AltGr 時印的不是那顆鍵本身的字（= 會記成 +），改照鍵盤對照
     }
     if (ev.code === 'Escape') { ev.preventDefault(); close(); return; }
     if (['Tab', 'Enter', 'NumpadEnter', 'Space'].indexOf(ev.code) < 0) ev.preventDefault();   // 其餘的鍵不送進遊戲（Tab、Enter、空白鍵照舊在鈕之間走、按鈕）
   }
   function render() {
-    const box = $('ks-list'); if (!box) return; const o = store(); if (!o) return; const b = o.kb;
+    const box = $('ks-list'); if (!box) return; const o = store(); if (!o) return; const pad = S.kind === 'pad', b = o[S.kind];
+    const kd = $('ks-kind'); if (kd) kd.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.kind === S.kind));   // v0.9.162 電腦／手柄
+    { const hk = $('ks-how'), hp = $('ks-how-pad'); if (hk) hk.classList.toggle('hidden', pad); if (hp) hp.classList.toggle('hidden', !pad); }
     const L = LAY(), segs = $('ks-sets'); if (segs) segs.innerHTML = b.sets.map((s, i) => '<button type="button" data-i="' + i + '"' + (i === b.cur ? ' class="on"' : '') + '>' + (L && L.setHtml ? L.setHtml(s, i) : esc(s.name || String(i + 1))) + '</button>').join('');
+    if (pad) {
+      const M = pmap();
+      box.innerHTML = PGROUPS.map(g => {
+        const rows = PACTIONS.filter(a => a[4] === g[0]).map(a => {
+          const r = a[0], fx = !!(a[5] && a[5].fixed), k = S.listen === r ? '…' : plab(fx ? r : M[r] || r), cls = 'ks-row' + (S.listen === r ? ' on' : '') + (!fx && M[r] && M[r] !== r ? ' moved' : '') + (S.swapped.indexOf(r) >= 0 ? ' swapped' : '') + (fx ? ' fixed' : '');
+          return '<button type="button" class="' + cls + '" data-k="' + r + '"' + (fx ? ' disabled' : '') + '><span>' + esc(T(a[1], a[2], a[3])) + '</span><kbd data-raw>' + esc(k) + '</kbd></button>';
+        }).join('');
+        return '<div class="ks-group"><h3>' + esc(T(g[1], g[2], g[3])) + '</h3><div class="ks-grid">' + rows + '</div></div>';
+      }).join('');
+      const P = PAD(), none = !P || P.cur === null || P.cur === undefined;
+      const note = $('ks-note'); if (note) note.textContent = S.listen ? (S.note ? S.note + ' ' : '') + T('在手柄上按新的那顆給「' + pname(S.listen) + '」（暫停那顆、鍵盤 Esc 不改）', 'Press the new gamepad button for “' + pname(S.listen) + '” (the pause button or Esc leaves it)', '「' + pname(S.listen) + '」の新しいボタンをゲームパッドで押す（一時停止のボタンかキーボードの Esc でやめる）')
+        : (S.note || (none ? T('還沒讀到手柄：接上以後隨便按一顆，讓瀏覽器看到它。', 'No gamepad yet: plug one in and press any button so the browser can see it.', 'ゲームパッドがまだ見えない。つないでから、どれかボタンを押してブラウザに見せる。') : T('點一個動作，再在手柄上按新的那顆；撞到別的就兩顆對調。', 'Pick an action, then press its new gamepad button; if that button is taken, the two swap.', '動作を選んで、ゲームパッドで新しいボタンを押す。使われているボタンなら入れ替わる。')));
+      return;
+    }
     box.innerHTML = GROUPS.map(g => {
       const rows = ACTIONS.filter(a => a[4] === g[0] && !(a[5] && a[5].late && demo())).map(a => {
         const d = a[0], k = S.listen === d ? '…' : shown(d), cls = 'ks-row' + (S.listen === d ? ' on' : '') + (cur().inv[d] !== d ? ' moved' : '') + (S.swapped.indexOf(d) >= 0 ? ' swapped' : '');
@@ -194,15 +256,16 @@
       }).join('');
       return '<div class="ks-group"><h3>' + esc(T(g[1], g[2], g[3])) + '</h3><div class="ks-grid">' + rows + '</div></div>';
     }).join('');
-    const note = $('ks-note'); if (note) note.textContent = S.listen ? (S.note ? S.note + ' ' : '') + T('按新的鍵給「' + nameOf(S.listen) + '」（Esc 不改）', 'Press the new key for “' + nameOf(S.listen) + '” (Esc to leave it)', '「' + nameOf(S.listen) + '」の新しいキーを押す（Esc でやめる）') : S.note;
+    const note = $('ks-note'); if (note) note.textContent = S.listen ? (S.note ? S.note + ' ' : '') + T('按新的鍵給「' + nameOf(S.listen) + '」（Esc 不改）', 'Press the new key for “' + nameOf(S.listen) + '” (Esc to leave it)', '「' + nameOf(S.listen) + '」の新しいキーを押す（Esc でやめる）') : (S.note || T('點一個動作，再按新的鍵；撞到別的就兩顆對調。', 'Pick an action, then press its new key; if that key is taken, the two swap.', '動作を選んで新しいキーを押す。使われているキーなら入れ替わる。'));   // v0.9.162（自查）沒有別的話時寫一行怎麼用（手機上長說明收起來）
   }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function open() {
     const el = $('keyset'); if (!el) return; const g = window.XIEYI && window.XIEYI.game;
     if (g && g.paused && g.togglePause) g.togglePause();   // 從暫停面板來：先把暫停面板關掉（改鍵本身是面板，開著遊戲照樣停住）
+    const P = PAD(); S.kind = P && P.last === 'pad' ? 'pad' : 'kb';   // v0.9.162 最後用的是手柄就先開手柄那邊
     S.open = true; S.listen = null; S.note = ''; S.swapped = []; down.clear(); el.classList.remove('hidden'); render();
   }
-  function close() { const el = $('keyset'); if (!el) return; nameBox(false); S.open = false; S.listen = null; el.classList.add('hidden'); }
+  function close() { const el = $('keyset'); if (!el) return; nameBox(false); stopListen(); S.open = false; el.classList.add('hidden'); }
   function readLayout() {   // 鍵盤上印的字（拿得到才用；Artifact 的框裡、Firefox、Safari 多半拿不到）
     try {
       if (!navigator.keyboard || !navigator.keyboard.getLayoutMap) return;
@@ -213,8 +276,13 @@
     const el = $('keyset');
     if (el) {
       el.addEventListener('click', (ev) => {
-        const r = ev.target.closest('.ks-row'); if (r) { nameBox(false); S.listen = S.listen === r.dataset.k ? null : r.dataset.k; S.note = ''; render(); return; }
+        const r = ev.target.closest('.ks-row'); if (r) {
+          nameBox(false); const k = r.dataset.k, again = S.listen === k; stopListen(); S.note = '';
+          if (!again) { S.listen = k; if (S.kind === 'pad') listenPad(k); }
+          render(); return;
+        }
         const s = ev.target.closest('#ks-sets button'); if (s) { pickSet(+s.dataset.i); return; }
+        const kb = ev.target.closest('#ks-kind button'); if (kb) { pickKind(kb.dataset.kind); return; }
       });
       const rb = $('ks-reset'); if (rb) rb.addEventListener('click', resetSet);
       { const a = $('ks-rename'), k = $('ks-name-ok'), n = $('ks-name-no'); if (a) a.addEventListener('click', () => nameBox(true)); if (k) k.addEventListener('click', nameOk); if (n) n.addEventListener('click', () => nameBox(false)); }
@@ -228,5 +296,5 @@
   }
   try { refresh(); } catch (e) { /* 頁面還沒長好 */ }   // 頁面上已經有的字先換（簡體那一層的第一次轉在後面）
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
-  window.XIEYI_KEYS = { UNI, ACTIONS, US, cur, shown, label, bind, resetSet, pickSet, mapText, refresh, open, close, isOpen: () => S.open, get on() { return on; } };
+  window.XIEYI_KEYS = { UNI, ACTIONS, PACTIONS, US, cur, shown, label, bind, bindPad, resetSet, pickSet, pickKind, mapText, refresh, open, close, isOpen: () => S.open, get kind() { return S.kind; }, get listen() { return S.listen; }, get on() { return on; } };
 })();
