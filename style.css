@@ -1243,3 +1243,30 @@ html.rot #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 12px; } html.rot 
 /* v0.9.160 手機上教程框開著時，提示排在框底下（#toasts 在手機上 zoom .7，top 除回去） */
 @media (max-height: 500px) { html.tut-up #toasts { top: calc(var(--tut-b, 150px) / .7); } }
 html.rot.tut-up #toasts { top: calc(var(--tut-b, 150px) / .7); }
+/* v0.9.161 改鍵（keys.js）：一組一行標題，動作一格一格排；搬過的鍵紅字、剛對調的兩格底色、等你按鍵的那格框起來 */
+.keypanel { width: min(760px, calc(100 * var(--vw) - 24px)); }
+.keypanel .ks-setrow { gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0; }
+.keypanel .ks-how { margin: 4px 0 6px; line-height: 1.5; }
+.ks-list { max-height: min(52vh, 440px); overflow-y: auto; margin: 4px 0; padding-right: 4px; }
+.ks-group h3 { font: normal 15px var(--font); margin: 8px 0 4px; color: var(--red-2); }
+.ks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 8px; }
+.panel button.ks-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 8px; text-align: left; min-height: 0; font: 15px/1.4 var(--font); background: rgba(255,251,242,.85); color: var(--ink); border: 1px solid rgba(28,26,23,.3); box-shadow: none; transform: none; }
+.panel button.ks-row:hover { background: rgba(180,57,42,.07); color: var(--ink); }
+.panel button.ks-row.on, .panel button.ks-row.on:hover { background: rgba(180,57,42,.15); color: var(--ink); }
+.ks-row kbd { min-width: 1.7em; text-align: center; }
+.ks-row.moved kbd { color: var(--red-2); border-color: var(--red); }
+.ks-row.on { outline: 2px solid var(--red); outline-offset: 1px; }
+.panel button.ks-row.swapped { background: rgba(180,57,42,.09); }
+.ks-note { min-height: 1.5em; color: var(--red-2); margin: 4px 0; font-size: 14px; }
+@media (max-height: 500px) { .ks-list { max-height: 44vh; } .ks-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } .ks-row, .ks-note { font-size: 12px; } .keypanel .ks-how { font-size: 11px; } }
+html.rot .ks-list { max-height: 44vh; } html.rot .ks-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } html.rot .ks-row, html.rot .ks-note { font-size: 12px; } html.rot .keypanel .ks-how { font-size: 11px; }
+#keyset .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 2px solid var(--ink); border-radius: 999px; }
+#keyset .seg button { min-width: 0; padding: 1px 12px; font: 14px/1.5 var(--font); color: var(--ink); background: transparent; border: 0; border-radius: 999px; transform: none; }
+#keyset .seg button.on { background: var(--ink); color: var(--paper); }
+#keyset .seg button:not(.on):hover { background: rgba(180,57,42,.12); color: var(--red-2); }
+/* v0.9.161 改名框（調整介面那一條、改鍵的面板）：取代瀏覽器的問答框 */
+.namebox { display: inline-flex; gap: 4px; align-items: center; }
+.namebox.hidden { display: none; }
+.namebox input { width: 9em; font: 15px/1.4 var(--font); padding: 2px 8px; border: 1px solid var(--ink); border-radius: 3px; background: #fffaf0; color: var(--ink); }
+.namebox input::placeholder { color: rgba(28,26,23,.4); }
+#keyset .panel button.small { font-size: 14px; padding: 2px 10px; }
