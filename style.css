@@ -923,11 +923,16 @@ body.padlast .maphead .padhint { display: inline; }
 #tut-body { margin: 6px 0 8px; font-size: 15px; line-height: 1.65; }
 #tut-body kbd, #tut-body kbd.pad { display: inline-block; min-width: 1.4em; padding: 0 5px; border: 1px solid var(--ink-2); border-bottom-width: 2px; border-radius: 4px; background: #fffaf0; font: 13px/1.5 var(--ui); text-align: center; }
 #tut-body kbd.pad { border-radius: 9px; background: #f3ead6; }
+#status .shelt { white-space: nowrap; } #status .shelt.no { color: #9a4a35; }   /* v0.9.160 屋擋不擋得住（獸魄不入／獸不入／獸魄可入） */
+#tut-body kbd.tp { border-radius: 999px; min-width: 1.7em; padding: 0 6px; background: rgba(250,246,236,.95); border-color: var(--ink-2); font-weight: bold; }   /* v0.9.160 觸控教程裡的鈕：圓的，像右下那幾顆 */
 #tut-bar { height: 3px; background: rgba(28,26,23,.12); margin: 0 0 8px; } #tut-bar i { display: block; height: 100%; width: 100%; background: var(--red); }
 #tut .tutbtns { justify-content: flex-end; gap: 6px; margin: 0; } #tut .tutbtns button { font-size: 14px; padding: 3px 10px; }
 .tut-hl { outline: 2px solid var(--red) !important; outline-offset: 3px; animation: tut-hl 1.2s ease-in-out infinite; }
 @keyframes tut-hl { 50% { outline-color: rgba(180,57,42,.2); } }
 @media (max-width: 720px) { #tut { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); } #tut-body { font-size: 14px; } }
+/* v0.9.160 手機（矮畫面、轉橫的直拿）：教程框收小、挪到上方「下一步」鈕底下（放下面會蓋住人與面前那一行：橫拿只有三百多點高）；按鈕併到標題那一行；開著時提示排在它底下（tut.js 寫 --tut-b） */
+@media (max-height: 500px) { #tut { top: calc(var(--next-top, 34px) + 30px); bottom: auto; width: min(480px, calc(100 * var(--vw) - 230px)); padding: 5px 9px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; } #tut-head { order: 0; flex: 1 1 auto; min-width: 0; font-size: 11px; gap: 6px; } #tut-head b { font-size: 12px; } #tut-head b.tut-title { font-size: 13px; } #tut .tutbtns { order: 1; flex: 0 0 auto; gap: 4px; } #tut .tutbtns button { font-size: 11px; padding: 2px 8px; } #tut-body { order: 2; flex: 1 1 100%; font-size: 11.5px; line-height: 1.5; margin: 3px 0 2px; } #tut-body kbd, #tut-body kbd.pad, #tut-body kbd.tp { font-size: 10.5px; } #tut-bar { order: 3; flex: 1 1 100%; margin: 3px 0 1px; } }
+html.rot #tut { top: calc(var(--next-top, 34px) + 30px); bottom: auto; width: min(480px, calc(100 * var(--vw) - 230px)); padding: 5px 9px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; } html.rot #tut-head { order: 0; flex: 1 1 auto; min-width: 0; font-size: 11px; gap: 6px; } html.rot #tut-head b { font-size: 12px; } html.rot #tut-head b.tut-title { font-size: 13px; } html.rot #tut .tutbtns { order: 1; flex: 0 0 auto; gap: 4px; } html.rot #tut .tutbtns button { font-size: 11px; padding: 2px 8px; } html.rot #tut-body { order: 2; flex: 1 1 100%; font-size: 11.5px; line-height: 1.5; margin: 3px 0 2px; } html.rot #tut-body kbd, html.rot #tut-body kbd.pad, html.rot #tut-body kbd.tp { font-size: 10.5px; } html.rot #tut-bar { order: 3; flex: 1 1 100%; margin: 3px 0 1px; }
 /* v0.9.130 製作欄：材料做得出來的是連結（點了跳到做它那一條），右下角「回到剛才那一樣」 */
 .recipe .needs a.mk { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .recipe .needs a.mk:hover { color: var(--red-2); text-decoration-style: solid; }
@@ -1234,3 +1239,7 @@ html.layedit #tp-more button.off { display: block; }
 #pause-view button { min-width: 0; }
 @media (max-height: 500px) { #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 12px; } #lay-bar button { padding: 2px 8px; font-size: 12px; } }
 html.rot #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 12px; } html.rot #lay-bar button { padding: 2px 8px; font-size: 12px; }
+@media (max-height: 335px) { #tut { width: min(480px, calc(100 * var(--vw) - 230px)); left: calc(50% + 8px); top: calc(var(--next-top, 34px) + 26px); padding: 4px 8px; } #tut-body { font-size: 11px; line-height: 1.4; } #tut-head b.tut-title { font-size: 12px; } }   /* v0.9.160 iPhone SE 這種三百二十點高的：再收一點 */
+/* v0.9.160 手機上教程框開著時，提示排在框底下（#toasts 在手機上 zoom .7，top 除回去） */
+@media (max-height: 500px) { html.tut-up #toasts { top: calc(var(--tut-b, 150px) / .7); } }
+html.rot.tut-up #toasts { top: calc(var(--tut-b, 150px) / .7); }

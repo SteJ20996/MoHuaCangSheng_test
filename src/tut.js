@@ -2,18 +2,21 @@
 // 選了「手把手、做到才下一步」；「手柄版本和鍵盤版本可以在玩家選擇繼續教程的階段選擇，這兩種方法都要配教程」；docs/DAILY.md〈一百五十二〉）。
 // 新開的局先問一聲（說話視窗：鍵盤教程／手柄教程／不用了），選了就在畫面下方掛一個小框，一步一步叫你做；做到了自己往下一步，
 // 遊戲照走、不停。只看不做的兩步十四息後自己往下（手柄點不到框上的鈕）。走完、按「結束教程」或「不用了」都記在 xieyi.tut，
+// v0.9.160（docs/DAILY.md〈二百一十五〉1、2）：多一套觸控的說法（touch，觸控的裝置排第一個）、最後一步教正上方的「下一步」；
+// 每一步的 hl 可以照說法分（thl：觸控時閃的鈕）。
 // 之後開新島不再自己問；暫停面板的「教程」隨時再走一遍。判斷做到了沒只看遊戲的狀態與計數（stats.crafted／placed／ate／picked），不在各處插教程的程式。
 (function (root) {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const DONE_KEY = 'xieyi.tut';   // 走完或結束過一次（值是 'kb'、'pad' 或 'off'）
+  const DONE_KEY = 'xieyi.tut';   // 走完或結束過一次（值是 'kb'、'pad'、'touch' 或 'off'）
   const INFO_T = 14;              // 只看不做的那幾步：十四息後自己往下
   const K = (k) => '<kbd>' + k + '</kbd>';
   const P = (r) => '<kbd class="pad">' + (root.PAD && PAD.label ? PAD.label(r) : r.toUpperCase()) + '</kbd>';
   const W = (w) => (root.PAD && PAD.word ? PAD.word(w) : w);
+  const B = (w) => '<kbd class="tp">' + w + '</kbd>';   // v0.9.160 觸控鈕（圓的）：字照那一種語言寫在鈕上的
   const hasFood = (g) => g.player.bag.some(st => { const it = st && G.item(st.n); return !!(it && it.food && it.food.eat); });
 
-  // 每一步：title 標題、hl 要閃的 HUD、snap 開始時記下的、done 做到了沒（info 的只看不做）、kb／pad 兩套說法〔中, 英, 日〕
+  // 每一步：title 標題、hl 要閃的 HUD（thl：觸控時改閃這個）、snap 開始時記下的、done 做到了沒（info 的只看不做）、kb／pad／touch 三套說法〔中, 英, 日〕
   const STEPS = [
     { id: 'walk', title: ['走', 'Walk', '歩く'],
       snap: (g) => ({ x: g.player.x, y: g.player.y, n: 0 }),
@@ -100,7 +103,55 @@
       pad: () => [P('zl') + ' 拿出武器、再按換右邊一把，' + P('zr') + ' 是農具；按著它們把右搖桿往左右撥，一格一格換；按左搖桿兩樣互換。少用的都在 ' + P('b') + ' 的指令盤裡：見聞錄、農書、生存之道（什麼都查得到）、觀天、寫生……右搖桿往左撥是見聞錄、往右撥是農書。' + P('plus') + ' 暫停；暫停面板裡可以再走一遍教程，也能調手柄。',
         P('zl') + ' takes out a weapon and, pressed again, the next one; ' + P('zr') + ' does the same for farm tools; hold either and flick the right stick left or right to step one slot; press the left stick to swap the two. Everything else is on the ' + P('b') + ' command wheel: journal, almanac, The Way to Survive (you can look anything up there), sky, sketch… Flick the right stick left for the journal, right for the almanac. ' + P('plus') + ' pauses; the pause panel can run this tutorial again and set up the pad.',
         P('zl') + ' で武器を取り出し、もう一度で右隣へ。' + P('zr') + ' は農具。押したまま右スティックを左右にはじくと一つずつ替わる。左スティック押しこみで両者を入れ替える。あまり使わないものは ' + P('b') + ' の指令盤にある：見聞録、農書、生存の道（何でも調べられる）、空を見る、写生……右スティックを左にはじくと見聞録、右にはじくと農書。' + P('plus') + ' で一時停止。一時停止画面から、この手引きのやり直しやパッドの設定ができる。'] },
+    // v0.9.160（〈二百一十五〉1）最後一步教「下一步」：打開一次、合上才算（同地圖那一步）
+    { id: 'next', title: ['下一步', 'Next step', '次の一歩'], hl: '#btn-next',
+      snap: () => ({ opened: false }),
+      done: (g, s) => { const open = !$('nextstep').classList.contains('hidden'); if (open) s.opened = true; return s.opened && !open; },
+      kb: () => ['最後一件：不知道接下來做什麼，就按 ' + K('I') + ' 或點正上方的「下一步」。它照你現在的進度建議幾個方向；這是開放世界，只是建議。打開看看，再按 ' + K('I') + ' 或「知道了」合上。',
+        'One last thing: when you don’t know what to do next, press ' + K('I') + ' or click “Next step” at the top. It suggests a few directions from where you are now; this is an open world, so they are only suggestions. Open it, then press ' + K('I') + ' or “Got it” to close it.',
+        '最後に一つ：次に何をすればいいかわからなくなったら、' + K('I') + ' か真上の「次の一歩」を押す。いまの進み具合からいくつかの方向をすすめてくれる。オープンワールドなので、すすめにすぎない。開いてみて、' + K('I') + ' か「わかった」で閉じる。'],
+      pad: () => ['最後一件：不知道接下來做什麼，就按 ' + P('b') + ' 開指令盤、選「下一步」。它照你現在的進度建議幾個方向；這是開放世界，只是建議。打開看看，再按 ' + P('b') + ' 合上。',
+        'One last thing: when you don’t know what to do next, press ' + P('b') + ' for the command wheel and pick “Next step”. It suggests a few directions from where you are now; this is an open world, so they are only suggestions. Open it, then press ' + P('b') + ' to close it.',
+        '最後に一つ：次に何をすればいいかわからなくなったら、' + P('b') + ' で指令盤を開き「次の一歩」を選ぶ。いまの進み具合からいくつかの方向をすすめてくれる。オープンワールドなので、すすめにすぎない。開いてみて、' + P('b') + ' で閉じる。'] },
   ];
+  // v0.9.160（〈二百一十五〉2）觸控的說法：搖桿、取放吃造四顆鈕、旁邊的小鈕、點囊與點畫面上的鈕。鈕的字照那一種語言寫在鈕上的（touch.js 的 BTNS／MORE）
+  const TT = {
+    walk: () => ['按住' + B('搖桿') + '往要去的方向推，走幾步。也可以點地面，人會自己走過去。',
+      'Hold the ' + B('stick') + ' and push it the way you want to go; walk a few steps. You can also tap the ground, and you will walk there.',
+      B('スティック') + 'を押さえて行きたい方へ倒し、数歩歩いてみよう。地面をタップすれば、そこまで歩いていく。'],
+    wood: () => ['走到一棵「木」或「林」旁邊，面向它點 ' + B('取') + ' 取木，取三塊。' + B('取') + ' 是「取、打」：採東西、打生靈都是它，按住就一直取。畫面最底下那一行寫著你面前是什麼。',
+      'Walk up to a tree (木 or 林), face it and tap ' + B('Take') + ' to take wood; get three. ' + B('Take') + ' is “take / strike”: gathering and fighting both use it, and holding it keeps going. The line at the very bottom says what you face.',
+      '「木」か「林」のそばまで歩き、向かって ' + B('取る') + ' をタップして木を取る。三つ取ろう。' + B('取る') + ' は「取る・打つ」：採るのも生き物を打つのもこれ。押さえたままなら続けて取る。いちばん下の行に、目の前に何があるかが出る。'],
+    fruit: () => ['再找一棵結了「果」的樹，面向它點 ' + B('取') + ' 摘一顆。附近沒有的話，點「跳過這一步」。',
+      'Find a tree with fruit (果), face it and tap ' + B('Take') + ' to pick one. If there is none nearby, tap “Skip this step”.',
+      '「果」のなった木を探し、向かって ' + B('取る') + ' で一つ摘もう。近くになければ「この手順を飛ばす」をタップ。'],
+    sel: () => ['底下「囊」那一排，框起來的那一格是手上選中的。點另一格，就換成拿那一樣。',
+      'In the Bag row at the bottom, the framed slot is what you are holding. Tap another slot to hold that instead.',
+      '下の「袋」の列で、枠で囲まれたマスが手に持っているもの。別のマスをタップすると、それに持ち替える。'],
+    craft: () => ['點 ' + B('造') + ' 打開製作。三塊木做得出一扇「門」：找到它，點它的鈕。做好了點「合上」。',
+      'Tap ' + B('Craft') + ' to open crafting. Three pieces of wood make a door (門): find it and tap its button. Tap “Close” when you are done.',
+      B('作る') + ' をタップして製作を開く。木三つで「門」が作れる。見つけたらそのボタンをタップ。できたら「閉じる」。'],
+    place: () => ['點囊裡做好的門選中它，面向一格空地（搖桿往那邊輕推一下就轉過去），點 ' + B('放') + ' 放下。' + B('放') + ' 是「放、用」：擺東西、開灶開櫃、穿戴、上船都是它。',
+      'Tap the door in your bag to select it, face an empty tile (a light push on the stick turns you) and tap ' + B('Use') + ' to set it down. ' + B('Use') + ' is “place / use”: setting things down, opening stoves and chests, putting things on, boarding boats.',
+      '袋の門をタップして選び、空いたマスに向く（スティックを軽く倒せば向きが変わる）。' + B('置く') + ' をタップして置く。' + B('置く') + ' は「置く・使う」：物を置く、かまどや櫃を開ける、身につける、船に乗る、みなこれ。'],
+    eat: () => ['點囊裡的果子選中它，點 ' + B('吃') + ' 吃。左上五條是命、飽、暖、力、愜：餓了、冷了、累了、心裡不舒坦，都看這裡。',
+      'Tap the fruit in your bag, then tap ' + B('Eat') + '. The five bars at the top left are life, food, warmth, stamina and ease: hungry, cold, tired or ill at ease, it all shows here.',
+      '袋の果をタップして選び、' + B('食べる') + ' をタップ。左上の五本は命・飽・暖・力・愜：腹が減った、寒い、疲れた、気が晴れない、みなここに出る。'],
+    map: () => ['點右上的「放大地圖」，看看自己在島上哪裡；再點一次或點「合上」收起來。',
+      'Tap “Map” at the top right to see where you are on the island; tap it again or tap “Close” to put it away.',
+      '右上の「地図」をタップして、島のどこにいるか見てみよう。もう一度タップするか「閉じる」でしまう。'],
+    night: (g) => ['天黑以前要有光：做「火把」拿在手上，或做「燈帽」戴著。第 ' + g.diff.ghost + ' 夜起有魄，牠們怕光。累了，在床邊點 ' + B('睡') + '，一覺到天亮。',
+      'Have a light before dark: a torch (火把) in your hand or a lamp hat (燈帽) on your head. Wraiths come from night ' + g.diff.ghost + ', and they fear light. When you are tired, tap ' + B('Sleep') + ' beside a bed to sleep till morning.',
+      '暗くなる前に明かりを用意しよう。「松明」を手に持つか、「灯の帽子」をかぶる。' + g.diff.ghost + ' 夜目から魄が出る。魄は光を嫌う。疲れたら寝床のそばで ' + B('眠る') + ' をタップして、朝まで眠る。'],
+    more: () => ['四顆鈕旁邊的小鈕照情境出現：' + B('武') + ' 換武器、' + B('農') + ' 換農具、' + B('換') + ' 兩樣互換，' + B('捉') + '、' + B('天') + '（觀天）這些用得到時才有。右上的「暫停」裡有生存之道（什麼都查得到）、教程，還有「調整介面」：每顆鈕都能移、放大縮小、藏起來。',
+      'The small buttons beside the four appear when they apply: ' + B('Weap') + ' switches weapons, ' + B('Tool') + ' farm tools, ' + B('Swap') + ' swaps the two; ' + B('Catch') + ', ' + B('Sky') + ' and the rest show up when you can use them. “Pause” at the top right has The Way to Survive (you can look anything up there), the tutorial, and “Arrange the screen”: every button can be moved, resized or hidden.',
+      '四つのボタンの横の小さなボタンは、使えるときに出てくる：' + B('武器') + ' で武器、' + B('農具') + ' で農具を替え、' + B('替え') + ' で両者を入れ替える。' + B('捕る') + '・' + B('空') + 'なども使えるときだけ出る。右上の「一時停止」に生存の道（何でも調べられる）、手引き、「画面の配置」がある：どのボタンも動かせ、大きさを変え、隠せる。'],
+    next: () => ['最後一件：不知道接下來做什麼，就點正上方的「下一步」。它照你現在的進度建議幾個方向；這是開放世界，只是建議。打開看看，再點「知道了」合上。',
+      'One last thing: when you don’t know what to do next, tap “Next step” at the top. It suggests a few directions from where you are now; this is an open world, so they are only suggestions. Open it, then tap “Got it” to close it.',
+      '最後に一つ：次に何をすればいいかわからなくなったら、真上の「次の一歩」をタップ。いまの進み具合からいくつかの方向をすすめてくれる。オープンワールドなので、すすめにすぎない。開いてみて、「わかった」で閉じる。'],
+  };
+  const THL = { walk: '#tp-stick', wood: '#tp-btns .tp-e', fruit: '#tp-btns .tp-e', craft: '#tp-btns .tp-c', place: '#tp-btns .tp-f', eat: '#tp-btns .tp-v', night: '#tp-more [data-k=KeyR]', more: '#tp-more, #btn-pause' };
+  for (const st of STEPS) { st.touch = TT[st.id]; if (THL[st.id]) st.thl = THL[st.id]; }
 
   let T = null;   // 進行中的：{ g, mode, i, s, infoT, sig }
   const store = (v) => { try { if (v === null) localStorage.removeItem(DONE_KEY); else localStorage.setItem(DONE_KEY, v); } catch (e) { /* 存不進就算了 */ } };
@@ -121,26 +172,32 @@
     if (!T) return;
     if (i >= STEPS.length) { finish(true); return; }
     T.i = i; const st = STEPS[i]; T.s = st.snap ? st.snap(T.g) : {}; T.infoT = 0;
-    hl(st.hl || null); render();
+    hl((T.mode === 'touch' && st.thl) || st.hl || null); render();
   }
   function finish(done) {
     if (!T) return; const g = T.g, mode = T.mode; T = null; hl(null);
     $('tut').classList.add('hidden'); store(mode);
-    if (done && g && g.toast) g.toast(tr('教程走完了', 'Tutorial done', '手引きはおしまい'), tr('忘了哪個鍵，按 H 看生存之道；暫停面板裡可以再走一遍。', 'If you forget a key, press H for The Way to Survive; the pause panel can run the tutorial again.', 'キーを忘れたら H で生存の道を。一時停止画面からもう一度やり直せる。'), 6000);
+    if (done && g && g.toast) g.toast(tr('教程走完了', 'Tutorial done', '手引きはおしまい'), mode === 'touch'   // v0.9.160 也指「下一步」；觸控的沒有 H、I
+      ? tr('不知道做什麼，點正上方的「下一步」；忘了什麼，「暫停」裡有生存之道，也可以再走一遍教程。', 'When you don’t know what to do, tap “Next step” at the top; if you forget something, “Pause” has The Way to Survive and can run the tutorial again.', '何をすればいいかわからなければ、真上の「次の一歩」をタップ。何か忘れたら、「一時停止」に生存の道があり、手引きもやり直せる。')
+      : mode === 'pad' ? tr('不知道做什麼，' + P('b') + ' 指令盤裡有「下一步」；忘了哪個鍵，那裡也有生存之道。暫停面板裡可以再走一遍。', 'When you don’t know what to do, the ' + P('b') + ' command wheel has “Next step”; if you forget a button, The Way to Survive is there too. The pause panel can run the tutorial again.', '何をすればいいかわからなければ、' + P('b') + ' の指令盤に「次の一歩」がある。ボタンを忘れたら、生存の道もそこに。一時停止画面からもう一度やり直せる。')
+      : tr('不知道做什麼，按 I 或點正上方的「下一步」；忘了哪個鍵，按 H 看生存之道。暫停面板裡可以再走一遍。', 'When you don’t know what to do, press I or click “Next step” at the top; if you forget a key, press H for The Way to Survive. The pause panel can run the tutorial again.', '何をすればいいかわからなければ、I か真上の「次の一歩」を。キーを忘れたら H で生存の道を。一時停止画面からもう一度やり直せる。'), 8000);
   }
   function begin(g, mode) {
-    T = { g, mode: mode === 'pad' ? 'pad' : 'kb', i: 0, s: {}, infoT: 0, sig: '' };
+    T = { g, mode: mode === 'pad' || mode === 'touch' ? mode : 'kb', i: 0, s: {}, infoT: 0, sig: '' };
+    if (T.mode === 'touch' && root.TOUCH && !TOUCH.pref()) TOUCH.setPref(true);   // v0.9.160 選了觸控教程：搖桿與按鈕打開（暫停面板「觸控」那一行關得掉）
     $('tut').classList.remove('hidden'); go(0);
   }
   // 新開的局先問一聲（說話視窗會停住遊戲）；manual：暫停面板叫出來的，看過也問
   function offer(g, manual) {
     if (!g || !g.talk || (!manual && seen())) return false;
     const pad = !!(root.PAD && PAD.last === 'pad') || !!(navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(Boolean));
+    const touch = !pad && !!(root.TOUCH && TOUCH.pref());   // v0.9.160 搖桿與按鈕開著（觸控的裝置預設開）：觸控教程排第一個
     const kb = { label: tr('鍵盤教程', 'Keyboard tutorial', 'キーボードの手引き'), fn: () => begin(g, 'kb') }, pd = { label: tr('手柄教程', 'Gamepad tutorial', 'ゲームパッドの手引き'), fn: () => begin(g, 'pad') };
+    const tc = { label: tr('觸控教程', 'Touch tutorial', 'タッチの手引き'), fn: () => begin(g, 'touch') };
     g.talk(tr('教程', 'Tutorial', '手引き'), [
       tr('要不要跟著教程走一遍？一步一步教你每個鍵是做什麼的：照著做了，才往下一步。遊戲照走，隨時可以結束。', 'Would you like a tutorial? It shows you what each key does, one step at a time: do what it says and it moves on. The game keeps running, and you can stop at any time.', '手引きをやってみる？キーが何をするか、一歩ずつ教える。言われたとおりにやれば次へ進む。ゲームは止まらず、いつでもやめられる。'),
-      tr('用鍵盤、滑鼠玩的選「鍵盤」，用手柄玩的選「手柄」。', 'Pick Keyboard if you play with keyboard and mouse, Gamepad if you play with a controller.', 'キーボードとマウスで遊ぶなら「キーボード」、コントローラーなら「ゲームパッド」を選ぼう。'),
-    ], (pad ? [pd, kb] : [kb, pd]).concat([{ label: tr('不用了', 'No thanks', 'いらない'), fn: () => { if (T) finish(false); store('off'); if (g.toast) g.toast(tr('教程', 'Tutorial', '手引き'), tr('想看的時候，暫停面板裡有「教程」。', 'Whenever you want it, the pause panel has “Tutorial”.', 'やりたくなったら、一時停止画面に「手引き」がある。'), 5000); } }]));
+      tr('用鍵盤、滑鼠玩的選「鍵盤」，用手柄玩的選「手柄」，用手指點螢幕的選「觸控」。', 'Pick Keyboard if you play with keyboard and mouse, Gamepad if you play with a controller, Touch if you tap the screen.', 'キーボードとマウスで遊ぶなら「キーボード」、コントローラーなら「ゲームパッド」、画面をタップして遊ぶなら「タッチ」を選ぼう。'),
+    ], (pad ? [pd, kb, tc] : touch ? [tc, kb, pd] : [kb, pd, tc]).concat([{ label: tr('不用了', 'No thanks', 'いらない'), fn: () => { if (T) finish(false); store('off'); if (g.toast) g.toast(tr('教程', 'Tutorial', '手引き'), tr('想看的時候，暫停面板裡有「教程」。', 'Whenever you want it, the pause panel has “Tutorial”.', 'やりたくなったら、一時停止画面に「手引き」がある。'), 5000); } }]));
     return true;
   }
   function tick(dt) {
@@ -155,8 +212,15 @@
     } else if (st.done(g, T.s, dt)) go(T.i + 1);
     if (T && T.sig !== (window.EN ? EN.lang : '') + '|' + (root.PAD ? PAD.label('a') : '')) render();   // 換了語言、換了手柄：重寫一次
   }
+  // v0.9.160 手機（矮畫面、轉橫的直拿）上框挪到上方，開著時提示排在框底下：html.tut-up 與 --tut-b（框底，版面座標，轉橫時一樣對）
+  const phone = () => !!(root.matchMedia && root.matchMedia('(max-height: 500px)').matches) || document.documentElement.classList.contains('rot');
+  function sync() {
+    const box = $('tut'), de = document.documentElement, up = !!T && !!box && !box.classList.contains('hidden') && phone();
+    if (up !== de.classList.contains('tut-up')) de.classList.toggle('tut-up', up);
+    if (up) { const b = Math.round(box.offsetTop + box.offsetHeight + 6) + 'px'; if (de.style.getPropertyValue('--tut-b') !== b) de.style.setProperty('--tut-b', b); }
+  }
   let last = 0;
-  function loop(ts) { const dt = Math.min(0.25, (ts - last) / 1000 || 0); last = ts; try { tick(dt); } catch (e) { console.error('tut', e); } requestAnimationFrame(loop); }
+  function loop(ts) { const dt = Math.min(0.25, (ts - last) / 1000 || 0); last = ts; try { tick(dt); sync(); } catch (e) { console.error('tut', e); } requestAnimationFrame(loop); }
   function init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', fn); };
     on('tut-skip', () => { if (T) go(T.i + 1); });
