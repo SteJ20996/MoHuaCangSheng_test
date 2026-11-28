@@ -6679,6 +6679,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.4: reaching the cave under a Ruomu root (where the Ruo flowers glow, fireflies around them) marks the first stretch of chapter two; the yellow beasts now tell of the Tubo and black water', root && drew && /土伯/.test(sayT) && /黑水/.test(sayT), { root, drew, sayT: sayT.slice(0, 40) });
         g.ents.list = g.ents.list.filter(e => e.type !== '土伯'); delete st.blood; delete st.tubo; delete st.roots; delete st.root1; st.yellow = 2;
       }
+      C.mode0 = C.mode; C.mode = 'full';   // v0.10.66 上線正式庫時補：后土、噎鳴是整章才有（v0.10.35），正式服預設只到第一段；下面兩段照整章測，量「放到哪裡」之前換回來
       { // v0.10.7 收第一段（使用者定：逍遙的土伯不追只守門）：捉螢做螢囊、若華摘放、后土初見
         const gt = B.gates.slice().sort((a, b) => Math.hypot(a.x - cB[0], a.y - cB[1]) - Math.hypot(b.x - cB[0], b.y - cB[1]))[0];
         const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|'), msg = () => g.msgText || '', bag0 = p.bag, sel0 = p.sel; p.bag = [];   // 囊先騰空（前面的測試塞滿了），最後放回去
@@ -6741,6 +6742,7 @@ const result = await page.evaluate(async () => {
         g.ents.list = g.ents.list.filter(e => e.type !== '后土'); for (const k of ['houtu', 'knotTip', 'fly', 'flyTip', 'hua', 'huaPut', 'huaTip']) delete st[k];
         p.bag = bag0; p.sel = sel0; p.hatIdle = false;
       }
+      C.mode = C.mode0; delete C.mode0;
       { // v0.10.8 第二章放到哪裡：測試服預設整章；只到第一段（正式服新連結）時，紙背離地縫比第一條根遠十四格以外走不過去
         const live = (window.XIEYI_SERVER || {}).name === '正式服', want = live ? 'first' : 'full';   // v0.10.15 上線時補：正式庫跑同一套，正式服預設只到第一段
         const full = XIEYI.Game.ch2Mode() === want && g.ch2Mode === want && C.mode === want;
@@ -7590,7 +7592,7 @@ const result = await page.evaluate(async () => {
           // 他在地上畫成「土正」；生存之道條目叫「根下的人」、內文的名字寫土正
           const H = E.add('后土', p.x + 1, p.y, { moveT: 99 }); const drawn = []; g.renderer.drawGlyph = function (ch) { drawn.push(ch); return dg.apply(this, arguments); }; g.renderer.draw(g, 0.016, 1); g.renderer.drawGlyph = dg; E.remove(H);
           CH2_HELP.names(false); const spans = [...document.querySelectorAll('#help .hou-name')];
-          r.look = { glyph: drawn.includes('土正') && !drawn.includes('后土'), help: g.helpIndexOf('根下的人') >= 0 && g.helpIndexOf('后土') < 0 && spans.length > 0 && spans.every(x => x.textContent === '土正' || x.textContent === 'Tuzheng'), entry: !/共工的兒子/.test(CH2_HELP.ENTRIES.find(x => x.t[0] === '根下的人').b[0]) };
+          r.look = { glyph: drawn.includes('土正') && !drawn.includes('后土'), help: XIEYI.Game.ch2Mode() !== 'full' ? g.helpIndexOf('根下的人') < 0 && g.helpIndexOf('后土') < 0 : g.helpIndexOf('根下的人') >= 0 && g.helpIndexOf('后土') < 0 && spans.length > 0 && spans.every(x => x.textContent === '土正' || x.textContent === 'Tuzheng'), entry: !/共工的兒子/.test(CH2_HELP.ENTRIES.find(x => x.t[0] === '根下的人').b[0]) };
           // 黃獸：第一頁不說名字、不說是誰的兒子；第五頁引五官（線索一）
           st.yellow = 0; C.talkYellow(); const y0 = txt(); close(); st.yellow = 4; C.talkYellow(); const y4 = txt(); close();
           r.yellow = { p0: /土正/.test(y0) && !/共工的兒子/.test(y0) && !/后土/.test(y0), five: /土正曰后土/.test(y4) && !!(st.clue && st.clue.five) };
@@ -8158,7 +8160,7 @@ const result = await page.evaluate(async () => {
           r.guide = { nw: !!hs && /不要麻/.test(hs.d) && !/幾束麻/.test(hs.d) };
           // 生存之道：死在紙背照地上的死法；三角的小事；不再寫「第一塊」
           const hz = [...document.querySelectorAll('#help .cols.zh-only li')].map(x => x.textContent).join('');
-          r.help = { die: /死在紙背，照地上的死法走/.test(hz) && /床邊醒來/.test(hz), three: /三角的小事/.test(hz) && !/各角還有一件小事/.test(hz), plate: !/第一塊紙/.test(hz) };
+          r.help = { die: /死在紙背，照地上的死法走/.test(hz) && /床邊醒來/.test(hz), three: (XIEYI.Game.ch2Mode() === 'full' ? /三角的小事/.test(hz) : !/三角的小事/.test(hz)) && !/各角還有一件小事/.test(hz), plate: !/第一塊紙/.test(hz) };
           // 噎鳴的下一步：交情是「透」的條件，不是聽不聽得進話
           r.yeming = !/交情夠兩邊才聽得進/.test(JSON.stringify(g.nextSteps()));
         } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
@@ -8204,7 +8206,7 @@ const result = await page.evaluate(async () => {
           r.step = { before: /震出了半截斷碑/.test(d0), after: /叫他的本名/.test(d1) };
           // 生存之道「結局」提到補救路（不提名字）
           const hz = [...document.querySelectorAll('#help .cols.zh-only li')].map(x => x.textContent).join('');
-          r.help = /地縫邊會震出半截斷碑/.test(hz);
+          r.help = XIEYI.Game.ch2Mode() === 'full' ? /地縫邊會震出半截斷碑/.test(hz) : !/地縫邊會震出半截斷碑/.test(hz);
           // 還願的結語：還沒下過紙背的指地縫，下去過的記一筆；都在最後那句之前
           const been = st.been; delete st.been; const e0 = g.endingText(); st.been = been || 1; const e1 = g.endingText(); if (!been) delete st.been;
           r.ending = { tear: e0.some(l => /紙撕開了一道縫/.test(l)), been: e1.some(l => /數日子/.test(l)), last: /北方的雪停了/.test(e0[e0.length - 1]) };
@@ -8375,12 +8377,12 @@ const result = await page.evaluate(async () => {
       { // v0.10.37（使用者：「生存之道要增加」）第二章的生存之道：一段「紙背」插在「活下去」與「操作」之間，中英日一條對一條、每條有提要；專題多一個大類；下一步的「細看」都找得到條目
         const H = XIEYI.Help, CH = window.CH2_HELP, d = CH && CH.done, T = XIEYI.HELP_TOPICS, G2 = window.HELP_GIST || {};
         const secs = ['zh', 'en', 'ja'].map(L => [...document.querySelectorAll('#help .cols.' + L + '-only h3')].map(h => h.textContent.trim()));
-        const m = H.zhIdx(), arr = m.sec[H.norm('紙背')] || [], E = CH ? CH.ENTRIES : [];
+        const m = H.zhIdx(), arr = m.sec[H.norm('紙背')] || [], full = XIEYI.Game.ch2Mode() === 'full', E0 = CH ? CH.ENTRIES : [], E = full ? E0 : E0.filter(e => e.first);
         const gists = arr.every(i => Array.isArray(G2[i]) && G2[i].length === 3 && G2[i].every(t => typeof t === 'string' && t.length >= 8 && t.length < 260));
         const top = T[T.length - 1] || {}, inTopic = new Set(H.topicIdx(top.subs ? top.subs.flatMap(x => x.k) : []));
-        const titles = E.every(e => g.helpIndexOf(e.t[0]) >= 0) && E.every(e => e.t.length === 3 && e.b.length === 3 && e.g && e.g.length === 3);
+        const titles = E.every(e => g.helpIndexOf(e.t[0]) >= 0) && E0.filter(e => E.indexOf(e) < 0).every(e => g.helpIndexOf(e.t[0]) < 0) && E0.every(e => e.t.length === 3 && e.b.length === 3 && e.g && e.g.length === 3);
         let cards = []; try { const src = (await (await fetch('ch2/back.js')).text()) + (await (await fetch('ch2/guide.js')).text()); cards = [...new Set([...src.matchAll(/help: '([^']+)'/g)].map(x => x[1]))]; } catch (e) { cards = ['?'] }
-        const lost = cards.filter(t => g.helpIndexOf(t) < 0);
+        const lost = cards.filter(t => g.helpIndexOf(t) < 0 && (full || E.some(e => e.t[0] === t)));
         ok('v0.10.37 (user): the manual gets a 紙背 section between 活下去 and 操作 in all three languages, one gist per entry; a 紙背 topic covers every entry; every chapter-two next-step card with 細看 finds its entry',
           !!d && d.n === E.length && arr.length === E.length && secs.every(x => x.length === 6 && x[3] !== x[4]) && H.norm(secs[0][3]) === H.norm('紙背') && H.norm(secs[0][4]) === H.norm('操作') && gists && top.g === '幽' && arr.every(i => inTopic.has(i)) && titles && cards.length >= 8 && !lost.length,
           { d, n: E.length, arr: arr.length, secs, gists, top: top.zh, cards: cards.length, lost });
