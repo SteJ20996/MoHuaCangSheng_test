@@ -1168,3 +1168,61 @@ html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kb
   html:not(.rot) #topright .hudbtns button::after { content: ''; position: absolute; inset: -12px -3px; }   /* 在 zoom .5 裡：看起來上下各多六點 */
   html:not(.rot) #btn-next::after { content: ''; position: absolute; inset: -14px -6px; }   /* 在 scale .5 裡：上下各多七點 */
 }
+
+/* v0.9.158 使用者：「手機版我覺得可以消除介面最下面的鍵位教程，從而可以多放幾個手機版按鈕」——按鍵列在觸控的畫面已經收起（v0.9.131 手機、v0.9.157 平板）；
+   四顆鈕左邊多兩行小鈕（src/touch.js 的 MORE）：睡、捉常駐，武、農、換、神、彈、天、艙、餵照情境才露出（跟按鍵列同一組情境）。
+   從四顆鈕旁邊往左排、上下兩行，跟四顆鈕底邊對齊；觀星時（#touchpad.gazing）只留「低頭」一顆。 */
+#tp-more { position: absolute; right: calc(16px + 136px + 10px + env(safe-area-inset-right, 0px)); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 40px); grid-auto-columns: 40px; gap: 8px; direction: rtl; pointer-events: none; }
+#tp-more button { position: relative; width: 40px; height: 40px; padding: 0; border-radius: 50%; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; direction: ltr; font: 17px/1 var(--font); color: var(--ink); background: rgba(239,229,207,.72); border: 2px solid rgba(28,26,23,.4); box-shadow: 0 2px 5px rgba(0,0,0,.18); transform: none; }
+#tp-more button.word { font: 10px/1 var(--ui); letter-spacing: -.02em; }
+#tp-more button.on { background: rgba(180,57,42,.8); color: #fff; border-color: var(--red-2); }
+#tp-more button.off { display: none; }
+#touchpad.gazing #tp-stick, #touchpad.gazing #tp-btns { display: none; }
+#touchpad.gazing #tp-more { right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }   /* 觀星：「低頭」挪到右下角 */
+@media (max-height: 500px) {
+  #tp-more { right: calc(16px + 118px + 8px + env(safe-area-inset-right, 0px)); bottom: calc(40px + env(safe-area-inset-bottom, 0px)); grid-template-rows: repeat(2, 34px); grid-auto-columns: 34px; gap: 6px; }
+  #tp-more button { width: 34px; height: 34px; font-size: 15px; }
+  #tp-more button.word { font-size: 9px; }
+}
+@media (max-height: 330px) {   /* iPhone SE 這種：具欄在 253 以下，兩行小鈕抬到它上面（底 70） */
+  #tp-more { right: calc(16px + 100px + 6px + env(safe-area-inset-right, 0px)); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); grid-template-rows: repeat(2, 30px); grid-auto-columns: 30px; gap: 5px; }
+  #tp-more button { width: 30px; height: 30px; font-size: 13px; }
+}
+  html.rot #tp-more { right: calc(16px + 118px + 8px + env(safe-area-inset-right, 0px)); bottom: calc(40px + env(safe-area-inset-bottom, 0px)); grid-template-rows: repeat(2, 34px); grid-auto-columns: 34px; gap: 6px; }
+  html.rot #tp-more button { width: 34px; height: 34px; font-size: 15px; }
+  html.rot #tp-more button.word { font-size: 9px; }
+@media (max-width: 330px) {
+  html.rot #tp-more { right: calc(16px + 100px + 6px + env(safe-area-inset-right, 0px)); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); grid-template-rows: repeat(2, 30px); grid-auto-columns: 30px; gap: 5px; }
+  html.rot #tp-more button { width: 30px; height: 30px; font-size: 13px; }
+}
+html.rot #touchpad.gazing #tp-more { right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+@media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) {   /* v0.9.157 那一套（平板、大手機）：一樣一半大，外面多一圈按得到的地方 */
+  html:not(.rot) #tp-more { right: calc(12px + 78px + 8px + env(safe-area-inset-right, 0px)); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); grid-template-rows: repeat(2, 22px); grid-auto-columns: 22px; gap: 8px; }
+  html:not(.rot) #tp-more button { width: 22px; height: 22px; font-size: 11px; border-width: 1px; }
+  html:not(.rot) #tp-more button.word { font-size: 6px; }
+  html:not(.rot) #tp-more button::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+  html:not(.rot) #touchpad.gazing #tp-more { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* v0.9.158 調整介面（src/layout.js）：每一塊一個朱色虛線框，拖動移位置；選中的框實線，正中那一條調大小、還原、視角、完成。
+   調整時觸控鈕露出來給人拖（不送鍵），情境鈕全部露出（看得到整組多大）；訊息那一塊放一則樣本。 */
+#layedit { position: fixed; inset: 0; z-index: 300; background: rgba(28,26,23,.10); touch-action: none; }
+#lay-frames { position: absolute; inset: 0; }
+.lay-frame { position: absolute; border: 2px dashed rgba(180,57,42,.75); background: rgba(180,57,42,.06); border-radius: 4px; cursor: move; touch-action: none; box-sizing: border-box; }
+.lay-frame.sel { border-style: solid; border-color: #b4392a; background: rgba(180,57,42,.16); }
+.lay-frame span { position: absolute; left: -2px; top: -15px; font: 10px/14px var(--ui); background: #b4392a; color: #fff; padding: 0 5px; border-radius: 3px 3px 0 0; white-space: nowrap; pointer-events: none; }
+#lay-bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; width: max-content; max-width: min(560px, calc(100% - 24px)); box-sizing: border-box; padding: 8px 12px; background: rgba(247,239,224,.97); border: 2px solid var(--ink); border-radius: 6px; font: 14px var(--font); box-shadow: 0 6px 20px rgba(28,26,23,.25); }
+#lay-bar #lay-name { flex-basis: 100%; text-align: center; font-weight: normal; color: var(--red-2); }
+#lay-bar button { min-width: 0; padding: 3px 12px; font: 14px/1.4 var(--font); }
+#lay-bar button:disabled { opacity: .4; }
+#lay-bar #lay-size { min-width: 3.2em; text-align: center; }
+#lay-bar .seg { display: inline-flex; gap: 2px; padding: 2px; border: 2px solid var(--ink); border-radius: 999px; }
+#lay-bar .seg button { padding: 1px 10px; border: 0; border-radius: 999px; background: transparent; transform: none; }
+#lay-bar .seg button.on { background: var(--ink); color: var(--paper); }
+#lay-bar #lay-done { background: var(--ink); color: var(--paper); }
+#lay-bar.pos-top { top: 6px; transform: translateX(-50%); } #lay-bar.pos-bot { top: auto; bottom: 6px; transform: translateX(-50%); }
+html.layedit #touchpad, html.layedit #touchpad * { pointer-events: none !important; }
+html.layedit #tp-more button.off { display: block; }
+#pause-view button { min-width: 0; }
+@media (max-height: 500px) { #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 12px; } #lay-bar button { padding: 2px 8px; font-size: 12px; } }
+html.rot #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 12px; } html.rot #lay-bar button { padding: 2px 8px; font-size: 12px; }
