@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.69';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.70';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -1270,9 +1270,12 @@
       if (!d || d.kind === 'water' || !(d.walk > 0) || !w.covered(p.x, p.y)) return false;
       const sh = w.roomShell(p.x, p.y); return !!sh && [...sh.values()].some(c => '磚甓門窗墟'.indexOf(c) >= 0);
     }
+    // v0.9.165（使用者：人間難度磚也擋不住魄）人站在擋得住魄的小屋裡（world.sheltered 照難度的 ghostRoom）：魄進不來，也隔著磚蝕不了心、吹不了燈；
+    // 原本只擋牠進屋，牠貼在磚上（磚格不算屋裡）照樣四格內蝕心，小屋等於白蓋
+    ghostKept() { const p = this.player; return !p.sailing && !p.swimming && this.world.sheltered(p.x, p.y, '魄'); }
     ghostTouch(e, dt) {   // 魄兩格內：手裡的光每息有 ents.snuffP 的機會被吹熄，SNUFF_TIME 息後才點得著（燈帽吹不熄，蠟燭燒得快，見 updateStats）
       const p = this.player, s = this.held(), it = s && ITEMS[s.n];
-      if (!it || !it.light || it.slot || p.snuffT > 0 || this.darkness() <= 0.5) return;
+      if (!it || !it.light || it.slot || p.snuffT > 0 || this.darkness() <= 0.5 || this.ghostKept()) return;
       if (Math.random() >= 1 - Math.pow(1 - this.ents.snuffP, dt)) return;
       p.snuffT = SNUFF_TIME; this.message(tr('魄撲上來，吹熄了手裡的「' + s.n + '」。' + SNUFF_TIME + ' 息後才點得著。', 'A wraith swooped in and blew out your ' + tn(s.n) + '. It won’t relight for ' + SNUFF_TIME + ' seconds.', '魄が飛びかかって、手の「' + tn(s.n) + '」を吹き消した。' + SNUFF_TIME + ' 秒は点かない。')); SFX.fail();
       if (!p.warned.snuff) { p.warned.snuff = true; this.toast(tr('吹燈', 'Snuffed', '吹き消された'), tr('魄會撲上來吹熄手裡的光，' + SNUFF_TIME + ' 息後才點得著。燈帽吹不熄，但魄近身時蠟燭燒三倍快；地上的燈、火、旺灶三格內才燒得死魄。', 'Wraiths swoop in and blow out the light in your hand; it won’t relight for ' + SNUFF_TIME + ' seconds. A lamp hat can’t be blown out, but its candle burns three times as fast while a wraith is close. Only a lamp, fire or blazing stove on the ground burns wraiths within 3 tiles.', '魄は飛びかかって手の明かりを吹き消す。' + SNUFF_TIME + ' 秒は点かない。灯の帽子は吹き消されないが、魄が近いと蝋燭が三倍速く燃える。魄を消せるのは地面の灯、火、強いかまどの三マス以内だけ。'), 7000); }
@@ -1664,7 +1667,7 @@
       const hat = this.hat();
       const otherLight = w.lightNear(p.x, p.y, 3) || this.heldLight() > 0 || this.ents.dragonNear(p.x, p.y, 3);   // 三格內有別的光，燈帽先熄著
       p.hatIdle = !!(this.under() && dark > 0.5 && this.heldLight() > 0);   // v0.10.7：記下來給 hatLight()——只在紙背、手上有光（螢囊、火把）時，升級過的燈帽才真的熄掉；地上照舊（燈旁熄了會讓虎豹、魄不怕人，v0.10.8 自查改）
-      if (dark > 0.5 && hat && hat.fuel > 0 && !otherLight && !(this.ch2 && this.ch2.hatOut && this.ch2.hatOut())) { const was = hat.fuel; hat.fuel = Math.max(0, hat.fuel - dt * (this.ents.ghostNear(p.x, p.y, 2) ? HAT_GHOST_BURN : 1));   // 魄兩格內：蠟燭燒三倍快   // v0.10.40 窮奇撲首、燈帽滅著時不燒
+      if (dark > 0.5 && hat && hat.fuel > 0 && !otherLight && !(this.ch2 && this.ch2.hatOut && this.ch2.hatOut())) { const was = hat.fuel; hat.fuel = Math.max(0, hat.fuel - dt * (this.ents.ghostNear(p.x, p.y, 2) && !this.ghostKept() ? HAT_GHOST_BURN : 1));   // 魄兩格內：蠟燭燒三倍快   // v0.10.40 窮奇撲首、燈帽滅著時不燒
         this.candleCue(was, hat.fuel);   // 剩六十、二十息各響一聲（v0.9.123）
         if (hat.fuel <= 0) { this.toast(tr('燈帽暗了', 'Lamp hat out', '灯の帽子が消えた'), tr('蠟燭燒完了。選中蠟燭按 V 續上。', 'The candle burned down. Select a candle and press V to refit it.', '蝋燭が燃え尽きた。蝋燭を選んで V で継ごう。')); this.barSig = ''; } }
       // 力：每兩息回一點；愜意：每十五息掉一點
@@ -1701,11 +1704,12 @@
       }
       // 魄：四格內、身上與三格內都無光，蝕心耗力（人間初履每息 −4、宗師 −5）；屋裡沒燈而八格內有魄繞著，愜意也緩緩掉
       const unlit = dark > 0.5 && !this.hasLight() && !w.lightNear(p.x, p.y, 3) && !(p.reviveT > 0);   // 逍遙站起來那三息，魄也蝕不了心（v0.9.65）
-      if (unlit && !this.ents.ghostNear(p.x, p.y, 4) && this.ents.ghostNear(p.x, p.y, ROOM_DREAD_R) && this.indoors() && !this.mingNow) {   // 明：月照進窗，屋裡不算沒燈（v0.9.69）
+      const kept = this.ghostKept(), near4 = !kept && this.ents.ghostNear(p.x, p.y, 4);   // v0.9.165：擋得住魄的小屋裡，屋外的魄蝕不進來，只讓沒點燈的屋裡發毛
+      if (unlit && !near4 && this.ents.ghostNear(p.x, p.y, ROOM_DREAD_R) && (kept || this.indoors()) && !this.mingNow) {   // 明：月照進窗，屋裡不算沒燈（v0.9.69）
         p.san = Math.max(0, p.san - ROOM_DREAD * dt * this.sanFastK());   // v0.9.100：一夜掉的照人間原本、逍遙以外快一成五
         if (!p.warned.dread) { p.warned.dread = true; this.toast(tr('屋外有魄', 'Wraiths outside', '外に魄がいる'), tr('屋裡沒燈，心裡發毛，愜意慢慢掉。屋裡點一盞燈（三格內），魄就近不了。', 'No lamp indoors, and it unsettles you: ease slowly falls. Light a lamp inside (within 3 tiles) and wraiths can’t come near.', '家の中に灯がなく、ぞっとして愜意がじわじわ減る。家の中に灯を一つ点ければ（三マス以内）、魄は近づけない。'), 7000); }
       }
-      if (unlit && this.ents.ghostNear(p.x, p.y, 4)) { p.san = Math.max(0, p.san - this.diff.ghostSan * dt * this.mealK('冉遺')); p.sta = Math.max(0, p.sta - 2 * dt * drain); if (!p.warned.drain) { p.warned.drain = true; this.toast(tr('魄近身', 'A wraith is near', '魄が近い'), tr('心裡發涼，手腳發軟。點亮火把或蠟燭。', 'A chill in your heart, weakness in your limbs. Light a torch or a candle.', '胸が冷え、手足の力が抜ける。松明か蝋燭を灯そう。')); } }
+      if (unlit && near4) { p.san = Math.max(0, p.san - this.diff.ghostSan * dt * this.mealK('冉遺')); p.sta = Math.max(0, p.sta - 2 * dt * drain); if (!p.warned.drain) { p.warned.drain = true; this.toast(tr('魄近身', 'A wraith is near', '魄が近い'), tr('心裡發涼，手腳發軟。點亮火把或蠟燭。', 'A chill in your heart, weakness in your limbs. Light a torch or a candle.', '胸が冷え、手足の力が抜ける。松明か蝋燭を灯そう。')); } }
       this.chokeTick(dt);   // 窒（v0.8.25）：鎖喉，力與愜意掉，力光了照力盡掉命
       this.fireTick(dt);    // 畢方的訛火（v0.8.25）
       this.gongTick(dt);    // 共工的淖、泥、焦（v0.9）
