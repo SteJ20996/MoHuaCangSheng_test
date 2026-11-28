@@ -97,10 +97,10 @@
         'Have a light before dark: a torch (火把) in your hand or a lamp hat (燈帽) on your head. Wraiths come from night ' + g.diff.ghost + ', and they fear light. When you are tired, press D-pad ↓ (or flick the right stick down) beside a bed to sleep till morning.',
         '暗くなる前に明かりを用意しよう。「松明」を手に持つか、「灯の帽子」をかぶる。' + g.diff.ghost + ' 夜目から魄が出る。魄は光を嫌う。疲れたら寝床のそばで十字キー ↓（か右スティックを下にはじく）で、朝まで眠る。'] },
     { id: 'more', title: ['換兵器與其他的鍵', 'Switching tools, and other keys', '道具の替え方とほかのキー'], info: true, hl: '#keys',
-      kb: () => ['' + K('P') + ' 換武器、' + K('O') + ' 換農具、' + K('/') + ' 兩樣互換。其他的鍵都寫在畫面最底下那一排：' + K('J') + ' 見聞錄、' + K('K') + ' 農書、' + K('H') + ' 生存之道（什麼都查得到）、' + K('Esc') + ' 暫停。暫停面板裡可以再走一遍教程。',
+      kb: () => ['' + K('P') + ' 換武器、' + K('O') + ' 換農具、' + K('/') + ' 兩樣互換。其他的鍵都寫在畫面最底下那一排：' + K('J') + ' 見聞錄、' + K('K') + ' 農書、' + K('H') + ' 生存之道（什麼都查得到）、' + K('Esc') + ' 暫停。暫停面板裡可以再引一遍路。',
         K('P') + ' switches weapons, ' + K('O') + ' farm tools, ' + K('/') + ' swaps between them. The other keys are listed along the very bottom: ' + K('J') + ' journal, ' + K('K') + ' almanac, ' + K('H') + ' The Way to Survive (you can look anything up there), ' + K('Esc') + ' pause. The pause panel can run this tutorial again.',
         K('P') + ' で武器、' + K('O') + ' で農具を替え、' + K('/') + ' で両者を入れ替える。ほかのキーは画面のいちばん下の列に並んでいる：' + K('J') + ' 見聞録、' + K('K') + ' 農書、' + K('H') + ' 生存の道（何でも調べられる）、' + K('Esc') + ' 一時停止。一時停止画面から、この手引きをもう一度やり直せる。'],
-      pad: () => [P('zl') + ' 拿出武器、再按換右邊一把，' + P('zr') + ' 是農具；按著它們把右搖桿往左右撥，一格一格換；按左搖桿兩樣互換。少用的都在 ' + P('b') + ' 的指令盤裡：見聞錄、農書、生存之道（什麼都查得到）、觀天、寫生……右搖桿往左撥是見聞錄、往右撥是農書。' + P('plus') + ' 暫停；暫停面板裡可以再走一遍教程，也能調手柄。',
+      pad: () => [P('zl') + ' 拿出武器、再按換右邊一把，' + P('zr') + ' 是農具；按著它們把右搖桿往左右撥，一格一格換；按左搖桿兩樣互換。少用的都在 ' + P('b') + ' 的指令盤裡：見聞錄、農書、生存之道（什麼都查得到）、觀天、寫生……右搖桿往左撥是見聞錄、往右撥是農書。' + P('plus') + ' 暫停；暫停面板裡可以再引一遍路，也能調手柄。',
         P('zl') + ' takes out a weapon and, pressed again, the next one; ' + P('zr') + ' does the same for farm tools; hold either and flick the right stick left or right to step one slot; press the left stick to swap the two. Everything else is on the ' + P('b') + ' command wheel: journal, almanac, The Way to Survive (you can look anything up there), sky, sketch… Flick the right stick left for the journal, right for the almanac. ' + P('plus') + ' pauses; the pause panel can run this tutorial again and set up the pad.',
         P('zl') + ' で武器を取り出し、もう一度で右隣へ。' + P('zr') + ' は農具。押したまま右スティックを左右にはじくと一つずつ替わる。左スティック押しこみで両者を入れ替える。あまり使わないものは ' + P('b') + ' の指令盤にある：見聞録、農書、生存の道（何でも調べられる）、空を見る、写生……右スティックを左にはじくと見聞録、右にはじくと農書。' + P('plus') + ' で一時停止。一時停止画面から、この手引きのやり直しやパッドの設定ができる。'] },
     // v0.9.160（〈二百一十五〉1）最後一步教「下一步」：打開一次、合上才算（同地圖那一步）
@@ -143,7 +143,7 @@
     night: (g) => ['天黑以前要有光：做「火把」拿在手上，或做「燈帽」戴著。第 ' + g.diff.ghost + ' 夜起有魄，牠們怕光。累了，在床邊點 ' + B('睡') + '，一覺到天亮。',
       'Have a light before dark: a torch (火把) in your hand or a lamp hat (燈帽) on your head. Wraiths come from night ' + g.diff.ghost + ', and they fear light. When you are tired, tap ' + B('Sleep') + ' beside a bed to sleep till morning.',
       '暗くなる前に明かりを用意しよう。「松明」を手に持つか、「灯の帽子」をかぶる。' + g.diff.ghost + ' 夜目から魄が出る。魄は光を嫌う。疲れたら寝床のそばで ' + B('眠る') + ' をタップして、朝まで眠る。'],
-    more: () => ['四顆鈕旁邊的小鈕照情境出現：' + B('武') + ' 換武器、' + B('農') + ' 換農具、' + B('換') + ' 兩樣互換，' + B('捉') + '、' + B('天') + '（觀天）這些用得到時才有。右上的「暫停」裡有生存之道（什麼都查得到）、教程，還有「調整介面」：每顆鈕都能移、放大縮小、藏起來。',
+    more: () => ['四顆鈕旁邊的小鈕照情境出現：' + B('武') + ' 換武器、' + B('農') + ' 換農具、' + B('換') + ' 兩樣互換，' + B('捉') + '、' + B('天') + '（觀天）這些用得到時才有。右上的「暫停」裡有生存之道（什麼都查得到）、引路，還有「調整介面」：每顆鈕都能移、放大縮小、藏起來。',
       'The small buttons beside the four appear when they apply: ' + B('Weap') + ' switches weapons, ' + B('Tool') + ' farm tools, ' + B('Swap') + ' swaps the two; ' + B('Catch') + ', ' + B('Sky') + ' and the rest show up when you can use them. “Pause” at the top right has The Way to Survive (you can look anything up there), the tutorial, and “Arrange the screen”: every button can be moved, resized or hidden.',
       '四つのボタンの横の小さなボタンは、使えるときに出てくる：' + B('武器') + ' で武器、' + B('農具') + ' で農具を替え、' + B('替え') + ' で両者を入れ替える。' + B('捕る') + '・' + B('空') + 'なども使えるときだけ出る。右上の「一時停止」に生存の道（何でも調べられる）、手引き、「画面の配置」がある：どのボタンも動かせ、大きさを変え、隠せる。'],
     next: () => ['最後一件：不知道接下來做什麼，就點正上方的「下一步」。它照你現在的進度建議幾個方向；這是開放世界，只是建議。打開看看，再點「知道了」合上。',
@@ -160,7 +160,7 @@
 
   function render() {
     if (!T) return; const st = STEPS[T.i], g = T.g, t = st[T.mode](g);
-    $('tut-head').innerHTML = '<b>' + tr('教程', 'Tutorial', '手引き') + '</b><span>' + (T.i + 1) + '／' + STEPS.length + '</span><b class="tut-title">' + tr(st.title[0], st.title[1], st.title[2]) + '</b>';
+    $('tut-head').innerHTML = '<b>' + tr('引路', 'Tutorial', '手引き') + '</b><span>' + (T.i + 1) + '／' + STEPS.length + '</span><b class="tut-title">' + tr(st.title[0], st.title[1], st.title[2]) + '</b>';
     $('tut-body').innerHTML = tr(t[0], t[1], t[2]);
     $('tut-skip').classList.toggle('hidden', !!st.info);
     $('tut-next').classList.toggle('hidden', !st.info);
@@ -177,8 +177,8 @@
   function finish(done) {
     if (!T) return; const g = T.g, mode = T.mode; T = null; hl(null);
     $('tut').classList.add('hidden'); store(mode);
-    if (done && g && g.toast) g.toast(tr('教程走完了', 'Tutorial done', '手引きはおしまい'), mode === 'touch'   // v0.9.160 也指「下一步」；觸控的沒有 H、I
-      ? tr('不知道做什麼，點正上方的「下一步」；忘了什麼，「暫停」裡有生存之道，也可以再走一遍教程。', 'When you don’t know what to do, tap “Next step” at the top; if you forget something, “Pause” has The Way to Survive and can run the tutorial again.', '何をすればいいかわからなければ、真上の「次の一歩」をタップ。何か忘れたら、「一時停止」に生存の道があり、手引きもやり直せる。')
+    if (done && g && g.toast) g.toast(tr('引路走完了', 'Tutorial done', '手引きはおしまい'), mode === 'touch'   // v0.9.160 也指「下一步」；觸控的沒有 H、I
+      ? tr('不知道做什麼，點正上方的「下一步」；忘了什麼，「暫停」裡有生存之道，也可以再引一遍路。', 'When you don’t know what to do, tap “Next step” at the top; if you forget something, “Pause” has The Way to Survive and can run the tutorial again.', '何をすればいいかわからなければ、真上の「次の一歩」をタップ。何か忘れたら、「一時停止」に生存の道があり、手引きもやり直せる。')
       : mode === 'pad' ? tr('不知道做什麼，' + P('b') + ' 指令盤裡有「下一步」；忘了哪個鍵，那裡也有生存之道。暫停面板裡可以再走一遍。', 'When you don’t know what to do, the ' + P('b') + ' command wheel has “Next step”; if you forget a button, The Way to Survive is there too. The pause panel can run the tutorial again.', '何をすればいいかわからなければ、' + P('b') + ' の指令盤に「次の一歩」がある。ボタンを忘れたら、生存の道もそこに。一時停止画面からもう一度やり直せる。')
       : tr('不知道做什麼，按 I 或點正上方的「下一步」；忘了哪個鍵，按 H 看生存之道。暫停面板裡可以再走一遍。', 'When you don’t know what to do, press I or click “Next step” at the top; if you forget a key, press H for The Way to Survive. The pause panel can run the tutorial again.', '何をすればいいかわからなければ、I か真上の「次の一歩」を。キーを忘れたら H で生存の道を。一時停止画面からもう一度やり直せる。'), 8000);
   }
@@ -192,12 +192,12 @@
     if (!g || !g.talk || (!manual && seen())) return false;
     const pad = !!(root.PAD && PAD.last === 'pad') || !!(navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(Boolean));
     const touch = !pad && !!(root.TOUCH && TOUCH.pref());   // v0.9.160 搖桿與按鈕開著（觸控的裝置預設開）：觸控教程排第一個
-    const kb = { label: tr('鍵盤教程', 'Keyboard tutorial', 'キーボードの手引き'), fn: () => begin(g, 'kb') }, pd = { label: tr('手柄教程', 'Gamepad tutorial', 'ゲームパッドの手引き'), fn: () => begin(g, 'pad') };
-    const tc = { label: tr('觸控教程', 'Touch tutorial', 'タッチの手引き'), fn: () => begin(g, 'touch') };
-    g.talk(tr('教程', 'Tutorial', '手引き'), [
-      tr('要不要跟著教程走一遍？一步一步教你每個鍵是做什麼的：照著做了，才往下一步。遊戲照走，隨時可以結束。', 'Would you like a tutorial? It shows you what each key does, one step at a time: do what it says and it moves on. The game keeps running, and you can stop at any time.', '手引きをやってみる？キーが何をするか、一歩ずつ教える。言われたとおりにやれば次へ進む。ゲームは止まらず、いつでもやめられる。'),
+    const kb = { label: tr('鍵盤引路', 'Keyboard tutorial', 'キーボードの手引き'), fn: () => begin(g, 'kb') }, pd = { label: tr('手柄引路', 'Gamepad tutorial', 'ゲームパッドの手引き'), fn: () => begin(g, 'pad') };
+    const tc = { label: tr('觸控引路', 'Touch tutorial', 'タッチの手引き'), fn: () => begin(g, 'touch') };
+    g.talk(tr('引路', 'Tutorial', '手引き'), [
+      tr('要不要有人引路？紅框一步一步領你走，看每個鍵是做什麼的：照著做了，才往下走。遊戲照走，隨時可以結束。', 'Would you like a tutorial? It shows you what each key does, one step at a time: do what it says and it moves on. The game keeps running, and you can stop at any time.', '手引きをやってみる？キーが何をするか、一歩ずつ教える。言われたとおりにやれば次へ進む。ゲームは止まらず、いつでもやめられる。'),
       tr('用鍵盤、滑鼠玩的選「鍵盤」，用手柄玩的選「手柄」，用手指點螢幕的選「觸控」。', 'Pick Keyboard if you play with keyboard and mouse, Gamepad if you play with a controller, Touch if you tap the screen.', 'キーボードとマウスで遊ぶなら「キーボード」、コントローラーなら「ゲームパッド」、画面をタップして遊ぶなら「タッチ」を選ぼう。'),
-    ], (pad ? [pd, kb, tc] : touch ? [tc, kb, pd] : [kb, pd, tc]).concat([{ label: tr('不用了', 'No thanks', 'いらない'), fn: () => { if (T) finish(false); store('off'); if (g.toast) g.toast(tr('教程', 'Tutorial', '手引き'), tr('想看的時候，暫停面板裡有「教程」。', 'Whenever you want it, the pause panel has “Tutorial”.', 'やりたくなったら、一時停止画面に「手引き」がある。'), 5000); } }]));
+    ], (pad ? [pd, kb, tc] : touch ? [tc, kb, pd] : [kb, pd, tc]).concat([{ label: tr('不用了', 'No thanks', 'いらない'), fn: () => { if (T) finish(false); store('off'); if (g.toast) g.toast(tr('引路', 'Tutorial', '手引き'), tr('想看的時候，暫停面板裡有「引路」。', 'Whenever you want it, the pause panel has “Tutorial”.', 'やりたくなったら、一時停止画面に「手引き」がある。'), 5000); } }]));
     return true;
   }
   function tick(dt) {
