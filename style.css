@@ -1105,6 +1105,12 @@ html.demo #soulring::before, html.demo #soulring::after, html.demo #soulring .st
 .next-card h3 { margin: 2px 0 4px; font-size: 18px; }
 .next-card p { margin: 0; font-size: 14px; line-height: 1.6; }
 .next-card .next-at { margin-top: 4px; color: var(--red-2); }
+/* v0.9.164 魄夜的準備清單：做到一樣勾一樣 */
+.next-card .next-chk { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; line-height: 1.5; }
+.next-card .next-chk li { position: relative; padding-left: 22px; margin: 0; }
+.next-card .next-chk li::before { content: ''; position: absolute; left: 0; top: .2em; width: 13px; height: 13px; border: 1.5px solid var(--ink-2); border-radius: 2px; background: rgba(255,255,255,.4); }
+.next-card .next-chk li.on { color: var(--ink-2); }
+.next-card .next-chk li.on::after { content: ''; position: absolute; left: 5px; top: .05em; width: 5px; height: 11px; border: solid var(--red); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 .next-card .next-help { margin-top: 6px; padding: 1px 10px; font-size: 13px; }
 #pause .pause-sound { align-items: center; gap: 10px; } #pause .pause-sound .lab { font-size: 14px; }   /* v0.9.147 暫停面板的聲音開關（跟起始頁那一組同一套 data-sound） */
 #pause .seg { display: inline-flex; gap: 2px; padding: 2px; border: 2px solid var(--ink); border-radius: 999px; }
