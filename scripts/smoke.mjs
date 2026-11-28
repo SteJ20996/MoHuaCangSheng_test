@@ -8098,6 +8098,19 @@ const result = await page.evaluate(async () => {
         ok('v0.10.60: Hundun has no face — blades find “nothing to strike”; without a pick nothing happens; with a pick, facing the glowing opening, a few blows (by difficulty) open it and another glows; a blow on the beat where the warning lay interrupts and the opening starts over; song and dance alternate', !r.err && r.chisel && Object.values(r.chisel).every(Boolean), { chisel: r.chisel, err: r.err });
         ok('v0.10.60: the paper turns at half speed; from the rift (or Houtu) you can follow the rope back, openings kept; inside, Houtu (not a target now) takes you back to the rift; the strands cannot be cut now (v0.10.61); seven open and Hundun comes apart into light, Houtu says only “I did not lie to you.”, then Through; a full turn first is Turned over, the fontanel sealed again; the help entry says so', !r.err && r.flow && Object.values(r.flow).every(Boolean) && r.exit && Object.values(r.exit).every(Boolean) && r.end && r.end.done && r.end.tou && r.fan && r.help, { flow: r.flow, exit: r.exit, ckInfo: r.ckInfo, end: r.end, fan: r.fan, help: r.help, err: r.err });
       }
+      { // v0.10.63（合第一章 v0.9.158）觸控的「天」在紙背是 T 低頭看紙：寫成「紙」，看紙時寫「抬頭」
+        const r = {}, was63 = g.under(), px63 = p.x, py63 = p.y, keep63 = JSON.stringify(p.ch2), hat63 = JSON.stringify(p.worn['帽'] || null);
+        try {
+          C.noCut = true; if (!was63) C.cross('back'); for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1);
+          TOUCH.setPref(true); g.keysSig = ''; g.keysCtx(); TOUCH.tick();
+          const b = document.querySelector('#tp-more button[data-k="KeyT"]'), vis = () => !!b && getComputedStyle(b).display !== 'none';
+          r.paper = vis() && b.textContent === '紙';
+          C.lookDown(); TOUCH.tick(); r.up = vis() && b.textContent === '抬頭';
+          if (C.look) C.look = null; TOUCH.tick(); r.back = b.textContent === '紙';
+        } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+        finally { TOUCH.setPref(false); try { localStorage.removeItem(TOUCH.KEY); } catch (e) { } TOUCH.tick(); if (!was63 && g.under()) C.cross('front'); C.noCut = false; p.x = p.rx = px63; p.y = p.ry = py63; p.ch2 = JSON.parse(keep63); const h63 = JSON.parse(hat63); if (h63) p.worn['帽'] = h63; else delete p.worn['帽']; g.barSig = ''; }   // 進出紙背會動 been 與燈帽：照別的段落還原
+        ok('v0.10.63: on the back of the paper the touch Sky button is T to look down at the paper — it reads 紙, and 抬頭 while looking', !r.err && r.paper && r.up && r.back, r);
+      }
       { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
         const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;
         const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
@@ -9616,7 +9629,7 @@ try {
       const r = await pg.evaluate(() => {
         document.querySelectorAll('.toast').forEach(e => e.remove());
         const box = (el) => { if (!el) return null; const s = getComputedStyle(el); if (s.display === 'none' || s.visibility === 'hidden') return null; const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 ? [b.left, b.top, b.right, b.bottom] : null; };
-        const parts = { vitals: '#vitals', worn: '#worn', stick: '#tp-stick', e: '#tp-btns .tp-e', f: '#tp-btns .tp-f', v: '#tp-btns .tp-v', c: '#tp-btns .tp-c', status: '#status', btns: '#topright .hudbtns', toolbar: '#toolbar', bagbar: '#bagbar' };
+        const parts = { vitals: '#vitals', worn: '#worn', stick: '#tp-stick', e: '#tp-btns .tp-e', f: '#tp-btns .tp-f', v: '#tp-btns .tp-v', c: '#tp-btns .tp-c', more: '#tp-more', status: '#status', btns: '#topright .hudbtns', toolbar: '#toolbar', bagbar: '#bagbar' };
         const B = {}; for (const k in parts) B[k] = box(document.querySelector(parts[k]));
         const hits = [], ks = Object.keys(B).filter(k => B[k]);
         for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = B[ks[i]], b = B[ks[j]], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(ks[i] + '×' + ks[j] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
@@ -9644,7 +9657,7 @@ try {
         const g = XIEYI.game; document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden');
         if (window.TOUCH) TOUCH.tick(); g.nextAt = 0; g.placeNext(); g.toast('測試訊息的標題', '一則訊息的內文，長一點，看它多寬。', 8000); await new Promise(res => setTimeout(res, 400));
         const box = (sel) => { const el = document.querySelector(sel); if (!el || getComputedStyle(el).display === 'none' || !el.getClientRects().length) return null; const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 ? [b.left, b.top, b.right, b.bottom] : null; };
-        const parts = { seal: '#seal', vitals: '#vitals', worn: '#worn', stick: '#tp-stick', e: '#tp-btns .tp-e', f: '#tp-btns .tp-f', v: '#tp-btns .tp-v', c: '#tp-btns .tp-c', status: '#status', beads: '#jingbeads', ring: '#soulring', cour: '#courlabel', btns: '#topright .hudbtns', next: '#btn-next', toolbar: '#toolbar', msg: '#msg', toast: '.toast' };
+        const parts = { seal: '#seal', vitals: '#vitals', worn: '#worn', stick: '#tp-stick', e: '#tp-btns .tp-e', f: '#tp-btns .tp-f', v: '#tp-btns .tp-v', c: '#tp-btns .tp-c', more: '#tp-more', status: '#status', beads: '#jingbeads', ring: '#soulring', cour: '#courlabel', btns: '#topright .hudbtns', next: '#btn-next', toolbar: '#toolbar', msg: '#msg', toast: '.toast' };
         const B = {}; for (const k in parts) B[k] = box(parts[k]);
         const labels = (() => { let u = null; document.querySelectorAll('#vitals, #vitals *').forEach(el => { if (!el.getClientRects().length) return; const b = el.getBoundingClientRect(); if (b.width < 1) return; u = u ? [Math.min(u[0], b.left), Math.min(u[1], b.top), Math.max(u[2], b.right), Math.max(u[3], b.bottom)] : [b.left, b.top, b.right, b.bottom]; }); return u; })(); B.vitals = labels;
         const hits = [], ks = Object.keys(B).filter(k => B[k]);
@@ -9661,6 +9674,67 @@ try {
     const bad = Object.keys(T).filter(k => T[k].hits.length || T[k].off.length || T[k].keys || T[k].totem || !halfOk(T[k], D[k]) || T[k].tile !== D[k].tile || !T[k].hitTpe);
     ok2('v0.9.157 (user: “all buttons and the map at least 50% smaller on mobile, not the game view”): on touch screens 500+ high (950×590, 1180×735, an upright 820×1180 tablet) the seal, ring and minimap, tool slots, top-right buttons, status line, Next step button, toasts, prompt, stick and four buttons are at most half their desktop size, the key list and Raiment switch are gone, nothing covers anything or leaves the screen, the tile size is unchanged, and a touch just outside a button still presses it',
       bad.length === 0, bad.length ? Object.fromEntries(bad.map(k => [k, { touch: T[k], desk: D[k].sz }])) : Object.fromEntries(Object.keys(T).map(k => [k, T[k].sz])));
+  }
+  { // v0.9.158 使用者：「手機版…消除介面最下面的鍵位教程，從而可以多放幾個手機版按鈕」——四顆鈕左邊兩行情境鈕：睡、捉常駐，其餘照按鍵列的情境；按下去送的是同一個鍵；觀星時只留「低頭」
+    const c = await browser.newContext({ viewport: { width: 750, height: 342 }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.158 page: ' + e.message));
+    await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+    const r = await pg.evaluate(async () => {
+      const g = XIEYI.game, p = g.player, wait = (ms) => new Promise(res => setTimeout(res, ms)); document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden');
+      const shown = () => [...document.querySelectorAll('#tp-more button')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.k);
+      g.keysSig = ''; g.keysCtx(); TOUCH.tick(); await wait(50); const s0 = shown();
+      p.tools = [{ n: '石刀', c: 1, dur: 30 }, { n: '石鎬', c: 1, dur: 30 }]; p.tool = -1; g.buildBag(); g.keysSig = ''; g.keysCtx(); TOUCH.tick(); await wait(50); const s1 = shown();
+      const tap = async (k) => { const b = document.querySelector('#tp-more button[data-k="' + k + '"]'), q = b.getBoundingClientRect(), o = { bubbles: true, pointerId: 7, clientX: q.left + q.width / 2, clientY: q.top + q.height / 2, isPrimary: true, pointerType: 'touch' }; b.dispatchEvent(new PointerEvent('pointerdown', o)); await wait(30); b.dispatchEvent(new PointerEvent('pointerup', o)); await wait(30); };
+      await tap('KeyP'); const weap = p.tool >= 0 && g.toolGroup(p.tools[p.tool].n) === 'weapon'; await tap('Slash'); const swapped = p.tool >= 0 && g.toolGroup(p.tools[p.tool].n) === 'farm';
+      const mb = document.getElementById('tp-more').getBoundingClientRect(), eb = document.querySelector('#tp-btns .tp-e').getBoundingClientRect(), fb = document.querySelector('#tp-btns .tp-f').getBoundingClientRect(), hb = document.querySelector('#tp-more button[data-k="KeyR"]').getBoundingClientRect();
+      const beside = mb.right <= fb.left + 1 && Math.abs(mb.bottom - eb.bottom) < 2 && hb.right > mb.right - hb.width - 1;   // 兩行小鈕在四顆鈕左邊、底邊對齊，第一顆（睡）靠四顆鈕那一邊
+      g.gaze = { s: 1, dir: 0 }; TOUCH.tick(); await wait(50); const gz = shown(), gzLab = (document.querySelector('#tp-more button[data-k="KeyT"]') || {}).textContent, gzHid = getComputedStyle(document.getElementById('tp-btns')).display === 'none';
+      g.gaze = null; TOUCH.tick(); await wait(50); const back = shown();
+      return { s0, s1, weap, swapped, beside, gz, gzLab, gzHid, back };
+    });
+    await c.close();
+    ok2('v0.9.158 (user: “drop the key list at the bottom on mobile and put more buttons there”): beside the four touch buttons two rows of small ones — Sleep and Catch always, the rest by the same context as the key list (Weapon, Tool, Swap once you carry both, Sky above ground); tapping one sends that key (Weapon takes up the blade, Swap the pick); while stargazing only Look down stays',
+      r.s0.join() === 'KeyR,Equal,KeyT' && r.s1.join() === 'KeyR,Equal,KeyP,KeyO,Slash,KeyT' && r.weap && r.swapped && r.beside && r.gz.join() === 'KeyT' && /低頭/.test(r.gzLab || '') && r.gzHid && r.back.join() === r.s1.join(), r);
+  }
+  { // v0.9.158 使用者：「能不能做一個讓玩家自己設置各個地方按鍵的位置和大小這個功能？」「並還有玩家設置遊戲視角高低的功能」——暫停面板「調整介面」：拖動移位置、＋－調大小、還原；記在本機，重開還在；視角四檔改一格多大
+    const c = await browser.newContext({ viewport: { width: 750, height: 342 }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.158 layout page: ' + e.message));
+    const boot = async () => { await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_LAYOUT, null, { timeout: 15000 }); await pg.waitForTimeout(800); };
+    await boot();
+    const r = await pg.evaluate(async () => {
+      const g = XIEYI.game, p = g.player, L = XIEYI_LAYOUT, wait = (ms) => new Promise(res => setTimeout(res, ms)); try { localStorage.removeItem(L.KEY); localStorage.removeItem(L.VKEY); } catch (e) { } L.apply();
+      document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden');
+      const R = (sel) => { const q = document.querySelector(sel).getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width }; };
+      const st0 = R('#tp-stick');
+      g.togglePause(); await wait(100); document.getElementById('pause-layout').click(); await wait(200);
+      const opened = !document.getElementById('layedit').classList.contains('hidden') && g.panelOpen() && document.documentElement.classList.contains('layedit') && !document.getElementById('pause').classList.contains('hidden') === false;
+      const ids = [...document.querySelectorAll('.lay-frame')].map(f => f.dataset.id), padShown = !document.getElementById('touchpad').classList.contains('hidden');
+      const x0 = p.x; document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', bubbles: true })); await wait(300); document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd', bubbles: true })); const noWalk = p.x === x0;
+      const drag = (id, dx, dy) => { const f = document.querySelector('.lay-frame[data-id="' + id + '"]'), q = f.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, o = (cx, cy) => ({ bubbles: true, pointerId: 11, clientX: cx, clientY: cy, isPrimary: true, pointerType: 'touch' });
+        f.dispatchEvent(new PointerEvent('pointerdown', o(x, y))); f.dispatchEvent(new PointerEvent('pointermove', o(x + dx / 2, y + dy / 2))); f.dispatchEvent(new PointerEvent('pointermove', o(x + dx, y + dy))); f.dispatchEvent(new PointerEvent('pointerup', o(x + dx, y + dy))); };
+      drag('stick', 40, -20); await wait(50); const st1 = R('#tp-stick'); const moved = Math.abs(st1.x - st0.x - 40) < 1.5 && Math.abs(st1.y - st0.y + 20) < 1.5;
+      document.getElementById('lay-plus').click(); document.getElementById('lay-plus').click(); await wait(50); const st2 = R('#tp-stick'); const bigger = Math.abs(st2.w / st0.w - 1.2) < 0.02 && /120%/.test(document.getElementById('lay-size').textContent);
+      drag('btns', -5000, 0); await wait(50); const b1 = R('#tp-btns'); const kept = b1.x >= 7 && b1.x <= innerWidth;   // 拖不出畫面
+      document.getElementById('lay-done').click(); await wait(200);
+      const closed = document.getElementById('layedit').classList.contains('hidden') && !g.panelOpen() && !document.documentElement.classList.contains('layedit') && !document.getElementById('touchpad').classList.contains('hidden');
+      const saved = JSON.parse(localStorage.getItem(L.KEY) || '{}');
+      return { opened, ids, padShown, noWalk, moved, bigger, kept, closed, saved, st1, st2 };
+    });
+    await boot();   // 重開：照舊
+    const r2 = await pg.evaluate(async () => {
+      const L = XIEYI_LAYOUT, wait = (ms) => new Promise(res => setTimeout(res, ms)), q = document.querySelector('#tp-stick').getBoundingClientRect(), after = { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width };
+      L.open(); await wait(100); document.getElementById('lay-reset').click(); document.getElementById('lay-done').click(); await wait(100);
+      const q2 = document.querySelector('#tp-stick').getBoundingClientRect();
+      return { after, reset: { x: q2.left + q2.width / 2, y: q2.top + q2.height / 2, w: q2.width }, left: localStorage.getItem(L.KEY) };
+    });
+    await c.close();
+    const c2 = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg2 = await c2.newPage(); pg2.on('pageerror', (e) => errors.push('v0.9.158 view page: ' + e.message));
+    await pg2.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg2.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.renderer && window.XIEYI_LAYOUT, null, { timeout: 15000 });
+    const v = await pg2.evaluate(() => { const g = XIEYI.game, L = XIEYI_LAYOUT, t0 = g.renderer.tile; L.setView(0.85); const t1 = g.renderer.tile, k1 = localStorage.getItem(L.VKEY); L.setView(0.7); const t2 = g.renderer.tile; L.setView(1.25); const t3 = g.renderer.tile; const segs = [...document.querySelectorAll('#pause-view button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' '); L.setView(1); return { t0, t1, t2, t3, k1, back: g.renderer.tile, gone: localStorage.getItem(L.VKEY), segs }; });
+    await c2.close();
+    ok2('v0.9.158 (user: “let players set where each button sits and how big it is”): 調整介面 in the pause panel frames every piece (stick and buttons included) with the game stopped and keys held back; dragging the stick moves it by as much, ＋ twice makes it 120%, a piece can’t be dragged off the screen; 完成 closes it and the layout is kept for this kind of screen across a reload; 全部還原 puts it back',
+      r.opened && ['seal', 'vitals', 'worn', 'status', 'ring', 'hud', 'next', 'toasts', 'bottom', 'stick', 'btns', 'more'].every(k => r.ids.indexOf(k) >= 0) && r.padShown && r.noWalk && r.moved && r.bigger && r.kept && r.closed && r.saved.phone && r.saved.phone.stick && r.saved.phone.stick.s === 1.2
+      && Math.abs(r2.after.x - r.st2.x) < 1.5 && Math.abs(r2.after.y - r.st2.y) < 1.5 && Math.abs(r2.after.w - r.st2.w) < 1 && r2.left === null && r2.reset.w < r2.after.w - 5, { r, r2 });
+    ok2('v0.9.158 (user: “and let players set how high the view is”): 視角 low / normal / high / higher makes a tile 50 / 40 / 34 / 28 points at 1280×720, kept in xieyi.view (normal leaves nothing stored), with the same four buttons in the pause panel',
+      v.t0 === 40 && v.t1 === 34 && v.t2 === 28 && v.t3 === 50 && v.k1 === '0.85' && v.back === 40 && v.gone === null && /^低\* 標準 高 更高$/.test(v.segs), v);   // segs 是設成「低」那時讀的
   }
   { // v0.9.143（整體糾察）命條收進 #bottom、疊在提示那行上面：平板上囊排成兩行、手機橫拿，都不蓋具欄、囊、提示、畫面正中的人；手機上衣甲那一列貼左、在五條的數字底下，不伸出螢幕、不壓搖桿
     const chk = async (w, h, mobile, full) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.143 layout page: ' + e.message));
@@ -9687,7 +9761,7 @@ try {
       }, full);
       await c.close(); return r; };
     const Lb = {}; for (const [k, w, h, m] of [['tablet 1024×768', 1024, 768, false], ['desk 1280×720', 1280, 720, false], ['iPhone 13', 750, 342, true], ['Pixel 7', 863, 360, true], ['iPhone SE', 568, 320, true], ['upright→landscape', 390, 844, true]]) { Lb[k + ', full bag + mini-boss'] = await chk(w, h, m, true); Lb[k + ', starting bag'] = await chk(w, h, m, false); }
-    const badB = Object.keys(Lb).filter(k => Lb[k].hits.length || (/starting/.test(k) && !/SE/.test(k) && Lb[k].top));   // 開局的囊、只有大魔王：除了最矮的 SE，都該留在提示上面
+    const badB = Object.keys(Lb).filter(k => Lb[k].hits.length || (/starting/.test(k) && /tablet|desk/.test(k) && Lb[k].top));   // 開局的囊、只有大魔王：平板與 720p 該留在提示上面；手機上（v0.9.158 起四顆鈕左邊多了兩行小鈕）讓不開就照保險挪到正上方，只要不相壓
     ok2('v0.9.143: the boss and mini-boss bars sit above the prompt line inside the bottom block (with the starting bag and only a boss, everywhere but the 320-high SE) and move up under the status line — the boss bar first, then the mini-boss bars too — when that would cover the player — with a full bag (eight pouches) and a mini-boss too, on a tablet, at 720p and on landscape phones they cover neither the tool and bag rows, the prompt, the vitals, the soul ring nor the player in the middle; on phones the six worn slots start at the left edge under the vitals’ numbers and clear the stick', badB.length === 0 && Lb['tablet 1024×768, full bag + mini-boss'].rows >= 2, badB.length ? Object.fromEntries(badB.map(k => [k, Lb[k]])) : Object.fromEntries(Object.keys(Lb).map(k => [k, Lb[k].rows + ' rows' + (Lb[k].top ? ', on top: ' + Lb[k].top : '')])));
   }
   { // v0.9.143（整體糾察，第一章審查報告第 1、5 項）試玩存的檔讀進正式版（搬紙）不算改過；渡海帶過來的「改過」與封
