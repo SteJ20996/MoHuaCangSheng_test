@@ -6226,6 +6226,23 @@ const result = await page.evaluate(async () => {
     for (const k of chestKeys) w.chests.delete(k);
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
     p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.tut = keepTut; p.san = keepSan; p.granDay = keepGd; w.time = keepT; g.sunC = null; g.ents.list = keepList; g.roomAt = null; g.roomId = null; document.getElementById('toasts').innerHTML = ''; }
+  // ============ v0.9.160 屋擋不擋得住（docs/DAILY.md〈二百一十五〉3） ============
+  { const keepX = p.x, keepY = p.y, keepTut = p.tut, keepShelt = p.shelt, keepList = g.ents.list.slice(), keepDiff = g.diff, touched = new Map();
+    const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
+    const ox = p.x + 3, oy = p.y - 3, tst = () => document.getElementById('toasts').textContent, clr = () => { document.getElementById('toasts').innerHTML = ''; };
+    const box = (n) => { for (let y = oy; y <= oy + n + 1; y++) for (let x = ox; x <= ox + n + 1; x++) put(x, y, (x === ox || x === ox + n + 1 || y === oy || y === oy + n + 1) ? '磚' : '土'); put(ox + 1, oy + n + 1, '門'); for (let x = ox - 1; x <= ox + n + 2; x++) put(x, oy + n + 2, '土'); };
+    const tick = () => { g.roomAt = null; g.roomTick(); };
+    g.ents.list = []; p.tut = {}; p.shelt = {}; p.sailing = false; p.swimming = false; g.diff = Object.assign({}, keepDiff, { room: 18, ghostRoom: 8 });
+    box(3); p.x = ox + 2; p.y = oy + 2; clr(); tick(); const t9 = tst(), m9 = g.shelterMark();
+    put(ox + 3, oy + 1, '床'); clr(); tick(); const t8 = tst(), m8 = g.shelterMark();
+    clr(); tick(); const again = tst();
+    ok('v0.9.160: walking into (or walling in) a house of 9 tiles says it keeps out beasts but wraiths only within 8 tiles (explaining once what counts); a bed brings it to 8 tiles and it says it now keeps out wraiths too; the same house, same result, says nothing again; the status line marks 獸不入 then 獸魄不入', /這間屋裡 9 格：擋得住獸；魄要 8 格以內才擋得住/.test(t9) && /數的是屋裡走得到的格子/.test(t9) && /獸不入/.test(m9) && !/獸魄不入/.test(m9) && /這間屋裡 8 格：擋得住獸，也擋得住魄/.test(t8) && !/數的是/.test(t8) && /獸魄不入/.test(m8) && again === '', { t9: t9.slice(0, 120), m9, t8: t8.slice(0, 80), m8, again: again.slice(0, 80) });
+    box(5); p.x = ox + 3; p.y = oy + 3; clr(); tick(); const t25 = tst(), m25 = g.shelterMark();
+    g.diff = Object.assign({}, keepDiff, { room: 10, ghostRoom: 0 }); box(3); p.x = ox + 2; p.y = oy + 2; clr(); tick(); const tHard = tst();
+    g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
+    ok('v0.9.160: a 25-tile house is too big (beasts within 18, wraiths within 8; marked 獸魄可入); where bricks never stop wraiths (ghostRoom 0) it says only light does; what it has told you is saved with the player', /這間屋裡 25 格，太大了：擋獸要 18 格以內，擋魄要 8 格以內/.test(t25) && /獸魄可入/.test(m25) && /這間屋裡 9 格：擋得住獸。這個難度磚擋不住魄，只有光擋得住/.test(tHard) && sv.player.shelt && Object.keys(sv.player.shelt).length >= 2, { t25: t25.slice(0, 90), m25, tHard: tHard.slice(0, 90), shelt: sv.player.shelt });
+    for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
+    g.diff = keepDiff; p.x = keepX; p.y = keepY; p.tut = keepTut; p.shelt = keepShelt; g.ents.list = keepList; g.roomAt = null; g.roomId = null; clr(); }
   // ============ v0.9.28 點擊用戈 ============
   { const keepTools = p.tools, keepTool = p.tool, keepX = p.x, keepY = p.y, keepFx = p.fx, keepFy = p.fy, keepSta = p.sta, keepList = g.ents.list.slice(), touched = new Map();
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
@@ -6873,7 +6890,7 @@ try {
     await tp.goto(base + '?tut=1', { waitUntil: 'load' }); await tp.waitForTimeout(300);
     await tp.click('#btn-new'); await tp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.talking, null, { timeout: 15000 });
     const t0 = await tp.evaluate(() => ({ paused: XIEYI.game.paused, title: document.getElementById('talk-title').textContent, btns: [...document.querySelectorAll('#talk-row button')].map(b => b.textContent.replace(/^\d\s*/, '').trim()), box: !document.getElementById('tut').classList.contains('hidden') }));
-    ok2('v0.9.129: a new island first asks whether you want the tutorial (the game waits): keyboard, gamepad, or no thanks', t0.paused && t0.title === '教程' && t0.btns.join('|') === '鍵盤教程|手柄教程|不用了' && !t0.box, t0);
+    ok2('v0.9.129: a new island first asks whether you want the tutorial (the game waits): keyboard, gamepad, (v0.9.160) touch, or no thanks', t0.paused && t0.title === '教程' && t0.btns.join('|') === '鍵盤教程|手柄教程|觸控教程|不用了' && !t0.box, t0);
     await tp.click('#talk-row button:nth-child(1)'); await tp.waitForTimeout(200);
     const st = () => tp.evaluate(() => ({ step: TUT.step, mode: TUT.mode, paused: XIEYI.game.paused, body: document.getElementById('tut-body').textContent, hl: [...document.querySelectorAll('.tut-hl')].map(e => e.id).join(',') }));
     const s1 = await st();
@@ -6894,8 +6911,11 @@ try {
     ok2('v0.9.129: making a door (C) moves on to setting it down with F, setting it down to eating with V (the five bars flash), eating to the map', crafted >= 1 && s6.step === 'place' && /按 F 放下/.test(s6.body) && door === '門' && s7.step === 'eat' && s7.hl === 'vitals' && s8.step === 'map' && s8.hl === 'btn-map', { crafted, s6: s6.step, door, s7: s7.step, s8: s8.step });
     await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); const s9 = await st();
     await tp.click('#tut-next'); await tp.waitForTimeout(200); const s10 = await st();
-    await tp.click('#tut-next'); await tp.waitForTimeout(200);
-    const end = await tp.evaluate(() => ({ on: TUT.on, flag: localStorage.getItem('xieyi.tut'), box: !document.getElementById('tut').classList.contains('hidden'), toast: [...document.querySelectorAll('.toast')].some(t => /教程走完了/.test(t.textContent)) }));
+    await tp.click('#tut-next'); await tp.waitForTimeout(200); const s11 = await st();
+    await tp.keyboard.press('KeyI'); await tp.waitForTimeout(250); const s11o = await tp.evaluate(() => ({ step: TUT.step, open: !document.getElementById('nextstep').classList.contains('hidden') }));
+    await tp.keyboard.press('KeyI'); await tp.waitForTimeout(300);
+    const end = await tp.evaluate(() => ({ on: TUT.on, flag: localStorage.getItem('xieyi.tut'), box: !document.getElementById('tut').classList.contains('hidden'), toast: [...document.querySelectorAll('.toast')].some(t => /教程走完了/.test(t.textContent)), toastNext: [...document.querySelectorAll('.toast')].some(t => /教程走完了/.test(t.textContent) && /按 I 或點正上方的「下一步」/.test(t.textContent) && /按 H 看生存之道/.test(t.textContent)) }));
+    ok2('v0.9.160: the last step points to 下一步 (the button at the top flashes): it waits until you have opened it (I) and closed it again, and the closing toast says I／下一步 and H', s11.step === 'next' && s11.hl === 'btn-next' && /按 I 或點正上方的「下一步」/.test(s11.body) && s11o.step === 'next' && s11o.open && end.toastNext, { s11, s11o, end });
     ok2('v0.9.129: opening and closing the map moves on to two read-only steps (night and sleep with the wraith night of this difficulty; the other keys along the bottom) with 知道了; at the end it says so and remembers', s9.step === 'night' && /第 12 夜起有魄/.test(s9.body) && /按 R/.test(s9.body) && s10.step === 'more' && s10.hl === 'keys' && !end.on && !end.box && end.flag === 'kb' && end.toast, { s9: s9.step, s10: s10.step, end });
     // 暫停面板叫出來，選手柄：鈕上的字照手柄
     await tp.keyboard.press('Escape'); await tp.waitForTimeout(150); await tp.click('#pause-tut'); await tp.waitForTimeout(150);
@@ -6908,12 +6928,47 @@ try {
     await tp.close();
     const tn2 = await browser.newPage({ viewport: { width: 1280, height: 720 } }); tn2.on('pageerror', (e) => errors.push('tutorial page 2: ' + e.message));
     await tn2.goto(base + '?tut=1', { waitUntil: 'load' }); await tn2.waitForTimeout(300); await tn2.click('#btn-new'); await tn2.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.talking, null, { timeout: 15000 });
-    await tn2.click('#talk-row button:nth-child(3)'); await tn2.waitForTimeout(200);
+    await tn2.click('#talk-row button:nth-child(4)'); await tn2.waitForTimeout(200);
     const no = await tn2.evaluate(() => ({ on: TUT.on, flag: localStorage.getItem('xieyi.tut'), paused: XIEYI.game.paused }));
     await tn2.goto(base, { waitUntil: 'load' }); await tn2.waitForTimeout(300); await tn2.click('#btn-new'); await tn2.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 15000 }); await tn2.waitForTimeout(300);
     const no2 = await tn2.evaluate(() => ({ talking: !!XIEYI.game.talking, paused: XIEYI.game.paused }));
     await tn2.close();
     ok2('v0.9.129: 不用了 starts the game without it and remembers — the next new island doesn’t ask again', !no.on && no.flag === 'off' && !no.paused && !no2.talking && !no2.paused, { no, no2 });
+  }
+  { // v0.9.160（docs/DAILY.md〈二百一十五〉1、2）觸控教程：搖桿與按鈕開著時排第一個、說法照觸控鈕、最後一步指「下一步」；沒開時選它會打開；開場的提示也指「下一步」
+    const tc = await browser.newPage({ viewport: { width: 1280, height: 720 } }); tc.on('pageerror', (e) => errors.push('touch tutorial page: ' + e.message));
+    await tc.addInitScript(() => { try { localStorage.setItem('xieyi.touchpad', '1'); } catch (e) { } });
+    await tc.goto(base + '?tut=1', { waitUntil: 'load' }); await tc.waitForTimeout(300);
+    await tc.click('#btn-new'); await tc.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.talking, null, { timeout: 15000 });
+    const c0 = await tc.evaluate(() => [...document.querySelectorAll('#talk-row button')].map(b => b.textContent.replace(/^\d\s*/, '').trim()).join('|'));
+    await tc.click('#talk-row button:nth-child(1)'); await tc.waitForTimeout(300);
+    const stc = () => tc.evaluate(() => ({ step: TUT.step, mode: TUT.mode, body: document.getElementById('tut-body').textContent, tp: [...document.querySelectorAll('#tut-body kbd.tp')].map(k => k.textContent), hl: [...document.querySelectorAll('.tut-hl')].map(e => e.id || e.className).join(',') }));
+    const c1 = await stc(); await tc.evaluate(() => TUT.go(1)); const c2 = await stc(); await tc.evaluate(() => TUT.go(4)); const c3 = await stc(); await tc.evaluate(() => TUT.go(TUT.STEPS.length - 1)); const c4 = await stc();
+    const all3 = await tc.evaluate(() => TUT.STEPS.every(st => typeof st.touch === 'function' && st.touch(XIEYI.game).length === 3 && st.touch(XIEYI.game).every(t => typeof t === 'string' && t.length > 20)));
+    const toast = await tc.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|'));
+    await tc.click('#tut-end'); await tc.waitForTimeout(150); const flag = await tc.evaluate(() => localStorage.getItem('xieyi.tut'));
+    await tc.close();
+    ok2('v0.9.160: with the stick and buttons on, the tutorial offers 觸控教程 first; it walks with the stick (which flashes), takes with 取, crafts with 造 (each flashing), every step has a touch wording in all three languages, and it ends on the 下一步 button', c0 === '觸控教程|鍵盤教程|手柄教程|不用了' && c1.step === 'walk' && c1.mode === 'touch' && c1.tp.indexOf('搖桿') >= 0 && /tp-stick/.test(c1.hl) && c2.step === 'wood' && /點 取 取木/.test(c2.body) && /tp-e/.test(c2.hl) && c3.step === 'craft' && /點 造 打開製作/.test(c3.body) && /tp-c/.test(c3.hl) && c4.step === 'next' && /點正上方的「下一步」/.test(c4.body) && c4.hl === 'btn-next' && all3 && flag === 'touch', { c0, c1, c2: c2.body.slice(0, 40), c3: c3.body.slice(0, 40), c4, all3, flag });
+    ok2('v0.9.160: the opening toast points to 下一步 — on touch it says tap 正上方的「下一步」 (no I or H keys)', /不知道做什麼，點正上方的「下一步」/.test(toast) && !/按 I/.test(toast), toast.slice(0, 200));
+    const tk = await browser.newPage({ viewport: { width: 1280, height: 720 } }); tk.on('pageerror', (e) => errors.push('touch tutorial page 2: ' + e.message));
+    await tk.goto(base + '?tut=1', { waitUntil: 'load' }); await tk.waitForTimeout(300);
+    await tk.click('#btn-new'); await tk.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.talking, null, { timeout: 15000 });
+    const k0 = await tk.evaluate(() => ({ pref: localStorage.getItem('xieyi.touchpad'), toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join('|') }));
+    await tk.click('#talk-row button:nth-child(3)'); await tk.waitForTimeout(400);
+    const k1 = await tk.evaluate(() => ({ mode: TUT.mode, pref: localStorage.getItem('xieyi.touchpad'), shown: !document.getElementById('touchpad').classList.contains('hidden') }));
+    await tk.close();
+    ok2('v0.9.160: on a computer the opening toast says press I or click 下一步 (and H); picking 觸控教程 there turns the stick and buttons on', /按 I 或點正上方的「下一步」/.test(k0.toast) && /按 H 看生存之道/.test(k0.toast) && k0.pref === null && k1.mode === 'touch' && k1.pref === '1' && k1.shown, { k0: { pref: k0.pref, toast: k0.toast.slice(0, 160) }, k1 });
+    // 手機：框挪到上方、不蓋人（畫面正中）、不壓五條、面前那一行、魂環；提示排在框底下。橫拿與轉橫的直拿
+    const tph = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('touch tutorial phone: ' + e.message));
+      await pg.goto(base + '?tut=1', { waitUntil: 'load' }); await pg.waitForTimeout(300); await pg.evaluate(() => document.getElementById('btn-new').click());
+      await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.talking, null, { timeout: 15000 });
+      await pg.evaluate(() => document.querySelector('#talk-row button').click()); await pg.waitForTimeout(250); await pg.evaluate(() => TUT.go(5)); await pg.waitForTimeout(500);
+      const r = await pg.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return q.width ? { l: q.left, t: q.top, r: q.right, b: q.bottom } : null; };
+        const hit = (a, b) => !!(a && b) && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1, tut = R('#tut'), cx = innerWidth / 2, cy = innerHeight / 2, me = { l: cx - 8, t: cy - 8, r: cx + 8, b: cy + 8 };
+        return { mode: TUT.mode, rot: document.documentElement.classList.contains('rot'), up: document.documentElement.classList.contains('tut-up'), me: hit(tut, me), vit: hit(tut, R('#vitals')), msg: hit(tut, R('#msg')), ring: hit(tut, R('#soulring')), btns: hit(tut, R('#tp-btns')), tb: document.getElementById('tut').offsetTop + document.getElementById('tut').offsetHeight, toastTop: parseFloat(getComputedStyle(document.getElementById('toasts')).top) * 0.7 }; });
+      await c.close(); return r; };
+    const ph1 = await tph(750, 342), ph2 = await tph(390, 664);
+    ok2('v0.9.160: on a phone (landscape 750×342, and held upright so it turns) the touch tutorial box sits up top under 下一步, clear of you in the middle, the five bars, the line in front of you, the soul ring and the four buttons; toasts go below it', [ph1, ph2].every(r => r.mode === 'touch' && r.up && !r.me && !r.vit && !r.msg && !r.ring && !r.btns && Math.abs(r.toastTop - r.tb) < 12) && !ph1.rot && ph2.rot, { ph1, ph2 });
   }
   await tap('.save-card[data-slot="3"] .save-no');
   ok2('clicking a card selects it and the hint warns that 落筆 would overwrite', await page.$eval('.save-card.on', c => c.dataset.slot) === '3' && /覆蓋/.test(await page.$eval('#new-hint', e => e.textContent)));
