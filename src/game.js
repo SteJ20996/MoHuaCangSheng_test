@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.65';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.66';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -420,7 +420,7 @@
   const MASS_KIND_NAME = { '漠': '沙', '火': '赤', '川': '川', '雪': '雪', '青': '青' }, NAME_PICK = 12;   // NAME_PICK：取名框一批給幾個名字（v0.8.28 八個；v0.8.29 使用者要多一些）
   // 寫生的畫幅（v0.9.66）：鍵、名字、畫心寬高比、成品高寬比、存圖的寬
   const XIE_FRAMES = [['leaf', '冊頁', 4 / 5, 1.36, 1500], ['scroll', '手卷', 3, 0.42, 3000], ['fan', '扇面', 1.8, 0.6, 2000], ['hang', '立軸', 1 / 2, 2.15, 1200]];
-  const PANELS = ['help', 'craft', 'map', 'journal', 'read', 'chest', 'stove', 'kiln', 'ding', 'purse', 'tele', 'shipui', 'nong', 'tutor', 'xfer', 'xie', 'padmenu', 'padset', 'padkb', 'toss', 'nextstep', 'layedit'];   // v0.9.158 調整介面   // v0.9.147 下一步   // v0.9.118 手柄的螢幕鍵盤   // v0.9.74 手柄的指令盤與手柄頁   // v0.9.66 寫生   // 開著就停住遊戲的面板（v0.8.30）；彈窗與說話視窗本來就停
+  const PANELS = ['help', 'craft', 'map', 'journal', 'read', 'chest', 'stove', 'kiln', 'ding', 'purse', 'tele', 'shipui', 'nong', 'tutor', 'xfer', 'xie', 'padmenu', 'padset', 'padkb', 'toss', 'nextstep', 'layedit', 'keyset'];   // v0.9.161 改鍵   // v0.9.158 調整介面   // v0.9.147 下一步   // v0.9.118 手柄的螢幕鍵盤   // v0.9.74 手柄的指令盤與手柄頁   // v0.9.66 寫生   // 開著就停住遊戲的面板（v0.8.30）；彈窗與說話視窗本來就停
   const NAME_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], NAME_KEY_LABEL = '1234567890-='.split('');   // 一批十二個對著鍵盤最上一排
   const SHIP_FIX = {
     '孤帆': { cost: [{ '木板': 2 }, { '木板': 4, '鐵': 1 }, { '木板': 5, '鐵': 3 }, { '木板': 7, '鐵': 5, '鎢鋼': 1 }], to: { easy: 0.9, normal: 0.9, hard: 0.75 } },
@@ -8689,7 +8689,7 @@
   const XFER_KIND = 'xieyi-save';
   // v0.9.126 整包：把一個瀏覽器裡這一服的 xieyi.* 原樣包成一份，另一個連結一次讀進來（v0.9.127 使用者定：原連結就是第一章、不換連結、遊戲裡不提搬家；留著給第二章的新連結帶存檔用）。
   // keys 是 localStorage 的鍵與原文；八格與「繼續遊戲」照原格號讀進來，成就、龍虎榜跟這裡的併，設定只補這裡沒有的
-  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode', 'xieyi.touchpad'];   // v0.9.132 加觸控搖桿的開關
+  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode', 'xieyi.touchpad', 'xieyi.keys', 'xieyi.view'];   // v0.9.161 加鍵位（調整介面、改鍵的十五套）與視角   // v0.9.132 加觸控搖桿的開關
   // 生存之道的檢索與目錄（v0.9.8 使用者要的）：目錄照三大段與每一條開頭的粗體字列出，點了捲過去、閃一下；
   //   檢索框打字就只留下含那些字的條目（空白隔開的幾個詞都要有），簡繁都找得到；找到的字用 CSS 的標示（::highlight）畫底色，不動文字節點（免得跟簡繁轉換打架）
   // v0.9.119 使用者要的：生存之道右上角多一套「專題」檢索（原本的打字檢索照留）——大類（武器、器物、生產……）點進去是細類，細類列出條目、點了只看那幾條。
@@ -8993,7 +8993,7 @@
         if (y) LHB.mergeIn(y);   // v0.9.143：照它自己的封驗、併好封上（原本直接寫進去、不驗也不封）
       } catch (e) { /* 壞了就不併 */ }
       for (const k of BUNDLE_PREFS.concat([CARRY_KEY, CARRY_CLK_KEY])) {   // 設定、渡海帶著的膽氣與錶：這裡沒有的才補
-        const v = b.keys[k]; if (typeof v !== 'string' || v.length > 4000) continue;
+        const v = b.keys[k]; if (typeof v !== 'string' || v.length > (k === 'xieyi.keys' ? 200000 : 4000)) continue;   // 鍵位十五套比較長
         try { if (localStorage.getItem(k) === null) localStorage.setItem(k, v); } catch (e) { /* ignore */ }
       }
       return failed;

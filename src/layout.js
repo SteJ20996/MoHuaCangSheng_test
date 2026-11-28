@@ -58,14 +58,21 @@
   function store() {
     let o = null; try { o = JSON.parse(get(KEY) || 'null'); } catch (e) { o = null; }
     if (!o || o.v !== 2) o = { v: 2 };
-    for (const k of Object.keys(KINDS)) { const b = o[k] = o[k] || {}; b.cur = Math.max(0, Math.min(SETS - 1, b.cur | 0)); b.sets = Array.isArray(b.sets) ? b.sets.slice(0, SETS) : []; while (b.sets.length < SETS) b.sets.push({}); b.sets = b.sets.map(s => ({ name: s && typeof s.name === 'string' ? s.name.slice(0, 12) : '', items: s && s.items && typeof s.items === 'object' ? s.items : {} })); }
+    for (const k of Object.keys(KINDS)) { const b = o[k] = o[k] || {}; b.cur = Math.max(0, Math.min(SETS - 1, b.cur | 0)); b.sets = Array.isArray(b.sets) ? b.sets.slice(0, SETS) : []; while (b.sets.length < SETS) b.sets.push({}); b.sets = b.sets.map(s => { const o2 = { name: s && typeof s.name === 'string' ? s.name.slice(0, 12) : '', items: s && s.items && typeof s.items === 'object' ? s.items : {} }; if (s && s.keys && typeof s.keys === 'object' && Object.keys(s.keys).length) { o2.keys = s.keys; if (s.lab && typeof s.lab === 'object') o2.lab = s.lab; } return o2; }); }   // v0.9.161 電腦那幾套另記改鍵（keys.js：keys 實體鍵 → 預設的鍵、lab 鍵上印的字）
     return o;
   }
   function save(o) {
-    const empty = Object.keys(KINDS).every(k => o[k].cur === 0 && o[k].sets.every(s => !s.name && !Object.keys(s.items).length));
+    const empty = Object.keys(KINDS).every(k => o[k].cur === 0 && o[k].sets.every(s => !s.name && !Object.keys(s.items).length && !(s.keys && Object.keys(s.keys).length)));
     put(KEY, empty ? null : JSON.stringify(o));
   }
   const curSet = (o, k) => o[k || kind()].sets[o[k || kind()].cur];
+  // v0.9.161 使用者：「支持改鍵位的總名稱，例如『第一套』可以讓玩家自行修改」——原本點目前那一套跳瀏覽器的問答框（prompt），
+  // Claude 的 App 裡多半被擋；改成畫面上的輸入框（調整介面、改鍵兩處都有「改名」）。名字十二字以內，空的就回到「第一套」這樣的預設。
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const defName = (i) => T('第' + NUM[i] + '套', 'Set ' + (i + 1), '第' + (i + 1) + 'セット');
+  const setLabel = (s, i) => (s && s.name ? s.name : defName(i));
+  const setHtml = (s, i) => (s && s.name ? '<span data-noconv data-raw>' + esc(s.name) + '</span>' : esc(defName(i)));   // 玩家取的名字照打的字，不轉簡體
+  function renameSet(k, i, nm) { const o = store(); o[k].sets[i].name = String(nm || '').replace(/\s+/g, ' ').trim().slice(0, 12); save(o); return o[k].sets[i].name; }
   function clean(v) { if (!v) return null; const out = {}; if (v.p) out.p = v.p; if (v.s && v.s !== 1) out.s = r4(v.s); if (v.hide) out.hide = 1; return Object.keys(out).length ? out : null; }
   function setItem(id, v) { const o = store(), set = curSet(o), c = clean(v); if (c) set.items[id] = c; else delete set.items[id]; save(o); return c; }
 
@@ -136,7 +143,7 @@
     const sets = $('lay-sets');
     if (sets) {
       if (!sets.firstElementChild) for (let i = 0; i < SETS; i++) { const x = document.createElement('button'); x.type = 'button'; x.dataset.i = String(i); x.addEventListener('click', () => pickSet(i)); sets.appendChild(x); }
-      for (const x of sets.children) { const i = +x.dataset.i, s = b.sets[i]; x.textContent = s.name || T('第' + NUM[i] + '套', 'Set ' + (i + 1), '第' + (i + 1) + 'セット'); x.classList.toggle('on', i === b.cur); }
+      for (const x of sets.children) { const i = +x.dataset.i, s = b.sets[i], h = setHtml(s, i); if (x.innerHTML !== h) x.innerHTML = h; x.classList.toggle('on', i === b.cur); }
     }
     const tray = $('lay-tray'), hidden = items().filter(x => (set.items[x[0]] || {}).hide);
     const tb = $('lay-traybtn'); if (tb) tb.textContent = T('收起來的（' + hidden.length + '）', 'Hidden (' + hidden.length + ')', '隠したもの（' + hidden.length + '）');
@@ -156,7 +163,7 @@
     S.open = true; S.sel = null; S.tray = false; S.kind = kind(); ed.classList.remove('hidden'); document.documentElement.classList.add('layedit'); sample(true);
     if (window.TOUCH) window.TOUCH.tick(); apply(); requestAnimationFrame(() => requestAnimationFrame(frames));
   }
-  function close() { const ed = $('layedit'); if (!ed) return; S.open = false; S.sel = null; S.drag = null; ed.classList.add('hidden'); document.documentElement.classList.remove('layedit'); sample(false); if (window.TOUCH) window.TOUCH.tick(); apply(); }
+  function close() { const ed = $('layedit'); if (!ed) return; nameBox(false); S.open = false; S.sel = null; S.drag = null; ed.classList.add('hidden'); document.documentElement.classList.remove('layedit'); sample(false); if (window.TOUCH) window.TOUCH.tick(); apply(); }
   function resize(d) { if (!S.sel) return; const it = ITEMS.find(x => x[0] === S.sel), v = Object.assign({}, curSet(store(), S.kind).items[S.sel] || {}); v.s = r4(Math.min(SMAX, Math.max(SMIN, Math.round(((v.s || 1) + d) * 10) / 10))); applyOne(it, setItem(S.sel, v)); frames(); }
   function hide() {
     const it = ITEMS.find(x => x[0] === S.sel); if (!it || (it[5] && it[5].keep === S.kind)) return;
@@ -171,12 +178,16 @@
   }
   function pickSet(i) {
     const o = store(), b = o[S.kind];
-    if (b.cur === i) {   // 點目前這一套：改名
-      const nm = window.prompt(T('這一套叫什麼？（十二個字以內）', 'Name this set (up to 12 characters)', 'このセットの名前（12 文字まで）'), b.sets[i].name || ''); if (nm === null) return;
-      b.sets[i].name = String(nm).trim().slice(0, 12);
-    } else b.cur = i;
+    if (b.cur === i) { nameBox(true); return; }   // 點目前這一套：改名（v0.9.161 改成輸入框）
+    b.cur = i; nameBox(false);
     save(o); S.sel = null; apply(); requestAnimationFrame(frames);
   }
+  function nameBox(on) {   // 調整介面那一條上的改名框
+    const box = $('lay-namebox'), btn = $('lay-rename'), inp = $('lay-setname'); if (!box || !inp) return;
+    box.classList.toggle('hidden', !on); if (btn) btn.classList.toggle('hidden', !!on);
+    if (on) { const o = store(), b = o[S.kind]; inp.value = b.sets[b.cur].name || ''; inp.placeholder = defName(b.cur); inp.focus(); inp.select(); }
+  }
+  function nameOk() { const o = store(), b = o[S.kind]; renameSet(S.kind, b.cur, $('lay-setname').value); nameBox(false); bar(); }
   function init() {
     const ed = $('layedit');
     if (ed) {
@@ -198,10 +209,12 @@
       const up = (ev) => { const d = S.drag; if (!d || ev.pointerId !== d.id) return; S.drag = null; frames(); };
       box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
       $('lay-minus').addEventListener('click', () => resize(-STEP)); $('lay-plus').addEventListener('click', () => resize(STEP));
-      $('lay-hide').addEventListener('click', hide); $('lay-traybtn').addEventListener('click', () => { S.tray = !S.tray; bar(); });
+      $('lay-hide').addEventListener('click', hide);
+      { const a = $('lay-rename'), k = $('lay-name-ok'), n = $('lay-name-no'); if (a) a.addEventListener('click', () => nameBox(true)); if (k) k.addEventListener('click', nameOk); if (n) n.addEventListener('click', () => nameBox(false)); } $('lay-traybtn').addEventListener('click', () => { S.tray = !S.tray; bar(); });
       $('lay-reset1').addEventListener('click', () => reset(true)); $('lay-reset').addEventListener('click', () => reset(false)); $('lay-done').addEventListener('click', close);
       $('lay-move').addEventListener('click', () => { const b = $('lay-bar'), at = b.classList.contains('pos-top') ? 'pos-bot' : b.classList.contains('pos-bot') ? '' : 'pos-top'; b.classList.remove('pos-top', 'pos-bot'); if (at) b.classList.add(at); });   // 這一條擋住後面的框時：正中 → 上 → 下 → 正中
-      document.addEventListener('keydown', (ev) => { if (!S.open) return; if (ev.code === 'Escape' || ev.code === 'Enter') { close(); ev.preventDefault(); ev.stopImmediatePropagation(); } else ev.stopImmediatePropagation(); }, true);   // 調整時按鍵不送進遊戲
+      document.addEventListener('keydown', (ev) => { if (!S.open) return; if (ev.target && ev.target.id === 'lay-setname') { if (ev.code === 'Enter' || ev.code === 'NumpadEnter') { nameOk(); ev.preventDefault(); } else if (ev.code === 'Escape') { nameBox(false); ev.preventDefault(); } ev.stopImmediatePropagation(); return; }   // 改名框裡打字：Enter 好、Esc 不改，其餘照常打字
+        if (ev.code === 'Escape' || ev.code === 'Enter') { close(); ev.preventDefault(); ev.stopImmediatePropagation(); } else ev.stopImmediatePropagation(); }, true);   // 調整時按鍵不送進遊戲
     }
     const pb = $('pause-layout'); if (pb) pb.addEventListener('click', open);
     viewRows(); apply();
@@ -210,6 +223,6 @@
     setTimeout(apply, 600);   // 觸控鈕、具欄這些是遊戲開起來才排好的：晚一點再套一次
     setInterval(() => { if (!S.open && kind() !== S.kind) apply(); }, 700);   // 換了輸入（接上手柄、開關觸控鈕）：換那一種的那一套
   }
-  window.XIEYI_LAYOUT = { ITEMS, VIEWS, KINDS, KEY, VKEY, SETS, viewK, setView, apply, open, close, kind, store, isOpen: () => S.open, sel: (id) => { S.sel = id; frames(); } };
+  window.XIEYI_LAYOUT = { ITEMS, VIEWS, KINDS, KEY, VKEY, SETS, viewK, setView, apply, open, close, kind, store, save, defName, setLabel, setHtml, renameSet, isOpen: () => S.open, sel: (id) => { S.sel = id; frames(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
