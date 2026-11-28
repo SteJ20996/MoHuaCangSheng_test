@@ -1287,6 +1287,7 @@
         if (n && !this.st().flip.waveSaid) { this.st().flip.waveSaid = 1; g.message(T_('土伯從黑裡圍過來了：后土的侯伯，來攔你剪繩。', 'Tubo close in from the dark: Houtu’s earls, come to stop you cutting the cords.', '土伯が闇から迫ってきた。后土の侯伯が、縄を切らせまいとやって来る。')); }
       },
       cutStrand(k) {
+        if (root.CH2_HUNDUN && root.CH2_HUNDUN.active(this)) { g.message(T_('網已經收了，四股繩都攥在后土手裡。你跟他說好了的——剪不得。', 'The net has closed, and all four strands are gripped in Houtu’s hands. You gave him your word — they are not yours to cut.', '網はもう閉じ、四本の縄はみな后土の手に握られている。彼と約束したのだ——切ってはならない。')); if (root.SFX && SFX.fail) SFX.fail(); return; }   // v0.10.61（使用者：「要擋住」）說動了他、渾敦還在：不能回頭剪繩
         const tl = g.heldTool();
         if (tl !== '刀' && tl !== '劍') { g.message(T_('繩是麻搓的，繃得像鐵；要拿刀或劍才剪得斷。', 'The rope is twisted hemp, drawn taut as iron; you need a saber or a sword in hand to cut it.', '縄は麻を撚ったもの、鉄のように張りつめている。刀か剣を持たなければ切れない。')); if (root.SFX) SFX.fail(); return; }
         const K = KNOTS.find(o => o.id === k), title = T_('剪繩', 'Cut a strand', '縄を切る');
@@ -1297,6 +1298,7 @@
       },
       doCut(k) {
         const s = this.st(), f = s.flip; if (!f || f.done || (f.cut || {})[k]) return;
+        if (root.CH2_HUNDUN && root.CH2_HUNDUN.active(this)) return;   // v0.10.61 渾敦那一段剪不得（剪繩的說話框開著時才說動他，也一樣）
         f.cut[k] = g.day();
         if (k !== 'NW') { if (s.knots) delete s.knots[k]; if (s.slack) delete s.slack[k]; const K = (this.back.knots || []).find(o => o.id === k); if (K && this.back.get(K.x, K.y) === '結') this.back.set(K.x, K.y, '維'); }
         this.applyKnots();

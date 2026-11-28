@@ -8072,7 +8072,12 @@ const result = await page.evaluate(async () => {
           if (ck && ck0 !== '罅') B.set(ck.x, ck.y, ck0);
           const ckInfo = crackTalk ? '' : JSON.stringify({ ck, o, cells: C.cells().map(([a, b]) => B.get(a, b)).join(''), talk: txt(), btn: btns(), under: g.under(), act: HU.active(C), arena: HU.inArena(C, g), flip: C.flipping() }); close();
           p.tools = []; const noPickHas = !HU.hasPick(g) || g.count('石鎬') + g.count('鋼鎬') + g.count('鎢鋼鎬') > 0; p.tools = [{ n: '鋼鎬', c: 1, dur: 40 }]; const pickHas = HU.hasPick(g);
-          r.exit = { noHit, out, crackTalk, noPickHas, pickHas }; if (ckInfo) r.ckInfo = ckInfo;
+          // v0.10.61（使用者：「要擋住」）渾敦那一段四股繩剪不得：拿著刀面向一股繩按 E 只說剪不得，不開剪繩的框；直接剪也不算
+          const ncut0 = Object.keys(st.flip.cut || {}).length, sx = o.x + 3, sy = o.y + 3; p.tools = [{ n: '石刀', c: 1, dur: 40 }]; p.tool = 0; g.talking = null; g.message('-');
+          const sk61 = C.strandAt(sx, sy); if (sk61) C.gather({ x: sx, y: sy }, null); const noCutMsg = !!sk61 && !g.talking && /剪不得/.test(g.msgText || ''); C.doCut(sk61 || 'NE');
+          const noCut = noCutMsg && Object.keys(st.flip.cut || {}).length === ncut0 && HU.active(C);
+          p.tools = [{ n: '鋼鎬', c: 1, dur: 40 }]; p.tool = 0;
+          r.exit = { noHit, out, crackTalk, noPickHas, pickHas, noCut }; if (ckInfo) r.ckInfo = ckInfo;
           // 七竅都開：渾敦散成光；后土只說前半句「我沒騙你。」，接著是「透」
           while (h.open.length < 6) { h.open.push(h.lit); h.lit = [0, 1, 2, 3, 4, 5, 6, 7].find(i => h.open.indexOf(i) < 0); }
           HU.build(C); t = stand(h.lit); for (let i = 0; i < need; i++) { HU.run(C).cd = 0; C.gather(t, null); }
@@ -8091,7 +8096,7 @@ const result = await page.evaluate(async () => {
         }
         ok('v0.10.60 (user: “照建議”): once Houtu is talked round, “let the light through” no longer ends it — the net has closed, Hundun is in the fontanel; follow the headrope there (the paper pushed back to half, Houtu at the edge, a 7-opening bar, the Gonggong music)', !r.err && r.begin && Object.values(r.begin).every(Boolean), { begin: r.begin, err: r.err });
         ok('v0.10.60: Hundun has no face — blades find “nothing to strike”; without a pick nothing happens; with a pick, facing the glowing opening, a few blows (by difficulty) open it and another glows; a blow on the beat where the warning lay interrupts and the opening starts over; song and dance alternate', !r.err && r.chisel && Object.values(r.chisel).every(Boolean), { chisel: r.chisel, err: r.err });
-        ok('v0.10.60: the paper turns at half speed; from the rift (or Houtu) you can follow the rope back, openings kept; inside, Houtu (not a target now) takes you back to the rift; seven open and Hundun comes apart into light, Houtu says only “I did not lie to you.”, then Through; a full turn first is Turned over, the fontanel sealed again; the help entry says so', !r.err && r.flow && Object.values(r.flow).every(Boolean) && r.exit && Object.values(r.exit).every(Boolean) && r.end && r.end.done && r.end.tou && r.fan && r.help, { flow: r.flow, exit: r.exit, ckInfo: r.ckInfo, end: r.end, fan: r.fan, help: r.help, err: r.err });
+        ok('v0.10.60: the paper turns at half speed; from the rift (or Houtu) you can follow the rope back, openings kept; inside, Houtu (not a target now) takes you back to the rift; the strands cannot be cut now (v0.10.61); seven open and Hundun comes apart into light, Houtu says only “I did not lie to you.”, then Through; a full turn first is Turned over, the fontanel sealed again; the help entry says so', !r.err && r.flow && Object.values(r.flow).every(Boolean) && r.exit && Object.values(r.exit).every(Boolean) && r.end && r.end.done && r.end.tou && r.fan && r.help, { flow: r.flow, exit: r.exit, ckInfo: r.ckInfo, end: r.end, fan: r.fan, help: r.help, err: r.err });
       }
       { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
         const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;
