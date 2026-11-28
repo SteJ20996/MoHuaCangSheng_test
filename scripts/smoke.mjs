@@ -754,6 +754,16 @@ const result = await page.evaluate(async () => {
     ok('a lamp in the room stops it', 80 - p.san < 0.1, 80 - p.san);
     w.set(X - 1, Y, '床'); const dBefore = g.day(); g.msgText = ''; g.sleep(); await sleep(30);
     ok('with a lamp within three tiles of the bed you can sleep even with a 魄 outside', g.day() === dBefore + 1, [g.day(), g.msgText]);
+    { // v0.9.165（使用者：人間難度磚也擋不住魄）擋得住魄的小屋（人間 8 格以內）：魄貼在磚上也蝕不了心、吹不了燈，只剩沒點燈的屋裡發毛；宗師照舊
+      w.set(X + 1, Y + 1, '草'); w.time = DAY * 12 + DAY * 0.98; g.ents.remove(gh2); hold('木'); p.snuffT = 0;
+      const kN = g.ghostKept(), size = w.roomSize(X, Y), gw = g.ents.add('魄', X + 2, Y, { moveT: 99 });   // 站在磚上，離人兩格
+      p.san = 80; p.sta = 80; g.updateStats(1); const dK = 80 - p.san, sK = 80 - p.sta;
+      hold('火把'); g.ents.snuffP = 1; tick(); const litK = g.hasLight() && !(p.snuffT > 0);
+      g.diff = XIEYI.DIFF.hard; const kH = g.ghostKept(); hold('木'); p.san = 80; p.sta = 80; g.updateStats(1); const dH = 80 - p.san, sH = 80 - p.sta;
+      hold('火把'); tick(); const snH = p.snuffT > 0; g.diff = XIEYI.DIFF.normal; g.ents.snuffP = 0; p.snuffT = 0; g.ents.remove(gw);
+      ok('v0.9.165: in a hut that keeps wraiths out (8 tiles on 人間) a 魄 sitting on the bricks two tiles away no longer eats 4 愜意 and 2 力 a second or blows out the torch in your hand — only the slow unease of an unlit room is left; on 宗師 (bricks never stop them) it still drains and snuffs',
+        size <= 8 && kN && dK > 0.3 && dK < 0.6 && sK < 1 && litK && !kH && dH > 5 && dH < 5.2 && sH > 1.5 && snH, { size, kN, dK, sK, litK, kH, dH, sH, snH });
+    }
     for (const [x, y, c] of ring) w.set(x, y, c); g.ents.remove(gh2);
     g.removeItem('火把', 9); p.snuffT = 0; w.time = tKeep; calm();
   }
