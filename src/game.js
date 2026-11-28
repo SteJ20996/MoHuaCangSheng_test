@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.161';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.162';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -6116,6 +6116,7 @@
       const s = this.shelterOf(r); if (!s) return; const p = this.player;
       const key = r.doors && r.doors.length ? r.doors.slice().sort()[0] : r.id, sig = (s.beast ? 'b' : '') + (s.ghost ? 'g' : '') || '-';
       const seen = p.shelt || (p.shelt = {}); if (seen[key] === sig) return;
+      if (key !== r.id && seen[r.id] === sig) { delete seen[r.id]; seen[key] = sig; return; }   // v0.9.162（自查）先圍好、後來才裝門：同一間屋換成照門認，結果沒變不再說
       delete seen[key]; seen[key] = sig; const ks = Object.keys(seen); while (ks.length > 16) delete seen[ks.shift()];
       const n = s.n, rm = s.room, gr = s.ghostRoom, first = !(p.tut || {}).shelt; (p.tut = p.tut || {}).shelt = 1;
       const noGhost = tr('這個難度磚擋不住魄，只有光擋得住。', 'On this difficulty bricks don’t stop wraiths; only light does.', 'この難易度では煉瓦で魄は防げない。防げるのは光だけ。');

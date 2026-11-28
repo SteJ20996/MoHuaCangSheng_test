@@ -6239,8 +6239,10 @@ const result = await page.evaluate(async () => {
     ok('v0.9.160: walking into (or walling in) a house of 9 tiles says it keeps out beasts but wraiths only within 8 tiles (explaining once what counts); a bed brings it to 8 tiles and it says it now keeps out wraiths too; the same house, same result, says nothing again; the status line marks 獸不入 then 獸魄不入', /這間屋裡 9 格：擋得住獸；魄要 8 格以內才擋得住/.test(t9) && /數的是屋裡走得到的格子/.test(t9) && /獸不入/.test(m9) && !/獸魄不入/.test(m9) && /這間屋裡 8 格：擋得住獸，也擋得住魄/.test(t8) && !/數的是/.test(t8) && /獸魄不入/.test(m8) && again === '', { t9: t9.slice(0, 120), m9, t8: t8.slice(0, 80), m8, again: again.slice(0, 80) });
     box(5); p.x = ox + 3; p.y = oy + 3; clr(); tick(); const t25 = tst(), m25 = g.shelterMark();
     g.diff = Object.assign({}, keepDiff, { room: 10, ghostRoom: 0 }); box(3); p.x = ox + 2; p.y = oy + 2; clr(); tick(); const tHard = tst();
+    put(ox + 1, oy + 4, '磚'); clr(); tick(); const tShut = tst(); put(ox + 2, oy + 4, '門'); clr(); tick(); const tDoor = tst();   // v0.9.162（自查）先圍好、後來才裝門
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.9.160: a 25-tile house is too big (beasts within 18, wraiths within 8; marked 獸魄可入); where bricks never stop wraiths (ghostRoom 0) it says only light does; what it has told you is saved with the player', /這間屋裡 25 格，太大了：擋獸要 18 格以內，擋魄要 8 格以內/.test(t25) && /獸魄可入/.test(m25) && /這間屋裡 9 格：擋得住獸。這個難度磚擋不住魄，只有光擋得住/.test(tHard) && sv.player.shelt && Object.keys(sv.player.shelt).length >= 2, { t25: t25.slice(0, 90), m25, tHard: tHard.slice(0, 90), shelt: sv.player.shelt });
+    ok('v0.9.162 (self-check): a house walled in first and given a door afterwards is the same house — with the same result it says nothing again', /這間屋裡 9 格/.test(tShut) && tDoor === '', { tShut: tShut.slice(0, 60), tDoor: tDoor.slice(0, 60) });
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
     g.diff = keepDiff; p.x = keepX; p.y = keepY; p.tut = keepTut; p.shelt = keepShelt; g.ents.list = keepList; g.roomAt = null; g.roomId = null; clr(); }
   // ============ v0.9.28 點擊用戈 ============
@@ -8027,6 +8029,80 @@ try {
     await pg.evaluate(() => XIEYI_LAYOUT.close());
     ok2('v0.9.161: a set can be named on screen (no browser prompt): 改名 in 改鍵 takes 「WASD左手」 (typing goes into the box, not the game) and Enter keeps it; clicking the current set opens the box again and Esc leaves it as it was without closing the panel; 調整介面 shows the same name for 電腦, and an empty name goes back to 第一套',
       asked === 0 && n1.seg === 'WASD左手' && n1.open && !n1.map && n1.name === 'WASD左手' && /WASD左手/.test(n1.note) && n2.name === 'WASD左手' && n2.open && n2.box && l0 === 'WASD左手' && l1.on === '第一套' && l1.open && l1.store === null, { asked, n1, n2, l0, l1 });
+    await c.close();
+  }
+  { // v0.9.162（自查）改鍵的面板在手機上塞得下（還原、合上看得到，下面有一行怎麼用）；按著 Shift 改鍵記的是那顆鍵本身的字
+    const chk = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.162 keyset phone page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      await pg.evaluate(() => XIEYI_KEYS.open()); await pg.waitForTimeout(200);
+      const r = await pg.evaluate(() => { const vis = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return b.width > 0 && b.top >= -1 && b.bottom <= innerHeight + 1 && b.left >= -1 && b.right <= innerWidth + 1; };
+        return { reset: vis('ks-reset'), close: vis('ks-close'), sets: vis('ks-sets'), note: document.getElementById('ks-note').textContent, rot: document.documentElement.classList.contains('rot') }; });
+      await c.close(); return r; };
+    const ph = await chk(667, 375), pr = await chk(375, 667);
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.162 shift label page: ' + e.message));
+    await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+    await pg.evaluate(() => XIEYI_KEYS.open()); await pg.click('.ks-row[data-k="KeyE"]'); await pg.keyboard.press('Shift+Equal'); await pg.waitForTimeout(100);
+    const sh = await pg.evaluate(() => ({ e: XIEYI_KEYS.shown('KeyE'), row: document.querySelector('.ks-row[data-k="KeyE"] kbd').textContent, note: document.getElementById('ks-note').textContent, lab: JSON.stringify((JSON.parse(localStorage.getItem('xieyi.keys') || '{}').kb || { sets: [{}] }).sets[0].lab || {}) }));
+    await pg.evaluate(() => { XIEYI_KEYS.resetSet(); XIEYI_KEYS.close(); }); await c.close();
+    ok2('v0.9.162 (self-check): on a phone (held sideways, and held upright so it turns) 改鍵 fits — the sets, 還原這一套 and 合上 are on screen and a one-line how-to shows; pressing Shift+= for 取／打 records = (not +) and Shift alone is not refused',
+      ph.reset && ph.close && ph.sets && /點一個動作/.test(ph.note) && pr.rot && pr.reset && pr.close && pr.sets && sh.e === '=' && sh.row === '=' && /換到 =/.test(sh.note) && !/不能用/.test(sh.note) && sh.lab === '{}', { ph, pr, sh });
+  }
+  { // v0.9.162 鍵位設定第三步：手柄改鍵（整顆鍵搬家：pad.js 讀完實體鍵照手柄那一套換；改鍵的面板切「手柄」、等一顆鍵、對調；docs/DAILY.md〈二百二十一〉）
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.162 pad keys page: ' + e.message));
+    await pg.addInitScript(() => { try { if (!sessionStorage.getItem('k162')) { sessionStorage.setItem('k162', '1'); localStorage.setItem('xieyi.tut', 'test'); } } catch (e) { }
+      const pads = [null, null, null, null]; window.__pads = pads; Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
+      window.__bt = (k, d) => { const b = pads[0].buttons[k]; b.pressed = d; b.value = d ? 1 : 0; };
+      window.__plug = () => { pads[0] = { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] }; }; });
+    const boot = async (q, enter) => { await pg.goto(base + q, { waitUntil: 'load' }); if (enter) { await pg.waitForTimeout(500); await pg.keyboard.press('Enter'); }   // 重開回到起始頁：Enter 接著玩
+      await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      await pg.evaluate(() => { const g = XIEYI.game; g.warnEnabled = false; window.__k = []; window.addEventListener('keydown', (e) => window.__k.push(e.code)); __plug(); }); };
+    const tap = async (k) => { await pg.evaluate((k) => __bt(k, true), k); await pg.waitForTimeout(110); await pg.evaluate((k) => __bt(k, false), k); await pg.waitForTimeout(160); };
+    await boot('?autostart=1&over=1&seed=7'); await tap(0);   // 頭一下只叫醒手柄
+    // 手柄的＋暫停、從暫停面板開改鍵（沒有用滑鼠鍵盤）：先開手柄那邊
+    await tap(9); await pg.evaluate(() => document.getElementById('pause-keys').click()); await pg.waitForTimeout(200);
+    const o1 = await pg.evaluate(() => ({ last: PAD.last, open: !document.getElementById('keyset').classList.contains('hidden'), kind: XIEYI_KEYS.kind, on: (document.querySelector('#ks-kind button.on') || {}).dataset, rows: document.querySelectorAll('.ks-row').length, fixed: document.querySelectorAll('.ks-row.fixed[disabled]').length, how: !document.getElementById('ks-how-pad').classList.contains('hidden') && document.getElementById('ks-how').classList.contains('hidden'), y: document.querySelector('.ks-row[data-k="y"] kbd').textContent }));
+    o1.on = o1.on && o1.on.kind;
+    // 點「吃」、在手柄上按 B：兩顆對調（B 這一下歸面板，不是返回）
+    await pg.evaluate(() => document.querySelector('.ks-row[data-k="y"]').click()); await pg.waitForTimeout(60);
+    const w1 = await pg.evaluate(() => ({ listen: XIEYI_KEYS.listen, cap: PAD.capturing, k: document.querySelector('.ks-row[data-k="y"] kbd').textContent }));
+    await tap(1);
+    const o2 = await pg.evaluate(() => { const st = JSON.parse(localStorage.getItem('xieyi.keys') || 'null'); return { open: !document.getElementById('keyset').classList.contains('hidden'), cap: PAD.capturing, map: PAD.map() && [PAD.map().y, PAD.map().b, PAD.map().a].join(), ly: PAD.label('y'), lb: PAD.label('b'), y: document.querySelector('.ks-row[data-k="y"] kbd').textContent, b: document.querySelector('.ks-row[data-k="b"] kbd').textContent, mv: document.querySelectorAll('.ks-row.moved').length, sw: document.querySelectorAll('.ks-row.swapped').length, note: document.getElementById('ks-note').textContent, keys: st && st.pad && JSON.stringify(st.pad.sets[0].keys) }; });
+    // 等鍵時：手柄的＋不改；鍵盤只認 Esc（別的鍵提醒要按手柄）
+    await pg.evaluate(() => document.querySelector('.ks-row[data-k="x"]').click()); await pg.waitForTimeout(50); await tap(9);
+    const c1 = await pg.evaluate(() => ({ open: !document.getElementById('keyset').classList.contains('hidden'), cap: PAD.capturing, listen: XIEYI_KEYS.listen, note: document.getElementById('ks-note').textContent, x: document.querySelector('.ks-row[data-k="x"] kbd').textContent }));
+    await pg.evaluate(() => document.querySelector('.ks-row[data-k="x"]').click()); await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(60);
+    const c2 = await pg.evaluate(() => ({ listen: XIEYI_KEYS.listen, cap: PAD.capturing, note: document.getElementById('ks-note').textContent }));
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(60);
+    const c3 = await pg.evaluate(() => ({ open: !document.getElementById('keyset').classList.contains('hidden'), listen: XIEYI_KEYS.listen, cap: PAD.capturing, note: document.getElementById('ks-note').textContent }));
+    ok2('v0.9.162: with the last input a gamepad, 改鍵 opens on the gamepad side (its own how-to, eleven buttons and a fixed pause row); picking 吃 and pressing B on the pad swaps the two (吃 on B, 指令盤 on Y, saved as logical → physical), and that B press stays in the panel',
+      o1.last === 'pad' && o1.open && o1.kind === 'pad' && o1.on === 'pad' && o1.rows === 12 && o1.fixed === 1 && o1.how && o1.y === 'Y' && w1.listen === 'y' && w1.cap && w1.k === '…'
+      && o2.open && !o2.cap && o2.map === 'b,y,a' && o2.ly === 'B' && o2.lb === 'Y' && o2.y === 'B' && o2.b === 'Y' && o2.mv === 2 && o2.sw === 2 && /「吃」換到 B/.test(o2.note) && o2.keys === '{"b":"y","y":"b"}', { o1, w1, o2 });
+    ok2('v0.9.162: while waiting for a pad button the pause button leaves it, a keyboard key only says to press the pad, and Esc leaves it without closing the panel',
+      c1.open && !c1.cap && c1.listen === null && /沒改/.test(c1.note) && c1.x === 'X' && c2.listen === 'x' && c2.cap && /手柄上的鍵/.test(c2.note) && c3.open && c3.listen === null && !c3.cap && /沒改/.test(c3.note), { c1, c2, c3 });
+    // 切到電腦那邊再切回來
+    await pg.click('#ks-kind button[data-kind="kb"]'); await pg.waitForTimeout(60);
+    const k1 = await pg.evaluate(() => ({ kind: XIEYI_KEYS.kind, e: !!document.querySelector('.ks-row[data-k="KeyE"]'), y: !!document.querySelector('.ks-row[data-k="y"]'), how: !document.getElementById('ks-how').classList.contains('hidden') }));
+    await pg.click('#ks-kind button[data-kind="pad"]'); await pg.waitForTimeout(60);
+    const k2 = await pg.evaluate(() => ({ kind: XIEYI_KEYS.kind, y: document.querySelector('.ks-row[data-k="y"] kbd').textContent }));
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);
+    // 回到遊戲：實體的 B 是吃（遊戲收到 V），實體的 Y 開指令盤、再按一下 Y 收起；提示列寫 B 吃、Y 指令
+    await pg.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; g.ents.list = g.ents.list.filter(e => e.tame || Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14); for (let j = -3; j <= 3; j++) for (let i = -8; i <= 8; i++) w.set(p.x + i, p.y + j, '草'); g.keys.clear(); g.action = null; window.__k = []; });
+    await tap(0); await pg.evaluate(() => { window.__k = []; }); await tap(1);
+    const g1 = await pg.evaluate(() => ({ k: window.__k.join(), paused: XIEYI.game.paused, kb: !document.getElementById('keyset').classList.contains('hidden'), hint: document.getElementById('keys').textContent }));
+    await tap(3); const m1 = await pg.evaluate(() => ({ menu: !document.getElementById('padmenu').classList.contains('hidden'), note: document.getElementById('padmenu-note').textContent }));
+    await tap(3); const m2 = await pg.evaluate(() => !document.getElementById('padmenu').classList.contains('hidden'));
+    ok2('v0.9.162: back in the game the physical B eats (the game gets V) and the physical Y opens the command wheel and closes it again; the hint bar and the wheel’s note write the moved buttons',
+      k1.kind === 'kb' && k1.e && !k1.y && k1.how && k2.kind === 'pad' && k2.y === 'B' && !g1.kb && !g1.paused && /KeyV/.test(g1.k) && !/KeyE/.test(g1.k) && /B 吃/.test(g1.hint) && /Y 指令/.test(g1.hint) && m1.menu && /^A 選、Y 收起/.test(m1.note) && !m2, { k1, k2, g1, m1, m2 });
+    // 第二套沒改；回第一套、重新載入照舊；還原這一套
+    await pg.evaluate(() => XIEYI_KEYS.open()); await pg.evaluate(() => { XIEYI_KEYS.pickKind('pad'); XIEYI_KEYS.pickSet(1); });
+    const s1 = await pg.evaluate(() => ({ map: PAD.map(), y: document.querySelector('.ks-row[data-k="y"] kbd').textContent, cur: JSON.parse(localStorage.getItem('xieyi.keys')).pad.cur }));
+    await pg.evaluate(() => XIEYI_KEYS.pickSet(0)); await pg.evaluate(() => XIEYI_KEYS.close());
+    await boot('?seed=7', true); await tap(0);
+    const s2 = await pg.evaluate(() => ({ map: PAD.map() && PAD.map().y, ly: PAD.label('y') }));
+    await pg.evaluate(() => { XIEYI_KEYS.open(); XIEYI_KEYS.pickKind('pad'); XIEYI_KEYS.resetSet(); });
+    const s3 = await pg.evaluate(() => ({ map: PAD.map(), ly: PAD.label('y'), kb: (JSON.parse(localStorage.getItem('xieyi.keys') || '{}').kb || {}).cur }));
+    ok2('v0.9.162: five gamepad sets — set 2 is untouched; back on set 1 and after a reload the swap is still there; 還原這一套 puts it back (and the keyboard side is not touched)',
+      s1.map === null && s1.y === 'Y' && s1.cur === 1 && s2.map === 'b' && s2.ly === 'B' && s3.map === null && s3.ly === 'Y' && !s3.kb, { s1, s2, s3 });
     await c.close();
   }
   { // v0.9.143（整體糾察）命條收進 #bottom、疊在提示那行上面：平板上囊排成兩行、手機橫拿，都不蓋具欄、囊、提示、畫面正中的人；手機上衣甲那一列貼左、在五條的數字底下，不伸出螢幕、不壓搖桿
