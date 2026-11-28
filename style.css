@@ -1123,3 +1123,48 @@ html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kb
   html.rot #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 40px)) / .7); }
 }
 @media (pointer: coarse) and (max-height: 500px) { #toasts { top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 40px)) / .7); } }
+
+/* v0.9.157 使用者（附平板橫拿的截圖）：「手機版介面需要大量優化，包括所有按鈕和地圖之類的（除了遊戲介面本身）都要至少縮小 50%」——
+   觸控、高 500 以上的畫面（平板、大手機）原本沒有縮小的規則（手機那一套只看「高 500 以下」），照桌面排：按鍵列兩行、囊與具欄排滿半個畫面、
+   右下四顆鈕壓在右上的鈕上、搖桿壓在衣甲上。這裡照桌面的大小縮到一半以下（字也一起縮），位置比照手機那一套：
+   五條在印底下、衣甲一列排在五條底下、右上一欄、底下的具欄與囊；按鍵列收起（沒有鍵盤）；山海衣的開關收進暫停面板。
+   魂環（連小地圖）縮到 .4；搖桿、四顆鈕、右上的鈕、「下一步」看起來一半大，外面多一圈看不見、按得到的地方（::after），縮小了也好按。
+   遊戲畫面（一格多大）不動。直拿轉橫的手機（html.rot）、高 500 以下的手機照舊用上面那一套。 */
+@media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) {
+  html:not(.rot) #keys { display: none !important; }
+  html:not(.rot) #seal { zoom: .5; }
+  html:not(.rot) #vitals { zoom: .5; top: calc((52px + env(safe-area-inset-top, 0px)) / .5); left: calc((12px + env(safe-area-inset-left, 0px)) / .5); }   /* zoom 連 top、left 一起縮：位置先除回去 */
+  html:not(.rot) #topright { gap: 4px; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(10px + env(safe-area-inset-right, 0px)); }
+  html:not(.rot) #status { font-size: 8px; padding: 3px 6px; } html:not(.rot) #status b { font-size: 10px; }   /* 狀態列不用 zoom：game.js 的 placeNext() 照它的 offset 量「下一步」的位置 */
+  html:not(.rot) #jingbeads, html:not(.rot) #courlabel, html:not(.rot) #topright .hudbtns { zoom: .5; }
+  html:not(.rot) #soulring { zoom: .4; }
+  html:not(.rot) #companions { zoom: .5; top: calc((210px + env(safe-area-inset-top, 0px)) / .5); right: calc((10px + env(safe-area-inset-right, 0px)) / .5); }
+  html:not(.rot) #wornwrap { zoom: .5; top: calc((172px + env(safe-area-inset-top, 0px)) / .5); left: calc((12px + env(safe-area-inset-left, 0px)) / .5); align-items: flex-start; }
+  html:not(.rot) #worn { flex-direction: row; gap: 6px; }
+  html:not(.rot) #wornstats, html:not(.rot) #totemswitch { display: none; }
+  html:not(.rot) #pause-totem-row { display: flex; }
+  html:not(.rot) #bottom { zoom: .5; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+  html:not(.rot) #bars-top { zoom: .5; }
+  html:not(.rot) #toasts { zoom: .5; top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 22px)) / .5); }
+  html:not(.rot) #achpops { zoom: .5; top: auto; bottom: calc((100px + env(safe-area-inset-bottom, 0px)) / .5); right: calc((10px + env(safe-area-inset-right, 0px)) / .5); }
+  html:not(.rot) #debuffs { zoom: .5; bottom: calc((160px + env(safe-area-inset-bottom, 0px)) / .5); right: calc((10px + env(safe-area-inset-right, 0px)) / .5); }
+  html:not(.rot) #hold { zoom: .5; bottom: calc((100px + env(safe-area-inset-bottom, 0px)) / .5); right: calc((10px + env(safe-area-inset-right, 0px)) / .5); }
+  html:not(.rot) #btn-next { transform: translateX(-50%) scale(.5); transform-origin: 50% 0; }   /* 不用 zoom：位置由 placeNext() 寫的 --next-top／--next-left 定，transform 不動它 */
+  html:not(.rot) #tut { transform: translateX(-50%) scale(.5); transform-origin: 50% 100%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+  html:not(.rot) .slot.bag.empty { background: rgba(239,229,207,.82); border-color: rgba(74,66,56,.55); }
+  html:not(.rot) #toolbar { background: rgba(226,214,186,.8); border-color: rgba(74,66,56,.55); }
+  html:not(.rot) #tp-stick { left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); width: 58px; height: 58px; border-width: 1px; }
+  html:not(.rot) #tp-stick::before { content: ''; position: absolute; inset: -16px; border-radius: 50%; }
+  html:not(.rot) #tp-knob { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+  html:not(.rot) #tp-btns { right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); width: 78px; height: 74px; }
+  html:not(.rot) #tp-btns button { width: 26px; height: 26px; font-size: 12px; border-width: 1px; }
+  html:not(.rot) #tp-btns button.word { font-size: 7px; }
+  html:not(.rot) #tp-btns button::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; }
+  html:not(.rot) #tp-btns .tp-e { right: 0; bottom: 0; width: 32px; height: 32px; font-size: 15px; }
+  html:not(.rot) #tp-btns .tp-f { right: 42px; bottom: 0; }
+  html:not(.rot) #tp-btns .tp-v { right: 3px; bottom: 42px; }
+  html:not(.rot) #tp-btns .tp-c { right: 40px; bottom: 38px; }
+  html:not(.rot) #topright .hudbtns button { position: relative; }
+  html:not(.rot) #topright .hudbtns button::after { content: ''; position: absolute; inset: -12px -3px; }   /* 在 zoom .5 裡：看起來上下各多六點 */
+  html:not(.rot) #btn-next::after { content: ''; position: absolute; inset: -14px -6px; }   /* 在 scale .5 裡：上下各多七點 */
+}
