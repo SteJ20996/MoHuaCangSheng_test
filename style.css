@@ -1212,7 +1212,15 @@ html.rot #touchpad.gazing #tp-more { right: calc(16px + env(safe-area-inset-righ
 .lay-frame.sel { border-style: solid; border-color: #b4392a; background: rgba(180,57,42,.16); }
 .lay-frame span { position: absolute; left: -2px; top: -15px; font: 10px/14px var(--ui); background: #b4392a; color: #fff; padding: 0 5px; border-radius: 3px 3px 0 0; white-space: nowrap; pointer-events: none; }
 #lay-bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; width: max-content; max-width: min(560px, calc(100% - 24px)); box-sizing: border-box; padding: 8px 12px; background: rgba(247,239,224,.97); border: 2px solid var(--ink); border-radius: 6px; font: 14px var(--font); box-shadow: 0 6px 20px rgba(28,26,23,.25); }
-#lay-bar #lay-name { flex-basis: 100%; text-align: center; font-weight: normal; color: var(--red-2); }
+#lay-bar #lay-name { min-width: 4em; text-align: center; font-weight: normal; color: var(--red-2); }
+#lay-bar .lay-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; flex-basis: 100%; }
+#lay-bar #lay-kind { font-size: 12px; }
+#lay-tray { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: center; max-height: 30vh; overflow: auto; padding: 4px 0; border-top: 1px dashed rgba(28,26,23,.25); }
+#lay-tray.hidden { display: none; }
+#lay-tray button { font-size: 12px; padding: 1px 8px; }
+.lay-frame.moved { border-color: rgba(42,90,140,.8); }
+/* v0.9.159 玩家藏起來的鈕、介面（src/layout.js）：在「收起來的」裡放回來 */
+.lay-hide { display: none !important; }
 #lay-bar button { min-width: 0; padding: 3px 12px; font: 14px/1.4 var(--font); }
 #lay-bar button:disabled { opacity: .4; }
 #lay-bar #lay-size { min-width: 3.2em; text-align: center; }
