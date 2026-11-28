@@ -7957,6 +7957,78 @@ try {
     ok2('v0.9.159: on a computer the same editor adjusts the 電腦 sets (the key list is a piece, the touch buttons are not, and the pause button may be hidden since Esc stays); 視角 low / normal / high / higher makes a tile 50 / 40 / 34 / 28 points at 1280×720, kept in xieyi.view (normal leaves nothing stored)',
       v.kind === 'kb' && /電腦/.test(v.kd) && v.ids.indexOf('keys') >= 0 && v.ids.indexOf('te') < 0 && v.pauseHideable && v.t0 === 40 && v.t1 === 34 && v.t2 === 28 && v.t3 === 50 && v.k1 === '0.85' && v.back === 40 && v.gone === null && /^低\* 標準 高 更高$/.test(v.segs), v);
   }
+  { // v0.9.161 鍵位設定第二步：電腦改鍵（整顆鍵搬家：真的按鍵在最前面換成預設的鍵；畫面上寫的鍵跟著換；五套；docs/DAILY.md〈二百二十〉）
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.161 keys page: ' + e.message));
+    await pg.addInitScript(() => { try { if (!sessionStorage.getItem('k161')) { sessionStorage.setItem('k161', '1'); localStorage.setItem('xieyi.tut', 'test'); } } catch (e) { } });
+    await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+    const spy = () => pg.evaluate(() => { const g = XIEYI.game; g.warnEnabled = false; window.__k = []; if (!window.__kOn) { window.__kOn = 1; window.addEventListener('keydown', (e) => window.__k.push(e.code)); }
+      for (const f of ['pressGather', 'pressFeed']) { if (!g['__' + f]) { g['__' + f] = g[f]; g[f] = function () { window.__k.push(f); }; } } });
+    await spy();
+    // 從暫停面板開改鍵、點「取／打」、按 Q：兩顆對調
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(150); await pg.click('#pause-keys'); await pg.waitForTimeout(200);
+    const o1 = await pg.evaluate(() => ({ open: !document.getElementById('keyset').classList.contains('hidden'), halted: !!XIEYI.game.halted, pauseShut: document.getElementById('pause').classList.contains('hidden'), rows: document.querySelectorAll('.ks-row').length }));
+    await pg.click('.ks-row[data-k="KeyE"]'); await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(150);
+    const o2 = await pg.evaluate(() => ({ e: document.querySelector('.ks-row[data-k="KeyE"] kbd').textContent, q: document.querySelector('.ks-row[data-k="KeyQ"] kbd').textContent, note: document.getElementById('ks-note').textContent, sw: document.querySelectorAll('.ks-row.swapped').length }));
+    await pg.click('.ks-row[data-k="KeyV"]'); await pg.keyboard.press('Digit5'); await pg.waitForTimeout(100); const bad = await pg.evaluate(() => document.getElementById('ks-note').textContent);
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(100); const kept = await pg.evaluate(() => ({ v: document.querySelector('.ks-row[data-k="KeyV"] kbd').textContent, open: !document.getElementById('keyset').classList.contains('hidden') }));
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(150); const o3 = await pg.evaluate(() => ({ open: !document.getElementById('keyset').classList.contains('hidden'), paused: XIEYI.game.paused }));
+    ok2('v0.9.161: 改鍵 opens from the pause panel (the game stays stopped); picking 取／打 and pressing Q swaps the two (取 on Q, 餵 on E, both marked, the note says so); a number key is refused with a reason; Esc while waiting leaves it, Esc again closes without pausing',
+      o1.open && o1.halted && o1.pauseShut && o1.rows >= 29 && o2.e === 'Q' && o2.q === 'E' && o2.sw === 2 && /取／打」換到 Q；「餵」換到 E/.test(o2.note) && /不能用/.test(bad) && kept.v === 'V' && kept.open && !o3.open && !o3.paused, { o1, o2, bad, kept, o3 });
+    // 真的按：Q 取、E 餵；M 照舊；打字的地方不換
+    await pg.evaluate(() => { window.__k = []; }); await pg.keyboard.press('KeyQ'); await pg.keyboard.press('KeyE'); await pg.waitForTimeout(100);
+    const k1 = await pg.evaluate(() => window.__k.slice());
+    await pg.keyboard.press('KeyH'); await pg.waitForTimeout(150); await pg.click('#help-q'); await pg.keyboard.type('qe'); const typed = await pg.inputValue('#help-q'); await pg.keyboard.press('Escape'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(150);
+    ok2('v0.9.161: with that set, pressing Q takes (the game gets E) and E feeds (it gets Q); typing into the search box is left alone', k1.filter(x => /^Key/.test(x)).join() === 'KeyE,KeyQ' && k1.filter(x => /^press/.test(x)).join() === 'pressGather,pressFeed' && typed === 'qe', { k1, typed });
+    // 畫面上的鍵：按鍵列、提示裡的「按 E／press E／E で」、<kbd>WASD</kbd>、title 的（M）
+    await pg.evaluate(() => { XIEYI_KEYS.bind('KeyW', 'KeyU', 'U'); XIEYI_KEYS.bind('KeyM', 'Semicolon', 'Ö'); document.getElementById('toasts').innerHTML = ''; XIEYI.game.toast('試', '按 E 取木，按 Q 餵；Press E to take. E で取る。按 F 放下。'); });
+    await pg.waitForTimeout(250);
+    const t1 = await pg.evaluate(() => ({ bar: [...document.querySelectorAll('#keys .zh-only kbd, #keys .zh-only .kw')].map(k => k.textContent).join(' '), toast: document.getElementById('toasts').textContent, map: document.getElementById('btn-map').title, help: [...document.querySelectorAll('#help kbd')].map(k => k.textContent).filter(t => t === 'Q' || t === 'E').length }));
+    ok2('v0.9.161: keys written on screen follow: the key list (WASD → UASD, E ↔ Q), hints (按 E → 按 Q, Press E → Press Q, E で → Q で, F untouched), the map button’s title (M → Ö, the printed label of that key on a German keyboard) and the help',
+      /^UASD Q F = E .* Ö J K /.test(t1.bar) && /按 Q 取木，按 E 餵；Press Q to take\. Q で取る。按 F 放下/.test(t1.toast) && /（Ö）/.test(t1.map) && t1.help > 0, t1);
+    // 簡體：換過的字再轉簡體、切回繁體，不換兩次
+    await pg.evaluate(() => { I18N.set('hans'); document.getElementById('toasts').innerHTML = ''; XIEYI.game.toast('試', '按 E 取木。'); }); await pg.waitForTimeout(250);
+    const h1 = await pg.evaluate(() => ({ toast: document.getElementById('toasts').textContent, bar: document.querySelector('#keys .zh-only .k:nth-child(2) kbd').textContent }));
+    await pg.evaluate(() => I18N.set('hant')); await pg.waitForTimeout(250);
+    const h2 = await pg.evaluate(() => ({ toast: document.getElementById('toasts').textContent, bar: document.querySelector('#keys .zh-only .k:nth-child(2) kbd').textContent, wasd: document.querySelector('#keys .zh-only .kw').textContent }));
+    ok2('v0.9.161: in simplified Chinese the remapped keys show the same, and switching back to traditional neither leaves simplified text nor remaps twice', /按 Q 取木/.test(h1.toast) && h1.bar === 'Q' && /按 Q 取木/.test(h2.toast) && h2.bar === 'Q' && h2.wasd === 'UASD', { h1, h2 });
+    // 掃描：把「放／用」搬到沒人用的 , 之後，整頁（三種語言、生存之道、藏著的面板）不該再寫著 F
+    await pg.evaluate(() => XIEYI_KEYS.bind('KeyF', 'Comma', ',')); await pg.waitForTimeout(300);
+    const scan = await pg.evaluate(() => {
+      const skip = 'script, style, textarea, input, select, [data-raw], kbd.pad, kbd.tp', kbd = [...document.querySelectorAll('kbd')].filter(k => !k.closest(skip) && k.textContent.trim() === 'F').map(k => (k.parentElement.textContent || '').slice(0, 40));
+      const re = /(按住?|長按|按著) ?F(?![A-Za-z0-9])|\b[Pp]ress F(?![A-Za-z0-9])|\b[Hh]old F(?![A-Za-z0-9])|(?<![A-Za-z0-9>/])F ?(?:キー)?(?:で|を押)/, text = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) { const p = n.parentElement; if (!p || p.closest(skip)) continue; if (re.test(n.nodeValue)) text.push(n.nodeValue.slice(0, 60)); }
+      const titles = [...document.querySelectorAll('[title]')].filter(e => /（F）|\(F\)/.test(e.title)).map(e => e.id || e.className);
+      return { kbd, text: text.slice(0, 8), nText: text.length, titles, comma: [...document.querySelectorAll('#keys .zh-only kbd')][1].textContent };
+    });
+    ok2('v0.9.161: scanning the whole page (all three languages, the help, hidden panels) after moving 放／用 to , finds no F left — no <kbd>F</kbd>, no 按 F / press F / F で, no (F) in a title', scan.kbd.length === 0 && scan.nText === 0 && scan.titles.length === 0 && scan.comma === ',', scan);
+    // 五套：第二套是原樣；換回第一套照舊；重開還在；還原這一套
+    await pg.evaluate(() => XIEYI_KEYS.pickSet(1)); await pg.evaluate(() => { window.__k = []; }); await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(80);
+    const s2 = await pg.evaluate(() => ({ k: window.__k.filter(x => /^Key/.test(x)).concat(window.__k.filter(x => /^press/.test(x))), bar: document.querySelector('#keys .zh-only .k:nth-child(2) kbd').textContent, wasd: document.querySelector('#keys .zh-only .kw').textContent }));
+    await pg.evaluate(() => XIEYI_KEYS.pickSet(0)); await pg.reload({ waitUntil: 'load' }); await pg.waitForTimeout(500); await pg.keyboard.press('Enter');   // 重開回到起始頁：Enter 接著玩
+    await pg.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 }); await pg.waitForTimeout(400); await spy();
+    await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(80);
+    const s3 = await pg.evaluate(() => { const o = JSON.parse(localStorage.getItem('xieyi.keys')); return { k: window.__k.filter(x => /^Key/.test(x)).concat(window.__k.filter(x => /^press/.test(x))), cur: o.kb.cur, keys: o.kb.sets[0].keys, lab: o.kb.sets[0].lab, bar: document.querySelector('#keys .zh-only .k:nth-child(2) kbd').textContent }; });
+    await pg.evaluate(() => XIEYI_KEYS.resetSet()); await pg.evaluate(() => { window.__k = []; }); await pg.keyboard.press('KeyQ'); await pg.waitForTimeout(150);
+    const s4 = await pg.evaluate(() => ({ k: window.__k.filter(x => /^Key/.test(x)).concat(window.__k.filter(x => /^press/.test(x))), store: localStorage.getItem('xieyi.keys'), bar: document.querySelector('#keys .zh-only .k:nth-child(2) kbd').textContent, wasd: document.querySelector('#keys .zh-only .kw').textContent, map: document.getElementById('btn-map').title }));
+    ok2('v0.9.161: five sets — set 2 is untouched (Q feeds, the list says E, WASD); back on set 1 and after a reload Q takes again (saved in xieyi.keys as physical → default, with the printed label); 還原這一套 puts every key and text back and leaves nothing stored',
+      s2.k.join() === 'KeyQ,pressFeed' && s2.bar === 'E' && s2.wasd === 'WASD' && s3.cur === 0 && s3.k.join() === 'KeyE,pressGather' && s3.keys.KeyQ === 'KeyE' && s3.keys.KeyE === 'KeyQ' && s3.keys.KeyU === 'KeyW' && s3.lab.Semicolon === 'Ö' && s3.bar === 'Q'
+      && s4.k.join() === 'KeyQ,pressFeed' && s4.store === null && s4.bar === 'E' && s4.wasd === 'WASD' && /（M）/.test(s4.map), { s2, s3, s4 });
+    // 改名（使用者：「支持改鍵位的總名稱，例如『第一套』可以讓玩家自行修改」）：畫面上的輸入框，不用瀏覽器的問答框
+    let asked = 0; pg.on('dialog', (d) => { asked++; d.dismiss().catch(() => { }); });
+    await pg.evaluate(() => { XIEYI.game.paused || XIEYI.game.togglePause(); }); await pg.waitForTimeout(120); await pg.click('#pause-keys'); await pg.waitForTimeout(150);
+    await pg.click('#ks-rename'); await pg.keyboard.type('WASD左手'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(150);
+    const n1 = await pg.evaluate(() => ({ seg: document.querySelector('#ks-sets button.on').textContent, open: !document.getElementById('keyset').classList.contains('hidden'), map: !document.getElementById('map').classList.contains('hidden'), name: JSON.parse(localStorage.getItem('xieyi.keys')).kb.sets[0].name, note: document.getElementById('ks-note').textContent }));
+    await pg.click('#ks-sets button.on'); await pg.keyboard.type('X'); await pg.keyboard.press('Escape'); await pg.waitForTimeout(100);
+    const n2 = await pg.evaluate(() => ({ name: JSON.parse(localStorage.getItem('xieyi.keys')).kb.sets[0].name, open: !document.getElementById('keyset').classList.contains('hidden'), box: document.getElementById('ks-namebox').classList.contains('hidden') }));
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(120); await pg.evaluate(() => XIEYI_LAYOUT.open()); await pg.waitForTimeout(250);
+    const l0 = await pg.evaluate(() => document.querySelector('#lay-sets button.on').textContent);
+    await pg.click('#lay-sets button.on'); await pg.keyboard.press('Control+A'); await pg.keyboard.press('Backspace'); await pg.keyboard.press('Enter'); await pg.waitForTimeout(150);
+    const l1 = await pg.evaluate(() => ({ on: document.querySelector('#lay-sets button.on').textContent, open: XIEYI_LAYOUT.isOpen(), store: localStorage.getItem('xieyi.keys') }));
+    await pg.evaluate(() => XIEYI_LAYOUT.close());
+    ok2('v0.9.161: a set can be named on screen (no browser prompt): 改名 in 改鍵 takes 「WASD左手」 (typing goes into the box, not the game) and Enter keeps it; clicking the current set opens the box again and Esc leaves it as it was without closing the panel; 調整介面 shows the same name for 電腦, and an empty name goes back to 第一套',
+      asked === 0 && n1.seg === 'WASD左手' && n1.open && !n1.map && n1.name === 'WASD左手' && /WASD左手/.test(n1.note) && n2.name === 'WASD左手' && n2.open && n2.box && l0 === 'WASD左手' && l1.on === '第一套' && l1.open && l1.store === null, { asked, n1, n2, l0, l1 });
+    await c.close();
+  }
   { // v0.9.143（整體糾察）命條收進 #bottom、疊在提示那行上面：平板上囊排成兩行、手機橫拿，都不蓋具欄、囊、提示、畫面正中的人；手機上衣甲那一列貼左、在五條的數字底下，不伸出螢幕、不壓搖桿
     const chk = async (w, h, mobile, full) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.143 layout page: ' + e.message));
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
