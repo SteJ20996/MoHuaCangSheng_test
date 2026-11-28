@@ -17,6 +17,23 @@
   const POS = { xbox: { a: 0, b: 1, x: 2, y: 3 }, ps: { a: 0, b: 1, x: 2, y: 3 }, nintendo: { a: 1, b: 0, x: 3, y: 2 } };   // 標準對應的鍵號照位置：0 下、1 右、2 左、3 上
   const OTHER = { l: 4, r: 5, zl: 6, zr: 7, minus: 8, plus: 9, ls: 10, rs: 11 };
   const ROLES = ['a', 'b', 'x', 'y', 'l', 'r', 'zl', 'zr', 'minus', 'plus', 'ls', 'rs'];
+  // v0.9.162 鍵位設定第三步：手柄改鍵（docs/DAILY.md〈二百二十一〉）。跟電腦改鍵（keys.js）同一個想法：整顆鍵搬家——read() 讀出各顆實體鍵以後，
+  // 照目前這一套換成它頂替的那顆，之後走路、面板、指令盤、組合鍵（L1＋R1＋Y）都吃換過的；PAD.label() 寫那顆實體鍵上的字。
+  // 一套是一張一對一的對照（換過的那顆 → 實體鍵），存在 xieyi.keys 手柄那五套（pad.sets[i].keys），跟「調整介面」的手柄五套是同一套。
+  // ＋（暫停，回到設定的那條路）、十字鍵、兩根搖桿不給改。改鍵的面板按一顆鍵時，那一下由 capture() 截走，不送進遊戲。
+  const PAD_ROLES = ROLES.filter(r => r !== 'plus');
+  let mapRaw, mapC = null, mapT = -1e9;
+  function padMap(force) {   // 換過的鍵 → 實體鍵；原樣（或壞了、不是一對一）回 null。每幀叫好幾次：三分之一息才重讀一次（面板改了用 force）
+    const now = performance.now(); if (!force && now - mapT < 300) return mapC; mapT = now;
+    let raw = null; try { raw = localStorage.getItem('xieyi.keys'); } catch (e) { raw = null; }
+    if (raw === mapRaw) return mapC; mapRaw = raw; mapC = null;
+    let o = null; try { o = JSON.parse(raw || 'null'); } catch (e) { o = null; }
+    const b = o && o.v === 2 && o.pad, set = b && Array.isArray(b.sets) && b.sets[Math.max(0, Math.min(4, b.cur | 0))], k = set && set.keys;
+    if (!k || typeof k !== 'object') return null;
+    const m = {}; for (const r of PAD_ROLES) m[r] = PAD_ROLES.indexOf(k[r]) >= 0 ? k[r] : r;
+    const seen = new Set(PAD_ROLES.map(r => m[r])); if (seen.size !== PAD_ROLES.length || PAD_ROLES.every(r => m[r] === r)) return null;
+    m.plus = 'plus'; mapC = m; return m;
+  }
   const LBL = {
     nintendo: { a: 'A', b: 'B', x: 'X', y: 'Y', l: 'L', r: 'R', zl: 'ZL', zr: 'ZR', minus: '−', plus: '＋', ls: 'LS', rs: 'RS' },
     xbox: { a: 'A', b: 'B', x: 'X', y: 'Y', l: 'LB', r: 'RB', zl: 'LT', zr: 'RT', minus: 'View', plus: 'Menu', ls: 'LS', rs: 'RS' },
@@ -163,7 +180,8 @@
       const pairs = [[2, 5], [3, 4], [2, 3]].filter(q => q.every(i => i < gp.axes.length && !hats.has(i) && !used.has(i)));
       const pr = pairs.find(q => q.some(i => lv.has(i))) || pairs[0]; if (pr) { rx = ax(pr[0]); ry = ax(pr[1]); } }
     const lv = S.live[gp.id] || (S.live[gp.id] = new Set()); gp.axes.forEach((v, i) => { if (Number.isFinite(v) && !hats.has(i) && Math.abs(v - (rest[i] || 0)) > 0.5) lv.add(i); });
-    return { btn, dx, dy, lx, ly, rx, ry, dz: std ? DZ : DZ_RAW, std, fam: f, P, stick: stickOk(gp) };
+    const M = padMap(), lb = M ? {} : btn; if (M) for (const r of ROLES) lb[r] = btn[M[r]];   // v0.9.162 改鍵：btn 是換過的（遊戲照這個走），pbtn 是實體的（改鍵時截鍵用）
+    return { btn: lb, pbtn: btn, dx, dy, lx, ly, rx, ry, dz: std ? DZ : DZ_RAW, std, fam: f, P, stick: stickOk(gp) };
   }
   // v0.9.109 使用者用 PS5 手柄實測：有時換不了方向、甚至一秒後才換得過來。病根是 dir8 的角度差沒繞回來（見下面那一行）；另外原本八個方向各 45°，遲滯又寬（離原方向的中心要過 30.5° 才換）：
   // 從東北推往上，拇指得推到離正上方 14.5° 以內才算「北」——拇指往上推偏個十五到二十度很常見，就一直斜著走。改成正四方各 54°、斜四方各 36°（CARD_HALF），
@@ -469,8 +487,8 @@
   // ---------- 指令盤 ----------
   function openMenu() {
     const m = $('padmenu'); if (!m) return; releaseAll();
-    const L = LBL[S.fam || 'xbox'];
-    $('padmenu-note').textContent = tr('A 選、' + L.b + ' 收起；括號裡是鍵盤的鍵。少用的都在這裡。', 'A picks, ' + L.b + ' closes; the keyboard key is shown beside each. Everything you need less often is here.', 'A で選ぶ、' + L.b + ' で閉じる。かっこ内はキーボードのキー。あまり使わないものはみなここに。');
+    const A = lbl('a'), B = lbl('b');   // v0.9.162 改鍵：寫換過以後的那顆
+    $('padmenu-note').textContent = tr(A + ' 選、' + B + ' 收起；括號裡是鍵盤的鍵。少用的都在這裡。', A + ' picks, ' + B + ' closes; the keyboard key is shown beside each. Everything you need less often is here.', A + ' で選ぶ、' + B + ' で閉じる。かっこ内はキーボードのキー。あまり使わないものはみなここに。');
     m.classList.remove('hidden'); S.focus = null; S.scope = null;
   }
   function closeMenu() { const m = $('padmenu'); if (m) m.classList.add('hidden'); }
@@ -498,7 +516,7 @@
     const st = read(gp), rest = S.rest[gp.id] || [], hats = S.hats[gp.id] || new Set(), m = S.cfg.pads[gp.id] || {};
     const bt = pressedNow(gp).map((d, i) => d ? i : -1).filter(i => i >= 0);
     const axs = gp.axes.map((v, i) => i + ':' + (Number.isFinite(v) ? v.toFixed(2) : '?') + (hats.has(i) ? tr('帽', 'h', 'ハット') : Math.abs(v - (rest[i] || 0)) > 0.3 ? '★' : '')).join(' ');
-    const L = LBL[st.fam], down = ROLES.filter(r => st.btn[r]).map(r => L[r]);
+    const L = LBL[st.fam], down = ROLES.filter(r => st.pbtn[r]).map(r => L[r]);   // v0.9.162：讀數寫實體鍵（改過鍵也照手柄上印的）
     const v = moveVec(st, true), dirName = v ? (window.EN && EN.ja ? ['北西', '北', '北東', '西', '', '東', '南西', '南', '南東'] : window.EN && EN.on ? ['NW', 'N', 'NE', 'W', '', 'E', 'SW', 'S', 'SE'] : ['西北', '北', '東北', '西', '', '東', '西南', '南', '東南'])[(v[1] + 1) * 3 + v[0] + 1] : tr('不動', 'still', '静止');
     const others = (S.list || []).filter(p => p !== gp).map(p => shortId(p.id) + (p.mapping === 'standard' ? tr('（標準）', ' (standard)', '（標準）') : tr('（非標準）', ' (non-standard)', '（非標準）')));
     if (window.EN && EN.on) return [   // v0.9.86 英文的讀數（貼給開發的人也看得懂）
@@ -579,7 +597,7 @@
     if (k !== 'pad' && S.focus) setFocus(null);
     refreshHints();
   }
-  function lbl(r) { return LBL[S.fam || 'xbox'][r]; }
+  function lbl(r) { const M = padMap(); return LBL[S.fam || 'xbox'][M && M[r] ? M[r] : r]; }   // v0.9.162 改鍵：寫那顆實體鍵上的字
   const K = (t) => '<kbd class="pad">' + t + '</kbd>';
   function padKeys() {
     if (S.gear) return gearKeys();   // v0.9.124
@@ -721,8 +739,16 @@
     S.cutWas = false;
     const any = ROLES.some(r => st.btn[r]) || st.dx || st.dy || Math.hypot(st.lx, st.ly) > st.dz || Math.hypot(st.rx, st.ry) > st.dz;
     if (any) setLast('pad');
+    if (S.cap) { capTick(st); syncBadge(); return; }   // v0.9.162 改鍵的面板在等一顆鍵：這一下歸它，不送進遊戲
     try { route(st, now); } catch (e) { if (!S.errs) S.errs = 0; if (S.errs++ < 5) console.error(e); }
     syncBadge();
+  }
+  // v0.9.162 改鍵：等下一顆新按下去的實體鍵（開始時已經按著的要先放開；＋是取消）。拿到以後下一幀當成剛叫醒，還按著的鍵不算新的一下
+  function capTick(st) {
+    const C = S.cap; if (!C.prev) { C.prev = Object.assign({}, st.pbtn); return; }
+    const p = ROLES.find(r => st.pbtn[r] && !C.prev[r]); C.prev = Object.assign({}, st.pbtn); if (!p) return;
+    S.cap = null; S.wake = true; releaseAll();
+    try { C.fn(p === 'plus' ? null : p); } catch (e) { console.error(e); }
   }
   function init() {
     kbBuild();   // v0.9.118：螢幕鍵盤先建好（遊戲的 panelOpen() 第一次就記下有哪些面板）
@@ -752,6 +778,8 @@
     get last() { return S.last; }, get mode() { return S.mode; }, get equip() { return !!S.equip; }, get cat() { return S.equip ? curCat() : ''; }, get gear() { return !!S.gear; }, setGear, get focus() { return S.focus; }, get cur() { return S.cur; },
     readout: () => readout(curPad()), family, _S: S,
     label: (r) => lbl(r), word: (w) => PADW(w), stick: () => stickOk(curPad()),   // v0.9.129 教程的手柄版：照手柄的家族寫鈕上的字、照語言寫「左搖桿／十字鍵」、左搖桿讀不讀得到
+    ROLES: PAD_ROLES, map: () => padMap(true), physLabel: (p) => LBL[S.fam || 'xbox'][p] || p,   // v0.9.162 改鍵：能改的鍵、目前這一套（換過的 → 實體）、實體鍵上的字
+    capture(fn) { releaseAll(); let prev = null; try { const gp = curPad(); if (gp) prev = Object.assign({}, read(gp).pbtn); } catch (e) { prev = null; } S.cap = { fn, prev }; }, cancel() { if (S.cap) { S.cap = null; S.wake = true; } }, get capturing() { return !!S.cap; },   // 改鍵：開始時就記下按著的鍵（用手柄按下那一列時，那一下不算）
     enable(v) { S.on = v !== false; if (!S.on) releaseAll(); },
   };
   if (window.EN) EN.onChange(() => { refreshHints(); if ($('padset') && !hidden($('padset'))) { S.liveText = ''; renderLive(); } });   // v0.9.82：換語言時手柄的按鍵一覽跟著換

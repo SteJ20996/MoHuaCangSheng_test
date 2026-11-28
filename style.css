@@ -1279,9 +1279,16 @@ html.rot .ks-list { max-height: 44vh; } html.rot .ks-grid { grid-template-column
 #keyset .seg button { min-width: 0; padding: 1px 12px; font: 14px/1.5 var(--font); color: var(--ink); background: transparent; border: 0; border-radius: 999px; transform: none; }
 #keyset .seg button.on { background: var(--ink); color: var(--paper); }
 #keyset .seg button:not(.on):hover { background: rgba(180,57,42,.12); color: var(--red-2); }
+/* v0.9.162 電腦／手柄（朱色的那一組）；暫停那一列不給改 */
+#keyset #ks-kind { border-color: var(--red-2); margin-right: 6px; }
+#keyset #ks-kind button.on { background: var(--red-2); color: var(--paper); }
+.panel button.ks-row.fixed, .panel button.ks-row.fixed:hover { opacity: .55; background: rgba(255,251,242,.5); cursor: default; }
 /* v0.9.161 改名框（調整介面那一條、改鍵的面板）：取代瀏覽器的問答框 */
 .namebox { display: inline-flex; gap: 4px; align-items: center; }
 .namebox.hidden { display: none; }
 .namebox input { width: 9em; font: 15px/1.4 var(--font); padding: 2px 8px; border: 1px solid var(--ink); border-radius: 3px; background: #fffaf0; color: var(--ink); }
 .namebox input::placeholder { color: rgba(28,26,23,.4); }
 #keyset .panel button.small { font-size: 14px; padding: 2px 10px; }
+/* v0.9.162（自查）手機上改鍵面板塞不下：收掉大標題與長說明（一行提示在下面那一格），清單撐滿剩下的高度，還原、合上一直看得到 */
+@media (max-height: 500px) { #keyset .panel { display: flex; flex-direction: column; padding: 8px 14px; max-height: calc(calc(100 * var(--vh)) - 16px); overflow: hidden; } #keyset h2, #keyset .ks-how { display: none; } #keyset .ks-list { flex: 1 1 auto; min-height: 0; max-height: none; } #keyset .ks-setrow { margin: 0 0 2px; } #keyset .seg button { font-size: 12px; padding: 0 8px; } #keyset .ks-note { margin: 2px 0; } #keyset .row:last-child { margin: 0; } }
+html.rot #keyset .panel { display: flex; flex-direction: column; padding: 8px 14px; max-height: calc(calc(100 * var(--vh)) - 16px); overflow: hidden; } html.rot #keyset h2, html.rot #keyset .ks-how { display: none; } html.rot #keyset .ks-list { flex: 1 1 auto; min-height: 0; max-height: none; } html.rot #keyset .ks-setrow { margin: 0 0 2px; } html.rot #keyset .seg button { font-size: 12px; padding: 0 8px; } html.rot #keyset .ks-note { margin: 2px 0; } html.rot #keyset .row:last-child { margin: 0; }
