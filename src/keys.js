@@ -233,7 +233,7 @@
   function render() {
     const box = $('ks-list'); if (!box) return; const o = store(); if (!o) return; const pad = S.kind === 'pad', b = o[S.kind];
     const kd = $('ks-kind'); if (kd) kd.querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.kind === S.kind));   // v0.9.162 電腦／手柄
-    { const hk = $('ks-how'), hp = $('ks-how-pad'); if (hk) hk.classList.toggle('hidden', pad); if (hp) hp.classList.toggle('hidden', !pad); }
+    { const hk = $('ks-how'), hp = $('ks-how-pad'); if (hk) hk.classList.toggle('hidden', pad); if (hp) hp.classList.toggle('hidden', !pad); const st = $('ks-steam'); if (st) st.classList.toggle('hidden', !(pad && window.XIEYI_STEAM)); }   // v0.9.164 桌面版（Steam）多一句：Steam 輸入也能改手柄的鍵，兩邊別一起改
     const L = LAY(), segs = $('ks-sets'); if (segs) segs.innerHTML = b.sets.map((s, i) => '<button type="button" data-i="' + i + '"' + (i === b.cur ? ' class="on"' : '') + '>' + (L && L.setHtml ? L.setHtml(s, i) : esc(s.name || String(i + 1))) + '</button>').join('');
     if (pad) {
       const M = pmap();

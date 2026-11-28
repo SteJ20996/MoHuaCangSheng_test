@@ -9881,6 +9881,35 @@ try {
       asked === 0 && n1.seg === 'WASD左手' && n1.open && !n1.map && n1.name === 'WASD左手' && /WASD左手/.test(n1.note) && n2.name === 'WASD左手' && n2.open && n2.box && l0 === 'WASD左手' && l1.on === '第一套' && l1.open && l1.store === null, { asked, n1, n2, l0, l1 });
     await c.close();
   }
+  { // v0.9.164（使用者：「先把試玩版和第一章做好打磨好」）開局不再誤跳取名框（本島認不出時以出生點那塊為本島）；魄夜的準備清單；桌面版改鍵面板提 Steam 輸入
+    const mk = async (seed) => { const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.164 page: ' + e.message));
+      await pg.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'off'); } catch (e) { } });
+      await pg.goto(base + '?autostart=1&over=1&seed=' + seed, { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 20000 }); await pg.waitForTimeout(900); return { c, pg }; };
+    // 種子 263：(0,0) 那一小格是水，整張圖沒有一塊標成本島；從前開局腳下那塊被當成新陸地、一開局就跳「登上第 1 塊陸地」
+    { const { c, pg } = await mk(263);
+      const h = await pg.evaluate(() => { const g = XIEYI.game, p = g.player, m = G.massAt(p.x, p.y, g.seed); return { flagged: G.masses(g.seed).list.some(x => x.home), naming: !!g.naming, paused: g.paused, ashore: !!p.ashore, home: g.isHome(m), name: !!document.querySelector('#namebox:not(.hidden)') }; });
+      await c.close();
+      ok2('v0.9.164: on a map where no landmass is marked home (seed 263: the tile at 0,0 is water) the island you start on still counts as home — no 登上第 1 塊陸地 naming box at the start, the game runs, you are not counted as ashore elsewhere',
+        !h.flagged && !h.naming && !h.paused && !h.ashore && h.home && !h.name, h); }
+    // 魄夜的準備清單：燈 ✓、燈帽、屋太大寫現在幾格；三樣齊了全打勾、這張卡往後排
+    { const { c, pg } = await mk(7);
+      const r = await pg.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; g.warnEnabled = false; g.diff.ghost = g.nightNo() + 1; p.worn['帽'] = null; w.lamps.clear(); p.bed = null;
+        const card = () => g.nextSteps().find(o => o.id === 'ghost'), box = (n) => { const cx = p.x + 6, cy = p.y; for (let y = cy - n; y <= cy + n; y++) for (let x = cx - n; x <= cx + n; x++) { const e = Math.abs(x - cx) === n || Math.abs(y - cy) === n; w.set(x, y, e ? (x === cx && y === cy + n ? '門' : '磚') : '土'); } w.set(cx - 1, cy - 1, '床'); p.bed = { x: cx - 1, y: cy - 1 }; };
+        const r = { c0: card().chk.map(x => x.ok), w0: card().w }; w.lamps.add((p.x + 2) + ',' + p.y); box(3); const c1 = card(); r.c1 = c1.chk.map(x => x.ok); r.t1 = c1.chk[2].t;
+        g.toggleNext(); const li = [...document.querySelectorAll('#next-list .next-card[data-id="ghost"] .next-chk li')]; r.dom = li.map(x => x.classList.contains('on')); g.toggleNext();
+        box(2); p.worn['帽'] = { n: '燈帽', c: 1 }; const c2 = card(); r.c2 = c2.chk.map(x => x.ok); r.w2 = c2.w;
+        g.diff.ghostRoom = 0; r.hard = card().chk[2].t; return r; });
+      await c.close();
+      ok2('v0.9.164 (〈二百一十五〉4): the 準備第 N 夜 card carries a checklist — a lamp or torch, a lamp hat, a hut that keeps wraiths out (too big: it says how many tiles now); each ticks when done, all three move the card down; where bricks never stop wraiths it asks for a hut that keeps beasts out',
+        r.c0.join() === 'false,false,false' && r.w0 === 95 && r.c1.join() === 'true,false,false' && /8 格以內，現在 24 格/.test(r.t1) && r.dom.join() === 'true,false,false' && r.c2.join() === 'true,true,true' && r.w2 === 30 && /擋得住獸的屋/.test(r.hard), r); }
+    // 桌面版（Steam）的改鍵面板，手柄那邊多一句 Steam 輸入
+    { const { c, pg } = await mk(7);
+      const s = await pg.evaluate(() => { const vis = () => !document.getElementById('ks-steam').classList.contains('hidden'); XIEYI_KEYS.open(); XIEYI_KEYS.pickKind('pad'); const web = vis(); XIEYI_KEYS.close();
+        window.XIEYI_STEAM = {}; XIEYI_KEYS.open(); XIEYI_KEYS.pickKind('pad'); const steam = vis(), txt = document.getElementById('ks-steam').textContent; XIEYI_KEYS.pickKind('kb'); const kb = vis(); XIEYI_KEYS.close(); delete window.XIEYI_STEAM; return { web, steam, kb, txt }; });
+      await c.close();
+      ok2('v0.9.164: in the desktop (Steam) build the gamepad side of 改鍵 adds one line — Steam’s own controller settings can remap too, so pick one place; the web build and the keyboard side don’t show it',
+        !s.web && s.steam && !s.kb && /Steam 自己的手柄設定/.test(s.txt), s); }
+  }
   { // v0.9.162（自查）改鍵的面板在手機上塞得下（還原、合上看得到，下面有一行怎麼用）；按著 Shift 改鍵記的是那顆鍵本身的字
     const chk = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.162 keyset phone page: ' + e.message));
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
