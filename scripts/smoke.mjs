@@ -9695,46 +9695,60 @@ try {
     ok2('v0.9.158 (user: “drop the key list at the bottom on mobile and put more buttons there”): beside the four touch buttons two rows of small ones — Sleep and Catch always, the rest by the same context as the key list (Weapon, Tool, Swap once you carry both, Sky above ground); tapping one sends that key (Weapon takes up the blade, Swap the pick); while stargazing only Look down stays',
       r.s0.join() === 'KeyR,Equal,KeyT' && r.s1.join() === 'KeyR,Equal,KeyP,KeyO,Slash,KeyT' && r.weap && r.swapped && r.beside && r.gz.join() === 'KeyT' && /低頭/.test(r.gzLab || '') && r.gzHid && r.back.join() === r.s1.join(), r);
   }
-  { // v0.9.158 使用者：「能不能做一個讓玩家自己設置各個地方按鍵的位置和大小這個功能？」「並還有玩家設置遊戲視角高低的功能」——暫停面板「調整介面」：拖動移位置、＋－調大小、還原；記在本機，重開還在；視角四檔改一格多大
-    const c = await browser.newContext({ viewport: { width: 750, height: 342 }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.158 layout page: ' + e.message));
+  { // v0.9.158–v0.9.159 使用者：「讓玩家自己設置各個地方按鍵的位置和大小」「每個按鈕都能單獨設置（放在哪、大小、或者可以考慮隱藏，以後需要了再加回去）」「系統要留五種不同鍵位設定」——
+    // 調整介面：每顆鈕一個框，拖動、＋－、藏與放回；三種輸入各五套，換套照那一套；重開還在；觸控時「暫停」藏不掉；視角四檔
+    const c = await browser.newContext({ viewport: { width: 750, height: 342 }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.159 layout page: ' + e.message));
     const boot = async () => { await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_LAYOUT, null, { timeout: 15000 }); await pg.waitForTimeout(800); };
     await boot();
     const r = await pg.evaluate(async () => {
-      const g = XIEYI.game, p = g.player, L = XIEYI_LAYOUT, wait = (ms) => new Promise(res => setTimeout(res, ms)); try { localStorage.removeItem(L.KEY); localStorage.removeItem(L.VKEY); } catch (e) { } L.apply();
+      const g = XIEYI.game, p = g.player, L = XIEYI_LAYOUT, wait = (ms) => new Promise(res => setTimeout(res, ms)); try { localStorage.removeItem(L.KEY); localStorage.removeItem(L.VKEY); localStorage.setItem('xieyi.layout', '{}'); } catch (e) { } L.apply();
       document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden');
-      const R = (sel) => { const q = document.querySelector(sel).getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width }; };
-      const st0 = R('#tp-stick');
-      g.togglePause(); await wait(100); document.getElementById('pause-layout').click(); await wait(200);
-      const opened = !document.getElementById('layedit').classList.contains('hidden') && g.panelOpen() && document.documentElement.classList.contains('layedit') && !document.getElementById('pause').classList.contains('hidden') === false;
-      const ids = [...document.querySelectorAll('.lay-frame')].map(f => f.dataset.id), padShown = !document.getElementById('touchpad').classList.contains('hidden');
+      const C = (sel) => { const q = document.querySelector(sel).getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width }; };
+      const e0 = C('#tp-btns .tp-e'), f0 = C('#tp-btns .tp-f'), kind = L.kind(), oldGone = localStorage.getItem('xieyi.layout') === null;
+      g.togglePause(); await wait(100); document.getElementById('pause-layout').click(); await wait(250);
+      const opened = !document.getElementById('layedit').classList.contains('hidden') && g.panelOpen();
+      const ids = [...document.querySelectorAll('.lay-frame')].map(f => f.dataset.id);
       const x0 = p.x; document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', bubbles: true })); await wait(300); document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyD', key: 'd', bubbles: true })); const noWalk = p.x === x0;
       const drag = (id, dx, dy) => { const f = document.querySelector('.lay-frame[data-id="' + id + '"]'), q = f.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, o = (cx, cy) => ({ bubbles: true, pointerId: 11, clientX: cx, clientY: cy, isPrimary: true, pointerType: 'touch' });
         f.dispatchEvent(new PointerEvent('pointerdown', o(x, y))); f.dispatchEvent(new PointerEvent('pointermove', o(x + dx / 2, y + dy / 2))); f.dispatchEvent(new PointerEvent('pointermove', o(x + dx, y + dy))); f.dispatchEvent(new PointerEvent('pointerup', o(x + dx, y + dy))); };
-      drag('stick', 40, -20); await wait(50); const st1 = R('#tp-stick'); const moved = Math.abs(st1.x - st0.x - 40) < 1.5 && Math.abs(st1.y - st0.y + 20) < 1.5;
-      document.getElementById('lay-plus').click(); document.getElementById('lay-plus').click(); await wait(50); const st2 = R('#tp-stick'); const bigger = Math.abs(st2.w / st0.w - 1.2) < 0.02 && /120%/.test(document.getElementById('lay-size').textContent);
-      drag('btns', -5000, 0); await wait(50); const b1 = R('#tp-btns'); const kept = b1.x >= 7 && b1.x <= innerWidth;   // 拖不出畫面
+      drag('te', -60, -40); await wait(60); const e1 = C('#tp-btns .tp-e'), f1 = C('#tp-btns .tp-f');
+      const moved = Math.abs(e1.x - e0.x + 60) < 1.5 && Math.abs(e1.y - e0.y + 40) < 1.5 && Math.abs(f1.x - f0.x) < 0.5 && Math.abs(f1.y - f0.y) < 0.5;   // 只有「取」動，「放」不動
+      document.getElementById('lay-plus').click(); document.getElementById('lay-plus').click(); await wait(60); const e2 = C('#tp-btns .tp-e'); const bigger = Math.abs(e2.w / e0.w - 1.2) < 0.03 && Math.abs(e2.x - e1.x) < 1;
+      L.sel('mKeyR'); document.getElementById('lay-hide').click(); await wait(60);
+      const hidR = getComputedStyle(document.querySelector('#tp-more button[data-k="KeyR"]')).display === 'none' && !document.querySelector('.lay-frame[data-id="mKeyR"]');
+      document.getElementById('lay-traybtn').click(); await wait(30); const trayHas = !!document.querySelector('#lay-tray button[data-id="mKeyR"]');
+      L.sel('pause'); const keepPause = document.getElementById('lay-hide').disabled;
+      drag('te', -5000, 0); await wait(50); const kept = C('#tp-btns .tp-e').x >= 7;
+      drag('te', 5000, 0); drag('te', -40, -10); await wait(50);   // 拖回右邊（照右邊算）
+      const eR = C('#tp-btns .tp-e'), stR = L.store().touch.sets[0].items.te;
+      document.querySelector('#lay-sets button[data-i="1"]').click(); await wait(80); const e3 = C('#tp-btns .tp-e'), set2 = Math.abs(e3.x - e0.x) < 1 && Math.abs(e3.y - e0.y) < 1 && getComputedStyle(document.querySelector('#tp-more button[data-k="KeyR"]')).display !== 'none';
+      document.querySelector('#lay-sets button[data-i="0"]').click(); await wait(80); const e4 = C('#tp-btns .tp-e'), back1 = Math.abs(e4.x - eR.x) < 1 && Math.abs(e4.y - eR.y) < 1;
       document.getElementById('lay-done').click(); await wait(200);
-      const closed = document.getElementById('layedit').classList.contains('hidden') && !g.panelOpen() && !document.documentElement.classList.contains('layedit') && !document.getElementById('touchpad').classList.contains('hidden');
-      const saved = JSON.parse(localStorage.getItem(L.KEY) || '{}');
-      return { opened, ids, padShown, noWalk, moved, bigger, kept, closed, saved, st1, st2 };
+      const closed = document.getElementById('layedit').classList.contains('hidden') && !g.panelOpen() && !document.getElementById('touchpad').classList.contains('hidden');
+      const hidPlay = getComputedStyle(document.querySelector('#tp-more button[data-k="KeyR"]')).display === 'none';
+      return { kind, oldGone, opened, ids, noWalk, moved, bigger, hidR, trayHas, keepPause, kept, stR, set2, back1, closed, hidPlay, eR };
     });
-    await boot();   // 重開：照舊
+    await boot();   // 重開：照舊；放回、全部還原
     const r2 = await pg.evaluate(async () => {
-      const L = XIEYI_LAYOUT, wait = (ms) => new Promise(res => setTimeout(res, ms)), q = document.querySelector('#tp-stick').getBoundingClientRect(), after = { x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width };
-      L.open(); await wait(100); document.getElementById('lay-reset').click(); document.getElementById('lay-done').click(); await wait(100);
-      const q2 = document.querySelector('#tp-stick').getBoundingClientRect();
-      return { after, reset: { x: q2.left + q2.width / 2, y: q2.top + q2.height / 2, w: q2.width }, left: localStorage.getItem(L.KEY) };
+      const L = XIEYI_LAYOUT, wait = (ms) => new Promise(res => setTimeout(res, ms)), C = (sel) => { const q = document.querySelector(sel).getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; };
+      const after = C('#tp-btns .tp-e'), stillHid = getComputedStyle(document.querySelector('#tp-more button[data-k="KeyR"]')).display === 'none';
+      L.open(); await wait(150); document.getElementById('lay-traybtn').click(); await wait(30); const b = document.querySelector('#lay-tray button[data-id="mKeyR"]'); if (b) b.click(); await wait(60);
+      const backR = getComputedStyle(document.querySelector('#tp-more button[data-k="KeyR"]')).display !== 'none';
+      document.getElementById('lay-reset').click(); document.getElementById('lay-done').click(); await wait(100);
+      return { after, stillHid, backR, cleared: localStorage.getItem(L.KEY), reset: C('#tp-btns .tp-e') };
     });
     await c.close();
-    const c2 = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg2 = await c2.newPage(); pg2.on('pageerror', (e) => errors.push('v0.9.158 view page: ' + e.message));
+    const c2 = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg2 = await c2.newPage(); pg2.on('pageerror', (e) => errors.push('v0.9.159 view page: ' + e.message));
     await pg2.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg2.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.renderer && window.XIEYI_LAYOUT, null, { timeout: 15000 });
-    const v = await pg2.evaluate(() => { const g = XIEYI.game, L = XIEYI_LAYOUT, t0 = g.renderer.tile; L.setView(0.85); const t1 = g.renderer.tile, k1 = localStorage.getItem(L.VKEY); L.setView(0.7); const t2 = g.renderer.tile; L.setView(1.25); const t3 = g.renderer.tile; const segs = [...document.querySelectorAll('#pause-view button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' '); L.setView(1); return { t0, t1, t2, t3, k1, back: g.renderer.tile, gone: localStorage.getItem(L.VKEY), segs }; });
+    const v = await pg2.evaluate(async () => { const g = XIEYI.game, L = XIEYI_LAYOUT, wait = (ms) => new Promise(res => setTimeout(res, ms)), t0 = g.renderer.tile; L.setView(0.85); const t1 = g.renderer.tile, k1 = localStorage.getItem(L.VKEY); L.setView(0.7); const t2 = g.renderer.tile; L.setView(1.25); const t3 = g.renderer.tile; const segs = [...document.querySelectorAll('#pause-view button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' '); L.setView(1);
+      L.open(); await wait(150); const ids = [...document.querySelectorAll('.lay-frame')].map(f => f.dataset.id), kd = document.getElementById('lay-kind').textContent; L.sel('pause'); const pauseHideable = !document.getElementById('lay-hide').disabled; L.close();
+      return { t0, t1, t2, t3, k1, back: g.renderer.tile, gone: localStorage.getItem(L.VKEY), segs, kind: L.kind(), ids, kd, pauseHideable }; });
     await c2.close();
-    ok2('v0.9.158 (user: “let players set where each button sits and how big it is”): 調整介面 in the pause panel frames every piece (stick and buttons included) with the game stopped and keys held back; dragging the stick moves it by as much, ＋ twice makes it 120%, a piece can’t be dragged off the screen; 完成 closes it and the layout is kept for this kind of screen across a reload; 全部還原 puts it back',
-      r.opened && ['seal', 'vitals', 'worn', 'status', 'ring', 'hud', 'next', 'toasts', 'bottom', 'stick', 'btns', 'more'].every(k => r.ids.indexOf(k) >= 0) && r.padShown && r.noWalk && r.moved && r.bigger && r.kept && r.closed && r.saved.phone && r.saved.phone.stick && r.saved.phone.stick.s === 1.2
-      && Math.abs(r2.after.x - r.st2.x) < 1.5 && Math.abs(r2.after.y - r.st2.y) < 1.5 && Math.abs(r2.after.w - r.st2.w) < 1 && r2.left === null && r2.reset.w < r2.after.w - 5, { r, r2 });
-    ok2('v0.9.158 (user: “and let players set how high the view is”): 視角 low / normal / high / higher makes a tile 50 / 40 / 34 / 28 points at 1280×720, kept in xieyi.view (normal leaves nothing stored), with the same four buttons in the pause panel',
-      v.t0 === 40 && v.t1 === 34 && v.t2 === 28 && v.t3 === 50 && v.k1 === '0.85' && v.back === 40 && v.gone === null && /^低\* 標準 高 更高$/.test(v.segs), v);   // segs 是設成「低」那時讀的
+    ok2('v0.9.159 (user: “each button set on its own — where, how big, or hidden and brought back later; five sets”): on a phone 調整介面 frames every button on its own (取 放 吃 造, each small button, the stick) with the game stopped and keys held back; dragging 取 moves only 取; ＋ twice makes it 120%; 藏 hides 睡 (in play too) and 收起來的 brings it back; the pause button can’t be hidden on touch; nothing leaves the screen; set 2 starts from the defaults and set 1 comes back as it was; it is kept across a reload, 全部還原 clears it; the old v0.9.158 key is dropped',
+      r.kind === 'touch' && r.oldGone && r.opened && ['te', 'tf', 'tv', 'tc', 'stick', 'mKeyR', 'mEqual', 'pause', 'map', 'ring', 'vitals', 'tool', 'bag'].every(k => r.ids.indexOf(k) >= 0) && r.ids.indexOf('keys') < 0 && r.noWalk && r.moved && r.bigger && r.hidR && r.trayHas && r.keepPause && r.kept && r.stR && r.stR.p && r.stR.p.h === 'r' && r.set2 && r.back1 && r.closed && r.hidPlay
+      && Math.abs(r2.after.x - r.eR.x) < 1.5 && Math.abs(r2.after.y - r.eR.y) < 1.5 && r2.stillHid && r2.backR && r2.cleared === null, { r, r2 });
+    ok2('v0.9.159: on a computer the same editor adjusts the 電腦 sets (the key list is a piece, the touch buttons are not, and the pause button may be hidden since Esc stays); 視角 low / normal / high / higher makes a tile 50 / 40 / 34 / 28 points at 1280×720, kept in xieyi.view (normal leaves nothing stored)',
+      v.kind === 'kb' && /電腦/.test(v.kd) && v.ids.indexOf('keys') >= 0 && v.ids.indexOf('te') < 0 && v.pauseHideable && v.t0 === 40 && v.t1 === 34 && v.t2 === 28 && v.t3 === 50 && v.k1 === '0.85' && v.back === 40 && v.gone === null && /^低\* 標準 高 更高$/.test(v.segs), v);
   }
   { // v0.9.143（整體糾察）命條收進 #bottom、疊在提示那行上面：平板上囊排成兩行、手機橫拿，都不蓋具欄、囊、提示、畫面正中的人；手機上衣甲那一列貼左、在五條的數字底下，不伸出螢幕、不壓搖桿
     const chk = async (w, h, mobile, full) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.143 layout page: ' + e.message));
