@@ -9637,6 +9637,31 @@ try {
     const pz = L['iPhone 13'].pz;
     ok2('v0.9.133: on a phone the Raiment switch sits in the pause panel and toggles there', pz.vis && /開/.test(pz.t0 || '') && /關/.test(pz.t1 || '') && pz.off, pz);
   }
+  { // v0.9.157 使用者（平板橫拿的截圖）：「手機版介面…所有按鈕和地圖之類的（除了遊戲介面本身）都要至少縮小 50%」——觸控、高 500 以上的畫面照桌面的大小縮到一半以下，互不相壓，按鍵列收起；一格多大不動
+    const meas = async (w, h, mobile) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.157 layout page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game; document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden');
+        if (window.TOUCH) TOUCH.tick(); g.nextAt = 0; g.placeNext(); g.toast('測試訊息的標題', '一則訊息的內文，長一點，看它多寬。', 8000); await new Promise(res => setTimeout(res, 400));
+        const box = (sel) => { const el = document.querySelector(sel); if (!el || getComputedStyle(el).display === 'none' || !el.getClientRects().length) return null; const b = el.getBoundingClientRect(); return b.width > 1 && b.height > 1 ? [b.left, b.top, b.right, b.bottom] : null; };
+        const parts = { seal: '#seal', vitals: '#vitals', worn: '#worn', stick: '#tp-stick', e: '#tp-btns .tp-e', f: '#tp-btns .tp-f', v: '#tp-btns .tp-v', c: '#tp-btns .tp-c', status: '#status', beads: '#jingbeads', ring: '#soulring', cour: '#courlabel', btns: '#topright .hudbtns', next: '#btn-next', toolbar: '#toolbar', msg: '#msg', toast: '.toast' };
+        const B = {}; for (const k in parts) B[k] = box(parts[k]);
+        const labels = (() => { let u = null; document.querySelectorAll('#vitals, #vitals *').forEach(el => { if (!el.getClientRects().length) return; const b = el.getBoundingClientRect(); if (b.width < 1) return; u = u ? [Math.min(u[0], b.left), Math.min(u[1], b.top), Math.max(u[2], b.right), Math.max(u[3], b.bottom)] : [b.left, b.top, b.right, b.bottom]; }); return u; })(); B.vitals = labels;
+        const hits = [], ks = Object.keys(B).filter(k => B[k]);
+        for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = B[ks[i]], b = B[ks[j]], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 1 && oh > 1) hits.push(ks[i] + '×' + ks[j]); }
+        const off = ks.filter(k => { const a = B[k]; return a[0] < -1 || a[1] < -1 || a[2] > innerWidth + 1 || a[3] > innerHeight + 1; });
+        const H = (k) => B[k] ? +(B[k][3] - B[k][1]).toFixed(2) : 0, Wd = (k) => B[k] ? +(B[k][2] - B[k][0]).toFixed(2) : 0, sl = document.querySelector('#toolbar .slot').getBoundingClientRect();
+        const big = document.querySelector('#topright .hudbtns button').getBoundingClientRect(), tpe = document.querySelector('#tp-btns .tp-e'), tpeR = tpe ? tpe.getBoundingClientRect() : null;
+        const hitTpe = tpeR && tpeR.width ? document.elementFromPoint(tpeR.left - 4, tpeR.top + tpeR.height / 2) === tpe : null;   // 鈕外面四點也按得到
+        return { hits, off, keys: !!box('#keys'), tile: g.renderer.view.T, sz: { seal: Wd('seal'), ring: Wd('ring'), slot: +sl.height.toFixed(2), btnH: +big.height.toFixed(2), status: H('status'), next: H('next'), toastW: Wd('toast'), stick: Wd('stick'), tpe: Wd('e'), tpf: Wd('f'), msg: H('msg') }, hitTpe, totem: !!box('#totemswitch') };
+      });
+      await c.close(); return r; };
+    const T = {}, D = {}; for (const [k, w, h] of [['950×590', 950, 590], ['1180×735', 1180, 735], ['upright 820×1180', 820, 1180]]) { T[k] = await meas(w, h, true); D[k] = await meas(w, h, false); }
+    const halfOk = (t, d) => ['seal', 'ring', 'slot', 'btnH', 'status', 'next', 'toastW', 'msg'].every(q => t.sz[q] > 0 && t.sz[q] <= d.sz[q] * 0.5 + 1.5) && t.sz.stick <= 116 * 0.5 + 0.6 && t.sz.tpe <= 64 * 0.5 + 0.6 && t.sz.tpf <= 52 * 0.5 + 0.6;
+    const bad = Object.keys(T).filter(k => T[k].hits.length || T[k].off.length || T[k].keys || T[k].totem || !halfOk(T[k], D[k]) || T[k].tile !== D[k].tile || !T[k].hitTpe);
+    ok2('v0.9.157 (user: “all buttons and the map at least 50% smaller on mobile, not the game view”): on touch screens 500+ high (950×590, 1180×735, an upright 820×1180 tablet) the seal, ring and minimap, tool slots, top-right buttons, status line, Next step button, toasts, prompt, stick and four buttons are at most half their desktop size, the key list and Raiment switch are gone, nothing covers anything or leaves the screen, the tile size is unchanged, and a touch just outside a button still presses it',
+      bad.length === 0, bad.length ? Object.fromEntries(bad.map(k => [k, { touch: T[k], desk: D[k].sz }])) : Object.fromEntries(Object.keys(T).map(k => [k, T[k].sz])));
+  }
   { // v0.9.143（整體糾察）命條收進 #bottom、疊在提示那行上面：平板上囊排成兩行、手機橫拿，都不蓋具欄、囊、提示、畫面正中的人；手機上衣甲那一列貼左、在五條的數字底下，不伸出螢幕、不壓搖桿
     const chk = async (w, h, mobile, full) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.143 layout page: ' + e.message));
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
