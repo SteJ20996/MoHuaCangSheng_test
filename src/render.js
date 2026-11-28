@@ -97,6 +97,7 @@
       // v0.9.132 使用者：「手機版視角稍微抬高」「再高一些，大概縱方向能看到18個字」——矮的畫面（手機橫拿或轉成橫向，高 500 以下）格子照畫面高度算，縱向至少看到 18 格（390 點高一格 21 點）；
       // 人往上挪畫面高的 8%（LIFT_K），落在底下囊格以上那塊空地的中間。畫面中心一律照 cy0()（點擊換算、第二章過場也用它）
       const t0 = this.tile, short = this.h <= COMPACT_H; this.tile = short ? Math.max(TILE_MIN, Math.floor(this.h / COMPACT_ROWS)) : TILE; this.lift = short ? Math.round(this.h * LIFT_K) : 0;
+      const vk = window.XIEYI_LAYOUT ? window.XIEYI_LAYOUT.viewK() : 1; if (vk !== 1) this.tile = Math.max(12, Math.round(this.tile * vk));   // v0.9.158 玩家設的視角高低（src/layout.js）：高看得遠、字小
       if (t0 && t0 !== this.tile) { if (this.shapeCache) this.shapeCache.clear(); if (this.sightCache) this.sightCache.clear(); }
       this.cv.width = Math.floor(this.w * this.dpr); this.cv.height = Math.floor(this.h * this.dpr);
       this.cv.style.width = this.w + 'px'; this.cv.style.height = this.h + 'px';
