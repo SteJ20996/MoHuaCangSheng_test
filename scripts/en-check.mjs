@@ -1,5 +1,5 @@
 // 英文介面的進度與缺口（v0.9.81，docs/DAILY.md〈六十六〉）：
-//   程式：掃 src/*.js 裡帶漢字的字串（註解不算），分三類——
+//   程式：掃 src/*.js 與 ch2/*.js（v0.10.75 起；第二章的 T_() 當 tr() 算）裡帶漢字的字串（註解不算），分三類——
 //     已翻：在 tr(繁體, 英文) 的第一個參數裡（第二個參數是英文，裡面可以有地上的字，不算）；資料表裡成對的也算——
 //       物件的 K: '中文' 旁邊有 enK（name 旁邊有 en，例：desc／enDesc、flavor／enFlavor），或陣列裡中文後面緊跟一個英文字串（例：['ghost', '魄不再越來越快', 'wraiths stop getting faster']）；
 //     名字代號：單純幾個漢字、沒有標點（字庫的鍵、物品名、比對用的字），由 tn() 或資料表的 en 欄翻，不算句子；
@@ -15,6 +15,7 @@ const require = createRequire(import.meta.url);
 const ts = require('typescript');
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const HAN = /[㐀-鿿豈-﫿]/;
+const KANA = /[\u3040-\u30ff]/;
 const PUNCT = /[　-〿＀-￯，。、；：？！「」『』（）《》〈〉…—·\s0-9A-Za-z%+\-./]/;
 const SKIP_FILES = new Set(['hans.js', 'stars.js', 'ach-glyphs.js', 'en.js', 'i18n.js', 'ja-data.js']);
 const args = process.argv.slice(2), listOf = args.includes('--list') ? args[args.indexOf('--list') + 1] || 'all' : null, showHtml = args.includes('--html');
@@ -35,13 +36,13 @@ function scanFile(file) {
       const p = n.parent;
       if (ts.isCallExpression(p)) {
         const k = calleeName(p), i = p.arguments.indexOf(n);
-        if ((k === 'tr' || k === 'T') && i === 0) return 'zh';
-        if ((k === 'tr' || k === 'T') && i >= 1) return 'en';
+        if ((k === 'tr' || k === 'T' || k === 'T_') && i === 0) return 'zh';
+        if ((k === 'tr' || k === 'T' || k === 'T_') && i >= 1) return 'en';
         if (k === 'tn' || k === 'nm' && ts.isPropertyAccessExpression(p.expression)) return 'name';
       }
       if (ts.isPropertyAssignment(p) && p.name === n) return 'key';
       if (ts.isPropertyAssignment(p) && p.initializer === n && ts.isObjectLiteralExpression(p.parent)) {   // K: '中文' 旁邊有 enK
-        const k = p.name && (p.name.text || ''), want = k === 'name' ? 'en' : 'en' + k.charAt(0).toUpperCase() + k.slice(1);
+        const k = p.name && (p.name.text || ''), want = k === 'name' || k === 'zh' ? 'en' : 'en' + k.charAt(0).toUpperCase() + k.slice(1);   // v0.10.75 第二章常寫成 { zh, en, ja }
         if (p.parent.properties.some(q => q.name && q.name.text === want)) return 'zh';
       }
       if (ts.isArrayLiteralExpression(p)) {   // 陣列裡中文後面緊跟英文
@@ -58,7 +59,7 @@ function scanFile(file) {
     let text = null;
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) text = node.text;
     else if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) text = node.text;
-    if (text !== null && HAN.test(text)) {
+    if (text !== null && HAN.test(text) && !KANA.test(text)) {   // v0.10.75 帶假名的是日文那一份（ja、jaFlavor……），不算沒翻
       const w = where(node);
       if (w === 'zh' || w === 'name') out.done++;
       else if (w === 'en') { /* 英文那邊可以有地上的字 */ }
@@ -102,10 +103,10 @@ function scanHtml(file) {
   return { done, todo };
 }
 
-const files = fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.js') && !SKIP_FILES.has(f)).sort();
+const files = ['src', 'ch2'].flatMap(d => fs.existsSync(path.join(root, d)) ? fs.readdirSync(path.join(root, d)).filter(f => f.endsWith('.js') && !SKIP_FILES.has(f)).sort().map(f => d === 'src' ? f : d + '/' + f) : []);   // v0.10.75 第二章的檔寫成 ch2/檔名
 let T = { done: 0, ids: 0, todo: 0 }; const rows = [];
 for (const f of files) {
-  const r = scanFile(path.join(root, 'src', f));
+  const r = scanFile(path.join(root, f.includes('/') ? '' : 'src', f));
   T.done += r.done; T.ids += r.ids; T.todo += r.todo.length;
   rows.push([f, r]);
 }

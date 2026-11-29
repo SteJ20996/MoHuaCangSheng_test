@@ -8308,6 +8308,13 @@ const result = await page.evaluate(async () => {
             g.under = u0; let drew = 0; if (!g.under()) { const R = g.renderer, dk = R.drawSkylight; R.drawSkylight = function () { drew++; return dk.apply(this, arguments); }; R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000); R.drawSkylight = dk; } else drew = -1;
             p.x = p.rx = x0; p.y = p.ry = y0; document.querySelectorAll('.toast').forEach(t => t.remove());
             r.sky74 = { none, seven: L.length === 7 && !L.some(o => o.i === 4), mir, north, bare, far, tip, drew: drew === -1 || drew === 7 }; if (!Object.values(r.sky74).every(Boolean)) r.sky74info = { n: L.length, at, cF, drew }; }
+          { // v0.10.75 見聞錄「四凶」：見過或斃了才列；斃了寫第幾日，渾敦寫鑿開幾竅；沒見過的不列（免得劇透）
+            const cr0 = p.creatures.slice(); p.creatures = p.creatures.filter(t => ['窮奇', '檮杌', '饕餮', '渾敦'].indexOf(t) < 0); const xi0 = st.xiong, hd0 = st.hundun, en0 = st.end;
+            delete st.end; st.xiong = {}; delete st.hundun; const j0 = C.journalHtml();
+            st.xiong = { qq: 5 }; p.creatures.push('饕餮'); st.hundun = { at: 9, open: [0, 1, 2], lit: 3, hits: 0 }; const j1 = C.journalHtml();
+            p.creatures = cr0; st.xiong = xi0; if (hd0 === undefined) delete st.hundun; else st.hundun = hd0; if (en0 === undefined) delete st.end; else st.end = en0;
+            r.jr75 = { none: !/<h3>四凶<\/h3>/.test(j0), head: /<h3>四凶<\/h3>/.test(j1), qq: /窮奇<\/b>（大玄塊尖）　斃了（第 5 日）/.test(j1), tt: /饕餮<\/b>（大幽塊尖）　還在/.test(j1), tw: !/檮杌<\/b>/.test(j1), hd: /渾敦<\/b>（囟）　鑿開了 3／7 竅/.test(j1) };
+            if (!Object.values(r.jr75).every(Boolean)) r.jr75info = (j1.split('<h3>四凶</h3>')[1] || '').slice(0, 300); }
           // 玄武：頭一回說北邊的天斜了，第二回照常
           st.end = { kind: 'tou', day: g.day() }; delete st.xuanTilt; p.xuan = p.xuan || { day: 1 };
           g.askTortoise(); const x1 = txt(); close(); g.askTortoise(); const x2 = txt(); close();
@@ -8315,6 +8322,7 @@ const result = await page.evaluate(async () => {
         } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
         finally { close(); p.ch2 = JSON.parse(keep50); p.xuan = xuan50; }
         ok('v0.10.50 (user: a hint toward a third chapter): once chapter two has an ending, the sky tilts northwest — the celestial pole sits 9° west of north, at the same height (〈天文訓〉「天傾西北，故日月星辰移焉」); before an ending it does not', !r.err && r.sky && Object.values(r.sky).every(Boolean), r);
+        ok('v0.10.75: the journal lists the Four Fiends you have met or slain (with the day slain; Hundun with how many openings are chiselled) and none you have not met', !r.err && !!r.jr75 && Object.values(r.jr75).every(Boolean), { jr: r.jr75, info: r.jr75info, err: r.err });
         ok('v0.10.74 (user chose 乙, 甲, 甲): after either ending, once Yeming has said his northwest line he asks once who holds the outside now (Zuozhuan “以禦螭魅”); Through’s first caption has the light rising through the fontanel; after Through seven skylights open above the rift (the chiselled openings, mirrored), none after Severed, a one-time note when you first come near, and they are drawn', !r.err && !!r.chi && Object.values(r.chi).every(Boolean) && r.cap === true && !!r.sky74 && Object.values(r.sky74).every(Boolean), { chi: r.chi, cap: r.cap, sky: r.sky74, info: r.sky74info, err: r.err });
         ok('v0.10.50: after Through, Yeming says the Pole Star is not in the middle; after Severed, that the handle is off toward the northwest; the first time you see the Black Tortoise after an ending, it says the northern sky is tilting (only once)', !r.err && r.yeming && Object.values(r.yeming).every(Boolean) && r.xuan && Object.values(r.xuan).every(Boolean), r);
       }
