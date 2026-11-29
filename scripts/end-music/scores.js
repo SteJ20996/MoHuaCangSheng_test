@@ -22,15 +22,16 @@
 
   // 每段的長度與畫面上的點（照 ch2/ending.js 的 SCENES；試聽頁的時間軸用）；cues 是遊戲裡原本就有的提示聲（ending.js 的 sounds()）
   const SCENES = {
-    fan: { len: 13.5, name: '翻', marks: [[2.0, '紙開始翻'], [4.7, '翻到側面'], [7.4, '翻完'], [7.6, '大字「翻」'], [9.4, '白'], [10.6, '回到從前'], [10.9, '一回神']],
+    fan: { len: 13.5, total: 31.5, name: '翻', marks: [[2.0, '紙開始翻'], [4.7, '翻到側面'], [7.4, '翻完'], [7.6, '大字「翻」'], [9.4, '白'], [10.6, '回到從前'], [10.9, '一回神']],
       cues: [[2.0, 'fuse'], [4.7, 'ram'], [7.4, 'ram'], [10.6, 'learn']] },
-    duan: { len: 15.8, name: '斷', marks: [[1.8, '一股斷'], [2.4, '二'], [3.0, '三'], [3.6, '四'], [4.55, '紙落回原位'], [5.8, '若華暗下去'], [8.4, '后土那句'], [10.9, '順著根爬'], [12.9, '回到地上'], [13.3, '大字「斷」']],
+    duan: { len: 15.8, total: 44, name: '斷', marks: [[1.8, '一股斷'], [2.4, '二'], [3.0, '三'], [3.6, '四'], [4.55, '紙落回原位'], [5.8, '若華暗下去'], [8.4, '后土那句'], [10.9, '順著根爬'], [12.9, '回到地上'], [13.3, '大字「斷」']],
       cues: [[1.8, 'ram'], [2.4, 'ram'], [3.0, 'ram'], [3.6, 'ram'], [4.55, 'ram'], [12.9, 'learn']] },
-    tou: { len: 17.2, name: '透', marks: [[1.2, '光往上穿'], [5.5, '入隧'], [6.8, '「若闕地及泉」'], [9.4, '后土：融融'], [11.2, '你：洩洩'], [12.7, '天光'], [14.5, '大字「透」'], [16.0, '回到遊戲']],
+    tou: { len: 17.2, total: 59, name: '透', marks: [[1.2, '光往上穿'], [5.5, '入隧'], [6.8, '「若闕地及泉」'], [9.4, '后土：融融'], [11.2, '你：洩洩'], [12.7, '天光'], [14.5, '大字「透」'], [16.0, '回到遊戲']],
       cues: [[1.6, 'learn'], [8.8, 'learn'], [14.5, 'learn']] },
   };
   // 各件樂器的大小（照 src/fightmusic.js 的 CHV 那樣的比例：鼓與大阮放輕，墊底的長音退到後面）
   const MIXK = { pipa: 1, zheng: 1, yang: 1, ruan: 0.45 }, DRUMK = { dagu: 0.35, taiko: 0.35, luo: 0.45, ching: 0.8, muyuL: 0.6, muyuH: 0.6, crash: 0.6 }, PADK = 0.5;
+  const CODA_K = { fan: { a: 1.82, b: 1.43 }, duan: { a: 1.27, b: 1.01 }, tou: { a: 1.07, b: 0.93 } };   // 尾聲的大小：量過，透約 −30、斷 −31、翻 −31.5 LUFS（比畫面那段輕三到四成五，回到遊戲時讓得開背景聲）
   const TRIM = { fan: { a: 0.49, b: 0.631 }, duan: { a: 0.603, b: 0.794 }, tou: { a: 0.813, b: 0.966 } };   // 量過響度（render.mjs＋ebur128）：每段整體約 −27 LUFS，跟戰鬥音樂的試聽頁七十那一格一樣
 
   function play(c, dest, kind, v, opts) {
@@ -38,7 +39,7 @@
     const off = Math.max(0, opts.offset || 0), isOff = typeof OfflineAudioContext !== 'undefined' && c instanceof OfflineAudioContext;
     const B = FM.bank(c), T0 = c.currentTime + (isOff ? 0.02 : 0.12) - off, at = (s) => T0 + s, rnd = FM.rng(kind === 'fan' ? 3 : kind === 'duan' ? 5 : 7);
     B.warm(['taiko', 'dagu', 'luo', 'ching', 'muyuL', 'muyuH', 'crash']);
-    const live = new Set(), oscs = new Set();
+    const live = new Set(), oscs = new Set(); let vk = 1;   // vk：尾聲另乘的大小（CODA_K）
     const master = c.createGain(); master.gain.value = (TRIM[kind] && TRIM[kind][v]) || 1; master.connect(dest);
     // 兩層：第二層給「白光一閃全斷」以後的聲音（殘響也要一起斷，所以各有各的殘響）
     function layer() {
@@ -61,7 +62,7 @@
     function voice(buf, s, vol, o) {
       o = o || {}; if (s < off - 0.005) return;
       const t = at(s), src = c.createBufferSource(); src.buffer = buf; if (o.rate) src.playbackRate.value = o.rate;
-      const g = c.createGain(); g.gain.setValueAtTime(vol, t); let end = t + buf.duration / (o.rate || 1);
+      vol *= vk; const g = c.createGain(); g.gain.setValueAtTime(vol, t); let end = t + buf.duration / (o.rate || 1);
       if (o.len != null && t + o.len < end) { const r = o.rel || 0.04; g.gain.setTargetAtTime(0, t + o.len, r); end = Math.min(end, t + o.len + r * 7); }
       src.connect(g); const ns = route(g, o.pan || 0, o.wet == null ? 0.25 : o.wet); src.start(t); src.stop(end); track(src, g, ...ns);
     }
@@ -78,7 +79,7 @@
       drum(s, kind, v, vol, o) { o = o || {}; voice(B.drum(kind, v), s, vol * (DRUMK[kind] || 1), Object.assign({ wet: 0.22 }, o)); },
       // 墊底的長音：一個音兩個振盪器（正弦＋三角，微微走音），低通，慢慢起、慢慢收
       pad(s, e, midis, vol, o) {
-        o = o || {}; if (e <= off) return; vol *= PADK; const atk = o.atk == null ? 1.2 : o.atk, rel = o.rel == null ? 1.0 : o.rel, ts = Math.max(s, off);
+        o = o || {}; if (e <= off) return; vol *= PADK * vk; const atk = o.atk == null ? 1.2 : o.atk, rel = o.rel == null ? 1.0 : o.rel, ts = Math.max(s, off);
         const env = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = o.cut || 900; f.Q.value = 0.6; f.connect(env);
         const t1 = at(ts), ta = at(s + atk), te = at(e);
         const pre = ts > s ? Math.min(1, (ts - s) / atk) : 0;   // 從中間開始播時，接著當下該有的大小
@@ -107,9 +108,10 @@
       },
     };
     (SCORES[kind] && SCORES[kind][v] ? SCORES[kind][v] : SCORES.tou.a)(P);
+    if (CODA[kind] && opts.coda !== false) { vk = (CODA_K[kind] && CODA_K[kind][v]) || 1; CODA[kind](P, v === 'a'); vk = 1; }   // 畫面演完，音樂接著放一段（回到遊戲時慢慢收）
     let stopped = false;
     return {
-      len: SCENES[kind] ? SCENES[kind].len : 0,
+      len: SCENES[kind] ? (opts.coda === false ? SCENES[kind].len : SCENES[kind].total) : 0,
       stop(fade) {
         if (stopped) return; stopped = true; const t = c.currentTime, f = fade == null ? 0.25 : fade;
         master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.setTargetAtTime(0, t, f / 4);
@@ -225,6 +227,67 @@
         P.sweep(14.5, 'zheng', [-4, -1, 1, 3, 4, 6], 0.14, { gap: 0.05, wet: 0.5 });
         P.pad(14.5, 17.2, [D(-4), D(-1), D(3)], 0.045, { atk: 0.4, rel: 1.6, cut: 1100 });
       },
+    },
+  };
+
+  // ---------- 尾聲（2026-11-29 使用者：「三個結局的音樂都可以拉長一些，悠然或者平和，看具體情況而定」）----------
+  // 畫面演完、回到遊戲以後，音樂再放一段才收：透悠然（宮調、慢慢走、主題最後落在 C）；斷平和（若華的四個音再走一回、后土那句還是停在 E，
+  // 隔一大段空，箏才把那句說完、落到 A）；翻平和但懸著（主題原樣慢慢走一遍，揚琴像數日子，回答只掃到 E 就停——離立冬還有三天）。
+  // 第二個參數：甲（true）配得滿一點，乙只留骨架。
+  const CODA = {
+    fan(P, dense) {
+      const T = 13.0;
+      P.pad(T, T + 18.5, [D(-5), D(-2)], 0.045, { atk: 1.5, rel: 4, cut: 650 });
+      [[0.6, 7], [1.7, 4], [2.4, 3], [3.3, 1], [4.4, 0]].forEach(([t, k]) => P.pluck(T + t, 'zheng', k, 0.12, { wet: 0.45, pan: -0.15 }));   // 主題原樣：D G E C A
+      if (dense) P.trem(T + 4.4, 1.8, 'zheng', 0, 0.045, { cresc: [0.8, 0.2], rate: 9, wet: 0.5, pan: -0.15 });
+      if (dense) for (let i = 0; i < 8; i++) P.pluck(T + 6.0 + i * 0.9, 'yang', i % 2 ? 3 : 5, 0.06 - 0.004 * i, { wet: 0.4, pan: 0.3 });   // 揚琴 A E 慢慢點著
+      else for (let i = 0; i < 4; i++) P.pluck(T + 6.0 + i * 1.8, 'yang', 5, 0.055 - 0.006 * i, { wet: 0.5, pan: 0.3 });
+      P.sweep(T + 13.4, 'zheng', [0, 5, 8], 0.08, { gap: 0.08, wet: 0.5 });   // 回答只掃到 E
+      P.pluck(T + 14.6, 'pipa', 8, 0.09, { wet: 0.6, pan: -0.1 }); P.pluck(T + 14.6, 'ruan', -5, 0.2, { wet: 0.3 });
+    },
+    duan(P, dense) {
+      const T = 15.6;
+      P.pad(T, T + 27, [D(-5), D(-2)], 0.05, { atk: 2.0, rel: 5, cut: 600 });   // A2＋E3
+      [[1.0, 8], [2.6, 7], [4.2, 6], [5.8, 5]].forEach(([t, k], i) => P.pluck(T + t, 'yang', k, 0.09 - 0.008 * i, { wet: 0.6, pan: [0.3, -0.3, 0.2, -0.2][i] }));   // 若華的四個音，慢一倍
+      if (dense) P.pad(T + 1, T + 8, [D(3)], 0.025, { atk: 2, rel: 2, cut: 1200 });
+      [[8.5, 4], [9.3, 3], [10.1, 2], [10.9, 1]].forEach(([t, k]) => P.pluck(T + t, 'pipa', k, 0.15, { wet: 0.45, pan: -0.1 }));   // 后土那句再說一遍
+      P.pluck(T + 11.9, 'pipa', 3, 0.13, { wet: 0.55, pan: -0.1 });   // 還是停在 E
+      if (dense) P.trem(T + 11.9, 2.2, 'pipa', 3, 0.05, { cresc: [0.7, 0.15], rate: 10, wet: 0.5, pan: -0.1 });
+      P.pluck(T + 15.0, 'ruan', -5, 0.24, { wet: 0.3 }); P.pluck(T + 17.0, 'ruan', -7, 0.2, { wet: 0.3 });   // 長長的空，大阮兩聲
+      [[19.0, 4], [19.9, 3], [20.8, 2], [21.7, 1], [23.0, 0]].forEach(([t, k], i) => P.pluck(T + t, 'zheng', k, i === 4 ? 0.14 : 0.11, { wet: 0.5, pan: 0.2 }));   // 箏把那句說完：落到 A
+      if (dense) P.sweep(T + 23.0, 'zheng', [-5, 0, 3, 5], 0.07, { gap: 0.09, wet: 0.55 });
+      P.pluck(T + 23.0, 'ruan', -10, 0.25, { wet: 0.35 });
+      P.pad(T + 22.5, T + 28.4, [D(-5), D(0)], 0.04, { atk: 0.8, rel: 4, cut: 700 });
+    },
+    tou(P, dense) {
+      const T = 16.8, b = 0.85, BAR = 4 * b;   // 每分鐘七十拍上下，一小節 3.4 息
+      const PROG = [   // 根音（大阮）、墊底、箏的分解和弦（MIDI）：C、Am、F、G（G 不帶 B）
+        [48, [48, 55, 64], [60, 67, 72, 67, 76, 67, 72, 67]],
+        [45, [45, 52, 60], [57, 64, 69, 64, 72, 64, 69, 64]],
+        [41, [41, 48, 57], [53, 60, 65, 60, 69, 60, 65, 60]],
+        [43, [43, 50, 62], [55, 62, 67, 62, 74, 62, 67, 62]],
+      ];
+      for (let i = 0; i < 8; i++) {
+        const s = T + i * BAR, [root, padM, arp] = PROG[i % 4];
+        P.pluck(s, 'ruan', 0, 0.22, { midi: root, wet: 0.2 });
+        P.pad(s, s + BAR + 0.3, padM, 0.05, { atk: 1.0, rel: 0.6, cut: 900 });
+        arp.forEach((m, j) => { if (dense || j % 2 === 0) P.pluck(s + j * b / 2, 'zheng', 0, 0.06 + (j % 4 === 0 ? 0.015 : 0), { midi: m, wet: 0.35, pan: j % 2 ? 0.25 : -0.15 }); });
+      }
+      const at = (beat) => T + beat * b;
+      // 第一遍：琵琶唱「洩洩」那句放開了走（E D C｜A 輪 C D｜A C D 輪｜D G D）
+      for (const [bt, k, len, tr] of [[0, 8, 2], [2, 7, 1], [3, 6, 1], [4, 5, 2, 1], [6, 6, 1], [7, 7, 1], [8, 5, 1], [9, 6, 1], [10, 7, 2, 1], [12, 7, 1], [13, 4, 1], [14, 7, 2]]) {
+        if (tr && dense) P.trem(at(bt), len * b, 'pipa', k, 0.1, { cresc: [1, 0.6], rate: 10, wet: 0.35, pan: -0.1 });
+        else P.pluck(at(bt), 'pipa', k, 0.15, { wet: 0.35, pan: -0.1 });
+      }
+      // 第二遍：箏高一個八度接著唱；揚琴在底下把主題走兩回，都落在 C
+      for (const [bt, k] of [[16, 10], [18, 9], [19, 8], [20, 7], [22, 8], [23, 9], [24, 10], [25, 11], [26, 10], [28, 9], [30, 7]]) P.pluck(at(bt), 'zheng', k, 0.13, { wet: 0.4, pan: 0.2 });
+      if (dense) for (const [bt, k] of [[16.5, 7], [18, 4], [19, 3], [20.5, 1], [24.5, 7], [26, 4], [27, 3], [28.5, 1]]) P.pluck(at(bt), 'yang', k, 0.08, { wet: 0.4, pan: -0.3 });
+      // 收：C 上一個慢慢掃開的和弦，主題在高處最後走一回、落在 C
+      const E = T + 8 * BAR;
+      P.sweep(E, 'zheng', [-4, -1, 1, 3, 4, 6], 0.12, { gap: 0.07, wet: 0.5 }); P.pluck(E, 'ruan', 0, 0.22, { midi: 36, wet: 0.3 });
+      if (dense) P.trem(E + 0.2, 2.6, 'pipa', 6, 0.07, { cresc: [1, 0.15], rate: 10, wet: 0.5, pan: -0.1 });
+      [[5.0, 12], [6.2, 9], [7.0, 8], [8.4, 6]].forEach(([t, k]) => P.pluck(E + t, 'zheng', k, 0.08, { wet: 0.65, pan: 0.25 }));   // D G E C
+      P.pad(E, E + 14.5, [D(-4), D(-1), D(1), D(3)], 0.045, { atk: 0.4, rel: 7, cut: 1000 });
     },
   };
 
