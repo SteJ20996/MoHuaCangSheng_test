@@ -750,9 +750,10 @@ const result = await page.evaluate(async () => {
     ok('a lamp within three tiles of you counts as light: no drain', 80 - p.san < 0.1, 80 - p.san);
     w.set(X - 2, Y, lk); g.ents.remove(gg);
     const ring = []; for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) { const x = X + dx, y = Y + dy; ring.push([x, y, w.raw(x, y)]); w.set(x, y, Math.max(Math.abs(dx), Math.abs(dy)) === 2 ? '磚' : '草'); }
+    const dKeep = g.diff; g.diff = Object.assign({}, XIEYI.DIFF.normal, { ghostRoom: 8 });   // v0.9.167：這一間 9 格，照原本的意思是「擋不住魄的屋」（人間 v0.9.166 起 18 格擋得住，這裡把門檻擺回 8）
     const gh2 = g.ents.add('魄', X + 6, Y, { moveT: 99 }); p.san = 80; g.updateStats(1); const dIn = 80 - p.san;
     ok('indoors without a lamp, a 魄 circling within eight tiles makes 愜意 seep away (v0.9.100: 0.5 × 3/4 × 1.15 a second, about 0.43)', g.indoors() && dIn > 0.5 * g.sanFastK() && dIn < 0.5 * g.sanFastK() + 0.1 && toasts().indexOf('屋外有魄') >= 0, dIn);
-    w.set(X + 1, Y + 1, '燈'); p.san = 80; g.updateStats(1);
+    g.diff = dKeep; w.set(X + 1, Y + 1, '燈'); p.san = 80; g.updateStats(1);
     ok('a lamp in the room stops it', 80 - p.san < 0.1, 80 - p.san);
     w.set(X - 1, Y, '床'); const dBefore = g.day(); g.msgText = ''; g.sleep(); await sleep(30);
     ok('with a lamp within three tiles of the bed you can sleep even with a 魄 outside', g.day() === dBefore + 1, [g.day(), g.msgText]);
@@ -763,8 +764,8 @@ const result = await page.evaluate(async () => {
       hold('火把'); g.ents.snuffP = 1; tick(); const litK = g.hasLight() && !(p.snuffT > 0);
       g.diff = XIEYI.DIFF.hard; const kH = g.ghostKept(); hold('木'); p.san = 80; p.sta = 80; g.updateStats(1); const dH = 80 - p.san, sH = 80 - p.sta;
       hold('火把'); tick(); const snH = p.snuffT > 0; g.diff = XIEYI.DIFF.normal; g.ents.snuffP = 0; p.snuffT = 0; g.ents.remove(gw);
-      ok('v0.9.165: in a hut that keeps wraiths out (an 8-tile hut on 人間) a 魄 sitting on the bricks two tiles away no longer eats 4 愜意 and 2 力 a second (only the room’s 0.43 unease; 力 still recovers) or blows out the torch in your hand — only the slow unease of an unlit room is left; on 宗師 (bricks never stop them) it still drains and snuffs',
-        size <= 8 && kN && dK > 0.3 && dK < 0.6 && sK <= 0 && litK && !kH && dH > 5 && dH < 5.2 && sH - sK > 1.9 && sH - sK < 2.1 && snH, { size, kN, dK, sK, litK, kH, dH, sH, snH });
+      ok('v0.9.165: in a hut that keeps wraiths out (an 8-tile hut on 人間) a 魄 sitting on the bricks two tiles away no longer eats 4 愜意 and 2 力 a second (v0.9.167: only the unlit room’s unease, cut to 30% — about 0.13; 力 still recovers) or blows out the torch in your hand — only the slow unease of an unlit room is left; on 宗師 (bricks never stop them) it still drains and snuffs',
+        size <= 8 && kN && dK > 0.1 && dK < 0.3 && sK <= 0 && litK && !kH && dH > 5 && dH < 5.2 && sH - sK > 1.9 && sH - sK < 2.1 && snH, { size, kN, dK, sK, litK, kH, dH, sH, snH });
     }
     for (const [x, y, c] of ring) w.set(x, y, c); g.ents.remove(gh2);
     g.removeItem('火把', 9); p.snuffT = 0; w.time = tKeep; calm();
@@ -6240,6 +6241,18 @@ const result = await page.evaluate(async () => {
     for (const k of chestKeys) w.chests.delete(k);
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
     p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.tut = keepTut; p.san = keepSan; p.granDay = keepGd; w.time = keepT; g.sunC = null; g.ents.list = keepList; g.roomAt = null; g.roomId = null; document.getElementById('toasts').innerHTML = ''; }
+  // ============ v0.9.167 試玩走查：魄穿不穿得過磚照難度說；灶在囊裡時「下一步」說怎麼放 ============
+  { const keepDiff = g.diff, keepWarned = Object.assign({}, p.warned), keepT = w.time, keepStoves = w.stoves, D = XIEYI.DAY, t0 = g.toast, cap = [];
+    g.toast = (a, b) => { cap.push(a + '|' + b); };
+    const nightToast = (diff) => { g.diff = diff; const N = Math.max(12, diff.ghost); w.time = (N - 1) * D + 0.95 * D; delete p.warned['g' + g.nightNo()]; cap.length = 0; g.updateStats(0.01); return cap.find(x => /魄來了/.test(x)) || ''; };
+    const tN = nightToast(XIEYI.DIFF.normal), tH = nightToast(XIEYI.DIFF.hard);
+    g.toast = t0; g.diff = XIEYI.DIFF.normal; w.time = (g.diff.ghost - 2) * D + 0.5 * D; delete g.nextPick;
+    const card = g.nextSteps().find(o => o.id === 'ghost');
+    w.stoves = new Map(); const s0 = (g.nextSteps().find(o => o.id === 'stove') || {}).t; g.addItem('灶', 1); const s1 = g.nextSteps().find(o => o.id === 'stove') || {}; g.removeItem('灶', 1); w.stoves = keepStoves;
+    ok('v0.9.167 (demo walkthrough): on 人間 the night the wraiths come says a walled room of 18 tiles or fewer keeps them out (宗師 still says they pass through brick); the 準備 card says the same; the stove card, once the stove is in your bag, tells you to set it down instead of to build one',
+      /18 格以內的小屋擋得住牠們/.test(tN) && /牠們穿得過磚/.test(tN) && !/格以內/.test(tH) && /牠們穿得過磚/.test(tH) && !!card && /會穿磚（18 格以內的小屋除外）/.test(card.d) && s0 === '砌一座灶' && s1.t === '把灶放下' && /按 F 放下/.test(s1.d),
+      { tN: tN.slice(0, 60), tH: tH.slice(0, 40), card: card && card.d.slice(0, 50), s0, s1: s1.t });
+    g.diff = keepDiff; p.warned = keepWarned; w.time = keepT; delete g.nextPick; calm(); }
   // ============ v0.9.160 屋擋不擋得住（docs/DAILY.md〈二百一十五〉3） ============
   { const keepX = p.x, keepY = p.y, keepTut = p.tut, keepShelt = p.shelt, keepList = g.ents.list.slice(), keepDiff = g.diff, touched = new Map();
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
