@@ -6236,6 +6236,18 @@ const result = await page.evaluate(async () => {
     for (const k of chestKeys) w.chests.delete(k);
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
     p.x = keepX; p.y = keepY; p.fx = keepFx; p.fy = keepFy; p.tut = keepTut; p.san = keepSan; p.granDay = keepGd; w.time = keepT; g.sunC = null; g.ents.list = keepList; g.roomAt = null; g.roomId = null; document.getElementById('toasts').innerHTML = ''; }
+  // ============ v0.9.167 試玩走查：魄穿不穿得過磚照難度說；灶在囊裡時「下一步」說怎麼放 ============
+  { const keepDiff = g.diff, keepWarned = Object.assign({}, p.warned), keepT = w.time, keepStoves = w.stoves, D = XIEYI.DAY, t0 = g.toast, cap = [];
+    g.toast = (a, b) => { cap.push(a + '|' + b); };
+    const nightToast = (diff) => { g.diff = diff; const N = Math.max(12, diff.ghost); w.time = (N - 1) * D + 0.95 * D; delete p.warned['g' + g.nightNo()]; cap.length = 0; g.updateStats(0.01); return cap.find(x => /魄來了/.test(x)) || ''; };
+    const tN = nightToast(XIEYI.DIFF.normal), tH = nightToast(XIEYI.DIFF.hard);
+    g.toast = t0; g.diff = XIEYI.DIFF.normal; w.time = (g.diff.ghost - 2) * D + 0.5 * D; delete g.nextPick;
+    const card = g.nextSteps().find(o => o.id === 'ghost');
+    w.stoves = new Map(); const s0 = (g.nextSteps().find(o => o.id === 'stove') || {}).t; g.addItem('灶', 1); const s1 = g.nextSteps().find(o => o.id === 'stove') || {}; g.removeItem('灶', 1); w.stoves = keepStoves;
+    ok('v0.9.167 (demo walkthrough): on 人間 the night the wraiths come says a walled room of 18 tiles or fewer keeps them out (宗師 still says they pass through brick); the 準備 card says the same; the stove card, once the stove is in your bag, tells you to set it down instead of to build one',
+      /18 格以內的小屋擋得住牠們/.test(tN) && /牠們穿得過磚/.test(tN) && !/格以內/.test(tH) && /牠們穿得過磚/.test(tH) && !!card && /會穿磚（18 格以內的小屋除外）/.test(card.d) && s0 === '砌一座灶' && s1.t === '把灶放下' && /按 F 放下/.test(s1.d),
+      { tN: tN.slice(0, 60), tH: tH.slice(0, 40), card: card && card.d.slice(0, 50), s0, s1: s1.t });
+    g.diff = keepDiff; p.warned = keepWarned; w.time = keepT; delete g.nextPick; calm(); }
   // ============ v0.9.160 屋擋不擋得住（docs/DAILY.md〈二百一十五〉3） ============
   { const keepX = p.x, keepY = p.y, keepTut = p.tut, keepShelt = p.shelt, keepList = g.ents.list.slice(), keepDiff = g.diff, touched = new Map();
     const put = (x, y, ch) => { const k = x + ',' + y; if (!touched.has(k)) touched.set(k, w.diff.has(k) ? w.diff.get(k) : null); w.set(x, y, ch); };
