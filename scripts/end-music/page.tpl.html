@@ -37,7 +37,7 @@ section.end.on { border-color: var(--red); background: linear-gradient(var(--glo
 .screen.after video { filter: brightness(.55); transition: filter 1.2s; }
 .tl .fill { position: absolute; left: 0; top: 10px; height: 4px; border-radius: 2px; background: var(--red); width: 0; }
 .tl .mk { position: absolute; top: 4px; width: 1px; height: 16px; background: var(--ink-2); opacity: .55; }
-.tl .lb { position: absolute; top: 22px; font-size: 11px; color: var(--dim); white-space: nowrap; transform: translateX(-50%); }
+.tl .lb { position: absolute; top: 22px; font-size: 11px; color: var(--dim); white-space: nowrap; }
 .tl .lb.up { top: -19px; }
 .side { display: grid; align-content: start; gap: 10px; min-width: 0; }
 .side h2 { margin: 0; font: 700 26px/1.2 var(--font); display: flex; gap: 12px; align-items: baseline; }
@@ -50,6 +50,10 @@ section.end.on h2 .big { color: var(--red); }
 .play:hover { background: var(--glow); }
 .play.on { background: var(--red); color: #f7efe0; border-color: var(--red); }
 .play:focus-visible, .stopall:focus-visible, .tl:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.ropesel { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; font-size: 14px; color: var(--ink-2); padding: 8px 10px; border: 1px dashed var(--line); border-radius: 4px; }
+.ropesel b { font: 700 14px var(--font); color: var(--ink); }
+.ropesel label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.ropesel input { accent-color: var(--red); }
 .vdesc { margin: 0; font-size: 13px; line-height: 1.7; color: var(--dim); }
 footer { color: var(--dim); font-size: 13px; line-height: 1.8; max-width: 72ch; }
 @media (max-width: 760px) { section.end { grid-template-columns: 1fr; } .tl .lb { font-size: 10px; } }
@@ -86,7 +90,7 @@ footer { color: var(--dim); font-size: 13px; line-height: 1.8; max-width: 72ch; 
 const VIDEOS = /*VIDEOS*/;
 const IDEAS = {
   fan: '紙翻過去：戰鬥音樂的主題倒過來（A E G C D，一路往上）在琵琶，低音照原樣往下（D G E C A），兩股反著走，像紙的兩面換了位置；翻完箏從高處刮下來、一聲鑼；地上的光沉下去時整體越來越暗；白光一閃，一刀斷，連回聲都沒有。一回神只剩主題頭兩個音，停在 G 上（又回到從前，還會再來一次）。<br>尾聲（約十八息，平和但懸著）：箏把主題原樣慢慢走一遍，揚琴 A、E 慢慢點著像數日子（離立冬還有三天），回答只掃到 E 就停。',
-  duan: '四股繩是四個音的輪指（C A E A），斷一股少一個音，從高的斷起；紙落回原位是太鼓加大鑼；若華一朵一朵暗下去，揚琴四個音往下走；后土那句是戰鬥音樂的回答，可是不回到 A，停在 E 上（「不及黃泉，無相見也」）；順著根往上爬，大阮一級一級上去；大字「斷」只有一個低的 A 和一聲輕鑼。<br>尾聲（約二十八息，平和）：若華的四個音慢一倍再走一回；后土那句再說一遍，還是停在 E；隔一大段空，大阮兩聲；最後箏把那句說完，落到 A——人已經回到地上，那句話自己落了地。',
+  duan: '四股繩是四個音的輪指（C A E A），斷一股少一個音，從高的斷起；紙落回原位是太鼓加大鑼；若華一朵一朵暗下去，揚琴四個音往下走；后土那句是戰鬥音樂的回答，可是不回到 A，停在 E 上（「不及黃泉，無相見也」）；順著根往上爬，大阮一級一級上去；大字「斷」只有一個低的 A 和一聲輕鑼。<br>斷繩聲（遊戲裡說這繩「麻搓的，繃得像鐵」）：新的照真的粗麻繩——斷前半息纖維一下一下嘎吱、細碎劈啪越來越密，斷時一聲乾而悶的爆裂、繃緊的力鬆開的悶響，斷頭回彈抽過空氣，甩在紙上一聲輕拍；四股從左上、左下、右下、右上斷，聲音也從那一邊來。這是音效不是音樂，選「只有畫面與提示聲」也有。原本的是箏的高音＋小鈸（太清脆）＋野牛撞磚那聲悶響。<br>尾聲（約二十八息，平和）：若華的四個音慢一倍再走一回；后土那句再說一遍，還是停在 E；隔一大段空，大阮兩聲；最後箏把那句說完，落到 A——人已經回到地上，那句話自己落了地。',
   tou: '光從囟往上穿：箏一串一串往上，一串比一串高，底下從 A 小調轉到 C、再到 F；《左傳》那句是主題 D G E C A，墊的是大三和弦，同一串音變暖；「融融」「洩洩」是對唱：同一句，后土低一個八度（大阮），你高一個八度（箏）；天光下來時揚琴抖著亮起來，大字「透」落在 C（宮）上——戰鬥音樂一直在 A（羽），只有這裡落到宮。<br>尾聲（約四十二息，悠然）：每分鐘七十拍上下，C、Am、F、G 慢慢繞兩回，箏撥分解和弦；第一回琵琶把「洩洩」那句放開了唱，第二回箏高一個八度接著唱、揚琴在底下把主題走兩回，都落在 C；最後一個慢慢掃開的 C 和弦，主題在高處再走一回。',
 };
 const REST = { fan: 4.6, duan: 2.6, tou: 10.2 };   // 停著時停在哪一格（看得出是哪個結局）
@@ -94,20 +98,23 @@ const VDESC = { a: '甲：照畫面配滿，每個畫面上的點都有一下。
 (function () {
   'use strict';
   const M = window.END_MUSIC, box = document.getElementById('ends'), nowEl = document.getElementById('now'), stopBtn = document.getElementById('stopall'), volEl = document.getElementById('vol'), cuesEl = document.getElementById('cues');
-  let ctx = null, master = null, cur = null;   // cur：{ kind, v, h（音樂）, timers }
+  let ctx = null, master = null, cur = null, ropeMode = 'rope';   // ropeMode：斷繩聲用粗麻繩（新）還是原本那種   // cur：{ kind, v, h（音樂）, timers }
   const S = {};
   for (const kind of ['fan', 'duan', 'tou']) {
     const sc = M.SCENES[kind], el = document.createElement('section'); el.className = 'end';
     el.innerHTML = '<div><div class="screen"><video muted playsinline preload="auto"></video><div class="aft">回到遊戲・音樂接著放</div></div><div class="tl" tabindex="0" role="slider" aria-label="時間軸"><div class="rail"></div><div class="tail"></div><div class="fill"></div></div></div>'
-      + '<div class="side"><h2><span class="big"></span><span class="t"></span></h2><p class="idea"></p><div class="btns"></div><p class="vdesc"></p></div>';
+      + '<div class="side"><h2><span class="big"></span><span class="t"></span></h2><p class="idea"></p><div class="btns"></div>'
+      + (kind === 'duan' ? '<div class="ropesel" role="radiogroup" aria-label="斷繩聲"><b>斷繩聲</b><label><input type="radio" name="rope" value="rope" checked> 粗麻繩（新）</label><label><input type="radio" name="rope" value="ping"> 原本（箏＋小鈸＋悶響）</label></div>' : '')
+      + '<p class="vdesc"></p></div>';
     const vid = el.querySelector('video'); vid.src = VIDEOS[kind]; vid.addEventListener('loadedmetadata', () => { if (!cur || cur.kind !== kind) vid.currentTime = REST[kind]; }, { once: true }); vid.setAttribute('aria-label', '結局「' + sc.name + '」的畫面');
     el.querySelector('.big').textContent = sc.name; const total = sc.total || sc.len; el.querySelector('.t').textContent = '結局「' + sc.name + '」· 畫面 ' + sc.len + ' 息，音樂 ' + total + ' 息';
     el.querySelector('.idea').innerHTML = IDEAS[kind]; el.querySelector('.vdesc').textContent = VDESC.a + '　' + VDESC.b;
     const tl = el.querySelector('.tl'); tl.querySelector('.tail').style.left = (sc.len / total * 100) + '%';
-    sc.marks.concat([[sc.len, '回到遊戲']]).forEach(([t, lab], i) => {
-      const m = document.createElement('div'); m.className = 'mk'; m.style.left = (t / total * 100) + '%'; tl.appendChild(m);
-      const b = document.createElement('div'); b.className = 'lb' + (i % 2 ? ' up' : ''); b.style.left = Math.min(94, Math.max(6, t / total * 100)) + '%'; b.textContent = lab; tl.appendChild(b);
+    sc.marks.concat([[sc.len, '尾聲', 1]]).forEach(([t, lab, pri], i) => {
+      const m = document.createElement('div'); m.className = 'mk'; m.style.left = (t / total * 100) + '%'; m.title = (lab || '') + '（' + t + ' 息）'; tl.appendChild(m); if (!lab) return;
+      const b = document.createElement('div'); b.className = 'lb'; b.dataset.x = t / total; b.dataset.p = pri || 2; b.textContent = lab; tl.appendChild(b);
     });
+    if (window.ResizeObserver) new ResizeObserver(() => layoutLabels(tl)).observe(tl);
     const btns = el.querySelector('.btns'), bt = {};
     for (const [v, lab] of M.VARIANTS.concat([['none', '只有畫面與提示聲']])) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'play' + (v === 'none' ? ' ghost' : ''); b.textContent = '▶ ' + lab; b.addEventListener('click', () => start(kind, v, 0)); btns.appendChild(b); bt[v] = b;
@@ -118,6 +125,15 @@ const VDESC = { a: '甲：照畫面配滿，每個畫面上的點都有一下。
     vid.addEventListener('ended', () => { if (cur && cur.kind === kind) { if (cur.v === 'none') finish(true); else el.querySelector('.screen').classList.add('after'); } });
     box.appendChild(el); S[kind] = { el, vid, tl, fill: el.querySelector('.fill'), screen: el.querySelector('.screen'), bt, sc, total };
   }
+  // 時間軸上的字：照時間排，先試下排、再試上排，兩排都擠不下就收起來（刻度還在，滑過去看得到）
+  function layoutLabels(tl) {   // 要緊的（data-p 小的）先排；每一排記著已經佔掉的區間
+    const W = tl.clientWidth, rows = [[], []], lbs = [...tl.querySelectorAll('.lb')].sort((a, b) => (+a.dataset.p - +b.dataset.p) || (+a.dataset.x - +b.dataset.x));
+    for (const lb of lbs) {
+      const w = lb.offsetWidth, l = Math.max(0, Math.min(W - w, +lb.dataset.x * W - w / 2)), free = (r) => rows[r].every(([a, b]) => l + w + 8 <= a || l >= b + 8), row = free(0) ? 0 : free(1) ? 1 : -1;
+      lb.style.left = l + 'px'; lb.style.visibility = row < 0 ? 'hidden' : 'visible'; lb.classList.toggle('up', row === 1); if (row >= 0) rows[row].push([l, l + w]);
+    }
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { for (const k in S) layoutLabels(S[k].tl); });
   function vol() { return Math.pow(+volEl.value / 100, 1.6) * 1.75; }
   function ensure() {
     if (ctx) return true;
@@ -130,20 +146,23 @@ const VDESC = { a: '甲：照畫面配滿，每個畫面上的點都有一下。
   function pos(kind) { return cur && cur.kind === kind && cur.c0 != null ? ctx.currentTime - cur.c0 : (S[kind] ? S[kind].vid.currentTime : 0); }
   function finish(ended) {
     if (!cur) return; const c = cur; cur = null;
-    if (c.h) c.h.stop(ended ? 0.6 : 0.2); for (const t of c.timers) clearTimeout(t);
+    if (c.h) c.h.stop(ended ? 0.6 : 0.2); for (const t of c.timers) clearTimeout(t); for (const x of c.srcs) try { x.stop(); } catch (e) { /* 已停 */ }
     const s = S[c.kind]; if (!ended) s.vid.pause(); s.screen.classList.remove('after'); paint();
   }
   function start(kind, v, at) {
     if (!ensure()) return; if (ctx.state === 'suspended') ctx.resume();
     if (cur) finish(false);
     for (const k in S) if (k !== kind) { S[k].vid.pause(); }
-    const s = S[kind], vid = s.vid, end = v === 'none' ? s.sc.len : s.total; cur = { kind, v, h: null, timers: [], at, end, c0: null };
+    const s = S[kind], vid = s.vid, end = v === 'none' ? s.sc.len : s.total; cur = { kind, v, h: null, timers: [], srcs: [], at, end, c0: null };
     const me = cur;
     const go = (t0) => {
       if (cur !== me) return;
       me.c0 = ctx.currentTime - t0;
-      if (v !== 'none') me.h = M.play(ctx, master, kind, v, { offset: t0 });
-      if (cuesEl.checked && window.SFX) for (const [t, fn] of s.sc.cues) if (t >= t0 - 0.02 && SFX[fn]) me.timers.push(setTimeout(() => { if (cur === me) SFX[fn](); }, (t - t0) * 1000 + 120));
+      if (v !== 'none') me.h = M.play(ctx, master, kind, v, { offset: t0, rope: ropeMode });
+      if (cuesEl.checked && window.SFX) for (const [t, fn] of M.cuesFor(kind, ropeMode)) {
+        if (fn.indexOf('rope:') === 0) { const i = +fn.slice(5); if (t - M.ROPE_STRAIN[i] >= t0 - 0.02) me.srcs.push(M.rope(ctx, SFX.out, me.c0 + t + 0.12, i)); continue; }   // 斷繩聲照音樂的鐘排（繃緊要先開始）
+        if (t >= t0 - 0.02 && SFX[fn]) me.timers.push(setTimeout(() => { if (cur === me) SFX[fn](); }, (t - t0) * 1000 + 120));
+      }
     };
     s.screen.classList.toggle('after', at >= s.sc.len - 0.05);
     if (at >= s.sc.len - 0.05) { vid.pause(); vid.currentTime = Math.max(0, s.sc.len - 0.04); go(at); paint(); return; }   // 點在尾聲那一段：畫面停在最後一格，只放音樂
@@ -161,6 +180,7 @@ const VDESC = { a: '甲：照畫面配滿，每個畫面上的點都有一下。
   stopBtn.addEventListener('click', () => finish(false));
   volEl.addEventListener('input', () => { if (master) master.gain.setTargetAtTime(vol(), ctx.currentTime, 0.05); });
   cuesEl.addEventListener('change', () => { if (cur) start(cur.kind, cur.v, pos(cur.kind)); });
+  document.querySelectorAll('input[name="rope"]').forEach((r) => r.addEventListener('change', () => { if (!r.checked) return; ropeMode = r.value; if (cur && cur.kind === 'duan') start('duan', cur.v, Math.max(0, pos('duan') - 1.5)); }));
   function frame() {
     requestAnimationFrame(frame);
     for (const k in S) { const s = S[k], on = cur && cur.kind === k; s.fill.style.width = (on ? Math.min(100, pos(k) / s.total * 100) : 0) + '%'; }
