@@ -316,7 +316,7 @@
     setVol(v) { M.vol = Math.max(0, Math.min(100, Math.round(+v || 0))); try { localStorage.setItem(VOL_KEY, String(M.vol)); } catch (e) { /* 存不進去這一回照用 */ } setLevel(0.08); },
     sync() { const S = root.SFX; if (!S || S.muted || !S.ctx) stopRun(0.4); },   // 靜音時收起；開回來由下一回 want() 接上
     stop() { stopRun(0.5); },
-    state() { return { id: M.id, vol: volGet(), gain: M.node ? +M.node.gain.value.toFixed(4) : 0, level: +level().toFixed(4), halted: M.halted, dim: M.dimK }; },
+    state() { return { base: +(AMB_K * Math.pow(volGet() / 100, 1.6)).toFixed(4), id: M.id, vol: volGet(), gain: M.node ? +M.node.gain.value.toFixed(4) : 0, level: +level().toFixed(4), halted: M.halted, dim: M.dimK }; },
   };
   root.AMB = Object.assign({ SCENES, Runner, rng, AMB_K }, API);
 })(typeof window !== 'undefined' ? window : globalThis);

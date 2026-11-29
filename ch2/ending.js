@@ -326,7 +326,8 @@
     if (!S) return; const s = S; S = null;
     if (!s.swapped) { s.swapped = true; try { s.swap(); } catch (e) { console.error(e); } }
     s.cv.remove(); s.box.remove(); window.removeEventListener('keydown', s.key, true); document.body.classList.remove('ch2cut');
-    s.g.paused = s.wasPaused; s.g.keys.clear(); if (s.done) s.done(skip);
+    s.g.paused = s.wasPaused; s.g.keys.clear(); if (skip && root.END_MUSIC && root.END_MUSIC.toCoda) root.END_MUSIC.toCoda();   // v0.10.78 跳過畫面：音樂直接接到尾聲
+    if (s.done) s.done(skip);
   }
   const CSS = '#ch2end-text{position:fixed;left:0;top:0;width:calc(100 * var(--vw, 1vw));height:calc(100 * var(--vh, 1vh));z-index:9001;pointer-events:none;font-family:' + FONT.replace(/"/g, "'") + ';color:#efe6d2}'
     + '#ch2end-text .cap{position:absolute;left:0;right:0;bottom:6%;padding:1.1em 12% 1.2em;text-align:center;font-size:clamp(17px,2.4vmin + 7px,32px);line-height:1.65;letter-spacing:0.06em;text-shadow:0 0 6px #000,0 0 16px #000;opacity:0;background:radial-gradient(ellipse 60% 100% at 50% 60%,rgba(0,0,0,0.55),rgba(0,0,0,0) 72%)}'
@@ -356,6 +357,7 @@
     S.key = (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); if (!ev.repeat && (ev.code === 'Escape' || ev.code === 'Enter' || ev.code === 'Space') && performance.now() - (S ? S.t0 : 0) > 600) stop(true); };   // 結局裡別的鍵都不給遊戲；開頭六成息內不給跳（免得剪繩、說話那一下連按跳掉）
     window.addEventListener('keydown', S.key, true);
     const SFX = root.SFX; if (SFX && SFX.ctx && !SFX.muted) sounds(kind, S);
+    if (g.musicOn !== false && root.END_MUSIC && root.END_MUSIC.game) root.END_MUSIC.game(kind);   // v0.10.78 結局的音樂（ch2/endmusic.js；演完還有一段尾聲帶回遊戲）
     requestAnimationFrame(frame);
     return true;
   }
