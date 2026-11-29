@@ -2379,4 +2379,5 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - **立冬之戰剪繩**（`ch2/back.js` 的 `doCut()`）：撞牆那一聲換成 `CH2_ROPE.snap(k, { cut: true })`：刀下去就斷，從斷前 `CUT_PRE` 息起放（不等繃緊）、在正中；沒載到 `ch2/rope.js` 才照舊。
 - **自查修的**：`ending.js` 的 `cue()` 原本用 `fn()` 叫 `SFX.ram`／`learn`／`fuse`，函式裡的 `this` 是 `undefined`（`sfx.js` 是嚴格模式），丟錯被吞掉——v0.10.16 起三種結局的提示聲其實都沒響。改成 `fn.call(SFX)`。
 - 試聽稿 `scripts/end-music/` 改用 `ch2/rope.js`（`build.py`、`render.mjs` 都載它）。
+- 試聽頁的畫面重錄（〈二百三十五〉，使用者：「畫面不穩定有嚴重抖動」）：`scripts/end-music/capture.cjs` 改用假的鐘（頁面上的 `performance.now()`、`requestAnimationFrame` 由錄影程式推，每格整整三十分之一息、畫完才截），原本照真的時間截、每格時刻忽前忽後所以抖；每秒 25 格改 30 格。遊戲本身不受影響。
 - 冒煙測試 v0.10.77：聲音每次算出來一樣、斷那一下比繃緊響得多、靜音不出聲；剪繩是粗麻繩那一聲（帶 cut）、不是撞牆；斷的結局四股照順序一股一股斷、紙落那一聲真的響（`this` 綁好）。`GAME_VER` v0.10.77。
