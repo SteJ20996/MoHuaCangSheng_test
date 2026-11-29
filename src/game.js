@@ -317,7 +317,8 @@
   const GALE_TEXT = '人會被往風向吹（陸上一格、海上兩格，每十息最多兩回），墟可能被吹倒、稻草人可能被吹走；三十八格以內的屋子裡吹不著。';
   // 魄（v0.5）：手裡的光被吹熄後 SNUFF_TIME 息才點得著；魄兩格內燈帽的蠟燭燒 HAT_GHOST_BURN 倍；
   // 屋裡（covered）沒燈、ROOM_DREAD_R 格內有魄，愜意每息掉 ROOM_DREAD；第 GHOST_FAST_NIGHT 夜起每四夜魄快一成，最多快 GHOST_FAST_MAX 倍
-  const SNUFF_TIME = 8, HAT_GHOST_BURN = 3, ROOM_DREAD = 0.5, ROOM_DREAD_R = 8, GHOST_FAST_NIGHT = 20, GHOST_FAST_MAX = 2;
+  const SNUFF_TIME = 8, HAT_GHOST_BURN = 3, ROOM_DREAD = 0.5, ROOM_DREAD_KEPT = 0.3, ROOM_DREAD_R = 8,   // ROOM_DREAD_KEPT：v0.9.167 使用者選乙，擋得住魄的小屋裡沒燈只掉三成（一夜約三十）
+  GHOST_FAST_NIGHT = 20, GHOST_FAST_MAX = 2;
   // 魄跟著夜長（v0.9.25）：一夜比春分秋分長（夜佔一天 NIGHT_EVEN 以上），魄的上限乘 NIGHT_EVEN ÷ 這一夜的長，四捨五入；冬至前後人間初履八隻變七隻、宗師十隻變九隻，一夜裡魄的總量跟春分秋分差不多。夜短的夏天不加
   const NIGHT_EVEN = 0.5;
   // 彈弓（v0.5.2）：九格內、面前五十度、一下六（再乘攻擊倍率）、間隔 0.8 息、一顆石子；被打的獸惱 PROVOKE_TIME 息；站在台上越得過磚
@@ -1708,7 +1709,7 @@
       const unlit = dark > 0.5 && !this.hasLight() && !w.lightNear(p.x, p.y, 3) && !(p.reviveT > 0);   // 逍遙站起來那三息，魄也蝕不了心（v0.9.65）
       const kept = this.ghostKept(), near4 = !kept && this.ents.ghostNear(p.x, p.y, 4);   // v0.9.165：擋得住魄的小屋裡，屋外的魄蝕不進來，只讓沒點燈的屋裡發毛
       if (unlit && !near4 && this.ents.ghostNear(p.x, p.y, ROOM_DREAD_R) && (kept || this.indoors()) && !this.mingNow) {   // 明：月照進窗，屋裡不算沒燈（v0.9.69）
-        p.san = Math.max(0, p.san - ROOM_DREAD * dt * this.sanFastK());   // v0.9.100：一夜掉的照人間原本、逍遙以外快一成五
+        p.san = Math.max(0, p.san - ROOM_DREAD * (kept ? ROOM_DREAD_KEPT : 1) * dt * this.sanFastK());   // v0.9.100：一夜掉的照人間原本、逍遙以外快一成五；v0.9.167：擋得住魄的小屋裡只三成
         if (!p.warned.dread) { p.warned.dread = true; this.toast(tr('屋外有魄', 'Wraiths outside', '外に魄がいる'), tr('屋裡沒燈，心裡發毛，愜意慢慢掉。屋裡點一盞燈（三格內），魄就近不了。', 'No lamp indoors, and it unsettles you: ease slowly falls. Light a lamp inside (within 3 tiles) and wraiths can’t come near.', '家の中に灯がなく、ぞっとして愜意がじわじわ減る。家の中に灯を一つ点ければ（三マス以内）、魄は近づけない。'), 7000); }
       }
       if (unlit && near4) { p.san = Math.max(0, p.san - this.diff.ghostSan * dt * this.mealK('冉遺')); p.sta = Math.max(0, p.sta - 2 * dt * drain); if (!p.warned.drain) { p.warned.drain = true; this.toast(tr('魄近身', 'A wraith is near', '魄が近い'), tr('心裡發涼，手腳發軟。點亮火把或蠟燭。', 'A chill in your heart, weakness in your limbs. Light a torch or a candle.', '胸が冷え、手足の力が抜ける。松明か蝋燭を灯そう。')); } }
