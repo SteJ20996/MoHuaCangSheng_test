@@ -761,7 +761,7 @@ const result = await page.evaluate(async () => {
       hold('火把'); g.ents.snuffP = 1; tick(); const litK = g.hasLight() && !(p.snuffT > 0);
       g.diff = XIEYI.DIFF.hard; const kH = g.ghostKept(); hold('木'); p.san = 80; p.sta = 80; g.updateStats(1); const dH = 80 - p.san, sH = 80 - p.sta;
       hold('火把'); tick(); const snH = p.snuffT > 0; g.diff = XIEYI.DIFF.normal; g.ents.snuffP = 0; p.snuffT = 0; g.ents.remove(gw);
-      ok('v0.9.165: in a hut that keeps wraiths out (8 tiles on 人間) a 魄 sitting on the bricks two tiles away no longer eats 4 愜意 and 2 力 a second (only the room’s 0.43 unease; 力 still recovers) or blows out the torch in your hand — only the slow unease of an unlit room is left; on 宗師 (bricks never stop them) it still drains and snuffs',
+      ok('v0.9.165: in a hut that keeps wraiths out (an 8-tile hut on 人間) a 魄 sitting on the bricks two tiles away no longer eats 4 愜意 and 2 力 a second (only the room’s 0.43 unease; 力 still recovers) or blows out the torch in your hand — only the slow unease of an unlit room is left; on 宗師 (bricks never stop them) it still drains and snuffs',
         size <= 8 && kN && dK > 0.3 && dK < 0.6 && sK <= 0 && litK && !kH && dH > 5 && dH < 5.2 && sH - sK > 1.9 && sH - sK < 2.1 && snH, { size, kN, dK, sK, litK, kH, dH, sH, snH });
     }
     for (const [x, y, c] of ring) w.set(x, y, c); g.ents.remove(gh2);
@@ -1149,11 +1149,11 @@ const result = await page.evaluate(async () => {
   // ============ v0.4.4：神兵成類、小屋、霧障會動、數值燈與提醒 ============
   calm();
   ok('god weapons have their own craft category 神兵', G.CRAFT_CATS.indexOf('神兵') > 0 && G.RECIPES.find(r => r.id === 'hammer').cat === '神兵' && G.RECIPES.find(r => r.id === 'seagod').cat === '神兵' && !G.RECIPES.some(r => r.cat === '工具' && (r.id === 'hammer' || r.id === 'seagod')));
-  // —— 小屋：牆與門圍起的小空間擋獸、擋魄，多小才算看難度（獸／魄）：初履 28／18、人間 18／8、宗師 10／擋不住
+  // —— 小屋：牆與門圍起的小空間擋獸、擋魄，多小才算看難度（獸／魄）：初履 28／18、人間 18／18（v0.9.166；原本 18／8）、宗師 10／擋不住
   { const cx = p.x + 20, cy = p.y + 20, d0 = g.diff;
     const box = (x0, y0, iw, ih) => { for (let dx = -1; dx <= iw; dx++) for (let dy = -1; dy <= ih; dy++) w.set(x0 + dx, y0 + dy, (dx < 0 || dy < 0 || dx === iw || dy === ih) ? '磚' : '土'); };
     const clear = (x0, y0, iw, ih) => { for (let dx = -1; dx <= iw; dx++) for (let dy = -1; dy <= ih; dy++) w.set(x0 + dx, y0 + dy, '草'); };
-    ok('room thresholds per difficulty: easy 28/18, normal 18/8, hard 10/0', XIEYI.DIFF.easy.room === 28 && XIEYI.DIFF.easy.ghostRoom === 18 && XIEYI.DIFF.normal.room === 18 && XIEYI.DIFF.normal.ghostRoom === 8 && XIEYI.DIFF.hard.room === 10 && XIEYI.DIFF.hard.ghostRoom === 0);
+    ok('room thresholds per difficulty: easy 28/18, normal 18/18 (v0.9.166: wraiths as beasts), hard 10/0', XIEYI.DIFF.easy.room === 28 && XIEYI.DIFF.easy.ghostRoom === 18 && XIEYI.DIFF.normal.room === 18 && XIEYI.DIFF.normal.ghostRoom === 18 && XIEYI.DIFF.hard.room === 10 && XIEYI.DIFF.hard.ghostRoom === 0);
     box(cx, cy, 2, 4); w.set(cx, cy + 4, '門');   // 2×4 ＝ 8 格，南牆開一扇門
     ok('an 8-cell room counts 8 from any cell inside; the door and the outside are no room', w.roomSize(cx, cy) === 8 && w.roomSize(cx + 1, cy + 3) === 8 && !isFinite(w.roomSize(cx, cy + 4)) && w.roomSize(cx, cy + 6) > 28);
     g.diff = XIEYI.DIFF.normal;
@@ -1170,7 +1170,7 @@ const result = await page.evaluate(async () => {
     const at = (n, type) => w.sheltered(rooms[n][0], rooms[n][1], type);
     ok('rooms of 8…29 cells are counted right', Object.keys(rooms).every(n => w.roomSize(rooms[n][0], rooms[n][1]) === +n), Object.keys(rooms).map(n => w.roomSize(rooms[n][0], rooms[n][1])));
     g.diff = XIEYI.DIFF.normal;
-    ok('normal: beasts stop at 18 cells, not 19; the 魄 stops at 8, not 9', at(18, '狼') && !at(19, '狼') && at(8, '魄') && !at(9, '魄'));
+    ok('normal: beasts stop at 18 cells, not 19; since v0.9.166 the 魄 too (18, not 19)', at(18, '狼') && !at(19, '狼') && at(8, '魄') && at(9, '魄') && at(18, '魄') && !at(19, '魄'));
     g.diff = XIEYI.DIFF.hard;
     ok('hard: beasts stop at 10 cells, not 11; nothing but light stops the 魄', at(10, '狼') && !at(11, '狼') && !at(8, '魄') && !at(9, '鷹') === false && !g.ents.canStand('虎', rooms[10][0], rooms[10][1], true) && g.ents.canStand('魄', rooms[8][0], rooms[8][1], true));
     g.diff = XIEYI.DIFF.easy;
@@ -6253,6 +6253,11 @@ const result = await page.evaluate(async () => {
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.9.160: a 25-tile house is too big (beasts within 18, wraiths within 8; marked 獸魄可入); where bricks never stop wraiths (ghostRoom 0) it says only light does; what it has told you is saved with the player', /這間屋裡 25 格，太大了：擋獸要 18 格以內，擋魄要 8 格以內/.test(t25) && /獸魄可入/.test(m25) && /這間屋裡 9 格：擋得住獸。這個難度磚擋不住魄，只有光擋得住/.test(tHard) && sv.player.shelt && Object.keys(sv.player.shelt).length >= 2, { t25: t25.slice(0, 90), m25, tHard: tHard.slice(0, 90), shelt: sv.player.shelt });
     ok('v0.9.162 (self-check): a house walled in first and given a door afterwards is the same house — with the same result it says nothing again', /這間屋裡 9 格/.test(tShut) && tDoor === '', { tShut: tShut.slice(0, 60), tDoor: tDoor.slice(0, 60) });
+    { // v0.9.166（使用者選「大一點的屋也要擋住」）人間擋魄跟擋獸一樣 18 格：4×4 的屋獸魄都擋、隔著磚也不蝕心；太大的一句話說「獸與魄都要 18 格以內」
+      g.diff = XIEYI.DIFF.normal; p.shelt = {}; box(4); p.x = ox + 2; p.y = oy + 2; clr(); tick(); const t16 = tst(), m16 = g.shelterMark(), k16 = g.ghostKept();
+      box(5); p.x = ox + 3; p.y = oy + 3; clr(); tick(); const t25n = tst();
+      ok('v0.9.166: on 人間 a 16-tile house keeps out wraiths as well as beasts (marked 獸魄不入, no gnawing through the bricks); a 25-tile house says beasts and wraiths both need 18 tiles or fewer',
+        /這間屋裡 16 格：擋得住獸，也擋得住魄/.test(t16) && /獸魄不入/.test(m16) && k16 && /這間屋裡 25 格，太大了：獸與魄都要 18 格以內才擋得住/.test(t25n), { t16: t16.slice(0, 80), m16, k16, t25n: t25n.slice(0, 80) }); }
     for (const [k, v] of touched) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.ver++;
     g.diff = keepDiff; p.x = keepX; p.y = keepY; p.tut = keepTut; p.shelt = keepShelt; g.ents.list = keepList; g.roomAt = null; g.roomId = null; clr(); }
   // ============ v0.9.28 點擊用戈 ============
@@ -8061,7 +8066,7 @@ try {
         g.diff.ghostRoom = 0; r.hard = card().chk[2].t; return r; });
       await c.close();
       ok2('v0.9.164 (〈二百一十五〉4): the 準備第 N 夜 card carries a checklist — a lamp or torch, a lamp hat, a hut that keeps wraiths out (too big: it says how many tiles now); each ticks when done, all three move the card down; where bricks never stop wraiths it asks for a hut that keeps beasts out',
-        r.c0.join() === 'false,false,false' && r.w0 === 95 && r.c1.join() === 'true,false,false' && /8 格以內，現在 24 格/.test(r.t1) && r.dom.join() === 'true,false,false' && r.c2.join() === 'true,true,true' && r.w2 === 30 && /擋得住獸的屋/.test(r.hard), r); }
+        r.c0.join() === 'false,false,false' && r.w0 === 95 && r.c1.join() === 'true,false,false' && /18 格以內，現在 24 格/.test(r.t1) && r.dom.join() === 'true,false,false' && r.c2.join() === 'true,true,true' && r.w2 === 30 && /擋得住獸的屋/.test(r.hard), r); }
     // 桌面版（Steam）的改鍵面板，手柄那邊多一句 Steam 輸入
     { const { c, pg } = await mk(7);
       const s = await pg.evaluate(() => { const vis = () => !document.getElementById('ks-steam').classList.contains('hidden'); XIEYI_KEYS.open(); XIEYI_KEYS.pickKind('pad'); const web = vis(); XIEYI_KEYS.close();
