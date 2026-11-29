@@ -22,11 +22,11 @@
 
   // 每段的長度與畫面上的點（照 ch2/ending.js 的 SCENES；試聽頁的時間軸用）；cues 是遊戲裡原本就有的提示聲（ending.js 的 sounds()）
   const SCENES = {
-    fan: { len: 13.5, total: 31.5, name: '翻', marks: [[2.0, '紙開始翻'], [4.7, '翻到側面'], [7.4, '翻完'], [7.6, '大字「翻」'], [9.4, '白'], [10.6, '回到從前'], [10.9, '一回神']],
+    fan: { len: 13.5, total: 31.5, name: '翻', marks: [[2.0, '紙開始翻', 1], [4.7, '翻到側面', 3], [7.4, '翻完', 2], [7.6, '「翻」', 1], [9.4, '白', 2], [10.6, '回到從前', 2], [10.9, '一回神', 3]],
       cues: [[2.0, 'fuse'], [4.7, 'ram'], [7.4, 'ram'], [10.6, 'learn']] },
-    duan: { len: 15.8, total: 44, name: '斷', marks: [[1.8, '一股斷'], [2.4, '二'], [3.0, '三'], [3.6, '四'], [4.55, '紙落回原位'], [5.8, '若華暗下去'], [8.4, '后土那句'], [10.9, '順著根爬'], [12.9, '回到地上'], [13.3, '大字「斷」']],
+    duan: { len: 15.8, total: 44, name: '斷', marks: [[1.8, '四股斷', 1], [2.4, ''], [3.0, ''], [3.6, ''], [4.55, '紙落回原位', 1], [5.8, '若華暗下去', 2], [8.4, '后土那句', 1], [10.9, '順著根爬', 2], [12.9, '回到地上', 2], [13.3, '「斷」', 1]],
       cues: [[1.8, 'ram'], [2.4, 'ram'], [3.0, 'ram'], [3.6, 'ram'], [4.55, 'ram'], [12.9, 'learn']] },
-    tou: { len: 17.2, total: 59, name: '透', marks: [[1.2, '光往上穿'], [5.5, '入隧'], [6.8, '「若闕地及泉」'], [9.4, '后土：融融'], [11.2, '你：洩洩'], [12.7, '天光'], [14.5, '大字「透」'], [16.0, '回到遊戲']],
+    tou: { len: 17.2, total: 59, name: '透', marks: [[1.2, '光往上穿', 1], [5.5, '入隧', 3], [6.8, '闕地及泉', 2], [9.4, '融融', 1], [11.2, '洩洩', 1], [12.7, '天光', 2], [14.5, '「透」', 1], [16.0, '回到遊戲', 3]],
       cues: [[1.6, 'learn'], [8.8, 'learn'], [14.5, 'learn']] },
   };
   // 各件樂器的大小（照 src/fightmusic.js 的 CHV 那樣的比例：鼓與大阮放輕，墊底的長音退到後面）
@@ -107,6 +107,7 @@
         L.push(layer()); cur = L.length - 1;
       },
     };
+    P.ping = opts.rope === 'ping';   // 原本那種斷繩聲（箏＋小鈸）；預設是粗麻繩（音樂裡不再敲，斷繩聲走提示聲）
     (SCORES[kind] && SCORES[kind][v] ? SCORES[kind][v] : SCORES.tou.a)(P);
     if (CODA[kind] && opts.coda !== false) { vk = (CODA_K[kind] && CODA_K[kind][v]) || 1; CODA[kind](P, v === 'a'); vk = 1; }   // 畫面演完，音樂接著放一段（回到遊戲時慢慢收）
     let stopped = false;
@@ -161,7 +162,7 @@
         P.drum(0.0, 'dagu', 1, 0.5); P.drum(0.55, 'dagu', 0.6, 0.3);
         const SNAP = [1.8, 2.4, 3.0, 3.6], V = [6, 5, 3, 0];   // 四股＝四個音（C5 A4 E4 A3），斷一股少一個，從高的斷起
         V.forEach((k, i) => { P.trem(0.25 + i * 0.05, SNAP[i] - 0.25 - i * 0.05, 'pipa', k, 0.1, { cresc: [0.4, 1.0], rate: 13, pan: [-0.3, -0.1, 0.1, 0.3][i], wet: 0.2 }); });
-        SNAP.forEach((s, i) => { P.pluck(s, 'zheng', V[i] + 5, 0.2, { len: 0.06, rel: 0.02, wet: 0.35, pan: [-0.3, -0.1, 0.1, 0.3][i] }); P.drum(s, 'ching', 1, 0.11 + 0.02 * i, { pan: 0.25 }); });
+        if (P.ping) SNAP.forEach((s, i) => { P.pluck(s, 'zheng', V[i] + 5, 0.2, { len: 0.06, rel: 0.02, wet: 0.35, pan: [-0.3, -0.1, 0.1, 0.3][i] }); P.drum(s, 'ching', 1, 0.11 + 0.02 * i, { pan: 0.25 }); });   // 粗麻繩時不敲：四股斷只剩輪指一個一個停
         P.pad(0.2, 3.6, [D(-10), D(-5)], 0.05, { atk: 1.0, cut: 500, hard: true });
         // 紙落回原位：太鼓＋大鑼＋大阮最低的 A
         P.drum(4.55, 'taiko', 1, 0.62); P.drum(4.55, 'luo', 1, 0.55, { wet: 0.4 }); P.pluck(4.55, 'ruan', -10, 0.55, { wet: 0.2 });
@@ -182,7 +183,7 @@
       b(P) {
         P.pad(0.0, 3.6, [D(10)], 0.018, { atk: 0.8, cut: 2600, hard: true });   // 一根繃緊的高音
         const SNAP = [1.8, 2.4, 3.0, 3.6];
-        SNAP.forEach((s, i) => P.pluck(s, 'zheng', [11, 10, 8, 5][i], 0.18, { len: 0.06, rel: 0.02, wet: 0.4, pan: [-0.3, -0.1, 0.1, 0.3][i] }));
+        if (P.ping) SNAP.forEach((s, i) => P.pluck(s, 'zheng', [11, 10, 8, 5][i], 0.18, { len: 0.06, rel: 0.02, wet: 0.4, pan: [-0.3, -0.1, 0.1, 0.3][i] }));   // 粗麻繩時不敲：斷繩聲走提示聲
         P.drum(4.55, 'luo', 1, 0.5, { wet: 0.45 }); P.drum(4.55, 'taiko', 1, 0.4);
         [[5.8, 8], [6.4, 7], [7.0, 6], [7.6, 5]].forEach(([s, k]) => P.pluck(s, 'yang', k, 0.12, { wet: 0.6 }));
         P.pad(8.4, 11.6, [D(-2)], 0.05, { atk: 1.4, rel: 1.2, cut: 600 });
@@ -291,5 +292,61 @@
     },
   };
 
-  root.END_MUSIC = { SCENES, SCORES, TRIM, play, VARIANTS: [['a', '甲・照畫面配'], ['b', '乙・疏']] };
+  // ---------- 粗麻繩斷（2026-11-29 使用者：「繩子斷掉的聲音是不是太清脆了？是否需要做得更接近真實的粗繩斷裂聲音？」，DAILY〈二百三十三〉）----------
+  // 遊戲裡說這繩是「麻搓的，繃得像鐵」。真的粗麻繩斷，不會「叮」一聲：先是繃緊時的嘎吱（纖維一下一下黏住又滑開），纖維一根一根崩開的細碎劈啪越來越密，
+  // 然後一聲乾而悶、不帶音高的爆裂，繃緊的力一下鬆開的悶響，斷頭回彈抽過空氣「咻」一下，最後甩在紙上一聲輕拍。
+  // 這是音效，不是音樂：跟遊戲原有的提示聲走同一條路（不選音樂時也有），在 JS 裡先算成一段聲音（每股的種子不同，四股不會一模一樣）。
+  const ROPES = new WeakMap();
+  function ropeArr(sr, seed, strain) {
+    const rnd = FM.rng(seed), n = Math.floor(sr * (strain + 0.8)), d = new Float32Array(n), B0 = Math.floor(sr * strain);
+    const lpK = (fc) => 1 - Math.exp(-2 * Math.PI * fc / sr);
+    // 1) 嘎吱：黏滑的一下一下，越繃越密（每秒 14 → 40 下），每下敲響兩個低的共振
+    for (let t = 0; t < strain;) {
+      const u = t / strain, i0 = Math.floor(t * sr), amp = (0.05 + 0.25 * u) * (0.6 + 0.8 * rnd());
+      for (const [f, tau] of [[330 + 90 * rnd(), 0.011], [820 + 260 * rnd(), 0.005]]) { const w = 2 * Math.PI * f / sr, L = Math.min(n - i0, Math.floor(tau * sr * 6)); for (let i = 0; i < L; i++) d[i0 + i] += amp * Math.sin(w * i) * Math.exp(-i / (tau * sr)); }
+      t += (0.7 + 0.6 * rnd()) / (14 + 26 * u * u);
+    }
+    // 2) 纖維崩開：零星的細碎劈啪，越接近斷越密（每秒 3 → 70 下）
+    for (let t = strain * 0.2; t < strain;) {
+      const u = (t - strain * 0.2) / (strain * 0.8), i0 = Math.floor(t * sr), L = Math.floor(sr * (0.003 + 0.004 * rnd())), a = (0.06 + 0.32 * u) * (0.5 + rnd()), kh = lpK(700), kl = lpK(2200);
+      let lo = 0, l1 = 0, l2 = 0; for (let i = 0; i < L && i0 + i < n; i++) { const x = (rnd() * 2 - 1) * Math.exp(-i / (L * 0.35)); lo += kh * (x - lo); l1 += kl * ((x - lo) - l1); l2 += kl * (l1 - l2); d[i0 + i] += 1.6 * a * l2; }   // 高通 700＋兩段低通 2200：乾的劈啪，不是亮的嘶
+      t += (0.4 + 1.2 * rnd()) / (3 + 67 * Math.pow(u, 2.2));
+    }
+    // 3) 斷：乾而悶的爆裂（濾掉最亮與最低的），跟著崩的幾根纖維，繃緊的力鬆開的悶響（140 → 50 赫）
+    { const k1 = lpK(1900), k2 = lpK(180); let a1 = 0, b1 = 0, a2 = 0; const L = Math.floor(sr * 0.09);
+      for (let i = 0; i < L && B0 + i < n; i++) { const x = (rnd() * 2 - 1) * Math.exp(-i / (sr * 0.013)); a1 += k1 * (x - a1); b1 += k1 * (a1 - b1); a2 += k2 * (b1 - a2); d[B0 + i] += 3.4 * (b1 - a2); } }   // 兩段低通 1900、高通 180：悶而乾
+    for (let j = 0, m = 4 + Math.floor(rnd() * 3); j < m; j++) { const i0 = B0 + Math.floor(sr * (0.006 + 0.09 * rnd())), L = Math.floor(sr * (0.003 + 0.004 * rnd())), a = 0.3 + 0.4 * rnd(), k = lpK(1600); let l1 = 0, l2 = 0; for (let i = 0; i < L && i0 + i < n; i++) { const x = (rnd() * 2 - 1) * Math.exp(-i / (L * 0.4)); l1 += k * (x - l1); l2 += k * (l1 - l2); d[i0 + i] += 1.5 * a * l2; } }
+    { let ph = 0; const L = Math.floor(sr * 0.35); for (let i = 0; i < L && B0 + i < n; i++) { const t = i / sr; ph += 2 * Math.PI * (50 + 90 * Math.exp(-t / 0.05)) / sr; d[B0 + i] += 0.5 * Math.sin(ph) * Math.exp(-t / 0.075) * Math.min(1, i / (sr * 0.002)); } }
+    // 4) 回彈：斷頭抽過空氣，帶通從 1300 掃到 220 赫
+    { const L = Math.floor(sr * 0.42), i0 = B0 + Math.floor(sr * 0.01); let y1 = 0, y2 = 0;
+      for (let i = 0; i < L && i0 + i < n; i++) {
+        const t = i / sr, f = 1300 * Math.pow(220 / 1300, t / 0.42), w = 2 * Math.PI * f / sr, r = 0.985, x = rnd() * 2 - 1;
+        const y = x * (1 - r) * 2 + 2 * r * Math.cos(w) * y1 - r * r * y2; y2 = y1; y1 = y;
+        d[i0 + i] += 0.55 * y * Math.min(1, t / 0.025) * Math.exp(-t / 0.12);
+      } }
+    // 5) 甩在紙上一聲輕拍
+    { const i0 = B0 + Math.floor(sr * (0.32 + 0.06 * rnd())), L = Math.floor(sr * 0.05), k = lpK(1200); let lo = 0, ph = 0;
+      for (let i = 0; i < L && i0 + i < n; i++) { const t = i / sr, x = (rnd() * 2 - 1) * Math.exp(-t / 0.008); lo += k * (x - lo); ph += 2 * Math.PI * 95 / sr; d[i0 + i] += 0.3 * lo + 0.18 * Math.sin(ph) * Math.exp(-t / 0.02); } }
+    let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= 0.95 / (pk || 1);
+    for (let i = 0, L = Math.floor(sr * 0.08); i < L; i++) d[n - 1 - i] *= i / L;
+    return d;
+  }
+  // 斷繩：在 AudioContext 的 when 那一刻斷（繃緊從 when - strain 起），接到 dest；i 是第幾股（左上、左下、右下、右上）
+  const ROPE_PAN = [-0.45, -0.4, 0.4, 0.45], ROPE_STRAIN = [0.6, 0.45, 0.45, 0.45], ROPE_VOL = 0.62;
+  function rope(c, dest, when, i) {
+    let m = ROPES.get(c); if (!m) ROPES.set(c, m = {});
+    const strain = ROPE_STRAIN[i] || 0.45, key = i + ':' + strain;
+    if (!m[key]) { const arr = ropeArr(c.sampleRate, 41 + i * 7, strain), b = c.createBuffer(1, arr.length, c.sampleRate); b.getChannelData(0).set(arr); m[key] = b; }
+    const src = c.createBufferSource(); src.buffer = m[key]; const g = c.createGain(); g.gain.value = ROPE_VOL; let p = g;
+    if (c.createStereoPanner) { p = c.createStereoPanner(); p.pan.value = ROPE_PAN[i] || 0; g.connect(p); }
+    src.connect(g); p.connect(dest); src.start(Math.max(c.currentTime, when - strain)); src.onended = () => { try { src.disconnect(); g.disconnect(); p.disconnect(); } catch (e) { /* 已斷 */ } };
+    return src;   // 停得掉（試聽頁按停時）
+  }
+  // 提示聲照哪一種斷繩聲：'rope'（粗麻繩，新）把四股斷那四聲 ram 換成 rope:i；'ping'（原本）照舊
+  function cuesFor(kind, mode) {
+    const L = (SCENES[kind] && SCENES[kind].cues) || []; if (kind !== 'duan' || mode === 'ping') return L.slice();
+    let i = 0; return L.map(([t, fn]) => (fn === 'ram' && t < 4 ? [t, 'rope:' + (i++)] : [t, fn]));
+  }
+
+  root.END_MUSIC = { SCENES, SCORES, TRIM, play, rope, cuesFor, ROPE_STRAIN, VARIANTS: [['a', '甲・照畫面配'], ['b', '乙・疏']] };
 })(typeof window !== 'undefined' ? window : globalThis);
