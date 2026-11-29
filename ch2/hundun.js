@@ -101,6 +101,7 @@
     houtuAt(C);
     run(C).next = undefined; run(C).pat = null;
     if (!hasPick(g)) g.message(T_('你身上沒有鎬，鑿不開竅。跟后土說話，順著總繩回地縫去拿。', 'You have no pick on you, so you cannot chisel the openings. Speak to Houtu and follow the headrope back to the rift to fetch one.', 'つるはしを持っていないので竅を鑿てない。后土と話し、総縄を伝って裂け目へ戻って取ってこい。'));
+    if (p.creatures && p.creatures.indexOf('渾敦') < 0) p.creatures.push('渾敦');   // v0.10.73：魔物誌「幽都」的渾敦那一張照這個翻開（牠是地形，saw() 記不到）
     if (!h.tip) {
       h.tip = g.day();
       g.toast(T_('渾敦', 'Hundun', '渾敦'), T_('「渾敦無面目，是識歌舞。」牠沒有正面，招落在拍子上：聽鼓，看地上那一圈。刀劍打不著要害——拿鎬，繞到亮著的那一竅，面向它鑿。七竅都開，光就透過去。紙還在翻，別拖。', '“Hundun has no face… it knows song and dance.” It has no front, and its blows land on the beat: listen to the drums, watch the ring on the floor. Blades find nothing to strike — take a pick, go round to the opening that glows, face it and chisel. Open all seven and the light passes through. The paper is still turning; don’t dawdle.', '「渾敦にして面目無く、是れ歌舞を識る」正面がなく、技は拍子に落ちる：太鼓を聴き、床の輪を見よ。刀剣では急所に届かない——つるはしを持ち、光っている竅の側へ回り、向かって鑿て。七竅すべて開けば光が透る。紙はまだめくれている、ぐずぐずするな。'), 12000);

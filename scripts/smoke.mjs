@@ -7277,13 +7277,13 @@ const result = await page.evaluate(async () => {
         ok('v0.10.23: an unknown YD_ record (an achievement of a chapter not installed) is kept when the list is saved, while other unknown ids are still dropped; the earned count skips it', !!kept.YD_ZZZ && !kept.BOGUS1 && A.count() === 1, Object.keys(kept));
         if (keepAch === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepAch); A.reload();
         Object.assign(st, JSON.parse(keepState)); for (const k of ['tuboN', 'rootN', 'fanN', 'yanN', 'end', 'ev', 'trees', 'knots', 'yeming']) if (JSON.parse(keepState)[k] === undefined) delete st[k];   /* v0.10.31：trees、knots、yeming 原本沒有的也刪掉（留下沒座標的株，後面畫紙背時會出錯） */
-        // 魔物誌：幽都八張，遇過（初見）才翻開；第一章「博物」照舊只算十二張
-        const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕', '窮奇', '檮杌', '饕餮'].indexOf(t) < 0);
+        // 魔物誌：幽都十二張（v0.10.73 起連渾敦），遇過（初見）才翻開；第一章「博物」照舊只算十二張
+        const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕', '窮奇', '檮杌', '饕餮', '渾敦'].indexOf(t) < 0); const hd73 = st.hundun; delete st.hundun;
         const been1 = st.been; st.been = 0; const hShut = g.codexHtml(), nShut = g.codexList().length; st.been = 1;
-        const h0 = g.codexHtml(); p.creatures.push('土伯', '燕'); const h1 = g.codexHtml(); p.creatures = cr0; p.codex = keepCodex; const nOpen = g.codexList().length; st.been = been1;
-        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-three (v0.10.40: Qiongqi; v0.10.47: Taowu; v0.10.51: Taotie)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 23, { nShut, nOpen });
+        const h0 = g.codexHtml(); p.creatures.push('土伯', '燕'); const h1 = g.codexHtml(); p.creatures = cr0; p.codex = keepCodex; const nOpen = g.codexList().length; st.been = been1; if (hd73 !== undefined) st.hundun = hd73;
+        ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-four (v0.10.40: Qiongqi; v0.10.47: Taowu; v0.10.51: Taotie; v0.10.73: Hundun)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 24, { nShut, nOpen });
         const cards = (h) => (h.split('<h3>幽都</h3>')[1] || '').split('<h3>')[0];
-        ok('v0.10.23: the bestiary gains a Youdu group of eleven (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi; v0.10.47 Taowu; v0.10.51 Taotie), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 11 && (cards(h1).match(/codex-card locked/g) || []).length === 9 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
+        ok('v0.10.23: the bestiary gains a Youdu group of twelve (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi; v0.10.47 Taowu; v0.10.51 Taotie; v0.10.73 Hundun), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 12 && (cards(h1).match(/codex-card locked/g) || []).length === 10 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = cB[0] + 1; p.y = p.ry = cB[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
@@ -8087,6 +8087,24 @@ const result = await page.evaluate(async () => {
             tiles: B.get(0, 0) === '渾' && B.get(3, 0) === '白' && B.get(0, HU.H.R + 2) === '囟' && D8lit() === '竅', houtu: C.backEnts.list.some(e => e.type === '后土' && Math.hypot(e.x, e.y) <= HU.H.R),
             bar: (() => { const bb = C.bossBar(); return !!bb && /渾敦/.test(bb.name) && bb.hp === 0 && bb.max === 7; })(), music: g.fightKind() === 'gong' };
           function D8lit() { const h = HU.state(C), d = HU.D8[h.lit]; return d ? B.get(d[0], d[1]) : ''; }
+          { // v0.10.73（第二章盤點）渾敦那一段：「下一步」是鑿七竅、不是守紙；魔物誌翻開渾敦；命條擺到渾敦身上時讓開；紙背 T 被打斷說的是低頭看紙；若華照幾格跟著繫了幾條
+            const ids = g.nextSteps().map(q => q.id), hc = (g.nextSteps().find(q => q.id === 'ch2-hundun') || {}).d || '', card = CH2_CODEX.list.find(c => c.id === '渾敦');
+            const Rr = g.renderer, bb = document.getElementById('bossbar'), keepRy = p.ry, cvb = document.getElementById('world').getBoundingClientRect();
+            g.bossBar(); Rr.camX = p.rx + 0.5; Rr.camY = p.ry + 0.5; Rr.draw(g, 0, performance.now() / 1000);
+            const kk = cvb.width / Rr.w, Tp = Rr.view.T * kk, msgT = document.getElementById('msg').getBoundingClientRect().top, by = cvb.top + (Rr.view.oy + 0.5 * Rr.view.T) * kk;
+            p.ry += (by - (msgT - 30)) / Tp; Rr.camY = p.ry + 0.5; Rr.draw(g, 0, performance.now() / 1000);   // 把渾敦的身子挪到提示那一行上面、命條原本的位置
+            const X = (x) => cvb.left + (Rr.view.ox + x * Rr.view.T) * kk, Y = (y) => cvb.top + (Rr.view.oy + y * Rr.view.T) * kk, body = { l: X(-1), r: X(2), t: Y(-1), b: Y(2) };
+            g.placeBars(true); const bR = bb.getBoundingClientRect(), shown = !bb.classList.contains('hidden') && bR.width > 1;
+            const covers = Math.min(bR.right, body.r) - Math.max(bR.left, body.l) > 1 && Math.min(bR.bottom, body.b) - Math.max(bR.top, body.t) > 1;
+            p.ry = keepRy; Rr.camY = p.ry + 0.5; Rr.draw(g, 0, performance.now() / 1000); g.placeBars(true);
+            const bolts = g.bolts; g.bolts = [{ x: p.x, y: p.y }]; C.look = null; g.message('-'); C.lookDown(); const tMsg = g.msgText || ''; g.bolts = bolts; C.look = null;
+            const kn = st.knots; st.knots = {}; C.applyKnots(); const h0 = C.huaReach(); st.knots = { NE: 1, SW: 1, SE: 1, NW: 1 }; C.applyKnots(); const h4 = C.huaReach(); st.knots = kn; C.applyKnots();
+            r.v73 = { next: ids.includes('ch2-hundun') && !ids.includes('ch2-flip') && /七竅/.test(hc), codex: p.creatures.indexOf('渾敦') >= 0 && !!card && card.seen(p) && !!card.jaNote && !!card.enNote,
+              bar: shown && !covers, look: /低頭看紙/.test(tMsg) && !/看天/.test(tMsg) && !C.look, hua: h0 === '兩格半' && h4 === '四格半' };
+            if (!r.v73.bar) r.v73bar = { shown, covers, bR: [bR.left, bR.top, bR.right, bR.bottom].map(Math.round), body: Object.values(body).map(Math.round), msgT };
+            if (!r.v73.look) r.v73look = tMsg;
+            if (!r.v73.next) r.v73next = { ids, hc: hc.slice(0, 40), root1: !!st.root1, met: !!(st.houtu && st.houtu.met), act: HU.active(C), flip: C.flipping() };
+          }
           // 刀劍打在身上「沒有要害」；沒拿鎬鑿不了；拿鎬面向亮著的竅一下一下鑿，照難度幾下開一竅
           const h = HU.state(C), need = HU.H.need[g.diff.key];
           const stand = (i) => { const d = HU.D8[i]; p.x = p.rx = d[0] * 2; p.y = p.ry = d[1] * 2; p.fx = -Math.sign(d[0] * 2 - d[0]) || 0; p.fy = -Math.sign(d[1] * 2 - d[1]) || 0; return { x: d[0], y: d[1] }; };
@@ -8146,6 +8164,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.60 (user: “照建議”): once Houtu is talked round, “let the light through” no longer ends it — the net has closed, Hundun is in the fontanel; follow the headrope there (the paper pushed back to half, Houtu at the edge, a 7-opening bar, the Gonggong music)', !r.err && r.begin && Object.values(r.begin).every(Boolean), { begin: r.begin, err: r.err });
         ok('v0.10.60: Hundun has no face — blades find “nothing to strike”; without a pick nothing happens; with a pick, facing the glowing opening, a few blows (by difficulty) open it and another glows; a blow on the beat where the warning lay interrupts and the opening starts over; song and dance alternate', !r.err && r.chisel && Object.values(r.chisel).every(Boolean), { chisel: r.chisel, err: r.err });
         ok('v0.10.60: the paper turns at half speed; from the rift (or Houtu) you can follow the rope back, openings kept; inside, Houtu (not a target now) takes you back to the rift; the strands cannot be cut now (v0.10.61); seven open and Hundun comes apart into light, Houtu says only “I did not lie to you.”, then Through; a full turn first is Turned over, the fontanel sealed again; the help entry says so', !r.err && r.flow && Object.values(r.flow).every(Boolean) && r.exit && Object.values(r.exit).every(Boolean) && r.end && r.end.done && r.end.tou && r.fan && r.help, { flow: r.flow, exit: r.exit, ckInfo: r.ckInfo, end: r.end, fan: r.fan, help: r.help, err: r.err });
+        ok('v0.10.73 (chapter-two audit): while Hundun is in the fontanel the suggestion is to open the seven openings (not to guard the paper); its bestiary card turns over; a boss bar that would sit on its body moves off it; an interrupted T below says “no time to study the page”, not the sky; the Ruo flower’s reach is told by the cords tied (two and a half to four and a half)', !r.err && r.v73 && Object.values(r.v73).every(Boolean), { v73: r.v73, next: r.v73next, bar: r.v73bar, look: r.v73look, err: r.err });
       }
       { // v0.10.63（合第一章 v0.9.158）觸控的「天」在紙背是 T 低頭看紙：寫成「紙」，看紙時寫「抬頭」
         const r = {}, was63 = g.under(), px63 = p.x, py63 = p.y, keep63 = JSON.stringify(p.ch2), hat63 = JSON.stringify(p.worn['帽'] || null);
