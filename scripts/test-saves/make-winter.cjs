@@ -1,0 +1,111 @@
+// 測試服第七格的存檔：停在立冬之戰前（2026-11-29 使用者：「做一個停在立冬之戰前的測試存檔」）
+// 從第六格那份的做法起（同一個種子、無經斃三隻大魔王、全套高階衣甲武器），再斃共工、順地維下到紙背，
+// 然後照遊戲自己的函式把第二章擺到立冬前一晚：四條維繫齊、三凶都斃（關都開了）、四角長明株長成、交情二十六、名字自己讀出來了，
+// 人站在天柱下地縫旁，地上是立冬前一天的傍晚——大約一分鐘後立冬，地維拉總繩，最後一戰自己開始。三種結局都打得到。
+// 用法：NODE_PATH=$(npm root -g) node make-winter.cjs [種子] [輸出檔]（要先在 wt-dev 開 python3 -m http.server 8131）
+const { chromium } = require('playwright'); const fs = require('fs');
+(async () => {
+  const seed = +process.argv[2] || 386721, out = process.argv[3] || 'slot7-winter.json', SLOT = 7;
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, locale: 'zh-TW' });
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.mute', '1'); } catch (e) { /* */ } });
+  const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(String(e))); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
+  await pg.goto('http://127.0.0.1:8131/index.html?autostart=1&over=1&slot=' + SLOT + '&diff=normal&seed=' + seed);
+  await pg.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused && XIEYI.game.ch2, null, { timeout: 30000 });
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms)); await sleep(800);
+  const step = async (label, fn, arg) => { const r = await pg.evaluate(fn, arg); console.log(label, JSON.stringify(r)); await sleep(300); return r; };
+
+  // 〇、日子往前撥到第二百四十日的早上（不然一切都記在第一日，繫維、長株的日子會成負的）
+  await step('clock', () => { const g = XIEYI.game, D = XIEYI.DAY; g.world.time = 239 * D + 0.3 * D; g.update(0.05); return { day: g.day() }; });
+  // 一、三隻大魔王（照遊戲自己的流程：startFight 'none' → bossDown）
+  for (const id of ['封豨', '修蛇', '大風']) await step('boss', (id) => {
+    const g = XIEYI.game, p = g.player, w = g.world, DB = G.DB, z = g.bossZone(id);
+    const ok = (x, y) => { const d = DB[w.get(x, y)]; return d && d.kind !== 'water' && d.walk > 0; };
+    const at = g.nearestTile(z.x, z.y, ok, 90) || [z.x, z.y]; g.jumpTo(at[0], at[1]);
+    p.inBoss[id] = true; g.startFight(id, 'none'); const e = g.bossEnt(); if (!e) return { id, err: 'no boss' };
+    g.bossDown(e); return { id, rec: !!p.bosses[id] };
+  }, id);
+
+  // 二、走過的路、地界、傳送點；衣甲武器物品（跟第六格一樣）
+  await step('tour+kit', () => {
+    const g = XIEYI.game, p = g.player, w = g.world, zs = G.zones(g.seed), Z = (id) => zs.find(z => z.id === id);
+    const pts = [[0, 0], Z('封豨'), [0, 0], Z('修蛇'), Z('大風'), Z('共工')].map(o => Array.isArray(o) ? o : [o.x, o.y]);
+    for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], L = Math.hypot(bx - ax, by - ay); for (let s = 0; s <= L; s += 5) w.markSeen(Math.round(ax + (bx - ax) * s / L), Math.round(ay + (by - ay) * s / L), 11.7); }
+    for (const id of ['封豨', '修蛇', '大風', '共工']) { const z = Z(id); if (!(p.zones || {})[id]) g.enterZone(z); w.markSeen(z.x, z.y, z.ext + 12); }
+    for (const gt of G.gateNet(g.seed).list) if (gt.ring && ['封豨', '修蛇', '大風', '共工'].indexOf(gt.ring) >= 0 && !p.gates['n:' + gt.id]) g.lightGate(gt, false);
+    const give = (n, c) => g.addItem(n, c || 1);
+    p.bag = p.bag.filter(s => s.n !== '肉' && s.n !== '蛇肉'); if (p.sel >= p.bag.length) p.sel = 0;
+    for (const n of ['鎢鋼劍', '鎢鋼刀', '鎢鋼戈', '彈弓', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼斧']) give(n);
+    for (const n of ['鮫綃', '布褲', '鎢鋼甲', '鎢鋼盔', '鎢鋼靴', '燈帽']) { give(n); const i = p.bag.findIndex(s => s.n === n); if (i >= 0) g.wearItem(i); }
+    for (const n of ['丹', '藥', '烤赤鱬', '烤何羅魚', '烤大魚', '烤肉', '黍酒', '茶湯', '石子', '蠟燭', '符紙', '麻']) give(n, 10);
+    g.barSig = ''; g.buildBag();
+    return { tools: p.tools.map(s => s.n), worn: Object.keys(p.worn).filter(k => p.worn[k]).length };
+  });
+
+  // 三、斃共工（照冒煙測試的做法：startFight → 打到一點命 → kill → gongTick）：給地維、立天柱下的碑
+  await step('gong', () => {
+    const g = XIEYI.game, p = g.player, w = g.world, DB = G.DB, z = g.bossZone('共工');
+    const ok = (x, y) => { const d = DB[w.get(x, y)]; return d && d.kind !== 'water' && d.walk > 0; };
+    const at = g.nearestTile(z.x + 20, z.y, ok, 60) || [z.x + 20, z.y]; g.jumpTo(at[0], at[1]); p.inBoss['共工'] = true;
+    g.startFight('共工', 'none'); const e = g.bossEnt(); if (!e) return { err: 'no gong' }; e.hp = 1; g.kill(e); g.gongTick(0.1);
+    document.querySelectorAll('.toast').forEach(t => t.remove()); g.talking = null;
+    return { slain: !!(p.bosses || {})['共工'], key2: !!p.key2, stele: p.gongStele || null };
+  });
+
+  // 四、地縫：到天柱下的地縫旁，順地維下去（不演過場）
+  await step('down', () => {
+    const g = XIEYI.game, p = g.player, C = g.ch2; if (!C.crack('front')) C.placeCrack();
+    const c = C.crack('front'); if (!c) return { err: 'no crack' };
+    g.jumpTo(c[0] + 1, c[1] + 2); C.noCut = true; C.cross('back'); C.noCut = false;
+    for (let i = 0; i < 8 && g.talking; i++) g.talkPick(g.talking.choices.length - 1);
+    return { under: g.under(), crack: c, hat: (p.worn['帽'] || {}).n };
+  });
+
+  // 五、第二章擺到立冬前一晚
+  const set = await step('ch2', () => {
+    const g = XIEYI.game, p = g.player, C = g.ch2, B = C.back, DB = G.DB, st = C.st(), D = XIEYI.DAY;
+    // 時間：今天的傍晚（一日的 0.86，離半夜還有六十來息）；地上紙背同一個鐘
+    let di = Math.floor(g.world.time / D); while (!(CAL.term(di).name === '霜降' && CAL.term(di + 1).name === '立冬')) di++;   // 曆上的立冬前一天：半夜一過，曆上也正好是立冬
+    const t = di * D + D * 0.86; for (const w of [g.world, g.front, C.back]) if (w) w.time = t;
+    const day = g.day();
+    st.been = st.been || day; st.houtu = Object.assign({ met: day, told: 1, gate: (B.gates[0] || {}).id }, st.houtu || {});
+    // 三凶都斃，往下一塊的關都開了
+    st.xiong = { qq: day - 9, tw: day - 6, tt: day - 3 }; C.openGate('0-2', false); C.openGate('2-1', false);
+    p.creatures = Array.from(new Set((p.creatures || []).concat(['土伯', '玄狐', '玄豹', '窮奇', '檮杌', '饕餮'])));
+    // 四條維：西北最先，再東北、東南、西南
+    st.nw = day - 12; st.knots = { NE: day - 10, SE: day - 7, SW: day - 4 }; C.applyKnots(); for (const K of B.knots) B.set(K.x, K.y, '結');
+    // 四角的長明株：結（西北是地縫）五格內，找站得住的地
+    const floor = (x, y) => { const ch = B.get(x, y), d = DB[ch]; return d && d.walk > 0 && d.kind !== 'water' && d.kind !== 'object' && ['結', '維', '罅', '株', '華'].indexOf(ch) < 0; };
+    const anchor = { NW: C.riftO() }; for (const K of B.knots) anchor[K.id] = { x: K.x, y: K.y };
+    st.trees = {}; const trees = {};
+    for (const id of ['NW', 'NE', 'SE', 'SW']) {
+      const a = anchor[id]; let best = null;
+      for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) { const x = a.x + i, y = a.y + j, d = Math.hypot(i, j); if (d < 2.5 || d > 4.5 || !floor(x, y)) continue; const sp = C.treeSpot(x, y); if (!sp || sp.id !== id) continue; if (!best || Math.abs(d - 3) < best.k) best = { x, y, k: Math.abs(d - 3) }; }
+      if (!best) { trees[id] = 'none'; continue; }
+      B.set(best.x, best.y, '株'); st.trees[id] = { x: best.x, y: best.y, day: day - 6, grown: day - 3 }; trees[id] = [best.x, best.y];
+    }
+    // 交情、名字（自己從斷碑讀出來的）、噎鳴託的事做完
+    st.trust = 26; st.named = 'read'; st.namedDay = day - 5; st.namedBy = 'pieced';
+    st.yeming = Object.assign({}, st.yeming || {}, { met: st.yeming && st.yeming.met || day - 11, job: 4 });
+    // 前面走過的：根路用過、黃獸與后土帶過路、網目用過（「下一步」不再從頭教）
+    st.root1 = day - 11; st.rootN = Math.max(st.rootN || 0, 3); st.guide = { y: { st: 'done', at: day - 12, said: { end: 1 } }, h: { st: 'done', at: day - 11 } }; st.netUsed = 2;
+    // 立冬倒數：明天立冬（今天是倒數的第三天）
+    delete st.ttHeld; st.winter = { from: day - 2, said: 1 };
+    // 人站在天柱下、地縫旁，面向地縫
+    const o = C.riftO(); p.x = p.rx = o.x; p.y = p.ry = o.y + 2; p.fx = 0; p.fy = -1;
+    if (p.worn['帽']) p.worn['帽'].fuel = g.hatMax();
+    for (let i = 0; i < 20; i++) g.update(0.05);
+    document.querySelectorAll('.toast').forEach(t => t.remove()); g.talking = null;
+    return { day, cal: CAL.label(Math.floor(g.world.time / D)), calNext: CAL.term(Math.floor(g.world.time / D) + 1).name, time: +(g.world.time % D / D).toFixed(3), left: C.winterLeft(), canJoin: C.canJoin(), ttHold: C.ttHold(), trees, treeCount: C.treeCount(), trust: C.trust(), named: st.named, fight: g.fightKind(), flip: !!st.flip, under: g.under(), pos: [p.x, p.y], rift: [o.x, o.y], here: B.get(p.x, p.y), tools: p.tools.map(s => s.n) };
+  });
+
+  // 六、存進第七格、匯出
+  const res = await pg.evaluate((SLOT) => {
+    const g = XIEYI.game; g.fillTest && g.fillTest(); g.save(); g.save(SLOT); const pack = XIEYI.Xfer.pack(SLOT);
+    const s = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(SLOT)));
+    return { name: pack && pack.name, text: pack && pack.text, test: s.test, ver: s.ver, seed: s.seed, diff: s.diff, brief: s.brief, side: s.player && s.player.ch2 && s.player.ch2.side };
+  }, SLOT);
+  fs.writeFileSync(out, res.text); delete res.text;
+  console.log('saved', JSON.stringify(res));
+  await pg.screenshot({ path: out.replace(/\.json$/, '.png') });
+  console.log('errors', JSON.stringify(errs)); await b.close();
+})().catch(e => { console.log('CRASH', e.message); process.exit(1); });
