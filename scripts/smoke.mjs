@@ -7257,20 +7257,23 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.23 成就「幽都」一組十五個、魔物誌「幽都」八張（docs/DAILY.md〈一百七十四〉）
         const A = window.ACH, H = window.CH2_ACH, yd = A.LIST.filter(a => a.g === 'youdu'), gi = A.GROUPS.findIndex(x => x[0] === 'youdu'), hi = A.GROUPS.findIndex(x => x[0] === 'hidden');
-        const shape = yd.length === 15 && yd.every(a => /^YD_[A-Z]+$/.test(a.id) && a.ch && a.name && a.desc && a.en && a.enDesc && a.ja && a.jaDesc && window.GLYPHS && window.GLYPHS[a.ch]) && yd.filter(a => a.hidden).every(a => a.hint && a.enHint && a.jaHint) && yd.filter(a => a.hidden).length === 2 && gi >= 0 && gi < hi;
-        ok('v0.10.23: chapter two adds an achievement group “Youdu” of fifteen (two hidden, with hints), every one in three languages with its seal glyph, ids prefixed YD_ (the Steamworks API names), listed before Hidden', shape, { n: yd.length, gi, hi });
-        const keepAch = localStorage.getItem(A.KEY), keepState = JSON.stringify({ been: st.been, knots: st.knots, trees: st.trees, yeming: st.yeming, ev: st.ev, end: st.end, tuboN: st.tuboN, rootN: st.rootN, fanN: st.fanN, yanN: st.yanN }), keepCodex = p.codex;
+        const shape = yd.length === 18 && yd.every(a => /^YD_[A-Z]+$/.test(a.id) && a.ch && a.name && a.desc && a.en && a.enDesc && a.ja && a.jaDesc && window.GLYPHS && window.GLYPHS[a.ch]) && yd.filter(a => a.hidden).every(a => a.hint && a.enHint && a.jaHint) && yd.filter(a => a.hidden).length === 4 && yd.filter(a => a.steamHidden).map(a => a.id).join() === 'YD_TOU,YD_DUAN' && gi >= 0 && gi < hi;
+        ok('v0.10.23: chapter two adds an achievement group “Youdu” of fifteen (two hidden, with hints; v0.10.76: eighteen with the three fiends, the two endings hidden too and ticked Hidden on Steam), every one in three languages with its seal glyph, ids prefixed YD_ (the Steamworks API names), listed before Hidden', shape, { n: yd.length, gi, hi });
+        const keepAch = localStorage.getItem(A.KEY), keepState = JSON.stringify({ been: st.been, knots: st.knots, trees: st.trees, yeming: st.yeming, ev: st.ev, end: st.end, tuboN: st.tuboN, rootN: st.rootN, fanN: st.fanN, yanN: st.yanN, xiong: st.xiong }), keepCodex = p.codex;
         localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: {} })); A.reload();
         const been0 = st.been; st.been = 0; const shut = A.html(); st.been = 1; const opened = A.html();
-        ok('v0.10.23: before you have been below (and with none of the group earned) the Youdu group shows only its heading, 0/15, and “seen only once you have been below”: no names, no endings given away; once below it lists all fifteen', /幽都/.test(shut) && /下到紙背以後才看得見/.test(shut) && !/data-ach="YD_/.test(shut) && !/剪斷四股繩/.test(shut) && (opened.match(/data-ach="YD_/g) || []).length === 15, { shut: (shut.match(/data-ach="YD_/g) || []).length, opened: (opened.match(/data-ach="YD_/g) || []).length });
+        ok('v0.10.23: before you have been below (and with none of the group earned) the Youdu group shows only its heading, 0/15, and “seen only once you have been below”: no names, no endings given away; once below it lists all fifteen (v0.10.76: eighteen; the two endings show only ？？？ and a hint until earned)', /幽都/.test(shut) && /下到紙背以後才看得見/.test(shut) && !/data-ach="YD_/.test(shut) && !/剪斷四股繩/.test(shut) && (opened.match(/data-ach="YD_/g) || []).length === 18 && !/剪斷四股繩|讓光穿過紙/.test(opened) && /繩是能剪的/.test(opened), { shut: (shut.match(/data-ach="YD_/g) || []).length, opened: (opened.match(/data-ach="YD_/g) || []).length });
         st.been = been0;
         st.been = 1; H.killed(C, g, { type: '土伯' }); H.note(C, 'root'); H.note(C, 'fan'); H.killed(C, g, { type: '燕' });
         st.knots = { NE: 1, SW: 1, SE: 1 }; st.trees = { NE: { grown: 2 }, SW: { grown: 2 }, SE: { grown: 2 }, NW: { grown: 2 } }; st.yeming = Object.assign({}, st.yeming, { job: 4 }); st.ev = { ne: 'freed', sw: 3, se: 4 }; st.end = { kind: 'tou', day: 9 };
+        const xq = ['YD_QIONGQI', 'YD_TAOWU', 'YD_TAOTIE'], xOne = (o) => xq.filter(id => H.COND[id]({ xiong: o })).join();
+        const xCond = xOne({}) === '' && xOne({ qq: 3 }) === 'YD_QIONGQI' && xOne({ tw: 4 }) === 'YD_TAOWU' && xOne({ tt: 5 }) === 'YD_TAOTIE' && !H.COND.YD_QIONGQI({});
+        st.xiong = { qq: 3, tw: 4, tt: 5 };
         const got1 = H.scan(C, g); st.end = { kind: 'duan', day: 9 }; const got2 = H.scan(C, g);
         const all = yd.every(a => A.has(a.id)), again = H.scan(C, g).length === 0;
-        const html = A.html(), listed = /幽都/.test(html) && (html.match(/data-ach="YD_/g) || []).length === 15;
+        const html = A.html(), listed = /幽都/.test(html) && (html.match(/data-ach="YD_/g) || []).length === 18;
         g.achQ = []; document.querySelectorAll('#achpops .achpop').forEach(e => e.remove());
-        ok('v0.10.23: the Youdu achievements come from the save’s own state (down to the back, a Tubo slain, the root road, cords, trees, Yeming’s four favours, the three corner deeds, each ending, and the hidden ones), once each; the list shows the group', got1.length === 14 && got2.length === 1 && got2[0] === 'YD_DUAN' && all && again && listed, { got1: got1.length, got2, all, again, listed });
+        ok('v0.10.23: the Youdu achievements come from the save’s own state (down to the back, a Tubo slain, the root road, cords, trees, Yeming’s four favours, the three corner deeds, each ending, and the hidden ones), once each (v0.10.76: and one for each fiend slain — Qiongqi, Taowu, Taotie — read from s.xiong); the list shows the group', xCond && got1.length === 17 && xq.every(id => got1.indexOf(id) >= 0) && got2.length === 1 && got2[0] === 'YD_DUAN' && all && again && listed, { xCond, got1: got1.length, got2, all, again, listed });
         // 測試格拿不到
         localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: {} })); A.reload(); const t0 = g.test; g.test = true; const testNone = H.scan(C, g).length === 0 && !A.has('YD_DOWN'); g.test = t0;
         ok('v0.10.23: a test slot earns none of them', testNone);
@@ -7278,7 +7281,7 @@ const result = await page.evaluate(async () => {
         localStorage.setItem(A.KEY, JSON.stringify({ v: 1, got: { YD_ZZZ: { t: 1 }, BOGUS1: { t: 1 } } })); A.reload(); A.unlock('CRAFT', {}); const kept = JSON.parse(localStorage.getItem(A.KEY)).got;
         ok('v0.10.23: an unknown YD_ record (an achievement of a chapter not installed) is kept when the list is saved, while other unknown ids are still dropped; the earned count skips it', !!kept.YD_ZZZ && !kept.BOGUS1 && A.count() === 1, Object.keys(kept));
         if (keepAch === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepAch); A.reload();
-        Object.assign(st, JSON.parse(keepState)); for (const k of ['tuboN', 'rootN', 'fanN', 'yanN', 'end', 'ev', 'trees', 'knots', 'yeming']) if (JSON.parse(keepState)[k] === undefined) delete st[k];   /* v0.10.31：trees、knots、yeming 原本沒有的也刪掉（留下沒座標的株，後面畫紙背時會出錯） */
+        Object.assign(st, JSON.parse(keepState)); for (const k of ['tuboN', 'rootN', 'fanN', 'yanN', 'end', 'ev', 'trees', 'knots', 'yeming', 'xiong']) if (JSON.parse(keepState)[k] === undefined) delete st[k];   /* v0.10.31：trees、knots、yeming 原本沒有的也刪掉（留下沒座標的株，後面畫紙背時會出錯） */
         // 魔物誌：幽都十二張（v0.10.73 起連渾敦），遇過（初見）才翻開；第一章「博物」照舊只算十二張
         const cr0 = p.creatures.slice(); p.codex = p.codex || {}; p.creatures = p.creatures.filter(t => ['土伯', '玄狐', '玄豹', '玄蛇', '拓', '蠹', '玄虎', '燕', '窮奇', '檮杌', '饕餮', '渾敦'].indexOf(t) < 0); const hd73 = st.hundun; delete st.hundun;
         const been1 = st.been; st.been = 0; const hShut = g.codexHtml(), nShut = g.codexList().length; st.been = 1;
@@ -7286,6 +7289,34 @@ const result = await page.evaluate(async () => {
         ok('v0.10.23: a game that has not been below lists only the twelve chapter-one cards (the tab counts n／12); one that has, twenty-four (v0.10.40: Qiongqi; v0.10.47: Taowu; v0.10.51: Taotie; v0.10.73: Hundun)', !/<h3>幽都<\/h3>/.test(hShut) && nShut === 12 && nOpen === 24, { nShut, nOpen });
         const cards = (h) => (h.split('<h3>幽都</h3>')[1] || '').split('<h3>')[0];
         ok('v0.10.23: the bestiary gains a Youdu group of twelve (Tubo, black fox, leopard, snake, rubbing, bookworm, black tiger, swallow; v0.10.40 Qiongqi; v0.10.47 Taowu; v0.10.51 Taotie; v0.10.73 Hundun), each turning over the first time you meet it', /<h3>幽都<\/h3>/.test(h0) && (cards(h0).match(/codex-card locked/g) || []).length === 12 && (cards(h1).match(/codex-card locked/g) || []).length === 10 && /后土的侯伯/.test(cards(h1)) && /玄鳥/.test(cards(h1)), { locked0: (cards(h0).match(/codex-card locked/g) || []).length, locked1: (cards(h1).match(/codex-card locked/g) || []).length });
+      }
+      { // v0.10.76 紙背的背景聲五處（ch2/amb.js；docs/DAILY.md〈二百三十〉）：囟與塊尖的大廳＞若木根下＞黑水邊＞透以後地上白天＞地道
+        const B = C.back, HU = window.CH2_HUNDUN, A = window.AMB, own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+        const keep = { lair: C.lairOf, ownLair: own(C, 'lairOf'), sun: C.sun, ownSun: own(C, 'sun'), gates: B.gates, arena: HU.inArena, end: st.end, under: g.under };
+        const ax = p.x, ay = p.y, cells = []; for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) cells.push([ax + i, ay + j, B.get(ax + i, ay + j)]);
+        const fill = (t) => { for (const [x, y] of cells) B.set(x, y, t); }, sc = {};
+        const ids = A.SCENES.filter(x => x.ch2).map(x => x.id).join();
+        try {
+          C.lairOf = () => null; B.gates = []; HU.inArena = () => false; delete st.end; C.sun = () => 1; fill('淖');
+          sc.tunnel = C.ambScene();
+          B.set(ax + 3, ay, '黑'); B.set(ax - 3, ay + 1, '黑'); sc.two = C.ambScene(); B.set(ax, ay - 4, '黑'); sc.black = C.ambScene(); fill('淖');
+          B.gates = [{ x: ax + 4, y: ay }]; sc.roots = C.ambScene(); B.gates = [{ x: ax + 6, y: ay }]; sc.rootsFar = C.ambScene(); B.gates = []; fill('淖');
+          C.lairOf = (z) => z === 1 ? { x: ax + 20, y: ay } : null; sc.hall = C.ambScene(); C.lairOf = (z) => z === 1 ? { x: ax + 24, y: ay } : null; sc.hallFar = C.ambScene(); C.lairOf = () => null;
+          HU.inArena = () => true; B.gates = [{ x: ax, y: ay }]; sc.arena = C.ambScene(); HU.inArena = () => false; B.gates = [];
+          st.end = { kind: 'tou', day: 9 }; sc.lit = C.ambScene(); C.sun = () => 0.2; sc.litNight = C.ambScene(); C.sun = () => 1; st.end = { kind: 'duan', day: 9 }; sc.duanDay = C.ambScene(); delete st.end;
+          g.under = () => true; sc.game = g.ambScene(); g.under = () => false; sc.above = g.ambScene() !== 'yd-tunnel';
+          g.under = () => true; const all = A.SCENES.slice(); A.SCENES.splice(0, A.SCENES.length, ...all.filter(x => !x.ch2)); sc.noAmb = C.ambScene(); A.SCENES.splice(0, A.SCENES.length, ...all);
+          const o0 = { ctx: SFX.ctx, out: SFX.out, muted: SFX.muted }, ac = new AudioContext(), aout = ac.createGain(); aout.connect(ac.destination); Object.assign(SFX, { ctx: ac, out: aout, muted: false });
+          sc.play = []; try { for (const id of ids.split(',')) { A.want(id); sc.play.push(A.current() === id ? id : '!' + id); } } catch (e) { sc.play.push('err:' + e.message); }
+          A.stop(); Object.assign(SFX, o0); try { ac.close(); } catch (e) { /* ignore */ }
+        } finally {
+          for (const [x, y, t] of cells) B.set(x, y, t);
+          if (keep.ownLair) C.lairOf = keep.lair; else delete C.lairOf; if (keep.ownSun) C.sun = keep.sun; else delete C.sun;
+          B.gates = keep.gates; HU.inArena = keep.arena; g.under = keep.under; if (keep.end === undefined) delete st.end; else st.end = keep.end;
+        }
+        ok('v0.10.76: the back of the paper has its own five soundscapes (tunnel by default; black water once three cells of it lie within four; the roots within five of a root gate; the hall within twenty-two of a horn-tip lair and in the fontanel arena; after “Through”, while it is day above, the lit one) — the game asks chapter two which, each one plays, and it falls back to the cave if those sounds are missing',
+          ids === 'yd-tunnel,yd-black,yd-roots,yd-hall,yd-lit' && sc.tunnel === 'yd-tunnel' && sc.two === 'yd-tunnel' && sc.black === 'yd-black' && sc.roots === 'yd-roots' && sc.rootsFar === 'yd-tunnel' && sc.hall === 'yd-hall' && sc.hallFar === 'yd-tunnel' && sc.arena === 'yd-hall'
+          && sc.lit === 'yd-lit' && sc.litNight === 'yd-tunnel' && sc.duanDay === 'yd-tunnel' && sc.game === 'yd-tunnel' && sc.above && sc.noAmb === 'cave' && sc.play.join() === ids, Object.assign({ ids }, sc));
       }
       // 存讀：存檔的 world 一律是地上，紙背另存在 back；讀回來還在紙背
       p.x = p.rx = cB[0] + 1; p.y = p.ry = cB[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));

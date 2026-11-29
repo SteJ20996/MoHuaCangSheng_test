@@ -1,11 +1,11 @@
-// 紙背聲景（v0.10.75）：照 scripts/ambience/render.mjs，多載 scenes.js、只算紙背幾處與洞窟（量響度，調 trim）
+// 紙背聲景（v0.10.75）：照 scripts/ambience/render.mjs，多載 ch2/amb.js、只算紙背幾處與洞窟（量響度，調 trim）
 import { createRequire } from 'module'; import fs from 'fs';
 const require = createRequire(process.env.NODE_PATH + '/x');
 const { chromium } = require('playwright');
 const DUR = +(process.argv[2] || 40), ONLY = process.argv[3] || '', OUT = process.argv[4] || 'wav';
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch(); const page = await browser.newPage();
-await page.setContent('<html><body></body></html>'); await page.addScriptTag({ path: '../../src/amb.js' }); await page.addScriptTag({ path: './scenes.js' });
+await page.setContent('<html><body></body></html>'); await page.addScriptTag({ path: '../../src/amb.js' }); await page.addScriptTag({ path: '../../ch2/amb.js' });
 const ids = await page.evaluate(() => AMB.SCENES.filter(s => s.ch2 || s.id === 'cave').map(s => s.id));
 const res = {};
 for (const id of ids) {

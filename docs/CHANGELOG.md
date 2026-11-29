@@ -2363,3 +2363,11 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - **`docs/BOSSES.md` 第十一節**：第二章的四凶（窮奇、檮杌、饕餮、渾敦，命寫基數並註人間）、立冬之戰的后土、紙背的小生靈，各自只牠有的招式；跟第一章對照，給「招式不重複」那條規矩用。
 - **紙背聲景試聽稿**（不進遊戲）：`scripts/ambience-ch2/`（`scenes.js` 五種候選掛在 `AMB.SCENES` 上、`page.tpl.html`、`build.py`、`render.mjs`），試聽頁 https://claude.ai/artifact/9McpQ4Gdg8HnSGji5xiMVa （五種都調到跟洞窟一樣 −28 LUFS），使用者挑了再搬進 `ch2/`。
 - 冒煙測試 v0.10.75：見聞錄「四凶」沒見過不列、斃了寫日子、渾敦寫竅數、沒見過的那隻不出現。`GAME_VER` v0.10.75。
+
+## v0.10.76 紙背的背景聲五處、四凶的成就三個、「透」「斷」隱藏（使用者：「跟著你的建議走」，`docs/DAILY.md`〈二百三十〉）
+- **紙背的背景聲進遊戲**：試聽稿 `scripts/ambience-ch2/scenes.js` 搬成 `ch2/amb.js`（跟著第二章的 depot 走；`index.html` 在 `ch2/back.js` 後載），五處帶 `ch2: true` 掛上 `AMB.SCENES`，響度照試聽頁量好的（−28 LUFS，`trim`）。`scripts/ambience-ch2/` 的 `build.py`、`render.mjs` 改讀 `ch2/amb.js`，試聽頁照舊產得出。
+- **哪一處**由 `ch2/back.js` 的 `ambScene()` 挑，`src/game.js` 的 `ambScene()` 在紙背時問它（沒載到這五處就照舊借洞窟 `cave`）。先後：在囟裡（`CH2_HUNDUN.inArena()`）或離塊尖大廳的中心 `AMB_HALL`=22 格內是 `yd-hall`；離根門 `AMB_ROOT`=5 格內是 `yd-roots`；方圓 `AMB_BLACK`=4 格內有三格以上黑水是 `yd-black`（淖是地道的底，不算）；結局「透」以後、地上白天（`sun()`＞0.5）是 `yd-lit`；其餘 `yd-tunnel`。換處照地上那套（`AMB_HOLD` 等一下才換）；`ambTick()` 的 `inside` 也算 `yd-` 開頭的，紙背不跟著地上的雨壓低。
+- **四凶的成就三個**（照提案甲；渾敦不另給，「透」就是）：`YD_QIONGQI` 從首始（斃窮奇，〈海內北經〉「窮奇狀如虎，有翼，食人從首始」）、`YD_TAOWU` 頑嚚（斃檮杌，《左傳·文公十八年》「告之則頑，舍之則嚚」）、`YD_TAOTIE` 害及其身（斃饕餮，《呂氏春秋·先識》「食人未咽，害及其身」）；條件看 `s.xiong` 的 `qq`／`tw`／`tt`，舊存檔斃過的讀進來就補。印上的字是首、頑、害（霞鶩文楷 TC 沒有「嚚」，印改刻「頑」）。「幽都」一組十八個，全部成就七十條。
+- **「透」「斷」改隱藏**：`hidden`＋提示（透「紙薄的地方，光過得去。」、斷「繩是能剪的。」，中英日）＋`steamHidden: 1`，跟第一章的飛蝗、雷擊不死一樣在 Steam 上勾 Hidden。
+- `scripts/ach-art/make-glyphs.cjs` 重產 `ch2/ach-glyphs.js`；`scripts/make-ach-icons.mjs` 重產 `assets/achievements/`（新的三條各兩張；透、斷的 `_locked` 換成「？」）與 `docs/ACHIEVEMENTS.md`（第 64–66 條是新的；透、斷的「隱藏」欄是「是」）。
+- 冒煙測試 v0.10.76：紙背五處各在該在的地方（兩格黑水不算、根門六格外不算、大廳二十四格外不算、透以後夜裡與「斷」以後白天都是地道、地上不是紙背的）、五處都播得起來、沒載到就借洞窟；成就「幽都」十八個、四個隱藏、Steam 上勾的是透與斷、四凶一凶一個照 `s.xiong` 給。`GAME_VER` v0.10.76。

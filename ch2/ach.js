@@ -1,4 +1,4 @@
-// 第二章（v0.10.23）：成就「幽都」一組十五個、魔物誌「幽都」十二張（v0.10.40 加窮奇、v0.10.47 加檮杌、v0.10.51 加饕餮、v0.10.73 加渾敦）（docs/DAILY.md〈一百七十四〉；使用者定：照提案十五個、遇到就翻開）。
+// 第二章（v0.10.23）：成就「幽都」一組十五個（v0.10.76 加四凶三個，十八個；「透」「斷」改隱藏、Steam 上勾 Hidden）、魔物誌「幽都」十二張（v0.10.40 加窮奇、v0.10.47 加檮杌、v0.10.51 加饕餮、v0.10.73 加渾敦）（docs/DAILY.md〈一百七十四〉；使用者定：照提案十五個、遇到就翻開）。
 // 這一份在 Steam 上跟著 DLC 走：成就的代號一律 YD_ 開頭（Steamworks 的 API 名，定了別改；src/ach.js 沒裝第二章時也照樣留著這些紀錄）。
 // 成就照第一章的規矩：不給任何好處、測試格拿不到（game.js 的 ach()）。條件都看存檔裡的狀態（p.ch2），舊存檔讀進來也補得上。
 // 魔物誌照「初見」那一套（p.creatures）：頭一回遇到就翻開；「博物」那一條照舊只算第一章的十二張。
@@ -19,8 +19,11 @@
     { id: 'YD_BAODE', g: 'youdu', ch: '德', name: '報德', desc: '挪開石頭，放了石下的玄狐。', en: 'Repaid Virtue', enDesc: 'Shift the stone and free the black fox pinned beneath it.', ja: '報徳', jaDesc: '石をどけて、下敷きの玄狐を放す。' },
     { id: 'YD_TUO', g: 'youdu', ch: '拓', name: '拓', desc: '用拓片讀出西南壁上的反字。', en: 'Rubbing', enDesc: 'Read the reversed words on the southwestern wall with a rubbing.', ja: '拓', jaDesc: '拓片で南西の壁の裏返しの字を読む。' },
     { id: 'YD_TIDE', g: 'youdu', ch: '潮', name: '退潮', desc: '東南退潮時，拾起漂來的東西。', en: 'The Ebb', enDesc: 'At low tide in the southeast, pick up what drifted down.', ja: '引き潮', jaDesc: '南東の引き潮に、漂ってきたものを拾う。' },
-    { id: 'YD_TOU', g: 'youdu', ch: '透', name: '透', desc: '讓光穿過紙：結局「透」。', en: 'Through', enDesc: 'Let the light through the paper: the ending “Through”.', ja: '透', jaDesc: '光に紙を透させる：結末「透」。' },
-    { id: 'YD_DUAN', g: 'youdu', ch: '斷', name: '斷', desc: '剪斷四股繩：結局「斷」。', en: 'Severed', enDesc: 'Cut all four strands: the ending “Severed”.', ja: '断', jaDesc: '四本の縄を断つ：結末「断」。' },
+    { id: 'YD_QIONGQI', g: 'youdu', ch: '首', name: '從首始', desc: '斃了窮奇。〈海內北經〉「窮奇狀如虎，有翼，食人從首始」。', en: 'From the Head First', enDesc: 'Slay Qiongqi. “Qiongqi is shaped like a tiger, winged; it eats people from the head first” (Classic of the Lands within the Seas: North).', ja: '首より始む', jaDesc: '窮奇を倒す。〈海内北経〉「窮奇は状虎の如く、翼有り、人を食らふに首より始む」。' },
+    { id: 'YD_TAOWU', g: 'youdu', ch: '頑', name: '頑嚚', desc: '斃了檮杌。《左傳·文公十八年》「告之則頑，舍之則嚚」。', en: 'Stubborn and Bawling', enDesc: 'Slay Taowu. “Tell it and it is stubborn; leave it be and it bawls” (Zuo Zhuan, Duke Wen 18).', ja: '頑嚚', jaDesc: '檮杌を倒す。《左伝・文公十八年》「之に告ぐれば則ち頑、之を舎けば則ち嚚」。' },
+    { id: 'YD_TAOTIE', g: 'youdu', ch: '害', name: '害及其身', desc: '斃了饕餮。《呂氏春秋·先識》「食人未咽，害及其身」。', en: 'The Harm Reaches Its Own Body', enDesc: 'Slay Taotie. “It ate a man and before it could swallow, the harm reached its own body” (Lüshi Chunqiu, Foreknowledge).', ja: '害其の身に及ぶ', jaDesc: '饕餮を倒す。《呂氏春秋・先識》「人を食らひて未だ咽まざるに、害其の身に及ぶ」。' },
+    { id: 'YD_TOU', g: 'youdu', ch: '透', name: '透', desc: '讓光穿過紙：結局「透」。', hidden: true, hint: '紙薄的地方，光過得去。', steamHidden: 1, en: 'Through', enDesc: 'Let the light through the paper: the ending “Through”.', enHint: 'Where paper is thin, light gets through.', ja: '透', jaDesc: '光に紙を透させる：結末「透」。', jaHint: '紙の薄いところは、光が通る。' },
+    { id: 'YD_DUAN', g: 'youdu', ch: '斷', name: '斷', desc: '剪斷四股繩：結局「斷」。', hidden: true, hint: '繩是能剪的。', steamHidden: 1, en: 'Severed', enDesc: 'Cut all four strands: the ending “Severed”.', enHint: 'A cord can be cut.', ja: '断', jaDesc: '四本の縄を断つ：結末「断」。', jaHint: '縄は切れるものだ。' },
     { id: 'YD_FAN', g: 'youdu', ch: '翻', name: '翻', desc: '看著紙翻過去。', hidden: true, hint: '紙有兩面。', en: 'Turned Over', enDesc: 'Watch the paper turn over.', enHint: 'Paper has two sides.', ja: '翻る', jaDesc: '紙がめくれるのを見届ける。', jaHint: '紙には二つの面がある。' },
     { id: 'YD_OMEN', g: 'youdu', ch: '燕', name: '不祥', desc: '在紙背殺了一隻燕。', hidden: true, hint: '燕子跟著天時走。', en: 'Ill Omen', enDesc: 'Kill a swallow on the back of the paper.', enHint: 'Swallows keep to the seasons.', ja: '不祥', jaDesc: '紙の裏で燕を一羽殺す。', jaHint: '燕は天の時に従う。' },
   ];
@@ -98,6 +101,9 @@
     YD_BAODE: (s) => (s.ev || {}).ne === 'freed',
     YD_TUO: (s) => !!(s.ev || {}).sw,
     YD_TIDE: (s) => !!(s.ev || {}).se,
+    YD_QIONGQI: (s) => !!(s.xiong || {}).qq,   // v0.10.76（〈二百二十九〉甲）四凶一凶一個，渾敦不另給（「透」就是）
+    YD_TAOWU: (s) => !!(s.xiong || {}).tw,
+    YD_TAOTIE: (s) => !!(s.xiong || {}).tt,
     YD_TOU: (s) => !!(s.end && s.end.kind === 'tou'),
     YD_DUAN: (s) => !!(s.end && s.end.kind === 'duan'),
     YD_FAN: (s) => (s.fanN || 0) > 0,

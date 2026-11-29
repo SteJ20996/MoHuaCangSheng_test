@@ -248,6 +248,7 @@
 
   // ---------- 接上本體 ----------
   const CRACK = (x, y) => [[x, y], [x + 1, y], [x + 2, y + 1]];
+  const AMB_HALL = 22, AMB_ROOT = 5, AMB_BLACK = 4;   // v0.10.76 紙背的背景聲：離塊尖大廳的中心幾格內算大廳（大廳半徑約二十六）、離根門幾格算根下、方圓幾格內有三格黑水算黑水邊
   const SKY_UP = 3;   // v0.10.74 地上的天窗：七竅的中心在地縫正中那一格往北三格（skylights()）   // 地縫三格：斜斜的一道，「罅」寫在東南頭
   const YELLOW = [[-2, 1], [4, 2]];   // 兩隻黃獸蹲在地縫兩頭（照第一格算）
   const T_ = (zh, en, ja) => tr(zh, en, ja);
@@ -1089,6 +1090,15 @@
         return '';
       },
       // ---------- v0.10.12 長明株（〈一百六十四〉四；〈九〉使用者的構想）：繫好的結（西北是地縫）旁種若華，三日往上長穿紙，把地上的天光帶下來 ----------
+      ambScene() {   // v0.10.76（使用者：「跟著你的建議走」，DAILY〈二百三十〉）紙背的背景聲（ch2/amb.js）：囟與塊尖的大廳＞若木根下＞黑水邊＞透以後地上白天＞地道
+        const A = root.AMB, B = this.back, p = g.player; if (!A || !B || !A.SCENES.some((x) => x.id === 'yd-tunnel')) return 'cave';   // 沒載到紙背的聲音：照舊借洞窟
+        const HU = root.CH2_HUNDUN; if (HU && HU.inArena && HU.inArena(this, g)) return 'yd-hall';
+        for (let z = 0; z < 3; z++) { const L = this.lairOf(z); if (L && Math.hypot(L.x - p.x, L.y - p.y) <= AMB_HALL) return 'yd-hall'; }
+        if ((B.gates || []).some((gt) => Math.hypot(gt.x - p.x, gt.y - p.y) <= AMB_ROOT)) return 'yd-roots';
+        let black = 0; for (let j = -AMB_BLACK; j <= AMB_BLACK; j++) for (let i = -AMB_BLACK; i <= AMB_BLACK; i++) if (B.get(p.x + i, p.y + j) === '黑') black++;   // 淖是地道的底，處處都有，不算
+        if (black >= 3) return 'yd-black';
+        const s = this.st(); return s.end && s.end.kind === 'tou' && this.sun() > 0.5 ? 'yd-lit' : 'yd-tunnel';
+      },
       sun() { const s = g.sunDay(), t = g.dayT(), W = 0.06; return U.smoothstep(s.dawn - W, s.dawn + W, t) * (1 - U.smoothstep(s.dusk - W, s.dusk + W, t)); },   // 地上的天光（紙背的 daylight() 一律是 0）
       cornerName(id) { if (id === 'NW') return T_('地縫旁', 'beside the rift', '裂け目のそば'); const k = ((this.back && this.back.knots) || []).find(o => o.id === id); return k ? T_(k.dir + '的' + k.name + '之維旁', 'beside the ' + k.en + ' cord in the ' + k.enDir, k.jaDir + 'の' + k.ja + 'の維のそば') : ''; },
       treeSpot(x, y) {   // 這一格算哪一角：三角的結五格內，西北是地縫五格內（地維繫在縫邊）
