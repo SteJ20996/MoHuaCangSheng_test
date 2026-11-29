@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.165';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.166';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -79,8 +79,8 @@
   const N4 = [[0, -1], [-1, 0], [1, 0], [0, 1]];
   const BASE_SLOTS = 16, STACK = 64, CHEST_SLOTS = 24, BASE_TOOLS = 9, TOOL_KEEP = 2, MAX_POUCHES = 8, FERMENT_NIGHTS = 15, SHIP_LEVEL = 8, TOTEM_LEVEL = 16, DECAY_LEVEL = 31, DECAY_DAYS = 3;   // TOTEM_LEVEL：山海衣的門檻（v0.4.11 從十重改十六重，另要至少一件鎢鋼護具）
   // 難度：一日幾息（day，v0.6.10）、飽掉得多快（hunger，v0.6.10：初履慢兩成）、魄從第幾夜起、受傷與攻擊倍率、夜裡狼虎豹蛇的數量倍率
-  // warn：數值不到四分之一要不要彈窗提醒（宗師只閃不彈）；room／ghostRoom：磚與門圍起不超過幾格的小屋擋得住獸／魄（0 ＝ 磚擋不住魄，只有光）
-  const DIFF = { easy: { key: 'easy', name: '初履', day: 480, hunger: 0.8, nightWarm: 50, sanFast: 1.15, ghost: 15, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '人間', day: 480, hunger: 1, nightWarm: 70, sanFast: 1.15, ghost: 12, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 8, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '宗師', day: 480, hunger: 1, dayFood: 55, nightWarm: 100, sanFast: 1.15, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
+  // warn：數值不到四分之一要不要彈窗提醒（宗師只閃不彈）；room／ghostRoom：磚與門圍起不超過幾格的小屋擋得住獸／魄（0 ＝ 磚擋不住魄，只有光）；v0.9.166 使用者定人間擋魄跟擋獸一樣 18 格（原本 8 格，一般大小的屋魄走得進去）
+  const DIFF = { easy: { key: 'easy', name: '初履', day: 480, hunger: 0.8, nightWarm: 50, sanFast: 1.15, ghost: 15, taken: 0.9, dmg: 1.1, beasts: 1, warn: true, room: 28, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 4500, cour: 1.4, god: { days: 4, floor: 28, sta: 0 }, bossHp: 1.12, godDmg: 1.03, bossT: { away: 2100, sum: 3360, cap: 8400 } }, normal: { key: 'normal', name: '人間', day: 480, hunger: 1, nightWarm: 70, sanFast: 1.15, ghost: 12, taken: 1, dmg: 1, beasts: 1, warn: true, room: 18, ghostRoom: 18, ghostMax: 8, ghostSan: 4, lampP: 1 / 2500, cour: 1.25, god: { days: 3, floor: 27, sta: 0 }, bossHp: 1.25, godDmg: 1.04, bossT: { away: 1800, sum: 2880, cap: 7200 } }, hard: { key: 'hard', name: '宗師', day: 480, hunger: 1, dayFood: 55, nightWarm: 100, sanFast: 1.15, ghost: 9, taken: 1.1, dmg: 0.9, beasts: 1.5, warn: false, room: 10, ghostRoom: 0, ghostMax: 10, ghostSan: 5, lampP: 1 / 800, cour: 1.15, god: { days: 2, floor: 26, sta: 0.3 }, bossHp: 1.45, godDmg: 1.05, bossT: { away: 1500, sum: 2400, cap: 6000 } } };
   // 死了膽氣剩幾成（v0.9.65 使用者定；原本三種難度一樣，剩四成、死在神獸魔王共工手上剩六成）：初履七成（八成）、人間五成（七成）、宗師照舊四成（六成）
   Object.assign(DIFF.easy, { keep: 0.7, bigKeep: 0.8 }); Object.assign(DIFF.normal, { keep: 0.5, bigKeep: 0.7 }); Object.assign(DIFF.hard, { keep: 0.4, bigKeep: 0.6 });
   // 魄不越來越快（v0.9.70 使用者定）：初履、逍遙的魄一直是原本的速度，第廿夜起每四夜快一成那一條只在人間、宗師（逍遙照 Object.assign 抄初履）
@@ -6130,6 +6130,7 @@
       const body = s.ghost ? tr('這間屋裡 ' + n + ' 格：擋得住獸，也擋得住魄。', 'This house has ' + n + ' tiles inside: it keeps out beasts and wraiths alike.', 'この家の中は ' + n + ' マス：獣も魄も防げる。')
         : s.beast ? (gr > 0 ? tr('這間屋裡 ' + n + ' 格：擋得住獸；魄要 ' + gr + ' 格以內才擋得住，這間只能靠燈火。', 'This house has ' + n + ' tiles inside: it keeps out beasts, but wraiths only within ' + gr + ' tiles, so here you need lamps and fire.', 'この家の中は ' + n + ' マス：獣は防げる。魄は ' + gr + ' マス以内でないと防げないので、ここでは灯と火が頼り。')
           : tr('這間屋裡 ' + n + ' 格：擋得住獸。', 'This house has ' + n + ' tiles inside: it keeps out beasts.', 'この家の中は ' + n + ' マス：獣は防げる。') + noGhost)
+        : gr === rm ? tr('這間屋裡 ' + n + ' 格，太大了：獸與魄都要 ' + rm + ' 格以內才擋得住。', 'This house has ' + n + ' tiles inside, which is too big: beasts and wraiths are kept out only within ' + rm + ' tiles.', 'この家の中は ' + n + ' マス、広すぎる：獣も魄も ' + rm + ' マス以内でないと防げない。')   // v0.9.166：人間獸魄同一個門檻
         : tr('這間屋裡 ' + n + ' 格，太大了：擋獸要 ' + rm + ' 格以內', 'This house has ' + n + ' tiles inside, which is too big: beasts are kept out within ' + rm + ' tiles', 'この家の中は ' + n + ' マス、広すぎる：獣を防ぐには ' + rm + ' マス以内') + (gr > 0 ? tr('，擋魄要 ' + gr + ' 格以內。', ', wraiths within ' + gr + '.', '、魄は ' + gr + ' マス以内。') : tr('。', '. ', '。') + noGhost);
       this.toast(tr('小屋', 'Shelter', '小屋'), body + (first ? tr('<br>數的是屋裡走得到的格子，擺設佔的不算；狀態列的地名後面一直寫著這間擋不擋得住。', '<br>Only tiles you can walk on count, not those under furniture; the status line keeps showing it after the place name.', '<br>数えるのは歩けるマスだけで、調度の下は数えない。状態欄の地名のうしろにいつも出ている。') : ''), 9000);
     }
