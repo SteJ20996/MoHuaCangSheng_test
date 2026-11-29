@@ -12,7 +12,7 @@ await pg.setContent('<html><body></body></html>'); await pg.addScriptTag({ conte
 fs.mkdirSync(OUT, { recursive: true });
 for (const kind of ['fan', 'duan', 'tou']) for (const v of ['a', 'b']) {
   const b64 = await pg.evaluate(async ({ kind, v, cues }) => {
-    const sr = 48000, len = END_MUSIC.SCENES[kind].len + 2.5, oc = new OfflineAudioContext(2, Math.ceil(sr * len), sr);
+    const sr = 48000, len = END_MUSIC.SCENES[kind].total + 1.5, oc = new OfflineAudioContext(2, Math.ceil(sr * len), sr);
     END_MUSIC.play(oc, oc.destination, kind, v, {});
     if (cues && window.SFX) {   // 提示聲：SFX 的函式照「現在」排，離線時用 suspend 停在那一刻再排
       SFX.ctx = oc; SFX.out = oc.createGain(); SFX.out.gain.value = 0.45; SFX.out.connect(oc.destination); SFX.muted = false;
