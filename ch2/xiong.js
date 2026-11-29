@@ -23,7 +23,7 @@
 //     吃的：吞了，饑降六十，不咬你；不回命（封豨吃桑回命，這裡不重複）。
 //     別的：咬你一口，冒于貨賄：從囊裡叼走一樣東西。聚斂積實：斃了，叼走的全吐出來還你。
 //   大廳邊上卡著幾塊天柱的碎屑（柱），帶鎬就鑿得出柱石（back.js 的 backTile）。
-//   斃了：往圓心的那一截骨縫鬆了（囟還沒做；做了以後，往囟的路照 slain(C, 'tt') 開）。
+//   斃了：往圓心的那一截骨縫鬆了。v0.10.60 做了囟，可是往囟的路是立冬那一戰順總繩過去，沒有照 slain(C, 'tt') 開——饕餮目前可以不打；要不要變成必經待使用者定（DAILY〈二百二十七〉二之 1）。
 (function (root) {
   'use strict';
   const U = root.U, G = root.G, DB = G.DB, tr = root.tr;
@@ -358,7 +358,7 @@
   }
   function kill(C, g, e) {
     C.slainT = performance.now();   // v0.10.58 戰鬥音樂收在「贏」的那一聲（game.js 的 musicTick）
-    if (e.type === '饕餮') {   // v0.10.51 斃了：往圓心的那一截骨縫鬆了（囟還沒做）
+    if (e.type === '饕餮') {   // v0.10.51 斃了：往圓心的那一截骨縫鬆了（往囟的路還沒照它開，見檔頭）
       const s = st(C); s.xiong = Object.assign({}, s.xiong || {}, { tt: g.day() });
       C.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(TT.cour, 'kill');
       if (C.addTrust) C.addTrust(3);

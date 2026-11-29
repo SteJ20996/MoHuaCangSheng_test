@@ -288,7 +288,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - **拿到 DLC 的 App ID 當天**：
   1. 填進 `desktop/main.js` 的 `CH2_DLC_APPID`。開發時也可以用環境變數 `XIEYI_CH2_DLC`，或執行檔旁邊的 `ch2_dlc_appid.txt`。
   2. 實測三種情形：買了（第二章在）、沒買（Depot 沒下載）、解除安裝 DLC（`isDlcInstalled` 回 false）。
-- **網頁版**：照舊整份內嵌在 `dist/xieyi.html`。正式服新連結由遊戲自己擋在第一段（`Game.ch2Mode()` 是 `first`）；測試服是 `full`，試玩版沒有第二章。
+- **網頁版**：`dist/xieyi.html` 照舊整份內嵌（測試服發佈這一份，`Game.ch2Mode()` 是 `full`）。正式服新連結暫時不放第二章（2026-11-26 使用者定，`docs/DAILY.md`〈一百九十〉七）：發佈的是不帶第二章的 `dist/xieyi-base.html`，地縫說「這一份沒有第二章」；試玩版沒有第二章。第二章上線那天（1.0）網頁版放到哪裡，到時再問使用者。
 
 ### 5.4 Steam Deck
 - 要先過一般的 **Build Review**，才能申請 **Steam Deck Compatibility Review**；Valve 一週左右測完，結果先給你看，約一週後自動公開。
