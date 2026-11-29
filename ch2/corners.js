@@ -213,6 +213,7 @@
   function yearText(C, g) {   // 見聞錄「后土與噎鳴」的一行
     const y = youdu(C), nm = NAME[y.id], ss = SEASON[y.id];
     { const wl = C.winterLeft ? C.winterLeft() : null; if (y.free && wl === 0 && !(C.flipping && C.flipping()) && !C.st().end) return T_('幽都的年：立冬到了，斗柄指著西北的蹏通之維。后土在天柱下等著拉總繩。', 'Youdu’s year: the Beginning of Winter has come, and the Dipper’s handle points to the Passing Hooves cord in the northwest. Houtu waits beneath the Pillar to haul on the headrope.', '幽都の年：立冬が来て、斗柄は北西の蹏通の維を指す。后土は天柱の下で総綱を引くのを待っている。');   // v0.10.48 自查：立冬到了還在等（人在船上、游泳）時，原本說「跟地上一起走」
+      if (y.free && C.ttHold && C.ttHold()) return T_('幽都的年：四條都繫上了，斗柄卻卡在西北前面不轉：大幽塊尖的饕餮還咬著。', 'Youdu’s year: all four cords are tied, but the Dipper’s handle is stuck short of the northwest: the taotie at the tip of Dayou still has its teeth in.', '幽都の年：四本の維は結ばれたが、斗柄は北西の手前で止まって回らない。大幽の先の饕餮がまだ噛みついている。');   // v0.10.74
       if (y.free && wl > 0) return T_('幽都的年：四條都繫上了，斗柄一天一格往西北轉：' + (wl === 1 ? '明天立冬' : '還有' + NUMZH[wl] + '天立冬') + '。', 'Youdu’s year: all four cords are tied, and the Dipper’s handle turns a notch northwest each day: ' + (wl === 1 ? 'tomorrow is the Beginning of Winter' : DAYS_EN(wl) + ' to the Beginning of Winter') + '.', '幽都の年：四本とも結ばれ、斗柄は一日一目盛り北西へ回る：' + (wl === 1 ? '明日は立冬' : '立冬まであと' + wl + '日') + '。'); }   // v0.10.45 立冬倒數
     if (y.free) { const id = douNow(g); return T_('幽都的年：四條都繫上了，跟地上一起走' + (id ? '（斗柄這幾天指著' + NAME[id][0] + '的' + NAME[id][1] + '之維）' : '') + '。', 'Youdu’s year: all four cords are tied, and it keeps time with the world above' + (id ? ' (the Dipper’s handle points to the ' + NAME[id][3] + ' cord these days)' : '') + '.', '幽都の年：四本とも結ばれ、表と同じに巡っている' + (id ? '（このところ斗柄は' + NAME[id][4] + 'の' + NAME[id][5] + 'の維を指す）' : '') + '。'); }
     const nx = y.next && NAME[y.next];
@@ -256,8 +257,11 @@
     const wl = C.winterLeft ? C.winterLeft() : null;
     if (y.free && wl === 0 && !(C.flipping && C.flipping()) && !s.end) {   // v0.10.48 自查：立冬到了、還在等
       out.push(T_('「立冬到了。」他扳著手指，不再往下數。「斗柄指著西北。父親在天柱下等你。」', '“It is the Beginning of Winter.” He holds his fingers still and counts no further. “The handle points northwest. Father is waiting for you beneath the Pillar.”', '「立冬だ」彼は指を折るのをやめ、それ以上数えなかった。「斗柄は北西を指してる。父さんが天柱の下で待ってる」'));
+    } else if (y.free && C.ttHold && C.ttHold()) {   // v0.10.74 四條都繫上了、饕餮還在：斗柄卡住
+      ym.held = 1;   // 斃了饕餮、轉起來那天再說一次「轉起來了」
+      out.push(T_('「斗柄卡住了。」他摸了摸自己的喉嚨。「四條都繫上了，它卻不轉——往圓心那頭有東西咬著，不鬆口。」', '“The Dipper’s handle is stuck.” He touches his own throat. “All four are tied, and still it will not turn. Something toward the centre has its teeth in, and will not let go.”', '「斗柄が止まった」彼は自分の喉に触れた。「四本とも結ばれたのに、回らない。中心のほうで何かが噛みついて、放さない」'));
     } else if (y.free && wl > 0) {   // v0.10.45 立冬倒數：斗柄往西北轉，一天一格
-      if (told !== 4) out.push(T_('「四條都繫上了，斗柄又轉起來了——」他扳著手指，扳到一半停住了。「它往西北轉。一天一格。」', '“All four cords are tied, and the Dipper’s handle is turning again —” He counts on his fingers and stops halfway. “It is turning northwest. One notch a day.”', '「四本とも結ばれて、斗柄がまた回りだした——」指を折りかけて、途中で止まった。「北西へ回ってる。一日に一目盛り」'));
+      if (told !== 4 || ym.held === 1) { ym.held = 2; out.push(T_('「四條都繫上了，斗柄又轉起來了——」他扳著手指，扳到一半停住了。「它往西北轉。一天一格。」', '“All four cords are tied, and the Dipper’s handle is turning again —” He counts on his fingers and stops halfway. “It is turning northwest. One notch a day.”', '「四本とも結ばれて、斗柄がまた回りだした——」指を折りかけて、途中で止まった。「北西へ回ってる。一日に一目盛り」')); }
       out.push(wl === 1 ? T_('「明天立冬。」他小聲說。「天柱斷的那天，也是立冬。」', '“Tomorrow is the Beginning of Winter,” he says quietly. “The day the Pillar broke was the Beginning of Winter too.”', '「明日は立冬」彼は小さな声で言った。「天柱が折れた日も、立冬だった」') : T_('「還有' + NUMZH[wl] + '天立冬。」', '“' + DAYS_EN(wl) + ' to the Beginning of Winter.”', '「立冬まで、あと' + wl + '日」'));
     } else if (y.free) {
       if (told !== 4) out.push(T_('「斗柄又轉起來了。」他扳著手指，數得很慢。「四條都繫上了。從今天起，這裡的年跟地上一起走。」', '“The Dipper’s handle is turning again.” He counts on his fingers, slowly. “All four cords are tied. From today, the year down here keeps time with the one above.”', '「斗柄がまた回りだした」彼はゆっくりと指を折る。「四本とも結ばれた。今日から、ここの年も表と同じに巡る」'));
