@@ -2372,3 +2372,11 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - `scripts/ach-art/make-glyphs.cjs` 重產 `ch2/ach-glyphs.js`；`scripts/make-ach-icons.mjs` 重產 `assets/achievements/`（新的三條各兩張；透、斷的 `_locked` 換成「？」）與 `docs/ACHIEVEMENTS.md`（第 64–66 條是新的；透、斷的「隱藏」欄是「是」）。
 - **結局音樂試聽稿**（不進遊戲，`docs/DAILY.md`〈二百三十一〉）：`scripts/end-music/`（`scores.js` 的 `END_MUSIC`：三段各兩份、照 `ch2/ending.js` 的時間寫死、樂器借 `FIGHT_MUSIC.bank()`；`capture.cjs` 從遊戲錄結局畫面、`render.mjs` 離線量響度、`build.py` 寫成 `dist/end-music.html`），試聽頁 https://claude.ai/artifact/UTNVkLWPMgAoQEGJ4JreEq （六份都 −27 LUFS）。使用者要拉長（〈二百三十二〉）：每段畫面演完再接一段尾聲（`CODA`，透悠然約四十二息、斷平和約二十八息、翻平和但懸著約十八息；`SCENES.*.total`；尾聲的大小 `CODA_K`：透 −30、斷 −31、翻 −31.5 LUFS），試聽頁的時間軸照全長、畫面演完停在最後一格。斷繩聲改成粗麻繩（〈二百三十三〉：`ropeArr()`／`rope()`／`cuesFor()`，算成一段聲音：繃緊的嘎吱、纖維劈啪、乾而悶的爆裂、回彈、輕拍；走提示聲那條路，音樂不再敲箏與小鈸；試聽頁可以跟原本的來回比）。
 - 冒煙測試 v0.10.76：紙背五處各在該在的地方（兩格黑水不算、根門六格外不算、大廳二十四格外不算、透以後夜裡與「斷」以後白天都是地道、地上不是紙背的）、五處都播得起來、沒載到就借洞窟；成就「幽都」十八個、四個隱藏、Steam 上勾的是透與斷、四凶一凶一個照 `s.xiong` 給。`GAME_VER` v0.10.76。
+
+## v0.10.77 粗麻繩斷繩聲進遊戲；結局的提示聲真的響了（使用者：「用粗麻繩，剪繩那下也換成同一聲」，`docs/DAILY.md`〈二百三十四〉）
+- **`ch2/rope.js`**（`CH2_ROPE`）：試聽稿的粗麻繩斷繩聲搬進第二章（`index.html` 在 `ch2/murmur.js` 後載）。`arr(sr, seed, strain)` 算一段聲音（繃緊的嘎吱、纖維劈啪越來越密、乾而悶的爆裂、鬆開的悶響、回彈、輕拍），`buffer(ctx, i)` 每個 AudioContext、每股一份；`play(ctx, dest, when, i, o)`、遊戲裡用 `snap(i, o)`（接 `SFX.out`，沒有聲音或靜音時回 `null`）。常數：`STRAIN`（每股繃多久：0.6／0.45／0.45／0.45 息）、`PAN`（照畫面左上、左下、右下、右上）、`VOL`=0.62、`CUT_PRE`=0.06。
+- **斷的結局**（`ch2/ending.js` 的 `sounds()`）：四股斷原本是四聲 `SFX.ram`（野牛撞磚那一聲），改成 `CH2_ROPE.snap(i)`，在斷前 `STRAIN[i]` 息起繃，斷那一下對著畫面的 1.8／2.4／3.0／3.6 息；紙落那一下照舊 `SFX.ram`。
+- **立冬之戰剪繩**（`ch2/back.js` 的 `doCut()`）：撞牆那一聲換成 `CH2_ROPE.snap(k, { cut: true })`：刀下去就斷，從斷前 `CUT_PRE` 息起放（不等繃緊）、在正中；沒載到 `ch2/rope.js` 才照舊。
+- **自查修的**：`ending.js` 的 `cue()` 原本用 `fn()` 叫 `SFX.ram`／`learn`／`fuse`，函式裡的 `this` 是 `undefined`（`sfx.js` 是嚴格模式），丟錯被吞掉——v0.10.16 起三種結局的提示聲其實都沒響。改成 `fn.call(SFX)`。
+- 試聽稿 `scripts/end-music/` 改用 `ch2/rope.js`（`build.py`、`render.mjs` 都載它）。
+- 冒煙測試 v0.10.77：聲音每次算出來一樣、斷那一下比繃緊響得多、靜音不出聲；剪繩是粗麻繩那一聲（帶 cut）、不是撞牆；斷的結局四股照順序一股一股斷、紙落那一聲真的響（`this` 綁好）。`GAME_VER` v0.10.77。

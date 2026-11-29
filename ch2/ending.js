@@ -360,9 +360,9 @@
     return true;
   }
   function sounds(kind, me) {   // 幾下聲音：照遊戲裡現成的（沒有就不出聲）
-    const SFX = root.SFX, cue = (sec, fn) => setTimeout(() => { if (S === me && fn) try { fn(); } catch (e) { /* 沒聲音 */ } }, sec * 1000);
+    const SFX = root.SFX, cue = (sec, fn) => setTimeout(() => { if (S === me && fn) try { fn.call(SFX); } catch (e) { /* 沒聲音 */ } }, Math.max(0, sec) * 1000);   // v0.10.77 自查：原本是 fn()，SFX.ram／learn／fuse 裡的 this 是 undefined（sfx.js 是嚴格模式），一丟錯就被吞掉——v0.10.16 起三種結局的提示聲其實都沒響
     if (kind === 'fan') { cue(2.0, SFX.fuse); cue(4.7, SFX.ram); cue(7.4, SFX.ram); cue(10.6, SFX.learn); }
-    else if (kind === 'duan') { for (const s of [1.8, 2.4, 3.0, 3.6]) cue(s, SFX.ram); cue(4.55, SFX.ram); cue(12.9, SFX.learn); }
+    else if (kind === 'duan') { const R = root.CH2_ROPE; [1.8, 2.4, 3.0, 3.6].forEach((s, i) => { if (R) cue(s - R.STRAIN[i], () => R.snap(i)); else cue(s, SFX.ram); }); cue(4.55, SFX.ram); cue(12.9, SFX.learn); }   // v0.10.77 四股斷照粗麻繩（ch2/rope.js；繃緊從斷前半息起，斷那一下對著畫面）
     else { cue(1.6, SFX.learn); cue(8.8, SFX.learn); cue(14.5, SFX.learn); }
   }
   root.CH2_END = { play, stop: () => stop(true), seek: (sec) => { if (S) S.t0 = performance.now() - sec * 1000; }, get on() { return !!S; }, get kind() { return S ? S.kind : null; }, len: (k) => SCENES[k] ? SCENES[k]().len : 0, caps: (k) => SCENES[k] ? SCENES[k]().caps.map((c) => c[2]) : [] };   // seek 給測試跳到第幾息

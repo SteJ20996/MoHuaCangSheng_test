@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url), { chromium } = require('playwright');
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '../..'), OUT = path.resolve(process.argv[2] || '.'), CUES = process.argv[3] === 'cues' || process.argv[3] === 'cues-ping', ROPE = process.argv[3] === 'cues-ping' ? 'ping' : 'rope';
-const code = ['src/sfx.js', 'src/fightmusic.js', 'scripts/end-music/scores.js'].map(p => fs.readFileSync(path.join(root, p), 'utf8')).join('\n');
+const code = ['src/sfx.js', 'src/fightmusic.js', 'ch2/rope.js', 'scripts/end-music/scores.js'].map(p => fs.readFileSync(path.join(root, p), 'utf8')).join('\n');
 const b = await chromium.launch(), pg = await b.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
 await pg.setContent('<html><body></body></html>'); await pg.addScriptTag({ content: code });
 fs.mkdirSync(OUT, { recursive: true });

@@ -7070,6 +7070,29 @@ const result = await page.evaluate(async () => {
           scene.push(kind + ':' + began + '/' + endOk); if (kind === 'duan') C.switchTo('back', o.x, o.y + 1);
         }
         ok('v0.10.16: each ending first plays its scene over the paused game (captions through tr()); the state only changes at the cut — a full turn goes back to before Houtu pulled, Severed climbs out on the surface, Through stays below; Esc skips; afterwards the game carries on', on && still && skipped && scene.every(x => /true\/true/.test(x)), { on, still, skipped, scene });
+        { // v0.10.77 粗麻繩斷繩聲（ch2/rope.js；使用者：「用粗麻繩，剪繩那下也換成同一聲」，DAILY〈二百三十四〉）＋結局的提示聲真的會響
+          const R = window.CH2_ROPE, sr = 48000, A = R.arr(sr, 41, 0.6), A2 = R.arr(sr, 41, 0.6), Bq = R.arr(sr, 48, 0.45);
+          let same = A.length === A2.length, pk = 0; for (let i = 0; i < A.length; i++) { if (A[i] !== A2[i]) same = false; pk = Math.max(pk, Math.abs(A[i])); }
+          const rms = (a, t0, t1) => { let q = 0, n = 0; for (let i = Math.floor(t0 * sr); i < Math.floor(t1 * sr); i++) { q += a[i] * a[i]; n++; } return Math.sqrt(q / n); };
+          const shape = same && Math.abs(A.length / sr - 1.4) < 0.01 && Math.abs(Bq.length / sr - 1.25) < 0.01 && pk <= 0.951 && rms(A, 0.6, 0.66) > 3 * rms(A, 0.2, 0.4) && rms(A, 0.2, 0.4) > 0.003;   // 斷那一下比繃緊響得多，繃緊也聽得到
+          const o0 = { ctx: SFX.ctx, out: SFX.out, muted: SFX.muted }, ac = new AudioContext(), aout = ac.createGain(); aout.connect(ac.destination);
+          Object.assign(SFX, { ctx: ac, out: aout, muted: true }); const mutedNull = R.snap(0) === null && R.snap('SE', { cut: true }) === null;
+          SFX.muted = false; const s1 = R.snap(1), s2 = R.snap('SW', { cut: true }), srcOk = !!s1 && !!s2 && Math.abs(s1.buffer.duration - 1.25) < 0.01 && s2.buffer === R.buffer(ac, 2);
+          try { s1.stop(); s2.stop(); } catch (e) { /* 已停 */ }
+          // 剪繩：刀下去就是粗麻繩那一聲（第幾股照 NE SE SW NW），不再是撞牆那聲
+          const keepSnap = R.snap, keepRam = SFX.ram, calls = [], rams = [];
+          R.snap = (i, o) => { calls.push(i + (o && o.cut ? ':cut' : '')); return {}; }; SFX.ram = function () { rams.push(this === SFX); };   /* 只數撞牆那聲（小磬遊戲裡別處也會響，不算） */
+          setFlip(); C.doCut('SE'); g.talking = null; C.doCut('SW'); g.talking = null;
+          const cutOk = calls.join() === 'SE:cut,SW:cut' && rams.length === 0;
+          calls.length = 0; rams.length = 0; delete st.flip; g.talking = null;
+          // 斷的結局：四股照畫面一股一股斷（繃緊先起），紙落那一下照舊悶響、而且這回真的響（this 綁好了）
+          CH2_END.play(g, 'duan', () => { }, () => { }); await sleep(4900); const endCalls = calls.slice(), endRams = rams.slice(); CH2_END.stop();
+          const endOk = endCalls.join() === '0,1,2,3' && endRams.length === 1 && endRams[0] === true;
+          R.snap = keepSnap; SFX.ram = keepRam; Object.assign(SFX, o0); try { ac.close(); } catch (e) { /* ignore */ }
+          ok('v0.10.77: the rope parts like thick hemp (ch2/rope.js: creak, fibres popping, a dull dry crack, whip-back, a slap; the same each time, the crack far louder than the strain, muted with the game); cutting a strand in the Start-of-Winter fight plays it at once (no build-up) instead of the wall-ram thud, and in Severed the four strands part on the picture’s beats — while the ending’s own cues, silent since v0.10.16 (called without this), now sound',
+            shape && mutedNull && srcOk && cutOk && endOk, { shape, same, pk, mutedNull, srcOk, cutOk, calls: endCalls, rams: endRams });
+          g.paused = paused0;
+        }
         g.renderer.draw(g, 0.016, 1);
         p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.winter; delete st.named; delete st.namedDay; delete st.kinTold; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
         if (xi14 === undefined) delete st.xiong; else st.xiong = xi14;   // v0.10.74
