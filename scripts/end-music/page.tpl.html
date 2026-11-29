@@ -1,0 +1,160 @@
+<title>結局音樂試聽</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* 版面：一張紙；上面一行總音量與提示聲開關；底下三種結局一段一段排，每段是那個結局在遊戲裡的畫面（錄下來的、不帶聲音）＋時間軸＋三顆鈕 */
+:root {
+  --paper: #efe5cf; --paper-2: #e6d9bd; --card: #f5eddb; --ink: #1c1a17; --ink-2: #4a4238; --dim: #857a66; --red: #b4392a; --line: rgba(28,26,23,.14); --glow: rgba(180,57,42,.10); --screen: #0c0b0a;
+  --font: "LXGW WenKai TC", "Kaiti TC", "BiauKai", "DFKai-SB", "標楷體", "Noto Serif TC", serif;
+  --ui: "Noto Serif TC", "Noto Serif CJK TC", "PingFang TC", "Microsoft JhengHei", serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --paper: #15161b; --paper-2: #1d1f26; --card: #1b1c22; --ink: #ece3c8; --ink-2: #c9bea2; --dim: #8d8574; --red: #d2604c; --line: rgba(236,227,200,.14); --glow: rgba(210,96,76,.14); color-scheme: dark; } }
+:root[data-theme="dark"] { --paper: #15161b; --paper-2: #1d1f26; --card: #1b1c22; --ink: #ece3c8; --ink-2: #c9bea2; --dim: #8d8574; --red: #d2604c; --line: rgba(236,227,200,.14); --glow: rgba(210,96,76,.14); color-scheme: dark; }
+body { background: var(--paper); color: var(--ink); font-family: var(--ui); }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 22px; }
+header { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; }
+.seal { width: 64px; height: 64px; border-radius: 4px; background: var(--red); color: #f7efe0; display: grid; place-items: center; font: 700 34px/1 var(--font); box-shadow: inset 0 0 0 2px rgba(255,255,255,.3); }
+h1 { margin: 0; font: 700 30px/1.2 var(--font); letter-spacing: .06em; text-wrap: balance; }
+.sub { margin: 4px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.7; max-width: 64ch; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; padding: 12px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper-2); position: sticky; top: 0; z-index: 2; }
+.bar label { font: 15px var(--font); color: var(--ink-2); display: flex; gap: 10px; align-items: center; }
+.bar input[type=range] { width: 150px; accent-color: var(--red); }
+.bar input[type=checkbox] { accent-color: var(--red); width: 16px; height: 16px; }
+.now { font: 15px var(--font); color: var(--ink-2); min-width: 0; flex: 1 1 200px; }
+.now b { color: var(--red); font-weight: 700; }
+.stopall { font: 15px var(--font); padding: 6px 14px; border: 1px solid var(--ink-2); background: transparent; color: var(--ink); border-radius: 4px; cursor: pointer; }
+.stopall:disabled { opacity: .4; cursor: default; }
+section.end { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px 22px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+section.end.on { border-color: var(--red); background: linear-gradient(var(--glow), var(--glow)), var(--card); }
+.screen { position: relative; aspect-ratio: 16 / 9; background: var(--screen); border-radius: 4px; overflow: hidden; }
+.screen video { width: 100%; height: 100%; display: block; object-fit: cover; }
+.tl { position: relative; height: 40px; margin-top: 26px; user-select: none; cursor: pointer; touch-action: none; }
+.tl .rail { position: absolute; left: 0; right: 0; top: 10px; height: 4px; border-radius: 2px; background: var(--line); }
+.tl .fill { position: absolute; left: 0; top: 10px; height: 4px; border-radius: 2px; background: var(--red); width: 0; }
+.tl .mk { position: absolute; top: 4px; width: 1px; height: 16px; background: var(--ink-2); opacity: .55; }
+.tl .lb { position: absolute; top: 22px; font-size: 11px; color: var(--dim); white-space: nowrap; transform: translateX(-50%); }
+.tl .lb.up { top: -19px; }
+.side { display: grid; align-content: start; gap: 10px; min-width: 0; }
+.side h2 { margin: 0; font: 700 26px/1.2 var(--font); display: flex; gap: 12px; align-items: baseline; }
+.side h2 .big { font-size: 44px; color: var(--ink-2); }
+section.end.on h2 .big { color: var(--red); }
+.idea { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink-2); }
+.btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.play { font: 16px var(--font); padding: 6px 14px; border-radius: 4px; border: 1px solid var(--red); color: var(--red); background: transparent; cursor: pointer; }
+.play.ghost { border-color: var(--line); color: var(--ink-2); }
+.play:hover { background: var(--glow); }
+.play.on { background: var(--red); color: #f7efe0; border-color: var(--red); }
+.play:focus-visible, .stopall:focus-visible, .tl:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.vdesc { margin: 0; font-size: 13px; line-height: 1.7; color: var(--dim); }
+footer { color: var(--dim); font-size: 13px; line-height: 1.8; max-width: 72ch; }
+@media (max-width: 760px) { section.end { grid-template-columns: 1fr; } .tl .lb { font-size: 10px; } }
+@media (max-width: 480px) { h1 { font-size: 21px; letter-spacing: .02em; } .seal { width: 52px; height: 52px; font-size: 28px; } .bar input[type=range] { width: 110px; } .tl .lb { display: none; } }
+@media (prefers-reduced-motion: reduce) { section.end { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="seal" aria-hidden="true">終</div>
+    <div>
+      <h1>墨畫蒼生 · 結局音樂試聽</h1>
+      <p class="sub">第二章三種結局（翻、斷、透）現在只有幾聲提示聲。這裡每種配兩份：<b>甲</b>照畫面配滿，<b>乙</b>疏，只留幾件樂器。畫面是從遊戲裡錄下來的（不帶聲音），音樂在瀏覽器裡即時合成、跟著畫面走；「提示聲」是遊戲裡本來就有的那幾聲，可以關掉只聽音樂。點時間軸可以從那裡接著播。</p>
+    </div>
+  </header>
+  <div class="bar">
+    <label for="vol">音量 <input id="vol" type="range" min="0" max="100" value="70"></label>
+    <label for="cues"><input id="cues" type="checkbox" checked> 連遊戲原有的提示聲</label>
+    <div class="now" id="now">還沒在播。</div>
+    <button class="stopall" id="stopall" disabled>停</button>
+  </div>
+  <div id="ends"></div>
+  <footer>
+    三段都借戰鬥音樂：同一個調（羽調五聲 A C D E G）、同一套樂器（琵琶、揚琴、箏、大阮、太鼓、大鑼、小鈸），同一個主題（〈戰〉片頭那串撥弦 D–G–E–C–A）與回答（片尾的和弦 A–D–E–A），只是慢下來，各照結局的意思改。
+    響度離線量過（ebur128）：每段約 −27 LUFS，跟戰鬥音樂試聽頁七十那一格差不多；遊戲裡的大小，搬進去時再照戰鬥音樂一起校。建議戴耳機，大阮與墊底的長音很低。
+    畫面錄的是種子 7 那一局、地縫一帶的地圖；遊戲裡照各人自己那一局。
+  </footer>
+</div>
+
+<script>
+/*SCRIPTS*/
+</script>
+<script>
+const VIDEOS = /*VIDEOS*/;
+const IDEAS = {
+  fan: '紙翻過去：戰鬥音樂的主題倒過來（A E G C D，一路往上）在琵琶，低音照原樣往下（D G E C A），兩股反著走，像紙的兩面換了位置；翻完箏從高處刮下來、一聲鑼；地上的光沉下去時整體越來越暗；白光一閃，一刀斷，連回聲都沒有。一回神只剩主題頭兩個音，停在 G 上（又回到從前，還會再來一次）。',
+  duan: '四股繩是四個音的輪指（C A E A），斷一股少一個音，從高的斷起；紙落回原位是太鼓加大鑼；若華一朵一朵暗下去，揚琴四個音往下走；后土那句是戰鬥音樂的回答，可是不回到 A，停在 E 上（「不及黃泉，無相見也」）；順著根往上爬，大阮一級一級上去；大字「斷」只有一個低的 A 和一聲輕鑼。',
+  tou: '光從囟往上穿：箏一串一串往上，一串比一串高，底下從 A 小調轉到 C、再到 F；《左傳》那句是主題 D G E C A，墊的是大三和弦，同一串音變暖；「融融」「洩洩」是對唱：同一句，后土低一個八度（大阮），你高一個八度（箏）；天光下來時揚琴抖著亮起來，大字「透」落在 C（宮）上——戰鬥音樂一直在 A（羽），只有這裡落到宮。',
+};
+const REST = { fan: 4.6, duan: 2.6, tou: 10.2 };   // 停著時停在哪一格（看得出是哪個結局）
+const VDESC = { a: '甲：照畫面配滿，每個畫面上的點都有一下。', b: '乙：疏，只留箏或琵琶、幾聲鼓鑼與長音。' };
+(function () {
+  'use strict';
+  const M = window.END_MUSIC, box = document.getElementById('ends'), nowEl = document.getElementById('now'), stopBtn = document.getElementById('stopall'), volEl = document.getElementById('vol'), cuesEl = document.getElementById('cues');
+  let ctx = null, master = null, cur = null;   // cur：{ kind, v, h（音樂）, timers }
+  const S = {};
+  for (const kind of ['fan', 'duan', 'tou']) {
+    const sc = M.SCENES[kind], el = document.createElement('section'); el.className = 'end';
+    el.innerHTML = '<div><div class="screen"><video muted playsinline preload="auto"></video></div><div class="tl" tabindex="0" role="slider" aria-label="時間軸"><div class="rail"></div><div class="fill"></div></div></div>'
+      + '<div class="side"><h2><span class="big"></span><span class="t"></span></h2><p class="idea"></p><div class="btns"></div><p class="vdesc"></p></div>';
+    const vid = el.querySelector('video'); vid.src = VIDEOS[kind]; vid.addEventListener('loadedmetadata', () => { if (!cur || cur.kind !== kind) vid.currentTime = REST[kind]; }, { once: true }); vid.setAttribute('aria-label', '結局「' + sc.name + '」的畫面');
+    el.querySelector('.big').textContent = sc.name; el.querySelector('.t').textContent = '結局「' + sc.name + '」· ' + sc.len + ' 息';
+    el.querySelector('.idea').textContent = IDEAS[kind]; el.querySelector('.vdesc').textContent = VDESC.a + '　' + VDESC.b;
+    const tl = el.querySelector('.tl');
+    sc.marks.forEach(([t, lab], i) => {
+      const m = document.createElement('div'); m.className = 'mk'; m.style.left = (t / sc.len * 100) + '%'; tl.appendChild(m);
+      const b = document.createElement('div'); b.className = 'lb' + (i % 2 ? ' up' : ''); b.style.left = Math.min(94, Math.max(6, t / sc.len * 100)) + '%'; b.textContent = lab; tl.appendChild(b);
+    });
+    const btns = el.querySelector('.btns'), bt = {};
+    for (const [v, lab] of M.VARIANTS.concat([['none', '只有畫面與提示聲']])) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'play' + (v === 'none' ? ' ghost' : ''); b.textContent = '▶ ' + lab; b.addEventListener('click', () => start(kind, v, 0)); btns.appendChild(b); bt[v] = b;
+    }
+    const seekAt = (ev) => { const r = tl.getBoundingClientRect(), t = Math.max(0, Math.min(sc.len - 0.05, (ev.clientX - r.left) / r.width * sc.len)); start(kind, cur && cur.kind === kind ? cur.v : 'a', t); };
+    tl.addEventListener('pointerdown', seekAt);
+    tl.addEventListener('keydown', (ev) => { if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return; ev.preventDefault(); const t = Math.max(0, Math.min(sc.len - 0.1, vid.currentTime + (ev.key === 'ArrowRight' ? 1 : -1))); start(kind, cur && cur.kind === kind ? cur.v : 'a', t); });
+    vid.addEventListener('ended', () => { if (cur && cur.kind === kind) finish(true); });
+    box.appendChild(el); S[kind] = { el, vid, tl, fill: el.querySelector('.fill'), bt, sc };
+  }
+  function vol() { return Math.pow(+volEl.value / 100, 1.6) * 1.75; }
+  function ensure() {
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) { nowEl.textContent = '這個瀏覽器不支援 Web Audio，聽不了。'; return false; }
+    ctx = new AC(); master = ctx.createGain(); master.gain.value = vol(); master.connect(ctx.destination);
+    if (window.SFX) { SFX.ctx = ctx; SFX.out = ctx.createGain(); SFX.out.gain.value = 0.45; SFX.out.connect(master); SFX.muted = false; const n = ctx.sampleRate, b = ctx.createBuffer(1, n, n), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; SFX.noiseBuf = b; }
+    return true;
+  }
+  function finish(ended) {
+    if (!cur) return; const c = cur; cur = null;
+    if (c.h) c.h.stop(ended ? 0.6 : 0.2); for (const t of c.timers) clearTimeout(t);
+    const s = S[c.kind]; if (!ended) s.vid.pause(); paint();
+  }
+  function start(kind, v, at) {
+    if (!ensure()) return; if (ctx.state === 'suspended') ctx.resume();
+    if (cur) finish(false);
+    for (const k in S) if (k !== kind) { S[k].vid.pause(); }
+    const s = S[kind], vid = s.vid; cur = { kind, v, h: null, timers: [], at };
+    const me = cur;
+    const go = () => {
+      if (cur !== me) return;
+      const t0 = vid.currentTime;
+      if (v !== 'none') me.h = M.play(ctx, master, kind, v, { offset: t0 });
+      if (cuesEl.checked && window.SFX) for (const [t, fn] of s.sc.cues) if (t >= t0 - 0.02 && SFX[fn]) me.timers.push(setTimeout(() => { if (cur === me) SFX[fn](); }, (t - t0) * 1000 + 120));
+    };
+    vid.pause(); vid.currentTime = at;
+    const run = () => { vid.play().then(() => { if (vid.readyState >= 2) go(); else vid.addEventListener('playing', go, { once: true }); }).catch(() => { nowEl.textContent = '畫面播不起來（瀏覽器擋住了），再按一次試試。'; cur = null; paint(); }); };
+    if (Math.abs(vid.currentTime - at) < 0.05 && !vid.seeking) run(); else vid.addEventListener('seeked', run, { once: true });
+    paint();
+  }
+  function paint() {
+    for (const k in S) { const on = !!cur && cur.kind === k; S[k].el.classList.toggle('on', on); for (const v in S[k].bt) S[k].bt[v].classList.toggle('on', on && cur.v === v); }
+    stopBtn.disabled = !cur;
+    if (cur) { const lab = (M.VARIANTS.find(x => x[0] === cur.v) || [0, '只有畫面與提示聲'])[1]; nowEl.innerHTML = '正在播：<b></b>'; nowEl.querySelector('b').textContent = '「' + M.SCENES[cur.kind].name + '」' + lab; }
+    else nowEl.textContent = ctx ? '停了。' : '還沒在播。';
+  }
+  stopBtn.addEventListener('click', () => finish(false));
+  volEl.addEventListener('input', () => { if (master) master.gain.setTargetAtTime(vol(), ctx.currentTime, 0.05); });
+  cuesEl.addEventListener('change', () => { if (cur) start(cur.kind, cur.v, S[cur.kind].vid.currentTime); });
+  function frame() { requestAnimationFrame(frame); for (const k in S) { const s = S[k]; s.fill.style.width = Math.min(100, s.vid.currentTime / s.sc.len * 100) + '%'; } }
+  requestAnimationFrame(frame);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && cur) finish(false); });
+})();
+</script>
