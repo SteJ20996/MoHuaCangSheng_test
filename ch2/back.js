@@ -1362,7 +1362,7 @@
         if (k !== 'NW') { if (s.knots) delete s.knots[k]; if (s.slack) delete s.slack[k]; const K = (this.back.knots || []).find(o => o.id === k); if (K && this.back.get(K.x, K.y) === '結') this.back.set(K.x, K.y, '維'); }
         this.applyKnots();
         s.trust = Math.max(0, U.r4((s.trust || 0) - FLIP.cutTrust)); s.cuts = (s.cuts || 0) + 1;
-        if (g.renderer) g.renderer.shake = 0.4; if (root.SFX && SFX.ram) SFX.ram();
+        if (g.renderer) g.renderer.shake = 0.4; if (!(root.CH2_ROPE && root.CH2_ROPE.snap(k, { cut: true })) && root.SFX && SFX.ram) SFX.ram();   // v0.10.77 刀剪：粗麻繩斷那一聲（ch2/rope.js；刀下去就斷，不等繃緊），沒載到才照舊撞牆那聲
         const o = this.riftO(), p = g.player; g.fx.push({ type: 'float', x: o.x, y: o.y - 0.8, text: T_('斷', 'cut', '断つ'), color: G.INK.red, t: 0, dur: 1.4 }); g.fx.push({ type: 'float', x: p.x, y: p.y - 0.8, text: T_('交情 −', 'Trust −', '交情 −') + FLIP.cutTrust, color: '#8a6a3a', t: 0, dur: 1.3 });
         const n = Object.keys(f.cut).length;
         if (n === 1) g.message(T_('一股斷了。后土的手一沉：「你剪的是哪一股，我知道。」噎鳴在一旁喊：「別剪！」', 'A strand parts. Houtu’s hands sag. “I know which one you cut.” Yeming cries out beside him: “Don’t!”', 'ひと筋が切れた。后土の手が沈む。「どれを切ったか、わかっている」噎鳴がそばで叫ぶ。「切らないで！」'));

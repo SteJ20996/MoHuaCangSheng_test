@@ -7,7 +7,7 @@ here = pathlib.Path(__file__).resolve().parent
 root = here.parent.parent
 vdir = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '.')
 tpl = (here / 'page.tpl.html').read_text(encoding='utf-8')
-code = '\n'.join((root / p).read_text(encoding='utf-8') for p in ['src/sfx.js', 'src/fightmusic.js', 'scripts/end-music/scores.js'])
+code = '\n'.join((root / p).read_text(encoding='utf-8') for p in ['src/sfx.js', 'src/fightmusic.js', 'ch2/rope.js', 'scripts/end-music/scores.js'])
 vids = {k: 'data:video/mp4;base64,' + base64.b64encode((vdir / (k + '.mp4')).read_bytes()).decode() for k in ['fan', 'duan', 'tou']}
 assert tpl.count('/*SCRIPTS*/') == 1 and tpl.count('/*VIDEOS*/') == 1
 out = root / 'dist' / 'end-music.html'
