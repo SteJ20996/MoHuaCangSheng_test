@@ -2,7 +2,7 @@
 
 由 `scripts/make-ach-icons.mjs` 從 `src/ach.js` 產生，不要手改；改了 `src/ach.js` 就重跑。API 名定了就別改（改了玩家已經拿到的會對不上）。
 
-共 67 條（Valve 對還沒建立信任的新遊戲上限 100 條）。圖示在 `assets/achievements/`：`<API名>.png` 拿到的、`<API名>_locked.png` 還沒拿到的，都是 256×256 PNG。
+共 70 條（Valve 對還沒建立信任的新遊戲上限 100 條）。圖示在 `assets/achievements/`：`<API名>.png` 拿到的、`<API名>_locked.png` 還沒拿到的，都是 256×256 PNG。
 
 **隱藏成就的提示（v0.9.59 使用者定；v0.9.60 改）**：Steam 的 Hidden 一勾，解鎖前什麼都不顯示；不勾的話名字與說明解鎖前就看得到。`FU`（服了？服了！）的名字看不出條件，所以**不勾 Hidden**、說明欄填遊戲裡那句提示（表上「說明」那欄就是要填的字；真正的條件寫在「遊戲裡解鎖後」，不填進 Steam；說明只有一欄，拿到以後照舊是那句提示）。`LOCUST`（飛蝗）、`BOLT`（雷擊不死）的名字本身就說了答案，**照舊勾 Hidden**、說明欄填真正的條件，提示只在遊戲裡看得到。
 
@@ -28,7 +28,7 @@
 | 16 | `READ` | **晴耕雨讀**：雨雪天或冬夜，在屋裡燈下讀書。 | **晴耕雨读**：雨雪天或冬夜，在屋里灯下读书。 | **Plough by Sun, Read by Rain**: Read by lamplight indoors on a day of rain or snow, or a winter night. | **晴耕雨読**：雨や雪の日、または冬の夜に、家の中の灯の下で書を読む。 |  | ○ |
 | 17 | `PILL` | **丹成**：在鼎裡煉成一顆丹。 | **丹成**：在鼎里炼成一颗丹。 | **The Elixir**: Refine an elixir in the cauldron. | **丹成**：鼎で丹を一粒錬り上げる。 |  |  |
 | 18 | `SHIP` | **刳木為舟**：造一艘船，放下水。 | **刳木为舟**：造一艘船，放下水。 | **Hollowing Wood for a Boat**: Build a boat and put it in the water. | **刳木為舟**：船を一艘造り、水に下ろす。 |  | ○ |
-| 19 | `ISLE` | **乘桴**：登上本島以外、有名字的陸塊（四百格以上；地界的島、無名的孤嶼不算）。「乘桴浮于海。」 | **乘桴**：登上本岛以外、有名字的陆块（四百格以上；地界的岛、无名的孤屿不算）。「乘桴浮于海。」 | **Afloat on a Raft**: Set foot on a named landmass beyond your home island (400 tiles or more; territory islands and nameless islets do not count). | **乗桴**：本島の外の、名のある陸塊（四百マス以上。地界の島や名もない孤島は数えない）に上陸する。「桴に乗りて海に浮かばん。」 |  | ○ |
+| 19 | `ISLE` | **乘桴**：登上本島以外、有名字的陸塊（夠大的陸地才有名字；地界的島、無名的孤嶼不算）。「乘桴浮于海。」 | **乘桴**：登上本岛以外、有名字的陆块（够大的陆地才有名字；地界的岛、无名的孤屿不算）。「乘桴浮于海。」 | **Afloat on a Raft**: Set foot on a named landmass beyond your home island (only large lands have names; territory islands and nameless islets do not count). | **乗桴**：本島の外の、名のある陸塊（名があるのは大きな陸だけ。地界の島や名もない孤島は数えない）に上陸する。「桴に乗りて海に浮かばん。」 |  | ○ |
 | 20 | `TOTEM` | **山海衣**：穿上山海衣：膽氣十六重、五件衣甲穿齊、至少一件鎢鋼。 | **山海衣**：穿上山海衣：胆气十六重、五件衣甲穿齐、至少一件钨钢。 | **Raiment of Mountains and Seas**: Wear the Raiment: courage tier 16, all five pieces worn, at least one of tungsten steel. | **山海衣**：山海衣をまとう：胆力十六段、五つの装備をそろえ、うち一つ以上がタングステン鋼。 |  |  |
 | 21 | `GOD` | **神兵**：鑄成一件神兵。 | **神兵**：铸成一件神兵。 | **Divine Weapon**: Forge a divine weapon. | **神兵**：神兵を一振り鋳る。 |  |  |
 | 22 | `GATES` | **通衢**：點亮十處傳送點。 | **通衢**：点亮十处传送点。 | **Crossroads**: Light ten waypoints. | **通衢**：転送点を十か所灯す。 |  |  |
@@ -73,7 +73,10 @@
 | 61 | `YD_BAODE` | **報德**：挪開石頭，放了石下的玄狐。 | **报德**：挪开石头，放了石下的玄狐。 | **Repaid Virtue**: Shift the stone and free the black fox pinned beneath it. | **報徳**：石をどけて、下敷きの玄狐を放す。 |  |  |
 | 62 | `YD_TUO` | **拓**：用拓片讀出西南壁上的反字。 | **拓**：用拓片读出西南壁上的反字。 | **Rubbing**: Read the reversed words on the southwestern wall with a rubbing. | **拓**：拓片で南西の壁の裏返しの字を読む。 |  |  |
 | 63 | `YD_TIDE` | **退潮**：東南退潮時，拾起漂來的東西。 | **退潮**：东南退潮时，拾起漂来的东西。 | **The Ebb**: At low tide in the southeast, pick up what drifted down. | **引き潮**：南東の引き潮に、漂ってきたものを拾う。 |  |  |
-| 64 | `YD_TOU` | **透**：讓光穿過紙：結局「透」。 | **透**：让光穿过纸：结局「透」。 | **Through**: Let the light through the paper: the ending “Through”. | **透**：光に紙を透させる：結末「透」。 |  |  |
-| 65 | `YD_DUAN` | **斷**：剪斷四股繩：結局「斷」。 | **断**：剪断四股绳：结局「断」。 | **Severed**: Cut all four strands: the ending “Severed”. | **断**：四本の縄を断つ：結末「断」。 |  |  |
-| 66 | `YD_FAN` | **翻**：紙有兩面。（遊戲裡解鎖後：看著紙翻過去。） | **翻**：纸有两面。（遊戲裡解鎖後：看着纸翻过去。） | **Turned Over**: Paper has two sides.（遊戲裡解鎖後：Watch the paper turn over.） | **翻る**：紙には二つの面がある。（遊戲裡解鎖後：紙がめくれるのを見届ける。） | 不勾（遊戲裡隱藏，Steam 上露提示） |  |
-| 67 | `YD_OMEN` | **不祥**：燕子跟著天時走。（遊戲裡解鎖後：在紙背殺了一隻燕。） | **不祥**：燕子跟着天时走。（遊戲裡解鎖後：在纸背杀了一只燕。） | **Ill Omen**: Swallows keep to the seasons.（遊戲裡解鎖後：Kill a swallow on the back of the paper.） | **不祥**：燕は天の時に従う。（遊戲裡解鎖後：紙の裏で燕を一羽殺す。） | 不勾（遊戲裡隱藏，Steam 上露提示） |  |
+| 64 | `YD_QIONGQI` | **從首始**：斃了窮奇。〈海內北經〉「窮奇狀如虎，有翼，食人從首始」。 | **从首始**：毙了穷奇。〈海内北经〉「穷奇状如虎，有翼，食人从首始」。 | **From the Head First**: Slay Qiongqi. “Qiongqi is shaped like a tiger, winged; it eats people from the head first” (Classic of the Lands within the Seas: North). | **首より始む**：窮奇を倒す。〈海内北経〉「窮奇は状虎の如く、翼有り、人を食らふに首より始む」。 |  |  |
+| 65 | `YD_TAOWU` | **頑嚚**：斃了檮杌。《左傳·文公十八年》「告之則頑，舍之則嚚」。 | **顽嚚**：毙了梼杌。《左传·文公十八年》「告之则顽，舍之则嚚」。 | **Stubborn and Bawling**: Slay Taowu. “Tell it and it is stubborn; leave it be and it bawls” (Zuo Zhuan, Duke Wen 18). | **頑嚚**：檮杌を倒す。《左伝・文公十八年》「之に告ぐれば則ち頑、之を舎けば則ち嚚」。 |  |  |
+| 66 | `YD_TAOTIE` | **害及其身**：斃了饕餮。《呂氏春秋·先識》「食人未咽，害及其身」。 | **害及其身**：毙了饕餮。《吕氏春秋·先识》「食人未咽，害及其身」。 | **The Harm Reaches Its Own Body**: Slay Taotie. “It ate a man and before it could swallow, the harm reached its own body” (Lüshi Chunqiu, Foreknowledge). | **害其の身に及ぶ**：饕餮を倒す。《呂氏春秋・先識》「人を食らひて未だ咽まざるに、害其の身に及ぶ」。 |  |  |
+| 67 | `YD_TOU` | **透**：讓光穿過紙：結局「透」。 | **透**：让光穿过纸：结局「透」。 | **Through**: Let the light through the paper: the ending “Through”. | **透**：光に紙を透させる：結末「透」。 | 是（遊戲裡的提示：紙薄的地方，光過得去。） |  |
+| 68 | `YD_DUAN` | **斷**：剪斷四股繩：結局「斷」。 | **断**：剪断四股绳：结局「断」。 | **Severed**: Cut all four strands: the ending “Severed”. | **断**：四本の縄を断つ：結末「断」。 | 是（遊戲裡的提示：繩是能剪的。） |  |
+| 69 | `YD_FAN` | **翻**：紙有兩面。（遊戲裡解鎖後：看著紙翻過去。） | **翻**：纸有两面。（遊戲裡解鎖後：看着纸翻过去。） | **Turned Over**: Paper has two sides.（遊戲裡解鎖後：Watch the paper turn over.） | **翻る**：紙には二つの面がある。（遊戲裡解鎖後：紙がめくれるのを見届ける。） | 不勾（遊戲裡隱藏，Steam 上露提示） |  |
+| 70 | `YD_OMEN` | **不祥**：燕子跟著天時走。（遊戲裡解鎖後：在紙背殺了一隻燕。） | **不祥**：燕子跟着天时走。（遊戲裡解鎖後：在纸背杀了一只燕。） | **Ill Omen**: Swallows keep to the seasons.（遊戲裡解鎖後：Kill a swallow on the back of the paper.） | **不祥**：燕は天の時に従う。（遊戲裡解鎖後：紙の裏で燕を一羽殺す。） | 不勾（遊戲裡隱藏，Steam 上露提示） |  |

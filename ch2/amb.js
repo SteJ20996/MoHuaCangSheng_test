@@ -1,7 +1,7 @@
-// 紙背（幽都）的背景聲試聽稿（v0.10.75；〈一百七十四〉說好先做試聽、聽過再放進遊戲）。
-// 掛在 src/amb.js 的 AMB 上（同一個 Runner、同一套 k.loop／filt／tone／hit／bell），只加幾處 ch2: true 的；試聽頁只列這幾處和現在借用的「洞窟」。
-// 使用者挑了以後，挑中的搬進 ch2/（第二章的 depot），遊戲照人站的地方換（地道、黑水邊、若木根下、塊尖大廳、透以後）。
-// 每一處的底都一樣：很低的悶響（紙身）＋紙一繃一鬆（十秒上下一回，像慢慢呼吸）；上面各加這一處自己的聲音。
+// 第二章：紙背（幽都）的背景聲（v0.10.75 試聽稿 scripts/ambience-ch2/；v0.10.76 使用者：「跟著你的建議走」，五種全收，docs/DAILY.md〈二百二十九〉〈二百三十〉）。
+// 掛在 src/amb.js 的 AMB 上（同一個 Runner、同一套 k.loop／filt／tone／hit／bell），加五處 ch2: true 的；在哪裡放哪一處由 back.js 的 ambScene() 挑：
+//   囟、塊尖的大廳＝丁 yd-hall；若木根下＝丙 yd-roots；黑水邊＝乙 yd-black；透以後地上白天＝戊 yd-lit；別處＝甲 yd-tunnel。
+// 每一處的底都一樣：很低的悶響（紙身）＋紙一繃一鬆（十秒上下一回，像慢慢呼吸）；上面各加這一處自己的聲音。響度都調到跟洞窟一樣（−28 LUFS，scripts/ambience-ch2/render.mjs 量）。
 (function (root) {
   'use strict';
   const A = root.AMB; if (!A || !A.SCENES) return;
