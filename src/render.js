@@ -431,6 +431,17 @@
       }
       ctx.restore();
     }
+    drawSkylight(px, py, T, t, i) {   // v0.10.74（使用者選甲，DAILY〈二百二十八〉）地上的天窗：鑿開的一竅在地上那一面是一個小孔，毛邊照 drawTear 地上那一面，孔裡是囟透上來的光
+      const ctx = this.ctx, N = 14, r0 = T * 0.3, tw = 0.8 + 0.2 * Math.sin(t * 1.3 + i * 1.7), P = [];
+      for (let k = 0; k < N; k++) { const a = k / N * Math.PI * 2, r = r0 * (0.78 + 0.34 * this.fxRnd(i * 97 + 3, k)); P.push([px + Math.cos(a) * r, py + Math.sin(a) * r * 0.9]); }
+      const path = () => { ctx.beginPath(); P.forEach(([x, y], k) => (k ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+      ctx.save();
+      ctx.globalAlpha = 0.3 * tw; ctx.drawImage(this.bloom, px - T * 0.9, py - T * 0.9, T * 1.8, T * 1.8); ctx.globalAlpha = 1;
+      ctx.save(); ctx.shadowColor = 'rgba(60,44,28,0.45)'; ctx.shadowBlur = T * 0.18; path(); ctx.fillStyle = '#2a2420'; ctx.fill(); ctx.restore();
+      ctx.save(); path(); ctx.clip(); const gr = ctx.createRadialGradient(px, py, 0, px, py, r0 * 1.1); gr.addColorStop(0, 'rgba(255,248,224,' + (0.95 * tw) + ')'); gr.addColorStop(0.6, 'rgba(242,217,138,' + (0.75 * tw) + ')'); gr.addColorStop(1, 'rgba(120,96,52,0.9)'); ctx.fillStyle = gr; ctx.fillRect(px - T, py - T, T * 2, T * 2); ctx.restore();
+      path(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, T * 0.045); ctx.strokeStyle = '#fbf6ea'; ctx.stroke(); ctx.lineWidth = Math.max(0.6, T * 0.018); ctx.strokeStyle = 'rgba(150,128,92,0.7)'; ctx.stroke();
+      ctx.restore();
+    }
     drawStains(g, ox, oy, x0, x1, y0, y1, k) {   // 在紙背低頭看紙（v0.10.0，〈一百四十三〉）：地上每一字的墨從背面透出來——反著、糊開（認不出字），只在燈帽照得到的地方（六格清楚、六到十格漸淡）
       const ctx = this.ctx, T = this.tile, p = g.player, F = g.front; if (!F) return;
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -686,6 +697,7 @@
     draw(g, dt, now) {
       const ctx = this.ctx, T = this.tile, w = this.w, h = this.h, world = g.world, p = g.player;
       const back = this.back = !!(g.under && g.under()), ch2 = g.ch2 || null, lookK = back && ch2 ? ch2.lookK() : 0, crackAt = ch2 && ch2.crack ? ch2.crack() : null;
+      const skyL = !back && ch2 && ch2.skylights ? ch2.skylights() : null, skySet = skyL && skyL.length ? new Set(skyL.map((o) => U.key(o.x, o.y))) : null;   // v0.10.74 地上的天窗（透以後）：那幾格不寫字，等地上的字畫完再畫孔
       const jig = back && ch2 && ch2.jig ? ch2.jig() : null;   // v0.10.31 紙背：挨了一下的石壁，壁字一震（ch2/back.js 的 jig()；平常是 null）   // v0.10.0 紙背：黑紙白字（drawGlyph 換色）、低頭看紙的墨痕、地縫
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       // —— 相機：跟著玩家，略帶遲滯
@@ -741,7 +753,8 @@
           continue;
         }
         if (ch === '白' || world.isBig(x, y) || (ch === '舟' && world.shipCells.has(U.key(x, y)))) continue;      // 大字地標、停著的船整體另畫
-        if (ch === '罅' && crackAt) continue;   // 地縫（v0.10.0）整條等地上的字畫完再畫
+        if (ch === '罅' && crackAt) continue;
+        if (skySet && skySet.has(U.key(x, y))) continue;   // v0.10.74 天窗那一格不寫字（底下是空地或矮草）   // 地縫（v0.10.0）整條等地上的字畫完再畫
         const r = U.hash2(x, y, 99);
         let rot = ((r & 255) / 255 - 0.5) * 0.16, scale = (0.84 + ((r >>> 8) & 255) / 255 * 0.16) * d.vis[0];
         let dx = ((r >>> 16) & 255) / 255 * 4 - 2, dy = ((r >>> 24) & 255) / 255 * 4 - 2, alpha = d.vis[1];
@@ -790,6 +803,8 @@
         this.drawGlyph('罅', G.INK.black, ox + (crackAt[0] + 3.05) * T, oy + (crackAt[1] + 1.55) * T, T * 0.7, 0.05, 0.9);
         if (back) lights.push({ x: crackAt[0] + 1, y: crackAt[1], cx: crackAt[0] + 1.5, cy: crackAt[1] + 0.9, r: 2.8, c: [239, 229, 207] });
       }
+      {   // v0.10.74 地上的天窗（透以後，地縫上方七個孔；只是畫，不算光源、不擋東西）
+        if (skyL) for (const o of skyL) { if (o.x < x0 - 1 || o.x > x1 + 1 || o.y < y0 - 1 || o.y > y1 + 1) continue; this.drawSkylight(ox + (o.x + 0.5) * T, oy + (o.y + 0.5) * T, T, now, o.i); lights.push({ x: o.x, y: o.y, cx: o.x + 0.5, cy: o.y + 0.5, r: 1.4, c: [246, 226, 170] }); } }
       for (const e of g.ents.list) if (e.glow) lights.push({ x: e.x, y: e.y, cx: e.rx + 0.5, cy: e.ry + 0.5, r: e.glow.r, c: e.glow.c });   // v0.10.33 生靈身上帶的光（第二章帶路的黃獸、后土：e.glow）
       if (lookK > 0.01) this.drawStains(g, ox, oy, x0, x1, y0, y1, lookK);
       for (const [wv, cells] of waveGl) {   // v0.9.91 浪的字：湧一格一個小字、淡、輕輕起伏；濤兩格一個大字（約湧的兩倍半）、深藍、跨著浪頭與浪身兩排，浪頭前緣捲一道白沫；兩端收細

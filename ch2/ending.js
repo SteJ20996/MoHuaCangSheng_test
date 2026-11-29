@@ -206,7 +206,7 @@
     tou: () => ({
       len: 17.2, swap: 16.0,
       caps: [
-        [1.8, 5.5, T_('后土鬆開了總繩。紙沒有翻過去：光從四角的長明株穿過紙，兩面都亮著。', 'Houtu lets go of the headrope. The paper does not turn over: light passes through it from the ever-bright trees at the four corners, and both sides are lit.', '后土が総縄を離した。紙はめくり返らない。四隅の長明株から光が紙を透し、両面とも明るい。')],
+        [1.8, 5.5, T_('光從囟裡往上穿，四角的長明株跟著亮了。紙沒有翻過去，兩面都亮著。', 'Light rises up through the fontanel, and the ever-bright trees at the four corners light up after it. The paper does not turn over; both sides are lit.', '光が囟から上へ抜け、四隅の長明株がそれに続いて灯った。紙はめくり返らず、両面とも明るい。')],   // v0.10.74（使用者選甲，DAILY〈二百二十八〉）：后土鑿完七竅那一下已經鬆手，光是從囟往上穿；畫面不動
         [6.8, 9.3, T_('「若闕地及泉，隧而相見，其誰曰不然？」', '“If you dig down to the springs and meet in a tunnel, who will say you have broken your word?”', '「若し地を闕ちて泉に及び、隧して相見えば、其れ誰か然らずと曰はん」') + ZUO()],
         [9.4, 11.1, SAY(T_('后土', 'Houtu', '后土'), T_('「大隧之中，其樂也融融。」', '“Within the great tunnel, the joy is warm and full.”', '「大隧の中、其の楽しみや融融たり」'))],
         [11.2, 12.9, SAY(T_('你', 'You', 'お前'), T_('「大隧之外，其樂也洩洩。」', '“Outside the great tunnel, the joy flows free.”', '「大隧の外、其の楽しみや洩洩たり」'))],
@@ -365,5 +365,5 @@
     else if (kind === 'duan') { for (const s of [1.8, 2.4, 3.0, 3.6]) cue(s, SFX.ram); cue(4.55, SFX.ram); cue(12.9, SFX.learn); }
     else { cue(1.6, SFX.learn); cue(8.8, SFX.learn); cue(14.5, SFX.learn); }
   }
-  root.CH2_END = { play, stop: () => stop(true), seek: (sec) => { if (S) S.t0 = performance.now() - sec * 1000; }, get on() { return !!S; }, get kind() { return S ? S.kind : null; }, len: (k) => SCENES[k] ? SCENES[k]().len : 0 };   // seek 給測試跳到第幾息
+  root.CH2_END = { play, stop: () => stop(true), seek: (sec) => { if (S) S.t0 = performance.now() - sec * 1000; }, get on() { return !!S; }, get kind() { return S ? S.kind : null; }, len: (k) => SCENES[k] ? SCENES[k]().len : 0, caps: (k) => SCENES[k] ? SCENES[k]().caps.map((c) => c[2]) : [] };   // seek 給測試跳到第幾息
 })(window);

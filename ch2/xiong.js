@@ -23,7 +23,7 @@
 //     吃的：吞了，饑降六十，不咬你；不回命（封豨吃桑回命，這裡不重複）。
 //     別的：咬你一口，冒于貨賄：從囊裡叼走一樣東西。聚斂積實：斃了，叼走的全吐出來還你。
 //   大廳邊上卡著幾塊天柱的碎屑（柱），帶鎬就鑿得出柱石（back.js 的 backTile）。
-//   斃了：往圓心的那一截骨縫鬆了。v0.10.60 做了囟，可是往囟的路是立冬那一戰順總繩過去，沒有照 slain(C, 'tt') 開——饕餮目前可以不打；要不要變成必經待使用者定（DAILY〈二百二十七〉二之 1）。
+//   斃了：往圓心的那一截骨縫鬆了。v0.10.74（使用者選甲，DAILY〈二百二十八〉）起是必經：四條都繫上了、饕餮還在，斗柄卡著不起立冬倒數（back.js 的 ttHold()），斃了才起。
 (function (root) {
   'use strict';
   const U = root.U, G = root.G, DB = G.DB, tr = root.tr;
@@ -358,13 +358,14 @@
   }
   function kill(C, g, e) {
     C.slainT = performance.now();   // v0.10.58 戰鬥音樂收在「贏」的那一聲（game.js 的 musicTick）
-    if (e.type === '饕餮') {   // v0.10.51 斃了：往圓心的那一截骨縫鬆了（往囟的路還沒照它開，見檔頭）
+    if (e.type === '饕餮') {   // v0.10.51 斃了：往圓心的那一截骨縫鬆了；v0.10.74 起四條都繫上了的話，斗柄跟著鬆、起立冬倒數
+      const hold = !!(C.ttHold && C.ttHold());   // v0.10.74：四條都繫上了、斗柄一直卡著——這一下才起倒數（winterTick 下一息起算）
       const s = st(C); s.xiong = Object.assign({}, s.xiong || {}, { tt: g.day() });
       C.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(TT.cour, 'kill');
       if (C.addTrust) C.addTrust(3);
       if (g.renderer) g.renderer.shake = 0.6; if (root.SFX && SFX.fuse) SFX.fuse();
       const back = disgorge(g, s); delete s.tt;   // 聚斂積實：叼走的全吐出來
-      g.toast(T_('饕餮斃', 'Taotie slain', '饕餮を倒した'), T_('那顆頭張著嘴僵住了，再也合不攏' + (back ? '，叼走的東西一件一件吐了出來' : '') + '。卡著牠的骨縫鬆開了——是往圓心的那一截。膽氣 +', 'The head freezes with its jaws open and will never close them again' + (back ? ', and everything it snatched comes back up, piece by piece' : '') + '. The bone seam that held it works loose: the stretch that runs toward the centre. Courage +', 'その頭は口を開けたまま固まり、もう閉じない' + (back ? '。くわえていったものが一つずつ吐き出された' : '') + '。挟んでいた骨の縫い目が緩んだ——中心へ向かう一節だ。胆力 +') + g.shown('cour', got), 9000);
+      g.toast(T_('饕餮斃', 'Taotie slain', '饕餮を倒した'), T_('那顆頭張著嘴僵住了，再也合不攏' + (back ? '，叼走的東西一件一件吐了出來' : '') + '。卡著牠的骨縫鬆開了——是往圓心的那一截。' + (hold ? '斗柄跟著鬆了，往西北轉了一格：三天後立冬。' : '') + '膽氣 +', 'The head freezes with its jaws open and will never close them again' + (back ? ', and everything it snatched comes back up, piece by piece' : '') + '. The bone seam that held it works loose: the stretch that runs toward the centre. ' + (hold ? 'The Dipper’s handle comes loose with it and turns a notch northwest: three days to the Beginning of Winter. ' : '') + 'Courage +', 'その頭は口を開けたまま固まり、もう閉じない' + (back ? '。くわえていったものが一つずつ吐き出された' : '') + '。挟んでいた骨の縫い目が緩んだ——中心へ向かう一節だ。' + (hold ? '斗柄もいっしょに緩み、北西へ一目盛り回った。三日後に立冬。' : '') + '胆力 +') + g.shown('cour', got), 9000);
       g.barSig = ''; if (g.save) g.save();
       return true;
     }
@@ -473,9 +474,10 @@
 
   function ttStep(C, g) {   // v0.10.51 back.js 的 nextSteps() 問這裡：大幽繫了一角、饕餮還在（另一條還鬆著也列）
     const L = lair(C, 1); if (!ttLoose(C) || twLoose(C) || !L) return null;
-    return { id: 'ch2-tt', cat: 'main', w: 66, at: C.whereText(L.x, L.y), help: '饕餮',
-      t: T_('去大幽塊尖的大廳，斃饕餮', 'Go to the hall at Dayou’s tip and slay the taotie', '大幽の先の大広間へ行き、饕餮を倒す'),
-      d: T_('大幽繫上了一角，卡在塊尖（七點鐘那頭、靠圓心）的饕餮醒了。牠只有頭，刀兵傷不了；牠咬的是你手上的東西。帶幾樣土伯角、柱石或角燈（大廳邊上也有柱可鑿），等牠頭上從「飽」到「饞」、「饕」，選中拿在手上讓牠咬：害及其身，越餓傷得越重。拿著吃的，牠只吞吃的、餓得慢些；什麼都沒拿，牠會叼走囊裡的東西（斃了吐出來還你）。', 'With one corner of Dayou tied, the taotie wedged at its tip (toward seven o’clock, near the centre) has woken. It is only a head, and blades do nothing to it; it bites whatever you are holding. Bring some Tubo horns, pillar stones or horn lanterns (there are pillar shards to chip at the edge of the hall too), wait until the word over its head goes from sated to craving or ravenous, select one in your bag and let it bite: the harm reaches its own body, and the hungrier it is the worse. Hold food and it swallows only the food and grows hungry more slowly; hold nothing of the sort and it snatches something from your bag (it gives it all back when slain).', '大幽の一隅を結ぶと、先（七時の方角、中心寄り）に挟まっていた饕餮が目を覚ました。頭だけで、刃はまるで効かない。噛みつくのは手に持ったものだ。土伯角・柱石・角灯をいくつか持ち（大広間の端にも削れる柱がある）、頭上が「飽」から「饞」「饕」に進んだら、袋で選んで噛ませろ。害其の身に及ぶ——飢えるほど傷は深い。食べ物を持てば食べ物だけを呑み、飢えが遅くなる。何も持たなければ袋のものをくわえていく（倒せば返ってくる）。') };
+    const hold = !!(C.ttHold && C.ttHold());   // v0.10.74 四條都繫上了：斗柄卡著，這張排最前面
+    return { id: 'ch2-tt', cat: 'main', w: hold ? 84 : 66, at: C.whereText(L.x, L.y), help: '饕餮',
+      t: hold ? T_('斗柄卡住了：斃饕餮', 'The Dipper is stuck: slay the taotie', '斗柄が止まった：饕餮を倒す') : T_('去大幽塊尖的大廳，斃饕餮', 'Go to the hall at Dayou’s tip and slay the taotie', '大幽の先の大広間へ行き、饕餮を倒す'),
+      d: T_((hold ? '四條維都繫上了，斗柄卻卡著不動：饕餮卡在大幽塊尖（七點鐘那頭、靠圓心），咬著往圓心那一截。斃了牠，斗柄才往西北轉，三天後立冬。' : '大幽繫上了一角，卡在塊尖（七點鐘那頭、靠圓心）的饕餮醒了。') + '牠只有頭，刀兵傷不了；牠咬的是你手上的東西。帶幾樣土伯角、柱石或角燈（大廳邊上也有柱可鑿），等牠頭上從「飽」到「饞」、「饕」，選中拿在手上讓牠咬：害及其身，越餓傷得越重。拿著吃的，牠只吞吃的、餓得慢些；什麼都沒拿，牠會叼走囊裡的東西（斃了吐出來還你）。', (hold ? 'All four cords are tied, yet the Dipper’s handle is stuck: the taotie wedged at the tip of Dayou (toward seven o’clock, near the centre) has its teeth in the stretch toward the centre. Only when it is slain will the handle turn northwest, with the Beginning of Winter three days later. ' : 'With one corner of Dayou tied, the taotie wedged at its tip (toward seven o’clock, near the centre) has woken. ') + 'It is only a head, and blades do nothing to it; it bites whatever you are holding. Bring some Tubo horns, pillar stones or horn lanterns (there are pillar shards to chip at the edge of the hall too), wait until the word over its head goes from sated to craving or ravenous, select one in your bag and let it bite: the harm reaches its own body, and the hungrier it is the worse. Hold food and it swallows only the food and grows hungry more slowly; hold nothing of the sort and it snatches something from your bag (it gives it all back when slain).', (hold ? '四本の維は結ばれたのに、斗柄が引っかかって動かない。大幽の先（七時の方角、中心寄り）に挟まった饕餮が、中心へ向かう一節に噛みついている。倒してはじめて斗柄は北西へ回り、三日後に立冬となる。' : '大幽の一隅を結ぶと、先（七時の方角、中心寄り）に挟まっていた饕餮が目を覚ました。') + '頭だけで、刃はまるで効かない。噛みつくのは手に持ったものだ。土伯角・柱石・角灯をいくつか持ち（大広間の端にも削れる柱がある）、頭上が「飽」から「饞」「饕」に進んだら、袋で選んで噛ませろ。害其の身に及ぶ——飢えるほど傷は深い。食べ物を持てば食べ物だけを呑み、飢えが遅くなる。何も持たなければ袋のものをくわえていく（倒せば返ってくる）。') };
   }
 
   function place(C) {   // 大地圖的指路：塊尖的大廳
