@@ -7093,6 +7093,26 @@ const result = await page.evaluate(async () => {
             shape && mutedNull && srcOk && cutOk && endOk, { shape, same, pk, mutedNull, srcOk, cutOk, calls: endCalls, rams: endRams });
           g.paused = paused0;
         }
+        { // v0.10.78 結局音樂進遊戲（ch2/endmusic.js；使用者「照建議」：透甲、斷乙、翻甲，提示聲留著，尾聲照試聽稿；DAILY〈二百三十六〉）
+          const EM = window.END_MUSIC, o0 = { ctx: SFX.ctx, out: SFX.out, muted: SFX.muted }, ac = new AudioContext(), aout = ac.createGain(); aout.connect(ac.destination);
+          Object.assign(SFX, { ctx: ac, out: aout, muted: false }); const mo0 = g.musicOn, ao0 = g.ambOn, wx0 = g.wxHere, r = {};
+          r.choice = EM.CHOICE.tou === 'a' && EM.CHOICE.duan === 'b' && EM.CHOICE.fan === 'a' && EM.SCENES.tou.total > EM.SCENES.tou.len;
+          setFlip(); r.fightBefore = g.fightKind(); C.ending = 'duan'; r.fightDuring = g.fightKind();   // 翻紙的狀態還在，可是演結局時不算在打
+          g.musicOn = true; CH2_END.play(g, 'duan', () => { }, () => { });
+          r.started = EM.busy() && EM.current.kind === 'duan' && EM.current.v === 'b' && !EM.inCoda();
+          g.musicTick(0.1, true); r.gainBase = Math.abs((g.endGain || 0) - AMB.state().base) < 0.003 && EM.busy();   // 演的時候遊戲停著：大小照 base，不跟著暫停壓低
+          CH2_END.stop(); C.ending = null; delete st.flip;   // 跳過：音樂接到尾聲
+          r.coda = EM.busy() && EM.inCoda() && EM.pos() > EM.CODA_AT.duan - 0.3 && EM.pos() < EM.CODA_AT.duan + 0.3;
+          g.wxHere = () => ''; g.ambOn = true; g.ambT = 0; g.ambTick(0.6, false); r.duck = Math.abs(AMB.state().dim - EM.DUCK) < 0.01;   // 尾聲裡背景聲讓一讓
+          const fk = g.fightKind; g.fightKind = () => 'boss'; g.musicTick(0.1, false); r.yieldFight = !EM.busy(); g.fightKind = fk; if (window.FIGHT_MUSIC) FIGHT_MUSIC.stop(0.01); g.musicKind = '';   // 打起來就讓位
+          EM.game('tou'); r.again = EM.busy(); SFX.muted = true; g.musicTick(0.1, false); r.mute = !EM.busy(); SFX.muted = false;   // 靜音就收
+          g.ambT = 0; g.ambTick(0.6, false); r.unduck = Math.abs(AMB.state().dim - 1) < 0.01;
+          g.musicOn = false; CH2_END.play(g, 'fan', () => { }, () => { }); r.offWhenMusicOff = !EM.busy(); CH2_END.stop();   // 沒開音樂（冒煙測試的預設）不放
+          EM.stopAll(0); if (window.AMB) AMB.stop(); g.musicOn = mo0; g.ambOn = ao0; if (wx0) g.wxHere = wx0; else delete g.wxHere; Object.assign(SFX, o0); try { ac.close(); } catch (e) { /* ignore */ }
+          ok('v0.10.78: the endings have their music (Through A, Severed B, Turned Over A): it starts with the scene at the same level as the fight music (not ducked by the pause the scene puts the game in), the Start-of-Winter fight no longer counts while an ending plays, skipping jumps to the coda, the coda lowers the ambience, gives way when a fight starts and stops when muted',
+            r.choice && r.fightBefore === 'gong' && r.fightDuring === '' && r.started && r.gainBase && r.coda && r.duck && r.yieldFight && r.again && r.mute && r.unduck && r.offWhenMusicOff, r);
+          g.paused = paused0;
+        }
         g.renderer.draw(g, 0.016, 1);
         p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.winter; delete st.named; delete st.namedDay; delete st.kinTold; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
         if (xi14 === undefined) delete st.xiong; else st.xiong = xi14;   // v0.10.74

@@ -2381,3 +2381,9 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - 試聽稿 `scripts/end-music/` 改用 `ch2/rope.js`（`build.py`、`render.mjs` 都載它）。
 - 試聽頁的畫面重錄（〈二百三十五〉，使用者：「畫面不穩定有嚴重抖動」）：`scripts/end-music/capture.cjs` 改用假的鐘（頁面上的 `performance.now()`、`requestAnimationFrame` 由錄影程式推，每格整整三十分之一息、畫完才截），原本照真的時間截、每格時刻忽前忽後所以抖；每秒 25 格改 30 格。遊戲本身不受影響。
 - 冒煙測試 v0.10.77：聲音每次算出來一樣、斷那一下比繃緊響得多、靜音不出聲；剪繩是粗麻繩那一聲（帶 cut）、不是撞牆；斷的結局四股照順序一股一股斷、紙落那一聲真的響（`this` 綁好）。`GAME_VER` v0.10.77。
+
+## v0.10.78 結局音樂進遊戲（使用者「照建議」：透甲、斷乙、翻甲，提示聲留著，尾聲照試聽稿；`docs/DAILY.md`〈二百三十六〉）
+- **`ch2/endmusic.js`**（`END_MUSIC`）：試聽稿 `scripts/end-music/scores.js` 搬進第二章（`index.html` 在 `ch2/rope.js` 後載；要 `FIGHT_MUSIC` 的樂器與 `CH2_ROPE`），試聽頁改載這一份。遊戲裡用的：`CHOICE`（fan 甲、duan 乙、tou 甲）、`CODA_AT`（尾聲從第幾息起：13.0／15.6／16.8）、`DUCK`=0.4（尾聲裡背景聲壓到幾成）、`game(kind, offset)`、`toCoda()`、`busy()`、`inCoda()`（結局的畫面演完、玩家拿回操作以後）、`stopAll(fade)`、`setGain()`、`pos()`；`play()` 多一層 `lvl`（`opts.gain`、`setGain()`）、回傳 `T0`。
+- **接法**：`ch2/ending.js` 開演時 `END_MUSIC.game(kind)`（`g.musicOn` 關著時不放）；按 Esc 等跳過畫面時 `toCoda()`，音樂直接接到尾聲。`src/game.js` 的 `musicTick()`：結局音樂在放時，打起來（`fightKind()` 不是空的）淡出讓位、靜音就收，大小跟戰鬥音樂同一條（演畫面時用 `AMB.state().base`，不跟著暫停壓到三成；尾聲裡照戰鬥音樂）；`ambTick()`：尾聲裡背景聲乘 `DUCK`。`src/amb.js` 的 `AMB.state()` 多報 `base`（背景聲那一條的大小，不含暫停與雨）。
+- **修**：`ch2/back.js` 的 `fightKind()` 在演結局時（`this.ending`）回空的——原本翻紙的狀態要到換場才收，演結局時一直算在跟后土打，戰鬥音樂墊在結局底下。結局音樂開演時也把還在放的戰鬥音樂收掉（0.8 息）。
+- 冒煙測試 v0.10.78：三種各用哪一份、演結局時不算在打、開演就放且大小照 `base`、跳過接到尾聲、尾聲裡背景聲壓到四成、打起來讓位、靜音收、沒開音樂不放。`GAME_VER` v0.10.78。

@@ -1,4 +1,5 @@
-// 墨畫蒼生 · 結局音樂試聽稿（2026-11-29；docs/DAILY.md〈二百二十九〉四、〈二百三十一〉）：三種結局（ch2/ending.js 的翻、斷、透）各配一段，照畫面的時間寫死（不是循環的曲子）
+// 第二章（v0.10.78）：三種結局的音樂（2026-11-29 試聽稿 scripts/end-music/ 搬進來；docs/DAILY.md〈二百二十九〉四、〈二百三十一〉–〈二百三十六〉）
+// 使用者聽過試聽頁「照建議」：透用甲、斷用乙、翻用甲，遊戲原有的提示聲留著，尾聲照試聽稿（CHOICE；遊戲裡的接法在最後一段）。試聽頁也載這一份。：三種結局（ch2/ending.js 的翻、斷、透）各配一段，照畫面的時間寫死（不是循環的曲子）
 // 借戰鬥音樂（src/fightmusic.js）的東西：同一個調（羽調五聲 A C D E G）、同一套樂器（FIGHT_MUSIC.bank()：琵琶、揚琴、箏、大阮、太鼓、大鑼、小鈸……），
 //   同一個主題（〈戰〉片頭的撥弦 D–G–E–C–A，一路往下）與回答（片尾的和弦 A–D–E–A），只是慢下來，各照結局的意思改：
 //   翻：主題倒過來（A–E–G–C–D，一路往上），低音照原樣往下，兩股反著走＝紙的兩面換了位置；白光一閃全斷，回神時只剩主題頭兩個音（又回到從前）
@@ -40,7 +41,8 @@
     const B = FM.bank(c), T0 = c.currentTime + (isOff ? 0.02 : 0.12) - off, at = (s) => T0 + s, rnd = FM.rng(kind === 'fan' ? 3 : kind === 'duan' ? 5 : 7);
     B.warm(['taiko', 'dagu', 'luo', 'ching', 'muyuL', 'muyuH', 'crash']);
     const live = new Set(), oscs = new Set(); let vk = 1;   // vk：尾聲另乘的大小（CODA_K）
-    const master = c.createGain(); master.gain.value = (TRIM[kind] && TRIM[kind][v]) || 1; master.connect(dest);
+    const lvl = c.createGain(); lvl.gain.value = opts.gain == null ? 1 : opts.gain; lvl.connect(dest);   // 遊戲裡跟戰鬥音樂同一條音量（setGain）
+    const master = c.createGain(); master.gain.value = (TRIM[kind] && TRIM[kind][v]) || 1; master.connect(lvl);
     // 兩層：第二層給「白光一閃全斷」以後的聲音（殘響也要一起斷，所以各有各的殘響）
     function layer() {
       const out = c.createGain(); out.connect(master);
@@ -112,11 +114,12 @@
     if (CODA[kind] && opts.coda !== false) { vk = (CODA_K[kind] && CODA_K[kind][v]) || 1; CODA[kind](P, v === 'a'); vk = 1; }   // 畫面演完，音樂接著放一段（回到遊戲時慢慢收）
     let stopped = false;
     return {
-      len: SCENES[kind] ? (opts.coda === false ? SCENES[kind].len : SCENES[kind].total) : 0,
+      len: SCENES[kind] ? (opts.coda === false ? SCENES[kind].len : SCENES[kind].total) : 0, T0,
+      setGain(x, tc) { const t = c.currentTime; lvl.gain.cancelScheduledValues(t); lvl.gain.setTargetAtTime(Math.max(0, x), t, tc == null ? 0.3 : tc); },
       stop(fade) {
         if (stopped) return; stopped = true; const t = c.currentTime, f = fade == null ? 0.25 : fade;
         master.gain.cancelScheduledValues(t); master.gain.setValueAtTime(master.gain.value, t); master.gain.setTargetAtTime(0, t, f / 4);
-        setTimeout(() => { for (const s of live) try { s.stop(); } catch (e) { /* 已停 */ } for (const o of oscs) try { o.stop(); } catch (e) { /* 已停 */ } try { master.disconnect(); } catch (e) { /* 已斷 */ } }, (f + 0.1) * 1000);
+        setTimeout(() => { for (const s of live) try { s.stop(); } catch (e) { /* 已停 */ } for (const o of oscs) try { o.stop(); } catch (e) { /* 已停 */ } try { master.disconnect(); lvl.disconnect(); } catch (e) { /* 已斷 */ } }, (f + 0.1) * 1000);
       },
     };
   }
@@ -305,5 +308,29 @@
     let i = 0; return L.map(([t, fn]) => (fn === 'ram' && t < 4 ? [t, 'rope:' + (i++)] : [t, fn]));
   }
 
-  root.END_MUSIC = { SCENES, SCORES, TRIM, play, rope, cuesFor, ROPE_STRAIN, VARIANTS: [['a', '甲・照畫面配'], ['b', '乙・疏']] };
+  // ---------- 遊戲裡（v0.10.78；使用者「照建議」）----------
+  // 開演時 ending.js 叫 game(kind)；跳過畫面時叫 toCoda()，直接接到尾聲（尾聲本來就是帶玩家回到遊戲的那一段）。
+  // 尾聲是在玩家拿回操作以後才放的：game.js 的 ambTick() 在尾聲裡把背景聲壓到 DUCK；musicTick() 遇到打起來（fightKind 不是空的）就讓位淡出、靜音就收，
+  // 大小跟戰鬥音樂同一條（暫停面板「背景聲」那一條）：演畫面時用 AMB.state().base（不跟著暫停壓低——演結局時遊戲本來就停著），尾聲裡照戰鬥音樂（暫停、開面板時壓到三成）。
+  const CHOICE = { fan: 'a', duan: 'b', tou: 'a' };
+  const CODA_AT = { fan: 13.0, duan: 15.6, tou: 16.8 };   // 尾聲從第幾息起（跳過畫面時從這裡接）
+  const DUCK = 0.4;   // 尾聲裡背景聲壓到幾成
+  let CUR = null;   // 遊戲裡正在放的那一段：{ h, kind, v, c }
+  function baseLevel() { const A = root.AMB, st = A && A.state ? A.state() : null; return st ? (st.base != null ? st.base : st.level / Math.max(0.05, st.dim || 1)) : 1; }
+  function stopAll(fade) { if (CUR) { try { CUR.h.stop(fade); } catch (e) { /* 已停 */ } CUR = null; } }
+  function game(kind, offset) {
+    const S = root.SFX; if (!S || !S.ctx || !S.out || S.muted || !SCENES[kind]) return null;
+    if (S.ctx.state === 'suspended') { try { S.ctx.resume(); } catch (e) { /* 等使用者按鍵 */ } }
+    stopAll(0.3);
+    const F = root.FIGHT_MUSIC; if (F && F.current && F.current()) F.stop(0.8);   // 剛打完那一場的戰鬥音樂讓開
+    const v = CHOICE[kind] || 'a';
+    try { const h = play(S.ctx, S.out, kind, v, { offset: offset || 0, gain: baseLevel() }); CUR = { h, kind, v, c: S.ctx }; return h; } catch (e) { CUR = null; return null; }
+  }
+  function pos() { return CUR ? CUR.c.currentTime - CUR.h.T0 : 0; }
+  function busy() { if (CUR && pos() >= CUR.h.len + 0.5) CUR = null; return !!CUR; }
+  function inCoda() { return busy() && !(root.CH2_END && root.CH2_END.on); }   // 尾聲＝結局的畫面演完（或跳過）、玩家拿回操作以後
+  function toCoda() { if (busy() && pos() < CODA_AT[CUR.kind]) game(CUR.kind, CODA_AT[CUR.kind]); }
+  function setGain(x, tc) { if (CUR) CUR.h.setGain(x, tc); }
+
+  root.END_MUSIC = { SCENES, SCORES, TRIM, CODA_K, play, rope, cuesFor, ROPE_STRAIN, VARIANTS: [['a', '甲・照畫面配'], ['b', '乙・疏']], CHOICE, CODA_AT, DUCK, game, toCoda, busy, inCoda, stopAll, setGain, pos, get current() { return CUR; } };
 })(typeof window !== 'undefined' ? window : globalThis);

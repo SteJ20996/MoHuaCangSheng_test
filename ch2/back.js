@@ -1199,7 +1199,7 @@
       },
       hatOut() { return g.under() && this.hatOutT > 0; },   // v0.10.40 窮奇撲首：燈帽滅著（game.js 的 hatLight() 問這裡）
       fightKind() {   // v0.10.58 戰鬥音樂（game.js 的 fightKind() 問這裡）：翻紙時跟后土那一場放 gong；紙背的三凶醒著、命條亮著放 boss
-        if (!g.under()) return '';
+        if (!g.under() || this.ending) return '';   // v0.10.78 演結局時不算在打（原本翻紙的狀態要到換場才收，戰鬥音樂一直墊在結局底下）
         const f = this.st().flip; if (f && !f.done) return 'gong';
         return root.CH2_XIONG && root.CH2_XIONG.bossBar(this, g) ? 'boss' : '';
       },

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.77';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.78';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -7710,7 +7710,8 @@
       if (want !== this.ambCand) { this.ambCand = want; this.ambSince = 0; } else this.ambSince = (this.ambSince || 0) + AMB_EVERY;
       if (want !== AMB.current() && (this.ambSince >= AMB_HOLD || !AMB.current())) AMB.want(want);
       const wx = this.wxHere(), inside = want === 'hearth' || want === 'rainroom' || want === 'cave' || want.indexOf('yd-') === 0;   // 紙背（yd-）也不跟著地上的雨壓低
-      AMB.dim(!inside && (wx === 'rain' || wx === 'thunder') ? AMB_RAIN_DIM : 1);
+      const EM = window.END_MUSIC, duck = EM && EM.inCoda && EM.inCoda() ? EM.DUCK : 1;   // v0.10.78 結局音樂的尾聲裡背景聲讓一讓
+      AMB.dim((!inside && (wx === 'rain' || wx === 'thunder') ? AMB_RAIN_DIM : 1) * duck);
     }
     ambScene() {   // 這一刻該放哪一處（'' 是不放）
       if (this.fightKind()) return '';   // v0.10.58 打大魔王時戰鬥音樂蓋過背景聲
@@ -7820,6 +7821,12 @@
     }
     musicTick(dt, halt) {   // 每半息問一次放哪一種；暫停、開著介面照背景聲壓到三成；靜音不放；斃了魔王收在「贏」的那一聲
       const kind = this.fightKind(), M = window.FIGHT_MUSIC, now = performance.now();
+      { const EM = window.END_MUSIC;   // v0.10.78 結局音樂（ch2/endmusic.js）：尾聲裡打起來就讓位、靜音就收；大小跟戰鬥音樂同一條（演畫面時不跟著暫停壓低）
+        if (EM && EM.busy && EM.busy()) {
+          if (kind || (window.SFX && SFX.muted)) EM.stopAll(kind ? 1.5 : 0.2);
+          else if (window.AMB && AMB.state) { const st = AMB.state(), on = window.CH2_END && CH2_END.on, want = U.r4(on && st.base != null ? st.base : st.level / Math.max(0.05, st.dim || 1)); if (Math.abs(want - (this.endGain || 0)) > 0.002) { this.endGain = want; EM.setGain(want, 0.3); } }
+        } else this.endGain = 0;
+      }
       const clk = this.fightClock || (this.fightClock = { kind: '', src: '', bpm: 0, beat: 0 });   // 拍子：有音樂照音樂（聽到的就是算的），沒有就照遊戲的時間數（暫停不走）
       const bpmOf = (k) => (M && M.FLAV && M.FLAV[k] ? M.FLAV[k].bpm : FIGHT_BPM[k] || 144);
       let G = null;
