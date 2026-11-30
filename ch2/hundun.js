@@ -198,7 +198,7 @@
       g.message(T_('渾敦無面目，打哪裡都沒有要害。繞到亮著的那一竅去，拿鎬鑿。', 'Hundun has no face; there is nowhere to strike. Go round to the opening that glows and chisel it with a pick.', '渾敦には面目がなく、どこを打っても急所がない。光っている竅の側へ回り、つるはしで鑿て。'));
       return true;
     }
-    if (!pick) { g.message(T_('要拿鎬才鑿得開（O 換農具）。', 'You need a pick in hand to chisel it (O to switch farm tools).', 'つるはしを手にしないと鑿てない（O で農具を替える）。')); if (root.SFX && SFX.fail) SFX.fail(); return true; }
+    if (!pick) { g.message(T_('要拿鎬才鑿得開（按 O 換農具）。', 'You need a pick in hand to chisel it (press O to switch farm tools).', 'つるはしを手にしないと鑿てない（O で農具を替える）。')); if (root.SFX && SFX.fail) SFX.fail(); return true; }
     const r = run(C); if (r.cd > 0) return true;
     if (p.sta < H.sta) { g.message(T_('力不夠了，喘口氣再鑿。', 'You are out of stamina; catch your breath before chiselling again.', '力が足りない。ひと息ついてから鑿て。')); return true; }
     p.sta = U.r4(p.sta - H.sta); r.cd = H.cd; h.hits++;

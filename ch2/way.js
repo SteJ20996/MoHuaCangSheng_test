@@ -17,10 +17,18 @@
   const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
 
   // ---------- 共用 ----------
+  const STAND_FAR = 6;   // v0.10.79 standNear 最遠往外找幾格
   function standNear(C, x, y, rmax) {   // (x, y) 旁邊站得住的一格（不站在若華、結上，不站黑水）
     const B = C.back, E = C.backEnts, ok = (X, Y) => { const ch = B.get(X, Y), d = DB[ch]; return d && d.walk > 0 && ch !== '黑' && ch !== '華' && ch !== '結' && !(E && E.at(X, Y)); };
     for (let q = 1; q <= (rmax || 2); q++) for (const [dx, dy] of N8) { const X = x + dx * q, Y = y + dy * q; if (ok(X, Y)) return [X, Y]; }
-    return null;
+    /* v0.10.79 八個方向都站不住（東南的結漲潮時四面都是黑水）：從那一格順著走得過的格往外走到六步（不隔著壁跳到別的洞），先找最近的乾地，沒有就站最近的黑水（走得慢，站得住） */
+    const walk = (X, Y) => { const d = DB[B.get(X, Y)]; return !!d && d.walk > 0; }, seen = new Set([x + ',' + y]); let ring = [[x, y]], wet = null;
+    for (let q = 1; q <= STAND_FAR && ring.length; q++) {
+      const nx = []; for (const [cx, cy] of ring) for (const [dx, dy] of N8) { const X = cx + dx, Y = cy + dy, k = X + ',' + Y; if (seen.has(k)) continue; seen.add(k); if (!walk(X, Y)) continue; nx.push([X, Y]); }
+      for (const [X, Y] of nx) { if (ok(X, Y)) return [X, Y]; if (!wet && B.get(X, Y) === '黑' && !(E && E.at(X, Y))) wet = [X, Y]; }
+      ring = nx;
+    }
+    return wet;
   }
   function blockText(C, g) {   // 照根路（game.js 的 gateBlock）擋魔王戰、試煉、水裡、船上；不查符紙、飽（這兩樣不要符紙，力另外算）
     const p = g.player;

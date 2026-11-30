@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.78';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.79';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -4477,6 +4477,7 @@
       if (!e) { this.message(tr('面前沒有能捉的。面向水裡的魚按 = 捉。', 'Nothing in front of you to catch. Face a fish in the water and press = to catch it.', '正面に捕まえられるものがない。水の中の魚に向いて = で捕まえる。')); return; }
       if (e.type === '魚') { this.catchFish(e); return; }
       if (e.type === '字') { this.message(tr('他是字民，不是獵物。面向他按 E 說話。', 'He is one of the Zi folk, not prey. Face him and press E to talk.', '彼は字民で、獲物ではない。向いて E で話そう。')); return; }   // v0.9.69
+      if (this.ch2 && (e.type === '噎鳴' || e.type === '黃獸' || (e.type === '后土' && !(this.ch2.flipping && this.ch2.flipping())))) { const nm = this.beastName(e), it = e.type === '黃獸'; this.message(tr('「' + nm + '」不是獵物。面向' + (it ? '牠' : '他') + '按 E 說話。', EN.cap(tn(nm)) + ' is not prey. Face ' + (it ? 'it' : 'him') + ' and press E to talk.', '「' + tn(nm) + '」は獲物ではない。向いて E で話そう。')); return; }   // v0.10.79（總檢查）紙背說得上話的三個：原本說「要打按 E」，可 E 是跟他們說話（翻紙中的后土照舊：E 是打）
       this.message(tr('「' + this.beastName(e) + '」捉不住。' + (e.type === '魄' ? '魄無形，用光。' : '要打按 E。'), EN.cap(tn(this.beastName(e))) + ' can’t be caught. ' + (e.type === '魄' ? 'Wraiths are formless; use light.' : 'Press E to attack.'), '「' + tn(this.beastName(e)) + '」は捕まえられない。' + (e.type === '魄' ? '魄は形がない。光を使おう。' : '戦うなら E。')));
     }
     pressFeed() {    // Q 餵（v0.6.7 使用者定）：面前的鷹，囊裡有魚就餵一條（野的投魚馴，馴了的回力）
