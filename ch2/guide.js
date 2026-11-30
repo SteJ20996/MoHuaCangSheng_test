@@ -1,6 +1,6 @@
 // 第二章（v0.10.33）：帶路（docs/DAILY.md〈一百八十四〉；使用者選「甲」：兩段帶路，帶完第一階段就放手）。
 // 一、黃獸引路：頭一回下紙背，右邊那隻黃獸說「跟我來」，沿著共工鑽過的地道走在前頭，到最近的若木根門前停住（土伯守著門，牠過不去）。
-//     你落後六格以上牠就停下來等；走開去採東西也行，回來再跟；跟牠說一聲（E）就不帶了。路上停兩回說話：黑水洗得掉血手印、土伯直線衝撞；到了說若華。
+//     你落後六格以上牠就停下來等；走開去採東西也行，回來再跟；跟牠說一聲（按 E）就不帶了。路上停兩回說話：黑水洗得掉血手印、土伯直線衝撞；到了說若華。
 // 二、后土帶第一條維：后土說完四維，多一句「先去東北，我帶你去」（v0.10.33 是最近的一角；v0.10.35 使用者定先帶東北，照四維的順序）。他帶你走一趟根路（不要符紙），到離那個結最近的若木根下，
 //     再走在前頭到結的十八格外停住，說要幾束麻、守結的土伯怎麼引開；繫上了他說「另外兩角，你自己去」，問要不要送你回根下。
 // 兩段都隨時可以不跟：引路的在原地等，「下一步」面板寫「回去跟著黃獸」或「自己走也行」。網頁版（ch2Mode first）只有第一段。
@@ -327,8 +327,8 @@
         const e = guideEnt(C, 'y'), P = pathFor(C, 'y'), at = e ? [e.x, e.y] : P && P[Math.min(y.i | 0, P.length - 1)], far = !at || U.cheb(at[0], at[1], p.x, p.y) > GUIDE.wait + 2;
         add({ id: 'ch2-guide', help: '黃獸', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
           t: far ? T_('回去跟著黃獸', 'Go back and follow the yellow beast', '黄獣のところへ戻ってついて行く') : T_('跟著黃獸走', 'Follow the yellow beast', '黄獣について行く'),
-          d: far ? T_('黃獸在地道裡等你，帶你去最近的若木根下。自己走也行：跟牠說一聲（E）就不帶了。', 'The yellow beast is waiting for you in the tunnel, to take you to the nearest Ruomu root. You can also go on your own: tell it so (E) and it stops leading.', '黄獣が地道で待っていて、いちばん近い若木の根の下へ連れていってくれる。自分で行ってもいい：声をかければ（E）案内をやめる。')
-            : T_('牠走在前頭，帶你去最近的若木根下；你落後六格牠就停下來等，走開去採東西也行。自己走也行：跟牠說一聲（E）。', 'It goes ahead and takes you to the nearest Ruomu root; if you fall six paces behind it stops and waits, and you can wander off to gather things too. Or go on your own: tell it so (E).', '先に立って、いちばん近い若木の根の下へ連れていってくれる。六歩以上遅れると立ち止まって待ち、寄り道して採集してもいい。自分で行くなら声をかけて（E）。') });
+          d: far ? T_('黃獸在地道裡等你，帶你去最近的若木根下。自己走也行：跟牠說一聲（按 E）就不帶了。', 'The yellow beast is waiting for you in the tunnel, to take you to the nearest Ruomu root. You can also go on your own: tell it so (press E) and it stops leading.', '黄獣が地道で待っていて、いちばん近い若木の根の下へ連れていってくれる。自分で行ってもいい：声をかければ（E で）案内をやめる。')
+            : T_('牠走在前頭，帶你去最近的若木根下；你落後六格牠就停下來等，走開去採東西也行。自己走也行：跟牠說一聲（按 E）。', 'It goes ahead and takes you to the nearest Ruomu root; if you fall six paces behind it stops and waits, and you can wander off to gather things too. Or go on your own: tell it so (press E).', '先に立って、いちばん近い若木の根の下へ連れていってくれる。六歩以上遅れると立ち止まって待ち、寄り道して採集してもいい。自分で行くなら声をかけて（E で）。') });
       } else if (y && (y.st === 'no' || y.st === 'offer')) {
         const c = C.crack();
         add({ id: 'ch2-guide-ask', help: '黃獸', cat: 'main', w: 40, at: c ? C.whereText(c[0] + 1, c[1]) : '',
@@ -342,8 +342,8 @@
       const e = guideEnt(C, 'h'), P = pathFor(C, 'h'), at = e ? [e.x, e.y] : P && P[Math.min(h.i | 0, P.length - 1)], far = !at || U.cheb(at[0], at[1], p.x, p.y) > GUIDE.wait + 2, k = knotOf(C, h.k), kw = k && knotWords(k);
       add({ id: 'ch2-hguide', help: '根下的人', cat: 'main', w: 80, at: far && at ? C.whereText(at[0], at[1]) : '',
         t: far ? T_('回去跟著后土', 'Go back and follow Houtu', '后土のところへ戻ってついて行く') : T_('跟著后土走', 'Follow Houtu', '后土について行く'),
-        d: !k || k.id === 'NW' ? T_('他帶你回地縫，把手上那截地維繫在縫邊（不要麻）。自己去也行：跟他說一聲（E）。', 'He is taking you back to the rift to tie the length of cord in your hand at its edge (no hemp needed). Or go on your own: tell him so (E).', '裂け目へ連れ戻し、手の地維をその縁に結ばせてくれる（麻は要らない）。自分で行ってもいい：声をかける（E）。')   // v0.10.48 自查：v0.10.39 起他只帶西北（沒有麻、沒有守結的土伯）
-          : T_('他帶你去' + (kw ? kw.zh : '西北那一條（地縫）') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（E）。', 'He is taking you to ' + (kw ? kw.en : 'the northwest cord at the rift') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (E).', (kw ? kw.ja : '裂け目の北西の維') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E）。') });
+        d: !k || k.id === 'NW' ? T_('他帶你回地縫，把手上那截地維繫在縫邊（不要麻）。自己去也行：跟他說一聲（按 E）。', 'He is taking you back to the rift to tie the length of cord in your hand at its edge (no hemp needed). Or go on your own: tell him so (press E).', '裂け目へ連れ戻し、手の地維をその縁に結ばせてくれる（麻は要らない）。自分で行ってもいい：声をかける（E で）。')   // v0.10.48 自查：v0.10.39 起他只帶西北（沒有麻、沒有守結的土伯）
+          : T_('他帶你去' + (kw ? kw.zh : '西北那一條（地縫）') + '，到了會說要幾束麻、守結的土伯怎麼引開。自己去也行：跟他說一聲（按 E）。', 'He is taking you to ' + (kw ? kw.en : 'the northwest cord at the rift') + '; when you get there he will tell you how much hemp it takes and how to draw off the Tubo keeping the knot. Or go on your own: tell him so (press E).', (kw ? kw.ja : '裂け目の北西の維') + 'へ連れていってくれる。着いたら、麻が何束要るか、結び目を守る土伯をどう引き離すかを教えてくれる。自分で行くなら声をかけて（E で）。') });
     } else if (h && (h.st === 'no' || h.st === 'later') && canOfferHoutu(C)) {
       const hg = s.houtu && (C.back.gates || []).find(o => o.id === s.houtu.gate);
       add({ id: 'ch2-hguide-ask', help: '根下的人', cat: 'main', w: 38, at: hg ? C.whereText(hg.x, hg.y) : '',

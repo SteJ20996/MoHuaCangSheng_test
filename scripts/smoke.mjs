@@ -7113,6 +7113,45 @@ const result = await page.evaluate(async () => {
             r.choice && r.fightBefore === 'gong' && r.fightDuring === '' && r.started && r.gainBase && r.coda && r.duck && r.yieldFight && r.again && r.mute && r.unduck && r.offWhenMusicOff, r);
           g.paused = paused0;
         }
+        { // v0.10.79 第二章總檢查（DAILY〈二百三十九〉）：噎鳴不一口氣補說過時的話、網目在漲潮的東南也落得了腳、長明株趕立冬的提醒、血手印指最近的黑水、= 對說得上話的不說「要打」
+          const keep79 = JSON.stringify({ ym: st.yeming, xi: st.xiong, nw: st.nw, kn: st.knots, w: st.winter, tr: st.trees, bl: st.blood, rt: st.root1, hu: st.houtu, kt: st.knotTip }), CO = window.CH2_CORNERS, r = {};
+          const yl = () => CO.yemingLines(C, g, false).join('|');
+          try {
+          st.root1 = st.root1 || 1; st.houtu = Object.assign({}, st.houtu || {}, { met: 1, told: 1 }); st.knotTip = 1;   // 「下一步」要走到繫維那一段（見過根下的人、知道怎麼繫）
+          st.nw = 1; st.knots = { NE: 1, SE: 1, SW: 1 }; st.xiong = { qq: 1, tw: 1, tt: 1 }; st.yeming = { job: 0, met: 1, yd: 4, twTold: 1, ttTold: 1 }; st.winter = { from: g.day(), said: 3 };
+          const L1 = yl(); r.late = !/真的立春/.test(L1) && /噎死/.test(L1) && st.yeming.twDone === 1;   // 年已經往下走：不說「真的立春」
+          st.knots = { NE: 1 }; st.xiong = { qq: 1, tw: 1 }; st.yeming = { job: 0, met: 1, yd: 2 }; delete st.winter;
+          const L2 = yl(); r.untold = !/真的立春/.test(L2) && st.yeming.twDone === 1;   // 沒聽他說過斗柄在抖
+          st.yeming = { job: 0, met: 1, yd: 2, twTold: 1 }; r.onTime = /真的立春/.test(yl());   // 剛斃、聽過：照說
+          st.knots = { NE: 1, SE: 1 }; st.xiong = { qq: 1, tw: 1, tt: 1 }; st.yeming = { job: 0, met: 1, yd: 3, twTold: 1, twDone: 1 }; r.ttUntold = !/噎死/.test(yl()) && st.yeming.ttDone === 1;   // 沒聽過「有東西在吃」就不問「噎死的」
+          // 網目：東南的結四面都是黑水
+          const W = window.CH2_WAY, K = B.knots.find(k => k.id === 'SE'), saved = [];
+          for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) { if (!dx && !dy) continue; saved.push([K.x + dx, K.y + dy, B.get(K.x + dx, K.y + dy)]); B.set(K.x + dx, K.y + dy, '黑'); }
+          B.set(K.x + 5, K.y + 2, '白'); const a1 = W.standNear(C, K.x, K.y, 3); B.set(K.x + 5, K.y + 2, '黑'); const a2 = W.standNear(C, K.x, K.y, 3);
+          r.dry = !!a1 && a1[0] === K.x + 5 && a1[1] === K.y + 2; r.wet = !!a2 && U.cheb(a2[0], a2[1], K.x, K.y) === 1 && B.get(a2[0], a2[1]) === '黑';
+          for (const [x, y, ch] of saved) B.set(x, y, ch);
+          // 長明株：倒數的頭一天要種，晚了說趕不上；倒數一起就提醒
+          st.nw = 1; st.knots = { NE: 1, SE: 1, SW: 1 }; st.xiong = { qq: 1, tw: 1, tt: 1 }; st.trees = { NW: { x: 0, y: 0, day: g.day() - 5, grown: g.day() - 2 } }; delete st.winter;
+          const toasts0 = document.querySelectorAll('.toast').length; C.noWinter = false; C.winterT = 0; C.winterTick(0.1); C.noWinter = true; const tz = [...document.querySelectorAll('.toast')].slice(toasts0).map(t => t.textContent).join('|');
+          r.toast = !!st.winter && /今天就得種下/.test(tz);
+          const step = (id) => (C.nextSteps() || []).find(o => o.id === id);
+          let tq = step('ch2-tree'), jq = step('ch2-join'); r.first = !!tq && tq.w === 78 && /倒數的頭一天/.test(tq.d) && !!jq && /今天就得種下/.test(jq.d);
+          st.winter.from = g.day() - 1; tq = step('ch2-tree'); jq = step('ch2-join'); r.tooLate = !!tq && tq.w < 78 && /趕不上這一回/.test(tq.d) && !!jq && /已經趕不上/.test(jq.d);
+          for (const id of ['NE', 'SE', 'SW']) st.trees[id] = { x: 0, y: 0, day: g.day() - 1 }; st.winter.from = g.day() - 1; tq = step('ch2-tree'); jq = step('ch2-join');
+          r.allIn = !!tq && /等長明株長成/.test(tq.t) && tq.w === 20 && C.treeLate() === 0 && !!jq && !/長明株/.test(jq.d);
+          r.ids = (C.nextSteps() || []).map(o => o.id + ':' + o.w).join(',');
+          // 血手印：指最近的黑水
+          st.blood = { day: g.day() }; const bx = p.x + 2, by = p.y, b0 = B.get(bx, by); B.set(bx, by, '黑'); C.blackQ = null;
+          const near = C.nearBlack(), bq = step('ch2-blood'); r.blood = !!near && U.cheb(near[0], near[1], p.x, p.y) <= 2 && !!bq && bq.w === 86 && /附近就有一窪/.test(bq.d) && bq.at === C.whereText(near[0], near[1]);
+          B.set(bx, by, b0); C.blackQ = null;
+          // = 對噎鳴：不說「要打按 E」
+          const pz = g.paused, tk = g.talking; g.paused = false; g.talking = null; const fx = p.fx, fy = p.fy; p.fx = 1; p.fy = 0; const ex = p.x + 1, ey = p.y, e0 = B.get(ex, ey); B.set(ex, ey, '白');
+          const ym = C.backEnts.add('噎鳴', ex, ey, { moveT: 99 }); g.msgText = ''; g.pressCatch(); r.catchMsg = /不是獵物/.test(g.msgText || '') && !/要打/.test(g.msgText || '');
+          C.backEnts.list = C.backEnts.list.filter(e => e !== ym); B.set(ex, ey, e0); p.fx = fx; p.fy = fy; g.paused = pz; g.talking = tk;
+          } finally { C.noWinter = true; const k79 = JSON.parse(keep79); for (const [a, b] of [['ym', 'yeming'], ['xi', 'xiong'], ['nw', 'nw'], ['kn', 'knots'], ['w', 'winter'], ['tr', 'trees'], ['bl', 'blood'], ['rt', 'root1'], ['hu', 'houtu'], ['kt', 'knotTip']]) { if (k79[a] === undefined) delete st[b]; else st[b] = k79[a]; } }
+          ok('v0.10.79: chapter-two check — Yeming no longer catches up on stale lines (no “really the Beginning of Spring” once the year has moved on or if he never mentioned the trembling; no “choked?” if he never mentioned the eater); a mesh jump to the southeast knot lands when black water surrounds it (dry ground within six tiles first, else the black water itself); the countdown says ever-bright trees must be planted on its first day (toast, suggestion, countdown card) and says when it is too late; the handprint hint points to the nearest black water; = on Yeming says he is not prey instead of “press E to attack”',
+            r.late && r.untold && r.onTime && r.ttUntold && r.dry && r.wet && r.toast && r.first && r.tooLate && r.allIn && r.blood && r.catchMsg, r);
+        }
         g.renderer.draw(g, 0.016, 1);
         p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.winter; delete st.named; delete st.namedDay; delete st.kinTold; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
         if (xi14 === undefined) delete st.xiong; else st.xiong = xi14;   // v0.10.74
