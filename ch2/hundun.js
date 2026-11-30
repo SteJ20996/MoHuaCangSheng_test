@@ -51,6 +51,8 @@
   function state(C) { const s = st(C); return s.hundun || null; }
   function active(C) { const h = state(C), f = st(C).flip; return !!(h && !h.done && f && !f.done); }
   function inArena(C, g) { const p = g.player; return g.under() && ringIn(p.x, p.y); }
+  function opened(h) { return h.open && h.open.length ? h.open : h.done ? [0, 1, 2, 3, 4, 5, 6] : []; }   // v0.10.80（檢查報告④）實際開了哪幾竅：地形、紙背的畫、地上的天窗都照這一份（v0.10.60 以前就透了的存檔沒有紀錄，照北起順時鐘七竅，跟 back.js 的 skyOpen() 一樣）
+  function pending(C) { const h = state(C), s = st(C), f = s.flip; return !!(h && h.done && f && !f.done && !s.end); }   // v0.10.80（檢查報告①）七竅鑿完了、還沒結成「透」（后土那段話還沒按，或按之前存了檔）
   function litTile(h) { const d = D8[h.lit]; return d ? [d[0], d[1]] : null; }
 
   function build(C) {   // 把囟正中那一塊打開：圓心半徑十格是地，正中三乘三是渾敦的身子
@@ -58,7 +60,7 @@
     for (let y = -H.R; y <= H.R; y++) for (let x = -H.R; x <= H.R; x++) {
       if (!ringIn(x, y)) continue;
       let ch = '白';
-      if (body(x, y)) { const i = D8.findIndex(d => d[0] === x && d[1] === y); ch = h.done || (i >= 0 && h.open.indexOf(i) >= 0) ? '光' : i === h.lit && !h.done ? '竅' : '渾'; }
+      if (body(x, y)) { const i = D8.findIndex(d => d[0] === x && d[1] === y); ch = i >= 0 && opened(h).indexOf(i) >= 0 ? '光' : h.done ? '白' : i === h.lit ? '竅' : '渾'; }   // v0.10.80（檢查報告④）原本鑿完了九格都寫成天窗：只有鑿開的七竅是天窗，渾敦散了的地方是空地
       if (B.get(x, y) !== ch) B.set(x, y, ch);
     }
   }
@@ -109,6 +111,7 @@
     return true;
   }
   function talk(C, g) {   // 翻紙中跟后土說話（地縫旁）：渾敦還在，再順著繩過去；在囟裡說話：順著繩回地縫（沒帶鎬的出路）
+    if (pending(C)) { finishTalk(C, g); return true; }   // v0.10.80 鑿完了還沒結：跟他說話就是那段話
     const h = state(C); if (!active(C)) return false;
     const n = h.open.length, nTxt = n ? T_('（七竅開了 ' + n + ' 竅）', ' (' + n + ' of seven opened)', '（七竅のうち ' + n + ' 竅開いた）') : '';
     if (inArena(C, g)) {
@@ -126,7 +129,8 @@
   }
 
   function flipTick(C, g, dt) {   // 后土握著繩：照舊翻，慢一半；不剪、不頂、不攔、不繃
-    const s = st(C), f = s.flip; if (!active(C)) return false;
+    const s = st(C), f = s.flip; if (pending(C)) { C.bracing = false; return true; }   // v0.10.80 鑿完了、還沒結：紙停著不翻、不拉，等后土那段話
+    if (!active(C)) return false;
     C.bracing = false; f.stag = 0;
     f.p = Math.min(1, U.r4(f.p + H.flipK / 360 * dt));
     if (f.p >= 1) { C.flipOver('fan'); return true; }
@@ -164,6 +168,7 @@
   }
   function tick(C, g, dt) {
     const h = state(C); if (!h) return;
+    if (pending(C)) { if (!g.talking && !g.paused && !C.ending && !(root.CH2_END && root.CH2_END.on)) finishTalk(C, g); return; }   // v0.10.80（檢查報告①）鑿完了還沒結：把后土那段話再端出來，按了就是「透」
     if (!active(C)) return;
     const r = run(C); if (r.cd > 0) r.cd = Math.max(0, r.cd - dt);
     if (!inArena(C, g) || g.paused) return;
@@ -217,6 +222,9 @@
     const h = state(C); h.done = g.day(); h.lit = -1; build(C);
     run(C).pat = null; run(C).flash = null;
     g.message(T_('第七竅開了。渾敦沒有倒下——牠散了，散成一團光，從七個竅裡穿出去。', 'The seventh opening is through. Hundun does not fall — it comes apart, into light, pouring out through the seven openings.', '第七の竅が開いた。渾敦は倒れない——ほどけて光となり、七つの竅から抜けていった。'));
+    finishTalk(C, g);
+  }
+  function finishTalk(C, g) {   // v0.10.80（檢查報告①）后土最後那段話；按了才演「透」。拆出來給 tick() 補：按之前存了檔、讀回來，或說話框沒按就關了
     g.talk(T_('后土', 'Houtu', '后土'), [T_('他鬆開總繩，看著光從囟裡往上穿出去，很久沒說話。', 'He lets the headrope go and watches the light pour up out of the fontanel. For a long while he says nothing.', '彼は総縄を放し、光が囟から上へ抜けていくのを見つめた。長いあいだ何も言わなかった。'), T_('「……我沒騙你。」', '“…I did not lie to you.”', '「……騙してはいない」')],
       [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { const at = C.landing('back'); if (at) C.switchTo('back', at[0], at[1]); C.flipOver('tou'); } }]);
   }
@@ -251,14 +259,16 @@
       for (const [sx, sy] of [[1, -1], [1, 1], [-1, 1], [-1, -1]]) { c.beginPath(); c.ellipse(cx + sx * T * 1.5, cy + sy * T * 1.3, T * (0.9 + flap * 0.3), T * 0.42, Math.atan2(sy, sx) + flap, 0, Math.PI * 2); c.stroke(); }
       for (let i = 0; i < 6; i++) { const a = Math.PI * (0.2 + 0.12 * i), lx = cx + Math.cos(a) * T * 1.2, ly = cy + Math.sin(a) * T * 1.2; c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + Math.cos(a) * T * 0.5, ly + Math.sin(a) * T * 0.7 + (i % 2 ? flap * T * 0.3 : 0)); c.stroke(); }
       R.drawGlyph('渾', 'rgba(232,121,79,0.95)', cx, cy, T * 2.3, 0, 1);
+    } else {   // v0.10.80 散成光以後：正中一團淡光（只是畫，不是天窗的格）
+      const gl = c.createRadialGradient(cx, cy, 0, cx, cy, T * 2); gl.addColorStop(0, 'rgba(238,242,255,0.35)'); gl.addColorStop(1, 'rgba(238,242,255,0)'); c.fillStyle = gl; c.beginPath(); c.arc(cx, cy, T * 2, 0, Math.PI * 2); c.fill();
     }
     for (let i = 0; i < D8.length; i++) {   // 竅：亮著的那一處一閃一閃；開了的是天窗
       const d = D8[i], x = ox + (d[0] + 0.5) * T, y = oy + (d[1] + 0.5) * T;
-      if (h.done || h.open.indexOf(i) >= 0) { const g2 = c.createRadialGradient(x, y, 0, x, y, T * 0.9); g2.addColorStop(0, 'rgba(238,242,255,0.9)'); g2.addColorStop(1, 'rgba(238,242,255,0)'); c.fillStyle = g2; c.beginPath(); c.arc(x, y, T * 0.9, 0, Math.PI * 2); c.fill(); R.drawGlyph('光', '#ffffff', x, y, T * 0.7, 0, 0.95); }
+      if (opened(h).indexOf(i) >= 0) { const g2 = c.createRadialGradient(x, y, 0, x, y, T * 0.9); g2.addColorStop(0, 'rgba(238,242,255,0.9)'); g2.addColorStop(1, 'rgba(238,242,255,0)'); c.fillStyle = g2; c.beginPath(); c.arc(x, y, T * 0.9, 0, Math.PI * 2); c.fill(); R.drawGlyph('光', '#ffffff', x, y, T * 0.7, 0, 0.95); }
       else if (i === h.lit && active(C)) { const a = 0.6 + 0.35 * Math.sin(now * 6); R.drawGlyph('竅', 'rgba(255,214,140,' + a.toFixed(3) + ')', x, y, T * 0.75, 0, 1); if (h.hits) R.drawGlyph(String(h.hits), '#ffd68c', x + T * 0.42, y - T * 0.42, T * 0.36, 0, 0.9); }
     }
     c.restore();
   }
 
-  root.CH2_HUNDUN = { H, D8, SEVEN, state, active, inArena, build, unbuild, begin, toHub, hasPick, talk, askCrack, flipTick, barText, tick, gather, finish, reset, bossBar, fightKind, drawLit, pattern, run };
+  root.CH2_HUNDUN = { H, D8, SEVEN, state, active, pending, opened, inArena, build, unbuild, begin, toHub, hasPick, talk, askCrack, flipTick, barText, tick, gather, finish, reset, bossBar, fightKind, drawLit, pattern, run };
 })(typeof window !== 'undefined' ? window : globalThis);
