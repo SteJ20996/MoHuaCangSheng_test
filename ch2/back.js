@@ -1218,6 +1218,10 @@
         const f = this.st().flip; if (f && !f.done) return 'gong';
         return root.CH2_XIONG && root.CH2_XIONG.bossBar(this, g) ? 'boss' : '';
       },
+      fightNow() {   // v0.10.80（檢查報告③）game.js 的 changeDiff() 問這裡：紙在翻（守紙、渾敦、鑿完還沒結）回 'flip'；四凶醒著、命條亮著回 'fiend'
+        const s = this.st(), f = s.flip; if (f && !f.done && !s.end) return 'flip';
+        return root.CH2_XIONG && g.under() && root.CH2_XIONG.bossBar(this, g) ? 'fiend' : '';
+      },
       bossBar() {   // v0.10.40 窮奇；v0.10.45 翻紙中是后土的握力
         { const hb = root.CH2_HUNDUN && root.CH2_HUNDUN.bossBar(this, g); if (hb) return hb; }   // v0.10.60 渾敦：鑿開幾竅
         const f = this.st().flip; if (g.under() && f && !f.done) return { name: T_('后土', 'Houtu', '后土'), hp: f.stag > 0 ? 0 : (f.grip === undefined ? BOUT.grip : f.grip), max: BOUT.grip, note: f.stag > 0 ? T_('鬆手了', 'has let go', '手を離した') : T_('握著總繩', 'gripping the headrope', '総縄を握っている') };
@@ -1263,6 +1267,7 @@
       },
       startFlip() {
         const s = this.st(); if (!this.riftO() || !this.canJoin()) return;
+        if (s.hundun && s.hundun.done && !s.end) delete s.hundun;   // v0.10.80 新的一回翻紙：上一回鑿完的渾敦紀錄不留（不然 CH2_HUNDUN.pending() 當成還沒結，紙停住）
         if (!s.nw) s.nw = g.day(); s.flip = { p: 0, cut: {}, day: g.day(), trust0: s.trust || 0, knots0: Object.assign({}, s.knots || {}), slack0: Object.assign({}, s.slack || {}), waveT: FLIP.firstWave, grip: BOUT.grip, stag: 0, hits: 0, snapT: BOUT.snap[1] };   // v0.10.45 握力、鬆手、繩繃
         delete s.winter;
         this.flipGather(); this.flipTxt = '';
