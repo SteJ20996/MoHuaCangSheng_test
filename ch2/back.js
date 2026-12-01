@@ -1269,6 +1269,7 @@
         const s = this.st(); if (!this.riftO() || !this.canJoin()) return;
         if (s.hundun && s.hundun.done && !s.end) delete s.hundun;   // v0.10.80 新的一回翻紙：上一回鑿完的渾敦紀錄不留（不然 CH2_HUNDUN.pending() 當成還沒結，紙停住）
         if (!s.nw) s.nw = g.day(); s.flip = { p: 0, cut: {}, day: g.day(), trust0: s.trust || 0, knots0: Object.assign({}, s.knots || {}), slack0: Object.assign({}, s.slack || {}), waveT: FLIP.firstWave, grip: BOUT.grip, stag: 0, hits: 0, snapT: BOUT.snap[1] };   // v0.10.45 握力、鬆手、繩繃
+        if (root.CH2_END && root.CH2_END.mapClear) root.CH2_END.mapClear();   // v0.10.83 新的一回翻紙：結局的地圖照現在走過的重畫
         delete s.winter;
         this.flipGather(); this.flipTxt = '';
         if (s.named !== 'old' && !s.kinTold) {   // v0.10.44 終局：父子與本名到這一刻才說（叫過他名字的，聽到「你讀到的，都是真的」；沒拼出來的，聽他自己說）
@@ -1294,6 +1295,7 @@
       tiltWant() { const f = this.st().flip; return g.under() && f && !f.done ? FLIP.tilt * f.p : 0; },   /* v0.10.39 紙背左右對調：西北在右上，斜的方向也跟著反過來 */   // game.js 的 tiltTick() 問這裡：翻了幾成，畫面就往西北斜幾分
       flipTick(dt) {
         const s = this.st(), f = s.flip; if (!f || f.done) { this.bracing = false; this.flipBar(); return; }
+        if (root.CH2_END && root.CH2_END.prep) root.CH2_END.prep(g);   // v0.10.83 翻紙時在背景裡把結局要用的兩面地圖慢慢畫好
         if (root.CH2_HUNDUN && root.CH2_HUNDUN.flipTick(this, g, dt)) return;   // v0.10.60 渾敦那一段：后土握著繩，翻得慢一半，不剪不頂不攔不繃
         const p = g.player, fc = g.facing ? g.facing() : null, ncut = Object.keys(f.cut || {}).length;
         if (f.grip === undefined) { f.grip = BOUT.grip; f.stag = 0; f.hits = 0; f.snapT = BOUT.snap[1]; }   // v0.10.44 以前就開始翻的存檔

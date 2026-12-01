@@ -140,6 +140,134 @@
     const e = x.createRadialGradient(TX / 2, TX / 2, TX * 0.3, TX / 2, TX / 2, TX * 0.74); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, back ? 'rgba(0,0,0,0.6)' : 'rgba(110,80,40,0.35)'); x.fillStyle = e; x.fillRect(0, 0, TX, TX);   // 紙邊舊一點
     return c;
   }
+  // v0.10.83（使用者：「三种结局的这个地图大棋盘有没有优化方向」→「跟著你的建議走，第一點選丙」，DAILY〈二百四十四〉）
+  // 紙的兩面畫成這一局真的地圖（整張紙，中心是紙心＝紙背的囟；三角的結落在三個角、西北就是地縫）：走過的照大地圖畫成水墨輿圖——
+  // 地上：陸地淡墨、林深一點、山石最濃、岸一道濃墨、海留白、田赭、屋朱；紙背：只畫洞與洞壁（壁外的實心石不畫）、黑水深藍、骨縫白、坦淺。
+  // 走過的地方每一小格寫一個那裡的字（像用字寫成的輿圖）；地標寫名字：結、株、囟、三塊、家、去過的地方、天柱下的地縫。
+  // 沒走過的地方（丙）：很淡的水墨遠山（地上）、淡赭的岩脈（紙背），紙才不空。走得太少（三百格以內）照舊用身邊的字（faceTex）。
+  // 很花時間（走得多的存檔要好幾秒），所以翻紙時在背景裡一點一點畫（prep()，每格最多 MAP_BUDGET 毫秒），結局一開演就有；沒畫完、剩得不多就當場畫完，剩得多就先用身邊的字。
+  const MAP_BUDGET = 3, MAP_SYNC = 160000, MAP_MIN = 300;
+  const MAPK = {
+    F: { water: [96, 120, 136, 0.1], coast: [36, 34, 32, 0.85], rock: [34, 30, 26, 0.78], plant: [58, 66, 52, 0.55], crop: [132, 110, 60, 0.5], built: [140, 56, 38, 0.8], land: [96, 86, 72, 0.3] },
+    B: { black: [22, 40, 60, 0.95], wall: [118, 100, 76, 0.62], deep: [0, 0, 0, 0], bone: [232, 220, 196, 0.78], road: [214, 190, 144, 0.6], open: [176, 154, 116, 0.42], lit: [250, 218, 152, 0.95] },
+  };
+  const N4E = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const POP = (() => { const a = new Uint8Array(256); for (let i = 1; i < 256; i++) a[i] = (i & 1) + a[i >> 1]; return a; })();   // 一個位元組裡有幾格走過
+  function mapClass(ch, d, back) {
+    if (back) { if (ch === '黑') return 'black'; if (ch === '骨') return 'bone'; if (ch === '坦') return 'road'; if (ch === '結' || ch === '株' || ch === '華' || ch === '囟' || ch === '罅') return 'lit'; return d && d.walk > 0 && ch !== '壁' ? 'open' : 'wall'; }
+    if (!d) return 'land'; if (d.kind === 'water') return 'water'; if (d.crop || ch === '田') return 'crop'; if ('磚門墟甓床灶窯櫃窗'.indexOf(ch) >= 0) return 'built'; if (d.kind === 'rock' || !(d.walk > 0)) return 'rock'; if (d.kind === 'plant' || d.kind === 'tree') return 'plant'; return 'land';
+  }
+  function mapJob(g, back) {   // 一張地圖的工作：先數走過幾格、定範圍，之後 mapStep() 一塊一塊塗
+    const C = g.ch2, U = root.U, w = back ? (C && C.back) : (g.front || g.world); if (!w || !w.explored || !U || !w.get) return null;
+    let n = 0; for (const bits of w.explored.values()) for (const v of bits) n += POP[v];
+    if (n < MAP_MIN) return null;
+    const knots = back && w.knots ? w.knots : [];
+    let R = back ? ((w.P && w.P.R) || 0) : ((root.G && root.G.WORLD_R) || 0); for (const K of knots) R = Math.max(R, Math.abs(K.x) * 1.22, Math.abs(K.y) * 1.22); R = Math.ceil((R || 1250) * 1.02);
+    const M = 2 * R + 1, Bn = Math.min(M, 1024), stride = Math.max(1, Math.floor(M / Bn));   // 縮小時隔幾格取一格（一個點蓋好幾格，不必格格都看）
+    return { g, back, w, keys: [...w.explored.keys()], i: 0, n, R, M, Bn, s: Bn / M, stride, im: new ImageData(Bn, Bn), pc: [[0, 0, 0], [0, 0, 0], [0, 0, 0]], done: false, map: null };
+  }
+  function mapStep(J, budget) {   // 塗到時間用完（budget 毫秒）；塗完就合成。回傳做完了沒
+    if (J.done) return true;
+    const U = root.U, DB = root.G ? root.G.DB : {}, w = J.w, back = J.back, pal = back ? MAPK.B : MAPK.F, D = J.im.data, plate = back && w.P && w.P.plateAt ? w.P.plateAt : null, t0 = Date.now(), CHK = 16, st = J.stride;
+    while (J.i < J.keys.length) {
+      const bits = w.explored.get(J.keys[J.i]), [ci, cj] = U.unkey(J.keys[J.i]), x0 = ci * CHK, y0 = cj * CHK; J.i++;
+      if (bits) for (let yy = (st - ((y0 % st) + st) % st) % st; yy < CHK; yy += st) for (let xx = (st - ((x0 % st) + st) % st) % st; xx < CHK; xx += st) {
+        const i = yy * CHK + xx; if (!((bits[i >> 3] >> (i & 7)) & 1)) continue;
+        const x = x0 + xx, y = y0 + yy, u = x + J.R, v = y + J.R; if (u < 0 || v < 0 || u >= J.M || v >= J.M) continue;
+        const ch = w.get(x, y); let cls = mapClass(ch, DB[ch], back);
+        if (back && cls === 'wall') { let edge = false; for (const [ex, ey] of N4E) { const c2 = w.get(x + ex * st, y + ey * st), d2 = DB[c2]; if (c2 !== '壁' && d2 && d2.walk > 0) { edge = true; break; } } if (!edge) cls = 'deep'; }   // 壁外的實心石不畫
+        else if (!back && cls !== 'water') { for (const [ex, ey] of N4E) { const d2 = DB[w.get(x + ex * st, y + ey * st)]; if (d2 && d2.kind === 'water') { cls = 'coast'; break; } } }   // 岸：挨著水的陸地
+        const col = pal[cls]; if (!col[3]) continue; const p = (((v * J.s) | 0) * J.Bn + ((u * J.s) | 0)) * 4;
+        D[p] = col[0]; D[p + 1] = col[1]; D[p + 2] = col[2]; D[p + 3] = Math.max(D[p + 3], Math.round(col[3] * 255));
+        if (plate) { const q = plate(x, y); if (q >= 0 && q < 3) { J.pc[q][0] += x; J.pc[q][1] += y; J.pc[q][2]++; } }
+      }
+      if (Date.now() - t0 > budget) return false;
+    }
+    while (!J.done) { if (Date.now() - t0 > budget) return false; mapFinish(J); }   // 塗完再合成，一格做一段
+    return true;
+  }
+  function vista(back) {   // 丙：沒走過的地方很淡的意象——地上幾道遠山（下濃上淡、山腳一抹霧），紙背幾道淡赭的岩脈與墨暈
+    const c = document.createElement('canvas'); c.width = c.height = TX; const v = c.getContext('2d');
+    if (!back) {
+      for (let r = 0; r < 8; r++) {
+        const y0 = TX * (0.1 + r * 0.115), amp = 26 + 46 * rnd(r, 1, 521), ph = rnd(r, 2, 521) * 6, gr = v.createLinearGradient(0, y0 - amp, 0, y0 + 80); gr.addColorStop(0, 'rgba(58,52,44,0.2)'); gr.addColorStop(1, 'rgba(58,52,44,0)');
+        v.fillStyle = gr; v.beginPath(); v.moveTo(0, y0 + 80); for (let i = 0; i <= 48; i++) v.lineTo(i / 48 * TX, y0 - amp * Math.pow(Math.abs(Math.sin(i * 0.42 + ph)), 1.6) * (0.55 + 0.45 * Math.sin(i * 0.13 + r))); v.lineTo(TX, y0 + 80); v.closePath(); v.fill();
+      }
+      for (let i = 0; i < 10; i++) { v.globalAlpha = 0.5; v.drawImage(inkSpr(i % 6, '250,246,236'), rnd(i, 3, 522) * TX - 200, rnd(i, 4, 522) * TX - 60, 400, 120); }   // 霧
+    } else {
+      for (let i = 0; i < 30; i++) { v.globalAlpha = 0.3; const r = 90 + 150 * rnd(i, 1, 523); v.save(); v.translate(rnd(i, 2, 523) * TX, rnd(i, 3, 523) * TX); v.rotate((rnd(i, 8, 523) - 0.5) * 0.5); v.drawImage(inkSpr(i % 6, '96,80,60'), -r, -r * 0.28, r * 2, r * 0.56); v.restore(); }   // 一層一層的岩層（扁的淡赭）
+      v.globalAlpha = 1; v.strokeStyle = 'rgba(160,134,100,0.2)'; v.lineCap = 'round'; v.lineJoin = 'round';
+      for (let i = 0; i < 22; i++) { let x = rnd(i, 4, 524) * TX, y = rnd(i, 5, 524) * TX, a = rnd(i, 6, 524) * 6.283; v.lineWidth = 1 + 2 * rnd(i, 7, 524); v.beginPath(); v.moveTo(x, y); for (let k = 0; k < 14; k++) { a += (rnd(i, k, 525) - 0.5) * 0.9; x += Math.cos(a) * 26; y += Math.sin(a) * 26; v.lineTo(x, y); } v.stroke(); }   // 岩脈
+    }
+    return c;
+  }
+  function mapFinish(J) {   // 合成（分四格做，免得立冬之戰裡頓一下）：紙 → 沒走過那裡的淡山水 → 暈開的墨＋實的墨 → 地圖上的字 → 地標 → 地縫 → 紙邊
+    const g = J.g, C = g.ch2, w = J.w, back = J.back, DB = root.G ? root.G.DB : {}, R = J.R, M = J.M;
+    if (!J.ph) {   // 第一格：紙、沒走過那裡的淡山水（先畫好）
+      const cv = document.createElement('canvas'); cv.width = cv.height = J.Bn; cv.getContext('2d').putImageData(J.im, 0, 0);
+      const t = document.createElement('canvas'); t.width = t.height = TX; const x = t.getContext('2d'), Rr = g.renderer, pap = Rr && Rr.makePaper ? Rr.makePaper(back) : null;
+      x.fillStyle = back ? BLACK : PAPER; x.fillRect(0, 0, TX, TX); if (pap) { x.save(); x.scale(1.5, 1.5); x.fillStyle = x.createPattern(pap, 'repeat'); x.fillRect(0, 0, TX, TX); x.restore(); }
+      J.vs = vista(back); J.cv = cv; J.t = t; J.ph = 1; return;
+    }
+    if (J.ph === 1) {   // 第二格：走過的地方把淡山水挖掉、邊上暈開（在小圖上暈開再放大，省功）
+      const MK = 256, mk = document.createElement('canvas'); mk.width = mk.height = MK; const m = mk.getContext('2d'), vs = J.vs, v = vs.getContext('2d');
+      m.imageSmoothingQuality = 'high'; m.filter = 'blur(2.5px)'; m.drawImage(J.cv, 0, 0, MK, MK); m.drawImage(J.cv, 0, 0, MK, MK); m.filter = 'none';
+      v.globalCompositeOperation = 'destination-out'; v.globalAlpha = 1; v.imageSmoothingEnabled = true; v.drawImage(mk, 0, 0, TX, TX); v.drawImage(mk, 0, 0, TX, TX);
+      J.t.getContext('2d').drawImage(vs, 0, 0); J.vs = null; J.ph = 2; return;
+    }
+    const cv = J.cv, t = J.t, x = t.getContext('2d');
+    const at2 = (X, Y) => [(X + R + 0.5) / M * TX, (Y + R + 0.5) / M * TX];
+    if (J.ph === 2) {   // 第三格：兩層墨、地圖上的字
+      x.imageSmoothingEnabled = true; x.save(); x.filter = 'blur(4px)'; x.globalAlpha = 0.8; x.drawImage(cv, 0, 0, TX, TX); x.restore(); x.save(); x.globalAlpha = 0.85; x.drawImage(cv, 0, 0, TX, TX); x.restore();   // 一層暈開的墨，一層實的
+      { const GN = 56, step = M / GN, fs = TX / GN * 0.78;   // 地圖上的字：走過的地方，每一小格寫一個那裡的字
+        for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) {
+          const X = Math.round(-R + (i + 0.5) * step + (rnd(i, j, 511) - 0.5) * step * 0.5), Y = Math.round(-R + (j + 0.5) * step + (rnd(i, j, 512) - 0.5) * step * 0.5); if (!w.isSeen(X, Y)) continue;
+          const ch = w.get(X, Y), d = DB[ch]; if (!ch || ch === '白' || ch === '坦' || !d) continue; const k = mapClass(ch, d, back); if (back && k === 'wall') continue;
+          const col = back ? (k === 'black' ? '#7fa2c4' : '#e6d6b4') : (k === 'water' ? 'rgba(70,96,116,0.55)' : k === 'built' ? '#8a3424' : '#3a2e24');
+          const [px, py] = at2(X, Y); put(ch, col, px, py, fs * (0.8 + 0.4 * rnd(i, j, 513)), (rnd(i, j, 514) - 0.5) * 0.3, back ? 0.62 : 0.68, null, x);
+        } }
+      J.ph = 3; return;
+    }
+    // 第四格：地標、地縫、紙邊
+    const label = (str, px, py, size, col, a) => { const arr = [...str]; arr.forEach((ch, i) => put(ch, col, px + (i - (arr.length - 1) / 2) * size * 0.98, py, size, 0, a, null, x)); };
+    const corner = {}, c = C && C.crack ? C.crack(back ? 'back' : 'front') : null;
+    if (back) {
+      const st = C.st ? C.st() : {}, NAMES = ['大玄', '大幽', '玄丘'];
+      J.pc.forEach(([sx, sy, nn], i) => { if (nn < 400 / (J.stride * J.stride)) return; const [px, py] = at2(sx / nn, sy / nn); label(NAMES[i], px, py, 30, 'rgba(216,201,168,0.9)', 0.55); });   // 三塊的名字（走過的才寫）
+      const [hx, hy] = at2(0, 0); bloom(hx, hy, 40, '194,97,74', 0.5, x); put('囟', '#e08a6e', hx, hy, 26, 0, 0.9, null, x);
+      for (const K of w.knots || []) { const [px, py] = at2(K.x, K.y); corner[K.id] = [clamp(px / TX, 0.05, 0.95), clamp(py / TX, 0.05, 0.95)]; bloom(px, py, 34, GOLD, 0.45, x); put('結', '#f0d696', px, py, 22, 0, 0.9, null, x); }
+      for (const id in (st.trees || {})) { const T0 = st.trees[id]; if (!T0 || !T0.grown || T0.x == null) continue; const [px, py] = at2(T0.x, T0.y); bloom(px, py, 30, SKY, 0.5, x); put('株', '#e6eef6', px + 18, py - 14, 18, 0, 0.9, null, x); }
+    } else {
+      const p = g.player, zs = root.G && root.G.zones ? root.G.zones(w.seed) : [];
+      for (const z of zs) { if (!(p.zones || {})[z.id]) continue; const [px, py] = at2(z.x, z.y); if (px < 20 || py < 20 || px > TX - 20 || py > TX - 20) continue; label(z.name, px, py, 20, 'rgba(110,44,30,0.85)', 0.85); }   // 去過的地方
+      if (p.bed) { const [px, py] = at2(p.bed.x, p.bed.y); if (px > 0 && py > 0 && px < TX && py < TX) { bloom(px, py, 26, AMBER, 0.45, x); put('家', '#7a2e20', px, py, 22, 0, 0.95, null, x); } }
+    }
+    let rift = [0.5, 0.5]; if (c) { const [rx, ry] = at2(c[0] + 1, c[1]); rift = [rx / TX, ry / TX]; if (back) corner.NW = [clamp(rift[0], 0.05, 0.95), clamp(rift[1], 0.05, 0.95)];   // 地縫（天柱下）在它真的位置撕開一道；紙背的西北就是這裡（手上那截繫在縫邊）
+      x.save(); x.translate(rx, ry); x.strokeStyle = back ? 'rgba(239,230,210,0.9)' : 'rgba(20,16,12,0.9)'; x.lineWidth = 4; x.lineJoin = 'round'; x.beginPath(); x.moveTo(-26, -18); x.lineTo(-7, -3); x.lineTo(-12, 8); x.lineTo(10, 17); x.lineTo(24, 29); x.stroke(); x.restore(); if (!back) put('柱', '#3a2c22', rx, ry - 34, 22, 0, 0.9, null, x); }
+    const e = x.createRadialGradient(TX / 2, TX / 2, TX * 0.3, TX / 2, TX / 2, TX * 0.74); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(1, back ? 'rgba(0,0,0,0.6)' : 'rgba(110,80,40,0.35)'); x.fillStyle = e; x.fillRect(0, 0, TX, TX);   // 紙邊舊一點
+    J.map = { tex: t, corner, rift }; J.done = true; J.im = null; J.cv = null; J.t = null; J.vs = null;
+  }
+  const MAP_STALE = 15 * 60 * 1000;   // 背景裡畫好的地圖，翻紙時過了這麼久（真的時間）就重畫一次（走過的地方多了）
+  const MAPB = { g: null, t: 0, F: undefined, B: undefined };   // 背景裡畫的兩張（F 地上、B 紙背；null＝走得太少、不畫）
+  const mapReset = (g) => { MAPB.g = g; MAPB.t = Date.now(); MAPB.F = undefined; MAPB.B = undefined; };
+  function prep(g) {   // back.js 在翻紙時每一格叫一次：先地上、再紙背，各自塗到時間用完就停
+    if (MAPB.g !== g || Date.now() - MAPB.t > MAP_STALE) mapReset(g);
+    try {
+      if (MAPB.F === undefined) { MAPB.F = mapJob(g, false); return; } if (MAPB.F && !MAPB.F.done) { mapStep(MAPB.F, MAP_BUDGET); return; }
+      if (MAPB.B === undefined) { MAPB.B = mapJob(g, true); return; } if (MAPB.B && !MAPB.B.done) mapStep(MAPB.B, MAP_BUDGET);
+    } catch (e) { console.error(e); MAPB.F = MAPB.F && MAPB.F.done ? MAPB.F : null; MAPB.B = MAPB.B && MAPB.B.done ? MAPB.B : null; }
+  }
+  function getMap(g, back) {   // 開演時：背景裡畫好的就拿來用；沒畫完、剩得不多（MAP_SYNC 格以內）就當場畫完；剩得多先用身邊的字
+    if (MAPB.g !== g) mapReset(g);
+    const slot = back ? 'B' : 'F';
+    try {
+      if (MAPB[slot] === undefined) MAPB[slot] = mapJob(g, back);
+      const J = MAPB[slot]; if (!J) return null;
+      if (!J.done) { const left = (J.keys.length - J.i) * 256 / (J.stride * J.stride); if (left > MAP_SYNC) return null; mapStep(J, 1e9); }
+      return J.map;
+    } catch (e) { console.error(e); MAPB[slot] = null; return null; }
+  }
+
   const CORNER = { NE: [0.1, 0.1], SE: [0.1, 0.9], SW: [0.9, 0.9], NW: [0.9, 0.1] }, KIDS = ['NE', 'SE', 'SW', 'NW'];
   // 紙繞著南北的中線翻 th（0 正面朝上；π 紙背朝上；v0.10.39 跟遊戲裡的紙背一樣左右對調，原本繞東北—西南的對角線），整張再斜 tilt（弧度），中心 (cx, cy)、半邊長 half、透視 F；CORNER 是紙背上的位置（東北在左上）
   function sheetPts(th, cx, cy, half, tilt, F) {
@@ -183,7 +311,7 @@
     const u = seg(t, t0, t0 + 1.3); if (u <= 0 || u >= 1) return; const f = 1 - u;
     lit(p[0], p[1], 110 + 320 * eOut(u), '255,232,206', 0.9 * f * f);
     ray(p[0], p[1], dir, 60 + 560 * eOut(u), 26, '255,240,222', 0.85 * f * f); ray(p[0], p[1], dir + Math.PI, 60 + 560 * eOut(u), 26, '255,240,222', 0.85 * f * f);
-    ring(p[0], p[1], 40 + 460 * eOut(u), 7 * f, '255,210,186', 0.6 * f, 0.8);
+    ring(p[0], p[1], 30 + 230 * eOut(u), 6 * f, '255,210,186', 0.45 * f, 0.8);   // v0.10.83（乙）收小，不跨出紙外
   }
   const SCENES = {
     fan: () => ({
@@ -214,9 +342,9 @@
           const x0 = W * (0.72 + 0.32 * rnd(i, 2, 331)), y0 = H * (0.22 + 0.7 * rnd(i, 1, 331)), Ln = 620 + 520 * rnd(i, 3, 331), dx = -Ln * 0.93, dy = -Ln * 0.37, s0 = eOut(u), s1 = eOut(clamp(u * 1.6 - 0.45));
           brush(curve([x0 + dx * s1, y0 + dy * s1], [x0 + dx * (s0 + s1) / 2, y0 + dy * (s0 + s1) / 2 - 50], [x0 + dx * s0, y0 + dy * s0], 16), 8 + 16 * rnd(i, 4, 331), '#d8c8a6', 0.2 * Math.sin(Math.PI * u), 340 + i, 'rgba(0,0,0,0.5)');
         }
-        sheet(P, S, (back) => { if (back) for (const id of KIDS) { const [u, v] = CORNER[id]; bloom(u, v, 0.08, GOLD, 0.6 + 0.4 * Math.sin(t * 2 + u * 9)); } });
+        sheet(P, S, (back) => { if (back) for (const id of KIDS) { const [u, v] = S.corner[id]; bloom(u, v, 0.08, GOLD, 0.6 + 0.4 * Math.sin(t * 2 + u * 9)); } });
         if (rise > 0 && t >= 6.6) for (const id of KIDS) {   // 幽都的螢從四角升起來
-          const c = atB(P, CORNER[id][0], CORNER[id][1]); lit(c[0], c[1], 160, GOLD, 0.35 * rise * (0.7 + 0.3 * Math.sin(t * 2.2 + c[0])));
+          const c = atB(P, S.corner[id][0], S.corner[id][1]); lit(c[0], c[1], 160, GOLD, 0.35 * rise * (0.7 + 0.3 * Math.sin(t * 2.2 + c[0])));
           for (let j = 0; j < 5; j++) { const f = ((t - 6.6) * 0.35 + j / 5 + id.charCodeAt(1) * 0.07) % 1, x = c[0] + 40 * Math.sin(f * 9 + j), y = c[1] - f * 420; lit(x, y, 22, '255,226,150', rise * Math.sin(Math.PI * f) * 0.9); lit(x, y, 4, '255,250,230', rise * Math.sin(Math.PI * f)); }
         }
         const edge = Math.exp(-Math.pow((th - Math.PI / 2) / 0.22, 2));   // 翻到側面那一下：一道白光、橫著的光暈
@@ -252,14 +380,14 @@
         const P = sheetPts(Math.PI, W / 2, cy, half, tilt), C0 = atB(P, 0.5, 0.5), dim = {};
         KIDS.forEach((id, i) => { dim[id] = 1 - seg(t, 5.8 + i * 0.6, 6.6 + i * 0.6); });
         if (t > 4.5 && t < 7.2) { const u = seg(t, 4.55, 7.2); for (let i = 0; i < 14; i++) { const ang = i / 14 * 6.283 + rnd(i, 5, 81), r0 = half + 380 * eOut(u) * (0.5 + rnd(i, 6, 81)); wash(i, '96,90,82', W / 2 + Math.cos(ang) * r0 * 1.2, cy + Math.sin(ang) * r0 * 0.75, 140 + 220 * u, 0.5 * (1 - u), ang, 0.6); } }   // 紙落回去，四邊揚起一圈塵
-        sheet(P, S, () => { for (const id of KIDS) { const [u, v] = CORNER[id]; bloom(u, v, 0.1, GOLD, 0.75 * dim[id]); put('華', '#ffffff', u, v, 0.04, 0, 0.3 + 0.7 * dim[id], dim[id] > 0.2 ? 'rgba(' + GOLD + ',0.9)' : null); } });
+        sheet(P, S, () => { for (const id of KIDS) { const [u, v] = S.corner[id]; bloom(u, v, 0.1, GOLD, 0.75 * dim[id]); put('華', '#ffffff', u, v, 0.04, 0, 0.3 + 0.7 * dim[id], dim[id] > 0.2 ? 'rgba(' + GOLD + ',0.9)' : null); } });
         KIDS.forEach((id, i) => {   // 若華暗下去：花瓣一片片掉、冒一縷煙
-          const a = atB(P, CORNER[id][0], CORNER[id][1]), t0 = 5.8 + i * 0.6, u = seg(t, t0, t0 + 2.6); if (u <= 0 || u >= 1) return;
+          const a = atB(P, S.corner[id][0], S.corner[id][1]), t0 = 5.8 + i * 0.6, u = seg(t, t0, t0 + 2.6); if (u <= 0 || u >= 1) return;
           for (let j = 0; j < 6; j++) { const w = clamp(u * 1.5 - j * 0.08); if (w <= 0 || w >= 1) continue; petal(a[0] + (rnd(j, i, 361) - 0.5) * 60 + Math.sin(w * 5 + j) * 40, a[1] + w * (220 + 160 * rnd(j, i, 362)), 22 + 10 * rnd(j, i, 363), w * 4 + j, (1 - w) * 0.9, Math.cos(w * 7 + j), w > 0.35); }
           wash(i + 1, '150,150,150', a[0] + 30 * Math.sin(u * 4), a[1] - 140 * u, 50 + 90 * u, 0.45 * Math.sin(Math.PI * u), 0.2 * Math.sin(u * 3), 1.9);
         });
         KIDS.forEach((id, i) => {   // 四股繩從地縫拉到四角；一股一股斷（斷前繃得發亮、發抖）
-          const a = atB(P, CORNER[id][0], CORNER[id][1]), c = seg(t, SNAP[i], SNAP[i] + 0.45), seed = 7 + i, m = [lerp(C0[0], a[0], 0.5), lerp(C0[1], a[1], 0.5)], dir = Math.atan2(a[1] - C0[1], a[0] - C0[0]);
+          const a = atB(P, S.corner[id][0], S.corner[id][1]), c = seg(t, SNAP[i], SNAP[i] + 0.45), seed = 7 + i, m = [lerp(C0[0], a[0], 0.5), lerp(C0[1], a[1], 0.5)], dir = Math.atan2(a[1] - C0[1], a[0] - C0[0]);
           if (c <= 0) { const sh = t > SNAP[i] - 0.5 ? (rnd(Math.floor(t * 60), i, 97) - 0.5) * 4 : 0; rope([a[0] + sh, a[1]], C0, 0, 1, seed, 0.6 + 0.4 * Math.sin(t * 9)); lit(m[0], m[1], 70, '255,200,160', 0.8 * seg(t, SNAP[i] - 0.5, SNAP[i])); return; }
           const r = 0.5 * eOut(c);
           rope(a, [lerp(m[0], a[0], r), lerp(m[1], a[1], r) + 30 * c], 40 * c, 1 - 0.3 * c, seed, 0);
@@ -267,7 +395,8 @@
           snapBurst(m, SNAP[i], t, dir); snapFx(m, seg(t, SNAP[i], SNAP[i] + 1.1), dir, seed);
         });
         if (t > 4.5 && t < 6.2) { const u = seg(t, 4.55, 6.2); for (let i = 0; i < 40; i++) { const a = rnd(i, 1, 81) * Math.PI * 2, r = half * 1.05 + 300 * eOut(u) * (0.4 + rnd(i, 2, 81)); put('土石礫塵'[i % 4], '#7a6e5e', W / 2 + Math.cos(a) * r, cy + Math.sin(a) * r * 0.8, 20 + 14 * rnd(i, 3, 81), a + u * 3, 0.75 * (1 - u)); } }   // 揚起的土
-        const turn = ease(seg(t, 9.4, 11.6)), hx = C0[0], hy = C0[1] - 150, live1 = seg(t, 0.6, 1.6);   // 后土說完那句才背過身去，暈開、散成一點一點的光
+        const turn = ease(seg(t, 9.4, 11.6)), RP = atB(P, S.rift[0], S.rift[1]), atRift = Math.hypot(S.rift[0] - 0.5, S.rift[1] - 0.5) > 0.08, hx = atRift ? RP[0] - 40 : C0[0], hy = atRift ? RP[1] + 90 : C0[1] - 150, live1 = seg(t, 0.6, 1.6);   // v0.10.83 后土站在天柱下（地縫真的位置）   // 后土說完那句才背過身去，暈開、散成一點一點的光
+        wash(2, '4,4,6', hx, hy, 150, 0.9 * live1 * (1 - 0.6 * turn), 0, 0.55); wash(4, '4,4,6', hx + 210, hy - 70, 105, 0.85 * live1 * (1 - 0.5 * seg(t, 6, 9)), 0, 0.6);   // v0.10.83（乙）名字底下墊一團墨，不跟底下的地圖疊在一起
         lit(hx, hy, 230, '217,192,138', 0.5 * (1 - turn) * live1);
         dc.save(); dc.translate(hx, hy); dc.scale(1 - 0.55 * turn, 1); word('后土', '#d9c08a', 0, 0, 66, (1 - 0.7 * turn) * live1, '#8d7a5a'); dc.restore();
         if (turn > 0) for (let i = 0; i < 36; i++) { const d = clamp(turn * 1.3 - rnd(i, 1, 371) * 0.3); if (d <= 0 || d >= 1) continue; lit(hx + (rnd(i, 2, 371) - 0.5) * 120 + d * (180 + 260 * rnd(i, 3, 371)), hy + (rnd(i, 4, 371) - 0.5) * 60 - d * (60 + 140 * rnd(i, 5, 371)), 9 + 10 * rnd(i, 6, 371), '217,192,138', 0.85 * (1 - d) * live1); }
@@ -297,7 +426,7 @@
         if (a > 0) {
           const lit1 = ease(seg(t, 1.2, 5.0)), tilt = -S.tilt * (1 - ease(seg(t, 1.8, 4.6))) * Math.PI / 180, P = sheetPts(Math.PI, W / 2, H / 2, 450, tilt), C0 = atB(P, 0.5, 0.5);
           dc.save(); dc.globalAlpha = a;
-          for (const id of KIDS) beam(atB(P, CORNER[id][0], CORNER[id][1]), 0.25 + 0.75 * lit1, t);
+          for (const id of KIDS) beam(atB(P, S.corner[id][0], S.corner[id][1]), 0.25 + 0.75 * lit1, t);
           sheet(P, S, () => {   // 透：像燈籠紙從背後打亮——紙亮起來，正面的墨字反著透出來，四角的株最亮
             const th = lit1 * (day > 0 ? 0.8 : 1);
             if (th > 0) {
@@ -306,8 +435,8 @@
               dc.save(); dc.globalCompositeOperation = 'multiply'; dc.globalAlpha *= 0.85 * th; dc.translate(1, 0); dc.scale(-1, 1); dc.drawImage(S.texF, 0, 0, 1, 1); dc.restore();
               dc.save(); dc.globalAlpha *= 0.35 * th; dc.globalCompositeOperation = 'multiply'; dc.drawImage(S.texB, 0, 0, 1, 1); dc.restore();   // 紙背自己的字淡淡壓在上面
             }
-            dc.save(); dc.globalCompositeOperation = 'screen'; for (const id of KIDS) { const [u, v] = CORNER[id]; bloom(u, v, 0.1 + 0.45 * lit1, day > 0 ? SKY : '255,240,205', 0.55 + 0.35 * lit1); } dc.restore();
-            for (const id of KIDS) { const [u, v] = CORNER[id]; put('株', th > 0.5 ? '#5a6a78' : '#eef4fa', u, v, 0.05, 0, 1, th > 0.5 ? null : 'rgba(159,179,200,0.9)'); }
+            dc.save(); dc.globalCompositeOperation = 'screen'; for (const id of KIDS) { const [u, v] = S.corner[id]; bloom(u, v, 0.1 + 0.45 * lit1, day > 0 ? SKY : '255,240,205', 0.55 + 0.35 * lit1); } dc.restore();
+            for (const id of KIDS) { const [u, v] = S.corner[id]; put('株', th > 0.5 ? '#5a6a78' : '#eef4fa', u, v, 0.05, 0, 1, th > 0.5 ? null : 'rgba(159,179,200,0.9)'); }
             if (day > 0) { dc.save(); dc.globalCompositeOperation = 'multiply'; dc.globalAlpha *= 0.3 * day; dc.fillStyle = 'rgb(' + SKY + ')'; dc.fillRect(0, 0, 1, 1); dc.restore(); }
           });
           S.seven.forEach(([u, v], i) => {   // 七竅：一竅一竅亮起來，各射一道光往上穿
@@ -316,7 +445,7 @@
             ray(p[0], p[1], -Math.PI / 2 + (u - 0.5) * 1.6 + 0.03 * Math.sin(t * 0.9 + i), 1100, 80 + 50 * k, '255,244,214', 0.3 * k);
           });
           lit(C0[0], C0[1], 380, '255,240,205', 0.42 * lit1);
-          for (const id of KIDS) rope(atB(P, CORNER[id][0], CORNER[id][1]), C0, 130 * ease(seg(t, 1.8, 4.6)), 0.85, id.charCodeAt(0), 0.3 * (1 - lit1));   // 繩鬆了，垂下來
+          for (const id of KIDS) rope(atB(P, S.corner[id][0], S.corner[id][1]), C0, 130 * ease(seg(t, 1.8, 4.6)), 0.85, id.charCodeAt(0), 0.3 * (1 - lit1));   // 繩鬆了，垂下來
           if (t > 1.6) for (let i = 0; i < 34; i++) {   // 若華的花瓣順著光往上飄
             const f = ((t - 1.6) * 0.14 + rnd(i, 1, 401)) % 1, x = C0[0] + (rnd(i, 2, 401) - 0.5) * 380 + Math.sin(t * 0.8 + i) * 60, y = C0[1] + 140 - f * 980;
             petal(x, y, 16 + 14 * rnd(i, 3, 401), t * 1.2 + i, Math.sin(Math.PI * f) * 0.85 * lit1 * (1 - 0.4 * day), Math.cos(t * 2.3 + i));
@@ -520,8 +649,9 @@
     const caps = sc.caps.map(([a, b, html, cls]) => { const el = document.createElement('div'); el.className = 'cap' + (cls ? ' ' + cls : ''); el.innerHTML = html; box.appendChild(el); return { a, b, el }; });
     let ttl = null; if (sc.title) { ttl = document.createElement('div'); ttl.className = 'ttl' + (sc.title[4] ? ' ' + sc.title[4] : ''); ttl.innerHTML = '<span class="mk"><b data-han>' + sc.title[2] + '</b><span class="seal" data-han>結局</span></span>' + (sc.title[3] ? '<small>' + sc.title[3] + '</small>' : ''); box.appendChild(ttl); }
     const cells = sample(g), f = g.ch2 && g.ch2.st ? g.ch2.st().flip : null, tilt = f ? -9 * Math.min(1, f.p || 0) : 0;
+    const mF = getMap(g, false), mB = getMap(g, true);   // v0.10.83 甲：這一局真的地圖（翻紙時在背景裡畫好；走得太少、或還剩很多沒畫，照舊用身邊的字）
     const HU = root.CH2_HUNDUN, hd = g.ch2 && g.ch2.st ? g.ch2.st().hundun : null, D8 = HU && HU.D8 ? HU.D8 : [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]], open = HU && HU.opened && hd ? HU.opened(hd) : [0, 1, 2, 3, 4, 5, 6];   // v0.10.81 透：鑿開的七竅（紙背上的排法）   // v0.10.39 紙背左右對調：遊戲裡往西北（右上）歪是正號，這裡跟著反過來
-    S = { g, kind, sc, cv, box, dc: cv.getContext('2d'), caps, ttl, ttlA: sc.title ? sc.title[0] : 0, ttlB: sc.title ? sc.title[1] : 0, t0: performance.now(), swap, done, swapped: false, wasPaused: !!g.paused, tilt: Math.max(4, tilt), F: cells.F, texF: faceTex(g, false, cells.F), texB: faceTex(g, true, cells.B), seven: open.map((i) => [0.5 + D8[i][0] * 0.05, 0.5 + D8[i][1] * 0.05]), tY: H * 0.3, tR: 120, ttlEl: ttl ? ttl.querySelector('b') : null, sealEl: ttl ? ttl.querySelector('.seal') : null };
+    S = { g, kind, sc, cv, box, dc: cv.getContext('2d'), caps, ttl, ttlA: sc.title ? sc.title[0] : 0, ttlB: sc.title ? sc.title[1] : 0, t0: performance.now(), swap, done, swapped: false, wasPaused: !!g.paused, tilt: Math.max(4, tilt), F: cells.F, texF: mF ? mF.tex : faceTex(g, false, cells.F), texB: mB ? mB.tex : faceTex(g, true, cells.B), mapF: !!mF, mapB: !!mB, corner: Object.assign({}, CORNER, mB ? mB.corner : {}), rift: mB ? mB.rift : [0.5, 0.5], seven: open.map((i) => [0.5 + D8[i][0] * 0.05, 0.5 + D8[i][1] * 0.05]), tY: H * 0.3, tR: 120, ttlEl: ttl ? ttl.querySelector('b') : null, sealEl: ttl ? ttl.querySelector('.seal') : null };
     document.body.appendChild(cv); document.body.appendChild(box); document.body.classList.add('ch2cut');
     g.paused = true; g.keys.clear(); g.action = null; if (g.stopWalk) g.stopWalk();
     S.key = (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); if (!ev.repeat && (ev.code === 'Escape' || ev.code === 'Enter' || ev.code === 'Space') && performance.now() - (S ? S.t0 : 0) > 600) stop(true); };   // 結局裡別的鍵都不給遊戲；開頭六成息內不給跳（免得剪繩、說話那一下連按跳掉）
@@ -537,5 +667,5 @@
     else if (kind === 'duan') { const R = root.CH2_ROPE; [1.8, 2.4, 3.0, 3.6].forEach((s, i) => { if (R) cue(s - R.STRAIN[i], () => R.snap(i)); else cue(s, SFX.ram); }); cue(4.55, SFX.ram); cue(12.9, SFX.learn); }   // v0.10.77 四股斷照粗麻繩（ch2/rope.js；繃緊從斷前半息起，斷那一下對著畫面）
     else { cue(1.6, SFX.learn); cue(8.8, SFX.learn); cue(14.5, SFX.learn); }
   }
-  root.CH2_END = { play, stop: () => stop(true), seek: (sec) => { if (S) S.t0 = performance.now() - sec * 1000; }, get on() { return !!S; }, get kind() { return S ? S.kind : null; }, len: (k) => SCENES[k] ? SCENES[k]().len : 0, caps: (k) => SCENES[k] ? SCENES[k]().caps.map((c) => c[2]) : [] };   // seek 給測試跳到第幾息
+  root.CH2_END = { play, prep, mapClear: () => { MAPB.g = null; MAPB.F = undefined; MAPB.B = undefined; }, mapReady: () => ({ F: MAPB.F === null ? 'none' : MAPB.F && MAPB.F.done ? 'done' : MAPB.F ? 'part' : '', B: MAPB.B === null ? 'none' : MAPB.B && MAPB.B.done ? 'done' : MAPB.B ? 'part' : '' }), get maps() { return S ? { F: !!S.mapF, B: !!S.mapB, corner: S.corner, rift: S.rift } : null; }, stop: () => stop(true), seek: (sec) => { if (S) S.t0 = performance.now() - sec * 1000; }, get on() { return !!S; }, get kind() { return S ? S.kind : null; }, len: (k) => SCENES[k] ? SCENES[k]().len : 0, caps: (k) => SCENES[k] ? SCENES[k]().caps.map((c) => c[2]) : [] };   // seek 給測試跳到第幾息
 })(window);
