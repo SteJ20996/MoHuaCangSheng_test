@@ -20,11 +20,14 @@
   const STAND_FAR = 6;   // v0.10.79 standNear 最遠往外找幾格
   function standNear(C, x, y, rmax) {   // (x, y) 旁邊站得住的一格（不站在若華、結上，不站黑水）
     const B = C.back, E = C.backEnts, ok = (X, Y) => { const ch = B.get(X, Y), d = DB[ch]; return d && d.walk > 0 && ch !== '黑' && ch !== '華' && ch !== '結' && !(E && E.at(X, Y)); };
-    for (let q = 1; q <= (rmax || 2); q++) for (const [dx, dy] of N8) { const X = x + dx * q, Y = y + dy * q; if (ok(X, Y)) return [X, Y]; }
+    const walk = (X, Y) => { const d = DB[B.get(X, Y)]; return !!d && d.walk > 0; };
+    const step = (cx, cy, dx, dy) => walk(cx + dx, cy + dy) && (!(dx && dy) || (walk(cx + dx, cy) && walk(cx, cy + dy)));   // v0.10.84（檢查報告 12-01 ②）一步走不走得過：斜走照方向鍵的規矩（game.js 的 tryStep()），兩側都要走得過，不貼著壁角穿過去
+    { const live = N8.map(() => true);   // 八個方向往外一格一格走（原本直接取第 q 格，隔著一格壁也取得到）
+      for (let q = 1; q <= (rmax || 2); q++) for (let i = 0; i < 8; i++) { if (!live[i]) continue; const [dx, dy] = N8[i], px = x + dx * (q - 1), py = y + dy * (q - 1); if (!step(px, py, dx, dy)) { live[i] = false; continue; } if (ok(px + dx, py + dy)) return [px + dx, py + dy]; } }
     /* v0.10.79 八個方向都站不住（東南的結漲潮時四面都是黑水）：從那一格順著走得過的格往外走到六步（不隔著壁跳到別的洞），先找最近的乾地，沒有就站最近的黑水（走得慢，站得住） */
-    const walk = (X, Y) => { const d = DB[B.get(X, Y)]; return !!d && d.walk > 0; }, seen = new Set([x + ',' + y]); let ring = [[x, y]], wet = null;
+    const seen = new Set([x + ',' + y]); let ring = [[x, y]], wet = null;
     for (let q = 1; q <= STAND_FAR && ring.length; q++) {
-      const nx = []; for (const [cx, cy] of ring) for (const [dx, dy] of N8) { const X = cx + dx, Y = cy + dy, k = X + ',' + Y; if (seen.has(k)) continue; seen.add(k); if (!walk(X, Y)) continue; nx.push([X, Y]); }
+      const nx = []; for (const [cx, cy] of ring) for (const [dx, dy] of N8) { const X = cx + dx, Y = cy + dy, k = X + ',' + Y; if (seen.has(k) || !step(cx, cy, dx, dy)) continue; seen.add(k); nx.push([X, Y]); }
       for (const [X, Y] of nx) { if (ok(X, Y)) return [X, Y]; if (!wet && B.get(X, Y) === '黑' && !(E && E.at(X, Y))) wet = [X, Y]; }
       ring = nx;
     }

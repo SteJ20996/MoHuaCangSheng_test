@@ -7192,6 +7192,31 @@ const result = await page.evaluate(async () => {
           ok('v0.10.80 (read-only report ②③): on the back of the paper you cannot sleep while it is day up above (the shared clock no longer winds back); at night you sleep forward as before and cannot sleep again at dawn; while the paper is turning (guarding, Hundun) the difficulty cannot change',
             !r.err && r.day && r.night && r.again && r.flipLock && r.diff && r.free, r);
         }
+        { // v0.10.84 只讀檢查報告（12-01）①②：第二章的戰（紙在翻、四凶醒著）睡不得；落點往外找時斜走不貼著壁角穿過去、也不隔著一格壁取格
+          const r = {}, D = XIEYI.DAY, ws = [g.world, g.front, C.back].filter(Boolean), t0 = ws.map(w => w.time), keepP = { bed: p.bed, hp: p.hp, sta: p.sta, food: p.food, san: p.san, warm: p.warm, awake: p.awake }, nights0 = g.stats.nights, pz = g.paused, tk = g.talking, fi = p.fight;
+          const bx = p.x + 1, by = p.y, b0 = B.get(bx, by); B.set(bx, by, '床'); g.paused = false; g.talking = null; p.fight = null; const ghosts = C.backEnts.list; C.backEnts.list = ghosts.filter(e => e.type !== '魄');
+          const fn0 = C.fightNow, W = window.CH2_WAY, area = [], put = (x, y, ch) => { area.push([x, y, B.get(x, y)]); B.set(x, y, ch); };
+          try {
+            const night = () => { const T = (Math.floor(g.world.time / D) + 0.9) * D; for (const w of ws) w.time = T; };
+            setFlip(); night(); p.hp = 40; const tm = g.world.time; g.msgText = ''; g.sleep();
+            r.flip = C.fightNow() === 'flip' && g.world.time === tm && p.hp === 40 && g.stats.nights === nights0 && /紙正在翻/.test(g.msgText || '');
+            g.talking = null; delete st.flip; C.fightNow = () => 'fiend'; g.msgText = ''; g.sleep(); r.fiend = g.world.time === tm && p.hp === 40 && /兵戈未息/.test(g.msgText || ''); C.fightNow = fn0;
+            r.calm = C.fightNow() === ''; g.sleep(); r.sleeps = g.world.time > tm && g.stats.nights === nights0 + 1;   // 戰停了照舊睡得著
+            // 最小地形（報告的那一塊）：起點 (0,0)、黑水 (1,1)、空地 (2,1)，其餘都是壁——斜走過 (1,1) 兩側都是壁，走不過去；八種轉向與鏡像都要一樣
+            const X0 = 40, Y0 = -40, TF = [(a, b) => [a, b], (a, b) => [-b, a], (a, b) => [-a, -b], (a, b) => [b, -a], (a, b) => [-a, b], (a, b) => [b, a], (a, b) => [a, -b], (a, b) => [-b, -a]];
+            const walls = () => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) put(X0 + dx, Y0 + dy, '壁'); put(X0, Y0, '結'); };
+            r.corner = TF.map(f => {
+              walls(); const [ax, ay] = f(1, 1), [cx, cy] = f(2, 1), [sx, sy] = f(1, 0), [jx, jy] = f(2, 0);
+              put(X0 + ax, Y0 + ay, '黑'); put(X0 + cx, Y0 + cy, '白'); const shut = W.standNear(C, X0, Y0, 3);
+              put(X0 + sx, Y0 + sy, '白'); const open = W.standNear(C, X0, Y0, 3);
+              walls(); put(X0 + jx, Y0 + jy, '白'); const jump = W.standNear(C, X0, Y0, 3);   // 隔著一格壁的空地：原本直接取得到
+              return !shut && !!open && open[0] === X0 + sx && open[1] === Y0 + sy && !jump;
+            });
+          } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
+          finally { C.fightNow = fn0; for (let k = area.length - 1; k >= 0; k--) B.set(area[k][0], area[k][1], area[k][2]); ws.forEach((w, i) => { w.time = t0[i]; }); Object.assign(p, keepP); g.stats.nights = nights0; B.set(bx, by, b0); C.backEnts.list = ghosts; g.paused = pz; g.talking = tk; p.fight = fi; delete st.flip; }
+          ok('v0.10.84 (read-only report 12-01 ①②): chapter two’s fights block sleep too — while the paper turns (guarding, Hundun) and while one of the Four Fiends is up, the clock and health stay put; once it is over you sleep as before. The landing search steps out cell by cell the way you walk: no diagonal past a closed wall corner (all eight rotations and mirrors) and no grabbing a floor cell behind a one-cell wall',
+            !r.err && r.flip && r.fiend && r.calm && r.sleeps && r.corner && r.corner.every(Boolean), r);
+        }
         g.renderer.draw(g, 0.016, 1);
         p.tools = tools0; p.tool = tool0; delete st.end; delete st.flip; delete st.winter; delete st.named; delete st.namedDay; delete st.kinTold; delete st.nw; delete st.knots; delete st.slack; delete st.trees; delete st.houtu; for (const K of B.knots) B.set(K.x, K.y, '維'); C.applyKnots(); g.tiltDeg = 0; document.getElementById('world').style.transform = '';
         if (xi14 === undefined) delete st.xiong; else st.xiong = xi14;   // v0.10.74
@@ -8317,6 +8342,10 @@ const result = await page.evaluate(async () => {
           const ft = txt(), done = !!h.done && /散成一團光/.test(g.msgText || '') && /我沒騙你。/.test(ft) && !/只是沒說/.test(ft);
           // v0.10.80（檢查報告④）只有鑿開的七竅是天窗：九格裡七格、正中與沒開的那一竅不是
           const lit9 = [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => B.get(x, y))).filter(ch => ch === '光').length, sevenOk = lit9 === 7 && h.open.every(i => B.get(HU.D8[i][0], HU.D8[i][1]) === '光') && B.get(0, 0) !== '光' && HU.opened(h).length === 7;
+          // v0.10.84（檢查報告 12-01 ③）v0.10.80 以前鑿完的存檔，九格都存成「光」：讀檔（back.js 的 load）補正成只剩七竅，跟新鑿完的一樣；沒鑿完的不碰
+          { const now9 = () => [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => B.get(x, y))).join(''), want = now9(); for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) B.set(x, y, '光');
+            const n84 = HU.fixOld(C), again = HU.fixOld(C), same = now9() === want, d0 = h.done; h.done = 0; for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) B.set(x, y, '光'); const notDone = HU.fixOld(C) === 0 && now9() === '光'.repeat(9); h.done = d0; HU.fixOld(C);
+            r.v84old = { fixed: n84 === 2, again: again === 0, same, notDone, wired: /fixOld/.test(C.load.toString()) }; }
           // v0.10.80（檢查報告①）按「知道了」之前存了檔、讀回來：說話框沒了。紙停著不翻；tick 再把那段話端出來，按了才是「透」
           document.getElementById('talk').classList.add('hidden'); g.talking = null; g.paused = false;
           const pend = HU.pending(C) && !st.end, fp0 = st.flip.p; HU.flipTick(C, g, 5); const frozen = !!st.flip && !st.flip.done && st.flip.p === fp0;
@@ -8336,6 +8365,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.60 (user: “照建議”): once Houtu is talked round, “let the light through” no longer ends it — the net has closed, Hundun is in the fontanel; follow the headrope there (the paper pushed back to half, Houtu at the edge, a 7-opening bar, the Gonggong music)', !r.err && r.begin && Object.values(r.begin).every(Boolean), { begin: r.begin, err: r.err });
         ok('v0.10.60: Hundun has no face — blades find “nothing to strike”; without a pick nothing happens; with a pick, facing the glowing opening, a few blows (by difficulty) open it and another glows; a blow on the beat where the warning lay interrupts and the opening starts over; song and dance alternate', !r.err && r.chisel && Object.values(r.chisel).every(Boolean), { chisel: r.chisel, err: r.err });
         ok('v0.10.60: the paper turns at half speed; from the rift (or Houtu) you can follow the rope back, openings kept; inside, Houtu (not a target now) takes you back to the rift; the strands cannot be cut now (v0.10.61); seven open and Hundun comes apart into light, Houtu says only “I did not lie to you.”, then Through; a full turn first is Turned over, the fontanel sealed again; the help entry says so', !r.err && r.flow && Object.values(r.flow).every(Boolean) && r.exit && Object.values(r.exit).every(Boolean) && r.end && Object.values(r.end).every(Boolean) && r.fan && r.help, { flow: r.flow, exit: r.exit, ckInfo: r.ckInfo, end: r.end, fan: r.fan, help: r.help, err: r.err });
+        ok('v0.10.84 (read-only report 12-01 ③): a save from before v0.10.80 that finished Hundun with all nine body cells stored as skylights is put right on load — only the seven opened openings stay light, the same as a fresh finish; a second pass and an unfinished Hundun change nothing', !r.err && r.v84old && Object.values(r.v84old).every(Boolean), { v84old: r.v84old, err: r.err });
         ok('v0.10.73 (chapter-two audit): while Hundun is in the fontanel the suggestion is to open the seven openings (not to guard the paper); its bestiary card turns over; a boss bar that would sit on its body moves off it; an interrupted T below says “no time to study the page”, not the sky; the Ruo flower’s reach is told by the cords tied (two and a half to four and a half)', !r.err && r.v73 && Object.values(r.v73).every(Boolean), { v73: r.v73, next: r.v73next, bar: r.v73bar, look: r.v73look, err: r.err });
       }
       { // v0.10.63（合第一章 v0.9.158）觸控的「天」在紙背是 T 低頭看紙：寫成「紙」，看紙時寫「抬頭」

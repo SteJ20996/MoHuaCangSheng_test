@@ -319,7 +319,7 @@
       caps: [
         [2.4, 7.0, T_('后土拉緊了總繩。四條維一起往西北收，紙翻了過去。', 'Houtu hauls on the headrope. All four cords draw in towards the northwest, and the paper turns over.', '后土が総縄を引きしぼる。四本の維がそろって北西へ収まり、紙がめくり返った。')],
         [7.3, 10.2, T_('地上的光沉到底下，幽都翻到了上面。', 'The light above sinks to the bottom; Youdu rises to the top.', '表の光は底に沈み、幽都が上になる。')],
-        [10.9, 13.4, T_('一回神，你又站在地縫旁，手上那截地維還沒接上。', 'When you come to, you are standing by the rift again, the cord in your hand not yet spliced.', '我に返ると、また裂け目のそばに立っていて、手の地維はまだ継いでいない。'), 'ink'],
+        [10.9, 13.4, T_('一回神，你又站在地縫旁，四條維都還繫著，回到了立冬前三天。', 'When you come to, you are standing by the rift again, all four cords still tied: three days before the Beginning of Winter.', '我に返ると、また裂け目のそばに立っていて、四本の維は結ばれたまま。立冬の三日前に戻っている。'), 'ink'],
       ],
       title: [7.6, 10.3, '翻', T_('', 'Turned over', '')],
       cam: (t) => ({ z: 1.03 + 0.06 * ease(seg(t, 2.0, 6.2)) - 0.04 * ease(seg(t, 6.2, 10.4)) + punch(t, 4.7, 0.035), r: 0.006 * Math.sin(t * 0.6), x: 14 * Math.sin(t * 0.31), y: 9 * Math.cos(t * 0.37) }),

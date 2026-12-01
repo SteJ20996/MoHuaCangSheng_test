@@ -1745,6 +1745,7 @@
         { const had = !!this.st().crack; if (p.key2 && p.gongStele) this.placeCrack();   // v0.10.48 自查：打完第一章才有第二章的舊存檔，地縫原本不出聲就開了
           if (!had && this.st().crack && !this.st().been) setTimeout(() => g.toast(T_('天柱下裂開了', 'The rift beneath the Pillar has opened', '天柱の下が裂けた'), g.keyText(), 16000), 2500); }
         this.applyKnots();   // v0.10.9 繫過的維：若華亮一點、斷維寫成結
+        if (root.CH2_HUNDUN && root.CH2_HUNDUN.fixOld) { try { root.CH2_HUNDUN.fixOld(this); } catch (e) { console.error(e); } }   // v0.10.84（檢查報告 12-01 ③）舊存檔鑿完以後九格都是天窗：只留七竅
         { const st = this.st(); if (st.trust === undefined) st.trust = U.r4(TRUST.knot * this.knotCount() + (st.houtu && st.houtu.told ? TRUST.talk : 0)); const T0 = st.trees || {}; for (const id in T0) { const t = T0[id]; if (t && t.grown && this.back && this.back.get(t.x, t.y) !== '株') this.back.set(t.x, t.y, '株'); } }   // v0.10.12：v0.10.11 以前的存檔照繫過的維補交情
         { const st = this.st(); if (Array.isArray(st.keep) && st.keep.length) { const left = []; for (const it of st.keep) { if (it && G.item(it.n) && g.canAdd(it.n, it.c || 1)) g.addItem(it.n, it.c || 1); else if (it) left.push(it); } if (left.length) st.keep = left; else delete st.keep; } }   // v0.10.7：沒裝第二章時收起來的東西還回囊裡
         if (p.ch2 && p.ch2.side === 'back') {
