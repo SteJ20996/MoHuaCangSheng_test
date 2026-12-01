@@ -1,5 +1,5 @@
 // 結局的畫面錄成影片（不帶聲音；試聽頁用；2026-11-29）
-// node scripts/end-music/capture.cjs http://127.0.0.1:8131/ 輸出資料夾 [每秒幾格=30]
+// node scripts/end-music/capture.cjs http://127.0.0.1:8131/ 輸出資料夾 [每秒幾格=30] [fan,duan,tou]
 // 2026-11-29 使用者：「畫面不穩定有嚴重抖動」——第一版照 CH2_END.seek() 跳到那一刻就截圖，可是結局照真的時間一直在走，
 // 跳過去到截下來之間又走了不定的幾十毫秒，每一格的時刻忽前忽後，動的東西就來回抖。這一版換成假的鐘：
 // 頁面上的 performance.now() 與 requestAnimationFrame 都由這裡推，每一格整整推 1/每秒幾格 息、畫完才截，截的時候什麼都不動。
@@ -20,7 +20,7 @@ const ROOT = (process.argv[2] || 'http://127.0.0.1:8131/').replace(/\/?$/, '/'),
     window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
     window.__step = (ms) => { window.__vt += ms; const cbs = q.splice(0); for (const cb of cbs) { try { cb(window.__vt); } catch (e) { console.error(e); } } };
   });
-  for (const kind of ['fan', 'duan', 'tou']) {
+  for (const kind of (process.argv[5] || 'fan,duan,tou').split(',')) {   // 第五個參數：只錄哪幾段（v0.10.81）
     const dir = path.join(OUT, 'frames-' + kind); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
     const len = await pg.evaluate((k) => { document.querySelectorAll('.toast').forEach(t => t.remove()); __step(16); CH2_END.play(XIEYI.game, k, () => { }, () => { }); return CH2_END.len(k); }, kind);
     const n = Math.round(len * FPS);
