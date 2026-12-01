@@ -7122,6 +7122,24 @@ const result = await page.evaluate(async () => {
           for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ { CH2_END.seek(s9); await sleep(20); } r81[kind] = CH2_END.on; CH2_END.stop(); g.paused = paused0; }
           ok('v0.10.81: the endings’ second art pass — the big character is written in like a brush stroke and the seal stamps down after it; the camera, light, petals and fireflies play through without errors', r81.writing && r81.written && r81.duan && r81.tou, r81);
         }
+        { // v0.10.83 結局的大棋盤改成這一局真的地圖（使用者：「三种结局的这个地图大棋盘有没有优化方向」→ 甲＋丙，DAILY〈二百四十四〉）：翻紙時在背景裡一點一點畫（每格最多三毫秒），開演就有；三角的結落在角上、西北是地縫；走得太少照舊用身邊的字
+          const F = g.front || g.world, Bk = C.back, keepEx = (w) => new Map([...w.explored].map(([k, v]) => [k, v.slice()])), exF = keepEx(F), exB = keepEx(Bk), r = {};
+          const putEx = (w, ex) => { w.explored.clear(); for (const [k, v] of ex) w.explored.set(k, v); };
+          const mark = (w, px, py, rr) => { for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) if (dx * dx + dy * dy <= rr * rr) { const x = px + dx, y = py + dy, cx = Math.floor(x / 16), cy = Math.floor(y / 16), b = w.seenBits(cx, cy), i = (y - cy * 16) * 16 + (x - cx * 16); b[i >> 3] |= 1 << (i & 7); } };
+          const prep = (n) => { let mx = 0, k = 0; for (; k < n; k++) { const t0 = performance.now(); CH2_END.prep(g); mx = Math.max(mx, performance.now() - t0); const m = CH2_END.mapReady(); if (m.F && m.F !== 'part' && m.B && m.B !== 'part') break; } return { k, mx: Math.round(mx) }; };
+          const pr0 = CH2_END.prep;
+          try {
+            F.explored.clear(); Bk.explored.clear(); mark(F, 0, 0, 6); mark(Bk, 0, 0, 6); CH2_END.mapClear();   // 走得太少
+            r.few = prep(20); r.fewReady = CH2_END.mapReady(); CH2_END.play(g, 'duan', () => { }, () => { }); r.fewMaps = CH2_END.maps; CH2_END.stop(); g.paused = paused0;
+            const cr = C.crack('back'); mark(F, 0, 0, 70); for (const K of Bk.knots) mark(Bk, K.x, K.y, 24); mark(Bk, 0, 0, 24); mark(Bk, cr[0], cr[1], 24); CH2_END.mapClear();   // 走過不少
+            r.rich = prep(4000); r.ready = CH2_END.mapReady(); CH2_END.play(g, 'duan', () => { }, () => { }); const m = CH2_END.maps; r.maps = { F: m.F, B: m.B };
+            r.corners = Bk.knots.every(K => { const c = m.corner[K.id]; return c && Math.min(c[0], 1 - c[0]) < 0.25 && Math.min(c[1], 1 - c[1]) < 0.25; }); r.nw = !!m.corner.NW && m.corner.NW[0] === Math.min(0.95, Math.max(0.05, m.rift[0])) && Math.hypot(m.rift[0] - 0.5, m.rift[1] - 0.5) > 0.1;
+            for (const s9 of [2.4, 6.4, 10.0]) { CH2_END.seek(s9); await sleep(20); } r.played = CH2_END.on; CH2_END.stop(); g.paused = paused0;
+            let n = 0; CH2_END.prep = () => { n++; }; delete st.end; setFlip(); r.cleared = CH2_END.mapReady().F === ''; C.flipTick(0.01); r.hook = n === 1; st.flip.done = 1; C.flipTick(0.01); r.notDone = n === 1;
+          } finally { CH2_END.prep = pr0; delete st.flip; delete st.end; g.talking = null; putEx(F, exF); putEx(Bk, exB); CH2_END.mapClear(); g.paused = paused0; }
+          ok('v0.10.83: the endings’ big board is this game’s own map — drawn a few milliseconds a frame in the background while the paper turns, ready when the scene starts (the three knots on the corners, the rift as the northwest); too little explored falls back to the nearby characters',
+            r.fewReady.F === 'none' && r.fewReady.B === 'none' && !r.fewMaps.F && !r.fewMaps.B && r.ready.F === 'done' && r.ready.B === 'done' && r.rich.k >= 6 && r.rich.mx < 80 && r.maps.F && r.maps.B && r.corners && r.nw && r.played && r.cleared && r.hook && r.notDone, r);
+        }
         { // v0.10.79 第二章總檢查（DAILY〈二百三十九〉）：噎鳴不一口氣補說過時的話、網目在漲潮的東南也落得了腳、長明株趕立冬的提醒、血手印指最近的黑水、= 對說得上話的不說「要打」
           const keep79 = JSON.stringify({ ym: st.yeming, xi: st.xiong, nw: st.nw, kn: st.knots, w: st.winter, tr: st.trees, bl: st.blood, rt: st.root1, hu: st.houtu, kt: st.knotTip }), CO = window.CH2_CORNERS, r = {};
           const yl = () => CO.yemingLines(C, g, false).join('|');
