@@ -64,6 +64,12 @@
       if (B.get(x, y) !== ch) B.set(x, y, ch);
     }
   }
+  function fixOld(C) {   // v0.10.84（檢查報告 12-01 ③）v0.10.80 以前鑿完的存檔，紙背的格把身子三乘三都存成了天窗「光」：讀檔時只留真的鑿開的七竅，其餘兩格（正中、沒鑿的那一竅）改回空地。只動身子那九格裡還是「光」的（玩家放不了「光」），別的不碰
+    const B = C.back, h = state(C); if (!B || !h || !h.done) return 0;
+    const op = opened(h); let n = 0;
+    for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) { const i = D8.findIndex(d => d[0] === x && d[1] === y); if (i >= 0 && op.indexOf(i) >= 0) continue; if (B.get(x, y) === '光') { B.set(x, y, '白'); n++; } }
+    return n;
+  }
   function unbuild(C) {   // 翻了（回到立冬前三天）：囟封回去
     const B = C.back; if (!B) return;
     for (let y = -H.R; y <= H.R; y++) for (let x = -H.R; x <= H.R; x++) if (ringIn(x, y) && B.get(x, y) !== '囟') B.set(x, y, '囟');
@@ -270,5 +276,5 @@
     c.restore();
   }
 
-  root.CH2_HUNDUN = { H, D8, SEVEN, state, active, pending, opened, inArena, build, unbuild, begin, toHub, hasPick, talk, askCrack, flipTick, barText, tick, gather, finish, reset, bossBar, fightKind, drawLit, pattern, run };
+  root.CH2_HUNDUN = { H, D8, SEVEN, state, active, pending, opened, inArena, build, fixOld, unbuild, begin, toHub, hasPick, talk, askCrack, flipTick, barText, tick, gather, finish, reset, bossBar, fightKind, drawLit, pattern, run };
 })(typeof window !== 'undefined' ? window : globalThis);

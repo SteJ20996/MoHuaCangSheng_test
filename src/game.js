@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.83';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.84';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -6268,6 +6268,7 @@
       if (!deck && !this.bedNear()) { this.message(tr('無床可臥。六團棉、兩塊木。', 'No bed to lie on. A bed takes six cotton and two wood.', '横になる寝床がない。綿六つと木二つで作れる。')); return; }
       if (deck && this.seaNear(SHEN_NEAR)) { this.message(tr('海上浮著一頭蜃，睡不安穩。先打退牠，或開遠一點。', 'A Shen is afloat nearby; you can’t sleep easy. Drive it off first, or sail farther away.', '海に蜃が浮かんでいて、落ち着いて眠れない。まず追い払うか、もっと離れよう。')); SFX.fail(); return; }
       if ((p.fight && !p.fight.away) || p.trial) { this.message(tr(p.fight ? '兵戈未息，不得安眠。' : '試煉還沒完，睡不著。', p.fight ? 'The fighting isn’t over; no rest yet.' : 'The trial isn’t over; you can’t sleep.', p.fight ? '戦はまだやんでいない。安らかには眠れない。' : '試練がまだ終わっておらず、眠れない。')); SFX.fail(); return; }
+      { const f2 = this.ch2 && this.ch2.fightNow && this.ch2.fightNow(); if (f2) { this.message(f2 === 'flip' ? tr('紙正在翻，睡不得。', 'The paper is turning; this is no time to sleep.', '紙が翻りかけていて、眠っている場合ではない。') : tr('兵戈未息，不得安眠。', 'The fighting isn’t over; no rest yet.', '戦はまだやんでいない。安らかには眠れない。')); SFX.fail(); return; } }   // v0.10.84（檢查報告 12-01 ①）第二章的戰（守紙、渾敦、鑿完還沒結；四凶醒著）也睡不得，跟 changeDiff() 問同一個 fightNow()
       if (p.chokeT > 0) { this.message(tr('喘不上氣（窒），睡不著。', 'You can’t catch your breath (choke); you can’t sleep.', '息ができず（窒）、眠れない。')); SFX.fail(); return; }   // v0.8.25   // v0.8.8；v0.8.10 戰事掛著、人在地界外睡得著（睡過去的時辰照樣算在外）
       if (!this.clockNight()) { const t0 = this.dayT(); if (this.under()) { this.message(tr('紙背終日黑，可地上這會兒是白天，身子還醒著，睡不著。', 'It is always dark on the back of the paper, but it is daytime up above and your body is wide awake.', '紙の裏はいつも暗いが、表はいま昼で、体は目覚めている。眠れない。')); return; } this.message(tr(t0 < this.dawnT() + 0.08 ? '天色已明，睡意全無。' : '白日不眠。', t0 < this.dawnT() + 0.08 ? 'Day has broken; you’re wide awake.' : 'No sleeping in broad daylight.', t0 < this.dawnT() + 0.08 ? 'もう空が明るく、眠気がまったくない。' : '昼は眠れない。')); return; }   // v0.10.80（檢查報告②）照共用的鐘：紙背的 isNight() 一律是夜，白天在紙背也睡得下去，睡多久卻照地上算成負的，鐘往回撥
       if (this.ents.ghostNear(p.x, p.y, 8) && !this.world.lightNear(p.x, p.y, 3) && !(deck && this.pearlShip())) { this.message(tr(deck ? '魄在近旁，難以成眠。船上帶著鮫珠，魄就近不了身；不然靠岸，床邊點一盞燈。' : '魄在近旁，難以成眠。床邊三格內點一盞燈，魄就近不了身。', deck ? 'A wraith is close by; you can’t sleep. With a jiaoren pearl on board, wraiths can’t come near; otherwise go ashore and light a lamp by your bed.' : 'A wraith is close by; you can’t sleep. Light a lamp within 3 tiles of your bed and wraiths can’t come near.', deck ? '魄がそばにいて、寝つけない。船に鮫人の珠を積んでいれば魄は近づけない。でなければ岸に着けて、寝床のそばに灯をともそう。' : '魄がそばにいて、寝つけない。寝床から三マス以内に灯を一つともせば、魄は近づけない。')); SFX.fail(); return; }
