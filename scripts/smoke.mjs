@@ -7113,6 +7113,15 @@ const result = await page.evaluate(async () => {
             r.choice && r.fightBefore === 'gong' && r.fightDuring === '' && r.started && r.gainBase && r.coda && r.duck && r.yieldFight && r.again && r.mute && r.unduck && r.offWhenMusicOff, r);
           g.paused = paused0;
         }
+        { // v0.10.81 結局畫面第二版（使用者：「终局视频可以做得更生动一些 漂亮一些」）：大字像一筆寫出來、朱印隨後蓋上；鏡頭、光、花瓣這些新東西演完全程不出錯
+          const r81 = {}; CH2_END.play(g, 'fan', () => { }, () => { });
+          const ttl = () => document.querySelector('#ch2end-text .ttl b'), seal = () => document.querySelector('#ch2end-text .ttl .seal'), mask = () => { const b = ttl(); return b ? (b.style.maskImage || b.style.webkitMaskImage || '') : ''; };
+          CH2_END.seek(7.75); await sleep(60); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5;
+          CH2_END.seek(9.0); await sleep(60); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01;
+          CH2_END.stop(); g.paused = paused0;
+          for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.6, 10.0, 12.5, 14.0, 15.5]) { CH2_END.seek(s9); await sleep(20); } r81[kind] = CH2_END.on; CH2_END.stop(); g.paused = paused0; }
+          ok('v0.10.81: the endings’ second art pass — the big character is written in like a brush stroke and the seal stamps down after it; the camera, light, petals and fireflies play through without errors', r81.writing && r81.written && r81.duan && r81.tou, r81);
+        }
         { // v0.10.79 第二章總檢查（DAILY〈二百三十九〉）：噎鳴不一口氣補說過時的話、網目在漲潮的東南也落得了腳、長明株趕立冬的提醒、血手印指最近的黑水、= 對說得上話的不說「要打」
           const keep79 = JSON.stringify({ ym: st.yeming, xi: st.xiong, nw: st.nw, kn: st.knots, w: st.winter, tr: st.trees, bl: st.blood, rt: st.root1, hu: st.houtu, kt: st.knotTip }), CO = window.CH2_CORNERS, r = {};
           const yl = () => CO.yemingLines(C, g, false).join('|');
