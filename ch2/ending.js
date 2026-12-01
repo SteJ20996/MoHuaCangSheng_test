@@ -289,7 +289,7 @@
         [13.3, 15.8, T_('從此紙背跟著地上的晝夜：地上白天，紙背也透著淡淡的天光。', 'From now on the back of the paper keeps the days above: when it is day up there, faint daylight comes through down here too.', 'これより紙の裏は表の昼夜とともにある。表が昼なら、紙の裏にも淡い天の光が透ってくる。')],
       ],
       title: [14.5, 16.6, '透', T_('', 'Through', '')],
-      cam: (t) => { const tun = win(t, 5.7, 13.1, 0.9); return { z: 1.03 + 0.05 * ease(seg(t, 0.4, 5.4)) * (1 - tun) + 0.02 * tun + 0.03 * ease(seg(t, 12.7, 17)), x: tun * lerp(40, -40, seg(t, 5.7, 13.1)) + 10 * Math.sin(t * 0.3), y: 8 * Math.cos(t * 0.34), r: 0.003 * Math.sin(t * 0.45) }; },
+      cam: (t) => { const tun = win(t, 5.7, 13.1, 0.9); return { z: 1.03 + 0.05 * ease(seg(t, 0.4, 5.4)) * (1 - tun) + 0.02 * tun + 0.035 * tun * ease(seg(t, 8.6, 10.6)) + 0.03 * ease(seg(t, 12.7, 17)), x: tun * (lerp(24, -24, seg(t, 5.7, 9.2)) + 150 * ease(seg(t, 11.3, 13.1))) + 10 * Math.sin(t * 0.3), y: 8 * Math.cos(t * 0.34), r: 0.003 * Math.sin(t * 0.45) }; },
       draw(t, S) {
         const sc = 1 - seg(t, 5.5, 6.5), tun = win(t, 5.7, 13.1, 0.9), day = ease(seg(t, 12.7, 14.4)), a = Math.max(sc, day);
         nocturne(t, { fly: 0.7 * (1 - day), mist: 0.5 });
@@ -325,6 +325,7 @@
           dc.restore();
         }
         if (tun > 0) tunnel(t, tun);
+        { const fl = ease(seg(t, 12.0, 12.9)) * (1 - ease(seg(t, 13.0, 14.3))); if (fl > 0) { lit(W * 0.15, H / 2, 1700, '255,255,255', 0.8 * fl, 1.3); dc.save(); dc.globalAlpha = 0.85 * fl; dc.fillStyle = 'rgb(244,246,248)'; dc.fillRect(-200, -200, W + 400, H + 400); dc.restore(); } }   // v0.10.82 洩洩：隧口的天光漫成一片白，再退成天亮（獨立一層，不跟著隧淡掉）
         { const ta = win(t, 14.5, 16.6, 0.7); if (ta > 0) {   // 「透」：大字後頭一圈天光、幾道慢慢轉的光
           lit(W / 2, S.tY, S.tR * 3, '255,246,224', 0.35 * ta);
           for (let i = 0; i < 12; i++) ray(W / 2, S.tY, i / 12 * 6.283 + t * 0.06, S.tR * (3 + rnd(i, 1, 411) * 1.5), 40, '255,244,214', 0.12 * ta);
@@ -382,33 +383,74 @@
   const EARTH = Array.from({ length: 80 }, (_, i) => ({ x: rnd(i, 1, 91) * W, y: rnd(i, 2, 91) * H, ch: '土石根泥岩礫'[i % 6], s: 24 + rnd(i, 3, 91) * 22, r: (rnd(i, 4, 91) - 0.5) * 0.5 }));
   const STRATA = [[0.08, '#1f1a14'], [0.2, '#261f18'], [0.31, '#1c1712'], [0.69, '#1e1914'], [0.8, '#28211a'], [0.92, '#1c1712']];
   const wavy = (y0, amp, seed) => Array.from({ length: 25 }, (_, i) => [i / 24 * (W + 200) - 100, y0 + amp * Math.sin(i * 0.9 + seed) + amp * 0.5 * Math.sin(i * 2.3 + seed * 2)]);
-  function tunnel(t, a) {   // 透：「隧而相見」——地層裡掘開一條隧，人從左邊（地上的天光）、后土從右邊（若華的光）走進來，在當中相見；地層慢慢往旁邊移，兩頭的光射進隧裡，螢在隧裡飛
+  const wavyS = (y0, amp, seed) => Array.from({ length: 81 }, (_, i) => { const u = i / 80 * 24; return [i / 80 * (W + 200) - 100, y0 + amp * Math.sin(u * 0.9 + seed) + amp * 0.5 * Math.sin(u * 2.3 + seed * 2)]; });   // v0.10.82 隧壁：同一條起伏、取八十段，不再一折一折
+  const bez3 = (a, b, c, d, n) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n, v = 1 - u; return [v * v * v * a[0] + 3 * v * v * u * b[0] + 3 * v * u * u * c[0] + u * u * u * d[0], v * v * v * a[1] + 3 * v * v * u * b[1] + 3 * v * u * u * c[1] + u * u * u * d[1]]; });
+  function tunnel(t, a) {   // 透：「闕地及泉，隧而相見」（v0.10.82 重畫，使用者：「透结局的这个部分动画可不可以优化一下」，DAILY〈二百四十三〉）
+    // 地裡先是一道發亮的縫，裂開成隧，隧底滲出泉；人（燈帽的光）從左邊、后土（手上一朵若華）從右邊走進來，在當中相見；
+    // 「融融」兩團光合成一團、花瓣慢慢浮起來；「洩洩」兩人一起往左邊（地上的天光）走出去，天光漫開，接天亮。光只照在隧裡，壁與土留著暗。
     dc.save(); dc.globalAlpha = a;
-    const pan = Math.max(0, t - 5.7) * 22;
-    dc.fillStyle = '#16120e'; dc.fillRect(-200, -200, W + 400, H + 400);
-    STRATA.forEach(([y, col], i) => { const pts = wavy(y * H, 18, i * 1.7 + pan * 0.004 * (1 + i * 0.25)); dc.fillStyle = col; dc.beginPath(); dc.moveTo(-100, y < 0.5 ? -210 : H + 210); pts.forEach(p => dc.lineTo(p[0], p[1])); dc.lineTo(W + 100, y < 0.5 ? -210 : H + 210); dc.closePath(); dc.fill(); brush(pts, 6, 'rgba(96,82,64,0.6)', 0.6, 40 + i); });
-    for (const q of EARTH) if (Math.abs(q.y - H / 2) > 200) put(q.ch, '#665a4c', ((q.x - pan * 0.6) % (W + 80) + W + 80) % (W + 80) - 40, q.y, q.s, q.r, 0.55);
-    for (let i = 0; i < 6; i++) { const x = 220 + i * 300 + rnd(i, 1, 96) * 80 - pan * 0.3, len = 300 + rnd(i, 2, 96) * 140, sw = 24 * Math.sin(t * 0.6 + i); brush(curve([x, -20], [x + (rnd(i, 3, 96) - 0.5) * 120 + sw, len * 0.5], [x + (rnd(i, 4, 96) - 0.5) * 80 + sw * 1.6, len], 14), 18 + rnd(i, 5, 96) * 14, '#3b2e20', 0.9, 50 + i, 'rgba(10,8,6,0.8)'); }   // 頂上垂下的若木根，微微晃
-    const top = wavy(H / 2 - 150, 22, 3.1), bot = wavy(H / 2 + 150, 22, 5.3);   // 隧：上下兩道起伏的壁
-    const gr = dc.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, '#6a7380'); gr.addColorStop(0.2, '#2e2720'); gr.addColorStop(0.8, '#33291c'); gr.addColorStop(1, '#7c6842');
-    dc.fillStyle = gr; dc.beginPath(); top.forEach((p, i) => i ? dc.lineTo(p[0], p[1]) : dc.moveTo(p[0], p[1])); for (let i = bot.length - 1; i >= 0; i--) dc.lineTo(bot[i][0], bot[i][1]); dc.closePath(); dc.fill();
-    brush(top, 9, '#0d0b09', 0.9, 61, 'rgba(120,100,80,0.6)'); brush(bot, 9, '#0d0b09', 0.9, 62, 'rgba(120,100,80,0.6)');
-    const walk = ease(seg(t, 6.3, 9.0)), meet = ease(seg(t, 8.8, 11.6)), y = H / 2 + 60, bob = (k) => Math.abs(Math.sin(k * 7)) * 6 * (1 - walk);
-    const px = lerp(240, W / 2 - 150, walk), hx = lerp(W - 260, W / 2 + 160, walk);
-    ray(-40, y - 40, 0, W * 0.62, 300, SKY, 0.22); ray(W + 40, y - 40, Math.PI, W * 0.62, 300, GOLD, 0.22);   // 兩頭的光射進隧裡
-    lit(0, y - 40, 520, SKY, 0.55); lit(W, y - 40, 520, GOLD, 0.5);   // 兩頭：地上的天光、地下的若華
-    for (let i = 0; i < 40; i++) { const f = (rnd(i, 1, 441) + t * 0.02 * (0.5 + rnd(i, 2, 441))) % 1, xx = f * W, yy = y - 40 + (rnd(i, 3, 441) - 0.5) * 220 + 14 * Math.sin(t * 0.7 + i); lit(xx, yy, 3 + 3 * rnd(i, 4, 441), xx < W / 2 ? SKY : GOLD, 0.6 * Math.sin(Math.PI * f)); }   // 光裡的塵
-    flies(t, 0.5, [0, y - 160, W, y + 80], '255,226,150');
-    if (meet > 0) {   // 相見：一團光、幾道慢慢轉的光、一圈漾開、若華的花瓣往四面散
-      lit(W / 2, y - 40, 180 + 640 * meet, '255,236,190', 0.7 * meet);
-      for (let i = 0; i < 16; i++) ray(W / 2, y - 40, i / 16 * 6.283 + t * 0.08, 300 + 500 * meet, 60, '255,236,190', 0.16 * meet);
-      const ru = seg(t, 9.4, 11.4); if (ru > 0 && ru < 1) { ring(W / 2, y - 40, 60 + 700 * eOut(ru), 8 * (1 - ru), '255,240,210', 0.6 * (1 - ru), 0.45); ring(W / 2, y - 40, 30 + 420 * eOut(ru), 4 * (1 - ru), '255,250,235', 0.5 * (1 - ru), 0.45); }
-      for (let i = 0; i < 28; i++) { const d = clamp((t - 9.4) * 0.35 - rnd(i, 1, 431) * 0.2); if (d <= 0 || d >= 1) continue; const ang = rnd(i, 2, 431) * 6.283; petal(W / 2 + Math.cos(ang) * d * 700, y - 40 + Math.sin(ang) * d * 300 + d * d * 120, 18 + 12 * rnd(i, 3, 431), ang + d * 6, (1 - d) * 0.95, Math.cos(d * 9 + i)); }
+    const pan = Math.max(0, t - 5.7) * 14, op = ease(seg(t, 5.8, 7.1)), walk = ease(seg(t, 6.4, 9.0)), meet = ease(seg(t, 8.7, 10.0)), warm = win(t, 9.0, 12.4, 0.8), out = ease(seg(t, 11.3, 13.1)), flood = ease(seg(t, 12.0, 13.1));
+    const yc = H / 2 + 10, th = Math.max(2, 150 * op), top = wavyS(yc - th, 16 * op, 3.1), bot = wavyS(yc + th, 14 * op, 5.3), wy = yc + th * 0.62, feet = wy - 4;
+    const go = -560 * out, px = lerp(190, W / 2 - 92, walk) + go, hx = lerp(W - 210, W / 2 + 104, walk) + go * 0.97, mid = (px + hx) / 2;
+    const moving = (k) => (k > 0.001 && k < 0.999 ? 1 : 0), stepping = Math.max(moving(walk), moving(out)), bobP = 6 * stepping * Math.abs(Math.sin(t * 7)), bobH = 6 * stepping * Math.abs(Math.sin((t + 0.4) * 7));
+    const gyP = feet - 46 - bobP, gyH = feet - 40 - bobH;
+    // 土：深底、一團團墨暈、土層的乾筆、嵌在土裡的字（遠的慢慢往旁邊移）
+    dc.fillStyle = '#0f0c09'; dc.fillRect(-200, -200, W + 400, H + 400);
+    for (let i = 0; i < 18; i++) { const span = W + 700, x = ((rnd(i, 1, 461) * span - pan * (0.4 + 0.3 * rnd(i, 2, 461))) % span + span) % span - 350, y = rnd(i, 3, 461) < 0.5 ? H * (0.04 + 0.28 * rnd(i, 4, 461)) : H * (0.7 + 0.28 * rnd(i, 4, 461)); wash(i, i % 3 ? '46,38,30' : '6,5,4', x, y, 240 + 220 * rnd(i, 5, 461), 0.55, rnd(i, 6, 461) * 3, 0.5); }
+    for (let i = 0; i < 14; i++) { const y0 = i % 2 ? H * (0.72 + 0.24 * rnd(i, 1, 501)) : H * (0.05 + 0.24 * rnd(i, 1, 501)); if (Math.abs(y0 - yc) < th + 50) continue; const x0 = ((rnd(i, 2, 501) * (W + 600) - pan * 0.5) % (W + 600) + W + 600) % (W + 600) - 300, Ln = 260 + 420 * rnd(i, 3, 501); brush(curve([x0, y0], [x0 + Ln / 2, y0 + (rnd(i, 4, 501) - 0.5) * 40], [x0 + Ln, y0 + (rnd(i, 5, 501) - 0.5) * 30], 12), 4 + 4 * rnd(i, 6, 501), 'rgb(84,70,54)', 0.3, 500 + i, 'rgba(0,0,0,0.6)'); }   // 土層：一段一段斷續的乾筆（不畫整條橫線，免得跟根排成格子）
+    for (const q of EARTH) { const x = ((q.x - pan * 0.6) % (W + 80) + W + 80) % (W + 80) - 40; if (Math.abs(q.y - yc) > th + 70) put(q.ch, '#544a3e', x, q.y, q.s, q.r, 0.45); }
+    // 若木的根從頂上垂到隧頂：深墨、收尖、幾根鬚；靠隧的那一截被光描出一道亮邊
+    for (let i = 0; i < 6; i++) {   // 根：彎的、粗細長短不一，只有幾根垂到隧頂（那幾根靠隧的一截被光描一道亮邊）
+      const reach = rnd(i, 8, 96) < 0.6, x = 210 + i * 300 + rnd(i, 1, 96) * 110 - pan * 0.3, endY = reach ? yc - th + 6 + 20 * rnd(i, 6, 96) : (yc - th) * (0.4 + 0.42 * rnd(i, 6, 96)), sw = 12 * Math.sin(t * 0.5 + i), w = 12 + rnd(i, 5, 96) * 14;
+      const pts = bez3([x, -30], [x + (rnd(i, 3, 96) - 0.5) * 220 + sw, endY * 0.35], [x + (rnd(i, 4, 96) - 0.5) * 180 + sw * 1.3, endY * 0.75], [x + (rnd(i, 9, 96) - 0.5) * 80 + sw * 1.6, endY], 22);
+      brush(pts, w, '#1b140e', 0.95, 50 + i, 'rgba(70,56,40,0.6)');
+      for (let j = 0; j < 3; j++) { const p = pts[13 + j * 3], d = (j + i) % 2 ? 1 : -1, Ln = 30 + 46 * rnd(i, 7 + j, 96); brush(curve(p, [p[0] + d * Ln * 0.6, p[1] + 10], [p[0] + d * Ln, p[1] + 30 + 24 * rnd(i, 10 + j, 96)], 8), 5, '#1b140e', 0.9, 70 + i * 3 + j); }
+      if (reach && op > 0) { dc.save(); dc.globalCompositeOperation = 'lighter'; dc.globalAlpha *= 0.4 * op; dc.strokeStyle = 'rgb(' + (x < W / 2 ? SKY : GOLD) + ')'; dc.lineWidth = 2; dc.beginPath(); for (let k = 13; k < pts.length; k++) { const q = pts[k], dx = x < W / 2 ? -w * 0.32 : w * 0.32; if (k === 13) dc.moveTo(q[0] + dx, q[1]); else dc.lineTo(q[0] + dx, q[1]); } dc.stroke(); dc.restore(); }
     }
-    dc.save(); dc.fillStyle = 'rgba(0,0,0,0.45)'; dc.filter = 'blur(6px)'; for (const [x0, w0] of [[px, 46], [hx, 80]]) { dc.beginPath(); dc.ellipse(x0, y + 62, w0, 9, 0, 0, 7); dc.fill(); } dc.restore();   // 腳下的影子
-    lit(px, y - 60, 160, GOLD, 0.7); put('人', '#ffffff', px, y - bob(t), 98, 0, 1, 'rgba(' + GOLD + ',0.9)');
-    dc.fillStyle = '#fff1bf'; dc.beginPath(); dc.ellipse(px, y - 66 - bob(t), 7, 14, 0, 0, 7); dc.fill();
-    lit(hx, y - 30, 190, '217,192,138', 0.55); word('后土', '#e2c993', hx, y - bob(t + 0.4), 80, 1, '#8d7a5a');
+    // 闕地：先是一道發亮的縫，土塊從縫的上沿往下掉
+    { const k = seg(t, 5.7, 6.0) * (1 - op); if (k > 0.01) { ray(W / 2, yc, 0, W * 0.62, 14, '255,238,205', 0.9 * k); ray(W / 2, yc, Math.PI, W * 0.62, 14, '255,238,205', 0.9 * k); lit(W / 2, yc, 260, '255,236,200', 0.6 * k, 4); } }
+    if (op > 0.02 && t < 7.8) for (let i = 0; i < 24; i++) { const u = clamp(seg(t, 5.8, 7.6) * 1.4 - rnd(i, 2, 471) * 0.4); if (u <= 0 || u >= 1) continue; const x0 = W * (0.06 + 0.88 * rnd(i, 1, 471)); put('土石礫泥'[i % 4], '#6a5d4c', x0 + (rnd(i, 3, 471) - 0.5) * 30, yc - th + 210 * u * u, 18 + 12 * rnd(i, 4, 471), u * 4 * (rnd(i, 5, 471) - 0.5), 0.85 * (1 - u)); }
+    // 隧裡（只在隧裡打光）
+    const path = () => { dc.beginPath(); top.forEach((p, i) => i ? dc.lineTo(p[0], p[1]) : dc.moveTo(p[0], p[1])); for (let i = bot.length - 1; i >= 0; i--) dc.lineTo(bot[i][0], bot[i][1]); dc.closePath(); };
+    dc.save(); path(); dc.clip();
+    { const gr = dc.createLinearGradient(0, yc - th, 0, yc + th); gr.addColorStop(0, '#2c261f'); gr.addColorStop(0.6, '#1e1914'); gr.addColorStop(1, '#141210'); dc.fillStyle = gr; dc.fillRect(-200, yc - th - 40, W + 400, th * 2 + 80); }
+    lit(-40, yc - 20, 560 + 900 * flood, SKY, 0.5 + 0.5 * out, 1.6); ray(-60, yc - 20, 0, W * (0.55 + 0.4 * out), 260, SKY, 0.16 + 0.2 * out);   // 左邊地上的天光：越走越亮
+    lit(W + 40, yc - 20, 560, GOLD, 0.45 * (1 - out), 1.6); ray(W + 60, yc - 20, Math.PI, W * 0.55, 260, GOLD, 0.16 * (1 - out));   // 右邊地下若華的光：后土走了就淡
+    { // 泉：隧底滲出一道水，倒映兩頭的光與兩個人；走路、相見都漾開一圈
+      const wh = yc + th + 24 - wy, gw = dc.createLinearGradient(0, wy, 0, wy + wh); gw.addColorStop(0, 'rgba(32,38,46,0.92)'); gw.addColorStop(1, 'rgba(10,12,16,0.96)'); dc.fillStyle = gw; dc.fillRect(-200, wy, W + 400, wh);
+      for (const [x, gy, ch, col, glow, sz] of [[px, gyP, '人', '#ffffff', 'rgba(' + GOLD + ',0.9)', 96], [hx, gyH, null, '#e2c993', '#8d7a5a', 84]]) {
+        dc.save(); dc.globalAlpha *= 0.26; dc.translate(x + 4 * Math.sin(t * 3 + x * 0.01), wy + (wy - gy) * 0.8); dc.scale(1, -0.8); if (ch) put(ch, col, 0, 0, sz, 0, 1, glow); else word('后土', col, 0, 0, sz, 1, glow); dc.restore();
+      }
+      dc.save(); dc.globalCompositeOperation = 'lighter'; dc.lineWidth = 1.6;
+      for (let i = 0; i < 70; i++) {
+        const x = ((rnd(i, 1, 481) * W + t * 12 * (rnd(i, 2, 481) - 0.5)) % W + W) % W, y = wy + 3 + Math.pow(rnd(i, 3, 481), 1.5) * (wh - 6), len = 20 + 60 * rnd(i, 4, 481);
+        const near = Math.max(Math.exp(-Math.pow((x - px) / 160, 2)), Math.exp(-Math.pow((x - hx) / 160, 2))), ends = Math.max(Math.exp(-x / 320) * (1 + out), Math.exp(-(W - x) / 320) * (1 - out)), b = 0.15 + 0.85 * Math.min(1, Math.max(near, ends * 0.8, warm * Math.exp(-Math.pow((x - mid) / 260, 2))));
+        dc.strokeStyle = 'rgba(' + (near > 0.3 ? '255,226,170' : x < W / 2 ? SKY : GOLD) + ',' + (0.5 * b * (0.5 + 0.5 * Math.sin(t * 2.6 + i * 1.7))).toFixed(3) + ')'; dc.beginPath(); dc.moveTo(x - len / 2, y); dc.lineTo(x + len / 2, y); dc.stroke();
+      }
+      dc.restore();
+      for (let j = 0; j < 3; j++) { const u = (t * 1.1 + j / 3) % 1; ring(px, wy + 8, 20 + 120 * u, 2 * (1 - u), '255,230,190', 0.5 * (1 - u) * stepping, 0.14); ring(hx, wy + 8, 20 + 120 * u, 2 * (1 - u), '255,220,160', 0.5 * (1 - u) * stepping, 0.14); }
+      const ru = seg(t, 9.3, 11.0); if (ru > 0 && ru < 1) { ring(mid, wy + 8, 40 + 520 * eOut(ru), 3 * (1 - ru), '255,236,200', 0.6 * (1 - ru), 0.14); ring(mid, wy + 8, 20 + 300 * eOut(ru), 2 * (1 - ru), '255,246,226', 0.5 * (1 - ru), 0.14); }
+    }
+    flies(t, 0.45, [0, yc - th, W, wy], '255,226,150');
+    if (meet > 0 || warm > 0) {   // 相見：兩團光合成一團（不再是兩人中間一團白），幾道很淡、慢慢轉的光；「融融」時花瓣慢慢往上浮
+      const gy = (gyP + gyH) / 2 - 24; lit(mid, gy, 220 + 260 * meet, '255,236,196', 0.42 * meet + 0.22 * warm, 1.3);
+      for (let i = 0; i < 8; i++) ray(mid, gy, i / 8 * 6.283 + t * 0.06, 260 + 200 * meet, 50, '255,236,196', 0.07 * meet);
+      for (let i = 0; i < 18; i++) { const f = ((t - 9.0) * 0.22 + rnd(i, 1, 491)) % 1; if (t < 9.0) break; petal(mid + (rnd(i, 2, 491) - 0.5) * 220 + Math.sin(t * 0.9 + i) * 30, gy + 40 - f * 230, 14 + 10 * rnd(i, 3, 491), t * 1.1 + i, Math.sin(Math.PI * f) * 0.85 * warm, Math.cos(t * 2.1 + i)); }
+    }
+    dc.restore();
+    // 隧壁：墨線，靠隧那一側被兩頭的光描一道亮邊（左冷右暖）
+    brush(top, 10, '#0a0806', op, 61, 'rgba(110,92,70,0.5)'); brush(bot, 10, '#0a0806', op, 62, 'rgba(110,92,70,0.5)');
+    { const rim = dc.createLinearGradient(0, 0, W, 0); rim.addColorStop(0, 'rgba(' + SKY + ',1)'); rim.addColorStop(0.5, 'rgba(255,236,200,0.5)'); rim.addColorStop(1, 'rgba(' + GOLD + ',' + (1 - out).toFixed(3) + ')');
+      dc.save(); dc.globalCompositeOperation = 'lighter'; dc.globalAlpha *= 0.32 * op; dc.strokeStyle = rim; dc.lineWidth = 2; for (const [L, d] of [[top, 7], [bot, -7]]) { dc.beginPath(); L.forEach((p, i) => i ? dc.lineTo(p[0], p[1] + d) : dc.moveTo(p[0], p[1] + d)); dc.stroke(); } dc.restore(); }
+    // 兩個人：人頂著燈帽的光；后土手上一朵若華
+    if (op > 0.3) {
+      const fa = clamp((op - 0.3) / 0.4);
+      dc.save(); dc.globalAlpha *= fa; dc.fillStyle = 'rgba(0,0,0,0.45)'; for (const [x0, w0] of [[px, 42], [hx, 74]]) { dc.beginPath(); dc.ellipse(x0, feet + 4, w0, 7, 0, 0, 7); dc.fill(); } dc.restore();
+      lit(px, gyP - 68, 150, '255,226,160', 0.7 * fa); put('人', '#ffffff', px, gyP, 96, 0, fa, 'rgba(' + GOLD + ',0.9)');
+      dc.save(); dc.globalAlpha *= fa; dc.fillStyle = '#fff1bf'; dc.beginPath(); dc.ellipse(px, gyP - 64, 7, 14, 0, 0, 7); dc.fill(); dc.restore();
+      const fx = hx - 70, fy = gyH + 4 + 3 * Math.sin(t * 1.7); lit(hx, gyH - 10, 170, '217,192,138', 0.45 * fa); lit(fx, fy, 110, GOLD, 0.75 * fa); word('后土', '#e2c993', hx, gyH, 84, fa, '#8d7a5a'); put('華', '#fff4d6', fx, fy, 30, 0, fa, 'rgba(' + GOLD + ',0.95)');
+    }
+    if (flood > 0) { lit(-120, yc, 600 + 2400 * flood, '236,242,248', flood, 1.4); lit(-120, yc, 400 + 1200 * flood, '255,255,255', 0.6 * flood, 1.4); dc.save(); dc.globalAlpha *= 0.82 * flood * flood; dc.fillStyle = 'rgb(240,244,248)'; dc.fillRect(-200, -200, W + 400, H + 400); dc.restore(); }   // 洩洩：天光漫開，接天亮
     dc.restore();
   }
 
