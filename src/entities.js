@@ -768,7 +768,7 @@
         const k = Math.min(1, dt * 11);
         e.rx += (e.x - e.rx) * k; e.ry += (e.y - e.ry) * k;
         let d = U.cheb(e.x, e.y, p.x, p.y); if (d === 1 && this.cornerShut(e.x, e.y, p.x, p.y, e.type)) d = 2;   // v0.9.62：隔著牆角斜對著，不算挨著（咬不到）
-        if (d <= 9 && !e.shade) g.saw(e.type);   // 玄武吐的墨影（v0.8.8）不算見過真身
+        if (d <= 9 && !e.shade) g.saw(e.type, e);   // 玄武吐的墨影（v0.8.8）不算見過真身
         if (!e.heard && d <= 8 && this.isHostile(e) && w.clear(e.x, e.y, p.x, p.y)) { e.heard = true; if (g.beastCall) g.beastCall(e); }   // 走近了先聽見牠（各有各的聲音）
         else if (e.heard && d > 14) e.heard = false;
         if (e.type !== '龍' && e.type !== '豨' && e.type !== '修蛇' && e.type !== '大風' && e.type !== '共工' && (!e.tame || e.home) && d > 48) { this.list.splice(i, 1); continue; }   // 大魔王由遊戲端收（走出地界、認輸、死了、斃了）
