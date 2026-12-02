@@ -40,6 +40,18 @@
   // 門 v0.9.53 起跟窗一樣：不墊底、不擋光（使用者定）
   const WALL_GLOW = [0.24, 0.38, 0.35, 0.16];   // 夜裡擋光的字換成暗光字（v0.9.55，乙）：透明度 = 底 + 近燈加的 × 近的程度、暈的濃淡、暈開幾成格（暈只給朝燈的）
   const AFTER_NIGHT = new Set(['thunder', 'scorch', 'feather', 'stars', 'bolt', 'boltWarn', 'geese', 'kun', 'peng', 'grain']);   // 畫在夜色上面的特效（晚上也亮）；其餘的在夜色底下
+  // v0.10.0 地縫：照 scripts/mock/descent.html 的 TEAR（座標以格為單位，原點是地縫的中心）
+  const TEAR = (() => {
+    const hs = (a, b, k) => { const v = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); }, lerp = (a, b, k) => a + (b - a) * k;
+    const N = 10, A = [-1.45, -0.34], B = [1.5, 0.4], c = [], ux = B[0] - A[0], uy = B[1] - A[1], ul = Math.hypot(ux, uy), nx0 = -uy / ul, ny0 = ux / ul;
+    for (let i = 0; i <= N; i++) { const k = i / N, j = i && i < N ? (hs(i, 7, 71) - 0.5) * 0.3 : 0; c.push([A[0] + ux * k + nx0 * j, A[1] + uy * k + ny0 * j]); }
+    const Lt = [], Rt = [];
+    for (let i = 0; i <= N; i++) { const k = i / N, w = 0.21 * Math.pow(Math.sin(Math.PI * k), 0.7) * (0.7 + 0.6 * hs(i, 8, 71)), p0 = c[Math.max(0, i - 1)], p1 = c[Math.min(N, i + 1)], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l, w2 = w * (0.7 + 0.6 * hs(i, 9, 71)); Lt.push([c[i][0] + nx * w, c[i][1] + ny * w]); Rt.push([c[i][0] - nx * w2, c[i][1] - ny * w2]); }
+    const jag = (pts, sd) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { out.push(pts[i]); for (let m = 1; m < 4; m++) { const k = m / 4; out.push([lerp(pts[i][0], pts[i + 1][0], k) + (hs(i, m + sd, 72) - 0.5) * 0.07, lerp(pts[i][1], pts[i + 1][1], k) + (hs(i, m + sd + 7, 72) - 0.5) * 0.07]); } } out.push(pts[pts.length - 1]); return out; };
+    const br = (i, dx, dy) => { const a = c[i]; return [a, [a[0] + dx * 0.5 + 0.05, a[1] + dy * 0.5], [a[0] + dx, a[1] + dy]]; };
+    return { c, poly: jag(Lt, 0).concat(jag(Rt, 20).reverse()), branches: [br(3, -0.22, -0.62), br(7, 0.28, 0.58), br(5, 0.12, -0.45)] };
+  })();
+  const CINE_DARK = 0.35;   // v0.9.168 地維的動畫演著時，夜色只蓋三成五
   const NIGHT = [12, 16, 36], NIGHT_A = 0.8;   // 夜色（lightMap 鋪的那一層 rgba(12,16,36, 0.8 × 夜色)）：算墨字、光字在全黑時看起來是什麼顏色（v0.9.56）
   const WALL_TINT = { peak: 0.7, width: 0.16, k: [0.45, 0.2, 0.05] };   // 半路的餘燼色（v0.9.56）：墨字變光字的半路，字的亮度會跟夜裡的底一樣（深字變淺字一定會經過這一點，wallCross() 照當下的夜色算是 L 幾成），那一段字帶一點燈色的暗紅（燈色 × k），靠顏色跟偏藍的底分開；亮度照樣只往一個方向走，不閃
   const WALL_COVER = 0.01, WALL_EASE = 0.6;   // v0.9.56 使用者定：字塊至少百分之一落在燈的半徑裡（而且燈照得到它那一面）才換成發光字；燈點上、熄了、人帶著光走近走遠，那幾塊照 0.6 息慢慢亮、慢慢暗
@@ -398,6 +410,84 @@
       if (a < 1) ctx.globalAlpha = a0;
       ctx.setTransform(s, 0, 0, s, 0, 0);
     }
+    drawTear(px, py, T, side, t) {   // 地縫（v0.10.0，照 scripts/mock/descent.html）：紙撕開的一道，約三格長、鋸齒邊、兩三條岔縫；地上縫裡露出黑的紙背，紙背縫裡露出米色的正面、漏下天光
+      const ctx = this.ctx, TR = TEAR, rnd = (a, b, k) => this.fxRnd(k * 131 + b, a);
+      const P = TR.poly.map(([x, y]) => [px + x * T, py + y * T]), path = () => { ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
+      const mid = [px + TR.c[5][0] * T, py + TR.c[5][1] * T];
+      const hair = (col, w, a) => { for (const b of TR.branches) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineCap = 'round'; for (let k = 0; k < 2; k++) { ctx.lineWidth = w * (1 - k * 0.5); ctx.beginPath(); ctx.moveTo(px + b[k][0] * T, py + b[k][1] * T); ctx.lineTo(px + b[k + 1][0] * T, py + b[k + 1][1] * T); ctx.stroke(); } ctx.restore(); } };
+      const fibers = (col, w, a, k0) => { for (let i = 0; i < P.length; i += 2) { const [x, y] = P[i], dx = mid[0] - x, dy = mid[1] - y, l = Math.hypot(dx, dy) || 1, len = T * (0.04 + 0.08 * rnd(i, 5, k0)), an = (rnd(i, 6, k0) - 0.5) * 0.9, cs = Math.cos(an), sn = Math.sin(an), fx = (dx * cs - dy * sn) / l, fy = (dx * sn + dy * cs) / l; ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.6, T * w); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + fx * len, y + fy * len); ctx.stroke(); } ctx.globalAlpha = 1; };
+      ctx.save();
+      if (side === 'front') {
+        hair('#2a2420', T * 0.05, 0.85);
+        ctx.save(); ctx.shadowColor = 'rgba(60,44,28,0.55)'; ctx.shadowBlur = T * 0.3; ctx.shadowOffsetY = T * 0.07; path(); ctx.fillStyle = '#0c0b0a'; ctx.fill(); ctx.restore();
+        ctx.save(); path(); ctx.clip(); const gr = ctx.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], T * 1.6); gr.addColorStop(0, '#1d1a16'); gr.addColorStop(1, '#060505'); ctx.fillStyle = gr; ctx.fillRect(px - T * 2, py - T * 2, T * 4, T * 4);
+        for (let i = 0; i < 10; i++) { const k = 0.1 + 0.8 * rnd(i, 1, 74), q = TR.c[Math.floor(k * 10)], tw = 0.5 + 0.5 * Math.sin(t * (1.5 + rnd(i, 2, 74) * 2) + i * 2); ctx.globalAlpha = 0.25 + 0.5 * tw; ctx.fillStyle = i % 3 ? '#e8dcc4' : '#f2d98a'; ctx.beginPath(); ctx.arc(px + (q[0] + (rnd(i, 3, 74) - 0.5) * 0.12) * T, py + (q[1] + (rnd(i, 4, 74) - 0.5) * 0.1) * T, T * 0.025, 0, 7); ctx.fill(); }
+        ctx.restore(); ctx.globalAlpha = 1;
+        path(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, T * 0.06); ctx.strokeStyle = '#fbf6ea'; ctx.stroke(); ctx.lineWidth = Math.max(0.8, T * 0.022); ctx.strokeStyle = 'rgba(150,128,92,0.7)'; ctx.stroke();
+        fibers('#fbf6ea', 0.012, 0.85, 75);
+      } else {
+        ctx.globalAlpha = 0.32; ctx.drawImage(this.bloom, mid[0] - T * 2.4, mid[1] - T * 2.4, T * 4.8, T * 4.8); ctx.globalAlpha = 1;
+        hair('#efe5cf', T * 0.045, 0.6);
+        ctx.save(); path(); ctx.clip(); const gr = ctx.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], T * 1.6); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(1, '#d9cdb0'); ctx.fillStyle = gr; ctx.fillRect(px - T * 2, py - T * 2, T * 4, T * 4);
+        for (let i = 0; i < 12; i++) { const q = TR.c[1 + Math.floor(rnd(i, 1, 76) * 9)]; ctx.globalAlpha = 0.25; ctx.fillStyle = '#4a4238'; ctx.fillRect(px + (q[0] + (rnd(i, 2, 76) - 0.5) * 0.15) * T, py + (q[1] + (rnd(i, 3, 76) - 0.5) * 0.12) * T, T * 0.05, T * 0.018); }
+        ctx.restore(); ctx.globalAlpha = 1;
+        path(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, T * 0.06); ctx.strokeStyle = '#1a1714'; ctx.stroke();
+        fibers('#1a1714', 0.014, 0.9, 77);
+      }
+      ctx.restore();
+    }
+    // v0.9.168 天柱的斷樁、縫裡那截地維（地維出現的動畫 src/wei.js 也拿這幾個畫）
+    washSpr(i, rgb) {   // 一團墨暈：幾十個淡圓疊成，照號數與顏色快取
+      const key = i + '|' + rgb, m = this.washes || (this.washes = new Map()); let c = m.get(key); if (c) return c;
+      c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'), s = 256, R = (k, n) => this.fxRnd(i * 7 + n, k);
+      for (let k = 0; k < 46; k++) {
+        const a = R(k, 31) * 6.283, d = Math.pow(R(k, 32), 0.8) * s * 0.27, cx = s / 2 + Math.cos(a) * d, cy = s / 2 + Math.sin(a) * d * 0.82, r = s * (0.06 + 0.15 * R(k, 33)), gr = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+        gr.addColorStop(0, 'rgba(' + rgb + ',0.26)'); gr.addColorStop(0.6, 'rgba(' + rgb + ',0.1)'); gr.addColorStop(1, 'rgba(' + rgb + ',0)'); x.fillStyle = gr; x.fillRect(0, 0, s, s);
+      }
+      m.set(key, c); return c;
+    }
+    wash(px, py, r, a, rot, sy, i, rgb) {   // 在 (px, py) 暈一團墨：r 半徑、a 濃淡、rot 斜、sy 壓扁
+      if (a <= 0.003) return; const ctx = this.ctx; ctx.save(); ctx.globalAlpha *= Math.min(1, a); ctx.translate(px, py); if (rot) ctx.rotate(rot); if (sy) ctx.scale(1, sy);
+      ctx.drawImage(this.washSpr(i || 0, rgb || '24,20,17'), -r, -r, r * 2, r * 2); ctx.restore();
+    }
+    glyphAt(ch, color, px, py, size, rot, alpha, kx, ky, clip) {   // 寫一個字：可以拉長、只露出 clip 圍住的那一塊
+      const ctx = this.ctx; ctx.save(); ctx.globalAlpha *= alpha === undefined ? 1 : alpha; ctx.translate(px, py); if (rot) ctx.rotate(rot); ctx.scale(kx || 1, ky || 1);
+      if (clip) { ctx.beginPath(); clip(ctx, size); ctx.clip(); }
+      ctx.drawImage(this.glyph(ch, color), -size * 0.65, -size * 0.65, size * 1.3, size * 1.3); ctx.restore();
+    }
+    drawStump(px, py, T, a) {   // 天柱的斷樁：「工」底下那一橫當柱腳，「丨」截短、斷口參差；(px, py) 是那一格的中心
+      const A = a === undefined ? 1 : a, ink = '#1f1a16', R = (i) => this.fxRnd(41, i);
+      this.wash(px, py + T * 0.62, T * 1.1, 0.4 * A, 0, 0.32, 2);
+      this.glyphAt('工', ink, px, py - T * 0.36, T * 1.3, 0, 0.97 * A, 1.6, 2.05, (c, s) => c.rect(-s, s * 0.2, s * 2, s));
+      this.glyphAt('丨', ink, px, py - T * 0.18, T * 1.3, 0, 0.97 * A, 3.1, 1.25, (c, s) => { c.moveTo(-s, s); c.lineTo(-s, -s * 0.26); for (let i = 0; i <= 8; i++) c.lineTo(-s * 0.4 + i * s * 0.8 / 8, -s * (0.27 + 0.13 * R(i)) + (i % 2 ? s * 0.06 : 0)); c.lineTo(s, -s * 0.26); c.lineTo(s, s); c.closePath(); });
+    }
+    drawRope(pts, wd, a, fray0, fray1, glow, soft) {   // 一段麻繩（畫面上的點）：影子、繩身、亮邊、股紋、散開的斷頭；glow 繩外一圈暖光（soft 只疊一道，常駐的畫法省力）
+      const c = this.ctx; if (a <= 0.003 || pts.length < 2) return;
+      const path = () => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length - 1; i++) { const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2; c.quadraticCurveTo(pts[i][0], pts[i][1], mx, my); } const L = pts[pts.length - 1]; c.lineTo(L[0], L[1]); };
+      const R = (i, k, n) => this.fxRnd(k * 17 + n, i);
+      c.save(); c.globalAlpha *= a; c.lineCap = 'round'; c.lineJoin = 'round'; const a0 = c.globalAlpha;
+      c.save(); c.globalAlpha = a0 * 0.28; c.strokeStyle = '#2a2018'; c.lineWidth = wd * 1.15; c.translate(wd * 0.28, wd * 0.42); path(); c.stroke(); c.restore();
+      if (glow > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = 'rgba(242,206,128,0.55)'; for (const [k, m] of soft ? [[3.4, 0.5]] : [[4.4, 0.3], [3.2, 0.4], [2.2, 0.5]]) { c.globalAlpha = a0 * glow * m; c.lineWidth = wd * k; path(); c.stroke(); } c.restore(); }   // 暖光：幾道寬筆疊起來（不用 filter 的模糊，軟體畫太慢）
+      c.strokeStyle = 'rgba(60,40,20,0.92)'; c.lineWidth = wd + 2.2; path(); c.stroke();
+      c.strokeStyle = '#b8925a'; c.lineWidth = wd; path(); c.stroke();
+      c.strokeStyle = 'rgba(232,206,152,0.7)'; c.lineWidth = Math.max(1, wd * 0.26); c.save(); c.translate(-wd * 0.16, -wd * 0.16); path(); c.stroke(); c.restore();
+      c.strokeStyle = '#5a4026'; c.lineWidth = Math.max(1, wd * 0.15); c.beginPath(); let acc = 0;   // 股紋：一道道斜紋
+      for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], L = Math.hypot(x1 - x0, y1 - y0) || 1, ux = (x1 - x0) / L, uy = (y1 - y0) / L, h = wd * 0.5; let s = acc; while (s < L) { const x = x0 + ux * s, y = y0 + uy * s; c.moveTo(x - uy * h - ux * h * 0.6, y + ux * h - uy * h * 0.6); c.lineTo(x + uy * h + ux * h * 0.6, y - ux * h + uy * h * 0.6); s += wd * 0.85; } acc = s - L; }
+      c.stroke();
+      const fray = (e, q, k) => { const [x, y] = e, [qx, qy] = q, L = Math.hypot(x - qx, y - qy) || 1, ux = (x - qx) / L, uy = (y - qy) / L; c.strokeStyle = '#e0c48e'; c.lineWidth = 1.1;
+        for (let i = 0; i < 15; i++) { const sp = (R(i, k, 7) - 0.5) * 1.6, len = wd * (0.8 + 1.8 * R(i, k, 8)), ca = Math.cos(sp), sa = Math.sin(sp), vx = ux * ca - uy * sa, vy = ux * sa + uy * ca, o = (R(i, k, 9) - 0.5) * wd; c.globalAlpha = a0 * (0.5 + 0.5 * R(i, k, 10)); c.beginPath(); c.moveTo(x - uy * o, y + ux * o); c.quadraticCurveTo(x - uy * o + vx * len * 0.5 + (R(i, k, 12) - 0.5) * 4, y + ux * o + vy * len * 0.5, x - uy * o + vx * len, y + ux * o + vy * len); c.stroke(); }
+        c.globalAlpha = a0; };
+      if (fray0) fray(pts[0], pts[1], 1); if (fray1) fray(pts[pts.length - 1], pts[pts.length - 2], 2);
+      c.restore();
+    }
+    drawCrackCord(px, py, T, t, a) {   // 縫裡垂著的那截地維：從縫的上緣垂下去，末梢沒進黑裡；(px, py) 是地縫的中心（drawTear 的原點）
+      const c = this.ctx, A = a === undefined ? 1 : a; if (A <= 0.003) return;
+      const lip = [px - T * 0.32, py - T * 0.12], down = [px + T * 0.22, py + T * 0.3], md = [(lip[0] + down[0]) / 2 + Math.sin(t * 2) * T * 0.03, (lip[1] + down[1]) / 2];
+      c.save(); c.beginPath(); c.ellipse(px, py, T * 1.9, T * 0.72, 0.24, 0, 7); c.clip();
+      this.drawRope([lip, md, down], T * 0.17, A, false, false, 0.35 * A, true);
+      const gr = c.createRadialGradient(down[0], down[1], 0, down[0], down[1], T * 0.38); gr.addColorStop(0, 'rgba(6,5,5,' + (0.95 * A).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(6,5,5,0)');
+      c.fillStyle = gr; c.beginPath(); c.arc(down[0], down[1], T * 0.38, 0, 7); c.fill(); c.restore();
+    }
     // ---------- 神兵的招牌特效（v0.8.31） ----------
     fxRnd(sd, i) { const v = Math.sin(i * 12.9898 + sd * 78.233) * 43758.5453; return v - Math.floor(v); }   // 特效裡的亂數：同一下每一幀都一樣
     // 落雷（v0.9.15）：一道主幹帶三條岔枝從畫面頂上劈下，先閃一下、暗一瞬、再劈一次（回擊），之後餘光變細淡去；
@@ -631,6 +721,7 @@
       const y0 = Math.floor(-oy / T) - 1, y1 = Math.floor((h - oy) / T) + 1;
       const lights = [];
       const act = g.action;
+      const cine = this.cine, hide = cine ? this.hide : null, crackAt = g.crackAt ? g.crackAt() : null, stumps = [];   // v0.9.168 地維的動畫演著時（cine）：還沒出現的碑、燐先不畫（hide）；地縫、斷樁等地上的字畫完再畫
 
       // —— 地上的字
       const gong = g.ents.list.find(o => o.type === '共工'), lean = gong && gong.mode === 'land' && !(gong.shiftT > 0) ? g.ents.gongCells(gong) : null;   // 共工的陸（v0.9）：九格內地上的字斜向他
@@ -644,6 +735,7 @@
       this.wallAny = wallF > 0; if (!this.wallAny) this.wallOn = null;   // 白天不記；入夜重記時各塊照當下照著沒照著直接定下
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const ch = world.get(x, y);
+        if (hide && hide.size && hide.has(U.key(x, y))) continue;   // v0.9.168 動畫裡還沒露出來的碑、燐
         const burning = world.isBurning(x, y);
         const d = DB[ch];
         const lit = ch === '灶' && world.stoveLit(x, y);
@@ -666,6 +758,8 @@
           continue;
         }
         if (ch === '白' || world.isBig(x, y) || (ch === '舟' && world.shipCells.has(U.key(x, y)))) continue;      // 大字地標、停著的船整體另畫
+        if (ch === '罅' && crackAt) continue;   // 地縫（v0.9.168，照第二章 v0.10.0 的畫法）整條等地上的字畫完再畫
+        if (ch === '樁') { stumps.push([x, y]); continue; }   // v0.9.168 天柱的斷樁比一格大，也等地上的字畫完再畫
         const r = U.hash2(x, y, 99);
         let rot = ((r & 255) / 255 - 0.5) * 0.16, scale = (0.84 + ((r >>> 8) & 255) / 255 * 0.16) * d.vis[0];
         let dx = ((r >>> 16) & 255) / 255 * 4 - 2, dy = ((r >>> 24) & 255) / 255 * 4 - 2, alpha = d.vis[1];
@@ -705,6 +799,14 @@
         if (ch === '窯') { const kr = world.kilns.get(U.key(x, y)); if (kr && !kr.done && world.kilnFire(x, y)) { lights.push({ x, y, r: 2.5, c: STOVE }); this.drawGlyph('火', G.INK.red, ox + x * T + T * 0.74, oy + y * T + T * 0.3, T * 0.4 * (1 + 0.15 * Math.sin(now * 11 + r)), rot, 0.9); } else if (kr && kr.done) this.drawGlyph('成', '#6a5a24', ox + x * T + T * 0.78, oy + y * T + T * 0.26, T * 0.32, 0, 0.85); }   // 窯燒著冒火、燒好了寫「成」（v0.9.21）
         if (ch === '缸' && world.jarWater(x, y) >= 1) this.drawGlyph('水', G.INK.water, ox + x * T + T * 0.78, oy + y * T + T * 0.76, T * 0.3, 0, 0.8);   // 缸裡有水
       }
+      if (crackAt && !this.crackHide && Math.abs(crackAt[0] - p.x) < 50 && Math.abs(crackAt[1] - p.y) < 50 && world.get(crackAt[0], crackAt[1]) === '罅') {   // 天柱下的地縫（v0.9.168，照第二章 v0.10.0 的畫法）；縫裡垂著另一截地維
+        const tx = ox + (crackAt[0] + 1.5) * T, ty = oy + (crackAt[1] + 0.9) * T;
+        this.drawTear(tx, ty, T, 'front', now);
+        if (p.key2) this.drawCrackCord(tx, ty, T, now, 1);
+        this.drawGlyph('罅', G.INK.black, ox + (crackAt[0] + 3.05) * T, oy + (crackAt[1] + 1.55) * T, T * 0.7, 0.05, 0.9);
+      }
+      for (const [sx, sy] of stumps) this.drawStump(ox + (sx + 0.5) * T, oy + (sy + 0.5) * T, T);   // v0.9.168 天柱的斷樁
+      if (cine && this.cineUnder) this.cineUnder(ctx, ox, oy, T, now);   // v0.9.168 地維的動畫：地上那一層（紙壓淡、淖、碑、縫、斷柱、繩）畫在生靈與人底下
 
       for (const [wv, cells] of waveGl) {   // v0.9.91 浪的字：湧一格一個小字、淡、輕輕起伏；濤兩格一個大字（約湧的兩倍半）、深藍、跨著浪頭與浪身兩排，浪頭前緣捲一道白沫；兩端收細
         const big = wv.kind === '濤', len = Math.hypot(wv.dx, wv.dy) || 1, ux = wv.dx / len, uy = wv.dy / len;
@@ -989,7 +1091,7 @@
           const sx = p.shipMove ? p.rx - p.x : 0, sy = p.shipMove ? p.ry - p.y : 0;
           this.drawShip(ox + (s.x0 + sx + W / 2) * T, oy + (s.y0 + sy + H / 2) * T, s, now, g.shipWarded(), true);
         }
-        if (g.totemOn && g.totemOn()) { ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,.3)'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]); ctx.lineDashOffset = -now * 20; ctx.strokeRect(px - T * 7.5, py - T * 7.5, T * 15, T * 15); ctx.restore(); }   // 七格內（方框，與判定一致）
+        if (!cine && g.totemOn && g.totemOn()) { ctx.save(); ctx.strokeStyle = 'rgba(180,57,42,.3)'; ctx.lineWidth = 2; ctx.setLineDash([8, 10]); ctx.lineDashOffset = -now * 20; ctx.strokeRect(px - T * 7.5, py - T * 7.5, T * 15, T * 15); ctx.restore(); }   // 七格內（方框，與判定一致）
         if (p.swimming && !g.flight) {            // 落水：一圈圈水紋，人只露半身
           ctx.save(); ctx.strokeStyle = 'rgba(47,88,120,0.5)'; ctx.lineWidth = 1.5;
           for (let i = 0; i < 2; i++) { const r = T * (0.35 + ((now * 0.8 + i * 0.5) % 1) * 0.45); ctx.globalAlpha = 1 - ((now * 0.8 + i * 0.5) % 1); ctx.beginPath(); ctx.ellipse(px, py + T * 0.25, r, r * 0.4, 0, 0, 7); ctx.stroke(); }
@@ -1042,18 +1144,18 @@
         }
       }
       // —— 滑鼠（v0.6.5）：指著的格子淡淡框一下；點過的路畫成一串小點，點的那格（或跟著的生靈）一個圈
-      if (g.mouse) {
+      if (g.mouse && !cine) {
         const mx = Math.floor((g.mouse.x - ox) / T), my = Math.floor((g.mouse.y - oy) / T), far = U.cheb(mx, my, p.x, p.y) > 1;
         ctx.save(); ctx.strokeStyle = far ? 'rgba(47,88,120,0.45)' : 'rgba(180,57,42,0.4)'; ctx.lineWidth = 1.2; ctx.setLineDash([3, 4]); ctx.strokeRect(ox + mx * T + 4, oy + my * T + 4, T - 8, T - 8); ctx.restore();
       }
-      if ((g.path || g.follow) && g.pathGoal) {
+      if (!cine && (g.path || g.follow) && g.pathGoal) {
         ctx.save(); ctx.fillStyle = 'rgba(47,88,120,0.5)';
         for (const [x, y] of g.path || []) { ctx.beginPath(); ctx.arc(ox + x * T + T / 2, oy + y * T + T / 2, T * 0.07, 0, 7); ctx.fill(); }
         const fe = g.follow, gx = ox + (fe ? fe.rx : g.pathGoal.x) * T + T / 2, gy = oy + (fe ? fe.ry : g.pathGoal.y) * T + T / 2;   // 跟著的生靈：圈跟著牠走
         ctx.strokeStyle = 'rgba(47,88,120,0.7)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(gx, gy, T * (0.3 + 0.04 * Math.sin(now * 5)), 0, 7); ctx.stroke(); ctx.restore();
       }
-      // —— 面前的格子
-      {
+      // —— 面前的格子（v0.9.168 地維的動畫演著時不畫）
+      if (!cine) {
         const tx = p.x + p.fx, ty = p.y + p.fy;
         this.brushRect(ox + tx * T + 3, oy + ty * T + 3, T - 6, 'rgba(180,57,42,0.55)', 1.5);
         if (act && act.type === 'gather') {
@@ -1127,7 +1229,7 @@
       // —— 霧障：一片片白霧順著風飄
       if (world.fogs.size || this.fogSeen.size) this.drawFog(g, ox, oy, x0, x1, y0, y1, dt, now);
       // —— 夜色與光：光照圖平滑放大蓋上去；光源再點一個亮芯
-      const dark = g.viewDark();   // 洞窟裡白天也黑（v0.7）
+      const dark = g.viewDark() * (cine ? CINE_DARK : 1);   // 洞窟裡白天也黑（v0.7）；v0.9.168 地維的動畫演著時夜色淡一點（看得清在演什麼）
       this.dark = dark;   // 擋光字漸變時算半路的餘燼色要用（v0.9.56）
       const wxHere = g.wxHere ? g.wxHere() : '';   // 人站的這一格的天氣：乾地上不畫雨雪（v0.9.17）
       this.rainA = (this.rainA || 0) + ((wxHere === 'rain' || wxHere === 'thunder' ? 1 : 0) - (this.rainA || 0)) * Math.min(1, dt / 1.5);   // 起雨收雨各淡入淡出一息半
