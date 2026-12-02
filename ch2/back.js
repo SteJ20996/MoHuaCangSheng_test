@@ -259,7 +259,7 @@
     const C = {
       g, back: null, backEnts: null, look: null,
       st() { const p = g.player; if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; if (!p.ch2.gen) p.ch2.gen = (g.constructor && g.constructor.CH2_GEN) || 1; if (p.ch2.hv === undefined) { p.ch2.hv = 44; if (p.ch2.houtu && p.ch2.houtu.met && !p.ch2.named) p.ch2.named = 'old'; } return p.ch2; },   // v0.10.44 hv：這一份紀錄是有假名以後開的；之前就見過他的存檔，照舊叫后土（named 'old'）   // v0.10.35（審查⑭）讀 game.js 的 CH2_GEN，以後加一時新開始的第二章不會被誤清   // v0.10.32 gen：第二章紀錄的版次（game.js 的 CH2_GEN；沒有的是舊存檔，讀檔時清掉重來）
-      crackF() { const c = this.st().crack; return Array.isArray(c) && c.length === 2 ? c : null; },   // 地上的地縫（地上座標，存檔記這個）
+      crackF() { const s = this.st(), b = g.player.crack; if (!(Array.isArray(s.crack) && s.crack.length === 2) && Array.isArray(b) && b.length === 2) s.crack = [b[0], b[1]]; const c = s.crack; return Array.isArray(c) && c.length === 2 ? c : null; },   // 地上的地縫（地上座標，存檔記這個）；v0.10.85 本體斃共工時照斷樁撕開的（p.crack，地維的動畫）跟著記
       crack(side) { const c = this.crackF(); if (!c) return null; return (side || (g.under() ? 'back' : 'front')) === 'back' ? crackBack(c) : c; },   // v0.10.39 紙背左右對調：沒說哪一面就照人現在在哪一面
       cells(side) { const c = this.crack(side); return c ? CRACK(c[0], c[1]) : []; },
       skylights() {   // v0.10.74（使用者選甲，DAILY〈二百二十八〉）地上的天窗：透以後，鑿開的七竅在地上那一面也是七個孔，在地縫上方（照囟裡的排法；紙背左右對調，x 取負）
@@ -292,7 +292,8 @@
       placeCrack() {
         const p = g.player, w = g.front, st = p.gongStele; if (!st || !p.key2) return null;
         const s = this.st();
-        if (s.crack) { for (const [a, b] of this.cells('front')) if (w.get(a, b) !== '罅') w.set(a, b, '罅'); return s.crack; }
+        if (!s.crack && g.tearCrack) { const c = g.tearCrack(); if (c) s.crack = [c[0], c[1]]; }   // v0.10.85（第一章 v0.9.168）地縫照斷樁擺、由本體撕（p.crack）；底下照碑找的是本體撕不開時的退路
+        if (s.crack) { if (!Array.isArray(p.crack)) p.crack = [s.crack[0], s.crack[1]]; for (const [a, b] of this.cells('front')) if (w.get(a, b) !== '罅') w.set(a, b, '罅'); return s.crack; }
         const flat = (x, y) => { const d = DB[w.get(x, y)]; return d && d.walk > 0 && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place' && d.kind !== 'fire' && !d.bog && !w.stele(x, y) && !(x === p.x && y === p.y) && !g.ents.at(x, y); };
         const cands = [];
         for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) { const r = Math.max(Math.abs(dx), Math.abs(dy)); if (r < 2) continue; cands.push([dx, dy, r + (dx >= 0 && dy >= 0 ? 0 : 0.5)]); }
@@ -302,7 +303,7 @@
           if (!cs.every(([a, b]) => flat(a, b) && U.cheb(a, b, st.x, st.y) >= 2)) continue;
           let stand = 0; for (let b = y - 1; b <= y + 2; b++) for (let a = x - 1; a <= x + 3; a++) if (!cs.some(([u, v]) => u === a && v === b) && flat(a, b)) stand++;
           if (stand < 8) continue;
-          s.crack = [x, y]; for (const [a, b] of cs) w.set(a, b, '罅'); return s.crack;
+          s.crack = [x, y]; p.crack = [x, y]; for (const [a, b] of cs) w.set(a, b, '罅'); return s.crack;
         }
         return null;
       },
@@ -1154,7 +1155,7 @@
         if (down && !p.key2) { g.message(T_('地縫往紙背去，可是沒有地維，下不去。', 'The rift leads to the back of the paper, but without the cord of the earth you cannot go down.', '地の裂け目は紙の裏へ通じているが、地維がなくては下りられない。')); return; }
         if (g.inBossFight && g.inBossFight()) { g.message(T_('正打著，顧不上地縫。', 'You’re in a fight; the rift will have to wait.', '戦っている最中に、裂け目どころではない。')); return; }
         const title = down ? T_('天柱下 · 地縫', 'Beneath the Pillar · the rift', '天柱の下 · 地の裂け目') : T_('幽都 · 地縫', 'Youdu · the rift', '幽都 · 地の裂け目');
-        const say = down ? T_('柱腳裂開一道縫，往紙的背面去。把地維繫在這裡，順著下去？', 'The foot of the pillar has split open, leading to the back of the paper. Tie the cord of the earth here and climb down it?', '柱の根もとが裂けて、紙の裏へと続いている。地維をここに結んで、伝って下りるか？')
+        const say = down ? T_('柱腳裂開一道縫，往紙的背面去，另一截地維垂在縫裡。順著它下去？', 'The foot of the pillar has split open, leading to the back of the paper, and the other length of the cord of the earth hangs down into it. Climb down it?', '柱の根もとが裂けて紙の裏へと続き、もう一本の地維がその中に垂れている。それを伝って下りるか？')
           : T_('縫裡漏著天光。順著地維爬回地上？', 'Daylight leaks through the rift. Climb the cord of the earth back up?', '裂け目から天の光が漏れている。地維を伝って表へ戻るか？');
         const arm = down ? T_('再按一次：身上的都帶著，房子、田照舊，順著地維爬上來就回到這裡。', 'Press again: you take everything you carry; your house and fields stay as they are; climb the cord back up and you return here.', 'もう一度押す：身につけたものはみな持っていく。家や田はそのまま。地維を伝って上れば、ここに戻る。')
           : T_('再按一次：身上的都帶著，紙背的東西照舊，順著地維下來就回到這裡。', 'Press again: you take everything you carry; what is on the back stays as it is; climb the cord back down and you return here.', 'もう一度押す：身につけたものはみな持っていく。紙の裏のものはそのまま。地維を伝って下りれば、ここに戻る。');
@@ -1742,7 +1743,7 @@
           this.ensureBack(); try { this.back.restore(b.world || {}, s.brief && s.brief.day); } catch (e) { console.error(e); }
           this.back.time = g.front.time; try { this.backEnts.restore(b.ents); } catch (e) { /* ignore */ }
         }
-        { const had = !!this.st().crack; if (p.key2 && p.gongStele) this.placeCrack();   // v0.10.48 自查：打完第一章才有第二章的舊存檔，地縫原本不出聲就開了
+        { const had = !!this.st().crack || Array.isArray(p.crack); if (p.key2 && p.gongStele) this.placeCrack();   // v0.10.48 自查：打完第一章才有第二章的舊存檔，地縫原本不出聲就開了
           if (!had && this.st().crack && !this.st().been) setTimeout(() => g.toast(T_('天柱下裂開了', 'The rift beneath the Pillar has opened', '天柱の下が裂けた'), g.keyText(), 16000), 2500); }
         this.applyKnots();   // v0.10.9 繫過的維：若華亮一點、斷維寫成結
         if (root.CH2_HUNDUN && root.CH2_HUNDUN.fixOld) { try { root.CH2_HUNDUN.fixOld(this); } catch (e) { console.error(e); } }   // v0.10.84（檢查報告 12-01 ③）舊存檔鑿完以後九格都是天窗：只留七竅

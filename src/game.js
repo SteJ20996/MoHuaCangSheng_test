@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.84';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.85';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -107,6 +107,8 @@
   const ZI_WAIT = 10;   // v0.9.141 使用者定：指著同一個字塊幾息才浮出介紹
   const TOSS_DAYS = 19;   // v0.9.141 使用者定：扔出來的小囊十九日沒撿就散
   const PHOS_N = 8, PHOS_R = 6;   // v0.9.142 使用者定：斃了共工以後，天柱下的碑四周八點燐、離碑六格
+  const CRACK = (x, y) => [[x, y], [x + 1, y], [x + 2, y + 1]];   // v0.9.168 天柱下的地縫：斜斜三格（跟第二章 ch2/back.js 的 CRACK 同一個樣子）
+  const STUMP_CRACK = [0, 1], STUMP_STELE = [-2, 1];   // v0.9.168 照斷樁擺：地縫的第一格在斷樁正下方、碑在西南兩格（DAILY〈二百四十六〉）
   const DUR_OLD = Object.assign({}, ...['青冥落羽', '燭龍焚溟', '九閽鳴雷'].map(n => ({ [n]: 199 })), ...['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'].map(n => ({ [n]: 40 })), ...['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'].map(n => ({ [n]: 56 })), ...['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'].map(n => ({ [n]: 112 })));   // v0.9.140 以前的工具耐久（舊存檔照比例補，durUp()）
   const DUR_OLD2 = Object.assign({ '曜刃': 24 }, ...['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'].map(n => ({ [n]: 71 })), ...['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'].map(n => ({ [n]: 137 })));   // v0.9.150（main v0.10.38）以前的耐久上限（使用者定個位數取到 5 或 10），舊存檔照比例補
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
@@ -698,6 +700,7 @@
         } catch (e) { /* ignore */ }
       }
       if (!save && G.GEN >= 3) this.gatesFill();   // v0.8.27 第三版：原點的傳送點一開始就亮著
+      if (!this.demo()) { this.placeStump(); if (this.player.key2 && this.player.gongStele) this.tearCrack(); }   // v0.9.168 天柱的斷樁開局就在；斃過共工的舊存檔補上地縫
       if (this.moved) this.afterMove(this.moved);
       if (this.test) this.testKit();
       this.bindInput();
@@ -1537,7 +1540,8 @@
     }
     frameStep(ts) {
       const dt = Math.min(0.05, (ts - this.last) / 1000 || 0.016); this.last = ts;
-      const p = this.player, halt = this.paused || this.panelOpen() || !!this.flight || !!this.demoDone;   // 騎鵬（v0.9.26）飛著的時候世界停著，畫面照走
+      if (this.weiWant && !this.cine && !this.player.dead && !(this.player.knock > 0) && !this.paused && !this.panelOpen() && !this.flight) this.weiStart();   // v0.9.168 斃了共工（或讀回沒演完的）：下一幀開演（世界這一幀就停）
+      const p = this.player, cine = this.cine, halt = this.paused || this.panelOpen() || !!this.flight || !!this.demoDone || !!cine;   // 騎鵬（v0.9.26）飛著的時候世界停著，畫面照走；v0.9.168 地維的動畫演著時也停
       if (this.flight && !this.paused) { this.animT = (this.animT || 0) + dt; this.flightTick(dt); }
       if (halt !== this.halted) { this.halted = halt; document.body.classList.toggle('halted', halt); }   // v0.9.4：停著時 HUD 上一閃一閃的也停（style.css 的 body.halted）
       if (halt) { if (this.ziKey) { this.ziKey = ''; const zb = $('zitip'); if (zb) zb.classList.add('hidden'); } } else this.ziTick(dt);   // v0.9.141 字塊介紹：停著時收起來
@@ -1555,8 +1559,9 @@
         } else this.update(dt);
       }
       const rdt = halt && !this.flight ? 0 : dt;   // v0.9.4 使用者定：開著任何介面（製作、大地圖、灶、鼎……）或暫停時，連畫面也停住——雨絲、水光、火苗、字的晃動都不動
-      this.tiltTick(rdt);   // 共工的空：畫面斜三度（v0.9）
-      this.renderer.draw(this, rdt, this.animT || 0);
+      if (cine) cine.frame(this.paused || this.panelOpen() ? 0 : dt);   // v0.9.168 地維的動畫：鏡頭與畫面歸它（暫停時停在那一格）
+      else { this.tiltTick(rdt);   // 共工的空：畫面斜三度（v0.9）
+        this.renderer.draw(this, rdt, this.animT || 0); }
       if (this.gaze) this.gazeTick(rdt, !halt);   // 觀星：天空畫在地上那張上面（v0.9.16）
       { const wx = this.wxHere(); SFX.rain(!halt && (wx === 'rain' || wx === 'thunder')); }   // 乾地上聽不到雨（v0.9.17）
       this.ambTick(dt, halt);   // 背景聲（v0.9.116）
@@ -2654,6 +2659,7 @@
     }
     gongDown(e, f) {     // 斃了共工（v0.9）：立四極——記下、膽氣、朱髮、成就；全程宗師、一顆十字星都不拿、三隻都沒拿經就斃、沒披玄甲、也沒拿立極卷，就是「服了？服了！」
       const p = this.player, b = BOSSES['共工'], k = this.gongK(!!f.jing), pct = Math.round((k - 1) * 100);
+      this.weiWant = this.weiOn() && !(p.wei && p.wei.seen);   // v0.9.168 地維的動畫（演過的不再演）：這一刻起的提示先壓著，演完再跳
       this.bossZero = { name: b.zone, max: e.max || DB[e.type].hp, until: performance.now() + ZERO_MS };
       this.ents.remove(e); this.stats.kills++; this.mud = new Map(); this.burns = [];
       const three = Object.keys(RING), bs = p.bosses = p.bosses || {}, stars = ['azure', 'bai', 'zhu'].filter(x => p[x]).length;
@@ -2669,6 +2675,7 @@
       const pav = this.placePavilion(true);   // 還願（v0.9.10）：亭一定立起來
       this.grantKey();   // 下一章的鑰（v0.9.11）
       this.placePillarStele();   // 天柱下的碑（v0.9.13）
+      this.tearCrack();   // v0.9.168 天柱下的地縫（斷樁正下方）
       this.placePhos();   // v0.9.142 碑四周八點燐
       this.toast(tn(b.feat), tr(b.line + '共工倒在不周山的盆地裡，地慢慢平了下來。膽氣 +', b.line.replace(/（《.*》）$/, '') + ' — “In his fury he butted Buzhou Mountain; the pillar of heaven broke, the cord of the earth snapped.” (Huainanzi) Gonggong falls in the basin of Buzhou Mountain, and the ground slowly settles. Courage +', tf(b, 'line') + '共工は不周山の盆地に倒れ、大地はゆっくりと平らかになった。胆力 +') + fmt(this.shown('cour', got)) + tr('，還有一' + b.trophyUnit + '<b>' + b.trophy + '</b>（不佔囊）。記一筆戰績：' + this.diff.name + ' · 共工 +' + pct + '%' + (f.solo ? ' · 獨力' : ' · ' + f.guardBy + '護駕') + '。<br>' + (pav ? '回你被寫出來的地方，到惜字亭' + (p.wish ? '還願。' : '去——你沒許過願，補許一個，當下就還。') : '') + '<br>' + this.keyText() + (fu ? '<br><b>服了？服了！</b>——從頭到尾都選宗師，誰也不靠。你身上的「人」，從此是金色的。' : ''), ', plus <b>a lock of vermilion hair</b> (takes no bag space). A deed is recorded: ' + tn(this.diff.name) + ' · Gonggong +' + pct + '%' + (f.solo ? ' · alone' : ' · aided by ' + tn(f.guardBy)) + '.<br>' + (pav ? 'Go back to the place where you were written, to the Pavilion of Cherished Words' + (p.wish ? ', and fulfil your vow.' : ' — you never made a vow; make one there and it is fulfilled at once.') : '') + '<br>' + this.keyText() + (fu ? '<br><b>Convinced? Convinced!</b> — Grandmaster from start to finish, relying on no one. The <span data-han>人</span> that is you is golden from now on.' : ''), '、それに<b>' + tf(b, 'trophy') + '</b>（袋の場所を取らない）。戦績に記す：' + tn(this.diff.name) + ' · 共工 +' + pct + '%' + (f.solo ? ' · 独力' : ' · ' + tn(f.guardBy) + 'の護り') + '。<br>' + (pav ? 'あなたが書き出された場所へ戻り、惜字亭へ' + (p.wish ? '願をほどきに行こう。' : '行こう——願を立てていないなら、そこで立てればその場でほどける。') : '') + '<br>' + this.keyText() + (fu ? '<br><b>参ったか？　参った！</b>——はじめから終わりまで宗師を選び、誰にも頼らなかった。あなたである「<span data-han>人</span>」は、これから金色になる。' : '')), 20000);
       if (!this.lhbRec && !this.lhbWhy()) {   // 龍虎榜（v0.9.103 使用者定）：斃共工的那一刻停錶
@@ -2677,6 +2684,7 @@
         this.lhbSteam(d, t, day, fu, f.solo);   // Steam 世界榜（v0.9.104）：桌面版連著 Steam 才報
         this.toast(tr('龍虎榜', 'Hall of Legends', '天下番付'), tr(b.name + '榜', tn(b.name) + ' board', tn(b.name) + 'の部') + (rank ? tr('第 ' + rank + ' 名 · ', ' No. ' + rank + ' · ', '第 ' + rank + ' 位 · ') : tr(' · ', ' · ', ' · ')) + tr('用時 ' + LHB.fmt(t) + (rank ? '' : '，沒進前十') + '（本局開過的最低難度；斃共工的那一刻停錶）', 'time ' + LHB.fmt(t) + (rank ? '' : ', outside the top ten') + ' (the lowest difficulty this game was played on; the clock stopped the moment Gonggong fell)', '所要 ' + LHB.fmt(t) + (rank ? '' : '、十位の外') + '（この一局で選んだいちばん低い難易度。共工を倒した瞬間に時計を止めた）'), 8000);
       }
+      p.wei = { at: [e.x, e.y], mode: e.shiftT > 0 ? e.next : e.mode, day: this.day(), todo: this.weiWant ? 1 : undefined, seen: (p.wei && p.wei.seen) || undefined };   // v0.9.168 地維的動畫：共工倒在哪一格（斷柱落在那裡、倒向你）
       SFX.learn(); this.renderer.shake = 1; this.save();
     }
     // ---------- 龍虎榜（v0.9.103 使用者定：「計算宗師難度下，最快通關（擊敗共工的那一刻截止）紀錄時間」；榜在 src/lhb.js）----------
@@ -3228,12 +3236,15 @@
       const p = this.player; if (p.key2) return false;
       p.key2 = { day: day || this.day(), diff: diff || this.diff.key }; return true;
     }
-    placePillarStele() {   // 天柱下的碑（v0.9.13）：不周山盆地的中心附近，找一格走得上去的陸地立碑；記在 p.gongStele（執行時立的碑不在生成的碑表裡，讀檔照這一筆認）
+    placePillarStele() {   // 天柱下的碑（v0.9.13）：不周山盆地的中心附近，找一格走得上去的陸地立碑；記在 p.gongStele（執行時立的碑不在生成的碑表裡，讀檔照這一筆認）。v0.9.168 照斷樁擺在西南兩格（STUMP_STELE），擺不下才照原本的找法
       const p = this.player, w = this.world; if (p.gongStele && w.get(p.gongStele.x, p.gongStele.y) === '碑') return p.gongStele;
       const z = this.bossZone('共工'); if (!z) return null;
       const flat = (x, y) => { const d = DB[w.get(x, y)]; return d && d.walk > 0 && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place' && d.kind !== 'fire' && !d.bog; };
-      const ok = (x, y) => flat(x, y) && !w.stele(x, y) && !this.ents.at(x, y) && !(x === p.x && y === p.y) && N8.filter(([dx, dy]) => flat(x + dx, y + dy)).length >= 5;
-      const at = this.nearestTile(z.x, z.y, ok, 40); if (!at) return null;
+      const crk = this.crackAt(), onCrack = (x, y) => !!crk && CRACK(crk[0], crk[1]).some(([a, b]) => a === x && b === y);
+      const free = (x, y) => flat(x, y) && !w.stele(x, y) && !this.ents.at(x, y) && !(x === p.x && y === p.y) && !onCrack(x, y);
+      const ok = (x, y) => free(x, y) && N8.filter(([dx, dy]) => flat(x + dx, y + dy)).length >= 5;
+      const s = this.placeStump(), want = s ? [s.x + STUMP_STELE[0], s.y + STUMP_STELE[1]] : null;
+      const at = want && free(want[0], want[1]) && !CRACK(s.x + STUMP_CRACK[0], s.y + STUMP_CRACK[1]).some(([a, b]) => a === want[0] && b === want[1]) ? want : this.nearestTile(z.x, z.y, ok, 40); if (!at) return null;
       w.set(at[0], at[1], '碑'); p.gongStele = { x: at[0], y: at[1] }; return p.gongStele;
     }
     placePhos() {   // v0.9.142 使用者定（〈一百七十六〉乙）：斃了共工以後，天柱下的碑四周 PHOS_N 點燐，離碑 PHOS_R 格；照一格半、淡金，不能拿、不驅魄、不算燈。點過一回就記在 p.phos，不再補（玩家拆了蓋了都隨他）
@@ -3247,11 +3258,53 @@
       }
       p.phos = out; return out.length;
     }
+    siteFlat(x, y) { const d = DB[this.world.get(x, y)]; return !!d && d.walk > 0 && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place' && d.kind !== 'fire' && !d.bog; }   // v0.9.168 天柱下擺東西的平地（跟碑同一套）
+    placeStump() {   // v0.9.168（使用者定，DAILY〈二百四十六〉）天柱的斷樁：一開局就插在不周山盆地正中，打共工以前就看得到；碑與地縫照它擺。舊存檔照已經有的縫、碑補上。記在 p.stump
+      const p = this.player, w = this.world;
+      if (p.stump) { if (w.get(p.stump.x, p.stump.y) !== '樁') w.set(p.stump.x, p.stump.y, '樁'); return p.stump; }
+      const z = this.bossZone('共工'); if (!z) return null;
+      const crk = this.crackAt(), st = p.gongStele, onCrack = (x, y) => !!crk && CRACK(crk[0], crk[1]).some(([a, b]) => a === x && b === y);
+      const free = (x, y) => this.siteFlat(x, y) && !w.stele(x, y) && !this.ents.at(x, y) && !(x === p.x && y === p.y) && !onCrack(x, y);
+      const room = (x, y) => N8.filter(([dx, dy]) => this.siteFlat(x + dx, y + dy)).length >= 5;
+      const want = crk ? [crk[0] - STUMP_CRACK[0], crk[1] - STUMP_CRACK[1]] : st ? [st.x - STUMP_STELE[0], st.y - STUMP_STELE[1]] : null;   // 已經有縫就在縫的正上方；只有碑就在碑的東北
+      let at = want ? (free(want[0], want[1]) ? want : this.nearestTile(want[0], want[1], free, 4)) : null;
+      if (!at) {   // 新局：盆地正中由近而遠，找一格四周夠平、碑與縫也擺得下的
+        const fits = (x, y) => free(x, y) && room(x, y) && CRACK(x + STUMP_CRACK[0], y + STUMP_CRACK[1]).every(([a, b]) => free(a, b)) && free(x + STUMP_STELE[0], y + STUMP_STELE[1]);
+        at = this.nearestTile(z.x, z.y, fits, 40) || this.nearestTile(z.x, z.y, (x, y) => free(x, y) && room(x, y), 40);
+      }
+      if (!at) return null;
+      w.set(at[0], at[1], '樁'); p.stump = { x: at[0], y: at[1] }; return p.stump;
+    }
+    crackAt() { const p = this.player, r = p.crack, c = p.ch2 && p.ch2.crack; return Array.isArray(r) && r.length === 2 ? r : Array.isArray(c) && c.length === 2 ? c : null; }   // v0.9.168 天柱下的地縫：第一格（地上座標）；v0.10.85 第二章以前記在 p.ch2.crack 的（照碑擺的舊縫）照舊認
+    tearCrack() {   // v0.9.168 天柱下的地縫：斃了共工，紙底下那截地維被拽回去，扯開柱腳旁的舊縫（地維的動畫演的就是這一下）；照斷樁擺在正下方，擺不下就近找。記在 p.crack
+      const p = this.player, w = this.world, r = this.crackAt();
+      if (r) { if (!Array.isArray(p.crack)) p.crack = [r[0], r[1]]; for (const [a, b] of CRACK(r[0], r[1])) if (w.get(a, b) !== '罅') w.set(a, b, '罅'); return r; }   // v0.10.85 第二章記的舊縫：本體也記一份
+      const s = this.placeStump(); if (!s) return null;
+      const st = p.gongStele, free = (x, y) => this.siteFlat(x, y) && !w.stele(x, y) && !this.ents.at(x, y) && !(x === p.x && y === p.y) && !(st && st.x === x && st.y === y);
+      const fits = (x, y) => CRACK(x, y).every(([a, b]) => free(a, b));
+      const at = fits(s.x + STUMP_CRACK[0], s.y + STUMP_CRACK[1]) ? [s.x + STUMP_CRACK[0], s.y + STUMP_CRACK[1]] : this.nearestTile(s.x + STUMP_CRACK[0], s.y + STUMP_CRACK[1], fits, 6); if (!at) return null;
+      p.crack = [at[0], at[1]]; for (const [a, b] of CRACK(at[0], at[1])) w.set(a, b, '罅'); return p.crack;
+    }
+    // ---------- 地維出現的動畫（v0.9.168，使用者定：DAILY〈二百四十六〉；演的是 src/wei.js）----------
+    weiOn() { return !!(window.WEI && !WEI.off && !this.demo()); }   // 冒煙測試開頭把 WEI.off 設 true，各自的測試再開
+    weiStart() {   // 斃了共工、還沒演過（p.wei.todo）才演；讀回沒演完的存檔從頭再演
+      const p = this.player; this.weiWant = false;
+      if (!p.wei || !p.wei.todo || this.cine || !this.weiOn()) { if (p.wei && p.wei.todo && !this.weiOn()) delete p.wei.todo; this.weiFlush(); return false; }
+      this.keys.clear(); this.stopWalk(); this.action = null;
+      this.cine = WEI.play(this, p.wei, () => this.weiDone());
+      if (!this.cine) { delete p.wei.todo; this.weiFlush(); return false; }
+      return true;
+    }
+    weiDone() {   // 演完或跳過：記成演過、存檔，演著時壓下的提示一起跳出來
+      const p = this.player; this.cine = null; if (p.wei) { delete p.wei.todo; p.wei.seen = this.day(); }
+      this.save(); this.weiFlush();
+    }
+    weiFlush() { const q = this.weiToasts || []; this.weiToasts = []; q.forEach(([a, b, ms], i) => setTimeout(() => this.toast(a, b, ms), i * 300)); }
     readPillarStele() {
       $('read-title').textContent = tf(PILLAR_STELE, 'title'); $('read-text').textContent = tf(PILLAR_STELE, 'text');
       $('read').querySelector('.panel').classList.add('rubbing'); $('read').classList.remove('hidden'); this.keys.clear();
     }
-    keyText() { return tr('不周山天柱折斷的裂口，垂下一截斷了的<b>' + KEY2.name + '</b>，往紙的背面去——' + KEY2.line + '這是通往下一章的鑰：不佔囊，死了也不會掉。' + (this.player.gongStele ? '裂口旁立著一塊碑。' : '') + (this.ch2 ? '碑旁的紙撕開一道地縫，面向它按兩次 E，就順著地維下到紙背。' : ''), 'From the rift where the pillar of heaven on Buzhou Mountain broke, a snapped length of <b>' + tn(KEY2.name) + '</b> hangs down towards the back of the paper. ' + tf(KEY2, 'line') + ' It is the key to the next chapter: it takes no bag space and is never lost when you die.' + (this.player.gongStele ? ' A stele stands beside the rift.' : '') + (this.ch2 ? ' Beside the stele the paper has torn open: face the tear and press E twice to climb down the cord to the back of the paper.' : ''), '不周山の天柱が折れた裂け目から、折れた<b>' + tn(KEY2.name) + '</b>がひと筋垂れ下がり、紙の裏へと続いている——' + KEY2.jaLine + 'これは次の章へ通じる鍵だ：袋の場所を取らず、死んでも落とさない。' + (this.player.gongStele ? '裂け目のそばに碑が一つ立っている。' : '') + (this.ch2 ? '碑のそばで紙が裂けている。向かって E を二度押せば、地維を伝って紙の裏へ下りられる。' : '')); }   // v0.10.0：「下一章還沒寫成」拿掉，有第二章（ch2/）就指地縫
+    keyText() { return tr('你身上這一截<b>' + KEY2.name + '</b>，是從共工扛著的斷柱上解下來的；另一截垂在天柱下的地縫裡，往紙的背面去——' + KEY2.line + '這是通往下一章的鑰：不佔囊，死了也不會掉。' + (this.player.gongStele ? '地縫旁立著一塊碑。' : '') + (this.ch2 ? '面向地縫按兩次 E，就順著地維下到紙背。' : ''), 'The length of <b>' + tn(KEY2.name) + '</b> you carry was unwound from the broken pillar Gonggong carried; the other length hangs in the rift beneath the Pillar of Heaven, down towards the back of the paper. ' + tf(KEY2, 'line') + ' It is the key to the next chapter: it takes no bag space and is never lost when you die.' + (this.player.gongStele ? ' A stele stands beside the rift.' : '') + (this.ch2 ? ' Face the rift and press E twice to climb down the cord to the back of the paper.' : ''), 'あなたが持つこの<b>' + tn(KEY2.name) + '</b>は、共工が担いでいた折れた柱からほどいたもの。もう一本は天柱の下の裂け目に垂れ、紙の裏へと続いている——' + KEY2.jaLine + 'これは次の章へ通じる鍵だ：袋の場所を取らず、死んでも落とさない。' + (this.player.gongStele ? '裂け目のそばに碑が一つ立っている。' : '') + (this.ch2 ? '裂け目に向かって E を二度押せば、地維を伝って紙の裏へ下りられる。' : '')); }   // v0.10.0：「下一章還沒寫成」拿掉，有第二章（ch2/）就指地縫；v0.10.85（第一章 v0.9.168）一截在手上、一截垂在縫裡
     skyTilt() { const C = this.ch2, s = C && C.st && C.st(); return s && s.end ? SKY_TILT : 0; }   // v0.10.50 天傾西北：第二章有了結局（透或斷）以後，觀星時天球偏多少（弧度）
     endingText() {       // 結語（v0.9.10，我先擬，使用者再改）：補許即還的沒有「守信」那一段；全程宗師、誰也不靠的多一句；最後一句照設計稿
       const p = this.player, r = p.redeemed || {}, w = p.wish || {}, out = [];
@@ -3267,7 +3320,7 @@
       if (this.ch2 && p.key2) {   // v0.10.49 使用者：「要」——結語多一行引向第二章（還沒下過紙背的，指地縫；下去過的，記一筆）
         const C2 = this.ch2.st ? this.ch2.st() : {};
         out.push(C2.been ? tr('紙的背面你也去過了：黑紙白字，有人在那裡扳著手指數日子。', 'You have been to the back of the paper too: white ink on black, where someone counts the days on his fingers.', '紙の裏にも行った。黒い紙に白い字、そこでは誰かが指を折って日を数えている。')
-          : tr('天柱斷的地方，紙撕開了一道縫。你帶回來的那截地維還垂在縫裡，往紙的背面去。', 'Where the Pillar of Heaven broke, the paper has torn open. The length of cord you brought back still hangs down into the tear, toward the back of the paper.', '天柱の折れたところで、紙が裂けている。持ち帰った地維は今もその裂け目に垂れ、紙の裏へと続いている。'));
+          : tr('天柱斷的地方，紙撕開了一道縫。另一截地維垂在縫裡，往紙的背面去。', 'Where the Pillar of Heaven broke, the paper has torn open. The other length of the cord hangs down into the tear, toward the back of the paper.', '天柱の折れたところで、紙が裂けている。もう一本の地維がその裂け目に垂れ、紙の裏へと続いている。'));
       }
       out.push(tr('北方的雪停了，牠很久沒有動。', 'The snow in the north has stopped. It has not moved for a long time.', '北の雪はやみ、あれはもう長いあいだ動いていない。'));
       return out;
@@ -4548,7 +4601,8 @@
       if (this.action || !this.canAct()) { if (!this.canAct() && !silent) this.message(tr(this.player.ctrl ? '' : '手腳不聽使喚。', this.player.ctrl ? '' : 'Your limbs won’t obey.', this.player.ctrl ? '' : '手足が言うことをきかない。')); return; }
       const p = this.player, w = this.world, t = this.facing(), e = this.ents.at(t.x, t.y);
       if (this.ch2 && this.ch2.gather(t, e)) return;   // v0.10.0 第二章：地縫、黃獸
-      if (!this.ch2 && w.get(t.x, t.y) === '罅') { this.message(window.XIEYI_DLC ? tr('地縫往紙的背面去。第二章是另外的 DLC，這裡還沒有裝。', 'The rift leads to the back of the paper. Chapter Two is a separate DLC, and it isn’t installed here.', '地の裂け目は紙の裏へ通じている。第二章は別売りの DLC で、ここにはまだ入っていない。') : tr('地縫往紙的背面去。這一份沒有第二章。', 'The rift leads to the back of the paper. This copy doesn’t have Chapter Two.', '地の裂け目は紙の裏へ通じている。この版には第二章がない。')); return; }   // v0.10.8：桌面版沒有那個 DLC 時另一種說法
+      if (!this.ch2 && w.get(t.x, t.y) === '罅') { this.message(window.XIEYI_DLC ? tr('地縫往紙的背面去，另一截地維垂在縫裡。第二章是另外的 DLC，這裡還沒有裝。', 'The rift leads to the back of the paper, and the other length of the cord of the earth hangs down into it. Chapter Two is a separate DLC, and it isn’t installed here.', '地の裂け目は紙の裏へ通じていて、もう一本の地維がその中に垂れている。第二章は別売りの DLC で、ここにはまだ入っていない。') : tr('地縫往紙的背面去，另一截地維垂在縫裡。這一份沒有第二章。', 'The rift leads to the back of the paper, and the other length of the cord of the earth hangs down into it. This copy doesn’t have Chapter Two.', '地の裂け目は紙の裏へ通じていて、もう一本の地維がその中に垂れている。この版には第二章がない。')); return; }   // v0.10.8：桌面版沒有那個 DLC 時另一種說法
+      if (!e && w.get(t.x, t.y) === '樁') { this.message(tr('天柱的斷樁，斷口參差。撐天的柱子在這裡斷了。', 'The stump of the Pillar of Heaven, its broken end jagged. The pillar that held up the sky broke here.', '天柱の折れ株。折れ口はぎざぎざだ。天を支えていた柱は、ここで折れた。')); return; }   // v0.9.168 天柱的斷樁
       const az = this.ents.list.find(o => o.type === '青龍' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
       if (az && (!e || e === az)) { this.askAzure(); return; }   // v0.8：青龍兩格內，E 是求教
       const bh = this.ents.list.find(o => o.type === '白虎' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
@@ -7426,7 +7480,7 @@
       if (p.codex) h += tr('<p class="dim small">魔物誌在上面另一頁。</p>', '<p class="dim small">The Bestiary has its own page, above.</p>', '<p class="dim small">魔物誌は上の別のページに。</p>');
       if (!this.demo()) { const bs = p.bosses || {}, ids = Object.keys(BOSSES).filter(id => bs[id]), feats = p.feats || [];   // v0.9.135 試玩不列   // 大魔王與成就（v0.8.7）
         if (ids.length || p.fight || p.bossBuff) h += tr('<h3>大魔王</h3>' + (this.buffLayers() ? '<p class="small">剩下的大魔王都 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%（命與傷害；沒拿經斃過 ' + (p.bossBuff || 0) + ' 隻，一隻兩成' + (p.fight && p.fight.penal ? '，這一場沒拿經也算一層' : '') + '）。</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + BOSSES[id].feat + '</b>　第 ' + bs[id].day + ' 日 · ' + DIFF[bs[id].diff].name + ' · ' + (bs[id].solo ? '獨力' : '有神獸護駕') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · 無經' : '') + (RING[id] ? ' · 得' + RING[id][1] : '') + ((p.trophies || {})[id] ? ' · 得' + p.trophies[id].n : '') : p.fight && p.fight.id === id ? '<b>' + BOSSES[id].zone + '</b>　正在打' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>', '<h3>Great demons</h3>' + (this.buffLayers() ? '<p class="small">The remaining great demons are all +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '% (life and damage: ' + (p.bossBuff || 0) + ' slain without their scrolls, 20% each' + (p.fight && p.fight.penal ? ', and entering this fight without the scroll counts as one more layer' : '') + ').</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + tn(BOSSES[id].feat) + '</b> — day ' + bs[id].day + ' · ' + tn(DIFF[bs[id].diff].name) + ' · ' + (bs[id].solo ? 'alone' : 'with guardian aid') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · no scroll' : '') + (RING[id] ? ' · gained the ' + tn(RING[id][1]) : '') + ((p.trophies || {})[id] ? ' · gained ' + ({ '豨牙': 'a Fengxi tusk', '修蛇骨': 'a Xiushe vertebra', '風羽': 'a Dafeng plume', '朱髮': 'a lock of vermilion hair' }[p.trophies[id].n] || tn(p.trophies[id].n)) : '') : p.fight && p.fight.id === id ? '<b>' + tn(BOSSES[id].zone) + '</b> — fighting now' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>', '<h3>大魔王</h3>' + (this.buffLayers() ? '<p class="small">残りの大魔王はみな +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%（命と攻撃。経なしで倒したのが ' + (p.bossBuff || 0) + ' 体、一体につき二割' + (p.fight && p.fight.penal ? '、この一戦に経なしで入ったのも一層に数える' : '') + '）。</p>' : '') + '<ul>' + Object.keys(BOSSES).map(id => '<li>' + (bs[id] ? '<b>' + tn(BOSSES[id].feat) + '</b>　' + bs[id].day + '日目 · ' + tn(DIFF[bs[id].diff].name) + ' · ' + (bs[id].solo ? '独力' : '神獣の護りあり') + (bs[id].buff ? ' · +' + Math.round(bs[id].buff * (bs[id].step || 0.1) * 100) + '%' : '') + (bs[id].jing === false ? ' · 経なし' : '') + (RING[id] ? ' · ' + tn(RING[id][1]) + 'を得た' : '') + ((p.trophies || {})[id] ? ' · ' + tf(BOSSES[id], 'trophy') + 'を得た' : '') : p.fight && p.fight.id === id ? '<b>' + tn(BOSSES[id].zone) + '</b>　戦っている最中' : '<span class="dim">＿＿</span>') + '</li>').join('') + '</ul>');
-        if (p.key2) h += tr('<p class="small">第 ' + p.key2.day + ' 日得一' + KEY2.unit + '<b>' + KEY2.name + '</b>：從不周山天柱折斷的裂口垂下來，往紙的背面去。通往下一章的鑰——不佔囊，死了也不會掉；入口就在那道裂口' + (p.gongStele ? '，旁邊立著一塊碑' : '') + (this.ch2 ? '，碑旁撕開一道地縫，面向它按兩次 E 順著地維下到紙背' : '') + '。</p>', '<p class="small">On day ' + p.key2.day + ' you gained a length of <b>' + tn(KEY2.name) + '</b>. It hangs from the crack where the pillar of heaven broke on Buzhou Mountain, leading to the back of the paper: the key to the next chapter. It takes no bag space and is not lost when you die. Its entrance is that crack' + (p.gongStele ? ', with a stele standing beside it' : '') + (this.ch2 ? '; beside the stele the paper has torn open — face the tear and press E twice to climb down to the back of the paper' : '') + '.</p>', '<p class="small">' + p.key2.day + '日目に<b>' + tn(KEY2.name) + '</b>をひと筋得た：不周山の天柱が折れた裂け目から垂れ下がり、紙の裏へと続いている。次の章へ通じる鍵——袋の場所を取らず、死んでも落とさない。入り口はその裂け目' + (p.gongStele ? '、そばに碑が一つ立っている' : '') + (this.ch2 ? '。碑のそばで紙が裂けていて、向かって E を二度押せば紙の裏へ下りられる' : '') + '。</p>');   // v0.9.11；v0.9.12 入口定在不周山；v0.9.13 裂口旁的碑
+        if (p.key2) h += tr('<p class="small">第 ' + p.key2.day + ' 日得一' + KEY2.unit + '<b>' + KEY2.name + '</b>：從共工扛著的斷柱上解下來的；另一截垂在天柱下的地縫裡，往紙的背面去。通往下一章的鑰——不佔囊，死了也不會掉；入口就在那道地縫' + (p.gongStele ? '，旁邊立著一塊碑' : '') + (this.ch2 ? '，面向它按兩次 E 順著地維下到紙背' : '') + '。</p>', '<p class="small">On day ' + p.key2.day + ' you gained a length of <b>' + tn(KEY2.name) + '</b>, unwound from the broken pillar Gonggong carried; the other length hangs in the rift beneath the Pillar of Heaven, down to the back of the paper. It is the key to the next chapter: it takes no bag space and is not lost when you die. Its entrance is that rift' + (p.gongStele ? ', with a stele standing beside it' : '') + (this.ch2 ? '; face it and press E twice to climb down the cord to the back of the paper' : '') + '.</p>', '<p class="small">' + p.key2.day + '日目に<b>' + tn(KEY2.name) + '</b>をひと筋得た：共工が担いでいた折れた柱からほどいたもの。もう一本は天柱の下の裂け目に垂れ、紙の裏へと続いている。次の章へ通じる鍵——袋の場所を取らず、死んでも落とさない。入り口はその裂け目' + (p.gongStele ? '、そばに碑が一つ立っている' : '') + (this.ch2 ? '。向かって E を二度押せば、地維を伝って紙の裏へ下りられる' : '') + '。</p>');   // v0.9.11；v0.9.12 入口定在不周山；v0.9.13 裂口旁的碑；v0.10.85（第一章 v0.9.168）一截在手上、一截垂在縫裡
         const solos = Object.keys(RING).filter(id => bs[id] && bs[id].solo).length, pct = (k) => '+' + Math.round((k - 1) * 100) + '%';
         h += tr('<h3 id="j-feats">戰績</h3>' + (feats.length ? '<ul>' + feats.map(x => '<li>' + esc(x.text) + '　<span class="dim">第 ' + x.day + ' 日</span></li>').join('') + '</ul>' : '<p class="dim">還沒有戰績。斃了大魔王，難度、加成、獨力與否都記在這裡。</p>')
           + '<p class="dim small">' + ((p.bosses || {})['共工'] ? '共工已斃（' + (p.bosses['共工'].jing ? '拿著立極卷' : '無經') + '）。' : this.ringsAll() ? '共工在不周山等著：' : '共工（三個魂環集齊才進得了不周山）：') + '拿了共工經去打 ' + pct(this.gongK(true)) + '，沒拿 ' + pct(this.gongK(false)) + '（算法見生存之道）；其中獨力斃的大魔王 ' + solos + ' 隻，+' + SOLO_BUFF[Math.min(3, solos)] + '%，另外加上去、不相乘。</p>', '<h3 id="j-feats">Deeds</h3>' + (feats.length ? '<ul>' + feats.map(x => '<li>' + featEn(x.text) + ' — <span class="dim">day ' + x.day + '</span></li>').join('') + '</ul>' : '<p class="dim">No deeds yet. Slay a great demon and the difficulty, the bonus, and whether you did it alone are recorded here.</p>')
@@ -7481,6 +7535,7 @@
         if (Xfer.isOpen()) return;   // 匯出／匯入的視窗開著（v0.9.3）：打字、Esc 都歸它
         if (this.demoDone) { ev.preventDefault(); return; }   // 試玩到此（v0.9.38）：只剩「匯出這一局」「回到主頁」兩顆鈕
         if ((ev.code === 'Backslash' || ev.code === 'IntlBackslash' || ev.key === '\\') && !this.xie) { ev.preventDefault(); this.snapshot(); return; }   // 一鍵截圖（v0.9.130 從 / 挪到 \：/ 讓給武器、農具互換）   // 一鍵截圖（v0.9.66 使用者提）：生存之道開著時 / 照舊跳到檢索框（那邊先攔下）
+        if (this.cine && !this.paused) { ev.preventDefault(); if (ev.code === 'Escape' && !ev.repeat) this.cine.skipKey(); return; }   // v0.9.168 地維的動畫：只認 Esc（按兩次跳過）
         if (this.player.dead) { if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); if (this.player.fallCause && this.diff.revive) this.fallPick('up'); else this.respawn(); } return; }
         if (this.flight && !this.paused) { ev.preventDefault(); return; }   // 騎鵬（v0.9.26）：飛的十六息裡按什麼都不作數；v0.9.34 自查：飛到一半暫停了（切走分頁），Esc 照樣關得掉暫停
         if (this.naming) {   // 取名框：v0.8.28 數字鍵挑；v0.8.29 一批十二個，鍵盤最上一排 1–9、0、−、= 挑，空白鍵換一批；Enter／E／Esc 第一個（一定要有個名字）
@@ -7606,7 +7661,7 @@
       const cv = $('world');
       cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
       cv.addEventListener('mousedown', (ev) => {
-        if (this.paused || this.flight || this.player.dead || this.player.knock > 0) return;   // 騎鵬（v0.9.26）飛著的時候點了不算
+        if (this.paused || this.flight || this.cine || this.player.dead || this.player.knock > 0) return;   // 騎鵬（v0.9.26）飛著的時候點了不算；v0.9.168 地維的動畫演著時也不算
         const r = this.renderer, T = r.tile, p = this.player, q = this.unTilt(ev.clientX, ev.clientY);   // 共工的空把畫面斜了，點的地方照轉回來算（v0.9）
         const fx = (q.x - (r.w / 2 - r.camX * T)) / T, fy = (q.y - ((r.cy0 ? r.cy0() : r.h / 2) - r.camY * T)) / T;   // v0.9.132 手機矮畫面的中心往上挪
         let ent = null, bd = 0.75;   // 點到會動的生靈（照牠畫在哪裡算，魄摸不著不算）
@@ -7622,7 +7677,7 @@
       cv.addEventListener('mousemove', (ev) => { this.mouse = this.unTilt(ev.clientX, ev.clientY); });   // 畫面上框出滑鼠指著的格子
       cv.addEventListener('mouseleave', () => { this.mouse = null; });
       document.addEventListener('mouseover', (ev) => { const el = ev.target && ev.target.closest && ev.target.closest('#bottom .slot, #worn .slot'); this.mouseSlot = el || null; this.mouseOnCanvas = ev.target === cv; });   // v0.9.141 字塊介紹：滑鼠指著的格子
-      cv.addEventListener('wheel', (ev) => { this.cycle(ev.deltaY > 0 ? 1 : -1); ev.preventDefault(); }, { passive: false });
+      cv.addEventListener('wheel', (ev) => { ev.preventDefault(); if (!this.cine) this.cycle(ev.deltaY > 0 ? 1 : -1); }, { passive: false });
       $('dead-btn').addEventListener('click', () => this.respawn());
       $('fall-up').addEventListener('click', () => this.fallPick('up')); $('fall-home').addEventListener('click', () => this.fallPick('home'));   // 逍遙（v0.9.65）
       $('read').addEventListener('mousedown', () => this.closeRead());
@@ -8198,6 +8253,8 @@
       else if (e) s = (EN.ja ? '「' + tn(this.beastName(e)) + '」' : EN.on ? EN.cap(tn(this.beastName(e))) : '「' + this.beastName(e) + '」') + (e.type === '蟾' || e.type === '蛛' ? (e.venom ? tr('（有毒）', ' (venomous)', '（毒あり）') : tr('（無毒）', ' (harmless)', '（毒なし）')) : e.type === '齒' ? (this.ents.shielded(e, p.x, p.y) ? tr('（你在盾前，打只有一成）', ' (you face its shield: blows do a tenth)', '（盾の正面：一割しか通らない）') : tr('（盾不在這邊）', ' (its shield is turned away)', '（盾はこちらを向いていない）')) : '') + (e.hp > 1 ? tr('（' + this.shownHp(e) + '）', ' (' + this.shownHp(e) + ')', '（' + this.shownHp(e) + '）') : '') + ' · <kbd>E</kbd> ' + (e.type === '魚' ? tr('捉', 'catch', '捕まえる') : e.type === '雀' ? tr('驚', 'shoo', '追い払う') : this.heldDmg() ? tr('攻擊（' + this.activeTool().n + '）', 'attack (' + tn(this.activeTool().n) + ')', '攻撃（' + tn(this.activeTool().n) + '）') : tr('<i>徒手打不了，具欄裡選把刀劍</i>', '<i>you can’t fight bare-handed; pick a blade from your tools</i>', '<i>素手では戦えない。道具欄から刀か剣を選ぼう</i>'));
       else if (w.fogAt(t.x, t.y)) { const n = this.count('扇'); s = tr('霧障 · 走進去會問你要不要用扇子吹散', 'Fog bank · step in and you’ll be asked whether to fan it away', '霧の壁 · 入ると扇子で吹き払うか訊かれる') + (n ? tr('（囊中 ' + n + ' 把' + (hs && hs.n === '扇' ? '；<kbd>V</kbd> 現在就搧' : '') + '）', ' (' + EN.pl(n, 'fan') + ' in your bag' + (hs && hs.n === '扇' ? '; <kbd>V</kbd> fan now' : '') + ')', '（袋に ' + n + ' 本' + (hs && hs.n === '扇' ? '；<kbd>V</kbd> 今あおぐ' : '') + '）') : tr('（沒有扇子：草四木一可紮一把）', ' (no fan: 4 grass and 1 wood make one)', '（扇子がない：草四つと木一つで一本作れる）')); }
       else if (ch === '碑') s = tr('一塊古碑 · <kbd>E</kbd> 讀碑', 'An old stele · <kbd>E</kbd> read it', '古い石碑 · <kbd>E</kbd> 読む');
+      else if (ch === '罅') s = tr('天柱下的地縫 · 另一截地維垂在縫裡', 'The rift beneath the Pillar of Heaven · the other length of the cord hangs inside', '天柱の下の裂け目 · もう一本の地維が垂れている');   // v0.9.168
+      else if (ch === '樁') s = tr('天柱的斷樁', 'The stump of the Pillar of Heaven', '天柱の折れ株');   // v0.9.168
       else if (ch === '亭') s = tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭') + ' · <kbd>E</kbd> ' + ((p.bosses || {})['共工'] && !p.redeemed ? tr('還願、傳送', 'fulfil your vow, travel', '願ほどき、転送') : p.wish ? tr('看看、傳送', 'look, travel', '眺める、転送') : tr('許願、傳送', 'make a vow, travel', '願をかける、転送'));
       else if (ch === '桑' || ch === '若' || ch === '建') s = tr({ '桑': '扶桑', '若': '若木', '建': '建木' }[ch] + '（傳送點）· <kbd>E</kbd> 寫一個地名', { '桑': 'Fusang', '若': 'Ruomu', '建': 'Jianmu' }[ch] + ' (waypoint tree) · <kbd>E</kbd> write a place name', { '桑': '扶桑', '若': '若木', '建': '建木' }[ch] + '（転送点）· <kbd>E</kbd> 地名を一つ書く');
       else if (ch === '包') { const left = this.purseLeft(t.x, t.y); s = tr('落下的荷包', 'Dropped purse', '落ちた巾着') + (left !== null ? tr('（最早的那份' + (left > 1 ? '還剩 ' + left + ' 日，連今日' : '今日過完就沒了') + '）', ' (the oldest share ' + (left > 1 ? 'lasts ' + left + ' days, counting today' : 'is gone after today') + ')', '（いちばん古い分は' + (left > 1 ? '今日を入れてあと ' + left + ' 日' : '今日が終わると消える') + '）') : '') + tr(' · <kbd>E</kbd> 打開', ' · <kbd>E</kbd> open', ' · <kbd>E</kbd> 開ける'); }
@@ -8304,6 +8361,7 @@
       setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.achShowing = false; this.achNext(); }, 500); }, a ? ACH_POP_MS : ACH_POP_MS + 2000);
     }
     toast(title, body, ms) {
+      if (this.cine || (this.weiWant && this.weiOn())) { (this.weiToasts = this.weiToasts || []).push([title, body, ms]); return; }   // v0.9.168 地維的動畫演著（或要演）的時候先壓著，演完一起跳
       title = this.maskName(title); body = this.maskName(body);   // v0.10.44
       if (this.test && body) body = String(body).replace(/Infinity/g, '∞');
       const el = document.createElement('div'); el.className = 'toast';
@@ -8333,7 +8391,7 @@
       if (p.fight) { const e = this.bossEnt(); if (e) Object.assign(p.fight, { hp: Math.max(0.0001, U.r4(e.hp)), x: e.x, y: e.y }, e.type === '共工' ? { mode: e.shiftT > 0 ? e.next : e.mode, modeT: e.shiftT > 0 ? undefined : U.r4(e.modeT || 0) } : {}); p.fight.lockT = U.r4(p.lockT || 0); p.fight.guardT = U.r4(p.guardT || 0); }   // 戰況存進檔，讀進來接著打（v0.8.7）
       return { v: SAVE_V, ver: GAME_VER, edited: this.edited ? 1 : undefined, rush: this.rush ? 1 : undefined, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, clock: this.clock == null ? undefined : U.r4(this.clock), clockNo: this.lhbNo || undefined, lhb: this.lhbRec || undefined, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, demo: this.demo() ? 1 : undefined, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.frontSer(), ents: this.frontEnts.serialize(), back: this.ch2 ? this.ch2.serialize() : (this.backRaw || undefined), chase: this.demoDone ? undefined : this.pursuit(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
-            places: p.places, isles: p.isles, ashore: p.ashore || undefined, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, phos: p.phos, ch2: p.ch2 || undefined, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, shelt: p.shelt, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
+            places: p.places, isles: p.isles, ashore: p.ashore || undefined, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, phos: p.phos, stump: p.stump, crack: p.crack, wei: p.wei, ch2: p.ch2 || undefined, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, shelt: p.shelt, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
     }
     ownsSave() {   // 這個分頁還能不能寫這一局的存檔（v0.9.131 抽出來：save()、渡海都問這裡；審查報告第 2 項：舊分頁渡海時清掉了新分頁的「繼續遊戲」）
       let own = null; try { own = localStorage.getItem(TAB_KEY + '.' + this.slot); } catch (e) { own = null; }
@@ -8465,7 +8523,7 @@
       this.world.restore(s.world || {}, s.brief && s.brief.day);
       this.ents.restore(s.ents);
       const sp = s.player || {};
-      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'ashore', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'phos', 'ch2', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'shelt', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
+      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'ashore', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'phos', 'stump', 'crack', 'wei', 'ch2', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'shelt', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
       if (Array.isArray(p.feats)) for (const f of p.feats) if (f && typeof f.text === 'string') f.text = Game.diffRename(f.text);   // v0.9.67 難度改名：舊戰績裡寫的難度跟著改
       this.fixNums();   // v0.9.35：數值壞了（NaN 存成 null、小數座標、字串）照預設補，不再卡死或一死再死
       if (p.regions && typeof p.regions === 'object' && G.REGION_NAMES) {   // v0.9.131 審查報告第 6 項：從前在本島、孤嶼上也照「最近的地域」記了五方，記下的地名只有地貌（例如「草原」）；大陸上記的會帶地域名。不帶的清掉
@@ -8528,6 +8586,7 @@
         const W = this.world, hadStele = !!(p.gongStele && W.get(p.gongStele.x, p.gongStele.y) === '碑'), hadPav = !!(p.pavilion && W.get(p.pavilion.x, p.pavilion.y) === '亭');
         const newStele = !!gb && !!this.placePillarStele() && !hadStele;   // v0.9.13：天柱下的碑，舊存檔也立起來
         if (gb) this.placePhos();   // v0.9.142：斃過共工的舊存檔，碑四周的燐也補上（點過就不再點）
+        if (p.wei && p.wei.todo) this.weiWant = true;   // v0.9.168 地維的動畫還沒演完就關了：讀回來從頭再演
         const ask = !!gb && !p.redeemed && !!this.placePavilion(true) && (newKey || !hadPav);   // v0.9.10：v0.9–v0.9.9 斃了共工的，那時還願還沒寫成。v0.9.14 自查：只在讀那時的存檔（剛補給鑰）或亭剛立起來時提醒一次，不再每回讀檔都說
         if (ask || newKey) this.toast(tr(ask ? '還願' : KEY2.name, ask ? 'Fulfil the vow' : EN.cap(tn(KEY2.name)), ask ? '願ほどき' : tn(KEY2.name)), tr(ask ? '共工斃了，紙平了。回你被寫出來的地方，到惜字亭' + (p.wish ? '還願。' : '去——你沒許過願，補許一個，當下就還。') : '', ask ? 'Gonggong is slain and the paper lies flat. Go back to where you were written, to the Pavilion of Cherished Words' + (p.wish ? ', and fulfil your vow.' : ' — you never made a vow; make one there and it is fulfilled on the spot.') : '', ask ? '共工は倒れ、紙は平らになった。あなたが書き出された場所へ、惜字亭へ戻ろう' + (p.wish ? '。願をほどきに。' : '。願をかけていないなら、そこでかければその場でほどける。') : '') + (newKey ? (ask ? '<br>' : '') + this.keyText() : ''), 10000);
         else if (newStele) this.toast(tr('天柱下', 'Beneath the Pillar of Heaven', '天柱の下'), tr('不周山天柱折斷的裂口旁，立起了一塊碑「天柱下」：那孩子記下了先生的話。', 'Beside the rift where the pillar of heaven on Buzhou Mountain broke, a stele has risen: “Beneath the Pillar of Heaven”. The child wrote down the teacher’s words.', '不周山の天柱が折れた裂け目のそばに、碑「天柱の下」が立った。あの子が先生の言葉を書き留めたのだ。'), 10000); }   // v0.9.11、v0.9.12 的存檔已經有鑰，補立的碑也說一聲（v0.9.14 自查）
