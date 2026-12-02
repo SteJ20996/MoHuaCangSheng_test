@@ -7004,7 +7004,7 @@ const result = await page.evaluate(async () => {
         const H = g.ents.list.find(e => e.type === '后土'), Y = g.ents.list.find(e => e.type === '噎鳴');
         const started = !!st.flip && st.flip.p === 0 && !!st.nw && !!H && U.cheb(H.x, H.y, o.x, o.y) <= 4 && !!Y && U.cheb(Y.x, Y.y, o.x, o.y) <= 5 && [...document.querySelectorAll('.toast')].some(t => /綱舉目張/.test(t.textContent) && /萬目皆張/.test(t.textContent) && /維，綱也/.test(t.textContent));
         ok('v0.10.39: the northwest comes first — the rift offers to tie the cord in your hand to its edge (no hemp, the cord stays in your hand; trust +3, and something wakes toward three o’clock); before that no corner can be tied', nwOk && nwFirst, { nwOk, nwFirst, b0, trust: st.trust });
-        ok('v0.10.14 → v0.10.45: with the northwest and all three corners tied the rift no longer asks to let Houtu pull — it says he will pull on the Beginning of Winter; three days later the paper starts turning by itself, Houtu and Yeming come to the rift (“pull the headrope once and all the meshes open”)', notYet && !/拉總繩/.test(three) && /立冬/.test(firstAsk) && armed && started, { notYet, three, firstAsk: firstAsk.slice(-40), armed, started });
+        ok('v0.10.14 → v0.10.45: with the northwest and all three corners tied the rift no longer asks to let Houtu pull — it says he will pull on the Start of Winter; three days later the paper starts turning by itself, Houtu and Yeming come to the rift (“pull the headrope once and all the meshes open”)', notYet && !/拉總繩/.test(three) && /立冬/.test(firstAsk) && armed && started, { notYet, three, firstAsk: firstAsk.slice(-40), armed, started });
         // 翻：不做事六分鐘翻滿；頂著慢一半、掉力；畫面往西北斜；畫面上方記著幾成；地縫爬不上去
         p.x = p.rx = o.x; p.y = p.ry = o.y + 1; p.fx = 0; p.fy = -1; if (!(G.DB[B.get(p.x, p.y)] && G.DB[B.get(p.x, p.y)].walk > 0)) B.set(p.x, p.y, '白');
         st.flip.waveT = 1e9; C.flipTick(36); const p1 = st.flip.p; g.keys.add('KeyE'); p.sta = 100; C.flipTick(20); const p2 = st.flip.p - p1, sta1 = p.sta; g.keys.delete('KeyE'); C.flipTick(0.01);
@@ -7376,7 +7376,7 @@ const result = await page.evaluate(async () => {
         // 丙（斗柄指維）v0.10.86 拿掉了（使用者選「斗柄只當進度」，DAILY〈二百四十八〉）：地上立春立夏立秋立冬那十五日，噎鳴不再另說斗柄指哪一條；四條都繫上了，斗柄指著西北（轉回立冬）
         const T0 = g.world.time, nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming, wi0 = st.winter; delete st.winter; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 }); const xi0 = st.xiong; st.xiong = Object.assign({}, xi0, { tt: (xi0 && xi0.tt) || 1 });
         g.world.time = CAL.START_DAY[6] * D + D * 0.3; B.time = g.world.time; const lines = K.yemingLines(C, g, true), yA = K.youdu(C); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0; if (wi0) st.winter = wi0; st.xiong = xi0;
-        ok('v0.10.86 (was v0.10.22 丙): the Dipper no longer follows the calendar above — in the fifteen days of 立夏 Yeming says nothing of a cord or a season, and with all four tied the handle points northwest (back toward the Beginning of Winter)', !K.douNow && !K.DOU && !lines.some(l => /這幾天指著|立春|立夏|立秋|跟地上/.test(l)) && yA.free && yA.id === 'NW', { lines, yA });
+        ok('v0.10.86 (was v0.10.22 丙): the Dipper no longer follows the calendar above — in the fifteen days of 立夏 Yeming says nothing of a cord or a season, and with all four tied the handle points northwest (back toward the Start of Winter)', !K.douNow && !K.DOU && !lines.some(l => /這幾天指著|立春|立夏|立秋|跟地上/.test(l)) && yA.free && yA.id === 'NW', { lines, yA });
         // 后土照做的先後各說一回；見聞錄記下做過的；網頁版只到第一段，這些都不出來
         const hl = [K.houtuLines(C, g), K.houtuLines(C, g), K.houtuLines(C, g)], jn = K.journal(C, g);
         ok('v0.10.22: Houtu speaks once about each corner deed done (the reversed words: “I wrote that”), and the journal lists them', !!hl[1] && hl.some(x => x && /那是我寫的/.test(x[0])) && hl.some(x => x && /東南退潮/.test(x[0])) && K.houtuLines(C, g) === null && /四角的小事/.test(jn), { hl: hl.map(x => x && x[0]) });
@@ -7721,6 +7721,14 @@ const result = await page.evaluate(async () => {
           st.xiong = { qq: g.day() }; const l2 = K.yemingLines(C, g, false).join(''), l2b = K.yemingLines(C, g, false).join(''); delete st.xiong;
           const jn = C.journalHtml();
           r.yeming = { intro: /繫到地縫邊上/.test(ym0), stuck: /一直是立冬/.test(l0) && /西北那一條繫上/.test(l0) && !/天文訓|節氣/.test(l0), moved: /斗柄動了/.test(l1) && /一格，指著東北/.test(l1) && !/立冬/.test(l1), quiet: !/斗柄/.test(l1b), qq: /報德/.test(l2) && /關也開了/.test(l2) && !/立春/.test(l2) && !/報德/.test(l2b), journal: /斗柄：指著東北/.test(jn) && !/幽都的年/.test(jn) };
+          // v0.10.87 審查報告：舊存檔（沒有 ydId，yd 是從西北數連著繫了幾條）不冒出錯的「斗柄動了」；兩次說話之間繫了兩條，照實說一下挪了兩格
+          const kNw = st.nw, kKn = st.knots, kYm = st.yeming;
+          st.nw = g.day(); st.knots = { NE: 1, SW: 1 }; st.yeming = { job: 0, met: 1, yd: 2 }; const nLg = K.yemingLines(C, g, false).join('');
+          st.knots = { NE: 1, SE: 1 }; st.yeming = { job: 0, met: 1, yd: 1, ydId: 'NE' }; const nTwo = K.yemingLines(C, g, false).join('');
+          EN.set('en'); st.yeming = { job: 0, met: 1, yd: 1, ydId: 'NE' }; const nEn = K.yemingLines(C, g, false).join(''); EN.set('ja'); st.yeming = { job: 0, met: 1, yd: 1, ydId: 'NE' }; const nJa = K.yemingLines(C, g, false).join(''); EN.set('');
+          st.yeming = { job: 0, met: 1, yd: 0, ydId: 'NW' }; st.knots = {}; const nOne = K.yemingLines(C, g, false).join('');
+          if (kNw === undefined) delete st.nw; else st.nw = kNw; if (kKn === undefined) delete st.knots; else st.knots = kKn; st.yeming = kYm;
+          r.notch = { legacy: !/斗柄動了/.test(nLg) && /斗柄指著東南/.test(nLg), two: /一下又挪了兩格，指著西南/.test(nTwo), en: /Two notches at once/.test(nEn), ja: /一度にふた目盛り/.test(nJa), one: /斗柄動了/.test(nOne) && /一格，指著東北/.test(nOne) && !/挪了/.test(nOne) };
           // 后土：西北繫了、窮奇還在，說送你到離塊尖最近的若木；送過去站在那棵根下（第一塊），提示大廳在哪
           const nr = X.nearRoot(C); st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: {} }; st.knotTip = 1; put(land[0], land[1]); talks.length = 0;
           C.talkHoutu(false); const off = last(); const fu = g.count('符紙'); g.talkPick(0);
@@ -7751,6 +7759,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.42 (user, scene 10): with the northwest tied and Qiongqi alive, Houtu offers to take you to the Ruomu nearest the tip (on the first plate) and does, free of talisman paper', !r.err && r.send.nr && r.send.say && r.send.c.length === 2 && r.send.at && r.send.fu && r.send.day, r.send || r);
         ok('v0.10.42 (user, scene 10): claw marks run from the hall out along the way, fresher the nearer, all on walkable ground; reaching one says so; they are drawn only within your light and not once Qiongqi is slain', !r.err && r.claw.n >= 20 && r.claw.walk && r.claw.close && r.claw.far && r.claw.fresh && r.claw.tip && r.claw.drew1 > 0 && r.claw.drew2 === 0, r.claw || r);
         ok('v0.10.42 (user, scene 12): after Qiongqi Houtu adds the foreshadowing line (“what holds the outside back?”); the help tells of Youdu’s year and the claw marks (zh, en, ja)', !r.err && r.end.hl && r.end.help, r.end || r);
+        ok('v0.10.87: an old save does not hear a false “the handle moved”, and two cords tied between talks are told as two notches at once (zh, en, ja); a single notch is still “one notch”', !!r.notch && r.notch.legacy && r.notch.two && r.notch.en && r.notch.ja && r.notch.one, r.notch);
       }
       { // v0.10.43（使用者：「可以了，接進遊戲」，DAILY〈一百九十四〉）對話的低語：說話框一打開照說話的是誰放一段；兩隻黃獸同一頁照順序；翻頁再放；不是生靈說的、靜音、地上都不放
         const M = window.MURMUR, r = {}, calls = [], p0 = M && M.play, keep43 = JSON.stringify(p.ch2), hat43 = JSON.stringify(p.worn['帽'] || null), was43 = g.under(), mute0 = SFX.muted, px43 = p.x, py43 = p.y;
@@ -7919,13 +7928,13 @@ const result = await page.evaluate(async () => {
           p.tools = tools45; p.tool = tool45; p.hp = hp45; p.sta = sta45; p.x = p.rx = px45; p.y = p.ry = py45; C.noCut = false; g.barSig = ''; g.bossSig = ''; C.tick(0.016);
         }
         ok('v0.10.74 (user chose 甲): with all four cords tied but the taotie alive, the Dipper is stuck — no countdown; one toast; Houtu, the rift, Yeming, the year line and the suggestion (the taotie card first, no “wait for winter”) all say so; slaying it starts the three days', !r.err && r.hold && Object.values(r.hold).every(Boolean), { hold: r.hold, info: r.holdInfo, err: r.err });
-        ok('v0.10.45 (user: the last fight starts by force, three days’ countdown): once all four cords are tied the countdown starts — Houtu, Yeming, the rift, the next-step panel and the journal all say how many days to the Beginning of Winter, and the rift no longer offers to let him pull', !r.err && r.count && Object.values(r.count).every(Boolean), { count: r.count, ns: r.nsIds, err: r.err });
-        ok('v0.10.45: each day the Dipper’s handle turns a notch northwest (a toast); the day before, “tomorrow is the Beginning of Winter, the day the Pillar broke”', !r.err && r.turn && Object.values(r.turn).every(Boolean), r.turn || r);
-        ok('v0.10.45: on the Beginning of Winter you are dragged down from the surface and the paper starts turning by itself, Houtu at the rift; his grip shows on the boss bar', !r.err && r.pull && Object.values(r.pull).every(Boolean) && r.bar, { pull: r.pull, bar: r.bar, err: r.err });
+        ok('v0.10.45 (user: the last fight starts by force, three days’ countdown): once all four cords are tied the countdown starts — Houtu, Yeming, the rift, the next-step panel and the journal all say how many days to the Start of Winter, and the rift no longer offers to let him pull', !r.err && r.count && Object.values(r.count).every(Boolean), { count: r.count, ns: r.nsIds, err: r.err });
+        ok('v0.10.45: each day the Dipper’s handle turns a notch northwest (a toast); the day before, “tomorrow is the Start of Winter, the day the Pillar broke”', !r.err && r.turn && Object.values(r.turn).every(Boolean), r.turn || r);
+        ok('v0.10.45: on the Start of Winter you are dragged down from the surface and the paper starts turning by itself, Houtu at the rift; his grip shows on the boss bar', !r.err && r.pull && Object.values(r.pull).every(Boolean) && r.bar, { pull: r.pull, bar: r.bar, err: r.err });
         ok('v0.10.45: the four strands glow red before they snap; standing on one when they snap hurts and flings you off it', !r.err && r.snap && Object.values(r.snap).every(Boolean), r.snap || r);
         ok('v0.10.45: striking Houtu with a weapon beats down his grip; every fourth blow he shoves you back; at zero he lets go for eight seconds — the paper stops and the strands stay slack — then grips again', !r.err && r.hit && Object.values(r.hit).every(Boolean) && r.regrip, { hit: r.hit, regrip: r.regrip });
         ok('v0.10.45: he only listens while he has let go; if he had to tell you his name himself, talking gets you nowhere; if you read it, with four trees and trust, “let the light through” is there; Yeming says Father has let go', !r.err && r.say && Object.values(r.say).every(Boolean), r.say || r);
-        ok('v0.10.45: if it turns all the way, you are back three days before the Beginning of Winter, and the countdown starts again', !r.err && r.fan, { fan: r.fan, err: r.err });
+        ok('v0.10.45: if it turns all the way, you are back three days before the Start of Winter, and the countdown starts again', !r.err && r.fan, { fan: r.fan, err: r.err });
       }
       { // v0.10.46（使用者定，DAILY〈一百九十七〉）紙背三塊的名字：大玄、玄丘、大幽（〈海內經〉）；頭一回走進一塊打出名字；關開了、根路、見聞錄、后土、窮奇都寫名字
         const r = {}, keep46 = JSON.stringify(p.ch2), hat46 = JSON.stringify(p.worn['帽'] || null), was46 = g.under(), px46 = p.x, py46 = p.y, keepCells = [];
@@ -8729,6 +8738,8 @@ const result = await page.evaluate(async () => {
       g.last = performance.now() - 16; g.frameStep(performance.now());
       const c = g.cine, hud = getComputedStyle(document.getElementById('hud')).visibility;
       ok('v0.9.168: the next frame starts it — the world halts, the HUD hides, the renderer is in cutscene mode with the stele and the 燐 hidden until they rise and the rift hidden until it tears', !!c && WEI.on && g.halted && hud === 'hidden' && R.cine === true && R.hide.has(U.key(st.x, st.y)) && (p.phos || []).every(([x, y]) => R.hide.has(U.key(x, y))) && R.crackHide === true, { c: !!c, halted: g.halted, hud });
+      { const svQ = g.saveObj().player.wei;
+        ok('v0.9.170: when it starts it saves once with the held toasts in the save (wei.toasts), so closing the tab mid-cutscene loses none of them; the kill’s screen shake is cleared instead of waiting for the end', !!svQ && svQ.todo === 1 && Array.isArray(svQ.toasts) && svQ.toasts.length === q && !('toasts' in p.wei) && R.shake === 0, { toasts: svQ && svQ.toasts && svQ.toasts.length, q, shake: R.shake }); }
       const f = c.frame, run = (t) => { let n = 0; while (WEI.on && WEI.t < t && n++ < 3000) f(1 / 30); };
       run(1.2); const c1 = cap(); run(K.hit + 0.4); const tilt = document.getElementById('world').style.transform;
       ok('v0.9.168: the narration comes in the game’s language, one character at a time (共工倒下了。); the paper tilts while he falls', c1 === '共工倒下了。' && /rotate\(-/.test(tilt), { c1, tilt });
@@ -8744,6 +8755,7 @@ const result = await page.evaluate(async () => {
       await sleep(1300);
       const shown = document.getElementById('toasts').children.length;
       ok('v0.9.168: Esc once only arms the skip (「再按一次 Esc 跳過」, nothing pauses); a second Esc ends it — everything is put back (zoom, tilt, HUD, the overlays) and the held toasts come up', /再按一次/.test(armed) && still && done && R.tile === T0 && !R.cine && !R.hide && R.crackHide === false && document.getElementById('world').style.transform === '' && getComputedStyle(document.getElementById('hud')).visibility === 'visible' && !document.getElementById('wei-cap') && shown >= 2, { armed, still, done, tile: R.tile, T0, shown });
+      ok('v0.9.170: after it ends the screen does not shake (no left-over jolt from the kill)', R.shake === 0, R.shake);
       ok('v0.9.168: it is marked as seen (p.wei.seen, no todo) and saved with the stump and the rift', !!p.wei && !p.wei.todo && p.wei.seen === g.day() && (() => { const sv = g.saveObj().player; return sv.wei && sv.wei.seen && sv.stump && sv.stump.x === s.x && sv.crack && sv.crack[0] === rf[0]; })(), p.wei);
       // 讀回沒演完的：再演一次，旁白跟著介面語言（英文、日文）
       const lines = {}; for (const L of ['en', 'ja']) { EN.set(L); p.wei.todo = 1; g.weiWant = true; g.last = performance.now() - 16; g.frameStep(performance.now()); const f2 = g.cine && g.cine.frame; if (f2) { let n = 0; while (WEI.on && WEI.t < 1.2 && n++ < 200) f2(1 / 30); } lines[L] = cap(); WEI.skip(); }
@@ -8767,6 +8779,33 @@ const result = await page.evaluate(async () => {
       for (const [x, y] of [[s.x, s.y], ...[[0, 0], [1, 0], [2, 1]].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy])]) w.set(x, y, '草');
       p.stump = undefined; p.crack = undefined; p.wei = undefined; g.weiWant = false; g.placeStump(); g.tearCrack();
       ok('v0.9.168: an old save that felled Gonggong before (a stele, no stump, no rift) gets the stump two east and one north of the stele and the rift right under the stump — without the cutscene', !!p.stump && p.stump.x === st.x + 2 && p.stump.y === st.y - 1 && !!g.crackAt() && g.crackAt()[0] === p.stump.x && g.crackAt()[1] === p.stump.y + 1 && !g.weiWant && !g.cine, { stump: p.stump, rift: g.crackAt() });
+      { const sv = g.saveObj(); sv.player.wei = Object.assign({}, sv.player.wei || {}, { todo: 1, toasts: [['甲', '乙', 4000], ['丙', null, 4000], 'bad'] }); g.weiToasts = []; g.load(sv);
+        const got = (g.weiToasts || []).length, kept = !!(p.wei && p.wei.toasts), want = g.weiWant;
+        ok('v0.9.170: …and loading such a save puts them back in the queue (the cutscene plays again, then they come up); the copy in the save is not kept on the player', got === 2 && !kept && want === true, { got, kept, want });
+        g.weiToasts = []; g.weiWant = false; if (p.wei) delete p.wei.todo; }
+      EN.set('ja'); const jaStump = tnT('樁'); EN.set('');
+      ok('v0.9.170: in Japanese the stump has one name everywhere (天柱の折れ株, as in the facing line and its description)', jaStump === '天柱の折れ株', jaStump);
+      { // v0.10.87 審查報告：在紙背讀檔時，本體補斷樁、補地縫寫到了紙背；v0.10.85–86 擺錯的斷樁照縫重擺；斷以後縫裡不再垂著地維
+        const C = g.ch2, B = C && C.ensureBack ? C.ensureBack() : null;
+        if (B) {
+          const cnt = () => [...B.diff.values()].filter(ch => ch === '樁' || ch === '罅').length, n0 = cnt(), w0 = g.world, e0 = g.ents;
+          g.world = B; g.ents = C.backEnts; try { g.placeStump(); g.tearCrack(); } finally { g.world = w0; g.ents = e0; }
+          const n1 = cnt(); B.set(rf[0] + 40, rf[1], '樁'); B.set(rf[0] + 41, rf[1] + 1, '罅'); const fixed = C.unstray(), n2 = cnt();
+          ok('v0.10.87: placing the stump and tearing the rift while the back of the paper is the current world writes them on the front, not the back; strays that v0.10.85–86 left in the back are taken out on load', n1 === n0 && fixed >= 2 && n2 === 0 && w.get(s.x, s.y) === '樁', { n0, n1, fixed, n2 });
+        }
+        const far = [s.x + 15, s.y], base0 = w.base(far[0], far[1]), was = w.get(far[0], far[1]);
+        w.set(far[0], far[1], '樁'); p.stump = { x: far[0], y: far[1] }; g.stumpFix = true; g.placeStump(); const moved = p.stump, farNow = w.get(far[0], far[1]); g.stumpFix = false;
+        ok('v0.10.87: a stump that a v0.10.85–86 save put far from the rift (off the back’s ground) is taken out and placed again just above the rift; saves from other versions are left alone', !!moved && U.cheb(moved.x, moved.y, s.x, s.y) <= 4 && farNow === base0 && w.get(moved.x, moved.y) === '樁', { moved, farNow, base0 });
+        if (moved && (moved.x !== s.x || moved.y !== s.y)) w.set(moved.x, moved.y, w.base(moved.x, moved.y)); w.set(s.x, s.y, '樁'); p.stump = { x: s.x, y: s.y }; if (w.get(far[0], far[1]) !== was) w.set(far[0], far[1], was);
+        if (C && C.st) { const st2 = C.st(), end0 = st2.end; st2.end = { kind: 'duan', day: g.day() };
+          try {
+            let cord = 0; const oc = R.drawCrackCord; R.drawCrackCord = function () { cord++; return oc.apply(this, arguments); };
+            p.x = p.rx = s.x + 1; p.y = p.ry = s.y + 2; E.px = p.x; E.py = p.y; R.camInit = false; R.draw(g, 0, 1); R.drawCrackCord = oc;
+            p.x = p.rx = rf[0]; p.y = p.ry = rf[1] + 1; E.px = p.x; E.py = p.y; face(0, -1); g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); const hint = document.getElementById('msg').textContent;
+            ok('v0.10.87: after the 斷 ending the cord no longer hangs in the rift on the front, and the facing line says the cord at its edge is cut', cord === 0 && /縫邊的地維斷了/.test(hint) && !/垂在縫裡/.test(hint), { cord, hint });
+          } finally { st2.end = end0; }
+        }
+      }
     } finally {
       if (WEI.on) WEI.skip(); WEI.off = true; EN.set(''); g.weiToasts = []; g.weiWant = false;
       for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
