@@ -1128,6 +1128,15 @@ const result = await page.evaluate(async () => {
     ok('village gate gives directions', tt === '村門' && /門說：/.test(tx), { tt, tx: tx.slice(0, 60) }); }
   const st = [...w.steles.values()][0]; goNextTo(st.x, st.y); const sm = p.staMax; g.pressGather(); await sleep(30);
   ok('stele raises stamina cap', p.staMax === sm + 10, p.staMax);
+  { const el = (id) => document.getElementById(id), rd = el('read'), stTxt = el('read-text').textContent, toastS = [...document.querySelectorAll('.toast')].some(t => /碑文/.test(t.textContent));
+    ok('v0.9.172 (user picked 戊1): reading a stele opens the vertical reading box (碑文 and its words) instead of a fading banner, and the game waits', !hidden('read') && el('read-title').textContent === '碑文' && stTxt.trim().length > 10 && !toastS && g.panelOpen(), [el('read-title').textContent, stTxt.slice(0, 30)]);
+    g.closeRead(); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(90); g.readStele({ x: st.x, y: st.y });
+    const r0 = g.tileRect(st.x, st.y), S0 = rd.tagS, mk = rd.querySelector('.ask-marks').innerHTML, pn = rd.querySelector('.panel').getBoundingClientRect(), cx = r0.left + r0.size / 2, cy = r0.top + r0.size / 2;
+    ok('v0.9.172: …the box stands next to the stele (not over it), an ink line to a red dashed ring on the stele; E／Esc close it', rd.classList.contains('tag') && !!(S0 && S0.at) && Math.hypot(S0.at.sx - cx, S0.at.sy - cy) < r0.size * 0.6 && /stroke="#b4392a"[^>]*stroke-dasharray/.test(mk) && /<path d="M/.test(mk) && !(cx > pn.left && cx < pn.right && cy > pn.top && cy < pn.bottom), [S0 && S0.at, mk.slice(0, 90)]);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })); await sleep(30);
+    ok('v0.9.172: …Esc closes it and clears the ring', hidden('read') && !rd.classList.contains('tag') && rd.querySelector('.ask-marks').innerHTML === '' && !g.panelOpen());
+    EN.set('en'); g.readStele({ x: st.x, y: st.y }); const wm = getComputedStyle(rd.querySelector('.vtext')).writingMode, eh = rd.querySelector('.vtext').getBoundingClientRect().height, et = el('read-title').textContent; g.closeRead(); EN.set('');
+    ok('v0.9.172: in English the reading box is written across (vertical writing stacked the Latin letters one above the other) and fits its words', wm === 'horizontal-tb' && et === 'Stele' && eh < 300, [wm, et, eh]); }
   const reach = () => { const sp = g.spawn, d = by('deng'); const seen = new Set([sp.x + ',' + sp.y]); const q = [[sp.x, sp.y]]; while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k)) continue; if (Math.abs(nx - d.x) <= 1 && Math.abs(ny - d.y) <= 1) return true; if (w.walkable(nx, ny)) { seen.add(k); q.push([nx, ny]); } } } reach.last = { n: seen.size, sp: sp.x + ',' + sp.y + ' ' + w.get(sp.x, sp.y), around: [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => w.get(sp.x + dx, sp.y + dy)).join('') }; return false; };
   setDay(0.48); const lo = reach(); setDay(0.83); const hi = reach();
   ok('lighthouse reachable only at low tide', lo && !hi, [lo, hi, JSON.stringify(reach.last)]);
@@ -1228,8 +1237,11 @@ const result = await page.evaluate(async () => {
     ok('命 at 40%: the bar\'s outline flashes once every two seconds (yellow), no popup yet', bar('hp').classList.contains('warn') && !bar('hp').classList.contains('low') && hidden('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash' && getComputedStyle(bar('hp')).animationDuration === '2s');
     p.hp = p.hpMax * 0.2; g.hudSig = ''; g.updateHUD(); await until(() => !hidden('warn'), 2000);
     ok('命 at 20%: the outline flashes every second (red) and a popup pauses the game and names 命', bar('hp').classList.contains('low') && getComputedStyle(bar('hp')).animationName === 'low-flash' && getComputedStyle(bar('hp')).animationDuration === '1s' && !hidden('warn') && g.paused && g.warnOpen && title().indexOf('命') >= 0, title());
+    { const wv = document.getElementById('warn'), vb = document.getElementById('vitals').getBoundingClientRect(), hb = bar('hp').getBoundingClientRect(), pn = wv.querySelector('.panel').getBoundingClientRect(), mk = wv.querySelector('.ask-marks').innerHTML, rm = mk.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
+      ok('v0.9.172 (user picked 丁1): the popup is a card beside the five bars (not over them), a red dashed frame round 命 and a red line to it, dark-red tag', wv.classList.contains('tag') && wv.classList.contains('warn') && (pn.left >= vb.right - 1 || pn.top >= vb.bottom - 1 || pn.right <= vb.left + 1) && !!rm && +rm[1] <= hb.left && +rm[1] + +rm[3] >= hb.right && +rm[2] <= hb.top && /<path d="M/.test(mk) && /#8f2c20/.test(mk) && getComputedStyle(wv.querySelector('h2')).backgroundColor === 'rgb(143, 44, 32)', [Math.round(pn.left), Math.round(vb.right), rm && rm.slice(1)]); }
     await press('Enter', 20); await sleep(80);
     ok('Enter closes the popup and the game runs on', hidden('warn') && !g.paused && !g.warnOpen);
+    ok('v0.9.172: …and the frame and line go with it', !document.getElementById('warn').classList.contains('tag') && document.querySelector('#warn .ask-marks').innerHTML === '');
     p.hp = p.hpMax * 0.15; await sleep(200);
     ok('still low: no second popup until 命 climbs back above half', hidden('warn'));
     p.hp = p.hpMax * 0.6; await sleep(150); p.hp = p.hpMax * 0.1; await until(() => !hidden('warn'), 2000);
@@ -4508,6 +4520,8 @@ const result = await page.evaluate(async () => {
     g.hatEveOn = true; p.bag = p.bag.filter(s => s.n !== '燈帽'); p.worn['帽'] = null; delete p.warned.hatEve; calm();
     at(N - 2, 0.5); await sleep(120); const early = isOpen();
     at(N - 1, 0.5); await sleep(150); const eve = isOpen() && /魄要來了/.test(document.getElementById('talk-title').textContent), txt = document.getElementById('talk-text').textContent;
+    { const hs = document.querySelector('#worn .slot.worn[data-slot="帽"]'), hb = hs && hs.getBoundingClientRect(), Sc = g.talkScene, mk = document.getElementById('talk-marks').innerHTML, rm = mk.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/), pn = document.querySelector('#talk > .panel').getBoundingClientRect(), wb = document.getElementById('worn').getBoundingClientRect();
+      ok('v0.9.172 (丁1): 「魄要來了」 is a warning card next to the empty 帽 slot (dark-red tag, a dashed frame round the slot, outside the worn grid)', !!hs && !!Sc && Sc.el === hs && document.getElementById('talk').classList.contains('warn') && !!rm && +rm[1] <= hb.left && +rm[1] + +rm[3] >= hb.right && !(pn.left < wb.right && pn.right > wb.left && pn.top < wb.bottom && pn.bottom > wb.top), [!!hs, Sc && Sc.warn, rm && rm.slice(1)]); }
     ok('v0.9.75: on the day before the first ghost night (day ' + (N - 1) + ') with no 燈帽 the game stops and says so once: 明晚, the 燈帽 recipe (麻布二、蠟燭一), and a fallback (火把、地上的燈)', !early && eve && /明晚/.test(txt) && /麻布二、蠟燭一/.test(txt) && /火把/.test(txt) && /燈/.test(txt) && g.paused, { early, eve, txt: txt.slice(0, 80) });
     g.talkPick(0); await sleep(80);
     ok('v0.9.75: its first button opens the craft panel on 燈火 (where 燈帽 is)', !hidden('craft') && g.craftCat === '燈火'); g.toggleCraft(); await sleep(40);
@@ -7066,6 +7080,11 @@ try {
     await tp.evaluate(() => XIEYI.game.addItem('木', 3)); await tp.waitForTimeout(300); const s3 = await st();
     await tp.evaluate(() => XIEYI.game.addItem('果', 2)); await tp.waitForTimeout(300); const s4 = await st();
     await tp.waitForTimeout(500); const s4b = await st();
+    const aimAt = (sel) => tp.evaluate((sel) => { const b = document.getElementById('tut'), bb = b.getBoundingClientRect(), t = document.querySelector(sel).getBoundingClientRect(), bot = document.getElementById('bottom').getBoundingClientRect(), d = (document.querySelector('#tut-marks path') || { getAttribute: () => '' }).getAttribute('d') || '', m = d.match(/L([\d.]+) ([\d.]+)/), g = XIEYI.game, p = g.player, mr = g.tileRect(p.rx, p.ry);
+      const me = mr && { l: mr.left, t: mr.top, r: mr.left + mr.size, b: mr.top + mr.size }, over = me && bb.left < me.r && bb.right > me.l && bb.top < me.b && bb.bottom > me.t;
+      return { at: b.classList.contains('tut-at'), box: [bb.left, bb.top, bb.right, bb.bottom].map(Math.round), tgt: [t.left, t.top, t.right, t.bottom].map(Math.round), bot: Math.round(bot.top), end: m ? [+m[1], +m[2]] : null, hitsMe: !!over }; }, sel);
+    const a4 = await aimAt('#bagbar');
+    ok2('v0.9.172 (user picked 庚2): while a step teaches the bag row, the tutorial box sits above the whole bottom block with an ink line down to the row — and never over you', a4.at && a4.box[3] <= a4.bot + 1 && !!a4.end && a4.end[0] >= a4.tgt[0] - 5 && a4.end[0] <= a4.tgt[2] + 5 && a4.end[1] >= a4.tgt[1] - 5 && a4.end[1] <= a4.tgt[3] + 5 && !a4.hitsMe, a4);
     await tp.keyboard.press('Tab'); await tp.waitForTimeout(300); const s5 = await st();
     ok2('v0.9.129: three pieces of wood move on to picking fruit, fruit to switching slots — which waits for you to actually switch (picking something up doesn’t count), then crafting', s3.step === 'fruit' && s4.step === 'sel' && s4b.step === 'sel' && s4.hl === 'bagbar' && s5.step === 'craft' && /按 C 打開製作/.test(s5.body), { s3: s3.step, s4: s4.step, s4b: s4b.step, s5: s5.step });
     await tp.keyboard.press('KeyC'); await tp.waitForTimeout(200);
@@ -7073,7 +7092,9 @@ try {
     await tp.keyboard.press('Escape'); await tp.waitForTimeout(300); const s6 = await st();
     const placed = await tp.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ch = w.get(p.x + dx, p.y + dy); if (G.DB[ch] && G.DB[ch].walk > 0 && !G.DB[ch].yield && !g.ents.at(p.x + dx, p.y + dy)) { p.fx = dx; p.fy = dy; p.sel = p.bag.findIndex(s => s.n === '門'); return [p.x + dx, p.y + dy]; } } const x = p.x + 1, y = p.y; w.set(x, y, '土'); p.fx = 1; p.fy = 0; p.sel = p.bag.findIndex(s => s.n === '門'); return [x, y]; });
     await tp.keyboard.press('KeyF'); await tp.waitForTimeout(300); const s7 = await st(), door = await tp.evaluate((a) => XIEYI.game.world.get(a[0], a[1]), placed);
+    const a7 = await aimAt('#vitals');
     await tp.evaluate(() => { const p = XIEYI.game.player; p.sel = p.bag.findIndex(s => s.n === '果'); }); await tp.keyboard.press('KeyV'); await tp.waitForTimeout(300); const s8 = await st();
+    ok2('v0.9.172: …when the step teaches the five bars on the left, the box stands to their right with a line to them', a7.at && a7.box[0] >= a7.tgt[2] && !!a7.end && Math.abs(a7.end[0] - a7.tgt[2]) <= 6 && !a7.hitsMe, a7);
     ok2('v0.9.129: making a door (C) moves on to setting it down with F, setting it down to eating with V (the five bars flash), eating to the map', crafted >= 1 && s6.step === 'place' && /按 F 放下/.test(s6.body) && door === '門' && s7.step === 'eat' && s7.hl === 'vitals' && s8.step === 'map' && s8.hl === 'btn-map', { crafted, s6: s6.step, door, s7: s7.step, s8: s8.step });
     await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); const s9 = await st();
     await tp.click('#tut-next'); await tp.waitForTimeout(200); const s10 = await st();
