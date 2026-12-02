@@ -96,7 +96,7 @@ const result = await page.evaluate(async () => {
   g.sealOn = false;   // v0.9.141 輕封：測試常把存檔改了再讀，先不驗；封的測試自己開
   if (window.CH2_GUIDE) CH2_GUIDE.off = true;
   if (g.ch2) g.ch2.noWinter = true;   // v0.10.45 立冬倒數：四條繫齊三天後會把人拖到天柱下、紙自己翻；倒數的測試自己開   // v0.10.33 帶路：頭一回下紙背黃獸會問要不要帶路（對話框會把遊戲停住）；帶路的測試自己開
-  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false; g.musicOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
+  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; g.douOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false; g.musicOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
   if (window.WEI) WEI.off = true;   // v0.9.168 地維出現的動畫：斃共工的測試不演（演著時提示會壓到演完），專門的測試自己開
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
@@ -7149,10 +7149,10 @@ const result = await page.evaluate(async () => {
           try {
           st.root1 = st.root1 || 1; st.houtu = Object.assign({}, st.houtu || {}, { met: 1, told: 1 }); st.knotTip = 1;   // 「下一步」要走到繫維那一段（見過根下的人、知道怎麼繫）
           st.nw = 1; st.knots = { NE: 1, SE: 1, SW: 1 }; st.xiong = { qq: 1, tw: 1, tt: 1 }; st.yeming = { job: 0, met: 1, yd: 4, twTold: 1, ttTold: 1 }; st.winter = { from: g.day(), said: 3 };
-          const L1 = yl(); r.late = !/真的立春/.test(L1) && /噎死/.test(L1) && st.yeming.twDone === 1;   // 年已經往下走：不說「真的立春」
+          const L1 = yl(); r.late = !/斗柄穩了/.test(L1) && /噎死/.test(L1) && st.yeming.twDone === 1;   // 四條都繫上了（倒數）：不補說「斗柄穩了」（v0.10.86 前是「真的立春」）
           st.knots = { NE: 1 }; st.xiong = { qq: 1, tw: 1 }; st.yeming = { job: 0, met: 1, yd: 2 }; delete st.winter;
-          const L2 = yl(); r.untold = !/真的立春/.test(L2) && st.yeming.twDone === 1;   // 沒聽他說過斗柄在抖
-          st.yeming = { job: 0, met: 1, yd: 2, twTold: 1 }; r.onTime = /真的立春/.test(yl());   // 剛斃、聽過：照說
+          const L2 = yl(); r.untold = !/斗柄穩了/.test(L2) && st.yeming.twDone === 1;   // 沒聽他說過斗柄在抖
+          st.yeming = { job: 0, met: 1, yd: 2, twTold: 1 }; r.onTime = /斗柄穩了/.test(yl()) && !/立春/.test(yl());   // 剛斃、聽過：照說（v0.10.86 起不提立春）
           st.knots = { NE: 1, SE: 1 }; st.xiong = { qq: 1, tw: 1, tt: 1 }; st.yeming = { job: 0, met: 1, yd: 3, twTold: 1, twDone: 1 }; r.ttUntold = !/噎死/.test(yl()) && st.yeming.ttDone === 1;   // 沒聽過「有東西在吃」就不問「噎死的」
           // 網目：東南的結四面都是黑水
           const W = window.CH2_WAY, K = B.knots.find(k => k.id === 'SE'), saved = [];
@@ -7373,11 +7373,10 @@ const result = await page.evaluate(async () => {
         const took = !!st.ev.se && g.count('鮫珠') === pearl + 1 && g.count('麻') === hemp + 6 && (st.trust || 0) === t3 + 1 && B.get(dr[0], dr[1]) === '泥';
         tideAt(0.2); K.tick(C, g, 0.016); const back = cs.every(([x, y]) => B.get(x, y) === '黑'); tideAt(0.5); K.tick(C, g, 0.016); const once = B.get(dr[0], dr[1]) === '泥';
         ok('v0.10.22: the southeast knot’s flooded cave follows the tide above — at low tide it drains to mud and the flotsam shows (a jiaoren pearl and six hemp, +1 trust, once); black snakes reach one tile and coil half as long at low tide; high tide floods it back', high && low && !!sl && sl.reach === 1 && coilT === 1.25 && took && back && once, { n: cs.length, high, low, sl, coilT, took, back, once });
-        // 丙：斗柄指維——立春指東北、立夏指東南……那十五日噎鳴引〈天文訓〉說斗柄指哪一條；別的節氣不說
-        const T0 = g.world.time, at = (k) => { g.world.time = CAL.START_DAY[k] * D + D * 0.3; B.time = g.world.time; return K.douNow(g); };
-        const nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming, wi0 = st.winter; delete st.winter; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 }); const xi0 = st.xiong; st.xiong = Object.assign({}, xi0, { tt: (xi0 && xi0.tt) || 1 });   // v0.10.74 饕餮還在時斗柄卡著   // v0.10.42 斗柄照幽都的年：四條都繫上才跟地上的節氣走；v0.10.48 前面的測試留下的立冬倒數會讓噎鳴先說「立冬到了」，先清掉
-        const douSE = at(6), lines = K.yemingLines(C, g), douNE = at(0), douSW = at(12), douNW = at(18), none = at(7), noLine = !K.yemingLines(C, g).some(l => /這幾天指著/.test(l)); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0; if (wi0) st.winter = wi0; st.xiong = xi0;
-        ok('v0.10.22 (v0.10.42 once all four cords are tied): in the fifteen days the Dipper’s handle points at a cord (立春 northeast, 立夏 southeast, 立秋 southwest, 立冬 northwest) Yeming says so, quoting the Tianwen in 『』; other terms he says nothing of it', douSE === 'SE' && douNE === 'NE' && douSW === 'SW' && douNW === 'NW' && none === null && lines.some(l => /『指常羊之維……立夏，大風濟。』/.test(l)) && noLine, { douSE, douNE, douSW, douNW, none, lines });
+        // 丙（斗柄指維）v0.10.86 拿掉了（使用者選「斗柄只當進度」，DAILY〈二百四十八〉）：地上立春立夏立秋立冬那十五日，噎鳴不再另說斗柄指哪一條；四條都繫上了，斗柄指著西北（轉回立冬）
+        const T0 = g.world.time, nw0 = st.nw, kn0 = st.knots, ym0 = st.yeming, wi0 = st.winter; delete st.winter; st.nw = st.nw || 1; st.knots = Object.assign({}, kn0, { NE: 1, SE: 1, SW: 1 }); st.yeming = Object.assign({}, ym0 || {}, { yd: 4 }); const xi0 = st.xiong; st.xiong = Object.assign({}, xi0, { tt: (xi0 && xi0.tt) || 1 });
+        g.world.time = CAL.START_DAY[6] * D + D * 0.3; B.time = g.world.time; const lines = K.yemingLines(C, g, true), yA = K.youdu(C); g.world.time = T0; B.time = T0; st.nw = nw0; st.knots = kn0; st.yeming = ym0; if (wi0) st.winter = wi0; st.xiong = xi0;
+        ok('v0.10.86 (was v0.10.22 丙): the Dipper no longer follows the calendar above — in the fifteen days of 立夏 Yeming says nothing of a cord or a season, and with all four tied the handle points northwest (back toward the Beginning of Winter)', !K.douNow && !K.DOU && !lines.some(l => /這幾天指著|立春|立夏|立秋|跟地上/.test(l)) && yA.free && yA.id === 'NW', { lines, yA });
         // 后土照做的先後各說一回；見聞錄記下做過的；網頁版只到第一段，這些都不出來
         const hl = [K.houtuLines(C, g), K.houtuLines(C, g), K.houtuLines(C, g)], jn = K.journal(C, g);
         ok('v0.10.22: Houtu speaks once about each corner deed done (the reversed words: “I wrote that”), and the journal lists them', !!hl[1] && hl.some(x => x && /那是我寫的/.test(x[0])) && hl.some(x => x && /東南退潮/.test(x[0])) && K.houtuLines(C, g) === null && /四角的小事/.test(jn), { hl: hl.map(x => x && x[0]) });
@@ -7712,16 +7711,16 @@ const result = await page.evaluate(async () => {
           r.yellow = { sink: /塌一寸/.test(y1.s) && /你的房子、你的田/.test(y1.s) && /要回去/.test(y1.s), pt: !!y1.pts && /地縫/.test(y1.pts[0].label) };
           // 后土初見：另外三條隔著骨縫，現在過不去
           C.talkHoutu(true); r.met = /骨縫卡著/.test(last().s) && /三塊/.test(last().s); close(); document.querySelectorAll('.toast').forEach(t => t.remove());
-          // 幽都的年：停在立冬（西北沒繫）；照西北、東北、東南、西南的順序繫回去，一條轉一季；前一條沒繫，後面的繫了也不轉；四條齊了跟地上走
+          // 斗柄（v0.10.86 只當進度）：停在西北（西北沒繫）；指著下一條該繫的維（西北、東北、東南、西南）；先繫了後面的，照舊指著前面那條；四條齊了指西北
           const yd = () => { const y = K.youdu(C); return y.n + ':' + y.id + (y.stuck ? ':stuck' : '') + (y.free ? ':free' : ''); };
-          const y0 = yd(); K.tick(C, g, 0.016); const dou0 = C.dou; st.nw = g.day(); const y1n = yd(); st.knots = { NE: g.day() }; const y2 = yd(); st.knots = { NE: g.day(), SW: g.day() }; const y2b = yd(); st.knots = { NE: 1, SE: 1, SW: 1 }; const y4 = yd(); st.knots = {}; delete st.nw;
-          r.year = { y0, dou0, y1n, y2, y2b, y4, ok: y0 === '0:NW:stuck' && dou0 === 'NW' && y1n === '1:NW' && y2 === '2:NE' && y2b === '2:NE' && y4 === '4:SW:free' };
-          // 噎鳴：頭一回見面時還沒繫，說「繫到地縫邊上」；停著時說一直是立冬；繫了西北說斗柄動了一格；斃了窮奇說報德、還不到立春；見聞錄寫幽都的年
+          const y0 = yd(); K.tick(C, g, 0.016); const dou0 = C.dou; st.nw = g.day(); const y1n = yd(); K.tick(C, g, 0.016); const dou1 = C.dou; st.knots = { NE: g.day() }; const y2 = yd(); st.knots = { NE: g.day(), SW: g.day() }; const y2b = yd(); st.knots = { NE: 1, SE: 1, SW: 1 }; const y4 = yd(); st.knots = {}; delete st.nw;
+          r.year = { y0, dou0, y1n, dou1, y2, y2b, y4, ok: y0 === '0:NW:stuck' && dou0 === 'NW' && y1n === '1:NE' && dou1 === 'NE' && y2 === '2:SE' && y2b === '3:SE' && y4 === '4:NW:free' };
+          // 噎鳴：頭一回見面時還沒繫，說「繫到地縫邊上」；停著時說一直是立冬；繫了西北說斗柄動了一格、指著東北；斃了窮奇說關開了、報德；見聞錄寫斗柄指著哪裡
           C.talkYeming(); const ym0 = last().s; close(); st.yeming.yd = undefined;
           const l0 = K.yemingLines(C, g, true).join(''); st.nw = g.day(); const l1 = K.yemingLines(C, g, false).join(''), l1b = K.yemingLines(C, g, false).join('');
           st.xiong = { qq: g.day() }; const l2 = K.yemingLines(C, g, false).join(''), l2b = K.yemingLines(C, g, false).join(''); delete st.xiong;
           const jn = C.journalHtml();
-          r.yeming = { intro: /繫到地縫邊上/.test(ym0), stuck: /一直是立冬/.test(l0) && /『指蹏通之維……立冬，草木畢死。』/.test(l0), moved: /斗柄動了/.test(l1) && /一格/.test(l1) && /真的立冬/.test(l1), quiet: !/斗柄/.test(l1b), qq: /報德/.test(l2) && /還不到立春/.test(l2) && !/報德/.test(l2b), journal: /幽都的年/.test(jn) && /立冬/.test(jn) };
+          r.yeming = { intro: /繫到地縫邊上/.test(ym0), stuck: /一直是立冬/.test(l0) && /西北那一條繫上/.test(l0) && !/天文訓|節氣/.test(l0), moved: /斗柄動了/.test(l1) && /一格，指著東北/.test(l1) && !/立冬/.test(l1), quiet: !/斗柄/.test(l1b), qq: /報德/.test(l2) && /關也開了/.test(l2) && !/立春/.test(l2) && !/報德/.test(l2b), journal: /斗柄：指著東北/.test(jn) && !/幽都的年/.test(jn) };
           // 后土：西北繫了、窮奇還在，說送你到離塊尖最近的若木；送過去站在那棵根下（第一塊），提示大廳在哪
           const nr = X.nearRoot(C); st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: {} }; st.knotTip = 1; put(land[0], land[1]); talks.length = 0;
           C.talkHoutu(false); const off = last(); const fu = g.count('符紙'); g.talkPick(0);
@@ -7737,7 +7736,7 @@ const result = await page.evaluate(async () => {
           // 斃了窮奇，后土多一句伏筆；生存之道寫幽都的年、爪痕
           st.xiong = { qq: g.day() }; const hl = X.houtuLines(C, g) || []; delete st.xiong;
           const hy = CH2_HELP.ENTRIES.find(x => x.t[0] === '噎鳴與交情').b, hq = CH2_HELP.ENTRIES.find(x => x.t[0] === '窮奇').b;
-          r.end = { hl: hl.length >= 3 && hl.some(l => /外面是什麼在擋/.test(l)), help: /停在立冬/.test(hy[0]) && /Beginning of Winter/.test(hy[1]) && /立冬で止まって/.test(hy[2]) && /爪/.test(hq[0]) && /claw marks/.test(hq[1]) && /爪/.test(hq[2]) };
+          r.end = { hl: hl.length >= 3 && hl.some(l => /外面是什麼在擋/.test(l)), help: /下一條該繫的維/.test(hy[0]) && !/立春|跟地上/.test(hy[0]) && /next cord to tie/.test(hy[1]) && /次に結ぶ維/.test(hy[2]) && /爪/.test(hq[0]) && /claw marks/.test(hq[1]) && /爪/.test(hq[2]) };
         } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
         finally {
           g.talk = ot; g.renderer.drawGlyph = dg; close(); C.claws = null; if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => e.type !== '窮奇');
@@ -8772,6 +8771,42 @@ const result = await page.evaluate(async () => {
       if (WEI.on) WEI.skip(); WEI.off = true; EN.set(''); g.weiToasts = []; g.weiWant = false;
       for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
       for (const k of keys) p[k] = keep[k]; E.px = p.x; E.py = p.y; R.camInit = false; document.getElementById('toasts').innerHTML = '';
+    }
+  }
+  { // v0.9.169（使用者「好的我們往下走」，docs/DAILY.md〈二百四十六〉〈二百四十七〉）鋪墊乙丙：玄武立極時說紙背四角的繩；立冬頭三天的不周風；頭一回抬頭看見北斗
+    const CAL = window.CAL, D = XIEYI.DAY, keys = ['x', 'y', 'visits', 'firsts', 'bosses', 'hp', 'sailing', 'swimming', 'fight', 'trial', 'trophies'];
+    const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
+    const t0 = w.time, rain0 = [w.rainUntil, w.nextRainAt], ents0 = g.ents.list, saved = new Map();
+    const toasts = () => [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent), clearToasts = () => { document.getElementById('toasts').innerHTML = ''; };
+    try {
+      const K18 = CAL.START_DAY[18], fl = [K18 - 1, K18, K18 + 2, K18 + 3, K18 + CAL.SOLAR].map(d => !!CAL.events(d).buzhou);
+      ok('v0.9.169: the Buzhou-wind flag is up for the first three days of the Start of Winter only (every year)', fl.join() === 'false,true,true,false,true', fl);
+      clearToasts(); p.visits = {}; const tick = (d) => { w.time = d * D + D * 0.5; g.wuhouAcc = 0.99; g.wuhouTick(0.02); }, nB = () => toasts().filter(t => /不周風至/.test(t)).length;
+      tick(K18); const a1 = nB(), txt = toasts().find(t => /不周風至/.test(t)) || ''; tick(K18 + 1); const a2 = nB(); tick(K18 + CAL.SOLAR + 1); const a3 = nB();
+      ok('v0.9.169: on the Start of Winter a notice says the Buzhou wind has come from the northwest, quoting 〈天文訓〉 and 〈墬形訓〉 (Buzhou is the Gate of Youdu) — once a solar year', a1 === 1 && a2 === 1 && a3 === 2 && /閶闔風至四十五日不周風至/.test(txt) && /西北方曰不周之山，曰幽都之門/.test(txt), { a1, a2, a3, txt });
+      EN.set('en'); clearToasts(); g.buzhouWind(); const enB = toasts().join(' '); EN.set('ja'); clearToasts(); g.buzhouWind(); const jaB = toasts().join(' '); EN.set('');
+      ok('v0.9.169: …and in English and Japanese', /Buzhou wind arrives/.test(enB) && /Gate of Youdu/.test(enB) && /不周風至る/.test(jaB) && /幽都の門と曰ふ/.test(jaB), { enB: enB.slice(0, 80), jaB: jaB.slice(0, 60) });
+      // 北斗：晴夜抬頭，七星在眼前停一息半，說一聲並記進見聞錄；只說一次
+      const cx = p.x, cy = p.y; for (let y = cy - 6; y <= cy + 6; y++) for (let x = cx - 6; x <= cx + 6; x++) { saved.set(x + ',' + y, w.get(x, y)); w.set(x, y, '草'); }
+      g.ents.list = []; p.sailing = false; p.swimming = false; p.hp = p.hpMax; p.firsts = {}; w.time = 150 * D + D * 0.98; w.rainUntil = 0; w.nextRainAt = w.time + 1e9; g.sunC = null; g.sky.cloudA = g.sky.rainA = g.sky.snowA = 0;
+      clearToasts(); g.douOn = true; g.toggleGaze(); g.gaze && g.gazeTick(2, true);
+      let found = null; for (let a = 0; a < 24 && !found && g.gaze; a++) for (const al of [0.35, 0.6, 0.9]) { g.gaze.az = a * Math.PI / 12; g.gaze.alt = al; g.gaze.douT = 0; g.gazeTick(0.01, true); if (g.sky.douInView()) { found = [a, al]; break; } }
+      const n0 = !(p.firsts || {}).dou; g.gaze && g.gazeTick(1, true); const n1 = !(p.firsts || {}).dou; g.gaze && g.gazeTick(0.6, true);
+      const dTxt = toasts().find(t => /帝張四維/.test(t)) || '', jr = g.travelHtml(); g.gaze && g.gazeTick(2, true); const once = toasts().filter(t => /帝張四維/.test(t)).length;
+      ok('v0.9.169: the first time the Northern Dipper stays in view a breath and a half on a clear night, a notice quotes 〈天文訓〉 「帝張四維，運之以斗……」 (at the Start of Winter the handle points northwest) and the journal keeps it — once only', !!found && n0 && n1 && !!(p.firsts || {}).dou && /帝張四維，運之以斗，月徙一辰，復反其所/.test(dTxt) && /到了立冬，指著西北/.test(dTxt) && /北斗/.test(jr) && /帝張四維/.test(jr) && once === 1, { found, n0, n1, dou: (p.firsts || {}).dou, dTxt: dTxt.slice(0, 40), once, err: g.gazeWhy });
+      EN.set('en'); const enD = g.douText(true), enJ = g.travelHtml(); EN.set('ja'); const jaD = g.douText(true); EN.set('');
+      ok('v0.9.169: …in English and Japanese too (the four cords, the northwest)', /four cords/.test(enD) && /points northwest/.test(enD) && /Northern Dipper/.test(enJ) && /四維を張り/.test(jaD) && /北西を指す/.test(jaD), { enD: enD.slice(0, 60), jaD: jaD.slice(0, 40) });
+      if (g.gaze) { g.gaze.dir = -1; g.gazeTick(3, true); }
+      // 乙：三個魂環集齊、共工還在，玄武多說一句紙背四角的繩（不點出四維的名字）；斃了共工就不說
+      p.fight = null; p.trial = null; p.trophies = {}; p.bosses = { '修蛇': { day: 1 }, '大風': { day: 2 }, '封豨': { day: 3 } };
+      g.jingTalk(); const jt = document.getElementById('talk-text').textContent; g.talkPick('last');
+      p.bosses['共工'] = { day: 4, jing: true }; g.jingTalk(); const jt2 = document.getElementById('talk-text').textContent; g.talkPick('last');
+      ok('v0.9.169: with the three soul rings won and Gonggong alive, the Black Tortoise adds that the back of the paper had its four corners tied with cords and the northwest one snapped right below the Pillar of Heaven (no name for the four cords); not once Gonggong is slain', /背面的四個角，原本是拿繩子繫住的/.test(jt) && /西北那一條，就斷在天柱底下/.test(jt) && !/四維/.test(jt) && !/拿繩子繫住/.test(jt2), { jt: jt.slice(0, 80), jt2: jt2.slice(0, 40) });
+    } finally {
+      EN.set(''); g.douOn = false; if (g.gaze) { g.gaze = null; document.body.classList.remove('gazing'); document.getElementById('sky').classList.add('hidden'); document.getElementById('gazebar').classList.add('hidden'); }
+      if (g.talking) g.talkPick('last');
+      for (const [k, ch] of saved) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
+      for (const k of keys) p[k] = keep[k]; g.ents.list = ents0; w.time = t0; w.rainUntil = rain0[0]; w.nextRainAt = rain0[1]; g.sunC = null; g.evC = null; clearToasts();
     }
   }
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
