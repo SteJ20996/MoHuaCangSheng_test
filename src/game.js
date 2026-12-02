@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.168';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.169';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -293,6 +293,7 @@
   // 挨了打就低頭（v0.9.128 起有東西逼近也低頭，見下）；夜裡晴天看著星，每 GAZE_SAN_GAP 息愜意 +GAZE_SAN
   const GAZE_T = 1.6, GAZE_ALT = 52 * Math.PI / 180, GAZE_ALT_MIN = 4 * Math.PI / 180, GAZE_ALT_MAX = 89.5 * Math.PI / 180, GAZE_PAN = 70 * Math.PI / 180, GAZE_SAN = 1, GAZE_SAN_GAP = 5;
   const GAZE_CULTURES = [['cn', '星官'], ['west', '星座'], ['none', '不連線']];
+  const DOU_DWELL = 1.5;   // v0.9.169 鋪墊丙：北斗在眼前停多久（息）才算「看見了」，說一聲〈天文訓〉的「帝張四維，運之以斗」
   // v0.9.128 使用者定（觀星不放慢時間，照建議做兩層保險）：
   // ①危險從哪一邊來，畫面那一邊就從邊上滲進一層淡朱墨，越近越濃（GAZE_INK_R 格內；`gazeInk()`）——前方在下緣、身後在上緣、左右在左右；
   // ②逼近了自己回過神來，快快低頭（GAZE_SNAP 息，平常低頭 GAZE_T）：盯上你（GAZE_AWARE 息內朝你走過來、要撲、被惹）的敵對獸 GAZE_BEAST 格、
@@ -911,6 +912,11 @@
         if (fest === 'qixi' && sr.qixi) this.festReward('qixi', tr('織女與牽牛之間，鵲搭起了橋。', 'Magpies have built a bridge between the Weaver Girl and the Cowherd. ', '織女と牽牛のあいだに、鵲が橋を架けた。'));
         if (fest === 'zhongqiu' && sr.moonK > 0.15) this.festReward('zhongqiu', tr('月到中秋分外明。', 'The Mid-Autumn moon shines brighter than any other. ', '中秋の月は格別に明るい。'));
       }
+      { const f = p.firsts || (p.firsts = {});   // v0.9.169 鋪墊丙（DAILY〈二百四十七〉）：頭一回抬頭看見北斗（七星在眼前停 DOU_DWELL 息），說一聲斗柄怎麼轉，記進見聞錄
+        if (!f.dou && this.douOn !== false && live && g.s >= 1 && night > 0.7 && clear && sky.douInView) {
+          g.douT = sky.douInView() ? (g.douT || 0) + dt : 0;
+          if (g.douT >= DOU_DWELL) { f.dou = this.day(); this.toast(tr('北斗', 'The Northern Dipper', '北斗'), this.douText(true), 9000); }
+        } }
       if (live && g.s >= 1 && night > 0.7 && clear) {   // 夜裡晴天看著星：愜意慢慢回來
         g.acc += dt; while (g.acc >= GAZE_SAN_GAP) { g.acc -= GAZE_SAN_GAP; if (p.san < 100) { p.san = Math.min(100, U.r4(p.san + GAZE_SAN)); this.fx.push({ type: 'float', x: p.x, y: p.y, text: tr('星 愜 +' + GAZE_SAN, 'stars · ease +' + GAZE_SAN, '星 愜 +' + GAZE_SAN), color: '#c9a227', t: 0, dur: 0.9 }); } }
       }
@@ -2861,7 +2867,8 @@
       const xs = x ? tr('「你沒拿經就斃過 ' + x + ' 隻（' + x + ' 個黑叉）。我吐的影子，每一個黑叉加兩成五，現在 +' + Math.round(x * TRIAL_STEP * 100) + '%。六成的隨你打；九成的，一隻大魔王的卷最多試 ' + TRIAL_TRIES_BOSS + ' 回，共工那一卷（立極）只有 ' + TRIAL_TRIES + ' 回——不是給你練手的。」', '“You have slain ' + EN.pl(x, 'great demon') + ' without its scroll (' + EN.pl(x, 'black cross', 'black crosses') + '). Each black cross makes the shadows I breathe out 25% stronger; now they are +' + Math.round(x * TRIAL_STEP * 100) + '%. The 60% shadow you may fight as often as you like; the 90% one, at most ' + TRIAL_TRIES_BOSS + ' times for a great demon’s scroll and only ' + TRIAL_TRIES + ' for Gonggong’s (the Pillar Scroll). It is not there for practice.”', '「お前は経を持たずに ' + x + ' 体倒した（黒い✕が ' + x + ' つ）。わしの吐く影は、黒い✕一つにつき二割五分強くなる。いまは +' + Math.round(x * TRIAL_STEP * 100) + '%。六割の影は好きなだけ戦え。九割の影は、大魔王の巻なら一巻につき ' + TRIAL_TRIES_BOSS + ' 回まで、共工の巻（立極）は ' + TRIAL_TRIES + ' 回だけ——稽古のためのものではない。」') : '';
       const tag = (id) => bs[id] ? tr('　已斃，練手', ' · slain, practice', '　倒した、稽古') : p.jingFor === id ? tr('　拿著了，練手', ' · held, practice', '　持っている、稽古') : this.jingTaken(id) ? tr('　取過了，練手', ' · won before, practice', '　取ったことがある、稽古') : p.jingFor ? tr('　換或練手', ' · swap or practise', '　替えるか稽古') : '';
       const rings = this.ringsAll(), gong = rings ? (bs['共工'] ? tr('「共工斃了。立極卷照樣能打，只是練手。」', '“Gonggong is slain. You can still fight for the Pillar Scroll, but only as practice.”', '「共工は倒れた。立極巻もまだ戦えるが、稽古にすぎぬ。」') : tr('「三隻都斃了。第四卷叫立極，取的是共工的經。共工的影子我吐不全，只能一段一段吐：海、陸、空，每打掉三分之一，牠現一回本相、換下一段。三段打完，這一卷才算取到。」', '“All three are slain. The fourth scroll is the Pillar Scroll, and it is Gonggong’s. I cannot breathe out his whole shadow, only piece by piece: sea, land and sky. Each time you strip away a third, the shadow shows its true form and moves to the next stage. Finish all three and the scroll is yours.”', '「三体とも倒れた。四巻目は立極、共工の経だ。共工の影はまるごとは吐けぬ。一段ずつ吐く：海、陸、空。三分の一削るごとに本相を現し、次の段に替わる。三段を打ち終えて、はじめてこの巻を取ったことになる。」')) : '';   // v0.9.10
-      say([tr('「你先要去打誰？」' + held, '“Whom will you fight first?” ' + held, '「まず誰と戦う？」' + held), xs, gong,
+      const poles = rings && !bs['共工'] ? tr('「立極，立的是四極。紙的正面，四個角有我們四個鎮著；背面的四個角，原本是拿繩子繫住的。共工那一撞，四條繩全斷了——西北那一條，就斷在天柱底下。」', '“The Pillar Scroll is named for the four pillars. On the front of the paper, the four of us hold the four corners down; on the back, the four corners were once tied fast with cords. When Gonggong struck, all four cords snapped. The northwest one snapped right below the Pillar of Heaven.”', '「立極とは、四極を立てることだ。紙の表の四隅は、わしら四体が鎮めておる。裏の四隅は、もとは縄で結わえてあった。共工が山に頭をぶつけたあのとき、四本とも切れた——北西の一本は、天柱の真下で切れておる。」') : '';   // v0.9.169 鋪墊乙（DAILY〈二百四十七〉）：紙背四角的繩，不點出四維的名字
+      say([tr('「你先要去打誰？」' + held, '“Whom will you fight first?” ' + held, '「まず誰と戦う？」' + held), xs, gong, poles,
         tr('「從大魔王的影子身上取到經，我再給你披一層玄甲，罩在衣甲外：震、窒、心、溺、灼各減 ' + Math.round(XUAN_STEP * 100) + '%，一隻一層，最多三層。」' + (this.xuanLayers() ? '你身上已有 ' + this.xuanLayers() + ' 層。' : ''), '“When you win a scroll from a great demon’s shadow, I will also lay a layer of Black Shell over your clothes and armour: quake, choke, dread, drowning and burn each −' + Math.round(XUAN_STEP * 100) + '%, one layer per demon, three at most.”' + (this.xuanLayers() ? ' You already wear ' + EN.pl(this.xuanLayers(), 'layer') + '.' : ''), '「大魔王の影から経を取れば、さらに玄甲を一層、衣と鎧の上に羽織らせてやろう：震、窒、心、溺、灼がそれぞれ ' + Math.round(XUAN_STEP * 100) + '% 減る。一体につき一層、最大三層。」' + (this.xuanLayers() ? 'いま身に着けているのは ' + this.xuanLayers() + ' 層。' : '')),
         tr('玄武吐一口氣，墨聚成那隻的影子，招式跟真身一樣。影子有兩種：六成（命與傷人都是真身的六成）、九成。斃了哪一種都取得到這一卷，九成的才像真身。經卷一隻只取一次，一次只拿一卷（手上有一卷時可以換，換掉的再也取不回來）；取過的、斃過的，影子照樣能打，只是練手，不給經也不給膽氣。', 'The Black Tortoise breathes out, and the ink gathers into that beast’s shadow, with the same moves as the real one. There are two kinds: 60% (life and damage are 60% of the real beast’s) and 90%. Slaying either wins the scroll, but only the 90% one is like the real thing. Each scroll can be won only once, and you can hold only one at a time (you may swap the one in your hands, but the one you give up is gone for good). The shadows of scrolls already won, or of beasts already slain, can still be fought, but only as practice: no scroll and no courage.', '玄武がひと息吐くと、墨が集まってその獣の影になる。技は本物と同じ。影には二種類ある：六割（命も与ダメージも本物の六割）と九割。どちらを倒してもこの巻は取れるが、本物に近いのは九割のほう。経は一体につき一度しか取れず、一度に持てるのは一巻だけ（手に一巻あるときは替えられるが、替えた巻は二度と取り戻せない）。取ったことのある影や倒した相手の影とも戦えるが、稽古にすぎず、経も胆力も得られない。'),
         tr('影子不取人命：命只剩一點時，玄武收了影子、替你鎖住命 ' + TRIAL_LOCK + ' 息，這一回不算。走出玄洲就散了，不罰。' + (ids.indexOf('修蛇') >= 0 ? '蛇影在玄洲岸邊的海上，開船去打，岸上也打得到。' : '') + (ids.indexOf('大風') >= 0 ? '風影在玄洲的天上，只有彈弓與青冥落羽打得到天上的牠。' : ''), 'A shadow takes no life: when yours is down to a sliver, the Black Tortoise takes the shadow back and locks your life for ' + TRIAL_LOCK + ' seconds, and the round doesn’t count. Leave Xuan Isle and it dissolves, with no penalty.' + (ids.indexOf('修蛇') >= 0 ? ' ' + EN.cap(tn('蛇影')) + ' is on the sea off the shores of Xuan Isle: sail out to fight it, though you can reach it from land too.' : '') + (ids.indexOf('大風') >= 0 ? ' ' + EN.cap(tn('風影')) + ' is in the sky over Xuan Isle, where only the slingshot and Feather of the Azure Void can reach it.' : ''), '影は命を取らない：命があとわずかになると、玄武が影を収め、' + TRIAL_LOCK + ' 秒あなたの命を固定してくれる。この回は数えない。玄洲を出ると影は散り、罰はない。' + (ids.indexOf('修蛇') >= 0 ? '蛇の影は玄洲の岸辺の海にいる。船で戦いに行くか、岸からでも打てる。' : '') + (ids.indexOf('大風') >= 0 ? '風の影は玄洲の空にいる。空にいるあいだはパチンコと青冥落羽しか届かない。' : ''))].filter(Boolean),
@@ -6778,6 +6785,7 @@
       const X = p.xiu || {}, Z = p.zhong || {}, qs = SEASONS.filter(q => X[q] && Object.keys(X[q]).length);
       if (!qs.length) h += tr('<p class="dim">夜裡在屋外按 <kbd>T</kbd> 抬頭，看過的二十八宿照四季記在這裡。</p>', '<p class="dim">At night outdoors, press <kbd>T</kbd> to look up; the twenty-eight lunar mansions you see are noted here by season.</p>', '<p class="dim">夜に外で <kbd>T</kbd> を押して見上げると、見た二十八宿が四季ごとにここへ記される。</p>');
       else h += tr('<ul>' + qs.map(q => '<li>' + q + '夜：' + Object.keys(X[q]).map(esc).join('、') + (Z[q] ? '　<span class="dim small">中天的是' + esc(Z[q]) + '</span>' : '') + '</li>').join('') + '</ul><p class="dim small">一季看得見的宿不一樣：同一個時辰，季節一換，中天的宿就往東挪。二十八宿共 ' + 28 + ' 個，已見 ' + new Set(qs.flatMap(q => Object.keys(X[q]))).size + ' 個。</p>', '<ul>' + qs.map(q => '<li>' + ({ '春': 'Spring', '夏': 'Summer', '秋': 'Autumn', '冬': 'Winter' })[q] + ' nights: ' + Object.keys(X[q]).map(han).join(', ') + (Z[q] ? ' — <span class="dim small">highest in the south: ' + han(Z[q]) + '</span>' : '') + '</li>').join('') + '</ul><p class="dim small">Each season shows different mansions: at the same hour, as the season turns, the mansion at the meridian shifts east. There are ' + 28 + ' mansions in all; you have seen ' + new Set(qs.flatMap(q => Object.keys(X[q]))).size + '.</p>', '<ul>' + qs.map(q => '<li>' + q + 'の夜：' + Object.keys(X[q]).map(esc).join('、') + (Z[q] ? '　<span class="dim small">南中していたのは' + esc(Z[q]) + '</span>' : '') + '</li>').join('') + '</ul><p class="dim small">季節によって見える宿はちがう：同じ時刻でも、季節が移れば南中する宿は東へずれていく。二十八宿は全部で ' + 28 + '、見たのは ' + new Set(qs.flatMap(q => Object.keys(X[q]))).size + '。</p>');
+      const dou = (p.firsts || {}).dou; if (dou) h += '<p class="small">' + tr('<b>北斗</b>（第 ' + dou + ' 日頭一回看見）　', '<b>The Northern Dipper</b> (first seen on day ' + dou + '): ', '<b>北斗</b>（' + dou + '日目にはじめて見た）　') + this.douText(true) + '</p>';   // v0.9.169 鋪墊丙
       return h;
     }
     ziHtml() {   // 見聞錄的字典（v0.9.69）：寫成的字抄《說文》原文；字民的近況
@@ -6796,6 +6804,11 @@
       return h + tr('<p class="dim small">字民不做買賣、不收錢、不婚嫁，也不會老死——只做他那個字的事。別的字還在字典裡，偏旁散在紙上。</p>', '<p class="dim small">The Zi folk don’t trade, take no money, don’t marry, and never grow old and die: each does only what his character means. The other characters are still in the dictionary, their radicals scattered across the paper.</p>', '<p class="dim small">字民は売り買いをせず、お金を受け取らず、嫁ぎも娶りもせず、老いて死ぬこともない——ただ自分のその字のことだけをする。ほかの字はまだ字典の中、偏旁は紙のあちこちに散らばっている。</p>');
     }
     season(d) { return SEASONS[Math.floor(CAL.term(d === undefined ? this.world.dayIdx() : d).k / 6)]; }   // 立春起每六節一季
+    douText(more) {   // v0.9.169 鋪墊丙：北斗那一句（〈天文訓〉）；more 連白話一起
+      return tr('〈天文訓〉：「帝張四維，運之以斗，月徙一辰，復反其所。」' + (more ? '斗柄一個月挪一辰，一年轉一圈，又回到原處；到了立冬，指著西北。' : ''),
+        'Huainanzi, “Celestial Patterns”: <span data-han>「帝張四維，運之以斗，月徙一辰，復反其所。」</span> — “The Lord of Heaven stretched out the four cords and turns them with the Dipper; each month it moves one station, and in time it comes back to where it began.”' + (more ? ' The handle moves one of the twelve directions a month and comes full circle in a year; at the Start of Winter it points northwest.' : ''),
+        '〈天文訓〉：「帝は四維を張り、之を運らすに斗を以てす。月に一辰を徙り、復た其の所に反る。」' + (more ? '斗柄は一月に一辰ずつ移り、一年でひと回りして元に戻る。立冬には北西を指す。' : ''));
+    }
     noteXiu(list) {   // 觀星（v0.9.21）：高過 XIU_ALT 度的宿記在這一季；南半天離子午線最近的是「中天」的宿
       const p = this.player, q = this.season(), X = p.xiu || (p.xiu = {}), S = X[q] || (X[q] = {}), day = this.day(); let added = 0;
       for (const a of list) if (a.alt >= Math.min(XIU_ALT, (a.top === undefined ? 90 : a.top) - XIU_NEAR_TOP) && !S[a.n]) { S[a.n] = day; added++; }   // v0.9.54：升不到 25° 的宿（尾宿），升到離牠最高處 XIU_NEAR_TOP 度內也算
@@ -7169,6 +7182,11 @@
       h += tr('<h3>天象初見</h3><ul class="small">' + FIRSTS.map(([k, n]) => '<li' + (f[k] ? '' : ' class="dim"') + '>' + n + (f[k] ? '：第 ' + f[k] + ' 日' : '：還沒見過') + '</li>').join('') + '</ul>', '<h3>First seen in the sky</h3><ul class="small">' + FIRSTS.map(([k, , e]) => '<li' + (f[k] ? '' : ' class="dim"') + '>' + e + (f[k] ? ': day ' + f[k] : ': not yet seen') + '</li>').join('') + '</ul>', '<h3>空の初見</h3><ul class="small">' + FIRSTS.map(([k, n, , jn]) => '<li' + (f[k] ? '' : ' class="dim"') + '>' + (jn || n) + (f[k] ? '：' + f[k] + '日目' : '：まだ見ていない') + '</li>').join('') + '</ul>');
       return h;
     }
+    buzhouWind() {   // v0.9.169 鋪墊丙（DAILY〈二百四十七〉）：立冬頭三天說一聲不周風——從西北的不周山來，〈墬形訓〉說那座山是幽都之門。只說，不改什麼（試玩走不到立冬，打包時整段拿掉）
+      this.toast(tr('不周風至', 'The Buzhou wind arrives', '不周風至る'), tr('立冬。〈天文訓〉：「閶闔風至四十五日不周風至。」風從西北來。〈墬形訓〉：「西北方曰不周之山，曰幽都之門。」',
+        'Start of Winter. Huainanzi, “Celestial Patterns”: <span data-han>「閶闔風至四十五日不周風至。」</span> — “Forty-five days after the Changhe wind, the Buzhou wind arrives.” It blows from the northwest. “Terrestrial Forms”: <span data-han>「西北方曰不周之山，曰幽都之門。」</span> — “In the northwest is Buzhou Mountain, which is called the Gate of Youdu.”',
+        '立冬。〈天文訓〉：「閶闔風至りて四十五日、不周風至る。」風は北西から吹いてくる。〈墬形訓〉：「西北方を不周の山と曰ひ、幽都の門と曰ふ。」'), 9000);
+    }
     wuhouTick(dt) {   // 每一息看一次：記候、天象初見、來作客的（不睡覺的時候）
       const p = this.player, w = this.world; if (p.dead) return;
       this.wuhouAcc = (this.wuhouAcc || 0) + dt; if (this.wuhouAcc < 1) return; this.wuhouAcc = 0;
@@ -7182,6 +7200,7 @@
       if (wx === 'snow') first('snow', tr('初雪', 'first snow', '初雪')); if (wx === 'thunder' || wx === 'dry') first('thunder', tr('初雷', 'first thunder', '初雷'));
       if (w.gale && w.time < w.gale.until) first('gale', tr('狂風', 'gale', '強風')); if (w.breezeOn && w.breezeOn()) first('breeze', tr('和風', 'breeze', 'そよ風')); if (this.hailing && this.hailing()) first('hail', tr('冰雹', 'hail', '雹'));
       { const ev = this.seasonEv(), sy = Math.floor(d0 / CAL.SOLAR), v0 = p.visits || (p.visits = {});   // 節氣事件（v0.9.21）：頭一回碰上說一聲，一個太陽年一回
+        if (ev.buzhou && v0['ev:buzhou'] !== sy) { v0['ev:buzhou'] = sy; this.buzhouWind(); }   // v0.9.169 鋪墊丙：立冬的不周風
         for (const k of ['snake', 'noMouse', 'sparrow', 'wolf', 'shen']) if (ev[k] && v0['ev:' + k] !== sy) { v0['ev:' + k] = sy; this.toast(tr(EV_TEXT[k][0], EV_TEXT[k][1], EV_TEXT[k][4]), tr(EV_TEXT[k][2], EV_TEXT[k][3], EV_TEXT[k][5]), 9000); }
         if (this.solsticeNight() && this.darkness() > 0.5) { const sd = this.dayT() < this.dawnT() ? d0 - 1 : d0, sy2 = Math.floor(sd / CAL.SOLAR); if (v0['ev:solstice'] !== sy2) { v0['ev:solstice'] = sy2; this.toast(tr(EV_TEXT.solstice[0], EV_TEXT.solstice[1], EV_TEXT.solstice[4]), tr(EV_TEXT.solstice[2], EV_TEXT.solstice[3], EV_TEXT.solstice[5]), 9000); } } }
       if (p.sailing || p.swimming || this.inBossFight() || p.trial || this.visitsOn === false) return;   // visitsOn：冒煙測試關掉
