@@ -154,7 +154,7 @@ const result = await page.evaluate(async () => {
   await press('KeyC', 20); await sleep(30); ok('craft panel closes', hidden('craft'));
 
   // ============ C. 放置、擋路、灶、鋤、鎬 ============
-  face(1, 0); w.set(T().x, T().y, '白'); hold('磚'); g.pressPlace();
+  face(1, 0); w.set(T().x, T().y, '白'); hold('磚'); g.ents.list = g.ents.list.filter(e => !g.ents.covers(e, T().x, T().y)); g.pressPlace();   // v0.9.174 先清掉站在那一格的生靈（有生靈的格放不下磚；v0.10.91 上線時偶發過一次）
   ok('placed 磚 blocks beasts and ghosts', w.get(T().x, T().y) === '磚' && !g.ents.canStand('虎', T().x, T().y, true) && !g.ents.canStand('狼', T().x, T().y, true) && !g.pass(T().x, T().y), w.get(T().x, T().y));
   face(0, -1); w.set(T().x, T().y, '沙'); w.set(T().x, T().y, '木'); hold('門'); g.pressPlace();
   ok('cannot place on a tree before clearing it', w.get(T().x, T().y) === '木');
@@ -1144,10 +1144,10 @@ const result = await page.evaluate(async () => {
     const mk = () => document.getElementById('marks'), sv = () => document.getElementById('marks-svg').innerHTML, R = (el) => el.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
     const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.tickMarks(true); };
     const frame = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
-    const keepPaused = g.paused, keepUser = g.userPaused; g.paused = false; clr(); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(120);
+    const keepPaused = g.paused, keepUser = g.userPaused; g.paused = false; g.slipAt = '-1,-1'; clr(); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(120);   // v0.9.174 slipAt：上一回擠到左下的記憶，紙籤都收了就要清掉，下一張照舊右肩往上
     const me = g.meRect(), meR = { left: me.left, top: me.top, right: me.left + me.size, bottom: me.top + me.size }, mx = me.left + me.size / 2, my = me.top + me.size / 2;
     const s1 = g.toast('取得', '木 ×3'); await frame(); const s2 = g.toast('寫成了「門」', '面向空地按 F 放下。'); await sleep(700); const r1 = R(s1), r2 = R(s2);   // 等浮起（.4 息）與舊的往上挪（.25 息）走完
-    ok('v0.9.173 (user picked 辛1): a plain toast is a paper slip in #marks that floats up beside you (not over you), the newest one nearest you with the older one stacked above it; neither goes to the top column',
+    ok('v0.9.173 (user picked 辛1): a plain toast is a paper slip in #marks that floats up beside you (not over you), the newest one nearest you with the older one stacked above it; neither goes to the top column (v0.9.174: even after the last ones were pushed to the lower left — once all slips are gone that side is forgotten)',
       s1.parentNode === mk() && s2.parentNode === mk() && s1.classList.contains('mk-slip') && ![...document.querySelectorAll('#toasts .toast')].some(t => /^(取得|寫成了「門」)/.test(t.textContent)) && !hit(r1, meR) && !hit(r2, meR) && Math.abs((r2.left + r2.right) / 2 - mx) < me.size * 12 && Math.abs(r2.bottom - my) < me.size * 3 && r1.bottom <= r2.top + 1, [r1.top, r1.bottom, r2.top, r2.bottom, mx, my]);
     for (let i = 0; i < 4; i++) g.toast('第' + i + '張', '一張紙籤'); await sleep(80);
     ok('v0.9.173: …at most four slips stay beside you; the oldest fade out first', (g.marks || []).filter(m => m.k === 'slip' && !m.tel && !m.gone).length === 4 && s1.classList.contains('out'));
@@ -1180,8 +1180,10 @@ const result = await page.evaluate(async () => {
     clr(); const tm = g.toast('會留著', '停著不倒數', 300); g.paused = true; await sleep(700);
     const kept = tm.isConnected && !tm.classList.contains('out'); g.paused = false; await until(() => !tm.isConnected, 3000);
     ok('v0.9.173: a slip counts game time — paused it stays, running again it fades on time', kept && !tm.isConnected, kept);
-    clr(); document.documentElement.classList.add('rot'); const rt = g.toast('轉橫', '手機轉橫照舊排在上面'); document.documentElement.classList.remove('rot');
-    ok('v0.9.173: a phone turned sideways (html.rot) keeps the old column at the top', rt.parentNode === document.getElementById('toasts'));
+    clr(); document.documentElement.classList.add('rot'); const rt = g.toast('轉橫', '手機轉橫也擺進畫面'); document.documentElement.classList.remove('rot');
+    ok('v0.9.174: a phone turned sideways (html.rot) gets the slip in the scene too, not the old column at the top (where it lands is checked on real phones further down)', rt.parentNode === document.getElementById('marks'));
+    clr(); const pz = g.toast('冷', 'warmth drops 25% faster'), pn = pz.querySelector('.nobr');
+    ok('v0.9.174: keepPct wraps only the number and its percent sign — the space before “25%” stays outside, so the line can still break there', !!pn && pn.textContent === '25%' && /drops 25%/.test(pz.textContent), pn && pn.textContent);
     clr(); g.weiWant = true; const ww = g.weiOn; g.weiOn = () => true; g.toast('壓著', '等動畫演完', 0, { k: 'event', e: { x: 3, y: 4, hp: 1 }, seal: '立' }); g.weiOn = ww; g.weiWant = false; const q = g.weiToasts.pop();
     ok('v0.9.173: a toast held back during the 地維 cutscene keeps where it goes (the creature turned into its tile, so it saves)', q && q[3] && q[3].k === 'event' && q[3].at && q[3].at.x === 3 && q[3].at.y === 4 && !q[3].e && q[3].seal === '立' && JSON.stringify(q).length > 10, q);
     clr(); g.paused = keepPaused; g.userPaused = keepUser;
@@ -2743,8 +2745,6 @@ const result = await page.evaluate(async () => {
       kd('Escape'); const last = T.pg === T.pages - 1 && !hidden('talk-row') && hidden('talk-pager') && !hidden('talk-hint') && hidden('talk-hint-page') && !!g.talking;
       ok('v0.9.171: Esc skips to the last page — the choices show and the talk stays open; every paragraph is still in the box', last && /你先要去打誰/.test(el('talk-text').textContent), [T.pg, T.pages]);
       kd('Escape'); ok('v0.9.171: on the last page Esc is the last choice again (先不) and closes the talk; the scene marks are cleared', !g.talking && hidden('talk') && !el('talk').classList.contains('scene') && el('talk-marks').innerHTML === '' && !g.talkScene);
-      document.documentElement.classList.add('rot'); g.askTortoise(); const rotOk = !!g.talking && !el('talk').classList.contains('scene'); g.talkPick('last'); document.documentElement.classList.remove('rot');
-      ok('v0.9.171: a phone turned sideways (html.rot) keeps the centred box', rotOk);
       g.talk('試', ['甲', '', '乙'], [{ label: '好' }]); const np = document.querySelectorAll('#talk-text p').length, one = g.talking.pages === 1 && !hidden('talk-row') && hidden('talk-pager'); g.talkPick(0);
       ok('v0.9.171: an empty paragraph takes no page; two short ones make one page with the choices', np === 2 && one, np);
       const bs0 = p.bosses, xj0 = p.xuanjia; p.bosses = { '封豨': { day: 1 }, '修蛇': { day: 1 }, '大風': { day: 1 } }; p.xuanjia = {}; g.jingTalk(); const nx = el('talk-text').textContent; g.talkPick('last');
@@ -7754,10 +7754,10 @@ const result = await page.evaluate(async () => {
           C.talkEnt = null; g.talk(tr('黃獸', 'Yellow Beast', '黄獣'), ['「測試。」'], [{ label: '好' }]); const s3 = g.talkScene; const nearest = !!s3 && s3.e === Y1; g.talkPick(0);
           g.talk(tr('后土', 'Houtu', '后土'), ['「測試。」'], [{ label: '好' }]); const s4 = g.talkScene, [hx2, hy2] = scr(H); const back2 = !!s4 && s4.e === H && Math.hypot(s4.at.tip[0] - hx2, s4.at.tip[1] - hy2) <= ts * 0.8; g.talkPick(0);
           r.pick = { faced, nearest, back2 };
-          // 不是生靈說的（地縫）照舊置中；說話的不在畫面裡也置中；手機轉橫也置中
+          // 不是生靈說的（地縫）照舊置中；說話的不在畫面裡也置中；v0.10.92 手機轉橫不再擋，照樣認得出說話的
           g.talk(tr('幽都 · 地縫', 'Youdu · the rift', '幽都 · 地の裂け目'), ['x'], [{ label: '好' }]); const plain = !g.talkScene && !document.getElementById('talk').classList.contains('scene'); g.talkPick(0);
           H.x = H.rx = p.x + 60; g.talk(tr('后土', 'Houtu', '后土'), ['x'], [{ label: '好' }]); const off = !g.talkScene; g.talkPick(0); H.x = H.rx = p.x + 3;
-          document.documentElement.classList.add('rot'); g.talk(tr('后土', 'Houtu', '后土'), ['x'], [{ label: '好' }]); const rot = !g.talkScene; g.talkPick(0); document.documentElement.classList.remove('rot');
+          document.documentElement.classList.add('rot'); const sp = g.talkSpeaker(tr('后土', 'Houtu', '后土')); const rot = !!sp && sp.e === H; document.documentElement.classList.remove('rot');   // 框擺在哪由 v0.9.174 那幾支真手機查
           r.plain = { plain, off, rot };
           // 指給你看：后土教繫維時圈出那個結、拉一條虛線
           const GD = window.CH2_GUIDE, st = C.st(); st.guide = st.guide || {}; const nk = C.nwKnot(); B.set(p.x + 5, p.y - 1, '白');
@@ -7781,7 +7781,7 @@ const result = await page.evaluate(async () => {
         }
         ok('v0.10.41 (user, D): under the paper Houtu’s words come in a bubble beside him — its tail ends on him, the bubble does not cover him; closing it clears the marks', !r.err && r.houtu.scene && r.houtu.who && r.houtu.tip && r.houtu.uncovered && r.houtu.poly && r.closed, r);
         ok('v0.10.41 (user: the tail must point at the right speaker): of two yellow beasts the one you face is the speaker (not just the nearest); with none faced, the nearest; when Houtu speaks next the bubble moves to him', !r.err && r.pick.faced && r.pick.nearest && r.pick.back2, r);
-        ok('v0.10.41: words not spoken by a creature (the rift), a speaker off screen, and the phone’s turned screen keep the centred box', !r.err && r.plain.plain && r.plain.off && r.plain.rot, r);
+        ok('v0.10.41: words not spoken by a creature (the rift) and a speaker off screen keep the centred box; v0.10.92: on a phone’s turned screen Houtu is still found as the speaker (where the box lands is checked on real phones in the v0.9.174 block)', !r.err && r.plain.plain && r.plain.off && r.plain.rot, r);
         ok('v0.10.41: when Houtu teaches the knot, the place he speaks of is ringed in the scene with a dashed line to the bubble and its name', !r.err && r.points.scene && r.points.line && r.points.ring && r.points.label, r);
         ok('v0.10.41 (user: “Houtu too”): while Houtu leads you, the minimap and big map mark him (in earth yellow, named 后土); once he is done, no longer', !r.err && r.mark.who && r.mark.drew && r.mark.after, r);
         ok('v0.10.41 (user): the upgraded lamp hat burns 2000 s a candle; one saved before is scaled 1899 → 2000 (full stays full, half stays half)', !r.err && r.hat.ok, r);
@@ -9341,10 +9341,11 @@ try {
       await pg.evaluate(() => document.querySelector('#talk-row button').click()); await pg.waitForTimeout(250); await pg.evaluate(() => TUT.go(5)); await pg.waitForTimeout(500);
       const r = await pg.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e) return null; const q = e.getBoundingClientRect(); return q.width ? { l: q.left, t: q.top, r: q.right, b: q.bottom } : null; };
         const hit = (a, b) => !!(a && b) && a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1, tut = R('#tut'), cx = innerWidth / 2, cy = innerHeight / 2, me = { l: cx - 8, t: cy - 8, r: cx + 8, b: cy + 8 };
-        return { mode: TUT.mode, rot: document.documentElement.classList.contains('rot'), up: document.documentElement.classList.contains('tut-up'), me: hit(tut, me), vit: hit(tut, R('#vitals')), msg: hit(tut, R('#msg')), ring: hit(tut, R('#soulring')), btns: hit(tut, R('#tp-btns')), tb: document.getElementById('tut').offsetTop + document.getElementById('tut').offsetHeight, toastTop: parseFloat(getComputedStyle(document.getElementById('toasts')).top) * 0.7 }; });
+        return { mode: TUT.mode, rot: document.documentElement.classList.contains('rot'), up: document.documentElement.classList.contains('tut-up'), me: hit(tut, me), vit: hit(tut, R('#vitals')), msg: hit(tut, R('#msg')), ring: hit(tut, R('#soulring')), btns: hit(tut, R('#tp-btns')), tb: document.getElementById('tut').offsetTop + document.getElementById('tut').offsetHeight, toastTop: parseFloat(getComputedStyle(document.getElementById('toasts')).top) * 0.7, line: /<path[^>]*stroke-dasharray="6 6"/.test(document.getElementById('tut-marks').innerHTML) }; });
       await c.close(); return r; };
     const ph1 = await tph(750, 342), ph2 = await tph(390, 664);
     ok2('v0.9.160: on a phone (landscape 750×342, and held upright so it turns) the touch tutorial box sits up top under 下一步, clear of you in the middle, the five bars, the line in front of you, the soul ring and the four buttons; toasts go below it', [ph1, ph2].every(r => r.mode === 'touch' && r.up && !r.me && !r.vit && !r.msg && !r.ring && !r.btns && Math.abs(r.toastTop - r.tb) < 12) && !ph1.rot && ph2.rot, { ph1, ph2 });
+    ok2('v0.9.174: on those phones the tutorial box stays up top but a dashed ink line now runs from it to the button the step teaches (放)', ph1.line && ph2.line, { ph1: ph1.line, ph2: ph2.line });
   }
   await tap('.save-card[data-slot="3"] .save-no');
   ok2('clicking a card selects it and the hint warns that 落筆 would overwrite', await page.$eval('.save-card.on', c => c.dataset.slot) === '3' && /覆蓋/.test(await page.$eval('#new-hint', e => e.textContent)));
@@ -10170,6 +10171,56 @@ try {
     ok2('v0.9.132 (user: 視角抬高、縱向看到 18 個字): on a short screen (844×390, also when an upright phone is turned) tiles shrink so at least 18 rows show (21 px) and the view centre sits 8% higher (above the bag rows); a normal screen keeps 40 and the middle', land.tile === 21 && rot.tile === 21 && 390 / land.tile >= 18 && Math.abs(land.cy - (195 - Math.round(390 * 0.08))) < 0.5 && desk.tile === 40 && desk.cy === 360, { land: [land.tile, land.cy], rot: [rot.tile, rot.cy], desk });
     ok2('v0.9.131: on a short landscape screen (844×390) the key list is gone and the seal, the five bars, the ring, the worn slots and the bag rows do not cover each other (the worn stats are folded away)', !land.keys && !hit(land.seal, land.vit) && !hit(land.vit, land.ring) && !hit(land.vit, land.worn) && !hit(land.worn, land.bottom) && !land.stats, land);
     ok2('v0.9.131: upright without turning (norot=1, 390×844) the soul ring no longer covers the five bars and the hint at the bottom no longer covers the worn stats', !por.rot && !hit(por.ring, por.vit) && !hit(por.msg, por.stats) && !hit(por.vit, por.worn), por);
+  }
+  { // v0.9.174 手機直拿轉橫（html.rot，390×844）與橫拿（844×390）：說話框、讀物、警告、紙籤、名籤、題字都長在畫面裡（照轉過去的畫面座標擺），不蓋住你與那一格；框小一號；題字讓開紙籤；製作欄「怎麼得到」的小窗貼著連結
+    const scene = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone scene page: ' + e.message));
+      await pg.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9;
+        const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
+        const ov = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, ctr = (x, y) => { const t = g.tileRect(x, y); return [t.left + t.size / 2, t.top + t.size / 2]; };
+        const atScr = (x, y) => (RO.on() ? document.elementFromPoint(innerWidth - y, x) : document.elementFromPoint(x, y));   // 版面座標 → 螢幕上的那一點
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12);
+        const deer = g.ents.add('鹿', p.x + 3, p.y - 1, { moveT: 1e9 }); await frame(); await sleep(60);
+        document.querySelectorAll('#marks .toast').forEach(e => e.remove()); g.marks = []; await frame();   // 開局的與初見的先收掉
+        const [mx, my] = ctr(p.x, p.y), [dx, dy] = ctr(deer.x, deer.y);
+        g.talk('鹿', ['甲一段。', '乙一段。'], [{ label: '好' }, { label: '不' }], { who: deer }); await frame(); await sleep(80);
+        const S = g.talkScene, tp = V(document.querySelector('#talk > .panel'));
+        const talk = { scene: document.getElementById('talk').classList.contains('scene'), tail: S && S.at ? Math.round(Math.hypot(S.at.sx - dx, S.at.sy - dy)) : -1, inScr: inScr(tp), me: has(tp, mx, my), who: has(tp, dx, dy), hitWho: !!(atScr(dx, dy) && atScr(dx, dy).closest('#talk .panel')), fs: parseFloat(getComputedStyle(document.querySelector('#talk-text p')).fontSize) };
+        g.talkPick('last'); await frame();
+        const s1 = g.toast('得到', '木 ×3'), s2 = g.toast('又得到', '石 ×1'), mt = g.toast('鹿', '林間的鹿。', 0, { k: 'meet', e: deer }), ev = g.toast('斃了窮奇', '題字貼著事發處。', 0, { k: 'event', at: { x: p.x - 3, y: p.y + 2 }, seal: '記' });
+        for (let i = 0; i < 8; i++) { await frame(); await sleep(25); }
+        const all = [s1, s2, mt, ev], [ex, ey] = ctr(p.x - 3, p.y + 2);
+        const marks = { inMarks: all.every(e => e.parentNode === document.getElementById('marks')), inScr: all.every(e => inScr(V(e))), me: all.some(e => has(V(e), mx, my)), tagOnDeer: has(V(mt), dx, dy), evTile: has(V(ev), ex, ey), evOverSlips: [s1, s2, mt].some(e => ov(V(e), V(ev))), ring: /<circle[^>]*stroke="#b4392a"[^>]*stroke-dasharray/.test(document.getElementById('marks-svg').innerHTML) };
+        all.forEach(e => e.remove()); g.marks = []; await frame();
+        g.readBox('碑文', '一塊碑上的字。', { x: p.x + 2, y: p.y + 2 }); await frame(); await sleep(80);
+        const [rx, ry] = ctr(p.x + 2, p.y + 2), rp = V(document.querySelector('#read > .panel'));
+        const read = { tag: document.getElementById('read').classList.contains('tag'), inScr: inScr(rp), me: has(rp, mx, my), tile: has(rp, rx, ry), hitMe: !!(atScr(mx, my) && atScr(mx, my).closest('#read .panel')), h3: parseFloat(getComputedStyle(document.querySelector('#read .vtext h3')).fontSize) };
+        g.closeRead();
+        g.showWarn([['hp', '命']]); await frame(); await sleep(80);
+        const wp = V(document.querySelector('#warn > .panel')), hb = V(document.querySelector('#vitals .bar.hp'));
+        const warn = { tag: document.getElementById('warn').classList.contains('tag'), inScr: inScr(wp), me: has(wp, mx, my), bar: ov(wp, hb), line: /<path/.test((document.querySelector('#warn .ask-marks') || { innerHTML: '' }).innerHTML) };
+        g.closeWarn();
+        const R0 = G.RECIPES.find(q => q.id === 'window'); g.toggleCraft(); g.craftCat = R0.cat; g.buildCraft(); await frame();
+        const wood = document.querySelector('#craft-list .recipe[data-id="window"] a.src[data-src="木"]'); wood.click(); await frame(); await sleep(40);
+        const pp = V(document.getElementById('craft-pop')), ar = V(wood);
+        const pop = { open: !document.getElementById('craft-pop').classList.contains('hidden'), inScr: inScr(pp), below: Math.round(pp.top - ar.bottom), above: Math.round(ar.top - pp.bottom), x: Math.round(pp.left - ar.left) };
+        g.srcClose(); g.toggleCraft();
+        p.bag = [{ n: '石', c: 3 }]; p.sel = 0; g.barSig = ''; g.buildBag(); await frame();   // 字塊介紹：指著囊裡那一格十息，旁邊浮出它的介紹
+        const zs = document.querySelector('#bagbar .slot.bag:not(.empty)'), zb = document.getElementById('zitip'); g.mouseSlot = zs; g.ziKey = ''; g.ziTick(0); g.ziSince = performance.now() - 10050; g.ziTick(0); await frame();
+        const zr = V(zb), sr = V(zs), zi = { shown: !zb.classList.contains('hidden'), inScr: inScr(zr), slot: ov(zr, sr), side: Math.round(Math.min(Math.abs(zr.left - sr.right), Math.abs(sr.left - zr.right))), vgap: Math.round(Math.max(0, zr.top - sr.bottom, sr.top - zr.bottom)) };
+        g.mouseSlot = null; g.ziKey = ''; zb.classList.add('hidden');
+        return { W, H, rot: RO.on(), talk, marks, read, warn, pop, zi };
+      });
+      await c.close(); return r; };
+    const ur = await scene(390, 844), ls = await scene(844, 390), se = await scene(375, 667), sl = await scene(667, 375), all4 = [ur, ls, se, sl];   // 加上 iPhone SE 那麼小的（667×375）
+    ok2('v0.9.174: on a phone held upright (the page turned sideways) and one held sideways — 844×390 and the small 667×375 — a creature’s talk box stands in the scene beside it — the tail on it, inside the screen, covering neither it nor you — a size smaller (14 px)', ur.rot && !ls.rot && se.rot && !sl.rot && ur.W === 844 && ur.H === 390 && se.W === 667 && se.H === 375 && all4.every(r => r.talk.scene && r.talk.tail >= 0 && r.talk.tail < 20 && r.talk.inScr && !r.talk.me && !r.talk.who && !r.talk.hitWho && r.talk.fs <= 14.5), { ur: ur.talk, ls: ls.talk, se: se.talk, sl: sl.talk });
+    ok2('v0.9.174: …slips float up beside you, the name tag sits by the deer and the event card beside its tile with the red ring — all inside the screen, none over you, the tag not over the deer, the card over neither its tile nor the slips and the tag', all4.every(r => r.marks.inMarks && r.marks.inScr && !r.marks.me && !r.marks.tagOnDeer && !r.marks.evTile && !r.marks.evOverSlips && r.marks.ring), { ur: ur.marks, ls: ls.marks, se: se.marks, sl: sl.marks });
+    ok2('v0.9.174: …a stele’s reading box stands beside the stele (18 px title), inside the screen, covering neither the stele nor you; the low-life warning card sits by the life bar with a red line to it', all4.every(r => r.read.tag && r.read.inScr && !r.read.me && !r.read.tile && !r.read.hitMe && r.read.h3 <= 18.5 && r.warn.tag && r.warn.inScr && !r.warn.me && !r.warn.bar && r.warn.line), { ur: [ur.read, ur.warn], ls: [ls.read, ls.warn], se: [se.read, se.warn], sl: [sl.read, sl.warn] });
+    ok2('v0.9.174: …in 製作 the “how to get it” popup opens right under (or over) the material link, inside the screen (turned sideways it used to land elsewhere)', all4.every(r => r.pop.open && r.pop.inScr && ((r.pop.below >= 0 && r.pop.below < 12) || (r.pop.above >= 0 && r.pop.above < 12)) && Math.abs(r.pop.x) < 200), { ur: ur.pop, ls: ls.pop, se: se.pop, sl: sl.pop });
+    ok2('v0.9.174: …pointing at a bag slot for ten seconds, its 字塊介紹 opens right beside the slot, inside the screen (turned sideways it was measured on the wrong axes)', all4.every(r => r.zi.shown && r.zi.inScr && !r.zi.slot && r.zi.side <= 12 && r.zi.vgap < 12), { ur: ur.zi, ls: ls.zi, se: se.zi, sl: sl.zi });
   }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));

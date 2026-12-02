@@ -220,18 +220,36 @@
     if (up) { const b = Math.round(box.offsetTop + box.offsetHeight + 6) + 'px'; if (de.style.getPropertyValue('--tut-b') !== b) de.style.setProperty('--tut-b', b); }
     aim();
   }
-  // v0.9.172 使用者選庚2：引路的框擺在這一步教的介面旁邊、一條墨線連過去（底下那幾排一律擺在整塊的上方）；沒在閃的介面另畫一圈朱色虛線框。手機、觸控照舊
+  // v0.9.172 使用者選庚2：引路的框擺在這一步教的介面旁邊、一條墨線連過去（底下那幾排一律擺在整塊的上方）；沒在閃的介面另畫一圈朱色虛線框。
+  // v0.9.174 手機（矮畫面、直拿轉橫）與觸控也指：框留在原位（手機在上方、觸控縮小擺在底下），只從框邊畫一條虛線連過去；量的是轉過去的畫面座標（XIEYI_ROT.rect）
   const PT = { walk: '#keys', fruit: '#msg', craft: '#keys' };   // 沒有閃的介面、但說的是底下那一行或鍵列的幾步
   const coarse = () => !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches);
   const vis = (e) => !!e && e.getClientRects().length > 0 && !e.closest('.hidden');
+  const vr = (e) => (root.XIEYI_ROT && XIEYI_ROT.rect ? XIEYI_ROT.rect(e) : e.getBoundingClientRect());   // 畫面上的框（版面座標）
+  const vwh = () => (root.XIEYI_ROT ? XIEYI_ROT.size() : [root.innerWidth, root.innerHeight]);
   function aim() {
     const box = $('tut'), sv = $('tut-marks'); if (!box || !sv) return;
-    const st = T && STEPS[T.i], sel = st && ((T.mode === 'touch' && st.thl) || st.hl || PT[st.id]);
-    const el = sel && !box.classList.contains('hidden') && !phone() && !coarse() ? Array.from(document.querySelectorAll(sel)).find(vis) : null;
-    if (!el) { if (box.classList.contains('tut-at')) { box.classList.remove('tut-at'); box.style.left = ''; box.style.top = ''; } if (sv.innerHTML) sv.innerHTML = ''; if (T) T.aimSig = ''; return; }
+    const st = T && STEPS[T.i], sel = st && ((T.mode === 'touch' && st.thl) || st.hl || PT[st.id]), lite = phone() || coarse();
+    const el = sel && !box.classList.contains('hidden') ? Array.from(document.querySelectorAll(sel)).find(vis) : null;
+    const loose = () => { if (box.classList.contains('tut-at')) { box.classList.remove('tut-at'); box.style.left = ''; box.style.top = ''; } };
+    if (!el) { loose(); if (sv.innerHTML) sv.innerHTML = ''; if (T) T.aimSig = ''; return; }
+    const [W, H] = vwh(), r = vr(el), cl = (v, a, b) => Math.max(a, Math.min(b, v)), f = (v) => v.toFixed(1), cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const draw = (B, dash) => {   // 框邊離它最近的一點 → 它外框上最近的一點；框蓋住它就只畫它的框
+      const px = cl(cx, B.left, B.right), py = cl(cy, B.top, B.bottom), tx = cl(px, r.left - 4, r.right + 4), ty = cl(py, r.top - 4, r.bottom + 4);
+      const over = B.left < r.right + 4 && B.right > r.left - 4 && B.top < r.bottom + 4 && B.bottom > r.top - 4;
+      const frame = el.classList.contains('tut-hl') ? '' : '<rect x="' + f(r.left - 4) + '" y="' + f(r.top - 4) + '" width="' + f(r.width + 8) + '" height="' + f(r.height + 8) + '" rx="6" fill="none" stroke="#b4392a" stroke-width="2" stroke-dasharray="6 5"/>';
+      sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      sv.innerHTML = frame + (over ? '' : '<path d="M' + f(px) + ' ' + f(py) + ' L' + f(tx) + ' ' + f(ty) + '" stroke="#1c1a17" stroke-width="2" stroke-linecap="round"' + (dash ? ' stroke-dasharray="6 6" opacity="0.8"' : '') + ' fill="none"/><circle cx="' + f(tx) + '" cy="' + f(ty) + '" r="3.5" fill="#1c1a17"/>');
+    };
+    if (lite) {   // 手機、觸控：框不挪，線連過去
+      loose(); const B = vr(box); if (B.width < 1) { if (sv.innerHTML) sv.innerHTML = ''; T.aimSig = ''; return; }
+      const sig = ['lite', B.left, B.top, B.width, B.height, r.left, r.top, r.width, r.height].map(Math.round).concat([W, H, el.classList.contains('tut-hl')]).join(',');
+      if (T.aimSig !== sig) { T.aimSig = sig; draw(B, true); }
+      return;
+    }
     box.classList.add('tut-at');
-    const W = root.innerWidth, H = root.innerHeight, r = el.getBoundingClientRect(), gap = 22, M = 10, bw = box.offsetWidth, bh = box.offsetHeight, cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-    const bot = $('bottom'), bt = vis(bot) ? bot.getBoundingClientRect().top : r.top;
+    const gap = 22, M = 10, bw = box.offsetWidth, bh = box.offsetHeight;
+    const bot = $('bottom'), bt = vis(bot) ? vr(bot).top : r.top;
     let l, t;
     if (cy > H * 0.55) { t = Math.min(r.top, bt) - gap - bh; l = cx - bw / 2; }   // 底下那幾排：擺在整塊上方，不蓋住面前那一行與囊
     else if (r.right < W * 0.3) { l = r.right + gap; t = cy - bh / 2; }   // 左邊的命條：擺在右邊
@@ -252,11 +270,7 @@
     const sig = [l, t, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), W, H, el.classList.contains('tut-hl')].join(',');
     if (T.aimSig === sig) return; T.aimSig = sig;
     box.style.left = l + 'px'; box.style.top = t + 'px';
-    const cl = (v, a, b) => Math.max(a, Math.min(b, v)), f = (v) => v.toFixed(1);
-    const px = cl(cx, l, l + bw), py = cl(cy, t, t + bh), tx = cl(px, r.left - 4, r.right + 4), ty = cl(py, r.top - 4, r.bottom + 4);   // 框邊離它最近的一點 → 它外框上最近的一點
-    const frame = el.classList.contains('tut-hl') ? '' : '<rect x="' + f(r.left - 4) + '" y="' + f(r.top - 4) + '" width="' + f(r.width + 8) + '" height="' + f(r.height + 8) + '" rx="6" fill="none" stroke="#b4392a" stroke-width="2" stroke-dasharray="6 5"/>';
-    sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    sv.innerHTML = frame + '<path d="M' + f(px) + ' ' + f(py) + ' L' + f(tx) + ' ' + f(ty) + '" stroke="#1c1a17" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="' + f(tx) + '" cy="' + f(ty) + '" r="3.5" fill="#1c1a17"/>';
+    draw({ left: l, top: t, right: l + bw, bottom: t + bh }, false);
   }
   let last = 0;
   function loop(ts) { const dt = Math.min(0.25, (ts - last) / 1000 || 0); last = ts; try { tick(dt); sync(); } catch (e) { console.error('tut', e); } requestAnimationFrame(loop); }
