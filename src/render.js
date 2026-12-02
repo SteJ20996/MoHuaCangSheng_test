@@ -857,7 +857,7 @@
       if (crackAt && !this.crackHide && Math.abs(crackAt[0] - p.x) < 50 && Math.abs(crackAt[1] - p.y) < 50 && world.get(crackAt[0], crackAt[1]) === '罅') {   // 地縫（v0.10.0）：兩面都是同一道；紙背那一面漏著天光，是一處自然的光。v0.10.85（第一章 v0.9.168）地上那一面縫裡垂著另一截地維；地維的動畫演到撕開以前不畫（crackHide）
         const tx = ox + (crackAt[0] + 1.5) * T, ty = oy + (crackAt[1] + 0.9) * T;
         this.drawTear(tx, ty, T, back ? 'back' : 'front', now);
-        if (!back && p.key2) this.drawCrackCord(tx, ty, T, now, 1);
+        if (!back && p.key2 && !(g.ch2 && g.ch2.severed && g.ch2.severed())) this.drawCrackCord(tx, ty, T, now, 1);   // v0.10.87 審查報告：斷以後縫邊的地維剪斷了，不再畫
         this.drawGlyph('罅', G.INK.black, ox + (crackAt[0] + 3.05) * T, oy + (crackAt[1] + 1.55) * T, T * 0.7, 0.05, 0.9);
         if (back) lights.push({ x: crackAt[0] + 1, y: crackAt[1], cx: crackAt[0] + 1.5, cy: crackAt[1] + 0.9, r: 2.8, c: [239, 229, 207] });
       }
