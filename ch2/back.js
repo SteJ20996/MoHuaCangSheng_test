@@ -286,7 +286,7 @@
       skyTick() {   // v0.10.74 頭一回在地上走近天窗：說一聲
         const s = this.st(); if (s.skyTip || g.under()) return; const L = this.skylights(); if (!L || !L.length) return;
         const p = g.player; if (!L.some((o) => U.cheb(o.x, o.y, p.x, p.y) <= 6)) return;
-        s.skyTip = g.day(); g.toast(T_('天窗', 'Skylights', '天窓'), T_('地縫上方的紙上多了七個小孔，就是你在囟裡鑿開的那七竅：囟裡的光從這裡透上來，地上的天光也從這裡漏下去。', 'Above the rift the paper now has seven small holes: the seven openings you chiselled in the fontanel. The light in the fontanel comes up through them, and daylight from above seeps down.', '裂け目の上の紙に、小さな孔が七つ開いている。囟で鑿った七竅だ。囟の光がここから上ってきて、地上の天光もここから下へ漏れていく。'), 9000);
+        s.skyTip = g.day(); g.toast(T_('天窗', 'Skylights', '天窓'), T_('地縫上方的紙上多了七個小孔，就是你在囟裡鑿開的那七竅：囟裡的光從這裡透上來，地上的天光也從這裡漏下去。', 'Above the rift the paper now has seven small holes: the seven openings you chiselled in the fontanel. The light in the fontanel comes up through them, and daylight from above seeps down.', '裂け目の上の紙に、小さな孔が七つ開いている。囟で鑿った七竅だ。囟の光がここから上ってきて、地上の天光もここから下へ漏れていく。'), 9000, { k: 'event', seal: '天窗' });
       },
       onCrack(x, y, side) { return this.cells(side).some(([a, b]) => a === x && b === y); },
       // 地上：天柱下的碑旁撕開一道地縫（打完共工、身上有地維的）
@@ -424,7 +424,7 @@
         const ok = (x, y) => { const d = DB[B.get(x, y)]; return !!d && d.walk > 0 && d.kind !== 'water' && B.get(x, y) !== '罅' && !(this.strandAt && this.strandAt(x, y)) && !this.backEnts.at(x, y); };
         for (let r = 4; r <= 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = o.x + dx, y = o.y + dy;
-          if (ok(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([ax, ay]) => ok(x + ax, y + ay))) { B.set(x, y, '碣'); s.steleA = [x, y]; setTimeout(() => g.toast(T_('斷碑', 'A broken stele', '断碑'), T_('紙一翻，地縫邊震出了半截斷碑。', 'As the paper turns, half a broken stele is shaken loose beside the rift.', '紙がめくれると、裂け目のそばに断碑の半分が揺さぶり出された。'), 9000), 4000); return; }
+          if (ok(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([ax, ay]) => ok(x + ax, y + ay))) { B.set(x, y, '碣'); s.steleA = [x, y]; setTimeout(() => g.toast(T_('斷碑', 'A broken stele', '断碑'), T_('紙一翻，地縫邊震出了半截斷碑。', 'As the paper turns, half a broken stele is shaken loose beside the rift.', '紙がめくれると、裂け目のそばに断碑の半分が揺さぶり出された。'), 9000, { k: 'event', at: { x, y }, seal: '碑' }), 4000); return; }
         }
       },
       canKinName() { const s = this.st(); return s.named === 'told' && !!s.pieced && !s.kinNamed; },   // v0.10.49 拼齊了兩截斷碑，可以叫他的本名
@@ -472,7 +472,7 @@
           T_('「土正是官名。后土，也是官名。」他看著你，很久沒說話。', '“Tuzheng is an office. Houtu is an office too.” He looks at you and says nothing for a long while.', '「土正は官の名だ。后土も、官の名だ」彼はお前を見つめ、長いあいだ黙っていた。'),
           T_('「我沒騙你。我只是沒說。」他轉回去，背對著你。「其餘的，四條都繫上那天，你就知道了。」', '“I did not lie to you. I only did not say.” He turns away again, his back to you. “The rest you will know on the day all four are tied.”', '「騙したのではない。言わなかっただけだ」彼はまた背を向けた。「残りは、四本とも結ばれた日にわかる」'),   // 父子與本名留到終局
         ], [{ label: T_('知道了', 'I see', 'わかった') }]);
-        g.toast(T_('識破', 'Named', '見破る'), T_('土正就是后土。從此他的名字寫作后土。', 'Tuzheng is Houtu. From now on he goes by Houtu.', '土正は后土だった。これからは后土と記す。'), 9000);
+        g.toast(T_('識破', 'Named', '見破る'), T_('土正就是后土。從此他的名字寫作后土。', 'Tuzheng is Houtu. From now on he goes by Houtu.', '土正は后土だった。これからは后土と記す。'), 9000, { k: 'event', seal: '識' });
         g.barSig = ''; if (g.save) g.save();
       },
       // ---------- v0.10.43 對話的低語（使用者定，docs/DAILY.md〈一百九十四〉；合成在 ch2/murmur.js） ----------
@@ -656,8 +656,8 @@
         g.removeItem('麻', hemp); p.sta = U.r4(p.sta - KNOT_STA); s.knots[k.id] = g.day(); if (k.slack) s.slack = Object.assign(s.slack || {}, { [k.id]: g.day() }); this.back.set(k.x, k.y, '結'); this.applyKnots();   // v0.10.11 東南繫不滿：記在 p.ch2.slack（留給結局）
         g.renderer && (g.renderer.shake = 0.35); if (root.SFX && SFX.fuse) SFX.fuse(); g.fx.push({ type: 'float', x: k.x, y: k.y - 0.6, text: T_('繫', 'tied', '結ぶ'), color: '#f0d696', t: 0, dur: 1.6 });
         const got = g.addCourage(30, 'kill'); this.addTrust(TRUST.knot);   // v0.10.12 交情
-        if (k.slack) { g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成長長的一條繩，接上斷了的維。可是怎麼拉都差一截，結打上了，鬆鬆的。〈天問〉：「八柱何當，東南何虧？」〈天文訓〉：' + k.quote[0] + '膽氣 +', 'You twist the hemp into one long rope and splice the broken cord. But pull as you may, it falls a little short: the knot is tied, and slack. “On what do the eight pillars stand? Why is the southeast deficient?” (Tianwen of the Chuci). ' + k.quote[1] + ' (Tianwen of the Huainanzi). Courage +', '麻を長い縄に撚り、断たれた維を継いだ。だがどう引いても少し足りない。結び目はできたが、緩い。〈天問〉「八柱何くにか当たる、東南何ぞ虧く」。〈天文訓〉' + k.quote[2] + '胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000); if (root.CH2_GUIDE) root.CH2_GUIDE.onTied(this, g, k); if (g.save) g.save(); return; }
-        g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成繩，接上斷了的維，打了一個結。紙背輕輕一震，遠處若木的根下亮了一點。〈天文訓〉：' + k.quote[0] + '膽氣 +', 'You twist the hemp into rope, splice the broken cord and tie a knot. The back of the paper gives a faint shudder, and far off, under the Ruomu roots, it grows a little brighter. ' + k.quote[1] + ' (Tianwen). Courage +', '麻を撚って縄にし、断たれた維を継いで結び目を作った。紙の裏がかすかに震え、遠い若木の根の下が少し明るくなった。〈天文訓〉' + k.quote[2] + '胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000);
+        if (k.slack) { g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成長長的一條繩，接上斷了的維。可是怎麼拉都差一截，結打上了，鬆鬆的。〈天問〉：「八柱何當，東南何虧？」〈天文訓〉：' + k.quote[0] + '膽氣 +', 'You twist the hemp into one long rope and splice the broken cord. But pull as you may, it falls a little short: the knot is tied, and slack. “On what do the eight pillars stand? Why is the southeast deficient?” (Tianwen of the Chuci). ' + k.quote[1] + ' (Tianwen of the Huainanzi). Courage +', '麻を長い縄に撚り、断たれた維を継いだ。だがどう引いても少し足りない。結び目はできたが、緩い。〈天問〉「八柱何くにか当たる、東南何ぞ虧く」。〈天文訓〉' + k.quote[2] + '胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000, { k: 'event', at: g.facing(), seal: '維' }); if (root.CH2_GUIDE) root.CH2_GUIDE.onTied(this, g, k); if (g.save) g.save(); return; }
+        g.toast(T_(k.name + '之維', 'The cord of ' + k.en, k.ja + 'の維'), T_('你把麻搓成繩，接上斷了的維，打了一個結。紙背輕輕一震，遠處若木的根下亮了一點。〈天文訓〉：' + k.quote[0] + '膽氣 +', 'You twist the hemp into rope, splice the broken cord and tie a knot. The back of the paper gives a faint shudder, and far off, under the Ruomu roots, it grows a little brighter. ' + k.quote[1] + ' (Tianwen). Courage +', '麻を撚って縄にし、断たれた維を継いで結び目を作った。紙の裏がかすかに震え、遠い若木の根の下が少し明るくなった。〈天文訓〉' + k.quote[2] + '胆力 +') + g.shown('cour', got) + T_('。回去看看后土。', '. Go back and see Houtu.', '。后土の様子を見に戻ろう。'), 12000, { k: 'event', at: g.facing(), seal: '維' });
         if (root.CH2_GUIDE) root.CH2_GUIDE.onTied(this, g, k);   // v0.10.33 后土在旁邊看著的：他放手
         if (g.save) g.save();
       },
@@ -684,7 +684,7 @@
           if (d <= FOX.reveal && !p.dead) {
             e.flee = FOX.flee; e.lure = false; e.trap = null; e.moveT = 0.3;
             g.fx.push({ type: 'float', x: e.x, y: e.y - 0.6, text: T_('是狐', 'a fox!', '狐だ'), color: '#9fb3c8', t: 0, dur: 1.2 });
-            if (!s.foxTip) { s.foxTip = 1; g.toast(T_('玄狐', 'Black fox', '玄狐'), T_('那盞「燈」是一隻玄狐（〈海內經〉幽都之山「玄孤蓬尾」）。牠學燈的樣子，蹲在黑水邊、暗處這些險地方等你走過去；走近了才露出原形跑掉。看見一盞不該在那裡的燈，先想想是誰點的。', 'That “lamp” was a black fox (“black foxes with bushy tails” on the mountain of Youdu). It mimics a light and crouches at the edge of black water and other dangerous places, waiting for you to walk over; only when you are close does it show itself and bolt. When you see a lamp where no lamp should be, ask yourself who lit it.', 'あの「灯」は玄狐だった（〈海内経〉幽都の山「玄孤の蓬尾なる」）。灯のふりをして黒水のほとりや暗がりなど危ないところにうずくまり、こちらが歩み寄るのを待つ。近づいてはじめて正体を見せて逃げる。あるはずのない灯を見たら、誰がともしたのかまず考えろ。'), 12000); }
+            if (!s.foxTip) { s.foxTip = 1; g.toast(T_('玄狐', 'Black fox', '玄狐'), T_('那盞「燈」是一隻玄狐（〈海內經〉幽都之山「玄孤蓬尾」）。牠學燈的樣子，蹲在黑水邊、暗處這些險地方等你走過去；走近了才露出原形跑掉。看見一盞不該在那裡的燈，先想想是誰點的。', 'That “lamp” was a black fox (“black foxes with bushy tails” on the mountain of Youdu). It mimics a light and crouches at the edge of black water and other dangerous places, waiting for you to walk over; only when you are close does it show itself and bolt. When you see a lamp where no lamp should be, ask yourself who lit it.', 'あの「灯」は玄狐だった（〈海内経〉幽都の山「玄孤の蓬尾なる」）。灯のふりをして黒水のほとりや暗がりなど危ないところにうずくまり、こちらが歩み寄るのを待つ。近づいてはじめて正体を見せて逃げる。あるはずのない灯を見たら、誰がともしたのかまず考えろ。'), 12000, { k: 'meet', e }); }
             else g.message(T_('那盞燈又是一隻玄狐，跑了。', 'That lamp was another black fox, and it has run off.', 'あの灯もまた玄狐で、逃げていった。'));
             return true;
           }
@@ -710,7 +710,7 @@
       shadeTick() {   // v0.10.10 背陽：西南背陽之維三百二十格內，燈只照得到七成五
         const p = g.player, k = (this.back.knots || []).find(o => o.id === 'SW'), inside = !!k && Math.hypot(p.x - k.x, p.y - k.y) <= PARD.region;
         this.shadeK = inside ? SHADE_K : 1;
-        if (inside && !this.st().shadeTip) { this.st().shadeTip = 1; g.toast(T_('背陽', 'Turned from the sun', '背陽'), T_('西南這一帶背著太陽，連你的燈都只照得到七成五。黑裡偶爾有幾點光，一閃一閃，像螢，又不像。', 'This southwestern stretch is turned from the sun: even your lamp reaches only three quarters as far. Now and then a few specks of light glint in the dark, like fireflies, and not like them.', '南西のこのあたりは日に背いていて、灯でさえ七割五分しか届かない。闇にときおり光の粒がちらつく。蛍のようで、蛍ではない。'), 10000); }
+        if (inside && !this.st().shadeTip) { this.st().shadeTip = 1; g.toast(T_('背陽', 'Turned from the sun', '背陽'), T_('西南這一帶背著太陽，連你的燈都只照得到七成五。黑裡偶爾有幾點光，一閃一閃，像螢，又不像。', 'This southwestern stretch is turned from the sun: even your lamp reaches only three quarters as far. Now and then a few specks of light glint in the dark, like fireflies, and not like them.', '南西のこのあたりは日に背いていて、灯でさえ七割五分しか届かない。闇にときおり光の粒がちらつく。蛍のようで、蛍ではない。'), 10000, { k: 'meet' }); }
       },
       lightSpot(x, y, r) { const B = this.back; let best = null, bd = 1e9; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = B.info(x + i, y + j); if (d && d.light > 0 && i * i + j * j < bd) { bd = i * i + j * j; best = [x + i, y + j]; } } return best; },   // 附近擺著的光（最近那一格）
       snakeAct(e, p, d) {   // v0.10.11 玄蛇：沉在水裡、往人那邊游；人到水邊兩格內就冒出來纏；逍遙不惹不纏
@@ -720,7 +720,7 @@
         if (!calm && !(e.cd > 0) && !p.dead && d <= (low ? low.reach : SNAKE.reach) && !this.coil) {
           this.coil = { e, t: U.r4(SNAKE.coil * (low ? low.coilK : 1)), hurt: 0, hp: e.hp }; e.up = SNAKE.coil + SNAKE.up; e.cd = SNAKE.cd[0] + Math.random() * (SNAKE.cd[1] - SNAKE.cd[0]); e.moveT = 0.3; E.faceTo(e, p.x, p.y); if (g.stopWalk) g.stopWalk();   // 纏著的狀態不進存檔（讀回來就鬆開了）
           g.fx.push({ type: 'float', x: p.x, y: p.y - 0.5, text: T_('纏', 'coiled', '巻かれた'), color: '#9fbcae', t: 0, dur: 1 });
-          if (!s.snakeTip) { s.snakeTip = 1; g.toast(T_('玄蛇', 'Black snake', '玄蛇'), T_('黑水裡冒出一條玄蛇（〈海內經〉幽都之山有玄蛇），纏住了你：走不動，一息掉三點命，兩息半後才鬆開。打牠一下也鬆開。燈照得到的水面，看得見牠沉著時的水紋。', 'A black snake rises from the black water (the mountain of Youdu has black snakes, Classic of Regions Within the Seas) and coils round you: you cannot move and lose 3 life a second until it lets go after two and a half seconds. A blow makes it let go too. Where your lamp reaches the water, you can see its ripples while it lies below.', '黒水から玄蛇が浮き上がり（〈海内経〉幽都の山に玄蛇あり）、巻きついてきた。身動きできず、一秒ごとに命三、二秒半で放す。ひと打ちでも放す。灯の届く水面なら、沈んでいるときの波紋が見える。'), 12000); }
+          if (!s.snakeTip) { s.snakeTip = 1; g.toast(T_('玄蛇', 'Black snake', '玄蛇'), T_('黑水裡冒出一條玄蛇（〈海內經〉幽都之山有玄蛇），纏住了你：走不動，一息掉三點命，兩息半後才鬆開。打牠一下也鬆開。燈照得到的水面，看得見牠沉著時的水紋。', 'A black snake rises from the black water (the mountain of Youdu has black snakes, Classic of Regions Within the Seas) and coils round you: you cannot move and lose 3 life a second until it lets go after two and a half seconds. A blow makes it let go too. Where your lamp reaches the water, you can see its ripples while it lies below.', '黒水から玄蛇が浮き上がり（〈海内経〉幽都の山に玄蛇あり）、巻きついてきた。身動きできず、一秒ごとに命三、二秒半で放す。ひと打ちでも放す。灯の届く水面なら、沈んでいるときの波紋が見える。'), 12000, { k: 'meet', e }); }
           return true;
         }
         e.moveT = 0.5 + Math.random() * 0.4; if (d <= 14) E.stepTo(e, p.x, p.y, false, true); else if (Math.random() < 0.4) E.wander(e, true, null);
@@ -747,7 +747,7 @@
         if (e.back > 0) { e.moveT = PARD.step; E.stepTo(e, p.x, p.y, true, true); return true; }   // 咬完退回黑裡
         if (!calm && !(e.cd > 0) && !p.dead && d >= 2 && d <= lr + 3 && B.clear(e.x, e.y, p.x, p.y)) {
           e.windT = PARD.wind; e.leapN = Math.ceil(d) + 2; e.moveT = 0.05; E.faceTo(e, p.x, p.y);
-          if (!s.pardTip) { s.pardTip = 1; g.toast(T_('玄豹', 'Black leopard', '玄豹'), T_('暗處亮了兩點紅眼：一隻玄豹（〈海內經〉幽都之山有玄豹）。牠只在你的光圈邊上走，要撲之前先亮眼睛，撲進來咬一口就退回黑裡。地上擺著光（若華、燈）的地方牠不靠近。', 'Two red eyes in the dark: a black leopard (the mountain of Youdu has black leopards, Classic of Regions Within the Seas). It walks the rim of your light; its eyes show just before it springs, it bites once and falls back into the black. It keeps away from lights set on the ground (Ruo flowers, lamps).', '暗がりに赤い目が二つ：玄豹だ（〈海内経〉幽都の山に玄豹あり）。灯の輪の縁を歩き、飛びかかる前に目が光る。飛び込んでひと噛みすると闇に退く。地面に置いた光（若華・灯）のそばには寄らない。'), 12000); }
+          if (!s.pardTip) { s.pardTip = 1; g.toast(T_('玄豹', 'Black leopard', '玄豹'), T_('暗處亮了兩點紅眼：一隻玄豹（〈海內經〉幽都之山有玄豹）。牠只在你的光圈邊上走，要撲之前先亮眼睛，撲進來咬一口就退回黑裡。地上擺著光（若華、燈）的地方牠不靠近。', 'Two red eyes in the dark: a black leopard (the mountain of Youdu has black leopards, Classic of Regions Within the Seas). It walks the rim of your light; its eyes show just before it springs, it bites once and falls back into the black. It keeps away from lights set on the ground (Ruo flowers, lamps).', '暗がりに赤い目が二つ：玄豹だ（〈海内経〉幽都の山に玄豹あり）。灯の輪の縁を歩き、飛びかかる前に目が光る。飛び込んでひと噛みすると闇に退く。地面に置いた光（若華・灯）のそばには寄らない。'), 12000, { k: 'meet', e }); }
           return true;
         }
         const want = lr + PARD.ring;
@@ -822,7 +822,7 @@
         if (first || !h.told || !s.knotTip) {   // v0.10.35（審查②）開場白開著時存檔或關頁，knotTip 沒記上：再演一次（原本之後只得「……」，四維的指引永遠出不來）
           h.told = 1; if (!h.met) h.met = g.day(); delete h.due;   // 開場白只演一次（v0.10.8 自查：到根下兩息半內先按 E，會再演一次）
           this.huaGift();   // v0.10.53 先遞到手上（關掉對話也拿得到）；重演開場白時那一句不再出現
-          g.talk(T_('后土', 'Houtu', '后土'), met, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.knotTip) { s.knotTip = 1; g.toast(T_('四維', 'The four cords', '四維'), T_('紙背的四角各有一條維，四條都斷了：東北報德、東南常羊、西南背陽、西北蹏通（《淮南子·天文訓》）。西北那一條就是天柱下的地維，斷成了兩截：一截垂在縫裡，你順著它下來；一截在你手上。若木的根彼此相通：在根下面向「根」按 E，就到得了你在地上點亮過的若木的根下。', 'Each of the four corners of the back of the paper has a cord, and all four are broken: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest (Huainanzi, Tianwen). The northwest one is the cord of the earth beneath the Pillar, broken in two: one length hangs in the rift, and you climbed down it; the other is in your hand. The Ruomu roots all run together: under one, face the root and press E to reach the roots of any Ruomu you lit above ground.', '紙の裏の四隅にそれぞれ一本の維があり、四本とも断たれている：東北の報徳、東南の常羊、西南の背陽、西北の蹏通（《淮南子·天文訓》）。北西の一本は天柱の下の地維で、二つに断たれた。一節は裂け目に垂れていて、お前はそれを伝って下りてきた。もう一節はお前の手にある。若木の根はみな通じている。根の下で根に向かって E を押せば、表で灯した若木の根の下へ行ける。'), 12000); } if (root.CH2_GUIDE && root.CH2_GUIDE.canOfferHoutu(this)) root.CH2_GUIDE.offerHoutu(this, g); } }]);
+          g.talk(T_('后土', 'Houtu', '后土'), met, [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.knotTip) { s.knotTip = 1; g.toast(T_('四維', 'The four cords', '四維'), T_('紙背的四角各有一條維，四條都斷了：東北報德、東南常羊、西南背陽、西北蹏通（《淮南子·天文訓》）。西北那一條就是天柱下的地維，斷成了兩截：一截垂在縫裡，你順著它下來；一截在你手上。若木的根彼此相通：在根下面向「根」按 E，就到得了你在地上點亮過的若木的根下。', 'Each of the four corners of the back of the paper has a cord, and all four are broken: Repaid Virtue in the northeast, Wandering Sheep in the southeast, Turned-from-Sun in the southwest, Passing Hooves in the northwest (Huainanzi, Tianwen). The northwest one is the cord of the earth beneath the Pillar, broken in two: one length hangs in the rift, and you climbed down it; the other is in your hand. The Ruomu roots all run together: under one, face the root and press E to reach the roots of any Ruomu you lit above ground.', '紙の裏の四隅にそれぞれ一本の維があり、四本とも断たれている：東北の報徳、東南の常羊、西南の背陽、西北の蹏通（《淮南子·天文訓》）。北西の一本は天柱の下の地維で、二つに断たれた。一節は裂け目に垂れていて、お前はそれを伝って下りてきた。もう一節はお前の手にある。若木の根はみな通じている。根の下で根に向かって E を押せば、表で灯した若木の根の下へ行ける。'), 12000, { k: 'event', seal: '維' }); } if (root.CH2_GUIDE && root.CH2_GUIDE.canOfferHoutu(this)) root.CH2_GUIDE.offerHoutu(this, g); } }]);
           return;
         }
         const kn = this.knotCount(), tied = this.st().knots || {}; h.heard = h.heard || {}; if (h.warm && !Object.keys(h.heard).length && tied.NE) h.heard.NE = 1;   // v0.10.9 的存檔：聽過東北那一套
@@ -907,7 +907,7 @@
           g.barSig = ''; if (g.buildBag) g.buildBag();
         } else if (job) lines.push(this.jobText(job, false));
         if (!first) lines.push(this.tierLine());
-        const done = { label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.yemTip) { s.yemTip = 1; g.toast(T_('噎鳴', 'Yeming', '噎鳴'), T_('噎鳴替幽都數日子：問他就知道今天第幾日、什麼節氣。他會託你幾件小事。跟他、跟后土說話（一天頭一回），替他辦事，繫回斷了的維，交情就深一點。', 'Yeming counts Youdu’s days: ask him the day and the solar term. He will ask you for a few small favours. Talking with him and with Houtu (the first time each day), doing what he asks and tying back the broken cords all deepen their trust in you.', '噎鳴は幽都の日を数えている。聞けば今日が何日目か、どの節気かがわかる。ちょっとした頼みごとをしてくる。彼や后土と話す（一日に最初の一回）、頼みを果たす、断たれた維を結び直す——そのたびに交情が深まる。'), 12000); } } };
+        const done = { label: T_('知道了', 'I see', 'わかった'), fn: () => { if (!s.yemTip) { s.yemTip = 1; g.toast(T_('噎鳴', 'Yeming', '噎鳴'), T_('噎鳴替幽都數日子：問他就知道今天第幾日、什麼節氣。他會託你幾件小事。跟他、跟后土說話（一天頭一回），替他辦事，繫回斷了的維，交情就深一點。', 'Yeming counts Youdu’s days: ask him the day and the solar term. He will ask you for a few small favours. Talking with him and with Houtu (the first time each day), doing what he asks and tying back the broken cords all deepen their trust in you.', '噎鳴は幽都の日を数えている。聞けば今日が何日目か、どの節気かがわかる。ちょっとした頼みごとをしてくる。彼や后土と話す（一日に最初の一回）、頼みを果たす、断たれた維を結び直す——そのたびに交情が深まる。'), 12000, { k: 'meet', at: g.facing() }); } } };
         if (first) { const intro = lines.splice(0, 4); g.talk(T_('噎鳴', 'Yeming', '噎鳴'), intro, [{ label: T_('然後呢', 'And then?', 'それで？'), fn: () => g.talk(T_('噎鳴', 'Yeming', '噎鳴'), lines, [done]) }]); return; }   // v0.10.13（DAILY〈一百六十六〉第 9 點）頭一回見面拆成兩頁：先說他是誰，再說今天的日子與託的事
         g.talk(T_('噎鳴', 'Yeming', '噎鳴'), lines, [done]);
       },
@@ -1140,12 +1140,12 @@
           t.grown = g.day(); this.back.set(t.x, t.y, '株');
           g.fx.push({ type: 'float', x: t.x, y: t.y - 0.6, text: tn('長明株'), color: '#e6eef6', t: 0, dur: 1.6 }); if (root.SFX && SFX.learn) SFX.learn();
           const n = this.treeCount(), nZh = ['', '一', '兩', '三', '四'][n] || String(n), nEn = ['', 'first', 'second', 'third', 'fourth'][n] || String(n);
-          g.toast(T_('長明株', 'An ever-bright tree', '長明株'), T_(this.cornerName(id) + '的若華長穿了紙，長成一株長明株：一道淡淡的天光從上頭漏下來。地上白天它就亮，入夜它就暗。' + (n >= 4 ? '四角都有長明株了。' : '這是第' + nZh + '株；四角各種得一株。'), 'The Ruo flower ' + this.cornerName(id) + ' has grown up through the paper into an ever-bright tree: a faint shaft of daylight leaks down from above. It shines while it is day above and dims at night. ' + (n >= 4 ? 'All four corners have one now.' : 'This is the ' + nEn + '; one can grow at each of the four corners.'), this.cornerName(id) + 'の若華が紙を突き抜け、長明株になった。淡い天の光が上から漏れてくる。表が昼なら明るく、夜は暗い。' + (n >= 4 ? '四隅すべてに長明株がそろった。' : 'これで' + n + '株目。四隅に一株ずつ植えられる。')), 10000);
+          g.toast(T_('長明株', 'An ever-bright tree', '長明株'), T_(this.cornerName(id) + '的若華長穿了紙，長成一株長明株：一道淡淡的天光從上頭漏下來。地上白天它就亮，入夜它就暗。' + (n >= 4 ? '四角都有長明株了。' : '這是第' + nZh + '株；四角各種得一株。'), 'The Ruo flower ' + this.cornerName(id) + ' has grown up through the paper into an ever-bright tree: a faint shaft of daylight leaks down from above. It shines while it is day above and dims at night. ' + (n >= 4 ? 'All four corners have one now.' : 'This is the ' + nEn + '; one can grow at each of the four corners.'), this.cornerName(id) + 'の若華が紙を突き抜け、長明株になった。淡い天の光が上から漏れてくる。表が昼なら明るく、夜は暗い。' + (n >= 4 ? '四隅すべてに長明株がそろった。' : 'これで' + n + '株目。四隅に一株ずつ植えられる。')), 10000, { k: 'event', seal: '株' });
         }
         const y = s.yeming;   // 噎鳴託的：替他在長明株底下看一次白天
         if (y && JOBS[y.job || 0] === 'sky' && !y.saw) {
           const at = Object.keys(T0).map(id => T0[id]).find(t => t && t.grown && Math.hypot(p.x - t.x, p.y - t.y) <= TREE.see);
-          if (at && this.sun() > 0.5) { y.saw = g.day(); g.toast(T_('天光', 'Daylight', '天の光'), T_('你站在長明株底下抬起頭：光是從很高的地方漏下來的，淡淡的，是白天的顏色。記下來，回去說給噎鳴聽。', 'You stand under the ever-bright tree and look up: the light leaks down from somewhere very high, faint, the colour of day. Remember it, and go back and tell Yeming.', '長明株の下で顔を上げる。光はずっと高いところから漏れてきて、淡く、昼の色をしている。覚えておいて、噎鳴に話して聞かせよう。'), 10000); }
+          if (at && this.sun() > 0.5) { y.saw = g.day(); g.toast(T_('天光', 'Daylight', '天の光'), T_('你站在長明株底下抬起頭：光是從很高的地方漏下來的，淡淡的，是白天的顏色。記下來，回去說給噎鳴聽。', 'You stand under the ever-bright tree and look up: the light leaks down from somewhere very high, faint, the colour of day. Remember it, and go back and tell Yeming.', '長明株の下で顔を上げる。光はずっと高いところから漏れてきて、淡く、昼の色をしている。覚えておいて、噎鳴に話して聞かせよう。'), 10000, { k: 'event', seal: '光' }); }
           else if (at && y.nightSay !== g.day()) { y.nightSay = g.day(); g.message(T_('株頂是暗的：地上這會兒是夜裡。白天再來替噎鳴看。', 'The top of the tree is dark: up above it is night now. Come back by day to look for Yeming.', '株の上は暗い。表はいま夜だ。昼にまた来て、噎鳴の代わりに見よう。')); }
         }
       },
@@ -1188,7 +1188,7 @@
         if (g.world.time < (this.arriveT === undefined ? -1e9 : this.arriveT) + 4) return;   // 剛下來：先讓「幽都」那一張提示看一會兒
         const p = g.player, z = this.back.plateAt(p.x, p.y), P = PLATES[z], s = this.st(); if (!P) return;
         const seen = s.plates || (s.plates = {}); if (seen[z]) return; seen[z] = g.day();
-        g.toast(T_(P.zh, P.en, P.ja), T_(P.d[0], P.d[1], P.d[2]), 10000);
+        g.toast(T_(P.zh, P.en, P.ja), T_(P.d[0], P.d[1], P.d[2]), 10000, { k: 'meet' });
       },
       plateOpen(k) {   // 這一角走得到嗎：第一塊（地縫那一塊）一直走得到；別塊要那一塊的關開了（打完把關的老怪，下一版）
         const B = this.back; if (!B || !k) return false; const z = B.plateAt(k.x, k.y); if (z === 0) return true;
@@ -1204,7 +1204,7 @@
         const s = this.st(), p = g.player; if (!this.canTieNW() || !g.under()) return false;
         s.nw = g.day(); this.addTrust(TRUST.knot); if (g.addCourage) g.addCourage(30, 'kill');   // 跟繫一角一樣：交情 +3、膽氣 +30
         if (g.renderer) g.renderer.shake = 0.35; if (root.SFX && SFX.fuse) SFX.fuse();
-        g.toast(T_('西北蹏通之維', 'Passing Hooves, northwest', '北西の蹏通の維'), T_('你把手上那截地維跟縫裡垂著的那一截接起來，在縫邊打了一個結。腳下這一塊紙繃緊了，遠處傳來骨頭擠著骨頭的聲音——朝三點鐘、靠圓心的那頭，有東西醒了。', 'You join the cord in your hand to the length hanging in the rift and tie a knot at its edge. The plate of paper under your feet draws taut, and far off comes the sound of bone grinding on bone: toward three o’clock, at the tip near the centre, something has woken.', '手の地維を裂け目に垂れたひと筋につなぎ、縁で結び目を作った。足もとの紙がぴんと張り、遠くで骨と骨がきしむ音がした。三時の方角、中心寄りの先で、何かが目を覚ました。'), 12000);
+        g.toast(T_('西北蹏通之維', 'Passing Hooves, northwest', '北西の蹏通の維'), T_('你把手上那截地維跟縫裡垂著的那一截接起來，在縫邊打了一個結。腳下這一塊紙繃緊了，遠處傳來骨頭擠著骨頭的聲音——朝三點鐘、靠圓心的那頭，有東西醒了。', 'You join the cord in your hand to the length hanging in the rift and tie a knot at its edge. The plate of paper under your feet draws taut, and far off comes the sound of bone grinding on bone: toward three o’clock, at the tip near the centre, something has woken.', '手の地維を裂け目に垂れたひと筋につなぎ、縁で結び目を作った。足もとの紙がぴんと張り、遠くで骨と骨がきしむ音がした。三時の方角、中心寄りの先で、何かが目を覚ました。'), 12000, { k: 'event', at: g.facing(), seal: '維' });
         const k = this.nwKnot(); if (root.CH2_GUIDE && root.CH2_GUIDE.onTied && k) root.CH2_GUIDE.onTied(this, g, k);
         g.barSig = ''; if (g.save) g.save(); return true;
       },
@@ -1216,7 +1216,7 @@
         const B = this.back, t = B && B.P && B.P.gates.find(o => o.a + '-' + o.b === key);
         if (t) for (let y = t.y - 3; y <= t.y + 3; y++) for (let x = t.x - 3; x <= t.x + 3; x++) if (B.shapeAt(x, y) === 'gate' && B.get(x, y) !== '坦') B.set(x, y, '坦');
         if (!quiet) { const to = key === '0-2' ? T_('東北的玄丘', 'Xuanqiu in the northeast', '北東の玄丘') : T_('東南、西南的大幽', 'Dayou in the southeast and southwest', '南東・南西の大幽');
-          g.toast(T_('關開了', 'A gate opens', '関が開いた'), T_('骨縫裡卡著的關鬆開了：往' + to + '的路通了。' + (t ? this.whereText(t.x, t.y) + '。' : ''), 'The gate jammed in the bone seam has loosened: the way to ' + to + ' is open.' + (t ? ' ' + this.whereText(t.x, t.y) + '.' : ''), '骨の縫い目に挟まっていた関が緩んだ：' + to + 'への道が通じた。' + (t ? this.whereText(t.x, t.y) + '。' : '')), 12000); }
+          g.toast(T_('關開了', 'A gate opens', '関が開いた'), T_('骨縫裡卡著的關鬆開了：往' + to + '的路通了。' + (t ? this.whereText(t.x, t.y) + '。' : ''), 'The gate jammed in the bone seam has loosened: the way to ' + to + ' is open.' + (t ? ' ' + this.whereText(t.x, t.y) + '.' : ''), '骨の縫い目に挟まっていた関が緩んだ：' + to + 'への道が通じた。' + (t ? this.whereText(t.x, t.y) + '。' : '')), 12000, { k: 'event', seal: '關' }); }
         g.barSig = ''; return true;
       },
       hatOut() { return g.under() && this.hatOutT > 0; },   // v0.10.40 窮奇撲首：燈帽滅著（game.js 的 hatLight() 問這裡）
@@ -1249,7 +1249,7 @@
         if (this.mode === 'first' || !this.back || this.noWinter) return;
         const s = this.st(), p = g.player; if (s.flip || s.end || !this.allTied()) return;
         if (this.ttHold()) {   // v0.10.74 饕餮還在：斗柄卡住，倒數等牠斃了才起（之前就在倒數的存檔照舊倒數）
-          if (!s.ttHeld) { s.ttHeld = g.day(); g.toast(T_('斗柄', 'The Dipper', '斗柄'), T_('四條維都繫上了，斗柄卻卡著不動：往圓心那頭有東西咬著。大幽塊尖的饕餮斃了，斗柄才往西北轉，三格回到西北。', 'All four cords are tied, yet the Dipper’s handle is stuck fast: something toward the centre has its teeth in it. Only once the taotie at the tip of Dayou is slain will the handle turn northwest, three notches back to the northwest.', '四本の維はすべて結ばれたのに、斗柄は引っかかって動かない。中心のほうで何かが噛みついている。大幽の先の饕餮を倒してはじめて斗柄は北西へ回り、三目盛りで北西に戻る。'), 9000); }
+          if (!s.ttHeld) { s.ttHeld = g.day(); g.toast(T_('斗柄', 'The Dipper', '斗柄'), T_('四條維都繫上了，斗柄卻卡著不動：往圓心那頭有東西咬著。大幽塊尖的饕餮斃了，斗柄才往西北轉，三格回到西北。', 'All four cords are tied, yet the Dipper’s handle is stuck fast: something toward the centre has its teeth in it. Only once the taotie at the tip of Dayou is slain will the handle turn northwest, three notches back to the northwest.', '四本の維はすべて結ばれたのに、斗柄は引っかかって動かない。中心のほうで何かが噛みついている。大幽の先の饕餮を倒してはじめて斗柄は北西へ回り、三目盛りで北西に戻る。'), 9000, { k: 'event', seal: '斗' }); }
           return;
         }
         if (!s.winter) { s.winter = { from: g.day(), said: WINTER.days };   // 這一天就是第一天（之前四條就繫齊的存檔，從讀檔那天算）
@@ -1258,18 +1258,18 @@
         const left = this.winterLeft();
         if (left > 0) {
           if (s.winter.said !== left) { s.winter.said = left;
-            g.toast(T_('斗柄', 'The Dipper’s handle', '斗柄'), left === 1 ? T_('斗柄又往西北轉了一格，再一格就回到西北：立冬，天柱斷的那一天。', 'The Dipper’s handle turns another notch northwest; one more and it is back at the northwest: the Start of Winter, the day the Pillar broke.', '斗柄がまた一目盛り北西へ回った。あと一目盛りで北西に戻る――立冬、天柱が折れた日だ。') : T_('斗柄又往西北轉了一格。還有' + NUMZH[left] + '格回到西北。', 'The Dipper’s handle turns another notch northwest. ' + CAP(NOTCH_EN(left)) + ' to the northwest.', '斗柄がまた一目盛り北西へ回った。北西まであと' + left + '目盛り。'), 9000); }
+            g.toast(T_('斗柄', 'The Dipper’s handle', '斗柄'), left === 1 ? T_('斗柄又往西北轉了一格，再一格就回到西北：立冬，天柱斷的那一天。', 'The Dipper’s handle turns another notch northwest; one more and it is back at the northwest: the Start of Winter, the day the Pillar broke.', '斗柄がまた一目盛り北西へ回った。あと一目盛りで北西に戻る――立冬、天柱が折れた日だ。') : T_('斗柄又往西北轉了一格。還有' + NUMZH[left] + '格回到西北。', 'The Dipper’s handle turns another notch northwest. ' + CAP(NOTCH_EN(left)) + ' to the northwest.', '斗柄がまた一目盛り北西へ回った。北西まであと' + left + '目盛り。'), 9000, { k: 'event', seal: '斗' }); }
           return;
         }
         if (g.paused || g.talking || p.dead || (root.CH2_CUT && CH2_CUT.on) || (root.CH2_END && CH2_END.on) || this.ending || (p.fight && !p.fight.away) || p.trial) return;   // 說話、過場、魔王戰中先等一等（v0.10.48 自查：逍遙掛著沒打完、人已走開的戰事不算，照 climbBlock()；原本立冬會一直等）
         if (p.sailing || p.swimming) { if (!this.winterWait) { this.winterWait = 1; g.message(T_('立冬到了。一上岸，地維就會把你拉下去。', 'The Start of Winter has come. The moment you are ashore, the cord of the earth will pull you down.', '立冬が来た。岸に上がったとたん、地維がお前を引きずり下ろす。')); } return; }
         this.winterWait = 0;
         if (!g.under()) {   // 在地上：順著地維拖下去（演下去的過場；演完 arrive，下一息在紙背開始翻）
-          if (!(this.pullT > g.world.time - 10)) { this.pullT = g.world.time; g.toast(T_('立冬', 'The Start of Winter', '立冬'), T_('地上颳起北風。天柱下的地縫一緊，地維把你拖了下去。', 'A north wind rises above. The rift beneath the Pillar draws tight, and the cord of the earth drags you down.', '表に北風が吹きはじめた。天柱の下の裂け目が締まり、地維がお前を引きずり下ろした。'), 9000); this.cross('back'); }
+          if (!(this.pullT > g.world.time - 10)) { this.pullT = g.world.time; g.toast(T_('立冬', 'The Start of Winter', '立冬'), T_('地上颳起北風。天柱下的地縫一緊，地維把你拖了下去。', 'A north wind rises above. The rift beneath the Pillar draws tight, and the cord of the earth drags you down.', '表に北風が吹きはじめた。天柱の下の裂け目が締まり、地維がお前を引きずり下ろした。'), 9000, { k: 'event', seal: '立冬' }); this.cross('back'); }
           return;
         }
         const o = this.riftO(); if (!o) return;
-        if (U.cheb(o.x, o.y, p.x, p.y) > BOUT.near) { const at = this.landing('back'); if (at) { this.switchTo('back', at[0], at[1]); g.toast(T_('立冬', 'The Start of Winter', '立冬'), T_('四股繩一齊繃緊，把你從紙背的另一頭拖回天柱下。', 'All four strands draw taut at once and drag you from the far side of the paper back beneath the Pillar.', '四本の縄がいっせいに張り、紙の裏の向こうから天柱の下へお前を引き戻した。'), 9000); } }
+        if (U.cheb(o.x, o.y, p.x, p.y) > BOUT.near) { const at = this.landing('back'); if (at) { this.switchTo('back', at[0], at[1]); g.toast(T_('立冬', 'The Start of Winter', '立冬'), T_('四股繩一齊繃緊，把你從紙背的另一頭拖回天柱下。', 'All four strands draw taut at once and drag you from the far side of the paper back beneath the Pillar.', '四本の縄がいっせいに張り、紙の裏の向こうから天柱の下へお前を引き戻した。'), 9000, { k: 'event', seal: '立冬' }); } }
         this.startFlip();
       },
       startFlip() {
@@ -1283,11 +1283,11 @@
           const read = s.named === 'read'; s.kinTold = g.day(); if (!s.named) { s.named = 'told'; s.namedDay = g.day(); } if (root.CH2_HELP && CH2_HELP.names) CH2_HELP.names(true);
           if (s.named === 'told') this.placeSteleA();   // v0.10.49 補救路（使用者：「試試看給一條補救路」）：上半截斷碑震出來，拼齊了叫他本名也算
           g.toast(T_('后土', 'Houtu', '后土'), read ? T_('「你讀到的，都是真的。」他握住總繩，第一次正眼看你。「我是共工的兒子。父親給我取的名字，叫句龍。」', '“What you read was all true.” He grips the headrope and looks you full in the face for the first time. “I am Gonggong’s son. The name my father gave me is Goulong.”', '「お前が読んだことは、みな本当だ」彼は総縄を握り、初めて真正面からお前を見た。「私は共工の子だ。父がつけた名は、句龍という」')
-            : T_('「我是后土。共工的兒子。」他握住總繩，第一次正眼看你。「土正是官名。父親給我取的名字，叫句龍。」', '“I am Houtu. Gonggong’s son.” He grips the headrope and looks you full in the face for the first time. “Tuzheng is an office. The name my father gave me is Goulong.”', '「私は后土。共工の子だ」彼は総縄を握り、初めて真正面からお前を見た。「土正は官の名だ。父がつけた名は、句龍という」'), 12000);
+            : T_('「我是后土。共工的兒子。」他握住總繩，第一次正眼看你。「土正是官名。父親給我取的名字，叫句龍。」', '“I am Houtu. Gonggong’s son.” He grips the headrope and looks you full in the face for the first time. “Tuzheng is an office. The name my father gave me is Goulong.”', '「私は后土。共工の子だ」彼は総縄を握り、初めて真正面からお前を見た。「土正は官の名だ。父がつけた名は、句龍という」'), 12000, { k: 'event', seal: '后土' });
         }
         if (g.renderer) g.renderer.shake = 0.5; if (root.SFX && SFX.fuse) SFX.fuse();
-        g.toast(T_('綱舉目張', 'Lift the headrope', '綱挙がれば目張る'), T_('四條維的繩頭都收到后土手裡。他走到地縫下，握住總繩。王逸注〈天問〉：「維，綱也。」《呂氏春秋·用民》：「壹引其紀，萬目皆起，壹引其綱，萬目皆張。」他一拉，紙開始翻。', 'The ends of all four cords have gathered in Houtu’s hands. He walks to the foot of the rift and grips the headrope. Wang Yi’s note on the Tianwen: “The cords are the headrope.” The Lüshi Chunqiu: “Pull the guide-line once and all the meshes rise; pull the headrope once and all the meshes open.” He pulls, and the paper begins to turn over.', '四本の維の端がみな后土の手に集まった。彼は裂け目の下へ歩み寄り、総縄を握る。王逸の〈天問〉注「維は綱なり」。《呂氏春秋·用民》「壹たび其の紀を引けば、万目皆起こり、壹たび其の綱を引けば、万目皆張る」。彼がひと引きすると、紙がめくれはじめた。'), 14000);
-        g.toast(T_('守紙', 'Hold the paper', '紙を守る'), T_('打：拿著兵器面向后土按 E，打光他的握力，他會鬆手幾息：紙停住、繩不繃，這時才聽得進話。剪：拿刀或劍面向一股繩按 E，翻得慢四分之一，可是那一角的結會鬆開，后土也看在眼裡。頂：面向地縫按住 E，翻得慢一半，一直掉力。四股繩隔一陣就一齊繃緊：先發紅，別站在繩上。說：趁他鬆手，跟他說話。土伯會一波一波來攔。不做事，紙就一直翻上去。', 'Strike: weapon in hand, face Houtu and press E; beat down his grip and he lets go for a few seconds: the paper stops, the strands go slack, and only then will he listen. Cut: hold a blade, face a strand and press E; the turning slows by a quarter, but that corner’s knot comes loose, and Houtu sees it. Brace: face the rift and hold E; the turning slows by half while your stamina drains. Every so often all four strands snap taut together: they glow red first, so don’t stand on them. Speak: while he has let go, talk to him. Tubo will come in waves to stop you. Do nothing, and the paper keeps turning.', '打つ：武器を持って后土に向かい E。握る力を打ち尽くせば、彼は数秒手を離す。紙は止まり、縄はゆるむ。そのときだけ話を聞く。切る：刀か剣を持って縄のひと筋に向かい E。めくれが四分の一遅くなるが、その隅の結び目がゆるみ、后土も見ている。支える：裂け目に向かって E を押し続ける。めくれが半分になり、力が減り続ける。ときどき四本の縄がいっせいに張る。先に赤くなるから、縄の上に立つな。話す：彼が手を離したすきに話しかける。土伯が波のように止めに来る。何もしなければ、紙はめくれ続ける。'), 18000);
+        g.toast(T_('綱舉目張', 'Lift the headrope', '綱挙がれば目張る'), T_('四條維的繩頭都收到后土手裡。他走到地縫下，握住總繩。王逸注〈天問〉：「維，綱也。」《呂氏春秋·用民》：「壹引其紀，萬目皆起，壹引其綱，萬目皆張。」他一拉，紙開始翻。', 'The ends of all four cords have gathered in Houtu’s hands. He walks to the foot of the rift and grips the headrope. Wang Yi’s note on the Tianwen: “The cords are the headrope.” The Lüshi Chunqiu: “Pull the guide-line once and all the meshes rise; pull the headrope once and all the meshes open.” He pulls, and the paper begins to turn over.', '四本の維の端がみな后土の手に集まった。彼は裂け目の下へ歩み寄り、総縄を握る。王逸の〈天問〉注「維は綱なり」。《呂氏春秋·用民》「壹たび其の紀を引けば、万目皆起こり、壹たび其の綱を引けば、万目皆張る」。彼がひと引きすると、紙がめくれはじめた。'), 14000, { k: 'event', seal: '綱' });
+        g.toast(T_('守紙', 'Hold the paper', '紙を守る'), T_('打：拿著兵器面向后土按 E，打光他的握力，他會鬆手幾息：紙停住、繩不繃，這時才聽得進話。剪：拿刀或劍面向一股繩按 E，翻得慢四分之一，可是那一角的結會鬆開，后土也看在眼裡。頂：面向地縫按住 E，翻得慢一半，一直掉力。四股繩隔一陣就一齊繃緊：先發紅，別站在繩上。說：趁他鬆手，跟他說話。土伯會一波一波來攔。不做事，紙就一直翻上去。', 'Strike: weapon in hand, face Houtu and press E; beat down his grip and he lets go for a few seconds: the paper stops, the strands go slack, and only then will he listen. Cut: hold a blade, face a strand and press E; the turning slows by a quarter, but that corner’s knot comes loose, and Houtu sees it. Brace: face the rift and hold E; the turning slows by half while your stamina drains. Every so often all four strands snap taut together: they glow red first, so don’t stand on them. Speak: while he has let go, talk to him. Tubo will come in waves to stop you. Do nothing, and the paper keeps turning.', '打つ：武器を持って后土に向かい E。握る力を打ち尽くせば、彼は数秒手を離す。紙は止まり、縄はゆるむ。そのときだけ話を聞く。切る：刀か剣を持って縄のひと筋に向かい E。めくれが四分の一遅くなるが、その隅の結び目がゆるみ、后土も見ている。支える：裂け目に向かって E を押し続ける。めくれが半分になり、力が減り続ける。ときどき四本の縄がいっせいに張る。先に赤くなるから、縄の上に立つな。話す：彼が手を離したすきに話しかける。土伯が波のように止めに来る。何もしなければ、紙はめくれ続ける。'), 18000, { k: 'event', seal: '守' });
         if (g.save) g.save();
       },
       flipGather() {   // 后土握總繩、噎鳴在旁邊：都走到地縫下
@@ -1473,9 +1473,9 @@
         this.flipTxt = ''; this.flipBar(); if (g.save) g.save();
       },
       endAfter(kind) {
-        if (kind === 'fan') g.toast(T_('翻', 'Turned over', '翻る'), T_('紙翻了過去，地上的光沉到底下，幽都翻到了上面。一回神，你又站在地縫旁，四條維都還繫著，總繩鬆著：回到了立冬前三天，斗柄退回三格。剪過的維、扣掉的交情都還原了。再過三天，又是立冬。', 'The paper turned over: the light above sank to the bottom and Youdu rose to the top. When you came to, you were standing by the rift again, all four cords still tied and the headrope slack: back to three days before the Start of Winter, the Dipper’s handle turned back three notches. Cut strands and lost trust are all restored. In three days it will be the Start of Winter again.', '紙はめくり返り、表の光は底に沈み、幽都が上になった。我に返ると、また裂け目のそばに立っていて、四本の維は結ばれたまま、総縄はゆるんでいる。立冬の三日前に戻り、斗柄は三目盛り戻った。切った維も、減った交情も元どおり。三日たてば、また立冬だ。'), 14000);
-        else if (kind === 'tou') g.toast(T_('透', 'Through', '透'), T_('光從四角的長明株穿過紙，兩面都亮著。從此紙背跟著地上的晝夜：地上白天，紙背也透著淡淡的天光，若華長得快一倍。地縫照舊上下得了。', 'Light passes through the paper from the ever-bright trees at the four corners, and both sides are lit. From now on the back keeps the days above: when it is day up there, faint daylight comes through down here, and the Ruo flowers grow back twice as fast. The rift can still be climbed both ways.', '四隅の長明株から光が紙を透し、両面とも明るい。これより紙の裏は表の昼夜とともにある。表が昼なら紙の裏にも淡い天の光が透り、若華は倍の速さで咲き戻る。裂け目はこれまでどおり上り下りできる。'), 16000);
-        else g.toast(T_('斷', 'Severed', '断'), T_('四股都斷了。紙不翻了，可是四角的結也都鬆了，后土留在黑裡。縫邊的地維斷了，地縫上下不得；若木的根通著兩面：在紙背的根下面向「根」按 E 爬上來，在地上點亮過的若木旁按 E 順著根下去。', 'All four strands are cut. The paper no longer turns, but the knots at the four corners have come loose, and Houtu is left in the dark. With the cord at the rift cut, the rift can’t be climbed either way; the Ruomu roots join the two sides: under a root on the back, face the root and press E to climb up; above ground, press E beside a Ruomu you lit to climb down its roots.', '四本とも切れた。紙はもうめくれないが、四隅の結び目もみなゆるみ、后土は闇に残された。裂け目の地維が切れたので、裂け目は上りも下りもできない。若木の根が両面をつないでいる。紙の裏では根の下で「根」に向かって E を押せば上がれ、表では灯した若木のそばで E を押せば根を伝って下りられる。'), 18000);
+        if (kind === 'fan') g.toast(T_('翻', 'Turned over', '翻る'), T_('紙翻了過去，地上的光沉到底下，幽都翻到了上面。一回神，你又站在地縫旁，四條維都還繫著，總繩鬆著：回到了立冬前三天，斗柄退回三格。剪過的維、扣掉的交情都還原了。再過三天，又是立冬。', 'The paper turned over: the light above sank to the bottom and Youdu rose to the top. When you came to, you were standing by the rift again, all four cords still tied and the headrope slack: back to three days before the Start of Winter, the Dipper’s handle turned back three notches. Cut strands and lost trust are all restored. In three days it will be the Start of Winter again.', '紙はめくり返り、表の光は底に沈み、幽都が上になった。我に返ると、また裂け目のそばに立っていて、四本の維は結ばれたまま、総縄はゆるんでいる。立冬の三日前に戻り、斗柄は三目盛り戻った。切った維も、減った交情も元どおり。三日たてば、また立冬だ。'), 14000, { k: 'event', seal: '翻' });
+        else if (kind === 'tou') g.toast(T_('透', 'Through', '透'), T_('光從四角的長明株穿過紙，兩面都亮著。從此紙背跟著地上的晝夜：地上白天，紙背也透著淡淡的天光，若華長得快一倍。地縫照舊上下得了。', 'Light passes through the paper from the ever-bright trees at the four corners, and both sides are lit. From now on the back keeps the days above: when it is day up there, faint daylight comes through down here, and the Ruo flowers grow back twice as fast. The rift can still be climbed both ways.', '四隅の長明株から光が紙を透し、両面とも明るい。これより紙の裏は表の昼夜とともにある。表が昼なら紙の裏にも淡い天の光が透り、若華は倍の速さで咲き戻る。裂け目はこれまでどおり上り下りできる。'), 16000, { k: 'event', seal: '透' });
+        else g.toast(T_('斷', 'Severed', '断'), T_('四股都斷了。紙不翻了，可是四角的結也都鬆了，后土留在黑裡。縫邊的地維斷了，地縫上下不得；若木的根通著兩面：在紙背的根下面向「根」按 E 爬上來，在地上點亮過的若木旁按 E 順著根下去。', 'All four strands are cut. The paper no longer turns, but the knots at the four corners have come loose, and Houtu is left in the dark. With the cord at the rift cut, the rift can’t be climbed either way; the Ruomu roots join the two sides: under a root on the back, face the root and press E to climb up; above ground, press E beside a Ruomu you lit to climb down its roots.', '四本とも切れた。紙はもうめくれないが、四隅の結び目もみなゆるみ、后土は闇に残された。裂け目の地維が切れたので、裂け目は上りも下りもできない。若木の根が両面をつないでいる。紙の裏では根の下で「根」に向かって E を押せば上がれ、表では灯した若木のそばで E を押せば根を伝って下りられる。'), 18000, { k: 'event', seal: '斷' });
       },
       severed() { const e = this.st().end; return !!(e && e.kind === 'duan'); },   // v0.10.16 斷之後：地縫上下不得，靠若木的根
       dayGlow() { const e = this.st().end; return e && e.kind === 'tou' && g.under() ? this.sun() : 0; },   // v0.10.16 透之後：紙背跟著地上的晝夜，有淡淡的天光
@@ -1563,7 +1563,7 @@
       arrive(side, first) {   // 「幽都」「天柱下」每次都出現（〈一百四十〉使用者定）
         if (side === 'back') this.arriveT = g.world.time;   // v0.10.46 三塊的名字等這一張看一會兒再出
         if (side === 'back') {
-          g.toast(T_('幽　都', 'Y o u d u', '幽　都'), T_('紙背。終日黑天，看得見的，只有你的燈照到的地方。' + (first ? '燈帽變了：火換成淡金色，照得更遠、燒得更久（一根蠟燭兩千息）。地縫兩頭蹲著兩隻黃獸。' : ''), 'The back of the paper. Here it is always night: all you can see is what your lamp lights.' + (first ? ' Your lamp hat has changed: its flame is pale gold now, reaching further and burning longer (2000 seconds a candle). Two yellow beasts crouch at either end of the rift.' : ''), '紙の裏。一日中暗く、見えるのは自分の灯が照らすところだけ。' + (first ? '灯の帽子が変わった：火は淡い金色になり、より遠くを照らし、より長く燃える（蝋燭一本で二千秒）。裂け目の両端に黄獣が二頭うずくまっている。' : '')), first ? 12000 : 6000);
+          g.toast(T_('幽　都', 'Y o u d u', '幽　都'), T_('紙背。終日黑天，看得見的，只有你的燈照到的地方。' + (first ? '燈帽變了：火換成淡金色，照得更遠、燒得更久（一根蠟燭兩千息）。地縫兩頭蹲著兩隻黃獸。' : ''), 'The back of the paper. Here it is always night: all you can see is what your lamp lights.' + (first ? ' Your lamp hat has changed: its flame is pale gold now, reaching further and burning longer (2000 seconds a candle). Two yellow beasts crouch at either end of the rift.' : ''), '紙の裏。一日中暗く、見えるのは自分の灯が照らすところだけ。' + (first ? '灯の帽子が変わった：火は淡い金色になり、より遠くを照らし、より長く燃える（蝋燭一本で二千秒）。裂け目の両端に黄獣が二頭うずくまっている。' : '')), first ? 12000 : 6000, { k: 'event', seal: '幽都' });
         } else {
           g.toast(T_('天柱下', 'Beneath the Pillar of Heaven', '天柱の下'), T_('回到地上。地維還繫在縫邊，面向地縫按 E 就再下去。', 'Back above ground. The cord of the earth is still tied at the edge of the rift; face it and press E to go down again.', '表に戻った。地維はまだ裂け目の縁に結んである。裂け目に向かって E を押せば、また下りる。'), 6000);
         }
@@ -1634,7 +1634,7 @@
           const at = B.knotPost(k); if (!at || U.cheb(at[0], at[1], p.x, p.y) > TUBO.near || U.cheb(at[0], at[1], p.x, p.y) < 6) continue;
           this.spawnTubo({ id }, at[0], at[1]);
         }
-        if (!s.blackTip && B.get(p.x, p.y) === '黑') { s.blackTip = g.day(); g.toast(T_('黑水', 'Black water', '黒水'), T_('走得出來，身上帶的不濕不壞；可是站在黑水裡扔的東西，沉下去就找不回來了。要扔，先上岸。', 'You can wade out, and what you carry stays dry and whole; but anything you discard while standing in black water sinks and can’t be recovered. To discard things, step ashore first.', '歩いて出られるし、身につけたものは濡れも傷みもしない。けれど黒水の中で捨てた物は沈んで取り戻せない。捨てるなら、まず岸に上がる。'), 9000); }   // v0.10.54 第一次踩進黑水提醒一回
+        if (!s.blackTip && B.get(p.x, p.y) === '黑') { s.blackTip = g.day(); g.toast(T_('黑水', 'Black water', '黒水'), T_('走得出來，身上帶的不濕不壞；可是站在黑水裡扔的東西，沉下去就找不回來了。要扔，先上岸。', 'You can wade out, and what you carry stays dry and whole; but anything you discard while standing in black water sinks and can’t be recovered. To discard things, step ashore first.', '歩いて出られるし、身につけたものは濡れも傷みもしない。けれど黒水の中で捨てた物は沈んで取り戻せない。捨てるなら、まず岸に上がる。'), 9000, { k: 'meet' }); }   // v0.10.54 第一次踩進黑水提醒一回
         if (s.blood && B.get(p.x, p.y) === '黑') {   // 黑水洗掉血手印
           delete s.blood; g.fx.push({ type: 'float', x: p.x, y: p.y - 0.3, text: T_('洗淨', 'washed', '洗い流した'), color: '#7f9cb4', t: 0, dur: 1 });
           g.message(T_('黑水把土伯的血手印洗掉了。牠又只能看著光找你。', 'The black water washes off the Tubo’s bloody handprint. Now it can only find you by your light again.', '黒水が土伯の血の手形を洗い落とした。これでまた、光を頼りにしか探せない。'));
@@ -1706,7 +1706,7 @@
         if (e.type !== '土伯') return false;
         const s = this.st(); s.tubo = s.tubo || {}; s.tubo[e.gate === undefined ? 'x' : e.gate] = g.day();
         this.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(40, 'kill');
-        g.toast(T_('土伯斃', 'Tubo slain', '土伯を倒した'), T_('九屈的身子癱在根門口，三隻眼閉上了。膽氣 +', 'Its nine-coiled body slumps across the root gate, and its three eyes close. Courage +', '九つに屈した身が根の門に崩れ、三つの眼が閉じた。胆力 +') + g.shown('cour', got) + T_('。這道門以後沒有土伯守了。', '. No Tubo will keep this gate again.', '。この門を守る土伯はもういない。'), 6000);
+        g.toast(T_('土伯斃', 'Tubo slain', '土伯を倒した'), T_('九屈的身子癱在根門口，三隻眼閉上了。膽氣 +', 'Its nine-coiled body slumps across the root gate, and its three eyes close. Courage +', '九つに屈した身が根の門に崩れ、三つの眼が閉じた。胆力 +') + g.shown('cour', got) + T_('。這道門以後沒有土伯守了。', '. No Tubo will keep this gate again.', '。この門を守る土伯はもういない。'), 6000, { k: 'event', at: { x: e.x, y: e.y }, seal: '土伯' });
         if (root.SFX && SFX.fuse) SFX.fuse();
         return true;
       },
@@ -1723,7 +1723,7 @@
         if (e.type !== '土伯' || !g.under() || this.calm()) return;
         const s = this.st(), first = !s.bloodTip; if (s.blood) return;
         s.blood = { day: g.day() };
-        if (first) { s.bloodTip = 1; g.toast(T_('血手印', 'A bloody handprint', '血の手形'), T_('土伯手上的血抹在你身上了（〈招魂〉「敦脄血拇」）。之後你走到哪牠都知道，不必看見你、也不必看見光，還會離開門口一路追。到黑水裡洗掉：縫邊東南就有一窪。', 'The blood on the Tubo’s hand is smeared on you (“bloody thumbs”, Summons of the Soul). From now on it knows where you are wherever you go — it doesn’t need to see you or your light, and it will leave its gate to follow. Wash it off in black water: there is a pool just southeast of the rift.', '土伯の手の血がお前になすりつけられた（〈招魂〉「敦脄血拇」）。これからはどこへ行っても居場所を知られる。姿も光も見えなくてよく、門を離れてどこまでも追ってくる。黒水で洗い落とせ。裂け目の南東に一つ溜まりがある。'), 12000); }
+        if (first) { s.bloodTip = 1; g.toast(T_('血手印', 'A bloody handprint', '血の手形'), T_('土伯手上的血抹在你身上了（〈招魂〉「敦脄血拇」）。之後你走到哪牠都知道，不必看見你、也不必看見光，還會離開門口一路追。到黑水裡洗掉：縫邊東南就有一窪。', 'The blood on the Tubo’s hand is smeared on you (“bloody thumbs”, Summons of the Soul). From now on it knows where you are wherever you go — it doesn’t need to see you or your light, and it will leave its gate to follow. Wash it off in black water: there is a pool just southeast of the rift.', '土伯の手の血がお前になすりつけられた（〈招魂〉「敦脄血拇」）。これからはどこへ行っても居場所を知られる。姿も光も見えなくてよく、門を離れてどこまでも追ってくる。黒水で洗い落とせ。裂け目の南東に一つ溜まりがある。'), 12000, { warn: true }); }
         else g.message(T_('又被抹上了血手印。', 'Another bloody handprint.', 'また血の手形をつけられた。'));
       },
       rootTick() {   // 走到若木的根下（若華三格內）：第一段的目的地
@@ -1734,7 +1734,7 @@
         if (s.roots[gt.id]) return;
         const first = !Object.keys(s.roots).length; s.roots[gt.id] = g.day(); if (first) s.root1 = g.day();
         if (first && !s.houtu && this.mode !== 'first') s.houtu = { gate: gt.id, due: U.r4(g.world.time + 2.5) };   // v0.10.7：后土在第一條根下，兩息半後開口
-        g.toast(T_('若木之根', 'The root of a Ruomu tree', '若木の根'), T_('若木的根從頭頂垂下來，根梢開著若華，自己亮著——〈天問〉「羲和之未揚，若華何光？」這裡是地上那棵若木的正下方。土伯守在門口，不進來。' + (first ? '找到光了。' : ''), 'Ruomu roots hang from overhead, and at their tips the Ruo flowers glow on their own: “Before Xihe has risen, how does the Ruo flower shine?” (Tianwen). You are right under the Ruomu tree on the surface. The Tubo keeps the gate and does not come in.' + (first ? ' You have found light.' : ''), '若木の根が頭上から垂れ、根の先に若華が咲いて自ら光っている。〈天問〉「羲和の未だ揚がらざるに、若華何ぞ光る」。ここは表の若木の真下だ。土伯は門を守り、中へは入ってこない。' + (first ? '光を見つけた。' : '')), first ? 12000 : 6000);
+        g.toast(T_('若木之根', 'The root of a Ruomu tree', '若木の根'), T_('若木的根從頭頂垂下來，根梢開著若華，自己亮著——〈天問〉「羲和之未揚，若華何光？」這裡是地上那棵若木的正下方。土伯守在門口，不進來。' + (first ? '找到光了。' : ''), 'Ruomu roots hang from overhead, and at their tips the Ruo flowers glow on their own: “Before Xihe has risen, how does the Ruo flower shine?” (Tianwen). You are right under the Ruomu tree on the surface. The Tubo keeps the gate and does not come in.' + (first ? ' You have found light.' : ''), '若木の根が頭上から垂れ、根の先に若華が咲いて自ら光っている。〈天問〉「羲和の未だ揚がらざるに、若華何ぞ光る」。ここは表の若木の真下だ。土伯は門を守り、中へは入ってこない。' + (first ? '光を見つけた。' : '')), first ? 12000 : 6000, { k: 'event', seal: '若木' });
         if (g.save) g.save();
       },
       // ---------- 存讀 ----------
@@ -1751,7 +1751,7 @@
           this.back.time = g.front.time; try { this.backEnts.restore(b.ents); } catch (e) { /* ignore */ }
         }
         { const had = !!this.st().crack || Array.isArray(p.crack); if (p.key2 && p.gongStele) this.placeCrack();   // v0.10.48 自查：打完第一章才有第二章的舊存檔，地縫原本不出聲就開了
-          if (!had && this.st().crack && !this.st().been) setTimeout(() => g.toast(T_('天柱下裂開了', 'The rift beneath the Pillar has opened', '天柱の下が裂けた'), g.keyText(), 16000), 2500); }
+          if (!had && this.st().crack && !this.st().been) setTimeout(() => g.toast(T_('天柱下裂開了', 'The rift beneath the Pillar has opened', '天柱の下が裂けた'), g.keyText(), 16000, { k: 'sys' }), 2500); }
         this.applyKnots();   // v0.10.9 繫過的維：若華亮一點、斷維寫成結
         if (root.CH2_HUNDUN && root.CH2_HUNDUN.fixOld) { try { root.CH2_HUNDUN.fixOld(this); } catch (e) { console.error(e); } }   // v0.10.84（檢查報告 12-01 ③）舊存檔鑿完以後九格都是天窗：只留七竅
         { const st = this.st(); if (st.trust === undefined) st.trust = U.r4(TRUST.knot * this.knotCount() + (st.houtu && st.houtu.told ? TRUST.talk : 0)); const T0 = st.trees || {}; for (const id in T0) { const t = T0[id]; if (t && t.grown && this.back && this.back.get(t.x, t.y) !== '株') this.back.set(t.x, t.y, '株'); } }   // v0.10.12：v0.10.11 以前的存檔照繫過的維補交情

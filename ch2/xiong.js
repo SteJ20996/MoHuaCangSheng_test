@@ -152,7 +152,7 @@
     const L = lair(C); if (!L) return;
     if (U.cheb(p.x, p.y, L.x, L.y) <= CLAW.calc) {   // v0.10.42 爪痕：走近了才算（算一次約兩三百毫秒）；走到三格內說一聲
       const cl = claws(C);
-      if (!s.clawTip && cl.some(m => U.cheb(m.x, m.y, p.x, p.y) <= CLAW.tipR)) { s.clawTip = g.day(); g.toast(T_('爪痕', 'Claw marks', '爪痕'), T_('地上一道一道的爪痕，越往圓心越新。牠剛剛從縫裡抽出身子——順著爪痕走，就是塊尖的大廳。', 'Claw marks score the ground, one after another, fresher the nearer the centre. It has only just pulled itself out of the seam: follow the marks and you reach the hall at the tip.', '地面に爪の跡が幾筋も続いている。円の中心へ近づくほど新しい。あいつは縫い目から身を抜いたばかりだ——爪痕をたどれば、先の大広間に着く。'), 9000); }
+      if (!s.clawTip && cl.some(m => U.cheb(m.x, m.y, p.x, p.y) <= CLAW.tipR)) { s.clawTip = g.day(); g.toast(T_('爪痕', 'Claw marks', '爪痕'), T_('地上一道一道的爪痕，越往圓心越新。牠剛剛從縫裡抽出身子——順著爪痕走，就是塊尖的大廳。', 'Claw marks score the ground, one after another, fresher the nearer the centre. It has only just pulled itself out of the seam: follow the marks and you reach the hall at the tip.', '地面に爪の跡が幾筋も続いている。円の中心へ近づくほど新しい。あいつは縫い目から身を抜いたばかりだ——爪痕をたどれば、先の大広間に着く。'), 9000, { k: 'meet' }); }
     }
     let e = alive(C);
     if (!e && U.cheb(p.x, p.y, L.x, L.y) <= QQ.wake) {
@@ -163,7 +163,7 @@
     if (!e) return;
     if (!e.awake && U.cheb(p.x, p.y, L.x, L.y) <= QQ.leash) {
       e.awake = true;
-      if (!s.qqSeen) { s.qqSeen = g.day(); g.toast(T_('窮奇', 'Qiongqi', '窮奇'), T_('塊尖的大廳裡，一隻生翼的虎從骨縫裡抽出身子。〈海內北經〉「窮奇狀如虎，有翼，食人從首始」——牠一撲先撲頭，燈帽會滅：帶著螢囊或若華。牠有翼，壁擋不住：振翅一飛，會落到你背後再撲——看見牠飛起來就轉身。', 'In the great hall at the tip, a winged tiger drags itself out of the bone seam. “Qiongqi looks like a tiger, has wings, and eats people head first.” It goes for your head and puts out your lamp hat: carry a firefly bag or a Ruo flower. It has wings and walls won’t stop it: when it takes off it lands behind you and springs again — when you see it rise, turn around.', '先の大広間で、翼のある虎が骨の縫い目から身を引き抜いた。〈海内北経〉「窮奇は状虎の如く、翼有り、人を食ふに首より始む」——まず頭に飛びかかり、灯の帽子を消す。螢囊か若華を持て。翼があり、壁では止まらない。飛び立てばお前の背後に降りてまた襲う——舞い上がったら振り向け。'), 14000); }
+      if (!s.qqSeen) { s.qqSeen = g.day(); g.toast(T_('窮奇', 'Qiongqi', '窮奇'), T_('塊尖的大廳裡，一隻生翼的虎從骨縫裡抽出身子。〈海內北經〉「窮奇狀如虎，有翼，食人從首始」——牠一撲先撲頭，燈帽會滅：帶著螢囊或若華。牠有翼，壁擋不住：振翅一飛，會落到你背後再撲——看見牠飛起來就轉身。', 'In the great hall at the tip, a winged tiger drags itself out of the bone seam. “Qiongqi looks like a tiger, has wings, and eats people head first.” It goes for your head and puts out your lamp hat: carry a firefly bag or a Ruo flower. It has wings and walls won’t stop it: when it takes off it lands behind you and springs again — when you see it rise, turn around.', '先の大広間で、翼のある虎が骨の縫い目から身を引き抜いた。〈海内北経〉「窮奇は状虎の如く、翼有り、人を食ふに首より始む」——まず頭に飛びかかり、灯の帽子を消す。螢囊か若華を持て。翼があり、壁では止まらない。飛び立てばお前の背後に降りてまた襲う——舞い上がったら振り向け。'), 14000, { k: 'event', seal: '窮奇' }); }
     }
   }
 
@@ -177,7 +177,7 @@
     }
     if (!e || e.awake || U.cheb(p.x, p.y, L.x, L.y) > TW.leash) return;
     e.awake = true; e.idle = 0;
-    if (!s.twSeen) { s.twSeen = g.day(); g.toast(T_('檮杌', 'Taowu', '檮杌'), T_('玄丘塊尖的大廳裡，一隻像虎的東西從骨縫裡抬起頭，身後拖著一條長尾。〈左傳〉：「顓頊有不才子，不可教訓，不知話言，告之則頑，舍之則嚚。」同一樣兵器連打，牠一下比一下頑，刀、劍、斧、戈換著打；放著牠不打，牠就吼，吼得你手一鬆、兵器脫手。', 'In the great hall at the tip of Xuanqiu, something like a tiger lifts its head out of the bone seam, a long tail dragging behind it. The Zuozhuan: “Zhuanxu had a worthless son who could not be taught and did not understand speech; told, it grew stubborn, left alone, it bawled.” Hit it with the same weapon again and again and it grows more stubborn each time: switch between saber, sword, axe and dagger-axe. Leave it alone and it roars, and the weapon jolts out of your hand.', '玄丘の先の大広間で、虎のようなものが骨の縫い目から頭をもたげた。後ろに長い尾を引いている。〈左伝〉「顓頊に不才の子有り、教訓すべからず、話言を知らず、之に告ぐれば則ち頑、之を舎けば則ち嚚」。同じ武器で打ち続けると一打ごとに頑なになる。刀・剣・斧・戈を持ち替えて打て。放っておけば吼え、その声に手がゆるんで武器を落とす。'), 16000); }
+    if (!s.twSeen) { s.twSeen = g.day(); g.toast(T_('檮杌', 'Taowu', '檮杌'), T_('玄丘塊尖的大廳裡，一隻像虎的東西從骨縫裡抬起頭，身後拖著一條長尾。〈左傳〉：「顓頊有不才子，不可教訓，不知話言，告之則頑，舍之則嚚。」同一樣兵器連打，牠一下比一下頑，刀、劍、斧、戈換著打；放著牠不打，牠就吼，吼得你手一鬆、兵器脫手。', 'In the great hall at the tip of Xuanqiu, something like a tiger lifts its head out of the bone seam, a long tail dragging behind it. The Zuozhuan: “Zhuanxu had a worthless son who could not be taught and did not understand speech; told, it grew stubborn, left alone, it bawled.” Hit it with the same weapon again and again and it grows more stubborn each time: switch between saber, sword, axe and dagger-axe. Leave it alone and it roars, and the weapon jolts out of your hand.', '玄丘の先の大広間で、虎のようなものが骨の縫い目から頭をもたげた。後ろに長い尾を引いている。〈左伝〉「顓頊に不才の子有り、教訓すべからず、話言を知らず、之に告ぐれば則ち頑、之を舎けば則ち嚚」。同じ武器で打ち続けると一打ごとに頑なになる。刀・剣・斧・戈を持ち替えて打て。放っておけば吼え、その声に手がゆるんで武器を落とす。'), 16000, { k: 'event', seal: '檮杌' }); }
   }
   function tickTT(C, g, s, p) {   // v0.10.51 饕餮：走近大幽的塊尖才生出來；三十四格內醒
     const L = lair(C, 1); if (!L) return;
@@ -189,7 +189,7 @@
     }
     if (!e || e.awake || U.cheb(p.x, p.y, L.x, L.y) > TT.leash) return;
     e.awake = true;
-    if (!s.ttSeen) { s.ttSeen = g.day(); g.toast(T_('饕餮', 'Taotie', '饕餮'), T_('大幽塊尖的大廳裡，骨縫卡著一顆好大的頭，沒有身子。《呂氏春秋》：「周鼎著饕餮，有首無身，食人未咽，害及其身。」刀兵砍在牠臉上像砍在鼎上，傷不了。牠咬的是你手上（囊裡選中的那一樣）的東西：拿著土伯角、柱石、角燈這類尖的硬的，牠一口咬下去，傷的是自己——可是牠得夠餓：頭上的「飽」「饞」「饕」越往後，咬得越遠、越狠，傷自己也越重。拿著吃的，牠吞了吃的就不咬你，也餓得慢些。什麼都沒拿，牠咬你，還從囊裡叼走東西。', 'In the great hall at the tip of Dayou, a huge head is wedged in the bone seam, with no body. “The Zhou cauldrons bear the taotie: a head and no body; it eats a man, and before it can swallow, the harm reaches its own body” (Lüshi Chunqiu). Blades on its face are like blades on bronze: they do nothing. It bites whatever you are holding (the thing selected in your bag). Hold something sharp and hard — a Tubo horn, a pillar stone, a horn lantern — and its bite hurts itself, but only if it is hungry enough: the further it goes from sated to craving to ravenous, the further and harder it bites, and the worse it hurts itself. Hold food and it swallows the food instead of you, and its hunger eases. Hold nothing of the sort and it bites you, and snatches something from your bag.', '大幽の先の大広間で、骨の縫い目に大きな頭が挟まっている。身体はない。『呂氏春秋』「周鼎に饕餮を著す、首有りて身無し、人を食らひて未だ咽まざるに、害其の身に及ぶ」。刃は鼎を斬るようで、まったく効かない。噛みつくのは手に持ったもの（袋で選んでいるもの）だ。土伯角・柱石・角灯のような尖った硬いものを持てば、噛んだ自分が傷つく——ただし十分に飢えていなければならない。頭上の「飽」「饞」「饕」が先へ進むほど、遠くまで、強く噛み、自分の傷も深い。食べ物を持てば食べ物を呑んでお前には噛みつかず、飢えも和らぐ。何も持たなければお前に噛みつき、袋から何かをくわえていく。'), 20000); }
+    if (!s.ttSeen) { s.ttSeen = g.day(); g.toast(T_('饕餮', 'Taotie', '饕餮'), T_('大幽塊尖的大廳裡，骨縫卡著一顆好大的頭，沒有身子。《呂氏春秋》：「周鼎著饕餮，有首無身，食人未咽，害及其身。」刀兵砍在牠臉上像砍在鼎上，傷不了。牠咬的是你手上（囊裡選中的那一樣）的東西：拿著土伯角、柱石、角燈這類尖的硬的，牠一口咬下去，傷的是自己——可是牠得夠餓：頭上的「飽」「饞」「饕」越往後，咬得越遠、越狠，傷自己也越重。拿著吃的，牠吞了吃的就不咬你，也餓得慢些。什麼都沒拿，牠咬你，還從囊裡叼走東西。', 'In the great hall at the tip of Dayou, a huge head is wedged in the bone seam, with no body. “The Zhou cauldrons bear the taotie: a head and no body; it eats a man, and before it can swallow, the harm reaches its own body” (Lüshi Chunqiu). Blades on its face are like blades on bronze: they do nothing. It bites whatever you are holding (the thing selected in your bag). Hold something sharp and hard — a Tubo horn, a pillar stone, a horn lantern — and its bite hurts itself, but only if it is hungry enough: the further it goes from sated to craving to ravenous, the further and harder it bites, and the worse it hurts itself. Hold food and it swallows the food instead of you, and its hunger eases. Hold nothing of the sort and it bites you, and snatches something from your bag.', '大幽の先の大広間で、骨の縫い目に大きな頭が挟まっている。身体はない。『呂氏春秋』「周鼎に饕餮を著す、首有りて身無し、人を食らひて未だ咽まざるに、害其の身に及ぶ」。刃は鼎を斬るようで、まったく効かない。噛みつくのは手に持ったもの（袋で選んでいるもの）だ。土伯角・柱石・角灯のような尖った硬いものを持てば、噛んだ自分が傷つく——ただし十分に飢えていなければならない。頭上の「飽」「饞」「饕」が先へ進むほど、遠くまで、強く噛み、自分の傷も深い。食べ物を持てば食べ物を呑んでお前には噛みつかず、飢えも和らぐ。何も持たなければお前に噛みつき、袋から何かをくわえていく。'), 20000, { k: 'event', seal: '饕餮' }); }
   }
   function takeK(C, g, e, tool) {   // v0.10.47 game.js 的 strike() 問這裡：告之則頑——同一樣兵器連打，一下比一下打不動；換一樣兵器就重新算。打到了就不嚚
     if (e && e.type === '饕餮') {   // v0.10.51 周鼎著饕餮：刀兵完全傷不了
@@ -203,7 +203,7 @@
     const k = U.r4(Math.max(TW.wanMin, 1 - TW.wan * w.n));
     if (w.n > 0) {
       g.fx.push({ type: 'float', x: e.x + 0.4, y: e.y - 0.9, text: T_('頑', 'stubborn', '頑'), color: '#c9b48a', t: 0, dur: 0.8 });
-      const s = st(C); if (!s.twWanTip) { s.twWanTip = g.day(); g.toast(T_('告之則頑', 'Told, it grows stubborn', '之に告ぐれば則ち頑'), T_('同一樣兵器連打，檮杌一下比一下頑：這一下只吃到' + ({ 0.75: '七成五', 0.5: '五成', 0.25: '兩成五' }[k] || Math.round(k * 100) + '%') + '。換一樣兵器，就重新算。', 'Strike Taowu with the same weapon again and it grows more stubborn each time: this blow did only ' + Math.round(k * 100) + '%. Switch to another weapon and it starts over.', '同じ武器で打ち続けると、檮杌は一打ごとに頑なになる。この一打は' + Math.round(k * 100) + '％しか効かない。武器を持ち替えれば、また元どおり。'), 9000); }
+      const s = st(C); if (!s.twWanTip) { s.twWanTip = g.day(); g.toast(T_('告之則頑', 'Told, it grows stubborn', '之に告ぐれば則ち頑'), T_('同一樣兵器連打，檮杌一下比一下頑：這一下只吃到' + ({ 0.75: '七成五', 0.5: '五成', 0.25: '兩成五' }[k] || Math.round(k * 100) + '%') + '。換一樣兵器，就重新算。', 'Strike Taowu with the same weapon again and it grows more stubborn each time: this blow did only ' + Math.round(k * 100) + '%. Switch to another weapon and it starts over.', '同じ武器で打ち続けると、檮杌は一打ごとに頑なになる。この一打は' + Math.round(k * 100) + '％しか効かない。武器を持ち替えれば、また元どおり。'), 9000, { warn: true }); }
     }
     return k;
   }
@@ -365,7 +365,7 @@
       if (C.addTrust) C.addTrust(3);
       if (g.renderer) g.renderer.shake = 0.6; if (root.SFX && SFX.fuse) SFX.fuse();
       const back = disgorge(g, s); delete s.tt;   // 聚斂積實：叼走的全吐出來
-      g.toast(T_('饕餮斃', 'Taotie slain', '饕餮を倒した'), T_('那顆頭張著嘴僵住了，再也合不攏' + (back ? '，叼走的東西一件一件吐了出來' : '') + '。卡著牠的骨縫鬆開了——是往圓心的那一截。' + (hold ? '斗柄跟著鬆了，往西北轉了一格：還有三格回到西北。' : '') + '膽氣 +', 'The head freezes with its jaws open and will never close them again' + (back ? ', and everything it snatched comes back up, piece by piece' : '') + '. The bone seam that held it works loose: the stretch that runs toward the centre. ' + (hold ? 'The Dipper’s handle comes loose with it and turns a notch northwest: three notches to go. ' : '') + 'Courage +', 'その頭は口を開けたまま固まり、もう閉じない' + (back ? '。くわえていったものが一つずつ吐き出された' : '') + '。挟んでいた骨の縫い目が緩んだ——中心へ向かう一節だ。' + (hold ? '斗柄もいっしょに緩み、北西へ一目盛り回った。北西まであと三目盛り。' : '') + '胆力 +') + g.shown('cour', got), 9000);
+      g.toast(T_('饕餮斃', 'Taotie slain', '饕餮を倒した'), T_('那顆頭張著嘴僵住了，再也合不攏' + (back ? '，叼走的東西一件一件吐了出來' : '') + '。卡著牠的骨縫鬆開了——是往圓心的那一截。' + (hold ? '斗柄跟著鬆了，往西北轉了一格：還有三格回到西北。' : '') + '膽氣 +', 'The head freezes with its jaws open and will never close them again' + (back ? ', and everything it snatched comes back up, piece by piece' : '') + '. The bone seam that held it works loose: the stretch that runs toward the centre. ' + (hold ? 'The Dipper’s handle comes loose with it and turns a notch northwest: three notches to go. ' : '') + 'Courage +', 'その頭は口を開けたまま固まり、もう閉じない' + (back ? '。くわえていったものが一つずつ吐き出された' : '') + '。挟んでいた骨の縫い目が緩んだ——中心へ向かう一節だ。' + (hold ? '斗柄もいっしょに緩み、北西へ一目盛り回った。北西まであと三目盛り。' : '') + '胆力 +') + g.shown('cour', got), 9000, { k: 'event', at: { x: e.x, y: e.y }, seal: '饕餮' });
       g.barSig = ''; if (g.save) g.save();
       return true;
     }
@@ -374,7 +374,7 @@
       C.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(TW.cour, 'kill');
       if (C.addTrust) C.addTrust(3);
       if (g.renderer) g.renderer.shake = 0.6; if (root.SFX && SFX.fuse) SFX.fuse();
-      g.toast(T_('檮杌斃', 'Taowu slain', '檮杌を倒した'), T_('拖著長尾的東西倒在塊尖上，再也吼不出聲。牠的骨頭從縫口鬆開。膽氣 +', 'The long-tailed thing falls at the tip and roars no more. Its bones loosen from the seam. Courage +', '長い尾を引くものが先に倒れ、もう吼えない。骨が縫い目から緩んでいく。胆力 +') + g.shown('cour', got), 9000);
+      g.toast(T_('檮杌斃', 'Taowu slain', '檮杌を倒した'), T_('拖著長尾的東西倒在塊尖上，再也吼不出聲。牠的骨頭從縫口鬆開。膽氣 +', 'The long-tailed thing falls at the tip and roars no more. Its bones loosen from the seam. Courage +', '長い尾を引くものが先に倒れ、もう吼えない。骨が縫い目から緩んでいく。胆力 +') + g.shown('cour', got), 9000, { k: 'event', at: { x: e.x, y: e.y }, seal: '檮杌' });
       C.openGate('2-1', false);
       g.barSig = ''; if (g.save) g.save();
       return true;
@@ -384,7 +384,7 @@
     C.backEnts.remove(e); g.stats.kills++; const got = g.addCourage(QQ.cour, 'kill');
     if (C.addTrust) C.addTrust(3);
     if (g.renderer) g.renderer.shake = 0.6; if (root.SFX && SFX.fuse) SFX.fuse();
-    g.toast(T_('窮奇斃', 'Qiongqi slain', '窮奇を倒した'), T_('生翼的虎倒在塊尖上，骨頭一節一節從縫口鬆開。膽氣 +', 'The winged tiger falls at the tip, and its bones loosen from the seam one by one. Courage +', '翼ある虎が先に倒れ、骨が縫い目から一節ずつ緩んでいく。胆力 +') + g.shown('cour', got), 9000);
+    g.toast(T_('窮奇斃', 'Qiongqi slain', '窮奇を倒した'), T_('生翼的虎倒在塊尖上，骨頭一節一節從縫口鬆開。膽氣 +', 'The winged tiger falls at the tip, and its bones loosen from the seam one by one. Courage +', '翼ある虎が先に倒れ、骨が縫い目から一節ずつ緩んでいく。胆力 +') + g.shown('cour', got), 9000, { k: 'event', at: { x: e.x, y: e.y }, seal: '窮奇' });
     C.openGate('0-2', false);
     g.barSig = ''; if (g.save) g.save();
     return true;
