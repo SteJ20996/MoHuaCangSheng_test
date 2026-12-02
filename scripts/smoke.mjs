@@ -2663,6 +2663,39 @@ const result = await page.evaluate(async () => {
       ok('v0.8.8: slay it with the scroll taken — a vermilion dot (v0.8.10: the scroll is used up; v0.8.22: it crumbles to dust)', g.beadOf('封豨') === 'won' && !p.puppet && /封豨卷用上了，化作塵埃/.test(toasts()) && !p.jingFor && !!p.scrolls[p.scrolls.length - 1].dust, g.beadOf('封豨'));
       g.journalTab = 'see'; g.toggleJournal(); const jd = document.getElementById('journal-body').textContent; g.toggleJournal(); ok('v0.8.22: the journal says the scroll crumbled to dust', /化作塵埃/.test(jd));
       p.sailing = false; p.ship = null; p.inBoss = {}; }
+    // v0.9.171 使用者選甲2、乙2（〈二百五十一〉）：說話一段一段、框貼著說話的生靈；地方與東西的問答是貼著那一格的小籤
+    { const kd = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })), el = (id) => document.getElementById(id), snap = () => { g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; };
+      const tr0 = p.trial, f0 = p.fight; p.trial = null; p.fight = null;
+      put(xz.x + 2, xz.y); p.fx = -1; p.fy = 0; snap(); await sleep(120); g.askTortoise();
+      const T = g.talking, vis = () => [...document.querySelectorAll('#talk-text p')].filter(x => !x.classList.contains('hidden')).map(x => +x.dataset.pg);
+      ok('v0.9.171: 玄武\'s talk is paged — at most two paragraphs a page, page 1 shown, the choices wait behind 「下一段」 (1／n)', !!T && T.pages >= 2 && T.pg === 0 && vis().length >= 1 && vis().length <= 2 && vis().every(k => k === 0) && hidden('talk-row') && !hidden('talk-pager') && /^1／\d+$/.test(el('talk-page').textContent) && !hidden('talk-hint-page') && hidden('talk-hint') && el('talk-next').hasAttribute('data-padfirst'), [T && T.pages, vis(), el('talk-page').textContent]);
+      const sc = g.talkScene, r = g.tileRect(tw.x, tw.y), cx = r && r.left + r.size / 2, cy = r && r.top + r.size / 2;
+      ok('v0.9.171: the box stands in the scene next to 玄武 (red tag), its tail pointing at him, a dashed ring on him', el('talk').classList.contains('scene') && !el('talk').classList.contains('obj') && !!(sc && sc.at) && Math.hypot(sc.at.sx - cx, sc.at.sy - cy) < r.size * 0.6 && /<polygon/.test(el('talk-marks').innerHTML) && /stroke-dasharray/.test(el('talk-marks').innerHTML), [sc && sc.at, cx, cy]);
+      const pn = document.querySelector('#talk > .panel').getBoundingClientRect();
+      ok('v0.9.171: …and the box covers neither 玄武 nor you', !(cx > pn.left && cx < pn.right && cy > pn.top && cy < pn.bottom) && (() => { const m = g.tileRect(p.x, p.y), mx = m.left + m.size / 2, my = m.top + m.size / 2; return !(mx > pn.left && mx < pn.right && my > pn.top && my < pn.bottom); })(), [pn.left, pn.top, pn.right, pn.bottom, cx, cy]);
+      const n0 = T.pages; kd('KeyE'); const a1 = T.pg; kd('Digit1'); const a2 = T.pg;
+      ok('v0.9.171: E turns to the next page; a number key on a middle page turns it too (it never picks a hidden choice)', a1 === Math.min(1, n0 - 1) && a2 === Math.min(2, n0 - 1) && !!g.talking, [a1, a2, n0]);
+      kd('ArrowLeft'); const b1 = T.pg; el('talk-next').click(); const b2 = T.pg;
+      ok('v0.9.171: ← goes back a page; the 「下一段」 button goes forward', b1 === Math.max(0, a2 - 1) && b2 === Math.min(b1 + 1, n0 - 1), [b1, b2]);
+      kd('Escape'); const last = T.pg === T.pages - 1 && !hidden('talk-row') && hidden('talk-pager') && !hidden('talk-hint') && hidden('talk-hint-page') && !!g.talking;
+      ok('v0.9.171: Esc skips to the last page — the choices show and the talk stays open; every paragraph is still in the box', last && /你先要去打誰/.test(el('talk-text').textContent), [T.pg, T.pages]);
+      kd('Escape'); ok('v0.9.171: on the last page Esc is the last choice again (先不) and closes the talk; the scene marks are cleared', !g.talking && hidden('talk') && !el('talk').classList.contains('scene') && el('talk-marks').innerHTML === '' && !g.talkScene);
+      document.documentElement.classList.add('rot'); g.askTortoise(); const rotOk = !!g.talking && !el('talk').classList.contains('scene'); g.talkPick('last'); document.documentElement.classList.remove('rot');
+      ok('v0.9.171: a phone turned sideways (html.rot) keeps the centred box', rotOk);
+      g.talk('試', ['甲', '', '乙'], [{ label: '好' }]); const np = document.querySelectorAll('#talk-text p').length, one = g.talking.pages === 1 && !hidden('talk-row') && hidden('talk-pager'); g.talkPick(0);
+      ok('v0.9.171: an empty paragraph takes no page; two short ones make one page with the choices', np === 2 && one, np);
+      const bs0 = p.bosses, xj0 = p.xuanjia; p.bosses = { '封豨': { day: 1 }, '修蛇': { day: 1 }, '大風': { day: 1 } }; p.xuanjia = {}; g.jingTalk(); const nx = el('talk-text').textContent; g.talkPick('last');
+      p.xuanjia = { '封豨': 1 }; g.jingTalk(); const nx1 = el('talk-text').textContent; g.talkPick('last'); p.bosses = bs0; p.xuanjia = xj0;
+      ok('v0.9.171: with the three great demons slain 玄武 no longer explains how to earn the 玄甲 — only says how many layers you wear', !/玄甲/.test(nx) && /你身上披著 1 層玄甲/.test(nx1) && !/最多三層/.test(nx1), [nx.slice(0, 60), nx1.slice(0, 80)]);
+      ok('v0.9.171: the Japanese hint says 「最初の選択肢」 (not 「最初の名」)', /最初の選択肢/.test(el('talk-hint').getAttribute('data-ja')) && /選択肢へ/.test(el('talk-hint-page').getAttribute('data-ja')));
+      put(pv.x + 1, pv.y); p.fx = -1; p.fy = 0; snap(); await sleep(120); g.pressGather();
+      const pr = g.tileRect(pv.x, pv.y), ps = g.talkScene, mk = el('talk-marks').innerHTML;
+      ok('v0.9.171: at the 惜字亭 the question is a small ink tag beside the pavilion — black tag, a dashed ring on the 亭 and an ink line to it', !!g.talking && el('talk').classList.contains('scene') && el('talk').classList.contains('obj') && !!(ps && ps.at) && Math.hypot(ps.at.sx - pr.left - pr.size / 2, ps.at.sy - pr.top - pr.size / 2) < pr.size * 0.6 && /stroke="#1c1a17"[^>]*stroke-dasharray/.test(mk) && /<path d="M/.test(mk) && !/<polygon/.test(mk) && getComputedStyle(el('talk-title')).backgroundColor === 'rgb(28, 26, 23)', [ps && ps.at, mk.slice(0, 120)]);
+      g.talkPick('last');
+      g.askTake({ x: p.x, y: p.y + 1 }, '櫃', () => {}, '試'); const tk = el('takeask'), tm = tk.querySelector('.ask-marks').innerHTML, tpn = tk.querySelector('.panel');
+      ok('v0.9.171: 拆下？ is a small tag next to that tile (an ink ring and line), not a centred panel', tk.classList.contains('tag') && /<circle/.test(tm) && /<path/.test(tm) && tpn.style.left !== '' && getComputedStyle(tk).backgroundColor === 'rgba(0, 0, 0, 0)', [tk.className, tm.slice(0, 80)]);
+      g.takeNo(); ok('v0.9.171: closing it clears the tag (the next one may be centred)', !tk.classList.contains('tag') && tk.querySelector('.ask-marks').innerHTML === '' && tpn.style.left === '');
+      p.trial = tr0; p.fight = f0; }
     // 惜字亭：許願
     { put(pv.x + 1, pv.y); p.fx = -1; p.fy = 0; g.pressGather(); const wt = document.getElementById('talk-text').textContent;
       ok('v0.8.8: at the 惜字亭, E: the wish is offered (敬惜字紙)', !hidden('talk') && /敬惜字紙/.test(wt) && /許願/.test(document.getElementById('talk-row').textContent), wt.slice(0, 60));

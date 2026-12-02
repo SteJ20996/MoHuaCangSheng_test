@@ -654,6 +654,7 @@
 </div>
 
 <div id="seaask" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>
   <div class="panel fogpanel">
     <h2 data-en="Put to sea? To the fearless!" data-ja="海へ出るか？ 恐れを知らぬ者に敬意を！">出海？敬勇者之無畏！</h2>
     <p id="seaask-text"></p>
@@ -673,11 +674,14 @@
   </div>
 </div>
 <div id="talk" class="overlay hidden">
+  <svg id="talk-marks" aria-hidden="true"></svg>   <!-- v0.9.171 說話框貼著說話的生靈、問答的小籤貼著那一格（尾巴、墨線、虛線圈畫在這裡） -->
   <div class="panel fogpanel">
     <h2 id="talk-title">玄武</h2>
     <div id="talk-text"></div>
     <div id="talk-row" class="row"></div>
-    <p class="dim small" data-en="number keys choose · <kbd>Enter</kbd>/<kbd>E</kbd> the first · <kbd>Esc</kbd> the last" data-ja="数字キーで選ぶ · <kbd>Enter</kbd>/<kbd>E</kbd> 最初の名 · <kbd>Esc</kbd> 最後の名">數字鍵選 · <kbd>Enter</kbd>／<kbd>E</kbd> 第一個 · <kbd>Esc</kbd> 最後一個</p>
+    <div id="talk-pager" class="row hidden"><span id="talk-page" class="dim"></span><button id="talk-next" data-padfirst data-en="Next ▸" data-ja="次へ ▸">下一段 ▸</button></div>
+    <p id="talk-hint" class="dim small" data-en="number keys choose · <kbd>Enter</kbd>/<kbd>E</kbd> the first · <kbd>Esc</kbd> the last" data-ja="数字キーで選ぶ · <kbd>Enter</kbd>/<kbd>E</kbd> 最初の選択肢 · <kbd>Esc</kbd> 最後の選択肢">數字鍵選 · <kbd>Enter</kbd>／<kbd>E</kbd> 第一個 · <kbd>Esc</kbd> 最後一個</p>
+    <p id="talk-hint-page" class="dim small hidden" data-en="<kbd>Enter</kbd>/<kbd>E</kbd> next · <kbd>Esc</kbd> skip to the choices" data-ja="<kbd>Enter</kbd>/<kbd>E</kbd> 次へ · <kbd>Esc</kbd> 選択肢へ飛ばす"><kbd>Enter</kbd>／<kbd>E</kbd> 下一段 · <kbd>Esc</kbd> 跳到選項</p>
   </div>
 </div>
 <div id="namebox" class="overlay hidden">
@@ -704,6 +708,7 @@
 </div>
 
 <div id="takeask" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>
   <div class="panel fogpanel">
     <h2 data-en="Take it down?" data-ja="取り外す？">拆下？</h2>
     <p id="takeask-text"></p>
@@ -725,6 +730,7 @@
 </div>
 
 <div id="fogask" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>
   <div class="panel fogpanel">
     <h2 data-en="Fog bank" data-ja="霧の壁">霧障</h2>
     <p id="fogask-text"></p>
