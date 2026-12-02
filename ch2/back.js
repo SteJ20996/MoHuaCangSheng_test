@@ -415,8 +415,8 @@
         const src = T_('（《左傳·昭公二十九年》，蔡墨的話。）', '(Zuozhuan, twenty-ninth year of Duke Zhao: the words of Cai Mo.)', '（《左伝·昭公二十九年》、蔡墨の言葉。）');
         this.clue('stB');
         const s0 = this.st();
-        if (s0.steleA) { const p0 = this.pieceSteles(); g.talk(ttl, [T_('半截斷碑，斷口很新。上半截在天柱下的地縫邊：', 'Half of a broken stele, the break still fresh. The upper half lies by the rift beneath the Pillar:', '断碑の半分。割れ口はまだ新しい。上の半分は天柱の下の裂け目のそばにある：'), B, src].concat(p0), ok); if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save(); return; }   // v0.10.49 終局以後（上半截已經震出來）
-        g.talk(ttl, [T_('半截斷碑，斷口很新。上半截不知落在哪裡：', 'Half of a broken stele, the break still fresh. Where the upper half fell, no one knows:', '断碑の半分。割れ口はまだ新しい。上の半分がどこに落ちたのかはわからない：'), B, src], ok);   // 不替玩家拼（使用者：共工之子終局以前不能說破）
+        if (s0.steleA) { const p0 = this.pieceSteles(); g.talk(ttl, [T_('半截斷碑，斷口很新。上半截在天柱下的地縫邊：', 'Half of a broken stele, the break still fresh. The upper half lies by the rift beneath the Pillar:', '断碑の半分。割れ口はまだ新しい。上の半分は天柱の下の裂け目のそばにある：'), B, src].concat(p0), ok, { obj: { x, y } }); if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save(); return; }   // v0.10.49 終局以後（上半截已經震出來）
+        g.talk(ttl, [T_('半截斷碑，斷口很新。上半截不知落在哪裡：', 'Half of a broken stele, the break still fresh. Where the upper half fell, no one knows:', '断碑の半分。割れ口はまだ新しい。上の半分がどこに落ちたのかはわからない：'), B, src], ok, { obj: { x, y } });   // 不替玩家拼（使用者：共工之子終局以前不能說破）
         if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save();
       },   // 識破了沒有（'read' 自己拼出來叫了他的名字、'told' 他自己說的、'old' 之前的存檔）
       placeSteleA() {   // v0.10.49 斷碑的上半截（《左傳·昭公二十九年》「共工氏有子曰句龍，為」）：終局才出現（已經說破了），落在地縫邊、不擋繩
@@ -448,7 +448,7 @@
         const A = T_('「共工氏有子曰句龍，為——」', '“Gonggong had a son named Goulong, who became —”', '「共工氏に子有り、句龍と曰ふ。……」');
         const src = T_('（《左傳·昭公二十九年》，蔡墨的話。）', '(Zuozhuan, twenty-ninth year of Duke Zhao: the words of Cai Mo.)', '（《左伝·昭公二十九年》、蔡墨の言葉。）');
         const c = this.st().clue || {}, more = this.pieceSteles();
-        g.talk(ttl, [T_('半截斷碑，是上半截，斷口還新。', 'Half of a broken stele — the upper half, the break still fresh.', '断碑の半分。上の半分で、割れ口はまだ新しい。'), A, src].concat(more.length ? more : [c.stB ? '' : T_('下半截不在這裡。', 'The lower half is not here.', '下の半分はここにはない。')]).filter(Boolean), ok);
+        g.talk(ttl, [T_('半截斷碑，是上半截，斷口還新。', 'Half of a broken stele — the upper half, the break still fresh.', '断碑の半分。上の半分で、割れ口はまだ新しい。'), A, src].concat(more.length ? more : [c.stB ? '' : T_('下半截不在這裡。', 'The lower half is not here.', '下の半分はここにはない。')]).filter(Boolean), ok, { obj: this.st().steleA ? { x: this.st().steleA[0], y: this.st().steleA[1] } : g.facing() });
         if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save();
       },
       pieceSteles() {   // 兩截都讀過了：拼起來是全句；名字是他自己說的，就可以叫他本名了
@@ -1170,7 +1170,7 @@
         if (root.CH2_AUDIO && root.SFX && root.SFX.ctx && !root.SFX.muted) root.CH2_AUDIO.get(!down).catch(() => {});   // 先把過場的聲音合好（約半息），按下去時就有
         const join = !down && this.canJoin(), tieNW = !down && this.canTieNW();   // v0.10.39 西北最先繫；四條都繫上了，后土才拉總繩
         const wl = join ? this.winterLeft() : null, wTxt = wl === null ? (this.ttHold() ? T_('四條都繫上了，斗柄卻卡著：大幽塊尖的饕餮還在，斃了牠才起倒數。', 'All four are tied, but the Dipper’s handle is stuck: the taotie at the tip of Dayou still lives, and the countdown starts only once it is slain.', '四本とも結ばれたが、斗柄が引っかかっている。大幽の先の饕餮がまだいて、倒してはじめて立冬への数えが始まる。') : T_('四條都繫上了。立冬那天，后土在這裡拉總繩。', 'All four are tied. On the Start of Winter, Houtu will draw the headrope here.', '四本とも結ばれた。立冬の日に、后土がここで総綱を引く。')) : T_('四條都繫上了。立冬那天，后土在這裡拉總繩（' + (wl === 1 ? '斗柄再一格回到西北' : '斗柄還有' + NUMZH[wl] + '格') + '）。', 'All four are tied. On the Start of Winter, Houtu will draw the headrope here (' + (wl === 1 ? 'one more notch of the Dipper’s handle' : NOTCH_EN(wl) + ' of the Dipper’s handle to go') + ').', '四本とも結ばれた。立冬の日に、后土がここで総綱を引く（' + (wl === 1 ? '斗柄はあと一目盛り' : '斗柄はあと' + wl + '目盛り') + '）。');   // v0.10.45 不再問「讓后土拉總繩」：立冬那天他自己拉
-        g.talk(title, join ? [say, wTxt] : tieNW ? [say, T_('手上這截地維，跟縫裡垂著的那一截原本是一條：西北蹏通。', 'The cord in your hand and the length hanging in the rift were once one cord: Passing Hooves, northwest.', '手のこの地維と、裂け目に垂れているひと筋は、もとは一本だった。北西の蹏通だ。')] : [say], [{ label: go, fn: () => g.talk(title, [say, '<b style="color:#b4392a">' + arm + '</b>'], [{ label: go, fn: () => this.cross(down ? 'back' : 'front') }, { label: no }]) }].concat(tieNW ? [{ label: T_('把手上那截地維繫在縫邊', 'Tie the cord in your hand to the rift', '手の地維を裂け目に結ぶ'), fn: () => this.askTieNW() }] : [], !down && root.CH2_WAY && root.CH2_WAY.nodes(this).length > 1 ? [{ label: T_('順著繩滑過去', 'Slide along the rope', '縄を伝って滑る'), fn: () => root.CH2_WAY.openNet(this, g, 'NW') }] : [], [{ label: no }]));   // v0.10.52 網目
+        g.talk(title, join ? [say, wTxt] : tieNW ? [say, T_('手上這截地維，跟縫裡垂著的那一截原本是一條：西北蹏通。', 'The cord in your hand and the length hanging in the rift were once one cord: Passing Hooves, northwest.', '手のこの地維と、裂け目に垂れているひと筋は、もとは一本だった。北西の蹏通だ。')] : [say], [{ label: go, fn: () => g.talk(title, [say, '<b style="color:#b4392a">' + arm + '</b>'], [{ label: go, fn: () => this.cross(down ? 'back' : 'front') }, { label: no }]) }].concat(tieNW ? [{ label: T_('把手上那截地維繫在縫邊', 'Tie the cord in your hand to the rift', '手の地維を裂け目に結ぶ'), fn: () => this.askTieNW() }] : [], !down && root.CH2_WAY && root.CH2_WAY.nodes(this).length > 1 ? [{ label: T_('順著繩滑過去', 'Slide along the rope', '縄を伝って滑る'), fn: () => root.CH2_WAY.openNet(this, g, 'NW') }] : [], [{ label: no }]), { obj: g.facing() });   // v0.10.52 網目
       },
       // ---------- v0.10.14 西北之維與反轉（〈一百六十四〉三、八；〈一百六十七〉） ----------
       flipping() { const f = this.st().flip; return !!(f && !f.done); },
@@ -1198,7 +1198,7 @@
         const title = T_('西北蹏通之維', 'The cord of Passing Hooves', '北西の蹏通の維'), no = { label: T_('先不', 'Not now', 'やめておく') };
         const say = [T_('〈天文訓〉：「西北為蹏通之維。」斗柄指到這一條，是立冬。縫裡垂著、你順著下來的這一截，就是它；你手上那截，是斃了共工得的另一截。', '“The northwest is the cord of Passing Hooves” (Tianwen). When the Dipper’s handle points to it, winter begins. The length hanging in the rift, the one you climbed down, is that cord; the length in your hand, won from Gonggong, is its other half.', '〈天文訓〉「西北を蹏通の維となす」。斗柄がこれを指せば立冬だ。裂け目に垂れていて伝って下りてきたこの一本がそれで、手の一節は共工を倒して得たもう半分だ。'),
           T_('把兩截在縫邊接起來、打一個結，這一塊紙就繃住了。繫好了照樣順著它上下。', 'Join the two at the edge of the rift and tie a knot, and this plate of the paper holds taut. Once tied, you can still climb up and down it.', '二つを裂け目の縁でつないで結べば、この一枚の紙が張る。結んでも、これまでどおり伝って上り下りできる。')];
-        g.talk(title, say, [{ label: T_('繫上', 'Tie it', '結ぶ'), fn: () => this.tieNW() }, no]);
+        g.talk(title, say, [{ label: T_('繫上', 'Tie it', '結ぶ'), fn: () => this.tieNW() }, no], { obj: g.facing() });
       },
       tieNW() {
         const s = this.st(), p = g.player; if (!this.canTieNW() || !g.under()) return false;
@@ -1384,7 +1384,7 @@
         const say = [T_('剪斷「' + this.strandName(k) + '」這一股？紙會翻得慢一點。', 'Cut the strand of ' + this.strandName(k) + '? The paper will turn more slowly.', '「' + this.strandName(k) + '」のひと筋を切るか？ 紙のめくれが遅くなる。'),
           k === 'NW' ? T_('這一股，就是你在縫邊接起來的那一條地維。', 'This strand is the cord of the earth you joined at the rift.', 'このひと筋は、お前が裂け目の縁でつないだあの地維だ。') : T_('可是' + K.dir + '那一角的結會鬆開，若華暗回去。', 'But the knot in the ' + K.enDir + ' will come loose, and the Ruo flowers will dim again.', 'だが' + K.jaDir + 'の隅の結び目がゆるみ、若華がまた暗くなる。'),
           T_('后土會看在眼裡。', 'Houtu will see it.', '后土はそれを見ている。')];
-        g.talk(title, say, [{ label: T_('剪', 'Cut', '切る'), fn: () => this.doCut(k) }, { label: T_('先不', 'Not now', 'やめておく') }]);
+        g.talk(title, say, [{ label: T_('剪', 'Cut', '切る'), fn: () => this.doCut(k) }, { label: T_('先不', 'Not now', 'やめておく') }], { obj: g.facing() });
       },
       doCut(k) {
         const s = this.st(), f = s.flip; if (!f || f.done || (f.cut || {})[k]) return;
@@ -1528,7 +1528,7 @@
       askTree(key) {   // 斷之後：地上點亮過的若木旁按 E——傳送，或順著根下去
         const t = g.player.gates[key], name = g.gateLabel ? g.gateLabel(t) : t.name;
         g.talk(name, [T_('若木的根從這裡往下，一直通到紙背。地縫邊的地維斷了以後，這是下去的路。', 'From here the Ruomu’s roots run down all the way to the back of the paper. With the cord at the rift cut, this is the way down.', 'ここから若木の根が下へ、紙の裏までずっと通じている。裂け目の地維が切れてからは、これが下りる道だ。')],
-          [{ label: T_('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => g.openTele(key) }, { label: T_('順著根下去', 'Climb down the roots', '根を伝って下りる'), fn: () => this.rootDown(key) }, { label: T_('先不', 'Not now', 'やめておく') }]);
+          [{ label: T_('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => g.openTele(key) }, { label: T_('順著根下去', 'Climb down the roots', '根を伝って下りる'), fn: () => this.rootDown(key) }, { label: T_('先不', 'Not now', 'やめておく') }], { obj: t });
       },
       flipBar() {   // 畫面上方記著翻了幾成、剪了幾股、怎麼守
         const f = this.st().flip, on = !!(f && !f.done && g.under()); let el = $('flipbar');

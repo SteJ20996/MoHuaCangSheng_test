@@ -147,11 +147,11 @@
   }
   function readWall(C, g) {
     const e0 = ev(C), ttl = T_('壁上的反字', 'The reversed inscription', '壁の裏返しの字'), ok = { label: T_('知道了', 'I see', 'わかった') };
-    if (e0.sw) { g.talk(ttl, swLines(C).slice(1), [ok]); return; }
+    if (e0.sw) { g.talk(ttl, swLines(C).slice(1), [ok], { obj: g.facing() }); return; }
     if (g.count('拓片') < 1) { g.message(T_('反著的字，讀不出來。拓片——拓影化在黑水裡留下的那張——印在上頭，也許就正過來了。', 'The words are reversed; you can’t read them. A rubbing — the sheet a rubbing leaves when it dissolves in black water — pressed on them might turn them the right way round.', '裏返しの字で、読めない。拓片——拓が黒水に溶けて残すあの紙——を押し当てれば、正しく読めるかもしれない。')); return; }
     g.removeItem('拓片', 1); e0.sw = g.day(); trust(C, 1); g.barSig = ''; if (g.buildBag) g.buildBag();
     if (root.SFX && SFX.learn) SFX.learn();
-    g.talk(ttl, swLines(C), [ok]);
+    g.talk(ttl, swLines(C), [ok], { obj: g.facing() });
     if (g.save) g.save();
   }
 
