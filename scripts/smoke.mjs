@@ -7713,8 +7713,8 @@ const result = await page.evaluate(async () => {
           C.talkHoutu(true); r.met = /骨縫卡著/.test(last().s) && /三塊/.test(last().s); close(); document.querySelectorAll('.toast').forEach(t => t.remove());
           // 斗柄（v0.10.86 只當進度）：停在西北（西北沒繫）；指著下一條該繫的維（西北、東北、東南、西南）；先繫了後面的，照舊指著前面那條；四條齊了指西北
           const yd = () => { const y = K.youdu(C); return y.n + ':' + y.id + (y.stuck ? ':stuck' : '') + (y.free ? ':free' : ''); };
-          const y0 = yd(); K.tick(C, g, 0.016); const dou0 = C.dou; st.nw = g.day(); const y1n = yd(); K.tick(C, g, 0.016); const dou1 = C.dou; st.knots = { NE: g.day() }; const y2 = yd(); st.knots = { NE: g.day(), SW: g.day() }; const y2b = yd(); st.knots = { NE: 1, SE: 1, SW: 1 }; const y4 = yd(); st.knots = {}; delete st.nw;
-          r.year = { y0, dou0, y1n, dou1, y2, y2b, y4, ok: y0 === '0:NW:stuck' && dou0 === 'NW' && y1n === '1:NE' && dou1 === 'NE' && y2 === '2:SE' && y2b === '3:SE' && y4 === '4:NW:free' };
+          const y0 = yd(); K.tick(C, g, 0.016); const dou0 = C.dou; st.nw = g.day(); const y1n = yd(); K.tick(C, g, 0.016); const dou1 = C.dou, open02 = !!(st.open || {})['0-2']; st.knots = { NE: g.day() }; const y2 = yd(); st.knots = { NE: g.day(), SW: g.day() }; const y2b = yd(); st.knots = { NE: 1, SE: 1, SW: 1 }; const y4 = yd(); st.knots = {}; delete st.nw;
+          r.year = { y0, dou0, y1n, dou1, y2, y2b, y4, ok: y0 === '0:NW:stuck' && dou0 === 'NW' && y1n === '1:NE' && dou1 === (open02 ? 'NE' : null) && y2 === '2:SE' && y2b === '3:SE' && y4 === '4:NW:free' };
           // 噎鳴：頭一回見面時還沒繫，說「繫到地縫邊上」；停著時說一直是立冬；繫了西北說斗柄動了一格、指著東北；斃了窮奇說關開了、報德；見聞錄寫斗柄指著哪裡
           C.talkYeming(); const ym0 = last().s; close(); st.yeming.yd = undefined;
           const l0 = K.yemingLines(C, g, true).join(''); st.nw = g.day(); const l1 = K.yemingLines(C, g, false).join(''), l1b = K.yemingLines(C, g, false).join('');
@@ -7729,6 +7729,18 @@ const result = await page.evaluate(async () => {
           st.yeming = { job: 0, met: 1, yd: 0, ydId: 'NW' }; st.knots = {}; const nOne = K.yemingLines(C, g, false).join('');
           if (kNw === undefined) delete st.nw; else st.nw = kNw; if (kKn === undefined) delete st.knots; else st.knots = kKn; st.yeming = kYm;
           r.notch = { legacy: !/斗柄動了/.test(nLg) && /斗柄指著東南/.test(nLg), two: /一下又挪了兩格，指著西南/.test(nTwo), en: /Two notches at once/.test(nEn), ja: /一度にふた目盛り/.test(nJa), one: /斗柄動了/.test(nOne) && /一格，指著東北/.test(nOne) && !/挪了/.test(nOne) };
+          // v0.10.88 照建議（〈二百四十九〉）：乙 斗柄指著的那一角還封著，噎鳴與見聞錄照實說、那一角不亮；丁 饕餮卡著時不亮；甲 西北那一截照地維的動畫說
+          { const kNw = st.nw, kKn = st.knots, kYm = st.yeming, kOp = st.open;
+            st.nw = g.day(); st.knots = {}; st.open = {}; st.yeming = { job: 0, met: 1, yd: 0, ydId: 'NW' }; K.tick(C, g, 0.016); const sDou = C.dou, sYear = K.yearText(C, g), sYem = K.yemingLines(C, g, false).join('');
+            st.open = { '0-2': g.day() }; K.tick(C, g, 0.016); const oDou = C.dou, oYear = K.yearText(C, g);
+            st.knots = { NE: 1 }; K.tick(C, g, 0.016); const tDou = C.dou, tYear = K.yearText(C, g); EN.set('en'); const tEn = K.yearText(C, g); EN.set('ja'); const tJa = K.yearText(C, g); EN.set('');
+            st.knots = { NE: 1, SE: 1, SW: 1 }; st.open = { '0-2': 1, '2-1': 1 }; const kWi = st.winter, kXi = st.xiong, kFl = st.flip, kEn = st.end; delete st.winter; st.xiong = {}; delete st.flip; delete st.end; const hold = !!(C.ttHold && C.ttHold()); K.tick(C, g, 0.016); const hDou = C.dou; if (kWi !== undefined) st.winter = kWi; if (kXi === undefined) delete st.xiong; else st.xiong = kXi; if (kFl !== undefined) st.flip = kFl; if (kEn !== undefined) st.end = kEn;
+            st.nw = kNw; if (kNw === undefined) delete st.nw; st.knots = kKn; if (kKn === undefined) delete st.knots; st.yeming = kYm; st.open = kOp; if (kOp === undefined) delete st.open; K.tick(C, g, 0.016);
+            const nwK = st.nw; delete st.nw; talks.length = 0; C.askTieNW(); const tie = (last() || {}).s || ''; for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (nwK !== undefined) st.nw = nwK;   // 選「先不」：不真的繫上
+            const hw = CH2_HELP.ENTRIES.find(x => x.t[0] === '四維').b;
+            r.seal = { dark: sDou === null, year: /玄丘還封著/.test(sYear) && /窮奇/.test(sYear), yem: /往玄丘的路還封著/.test(sYem) && /大玄塊尖那東西/.test(sYem) && !/窮奇/.test(sYem), open: oDou === 'NE' && !/封著/.test(oYear), tw: tDou === null && /大幽還封著/.test(tYear) && /檮杌/.test(tYear) && /Dayou is still sealed/.test(tEn) && /Taowu/.test(tEn) && /大幽はまだ封じられている/.test(tJa), hold: hold && hDou === null,
+              tie: /縫裡垂著/.test(tie) && /另一截/.test(tie) && !/斃了共工得的地維/.test(tie), help: /斷成兩截/.test(hw[0]) && !/地維斷成四條/.test(hw[0]) && /broken in two/.test(hw[1]) && /二つに断たれた/.test(hw[2]) };
+            if (!Object.values(r.seal).every(Boolean)) r.sealInfo = { sDou, sYear: sYear.slice(0, 90), sYem: sYem.slice(-90), oDou, tDou, tYear: tYear.slice(0, 90), hDou, hold, tie: tie.slice(0, 120) }; }
           // 后土：西北繫了、窮奇還在，說送你到離塊尖最近的若木；送過去站在那棵根下（第一塊），提示大廳在哪
           const nr = X.nearRoot(C); st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: {} }; st.knotTip = 1; put(land[0], land[1]); talks.length = 0;
           C.talkHoutu(false); const off = last(); const fu = g.count('符紙'); g.talkPick(0);
@@ -7760,6 +7772,7 @@ const result = await page.evaluate(async () => {
         ok('v0.10.42 (user, scene 10): claw marks run from the hall out along the way, fresher the nearer, all on walkable ground; reaching one says so; they are drawn only within your light and not once Qiongqi is slain', !r.err && r.claw.n >= 20 && r.claw.walk && r.claw.close && r.claw.far && r.claw.fresh && r.claw.tip && r.claw.drew1 > 0 && r.claw.drew2 === 0, r.claw || r);
         ok('v0.10.42 (user, scene 12): after Qiongqi Houtu adds the foreshadowing line (“what holds the outside back?”); the help tells of Youdu’s year and the claw marks (zh, en, ja)', !r.err && r.end.hl && r.end.help, r.end || r);
         ok('v0.10.87: an old save does not hear a false “the handle moved”, and two cords tied between talks are told as two notches at once (zh, en, ja); a single notch is still “one notch”', !!r.notch && r.notch.legacy && r.notch.two && r.notch.en && r.notch.ja && r.notch.one, r.notch);
+        ok('v0.10.88 (user: as advised): while the plate of the next cord is sealed the corner stays dark, and Yeming and the journal say which seal is in the way (the journal names Qiongqi or Taowu, Yeming only “the thing at the tip”); once the gate opens it shines; while the taotie holds the handle nothing shines; the northwest cord is told as the cutscene shows it (one length in your hand, one hanging in the rift)', !!r.seal && Object.values(r.seal).every(Boolean), r.seal && Object.values(r.seal).every(Boolean) ? r.seal : (r.sealInfo || r.seal));
       }
       { // v0.10.43（使用者：「可以了，接進遊戲」，DAILY〈一百九十四〉）對話的低語：說話框一打開照說話的是誰放一段；兩隻黃獸同一頁照順序；翻頁再放；不是生靈說的、靜音、地上都不放
         const M = window.MURMUR, r = {}, calls = [], p0 = M && M.play, keep43 = JSON.stringify(p.ch2), hat43 = JSON.stringify(p.worn['帽'] || null), was43 = g.under(), mute0 = SFX.muted, px43 = p.x, py43 = p.y;
@@ -7878,17 +7891,17 @@ const result = await page.evaluate(async () => {
           r.hold = { none: !st.winter && C.winterLeft() === null && C.ttHold(), toast: /斗柄卻卡著/.test(heldT) && /饕餮/.test(heldT), once: heldN === 1, houtu: /大幽那頭/.test(hh), crack: /饕餮還在/.test(ha), yem: /斗柄卡住了/.test(hy), year: /饕餮還咬著/.test(hyr),
             next: !hns.some(q => q.id === 'ch2-join') && !!htt && /斗柄卡住/.test(htt.t) && htt.w === 84 };
           clr(); CH2_XIONG.kill(C, g, { type: '饕餮', x: o.x, y: o.y }); const kt = toasts(); clr();
-          r.hold.kill = /斗柄跟著鬆了/.test(kt) && /三天後立冬/.test(kt) && !C.ttHold(); delete st.yeming;
+          r.hold.kill = /斗柄跟著鬆了/.test(kt) && /還有三格回到西北/.test(kt) && !/天後立冬/.test(kt) && !C.ttHold(); delete st.yeming;
           if (!Object.values(r.hold).every(Boolean)) r.holdInfo = { heldT: heldT.slice(0, 80), hh: hh.slice(0, 80), ha: ha.slice(0, 80), hy: hy.slice(0, 80), hyr, ns: hns.map(q => q.id + ':' + q.w).join(','), kt: kt.slice(0, 120) };
-          C.noWinter = false; C.winterT = 0; C.winterTick(0.01); const w3 = C.winterLeft(), quiet = !/斗柄/.test(toasts());
+          C.noWinter = false; C.winterT = 0; C.winterTick(0.01); const w3 = C.winterLeft(), quiet = !/往西北轉了一格/.test(toasts());   // v0.10.88 倒數頭一天長明株那一則也提斗柄：只查「每天轉一格」那一則沒跳
           C.talkHoutu(false); const hl = txt(); close();
           C.askCrack(); const ac = txt(), acB = btns(); close();
           const yl = CH2_CORNERS.yemingLines(C, g, true).join(''), yt = CH2_CORNERS.yearText(C, g), ns = g.nextSteps().find(q => q.id === 'ch2-join'); r.nsIds = g.nextSteps().map(q => q.id + ':' + String(q.t).slice(0, 12)).join(',');
-          r.count = { w3: w3 === 3, quiet, houtu: /還有三天立冬/.test(hl), crack: /立冬那天/.test(ac) && /還有三天/.test(ac) && !/拉總繩/.test(acB), yem: /往西北轉/.test(yl) && /還有三天立冬/.test(yl), year: /還有三天立冬/.test(yt), next: !!ns && /還有三天立冬/.test(ns.t) && /拉回天柱下/.test(ns.d) };
+          r.count = { w3: w3 === 3, quiet, houtu: /斗柄還有三格回到西北/.test(hl), crack: /立冬那天/.test(ac) && /斗柄還有三格/.test(ac) && !/拉總繩/.test(acB), yem: /往西北轉/.test(yl) && /還有三格，就回到西北/.test(yl), year: /還有三格回到西北/.test(yt), next: !!ns && /斗柄還有三格回到西北/.test(ns.t) && /拉回天柱下/.test(ns.d), noDays: ![hl, ac, yl, yt, ns && ns.t].some(t => /天立冬/.test(t || '')) };
           // 過一天：斗柄轉一格；明天立冬
           st.winter.from = g.day() - 1; C.winterT = 0; C.winterTick(0.01); const t2 = toasts(); clr();
           st.winter.from = g.day() - 2; C.winterT = 0; C.winterTick(0.01); const t1 = toasts(); clr(); const yl1 = CH2_CORNERS.yemingLines(C, g, true).join('');
-          r.turn = { two: /往西北轉了一格/.test(t2) && /還有兩天立冬/.test(t2), one: /明天立冬/.test(t1) && /天柱斷的那一天/.test(t1), yem: /明天立冬/.test(yl1) && /也是立冬/.test(yl1) };
+          r.turn = { two: /往西北轉了一格/.test(t2) && /還有兩格回到西北/.test(t2), one: /再一格就回到西北/.test(t1) && /天柱斷的那一天/.test(t1), yem: /再一格，就回到西北/.test(yl1) && /也是立冬/.test(yl1) && !/明天立冬/.test(t1 + yl1) };
           // 立冬：人在地上也被拖下去，紙自己開始翻（不用選）
           C.cross('front'); const upNow = !g.under(); clr(); st.winter.from = g.day() - 3; C.winterT = 0; C.winterTick(0.01); const pulled = g.under(), pt = toasts(); C.winterT = 0; C.winterTick(0.01); C.noWinter = true;
           r.pull = { upNow, pulled, toast: /拖了下去/.test(pt), flip: !!st.flip && st.flip.grip === BT.grip && !st.winter, near: U.cheb(p.x, p.y, o.x, o.y) <= BT.near, gath: E.list.some(e => e.type === '后土') };
