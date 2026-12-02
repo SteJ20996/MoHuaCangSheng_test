@@ -51,6 +51,7 @@ export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS',
 // 連英文句子也全拿掉的（v0.10.15：下一章的鑰、天柱下的碑，英文那句沒有名單上的字也講到紙的背面）
 export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele', 'rushText', 'placePhos',   // v0.9.142 衝榜的字、碑四周的燐
   'weiLines', 'placeStump', 'tearCrack', 'weiStart', 'weiDone',   // v0.9.168 地維出現的動畫的旁白、天柱的斷樁與地縫
+  'buzhouWind',   // v0.9.169 立冬的不周風（〈墬形訓〉的幽都之門；試玩走不到立冬）
   'nextLate', 'nextSideLate',   // v0.9.147 下一步裡試玩以外的那幾條（傳送點、四方神獸、大魔王、共工、還願、奇魚、五穀、鷹）
   'snakeCoilWarn', 'snakeCoilMiss',   // v0.9.136 修蛇纏舟的預警與落空
   // 取經、影子、立極的試煉、惜字亭燒殘體、成就頁的謎、一局的回顧（試玩的結尾另寫 demoEnd）、四珠與見聞錄裡經卷那幾張表

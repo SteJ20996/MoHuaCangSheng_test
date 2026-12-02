@@ -133,6 +133,15 @@
         out.push({ n: a.n, g: a.g, alt: Math.asin(Math.max(-1, Math.min(1, tmp[2]))) / D2R, top: 90 - Math.abs(CAL.LAT - dec), south: tmp[0] < 0, mer: Math.abs(tmp[1]) }); }   // top：這一宿一夜最高升到幾度（v0.9.54：尾宿在北緯 32° 最高 18.5°，過不了 25°）
       return out;
     }
+    // v0.9.169 鋪墊丙：北斗在不在眼前——七星有五顆以上在地平線上、斗的中心落在畫面中間八成裡。用的是這一幀 draw() 投影好的位置，畫完才問
+    douInView() {
+      if (this.dou === undefined) this.dou = (this.S.cn || []).find(a => a.n === '北斗') || null;
+      const a = this.dou; if (!a || !a.s) return false;
+      const W = this.cv.width, H = this.cv.height; let n = 0, X = 0, Y = 0;
+      for (const i of a.s) if (this.vis[i] && this.su[i] > 0.05) { n++; X += this.sx[i]; Y += this.sy[i]; }
+      if (n < 5) return false; X /= n; Y /= n;
+      return X > W * 0.1 && X < W * 0.9 && Y > H * 0.1 && Y < H * 0.9;
+    }
     // 天上的位置：太陽黃經、恆星時、太陽、月（v0.9.17 起太陽照真的赤緯；時角照遊戲的時辰，正午在正南）
     ephem(g) {
       const w = g.world, DAY = window.XIEYI ? window.XIEYI.DAY : 360, t = w.time / DAY, dayT = g.dayT();

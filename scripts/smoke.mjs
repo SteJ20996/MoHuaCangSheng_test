@@ -95,7 +95,7 @@ const result = await page.evaluate(async () => {
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
   g.sealOn = false;   // v0.9.141 輕封：測試常把存檔改了再讀，先不驗；封的測試自己開
   if (window.WEI) WEI.off = true;   // v0.9.168 地維出現的動畫：斃共工的測試不演（演著時提示會壓到演完），專門的測試自己開
-  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
+  g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; g.douOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
   // ============ A. 島與採集 ============
@@ -6684,6 +6684,42 @@ const result = await page.evaluate(async () => {
       if (WEI.on) WEI.skip(); WEI.off = true; EN.set(''); g.weiToasts = []; g.weiWant = false;
       for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
       for (const k of keys) p[k] = keep[k]; E.px = p.x; E.py = p.y; R.camInit = false; document.getElementById('toasts').innerHTML = '';
+    }
+  }
+  { // v0.9.169（使用者「好的我們往下走」，docs/DAILY.md〈二百四十六〉〈二百四十七〉）鋪墊乙丙：玄武立極時說紙背四角的繩；立冬頭三天的不周風；頭一回抬頭看見北斗
+    const CAL = window.CAL, D = XIEYI.DAY, keys = ['x', 'y', 'visits', 'firsts', 'bosses', 'hp', 'sailing', 'swimming', 'fight', 'trial', 'trophies'];
+    const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
+    const t0 = w.time, rain0 = [w.rainUntil, w.nextRainAt], ents0 = g.ents.list, saved = new Map();
+    const toasts = () => [...document.querySelectorAll('#toasts .toast')].map(t => t.textContent), clearToasts = () => { document.getElementById('toasts').innerHTML = ''; };
+    try {
+      const K18 = CAL.START_DAY[18], fl = [K18 - 1, K18, K18 + 2, K18 + 3, K18 + CAL.SOLAR].map(d => !!CAL.events(d).buzhou);
+      ok('v0.9.169: the Buzhou-wind flag is up for the first three days of the Start of Winter only (every year)', fl.join() === 'false,true,true,false,true', fl);
+      clearToasts(); p.visits = {}; const tick = (d) => { w.time = d * D + D * 0.5; g.wuhouAcc = 0.99; g.wuhouTick(0.02); }, nB = () => toasts().filter(t => /不周風至/.test(t)).length;
+      tick(K18); const a1 = nB(), txt = toasts().find(t => /不周風至/.test(t)) || ''; tick(K18 + 1); const a2 = nB(); tick(K18 + CAL.SOLAR + 1); const a3 = nB();
+      ok('v0.9.169: on the Start of Winter a notice says the Buzhou wind has come from the northwest, quoting 〈天文訓〉 and 〈墬形訓〉 (Buzhou is the Gate of Youdu) — once a solar year', a1 === 1 && a2 === 1 && a3 === 2 && /閶闔風至四十五日不周風至/.test(txt) && /西北方曰不周之山，曰幽都之門/.test(txt), { a1, a2, a3, txt });
+      EN.set('en'); clearToasts(); g.buzhouWind(); const enB = toasts().join(' '); EN.set('ja'); clearToasts(); g.buzhouWind(); const jaB = toasts().join(' '); EN.set('');
+      ok('v0.9.169: …and in English and Japanese', /Buzhou wind arrives/.test(enB) && /Gate of Youdu/.test(enB) && /不周風至る/.test(jaB) && /幽都の門と曰ふ/.test(jaB), { enB: enB.slice(0, 80), jaB: jaB.slice(0, 60) });
+      // 北斗：晴夜抬頭，七星在眼前停一息半，說一聲並記進見聞錄；只說一次
+      const cx = p.x, cy = p.y; for (let y = cy - 6; y <= cy + 6; y++) for (let x = cx - 6; x <= cx + 6; x++) { saved.set(x + ',' + y, w.get(x, y)); w.set(x, y, '草'); }
+      g.ents.list = []; p.sailing = false; p.swimming = false; p.hp = p.hpMax; p.firsts = {}; w.time = 150 * D + D * 0.98; w.rainUntil = 0; w.nextRainAt = w.time + 1e9; g.sunC = null; g.sky.cloudA = g.sky.rainA = g.sky.snowA = 0;
+      clearToasts(); g.douOn = true; g.toggleGaze(); g.gaze && g.gazeTick(2, true);
+      let found = null; for (let a = 0; a < 24 && !found && g.gaze; a++) for (const al of [0.35, 0.6, 0.9]) { g.gaze.az = a * Math.PI / 12; g.gaze.alt = al; g.gaze.douT = 0; g.gazeTick(0.01, true); if (g.sky.douInView()) { found = [a, al]; break; } }
+      const n0 = !(p.firsts || {}).dou; g.gaze && g.gazeTick(1, true); const n1 = !(p.firsts || {}).dou; g.gaze && g.gazeTick(0.6, true);
+      const dTxt = toasts().find(t => /帝張四維/.test(t)) || '', jr = g.travelHtml(); g.gaze && g.gazeTick(2, true); const once = toasts().filter(t => /帝張四維/.test(t)).length;
+      ok('v0.9.169: the first time the Northern Dipper stays in view a breath and a half on a clear night, a notice quotes 〈天文訓〉 「帝張四維，運之以斗……」 (at the Start of Winter the handle points northwest) and the journal keeps it — once only', !!found && n0 && n1 && !!(p.firsts || {}).dou && /帝張四維，運之以斗，月徙一辰，復反其所/.test(dTxt) && /到了立冬，指著西北/.test(dTxt) && /北斗/.test(jr) && /帝張四維/.test(jr) && once === 1, { found, n0, n1, dou: (p.firsts || {}).dou, dTxt: dTxt.slice(0, 40), once, err: g.gazeWhy });
+      EN.set('en'); const enD = g.douText(true), enJ = g.travelHtml(); EN.set('ja'); const jaD = g.douText(true); EN.set('');
+      ok('v0.9.169: …in English and Japanese too (the four cords, the northwest)', /four cords/.test(enD) && /points northwest/.test(enD) && /Northern Dipper/.test(enJ) && /四維を張り/.test(jaD) && /北西を指す/.test(jaD), { enD: enD.slice(0, 60), jaD: jaD.slice(0, 40) });
+      if (g.gaze) { g.gaze.dir = -1; g.gazeTick(3, true); }
+      // 乙：三個魂環集齊、共工還在，玄武多說一句紙背四角的繩（不點出四維的名字）；斃了共工就不說
+      p.fight = null; p.trial = null; p.trophies = {}; p.bosses = { '修蛇': { day: 1 }, '大風': { day: 2 }, '封豨': { day: 3 } };
+      g.jingTalk(); const jt = document.getElementById('talk-text').textContent; g.talkPick('last');
+      p.bosses['共工'] = { day: 4, jing: true }; g.jingTalk(); const jt2 = document.getElementById('talk-text').textContent; g.talkPick('last');
+      ok('v0.9.169: with the three soul rings won and Gonggong alive, the Black Tortoise adds that the back of the paper had its four corners tied with cords and the northwest one snapped right below the Pillar of Heaven (no name for the four cords); not once Gonggong is slain', /背面的四個角，原本是拿繩子繫住的/.test(jt) && /西北那一條，就斷在天柱底下/.test(jt) && !/四維/.test(jt) && !/拿繩子繫住/.test(jt2), { jt: jt.slice(0, 80), jt2: jt2.slice(0, 40) });
+    } finally {
+      EN.set(''); g.douOn = false; if (g.gaze) { g.gaze = null; document.body.classList.remove('gazing'); document.getElementById('sky').classList.add('hidden'); document.getElementById('gazebar').classList.add('hidden'); }
+      if (g.talking) g.talkPick('last');
+      for (const [k, ch] of saved) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
+      for (const k of keys) p[k] = keep[k]; g.ents.list = ents0; w.time = t0; w.rainUntil = rain0[0]; w.nextRainAt = rain0[1]; g.sunC = null; g.evC = null; clearToasts();
     }
   }
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
