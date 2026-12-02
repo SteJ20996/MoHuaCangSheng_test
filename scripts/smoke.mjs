@@ -1142,7 +1142,7 @@ const result = await page.evaluate(async () => {
     const mk = () => document.getElementById('marks'), sv = () => document.getElementById('marks-svg').innerHTML, R = (el) => el.getBoundingClientRect(), hit = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
     const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; document.getElementById('toasts').innerHTML = ''; g.tickMarks(true); };
     const frame = () => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
-    const keepPaused = g.paused, keepUser = g.userPaused; g.paused = false; g.slipAt = '-1,-1'; clr(); g.renderer.camX = p.rx + 0.5;   // v0.9.174 上一回擠到左下的記憶：紙籤都收了就要清掉，下一張照舊右肩往上 g.renderer.camY = p.ry + 0.5; await sleep(120);
+    const keepPaused = g.paused, keepUser = g.userPaused; g.paused = false; g.slipAt = '-1,-1'; clr(); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(120);   // v0.9.174 slipAt：上一回擠到左下的記憶，紙籤都收了就要清掉，下一張照舊右肩往上
     const me = g.meRect(), meR = { left: me.left, top: me.top, right: me.left + me.size, bottom: me.top + me.size }, mx = me.left + me.size / 2, my = me.top + me.size / 2;
     const s1 = g.toast('取得', '木 ×3'); await frame(); const s2 = g.toast('寫成了「門」', '面向空地按 F 放下。'); await sleep(700); const r1 = R(s1), r2 = R(s2);   // 等浮起（.4 息）與舊的往上挪（.25 息）走完
     ok('v0.9.173 (user picked 辛1): a plain toast is a paper slip in #marks that floats up beside you (not over you), the newest one nearest you with the older one stacked above it; the top column stays empty (v0.9.174: even after the last ones were pushed to the lower left — once all slips are gone that side is forgotten)',
