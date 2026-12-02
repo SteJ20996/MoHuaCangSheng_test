@@ -1283,3 +1283,14 @@ html.rot .ks-list { max-height: 44vh; } html.rot .ks-grid { grid-template-column
 /* v0.9.162（自查）手機上改鍵面板塞不下：收掉大標題與長說明（一行提示在下面那一格），清單撐滿剩下的高度，還原、合上一直看得到 */
 @media (max-height: 500px) { #keyset .panel { display: flex; flex-direction: column; padding: 8px 14px; max-height: calc(calc(100 * var(--vh)) - 16px); overflow: hidden; } #keyset h2, #keyset .ks-how { display: none; } #keyset .ks-list { flex: 1 1 auto; min-height: 0; max-height: none; } #keyset .ks-setrow { margin: 0 0 2px; } #keyset .seg button { font-size: 12px; padding: 0 8px; } #keyset .ks-note { margin: 2px 0; } #keyset .row:last-child { margin: 0; } }
 html.rot #keyset .panel { display: flex; flex-direction: column; padding: 8px 14px; max-height: calc(calc(100 * var(--vh)) - 16px); overflow: hidden; } html.rot #keyset h2, html.rot #keyset .ks-how { display: none; } html.rot #keyset .ks-list { flex: 1 1 auto; min-height: 0; max-height: none; } html.rot #keyset .ks-setrow { margin: 0 0 2px; } html.rot #keyset .seg button { font-size: 12px; padding: 0 8px; } html.rot #keyset .ks-note { margin: 2px 0; } html.rot #keyset .row:last-child { margin: 0; }
+
+/* v0.9.168 地維出現的動畫（src/wei.js）：上下墨邊、旁白、跳過；演著時 HUD、觸控鈕、引路都藏起來（暫停面板 z-index 9，蓋在上面） */
+body.wei-cine #hud, body.wei-cine #touchpad, body.wei-cine #tut, body.wei-cine #testtag, body.wei-cine #zitip, body.wei-cine #gazebar { visibility: hidden !important; }
+.wei-bar { position: fixed; left: 0; right: 0; height: 0; background: #15110d; z-index: 7; pointer-events: none; }   /* 旁白與跳過在墨邊上面（8）、暫停面板（9）下面 */
+#wei-bar-t { top: 0; }
+#wei-bar-b { bottom: 0; }
+#wei-cap { position: fixed; left: 0; right: 0; bottom: 0; height: 17%; display: flex; align-items: center; justify-content: center; flex-direction: column; z-index: 8; pointer-events: none; color: #efe6d2; font-size: clamp(16px, calc(2.2vmin + 6px), 29px); letter-spacing: 0.07em; line-height: 1.5; text-shadow: 0 0 6px #000; opacity: 0; padding: 0 9%; box-sizing: border-box; text-align: center; }
+#wei-cap .src { display: block; font-size: 0.68em; letter-spacing: 0.12em; color: #d8c9a2; margin-top: 0.25em; }
+#wei-skip { position: fixed; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 8; background: none; border: 1px solid rgba(239,230,210,0.35); border-radius: 4px; color: #d8c9a2; font: inherit; font-size: 13px; line-height: 1.4; padding: 3px 10px; cursor: pointer; opacity: 0; transition: color .2s, border-color .2s; }
+#wei-skip.armed { color: #fff3d6; border-color: rgba(239,230,210,0.85); }
+#wei-skip kbd { font: inherit; font-size: 0.92em; padding: 0 4px; border: 1px solid rgba(239,230,210,0.5); border-radius: 3px; }

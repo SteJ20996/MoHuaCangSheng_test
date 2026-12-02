@@ -94,6 +94,7 @@ const result = await page.evaluate(async () => {
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
   g.ents.snuffP = 0; g.ents.dashT = 1e9;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
   g.sealOn = false;   // v0.9.141 輕封：測試常把存檔改了再讀，先不驗；封的測試自己開
+  if (window.WEI) WEI.off = true;   // v0.9.168 地維出現的動畫：斃共工的測試不演（演著時提示會壓到演完），專門的測試自己開
   g.player.tut = { farm: 1, mouse: 1 }; g.visitsOn = false; w.hailP = 0; g.hatEveOn = false; g.swellP = 0; g.billowP = 0; g.boltWaterP = 1; g.ambOn = false;   // v0.9.91 浪也先關，專門的測試自己起   // v0.9.75：魄來前一天的燈帽提醒先關，專門的測試自己開
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
@@ -2899,7 +2900,8 @@ const result = await page.evaluate(async () => {
     ok('v0.8.4: the 東海青龍 sits at the heart of 龍淵, nothing but water for 49 tiles around (but the little reefs of v0.8.24)', g.azure.x === az.x && g.azure.y === az.y && w.get(az.x, az.y) === '淼' && ring(az, 49, (t, x, y) => DB[t].kind === 'water' || reef.has(x + ',' + y)) === 0);
     ok('v0.8.4: 洞庭 is a fresh lake (湖) for 49 tiles around its heart, ringed by reefs', w.get(dt.x, dt.y) === '湖' && ring(dt, 49, (t) => t === '湖') === 0 && [...Array(360)].some((_, a) => [57, 59, 61].some(r => DB[w.get(Math.round(dt.x + Math.cos(a * Math.PI / 180) * r), Math.round(dt.y + Math.sin(a * Math.PI / 180) * r))].kind !== 'water')));
     ok('v0.8.4: 桑林\'s heart is solid walkable ground for 38 tiles around', ring(sl, 38, (t) => DB[t].walk > 0 && DB[t].kind !== 'water') === 0);
-    ok('v0.8.5: 不周山 (radius 120) is land for 102 tiles around, with a ring of mountains round a basin', bz.r === 120 && bz.solid === 102 && ring(bz, 102, (t) => DB[t].kind !== 'water') === 0 && DB[w.get(bz.x, bz.y)].walk > 0 && ['山', '煤', '鐵', '磊'].indexOf(w.get(bz.x - 52, bz.y)) >= 0);
+    // v0.9.168 起盆地正中插著天柱的斷樁（樁），正中那一格可以是它
+    ok('v0.8.5: 不周山 (radius 120) is land for 102 tiles around, with a ring of mountains round a basin', bz.r === 120 && bz.solid === 102 && ring(bz, 102, (t) => DB[t].kind !== 'water') === 0 && (DB[w.get(bz.x, bz.y)].walk > 0 || w.get(bz.x, bz.y) === '樁') && ['山', '煤', '鐵', '磊'].indexOf(w.get(bz.x - 52, bz.y)) >= 0);
     // 登上桑林：記下來、長膽氣、狀態列寫地名
     p.inBoss = { '封豨': true };   // 桑林在封豨的地界裡（v0.8.7）：當作已經答過「進去」，這裡只測登島
     p.zones = {}; p.x = p.rx = sl.x; p.y = p.ry = sl.y; w.set(p.x, p.y, '草'); E.px = p.x; E.py = p.y; p.sailing = false; p.ship = null; p.swimming = false; const c0 = p.cour; g.updateStats(0.05);
@@ -6628,6 +6630,62 @@ const result = await page.evaluate(async () => {
     const allLen = JSON.stringify(w.packExplored()).length, oldLen = JSON.stringify(Object.fromEntries([...all].map(([k, b]) => [k, Array.from(b, v => v.toString(16).padStart(2, '0')).join('')]))).length;
     ok('v0.9.3: the whole paper seen costs about 50 thousand characters instead of nearly two million', allLen < 60000 && oldLen > 1800000, { allLen, oldLen });
     w.explored = keep; }
+  { // v0.9.168（使用者定，docs/DAILY.md〈二百四十六〉）地維出現的動畫：斷樁開局就在；斃了共工，碑與地縫照斷樁擺；動畫演一次（Esc 按兩次跳過），演著時提示壓到演完；讀回沒演完的再演
+    const DB = G.DB, E = g.ents, R = g.renderer, s = p.stump, K = WEI.K, keys = ['x', 'y', 'rx', 'ry', 'fx', 'fy', 'bosses', 'trophies', 'feats', 'key2', 'gongStele', 'phos', 'crack', 'wei', 'fight', 'cour', 'codex', 'gold', 'gongLost', 'stump'];
+    const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
+    const T0 = R.tile, cap = () => (document.getElementById('wei-cap') || {}).textContent || '', skipTxt = () => (document.getElementById('wei-skip') || {}).textContent || '';
+    const keydown = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Escape' ? 'Escape' : code, bubbles: true, cancelable: true }));
+    ok('v0.9.168: the stump of the Pillar of Heaven (樁) stands in the Buzhou basin from the very start, kept in p.stump — an object you cannot walk onto, near the heart of the basin', !!s && w.get(s.x, s.y) === '樁' && DB['樁'].walk === 0 && DB['樁'].kind === 'object' && Math.hypot(s.x - g.bossZone('共工').x, s.y - g.bossZone('共工').y) < 12, s);
+    const snap = new Map(); for (let dy = -14; dy <= 14; dy++) for (let dx = -16; dx <= 16; dx++) snap.set((s.x + dx) + ',' + (s.y + dy), w.get(s.x + dx, s.y + dy));
+    try {
+      for (const [k, ch] of snap) if (ch === '罅' || ch === '碑' || ch === '燐') { const [x, y] = k.split(',').map(Number); w.set(x, y, '草'); }   // 之前的測試立過的碑、縫、燐先拿掉，從頭斃一次
+      p.gongStele = undefined; p.crack = undefined; p.phos = undefined; p.key2 = undefined; p.wei = undefined;
+      const at = [s.x + 9, s.y + 4]; for (let dy = -4; dy <= 5; dy++) for (let dx = -7; dx <= 3; dx++) { const x = at[0] + dx, y = at[1] + dy, d = DB[w.get(x, y)]; if (!(d.walk > 0) || d.kind === 'object' || d.kind === 'water' || d.bog) w.set(x, y, '草'); }
+      p.x = p.rx = at[0] - 3; p.y = p.ry = at[1] + 1; E.px = p.x; E.py = p.y; p.sailing = false; p.swimming = false; p.fight = null; p.bosses = { '封豨': { day: 1 }, '修蛇': { day: 1 }, '大風': { day: 1 } };
+      WEI.off = false; const pav = g.placePavilion; g.placePavilion = () => null;
+      g.startFight('共工', 'none'); document.getElementById('toasts').innerHTML = ''; const e = g.bossEnt(); e.x = e.rx = at[0]; e.y = e.ry = at[1]; e.mode = 'land'; e.shiftT = 0; e.hp = 1; g.kill(e); g.placePavilion = pav;
+      const st = p.gongStele, rf = g.crackAt(), held = document.getElementById('toasts').children.length, q = g.weiToasts ? g.weiToasts.length : 0;
+      ok('v0.9.168: slaying Gonggong sets the stele two west and one south of the stump and tears the rift (罅, three slanting cells) right under it; where he fell is kept for the cutscene (p.wei)', !!st && st.x === s.x - 2 && st.y === s.y + 1 && w.get(st.x, st.y) === '碑' && !!rf && rf[0] === s.x && rf[1] === s.y + 1 && w.get(rf[0], rf[1]) === '罅' && w.get(rf[0] + 1, rf[1]) === '罅' && w.get(rf[0] + 2, rf[1] + 1) === '罅' && p.wei && p.wei.todo === 1 && p.wei.at[0] === at[0] && p.wei.at[1] === at[1], { st, rf, wei: p.wei });
+      ok('v0.9.168: …the toasts of that moment wait until the cutscene is over (nothing on screen yet, held in a queue)', held === 0 && q >= 2, { held, q });
+      g.last = performance.now() - 16; g.frameStep(performance.now());
+      const c = g.cine, hud = getComputedStyle(document.getElementById('hud')).visibility;
+      ok('v0.9.168: the next frame starts it — the world halts, the HUD hides, the renderer is in cutscene mode with the stele and the 燐 hidden until they rise and the rift hidden until it tears', !!c && WEI.on && g.halted && hud === 'hidden' && R.cine === true && R.hide.has(U.key(st.x, st.y)) && (p.phos || []).every(([x, y]) => R.hide.has(U.key(x, y))) && R.crackHide === true, { c: !!c, halted: g.halted, hud });
+      const f = c.frame, run = (t) => { let n = 0; while (WEI.on && WEI.t < t && n++ < 3000) f(1 / 30); };
+      run(1.2); const c1 = cap(); run(K.hit + 0.4); const tilt = document.getElementById('world').style.transform;
+      ok('v0.9.168: the narration comes in the game’s language, one character at a time (共工倒下了。); the paper tilts while he falls', c1 === '共工倒下了。' && /rotate\(-/.test(tilt), { c1, tilt });
+      keydown('KeyM'); const mapOpen = !document.getElementById('map').classList.contains('hidden'); const x0 = p.x;
+      document.getElementById('world').dispatchEvent(new MouseEvent('mousedown', { clientX: 200, clientY: 200, bubbles: true }));
+      ok('v0.9.168: while it plays, other keys and clicks do nothing (M does not open the map, a click does not walk)', !mapOpen && !g.path && p.x === x0, { mapOpen, path: !!g.path });
+      run(K.steleB + 0.5);
+      ok('v0.9.168: once the stele rises from the dried mud, the 燐 around it light up (no longer hidden); the stele itself is drawn by the cutscene until the end', (p.phos || []).every(([x, y]) => !R.hide.has(U.key(x, y))) && R.hide.has(U.key(st.x, st.y)), p.phos);
+      run(27.2); const c9 = cap();
+      ok('v0.9.168: without the second chapter the last line says the other length hangs in the rift and you cannot see the bottom', c9 === '一截在你手上，一截垂在縫裡，看不見底。', c9);
+      keydown('Escape'); const armed = skipTxt(), still = WEI.on && !g.paused;
+      keydown('Escape'); const done = !WEI.on && !g.cine;
+      await sleep(1300);
+      const shown = document.getElementById('toasts').children.length;
+      ok('v0.9.168: Esc once only arms the skip (「再按一次 Esc 跳過」, nothing pauses); a second Esc ends it — everything is put back (zoom, tilt, HUD, the overlays) and the held toasts come up', /再按一次/.test(armed) && still && done && R.tile === T0 && !R.cine && !R.hide && R.crackHide === false && document.getElementById('world').style.transform === '' && getComputedStyle(document.getElementById('hud')).visibility === 'visible' && !document.getElementById('wei-cap') && shown >= 2, { armed, still, done, tile: R.tile, T0, shown });
+      ok('v0.9.168: it is marked as seen (p.wei.seen, no todo) and saved with the stump and the rift', !!p.wei && !p.wei.todo && p.wei.seen === g.day() && (() => { const sv = g.saveObj().player; return sv.wei && sv.wei.seen && sv.stump && sv.stump.x === s.x && sv.crack && sv.crack[0] === rf[0]; })(), p.wei);
+      // 讀回沒演完的：再演一次，旁白跟著介面語言（英文、日文）
+      const lines = {}; for (const L of ['en', 'ja']) { EN.set(L); p.wei.todo = 1; g.weiWant = true; g.last = performance.now() - 16; g.frameStep(performance.now()); const f2 = g.cine && g.cine.frame; if (f2) { let n = 0; while (WEI.on && WEI.t < 1.2 && n++ < 200) f2(1 / 30); } lines[L] = cap(); WEI.skip(); }
+      EN.set('');
+      ok('v0.9.168: a save closed before the cutscene ended plays it again on load (p.wei.todo → weiWant), and the narration follows the interface language', lines.en === 'Gonggong falls.' && lines.ja === '共工が倒れた。' && !g.cine && !p.wei.todo, lines);
+      // 演完以後：地縫畫成撕開的一道、縫裡垂著另一截；斷樁照畫；E 說是什麼
+      const spy = { cord: 0, stump: 0, tear: 0 }, o1 = R.drawCrackCord, o2 = R.drawStump, o3 = R.drawTear; R.drawCrackCord = function () { spy.cord++; return o1.apply(this, arguments); }; R.drawStump = function () { spy.stump++; return o2.apply(this, arguments); }; R.drawTear = function () { spy.tear++; return o3.apply(this, arguments); };
+      p.x = p.rx = s.x + 1; p.y = p.ry = s.y + 2; E.px = p.x; E.py = p.y; R.camInit = false; R.draw(g, 0, 1); R.drawCrackCord = o1; R.drawStump = o2; R.drawTear = o3;
+      face(0, -1); g.msgText = ''; g.pressGather(); const mRift = g.msgText;
+      p.x = s.x; p.y = s.y - 1; face(0, 1); g.msgText = ''; g.pressGather(); const mStump = g.msgText;
+      ok('v0.9.168: afterwards the rift is drawn as a tear with the other length of the cord hanging into it, next to the stump; E on them says what they are', spy.cord >= 1 && spy.tear >= 1 && spy.stump >= 1 && /另一截地維垂在縫裡/.test(mRift) && /天柱的斷樁/.test(mStump), { spy, mRift, mStump });
+      // 舊存檔（v0.9.168 以前斃過共工：有碑、沒有斷樁與縫）：斷樁補在碑的東北兩格、縫在斷樁正下方，不演動畫
+      for (const [x, y] of [[s.x, s.y], ...[[0, 0], [1, 0], [2, 1]].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy])]) w.set(x, y, '草');
+      p.stump = undefined; p.crack = undefined; p.wei = undefined; g.weiWant = false; g.placeStump(); g.tearCrack();
+      ok('v0.9.168: an old save that felled Gonggong before (a stele, no stump, no rift) gets the stump two east and one north of the stele and the rift right under the stump — without the cutscene', !!p.stump && p.stump.x === st.x + 2 && p.stump.y === st.y - 1 && !!g.crackAt() && g.crackAt()[0] === p.stump.x && g.crackAt()[1] === p.stump.y + 1 && !g.weiWant && !g.cine, { stump: p.stump, rift: g.crackAt() });
+    } finally {
+      if (WEI.on) WEI.skip(); WEI.off = true; EN.set(''); g.weiToasts = []; g.weiWant = false;
+      for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
+      for (const k of keys) p[k] = keep[k]; E.px = p.x; E.py = p.y; R.camInit = false; document.getElementById('toasts').innerHTML = '';
+    }
+  }
   } catch (e) { checks.push('CRASH ' + e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join(' | ')); }
 
   let frames = 0; const t0 = performance.now(); await new Promise((res) => { const tick = () => { frames++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
