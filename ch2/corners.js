@@ -62,7 +62,7 @@
         const at = freeCell(C, g, k.x, k.y, NE.pin[0], NE.pin[1], '玄狐'); if (!at) return;
         e0.nePin = at; C.backEnts.add('玄狐', at[0], at[1], { moveT: 99, pinned: true, fx: 0, fy: 1 });
         if (g.renderer) g.renderer.shake = 0.3;
-        g.toast(T_('石下的玄狐', 'A fox under the stone', '石の下の玄狐'), T_('結一繫上，洞頂落下一塊石，壓住了一隻玄狐。牠的蓬尾還在動，學燈的那點光一明一滅。面向牠按 E 把石頭挪開（拿著鎬省力，不然要力 ' + NE.lift + '）。要救要斃，看你。', 'As the knot pulls tight, a stone drops from the cave roof and pins a black fox. Its bushy tail still twitches; the lamp-light it mimics flickers on and off. Face it and press E to shift the stone (easy with a pick, otherwise it takes ' + NE.lift + ' stamina). Save it or slay it: your call.', '結び目が締まると、洞の天井から石が落ちて玄狐を押さえつけた。ふさふさの尾はまだ動いていて、灯のまねの光がちらちらする。向かって E で石をどける（つるはしがあれば楽、なければ力 ' + NE.lift + '）。助けるも仕留めるも、お前次第だ。'));
+        g.toast(T_('石下的玄狐', 'A fox under the stone', '石の下の玄狐'), T_('結一繫上，洞頂落下一塊石，壓住了一隻玄狐。牠的蓬尾還在動，學燈的那點光一明一滅。面向牠按 E 把石頭挪開（拿著鎬省力，不然要力 ' + NE.lift + '）。要救要斃，看你。', 'As the knot pulls tight, a stone drops from the cave roof and pins a black fox. Its bushy tail still twitches; the lamp-light it mimics flickers on and off. Face it and press E to shift the stone (easy with a pick, otherwise it takes ' + NE.lift + ' stamina). Save it or slay it: your call.', '結び目が締まると、洞の天井から石が落ちて玄狐を押さえつけた。ふさふさの尾はまだ動いていて、灯のまねの光がちらちらする。向かって E で石をどける（つるはしがあれば楽、なければ力 ' + NE.lift + '）。助けるも仕留めるも、お前次第だ。'), 0, { k: 'meet' });
         return;
       }
       const [x, y] = e0.nePin; if (Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) > 40) return;   // 讀檔回來（生靈的旗子不進存檔）：照記著的那一格再壓住。v0.10.28（整體糾察）照生靈收掉的量法（切比雪夫四十八格）留餘地：原本直線六十格，四十八到六十格之間每一幀收掉又加回來
@@ -79,7 +79,7 @@
     C.backEnts.add('玄狐', at[0], at[1], { moveT: 0.3, friend: true, fx: p.fx || 0, fy: p.fy || 1 });
     if (!e0.neBack) {
       e0.neBack = g.day();
-      g.toast(T_('狐燈', 'The fox-lamp', '狐の灯'), T_('黑裡亮起一盞燈，一明一滅——是那隻玄狐。牠走在你前頭兩步，學著燈的樣子；這回不是引你，是替你照路。東北這一帶的玄狐，從此不再掃你的燈。', 'A lamp kindles in the dark, flickering — it is that black fox. It walks two steps ahead of you, doing its lamp; this time not to lure you, but to light your way. From now on the black foxes of the northeast leave your light alone.', '闇に灯がともり、ちらちらと揺れる——あの玄狐だ。お前の二歩先を歩き、灯のまねをする。今度は誘うためではなく、道を照らすために。北東の玄狐は、もうお前の灯を掃かない。'));
+      g.toast(T_('狐燈', 'The fox-lamp', '狐の灯'), T_('黑裡亮起一盞燈，一明一滅——是那隻玄狐。牠走在你前頭兩步，學著燈的樣子；這回不是引你，是替你照路。東北這一帶的玄狐，從此不再掃你的燈。', 'A lamp kindles in the dark, flickering — it is that black fox. It walks two steps ahead of you, doing its lamp; this time not to lure you, but to light your way. From now on the black foxes of the northeast leave your light alone.', '闇に灯がともり、ちらちらと揺れる——あの玄狐だ。お前の二歩先を歩き、灯のまねをする。今度は誘うためではなく、道を照らすために。北東の玄狐は、もうお前の灯を掃かない。'), 0, { k: 'meet' });
     }
   }
   function freeFox(C, g, e) {
@@ -89,7 +89,7 @@
     const e0 = ev(C); e.pinned = false; e.freed = true; e.fleeN = NE.flee; e.moveT = 0.3; e.lure = false;
     e0.ne = 'freed'; e0.neDay = g.day(); e0.neT = U.r4(g.world.time); trust(C, 1);
     g.fx.push({ type: 'float', x: e.x, y: e.y - 0.6, text: T_('挪開', 'shifted', 'どけた'), color: '#f0d696', t: 0, dur: 1.2 });
-    g.toast(T_('石下的玄狐', 'A fox under the stone', '石の下の玄狐'), T_('你把石頭挪開。玄狐抖了抖蓬尾，回頭看了你一眼，鑽進黑裡去了。', 'You shift the stone. The black fox shakes out its bushy tail, looks back at you once, and slips away into the dark.', '石をどけてやった。玄狐はふさふさの尾をひと振りし、一度だけ振り返って、闇へ消えていった。'));
+    g.toast(T_('石下的玄狐', 'A fox under the stone', '石の下の玄狐'), T_('你把石頭挪開。玄狐抖了抖蓬尾，回頭看了你一眼，鑽進黑裡去了。', 'You shift the stone. The black fox shakes out its bushy tail, looks back at you once, and slips away into the dark.', '石をどけてやった。玄狐はふさふさの尾をひと振りし、一度だけ振り返って、闇へ消えていった。'), 0, { k: 'meet' });
     if (root.SFX && SFX.learn) SFX.learn();
     if (g.save) g.save();
   }
@@ -172,7 +172,7 @@
     const dr = e0.seDrift; if (dr && !e0.se) { const ch = B.get(dr[0], dr[1]); if (low && (ch === '泥' || ch === '黑')) B.set(dr[0], dr[1], '漂'); else if (!low && ch === '漂') B.set(dr[0], dr[1], '黑'); }
     if (low && !e0.seTip && dk <= SE.tip) {
       e0.seTip = g.day(); e0.seSeen = 1;
-      g.toast(T_('退潮', 'The ebb', '引き潮'), T_('東南的黑水退了一截，露出泥來。〈天文訓〉：「地不滿東南，故水潦塵埃歸焉。」這裡的水跟著地上的潮走——地上退潮，這裡也退；漲潮又淹回來。退潮時水淺，玄蛇纏不久。', 'The black water of the southeast has drawn back, baring mud. “The earth is not full in the southeast, so the floods and dust return there” (Tianwen). The water here follows the tide above: when the sea up there ebbs, so does this; at high tide it floods back. At low tide the water is shallow and the black snakes cannot hold you long.', '南東の黒水がひと退きし、泥があらわになった。〈天文訓〉「地は東南に満たず、故に水潦塵埃焉に帰す」。ここの水は表の潮に従う——表が引き潮ならここも引き、満ち潮でまた浸かる。引き潮のあいだは水が浅く、玄蛇も長くは巻きつけない。'));
+      g.toast(T_('退潮', 'The ebb', '引き潮'), T_('東南的黑水退了一截，露出泥來。〈天文訓〉：「地不滿東南，故水潦塵埃歸焉。」這裡的水跟著地上的潮走——地上退潮，這裡也退；漲潮又淹回來。退潮時水淺，玄蛇纏不久。', 'The black water of the southeast has drawn back, baring mud. “The earth is not full in the southeast, so the floods and dust return there” (Tianwen). The water here follows the tide above: when the sea up there ebbs, so does this; at high tide it floods back. At low tide the water is shallow and the black snakes cannot hold you long.', '南東の黒水がひと退きし、泥があらわになった。〈天文訓〉「地は東南に満たず、故に水潦塵埃焉に帰す」。ここの水は表の潮に従う——表が引き潮ならここも引き、満ち潮でまた浸かる。引き潮のあいだは水が浅く、玄蛇も長くは巻きつけない。'), 0, { k: 'event', seal: '潮' });
     }
     if (dk <= SE.near) e0.seSeen = 1;
   }
