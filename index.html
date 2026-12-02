@@ -58,6 +58,7 @@
 <div id="layedit" class="hidden"><div id="lay-frames"></div><div id="lay-bar"><div class="lay-row"><span id="lay-kind" class="dim"></span><div class="seg" id="lay-sets"></div><button id="lay-rename" type="button" class="ghost" data-en="Rename" data-ja="名前を変える">改名</button><span id="lay-namebox" class="namebox hidden"><input id="lay-setname" type="text" maxlength="12" autocomplete="off" spellcheck="false" data-noconv><button id="lay-name-ok" type="button" data-en="OK" data-ja="決定">好</button><button id="lay-name-no" type="button" class="ghost" data-en="Cancel" data-ja="やめる">不改</button></span></div><div class="lay-row"><b id="lay-name"></b><button id="lay-minus" type="button" class="ghost">−</button><span id="lay-size"></span><button id="lay-plus" type="button" class="ghost">＋</button><button id="lay-hide" type="button" class="ghost" data-en="Hide" data-ja="隠す">藏</button><button id="lay-reset1" type="button" class="ghost" data-en="Reset this" data-ja="これを戻す">還原這一顆</button></div><div class="lay-row"><button id="lay-traybtn" type="button" class="ghost"></button><button id="lay-reset" type="button" class="ghost" data-en="Reset this set" data-ja="このセットを戻す">全部還原</button><span class="lay-vl dim" data-en="View" data-ja="視点">視角</span><div class="seg" id="lay-view"></div></div><div id="lay-tray" class="hidden"></div><div class="lay-row"><button id="lay-move" type="button" class="ghost" data-en="Move this bar" data-ja="このバーを動かす">挪開這一條</button><button id="lay-done" type="button" data-en="Done" data-ja="完了">完成</button></div></div></div>
 <div id="touchpad" class="hidden"><div id="tp-stick"><div id="tp-knob"></div></div><div id="tp-btns"></div><div id="tp-more"></div></div>
 <div id="tut" class="hidden" aria-live="polite"><div id="tut-head"></div><div id="tut-body"></div><div id="tut-bar" class="hidden"><i></i></div><div class="row tutbtns"><button id="tut-skip" class="ghost" data-en="Skip this step" data-ja="この手順を飛ばす">跳過這一步</button><button id="tut-end" class="ghost" data-en="End tutorial" data-ja="手引きをやめる">結束引路</button><button id="tut-next" class="hidden">知道了</button></div></div>
+<svg id="tut-marks" aria-hidden="true"></svg>   <!-- v0.9.172 庚2：引路的框連到這一步教的介面 -->
 
 <div id="keyset" class="overlay hidden">   <!-- v0.9.161 改鍵：開著遊戲停著（PANELS）；keys.js -->
   <div class="panel keypanel">
@@ -564,6 +565,7 @@
 </div>
 
 <div id="read" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>   <!-- v0.9.172 戊1：直排框貼著那一格 -->
   <div class="panel readpanel">
     <div class="vtext"><h3 id="read-title"></h3><p id="read-text"></p></div>
     <p class="dim small" data-en="E / Esc close" data-ja="E / Esc 閉じる">E / Esc 合上</p>
@@ -641,6 +643,7 @@
 </div>
 
 <div id="warn" class="overlay hidden">
+  <svg class="ask-marks" aria-hidden="true"></svg>   <!-- v0.9.172 丁1：指著見底的那一條 -->
   <div class="panel fogpanel">
     <h2 id="warn-title"></h2>
     <p id="warn-text"></p>

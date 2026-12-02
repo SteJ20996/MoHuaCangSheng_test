@@ -218,6 +218,45 @@
     const box = $('tut'), de = document.documentElement, up = !!T && !!box && !box.classList.contains('hidden') && phone();
     if (up !== de.classList.contains('tut-up')) de.classList.toggle('tut-up', up);
     if (up) { const b = Math.round(box.offsetTop + box.offsetHeight + 6) + 'px'; if (de.style.getPropertyValue('--tut-b') !== b) de.style.setProperty('--tut-b', b); }
+    aim();
+  }
+  // v0.9.172 使用者選庚2：引路的框擺在這一步教的介面旁邊、一條墨線連過去（底下那幾排一律擺在整塊的上方）；沒在閃的介面另畫一圈朱色虛線框。手機、觸控照舊
+  const PT = { walk: '#keys', fruit: '#msg', craft: '#keys' };   // 沒有閃的介面、但說的是底下那一行或鍵列的幾步
+  const coarse = () => !!(root.matchMedia && root.matchMedia('(pointer: coarse)').matches);
+  const vis = (e) => !!e && e.getClientRects().length > 0 && !e.closest('.hidden');
+  function aim() {
+    const box = $('tut'), sv = $('tut-marks'); if (!box || !sv) return;
+    const st = T && STEPS[T.i], sel = st && ((T.mode === 'touch' && st.thl) || st.hl || PT[st.id]);
+    const el = sel && !box.classList.contains('hidden') && !phone() && !coarse() ? Array.from(document.querySelectorAll(sel)).find(vis) : null;
+    if (!el) { if (box.classList.contains('tut-at')) { box.classList.remove('tut-at'); box.style.left = ''; box.style.top = ''; } if (sv.innerHTML) sv.innerHTML = ''; if (T) T.aimSig = ''; return; }
+    box.classList.add('tut-at');
+    const W = root.innerWidth, H = root.innerHeight, r = el.getBoundingClientRect(), gap = 22, M = 10, bw = box.offsetWidth, bh = box.offsetHeight, cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const bot = $('bottom'), bt = vis(bot) ? bot.getBoundingClientRect().top : r.top;
+    let l, t;
+    if (cy > H * 0.55) { t = Math.min(r.top, bt) - gap - bh; l = cx - bw / 2; }   // 底下那幾排：擺在整塊上方，不蓋住面前那一行與囊
+    else if (r.right < W * 0.3) { l = r.right + gap; t = cy - bh / 2; }   // 左邊的命條：擺在右邊
+    else if (r.left > W * 0.7) { l = r.left - gap - bw; t = cy - bh / 2; }   // 右邊的鈕：擺在左邊
+    else { t = r.bottom + gap; l = cx - bw / 2; }   // 上面的鈕：擺在底下
+    const clX = (v) => Math.max(M, Math.min(W - bw - M, v)), clY = (v) => Math.max(M, Math.min(H - bh - M, v));
+    l = clX(l); t = clY(t);
+    const g = root.XIEYI && XIEYI.game, pl = g && g.player, mr = pl && g.tileRect && g.tileRect(pl.rx === undefined ? pl.x : pl.rx, pl.ry === undefined ? pl.y : pl.ry);   // 引路時遊戲照走：框別蓋住你
+    if (mr) {
+      const me = { l: mr.left - 26, t: mr.top - 26, r: mr.left + mr.size + 26, b: mr.top + mr.size + 26 }, hit = (a, b, c, d) => a < me.r && a + bw > me.l && b < me.b && b + bh > me.t;
+      if (hit(l, t)) {
+        const tg = (a, b) => a < r.right + 4 && a + bw > r.left - 4 && b < r.bottom + 4 && b + bh > r.top - 4;
+        const low = cy > H * 0.55, alt = [[l, me.t - bh], [l, me.b], [me.l - bw, t], [me.r, t]].map(([a, b]) => [clX(a), clY(b)]).filter(([a, b]) => !hit(a, b) && !tg(a, b) && !(low && b + bh > bt + 1));   // 教底下那幾排：只挪到你上方或旁邊，不壓到底下那一塊
+        if (alt.length) { alt.sort((u, v) => (Math.abs(u[0] - l) + Math.abs(u[1] - t)) - (Math.abs(v[0] - l) + Math.abs(v[1] - t))); [l, t] = alt[0]; }
+      }
+    }
+    l = Math.round(l); t = Math.round(t);
+    const sig = [l, t, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), W, H, el.classList.contains('tut-hl')].join(',');
+    if (T.aimSig === sig) return; T.aimSig = sig;
+    box.style.left = l + 'px'; box.style.top = t + 'px';
+    const cl = (v, a, b) => Math.max(a, Math.min(b, v)), f = (v) => v.toFixed(1);
+    const px = cl(cx, l, l + bw), py = cl(cy, t, t + bh), tx = cl(px, r.left - 4, r.right + 4), ty = cl(py, r.top - 4, r.bottom + 4);   // 框邊離它最近的一點 → 它外框上最近的一點
+    const frame = el.classList.contains('tut-hl') ? '' : '<rect x="' + f(r.left - 4) + '" y="' + f(r.top - 4) + '" width="' + f(r.width + 8) + '" height="' + f(r.height + 8) + '" rx="6" fill="none" stroke="#b4392a" stroke-width="2" stroke-dasharray="6 5"/>';
+    sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    sv.innerHTML = frame + '<path d="M' + f(px) + ' ' + f(py) + ' L' + f(tx) + ' ' + f(ty) + '" stroke="#1c1a17" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="' + f(tx) + '" cy="' + f(ty) + '" r="3.5" fill="#1c1a17"/>';
   }
   let last = 0;
   function loop(ts) { const dt = Math.min(0.25, (ts - last) / 1000 || 0); last = ts; try { tick(dt); sync(); } catch (e) { console.error('tut', e); } requestAnimationFrame(loop); }
