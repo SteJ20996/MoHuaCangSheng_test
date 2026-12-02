@@ -195,6 +195,14 @@
   // 一開始停在西北（維斷了，它就轉不動；幽都停在立冬）；繫上一條就轉到下一角；四條繫齊、饕餮也斃了，一天一格轉回西北，三天後立冬（back.js 的 winterTick）。
   // 原本 v0.10.42 幽都有自己的年（繫一條轉一季：立冬、立春、立夏、立秋；繫齊了跟地上的節氣走）、v0.10.22 的丙照地上的節氣指維，兩樣都拿掉了。
   const NUMZH = ['零', '一', '兩', '三', '四', '五', '六', '七', '八', '九', '十'], DAYS_EN = (n) => n + (n === 1 ? ' day' : ' days');
+  const NUMW = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], NOTCH_EN = (n) => (NUMW[n] || n) + (n === 1 ? ' notch' : ' notches'), CAP = (s) => s.charAt(0).toUpperCase() + s.slice(1);   // v0.10.88 倒數照斗柄的格數說
+  const PLATE_OF = { NE: ['玄丘', 'Xuanqiu', '玄丘'], SE: ['大幽', 'Dayou', '大幽'], SW: ['大幽', 'Dayou', '大幽'] };   // v0.10.88 東北在玄丘，東南、西南在大幽
+  const GUARD = { qq: ['大玄塊尖的窮奇', 'Qiongqi at the tip of Daxuan', '大玄の先の窮奇', '大玄', 'Daxuan'], tw: ['玄丘塊尖的檮杌', 'Taowu at the tip of Xuanqiu', '玄丘の先の檮杌', '玄丘', 'Xuanqiu'] };   // 把關的那一隻（斃了才開關）
+  function sealedBy(C, id) {   // v0.10.88 照建議（〈二百四十九〉乙）：斗柄指著的那一角在別塊紙上、關還封著：回把關的那一隻（qq 窮奇開往玄丘的關，tw 檮杌開往大幽的關）；走得到回 null
+    if (!id || id === 'NW') return null; const B = C.back; if (!B || !C.plateOpen) return null;
+    const k = (B.knots || []).find(q => q.id === id); if (!k || C.plateOpen(k)) return null;
+    const o = C.st().open || {}; return !o['0-2'] ? 'qq' : 'tw';
+  }
   const YEAR = ['NW', 'NE', 'SE', 'SW'];   // 斗柄走的順序（同 KNOT_ORDER）
   function youdu(C) {   // n：繫上了幾條；id：斗柄指著的那一角（下一條該繫的；四條齊了是西北）；next：下一條（四條齊了 null）；stuck：西北還沒繫；free：四條都繫上了
     const s = C.st(), kn = s.knots || {}, tied = (id) => id === 'NW' ? !!s.nw : !!kn[id], next = YEAR.find(id => !tied(id)) || null;
@@ -204,12 +212,13 @@
     const y = youdu(C), nm = NAME[y.id];
     { const wl = C.winterLeft ? C.winterLeft() : null; if (y.free && wl === 0 && !(C.flipping && C.flipping()) && !C.st().end) return T_('斗柄：立冬到了，指著西北。后土在天柱下等著拉總繩。', 'The Dipper’s handle: the Start of Winter has come, and it points northwest. Houtu waits beneath the Pillar to haul on the headrope.', '斗柄：立冬が来て、北西を指している。后土は天柱の下で総綱を引くのを待っている。');   // v0.10.48 自查：立冬到了還在等（人在船上、游泳）
       if (y.free && C.ttHold && C.ttHold()) return T_('斗柄：四條都繫上了，卻卡在西北前面不轉：大幽塊尖的饕餮還咬著。', 'The Dipper’s handle: all four cords are tied, but it is stuck short of the northwest: the taotie at the tip of Dayou still has its teeth in.', '斗柄：四本の維は結ばれたが、北西の手前で止まって回らない。大幽の先の饕餮がまだ噛みついている。');   // v0.10.74
-      if (y.free && wl > 0) return T_('斗柄：四條都繫上了，一天一格往西北轉：' + (wl === 1 ? '明天立冬' : '還有' + NUMZH[wl] + '天立冬') + '。', 'The Dipper’s handle: all four cords are tied, and it turns a notch northwest each day: ' + (wl === 1 ? 'tomorrow is the Start of Winter' : DAYS_EN(wl) + ' to the Start of Winter') + '.', '斗柄：四本とも結ばれ、一日一目盛り北西へ回る：' + (wl === 1 ? '明日は立冬' : '立冬まであと' + wl + '日') + '。'); }   // v0.10.45 立冬倒數
+      if (y.free && wl > 0) return T_('斗柄：四條都繫上了，一天一格往西北轉：' + (wl === 1 ? '再一格就回到西北' : '還有' + NUMZH[wl] + '格回到西北') + '。', 'The Dipper’s handle: all four cords are tied, and it turns a notch northwest each day: ' + (wl === 1 ? 'one more notch and it is back at the northwest' : NOTCH_EN(wl) + ' to the northwest') + '.', '斗柄：四本とも結ばれ、一日一目盛り北西へ回る：' + (wl === 1 ? 'あと一目盛りで北西' : '北西まであと' + wl + '目盛り') + '。'); }   // v0.10.45 立冬倒數
     if (y.free) return T_('斗柄：四條都繫上了，又轉起來了。', 'The Dipper’s handle: all four cords are tied, and it is turning again.', '斗柄：四本とも結ばれ、また回りはじめた。');
     if (y.stuck) return T_('斗柄：指著西北，停在立冬。維斷了，它就轉不動；西北那一條繫上，它才動。', 'The Dipper’s handle: it points northwest, stuck at the Start of Winter. With the cords snapped it cannot turn; once the northwest one is tied, it moves.', '斗柄：北西を指したまま、立冬で止まっている。維が絶たれて回らない。北西の一本が結ばれれば動く。');
-    return T_('斗柄：指著' + nm[0] + '的' + nm[1] + '之維，下一條要繫的就是它（四條已繫' + NUMZH[y.n] + '條）。', 'The Dipper’s handle: it points to the ' + nm[3] + ' cord in the ' + nm[2] + ', the next one to tie (' + y.n + ' of the four tied).', '斗柄：' + nm[4] + 'の' + nm[5] + 'の維を指している。次に結ぶのはこの一本（四本のうち' + y.n + '本結んだ）。');
+    const sb = sealedBy(C, y.id), pl = PLATE_OF[y.id], gd = sb && GUARD[sb];   // v0.10.88 那一塊還封著：說先得過哪一關
+    return T_('斗柄：指著' + nm[0] + '的' + nm[1] + '之維，下一條要繫的就是它（四條已繫' + NUMZH[y.n] + '條）' + (sb ? '；可是' + pl[0] + '還封著，先得斃了' + gd[0] : '') + '。', 'The Dipper’s handle: it points to the ' + nm[3] + ' cord in the ' + nm[2] + ', the next one to tie (' + y.n + ' of the four tied)' + (sb ? '; but ' + pl[1] + ' is still sealed, and first ' + gd[1] + ' must be slain' : '') + '.', '斗柄：' + nm[4] + 'の' + nm[5] + 'の維を指している。次に結ぶのはこの一本（四本のうち' + y.n + '本結んだ）' + (sb ? '。だが' + pl[2] + 'はまだ封じられている。先に' + gd[2] + 'を倒すこと' : '') + '。');
   }
-  function douTick(C, g) { const y = youdu(C), s = C.st(); C.dou = s.end ? null : y.id; }   // 斗柄指著的那一角亮一點：下一條該繫的維；四條齊了是西北（地縫），結局以後不亮
+  function douTick(C, g) { const y = youdu(C), s = C.st(); C.dou = s.end || (y.free && C.ttHold && C.ttHold()) || sealedBy(C, y.id) ? null : y.id; }   // v0.10.88 照建議（〈二百四十九〉乙丁）：那一塊還封著、饕餮卡著斗柄時都不亮   // 斗柄指著的那一角亮一點：下一條該繫的維；四條齊了是西北（地縫），結局以後不亮
   function douSpot(C, id) {   // 那一角亮的地方：長成的長明株，不然是結（西北是地縫）
     const s = C.st(), t = (s.trees || {})[id]; if (t && t.grown) return [t.x, t.y];
     if (id === 'NW') { const o = C.riftO && C.riftO(); return o ? [o.x, o.y] : null; }
@@ -250,7 +259,7 @@
       out.push(T_('「斗柄卡住了。」他摸了摸自己的喉嚨。「四條都繫上了，它卻不轉——往圓心那頭有東西咬著，不鬆口。」', '“The Dipper’s handle is stuck.” He touches his own throat. “All four are tied, and still it will not turn. Something toward the centre has its teeth in, and will not let go.”', '「斗柄が止まった」彼は自分の喉に触れた。「四本とも結ばれたのに、回らない。中心のほうで何かが噛みついて、放さない」'));
     } else if (y.free && wl > 0) {   // v0.10.45 立冬倒數：斗柄往西北轉，一天一格
       if (told !== 4 || ym.held === 1) { ym.held = 2; out.push(T_('「四條都繫上了，斗柄又轉起來了——」他扳著手指，扳到一半停住了。「它往西北轉。一天一格。」', '“All four cords are tied, and the Dipper’s handle is turning again —” He counts on his fingers and stops halfway. “It is turning northwest. One notch a day.”', '「四本とも結ばれて、斗柄がまた回りだした——」指を折りかけて、途中で止まった。「北西へ回ってる。一日に一目盛り」')); }
-      out.push(wl === 1 ? T_('「明天立冬。」他小聲說。「天柱斷的那天，也是立冬。」', '“Tomorrow is the Start of Winter,” he says quietly. “The day the Pillar broke was the Start of Winter too.”', '「明日は立冬」彼は小さな声で言った。「天柱が折れた日も、立冬だった」') : T_('「還有' + NUMZH[wl] + '天立冬。」', '“' + DAYS_EN(wl) + ' to the Start of Winter.”', '「立冬まで、あと' + wl + '日」'));
+      out.push(wl === 1 ? T_('「再一格，就回到西北了。」他小聲說。「回到西北，就是立冬。天柱斷的那天，也是立冬。」', '“One more notch and it is back at the northwest,” he says quietly. “Back at the northwest it is the Start of Winter. The day the Pillar broke was the Start of Winter too.”', '「あと一目盛りで、北西に戻る」彼は小さな声で言った。「北西に戻れば立冬だ。天柱が折れた日も、立冬だった」') : T_('「還有' + NUMZH[wl] + '格，就回到西北。」', '“' + CAP(NOTCH_EN(wl)) + ' more, and it is back at the northwest.”', '「あと' + wl + '目盛りで、北西に戻る」'));
     } else if (y.free) {   // 四條都繫上了、沒在倒數（結局以後）
       if (told !== 4) out.push(T_('「斗柄又轉起來了。」他扳著手指，數得很慢。「它不再卡在立冬了。」', '“The Dipper’s handle is turning again.” He counts on his fingers, slowly. “It isn’t stuck at the Start of Winter any more.”', '「斗柄がまた回りだした」彼はゆっくりと指を折る。「もう立冬で止まってはいない」'));
     } else if (y.stuck) {
@@ -260,6 +269,8 @@
       const steps = moved ? Math.max(1, YEAR.indexOf(y.id) - YEAR.indexOf(ym.ydId || 'NW')) : 0, first = (ym.ydId || 'NW') === 'NW', NUMEN = ['', 'One', 'Two', 'Three'], NUMJA = ['', 'ひと', 'ふた', 'み'];   // 兩次說話之間繫了兩條：一下挪兩格   // 繫的不是它指著的那一條（先繫了後面的），斗柄不動，照平常說
       if (moved) out.push(T_('「斗柄動了。」他抬起頭，像聽見了什麼。「' + (steps > 1 ? (first ? '一下挪了' : '一下又挪了') + NUMZH[steps] + '格' : first ? '一格' : '又一格') + '，指著' + nm[0] + '。下一條在那裡。」', '“The Dipper’s handle moved.” He looks up as if he has heard something. “' + (steps > 1 ? NUMEN[steps] + ' notches at once' : first ? 'One notch' : 'Another notch') + ' — it points ' + nm[2] + ' now. The next cord is there.”', '「斗柄が動いた」何かを聞きつけたように、彼は顔を上げた。「' + (steps > 1 ? '一度に' + NUMJA[steps] + '目盛り' : first ? 'ひと目盛り' : 'もうひと目盛り') + '、' + nm[4] + 'を指した。次の一本はあそこだ」'));
       else if (told === undefined || told !== y.n || daily) out.push(T_('「斗柄指著' + nm[0] + '的' + nm[1] + '之維。那一條繫上，它才轉得過去。」', '“The Dipper’s handle points to the ' + nm[3] + ' cord in the ' + nm[2] + '. Once that one is tied, it can turn on.”', '「斗柄は' + nm[4] + 'の' + nm[5] + 'の維を指している。あの一本が結ばれれば、先へ回れる」'));
+      { const sb = sealedBy(C, y.id), pl = PLATE_OF[y.id], gd = sb && GUARD[sb];   // v0.10.88 照建議（〈二百四十九〉乙）：那一塊還封著，照實說先得過哪一關（不點名，只說塊尖那東西）
+        if (sb && (moved || told === undefined || told !== y.n || daily)) out.push(T_('「往' + pl[0] + '的路還封著。」他把扳著的手指收回去。「' + gd[3] + '塊尖那東西還守著，先得過牠那一關。」', '“The way to ' + pl[1] + ' is still sealed.” He folds his counting fingers away. “The thing at the tip of ' + gd[4] + ' still keeps it. You have to get past that one first.”', '「' + pl[2] + 'への道はまだ封じられている」彼は折っていた指を引っこめた。「' + gd[3] + 'の先のあいつがまだ守っている。まずあいつの関を越えないと」')); }
       const qq = root.CH2_XIONG && root.CH2_XIONG.slain(C, 'qq');
       if (qq && y.id === 'NE' && !ym.qqTold) { ym.qqTold = 1; out.push(T_('「窮奇倒了，往東北的關也開了。」他扳著手指。「斗柄指著的那一條，叫報德。」', '“Qiongqi is down, and the way to the northeast is open.” He counts on his fingers. “The cord the handle points to is called Repaid Virtue.”', '「窮奇が倒れて、北東への関も開いた」彼は指を折る。「斗柄が指してる一本は、報徳という」')); }   // 劇本第十二場（v0.10.86 改：原本說「還不到立春」）
     }

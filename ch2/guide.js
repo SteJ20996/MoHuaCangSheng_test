@@ -147,7 +147,7 @@
     const k = nearestKnot(C); if (!k) return false;
     const hemp = k.id === 'NW' ? 0 : (k.hemp || KNOT_HEMP), have = g.count('麻'), kw = knotWords(k), gs = gst(C);
     if (k.id === 'NW') {   // v0.10.39 西北最先：用的是手上那截地維，不要麻；后土帶你回地縫
-      g.talk(T_('后土', 'Houtu', '后土'), [T_('「先把你手上那截繫上。」他頓了一下，沒有回頭。「那是西北的蹏通之維。你順著它下來，它的頭還鬆著。」', '“First tie the length in your hand.” He pauses, without turning. “That is the northwest cord, Passing Hooves. You climbed down it, and its end is still loose.”', '「まず手のその一本を結べ」彼は少し間を置き、振り返らない。「それが北西の蹏通の維だ。お前はそれを伝って下りてきた。端はまだ緩んだままだ」'),
+      g.talk(T_('后土', 'Houtu', '后土'), [T_('「先把你手上那截繫上。」他頓了一下，沒有回頭。「縫裡垂著的那一截，是西北的蹏通之維，你順著它下來的。它斷了頭，跟你手上那截原本是一條。」', '“First tie the length in your hand.” He pauses, without turning. “The length hanging in the rift is the northwest cord, Passing Hooves; you climbed down it. Its end is broken off: it and the length in your hand were once one cord.”', '「まず手のその一本を結べ」彼は少し間を置き、振り返らない。「裂け目に垂れているほうが北西の蹏通の維だ。お前はそれを伝って下りてきた。先が切れていて、手のその一節と、もとは一本だった」'),
         T_('「我帶你回地縫。」', '“I’ll take you back to the rift.”', '「裂け目まで連れていこう」')],
         [{ label: T_('跟他去', 'Go with him', 'ついて行く'), fn: () => startHoutu(C, g, k) }, { label: T_('我自己去', 'I’ll go myself', '自分で行く'), fn: () => { gs.h = { st: 'no', k: k.id }; g.message(T_('「隨你。」', '“As you wish.”', '「好きにしろ」')); if (after) after(); } }]);
       return true;
