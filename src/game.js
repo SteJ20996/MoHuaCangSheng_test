@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.89';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.90';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -1518,8 +1518,9 @@
           : tr(when + '入夜起（第 ' + N + ' 夜），魄夜行。牠們穿得過磚，會撲上來吹熄你手裡的火把與蠟燭；身上的光只逼得退牠們。', 'From nightfall ' + when + ' (night ' + N + '), the wraiths walk. They pass through bricks and swoop in to blow out the torch or candle in your hand; the light you carry only drives them back.', when + 'の日暮れから（' + N + '夜目）、魄が夜を歩く。魄は煉瓦をすり抜け、飛びかかって手の松明や蝋燭を吹き消す。身に着けた光では退けることしかできない。'),
         tr('你還沒有燈帽。燈帽戴在頭上，魄吹不熄：<b>麻布二、蠟燭一</b>。麻布是麻四棉二；蠟燭是棉一配肉一（兩根），或棉一配油脂一（三根）。', 'You have no lamp hat yet. Worn on your head, a lamp hat can’t be blown out by wraiths: <b>2 hemp cloth, 1 candle</b>. Hemp cloth is 4 hemp and 2 cotton; candles are 1 cotton with 1 meat (two candles), or 1 cotton with 1 fat (three).', 'まだ灯の帽子がない。灯の帽子は頭にかぶるもので、魄にも吹き消されない：<b>麻布二、蝋燭一</b>。麻布は麻四と綿二、蝋燭は綿一と肉一（二本）か、綿一と獣脂一（三本）。'),
         tr('來不及的話，先做火把（石子一、草三、木二），在屋裡、門口擺幾盞燈（石二、火把一）——地上的燈、火、旺灶三格內，魄才燒得死。', 'If there’s no time, make torches first (1 pebble, 3 grass, 2 wood) and set a few lamps (2 stone, 1 torch) inside and by the door: wraiths only burn away within three tiles of a lamp, fire or blazing stove on the ground.', '間に合わなければ、まず松明（小石一、草三、木二）を作り、家の中や戸口に灯（石二、松明一）をいくつか置こう——魄を消せるのは地面の灯、火、強いかまどの三マス以内だけ。'),
-      ], [{ label: tr('看製作欄（燈火）', 'Open crafting (Light)', '製作欄を見る（灯火）'), fn: () => { this.craftCat = '燈火'; if ($('craft').classList.contains('hidden')) this.toggleCraft(); else this.buildCraft(); } }, { label: tr('知道了', 'Got it', 'わかった') }]);
+      ], [{ label: tr('看製作欄（燈火）', 'Open crafting (Light)', '製作欄を見る（灯火）'), fn: () => { this.craftCat = '燈火'; if ($('craft').classList.contains('hidden')) this.toggleCraft(); else this.buildCraft(); } }, { label: tr('知道了', 'Got it', 'わかった') }], { el: this.wornSlot('帽'), around: '#worn', warn: true });
     }
+    wornSlot(k) { return document.querySelector('#worn .slot.worn[data-slot="' + k + '"]'); }   // v0.9.172 身上那一格（丁1：魄要來了指著帽那一格）
     anyHat() { return this.player.worn['帽'] || this.player.bag.find(s => s.n === '燈帽') || null; }
     hatLight() { const h = this.hat(); if (!h || !(h.fuel > 0)) return 0; if (this.ch2 && this.ch2.hatOut && this.ch2.hatOut()) return 0; if (this.hat2()) return this.player.hatIdle ? 0 : HAT2_LIGHT; return ITEMS['燈帽'].light; }   // v0.10.7：升級過的燈帽在身邊有別的光（手上的螢囊、若華、燈）時真的熄著，不再白亮著（原本只是不燒蠟燭）
     hat2() { const c = this.player && this.player.ch2; return !!(c && c.hat); }   // v0.10.0：燈帽升級了沒（第一次順著地維下去時升級，ch2/ 叫 hatUpgrade()）
@@ -1955,7 +1956,7 @@
       if (!ok(p.fx) || !ok(p.fy) || (!p.fx && !p.fy)) { p.fx = 0; p.fy = 1; }
       if (!Array.isArray(p.bag)) p.bag = []; if (!Array.isArray(p.tools)) p.tools = []; if (!Array.isArray(p.hold)) p.hold = [];
     }
-    showDead() { if (this.warnOpen) { $('warn').classList.add('hidden'); this.warnOpen = false; } this.paused = true;
+    showDead() { if (this.warnOpen) { $('warn').classList.add('hidden'); this.untag($('warn')); this.warnOpen = false; } this.paused = true;
       if (this.player.fallCause && this.diff.revive) { this.showFall(); return; }   // 逍遙（v0.9.65）：灰的畫面、原地站起來   // v0.9.35 自查：同一幀跳了數值提醒又死了，提醒先關掉（原本重生後還開著、世界卻在走）
       $('dead-text').innerHTML = esc(this.player.deadText || tr('你死了。', 'You died.', 'あなたは死んだ。')).replace(/&lt;br&gt;/g, '<br>'); $('dead').classList.remove('hidden'); }   // v0.8.8：死了的那一刻存了檔，讀進來照樣停在這一幕，不再死第二回
     respawn() {
@@ -2388,7 +2389,7 @@
     bossGoOn(f, all) {   // 逍遙：打了三千息的倍數，問一聲（繼續／認輸，認輸不罰）
       const b = BOSSES[f.id];
       this.talk(tr(b.zone + '的戰事', 'The fight with ' + tn(b.zone), tn(b.zone) + 'との戦い'), [tr('這一場從進去起已經打了 ' + Math.floor(all) + ' 息（約 ' + (Math.round(all / DAY * 10) / 10) + ' 日）' + (f.away ? '，牠在' + b.place + '養傷' : '') + '。', 'This fight has lasted ' + EN.pl(Math.floor(all), 'second') + ' since you went in (about ' + (Math.round(all / DAY * 10) / 10) + ' days)' + (f.away ? ', and ' + tn(b.zone) + ' is healing in ' + tn(b.place) : '') + '.', 'この一戦は入ってから ' + Math.floor(all) + ' 秒（約 ' + (Math.round(all / DAY * 10) / 10) + ' 日）続いている' + (f.away ? '。あれは' + tn(b.place) + 'で傷を癒やしている' : '') + '。'), tr('逍遙不限時，打多久都行；要散就認輸，不罰。每再打 ' + XY_ASK + ' 息會再問一聲。', 'Carefree has no time limit: fight as long as you like. To call it off, yield; there’s no penalty. You’ll be asked again every ' + XY_ASK + ' seconds.', '逍遥には時間制限がない。いくら戦ってもいい。やめたければ降参しても罰はない。あと ' + XY_ASK + ' 秒戦うごとに、また尋ねる。')],
-        [{ label: tr('繼續', 'Continue', '続ける'), fn: () => {} }, { label: tr('認輸（不罰）', 'Yield (no penalty)', '降参（罰なし）'), fn: () => this.surrender() }]);
+        [{ label: tr('繼續', 'Continue', '続ける'), fn: () => {} }, { label: tr('認輸（不罰）', 'Yield (no penalty)', '降参（罰なし）'), fn: () => this.surrender() }], { el: $('bossbar'), warn: true });
     }
     fightTimeText(tm) { return this.diff.noBossT ? tr('已打 ' + Math.floor(tm.all) + ' 息', Math.floor(tm.all) + ' seconds fought', Math.floor(tm.all) + ' 秒戦った') : tr('還剩 ' + Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' 息', Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' seconds left', '残り ' + Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' 秒'); }   // 命條旁那句：逍遙寫打了多久（v0.9.65）
     bossT(id) { const T = this.diff.bossT; if (id !== '共工') return T; const k = (v) => Math.round(v * GONG_TIME); return { away: k(T.away), sum: k(T.sum), cap: k(T.cap) }; }   // 共工的時限是大魔王的 1.25 倍（v0.8.33 使用者定；三條都乘）
@@ -2952,7 +2953,7 @@
       if (this.ch2 && this.ch2.murmur) this.ch2.murmur(title, S && S.e, opt);   // v0.10.43 第二章：照說話的是誰放一段低語（ch2/murmur.js；沒有第二章就不放）
       this.talkScene = S ? Object.assign(S, { points: (opt && opt.points) || [] }) : null;
       this.sceneHooks();
-      $('talk').classList.toggle('scene', !!S); $('talk').classList.toggle('obj', !!(S && S.obj)); $('talk').classList.remove('hidden');
+      $('talk').classList.toggle('scene', !!S); $('talk').classList.toggle('obj', !!(S && S.obj)); $('talk').classList.toggle('warn', !!(S && S.warn)); $('talk').classList.remove('hidden');
       this.talkShow(0);
     }
     talkPages(paras) {   // 每一段落在第幾頁：一頁最多 TALK_PER_PAGE 段，加起來超過 TALK_PAGE_W 字就換頁
@@ -2969,13 +2970,14 @@
       $('talk-hint').classList.toggle('hidden', !last); $('talk-hint-page').classList.toggle('hidden', last);
       if (!last) $('talk-page').textContent = tr((t.pg + 1) + '／' + t.pages, (t.pg + 1) + ' / ' + t.pages, (t.pg + 1) + '／' + t.pages);
       $('talk-text').scrollTop = 0;
-      if (this.talkScene && !this.placeAt($('talk'), this.talkScene)) { this.talkScene = null; $('talk').classList.remove('scene', 'obj'); this.clearMarks($('talk')); }
+      if (this.talkScene && !this.placeAt($('talk'), this.talkScene)) { this.talkScene = null; $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); }
       else if (!this.talkScene) this.clearMarks($('talk'));
     }
     talkSpeaker(title, opt) {   // 這一段話是誰說的（場景裡的生靈；第二章照標題認），或問的是哪一格；手機轉橫的畫面照舊用置中的框
       if (document.documentElement.classList.contains('rot')) return null;
       if (opt && opt.who) return { e: opt.who };
       if (opt && opt.obj) return { obj: opt.obj };
+      if (opt && opt.el) return { el: opt.el, warn: !!opt.warn, around: opt.around };   // v0.9.172 丁1：警告指著介面上的東西
       const e = this.ch2 && this.ch2.speakerFor ? this.ch2.speakerFor(title) : null;
       return e ? { e } : null;
     }
@@ -2992,20 +2994,22 @@
     sceneHooks() {   // 視窗大小變了：開著的說話框、小籤照新的畫面重擺（擺不下就回到置中）
       if (this.sceneResize) return;
       this.sceneResize = () => {
-        if (this.talkScene && !$('talk').classList.contains('hidden') && !this.placeAt($('talk'), this.talkScene)) { this.talkScene = null; $('talk').classList.remove('scene', 'obj'); this.clearMarks($('talk')); }
-        for (const ov of document.querySelectorAll('.overlay.tag')) if (!ov.classList.contains('hidden') && ov.tagAt && !this.placeAt(ov, { obj: ov.tagAt })) this.untag(ov);
+        if (this.talkScene && !$('talk').classList.contains('hidden') && !this.placeAt($('talk'), this.talkScene)) { this.talkScene = null; $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); }
+        for (const ov of document.querySelectorAll('.overlay.tag')) if (!ov.classList.contains('hidden') && ov.tagS && !this.placeAt(ov, ov.tagS)) this.untag(ov);
       };
       window.addEventListener('resize', this.sceneResize);
     }
-    tagAsk(id, at) {   // v0.9.171 乙2：出海、霧障、拆下的小問框照小籤貼著那一格（打開以後才量得到大小）
+    tagAsk(id, at) {   // v0.9.171 乙2：出海、霧障、拆下的小問框照小籤貼著那一格（打開以後才量得到大小）；v0.9.172 at 也可以是 { el, warn }：指著介面上的東西（丁1 警告），讀物（戊1）的圈是朱色
       const ov = $(id); if (!ov) return; this.sceneHooks();
       if (!at || document.documentElement.classList.contains('rot')) { this.untag(ov); return; }
-      ov.tagAt = { x: at.x, y: at.y }; ov.classList.add('tag');
-      if (!this.placeAt(ov, { obj: ov.tagAt })) this.untag(ov);
+      ov.tagS = at.el ? { el: at.el, warn: !!at.warn, around: at.around } : { obj: { x: at.x, y: at.y }, read: id === 'read' };
+      ov.classList.add('tag'); ov.classList.toggle('warn', !!ov.tagS.warn);
+      if (!this.placeAt(ov, ov.tagS)) this.untag(ov);
     }
-    untag(ov) { if (!ov) return; ov.tagAt = null; ov.classList.remove('tag'); this.clearMarks(ov); }
+    untag(ov) { if (!ov) return; ov.tagS = null; ov.classList.remove('tag', 'warn'); this.clearMarks(ov); }
     placeAt(ov, S) {   // D：框擺在說話者（或那一格）旁邊；說話的用尾巴指著牠、身上一圈虛線；東西用一條墨線連到那一格的虛線圈；提到的地方圈起來、拉一條虛線到框
       if (!S || !ov) return false;
+      if (S.el) return this.placeAtEl(ov, S);
       const tg = S.e || S.obj, r = tg && this.tileRect(tg.rx === undefined ? tg.x : tg.rx, tg.ry === undefined ? tg.y : tg.ry); if (!r) return false;
       const W = window.innerWidth, H = window.innerHeight, sx = r.left + r.size / 2, sy = r.top + r.size / 2;
       if (sx < 0 || sx > W || sy < 0 || sy > H) return false;   // 說話的、那一格不在畫面裡：照舊置中
@@ -3013,12 +3017,16 @@
       const pw = pn.offsetWidth, ph = pn.offsetHeight, gap = r.size * 0.9 + (S.obj ? 30 : 22), M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
       const keep = [[sx, sy, r.size * 0.9]], me = this.tileRect(this.player.rx === undefined ? this.player.x : this.player.rx, this.player.ry === undefined ? this.player.y : this.player.ry); if (me) keep.push([me.left + me.size / 2, me.top + me.size / 2, me.size * 0.8]);   // 不蓋住說話的、你、提到的地方
       for (const q of S.points || []) { const pr = this.tileRect(q.x, q.y); if (pr) keep.push([pr.left + pr.size / 2, pr.top + pr.size / 2, pr.size * 1.2]); }
-      const cand = [[sx + gap, sy - ph * 0.42, 1], [sx - gap - pw, sy - ph * 0.42, -1], [sx - pw / 2, sy - gap - ph, 0], [sx - pw / 2, sy + gap, 0], [sx + gap, sy - ph + 24, 1], [sx - gap - pw, sy - ph + 24, -1], [sx + gap, sy - 24, 1], [sx - gap - pw, sy - 24, -1]];
+      const hud = this.hudRects(), mx = me ? me.left + me.size / 2 : sx, my = me ? me.top + me.size / 2 : sy;   // v0.9.172 也不蓋住介面；擺不下就越過你擺到更外面
+      const R0 = Math.max(sx, mx) + gap, L0 = Math.min(sx, mx) - gap - pw, T0 = Math.min(sy, my) - gap - ph, B0 = Math.max(sy, my) + gap;
+      const cand = [[sx + gap, sy - ph * 0.42, 1], [sx - gap - pw, sy - ph * 0.42, -1], [sx - pw / 2, sy - gap - ph, 0], [sx - pw / 2, sy + gap, 0], [sx + gap, sy - ph + 24, 1], [sx - gap - pw, sy - ph + 24, -1], [sx + gap, sy - 24, 1], [sx - gap - pw, sy - 24, -1],
+        [R0, sy - ph * 0.42, 1], [L0, sy - ph * 0.42, -1], [sx - pw / 2, T0, 0], [sx - pw / 2, B0, 0], [R0, sy - ph + 24, 1], [L0, sy - ph + 24, -1], [R0, sy - 24, 1], [L0, sy - 24, -1]];
       let best = null;
-      for (const [l0, t0, sd] of cand) {   // 右、左、上、下，再右上右下左上左下：放得進畫面、蓋住的最少、離說話的最近
+      for (const [l0, t0, sd] of cand) {   // 右、左、上、下，再右上右下左上左下，再越過你的同一組：放得進畫面、蓋住的最少（說話的、你、介面）、離說話的最近
         const l = cl(l0, M, W - pw - M), t = cl(t0, M, H - ph - M), moved = Math.abs(l - l0) + Math.abs(t - t0);
-        const hits = keep.reduce((n, [x, y, rr], i) => n + (x + rr > l && x - rr < l + pw && y + rr > t && y - rr < t + ph ? (i === 0 ? 100 : 10) : 0), 0);
-        const score = hits * 1000 + moved; if (!best || score < best[3]) best = [l, t, sd, score];
+        const hits = keep.reduce((n, [x, y, rr], i) => n + (x + rr > l && x - rr < l + pw && y + rr > t && y - rr < t + ph ? (i === 0 ? 100 : 10) : 0), 0)
+          + hud.reduce((n, q) => n + (q.l < l + pw && q.r > l && q.t < t + ph && q.b > t ? 3 : 0), 0);
+        const score = hits * 1000 + moved + Math.hypot(l + pw / 2 - sx, t + ph / 2 - sy) * 0.3; if (!best || score < best[3]) best = [l, t, sd, score];
       }
       const [left, top, side] = best;
       pn.style.left = Math.round(left) + 'px'; pn.style.top = Math.round(top) + 'px';
@@ -3028,7 +3036,7 @@
       if (side) { bx = side > 0 ? left + 2 : left + pw - 2; by = Math.max(top + 18, Math.min(top + ph - 18, sy)); b1 = [bx, by - 11]; b2 = [bx, by + 11]; }
       else { by = top > sy ? top + 2 : top + ph - 2; bx = Math.max(left + 22, Math.min(left + pw - 22, sx)); b1 = [bx - 11, by]; b2 = [bx + 11, by]; }
       const t0 = tip(bx, by);
-      if (S.obj) svg.push('<circle cx="' + f(sx) + '" cy="' + f(sy) + '" r="' + f(ring) + '" fill="rgba(239,229,207,0.16)" stroke="#1c1a17" stroke-width="2.6" stroke-dasharray="7 5"/>');
+      if (S.obj) svg.push('<circle cx="' + f(sx) + '" cy="' + f(sy) + '" r="' + f(ring) + '" fill="rgba(239,229,207,0.16)" stroke="' + (S.read ? '#b4392a' : '#1c1a17') + '" stroke-width="2.6" stroke-dasharray="7 5"/>');   // v0.9.172 讀物的圈是朱色
       else svg.push('<circle cx="' + f(sx) + '" cy="' + f(sy) + '" r="' + f(ring) + '" fill="rgba(255,214,110,0.10)" stroke="#e7c66a" stroke-width="2" stroke-dasharray="5 4"/>');
       for (const q of S.points || []) {
         const pr = this.tileRect(q.x, q.y); if (!pr) continue; const px = pr.left + pr.size / 2, py = pr.top + pr.size / 2; if (px < 0 || px > W || py < 0 || py > H) continue;
@@ -3045,10 +3053,47 @@
       S.at = { sx, sy, left, top, side, tip: t0 };   // 冒煙測試看這個
       return true;
     }
+    hudRects() {   // v0.9.172 框盡量不蓋住的介面：紅印、命條、身上那幾格、右上的時辰與地圖、那排鈕、正上方的下一步、底下那幾排
+      const out = [];
+      for (const q of ['#seal', '#vitals', '#wornwrap', '#status', '#mapwrap', '#soulring', '#topright .hudbtns', '#btn-next', '#bottom', '#totemswitch']) for (const e of document.querySelectorAll(q)) {
+        if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+      }
+      return out;
+    }
+    placeAtEl(ov, S) {   // v0.9.172 丁1：框擺在介面上那個東西（命條、帽那一格、魔王命條）旁邊，朱色虛線框住它、一條朱線連過去；它不在畫面裡就照舊置中
+      const els = [].concat(S.el).filter(e => e && e.isConnected && e.getClientRects().length && !e.closest('.hidden')); if (!els.length) return false;
+      const rs = els.map(e => e.getBoundingClientRect()), W = window.innerWidth, H = window.innerHeight;
+      const B = { l: Math.min(...rs.map(q => q.left)), t: Math.min(...rs.map(q => q.top)), r: Math.max(...rs.map(q => q.right)), b: Math.max(...rs.map(q => q.bottom)) };
+      if (B.r < 0 || B.l > W || B.b < 0 || B.t > H || B.r - B.l < 1) return false;
+      const pn = ov.querySelector(':scope > .panel'), sv = ov.querySelector(':scope > svg'); if (!pn || !sv) return false;
+      const pw = pn.offsetWidth, ph = pn.offsetHeight, gap = 30, M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), cx = (B.l + B.r) / 2, cy = (B.t + B.b) / 2;
+      const ae = S.around && (typeof S.around === 'string' ? document.querySelector(S.around) : S.around), aq = ae && ae.getClientRects().length ? ae.getBoundingClientRect() : null;
+      const A = aq ? { l: Math.min(B.l, aq.left), t: Math.min(B.t, aq.top), r: Math.max(B.r, aq.right), b: Math.max(B.b, aq.bottom) } : B;   // 整組（例如五條命條）：框擺在整組外面，線連到那一條
+      const hud = this.hudRects(), me = this.tileRect(this.player.rx === undefined ? this.player.x : this.player.rx, this.player.ry === undefined ? this.player.y : this.player.ry);
+      const mR = me ? { l: me.left - me.size * 0.6, t: me.top - me.size * 0.6, r: me.left + me.size * 1.6, b: me.top + me.size * 1.6 } : null;   // 你：不蓋住
+      const cand = [[A.r + gap, cy - ph / 2], [A.l - gap - pw, cy - ph / 2], [cx - pw / 2, A.b + gap], [cx - pw / 2, A.t - gap - ph], [A.r + gap, A.t], [A.r + gap, A.b - ph]];   // 右、左、下、上：放得進畫面、不蓋住它與別的介面、挪得最少
+      if (mR) cand.push([A.r + gap, mR.t - 12 - ph], [A.r + gap, mR.b + 12], [A.l - gap - pw, mR.t - 12 - ph], [mR.l - 12 - pw, cy - ph / 2]);   // 擋到你：擺在你的上方、下方
+      let best = null;
+      for (const [l0, t0] of cand) {
+        const l = cl(l0, M, W - pw - M), t = cl(t0, M, H - ph - M);
+        const over = Math.max(0, Math.min(l + pw, A.r + 8) - Math.max(l, A.l - 8)) * Math.max(0, Math.min(t + ph, A.b + 8) - Math.max(t, A.t - 8));
+        const hits = hud.reduce((n, q) => n + (q.l < l + pw && q.r > l && q.t < t + ph && q.b > t && !(q.l <= A.l && q.r >= A.r && q.t <= A.t && q.b >= A.b) ? 1 : 0), 0)
+          + (mR && mR.l < l + pw && mR.r > l && mR.t < t + ph && mR.b > t ? 4 : 0);
+        const score = over * 10 + hits * 3000 + Math.abs(l - l0) + Math.abs(t - t0) + Math.hypot(l + pw / 2 - cx, t + ph / 2 - cy) * 0.3; if (!best || score < best[2]) best = [l, t, score];
+      }
+      const [left, top] = best; pn.style.left = Math.round(left) + 'px'; pn.style.top = Math.round(top) + 'px';
+      const col = S.warn ? '#8f2c20' : '#b4392a', f = (v) => v.toFixed(1), pad = 5;
+      const px = cl(cx, left, left + pw), py = cl(cy, top, top + ph), tx = cl(px, B.l - pad, B.r + pad), ty = cl(py, B.t - pad, B.b + pad);   // 框邊離它最近的一點 → 它外框上最近的一點
+      sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      sv.innerHTML = '<rect x="' + f(B.l - pad) + '" y="' + f(B.t - pad) + '" width="' + f(B.r - B.l + pad * 2) + '" height="' + f(B.b - B.t + pad * 2) + '" rx="8" fill="none" stroke="' + col + '" stroke-width="2.5" stroke-dasharray="7 5"/>'
+        + '<path d="M' + f(px) + ' ' + f(py) + ' L' + f(tx) + ' ' + f(ty) + '" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round" fill="none"/>';
+      S.at = { left, top, box: B };   // 冒煙測試看這個
+      return true;
+    }
     talkPick(i) {
       const t = this.talking; if (!t) return; if (i === 'first') i = t.choices.findIndex(c => !c.off); if (i === 'last') i = t.choices.length - 1;
       const c = t.choices[i]; if (!c || c.off) return;
-      $('talk').classList.add('hidden'); $('talk').classList.remove('scene', 'obj'); this.clearMarks($('talk')); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
+      $('talk').classList.add('hidden'); $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
     }
     xuanOpt() { return { who: this.near('玄武', 8) }; }   // v0.9.171 玄武說的話貼著牠
     pavOpt() { const t = this.facing(), pv = this.player.pavilion; return { obj: this.world.get(t.x, t.y) === '亭' ? t : pv }; }   // v0.9.171 惜字亭的問答：小籤貼著亭
@@ -3362,9 +3407,14 @@
       this.save(); this.weiFlush();
     }
     weiFlush() { const q = this.weiToasts || []; this.weiToasts = []; q.forEach(([a, b, ms], i) => setTimeout(() => this.toast(a, b, ms), i * 300)); }
-    readPillarStele() {
-      $('read-title').textContent = tf(PILLAR_STELE, 'title'); $('read-text').textContent = tf(PILLAR_STELE, 'text');
-      $('read').querySelector('.panel').classList.add('rubbing'); $('read').classList.remove('hidden'); this.keys.clear();
+    readPillarStele() { this.readBox(tf(PILLAR_STELE, 'title'), tf(PILLAR_STELE, 'text'), this.player.gongStele, true); }   // 拓本（黑紙白字）
+    readBox(title, text, at, rub) {   // v0.9.172 使用者選戊1：讀物（碑、地標、天柱下的碑）是直排框，貼著那一格、一條墨線連到它的朱色虛線圈；讀完按 E／Esc 合上，不自己淡掉
+      const M = (x) => this.maskName(x), esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);   // v0.10.90 第二章：識破以前照樣寫成土正；斷碑是幾段（陣列）
+      $('read-title').textContent = M(title);
+      if (Array.isArray(text)) $('read-text').innerHTML = text.filter(x => x !== '' && x != null).map(x => esc(M(x))).join('<br>'); else $('read-text').textContent = M(text);
+      $('read').querySelector('.panel').classList.toggle('rubbing', !!rub);
+      $('read').classList.remove('hidden'); this.keys.clear();
+      this.tagAsk('read', at);
     }
     keyText() { return tr('你身上這一截<b>' + KEY2.name + '</b>，是從共工扛著的斷柱上解下來的；另一截垂在天柱下的地縫裡，往紙的背面去——' + KEY2.line + '這是通往下一章的鑰：不佔囊，死了也不會掉。' + (this.player.gongStele ? '地縫旁立著一塊碑。' : '') + (this.ch2 ? '面向地縫按兩次 E，就順著地維下到紙背。' : ''), 'The length of <b>' + tn(KEY2.name) + '</b> you carry was unwound from the broken pillar Gonggong carried; the other length hangs in the rift beneath the Pillar of Heaven, down towards the back of the paper. ' + tf(KEY2, 'line') + ' It is the key to the next chapter: it takes no bag space and is never lost when you die.' + (this.player.gongStele ? ' A stele stands beside the rift.' : '') + (this.ch2 ? ' Face the rift and press E twice to climb down the cord to the back of the paper.' : ''), 'あなたが持つこの<b>' + tn(KEY2.name) + '</b>は、共工が担いでいた折れた柱からほどいたもの。もう一本は天柱の下の裂け目に垂れ、紙の裏へと続いている——' + KEY2.jaLine + 'これは次の章へ通じる鍵だ：袋の場所を取らず、死んでも落とさない。' + (this.player.gongStele ? '裂け目のそばに碑が一つ立っている。' : '') + (this.ch2 ? '裂け目に向かって E を二度押せば、地維を伝って紙の裏へ下りられる。' : '')); }   // v0.10.0：「下一章還沒寫成」拿掉，有第二章（ch2/）就指地縫；v0.10.85（第一章 v0.9.168）一截在手上、一截垂在縫裡
     skyTilt() { const C = this.ch2, s = C && C.st && C.st(); return s && s.end ? SKY_TILT : 0; }   // v0.10.50 天傾西北：第二章有了結局（透或斷）以後，觀星時天球偏多少（弧度）
@@ -4168,9 +4218,9 @@
       this.warnOpen = true; this.paused = true; this.keys.clear(); this.action = null;
       $('warn-title').textContent = tr(low.map(x => x[1]).join('、') + '不到四分之一', low.map(x => ({ hp: 'Life', food: 'Food', warm: 'Warmth', sta: 'Stamina', san: 'Ease' })[x[0]]).join(', ') + ' below a quarter', low.map(x => x[1]).join('、') + 'が四分の一を切った');
       $('warn-text').innerHTML = low.map(([k, name]) => '<b>' + tr(name, ({ hp: 'Life', food: 'Food', warm: 'Warmth', sta: 'Stamina', san: 'Ease' })[k], name) + '</b>' + tr('：', ': ', '：') + ADVICE[k]).join('<br>');
-      $('warn').classList.remove('hidden');
+      $('warn').classList.remove('hidden'); this.tagAsk('warn', { el: low.map(([k]) => document.querySelector('#vitals .bar.' + k)), around: '#vitals', warn: true });   // v0.9.172 使用者選丁1：卡片擺在見底的那一條旁邊，朱色虛線框住它
     }
-    closeWarn() { $('warn').classList.add('hidden'); this.warnOpen = false; this.paused = false; }
+    closeWarn() { $('warn').classList.add('hidden'); this.untag($('warn')); this.warnOpen = false; this.paused = false; }
     fogUseFan() {
       const id = this.fogAsk; if (!id || this.count('扇') < 1) return;
       this.closeFog(); this.blowFog(this.world.fogs.get(id));
@@ -6835,10 +6885,8 @@
     readPlace(pl) {
       const p = this.player, w = this.world, first = p.places[pl.id] !== 2;
       p.places[pl.id] = 2;
-      $('read-title').textContent = tr(pl.name, EN.cap(tf(pl, 'name')), tf(pl, 'name'));
-      $('read-text').textContent = this.placeText(pl); $('read').querySelector('.panel').classList.remove('rubbing');
-      $('read').classList.remove('hidden');
-      this.keys.clear(); this.rainRead();   // 晴耕雨讀（v0.9.19）
+      this.readBox(tr(pl.name, EN.cap(tf(pl, 'name')), tf(pl, 'name')), this.placeText(pl), pl);
+      this.rainRead();   // 晴耕雨讀（v0.9.19）
       if (pl.effect === 'well' && pl.drank !== this.day()) { pl.drank = this.day(); p.hp = Math.min(p.hpMax, p.hp + 15); this.message(tr('井水清冽，命 +15。', 'The well water is cool and clear. Life +15.', '井戸の水は冷たく澄んでいる。命 +15。')); }
       if (pl.effect === 'well') this.cunWellRead();   // 井裡有水，水裡有月，月裡有字（v0.9.69）
       if (pl.effect === 'raft' && !p.raftTaken) { if (this.addItem('竹筏', 1) === 0) { p.raftTaken = true; this.toast(tr('船裡有一隻竹筏', 'A bamboo raft in the boat', '船の中に竹の筏が一つ'), tr('囊中有筏，可行於淺水。', 'With a raft in your bag you can cross shallow water.', '袋に筏があれば、浅い水を渡れる。')); } else this.message(tr('囊滿了，筏子先留在船裡。', 'Your bag is full; the raft stays in the boat for now.', '袋がいっぱいなので、筏はひとまず船に残しておく。')); }
@@ -6858,7 +6906,7 @@
       else if (!p.finished && w.places.every(x => p.places[x.id] === 2)) { p.finished = true; this.toast(tr('你讀完了這張紙', 'You’ve read this whole paper', 'この紙を読み終えた'), tr('第 ' + this.day() + ' 日。島上八處，你都去過了。', 'Day ' + this.day() + '. You’ve been to all eight places on the island.', this.day() + '日目。島の八か所を、すべて訪ねた。'), 9000); }   // v0.9.152 自查：先讀了燈、最後讀的是別處，也算讀完
       SFX.learn(); this.buildBag(); this.save();
     }
-    closeRead() { $('read').classList.add('hidden'); }
+    closeRead() { $('read').classList.add('hidden'); this.untag($('read')); }
     learnAsk(k, grant) {   // 求教之前問一聲（v0.8.22 使用者定）：寫明得到什麼、十字星不是非拿不可；附生存之道與成就兩個鈕，回來再按 E
       const L = { azure: ['青龍', '蜃珠', '龍魂', '修蛇', tr('行船的水性：孤帆、方舟自己慢慢回命（' + SHIP_MEND_DAYS + ' 日回滿，停著的也回）；落了水倒數慢四分之一，游泳的減益減半', 'seamanship: skiffs and arks slowly mend themselves (fully in ' + EN.pl(SHIP_MEND_DAYS, 'day') + ', even while moored), and when you fall in the water the countdown runs a quarter slower and the swimming penalties are halved', '船の水性：孤帆と方舟は自分で少しずつ命を戻す（' + SHIP_MEND_DAYS + ' 日で満ちる、泊めていても戻る）。落水したときの残り時間の減りが四分の一遅く、泳ぐときの不利が半分になる')],
         bai: ['白虎', '虎符', '虎魄', '封豨', tr('抗震：從地面傳來的震，傷害少四分之一', 'steadiness: quakes through the ground do a quarter less damage', '揺れに強い：地面から伝わる震のダメージが四分の一減る')], zhu: ['朱雀', '朱羽', '鳳翎', '大風', tr('氣順：鎖喉的窒、心慌的心，傷害都少四分之一', 'steady breath: the choke of a stranglehold and the dread of a racing heart both do a quarter less damage', '息が整う：喉を締められる窒、胸が騒ぐ心のダメージがどちらも四分の一減る')] }[k];
@@ -6948,7 +6996,7 @@
       if (!s && p.gongStele && p.gongStele.x === t.x && p.gongStele.y === t.y) { this.readPillarStele(); return; }   // 天柱下的碑（v0.9.13）
       if (!s) return;
       if (p.readSteles.indexOf(k) < 0) { p.readSteles.push(k); p.staMax = Math.min(200, p.staMax + 10); this.toast(tr('讀碑有得', 'Learned from the stele', '碑を読んで得るものがあった'), tr('力氣上限 +10（' + p.staMax + '）', 'Max stamina +10 (' + p.staMax + ')', '力の上限 +10（' + p.staMax + '）')); }
-      this.toast(tr('碑文', 'Stele', '碑文'), tf(s, this.demo() && s.demoHint ? 'demoHint' : 'hint'), 9000);   // v0.9.135 試玩的碑文
+      this.readBox(tr('碑文', 'Stele', '碑文'), tf(s, this.demo() && s.demoHint ? 'demoHint' : 'hint'), t);   // v0.9.135 試玩的碑文；v0.9.172 戊1：碑文跟地標一樣是直排框貼著碑（原本是上方的黑條、九息就淡掉）
     }
     roadLine(t) {   // 門指的路：最近一處還沒進去過的地標（v0.9.73 從 askRoad 拆出來，村門的話也用）
       const p = this.player, w = this.world;

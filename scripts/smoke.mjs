@@ -1130,6 +1130,15 @@ const result = await page.evaluate(async () => {
     ok('village gate gives directions', tt === '村門' && /門說：/.test(tx), { tt, tx: tx.slice(0, 60) }); }
   const st = [...w.steles.values()][0]; goNextTo(st.x, st.y); const sm = p.staMax; g.pressGather(); await sleep(30);
   ok('stele raises stamina cap', p.staMax === sm + 10, p.staMax);
+  { const el = (id) => document.getElementById(id), rd = el('read'), stTxt = el('read-text').textContent, toastS = [...document.querySelectorAll('.toast')].some(t => /碑文/.test(t.textContent));
+    ok('v0.9.172 (user picked 戊1): reading a stele opens the vertical reading box (碑文 and its words) instead of a fading banner, and the game waits', !hidden('read') && el('read-title').textContent === '碑文' && stTxt.trim().length > 10 && !toastS && g.panelOpen(), [el('read-title').textContent, stTxt.slice(0, 30)]);
+    g.closeRead(); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(90); g.readStele({ x: st.x, y: st.y });
+    const r0 = g.tileRect(st.x, st.y), S0 = rd.tagS, mk = rd.querySelector('.ask-marks').innerHTML, pn = rd.querySelector('.panel').getBoundingClientRect(), cx = r0.left + r0.size / 2, cy = r0.top + r0.size / 2;
+    ok('v0.9.172: …the box stands next to the stele (not over it), an ink line to a red dashed ring on the stele; E／Esc close it', rd.classList.contains('tag') && !!(S0 && S0.at) && Math.hypot(S0.at.sx - cx, S0.at.sy - cy) < r0.size * 0.6 && /stroke="#b4392a"[^>]*stroke-dasharray/.test(mk) && /<path d="M/.test(mk) && !(cx > pn.left && cx < pn.right && cy > pn.top && cy < pn.bottom), [S0 && S0.at, mk.slice(0, 90)]);
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })); await sleep(30);
+    ok('v0.9.172: …Esc closes it and clears the ring', hidden('read') && !rd.classList.contains('tag') && rd.querySelector('.ask-marks').innerHTML === '' && !g.panelOpen());
+    EN.set('en'); g.readStele({ x: st.x, y: st.y }); const wm = getComputedStyle(rd.querySelector('.vtext')).writingMode, eh = rd.querySelector('.vtext').getBoundingClientRect().height, et = el('read-title').textContent; g.closeRead(); EN.set('');
+    ok('v0.9.172: in English the reading box is written across (vertical writing stacked the Latin letters one above the other) and fits its words', wm === 'horizontal-tb' && et === 'Stele' && eh < 300, [wm, et, eh]); }
   const reach = () => { const sp = g.spawn, d = by('deng'); const seen = new Set([sp.x + ',' + sp.y]); const q = [[sp.x, sp.y]]; while (q.length) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k)) continue; if (Math.abs(nx - d.x) <= 1 && Math.abs(ny - d.y) <= 1) return true; if (w.walkable(nx, ny)) { seen.add(k); q.push([nx, ny]); } } } reach.last = { n: seen.size, sp: sp.x + ',' + sp.y + ' ' + w.get(sp.x, sp.y), around: [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => w.get(sp.x + dx, sp.y + dy)).join('') }; return false; };
   setDay(0.48); const lo = reach(); setDay(0.83); const hi = reach();
   ok('lighthouse reachable only at low tide', lo && !hi, [lo, hi, JSON.stringify(reach.last)]);
@@ -1230,8 +1239,11 @@ const result = await page.evaluate(async () => {
     ok('命 at 40%: the bar\'s outline flashes once every two seconds (yellow), no popup yet', bar('hp').classList.contains('warn') && !bar('hp').classList.contains('low') && hidden('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash' && getComputedStyle(bar('hp')).animationDuration === '2s');
     p.hp = p.hpMax * 0.2; g.hudSig = ''; g.updateHUD(); await until(() => !hidden('warn'), 2000);
     ok('命 at 20%: the outline flashes every second (red) and a popup pauses the game and names 命', bar('hp').classList.contains('low') && getComputedStyle(bar('hp')).animationName === 'low-flash' && getComputedStyle(bar('hp')).animationDuration === '1s' && !hidden('warn') && g.paused && g.warnOpen && title().indexOf('命') >= 0, title());
+    { const wv = document.getElementById('warn'), vb = document.getElementById('vitals').getBoundingClientRect(), hb = bar('hp').getBoundingClientRect(), pn = wv.querySelector('.panel').getBoundingClientRect(), mk = wv.querySelector('.ask-marks').innerHTML, rm = mk.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
+      ok('v0.9.172 (user picked 丁1): the popup is a card beside the five bars (not over them), a red dashed frame round 命 and a red line to it, dark-red tag', wv.classList.contains('tag') && wv.classList.contains('warn') && (pn.left >= vb.right - 1 || pn.top >= vb.bottom - 1 || pn.right <= vb.left + 1) && !!rm && +rm[1] <= hb.left && +rm[1] + +rm[3] >= hb.right && +rm[2] <= hb.top && /<path d="M/.test(mk) && /#8f2c20/.test(mk) && getComputedStyle(wv.querySelector('h2')).backgroundColor === 'rgb(143, 44, 32)', [Math.round(pn.left), Math.round(vb.right), rm && rm.slice(1)]); }
     await press('Enter', 20); await sleep(80);
     ok('Enter closes the popup and the game runs on', hidden('warn') && !g.paused && !g.warnOpen);
+    ok('v0.9.172: …and the frame and line go with it', !document.getElementById('warn').classList.contains('tag') && document.querySelector('#warn .ask-marks').innerHTML === '');
     p.hp = p.hpMax * 0.15; await sleep(200);
     ok('still low: no second popup until 命 climbs back above half', hidden('warn'));
     p.hp = p.hpMax * 0.6; await sleep(150); p.hp = p.hpMax * 0.1; await until(() => !hidden('warn'), 2000);
@@ -4512,6 +4524,8 @@ const result = await page.evaluate(async () => {
     g.hatEveOn = true; p.bag = p.bag.filter(s => s.n !== '燈帽'); p.worn['帽'] = null; delete p.warned.hatEve; calm();
     at(N - 2, 0.5); await sleep(120); const early = isOpen();
     at(N - 1, 0.5); await sleep(150); const eve = isOpen() && /魄要來了/.test(document.getElementById('talk-title').textContent), txt = document.getElementById('talk-text').textContent;
+    { const hs = document.querySelector('#worn .slot.worn[data-slot="帽"]'), hb = hs && hs.getBoundingClientRect(), Sc = g.talkScene, mk = document.getElementById('talk-marks').innerHTML, rm = mk.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/), pn = document.querySelector('#talk > .panel').getBoundingClientRect(), wb = document.getElementById('worn').getBoundingClientRect();
+      ok('v0.9.172 (丁1): 「魄要來了」 is a warning card next to the empty 帽 slot (dark-red tag, a dashed frame round the slot, outside the worn grid)', !!hs && !!Sc && Sc.el === hs && document.getElementById('talk').classList.contains('warn') && !!rm && +rm[1] <= hb.left && +rm[1] + +rm[3] >= hb.right && !(pn.left < wb.right && pn.right > wb.left && pn.top < wb.bottom && pn.bottom > wb.top), [!!hs, Sc && Sc.warn, rm && rm.slice(1)]); }
     ok('v0.9.75: on the day before the first ghost night (day ' + (N - 1) + ') with no 燈帽 the game stops and says so once: 明晚, the 燈帽 recipe (麻布二、蠟燭一), and a fallback (火把、地上的燈)', !early && eve && /明晚/.test(txt) && /麻布二、蠟燭一/.test(txt) && /火把/.test(txt) && /燈/.test(txt) && g.paused, { early, eve, txt: txt.slice(0, 80) });
     g.talkPick(0); await sleep(80);
     ok('v0.9.75: its first button opens the craft panel on 燈火 (where 燈帽 is)', !hidden('craft') && g.craftCat === '燈火'); g.toggleCraft(); await sleep(40);
@@ -7810,7 +7824,7 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.43（使用者：「可以了，接進遊戲」，DAILY〈一百九十四〉）對話的低語：說話框一打開照說話的是誰放一段；兩隻黃獸同一頁照順序；翻頁再放；不是生靈說的、靜音、地上都不放
         const M = window.MURMUR, r = {}, calls = [], p0 = M && M.play, keep43 = JSON.stringify(p.ch2), hat43 = JSON.stringify(p.worn['帽'] || null), was43 = g.under(), mute0 = SFX.muted, px43 = p.x, py43 = p.y;
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
         try {
           r.lib = !!M && Object.keys(M.VOICES).join() === '黃獸左,黃獸右,后土,噎鳴' && Object.keys(M.VOICES).every(w => M.length(w) > 0.8 && M.length(w) < 3.5) && typeof C.murmur === 'function';
           M.play = function (c, out, who, t0) { calls.push({ who, t0, bus: out !== SFX.out && out && out.context === SFX.ctx }); return p0.apply(this, arguments); };
@@ -7845,8 +7859,8 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.44（使用者定，docs/STORY-CH2.md「全章暗線」、DAILY〈一百九十五〉）假名「土正」與三步線索：顯示時遮名、古書原句不遮、黃獸五官、噎鳴后土生噎鳴、兩截斷碑、西南反字、識破、舊存檔照舊
         const r = {}, keep44 = JSON.stringify(p.ch2), hat44 = JSON.stringify(p.worn['帽'] || null), was44 = g.under(), px44 = p.x, py44 = p.y, dg = g.renderer.drawGlyph;
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
-        const txt = () => (document.getElementById('talk-title').textContent + '｜' + document.getElementById('talk-text').textContent).replace(/⁠/g, '');
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
+        const txt = () => (document.getElementById('talk-title').textContent + '｜' + document.getElementById('talk-text').textContent + (document.getElementById('read').classList.contains('hidden') ? '' : '｜' + document.getElementById('read-title').textContent + '｜' + document.getElementById('read-text').textContent)).replace(/⁠/g, '');   // v0.10.90 斷碑改成直排框（#read）
         const raw = () => document.getElementById('talk-text').textContent;
         try {
           if (!was44) { C.noCut = true; C.cross('back'); C.noCut = false; }
@@ -7874,7 +7888,7 @@ const result = await page.evaluate(async () => {
           r.yeming = { first: !/后土/.test(ym0), gen: /后土生噎鳴/.test(ym1) && !!st.clue.gen, slip: /爺爺/.test(ym1), dbPre: !/共工|Gonggong|后土生噎鳴|Houtu begat|后土、噎鳴を生み/.test(ydPre) && /噎鳴生歲十有二/.test(ydPre) && /^噎鳴：土正的孩子/.test(ydPreM) };
           // 兩截斷碑：地縫旁一截、東北的洞裡一截；讀了記下來，拼起來是全句
           const hs = B.halfSteles(); r.stele = { A: !hs.A, B: !!hs.B && B.get(hs.B[0], hs.B[1]) === '碣' };   // v0.10.45 使用者定只留東北那一截
-          if (hs.B) { C.readHalf(hs.B[0], hs.B[1]); r.stele.tb = /后土，此其二祀也/.test(txt()) && !/句龍/.test(txt()) && !!st.clue.stB; close(); }   // 兩截各讀各的，不替玩家拼
+          if (hs.B) { C.readHalf(hs.B[0], hs.B[1]); r.stele.tb = /后土，此其二祀也/.test(txt()) && !/句龍/.test(txt()) && !!st.clue.stB; r.stele.box = !g.talking && !document.getElementById('read').classList.contains('hidden') && /半截斷碑/.test(document.getElementById('read-title').textContent); close(); }   // v0.10.90 斷碑是直排框（戊1）   // 兩截各讀各的，不替玩家拼
           // 三步拼齊才有識破的選項；西南的反字（他自己寫的）也算第三步
           const c0 = JSON.stringify(st.clue); st.clue = { five: 1 }; const n1 = C.canName(); st.ev = { sw: 1 }; const n2 = C.canName(); st.ev = {}; st.clue = { gen: 1 }; const n3 = C.canName(); st.clue = JSON.parse(c0); const n4 = C.canName();
           const jn = C.journalHtml().replace(/⁠/g, '');
@@ -7900,12 +7914,13 @@ const result = await page.evaluate(async () => {
         ok('v0.10.44: the yellow beasts no longer say whose son he is — the bookish one lets slip Cai Mo’s five officers (“土正曰后土”, clue one); his first words say he slew Gonggong, not “my father”', !r.err && r.yellow.p0 && r.yellow.five && r.met, { yellow: r.yellow, met: r.met });
         ok('v0.10.44: Yeming keeps “后土生噎鳴” back until a favour is done (clue two), and slips once about Grandfather', !r.err && Object.values(r.yeming).every(Boolean), r.yeming || r);
         ok('v0.10.44: half a broken stele in the northeast (v0.10.45: only that half; the half by the rift saying Gonggong had a son is gone) — reading it is noted, and the game never fills in the missing half (clue three)', !r.err && Object.values(r.stele).every(Boolean), r.stele || r);
+        ok('v0.10.90 (user picked 戊1): reading the half stele opens the vertical reading box like steles and landmarks (not a talk)', !r.err && !!r.stele && r.stele.box === true, r.stele || r);
         ok('v0.10.44: you can name him only with both steps (土正 is 后土, from the five officers or Yeming; plus the southwest writing or the stele half); the journal copies only what you have read', !r.err && Object.values(r.chain).every(Boolean), r.chain || r);
         ok('v0.10.44 (user: “Gonggong’s son” must never show before the endgame): naming him — only “You are Houtu” — makes him turn round (“You read it… the rest on the day all four are tied”); from then on he is 后土, but nothing you can read (his words, the toast, the journal, his entry, the hint line, the help) says whose son he is or gives his own name; an old save that had met him keeps 后土', !r.err && Object.values(r.name).every(Boolean) && r.old, { name: r.name, old: r.old });
       }
       { // v0.10.45（使用者定，DAILY〈一百九十六〉）立冬倒數、強制開始；跟后土打：握力、鬆手、繃繩、反手一推；說要叫得出名字；翻回到立冬前三天
         const r = {}, keep45 = JSON.stringify(p.ch2), hat45 = JSON.stringify(p.worn['帽'] || null), was45 = g.under(), px45 = p.x, py45 = p.y, tools45 = p.tools, tool45 = p.tool, hp45 = p.hp, sta45 = p.sta;
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
         const txt = () => g.talking ? (document.getElementById('talk-title').textContent + '｜' + document.getElementById('talk-text').textContent).replace(/⁠/g, '') : '';
         const btns = () => g.talking ? [...document.querySelectorAll('#talk-row button')].map(b => b.textContent).join('|') : '';
         const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
@@ -7985,7 +8000,7 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.46（使用者定，DAILY〈一百九十七〉）紙背三塊的名字：大玄、玄丘、大幽（〈海內經〉）；頭一回走進一塊打出名字；關開了、根路、見聞錄、后土、窮奇都寫名字
         const r = {}, keep46 = JSON.stringify(p.ch2), hat46 = JSON.stringify(p.worn['帽'] || null), was46 = g.under(), px46 = p.x, py46 = p.y, keepCells = [];
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
         const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
         const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
         try {
@@ -8024,7 +8039,7 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.47（使用者：「跟著你的建議走」，DAILY〈一百九十八〉）檮杌：東北繫上才醒、告之則頑（同一樣兵器連打越打越頑）、舍之則嚚（不打就吼，懼）、斃了開往大幽的關、后土與噎鳴各說一回
         let sack47 = null; const r = {}, keep47 = JSON.stringify(p.ch2), hat47 = JSON.stringify(p.worn['帽'] || null), was47 = g.under(), px47 = p.x, py47 = p.y, tools47 = p.tools, tool47 = p.tool, hp47 = p.hp, gateUndo = [];
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
         const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
         const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
         const X = window.CH2_XIONG, TW = X.TW;
@@ -8081,7 +8096,7 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.51（使用者：「接著做饕餮」；招式不跟兩章重複，〈二百零二〉三）饕餮：大幽繫了一角才醒、刀兵傷不了、饑三段、照手上的東西咬（害及其身／吞／叼走）、命不回滿、斃了吐還、后土與噎鳴各說一回
         let sacks = []; const r = {}, keep51 = JSON.stringify(p.ch2), was51 = g.under(), px51 = p.x, py51 = p.y, bag51 = p.bag, sel51 = p.sel, hp51 = p.hp, tools51 = p.tools, tool51 = p.tool;
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
         const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
         const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
         const X = window.CH2_XIONG, TT = X.TT;
@@ -8208,7 +8223,7 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.53（使用者：「若華數量要不要漲一點」→「甲」，DAILY〈二百零五〉）初見后土，他遞過三朵若華；只一次
         const r = {}, keep53 = JSON.stringify(p.ch2), was53 = g.under(), px53 = p.x, py53 = p.y, bag53 = p.bag, sel53 = p.sel;
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
         const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
         let newBags = [];
         try {
@@ -8320,8 +8335,8 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.60（使用者：「照建議」「好」，DAILY〈二百零八〉〈二百一十二〉）渾敦與囟：說動后土以後，順總繩到囟；無面目、識歌舞、鑿七竅；透／翻
         const r = {}, keep60 = JSON.stringify(p.ch2), was60 = g.under(), px60 = p.x, py60 = p.y, tools60 = p.tools, tool60 = p.tool, hp60 = p.hp, sta60 = p.sta, HU = window.CH2_HUNDUN;
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
-        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '', btns = () => [...document.querySelectorAll('#talk-row button')].map(b => b.textContent);
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : !document.getElementById('read').classList.contains('hidden') ? document.getElementById('read-text').textContent : '', btns = () => [...document.querySelectorAll('#talk-row button')].map(b => b.textContent);
         const clr = () => document.querySelectorAll('.toast').forEach(t => t.remove()), toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜');
         const setFlip = (st) => { for (const k of ['flip', 'end', 'winter', 'hundun']) delete st[k]; st.nw = st.nw || g.day(); st.knots = { NE: 1, SW: 1, SE: 1 }; C.applyKnots(); C.startFlip(); st.flip.waveT = 1e9; st.named = 'read'; st.trust = 25; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 1 }, SW: { x: 0, y: 1, day: 1, grown: 1 }, SE: { x: 0, y: 2, day: 1, grown: 1 }, NW: { x: 0, y: 3, day: 1, grown: 1 } }; };
         try {
@@ -8441,7 +8456,7 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.48（自查，使用者：「我們自查一下目前做好的所有內容 查一下邏輯鏈、美術、和畫面bug等等」）守紙那一條、提示最多三則、繫維成就、關、后土帶路、生存之道
         const r = {}, keep48 = JSON.stringify(p.ch2), was48 = g.under(), px48 = p.x, py48 = p.y;
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
         const clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
         try {
           C.noCut = true; if (!was48) C.cross('back'); close(); clr();
@@ -8483,8 +8498,8 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.49（使用者：「試試看給一條補救路」「要」）名字是他自己說的：地縫邊震出上半截斷碑，跟東北那半截拼齊了叫他本名，「透」又拿得到；還願的結語多一行引向紙背
         const r = {}, keep49 = JSON.stringify(p.ch2), was49 = g.under(), px49 = p.x, py49 = p.y, undo49 = [];
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
-        const txt = () => g.talking ? document.getElementById('talk-text').textContent : '', btns = () => [...document.querySelectorAll('#talk-row button')].map(b => b.textContent);
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
+        const txt = () => g.talking ? document.getElementById('talk-text').textContent : !document.getElementById('read').classList.contains('hidden') ? document.getElementById('read-text').textContent : '', btns = () => [...document.querySelectorAll('#talk-row button')].map(b => b.textContent);
         const clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
         try {
           C.noCut = true; if (!was49) C.cross('back'); close(); clr();
@@ -8530,7 +8545,7 @@ const result = await page.evaluate(async () => {
       }
       { // v0.10.50（使用者：「跟著你的建議走」，DAILY〈二百〉甲、丙）第三章的暗示：第二章有了結局以後，天傾西北（觀星時北辰往西北偏）；噎鳴說北辰不在正中；玄武頭一回說北邊的天斜了
         const r = {}, keep50 = JSON.stringify(p.ch2), xuan50 = p.xuan;
-        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); };
+        const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
         const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
         try {
           const st = C.st(); delete st.end; const t0 = g.skyTilt(); st.end = { kind: 'tou', day: g.day() }; const t1 = g.skyTilt();
@@ -9205,6 +9220,11 @@ try {
     await tp.evaluate(() => XIEYI.game.addItem('木', 3)); await tp.waitForTimeout(300); const s3 = await st();
     await tp.evaluate(() => XIEYI.game.addItem('果', 2)); await tp.waitForTimeout(300); const s4 = await st();
     await tp.waitForTimeout(500); const s4b = await st();
+    const aimAt = (sel) => tp.evaluate((sel) => { const b = document.getElementById('tut'), bb = b.getBoundingClientRect(), t = document.querySelector(sel).getBoundingClientRect(), bot = document.getElementById('bottom').getBoundingClientRect(), d = (document.querySelector('#tut-marks path') || { getAttribute: () => '' }).getAttribute('d') || '', m = d.match(/L([\d.]+) ([\d.]+)/), g = XIEYI.game, p = g.player, mr = g.tileRect(p.rx, p.ry);
+      const me = mr && { l: mr.left, t: mr.top, r: mr.left + mr.size, b: mr.top + mr.size }, over = me && bb.left < me.r && bb.right > me.l && bb.top < me.b && bb.bottom > me.t;
+      return { at: b.classList.contains('tut-at'), box: [bb.left, bb.top, bb.right, bb.bottom].map(Math.round), tgt: [t.left, t.top, t.right, t.bottom].map(Math.round), bot: Math.round(bot.top), end: m ? [+m[1], +m[2]] : null, hitsMe: !!over }; }, sel);
+    const a4 = await aimAt('#bagbar');
+    ok2('v0.9.172 (user picked 庚2): while a step teaches the bag row, the tutorial box sits above the whole bottom block with an ink line down to the row — and never over you', a4.at && a4.box[3] <= a4.bot + 1 && !!a4.end && a4.end[0] >= a4.tgt[0] - 5 && a4.end[0] <= a4.tgt[2] + 5 && a4.end[1] >= a4.tgt[1] - 5 && a4.end[1] <= a4.tgt[3] + 5 && !a4.hitsMe, a4);
     await tp.keyboard.press('Tab'); await tp.waitForTimeout(300); const s5 = await st();
     ok2('v0.9.129: three pieces of wood move on to picking fruit, fruit to switching slots — which waits for you to actually switch (picking something up doesn’t count), then crafting', s3.step === 'fruit' && s4.step === 'sel' && s4b.step === 'sel' && s4.hl === 'bagbar' && s5.step === 'craft' && /按 C 打開製作/.test(s5.body), { s3: s3.step, s4: s4.step, s4b: s4b.step, s5: s5.step });
     await tp.keyboard.press('KeyC'); await tp.waitForTimeout(200);
@@ -9212,7 +9232,9 @@ try {
     await tp.keyboard.press('Escape'); await tp.waitForTimeout(300); const s6 = await st();
     const placed = await tp.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ch = w.get(p.x + dx, p.y + dy); if (G.DB[ch] && G.DB[ch].walk > 0 && !G.DB[ch].yield && !g.ents.at(p.x + dx, p.y + dy)) { p.fx = dx; p.fy = dy; p.sel = p.bag.findIndex(s => s.n === '門'); return [p.x + dx, p.y + dy]; } } const x = p.x + 1, y = p.y; w.set(x, y, '土'); p.fx = 1; p.fy = 0; p.sel = p.bag.findIndex(s => s.n === '門'); return [x, y]; });
     await tp.keyboard.press('KeyF'); await tp.waitForTimeout(300); const s7 = await st(), door = await tp.evaluate((a) => XIEYI.game.world.get(a[0], a[1]), placed);
+    const a7 = await aimAt('#vitals');
     await tp.evaluate(() => { const p = XIEYI.game.player; p.sel = p.bag.findIndex(s => s.n === '果'); }); await tp.keyboard.press('KeyV'); await tp.waitForTimeout(300); const s8 = await st();
+    ok2('v0.9.172: …when the step teaches the five bars on the left, the box stands to their right with a line to them', a7.at && a7.box[0] >= a7.tgt[2] && !!a7.end && Math.abs(a7.end[0] - a7.tgt[2]) <= 6 && !a7.hitsMe, a7);
     ok2('v0.9.129: making a door (C) moves on to setting it down with F, setting it down to eating with V (the five bars flash), eating to the map', crafted >= 1 && s6.step === 'place' && /按 F 放下/.test(s6.body) && door === '門' && s7.step === 'eat' && s7.hl === 'vitals' && s8.step === 'map' && s8.hl === 'btn-map', { crafted, s6: s6.step, door, s7: s7.step, s8: s8.step });
     await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); await tp.keyboard.press('KeyM'); await tp.waitForTimeout(300); const s9 = await st();
     await tp.click('#tut-next'); await tp.waitForTimeout(200); const s10 = await st();
