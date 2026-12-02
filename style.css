@@ -17,8 +17,8 @@ canvas#world { position: fixed; inset: 0; display: block; }
 canvas#sky { position: fixed; inset: 0; display: block; cursor: grab; touch-action: none; }
 canvas#sky.drag { cursor: grabbing; }
 #hud > * { transition: opacity .6s; }
-body.gazing #hud > *:not(#toasts):not(#achpops):not(#bottom), body.gazing #bottom > *:not(#msg) { opacity: 0; pointer-events: none; }
-body.flying #hud > *:not(#toasts):not(#achpops) { opacity: 0; pointer-events: none; }   /* 騎鵬（v0.9.26）：飛的時候介面淡出，只留提示 */
+body.gazing #hud > *:not(#toasts):not(#achpops):not(#bottom):not(#marks):not(#marks-svg), body.gazing #bottom > *:not(#msg) { opacity: 0; pointer-events: none; }
+body.flying #hud > *:not(#toasts):not(#achpops):not(#marks):not(#marks-svg) { opacity: 0; pointer-events: none; }   /* 騎鵬（v0.9.26）：飛的時候介面淡出，只留提示 */
 #gazebar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(94 * var(--vw)); text-align: center; font: 15px/1.6 var(--font); color: #ece3c8; background: rgba(8,10,20,.5); border: 1px solid rgba(236,227,200,.18); border-radius: 8px; padding: 6px 16px; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 #gazebar #gaze-keys { font-size: 12.5px; opacity: .78; }
 #gazebar kbd { font: 12px var(--font); border: 1px solid rgba(236,227,200,.4); border-radius: 3px; padding: 0 4px; }
@@ -411,9 +411,10 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 #journal-body ul { padding-left: 1em; }
 #journal-body li { margin: 6px 0; }
 .panel.readpanel { width: auto; max-width: min(calc(90 * var(--vw)), 760px); padding: 22px 30px 12px; }
-.vtext { writing-mode: vertical-rl; text-orientation: upright; height: min(calc(60 * var(--vh)), 440px); max-width: calc(calc(90 * var(--vw)) - 80px); overflow-x: auto; margin: 0 auto; }
-.vtext h3 { margin: 0 0 0 18px; font: 34px/1.4 var(--font); color: var(--red); writing-mode: vertical-rl; }
-.vtext p { margin: 0; font: 22px/2.1 var(--font); color: var(--ink); letter-spacing: .08em; max-height: 100%; }
+/* v0.9.173 使用者：「盡量做成從左到右的橫版吧，縱版確實對部分玩家不友好」——讀物（碑、地標、天柱下的碑）原本直排，改成橫著寫（class 名照舊叫 vtext） */
+.vtext { writing-mode: horizontal-tb; max-height: min(calc(60 * var(--vh)), 440px); max-width: min(600px, calc(calc(90 * var(--vw)) - 80px)); overflow-x: hidden; overflow-y: auto; margin: 0 auto; }
+.vtext h3 { margin: 0 0 10px; font: 30px/1.4 var(--font); color: var(--red); }
+.vtext p { margin: 0; font: 19px/1.9 var(--font); color: var(--ink); letter-spacing: .04em; }
 /* 天柱下的碑（v0.9.13）：讀起來是一張拓本——黑紙白字，紙背的樣子 */
 .panel.readpanel.rubbing { background: #1d1b19; border-color: #4a4238; --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='17' height='17'%3E%3Crect x='1' y='1' width='15' height='15' fill='none' stroke='%234a4238' stroke-width='2'/%3E%3Crect x='7.5' y='7.5' width='2' height='2' fill='none' stroke='%231c1a17' stroke-opacity='.35'/%3E%3C/svg%3E"); box-shadow: 0 10px 40px rgba(0,0,0,.55), inset 0 0 60px rgba(0,0,0,.6); }
 .panel.readpanel.rubbing .vtext h3 { color: #d9cdb4; }
@@ -1318,10 +1319,10 @@ body.wei-cine #hud, body.wei-cine #touchpad, body.wei-cine #tut, body.wei-cine #
 /* v0.9.172 對話框 D 化第二步（使用者選 22211121 的戊1、丁1、庚2，docs/DAILY.md〈二百五十二〉） */
 /* 戊1 讀物：碑、地標、天柱下的碑是直排框，貼著那一格、一條墨線連到它的朱色虛線圈；讀完按 E／Esc 合上，不自己淡掉 */
 #read.tag > .panel.readpanel { max-width: min(460px, calc(100 * var(--vw) - 40px)); padding: 20px 18px 8px; }
-#read.tag .vtext { height: min(calc(48 * var(--vh)), 360px); max-width: min(420px, calc(100 * var(--vw) - 80px)); }
-#read.tag .vtext h3 { font-size: 28px; margin-left: 14px; }
-#read.tag .vtext p { font-size: 19px; line-height: 2; }
-/* 英文的讀物橫著寫：直排會把字母一個一個直著疊起來，讀不了 */
+#read.tag .vtext { max-height: min(calc(50 * var(--vh)), 380px); max-width: min(440px, calc(100 * var(--vw) - 80px)); }
+#read.tag .vtext h3 { font-size: 26px; margin: 0 0 8px; }
+#read.tag .vtext p { font-size: 18px; line-height: 1.8; }
+/* 英文的讀物（v0.9.173 起各語言都橫著寫；英文另外收一點字距） */
 html.lang-en:not(.lang-ja) #read .vtext { writing-mode: horizontal-tb; height: auto; max-height: min(calc(56 * var(--vh)), 420px); overflow-x: hidden; overflow-y: auto; max-width: min(520px, calc(100 * var(--vw) - 80px)); }
 html.lang-en:not(.lang-ja) #read .vtext h3 { writing-mode: horizontal-tb; margin: 0 0 8px; font-size: 26px; }
 html.lang-en:not(.lang-ja) #read .vtext p { font-size: 18px; line-height: 1.7; letter-spacing: 0; }
@@ -1334,3 +1335,39 @@ html.lang-en:not(.lang-ja) #read .vtext p { font-size: 18px; line-height: 1.7; l
 #tut-marks { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 14; }
 #tut.tut-at { transform: none; bottom: auto; }
 body.wei-cine #tut-marks { visibility: hidden !important; }
+
+/* v0.9.173 對話框 D 化第三步（使用者選 22211121 的丙2、己1、辛1，docs/DAILY.md〈二百五十三〉）：提示長在畫面裡，遊戲照走。
+   #marks 擺小紙籤、名籤、題字（game.js 的 markPut()／tickMarks() 每幀照你、生靈、那一格挪），#marks-svg 畫連過去的線與圈；存檔、分頁、改版搬家照舊在正上方的 #toasts */
+#hud > #marks, #hud > #marks-svg { position: absolute; inset: 0; pointer-events: none; }
+#marks-svg { width: 100%; height: 100%; overflow: visible; }
+body.wei-cine #marks, body.wei-cine #marks-svg { visibility: hidden !important; }
+#marks .toast.mk { position: absolute; left: 0; top: 0; margin: 0; pointer-events: none; box-shadow: 0 3px 10px rgba(0,0,0,.16); animation: mk-in .35s ease; }
+#marks .toast.mk.out { animation: toast-out .6s ease forwards; }
+#marks .toast.mk.out.fast { animation-duration: .3s; }
+/* 辛1 小紙籤：淡紙、朱邊，標題接著內文寫成一段；從你身旁浮起 */
+#marks .toast.mk-slip { background: rgba(246,239,224,.95); color: #1c1a17; border-left: 3px solid #b4392a; border-radius: 2px; padding: 5px 12px 5px 10px; width: max-content; max-width: min(380px, calc(100 * var(--vw) - 40px)); font-size: 14px; line-height: 1.5; animation: mk-rise .4s ease; }
+#marks .toast.mk-slip.placed { transition: left .25s ease, top .25s ease; }   /* 新的一張擠上來時舊的往上挪；頭一回擺上不帶過場 */
+#marks .toast.mk-slip b { display: inline; font: 600 16px/1.3 var(--font); margin-right: .45em; }
+#marks .toast.mk-slip span { display: inline; margin: 0; font-size: 14px; opacity: .92; }
+#marks .toast.mk-slip.warn { border-left-color: #8f2c20; background: rgba(250,234,226,.96); }
+/* 丙2 名籤：白籤墨框，左邊小紅字（初見），名字粗一點；一條墨線垂到牠頭上 */
+#marks .toast.mk-meet { background: rgba(250,246,236,.96); color: #1c1a17; border: 1.5px solid #1c1a17; border-radius: 2px; padding: 4px 12px; width: max-content; max-width: min(360px, calc(100 * var(--vw) - 40px)); font-size: 14px; line-height: 1.5; }
+#marks .toast.mk-meet .mk-lab { font-style: normal; color: #b4392a; font-size: 12px; letter-spacing: .1em; margin-right: .6em; }
+#marks .toast.mk-meet b { display: inline; font: 700 17px/1.3 var(--font); margin-right: .5em; }
+#marks .toast.mk-meet span { display: inline; margin: 0; font-size: 14px; opacity: 1; }
+/* 己1 題字：卡貼著事發處，標題大、朱印在右上；v0.9.173 使用者要橫著寫（由左到右） */
+#marks .toast.mk-event { background: rgba(246,239,224,.97); color: #1c1a17; border: 1.5px solid #1c1a17; border-radius: 2px; padding: 14px 18px 14px 18px; width: max-content; max-width: min(440px, calc(100 * var(--vw) - 40px)); box-shadow: 5px 5px 0 rgba(28,26,23,.12), 0 10px 26px rgba(0,0,0,.2); animation: mk-ink .6s ease; }
+#marks .toast.mk-event .mk-t { display: block; margin: 0 0 6px; font: 700 24px/1.3 var(--font); letter-spacing: .08em; }
+#marks .toast.mk-event .mk-b { display: block; margin: 0; font-size: 15px; line-height: 1.75; opacity: 1; }
+#marks .toast.mk-event .mk-seal { position: absolute; right: 12px; top: 14px; font: 700 14px/1.1 var(--font); font-style: normal; color: #f6efe0; background: #b4392a; padding: 4px 5px; white-space: nowrap; border-radius: 2px; letter-spacing: .05em; }
+html.lang-en:not(.lang-ja) #marks .toast.mk-event .mk-t { letter-spacing: .01em; }
+#marks .toast.mk-event.sealed .mk-t { padding-right: 3.6em; }
+html.lang-ja #marks .toast.mk-event .mk-t { letter-spacing: .02em; }   /* 標題不壓到右上的朱印 */
+/* 數字連著百分號不拆開（game.js 的 keepPct()） */
+.nobr, .toast span.nobr { display: inline; white-space: nowrap; margin: 0; font-size: inherit; opacity: 1; }   /* .toast span 是 block：這一段要留在行內 */
+@keyframes mk-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes mk-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes mk-ink { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+/* 手機與矮的視窗：整塊照 #toasts 縮（座標在 game.js 的 markZoom() 除回去） */
+@media (max-height: 500px) { #marks { zoom: .7; } }
+@media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) { html:not(.rot) #marks { zoom: .5; } }

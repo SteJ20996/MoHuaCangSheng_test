@@ -722,7 +722,7 @@
 
   // ---------- 小提示 ----------
   function note(t) {
-    const g = game(); if (g && g.toast && $('start') && hidden($('start'))) { g.toast(tr('手柄', 'Gamepad', 'ゲームパッド'), t, 6000); return; }
+    const g = game(); if (g && g.toast && $('start') && hidden($('start'))) { g.toast(tr('手柄', 'Gamepad', 'ゲームパッド'), t, 6000, { k: 'sys' }); return; }   // v0.9.173 接上、拔掉手柄是介面的事：照舊排在正上方
     let el = $('padnote'); if (!el) return; el.textContent = t; el.classList.remove('hidden'); clearTimeout(S.noteT); S.noteT = setTimeout(() => el.classList.add('hidden'), 6000);
   }
 
