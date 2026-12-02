@@ -134,10 +134,11 @@
   //   shen   立冬三候「雉入大水為蜃」：海上的蜃多五成
   //   solstice 冬至那一天（《呂氏春秋·仲冬紀》「日短至」，〈月令〉仲冬同）：那一夜魄不出來
   //   winter 立冬到立春以前：冬夜在屋裡燈下讀書也算晴耕雨讀
+  //   buzhou 立冬頭三天（v0.9.169 鋪墊丙，〈天文訓〉「閶闔風至四十五日不周風至」）：只說一聲，不改什麼
   function events(d) {
     const t = term(d);
     return { snake: t.k === 2 && t.day <= 3, noMouse: t.k === 4 && t.hou === 1, sparrow: (t.k === 16 && t.hou >= 1) || t.k >= 17,
-      wolf: t.k === 17 && t.day <= 3, shen: t.k === 18 && t.hou === 2, solstice: t.k === 21 && t.day === 1, winter: t.k >= 18 };
+      wolf: t.k === 17 && t.day <= 3, shen: t.k === 18 && t.hou === 2, solstice: t.k === 21 && t.day === 1, winter: t.k >= 18, buzhou: t.k === 18 && t.day <= 3 };
   }
 
   // 節令（v0.9.66）：照月日（閏月不算）；回 G.FESTS 的鍵，沒有回 ''
