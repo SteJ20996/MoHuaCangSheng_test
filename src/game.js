@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.173';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.174';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -571,6 +571,9 @@
   { const JT = (window.G && G.JA_TEXT) || {}; for (const k in JT.token || {}) if (TOKENS[k]) { const j = JT.token[k]; TOKENS[k].jaLook = j.look; TOKENS[k].jaFail = j.fail; TOKENS[k].jaLost = j.lost; TOKENS[k].jaHard = j.hard; } }   // v0.9.97 日文
   const SEA_GOD = '燭龍焚溟', SEA_FOLK = '蜃龜';   // 海中之物：燭龍焚溟全傷、九閽鳴雷減半；其餘反過來   // 霧障：不吹散就五樣數值各掉當前的一成（四捨五入，命不低於一）；扇子選中按 V 吹得到三格   // 衣甲損耗倍率封頂；修補後從 1.5 倍起算；燈帽一根蠟燭四百息
   const $ = (id) => document.getElementById(id);
+  // v0.9.174 手機直拿轉成橫向（html.rot）時整頁轉 90°：框、籤、線都擺在轉過去的畫面裡（版面座標），所以量到的螢幕座標要換回去（XIEYI_ROT.toView），寬高也照轉過去的
+  const viewWH = () => (window.XIEYI_ROT ? window.XIEYI_ROT.size() : [window.innerWidth, window.innerHeight]);
+  const viewRect = (el) => (window.XIEYI_ROT && window.XIEYI_ROT.rect ? window.XIEYI_ROT.rect(el) : el.getBoundingClientRect());   // 一個東西在畫面上的框（版面座標）
 
   class Game {
     constructor(seed, save, diff, slot) {
@@ -2857,8 +2860,8 @@
       if (this.talkScene && !this.placeAt($('talk'), this.talkScene)) { this.talkScene = null; $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); }
       else if (!this.talkScene) this.clearMarks($('talk'));
     }
-    talkSpeaker(opt) {   // 這一段話是誰說的（場景裡的生靈），或問的是哪一格；手機轉橫的畫面照舊用置中的框
-      if (!opt || document.documentElement.classList.contains('rot')) return null;
+    talkSpeaker(opt) {   // 這一段話是誰說的（場景裡的生靈），或問的是哪一格；v0.9.174 手機直拿轉橫也貼著說（照轉過去的畫面座標擺）
+      if (!opt) return null;
       if (opt.who) return { e: opt.who };
       if (opt.obj) return { obj: opt.obj };
       if (opt.el) return { el: opt.el, warn: !!opt.warn, around: opt.around };   // v0.9.172 丁1：警告指著介面上的東西（帽那一格、魔王命條）
@@ -2870,7 +2873,7 @@
       return best;
     }
     tileRect(x, y) {   // 一格在螢幕上的位置（跟字塊介紹的 cellRect 一樣算）
-      const R = this.renderer, v = R && R.view, cv = $('world'), b = cv && cv.getBoundingClientRect(); if (!v || !b || !b.width) return null;
+      const R = this.renderer, v = R && R.view, cv = $('world'), b = cv && viewRect(cv); if (!v || !b || !b.width) return null;   // v0.9.174 版面座標（手機轉橫也對）
       const k = b.width / (cv.clientWidth || b.width); return { left: b.left + (v.ox + x * v.T) * k, top: b.top + (v.oy + y * v.T) * k, size: v.T * k };
     }
     clearMarks(ov) { const sv = ov && ov.querySelector(':scope > svg'); if (sv) sv.innerHTML = ''; const pn = ov && ov.querySelector(':scope > .panel'); if (pn) { pn.style.left = ''; pn.style.top = ''; } }
@@ -2884,7 +2887,7 @@
     }
     tagAsk(id, at) {   // v0.9.171 乙2：出海、霧障、拆下的小問框照小籤貼著那一格（打開以後才量得到大小）；v0.9.172 at 也可以是 { el, warn }：指著介面上的東西（丁1 警告），讀物（戊1）的圈是朱色
       const ov = $(id); if (!ov) return; this.sceneHooks();
-      if (!at || document.documentElement.classList.contains('rot')) { this.untag(ov); return; }
+      if (!at) { this.untag(ov); return; }   // v0.9.174 手機轉橫也貼著
       ov.tagS = at.el ? { el: at.el, warn: !!at.warn, around: at.around } : { obj: { x: at.x, y: at.y }, read: id === 'read' };
       ov.classList.add('tag'); ov.classList.toggle('warn', !!ov.tagS.warn);
       if (!this.placeAt(ov, ov.tagS)) this.untag(ov);
@@ -2894,7 +2897,7 @@
       if (!S || !ov) return false;
       if (S.el) return this.placeAtEl(ov, S);
       const tg = S.e || S.obj, r = tg && this.tileRect(tg.rx === undefined ? tg.x : tg.rx, tg.ry === undefined ? tg.y : tg.ry); if (!r) return false;
-      const W = window.innerWidth, H = window.innerHeight, sx = r.left + r.size / 2, sy = r.top + r.size / 2;
+      const [W, H] = viewWH(), sx = r.left + r.size / 2, sy = r.top + r.size / 2;
       if (sx < 0 || sx > W || sy < 0 || sy > H) return false;   // 說話的、那一格不在畫面裡：照舊置中
       const pn = ov.querySelector(':scope > .panel'), sv = ov.querySelector(':scope > svg'); if (!pn || !sv) return false;
       const pw = pn.offsetWidth, ph = pn.offsetHeight, gap = r.size * 0.9 + (S.obj ? 30 : 22), M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -2939,18 +2942,18 @@
     hudRects() {   // v0.9.172 框盡量不蓋住的介面：紅印、命條、身上那幾格、右上的時辰與地圖、那排鈕、正上方的下一步、底下那幾排
       const out = [];
       for (const q of ['#seal', '#vitals', '#wornwrap', '#status', '#mapwrap', '#soulring', '#topright .hudbtns', '#btn-next', '#bottom', '#totemswitch']) for (const e of document.querySelectorAll(q)) {
-        if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = e.getBoundingClientRect(); if (r.width > 0 && r.height > 0) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+        if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 0 && r.height > 0) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
       }
       return out;
     }
     placeAtEl(ov, S) {   // v0.9.172 丁1：框擺在介面上那個東西（命條、帽那一格、魔王命條）旁邊，朱色虛線框住它、一條朱線連過去；它不在畫面裡就照舊置中
       const els = [].concat(S.el).filter(e => e && e.isConnected && e.getClientRects().length && !e.closest('.hidden')); if (!els.length) return false;
-      const rs = els.map(e => e.getBoundingClientRect()), W = window.innerWidth, H = window.innerHeight;
+      const rs = els.map(e => viewRect(e)), [W, H] = viewWH();
       const B = { l: Math.min(...rs.map(q => q.left)), t: Math.min(...rs.map(q => q.top)), r: Math.max(...rs.map(q => q.right)), b: Math.max(...rs.map(q => q.bottom)) };
       if (B.r < 0 || B.l > W || B.b < 0 || B.t > H || B.r - B.l < 1) return false;
       const pn = ov.querySelector(':scope > .panel'), sv = ov.querySelector(':scope > svg'); if (!pn || !sv) return false;
       const pw = pn.offsetWidth, ph = pn.offsetHeight, gap = 30, M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), cx = (B.l + B.r) / 2, cy = (B.t + B.b) / 2;
-      const ae = S.around && (typeof S.around === 'string' ? document.querySelector(S.around) : S.around), aq = ae && ae.getClientRects().length ? ae.getBoundingClientRect() : null;
+      const ae = S.around && (typeof S.around === 'string' ? document.querySelector(S.around) : S.around), aq = ae && ae.getClientRects().length ? viewRect(ae) : null;
       const A = aq ? { l: Math.min(B.l, aq.left), t: Math.min(B.t, aq.top), r: Math.max(B.r, aq.right), b: Math.max(B.b, aq.bottom) } : B;   // 整組（例如五條命條）：框擺在整組外面，線連到那一條
       const hud = this.hudRects(), me = this.tileRect(this.player.rx === undefined ? this.player.x : this.player.rx, this.player.ry === undefined ? this.player.y : this.player.ry);
       const mR = me ? { l: me.left - me.size * 0.6, t: me.top - me.size * 0.6, r: me.left + me.size * 1.6, b: me.top + me.size * 1.6 } : null;   // 你：不蓋住
@@ -3598,9 +3601,9 @@
     ziTarget() {
       const p = this.player; if (!p || this.paused || p.dead) return null;
       const pad = window.PAD && PAD.last === 'pad', R = this.renderer, cv = $('world');
-      const slotOf = (el) => { if (!el || !el.isConnected) return null; const h = el.querySelector('[data-han]'), n = h && h.textContent.trim(); if (!n || !(G.item(n) || DB[n])) return null;   /* 格子上寫的字（data-han 不轉簡體）就是東西的名字 */ const r = el.getBoundingClientRect(); return { key: 'slot:' + n + ':' + Math.round(r.left) + ',' + Math.round(r.top), name: n, item: true, r }; };
+      const slotOf = (el) => { if (!el || !el.isConnected) return null; const h = el.querySelector('[data-han]'), n = h && h.textContent.trim(); if (!n || !(G.item(n) || DB[n])) return null;   /* 格子上寫的字（data-han 不轉簡體）就是東西的名字 */ const r = viewRect(el); return { key: 'slot:' + n + ':' + Math.round(r.left) + ',' + Math.round(r.top), name: n, item: true, r }; };
       const tileAt = (x, y, anchor) => { const ch = this.world.get(x, y), d = DB[ch]; if (!d || !(d.flavor || d.enFlavor)) return null; return { key: 'tile:' + x + ',' + y + ':' + ch, name: ch, item: false, r: anchor }; };
-      const cellRect = (x, y) => { const v = R && R.view, b = cv && cv.getBoundingClientRect(); if (!v || !b) return null; const k = b.width / (cv.clientWidth || b.width); return { left: b.left + (v.ox + x * v.T) * k, top: b.top + (v.oy + y * v.T) * k, width: v.T * k, height: v.T * k }; };
+      const cellRect = (x, y) => { const v = R && R.view, b = cv && viewRect(cv); if (!v || !b) return null;   /* v0.9.174 版面座標：手機轉橫也貼著那一格 */ const k = b.width / (cv.clientWidth || b.width); return { left: b.left + (v.ox + x * v.T) * k, top: b.top + (v.oy + y * v.T) * k, width: v.T * k, height: v.T * k }; };
       if (pad) {
         if (PAD.equip) {   // 選裝備：框紅的那一類裡選著的那一格（囊、具、船艙；身上六格是那一格本身；山海衣開關沒有介紹）
           const c = PAD.cat, el = c === 'bag' ? document.querySelector('#bagbar .slot.sel:not(.tool):not(.worn)') : c === 'tool' ? document.querySelector('#toolbar .slot.sel') : c === 'hold' ? document.querySelector('#hold .slot.sel') : c && c !== 'totem' ? document.querySelector('#worn .slot[data-slot="' + c + '"]') : null;
@@ -3621,7 +3624,7 @@
       if (!body) return;
       box.innerHTML = '<b data-han>' + t.name + '</b>' + (EN.on ? ' <span class="dim">' + EN.cap(tn(t.name)) + '</span>' : '') + '<p></p>'; box.querySelector('p').textContent = body;
       box.classList.remove('hidden');
-      const r = t.r, W = box.offsetWidth, H = box.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+      const r = t.r, W = box.offsetWidth, H = box.offsetHeight, [vw, vh] = viewWH();   // v0.9.174 轉過去的畫面寬高
       let x = r.left + r.width + 8, y = r.top; if (x + W > vw - 8) x = Math.max(8, r.left - W - 8); if (y + H > vh - 8) y = Math.max(8, vh - H - 8);
       box.style.left = Math.round(x) + 'px'; box.style.top = Math.round(y) + 'px';
     }
@@ -5659,9 +5662,10 @@
     }
     srcPlace() {   // 小窗擺在連結下面（放不下就上面）；清單捲動時跟著連結走，連結捲出清單外就收
       const pop = $('craft-pop'), a = this.srcA, panel = pop && pop.parentElement, list = $('craft-list'); if (!pop || !a || !a.isConnected) { this.srcClose(); return; }
-      const pr = panel.getBoundingClientRect(), ar = a.getBoundingClientRect(), lr = list.getBoundingClientRect(), W = pop.offsetWidth, H = pop.offsetHeight;
+      const pr = viewRect(panel), ar = viewRect(a), lr = viewRect(list), W = pop.offsetWidth, H = pop.offsetHeight;   // v0.9.174 版面座標：手機轉橫原本量反了，小窗跑到別處
       if (ar.bottom < lr.top || ar.top > lr.bottom) { this.srcClose(); return; }
-      let x = ar.left - pr.left, y = ar.bottom - pr.top + 6; if (x + W > pr.width - 12) x = pr.width - 12 - W; if (y + H > pr.height - 12) y = ar.top - pr.top - H - 6;
+      const bx = panel.clientLeft, by = panel.clientTop;   // 小窗從面板的內緣（框線裡面）算起
+      let x = ar.left - pr.left - bx, y = ar.bottom - pr.top - by + 6; if (x + W > pr.width - 12) x = pr.width - 12 - W; if (y + H > pr.height - 12) y = ar.top - pr.top - by - H - 6;
       pop.style.left = Math.max(12, x) + 'px'; pop.style.top = (Math.max(12, y) + panel.scrollTop) + 'px';   // 面板本身也會捲
     }
     srcClose() { const pop = $('craft-pop'); if (pop) pop.classList.add('hidden'); this.srcOpen = null; this.srcA = null; }
@@ -8299,7 +8303,7 @@
     //   己1 題字（opt.k 'event'）：直排的卡貼著事發處（opt.e／opt.at；沒給就擺在你身邊），朱色虛線圈住那一格、一條墨線連過去；opt.seal 是朱印；字多或英文就橫著寫
     //   opt.k 'sys'：存檔、分頁、改版搬家這類不在畫面裡的事，照舊排在正上方；手機轉橫、觀星（題字除外）、畫面還沒畫好時也排在正上方
     markWhy(k) {   // 擺得進畫面嗎：'' 擺得、'col' 照舊排在正上方、'wait' 畫面還沒畫好
-      if (!$('marks') || document.documentElement.classList.contains('rot')) return 'col';   // 手機轉橫：轉過的畫面座標不好算，照舊
+      if (!$('marks')) return 'col';   // v0.9.174 手機轉橫也擺進畫面（照轉過去的畫面座標）
       if (this.gaze && k !== 'event') return 'col';   // 觀星：地上那張看不見；題字照擺在畫面正中旁邊
       return this.meRect() ? '' : 'wait';
     }
@@ -8336,14 +8340,14 @@
       const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), list = []; let n;
       while ((n = walk.nextNode())) if (/\d\s?[%％]/.test(n.nodeValue) && !(n.parentNode.classList && n.parentNode.classList.contains('nobr'))) list.push(n);
       for (const t of list) {
-        const parts = t.nodeValue.split(/([+＋\-−–]?\s?\d+(?:[.,]\d+)?\s?[%％])/); if (parts.length < 2) continue;
+        const parts = t.nodeValue.split(/((?:[+＋\-−–]\s?)?\d+(?:[.,]\d+)?\s?[%％])/); if (parts.length < 2) continue;   // v0.9.174 只把正負號與數字之間的空格包進去：「drops 25%」的空格留在外面，照樣斷得了行
         const frag = document.createDocumentFragment();
         parts.forEach((x, i) => { if (!x) return; if (i % 2) { const sp = document.createElement('span'); sp.className = 'nobr'; sp.textContent = x; frag.appendChild(sp); } else frag.appendChild(document.createTextNode(x)); });
         t.parentNode.replaceChild(frag, t);
       }
       return el;
     }
-    markSize(m) { const r = m.el.getBoundingClientRect(); m.w = r.width; m.h = r.height; }
+    markSize(m) { const r = viewRect(m.el); m.w = r.width; m.h = r.height; }
     markHooks() {   // 視窗大小變了：重量每一張、重擺
       if (this.markResize) return;
       this.markResize = () => { this.markHudAt = 0; this.markZoomAt = 0; for (const m of this.marks || []) { this.markSize(m); m.dx = undefined; } this.tickMarks(true); };
@@ -8357,7 +8361,7 @@
       if (!this.markHudAt || now - this.markHudAt > MARK_HUD_MS) {
         this.markHudAt = now; const out = this.hudRects();
         for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut']) for (const e of document.querySelectorAll(q)) {
-          if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = e.getBoundingClientRect(); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: q });
+          if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: q });
         }
         const v = $('vitals'), vu = v && !v.closest('.hidden') && this.unionRect(v); if (vu) out.push(Object.assign(vu, { sel: '#vitals*' }));   // 命條底下的名字與數字伸出 #vitals 外面
         this.markHudList = out;
@@ -8365,20 +8369,20 @@
       return this.markHudList || [];
     }
     unionRect(el) {   // 一個東西連同裡面伸出去的（命條底下的字）的範圍
-      let u = null; for (const e of [el, ...el.querySelectorAll('*')]) { if (!e.getClientRects().length) continue; const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) continue; u = u ? { l: Math.min(u.l, r.left), t: Math.min(u.t, r.top), r: Math.max(u.r, r.right), b: Math.max(u.b, r.bottom) } : { l: r.left, t: r.top, r: r.right, b: r.bottom }; }
+      let u = null; for (const e of [el, ...el.querySelectorAll('*')]) { if (!e.getClientRects().length) continue; const r = viewRect(e); if (r.width < 1 || r.height < 1) continue; u = u ? { l: Math.min(u.l, r.left), t: Math.min(u.t, r.top), r: Math.max(u.r, r.right), b: Math.max(u.b, r.bottom) } : { l: r.left, t: r.top, r: r.right, b: r.bottom }; }
       return u;
     }
     markTel(m) {   // 狀態類紙籤貼著的那個東西；不在畫面上就當一般的紙籤
       const e = typeof m.tel === 'string' ? document.querySelector(m.tel) : m.tel;
       if (!e || !e.isConnected || !e.getClientRects().length || e.closest('.hidden')) return null;
-      const r = e.getBoundingClientRect(); return r.width > 0.5 && r.height > 0.5 ? { e, r } : null;
+      const r = viewRect(e); return r.width > 0.5 && r.height > 0.5 ? { e, r } : null;
     }
     markAnchor(m) {   // 名籤、題字貼著的那一格：生靈照牠畫出來的位置（死了、走了就停在最後那一格）
       const e = m.e; if (e) { if (e.hp > 0 && this.ents.list.indexOf(e) >= 0) m.last = { x: e.rx === undefined ? e.x : e.rx, y: e.ry === undefined ? e.y : e.ry }; return m.last || { x: e.x, y: e.y }; }
       return m.at;
     }
-    markPlace(sx, sy, ts, w, h, pin, me, hud) {   // 題字擺在那一格旁邊：放得進畫面、不蓋住那一格、你、身邊的兇物與介面，離那一格近一點
-      const W = window.innerWidth, H = window.innerHeight, M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), gap = ts * 0.9 + 30;
+    markPlace(sx, sy, ts, w, h, pin, me, hud, avoid) {   // 題字擺在那一格旁邊：放得進畫面、不蓋住那一格、你、身邊的兇物與介面（avoid：紙籤、名籤、別張題字，v0.9.174），離那一格近一點
+      const [W, H] = viewWH(), M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), gap = ts * 0.9 + 30;
       const mx = me.left + me.size / 2, my = me.top + me.size / 2, p = this.player, keep = [[mx, my, me.size * 0.9, 40]];
       if (pin) keep.push([sx, sy, ts * 0.9, 100]);
       for (const o of this.ents.list) if (o.hp > 0 && U.cheb(o.x, o.y, p.x, p.y) <= 14 && (this.ents.isHostile(o) || this.bossGlyph(o.type))) { const r = this.tileRect(o.rx === undefined ? o.x : o.rx, o.ry === undefined ? o.y : o.ry); if (r) keep.push([r.left + r.size / 2, r.top + r.size / 2, r.size * 0.8, 3]); }
@@ -8389,7 +8393,8 @@
       for (const l0 of xs) for (const t0 of ys) {   // 右、左、上、下，越過你，再畫面兩邊與上下：蓋住那一格、你最重，兇物、介面照蓋住的面積扣，再看挪了多少、離那一格多遠
         const l = cl(l0, M, W - w - M), t = cl(t0, M, H - h - M), moved = Math.abs(l - l0) + Math.abs(t - t0);
         const hits = keep.reduce((n, [x, y, rr, wt]) => n + (x + rr > l && x - rr < l + w && y + rr > t && y - rr < t + h ? wt : 0), 0) * 1000
-          + hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? 1500 + ow * oh * 0.5 : 0); }, 0);
+          + hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? 1500 + ow * oh * 0.5 : 0); }, 0)
+          + (avoid || []).reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? 2000 + ow * oh * 0.5 : 0); }, 0);
         const sc = hits + moved + Math.hypot(l + w / 2 - sx, t + h / 2 - sy) * 0.3; if (!best || sc < best[2]) best = [l, t, sc];
       }
       return [best[0], best[1]];
@@ -8399,17 +8404,19 @@
       if (this.markWait && this.markWait.length) { const ready = !!this.meRect(), late = performance.now() - this.markWait[0][3].waited > 2500; if (ready || late) { const q = this.markWait; this.markWait = []; for (const a of q) this.toast(...a); } }   // 等畫面畫好的那幾則
       if (this.marks && this.marks.length) { this.marks = this.marks.filter(m => m.el.isConnected); if (dt) for (const m of this.marks) if (!m.gone && (m.left -= dt * 1000) <= 0) this.unmark(m); }   // 測試或別處拿掉的就不算了
       const L = this.marks;
-      if (!L || !L.length) { if (this.markSvg) { sv.innerHTML = ''; this.markSvg = ''; } return; }
+      if (!L || !L.length) { this.slipAt = null; if (this.markSvg) { sv.innerHTML = ''; this.markSvg = ''; } return; }   // 紙籤都收了：下一張照預設擺（右肩往上），不記上一回擠的那一邊
       const now = performance.now(); if (!force && now - (this.markAt || 0) < 30) return; this.markAt = now;
       const me = this.meRect(); if (!me) return;
       for (const m of L) if (now - m.born < 1500) { const w0 = m.w, h0 = m.h; this.markSize(m); if (Math.abs(m.w - w0) > 2 || Math.abs(m.h - h0) > 2) m.dx = undefined; }   // 剛擺上的一息半內字型還在載（直排的寬會變）：重量，變了就重擺
-      const W = window.innerWidth, H = window.innerHeight, z = this.markZoom(now), hud = this.markHud(now), M = 10, T = me.size, px = me.left + T / 2, py = me.top + T / 2;
+      const [W, H] = viewWH(), z = this.markZoom(now), hud = this.markHud(now), M = 10, T = me.size, px = me.left + T / 2, py = me.top + T / 2;
       const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v)), f = (v) => v.toFixed(1), svg = [], hit = (a, q) => q.l < a.l + a.w && q.r > a.l && q.t < a.t + a.h && q.b > a.t;
       const put = (m, l, t) => { l = Math.round(l); t = Math.round(t); if (m.l !== l || m.t !== t) { const first = m.l === undefined; m.l = l; m.t = t; m.el.style.left = (l / z) + 'px'; m.el.style.top = (t / z) + 'px'; if (first) requestAnimationFrame(() => m.el.classList.add('placed')); } };   // 頭一回直接擺上（不從左上角滑過來），之後挪才帶過場
       const meBox = { l: px - T * 0.6, t: py - T * 0.6, r: px + T * 0.6, b: py + T * 0.6 }, tels = new Map();
       for (const m of L) if (m.k === 'slip' && m.tel) { const q = this.markTel(m); if (q) tels.set(m, q); }
       // 辛1：身旁的紙籤——右肩往上疊；擋到介面、出了畫面就擺左邊，再不行擺在你底下往下疊
-      const own = L.filter(m => m.k === 'slip' && !tels.has(m));
+      const own = L.filter(m => m.k === 'slip' && !tels.has(m)), box = (m) => ({ l: m.l, t: m.t, r: m.l + m.w, b: m.t + m.h }), ownB = [];
+      const was = L.filter(m => (m.k !== 'slip' || tels.has(m)) && !m.gone && m.l !== undefined).map(box);   // v0.9.174 名籤、題字、狀態類紙籤上一幀擺在哪，連同題字圈住的那一格：身旁的紙籤也讓開，不疊在一起
+      for (const m of L) if (m.k === 'event' && !m.gone && m.at2 && m.at2.ring) { const { sx, sy, ring } = m.at2; was.push({ l: sx - ring, t: sy - ring, r: sx + ring, b: sy + ring }); }
       if (own.length) {
         let best = null;
         for (const [side, dir] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
@@ -8417,12 +8424,12 @@
           for (let i = own.length - 1; i >= 0; i--) {   // 最新的貼著你
             const m = own[i], l = side > 0 ? px + T * 0.8 : px - T * 0.8 - m.w, t = dir > 0 ? y - m.h : y, a = { l, t, w: m.w, h: m.h };
             y = dir > 0 ? t - 6 : t + m.h + 6; pos[i] = [l, t];
-            if (l < M || l + m.w > W - M || t < M || t + m.h > H - M) n += 10; n += hud.filter(q => hit(a, q)).length * 3;
+            if (l < M || l + m.w > W - M || t < M || t + m.h > H - M) n += 10; n += (hud.filter(q => hit(a, q)).length + was.filter(q => hit(a, q)).length) * 3;
           }
-          const sc = n * 100 + (side < 0 ? 1 : 0) + (dir < 0 ? 2 : 0); if (!best || sc < best[0]) best = [sc, pos];
+          const key = side + ',' + dir, sc = n * 100 + (side < 0 ? 1 : 0) + (dir < 0 ? 2 : 0) - (this.slipAt === key ? 50 : 0); if (!best || sc < best[0]) best = [sc, pos, key];   // 跟上一幀同一邊的多算一點：兩邊一樣擠時不來回跳
         }
-        own.forEach((m, i) => put(m, best[1][i][0], best[1][i][1]));
-      }
+        this.slipAt = best[2]; own.forEach((m, i) => { put(m, best[1][i][0], best[1][i][1]); ownB.push(box(m)); });
+      } else this.slipAt = null;
       // 辛1 狀態類：貼著那一條（同一條的往下疊），朱線從籤邊連到那一條
       const groups = new Map(), placedS = []; for (const [m, q] of tels) { const g = groups.get(q.e) || []; g.push([m, q]); groups.set(q.e, g); }
       for (const [e, g] of groups) {
@@ -8432,7 +8439,7 @@
         let best = null;
         for (const [l0, t0, sd] of cand) {
           const l = cl(l0, M, W - wm - M), t = cl(t0, M, H - hs - M), a = { l, t, w: wm, h: hs };
-          const n = hud.filter(q => hit(a, q) && !(q.l <= A.l + 1 && q.r >= A.r - 1 && q.t <= A.t + 1 && q.b >= A.b - 1)).length * 3 + (hit(a, meBox) ? 4 : 0) + placedS.filter(q => hit(a, q)).length;
+          const n = hud.filter(q => hit(a, q) && !(q.l <= A.l + 1 && q.r >= A.r - 1 && q.t <= A.t + 1 && q.b >= A.b - 1)).length * 3 + (hit(a, meBox) ? 4 : 0) + placedS.filter(q => hit(a, q)).length + ownB.filter(q => hit(a, q)).length * 2;   // v0.9.174 也讓開身旁的紙籤
           const sc = n * 1000 + Math.abs(l - l0) + Math.abs(t - t0); if (!best || sc < best[0]) best = [sc, l, t, sd];
         }
         let [, l, t, sd] = best;
@@ -8447,12 +8454,12 @@
         }
       }
       // 丙2：名籤擱在牠頭上，一條墨線垂下去；牠在畫面外就順著你往牠那頭的方向擺到最外、不蓋介面的地方，虛線指出去
-      const tags = [];
+      const tags = [], oth = ownB.concat(placedS, L.filter(m => m.k === 'event' && !m.gone && m.l !== undefined).map(box));   // v0.9.174 也讓開身旁的紙籤、狀態類紙籤與題字
       for (const m of L) {
         if (m.k !== 'meet') continue;
         const a = this.markAnchor(m) || { x: this.player.x, y: this.player.y }, r = this.tileRect(a.x, a.y); if (!r) continue;
         const sx = r.left + r.size / 2, sy = r.top + r.size / 2, ts = r.size, off = sx < 0 || sx > W || sy < 0 || sy > H, op = m.gone ? 0.3 : 0.85;
-        const free = (l, t) => { const b = { l, t, w: m.w, h: m.h }; return l >= M && t >= M && l + m.w <= W - M && t + m.h <= H - M && !hud.some(q => hit(b, q)) && !hit(b, meBox) && !tags.some(q => hit(b, q)); };
+        const free = (l, t) => { const b = { l, t, w: m.w, h: m.h }; return l >= M && t >= M && l + m.w <= W - M && t + m.h <= H - M && !hud.some(q => hit(b, q)) && !hit(b, meBox) && !tags.some(q => hit(b, q)) && !oth.some(q => hit(b, q)); };
         if (off) {
           const L0 = Math.hypot(sx - px, sy - py) || 1, ux = (sx - px) / L0, uy = (sy - py) / L0; let pick = null, last = null;
           for (let d = T * 1.5; d < W + H; d += 20) { const l = px + ux * d - m.w / 2, t = py + uy * d - m.h / 2; if (l < M || t < M || l + m.w > W - M || t + m.h > H - M) break; last = [l, t]; if (free(l, t)) pick = [l, t]; }
@@ -8468,7 +8475,7 @@
         }
         const lift = ts * 0.55 + 20; let l = cl(sx - m.w / 2, M, W - M - m.w), t = sy - lift - m.h, up = true;
         if (!free(l, t)) {   // 頭上擋到你、介面或別張名籤：線拉長一點往上、往下，或往兩邊挪；都擋到就挑擋得最少的
-          let best = null; const cost = (ll, tt) => { const b = { l: ll, t: tt, w: m.w, h: m.h }; return (ll < M || tt < M || ll + m.w > W - M || tt + m.h > H - M ? 50 : 0) + (hit(b, meBox) ? 40 : 0) + hud.filter(q => hit(b, q)).length * 3 + tags.filter(q => hit(b, q)).length * 3; };
+          let best = null; const cost = (ll, tt) => { const b = { l: ll, t: tt, w: m.w, h: m.h }; return (ll < M || tt < M || ll + m.w > W - M || tt + m.h > H - M ? 50 : 0) + (hit(b, meBox) ? 40 : 0) + (hud.filter(q => hit(b, q)).length + tags.filter(q => hit(b, q)).length + oth.filter(q => hit(b, q)).length) * 3; };
           for (const k of [0, 1, 2, 3, 4]) for (const dir of [1, -1]) for (const dx of [0, -0.5, 0.5, -0.9, 0.9]) {
             const ll = cl(sx - m.w / 2 + dx * m.w, M, W - M - m.w), tt = dir > 0 ? sy - lift - m.h - k * 34 : sy + lift + k * 34, bx = cl(sx, ll + 10, ll + m.w - 10), by = dir > 0 ? tt + m.h : tt;
             let cross = 0; for (let i = 1; i < 8; i++) { const x = bx + (sx - bx) * i / 8, y = by + (sy - by) * i / 8; if (x > meBox.l && x < meBox.r && y > meBox.t && y < meBox.b) cross = 5; }   // 線穿過你也不好
@@ -8484,6 +8491,7 @@
         m.at2 = { off: false, l, t, sx, sy };
       }
       // 己1：題字貼著那一格；第一次照 markPlace 擺，之後跟著那一格挪（記住位移），出了畫面、擋到你才重擺
+      const evNow = [];
       for (const m of L) {
         if (m.k !== 'event') continue;
         const a = this.markAnchor(m), r = a && this.tileRect(a.x, a.y); let sx = px, sy = py, ts = T, pin = false;
@@ -8491,14 +8499,14 @@
         let l = m.dx === undefined || m.pin !== pin ? undefined : sx + m.dx, t = l === undefined ? undefined : sy + m.dy;
         const box = l === undefined ? null : { l, t, w: m.w, h: m.h };
         if (!box || l < M - 2 || t < M - 2 || l + m.w > W - M + 2 || t + m.h > H - M + 2 || (hit(box, meBox) && now - (m.placedAt || 0) > 600)) {
-          [l, t] = this.markPlace(sx, sy, ts, m.w, m.h, pin, me, hud); m.dx = l - sx; m.dy = t - sy; m.pin = pin; m.placedAt = now;
+          [l, t] = this.markPlace(sx, sy, ts, m.w, m.h, pin, me, hud, ownB.concat(placedS, tags, evNow)); m.dx = l - sx; m.dy = t - sy; m.pin = pin; m.placedAt = now;   // v0.9.174 擺的時候也讓開紙籤、名籤與別張題字
         }
-        put(m, l, t);
+        put(m, l, t); evNow.push({ l, t, r: l + m.w, b: t + m.h });
         if (pin) {
           const ring = ts * 0.78, ex = cl(sx, l, l + m.w), ey = cl(sy, t, t + m.h), ang = Math.atan2(ey - sy, ex - sx), tx = sx + Math.cos(ang) * ring, ty = sy + Math.sin(ang) * ring, op = m.gone ? 0.3 : 0.9;
           svg.push('<circle cx="' + f(sx) + '" cy="' + f(sy) + '" r="' + f(ring) + '" fill="rgba(180,57,42,0.08)" stroke="#b4392a" stroke-width="2.4" stroke-dasharray="6 5" opacity="' + op + '"/>');
           if (Math.hypot(ex - sx, ey - sy) > ring + 4) svg.push('<path d="M' + f(ex) + ' ' + f(ey) + ' Q' + f((ex + tx) / 2 - (ty - ey) * 0.16) + ' ' + f((ey + ty) / 2 + (tx - ex) * 0.16) + ' ' + f(tx) + ' ' + f(ty) + '" stroke="#1c1a17" stroke-width="2" stroke-linecap="round" fill="none" opacity="' + op + '"/>');
-          m.at2 = { sx, sy };   // 冒煙測試看這個
+          m.at2 = { sx, sy, ring };   // 冒煙測試看這個；ring 給身旁的紙籤讓開那一格
         } else m.at2 = null;
       }
       const s = svg.join(''); if (s !== this.markSvg) { this.markSvg = s; sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H); sv.innerHTML = s; }
