@@ -6650,6 +6650,8 @@ const result = await page.evaluate(async () => {
       g.last = performance.now() - 16; g.frameStep(performance.now());
       const c = g.cine, hud = getComputedStyle(document.getElementById('hud')).visibility;
       ok('v0.9.168: the next frame starts it — the world halts, the HUD hides, the renderer is in cutscene mode with the stele and the 燐 hidden until they rise and the rift hidden until it tears', !!c && WEI.on && g.halted && hud === 'hidden' && R.cine === true && R.hide.has(U.key(st.x, st.y)) && (p.phos || []).every(([x, y]) => R.hide.has(U.key(x, y))) && R.crackHide === true, { c: !!c, halted: g.halted, hud });
+      { const svQ = g.saveObj().player.wei;
+        ok('v0.9.170: when it starts it saves once with the held toasts in the save (wei.toasts), so closing the tab mid-cutscene loses none of them; the kill’s screen shake is cleared instead of waiting for the end', !!svQ && svQ.todo === 1 && Array.isArray(svQ.toasts) && svQ.toasts.length === q && !('toasts' in p.wei) && R.shake === 0, { toasts: svQ && svQ.toasts && svQ.toasts.length, q, shake: R.shake }); }
       const f = c.frame, run = (t) => { let n = 0; while (WEI.on && WEI.t < t && n++ < 3000) f(1 / 30); };
       run(1.2); const c1 = cap(); run(K.hit + 0.4); const tilt = document.getElementById('world').style.transform;
       ok('v0.9.168: the narration comes in the game’s language, one character at a time (共工倒下了。); the paper tilts while he falls', c1 === '共工倒下了。' && /rotate\(-/.test(tilt), { c1, tilt });
@@ -6665,6 +6667,7 @@ const result = await page.evaluate(async () => {
       await sleep(1300);
       const shown = document.getElementById('toasts').children.length;
       ok('v0.9.168: Esc once only arms the skip (「再按一次 Esc 跳過」, nothing pauses); a second Esc ends it — everything is put back (zoom, tilt, HUD, the overlays) and the held toasts come up', /再按一次/.test(armed) && still && done && R.tile === T0 && !R.cine && !R.hide && R.crackHide === false && document.getElementById('world').style.transform === '' && getComputedStyle(document.getElementById('hud')).visibility === 'visible' && !document.getElementById('wei-cap') && shown >= 2, { armed, still, done, tile: R.tile, T0, shown });
+      ok('v0.9.170: after it ends the screen does not shake (no left-over jolt from the kill)', R.shake === 0, R.shake);
       ok('v0.9.168: it is marked as seen (p.wei.seen, no todo) and saved with the stump and the rift', !!p.wei && !p.wei.todo && p.wei.seen === g.day() && (() => { const sv = g.saveObj().player; return sv.wei && sv.wei.seen && sv.stump && sv.stump.x === s.x && sv.crack && sv.crack[0] === rf[0]; })(), p.wei);
       // 讀回沒演完的：再演一次，旁白跟著介面語言（英文、日文）
       const lines = {}; for (const L of ['en', 'ja']) { EN.set(L); p.wei.todo = 1; g.weiWant = true; g.last = performance.now() - 16; g.frameStep(performance.now()); const f2 = g.cine && g.cine.frame; if (f2) { let n = 0; while (WEI.on && WEI.t < 1.2 && n++ < 200) f2(1 / 30); } lines[L] = cap(); WEI.skip(); }
@@ -6680,6 +6683,12 @@ const result = await page.evaluate(async () => {
       for (const [x, y] of [[s.x, s.y], ...[[0, 0], [1, 0], [2, 1]].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy])]) w.set(x, y, '草');
       p.stump = undefined; p.crack = undefined; p.wei = undefined; g.weiWant = false; g.placeStump(); g.tearCrack();
       ok('v0.9.168: an old save that felled Gonggong before (a stele, no stump, no rift) gets the stump two east and one north of the stele and the rift right under the stump — without the cutscene', !!p.stump && p.stump.x === st.x + 2 && p.stump.y === st.y - 1 && !!g.crackAt() && g.crackAt()[0] === p.stump.x && g.crackAt()[1] === p.stump.y + 1 && !g.weiWant && !g.cine, { stump: p.stump, rift: g.crackAt() });
+      { const sv = g.saveObj(); sv.player.wei = Object.assign({}, sv.player.wei || {}, { todo: 1, toasts: [['甲', '乙', 4000], ['丙', null, 4000], 'bad'] }); g.weiToasts = []; g.load(sv);
+        const got = (g.weiToasts || []).length, kept = !!(p.wei && p.wei.toasts), want = g.weiWant;
+        ok('v0.9.170: …and loading such a save puts them back in the queue (the cutscene plays again, then they come up); the copy in the save is not kept on the player', got === 2 && !kept && want === true, { got, kept, want });
+        g.weiToasts = []; g.weiWant = false; if (p.wei) delete p.wei.todo; }
+      EN.set('ja'); const jaStump = tnT('樁'); EN.set('');
+      ok('v0.9.170: in Japanese the stump has one name everywhere (天柱の折れ株, as in the facing line and its description)', jaStump === '天柱の折れ株', jaStump);
     } finally {
       if (WEI.on) WEI.skip(); WEI.off = true; EN.set(''); g.weiToasts = []; g.weiWant = false;
       for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }

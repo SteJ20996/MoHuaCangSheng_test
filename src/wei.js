@@ -283,7 +283,7 @@
     if (!S) return; const { g, R } = S, p = g.player, P = S.pos;
     if (P.path) { const i = skipped ? Math.min(P.path.length, S.walked || 0) : P.path.length, at = i ? P.path[i - 1] : S.from; p.x = at[0]; p.y = at[1]; }   // 走到哪一格就停在哪一格（跳過的，停在跳過時走到的那一格）
     p.rx = p.x; p.ry = p.y; p.fromX = p.x; p.fromY = p.y; p.moveT = 0; if (g.ents) { g.ents.px = p.x; g.ents.py = p.y; } face();
-    R.cine = false; R.hide = null; R.crackHide = false; R.cineUnder = null; R.tile = S.T0; R.camInit = false;
+    R.cine = false; R.hide = null; R.crackHide = false; R.cineUnder = null; R.tile = S.T0; R.camInit = false; R.shake = 0;   // v0.9.170 審查報告：斃共工那一下的震（R.shake = 1）演著時不衰減，留到演完才抖一息；演完歸零
     g.tiltDeg = 0; g.tiltK = 1; const wd = document.getElementById('world'); if (wd) wd.style.transform = '';
     [S.cap, S.barT, S.barB, S.skipEl].forEach(e => e && e.remove()); document.body.classList.remove('wei-cine');
     const done = S.onDone; S = null; if (done) done(!!skipped);
@@ -304,7 +304,7 @@
     S.U = mkRope(meander(top0, pos.ropeEnd, 18, 0.26, 1.3));
     S.L = mkRope(meander(pos.hole, [pos.hole[0] + 0.55, pos.hole[1] + 1.15], 14, 0.2, 2.1));   // 紙裡那截：從柱腳旁的洞口伸出來，往東南拖在紙上
     R.hide = new Set(S.phosKeys); if (p.gongStele) R.hide.add(key(p.gongStele.x, p.gongStele.y)); if (p.stump) R.hide.add(key(p.stump.x, p.stump.y));   // 碑、燐、斷樁先不照遊戲的畫法畫（碑、燐演到才露出來；斷樁由 under() 畫在壓淡的紙上面）
-    R.crackHide = true; R.cine = true; R.cineUnder = (c, ox, oy, T) => under(c, ox, oy, T);
+    R.crackHide = true; R.cine = true; R.shake = 0; R.cineUnder = (c, ox, oy, T) => under(c, ox, oy, T);
     S.cap = el('wei-cap'); S.cap.style.fontFamily = S.font; S.barT = el('wei-bar-t', 'wei-bar'); S.barB = el('wei-bar-b', 'wei-bar');
     S.skipEl = el('wei-skip', '', 'button'); S.skipEl.type = 'button'; S.skipEl.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); finish(true); }); skipLabel();
     document.body.classList.add('wei-cine'); face();
