@@ -407,7 +407,7 @@
       // ---------- v0.10.44 土正是誰（使用者定，docs/STORY-CH2.md「全章暗線」、DAILY〈一百九十五〉） ----------
       named() { return !!this.st().named; },
       kin() { const s = this.st(); return !!(s.flip || s.end || s.kinTold || s.named === 'told' || s.named === 'old'); },   // 「共工的兒子」說得出口了沒有：只在終局（紙開始翻、結局之後；使用者：「『共工之子』千萬不能在遊戲終局以前就暴露」），或之前的存檔本來就聽過
-      readHalf(x, y) {   // 半截斷碑（線索三之一，《左傳·昭公二十九年》蔡墨「共工氏有子曰句龍，為后土」的下半截；v0.10.45 只留這一截）
+      readHalf(x, y) {   // v0.10.90 戊1：斷碑跟碑、地標一樣是直排框貼著那一格（g.readBox）；半截斷碑（線索三之一，《左傳·昭公二十九年》蔡墨「共工氏有子曰句龍，為后土」的下半截；v0.10.45 只留這一截）
         const ttl = T_('半截斷碑', 'Half a broken stele', '断碑の半分'), ok = [{ label: T_('知道了', 'I see', 'わかった') }];
         { const s = this.st(); if (s.steleA && x === s.steleA[0] && y === s.steleA[1]) { this.readHalfA(); return; } }
         if (this.st().steleA) this.clue('stB');
@@ -415,8 +415,8 @@
         const src = T_('（《左傳·昭公二十九年》，蔡墨的話。）', '(Zuozhuan, twenty-ninth year of Duke Zhao: the words of Cai Mo.)', '（《左伝·昭公二十九年》、蔡墨の言葉。）');
         this.clue('stB');
         const s0 = this.st();
-        if (s0.steleA) { const p0 = this.pieceSteles(); g.talk(ttl, [T_('半截斷碑，斷口很新。上半截在天柱下的地縫邊：', 'Half of a broken stele, the break still fresh. The upper half lies by the rift beneath the Pillar:', '断碑の半分。割れ口はまだ新しい。上の半分は天柱の下の裂け目のそばにある：'), B, src].concat(p0), ok, { obj: { x, y } }); if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save(); return; }   // v0.10.49 終局以後（上半截已經震出來）
-        g.talk(ttl, [T_('半截斷碑，斷口很新。上半截不知落在哪裡：', 'Half of a broken stele, the break still fresh. Where the upper half fell, no one knows:', '断碑の半分。割れ口はまだ新しい。上の半分がどこに落ちたのかはわからない：'), B, src], ok, { obj: { x, y } });   // 不替玩家拼（使用者：共工之子終局以前不能說破）
+        if (s0.steleA) { const p0 = this.pieceSteles(); g.readBox(ttl, [T_('半截斷碑，斷口很新。上半截在天柱下的地縫邊：', 'Half of a broken stele, the break still fresh. The upper half lies by the rift beneath the Pillar:', '断碑の半分。割れ口はまだ新しい。上の半分は天柱の下の裂け目のそばにある：'), B, src].concat(p0), { x, y }); if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save(); return; }   // v0.10.49 終局以後（上半截已經震出來）
+        g.readBox(ttl, [T_('半截斷碑，斷口很新。上半截不知落在哪裡：', 'Half of a broken stele, the break still fresh. Where the upper half fell, no one knows:', '断碑の半分。割れ口はまだ新しい。上の半分がどこに落ちたのかはわからない：'), B, src], { x, y });   // 不替玩家拼（使用者：共工之子終局以前不能說破）
         if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save();
       },   // 識破了沒有（'read' 自己拼出來叫了他的名字、'told' 他自己說的、'old' 之前的存檔）
       placeSteleA() {   // v0.10.49 斷碑的上半截（《左傳·昭公二十九年》「共工氏有子曰句龍，為」）：終局才出現（已經說破了），落在地縫邊、不擋繩
@@ -448,7 +448,7 @@
         const A = T_('「共工氏有子曰句龍，為——」', '“Gonggong had a son named Goulong, who became —”', '「共工氏に子有り、句龍と曰ふ。……」');
         const src = T_('（《左傳·昭公二十九年》，蔡墨的話。）', '(Zuozhuan, twenty-ninth year of Duke Zhao: the words of Cai Mo.)', '（《左伝·昭公二十九年》、蔡墨の言葉。）');
         const c = this.st().clue || {}, more = this.pieceSteles();
-        g.talk(ttl, [T_('半截斷碑，是上半截，斷口還新。', 'Half of a broken stele — the upper half, the break still fresh.', '断碑の半分。上の半分で、割れ口はまだ新しい。'), A, src].concat(more.length ? more : [c.stB ? '' : T_('下半截不在這裡。', 'The lower half is not here.', '下の半分はここにはない。')]).filter(Boolean), ok, { obj: this.st().steleA ? { x: this.st().steleA[0], y: this.st().steleA[1] } : g.facing() });
+        g.readBox(ttl, [T_('半截斷碑，是上半截，斷口還新。', 'Half of a broken stele — the upper half, the break still fresh.', '断碑の半分。上の半分で、割れ口はまだ新しい。'), A, src].concat(more.length ? more : [c.stB ? '' : T_('下半截不在這裡。', 'The lower half is not here.', '下の半分はここにはない。')]).filter(Boolean), this.st().steleA ? { x: this.st().steleA[0], y: this.st().steleA[1] } : g.facing());
         if (root.SFX && SFX.learn) SFX.learn(); if (g.save) g.save();
       },
       pieceSteles() {   // 兩截都讀過了：拼起來是全句；名字是他自己說的，就可以叫他本名了
