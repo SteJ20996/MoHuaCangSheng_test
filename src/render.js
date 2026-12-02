@@ -14,6 +14,10 @@
       size() { return this.on() ? [window.innerHeight, window.innerWidth] : [window.innerWidth, window.innerHeight]; },   // 畫面（轉過去以後）的寬、高
       toView(x, y) { return this.on() ? { x: y, y: window.innerWidth - x } : { x, y }; },   // 螢幕上的點 → 畫面上的點
       dir(v) { return this.on() ? [-v[1], v[0]] : v; },   // 畫面上的方向 → 螢幕上的方向（手柄找上下左右的下一格）
+      rect(el) {   // v0.9.174 一個東西在畫面上的框（版面座標，{ left, top, right, bottom, width, height }）：轉過去時把螢幕上量到的框換回來（說話框、籤、引路的線照這個擺）
+        const b = el.getBoundingClientRect(); if (!this.on()) return b;
+        const W = window.innerWidth; return { left: b.top, top: W - b.right, right: b.bottom, bottom: W - b.left, width: b.height, height: b.width };
+      },
     };
     if (mq) { const f = () => { set(); window.dispatchEvent(new Event('resize')); }; if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f); }
   }
