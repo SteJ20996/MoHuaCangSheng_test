@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.88';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.89';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -106,6 +106,7 @@
   const sealHash = (str) => U.seal(str);   // v0.9.141 輕封的雜湊（v0.9.142 起放在 util.js 的 U.seal，成就、龍虎榜共用）
   const ZI_WAIT = 10;   // v0.9.141 使用者定：指著同一個字塊幾息才浮出介紹
   const WEI_TOASTS_MAX = 16;   // v0.9.170 地維的動畫演著時壓著的提示，跟存檔一起存的最多幾則
+  const TALK_PER_PAGE = 2, TALK_PAGE_W = 170;   // v0.9.171 使用者選甲2：說話一頁最多兩段；兩段加起來太長（字數，西文四字算一字）就各成一頁
   const TOSS_DAYS = 19;   // v0.9.141 使用者定：扔出來的小囊十九日沒撿就散
   const PHOS_N = 8, PHOS_R = 6;   // v0.9.142 使用者定：斃了共工以後，天柱下的碑四周八點燐、離碑六格
   const CRACK = (x, y) => [[x, y], [x + 1, y], [x + 2, y + 1]];   // v0.9.168 天柱下的地縫：斜斜三格（跟第二章 ch2/back.js 的 CRACK 同一個樣子）
@@ -2934,41 +2935,83 @@
     // ---------- 玄武取經、惜字亭與許願（v0.8.8） ----------
     trialCap(id) { return id === '共工' ? TRIAL_TRIES : TRIAL_TRIES_BOSS; }   // 有黑叉時九成的影子一卷幾回（v0.8.24 使用者定：大魔王十回、共工的立極三回）
     trialLeft(id) { return Math.max(0, this.trialCap(id) - ((this.player.trialTries || {})[id] || 0)); }   // 有黑叉時這一卷還能試幾回（v0.8.21）
-    talk(title, paras, choices, opt) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）；v0.10.41 opt：{ who 說話的生靈, points [{x, y, label}] 指給你看的地方 }；v0.10.43 voice：放誰的低語（一個或照順序幾個）
+    talk(title, paras, choices, opt) {   // 說話的視窗：幾段話、幾個選項（數字鍵選，Enter 是第一個能選的，Esc 是最後一個）；v0.10.41 opt：{ who 說話的生靈, points [{x, y, label}] 指給你看的地方 }；v0.10.43 voice：放誰的低語（一個或照順序幾個）；v0.9.171 obj：問的那一格 {x, y}
       this.talking = { choices }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       const M = (x) => this.maskName(x);   // v0.10.44 第二章：識破以前，后土寫成土正（ch2/back.js 的 mask）
-      $('talk-title').textContent = M(title); $('talk-text').innerHTML = paras.map(x => '<p>' + M(window.PAD ? PAD.glyphs(String(x)) : x) + '</p>').join('');   // v0.9.118：說話裡的按鍵字跟著手柄
-      const row = $('talk-row'); row.innerHTML = '';
+      paras = paras.filter(x => x !== '' && x != null);   // 空的一段不佔一頁
+      const pg = this.talkPages(paras);   // v0.9.171 使用者選甲2：一段一段，最後一頁才出選項
+      $('talk-title').textContent = M(title); $('talk-text').innerHTML = paras.map((x, i) => '<p data-pg="' + pg[i] + '">' + M(window.PAD ? PAD.glyphs(String(x)) : x) + '</p>').join('');   // v0.9.118：說話裡的按鍵字跟著手柄
+      const row = $('talk-row'); row.innerHTML = ''; row.classList.toggle('many', choices.length >= 3);   // v0.9.171 三個以上的選項排成一直列
       choices.forEach((c, i) => {
         const b = document.createElement('button'); b.textContent = (choices.length > 1 ? (i + 1) + '　' : '') + M(c.label); b.disabled = !!c.off; if (c.han) b.setAttribute('data-han', '');
         if (choices.length > 1 && i === choices.length - 1) b.className = 'ghost';
         b.addEventListener('click', () => this.talkPick(i)); row.appendChild(b);
       });
-      const who = this.talkSpeaker(title, opt);   // v0.10.41 使用者選 D：說話框貼在說話的生靈旁邊，尾巴指著牠；提到的地方在場景裡圈出來
-      if (this.ch2 && this.ch2.murmur) this.ch2.murmur(title, who, opt);   // v0.10.43 第二章：照說話的是誰放一段低語（ch2/murmur.js；沒有第二章就不放）
-      this.talkScene = who ? { e: who, points: (opt && opt.points) || [] } : null;
-      if (!this.talkResize) { this.talkResize = () => { if (this.talkScene && !this.placeTalk()) { this.talkScene = null; $('talk').classList.remove('scene'); this.clearTalkMarks(); } }; window.addEventListener('resize', this.talkResize); }
-      $('talk').classList.toggle('scene', !!who); $('talk').classList.remove('hidden');
-      if (who && !this.placeTalk()) { this.talkScene = null; $('talk').classList.remove('scene'); this.clearTalkMarks(); } else if (!who) this.clearTalkMarks();
+      this.talking.pages = pg.length ? pg[pg.length - 1] + 1 : 1; this.talking.pg = 0;
+      const S = this.talkSpeaker(title, opt);   // v0.10.41 使用者選 D：說話框貼在說話的生靈旁邊，尾巴指著牠；v0.9.171 乙2：問地方、東西的小籤貼著那一格
+      if (this.ch2 && this.ch2.murmur) this.ch2.murmur(title, S && S.e, opt);   // v0.10.43 第二章：照說話的是誰放一段低語（ch2/murmur.js；沒有第二章就不放）
+      this.talkScene = S ? Object.assign(S, { points: (opt && opt.points) || [] }) : null;
+      this.sceneHooks();
+      $('talk').classList.toggle('scene', !!S); $('talk').classList.toggle('obj', !!(S && S.obj)); $('talk').classList.remove('hidden');
+      this.talkShow(0);
     }
-    talkSpeaker(title, opt) {   // 這一段話是誰說的（場景裡的生靈）；手機轉橫的畫面照舊用置中的框
+    talkPages(paras) {   // 每一段落在第幾頁：一頁最多 TALK_PER_PAGE 段，加起來超過 TALK_PAGE_W 字就換頁
+      const wt = (x) => { let n = 0; for (const ch of String(x).replace(/<[^>]*>/g, '')) n += /[⺀-鿿豈-﫿＀-￯]/.test(ch) ? 1 : 0.25; return n; };
+      const out = []; let pg = 0, k = 0, w = 0;
+      paras.forEach((x) => { const v = wt(x); if (k && (k >= TALK_PER_PAGE || w + v > TALK_PAGE_W)) { pg++; k = 0; w = 0; } out.push(pg); k++; w += v; });
+      return out;
+    }
+    talkShow(n) {   // 翻到第 n 頁：別頁的段落藏起來；不是最後一頁，選項換成「下一段」
+      const t = this.talking; if (!t) return;
+      t.pg = Math.max(0, Math.min(t.pages - 1, n)); const last = t.pg === t.pages - 1;
+      for (const el of $('talk-text').children) el.classList.toggle('hidden', +el.dataset.pg !== t.pg);
+      $('talk-row').classList.toggle('hidden', !last); $('talk-pager').classList.toggle('hidden', last);
+      $('talk-hint').classList.toggle('hidden', !last); $('talk-hint-page').classList.toggle('hidden', last);
+      if (!last) $('talk-page').textContent = tr((t.pg + 1) + '／' + t.pages, (t.pg + 1) + ' / ' + t.pages, (t.pg + 1) + '／' + t.pages);
+      $('talk-text').scrollTop = 0;
+      if (this.talkScene && !this.placeAt($('talk'), this.talkScene)) { this.talkScene = null; $('talk').classList.remove('scene', 'obj'); this.clearMarks($('talk')); }
+      else if (!this.talkScene) this.clearMarks($('talk'));
+    }
+    talkSpeaker(title, opt) {   // 這一段話是誰說的（場景裡的生靈；第二章照標題認），或問的是哪一格；手機轉橫的畫面照舊用置中的框
       if (document.documentElement.classList.contains('rot')) return null;
-      if (opt && opt.who) return opt.who;
-      return this.ch2 && this.ch2.speakerFor ? this.ch2.speakerFor(title) : null;
+      if (opt && opt.who) return { e: opt.who };
+      if (opt && opt.obj) return { obj: opt.obj };
+      const e = this.ch2 && this.ch2.speakerFor ? this.ch2.speakerFor(title) : null;
+      return e ? { e } : null;
+    }
+    near(type, r) {   // 離你最近的某種生靈（r 格內）
+      const p = this.player; let best = null, bd = Infinity;
+      for (const o of this.ents.list) { if (o.type !== type) continue; const d = U.cheb(o.x, o.y, p.x, p.y); if (d <= (r || 6) && d < bd) { bd = d; best = o; } }
+      return best;
     }
     tileRect(x, y) {   // 一格在螢幕上的位置（跟字塊介紹的 cellRect 一樣算）
       const R = this.renderer, v = R && R.view, cv = $('world'), b = cv && cv.getBoundingClientRect(); if (!v || !b || !b.width) return null;
       const k = b.width / (cv.clientWidth || b.width); return { left: b.left + (v.ox + x * v.T) * k, top: b.top + (v.oy + y * v.T) * k, size: v.T * k };
     }
-    clearTalkMarks() { const sv = $('talk-marks'); if (sv) sv.innerHTML = ''; const pn = document.querySelector('#talk > .panel'); if (pn) { pn.style.left = ''; pn.style.top = ''; } }
-    placeTalk() {   // D：框擺在說話者旁邊（右邊放不下就放左邊），尾巴從框邊指到牠身上；牠身上一圈虛線；提到的地方圈起來、拉一條虛線到框
-      const S = this.talkScene; if (!S) return false;
-      const e = S.e, r = e && this.tileRect(e.rx === undefined ? e.x : e.rx, e.ry === undefined ? e.y : e.ry); if (!r) return false;
+    clearMarks(ov) { const sv = ov && ov.querySelector(':scope > svg'); if (sv) sv.innerHTML = ''; const pn = ov && ov.querySelector(':scope > .panel'); if (pn) { pn.style.left = ''; pn.style.top = ''; } }
+    sceneHooks() {   // 視窗大小變了：開著的說話框、小籤照新的畫面重擺（擺不下就回到置中）
+      if (this.sceneResize) return;
+      this.sceneResize = () => {
+        if (this.talkScene && !$('talk').classList.contains('hidden') && !this.placeAt($('talk'), this.talkScene)) { this.talkScene = null; $('talk').classList.remove('scene', 'obj'); this.clearMarks($('talk')); }
+        for (const ov of document.querySelectorAll('.overlay.tag')) if (!ov.classList.contains('hidden') && ov.tagAt && !this.placeAt(ov, { obj: ov.tagAt })) this.untag(ov);
+      };
+      window.addEventListener('resize', this.sceneResize);
+    }
+    tagAsk(id, at) {   // v0.9.171 乙2：出海、霧障、拆下的小問框照小籤貼著那一格（打開以後才量得到大小）
+      const ov = $(id); if (!ov) return; this.sceneHooks();
+      if (!at || document.documentElement.classList.contains('rot')) { this.untag(ov); return; }
+      ov.tagAt = { x: at.x, y: at.y }; ov.classList.add('tag');
+      if (!this.placeAt(ov, { obj: ov.tagAt })) this.untag(ov);
+    }
+    untag(ov) { if (!ov) return; ov.tagAt = null; ov.classList.remove('tag'); this.clearMarks(ov); }
+    placeAt(ov, S) {   // D：框擺在說話者（或那一格）旁邊；說話的用尾巴指著牠、身上一圈虛線；東西用一條墨線連到那一格的虛線圈；提到的地方圈起來、拉一條虛線到框
+      if (!S || !ov) return false;
+      const tg = S.e || S.obj, r = tg && this.tileRect(tg.rx === undefined ? tg.x : tg.rx, tg.ry === undefined ? tg.y : tg.ry); if (!r) return false;
       const W = window.innerWidth, H = window.innerHeight, sx = r.left + r.size / 2, sy = r.top + r.size / 2;
-      if (sx < 0 || sx > W || sy < 0 || sy > H) return false;   // 說話的不在畫面裡：照舊置中
-      const pn = document.querySelector('#talk > .panel'), sv = $('talk-marks'); if (!pn || !sv) return false;
-      const pw = pn.offsetWidth, ph = pn.offsetHeight, gap = r.size * 0.9 + 22, M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      const keep = [[sx, sy, r.size * 0.9]], me = this.tileRect(this.player.rx, this.player.ry); if (me) keep.push([me.left + me.size / 2, me.top + me.size / 2, me.size * 0.8]);   // 不蓋住說話的、你、提到的地方
+      if (sx < 0 || sx > W || sy < 0 || sy > H) return false;   // 說話的、那一格不在畫面裡：照舊置中
+      const pn = ov.querySelector(':scope > .panel'), sv = ov.querySelector(':scope > svg'); if (!pn || !sv) return false;
+      const pw = pn.offsetWidth, ph = pn.offsetHeight, gap = r.size * 0.9 + (S.obj ? 30 : 22), M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const keep = [[sx, sy, r.size * 0.9]], me = this.tileRect(this.player.rx === undefined ? this.player.x : this.player.rx, this.player.ry === undefined ? this.player.y : this.player.ry); if (me) keep.push([me.left + me.size / 2, me.top + me.size / 2, me.size * 0.8]);   // 不蓋住說話的、你、提到的地方
       for (const q of S.points || []) { const pr = this.tileRect(q.x, q.y); if (pr) keep.push([pr.left + pr.size / 2, pr.top + pr.size / 2, pr.size * 1.2]); }
       const cand = [[sx + gap, sy - ph * 0.42, 1], [sx - gap - pw, sy - ph * 0.42, -1], [sx - pw / 2, sy - gap - ph, 0], [sx - pw / 2, sy + gap, 0], [sx + gap, sy - ph + 24, 1], [sx - gap - pw, sy - ph + 24, -1], [sx + gap, sy - 24, 1], [sx - gap - pw, sy - 24, -1]];
       let best = null;
@@ -2977,23 +3020,27 @@
         const hits = keep.reduce((n, [x, y, rr], i) => n + (x + rr > l && x - rr < l + pw && y + rr > t && y - rr < t + ph ? (i === 0 ? 100 : 10) : 0), 0);
         const score = hits * 1000 + moved; if (!best || score < best[3]) best = [l, t, sd, score];
       }
-      let [left, top, side] = best;
+      const [left, top, side] = best;
       pn.style.left = Math.round(left) + 'px'; pn.style.top = Math.round(top) + 'px';
-      const bg = getComputedStyle(pn).backgroundColor || '#efe5cf', ring = r.size * 0.72, svg = [];
+      const bg = getComputedStyle(pn).backgroundColor || '#efe5cf', ring = r.size * (S.obj ? 0.78 : 0.72), svg = [], f = (v) => v.toFixed(1);
       const tip = (bx, by) => { const a = Math.atan2(by - sy, bx - sx); return [sx + Math.cos(a) * ring, sy + Math.sin(a) * ring]; };
-      let b1, b2, bx, by;   // 尾巴的底在框邊上，尖在說話者身上那一圈
+      let b1, b2, bx, by;   // 尾巴的底（墨線的起點）在框邊上，尖在說話者身上那一圈
       if (side) { bx = side > 0 ? left + 2 : left + pw - 2; by = Math.max(top + 18, Math.min(top + ph - 18, sy)); b1 = [bx, by - 11]; b2 = [bx, by + 11]; }
       else { by = top > sy ? top + 2 : top + ph - 2; bx = Math.max(left + 22, Math.min(left + pw - 22, sx)); b1 = [bx - 11, by]; b2 = [bx + 11, by]; }
       const t0 = tip(bx, by);
-      svg.push('<circle cx="' + sx.toFixed(1) + '" cy="' + sy.toFixed(1) + '" r="' + ring.toFixed(1) + '" fill="rgba(255,214,110,0.10)" stroke="#e7c66a" stroke-width="2" stroke-dasharray="5 4"/>');
+      if (S.obj) svg.push('<circle cx="' + f(sx) + '" cy="' + f(sy) + '" r="' + f(ring) + '" fill="rgba(239,229,207,0.16)" stroke="#1c1a17" stroke-width="2.6" stroke-dasharray="7 5"/>');
+      else svg.push('<circle cx="' + f(sx) + '" cy="' + f(sy) + '" r="' + f(ring) + '" fill="rgba(255,214,110,0.10)" stroke="#e7c66a" stroke-width="2" stroke-dasharray="5 4"/>');
       for (const q of S.points || []) {
         const pr = this.tileRect(q.x, q.y); if (!pr) continue; const px = pr.left + pr.size / 2, py = pr.top + pr.size / 2; if (px < 0 || px > W || py < 0 || py > H) continue;
         const ex = Math.max(left, Math.min(left + pw, px)), ey = Math.max(top, Math.min(top + ph, py));
-        svg.push('<line x1="' + ex.toFixed(1) + '" y1="' + ey.toFixed(1) + '" x2="' + px.toFixed(1) + '" y2="' + py.toFixed(1) + '" stroke="#c0392b" stroke-width="2" stroke-dasharray="7 5" opacity="0.85"/>');
-        svg.push('<circle cx="' + px.toFixed(1) + '" cy="' + py.toFixed(1) + '" r="' + (pr.size * 0.85).toFixed(1) + '" fill="rgba(192,57,43,0.12)" stroke="#c0392b" stroke-width="2.5"/>');
-        if (q.label) svg.push('<text x="' + px.toFixed(1) + '" y="' + (py - pr.size * 1.1).toFixed(1) + '" text-anchor="middle" class="talk-mark-label">' + String(q.label).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) + '</text>');
+        svg.push('<line x1="' + f(ex) + '" y1="' + f(ey) + '" x2="' + f(px) + '" y2="' + f(py) + '" stroke="#c0392b" stroke-width="2" stroke-dasharray="7 5" opacity="0.85"/>');
+        svg.push('<circle cx="' + f(px) + '" cy="' + f(py) + '" r="' + f(pr.size * 0.85) + '" fill="rgba(192,57,43,0.12)" stroke="#c0392b" stroke-width="2.5"/>');
+        if (q.label) svg.push('<text x="' + f(px) + '" y="' + f(py - pr.size * 1.1) + '" text-anchor="middle" class="talk-mark-label">' + String(q.label).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) + '</text>');
       }
-      svg.push('<polygon points="' + [b1, t0, b2].map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' ') + '" fill="' + bg + '" stroke="#1c1a17" stroke-width="1.5" stroke-linejoin="round"/>');
+      if (S.obj) {   // 小籤：一條略彎的墨線從籤邊連到那一格的圈
+        const mx = (bx + t0[0]) / 2, my = (by + t0[1]) / 2, dx = t0[0] - bx, dy = t0[1] - by, bend = 0.18;
+        svg.push('<path d="M' + f(bx) + ' ' + f(by) + ' Q' + f(mx - dy * bend) + ' ' + f(my + dx * bend) + ' ' + f(t0[0]) + ' ' + f(t0[1]) + '" fill="none" stroke="#1c1a17" stroke-width="2.2" stroke-linecap="round"/>');
+      } else svg.push('<polygon points="' + [b1, t0, b2].map(q => f(q[0]) + ',' + f(q[1])).join(' ') + '" fill="' + bg + '" stroke="#1c1a17" stroke-width="1.5" stroke-linejoin="round"/>');
       sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H); sv.innerHTML = svg.join('');
       S.at = { sx, sy, left, top, side, tip: t0 };   // 冒煙測試看這個
       return true;
@@ -3001,15 +3048,17 @@
     talkPick(i) {
       const t = this.talking; if (!t) return; if (i === 'first') i = t.choices.findIndex(c => !c.off); if (i === 'last') i = t.choices.length - 1;
       const c = t.choices[i]; if (!c || c.off) return;
-      $('talk').classList.add('hidden'); $('talk').classList.remove('scene'); this.clearTalkMarks(); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
+      $('talk').classList.add('hidden'); $('talk').classList.remove('scene', 'obj'); this.clearMarks($('talk')); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
     }
+    xuanOpt() { return { who: this.near('玄武', 8) }; }   // v0.9.171 玄武說的話貼著牠
+    pavOpt() { const t = this.facing(), pv = this.player.pavilion; return { obj: this.world.get(t.x, t.y) === '亭' ? t : pv }; }   // v0.9.171 惜字亭的問答：小籤貼著亭
     askTortoise() {      // 玄武兩格內按 E
       const p = this.player;
       if (p.trial) { this.message(tr('玄武不說話，看著那個' + JING[p.trial.id].shade + '。', 'The Black Tortoise says nothing and watches ' + tn(JING[p.trial.id].shade) + '.', '玄武は何も言わず、' + tn(JING[p.trial.id].shade) + 'を見ている。')); return; }
       const c2s = this.skyTilt() && this.ch2.st();   // 記在第二章的紀錄裡（p.ch2 整份存檔）
       if (c2s && !c2s.xuanTilt) {   // v0.10.50（〈二百〉丙）第二章有了結局以後，頭一回見玄武：牠很久才睜眼，說北邊的天斜了（接天傾西北）
         c2s.xuanTilt = this.day();
-        this.talk(tr('北方玄武', 'The Black Tortoise of the North', '北方の玄武'), [tr('石頭沒有動。過了很久，龜才睜開一隻眼；那條蛇盤著，不轉了。', 'The stone does not move. After a long while the tortoise opens one eye; the snake lies coiled and no longer circles.', '石は動かない。しばらくして亀がやっと片目を開けた。蛇はとぐろを巻いたまま、もう回らない。'), tr('「……你也看見了。北邊的天，斜了。」', '“…You have seen it too. The northern sky is tilting.”', '「……お前も見たか。北の天が、傾いている」'), tr('牠又閉上了眼。', 'It closes its eye again.', '亀はまた目を閉じた。')], [{ label: tr('知道了', 'I see', 'わかった'), fn: () => { if (!p.xuan) this.firstTalk(); else this.jingTalk(); } }]);
+        this.talk(tr('北方玄武', 'The Black Tortoise of the North', '北方の玄武'), [tr('石頭沒有動。過了很久，龜才睜開一隻眼；那條蛇盤著，不轉了。', 'The stone does not move. After a long while the tortoise opens one eye; the snake lies coiled and no longer circles.', '石は動かない。しばらくして亀がやっと片目を開けた。蛇はとぐろを巻いたまま、もう回らない。'), tr('「……你也看見了。北邊的天，斜了。」', '“…You have seen it too. The northern sky is tilting.”', '「……お前も見たか。北の天が、傾いている」'), tr('牠又閉上了眼。', 'It closes its eye again.', '亀はまた目を閉じた。')], [{ label: tr('知道了', 'I see', 'わかった'), fn: () => { if (!p.xuan) this.firstTalk(); else this.jingTalk(); } }], this.xuanOpt());
         return;
       }
       if (!p.xuan) this.firstTalk(); else this.jingTalk();
@@ -3030,13 +3079,13 @@
         tr('「回你被寫出來的地方去' + (at ? '，那裡立起了一座惜字亭' : '') + '。在那裡許個願。」', '“Go back to the place where you were written' + (at ? '; a Pavilion of Cherished Words has risen there' : '') + '. Make a vow there.”', '「お前が書き出された場所へ戻れ' + (at ? '。そこに惜字亭が建った' : '') + '。そこで願をかけるがいい。」'),
         tr('「每要去打一隻之前，先來我這裡取一卷經：我吐一個牠的影子，你先打一回。」', '“Before you go to fight each of them, come to me first for a scroll: I will breathe out its shadow, and you fight that first.”', '「一体ずつ戦いに行く前に、まずわしのところへ経を一巻取りに来い。わしがそやつの影を吐き出すから、まずそれと一度戦え。」')
         ]),
-      ], [{ label: tr('取經', 'Win a scroll', '経を取る'), fn: () => this.jingTalk() }, { label: tr('先不', 'Not now', '今はやめる'), fn: () => { if (!done) this.message(gone ? tr('惜字亭立在你出生的地方附近，回去還願。', 'The Pavilion of Cherished Words stands near where you began. Go back and fulfil your vow.', 'あなたが生まれた場所の近くに惜字亭がある。戻って願をほどこう。') : tr('惜字亭立在你出生的地方附近，回去許個願。', 'The Pavilion of Cherished Words now stands near where you began. Go back and make a vow.', 'あなたが生まれた場所の近くに惜字亭が建った。戻って願をかけよう。')); } }]);
+      ], [{ label: tr('取經', 'Win a scroll', '経を取る'), fn: () => this.jingTalk() }, { label: tr('先不', 'Not now', '今はやめる'), fn: () => { if (!done) this.message(gone ? tr('惜字亭立在你出生的地方附近，回去還願。', 'The Pavilion of Cherished Words stands near where you began. Go back and fulfil your vow.', 'あなたが生まれた場所の近くに惜字亭がある。戻って願をほどこう。') : tr('惜字亭立在你出生的地方附近，回去許個願。', 'The Pavilion of Cherished Words now stands near where you began. Go back and make a vow.', 'あなたが生まれた場所の近くに惜字亭が建った。戻って願をかけよう。')); } }], this.xuanOpt());
       SFX.learn(); this.save();
     }
     jingTalk() {         // 取經：選要打哪一隻的影子（v0.8.22 使用者定：一次只拿一卷、斃了的不給經，照樣能打影子練手；六成的隨你打，九成的有黑叉時一卷最多三回）
       const p = this.player, bs = p.bosses || {}, x = this.missCount();
       const pre = Object.keys(p.trophies || {}).filter(id => !p.trophies[id].shown).map(id => { p.trophies[id].shown = true; return tr('你把' + p.trophies[id].n + '拿給玄武看。玄武看了很久：「' + BOSSES[id].zone + '斃了。紙的一角，壓平了一點。」', 'You show the Black Tortoise the ' + tf(BOSSES[id], 'trophy') + '. It looks at it for a long while. “' + EN.cap(tn(BOSSES[id].zone)) + ' is slain. One corner of the paper lies a little flatter.”', '' + tf(BOSSES[id], 'trophy') + 'を玄武に見せた。玄武は長いあいだそれを見ていた：「' + tn(BOSSES[id].zone) + 'は倒れた。紙の一隅が、少し平らになった。」'); });   // 戰利品帶給玄武看（v0.8.9）
-      const say = (paras, choices) => this.talk(tr('北方玄武', 'The Black Tortoise of the North', '北方の玄武'), pre.concat(paras), choices);
+      const say = (paras, choices) => this.talk(tr('北方玄武', 'The Black Tortoise of the North', '北方の玄武'), pre.concat(paras), choices, this.xuanOpt());
       if (p.fight) { say([tr('「' + BOSSES[p.fight.id].zone + '那一場還沒了結。打完了、或認輸了，再來取經。」', '“The fight with ' + tn(BOSSES[p.fight.id].zone) + ' isn’t settled yet. Finish it, or yield, and then come for a scroll.”', '「' + tn(BOSSES[p.fight.id].zone) + 'との一戦はまだ片がついておらぬ。打ち終えるか降参してから、経を取りに来い。」')], [{ label: tr('好', 'All right', 'わかった'), fn: null }]); return; }   // v0.8.21：戰事掛著時不給取經
       const ids = Object.keys(JING), later = Object.keys(JING_LATER).map(id => ({ label: tr(JING_LATER[id] + '（還沒寫成）', tn(JING_LATER[id]) + ' (not yet written)', tn(JING_LATER[id]) + '（まだ書かれていない）'), off: true }));
       const held = p.jingFor && JING[p.jingFor] ? tr('「你手上是' + JING[p.jingFor].scroll + '（' + ((p.shade9 || {})[p.jingFor] ? '九成的影子也斃過' : '只斃過六成的影子') + '）。一次只拿一卷：拿它去斃了' + BOSSES[p.jingFor].zone + '，經化作塵埃。要取別卷就得換，換掉的那一卷散了，再也取不回來。」', '“You hold the ' + tn(JING[p.jingFor].scroll) + ' (' + ((p.shade9 || {})[p.jingFor] ? 'you have slain its 90% shadow too' : 'you have slain only its 60% shadow') + '). One scroll at a time: use it to slay ' + tn(BOSSES[p.jingFor].zone) + ' and it turns to dust. To take another you must swap, and the one you give up dissolves, never to be won again.”', '「お前が手にしているのは' + tn(JING[p.jingFor].scroll) + 'だ（' + ((p.shade9 || {})[p.jingFor] ? '九割の影も倒した' : '倒したのは六割の影だけ') + '）。一度に持てるのは一巻だけ：それを持って' + tn(BOSSES[p.jingFor].zone) + 'を倒せば、経は塵になる。別の巻を取るなら替えねばならぬ。替えた巻は散って、二度と取り戻せぬ。」') : '';
@@ -3045,7 +3094,8 @@
       const rings = this.ringsAll(), gong = rings ? (bs['共工'] ? tr('「共工斃了。立極卷照樣能打，只是練手。」', '“Gonggong is slain. You can still fight for the Pillar Scroll, but only as practice.”', '「共工は倒れた。立極巻もまだ戦えるが、稽古にすぎぬ。」') : tr('「三隻都斃了。第四卷叫立極，取的是共工的經。共工的影子我吐不全，只能一段一段吐：海、陸、空，每打掉三分之一，牠現一回本相、換下一段。三段打完，這一卷才算取到。」', '“All three are slain. The fourth scroll is the Pillar Scroll, and it is Gonggong’s. I cannot breathe out his whole shadow, only piece by piece: sea, land and sky. Each time you strip away a third, the shadow shows its true form and moves to the next stage. Finish all three and the scroll is yours.”', '「三体とも倒れた。四巻目は立極、共工の経だ。共工の影はまるごとは吐けぬ。一段ずつ吐く：海、陸、空。三分の一削るごとに本相を現し、次の段に替わる。三段を打ち終えて、はじめてこの巻を取ったことになる。」')) : '';   // v0.9.10
       const poles = rings && !bs['共工'] ? tr('「立極，立的是四極。紙的正面，四個角有我們四個鎮著；背面的四個角，原本是拿繩子繫住的。共工那一撞，四條繩全斷了——西北那一條，就斷在天柱底下。」', '“The Pillar Scroll is named for the four pillars. On the front of the paper, the four of us hold the four corners down; on the back, the four corners were once tied fast with cords. When Gonggong struck, all four cords snapped. The northwest one snapped right below the Pillar of Heaven.”', '「立極とは、四極を立てることだ。紙の表の四隅は、わしら四体が鎮めておる。裏の四隅は、もとは縄で結わえてあった。共工が山に頭をぶつけたあのとき、四本とも切れた——北西の一本は、天柱の真下で切れておる。」') : '';   // v0.9.169 鋪墊乙（DAILY〈二百四十七〉）：紙背四角的繩，不點出四維的名字
       say([tr('「你先要去打誰？」' + held, '“Whom will you fight first?” ' + held, '「まず誰と戦う？」' + held), xs, gong, poles,
-        tr('「從大魔王的影子身上取到經，我再給你披一層玄甲，罩在衣甲外：震、窒、心、溺、灼各減 ' + Math.round(XUAN_STEP * 100) + '%，一隻一層，最多三層。」' + (this.xuanLayers() ? '你身上已有 ' + this.xuanLayers() + ' 層。' : ''), '“When you win a scroll from a great demon’s shadow, I will also lay a layer of Black Shell over your clothes and armour: quake, choke, dread, drowning and burn each −' + Math.round(XUAN_STEP * 100) + '%, one layer per demon, three at most.”' + (this.xuanLayers() ? ' You already wear ' + EN.pl(this.xuanLayers(), 'layer') + '.' : ''), '「大魔王の影から経を取れば、さらに玄甲を一層、衣と鎧の上に羽織らせてやろう：震、窒、心、溺、灼がそれぞれ ' + Math.round(XUAN_STEP * 100) + '% 減る。一体につき一層、最大三層。」' + (this.xuanLayers() ? 'いま身に着けているのは ' + this.xuanLayers() + ' 層。' : '')),
+        Object.keys(RING).some(id => !bs[id] && !this.jingTaken(id)) ? tr('「從大魔王的影子身上取到經，我再給你披一層玄甲，罩在衣甲外：震、窒、心、溺、灼各減 ' + Math.round(XUAN_STEP * 100) + '%，一隻一層，最多三層。」' + (this.xuanLayers() ? '你身上已有 ' + this.xuanLayers() + ' 層。' : ''), '“When you win a scroll from a great demon’s shadow, I will also lay a layer of Black Shell over your clothes and armour: quake, choke, dread, drowning and burn each −' + Math.round(XUAN_STEP * 100) + '%, one layer per demon, three at most.”' + (this.xuanLayers() ? ' You already wear ' + EN.pl(this.xuanLayers(), 'layer') + '.' : ''), '「大魔王の影から経を取れば、さらに玄甲を一層、衣と鎧の上に羽織らせてやろう：震、窒、心、溺、灼がそれぞれ ' + Math.round(XUAN_STEP * 100) + '% 減る。一体につき一層、最大三層。」' + (this.xuanLayers() ? 'いま身に着けているのは ' + this.xuanLayers() + ' 層。' : ''))
+          : this.xuanLayers() ? tr('你身上披著 ' + this.xuanLayers() + ' 層玄甲。', 'You wear ' + EN.pl(this.xuanLayers(), 'layer') + ' of Black Shell.', 'いま玄甲を ' + this.xuanLayers() + ' 層まとっている。') : '',   // v0.9.171（〈二百四十九〉）三隻大魔王都斃了、或經都取過了，不再提怎麼拿玄甲
         tr('玄武吐一口氣，墨聚成那隻的影子，招式跟真身一樣。影子有兩種：六成（命與傷人都是真身的六成）、九成。斃了哪一種都取得到這一卷，九成的才像真身。經卷一隻只取一次，一次只拿一卷（手上有一卷時可以換，換掉的再也取不回來）；取過的、斃過的，影子照樣能打，只是練手，不給經也不給膽氣。', 'The Black Tortoise breathes out, and the ink gathers into that beast’s shadow, with the same moves as the real one. There are two kinds: 60% (life and damage are 60% of the real beast’s) and 90%. Slaying either wins the scroll, but only the 90% one is like the real thing. Each scroll can be won only once, and you can hold only one at a time (you may swap the one in your hands, but the one you give up is gone for good). The shadows of scrolls already won, or of beasts already slain, can still be fought, but only as practice: no scroll and no courage.', '玄武がひと息吐くと、墨が集まってその獣の影になる。技は本物と同じ。影には二種類ある：六割（命も与ダメージも本物の六割）と九割。どちらを倒してもこの巻は取れるが、本物に近いのは九割のほう。経は一体につき一度しか取れず、一度に持てるのは一巻だけ（手に一巻あるときは替えられるが、替えた巻は二度と取り戻せない）。取ったことのある影や倒した相手の影とも戦えるが、稽古にすぎず、経も胆力も得られない。'),
         tr('影子不取人命：命只剩一點時，玄武收了影子、替你鎖住命 ' + TRIAL_LOCK + ' 息，這一回不算。走出玄洲就散了，不罰。' + (ids.indexOf('修蛇') >= 0 ? '蛇影在玄洲岸邊的海上，開船去打，岸上也打得到。' : '') + (ids.indexOf('大風') >= 0 ? '風影在玄洲的天上，只有彈弓與青冥落羽打得到天上的牠。' : ''), 'A shadow takes no life: when yours is down to a sliver, the Black Tortoise takes the shadow back and locks your life for ' + TRIAL_LOCK + ' seconds, and the round doesn’t count. Leave Xuan Isle and it dissolves, with no penalty.' + (ids.indexOf('修蛇') >= 0 ? ' ' + EN.cap(tn('蛇影')) + ' is on the sea off the shores of Xuan Isle: sail out to fight it, though you can reach it from land too.' : '') + (ids.indexOf('大風') >= 0 ? ' ' + EN.cap(tn('風影')) + ' is in the sky over Xuan Isle, where only the slingshot and Feather of the Azure Void can reach it.' : ''), '影は命を取らない：命があとわずかになると、玄武が影を収め、' + TRIAL_LOCK + ' 秒あなたの命を固定してくれる。この回は数えない。玄洲を出ると影は散り、罰はない。' + (ids.indexOf('修蛇') >= 0 ? '蛇の影は玄洲の岸辺の海にいる。船で戦いに行くか、岸からでも打てる。' : '') + (ids.indexOf('大風') >= 0 ? '風の影は玄洲の空にいる。空にいるあいだはパチンコと青冥落羽しか届かない。' : ''))].filter(Boolean),
         ids.map(id => id === '共工' && !rings ? { label: tr(JING[id].scroll + '（' + BOSSES[id].place + '的' + BOSSES[id].zone + '）　三個魂環集齊才給', tn(JING[id].scroll) + ' (' + tn(BOSSES[id].zone) + ' of ' + tn(BOSSES[id].place) + ') · only when all three soul rings are complete', tn(JING[id].scroll) + '（' + tn(BOSSES[id].place) + 'の' + tn(BOSSES[id].zone) + '）　魂環を三つそろえてから'), off: true }   // 立極：三隻大魔王都斃了才開（v0.9.10）
@@ -3057,14 +3107,14 @@
       const real = tr(J.gong ? '真身（' + this.diff.name + '，拿著立極卷）命 ' + Math.round(this.bigHp(base) * this.gongK(true)) + '。牠分三段：海、陸、空，每打掉三分之一現一回本相（八息不出招，換對神兵一倍半），換下一段；一段至少要在那個樣子下打掉四成，本相時打不穿。' : '真身（' + this.diff.name + '）命 ' + this.bigHp(base) + '。', J.gong ? 'The real one (' + tn(this.diff.name) + ', with the Pillar Scroll in hand) has ' + Math.round(this.bigHp(base) * this.gongK(true)) + ' life. Its shadow fights in three stages, sea, land and sky: each time you strip away a third, it shows its true form (no strikes for 8 seconds; the right divine weapon does one and a half times the damage) and moves on to the next. In each stage at least 40% must come off in that guise, and the true form can’t be pushed past the line.' : 'The real one (' + tn(this.diff.name) + ') has ' + this.bigHp(base) + ' life.', J.gong ? '本物（' + tn(this.diff.name) + '、立極巻を持っている）の命 ' + Math.round(this.bigHp(base) * this.gongK(true)) + '。三段に分かれる：海、陸、空。三分の一削るごとに本相を現し（八秒は攻撃してこない、合った神兵なら一倍半）、次の段に替わる。一段ごとに少なくともその姿のうちに四割は削らねばならず、本相のあいだは打ち抜けない。' : '本物（' + tn(this.diff.name) + '）の命 ' + this.bigHp(base) + '。');   // v0.9.10 立極
       this.talk(tr('北方玄武', 'The Black Tortoise of the North', '北方の玄武'), [tr('「' + J.scroll + '。要幾成的' + J.shade + '？」', '“The ' + tn(J.scroll) + '. How strong shall ' + tn(J.shade) + ' be?”', '「' + tn(J.scroll) + 'だな。' + tn(J.shade) + 'はどれほどの強さにする？」'), tr('六成：命 ' + hp(SHADE_K[0]) + '，傷人是真身的六成' + up + '。九成：命 ' + hp(SHADE_K[1]) + '，傷人九成' + up + '。' + (x ? '有黑叉，九成的這一卷還能試 ' + left + ' 回（六成的不限）。' : '') + real, '60%: life ' + hp(SHADE_K[0]) + ', dealing 60% of the real beast’s damage' + up + '. 90%: life ' + hp(SHADE_K[1]) + ', dealing 90%' + up + '. ' + (x ? 'With black crosses, you can try the 90% one ' + EN.pl(left, 'more time', 'more times') + ' for this scroll (the 60% one is unlimited). ' : '') + real, '六割：命 ' + hp(SHADE_K[0]) + '、与ダメージは本物の六割' + up + '。九割：命 ' + hp(SHADE_K[1]) + '、与ダメージ九割' + up + '。' + (x ? '黒い✕があるので、九割のこの巻はあと ' + left + ' 回試せる（六割は無制限）。' : '') + real),
         this.jingGives(id, swap) ? tr('斃了哪一種都取得到' + J.scroll + (swap ? '，手上的' + JING[this.player.jingFor].scroll + '就散了' : '') + '；九成的才像真身。', 'Slay either and the ' + tn(J.scroll) + ' is yours' + (swap ? ', and the ' + tn(JING[this.player.jingFor].scroll) + ' in your hands dissolves' : '') + '; only the 90% one is like the real thing.', 'どちらを倒しても' + tn(J.scroll) + 'は取れる' + (swap ? '。手の' + tn(JING[this.player.jingFor].scroll) + 'は散る' : '') + '。本物に近いのは九割のほう。') : this.practiceWhy(id)],
-        [{ label: tr('六成的' + J.shade, EN.cap(tn(J.shade)) + ' at 60%', '六割の' + tn(J.shade)), fn: () => this.startTrial(id, SHADE_K[0], swap) }, { label: tr('九成的' + J.shade + (x ? '（還剩 ' + left + ' 回）' : ''), EN.cap(tn(J.shade)) + ' at 90%' + (x ? ' (' + left + ' left)' : ''), '九割の' + tn(J.shade) + (x ? '（あと ' + left + ' 回）' : '')), off: !!x && !left, fn: () => this.startTrial(id, SHADE_K[1], swap) }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }]);
+        [{ label: tr('六成的' + J.shade, EN.cap(tn(J.shade)) + ' at 60%', '六割の' + tn(J.shade)), fn: () => this.startTrial(id, SHADE_K[0], swap) }, { label: tr('九成的' + J.shade + (x ? '（還剩 ' + left + ' 回）' : ''), EN.cap(tn(J.shade)) + ' at 90%' + (x ? ' (' + left + ' left)' : ''), '九割の' + tn(J.shade) + (x ? '（あと ' + left + ' 回）' : '')), off: !!x && !left, fn: () => this.startTrial(id, SHADE_K[1], swap) }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.xuanOpt());
     }
     swapAsk(id) {        // 手上拿著別卷（v0.8.23 使用者定）：玄武問要不要換；換掉的那一卷散了，一卷只取一次，再也取不回來。第一個鈕是不換（Enter 不會誤換）
       const p = this.player, J = JING[id], H = JING[p.jingFor];
       this.talk(tr('北方玄武', 'The Black Tortoise of the North', '北方の玄武'), [tr('「你手上還有' + H.scroll + '。一次只拿一卷。」', '“You still hold the ' + tn(H.scroll) + '. One scroll at a time.”', '「まだ' + tn(H.scroll) + 'を手にしておるな。一度に一巻だけだ。」'),
         tr('要換？這一回斃了' + J.shade + '，就換成' + J.scroll + '；手上的' + H.scroll + '散了——一卷只取一次，再也取不回來，' + BOSSES[p.jingFor].zone + '那一隻就只能沒經去打。', 'Swap? Slay ' + tn(J.shade) + ' this time and you will hold the ' + tn(J.scroll) + ' instead, while the ' + tn(H.scroll) + ' in your hands dissolves. Each scroll can be won only once, so you will have to face ' + tn(BOSSES[p.jingFor].zone) + ' without its scroll.', '替える？今回' + tn(J.shade) + 'を倒せば' + tn(J.scroll) + 'に替わり、手の' + tn(H.scroll) + 'は散る——一巻は一度しか取れず、二度と取り戻せない。' + tn(BOSSES[p.jingFor].zone) + 'には経なしで挑むしかなくなる。'),
         tr('不換也行：這一回只是練手，不給經，也不給膽氣。', 'Or don’t swap: this round is just practice, with no scroll and no courage.', '替えなくてもいい：今回はただの稽古で、経も胆力も得られない。')],
-        [{ label: tr('不換，只練手', 'Don’t swap, just practise', '替えない、稽古だけ'), fn: () => this.pickShade(id, false) }, { label: tr('換：斃了' + J.shade + '就換成' + J.scroll, 'Swap: slay ' + tn(J.shade) + ' for the ' + tn(J.scroll), '替える：' + tn(J.shade) + 'を倒せば' + tn(J.scroll) + 'に替わる'), fn: () => this.pickShade(id, true) }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }]);
+        [{ label: tr('不換，只練手', 'Don’t swap, just practise', '替えない、稽古だけ'), fn: () => this.pickShade(id, false) }, { label: tr('換：斃了' + J.shade + '就換成' + J.scroll, 'Swap: slay ' + tn(J.shade) + ' for the ' + tn(J.scroll), '替える：' + tn(J.shade) + 'を倒せば' + tn(J.scroll) + 'に替わる'), fn: () => this.pickShade(id, true) }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.xuanOpt());
     }
     startTrial(id, k, swap) {   // 試煉：玄武吐出影子（k：六成、九成；swap：手上有別卷、說好了換，v0.8.23）
       const p = this.player, J = JING[id], z = this.turtleZone, E = this.ents, glyph = J.glyph, x = this.missCount(), tk = this.trialK();
@@ -3193,14 +3243,14 @@
     wishAt() {           // 惜字亭前按 E：許願（一次）；許過了就說一聲，還願等斃了共工（v0.9.10 起斃了共工就在這裡還願）
       const p = this.player;
       if ((p.bosses || {})['共工'] && !p.redeemed) { this.redeemAsk(); return; }
-      if (!p.xuan && !p.redeemed) { this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('一座小小的磚亭，亭裡有一爐灰。', 'A small brick pavilion with a burner of ash inside.', '小さな煉瓦の亭。中に灰の入った香炉が一つ。')], [{ label: tr('好', 'All right', 'わかった'), fn: null }]); return; }
+      if (!p.xuan && !p.redeemed) { this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('一座小小的磚亭，亭裡有一爐灰。', 'A small brick pavilion with a burner of ash inside.', '小さな煉瓦の亭。中に灰の入った香炉が一つ。')], [{ label: tr('好', 'All right', 'わかった'), fn: null }], this.pavOpt()); return; }
       if (p.wish) {   // 許過願：可以把殘體送進亭裡焚化，九塊換兩塊鎢鋼（v0.8.9）
         const n = this.shardCount();
         const r = p.redeemed, said = tr(r ? (r.late ? '你在第 ' + r.day + ' 日補許了願，當下就還了：' : '你在第 ' + p.wish.day + ' 日許的願，第 ' + r.day + ' 日還了：') + WISH_TEXT + '紙平了。' : '你在第 ' + p.wish.day + ' 日許過願：' + WISH_TEXT, r ? (r.late ? 'On day ' + r.day + ' you made your vow late and fulfilled it at once: ' : 'You made your vow on day ' + p.wish.day + ' and fulfilled it on day ' + r.day + ': ') + WISH_EN + ' The paper lies flat.' : 'On day ' + p.wish.day + ' you made a vow here: ' + WISH_EN, r ? (r.late ? r.day + '日目に遅れて願をかけ、その場でほどいた：' : p.wish.day + '日目にかけた願を、' + r.day + '日目にほどいた：') + WISH_JA + '紙は平らになった。' : p.wish.day + '日目に願をかけた：' + WISH_JA);
         this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('亭裡那爐灰還溫著。' + said, 'The ash in the burner is still warm. ' + said, '香炉の灰はまだ温かい。' + said), r ? '' : tr('還願要等紙平了：斃了共工，再回來。', 'To fulfil the vow, the paper must lie flat: slay Gonggong, then come back.', '願をほどくには紙が平らでなければならない：共工を倒してから戻ってこよう。'), tr('小魔王留下的殘體，也是寫壞了的字。送進亭裡焚化，九塊（哪一種都行，混著也行）換兩塊鎢鋼。囊裡殘體共 ' + n + ' 塊。', 'The remains lesser demons leave behind are words written wrong, too. Burn them in the pavilion: 9 pieces (any kind, mixed is fine) for 2 tungsten steel. You have ' + EN.pl(n, 'piece') + ' of remains in your bag.', '小魔王の残した残骸も、書き損じた字だ。亭で焼けば、九つ（どの種類でも、混ぜてもいい）でタングステン鋼二つになる。袋の残骸は全部で ' + n + ' つ。')].filter(Boolean),
-          [{ label: tr('焚九塊殘體，換兩塊鎢鋼', 'Burn 9 remains for 2 tungsten steel', '残骸九つを焼いてタングステン鋼二つに'), off: n < BURN_SHARDS, fn: () => this.burnAsk() }, { label: tr('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => this.openTele('home') }].concat(r ? [{ label: tr('再讀一遍結語', 'Read the epilogue again', '結びの言葉をもう一度読む'), fn: () => this.showEnding() }] : [], [{ label: tr('好', 'All right', 'わかった'), fn: null }])); return; }
+          [{ label: tr('焚九塊殘體，換兩塊鎢鋼', 'Burn 9 remains for 2 tungsten steel', '残骸九つを焼いてタングステン鋼二つに'), off: n < BURN_SHARDS, fn: () => this.burnAsk() }, { label: tr('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => this.openTele('home') }].concat(r ? [{ label: tr('再讀一遍結語', 'Read the epilogue again', '結びの言葉をもう一度読む'), fn: () => this.showEnding() }] : [], [{ label: tr('好', 'All right', 'わかった'), fn: null }]), this.pavOpt()); return; }
       this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('一座小小的磚亭，亭裡有一爐灰。寫過字的紙不隨便丟，送到這裡焚化，叫敬惜字紙。', 'A small brick pavilion with a burner of ash inside. Paper that has been written on is never thrown away carelessly; it is brought here and burned. This is called cherishing the written page.', '小さな煉瓦の亭。中に灰の入った香炉が一つ。字を書いた紙はむやみに捨てず、ここへ持ってきて焼く。これを敬惜字紙という。'), tr('玄武要你在這裡許個願。保自己：你也是墨寫的。保那孩子的話：你一路讀過來的。守信：願是你自己許的。', 'The Black Tortoise wants you to make a vow here. Protect yourself: you, too, are written in ink. Protect the child’s words: you have read them all along the way. Keep faith: the vow is your own.', '玄武はここで願をかけよと言った。自分を守ること：あなたも墨で書かれている。あの子の言葉を守ること：あなたが道々読んできたものだ。約束を守ること：願はあなたが自分でかけるのだから。')],
-        [{ label: tr('許願：' + WISH_TEXT, 'Make the vow: ' + WISH_EN, '願をかける：' + WISH_JA), fn: () => this.makeWish() }, { label: tr('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => this.openTele('home') }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }]);
+        [{ label: tr('許願：' + WISH_TEXT, 'Make the vow: ' + WISH_EN, '願をかける：' + WISH_JA), fn: () => this.makeWish() }, { label: tr('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => this.openTele('home') }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.pavOpt());
     }
     shardCount() { return SHARD_KINDS.reduce((a, k) => a + this.count(k), 0); }
     burnPlan() {         // 先燒哪幾塊：求教過那隻神獸的殘體先燒（信物用不著了），再燒多的那種
@@ -3211,7 +3261,7 @@
     burnAsk() {          // 焚之前問一聲：寫明燒哪幾塊、各剩幾塊（熬蜃珠、鑄虎符、煉朱羽各要九塊）
       const plan = this.burnPlan(); if (!plan) { this.message(tr('殘體不夠九塊。', 'You need nine pieces of remains.', '残骸が九つに足りない。')); return; }
       const lines = Object.keys(plan).map(k => tr(k + ' ' + plan[k] + ' 塊（燒完剩 ' + (this.count(k) - plan[k]) + '）', plan[k] + ' ' + tn(k) + ' (' + (this.count(k) - plan[k]) + ' left afterwards)', tn(k) + ' ' + plan[k] + ' つ（焼いたあと残り ' + (this.count(k) - plan[k]) + '）'));
-      this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('要焚：' + lines.join('、') + '。', 'To burn: ' + lines.join(', ') + '.', '焼くもの：' + lines.join('、') + '。'), tr('熬蜃珠、鑄虎符、煉朱羽各要同一種殘體九塊；焚了就沒了。', 'A mirage pearl, a tiger tally and a vermilion plume each need 9 remains of one kind; once burned, the remains are gone.', '蜃珠を煮る、虎符を鋳る、朱羽を錬るには、それぞれ同じ種類の残骸が九つ要る。焼けばなくなる。')], [{ label: tr('焚', 'Burn', '焼く'), fn: () => this.burnShards() }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }]);
+      this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('要焚：' + lines.join('、') + '。', 'To burn: ' + lines.join(', ') + '.', '焼くもの：' + lines.join('、') + '。'), tr('熬蜃珠、鑄虎符、煉朱羽各要同一種殘體九塊；焚了就沒了。', 'A mirage pearl, a tiger tally and a vermilion plume each need 9 remains of one kind; once burned, the remains are gone.', '蜃珠を煮る、虎符を鋳る、朱羽を錬るには、それぞれ同じ種類の残骸が九つ要る。焼けばなくなる。')], [{ label: tr('焚', 'Burn', '焼く'), fn: () => this.burnShards() }, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.pavOpt());
     }
     burnShards() {
       const plan = this.burnPlan(); if (!plan) { this.message(tr('殘體不夠九塊。', 'You need nine pieces of remains.', '残骸が九つに足りない。')); return; }
@@ -3229,9 +3279,9 @@
     redeemAsk() {
       const p = this.player, w = p.wish;
       const tele = { label: tr('寫一個地名（傳送）', 'Write a place name (travel)', '地名を一つ書く（転送）'), fn: () => this.openTele('home') };   // v0.9.14 自查：還沒還願時亭照樣傳送得了
-      if (w) this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('亭裡那爐灰還溫著。你在第 ' + w.day + ' 日在這裡許過願：' + WISH_TEXT, 'The ash in the burner is still warm. On day ' + w.day + ' you made a vow here: ' + WISH_EN, '香炉の灰はまだ温かい。あなたは' + w.day + '日目にここで願をかけた：' + WISH_JA), tr('共工斃了，紙平了。', 'Gonggong is slain, and the paper lies flat.', '共工は倒れ、紙は平らになった。')], [{ label: tr('還願', 'Fulfil the vow', '願ほどき'), fn: () => this.redeem(false) }, { label: tr('焚九塊殘體，換兩塊鎢鋼', 'Burn 9 remains for 2 tungsten steel', '残骸九つを焼いてタングステン鋼二つに'), off: this.shardCount() < BURN_SHARDS, fn: () => this.burnAsk() }, tele, { label: tr('先不', 'Not now', '今はやめる'), fn: null }]);
+      if (w) this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('亭裡那爐灰還溫著。你在第 ' + w.day + ' 日在這裡許過願：' + WISH_TEXT, 'The ash in the burner is still warm. On day ' + w.day + ' you made a vow here: ' + WISH_EN, '香炉の灰はまだ温かい。あなたは' + w.day + '日目にここで願をかけた：' + WISH_JA), tr('共工斃了，紙平了。', 'Gonggong is slain, and the paper lies flat.', '共工は倒れ、紙は平らになった。')], [{ label: tr('還願', 'Fulfil the vow', '願ほどき'), fn: () => this.redeem(false) }, { label: tr('焚九塊殘體，換兩塊鎢鋼', 'Burn 9 remains for 2 tungsten steel', '残骸九つを焼いてタングステン鋼二つに'), off: this.shardCount() < BURN_SHARDS, fn: () => this.burnAsk() }, tele, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.pavOpt());
       else this.talk(tr('惜字亭', 'Pavilion of Cherished Words', '惜字亭'), [tr('一座小小的磚亭，亭裡有一爐灰。寫過字的紙不隨便丟，送到這裡焚化，叫敬惜字紙。', 'A small brick pavilion with a burner of ash inside. Paper that has been written on is never thrown away carelessly; it is brought here and burned. This is called cherishing the written page.', '小さな煉瓦の亭。中に灰の入った香炉が一つ。字を書いた紙はむやみに捨てず、ここへ持ってきて焼く。これを敬惜字紙という。'), tr((p.xuan ? '玄武叫你在這裡許個願，你一直沒來。' : '你沒在這裡許過願。') + '共工已經斃了，紙平了。', (p.xuan ? 'The Black Tortoise told you to make a vow here, but you never came. ' : 'You never made a vow here. ') + 'Gonggong is already slain, and the paper lies flat.', (p.xuan ? '玄武にここで願をかけよと言われたのに、あなたはずっと来なかった。' : 'あなたはここで願をかけていない。') + '共工はもう倒れ、紙は平らになった。'), tr('補許一個願，當下就還。', 'Make a vow now, and it is fulfilled at once.', 'いま願をかければ、その場でほどける。')],
-        [{ label: tr('補許即還：' + WISH_TEXT, 'Vow and fulfil at once: ' + WISH_EN, '願をかけてすぐほどく：' + WISH_JA), fn: () => this.redeem(true) }, tele, { label: tr('先不', 'Not now', '今はやめる'), fn: null }]);
+        [{ label: tr('補許即還：' + WISH_TEXT, 'Vow and fulfil at once: ' + WISH_EN, '願をかけてすぐほどく：' + WISH_JA), fn: () => this.redeem(true) }, tele, { label: tr('先不', 'Not now', '今はやめる'), fn: null }], this.pavOpt());
     }
     redeem(late) {
       const p = this.player, day = this.day(); if (p.redeemed) return;
@@ -3488,9 +3538,9 @@
       $('fogask-text').innerHTML = tr('一片霧障，' + f.cells.size + ' 格。不吹散就硬闖，命、飽、暖、力、愜意各掉當前的一成（不會致命）。' + (n ? '<br>囊中有扇子 ' + n + ' 把。' : '<br>你身上沒有扇子（草四木一可紮一把）。'), 'A fog bank, ' + EN.pl(f.cells.size, 'tile') + '. Push through without blowing it away, and life, food, warmth, stamina and ease each drop by a tenth of what they are now (it can’t kill you).' + (n ? '<br>You have ' + EN.pl(n, 'fan') + ' in your bag.' : '<br>You have no fan (4 grass and 1 wood make one).'), '霧の壁、' + f.cells.size + ' マス。吹き払わずに突っ切ると、命・飽・暖・力・愜意がそれぞれいまの一割減る（命は落とさない）。' + (n ? '<br>袋に扇子が ' + n + ' 本ある。' : '<br>扇子を持っていない（草四つと木一つで一本作れる）。'));
       $('fogask-use').classList.toggle('hidden', !n); $('fogask-use').textContent = tr('用一把扇子吹散（' + n + '）', 'Blow it away with a fan (' + n + ')', '扇子で一本吹き払う（' + n + '）');
       $('fogask-no').textContent = tr(n ? '不用，硬闖' : '穿霧而過', n ? 'No, push through' : 'Walk through the fog', n ? 'いや、突っ切る' : '霧を抜けていく');
-      $('fogask').classList.remove('hidden');
+      $('fogask').classList.remove('hidden'); this.tagAsk('fogask', { x: this.player.x, y: this.player.y });   // v0.9.171 乙2：小籤貼著站在霧裡的你
     }
-    closeFog() { $('fogask').classList.add('hidden'); this.fogAsk = null; this.paused = false; }
+    closeFog() { $('fogask').classList.add('hidden'); this.untag($('fogask')); this.fogAsk = null; this.paused = false; }
     // ---------- 拆人造的東西先問一聲（磚、門、床、燈、灶、鼎、櫃、棧、魚梁、漁網、稻草人） ----------
     askTake(t, ch, onYes, text, labels) {   // text：自己寫的說明（收船，v0.8.19）；labels：[標題, 是, 否]（v0.8.21 再放一艘船）
       const w = this.world, k = U.key(t.x, t.y);
@@ -3499,9 +3549,9 @@
       const name = DB[ch] && DB[ch].net ? (DB[ch].net === 1 ? '漁網' : DB[ch].net === 2 ? '中漁網' : '大漁網') : ch;
       this.takeAsk = { x: t.x, y: t.y, ch, onYes }; this.paused = true; this.keys.clear(); this.action = null;
       const ship = ch === '舟', lb = labels || (ship ? [tr('收船？', 'Stow the boat?', '船をしまう？'), tr('收回', 'Stow', 'しまう'), tr('不收', 'Leave it', 'しまわない')] : [tr('拆下？', 'Take it down?', '取り外す？'), tr('拆下', 'Take down', '取り外す'), tr('不拆', 'Leave it', '取り外さない')]); document.querySelector('#takeask h2').textContent = lb[0]; $('takeask-yes').textContent = lb[1]; $('takeask-no').textContent = lb[2];
-      if (text) { $('takeask-text').innerHTML = text; $('takeask').classList.remove('hidden'); return; }
+      if (text) { $('takeask-text').innerHTML = text; $('takeask').classList.remove('hidden'); this.tagAsk('takeask', t); return; }
       $('takeask-text').innerHTML = tr('面前是自己放的「<b>' + name + '</b>」。', 'In front of you is the <b>' + tn(name) + '</b> (<span data-han>' + ch + '</span>) you placed. ', '正面にあるのは自分で置いた「<b>' + tn(name) + '</b>」だ。') + (why[ch] ? why[ch]() : (DB[ch] && DB[ch].net ? tr('空網收回來就是一張網。', 'An empty net comes back as a net.', '空の網を引き上げれば、網が一張り戻る。') : tr('拆下來會回到囊裡。', 'Taken down, it goes back into your bag.', '取り外すと袋に戻る。'))) + tr('<br>真的拆？', '<br>Really take it down?', '<br>本当に取り外す？');
-      $('takeask').classList.remove('hidden');
+      $('takeask').classList.remove('hidden'); this.tagAsk('takeask', t);
     }
     // ---------- 扔（v0.9.141 使用者定）：囊裡選中那一格，先問扔多少；扔的擱在腳邊的小囊，十九日沒撿就散（world.tossed、tossTick） ----------
     tossWhole(s) { const it = G.item(s.n); return !!(s.inf || s.dur !== undefined || s.store || s.ship || s.oil !== undefined || (it && it.single) || !(s.c > 1)); }   // 一格一件的（帶耐久、裝著東西、船、油包）與測試格的無數個，整格扔
@@ -3668,7 +3718,7 @@
       let x = r.left + r.width + 8, y = r.top; if (x + W > vw - 8) x = Math.max(8, r.left - W - 8); if (y + H > vh - 8) y = Math.max(8, vh - H - 8);
       box.style.left = Math.round(x) + 'px'; box.style.top = Math.round(y) + 'px';
     }
-    closeTake() { $('takeask').classList.add('hidden'); this.takeAsk = null; this.paused = false; }
+    closeTake() { $('takeask').classList.add('hidden'); this.untag($('takeask')); this.takeAsk = null; this.paused = false; }
     takeYes() { const a = this.takeAsk; if (!a) return; this.closeTake(); a.onYes(); }
     takeNo() { if (!this.takeAsk) return; this.closeTake(); this.message(tr('留著。', 'You leave it be.', 'そのままにしておいた。')); }
     confirmed(fn) { this.takeOk = true; try { fn(); } finally { this.takeOk = false; } }
@@ -3922,7 +3972,7 @@
         if (!can && !ready) paras.push(tr('（她的機上空著。帶棉三、麻三來，她就替你織。）', '(Her loom is empty. Bring 3 cotton and 3 hemp and she will weave for you.)', '（彼女の機は空だ。綿三と麻三を持ってくれば、織ってくれる。）')); }
       else if (!ready) paras.push(tr('你給的棉麻還在她的機上，明夜才織得好。', 'The cotton and hemp you gave her are still on her loom; the cloth will be ready tomorrow night.', '渡した綿と麻はまだ彼女の機にかかっている。織り上がるのは明日の夜だ。'));
       choices.push({ label: tr('坐在岸邊陪她', 'Sit with her on the shore', '岸辺に座って彼女に付き添う'), fn: () => this.message(tr('你坐下來，聽梭子的聲音。夜還長。', 'You sit down and listen to the shuttle. The night is still long.', '腰を下ろして、杼の音に耳を傾ける。夜はまだ長い。')) });
-      if (this.heldDmg()) choices.push({ label: tr('動手（' + this.activeTool().n + '）', 'Strike (' + tn(this.activeTool().n) + ')', '手を出す（' + tn(this.activeTool().n) + '）'), fn: () => this.talk(tr('鮫人', 'Jiaoren', '鮫人'), [tr('她不是敵人，也沒有防著你。' + (j.hit ? '<b>上回你傷了她，她還是回來了；再傷她一次，她就再也不來。</b>' : '傷了她，她會沉下去。') + '當真要動手？', 'She is no enemy, and she is not on guard against you. ' + (j.hit ? '<b>You hurt her once and she still came back; hurt her again and she will never return.</b> ' : 'Hurt her and she will sink away. ') + 'Do you really mean to strike?', '彼女は敵ではなく、あなたを警戒してもいない。' + (j.hit ? '<b>前にあなたが傷つけても、彼女は戻ってきた。もう一度傷つければ、二度と来ない。</b>' : '傷つければ、彼女は沈んでいく。') + '本当に手を出す？')], [{ label: tr('不了', 'No', 'やめる') }, { label: tr('動手', 'Strike', '手を出す'), fn: () => this.jiaoHurt(e) }]) });   // v0.9.21 自查：動手要再確認一次
+      if (this.heldDmg()) choices.push({ label: tr('動手（' + this.activeTool().n + '）', 'Strike (' + tn(this.activeTool().n) + ')', '手を出す（' + tn(this.activeTool().n) + '）'), fn: () => this.talk(tr('鮫人', 'Jiaoren', '鮫人'), [tr('她不是敵人，也沒有防著你。' + (j.hit ? '<b>上回你傷了她，她還是回來了；再傷她一次，她就再也不來。</b>' : '傷了她，她會沉下去。') + '當真要動手？', 'She is no enemy, and she is not on guard against you. ' + (j.hit ? '<b>You hurt her once and she still came back; hurt her again and she will never return.</b> ' : 'Hurt her and she will sink away. ') + 'Do you really mean to strike?', '彼女は敵ではなく、あなたを警戒してもいない。' + (j.hit ? '<b>前にあなたが傷つけても、彼女は戻ってきた。もう一度傷つければ、二度と来ない。</b>' : '傷つければ、彼女は沈んでいく。') + '本当に手を出す？')], [{ label: tr('不了', 'No', 'やめる') }, { label: tr('動手', 'Strike', '手を出す'), fn: () => this.jiaoHurt(e) }], { who: e }) });   // v0.9.21 自查：動手要再確認一次
       choices.push({ label: tr('走開', 'Walk away', '立ち去る') });
       this.talk(tr('鮫人', 'Jiaoren', '鮫人'), paras.length ? paras : [tr('她低頭織著，梭子一來一回。', 'She weaves with her head bowed, the shuttle going back and forth.', '彼女は俯いて織っている。杼が行っては戻る。')], choices);
     }
@@ -3992,7 +4042,7 @@
       const why = this.rideWhy(), dest = why ? null : this.pengDest(), p = this.player;
       const how = !dest ? '' : dest.ship === 'deck' ? tr('身下的' + dest.kind + '一起帶著，到了南冥放回水上。', 'The ' + tn(dest.kind) + ' under you comes along and is set back on the water in the Southern Darkness.', '乗っている' + tn(dest.kind) + 'もいっしょに運ばれ、南冥で水に戻される。') : dest.ship === 'hold' ? tr('船艙裡的' + dest.kind + '帶著，到了南冥放下水、你站在船上。', 'The ' + tn(dest.kind) + ' in your hold comes along; in the Southern Darkness it goes into the water with you standing on it.', '船倉の' + tn(dest.kind) + 'も持っていき、南冥で水に下ろして、あなたは船の上に立つ。') : tr('到了南冥，落在最近的岸上。', 'In the Southern Darkness you are set down on the nearest shore.', '南冥に着くと、いちばん近い岸に降ろされる。');
       this.talk(tr('乘鵬南去？', 'Ride the Peng south?', '鵬に乗って南へ行く？'), [tr('鵬背不知其幾千里，正往南冥去。' + (dest ? '要不要搭一程？' + how + '一去就是整張紙，只有這一回。' : '（' + (why || '南冥找不到落腳的地方') + '，這一回只能目送。）'), 'Who knows how many thousand li the Peng’s back spans; it is bound for the Southern Darkness. ' + (dest ? 'Will you ride along? ' + how + ' The journey crosses the whole paper, and you get only this one chance.' : '(' + EN.cap(why || 'there is nowhere to land in the Southern Darkness') + ', so this time you can only watch it go.)'), '鵬の背は其の幾千里なるかを知らず、いままさに南冥へ向かう。' + (dest ? '乗せてもらう？' + how + 'ひと飛びで紙のこちらからあちらまで。この一度きりだ。' : '（' + (why || '南冥に降り立つ場所が見つからない') + '。今回は見送るしかない。）')), tr('<span class="dim small">「鵬之徙於南冥也，水擊三千里，摶扶搖而上者九萬里。」（《莊子·逍遙遊》）</span>', '<span class="dim small">「鵬之徙於南冥也，水擊三千里，摶扶搖而上者九萬里。」 — “When the Peng sets out for the Southern Darkness, it strikes the water for three thousand li and rides the whirlwind up ninety thousand li.” (Zhuangzi, “Wandering Free”)</span>', '<span class="dim small">「鵬の南冥に徙るや、水に撃つこと三千里、扶揺を摶ちて上る者九万里。」（《荘子・逍遥遊》）</span>')],
-        [{ label: tr('乘鵬南去', 'Ride the Peng south', '鵬に乗って南へ行く'), off: !dest, fn: () => this.pengFly(dest) }, { label: tr('目送牠走', 'Watch it go', '見送る'), fn: () => { if (dest && p.kun) delete p.kun.ask; } }]);   // 這回走不開（戰事、試煉）就留著 ask，下回讀檔再問
+        [{ label: tr('乘鵬南去', 'Ride the Peng south', '鵬に乗って南へ行く'), off: !dest, fn: () => this.pengFly(dest) }, { label: tr('目送牠走', 'Watch it go', '見送る'), fn: () => { if (dest && p.kun) delete p.kun.ask; } }], { obj: { x: p.x, y: p.y } });   // 這回走不開（戰事、試煉）就留著 ask，下回讀檔再問
     }
     pengDest() {   // 南冥的落腳處：帶著船就找放得下船身的水（不在地界裡），沒帶船找最近的岸
       const p = this.player, w = this.world, R = G.WORLD_R, seed = this.seed;
@@ -6121,7 +6171,7 @@
       const todo = ['休', '明', '囷'].filter(k => !(c.wrote && c.wrote[k]));
       paras.push(tr(todo.length ? '「字典裡的字，有些你已經寫得出來。」他說。「' + todo.map(k => WRIT[k].ask).join('') + '」' : '「休、明、囷，你都會寫了。別的字還在字典裡，偏旁散在紙上。」', todo.length ? '“Some of the characters in the dictionary you can already write,” he says. “' + todo.map(k => this.ziAskEn(k)).join(' ') + '”' : '“You can write <span data-han>休</span>, <span data-han>明</span> and <span data-han>囷</span> now. The other characters are still in the dictionary, their radicals scattered over the paper.”', todo.length ? '「字典の字のなかには、もう書けるものもある」と彼は言う。「' + todo.map(k => this.ziAskEn(k)).join('') + '」' : '「<span data-han>休</span>、<span data-han>明</span>、<span data-han>囷</span>、どれも書けるようになったね。ほかの字はまだ字典の中、偏旁は紙のあちこちに散らばっている」'));
       paras.push(tr('<span class="dim">他照看村裡（井邊' + CAL.cn(CUN_R) + '格內）的田：吃得飽的日子，田裡的苗長得快一成（麥照節氣熟，不在此列）。</span>', '<span class="dim">He tends the village fields (within ' + CUN_R + ' tiles of the well): on days he eats his fill, the crops there grow 10% faster (wheat ripens by the solar terms and is not affected).</span>', '<span class="dim">彼は村（井戸から' + CUN_R + 'マス以内）の田の面倒を見る：腹が満ちている日は、田の苗の育ちが一割速い（麦は節気どおりに実るので含まない）。</span>'));
-      this.talk(tr('字民「字」', 'Zi of the Zi folk', '字民「字」'), paras, [{ label: tr('好', 'All right', 'わかった') }]);
+      this.talk(tr('字民「字」', 'Zi of the Zi folk', '字民「字」'), paras, [{ label: tr('好', 'All right', 'わかった') }], { who: e });
     }
     cunDoor(t) {   // 「對著門問，門會指路」：廢村的四扇門
       const c = this.cun(), todo = (this.demo() ? ['休', '明'] : ['休', '明', '囷']).filter(k => !(c.wrote && c.wrote[k]));   // v0.9.135 試玩沒有甕，不提囷
@@ -6129,7 +6179,7 @@
       if (!c.min) paras.push(tr('「子在宀下，是為字。井裡有水，水裡有月——晴夜月亮出來時，到井邊看看。」', '“A child (<span data-han>子</span>) under a roof (<span data-han>宀</span>) makes <span data-han>字</span>. In the well there is water, and in the water the moon: on a clear night when the moon is out, go and look into the well.”', '「子、宀の下に在り、是れ字と為す。井戸に水あり、水に月あり——晴れた夜に月が出たら、井戸のほとりへ見に来よ。」'));
       else paras.push(tr('「字已經在村裡了。別的字還在字典裡。」', '“Zi is already in the village. The other characters are still in the dictionary.”', '「字はもう村にいる。ほかの字はまだ字典の中だ。」'));
       if (todo.length) paras.push(tr('「' + todo.map(k => WRIT[k].ask).join('') + '」', '“' + todo.map(k => this.ziAskEn(k)).join(' ') + '”', '「' + todo.map(k => this.ziAskEn(k)).join('') + '」'));
-      this.talk(tr('村門', 'Village door', '村の門'), paras, [{ label: tr('知道了', 'Understood', 'わかった') }, { label: tr('拆下這扇門', 'Take down this door', 'この扉を取り外す'), fn: () => this.askTake(t, '門', () => this.confirmed(() => this.pressGather(false))) }]);
+      this.talk(tr('村門', 'Village door', '村の門'), paras, [{ label: tr('知道了', 'Understood', 'わかった') }, { label: tr('拆下這扇門', 'Take down this door', 'この扉を取り外す'), fn: () => this.askTake(t, '門', () => this.confirmed(() => this.pressGather(false))) }], { obj: t });
     }
     // 換日：字民吃一份村裡甕櫃中的穀、看有沒有屋住；吃飽的日子村裡的苗長得快一成；連著 ZI_LEAVE 日沒得吃或沒屋住就回字典
     cunDay() {
@@ -6446,7 +6496,7 @@
       const choices = list.map(q => ({ label: q.nm, han: true, fn: () => this.hangOk(k, q) }));
       if (n > 1) choices.push({ label: tr('換一批', 'Another batch', '別の候補'), fn: () => this.plaquePage(k, pg + 1) });
       choices.push({ label: tr('先不掛', 'Don’t hang one', '今は掛けない'), fn: () => {} });
-      this.talk(tr('題匾', 'Inscribe a plaque', '扁額を題する'), [tr('從古書裡挑兩個字題在匾上（第 ' + (pg + 1) + '／' + n + ' 批）：', 'Choose two characters from the old books to inscribe on the plaque (batch ' + (pg + 1) + '/' + n + '):', '古書から二字を選んで扁額に題する（' + (pg + 1) + '／' + n + ' 組目）：')].concat(list.map(q => tr('<b>' + q.nm + '</b>　<span class="dim small">' + q.src + '</span>', '<b data-han>' + q.nm + '</b> <span class="dim small">' + tf(q, 'src') + '</span>', '<b data-han>' + q.nm + '</b>　<span class="dim small">' + tf(q, 'src') + '</span>'))), choices);
+      this.talk(tr('題匾', 'Inscribe a plaque', '扁額を題する'), [tr('從古書裡挑兩個字題在匾上（第 ' + (pg + 1) + '／' + n + ' 批）：', 'Choose two characters from the old books to inscribe on the plaque (batch ' + (pg + 1) + '/' + n + '):', '古書から二字を選んで扁額に題する（' + (pg + 1) + '／' + n + ' 組目）：')].concat(list.map(q => tr('<b>' + q.nm + '</b>　<span class="dim small">' + q.src + '</span>', '<b data-han>' + q.nm + '</b> <span class="dim small">' + tf(q, 'src') + '</span>', '<b data-han>' + q.nm + '</b>　<span class="dim small">' + tf(q, 'src') + '</span>'))), choices, { obj: (() => { const [x, y] = U.unkey(k); return { x, y }; })() });
     }
     gotText(got) {   // 採到東西時飄的字（v0.9.86）：中文「+木×2 燧石」、英文「+wood ×2, flint」
       if (!EN.on) return '+' + got.join(' ');
@@ -6544,9 +6594,9 @@
       this.seaAsk = rec; this.seaAt = at || null; this.paused = true; this.keys.clear(); this.action = null;
       const a = this.shipSkulls(rec);
       $('seaask-text').innerHTML = tr('<b>建議卅一重、帶上神兵再下海。</b>你的膽氣第 ' + this.level() + ' 重；卅一重可鑄九閽鳴雷與燭龍焚溟，海裡的蜃只怕燭龍焚溟。<br>海上有蜃：命 ' + this.bigHp(DB['蜃'].hp) + '，撞船一下二十五，吐海霧；船毀了只有六十息游上岸。' + (a.length ? '這艘' + rec.kind + '船頭有' + a.map(x => x[0]).join('、') + '鎮著，最久到 ' + this.wardDaysOf(rec) + ' 日後。' : '這艘' + rec.kind + '船頭沒有首骨。') + '<br>真的要出海？', '<b>Best to reach courage tier 31 and carry a divine weapon before going to sea.</b> You are at courage tier ' + this.level() + '; at tier 31 you can forge the Thunder of the Nine Gates and Zhulong’s Sea Fire, and the Shen of the sea fear only Zhulong’s Sea Fire.<br>Shen roam the sea: life ' + this.bigHp(DB['蜃'].hp) + ', 25 damage each time one rams your boat, and they breathe sea fog; if your boat is wrecked, you have only 60 seconds to swim ashore. ' + (a.length ? 'This ' + tn(rec.kind) + '’s prow is warded by ' + a.map(x => tn(x[0])).join(', ') + ', for up to ' + EN.pl(this.wardDaysOf(rec), 'more day') + '.' : 'This ' + tn(rec.kind) + ' has no skull on its prow.') + '<br>Really put out to sea?', '<b>胆力を三十一段まで上げ、神兵を持ってから海へ出るのがよい。</b>いまの胆力は ' + this.level() + ' 段。三十一段で九閽鳴雷と燭龍焚溟が鋳られ、海の蜃は燭龍焚溟しか恐れない。<br>海には蜃がいる：命 ' + this.bigHp(DB['蜃'].hp) + '、船に体当たりすると一度に二十五、海霧を吐く。船が壊れたら、岸まで泳ぐ時間は六十秒しかない。' + (a.length ? 'この' + tn(rec.kind) + 'の船首は' + a.map(x => tn(x[0])).join('、') + 'が鎮めていて、長くてあと ' + this.wardDaysOf(rec) + ' 日もつ。' : 'この' + tn(rec.kind) + 'の船首には首骨がない。') + '<br>本当に海へ出る？');
-      $('seaask').classList.remove('hidden');
+      $('seaask').classList.remove('hidden'); this.tagAsk('seaask', at || (rec.cells && rec.cells[0] ? { x: rec.cells[0][0], y: rec.cells[0][1] } : null));   // v0.9.171 乙2：小籤貼著那艘船
     }
-    closeSea() { $('seaask').classList.add('hidden'); this.seaAsk = null; this.paused = false; }
+    closeSea() { $('seaask').classList.add('hidden'); this.untag($('seaask')); this.seaAsk = null; this.paused = false; }
     seaGo() { const rec = this.seaAsk, at = this.seaAt; this.closeSea(); if (rec && rec.cells && this.world.ships.get(U.key(rec.cells[0][0], rec.cells[0][1])) === rec) this.doBoard(rec, at); }
     doBoard(rec, at) {
       const p = this.player, w = this.world, [ax, ay] = rec.cells[0];     // 船開走了，水面還原；船的命與船頭首骨跟著人走
@@ -6717,7 +6767,7 @@
       if (g.water) {   // 傳到水上：先選船，不選就不傳（使用者定）
         const h = p.hold || []; this.closeTele();
         if (!h.length) { this.toast(tr('沒帶船，傳不到' + this.waterWord(g), 'No boat, so you can’t travel onto the water', '船がないので' + this.waterWord(g) + 'には転送できない'), tr('「' + g.place + '」在水上：船艙裡沒有船，這一趟沒傳（符紙、力、飽都沒耗）。', EN.cap(tn(g.place)) + ' is on the water and your hold has no boat, so you didn’t go (no talisman paper, stamina or food used).', '「' + tn(g.place) + '」は水の上だ：船倉に船がないので、今回は転送しなかった（符紙も力も飽も使っていない）。'), 7000); SFX.fail(); return; }   // v0.8.28 使用者定：沒帶船直接橫幅說傳不了
-        this.talk(tr('撐不撐船？', 'Take a boat?', '船を出す？'), [tr('「' + g.place + '」在水上，傳過去是水的正中，得撐一艘船：選船艙裡的一艘，到了就放下水、你站在船上。不撐就不傳。', EN.cap(tn(g.place)) + ' is on the water, and you would arrive in the middle of it, so you need a boat: choose one from your hold, and on arrival it goes into the water with you standing on it. No boat, no travel.', tn(g.place) + 'は水の上にあり、飛べば水のまんなかに着くので、船が要る：船倉から一艘選べば、着いたときに水へ下ろし、あなたはその上に立つ。船がなければ飛ばない。')], h.map(st => ({ label: tr('撐' + st.n + '（命 ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + '）', 'Take the ' + tn(st.n) + ' (life ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + ')', tn(st.n) + 'を出す（命 ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + '）'), fn: () => this.doTele(key, g, st) })).concat([{ label: tr('不撐，不傳', 'No boat, don’t go', '出さない、飛ばない'), fn: null }]));
+        this.talk(tr('撐不撐船？', 'Take a boat?', '船を出す？'), [tr('「' + g.place + '」在水上，傳過去是水的正中，得撐一艘船：選船艙裡的一艘，到了就放下水、你站在船上。不撐就不傳。', EN.cap(tn(g.place)) + ' is on the water, and you would arrive in the middle of it, so you need a boat: choose one from your hold, and on arrival it goes into the water with you standing on it. No boat, no travel.', tn(g.place) + 'は水の上にあり、飛べば水のまんなかに着くので、船が要る：船倉から一艘選べば、着いたときに水へ下ろし、あなたはその上に立つ。船がなければ飛ばない。')], h.map(st => ({ label: tr('撐' + st.n + '（命 ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + '）', 'Take the ' + tn(st.n) + ' (life ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + ')', tn(st.n) + 'を出す（命 ' + Math.round(st.ship && st.ship.hp !== undefined ? st.ship.hp : G.SHIPS[st.n].hp) + '）'), fn: () => this.doTele(key, g, st) })).concat([{ label: tr('不撐，不傳', 'No boat, don’t go', '出さない、飛ばない'), fn: null }]), { obj: { x: p.x, y: p.y } });
         return;
       }
       this.closeTele(); this.doTele(key, g, null);
@@ -6816,7 +6866,7 @@
         tr('求教得' + L[4] + '。初履、人間難度下，打' + L[3] + '那一場牠還會來護駕（靠了牠就不算獨力）。', 'It will teach you ' + L[4] + '. On First Steps and Mortal Realm it will also come to guard you in the fight with ' + tn(L[3]) + ' (lean on it, and the fight no longer counts as alone).', '教えを受けると' + L[4] + 'が身につく。初履・人間の難易度では、' + tn(L[3]) + 'との一戦にもそれが護りに来る（頼れば独力とはみなされない）。'),
         tr('魂環的' + L[2] + '上會多一顆<b>十字星</b>（' + L[2] + '本身要斃了' + L[3] + '才亮）。十字星不是非拿不可——聽說誰都不靠、只靠自己的人，會遇上一件好事。', 'A <b>cross-star</b> will appear on the ' + tn(L[2]) + ' in your soul ring (the ' + tn(L[2]) + ' itself lights up only once you slay ' + tn(L[3]) + '). You don’t have to take the cross-star: they say that those who rely on no one but themselves meet with something good.', '魂環の' + tn(L[2]) + 'に<b>十字星</b>が一つ増える（' + tn(L[2]) + 'そのものは' + tn(L[3]) + 'を倒すと光る）。十字星は必ず受け取らなくてもいい——誰にも頼らず、自分だけを頼みにする者には、いいことがあるという。'),
         tr('確定要領？想先翻翻生存之道、戰績也行，回來再按 E。', 'Take it? You can look through The Way to Survive or your deeds first, then come back and press E.', '受け取る？　先に生存の道や戦績を見てから、戻ってもう一度 E を押してもいい。')],
-        [{ label: tr('領取', 'Accept', '受け取る'), fn: grant }, { label: tr('看生存之道', 'The Way to Survive', '生存の道を見る'), fn: () => $('help').classList.remove('hidden') }, { label: tr('看戰績', 'Deeds', '戦績を見る'), fn: () => this.openFeats() }, { label: tr('先不', 'Not now', '今はやめる'), fn: () => this.message(tr(L[0] + '看著你，不說話。' + L[1] + '還在你囊裡。', EN.cap(tn(L[0])) + ' looks at you and says nothing. The ' + tn(L[1]) + ' is still in your bag.', tn(L[0]) + 'は黙ってこちらを見ている。' + tn(L[1]) + 'はまだ袋の中だ。')) }]);
+        [{ label: tr('領取', 'Accept', '受け取る'), fn: grant }, { label: tr('看生存之道', 'The Way to Survive', '生存の道を見る'), fn: () => $('help').classList.remove('hidden') }, { label: tr('看戰績', 'Deeds', '戦績を見る'), fn: () => this.openFeats() }, { label: tr('先不', 'Not now', '今はやめる'), fn: () => this.message(tr(L[0] + '看著你，不說話。' + L[1] + '還在你囊裡。', EN.cap(tn(L[0])) + ' looks at you and says nothing. The ' + tn(L[1]) + ' is still in your bag.', tn(L[0]) + 'は黙ってこちらを見ている。' + tn(L[1]) + 'はまだ袋の中だ。')) }], { who: this.near(L[0], 4) });
     }
     fuAlive() {          // 「服了？服了！」現在還做得到嗎（第十六頓增益前要按兩次，只在還做得到時問）
       const p = this.player, bs = p.bosses || {}, three = Object.keys(RING);
@@ -6910,7 +6960,7 @@
     }
     askRoad(t) {
       SFX.learn();
-      this.talk(tr('問路', 'Asking the way', '道を訊く'), [this.roadLine(t)], [{ label: tr('知道了', 'Understood', 'わかった') }, { label: tr('拆下這扇門', 'Take down this door', 'この扉を取り外す'), fn: () => this.askTake(t, '門', () => this.confirmed(() => this.pressGather(false))) }]);   // v0.9.73：問路改成說話的視窗，多一個拆門
+      this.talk(tr('問路', 'Asking the way', '道を訊く'), [this.roadLine(t)], [{ label: tr('知道了', 'Understood', 'わかった') }, { label: tr('拆下這扇門', 'Take down this door', 'この扉を取り外す'), fn: () => this.askTake(t, '門', () => this.confirmed(() => this.pressGather(false))) }], { obj: t });   // v0.9.73：問路改成說話的視窗，多一個拆門
     }
     harvestWeir(t) {
       const w = this.world, k = U.key(t.x, t.y), ready = w.weirs.get(k) || 0;
@@ -7583,7 +7633,13 @@
         if (this.tutor) {   // 教程（v0.9.19）：→／Enter／E／空白鍵下一頁、← 上一頁、Esc 跳過
           if (['ArrowRight', 'Enter', 'NumpadEnter', 'KeyE', 'Space', 'KeyD'].indexOf(ev.code) >= 0) this.tutorGo(1); else if (ev.code === 'ArrowLeft' || ev.code === 'KeyA') this.tutorGo(-1); else if (ev.code === 'Escape') this.closeTutor();
           ev.preventDefault(); return; }
-        if (this.talking) { const n = /^Digit[1-9]$/.test(ev.code) ? +ev.code.slice(5) : 0; if (n) this.talkPick(n - 1); else if (ev.code === 'Enter' || ev.code === 'KeyE' || ev.code === 'Space') this.talkPick('first'); else if (ev.code === 'Escape') this.talkPick('last'); ev.preventDefault(); return; }   // 玄武、惜字亭的話（v0.8.8）
+        if (this.talking) {   // 玄武、惜字亭的話（v0.8.8）；v0.9.171 一段一段：還沒到最後一頁，數字、Enter、E、空白鍵、→ 翻下一段，← 回上一段，Esc 跳到選項
+          const t = this.talking, more = t.pg < t.pages - 1, c = ev.code, n = /^Digit[1-9]$/.test(c) ? +c.slice(5) : 0;
+          if (c === 'ArrowLeft' || c === 'ArrowUp') { if (t.pg > 0) this.talkShow(t.pg - 1); }
+          else if (more) { if (n || c === 'Enter' || c === 'NumpadEnter' || c === 'KeyE' || c === 'Space' || c === 'ArrowRight' || c === 'ArrowDown') this.talkShow(t.pg + 1); else if (c === 'Escape') this.talkShow(t.pages - 1); }
+          else if (n) this.talkPick(n - 1); else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyE' || c === 'Space') this.talkPick('first'); else if (c === 'Escape') this.talkPick('last');
+          ev.preventDefault(); return;
+        }
         if (this.toss) {   // v0.9.141 扔：←→ 一個、↑↓ 十個、Home／End 一個與全部，Enter／Y 扔、Esc／N 不扔
           const c = ev.code, st = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: 10, KeyW: 10, ArrowDown: -10, KeyS: -10 }[c];
           if (st) this.tossStep(st); else if (c === 'Home') this.tossEnd(false); else if (c === 'End') this.tossEnd(true);   // v0.9.145 照種類挑時：↑↓ 換一種，Home／End 這一種不扔／全扔
@@ -7729,6 +7785,7 @@
       $('shipui-craft').addEventListener('click', () => { this.closeShipUI(); this.toggleCraft(); });   // v0.8.21：船的介面裡切到製作面板
       $('warn-ok').addEventListener('click', () => this.closeWarn());
       $('takeask-yes').addEventListener('click', () => this.takeYes());
+      $('talk-next').addEventListener('click', () => { if (this.talking) this.talkShow(this.talking.pg + 1); });   // v0.9.171 說話一段一段：下一段
       $('toss-yes').addEventListener('click', () => this.tossYes()); $('toss-no').addEventListener('click', () => this.tossNo()); $('toss-minus').addEventListener('click', () => this.tossStep(-1)); $('toss-plus').addEventListener('click', () => this.tossStep(1)); $('toss-range').addEventListener('input', (ev) => this.tossSet(+ev.target.value));   // v0.9.141 扔
       { const box = $('toss-rows'); if (box) {   // v0.9.145 照種類挑：點一行選它，點 − ＋ 全扔；手柄選到哪一行的鈕就是哪一行
         const rowOf = (el) => { const r = el && el.closest ? el.closest('.toss-row') : null; return r ? +r.dataset.i : -1; };
