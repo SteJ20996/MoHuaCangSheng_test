@@ -44,17 +44,38 @@
   // 門 v0.9.53 起跟窗一樣：不墊底、不擋光（使用者定）
   const WALL_GLOW = [0.24, 0.38, 0.35, 0.16];   // 夜裡擋光的字換成暗光字（v0.9.55，乙）：透明度 = 底 + 近燈加的 × 近的程度、暈的濃淡、暈開幾成格（暈只給朝燈的）
   const AFTER_NIGHT = new Set(['thunder', 'scorch', 'feather', 'stars', 'bolt', 'boltWarn', 'geese', 'kun', 'peng', 'grain']);   // 畫在夜色上面的特效（晚上也亮）；其餘的在夜色底下
-  // v0.10.0 地縫：照 scripts/mock/descent.html 的 TEAR（座標以格為單位，原點是地縫的中心）
-  const TEAR = (() => {
+  // v0.10.0 地縫：照 scripts/mock/descent.html 的 TEAR（座標以格為單位，原點是洞口：第一格 + [1.5, 0.9]，原本三格的中心、地維垂下去的地方）
+  // v0.9.176（使用者定七格，DAILY〈二百五十六〉）照格數生：三格照舊；七格同一個斜度往東南拉長，一道 S、中段兩處張得開些（最寬約半格）、岔縫七條另兩條小分岔；
+  // cells 照中線在每一欄正中的高低算（要跟 glyphs.js 的 RIFT 一樣，冒煙測試查）；glyph 是「罅」寫在東南頭外面；lights 是紙背縫裡漏下來的光；reveal 是地維動畫撕開時的橢圓
+  const TEAR_SLOPE = 0.74 / 2.95;
+  const tearGeo = (n) => {
     const hs = (a, b, k) => { const v = Math.sin(a * 12.9898 + b * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); }, lerp = (a, b, k) => a + (b - a) * k;
-    const N = 10, A = [-1.45, -0.34], B = [1.5, 0.4], c = [], ux = B[0] - A[0], uy = B[1] - A[1], ul = Math.hypot(ux, uy), nx0 = -uy / ul, ny0 = ux / ul;
-    for (let i = 0; i <= N; i++) { const k = i / N, j = i && i < N ? (hs(i, 7, 71) - 0.5) * 0.3 : 0; c.push([A[0] + ux * k + nx0 * j, A[1] + uy * k + ny0 * j]); }
+    const A = [-1.45, -0.34], len = 2.95 + (n - 3), B = [A[0] + len, A[1] + TEAR_SLOPE * len], N = Math.round(10 * len / 2.95), c = [], ux = B[0] - A[0], uy = B[1] - A[1], ul = Math.hypot(ux, uy), nx0 = -uy / ul, ny0 = ux / ul;
+    const long = n > 3, bend = long ? 0.2 : 0, W0 = long ? 0.25 : 0.21;
+    for (let i = 0; i <= N; i++) { const k = i / N, j = i && i < N ? (hs(i, 7, 71) - 0.5) * 0.3 : 0, m = long ? bend * Math.sin(2 * Math.PI * k) * Math.pow(Math.sin(Math.PI * k), 0.5) : 0; c.push([A[0] + ux * k + nx0 * (j + m), A[1] + uy * k + ny0 * (j + m)]); }
     const Lt = [], Rt = [];
-    for (let i = 0; i <= N; i++) { const k = i / N, w = 0.21 * Math.pow(Math.sin(Math.PI * k), 0.7) * (0.7 + 0.6 * hs(i, 8, 71)), p0 = c[Math.max(0, i - 1)], p1 = c[Math.min(N, i + 1)], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l, w2 = w * (0.7 + 0.6 * hs(i, 9, 71)); Lt.push([c[i][0] + nx * w, c[i][1] + ny * w]); Rt.push([c[i][0] - nx * w2, c[i][1] - ny * w2]); }
+    for (let i = 0; i <= N; i++) { const k = i / N, prof = long ? Math.pow(Math.sin(Math.PI * k), 0.6) * (0.82 + 0.18 * Math.cos(3 * Math.PI * (k - 0.5))) : Math.pow(Math.sin(Math.PI * k), 0.7), w = W0 * prof * (0.7 + 0.6 * hs(i, 8, 71)), p0 = c[Math.max(0, i - 1)], p1 = c[Math.min(N, i + 1)], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l, w2 = w * (0.7 + 0.6 * hs(i, 9, 71)); Lt.push([c[i][0] + nx * w, c[i][1] + ny * w]); Rt.push([c[i][0] - nx * w2, c[i][1] - ny * w2]); }
     const jag = (pts, sd) => { const out = []; for (let i = 0; i < pts.length - 1; i++) { out.push(pts[i]); for (let m = 1; m < 4; m++) { const k = m / 4; out.push([lerp(pts[i][0], pts[i + 1][0], k) + (hs(i, m + sd, 72) - 0.5) * 0.07, lerp(pts[i][1], pts[i + 1][1], k) + (hs(i, m + sd + 7, 72) - 0.5) * 0.07]); } } out.push(pts[pts.length - 1]); return out; };
-    const br = (i, dx, dy) => { const a = c[i]; return [a, [a[0] + dx * 0.5 + 0.05, a[1] + dy * 0.5], [a[0] + dx, a[1] + dy]]; };
-    return { c, poly: jag(Lt, 0).concat(jag(Rt, 20).reverse()), branches: [br(3, -0.22, -0.62), br(7, 0.28, 0.58), br(5, 0.12, -0.45)] };
-  })();
+    let branches;
+    if (!long) { const br = (i, dx, dy) => { const a = c[i]; return [a, [a[0] + dx * 0.5 + 0.05, a[1] + dy * 0.5], [a[0] + dx, a[1] + dy]]; }; branches = [br(3, -0.22, -0.62), br(7, 0.28, 0.58), br(5, 0.12, -0.45)]; }
+    else {   // 岔縫：七條、會拐，兩條另分小岔
+      branches = [];
+      for (let b = 0; b < 7; b++) {
+        const i = Math.round(N * (0.12 + 0.76 * (b + 0.5 * hs(b, 3, 81)) / 7)), a = c[Math.min(N - 1, Math.max(1, i))], side = b % 2 ? 1 : -1;
+        const tx = ux / ul, ty = uy / ul, tilt = (hs(b, 4, 81) - 0.5) * 1.1, ln = 0.65 + 0.65 * hs(b, 5, 81), dx = nx0 * side + tx * tilt, dy = ny0 * side + ty * tilt, dl = Math.hypot(dx, dy), ex = dx / dl, ey = dy / dl;
+        const pts = [a]; for (let s = 1; s <= 3; s++) { const k = s / 3, wob = (hs(b, 6 + s, 81) - 0.5) * 0.22 * k; pts.push([a[0] + ex * ln * k - ey * wob, a[1] + ey * ln * k + ex * wob]); }
+        branches.push(pts);
+        if (b === 1 || b === 4) { const f = pts[2], fl = ln * 0.45, fx = ex * Math.cos(0.7) - ey * Math.sin(0.7) * side, fy = ey * Math.cos(0.7) + ex * Math.sin(0.7) * side; branches.push([f, [f[0] + fx * fl * 0.5, f[1] + fy * fl * 0.5], [f[0] + fx * fl, f[1] + fy * fl]]); }
+      }
+    }
+    const yAt = (x) => { for (let i = 0; i < N; i++) if (x >= c[i][0] && x <= c[i + 1][0]) return lerp(c[i][1], c[i + 1][1], (x - c[i][0]) / ((c[i + 1][0] - c[i][0]) || 1)); return x < c[0][0] ? c[0][1] : c[N][1]; };
+    const cells = []; for (let i = 0; i < n; i++) cells.push([i, Math.floor(yAt(i - 1) + 0.9)]);
+    const bbox = c.reduce((o, [x, y]) => [Math.min(o[0], x), Math.min(o[1], y), Math.max(o[2], x), Math.max(o[3], y)], [1e9, 1e9, -1e9, -1e9]), mid = [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2], last = cells[n - 1];
+    const lights = long ? [0.17, 0.5, 0.83].map((k) => { const q = c[Math.round(k * N)]; return { cx: q[0], cy: q[1], r: 2.5 }; }) : [{ cx: 0, cy: 0, r: 2.8 }];
+    return { n, N, len, c, poly: jag(Lt, 0).concat(jag(Rt, 20).reverse()), branches, cells, bbox, mid, lights, glyph: [last[0] + 1.05 - 1.5, last[1] + 0.55 - 0.9],
+      reveal: long ? { cx: mid[0], cy: mid[1], rx: len / 2 + 0.3, ry: 0.62 + bend + 0.1, a: Math.atan(TEAR_SLOPE) } : { cx: 0, cy: 0, rx: 1.75, ry: 0.62, a: 0.24 } };
+  };
+  const TEARS = { 3: tearGeo(3), 7: tearGeo(7) }, tearOf = (n) => TEARS[n] || TEARS[G.RIFT_N || 7];
   // v0.10.0 低頭看紙：地上的字透到紙背的墨有多濃（[大小, 濃淡]；實心的墨透得濃，草只一點點，〈一百四十二〉）
   const STAIN = { '山': [1.1, 0.4], '石': [0.95, 0.26], '磊': [1, 0.32], '岩': [0.95, 0.26], '草': [0.9, 0.07], '花': [0.85, 0.1], '木': [0.95, 0.22], '林': [1, 0.26], '森': [1.05, 0.3], '竹': [0.9, 0.2], '果': [0.95, 0.22], '土': [0.9, 0.08], '路': [0.85, 0.08], '沙': [0.85, 0.06], '碑': [1.05, 0.55], '磚': [1, 0.5], '甓': [1, 0.5], '墟': [0.95, 0.36], '門': [0.95, 0.36], '窗': [0.95, 0.28], '床': [0.86, 0.32], '灶': [0.86, 0.34], '鼎': [0.9, 0.36], '櫃': [0.86, 0.3], '甕': [0.86, 0.3], '田': [0.92, 0.32], '苗': [0.86, 0.2], '水': [0.95, 0.12], '湖': [0.95, 0.12], '川': [0.95, 0.12], '池': [0.95, 0.12], '若': [1.2, 0.5], '亭': [1.05, 0.45], '燈': [0.86, 0.3], '籬': [0.86, 0.2], '棧': [0.9, 0.22] };
   const STAIN_BLOCK = '磚甓';
@@ -410,26 +431,27 @@
         v = '#' + [a, bb, c].map(t => Math.round((t + M) * 255).toString(16).padStart(2, '0')).join(''); }
       m.set(color, v); return v;
     }
-    drawTear(px, py, T, side, t) {   // 地縫（v0.10.0，照 scripts/mock/descent.html）：紙撕開的一道，約三格長、鋸齒邊、兩三條岔縫；地上縫裡露出黑的紙背，紙背縫裡露出米色的正面、漏下天光
-      const ctx = this.ctx, TR = TEAR, rnd = (a, b, k) => this.fxRnd(k * 131 + b, a);
+    tearOf(n) { return tearOf(n); }   // v0.9.176 幾格的縫的形（地維的動畫 src/wei.js 也拿這個）
+    drawTear(px, py, T, side, t, n, mirror) {   // 地縫（v0.10.0，照 scripts/mock/descent.html）：紙撕開的一道，三格（舊縫）或七格（v0.9.176）、鋸齒邊、岔縫；mirror 左右對調（紙背）；地上縫裡露出黑的紙背，紙背縫裡露出米色的正面、漏下天光
+      const ctx = this.ctx, TR = tearOf(n), rnd = (a, b, k) => this.fxRnd(k * 131 + b, a);
       const P = TR.poly.map(([x, y]) => [px + x * T, py + y * T]), path = () => { ctx.beginPath(); P.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); };
-      const mid = [px + TR.c[5][0] * T, py + TR.c[5][1] * T];
-      const hair = (col, w, a) => { for (const b of TR.branches) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineCap = 'round'; for (let k = 0; k < 2; k++) { ctx.lineWidth = w * (1 - k * 0.5); ctx.beginPath(); ctx.moveTo(px + b[k][0] * T, py + b[k][1] * T); ctx.lineTo(px + b[k + 1][0] * T, py + b[k + 1][1] * T); ctx.stroke(); } ctx.restore(); } };
+      const mid = [px + TR.c[Math.round(TR.N / 2)][0] * T, py + TR.c[Math.round(TR.N / 2)][1] * T], LK = TR.len / 2.95, BX = [px + (TR.bbox[0] - 0.7) * T, py + (TR.bbox[1] - 0.7) * T, (TR.bbox[2] - TR.bbox[0] + 1.4) * T, (TR.bbox[3] - TR.bbox[1] + 1.4) * T];   // v0.9.176 墨與光照縫長鋪
+      const hair = (col, w, a) => { for (const b of TR.branches) { ctx.save(); ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineCap = 'round'; for (let k = 0; k < b.length - 1; k++) { ctx.lineWidth = w * (1 - k / (b.length - 1)); ctx.beginPath(); ctx.moveTo(px + b[k][0] * T, py + b[k][1] * T); ctx.lineTo(px + b[k + 1][0] * T, py + b[k + 1][1] * T); ctx.stroke(); } ctx.restore(); } };
       const fibers = (col, w, a, k0) => { for (let i = 0; i < P.length; i += 2) { const [x, y] = P[i], dx = mid[0] - x, dy = mid[1] - y, l = Math.hypot(dx, dy) || 1, len = T * (0.04 + 0.08 * rnd(i, 5, k0)), an = (rnd(i, 6, k0) - 0.5) * 0.9, cs = Math.cos(an), sn = Math.sin(an), fx = (dx * cs - dy * sn) / l, fy = (dx * sn + dy * cs) / l; ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = Math.max(0.6, T * w); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + fx * len, y + fy * len); ctx.stroke(); } ctx.globalAlpha = 1; };
-      ctx.save();
+      ctx.save(); if (mirror) { ctx.translate(px, 0); ctx.scale(-1, 1); ctx.translate(-px, 0); }
       if (side === 'front') {
         hair('#2a2420', T * 0.05, 0.85);
         ctx.save(); ctx.shadowColor = 'rgba(60,44,28,0.55)'; ctx.shadowBlur = T * 0.3; ctx.shadowOffsetY = T * 0.07; path(); ctx.fillStyle = '#0c0b0a'; ctx.fill(); ctx.restore();
-        ctx.save(); path(); ctx.clip(); const gr = ctx.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], T * 1.6); gr.addColorStop(0, '#1d1a16'); gr.addColorStop(1, '#060505'); ctx.fillStyle = gr; ctx.fillRect(px - T * 2, py - T * 2, T * 4, T * 4);
-        for (let i = 0; i < 10; i++) { const k = 0.1 + 0.8 * rnd(i, 1, 74), q = TR.c[Math.floor(k * 10)], tw = 0.5 + 0.5 * Math.sin(t * (1.5 + rnd(i, 2, 74) * 2) + i * 2); ctx.globalAlpha = 0.25 + 0.5 * tw; ctx.fillStyle = i % 3 ? '#e8dcc4' : '#f2d98a'; ctx.beginPath(); ctx.arc(px + (q[0] + (rnd(i, 3, 74) - 0.5) * 0.12) * T, py + (q[1] + (rnd(i, 4, 74) - 0.5) * 0.1) * T, T * 0.025, 0, 7); ctx.fill(); }
+        ctx.save(); path(); ctx.clip(); const gr = ctx.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], T * 1.6 * LK); gr.addColorStop(0, '#1d1a16'); gr.addColorStop(1, '#060505'); ctx.fillStyle = gr; ctx.fillRect(BX[0], BX[1], BX[2], BX[3]);
+        for (let i = 0; i < Math.round(10 * LK); i++) { const k = 0.1 + 0.8 * rnd(i, 1, 74), q = TR.c[Math.floor(k * TR.N)], tw = 0.5 + 0.5 * Math.sin(t * (1.5 + rnd(i, 2, 74) * 2) + i * 2); ctx.globalAlpha = 0.25 + 0.5 * tw; ctx.fillStyle = i % 3 ? '#e8dcc4' : '#f2d98a'; ctx.beginPath(); ctx.arc(px + (q[0] + (rnd(i, 3, 74) - 0.5) * 0.12) * T, py + (q[1] + (rnd(i, 4, 74) - 0.5) * 0.1) * T, T * 0.025, 0, 7); ctx.fill(); }
         ctx.restore(); ctx.globalAlpha = 1;
         path(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, T * 0.06); ctx.strokeStyle = '#fbf6ea'; ctx.stroke(); ctx.lineWidth = Math.max(0.8, T * 0.022); ctx.strokeStyle = 'rgba(150,128,92,0.7)'; ctx.stroke();
         fibers('#fbf6ea', 0.012, 0.85, 75);
       } else {
-        ctx.globalAlpha = 0.32; ctx.drawImage(this.bloom, mid[0] - T * 2.4, mid[1] - T * 2.4, T * 4.8, T * 4.8); ctx.globalAlpha = 1;
+        if (TR.n === 3) { ctx.globalAlpha = 0.32; ctx.drawImage(this.bloom, mid[0] - T * 2.4, mid[1] - T * 2.4, T * 4.8, T * 4.8); } else { ctx.globalAlpha = 0.26; for (const l of TR.lights) ctx.drawImage(this.bloom, px + l.cx * T - T * 2.3, py + l.cy * T - T * 2.3, T * 4.6, T * 4.6); } ctx.globalAlpha = 1;
         hair('#efe5cf', T * 0.045, 0.6);
-        ctx.save(); path(); ctx.clip(); const gr = ctx.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], T * 1.6); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(1, '#d9cdb0'); ctx.fillStyle = gr; ctx.fillRect(px - T * 2, py - T * 2, T * 4, T * 4);
-        for (let i = 0; i < 12; i++) { const q = TR.c[1 + Math.floor(rnd(i, 1, 76) * 9)]; ctx.globalAlpha = 0.25; ctx.fillStyle = '#4a4238'; ctx.fillRect(px + (q[0] + (rnd(i, 2, 76) - 0.5) * 0.15) * T, py + (q[1] + (rnd(i, 3, 76) - 0.5) * 0.12) * T, T * 0.05, T * 0.018); }
+        ctx.save(); path(); ctx.clip(); const gr = ctx.createRadialGradient(mid[0], mid[1], 0, mid[0], mid[1], T * 1.6 * LK); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(1, '#d9cdb0'); ctx.fillStyle = gr; ctx.fillRect(BX[0], BX[1], BX[2], BX[3]);
+        for (let i = 0; i < Math.round(12 * LK); i++) { const q = TR.c[1 + Math.floor(rnd(i, 1, 76) * (TR.N - 1))]; ctx.globalAlpha = 0.25; ctx.fillStyle = '#4a4238'; ctx.fillRect(px + (q[0] + (rnd(i, 2, 76) - 0.5) * 0.15) * T, py + (q[1] + (rnd(i, 3, 76) - 0.5) * 0.12) * T, T * 0.05, T * 0.018); }
         ctx.restore(); ctx.globalAlpha = 1;
         path(); ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1.5, T * 0.06); ctx.strokeStyle = '#1a1714'; ctx.stroke();
         fibers('#1a1714', 0.014, 0.9, 77);
@@ -858,12 +880,13 @@
         if (ch === '缸' && world.jarWater(x, y) >= 1) this.drawGlyph('水', G.INK.water, ox + x * T + T * 0.78, oy + y * T + T * 0.76, T * 0.3, 0, 0.8);   // 缸裡有水
       }
 
-      if (crackAt && !this.crackHide && Math.abs(crackAt[0] - p.x) < 50 && Math.abs(crackAt[1] - p.y) < 50 && world.get(crackAt[0], crackAt[1]) === '罅') {   // 地縫（v0.10.0）：兩面都是同一道；紙背那一面漏著天光，是一處自然的光。v0.10.85（第一章 v0.9.168）地上那一面縫裡垂著另一截地維；地維的動畫演到撕開以前不畫（crackHide）
-        const tx = ox + (crackAt[0] + 1.5) * T, ty = oy + (crackAt[1] + 0.9) * T;
-        this.drawTear(tx, ty, T, back ? 'back' : 'front', now);
+      const RD = crackAt && !this.crackHide ? (ch2 && ch2.riftDraw ? ch2.riftDraw(back ? 'back' : 'front') : { x: crackAt[0] + 1.5, y: crackAt[1] + 0.9, n: g.crackN ? g.crackN() : 3, mirror: false, cell: crackAt }) : null;   // v0.10.94 洞口、幾格、紙背那一面左右對調（七格；三格的舊縫照舊不對調）、拿哪一格看縫還在不在
+      if (RD && Math.abs(RD.x - p.x) < 50 && Math.abs(RD.y - p.y) < 50 && world.get(RD.cell[0], RD.cell[1]) === '罅') {   // 地縫（v0.10.0）：兩面都是同一道；紙背那一面漏著天光，是一處自然的光。v0.10.85（第一章 v0.9.168）地上那一面縫裡垂著另一截地維；地維的動畫演到撕開以前不畫（crackHide）。v0.9.176 七格
+        const TR = tearOf(RD.n), SX = RD.mirror ? -1 : 1, tx = ox + RD.x * T, ty = oy + RD.y * T;
+        this.drawTear(tx, ty, T, back ? 'back' : 'front', now, RD.n, RD.mirror);
         if (!back && p.key2 && !(g.ch2 && g.ch2.severed && g.ch2.severed())) this.drawCrackCord(tx, ty, T, now, 1);   // v0.10.87 審查報告：斷以後縫邊的地維剪斷了，不再畫
-        this.drawGlyph('罅', G.INK.black, ox + (crackAt[0] + 3.05) * T, oy + (crackAt[1] + 1.55) * T, T * 0.7, 0.05, 0.9);
-        if (back) lights.push({ x: crackAt[0] + 1, y: crackAt[1], cx: crackAt[0] + 1.5, cy: crackAt[1] + 0.9, r: 2.8, c: [239, 229, 207] });
+        this.drawGlyph('罅', G.INK.black, tx + SX * TR.glyph[0] * T, ty + TR.glyph[1] * T, T * 0.7, 0.05, 0.9);
+        if (back) for (const l of TR.lights) { const cx = RD.x + SX * l.cx, cy = RD.y + l.cy; lights.push({ x: Math.floor(cx), y: Math.floor(cy), cx, cy, r: l.r, c: [239, 229, 207] }); }   // v0.10.94 七格三團光沿著縫，離縫照舊兩格半上下
       }
       for (const [sx, sy] of stumps) this.drawStump(ox + (sx + 0.5) * T, oy + (sy + 0.5) * T, T);   // v0.9.168 天柱的斷樁
       if (cine && this.cineUnder) this.cineUnder(ctx, ox, oy, T, now);   // v0.9.168 地維的動畫：地上那一層（紙壓淡、淖、碑、縫、斷柱、繩）畫在生靈與人底下
