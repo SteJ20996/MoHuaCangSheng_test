@@ -10580,6 +10580,27 @@ try {
     ok2('v0.9.181 (user: “the phone text may need to be a bit bigger”): on touch screens (844×390, an upright phone turned, 1180×820 and 950×590 tablets; Chinese, English, Japanese) the HUD text — status line, five bars, courage, top-right buttons, Next step, prompt line, toasts, name tags, achievement card, ship hold, row labels — is 13 px or more on screen; only the counts and multi-character names inside the shrunk slots, the touch buttons’ foreign words, the minimap and the seal are left as they fit',
       [H1, H2, H3, H4].every(o => o.min >= 12.95), [H1, H2, H3, H4]);
   }
+  { // v0.9.181 補：觸控的字放大以後，手機橫拿時身旁的紙籤四處都碰到介面——開局提示＋拾得＋初見：整張在畫面裡、不蓋住你、幾乎不壓在搖桿與四顆鈕底下，紙籤那一層在命條與底下那排之上
+    const slipAt = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.181 slips page: ' + e.message));
+      await pg.addInitScript(([lang]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [lang]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        for (const m of (g.marks || []).slice()) g.unmark(m, true); await new Promise(res => setTimeout(res, 450));
+        g.toast(tr('墨畫蒼生', 'InkWild'), tr('取木、取棉、取石子；砌磚、造床、磨劍。第 12 夜起有魄，備好火把。不知道做什麼，點正上方的「下一步」。', 'Gather wood, cotton and pebbles; lay bricks, build a bed, grind a sword. Wraiths come from night 12 — have torches ready. When you don’t know what to do, tap “Next step” at the top.'), 9000);
+        g.toast('拾得', '木 ×3', 9000); g.toast('鹿', '', 9000, { k: 'meet', at: { x: p.x + 3, y: p.y - 1 }, lab: '初見' });
+        await new Promise(res => setTimeout(res, 900));
+        const [W, H] = RO.size(), me = g.meRect(), box = (e) => { const q = RO.rect(e); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; }, cut = (a, q) => Math.max(0, Math.min(a.r, q.r) - Math.max(a.l, q.l)) * Math.max(0, Math.min(a.b, q.b) - Math.max(a.t, q.t));
+        const pads = ['tp-stick', 'tp-btns'].map(id => document.getElementById(id)).filter(e => e && e.getClientRects().length).map(box), meB = me && { l: me.left, t: me.top, r: me.left + me.size, b: me.top + me.size };
+        const slips = g.marks.filter(m => m.k === 'slip' && !m.tel && !m.gone).map(m => box(m.el));
+        return { n: slips.length, on: slips.every(a => a.l >= 0 && a.t >= 0 && a.r <= W + 0.5 && a.b <= H + 0.5), pad: Math.round(Math.max(0, ...slips.map(a => pads.reduce((s, q) => s + cut(a, q), 0) / Math.max(1, (a.r - a.l) * (a.b - a.t)))) * 100) / 100,
+          me: !!meB && slips.some(a => cut(a, meB) > 0), z: getComputedStyle(document.getElementById('marks')).zIndex, slips: slips.map(a => [a.l, a.t, a.r, a.b].map(Math.round)) };
+      });
+      await c.close(); return r; };
+    const S1 = await slipAt(844, 390, 'hant'), S2 = await slipAt(844, 390, 'en');
+    ok2('v0.9.181 (follow-up): on a phone held sideways (844×390, Chinese and English) the opening tip and a pick-up slip stack fully on screen beside a name tag, never over you and at most a sliver under the stick or the four buttons (the stack may sit right above or below you when both sides are crowded), and the slips’ layer sits above the bars and the bottom rows',
+      [S1, S2].every(o => o.n >= 2 && o.on && !o.me && o.pad <= 0.05) && S1.z === '1', [S1, S2]);   // 改之前繁中 12%、英文 18% 壓在搖桿或鈕底下，那一層在底排下面
+  }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));
       await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang || 'hant'); } catch (e) { } }, lang);
