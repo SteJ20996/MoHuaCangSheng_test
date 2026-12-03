@@ -1381,17 +1381,20 @@ html.rot #marks { zoom: .7; }   /* v0.9.174 手機直拿轉成橫向：媒體查
 
 /* v0.9.174 手機（高 500 以下的橫向螢幕、直拿轉橫）：長在畫面裡的說話框、小籤、讀物、警告小一號，免得蓋住人和那一格；選項鈕留三十點上下高，手指按得到（docs/DAILY.md〈二百五十四〉） */
 @media (max-height: 500px) {
-  #talk.scene > .panel, .overlay.tag > .panel { max-width: min(400px, calc(100 * var(--vw) - 24px)); padding: 18px 14px 8px; }
+  #talk.scene > .panel, .overlay.tag > .panel { max-width: min(380px, calc(50 * var(--vw) - 40px)); padding: 18px 14px 8px; }   /* v0.9.175 窄到擺得進你的一邊（你在畫面正中） */
   #talk.scene #talk-title, .overlay.tag > .panel > h2 { top: -12px; left: 10px; padding: 1px 9px; font-size: 13px; }
   #talk.scene #talk-text { max-height: calc(34 * var(--vh)); }
+  #talk.scene.few #talk-text { max-height: calc(44 * var(--vh)); }   /* v0.9.175 選項只有一兩個（一排）：最後一頁的字也高一點 */
+  #talk.scene:not(.lastpg) #talk-text { max-height: calc(54 * var(--vh)); }   /* v0.9.175 前面幾頁底下只有「下一段」：字放得多一點、少翻幾頁（game.js 的 talkFit() 照這個高度分頁） */
   #talk.scene #talk-text p { margin: 3px 0; font-size: 14px; line-height: 1.5; }
   #talk.scene #talk-row { gap: 4px; max-height: calc(40 * var(--vh)); }
   #talk.scene #talk-row button { font-size: 14px; padding: 6px 14px; }
+  #talk.scene #talk-row.many { display: grid; grid-template-columns: 1fr 1fr; }   /* v0.9.175 三個以上的選項排兩欄：框矮一半、選項不掉出畫面 */
   #talk.scene #talk-pager { margin: 4px 0 2px; }
   #talk.scene #talk-pager #talk-page { font-size: 12px; }
   #talk.scene #talk-pager #talk-next { font-size: 14px; padding: 6px 16px; }
   #talk.scene .dim.small, .overlay.tag .dim.small { font-size: 10px; margin: 2px 0 0; line-height: 1.4; }
-  #talk.scene.obj > .panel, .overlay.tag > .panel { max-width: min(330px, calc(100 * var(--vw) - 24px)); padding: 16px 12px 6px; }
+  #talk.scene.obj > .panel, .overlay.tag > .panel { max-width: min(330px, calc(50 * var(--vw) - 40px)); padding: 16px 12px 6px; }
   #talk.scene.obj #talk-title, .overlay.tag > .panel > h2 { top: -11px; font-size: 12px; }
   #talk.scene.obj #talk-text p, .overlay.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.5; margin: 3px 0; }
   #talk.scene.obj #talk-row, .overlay.tag > .panel > .row { margin: 6px 0 2px; }
@@ -1404,19 +1407,25 @@ html.rot #marks { zoom: .7; }   /* v0.9.174 手機直拿轉成橫向：媒體查
   html.lang-en:not(.lang-ja) #read.tag .vtext h3 { font-size: 18px; margin: 0 0 4px; }
   html.lang-en:not(.lang-ja) #read.tag .vtext p { font-size: 14px; line-height: 1.55; }
   #warn.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.55; }
+  .overlay.tag > .panel.fogpanel { display: flex; flex-direction: column; max-height: calc(100 * var(--vh) - 24px); }   /* v0.9.175 小手機、英文：字太長時字那一段自己捲，鈕留在框裡（原本掉出畫面） */
+  .overlay.tag > .panel.fogpanel > p:not(.dim) { overflow-y: auto; min-height: 0; flex: 0 1 auto; }
+  .overlay.tag > .panel.fogpanel > .row, .overlay.tag > .panel.fogpanel > .dim { flex: none; }
 }
 /* 直拿轉橫：媒體查詢照直著的螢幕量、不會跟著轉，同一組再寫一份給 html.rot */
-html.rot #talk.scene > .panel, html.rot .overlay.tag > .panel { max-width: min(400px, calc(100 * var(--vw) - 24px)); padding: 18px 14px 8px; }
+html.rot #talk.scene > .panel, html.rot .overlay.tag > .panel { max-width: min(380px, calc(50 * var(--vw) - 40px)); padding: 18px 14px 8px; }
 html.rot #talk.scene #talk-title, html.rot .overlay.tag > .panel > h2 { top: -12px; left: 10px; padding: 1px 9px; font-size: 13px; }
 html.rot #talk.scene #talk-text { max-height: calc(34 * var(--vh)); }
+html.rot #talk.scene.few #talk-text { max-height: calc(44 * var(--vh)); }
+html.rot #talk.scene:not(.lastpg) #talk-text { max-height: calc(54 * var(--vh)); }
 html.rot #talk.scene #talk-text p { margin: 3px 0; font-size: 14px; line-height: 1.5; }
 html.rot #talk.scene #talk-row { gap: 4px; max-height: calc(40 * var(--vh)); }
 html.rot #talk.scene #talk-row button { font-size: 14px; padding: 6px 14px; }
+html.rot #talk.scene #talk-row.many { display: grid; grid-template-columns: 1fr 1fr; }
 html.rot #talk.scene #talk-pager { margin: 4px 0 2px; }
 html.rot #talk.scene #talk-pager #talk-page { font-size: 12px; }
 html.rot #talk.scene #talk-pager #talk-next { font-size: 14px; padding: 6px 16px; }
 html.rot #talk.scene .dim.small, html.rot .overlay.tag .dim.small { font-size: 10px; margin: 2px 0 0; line-height: 1.4; }
-html.rot #talk.scene.obj > .panel, html.rot .overlay.tag > .panel { max-width: min(330px, calc(100 * var(--vw) - 24px)); padding: 16px 12px 6px; }
+html.rot #talk.scene.obj > .panel, html.rot .overlay.tag > .panel { max-width: min(330px, calc(50 * var(--vw) - 40px)); padding: 16px 12px 6px; }
 html.rot #talk.scene.obj #talk-title, html.rot .overlay.tag > .panel > h2 { top: -11px; font-size: 12px; }
 html.rot #talk.scene.obj #talk-text p, html.rot .overlay.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.5; margin: 3px 0; }
 html.rot #talk.scene.obj #talk-row, html.rot .overlay.tag > .panel > .row { margin: 6px 0 2px; }
@@ -1425,6 +1434,9 @@ html.rot #read.tag > .panel.readpanel { max-width: min(360px, calc(100 * var(--v
 html.rot #read.tag .vtext { max-height: min(calc(48 * var(--vh)), 220px); max-width: min(330px, calc(100 * var(--vw) - 52px)); }
 html.rot #read.tag .vtext h3 { font-size: 18px; margin: 0 0 4px; }
 html.rot #read.tag .vtext p { font-size: 14px; line-height: 1.6; }
+html.rot .overlay.tag > .panel.fogpanel { display: flex; flex-direction: column; max-height: calc(100 * var(--vh) - 24px); }
+html.rot .overlay.tag > .panel.fogpanel > p:not(.dim) { overflow-y: auto; min-height: 0; flex: 0 1 auto; }
+html.rot .overlay.tag > .panel.fogpanel > .row, html.rot .overlay.tag > .panel.fogpanel > .dim { flex: none; }
 html.rot.lang-en:not(.lang-ja) #read.tag .vtext { max-height: min(calc(48 * var(--vh)), 230px); max-width: min(380px, calc(100 * var(--vw) - 52px)); }
 html.rot.lang-en:not(.lang-ja) #read.tag .vtext h3 { font-size: 18px; margin: 0 0 4px; }
 html.rot.lang-en:not(.lang-ja) #read.tag .vtext p { font-size: 14px; line-height: 1.55; }
