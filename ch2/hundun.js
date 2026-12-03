@@ -131,7 +131,11 @@
   }
   function askCrack(C, g) {   // 地縫（紙背這一面）：渾敦在的時候，翻紙中爬不上去，可以順著總繩到囟
     if (!active(C) || !g.under()) return false;
-    talk(C, g); return true;
+    // v0.10.95（巡檢補缺口，DAILY〈二百五十七〉）后土在囟邊握著繩、不在地縫旁：這一問是地縫的小籤，貼著你面向的那一格。原本借他的口說，標題寫后土、他又不在畫面裡，框只好置中、蓋住你
+    const n = state(C).open.length, nTxt = n ? T_('（七竅開了 ' + n + ' 竅）', ' (' + n + ' of seven opened)', '（七竅のうち ' + n + ' 竅開いた）') : '';
+    g.talk(T_('幽都 · 地縫', 'Youdu · the rift', '幽都 · 地の裂け目'), [T_('總繩從縫邊一直繃到囟，后土在那頭握著。渾敦還在囟裡。', 'The headrope runs taut from the edge of the rift all the way to the fontanel; Houtu holds it at the far end. Hundun is still in the fontanel.', '総縄は裂け目の縁から囟までぴんと張られ、向こうの端を后土が握っている。渾敦はまだ囟にいる。') + nTxt],
+      [{ label: T_('順著總繩過去', 'Follow the headrope across', '総縄を伝って行く'), fn: () => toHub(C, g) }, { label: T_('先不', 'Not now', 'やめておく') }], { obj: g.facing() });
+    return true;
   }
 
   function flipTick(C, g, dt) {   // 后土握著繩：照舊翻，慢一半；不剪、不頂、不攔、不繃
