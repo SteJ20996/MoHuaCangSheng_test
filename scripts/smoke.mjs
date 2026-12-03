@@ -8242,6 +8242,21 @@ try {
         if (g.askPg) { document.querySelector('#read .vtext').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); out.read.click = g.askPg && g.askPg.pg === 1; g.askShow(0); await frame();
           document.querySelector('#read .askpager button').click(); out.read.btn = !document.getElementById('read').classList.contains('hidden') && g.askPg && g.askPg.pg === 1; kd('Escape'); out.read.esc = document.getElementById('read').classList.contains('hidden') && !g.askPg; }
         g.closeRead(); await frame();
+        {   // v0.9.180 使用者定：框底下的按鍵說明、頁數、小籤的標題也不小於 13 點（原本手機上 10、12 點，電腦上說明 12 點）
+          const fsOf = (el) => el ? parseFloat(getComputedStyle(el).fontSize) : 0, small = [];
+          g.showWarn(B5); await frame(); const wv = document.getElementById('warn');
+          small.push(['warn h2', fsOf(wv.querySelector(':scope > .panel > h2'))], ['warn hint', fsOf(wv.querySelector(':scope > .panel > .dim.small:not(.askpg-hint)'))]);
+          if (g.askPg) small.push(['warn page hint', fsOf(wv.querySelector('.askpg-hint'))], ['warn 1/n', fsOf(wv.querySelector('.askpage'))]);
+          g.closeWarn(); await frame();
+          g.askSea({ cells: [[p.x + 2, p.y]], kind: '孤帆', ship: '孤帆' }, { x: p.x + 2, y: p.y }); await frame(); small.push(['sea hint', fsOf(document.querySelector('#seaask > .panel > .dim.small:not(.askpg-hint)'))]); g.closeSea(); await frame();
+          const d2 = g.ents.add('鹿', p.x + 3, p.y - 1, { moveT: 1e9 }); await frame();
+          const S2 = 'Night is coming; light a lamp indoors and shut the door, and the wraiths stay out. ';
+          g.talk('鹿', [S2.repeat(3), S2.repeat(3)], [{ label: '一' }, { label: '二' }], { who: d2 }); await frame(); await sleep(60);
+          small.push(['talk hint', fsOf(document.getElementById('talk-hint'))], ['talk page hint', fsOf(document.getElementById('talk-hint-page'))], ['talk 1/n', fsOf(document.getElementById('talk-page'))], ['talk title', fsOf(document.getElementById('talk-title'))]);
+          g.talkPick('last'); await frame();
+          g.talk('碑文', ['一段。'], [{ label: '好' }], { obj: { x: p.x + 1, y: p.y } }); await frame(); await sleep(60); small.push(['tag title', fsOf(document.getElementById('talk-title'))]); g.talkPick('last'); await frame();
+          g.ents.remove(d2); out.small = small;
+        }
         if (pad) {   // 手柄：A 按「下一頁」、L1／R1 翻頁、B 照舊；剛翻到最後一頁連按 A 不算數
           const pads = window.__pads; pads[0] = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] };
           await f2(); await f2();
@@ -8272,6 +8287,7 @@ try {
     ok2('v0.9.179: …at 667×375 (Japanese) five bars are paged too (14 px, no page scrolls); on the desktop five bars fit on one page with no pager', paged(se.warn) && se.warn.list.every(x => x.fs >= 14) && dk.warn.pages === 1 && dk.warn.list.every(x => x.over <= 2), { se: brief(se), dk: brief(dk) });
     ok2('v0.9.179: keys — Enter turns the page, ← goes back; mashing Enter onto the last page does not close the warning (0.3 s guard), a later Enter does; on the sea question Y on an earlier page only turns it, on the fresh last page Enter, Y and the button click are ignored, Esc turns back', tiny.warn.enter === 1 && tiny.warn.left === 0 && tiny.warn.guard && tiny.warn.closed && tiny.sea.yPage && tiny.sea.guard && tiny.sea.esc, { warn: [tiny.warn.enter, tiny.warn.left, tiny.warn.guard, tiny.warn.closed], sea: [tiny.sea.yPage, tiny.sea.guard, tiny.sea.esc] });
     ok2('v0.9.179: …a stele: a click on its text turns the page, the “Next ▸” button turns it without closing, Esc closes', tiny.read.click && tiny.read.btn && tiny.read.esc, [tiny.read.click, tiny.read.btn, tiny.read.esc]);
+    ok2('v0.9.180: the key hints under the boxes, the page numbers and the small tags’ titles are 13 px or more too — on the smallest 320×568, 667×375 (Japanese) and the desktop (they used to be 10–12 px)', [tiny, tj, se, dk].every(r => r.small.length >= 8 && r.small.every(([, v]) => v >= 13)), { tiny: tiny.small, se: se.small, dk: dk.small });
     const q = tiny.pad || {};
     ok2('v0.9.179: gamepad — R1/L1 turn the warning’s pages, the focus sits on “Next ▸” and the hint shows the pad’s buttons; A turns the page, a quick second A on the fresh last page does nothing, a later A closes; B on the sea question turns back', q.r1 === 1 && q.l1 === 0 && q.focus && q.hint && q.a === 1 && q.guard && q.closed && q.b, q);
     ok2('v0.9.179: …a long talk: R1/L1 turn its pages too, mashing A onto the last page picks nothing, a later A picks the first choice', q.tPages >= 2 && q.tR1 === 1 && q.tL1 === 0 && q.tLast && q.tGuard && q.tPick === 1, q);
