@@ -369,7 +369,7 @@
       const P = pathFor(C, 'y'); if (P) { const at = P[Math.min(st.i | 0, P.length - 1)]; return { x: at[0], y: at[1], lead: 1, who: '黃獸' }; }
     }
     const b = C.backEnts && C.backEnts.list.find(e => e.type === '黃獸' && !e.guide); if (b) return { x: b.x, y: b.y, lead: 0, who: '黃獸' };
-    const c = C.crack(); return c ? { x: c[0] - 2, y: c[1] + 1, lead: 0, who: '黃獸' } : null;   // 黃獸在地縫旁（back.js 的 YELLOW：左邊那隻在 −2, +1）
+    const y = C.yellowCells ? C.yellowCells()[0] : null; return y ? { x: y[0], y: y[1], lead: 0, who: '黃獸' } : null;   // 黃獸在地縫旁（西頭那隻；v0.10.94 七格的縫照縫的兩頭，back.js 的 yellowCells()）
   }
   const API = root.CH2_GUIDE = { off: false,   // off：冒煙測試開頭關掉（不問要不要帶路），各自的測試再開
     GUIDE, SHIELD, AGGRO, shieldKey, shielded, shieldAct, findPath, pathFor, busy, guideEnt, offerYellow, startYellow, declineYellow, offerHoutu, startHoutu, houtuTeach, onTied, canOfferHoutu, tick, act, talk, nextSteps, knotFirst, spawn, leadMark };

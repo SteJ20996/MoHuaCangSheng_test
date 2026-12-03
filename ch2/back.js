@@ -146,7 +146,8 @@
   // 紙背的座標從背面看、左右跟地上相反（bx = −地上的 x，〈一百九十〉；原本〈一百三十一〉一說座標不對調，使用者 2026-11-26 改了）：
   // 若木的根在地上那棵的正下方（x 取負）、四維的結在紙背四角（東北在左上）、地縫是地上那道的鏡像。
   const backX = (x) => -x;   // 地上 x → 紙背 x（y 不變）
-  const crackBack = (c) => c ? [-(c[0] | 0) - 2, c[1] | 0] : null;   // 地上的地縫（第一格）→ 紙背的第一格：三格的形照舊（往東南斜），只是整道左右對調
+  const crackBack = (c) => c ? [-(c[0] | 0) - 2, c[1] | 0] : null;   // 地上的地縫（第一格）→ 紙背的第一格：三格的形照舊（往東南斜），只是整道左右對調。v0.10.94 起這一點只當紙背的參考點（落腳的洞、黑水、圈、出生處照它生，不跟縫的長短走），縫的格子看 backRift()
+  const backRift = (c, n) => !c ? [] : n === 3 ? CRACK(-(c[0] | 0) - 2, c[1] | 0, 3) : CRACK(c[0] | 0, c[1] | 0, n).map(([x, y]) => [-x, y]);   // v0.10.94（第一章 v0.9.176 七格，DAILY〈二百五十六〉）紙背那一面的縫：七格照真的鏡像（紙背左右對調，縫的形也對調：斷樁那一頭在東）；七格以前的三格舊縫照舊（形不對調）
   function knotsOf(gates) {   // v0.10.9 四維的結：紙背四角往裡一成弱，各接最近的一棵若木；v0.10.39 照紙背的座標（東北在左上）
     const R = G.WORLD_R || 1200;
     return KNOTS.map(k => { const x = Math.round(backX(k.sx) * R * KNOT_IN), y = Math.round(k.sy * R * KNOT_IN); let gt = null, bd = Infinity; for (const g of gates) { const d = Math.hypot(g.x - x, g.y - y); if (d < bd) { bd = d; gt = g; } } return Object.assign({}, k, { x, y, gate: gt }); });
@@ -158,13 +159,17 @@
     return { gates, knots, P };
   }
   class BackWorld extends World {
-    constructor(seed, crackF) {   // crackF：地上的地縫（地上座標）；紙背自己的地縫是它的鏡像（v0.10.39）
+    constructor(seed, crackF, n) {   // crackF：地上的地縫（地上座標）；紙背自己的地縫是它的鏡像（v0.10.39）；n 幾格（v0.10.94）
       super(seed);
-      this.back = true; this.crackF = crackF ? [crackF[0] | 0, crackF[1] | 0] : null; this.anchor = crackBack(this.crackF);
+      this.back = true; this.crackF = crackF ? [crackF[0] | 0, crackF[1] | 0] : null; this.anchor = crackBack(this.crackF); this.setRift(n, true);
       this.seenR = 10;   // v0.10.20：走過的地圖畫多寬——地上是 SEEN_R 11.7（v0.9.137 寬三成），紙背終日黑、燈帽十格內才看得清不動的，地圖不畫到看不見的地方
       this.steles = new Map(); this.stelePaths = []; this.places = []; this.placeTiles = new Map();   // 地上的碑、地標不到紙背
       this.rainUntil = 0; this.nextRainAt = Infinity; this.fogP = 0; this.fogPlan = []; this.galeP = 0; this.breezeP = 0; this.hailP = 0; this.snowP = 0; this.thunderP = 0;   // 不下雨、不起霧、不颳風
       const T = layout(seed, this.anchor); this.gates = T.gates; this.knots = T.knots; this.P = T.P;
+    }
+    setRift(n, first) {   // v0.10.94 縫幾格：舊存檔的三格縫在地上延長成七格時，紙背這一面跟著換（已經生好的那幾塊重生、別處擺的「罅」清掉）
+      this.riftN = n === 3 ? 3 : (G.RIFT_N || 7); this.riftSet = new Set(backRift(this.crackF, this.riftN).map(([x, y]) => U.key(x, y)));
+      if (first) return; this.chunks.clear(); this.ver = (this.ver || 0) + 1; if (this.diff) for (const [k, ch] of [...this.diff]) if (ch === '罅' && !this.riftSet.has(k)) this.diff.delete(k);
     }
     restore(...a) { const r = super.restore(...a); this.rainUntil = 0; this.nextRainAt = Infinity; this.gale = null; this.hail = null; return r; }   // v0.10.28（整體糾察）紙背不下雨：Infinity 存檔時變成 null，讀回來被 World.restore() 換成一個日子，一兩天後紙背就起雨、燈被澆壞
     rootAt(x, y) {   // 這一格在哪一棵若木的根下（給畫若華、低頭看紙用）
@@ -192,7 +197,7 @@
     backTile(x, y) {
       const a = this.anchor;
       { const hs = this.halfSteles(); if (hs.B && x === hs.B[0] && y === hs.B[1]) return '碣'; }
-      if (a && ((x === a[0] && y === a[1]) || (x === a[0] + 1 && y === a[1]) || (x === a[0] + 2 && y === a[1] + 1))) return '罅';   // 同一道地縫：紙背這面露出米色的正面
+      if (this.riftSet && this.riftSet.has(U.key(x, y))) return '罅';   // 同一道地縫：紙背這面露出米色的正面（v0.10.94 七格照鏡像，backRift()）
       for (const g of this.gates) if (Math.abs(g.x - x) <= 3 && Math.abs(g.y - y) <= 3) {   // 若木的根從頭頂垂下來，根梢開若華
         const dx = x - g.x, dy = y - g.y;
         if ((dx === -2 && dy <= -1 && dy >= -2) || (dx === 0 && dy <= -2 && dy >= -3) || (dx === 2 && dy <= -1 && dy >= -2)) return '根';
@@ -249,10 +254,10 @@
   }
 
   // ---------- 接上本體 ----------
-  const CRACK = (x, y) => [[x, y], [x + 1, y], [x + 2, y + 1]];
+  const CRACK = (x, y, n) => (G.RIFT[n] || G.RIFT[G.RIFT_N]).map(([dx, dy]) => [x + dx, y + dy]);   // v0.10.94 照 glyphs.js 的 RIFT（第一章 v0.9.176：新撕的七格，舊縫三格）
   const AMB_HALL = 22, AMB_ROOT = 5, AMB_BLACK = 4;   // v0.10.76 紙背的背景聲：離塊尖大廳的中心幾格內算大廳（大廳半徑約二十六）、離根門幾格算根下、方圓幾格內有三格黑水算黑水邊
   const SKY_UP = 3;   // v0.10.74 地上的天窗：七竅的中心在地縫正中那一格往北三格（skylights()）   // 地縫三格：斜斜的一道，「罅」寫在東南頭
-  const YELLOW = [[-2, 1], [4, 2]];   // 兩隻黃獸蹲在地縫兩頭（照第一格算）
+  const YELLOW = [[-2, 1], [4, 2]];   // 兩隻黃獸蹲在地縫兩頭（三格的舊縫，照第一格算；七格的照縫的兩頭，yellowCells()）
   const T_ = (zh, en, ja) => tr(zh, en, ja);
   const $ = (id) => document.getElementById(id);
 
@@ -262,7 +267,21 @@
       st() { const p = g.player; if (!p.ch2 || typeof p.ch2 !== 'object') p.ch2 = {}; if (!p.ch2.gen) p.ch2.gen = (g.constructor && g.constructor.CH2_GEN) || 1; if (p.ch2.hv === undefined) { p.ch2.hv = 44; if (p.ch2.houtu && p.ch2.houtu.met && !p.ch2.named) p.ch2.named = 'old'; } return p.ch2; },   // v0.10.44 hv：這一份紀錄是有假名以後開的；之前就見過他的存檔，照舊叫后土（named 'old'）   // v0.10.35（審查⑭）讀 game.js 的 CH2_GEN，以後加一時新開始的第二章不會被誤清   // v0.10.32 gen：第二章紀錄的版次（game.js 的 CH2_GEN；沒有的是舊存檔，讀檔時清掉重來）
       crackF() { const s = this.st(), b = g.player.crack; if (!(Array.isArray(s.crack) && s.crack.length === 2) && Array.isArray(b) && b.length === 2) s.crack = [b[0], b[1]]; const c = s.crack; return Array.isArray(c) && c.length === 2 ? c : null; },   // 地上的地縫（地上座標，存檔記這個）；v0.10.85 本體斃共工時照斷樁撕開的（p.crack，地維的動畫）跟著記
       crack(side) { const c = this.crackF(); if (!c) return null; return (side || (g.under() ? 'back' : 'front')) === 'back' ? crackBack(c) : c; },   // v0.10.39 紙背左右對調：沒說哪一面就照人現在在哪一面
-      cells(side) { const c = this.crack(side); return c ? CRACK(c[0], c[1]) : []; },
+      riftN() { return g.crackN ? g.crackN() : 3; },   // v0.10.94 這一道縫幾格（本體的 crackN()：新撕的七格，舊縫三格）
+      cells(side) { const sd = side || (g.under() ? 'back' : 'front'), c = this.crackF(); if (!c) return []; return sd === 'back' ? backRift(c, this.riftN()) : CRACK(c[0], c[1], this.riftN()); },   // v0.10.94 紙背那一面七格照鏡像
+      riftDraw(side) {   // v0.10.94 畫地縫要的：洞口（地上是第一格 + [1.5, 0.9]；紙背是它的鏡像，三格七格都在同一處）、幾格、要不要左右對調、拿哪一格看「罅」還在不在
+        const c = this.crackF(); if (!c) return null; const n = this.riftN();
+        if (side !== 'back') return { x: c[0] + 1.5, y: c[1] + 0.9, n, mirror: false, cell: [c[0], c[1]] };
+        const a = crackBack(c); return { x: a[0] + 1.5, y: a[1] + 0.9, n, mirror: n !== 3, cell: n === 3 ? a : [-c[0], c[1]] };
+      },
+      riftGrow() {   // v0.10.94 地上的舊縫要延長成七格時（game.js 的 growCrack()）：紙背那一面跟著換成七格的鏡像——新撕開的格上有你擺的東西就不長（never），你或生靈正站在上面就下回再看（wait）
+        const B = this.back, c = this.crackF(); if (!B || !c) return 'ok';
+        const had = new Set(backRift(c, 3).map(([x, y]) => U.key(x, y))), cs = backRift(c, G.RIFT_N).filter(([x, y]) => !had.has(U.key(x, y))), p = g.player;
+        if (cs.some(([x, y]) => B.diff && B.diff.has(U.key(x, y)) && B.diff.get(U.key(x, y)) !== '罅')) return 'never';
+        if (cs.some(([x, y]) => (g.under() && p.x === x && p.y === y) || (this.backEnts && this.backEnts.at(x, y)))) return 'wait';
+        return 'ok';
+      },
+      riftGrew() { if (this.back) this.back.setRift(this.riftN()); },
       skylights() {   // v0.10.74（使用者選甲，DAILY〈二百二十八〉）地上的天窗：透以後，鑿開的七竅在地上那一面也是七個孔，在地縫上方（照囟裡的排法；紙背左右對調，x 取負）
         const s = this.st(), HU = root.CH2_HUNDUN; if (!s.end || s.end.kind !== 'tou' || !HU || !HU.D8 || !g.front) return null;
         const at = this.skyCenter(); if (!at) return null; const w = g.front;
@@ -273,7 +292,7 @@
       skyCenter() {   // 七竅的中心：地縫正中往北 SKY_UP 格起由近而遠找，七孔都落在空地或野生草木上的頭一處；頭一回定了就記進存檔，之後不跟著搬
         const s = this.st(); if (Array.isArray(s.skyAt) && s.skyAt.length === 2) return s.skyAt;
         const c = this.crack('front'), w = g.front, HU = root.CH2_HUNDUN; if (!c || !w || !HU) return null;
-        const open = this.skyOpen(), ox = c[0] + 1, oy = c[1]; let best = null, bs = -1;
+        const open = this.skyOpen(), mid = this.cells('front')[this.riftN() >> 1] || [c[0] + 1, c[1]], ox = mid[0], oy = mid[1]; let best = null, bs = -1;   // v0.10.94 縫正中那一格（三格是第二格、七格是第四格）
         search: for (let k = SKY_UP; k <= SKY_UP + 8; k++) for (const dx of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]) {
           const x = ox + dx, y = oy - k; let n = 0;
           for (const i of open) if (this.skyClear(w, x - HU.D8[i][0], y + HU.D8[i][1])) n++;
@@ -300,11 +319,11 @@
         for (let dy = -8; dy <= 8; dy++) for (let dx = -8; dx <= 8; dx++) { const r = Math.max(Math.abs(dx), Math.abs(dy)); if (r < 2) continue; cands.push([dx, dy, r + (dx >= 0 && dy >= 0 ? 0 : 0.5)]); }
         cands.sort((a, b) => a[2] - b[2]);
         for (const [dx, dy] of cands) {
-          const x = st.x + dx, y = st.y + dy, cs = CRACK(x, y);
+          const x = st.x + dx, y = st.y + dy, cs = CRACK(x, y, G.RIFT_N);   // v0.10.94 七格
           if (!cs.every(([a, b]) => flat(a, b) && U.cheb(a, b, st.x, st.y) >= 2)) continue;
-          let stand = 0; for (let b = y - 1; b <= y + 2; b++) for (let a = x - 1; a <= x + 3; a++) if (!cs.some(([u, v]) => u === a && v === b) && flat(a, b)) stand++;
+          let stand = 0; for (let b = y - 1; b <= y + 3; b++) for (let a = x - 1; a <= x + 7; a++) if (!cs.some(([u, v]) => u === a && v === b) && flat(a, b)) stand++;
           if (stand < 8) continue;
-          s.crack = [x, y]; p.crack = [x, y]; for (const [a, b] of cs) w.set(a, b, '罅'); return s.crack;
+          s.crack = [x, y]; p.crack = [x, y]; p.crackN = G.RIFT_N; for (const [a, b] of cs) w.set(a, b, '罅'); return s.crack;
         }
         return null;
       },
@@ -316,7 +335,7 @@
       ensureBack() {
         if (this.back) return this.back;
         const c = this.crackF(); if (!c) return null;
-        this.back = new BackWorld(g.seed, c); this.back.time = g.world.time; this.fenceRc = undefined;
+        this.back = new BackWorld(g.seed, c, this.riftN()); this.back.time = g.world.time; this.fenceRc = undefined;
         this.backEnts = new Entities(this.back); this.backEnts.back = true; this.backEnts.bigHp = (b) => g.bigHp(b);
         this.backEnts.ch2Act = (e, gg, p, d, night, dt) => this.act(e, p, d, dt); this.backEnts.ch2Tick = (e, gg, p, d, dt) => this.etick(e, p, d, dt);   // v0.10.4 紙背生靈的行為（土伯）
         this.back.gateOpen = (x, y) => this.gateOpenAt(x, y);   // v0.10.40 塊與塊之間的關：開了的那一道是坦
@@ -369,7 +388,12 @@
         if (U.cheb(x, y, p.x, p.y) <= 1 && !(now < (this.fenceSaid || -1e9) + FENCE_SAY)) { this.fenceSaid = now; g.message(T_('紙背再往外，這一份走不過去：網頁版的第二章到第一條若木的根為止，完整的第二章在 Steam 版。', 'You can’t go further across the back of the paper in this version: on the web, Chapter Two stops at the first Ruomu root. The full Chapter Two is in the Steam version.', '紙の裏をこれ以上先へは進めない。ウェブ版の第二章は最初の若木の根までで、第二章の全部は Steam 版にある。')); }
         return true;
       },
-      yellowCells() { const c = this.crack('back'); return c ? YELLOW.map(([dx, dy]) => [c[0] + dx, c[1] + dy]) : []; },   // 黃獸蹲在紙背那一頭
+      yellowCells() {   // 黃獸蹲在紙背那一頭；[0] 是西頭那隻、[1] 是東頭那隻（帶路的是東頭那隻）。v0.10.94 七格的縫照兩頭：西頭外兩格、往南一格；東頭（斷樁那一頭）外兩格、往南一格；落在石壁、骨裡就挪到近旁空的地
+        const c = this.crack('back'); if (!c) return []; if (this.riftN() === 3) return YELLOW.map(([dx, dy]) => [c[0] + dx, c[1] + dy]);
+        const cs = this.cells('back'), wE = cs.reduce((m, q) => q[0] < m[0] ? q : m), eE = cs.reduce((m, q) => q[0] > m[0] ? q : m), B = this.back;
+        const near = (x, y) => { if (!B) return [x, y]; const ok = (a, b) => { const d = DB[B.get(a, b)]; return !!d && d.walk > 0 && d.kind !== 'water' && B.get(a, b) !== '罅'; }; if (ok(x, y)) return [x, y]; for (let r = 1; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && ok(x + dx, y + dy)) return [x + dx, y + dy]; return [x, y]; };
+        return [near(wE[0] - 2, wE[1] + 1), near(eE[0] + 2, eE[1] + 1)];
+      },
       tick(dt) {
         const p = g.player;
         { const nm = this.named(); if (this.nameSig !== nm && root.CH2_HELP && CH2_HELP.names) { this.nameSig = nm; CH2_HELP.names(nm); } }   // v0.10.44 生存之道裡的名字跟著識破了沒有換

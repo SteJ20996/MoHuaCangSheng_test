@@ -6743,8 +6743,8 @@ const result = await page.evaluate(async () => {
       put(cx + 3, cy, '碑'); p.gongStele = { x: cx + 3, y: cy }; p.key2 = null; p.ch2 = {}; p.crack = undefined; C.crackT = 0;   // v0.10.85 本體的地縫（p.crack，地維的動畫）也先清掉
       C.tick(0.1); const noKey = !C.crack();
       p.key2 = { day: g.day() }; C.crackT = 0; C.tick(0.1); const c = C.crack(), cells = C.cells();
-      const placed = !!c && cells.length === 3 && cells.every(([a, b]) => w.get(a, b) === '罅' && cheb(a, b, cx + 3, cy) >= 2 && cheb(a, b, cx + 3, cy) <= 10);
-      ok('v0.10.0: the rift 罅 opens by the stele beneath the Pillar only once you hold the cord of the earth (three tiles, at least a step away from the stele)', noKey && placed, { noKey, c, cells });
+      const placed = !!c && cells.length === G.RIFT_N && cells.every(([a, b]) => w.get(a, b) === '罅' && cheb(a, b, cx + 3, cy) >= 2 && cheb(a, b, cx + 3, cy) <= 10);
+      ok('v0.10.0: the rift 罅 opens by the stele beneath the Pillar only once you hold the cord of the earth (seven tiles since v0.10.94, at least a step away from the stele)', noKey && placed, { noKey, c, cells });
       // 面向地縫按 E：問一次、再問一次（紅字），第二下才下去；過場蓋在遊戲上、遊戲停著
       p.x = p.rx = c[0] + 1; p.y = p.ry = c[1] - 1; p.fx = 0; p.fy = 1; g.ents.px = p.x; g.ents.py = p.y; p.worn['帽'] = { n: '燈帽', c: 1, fuel: 250 };
       g.action = null; g.pressGather(); const t1 = !!g.talking && /天柱下/.test(document.getElementById('talk-title').textContent) && !/再按一次/.test(document.getElementById('talk-text').textContent);
@@ -7568,7 +7568,7 @@ const result = await page.evaluate(async () => {
       p.x = p.rx = cB[0] + 1; p.y = p.ry = cB[1] + 2; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
       const shape = !!sv.back && sv.back.v === 1 && sv.back.anchor[0] === c[0] && sv.back.anchor[1] === c[1] && !!sv.back.world && sv.player.ch2.side === 'back' && sv.player.ch2.hat === st.hat;
       const fresh = () => JSON.parse(JSON.stringify(sv));   // 每次讀都用一份新的（讀檔會直接拿存檔裡的物件來用）
-      g.load(fresh()); const back2 = g.under() && g.world instanceof CH2.BackWorld && p.x === cB[0] + 1 && p.y === cB[1] + 2 && g.front.get(cx + 3, cy) === '碑' && g.world.get(cB[0], cB[1]) === '罅';
+      g.load(fresh()); const back2 = g.under() && g.world instanceof CH2.BackWorld && p.x === cB[0] + 1 && p.y === cB[1] + 2 && g.front.get(cx + 3, cy) === '碑' && (() => { const rd = C.riftDraw('back'); return !!rd && g.world.get(rd.cell[0], rd.cell[1]) === '罅'; })();   // v0.10.94 七格照鏡像：參考點那一格不在縫上，改查畫面判斷縫在不在的那一格（前面幾項測試會把人擺在縫上另一格、寫成空地）
       ok('v0.10.0: the save keeps the surface as world and the back of the paper as back (anchor = the rift); loading it puts you back where you stood under the paper', shape && back2, { shape, back2, side: sv.player.ch2 && sv.player.ch2.side });
       const C0 = g.ch2; g.ch2 = null; g.load(fresh()); const orphan = !g.under() && cheb(p.x, p.y, c[0] + 1, c[1]) <= 4 && !!g.backRaw && g.saveObj().back === g.backRaw; g.ch2 = C0; g.load(fresh());
       ok('v0.10.0: a copy without chapter two that loads such a save puts you on the surface by the rift and keeps the back of the paper in the save untouched', orphan && g.under(), { orphan, under: g.under() });
@@ -8616,7 +8616,7 @@ const result = await page.evaluate(async () => {
           { const HU = window.CH2_HUNDUN, cF = C.crack('front'), u0 = g.under, x0 = p.x, y0 = p.y;
             st.end = { kind: 'duan', day: g.day() }; delete st.skyAt; const none = !C.skylights();
             st.end = { kind: 'tou', day: g.day() }; st.hundun = { at: g.day(), open: [0, 1, 2, 3, 5, 6, 7], lit: -1, hits: 0, done: g.day() }; delete st.skyAt; delete st.skyTip;
-            const L = C.skylights() || [], at = st.skyAt || [0, 0], mir = L.every(o => o.x === at[0] - HU.D8[o.i][0] && o.y === at[1] + HU.D8[o.i][1]), north = !!cF && at[1] <= cF[1] - 3 && at[1] >= cF[1] - 11 && Math.abs(at[0] - cF[0] - 1) <= 5, bare = L.every(o => G.DB[g.front.get(o.x, o.y)].kind === 'ground');
+            const L = C.skylights() || [], at = st.skyAt || [0, 0], mir = L.every(o => o.x === at[0] - HU.D8[o.i][0] && o.y === at[1] + HU.D8[o.i][1]), midF = C.cells('front')[C.riftN() >> 1], north = !!midF && at[1] <= midF[1] - 3 && at[1] >= midF[1] - 11 && Math.abs(at[0] - midF[0]) <= 5,   /* v0.10.94 照縫正中那一格（七格是第四格） */ bare = L.every(o => G.DB[g.front.get(o.x, o.y)].kind === 'ground');
             g.under = () => false; document.querySelectorAll('.toast').forEach(t => t.remove()); p.x = p.rx = at[0] + 20; p.y = p.ry = at[1]; C.skyTick(); const far = !st.skyTip;
             p.x = p.rx = at[0]; p.y = p.ry = at[1] + 3; C.skyTick(); const tip = !!st.skyTip && [...document.querySelectorAll('.toast')].some(t => /七個小孔/.test(t.textContent));
             g.under = u0; let drew = 0; if (!g.under()) { const R = g.renderer, dk = R.drawSkylight; R.drawSkylight = function () { drew++; return dk.apply(this, arguments); }; R.camX = p.rx + 0.5; R.camY = p.ry + 0.5; R.draw(g, 0, performance.now() / 1000); R.drawSkylight = dk; } else drew = -1;
@@ -8794,7 +8794,7 @@ const result = await page.evaluate(async () => {
           for (const k of Object.keys(p.ch2)) if (['crack', 'gen', 'hat'].indexOf(k) < 0) delete p.ch2[k];
           C.back = null; C.backEnts = null; g.backRaw = null; C.noCut = true; C.cross('back'); C.noCut = false; C.spawnT = 1e9; C.offerAt = undefined;
           const E = C.backEnts; E.list = E.list.filter(e => e.type === '黃獸');
-          const m0 = C.leadMark(), ck = C.crack(); r.rift = !!m0 && m0.lead === 0 && (E.list.some(e => e.type === '黃獸' && e.x === m0.x && e.y === m0.y) || (!!ck && Math.hypot(m0.x - ck[0], m0.y - ck[1]) < 4));   // 地縫旁的黃獸還沒生出來就標在地縫邊
+          const m0 = C.leadMark(), ck = C.crack(); r.rift = !!m0 && m0.lead === 0 && (E.list.some(e => e.type === '黃獸' && e.x === m0.x && e.y === m0.y) || (!!ck && C.cells('back').some(([x, y]) => Math.hypot(m0.x - x, m0.y - y) < 4)));   /* v0.10.94 七格的縫：離縫上任一格四格內 */   // 地縫旁的黃獸還沒生出來就標在地縫邊
           GD.startYellow(C, g); for (let n = 0; n < 30; n++) { if (g.talking) { const b = document.querySelector('#talk button'); if (b) b.click(); } g.update(0.05); }
           const ge = GD.guideEnt(C, 'y'), m1 = C.leadMark(); r.lead = !!ge && !!m1 && m1.lead === 1 && m1.x === ge.x && m1.y === ge.y;
           R.drawMini(g); r.miniIn = gold(R.mini, false);
@@ -8833,7 +8833,7 @@ const result = await page.evaluate(async () => {
     }
   }
   { // v0.9.168（使用者定，docs/DAILY.md〈二百四十六〉）地維出現的動畫：斷樁開局就在；斃了共工，碑與地縫照斷樁擺；動畫演一次（Esc 按兩次跳過），演著時提示壓到演完；讀回沒演完的再演
-    const DB = G.DB, E = g.ents, R = g.renderer, s = p.stump, K = WEI.K, keys = ['x', 'y', 'rx', 'ry', 'fx', 'fy', 'bosses', 'trophies', 'feats', 'key2', 'gongStele', 'phos', 'crack', 'wei', 'fight', 'cour', 'codex', 'gold', 'gongLost', 'stump'];
+    const DB = G.DB, E = g.ents, R = g.renderer, s = p.stump, K = WEI.K, keys = ['x', 'y', 'rx', 'ry', 'fx', 'fy', 'bosses', 'trophies', 'feats', 'key2', 'gongStele', 'phos', 'crack', 'crackN', 'wei', 'fight', 'cour', 'codex', 'gold', 'gongLost', 'stump'];
     const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
     const T0 = R.tile, cap = () => (document.getElementById('wei-cap') || {}).textContent || '', skipTxt = () => (document.getElementById('wei-skip') || {}).textContent || '';
     const keydown = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Escape' ? 'Escape' : code, bubbles: true, cancelable: true }));
@@ -8841,13 +8841,13 @@ const result = await page.evaluate(async () => {
     const snap = new Map(); for (let dy = -14; dy <= 14; dy++) for (let dx = -16; dx <= 16; dx++) snap.set((s.x + dx) + ',' + (s.y + dy), w.get(s.x + dx, s.y + dy));
     try {
       for (const [k, ch] of snap) if (ch === '罅' || ch === '碑' || ch === '燐') { const [x, y] = k.split(',').map(Number); w.set(x, y, '草'); }   // 之前的測試立過的碑、縫、燐先拿掉，從頭斃一次
-      p.gongStele = undefined; p.crack = undefined; p.phos = undefined; p.key2 = undefined; p.wei = undefined;
+      p.gongStele = undefined; p.crack = undefined; p.crackN = undefined; p.phos = undefined; p.key2 = undefined; p.wei = undefined;
       const at = [s.x + 9, s.y + 4]; for (let dy = -4; dy <= 5; dy++) for (let dx = -7; dx <= 3; dx++) { const x = at[0] + dx, y = at[1] + dy, d = DB[w.get(x, y)]; if (!(d.walk > 0) || d.kind === 'object' || d.kind === 'water' || d.bog) w.set(x, y, '草'); }
       p.x = p.rx = at[0] - 3; p.y = p.ry = at[1] + 1; E.px = p.x; E.py = p.y; p.sailing = false; p.swimming = false; p.fight = null; p.bosses = { '封豨': { day: 1 }, '修蛇': { day: 1 }, '大風': { day: 1 } };
       WEI.off = false; const pav = g.placePavilion; g.placePavilion = () => null;
       g.startFight('共工', 'none'); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); const e = g.bossEnt(); e.x = e.rx = at[0]; e.y = e.ry = at[1]; e.mode = 'land'; e.shiftT = 0; e.hp = 1; g.kill(e); g.placePavilion = pav;
       const st = p.gongStele, rf = g.crackAt(), held = (document.getElementById('toasts').children.length + document.getElementById('marks').children.length), q = g.weiToasts ? g.weiToasts.length : 0;
-      ok('v0.9.168: slaying Gonggong sets the stele two west and one south of the stump and tears the rift (罅, three slanting cells) right under it; where he fell is kept for the cutscene (p.wei)', !!st && st.x === s.x - 2 && st.y === s.y + 1 && w.get(st.x, st.y) === '碑' && !!rf && rf[0] === s.x && rf[1] === s.y + 1 && w.get(rf[0], rf[1]) === '罅' && w.get(rf[0] + 1, rf[1]) === '罅' && w.get(rf[0] + 2, rf[1] + 1) === '罅' && p.wei && p.wei.todo === 1 && p.wei.at[0] === at[0] && p.wei.at[1] === at[1], { st, rf, wei: p.wei });
+      ok('v0.9.168: slaying Gonggong sets the stele two west and one south of the stump and tears the rift (罅, slanting south-east; seven cells since v0.9.176) right under it; where he fell is kept for the cutscene (p.wei)', !!st && st.x === s.x - 2 && st.y === s.y + 1 && w.get(st.x, st.y) === '碑' && !!rf && rf[0] === s.x && rf[1] === s.y + 1 && p.crackN === 7 && G.RIFT[7].every(([dx, dy]) => w.get(rf[0] + dx, rf[1] + dy) === '罅') && p.wei && p.wei.todo === 1 && p.wei.at[0] === at[0] && p.wei.at[1] === at[1], { st, rf, wei: p.wei });
       ok('v0.9.168: …the toasts of that moment wait until the cutscene is over (nothing on screen yet, held in a queue)', held === 0 && q >= 2, { held, q });
       g.last = performance.now() - 16; g.frameStep(performance.now());
       const c = g.cine, hud = getComputedStyle(document.getElementById('hud')).visibility;
@@ -8882,16 +8882,16 @@ const result = await page.evaluate(async () => {
       p.x = s.x; p.y = s.y - 1; face(0, 1); g.msgText = ''; g.pressGather(); const mStump = g.msgText;
       ok('v0.9.168: afterwards the rift is drawn as a tear with the other length of the cord hanging into it, next to the stump; E on them says what they are', spy.cord >= 1 && spy.tear >= 1 && spy.stump >= 1 && /另一截地維垂在縫裡/.test(mRift) && /天柱的斷樁/.test(mStump), { spy, mRift, mStump });
       if (g.ch2) {   // v0.10.85 兩章同一道地縫：動畫撕的（p.crack）第二章跟著認；第二章舊存檔照碑擺的縫（只記在 p.ch2.crack）本體照舊認，斷樁補在它正上方，不另撕一道
-        const C2 = g.ch2, cr = g.crackAt().slice(), f1 = C2.crack('front'), sync1 = !!f1 && f1[0] === cr[0] && f1[1] === cr[1];
-        p.crack = undefined; C2.st().crack = [cr[0], cr[1] + 3]; for (const [a, b] of [[0, 0], [1, 0], [2, 1]]) { w.set(cr[0] + a, cr[1] + b, '草'); w.set(cr[0] + a, cr[1] + 3 + b, '罅'); }
+        const C2 = g.ch2, cr = g.crackAt().slice(), n0 = p.crackN, f1 = C2.crack('front'), sync1 = !!f1 && f1[0] === cr[0] && f1[1] === cr[1];
+        p.crack = undefined; p.crackN = 3; C2.st().crack = [cr[0], cr[1] + 3]; for (const [a, b] of G.RIFT[7]) w.set(cr[0] + a, cr[1] + b, '草'); for (const [a, b] of G.RIFT[3]) w.set(cr[0] + a, cr[1] + 3 + b, '罅');   // v0.10.94 那份舊存檔的縫已經定了三格（p.crackN 3）
         const r2 = g.crackAt(), keepSt = p.stump; p.stump = undefined; w.set(s.x, s.y, '草'); g.placeStump(); g.tearCrack();
         const one = [...Array(9)].reduce((n, _, i) => n + [...Array(9)].filter((__, j) => w.get(cr[0] - 2 + i, cr[1] - 2 + j) === '罅').length, 0);
         ok('v0.10.85: one rift for both chapters — the rift the cutscene tore (p.crack) is the one chapter two uses; an old chapter-two save whose rift lies elsewhere (only in p.ch2.crack) keeps it: the base reads it, the stump goes right above it, no second rift is torn', sync1 && !!r2 && r2[1] === cr[1] + 3 && !!p.stump && p.stump.x === cr[0] && p.stump.y === cr[1] + 2 && !!p.crack && p.crack[1] === cr[1] + 3 && one === 3, { sync1, r2, stump: p.stump, crack: p.crack, one });
-        for (const [a, b] of [[0, 0], [1, 0], [2, 1]]) { w.set(cr[0] + a, cr[1] + 3 + b, '草'); w.set(cr[0] + a, cr[1] + b, '罅'); } w.set(p.stump.x, p.stump.y, '草'); p.stump = keepSt; w.set(s.x, s.y, '樁'); p.crack = cr; C2.st().crack = [cr[0], cr[1]];
+        for (const [a, b] of G.RIFT[3]) w.set(cr[0] + a, cr[1] + 3 + b, '草'); for (const [a, b] of G.RIFT[7]) w.set(cr[0] + a, cr[1] + b, '罅'); w.set(p.stump.x, p.stump.y, '草'); p.stump = keepSt; w.set(s.x, s.y, '樁'); p.crack = cr; p.crackN = n0; C2.st().crack = [cr[0], cr[1]];
       }
       // 舊存檔（v0.9.168 以前斃過共工：有碑、沒有斷樁與縫）：斷樁補在碑的東北兩格、縫在斷樁正下方，不演動畫
-      for (const [x, y] of [[s.x, s.y], ...[[0, 0], [1, 0], [2, 1]].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy])]) w.set(x, y, '草');
-      p.stump = undefined; p.crack = undefined; p.wei = undefined; g.weiWant = false; g.placeStump(); g.tearCrack();
+      for (const [x, y] of [[s.x, s.y], ...G.RIFT[7].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy])]) w.set(x, y, '草');
+      p.stump = undefined; p.crack = undefined; p.crackN = undefined; p.wei = undefined; g.weiWant = false; g.placeStump(); g.tearCrack();
       ok('v0.9.168: an old save that felled Gonggong before (a stele, no stump, no rift) gets the stump two east and one north of the stele and the rift right under the stump — without the cutscene', !!p.stump && p.stump.x === st.x + 2 && p.stump.y === st.y - 1 && !!g.crackAt() && g.crackAt()[0] === p.stump.x && g.crackAt()[1] === p.stump.y + 1 && !g.weiWant && !g.cine, { stump: p.stump, rift: g.crackAt() });
       { const sv = g.saveObj(); sv.player.wei = Object.assign({}, sv.player.wei || {}, { todo: 1, toasts: [['甲', '乙', 4000], ['丙', null, 4000], 'bad'] }); g.weiToasts = []; g.load(sv);
         const got = (g.weiToasts || []).length, kept = !!(p.wei && p.wei.toasts), want = g.weiWant;
@@ -8924,6 +8924,89 @@ const result = await page.evaluate(async () => {
       if (WEI.on) WEI.skip(); WEI.off = true; EN.set(''); g.weiToasts = []; g.weiWant = false;
       for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
       for (const k of keys) p[k] = keep[k]; E.px = p.x; E.py = p.y; R.camInit = false; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = '');
+    }
+  }
+  { // v0.9.176（使用者定七格，docs/DAILY.md〈二百五十六〉）地縫七格：新撕的七格，從斷樁正下方往東南；舊存檔的三格縫，多出來的四格都還是原本的地才延長，有磚、田就維持三格、有生靈站著下回再看；畫法照格數
+    const R = g.renderer, E = g.ents, keys = ['x', 'y', 'rx', 'ry', 'crack', 'crackN', 'stump', 'gongStele', 'key2', 'phos'];
+    const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
+    const s = p.stump, snap = new Map(), ents0 = E.list.slice();
+    for (let dy = -7; dy <= 9; dy++) for (let dx = -9; dx <= 13; dx++) snap.set((s.x + dx) + ',' + (s.y + dy), w.get(s.x + dx, s.y + dy));
+    try {
+      const shapes = [3, 7].map(n => R.tearOf(n)), geo = [3, 7].every((n, i) => JSON.stringify(shapes[i].cells) === JSON.stringify(G.RIFT[n])) && G.RIFT_N === 7 && shapes[1].len > 6.5 && shapes[1].branches.length > shapes[0].branches.length;
+      ok('v0.9.176: the rift comes in three cells (rifts torn before) and seven (from now on); each tear is drawn along exactly its cells, the seven-cell one longer and with more branching cracks', geo, { c3: shapes[0].cells, c7: shapes[1].cells, b: shapes.map(t => t.branches.length) });
+      for (const [k, ch] of snap) if (ch === '罅' || ch === '碑' || ch === '燐') { const [x, y] = k.split(',').map(Number); w.set(x, y, w.base(x, y) === ch ? '草' : w.base(x, y)); }
+      E.list = E.list.filter(e => Math.max(Math.abs(e.x - s.x), Math.abs(e.y - s.y)) > 16);
+      p.x = p.rx = s.x - 7; p.y = p.ry = s.y + 7; p.key2 = p.key2 || { day: 1 }; p.crack = undefined; p.crackN = undefined; p.gongStele = undefined; p.phos = undefined;
+      g.placePillarStele(); const rf = g.tearCrack(), cells = rf ? G.RIFT[7].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy]) : [];
+      ok('v0.9.176: a fresh rift is seven cells slanting south-east from right under the stump (p.crackN 7); the stele stays two west and one south of the stump', !!rf && rf[0] === s.x && rf[1] === s.y + 1 && p.crackN === 7 && g.crackN() === 7 && cells.every(([x, y]) => w.get(x, y) === '罅') && !!p.gongStele && p.gongStele.x === s.x - 2, { rf, n: p.crackN, st: p.gongStele });
+      const more = cells.slice(3), reset = () => { for (const [x, y] of more) w.set(x, y, w.base(x, y)); p.crackN = undefined; }, three = () => cells.slice(0, 3).every(([x, y]) => w.get(x, y) === '罅') && more.every(([x, y]) => w.get(x, y) !== '罅');
+      reset(); const r3 = g.crackN(); g.tearCrack();
+      ok('v0.9.176: an old save’s three-cell rift (no p.crackN) counts as three, and when it is loaded with the four further cells still the land as generated it grows to seven', r3 === 3 && p.crackN === 7 && cells.every(([x, y]) => w.get(x, y) === '罅'), { r3, n: p.crackN });
+      reset(); w.set(more[1][0], more[1][1], '磚'); g.tearCrack(); const brick = p.crackN === 3 && g.crackN() === 3 && w.get(more[1][0], more[1][1]) === '磚' && three();
+      g.tearCrack(); const once = p.crackN === 3 && w.get(more[1][0], more[1][1]) === '磚';
+      reset(); w.set(more[2][0], more[2][1], '田'); g.tearCrack(); const field = p.crackN === 3 && w.get(more[2][0], more[2][1]) === '田' && three();
+      reset(); w.set(more[0][0], more[0][1], '土'); g.tearCrack(); const dug = p.crackN === 7;
+      ok('v0.9.176: …a brick or a field on any of them keeps it three cells and leaves them be (decided once and kept), while bare earth left from digging does not stop it', brick && once && field && dug, { brick, once, field, dug });
+      reset(); const deer = E.add('鹿', more[3][0], more[3][1], {}); g.tearCrack(); const wait = p.crackN === undefined && g.crackN() === 3 && three();
+      E.remove(deer); g.tearCrack(); const sv = g.saveObj();
+      ok('v0.9.176: …a creature standing there only puts it off (three cells for now, seven the next time); the save keeps the length (crackN)', wait && p.crackN === 7 && sv.player.crackN === 7, { wait, n: p.crackN, saved: sv.player.crackN });
+      for (const [x, y] of cells) w.set(x, y, w.base(x, y)); p.crack = undefined; p.crackN = undefined;
+      const allow = new Set(G.RIFT[3].map(([dx, dy]) => (rf[0] + dx) + ',' + (rf[1] + dy))); g.siteFlat = (x, y) => allow.has(x + ',' + y);
+      const rf3 = g.tearCrack(); delete g.siteFlat;
+      ok('v0.9.176: only where seven cells cannot fit within six tiles of the stump does a fresh rift fall back to three (p.crackN 3)', !!rf3 && rf3[0] === rf[0] && rf3[1] === rf[1] && p.crackN === 3 && three(), { rf3, n: p.crackN });
+      for (const [x, y] of cells) w.set(x, y, '罅'); p.crack = [rf[0], rf[1]]; p.crackN = 7;
+      const spy = { n: 0, glyph: null }, dt = R.drawTear, dg = R.drawGlyph;
+      R.drawTear = function (px, py, T, side, t, n) { spy.n = n; spy.px = px; spy.T = T; return dt.apply(this, arguments); };
+      R.drawGlyph = function (ch, col, x, y) { if (ch === '罅') spy.glyph = [x, y]; return dg.apply(this, arguments); };
+      try { p.x = p.rx = s.x; p.y = p.ry = s.y + 5; R.camInit = false; g.last = performance.now() - 16; g.frameStep(performance.now()); } finally { R.drawTear = dt; R.drawGlyph = dg; }
+      const gx = spy.glyph && spy.T ? (spy.glyph[0] - spy.px) / spy.T : null;
+      ok('v0.9.176: the renderer draws the seven-cell tear and writes 罅 past its south-east end', spy.n === 7 && gx !== null && Math.abs(gx - R.tearOf(7).glyph[0]) < 0.01, { n: spy.n, gx });
+    } finally {
+      delete g.siteFlat; E.list = ents0;
+      for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
+      for (const k of keys) p[k] = keep[k]; E.px = p.x; E.py = p.y; R.camInit = false;
+    }
+  }
+  if (g.ch2) { // v0.10.94（第一章 v0.9.176 七格，docs/DAILY.md〈二百五十六〉）紙背那一面：七格的縫照真的鏡像（斷樁那一頭在東），三格的舊縫照舊；紙背生成的參考點不動；黃獸蹲在縫的兩頭；漏光三團；舊縫延長時紙背跟著換，紙背新撕開的格上有你擺的東西就不長、有生靈站著就下回再看
+    const C = g.ch2, R = g.renderer, E = g.ents, keys = ['x', 'y', 'rx', 'ry', 'crack', 'crackN', 'stump', 'gongStele', 'key2', 'phos', 'ch2'];
+    const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
+    const s = p.stump, snap = new Map(), ents0 = E.list.slice(), back0 = C.back, bents0 = C.backEnts;
+    for (let dy = -7; dy <= 9; dy++) for (let dx = -9; dx <= 13; dx++) snap.set((s.x + dx) + ',' + (s.y + dy), w.get(s.x + dx, s.y + dy));
+    try {
+      for (const [k, ch] of snap) if (ch === '罅' || ch === '碑' || ch === '燐') { const [x, y] = k.split(',').map(Number); w.set(x, y, w.base(x, y) === ch ? '草' : w.base(x, y)); }
+      E.list = E.list.filter(e => Math.max(Math.abs(e.x - s.x), Math.abs(e.y - s.y)) > 16); C.back = null; C.backEnts = null;
+      p.x = p.rx = s.x - 7; p.y = p.ry = s.y + 7; p.key2 = p.key2 || { day: 1 }; p.crack = undefined; p.crackN = undefined; p.gongStele = undefined; p.phos = undefined; p.ch2 = {};
+      g.placePillarStele(); const rf = g.tearCrack(), B = C.ensureBack(), mir = G.RIFT[7].map(([dx, dy]) => [-(rf[0] + dx), rf[1] + dy]), a = C.crack('back');
+      const shape = !!B && B.riftN === 7 && mir.every(([x, y]) => B.get(x, y) === '罅') && JSON.stringify(C.cells('back').map(q => q.join()).sort()) === JSON.stringify(mir.map(q => q.join()).sort()) && a[0] === -rf[0] - 2 && a[1] === rf[1] && B.get(a[0], a[1]) !== '罅' && B.get(a[0] + 2, a[1] + 1) !== '罅';
+      ok('v0.10.94: on the back of the paper the seven-cell rift is the true mirror of the one above (the stump end to the east); the back’s own landmarks stay put — its reference point is still the old first cell', shape, { a, n: B && B.riftN });
+      const RD = C.riftDraw('back'), RF = C.riftDraw('front'), T7 = R.tearOf(7);
+      ok('v0.10.94: …the tear on the back is drawn mirrored around the same hole (in the same place as before), 罅 written past its west end; three patches of light leak along it', !!RD && RD.mirror && RD.n === 7 && Math.abs(RD.x - (a[0] + 1.5)) < 1e-9 && B.get(RD.cell[0], RD.cell[1]) === '罅' && !RF.mirror && RF.n === 7 && T7.lights.length === 3 && T7.lights.every(l => l.r <= 2.8), { RD, RF });
+      const yc = C.yellowCells(), xs = mir.map(q => q[0]), okY = (q) => { const d = G.DB[B.get(q[0], q[1])]; return !!d && d.walk > 0 && d.kind !== 'water' && B.get(q[0], q[1]) !== '罅'; };
+      ok('v0.10.94: …the two yellow beasts crouch past the two ends of the long rift (west one first, the one that leads is the east one), each on open ground', yc.length === 2 && yc[0][0] < Math.min(...xs) && yc[1][0] > Math.max(...xs) && yc.every(okY), { yc, xs: [Math.min(...xs), Math.max(...xs)] });
+      // 舊存檔：三格、沒記格數、紙背已經生好（照舊三格不對調）→ 讀進來延長成七格，紙背跟著換
+      const more = G.RIFT[7].slice(3).map(([dx, dy]) => [rf[0] + dx, rf[1] + dy]), old3 = () => { for (const [x, y] of more) w.set(x, y, w.base(x, y)); p.crackN = undefined; C.back = null; C.backEnts = null; return C.ensureBack(); };
+      let B3 = old3(); const was3 = B3.riftN === 3 && B3.get(a[0], a[1]) === '罅' && B3.get(a[0] + 2, a[1] + 1) === '罅' && !C.riftDraw('back').mirror;
+      g.tearCrack(); const grown = p.crackN === 7 && B3.riftN === 7 && mir.every(([x, y]) => B3.get(x, y) === '罅') && B3.get(a[0], a[1]) !== '罅' && B3.get(a[0] + 2, a[1] + 1) !== '罅';
+      ok('v0.10.94: an old save whose three-cell rift (not mirrored on the back) grows to seven when loaded turns over on the back as well: the back’s rift becomes the seven-cell mirror', was3 && grown, { was3, grown, n: p.crackN });
+      B3 = old3(); const nb = mir.find(([x, y]) => !G.RIFT[3].some(([dx, dy]) => -(rf[0] + dx) === x && rf[1] + dy === y) && B3.get(x, y) !== '罅'); B3.set(nb[0], nb[1], '燈'); g.tearCrack();
+      const never = p.crackN === 3 && B3.riftN === 3 && B3.get(nb[0], nb[1]) === '燈' && more.every(([x, y]) => w.get(x, y) !== '罅');
+      B3 = old3(); const bug = C.backEnts.add('蠹', nb[0], nb[1], {}); g.tearCrack(); const wait = p.crackN === undefined && B3.riftN === 3; C.backEnts.remove(bug); g.tearCrack(); const later = p.crackN === 7 && B3.riftN === 7;
+      ok('v0.10.94: …but if something of yours stands on one of the back’s new rift cells it stays three cells on both sides, and a creature there only puts it off', never && wait && later, { never, wait, later, nb });
+      // 在紙背畫：七格照鏡像畫、三團光
+      C.back = null; C.backEnts = null; const B7 = C.ensureBack(); p.crackN = 7; for (const [x, y] of G.RIFT[7].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy])) w.set(x, y, '罅');
+      const fuel0 = p.worn['帽'] && p.worn['帽'].fuel; C.noCut = true; C.cross('back'); C.noCut = false;
+      const spy = { n: 0, mirror: null, lights: 0 }, dt = R.drawTear, lm = R.lightMap;
+      R.drawTear = function (px, py, T, side, t, n, mirror) { spy.n = n; spy.mirror = mirror; spy.side = side; return dt.apply(this, arguments); };
+      R.lightMap = function (gg, ox, oy, x0, x1, y0, y1, lights) { spy.lights = lights.filter(l => l.c && l.c[0] === 239 && l.c[1] === 229).length; return lm.apply(this, arguments); };
+      try { p.x = p.rx = a[0] + 1; p.y = p.ry = a[1] + 2; R.camInit = false; g.last = performance.now() - 16; g.frameStep(performance.now()); } finally { R.drawTear = dt; R.lightMap = lm; }
+      const under = g.under(); C.noCut = true; C.cross('front'); C.noCut = false; if (fuel0 !== undefined && p.worn['帽']) p.worn['帽'].fuel = fuel0;
+      ok('v0.10.94: …and down there the renderer draws it mirrored, seven cells, with three patches of leaking light', under && spy.side === 'back' && spy.n === 7 && spy.mirror === true && spy.lights === 3, spy);
+      const mid = C.cells('front')[C.riftN() >> 1];
+      ok('v0.10.94: the skylights (after 透) centre over the middle of the rift (the fourth of seven cells)', !!mid && mid[0] === rf[0] + 3 && mid[1] === rf[1] + 1, mid);
+    } finally {
+      E.list = ents0; C.back = back0; C.backEnts = bents0;
+      for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
+      for (const k of keys) p[k] = keep[k]; E.px = p.x; E.py = p.y; R.camInit = false;
     }
   }
   { // v0.9.169（使用者「好的我們往下走」，docs/DAILY.md〈二百四十六〉〈二百四十七〉）鋪墊乙丙：玄武立極時說紙背四角的繩；立冬頭三天的不周風；頭一回抬頭看見北斗
