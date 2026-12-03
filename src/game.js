@@ -8537,10 +8537,10 @@
       if (!this.markZoomAt || now - this.markZoomAt > 1000) { this.markZoomAt = now; const z = parseFloat(getComputedStyle($('marks')).zoom); this.markZ = z > 0 ? z : 1; }
       return this.markZ || 1;
     }
-    markHud(now) {   // 紙籤、名籤、題字盡量不蓋住的介面（hudRects 之外，加上觸控鈕、同伴、經珠、膽氣、成就、船艙、正上方的提示、引路框）；半息量一次
+    markHud(now) {   // 紙籤、名籤、題字盡量不蓋住的介面（hudRects 之外，加上觸控鈕、同伴、經珠、膽氣、成就、船艙、正上方的提示、引路框；v0.9.181 補：第二章守紙那一條，第一章沒有這一條）；半息量一次
       if (!this.markHudAt || now - this.markHudAt > MARK_HUD_MS) {
         this.markHudAt = now; const out = this.hudRects();
-        for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut']) for (const e of document.querySelectorAll(q)) {
+        for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut', '#flipbar']) for (const e of document.querySelectorAll(q)) {
           if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: q });
         }
         const v = $('vitals'), vu = v && !v.closest('.hidden') && this.unionRect(v); if (vu) out.push(Object.assign(vu, { sel: '#vitals*' }));   // 命條底下的名字與數字伸出 #vitals 外面
@@ -8593,22 +8593,31 @@
       const put = (m, l, t) => { l = Math.round(l); t = Math.round(t); if (m.l !== l || m.t !== t) { const first = m.l === undefined; m.l = l; m.t = t; m.el.style.left = (l / z) + 'px'; m.el.style.top = (t / z) + 'px'; if (first) requestAnimationFrame(() => m.el.classList.add('placed')); } };   // 頭一回直接擺上（不從左上角滑過來），之後挪才帶過場
       const meBox = { l: px - T * 0.6, t: py - T * 0.6, r: px + T * 0.6, b: py + T * 0.6 }, tels = new Map();
       for (const m of L) if (m.k === 'slip' && m.tel) { const q = this.markTel(m); if (q) tels.set(m, q); }
-      // 辛1：身旁的紙籤——右肩往上疊；擋到介面、出了畫面就擺左邊，再不行擺在你底下往下疊
+      // 辛1：身旁的紙籤——右肩往上疊；擋到介面、出了畫面就擺左邊，再不行擺在你底下往下疊（v0.9.181 補：兩旁都擠就擺你正上方、正下方；兩旁那一疊出了畫面就整疊挪回來，比畫面還高就最舊的先淡掉）
       const own = L.filter(m => m.k === 'slip' && !tels.has(m)), box = (m) => ({ l: m.l, t: m.t, r: m.l + m.w, b: m.t + m.h }), ownB = [];
       const was = L.filter(m => (m.k !== 'slip' || tels.has(m)) && !m.gone && m.l !== undefined).map(box);   // v0.9.174 名籤、題字、狀態類紙籤上一幀擺在哪，連同題字圈住的那一格：身旁的紙籤也讓開，不疊在一起
       for (const m of L) if (m.k === 'event' && !m.gone && m.at2 && m.at2.ring) { const { sx, sy, ring } = m.at2; was.push({ l: sx - ring, t: sy - ring, r: sx + ring, b: sy + ring }); }
       if (own.length) {
         let best = null;
-        for (const [side, dir] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-          let y = dir > 0 ? py - T * 0.25 : py + T * 0.75, n = 0; const pos = [];
+        for (const [side, dir] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [0, 1], [0, -1]]) {   // v0.9.181 補：左右四處都碰到介面時，也試你的正上方、正下方（手機字放大以後兩旁常擠）
+          let y = side ? (dir > 0 ? py - T * 0.25 : py + T * 0.75) : (dir > 0 ? py - T * 0.6 - 6 : py + T * 0.6 + 6), n = 0, out = 0; const pos = [];
           for (let i = own.length - 1; i >= 0; i--) {   // 最新的貼著你
-            const m = own[i], l = side > 0 ? px + T * 0.8 : px - T * 0.8 - m.w, t = dir > 0 ? y - m.h : y, a = { l, t, w: m.w, h: m.h };
+            const m = own[i], l = side > 0 ? px + T * 0.8 : side < 0 ? px - T * 0.8 - m.w : cl(px - m.w / 2, M, W - M - m.w), t = dir > 0 ? y - m.h : y;
             y = dir > 0 ? t - 6 : t + m.h + 6; pos[i] = [l, t];
-            if (l < M || l + m.w > W - M || t < M || t + m.h > H - M) n += 10; n += (hud.filter(q => hit(a, q)).length + was.filter(q => hit(a, q)).length) * 3;
           }
-          const key = side + ',' + dir, sc = n * 100 + (side < 0 ? 1 : 0) + (dir < 0 ? 2 : 0) - (this.slipAt === key ? 50 : 0); if (!best || sc < best[0]) best = [sc, pos, key];   // 跟上一幀同一邊的多算一點：兩邊一樣擠時不來回跳
+          if (side) {   // v0.9.181 補：兩旁那一疊出了畫面上緣或下緣，整疊挪回畫面裡（兩旁本來就讓開你那一格，挪了也不蓋住你）；比畫面還高就不挪
+            let top = Infinity, bot = -Infinity; pos.forEach(([, t], i) => { top = Math.min(top, t); bot = Math.max(bot, t + own[i].h); });
+            const d = top < M ? M - top : bot > H - M ? H - M - bot : 0; if (d && bot - top <= H - 2 * M) for (const q of pos) q[1] += d;
+          }
+          pos.forEach(([l, t], i) => {   // v0.9.181 補：介面照蓋住這張的多少算（擦到邊一點算一點、整張壓在底下算滿），不再只數碰到幾個；別的名籤、題字照舊碰到就整張算
+            const m = own[i], a = { l, t, w: m.w, h: m.h }, A = Math.max(1, m.w * m.h); if (l < M || l + m.w > W - M || t < M || t + m.h > H - M) { n += 10; out++; }
+            for (const q of hud) if (hit(a, q)) n += 3 * Math.min(1, 0.25 + (Math.min(l + m.w, q.r) - Math.max(l, q.l)) * (Math.min(t + m.h, q.b) - Math.max(t, q.t)) / A);
+            n += was.filter(q => hit(a, q)).length * 3;
+          });
+          const key = side + ',' + dir, sc = n * 100 + (side < 0 ? 1 : 0) + (dir < 0 ? 2 : 0) + (side ? 0 : 4) - (this.slipAt === key ? 50 : 0); if (!best || sc < best[0]) best = [sc, pos, key, out];   // 跟上一幀同一邊的多算一點：兩邊一樣擠時不來回跳
         }
         this.slipAt = best[2]; own.forEach((m, i) => { put(m, best[1][i][0], best[1][i][1]); ownB.push(box(m)); });
+        const live = own.filter(m => !m.gone); if (best[3] && live.length > 1 && live.length === own.length) this.unmark(live[0], true);   // v0.9.181 補：一疊比畫面還高、怎麼擺都有一張出了畫面：最舊的先淡掉（最新的留著；一次淡一張，淡完重擺再看）
       } else this.slipAt = null;
       // 辛1 狀態類：貼著那一條（同一條的往下疊），朱線從籤邊連到那一條
       const groups = new Map(), placedS = []; for (const [m, q] of tels) { const g = groups.get(q.e) || []; g.push([m, q]); groups.set(q.e, g); }
