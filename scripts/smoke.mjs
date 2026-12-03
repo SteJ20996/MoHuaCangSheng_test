@@ -10284,6 +10284,7 @@ try {
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, C = g.ch2, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
         if (!C || !C.askCrack) return { skip: true };
+        C.mode = 'full';   // 后土、噎鳴只在整章才有（Steam；v0.10.35）：正式服的網頁版預設只到第一段，這裡照整章量（同 v0.10.66 的作法）
         w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (window.CH2_GUIDE) CH2_GUIDE.off = true;
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
         const ctr = (x, y) => { const t = g.tileRect(x, y); return [t.left + t.size / 2, t.top + t.size / 2]; }, me = () => ctr(p.rx, p.ry), tk = document.getElementById('talk'), tx = document.getElementById('talk-text'), pn = () => V(document.querySelector('#talk > .panel'));
