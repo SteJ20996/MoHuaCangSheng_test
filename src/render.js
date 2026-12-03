@@ -696,29 +696,29 @@
       ctx.save(); ctx.strokeStyle = 'rgba(244,247,250,' + (0.6 * a) + ')'; ctx.lineWidth = 1.5;
       for (let i = 0; i < 28; i++) { const x = ((i * 97) % 100) / 100 * w, sp = 0.6 + ((i * 37) % 10) / 10, y = h + 80 - ((now * 700 * sp + i * 131) % (h + 200)); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 70 * sp); ctx.stroke(); }
       ctx.restore();
-      const bw = Math.min(360, w - 32), bx = (w - bw) / 2;   // 字幕放在下方（上方有狀態列與提示）
+      const bw = Math.min(window.EN && EN.on ? 400 : 360, w - 32), bx = (w - bw) / 2;   // 字幕放在下方（上方有狀態列與提示）；v0.9.181 字不低於 13 點，外文那一行長，框寬一點
       if (window.EN && EN.ja) {   // v0.9.98 日文：原文照留，底下一行訓讀
         const by = h - 138;
         ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(243,235,216,0.88)'; ctx.fillRect(bx, by, bw, 70);
         ctx.fillStyle = '#1c1a17'; ctx.font = 'bold 16px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('摶扶搖而上者九萬里', w / 2, by + 14);
-        ctx.font = '12px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.fillText('扶揺に摶ちて上る者九万里（《荘子》）', w / 2, by + 32);
+        ctx.font = '13px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.fillText('扶揺に摶ちて上る者九万里（《荘子》）', w / 2, by + 32);
         ctx.fillStyle = 'rgba(28,26,23,0.18)'; ctx.fillRect(bx + 12, by + 45, bw - 24, 4); ctx.fillStyle = '#9b3a2a'; ctx.fillRect(bx + 12, by + 45, (bw - 24) * k, 4);
-        ctx.font = '11px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.textAlign = 'left'; ctx.fillText('北冥', bx + 10, by + 60); ctx.textAlign = 'right'; ctx.fillText('南冥', bx + bw - 10, by + 60); ctx.restore();
+        ctx.font = '13px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.textAlign = 'left'; ctx.fillText('北冥', bx + 10, by + 60); ctx.textAlign = 'right'; ctx.fillText('南冥', bx + bw - 10, by + 60); ctx.restore();
         return;
       }
       if (window.EN && EN.on) {   // v0.9.86 英文：原文照留，底下一行自己譯的英文；北冥南冥寫在進度條底下
         const by = h - 138;
         ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(243,235,216,0.88)'; ctx.fillRect(bx, by, bw, 70);
         ctx.fillStyle = '#1c1a17'; ctx.font = 'bold 16px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('摶扶搖而上者九萬里', w / 2, by + 14);
-        ctx.font = 'italic 12px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.fillText('“It rides the whirlwind up ninety thousand li.” (Zhuangzi)', w / 2, by + 32);
+        ctx.font = 'italic 13px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.fillText('“It rides the whirlwind up ninety thousand li.” (Zhuangzi)', w / 2, by + 32);
         ctx.fillStyle = 'rgba(28,26,23,0.18)'; ctx.fillRect(bx + 12, by + 45, bw - 24, 4); ctx.fillStyle = '#9b3a2a'; ctx.fillRect(bx + 12, by + 45, (bw - 24) * k, 4);
-        ctx.font = '11px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.textAlign = 'left'; ctx.fillText('Northern Darkness', bx + 10, by + 60); ctx.textAlign = 'right'; ctx.fillText('Southern Darkness', bx + bw - 10, by + 60); ctx.restore();
+        ctx.font = '13px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.textAlign = 'left'; ctx.fillText('Northern Darkness', bx + 10, by + 60); ctx.textAlign = 'right'; ctx.fillText('Southern Darkness', bx + bw - 10, by + 60); ctx.restore();
         return;
       }
       const by = h - 120;
       ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(243,235,216,0.88)'; ctx.fillRect(bx, by, bw, 52);
       ctx.fillStyle = '#1c1a17'; ctx.font = 'bold 18px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L('摶扶搖而上者九萬里'), w / 2, by + 18);
-      ctx.font = '12px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.textAlign = 'left'; ctx.fillText(L('北冥'), bx + 10, by + 40); ctx.textAlign = 'right'; ctx.fillText(L('南冥'), bx + bw - 10, by + 40);
+      ctx.font = '13px ' + FONT; ctx.fillStyle = '#4a4238'; ctx.textAlign = 'left'; ctx.fillText(L('北冥'), bx + 10, by + 40); ctx.textAlign = 'right'; ctx.fillText(L('南冥'), bx + bw - 10, by + 40);
       ctx.fillStyle = 'rgba(28,26,23,0.18)'; ctx.fillRect(bx + 44, by + 38, bw - 88, 4); ctx.fillStyle = '#9b3a2a'; ctx.fillRect(bx + 44, by + 38, (bw - 88) * k, 4); ctx.restore();
     }
     brushRect(x, y, s, color, lw) {
@@ -1247,9 +1247,10 @@
       if (world.plaques && world.plaques.size) for (const [k, nm] of world.plaques) {   // 門上的匾（v0.9.26）：一塊朱漆小匾橫在門楣上，金字
         const [x, y] = U.unkey(k); if (x < x0 || x > x1 || y < y0 || y > y1) continue;
         const out = [[0, 1], [0, -1], [1, 0], [-1, 0]].find(([dx, dy]) => world.passable(x + dx, y + dy) && !world.houseRoom(x + dx, y + dy)) || [0, -1];   // 掛在門朝屋外的那一邊
-        const bw = T * 0.88, bh = T * 0.34, bx = ox + (x + 0.5 + out[0] * 0.5) * T - bw / 2, by = oy + (y + 0.5 + out[1] * 0.5) * T - bh / 2;
-        ctx.save(); ctx.fillStyle = '#6b2a1f'; ctx.strokeStyle = '#3a160f'; ctx.lineWidth = 1; ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
-        ctx.fillStyle = '#efd38a'; ctx.font = 'bold ' + Math.round(T * 0.26) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L(nm), bx + bw / 2, by + bh / 2 + 1); ctx.restore();
+        ctx.save(); ctx.font = 'bold ' + Math.round(T * 0.33) + 'px ' + FONT;   // v0.9.181 匾上的字照標準視角（一格 40 點）不小於 13 點；匾照字寬放長
+        const tw = ctx.measureText(L(nm)).width, bw = Math.max(T * 0.88, tw + T * 0.24), bh = T * 0.42, bx = ox + (x + 0.5 + out[0] * 0.5) * T - bw / 2, by = oy + (y + 0.5 + out[1] * 0.5) * T - bh / 2;
+        ctx.fillStyle = '#6b2a1f'; ctx.strokeStyle = '#3a160f'; ctx.lineWidth = 1; ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+        ctx.fillStyle = '#efd38a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(L(nm), bx + bw / 2, by + bh / 2 + 1); ctx.restore();
       }
       if (world.locust) this.drawLocust(world.locust, ox, oy, T, now);   // 要落下來的蝗群（v0.9.19）在田上空盤旋
       // —— 霧障：一片片白霧順著風飄
@@ -1421,7 +1422,7 @@
         m.fillStyle = g.world.isBurning(x, y) ? MINI['火'] : (MINI[ch] || '#999');
         m.fillRect(i * px, j * px, px + 0.5, px + 0.5);
       }
-      m.font = '11px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillStyle = '#1c1a17';
+      m.font = Math.ceil(13 * S / Math.max(1, this.mini.clientWidth || S)) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillStyle = '#1c1a17';   // v0.9.181 小地圖的地標字 11 → 13 點（照畫在畫面上的大小：畫布 150 點、扣掉框只剩 146）
       for (const pl of g.world.places) {
         if (!pl.seen) continue;
         const i = pl.x + (pl.w - 1) / 2 - p.x + half, j = pl.y + (pl.h - 1) / 2 - p.y + half;
@@ -1461,6 +1462,7 @@
     // 全圖：走過的地方才有墨，地標蓋朱印（v0.7：紙大到 2500×2500，地圖照走過的範圍縮放——只在本島時跟以前一樣大，出了海就拉遠）
     drawBigMap(g, cv) {
       const w = g.world, p = g.player, S = cv.width, m = cv.getContext('2d'), CHK = 16;
+      const MIN13 = Math.ceil(13 * S / Math.max(1, cv.clientWidth || S)), K13 = MIN13 / 13;   // v0.9.181 使用者定字不低於 13 點：畫布 608 點、畫在畫面上常只剩四、五百點，圖上的字照實際顯示的大小換算
       let x0 = -G.HOME_R, y0 = -G.HOME_R, x1 = G.HOME_R, y1 = G.HOME_R;
       for (const k of w.explored.keys()) { const [cx, cy] = U.unkey(k); x0 = Math.min(x0, cx * CHK); y0 = Math.min(y0, cy * CHK); x1 = Math.max(x1, cx * CHK + CHK - 1); y1 = Math.max(y1, cy * CHK + CHK - 1); }
       x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
@@ -1473,7 +1475,7 @@
       const zm = Math.pow(2, g.mapZoom || 0), fitN = N;   // v0.8.24 使用者要的放大縮小：第 0 檔看得到走過的全部，每放大一檔範圍減半；放大時以你為中心（拖曳、方向鍵挪 g.mapPan）
       if (zm > 1) { N = Math.max(MAP_MIN_N, Math.round(fitN / zm)); const pan = g.mapPan || { x: 0, y: 0 }; ox = Math.round(p.x + pan.x - N / 2); oy = Math.round(p.y + pan.y - N / 2); }
       const px = S / N;
-      const X = (x) => (x - ox) * px, Y = (y) => (y - oy) * px, F = (k, min) => Math.max(min, Math.min(MAP_FONT_MAX, Math.round(px * k))) + 'px ' + FONT;   // v0.8.24：放大時地標、人、北這些字不跟著無限變大
+      const X = (x) => (x - ox) * px, Y = (y) => (y - oy) * px, F = (k, min) => Math.max(min, MIN13, Math.min(MAP_FONT_MAX, Math.round(px * k))) + 'px ' + FONT;   // v0.8.24：放大時地標、人、北這些字不跟著無限變大
       this.mapView = { ox, oy, N, px, zoom: zm, fitN };   // 測試看得到這張圖畫了多大的範圍
       // 底：走過的地形畫在一張快取的畫布上，範圍、看過的格數、地上的字一變才重畫
       const key = ox + ',' + oy + ',' + N + ',' + S + ',' + w.explored.size + ',' + w.ver + ',' + (window.I18N && window.I18N.hans ? 1 : 0);   // 同一塊裡多看見幾格不會改 key，所以另外每兩秒重畫一次
@@ -1502,7 +1504,7 @@
       for (const f of w.fogs.values()) for (const k of f.cells) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillRect(X(x), Y(y), px + 0.4, px + 0.4); }
       m.textAlign = 'center'; m.textBaseline = 'middle';
       // 外島：登上過的寫島名（v0.7）
-      for (const id in (p.isles || {})) { const [ci, cj] = U.unkey(id), isl = G.isleAt(ci, cj, w.seed); if (!isl) continue; m.font = F(5, 12); m.fillStyle = 'rgba(28,26,23,0.8)'; m.fillText(LN(isl.name), X(isl.cx), Y(isl.cy - isl.R * 0.85)); }
+      for (const id in (p.isles || {})) { const [ci, cj] = U.unkey(id), isl = G.isleAt(ci, cj, w.seed); if (!isl) continue; m.font = F(5, 13); m.fillStyle = 'rgba(28,26,23,0.8)'; m.fillText(LN(isl.name), X(isl.cx), Y(isl.cy - isl.R * 0.85)); }
       // v0.8.27 第三版：登上過的陸塊寫玩家取的名字；點亮的傳送點畫一個小圈
       if (G.GEN >= 3) {
         const ms = G.masses(w.seed).list; m.font = F(7, 14); m.fillStyle = 'rgba(28,26,23,0.82)';
@@ -1517,7 +1519,7 @@
       }
       for (const z of heard) {   // 聽說了的巢穴：虛線圈＋名字打問號
         m.save(); m.setLineDash([6, 6]); m.strokeStyle = 'rgba(122,52,34,0.6)'; m.lineWidth = 1.5; m.beginPath(); m.arc(X(z.x + 0.5), Y(z.y + 0.5), Math.max(6, (z.ext || z.r) * px), 0, 7); m.stroke(); m.restore();
-        m.font = F(6, 12); m.fillStyle = 'rgba(122,52,34,0.75)'; m.fillText(window.EN && EN.ja ? LN(z.name) + '？' : window.EN && EN.on ? LN(z.name) + '?' : L(z.name + '？'), X(z.x + 0.5), Y(z.y + 0.5));
+        m.font = F(6, 13); m.fillStyle = 'rgba(122,52,34,0.75)'; m.fillText(window.EN && EN.ja ? LN(z.name) + '？' : window.EN && EN.on ? LN(z.name) + '?' : L(z.name + '？'), X(z.x + 0.5), Y(z.y + 0.5));
       }
       if (foc) {   // 指路（v0.9.8）：朱紅實線圈住那一處，從你這裡拉一條虛線過去
         const fx = X(foc.x + 0.5), fy = Y(foc.y + 0.5), R = Math.max(9, (foc.ext || foc.r) * px);
@@ -1525,30 +1527,30 @@
         m.setLineDash([5, 5]); m.lineWidth = 1.6; m.beginPath(); m.moveTo(X(p.x + 0.5), Y(p.y + 0.5)); m.lineTo(fx, fy); m.stroke(); m.restore();
       }
       // 碑
-      m.font = F(2.6, 9); m.fillStyle = '#1c1a17';
+      m.font = F(2.6, 13); m.fillStyle = '#1c1a17';
       for (const s of w.steles.values()) if (w.isSeen(s.x, s.y)) m.fillText('碑', X(s.x + 0.5), Y(s.y + 0.5));
       if (w.bags && w.bags.size) {   // v0.10.54 地上的小囊（囊滿擱下的、扔的）：看過的地方寫一個「囊」，扔的那種淡一點（十九日會散）；荷包不標
-        const rb = Math.min(11, Math.max(8, px * 1.1)); m.font = 'bold ' + Math.round(rb * 1.3) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle';   // 小小一枚褐底印，地圖拉遠也看得見
+        const rb = Math.max(MIN13 / 1.3, Math.min(11, Math.max(8, px * 1.1))); m.font = 'bold ' + Math.max(MIN13, Math.round(rb * 1.3)) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle';   // 小小一枚褐底印，地圖拉遠也看得見
         for (const k of w.bags.keys()) { const [x, y] = U.unkey(k); if (w.get(x, y) !== '囊' || !w.isSeen(x, y)) continue;
           const bx = X(x + 0.5), by = Y(y + 0.5); m.globalAlpha = w.tossed && w.tossed.has(k) ? 0.55 : 1;
           m.fillStyle = '#7a4a26'; m.beginPath(); m.arc(bx, by, rb, 0, 7); m.fill(); m.strokeStyle = '#f7efe0'; m.lineWidth = 1.2; m.stroke();
           m.fillStyle = '#f7efe0'; m.fillText(L('囊'), bx, by + 0.5); }
         m.globalAlpha = 1;
       }
-      if (w.plaques && w.plaques.size) { m.font = F(2.6, 9); m.fillStyle = '#9b3a2a'; for (const [k, nm] of w.plaques) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillText(L(nm), X(x + 0.5), Y(y - 0.8)); } }   // 掛了匾的屋子寫屋名（v0.9.26）
+      if (w.plaques && w.plaques.size) { m.font = F(2.6, 13); m.fillStyle = '#9b3a2a'; for (const [k, nm] of w.plaques) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillText(L(nm), X(x + 0.5), Y(y - 0.8)); } }   // 掛了匾的屋子寫屋名（v0.9.26）
       // 地標：大字 + 朱印名
       const k2 = Math.max(1, 3 / Math.max(px, 0.01));   // 拉遠時地標別縮到看不見
       for (const pl of w.places) {
         if (!pl.seen) continue;
         const cx = X(pl.x + pl.w / 2), cy = Y(pl.y + pl.h / 2), u = Math.max(px, 0.75);
-        m.font = F(4.2, 11); m.fillStyle = pl.ch ? (DB[pl.ch].ink) : '#5a3e2b';
+        m.font = F(4.2, 13); m.fillStyle = pl.ch ? (DB[pl.ch].ink) : '#5a3e2b';
         m.fillText(L(pl.ch || '村'), cx, cy);
         if (k2 > 3.5) continue;   // 拉得很遠時只寫地標字，不蓋印
         const read = p.places && p.places[pl.id] === 2;
         m.fillStyle = read ? '#b4392a' : 'rgba(180,57,42,0.45)'; m.fillRect(cx + u * 2.4, cy - u * 2.2, u * 3.2, u * 3.2);
-        m.fillStyle = '#f7efe0'; m.font = F(2.4, 8); m.fillText(L(pl.name), cx + u * 4.0, cy - u * 0.5);
+        if (Math.round(px * 2.4) >= MIN13) { m.fillStyle = '#f7efe0'; m.font = F(2.4, 8); m.fillText(L(pl.name), cx + u * 4.0, cy - u * 0.5); }   // v0.9.181 印小到寫不下 13 點的字，只蓋印不寫名（原本寫了也看不清）
       }
-      if (az) { m.font = F(6, 16); m.fillStyle = '#24766b'; m.fillText(L('龍'), X(az.x + 0.5), Y(az.y + 0.5)); m.font = F(3, 11); m.fillText(window.EN && EN.ja ? (p.azure ? '青龍' : '青龍（蜃珠を持ってこい）') : window.EN && EN.on ? (p.azure ? 'Azure Dragon' : 'Azure Dragon (bring a mirage pearl)') : L(p.azure ? '青龍' : '青龍（帶蜃珠來）'), X(az.x + 0.5), Y(az.y + 0.5) + Math.max(14, px * 5)); }
+      if (az) { m.font = F(6, 16); m.fillStyle = '#24766b'; m.fillText(L('龍'), X(az.x + 0.5), Y(az.y + 0.5)); m.font = F(3, 13); m.fillText(window.EN && EN.ja ? (p.azure ? '青龍' : '青龍（蜃珠を持ってこい）') : window.EN && EN.on ? (p.azure ? 'Azure Dragon' : 'Azure Dragon (bring a mirage pearl)') : L(p.azure ? '青龍' : '青龍（帶蜃珠來）'), X(az.x + 0.5), Y(az.y + 0.5) + Math.max(14, px * 5)); }
       // 家、人
       if (p.home) { m.fillStyle = '#9a6b45'; m.beginPath(); m.arc(X(p.home.x + 0.5), Y(p.home.y + 0.5), Math.min(8, Math.max(2.5, px * 1.2)), 0, 7); m.fill(); }
       m.font = F(4, 13); m.fillStyle = '#1c1a17'; m.fillText('人', X(p.x + 0.5), Y(p.y + 0.5));
@@ -1566,21 +1568,21 @@
         }
       }
       // 東南西北（v0.9.150 使用者定；原本只寫一個北）、比例
-      this.compass(m, S - 40, 40, false);
+      this.compass(m, S - 40 * K13, 40 * K13, false, K13);
       m.strokeStyle = '#4a4238'; m.lineWidth = 1.5;
       const bar = [10, 25, 50, 100, 250, 500].find(v => v * px >= 50) || 500;
-      m.beginPath(); m.moveTo(14, S - 16); m.lineTo(14 + bar * px, S - 16); m.stroke(); m.font = '12px ' + FONT; m.textAlign = 'left'; m.fillText(window.EN && EN.ja ? bar + ' マス' : window.EN && EN.on ? bar + ' tiles' : bar + ' ' + L('格'), 14, S - 28);
+      m.beginPath(); m.moveTo(14, S - 16); m.lineTo(14 + bar * px, S - 16); m.stroke(); m.font = MIN13 + 'px ' + FONT; m.textAlign = 'left'; m.fillText(window.EN && EN.ja ? bar + ' マス' : window.EN && EN.on ? bar + ' tiles' : bar + ' ' + L('格'), 14, S - 28);
     }
   }
 
-  Renderer.prototype.compass = function (m, cx, cy, flip) {   // v0.9.150 使用者定：大地圖右上角標東南西北（北朱、其餘墨；flip 是左右對調，給從背面看的紙用）
+  Renderer.prototype.compass = function (m, cx, cy, flip, k) {   // v0.9.150 使用者定：大地圖右上角標東南西北（北朱、其餘墨；flip 是左右對調，給從背面看的紙用）
     const ja = window.EN && EN.ja, en = window.EN && EN.on && !ja, N = en ? ['N', 'E', 'S', 'W'] : ['北', '東', '南', '西'].map(c => ja ? c : L(c));
-    const r = 22, a = 10, E = flip ? N[3] : N[1], W = flip ? N[1] : N[3];
-    m.save(); m.fillStyle = 'rgba(239,229,207,0.85)'; m.strokeStyle = 'rgba(74,66,56,0.45)'; m.lineWidth = 1; m.beginPath(); m.arc(cx, cy, r + 10, 0, Math.PI * 2); m.fill(); m.stroke();
+    k = k || 1; const r = 22 * k, a = 10 * k, E = flip ? N[3] : N[1], W = flip ? N[1] : N[3];   // k：畫布比畫面大幾倍（v0.9.181，字照畫面不小於 13 點）
+    m.save(); m.fillStyle = 'rgba(239,229,207,0.85)'; m.strokeStyle = 'rgba(74,66,56,0.45)'; m.lineWidth = 1; m.beginPath(); m.arc(cx, cy, r + 10 * k, 0, Math.PI * 2); m.fill(); m.stroke();
     m.strokeStyle = '#4a4238'; m.lineWidth = 1.2; m.beginPath(); m.moveTo(cx, cy + a); m.lineTo(cx, cy - a + 2); m.moveTo(cx - a, cy); m.lineTo(cx + a, cy); m.stroke();
-    m.fillStyle = '#b4392a'; m.beginPath(); m.moveTo(cx, cy - a - 3); m.lineTo(cx - 3.5, cy - a + 4); m.lineTo(cx + 3.5, cy - a + 4); m.closePath(); m.fill();
-    m.font = 'bold 13px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle';
-    m.fillStyle = '#b4392a'; m.fillText(N[0], cx, cy - r + 1); m.fillStyle = '#4a4238'; m.fillText(N[2], cx, cy + r); m.fillText(E, cx + r, cy); m.fillText(W, cx - r, cy);
+    m.fillStyle = '#b4392a'; m.beginPath(); m.moveTo(cx, cy - a - 3 * k); m.lineTo(cx - 3.5 * k, cy - a + 4 * k); m.lineTo(cx + 3.5 * k, cy - a + 4 * k); m.closePath(); m.fill();
+    m.font = 'bold ' + Math.round(13 * k) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle';
+    m.fillStyle = '#b4392a'; m.fillText(N[0], cx, cy - r + k); m.fillStyle = '#4a4238'; m.fillText(N[2], cx, cy + r); m.fillText(E, cx + r, cy); m.fillText(W, cx - r, cy);
     m.restore(); return { N: N[0], E, S: N[2], W };
   };
 
