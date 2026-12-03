@@ -84,6 +84,7 @@ const result = await page.evaluate(async () => {
   const goNextTo = (x, y) => { w.set(x - 1, y, '草'); p.x = p.rx = x - 1; p.y = p.ry = y; face(1, 0); };
   const setDay = (frac) => { w.time = Math.floor(w.time / DAY) * DAY + DAY * frac; };
   const until = async (cond, ms) => { const t0 = performance.now(); while (!cond() && performance.now() - t0 < (ms || 8000)) await sleep(40); return cond(); };
+  const gate = (ms) => Promise.all([sleep(ms), new Promise(res => { let n = 0; const f = () => (++n >= 2 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); })]);   // v0.9.177 手柄：按住、放開都至少隔兩次重畫（遊戲每幀讀一次手柄）。電腦忙時一幀拖過一百多毫秒，按下放開都落在兩幀之間就讀不到（v0.10.93 上線時選裝備那兩項偶發錯過）
   const gather = async (ch) => { face(0, 1); w.set(T().x, T().y, ch); g.action = null; g.pressGather(); await until(() => !g.action, 12000); };
 
   try {
@@ -1367,7 +1368,7 @@ const result = await page.evaluate(async () => {
       X.axes[0] = 0; X.axes[1] = 0; await sleep(140); g.keys.clear();
       ok('v0.9.109: the left stick turns wherever you push it — walking north and pushing left a little above level now walks west, north-east to north-west turns (the angle used to wrap wrong and keep the old direction); it also favours the four straight directions (20° right of up from north-east is north, 20° off east is east)', ne && n && ne2 && east && west && nw, { ne, n, ne2, east, west, nw }); }
     { // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用（↑觀天 ↓睡 ←縮小 →放大）；按 160 毫秒，慢的機器也讀得到
-      const tapL = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(140); };
+      const tapL = async (k) => { bt(0, k, true); await gate(160); bt(0, k, false); await gate(140); };
       ground(); const at0 = { x: p.x, y: p.y }, tile0 = g.renderer.tile, sl = g.sleep; let slept = 0; g.sleep = function () { slept++; };
       bt(0, 13, true); await sleep(500); bt(0, 13, false); await sleep(140); g.sleep = sl;
       await tapL(15); const zin = g.renderer.tile; await tapL(14); const zout = g.renderer.tile; g.renderer.tile = tile0;
@@ -1375,13 +1376,13 @@ const result = await page.evaluate(async () => {
       ok('v0.9.79: on a pad whose left stick is read, the d-pad no longer walks: ↓ is 睡 (once per press, not repeated while held), → zooms in, ← zooms out; the hint bar says so', p.x === at0.x && p.y === at0.y && slept === 1 && zin === Math.min(56, tile0 + 4) && zout === tile0 && /十字鍵.*觀天.*睡/.test(kt), { at0, now: { x: p.x, y: p.y }, slept, tile0, zin, zout, kt: kt.slice(0, 80) });
       X.axes[1] = 1; await sleep(500); X.axes[1] = 0; await sleep(120); }   // 原本這一項是十字鍵往南走半息；改用左搖桿照走一段，後面的測試站在原本的位置
     { // v0.9.80 使用者提：右搖桿按下（RS，鍵 11）切換走路／選裝備；選裝備時人站著，← → 換囊格、↑ 換武器、↓ 換農具；按 160 毫秒
-      const tapS = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(140); };
+      const tapS = async (k) => { bt(0, k, true); await gate(160); bt(0, k, false); await gate(140); };
       ground(); const keep = { bag: p.bag, sel: p.sel, tools: p.tools, tool: p.tool };
       p.bag = [{ n: '木', c: 3 }, { n: '石', c: 2 }, { n: '草', c: 4 }, { n: '土', c: 1 }, { n: '彈弓', c: 1, dur: 80 }]; p.sel = 0; p.tools = [{ n: '石刀', c: 1, dur: 30 }, { n: '石鎬', c: 1, dur: 30 }]; p.tool = -1; g.barSig = ''; g.buildBag();
       const at0 = { x: p.x, y: p.y };
       await tapS(11);
       const on1 = PAD.equip && document.body.classList.contains('padequip') && /選裝備中/.test(document.getElementById('keys').textContent) && p.bag.some(x => x.n === '彈弓') && !p.tools.some(x => x.n === '彈弓');   // RS 原本是彈弓（Y）：不再拿出來
-      await tapS(15); const s1 = p.sel; X.axes[0] = 1; await sleep(200); const walking = ['KeyA', 'KeyD', 'KeyW', 'KeyS'].some(k => g.keys.has(k)); X.axes[0] = 0; await sleep(140); const s2 = p.sel;
+      await tapS(15); const s1 = p.sel; X.axes[0] = 1; await gate(200); const walking = ['KeyA', 'KeyD', 'KeyW', 'KeyS'].some(k => g.keys.has(k)); X.axes[0] = 0; await gate(140); const s2 = p.sel;
       await tapS(14); const s3 = p.sel;
       await tapS(12); const sU = p.sel; await tapS(13); const sD = p.sel;   // v0.9.136：↑ 往前、↓ 往後（在「囊」這一類）
       await tapS(6); const catT = PAD.cat; await tapS(15); const up = g.activeTool() && g.activeTool().n; await tapS(15); const down = g.activeTool() && g.activeTool().n;   // L2 換到「具」，→ 一件一件拿
@@ -1405,7 +1406,7 @@ const result = await page.evaluate(async () => {
         ok('v0.9.80: the slingshot (once on RS) is reached from the B menu', /彈弓/.test(menu), menu.slice(0, 80)); }
       p.bag = keep.bag; p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; g.barSig = ''; g.buildBag(); g.msgUntil = 0; }   // 換武器農具的「手持……」會蓋住提示列 2.4 息，下一項要讀提示列
     { // v0.9.141 使用者定：手柄按住 L1 R1 再按 Y 是扔；扔多少撥右搖桿（左右一個、上下十個），A 扔、B 不扔；L1 R1 一起按著放開不換物品
-      const tapS = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(140); };
+      const tapS = async (k) => { bt(0, k, true); await gate(160); bt(0, k, false); await gate(140); };
       ground(); const keep = { bag: p.bag, sel: p.sel }; p.bag = [{ n: '木', c: 30 }, { n: '石', c: 5 }]; g.barSig = ''; g.buildBag(); p.sel = p.bag.findIndex(s => s.n === '木');
       const tossed0 = w.tossed.size;
       bt(0, 4, true); bt(0, 5, true); await sleep(200); await tapS(3); const open = !!g.toss && !hidden('toss'), n0 = g.toss && g.toss.n, k0 = g.toss && g.toss.k;
@@ -1429,7 +1430,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.141 (user): …and while walking it is the tile you face', !!zw && !zw.item && zw.name === '石', zw && zw.key);
       if (g.toss) g.closeToss(); p.bag = keep.bag; p.sel = keep.sel; g.barSig = ''; g.buildBag(); g.msgUntil = 0; }
     { // v0.9.136 使用者定：陸上五格、海上三格內有敵對的生靈，RS 是打（按著送 E，放開才放）；沒有才切換走路／選裝備；選裝備時一律回到走路；選裝備時船艙有船，L1／R1 換船
-      const tapS = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(140); };
+      const tapS = async (k) => { bt(0, k, true); await gate(160); bt(0, k, false); await gate(140); };
       ground(); const list0 = g.ents.list, sw0 = p.swimming, put = (type, dx, extra) => { g.ents.list = list0.filter(e => U_cheb(e, p) > 12).concat([Object.assign({ type, x: p.x + dx, y: p.y, hp: 100 }, extra || {})]); };
       put('虎', 5); const land5 = g.padFoeNear(); put('虎', 6); const land6 = g.padFoeNear(); put('魄', 1); const ghost = g.padFoeNear(); put('鹿', 1); const deer = g.padFoeNear();
       p.swimming = true; put('蜃', 3); const sea3 = g.padFoeNear(); put('蜃', 4); const sea4 = g.padFoeNear(); p.swimming = sw0; g.ents.list = list0;
@@ -1451,7 +1452,7 @@ const result = await page.evaluate(async () => {
         p.worn['甲'] = keepW; p.bag = keepBag; p.sel = keepSel; g.barSig = ''; g.buildBag(); }
       g.padFoeNear = pf; p.hold = keepH; p.holdSel = keepHS; p.sel = keepSel; g.holdSig = ''; g.action = null; g.msgUntil = 0; }
     { // v0.9.124 使用者定（照推薦）：手柄碰不到的三樣——衣甲脫下、具欄卸下、船艙點選——收進指令盤的「整理身上」
-      const tapS = async (k) => { bt(0, k, true); await sleep(160); bt(0, k, false); await sleep(160); };
+      const tapS = async (k) => { bt(0, k, true); await gate(160); bt(0, k, false); await gate(160); };
       ground(); const keep = { bag: p.bag, sel: p.sel, tools: p.tools, tool: p.tool, worn: p.worn['襯'], hold: p.hold, holdSel: p.holdSel, rep: g.repairWorn };
       p.bag = [{ n: '木', c: 3 }]; p.sel = 0; p.tools = [{ n: '石刀', c: 1, dur: 30 }, { n: '石鎬', c: 1, dur: 30 }]; p.tool = 0; p.worn['襯'] = { n: '絲衣', c: 1, dur: 180 };
       p.hold = [{ n: '孤帆', c: 1, ship: { hp: 120 } }, { n: '孤帆', c: 1, ship: { hp: 90 } }]; p.holdSel = -1; g.holdSig = ''; g.buildHold(); g.barSig = ''; g.buildBag();
@@ -2980,8 +2981,8 @@ const result = await page.evaluate(async () => {
     g.addItem('虎符', fu || 1); p.hp = 100; bh.roarT = 0; E.update(0.01, g);
     ok('v0.8.5: carrying a 虎符, it does not roar', p.hp === 100);
     put(bh.x + 2, bh.y); w.set(p.x, p.y, '草'); p.bai = false; g.courSig = ''; g.pressGather(); const asked = !!g.talking && /抗震/.test(document.getElementById('talk-text').textContent) && !p.bai; g.talkPick(0);
-    const ring = document.getElementById('soulring'); await sleep(80);
-    ok('v0.8.5: E within two tiles with a 虎符: 白虎 asks first (v0.8.22), then teaches 抗震 — a cross-star on the 虎魄 third', asked && p.bai === true && g.count('虎符') === 0 && /求教白虎/.test(toasts()) && ring.classList.contains('sb') && /虎魄（還沒斃封豨；白虎已求教，十字星）/.test(ring.title), ring.title);
+    const ring = document.getElementById('soulring'); await until(() => /白虎已求教/.test(ring.title), 1500);   // v0.9.177：魂環下一幀才換字；原本只等八十毫秒，v0.9.176 上線時偶發讀到舊字一次
+    ok('v0.8.5: E within two tiles with a 虎符: 白虎 asks first (v0.8.22), then teaches 抗震 — a cross-star on the 虎魄 third', asked && p.bai === true && g.count('虎符') === 0 && /求教白虎/.test(toasts()) && ring.classList.contains('sb') && /虎魄（還沒斃封豨；白虎已求教，十字星）/.test(ring.title), { asked, bai: p.bai, fu: g.count('虎符'), toast: /求教白虎/.test(toasts()), sb: ring.classList.contains('sb'), title: ring.title.slice(0, 90) });
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
     ok('v0.8.5: having been taught by the 白虎 is saved', sv.player.bai === true);
     p.bai = bai0; p.hp = hp0; g.courSig = ''; E.list = E.list.filter(o => o.type !== '白虎' && o.type !== '齒'); g.removeItem('鑿齒殘體', 99); g.removeItem('石劍', 9); p.creatures = p.creatures.filter(c => c !== '齒' && c !== '白虎'); delete p.codex['鑿齒']; put(p0.x, p0.y); }
@@ -8162,9 +8163,11 @@ try {
         for (let i = 0; i < 4; i++) await frame();
         out.wait = { hid, after: tk.style.visibility === '' && tk.classList.contains('scene') && !!(g.talkScene && g.talkScene.at) }; close(); await frame();
         g.showWarn([['hp', '命'], ['food', '飽'], ['warm', '暖']]); await frame(); await sleep(60);
-        const wb = V(document.querySelector('#warn > .panel')), [mx6, my6] = me(); out.warn3 = { inScr: inScr(wb), me: has(wb, mx6, my6), btn: inScr(V(document.getElementById('warn-ok'))) }; g.closeWarn(); await frame();
+        const wb = V(document.querySelector('#warn > .panel')), [mx6, my6] = me(), wt = document.getElementById('warn-text'); out.warn3 = { inScr: inScr(wb), me: has(wb, mx6, my6), btn: inScr(V(document.getElementById('warn-ok'))), over: wt.scrollHeight - wt.clientHeight }; g.closeWarn(); await frame();
         g.askSea({ cells: [[p.x + 2, p.y]], kind: '孤帆', ship: '孤帆' }, { x: p.x + 2, y: p.y }); await frame(); await sleep(60);
-        out.sea = { btn: ['seaask-go', 'seaask-no'].every(id => inScr(V(document.getElementById(id)))) }; g.closeSea();
+        const st = document.getElementById('seaask-text'); out.sea = { btn: ['seaask-go', 'seaask-no'].every(id => inScr(V(document.getElementById(id)))), over: st.scrollHeight - st.clientHeight }; g.closeSea(); await frame();
+        g.askSea({ cells: [[p.x + 2, p.y]], kind: '方舟', ship: '方舟', skulls: [['虎首骨', g.world.time + 3 * XIEYI.DAY], ['豹首骨', g.world.time + 2 * XIEYI.DAY]] }, { x: p.x + 2, y: p.y }); await frame(); await sleep(60);   // v0.9.177 最長的那一種：方舟、船頭兩個首骨
+        out.sea2 = { btn: ['seaask-go', 'seaask-no'].every(id => inScr(V(document.getElementById(id)))), over: st.scrollHeight - st.clientHeight, warded: /虎首骨|Tiger skull|虎の頭骨/i.test(st.textContent) }; g.closeSea();
         return out;
       });
       await c.close(); return r; };
@@ -8175,6 +8178,7 @@ try {
     ok2('v0.9.175: the 鮫人 talk stands by her and the tutorial offer is a small tag on your tile (both used to sit centred), its options on screen even on the small phone', all.every(r => r.jiao.scene && r.jiao.who && r.tut.obj && r.tut.inScr && r.tut.btnIn), { ls: [ls.jiao, ls.tut], ur: [ur.jiao, ur.tut], se: [se.jiao, se.tut], dk: [dk.jiao, dk.tut] });
     ok2('v0.9.175: a talk opened before the first frame is drawn (the tutorial offer at the start) waits hidden for a frame and is then placed by its speaker instead of falling back to the centre', all.every(r => r.wait.hid && r.wait.after), { ls: ls.wait, ur: ur.wait, se: se.wait, dk: dk.wait });
     ok2('v0.9.175: the three-bar low warning stays inside the screen and off you (it may sit on your far side with its red line), and the sea question keeps both buttons on screen even on the small phone in English', all.every(r => r.warn3.inScr && !r.warn3.me && r.warn3.btn && r.sea.btn), { ls: [ls.warn3, ls.sea], ur: [ur.warn3, ur.sea], se: [se.warn3, se.sea], dk: [dk.warn3, dk.sea] });
+    ok2('v0.9.177: the sea question (also an ark with two skulls on its prow) and a three-bar low warning fit without scrolling — English on the phone sideways, the small 667×375 and the desktop, Japanese upright', all.every(r => r.warn3.over <= 2 && r.sea.over <= 2 && r.sea2.over <= 2 && r.sea2.btn && r.sea2.warded), { ls: [ls.warn3.over, ls.sea.over, ls.sea2], ur: [ur.warn3.over, ur.sea.over, ur.sea2], se: [se.warn3.over, se.sea.over, se.sea2], dk: [dk.warn3.over, dk.sea.over, dk.sea2] });
   }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));
