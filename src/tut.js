@@ -197,7 +197,7 @@
     g.talk(tr('引路', 'Tutorial', '手引き'), [
       tr('要不要有人引路？紅框一步一步領你走，看每個鍵是做什麼的：照著做了，才往下走。遊戲照走，隨時可以結束。', 'Would you like a tutorial? It shows you what each key does, one step at a time: do what it says and it moves on. The game keeps running, and you can stop at any time.', '手引きをやってみる？キーが何をするか、一歩ずつ教える。言われたとおりにやれば次へ進む。ゲームは止まらず、いつでもやめられる。'),
       tr('用鍵盤、滑鼠玩的選「鍵盤」，用手柄玩的選「手柄」，用手指點螢幕的選「觸控」。', 'Pick Keyboard if you play with keyboard and mouse, Gamepad if you play with a controller, Touch if you tap the screen.', 'キーボードとマウスで遊ぶなら「キーボード」、コントローラーなら「ゲームパッド」、画面をタップして遊ぶなら「タッチ」を選ぼう。'),
-    ], (pad ? [pd, kb, tc] : touch ? [tc, kb, pd] : [kb, pd, tc]).concat([{ label: tr('不用了', 'No thanks', 'いらない'), fn: () => { if (T) finish(false); store('off'); if (g.toast) g.toast(tr('引路', 'Tutorial', '手引き'), tr('想看的時候，暫停面板裡有「引路」。', 'Whenever you want it, the pause panel has “Tutorial”.', 'やりたくなったら、一時停止画面に「手引き」がある。'), 5000); } }]));
+    ], (pad ? [pd, kb, tc] : touch ? [tc, kb, pd] : [kb, pd, tc]).concat([{ label: tr('不用了', 'No thanks', 'いらない'), fn: () => { if (T) finish(false); store('off'); if (g.toast) g.toast(tr('引路', 'Tutorial', '手引き'), tr('想看的時候，暫停面板裡有「引路」。', 'Whenever you want it, the pause panel has “Tutorial”.', 'やりたくなったら、一時停止画面に「手引き」がある。'), 5000); } }]), { obj: { x: g.player.x, y: g.player.y } });   // v0.9.175 巡檢：問引路的小籤貼著你（原本置中，手機上選項掉出畫面）
     return true;
   }
   function tick(dt) {
