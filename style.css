@@ -20,12 +20,13 @@ canvas#sky.drag { cursor: grabbing; }
 body.gazing #hud > *:not(#toasts):not(#achpops):not(#bottom):not(#marks):not(#marks-svg), body.gazing #bottom > *:not(#msg) { opacity: 0; pointer-events: none; }
 body.flying #hud > *:not(#toasts):not(#achpops):not(#marks):not(#marks-svg) { opacity: 0; pointer-events: none; }   /* 騎鵬（v0.9.26）：飛的時候介面淡出，只留提示 */
 #gazebar { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); max-width: calc(94 * var(--vw)); text-align: center; font: 15px/1.6 var(--font); color: #ece3c8; background: rgba(8,10,20,.5); border: 1px solid rgba(236,227,200,.18); border-radius: 8px; padding: 6px 16px; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-#gazebar #gaze-keys { font-size: 12.5px; opacity: .78; }
-#gazebar kbd { font: 12px var(--font); border: 1px solid rgba(236,227,200,.4); border-radius: 3px; padding: 0 4px; }
+#gazebar #gaze-keys { font-size: 13px; opacity: .78; }
+#gazebar kbd { font: 13px var(--font); border: 1px solid rgba(236,227,200,.4); border-radius: 3px; padding: 0 4px; }
 body.gazing #msg:empty { display: none; }
 body.gazing #bottom { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 .hidden { display: none !important; }
-kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px solid var(--ink-2); border-radius: 3px; font: 12px/1.5 var(--ui); text-align: center; background: rgba(255,255,255,.35); margin: 0 1px; }
+kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px solid var(--ink-2); border-radius: 3px; font: 13px/1.5 var(--ui); text-align: center; background: rgba(255,255,255,.35); margin: 0 1px; }
+small, sup { font-size: max(13px, .83em); }   /* v0.9.181 使用者定：所有語言的字不低於 13 點——沒另外寫字級的 small、sup 照瀏覽器預設會比旁邊小兩成，在十四、五點的字旁只剩十一、二點 */
 .dim { color: var(--dim); }
 
 #hud { position: fixed; inset: 0; pointer-events: none; }
@@ -50,7 +51,7 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
   background-image: linear-gradient(rgba(28,26,23,.6), rgba(28,26,23,.6)), linear-gradient(rgba(28,26,23,.6), rgba(28,26,23,.6)), linear-gradient(rgba(28,26,23,.6), rgba(28,26,23,.6));
   background-size: 100% 1.5px; background-repeat: no-repeat; background-position: 0 25%, 0 50%, 0 75%; }
 .bar > span { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 6px; min-width: 44px; white-space: nowrap; text-align: center; line-height: 1.15; font: 15px/1.15 var(--font); color: var(--ink); background: rgba(239,229,207,.55); padding: 3px 2px; box-sizing: border-box; border-radius: 4px; }
-.bar > span .vmax { font-size: 11px; letter-spacing: -.03em; margin-left: 1px; }   /* v0.9.150：上限不是一百時寫在名字旁，例如 力(115) */
+.bar > span .vmax { font-size: 13px; letter-spacing: -.03em; margin-left: 1px; }   /* v0.9.150：上限不是一百時寫在名字旁，例如 力(115) */
 #inkfill { background: linear-gradient(180deg, #3a3530, var(--ink)); }
 
 .bar.hp > div { background: linear-gradient(180deg, #d0533f, #8f2c20); }
@@ -95,7 +96,7 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 #jingbeads i.miss::before, #jingbeads i.miss::after { content: ''; position: absolute; left: 50%; top: 1px; bottom: 1px; width: 2.5px; background: var(--paper); transform: translateX(-50%) rotate(45deg); }
 #jingbeads i.miss::after { transform: translateX(-50%) rotate(-45deg); }
 #jingbeads i.fightNo { border-color: #1c1a17; background: #1c1a17; }
-#jingbeads i.fightNo::before, #jingbeads i.fightJing::before, #jingbeads i.trialOn::before { content: '?'; position: absolute; inset: 0; color: var(--paper); font: bold 11px/11px sans-serif; text-align: center; }
+#jingbeads i.fightNo::before, #jingbeads i.fightJing::before, #jingbeads i.trialOn::before { content: '?'; position: absolute; inset: 0; color: var(--paper); font: bold 13px/11px sans-serif; text-align: center; }
 #jingbeads i.ask { border: none; box-shadow: none; background: none; }   /* 第四顆（v0.8.22）：三個魂環集齊了，灰問號 */
 #jingbeads i.ask::before { content: '?'; position: absolute; inset: 0; color: #9a958c; font: bold 15px/16px sans-serif; text-align: center; }
 #jingbeads i.blink { animation: bead-blink 1s steps(2, jump-none) infinite; }   /* 沒拿共工經去打共工：黑問號一閃一閃 */
@@ -108,12 +109,12 @@ kbd { display: inline-block; min-width: 1.3em; padding: 0 .3em; border: 1px soli
 /* v0.8.19 船艙：右下角，帶著的船一艘一列（命、首骨、修過幾次）；點一下選中 */
 #hold { position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(44px + env(safe-area-inset-bottom, 0px)); width: 236px; padding: 6px 8px 8px; background: rgba(239,229,207,.92); border: 1px solid rgba(90,62,43,.45); border-radius: 6px; font: 13px var(--ui); color: var(--ink); z-index: 2; }
 #hold .hhead { display: flex; align-items: baseline; justify-content: space-between; font: 15px var(--font); color: #5a3e2b; margin-bottom: 4px; }
-#hold .hhead small { font: 11px var(--ui); color: var(--dim); }
+#hold .hhead small { font: 13px var(--ui); color: var(--dim); }
 #hold .hrow { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; padding: 3px 6px; margin-top: 3px; border: 1px solid rgba(90,62,43,.25); border-radius: 4px; background: rgba(226,214,186,.55); cursor: pointer; }
 #hold .hrow b { font: 15px var(--font); color: #5a3e2b; }
 #hold .hrow .hp.low { color: var(--red); }
-#hold .hrow .sk, #hold .hrow .fx { font-size: 11px; color: var(--ink-2); }
-#hold .hrow .bd { font-size: 11px; color: var(--brown, #a06a4a); }   /* 方舟上擱了床（v0.9.59） */
+#hold .hrow .sk, #hold .hrow .fx { font-size: 13px; color: var(--ink-2); }
+#hold .hrow .bd { font-size: 13px; color: var(--brown, #a06a4a); }   /* 方舟上擱了床（v0.9.59） */
 #hold .hrow.sel { border-color: var(--red); background: #f2e4c4; box-shadow: 0 0 0 1px var(--red) inset; }
 #hold .hrow.cur { cursor: default; background: rgba(200,214,226,.45); border-style: dashed; }
 .recipe.shipfix { background: rgba(200,214,226,.35); }
@@ -157,9 +158,9 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 #bossbar.away { opacity: .88; border-style: dotted; } #bossbar.away .bb-bar i { background: linear-gradient(90deg, #a89b80, #c2b496); }   /* v0.8.10 戰事掛著、人在地界外 */
 #bossbar.shade { border-style: dashed; background: rgba(224,220,212,.94); } #bossbar.shade .bb-head b { color: #3b3a40; } #bossbar.shade .bb-bar i { background: linear-gradient(90deg, #2b2a30, #55535c); }
 #talk-text { text-align: left; max-height: calc(52 * var(--vh)); overflow-y: auto; } #talk-text p { margin: 6px 0; line-height: 1.6; }
-#name-opts { flex-wrap: wrap; justify-content: center; max-width: 30em; margin: 6px auto 4px; } #name-opts button { margin: 4px; min-width: 6.5em; font-size: 17px; } #name-opts kbd { font-size: 12px; opacity: .6; }   /* v0.8.28 取名框：挑系統給的地名 */
+#name-opts { flex-wrap: wrap; justify-content: center; max-width: 30em; margin: 6px auto 4px; } #name-opts button { margin: 4px; min-width: 6.5em; font-size: 17px; } #name-opts kbd { font-size: 13px; opacity: .6; }   /* v0.8.28 取名框：挑系統給的地名 */
 #talk-row { flex-wrap: wrap; justify-content: center; } #talk-row button { margin: 4px; } #talk-row button:disabled { opacity: .45; cursor: default; }
-#debuffs span { font-size: 16px; } #debuffs small { font-size: 12px; color: var(--ink-2); }
+#debuffs span { font-size: 16px; } #debuffs small { font-size: 13px; color: var(--ink-2); }
 #minimap { display: block; width: 150px; height: 150px; border-radius: 50%; border: 2px solid var(--ink); background: var(--paper); image-rendering: pixelated; }
 #courlabel { font: 15px var(--font); color: var(--ink-2); background: rgba(239,229,207,.75); padding: 2px 10px; border-radius: 3px; }
 #wornwrap { position: absolute; left: calc(24px + env(safe-area-inset-left, 0px)); top: calc(356px + env(safe-area-inset-top, 0px)); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
@@ -168,7 +169,7 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .wornrow { display: flex; gap: 6px; justify-content: center; }
 .slot.worn { width: 58px; height: 48px; overflow: hidden; cursor: pointer; }
 .slot.worn .ch.word { font-size: 17px; letter-spacing: -1px; }
-.slot.worn .cost { font-size: 11px; margin-top: 0; }
+.slot.worn .cost { font-size: 13px; line-height: 1; margin-top: 0; }
 .slot.worn.empty .ch { color: var(--dim); font-size: 18px; }
 #wornstats { width: 100%; box-sizing: border-box; font: 13px/1.55 var(--font); color: var(--ink-2); background: rgba(239,229,207,.75); padding: 3px 10px; border-radius: 3px; }
 #wornstats div { display: flex; justify-content: space-between; gap: 10px; }
@@ -211,7 +212,7 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .slot.bag.ship .shipname { font: 22px/1 var(--font); letter-spacing: .25em; color: var(--ink); margin-top: 8px; display: block; text-align: center; }
 .slot.bag .ch { font-size: 26px; }
 .slot.bag .ch.word { font-size: 17px; }
-.slot .ch.word.long { font-size: 11px; letter-spacing: -1px; }
+.slot .ch.word.long { font-size: 13px; letter-spacing: -1px; }
 .rowlabel.sub { width: auto; font-size: 13px; color: var(--ink-2); padding: 0 2px; align-self: center; }
 .diffrow button.on { outline: 2px solid var(--red); }
 /* 起始頁的八格存檔（v0.8：一排四格，窄的螢幕一排兩格） */
@@ -224,7 +225,7 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .save-card .save-body { font-size: 13px; line-height: 1.55; min-height: 4.6em; }
 .save-card.empty .save-body { color: var(--dim); }
 .save-card.test { border-style: dashed; border-color: #24766b; background: rgba(226,240,234,.55); }   /* v0.8.10 測試格 */
-.save-card .testmark { display: inline-block; margin-right: 6px; padding: 0 6px; font-size: 12px; color: #f7efe0; background: #24766b; border-radius: 3px; vertical-align: 1px; }
+.save-card .testmark { display: inline-block; margin-right: 6px; padding: 0 6px; font-size: 13px; color: #f7efe0; background: #24766b; border-radius: 3px; vertical-align: 1px; }
 .save-card.stray .testmark { background: #8a5a2a; }   /* v0.9.20 上線：不是測試格的格子裡的測試存檔，不能接著玩 */
 .save-card.stray .save-go:disabled { opacity: .45; cursor: not-allowed; }
 .save-card.bad { border-style: dashed; border-color: #a8452e; }   /* v0.9.35 讀不出來的存檔：不當空格 */
@@ -279,9 +280,9 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .panel .live-card .save-btns button { font-size: 15px; padding: 4px 12px; white-space: nowrap; }
 .live-card.empty { border-color: rgba(28,26,23,.35); border-style: dashed; }
 .live-card.stray, .live-card.bad { border-style: dashed; border-color: #a8452e; }
-.live-card .testmark { display: inline-block; padding: 0 6px; font-size: 12px; color: #f7efe0; background: #a8452e; border-radius: 3px; }
+.live-card .testmark { display: inline-block; padding: 0 6px; font-size: 13px; color: #f7efe0; background: #a8452e; border-radius: 3px; }
 .live-card .warn { color: var(--red); }
-.save-card .livemark { font-size: 12px; color: var(--red-2); }
+.save-card .livemark { font-size: 13px; color: var(--red-2); }
 .save-card .save-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .panel .save-card .save-btns button { font-size: 14px; padding: 3px 9px; white-space: nowrap; }   /* v0.9.3 多了「匯出」，三顆鈕縮一點、不折字，窄了就換行 */
 /* 暫停面板的「存到」：八格一排四格 */
@@ -296,17 +297,17 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .codex { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 6px 0 4px; }
 .codex-card { border: 1px solid rgba(28,26,23,.35); background: rgba(255,248,234,.7); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; min-height: 150px; }
 .codex-card .cx-head { display: flex; align-items: baseline; gap: 8px; } .codex-card .cx-ch { font: 34px/1 var(--font); }
-.codex-card .cx-head b { font: 18px var(--font); } .codex-card .cx-tag { margin-left: auto; font-size: 12px; color: var(--dim); border: 1px solid rgba(28,26,23,.25); padding: 0 6px; border-radius: 3px; }
-.codex-card .cx-from { font-size: 12px; color: var(--dim); margin: 2px 0 4px; line-height: 1.5; } .codex-card p { margin: 0; font-size: 14px; line-height: 1.55; }
-.codex-card .cx-where { margin-top: auto; padding-top: 4px; font-size: 12px; color: var(--red-2); }
-.codex-card .cx-def { font-size: 12px; color: var(--ink-2, #555); margin: 4px 0 0; }   /* v0.9.33 甲、守 */
+.codex-card .cx-head b { font: 18px var(--font); } .codex-card .cx-tag { margin-left: auto; font-size: 13px; color: var(--dim); border: 1px solid rgba(28,26,23,.25); padding: 0 6px; border-radius: 3px; }
+.codex-card .cx-from { font-size: 13px; color: var(--dim); margin: 2px 0 4px; line-height: 1.5; } .codex-card p { margin: 0; font-size: 14px; line-height: 1.55; }
+.codex-card .cx-where { margin-top: auto; padding-top: 4px; font-size: 13px; color: var(--red-2); }
+.codex-card .cx-def { font-size: 13px; color: var(--ink-2, #555); margin: 4px 0 0; }   /* v0.9.33 甲、守 */
 .codex-card.locked { background: rgba(239,229,207,.4); border-style: dashed; color: var(--dim); }
 .codex-card.locked .cx-ch { color: rgba(28,26,23,.25); } .codex-card .cx-hint { font-style: italic; }
 .tabs button.on { outline: 2px solid var(--red); }
 #pause-diff button.on { outline: 2px solid var(--red); }
 .panel button.arm { background: var(--red); border-color: var(--red); color: var(--paper); }
 #diff-desc { margin-left: 6px; }
-.slot.bag .cost { font-size: 10px; }
+.slot.bag .cost { font-size: 13px; }
 .slot .dur { position: absolute; left: 4px; bottom: 3px; height: 3px; background: var(--red); border-radius: 2px; }
 /* 耐久環：一圈包著格子，從正上方順時針，剩多少畫多少；低於四分之一轉紅 */
 .slot.ringed { border-color: transparent; }
@@ -319,7 +320,7 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 #craft-cats { display: flex; flex-direction: column; gap: 6px; min-width: 92px; }
 #craft-cats button { font: 17px var(--font); padding: 6px 10px; text-align: left; background: rgba(239,229,207,.9); color: var(--ink); border: 1px solid rgba(28,26,23,.35); }
 #craft-cats button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-#craft-cats button small { float: right; color: inherit; opacity: .6; font: 12px var(--ui); margin-left: 6px; }
+#craft-cats button small { float: right; color: inherit; opacity: .6; font: 13px var(--ui); margin-left: 6px; }
 #craft-list { flex: 1; display: flex; flex-direction: column; gap: 6px; max-height: calc(calc(100 * var(--vh)) - 220px); overflow: auto; }
 @media (max-width: 720px) { .craftbody { flex-direction: column; } #craft-cats { flex-direction: row; flex-wrap: wrap; } }
 .recipe { display: grid; grid-template-columns: 230px 1fr 56px 1fr 80px; align-items: center; gap: 10px; padding: 6px 10px; position: relative; border: 1px solid rgba(28,26,23,.25); border-radius: 4px; background: rgba(255,248,234,.6); font-size: 14px; }
@@ -327,9 +328,9 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 /* 製作欄一條一條列（v0.6.10 拿掉衍生樹）：序號與品名同在第一欄，各列的其他欄對得齊 */
 .recipe .head { display: flex; align-items: center; gap: 8px; align-self: stretch; min-width: 0; }
 .recipe b { font: 22px/1 var(--font); }
-.recipe b .better { display: block; font: 12px var(--ui); font-style: normal; color: var(--red-2); margin-top: 3px; }   /* 已有更好的衣甲（v0.7.1） */
+.recipe b .better { display: block; font: 13px var(--ui); font-style: normal; color: var(--red-2); margin-top: 3px; }   /* 已有更好的衣甲（v0.7.1） */
 .recipe .note .fresh { color: var(--red-2); font-style: normal; }   /* 還新，用過一半才能翻新（v0.7.1） */
-.recipe .num { color: var(--dim); font-size: 12px; flex: none; width: 18px; text-align: right; }   /* 編號固定寬：1 與 10 之後的品名對得齊（v0.6.9） */
+.recipe .num { color: var(--dim); font-size: 13px; flex: none; width: 20px; text-align: right; }   /* 編號固定寬：1 與 10 之後的品名對得齊（v0.6.9） */
 .recipe .needs span { margin-right: 8px; white-space: nowrap; }
 .recipe .needs .lack { color: var(--red-2); }
 .recipe .needs .ok { color: #2f5a40; }
@@ -347,11 +348,11 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .slot:hover { transform: translateY(-2px); }
 .slot.sel { border-color: var(--red); box-shadow: 0 0 0 2px rgba(180,57,42,.35), 0 3px 8px rgba(0,0,0,.15); background: #f5ecd8; transform: translateY(-4px); }
 .slot .ch { font: 30px/1 var(--font); color: var(--ink); }
-.slot .num { position: absolute; left: 4px; top: 2px; font: 11px var(--ui); color: var(--dim); }
-.slot .cost { font: 11px var(--ui); color: var(--dim); margin-top: 2px; }
+.slot .num { position: absolute; left: 4px; top: 2px; font: 13px var(--ui); color: var(--dim); }
+.slot .cost { font: 13px var(--ui); color: var(--dim); margin-top: 2px; }
 .slot.sel .cost { color: var(--red-2); }
-.page { width: 40px; display: flex; align-items: center; justify-content: center; white-space: pre; text-align: center; font: 12px/1.4 var(--ui); color: var(--dim); }
-#keys { font: 12px var(--ui); color: var(--ink-2); background: rgba(239,229,207,.93); padding: 2px 10px; border-radius: 3px; border: 1px solid rgba(28,26,23,.18); }   /* v0.9.99 使用者用手柄實測：字原本是 --dim、底六成透明，背後的字透出來、夜裡底發灰，看不清；字加深、底近乎不透 */
+.page { width: 40px; display: flex; align-items: center; justify-content: center; white-space: pre; text-align: center; font: 13px/1.4 var(--ui); color: var(--dim); }
+#keys { font: 13px var(--ui); color: var(--ink-2); background: rgba(239,229,207,.93); padding: 2px 10px; border-radius: 3px; border: 1px solid rgba(28,26,23,.18); }   /* v0.9.99 使用者用手柄實測：字原本是 --dim、底六成透明，背後的字透出來、夜裡底發灰，看不清；字加深、底近乎不透 */
 
 #toasts { position: absolute; top: var(--toasts-top, calc(var(--next-top, 54px) + 36px + var(--flip-h, 0px))); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
 #flipbar { position: absolute; left: 50%; top: calc(var(--next-top, 54px) + 34px); transform: translateX(-50%); z-index: 3; width: max-content; max-width: min(1100px, calc(100 * var(--vw) - 32px)); box-sizing: border-box; text-align: center; background: rgba(239,229,207,.94); color: #1c1a17; border: 1px solid rgba(180,57,42,.6); border-radius: 4px; padding: 3px 12px; font: 13px/1.5 var(--ui); pointer-events: none; }   /* v0.10.48 自查：第二章守紙的那一條（ch2/back.js 的 flipBar()）掛在 #hud 裡、排在「下一步」鈕底下（面板一開就在面板底下）、可以換行；多高寫進 --flip-h，訊息往下讓 */
@@ -429,7 +430,7 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .panel.fogpanel { max-width: 560px; }
 #bossask-text { max-height: calc(36 * var(--vh)); overflow-y: auto; padding-right: 6px; }   /* v0.9.41：規矩一長串自己捲，下面的「先存一份」與進去／先不不用捲就看得到 */
 #bossask .bossask-saveh { margin-top: 10px; }
-#bossask .saveas button.saveas-slot { padding: 4px 8px; font-size: 12px; }
+#bossask .saveas button.saveas-slot { padding: 4px 8px; font-size: 13px; }
 #bossask .saveas-slot b { font-size: 17px; }
 .panel button.small { font-size: 15px; padding: 4px 10px; }
 /* 起始頁與暫停面板墊在最底：從它們打開的幫助在上面（v0.5.6 前同層，DOM 在後的起始頁會蓋住它們） */
@@ -438,9 +439,9 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .panel.stovepanel #stove-fire { font-size: 16px; }
 .stoverow { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .stoverow button { font: 18px var(--font); padding: 6px 14px; text-align: left; }
-.stoverow button small { font: 12px var(--ui); opacity: .75; margin-left: 4px; }
+.stoverow button small { font: 13px var(--ui); opacity: .75; margin-left: 4px; }
 .stoverow button:disabled { opacity: .45; cursor: default; transform: none; }
-#purse .maphead h2 { white-space: nowrap; } #purse-tabs { justify-content: flex-start; flex-wrap: wrap; } #purse-tabs button { margin: 2px 6px 2px 0; } #purse-tabs kbd { font-size: 11px; opacity: .6; }   /* v0.8.29 荷包：每回死亡一檔 */
+#purse .maphead h2 { white-space: nowrap; } #purse-tabs { justify-content: flex-start; flex-wrap: wrap; } #purse-tabs button { margin: 2px 6px 2px 0; } #purse-tabs kbd { font-size: 13px; opacity: .6; }   /* v0.8.29 荷包：每回死亡一檔 */
 .stoverow button:disabled:hover { background: var(--ink); border-color: var(--ink); }
 .stoverow .fuelpair { display: inline-flex; gap: 4px; }
 .stoverow .shelfslot { min-width: 120px; }
@@ -465,11 +466,11 @@ ul.recap-boss { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } ul.recap
 @keyframes knock-sway { 50% { transform: rotate(4deg) translateY(4px); } }
 #journal .tease { color: #8a6a1f; font-size: 13px; margin: 8px 0 2px; letter-spacing: .05em; }   /* v0.8.22 成就頁那一句：誰都不靠、只靠自己 */
 #journal .tease-list { list-style: none; padding-left: 0; margin: 4px 0 8px; } #journal .tease-list li { margin: 3px 0; } #journal .tease-list li b { display: inline-block; width: 1.4em; color: #8a6a1f; }   /* v0.8.23 成就頁的謎：○ 還做得到、● 做到了、✕ 不行了 */
-#journal .tease-list li i { margin-left: 8px; font-style: normal; font-size: 12px; color: var(--dim); } #journal .tease-list li.no { color: var(--dim); text-decoration: line-through; } #journal .tease-list li.no b { color: var(--dim); }
+#journal .tease-list li i { margin-left: 8px; font-style: normal; font-size: 13px; color: var(--dim); } #journal .tease-list li.no { color: var(--dim); text-decoration: line-through; } #journal .tease-list li.no b { color: var(--dim); }
 .diff-hint { margin: 2px 0 6px; font-size: 13px; color: var(--dim); letter-spacing: .05em; transition: color .2s; } .diff-hint.hard { color: #8a6a1f; }   /* v0.8.23 起始頁的暗示：一直看得到，選困難時亮一點 */
 #pause-diff-hint { color: #8a6a1f; font-size: 14px; margin: 4px 0; letter-spacing: .05em; }   /* 從沒換過難度的困難存檔要換難度時蹦出來 */
 #map .mapzoom { display: inline-block; min-width: 3em; text-align: center; font: 15px var(--font); color: var(--ink-2); }   /* v0.8.24 大地圖的放大倍數 */
-#map .mapnests { justify-content: flex-start; flex-wrap: wrap; gap: 4px 6px; max-width: 608px; } #map .mapnests button { margin: 0; padding: 2px 8px; font-size: 15px; border-width: 1px; }   /* v0.9.9：小一號，八處排得進一行 */ #map.guide { --map-chrome: 250px; }   /* 開著指路，圖讓出那一行（v0.9.9 自查：720、768 高的螢幕原本看不到） */ #map .mapnests kbd { font-size: 11px; opacity: .6; margin-right: 4px; } #map-guide.on, #map .mapnests button.on { outline: 2px solid var(--red); }   /* v0.9.8 主動指路 */
+#map .mapnests { justify-content: flex-start; flex-wrap: wrap; gap: 4px 6px; max-width: 608px; } #map .mapnests button { margin: 0; padding: 2px 6px; font-size: 15px; border-width: 1px; }   /* v0.9.9：小一號，八處排得進一行 */ #map.guide { --map-chrome: 250px; }   /* 開著指路，圖讓出那一行（v0.9.9 自查：720、768 高的螢幕原本看不到） */ #map .mapnests kbd { font-size: 13px; opacity: .6; margin-right: 3px; padding: 0 .2em; min-width: 1.1em; }   /* v0.9.181 鍵 11 → 13 點：鈕與鍵收窄，八處照舊排得進一行 */ #map-guide.on, #map .mapnests button.on { outline: 2px solid var(--red); }   /* v0.9.8 主動指路 */
 #map .mapcv { position: relative; } #map .mapcv canvas { display: block; }
 #map .mapnote { position: absolute; left: 10px; top: 10px; right: 44px; padding: 6px 10px; border-left: 3px solid var(--red); background: rgba(247,239,224,.94); box-shadow: 0 1px 4px rgba(0,0,0,.12); font-size: 15px; line-height: 1.6; pointer-events: none; }   /* 指路寫在圖上，不把面板撐高 */
 #map.guide .maphelp { display: none; }
@@ -478,7 +479,7 @@ ul.recap-boss { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } ul.recap
 /* v0.9.3 匯出／匯入存檔 */
 #xfer { z-index: 12; }
 .xferpanel { width: min(560px, calc(calc(100 * var(--vw)) - 32px)); }
-#xfer-area { width: 100%; height: 150px; box-sizing: border-box; margin: 8px 0 4px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; background: rgba(255,248,234,.85); border: 1px solid rgba(28,26,23,.35); color: inherit; }
+#xfer-area { width: 100%; height: 150px; box-sizing: border-box; margin: 8px 0 4px; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; background: rgba(255,248,234,.85); border: 1px solid rgba(28,26,23,.35); color: inherit; }
 #xfer-note { min-height: 1.4em; color: var(--red-2); }
 
 /* v0.9.4 停著時（暫停、開著任何介面）HUD 上一閃一閃的也停 */
@@ -497,11 +498,11 @@ body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #b
 #jingbeads.xred .xuan { color: #b0291d; } #jingbeads.xgold .xuan { color: #b8860b; text-shadow: 0 0 6px rgba(201, 162, 39, .6); }
 @keyframes xuanIn { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
 /* 吐槽鈕（v0.9.19）：佔一個小地方 */
-.hudbtns button.say { font-size: 12px; padding: 4px 8px; opacity: .8; }
+.hudbtns button.say { font-size: 13px; padding: 4px 8px; opacity: .8; }
 /* 改版前的存檔備份（v0.9.20） */
-.save-card .bakmark { display: inline-block; margin-right: 6px; padding: 0 6px; font-size: 12px; color: #f7efe0; background: #8a6d1e; border-radius: 3px; vertical-align: 1px; }
+.save-card .bakmark { display: inline-block; margin-right: 6px; padding: 0 6px; font-size: 13px; color: #f7efe0; background: #8a6d1e; border-radius: 3px; vertical-align: 1px; }
 .backup-note { max-width: 760px; margin: 6px auto 0; padding: 8px 12px; font-size: 13px; line-height: 1.6; background: rgba(138, 109, 30, .1); border: 1px solid rgba(138, 109, 30, .35); border-radius: 4px; }
-.backup-note button { font-size: 12px; padding: 2px 10px; margin-left: 6px; }
+.backup-note button { font-size: 13px; padding: 2px 10px; margin-left: 6px; }
 .demo-note { max-width: 760px; margin: 4px auto 6px; padding: 6px 12px; font-size: 13px; line-height: 1.6; text-align: center; color: var(--red); border: 1px dashed rgba(178, 34, 34, .45); border-radius: 4px; }   /* 試玩服（v0.9.38） */
 #demoend-text p { margin: 0 0 10px; text-indent: 2em; }
 #demoend-text p:last-child { text-indent: 0; text-align: center; margin-top: 18px; color: var(--red); }
@@ -522,15 +523,15 @@ body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #b
   .panel.title .saves { margin: 8px 0 2px; gap: 6px; }
   .panel.title .save-card { padding: 4px 9px; gap: 2px; }
   .panel.title .save-card .save-no { font-size: 19px; }
-  .panel.title .save-card .save-body { min-height: 2.9em; font-size: 12px; line-height: 1.35; }
+  .panel.title .save-card .save-body { min-height: 2.9em; font-size: 13px; line-height: 1.35; }
   .panel.title .save-card .save-btns { gap: 4px; }
   .panel.title .save-card .save-btns button { font-size: 13px; padding: 1px 8px; }
-  .panel.title .live-card .live-body { font-size: 12px; line-height: 1.4; }
+  .panel.title .live-card .live-body { font-size: 13px; line-height: 1.4; }
   .panel.title .live-card .save-btns button { font-size: 14px; padding: 2px 10px; }
   .panel.title .row { margin: 4px 0; }
   .panel.title .row button { font-size: 16px; padding: 2px 13px; }
   .panel.title .row input { font-size: 15px; padding: 3px 6px; }
-  .panel.title .diff-hint { margin: 0; font-size: 12px; }
+  .panel.title .diff-hint { margin: 0; font-size: 13px; }
 }
 @media (max-height: 760px) { .panel.title > p.dim.small:last-child { display: none; } }   /* 按鍵一覽：最矮的螢幕收起來（生存之道裡有） */
 
@@ -541,9 +542,9 @@ body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #b
 @keyframes ach-in { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 .ach-seal { flex: none; width: 40px; height: 40px; box-sizing: border-box; padding-bottom: .05em; display: grid; place-items: center; background: var(--red); color: #f6eedc; font-family: var(--font); font-size: 25px; line-height: 1; border-radius: 3px; box-shadow: inset 0 0 0 2px rgba(246,238,220,.4); }
 .achpop .ach-text { display: flex; flex-direction: column; line-height: 1.35; min-width: 0; }
-.achpop small { font-size: 11px; letter-spacing: .25em; opacity: .7; }
+.achpop small { font-size: 13px; letter-spacing: .25em; opacity: .7; }
 .achpop b { font-size: 17px; font-family: var(--font); }
-.achpop .ach-text > span { font-size: 12.5px; opacity: .85; }
+.achpop .ach-text > span { font-size: 13px; opacity: .85; }
 .ach-sum { margin: 4px 0 6px; }
 .ach-h { margin: 16px 0 6px; font-size: 16px; border-bottom: 1px solid rgba(28,26,23,.15); padding-bottom: 3px; }
 ul.ach-list, #journal-body ul.ach-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 16px; }
@@ -554,7 +555,7 @@ canvas.ach-seal, li.ach canvas.ach-seal, li.ach.got canvas.ach-seal { padding: 0
 li.ach:not(.got) canvas.ach-seal { opacity: .92; }
 li.ach .ach-text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.35; }
 li.ach .ach-text b { font-family: var(--font); font-size: 15px; }
-li.ach .ach-text > span { font-size: 12.5px; color: var(--ink-2); }
+li.ach .ach-text > span { font-size: 13px; color: var(--ink-2); }
 li.ach:not(.got) .ach-text { opacity: .62; }
 li.ach.veil .ach-text > span { font-style: italic; }
 .ach-when { flex: none; white-space: nowrap; align-self: flex-start; padding-top: 2px; }
@@ -586,9 +587,9 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #qinbar .qin-keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-bottom: 4px; }
 #qinbar .qk { padding: 1px 6px; border-radius: 4px; }
 #qinbar .qk.on { background: #b8352a; color: #fbefe2; }
-#qinbar kbd { font: 12px var(--font); border: 1px solid rgba(60,48,32,.4); border-radius: 3px; padding: 0 4px; margin-right: 2px; }
+#qinbar kbd { font: 13px var(--font); border: 1px solid rgba(60,48,32,.4); border-radius: 3px; padding: 0 4px; margin-right: 2px; }
 #qinbar .qin-pu { font-size: 13px; } #qinbar .qt { margin: 2px 0; } #qinbar .qt.done { opacity: .5; }
-#qinbar .qin-help { font-size: 12px; opacity: .7; text-align: center; margin-top: 2px; }
+#qinbar .qin-help { font-size: 13px; opacity: .7; text-align: center; margin-top: 2px; }
 #status .fest { color: #b8352a; font-weight: normal; }
 #shotflash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 90; }
 #shotflash.on { animation: shotflash .45s ease-out; }
@@ -626,7 +627,7 @@ li.ach.veil .ach-text > span { font-style: italic; }
 #start .diffpane { border: 2px solid var(--ink); background: #fbf4e3; padding: 8px 14px 7px; border-radius: 0 7px 7px 7px; }
 #start #diff-desc { margin: 0; font-size: 14.5px; line-height: 1.6; color: var(--ink); }
 #start #diff-desc .dname { font: 18px var(--font); color: var(--red-2); margin-right: 10px; }
-#start .diffrow .diff-hint { flex: 1 1 0; min-width: 0; margin: 0 2px 6px 0; padding-left: 14px; text-align: right; font-size: 12.5px; line-height: 1.35; }   /* 暗示擠在頁籤右邊、不另起一行，頁籤才跟底下的說明連得上 */
+#start .diffrow .diff-hint { flex: 1 1 0; min-width: 0; margin: 0 2px 6px 0; padding-left: 14px; text-align: right; font-size: 13px; line-height: 1.35; }   /* 暗示擠在頁籤右邊、不另起一行，頁籤才跟底下的說明連得上 */
 /* 落筆、匯入存檔、成就、吐槽 */
 #start .actrow { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin: 14px 0 0; }
 #start .actrow .seed { display: inline-flex; align-items: center; gap: 6px; }
@@ -644,7 +645,7 @@ li.ach.veil .ach-text > span { font-style: italic; }
 /* 吐槽：一個對話框，擺在最下面那一行的右邊（使用者定）；尾巴朝下 */
 #start .panel button.bubble { position: relative; display: inline-flex; align-items: baseline; gap: 8px; padding: 3px 14px 4px; color: var(--ink); background: #fbf4e3; border: 2px solid var(--ink); border-radius: 16px; transform: rotate(-2deg); }
 #start .panel button.bubble b { font: 17px/1.2 var(--font); font-weight: normal; letter-spacing: .1em; }
-#start .panel button.bubble small { font: 11px/1.2 var(--ui); color: var(--dim); white-space: nowrap; }
+#start .panel button.bubble small { font: 13px/1.2 var(--ui); color: var(--dim); white-space: nowrap; }
 #start .panel button.bubble::before { content: ''; position: absolute; right: 18px; bottom: -10px; border-style: solid; border-width: 10px 0 0 10px; border-color: var(--ink) transparent transparent transparent; }
 #start .panel button.bubble::after { content: ''; position: absolute; right: 20px; bottom: -5.5px; border-style: solid; border-width: 6px 0 0 6px; border-color: #fbf4e3 transparent transparent transparent; }
 #start .panel button.bubble:hover { background: #fbf4e3; color: var(--red-2); border-color: var(--red-2); transform: rotate(0deg) translateY(-2px); animation: say-wiggle .5s ease-in-out; }
@@ -673,16 +674,16 @@ html.lang-en #start .panel .seg button { padding-left: 8px; padding-right: 8px; 
 @media (max-height: 640px) {
   #start .intro { margin-top: 2px; gap: 16px; }
   #start .intro .lore { font-size: 13.5px; line-height: 1.5; }
-  #start .panel button.book { width: 40px; height: 54px; }
+  #start .panel button.book { width: 44px; height: 62px; }
   #start .panel button.book::before { top: 5px; bottom: 5px; }
-  #start .panel button.book .slip { font-size: 10px; left: 5px; top: 4px; padding: 2px 1px; }
+  #start .panel button.book .slip { font-size: 13px; left: 5px; top: 4px; padding: 2px 1px; }
   #start .diffbox { margin: 3px 0 0; }
   #start .panel .diffrow button.tab { font-size: 15.5px; padding: 2px 12px 3px; }
   #start .panel .diffrow button.tab.on { padding-bottom: 5px; }
   #start .diffpane { padding: 3px 12px 3px; }
   #start #diff-desc { font-size: 13px; line-height: 1.45; }
   #start #diff-desc .dname { font-size: 16px; }
-  #start .diffrow .diff-hint { font-size: 12px; margin-bottom: 5px; }
+  #start .diffrow .diff-hint { font-size: 13px; margin-bottom: 5px; }
   #start .actrow { margin-top: 5px; gap: 6px 12px; }
   #start .panel button.brush { font-size: 20px; padding: 6px 32px 8px 28px; }
   :is(#start, #savepanel) .panel button.leaf { font-size: 15.5px; padding: 4px 20px 4px 13px; }
@@ -708,7 +709,7 @@ html.lang-en #start .panel .seg button { padding-left: 8px; padding-right: 8px; 
 @media (max-height: 640px) {
   #start .panel button.bubble { padding: 1px 12px 2px; }
   #start .panel button.bubble b { font-size: 15px; }
-  #start .introtxt .demo-note { margin-top: 2px; font-size: 12px; }
+  #start .introtxt .demo-note { margin-top: 2px; font-size: 13px; }
 }
 @media (max-height: 600px) {   /* v0.9.43–v0.9.67 是 780：720p 存檔八格放滿、又是試玩時差兩三點；v0.9.68 八格收進「存檔」，只留給更矮的視窗 */
   #start .intro .lore { line-height: 1.42; }
@@ -723,7 +724,7 @@ html.lang-en #start .panel .seg button { padding-left: 8px; padding-right: 8px; 
 /* 一疊紙：最上面一張寫「存檔」，後面露出兩張的邊；滑上去紙散開一點 */
 #start .panel button.stack { position: relative; flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 118px; margin: 9px 10px 0 0; padding: 6px 18px; color: var(--ink); background: #fbf4e3; border: 2px solid var(--ink); border-radius: 2px; box-shadow: 5px -5px 0 -2px #f3e9d2, 5px -5px 0 0 var(--ink), 10px -10px 0 -2px #ebdfc4, 10px -10px 0 0 var(--ink); transform: none; transition: transform .12s, box-shadow .12s; }
 #start .panel button.stack b { font: 22px/1.1 var(--font); font-weight: normal; letter-spacing: .25em; margin-right: -.25em; }
-#start .panel button.stack small { font: 12px/1.2 var(--ui); color: var(--dim); white-space: nowrap; }
+#start .panel button.stack small { font: 13px/1.2 var(--ui); color: var(--dim); white-space: nowrap; }
 #start .panel button.stack:hover { background: #fbf4e3; color: var(--red-2); transform: translate(-2px, 2px); box-shadow: 7px -7px 0 -2px #f3e9d2, 7px -7px 0 0 var(--red-2), 14px -14px 0 -2px #ebdfc4, 14px -14px 0 0 var(--red-2); border-color: var(--red-2); }
 #start .panel button.stack.alert small { color: var(--red); }
 #start .panel button.stack.alert::after { content: ''; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--red); }
@@ -756,10 +757,10 @@ kbd.pad { border-radius: 9px; background: rgba(28,26,23,.08); font-weight: bold;
 #padmenu .panel { max-width: 640px; }
 .padgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0 14px; }
 .padgrid button { padding: 10px 6px; font-size: 16px; }
-.padgrid button kbd { font-size: 11px; opacity: .7; }
+.padgrid button kbd { font-size: 13px; opacity: .7; }
 #padset .panel { max-width: 760px; }
 #padset-layout button.on { background: #fbf4e3; color: var(--ink); border: 2px solid var(--ink); }   /* 選著的布局：反白，跟紅框的手柄焦點分開 */
-.padlive { white-space: pre-wrap; word-break: break-all; font: 12px/1.55 var(--ui); background: rgba(28,26,23,.05); border: 1px solid rgba(28,26,23,.2); padding: 8px 10px; margin: 6px 0 10px; max-height: 210px; overflow: auto; user-select: text; }
+.padlive { white-space: pre-wrap; word-break: break-all; font: 13px/1.55 var(--ui); background: rgba(28,26,23,.05); border: 1px solid rgba(28,26,23,.2); padding: 8px 10px; margin: 6px 0 10px; max-height: 210px; overflow: auto; user-select: text; }
 .padmsg { min-height: 1.5em; color: var(--red-2); }
 #start .footrow .padbtn { padding: 2px 10px; font-size: 13px; }
 #padnote { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 14; max-width: min(720px, calc(calc(100 * var(--vw)) - 32px)); padding: 8px 14px; background: var(--paper); border: 2px solid var(--ink); font: 14px/1.5 var(--ui); box-shadow: 4px 4px 0 rgba(28,26,23,.15); }
@@ -791,11 +792,11 @@ html.lang-en #start .panel button.seal { width: auto; height: 40px; padding: 0 1
 html.lang-en #start .panel button.seal span { writing-mode: horizontal-tb; font-size: 16px; letter-spacing: .03em; }
 html.lang-en #start .panel button.seal { background: radial-gradient(circle at 6% 74%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red); }
 html.lang-en #start .panel button.seal:hover { background: radial-gradient(circle at 6% 74%, rgba(247,239,224,.22) 0 2px, transparent 2.6px), var(--red-2); transform: rotate(0) translateY(-2px); }
-html.lang-en #start .panel button.book .slip { font-size: 12px; line-height: 1.12; letter-spacing: .03em; padding: 4px 1px; }
+html.lang-en #start .panel button.book .slip { font-size: 13px; line-height: 1.12; letter-spacing: .03em; padding: 4px 1px; }
 @media (max-height: 640px) {
   html.lang-en #start .panel button.seal { height: 30px; padding: 0 10px; }
   html.lang-en #start .panel button.seal span { font-size: 13px; }
-  html.lang-en #start .panel button.book .slip { font-size: 8.5px; padding: 2px 1px; }
+  html.lang-en #start .panel button.book .slip { font-size: 13px; padding: 2px 1px; }
 }
 html.lang-en #start .panel .diffrow button.tab { padding-left: 11px; padding-right: 11px; }
 html.lang-en .panel h1:not(.title-logo) { font-size: 60px; letter-spacing: .02em; }
@@ -811,15 +812,15 @@ html.lang-en #start .panel button.bubble b { letter-spacing: .02em; }
   html.lang-en #start .diffrow .diff-hint { margin-bottom: 2px; }
 }
 /* v0.9.82 遊戲裡的英文：具、囊兩個欄名寫成小字；狀態列、數值條的英文字窄一點 */
-html.lang-en .rowlabel { width: auto; font-size: 12px; padding: 0 4px; letter-spacing: .02em; }
-html.lang-en #vitals .bar span { font-size: 11px; letter-spacing: 0; }
+html.lang-en .rowlabel { width: auto; font-size: 13px; padding: 0 2px; letter-spacing: 0; }   /* v0.9.181 字 12 → 13 點：左右各收兩點，1024 寬的囊照舊排得下一列十六格 */
+html.lang-en #vitals .bar span { font-size: 13px; letter-spacing: 0; }
 html.lang-en #status { letter-spacing: 0; }
 html.lang-en #keys, html.lang-en #msg { letter-spacing: 0; }
-html.lang-en #keys { font-size: 11px; }
+html.lang-en #keys { font-size: 13px; }
 /* v0.9.85 英文的取名框：英文名一行、（漢字, 說明）小字一行；按鈕排成一欄，說明才看得完 */
 html.lang-en #name-opts { max-width: 60em; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; }
 html.lang-en #name-opts button { text-align: left; font-size: 15px; margin: 2px 0; }
-html.lang-en #name-opts button small.gloss { display: block; font-size: 12px; color: var(--dim); margin-left: 1.9em; }
+html.lang-en #name-opts button small.gloss { display: block; font-size: 13px; color: var(--dim); margin-left: 1.9em; }
 html.lang-en #namebox .panel { max-width: 1040px; }
 html.lang-en #name-opts { max-width: none; }
 
@@ -830,7 +831,7 @@ html.lang-en #name-opts { max-width: none; }
 html.lang-en:not(.lang-ja) #start .panel button.bang { width: auto; height: 38px; padding: 0 9px; transform: rotate(1.5deg); }
 html.lang-en:not(.lang-ja) #start .panel button.bang span { writing-mode: horizontal-tb; font-size: 14px; letter-spacing: .01em; }
 html.lang-en:not(.lang-ja) #start .panel button.seal { padding: 0 11px; }   /* 黃榜一擠，英文落筆那一列的提示被推到下一行（試玩超出 720p 五點）：兩顆收窄一點 */
-@media (max-height: 640px) { #start .panel button.bang { width: 26px; height: 42px; font-size: 12px; } html.lang-en:not(.lang-ja) #start .panel button.bang { height: 30px; padding: 0 9px; } html.lang-en:not(.lang-ja) #start .panel button.bang span { font-size: 13px; } }
+@media (max-height: 640px) { #start .panel button.bang { width: 28px; height: 46px; font-size: 13px; } html.lang-en:not(.lang-ja) #start .panel button.bang { height: 30px; padding: 0 9px; } html.lang-en:not(.lang-ja) #start .panel button.bang span { font-size: 13px; } }
 #lhbpanel { z-index: 12; }
 #lhbpanel .panel { max-width: 640px; }
 #lhb-rule { line-height: 1.55; margin: 2px 0 10px; }
@@ -859,7 +860,7 @@ table.lhb tr.gap td { text-align: center; color: var(--ink-2); border-bottom: 0;
 #voyage button.armed { background: var(--red); border-color: var(--red); color: #f7efe0; }
 /* v0.9.105 龍虎榜外文另取名：英文 Hall of Legends 分兩行、日文「天下番付」四字直書 */
 html.lang-en:not(.lang-ja) #start .panel button.bang span { font-size: 13px; line-height: 1.05; letter-spacing: 0; }
-html.lang-ja #start .panel button.bang span { font-size: 12.5px; letter-spacing: 0; }
+html.lang-ja #start .panel button.bang span { font-size: 13px; letter-spacing: 0; }
 
 /* v0.9.118 手柄：面板標題旁的按鍵說明，手柄是最後用的時候換成「A 按下 · B 返回」（pad.js 的 panelHints()）；螢幕鍵盤 #padkb（pad.js 的 kbOpenOwn()） */
 .padhint { display: none; }
@@ -933,8 +934,8 @@ body.padlast .maphead .padhint { display: inline; }
 @keyframes tut-hl { 50% { outline-color: rgba(180,57,42,.2); } }
 @media (max-width: 720px) { #tut { bottom: calc(190px + env(safe-area-inset-bottom, 0px)); } #tut-body { font-size: 14px; } }
 /* v0.9.160 手機（矮畫面、轉橫的直拿）：教程框收小、挪到上方「下一步」鈕底下（放下面會蓋住人與面前那一行：橫拿只有三百多點高）；按鈕併到標題那一行；開著時提示排在它底下（tut.js 寫 --tut-b） */
-@media (max-height: 500px) { #tut { top: calc(var(--next-top, 34px) + 30px); bottom: auto; width: min(480px, calc(100 * var(--vw) - 230px)); padding: 5px 9px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; } #tut-head { order: 0; flex: 1 1 auto; min-width: 0; font-size: 11px; gap: 6px; } #tut-head b { font-size: 12px; } #tut-head b.tut-title { font-size: 13px; } #tut .tutbtns { order: 1; flex: 0 0 auto; gap: 4px; } #tut .tutbtns button { font-size: 11px; padding: 2px 8px; } #tut-body { order: 2; flex: 1 1 100%; font-size: 11.5px; line-height: 1.5; margin: 3px 0 2px; } #tut-body kbd, #tut-body kbd.pad, #tut-body kbd.tp { font-size: 10.5px; } #tut-bar { order: 3; flex: 1 1 100%; margin: 3px 0 1px; } }
-html.rot #tut { top: calc(var(--next-top, 34px) + 30px); bottom: auto; width: min(480px, calc(100 * var(--vw) - 230px)); padding: 5px 9px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; } html.rot #tut-head { order: 0; flex: 1 1 auto; min-width: 0; font-size: 11px; gap: 6px; } html.rot #tut-head b { font-size: 12px; } html.rot #tut-head b.tut-title { font-size: 13px; } html.rot #tut .tutbtns { order: 1; flex: 0 0 auto; gap: 4px; } html.rot #tut .tutbtns button { font-size: 11px; padding: 2px 8px; } html.rot #tut-body { order: 2; flex: 1 1 100%; font-size: 11.5px; line-height: 1.5; margin: 3px 0 2px; } html.rot #tut-body kbd, html.rot #tut-body kbd.pad, html.rot #tut-body kbd.tp { font-size: 10.5px; } html.rot #tut-bar { order: 3; flex: 1 1 100%; margin: 3px 0 1px; }
+@media (max-height: 500px) { #tut { top: calc(var(--next-top, 34px) + 30px); bottom: auto; width: min(480px, calc(100 * var(--vw) - 230px)); padding: 5px 9px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; } #tut-head { order: 0; flex: 1 1 auto; min-width: 0; font-size: 13px; gap: 6px; } #tut-head b { font-size: 13px; } #tut-head b.tut-title { font-size: 13px; } #tut .tutbtns { order: 1; flex: 0 0 auto; gap: 4px; } #tut .tutbtns button { font-size: 13px; padding: 2px 8px; } #tut-body { order: 2; flex: 1 1 100%; font-size: 13px; line-height: 1.5; margin: 3px 0 2px; } #tut-body kbd, #tut-body kbd.pad, #tut-body kbd.tp { font-size: 13px; } #tut-bar { order: 3; flex: 1 1 100%; margin: 3px 0 1px; } }
+html.rot #tut { top: calc(var(--next-top, 34px) + 30px); bottom: auto; width: min(480px, calc(100 * var(--vw) - 230px)); padding: 5px 9px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; } html.rot #tut-head { order: 0; flex: 1 1 auto; min-width: 0; font-size: 13px; gap: 6px; } html.rot #tut-head b { font-size: 13px; } html.rot #tut-head b.tut-title { font-size: 13px; } html.rot #tut .tutbtns { order: 1; flex: 0 0 auto; gap: 4px; } html.rot #tut .tutbtns button { font-size: 13px; padding: 2px 8px; } html.rot #tut-body { order: 2; flex: 1 1 100%; font-size: 13px; line-height: 1.5; margin: 3px 0 2px; } html.rot #tut-body kbd, html.rot #tut-body kbd.pad, html.rot #tut-body kbd.tp { font-size: 13px; } html.rot #tut-bar { order: 3; flex: 1 1 100%; margin: 3px 0 1px; }
 /* v0.9.130 製作欄：材料做得出來的是連結（點了跳到做它那一條），右下角「回到剛才那一樣」 */
 .recipe .needs a.mk { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 .recipe .needs a.mk:hover { color: var(--red-2); text-decoration-style: solid; }
@@ -945,7 +946,7 @@ html.rot #tut { top: calc(var(--next-top, 34px) + 30px); bottom: auto; width: mi
 /* 不是配方做的材料：採得到的標綠「採」，灶窯釜釣獵等標褐；點了在旁邊跳出「怎麼得到」 */
 .recipe .needs a.src { color: inherit; text-decoration: underline dashed; text-underline-offset: 3px; cursor: help; }
 .recipe .needs a.src:hover { color: var(--red-2); }
-.recipe .needs .srctag { font-size: 10px; margin-left: 1px; padding: 0 2px; border-radius: 3px; vertical-align: super; line-height: 1; }
+.recipe .needs .srctag { font-size: 13px; margin-left: 2px; padding: 0 3px; border-radius: 3px; vertical-align: 1px; line-height: 1.2; }   /* v0.9.181：13 點，不再上標（上標撐高那一行） */
 .recipe .needs a.gather .srctag { color: #3d6b35; background: rgba(61,107,53,.12); }
 .recipe .needs a.other .srctag { color: #7a5320; background: rgba(122,83,32,.12); }
 .craftpanel { position: relative; }
@@ -953,7 +954,7 @@ html.rot #tut { top: calc(var(--next-top, 34px) + 30px); bottom: auto; width: mi
 #craft-pop .pophead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
 #craft-pop .popx { padding: 0 8px; font-size: 16px; line-height: 1.4; }
 #craft-pop p { margin: 4px 0; }
-#craft-pop .srctag { display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 4px; border-radius: 3px; font-size: 12px; text-align: center; color: #7a5320; background: rgba(122,83,32,.14); }
+#craft-pop .srctag { display: inline-block; min-width: 1.6em; margin-right: 6px; padding: 0 4px; border-radius: 3px; font-size: 13px; text-align: center; color: #7a5320; background: rgba(122,83,32,.14); }
 #craft-pop .srctag.gather { color: #3d6b35; background: rgba(61,107,53,.14); }
 /* v0.9.131 手機直向（審查報告第 9 項：390×844 時右上的魂環蓋到左邊五條的「力」「愜」，下方的提示蓋到衣甲下的數值）：
    照桌面排的兩組各兩百多點寬，窄的直向螢幕放不下——用 zoom（連版面一起縮，不像 transform 留下原來的空位）把魂環、五條、衣甲縮小，
@@ -993,7 +994,8 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   #bars-top { zoom: .68; }   /* 挪到上面時不在 #bottom 裡：照這個縮，左邊不碰五條、右邊不碰魂環 */
   #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
   #toasts { zoom: .7; }
-  #start .panel { zoom: .8; }
+  /* v0.9.181 起始頁的面板不再縮到八成（字不低於 13 點；手機上本來就要捲）；只把標題那塊（大字與畫）收小，橫拿的手機「落筆」照舊在第一屏 */
+  #start .title-head { zoom: .7; }
 }
 /* 手機直拿轉成橫向（html.rot）時媒體查詢照的是直著的螢幕，不會跟著轉：同一組再寫一份給 html.rot */
   html.rot #keys { display: none !important; }
@@ -1013,7 +1015,7 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   html.rot #bars-top { zoom: .68; }
   html.rot #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
   html.rot #toasts { zoom: .7; }
-  html.rot #start .panel { zoom: .8; }
+  html.rot #start .title-head { zoom: .7; }
 /* v0.9.132 觸控搖桿與按鈕（src/touch.js）：左下搖桿、右下四顆鈕；淡墨底、按下時朱紅。在囊格上面、衣甲下面 */
 #touchpad { position: fixed; left: 0; top: 0; width: calc(100 * var(--vw)); height: calc(100 * var(--vh)); pointer-events: none; z-index: 40; }
 #touchpad.hidden { display: none; }
@@ -1021,7 +1023,7 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
 #tp-knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(180,57,42,.55); box-shadow: 0 2px 6px rgba(0,0,0,.25); pointer-events: none; }
 #tp-btns { position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); width: 136px; height: 128px; pointer-events: none; }
 #tp-btns button { position: absolute; width: 52px; height: 52px; padding: 0; border-radius: 50%; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; font: 22px/1 var(--font); color: var(--ink); background: rgba(239,229,207,.72); border: 2px solid rgba(28,26,23,.45); box-shadow: 0 2px 5px rgba(0,0,0,.18); }
-#tp-btns button.word { font: 12px/1 var(--ui); }
+#tp-btns button.word { font: 13px/1 var(--ui); }
 #tp-btns button.on { background: rgba(180,57,42,.8); color: #fff; border-color: var(--red-2); }
 #tp-btns .tp-e { right: 0; bottom: 0; width: 64px; height: 64px; font-size: 28px; }
 #tp-btns .tp-f { right: 74px; bottom: 0; }
@@ -1074,7 +1076,7 @@ html.rot #tp-stick { bottom: min(calc(58px + env(safe-area-inset-bottom, 0px)), 
   html.rot #tp-btns .tp-v, html.rot #tp-btns .tp-c { bottom: 52px; }
 }
 #pause .pause-touch { align-items: center; gap: 10px; } #pause .pause-touch .lab { font-size: 14px; } #pause .pause-touch button.on { border-color: var(--red); color: var(--red-2); }
-.needs small.have { font-size: .82em; color: var(--dim); margin-left: 1px; }   /* v0.9.133 製作欄材料：要幾個是正字，囊裡有幾個淡一點 */
+.needs small.have { font-size: 13px; color: var(--dim); margin-left: 1px; }   /* v0.9.133 製作欄材料：要幾個是正字，囊裡有幾個淡一點 */
 .needs .lack small.have { color: inherit; opacity: .8; }
 /* v0.9.134（docs/DAILY.md〈一百六十六〉第 7 點）按鍵列照情境：每個鍵一格，格與格之間的「 · 」畫在後一格前面；看情境的鍵（帶 data-need）平常藏著，game.js 的 keysCtx() 在 #keys 上掛 n-情境 才露出來 */
 #keys .k + .k::before { content: " · "; }
@@ -1088,7 +1090,7 @@ html.demo #soulring::before, html.demo #soulring::after, html.demo #soulring .st
 #btn-rush.on { color: var(--seal, #b8322a); border-color: currentColor; }
 #seed.rushseed { opacity: .45; }
 /* v0.9.149 世界種子旁的「隨機」：按下（空著）就是隨機種子；衝榜開著時鎖住 */
-#seed-rand { white-space: nowrap; padding: 2px 8px; font-size: .9em; }
+#seed-rand { white-space: nowrap; padding: 2px 8px; font-size: 13px; }
 #seed-rand.on { color: var(--seal, #b8322a); border-color: currentColor; }
 #seed-rand:disabled { opacity: .7; cursor: default; }
 #seed::placeholder { color: var(--ink); opacity: .45; }
@@ -1096,14 +1098,14 @@ html.demo #soulring::before, html.demo #soulring::after, html.demo #soulring .st
 /* v0.9.147 下一步：畫面正上方、狀態列底下一顆鈕（I；--next-top 由 game.js 的 placeNext() 照狀態列量），點開的面板列三個方向（最建議的一步描朱框）；toasts 往下讓出這一行 */
 #btn-next { position: absolute; top: var(--next-top, 54px); left: var(--next-left, 50%); transform: translateX(-50%); z-index: 4; display: inline-flex; align-items: center; gap: 6px; padding: 3px 14px; font: 15px/1.4 var(--font); color: var(--ink); background: rgba(247,239,224,.9); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 2px 8px rgba(28,26,23,.15); cursor: pointer; }
 #btn-next:hover { color: var(--red-2); border-color: var(--red); }
-#btn-next kbd { font-size: 11px; padding: 0 4px; opacity: .7; }
+#btn-next kbd { font-size: 13px; padding: 0 4px; opacity: .7; }
 .nextpanel { max-width: 640px; }
 .nextpanel h2 { margin-bottom: 6px; }
 .nextpanel .next-free { margin: 0 0 12px; color: var(--red-2); font-size: 15px; }
 #next-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
 .next-card { border: 2px solid rgba(28,26,23,.25); border-radius: 4px; padding: 8px 14px 10px; background: rgba(255,255,255,.25); }
 .next-card.next-top { border-color: var(--red); background: rgba(180,57,42,.06); }
-.next-card .next-lab { display: block; font-size: 12px; color: var(--red-2); letter-spacing: .1em; }
+.next-card .next-lab { display: block; font-size: 13px; color: var(--red-2); letter-spacing: .1em; }
 .next-card h3 { margin: 2px 0 4px; font-size: 18px; }
 .next-card p { margin: 0; font-size: 14px; line-height: 1.6; }
 .next-card .next-at { margin-top: 4px; color: var(--red-2); }
@@ -1128,7 +1130,7 @@ html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kb
    ⑲ 窄的畫面鈕往右讓開五條、往下讓開經珠：game.js 的 placeNext() 寫 --next-left／--next-top。
    ㉒ 日文的按鍵列（多了「I 次の一歩」）在 1180 寬以下照英文收成 11px，1024×600 不擠成兩行。
    ㉓ 觸控：「下一步」鈕與暫停面板的開關按得到（約 34／40 高），訊息跟著往下讓。 */
-@media (max-width: 1180px) { html.lang-ja #keys { font-size: 10.5px; letter-spacing: 0; } html.lang-ja #keys kbd { padding: 0 3px; } }
+@media (max-width: 1180px) { html.lang-ja #keys { font-size: 13px; letter-spacing: 0; } html.lang-ja #keys kbd { padding: 0 3px; } }
 @media (pointer: coarse) {
   #btn-next, html.rot #btn-next { min-height: 34px; padding: 5px 14px; font-size: 13px; }
   #pause .seg button { min-height: 40px; padding: 6px 18px; }
@@ -1168,7 +1170,9 @@ html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kb
   html:not(.rot) #debuffs { zoom: .5; bottom: calc((160px + env(safe-area-inset-bottom, 0px)) / .5); right: calc((10px + env(safe-area-inset-right, 0px)) / .5); }
   html:not(.rot) #hold { zoom: .5; bottom: calc((100px + env(safe-area-inset-bottom, 0px)) / .5); right: calc((10px + env(safe-area-inset-right, 0px)) / .5); }
   html:not(.rot) #btn-next { transform: translateX(-50%) scale(.5); transform-origin: 50% 0; }   /* 不用 zoom：位置由 placeNext() 寫的 --next-top／--next-left 定，transform 不動它 */
-  html:not(.rot) #tut { transform: translateX(-50%) scale(.5); transform-origin: 50% 100%; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
+  html:not(.rot) #tut { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); width: min(480px, calc(100 * var(--vw) - 230px)); padding: 5px 9px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }   /* v0.9.181：引路框是框，照 2026-12-03 的規矩字不低於 13 點，不再整框縮一半；排法照手機那種收小的 */
+  html:not(.rot) #tut-head { order: 0; flex: 1 1 auto; min-width: 0; font-size: 13px; gap: 6px; } html:not(.rot) #tut-head b { font-size: 13px; } html:not(.rot) #tut-head b.tut-title { font-size: 14px; } html:not(.rot) #tut .tutbtns { order: 1; flex: 0 0 auto; gap: 4px; } html:not(.rot) #tut .tutbtns button { font-size: 13px; padding: 2px 8px; }
+  html:not(.rot) #tut-body { order: 2; flex: 1 1 100%; font-size: 13px; line-height: 1.5; margin: 3px 0 2px; } html:not(.rot) #tut-body kbd, html:not(.rot) #tut-body kbd.pad, html:not(.rot) #tut-body kbd.tp { font-size: 13px; } html:not(.rot) #tut-bar { order: 3; flex: 1 1 100%; margin: 3px 0 1px; }
   html:not(.rot) .slot.bag.empty { background: rgba(239,229,207,.82); border-color: rgba(74,66,56,.55); }
   html:not(.rot) #toolbar { background: rgba(226,214,186,.8); border-color: rgba(74,66,56,.55); }
   html:not(.rot) #tp-stick { left: calc(12px + env(safe-area-inset-left, 0px)); bottom: calc(86px + env(safe-area-inset-bottom, 0px)); width: 58px; height: 58px; border-width: 1px; }
@@ -1192,7 +1196,7 @@ html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kb
    從四顆鈕旁邊往左排、上下兩行，跟四顆鈕底邊對齊；觀星時（#touchpad.gazing）只留「低頭」一顆。 */
 #tp-more { position: absolute; right: calc(16px + 136px + 10px + env(safe-area-inset-right, 0px)); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 40px); grid-auto-columns: 40px; gap: 8px; direction: rtl; pointer-events: none; }
 #tp-more button { position: relative; width: 40px; height: 40px; padding: 0; border-radius: 50%; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; direction: ltr; font: 17px/1 var(--font); color: var(--ink); background: rgba(239,229,207,.72); border: 2px solid rgba(28,26,23,.4); box-shadow: 0 2px 5px rgba(0,0,0,.18); transform: none; }
-#tp-more button.word { font: 10px/1 var(--ui); letter-spacing: -.02em; }
+#tp-more button.word { font: 13px/1 var(--ui); letter-spacing: -.02em; }
 #tp-more button.on { background: rgba(180,57,42,.8); color: #fff; border-color: var(--red-2); }
 #tp-more button.off { display: none; }
 #touchpad.gazing #tp-stick, #touchpad.gazing #tp-btns { display: none; }
@@ -1228,14 +1232,14 @@ html.rot #touchpad.gazing #tp-more { right: calc(16px + env(safe-area-inset-righ
 #lay-frames { position: absolute; inset: 0; }
 .lay-frame { position: absolute; border: 2px dashed rgba(180,57,42,.75); background: rgba(180,57,42,.06); border-radius: 4px; cursor: move; touch-action: none; box-sizing: border-box; }
 .lay-frame.sel { border-style: solid; border-color: #b4392a; background: rgba(180,57,42,.16); }
-.lay-frame span { position: absolute; left: -2px; top: -15px; font: 10px/14px var(--ui); background: #b4392a; color: #fff; padding: 0 5px; border-radius: 3px 3px 0 0; white-space: nowrap; pointer-events: none; }
+.lay-frame span { position: absolute; left: -2px; top: -18px; font: 13px/17px var(--ui); background: #b4392a; color: #fff; padding: 0 5px; border-radius: 3px 3px 0 0; white-space: nowrap; pointer-events: none; }
 #lay-bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; width: max-content; max-width: min(560px, calc(100% - 24px)); box-sizing: border-box; padding: 8px 12px; background: rgba(247,239,224,.97); border: 2px solid var(--ink); border-radius: 6px; font: 14px var(--font); box-shadow: 0 6px 20px rgba(28,26,23,.25); }
 #lay-bar #lay-name { min-width: 4em; text-align: center; font-weight: normal; color: var(--red-2); }
 #lay-bar .lay-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; flex-basis: 100%; }
-#lay-bar #lay-kind { font-size: 12px; }
+#lay-bar #lay-kind { font-size: 13px; }
 #lay-tray { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: center; max-height: 30vh; overflow: auto; padding: 4px 0; border-top: 1px dashed rgba(28,26,23,.25); }
 #lay-tray.hidden { display: none; }
-#lay-tray button { font-size: 12px; padding: 1px 8px; }
+#lay-tray button { font-size: 13px; padding: 1px 8px; }
 .lay-frame.moved { border-color: rgba(42,90,140,.8); }
 /* v0.9.159 玩家藏起來的鈕、介面（src/layout.js）：在「收起來的」裡放回來 */
 .lay-hide { display: none !important; }
@@ -1250,9 +1254,9 @@ html.rot #touchpad.gazing #tp-more { right: calc(16px + env(safe-area-inset-righ
 html.layedit #touchpad, html.layedit #touchpad * { pointer-events: none !important; }
 html.layedit #tp-more button.off { display: block; }
 #pause-view button { min-width: 0; }
-@media (max-height: 500px) { #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 12px; } #lay-bar button { padding: 2px 8px; font-size: 12px; } }
-html.rot #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 12px; } html.rot #lay-bar button { padding: 2px 8px; font-size: 12px; }
-@media (max-height: 335px) { #tut { width: min(480px, calc(100 * var(--vw) - 230px)); left: calc(50% + 8px); top: calc(var(--next-top, 34px) + 26px); padding: 4px 8px; } #tut-body { font-size: 11px; line-height: 1.4; } #tut-head b.tut-title { font-size: 12px; } }   /* v0.9.160 iPhone SE 這種三百二十點高的：再收一點 */
+@media (max-height: 500px) { #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 13px; } #lay-bar button { padding: 2px 8px; font-size: 13px; } }
+html.rot #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 13px; } html.rot #lay-bar button { padding: 2px 8px; font-size: 13px; }
+@media (max-height: 335px) { #tut { width: min(480px, calc(100 * var(--vw) - 230px)); left: calc(50% + 8px); top: calc(var(--next-top, 34px) + 26px); padding: 4px 8px; } #tut-body { font-size: 13px; line-height: 1.4; } #tut-head b.tut-title { font-size: 13px; } }   /* v0.9.160 iPhone SE 這種三百二十點高的：再收一點 */
 /* v0.9.160 手機上教程框開著時，提示排在框底下（#toasts 在手機上 zoom .7，top 除回去） */
 @media (max-height: 500px) { html.tut-up #toasts { top: calc(var(--tut-b, 150px) / .7); } }
 html.rot.tut-up #toasts { top: calc(var(--tut-b, 150px) / .7); }
@@ -1271,8 +1275,8 @@ html.rot.tut-up #toasts { top: calc(var(--tut-b, 150px) / .7); }
 .ks-row.on { outline: 2px solid var(--red); outline-offset: 1px; }
 .panel button.ks-row.swapped { background: rgba(180,57,42,.09); }
 .ks-note { min-height: 1.5em; color: var(--red-2); margin: 4px 0; font-size: 14px; }
-@media (max-height: 500px) { .ks-list { max-height: 44vh; } .ks-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } .ks-row, .ks-note { font-size: 12px; } .keypanel .ks-how { font-size: 11px; } }
-html.rot .ks-list { max-height: 44vh; } html.rot .ks-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } html.rot .ks-row, html.rot .ks-note { font-size: 12px; } html.rot .keypanel .ks-how { font-size: 11px; }
+@media (max-height: 500px) { .ks-list { max-height: 44vh; } .ks-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } .ks-row, .ks-note { font-size: 13px; } .keypanel .ks-how { font-size: 13px; } }
+html.rot .ks-list { max-height: 44vh; } html.rot .ks-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } html.rot .ks-row, html.rot .ks-note { font-size: 13px; } html.rot .keypanel .ks-how { font-size: 13px; }
 #keyset .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; border: 2px solid var(--ink); border-radius: 999px; }
 #keyset .seg button { min-width: 0; padding: 1px 12px; font: 14px/1.5 var(--font); color: var(--ink); background: transparent; border: 0; border-radius: 999px; transform: none; }
 #keyset .seg button.on { background: var(--ink); color: var(--paper); }
@@ -1288,8 +1292,8 @@ html.rot .ks-list { max-height: 44vh; } html.rot .ks-grid { grid-template-column
 .namebox input::placeholder { color: rgba(28,26,23,.4); }
 #keyset .panel button.small { font-size: 14px; padding: 2px 10px; }
 /* v0.9.162（自查）手機上改鍵面板塞不下：收掉大標題與長說明（一行提示在下面那一格），清單撐滿剩下的高度，還原、合上一直看得到 */
-@media (max-height: 500px) { #keyset .panel { display: flex; flex-direction: column; padding: 8px 14px; max-height: calc(calc(100 * var(--vh)) - 16px); overflow: hidden; } #keyset h2, #keyset .ks-how { display: none; } #keyset .ks-list { flex: 1 1 auto; min-height: 0; max-height: none; } #keyset .ks-setrow { margin: 0 0 2px; } #keyset .seg button { font-size: 12px; padding: 0 8px; } #keyset .ks-note { margin: 2px 0; } #keyset .row:last-child { margin: 0; } }
-html.rot #keyset .panel { display: flex; flex-direction: column; padding: 8px 14px; max-height: calc(calc(100 * var(--vh)) - 16px); overflow: hidden; } html.rot #keyset h2, html.rot #keyset .ks-how { display: none; } html.rot #keyset .ks-list { flex: 1 1 auto; min-height: 0; max-height: none; } html.rot #keyset .ks-setrow { margin: 0 0 2px; } html.rot #keyset .seg button { font-size: 12px; padding: 0 8px; } html.rot #keyset .ks-note { margin: 2px 0; } html.rot #keyset .row:last-child { margin: 0; }
+@media (max-height: 500px) { #keyset .panel { display: flex; flex-direction: column; padding: 8px 14px; max-height: calc(calc(100 * var(--vh)) - 16px); overflow: hidden; } #keyset h2, #keyset .ks-how { display: none; } #keyset .ks-list { flex: 1 1 auto; min-height: 0; max-height: none; } #keyset .ks-setrow { margin: 0 0 2px; } #keyset .seg button { font-size: 13px; padding: 0 8px; } #keyset .ks-note { margin: 2px 0; } #keyset .row:last-child { margin: 0; } }
+html.rot #keyset .panel { display: flex; flex-direction: column; padding: 8px 14px; max-height: calc(calc(100 * var(--vh)) - 16px); overflow: hidden; } html.rot #keyset h2, html.rot #keyset .ks-how { display: none; } html.rot #keyset .ks-list { flex: 1 1 auto; min-height: 0; max-height: none; } html.rot #keyset .ks-setrow { margin: 0 0 2px; } html.rot #keyset .seg button { font-size: 13px; padding: 0 8px; } html.rot #keyset .ks-note { margin: 2px 0; } html.rot #keyset .row:last-child { margin: 0; }
 
 /* v0.9.168 地維出現的動畫（src/wei.js）：上下墨邊、旁白、跳過；演著時 HUD、觸控鈕、引路都藏起來（暫停面板 z-index 9，蓋在上面） */
 body.wei-cine #hud, body.wei-cine #touchpad, body.wei-cine #tut, body.wei-cine #testtag, body.wei-cine #zitip, body.wei-cine #gazebar { visibility: hidden !important; }
@@ -1297,10 +1301,10 @@ body.wei-cine #hud, body.wei-cine #touchpad, body.wei-cine #tut, body.wei-cine #
 #wei-bar-t { top: 0; }
 #wei-bar-b { bottom: 0; }
 #wei-cap { position: fixed; left: 0; right: 0; bottom: 0; height: 17%; display: flex; align-items: center; justify-content: center; flex-direction: column; z-index: 8; pointer-events: none; color: #efe6d2; font-size: clamp(16px, calc(2.2vmin + 6px), 29px); letter-spacing: 0.07em; line-height: 1.5; text-shadow: 0 0 6px #000; opacity: 0; padding: 0 9%; box-sizing: border-box; text-align: center; }
-#wei-cap .src { display: block; font-size: 0.68em; letter-spacing: 0.12em; color: #d8c9a2; margin-top: 0.25em; }
+#wei-cap .src { display: block; font-size: max(13px, 0.68em); letter-spacing: 0.12em; color: #d8c9a2; margin-top: 0.25em; }
 #wei-skip { position: fixed; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 8; background: none; border: 1px solid rgba(239,230,210,0.35); border-radius: 4px; color: #d8c9a2; font: inherit; font-size: 13px; line-height: 1.4; padding: 3px 10px; cursor: pointer; opacity: 0; transition: color .2s, border-color .2s; }
 #wei-skip.armed { color: #fff3d6; border-color: rgba(239,230,210,0.85); }
-#wei-skip kbd { font: inherit; font-size: 0.92em; padding: 0 4px; border: 1px solid rgba(239,230,210,0.5); border-radius: 3px; }
+#wei-skip kbd { font: inherit; font-size: max(13px, 0.92em); padding: 0 4px; border: 1px solid rgba(239,230,210,0.5); border-radius: 3px; }
 /* v0.9.171 對話框 D 化第一步（使用者選 22211121 的甲2、乙2，docs/DAILY.md〈二百五十一〉）：說話框貼著說話的生靈、一次兩段（紅籤＋尾巴）；地方與東西的問答是小籤（墨籤＋墨線連到那一格的虛線圈）；出海、霧障、拆下三個小問框同一種小籤。手機轉橫、那一格不在畫面裡就照舊置中 */
 #talk-marks, .ask-marks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
 #talk.scene #talk-marks, .overlay.tag .ask-marks { display: block; }
@@ -1358,7 +1362,7 @@ body.wei-cine #marks, body.wei-cine #marks-svg { visibility: hidden !important; 
 #marks .toast.mk-slip.warn { border-left-color: #8f2c20; background: rgba(250,234,226,.96); }
 /* 丙2 名籤：白籤墨框，左邊小紅字（初見），名字粗一點；一條墨線垂到牠頭上 */
 #marks .toast.mk-meet { background: rgba(250,246,236,.96); color: #1c1a17; border: 1.5px solid #1c1a17; border-radius: 2px; padding: 4px 12px; width: max-content; max-width: min(360px, calc(100 * var(--vw) - 40px)); font-size: 14px; line-height: 1.5; }
-#marks .toast.mk-meet .mk-lab { font-style: normal; color: #b4392a; font-size: 12px; letter-spacing: .1em; margin-right: .6em; }
+#marks .toast.mk-meet .mk-lab { font-style: normal; color: #b4392a; font-size: 13px; letter-spacing: .1em; margin-right: .6em; }
 #marks .toast.mk-meet b { display: inline; font: 700 17px/1.3 var(--font); margin-right: .5em; }
 #marks .toast.mk-meet span { display: inline; margin: 0; font-size: 14px; opacity: 1; }
 /* 己1 題字：卡貼著事發處，標題大、朱印在右上；v0.9.173 使用者要橫著寫（由左到右） */
@@ -1456,3 +1460,169 @@ html.rot #warn.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.55; 
   html.rot #warn.tag > .panel > p:not(.dim) { font-size: 13px; line-height: 1.45; }
   html.rot #seaask.tag > .panel > p:not(.dim) { font-size: 13px; line-height: 1.4; }
 }
+
+/* v0.9.181 使用者：「手機版字可能需要大一點點」（同一天先說「全部盤點，照同一條規矩改」：字不低於 13 點）——
+   觸控的 HUD 原本照 v0.9.131–v0.9.143（手機）、v0.9.157（平板）整塊縮小，字跟著縮到 6–12 點。這裡只動字：要讀的字（狀態列、面前那一行、提示、名籤題字、
+   右上的鈕、下一步、膽氣、五條、命條、成就卡、落水、船艙）照各塊的 zoom 除回去，畫在畫面上 13 點；框照舊縮小，只長到裝得下字。
+   格子、觸控鈕本身是使用者要縮的，格子裡的數量、多字的名、觸控鈕上的英文字放不下 13 點，先放大一些（數量九點）；鍵盤的格號在觸控上收起。小地圖照舊。 */
+@media (max-height: 500px) {
+  #status { font-size: 13px; }
+  #status b { font-size: 15px; }
+  #courlabel { font-size: calc(13px / .88); }
+  #topright .hudbtns button { font-size: calc(13px / .88); padding: 0 5px; line-height: 1.15; }
+  #btn-next { font-size: 13px; }
+  #totemswitch { font-size: calc(13px / .88); }
+  #msg { font-size: calc(13px / .58); }
+  #msg b { font-size: calc(15px / .58); }
+  #msg kbd { font-size: calc(13px / .58); }
+  #toasts .toast span { font-size: calc(13px / .7); }
+  #marks .toast.mk-slip b { font-size: calc(14px / .7); }
+  #marks .toast.mk-slip span { font-size: calc(13px / .7); }
+  #marks .toast.mk-meet .mk-lab { font-size: calc(13px / .7); }
+  #marks .toast.mk-meet b { font-size: calc(14px / .7); }
+  #marks .toast.mk-meet span { font-size: calc(13px / .7); }
+  #marks .toast.mk-event .mk-b { font-size: calc(13px / .7); }
+  #marks .toast.mk-event .mk-seal { font-size: calc(13px / .7); }
+  #bottom #bossbar .bb-head { font-size: calc(13px / .783); }
+  #bottom #minibars .bb-head { font-size: calc(13px / .783); }
+  #bottom #minibars .bb-head b { font-size: calc(14px / .783); }
+  #bars-top #bossbar .bb-head { font-size: calc(13px / .68); }
+  #bars-top #minibars .bb-head { font-size: calc(13px / .68); }
+  #bars-top #minibars .bb-head b { font-size: calc(14px / .68); }
+  #bottom .rowlabel { font-size: calc(13px / .464); width: auto; }
+  #bottom .slot .num { display: none; }
+  #bottom .slot .cost { font-size: calc(9px / .464); line-height: 1.05; margin-top: 1px; }
+  #bottom .slot.bag .ch { font-size: calc(13px / .464); }
+  #bottom .slot .ch.word { font-size: calc(11px / .464); }
+  #bottom .slot .ch.word.long { font-size: calc(7.5px / .464); }
+  #wornwrap .slot.worn .cost { display: none; }
+  #wornwrap .slot.worn .ch.word { font-size: 24px; }
+  #wornwrap .slot.worn.empty .ch { font-size: 26px; }
+  html:root #vitals { gap: 36px; }
+  html:root #vitals .bar > span { font-size: 26px; line-height: 1.12; min-width: 0; padding: 0 2px; letter-spacing: -.02em; }
+  html:root #vitals .bar > span small { font-size: 26px; letter-spacing: -.06em; margin: 0; }
+  html:root.lang-en #vitals .bar > span small { display: block; }
+  html:root #vitals .bar { height: 130px; }
+  html:root.lang-en #vitals { gap: 52px; }
+  #marks .toast.mk-slip { max-width: calc(min(380px, 50 * var(--vw) - 44px) / .7); }
+  #tut { left: 185px; transform: none; width: min(560px, calc(100 * var(--vw) - 285px)); padding: 2px 8px; row-gap: 0; }   /* 左邊讓開變寬的五條；行距收緊，標題那一行加兩行內文還在人的上面 */
+  #tut-head { line-height: 1.2; } #tut .tutbtns button { padding: 0 6px; line-height: 1.15; } #tut-body { line-height: 1.25; margin: 1px 0 0; } #tut-body kbd, #tut-body kbd.pad, #tut-body kbd.tp { line-height: 1.15; padding-top: 0; padding-bottom: 0; } #tut-bar { margin: 2px 0 1px; }
+}
+html.rot #status { font-size: 13px; }
+html.rot #status b { font-size: 15px; }
+html.rot #courlabel { font-size: calc(13px / .88); }
+html.rot #topright .hudbtns button { font-size: calc(13px / .88); padding: 0 5px; line-height: 1.15; }
+html.rot #btn-next { font-size: 13px; }
+html.rot #totemswitch { font-size: calc(13px / .88); }
+html.rot #msg { font-size: calc(13px / .58); }
+html.rot #msg b { font-size: calc(15px / .58); }
+html.rot #msg kbd { font-size: calc(13px / .58); }
+html.rot #toasts .toast span { font-size: calc(13px / .7); }
+html.rot #marks .toast.mk-slip b { font-size: calc(14px / .7); }
+html.rot #marks .toast.mk-slip span { font-size: calc(13px / .7); }
+html.rot #marks .toast.mk-meet .mk-lab { font-size: calc(13px / .7); }
+html.rot #marks .toast.mk-meet b { font-size: calc(14px / .7); }
+html.rot #marks .toast.mk-meet span { font-size: calc(13px / .7); }
+html.rot #marks .toast.mk-event .mk-b { font-size: calc(13px / .7); }
+html.rot #marks .toast.mk-event .mk-seal { font-size: calc(13px / .7); }
+html.rot #bottom #bossbar .bb-head { font-size: calc(13px / .783); }
+html.rot #bottom #minibars .bb-head { font-size: calc(13px / .783); }
+html.rot #bottom #minibars .bb-head b { font-size: calc(14px / .783); }
+html.rot #bars-top #bossbar .bb-head { font-size: calc(13px / .68); }
+html.rot #bars-top #minibars .bb-head { font-size: calc(13px / .68); }
+html.rot #bars-top #minibars .bb-head b { font-size: calc(14px / .68); }
+html.rot #bottom .rowlabel { font-size: calc(13px / .464); width: auto; }
+html.rot #bottom .slot .num { display: none; }
+html.rot #bottom .slot .cost { font-size: calc(9px / .464); line-height: 1.05; margin-top: 1px; }
+html.rot #bottom .slot.bag .ch { font-size: calc(13px / .464); }
+html.rot #bottom .slot .ch.word { font-size: calc(11px / .464); }
+html.rot #bottom .slot .ch.word.long { font-size: calc(7.5px / .464); }
+html.rot #wornwrap .slot.worn .cost { display: none; }
+html.rot #wornwrap .slot.worn .ch.word { font-size: 24px; }
+html.rot #wornwrap .slot.worn.empty .ch { font-size: 26px; }
+html.rot #vitals { gap: 36px; }
+html.rot #vitals .bar > span { font-size: 26px; line-height: 1.12; min-width: 0; padding: 0 2px; letter-spacing: -.02em; }
+html.rot #vitals .bar > span small { font-size: 26px; letter-spacing: -.06em; margin: 0; }
+html.rot.lang-en #vitals .bar > span small { display: block; }
+html.rot #vitals .bar { height: 130px; }
+html.rot.lang-en #vitals { gap: 52px; }
+html.rot #marks .toast.mk-slip { max-width: calc(min(380px, 50 * var(--vw) - 44px) / .7); }
+html.rot #tut { left: 185px; transform: none; width: min(560px, calc(100 * var(--vw) - 285px)); padding: 2px 8px; row-gap: 0; }
+html.rot #tut-head { line-height: 1.2; } html.rot #tut .tutbtns button { padding: 0 6px; line-height: 1.15; } html.rot #tut-body { line-height: 1.25; margin: 1px 0 0; } html.rot #tut-body kbd, html.rot #tut-body kbd.pad, html.rot #tut-body kbd.tp { line-height: 1.15; padding-top: 0; padding-bottom: 0; } html.rot #tut-bar { margin: 2px 0 1px; }
+@media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) {
+  html:not(.rot) #status { font-size: 13px; padding: 3px 8px; }
+  html:not(.rot) #status b { font-size: 15px; }
+  html:not(.rot) #courlabel { font-size: 26px; padding: 1px 8px; }
+  html:not(.rot) #topright .hudbtns button { font-size: 26px; padding: 1px 8px; line-height: 1.2; }
+  html:not(.rot) #btn-next { transform: translateX(-50%); font-size: 13px; padding: 1px 10px; min-height: 0; }
+  html:not(.rot) #btn-next kbd { display: none; }
+  html:not(.rot) #msg { font-size: 26px; }
+  html:not(.rot) #msg b { font-size: 30px; }
+  html:not(.rot) #msg kbd { font-size: 26px; }
+  html:not(.rot) #toasts .toast b { font-size: 28px; }
+  html:not(.rot) #toasts .toast span { font-size: 26px; }
+  html:not(.rot) #marks .toast.mk-slip b { font-size: 28px; }
+  html:not(.rot) #marks .toast.mk-slip span { font-size: 26px; }
+  html:not(.rot) #marks .toast.mk-meet .mk-lab { font-size: 26px; }
+  html:not(.rot) #marks .toast.mk-meet b { font-size: 28px; }
+  html:not(.rot) #marks .toast.mk-meet span { font-size: 26px; }
+  html:not(.rot) #marks .toast.mk-event .mk-t { font-size: 30px; }
+  html:not(.rot) #marks .toast.mk-event .mk-b { font-size: 26px; }
+  html:not(.rot) #marks .toast.mk-event .mk-seal { font-size: 26px; }
+  html:not(.rot) #achpops .achpop small { font-size: 26px; }
+  html:not(.rot) #achpops .achpop .ach-text > span { font-size: 26px; }
+  html:not(.rot) #achpops .achpop b { font-size: 30px; }
+  html:not(.rot) #debuffs span { font-size: 26px; }
+  html:not(.rot) #debuffs small { font-size: 26px; }
+  html:not(.rot) #hold { width: 330px; }
+  html:not(.rot) #hold .hhead { font-size: 28px; }
+  html:not(.rot) #hold .hhead small { font-size: 26px; }
+  html:not(.rot) #hold kbd { font-size: 26px; }
+  html:not(.rot) #hold .hrow b { font-size: 28px; }
+  html:not(.rot) #hold .hrow .hp { font-size: 26px; }
+  html:not(.rot) #hold .hrow .sk, html:not(.rot) #hold .hrow .fx, html:not(.rot) #hold .hrow .bd { font-size: 26px; }
+  html:not(.rot) #bottom #bossbar .bb-head { font-size: 26px; }
+  html:not(.rot) #bottom #bossbar .bb-head b { font-size: 30px; }
+  html:not(.rot) #bottom #minibars .bb-head { font-size: 26px; }
+  html:not(.rot) #bottom #minibars .bb-head b { font-size: 28px; }
+  html:not(.rot) #bars-top #bossbar .bb-head { font-size: 26px; }
+  html:not(.rot) #bars-top #bossbar .bb-head b { font-size: 30px; }
+  html:not(.rot) #bars-top #minibars .bb-head { font-size: 26px; }
+  html:not(.rot) #bars-top #minibars .bb-head b { font-size: 28px; }
+  html:not(.rot) #bottom .rowlabel { font-size: 26px; width: auto; }
+  html:not(.rot) #bottom .slot .num { display: none; }
+  html:not(.rot) #bottom .slot .cost { font-size: 18px; line-height: 1.05; margin-top: 1px; }
+  html:not(.rot) #bottom .slot .ch.word { font-size: 22px; }
+  html:not(.rot) #bottom .slot .ch.word.long { font-size: 15px; }
+  html:not(.rot) #wornwrap .slot.worn .cost { display: none; }
+  html:not(.rot) #wornwrap .slot.worn .ch.word { font-size: 24px; }
+  html:not(.rot) #wornwrap .slot.worn.empty .ch { font-size: 26px; }
+  html:not(.rot) #vitals { gap: 36px; }
+  html:not(.rot) #vitals .bar > span { font-size: 26px; line-height: 1.12; min-width: 0; padding: 0 2px; letter-spacing: -.02em; }
+  html:not(.rot) #vitals .bar > span small { font-size: 26px; letter-spacing: -.06em; margin: 0; }
+  html:not(.rot).lang-en #vitals .bar > span small { display: block; }
+  html:not(.rot) #vitals .bar { height: 130px; }
+  html:not(.rot).lang-en #vitals { gap: 52px; }
+  html:not(.rot) #tp-btns button { font-size: 13px; }
+  html:not(.rot) #tp-btns button.word { font-size: 9px; }
+  html:not(.rot) #tp-more button { font-size: 13px; }
+  html:not(.rot) #tp-more button.word { font-size: 8px; }
+}
+@media (max-height: 500px) { #tp-more button.word { font-size: 11px; } }
+html.rot #tp-more button.word { font-size: 11px; }
+@media (max-height: 330px) { #tp-more button.word { font-size: 10px; } }
+@media (max-width: 330px) { html.rot #tp-more button.word { font-size: 10px; } }
+@media (max-height: 335px) { #tut { left: 185px; width: min(560px, calc(100 * var(--vw) - 285px)); } }
+
+/* v0.9.181 手機：英文的狀態列在 13 點一行放不下，座標與難度那一段收起（暫停面板看得到），也不讓它蓋到左上的紅印；最矮的手機（320 高）右上那一欄排緊兩點 */
+@media (max-height: 500px) { #status { max-width: calc(100 * var(--vw) - 90px); } html.lang-en #status > span.dim:last-child { display: none; } }
+html.rot #status { max-width: calc(100 * var(--vw) - 90px); } html.rot.lang-en #status > span.dim:last-child { display: none; }
+@media (max-height: 335px) { #topright { gap: 2px; } #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+@media (max-width: 335px) { html.rot #topright { gap: 2px; } html.rot #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
+/* v0.9.181 最矮的手機（320 高）：魔王與小魔王命條那一行字 13 點會折成兩行、條變高壓到人——一行為限，放不下的尾巴用「…」（命的數字在最前面，照舊看得到） */
+@media (max-height: 335px) { #bossbar .bb-head, #minibars .bb-head { white-space: nowrap; } #bossbar #bossbar-note, #minibars .bb-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+@media (max-width: 335px) { html.rot #bossbar .bb-head, html.rot #minibars .bb-head { white-space: nowrap; } html.rot #bossbar #bossbar-note, html.rot #minibars .bb-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+/* v0.10.99 第二章：守紙那一條（ch2/back.js 的 flipBar()）在觸控上也 13 點（原本手機 11、平板 6.5；不用 zoom，--flip-h 照它的 offsetHeight 量） */
+@media (max-height: 500px) { #flipbar { font-size: 13px; } }
+html.rot #flipbar { font-size: 13px; }
+@media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) { html:not(.rot) #flipbar { top: calc(var(--next-top, 34px) + 28px); font-size: 13px; padding: 1px 8px; } }   /* 平板的「下一步」不再縮一半，守紙那一條往下讓 */
