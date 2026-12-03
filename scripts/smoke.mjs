@@ -1053,22 +1053,25 @@ const result = await page.evaluate(async () => {
     const stand = (x) => { p.x = p.rx = x; p.y = p.ry = Y; };
     const snap = () => ({ hp: p.hp, food: p.food, warm: p.warm, sta: p.sta, san: p.san });
     const tolled = (a, b) => ['hp', 'food', 'warm', 'sta', 'san'].every(k => Math.abs(b[k] - (a[k] - U.r4(a[k] * 0.1))) < 1e-6);
+    const quietNear = () => { g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - X), Math.abs(e.y - Y)) > 12); p.knock = 0; g.action = null; g.keys.clear(); };   // v0.9.175 補穩：生靈撲過來把人撲昏（knock）時不查霧
+    const out = async () => { stand(X); p.knock = 0; await until(() => !p.inFog && !g.halted, 3000); };   // v0.9.175 補穩：走出霧，等遊戲真的記下「出來了」再走回去（原本只等 150 毫秒，畫面忙時還沒記下就又進去，就不再問，後面幾項跟著錯）
+    const into = async () => { quietNear(); stand(X + 1); return until(() => !hidden('fogask'), 3000); };
     p.knock = 0; p.sailing = false; p.inFog = 0; g.removeItem('扇', 99); p.hp = 80; p.food = 50; p.warm = 60; p.sta = 40; p.san = 70;
-    let f1 = mk(); stand(X + 1); await until(() => !hidden('fogask'), 3000);
+    let f1 = mk(); await into();
     const noFanText = document.getElementById('fogask-text').textContent;
     ok('walking into fog pops the question and pauses the world; without a fan only "walk through" is offered', !hidden('fogask') && g.paused && noFanText.indexOf('沒有扇子') >= 0 && hidden('fogask-use'), noFanText);
     let s0 = snap(); document.getElementById('fogask-no').click(); const s1 = snap();
     ok('without a fan: hp, food, warmth, stamina and ease each lose a tenth (to four decimals)', tolled(s0, s1) && !g.paused && p.inFog === f1.id, [JSON.stringify(s0), JSON.stringify(s1)]);
     stand(X + 2); await sleep(200);
     ok('moving about inside the same fog does not ask again', hidden('fogask'));
-    stand(X); await sleep(150); g.addItem('扇', 2); stand(X + 1); await until(() => !hidden('fogask'), 3000);
+    await out(); g.addItem('扇', 2); await into();
     ok('leaving and walking back in asks again, now offering the fan', !hidden('fogask') && !hidden('fogask-use') && document.getElementById('fogask-use').textContent.indexOf('2') >= 0);
     s0 = snap(); document.getElementById('fogask-use').click(); const s2 = snap();
     ok('using a fan blows the whole fog away, costs one fan and nothing else', g.count('扇') === 1 && !w.fogs.has(f1.id) && !w.fogAt(X + 2, Y) && ['hp', 'food', 'warm', 'sta', 'san'].every(k => s2[k] === s0[k]) && !g.paused);
-    stand(X); await sleep(150); f1 = mk(); stand(X + 1); await until(() => !hidden('fogask'), 3000);
+    await out(); f1 = mk(); await into();
     s0 = snap(); window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyN', bubbles: true })); const s3 = snap(); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyN', bubbles: true }));
     ok('N refuses: the fan is kept and the toll is paid', hidden('fogask') && g.count('扇') === 1 && tolled(s0, s3) && w.fogs.has(f1.id), [JSON.stringify(s0), JSON.stringify(s3)]);
-    w.removeFog(f1.id); stand(X); await sleep(150); p.hp = 1; f1 = mk(); stand(X + 1); await until(() => !hidden('fogask'), 3000); await press('KeyN', 20); await sleep(30);
+    w.removeFog(f1.id); await out(); p.hp = 1; f1 = mk(); await into(); await press('KeyN', 20); await sleep(30);
     ok('the fog toll is never lethal', p.hp >= 1 && !p.dead, p.hp);
     w.removeFog(f1.id); stand(X); p.hp = 80; await sleep(100);
     const f2 = w.addFog([(X + 3) + ',' + Y, (X + 4) + ',' + Y], w.time + DAY); hold('扇'); g.useItem();
@@ -8079,6 +8082,58 @@ try {
     ok2('v0.9.174: …a stele’s reading box stands beside the stele (18 px title), inside the screen, covering neither the stele nor you; the low-life warning card sits by the life bar with a red line to it', all4.every(r => r.read.tag && r.read.inScr && !r.read.me && !r.read.tile && !r.read.hitMe && r.read.h3 <= 18.5 && r.warn.tag && r.warn.inScr && !r.warn.me && !r.warn.bar && r.warn.line), { ur: [ur.read, ur.warn], ls: [ls.read, ls.warn], se: [se.read, se.warn], sl: [sl.read, sl.warn] });
     ok2('v0.9.174: …in 製作 the “how to get it” popup opens right under (or over) the material link, inside the screen (turned sideways it used to land elsewhere)', all4.every(r => r.pop.open && r.pop.inScr && ((r.pop.below >= 0 && r.pop.below < 12) || (r.pop.above >= 0 && r.pop.above < 12)) && Math.abs(r.pop.x) < 200), { ur: ur.pop, ls: ls.pop, se: se.pop, sl: sl.pop });
     ok2('v0.9.174: …pointing at a bag slot for ten seconds, its 字塊介紹 opens right beside the slot, inside the screen (turned sideways it was measured on the wrong axes)', all4.every(r => r.zi.shown && r.zi.inScr && !r.zi.slot && r.zi.side <= 12 && r.zi.vgap < 12), { ur: ur.zi, ls: ls.zi, se: se.zi, sl: sl.zi });
+  }
+  { // v0.9.175 巡檢（docs/DAILY.md〈二百五十五〉）：分頁照實際高度（一頁不用捲、字一個不少）、手機上三個以上的選項排兩欄、找位置更避開你、鮫人與問引路貼著、開局第一幀還沒畫就等一下再擺、問答框的字自己捲而鈕留在畫面裡
+    const look = async (w, h, lang, mobile) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.175 page: ' + e.message));
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9;
+        const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
+        const me = () => { const t = g.meRect(); return [t.left + t.size / 2, t.top + t.size / 2]; }, tk = document.getElementById('talk'), tx = document.getElementById('talk-text'), pn = () => V(document.querySelector('#talk > .panel'));
+        const close = () => { const t = g.talking; if (!t) return; t.choices = t.choices.map(c => Object.assign({}, c, { fn: null, off: false })); g.talkPick('last'); };
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12);
+        document.querySelectorAll('#marks .toast').forEach(e => e.remove()); g.marks = []; await frame();
+        const out = { W, H };
+        const deer = g.ents.add('鹿', p.x + 3, p.y - 1, { moveT: 1e9 }); await frame();
+        const S1 = EN.lang === 'en' ? 'Night is coming; light a lamp indoors and shut the door, and the wraiths stay out. ' : EN.lang === 'ja' ? '日が暮れる。屋内に灯をともし戸を閉めれば、魄は入ってこない。' : '天快黑了，屋裡點上燈、門關好，就擋得住魄。';
+        const paras = [S1.repeat(5), S1.repeat(4), S1.repeat(6)], norm = (s) => s.replace(/\s+/g, '');
+        g.talk('鹿', paras, [{ label: '一' }, { label: '二' }, { label: '三' }, { label: '四' }], { who: deer }); await frame(); await sleep(60);
+        const pages = g.talking.pages; let worst = 0, cover = false, offScr = false;
+        for (let i = 0; i < pages; i++) { g.talkShow(i); await frame(); worst = Math.max(worst, tx.scrollHeight - tx.clientHeight); const b = pn(), [mx, my] = me(); if (!inScr(b)) offScr = true; if (has(b, mx, my)) cover = true; }
+        const row = document.getElementById('talk-row'), cs = getComputedStyle(row);
+        out.fit = { pages, worst, cover, offScr, same: norm([...tx.children].map(q => q.textContent).join('')) === norm(paras.join('')), grid: cs.display === 'grid' && cs.gridTemplateColumns.split(' ').length === 2, col: cs.display === 'flex' && cs.flexDirection === 'column', btnIn: [...row.querySelectorAll('button')].every(b => inScr(V(b))) };
+        close(); await frame();
+        const far = g.ents.add('鹿', p.x + 40, p.y, { moveT: 1e9 }); await frame();   // 說話的不在畫面裡：退回置中，照置中的大小再分一次頁
+        g.talk('鹿', paras, [{ label: '一' }, { label: '二' }], { who: far }); await frame(); await sleep(60);
+        let worstC = 0; for (let i = 0; i < g.talking.pages; i++) { g.talkShow(i); await frame(); worstC = Math.max(worstC, tx.scrollHeight - tx.clientHeight); }
+        out.center = { center: !tk.classList.contains('scene') && !g.talkScene, pages: g.talking.pages, worst: worstC, same: norm([...tx.children].map(q => q.textContent).join('')) === norm(paras.join('')) };
+        close(); await frame(); g.ents.remove(far);
+        out.split = JSON.stringify(g.talkSplit('「一。」二。<b>三。四。</b>五！ Six. 1.5 ok? End'));
+        const jiao = g.ents.add('鮫', p.x + 2, p.y + 1, { moveT: 1e9 }); g.talkJiao(jiao); await frame(); await sleep(40);
+        out.jiao = { scene: tk.classList.contains('scene'), who: !!(g.talkScene && g.talkScene.e === jiao) }; close(); await frame();
+        TUT.offer(g, true); await frame(); await sleep(40);
+        const S4 = g.talkScene; out.tut = { obj: tk.classList.contains('scene') && tk.classList.contains('obj') && !!(S4 && S4.obj && S4.obj.x === p.x && S4.obj.y === p.y) };
+        g.talkShow(g.talking.pages - 1); await frame(); out.tut.inScr = inScr(pn()); out.tut.btnIn = [...document.querySelectorAll('#talk-row button')].every(b => inScr(V(b))); close(); await frame();
+        g.renderer.view = null; g.talk('鹿', ['等畫好了再擺。'], [{ label: '好' }], { who: deer });
+        const hid = tk.style.visibility === 'hidden' && !!(g.talkScene && g.talkScene.wait);
+        for (let i = 0; i < 4; i++) await frame();
+        out.wait = { hid, after: tk.style.visibility === '' && tk.classList.contains('scene') && !!(g.talkScene && g.talkScene.at) }; close(); await frame();
+        g.showWarn([['hp', '命'], ['food', '飽'], ['warm', '暖']]); await frame(); await sleep(60);
+        const wb = V(document.querySelector('#warn > .panel')), [mx6, my6] = me(); out.warn3 = { inScr: inScr(wb), me: has(wb, mx6, my6), btn: inScr(V(document.getElementById('warn-ok'))) }; g.closeWarn(); await frame();
+        g.askSea({ cells: [[p.x + 2, p.y]], kind: '孤帆', ship: '孤帆' }, { x: p.x + 2, y: p.y }); await frame(); await sleep(60);
+        out.sea = { btn: ['seaask-go', 'seaask-no'].every(id => inScr(V(document.getElementById(id)))) }; g.closeSea();
+        return out;
+      });
+      await c.close(); return r; };
+    const ls = await look(844, 390, 'en', true), ur = await look(390, 844, 'ja', true), se = await look(375, 667, 'en', true), dk = await look(1280, 720, 'en', false), ph = [ls, ur, se], all = [ls, ur, se, dk];
+    ok2('v0.9.175: a long talk is paged by its real height — no page needs scrolling (en and ja, phone sideways and upright, the small 667×375, desktop), nothing is lost, it stays inside the screen and off you; on phones four options sit in two columns (desktop keeps one column) and every option is on screen', all.every(r => r.fit.pages >= 2 && r.fit.worst <= 2 && r.fit.same && !r.fit.offScr && !r.fit.cover && r.fit.btnIn) && ph.every(r => r.fit.grid) && dk.fit.col, { ls: ls.fit, ur: ur.fit, se: se.fit, dk: dk.fit });
+    ok2('v0.9.175: when the speaker is off screen the talk falls back to the centre (bigger box and type) and is paged again for that size — still no page needs scrolling and nothing is lost', all.every(r => r.center.center && r.center.worst <= 2 && r.center.same && r.center.pages >= 2), { ls: ls.center, ur: ur.center, se: se.center, dk: dk.center });
+    ok2('v0.9.175: talkSplit cuts at 。！？ (closing quotes go with it) and at western . ! ? before a space, never inside a tag or in 1.5', dk.split === JSON.stringify(['「一。」', '二。', '<b>三。四。</b>五！', ' Six.', ' 1.5 ok?', ' End']), dk.split);
+    ok2('v0.9.175: the 鮫人 talk stands by her and the tutorial offer is a small tag on your tile (both used to sit centred), its options on screen even on the small phone', all.every(r => r.jiao.scene && r.jiao.who && r.tut.obj && r.tut.inScr && r.tut.btnIn), { ls: [ls.jiao, ls.tut], ur: [ur.jiao, ur.tut], se: [se.jiao, se.tut], dk: [dk.jiao, dk.tut] });
+    ok2('v0.9.175: a talk opened before the first frame is drawn (the tutorial offer at the start) waits hidden for a frame and is then placed by its speaker instead of falling back to the centre', all.every(r => r.wait.hid && r.wait.after), { ls: ls.wait, ur: ur.wait, se: se.wait, dk: dk.wait });
+    ok2('v0.9.175: the three-bar low warning stays inside the screen and off you (it may sit on your far side with its red line), and the sea question keeps both buttons on screen even on the small phone in English', all.every(r => r.warn3.inScr && !r.warn3.me && r.warn3.btn && r.sea.btn), { ls: [ls.warn3, ls.sea], ur: [ur.warn3, ur.sea], se: [se.warn3, se.sea], dk: [dk.warn3, dk.sea] });
   }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));

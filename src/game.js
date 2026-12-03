@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.174';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.175';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -2830,7 +2830,7 @@
       paras = paras.filter(x => x !== '' && x != null);   // 空的一段不佔一頁
       const pg = this.talkPages(paras);   // v0.9.171 使用者選甲2：一段一段，最後一頁才出選項
       $('talk-title').textContent = title; $('talk-text').innerHTML = paras.map((x, i) => '<p data-pg="' + pg[i] + '">' + (window.PAD ? PAD.glyphs(String(x)) : x) + '</p>').join(''); this.keepPct($('talk-text'));   // v0.9.118：說話裡的按鍵字跟著手柄
-      const row = $('talk-row'); row.innerHTML = ''; row.classList.toggle('many', choices.length >= 3);
+      const row = $('talk-row'); row.innerHTML = ''; row.classList.toggle('many', choices.length >= 3); $('talk').classList.toggle('few', choices.length < 3);   // v0.9.175 選項一兩個：手機上最後一頁的字可以高一點
       choices.forEach((c, i) => {
         const b = document.createElement('button'); b.textContent = (choices.length > 1 ? (i + 1) + '　' : '') + c.label; b.disabled = !!c.off; if (c.han) b.setAttribute('data-han', '');
         if (choices.length > 1 && i === choices.length - 1) b.className = 'ghost';
@@ -2841,7 +2841,9 @@
       this.talkScene = S ? Object.assign(S, { points: (opt && opt.points) || [] }) : null;
       this.sceneHooks();
       $('talk').classList.toggle('scene', !!S); $('talk').classList.toggle('obj', !!(S && S.obj)); $('talk').classList.toggle('warn', !!(S && S.warn)); $('talk').classList.remove('hidden');
+      this.talkFit();   // v0.9.175 框打開了才量得到字佔多高：一頁放不下就再拆
       this.talkShow(0);
+      if (S && !this.talkScene) { this.talkFit(); this.talkShow(0); }   // v0.9.175 說話的不在畫面裡、退回置中（框與字都大一號）：照置中的大小再量一次
     }
     talkPages(paras) {   // 每一段落在第幾頁：一頁最多 TALK_PER_PAGE 段，加起來超過 TALK_PAGE_W 字就換頁
       const wt = (x) => { let n = 0; for (const ch of String(x).replace(/<[^>]*>/g, '')) n += /[⺀-鿿豈-﫿＀-￯]/.test(ch) ? 1 : 0.25; return n; };
@@ -2849,15 +2851,62 @@
       paras.forEach((x) => { const v = wt(x); if (k && (k >= TALK_PER_PAGE || w + v > TALK_PAGE_W)) { pg++; k = 0; w = 0; } out.push(pg); k++; w += v; });
       return out;
     }
+    talkFit() {   // v0.9.175 分頁照實際高度（手機、英文日文的字比估的長）：一頁要捲才看得完，先拆成一段一頁；一段還放不下就照句子切成幾頁
+      const t = this.talking, tk = $('talk'), tx = $('talk-text'); if (!t || !tx || !tx.clientHeight) return;
+      const fits = () => tx.scrollHeight <= tx.clientHeight + 2, show = (set) => { for (const el of tx.children) el.classList.toggle('hidden', !set.includes(el)); };
+      const split = (pages) => {
+        const out = [];
+        for (const pg of pages) {
+          show(pg); if (fits()) { out.push(pg); continue; }
+          for (const p of pg) {
+            show([p]); if (pg.length > 1 && fits()) { out.push([p]); continue; }
+            const ss = this.talkSplit(p.innerHTML); if (ss.length < 2) { out.push([p]); continue; }   // 一句就放不下：照舊捲
+            const chunks = []; let cur = '';
+            for (const s of ss) { const next = cur ? cur + s : s.replace(/^\s+/, ''); p.innerHTML = next; if (cur && !fits()) { chunks.push(cur); cur = s.replace(/^\s+/, ''); } else cur = next; }
+            if (cur) chunks.push(cur);
+            p.innerHTML = chunks[0]; out.push([p]); let at = p;
+            for (const c of chunks.slice(1)) { const q = document.createElement('p'); q.innerHTML = c; at.after(q); at = q; out.push([q]); }
+          }
+        }
+        return out;
+      };
+      const pages = []; for (const el of tx.children) (pages[+el.dataset.pg] = pages[+el.dataset.pg] || []).push(el);
+      tk.classList.remove('lastpg'); let out = split(pages.filter(Boolean));   // 前面幾頁底下只有「下一段」：手機上字放得多一點（style.css 的 .lastpg）
+      if (out.length) { tk.classList.add('lastpg'); out = out.concat(split([out.pop()])); tk.classList.remove('lastpg'); }   // 最後一頁底下還有選項：照最後一頁的高度再量一次
+      out.forEach((set, k) => set.forEach((el) => { el.dataset.pg = k; }));
+      t.pages = Math.max(1, out.length);
+    }
+    talkSplit(h) {   // 一段話照句子切開（。！？、西文的 . ! ? 後面接空白；標籤裡不切；收尾的引號括號跟著前一句）
+      const out = []; let cur = '', depth = 0, i = 0;
+      while (i < h.length) {
+        const c = h[i];
+        if (c === '<') { const j = h.indexOf('>', i); if (j < 0) { cur += h.slice(i); break; } const tag = h.slice(i, j + 1); cur += tag; i = j + 1; if (tag[1] === '/') depth = Math.max(0, depth - 1); else if (!/\/>$/.test(tag) && !/^<(br|img|hr|wbr)\b/i.test(tag)) depth++; continue; }
+        cur += c; i++;
+        if (depth || !/[。！？!?.]/.test(c)) continue;
+        while (i < h.length && /[」』”’"')）】]/.test(h[i])) cur += h[i++];
+        if ('.!?'.includes(c) && i < h.length && !/\s/.test(h[i])) continue;   // 西文：1.5、e.g. 這種不算一句完
+        out.push(cur); cur = '';
+      }
+      if (cur.trim()) out.push(cur);
+      return out;
+    }
     talkShow(n) {   // 翻到第 n 頁：別頁的段落藏起來；不是最後一頁，選項換成「下一段」
       const t = this.talking; if (!t) return;
       t.pg = Math.max(0, Math.min(t.pages - 1, n)); const last = t.pg === t.pages - 1;
       for (const el of $('talk-text').children) el.classList.toggle('hidden', +el.dataset.pg !== t.pg);
+      $('talk').classList.toggle('lastpg', last);   // v0.9.175 最後一頁（有選項）：手機上字的高度少一點
       $('talk-row').classList.toggle('hidden', !last); $('talk-pager').classList.toggle('hidden', last);
       $('talk-hint').classList.toggle('hidden', !last); $('talk-hint-page').classList.toggle('hidden', last);
       if (!last) $('talk-page').textContent = tr((t.pg + 1) + '／' + t.pages, (t.pg + 1) + ' / ' + t.pages, (t.pg + 1) + '／' + t.pages);
-      $('talk-text').scrollTop = 0;
-      if (this.talkScene && !this.placeAt($('talk'), this.talkScene)) { this.talkScene = null; $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); }
+      $('talk-text').scrollTop = 0; $('talk').style.visibility = '';
+      if (this.talkScene && !this.placeAt($('talk'), this.talkScene)) {
+        if (!(this.renderer && this.renderer.view) && !this.talkScene.wait) {   // v0.9.175 開局第一幀還沒畫（開局問引路）：等畫好了再擺，先不露出來
+          this.talkScene.wait = true; $('talk').style.visibility = 'hidden';
+          requestAnimationFrame(() => requestAnimationFrame(() => { if (this.talking && this.talkScene) this.talkShow(this.talking.pg); else $('talk').style.visibility = ''; }));
+          return;
+        }
+        this.talkScene = null; $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk'));
+      }
       else if (!this.talkScene) this.clearMarks($('talk'));
     }
     talkSpeaker(opt) {   // 這一段話是誰說的（場景裡的生靈），或問的是哪一格；v0.9.174 手機直拿轉橫也貼著說（照轉過去的畫面座標擺）
@@ -2901,8 +2950,8 @@
       if (sx < 0 || sx > W || sy < 0 || sy > H) return false;   // 說話的、那一格不在畫面裡：照舊置中
       const pn = ov.querySelector(':scope > .panel'), sv = ov.querySelector(':scope > svg'); if (!pn || !sv) return false;
       const pw = pn.offsetWidth, ph = pn.offsetHeight, gap = r.size * 0.9 + (S.obj ? 30 : 22), M = 12, cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-      const keep = [[sx, sy, r.size * 0.9]], me = this.tileRect(this.player.rx === undefined ? this.player.x : this.player.rx, this.player.ry === undefined ? this.player.y : this.player.ry); if (me) keep.push([me.left + me.size / 2, me.top + me.size / 2, me.size * 0.8]);   // 不蓋住說話的、你、提到的地方
-      for (const q of S.points || []) { const pr = this.tileRect(q.x, q.y); if (pr) keep.push([pr.left + pr.size / 2, pr.top + pr.size / 2, pr.size * 1.2]); }
+      const keep = [[sx, sy, r.size * 0.9, 100]], me = this.tileRect(this.player.rx === undefined ? this.player.x : this.player.rx, this.player.ry === undefined ? this.player.y : this.player.ry); if (me) keep.push([me.left + me.size / 2, me.top + me.size / 2, me.size * 0.8, 40]);   // 不蓋住說話的、你、提到的地方；v0.9.175 蓋住你比蓋住介面要緊（停著也要看得見自己）：你從十加到四十
+      for (const q of S.points || []) { const pr = this.tileRect(q.x, q.y); if (pr) keep.push([pr.left + pr.size / 2, pr.top + pr.size / 2, pr.size * 1.2, 10]); }
       const hud = this.hudRects(), mx = me ? me.left + me.size / 2 : sx, my = me ? me.top + me.size / 2 : sy;   // v0.9.172 也不蓋住介面；擺不下就越過你擺到更外面
       const R0 = Math.max(sx, mx) + gap, L0 = Math.min(sx, mx) - gap - pw, T0 = Math.min(sy, my) - gap - ph, B0 = Math.max(sy, my) + gap;
       const cand = [[sx + gap, sy - ph * 0.42, 1], [sx - gap - pw, sy - ph * 0.42, -1], [sx - pw / 2, sy - gap - ph, 0], [sx - pw / 2, sy + gap, 0], [sx + gap, sy - ph + 24, 1], [sx - gap - pw, sy - ph + 24, -1], [sx + gap, sy - 24, 1], [sx - gap - pw, sy - 24, -1],
@@ -2910,7 +2959,7 @@
       let best = null;
       for (const [l0, t0, sd] of cand) {   // 右、左、上、下，再右上右下左上左下，再越過你的同一組：放得進畫面、蓋住的最少（說話的、你、介面）、離說話的最近
         const l = cl(l0, M, W - pw - M), t = cl(t0, M, H - ph - M), moved = Math.abs(l - l0) + Math.abs(t - t0);
-        const hits = keep.reduce((n, [x, y, rr], i) => n + (x + rr > l && x - rr < l + pw && y + rr > t && y - rr < t + ph ? (i === 0 ? 100 : 10) : 0), 0)
+        const hits = keep.reduce((n, [x, y, rr, wgt]) => n + (x + rr > l && x - rr < l + pw && y + rr > t && y - rr < t + ph ? wgt : 0), 0)
           + hud.reduce((n, q) => n + (q.l < l + pw && q.r > l && q.t < t + ph && q.b > t ? 3 : 0), 0);
         const score = hits * 1000 + moved + Math.hypot(l + pw / 2 - sx, t + ph / 2 - sy) * 0.3; if (!best || score < best[3]) best = [l, t, sd, score];
       }
@@ -2958,13 +3007,15 @@
       const hud = this.hudRects(), me = this.tileRect(this.player.rx === undefined ? this.player.x : this.player.rx, this.player.ry === undefined ? this.player.y : this.player.ry);
       const mR = me ? { l: me.left - me.size * 0.6, t: me.top - me.size * 0.6, r: me.left + me.size * 1.6, b: me.top + me.size * 1.6 } : null;   // 你：不蓋住
       const cand = [[A.r + gap, cy - ph / 2], [A.l - gap - pw, cy - ph / 2], [cx - pw / 2, A.b + gap], [cx - pw / 2, A.t - gap - ph], [A.r + gap, A.t], [A.r + gap, A.b - ph]];   // 右、左、下、上：放得進畫面、不蓋住它與別的介面、挪得最少
-      if (mR) cand.push([A.r + gap, mR.t - 12 - ph], [A.r + gap, mR.b + 12], [A.l - gap - pw, mR.t - 12 - ph], [mR.l - 12 - pw, cy - ph / 2]);   // 擋到你：擺在你的上方、下方
+      if (mR) cand.push([A.r + gap, mR.t - 12 - ph], [A.r + gap, mR.b + 12], [A.l - gap - pw, mR.t - 12 - ph], [mR.l - 12 - pw, cy - ph / 2], [mR.r + 12, cy - ph / 2], [mR.r + 12, mR.t - 12 - ph], [mR.r + 12, mR.b + 12]);   // 擋到你：擺在你的上方、下方；v0.9.175 手機上它跟你中間擺不下：也試你的右邊
+      const crossMe = (x1, y1, x2, y2) => { if (!mR) return false; for (let k = 0; k <= 16; k++) { const x = x1 + (x2 - x1) * k / 16, y = y1 + (y2 - y1) * k / 16; if (x > mR.l && x < mR.r && y > mR.t && y < mR.b) return true; } return false; };   // 朱線穿過你
       let best = null;
       for (const [l0, t0] of cand) {
         const l = cl(l0, M, W - pw - M), t = cl(t0, M, H - ph - M);
         const over = Math.max(0, Math.min(l + pw, A.r + 8) - Math.max(l, A.l - 8)) * Math.max(0, Math.min(t + ph, A.b + 8) - Math.max(t, A.t - 8));
+        const lx = cl(cx, l, l + pw), ly = cl(cy, t, t + ph);
         const hits = hud.reduce((n, q) => n + (q.l < l + pw && q.r > l && q.t < t + ph && q.b > t && !(q.l <= A.l && q.r >= A.r && q.t <= A.t && q.b >= A.b) ? 1 : 0), 0)
-          + (mR && mR.l < l + pw && mR.r > l && mR.t < t + ph && mR.b > t ? 4 : 0);
+          + (mR && mR.l < l + pw && mR.r > l && mR.t < t + ph && mR.b > t ? 15 : 0) + (crossMe(lx, ly, cl(lx, B.l, B.r), cl(ly, B.t, B.b)) ? 1 : 0);   // v0.9.175 蓋住你從四加到十五（寧可蓋住幾樣介面）
         const score = over * 10 + hits * 3000 + Math.abs(l - l0) + Math.abs(t - t0) + Math.hypot(l + pw / 2 - cx, t + ph / 2 - cy) * 0.3; if (!best || score < best[2]) best = [l, t, score];
       }
       const [left, top] = best; pn.style.left = Math.round(left) + 'px'; pn.style.top = Math.round(top) + 'px';
@@ -3884,7 +3935,7 @@
       choices.push({ label: tr('坐在岸邊陪她', 'Sit with her on the shore', '岸辺に座って彼女に付き添う'), fn: () => this.message(tr('你坐下來，聽梭子的聲音。夜還長。', 'You sit down and listen to the shuttle. The night is still long.', '腰を下ろして、杼の音に耳を傾ける。夜はまだ長い。')) });
       if (this.heldDmg()) choices.push({ label: tr('動手（' + this.activeTool().n + '）', 'Strike (' + tn(this.activeTool().n) + ')', '手を出す（' + tn(this.activeTool().n) + '）'), fn: () => this.talk(tr('鮫人', 'Jiaoren', '鮫人'), [tr('她不是敵人，也沒有防著你。' + (j.hit ? '<b>上回你傷了她，她還是回來了；再傷她一次，她就再也不來。</b>' : '傷了她，她會沉下去。') + '當真要動手？', 'She is no enemy, and she is not on guard against you. ' + (j.hit ? '<b>You hurt her once and she still came back; hurt her again and she will never return.</b> ' : 'Hurt her and she will sink away. ') + 'Do you really mean to strike?', '彼女は敵ではなく、あなたを警戒してもいない。' + (j.hit ? '<b>前にあなたが傷つけても、彼女は戻ってきた。もう一度傷つければ、二度と来ない。</b>' : '傷つければ、彼女は沈んでいく。') + '本当に手を出す？')], [{ label: tr('不了', 'No', 'やめる') }, { label: tr('動手', 'Strike', '手を出す'), fn: () => this.jiaoHurt(e) }], { who: e }) });   // v0.9.21 自查：動手要再確認一次
       choices.push({ label: tr('走開', 'Walk away', '立ち去る') });
-      this.talk(tr('鮫人', 'Jiaoren', '鮫人'), paras.length ? paras : [tr('她低頭織著，梭子一來一回。', 'She weaves with her head bowed, the shuttle going back and forth.', '彼女は俯いて織っている。杼が行っては戻る。')], choices);
+      this.talk(tr('鮫人', 'Jiaoren', '鮫人'), paras.length ? paras : [tr('她低頭織著，梭子一來一回。', 'She weaves with her head bowed, the shuttle going back and forth.', '彼女は俯いて織っている。杼が行っては戻る。')], choices, { who: e });   // v0.9.175 巡檢：鮫人說的話也貼著她（原本置中）
     }
     jiaoHurt(e) {
       const p = this.player, j = p.jiao || (p.jiao = {}); j.hit = (j.hit || 0) + 1; this.ents.remove(e); this.jiaoRoll = this.nightNo();
