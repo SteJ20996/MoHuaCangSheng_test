@@ -1342,7 +1342,7 @@ body.wei-cine #tut-marks { visibility: hidden !important; }
 
 /* v0.9.173 對話框 D 化第三步（使用者選 22211121 的丙2、己1、辛1，docs/DAILY.md〈二百五十三〉）：提示長在畫面裡，遊戲照走。
    #marks 擺小紙籤、名籤、題字（game.js 的 markPut()／tickMarks() 每幀照你、生靈、那一格挪），#marks-svg 畫連過去的線與圈；存檔、分頁、改版搬家照舊在正上方的 #toasts */
-#hud > #marks, #hud > #marks-svg { position: absolute; inset: 0; pointer-events: none; }
+#hud > #marks, #hud > #marks-svg { position: absolute; inset: 0; pointer-events: none; z-index: 1; }   /* v0.9.181 補：紙籤、名籤、題字浮在命條、具欄與底下那排之上（字放大以後小畫面上常躲不開，壓在底下就讀不到）；「下一步」、移到上面的魔王命條、成就彈卡與觸控鈕照舊在上 */
 #marks-svg { width: 100%; height: 100%; overflow: visible; }
 body.wei-cine #marks, body.wei-cine #marks-svg { visibility: hidden !important; }
 #marks .toast.mk { position: absolute; left: 0; top: 0; margin: 0; pointer-events: none; box-shadow: 0 3px 10px rgba(0,0,0,.16); animation: mk-in .35s ease; }
