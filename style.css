@@ -1309,7 +1309,7 @@ body.wei-cine #hud, body.wei-cine #touchpad, body.wei-cine #tut, body.wei-cine #
 #talk-pager { justify-content: space-between; margin: 8px 0 6px; }
 #talk-pager #talk-page { font: 15px var(--font); letter-spacing: .1em; }
 #talk-pager #talk-next { padding: 6px 22px; }
-#talk.scene .dim.small, .overlay.tag .dim.small { font-size: 12px; margin: 4px 0 0; line-height: 1.5; }
+#talk.scene .dim.small, .overlay.tag .dim.small { font-size: 13px; margin: 4px 0 0; line-height: 1.5; }   /* v0.9.180 使用者定：框底下的按鍵說明也不小於 13 點（原本 12） */
 #talk.scene.obj > .panel, .overlay.tag > .panel { max-width: min(400px, calc(100 * var(--vw) - 40px)); padding: 22px 16px 8px; }
 #talk.scene.obj #talk-title, .overlay.tag > .panel > h2 { background: #1c1a17; color: #efe5cf; font-size: 14px; letter-spacing: .12em; top: -15px; }
 #talk.scene.obj #talk-text p, .overlay.tag > .panel > p:not(.dim) { font-size: 16px; line-height: 1.6; margin: 4px 0; }
@@ -1385,11 +1385,11 @@ html.rot #marks { zoom: .7; }   /* v0.9.174 手機直拿轉成橫向：媒體查
   #talk.scene #talk-row button { font-size: 14px; padding: 6px 14px; }
   #talk.scene #talk-row.many { display: grid; grid-template-columns: 1fr 1fr; }   /* v0.9.175 三個以上的選項排兩欄：框矮一半、選項不掉出畫面 */
   #talk.scene #talk-pager { margin: 4px 0 2px; }
-  #talk.scene #talk-pager #talk-page { font-size: 12px; }
+  #talk.scene #talk-pager #talk-page { font-size: 13px; }   /* v0.9.180 頁數也 13 點 */
   #talk.scene #talk-pager #talk-next { font-size: 14px; padding: 6px 16px; }
-  #talk.scene .dim.small, .overlay.tag .dim.small { font-size: 10px; margin: 2px 0 0; line-height: 1.4; }
+  #talk.scene .dim.small, .overlay.tag .dim.small { font-size: 13px; margin: 2px 0 0; line-height: 1.4; }   /* v0.9.180 使用者定：手機上的按鍵說明 10 → 13 點；放不下照 v0.9.179 分頁 */
   #talk.scene.obj > .panel, .overlay.tag > .panel { max-width: min(330px, calc(50 * var(--vw) - 40px)); padding: 16px 12px 6px; }
-  #talk.scene.obj #talk-title, .overlay.tag > .panel > h2 { top: -11px; font-size: 12px; }
+  #talk.scene.obj #talk-title, .overlay.tag > .panel > h2 { top: -11px; font-size: 13px; }   /* v0.9.180 小籤的標題也 13 點 */
   #talk.scene.obj #talk-text p, .overlay.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.5; margin: 3px 0; }
   #talk.scene.obj #talk-row, .overlay.tag > .panel > .row { margin: 6px 0 2px; }
   #talk.scene.obj #talk-row button, .overlay.tag > .panel > .row button, #talk.scene.obj #talk-pager #talk-next { font-size: 14px; padding: 5px 12px; }
@@ -1416,11 +1416,11 @@ html.rot #talk.scene #talk-row { gap: 4px; max-height: calc(40 * var(--vh)); }
 html.rot #talk.scene #talk-row button { font-size: 14px; padding: 6px 14px; }
 html.rot #talk.scene #talk-row.many { display: grid; grid-template-columns: 1fr 1fr; }
 html.rot #talk.scene #talk-pager { margin: 4px 0 2px; }
-html.rot #talk.scene #talk-pager #talk-page { font-size: 12px; }
+html.rot #talk.scene #talk-pager #talk-page { font-size: 13px; }
 html.rot #talk.scene #talk-pager #talk-next { font-size: 14px; padding: 6px 16px; }
-html.rot #talk.scene .dim.small, html.rot .overlay.tag .dim.small { font-size: 10px; margin: 2px 0 0; line-height: 1.4; }
+html.rot #talk.scene .dim.small, html.rot .overlay.tag .dim.small { font-size: 13px; margin: 2px 0 0; line-height: 1.4; }
 html.rot #talk.scene.obj > .panel, html.rot .overlay.tag > .panel { max-width: min(330px, calc(50 * var(--vw) - 40px)); padding: 16px 12px 6px; }
-html.rot #talk.scene.obj #talk-title, html.rot .overlay.tag > .panel > h2 { top: -11px; font-size: 12px; }
+html.rot #talk.scene.obj #talk-title, html.rot .overlay.tag > .panel > h2 { top: -11px; font-size: 13px; }
 html.rot #talk.scene.obj #talk-text p, html.rot .overlay.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.5; margin: 3px 0; }
 html.rot #talk.scene.obj #talk-row, html.rot .overlay.tag > .panel > .row { margin: 6px 0 2px; }
 html.rot #talk.scene.obj #talk-row button, html.rot .overlay.tag > .panel > .row button, html.rot #talk.scene.obj #talk-pager #talk-next { font-size: 14px; padding: 5px 12px; }
