@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.178';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.179';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -421,6 +421,16 @@
   const MASS_KIND_NAME = { '漠': '沙', '火': '赤', '川': '川', '雪': '雪', '青': '青' }, NAME_PICK = 12;   // NAME_PICK：取名框一批給幾個名字（v0.8.28 八個；v0.8.29 使用者要多一些）
   // 寫生的畫幅（v0.9.66）：鍵、名字、畫心寬高比、成品高寬比、存圖的寬
   const XIE_FRAMES = [['leaf', '冊頁', 4 / 5, 1.36, 1500], ['scroll', '手卷', 3, 0.42, 3000], ['fan', '扇面', 1.8, 0.6, 2000], ['hang', '立軸', 1 / 2, 2.15, 1200]];
+  // v0.9.179 使用者定（main 的 docs/DAILY.md〈二百五十九〉）：小框（命條警告、出海、霧障、拆下、讀物）的字不再縮小（不低於 13 點），裝不下就照實際高度分頁。
+  // text：字那一段；box：量捲不捲的那一層（讀物是外面那層 .vtext）；esc：提示裡 Esc 做什麼（沒寫就照「不」那顆鈕上的字）
+  const ASK_PG = {
+    warn: { text: 'warn-text', esc: ['關', 'close', '閉じる'] },
+    seaask: { text: 'seaask-text', no: 'seaask-no' },
+    fogask: { text: 'fogask-text', no: 'fogask-no' },
+    takeask: { text: 'takeask-text', no: 'takeask-no' },
+    read: { text: 'read-text', box: '.vtext', esc: ['合上', 'close', '閉じる'] },
+  };
+  const PAGE_GUARD = 300;   // 毫秒：翻到最後一頁那一刻起，這麼久之內「確定」不算數（連按 A／Enter 翻頁，不會一路按到「照樣出海」）；Esc、N、手柄 B 不擋
   const PANELS = ['help', 'craft', 'map', 'journal', 'read', 'chest', 'stove', 'kiln', 'ding', 'purse', 'tele', 'shipui', 'nong', 'tutor', 'xfer', 'xie', 'padmenu', 'padset', 'padkb', 'toss', 'nextstep', 'layedit', 'keyset'];   // v0.9.161 改鍵   // v0.9.158 調整介面   // v0.9.147 下一步   // v0.9.118 手柄的螢幕鍵盤   // v0.9.74 手柄的指令盤與手柄頁   // v0.9.66 寫生   // 開著就停住遊戲的面板（v0.8.30）；彈窗與說話視窗本來就停
   const NAME_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'], NAME_KEY_LABEL = '1234567890-='.split('');   // 一批十二個對著鍵盤最上一排
   const SHIP_FIX = {
@@ -2835,7 +2845,7 @@
       choices.forEach((c, i) => {
         const b = document.createElement('button'); b.textContent = (choices.length > 1 ? (i + 1) + '　' : '') + c.label; b.disabled = !!c.off; if (c.han) b.setAttribute('data-han', '');
         if (choices.length > 1 && i === choices.length - 1) b.className = 'ghost';
-        b.addEventListener('click', () => this.talkPick(i)); row.appendChild(b);
+        b.addEventListener('click', () => { if (!this.pageGuard()) this.talkPick(i); }); row.appendChild(b);   // v0.9.179 剛翻到這一頁：先不算數
       });
       this.talking.pages = pg.length ? pg[pg.length - 1] + 1 : 1; this.talking.pg = 0;
       const S = this.talkSpeaker(opt);   // v0.9.171 甲2：說話框貼在說話的生靈旁邊、尾巴指著牠；乙2：問地方、東西的小籤貼著那一格、一條墨線連過去
@@ -2893,7 +2903,8 @@
     }
     talkShow(n) {   // 翻到第 n 頁：別頁的段落藏起來；不是最後一頁，選項換成「下一段」
       const t = this.talking; if (!t) return;
-      t.pg = Math.max(0, Math.min(t.pages - 1, n)); const last = t.pg === t.pages - 1;
+      const prev = t.pg; t.pg = Math.max(0, Math.min(t.pages - 1, n)); const last = t.pg === t.pages - 1;
+      if (last && prev < t.pg) this.pgLastAt = performance.now();   // v0.9.179 翻到選項那一頁：PAGE_GUARD 之內數字、Enter、手柄 A 不算數（連按翻頁不會一路選到第一個）
       for (const el of $('talk-text').children) el.classList.toggle('hidden', +el.dataset.pg !== t.pg);
       $('talk').classList.toggle('lastpg', last);   // v0.9.175 最後一頁（有選項）：手機上字的高度少一點
       $('talk-row').classList.toggle('hidden', !last); $('talk-pager').classList.toggle('hidden', last);
@@ -2932,6 +2943,7 @@
       this.sceneResize = () => {
         if (this.talkScene && !$('talk').classList.contains('hidden') && !this.placeAt($('talk'), this.talkScene)) { this.talkScene = null; $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); }
         for (const ov of document.querySelectorAll('.overlay.tag')) if (!ov.classList.contains('hidden') && ov.tagS && !this.placeAt(ov, ov.tagS)) this.untag(ov);
+        const a = this.askPg; if (a && ASK_PG[a.id] && $(ASK_PG[a.id].text)) { $(ASK_PG[a.id].text).innerHTML = a.src; this.askPage(a.id); }   // v0.9.179 分頁的框照新的大小重排（轉向、縮放）
       };
       window.addEventListener('resize', this.sceneResize);
     }
@@ -2943,6 +2955,109 @@
       if (!this.placeAt(ov, ov.tagS)) this.untag(ov);
     }
     untag(ov) { if (!ov) return; ov.tagS = null; ov.classList.remove('tag', 'warn'); this.clearMarks(ov); }
+    // ---------- v0.9.179 小框裝不下就分頁（ASK_PG）：不是最後一頁，底下只有「下一頁 ▸」（手柄的選取框停在它上面），按鈕只在最後一頁 ----------
+    askEls(ov) {   // 分頁那一列（頁數、「下一頁」）與分頁時的按鍵說明：第一次用到才加進框裡
+      const pn = ov.querySelector(':scope > .panel'); let pr = pn.querySelector(':scope > .askpager');
+      if (!pr) {
+        const row = pn.querySelector(':scope > .row'), hint = pn.querySelector(':scope > .dim.small');
+        pr = document.createElement('div'); pr.className = 'row askpager hidden'; pr.innerHTML = '<span class="askpage"></span><button class="askpg-next" data-padfirst></button>';
+        if (row || hint) (row || hint).before(pr); else pn.appendChild(pr);
+        const h = document.createElement('p'); h.className = 'dim small askpg-hint hidden'; if (hint) hint.after(h); else pn.appendChild(h);
+        pr.querySelector('button').addEventListener('click', (ev) => { ev.stopPropagation(); this.pageStep(ov.id, 1); });
+      }
+      return { pn, pr, ph: pn.querySelector(':scope > .askpg-hint'), row: pn.querySelector(':scope > .row:not(.askpager)'), hint: pn.querySelector(':scope > .dim.small:not(.askpg-hint)') };
+    }
+    askLayout(ov, last) {   // 最後一頁：原本的按鈕與按鍵說明；前面幾頁：「下一頁」與翻頁的說明
+      const E = this.askEls(ov);
+      if (E.row) E.row.classList.toggle('hidden', !last); if (E.hint) E.hint.classList.toggle('hidden', !last);
+      E.pr.classList.toggle('hidden', last); E.ph.classList.toggle('hidden', last);
+      const cf = ASK_PG[ov.id], bm = this.askBoxMax; if (cf && cf.box) { const bx = ov.querySelector(cf.box); if (bx) bx.style.maxHeight = !last && bm && bm.id === ov.id ? bm.v : ''; }   // 讀物：前面幾頁多一列「下一頁」，字那一塊矮一列，框跟最後一頁一樣高（不會因為多一列就蓋到你）
+      return E;
+    }
+    askDone(id) { if (this.askBoxMax && this.askBoxMax.id === id) this.askBoxMax = null; const ov = $(id); if (ov && ov.querySelector(':scope > .panel > .askpager')) this.askLayout(ov, true); if (this.askPg && this.askPg.id === id) this.askPg = null; }
+    askPage(id) {   // 框打開、擺好以後才量得到：放得下照舊一頁；放不下就照 <br> 拆成一塊一塊（警告一條命條一塊），一塊還放不下就照句子、逗號、空格切
+      const cf = ASK_PG[id], ov = $(id); this.askDone(id); if (!cf || !ov || ov.classList.contains('hidden')) return;
+      const tx = $(cf.text), box = cf.box ? ov.querySelector(cf.box) : tx, pn = ov.querySelector(':scope > .panel'); if (!tx || !box || !pn) return;
+      const fits = () => [box, pn].every(e => e.scrollHeight <= e.clientHeight + 2);
+      if (fits()) return;
+      if (cf.box) {   // 字還沒拆、正撐滿那一塊：量最後一頁與前面幾頁的框差多高，前面幾頁的那一塊就矮這麼多
+        this.askLayout(ov, true); const h1 = pn.offsetHeight; this.askFill(this.askLayout(ov, false), id, 0, 9); const h2 = pn.offsetHeight, full = parseFloat(getComputedStyle(box).maxHeight);
+        this.askBoxMax = h2 > h1 && isFinite(full) ? { id, v: Math.max(48, full - (h2 - h1)) + 'px' } : null;
+      }
+      const src = tx.innerHTML, segs = src.split(/<br\s*\/?>/i).filter(x => x.trim() !== '');
+      const put = (list) => { tx.innerHTML = list.map(h => '<span class="askp">' + h + '</span>').join(''); return fits(); };   // 照這幾塊擺上去量
+      const LV = [(h) => this.talkSplit(h), (h) => this.askCut(h, /[，、；：,;:]/), (h) => this.askCut(h, /\s/)];   // 句子 → 逗號 → 空格
+      const pieces = (h, lv) => {   // 一塊自己就放不下：切成放得下的幾塊；這一層切不開往下一層；都切不開照舊（那一頁在框裡捲）
+        for (let k = lv; k < LV.length; k++) {
+          const ss = LV[k](h); if (ss.length < 2) continue;
+          const out = []; let acc = '';
+          for (const x of ss) { const next = acc ? acc + x : x.replace(/^\s+/, ''); if (!acc || put([next])) acc = next; else { out.push(acc); acc = x.replace(/^\s+/, ''); } }
+          if (acc) out.push(acc);
+          return out.flatMap(c => put([c]) ? [c] : pieces(c, k + 1));
+        }
+        return [h];
+      };
+      const pack = (parts) => {   // 照目前的版面一頁一頁排：裝得下就往這一頁放，放不下就換頁
+        const pages = []; let cur = [];
+        for (const h of parts) {
+          if (put(cur.concat([h]))) { cur.push(h); continue; }
+          if (cur.length) { pages.push(cur); cur = []; }
+          if (put([h])) { cur = [h]; continue; }
+          const cs = pieces(h, 0); for (const c of cs.slice(0, -1)) pages.push([c]); cur = [cs[cs.length - 1]];
+        }
+        if (cur.length) pages.push(cur);
+        return pages;
+      };
+      this.askFill(this.askLayout(ov, false), id, 0, 9); let pages = pack(segs);   // 先把「下一頁」那一列與翻頁的說明寫好再量（空著量會矮兩三行）
+      this.askLayout(ov, true); pages = pages.concat(pack(pages.pop()));   // 最後一頁底下是原本的按鈕：照最後一頁的版面再排一次
+      if (pages.length < 2) { tx.innerHTML = src; this.askBoxMax = null; this.askLayout(ov, true); return; }
+      tx.innerHTML = pages.map((set, k) => set.map(h => '<span class="askp" data-pg="' + k + '">' + h + '</span>').join('')).join('');
+      this.askPg = { id, pages: pages.length, pg: 0, src };
+      this.askShow(0);
+    }
+    askCut(h, re) {   // 照 re（一個字元）切開，標籤裡不切、切點的字留在前一塊
+      const out = []; let cur = '', depth = 0, i = 0;
+      while (i < h.length) {
+        const c = h[i];
+        if (c === '<') { const j = h.indexOf('>', i); if (j < 0) { cur += h.slice(i); break; } const tag = h.slice(i, j + 1); cur += tag; i = j + 1; if (tag[1] === '/') depth = Math.max(0, depth - 1); else if (!/\/>$/.test(tag) && !/^<(br|img|hr|wbr)\b/i.test(tag)) depth++; continue; }
+        cur += c; i++;
+        if (!depth && re.test(c)) { out.push(cur); cur = ''; }
+      }
+      if (cur.trim()) out.push(cur);
+      return out;
+    }
+    askShow(n) {   // 翻到第 n 頁
+      const a = this.askPg; if (!a) return; const ov = $(a.id), cf = ASK_PG[a.id], tx = $(cf.text); if (!ov || !tx) return;
+      const prev = a.pg; a.pg = Math.max(0, Math.min(a.pages - 1, n)); const last = a.pg === a.pages - 1;
+      for (const el of tx.children) el.classList.toggle('hidden', +el.dataset.pg !== a.pg);
+      this.askFill(this.askLayout(ov, last), a.id, a.pg, a.pages);
+      const box = cf.box ? ov.querySelector(cf.box) : tx; if (box) box.scrollTop = 0;
+      if (last && prev < a.pg) this.pgLastAt = performance.now();
+      if (ov.tagS && !this.placeAt(ov, ov.tagS)) this.untag(ov);
+    }
+    askFill(E, id, pg, pages) {   // 頁數、「下一頁 ▸」、翻頁的按鍵說明
+      E.pr.querySelector('.askpage').textContent = tr((pg + 1) + '／' + pages, (pg + 1) + ' / ' + pages, (pg + 1) + '／' + pages);
+      E.pr.querySelector('button').textContent = tr('下一頁 ▸', 'Next ▸', '次へ ▸');
+      E.ph.innerHTML = this.askHint(id);
+    }
+    askHint(id) {   // 分頁時的按鍵說明：最後用的是手柄就寫手柄的鍵（A 下一頁、L1／R1 翻頁、B 照舊）
+      const cf = ASK_PG[id], no = cf.no && $(cf.no), w = cf.esc ? tr(cf.esc[0], cf.esc[1], cf.esc[2]) : (no ? no.textContent : '');
+      if (window.PAD && PAD.last === 'pad' && PAD.label) { const K = (r) => '<kbd class="pad">' + PAD.label(r) + '</kbd>';
+        return tr(K('a') + ' 下一頁 · ' + K('l') + K('r') + ' 翻頁 · ' + K('b') + ' ' + w, K('a') + ' next · ' + K('l') + K('r') + ' pages · ' + K('b') + ' ' + w, K('a') + ' 次へ · ' + K('l') + K('r') + ' めくる · ' + K('b') + ' ' + w); }
+      return tr('<kbd>Enter</kbd> 下一頁 · <kbd>←</kbd> 上一頁 · <kbd>Esc</kbd> ' + w, '<kbd>Enter</kbd> next · <kbd>←</kbd> back · <kbd>Esc</kbd> ' + w, '<kbd>Enter</kbd> 次へ · <kbd>←</kbd> 前へ · <kbd>Esc</kbd> ' + w);
+    }
+    pageStep(id, d) {   // 翻一頁（手柄 L1／R1、「下一頁」鈕）；回 true 表示這個框有分頁、翻了（或已經在頭尾）
+      if (id === 'talk' && this.talking && this.talking.pages > 1) { this.talkShow(this.talking.pg + d); return true; }
+      const a = this.askPg; if (!a || a.id !== id) return false;
+      this.askShow(a.pg + d); return true;
+    }
+    pageGuard() { return performance.now() - (this.pgLastAt || -1e9) < PAGE_GUARD; }   // 剛翻到最後一頁：確定先不算數
+    askKey(id, code) {   // 鍵盤：還沒到最後一頁，Enter／E／空白鍵／→／↓（問答的 Y 也是）翻下一頁；← ↑ 回上一頁；其他鍵照原本的（Esc、N 照舊）
+      const a = this.askPg; if (!a || a.id !== id) return false;
+      if (code === 'ArrowLeft' || code === 'ArrowUp') { if (a.pg > 0) this.askShow(a.pg - 1); return true; }
+      if (a.pg < a.pages - 1 && ['Enter', 'NumpadEnter', 'KeyE', 'Space', 'ArrowRight', 'ArrowDown', 'KeyY'].indexOf(code) >= 0) { this.askShow(a.pg + 1); return true; }
+      return false;
+    }
     placeAt(ov, S) {   // D：框擺在說話者（或那一格）旁邊；說話的用尾巴指著牠、身上一圈虛線；東西用一條墨線連到那一格的虛線圈；提到的地方圈起來、拉一條虛線到框
       if (!S || !ov) return false;
       if (S.el) return this.placeAtEl(ov, S);
@@ -3353,7 +3468,7 @@
       $('read-title').textContent = title; $('read-text').textContent = text; this.keepPct($('read-text'));
       $('read').querySelector('.panel').classList.toggle('rubbing', !!rub);
       $('read').classList.remove('hidden'); this.keys.clear();
-      this.tagAsk('read', at);
+      this.tagAsk('read', at); this.askPage('read');
     }
     keyText() { return tr('你身上這一截<b>' + KEY2.name + '</b>，是從共工扛著的斷柱上解下來的；另一截垂在天柱下的地縫裡，往紙的背面去——' + KEY2.line + '這是通往下一章的鑰：不佔囊，死了也不會掉。下一章還沒寫成。' + (this.player.gongStele ? '地縫旁立著一塊碑。' : ''), 'The length of <b>' + tn(KEY2.name) + '</b> you carry was unwound from the broken pillar Gonggong carried; the other length hangs in the rift beneath the Pillar of Heaven, down towards the back of the paper. ' + tf(KEY2, 'line') + ' It is the key to the next chapter: it takes no bag space and is never lost when you die. The next chapter is not yet written.' + (this.player.gongStele ? ' A stele stands beside the rift.' : ''), 'あなたが持つこの<b>' + tn(KEY2.name) + '</b>は、共工が担いでいた折れた柱からほどいたもの。もう一本は天柱の下の裂け目に垂れ、紙の裏へと続いている——' + KEY2.jaLine + 'これは次の章へ通じる鍵だ：袋の場所を取らず、死んでも落とさない。次の章はまだ書かれていない。' + (this.player.gongStele ? '裂け目のそばに碑が一つ立っている。' : '')); }   // v0.9.168 一截在手上、一截垂在縫裡（地維的動畫）
     endingText() {       // 結語（v0.9.10，我先擬，使用者再改）：補許即還的沒有「守信」那一段；全程宗師、誰也不靠的多一句；最後一句照設計稿
@@ -3519,9 +3634,9 @@
       $('fogask-text').innerHTML = tr('一片霧障，' + f.cells.size + ' 格。不吹散就硬闖，命、飽、暖、力、愜意各掉當前的一成（不會致命）。' + (n ? '<br>囊中有扇子 ' + n + ' 把。' : '<br>你身上沒有扇子（草四木一可紮一把）。'), 'A fog bank, ' + EN.pl(f.cells.size, 'tile') + '. Push through without blowing it away, and life, food, warmth, stamina and ease each drop by a tenth of what they are now (it can’t kill you).' + (n ? '<br>You have ' + EN.pl(n, 'fan') + ' in your bag.' : '<br>You have no fan (4 grass and 1 wood make one).'), '霧の壁、' + f.cells.size + ' マス。吹き払わずに突っ切ると、命・飽・暖・力・愜意がそれぞれいまの一割減る（命は落とさない）。' + (n ? '<br>袋に扇子が ' + n + ' 本ある。' : '<br>扇子を持っていない（草四つと木一つで一本作れる）。'));
       $('fogask-use').classList.toggle('hidden', !n); $('fogask-use').textContent = tr('用一把扇子吹散（' + n + '）', 'Blow it away with a fan (' + n + ')', '扇子で一本吹き払う（' + n + '）');
       $('fogask-no').textContent = tr(n ? '不用，硬闖' : '穿霧而過', n ? 'No, push through' : 'Walk through the fog', n ? 'いや、突っ切る' : '霧を抜けていく');
-      $('fogask').classList.remove('hidden'); this.tagAsk('fogask', { x: this.player.x, y: this.player.y });   // v0.9.171 乙2：小籤貼著站在霧裡的你
+      $('fogask').classList.remove('hidden'); this.tagAsk('fogask', { x: this.player.x, y: this.player.y }); this.askPage('fogask');   // v0.9.171 乙2：小籤貼著站在霧裡的你
     }
-    closeFog() { $('fogask').classList.add('hidden'); this.untag($('fogask')); this.fogAsk = null; this.paused = false; }
+    closeFog() { $('fogask').classList.add('hidden'); this.untag($('fogask')); this.askDone('fogask'); this.fogAsk = null; this.paused = false; }
     // ---------- 拆人造的東西先問一聲（磚、門、床、燈、灶、鼎、櫃、棧、魚梁、漁網、稻草人） ----------
     askTake(t, ch, onYes, text, labels) {   // text：自己寫的說明（收船，v0.8.19）；labels：[標題, 是, 否]（v0.8.21 再放一艘船）
       const w = this.world, k = U.key(t.x, t.y);
@@ -3530,9 +3645,9 @@
       const name = DB[ch] && DB[ch].net ? (DB[ch].net === 1 ? '漁網' : DB[ch].net === 2 ? '中漁網' : '大漁網') : ch;
       this.takeAsk = { x: t.x, y: t.y, ch, onYes }; this.paused = true; this.keys.clear(); this.action = null;
       const ship = ch === '舟', lb = labels || (ship ? [tr('收船？', 'Stow the boat?', '船をしまう？'), tr('收回', 'Stow', 'しまう'), tr('不收', 'Leave it', 'しまわない')] : [tr('拆下？', 'Take it down?', '取り外す？'), tr('拆下', 'Take down', '取り外す'), tr('不拆', 'Leave it', '取り外さない')]); document.querySelector('#takeask h2').textContent = lb[0]; $('takeask-yes').textContent = lb[1]; $('takeask-no').textContent = lb[2];
-      if (text) { $('takeask-text').innerHTML = text; $('takeask').classList.remove('hidden'); this.tagAsk('takeask', t); return; }
+      if (text) { $('takeask-text').innerHTML = text; $('takeask').classList.remove('hidden'); this.tagAsk('takeask', t); this.askPage('takeask'); return; }
       $('takeask-text').innerHTML = tr('面前是自己放的「<b>' + name + '</b>」。', 'In front of you is the <b>' + tn(name) + '</b> (<span data-han>' + ch + '</span>) you placed. ', '正面にあるのは自分で置いた「<b>' + tn(name) + '</b>」だ。') + (why[ch] ? why[ch]() : (DB[ch] && DB[ch].net ? tr('空網收回來就是一張網。', 'An empty net comes back as a net.', '空の網を引き上げれば、網が一張り戻る。') : tr('拆下來會回到囊裡。', 'Taken down, it goes back into your bag.', '取り外すと袋に戻る。'))) + tr('<br>真的拆？', '<br>Really take it down?', '<br>本当に取り外す？');
-      $('takeask').classList.remove('hidden'); this.tagAsk('takeask', t);
+      $('takeask').classList.remove('hidden'); this.tagAsk('takeask', t); this.askPage('takeask');
     }
     // ---------- 扔（v0.9.141 使用者定）：囊裡選中那一格，先問扔多少；扔的擱在腳邊的小囊，十九日沒撿就散（world.tossed、tossTick） ----------
     tossWhole(s) { const it = G.item(s.n); return !!(s.inf || s.dur !== undefined || s.store || s.ship || s.oil !== undefined || (it && it.single) || !(s.c > 1)); }   // 一格一件的（帶耐久、裝著東西、船、油包）與測試格的無數個，整格扔
@@ -3691,7 +3806,7 @@
       let x = r.left + r.width + 8, y = r.top; if (x + W > vw - 8) x = Math.max(8, r.left - W - 8); if (y + H > vh - 8) y = Math.max(8, vh - H - 8);
       box.style.left = Math.round(x) + 'px'; box.style.top = Math.round(y) + 'px';
     }
-    closeTake() { $('takeask').classList.add('hidden'); this.untag($('takeask')); this.takeAsk = null; this.paused = false; }
+    closeTake() { $('takeask').classList.add('hidden'); this.untag($('takeask')); this.askDone('takeask'); this.takeAsk = null; this.paused = false; }
     takeYes() { const a = this.takeAsk; if (!a) return; this.closeTake(); a.onYes(); }
     takeNo() { if (!this.takeAsk) return; this.closeTake(); this.message(tr('留著。', 'You leave it be.', 'そのままにしておいた。')); }
     confirmed(fn) { this.takeOk = true; try { fn(); } finally { this.takeOk = false; } }
@@ -4141,9 +4256,9 @@
       this.warnOpen = true; this.paused = true; this.keys.clear(); this.action = null;
       $('warn-title').textContent = tr(low.map(x => x[1]).join('、') + '不到四分之一', low.map(x => ({ hp: 'Life', food: 'Food', warm: 'Warmth', sta: 'Stamina', san: 'Ease' })[x[0]]).join(', ') + ' below a quarter', low.map(x => x[1]).join('、') + 'が四分の一を切った');
       $('warn-text').innerHTML = low.map(([k, name]) => '<b>' + tr(name, ({ hp: 'Life', food: 'Food', warm: 'Warmth', sta: 'Stamina', san: 'Ease' })[k], name) + '</b>' + tr('：', ': ', '：') + ADVICE[k]).join('<br>');
-      $('warn').classList.remove('hidden'); this.tagAsk('warn', { el: low.map(([k]) => document.querySelector('#vitals .bar.' + k)), around: '#vitals', warn: true });   // v0.9.172 使用者選丁1：卡片擺在見底的那一條旁邊，朱色虛線框住它
+      $('warn').classList.remove('hidden'); this.tagAsk('warn', { el: low.map(([k]) => document.querySelector('#vitals .bar.' + k)), around: '#vitals', warn: true }); this.askPage('warn');   // v0.9.172 使用者選丁1：卡片擺在見底的那一條旁邊，朱色虛線框住它
     }
-    closeWarn() { $('warn').classList.add('hidden'); this.untag($('warn')); this.warnOpen = false; this.paused = false; }
+    closeWarn() { $('warn').classList.add('hidden'); this.untag($('warn')); this.askDone('warn'); this.warnOpen = false; this.paused = false; }
     fogUseFan() {
       const id = this.fogAsk; if (!id || this.count('扇') < 1) return;
       this.closeFog(); this.blowFog(this.world.fogs.get(id));
@@ -6554,9 +6669,9 @@
       this.seaAsk = rec; this.seaAt = at || null; this.paused = true; this.keys.clear(); this.action = null;
       const a = this.shipSkulls(rec);
       $('seaask-text').innerHTML = tr('<b>建議卅一重、帶上神兵再下海。</b>你的膽氣第 ' + this.level() + ' 重；卅一重可鑄九閽鳴雷與燭龍焚溟，海裡的蜃只怕燭龍焚溟。<br>海上有蜃：命 ' + this.bigHp(DB['蜃'].hp) + '，撞船一下二十五，吐海霧；船毀了只有六十息游上岸。' + (a.length ? '這艘' + rec.kind + '船頭有' + a.map(x => x[0]).join('、') + '鎮著，最久到 ' + this.wardDaysOf(rec) + ' 日後。' : '這艘' + rec.kind + '船頭沒有首骨。') + '<br>真的要出海？', '<b>Go to sea at courage tier 31, with a divine weapon.</b> You are at tier ' + this.level() + '. At 31 you can forge the Thunder of the Nine Gates and Zhulong’s Sea Fire; sea Shen fear only the Sea Fire.<br>Shen: life ' + this.bigHp(DB['蜃'].hp) + ', 25 per ram on your boat, and sea fog; if your boat is wrecked, you have 60 seconds to swim ashore. ' + (a.length ? 'Warded by ' + a.map(x => tn(x[0])).join(', ') + ' for up to ' + EN.pl(this.wardDaysOf(rec), 'more day') + '.' : 'No skull on this ' + tn(rec.kind) + '’s prow.') + '<br>Put to sea anyway?', '<b>胆力を三十一段まで上げ、神兵を持ってから海へ出るのがよい。</b>いまの胆力は ' + this.level() + ' 段。三十一段で九閽鳴雷と燭龍焚溟が鋳られ、海の蜃は燭龍焚溟しか恐れない。<br>海には蜃がいる：命 ' + this.bigHp(DB['蜃'].hp) + '、船に体当たりすると一度に二十五、海霧を吐く。船が壊れたら、岸まで泳ぐ時間は六十秒しかない。' + (a.length ? 'この' + tn(rec.kind) + 'の船首は' + a.map(x => tn(x[0])).join('、') + 'が鎮めていて、長くてあと ' + this.wardDaysOf(rec) + ' 日もつ。' : 'この' + tn(rec.kind) + 'の船首には首骨がない。') + '<br>本当に海へ出る？');
-      $('seaask').classList.remove('hidden'); this.tagAsk('seaask', at || (rec.cells && rec.cells[0] ? { x: rec.cells[0][0], y: rec.cells[0][1] } : null));   // v0.9.171 乙2：小籤貼著那艘船
+      $('seaask').classList.remove('hidden'); this.tagAsk('seaask', at || (rec.cells && rec.cells[0] ? { x: rec.cells[0][0], y: rec.cells[0][1] } : null)); this.askPage('seaask');   // v0.9.171 乙2：小籤貼著那艘船
     }
-    closeSea() { $('seaask').classList.add('hidden'); this.untag($('seaask')); this.seaAsk = null; this.paused = false; }
+    closeSea() { $('seaask').classList.add('hidden'); this.untag($('seaask')); this.askDone('seaask'); this.seaAsk = null; this.paused = false; }
     seaGo() { const rec = this.seaAsk, at = this.seaAt; this.closeSea(); if (rec && rec.cells && this.world.ships.get(U.key(rec.cells[0][0], rec.cells[0][1])) === rec) this.doBoard(rec, at); }
     doBoard(rec, at) {
       const p = this.player, w = this.world, [ax, ay] = rec.cells[0];     // 船開走了，水面還原；船的命與船頭首骨跟著人走
@@ -6813,7 +6928,7 @@
       else if (!p.finished && w.places.every(x => p.places[x.id] === 2)) { p.finished = true; this.toast(tr('你讀完了這張紙', 'You’ve read this whole paper', 'この紙を読み終えた'), tr('第 ' + this.day() + ' 日。島上八處，你都去過了。', 'Day ' + this.day() + '. You’ve been to all eight places on the island.', this.day() + '日目。島の八か所を、すべて訪ねた。'), 9000, { k: 'event', seal: '讀' }); }   // v0.9.152 自查：先讀了燈、最後讀的是別處，也算讀完
       SFX.learn(); this.buildBag(); this.save();
     }
-    closeRead() { $('read').classList.add('hidden'); this.untag($('read')); }
+    closeRead() { $('read').classList.add('hidden'); this.untag($('read')); this.askDone('read'); }
     learnAsk(k, grant) {   // 求教之前問一聲（v0.8.22 使用者定）：寫明得到什麼、十字星不是非拿不可；附生存之道與成就兩個鈕，回來再按 E
       const L = { azure: ['青龍', '蜃珠', '龍魂', '修蛇', tr('行船的水性：孤帆、方舟自己慢慢回命（' + SHIP_MEND_DAYS + ' 日回滿，停著的也回）；落了水倒數慢四分之一，游泳的減益減半', 'seamanship: skiffs and arks slowly mend themselves (fully in ' + EN.pl(SHIP_MEND_DAYS, 'day') + ', even while moored), and when you fall in the water the countdown runs a quarter slower and the swimming penalties are halved', '船の水性：孤帆と方舟は自分で少しずつ命を戻す（' + SHIP_MEND_DAYS + ' 日で満ちる、泊めていても戻る）。落水したときの残り時間の減りが四分の一遅く、泳ぐときの不利が半分になる')],
         bai: ['白虎', '虎符', '虎魄', '封豨', tr('抗震：從地面傳來的震，傷害少四分之一', 'steadiness: quakes through the ground do a quarter less damage', '揺れに強い：地面から伝わる震のダメージが四分の一減る')], zhu: ['朱雀', '朱羽', '鳳翎', '大風', tr('氣順：鎖喉的窒、心慌的心，傷害都少四分之一', 'steady breath: the choke of a stranglehold and the dread of a racing heart both do a quarter less damage', '息が整う：喉を締められる窒、胸が騒ぐ心のダメージがどちらも四分の一減る')] }[k];
@@ -7578,11 +7693,11 @@
           else if (ev.code === 'Space') this.nameMore();
           else if (['Enter', 'NumpadEnter', 'KeyE', 'Escape'].indexOf(ev.code) >= 0) this.nameOk(0);
           return; }
-        if (this.seaAsk) {
-          if (ev.code === 'KeyY' || ev.code === 'Enter') this.seaGo(); else if (ev.code === 'KeyN' || ev.code === 'Escape') this.closeSea();
+        if (this.seaAsk) {   // v0.9.179 分頁：還沒到最後一頁，Y、Enter 也只翻頁；剛翻到最後一頁先不算數；N、Esc 照舊回頭
+          if (this.askKey('seaask', ev.code)) { /* 翻頁 */ } else if (ev.code === 'KeyY' || ev.code === 'Enter') { if (!this.pageGuard()) this.seaGo(); } else if (ev.code === 'KeyN' || ev.code === 'Escape') this.closeSea();
           ev.preventDefault(); return;
         }
-        if (this.warnOpen) { if (['Enter', 'Escape', 'Space', 'KeyE'].indexOf(ev.code) >= 0) this.closeWarn(); ev.preventDefault(); return; }
+        if (this.warnOpen) { if (!this.askKey('warn', ev.code) && ['Enter', 'Escape', 'Space', 'KeyE'].indexOf(ev.code) >= 0 && (ev.code === 'Escape' || !this.pageGuard())) this.closeWarn(); ev.preventDefault(); return; }
         if (this.bossAsk) { if (ev.code === 'KeyY' || ev.code === 'Enter') this.bossYes(); else if (ev.code === 'KeyN' || ev.code === 'Escape') this.bossNo(); ev.preventDefault(); return; }
         if (this.endingOpen) {   // 還願的結語（v0.9.10）：Enter、Esc、E、空白鍵繼續；上下鍵捲
           const pn = $('ending').querySelector('.panel'), dy = { ArrowDown: 60, ArrowUp: -60, PageDown: 300, PageUp: -300, KeyS: 60, KeyW: -60 }[ev.code];
@@ -7596,7 +7711,7 @@
           const t = this.talking, more = t.pg < t.pages - 1, c = ev.code, n = /^Digit[1-9]$/.test(c) ? +c.slice(5) : 0;
           if (c === 'ArrowLeft' || c === 'ArrowUp') { if (t.pg > 0) this.talkShow(t.pg - 1); }
           else if (more) { if (n || c === 'Enter' || c === 'NumpadEnter' || c === 'KeyE' || c === 'Space' || c === 'ArrowRight' || c === 'ArrowDown') this.talkShow(t.pg + 1); else if (c === 'Escape') this.talkShow(t.pages - 1); }
-          else if (n) this.talkPick(n - 1); else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyE' || c === 'Space') this.talkPick('first'); else if (c === 'Escape') this.talkPick('last');
+          else if (n) { if (!this.pageGuard()) this.talkPick(n - 1); } else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyE' || c === 'Space') { if (!this.pageGuard()) this.talkPick('first'); } else if (c === 'Escape') this.talkPick('last');   // v0.9.179 剛翻到這一頁：數字、Enter 先不算數
           ev.preventDefault(); return;
         }
         if (this.toss) {   // v0.9.141 扔：←→ 一個、↑↓ 十個、Home／End 一個與全部，Enter／Y 扔、Esc／N 不扔
@@ -7605,9 +7720,10 @@
           else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyY' || c === 'Space') this.tossYes(); else if (c === 'Escape' || c === 'KeyN') this.tossNo();
           ev.preventDefault(); return;
         }
-        if (this.takeAsk) { if (ev.code === 'KeyY' || ev.code === 'Enter') this.takeYes(); else if (ev.code === 'KeyN' || ev.code === 'Escape') this.takeNo(); ev.preventDefault(); return; }
+        if (this.takeAsk) { if (this.askKey('takeask', ev.code)) { /* 翻頁 */ } else if (ev.code === 'KeyY' || ev.code === 'Enter') { if (!this.pageGuard()) this.takeYes(); } else if (ev.code === 'KeyN' || ev.code === 'Escape') this.takeNo(); ev.preventDefault(); return; }
         if (this.fogAsk) {
-          if (ev.code === 'KeyY' || ev.code === 'Enter') { if (this.count('扇')) this.fogUseFan(); else this.fogRefuse(); }
+          if (this.askKey('fogask', ev.code)) { /* 翻頁 */ }
+          else if (ev.code === 'KeyY' || ev.code === 'Enter') { if (!this.pageGuard()) { if (this.count('扇')) this.fogUseFan(); else this.fogRefuse(); } }
           else if (ev.code === 'KeyN' || ev.code === 'Escape') this.fogRefuse();
           ev.preventDefault(); return;
         }
@@ -7617,7 +7733,7 @@
         if (!$('voyage').classList.contains('hidden')) return;
         if (this.userPaused) { if (ev.code === 'Escape') { if (!$('help').classList.contains('hidden')) $('help').classList.add('hidden'); else this.togglePause(); ev.preventDefault(); } return; }   // 暫停時開著幫助：Esc 先關幫助
         if (this.player.knock > 0) { ev.preventDefault(); return; }
-        if (!$('read').classList.contains('hidden')) { if (['KeyE', 'Enter', 'Space', 'Escape'].indexOf(ev.code) >= 0) { this.closeRead(); ev.preventDefault(); } return; }
+        if (!$('read').classList.contains('hidden')) { if (this.askKey('read', ev.code)) { ev.preventDefault(); return; } if (['KeyE', 'Enter', 'Space', 'Escape'].indexOf(ev.code) >= 0) { if (ev.code === 'Escape' || !this.pageGuard()) this.closeRead(); ev.preventDefault(); } return; }   // v0.9.179 分頁：前面幾頁 E、Enter、空白鍵翻頁
         if (this.chestAt) { if (['KeyE', 'Escape'].indexOf(ev.code) >= 0) { this.closeChest(); ev.preventDefault(); } return; }
         if (this.purseAt) {   // v0.8.29 荷包：數字鍵換一檔、Enter 取這一份、A 全部取回、E／Esc 離開
           const d = /^Digit([1-9])$/.exec(ev.code); ev.preventDefault();
@@ -7720,7 +7836,7 @@
       cv.addEventListener('wheel', (ev) => { ev.preventDefault(); if (!this.cine) this.cycle(ev.deltaY > 0 ? 1 : -1); }, { passive: false });
       $('dead-btn').addEventListener('click', () => this.respawn());
       $('fall-up').addEventListener('click', () => this.fallPick('up')); $('fall-home').addEventListener('click', () => this.fallPick('home'));   // 逍遙（v0.9.65）
-      $('read').addEventListener('mousedown', () => this.closeRead());
+      $('read').addEventListener('mousedown', (ev) => { if (ev.target.closest('.askpager')) return; const a = this.askPg; if (a && a.id === 'read' && a.pg < a.pages - 1) { this.askShow(a.pg + 1); return; } if (!this.pageGuard()) this.closeRead(); });   // v0.9.179 分頁的讀物：點一下翻下一頁，最後一頁才合上
       $('journal-close').addEventListener('click', () => this.toggleJournal());
       $('map-close').addEventListener('click', () => this.toggleMap());
       $('map-in').addEventListener('click', () => this.zoomMap(1)); $('map-guide').addEventListener('click', () => this.toggleGuide()); $('map-out').addEventListener('click', () => this.zoomMap(-1));   // v0.8.24 大地圖放大縮小
@@ -7784,6 +7900,7 @@
       $('tutor-next').addEventListener('click', () => this.tutorGo(1)); $('tutor-prev').addEventListener('click', () => this.tutorGo(-1)); $('tutor-skip').addEventListener('click', () => this.closeTutor());
       $('seaask-go').addEventListener('click', () => this.seaGo());
       $('seaask-no').addEventListener('click', () => this.closeSea());
+      for (const id of ['warn', 'seaask', 'fogask', 'takeask']) $(id).addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (b && !b.closest('.askpager') && this.pageGuard()) { ev.stopImmediatePropagation(); ev.preventDefault(); } }, true);   // v0.9.179 剛翻到最後一頁：先不算數（滑鼠連點「下一頁」、手柄連按 A 不會一路按到確定）
       $('fogask-use').addEventListener('click', () => this.fogUseFan());
       $('fogask-no').addEventListener('click', () => this.fogRefuse());
       $('voyage-back').addEventListener('click', () => { this.voyArm = false; this.voyageArmUI(); $('voyage').classList.add('hidden'); this.paused = false; this.message(tr('回頭。再開出去就走了。', 'You turn back. Sail out again and you’ll be gone for good.', '引き返した。もう一度漕ぎ出せば、もう戻れない。')); });
