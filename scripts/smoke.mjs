@@ -6728,7 +6728,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.3: the whole paper seen costs about 50 thousand characters instead of nearly two million', allLen < 60000 && oldLen > 1800000, { allLen, oldLen });
     w.explored = keep; }
   { // v0.9.168（使用者定，docs/DAILY.md〈二百四十六〉）地維出現的動畫：斷樁開局就在；斃了共工，碑與地縫照斷樁擺；動畫演一次（Esc 按兩次跳過），演著時提示壓到演完；讀回沒演完的再演
-    const DB = G.DB, E = g.ents, R = g.renderer, s = p.stump, K = WEI.K, keys = ['x', 'y', 'rx', 'ry', 'fx', 'fy', 'bosses', 'trophies', 'feats', 'key2', 'gongStele', 'phos', 'crack', 'wei', 'fight', 'cour', 'codex', 'gold', 'gongLost', 'stump'];
+    const DB = G.DB, E = g.ents, R = g.renderer, s = p.stump, K = WEI.K, keys = ['x', 'y', 'rx', 'ry', 'fx', 'fy', 'bosses', 'trophies', 'feats', 'key2', 'gongStele', 'phos', 'crack', 'crackN', 'wei', 'fight', 'cour', 'codex', 'gold', 'gongLost', 'stump'];
     const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
     const T0 = R.tile, cap = () => (document.getElementById('wei-cap') || {}).textContent || '', skipTxt = () => (document.getElementById('wei-skip') || {}).textContent || '';
     const keydown = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Escape' ? 'Escape' : code, bubbles: true, cancelable: true }));
@@ -6736,13 +6736,13 @@ const result = await page.evaluate(async () => {
     const snap = new Map(); for (let dy = -14; dy <= 14; dy++) for (let dx = -16; dx <= 16; dx++) snap.set((s.x + dx) + ',' + (s.y + dy), w.get(s.x + dx, s.y + dy));
     try {
       for (const [k, ch] of snap) if (ch === '罅' || ch === '碑' || ch === '燐') { const [x, y] = k.split(',').map(Number); w.set(x, y, '草'); }   // 之前的測試立過的碑、縫、燐先拿掉，從頭斃一次
-      p.gongStele = undefined; p.crack = undefined; p.phos = undefined; p.key2 = undefined; p.wei = undefined;
+      p.gongStele = undefined; p.crack = undefined; p.crackN = undefined; p.phos = undefined; p.key2 = undefined; p.wei = undefined;
       const at = [s.x + 9, s.y + 4]; for (let dy = -4; dy <= 5; dy++) for (let dx = -7; dx <= 3; dx++) { const x = at[0] + dx, y = at[1] + dy, d = DB[w.get(x, y)]; if (!(d.walk > 0) || d.kind === 'object' || d.kind === 'water' || d.bog) w.set(x, y, '草'); }
       p.x = p.rx = at[0] - 3; p.y = p.ry = at[1] + 1; E.px = p.x; E.py = p.y; p.sailing = false; p.swimming = false; p.fight = null; p.bosses = { '封豨': { day: 1 }, '修蛇': { day: 1 }, '大風': { day: 1 } };
       WEI.off = false; const pav = g.placePavilion; g.placePavilion = () => null;
       g.startFight('共工', 'none'); (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); const e = g.bossEnt(); e.x = e.rx = at[0]; e.y = e.ry = at[1]; e.mode = 'land'; e.shiftT = 0; e.hp = 1; g.kill(e); g.placePavilion = pav;
       const st = p.gongStele, rf = g.crackAt(), held = (document.getElementById('toasts').children.length + document.getElementById('marks').children.length), q = g.weiToasts ? g.weiToasts.length : 0;
-      ok('v0.9.168: slaying Gonggong sets the stele two west and one south of the stump and tears the rift (罅, three slanting cells) right under it; where he fell is kept for the cutscene (p.wei)', !!st && st.x === s.x - 2 && st.y === s.y + 1 && w.get(st.x, st.y) === '碑' && !!rf && rf[0] === s.x && rf[1] === s.y + 1 && w.get(rf[0], rf[1]) === '罅' && w.get(rf[0] + 1, rf[1]) === '罅' && w.get(rf[0] + 2, rf[1] + 1) === '罅' && p.wei && p.wei.todo === 1 && p.wei.at[0] === at[0] && p.wei.at[1] === at[1], { st, rf, wei: p.wei });
+      ok('v0.9.168: slaying Gonggong sets the stele two west and one south of the stump and tears the rift (罅, slanting south-east; seven cells since v0.9.176) right under it; where he fell is kept for the cutscene (p.wei)', !!st && st.x === s.x - 2 && st.y === s.y + 1 && w.get(st.x, st.y) === '碑' && !!rf && rf[0] === s.x && rf[1] === s.y + 1 && p.crackN === 7 && G.RIFT[7].every(([dx, dy]) => w.get(rf[0] + dx, rf[1] + dy) === '罅') && p.wei && p.wei.todo === 1 && p.wei.at[0] === at[0] && p.wei.at[1] === at[1], { st, rf, wei: p.wei });
       ok('v0.9.168: …the toasts of that moment wait until the cutscene is over (nothing on screen yet, held in a queue)', held === 0 && q >= 2, { held, q });
       g.last = performance.now() - 16; g.frameStep(performance.now());
       const c = g.cine, hud = getComputedStyle(document.getElementById('hud')).visibility;
@@ -6777,8 +6777,8 @@ const result = await page.evaluate(async () => {
       p.x = s.x; p.y = s.y - 1; face(0, 1); g.msgText = ''; g.pressGather(); const mStump = g.msgText;
       ok('v0.9.168: afterwards the rift is drawn as a tear with the other length of the cord hanging into it, next to the stump; E on them says what they are', spy.cord >= 1 && spy.tear >= 1 && spy.stump >= 1 && /另一截地維垂在縫裡/.test(mRift) && /天柱的斷樁/.test(mStump), { spy, mRift, mStump });
       // 舊存檔（v0.9.168 以前斃過共工：有碑、沒有斷樁與縫）：斷樁補在碑的東北兩格、縫在斷樁正下方，不演動畫
-      for (const [x, y] of [[s.x, s.y], ...[[0, 0], [1, 0], [2, 1]].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy])]) w.set(x, y, '草');
-      p.stump = undefined; p.crack = undefined; p.wei = undefined; g.weiWant = false; g.placeStump(); g.tearCrack();
+      for (const [x, y] of [[s.x, s.y], ...G.RIFT[7].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy])]) w.set(x, y, '草');
+      p.stump = undefined; p.crack = undefined; p.crackN = undefined; p.wei = undefined; g.weiWant = false; g.placeStump(); g.tearCrack();
       ok('v0.9.168: an old save that felled Gonggong before (a stele, no stump, no rift) gets the stump two east and one north of the stele and the rift right under the stump — without the cutscene', !!p.stump && p.stump.x === st.x + 2 && p.stump.y === st.y - 1 && !!g.crackAt() && g.crackAt()[0] === p.stump.x && g.crackAt()[1] === p.stump.y + 1 && !g.weiWant && !g.cine, { stump: p.stump, rift: g.crackAt() });
       { const sv = g.saveObj(); sv.player.wei = Object.assign({}, sv.player.wei || {}, { todo: 1, toasts: [['甲', '乙', 4000], ['丙', null, 4000], 'bad'] }); g.weiToasts = []; g.load(sv);
         const got = (g.weiToasts || []).length, kept = !!(p.wei && p.wei.toasts), want = g.weiWant;
@@ -6790,6 +6790,47 @@ const result = await page.evaluate(async () => {
       if (WEI.on) WEI.skip(); WEI.off = true; EN.set(''); g.weiToasts = []; g.weiWant = false;
       for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
       for (const k of keys) p[k] = keep[k]; E.px = p.x; E.py = p.y; R.camInit = false; (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = '');
+    }
+  }
+  { // v0.9.176（使用者定七格，docs/DAILY.md〈二百五十六〉）地縫七格：新撕的七格，從斷樁正下方往東南；舊存檔的三格縫，多出來的四格都還是原本的地才延長，有磚、田就維持三格、有生靈站著下回再看；畫法照格數
+    const R = g.renderer, E = g.ents, keys = ['x', 'y', 'rx', 'ry', 'crack', 'crackN', 'stump', 'gongStele', 'key2', 'phos'];
+    const keep = {}; for (const k of keys) keep[k] = p[k] === undefined ? undefined : JSON.parse(JSON.stringify(p[k]));
+    const s = p.stump, snap = new Map(), ents0 = E.list.slice();
+    for (let dy = -7; dy <= 9; dy++) for (let dx = -9; dx <= 13; dx++) snap.set((s.x + dx) + ',' + (s.y + dy), w.get(s.x + dx, s.y + dy));
+    try {
+      const shapes = [3, 7].map(n => R.tearOf(n)), geo = [3, 7].every((n, i) => JSON.stringify(shapes[i].cells) === JSON.stringify(G.RIFT[n])) && G.RIFT_N === 7 && shapes[1].len > 6.5 && shapes[1].branches.length > shapes[0].branches.length;
+      ok('v0.9.176: the rift comes in three cells (rifts torn before) and seven (from now on); each tear is drawn along exactly its cells, the seven-cell one longer and with more branching cracks', geo, { c3: shapes[0].cells, c7: shapes[1].cells, b: shapes.map(t => t.branches.length) });
+      for (const [k, ch] of snap) if (ch === '罅' || ch === '碑' || ch === '燐') { const [x, y] = k.split(',').map(Number); w.set(x, y, w.base(x, y) === ch ? '草' : w.base(x, y)); }
+      E.list = E.list.filter(e => Math.max(Math.abs(e.x - s.x), Math.abs(e.y - s.y)) > 16);
+      p.x = p.rx = s.x - 7; p.y = p.ry = s.y + 7; p.key2 = p.key2 || { day: 1 }; p.crack = undefined; p.crackN = undefined; p.gongStele = undefined; p.phos = undefined;
+      g.placePillarStele(); const rf = g.tearCrack(), cells = rf ? G.RIFT[7].map(([dx, dy]) => [rf[0] + dx, rf[1] + dy]) : [];
+      ok('v0.9.176: a fresh rift is seven cells slanting south-east from right under the stump (p.crackN 7); the stele stays two west and one south of the stump', !!rf && rf[0] === s.x && rf[1] === s.y + 1 && p.crackN === 7 && g.crackN() === 7 && cells.every(([x, y]) => w.get(x, y) === '罅') && !!p.gongStele && p.gongStele.x === s.x - 2, { rf, n: p.crackN, st: p.gongStele });
+      const more = cells.slice(3), reset = () => { for (const [x, y] of more) w.set(x, y, w.base(x, y)); p.crackN = undefined; }, three = () => cells.slice(0, 3).every(([x, y]) => w.get(x, y) === '罅') && more.every(([x, y]) => w.get(x, y) !== '罅');
+      reset(); const r3 = g.crackN(); g.tearCrack();
+      ok('v0.9.176: an old save’s three-cell rift (no p.crackN) counts as three, and when it is loaded with the four further cells still the land as generated it grows to seven', r3 === 3 && p.crackN === 7 && cells.every(([x, y]) => w.get(x, y) === '罅'), { r3, n: p.crackN });
+      reset(); w.set(more[1][0], more[1][1], '磚'); g.tearCrack(); const brick = p.crackN === 3 && g.crackN() === 3 && w.get(more[1][0], more[1][1]) === '磚' && three();
+      g.tearCrack(); const once = p.crackN === 3 && w.get(more[1][0], more[1][1]) === '磚';
+      reset(); w.set(more[2][0], more[2][1], '田'); g.tearCrack(); const field = p.crackN === 3 && w.get(more[2][0], more[2][1]) === '田' && three();
+      reset(); w.set(more[0][0], more[0][1], '土'); g.tearCrack(); const dug = p.crackN === 7;
+      ok('v0.9.176: …a brick or a field on any of them keeps it three cells and leaves them be (decided once and kept), while bare earth left from digging does not stop it', brick && once && field && dug, { brick, once, field, dug });
+      reset(); const deer = E.add('鹿', more[3][0], more[3][1], {}); g.tearCrack(); const wait = p.crackN === undefined && g.crackN() === 3 && three();
+      E.remove(deer); g.tearCrack(); const sv = g.saveObj();
+      ok('v0.9.176: …a creature standing there only puts it off (three cells for now, seven the next time); the save keeps the length (crackN)', wait && p.crackN === 7 && sv.player.crackN === 7, { wait, n: p.crackN, saved: sv.player.crackN });
+      for (const [x, y] of cells) w.set(x, y, w.base(x, y)); p.crack = undefined; p.crackN = undefined;
+      const allow = new Set(G.RIFT[3].map(([dx, dy]) => (rf[0] + dx) + ',' + (rf[1] + dy))); g.siteFlat = (x, y) => allow.has(x + ',' + y);
+      const rf3 = g.tearCrack(); delete g.siteFlat;
+      ok('v0.9.176: only where seven cells cannot fit within six tiles of the stump does a fresh rift fall back to three (p.crackN 3)', !!rf3 && rf3[0] === rf[0] && rf3[1] === rf[1] && p.crackN === 3 && three(), { rf3, n: p.crackN });
+      for (const [x, y] of cells) w.set(x, y, '罅'); p.crack = [rf[0], rf[1]]; p.crackN = 7;
+      const spy = { n: 0, glyph: null }, dt = R.drawTear, dg = R.drawGlyph;
+      R.drawTear = function (px, py, T, side, t, n) { spy.n = n; spy.px = px; spy.T = T; return dt.apply(this, arguments); };
+      R.drawGlyph = function (ch, col, x, y) { if (ch === '罅') spy.glyph = [x, y]; return dg.apply(this, arguments); };
+      try { p.x = p.rx = s.x; p.y = p.ry = s.y + 5; R.camInit = false; g.last = performance.now() - 16; g.frameStep(performance.now()); } finally { R.drawTear = dt; R.drawGlyph = dg; }
+      const gx = spy.glyph && spy.T ? (spy.glyph[0] - spy.px) / spy.T : null;
+      ok('v0.9.176: the renderer draws the seven-cell tear and writes 罅 past its south-east end', spy.n === 7 && gx !== null && Math.abs(gx - R.tearOf(7).glyph[0]) < 0.01, { n: spy.n, gx });
+    } finally {
+      delete g.siteFlat; E.list = ents0;
+      for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
+      for (const k of keys) p[k] = keep[k]; E.px = p.x; E.py = p.y; R.camInit = false;
     }
   }
   { // v0.9.169（使用者「好的我們往下走」，docs/DAILY.md〈二百四十六〉〈二百四十七〉）鋪墊乙丙：玄武立極時說紙背四角的繩；立冬頭三天的不周風；頭一回抬頭看見北斗

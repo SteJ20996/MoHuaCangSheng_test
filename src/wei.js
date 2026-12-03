@@ -187,17 +187,18 @@
     }
     const sp = W(P.stump); R.drawStump(sp[0], sp[1], T);   // 天柱的斷樁（盆地正中，一直在；動畫演著時由這裡畫，才不被壓淡的紙蓋住）
     // 洞口、被拽時紙皺起來、舊縫被扯開、縫裡垂著的那一截
-    const hole = W(P.hole), pullK = seg(t, K.pull, K.tear), now = S.now;
+    const hole = W(P.hole), pullK = seg(t, K.pull, K.tear), now = S.now, RN = S.g.crackN ? S.g.crackN() : 3, RG = R.tearOf(RN);   // v0.9.176 這一道縫幾格（七格；擺不下才三格）
     if (t < K.slip + 0.7) { c.save(); const gr = c.createRadialGradient(hole[0], hole[1], 0, hole[0], hole[1], T * 0.14); gr.addColorStop(0, 'rgba(8,6,5,0.9)'); gr.addColorStop(1, 'rgba(8,6,5,0)'); c.fillStyle = gr; c.beginPath(); c.arc(hole[0], hole[1], T * 0.14, 0, 7); c.fill(); c.restore(); }
     if (pullK > 0 && t < K.slip + 0.6) for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283 + rnd(i, 1, 33) * 0.4, L = T * (0.25 + 0.75 * pullK) * (0.6 + 0.6 * rnd(i, 2, 33)); c.save(); c.strokeStyle = 'rgba(70,58,44,' + (0.42 * pullK * (1 - seg(t, K.tear, K.slip))).toFixed(3) + ')'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(hole[0] + Math.cos(a) * T * 0.16, hole[1] + Math.sin(a) * T * 0.1); c.quadraticCurveTo(hole[0] + Math.cos(a + 0.2) * L * 0.6, hole[1] + Math.sin(a + 0.2) * L * 0.4, hole[0] + Math.cos(a) * L, hole[1] + Math.sin(a) * L * 0.66); c.stroke(); c.restore(); }
     if (t >= K.tear) {
       const op = eOut(seg(t, K.tear, K.slip + 0.7));
-      if (op < 1) { c.save(); c.beginPath(); c.ellipse(hole[0], hole[1], T * (0.15 + 1.75 * op), T * (0.1 + 0.62 * op), 0.24, 0, 7); c.clip(); R.drawTear(hole[0], hole[1], T, 'front', now); c.restore(); }
-      else R.drawTear(hole[0], hole[1], T, 'front', now);
-      for (let i = 0; i < 16; i++) { const q = seg(t, K.tear + rnd(i, 1, 101) * 1.2, K.tear + 1.1 + rnd(i, 1, 101) * 1.4); if (q <= 0 || q >= 1) continue; const xa = hole[0] + (rnd(i, 2, 101) - 0.5) * T * 2.6 * op, ya = hole[1] + (rnd(i, 6, 101) - 0.5) * T * 0.4, x = xa + (rnd(i, 3, 101) - 0.5) * T * 1.2 * q, y = ya - T * 1.6 * q + T * 1.3 * q * q; c.save(); c.translate(x, y); c.rotate(q * 6 * (rnd(i, 4, 101) - 0.5)); c.globalAlpha = 0.95 * (1 - q); c.fillStyle = '#f5edda'; c.strokeStyle = 'rgba(80,66,50,0.55)'; c.lineWidth = 0.8; const s = T * (0.07 + 0.1 * rnd(i, 5, 101)); c.beginPath(); c.moveTo(-s, -s * 0.6); c.lineTo(s, -s * 0.8); c.lineTo(s * 0.7, s * 0.7); c.lineTo(-s * 0.9, s * 0.5); c.closePath(); c.fill(); c.stroke(); c.restore(); }   // 撕起來的紙屑
+      const n = RN, RV = RG.reveal;   // v0.9.176 七格：撕開的橢圓從洞口往東南的縫中段長過去
+      if (op < 1) { c.save(); c.beginPath(); c.ellipse(hole[0] + RV.cx * T * op, hole[1] + RV.cy * T * op, T * (0.15 + RV.rx * op), T * (0.1 + RV.ry * op), RV.a, 0, 7); c.clip(); R.drawTear(hole[0], hole[1], T, 'front', now, n); c.restore(); }
+      else R.drawTear(hole[0], hole[1], T, 'front', now, n);
+      for (let i = 0; i < 16; i++) { const q = seg(t, K.tear + rnd(i, 1, 101) * 1.2, K.tear + 1.1 + rnd(i, 1, 101) * 1.4); if (q <= 0 || q >= 1) continue; const xa = hole[0] + RV.cx * T * op + (rnd(i, 2, 101) - 0.5) * T * RV.rx * 1.5 * op, ya = hole[1] + RV.cy * T * op + (rnd(i, 6, 101) - 0.5) * T * 0.4, x = xa + (rnd(i, 3, 101) - 0.5) * T * 1.2 * q, y = ya - T * 1.6 * q + T * 1.3 * q * q; c.save(); c.translate(x, y); c.rotate(q * 6 * (rnd(i, 4, 101) - 0.5)); c.globalAlpha = 0.95 * (1 - q); c.fillStyle = '#f5edda'; c.strokeStyle = 'rgba(80,66,50,0.55)'; c.lineWidth = 0.8; const s = T * (0.07 + 0.1 * rnd(i, 5, 101)); c.beginPath(); c.moveTo(-s, -s * 0.6); c.lineTo(s, -s * 0.8); c.lineTo(s * 0.7, s * 0.7); c.lineTo(-s * 0.9, s * 0.5); c.closePath(); c.fill(); c.stroke(); c.restore(); }   // 撕起來的紙屑
     }
     if (t >= K.slip) R.drawCrackCord(hole[0], hole[1], T, now, seg(t, K.slip, K.gone));
-    if (t >= K.gone - 0.6) R.drawGlyph('罅', root.G.INK.black, hole[0] + T * 1.55, hole[1] + T * 0.65, T * 0.7, 0.05, 0.9 * seg(t, K.gone - 0.6, K.gone + 0.2));   // 跟遊戲裡地縫旁那個「罅」同一處
+    if (t >= K.gone - 0.6) R.drawGlyph('罅', root.G.INK.black, hole[0] + T * RG.glyph[0], hole[1] + T * RG.glyph[1], T * 0.7, 0.05, 0.9 * seg(t, K.gone - 0.6, K.gone + 0.2));   // 跟遊戲裡地縫旁那個「罅」同一處
     const named = t >= K.name && t < K.level + 0.6 ? Math.sin(Math.PI * seg(t, K.name, K.level + 0.6)) : 0;
     if (S.L && S.L.p.length > 1) R.drawRope(S.L.p.map(W), T * 0.17, 1, false, true, 0.55 * named + 0.5 * seg(t, K.pull + 0.4, K.slip));
 
