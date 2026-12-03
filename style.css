@@ -1435,3 +1435,13 @@ html.rot.lang-en:not(.lang-ja) #read.tag .vtext { max-height: min(calc(48 * var(
 html.rot.lang-en:not(.lang-ja) #read.tag .vtext h3 { font-size: 18px; margin: 0 0 4px; }
 html.rot.lang-en:not(.lang-ja) #read.tag .vtext p { font-size: 14px; line-height: 1.55; }
 html.rot #warn.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.55; }
+/* v0.9.178 使用者選乙（docs/DAILY.md〈二百五十八〉）：畫面矮於 375 點時（直拿轉橫量的是手機的寬），命條警告與出海問答的字小一號、行距收一點，
+   360×640 那樣的安卓三條一起見底也不用捲；更小的 320×568 照舊在框裡捲，鈕留在框裡。寫 374.98 不寫範圍語法：第一代 iPhone SE 停在 iOS 15，不認 height < 375 */
+@media (max-height: 374.98px) {
+  #warn.tag > .panel > p:not(.dim) { font-size: 13px; line-height: 1.45; }
+  #seaask.tag > .panel > p:not(.dim) { font-size: 13px; line-height: 1.4; }
+}
+@media (max-width: 374.98px) {
+  html.rot #warn.tag > .panel > p:not(.dim) { font-size: 13px; line-height: 1.45; }
+  html.rot #seaask.tag > .panel > p:not(.dim) { font-size: 13px; line-height: 1.4; }
+}

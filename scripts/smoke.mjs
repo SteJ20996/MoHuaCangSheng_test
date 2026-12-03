@@ -8180,6 +8180,37 @@ try {
     ok2('v0.9.175: the three-bar low warning stays inside the screen and off you (it may sit on your far side with its red line), and the sea question keeps both buttons on screen even on the small phone in English', all.every(r => r.warn3.inScr && !r.warn3.me && r.warn3.btn && r.sea.btn), { ls: [ls.warn3, ls.sea], ur: [ur.warn3, ur.sea], se: [se.warn3, se.sea], dk: [dk.warn3, dk.sea] });
     ok2('v0.9.177: the sea question (also an ark with two skulls on its prow) and a three-bar low warning fit without scrolling — English on the phone sideways, the small 667×375 and the desktop, Japanese upright', all.every(r => r.warn3.over <= 2 && r.sea.over <= 2 && r.sea2.over <= 2 && r.sea2.btn && r.sea2.warded), { ls: [ls.warn3.over, ls.sea.over, ls.sea2], ur: [ur.warn3.over, ur.sea.over, ur.sea2], se: [se.warn3.over, se.sea.over, se.sea2], dk: [dk.warn3.over, dk.sea.over, dk.sea2] });
   }
+  { // v0.9.178 使用者選乙（docs/DAILY.md〈二百五十八〉）：畫面矮於 375 點時，命條警告與出海問答的字小一號（13 點）、行距收一點；360 高的手機三條一起見底、出海問答都不用捲，320×568 照舊在框裡捲
+    const look = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.178 page: ' + e.message));
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
+        const me = () => { const t = g.meRect(); return [t.left + t.size / 2, t.top + t.size / 2]; };
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); await frame();
+        const B = [['hp', '命'], ['food', '飽'], ['warm', '暖'], ['sta', '力'], ['san', '愜意']], wt = document.getElementById('warn-text'), st = document.getElementById('seaask-text'), three = [], sea = [];
+        for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) for (let k = j + 1; k < 5; k++) {   // 五條裡任三條，十種
+          g.showWarn([B[i], B[j], B[k]]); await frame(); await sleep(40);
+          const wb = V(document.querySelector('#warn > .panel')), [mx, my] = me();
+          three.push({ k: B[i][0] + B[j][0] + B[k][0], over: wt.scrollHeight - wt.clientHeight, ok: inScr(wb) && !has(wb, mx, my) && inScr(V(document.getElementById('warn-ok'))) });
+          g.closeWarn(); await frame();
+        }
+        g.showWarn([['hp', '命']]); await frame(); const wfs = getComputedStyle(wt).fontSize, wlh = getComputedStyle(wt).lineHeight; g.closeWarn(); await frame();
+        for (const rec of [{ kind: '孤帆', ship: '孤帆' }, { kind: '方舟', ship: '方舟', skulls: [['虎首骨', w.time + 3 * XIEYI.DAY], ['豹首骨', w.time + 2 * XIEYI.DAY]] }]) {
+          g.askSea(Object.assign({ cells: [[p.x + 2, p.y]] }, rec), { x: p.x + 2, y: p.y }); await frame(); await sleep(40);
+          sea.push({ over: st.scrollHeight - st.clientHeight, ok: inScr(V(document.querySelector('#seaask > .panel'))) && ['seaask-go', 'seaask-no'].every(id => inScr(V(document.getElementById(id)))), fs: getComputedStyle(st).fontSize }); g.closeSea(); await frame();
+        }
+        return { W, H, rot: RO.on(), wfs, wlh, three, sea };
+      });
+      await c.close(); return r; };
+    const ur = await look(360, 640, 'en'), ls = await look(640, 360, 'en'), ja = await look(360, 640, 'ja'), se = await look(375, 667, 'en'), tiny = await look(320, 568, 'en'), short = [ur, ls, ja];
+    const brief = (r) => ({ W: r.W, H: r.H, fs: r.wfs + '/' + r.sea.map(s => s.fs).join('/'), three: r.three.filter(x => x.over > 2 || !x.ok), sea: r.sea.map(s => s.over + (s.ok ? '' : ' off')) });
+    ok2('v0.9.178: on a screen shorter than 375 (a 360×640 phone upright, the page turned sideways; 640×360 held sideways; the 320×568) the low-life warning and the sea question are a size smaller — 13 px, tighter lines; at 667×375 they stay 14 px', [ur, ls, ja, tiny].every(r => r.wfs === '13px' && r.sea.every(s => s.fs === '13px')) && ur.rot && !ls.rot && se.wfs === '14px' && se.sea.every(s => s.fs === '14px') && parseFloat(ur.wlh) < parseFloat(se.wlh) - 2, { ur: brief(ur), ls: brief(ls), se: brief(se), tiny: brief(tiny) });
+    ok2('v0.9.178: …on a 360-high screen (English upright and sideways, Japanese upright) any three bars at once (all ten) and the sea question (a single sail; an ark with two skulls) fit without scrolling, inside the screen and off you, with the buttons on screen', short.every(r => r.three.length === 10 && r.three.every(x => x.over <= 2 && x.ok) && r.sea.every(s => s.over <= 2 && s.ok)), { ur: brief(ur), ls: brief(ls), ja: brief(ja) });
+    ok2('v0.9.178: …on the smallest 320×568 the words still scroll inside the box (a known gap) — the box stays inside the screen and off you, its buttons on screen', tiny.three.length === 10 && tiny.three.every(x => x.ok) && tiny.sea.every(s => s.ok), brief(tiny));
+  }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));
       await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang || 'hant'); } catch (e) { } }, lang);
