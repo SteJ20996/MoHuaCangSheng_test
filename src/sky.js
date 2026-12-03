@@ -329,7 +329,7 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const placed = [], hit = (box) => placed.some(r => r[0] < box[2] && box[0] < r[2] && r[1] < box[3] && box[1] < r[3]);
         this.labels.sort((p, q) => q.major - p.major);
         const label = (b) => {
-          const fs = (b.major ? 14 : 11) * dpr, txt = asterEn(b.n, b.e), y = b.y - (b.major ? 16 : 11) * dpr; ctx.font = Math.round(fs) + 'px ' + FONT;
+          const fs = (b.major ? 14 : 13) * dpr, txt = asterEn(b.n, b.e), y = b.y - (b.major ? 16 : 13) * dpr;   // v0.9.181 次要的星官名 11 → 13 點 ctx.font = Math.round(fs) + 'px ' + FONT;
           const hw = ctx.measureText(txt).width / 2 + 3 * dpr, hh = fs * 0.62, box = [b.x - hw, y - hh, b.x + hw, y + hh];
           if (hit(box)) { b.hidden = true; return; }
           placed.push(box); b.box = box; ctx.globalAlpha = (b.major ? 0.85 : 0.6) * lineK; ctx.fillStyle = rgba(b.c, 1); ctx.fillText(txt, b.x, y);
