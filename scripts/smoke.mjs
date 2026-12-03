@@ -1112,7 +1112,7 @@ const result = await page.evaluate(async () => {
       jn.classList.add('hidden'); g.pressGather(); await sleep(30); g.talkPick(3); const no = !p.azure && g.count('蜃珠') === 1; g.pressGather(); await sleep(30); g.talkPick(0); await sleep(30);
       ok('v0.8.22: 先不 keeps the pearl; 領取 takes it', no && p.azure); }
     ok('v0.8: with a 蜃珠 the 青龍 takes it (and the scale) and teaches ship mending', p.azure && g.count('蜃珠') === 0 && g.count('青鱗') === 0 && /求教青龍/.test(toasts()));
-    await sleep(80);
+    { const qr = document.getElementById('soulring'); await until(() => qr.classList.contains('sq'), 1500); }   // 補穩（v0.9.181 上線後）：魂環下一幀才換上青龍的十字星，跟 v0.9.177 補穩的白虎那項同一種；原本只等八十毫秒，機器滿載時偶發讀到還沒換的
     ok('v0.8.2: no small dragon follows (v0.8.22: the 龍魂 third stays uncoloured until 修蛇 falls, and a cross-star sits on it)', !p.dragon && !g.ents.list.some(e => e.type === '龍') && document.getElementById('soulring').classList.contains('sq') && !document.getElementById('soulring').classList.contains('q') && !document.getElementById('soulring').classList.contains('sb') && getComputedStyle(document.querySelector('#soulring .star.q')).display === 'block' && getComputedStyle(document.querySelector('#soulring .star.b')).display === 'none' && /^rgba\(28, ?26, ?23/.test(getComputedStyle(document.getElementById('soulring')).getPropertyValue('--q').trim()));   // v0.8.21：魂環是斃大魔王的戰利品，只求教過是淡色
     g.ents.remove(az); }
   { const dr = g.ents.add('龍', p.x + 2, p.y + 2, { moveT: 99 }); setDay(0.98);   // 龍的驅魄規則還留著（以後神獸護駕用得上），擺一條來測
@@ -1288,8 +1288,8 @@ const result = await page.evaluate(async () => {
   { const bar = (k) => document.getElementById(k + 'fill').parentNode, title = () => document.getElementById('warn-title').textContent;
     g.warnEnabled = true; p.warnLow = {}; p.hp = p.hpMax; p.food = 100; p.warm = 100; p.sta = p.staMax; p.san = 100; g.hudSig = ''; g.updateHUD(); await sleep(80);
     ok('all five full: nothing flashes, no popup; the old lamp dots are gone', !bar('hp').classList.contains('warn') && !bar('san').classList.contains('warn') && hidden('warn') && document.querySelectorAll('.bar .lamp').length === 0 && getComputedStyle(bar('hp')).animationName === 'none');
-    p.hp = p.hpMax * 0.4; g.hudSig = ''; g.updateHUD(); await sleep(120);
-    ok('命 at 40%: the bar\'s outline flashes once every two seconds (yellow), no popup yet', bar('hp').classList.contains('warn') && !bar('hp').classList.contains('low') && hidden('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash' && getComputedStyle(bar('hp')).animationDuration === '2s');
+    p.hp = p.hpMax * 0.4; g.hudSig = ''; g.updateHUD(); await until(() => bar('hp').classList.contains('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash', 1500);   // 補穩（v0.9.181 上線後）：原本固定等一百二十毫秒；機器滿載時偶發沒過，原因沒重現出來，改成等到外框真的在閃再量，沒過時把當下的數值印出來
+    ok('命 at 40%: the bar\'s outline flashes once every two seconds (yellow), no popup yet', bar('hp').classList.contains('warn') && !bar('hp').classList.contains('low') && hidden('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash' && getComputedStyle(bar('hp')).animationDuration === '2s', { warn: bar('hp').classList.contains('warn'), low: bar('hp').classList.contains('low'), pop: !hidden('warn'), anim: getComputedStyle(bar('hp')).animationName, dur: getComputedStyle(bar('hp')).animationDuration, hp: Math.round(p.hp / p.hpMax * 1000) / 1000, food: Math.round(p.food), warm: Math.round(p.warm), sta: Math.round(p.sta / p.staMax * 100), san: Math.round(p.san), paused: g.paused });
     p.hp = p.hpMax * 0.2; g.hudSig = ''; g.updateHUD(); await until(() => !hidden('warn'), 2000);
     ok('命 at 20%: the outline flashes every second (red) and a popup pauses the game and names 命', bar('hp').classList.contains('low') && getComputedStyle(bar('hp')).animationName === 'low-flash' && getComputedStyle(bar('hp')).animationDuration === '1s' && !hidden('warn') && g.paused && g.warnOpen && title().indexOf('命') >= 0, title());
     { const wv = document.getElementById('warn'), vb = document.getElementById('vitals').getBoundingClientRect(), hb = bar('hp').getBoundingClientRect(), pn = wv.querySelector('.panel').getBoundingClientRect(), mk = wv.querySelector('.ask-marks').innerHTML, rm = mk.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
@@ -10298,7 +10298,7 @@ try {
         const pop = { open: !document.getElementById('craft-pop').classList.contains('hidden'), inScr: inScr(pp), below: Math.round(pp.top - ar.bottom), above: Math.round(ar.top - pp.bottom), x: Math.round(pp.left - ar.left) };
         g.srcClose(); g.toggleCraft();
         p.bag = [{ n: '石', c: 3 }]; p.sel = 0; g.barSig = ''; g.buildBag(); await frame();   // 字塊介紹：指著囊裡那一格十息，旁邊浮出它的介紹
-        const zs = document.querySelector('#bagbar .slot.bag:not(.empty)'), zb = document.getElementById('zitip'); g.mouseSlot = zs; g.ziKey = ''; g.ziTick(0); g.ziSince = performance.now() - 10050; g.ziTick(0); await frame();
+        const zs = document.querySelector('#bagbar .slot.bag:not(.empty)'), zb = document.getElementById('zitip'); g.mouseSlot = zs; g.ziKey = ''; g.ziTick(0); g.ziSince = performance.now() - 10050; g.ziTick(0);   // 補穩（v0.9.181 上線後）：框一開就量，不再等一幀——Playwright 的游標其實停在畫面角落，框一冒出來，瀏覽器補發一次 mouseover（游標底下換了東西），遊戲照它把「指著的格子」改成沒有、下一幀收起框；機器滿載時那一次常搶在量之前（真的玩家游標就在格子上，不會這樣）
         const zr = V(zb), sr = V(zs), zi = { shown: !zb.classList.contains('hidden'), inScr: inScr(zr), slot: ov(zr, sr), side: Math.round(Math.min(Math.abs(zr.left - sr.right), Math.abs(sr.left - zr.right))), vgap: Math.round(Math.max(0, zr.top - sr.bottom, sr.top - zr.bottom)) };
         g.mouseSlot = null; g.ziKey = ''; zb.classList.add('hidden');
         return { W, H, rot: RO.on(), talk, marks, read, warn, pop, zi };
