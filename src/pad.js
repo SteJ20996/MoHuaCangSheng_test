@@ -395,7 +395,7 @@
     if (e.plus === 1) { if (id === 'padmenu') closeMenu(); else if (id === 'padset') closePadset(); else tap('Escape'); }
     if (id === 'map') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.minus === 1) tap('KeyM'); if (e.x === 1) tap('KeyG'); return; }
     if (id === 'xie') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.y === 1) tap('KeyY'); if (e.x === 1) tap('KeyT'); return; }
-    if (e.l === 1) tabStep(scope, -1); if (e.r === 1) tabStep(scope, 1);
+    if (e.l === 1 || e.r === 1) { const d = e.l === 1 ? -1 : 1, g2 = game(); if (!(g2 && g2.pageStep && g2.pageStep(id, d))) tabStep(scope, d); }   // v0.9.179 分頁的框（說話、警告、出海、霧障、拆下、讀物）：L1／R1 上一頁、下一頁；沒有分頁照舊換頁籤
     if (id === 'craft' && (e.zl === 1 || e.zr === 1) && !scope.querySelector('#craft-pop:not(.hidden)')) craftCat(scope, e.zl === 1 ? -1 : 1);   // v0.9.136 使用者定：製作欄裡 L2 往上、R2 往下換左邊那一列的種類
   }
   function craftCat(scope, k) {   // 換到上一類／下一類（到頭就停），換過的那一類捲進看得到的地方

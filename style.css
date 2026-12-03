@@ -1399,7 +1399,7 @@ html.rot #marks { zoom: .7; }   /* v0.9.174 手機直拿轉成橫向：媒體查
   #talk.scene.obj #talk-text p, .overlay.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.5; margin: 3px 0; }
   #talk.scene.obj #talk-row, .overlay.tag > .panel > .row { margin: 6px 0 2px; }
   #talk.scene.obj #talk-row button, .overlay.tag > .panel > .row button, #talk.scene.obj #talk-pager #talk-next { font-size: 14px; padding: 5px 12px; }
-  #read.tag > .panel.readpanel { max-width: min(360px, calc(100 * var(--vw) - 24px)); padding: 16px 14px 6px; }
+  #read.tag > .panel.readpanel { max-width: min(330px, calc(50 * var(--vw) - 40px)); padding: 16px 14px 6px; }   /* v0.9.179 跟說話框一樣窄到擺得進你的一邊：長的碑文分頁以後，每一頁都不蓋你（原本 360 點寬，小手機上撐滿就蓋到你） */
   #read.tag .vtext { max-height: min(calc(48 * var(--vh)), 220px); max-width: min(330px, calc(100 * var(--vw) - 52px)); }
   #read.tag .vtext h3 { font-size: 18px; margin: 0 0 4px; }
   #read.tag .vtext p { font-size: 14px; line-height: 1.6; }
@@ -1430,7 +1430,7 @@ html.rot #talk.scene.obj #talk-title, html.rot .overlay.tag > .panel > h2 { top:
 html.rot #talk.scene.obj #talk-text p, html.rot .overlay.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.5; margin: 3px 0; }
 html.rot #talk.scene.obj #talk-row, html.rot .overlay.tag > .panel > .row { margin: 6px 0 2px; }
 html.rot #talk.scene.obj #talk-row button, html.rot .overlay.tag > .panel > .row button, html.rot #talk.scene.obj #talk-pager #talk-next { font-size: 14px; padding: 5px 12px; }
-html.rot #read.tag > .panel.readpanel { max-width: min(360px, calc(100 * var(--vw) - 24px)); padding: 16px 14px 6px; }
+html.rot #read.tag > .panel.readpanel { max-width: min(330px, calc(50 * var(--vw) - 40px)); padding: 16px 14px 6px; }
 html.rot #read.tag .vtext { max-height: min(calc(48 * var(--vh)), 220px); max-width: min(330px, calc(100 * var(--vw) - 52px)); }
 html.rot #read.tag .vtext h3 { font-size: 18px; margin: 0 0 4px; }
 html.rot #read.tag .vtext p { font-size: 14px; line-height: 1.6; }
@@ -1441,6 +1441,11 @@ html.rot.lang-en:not(.lang-ja) #read.tag .vtext { max-height: min(calc(48 * var(
 html.rot.lang-en:not(.lang-ja) #read.tag .vtext h3 { font-size: 18px; margin: 0 0 4px; }
 html.rot.lang-en:not(.lang-ja) #read.tag .vtext p { font-size: 14px; line-height: 1.55; }
 html.rot #warn.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.55; }
+/* v0.9.179 使用者定（main 的 docs/DAILY.md〈二百五十九〉）：小框裝不下就分頁（game.js 的 askPage()／askShow()），字不再縮小。一塊一塊照實際高度排；
+   不是最後一頁，底下只有頁數與「下一頁 ▸」（手柄的選取框停在它上面），原本的按鈕與按鍵說明在最後一頁 */
+.askp { display: block; }
+.overlay > .panel > .row.askpager, .overlay.tag > .panel > .row.askpager { justify-content: space-between; }   /* 比貼著東西的小籤那一條（靠左排）多一層，才蓋得過 */
+.overlay > .panel > .row.askpager .askpage { font: 14px var(--font); letter-spacing: .1em; color: var(--dim); }
 /* v0.9.178 使用者選乙（docs/DAILY.md〈二百五十八〉）：畫面矮於 375 點時（直拿轉橫量的是手機的寬），命條警告與出海問答的字小一號、行距收一點，
    360×640 那樣的安卓三條一起見底也不用捲；更小的 320×568 照舊在框裡捲，鈕留在框裡。寫 374.98 不寫範圍語法：第一代 iPhone SE 停在 iOS 15，不認 height < 375 */
 @media (max-height: 374.98px) {

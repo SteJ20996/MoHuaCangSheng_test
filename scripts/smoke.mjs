@@ -10416,13 +10416,13 @@ try {
         for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) for (let k = j + 1; k < 5; k++) {   // 五條裡任三條，十種
           g.showWarn([B[i], B[j], B[k]]); await frame(); await sleep(40);
           const wb = V(document.querySelector('#warn > .panel')), [mx, my] = me();
-          three.push({ k: B[i][0] + B[j][0] + B[k][0], over: wt.scrollHeight - wt.clientHeight, ok: inScr(wb) && !has(wb, mx, my) && inScr(V(document.getElementById('warn-ok'))) });
+          three.push({ k: B[i][0] + B[j][0] + B[k][0], over: wt.scrollHeight - wt.clientHeight, ok: inScr(wb) && !has(wb, mx, my) && inScr(V(document.getElementById('warn-ok'))), inScr: inScr(wb), me: has(wb, mx, my), pages: g.askPg ? g.askPg.pages : 1 });
           g.closeWarn(); await frame();
         }
         g.showWarn([['hp', '命']]); await frame(); const wfs = getComputedStyle(wt).fontSize, wlh = getComputedStyle(wt).lineHeight; g.closeWarn(); await frame();
         for (const rec of [{ kind: '孤帆', ship: '孤帆' }, { kind: '方舟', ship: '方舟', skulls: [['虎首骨', w.time + 3 * XIEYI.DAY], ['豹首骨', w.time + 2 * XIEYI.DAY]] }]) {
           g.askSea(Object.assign({ cells: [[p.x + 2, p.y]] }, rec), { x: p.x + 2, y: p.y }); await frame(); await sleep(40);
-          sea.push({ over: st.scrollHeight - st.clientHeight, ok: inScr(V(document.querySelector('#seaask > .panel'))) && ['seaask-go', 'seaask-no'].every(id => inScr(V(document.getElementById(id)))), fs: getComputedStyle(st).fontSize }); g.closeSea(); await frame();
+          sea.push({ over: st.scrollHeight - st.clientHeight, ok: inScr(V(document.querySelector('#seaask > .panel'))) && ['seaask-go', 'seaask-no'].every(id => inScr(V(document.getElementById(id)))), inScr: inScr(V(document.querySelector('#seaask > .panel'))), fs: getComputedStyle(st).fontSize }); g.closeSea(); await frame();
         }
         return { W, H, rot: RO.on(), wfs, wlh, three, sea };
       });
@@ -10431,7 +10431,72 @@ try {
     const brief = (r) => ({ W: r.W, H: r.H, fs: r.wfs + '/' + r.sea.map(s => s.fs).join('/'), three: r.three.filter(x => x.over > 2 || !x.ok), sea: r.sea.map(s => s.over + (s.ok ? '' : ' off')) });
     ok2('v0.9.178: on a screen shorter than 375 (a 360×640 phone upright, the page turned sideways; 640×360 held sideways; the 320×568) the low-life warning and the sea question are a size smaller — 13 px, tighter lines; at 667×375 they stay 14 px', [ur, ls, ja, tiny].every(r => r.wfs === '13px' && r.sea.every(s => s.fs === '13px')) && ur.rot && !ls.rot && se.wfs === '14px' && se.sea.every(s => s.fs === '14px') && parseFloat(ur.wlh) < parseFloat(se.wlh) - 2, { ur: brief(ur), ls: brief(ls), se: brief(se), tiny: brief(tiny) });
     ok2('v0.9.178: …on a 360-high screen (English upright and sideways, Japanese upright) any three bars at once (all ten) and the sea question (a single sail; an ark with two skulls) fit without scrolling, inside the screen and off you, with the buttons on screen', short.every(r => r.three.length === 10 && r.three.every(x => x.over <= 2 && x.ok) && r.sea.every(s => s.over <= 2 && s.ok)), { ur: brief(ur), ls: brief(ls), ja: brief(ja) });
-    ok2('v0.9.178: …on the smallest 320×568 the words still scroll inside the box (a known gap) — the box stays inside the screen and off you, its buttons on screen', tiny.three.length === 10 && tiny.three.every(x => x.ok) && tiny.sea.every(s => s.ok), brief(tiny));
+    ok2('v0.9.178: …on the smallest 320×568 the box stays inside the screen and off you (v0.9.179: what does not fit is paged instead of scrolled — checked below)', tiny.three.length === 10 && tiny.three.every(x => x.inScr && !x.me) && tiny.sea.every(s => s.inScr), brief(tiny));
+  }
+  { // v0.9.179 使用者定（main 的 docs/DAILY.md〈二百五十九〉）：小框字不再縮小（不低於 13 點），裝不下就照實際高度分頁；鍵盤 Enter／E／→ 下一頁、← 上一頁，手柄 A 下一頁、L1／R1 翻頁，Esc、N、B 照舊；翻到最後一頁 0.3 息內確定不算數
+    const look = async (w, h, lang, pad) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 700 }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.179 page: ' + e.message));
+      await pg.addInitScript(([lang, pad]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { }
+        if (pad) { const pads = [null, null, null, null]; window.__pads = pads; Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true }); } }, [lang, pad]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async (pad) => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f())), f2 = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(() => f())));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
+        const me = () => { const t = g.meRect(); return [t.left + t.size / 2, t.top + t.size / 2]; }, kd = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+        const norm = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ''); };
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); await frame();
+        const walk = async (id, txId) => {   // 一頁一頁量：字那一段與整個框都不捲、框在畫面裡不蓋你；前面幾頁只有「下一頁」，最後一頁才有原本的鈕；字一個不少
+          const a = g.askPg, ov = document.getElementById(id), tx = document.getElementById(txId), box = id === 'read' ? ov.querySelector('.vtext') : tx, pn = ov.querySelector(':scope > .panel'), out = { pages: a ? a.pages : 1, list: [] };
+          if (!a) { out.list.push({ over: box.scrollHeight - box.clientHeight, inScr: inScr(V(pn)) }); return out; }
+          out.same = norm(tx.innerHTML) === norm(a.src);
+          for (let k = 0; k < a.pages; k++) { g.askShow(k); await frame(); const [mx, my] = me(), last = k === a.pages - 1, row = pn.querySelector(':scope > .row:not(.askpager)'), pr = pn.querySelector(':scope > .askpager');
+            out.list.push({ over: Math.max(box.scrollHeight - box.clientHeight, pn.scrollHeight - pn.clientHeight), inScr: inScr(V(pn)), me: has(V(pn), mx, my), fs: parseFloat(getComputedStyle(tx).fontSize), ok: last ? (pr.classList.contains('hidden') && (!row || (!row.classList.contains('hidden') && [...row.querySelectorAll('button:not(.hidden)')].every(b => inScr(V(b)))))) : (!pr.classList.contains('hidden') && (!row || row.classList.contains('hidden')) && inScr(V(pr.querySelector('button'))) && pr.querySelector('.askpage').textContent.replace(/\s/g, '').replace('／', '/') === (k + 1) + '/' + a.pages) }); }
+          g.askShow(0); await frame(); return out; };
+        const B5 = [['hp', '命'], ['food', '飽'], ['warm', '暖'], ['sta', '力'], ['san', '愜意']], out = { W, H };
+        g.showWarn(B5); await frame(); out.warn = await walk('warn', 'warn-text');
+        if (g.askPg) { kd('Enter'); out.warn.enter = g.askPg && g.askPg.pg; kd('ArrowLeft'); out.warn.left = g.askPg && g.askPg.pg; for (let i = 0; i < 6; i++) kd('Enter'); out.warn.guard = g.warnOpen; await sleep(360); kd('Enter'); out.warn.closed = !g.warnOpen; }
+        g.closeWarn(); await frame();
+        g.askSea({ cells: [[p.x + 2, p.y]], kind: '方舟', ship: '方舟', skulls: [['虎首骨', w.time + 3 * XIEYI.DAY], ['豹首骨', w.time + 2 * XIEYI.DAY]] }, { x: p.x + 2, y: p.y }); await frame(); out.sea = await walk('seaask', 'seaask-text');
+        if (g.askPg) { kd('KeyY'); out.sea.yPage = g.askPg && g.askPg.pg === 1 && !!g.seaAsk && !p.sailing; g.askShow(g.askPg.pages - 2); await frame(); kd('Enter'); document.getElementById('seaask-go').click(); kd('KeyY'); out.sea.guard = !!g.seaAsk && !p.sailing; kd('Escape'); out.sea.esc = !g.seaAsk && !p.sailing; }
+        g.closeSea(); await frame();
+        const long = 'The stone says many things about the sea and the wind, and about the people who once lived on this shore. '.repeat(9);
+        g.readBox('碑文', long, { x: p.x + 2, y: p.y + 1 }); await frame(); out.read = await walk('read', 'read-text');
+        if (g.askPg) { document.querySelector('#read .vtext').dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); out.read.click = g.askPg && g.askPg.pg === 1; g.askShow(0); await frame();
+          document.querySelector('#read .askpager button').click(); out.read.btn = !document.getElementById('read').classList.contains('hidden') && g.askPg && g.askPg.pg === 1; kd('Escape'); out.read.esc = document.getElementById('read').classList.contains('hidden') && !g.askPg; }
+        g.closeRead(); await frame();
+        if (pad) {   // 手柄：A 按「下一頁」、L1／R1 翻頁、B 照舊；剛翻到最後一頁連按 A 不算數
+          const pads = window.__pads; pads[0] = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] };
+          await f2(); await f2();
+          const tap = async (k, quick) => { const bt = pads[0].buttons[k]; bt.pressed = true; bt.value = 1; if (!quick) await sleep(120); await f2(); bt.pressed = false; bt.value = 0; if (!quick) await sleep(120); await f2(); };
+          const P = { A: 0, B: 1, L1: 4, R1: 5 }, q = {};
+          await tap(P.R1); await sleep(150);   // 頭一下只是叫醒手柄（pad.js 的 S.wake，原本的設計）
+          g.showWarn(B5); await f2();
+          await tap(P.R1); q.r1 = g.askPg && g.askPg.pg; await sleep(360); await tap(P.L1); q.l1 = g.askPg && g.askPg.pg;
+          q.focus = !!(PAD.focus && PAD.focus.classList.contains('askpg-next')); q.hint = !!document.querySelector('#warn .askpg-hint kbd.pad');
+          await tap(P.A); q.a = g.askPg && g.askPg.pg; await tap(P.A, true); q.guard = g.warnOpen; await sleep(400); await tap(P.A); q.closed = !g.warnOpen;
+          await sleep(150); g.askSea({ cells: [[p.x + 2, p.y]], kind: '方舟', ship: '方舟', skulls: [['虎首骨', w.time + 3 * XIEYI.DAY], ['豹首骨', w.time + 2 * XIEYI.DAY]] }, { x: p.x + 2, y: p.y }); await f2(); await sleep(150);
+          await tap(P.B); q.b = !g.seaAsk && !p.sailing;
+          const deer = g.ents.add('鹿', p.x + 3, p.y - 1, { moveT: 1e9 }); await f2(); let picked = null;
+          const S1 = 'Night is coming; light a lamp indoors and shut the door, and the wraiths stay out. ';
+          g.talk('鹿', [S1.repeat(3), S1.repeat(3), S1.repeat(3)], [{ label: '一', fn: () => { picked = 1; } }, { label: '二', fn: () => { picked = 2; } }], { who: deer }); await f2(); await sleep(150);
+          q.tPages = g.talking && g.talking.pages; await tap(P.R1); q.tR1 = g.talking && g.talking.pg; await sleep(360); await tap(P.L1); q.tL1 = g.talking && g.talking.pg;
+          for (let i = 0; i < (q.tPages || 1) - 1; i++) await tap(P.A, true);
+          q.tLast = !!g.talking && g.talking.pg === g.talking.pages - 1; await tap(P.A, true); q.tGuard = picked === null && !!g.talking; await sleep(400); await tap(P.A); q.tPick = picked;
+          out.pad = q;
+        }
+        return out;
+      }, !!pad);
+      await c.close(); return r; };
+    const tiny = await look(320, 568, 'en', true), tj = await look(320, 568, 'ja'), se = await look(375, 667, 'ja'), dk = await look(1280, 720, 'en');
+    const paged = (o) => o.pages >= 2 && o.same && o.list.every(x => x.over <= 2 && x.inScr && !x.me && x.ok && x.fs >= 13);
+    const brief = (r) => ({ W: r.W, H: r.H, warn: [r.warn.pages, r.warn.list.map(x => x.over)], sea: [r.sea.pages, r.sea.list.map(x => x.over)], read: [r.read.pages, r.read.list.map(x => x.over)] });
+    ok2('v0.9.179: on the smallest 320×568 (English and Japanese) five bars at once, the sea question with two skulls and a long stele are paged by their real height — no page scrolls, nothing is lost, the text stays at 13 px or more, the box stays inside the screen and off you; earlier pages show only “1 / n · Next ▸”, the real buttons wait on the last page', [tiny, tj].every(r => paged(r.warn) && paged(r.read)) && paged(tiny.sea), { tiny: brief(tiny), tj: brief(tj) });
+    ok2('v0.9.179: …at 667×375 (Japanese) five bars are paged too (14 px, no page scrolls); on the desktop five bars fit on one page with no pager', paged(se.warn) && se.warn.list.every(x => x.fs >= 14) && dk.warn.pages === 1 && dk.warn.list.every(x => x.over <= 2), { se: brief(se), dk: brief(dk) });
+    ok2('v0.9.179: keys — Enter turns the page, ← goes back; mashing Enter onto the last page does not close the warning (0.3 s guard), a later Enter does; on the sea question Y on an earlier page only turns it, on the fresh last page Enter, Y and the button click are ignored, Esc turns back', tiny.warn.enter === 1 && tiny.warn.left === 0 && tiny.warn.guard && tiny.warn.closed && tiny.sea.yPage && tiny.sea.guard && tiny.sea.esc, { warn: [tiny.warn.enter, tiny.warn.left, tiny.warn.guard, tiny.warn.closed], sea: [tiny.sea.yPage, tiny.sea.guard, tiny.sea.esc] });
+    ok2('v0.9.179: …a stele: a click on its text turns the page, the “Next ▸” button turns it without closing, Esc closes', tiny.read.click && tiny.read.btn && tiny.read.esc, [tiny.read.click, tiny.read.btn, tiny.read.esc]);
+    const q = tiny.pad || {};
+    ok2('v0.9.179: gamepad — R1/L1 turn the warning’s pages, the focus sits on “Next ▸” and the hint shows the pad’s buttons; A turns the page, a quick second A on the fresh last page does nothing, a later A closes; B on the sea question turns back', q.r1 === 1 && q.l1 === 0 && q.focus && q.hint && q.a === 1 && q.guard && q.closed && q.b, q);
+    ok2('v0.9.179: …a long talk: R1/L1 turn its pages too, mashing A onto the last page picks nothing, a later A picks the first choice', q.tPages >= 2 && q.tR1 === 1 && q.tL1 === 0 && q.tLast && q.tGuard && q.tPick === 1, q);
   }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));
