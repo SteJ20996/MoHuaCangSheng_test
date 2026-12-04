@@ -20,6 +20,7 @@ contextBridge.exposeInMainWorld('XIEYI_STEAM', {
   unlock: (id) => ipcRenderer.send('steam:ach', String(id)),
   sync: (ids) => ipcRenderer.send('steam:sync', Array.isArray(ids) ? ids.map(String) : []),
   state: () => ipcRenderer.sendSync('steam:state'),
+  deck: () => { try { return !!ipcRenderer.sendSync('steam:deck'); } catch (e) { return false; } },   // v0.9.184 字級：是不是在 Steam Deck 上（src/textsize.js 沒選過時照它挑預設）
   lang: () => { try { return String(ipcRenderer.sendSync('steam:lang') || ''); } catch (e) { return ''; } },   // v0.9.81：Steam 的遊戲語言（english、tchinese、schinese……），src/en.js 用來猜預設語言
   // v0.9.104 龍虎榜的 Steam 世界榜（src/lhb.js）：報一局（榜名、毫秒、細目：第幾日、服、獨力、島號）、讀前十名與自己附近、看接上了沒
   lbUpload: (name, ms, det) => ipcRenderer.send('steam:lbUp', String(name), Number(ms) || 0, Array.isArray(det) ? det.slice(0, 8).map(x => Number(x) | 0) : []),
