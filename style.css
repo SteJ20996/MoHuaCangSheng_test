@@ -2037,3 +2037,9 @@ html.sd-start #start .footrow { margin-left: -120px; padding-left: 120px; margin
 @media (min-width: 900px) and (max-width: 1199px) { html.sd-start #start .footrow { margin-left: -56px; padding-left: 56px; margin-right: -40px; padding-right: 40px; } }
 @media (max-width: 899px), (max-height: 539px) { html.sd-start #start .footrow { margin-left: 0; padding-left: 0; margin-right: 0; padding-right: 0; background: none; border-image: none; border-top-color: rgba(28,26,23,.16); } }
 html.lang-ja.sd-start #start .panel .sd-card button.brush { letter-spacing: .2em; padding-left: 36px; padding-right: 40px; }   /* 日文「書きはじめる」六個字：字距收窄，提示才擠得進同一行 */
+
+/* 畫風試做 七：名籤（初見）點一下就收——只有名籤接得到點，淡出時不再擋 */
+#marks .toast.mk-meet { pointer-events: auto; cursor: pointer; }
+#marks .toast.mk-meet.out { pointer-events: none; }
+@media (hover: hover) { #marks .toast.mk-meet:hover { border-color: #b4392a; } }
+#btn-next.mk-near::after, #topright .hudbtns button.mk-near::after { display: none; }   /* 名籤在旁邊：看不見的放大點擊區先收掉（game.js 的 markNear()） */

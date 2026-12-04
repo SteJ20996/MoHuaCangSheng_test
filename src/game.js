@@ -8575,6 +8575,7 @@
       box.appendChild(el);
       const m = { el, k, o, e: o.e || null, at: o.at || null, tel: o.bar ? '#vitals .bar.' + o.bar : (o.el || null), ms: ms || (k === 'event' ? 9000 : k === 'meet' ? MEET_MS : 4500) };
       const L = this.marks || (this.marks = []); L.push(m);
+      if (k === 'meet') { const shut = (ev) => { ev.preventDefault(); ev.stopPropagation(); this.unmark(m, true); }; el.addEventListener('pointerdown', shut); el.addEventListener('click', shut); }   // 畫風試做（使用者：「初見那一欄要做到一點就消失，不然佔著畫面好幾秒」）：名籤點一下就收；也掛 click，手機上手指點到才算在名籤上（不被旁邊的鈕吸過去）
       if (k === 'slip' && !m.tel) { const own = L.filter(q => q.k === 'slip' && !q.tel && !q.gone); for (const q of own.slice(0, Math.max(0, own.length - SLIP_MAX))) this.unmark(q, true); }   // 身旁最多疊 SLIP_MAX 張：最舊的先淡掉
       m.left = m.ms; m.born = performance.now(); this.markSize(m); this.tickMarks(true);   // 留多久照遊戲走的時間算：暫停、開著讀物或面板時不倒數（停著時連畫面也停）
       return el;
@@ -8597,6 +8598,10 @@
       return el;
     }
     markSize(m) { const r = viewRect(m.el); m.w = r.width; m.h = r.height; }
+    markNear(tags) {   // 畫風試做：名籤點一下就收——名籤貼近「下一步」或右上那排鈕時，先收掉它們看不見的放大點擊區（::after，手機上上下各多十幾點），點名籤才不會點到鈕；看得見的鈕照舊在名籤上面
+      if (!tags.length && !this.markNearOn) return; this.markNearOn = tags.length > 0; const P = 16;
+      for (const e of document.querySelectorAll('#btn-next, #topright .hudbtns button')) { let on = false; if (tags.length && e.getClientRects().length) { const q = viewRect(e); on = tags.some(a => a.l < q.right + P && a.r > q.left - P && a.t < q.bottom + P && a.b > q.top - P); } e.classList.toggle('mk-near', on); }
+    }
     markHooks() {   // 視窗大小變了：重量每一張、重擺
       if (this.markResize) return;
       this.markResize = () => { this.markHudAt = 0; this.markZoomAt = 0; for (const m of this.marks || []) { this.markSize(m); m.dx = undefined; } this.tickMarks(true); };
@@ -8653,7 +8658,7 @@
       if (this.markWait && this.markWait.length) { const ready = !!this.meRect(), late = performance.now() - this.markWait[0][3].waited > 2500; if (ready || late) { const q = this.markWait; this.markWait = []; for (const a of q) this.toast(...a); } }   // 等畫面畫好的那幾則
       if (this.marks && this.marks.length) { this.marks = this.marks.filter(m => m.el.isConnected); if (dt) for (const m of this.marks) if (!m.gone && (m.left -= dt * 1000) <= 0) this.unmark(m); }   // 測試或別處拿掉的就不算了
       const L = this.marks;
-      if (!L || !L.length) { this.slipAt = null; if (this.markSvg) { sv.innerHTML = ''; this.markSvg = ''; } return; }   // 紙籤都收了：下一張照預設擺（右肩往上），不記上一回擠的那一邊
+      if (!L || !L.length) { this.slipAt = null; this.markNear([]); if (this.markSvg) { sv.innerHTML = ''; this.markSvg = ''; } return; }   // 紙籤都收了：下一張照預設擺（右肩往上），不記上一回擠的那一邊
       const now = performance.now(); if (!force && now - (this.markAt || 0) < 30) return; this.markAt = now;
       const me = this.meRect(); if (!me) return;
       for (const m of L) if (now - m.born < 1500) { const w0 = m.w, h0 = m.h; this.markSize(m); if (Math.abs(m.w - w0) > 2 || Math.abs(m.h - h0) > 2) m.dx = undefined; }   // 剛擺上的一息半內字型還在載（直排的寬會變）：重量，變了就重擺
@@ -8748,6 +8753,7 @@
         svg.push('<circle cx="' + f(sx) + '" cy="' + f(ey) + '" r="2.6" fill="#1c1a17" opacity="' + op + '"/>');
         m.at2 = { off: false, l, t, sx, sy };
       }
+      this.markNear(tags);
       // 己1：題字貼著那一格；第一次照 markPlace 擺，之後跟著那一格挪（記住位移），出了畫面、擋到你才重擺
       const evNow = [];
       for (const m of L) {

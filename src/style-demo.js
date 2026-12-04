@@ -45,24 +45,6 @@
     return c;
   };
 
-  // —— 「人」外面一圈乾筆圓相：起筆重、收筆飛白，一格大小變了才重畫
-  let ensoC = null, ensoT = 0;
-  function makeEnso(T) {
-    const R0 = T * 0.8, P = Math.ceil(R0 + 8), c = document.createElement('canvas'); c.width = c.height = P * 2;
-    const x = c.getContext('2d'); let seed = 5; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const N = 120; x.fillStyle = '#1c1a17';
-    for (let i = 0; i < N; i++) {
-      const f = i / N, a = -0.42 * Math.PI + f * 1.84 * Math.PI, rr = R0 * (1 + 0.035 * Math.sin(f * 9));
-      x.globalAlpha = (0.55 - 0.4 * f) * (r() < 0.06 + f * 0.5 ? 0.25 : 1);
-      x.beginPath(); x.arc(P + Math.cos(a) * rr, P + Math.sin(a) * rr, T * (0.075 * (1 - 0.7 * f)) + 0.5, 0, Math.PI * 2); x.fill();
-    }
-    ensoC = c; ensoT = T;
-  }
-  S.enso = function (ctx, px, py, T) {
-    if (!S.on) return; if (!ensoC || ensoT !== T) makeEnso(T);
-    ctx.save(); ctx.globalAlpha = 0.85; ctx.drawImage(ensoC, px - ensoC.width / 2, py - ensoC.height / 2); ctx.restore();
-  };
-
   // —— 地形淡彩（乙，調淡）：一格一點的小圖，放大時兩格之間自己暈開；用「乘」疊在紙上，字照舊寫在上面
   // 只染幾種「成片」的地：樹林淡綠、水淡藍、山淡青灰、田淡黃、雪、沼；草地、沙、石照舊是紙（第一版連草也染，整張紙髒成一片，2026-12-04 截圖看過改掉）
   const WASH = {
