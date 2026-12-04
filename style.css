@@ -1616,3 +1616,9 @@ html.rot #status { max-width: calc(100 * var(--vw) - 90px); } html.rot.lang-en #
 /* v0.9.181 最矮的手機（320 高）：魔王與小魔王命條那一行字 13 點會折成兩行、條變高壓到人——一行為限，放不下的尾巴用「…」（命的數字在最前面，照舊看得到） */
 @media (max-height: 335px) { #bossbar .bb-head, #minibars .bb-head { white-space: nowrap; } #bossbar #bossbar-note, #minibars .bb-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 @media (max-width: 335px) { html.rot #bossbar .bb-head, html.rot #minibars .bb-head { white-space: nowrap; } html.rot #bossbar #bossbar-note, html.rot #minibars .bb-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+/* v0.9.182 照畫面排觸控鈕（src/fit.js）：量到相壓才加這幾個 class 與變數（版面上的點數）；玩家在調整介面挪過的那一顆是行內樣式，照玩家的 */
+html.fit-stick #touchpad #tp-stick { bottom: var(--fit-stick-b); }
+html.fit-btns #touchpad #tp-btns { bottom: var(--fit-btns-b); }
+html.fit-more #touchpad:not(.gazing) #tp-more { right: var(--fit-more-r); bottom: var(--fit-more-b); grid-template-rows: var(--fit-more-tr); }
+html.fit-msg #hud #msg { box-sizing: border-box; max-width: var(--fit-msg-w); position: relative; left: var(--fit-msg-dx); }
+html.fit-row #hud #bottom > .rowline { position: relative; left: var(--fit-row-dx); }

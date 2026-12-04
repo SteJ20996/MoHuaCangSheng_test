@@ -25,12 +25,20 @@
     for (const c of [...S.held]) if (codes.indexOf(c) < 0) { S.held.delete(c); send('keyup', c); }
     for (const c of codes) if (!S.held.has(c)) { S.held.add(c); send('keydown', c); }
   }
-  function dirKeys(vx, vy) {   // 推的方向 → 八方 → 按鍵
-    if (Math.hypot(vx, vy) < DEAD) return [];
-    const o = Math.round(Math.atan2(vy, vx) / (Math.PI / 4)), dx = Math.round(Math.cos(o * Math.PI / 4)), dy = Math.round(Math.sin(o * Math.PI / 4)), g = game();
+  // v0.9.182 使用者：「手機版的移動鈕來移動有點飄」。照拇指量過（落點離中心 0–0.45 半徑、角度抖 7°、半徑抖 3 點，scratchpad 的 stick.mjs）：
+  // 原本中心固定在鈕的正中，拇指底下看不見，按下去近一半當場就走、三成走錯方向；方向照角度平均分八份、邊界沒有緩衝，拇指順著弧推（偏正東 15°）時
+  // 一秒半裡直走斜走跳近五回，走到一半又被 steer()（v0.9.109）改向，走成鋸齒。手柄在 v0.9.109 修過同一件事，觸控沒跟上。改成：
+  //   ① 按下那一點當中心（浮動）：按下不走，從那一點拖過死區才走；拖到 FOLLOW 外，中心跟著拇指挪——往回扳一下就換向，拇指慢慢滑偏也不會亂走。
+  //   ② 方向照手柄的扇區（U.dir8：正四方各 54°、斜四方各 36°），換向要多過 HYST_T。
+  //   ③ 死區照點數算：起步要拖過 max(DZ_MIN, DEAD × 半徑)，停下要退回它的 DZ_OFF 倍以內；半徑不足 R_MIN 照 R_MIN（平板上一半大的搖桿也一樣好推）。
+  const DZ_MIN = 10, DZ_OFF = 0.6, FOLLOW = 0.62, HYST_T = Math.PI * 6 / 180, R_MIN = 40;
+  function secKeys(sec) {   // 八方的扇區（U.SEC_V：0 東、1 東南、2 南……）→ 按鍵
+    if (sec === null || sec === undefined) return [];
+    const [dx, dy] = window.U.SEC_V[sec], g = game();
     if (g && g.player && g.player.sailing) return [dx < 0 ? 'Digit1' : dx > 0 ? 'Digit4' : '', dy < 0 ? 'Digit2' : dy > 0 ? 'Digit3' : ''].filter(Boolean);   // 行船：1 左 2 上 3 下 4 右
     return [dx < 0 ? 'KeyA' : dx > 0 ? 'KeyD' : '', dy < 0 ? 'KeyW' : dy > 0 ? 'KeyS' : ''].filter(Boolean);
   }
+  function dirKeys(vx, vy) { return secKeys(window.U.dir8(vx, vy, DEAD, null)); }   // 推的方向（半徑算 1）→ 八方 → 按鍵（不帶上一個方向，沒有遲滯）
   const view = (x, y) => (window.XIEYI_ROT ? window.XIEYI_ROT.toView(x, y) : { x, y });
   function release() { hold([]); for (const [code, el] of S.btn) { send('keyup', code); el.classList.remove('on'); } S.btn.clear(); S.stick = null; const k = $('tp-knob'); if (k) k.style.transform = ''; }
   function label() {
@@ -48,6 +56,7 @@
       const gaze = !!g.gaze, f = g.keyFlags || {}, sig = (gaze ? 'gaze|' : '') + Object.keys(f).filter(n => f[n]).join() + '|' + ((window.EN && window.EN.lang) || '');
       if (sig !== S.flags) { if (gaze !== pad.classList.contains('gazing')) release(); S.flags = sig; pad.classList.toggle('gazing', gaze); for (const el of document.querySelectorAll('#tp-more button')) { const d = MORE.find(x => x[0] === el.dataset.k); el.classList.toggle('off', !!d && (gaze ? d[0] !== 'KeyT' : !!d[4] && !f[d[4]])); } label(); }
     }
+    if (window.FIT) window.FIT.check();   // v0.9.182 畫面、情境鈕、語言、調整介面變了就照畫面重排（src/fit.js）
     if (edit) { release(); return; }
     if (show && g && g.keys) { for (const c of S.held) if (!g.keys.has(c)) send('keydown', c); for (const [c] of S.btn) if ((c === 'KeyE') && !g.keys.has(c)) send('keydown', c); }
   }
@@ -57,14 +66,18 @@
     const more = $('tp-more'); if (more) for (const [code] of MORE) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = code; b.className = 'tp-m off'; more.appendChild(b); }
     const move = (ev) => {
       const s = S.stick; if (!s || ev.pointerId !== s.id) return;
-      const p = view(ev.clientX, ev.clientY), dx = p.x - s.cx, dy = p.y - s.cy, len = Math.hypot(dx, dy) || 1, k = Math.min(len, s.r * 0.62);
-      knob.style.transform = 'translate(' + (dx / len * k) + 'px,' + (dy / len * k) + 'px)';
-      hold(dirKeys(dx / s.r, dy / s.r)); ev.preventDefault();
+      const p = view(ev.clientX, ev.clientY), fol = s.re * FOLLOW, on = Math.max(DZ_MIN, s.re * DEAD);
+      let dx = p.x - s.ox, dy = p.y - s.oy, len = Math.hypot(dx, dy);
+      if (len > fol) { const k = (len - fol) / len; s.ox += dx * k; s.oy += dy * k; dx = p.x - s.ox; dy = p.y - s.oy; len = fol; }   // v0.9.182 拖出 FOLLOW：中心跟著拇指挪
+      s.sec = len < (s.sec === null ? on : on * DZ_OFF) ? null : window.U.dir8(dx, dy, 0, s.sec, HYST_T);   // v0.9.182 起步與停下兩個門檻；換向要多過 HYST_T
+      const kv = s.r * FOLLOW / fol;   // 鈕上的點：拖了多遠照比例縮進鈕裡
+      knob.style.transform = 'translate(' + (dx * kv) + 'px,' + (dy * kv) + 'px)';
+      hold(secKeys(s.sec)); ev.preventDefault();
     };
     st.addEventListener('pointerdown', (ev) => {
       ev.preventDefault(); try { st.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-      const r = st.getBoundingClientRect(), c = view(r.left + r.width / 2, r.top + r.height / 2);
-      S.stick = { id: ev.pointerId, cx: c.x, cy: c.y, r: Math.max(r.width, r.height) / 2 || st.offsetWidth / 2 }; move(ev);   // v0.9.158 照畫面上的大小（玩家可以放大縮小搖桿）
+      const r = st.getBoundingClientRect(), p = view(ev.clientX, ev.clientY), rv = Math.max(r.width, r.height) / 2 || st.offsetWidth / 2;   // v0.9.158 照畫面上的大小（玩家可以放大縮小搖桿）
+      S.stick = { id: ev.pointerId, ox: p.x, oy: p.y, r: rv, re: Math.max(R_MIN, rv), sec: null }; knob.style.transform = '';   // v0.9.182 按下那一點當中心：按下不走
     });
     st.addEventListener('pointermove', move);
     const up = (ev) => { if (S.stick && ev.pointerId === S.stick.id) { S.stick = null; hold([]); knob.style.transform = ''; } };
