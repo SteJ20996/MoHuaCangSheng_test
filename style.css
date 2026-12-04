@@ -990,6 +990,7 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   #wornstats { display: none; }
   #bottom { zoom: .58; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
   #bottom .rowline { zoom: .8; }   /* v0.9.138 使用者：「手機版裡面這些物品按鈕再小20%」——具欄、囊的格子（.58 × .8），上面那行提示的字不跟著縮 */
+  #bagbar { max-width: none; }   /* v0.9.185 囊那一排不設 860 點的上限：手機上縮到 .464，860 點只剩約 399 點寬，英文的 food、items 比「食」「物」寬，一超過就折成兩行、整排往上頂到搖桿與右下的鈕；放寬了照畫面寬才折 */
   #bottom #bars { zoom: 1.35; }   /* v0.9.143 命條收進 #bottom 後跟著縮 .58，字太小：放回到約 .78 */
   #bars-top { zoom: .68; }   /* 挪到上面時不在 #bottom 裡：照這個縮，左邊不碰五條、右邊不碰魂環 */
   #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
@@ -1011,6 +1012,7 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   html.rot #wornstats { display: none; }
   html.rot #bottom { zoom: .58; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
   html.rot #bottom .rowline { zoom: .8; }   /* v0.9.138 同上 */
+  html.rot #bagbar { max-width: none; }   /* v0.9.185 同上 */
   html.rot #bottom #bars { zoom: 1.35; }   /* v0.9.143 同上 */
   html.rot #bars-top { zoom: .68; }
   html.rot #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
@@ -1630,6 +1632,7 @@ html.rot #flipbar { font-size: 13px; }
 html.fit-stick #touchpad #tp-stick { bottom: var(--fit-stick-b); }
 html.fit-btns #touchpad #tp-btns { bottom: var(--fit-btns-b); }
 html.fit-more #touchpad:not(.gazing) #tp-more { right: var(--fit-more-r); bottom: var(--fit-more-b); grid-template-rows: var(--fit-more-tr); }
+html.fit-more.fit-gap #touchpad:not(.gazing) #tp-more { gap: var(--fit-more-gap); }   /* v0.9.185 差兩三點才放得下時，小鈕之間的間距收窄（至少 3 點） */
 html.fit-msg #hud #msg { box-sizing: border-box; max-width: var(--fit-msg-w); position: relative; left: var(--fit-msg-dx); }
 html.fit-row #hud #bottom > .rowline { position: relative; left: var(--fit-row-dx); }
 /* v0.9.183 使用者選乙：小畫面放不下時，不常用的情境鈕（神、彈、艙、餵）收進一顆「⋯」（src/touch.js 的 fold()、src/fit.js 定收不收）；點開在「⋯」上面攤一排替身 */
@@ -1642,8 +1645,12 @@ html.layedit #tp-more > button.tp-fold, html.layedit #tp-more .tp-pop { display:
 #touchpad.gazing #tp-more > button.tp-fold, #touchpad.gazing #tp-more .tp-pop { display: none; }   /* 觀星時只留「低頭」 */
 /* v0.9.184 字級（src/textsize.js）：樣式表裡的點數字級都乘上 --fs；框是固定大小、字放大了會出框的這幾塊照舊（觸控鈕、格子、紅印、魂環、珠） */
 #touchpad, .slot, #seal, #soulring, #jingbeads { --fs: 1; }
+/* v0.9.185 使用者選乙：最小的手機上，畫面四周常駐的介面（#hud）只放大到擺得下的那一級（fit.js 在 #hud 上寫 --fs）；
+   浮在畫面裡讀的紙籤、名籤、題字（#marks）、提示（#toasts）、成就（#achpops）照選的字級（textsize.js 在 :root 寫 --fs-text） */
+#hud > #toasts, #hud > #marks, #hud > #achpops { --fs: var(--fs-text, 1); }
 /* 五條命條之間的間距也乘 --fs（#vitals 那幾條 gap）：字放大了，底下的名字（英文 Life、Food、Warm……）才不擠成一串 */
 #pause-textsize button { min-width: 0; }
+#pause-textsize-cap { flex-basis: 100%; }   /* v0.9.185 最小的手機封頂時的那一句：自己一行 */
 html.rows-dx #hud #bottom > .rowline { position: relative; left: var(--rows-dx); }
 #wornstats { line-height: calc(1.55 - .5 * (var(--fs, 1) - 1)); }
 /* 製作欄（game.js 的 craftFit()）：一列放不下（字放大、手機橫拿的英文日文）時先把說明挪到下一行（.wrapnote），還放不下就跟窄畫面一樣兩欄、說明收起（.narrow） */
