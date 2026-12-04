@@ -8473,6 +8473,69 @@ try {
     const pl = await fitAt(844, 390, 1, 'placed');
     ok2('v0.9.182: a stick the player moved in 調整介面 stays where they put it (230 from the left, 150 from the bottom) and the rest arrange around it; while stargazing the 低頭 button keeps its corner (the arranging stands aside)', Math.abs(pl.stick[0] - 230) <= 2 && Math.abs(pl.stick[1] - 150) <= 2 && !pl.hits.length && !pl.off.length && many.gaze.right === '16px' && many.gaze.bottom === '16px', { stick: pl.stick, hits: pl.hits, last: pl.last, gaze: many.gaze });
   }
+  { // v0.9.183 使用者選乙（〈二百六十二〉第四節）：最小的手機情境鈕全亮、怎麼排都還壓到時，神、彈、艙、餵收進一顆「⋯」，點一下才在它上面攤開一排
+    const foldAt = async (w, h, act) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.183 fold page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.TOUCH && window.XIEYI_LAYOUT, null, { timeout: 15000 }); await pg.waitForTimeout(500);
+      await pg.evaluate(async (act) => {
+        const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms));
+        document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden'); g.ents.list = [];
+        for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
+        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
+        if (act === 'placed') { const L = XIEYI_LAYOUT, o = L.store(); o.touch.sets[o.touch.cur].items.mKeyY = { p: { h: 'l', x: 200, v: 'b', y: 150 } }; L.save(o); L.apply(); }
+        window.__keys = []; document.addEventListener('keydown', (e) => __keys.push('d' + e.code)); document.addEventListener('keyup', (e) => __keys.push('u' + e.code));
+        TOUCH.tick(); await wait(400); TOUCH.tick(); await wait(300); document.querySelectorAll('.toast').forEach(e => e.remove());
+      }, act);
+      const look = () => pg.evaluate(() => {
+        const R = window.XIEYI_ROT, [W, H] = R.size(), vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+        const rect = (el) => { const b = R.rect(el); return [b.left, b.top, b.right, b.bottom]; }, at = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };   // at：螢幕上的點（給 touchscreen.tap）
+        const P = [], add = (k, el) => { if (vis(el)) { const b = rect(el); if (b[2] - b[0] > 1) P.push([k, b]); } };
+        for (const [k, sel] of [['stick', '#tp-stick'], ['msg', '#msg'], ['tool', '#toolbar'], ['bag', '#bagbar'], ['worn', '#worn'], ['status', '#status'], ['hudbtns', '#topright .hudbtns'], ['ring', '#soulring'], ['cour', '#courlabel'], ['beads', '#jingbeads'], ['next', '#btn-next'], ['seal', '#seal']]) add(k, document.querySelector(sel));
+        document.querySelectorAll('#tp-btns button').forEach(b => add('btn', b)); document.querySelectorAll('#tp-more > button').forEach(b => add('more', b));
+        { let u = null; document.querySelectorAll('#vitals, #vitals *').forEach(el => { if (vis(el)) { const b = rect(el); if (b[2] - b[0] > 1) u = u ? [Math.min(u[0], b[0]), Math.min(u[1], b[1]), Math.max(u[2], b[2]), Math.max(u[3], b[3])] : b; } }); if (u) P.push(['vitals', u]); }
+        const hits = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (P[i][0] === P[j][0] && (P[i][0] === 'btn' || P[i][0] === 'more')) continue; const a = P[i][1], b = P[j][1], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(P[i][0] + '×' + P[j][0] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+        const off = P.filter(([, a]) => a[0] < -1 || a[1] < -1 || a[2] > W + 1 || a[3] > H + 1).map(([k]) => k);
+        const fb = document.querySelector('#tp-more > .tp-fold'), pop = document.querySelector('#tp-more .tp-pop'), px = [...document.querySelectorAll('#tp-more .tp-pop button')].filter(vis), y = document.querySelector('#tp-more > button[data-k="KeyY"]');
+        let away = null; { const cv = document.getElementById('world').getBoundingClientRect(); for (const [fx, fy] of [[0.5, 0.2], [0.3, 0.3], [0.7, 0.3], [0.5, 0.35]]) { const x = cv.left + cv.width * fx, y2 = cv.top + cv.height * fy; if (document.elementFromPoint(x, y2) === document.getElementById('world')) { away = [x, y2]; break; } } }   // 「點別處」：點在紙上沒有東西的地方
+        return { W, H, hits, off, last: FIT.last, folded: TOUCH.folded(), isPop: TOUCH.isPop(), fold: vis(fb), foldAt: vis(fb) ? at(fb) : null, title: fb ? fb.title : '', shown: [...document.querySelectorAll('#tp-more > button')].filter(vis).map(b => b.dataset.k),
+          pop: vis(pop) ? rect(pop) : null, foldR: vis(fb) ? rect(fb) : null, proxies: px.map(b => b.textContent), proxyAt: Object.fromEntries(px.map(b => [b.dataset.pk, at(b)])), keys: __keys.slice(), away,
+          y: vis(y) ? (() => { const b = rect(y); return [Math.round((b[0] + b[2]) / 2), Math.round(H - (b[1] + b[3]) / 2)]; })() : null, layedit: document.documentElement.classList.contains('layedit') };
+      });
+      const s = { s0: await look() };
+      if (act === 'play' && s.s0.foldAt) {
+        await pg.touchscreen.tap(...s.s0.foldAt); await pg.waitForTimeout(150); s.s1 = await look();   // 點「⋯」：攤開
+        if (s.s1.proxyAt.KeyY) { await pg.touchscreen.tap(...s.s1.proxyAt.KeyY); await pg.waitForTimeout(150); } s.s2 = await look();   // 點攤開的「彈」：送 Y、收回
+        await pg.touchscreen.tap(...s.s0.foldAt); await pg.waitForTimeout(150); s.s3 = await look();   // 再攤開
+        if (s.s3.away) { await pg.touchscreen.tap(...s.s3.away); await pg.waitForTimeout(150); } s.s4 = await look();   // 點紙上別處：收回、不送鍵
+        await pg.touchscreen.tap(...s.s0.foldAt); await pg.waitForTimeout(150);   // 再攤開，按住「彈」不放時另一指碰搖桿：那一排收起，Y 要放開（藏起來的鈕收不到手指放開）
+        s.hold = await pg.evaluate(async () => { const y = document.querySelector('#tp-more .tp-pop button[data-pk="KeyY"]'), st = document.getElementById('tp-stick'), at = (el) => { const b = el.getBoundingClientRect(); return { clientX: b.left + b.width / 2, clientY: b.top + b.height / 2 }; };
+          const ev = (el, type, id) => el.dispatchEvent(new PointerEvent(type, Object.assign({ pointerId: id, pointerType: 'touch', isPrimary: id === 41, bubbles: true, cancelable: true }, at(el))));
+          const n0 = __keys.length; ev(y, 'pointerdown', 41); await new Promise(res => setTimeout(res, 60)); const held = y.classList.contains('on') && JSON.stringify(__keys.slice(n0)) === '["dKeyY"]';   // 按著：替身亮著、只送了按下
+          ev(st, 'pointerdown', 42); await new Promise(res => setTimeout(res, 60)); ev(st, 'pointerup', 42); document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 41, pointerType: 'touch', bubbles: true }));
+          return { held, after: y.classList.contains('on'), pop: TOUCH.isPop(), keys: __keys.slice(n0) }; });
+        await pg.touchscreen.tap(...s.s0.foldAt); await pg.waitForTimeout(150); const s5a = await look(); if (s5a.proxyAt.KeyY) { await pg.touchscreen.tap(...s5a.proxyAt.KeyY); await pg.waitForTimeout(150); } s.again = await look();   // 之後再點「彈」照樣送得出去
+        await pg.evaluate(() => XIEYI_LAYOUT.open()); await pg.waitForTimeout(400); s.s5 = await look();   // 調整介面：十顆全露、沒有「⋯」
+        await pg.evaluate(() => { XIEYI_LAYOUT.close(); TOUCH.tick(); }); await pg.waitForTimeout(700); s.s6 = await look();   // 關掉：照舊收回去
+        s.s7 = await pg.evaluate(async () => { const g = XIEYI.game; g.gaze = { s: 1, dir: 0 }; TOUCH.tick(); await new Promise(res => setTimeout(res, 50)); const sh = [...document.querySelectorAll('#tp-more > button')].filter(b => b.getClientRects().length && getComputedStyle(b).display !== 'none').map(b => b.dataset.k); g.gaze = null; TOUCH.tick(); return { shown: sh }; });   // 觀星：只留「低頭」
+      }
+      await c.close(); return s; };
+    const RARE = ['KeyL', 'KeyY', 'KeyB', 'KeyQ'], ALL = ['KeyR', 'Equal', 'KeyP', 'KeyO', 'Slash', 'KeyL', 'KeyY', 'KeyT', 'KeyB', 'KeyQ'], same = (a, b) => JSON.stringify((a || []).slice().sort()) === JSON.stringify(b.slice().sort());
+    const up = await foldAt(375, 553, 'play'), se1 = await foldAt(568, 320, 'look'), a = up.s0, b = se1.s0;
+    const folded = (o) => same(o.last && o.last.fold, RARE) && same(o.folded, RARE) && o.fold && RARE.every(k => o.shown.indexOf(k) < 0) && o.shown.indexOf('Fold') >= 0 && !o.hits.length && !o.off.length && !o.isPop && !o.pop;
+    ok2('v0.9.183 (user chose 乙: on the smallest phones fold the rare context buttons into one “⋯”): with all ten context buttons on an upright iPhone SE turned (553×375) and the first iPhone SE (568×320), 神 彈 艙 餵 fold into “⋯” and nothing collides or leaves the screen (before, one thing still grazed: the small buttons the tool row, or the prompt line the worn row)', folded(a) && folded(b) && /神.*彈.*艙.*餵/.test(a.title), { upright: { last: a.last, shown: a.shown, hits: a.hits, off: a.off, title: a.title }, se1: { last: b.last, shown: b.shown, hits: b.hits, off: b.off } });
+    const s1 = up.s1 || {}, s2 = up.s2 || {}, s3 = up.s3 || {}, s4 = up.s4 || {}, s5 = up.s5 || {}, s6 = up.s6 || {}, s7 = up.s7 || {}, p = s1.pop, f = s1.foldR;
+    ok2('v0.9.183: tapping “⋯” spreads 神 彈 艙 餵 in a row just above it, inside the screen; tapping 彈 there presses and releases Y and folds the row away; opened again, a tap on the empty map folds it without pressing anything', s1.isPop && JSON.stringify(s1.proxies) === JSON.stringify(['神', '彈', '艙', '餵']) && p && f && p[0] >= -1 && p[1] >= -1 && p[2] <= s1.W + 1 && p[3] <= s1.H + 1 && p[3] <= f[1] + 1 && p[2] >= f[2] - 30
+      && s2.keys.indexOf('dKeyY') >= 0 && s2.keys.indexOf('uKeyY') > s2.keys.indexOf('dKeyY') && !s2.isPop && !s2.pop && s3.isPop && !!s3.away && !s4.isPop && !s4.pop && s4.keys.length === s2.keys.length,
+    { proxies: s1.proxies, pop: p, fold: f, keys: s2.keys, after: { s2: s2.isPop, s3: s3.isPop, s4: s4.isPop, away: s3.away, keys4: s4.keys } });
+    const hd = up.hold || {}, again = (up.again || { keys: [] }).keys, nY = (ks) => ks.filter(k => k === 'dKeyY').length;
+    ok2('v0.9.183: holding 彈 in the spread row while another finger touches the stick folds the row and lets go of Y (a hidden button never hears the finger lift, so Y would stay held and the next tap on 彈 would be ignored); tapping 彈 again afterwards works', hd.held === true && hd.after === false && hd.pop === false && JSON.stringify(hd.keys) === JSON.stringify(['dKeyY', 'uKeyY']) && nY(again) === nY((up.s4 || { keys: [] }).keys) + nY(hd.keys || []) + 1,
+      { hold: hd, again: again.slice(-4) });
+    ok2('v0.9.183: in 調整介面 all ten context buttons show (so each can still be moved) and there is no “⋯”; closing it folds them again; while stargazing only 低頭 shows (no “⋯”)', s5.layedit && ALL.every(k => s5.shown.indexOf(k) >= 0) && s5.shown.indexOf('Fold') < 0 && !s5.pop && !s6.layedit && same(s6.folded, RARE) && s6.fold && JSON.stringify(s7.shown) === JSON.stringify(['KeyT']),
+      { layedit: s5.shown, after: { folded: s6.folded, fold: s6.fold }, gaze: s7.shown });
+    const roomy = [await foldAt(844, 390, 'look'), await foldAt(667, 375, 'look'), await foldAt(472, 422, 'look')].map(o => o.s0);
+    ok2('v0.9.183: where the layout already fits (iPhone 14 844×390, iPhone SE 667×375, the Z Flip cover 472×422 — all ten buttons on) nothing folds: no “⋯”, all ten still showing and nothing colliding', roomy.every(o => !(o.last && o.last.fold) && !o.folded.length && !o.fold && ALL.every(k => o.shown.indexOf(k) >= 0) && !o.hits.length), roomy.map(o => ({ W: o.W, H: o.H, last: o.last, shown: o.shown, hits: o.hits })));
+    const pl = (await foldAt(375, 553, 'placed')).s0;
+    ok2('v0.9.183: a rare button the player placed in 調整介面 (彈 at 200 from the left, 150 from the bottom) stays out and where they put it; only the others fold', pl.y && Math.abs(pl.y[0] - 200) <= 2 && Math.abs(pl.y[1] - 150) <= 2 && pl.folded.indexOf('KeyY') < 0 && !(pl.last && pl.last.fold && pl.last.fold.indexOf('KeyY') >= 0), { y: pl.y, folded: pl.folded, last: pl.last });
+  }
   { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
     const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));
       await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(500);
