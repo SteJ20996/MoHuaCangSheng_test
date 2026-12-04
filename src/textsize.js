@@ -74,11 +74,13 @@
     const g = window.XIEYI && window.XIEYI.game; if (g) { g.hudSig = ''; if (g.updateHUD) g.updateHUD(); }
     if (window.FIT && window.FIT.recheck) window.FIT.recheck(); else if (window.FIT && window.FIT.schedule) window.FIT.schedule();   // 字大了，觸控鈕照畫面重排（v0.9.185 先重試四周的介面放得到幾級）
   }
-  function rows() {   // 暫停面板那一排「字級：100% 115% 130%」
-    const box = document.getElementById('pause-textsize'); if (!box) return;
-    if (!box.firstElementChild) for (const v of SIZES) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fs = String(v); b.setAttribute('data-noconv', ''); b.addEventListener('click', () => set(v)); box.appendChild(b); }
+  function rows() {   // 暫停面板那一排「字級：100% 115% 130%」；v0.9.187 起始頁也有（電腦上右上角 #start-textsize、手機上最下一行 #start-textsize-foot，同一個設定）
     const cur = pref();
-    for (const b of box.children) { const v = parseInt(b.dataset.fs, 10); b.textContent = v + '%'; b.classList.toggle('on', v === cur); b.title = v === 100 ? T('原本的大小', 'The usual size', '標準の大きさ') : T('字放大到 ' + v + '%', 'Words at ' + v + '%', '文字を ' + v + '% に'); }
+    for (const id of ['pause-textsize', 'start-textsize', 'start-textsize-foot']) {
+      const box = document.getElementById(id); if (!box) continue;
+      if (!box.firstElementChild) for (const v of SIZES) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fs = String(v); b.setAttribute('data-noconv', ''); b.addEventListener('click', () => set(v)); box.appendChild(b); }
+      for (const b of box.children) { const v = parseInt(b.dataset.fs, 10); b.textContent = v + '%'; b.classList.toggle('on', v === cur); b.title = v === 100 ? T('原本的大小', 'The usual size', '標準の大きさ') : T('字放大到 ' + v + '%', 'Words at ' + v + '%', '文字を ' + v + '% に'); }
+    }
     const note = document.getElementById('pause-textsize-cap'); if (!note) return;   // v0.9.185 封頂了就註明（數字連著百分號不拆）
     const c = hudNow(), pc = (v) => '<span class="nobr">' + v + '%</span>';
     note.classList.toggle('hidden', c >= cur);

@@ -7167,7 +7167,9 @@ try {
     await tp.click('#talk-row button:nth-child(1)'); await tp.waitForTimeout(200);
     const st = () => tp.evaluate(() => ({ step: TUT.step, mode: TUT.mode, paused: XIEYI.game.paused, body: document.getElementById('tut-body').textContent, hl: [...document.querySelectorAll('.tut-hl')].map(e => e.id).join(',') }));
     const s1 = await st();
-    for (const k of ['KeyD', 'KeyD', 'KeyS', 'KeyS', 'KeyA', 'KeyW']) { await tp.keyboard.down(k); await tp.waitForTimeout(230); await tp.keyboard.up(k); await tp.waitForTimeout(40); }
+    // 補穩（v0.9.187）：這一頁沒帶世界種子，每回是隨機的島；身旁剛好有樹、水擋著時，原本那六下走不滿四格，引路停在「走」，後面一串跟著掉
+    // （v0.9.186 上正式庫第一輪就是這樣）。改成一直走到引路換下一步為止，最多十六下、四個方向輪著走，繞得開擋路的
+    for (const k of ['KeyD', 'KeyD', 'KeyS', 'KeyS', 'KeyA', 'KeyW', 'KeyD', 'KeyS', 'KeyA', 'KeyW', 'KeyA', 'KeyA', 'KeyW', 'KeyW', 'KeyD', 'KeyS']) { await tp.keyboard.down(k); await tp.waitForTimeout(230); await tp.keyboard.up(k); await tp.waitForTimeout(40); if (await tp.evaluate(() => window.TUT && TUT.step !== 'walk')) break; }
     await tp.waitForTimeout(300); const s2 = await st();
     ok2('v0.9.129: the keyboard tutorial starts with walking (WASD or the arrows, or click the ground) while the game runs, and walking a few steps moves on to taking wood with E (the prompt line flashes)', s1.step === 'walk' && s1.mode === 'kb' && !s1.paused && /WASD/.test(s1.body) && s2.step === 'wood' && /按 E 取木/.test(s2.body) && s2.hl === 'msg', { s1, s2 });
     await tp.evaluate(() => XIEYI.game.addItem('木', 3)); await tp.waitForTimeout(300); const s3 = await st();
@@ -8602,8 +8604,9 @@ try {
         const r = { mode: cr.classList.contains('narrow') ? 'narrow' : cr.classList.contains('wrapnote') ? 'wrapnote' : 'base', over: l.scrollWidth - l.clientWidth, notes, rows: l.querySelectorAll('.recipe').length }; g.toggleCraft(); return r; });
       await c.close(); return r; };
     const CR = { zh100: await craftAt(1280, 720, false, 0, ''), en130: await craftAt(1280, 720, false, 130, 'en'), ja130: await craftAt(1280, 720, false, 130, 'ja'), phEn100: await craftAt(844, 390, true, 0, 'en'), phEn130: await craftAt(844, 390, true, 130, 'en') };
-    ok2('v0.9.184: the craft list never scrolls sideways — a row too wide for it first moves its note to a line of its own (English at 130% on a laptop keeps the notes), and if that still does not fit it goes to two columns with the notes folded away (English on a phone held sideways); Chinese at 100% keeps the five columns',
-      Object.values(CR).every(r => r.over <= 2 && r.rows > 10) && CR.zh100.mode === 'base' && CR.en130.mode === 'wrapnote' && CR.en130.notes > 10 && CR.phEn130.mode === 'narrow' && CR.phEn100.mode !== 'base', CR);
+    // v0.9.187 面板的寬度上限照字級乘：130% 的筆電上製作欄放寬到擺得下一整列，英文也照 100% 的五欄排（原本要把說明挪到下一行）；挪到下一行那一級改由手機橫拿的英文 100% 驗
+    ok2('v0.9.184: the craft list never scrolls sideways — a row too wide for it first moves its note to a line of its own (English at 100% on a phone held sideways), and if that still does not fit it goes to two columns with the notes folded away (the same phone at 130%); Chinese at 100% keeps the five columns, and since v0.9.187 the panel widens with the words, so English at 130% on a laptop keeps them too, notes and all',
+      Object.values(CR).every(r => r.over <= 2 && r.rows > 10) && CR.zh100.mode === 'base' && CR.en130.mode !== 'narrow' && CR.en130.notes > 10 && CR.phEn100.mode === 'wrapnote' && CR.phEn100.notes > 10 && CR.phEn130.mode === 'narrow', CR);
     // 「面前」排完才變長（v0.9.183 在 SE 一代上照一行三百點估，排完變成三行、往上蓋到衣甲）：看過更寬的就重排一次
     { const { c, pg } = await tsOpen(568, 320, true, 0, '');
       const r = await pg.evaluate(async () => {
@@ -8728,6 +8731,98 @@ try {
     ok2('v0.9.186 (user: “phone version: the five vitals stacked vertically”): on touch screens — the first iPhone SE in Chinese and in English, an upright SE turned in Japanese at 130%, a tablet in English at 130% — the five bars stack top to bottom, each bar lying flat with its name and number written on it on one line (13 px or more), filled left to right; the worn slots sit right of the bars with the bottoms lined up, and move along when the text size changes',
       ['se1', 'se1en', 'rot', 'tab'].every(k => col(V[k])), Object.fromEntries(Object.entries(V).map(([k, r]) => [k, { dir: r.dir, vit: r.vit.map(Math.round), worn: r.worn.map(Math.round), vit2: r.vit2.map(Math.round), worn2: r.worn2.map(Math.round), fs: r.bars.map(b => b.fs + '/' + b.nfs).join(' '), sta: r.sta }])));
     ok2('v0.9.186: on a computer the five bars stay side by side with the name and number under each, as before (力(115) over 45)', V.desk.dir === 'row' && V.desk.bars.every(b => b.s[1] >= b.b[3] - 1) && /^力\(115\)\n\s*45$/.test(V.desk.sta), { dir: V.desk.dir, sta: V.desk.sta });
+  }
+  { // v0.9.187 字級收尾（docs/DAILY.md〈二百六十七〉）：起始頁的字級（甲）、沒寫字級的字跟著放大、起始頁放大不捲、面板照字級放寬、面板裡自己會捲的那一塊照字級留高（手柄右搖桿捲得到）、手機的製作欄不橫捲、手機上一個框只捲一處
+    const open187 = async (w, h, touch, fsz, lang, url) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!touch, hasTouch: !!touch }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.187 page: ' + e.message));
+      await pg.addInitScript(([fsz, lang]) => { try { if (fsz) localStorage.setItem('xieyi.textsize', String(fsz)); if (lang) localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [fsz || 0, lang || '']);
+      await pg.goto(base + (url || ''), { waitUntil: 'load' }); await pg.waitForTimeout(500);
+      if (url) { await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_TEXT, null, { timeout: 15000 }); await pg.waitForTimeout(400); await pg.evaluate(() => { const g = XIEYI.game; g.world.fogP = 0; g.warnEnabled = false; if (g.paused) g.togglePause(); }); }
+      return { c, pg }; };
+    const fitStart = (pg) => pg.evaluate(() => { const pn = document.querySelector('#start .panel'), pr = pn.getBoundingClientRect(), b = document.getElementById('btn-new').getBoundingClientRect(); return { over: pn.scrollHeight - pn.clientHeight, inView: b.bottom <= pr.bottom + 1 && b.top >= pr.top - 1, w: Math.round(pr.width) }; });
+    const ovl = (a, b) => !!(a && b) && Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > 1 && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > 1;
+    // 一、起始頁的字級：電腦上在右上角、聲音開關底下（不加高起始頁）；點 130% 就記下，整頁的字跟著放大——原本沒寫字級、吃瀏覽器預設的「難度」「文字」也放大，
+    //     樣式裡簡寫後面又寫 font-weight 的「吐槽」也放大；生存之道那本書、成就的印、龍虎榜是固定大小的框，字不變；面板放寬、不用捲
+    const S1 = {};
+    { const { c, pg } = await open187(1280, 720, false, 0, '');
+      const fsOf = () => pg.evaluate(() => { const f = (s) => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; }; return { lab: f('#start .diffbox .lab'), lang: f('#start .footrow .langrow > .dim'), say: f('#btn-say b'), slip: f('#btn-help .slip'), seal: f('#btn-ach span'), bang: f('#btn-lhb span') }; });
+      S1.geo = await pg.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
+        return { row: R('#start-text-row'), foot: R('#start-text-row-foot'), sound: R('#start .soundrow'), logo: R('#title-logo'), panel: R('#start .panel'), btns: [...document.querySelectorAll('#start-textsize button')].map(b => b.textContent).join(' '), on: [...document.querySelectorAll('#start-textsize button.on')].map(b => b.textContent).join(''), lab: document.querySelector('#start-text-row > .dim').textContent }; });
+      S1.f100 = await fsOf(); S1.fit100 = await fitStart(pg);
+      await pg.click('#start-textsize button[data-fs="130"]'); await pg.waitForTimeout(300);
+      S1.f130 = await fsOf(); S1.fit130 = await fitStart(pg);
+      S1.st = await pg.evaluate(() => ({ fs: document.documentElement.dataset.fs, saved: localStorage.getItem('xieyi.textsize'), on: [...document.querySelectorAll('#start-textsize button.on')].map(b => b.textContent).join(''), pref: XIEYI_TEXT.pref() }));
+      S1.geo130 = await pg.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }; return { row: R('#start-text-row'), sound: R('#start .soundrow'), logo: R('#title-logo'), intro: R('#start .intro') }; });
+      S1.labs = await pg.evaluate(() => { const out = {}; for (const l of ['en', 'ja', '']) { EN.set(l); out[l || 'zh'] = document.querySelector('#start-text-row > .dim').textContent; } return out; });
+      await c.close(); }
+    { const { c, pg } = await open187(844, 390, true, 0, '');
+      S1.phone = await pg.evaluate(() => ({ top: !!document.getElementById('start-text-row').getClientRects().length, foot: !!document.getElementById('start-text-row-foot').getClientRects().length, btns: [...document.querySelectorAll('#start-textsize-foot button')].map(b => b.textContent).join(' '), on: [...document.querySelectorAll('#start-textsize-foot button.on')].map(b => b.textContent).join('') }));
+      await c.close(); }
+    const k = (a, b) => (a ? Math.round(b / a * 100) / 100 : 0), G1 = S1.geo, G2 = S1.geo130;
+    ok2('v0.9.187 (user agreed to 甲): the start page has 字級 100% 115% 130% at the top right under 聲音 on a computer — beside the title, not over it, so the page is no taller — and in the bottom row on a phone (where the page scrolls anyway); picking 130% there remembers it (the same setting as the pause panel) and the page follows: labels that had no size of their own (難度, 文字) and the 吐槽 bubble grow 1.3×, the book, the red seal and the 龍虎榜 slip stay (fixed boxes); the panel widens so it still fits 1280×720 with 落筆 in view; English Text size, Japanese 文字の大きさ',
+      !!G1.row && !G1.foot && G1.btns === '100% 115% 130%' && G1.on === '100%' && G1.lab === '字級' && G1.row[1] >= G1.sound[3] - 1 && G1.row[2] <= G1.panel[2] && !ovl(G1.row, G1.logo) && !ovl(G1.row, G1.sound)
+      && S1.st.fs === '130' && S1.st.saved === '130' && S1.st.on === '130%' && S1.st.pref === 130 && !ovl(G2.row, G2.logo) && !ovl(G2.row, G2.sound) && !ovl(G2.row, G2.intro)
+      && k(S1.f100.lab, S1.f130.lab) === 1.3 && k(S1.f100.lang, S1.f130.lang) === 1.3 && k(S1.f100.say, S1.f130.say) === 1.3 && S1.f100.slip === S1.f130.slip && S1.f100.seal === S1.f130.seal && S1.f100.bang === S1.f130.bang
+      && S1.fit100.over <= 1 && S1.fit130.over <= 1 && S1.fit130.inView && S1.fit130.w > S1.fit100.w + 100
+      && S1.phone.foot && !S1.phone.top && S1.phone.btns === '100% 115% 130%' && S1.labs.en === 'Text size' && S1.labs.ja === '文字の大きさ' && S1.labs.zh === '字級', S1);
+    // 二、起始頁在放大的字下不用捲：英文日文最寬，Steam Deck（1280×800）預設 130%，筆電瀏覽器常只有 650 點上下高，1024 寬放不到那麼寬
+    const F2 = {};
+    for (const [w, h, lang, fsz] of [[1280, 720, 'en', 130], [1280, 720, 'ja', 130], [1280, 800, 'en', 130], [1280, 800, 'ja', 130], [1152, 648, 'en', 100], [1152, 648, 'ja', 115], [1152, 648, 'ja', 130], [1024, 768, 'ja', 130]]) {
+      const { c, pg } = await open187(w, h, false, fsz, lang); F2[w + 'x' + h + ' ' + lang + ' ' + fsz] = await fitStart(pg); await c.close(); }
+    ok2('v0.9.187: the start page fits without scrolling at the larger sizes too, 落筆 in view — English and Japanese at 130% on 1280×720 and on a Steam Deck–size 1280×800, a 1152×648 browser window (common on laptops; English and Japanese at 100% used to scroll 10–18 points there) at 100%, 115% and 130%, and 1024×768 in Japanese at 130%',
+      Object.values(F2).every(r => r.over <= 1 && r.inView), F2);
+    // 三、遊戲裡沒寫字級的字也跟著放大（地圖上面那一行、製作欄的力、暫停面板的「鍵位」）；面板裡自己會捲的那一塊照字級留高：130% 時見聞錄、農書、製作欄、改鍵、大地圖的面板外面不再多捲一段，「合上」在畫面裡
+    const P3 = {};
+    for (const lang of ['', 'en']) {
+      const { c, pg } = await open187(1280, 720, false, 100, lang, '?autostart=1&over=1&seed=7');
+      if (!lang) {
+        const fs3 = () => pg.evaluate(async () => { const g = XIEYI.game, f = (s) => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; }, wait = (ms) => new Promise(r => setTimeout(r, ms)), o = {};
+          g.toggleMap(); await wait(150); o.map = f('#mapinfo'); g.toggleMap(); g.toggleCraft(); await wait(150); o.sta = f('#craft-sta'); g.toggleCraft(); if (!g.paused) g.togglePause(); await wait(150); o.keys = f('#pause-keys-row .lab'); g.togglePause(); g.toggleNext(); await wait(150); o.next = document.querySelector('#nextstep .panel').getBoundingClientRect().width; g.toggleNext(); return o; });   // 下一步：面板的寬度上限照字級乘（640 → 832）
+        P3.f100 = await fs3(); await pg.evaluate(() => XIEYI_TEXT.set(130)); await pg.waitForTimeout(300); P3.f130 = await fs3();
+      } else { await pg.evaluate(() => XIEYI_TEXT.set(130)); await pg.waitForTimeout(300); }
+      P3[lang || 'zh'] = await pg.evaluate(async () => { const g = XIEYI.game, wait = (ms) => new Promise(r => setTimeout(r, ms)), out = {};
+        const chk = (panel, close) => { const pn = document.querySelector(panel), cb = document.getElementById(close); if (!pn || !cb) return 'missing'; const r = cb.getBoundingClientRect(), pr = pn.getBoundingClientRect(); return { over: pn.scrollHeight - pn.clientHeight, closeIn: r.bottom <= Math.min(innerHeight, pr.bottom) + 1 && r.top >= pr.top }; };
+        g.journalTab = 'log'; g.toggleJournal(); await wait(250); out.journal = chk('#journal .panel', 'journal-close'); g.toggleJournal();
+        g.journalTab = 'ach'; g.toggleJournal(); await wait(250); out.journalAch = chk('#journal .panel', 'journal-close');   // 成就那一頁：英文的頁籤折成兩行，照點數估的留高不夠（排成一欄以後那一塊吃剩下的高）
+        { const jb = document.getElementById('journal-body'), cb = document.getElementById('journal-close'), pn = document.querySelector('#journal .panel'), t0 = jb.scrollTop;
+          if (window.PAD && PAD.scrollPanel) PAD.scrollPanel(document.getElementById('journal'), 160);   // 手柄右搖桿往下撥：外框不捲，捲的是那一塊
+          out.journalAch.inner = jb.scrollHeight - jb.clientHeight; out.journalAch.pad = Math.round(jb.scrollTop - t0); out.journalAch.closeW = Math.round(cb.getBoundingClientRect().width / pn.getBoundingClientRect().width * 100) / 100; jb.scrollTop = 0; }
+        g.toggleJournal(); g.journalTab = 'see';
+        g.toggleNong('cook'); await wait(250); out.nong = chk('#nong .panel', 'nong-close'); document.getElementById('nong').classList.add('hidden');
+        g.toggleCraft(); await wait(250); out.craft = chk('#craft .panel', 'craft-close'); g.toggleCraft();
+        g.toggleMap(); await wait(250); out.map = chk('#map .panel', 'map-close'); g.toggleMap();
+        if (!g.paused) g.togglePause(); document.getElementById('pause-keys').click(); await wait(250); out.keys = chk('#keyset .panel', 'ks-close'); if (window.XIEYI_KEYS && XIEYI_KEYS.close) XIEYI_KEYS.close(); if (g.paused) g.togglePause();
+        return out; });
+      await c.close(); }
+    const okP = (o) => o && Object.values(o).every(r => r && r.over <= 1 && r.closeIn);
+    ok2('v0.9.187: in the game the words with no size of their own grow too (the line atop the map, the 力 line of the crafting panel, 鍵位 in the pause panel) and panels widen with the words (下一步 640 → 832 points, so lines break as at 100%); at 130% on 1280×720 (Chinese and English) the journal, the almanac’s cooking page, crafting, the big map and the key settings no longer scroll a second time around their own list — the list keeps room for the taller title and tabs — and 合上 stays on screen',
+      k(P3.f100.map, P3.f130.map) === 1.3 && k(P3.f100.sta, P3.f130.sta) === 1.3 && k(P3.f100.keys, P3.f130.keys) === 1.3 && k(P3.f100.next, P3.f130.next) === 1.3 && okP(P3.zh) && okP(P3.en), P3);
+    ok2('v0.9.187: at 130% on a computer the journal’s achievements page (English tabs fold into two rows) keeps the panel still and scrolls only its list, 合上 stays its own width at the left (not stretched across), and the pad’s right stick scrolls that list — it used to move only the outer panel, so on a Steam Deck (130% by default) the list could not be read by pad',
+      ['zh', 'en'].every(l => P3[l] && P3[l].journalAch && P3[l].journalAch.over <= 1 && P3[l].journalAch.inner > 200 && P3[l].journalAch.pad >= 150 && P3[l].journalAch.closeW < 0.5), { zh: P3.zh && P3.zh.journalAch, en: P3.en && P3.en.journalAch });
+    // 四、手機的製作欄不橫捲：手機上排成一欄時清單貼著面板寬（原本照最寬那一列撐開、撐出面板，換排法量不到放不下），放不下就換兩欄、說明收起
+    const C4 = {};
+    for (const [lang, fsz] of [['en', 130], ['ja', 130], ['en', 100]]) {
+      const { c, pg } = await open187(568, 320, true, fsz, lang, '?autostart=1&over=1&seed=7');
+      C4[lang + fsz] = await pg.evaluate(async () => { const g = XIEYI.game; g.toggleCraft(); await new Promise(r => setTimeout(r, 300)); const pn = document.querySelector('#craft .panel'), L = document.getElementById('craft-list'); const r = { side: pn.scrollWidth - pn.clientWidth, list: L.scrollWidth - L.clientWidth, narrow: document.getElementById('craft').classList.contains('narrow') }; g.toggleCraft(); return r; });
+      await c.close(); }
+    ok2('v0.9.187: on the first iPhone SE the crafting list never scrolls sideways — English and Japanese at 130% (it overflowed 80-odd points) and English at 100% (6 points): the list keeps to the panel’s width, so the switch to two columns kicks in',
+      Object.values(C4).every(r => r.side <= 1 && r.list <= 1 && r.narrow), C4);
+    // 五、手機（矮的畫面、直拿轉橫）：改鍵排成一欄時只有清單會縮——說明折成兩行也不被壓扁、壓到「還原這一套」；見聞錄、農書那一塊不自己捲，整個面板一起捲（一個框只捲一處）
+    const M5 = {};
+    for (const [w, h, lang] of [[568, 320, 'en'], [568, 320, 'ja'], [375, 553, 'en']]) {
+      const { c, pg } = await open187(w, h, true, 130, lang, '?autostart=1&over=1&seed=7');
+      M5[w + 'x' + h + ' ' + lang] = await pg.evaluate(async () => { const g = XIEYI.game, wait = (ms) => new Promise(r => setTimeout(r, ms)), o = { rot: document.documentElement.classList.contains('rot') };
+        const RO = window.XIEYI_ROT, rect = (e) => (RO && RO.rect ? RO.rect(e) : e.getBoundingClientRect());
+        const one = (sel, body) => { const pn = document.querySelector(sel), b = document.getElementById(body); return { outer: pn.scrollHeight - pn.clientHeight, inner: getComputedStyle(b).overflowY }; };
+        if (!g.paused) g.togglePause(); document.getElementById('pause-keys').click(); await wait(250);
+        { const note = document.getElementById('ks-note'), n = rect(note), r = rect(document.getElementById('ks-reset')), pn = document.querySelector('#keyset .panel');
+          o.keys = { gap: Math.round(r.top - n.bottom), squeezed: note.scrollHeight - note.clientHeight, outer: pn.scrollHeight - pn.clientHeight, text: note.textContent.length }; }
+        if (window.XIEYI_KEYS && XIEYI_KEYS.close) XIEYI_KEYS.close(); if (g.paused) g.togglePause();
+        g.journalTab = 'ach'; g.toggleJournal(); await wait(250); o.journal = one('#journal .panel', 'journal-body'); g.toggleJournal(); g.journalTab = 'see';
+        g.toggleNong('cook'); await wait(250); o.nong = one('#nong .panel', 'nong-body'); document.getElementById('nong').classList.add('hidden');
+        return o; });
+      await c.close(); }
+    ok2('v0.9.187: on phones at 130% (the first iPhone SE in English and Japanese, an upright phone turned sideways) the key settings shrink only their list — the two-line note no longer gets squashed onto 還原這一套 — and the journal and the almanac scroll as one box (their list used to scroll inside a panel that scrolled too)',
+      M5['375x553 en'].rot && Object.values(M5).every(r => r.keys.text > 10 && r.keys.gap >= 0 && r.keys.squeezed <= 1 && r.keys.outer <= 1 && r.journal.inner === 'visible' && r.journal.outer > 50 && r.nong.inner === 'visible'), M5);
   }
   { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
     const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));
