@@ -1622,3 +1622,11 @@ html.fit-btns #touchpad #tp-btns { bottom: var(--fit-btns-b); }
 html.fit-more #touchpad:not(.gazing) #tp-more { right: var(--fit-more-r); bottom: var(--fit-more-b); grid-template-rows: var(--fit-more-tr); }
 html.fit-msg #hud #msg { box-sizing: border-box; max-width: var(--fit-msg-w); position: relative; left: var(--fit-msg-dx); }
 html.fit-row #hud #bottom > .rowline { position: relative; left: var(--fit-row-dx); }
+/* v0.9.183 使用者選乙：小畫面放不下時，不常用的情境鈕（神、彈、艙、餵）收進一顆「⋯」（src/touch.js 的 fold()、src/fit.js 定收不收）；點開在「⋯」上面攤一排替身 */
+#tp-more > button.fold { display: none; }
+#tp-more > button.tp-fold { font-weight: bold; letter-spacing: 0; }
+#tp-more .tp-pop { position: absolute; display: flex; flex-direction: row; gap: 6px; direction: ltr; pointer-events: none; padding: 4px; border-radius: 999px; background: rgba(239,229,207,.55); box-shadow: 0 2px 8px rgba(0,0,0,.2); z-index: 2; }
+#tp-more .tp-pop.hidden { display: none; }
+html.layedit #tp-more > button.fold { display: block; }
+html.layedit #tp-more > button.tp-fold, html.layedit #tp-more .tp-pop { display: none !important; }
+#touchpad.gazing #tp-more > button.tp-fold, #touchpad.gazing #tp-more .tp-pop { display: none; }   /* 觀星時只留「低頭」 */

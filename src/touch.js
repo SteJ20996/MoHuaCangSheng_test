@@ -12,7 +12,10 @@
   // 神兵、彈弓、船艙、附近有鷹才有「餵」；紙上（不在紙背）才有「天」。觀星時只留「天」（寫成「低頭」），點了回神。行船照舊推搖桿開船。
   const MORE = [['KeyR', '睡', 'Sleep', '眠る', ''], ['Equal', '捉', 'Catch', '捕る', ''], ['KeyP', '武', 'Weap', '武器', 'weap'], ['KeyO', '農', 'Tool', '農具', 'farm'], ['Slash', '換', 'Swap', '替え', 'swap'],
     ['KeyL', '神', 'God', '神', 'god'], ['KeyY', '彈', 'Sling', 'パチンコ', 'sling'], ['KeyT', '天', 'Sky', '空', 'sky'], ['KeyB', '艙', 'Hold', '船倉', 'hold'], ['KeyQ', '餵', 'Feed', '餌', 'pet']];
-  const S = { held: new Set(), btn: new Map(), stick: null, shown: false, flags: '' };
+  // v0.9.183 使用者選乙（〈二百六十二〉第四節）：小畫面上照畫面排也排不開時，不常用的情境鈕（神、彈、艙、餵）收進一顆「⋯」，點一下才在它上面攤開一排，
+  // 按了其中一顆或點別處就收回；收不收由 src/fit.js 照量到的空間定（TOUCH.fold），玩家在調整介面挪過的那一顆不收。調整介面開著時全部露出、沒有「⋯」。
+  const RARE = ['KeyL', 'KeyY', 'KeyB', 'KeyQ'], POP_LIFE = 6000;
+  const S = { held: new Set(), btn: new Map(), stick: null, shown: false, flags: '', fold: [], pop: false, popAt: 0 };
   const $ = (id) => document.getElementById(id);
   const T = (zh, en, ja) => (window.tr ? window.tr(zh, en, ja) : zh);
   const coarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -45,16 +48,40 @@
     const b = $('pause-touch'); if (b) { const on = pref(); b.textContent = on ? T('搖桿與按鈕：開', 'Stick and buttons: on', 'スティックとボタン：オン') : T('搖桿與按鈕：關', 'Stick and buttons: off', 'スティックとボタン：オフ'); b.classList.toggle('on', on); }
     for (const el of document.querySelectorAll('#tp-btns button')) { const d = BTNS.find(x => x[0] === el.dataset.k); if (d) { el.textContent = T(d[1], d[2], d[3]); el.classList.toggle('word', !!(window.EN && window.EN.on)); } }
     const g = game(), gaze = !!(g && g.gaze);
-    for (const el of document.querySelectorAll('#tp-more button')) { const d = MORE.find(x => x[0] === el.dataset.k); if (!d) continue; const lab = d[0] === 'KeyT' && gaze ? T('低頭', 'Down', '戻る') : T(d[1], d[2], d[3]); el.textContent = lab; el.title = lab; el.classList.toggle('word', lab.length > 1); }
+    for (const el of document.querySelectorAll('#tp-more > button, #tp-more .tp-pop button')) { const d = MORE.find(x => x[0] === (el.dataset.k || el.dataset.pk)); if (!d) continue; const lab = d[0] === 'KeyT' && gaze ? T('低頭', 'Down', '戻る') : T(d[1], d[2], d[3]); el.textContent = lab; el.title = lab; el.classList.toggle('word', lab.length > 1); }
+    const fb = document.querySelector('#tp-more > .tp-fold'); if (fb) { fb.textContent = '⋯'; fb.title = T('更多：' + S.fold.map(k => (MORE.find(x => x[0] === k) || [])[1]).join('、'), 'More: ' + S.fold.map(k => (MORE.find(x => x[0] === k) || [])[2]).join(', '), 'その他：' + S.fold.map(k => (MORE.find(x => x[0] === k) || [])[3]).join('・')); }
+  }
+  // ---------- v0.9.183「⋯」：收起來的情境鈕 ----------
+  function fold(codes) {   // 收哪幾顆（src/fit.js 照空間定；null 或空的就全部攤回去）
+    const want = (codes || []).filter(k => RARE.indexOf(k) >= 0), sig = want.join();
+    if (sig === S.fold.join()) return S.fold;
+    S.fold = want; if (!want.length) popOpen(false);
+    for (const el of document.querySelectorAll('#tp-more > button')) if (el.dataset.k && el.dataset.k !== 'Fold') el.classList.toggle('fold', want.indexOf(el.dataset.k) >= 0);
+    const fb = document.querySelector('#tp-more > .tp-fold'); if (fb) fb.classList.toggle('off', !want.length);
+    for (const el of document.querySelectorAll('#tp-more .tp-pop button')) el.classList.toggle('off', want.indexOf(el.dataset.pk) < 0);
+    label(); return S.fold;
+  }
+  function popOpen(on) {   // 攤開或收回那一排（攤在「⋯」上面；上面放不下就放下面）
+    const pop = document.querySelector('#tp-more .tp-pop'), fb = document.querySelector('#tp-more > .tp-fold'); if (!pop || !fb) return;
+    on = !!on && S.fold.length > 0 && !fb.classList.contains('off');
+    S.pop = on; S.popAt = on ? performance.now() : 0; pop.classList.toggle('hidden', !on); fb.classList.toggle('on', on);
+    if (!on) { for (const [k, b] of [...S.btn]) if (b.dataset.pk) { S.btn.delete(k); b.classList.remove('on'); send('keyup', k); } return; }   // 收起時還按著的替身先放開：藏起來的鈕收不到手指放開，鍵會一直按著、之後再點也沒反應
+    const R = window.XIEYI_ROT, vr = (el) => { const b = R && R.rect ? R.rect(el) : el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+    const box = vr($('tp-more')), f = vr(fb), p = vr(pop), w = p[2] - p[0], h = p[3] - p[1], gap = 6, H = R && R.size ? R.size()[1] : window.innerHeight;
+    let x = f[2] - w, y = f[1] - gap - h;   // 右緣對齊「⋯」、攤在它上面
+    if (y < 4) y = Math.min(H - 4 - h, f[3] + gap);   // 上面放不下：放下面
+    if (x < 4) x = 4;
+    pop.style.left = (x - box[0]) + 'px'; pop.style.top = (y - box[1]) + 'px';
   }
   function tick() {   // 要不要露出來；按著的鍵被遊戲清掉了就再按回去
     const g = game(), pad = $('touchpad'); if (!pad) return;
     const edit = document.documentElement.classList.contains('layedit');   // v0.9.158 調整介面時露出來（給人拖），不送鍵
     const show = pref() && !!g && (edit || (!g.paused && !(g.panelOpen && g.panelOpen()) && !(g.player && g.player.dead))) && $('start') && $('start').classList.contains('hidden');   // v0.9.148（審查⑤）面板開著時遊戲停著卻不算 paused：觸控鈕浮在面板上，按住「取」補送的 E 還會把剛打開的面板關掉
     if (show !== S.shown) { S.shown = show; pad.classList.toggle('hidden', !show); if (!show) release(); }
+    if (S.pop && (!show || edit || (g && g.gaze) || (performance.now() - S.popAt > POP_LIFE && ![...S.btn.values()].some(b => b.dataset.pk)))) popOpen(false);   // v0.9.183 攤開的那一排：停住、觀星、調整介面、放著六息不按（按著的不算）就收回
     if (show) {   // v0.9.158 情境鈕；觀星時只留「低頭」（原本觀星時整組收起，觸控沒有路回神）
       const gaze = !!g.gaze, f = g.keyFlags || {}, sig = (gaze ? 'gaze|' : '') + Object.keys(f).filter(n => f[n]).join() + '|' + ((window.EN && window.EN.lang) || '');
-      if (sig !== S.flags) { if (gaze !== pad.classList.contains('gazing')) release(); S.flags = sig; pad.classList.toggle('gazing', gaze); for (const el of document.querySelectorAll('#tp-more button')) { const d = MORE.find(x => x[0] === el.dataset.k); el.classList.toggle('off', !!d && (gaze ? d[0] !== 'KeyT' : !!d[4] && !f[d[4]])); } label(); }
+      if (sig !== S.flags) { if (gaze !== pad.classList.contains('gazing')) release(); S.flags = sig; pad.classList.toggle('gazing', gaze); for (const el of document.querySelectorAll('#tp-more > button')) { const d = MORE.find(x => x[0] === el.dataset.k); if (d) el.classList.toggle('off', gaze ? d[0] !== 'KeyT' : !!d[4] && !f[d[4]]); } label(); }
     }
     if (window.FIT) window.FIT.check();   // v0.9.182 畫面、情境鈕、語言、調整介面變了就照畫面重排（src/fit.js）
     if (edit) { release(); return; }
@@ -64,6 +91,11 @@
     const pad = $('touchpad'), st = $('tp-stick'), knob = $('tp-knob'); if (!pad || !st) return;
     const box = $('tp-btns'); for (const [code] of BTNS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = code; b.className = 'tp-' + code.slice(3).toLowerCase(); box.appendChild(b); }
     const more = $('tp-more'); if (more) for (const [code] of MORE) { const b = document.createElement('button'); b.type = 'button'; b.dataset.k = code; b.className = 'tp-m off'; more.appendChild(b); }
+    if (more) {   // v0.9.183「⋯」排在最後；攤開的那一排是同一套鈕的替身（data-pk，不是 data-k：調整介面、照畫面排都只認格子裡的那幾顆）
+      const fb = document.createElement('button'); fb.type = 'button'; fb.dataset.k = 'Fold'; fb.className = 'tp-m tp-fold off'; fb.textContent = '⋯'; more.appendChild(fb);
+      const pop = document.createElement('div'); pop.className = 'tp-pop hidden'; for (const k of RARE) { const b = document.createElement('button'); b.type = 'button'; b.dataset.pk = k; b.className = 'tp-m off'; pop.appendChild(b); } more.appendChild(pop);
+      document.addEventListener('pointerdown', (ev) => { if (S.pop && !(ev.target.closest && ev.target.closest('#tp-more .tp-pop, #tp-more > .tp-fold'))) popOpen(false); }, true);   // 點別處就收回
+    }
     const move = (ev) => {
       const s = S.stick; if (!s || ev.pointerId !== s.id) return;
       const p = view(ev.clientX, ev.clientY), fol = s.re * FOLLOW, on = Math.max(DZ_MIN, s.re * DEAD);
@@ -83,16 +115,18 @@
     const up = (ev) => { if (S.stick && ev.pointerId === S.stick.id) { S.stick = null; hold([]); knob.style.transform = ''; } };
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up); st.addEventListener('lostpointercapture', up);
     for (const bx of [box, more].filter(Boolean)) bx.addEventListener('pointerdown', (ev) => {
-      const b = ev.target.closest('button'); if (!b) return; ev.preventDefault(); try { b.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-      if (S.btn.has(b.dataset.k)) return; S.btn.set(b.dataset.k, b); b.classList.add('on'); b.dataset.pid = ev.pointerId; send('keydown', b.dataset.k);
+      const b = ev.target.closest('button'); if (!b) return; ev.preventDefault();
+      if (b.dataset.k === 'Fold') { popOpen(!S.pop); return; }   // v0.9.183「⋯」：攤開／收回，不送鍵
+      const k = b.dataset.k || b.dataset.pk; if (!k) return; try { b.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+      if (S.btn.has(k)) return; S.btn.set(k, b); b.classList.add('on'); b.dataset.pid = ev.pointerId; send('keydown', k); if (b.dataset.pk) S.popAt = performance.now();
     });
-    const bup = (ev) => { const b = ev.target.closest && ev.target.closest('button'); if (!b || !S.btn.has(b.dataset.k) || String(ev.pointerId) !== b.dataset.pid) return; S.btn.delete(b.dataset.k); b.classList.remove('on'); send('keyup', b.dataset.k); };
+    const bup = (ev) => { const b = ev.target.closest && ev.target.closest('button'); const k = b && (b.dataset.k || b.dataset.pk); if (!b || !S.btn.has(k) || String(ev.pointerId) !== b.dataset.pid) return; S.btn.delete(k); b.classList.remove('on'); send('keyup', k); if (b.dataset.pk) popOpen(false); };   // 攤開那一排按完就收回
     for (const bx of [box, more].filter(Boolean)) { bx.addEventListener('pointerup', bup); bx.addEventListener('pointercancel', bup); }
     pad.addEventListener('contextmenu', (ev) => ev.preventDefault());
     const pb = $('pause-touch'); if (pb) pb.addEventListener('click', () => setPref(!pref()));
     if (window.EN && window.EN.onChange) window.EN.onChange(label);
     label(); setInterval(tick, RESEND); tick();
   }
-  window.TOUCH = { pref, setPref, tick, dirKeys, KEY };
+  window.TOUCH = { pref, setPref, tick, dirKeys, KEY, RARE, fold, popOpen, folded: () => S.fold.slice(), isPop: () => S.pop };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
