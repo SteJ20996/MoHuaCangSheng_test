@@ -31,7 +31,7 @@
   const ROWS = ['#bars', '#toolbar', '#bagbar'];   // 底下那一欄（#bottom）裡硬的幾排；「面前」（#msg）另算
   const VARS = ['--fit-stick-b', '--fit-btns-b', '--fit-more-r', '--fit-more-b', '--fit-more-tr', '--fit-msg-w', '--fit-msg-dx', '--fit-row-dx'];
   const CLS = ['fit-stick', 'fit-btns', 'fit-more', 'fit-msg', 'fit-row'];
-  const S = { pending: false, sig: '', last: null, botTry: null, tried: null, trace: null };
+  const S = { pending: false, sig: '', last: null, botTry: null, tried: null, trace: null, msgWide: 0, msgText: null, msgKey: '' };   // msgWide：v0.9.184 看過最寬的「面前」（不折行，版面上的點）
 
   const viewSize = () => (window.XIEYI_ROT && window.XIEYI_ROT.size ? window.XIEYI_ROT.size() : [window.innerWidth, window.innerHeight]);
   const vr = (el) => { const b = window.XIEYI_ROT && window.XIEYI_ROT.rect ? window.XIEYI_ROT.rect(el) : el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
@@ -74,7 +74,7 @@
     if (m.msg) {   // 一行多高、最寬多寬（照 MSG_DESIGN 估）、左右內距與框線（折行時字只排得進框裡面那一段）
       const r = m.msg.r, cs = getComputedStyle(msg), pad = (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth)) * m.msg.z;
       const lh = (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2) * m.msg.z;   // 多折一行多高（不是整個框再疊一次，框的上下內距只有一份）
-      m.msg.cx = (r[0] + r[2]) / 2; m.msg.h1 = r[3] - r[1]; m.msg.lh = Math.min(lh, r[3] - r[1]); m.msg.pad = pad || 0; m.msg.wm = Math.min(0.9 * W, Math.max(r[2] - r[0], MSG_DESIGN));
+      m.msg.cx = (r[0] + r[2]) / 2; m.msg.h1 = r[3] - r[1]; m.msg.lh = Math.min(lh, r[3] - r[1]); m.msg.pad = pad || 0; m.msg.wm = Math.min(0.9 * W, Math.max(r[2] - r[0], MSG_DESIGN * fsK(), S.msgWide || 0));   // v0.9.184 照字級放大、也照看過最寬的那一句估
       const w0 = msg.style.width; msg.style.width = 'min-content'; const mc = vr(msg); msg.style.width = w0; m.msg.minw = mc[2] - mc[0];   // 再窄也折不下去的寬（一串不斷行的字、按鍵框）：限得比它窄，字會伸出框外
     }
     for (const el of document.querySelectorAll('#tp-stick, #tp-btns button, #tp-more > button')) if (seen(el) && placed(el)) m.fixed.push({ k: 'placed', r: vr(el) });
@@ -286,9 +286,21 @@
     const lay = [...document.querySelectorAll('[data-lay]')].map(e => (e.id || e.dataset.k || e.className) + (e.style.position === 'fixed' ? '@' + e.style.left + ',' + e.style.top : '') + (e.style.scale || '')).join(',');
     return [Math.round(W), Math.round(H), HTML.classList.contains('rot') ? 1 : 0, (window.EN && window.EN.lang) || '', pad && pad.classList.contains('hidden') ? 0 : 1, pad && pad.classList.contains('gazing') ? 1 : 0,
       HTML.classList.contains('layedit') ? 1 : 0, [...document.querySelectorAll('#tp-more > button:not(.off)')].map(b => b.dataset.k).filter(k => k !== 'Fold').join(','), q('#bagbar .slot'), q('#toolbar .slot'), vis('bars'), vis('bars-top'), vis('debuffs'), vis('hold'), q('#companions > *'),
-      EXTRA.map(x => (seen(document.querySelector(x)) ? 1 : 0)).join(''), lay].join('|');
+      EXTRA.map(x => (seen(document.querySelector(x)) ? 1 : 0)).join(''), lay, fsK(), Math.round((S.msgWide || 0) / 24), trBottom()].join('|');   // v0.9.184 字級、看過最寬的「面前」（每寬 24 點重排一次）、右上那一列的底
   }
-  function check() { const s = sig(); if (s !== S.sig) { S.sig = s; schedule(); } }
+  const fsK = () => (window.XIEYI_TEXT && window.XIEYI_TEXT.scale ? window.XIEYI_TEXT.scale() : 1);   // v0.9.184 字級（1、1.15、1.3）
+  // v0.9.184 「面前」這一句不折行有多寬：字變了才量一次，記下看過最寬的（換語言、換字級重記）。v0.9.183 只照一行 MSG_DESIGN 點估，
+  // 排完那一句變長（例如「石・E 取石（鎬更快）・F 放「木」」）就多折一行、往上蓋到衣甲；看過更寬的就重排一次，之後照它估
+  function msgSeen() {
+    const el = $('msg'); if (!seen(el)) return;
+    const key = ((window.EN && window.EN.lang) || '') + '|' + fsK(); if (key !== S.msgKey) { S.msgKey = key; S.msgWide = 0; S.msgText = null; }
+    const t = el.textContent; if (t === S.msgText) return; S.msgText = t; if (!t.trim()) return;
+    const w0 = el.style.width, m0 = el.style.maxWidth; el.style.maxWidth = 'none'; el.style.width = 'max-content'; const r = vr(el); el.style.width = w0; el.style.maxWidth = m0;
+    const w = Math.min(0.9 * viewSize()[0], r[2] - r[0]); if (w > S.msgWide + 1) S.msgWide = w;
+  }
+  // v0.10.102 右上那一列（狀態列、珠、魂環、膽氣、暫停那排鈕）的底，每 8 點一格：狀態列折成兩行（下到紙背、字放大、英文）整列往下挪，壓到排好的情境鈕；原本指紋裡沒有介面的位置，不會重排
+  const trBottom = () => { const t = $('topright'); return seen(t) ? Math.round(vr(t)[3] / 8) : 0; };
+  function check() { msgSeen(); const s = sig(); if (s !== S.sig) { S.sig = s; schedule(); } }
   window.addEventListener('resize', schedule);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
   const EXTRA = [];

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.101';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.102';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -597,6 +597,7 @@
   // v0.9.174 手機直拿轉成橫向（html.rot）時整頁轉 90°：框、籤、線都擺在轉過去的畫面裡（版面座標），所以量到的螢幕座標要換回去（XIEYI_ROT.toView），寬高也照轉過去的
   const viewWH = () => (window.XIEYI_ROT ? window.XIEYI_ROT.size() : [window.innerWidth, window.innerHeight]);
   const viewRect = (el) => (window.XIEYI_ROT && window.XIEYI_ROT.rect ? window.XIEYI_ROT.rect(el) : el.getBoundingClientRect());   // 一個東西在畫面上的框（版面座標）
+  const zoomOf = (e) => { let z = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) z *= parseFloat(getComputedStyle(n).zoom) || 1; return z || 1; };   // v0.9.184 連上層一起算的 zoom（點數換成那一塊自己的點數）
 
   class Game {
     constructor(seed, save, diff, slot) {
@@ -6082,7 +6083,16 @@
       { const bk = $('craft-back'), top = (this.craftBack || [])[(this.craftBack || []).length - 1], tr0 = top && G.RECIPES.find(x => x.id === top.id), nm = tr0 ? (tr0.out || tr0.title || '') : '';
         if (bk) { bk.classList.toggle('hidden', !top); if (top) bk.textContent = nm ? tr('← 回到「' + nm + '」', '← Back to ' + tn(nm), '← 「' + tn(nm) + '」に戻る') : tr('← 回到剛才那一樣', '← Back', '← さっきのものに戻る'); } }
       list.querySelectorAll('button').forEach(b => b.addEventListener('click', (ev) => { ev.stopPropagation(); if (b.dataset.shipfix) { this.repairShip(this.player.ship); this.buildCraft(); return; } if (b.dataset.godfix !== undefined) { this.godFix(this.godsOwned()[+b.dataset.godfix]); return; } this.craft(b.dataset.r, b.dataset.c); }));
+      this.craftFit(list);   // v0.9.184 一列放不下就換排法
       this.craftHold(list);   // v0.9.137 使用者定：各類跟「全部」一樣高
+    }
+    craftFit(list) {   // v0.9.184 字級：一列太寬（字放大；手機橫拿時清單只剩五百多點，英文日文 100% 就放不下）就換排法——先把說明挪到下一行，還放不下就跟窄畫面一樣兩欄、說明收起
+      const cr = $('craft'); if (!cr || !list || !list.offsetParent) return;
+      cr.classList.remove('wrapnote', 'narrow');
+      const over = () => list.scrollWidth > list.clientWidth + 2;
+      if (!over()) return;
+      cr.classList.add('wrapnote'); if (!over()) return;
+      cr.classList.remove('wrapnote'); cr.classList.add('narrow');
     }
     craftHold(list) {   // v0.9.137 使用者：「整個介面保持和『全部』那一頁一樣長，不然介面大小變化太大容易讓玩家頭暈」——量「全部」那一頁的清單多高（配方數、視窗大小、語言變了才重量），別的類照這個高度撐著
       const sig = this.recipes().length + '|' + innerWidth + 'x' + innerHeight + '|' + EN.lang;
@@ -8407,6 +8417,57 @@
       document.documentElement.style.setProperty('--next-top', y + 'px');
       if (x) document.documentElement.style.setProperty('--next-left', x + 'px'); else document.documentElement.style.removeProperty('--next-left');
     }
+    // v0.9.184 字級（src/textsize.js）放大以後兩處會碰到，照量的讓開（每 0.4 息看一次；先放開量，碰得到才限寬）：
+    fitStatus() {   // 狀態列在窄的畫面折成兩行、往下長到左上的五條命條或紅印上：限它的寬，左緣停在擋著的那一塊右邊（照舊靠右，「下一步」照舊跟在它底下）
+      const now = performance.now(); if (this.statusAt && now - this.statusAt < 400) return; this.statusAt = now;
+      const st = $('status'); if (!st) return;
+      const seen = (el) => !!el && el.getClientRects().length > 0;
+      if (this.statusCap) { st.style.removeProperty('max-width'); this.statusCap = 0; }
+      if (!seen(st)) return;
+      const s = viewRect(st); let edge = -Infinity;
+      for (const q of [this.hudBox('#vitals', true), this.hudBox('#seal')]) if (q && q.top < s.bottom + 2 && q.bottom > s.top && q.right + 6 > s.left && q.left < s.right) edge = Math.max(edge, q.right + 8);
+      if (edge === -Infinity) return;
+      const w = Math.floor((s.right - edge) / zoomOf(st)); if (w >= 140) { st.style.maxWidth = w + 'px'; this.statusCap = w; }
+    }
+    placeMsg() {   // 電腦上（觸控鈕沒露出來；露出來時 src/fit.js 排）「面前」那一行寬到伸進同一高度的右上那排鈕、左邊的衣甲底下：照擋著的那幾塊限寬（中心不動，字多就往上折行）
+      const now = performance.now(); if (this.msgAt && now - this.msgAt < 400) return; this.msgAt = now;
+      const msg = $('msg'), tp = $('touchpad'); if (!msg) return;
+      const seen = (el) => !!el && el.getClientRects().length > 0;
+      if (this.msgCap) { msg.style.removeProperty('max-width'); this.msgCap = 0; }
+      if ((tp && !tp.classList.contains('hidden')) || !seen(msg) || !msg.textContent.trim()) return;
+      const r = viewRect(msg), z = zoomOf(msg), cx = (r.left + r.right) / 2, lh = (parseFloat(getComputedStyle(msg).lineHeight) || 24) * z, top = r.top - 2 * lh;   // 限了寬會往上多折一兩行：那一段也算
+      let half = Infinity;
+      for (const sel of ['#topright .hudbtns', '#courlabel', '#soulring', '#jingbeads', '#btn-next', '#worn', '#wornstats', '#totemswitch', '#vitals']) {
+        const q = this.hudBox(sel, sel === '#vitals'); if (!q || q.bottom <= top || q.top >= r.bottom) continue;
+        half = Math.min(half, (q.left + q.right) / 2 >= cx ? q.left - 8 - cx : cx - q.right - 8);
+      }
+      if (!(half < (r.right - r.left) / 2)) return;
+      const w = Math.floor(Math.max(280, 2 * half) / z); msg.style.maxWidth = w + 'px'; this.msgCap = w;
+    }
+    placeLeft() {   // 電腦上（觸控鈕沒露出來）左下角：字大了，衣甲的數那一塊變高、往下長到山海衣開關上；底下兩排（具欄、囊）也會伸到左邊那一列底下（英文 100% 時囊的第二行就擦到開關）
+      const now = performance.now(); if (this.leftAt && now - this.leftAt < 400) return; this.leftAt = now;
+      const html = document.documentElement, ts = $('totemswitch'), tp = $('touchpad'), seen = (el) => !!el && el.getClientRects().length > 0;
+      if (this.tsMoved && ts) { ts.style.removeProperty('top'); ts.style.removeProperty('bottom'); this.tsMoved = false; }
+      if (this.rowsDx) { html.classList.remove('rows-dx'); html.style.removeProperty('--rows-dx'); this.rowsDx = 0; }
+      if (tp && !tp.classList.contains('hidden')) return;   // 觸控鈕露出來時由 src/fit.js 排
+      // 一、山海衣開關接在衣甲的數底下（碰到才挪）
+      const ws = this.hudBox('#wornstats');
+      if (ts && seen(ts) && ws) { const r = viewRect(ts); if (r.top < ws.bottom + 4 && r.bottom > ws.top && r.left < ws.right && r.right > ws.left) { ts.style.top = Math.round(ts.offsetTop + ws.bottom + 4 - r.top) + 'px'; ts.style.bottom = 'auto'; this.tsMoved = true; } }
+      // 二、底下兩排碰到左邊那一列（命條、衣甲、衣甲的數、開關）就整排往右讓（只讓到右邊還有空的地方）
+      const left = ['#vitals', '#worn', '#wornstats', '#totemswitch'].map(x => this.hudBox(x, x === '#vitals')).filter(Boolean);
+      const rows = [...document.querySelectorAll('#bottom > .rowline')].map(rl => this.hudBox(rl, 'kids')).filter(Boolean);
+      let dx = 0;
+      for (const q of rows) for (const b of left) if (b.top < q.bottom && b.bottom > q.top && b.right + 8 > q.left && b.left < q.right) dx = Math.max(dx, b.right + 8 - q.left);
+      if (!(dx > 0) || !rows.length) return;
+      dx = Math.min(dx, Math.min(...rows.map(q => viewWH()[0] - 16 - q.right)));
+      if (dx > 0) { html.style.setProperty('--rows-dx', Math.ceil(dx) + 'px'); html.classList.add('rows-dx'); this.rowsDx = dx; }
+    }
+    hudBox(sel, all) {   // 一塊介面（all：連裡面每一樣；'kids'：只算裡面的，不算容器本身）在畫面上的外框（版面座標）；沒露出來回 null。sel 可以是選擇器或元素
+      let u = null; const seen = (el) => el.getClientRects().length > 0, root = typeof sel === 'string' ? null : sel;
+      const els = root ? (all === 'kids' ? root.querySelectorAll('*') : [root, ...(all ? root.querySelectorAll('*') : [])]) : document.querySelectorAll(all === 'kids' ? sel + ' *' : all ? sel + ', ' + sel + ' *' : sel);
+      els.forEach(el => { if (seen(el)) { const q = viewRect(el); if (q.right - q.left > 1) u = u ? { left: Math.min(u.left, q.left), top: Math.min(u.top, q.top), right: Math.max(u.right, q.right), bottom: Math.max(u.bottom, q.bottom) } : { left: q.left, top: q.top, right: q.right, bottom: q.bottom }; } });
+      return u;
+    }
     placeBars(force) {
       const flow = $('bars'), top = $('bars-top'), msg = $('msg'), bb = $('bossbar'), mb = $('minibars'), cv = $('world'); if (!flow || !top || !msg || !bb || !mb || !cv) return;
       const toFlow = () => { if (bb.parentNode !== flow) flow.insertBefore(bb, flow.firstChild); if (mb.parentNode !== flow) flow.appendChild(mb); };   // #bars 是 column-reverse：大魔王那條最靠提示
@@ -8493,7 +8554,7 @@
     updateHUD() {
       const p = this.player, w = this.world, t = this.facing();
       this.keysCtx();
-      this.bossBar(); this.miniBars(); this.placeNext(); this.placeBars(); this.buildHold(); if (this.shipUIOpen) this.buildShipUI();
+      this.bossBar(); this.miniBars(); this.fitStatus(); this.placeNext(); this.placeLeft(); this.placeMsg(); this.placeBars(); this.buildHold(); if (this.shipUIOpen) this.buildShipUI();
       // 身上的四個數會隨膽氣、衣甲變，變了就重畫囊與身上
       const hat = this.hat();
       const ws = (this.totemOn() ? 1 : 0) + (this.totemReady() ? 1 : 0) + '|' + (hat ? Math.ceil(hat.fuel / 10) : '') + '|' + Math.round(this.takenMult() * 1000) + '|' + Math.round(this.dmgMult() * 1000) + '|' + Math.round(this.ironSpeed() * 1000) + '|' + this.wornList().map(s => this.effDays(s)).join(',');
@@ -9346,7 +9407,7 @@
   const XFER_KIND = 'xieyi-save';
   // v0.9.126 整包：把一個瀏覽器裡這一服的 xieyi.* 原樣包成一份，另一個連結一次讀進來（v0.9.127 使用者定：原連結就是第一章、不換連結、遊戲裡不提搬家；留著給第二章的新連結帶存檔用）。
   // keys 是 localStorage 的鍵與原文；八格與「繼續遊戲」照原格號讀進來，成就、龍虎榜跟這裡的併，設定只補這裡沒有的
-  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode', 'xieyi.touchpad', 'xieyi.keys', 'xieyi.view'];   // v0.9.161 加鍵位（調整介面、改鍵的十五套）與視角   // v0.9.132 加觸控搖桿的開關
+  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode', 'xieyi.touchpad', 'xieyi.keys', 'xieyi.view', 'xieyi.textsize'];   // v0.9.184 加字級   // v0.9.161 加鍵位（調整介面、改鍵的十五套）與視角   // v0.9.132 加觸控搖桿的開關
   // 生存之道的檢索與目錄（v0.9.8 使用者要的）：目錄照三大段與每一條開頭的粗體字列出，點了捲過去、閃一下；
   //   檢索框打字就只留下含那些字的條目（空白隔開的幾個詞都要有），簡繁都找得到；找到的字用 CSS 的標示（::highlight）畫底色，不動文字節點（免得跟簡繁轉換打架）
   // v0.9.119 使用者要的：生存之道右上角多一套「專題」檢索（原本的打字檢索照留）——大類（武器、器物、生產……）點進去是細類，細類列出條目、點了只看那幾條。

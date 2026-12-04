@@ -1288,6 +1288,7 @@ const result = await page.evaluate(async () => {
   { const bar = (k) => document.getElementById(k + 'fill').parentNode, title = () => document.getElementById('warn-title').textContent;
     g.warnEnabled = true; p.warnLow = {}; p.hp = p.hpMax; p.food = 100; p.warm = 100; p.sta = p.staMax; p.san = 100; g.hudSig = ''; g.updateHUD(); await sleep(80);
     ok('all five full: nothing flashes, no popup; the old lamp dots are gone', !bar('hp').classList.contains('warn') && !bar('san').classList.contains('warn') && hidden('warn') && document.querySelectorAll('.bar .lamp').length === 0 && getComputedStyle(bar('hp')).animationName === 'none');
+    g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 16);   // 補穩（v0.9.184）：底下把命壓到一兩成、等提示兩息；身旁有東西咬就倒下了（v0.10.101 上正式庫的第一輪就是這樣連帶十三項沒過）
     p.hp = p.hpMax * 0.4; g.hudSig = ''; g.updateHUD(); await until(() => bar('hp').classList.contains('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash', 1500);   // 補穩（v0.9.181 上線後）：原本固定等一百二十毫秒；機器滿載時偶發沒過，原因沒重現出來，改成等到外框真的在閃再量，沒過時把當下的數值印出來
     ok('命 at 40%: the bar\'s outline flashes once every two seconds (yellow), no popup yet', bar('hp').classList.contains('warn') && !bar('hp').classList.contains('low') && hidden('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash' && getComputedStyle(bar('hp')).animationDuration === '2s', { warn: bar('hp').classList.contains('warn'), low: bar('hp').classList.contains('low'), pop: !hidden('warn'), anim: getComputedStyle(bar('hp')).animationName, dur: getComputedStyle(bar('hp')).animationDuration, hp: Math.round(p.hp / p.hpMax * 1000) / 1000, food: Math.round(p.food), warm: Math.round(p.warm), sta: Math.round(p.sta / p.staMax * 100), san: Math.round(p.san), paused: g.paused });
     p.hp = p.hpMax * 0.2; g.hudSig = ''; g.updateHUD(); await until(() => !hidden('warn'), 2000);
@@ -10765,6 +10766,110 @@ try {
     ok2('v0.9.183: where the layout already fits (iPhone 14 844×390, iPhone SE 667×375, the Z Flip cover 472×422 — all ten buttons on) nothing folds: no “⋯”, all ten still showing and nothing colliding', roomy.every(o => !(o.last && o.last.fold) && !o.folded.length && !o.fold && ALL.every(k => o.shown.indexOf(k) >= 0) && !o.hits.length), roomy.map(o => ({ W: o.W, H: o.H, last: o.last, shown: o.shown, hits: o.hits })));
     const pl = (await foldAt(375, 553, 'placed')).s0;
     ok2('v0.9.183: a rare button the player placed in 調整介面 (彈 at 200 from the left, 150 from the bottom) stays out and where they put it; only the others fold', pl.y && Math.abs(pl.y[0] - 200) <= 2 && Math.abs(pl.y[1] - 150) <= 2 && pl.folded.indexOf('KeyY') < 0 && !(pl.last && pl.last.fold && pl.last.fold.indexOf('KeyY') >= 0), { y: pl.y, folded: pl.folded, last: pl.last });
+  }
+  { // v0.9.184 字級（src/textsize.js）：暫停面板 100%／115%／130%，只放大字——樣式表裡的點數乘上 --fs；觸控鈕、格子照舊；每台裝置各記；Steam Deck 上沒選過預設大一號
+    const tsOpen = async (w, h, touch, fsz, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!touch, hasTouch: !!touch }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.184 text size page: ' + e.message));
+      await pg.addInitScript(([fsz, lang]) => { try { if (fsz) localStorage.setItem('xieyi.textsize', String(fsz)); if (lang) localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [fsz || 0, lang || '']);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_TEXT, null, { timeout: 15000 }); await pg.waitForTimeout(500);
+      return { c, pg }; };
+    const sizes = (pg) => pg.evaluate(() => { const f = (sel) => { const e = document.querySelector(sel); return e ? Math.round(parseFloat(getComputedStyle(e).fontSize) * 100) / 100 : null; };
+      return { fs: document.documentElement.dataset.fs, saved: localStorage.getItem('xieyi.textsize'), msg: f('#msg'), status: f('#status'), note: f('#pause-text-row .dim.small'), kbd: f('#pause > .panel > p kbd'), ch: f('#bagbar .slot .ch'), cost: f('#bagbar .slot .cost'), tp: f('#tp-btns button') }; });
+    // 一、電腦：暫停面板有這一排；點 130%，要讀的字一起放大 1.3 倍、格子裡的字不動；重開照舊；點回 100% 就不記
+    const { c: c1, pg: p1 } = await tsOpen(1280, 720, false);
+    await p1.evaluate(() => { const g = XIEYI.game; for (const [n, k] of [['木', 9], ['石', 9]]) if (G.item(n)) g.addItem(n, k); g.hudSig = ''; g.updateHUD(); if (!g.paused) g.togglePause(); });
+    await p1.waitForTimeout(200);
+    const row = await p1.evaluate(() => { const r = document.getElementById('pause-text-row'), bs = [...document.querySelectorAll('#pause-textsize button')]; return { shown: !!r && r.getClientRects().length > 0, lab: r ? r.querySelector('.lab').textContent : '', btns: bs.map(b => b.textContent), on: bs.filter(b => b.classList.contains('on')).map(b => b.textContent) }; });
+    const s100 = await sizes(p1);
+    await p1.click('#pause-textsize button[data-fs="130"]'); await p1.waitForTimeout(200);
+    const s130 = await sizes(p1), on130 = await p1.evaluate(() => [...document.querySelectorAll('#pause-textsize button.on')].map(b => b.textContent));
+    const late = await p1.evaluate(async () => { const st = document.createElement('style'); st.textContent = '.t184late { font-size: 20px; }'; document.head.appendChild(st); const d = document.createElement('div'); d.className = 't184late'; d.textContent = 'x'; document.body.appendChild(d); await new Promise(r => setTimeout(r, 50)); const f = parseFloat(getComputedStyle(d).fontSize); d.remove(); st.remove(); return f; });   // 執行時才加進來的樣式表（第二章結局那一張）也照字級放大
+    await p1.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await p1.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_TEXT, null, { timeout: 15000 }); await p1.waitForTimeout(400);
+    const sRe = await sizes(p1);
+    await p1.evaluate(() => { const g = XIEYI.game; if (!g.paused) g.togglePause(); }); await p1.click('#pause-textsize button[data-fs="100"]'); await p1.waitForTimeout(150);
+    const sBack = await sizes(p1);
+    const labs = await p1.evaluate(() => { const out = {}; for (const l of ['en', 'ja', '']) { EN.set(l); out[l || 'zh'] = document.querySelector('#pause-text-row .lab').textContent; } return out; });
+    const deck = await p1.evaluate(() => { const keep = window.XIEYI_STEAM; localStorage.removeItem('xieyi.textsize'); window.XIEYI_STEAM = { deck: () => true }; const d = XIEYI_TEXT.pref(); localStorage.setItem('xieyi.textsize', '100'); const s = XIEYI_TEXT.pref(); localStorage.removeItem('xieyi.textsize'); window.XIEYI_STEAM = keep; return { d, s, deckDefault: XIEYI_TEXT.DECK, web: XIEYI_TEXT.pref() }; });
+    await c1.close();
+    const k = (a, b) => a && b ? Math.round(b / a * 100) / 100 : 0;
+    ok2('v0.9.184 (text size): the pause panel has 字級 with 100% 115% 130% (Text size / 文字の大きさ); picking 130% makes the words 1.3× — the prompt line, the status bar, the panel’s own notes and keycaps, and a style sheet added later (chapter two’s ending adds one) — while the letters inside the bag slots stay; it is kept on this device (opening the game again is still 130%), and picking 100% again forgets it',
+      row.shown && row.lab === '字級' && JSON.stringify(row.btns) === JSON.stringify(['100%', '115%', '130%']) && row.on[0] === '100%' && s100.fs === '100' && s130.fs === '130' && s130.saved === '130' && on130[0] === '130%'
+      && [['msg'], ['status'], ['note'], ['kbd']].every(([x]) => Math.abs(k(s100[x], s130[x]) - 1.3) <= 0.02) && s100.ch > 0 && s100.cost > 0 && s130.ch === s100.ch && s130.cost === s100.cost
+      && late === 26 && sRe.fs === '130' && Math.abs(k(s100.msg, sRe.msg) - 1.3) <= 0.02 && sBack.fs === '100' && sBack.saved === null && sBack.msg === s100.msg && labs.en === 'Text size' && labs.ja === '文字の大きさ' && labs.zh === '字級',
+      { row, s100, s130, on130, late, sRe, sBack, labs });
+    ok2('v0.9.184: on a Steam Deck (the desktop shell says so) the size starts at 130% when the player has not picked one; a picked size wins; on the web it starts at 100%', deck.d === deck.deckDefault && deck.deckDefault === 130 && deck.s === 100 && deck.web === 100, deck);
+    // 二、130% 時：電腦、Steam Deck 大小、手機（觸控鈕開著）都不相壓、不出畫面；手機上觸控鈕的字照舊；長的話照實際高度分頁、一頁不用捲
+    const fit130 = async (w, h, touch, lang) => { const { c, pg } = await tsOpen(w, h, touch, 130, lang);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        g.world.fogP = 0; g.world.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; await document.fonts.ready;
+        document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden'); if (window.TOUCH) TOUCH.tick(); await sleep(400);
+        const [W, H] = RO.size(), vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden', rect = (el) => { const q = RO.rect(el); return [q.left, q.top, q.right, q.bottom]; };
+        const P = [], add = (k, el) => { if (vis(el)) { const q = rect(el); if (q[2] - q[0] > 1) P.push([k, q]); } };
+        for (const [k, sel] of [['stick', '#tp-stick'], ['msg', '#msg'], ['tool', '#toolbar'], ['bag', '#bagbar'], ['worn', '#worn'], ['status', '#status'], ['hudbtns', '#topright .hudbtns'], ['ring', '#soulring'], ['cour', '#courlabel'], ['next', '#btn-next'], ['seal', '#seal'], ['wornstats', '#wornstats'], ['totem', '#totemswitch'], ['keys', '#keys']]) add(k, document.querySelector(sel));
+        document.querySelectorAll('#tp-btns button').forEach(q => add('btn', q)); document.querySelectorAll('#tp-more > button').forEach(q => add('more', q));
+        { let u = null; document.querySelectorAll('#vitals, #vitals *').forEach(el => { if (vis(el)) { const q = rect(el); if (q[2] - q[0] > 1) u = u ? [Math.min(u[0], q[0]), Math.min(u[1], q[1]), Math.max(u[2], q[2]), Math.max(u[3], q[3])] : q; } }); if (u) P.push(['vitals', u]); }
+        const hits = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (P[i][0] === P[j][0] && (P[i][0] === 'btn' || P[i][0] === 'more')) continue; const a = P[i][1], c = P[j][1], ow = Math.min(a[2], c[2]) - Math.max(a[0], c[0]), oh = Math.min(a[3], c[3]) - Math.max(a[1], c[1]); if (ow > 2 && oh > 2) hits.push(P[i][0] + '×' + P[j][0] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+        const off = P.filter(([, a]) => a[0] < -1 || a[1] < -1 || a[2] > W + 1 || a[3] > H + 1).map(([k]) => k);
+        const tpFs = (document.querySelector('#tp-btns button') && vis(document.querySelector('#tp-btns button'))) ? parseFloat(getComputedStyle(document.querySelector('#tp-btns button')).fontSize) : null;
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); document.querySelectorAll('#marks .toast').forEach(e => e.remove()); g.marks = []; await frame();
+        const deer = g.ents.add('鹿', p.x + 3, p.y - 1, { moveT: 1e9 }); await frame();
+        const S1 = EN.lang === 'en' ? 'Night is coming; light a lamp indoors and shut the door, and the wraiths stay out. ' : '天快黑了，屋裡點上燈、門關好，就擋得住魄。', paras = [S1.repeat(5), S1.repeat(4)], tx = document.getElementById('talk-text');
+        g.talk('鹿', paras, [{ label: '一' }, { label: '二' }], { who: deer }); await frame(); await sleep(60);
+        const pages = g.talking.pages; let worst = 0; for (let i = 0; i < pages; i++) { g.talkShow(i); await frame(); worst = Math.max(worst, tx.scrollHeight - tx.clientHeight); }
+        const t = g.talking; t.choices = t.choices.map(c => Object.assign({}, c, { fn: null, off: false })); g.talkPick('last');
+        return { W, H, hits, off, tpFs, pages, worst, fs: document.documentElement.dataset.fs };
+      });
+      await pg.screenshot({ path: '/tmp/fs130-' + w + 'x' + h + (lang || '') + '.png' }).catch(() => {});
+      await c.close(); return r; };
+    const F = { laptop: await fit130(1280, 720, false), deck: await fit130(1280, 800, false, 'en'), phone: await fit130(844, 390, true), phoneEn: await fit130(844, 390, true, 'en') };
+    const tp100 = await (async () => { const { c, pg } = await tsOpen(844, 390, true, 0); if (await pg.evaluate(() => window.TOUCH && TOUCH.tick())) {} await pg.waitForTimeout(300); const v = await pg.evaluate(() => { const b = document.querySelector('#tp-btns button'); return b && b.getClientRects().length ? parseFloat(getComputedStyle(b).fontSize) : null; }); await c.close(); return v; })();
+    const bad = Object.keys(F).filter(n => F[n].fs !== '130' || F[n].hits.length || F[n].off.length || F[n].worst > 1);
+    // 製作欄：一列放不下就換排法（說明挪到下一行 .wrapnote；還放不下兩欄、說明收起 .narrow）；不橫捲
+    const craftAt = async (w, h, touch, fsz, lang) => { const { c, pg } = await tsOpen(w, h, touch, fsz, lang);
+      const r = await pg.evaluate(() => { const g = XIEYI.game; g.toggleCraft(); const cr = document.getElementById('craft'), l = document.getElementById('craft-list'), notes = [...l.querySelectorAll('.recipe .note')].filter(n => n.getClientRects().length > 0 && n.textContent.trim()).length;
+        const r = { mode: cr.classList.contains('narrow') ? 'narrow' : cr.classList.contains('wrapnote') ? 'wrapnote' : 'base', over: l.scrollWidth - l.clientWidth, notes, rows: l.querySelectorAll('.recipe').length }; g.toggleCraft(); return r; });
+      await c.close(); return r; };
+    const CR = { zh100: await craftAt(1280, 720, false, 0, ''), en130: await craftAt(1280, 720, false, 130, 'en'), ja130: await craftAt(1280, 720, false, 130, 'ja'), phEn100: await craftAt(844, 390, true, 0, 'en'), phEn130: await craftAt(844, 390, true, 130, 'en') };
+    ok2('v0.9.184: the craft list never scrolls sideways — a row too wide for it first moves its note to a line of its own (English at 130% on a laptop keeps the notes), and if that still does not fit it goes to two columns with the notes folded away (English on a phone held sideways); Chinese at 100% keeps the five columns',
+      Object.values(CR).every(r => r.over <= 2 && r.rows > 10) && CR.zh100.mode === 'base' && CR.en130.mode === 'wrapnote' && CR.en130.notes > 10 && CR.phEn130.mode === 'narrow' && CR.phEn100.mode !== 'base', CR);
+    // 「面前」排完才變長（v0.9.183 在 SE 一代上照一行三百點估，排完變成三行、往上蓋到衣甲）：看過更寬的就重排一次
+    { const { c, pg } = await tsOpen(568, 320, true, 0, '');
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms)), R = window.XIEYI_ROT, rect = (el) => { const b = R.rect(el); return [b.left, b.top, b.right, b.bottom]; };
+        document.querySelectorAll('.toast').forEach(e => e.remove()); g.ents.list = [];
+        for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
+        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
+        TOUCH.tick(); await wait(400); TOUCH.tick(); await wait(300);
+        const before = JSON.stringify(FIT.last && { fold: FIT.last.fold, msg: FIT.last.msg });
+        g.message('面前：石・E 取石（鎬更快）・F 放「木」；石頭堆得高，鎬敲起來快一倍，手上沒有鎬也搬得動'); g.updateHUD();
+        for (let i = 0; i < 6; i++) { TOUCH.tick(); await wait(150); }
+        const m = document.getElementById('msg'), wn = document.getElementById('worn'), a = rect(m), b = rect(wn), ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+        return { before, after: JSON.stringify(FIT.last && { fold: FIT.last.fold, msg: FIT.last.msg }), lines: Math.round((a[3] - a[1]) / 16), hit: ow > 2 && oh > 2 ? [Math.round(ow), Math.round(oh)] : null };
+      });
+      await c.close();
+      ok2('v0.9.184: on an iPhone SE 1st gen with all ten context buttons, a 面前 line that grows after the layout (three lines) makes the layout plan again — the line no longer covers the clothes row', !r.hit && r.lines >= 2, r);
+    }
+    ok2('v0.9.184: at 130% nothing collides or leaves the screen at the start — a laptop 1280×720, a Steam Deck–size 1280×800 (English), a phone 844×390 with the touch buttons (Chinese and English) — and a long talk is paged by its real height so no page needs scrolling; the touch buttons’ letters stay their size',
+      !bad.length && F.phone.tpFs === tp100 && tp100 > 0, bad.length ? Object.fromEntries(bad.map(n => [n, F[n]])) : { F, tp100 });
+  }
+  { // v0.10.102 紙背：下去以後狀態列多一段變成兩行、右上那一列往下挪；觸控情境鈕跟著重排，不壓到暫停那排鈕（src/fit.js 的指紋多右上那一列的底，trBottom()）
+    const c = await browser.newContext({ viewport: { width: 667, height: 375 }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.10.102 back fit page: ' + e.message));
+    await pg.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
+    await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && XIEYI.game.ch2 && window.FIT && window.TOUCH, null, { timeout: 15000 }); await pg.waitForTimeout(600);
+    const r = await pg.evaluate(async () => {
+      const g = XIEYI.game, p = g.player, C = g.ch2, w = g.world, cx = p.x - 3, cy = p.y, sleep = (ms) => new Promise(res => setTimeout(res, ms));
+      g.world.fogP = 0; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; document.querySelectorAll('.toast').forEach(e => e.remove());
+      const R = window.XIEYI_ROT, rect = (el) => { const q = R.rect(el); return [q.left, q.top, q.right, q.bottom]; };
+      for (let y = cy - 9; y <= cy + 9; y++) for (let x = cx - 9; x <= cx + 14; x++) w.set(x, y, '草');
+      w.set(cx + 3, cy, '碑'); p.gongStele = { x: cx + 3, y: cy }; p.key2 = { day: g.day() }; p.ch2 = {}; p.crack = undefined; C.crackT = 0; C.tick(0.1);
+      p.worn['帽'] = { n: '燈帽', c: 1, fuel: 900 }; C.ensureBack(); const at = C.landing('back'); if (at) C.switchTo('back', at[0], at[1]); g.hudSig = ''; g.updateHUD();
+      for (let i = 0; i < 8; i++) { TOUCH.tick(); await sleep(150); }
+      const hb = document.querySelector('#topright .hudbtns'), h = hb && hb.getClientRects().length ? rect(hb) : null, hits = [];
+      if (h) for (const b of document.querySelectorAll('#tp-btns button, #tp-more > button')) { if (!b.getClientRects().length || getComputedStyle(b).display === 'none') continue; const q = rect(b), ow = Math.min(q[2], h[2]) - Math.max(q[0], h[0]), oh = Math.min(q[3], h[3]) - Math.max(q[1], h[1]); if (ow > 2 && oh > 2) hits.push((b.dataset.k || '') + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+      return { under: g.under(), h: h && h.map(Math.round), hits };
+    });
+    await c.close();
+    ok2('v0.10.102: on an iPhone SE in English, going down to the back of the paper makes the status bar two lines and moves the top-right column down; the touch context buttons are laid out again and stay clear of the pause/map row', r.under && !!r.h && !r.hits.length, r);
   }
   { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
     const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));

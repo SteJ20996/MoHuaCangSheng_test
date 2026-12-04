@@ -119,6 +119,12 @@ ipcMain.on('steam:dlc', (e, name) => {
   if (steam && id) { try { r = !!steam.apps.isDlcInstalled(id); } catch (er) { r = null; } }
   e.returnValue = r;
 });
+// v0.9.184 字級：Steam Deck 上沒選過時預設大一號（src/textsize.js）。Steam 在 Deck 上會設 SteamDeck=1（全螢幕也照它，見下）；Steam 開著時另問 steamworks.js 的 utils.isSteamRunningOnSteamDeck()
+ipcMain.on('steam:deck', (e) => {
+  let d = process.env.SteamDeck === '1';
+  if (!d && steam) { try { const u = steam.utils; d = !!(u && typeof u.isSteamRunningOnSteamDeck === 'function' && u.isSteamRunningOnSteamDeck()); } catch (err) { d = false; } }
+  e.returnValue = d;
+});
 // v0.9.81 英文介面：玩家在 Steam 替這款遊戲選的語言（steamworks.js 的 apps.currentGameLanguage()，例如 english、tchinese）；Steam 沒開或讀不到就回空字串，src/en.js 改看系統語言
 // v0.9.118 手柄打字（Steam Deck 認證要的）：在 Steam Deck 上叫 Steam 的浮動鍵盤（steamworks.js 的 utils.showFloatingGamepadTextInput），打的字直接進遊戲裡的文字框，中日文也打得了。
 // 只在 Deck 上叫：電腦上不在大螢幕模式時它可能回「叫出來了」卻什麼也沒有；叫不出來就回原因，遊戲改開自己的螢幕鍵盤（src/pad.js 的 kbOpenOwn()）

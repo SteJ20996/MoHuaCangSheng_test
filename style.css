@@ -44,7 +44,7 @@ small, sup { font-size: max(13px, .83em); }   /* v0.9.181 使用者定：所有�
 #seal span:nth-child(4) { grid-column: 1; grid-row: 2; }
 
 /* 墨量與生存：幾條豎著的條 */
-#vitals { position: absolute; left: calc(24px + env(safe-area-inset-left, 0px)); top: calc(110px + env(safe-area-inset-top, 0px)); display: flex; gap: 24px; align-items: flex-start; }
+#vitals { position: absolute; left: calc(24px + env(safe-area-inset-left, 0px)); top: calc(110px + env(safe-area-inset-top, 0px)); display: flex; gap: calc(24px * var(--fs, 1)); align-items: flex-start; }
 .bar { position: relative; width: 22px; height: 180px; border: 2px solid rgba(28,26,23,.75); border-radius: 12px; background: rgba(239,229,207,.5); overflow: visible; }
 .bar > div { position: absolute; left: 3px; right: 3px; bottom: 3px; height: calc((100% - 6px) * var(--p, 0.3)); border-radius: 9px; transition: height .25s ease; opacity: .88; }
 .bar::after { content: ''; position: absolute; left: 3px; right: 3px; top: 3px; bottom: 3px; pointer-events: none;   /* 尺標：25%、50%、75% 三道 */
@@ -323,7 +323,7 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 #craft-cats button small { float: right; color: inherit; opacity: .6; font: 13px var(--ui); margin-left: 6px; }
 #craft-list { flex: 1; display: flex; flex-direction: column; gap: 6px; max-height: calc(calc(100 * var(--vh)) - 220px); overflow: auto; }
 @media (max-width: 720px) { .craftbody { flex-direction: column; } #craft-cats { flex-direction: row; flex-wrap: wrap; } }
-.recipe { display: grid; grid-template-columns: 230px 1fr 56px 1fr 80px; align-items: center; gap: 10px; padding: 6px 10px; position: relative; border: 1px solid rgba(28,26,23,.25); border-radius: 4px; background: rgba(255,248,234,.6); font-size: 14px; }
+.recipe { display: grid; grid-template-columns: 230px 1fr calc(56px * var(--fs, 1)) 1fr calc(80px * var(--fs, 1)); align-items: center; gap: 10px; padding: 6px 10px; position: relative; border: 1px solid rgba(28,26,23,.25); border-radius: 4px; background: rgba(255,248,234,.6); font-size: 14px; }
 .recipe.cant { opacity: .55; }
 /* 製作欄一條一條列（v0.6.10 拿掉衍生樹）：序號與品名同在第一欄，各列的其他欄對得齊 */
 .recipe .head { display: flex; align-items: center; gap: 8px; align-self: stretch; min-width: 0; }
@@ -1498,12 +1498,12 @@ html.rot #warn.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.55; 
   #wornwrap .slot.worn .cost { display: none; }
   #wornwrap .slot.worn .ch.word { font-size: 24px; }
   #wornwrap .slot.worn.empty .ch { font-size: 26px; }
-  html:root #vitals { gap: 36px; }
+  html:root #vitals { gap: calc(36px * var(--fs, 1)); }
   html:root #vitals .bar > span { font-size: 26px; line-height: 1.12; min-width: 0; padding: 0 2px; letter-spacing: -.02em; }
   html:root #vitals .bar > span small { font-size: 26px; letter-spacing: -.06em; margin: 0; }
   html:root.lang-en #vitals .bar > span small { display: block; }
   html:root #vitals .bar { height: 130px; }
-  html:root.lang-en #vitals { gap: 52px; }
+  html:root.lang-en #vitals { gap: calc(52px * var(--fs, 1)); }
   #marks .toast.mk-slip { max-width: calc(min(380px, 50 * var(--vw) - 44px) / .7); }
   #tut { left: 185px; transform: none; width: min(560px, calc(100 * var(--vw) - 285px)); padding: 2px 8px; row-gap: 0; }   /* 左邊讓開變寬的五條；行距收緊，標題那一行加兩行內文還在人的上面 */
   #tut-head { line-height: 1.2; } #tut .tutbtns button { padding: 0 6px; line-height: 1.15; } #tut-body { line-height: 1.25; margin: 1px 0 0; } #tut-body kbd, #tut-body kbd.pad, #tut-body kbd.tp { line-height: 1.15; padding-top: 0; padding-bottom: 0; } #tut-bar { margin: 2px 0 1px; }
@@ -1540,12 +1540,12 @@ html.rot #bottom .slot .ch.word.long { font-size: calc(7.5px / .464); }
 html.rot #wornwrap .slot.worn .cost { display: none; }
 html.rot #wornwrap .slot.worn .ch.word { font-size: 24px; }
 html.rot #wornwrap .slot.worn.empty .ch { font-size: 26px; }
-html.rot #vitals { gap: 36px; }
+html.rot #vitals { gap: calc(36px * var(--fs, 1)); }
 html.rot #vitals .bar > span { font-size: 26px; line-height: 1.12; min-width: 0; padding: 0 2px; letter-spacing: -.02em; }
 html.rot #vitals .bar > span small { font-size: 26px; letter-spacing: -.06em; margin: 0; }
 html.rot.lang-en #vitals .bar > span small { display: block; }
 html.rot #vitals .bar { height: 130px; }
-html.rot.lang-en #vitals { gap: 52px; }
+html.rot.lang-en #vitals { gap: calc(52px * var(--fs, 1)); }
 html.rot #marks .toast.mk-slip { max-width: calc(min(380px, 50 * var(--vw) - 44px) / .7); }
 html.rot #tut { left: 185px; transform: none; width: min(560px, calc(100 * var(--vw) - 285px)); padding: 2px 8px; row-gap: 0; }
 html.rot #tut-head { line-height: 1.2; } html.rot #tut .tutbtns button { padding: 0 6px; line-height: 1.15; } html.rot #tut-body { line-height: 1.25; margin: 1px 0 0; } html.rot #tut-body kbd, html.rot #tut-body kbd.pad, html.rot #tut-body kbd.tp { line-height: 1.15; padding-top: 0; padding-bottom: 0; } html.rot #tut-bar { margin: 2px 0 1px; }
@@ -1597,12 +1597,12 @@ html.rot #tut-head { line-height: 1.2; } html.rot #tut .tutbtns button { padding
   html:not(.rot) #wornwrap .slot.worn .cost { display: none; }
   html:not(.rot) #wornwrap .slot.worn .ch.word { font-size: 24px; }
   html:not(.rot) #wornwrap .slot.worn.empty .ch { font-size: 26px; }
-  html:not(.rot) #vitals { gap: 36px; }
+  html:not(.rot) #vitals { gap: calc(36px * var(--fs, 1)); }
   html:not(.rot) #vitals .bar > span { font-size: 26px; line-height: 1.12; min-width: 0; padding: 0 2px; letter-spacing: -.02em; }
   html:not(.rot) #vitals .bar > span small { font-size: 26px; letter-spacing: -.06em; margin: 0; }
   html:not(.rot).lang-en #vitals .bar > span small { display: block; }
   html:not(.rot) #vitals .bar { height: 130px; }
-  html:not(.rot).lang-en #vitals { gap: 52px; }
+  html:not(.rot).lang-en #vitals { gap: calc(52px * var(--fs, 1)); }
   html:not(.rot) #tp-btns button { font-size: 13px; }
   html:not(.rot) #tp-btns button.word { font-size: 9px; }
   html:not(.rot) #tp-more button { font-size: 13px; }
@@ -1640,3 +1640,19 @@ html.fit-row #hud #bottom > .rowline { position: relative; left: var(--fit-row-d
 html.layedit #tp-more > button.fold { display: block; }
 html.layedit #tp-more > button.tp-fold, html.layedit #tp-more .tp-pop { display: none !important; }
 #touchpad.gazing #tp-more > button.tp-fold, #touchpad.gazing #tp-more .tp-pop { display: none; }   /* 觀星時只留「低頭」 */
+/* v0.9.184 字級（src/textsize.js）：樣式表裡的點數字級都乘上 --fs；框是固定大小、字放大了會出框的這幾塊照舊（觸控鈕、格子、紅印、魂環、珠） */
+#touchpad, .slot, #seal, #soulring, #jingbeads { --fs: 1; }
+/* 五條命條之間的間距也乘 --fs（#vitals 那幾條 gap）：字放大了，底下的名字（英文 Life、Food、Warm……）才不擠成一串 */
+#pause-textsize button { min-width: 0; }
+html.rows-dx #hud #bottom > .rowline { position: relative; left: var(--rows-dx); }
+#wornstats { line-height: calc(1.55 - .5 * (var(--fs, 1) - 1)); }
+/* 製作欄（game.js 的 craftFit()）：一列放不下（字放大、手機橫拿的英文日文）時先把說明挪到下一行（.wrapnote），還放不下就跟窄畫面一樣兩欄、說明收起（.narrow） */
+#craft.wrapnote .recipe { grid-template-columns: 170px minmax(0, 1fr) calc(56px * var(--fs, 1)) calc(80px * var(--fs, 1)); }
+#craft.wrapnote .recipe .needs > span, #craft.narrow .recipe .needs > span { display: inline-block; }   /* 每一項材料是一整塊：項目之間可以換行（英文的項目之間沒有斷行點，原本整串折不了） */
+#craft.wrapnote .recipe .head { grid-row: 1; grid-column: 1; } #craft.wrapnote .recipe .needs { grid-row: 1; grid-column: 2; }
+#craft.wrapnote .recipe .sta { grid-row: 1; grid-column: 3; } #craft.wrapnote .recipe .btns { grid-row: 1; grid-column: 4; }
+#craft.wrapnote .recipe .note { grid-row: 2; grid-column: 1 / -1; }
+#craft.wrapnote .recipe.choose .btns { grid-row: 2; grid-column: 2 / -1; } #craft.wrapnote .recipe.choose .note { grid-row: 3; }
+#craft.narrow .recipe { grid-template-columns: calc(150px * var(--fs, 1)) minmax(0, 1fr); } #craft.narrow .recipe .note { display: none; } #craft.narrow .recipe .needs span { white-space: normal; }
+#craft.narrow .recipe.choose .btns { grid-column: 1 / -1; }   /* 選方向的那一排佔整列（英文的鎢鋼戈那種長名字的鈕才放得下）；第一欄固定寬，跨欄的鈕才不會把它撐到整列、擠掉材料那一欄 */
+html.lang-ja .recipe .sta { white-space: normal; }   /* 「31 段が要る」比力那一欄寬：在欄裡折行，不溢到說明上 */   /* 衣甲的數那一塊：字放大時行距收一點（130% 時 1.4），左下角那一列才不會長到按鍵說明上 */   /* v0.9.184 電腦上底下兩排讓開左邊那一列（game.js 的 placeLeft()） */
