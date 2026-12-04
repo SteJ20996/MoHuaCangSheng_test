@@ -2006,3 +2006,19 @@ html.sd:not(.rot) #totemswitch { bottom: calc(118px + env(safe-area-inset-bottom
 }
 html.sd .slot.worn { background: rgba(251,246,234,.94); border: 1px solid rgba(28,26,23,.42); border-radius: 3px; }
 html.sd .slot.worn.empty { border-style: dashed; border-color: rgba(28,26,23,.3); }
+
+/* —— 五、紅印（2026-12-04 使用者：「保持縱向也行，但是印章這個能不能改」）：暫停面板「印」切四種——
+       小印（預設）：縮成一方朱文小印（紅字紅框、透出紙色，邊上有石章的崩口與飛白，#sd-stamp），斜斜蓋在五維紙籤的右上角、一半在紙籤外；
+       落款：同一方小印挪到畫面右下角，像畫的落款；不要：拿掉；原樣：照舊那方大紅印擱在五維上面。
+       字的位置照舊：墨畫在右、蒼生在左。不是原樣的三種，五維紙籤頂到左上角。 */
+@media (pointer: fine) {
+  html.sd:not(.rot):not([data-sdseal="orig"]) #seal { width: 52px; height: 52px; padding: 4px 3px; background: #f6efdf; color: #b0362a; border: 3px solid #b0362a; border-radius: 4px 7px 3px 6px;
+    box-shadow: 0 1px 3px rgba(60,45,20,.18); font: 700 20px/1 var(--font); filter: url(#sd-stamp); transform: rotate(-4deg); z-index: 2; pointer-events: none; }
+  html.sd:not(.sd-hbar):not(.rot):not([data-sdseal="orig"]) #vitals { top: calc(18px + env(safe-area-inset-top, 0px)); }
+  html.sd:not(.sd-hbar):not(.rot):not([data-sdseal="orig"]) #wornwrap { top: calc(18px + var(--vit-h, 250px) + 14px + env(safe-area-inset-top, 0px)); }
+  html.sd.sd-hbar:not(.rot):not([data-sdseal="orig"]) :is(#vitals, #wornwrap) { left: calc(18px + env(safe-area-inset-left, 0px)); }
+  html.sd:not(.rot)[data-sdseal="corner"] #seal { left: calc(18px + var(--vit-w, 188px) - 12px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); }   /* 只壓到紙籤右邊那條空白（右內距 16 點），不蓋到條 */
+  html.sd.sd-hbar:not(.rot)[data-sdseal="corner"] #seal { left: calc(18px + 382px - 12px + env(safe-area-inset-left, 0px)); }
+  html.sd:not(.rot)[data-sdseal="sign"] #seal { left: auto; top: auto; right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+  html.sd:not(.rot)[data-sdseal="none"] #seal { display: none; }
+}

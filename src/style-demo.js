@@ -10,7 +10,15 @@
   const put = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) { /* 無痕 */ } };
   const html = document.documentElement;
   const T3 = (zh, en, ja) => (window.tr ? window.tr(zh, en, ja) : zh);
-  const S = window.XIEYI_STYLE = { on: get(KEY, true), wash: get(WKEY, true), hbar: get('xieyi.sdhbar', true), keysOpen: false };   // hbar：左上角五維排成橫條（2026-12-04 使用者：「我主要想調整遊戲內部的左上區域」）
+  const getS = (k, d, ok) => { try { const v = localStorage.getItem(k); return ok.indexOf(v) >= 0 ? v : d; } catch (e) { return d; } };
+  const putS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 無痕 */ } };
+  // hbar：左上角五維排成橫條（2026-12-04 使用者：「我主要想調整遊戲內部的左上區域」；接著「保持縱向也行」，預設改回直條）
+  // seal：紅印怎麼擺（使用者：「但是印章這個能不能改」）——corner 小印蓋在五維紙籤右上角（預設）、sign 挪到右下角當落款、none 不要、orig 原樣
+  const SEALS = ['corner', 'sign', 'none', 'orig'];
+  // 2026-12-04 使用者：「其他類似類型遊戲的介面有出現遊戲名嗎……如果合適並能優化整個介面，我們就不需要這個印章了」——
+  // 同類的生存建造遊戲（Don't Starve、Terraria、Valheim、Stardew Valley、Minecraft）遊戲中的介面都不放遊戲名；會放遊戲名的是拍照模式與截圖，
+  // 而且多半做成可以關的選項（一律自動蓋上、又蓋得大的，玩家會嫌）。所以介面上預設不要印，改成截圖時在右下角蓋一方小印（shotSeal，可關）。
+  const S = window.XIEYI_STYLE = { on: get(KEY, true), wash: get(WKEY, true), hbar: get('xieyi.sdhbar', false), seal: getS('xieyi.sdseal', 'none', SEALS), shotSeal: get('xieyi.sdshot', true), keysOpen: false };
 
   // —— 地上的字：草、沙、礫、路淡成淡墨、小一點（〔不透明倍數, 大小倍數〕）；樹林、山石照舊濃墨
   S.light = { '草': [0.55, 0.92], '沙': [0.6, 0.92], '礫': [0.62, 0.92], '路': [0.72, 0.95] };
@@ -98,9 +106,29 @@
   function rows() {
     const seg = (id, v) => { const b = document.getElementById(id); if (!b) return; for (const x of b.querySelectorAll('button')) x.classList.toggle('on', (x.dataset.v === '1') === v); };
     seg('sd-style', S.on); seg('sd-wash', S.wash); seg('sd-vit', S.hbar);
+    { const b = document.getElementById('sd-seal'); if (b) for (const x of b.querySelectorAll('button')) x.classList.toggle('on', x.dataset.v === S.seal); }
+    seg('sd-shot', S.shotSeal);
   }
   S.set = function (on) { S.on = !!on; put(KEY, S.on); applyOn(); };
   S.setWash = function (on) { S.wash = !!on; put(WKEY, S.wash); rows(); };
+  S.setShotSeal = function (on) { S.shotSeal = !!on; put('xieyi.sdshot', S.shotSeal); rows(); };
+  // 截圖蓋印：一方朱文小印（紅字紅框，墨畫在右、蒼生在左），照截圖的短邊取大小，斜斜蓋在右下角；石章的崩口用幾百個小點擦掉；「乘」上去像印泥
+  S.stampShot = function (cv) {
+    if (!S.on || !S.shotSeal || !cv || !cv.width) return;
+    const x = cv.getContext('2d'), s = Math.max(44, Math.round(Math.min(cv.width, cv.height) * 0.07)), m = Math.round(s * 0.42);
+    const c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d'), red = '#b0362a', bw = Math.max(2, Math.round(s * 0.065));
+    g.strokeStyle = red; g.lineWidth = bw; g.lineJoin = 'round';
+    g.beginPath(); if (g.roundRect) g.roundRect(bw / 2, bw / 2, s - bw, s - bw, [s * 0.06, s * 0.12, s * 0.05, s * 0.1]); else g.rect(bw / 2, bw / 2, s - bw, s - bw); g.stroke();
+    g.fillStyle = red; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + Math.round(s * 0.37) + 'px "LXGW WenKai TC", "BiauKai", "Kaiti TC", serif';
+    const at = [['墨', 0.715, 0.29], ['畫', 0.715, 0.71], ['蒼', 0.285, 0.29], ['生', 0.285, 0.71]];
+    for (const [ch, ax, ay] of at) g.fillText(ch, s * ax, s * ay + s * 0.02);
+    let seed = 9; const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    g.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < s * 4; i++) { g.globalAlpha = 0.35 + r() * 0.65; g.beginPath(); g.arc(r() * s, r() * s, 0.3 + r() * s * 0.011, 0, 7); g.fill(); }
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    x.save(); x.translate(cv.width - m - s / 2, cv.height - m - s / 2); x.rotate(-0.07); x.globalAlpha = 0.92; x.globalCompositeOperation = 'multiply'; x.drawImage(c, -s / 2, -s / 2); x.restore();
+  };
+  S.setSeal = function (v) { if (SEALS.indexOf(v) < 0) return; S.seal = v; putS('xieyi.sdseal', v); html.dataset.sdseal = v; rows(); const g = window.XIEYI && XIEYI.game; if (g) g.hudSig = ''; };
   S.setHbar = function (on) { S.hbar = !!on; put('xieyi.sdhbar', S.hbar); html.classList.toggle('sd-hbar', S.hbar); rows(); vitH(); const g = window.XIEYI && XIEYI.game; if (g) g.hudSig = ''; };
   // 左上角：衣甲接在五維那張紙籤底下，紙籤多高（字級、語言、上限都會變）量了寫進 --vit-h（五維自己的點數，跟衣甲同一個 zoom）
   function vitH() { const v = document.getElementById('vitals'); if (!v) return; const h = Math.ceil(parseFloat(getComputedStyle(v).height) || 0); if (h > 0) html.style.setProperty('--vit-h', h + 'px'); }
@@ -143,12 +171,13 @@
   function wire() {
     hudScale(); window.addEventListener('resize', hudScale);
     applyOn(); startPage();
-    for (const [id, fn] of [['sd-style', S.set], ['sd-wash', S.setWash], ['sd-vit', S.setHbar]]) { const b = document.getElementById(id); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) fn(x.dataset.v === '1'); }); }
+    { const b = document.getElementById('sd-seal'); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) S.setSeal(x.dataset.v); }); }
+    for (const [id, fn] of [['sd-style', S.set], ['sd-wash', S.setWash], ['sd-vit', S.setHbar], ['sd-shot', S.setShotSeal]]) { const b = document.getElementById(id); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) fn(x.dataset.v === '1'); }); }
     const chip = document.getElementById('sd-keys'); if (chip) chip.addEventListener('click', () => { S.keysOpen = !S.keysOpen; tick(); });
     setInterval(tick, 700); tick();
     { const v = document.getElementById('vitals'); if (v && window.ResizeObserver) new ResizeObserver(vitH).observe(v); vitH(); }
   }
-  html.classList.add('sd-start'); if (S.on) html.classList.add('sd'); if (S.hbar) html.classList.add('sd-hbar');
+  html.classList.add('sd-start'); if (S.on) html.classList.add('sd'); if (S.hbar) html.classList.add('sd-hbar'); html.dataset.sdseal = S.seal;
   if (window.XIEYI_SD_BG) html.style.setProperty('--sd-bg', 'url("' + window.XIEYI_SD_BG + '")');
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
   S.T = T3;

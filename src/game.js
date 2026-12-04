@@ -6394,6 +6394,7 @@
     async snapshot() {   // 一鍵截圖（v0.9.66）：把眼前的畫面（觀星時是天）存成一張圖，不帶介面
       if (this.shotBusy) return 'busy'; const src = this.gaze ? $('sky') : $('world'); if (!src || !src.width) return 'none';
       const cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
+      if (window.XIEYI_STYLE && XIEYI_STYLE.stampShot) XIEYI_STYLE.stampShot(cv);   // 畫風試做：截圖右下角蓋一方小印當落款（src/style-demo.js，暫停面板可關）
       let fl = $('shotflash'); if (!fl) { fl = document.createElement('div'); fl.id = 'shotflash'; document.body.appendChild(fl); } fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); SFX.write();
       this.shotBusy = true; let r = 'none';
       try { const blob = await new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch (e) { res(null); } });
