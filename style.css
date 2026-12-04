@@ -1791,9 +1791,11 @@ html.lang-en:not(.lang-ja) #start .panel .sd-card button.brush { letter-spacing:
   html:is([data-fs="115"], [data-fs="130"]).sd-start #start .intro .lore { line-height: 1.65; }
   html:is([data-fs="115"], [data-fs="130"]).sd-start #start .sd-menu { margin-top: 16px; }
   html:is([data-fs="115"], [data-fs="130"]).sd-start #start .panel :is(#sd-new, #btn-saves, #btn-help, #btn-ach, #btn-lhb, .live-card .live-go) { padding-top: 4px; padding-bottom: 4px; }
-  html:is([data-fs="115"], [data-fs="130"]).sd-start #start .sd-card { margin-top: 64px; padding-top: 20px; padding-bottom: 22px; }
+  html:is([data-fs="115"], [data-fs="130"]).sd-start #start .sd-card { margin-top: 24px; padding-top: 18px; padding-bottom: 20px; }
+  html:is([data-fs="115"], [data-fs="130"]).sd-start #start .sd-card .diffrow .diff-hint { font-size: 15px; line-height: 1.45; }
+  html:is([data-fs="115"], [data-fs="130"]).sd-start #start .panel .sd-cardh { margin-bottom: 10px; }
+  html:is([data-fs="115"], [data-fs="130"]).sd-start #start .sd-card .actrow { margin-top: 14px; padding-top: 14px; }
   html:is([data-fs="115"], [data-fs="130"]).sd-start #start .footrow { margin-top: 16px; padding-top: 10px; }
-  html:is([data-fs="115"], [data-fs="130"]).sd-start #start .panel .footrow button.bubble { position: static; margin-left: auto; }
 }
 html.sd-start #start .panel :is(#sd-new, #btn-saves, #btn-help, #btn-ach, #btn-lhb, .live-card .live-go):focus-visible { outline: none; }
 html.sd-start #start .panel #btn-help::after { content: none; }
@@ -1857,7 +1859,7 @@ html.sd-start #start .footrow .langrow > .small { font-size: 17px; }
 html.sd-start #start .panel .footrow .seg { border-width: 1px; border-color: rgba(28,26,23,.5); }
 html.sd-start #start .panel .footrow .seg button { font: 17px/1.5 var(--font); padding: 1px 12px; }
 html.sd-start #start .panel .footrow .padbtn { font-size: 17px; padding: 3px 12px; }
-html.sd-start #start .panel .footrow button.bubble { position: absolute; right: 56px; bottom: 34px; }
+html.sd-start #start .panel .footrow button.bubble { position: absolute; right: 56px; top: 30px; bottom: auto; margin: 0; }   /* 吐槽擱在右上角（原本空著）：最下一行只留設定，字放大也一行放得下 */
 html.sd-start #start .panel .footrow button.bubble b { font-size: 18px; }
 html.sd-start #start .panel .footrow button.bubble small { font-size: 15px; }
 /* 窄的視窗（直拿的平板、手機）：一欄，卡片接在選單底下；字照手機的大小 */
@@ -2022,3 +2024,16 @@ html.sd .slot.worn.empty { border-style: dashed; border-color: rgba(28,26,23,.3)
   html.sd:not(.rot)[data-sdseal="sign"] #seal { left: auto; top: auto; right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   html.sd:not(.rot)[data-sdseal="none"] #seal { display: none; }
 }
+
+/* —— 六、右上角那排鈕（暫停、放大地圖、農書、吐槽）挪到狀態列底下（2026-12-04 使用者在截圖上畫的箭頭），經珠、魂環、膽氣跟在後面 —— */
+@media (pointer: fine) {
+  html.sd:not(.rot) #topright > * { order: 2; }
+  html.sd:not(.rot) #topright > #status { order: 0; }
+  html.sd:not(.rot) #topright > .hudbtns { order: 1; }
+}
+/* 開始頁最下一行墊一條紙帶（往右漸淡）：聲音、淡彩那幾個開關落在海景上也看得清 */
+html.sd-start #start .footrow { margin-left: -120px; padding-left: 120px; margin-right: -72px; padding-right: 72px; padding-bottom: 10px; border-top: 1px solid transparent; border-image: linear-gradient(90deg, rgba(28,26,23,0) 0 6%, rgba(28,26,23,.16) 6% 55%, rgba(28,26,23,0) 72%) 1;
+  background: linear-gradient(90deg, rgba(242,233,214,.95) 0, rgba(242,233,214,.93) 62%, rgba(242,233,214,.75) 76%, rgba(242,233,214,0) 92%); }
+@media (min-width: 900px) and (max-width: 1199px) { html.sd-start #start .footrow { margin-left: -56px; padding-left: 56px; margin-right: -40px; padding-right: 40px; } }
+@media (max-width: 899px), (max-height: 539px) { html.sd-start #start .footrow { margin-left: 0; padding-left: 0; margin-right: 0; padding-right: 0; background: none; border-image: none; border-top-color: rgba(28,26,23,.16); } }
+html.lang-ja.sd-start #start .panel .sd-card button.brush { letter-spacing: .2em; padding-left: 36px; padding-right: 40px; }   /* 日文「書きはじめる」六個字：字距收窄，提示才擠得進同一行 */

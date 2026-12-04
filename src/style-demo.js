@@ -105,7 +105,7 @@
   }
   function rows() {
     const seg = (id, v) => { const b = document.getElementById(id); if (!b) return; for (const x of b.querySelectorAll('button')) x.classList.toggle('on', (x.dataset.v === '1') === v); };
-    seg('sd-style', S.on); seg('sd-wash', S.wash); seg('sd-vit', S.hbar);
+    seg('sd-style', S.on); seg('sd-wash', S.wash); seg('sd-wash-start', S.wash); seg('sd-vit', S.hbar);
     { const b = document.getElementById('sd-seal'); if (b) for (const x of b.querySelectorAll('button')) x.classList.toggle('on', x.dataset.v === S.seal); }
     seg('sd-shot', S.shotSeal);
   }
@@ -172,7 +172,7 @@
     hudScale(); window.addEventListener('resize', hudScale);
     applyOn(); startPage();
     { const b = document.getElementById('sd-seal'); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) S.setSeal(x.dataset.v); }); }
-    for (const [id, fn] of [['sd-style', S.set], ['sd-wash', S.setWash], ['sd-vit', S.setHbar], ['sd-shot', S.setShotSeal]]) { const b = document.getElementById(id); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) fn(x.dataset.v === '1'); }); }
+    for (const [id, fn] of [['sd-style', S.set], ['sd-wash', S.setWash], ['sd-wash-start', S.setWash], ['sd-vit', S.setHbar], ['sd-shot', S.setShotSeal]]) { const b = document.getElementById(id); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) fn(x.dataset.v === '1'); }); }
     const chip = document.getElementById('sd-keys'); if (chip) chip.addEventListener('click', () => { S.keysOpen = !S.keysOpen; tick(); });
     setInterval(tick, 700); tick();
     { const v = document.getElementById('vitals'); if (v && window.ResizeObserver) new ResizeObserver(vitH).observe(v); vitH(); }
