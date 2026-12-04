@@ -8496,7 +8496,7 @@ try {
         const hits = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (P[i][0] === P[j][0] && (P[i][0] === 'btn' || P[i][0] === 'more')) continue; const a = P[i][1], b = P[j][1], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(P[i][0] + '×' + P[j][0] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
         const off = P.filter(([, a]) => a[0] < -1 || a[1] < -1 || a[2] > W + 1 || a[3] > H + 1).map(([k]) => k);
         const fb = document.querySelector('#tp-more > .tp-fold'), pop = document.querySelector('#tp-more .tp-pop'), px = [...document.querySelectorAll('#tp-more .tp-pop button')].filter(vis), y = document.querySelector('#tp-more > button[data-k="KeyY"]');
-        let away = null; { const cv = document.getElementById('world').getBoundingClientRect(); for (const [fx, fy] of [[0.5, 0.2], [0.3, 0.3], [0.7, 0.3], [0.5, 0.35]]) { const x = cv.left + cv.width * fx, y2 = cv.top + cv.height * fy; if (document.elementFromPoint(x, y2) === document.getElementById('world')) { away = [x, y2]; break; } } }   // 「點別處」：點在紙上沒有東西的地方
+        let away = null; { const cv = document.getElementById('world').getBoundingClientRect(), pts = [[0.5, 0.2], [0.3, 0.3], [0.7, 0.3], [0.5, 0.35]]; for (let fy = 0.15; fy <= 0.6; fy += 0.05) for (let fx = 0.1; fx <= 0.9; fx += 0.05) pts.push([fx, fy]); for (const [fx, fy] of pts) { const x = cv.left + cv.width * fx, y2 = cv.top + cv.height * fy; if (document.elementFromPoint(x, y2) === document.getElementById('world')) { away = [x, y2]; break; } } }   // 「點別處」：點在紙上沒有東西的地方（v0.9.185 SE 一代上那四個點都被介面蓋住，一格一格掃）
         return { W, H, hits, off, last: FIT.last, folded: TOUCH.folded(), isPop: TOUCH.isPop(), fold: vis(fb), foldAt: vis(fb) ? at(fb) : null, title: fb ? fb.title : '', shown: [...document.querySelectorAll('#tp-more > button')].filter(vis).map(b => b.dataset.k),
           pop: vis(pop) ? rect(pop) : null, foldR: vis(fb) ? rect(fb) : null, proxies: px.map(b => b.textContent), proxyAt: Object.fromEntries(px.map(b => [b.dataset.pk, at(b)])), keys: __keys.slice(), away,
           y: vis(y) ? (() => { const b = rect(y); return [Math.round((b[0] + b[2]) / 2), Math.round(H - (b[1] + b[3]) / 2)]; })() : null, layedit: document.documentElement.classList.contains('layedit') };
@@ -8520,15 +8520,16 @@ try {
       }
       await c.close(); return s; };
     const RARE = ['KeyL', 'KeyY', 'KeyB', 'KeyQ'], ALL = ['KeyR', 'Equal', 'KeyP', 'KeyO', 'Slash', 'KeyL', 'KeyY', 'KeyT', 'KeyB', 'KeyQ'], same = (a, b) => JSON.stringify((a || []).slice().sort()) === JSON.stringify(b.slice().sort());
-    const up = await foldAt(375, 553, 'play'), se1 = await foldAt(568, 320, 'look'), a = up.s0, b = se1.s0;
+    const up = await foldAt(375, 553, 'look'), se1 = await foldAt(568, 320, 'play'), a = up.s0, b = se1.s0;   // v0.9.185 排版器排得更好，直拿轉橫的 SE 中文十顆擺得下、不必收：點「⋯」那幾步改在 SE 一代上做
     const folded = (o) => same(o.last && o.last.fold, RARE) && same(o.folded, RARE) && o.fold && RARE.every(k => o.shown.indexOf(k) < 0) && o.shown.indexOf('Fold') >= 0 && !o.hits.length && !o.off.length && !o.isPop && !o.pop;
-    ok2('v0.9.183 (user chose 乙: on the smallest phones fold the rare context buttons into one “⋯”): with all ten context buttons on an upright iPhone SE turned (553×375) and the first iPhone SE (568×320), 神 彈 艙 餵 fold into “⋯” and nothing collides or leaves the screen (before, one thing still grazed: the small buttons the tool row, or the prompt line the worn row)', folded(a) && folded(b) && /神.*彈.*艙.*餵/.test(a.title), { upright: { last: a.last, shown: a.shown, hits: a.hits, off: a.off, title: a.title }, se1: { last: b.last, shown: b.shown, hits: b.hits, off: b.off } });
-    const s1 = up.s1 || {}, s2 = up.s2 || {}, s3 = up.s3 || {}, s4 = up.s4 || {}, s5 = up.s5 || {}, s6 = up.s6 || {}, s7 = up.s7 || {}, p = s1.pop, f = s1.foldR;
+    const fitsAll = (o) => !o.hits.length && !o.off.length && !(o.last && o.last.fold) && !o.fold && ALL.every(k => o.shown.indexOf(k) >= 0);
+    ok2('v0.9.183 (user chose 乙: on the smallest phones fold the rare context buttons into one “⋯”): with all ten context buttons on the first iPhone SE (568×320), 神 彈 艙 餵 fold into “⋯” and nothing collides or leaves the screen (before, one thing still grazed: the small buttons the tool row, or the prompt line the worn row); on an upright iPhone SE turned (553×375) they fold only if the layout needs it — since v0.9.185 all ten fit there in Chinese — and nothing collides either', folded(b) && (folded(a) || fitsAll(a)) && /神.*彈.*艙.*餵/.test(b.title), { upright: { last: a.last, shown: a.shown, hits: a.hits, off: a.off, title: a.title }, se1: { last: b.last, shown: b.shown, hits: b.hits, off: b.off } });
+    const s1 = se1.s1 || {}, s2 = se1.s2 || {}, s3 = se1.s3 || {}, s4 = se1.s4 || {}, s5 = se1.s5 || {}, s6 = se1.s6 || {}, s7 = se1.s7 || {}, p = s1.pop, f = s1.foldR;
     ok2('v0.9.183: tapping “⋯” spreads 神 彈 艙 餵 in a row just above it, inside the screen; tapping 彈 there presses and releases Y and folds the row away; opened again, a tap on the empty map folds it without pressing anything', s1.isPop && JSON.stringify(s1.proxies) === JSON.stringify(['神', '彈', '艙', '餵']) && p && f && p[0] >= -1 && p[1] >= -1 && p[2] <= s1.W + 1 && p[3] <= s1.H + 1 && p[3] <= f[1] + 1 && p[2] >= f[2] - 30
       && s2.keys.indexOf('dKeyY') >= 0 && s2.keys.indexOf('uKeyY') > s2.keys.indexOf('dKeyY') && !s2.isPop && !s2.pop && s3.isPop && !!s3.away && !s4.isPop && !s4.pop && s4.keys.length === s2.keys.length,
     { proxies: s1.proxies, pop: p, fold: f, keys: s2.keys, after: { s2: s2.isPop, s3: s3.isPop, s4: s4.isPop, away: s3.away, keys4: s4.keys } });
-    const hd = up.hold || {}, again = (up.again || { keys: [] }).keys, nY = (ks) => ks.filter(k => k === 'dKeyY').length;
-    ok2('v0.9.183: holding 彈 in the spread row while another finger touches the stick folds the row and lets go of Y (a hidden button never hears the finger lift, so Y would stay held and the next tap on 彈 would be ignored); tapping 彈 again afterwards works', hd.held === true && hd.after === false && hd.pop === false && JSON.stringify(hd.keys) === JSON.stringify(['dKeyY', 'uKeyY']) && nY(again) === nY((up.s4 || { keys: [] }).keys) + nY(hd.keys || []) + 1,
+    const hd = se1.hold || {}, again = (se1.again || { keys: [] }).keys, nY = (ks) => ks.filter(k => k === 'dKeyY').length;
+    ok2('v0.9.183: holding 彈 in the spread row while another finger touches the stick folds the row and lets go of Y (a hidden button never hears the finger lift, so Y would stay held and the next tap on 彈 would be ignored); tapping 彈 again afterwards works', hd.held === true && hd.after === false && hd.pop === false && JSON.stringify(hd.keys) === JSON.stringify(['dKeyY', 'uKeyY']) && nY(again) === nY((se1.s4 || { keys: [] }).keys) + nY(hd.keys || []) + 1,
       { hold: hd, again: again.slice(-4) });
     ok2('v0.9.183: in 調整介面 all ten context buttons show (so each can still be moved) and there is no “⋯”; closing it folds them again; while stargazing only 低頭 shows (no “⋯”)', s5.layedit && ALL.every(k => s5.shown.indexOf(k) >= 0) && s5.shown.indexOf('Fold') < 0 && !s5.pop && !s6.layedit && same(s6.folded, RARE) && s6.fold && JSON.stringify(s7.shown) === JSON.stringify(['KeyT']),
       { layedit: s5.shown, after: { folded: s6.folded, fold: s6.fold }, gaze: s7.shown });
@@ -8621,6 +8622,84 @@ try {
     }
     ok2('v0.9.184: at 130% nothing collides or leaves the screen at the start — a laptop 1280×720, a Steam Deck–size 1280×800 (English), a phone 844×390 with the touch buttons (Chinese and English) — and a long talk is paged by its real height so no page needs scrolling; the touch buttons’ letters stay their size',
       !bad.length && F.phone.tpFs === tp100 && tp100 > 0, bad.length ? Object.fromEntries(bad.map(n => [n, F[n]])) : { F, tp100 });
+  }
+  { // v0.9.185 使用者選乙（docs/DAILY.md〈二百六十五〉）：最小的手機放大字擺不下時，畫面四周的介面只放大到擺得下的那一級（src/fit.js 的 capCheck()、textsize.js 的 hud()）；
+    // 英文 100% 也排得開（囊那一排手機上不設 860 點上限、情境鈕間距可收窄、「面前」一行多高照不折行量）；右上那一列挪動時重排（trBottom()，第二章那條線 v0.10.102 先有）
+    const open = async (w, h, fsz, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.185 page: ' + e.message));
+      await pg.addInitScript(([fsz, lang]) => { try { if (fsz) localStorage.setItem('xieyi.textsize', String(fsz)); if (lang) localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [fsz || 0, lang || '']);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.TOUCH && window.XIEYI_TEXT, null, { timeout: 15000 }); await pg.waitForTimeout(600);
+      return { c, pg }; };
+    const stress = (pg) => pg.evaluate(async () => {   // 跟 v0.9.183「⋯」那一項同一種最擠的情形：十顆情境鈕全亮、囊滿
+      const g = XIEYI.game, R = window.XIEYI_ROT, wait = (ms) => new Promise(res => setTimeout(res, ms)); if (g.paused) g.togglePause(); g.warnEnabled = false; if (g.world) g.world.fogP = 0; await document.fonts.ready;
+      document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden'); g.ents.list = [];
+      for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
+      g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
+      for (let i = 0; i < 4; i++) { TOUCH.tick(); await wait(250); } document.querySelectorAll('.toast').forEach(e => e.remove());
+      const [W, H] = R.size(), vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+      const rect = (el) => { const b = R.rect(el); return [b.left, b.top, b.right, b.bottom]; }, P = [], add = (k, el) => { if (vis(el)) { const b = rect(el); if (b[2] - b[0] > 1) P.push([k, b]); } };
+      for (const [k, sel] of [['stick', '#tp-stick'], ['msg', '#msg'], ['tool', '#toolbar'], ['bag', '#bagbar'], ['worn', '#worn'], ['status', '#status'], ['hudbtns', '#topright .hudbtns'], ['ring', '#soulring'], ['cour', '#courlabel'], ['beads', '#jingbeads'], ['next', '#btn-next'], ['seal', '#seal']]) add(k, document.querySelector(sel));
+      document.querySelectorAll('#tp-btns button').forEach(b => add('btn', b)); document.querySelectorAll('#tp-more > button').forEach(b => add('more', b));
+      { let u = null; document.querySelectorAll('#vitals, #vitals *').forEach(el => { if (vis(el)) { const b = rect(el); if (b[2] - b[0] > 1) u = u ? [Math.min(u[0], b[0]), Math.min(u[1], b[1]), Math.max(u[2], b[2]), Math.max(u[3], b[3])] : b; } }); if (u) P.push(['vitals', u]); }
+      const hits = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (P[i][0] === P[j][0] && (P[i][0] === 'btn' || P[i][0] === 'more')) continue; const a = P[i][1], b = P[j][1], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(P[i][0] + '×' + P[j][0] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+      const off = P.filter(([, a]) => a[0] < -1 || a[1] < -1 || a[2] > W + 1 || a[3] > H + 1).map(([k]) => k);
+      const tops = new Set([...document.querySelectorAll('#bagbar .slot')].filter(vis).map(s => Math.round(rect(s)[1] / 4)));   // 囊那一排折成幾行
+      return { W: Math.round(W), H: Math.round(H), hits, off, cap: XIEYI_TEXT.cap(), fs: XIEYI_TEXT.pref(), capTry: FIT.capTry, low: FIT.lowLog || null, fold: FIT.last && FIT.last.fold, hudFs: getComputedStyle(document.getElementById('hud')).getPropertyValue('--fs').trim(),
+        status: Math.round(parseFloat(getComputedStyle(document.getElementById('status')).fontSize) * 100) / 100, bagLines: tops.size };
+    });
+    const M = {};
+    for (const [w, h] of [[568, 320], [375, 553]]) for (const [fsz, lang] of [[100, 'en'], [100, ''], [115, ''], [115, 'en'], [115, 'ja'], [130, ''], [130, 'en'], [130, 'ja']]) {
+      const { c, pg } = await open(w, h, fsz, lang); M[w + 'x' + h + ' ' + fsz + (lang || 'zh')] = await stress(pg); await c.close(); }
+    const bad = Object.entries(M).filter(([, r]) => r.hits.length || r.off.length).map(([k, r]) => [k, r.hits, r.off]);
+    ok2('v0.9.185: on the two smallest phones (the first iPhone SE 568×320, an upright SE turned 553×375) with all ten context buttons and a full bag, English at 100% no longer collides — the bag row stays one line (before, food and items made it two lines and pushed it into the stick and the buttons)',
+      ['568x320 100en', '375x553 100en'].every(k => M[k] && !M[k].hits.length && !M[k].off.length && M[k].bagLines === 1 && M[k].cap === null), { e1: M['568x320 100en'], e2: M['375x553 100en'] });
+    const capOk = (r) => (r.cap === null ? r.hudFs === '' || +r.hudFs === r.fs / 100 || r.hudFs === String(r.fs / 100) : r.cap < r.fs && +r.hudFs === r.cap / 100);
+    ok2('v0.9.185 (user chose 乙): at 115% and 130% in Chinese, English and Japanese nothing collides on those two phones — where the larger words do not fit, the HUD around the edges stays at the largest size that fits (decided when the game starts, not lowered while playing); a capped HUD is exactly the smaller size (the status line as big as at that size)',
+      !bad.length && Object.values(M).every(r => capOk(r) && !r.low) && Object.values(M).some(r => r.cap !== null) && Object.entries(M).every(([k, r]) => { const [s, rest] = k.split(' '), f = M[s + ' ' + r.cap + rest.replace(/^\d+/, '')]; return r.cap === null || !f || f.status === r.status; }),
+      bad.length ? bad : Object.fromEntries(Object.entries(M).map(([k, r]) => [k, { cap: r.cap, hudFs: r.hudFs, capTry: r.capTry, low: r.low, status: r.status }])));
+    // 封頂了：紙籤、提示照選的字級；暫停面板那一排底下多一句（數字連著百分號），在暫停面板換字級那一句當場就對；回到遊戲照舊、不再降級
+    { const { c, pg } = await open(568, 320, 130, 'en');
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms)), cssFs = (el) => el ? getComputedStyle(el).getPropertyValue('--fs').trim() : null;
+        const note = () => { const n = document.getElementById('pause-textsize-cap'); return n && !n.classList.contains('hidden') && n.getClientRects().length ? { text: n.textContent, pct: [...n.querySelectorAll('span.nobr')].map(s => s.textContent), fs: parseFloat(getComputedStyle(n).fontSize) } : null; };
+        g.warnEnabled = false; document.querySelectorAll('.toast').forEach(e => e.remove());
+        const out = { cap: XIEYI_TEXT.cap(), hud: cssFs(document.getElementById('hud')), root: cssFs(document.documentElement) };
+        g.toast('測試', '一張紙籤', 4000); await wait(250); const t = document.querySelector('#marks .toast, #toasts .toast'); out.toast = cssFs(t);
+        g.togglePause(); await wait(250); out.note130 = note();
+        document.querySelector('#pause-textsize button[data-fs="100"]').click(); await wait(80); out.at100 = { cap: XIEYI_TEXT.cap(), note: note() };
+        document.querySelector('#pause-textsize button[data-fs="115"]').click(); await wait(80); out.at115 = { cap: XIEYI_TEXT.cap(), note: note() };
+        document.querySelector('#pause-textsize button[data-fs="130"]').click(); await wait(80); out.back130 = { cap: XIEYI_TEXT.cap(), note: note() };
+        g.togglePause(); await wait(900); out.after = { cap: XIEYI_TEXT.cap(), low: FIT.lowLog || null };
+        return out; });
+      await c.close();
+      const n = r.note130;
+      ok2('v0.9.185: when the HUD is capped, the slips and notes floating in the scene keep the chosen size (130%), the pause panel says so under 字級 (with “100%” and “130%” each kept whole, 13 px or more), and switching sizes in the pause panel updates it at once (100% → no cap, no line); back in the game the cap stays and is not lowered again',
+        r.cap !== null && +r.hud === r.cap / 100 && r.root === '1.3' && r.toast === '1.3' && !!n && n.fs >= 13 && n.pct.indexOf(r.cap + '%') >= 0 && n.pct.indexOf('130%') >= 0
+        && r.at100.cap === null && !r.at100.note && !!r.at115.note && r.at115.note.pct.indexOf('115%') >= 0 && r.back130.cap === r.cap && !!r.back130.note && r.after.cap === r.cap && !r.after.low, r);
+    }
+    // 電腦（觸控關著）、平板（擺得下）不封頂
+    const plain = {};
+    for (const [k, w, h, touch] of [['desk', 1280, 720, false], ['tablet', 1024, 768, true], ['phone844', 844, 390, true]]) {
+      const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.185 plain page: ' + e.message));
+      await pg.addInitScript(() => { try { localStorage.setItem('xieyi.textsize', '130'); localStorage.setItem('xieyi.lang', 'en'); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.XIEYI_TEXT, null, { timeout: 15000 }); await pg.waitForTimeout(900);
+      plain[k] = await pg.evaluate(() => ({ cap: XIEYI_TEXT.cap(), hud: getComputedStyle(document.getElementById('hud')).getPropertyValue('--fs').trim(), status: parseFloat(getComputedStyle(document.getElementById('status')).fontSize) }));
+      await c.close(); }
+    ok2('v0.9.185: a computer (touch off), a tablet 1024×768 and a phone 844×390 at 130% are not capped — the HUD there is 130% like everything else', Object.values(plain).every(r => r.cap === null && r.hud === '1.3'), plain);
+    // 右上那一列長高（狀態列折成兩行：英文、字放大；第二章那條線是下到紙背）：觸控情境鈕照它重排，不壓到暫停那排鈕。iPhone SE 二、三代橫拿、英文，右上那一列多一行狀態列的高
+    { const { c, pg } = await open(667, 375, 0, 'en');
+      await stress(pg);
+      const r = await pg.evaluate(async () => {
+        const R = window.XIEYI_ROT, rect = (el) => { const q = R.rect(el); return [q.left, q.top, q.right, q.bottom]; }, wait = (ms) => new Promise(res => setTimeout(res, ms));
+        const before = FIT.last, tr = document.getElementById('topright'), sp = document.createElement('div'); sp.style.cssText = 'height: 18px; flex: none;'; sp.className = 'smoke-spacer';
+        tr.insertBefore(sp, document.getElementById('status').nextSibling);
+        for (let i = 0; i < 6; i++) { TOUCH.tick(); await wait(150); }
+        const hb = document.querySelector('#topright .hudbtns'), h = rect(hb), hits = [];
+        for (const b of document.querySelectorAll('#tp-btns button, #tp-more > button')) { if (!b.getClientRects().length || getComputedStyle(b).display === 'none') continue; const q = rect(b), ow = Math.min(q[2], h[2]) - Math.max(q[0], h[0]), oh = Math.min(q[3], h[3]) - Math.max(q[1], h[1]); if (ow > 2 && oh > 2) hits.push((b.dataset.k || b.textContent) + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+        const moved = FIT.last !== before; sp.remove();
+        return { moved, h: h.map(Math.round), hits }; });
+      await c.close();
+      ok2('v0.9.185: when the top-right column grows (the status line wraps, bigger words) the touch context buttons are laid out again and stay clear of the pause/map row (trBottom, from the chapter-two line v0.10.102)', r.moved && !r.hits.length, r);
+    }
   }
   { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
     const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));

@@ -7,12 +7,16 @@
 //   - 行高多是倍數或 em，字放大，行距跟著放大；寫在簡寫裡的點數行高（生存之道專題卡的大字）跟字級一起乘；珠的問號寫死行高，但珠整塊不放大。
 //   - 簡寫 font: 裡帶 var() 的（樣式表裡有一百多條），font-size 讀不到，改寫整條簡寫（v0.9.184 量的時候抓到：電腦上「面前」、狀態列原本沒跟著放大）。
 //   - 框裝不下照舊：說話照實際高度分頁（talkFit），其餘小框照 ASK_PG 分頁；觸控鈕照畫面重排（FIT）。
+//   - v0.9.185 使用者選乙：最小的手機（iPhone SE 一代橫拿、直拿轉橫的 SE）放大了擺不下時，畫面四周常駐的介面（#hud：命條、狀態列、
+//     底下那排、「面前」）只放大到擺得下的那一級（hud(cap)，fit.js 照畫面量了來叫），說話、警告、面板、紙籤、提示照選的字級
+//     （:root 的 --fs、--fs-text；style.css 讓 #hud 裡浮著讀的 #marks、#toasts、#achpops 照 --fs-text）。暫停面板那一排底下註明。
 // 跨網域的樣式表（Google 字型）讀不到規則，略過；那裡面只有 @font-face。
 (function () {
   'use strict';
   const KEY = 'xieyi.textsize', SIZES = [100, 115, 130], DECK = 130;   // DECK：Steam Deck 上沒選過時的預設。130% 時英文大寫約 12.3 像素（Valve 建議 12）、小寫 x 約 8.8，1280×800 中英都排得開；115% 大寫只有 10.9（〈二百六十四〉）
   const PX = /(\d*\.?\d+)px/g;
   let prepped = false, done = 0, shorts = 0;   // 改寫了幾條（字級幾條、簡寫幾條；冒煙測試與文件用）
+  let cap = null;   // v0.9.185 畫面四周的介面封頂在幾級（100、115；null 是不封頂，照選的）
   const T = (zh, en, ja) => (window.tr ? window.tr(zh, en, ja) : zh);
   function saved() { let v = null; try { v = parseInt(localStorage.getItem(KEY), 10); } catch (e) { v = null; } return SIZES.indexOf(v) >= 0 ? v : null; }
   function deflt() {   // 沒選過：Steam Deck 上預設大一號（殼說是 Deck 才算；網頁版、電腦、手機都是 100%）
@@ -47,23 +51,43 @@
   }
   function apply(v) {
     prep();
-    const h = document.documentElement; h.style.setProperty('--fs', String(v / 100)); h.dataset.fs = String(v);
+    const h = document.documentElement; h.style.setProperty('--fs', String(v / 100)); h.style.setProperty('--fs-text', String(v / 100)); h.dataset.fs = String(v);
+    hudSet();
   }
+  // v0.9.185 封頂的字級寫在 #hud 上（裡面浮著讀的紙籤、提示、成就，style.css 讓它們照 --fs-text 回到選的）；選的比封頂小或一樣就不封
+  function hudSet() {
+    const hud = document.getElementById('hud'), h = document.documentElement, c = cap && cap < pref() ? cap : null;
+    if (hud) { if (c) hud.style.setProperty('--fs', String(c / 100)); else hud.style.removeProperty('--fs'); }
+    if (c) h.dataset.hudfs = String(c); else delete h.dataset.hudfs;
+  }
+  function hud(v) {   // fit.js 叫：畫面四周的介面只放大到 v（100、115）；null 回到選的。變了才動
+    const c = SIZES.indexOf(v) >= 0 && v < pref() ? v : null;
+    if (c === cap) return false; cap = c; hudSet(); rows();
+    const g = window.XIEYI && window.XIEYI.game; if (g) g.hudSig = '';
+    return true;
+  }
+  const hudNow = () => (cap && cap < pref() ? cap : pref());   // 畫面四周的介面現在是幾級
   function set(v) {
     if (SIZES.indexOf(v) < 0) return;
     try { if (v === deflt()) localStorage.removeItem(KEY); else localStorage.setItem(KEY, String(v)); } catch (e) { /* ignore */ }
     apply(v); rows();
     const g = window.XIEYI && window.XIEYI.game; if (g) { g.hudSig = ''; if (g.updateHUD) g.updateHUD(); }
-    if (window.FIT && window.FIT.schedule) window.FIT.schedule();   // 字大了，觸控鈕照畫面重排
+    if (window.FIT && window.FIT.recheck) window.FIT.recheck(); else if (window.FIT && window.FIT.schedule) window.FIT.schedule();   // 字大了，觸控鈕照畫面重排（v0.9.185 先重試四周的介面放得到幾級）
   }
   function rows() {   // 暫停面板那一排「字級：100% 115% 130%」
     const box = document.getElementById('pause-textsize'); if (!box) return;
     if (!box.firstElementChild) for (const v of SIZES) { const b = document.createElement('button'); b.type = 'button'; b.dataset.fs = String(v); b.setAttribute('data-noconv', ''); b.addEventListener('click', () => set(v)); box.appendChild(b); }
     const cur = pref();
     for (const b of box.children) { const v = parseInt(b.dataset.fs, 10); b.textContent = v + '%'; b.classList.toggle('on', v === cur); b.title = v === 100 ? T('原本的大小', 'The usual size', '標準の大きさ') : T('字放大到 ' + v + '%', 'Words at ' + v + '%', '文字を ' + v + '% に'); }
+    const note = document.getElementById('pause-textsize-cap'); if (!note) return;   // v0.9.185 封頂了就註明（數字連著百分號不拆）
+    const c = hudNow(), pc = (v) => '<span class="nobr">' + v + '%</span>';
+    note.classList.toggle('hidden', c >= cur);
+    note.innerHTML = c >= cur ? '' : T('這個畫面擺不下：四周的介面只放到 ' + pc(c) + '，說話、提示、面板照 ' + pc(cur),
+      'This screen is too small: the HUD around the edges stays at ' + pc(c) + '; talk, notes and panels use ' + pc(cur),
+      'この画面には収まらないため、周りの表示は ' + pc(c) + '、会話・お知らせ・パネルは ' + pc(cur));
   }
   apply(pref()); watch();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { apply(pref()); rows(); }); else rows();
   if (window.EN && window.EN.onChange) window.EN.onChange(rows);
-  window.XIEYI_TEXT = { KEY, SIZES, DECK, pref, set, apply, rows, scale: () => pref() / 100, count: () => ({ sizes: done, shorts }) };
+  window.XIEYI_TEXT = { KEY, SIZES, DECK, pref, set, apply, rows, hud, scale: () => pref() / 100, hudScale: () => hudNow() / 100, cap: () => (cap && cap < pref() ? cap : null), count: () => ({ sizes: done, shorts }) };
 })();
