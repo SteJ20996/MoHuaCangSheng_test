@@ -1560,7 +1560,7 @@
         if (!on) { if (el && el.style.display !== 'none') { el.style.display = 'none'; H.removeProperty('--flip-h'); } this.flipTxt = ''; this.flipH = ''; return; }
         // v0.10.48 自查：原本掛在 body、z-index 30，壓在說話框、輿圖、見聞錄上面，又蓋住「下一步」鈕；英文太長、手機上兩頭出了畫面。
         // 改掛在 #hud 裡（面板一開就在面板底下），排在「下一步」鈕底下、可以換行；它多高寫進 --flip-h，訊息（toasts）往下讓
-        if (!el) { el = document.createElement('div'); el.id = 'flipbar'; ($('hud') || document.body).appendChild(el); }
+        if (!el) { el = document.createElement('div'); el.id = 'flipbar'; ($('hud') || document.body).appendChild(el); if (root.FIT && root.FIT.hud) root.FIT.hud('#flipbar'); }   // v0.10.100 觸控鈕照畫面排（src/fit.js）時也讓開這一條
         const n = Math.floor(f.p * 10), cut = Object.keys(f.cut || {}).length, NUM = '零一二三四五六七八九十';
         const st = f.stag > 0, warn = this.snapWarn(), grip = Math.ceil(f.grip === undefined ? BOUT.grip : f.grip);   // v0.10.45 他鬆手了沒、繩要繃了沒、握力
         const head = T_('紙在翻：' + NUM[n] + '成' + (cut ? '　剪了' + NUM[cut] + '股' : '') + (this.bracing ? '　頂著' : '') + (st ? '　他鬆手了（' + Math.ceil(f.stag) + ' 息）' : '　握力 ' + grip) + (warn ? '　繩要繃了' : ''), 'The paper is turning: ' + (n * 10) + '%' + (cut ? ' · ' + cut + ' strand' + (cut > 1 ? 's' : '') + ' cut' : '') + (this.bracing ? ' · bracing' : '') + (st ? ' · he has let go (' + Math.ceil(f.stag) + 's)' : ' · grip ' + grip) + (warn ? ' · strands about to snap' : ''), '紙がめくれている：' + n + '割' + (cut ? '　' + cut + '本切った' : '') + (this.bracing ? '　支えている' : '') + (st ? '　手を離した（' + Math.ceil(f.stag) + ' 秒）' : '　握る力 ' + grip) + (warn ? '　縄が張るぞ' : ''));

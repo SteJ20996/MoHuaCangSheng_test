@@ -1299,7 +1299,7 @@ const result = await page.evaluate(async () => {
     ok('v0.9.172: …and the frame and line go with it', !document.getElementById('warn').classList.contains('tag') && document.querySelector('#warn .ask-marks').innerHTML === '');
     p.hp = p.hpMax * 0.15; await sleep(200);
     ok('still low: no second popup until 命 climbs back above half', hidden('warn'));
-    p.hp = p.hpMax * 0.6; await sleep(150); p.hp = p.hpMax * 0.1; await until(() => !hidden('warn'), 2000);
+    p.hp = p.hpMax * 0.6; await until(() => p.warnLow && p.warnLow.hp === false, 1500); p.hp = p.hpMax * 0.1; await until(() => !hidden('warn'), 2000);   // 補穩（v0.9.182）：原本固定等一百五十毫秒讓遊戲記下「回到五成以上」（checkWarn 把 warnLow.hp 改回 false），機器滿載時沒等到；改成等到記下了再往下掉
     ok('after recovering above half, dropping again warns again', !hidden('warn')); g.closeWarn();
     p.hp = p.hpMax; p.food = 20; p.san = 20; p.warnLow = {}; await until(() => !hidden('warn'), 2000);
     ok('two stats at once: one popup naming both', title().indexOf('飽') >= 0 && title().indexOf('愜意') >= 0, title()); g.closeWarn();
@@ -10643,6 +10643,65 @@ try {
     const m1 = await mode('first'), m2 = await mode('none'), m3 = m1.live ? await mode('full') : null;
     if (!m1.live) ok2('v0.10.8: on the test server ?ch2=first limits Chapter Two to its first stretch and ?ch2=none leaves it out (loaded but not attached, as with no Chapter Two)', m1.loaded && m1.mode === 'first' && m1.attached && m1.cm === 'first' && m2.loaded && m2.mode === 'none' && !m2.attached, { m1, m2 });
     else ok2('v0.10.15: the live server ignores ?ch2= (first, none and full all stay at the first stretch), so nobody opens all of Chapter Two from the address bar', [m1, m2, m3].every(m => m.loaded && m.mode === 'first' && m.attached && m.cm === 'first'), { m1, m2, m3 });   // 上線時補：正式庫跑同一套
+  }
+  { // v0.9.182 使用者：「手機版的移動鈕來移動有點飄」——按下那一點當中心（按下不走、從落點拖過死區才走、拖遠了中心跟著挪），方向照手柄的扇區（正方 54°、斜方 36°）帶 6° 緩衝
+    const stick = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.182 stick page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.TOUCH, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(() => { document.querySelectorAll('.toast').forEach(e => e.remove()); const t = document.getElementById('tut'); if (t) t.classList.add('hidden'); XIEYI.game.ents.list = []; TOUCH.tick();
+        const b = document.getElementById('tp-stick').getBoundingClientRect(); return { cx: b.left + b.width / 2, cy: b.top + b.height / 2, rad: Math.max(b.width, b.height) / 2, rot: document.documentElement.classList.contains('rot') }; });
+      const at = (x, y, dx, dy) => (r.rot ? [x - dy, y + dx] : [x + dx, y + dy]);   // 畫面上的 (dx, dy) → 螢幕上的位移（直拿轉橫時畫面的右是螢幕的下）
+      const keys = () => pg.evaluate(() => ['KeyW', 'KeyA', 'KeyS', 'KeyD'].filter(k => XIEYI.game.keys.has(k)).map(k => k.slice(3)).join(''));
+      const [x0, y0] = at(r.cx, r.cy, r.rad * 0.4, -r.rad * 0.3);   // ① 按在偏離中心的地方（右上）：按下不走
+      await pg.mouse.move(x0, y0); await pg.mouse.down(); await pg.waitForTimeout(80); const k0 = await keys();
+      const [x1, y1] = at(x0, y0, 22, 0); await pg.mouse.move(x1, y1, { steps: 4 }); await pg.waitForTimeout(60); const k1 = await keys();   // ② 從落點往右拖 22 點（照舊的固定中心算是東北）
+      const arc = new Set(); for (let i = 0; i < 24; i++) { const a = (16 + (i % 2 ? 6 : -6)) * Math.PI / 180, [x, y] = at(x0, y0, Math.cos(a) * 40, Math.sin(a) * 40); await pg.mouse.move(x, y); await pg.waitForTimeout(40); arc.add(await keys()); }   // ③ 拇指順著弧推：右下 16° 來回 ±6°
+      const [xr, yr] = at(x0, y0, 60, 0); await pg.mouse.move(xr, yr, { steps: 4 }); const [xl, yl] = at(xr, yr, -50, 0); await pg.mouse.move(xl, yl, { steps: 5 }); await pg.waitForTimeout(60); const kBack = await keys();   // ④ 往右拖遠再往回扳 50 點
+      await pg.mouse.up(); await pg.waitForTimeout(80); const kUp = await keys();
+      await pg.mouse.move(x0, y0); await pg.mouse.down(); const [xd, yd] = at(x0, y0, 21, -21); await pg.mouse.move(xd, yd, { steps: 4 }); await pg.waitForTimeout(60); const kDiag = await keys(); await pg.mouse.up(); await pg.waitForTimeout(60);   // ⑤ 右上 45°
+      await pg.mouse.move(x0, y0); await pg.mouse.down(); const [xt, yt] = at(x0, y0, 6, 2); await pg.mouse.move(xt, yt, { steps: 2 }); await pg.waitForTimeout(60); const kTiny = await keys(); await pg.mouse.up();   // ⑥ 輕碰 6 點
+      const dir = await pg.evaluate(() => [window.U.dir8(1, 0.36, 0.1, null), window.U.dir8(1, 0.58, 0.1, null), window.U.dir8(1, 0.58, 0.1, 0, 0.07), window.U.dir8(1, 0.64, 0.1, 0, 0.07), window.U.dir8(0.05, 0.05, 0.1, null)]);
+      await c.close(); return { r, k0, k1, arc: [...arc], kBack, kUp, kDiag, kTiny, dir }; };
+    const sp = await stick(844, 390), st = await stick(950, 590), sr = await stick(390, 844);
+    const good = (o) => o.k0 === '' && o.k1 === 'D' && o.arc.length === 1 && o.arc[0] === 'D' && o.kBack === 'A' && o.kUp === '' && o.kDiag === 'WD' && o.kTiny === '';
+    ok2('v0.9.182 (user: “the move stick on mobile feels a bit floaty”): touching the stick off-centre does not walk; dragging 22 px right from where the thumb landed holds only D (the old fixed centre read that as north-east); a thumb swinging 16° ± 6° below the horizontal never leaves D; dragged out and 50 px back it turns to A; a 45° drag holds W+D; a 6 px nudge does nothing; letting go releases — on a phone, a tablet (the half-size stick) and an upright phone turned', good(sp) && good(st) && good(sr) && sr.r.rot, { phone: sp, tablet: st, upright: sr });
+    ok2('v0.9.182: the eight-way sectors moved to util.js (U.dir8) and the gamepad keeps its feel — 20° is east, 30° is south-east from rest but stays east after east (4° of hysteresis), 32.6° turns, under the dead zone is nothing', JSON.stringify(sp.dir) === JSON.stringify([0, 1, 0, 1, null]), sp.dir);
+  }
+  { // v0.9.182 使用者：「我們手機版能做到根據不同類型手機屏幕大小和型號（特別是 iphone duo 等短屏）而調整鍵位位置的能力」——照量到的空間排觸控鈕（src/fit.js）
+    const fitAt = async (w, h, busy, extra) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.182 fit page: ' + e.message));
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.TOUCH, null, { timeout: 15000 }); await pg.waitForTimeout(500);
+      const r = await pg.evaluate(async ({ busy, extra }) => {
+        const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms)), R = window.XIEYI_ROT;
+        document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden');
+        if (busy) { for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
+          g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD(); }
+        if (extra === 'placed') { const L = XIEYI_LAYOUT, o = L.store(); o.touch.sets[o.touch.cur].items.stick = { p: { h: 'l', x: 230, v: 'b', y: 150 } }; L.save(o); L.apply(); }
+        TOUCH.tick(); await wait(400); TOUCH.tick(); await wait(300); document.querySelectorAll('.toast').forEach(e => e.remove());
+        const [W, H] = R.size(), vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+        const rect = (el) => { const b = R.rect(el); return [b.left, b.top, b.right, b.bottom]; };
+        const P = [], add = (k, el) => { if (vis(el)) { const b = rect(el); if (b[2] - b[0] > 1) P.push([k, b]); } };
+        for (const [k, sel] of [['stick', '#tp-stick'], ['msg', '#msg'], ['tool', '#toolbar'], ['bag', '#bagbar'], ['worn', '#worn'], ['status', '#status'], ['hudbtns', '#topright .hudbtns'], ['ring', '#soulring'], ['cour', '#courlabel'], ['beads', '#jingbeads'], ['next', '#btn-next'], ['seal', '#seal']]) add(k, document.querySelector(sel));
+        document.querySelectorAll('#tp-btns button').forEach(b => add('btn', b)); document.querySelectorAll('#tp-more button').forEach(b => add('more', b));
+        { let u = null; document.querySelectorAll('#vitals, #vitals *').forEach(el => { if (vis(el)) { const b = rect(el); if (b[2] - b[0] > 1) u = u ? [Math.min(u[0], b[0]), Math.min(u[1], b[1]), Math.max(u[2], b[2]), Math.max(u[3], b[3])] : b; } }); if (u) P.push(['vitals', u]); }
+        const hits = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (P[i][0] === P[j][0] && (P[i][0] === 'btn' || P[i][0] === 'more')) continue; const a = P[i][1], b = P[j][1], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(P[i][0] + '×' + P[j][0] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+        const off = P.filter(([, a]) => a[0] < -1 || a[1] < -1 || a[2] > W + 1 || a[3] > H + 1).map(([k]) => k);
+        const v = g.renderer.view, cv = rect(document.getElementById('world')), kk = (cv[2] - cv[0]) / (g.renderer.w || 1), T = v.T * kk, px = cv[0] + (v.ox + (g.player.rx + 0.5) * v.T) * kk, py = cv[1] + (v.oy + (g.player.ry + 0.5) * v.T) * kk, me = [px - 1.5 * T, py - 1.5 * T, px + 1.5 * T, py + 1.5 * T];
+        const onMe = P.filter(([k, a]) => /stick|btn|more/.test(k) && Math.min(a[2], me[2]) - Math.max(a[0], me[0]) > 1 && Math.min(a[3], me[3]) - Math.max(a[1], me[1]) > 1).map(([k]) => k);
+        const st = rect(document.getElementById('tp-stick')), mo = document.querySelectorAll('#tp-more button:not(.off)'), btn = [...document.querySelectorAll('#tp-btns button')].map(rect);
+        const moreBottom = Math.max(...[...mo].map(b => rect(b)[3])), btnBottom = Math.max(...btn.map(b => b[3]));
+        const tp = document.getElementById('touchpad'); tp.classList.add('gazing'); const ms = getComputedStyle(document.getElementById('tp-more')), gaze = { right: ms.right, bottom: ms.bottom }; tp.classList.remove('gazing');
+        return { W, H, n: mo.length, hits, off, onMe, last: FIT.last, stick: [Math.round((st[0] + st[2]) / 2), Math.round(H - (st[1] + st[3]) / 2)], bottomAligned: Math.abs(moreBottom - btnBottom) < 3, gaze, fitCls: [...document.documentElement.classList].filter(c => /^fit-/.test(c)) };
+      }, { busy, extra });
+      await c.close(); return r; };
+    const D = [['iPhone SE 667×375', 667, 375, 0], ['iPhone SE 667×375 (many buttons)', 667, 375, 1], ['iPhone SE in Safari 667×331 (many)', 667, 331, 1], ['iPhone 13 mini 712×327 (many)', 712, 327, 1], ['iPhone 14 in Safari 750×340 (many)', 750, 340, 1],
+      ['iPhone 14 844×390', 844, 390, 0], ['iPhone 14 844×390 (many)', 844, 390, 1], ['upright iPhone 14 turned 390×664', 390, 664, 0], ['upright iPhone 14 turned (many)', 390, 664, 1], ['Galaxy S24 780×360 (many)', 780, 360, 1],
+      ['Z Fold cover 788×308', 788, 308, 0], ['Z Fold cover 788×308 (many)', 788, 308, 1], ['Z Fold inner 1040×932 (many)', 1040, 932, 1], ['Surface Duo 720×540 (many)', 720, 540, 1], ['Surface Duo upright 540×720 (many)', 540, 720, 1], ['tablet 950×590 (many)', 950, 590, 1]];
+    const F = {}; for (const [k, w, h, busy] of D) F[k] = await fitAt(w, h, busy);
+    const badF = Object.keys(F).filter(k => F[k].hits.length || F[k].off.length || F[k].onMe.length);
+    ok2('v0.9.182 (user: “can the phone version adjust the button positions to different screen sizes and models, especially short screens”): with the touch buttons on, sixteen screens — 16:9 iPhone SE (also under Safari’s bars), iPhone 13 mini, iPhone 14 (also in Safari, and upright turned), Galaxy S24, the Z Fold cover (788×308) and inner screens, Surface Duo (both ways), a tablet — at the start and with all ten context buttons and a full bag: no button, stick, prompt line, tool or bag row, bar, worn row or top-right button covers another, nothing leaves the screen, and no control sits within a tile and a half of you', badF.length === 0, badF.length ? Object.fromEntries(badF.map(k => [k, { hits: F[k].hits, off: F[k].off, onMe: F[k].onMe, last: F[k].last }])) : Object.fromEntries(Object.keys(F).map(k => [k, F[k].last])));
+    const calm = F['iPhone 14 844×390'], many = F['iPhone SE 667×375 (many buttons)'];
+    ok2('v0.9.182: where nothing collides the layout stays as it was (iPhone 14 at the start: stick, four buttons and the small buttons unmoved, the small ones still bottom-aligned with the four); where it does, the small buttons are re-stacked or lifted and the prompt line narrowed (iPhone SE with all ten)', calm.last && !calm.last.more && !calm.last.stick && !calm.last.btns && calm.bottomAligned && many.last && (many.last.more || many.last.msg) && many.fitCls.length > 0, { calm: calm.last, calmAligned: calm.bottomAligned, many: many.last, cls: many.fitCls });
+    const pl = await fitAt(844, 390, 1, 'placed');
+    ok2('v0.9.182: a stick the player moved in 調整介面 stays where they put it (230 from the left, 150 from the bottom) and the rest arrange around it; while stargazing the 低頭 button keeps its corner (the arranging stands aside)', Math.abs(pl.stick[0] - 230) <= 2 && Math.abs(pl.stick[1] - 150) <= 2 && !pl.hits.length && !pl.off.length && many.gaze.right === '16px' && many.gaze.bottom === '16px', { stick: pl.stick, hits: pl.hits, last: pl.last, gaze: many.gaze });
   }
   { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
     const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));

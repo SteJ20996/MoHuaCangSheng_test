@@ -71,5 +71,20 @@
   U.r4 = function (x) { return Math.round(x * 1e4) / 1e4; };
   // v0.9.141 輕封的雜湊（cyrb53 的寫法，兩個 32 位合成十六個十六進位字）：存檔、成就、龍虎榜共用（v0.9.142）；disk.js 先載入，另抄一份同樣的
   U.seal = (str) => { let h1 = 0xdeadbeef ^ 41, h2 = 0x41c6ce57 ^ 41; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909); h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909); return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0'); };
+  // 八方扇區（v0.9.109 手柄定的；v0.9.182 觸控搖桿共用，從 pad.js 搬來）：正四方各 ±card（預設 27°，一方 54°）、斜四方各 ±(45° − card)（36°）——
+  // 拇指往上推偏個十五到二十度很常見，平均八等分時一直斜著走。prev 是上一個扇區（0 東、1 東南、2 南……，y 往下為正），
+  // 換向要離 prev 的中心多過它自己的半寬再加 hyst（弧度），免得在兩向的邊界上抖；角度差先取 2π 的餘數（v0.9.109 修的病根）
+  U.SEC_V = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+  U.sector8 = function (a, card) {
+    const C = card === undefined ? Math.PI * 27 / 180 : card, q = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI), ci = Math.round(q / (Math.PI / 2)), c = ci % 4, off = q - ci * Math.PI / 2;
+    if (Math.abs(off) <= C) return c * 2;
+    return (c * 2 + (off > 0 ? 1 : -1) + 8) % 8;
+  };
+  U.dir8 = function (x, y, dz, prev, hyst, card) {   // 搖桿 → 八方的扇區（推得不到 dz 回 null）
+    const mag = Math.hypot(x, y); if (mag < dz) return null;
+    const C = card === undefined ? Math.PI * 27 / 180 : card, a = Math.atan2(y, x);
+    if (prev !== null && prev !== undefined) { const c = prev * Math.PI / 4; let d = Math.abs(a - c) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; if (d < (prev % 2 ? Math.PI / 4 - C : C) + (hyst || 0)) return prev; }
+    return U.sector8(a, C);
+  };
   root.U = U;
 })();
