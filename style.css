@@ -1626,3 +1626,9 @@ html.rot #status { max-width: calc(100 * var(--vw) - 90px); } html.rot.lang-en #
 @media (max-height: 500px) { #flipbar { font-size: 13px; } }
 html.rot #flipbar { font-size: 13px; }
 @media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) { html:not(.rot) #flipbar { top: calc(var(--next-top, 34px) + 28px); font-size: 13px; padding: 1px 8px; } }   /* 平板的「下一步」不再縮一半，守紙那一條往下讓 */
+/* v0.9.182 照畫面排觸控鈕（src/fit.js）：量到相壓才加這幾個 class 與變數（版面上的點數）；玩家在調整介面挪過的那一顆是行內樣式，照玩家的 */
+html.fit-stick #touchpad #tp-stick { bottom: var(--fit-stick-b); }
+html.fit-btns #touchpad #tp-btns { bottom: var(--fit-btns-b); }
+html.fit-more #touchpad:not(.gazing) #tp-more { right: var(--fit-more-r); bottom: var(--fit-more-b); grid-template-rows: var(--fit-more-tr); }
+html.fit-msg #hud #msg { box-sizing: border-box; max-width: var(--fit-msg-w); position: relative; left: var(--fit-msg-dx); }
+html.fit-row #hud #bottom > .rowline { position: relative; left: var(--fit-row-dx); }
