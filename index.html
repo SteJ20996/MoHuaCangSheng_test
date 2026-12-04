@@ -12,6 +12,7 @@
 </head>
 <body>
 <canvas id="world"></canvas>
+<div id="sd-vig" aria-hidden="true"></div>   <!-- 畫風試做：宣紙四角暗一點（只在 html.sd） -->
 <canvas id="sky" class="hidden"></canvas>
 <div id="gazebar" class="hidden"><div id="gaze-info"></div><div id="gaze-keys"><span class="zh-only"><kbd>WASD</kbd>／方向鍵 轉頭 · 拖曳 轉頭 · 滾輪或 <kbd>+</kbd><kbd>−</kbd> 遠近 · <kbd>空白</kbd> 星官／星座／不連線 · 指著星看名字 · <kbd>T</kbd>／<kbd>Esc</kbd> 低頭</span><span class="en-only"><kbd>WASD</kbd>/arrows or drag to look around · wheel or <kbd>+</kbd><kbd>−</kbd> zoom · <kbd>Space</kbd> Chinese asterisms / Western constellations / no lines · point at a star to see its name · <kbd>T</kbd>/<kbd>Esc</kbd> look down</span><span class="ja-only"><kbd>WASD</kbd>／方向キーかドラッグで首を回す · ホイールか <kbd>+</kbd><kbd>−</kbd> で遠近 · <kbd>スペース</kbd> 星官／星座／線なし · 星を指せば名前 · <kbd>T</kbd>／<kbd>Esc</kbd> でうつむく</span></div></div>
 
@@ -38,7 +39,7 @@
   </div>
   <div id="companions"></div>
   <div id="totemswitch" title="山海衣開關：開是山海衣，關是普通服。要五件穿齊、其中至少一件鎢鋼、膽氣十六重才點得亮。" data-en-title="Raiment switch: on, you wear the Raiment of Mountains and Seas; off, ordinary clothes. It lights up only when all five pieces are worn, at least one of them tungsten steel, and you have reached courage tier 16." data-ja-title="山海衣スイッチ：オンで山海衣、オフで普段着。五つの装備をそろえ、うち一つ以上がタングステン鋼、胆力十六段で点灯する。"><span class="lbl" data-en="Raiment" data-ja="山海衣">山海衣</span><span class="track"><span class="knob"></span></span><span class="state">關</span></div>
-  <button id="btn-next" class="nextbtn" title="下一步：照你現在的進度建議幾個方向（I）。這是開放世界，只是建議" data-en-title="Next step: a few directions suggested from where you are now (I). It’s an open world; these are only suggestions" data-ja-title="次の一歩：いまの進み具合からいくつかの方向をすすめる（I）。オープンワールドなので、すすめにすぎない"><span data-en="Next step" data-ja="次の一歩">下一步</span><kbd>I</kbd></button>   <!-- v0.9.147 -->
+  <button id="btn-next" class="nextbtn" title="下一步：照你現在的進度建議幾個方向（I）。這是開放世界，只是建議" data-en-title="Next step: a few directions suggested from where you are now (I). It’s an open world; these are only suggestions" data-ja-title="次の一歩：いまの進み具合からいくつかの方向をすすめる（I）。オープンワールドなので、すすめにすぎない"><span data-en="Next step" data-ja="次の一歩">下一步</span><span id="sd-next-t" class="sd-nt"></span><kbd>I</kbd></button>   <!-- v0.9.147 -->
   <div id="toasts"></div>
   <svg id="marks-svg" aria-hidden="true"></svg><div id="marks" aria-live="polite"></div>   <!-- v0.9.173 提示長在畫面裡：小紙籤、名籤、題字（game.js 的 markPut()）；線與圈畫在 svg -->
   <div id="achpops" aria-live="polite"></div>
@@ -53,6 +54,7 @@
     <div id="msg"></div>
     <div class="rowline"><span class="rowlabel" title="具欄：武器與農具共用九格，各至少留兩格；P 換武器、O 換農具、/ 兩樣互換" data-en-title="Tools: weapons and farm tools share nine slots, each keeping at least two; P cycles weapons, O farm tools, / swaps between them" data-ja-title="道具欄：武器と農具で九マスを共用し、どちらも二マス以上残る。P で武器、O で農具を切り替え、/ で入れ替え" data-en="Tools" data-ja="道具">具</span><div id="toolbar"></div><span class="rowlabel" title="囊" data-en-title="Bag" data-ja-title="袋" data-en="Bag" data-ja="袋">囊</span><div id="bagbar"></div></div>
     <div id="keys"><span class="zh-only"><span class="k"><span class="kw">WASD</span> 走</span><span class="k"><kbd>E</kbd> 取／打</span><span class="k"><kbd>F</kbd> 放／用</span><span class="k"><kbd>=</kbd> 捉</span><span class="k" data-need="pet"><kbd>Q</kbd> 餵</span><span class="k"><kbd>V</kbd> 吃</span><span class="k"><kbd>C</kbd> 製作</span><span class="k"><kbd>R</kbd> 睡</span><span class="k" data-need="weap"><kbd>P</kbd> 武器</span><span class="k" data-need="farm"><kbd>O</kbd> 農具</span><span class="k" data-need="swap"><kbd>/</kbd> 互換</span><span class="k" data-need="god"><kbd>L</kbd>／<kbd>7</kbd><kbd>8</kbd><kbd>9</kbd> 神兵</span><span class="k" data-need="sling"><kbd>Y</kbd> 彈弓</span><span class="k" data-need="sky"><kbd>T</kbd> 觀天</span><span class="k" data-need="hold"><kbd>B</kbd> 船艙</span><span class="k" data-need="sail">船上 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> 開船</span><span class="k"><kbd>M</kbd> 地圖</span><span class="k"><kbd>J</kbd> 見聞</span><span class="k"><kbd>K</kbd> 農書</span><span class="k"><kbd>Esc</kbd> 暫停</span><span class="k"><kbd>N</kbd> 靜音</span><span class="k"><kbd>I</kbd> 下一步</span><span class="k"><kbd>H</kbd> 幫助</span></span><span class="en-only"><span class="k"><span class="kw">WASD</span> move</span><span class="k"><kbd>E</kbd> take/hit</span><span class="k"><kbd>F</kbd> place/use</span><span class="k"><kbd>=</kbd> catch</span><span class="k" data-need="pet"><kbd>Q</kbd> feed</span><span class="k"><kbd>V</kbd> eat</span><span class="k"><kbd>C</kbd> craft</span><span class="k"><kbd>R</kbd> sleep</span><span class="k" data-need="weap"><kbd>P</kbd> weapon</span><span class="k" data-need="farm"><kbd>O</kbd> tool</span><span class="k" data-need="swap"><kbd>/</kbd> swap</span><span class="k" data-need="god"><kbd>L</kbd>/<kbd>7</kbd><kbd>8</kbd><kbd>9</kbd> divine</span><span class="k" data-need="sling"><kbd>Y</kbd> sling</span><span class="k" data-need="sky"><kbd>T</kbd> sky</span><span class="k" data-need="hold"><kbd>B</kbd> hold</span><span class="k" data-need="sail"><kbd>1</kbd>–<kbd>4</kbd> sail</span><span class="k"><kbd>M</kbd> map</span><span class="k"><kbd>J</kbd> journal</span><span class="k"><kbd>K</kbd> almanac</span><span class="k"><kbd>Esc</kbd> pause</span><span class="k"><kbd>N</kbd> mute</span><span class="k"><kbd>I</kbd> next step</span><span class="k"><kbd>H</kbd> help</span></span><span class="ja-only"><span class="k"><span class="kw">WASD</span> 移動</span><span class="k"><kbd>E</kbd> 取る／打つ</span><span class="k"><kbd>F</kbd> 置く／使う</span><span class="k"><kbd>=</kbd> 捕まえる</span><span class="k" data-need="pet"><kbd>Q</kbd> 餌</span><span class="k"><kbd>V</kbd> 食べる</span><span class="k"><kbd>C</kbd> 製作</span><span class="k"><kbd>R</kbd> 眠る</span><span class="k" data-need="weap"><kbd>P</kbd> 武器</span><span class="k" data-need="farm"><kbd>O</kbd> 農具</span><span class="k" data-need="swap"><kbd>/</kbd> 入れ替え</span><span class="k" data-need="god"><kbd>L</kbd>／<kbd>7</kbd><kbd>8</kbd><kbd>9</kbd> 神兵</span><span class="k" data-need="sling"><kbd>Y</kbd> パチンコ</span><span class="k" data-need="sky"><kbd>T</kbd> 空を見る</span><span class="k" data-need="hold"><kbd>B</kbd> 船倉</span><span class="k" data-need="sail">船上 <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> 操船</span><span class="k"><kbd>M</kbd> 地図</span><span class="k"><kbd>J</kbd> 見聞録</span><span class="k"><kbd>K</kbd> 農書</span><span class="k"><kbd>Esc</kbd> 一時停止</span><span class="k"><kbd>N</kbd> 消音</span><span class="k"><kbd>I</kbd> 次の一歩</span><span class="k"><kbd>H</kbd> ヘルプ</span></span></div>
+    <button id="sd-keys" class="sd-chip" type="button" aria-expanded="false" data-en="Keys" data-ja="キー">按鍵說明</button>   <!-- 畫風試做：底下那整排按鍵說明平常收起來，點這裡攤開；引路教著的時候照舊攤開 -->
   </div>
 </div>
 
@@ -760,6 +762,7 @@
     <div class="row"><button id="pause-resume" data-en="Resume" data-ja="再開">繼續</button><button id="pause-help" class="ghost" data-en="The Way to Survive" data-ja="生存の道">生存之道</button><button id="pause-tut" class="ghost" title="一步一步教每個鍵（鍵盤或手柄）" data-en-title="What each key does, step by step (keyboard or gamepad)" data-ja-title="キーが何をするか一歩ずつ（キーボードかゲームパッド）" data-en="Tutorial" data-ja="手引き">引路</button><button id="pause-pad" class="ghost" title="手柄的讀數、布局、教一遍（v0.9.74 試做）" data-en-title="Gamepad readout, layout and a short setup (trial, v0.9.74)" data-ja-title="ゲームパッドの読み取り値・配置・設定のやり直し（v0.9.74 試作）" data-en="Gamepad" data-ja="ゲームパッド">手柄</button><button id="pause-home" class="ghost" data-en="Main Menu" data-ja="タイトルへ">回到主頁</button><button id="pause-flee" class="ghost hidden">認輸</button><button id="pause-call" class="ghost hidden" title="今天對這一隻按過「先不」：按了再走進地界就照常問" data-en-title="You said “Not now” to them today; press this, and walking into their territory will ask you again" data-ja-title="今日このものに「今はやめる」と答えた。押すと、その地界に入ったときにまた訊かれる" data-en="Call out" data-ja="名乗りを上げる">叫陣</button></div>
     <div class="row pause-langs" id="pause-langs"><span class="dim lab" data-en="Text" data-ja="言語">文字</span><button id="pause-lang" class="ghost" data-noconv data-han title="切換繁體／簡體">简体中文</button><button id="pause-en" class="ghost" data-noconv data-han title="English / 中文">English</button><button id="pause-ja" class="ghost" data-noconv data-han lang="ja" title="日本語 / 中文">日本語</button></div>
     <div class="row pause-sound" id="pause-text-row"><span class="dim lab" data-en="Text size" data-ja="文字の大きさ">字級</span><div class="seg" id="pause-textsize"></div><span class="dim small" data-en="Only the words grow; buttons, slots and the map stay" data-ja="大きくなるのは文字だけ。ボタン・マス・地図はそのまま">只放大字；按鈕、格子、地圖不變</span><span class="dim small hidden" id="pause-textsize-cap"></span></div>
+    <div class="row pause-sound" id="sd-row"><span class="dim lab" data-en="Art style" data-ja="画風">畫風</span><div class="seg" id="sd-style"><button type="button" data-v="1" data-en="Trial" data-ja="試作">試做</button><button type="button" data-v="0" data-en="Original" data-ja="元の">原本</button></div><span class="dim lab" data-en="Washes" data-ja="淡彩">淡彩</span><div class="seg" id="sd-wash"><button type="button" data-v="1" data-en="On" data-ja="オン">開</button><button type="button" data-v="0" data-en="Off" data-ja="オフ">關</button></div><span class="dim lab" data-en="Vitals" data-ja="五維">五維</span><div class="seg" id="sd-vit"><button type="button" data-v="1" data-en="Rows" data-ja="横">橫條</button><button type="button" data-v="0" data-en="Columns" data-ja="縦">直條</button></div></div>   <!-- 畫風試做 -->
     <div class="row pause-sound" id="pause-sound-row"><span class="dim lab" data-en="Sound" data-ja="音">聲音</span><span class="seg"><button data-sound="on" data-en="On" data-ja="オン">開</button><button data-sound="off" data-en="Off" data-ja="オフ">關</button></span><span class="dim small" data-en="All of it, ambience included; N in the game too." data-ja="環境音もまとめて。ゲーム中は N でも。">連背景聲一起；遊戲裡按 N 也能開關。</span></div>   <!-- v0.9.147 -->
     <div class="row pause-amb" id="pause-amb-row"><span class="dim lab" data-en="Ambience" data-ja="環境音">背景聲</span><input type="range" id="pause-amb" min="0" max="100" step="5" value="60" data-en-title="Ambience volume (the sounds of where you stand)" data-ja-title="環境音の大きさ（立っている場所の音）" title="背景聲的大小（照你站的地方換）"><span class="dim small" id="pause-amb-val"></span></div>
     <div class="row pause-touch" id="pause-touch-row"><span class="dim lab" data-en="Touch" data-ja="タッチ">觸控</span><button id="pause-touch" class="ghost"></button><span class="dim small" data-en="A stick at the lower left to walk, buttons at the lower right to take, use, eat and craft" data-ja="左下のスティックで歩き、右下のボタンで取る・置く・食べる・作る">左下搖桿走路，右下按鈕取、放、吃、造</span><button id="pause-layout" class="ghost" data-en="Arrange the screen" data-ja="画面の配置">調整介面</button></div>
@@ -853,7 +856,6 @@
 <div id="start" class="overlay">
   <div class="panel title">
     <!-- v0.9.137 使用者定：起始頁的聲音開關，放在面板右上角（不佔最下一行，外文那一行本來就滿了） -->
-    <span class="soundrow"><span class="dim" data-en="Sound" data-ja="音">聲音</span><span class="seg" title="遊戲裡按 N 也能開關" data-en-title="Press N in the game to switch it too" data-ja-title="ゲーム中も N で切り替えられる"><button data-sound="on" class="on" data-en="On" data-ja="オン">開</button><button data-sound="off" data-en="Off" data-ja="オフ">關</button></span></span>
     <!-- v0.9.187 起始頁的字級（甲）：電腦上放在右上角、聲音開關的下一行（那裡在字標旁邊，本來是空的，不加高起始頁）；窄的、矮的畫面（手機）收起這一份，改用最下一行那一份（#start-text-row-foot）。兩份同一個設定（textsize.js 的 rows()） -->
     <span class="tsrow tsrow-top" id="start-text-row"><span class="dim" data-en="Text size" data-ja="文字の大きさ">字級</span><span class="seg" id="start-textsize" data-noconv title="只放大字；遊戲裡按 Esc，在暫停面板也能換" data-en-title="Only the words grow; in the game, press Esc to change it in the pause panel too" data-ja-title="大きくなるのは文字だけ。ゲーム中も Esc で一時停止パネルから変えられる"></span></span>
     <!-- v0.9.44 起始頁的標題換成完整的字標（使用者定）：圖＋直書「墨畫蒼生」＋InkWild＋朱印「寫意」（字已轉外框）。
@@ -876,17 +878,19 @@
         <p class="lore" data-en="A bird <span data-han>鳥</span> resting on a mountain <span data-han>山</span>: that is an island, <span data-han>島</span>. A sheet of paper fell onto the sea, and its words came alive.<br>You are one of them: <span data-han>人</span>, a person, empty-handed. Survive one night. Then another." data-ja="鳥が山に棲む、それが島。一枚の紙が海に落ち、紙の上の字が生きはじめた。<br>あなたはそのひとつ、「人」。素手のまま。一夜を越え、また一夜を越えよ。">鳥棲於山，是為島。一張紙落在海上，紙上的字活了。<br>你是其中的一個「人」，赤手空拳。撐過一夜，再撐過一夜。</p>
         <p id="demo-note" class="demo-note hidden"></p>
       </div>
-      <div class="bookwrap">
-        <button id="btn-help" class="book" title="遊戲裡按 H 也翻得開" data-en-title="Press H in the game to open it too" data-ja-title="ゲーム中に H を押しても開ける"><span class="slip" data-en="Survival<br>Notes" data-ja="生存の道">生存之道</span></button>
-        <span class="dim small" data-en="Not sure where to begin? Open it.<br>In the game, H opens it too." data-ja="何から始めればいいかわからなければ、開いてみよう<br>ゲーム中は H でも開ける">不知從何下手，就翻開它<br>遊戲裡按 H 也翻得開</span>
-      </div>
     </div>
     <!-- v0.9.68 使用者定：八格存檔收進右邊的「存檔」鈕，點開才看得到；左邊是「繼續遊戲」 -->
-    <div class="saverow">
-      <div id="live" class="live-card empty"></div>
+    <!-- 畫風試做（src/style-demo.js）：起始頁先只給選單，點「新的一局」才攤開難度、種子、落筆（還沒有存檔時直接攤開） -->
+    <nav class="sd-menu" aria-label="主選單">
+      <div class="saverow"><div id="live" class="live-card empty"></div></div>
+      <button id="sd-new" class="sd-item" type="button" aria-expanded="false" data-en="New game" data-ja="新しく始める">新的一局</button>
       <button id="btn-saves" class="stack" title="八格存檔點：讀一格、挑一格落筆、匯出、匯入、刪" data-en-title="Eight save slots: load one, pick one to begin in, export, import, delete" data-ja-title="八つのセーブスロット：ロード、書きはじめるスロットを選ぶ、書き出す、取り込む、削除"><b data-en="Saves" data-ja="セーブ">存檔</b><small id="saves-count"></small></button>
-    </div>
+      <button id="btn-help" class="book" title="遊戲裡按 H 也翻得開" data-en-title="Press H in the game to open it too" data-ja-title="ゲーム中に H を押しても開ける"><span class="slip" data-en="Survival Notes" data-ja="生存の道">生存之道</span></button>
+      <div class="sd-pair"><button id="btn-ach" class="seal" title="成就跟著人走：哪一格、哪一局拿到的都算" data-en-title="Achievements belong to you, not to a save: whichever slot or game you earn them in, they count" data-ja-title="実績はあなたについてくる：どのスロット、どの一局で取っても数える"><span data-en="Achievements" data-ja="実績">成就</span></button><button id="btn-lhb" class="bang" title="龍虎榜：斃共工的那一刻停錶，照用時排；四個難度各一榜，一局記在它開過的最低難度" data-en-title="Hall of Legends: the clock stops the moment Gonggong falls, ranked by time; one board per difficulty, each game on the lowest it was played on" data-ja-title="天下番付：共工を倒した瞬間に時計を止め、かかった時間で並べる。難易度ごとに部が分かれ、一局は選んだいちばん低い難易度の部に載る"><span data-en="Hall of Legends" data-ja="天下番付">龍虎榜</span></button></div>
+    </nav>
     <p id="backup-note" class="backup-note hidden"><span></span> <button class="ghost" data-en="Got it" data-ja="わかった">知道了</button></p>
+    <section id="sd-card" class="sd-card" aria-label="新的一局">
+      <h2 class="sd-cardh" data-en="New game" data-ja="新しく始める">新的一局</h2>
     <div class="diffbox">
       <span class="dim lab" data-en="Difficulty" data-ja="難易度">難度</span>
       <div class="difftabs">
@@ -898,13 +902,15 @@
       <label class="seed"><span class="dim" data-en="World seed" data-ja="ワールドシード">世界種子</span> <input id="seed" type="text" maxlength="12"> <button id="seed-rand" class="ghost seedrand on" type="button" aria-pressed="true" title="隨機種子：欄位空著，開局時才抽島號；要衝榜一定得是隨機種子" data-en="Random" data-ja="ランダム" data-en-title="Random seed: leave the box empty and the island is drawn when the game begins. A ranked game must use a random seed" data-ja-title="ランダムシード：欄を空けておけば、始めるときに島を引く。ランク戦はかならずランダムシード">隨機</button></label>
       <button id="btn-rush" class="ghost rushbtn hidden" type="button" aria-pressed="false"></button>
       <button id="btn-new" class="brush" data-en="Begin" data-ja="書きはじめる">落筆</button>
-      <button id="btn-ach" class="seal" title="成就跟著人走：哪一格、哪一局拿到的都算" data-en-title="Achievements belong to you, not to a save: whichever slot or game you earn them in, they count" data-ja-title="実績はあなたについてくる：どのスロット、どの一局で取っても数える"><span data-en="Achievements" data-ja="実績">成就</span></button>
-      <button id="btn-lhb" class="bang" title="龍虎榜：斃共工的那一刻停錶，照用時排；四個難度各一榜，一局記在它開過的最低難度" data-en-title="Hall of Legends: the clock stops the moment Gonggong falls, ranked by time; one board per difficulty, each game on the lowest it was played on" data-ja-title="天下番付：共工を倒した瞬間に時計を止め、かかった時間で並べる。難易度ごとに部が分かれ、一局は選んだいちばん低い難易度の部に載る"><span data-en="Hall of<br>Legends" data-ja="天下番付">龍虎榜</span></button>
+      
+      
       <span id="new-hint" class="dim small new-hint"></span>
     </div>
+    </section>
     <div class="row footrow">
       <span class="langrow"><span class="dim" data-en="Text" data-ja="言語">文字</span><span class="seg" data-noconv data-han data-en-title="Switch any time in the game with Esc" data-ja-title="ゲーム中も Esc でいつでも切り替えられる"><button data-lang="hant" class="on">繁體</button><button data-lang="hans">简体</button><button data-enlang="en">English</button><button data-jalang="ja" lang="ja">日本語</button></span><span class="dim small zh-only">遊戲裡也能隨時換（Esc）</span></span>
       <span class="dim small keys"><span class="zh-only">WASD 走 · E 取 · F 放 · C 製作 · R 睡 · H 幫助</span><span class="en-only">E take · F place · C craft · R sleep · H help</span><span class="ja-only">E 取る · F 置く · C 製作 · R 眠る · H ヘルプ</span></span><span class="langrow tsrow tsrow-foot" id="start-text-row-foot"><span class="dim" data-en="Text size" data-ja="文字の大きさ">字級</span><span class="seg" id="start-textsize-foot" data-noconv title="只放大字；遊戲裡按 Esc，在暫停面板也能換" data-en-title="Only the words grow; in the game, press Esc to change it in the pause panel too" data-ja-title="大きくなるのは文字だけ。ゲーム中も Esc で一時停止パネルから変えられる"></span></span><button id="btn-pad" class="ghost padbtn" title="手柄的讀數、布局、教一遍（v0.9.74 試做）" data-en-title="Gamepad readout, layout and a short setup (trial, v0.9.74)" data-ja-title="ゲームパッドの読み取り値・配置・設定のやり直し（v0.9.74 試作）" data-en="Gamepad" data-ja="ゲームパッド">手柄</button>
+      <span class="soundrow"><span class="dim" data-en="Sound" data-ja="音">聲音</span><span class="seg" title="遊戲裡按 N 也能開關" data-en-title="Press N in the game to switch it too" data-ja-title="ゲーム中も N で切り替えられる"><button data-sound="on" class="on" data-en="On" data-ja="オン">開</button><button data-sound="off" data-en="Off" data-ja="オフ">關</button></span></span>   <!-- 畫風試做：聲音開關從右上角挪到最下一行 -->
       <button id="btn-say" class="bubble say" title="哪裡好玩、哪裡無聊、哪裡卡住，都可以說給開發的人聽" data-en-title="What is fun, what is dull, where you got stuck: tell the developer" data-ja-title="面白いところ、退屈なところ、詰まったところ、開発者に聞かせてほしい"><b data-en="Feedback" data-ja="ご意見">吐槽</b><small class="zh-only">說給開發的人聽</small></button>
     </div>
   </div>
@@ -937,6 +943,8 @@
 <script src="src/util.js"></script>
 <script src="src/en.js"></script>
 <script src="src/textsize.js"></script>
+<script src="src/style-demo-bg.js"></script>
+<script src="src/style-demo.js"></script>   <!-- 畫風試做 -->
 <script src="src/keys.js"></script>   <!-- v0.9.161 改鍵：要比 game.js、pad.js 先接住按鍵，也要比 i18n.js 先換字 -->
 <script src="src/glyphs.js"></script>
 <script src="src/ja-data.js"></script>
