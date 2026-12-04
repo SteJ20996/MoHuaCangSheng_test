@@ -1653,3 +1653,50 @@ html.rows-dx #hud #bottom > .rowline { position: relative; left: var(--rows-dx);
 #craft.narrow .recipe { grid-template-columns: calc(150px * var(--fs, 1)) minmax(0, 1fr); } #craft.narrow .recipe .note { display: none; } #craft.narrow .recipe .needs span { white-space: normal; }
 #craft.narrow .recipe.choose .btns { grid-column: 1 / -1; }   /* 選方向的那一排佔整列（英文的鎢鋼戈那種長名字的鈕才放得下）；第一欄固定寬，跨欄的鈕才不會把它撐到整列、擠掉材料那一欄 */
 html.lang-ja .recipe .sta { white-space: normal; }   /* 「31 段が要る」比力那一欄寬：在欄裡折行，不溢到說明上 */   /* 衣甲的數那一塊：字放大時行距收一點（130% 時 1.4），左下角那一列才不會長到按鍵說明上 */   /* v0.9.184 電腦上底下兩排讓開左邊那一列（game.js 的 placeLeft()） */
+
+/* v0.9.186 使用者：「手機版五維縱向排列」（docs/DAILY.md〈二百六十六〉）——觸控的介面（手機橫拿、直拿轉橫、平板）五維一條疊一條：
+   每條是橫的，照現在的數由左往右填色、刻度照舊四段（直的三道），名字與數寫在條上（「命 100」；上限不是一百時「力(115) 94」，熱寫在暖的數後面）；
+   數字那一段固定三位寬（.vn），一百掉到九十九時條不會變窄。衣甲六格排成兩欄、放在五維右邊：五維多寬（字級、語言、上限、熱）由 game.js 的 placeWorn() 寫進 --vit-w。
+   衣甲跟五維的底邊對齊（--worn-dy 是五維比衣甲高多少）：頂上讓給狀態列——字放大時狀態列折成兩行，往下長到 62 點左右，衣甲頂在 56 會被它蓋到。
+   電腦照舊是五條直條並排、名字在底下（只動這三種觸控的排法）。 */
+html #vitals .bar > span > span.vn { font-size: inherit; letter-spacing: inherit; }   /* 數跟名字一樣大（英文那條 #vitals .bar span 13 點的舊規矩會連它一起縮） */
+@media (max-height: 500px) {
+  html:root #vitals, html:root.lang-en #vitals { flex-direction: column; gap: calc(5px * var(--fs, 1)); align-items: stretch; }
+  html:root #vitals .bar { width: auto; height: auto; display: flex; align-items: center; padding: 1px 16px 1px 12px; overflow: hidden; }
+  html:root #vitals .bar::after { background-size: 2px 100%; background-position: 25% 0, 50% 0, 75% 0; opacity: .4; }
+  html:root #vitals .bar > div { left: 3px; top: 3px; bottom: 3px; right: auto; height: auto; width: calc((100% - 6px) * var(--p, 0.3)); opacity: .5; transition: width .25s ease; }
+  html:root #vitals .bar > span { position: relative; z-index: 1; top: auto; left: auto; transform: none; margin: 0; min-width: 0; background: none; padding: 0; border-radius: 0; font-size: 26px; line-height: 1.12; letter-spacing: -.02em; text-align: left; }
+  html:root #vitals .bar > span br { display: none; }
+  html:root #vitals .bar > span .vn { display: inline-block; min-width: 1.75em; margin-left: .3em; text-align: right; }
+  html:root #vitals .bar > span small, html:root.lang-en #vitals .bar > span small { display: inline; margin: 0 0 0 .3em; }
+  html:root #vitals .bar > span small.vmax, html:root.lang-en #vitals .bar > span small.vmax { margin-left: 0; }
+  html:root #wornwrap { top: calc((56px + env(safe-area-inset-top, 0px)) / .5 + var(--worn-dy, 0px)); left: calc((12px + env(safe-area-inset-left, 0px)) / .5 + var(--vit-w, 120px) + 12px); width: auto; }
+  html:root #worn { flex-direction: row; align-items: flex-start; }
+  html:root #worn .wornrow { flex-direction: column; }
+}
+html.rot #vitals, html.rot.lang-en #vitals { flex-direction: column; gap: calc(5px * var(--fs, 1)); align-items: stretch; }
+html.rot #vitals .bar { width: auto; height: auto; display: flex; align-items: center; padding: 1px 16px 1px 12px; overflow: hidden; }
+html.rot #vitals .bar::after { background-size: 2px 100%; background-position: 25% 0, 50% 0, 75% 0; opacity: .4; }
+html.rot #vitals .bar > div { left: 3px; top: 3px; bottom: 3px; right: auto; height: auto; width: calc((100% - 6px) * var(--p, 0.3)); opacity: .5; transition: width .25s ease; }
+html.rot #vitals .bar > span { position: relative; z-index: 1; top: auto; left: auto; transform: none; margin: 0; min-width: 0; background: none; padding: 0; border-radius: 0; font-size: 26px; line-height: 1.12; letter-spacing: -.02em; text-align: left; }
+html.rot #vitals .bar > span br { display: none; }
+html.rot #vitals .bar > span .vn { display: inline-block; min-width: 1.75em; margin-left: .3em; text-align: right; }
+html.rot #vitals .bar > span small, html.rot.lang-en #vitals .bar > span small { display: inline; margin: 0 0 0 .3em; }
+html.rot #vitals .bar > span small.vmax, html.rot.lang-en #vitals .bar > span small.vmax { margin-left: 0; }
+html.rot #wornwrap { top: calc((56px + env(safe-area-inset-top, 0px)) / .5 + var(--worn-dy, 0px)); left: calc((12px + env(safe-area-inset-left, 0px)) / .5 + var(--vit-w, 120px) + 12px); width: auto; }
+html.rot #worn { flex-direction: row; align-items: flex-start; }
+html.rot #worn .wornrow { flex-direction: column; }
+@media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) {
+  html:not(.rot) #vitals, html:not(.rot).lang-en #vitals { flex-direction: column; gap: calc(5px * var(--fs, 1)); align-items: stretch; }
+  html:not(.rot) #vitals .bar { width: auto; height: auto; display: flex; align-items: center; padding: 1px 16px 1px 12px; overflow: hidden; }
+  html:not(.rot) #vitals .bar::after { background-size: 2px 100%; background-position: 25% 0, 50% 0, 75% 0; opacity: .4; }
+  html:not(.rot) #vitals .bar > div { left: 3px; top: 3px; bottom: 3px; right: auto; height: auto; width: calc((100% - 6px) * var(--p, 0.3)); opacity: .5; transition: width .25s ease; }
+  html:not(.rot) #vitals .bar > span { position: relative; z-index: 1; top: auto; left: auto; transform: none; margin: 0; min-width: 0; background: none; padding: 0; border-radius: 0; font-size: 26px; line-height: 1.12; letter-spacing: -.02em; text-align: left; }
+  html:not(.rot) #vitals .bar > span br { display: none; }
+  html:not(.rot) #vitals .bar > span .vn { display: inline-block; min-width: 1.75em; margin-left: .3em; text-align: right; }
+  html:not(.rot) #vitals .bar > span small, html:not(.rot).lang-en #vitals .bar > span small { display: inline; margin: 0 0 0 .3em; }
+  html:not(.rot) #vitals .bar > span small.vmax, html:not(.rot).lang-en #vitals .bar > span small.vmax { margin-left: 0; }
+  html:not(.rot) #wornwrap { top: calc((52px + env(safe-area-inset-top, 0px)) / .5 + var(--worn-dy, 0px)); left: calc((12px + env(safe-area-inset-left, 0px)) / .5 + var(--vit-w, 120px) + 12px); width: auto; }
+  html:not(.rot) #worn { flex-direction: row; align-items: flex-start; }
+  html:not(.rot) #worn .wornrow { flex-direction: column; }
+}

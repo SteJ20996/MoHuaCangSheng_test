@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.185';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.186';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -8211,6 +8211,12 @@
       if (edge === -Infinity) return;
       const w = Math.floor((s.right - edge) / zoomOf(st)); if (w >= 140) { st.style.maxWidth = w + 'px'; this.statusCap = w; }
     }
+    placeWorn() {   // v0.9.186 觸控的介面五維直排（style.css 最後那段）：衣甲排在五維右邊、底邊對齊——五維多寬寫進 --vit-w、比衣甲高多少寫進 --worn-dy（五維自己的點數；衣甲跟它 zoom 一樣），變了才寫
+      const v = $('vitals'), ww = $('wornwrap'); if (!v || !ww) return;
+      const cs = getComputedStyle(v), w = Math.ceil(parseFloat(cs.width) || 0), dy = cs.flexDirection === 'column' ? Math.max(0, Math.round((parseFloat(cs.height) || 0) - (parseFloat(getComputedStyle(ww).height) || 0))) : 0, root = document.documentElement.style;
+      if (w > 0 && w !== this.vitW) { this.vitW = w; root.setProperty('--vit-w', w + 'px'); }
+      if (dy !== this.wornDy) { this.wornDy = dy; root.setProperty('--worn-dy', dy + 'px'); }
+    }
     placeMsg() {   // 電腦上（觸控鈕沒露出來；露出來時 src/fit.js 排）「面前」那一行寬到伸進同一高度的右上那排鈕、左邊的衣甲底下：照擋著的那幾塊限寬（中心不動，字多就往上折行）
       const now = performance.now(); if (this.msgAt && now - this.msgAt < 400) return; this.msgAt = now;
       const msg = $('msg'), tp = $('touchpad'); if (!msg) return;
@@ -8360,8 +8366,9 @@
         fill('hpfill', p.hp / p.hpMax); fill('foodfill', p.food / 100); fill('warmfill', p.warm / 100); fill('stafill', p.sta / p.staMax); fill('sanfill', p.san / 100);
         for (const [k, , v] of this.vitalFracs()) { const el = $(k + 'fill').parentNode; el.classList.toggle('warn', v < WARN_LIGHT); el.classList.toggle('low', v < WARN_POP); }   // 不到五成亮燈，不到四分之一轉紅
         const VL = EN.ja ? ['命', '飽', '暖', '力', '愜', '熱 '] : EN.on ? ['Life', 'Food', 'Warm', 'Stam', 'Ease', 'heat '] : ['命', '飽', '暖', '力', '愜', '熱 '];   // v0.9.94 日文照漢字   // v0.9.82 英文的數值條
-        const VT = (i, v, mx) => VL[i] + (Math.round(mx) !== 100 ? '<small class="vmax">(' + Math.round(mx) + ')</small>' : '') + '<br>' + Math.round(v);   // v0.9.150 使用者定：上限不是一百時第一行寫上限「力(115)」、第二行是現在的數；浮條照現在÷上限、刻度照舊四段
+        const VT = (i, v, mx) => VL[i] + (Math.round(mx) !== 100 ? '<small class="vmax">(' + Math.round(mx) + ')</small>' : '') + '<br><span class="vn">' + Math.round(v) + '</span>';   // v0.9.150 使用者定：上限不是一百時第一行寫上限「力(115)」、第二行是現在的數；浮條照現在÷上限、刻度照舊四段。v0.9.186 數包在 .vn 裡（觸控五維直排時跟名字同一行、固定三位寬）
         $('hplabel').innerHTML = VT(0, p.hp, p.hpMax); $('foodlabel').innerHTML = VT(1, p.food, 100); $('warmlabel').innerHTML = VT(2, p.warm, 100) + (p.heatT > 0 ? '<small>' + VL[5] + Math.ceil(p.heatT) + '</small>' : ''); $('stalabel').innerHTML = VT(3, p.sta, p.staMax); $('sanlabel').innerHTML = VT(4, p.san, 100);
+        this.placeWorn();
         const nn = this.nightNo();
         const d0 = this.day() - 1;   // v0.9.16 曆法：月日與節氣，候名放在指著時的提示裡
         if (EN.ja) $('status').innerHTML = this.statusJa(d0, nn); else if (EN.on) $('status').innerHTML = this.statusEn(d0, nn); else $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (CAL.festival(d0) ? ' · <b class="fest">' + G.FESTS[CAL.festival(d0)].name + '</b>' : '') + '</span> &nbsp;' + this.shichen() + ' ' + (this.daylight() > 0.5 ? '日' : '月') + this.weatherLabel() + (this.isNight() ? '<span class="dim">（第 ' + nn + ' 夜' + (nn >= this.diff.ghost ? '，魄夜' : '') + '）</span>' : '') + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName() + this.roomLabel() + this.shelterMark()) + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span>' : '') + (this.mealOn() ? ' &nbsp;·&nbsp; <span class="dim" title="' + G.MEALS[p.meal.k].text + '">食 · ' + G.MEALS[p.meal.k].dish + '</span>' : '') + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span>';

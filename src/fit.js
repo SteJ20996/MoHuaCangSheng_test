@@ -87,6 +87,7 @@
     return o;
   }
   function measure() {
+    { const g = window.XIEYI && window.XIEYI.game; if (g && g.placeWorn) g.placeWorn(); }   // v0.9.186 五維直排：衣甲照五維現在多寬多高擺好再量（試字級時 #hud 的 --fs 剛換，HUD 還沒重畫）
     const [W, H] = viewSize(), m = { W, H, hud: [], fixed: [] };
     for (const sel of HUD) for (const el of document.querySelectorAll(sel)) if (seen(el) && !(el.closest && el.closest('#touchpad'))) m.hud.push({ k: sel, r: vr(el), w: HEAVY[sel] || 1 });
     { let u = null; document.querySelectorAll('#vitals, #vitals *').forEach(el => { if (seen(el)) { const b = vr(el); if (b[2] - b[0] > 1) u = union([u, b].filter(Boolean)); } }); if (u) m.hud.push({ k: '#vitals', r: u }); }
