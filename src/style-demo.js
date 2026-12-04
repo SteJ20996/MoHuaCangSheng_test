@@ -13,12 +13,14 @@
   const getS = (k, d, ok) => { try { const v = localStorage.getItem(k); return ok.indexOf(v) >= 0 ? v : d; } catch (e) { return d; } };
   const putS = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* 無痕 */ } };
   // hbar：左上角五維排成橫條（2026-12-04 使用者：「我主要想調整遊戲內部的左上區域」；接著「保持縱向也行」，預設改回直條）
-  // seal：紅印怎麼擺（使用者：「但是印章這個能不能改」）——corner 小印蓋在五維紙籤右上角（預設）、sign 挪到右下角當落款、none 不要、orig 原樣
-  const SEALS = ['corner', 'sign', 'none', 'orig'];
+  // seal：紅印怎麼擺（使用者：「但是印章這個能不能改」）——bl 左下角（預設，使用者：「印章可不可以換到左下角」，像畫上的壓角章）、corner 小印蓋在五維紙籤右上角、sign 挪到右下角當落款、none 不要、orig 原樣
+  const SEALS = ['bl', 'corner', 'sign', 'none', 'orig'];
+  // vmode：五維怎麼畫——ring 圈環（預設；使用者：「我喜歡乙的左上角圈環替代長條的表現形式」，照樣稿乙：五個圈一排、字在圈心、數在圈下）、col 直條、row 橫條
+  const VMODES = ['ring', 'col', 'row'];
   // 2026-12-04 使用者：「其他類似類型遊戲的介面有出現遊戲名嗎……如果合適並能優化整個介面，我們就不需要這個印章了」——
   // 同類的生存建造遊戲（Don't Starve、Terraria、Valheim、Stardew Valley、Minecraft）遊戲中的介面都不放遊戲名；會放遊戲名的是拍照模式與截圖，
-  // 而且多半做成可以關的選項（一律自動蓋上、又蓋得大的，玩家會嫌）。所以介面上預設不要印，改成截圖時在右下角蓋一方小印（shotSeal，可關）。
-  const S = window.XIEYI_STYLE = { on: get(KEY, true), wash: get(WKEY, true), hbar: get('xieyi.sdhbar', false), seal: getS('xieyi.sdseal', 'none', SEALS), shotSeal: get('xieyi.sdshot', true), keysOpen: false };
+  // 而且多半做成可以關的選項（一律自動蓋上、又蓋得大的，玩家會嫌）。所以截圖時蓋一方小印（shotSeal，可關）；介面上那方印後來使用者要擺在左下角（bl），截圖的印跟著蓋在同一角。
+  const S = window.XIEYI_STYLE = { on: get(KEY, true), wash: get(WKEY, true), vmode: getS('xieyi.sdvit', 'ring', VMODES), seal: getS('xieyi.sdseal2', 'bl', SEALS), shotSeal: get('xieyi.sdshot', true), keysOpen: false };
 
   // —— 地上的字：草、沙、礫、路淡成淡墨、小一點（〔不透明倍數, 大小倍數〕）；樹林、山石照舊濃墨
   S.light = { '草': [0.55, 0.92], '沙': [0.6, 0.92], '礫': [0.62, 0.92], '路': [0.72, 0.95] };
@@ -79,22 +81,31 @@
     html.style.setProperty('--sdz', k.toFixed(3));
   }
 
+  // 山海衣開關（使用者要印擱左下角之後，左下只留印）：試做的電腦畫面上收進左邊那一列、接在衣甲的數底下；關掉試做或觸控時放回原處（#hud 裡、「下一步」前面）
+  function placeTotem() {
+    const ts = document.getElementById('totemswitch'), ww = document.getElementById('wornwrap'), hud = document.getElementById('hud'); if (!ts || !ww || !hud) return;
+    const fine = window.matchMedia && matchMedia('(pointer: fine)').matches, want = S.on && fine;
+    if (want && ts.parentNode !== ww) ww.appendChild(ts);
+    else if (!want && ts.parentNode === ww) hud.insertBefore(ts, document.getElementById('btn-next'));
+  }
   function applyOn() {
-    html.classList.toggle('sd', S.on);
+    html.classList.toggle('sd', S.on); placeTotem();
     const g = window.XIEYI && XIEYI.game, R = g && g.renderer; if (R && R.makePaper) { R.paper = R.makePaper(); R.pattern = null; }
     if (g) { g.hudSig = ''; g.nextY = null; }
     rows();
   }
   function rows() {
     const seg = (id, v) => { const b = document.getElementById(id); if (!b) return; for (const x of b.querySelectorAll('button')) x.classList.toggle('on', (x.dataset.v === '1') === v); };
-    seg('sd-style', S.on); seg('sd-wash', S.wash); seg('sd-wash-start', S.wash); seg('sd-vit', S.hbar);
+    seg('sd-style', S.on); seg('sd-wash', S.wash); seg('sd-wash-start', S.wash);
+    { const b = document.getElementById('sd-vit'); if (b) for (const x of b.querySelectorAll('button')) x.classList.toggle('on', x.dataset.v === S.vmode); }
     { const b = document.getElementById('sd-seal'); if (b) for (const x of b.querySelectorAll('button')) x.classList.toggle('on', x.dataset.v === S.seal); }
     seg('sd-shot', S.shotSeal);
   }
   S.set = function (on) { S.on = !!on; put(KEY, S.on); applyOn(); };
   S.setWash = function (on) { S.wash = !!on; put(WKEY, S.wash); rows(); };
+  S.hbar = S.vmode === 'row';
   S.setShotSeal = function (on) { S.shotSeal = !!on; put('xieyi.sdshot', S.shotSeal); rows(); };
-  // 截圖蓋印：一方朱文小印（紅字紅框，墨畫在右、蒼生在左），照截圖的短邊取大小，斜斜蓋在右下角；石章的崩口用幾百個小點擦掉；「乘」上去像印泥
+  // 截圖蓋印：一方朱文小印（紅字紅框，墨畫在右、蒼生在左），照截圖的短邊取大小，斜斜蓋在右下角（介面的印擺左下角時蓋在左下角）；石章的崩口用幾百個小點擦掉；「乘」上去像印泥
   S.stampShot = function (cv) {
     if (!S.on || !S.shotSeal || !cv || !cv.width) return;
     const x = cv.getContext('2d'), s = Math.max(44, Math.round(Math.min(cv.width, cv.height) * 0.07)), m = Math.round(s * 0.42);
@@ -108,12 +119,61 @@
     g.globalCompositeOperation = 'destination-out';
     for (let i = 0; i < s * 4; i++) { g.globalAlpha = 0.35 + r() * 0.65; g.beginPath(); g.arc(r() * s, r() * s, 0.3 + r() * s * 0.011, 0, 7); g.fill(); }
     g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-    x.save(); x.translate(cv.width - m - s / 2, cv.height - m - s / 2); x.rotate(-0.07); x.globalAlpha = 0.92; x.globalCompositeOperation = 'multiply'; x.drawImage(c, -s / 2, -s / 2); x.restore();
+    const left = S.seal === 'bl';
+    x.save(); x.translate(left ? m + s / 2 : cv.width - m - s / 2, cv.height - m - s / 2); x.rotate(left ? 0.06 : -0.07); x.globalAlpha = 0.92; x.globalCompositeOperation = 'multiply'; x.drawImage(c, -s / 2, -s / 2); x.restore();
   };
-  S.setSeal = function (v) { if (SEALS.indexOf(v) < 0) return; S.seal = v; putS('xieyi.sdseal', v); html.dataset.sdseal = v; rows(); const g = window.XIEYI && XIEYI.game; if (g) g.hudSig = ''; };
-  S.setHbar = function (on) { S.hbar = !!on; put('xieyi.sdhbar', S.hbar); html.classList.toggle('sd-hbar', S.hbar); rows(); vitH(); const g = window.XIEYI && XIEYI.game; if (g) g.hudSig = ''; };
+  S.setSeal = function (v) { if (SEALS.indexOf(v) < 0) return; S.seal = v; putS('xieyi.sdseal2', v); html.dataset.sdseal = v; rows(); const g = window.XIEYI && XIEYI.game; if (g) g.hudSig = ''; corners(); };
+  S.setVit = function (v) { if (VMODES.indexOf(v) < 0) return; S.vmode = v; S.hbar = v === 'row'; putS('xieyi.sdvit', v); html.classList.toggle('sd-hbar', v === 'row'); html.classList.toggle('sd-ring', v === 'ring'); rows(); vitH(); const g = window.XIEYI && XIEYI.game; if (g) g.hudSig = ''; };
+  S.setHbar = function (on) { S.setVit(on ? 'row' : 'col'); };   // 舊的開關（測試還用）
   // 左上角：衣甲接在五維那張紙籤底下，紙籤多高（字級、語言、上限都會變）量了寫進 --vit-h（五維自己的點數，跟衣甲同一個 zoom）
-  function vitH() { const v = document.getElementById('vitals'); if (!v) return; const h = Math.ceil(parseFloat(getComputedStyle(v).height) || 0); if (h > 0) html.style.setProperty('--vit-h', h + 'px'); }
+  function vitH() { const v = document.getElementById('vitals'); if (!v) return; const cs = getComputedStyle(v), h = Math.ceil(parseFloat(cs.height) || 0), w = Math.ceil(parseFloat(cs.width) || 0); if (h > 0) html.style.setProperty('--vit-h', h + 'px'); if (w > 0) html.style.setProperty('--vit-wr', w + 'px'); }   // --vit-wr：圈環那張紙籤多寬，衣甲照著排
+
+  // —— 右下角一張小籤（使用者：「右下角標上目前的難度等級，以及遊戲進度儲存情況」）：難度與四級裡第幾級；自動存檔（每十息寫開始頁的「繼續遊戲」，v0.9.41 起不寫八格）；
+  //    存檔點（暫停面板「存到」最近存進去的那一格，game.mark）。存檔照舊由遊戲自己存，這裡只包一層 save() 記下時刻與成敗
+  const LV = { story: 1, easy: 2, normal: 3, hard: 4 }, CN = ['', '一', '二', '三', '四', '五', '六', '七', '八'];
+  const hm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  let svEl = null, svSig = '';
+  function saveChip() {
+    if (svEl) return svEl; const hud = document.getElementById('hud'); if (!hud) return null;
+    svEl = document.createElement('div'); svEl.id = 'sd-save'; svEl.setAttribute('aria-live', 'polite');
+    svEl.innerHTML = '<div class="sv-diff"><span class="sv-k"></span><b></b><i class="sv-lv" aria-hidden="true"><s></s><s></s><s></s><s></s></i></div><div class="sv-auto"><span class="sv-dot" aria-hidden="true"></span><span class="sv-t"></span></div><div class="sv-mark"></div>';
+    hud.appendChild(svEl); return svEl;
+  }
+  function hookSave(g) {
+    if (!g || g.__sdSave) return; g.__sdSave = true; const orig = g.save;
+    g.save = function (slot) {
+      const r = orig.apply(this, arguments);
+      if (!slot && r !== undefined) { S.autoAt = Date.now(); S.autoOk = r === true; const d = svEl && svEl.querySelector('.sv-dot'); if (d && r === true) { d.classList.add('flash'); requestAnimationFrame(() => requestAnimationFrame(() => d.classList.remove('flash'))); } }
+      svSig = ''; chip(); return r;
+    };
+  }
+  function chip() {
+    const g = window.XIEYI && XIEYI.game, el = saveChip(); if (!el) return;
+    if (!g || !g.diff) { el.classList.add('sv-off'); return; } el.classList.remove('sv-off'); hookSave(g);
+    const lv = LV[g.diff.key] || 0, name = tn(g.diff.name); let auto, bad = false;
+    if (g.tabGone || (g.ownsSave && !g.ownsSave())) { auto = tr('別的分頁接手了，這裡不再存', 'Another tab took over: not saving here', '別のタブが引き継いだ：ここでは保存しない'); bad = true; }
+    else if (S.autoOk === false) { auto = tr('存不進去', 'Couldn’t save', '保存できない'); bad = true; }
+    else if (S.autoAt) auto = tr('自動存檔 ' + hm(S.autoAt), 'Saved ' + hm(S.autoAt), '自動保存 ' + hm(S.autoAt));
+    else auto = tr('自動存檔：每十息', 'Autosave: every 10 s', '自動保存：十秒ごと');
+    const m = g.mark && g.mark.n;   // 存檔點的時刻寫在暫停面板「存到」那幾格上，這裡只寫哪一格（英文不然太寬，1024 寬的畫面會擠到底下那排）
+    const mark = g.test ? tr('測試格', 'Test slot', 'テストスロット') : m ? tr('存檔點：第' + CN[m] + '格', 'Save point: slot ' + m, 'セーブ地点：スロット' + m) : tr('存檔點：還沒有', 'No save point yet', 'セーブ地点：まだない');
+    const sig = [lv, name, auto, bad, mark, !!m, tr('難度', '', '難易度')].join('|'); if (sig === svSig) { corners(); return; } svSig = sig;
+    el.querySelector('.sv-k').textContent = tr('難度', '', '難易度'); el.querySelector('.sv-diff b').textContent = name;   // 英文只寫名字與四格（Mortal Realm 已經夠長）
+    el.querySelectorAll('.sv-lv s').forEach((x, i) => x.classList.toggle('on', i < lv));
+    el.querySelector('.sv-t').textContent = auto; el.querySelector('.sv-auto').classList.toggle('bad', bad);
+    const mk = el.querySelector('.sv-mark'); mk.textContent = mark; mk.classList.toggle('none', !m && !g.test);
+    corners();
+  }
+  // 底下那排（具欄＋囊）在 1500–1700 寬的畫面上一排拉到快碰兩邊：照左下的印、右下的小籤量了留出兩角（--sd-padL／--sd-padR），排不下就折成兩行
+  function corners() {
+    const fine = window.matchMedia && matchMedia('(pointer: fine)').matches; if (!fine || !S.on) { html.style.removeProperty('--sd-padL'); html.style.removeProperty('--sd-padR'); return; }
+    const seal = document.getElementById('seal'), sr = S.seal === 'bl' && seal && seal.getClientRects().length && getComputedStyle(seal).display !== 'none' ? seal.getBoundingClientRect() : null;
+    const vr = svEl && svEl.getClientRects().length && !svEl.classList.contains('sv-off') ? svEl.getBoundingClientRect() : null;
+    const L = sr ? Math.ceil(sr.right + 14) : 16, R = vr ? Math.ceil(innerWidth - vr.left + 14) : 16;
+    if (html.style.getPropertyValue('--sd-padL') !== L + 'px') html.style.setProperty('--sd-padL', L + 'px');
+    if (html.style.getPropertyValue('--sd-padR') !== R + 'px') html.style.setProperty('--sd-padR', R + 'px');
+    html.classList.toggle('sd-asym', innerWidth >= 1800);   // 寬的畫面兩角各留各的（底下那排照舊一排排得下，不折兩行）；窄的兩邊留一樣寬，「面前」那一行才在正中、不往左邊那一列擠
+  }
 
   // —— 起始頁：先只給選單；點「新的一局」才出難度、種子、落筆（還沒有存檔時直接攤開）
   function startPage() {
@@ -147,19 +207,25 @@
     }
     const tut = !!(window.TUT && TUT.step);
     html.classList.toggle('sd-keys', S.keysOpen || tut);
-    const chip = document.getElementById('sd-keys'); if (chip) chip.setAttribute('aria-expanded', S.keysOpen ? 'true' : 'false');
+    const kc = document.getElementById('sd-keys'); if (kc) kc.setAttribute('aria-expanded', S.keysOpen ? 'true' : 'false');
+    chip();
   }
 
   function wire() {
-    hudScale(); window.addEventListener('resize', hudScale);
+    hudScale(); window.addEventListener('resize', () => { hudScale(); corners(); });
+    // 右上那四顆鈕（暫停、地圖、農書、吐槽）跟四顆珠合成一塊（使用者：「放到四顆珠正上方並優化表現形式」）：#sd-dock 包住 .hudbtns 與 #jingbeads，鈕在上、珠在下；
+    // 試做關掉或觸控時 #sd-dock 是 display: contents，排法照舊（鈕照舊排在右上那一欄最後，style.css 的 order: 9）
+    { const top = document.getElementById('topright'), hb = top && top.querySelector('.hudbtns'), jb = document.getElementById('jingbeads');
+      if (top && hb && jb && !document.getElementById('sd-dock')) { const d = document.createElement('div'); d.id = 'sd-dock'; top.insertBefore(d, jb); d.appendChild(hb); d.appendChild(jb); } }
     applyOn(); startPage();
     { const b = document.getElementById('sd-seal'); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) S.setSeal(x.dataset.v); }); }
-    for (const [id, fn] of [['sd-style', S.set], ['sd-wash', S.setWash], ['sd-wash-start', S.setWash], ['sd-vit', S.setHbar], ['sd-shot', S.setShotSeal]]) { const b = document.getElementById(id); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) fn(x.dataset.v === '1'); }); }
-    const chip = document.getElementById('sd-keys'); if (chip) chip.addEventListener('click', () => { S.keysOpen = !S.keysOpen; tick(); });
+    for (const [id, fn] of [['sd-style', S.set], ['sd-wash', S.setWash], ['sd-wash-start', S.setWash], ['sd-shot', S.setShotSeal]]) { const b = document.getElementById(id); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) fn(x.dataset.v === '1'); }); }
+    { const b = document.getElementById('sd-vit'); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) S.setVit(x.dataset.v); }); }
+    const kc = document.getElementById('sd-keys'); if (kc) kc.addEventListener('click', () => { S.keysOpen = !S.keysOpen; tick(); });
     setInterval(tick, 700); tick();
-    { const v = document.getElementById('vitals'); if (v && window.ResizeObserver) new ResizeObserver(vitH).observe(v); vitH(); }
+    { const v = document.getElementById('vitals'); if (v && window.ResizeObserver) new ResizeObserver(vitH).observe(v, { box: 'border-box' }); vitH(); }   // 量外框：字級只放大內距時內容不變，量內容會漏掉
   }
-  html.classList.add('sd-start'); if (S.on) html.classList.add('sd'); if (S.hbar) html.classList.add('sd-hbar'); html.dataset.sdseal = S.seal;
+  html.classList.add('sd-start'); if (S.on) html.classList.add('sd'); html.classList.toggle('sd-hbar', S.vmode === 'row'); html.classList.toggle('sd-ring', S.vmode === 'ring'); html.dataset.sdseal = S.seal;
   if (window.XIEYI_SD_BG) html.style.setProperty('--sd-bg', 'url("' + window.XIEYI_SD_BG + '")');
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
   S.T = T3;

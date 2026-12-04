@@ -1997,39 +1997,41 @@ html.sd:not(.rot) #totemswitch { bottom: calc(118px + env(safe-area-inset-bottom
   html.sd.sd-hbar:not(.rot) #wornstats { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; padding: 6px 14px; background: var(--sd-slip); border: 1px solid var(--sd-line); box-shadow: 0 0 0 3px var(--sd-silk); }
   html.sd.sd-hbar:not(.rot) #wornstats .totem { grid-column: 1 / -1; }
   /* 直條 */
-  html.sd:not(.sd-hbar):not(.rot) #vitals { left: calc(18px + env(safe-area-inset-left, 0px)); top: calc(100px + env(safe-area-inset-top, 0px)); gap: calc(16px * var(--fs, 1)); padding: 14px 16px calc(18px + 44px * var(--fs, 1)); }
-  html.sd:not(.sd-hbar):not(.rot) #vitals .bar { width: 18px; height: 168px; border: 1px solid rgba(28,26,23,.42); border-radius: 9px; background: rgba(28,26,23,.06); }
-  html.sd:not(.sd-hbar):not(.rot) #vitals .bar > div { left: 2px; right: 2px; bottom: 2px; height: calc((100% - 4px) * var(--p, 0.3)); border-radius: 7px; opacity: .94; }
-  html.sd:not(.sd-hbar):not(.rot) #vitals .bar::after { left: 2px; right: 2px; top: 2px; bottom: 2px; }
-  html.sd:not(.sd-hbar):not(.rot) #vitals .bar > span { margin-top: 9px; font: 17px/1.25 var(--font); }
-  html.sd:not(.sd-hbar):not(.rot) #vitals .bar > span .vn { font-size: 14px; }
-  html.sd:not(.sd-hbar):not(.rot) #wornwrap { left: calc(18px + env(safe-area-inset-left, 0px)); width: var(--vit-w, 250px); top: calc(100px + var(--vit-h, 250px) + 14px + env(safe-area-inset-top, 0px)); }
-  html.sd:not(.sd-hbar):not(.rot) #wornstats { background: var(--sd-slip); border: 1px solid var(--sd-line); box-shadow: 0 0 0 3px var(--sd-silk); }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot) #vitals { left: calc(18px + env(safe-area-inset-left, 0px)); top: calc(100px + env(safe-area-inset-top, 0px)); gap: calc(16px * var(--fs, 1)); padding: 14px 16px calc(18px + 44px * var(--fs, 1)); }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot) #vitals .bar { width: 18px; height: 168px; border: 1px solid rgba(28,26,23,.42); border-radius: 9px; background: rgba(28,26,23,.06); }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot) #vitals .bar > div { left: 2px; right: 2px; bottom: 2px; height: calc((100% - 4px) * var(--p, 0.3)); border-radius: 7px; opacity: .94; }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot) #vitals .bar::after { left: 2px; right: 2px; top: 2px; bottom: 2px; }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot) #vitals .bar > span { margin-top: 9px; font: 17px/1.25 var(--font); }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot) #vitals .bar > span .vn { font-size: 14px; }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot) #wornwrap { left: calc(18px + env(safe-area-inset-left, 0px)); width: var(--vit-w, 250px); top: calc(100px + var(--vit-h, 250px) + 14px + env(safe-area-inset-top, 0px)); }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot) #wornstats { background: var(--sd-slip); border: 1px solid var(--sd-line); box-shadow: 0 0 0 3px var(--sd-silk); }
 }
 html.sd .slot.worn { background: rgba(251,246,234,.94); border: 1px solid rgba(28,26,23,.42); border-radius: 3px; }
 html.sd .slot.worn.empty { border-style: dashed; border-color: rgba(28,26,23,.3); }
 
-/* —— 五、紅印（2026-12-04 使用者：「保持縱向也行，但是印章這個能不能改」）：暫停面板「印」切四種——
-       小印（預設）：縮成一方朱文小印（紅字紅框、透出紙色，邊上有石章的崩口與飛白，#sd-stamp），斜斜蓋在五維紙籤的右上角、一半在紙籤外；
+/* —— 五、紅印（2026-12-04 使用者：「保持縱向也行，但是印章這個能不能改」）：暫停面板「印」切五種——
+       左下（預設；使用者：「印章可不可以換到左下角」）：一方朱文小印擱在畫面左下角，像畫上的壓角章，山海衣開關在它上面；觸控裝置左下是搖桿，照舊原樣；
+       小印：縮成一方朱文小印（紅字紅框、透出紙色，邊上有石章的崩口與飛白，#sd-stamp），斜斜蓋在五維紙籤的右上角、一半在紙籤外；
        落款：同一方小印挪到畫面右下角，像畫的落款；不要：拿掉；原樣：照舊那方大紅印擱在五維上面。
        字的位置照舊：墨畫在右、蒼生在左。不是原樣的三種，五維紙籤頂到左上角。 */
 @media (pointer: fine) {
   html.sd:not(.rot):not([data-sdseal="orig"]) #seal { width: 52px; height: 52px; padding: 4px 3px; background: #f6efdf; color: #b0362a; border: 3px solid #b0362a; border-radius: 4px 7px 3px 6px;
     box-shadow: 0 1px 3px rgba(60,45,20,.18); font: 700 20px/1 var(--font); filter: url(#sd-stamp); transform: rotate(-4deg); z-index: 2; pointer-events: none; }
-  html.sd:not(.sd-hbar):not(.rot):not([data-sdseal="orig"]) #vitals { top: calc(18px + env(safe-area-inset-top, 0px)); }
-  html.sd:not(.sd-hbar):not(.rot):not([data-sdseal="orig"]) #wornwrap { top: calc(18px + var(--vit-h, 250px) + 14px + env(safe-area-inset-top, 0px)); }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot):not([data-sdseal="orig"]) #vitals { top: calc(18px + env(safe-area-inset-top, 0px)); }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot):not([data-sdseal="orig"]) #wornwrap { top: calc(18px + var(--vit-h, 250px) + 14px + env(safe-area-inset-top, 0px)); }
   html.sd.sd-hbar:not(.rot):not([data-sdseal="orig"]) :is(#vitals, #wornwrap) { left: calc(18px + env(safe-area-inset-left, 0px)); }
   html.sd:not(.rot)[data-sdseal="corner"] #seal { left: calc(18px + var(--vit-w, 188px) - 12px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); }   /* 只壓到紙籤右邊那條空白（右內距 16 點），不蓋到條 */
   html.sd.sd-hbar:not(.rot)[data-sdseal="corner"] #seal { left: calc(18px + 382px - 12px + env(safe-area-inset-left, 0px)); }
   html.sd:not(.rot)[data-sdseal="sign"] #seal { left: auto; top: auto; right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   html.sd:not(.rot)[data-sdseal="none"] #seal { display: none; }
+  html.sd:not(.rot)[data-sdseal="bl"] #seal { left: calc(22px + env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* —— 六、右上角那排鈕（暫停、放大地圖、農書、吐槽）挪到狀態列底下（2026-12-04 使用者在截圖上畫的箭頭），經珠、魂環、膽氣跟在後面 —— */
 @media (pointer: fine) {
   html.sd:not(.rot) #topright > * { order: 2; }
   html.sd:not(.rot) #topright > #status { order: 0; }
-  html.sd:not(.rot) #topright > .hudbtns { order: 1; }
+  html.sd:not(.rot) #topright > #sd-dock { order: 1; }
 }
 /* 開始頁最下一行墊一條紙帶（往右漸淡）：聲音、淡彩那幾個開關落在海景上也看得清 */
 html.sd-start #start .footrow { margin-left: -120px; padding-left: 120px; margin-right: -72px; padding-right: 72px; padding-bottom: 10px; border-top: 1px solid transparent; border-image: linear-gradient(90deg, rgba(28,26,23,0) 0 6%, rgba(28,26,23,.16) 6% 55%, rgba(28,26,23,0) 72%) 1;
@@ -2043,3 +2045,98 @@ html.lang-ja.sd-start #start .panel .sd-card button.brush { letter-spacing: .2em
 #marks .toast.mk-meet.out { pointer-events: none; }
 @media (hover: hover) { #marks .toast.mk-meet:hover { border-color: #b4392a; } }
 #btn-next.mk-near::after, #topright .hudbtns button.mk-near::after { display: none; }   /* 名籤在旁邊：看不見的放大點擊區先收掉（game.js 的 markNear()） */
+
+/* —— 八、五維圈環（2026-12-04 使用者：「我喜歡乙的左上角圈環替代長條的表現形式」）：照樣稿乙——五個圈一排，字在圈心、數在圈下，紙籤在左上角；
+       圈照現在÷上限走一圈（遊戲寫的 --p），留四道細縫當刻度（照舊四段）；上限不是一百時（力(115)）上限寫在圈心字下；熱寫在數底下。
+       不到五成、不到四分之一照舊閃（換成圈外一圈光）。暫停面板「五維」切圈環／直條／橫條，只管滑鼠鍵盤的電腦。 */
+@property --p { syntax: '<number>'; inherits: true; initial-value: 0.3; }
+@keyframes sd-ring-warn { 0%, 100% { box-shadow: 0 0 0 0 rgba(224,162,60,0); } 6%, 26% { box-shadow: 0 0 0 3px rgba(224,162,60,.8), 0 0 12px 4px rgba(224,162,60,.5); } }
+@keyframes sd-ring-low { 0%, 100% { box-shadow: 0 0 0 0 rgba(180,57,42,0); } 10%, 42% { box-shadow: 0 0 0 3px rgba(180,57,42,.85), 0 0 14px 5px rgba(180,57,42,.55); } }
+@media (pointer: fine) {
+  html.sd.sd-ring:not(.rot) #vitals { left: calc(18px + env(safe-area-inset-left, 0px)); top: calc(18px + env(safe-area-inset-top, 0px)); flex-direction: row; align-items: flex-start; gap: 10px; padding: 11px 14px calc(11px + 20px * var(--fs, 1)); }
+  html.sd.sd-ring:not(.rot)[data-sdseal="orig"] #vitals { left: calc(104px + env(safe-area-inset-left, 0px)); }
+  html.sd.sd-ring:not(.rot) #vitals:has(.bar > span small:not(.vmax)) { padding-bottom: calc(11px + 38px * var(--fs, 1)); }
+  html.sd.sd-ring:not(.rot) #vitals .bar { width: 52px; height: 52px; border: 0; border-radius: 50%; background: rgba(251,246,234,.95); box-shadow: inset 0 0 0 1px rgba(28,26,23,.08); overflow: visible; animation: none; }
+  html.sd.sd-ring:not(.rot) #vitals .bar.warn { animation: sd-ring-warn 2s linear infinite; }
+  html.sd.sd-ring:not(.rot) #vitals .bar.low { animation: sd-ring-low 1s linear infinite; }
+  html.sd.sd-ring:not(.rot) #vitals .bar > div { left: 0; right: 0; top: 0; bottom: 0; width: auto; height: auto; border-radius: 50%; opacity: 1; transition: --p .3s ease;
+    background: conic-gradient(var(--rc, #4a4238) calc(var(--p, 0.3) * 360deg), rgba(28,26,23,.13) 0);
+    -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px)); }
+  html.sd.sd-ring:not(.rot) #vitals .bar::after { left: 0; right: 0; top: 0; bottom: 0; border-radius: 50%; opacity: 1; background: repeating-conic-gradient(from -1.5deg, rgba(251,246,234,.95) 0 3deg, transparent 3deg 90deg);
+    -webkit-mask: radial-gradient(circle closest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px)); mask: radial-gradient(circle closest-side, transparent calc(100% - 6px), #000 calc(100% - 5.5px)); }
+  html.sd.sd-ring:not(.rot) #vitals .bar.hp { --rc: #b4392a; } html.sd.sd-ring:not(.rot) #vitals .bar.food { --rc: #a88429; } html.sd.sd-ring:not(.rot) #vitals .bar.warm { --rc: #c4682c; }
+  html.sd.sd-ring:not(.rot) #vitals .bar.sta { --rc: #3f7350; } html.sd.sd-ring:not(.rot) #vitals .bar.san { --rc: #4a5a98; }
+  html.sd.sd-ring:not(.rot) #vitals .bar > span { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transform: none; margin: 0; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: none; border-radius: 50%; font: 19px/1 var(--font); color: var(--ink); pointer-events: none; }
+  html.sd.sd-ring.lang-en:not(.lang-ja):not(.rot) #vitals .bar > span { font: 13px/1 var(--ui); }   /* Life、Food……四個字母擠得進圈心 */
+  /* 圈的大小不跟字級放大（圈心那一個字放到 130% 也擠得進 44 點的圈心），整張紙籤照舊寬，不往正中「下一步」那邊長 */
+  html.sd.sd-ring:not(.rot) #vitals .bar > span br { display: none; }
+  html.sd.sd-ring:not(.rot) #vitals .bar > span .vn { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); font: 15px/1 var(--ui); color: #4a4238; white-space: nowrap; }
+  html.sd.sd-ring:not(.rot) #vitals .bar > span small.vmax { margin: 2px 0 0; font-size: 13px; line-height: 1; color: var(--dim); letter-spacing: 0; }
+  html.sd.sd-ring:not(.rot) #vitals .bar > span small:not(.vmax) { position: absolute; top: calc(100% + 23px); left: 50%; transform: translateX(-50%); font-size: 13px; line-height: 1.2; color: #a8521a; white-space: nowrap; }
+  /* 衣甲六格與身上的數（使用者：「左上的六甲和buff縮小 但是不要違和」）：跟五個圈裝進同一張紙籤——圈底下一道虛線，
+     六格排一列、跟五個圈一樣寬，格子矮一點（48 → 34 點）；使用者再要「整個長度縮短一點」：圈 58 → 52 點、間距與內距收一點（寬 372 → 約 328）；身上的數與山海衣開關用小字排在最底下，不再各自一張紙籤 */
+  html.sd.sd-ring:not(.rot) #vitals { border-bottom-left-radius: 0; border-bottom-right-radius: 0; clip-path: inset(-10px -10px 0 -10px); }
+  html.sd.sd-ring:not(.rot) #wornwrap { left: calc(18px + env(safe-area-inset-left, 0px)); top: calc(18px + var(--vit-h, 110px) + env(safe-area-inset-top, 0px)); width: var(--vit-wr, 370px); box-sizing: border-box; align-items: stretch; gap: 6px; padding: 8px 14px 8px;
+    background: var(--sd-slip); border: 1px solid var(--sd-line); border-top: 1px dashed rgba(28,26,23,.22); border-radius: 0 0 3px 3px; box-shadow: 0 0 0 4px var(--sd-silk), 0 8px 20px rgba(60,45,20,.16); clip-path: inset(0 -10px -34px -10px); }
+  html.sd.sd-ring:not(.rot)[data-sdseal="orig"] #wornwrap { left: calc(104px + env(safe-area-inset-left, 0px)); }
+  html.sd.sd-ring:not(.rot) #worn { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  html.sd.sd-ring:not(.rot) #worn .wornrow { display: contents; }
+  html.sd.sd-ring:not(.rot) #worn .slot.worn { width: auto; height: 34px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: rgba(255,251,242,.92); border-color: rgba(28,26,23,.3); }
+  html.sd.sd-ring:not(.rot) #worn .slot.worn.empty { background: rgba(255,251,242,.5); border-color: rgba(28,26,23,.24); }
+  html.sd.sd-ring:not(.rot) #worn .slot.worn .ch { font-size: 16px; line-height: 1; }
+  html.sd.sd-ring:not(.rot) #worn .slot.worn .ch.word { font-size: 15px; letter-spacing: 0; }
+  html.sd.sd-ring:not(.rot) #worn .slot.worn .ch.word.long { font-size: 13px; letter-spacing: -1px; }
+  html.sd.sd-ring:not(.rot) #worn .slot.worn .cost { font-size: 13px; line-height: 1; margin: 0; }
+  html.sd.sd-ring:not(.rot) #worn .slot.worn.empty .ch { font-size: 15px; }
+  html.sd.sd-ring:not(.rot) #wornstats { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; row-gap: 0; padding: 0 1px; background: none; border: 0; border-radius: 0; box-shadow: none; font: 13px/1.35 var(--font); }
+  html.sd.sd-ring:not(.rot) #wornstats .totem { grid-column: 1 / -1; }
+  html.sd.sd-ring:not(.rot) #wornwrap > #totemswitch { align-self: stretch; padding: 4px 1px 0; background: none; border: 0; border-top: 1px dashed rgba(28,26,23,.16); border-radius: 0; font-size: 13px; }
+  html.sd.sd-ring:not(.rot)[data-sdseal="corner"] #seal { left: calc(18px + var(--vit-wr, 360px) - 12px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); }
+}
+
+/* —— 九、四顆鈕併到四顆珠正上方（2026-12-04 使用者：「右上角原本四個按鈕……放到四顆珠正上方並優化表現形式」）：
+       暫停、地圖、農書、吐槽排成一條分段的鈕，跟底下那四顆珠裝在同一張紙籤裡（#sd-dock，style-demo.js 包起來），擱在狀態列與魂環之間；
+       暫停用朱字、吐槽淡一點；「放大地圖」在這裡只寫「地圖」（底下就是小地圖）。試做關掉、觸控：照舊。 */
+#sd-dock { display: contents; }
+#sd-dock > .hudbtns { order: 9; }
+#sd-dock .sd-big { display: inline; }
+@media (pointer: fine) {
+  html.sd:not(.rot) #topright > #sd-dock { display: flex; flex-direction: column; align-items: stretch; min-width: 202px; zoom: var(--hudz, 1); background: var(--sd-slip); border: 1px solid var(--sd-line); border-radius: 3px; box-shadow: 0 0 0 3px var(--sd-silk), 0 6px 16px rgba(60,45,20,.14); overflow: hidden; }
+  html.sd:not(.rot) #sd-dock > .hudbtns { zoom: 1; order: 0; display: grid; grid-template-columns: repeat(4, auto); justify-content: stretch; gap: 0; }
+  html.sd:not(.rot) #sd-dock .sd-big { display: none; }
+  html.sd:not(.rot) #sd-dock .hudbtns button { position: relative; display: flex; align-items: center; justify-content: center; padding: 8px 12px 7px; background: none; border: 0; border-radius: 0; box-shadow: none; font: 16px/1.15 var(--font); color: var(--ink); white-space: nowrap; opacity: 1; }
+  html.sd:not(.rot) #sd-dock .hudbtns button + button { border-left: 1px solid rgba(28,26,23,.13); }
+  html.sd:not(.rot) #sd-dock .hudbtns button#btn-pause { background: none; color: var(--red-2); }
+  html.sd:not(.rot) #sd-dock .hudbtns button.say { color: #6f6553; }
+  html.sd:not(.rot) #sd-dock .hudbtns button:hover, html.sd:not(.rot) #sd-dock .hudbtns button:focus-visible { color: var(--red-2); background: rgba(180,57,42,.07); outline: none; }
+  html.sd:not(.rot) #sd-dock .hudbtns button::before { content: ''; position: absolute; left: 26%; right: 26%; bottom: 3px; height: 2px; border-radius: 2px 1px 2px 1px; background: var(--red); transform: scaleX(0); transition: transform .15s ease; }
+  html.sd:not(.rot) #sd-dock .hudbtns button:hover::before, html.sd:not(.rot) #sd-dock .hudbtns button:focus-visible::before { transform: scaleX(1); }
+  html.sd:not(.rot) #sd-dock > #jingbeads { zoom: 1; width: auto; padding: 6px 10px 7px; border-top: 1px solid rgba(28,26,23,.13); }
+  html.sd:not(.rot) #sd-dock #jingbeads .pill { background: none; border: 0; padding: 0; border-radius: 0; }
+}
+
+/* —— 十、右下角那張小籤（2026-12-04 使用者：「右下角標上目前的難度等級，以及遊戲進度儲存情況」）：難度（四級裡第幾級畫成四格）、
+       自動存檔（每十息寫「繼續遊戲」，存好那一下圓點閃朱）、存檔點（暫停面板「存到」最近那一格）。字照 13 點以上；不接滑鼠，不擋點地上。
+       底下那排照兩角量出來的寬留空（--sd-padL／--sd-padR，style-demo.js 的 corners()），排不下就折兩行，不再壓到左下的印、右下的小籤。 */
+#sd-save { display: none; }
+@media (pointer: fine) {
+  html.sd:not(.rot) #sd-save { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; position: absolute; right: calc(22px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); zoom: var(--hudzb, 1); z-index: 1;
+    padding: 7px 12px 8px; background: var(--sd-slip); border: 1px solid var(--sd-line); border-radius: 3px; box-shadow: 0 0 0 3px var(--sd-silk), 0 4px 12px rgba(60,45,20,.12); pointer-events: none; color: var(--ink); white-space: nowrap; }
+  html.sd:not(.rot) #sd-save.sv-off { display: none; }
+  #sd-save .sv-diff { display: flex; align-items: center; gap: 7px; }
+  #sd-save .sv-k { font: 13px/1.3 var(--ui); color: #6f6553; }
+  #sd-save .sv-diff b { font: 400 17px/1.2 var(--font); color: var(--ink); }
+  #sd-save .sv-lv { display: inline-flex; gap: 2px; align-items: flex-end; }
+  #sd-save .sv-lv s { display: block; width: 5px; height: 12px; border-radius: 1px; background: rgba(28,26,23,.16); text-decoration: none; }
+  #sd-save .sv-lv s.on { background: var(--red); }
+  #sd-save .sv-auto, #sd-save .sv-mark { font: 13px/1.35 var(--ui); color: #4a4238; }
+  #sd-save .sv-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #3f6a4a; margin-right: 6px; vertical-align: 1px; transition: background 1.4s ease; }
+  #sd-save .sv-dot.flash { background: var(--red); transition: none; }
+  #sd-save .sv-k:empty { display: none; }
+  #sd-save .sv-auto.bad { white-space: normal; max-width: 15em; text-align: right; }
+  #sd-save .sv-auto.bad { color: #8f2c20; } #sd-save .sv-auto.bad .sv-dot { background: #8f2c20; }
+  #sd-save .sv-mark.none { color: #8a7f6c; }
+  html.sd:not(.rot) #bottom { padding-left: calc(max(16px, var(--sd-padL, 16px), var(--sd-padR, 16px)) / var(--hudzb, 1)); padding-right: calc(max(16px, var(--sd-padL, 16px), var(--sd-padR, 16px)) / var(--hudzb, 1)); }   /* 兩邊留一樣寬，中心不歪（「面前」那一行照舊在正中） */
+  html.sd.sd-asym:not(.rot) #bottom { padding-left: calc(max(16px, var(--sd-padL, 16px)) / var(--hudzb, 1)); padding-right: calc(max(16px, var(--sd-padR, 16px)) / var(--hudzb, 1)); }   /* 1800 寬以上兩角各留各的（style-demo.js 的 corners()） */
+  html.sd:not(.rot) #wornwrap > #totemswitch { position: static; zoom: 1; align-self: flex-start; margin: 0; left: auto; right: auto; top: auto; bottom: auto; }   /* 山海衣開關收進左邊那一列（style-demo.js 的 placeTotem()） */
+}

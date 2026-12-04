@@ -3107,7 +3107,7 @@
     }
     hudRects() {   // v0.9.172 框盡量不蓋住的介面：紅印、命條、身上那幾格、右上的時辰與地圖、那排鈕、正上方的下一步、底下那幾排
       const out = [];
-      for (const q of ['#seal', '#vitals', '#wornwrap', '#status', '#mapwrap', '#soulring', '#topright .hudbtns', '#btn-next', '#bottom', '#totemswitch']) for (const e of document.querySelectorAll(q)) {
+      for (const q of ['#seal', '#vitals', '#wornwrap', '#status', '#mapwrap', '#soulring', '#topright .hudbtns', '#btn-next', '#bottom', '#totemswitch', '#sd-dock', '#sd-save']) for (const e of document.querySelectorAll(q)) {
         if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 0 && r.height > 0) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
       }
       return out;
@@ -8194,7 +8194,7 @@
         const L = (el) => { const b = el.getBoundingClientRect(); return rot ? { l: b.top, t: W - b.right, r: b.bottom, b: W - b.left } : { l: b.left, t: b.top, r: b.right, b: b.bottom }; };
         const ob = L(bn), hw = (ob.r - ob.l) / 2 + 6, seen = (el) => !!el && el.getClientRects().length > 0; let cx = Wl / 2;
         const vt = $('vitals'); if (seen(vt)) { const q = L(vt); if (q.r > cx - hw && q.t < y + 30 && q.r + hw * 2 < Wl - 6) { cx = Math.round(q.r + hw + 2); x = cx; } }
-        const jb = $('jingbeads'); if (seen(jb)) { const q = L(jb); if (q.r > cx - hw && q.l < cx + hw && q.t < y + 30) y = Math.max(y, Math.round(q.b + 6)); }
+        for (const el of [$('sd-dock'), $('jingbeads')]) { if (!seen(el)) continue; const q = L(el); if (q.r > cx - hw && q.l < cx + hw && q.t < y + 30) y = Math.max(y, Math.round(q.b + 6)); }   // 畫風試做：四顆鈕併到珠的上面（#sd-dock），碰到那一整塊就往下讓
       }
       if (y === this.nextY && x === this.nextX || !(y > 0)) return; this.nextY = y; this.nextX = x;
       document.documentElement.style.setProperty('--next-top', y + 'px');
@@ -8248,7 +8248,8 @@
       let dx = 0;
       for (const q of rows) for (const b of left) if (b.top < q.bottom && b.bottom > q.top && b.right + 8 > q.left && b.left < q.right) dx = Math.max(dx, b.right + 8 - q.left);
       if (!(dx > 0) || !rows.length) return;
-      dx = Math.min(dx, Math.min(...rows.map(q => viewWH()[0] - 16 - q.right)));
+      const sv = $('sd-save'), svr = sv && sv.getClientRects().length && getComputedStyle(sv).display !== 'none' ? viewRect(sv) : null, edge = svr ? Math.min(viewWH()[0] - 16, svr.left - 12) : viewWH()[0] - 16;   // 畫風試做：右下角那張小籤也算右邊的牆
+      dx = Math.min(dx, Math.min(...rows.map(q => edge - q.right)));
       if (dx > 0) { html.style.setProperty('--rows-dx', Math.ceil(dx) + 'px'); html.classList.add('rows-dx'); this.rowsDx = dx; }
     }
     hudBox(sel, all) {   // 一塊介面（all：連裡面每一樣；'kids'：只算裡面的，不算容器本身）在畫面上的外框（版面座標）；沒露出來回 null。sel 可以是選擇器或元素
@@ -8768,6 +8769,7 @@
         put(m, l, t); evNow.push({ l, t, r: l + m.w, b: t + m.h });
         if (pin) {
           const ring = ts * 0.78, ex = cl(sx, l, l + m.w), ey = cl(sy, t, t + m.h), ang = Math.atan2(ey - sy, ex - sx), tx = sx + Math.cos(ang) * ring, ty = sy + Math.sin(ang) * ring, op = m.gone ? 0.3 : 0.9;
+          if (window.XIEYI_STYLE && XIEYI_STYLE.on && Math.hypot(sx - px, sy - py) < ts * 0.3) { m.at2 = { sx, sy, ring }; continue; }   // 畫風試做（使用者：「「人」周圍不需要一個圈」）：事發處就是你站的那一格時，不圈「人」、不拉線（題字本來就擺在你身邊）
           svg.push('<circle cx="' + f(sx) + '" cy="' + f(sy) + '" r="' + f(ring) + '" fill="rgba(180,57,42,0.08)" stroke="#b4392a" stroke-width="2.4" stroke-dasharray="6 5" opacity="' + op + '"/>');
           if (Math.hypot(ex - sx, ey - sy) > ring + 4) svg.push('<path d="M' + f(ex) + ' ' + f(ey) + ' Q' + f((ex + tx) / 2 - (ty - ey) * 0.16) + ' ' + f((ey + ty) / 2 + (tx - ex) * 0.16) + ' ' + f(tx) + ' ' + f(ty) + '" stroke="#1c1a17" stroke-width="2" stroke-linecap="round" fill="none" opacity="' + op + '"/>');
           m.at2 = { sx, sy, ring };   // 冒煙測試看這個；ring 給身旁的紙籤讓開那一格
