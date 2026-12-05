@@ -1162,7 +1162,7 @@
       const d = this.hurt(this.billowHurt() / (this.diff.taken || 1), '溺', { name: '濤' });
       this.fx.push({ type: 'write', x: p.x, y: p.y, ch: '濤', color: G.INK.water, t: 0, dur: 0.7 }); if (window.SFX && SFX.ram) SFX.ram(); this.renderer.shake = Math.max(this.renderer.shake || 0, 0.5);
       if (d > 0) { const s = this.shown('hurt', d); this.fx.push({ type: 'float', x: p.x, y: p.y, text: '−' + s, color: G.INK.red, t: 0, dur: 0.9 }); p.hurtT = Math.max(p.hurtT || 0, 0.6);
-        this.message(tr('一道濤從頭上壓下來，嗆了一大口海水，命 −' + s + '。', 'A great wave (濤) crashes over your head and you swallow seawater: life −' + s + '.', '大波（濤）が頭上から覆いかぶさり、海水をしたたか飲んだ。命 −' + s + '。')); }
+        this.message(tr('一道濤從頭上壓下來，嗆了一大口海水，命 −' + s + '。', 'A great wave (濤) crashes over your head and you swallow seawater: HP −' + s + '.', '大波（濤）が頭上から覆いかぶさり、海水をしたたか飲んだ。命 −' + s + '。')); }
       return d;
     }
     waveBossK() {   // v0.9.92：人在還沒斃的修蛇戰場（方圓 BOSSES.修蛇.r）裡，浪起得多一倍；其他大魔王、蜃照舊
@@ -1578,7 +1578,7 @@
       }
       if (!p.sailing && w.nearChar(p.x, p.y, '熔', 1)) {   // 貼著熔岩：燙傷
         this.hurt(LAVA_BURN * dt, '灼', { name: '熔岩' }); p.hurtT = Math.max(p.hurtT, 1);
-        if (!p.warned.lava) { p.warned.lava = true; this.toast(tr('燙！', 'Hot!', '熱い！'), tr('貼著熔岩站，命每息 −' + LAVA_BURN + '。退開一格就好；兩格內取暖倒是不錯。', 'Standing right by lava: life −' + LAVA_BURN + ' per second. Step back a tile; within two tiles it’s a fine place to warm up.', '溶岩のすぐそばに立っていて、命が毎秒 −' + LAVA_BURN + '。一マス離れれば大丈夫。二マス以内は暖をとるのにちょうどいい。'), 0, { bar: 'hp', warn: true }); }
+        if (!p.warned.lava) { p.warned.lava = true; this.toast(tr('燙！', 'Hot!', '熱い！'), tr('貼著熔岩站，命每息 −' + LAVA_BURN + '。退開一格就好；兩格內取暖倒是不錯。', 'Standing right by lava: HP −' + LAVA_BURN + ' per second. Step back a tile; within two tiles it’s a fine place to warm up.', '溶岩のすぐそばに立っていて、命が毎秒 −' + LAVA_BURN + '。一マス離れれば大丈夫。二マス以内は暖をとるのにちょうどいい。'), 0, { bar: 'hp', warn: true }); }
       } else if (p.warned.lava && !w.nearChar(p.x, p.y, '熔', 3)) p.warned.lava = false;
       // 手裡的光會燒
       const hs = this.held(), hit = hs && ITEMS[hs.n];
@@ -2488,7 +2488,7 @@
       }
       if (quiet) { const dq = this.hurt(dmg, kind, { name, big: true, noPlat }); p.hurtT = Math.max(p.hurtT || 0, 2); return dq; }
       const dd = this.hurt(dmg, kind, { name, big: true, noPlat }); p.hurtT = 6; this.renderer.shake = kind === '震' ? 0.7 : 0.5; SFX.beast(e.type); this.armorHit();
-      this.message(tr(name + move + '（' + kind + '）！命 −', EN.cap(tn(name)) + ': ' + tn(move) + ' (' + ({ '力': 'force', '震': 'quake', '窒': 'choke', '心': 'dread', '溺': 'drowning', '灼': 'burn' }[kind] || kind) + ')! Life −', tn(name) + 'の' + tn(move) + '（' + kind + '）！命 −') + this.shown('hurt', dd) + tr('。', '.', '。'));
+      this.message(tr(name + move + '（' + kind + '）！命 −', EN.cap(tn(name)) + ': ' + tn(move) + ' (' + ({ '力': 'force', '震': 'quake', '窒': 'choke', '心': 'dread', '溺': 'drowning', '灼': 'burn' }[kind] || kind) + ')! HP −', tn(name) + 'の' + tn(move) + '（' + kind + '）！命 −') + this.shown('hurt', dd) + tr('。', '.', '。'));
       return dd;
     }
     callGuard() {        // 鎖完血：同一屬性、求教過的神獸來擋（v0.8.9：封豨只有白虎）
@@ -3594,7 +3594,7 @@
       SFX.tiger(); this.renderer.shake = 0.6; this.fx.push({ type: 'write', x: e.x, y: e.y, ch: '嘯', color: G.INK.red, t: 0, dur: 0.8 });
       const d = this.hurt(TIGER_ROAR[this.tier()] || TIGER_ROAR.normal, '震', { name: '白虎', big: true });
       if (d > 0) p.hurtT = Math.max(p.hurtT, 3);
-      const hd = d > 0 ? this.shown('hurt', d) : 0, onT = this.world.get(p.x, p.y); this.message(tr('白虎一聲嘯，地跟著抖' + (d > 0 ? '（震）！命 −' + hd + '。' : '，可你站在' + (p.sailing ? '船' : onT) + '上，震不上來。') + '「拿虎符來。」', 'The White Tiger roars and the ground shakes' + (d > 0 ? ' (quake)! Life −' + hd + '.' : ', but you are standing on ' + (p.sailing ? 'a boat' : EN.a(tnT(onT))) + ' and the quake can’t reach you.') + ' “Bring me the tiger tally.”', '白虎がひと声吼え、地面が震える' + (d > 0 ? '（震）！命 −' + hd + '。' : '。だが' + (p.sailing ? '船' : tnT(onT)) + 'の上に立っているので、揺れは届かない。') + '「虎符を持ってこい」'));
+      const hd = d > 0 ? this.shown('hurt', d) : 0, onT = this.world.get(p.x, p.y); this.message(tr('白虎一聲嘯，地跟著抖' + (d > 0 ? '（震）！命 −' + hd + '。' : '，可你站在' + (p.sailing ? '船' : onT) + '上，震不上來。') + '「拿虎符來。」', 'The White Tiger roars and the ground shakes' + (d > 0 ? ' (quake)! HP −' + hd + '.' : ', but you are standing on ' + (p.sailing ? 'a boat' : EN.a(tnT(onT))) + ' and the quake can’t reach you.') + ' “Bring me the tiger tally.”', '白虎がひと声吼え、地面が震える' + (d > 0 ? '（震）！命 −' + hd + '。' : '。だが' + (p.sailing ? '船' : tnT(onT)) + 'の上に立っているので、揺れは届かない。') + '「虎符を持ってこい」'));
       return true;
     }
     seaMonsterRose(m) { const p = this.player, dx = m.x - p.x, dy = m.y - p.y; this.toast(tr('蜃！', 'Shen!', '蜃！'), tr(this.dirName(dx, dy) + '約 ' + Math.round(Math.hypot(dx, dy)) + ' 步，深海裡浮上一頭蜃。牠會撞船、吐霧；船頭有獸首骨就不敢近。', 'About ' + Math.round(Math.hypot(dx, dy)) + ' steps to the ' + this.dirName(dx, dy) + ', a Shen surfaces from the deep sea. It rams boats and breathes fog; it won’t come near a prow guarded by a beast’s skull.', this.dirName(dx, dy) + 'へ約 ' + Math.round(Math.hypot(dx, dy)) + ' 歩、深い海から蜃が一頭浮かび上がった。船に体当たりし、霧を吐く。船首に獣の頭骨があれば近づいてこない。'), 0, { k: 'meet', e: m }); SFX.tiger(); }
@@ -4253,10 +4253,10 @@
       if (this.diff.warn && this.warnEnabled) this.showWarn(low);
     }
     showWarn(low) {
-      const ADVICE = { hp: tr('別打了：吃藥療傷，找有磚圍著的地方歇著。飽、暖、力、愜意都在七成五以上，命才慢慢回。', 'Stop fighting; take medicine and rest inside brick walls. Life returns only when food, warmth, stamina and ease all reach 75%.', '戦うのはやめよう：薬で傷を治し、煉瓦で囲まれた場所で休む。飽・暖・力・愜意がみな七割五分以上あれば、命はゆっくり戻る。'), food: tr('吃點東西：野果、烤魚、烤肉。餓到底會掉命。', 'Eat wild fruit, grilled fish or meat. Starving costs life.', '何か食べよう：野の果実、焼き魚、焼き肉。飢えが極まると命が削られる。'), warm: tr('靠近火把、灶火或燈，穿上衣甲，別在夜裡吹風。冷到底會掉命。', 'Get near a fire or lamp, wear clothes and armour, avoid the night wind. Freezing costs life.', '松明やかまどの火や灯に近づき、衣と鎧を着て、夜の風にさらされないように。寒さが極まると命が削られる。'), sta: tr('停下手上的活，歇著或睡一覺。力竭會掉命。', 'Stop what you’re doing; rest or sleep. Exhaustion costs life.', '手を止めて、休むかひと眠りしよう。力が尽きると命が削られる。'), san: tr('點亮火把、離開黑處與魄，做點東西、吃點好的。愜意歸零會神志不清。', 'Light a torch, leave the dark and the wraiths, make something, eat well. When ease hits zero, your mind slips.', '松明を灯し、暗がりと魄から離れ、何か作るか、うまいものを食べよう。愜意が尽きると意識が朦朧とする。') };
+      const ADVICE = { hp: tr('別打了：吃藥療傷，找有磚圍著的地方歇著。飽、暖、力、愜意都在七成五以上，命才慢慢回。', 'Stop fighting; take medicine and rest inside brick walls. HP returns only when food, warmth, stamina and ease all reach 75%.', '戦うのはやめよう：薬で傷を治し、煉瓦で囲まれた場所で休む。飽・暖・力・愜意がみな七割五分以上あれば、命はゆっくり戻る。'), food: tr('吃點東西：野果、烤魚、烤肉。餓到底會掉命。', 'Eat wild fruit, grilled fish or meat. Starving costs life.', '何か食べよう：野の果実、焼き魚、焼き肉。飢えが極まると命が削られる。'), warm: tr('靠近火把、灶火或燈，穿上衣甲，別在夜裡吹風。冷到底會掉命。', 'Get near a fire or lamp, wear clothes and armour, avoid the night wind. Freezing costs life.', '松明やかまどの火や灯に近づき、衣と鎧を着て、夜の風にさらされないように。寒さが極まると命が削られる。'), sta: tr('停下手上的活，歇著或睡一覺。力竭會掉命。', 'Stop what you’re doing; rest or sleep. Exhaustion costs life.', '手を止めて、休むかひと眠りしよう。力が尽きると命が削られる。'), san: tr('點亮火把、離開黑處與魄，做點東西、吃點好的。愜意歸零會神志不清。', 'Light a torch, leave the dark and the wraiths, make something, eat well. When ease hits zero, your mind slips.', '松明を灯し、暗がりと魄から離れ、何か作るか、うまいものを食べよう。愜意が尽きると意識が朦朧とする。') };
       this.warnOpen = true; this.paused = true; this.keys.clear(); this.action = null;
-      $('warn-title').textContent = tr(low.map(x => x[1]).join('、') + '不到四分之一', low.map(x => ({ hp: 'Life', food: 'Food', warm: 'Warmth', sta: 'Stamina', san: 'Ease' })[x[0]]).join(', ') + ' below a quarter', low.map(x => x[1]).join('、') + 'が四分の一を切った');
-      $('warn-text').innerHTML = low.map(([k, name]) => '<b>' + tr(name, ({ hp: 'Life', food: 'Food', warm: 'Warmth', sta: 'Stamina', san: 'Ease' })[k], name) + '</b>' + tr('：', ': ', '：') + ADVICE[k]).join('<br>');
+      $('warn-title').textContent = tr(low.map(x => x[1]).join('、') + '不到四分之一', low.map(x => ({ hp: 'HP', food: 'Food', warm: 'Warmth', sta: 'Stamina', san: 'Ease' })[x[0]]).join(', ') + ' below a quarter', low.map(x => x[1]).join('、') + 'が四分の一を切った');
+      $('warn-text').innerHTML = low.map(([k, name]) => '<b>' + tr(name, ({ hp: 'HP', food: 'Food', warm: 'Warmth', sta: 'Stamina', san: 'Ease' })[k], name) + '</b>' + tr('：', ': ', '：') + ADVICE[k]).join('<br>');
       $('warn').classList.remove('hidden'); this.tagAsk('warn', { el: low.map(([k]) => document.querySelector('#vitals .bar.' + k)), around: '#vitals', warn: true }); this.askPage('warn');   // v0.9.172 使用者選丁1：卡片擺在見底的那一條旁邊，朱色虛線框住它
     }
     closeWarn() { $('warn').classList.add('hidden'); this.untag($('warn')); this.askDone('warn'); this.warnOpen = false; this.paused = false; }
@@ -5172,7 +5172,7 @@
       const p = this.player, d = this.hurt(dmg * this.miniK(e) * (this.totemNear(e.x, e.y) ? 5 / 3 : 1), '力', { name: this.beastName(e) });   // v0.6.2：精確到小數點後四位，畫面上才四捨五入
       p.hurtT = 6; this.renderer.shake = 0.5; SFX.beast(e.type); this.armorHit();
       const rc = this.platformRecoil(e);
-      this.message(tr(this.beastName(e) + '！命 −', EN.cap(tn(this.beastName(e))) + '! Life −', tn(this.beastName(e)) + '！命 −') + this.shown('hurt', d) + tr('。' + (rc ? '牠撞在台邊，−' + rc + '，慢了下來。' : ''), '.' + (rc ? ' It hits the edge of the platform, −' + rc + ', and slows down.' : ''), '。' + (rc ? '台の縁にぶつかって −' + rc + '、動きが鈍った。' : '')));
+      this.message(tr(this.beastName(e) + '！命 −', EN.cap(tn(this.beastName(e))) + '! HP −', tn(this.beastName(e)) + '！命 −') + this.shown('hurt', d) + tr('。' + (rc ? '牠撞在台邊，−' + rc + '，慢了下來。' : ''), '.' + (rc ? ' It hits the edge of the platform, −' + rc + ', and slows down.' : ''), '。' + (rc ? '台の縁にぶつかって −' + rc + '、動きが鈍った。' : '')));
     }
     windowShare() {   // 睡覺這間屋子：窗數 ÷ 屋內面積（能走的格數）；不在圍起來的屋裡回 0（v0.6.2 使用者定）
       const p = this.player, sh = this.world.roomShell(p.x, p.y); if (!sh || !sh.area) return 0;
@@ -5479,7 +5479,7 @@
       const p = this.player;
       if (U.cheb(e.x, e.y, p.x, p.y) <= 16) {
         this.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: '陷', color: G.INK.red, t: 0, dur: 1.0 });
-        this.message(tr('「' + this.beastName(e) + '」踩塌了草，掉進阱裡：困八息、命 −10。阱露出來了，再蓋一把草才能再用。', 'The ' + tn(this.beastName(e)) + ' breaks through the grass and falls into the pit trap: stuck for 8 seconds, life −10. The pit is exposed now; cover it with grass again to reuse it.', '「' + tn(this.beastName(e)) + '」が草を踏み抜いて落とし穴に落ちた：八秒動けず、命 −10。穴がむき出しになったので、また草で覆えば使える。')); SFX.ram && SFX.ram();
+        this.message(tr('「' + this.beastName(e) + '」踩塌了草，掉進阱裡：困八息、命 −10。阱露出來了，再蓋一把草才能再用。', 'The ' + tn(this.beastName(e)) + ' breaks through the grass and falls into the pit trap: stuck for 8 seconds, HP −10. The pit is exposed now; cover it with grass again to reuse it.', '「' + tn(this.beastName(e)) + '」が草を踏み抜いて落とし穴に落ちた：八秒動けず、命 −10。穴がむき出しになったので、また草で覆えば使える。')); SFX.ram && SFX.ram();
       }
       if (e.hp <= 0) this.kill(e);
     }
@@ -5758,7 +5758,7 @@
       if (f.knock) { this.knockOut(f); return; }
       const parts = [];
       if (f.eat) { p.food = Math.min(100, p.food + f.eat); parts.push(tr('飽 +' + f.eat, 'food +' + f.eat, '飽 +' + f.eat)); }
-      if (f.hurt) { p.hp = Math.max(1, p.hp - f.hurt); p.hurtT = 3; parts.push(tr('生冷傷身 −' + f.hurt, 'raw and cold, it hurts: life −' + f.hurt, '生で冷たく体に障る −' + f.hurt)); }
+      if (f.hurt) { p.hp = Math.max(1, p.hp - f.hurt); p.hurtT = 3; parts.push(tr('生冷傷身 −' + f.hurt, 'raw and cold, it hurts: HP −' + f.hurt, '生で冷たく体に障る −' + f.hurt)); }
       if (f.heal) { p.hp = Math.min(p.hpMax, p.hp + f.heal); parts.push(tr('命 +' + f.heal, 'life +' + f.heal, '命 +' + f.heal)); }
       if (f.warm) { p.warm = Math.min(100, p.warm + f.warm); parts.push(tr('暖 +' + f.warm, 'warmth +' + f.warm, '暖 +' + f.warm)); }   // 黍酒（v0.9.19）
       if (s.n.charAt(0) === '烤') { p.heatT = Math.min(HEAT_CAP, (p.heatT || 0) + HEAT_PER_MEAL); parts.push(tr('熱氣 ' + Math.round(p.heatT) + ' 息' + (p.heatT >= HEAT_CAP ? '（滿）' : ''), 'inner heat ' + EN.pl(Math.round(p.heatT), 'second') + '' + (p.heatT >= HEAT_CAP ? ' (full)' : ''), '熱気 ' + Math.round(p.heatT) + ' 秒' + (p.heatT >= HEAT_CAP ? '（満）' : ''))); }   // 烤的東西下肚：九十息內凍不傷命，最多一百五十
@@ -6920,7 +6920,7 @@
       p.places[pl.id] = 2;
       this.readBox(tr(pl.name, EN.cap(tf(pl, 'name')), tf(pl, 'name')), this.placeText(pl), pl);
       this.rainRead();   // 晴耕雨讀（v0.9.19）
-      if (pl.effect === 'well' && pl.drank !== this.day()) { pl.drank = this.day(); p.hp = Math.min(p.hpMax, p.hp + 15); this.message(tr('井水清冽，命 +15。', 'The well water is cool and clear. Life +15.', '井戸の水は冷たく澄んでいる。命 +15。')); }
+      if (pl.effect === 'well' && pl.drank !== this.day()) { pl.drank = this.day(); p.hp = Math.min(p.hpMax, p.hp + 15); this.message(tr('井水清冽，命 +15。', 'The well water is cool and clear. HP +15.', '井戸の水は冷たく澄んでいる。命 +15。')); }
       if (pl.effect === 'well') this.cunWellRead();   // 井裡有水，水裡有月，月裡有字（v0.9.69）
       if (pl.effect === 'raft' && !p.raftTaken) { if (this.addItem('竹筏', 1) === 0) { p.raftTaken = true; this.toast(tr('船裡有一隻竹筏', 'A bamboo raft in the boat', '船の中に竹の筏が一つ'), tr('囊中有筏，可行於淺水。', 'With a raft in your bag you can cross shallow water.', '袋に筏があれば、浅い水を渡れる。')); } else this.message(tr('囊滿了，筏子先留在船裡。', 'Your bag is full; the raft stays in the boat for now.', '袋がいっぱいなので、筏はひとまず船に残しておく。')); }
       if (pl.effect === 'scale' && !p.scaleTaken && !p.azure && !this.demo()) {   // v0.8：龍不在洞裡了，留一片青鱗指向東海
@@ -8367,7 +8367,7 @@
         const fill = (id, v) => $(id).style.setProperty('--p', U.clamp(v, 0, 1).toFixed(3));
         fill('hpfill', p.hp / p.hpMax); fill('foodfill', p.food / 100); fill('warmfill', p.warm / 100); fill('stafill', p.sta / p.staMax); fill('sanfill', p.san / 100);
         for (const [k, , v] of this.vitalFracs()) { const el = $(k + 'fill').parentNode; el.classList.toggle('warn', v < WARN_LIGHT); el.classList.toggle('low', v < WARN_POP); }   // 不到五成亮燈，不到四分之一轉紅
-        const VL = EN.ja ? ['命', '飽', '暖', '力', '愜', '熱 '] : EN.on ? ['Life', 'Food', 'Warm', 'Stam', 'Ease', 'heat '] : ['命', '飽', '暖', '力', '愜', '熱 '];   // v0.9.94 日文照漢字   // v0.9.82 英文的數值條
+        const VL = EN.ja ? ['命', '飽', '暖', '力', '愜', '熱 '] : EN.on ? ['HP', 'Food', 'Warm', 'Stam', 'Ease', 'heat '] : ['命', '飽', '暖', '力', '愜', '熱 '];   // v0.9.94 日文照漢字   // v0.9.82 英文的數值條
         const VT = (i, v, mx) => VL[i] + (Math.round(mx) !== 100 ? '<small class="vmax">(' + Math.round(mx) + ')</small>' : '') + '<br><span class="vn">' + Math.round(v) + '</span>';   // v0.9.150 使用者定：上限不是一百時第一行寫上限「力(115)」、第二行是現在的數；浮條照現在÷上限、刻度照舊四段。v0.9.186 數包在 .vn 裡（觸控五維直排時跟名字同一行、固定三位寬）
         $('hplabel').innerHTML = VT(0, p.hp, p.hpMax); $('foodlabel').innerHTML = VT(1, p.food, 100); $('warmlabel').innerHTML = VT(2, p.warm, 100) + (p.heatT > 0 ? '<small>' + VL[5] + Math.ceil(p.heatT) + '</small>' : ''); $('stalabel').innerHTML = VT(3, p.sta, p.staMax); $('sanlabel').innerHTML = VT(4, p.san, 100);
         this.placeWorn();

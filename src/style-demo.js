@@ -225,7 +225,7 @@
     setInterval(tick, 700); tick();
     { const v = document.getElementById('vitals'); if (v && window.ResizeObserver) new ResizeObserver(vitH).observe(v, { box: 'border-box' }); vitH(); }
     // buff 四行排在六甲右邊，字放大時「打獸（山海衣）」要折行：只在「（」前面折（style.css 讓中文不在字與字之間折），不折成「打獸（山海／衣）」
-    { const ws = document.getElementById('wornstats'), wbr = () => { for (const sp of ws.querySelectorAll('div > span')) if (!sp.querySelector('wbr') && sp.textContent.indexOf('（') > 0) sp.innerHTML = sp.innerHTML.replace('（', '<wbr>（'); };
+    { const ws = document.getElementById('wornstats'), wbr = () => { for (const sp of ws.querySelectorAll('div > span')) { if (sp.querySelector('wbr')) continue; const h = sp.innerHTML, h2 = h.replace(/([\u3041-\u3096])([\u30a1-\u30fa\u30fc])/g, '$1<wbr>$2').replace(/(.)（/, '$1<wbr>（'); if (h2 !== h) sp.innerHTML = h2; } };   // 只在「（」前、日文平假名接片假名處（受ける｜ダメージ）折
       if (ws && window.MutationObserver) { new MutationObserver(wbr).observe(ws, { childList: true, subtree: true, characterData: true }); wbr(); } }   // 量外框：字級只放大內距時內容不變，量內容會漏掉
   }
   html.classList.add('sd-start'); if (S.on) html.classList.add('sd'); html.classList.toggle('sd-hbar', S.vmode === 'row'); html.classList.toggle('sd-ring', S.vmode === 'ring'); html.dataset.sdseal = S.seal;
