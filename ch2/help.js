@@ -162,14 +162,30 @@
   const BEFORE = ['操作', 'Controls', '操作'];   // 插在這一段前面
   const LANGS = ['zh', 'en', 'ja'];
   // 專題的細類：k 是中文標題（照本體 HELP_TOPICS 的寫法）；沒插進去的條目自己略掉
+  //   a：細類多加的說法（中、英、日各一串；v0.9.188／v0.10.106 檢索認相近說法，同本體 HELP_TOPICS 的 a）
   const SUBS = [
-    { zh: '下去與看見', en: 'Going down and seeing', ja: '下りる・見る', k: ['紙背', '紙背的燈帽', '低頭看紙與指路', '黃獸', '明與網目'] },
-    { zh: '紙背的生靈', en: 'Creatures below', ja: '紙の裏の生き物', k: ['土伯', '紙背的生靈'] },
-    { zh: '紙背的生計', en: 'Living below', ja: '紙の裏の暮らし', k: ['紙背的生計', '螢囊', '若木之根'] },
-    { zh: '四維與幽都的人', en: 'The cords and the people of Youdu', ja: '四維と幽都の人', k: ['根下的人', '四維', '長明株', '噎鳴與交情'] },
-    { zh: '四凶', en: 'The Four Fiends', ja: '四凶', k: ['窮奇', '檮杌', '饕餮', '渾敦'] },
-    { zh: '翻紙與結局', en: 'The turning and the endings', ja: '紙の翻りと結末', k: ['守紙', '結局'] },
+    { zh: '下去與看見', en: 'Going down and seeing', ja: '下りる・見る', a: ['下去 地縫 看見 照明', 'going down rift seeing light', '下りる 裂け目 見る 明かり'], k: ['紙背', '紙背的燈帽', '低頭看紙與指路', '黃獸', '明與網目'] },
+    { zh: '紙背的生靈', en: 'Creatures below', ja: '紙の裏の生き物', a: ['地下的生物 怪物 敵人', 'monsters creatures enemies', 'モンスター 生き物 敵'], k: ['土伯', '紙背的生靈'] },
+    { zh: '紙背的生計', en: 'Living below', ja: '紙の裏の暮らし', a: ['吃的 食物 採集 生活', 'food gathering living', '食べ物 採集 暮らし'], k: ['紙背的生計', '螢囊', '若木之根'] },
+    { zh: '四維與幽都的人', en: 'The cords and the people of Youdu', ja: '四維と幽都の人', a: ['主線 任務 繫維 交情', 'main quest cords trust', 'メインクエスト 結び目 交情'], k: ['根下的人', '四維', '長明株', '噎鳴與交情'] },
+    { zh: '四凶', en: 'The Four Fiends', ja: '四凶', a: ['魔王 大魔王 頭目 首領 BOSS', 'boss bosses fiends', 'ボス 魔王'], k: ['窮奇', '檮杌', '饕餮', '渾敦'] },
+    { zh: '翻紙與結局', en: 'The turning and the endings', ja: '紙の翻りと結末', a: ['結局 結尾 破關 最後一戰', 'ending final battle', 'エンディング 最終決戦'], k: ['守紙', '結局'] },
   ];
+  // 紙背這一段的相近詞（v0.9.188／v0.10.106：本體的 HELP_SYN 照同一個寫法，Help.rings() 在第二章插進去以後一起用）：一組是同一件事的幾種說法，第一個是生存之道用的詞；中文日文空白隔開，英文逗號隔開。
+  //   不寫后土、句龍、共工之子：識破以前檢索也不能把「土正」與「后土」連起來（〈一百九十五〉；說明裡的名字在 .hou-name 裡照識破了沒有換）
+  const SYN = {
+    zh: ['紙背 背面 紙的背面 地下 地底 幽都 第二章', '紙背的燈帽 燈帽 頭燈 帽燈', '低頭看紙 看紙 低頭 墨痕 指路 迷路', '黃獸 黃狗 帶路 嚮導', '土伯 守結 手印',
+      '螢囊 螢火蟲 螢火', '若木之根 若木 根路 樹根', '紙背的生計 菌 苔 朽', '明與網目 網目 瞬移 以光為記', '紙背的生靈 拓 蠹 玄虎 玄鳥', '根下的人 土正 根下',
+      '四維 繫維 四角 結繩', '長明株 長明', '噎鳴與交情 噎鳴 交情 好感 友情 信任', '四凶 窮奇 檮杌 饕餮 渾敦 凶獸', '守紙 剪繩 頂住 說動 翻紙', '結局 結尾 破關 通關 最後一戰'],
+    en: ['the back of the paper, back of the paper, underground, below, underside', 'the lamp hat below, lamp hat, headlamp, head lamp', 'looking down, look down, directions, ink marks, lost',
+      'the yellow beasts, yellow beast, guide', 'tubo, knot guardian', 'firefly bag, fireflies, firefly', 'ruomu roots, ruomu, roots, root paths', 'living below, mushrooms, mushroom, moss',
+      'light-marks and the net, light-marks, the net, teleport, warp', 'creatures of the corners, corner creatures', 'the one under the roots, tuzheng', 'the four cords, cords, cord, knots, knot',
+      'ever-bright trees, ever-bright, everbright', 'yeming and trust, yeming, trust, friendship', 'four fiends, qiongqi, taowu, taotie, hundun, fiends, fiend', 'holding the paper, cut the rope, persuade',
+      'endings, ending, final battle, last battle'],
+    ja: ['紙の裏 裏 地下 地底 幽都 第二章', '紙の裏の灯の帽子 灯の帽子 ヘッドランプ', '紙を見下ろす 見下ろす 道案内 墨痕 迷う', '黄獣 案内', '土伯', '蛍嚢 蛍 ホタル',
+      '若木の根 若木 根の道', '紙の裏の暮らし 暮らし 菌 苔', '明と網目 網目 テレポート ワープ', '四隅の生き物 生き物', '根の下の人 土正', '四維 結び目 結ぶ', '長明株',
+      '噎鳴と交情 噎鳴 交情 信頼 友情', '四凶 窮奇 檮杌 饕餮 渾敦', '紙を守る 守る 説得', '結末 エンディング 最終決戦'],
+  };
   let done = null;
   // v0.10.44 假名：內文裡的「后土」包一層，識破以前寫土正（names() 換；back.js 每幀看一次識破了沒有）
   const nameSpans = (h, li) => String(h).replace(li === 1 ? /Houtu/g : /后土/g, m => '<span class="hou-name" data-l="' + li + '">' + m + '</span>');
@@ -202,8 +218,8 @@
     const titles = new Set(list.map(e => e.t[0]));
     const subs = SUBS.map(s => Object.assign({}, s, { k: s.k.filter(k => titles.has(k)) })).filter(s => s.k.length);
     names(false);
-    done = { at, n: list.length, topic: { g: '幽', zh: SEC[0], en: 'The back of the paper', ja: SEC[2], ch2: 1, subs } };
+    done = { at, n: list.length, topic: { g: '紙背', zh: SEC[0], en: 'The back of the paper', ja: SEC[2], a: ['背面 地下 地底 幽都 第二章', 'underground below underside chapter two', '裏 地下 地底 第二章'], ch2: 1, subs } };   // v0.10.106：大類用兩個字（本體 v0.9.188）
     return done.topic;
   }
-  root.CH2_HELP = { apply, names, ENTRIES, SUBS, get done() { return done; } };
+  root.CH2_HELP = { apply, names, ENTRIES, SUBS, SYN, get done() { return done; } };
 })(typeof window !== 'undefined' ? window : globalThis);

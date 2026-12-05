@@ -100,6 +100,7 @@
   const BLOOD_R = 60, BLOOD_FAR = 200;   // v0.10.79 血手印的建議：找多遠內的黑水；附近沒有、離地縫那一窪又超過這麼遠就往後排
   const WINTER = { days: 3 };   // v0.10.45（使用者定，DAILY〈一百九十五〉〈一百九十六〉）四條繫齊以後，斗柄一天一格往西北轉，三天後立冬：不管人在哪裡，都被拉回天柱下，后土拉總繩
   const BOUT = { grip: 800, regen: 8, stag: 8, shove: 4, shoveDmg: 10, snap: [12, 18], warn: 1.6, snapDmg: 20, reach: 14, push: 2, near: 12 };   // v0.10.45 跟后土打：握力八百、不打每息回八；打光了鬆手八息（紙不翻、繩不繃，這時才聽得進話）；每打四下他反手一推（命 −10）；四股繩每十二到十八息一齊繃一次，先紅一息六，站在繩上（離地縫十四格內的斜線）的命 −20、被甩開兩格；離地縫十二格外的拉回來
+  const FLIP_AVOID = ['#vitals', '#worn', '#seal', '#minimap', '#soulring', '#jingbeads', '#courlabel', '#companions', '#totemswitch', '#debuffs', '#topright .hudbtns > *'];   // v0.10.105 守紙那一條兩邊要讓開的（flipFit()）
   const FLIP = { secs: 360, cutK: 0.25, braceK: 0.5, braceSta: 4, tilt: 9, firstWave: 25, wave: [35, 50], waveN: 2, waveCap: 4, waveR: [10, 14], cutTrust: 5, len: 6 };   // 不做事六分鐘翻滿；剪一股慢四分之一；頂著慢一半、每息掉力四；畫面最多斜九度；（v0.10.45 起說話改成他鬆手時，不看翻了幾成）；土伯每三十五到五十息來兩隻（最多四隻）；剪一股扣交情五；繩離地縫二到六格才剪得到
   const END_DAY = 0.27;   // v0.10.16 透之後：地上正午時，紙背光照不到的地方黑少幾分（0.975 → 0.705）
   const STRANDS = [['NE', -1, -1], ['SE', -1, 1], ['SW', 1, 1], ['NW', 1, -1]];   // 四股繩從地縫往四角拉；v0.10.39 紙背左右對調：東北在左上、西南在右下
@@ -1569,7 +1570,24 @@
         const html = '<b style="color:#b4392a">' + (hb ? hb.head : head) + '</b>　<span style="color:#5a534a">' + (hb ? hb.how : how) + '</span>';
         if (html !== this.flipTxt) { this.flipTxt = html; el.innerHTML = html; }
         if (el.style.display === 'none') el.style.display = '';
+        this.flipFit(el, html);
         const fh = el.offsetHeight + 8 + 'px'; if (this.flipH !== fh) { this.flipH = fh; H.setProperty('--flip-h', fh); }
+      },
+      flipFit(el, html) {   // v0.10.105（130% 量到的）：這一條只佔中間的空檔，兩邊讓開左邊的五維、衣甲與右上的小地圖、魂環、那排鈕，放不下就換行；換到三行以上（最小的手機 130%）就只留紅字那一段（翻了幾成、握力），怎麼守收起來（生存之道「守紙」裡有）。手機 100% 原本就壓到五維與小地圖，電腦英文 130% 也壓到
+        const RT = root.XIEYI_ROT, rect = (e) => (RT ? RT.rect(e) : e.getBoundingClientRect()), VW = RT ? RT.size()[0] : root.innerWidth;
+        const now = root.performance ? performance.now() : Date.now(), key = html + '|' + VW + '|' + (getComputedStyle(el).fontSize || '');
+        if (key === this.flipFitKey && now - (this.flipFitT || 0) < 500) return; this.flipFitKey = key; this.flipFitT = now;   // 每半息最多量一次（四周的介面會挪）
+        const cx = VW / 2, gap = (top, bot) => {   // 這一段高度裡，兩邊的介面中間空多寬
+          let lo = 0, hi = VW;
+          for (const sel of FLIP_AVOID) for (const e of document.querySelectorAll(sel)) {
+            if (!e.offsetParent) continue; const r = rect(e); if (r.width < 2 || r.height < 2 || r.bottom < top || r.top > bot) continue;
+            if ((r.left + r.right) / 2 < cx) lo = Math.max(lo, r.right); else hi = Math.min(hi, r.left);
+          }
+          return Math.max(200, Math.floor(2 * (Math.min(cx - lo, hi - cx) - 8)));
+        };
+        const fit = () => { el.style.maxWidth = ''; for (let i = 0; i < 3; i++) { const r = rect(el), mw = gap(r.top, r.top + r.height + 6) + 'px'; if (el.style.maxWidth === mw) break; el.style.maxWidth = mw; } };
+        el.classList.remove('nohow'); fit();
+        const lh = parseFloat(getComputedStyle(el).lineHeight) || 20; if (rect(el).height > lh * 3 + 8) { el.classList.add('nohow'); fit(); }
       },
       cross(side) {   // 下去或上來：過場（ch2/descent.js）演到一半換面，演完才打出地名；沒有過場就直接換
         if (!this.landing(side)) { g.message(T_('縫的那一頭站不住人。', 'There is nowhere to stand on the other side of the rift.', '裂け目の向こうに立てる場所がない。')); return; }

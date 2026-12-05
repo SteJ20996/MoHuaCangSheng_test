@@ -47,6 +47,8 @@ export const BLANK_FNS = [
   'redeemAsk', 'startFight', 'endingText', 'askPhoenix', 'askSea', 'capArks', 'bossBar', 'teaseHtml', 'recapHtml', 'lastBead', 'showEnding', 'closeEnding',
   'harpyRose', 'harpyCry', 'birdRose', 'phoenixShy', 'falseFire', 'jiaoSpot', 'jiaoTick', 'jiaoLeave', 'jiaoHurt', 'shadeDown', 'nestHints', 'crossSea',
 ];
+// 整張表的字一個不留（連單字、清單也拿掉；v0.9.188）：只拿來比對、不當鍵的表。生存之道檢索的後面那張相近詞（game.js 的 HELP_LATE）
+export const DROP_TABLES = ['HELP_LATE'];
 // 只屬後面內容的資料表（頂層的 const 名）：裡面的中日文句子全拿掉
 export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS', 'ENDING', 'TOKENS'];
 // 連英文句子也全拿掉的（v0.10.15：下一章的鑰、天柱下的碑，英文那句沒有名單上的字也講到紙的背面）
