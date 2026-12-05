@@ -127,6 +127,7 @@
 
     // 宣紙：暖色底 + 細碎噪點 + 若干纖維
     makePaper() {
+      if (window.XIEYI_STYLE && XIEYI_STYLE.on && XIEYI_STYLE.paper) return XIEYI_STYLE.paper(U);   // 畫風（v0.9.190）：宣紙多纖維與深淺（src/look.js）
       const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
       const x = c.getContext('2d');
       x.fillStyle = '#efe5cf'; x.fillRect(0, 0, S, S);
@@ -745,6 +746,7 @@
 
       const x0 = Math.floor(-ox / T) - 1, x1 = Math.floor((w - ox) / T) + 1;
       const y0 = Math.floor(-oy / T) - 1, y1 = Math.floor((h - oy) / T) + 1;
+      if (window.XIEYI_STYLE && XIEYI_STYLE.drawWash) XIEYI_STYLE.drawWash(this, g, ox, oy, x0, x1, y0, y1);   // 畫風（v0.9.190）：地形淡彩（可關）
       const lights = [];
       const act = g.action;
       const cine = this.cine, hide = cine ? this.hide : null, crackAt = g.crackAt ? g.crackAt() : null, stumps = [];   // v0.9.168 地維的動畫演著時（cine）：還沒出現的碑、燐先不畫（hide）；地縫、斷樁等地上的字畫完再畫
@@ -789,6 +791,7 @@
         const r = U.hash2(x, y, 99);
         let rot = ((r & 255) / 255 - 0.5) * 0.16, scale = (0.84 + ((r >>> 8) & 255) / 255 * 0.16) * d.vis[0];
         let dx = ((r >>> 16) & 255) / 255 * 4 - 2, dy = ((r >>> 24) & 255) / 255 * 4 - 2, alpha = d.vis[1];
+        { const SL = window.XIEYI_STYLE, lt = SL && SL.on && SL.light[ch]; if (lt) { alpha *= lt[0]; scale *= lt[1]; } }   // 畫風（v0.9.190）：草沙礫路淡成淡墨
         if (lean) {   // 地在傾：越近斜得越厲害、也往他那邊挪一點
           let bx = 0, by = 0, bd = 99; for (const [cx2, cy2] of lean) { const dd = Math.max(Math.abs(cx2 - x), Math.abs(cy2 - y)); if (dd < bd) { bd = dd; bx = cx2 - x; by = cy2 - y; } }
           if (bd > 0 && bd <= 9) { const k = 1 - (bd - 1) / 9, n = Math.hypot(bx, by); rot += 0.34 * k * bx / n; dx += T * 0.1 * k * bx / n; dy += T * 0.1 * k * by / n; }

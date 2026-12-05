@@ -343,13 +343,13 @@
     const T = window.XIEYI_TEXT; if (!T || !T.hud) return;
     const key = capKey(); if (key === S.capKey) return; S.capKey = key;
     const want = T.pref(); if (want <= 100) { T.hud(null); S.capTry = null; return; }
-    const tries = T.SIZES.filter(v => v <= want).sort((a, b) => b - a), log = []; let got = 100;
+    const tries = T.SIZES.filter(v => v <= want && v >= 100).sort((a, b) => b - a), log = []; let got = 100;   // v0.9.189：80、90 是玩家選的縮小，封頂只試到 100
     for (const v of tries) { T.hud(v === want ? null : v); const o = worst(); log.push(v + ':' + Math.round(o)); if (o <= 0.5) { got = v; break; } }
     T.hud(got === want ? null : got); S.capTry = log;
   }
   function lower() {   // 畫面四周的介面降一級（到 100 為止）；降了回 true
     const T = window.XIEYI_TEXT; if (!T || !T.hud || !T.hudScale) return false;
-    const now = Math.round(T.hudScale() * 100), next = T.SIZES.filter(v => v < now).pop();
+    const now = Math.round(T.hudScale() * 100), next = T.SIZES.filter(v => v < now && v >= 100).pop();   // v0.9.189：降到 100 為止
     if (!next) return false;
     T.hud(next >= T.pref() ? null : next); return true;
   }
