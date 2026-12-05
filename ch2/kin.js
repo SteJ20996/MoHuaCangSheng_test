@@ -28,7 +28,7 @@
     jaFlavor: '蠹：群れて字の白を食い、食われたところは黒い紙だけになる。そばにいれば、身につけた衣甲や具欄の道具をかじる。〈夢渓筆談·弁証一〉「古人書を蔵するに蠹を辟くるに蕓を用ふ」「蠹を辟くること殊に験あり」——芸香袋を持てば寄ってこない。' });
   beast('玄虎', { s: 13, ch: '玄虎', ink: '#8f8a80', hp: 320, atk: 18, en: 'black tiger', ja: '玄虎',
     flavor: '玄虎：〈海內經〉幽都之山「玄鳥、玄蛇、玄豹、玄虎」。守著天柱斷下來的碎塊。〈頤〉「虎視眈眈，其欲逐逐」：你看著牠，牠伏著不動，眼睛跟著你；你一背過身，牠就逼上來，比你走得快。命三百二十，一撲十八。斃了掉玄皮。',
-    enFlavor: 'A black tiger: “black birds, black snakes, black leopards, black tigers” on the Mountain of Youdu (Classic of Regions Within the Seas). It guards the shards of the broken Pillar of Heaven. “The tiger glares and glares, its desire is to chase and chase” (Book of Changes, Yi): while you look at it, it crouches still and its eyes follow you; turn your back and it closes in, faster than you can walk. Life 320, a pounce does 18. Slain, it leaves a black pelt.',
+    enFlavor: 'A black tiger: “black birds, black snakes, black leopards, black tigers” on the Mountain of Youdu (Classic of Regions Within the Seas). It guards the shards of the broken Pillar of Heaven. “The tiger glares and glares, its desire is to chase and chase” (Book of Changes, Yi): while you look at it, it crouches still and its eyes follow you; turn your back and it closes in, faster than you can walk. HP 320, a pounce does 18. Slain, it leaves a black pelt.',
     jaFlavor: '玄虎：〈海内経〉幽都の山「玄鳥・玄蛇・玄豹・玄虎」。折れた天柱のかけらを守る。〈頤〉「虎視眈眈、其の欲逐逐たり」——見ているあいだは伏せて動かず、目だけがお前を追う。背を向ければ、お前より速く迫ってくる。命三百二十、ひと飛びで十八。倒せば玄皮を落とす。' });
   beast('燕', { s: 16, ch: '燕', name: '玄鳥', ink: '#3a3f4a', hp: 20, atk: 0, en: 'swallow', ja: '燕',
     flavor: '玄鳥：燕子。七十二候白露「玄鳥歸」、春分「玄鳥至」——秋天歸到紙背過冬，在若木的根上築巢，春分再回地上。不打人。跟著牠，找得到你還沒去過的若木的根。牠一見后土就飛開。',

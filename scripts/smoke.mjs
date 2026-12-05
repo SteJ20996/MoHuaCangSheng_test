@@ -15,8 +15,14 @@ const browser = await chromium.launch({ env: { ...process.env, LANG: process.env
 {   // v0.9.86：非中文系統預設英文（en.js 的 AUTO）打開了；Playwright 不給 locale 時一律 en-US，這套檢查照中文寫，所以每一頁都當成繁中系統開（要看英文的另外帶 locale 或 xieyi.lang）。v0.9.156 起 AUTO 關掉、一律繁體，這一段留著也無妨
   const np = browser.newPage.bind(browser), nc = browser.newContext.bind(browser);
   const noTut = () => { try { if (!/[?&]tut=1/.test(location.search) && !localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); if (!localStorage.getItem('xieyi.rushTold')) localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { /* ignore */ } };   // v0.9.142：衝榜的第一回提醒也先當成說過了（它自己的測試設成 '0' 再看）   // v0.9.129：開局問要不要教程會停住遊戲；測試的每一頁先當成看過了（教程自己的測試用 ?tut=1）
-  browser.newPage = async (o = {}) => { const pg = await np({ locale: 'zh-TW', ...o }); await pg.addInitScript(noTut); return pg; };
-  browser.newContext = async (o = {}) => { const c = await nc({ locale: 'zh-TW', ...o }); await c.addInitScript(noTut); return c; };
+  // v0.9.190 畫風：有存檔時起始頁「新的一局」那張（難度、種子、衝榜、落筆）收著，玩家先點「新的一局」才攤開；暫停面板分三頁（存到、設定、難度），
+  //   要點的東西不在現在這一頁，玩家先點左欄那一頁——測試點、填、聚焦之前也照這樣先攤開、先換頁
+  const prep = (pg, sel) => pg.evaluate((sel) => { let e = null; try { e = document.querySelector(sel); } catch (x) { return; } if (!e) return;
+    const c = document.getElementById('sd-card'), b = document.getElementById('sd-new'); if (c && b && c.contains(e) && !c.classList.contains('sd-open') && b.getClientRects().length) b.click();
+    const pp = e.closest && e.closest('#pause .sd-page[data-pg]'); if (pp && !pp.classList.contains('on')) { const t = document.querySelector('#sd-pnav [data-pg="' + pp.dataset.pg + '"]'); if (t) t.click(); } }, sel).catch(() => {});
+  const wrap = (pg) => { for (const m of ['click', 'focus', 'fill']) { const f = pg[m].bind(pg); pg[m] = async (sel, ...a) => { if (typeof sel === 'string') await prep(pg, sel); return f(sel, ...a); }; } return pg; };
+  browser.newPage = async (o = {}) => { const pg = await np({ locale: 'zh-TW', ...o }); await pg.addInitScript(noTut); return wrap(pg); };
+  browser.newContext = async (o = {}) => { const c = await nc({ locale: 'zh-TW', ...o }); await c.addInitScript(noTut); const cn = c.newPage.bind(c); c.newPage = async () => wrap(await cn()); return c; };
 }
 // v0.9.86：SMOKE_HANLOG=檔名（配 SMOKE_LANG=en）：英文時畫面上冒出來的字（頁面上新加或改寫的、畫布上 I18N.t 過手的）還帶漢字的都記下來，跑完寫進那個檔——全本英文找漏網的用。
 // 不算的：data-han、.zh-only、「」『』裡的引文；畫布上單一個字與字庫裡的字（地上的字照舊是漢字）
@@ -523,8 +529,9 @@ const result = await page.evaluate(async () => {
   ok('hp bar and label follow the raised maximum', document.getElementById('hplabel').textContent.indexOf('251') >= 0, document.getElementById('hplabel').textContent);
   { // v0.9.150 使用者定：上限不是一百時，第一行「力(115)」、第二行現在的數；浮條照現在÷上限，刻度照舊
     const sm0 = p.staMax, sa0 = p.sta; p.staMax = 115; p.sta = 94; p.hp = 200; g.hudSig = ''; await until(() => /115/.test(document.getElementById('stalabel').textContent), 2000);
-    const lines = (id) => document.getElementById(id).innerText.split('\n').map(t => t.trim()), st = lines('stalabel'), hp = lines('hplabel'), fd = lines('foodlabel'), pv = +getComputedStyle(document.getElementById('stafill')).getPropertyValue('--p');
-    ok('v0.9.150 (user): a raised maximum shows on the first line beside the name — 力(115) over 94, 命(251) over 200; one still at 100 shows just the name (飽); the bar fills 94/115', st[0] === '力(115)' && st[1] === '94' && hp[0] === '命(251)' && hp[1] === '200' && fd[0] === '飽' && Math.abs(pv - 94 / 115) < 0.002, { st, hp, fd, pv });
+    await until(() => Math.abs(+getComputedStyle(document.getElementById('stafill')).getPropertyValue('--p') - 94 / 115) < 0.002, 1500);   // v0.9.190 圈環的填色有 0.3 息的過場（--p 是登記過的屬性），等它走完再量
+    const ring = document.documentElement.classList.contains('sd-ring'), lines = (id) => { const a = document.getElementById(id).innerText.split('\n').map(t => t.trim()); return ring && a.length === 3 ? [a[0] + a[1], a[2]] : a; }, st = lines('stalabel'), hp = lines('hplabel'), fd = lines('foodlabel'), pv = +getComputedStyle(document.getElementById('stafill')).getPropertyValue('--p');
+    ok('v0.9.150 (user): a raised maximum shows on the first line beside the name — 力(115) over 94, 命(251) over 200; one still at 100 shows just the name (飽); the bar fills 94/115 (v0.9.190 rings: the (115) sits under the name inside the ring, the number under the ring)', st[0] === '力(115)' && st[1] === '94' && hp[0] === '命(251)' && hp[1] === '200' && fd[0] === '飽' && Math.abs(pv - 94 / 115) < 0.002, { st, hp, fd, pv });
     p.staMax = sm0; p.sta = sa0; p.hp = p.hpMax; g.hudSig = ''; }
   face(1, 0); p.cour = g.levelAt(16); g.addItem('內襯', 1); g.addItem('布褲', 1); g.addItem('布甲', 1); g.addItem('布帽', 1); g.addItem('鎢鋼靴', 1); for (const n of ['內襯', '布褲', '布甲', '布帽', '鎢鋼靴']) { hold(n); g.pressPlace(); }
   face(1, 0); w.set(T().x, T().y, '草'); const rt = g.ents.add('虎', T().x, T().y, { moveT: 99, calm: 99 }); hold('石劍'); p.atkT = 0; g.pressGather();
@@ -1033,7 +1040,17 @@ const result = await page.evaluate(async () => {
     ok('loading drops the 蜃 and five courage levels, keeping the progress within the level', g.ents.count('蜃') === 0 && g.level() === 7 && Math.abs(p.cour - (g.levelAt(7) + 10 / g.levelCost(12) * g.levelCost(7))) < 1e-4, [g.level(), p.cour]);
     { const dead3 = JSON.parse(JSON.stringify(sv3)); dead3.player.dead = true; dead3.player.deadText = '測試'; g.load(dead3); const c3 = p.cour; p.dead = false; p.deadText = '';
       ok('v0.9.14: a save made at death (not yet risen) with a 蜃 about does not lose the five levels on top — the death already costs', Math.abs(c3 - sv3.player.cour) < 1e-4 && g.ents.count('蜃') === 0, [c3, sv3.player.cour]); }
-    ok('vital bars carry three scale marks and tools wear a durability ring', getComputedStyle(document.querySelector('.bar'), '::after').backgroundPosition.split(',').length === 3 && (() => { g.addItem('石刀', 1); g.barSig = ''; g.buildBag(); return !!document.querySelector('#toolbar .slot.ringed .ring'); })());
+    ok('vital bars carry three scale marks and tools wear a durability ring (v0.9.190 rings: marks at each quarter of the ring)', (document.documentElement.classList.contains('sd-ring') && !document.documentElement.classList.contains('rot') ? /repeating-conic-gradient/.test(getComputedStyle(document.querySelector('#vitals .bar'), '::after').backgroundImage) : getComputedStyle(document.querySelector('.bar'), '::after').backgroundPosition.split(',').length === 3) && (() => { g.addItem('石刀', 1); g.barSig = ''; g.buildBag(); return !!document.querySelector('#toolbar .slot.ringed .ring'); })());
+    { // v0.9.190 補：左上 L 形紙籤的六甲那幾格（圈環版）穿上東西時，名字與壽命／燃料兩行都在格子裡，耐久線擱在字底下、不壓字（原本格子 34 點高、字置中，線壓在「180日」「1000息」上）
+      const keepW = JSON.stringify(p.worn), Rc = (e) => e.getBoundingClientRect(), htm = document.documentElement, ring = htm.classList.contains('sd-ring') && !htm.classList.contains('rot');
+      for (const [k, n] of [['襯', '鮫綃'], ['褲', '布褲'], ['甲', '鎢鋼甲'], ['盔', '鎢鋼盔'], ['靴', '布靴']]) { p.worn[k] = { n, c: 1, dur: 1 }; p.worn[k].dur = g.lifeOf(p.worn[k]); }
+      p.worn['帽'] = { n: '燈帽', c: 1, fuel: 1000 }; g.barSig = ''; g.buildBag();
+      const cells = [...document.querySelectorAll('#worn .slot.worn')].filter(el => !el.classList.contains('empty')).map(el => { const b = Rc(el), inBox = (q) => { const r = Rc(q); return r.left >= b.left - 0.5 && r.right <= b.right + 0.5 && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5; };
+        const ch = el.querySelector('.ch'), cost = el.querySelector('.cost'), dur = el.querySelector('.dur'), cr = cost && Rc(cost), dr = dur && Rc(dur);
+        return { k: el.dataset.slot, ok: !!ch && inBox(ch) && !!cost && inBox(cost) && !!dr && dr.width > 0 && dr.top >= cr.bottom - 0.5 }; });
+      p.worn = JSON.parse(keepW); g.barSig = ''; g.buildBag();
+      ok('v0.9.190 (patched): in the ring layout’s L-shaped slip, every worn piece shows its name and its days or seconds left inside its cell, and the wear bar sits under the text instead of striking it through', ring && cells.length === 6 && cells.every(c => c.ok), { ring, bad: cells.filter(c => !c.ok).map(c => c.k) });
+    }
     p.cour = 0;
     p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
   }
@@ -1285,14 +1302,14 @@ const result = await page.evaluate(async () => {
     ok('a restored fog gets a fresh move clock, and keeps its place and shape', !!f2 && f2.moveAt > w2.time && Math.abs(f2.x - fog.x) < 1e-3 && f2.shape.n === fog.shape.n && f2.cells.size === fog.cells.size, f2 && f2.moveAt - w2.time);
     w.fogStep = 1e9; w.removeFog(fog.id); }
   // —— 數值燈與提醒：不到五成亮燈，不到四分之一彈窗；宗師只亮燈
-  { const bar = (k) => document.getElementById(k + 'fill').parentNode, title = () => document.getElementById('warn-title').textContent;
+  { const bar = (k) => document.getElementById(k + 'fill').parentNode, title = () => document.getElementById('warn-title').textContent, rg = document.documentElement.classList.contains('sd-ring') && !document.documentElement.classList.contains('rot'), WF = rg ? 'sd-ring-warn' : 'warn-flash', LF = rg ? 'sd-ring-low' : 'low-flash';   // v0.9.190 圈環：外框閃改成整圈閃（兩秒、一秒照舊）
     g.warnEnabled = true; p.warnLow = {}; p.hp = p.hpMax; p.food = 100; p.warm = 100; p.sta = p.staMax; p.san = 100; g.hudSig = ''; g.updateHUD(); await sleep(80);
     ok('all five full: nothing flashes, no popup; the old lamp dots are gone', !bar('hp').classList.contains('warn') && !bar('san').classList.contains('warn') && hidden('warn') && document.querySelectorAll('.bar .lamp').length === 0 && getComputedStyle(bar('hp')).animationName === 'none');
     g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 16);   // 補穩（v0.9.184）：底下把命壓到一兩成、等提示兩息；身旁有東西咬就倒下了（v0.10.101 上正式庫的第一輪就是這樣連帶十三項沒過）
-    p.hp = p.hpMax * 0.4; g.hudSig = ''; g.updateHUD(); await until(() => bar('hp').classList.contains('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash', 1500);   // 補穩（v0.9.181 上線後）：原本固定等一百二十毫秒；機器滿載時偶發沒過，原因沒重現出來，改成等到外框真的在閃再量，沒過時把當下的數值印出來
-    ok('命 at 40%: the bar\'s outline flashes once every two seconds (yellow), no popup yet', bar('hp').classList.contains('warn') && !bar('hp').classList.contains('low') && hidden('warn') && getComputedStyle(bar('hp')).animationName === 'warn-flash' && getComputedStyle(bar('hp')).animationDuration === '2s', { warn: bar('hp').classList.contains('warn'), low: bar('hp').classList.contains('low'), pop: !hidden('warn'), anim: getComputedStyle(bar('hp')).animationName, dur: getComputedStyle(bar('hp')).animationDuration, hp: Math.round(p.hp / p.hpMax * 1000) / 1000, food: Math.round(p.food), warm: Math.round(p.warm), sta: Math.round(p.sta / p.staMax * 100), san: Math.round(p.san), paused: g.paused });
+    p.hp = p.hpMax * 0.4; g.hudSig = ''; g.updateHUD(); await until(() => bar('hp').classList.contains('warn') && getComputedStyle(bar('hp')).animationName === WF, 1500);   // 補穩（v0.9.181 上線後）：原本固定等一百二十毫秒；機器滿載時偶發沒過，原因沒重現出來，改成等到外框真的在閃再量，沒過時把當下的數值印出來
+    ok('命 at 40%: the bar\'s outline flashes once every two seconds (yellow), no popup yet', bar('hp').classList.contains('warn') && !bar('hp').classList.contains('low') && hidden('warn') && getComputedStyle(bar('hp')).animationName === WF && getComputedStyle(bar('hp')).animationDuration === '2s', { warn: bar('hp').classList.contains('warn'), low: bar('hp').classList.contains('low'), pop: !hidden('warn'), anim: getComputedStyle(bar('hp')).animationName, dur: getComputedStyle(bar('hp')).animationDuration, hp: Math.round(p.hp / p.hpMax * 1000) / 1000, food: Math.round(p.food), warm: Math.round(p.warm), sta: Math.round(p.sta / p.staMax * 100), san: Math.round(p.san), paused: g.paused });
     p.hp = p.hpMax * 0.2; g.hudSig = ''; g.updateHUD(); await until(() => !hidden('warn'), 2000);
-    ok('命 at 20%: the outline flashes every second (red) and a popup pauses the game and names 命', bar('hp').classList.contains('low') && getComputedStyle(bar('hp')).animationName === 'low-flash' && getComputedStyle(bar('hp')).animationDuration === '1s' && !hidden('warn') && g.paused && g.warnOpen && title().indexOf('命') >= 0, title());
+    ok('命 at 20%: the outline flashes every second (red) and a popup pauses the game and names 命', bar('hp').classList.contains('low') && getComputedStyle(bar('hp')).animationName === LF && getComputedStyle(bar('hp')).animationDuration === '1s' && !hidden('warn') && g.paused && g.warnOpen && title().indexOf('命') >= 0, title());
     { const wv = document.getElementById('warn'), vb = document.getElementById('vitals').getBoundingClientRect(), hb = bar('hp').getBoundingClientRect(), pn = wv.querySelector('.panel').getBoundingClientRect(), mk = wv.querySelector('.ask-marks').innerHTML, rm = mk.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/);
       ok('v0.9.172 (user picked 丁1): the popup is a card beside the five bars (not over them), a red dashed frame round 命 and a red line to it, dark-red tag', wv.classList.contains('tag') && wv.classList.contains('warn') && (pn.left >= vb.right - 1 || pn.top >= vb.bottom - 1 || pn.right <= vb.left + 1) && !!rm && +rm[1] <= hb.left && +rm[1] + +rm[3] >= hb.right && +rm[2] <= hb.top && /<path d="M/.test(mk) && /#8f2c20/.test(mk) && getComputedStyle(wv.querySelector('h2')).backgroundColor === 'rgb(143, 44, 32)', [Math.round(pn.left), Math.round(vb.right), rm && rm.slice(1)]); }
     await press('Enter', 20); await sleep(80);
@@ -1498,7 +1515,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.74: the 手柄 page opens over the pause panel and shows a readout (id, standard mapping, buttons and axes, what the game makes of it)', vis('padset') && top_() === 'padset' && /Xbox 360 Controller/.test(document.getElementById('padset-live').textContent) && /標準/.test(document.getElementById('padset-live').textContent) && /17 鍵 4 軸/.test(document.getElementById('padset-live').textContent) && /判定/.test(document.getElementById('padset-live').textContent), document.getElementById('padset-live').textContent.slice(0, 160));
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true })); await sleep(30);
       ok('v0.9.74: keys while the 手柄 page is open do not reach the game', g.userPaused && vis('padset') && !g.keys.has('KeyE'));
-      await tapB(0, 1); ok('v0.9.74: B closes the 手柄 page back to the pause panel', hidden('padset') && vis('pause') && g.userPaused);
+      await tapB(0, 1); ok('v0.9.74: B closes the 手柄 page back to the pause panel', hidden('padset') && vis('pause') && g.userPaused, { padset: !hidden('padset'), pause: vis('pause'), paused: g.userPaused, mode: mode(), top: top_() });
       await tapB(0, 9); ok('v0.9.74: ＋ again resumes', !g.userPaused && hidden('pause')); }
     { const mz0 = g.mapZoom, mp0 = g.mapPan; await tapB(0, 8); ok('v0.9.74: −／View opens the map', vis('map') && mode() === 'panel:map');
       await tapB(0, 5); await tapB(0, 5); const z = g.mapZoom; const pan0 = JSON.stringify(g.mapPan); X.axes[0] = 1; await sleep(500); X.axes[0] = 0; await sleep(80);
@@ -1575,7 +1592,7 @@ const result = await page.evaluate(async () => {
       PAD.focusOn(q); await tapB(0, 0); await sleep(60);
       const kbVis = vis('padkb'), stopped = g.panelOpen(), words = Array.from(document.querySelectorAll('#padkb-words button')).map(b => b.dataset.word), w0 = words[0];
       const chip = document.querySelector('#padkb-words button'); if (chip) chip.click(); await sleep(60);
-      const picked = q.value === w0 && hidden('padkb') && help.classList.contains('searching') && PAD.focus === q;
+      const picked = q.value === w0 && hidden('padkb') && help.classList.contains('querying') && PAD.focus === q;
       PAD.focusOn(q); await tapB(0, 0); await sleep(60); const v0 = q.value; await tapB(0, 2); const v1 = q.value; await tapB(0, 1); await sleep(60);
       ok('v0.9.118: A on the 生存之道 search box (a pad can now select it) opens an on-screen keyboard of the manual\'s entry names; picking one searches it and closes; X deletes a character; B closes the keyboard but leaves 生存之道 open', kbVis && stopped && words.length >= 20 && picked && v1 === Array.from(v0).slice(0, -1).join('') && hidden('padkb') && !help.classList.contains('hidden'), { kbVis, n: words.length, w0, picked, v0, v1 });
       q.value = ''; q.dispatchEvent(new Event('input')); help.classList.add('hidden'); await sleep(60);
@@ -1592,7 +1609,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.119: the manual is the same shape in all three languages (sections and entries line up), every topic key finds its entry, and every entry sits in at least one topic', shape[0] === shape[1] && shape[1] === shape[2] && n === H.items.length && !bad.length && !miss.length && T.length >= 8, { shape, bad, miss, n, topics: T.length });
       const search0 = document.querySelector('#help-mode [data-mode="search"]').classList.contains('on') && !hp.classList.contains('topics');
       document.querySelector('#help-mode [data-mode="topics"]').click(); await sleep(40);
-      const cards = hp.querySelectorAll('.tcard').length, colsHidden = [...hp.querySelectorAll('.cols')].every(c => !c.offsetParent), qHidden = !document.getElementById('help-q').offsetParent;
+      const cards = hp.querySelectorAll('.tcard').length, colsHidden = [...hp.querySelectorAll('.cols')].every(c => !c.offsetParent), qShown = !!document.getElementById('help-q').offsetParent;   // v0.9.189 起專題那邊也有檢索框
       hp.querySelector('.tcard[data-tp="2"]').click(); await sleep(40);
       const subs = hp.querySelectorAll('.tsubh').length, ents = hp.querySelectorAll('.tsub:nth-child(2) .tent').length;
       hp.querySelector('.tsubh[data-ts="1"]').click(); await sleep(40);
@@ -1604,7 +1621,7 @@ const result = await page.evaluate(async () => {
       const remembered = (() => { try { return localStorage.getItem('xieyi.helpmode'); } catch (e) { return 'topics'; } })();
       document.querySelector('#help-mode [data-mode="search"]').click(); await sleep(30);
       const allBack = H.items.every(r => !r.el.classList.contains('nohit')) && !hp.classList.contains('topics') && H.find('船') > 0; H.find('');
-      ok('v0.9.119: 專題 at the top right of the manual: ten topic cards → a topic\'s sub-topics with their entries → a sub-topic shows only its entries; Esc goes back one level at a time; picking an entry jumps to it; the choice is remembered; 檢索 brings the full manual and the search back', search0 && cards === T.length && colsHidden && qHidden && subs === T[2].subs.length && ents === H.topicIdx(T[2].subs[1].k).length && lv2 && back1 && back0 && jumped && remembered === 'topics' && allBack, { search0, cards, colsHidden, qHidden, subs, ents, lv2, shown, want, back1, back0, jumped, remembered, allBack });
+      ok('v0.9.119: 專題 at the top right of the manual: ten topic cards → a topic\'s sub-topics with their entries → a sub-topic shows only its entries; Esc goes back one level at a time; picking an entry jumps to it; the choice is remembered; 全書 (v0.9.119–v0.9.188 檢索) brings the full manual back', search0 && cards === T.length && colsHidden && qShown && subs === T[2].subs.length && ents === H.topicIdx(T[2].subs[1].k).length && lv2 && back1 && back0 && jumped && remembered === 'topics' && allBack, { search0, cards, colsHidden, qShown, subs, ents, lv2, shown, want, back1, back0, jumped, remembered, allBack });
       try { localStorage.removeItem('xieyi.helpmode'); } catch (e) { /* 無痕 */ } hp.classList.add('hidden'); await sleep(30); }
     { // v0.9.120 使用者：「整個生存之道的解釋和引導可能需要精煉一些，現在看來十分冗長，玩家會懶得讀」——每條一句提要、細節收起；版號拿掉
       const H = XIEYI.Help, G = window.HELP_GIST || {}, hp = document.getElementById('help'); H.setMode('search'); H.find(''); hp.classList.remove('hidden'); await sleep(60);
@@ -1630,7 +1647,8 @@ const result = await page.evaluate(async () => {
       const shown = () => H.items.filter(r => !r.el.classList.contains('nohit')).length, cnt = () => document.getElementById('help-count').textContent;
       const zhWant = { '血': '命', 'HP': '命', '房子': '小屋', '蓋房子': '小屋', '牆': '磚與窗', '怎麼睡覺': '睡', '鬼': '魄', '復活': '死', '存遊戲': '存檔', '簡單': '難度', '打鐵': '鋼與鎢鋼', '哪裡有鐵': '鋼與鎢鋼', '燒陶': '窯與陶', '釣魚': '垂釣', '去釣魚': '垂釣', '火炬': '日夜' };
       const zhBad = Object.keys(zhWant).filter(q => !(H.find(q) > 0 && on(zhWant[q]) && /相近/.test(cnt())));
-      const tight = { '鬼': H.find('鬼') === 1, '存遊戲': H.find('存遊戲') <= 3, '簡單': H.find('簡單') <= 3, '晚上': H.find('晚上') <= 4 && on('日夜') };   // 相近詞先比標題與提要：不會把提到小屋、魄的十幾條都拉出來
+      const top = (q, t) => H.find(q) > 0 && H.ranked[0] === H.items[H.zhIdx().title[H.norm(t)]];
+      const tight = { '鬼': top('鬼', '魄') && H.ranked.length > 1, '存遊戲': top('存遊戲', '存檔'), '簡單': top('簡單', '難度'), '晚上': top('晚上', '日夜') };   // v0.9.189 起相近詞也比全文（打「鬼」也列出內文提到魄的），貼切的那一條排第一
       I18N.set('hans'); const hansOk = H.find('睡觉') > 0 && on('睡') && H.find('房子') > 0 && on('小屋'); I18N.set('hant');
       const prod = T.find(t => t.g === '生產'), pix = [...new Set(prod.subs.flatMap(x => H.topicIdx(x.k)))]; H.find('生產'); const topicHit = pix.length > 5 && pix.every(i => !H.items[i].el.classList.contains('nohit'));
       const none = H.find('紙飛機九十九') === 0 && H.find('qzxv') === 0 && /沒找到/.test(cnt());
@@ -1641,7 +1659,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.188: …a topic\'s name finds every entry filed under it (生產), nonsense still finds nothing, the nearby words are highlighted (小屋 for 房子), and Enter jumps to the entry whose title matches (房子 → 小屋, 鬼 → 魄) rather than the first hit', topicHit && none && hlWords.includes('小屋') && Object.values(enterTo).every(Boolean), { topicHit, n: pix.length, none, hl: hlWords.slice(0, 8), enterTo });
       EN.set('en'); await sleep(60);
       const enWant = { 'hp': '命', 'hit points': '命', 'house': '小屋', 'armor': '衣甲', 'how to sleep': '睡', 'teleport': '傳送', 'fishes': '垂釣' };
-      const enBad = Object.keys(enWant).filter(q => !(H.find(q) > 0 && on(enWant[q]))); const enShort = H.find('hp') <= 4;   // hp 照整個字比：不配到 ship
+      const enBad = Object.keys(enWant).filter(q => !(H.find(q) > 0 && on(enWant[q]))); H.find('hp'); const enShort = H.ranked[0] === H.items[H.zhIdx().title['命']] && !H.ranked.some(r => /\bship/i.test(r.title || ''));   // hp 照整個字比：不配到 ship；命排第一
       H.find('house'); const enEnter = (H.best('house') || {}).title === 'Small rooms';   // 標題是片語：house 跳到 Small rooms（生存之道用的詞 rooms），不是先出現的 Every house has its use
       EN.set('ja'); await sleep(60);
       const jaWant = { '体力': '命', 'スクショ': '寫生', '幽霊': '魄', 'かまどの作り方': '灶', '寝る': '睡' };
@@ -1666,6 +1684,34 @@ const result = await page.evaluate(async () => {
       const kin = ['后土', '句龍', '句龙', '共工之子', 'houtu', 'goulong'].filter(w => words.some(x => x.indexOf(w) >= 0) || (top && top.a.join(' ').toLowerCase().indexOf(w) >= 0));
       ok('v0.10.106: the back-of-the-paper part of the manual knows nearby words too (地下 → 紙背, 頭燈 → the lamp hat, 樹根 → Ruomu roots, 螢火蟲 → firefly bag; underground, headlamp; 地下, ホタル), its topic card is named 紙背 (two characters), and none of its nearby words names Houtu, Goulong or Gonggong’s son', !zhBad.length && !enBad.length && !jaBad.length && !!top && top.g === '紙背' && !kin.length, { zhBad, enBad, jaBad, g: top && top.g, kin });
       hp.classList.add('hidden'); await sleep(20); }
+    { // v0.9.189 使用者：「生存之道默認點進去就是專題，專題部分也要加入檢索，檢索結果同'檢索'模式」「按照貼切順序（例如出現頻率）來排」「（單一個漢字的相近詞）要的」「增加……遊戲內不存在的物品和機制的解釋，比如錢」
+      const H = XIEYI.Help, hp = document.getElementById('help'), q = document.getElementById('help-q'), list = document.getElementById('help-list');
+      try { localStorage.removeItem('xieyi.helpmode'); } catch (e) { /* 無痕 */ }
+      const def = H.storedMode() === 'topics';
+      H.setMode('topics'); H.tp = -1; H.ts = -1; H.renderTopics(); hp.classList.remove('hidden'); await sleep(40);
+      const qIn = !!q.offsetParent && hp.querySelectorAll('.tcard').length > 0;
+      q.value = '房子'; q.dispatchEvent(new Event('input')); await sleep(40);
+      const res = [...list.children].filter(e => e.matches('p, li')), zt = H.zhIdx().title, it = (t) => H.items[zt[H.norm(t)]], card = hp.querySelector('.tcard');
+      const inTopics = hp.classList.contains('querying') && hp.classList.contains('topics') && !(card && card.offsetParent) && res.length === H.ranked.length && res[0] === it('小屋').el && res.every(e => e.dataset.sec && e.offsetParent);
+      const orderT = H.ranked.map(r => r.id).join(); H.setMode('search'); await sleep(30);
+      const same = H.ranked.map(r => r.id).join() === orderT && hp.classList.contains('querying') && !hp.classList.contains('topics');   // 全書那邊同樣的字、同樣的結果
+      q.value = ''; q.dispatchEvent(new Event('input')); await sleep(30);
+      const back = !hp.classList.contains('querying') && !list.children.length && H.items.every(r => !r.ph && !!r.el.closest('.cols'));   // 清掉：條目都放回原處
+      H.find('鬼'); const ghost = H.ranked[0] === it('魄') && H.ranked.length > 5 && !!list.querySelector('.hdiv') && H.ranked.slice(1).some(r => /魄/.test(r.el.textContent) && !/魄/.test(r.title));   // 內文提到魄的也列出來
+      const order = {}; for (const [qq, t] of [['房子', '小屋'], ['HP', '命'], ['打鐵', '鋼與鎢鋼'], ['燒陶', '窯與陶'], ['怎麼睡覺', '睡'], ['釣魚', '垂釣'], ['灶 柴架', '灶']]) { H.find(qq); order[qq] = H.ranked[0] === it(t); }
+      const nb = document.getElementById('help-none'), noneZ = {}; for (const qq of ['錢', '怎麼賺錢', '有商店嗎', '騎馬', '法術', '槍', '結婚', '二樓', '多人']) { H.find(qq); noneZ[qq] = nb.classList.contains('on') && !!nb.offsetParent && nb.textContent.length > 6; }
+      H.find('錢'); const moneyTxt = /錢/.test(nb.textContent) && document.getElementById('help-count').textContent === '';
+      const noFalse = {}; for (const qq of ['船', '跳過', '電腦', '金屬', '房子', '紙飛機九十九']) { H.find(qq); noFalse[qq] = !nb.classList.contains('on'); }
+      EN.set('en'); await sleep(60); const enNone = {}; for (const qq of ['money', 'buy', 'jump', 'magic', 'multiplayer']) { H.find(qq); enNone[qq] = nb.classList.contains('on'); }
+      H.find('mount'); enNone.mountNot = !nb.classList.contains('on'); H.find('house'); enNone.house = !!H.ranked[0] && H.ranked[0].title === 'Small rooms';
+      EN.set('ja'); await sleep(60); const jaNone = {}; for (const qq of ['お金', 'ジャンプ', '魔法', '銃']) { H.find(qq); jaNone[qq] = nb.classList.contains('on'); } H.find('金属'); jaNone.metalNot = !nb.classList.contains('on');
+      EN.set(''); await sleep(60);
+      H.setMode('topics'); q.value = '房子'; H.find('房子'); q.blur(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true })); await sleep(30);
+      const escClear = q.value === '' && !hp.classList.contains('querying') && !hp.classList.contains('hidden') && hp.classList.contains('tl0');   // 檢索框外按 Esc 先清掉檢索
+      ok('v0.9.189: The Way to Survive opens on 專題 when nothing was chosen; the search box sits in 專題 too, and typing there shows the same ranked results as 全書 (房子 → 小屋 first, each with its section); clearing puts every entry back', def && qIn && inTopics && same && back, { def, qIn, inTopics, same, back, first: res[0] && res[0].textContent.slice(0, 10) });
+      ok('v0.9.189: results come best match first — title matches before entries that only mention the word (鬼 → 魄 first, then the entries whose text mentions 魄, after a 「內文提到的」 line); HP → 命, 打鐵 → steel, 燒陶 → kiln, 怎麼睡覺 → 睡, 釣魚 → 垂釣, 灶 柴架 → 灶', ghost && Object.values(order).every(Boolean), { ghost, order });
+      ok('v0.9.189: things the game does not have get a note instead of 「沒找到」 — 錢／怎麼賺錢／有商店嗎, 騎馬, 法術, 槍, 結婚, 二樓, 多人 — in English and Japanese too, with no false alarms (船, 跳過, 電腦, 金屬, mount, 金属); Esc outside the box clears the search first', Object.values(noneZ).every(Boolean) && moneyTxt && Object.values(noFalse).every(Boolean) && Object.values(enNone).every(Boolean) && Object.values(jaNone).every(Boolean) && escClear, { noneZ, moneyTxt, noFalse, enNone, jaNone, escClear });
+      q.value = ''; H.find(''); H.setMode('search'); try { localStorage.removeItem('xieyi.helpmode'); } catch (e) { /* 無痕 */ } hp.classList.add('hidden'); await sleep(20); }
     // 非標準：上回使用者那支第三方的 Switch 類手柄（十六鍵十軸，軸 9 是帽子、閒置 1.2857）
     pads[0] = null; await sleep(120);
     ok('v0.9.74: when the pad goes away the hint bar goes back to the keyboard', PAD.cur === null && PAD.last === 'kb' && /WASD/.test(document.getElementById('keys').textContent));
@@ -2089,10 +2135,10 @@ const result = await page.evaluate(async () => {
     ok('back to 繁體: the original text is put back, including the toast written while simplified', !I18N.hans && document.documentElement.lang === 'zh-TW' && lore.textContent === lore0 && help.textContent === help0 && toasts().indexOf('櫃裡的鐵與鳥') >= 0 && localStorage.getItem('xieyi.lang') === 'hant', toasts().slice(-20));
     document.getElementById('pause-lang').click(); await sleep(20); const viaPause = I18N.hans; document.getElementById('pause-lang').click(); await sleep(20);
     ok('the pause-panel button switches back and forth', viaPause && !I18N.hans && document.getElementById('pause-lang').textContent === '简体中文');
-    { const row = document.getElementById('pause-langs'), ids = row ? [...row.querySelectorAll('button')].map(b => b.id) : [], main = document.getElementById('pause-resume').parentElement;
-      ok('v0.9.103 (user): the pause panel puts the language buttons on a row of their own, labelled 文字, below 繼續 / 生存之道 / 回到主頁', ids.join() === 'pause-lang,pause-en,pause-ja' && main !== row && !main.querySelector('#pause-lang, #pause-en, #pause-ja') && /文字/.test(row.querySelector('.lab').textContent) && main.nextElementSibling === row, ids);
-      const gap = getComputedStyle(row).marginTop;
-      ok('v0.9.103 (user): …with clear space between it and the row above (28 px)', gap === '28px', gap); }
+    { const row = document.getElementById('sd-langs'), old = document.getElementById('pause-langs'), keys = row ? [...row.querySelectorAll('button')].map(b => b.dataset.lang || b.dataset.enlang || b.dataset.jalang) : [], main = document.getElementById('pause-resume').parentElement;
+      ok('v0.9.103 (user): the pause panel puts the language buttons on a row of their own, labelled 文字, apart from 繼續 / 生存之道 / 回到主頁 (v0.9.190 tabbed panel: on the 設定 page, the four languages side by side; the old row stays in the page but hidden)', keys.join() === 'hant,hans,en,ja' && !!row.closest('#sd-pg-set') && !main.contains(row) && !main.querySelector('#pause-lang, #pause-en, #pause-ja') && /文字/.test(row.querySelector('.lab').textContent) && getComputedStyle(old).display === 'none', keys);
+      const pg = document.getElementById('sd-pg-set'), rail = document.getElementById('sd-prail');
+      ok('v0.9.103 (user): …with clear space between it and the row above (v0.9.190: it sits on its own page, right of the left rail)', !!pg && !!rail && !rail.contains(pg) && !pg.contains(rail), [!!pg, !!rail]); }
     g.removeItem('鐵', 1); }
   // ============ v0.6.2：一日三百息從半夜起算、精確到四位、墟與補牆、草花田路上放東西、舊存檔 ============
   { ok('v0.6.2: a fresh island wakes in the early morning, just after dawn (v0.9.17: that day\'s sunrise, 立春 at the game\'s latitude)', new window.World(w.seed + 7).time === U.r4(DAY * (window.CAL.dawn(0) + 0.01)) && window.CAL.dawn(0) > 0.27);
@@ -3073,7 +3119,7 @@ const result = await page.evaluate(async () => {
     const beads = document.querySelectorAll('#jingbeads i');
     ok('v0.8.3: four beads (v0.8.21: 封豨、大風、修蛇、共工), all small grey dots until challenged', beads.length === 4 && [...beads].every(b => /^none$|^last none$|^none last$/.test(b.className) || b.className === 'none') && /封豨（還沒挑戰）、大風（還沒挑戰）、修蛇（還沒挑戰）、共工（還沒挑戰）/.test(document.getElementById('jingbeads').title), [...beads].map(b => b.className));
     { const st = document.getElementById('status').getBoundingClientRect(), br = document.getElementById('jingbeads').getBoundingClientRect(), r = [...beads].map(b => b.getBoundingClientRect());
-      ok('v0.8.22: the beads sit in a row of their own — below the status line, above the ring, apart from both; the fourth stands off from the first three', br.top >= st.bottom + 6 && rr.top >= br.bottom + 6 && Math.abs(r[0].top - r[3].top) < 1 && (r[3].left - r[2].right) > (r[1].left - r[0].right) + 12 && document.getElementById('jingbeads').parentElement.id === 'topright', [br.top - st.bottom, rr.top - br.bottom, r[3].left - r[2].right, r[1].left - r[0].right]); }
+      ok('v0.8.22: the beads sit in a row of their own — below the status line, above the ring, apart from both; the fourth stands off from the first three (v0.9.190: in #sd-dock under the four buttons, still in the top-right column)', br.top >= st.bottom + 6 && rr.top >= br.bottom + 6 && Math.abs(r[0].top - r[3].top) < 1 && (r[3].left - r[2].right) > (r[1].left - r[0].right) + 12 && !!document.getElementById('jingbeads').closest('#topright'), [br.top - st.bottom, rr.top - br.bottom, r[3].left - r[2].right, r[1].left - r[0].right]); }
     { const bs0 = p.bosses; p.bosses = { '封豨': { jing: true, day: 1 }, '修蛇': { jing: false, day: 2 } }; g.courSig = ''; await until(() => beads[0].className === 'won', 2000);   // 等到真的跑過一幀（v0.8.32：原本固定等 80 毫秒，慢的時候一幀都沒跑到）
       ok('v0.8.21: beads by boss — 封豨 slain with its scroll a vermilion dot, 修蛇 slain without one a black cross, 大風 still grey; both thirds of the ring in full colour', beads[0].className === 'won' && beads[1].className === 'none' && beads[2].className === 'miss' && beads[3].className === 'none' && /封豨（拿著經斃了）/.test(document.getElementById('jingbeads').title) && ring.classList.contains('b') && ring.classList.contains('q') && !ring.classList.contains('z'), [...beads].map(b => b.className));
       p.bosses = { '封豨': { jing: true, day: 1 }, '修蛇': { jing: false, day: 2 }, '大風': { jing: true, day: 3 } }; g.courSig = ''; await until(() => beads[3].classList.contains('ask'), 2000);
@@ -3366,7 +3412,8 @@ const result = await page.evaluate(async () => {
       g.journalTab = 'ach'; g.renderJournal(); const pn = document.querySelector('#journal .panel'), cs = getComputedStyle(pn); pn.scrollTop = 30;
       const r = pn.getBoundingClientRect(), hr = pn.querySelector('h2').getBoundingClientRect(), scrolled = pn.scrollTop;   // 捲動的盒子切在 clientTop（框的內緣）；elementFromPoint 不看這個切法，量不得
       pn.scrollTop = 0; g.journalTab = 'codex'; g.renderJournal();
-      ok('v0.9.139: a panel clips what scrolls at its inner frame line, not at the outer border — both lines are the 8-point border (border-image; no outline), the scroll box starts right inside it (clientTop 8), and a scrolled title is cut exactly there', cs.borderTopWidth === '8px' && /svg/.test(cs.borderImageSource) && cs.outlineStyle === 'none' && pn.clientTop === 8 && scrolled > 0 && hr.top < r.top + 8 && hr.bottom > r.top + 8, { bw: cs.borderTopWidth, scrolled, ht: Math.round(hr.top - r.top), hb: Math.round(hr.bottom - r.top) });
+      const sdp = document.documentElement.classList.contains('sd'), B = sdp ? 12 : 8;   // v0.9.190 畫風：裱在十二點寬的淡絹上，墨線畫在絹的內緣（inset 的影）
+      ok('v0.9.139: a panel clips what scrolls at its inner frame line, not at the outer border — both lines are the 8-point border (border-image; no outline), the scroll box starts right inside it (clientTop 8), and a scrolled title is cut exactly there (v0.9.190: a 12-point silk mount with the ink line just inside it; clientTop 12, cut at that line)', cs.borderTopWidth === B + 'px' && (sdp ? cs.borderImageSource === 'none' && /inset/.test(cs.boxShadow) : /svg/.test(cs.borderImageSource)) && cs.outlineStyle === 'none' && pn.clientTop === B && scrolled > 0 && hr.top < r.top + B && hr.bottom > r.top + B, { bw: cs.borderTopWidth, scrolled, ht: Math.round(hr.top - r.top), hb: Math.round(hr.bottom - r.top) });
     }
     document.querySelector('#journal-tabs button[data-tab="see"]').click();
     ok('v0.8.3: the 見聞 tab still lists places, creatures and days', /地方/.test(document.getElementById('journal-body').textContent) && /日子/.test(document.getElementById('journal-body').textContent));
@@ -9113,8 +9160,8 @@ try {
   const cards = await page.$$eval('.save-card', (cs) => cs.map(c => ({ slot: c.dataset.slot, on: c.classList.contains('on'), empty: c.classList.contains('empty'), text: c.textContent })));
   await drawer(page, true); const cols = await page.$eval('#saves', e => getComputedStyle(e).gridTemplateColumns.split(' ').length); await drawer(page, false);   // v0.9.68：八格在「存檔」裡，打開才量得到
   ok2('v0.8: start page shows eight save cards, four to a row', cards.length === 8 && cards.map(c => c.slot).join('') === '12345678' && cols === 4);
-  { const tm = await page.evaluate(() => { const m = document.getElementById('title-logo'); if (!m) return null; const r = m.getBoundingClientRect(), h1 = document.querySelector('#start h1'), lore = document.querySelector('#start .lore').getBoundingClientRect(), panel = document.querySelector('#start .panel').getBoundingClientRect(), subs = document.querySelector('#start .title-subs'); return { paths: m.querySelectorAll('path').length, seal: !!m.querySelector('[fill="#b4392a"]'), reds: m.querySelectorAll('[fill="#b4392a"]').length, sail: !!m.querySelector('.shui path.shui-sail[fill="#b4392a"]'), h: Math.round(r.height), inH1: h1.contains(m), h1: h1.textContent, aboveLore: r.bottom <= lore.top + 1, noSubs: !subs && !document.querySelector('#start .sub') && !/字裡行間|一紙之島|寫木為舟|寫水成淵/.test(document.getElementById('start').textContent + document.title + (document.getElementById('seal').title || '')), inPanel: r.left >= panel.left && r.right <= panel.right && r.top >= panel.top, oldMark: !!document.getElementById('title-mark'), hidden: m.getAttribute('aria-hidden'), gapL: Math.round(r.left - panel.left), gapR: Math.round(panel.right - r.right), row: (() => { const cs = ['墨', '畫', '蒼', '生'].map(c => m.querySelector('path[data-char="' + c + '"]').getBoundingClientRect()), ink = [...m.querySelectorAll('path')].filter(e => /scale\(0\.046 /.test(e.getAttribute('transform') || '')).map(e => e.getBoundingClientRect()); const il = Math.min(...ink.map(b => b.left)), ir = Math.max(...ink.map(b => b.right)), it = Math.min(...ink.map(b => b.top)); return { order: cs.every((b, i) => !i || b.left > cs[i - 1].right - 1), level: Math.max(...cs.map(b => b.top)) - Math.min(...cs.map(b => b.top)) < 4, ink: ink.length, inkUnder: it > Math.max(...cs.map(b => b.bottom)), inkMid: Math.abs((il + ir) / 2 - (cs[0].left + cs[3].right) / 2) < 2 }; })() }; });
-    ok2('v0.9.44: the start page title is the full lockup (墨畫蒼生 written down, InkWild, the 寫意 seal) inside the h1, the two sub-lines beside it, nothing over the lore; the lone emblem is gone; v0.9.45: the mark is 水 (the wave with the red 孤帆, so two vermilion fills: sail and seal); v0.9.47: the logo and sub-lines sit centred in the panel (same space left and right), the sub-lines centred too; v0.9.48: the lockup is horizontal — 墨畫蒼生 in one row left to right, InkWild centred under it ; v0.9.121: the two sub-lines (字裡行間 · 一紙之島, 寫木為舟 · 寫水成淵) are gone from the start page, the tab title and the seal', !!tm && tm.paths >= 16 && tm.seal && tm.reds === 2 && tm.sail && tm.h >= 100 && tm.inH1 && tm.h1 === '墨畫蒼生' && tm.aboveLore && tm.noSubs && tm.inPanel && !tm.oldMark && tm.hidden === 'true' && Math.abs(tm.gapL - tm.gapR) <= 2 && tm.row.order && tm.row.level && tm.row.ink === 7 && tm.row.inkUnder && tm.row.inkMid, tm); }
+  { const tm = await page.evaluate(() => { const m = document.getElementById('title-logo'); if (!m) return null; const r = m.getBoundingClientRect(), h1 = document.querySelector('#start h1'), lore = document.querySelector('#start .lore').getBoundingClientRect(), panel = document.querySelector('#start .panel').getBoundingClientRect(), subs = document.querySelector('#start .title-subs'); return { paths: m.querySelectorAll('path').length, seal: !!m.querySelector('[fill="#b4392a"]'), reds: m.querySelectorAll('[fill="#b4392a"]').length, sail: !!m.querySelector('.shui path.shui-sail[fill="#b4392a"]'), h: Math.round(r.height), inH1: h1.contains(m), h1: h1.textContent, aboveLore: r.bottom <= lore.top + 1, noSubs: !subs && !document.querySelector('#start .sub') && !/字裡行間|一紙之島|寫木為舟|寫水成淵/.test(document.getElementById('start').textContent + document.title + (document.getElementById('seal').title || '')), inPanel: r.left >= panel.left && r.right <= panel.right && r.top >= panel.top, oldMark: !!document.getElementById('title-mark'), hidden: m.getAttribute('aria-hidden'), gapL: Math.round(r.left - panel.left), gapR: Math.round(panel.right - r.right), loreL: Math.round(lore.left - panel.left), sdStart: document.documentElement.classList.contains('sd-start'), row: (() => { const cs = ['墨', '畫', '蒼', '生'].map(c => m.querySelector('path[data-char="' + c + '"]').getBoundingClientRect()), ink = [...m.querySelectorAll('path')].filter(e => /scale\(0\.046 /.test(e.getAttribute('transform') || '')).map(e => e.getBoundingClientRect()); const il = Math.min(...ink.map(b => b.left)), ir = Math.max(...ink.map(b => b.right)), it = Math.min(...ink.map(b => b.top)); return { order: cs.every((b, i) => !i || b.left > cs[i - 1].right - 1), level: Math.max(...cs.map(b => b.top)) - Math.min(...cs.map(b => b.top)) < 4, ink: ink.length, inkUnder: it > Math.max(...cs.map(b => b.bottom)), inkMid: Math.abs((il + ir) / 2 - (cs[0].left + cs[3].right) / 2) < 2 }; })() }; });
+    ok2('v0.9.44: the start page title is the full lockup (墨畫蒼生 written down, InkWild, the 寫意 seal) inside the h1, the two sub-lines beside it, nothing over the lore; the lone emblem is gone; v0.9.45: the mark is 水 (the wave with the red 孤帆, so two vermilion fills: sail and seal); v0.9.47: the logo and sub-lines sit centred in the panel (same space left and right), the sub-lines centred too; v0.9.48: the lockup is horizontal — 墨畫蒼生 in one row left to right, InkWild centred under it ; v0.9.121: the two sub-lines (字裡行間 · 一紙之島, 寫木為舟 · 寫水成淵) are gone from the start page, the tab title and the seal; v0.9.190 (user: the two-step start page): the logo heads the left column, flush with the lore, instead of centred', !!tm && tm.paths >= 16 && tm.seal && tm.reds === 2 && tm.sail && tm.h >= 100 && tm.inH1 && tm.h1 === '墨畫蒼生' && tm.aboveLore && tm.noSubs && tm.inPanel && !tm.oldMark && tm.hidden === 'true' && (tm.sdStart ? Math.abs(tm.gapL - tm.loreL) <= 2 : Math.abs(tm.gapL - tm.gapR) <= 2) && tm.row.order && tm.row.level && tm.row.ink === 7 && tm.row.inkUnder && tm.row.inkMid, tm); }
   { // v0.9.46 起始頁一筆一筆寫出水；v0.9.50 照使用者手畫的筆順：① 蜃身 → ② 浪頂 → ③ 浪身（內捲）→ ④ 船底 → ⑤ 桅杆 → ⑥ 掛帆 → ⑦ 蜃頭收筆，每一筆只描自己那一塊、描完就收齊；收尾後拿掉遮罩，跟原圖逐點相同
     const sh = await page.evaluate(() => { const m = document.getElementById('title-logo'), g = m.querySelector('.shui'), mk = m.querySelector('mask#shui-ink'), w = [...m.querySelectorAll('.shui-w')];
       const cs = (e) => getComputedStyle(e), sec = (v) => parseFloat(v), els = (sel) => [...m.querySelectorAll(sel)];
@@ -9228,12 +9275,12 @@ try {
       for (const b of tabs) { b.click(); const on = $('#start .diffrow button.tab.on'), pane = $('#start .diffpane'); picks[b.dataset.diff] = { dn: $('#diff-desc .dname').textContent, name: b.querySelector('b').textContent, onIs: on === b, joined: Math.abs(R(on).bottom - R(pane).top) <= 3 && R(on).left >= R(pane).left - 1 && R(on).right <= R(pane).right + 1 }; }
       if (was) was.click();
       const intro = $('#start .intro');
-      return { names: tabs.map(b => b.querySelector('b').textContent), keys: tabs.map(b => b.dataset.diff), picks, lore: $('#start .intro .lore').textContent, book: !!(intro && intro.querySelector('#btn-help.book .slip')), bookAfterLore: !!intro && intro.compareDocumentPosition($('#live')) === Node.DOCUMENT_POSITION_FOLLOWING,
+      return { names: tabs.map(b => b.querySelector('b').textContent), keys: tabs.map(b => b.dataset.diff), picks, lore: $('#start .intro .lore').textContent, book: document.documentElement.classList.contains('sd-start') ? !!$('#start .sd-menu #btn-help.book') : !!(intro && intro.querySelector('#btn-help.book .slip')), bookAfterLore: !!intro && intro.compareDocumentPosition(document.documentElement.classList.contains('sd-start') ? $('#btn-help') : $('#live')) === Node.DOCUMENT_POSITION_FOLLOWING,
         hintRow: !!$('#start .diffrow #diff-hint'), lang: $('#start .langrow').textContent, say: !!$('#start .footrow #btn-say.bubble'), sayLast: $('#start .footrow').lastElementChild === $('#btn-say'), newHint: !!$('#start .actrow #new-hint'),
         shapes: { brush: $('#btn-new').classList.contains('brush'), leaf: $('#btn-import').classList.contains('leaf'), seal: $('#btn-ach').classList.contains('seal') }, toc: parseFloat(getComputedStyle($('#help-toc')).fontSize) };
     });
     ok2('v0.9.67: the difficulties are tabs 逍遙・初履・人間・宗師 (keys story / easy / normal / hard unchanged); picking one marks it, its name heads the note below, and the picked tab sits joined to that note', st.names.join() === '逍遙,初履,人間,宗師' && st.keys.join() === 'story,easy,normal,hard' && Object.values(st.picks).every(v => v.onIs && v.joined && v.dn === v.name), st);
-    ok2('v0.9.67: the story is two sentences (no 第十三夜, no recipes) with 生存之道 as a bound book right after it; the 宗師 hint sits beside the tabs', /撐過一夜/.test(st.lore) && !/第十三夜|取木|造一艘船/.test(st.lore) && st.book && st.bookAfterLore && st.hintRow, st);
+    ok2('v0.9.67: the story is two sentences (no 第十三夜, no recipes) with 生存之道 as a bound book right after it (v0.9.190: in the menu under the story); the 宗師 hint sits beside the tabs', /撐過一夜/.test(st.lore) && !/第十三夜|取木|造一艘船/.test(st.lore) && st.book && st.bookAfterLore && st.hintRow, st);
     ok2('v0.9.67: 文字 says it can be changed in the game any time; 落筆 / 匯入存檔 / 成就 each have their own shape; 吐槽 is a speech bubble at the end of the bottom row; the 落筆 note sits in the button row', /隨時.{0,2}換/.test(st.lang) && st.shapes.brush && st.shapes.leaf && st.shapes.seal && st.say && st.sayLast && st.newHint, st);
     ok2('v0.9.67: the 生存之道 contents are a size up (17 px)', st.toc >= 17, st.toc);
     { const snd = await page.evaluate(() => { const q = (v) => document.querySelector('#start [data-sound="' + v + '"]'), off = q('off'), on = q('on'); if (!off || !on) return null;   // v0.9.137 使用者定：起始頁的聲音開關，記下來
@@ -9358,8 +9405,8 @@ try {
   ok2('slot 3 shows its own island, difficulty and courage', /島 #99/.test(cards[2].text) && /宗師/.test(cards[2].text) && /膽氣第 5 重/.test(cards[2].text), cards[2].text);
   ok2('slot 2 is empty and says so', cards[1].empty && /空格/.test(cards[1].text) && !/繼續/.test(cards[1].text));
   { // v0.9.68：八格收進「存檔」（使用者定）——左邊繼續遊戲、右邊一疊紙的「存檔」，點開才看得到八格與匯入
-    const d0 = await page.evaluate(() => { const $ = (s) => document.querySelector(s), R = (e) => e.getBoundingClientRect(), sp = $('#savepanel'), lv = R($('#live')), bt = R($('#btn-saves')); return { hidden: sp.classList.contains('hidden'), inPanel: sp.contains($('#saves')) && sp.contains($('#btn-import')), stack: $('#btn-saves').classList.contains('stack'), right: bt.left >= lv.right - 1 && Math.abs((bt.top + bt.bottom) / 2 - (lv.top + lv.bottom) / 2) < 30, count: $('#saves-count').textContent, hint: $('#new-hint').textContent, cardsVis: $('.save-card').getClientRects().length }; });
-    ok2('v0.9.68: the eight slots sit behind a 存檔 button (a stack of paper) to the right of 繼續遊戲; the slots and 匯入存檔 are in its panel, closed at first; the button says how many slots are used', d0.hidden && d0.inPanel && d0.stack && d0.right && d0.count === '存了兩格' && d0.cardsVis === 0, d0);
+    const d0 = await page.evaluate(() => { const $ = (s) => document.querySelector(s), R = (e) => e.getBoundingClientRect(), sp = $('#savepanel'), lv = R($('#live')), bt = R($('#btn-saves')); return { hidden: sp.classList.contains('hidden'), inPanel: sp.contains($('#saves')) && sp.contains($('#btn-import')), stack: $('#btn-saves').classList.contains('stack'), right: document.documentElement.classList.contains('sd-start') ? (!!$('#btn-saves').closest('.sd-menu') && bt.top >= lv.bottom - 1 && Math.abs(bt.left - lv.left) < 4) : (bt.left >= lv.right - 1 && Math.abs((bt.top + bt.bottom) / 2 - (lv.top + lv.bottom) / 2) < 30), count: $('#saves-count').textContent, hint: $('#new-hint').textContent, cardsVis: $('.save-card').getClientRects().length }; });
+    ok2('v0.9.68: the eight slots sit behind a 存檔 button (a stack of paper) to the right of 繼續遊戲 (v0.9.190 two-step start page: in the menu column, under 繼續遊戲); the slots and 匯入存檔 are in its panel, closed at first; the button says how many slots are used', d0.hidden && d0.inPanel && d0.stack && d0.right && d0.count === '存了兩格' && d0.cardsVis === 0, d0);
     ok2('v0.9.68: without picking a slot, 落筆 writes into the first empty one (slot 2), not over the last played', /落筆寫在第二格/.test(d0.hint), d0.hint);
     await page.click('#btn-saves'); await page.waitForTimeout(60);
     const d1 = await page.evaluate(() => ({ open: !document.getElementById('savepanel').classList.contains('hidden'), hint: document.getElementById('saves-hint').textContent, on: document.querySelector('.save-card.on').dataset.slot, vis: document.querySelector('.save-card').getClientRects().length }));
@@ -9620,8 +9667,8 @@ try {
       // 生存之道
       const H = XIEYI.Help, hp = document.getElementById('help'); hp.classList.remove('hidden');
       const toc = [...document.querySelectorAll('#help-toc a')].map(x => x.textContent); out.toc = { n: toc.length, has: ['這是什麼', '活下去', '操作', '腳程', '灶', '共工'].every(t => toc.includes(t)) };
-      const n1 = H.find('灶 柴架'), vis = [...hp.querySelectorAll('.cols.zh-only p, .cols.zh-only li')].filter(e => !e.classList.contains('nohit')).map(e => e.textContent);
-      out.find = { n1, all: vis.every(t => t.includes('柴架')) && vis.some(t => t.startsWith('灶')), count: document.getElementById('help-count').textContent, one: hp.classList.contains('searching'), hl: window.CSS && CSS.highlights && CSS.highlights.get('help-hit') ? CSS.highlights.get('help-hit').size : -1 };
+      const n1 = H.find('灶 柴架'), vis = [...hp.querySelectorAll('#help-list > p, #help-list > li')].filter(e => !e.classList.contains('nohit')).map(e => e.textContent);   // v0.9.189 起找到的條目照貼切排、搬進結果欄
+      out.find = { n1, all: vis.length === n1 && vis.every(t => t.includes('柴架')) && vis[0].startsWith('灶'), count: document.getElementById('help-count').textContent, one: hp.classList.contains('querying') && !hp.querySelector('.cols.zh-only').offsetParent, hl: window.CSS && CSS.highlights && CSS.highlights.get('help-hit') ? CSS.highlights.get('help-hit').size : -1 };
       const n0 = H.find('紙飛機九十九'); out.none = { n0, h3: [...hp.querySelectorAll('.cols.zh-only h3')].every(h => h.classList.contains('nohit')), count: document.getElementById('help-count').textContent };
       I18N.set('hans'); const hs = H.find('鱼'), ht = H.find('魚'); I18N.set('hant'); out.hans = [hs, ht];
       H.find('紙飛機九十九'); const first = hp.querySelector('.cols.zh-only li[id]') || hp.querySelector('.cols.en-only li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };
@@ -10014,14 +10061,14 @@ try {
   ok2('生存之道 on the start page shows on top of it', await ptop() === 'help', await ptop());
   await page.click('#help-close'); await page.waitForTimeout(50);
   // 起始頁的文字選項：點简体整頁轉簡體，重開仍是簡體；點繁體轉回來
-  await page.goto(base, { waitUntil: 'load' }); await page.click('[data-lang="hans"]'); await page.waitForTimeout(80);
+  await page.goto(base, { waitUntil: 'load' }); await page.click('#start [data-lang="hans"]'); await page.waitForTimeout(80);
   const hz = await page.evaluate(() => ({ sub: document.querySelector('#start .introtxt .lore').textContent, diff: document.querySelector('.diffbox').textContent, stored: localStorage.getItem('xieyi.lang') }));
   ok2('the start page has 繁體／简体; 简体 turns the page simplified', /^鸟栖于山/.test(hz.sub) && hz.diff.indexOf('难度') >= 0 && hz.stored === 'hans', hz);
   await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
   const hz2 = await page.evaluate(() => ({ sub: document.querySelector('#start .introtxt .lore').textContent, lang: document.documentElement.lang, cards: document.getElementById('saves').textContent }));
   ok2('reloading keeps 简体, the save cards included', /^鸟栖于山/.test(hz2.sub) && hz2.lang === 'zh-CN' && /岛 #|空/.test(hz2.cards) && !/島 #/.test(hz2.cards), hz2);
   const tocH = await page.evaluate(() => [...document.querySelectorAll('#help-toc a')].map(a => a.textContent));
-  await page.click('[data-lang="hant"]'); await page.waitForTimeout(80);
+  await page.click('#start [data-lang="hant"]'); await page.waitForTimeout(80);
   const tocT = await page.evaluate(() => [...document.querySelectorAll('#help-toc a')].map(a => a.textContent));
   ok2('v0.9.9: the 生存之道 contents follow the language — loaded in 简体 it reads 这是什么 (not 什幺); back to 繁體 every link is traditional again', tocH[0] === '这是什么' && tocT[0] === '這是什麼' && tocT.length === tocH.length && tocT.every(t => !/[这么经数龙鸟鱼说读条传门觉压剑盐]/.test(t)), [tocH.slice(0, 3), tocT.filter(t => /[这么经数龙鸟鱼说读条传门觉压剑盐]/.test(t))]);
   ok2('繁體 turns it back', /^鳥棲於山/.test(await page.$eval('#start .introtxt .lore', e => e.textContent)) && await page.evaluate(() => localStorage.getItem('xieyi.lang')) === 'hant');
@@ -10039,7 +10086,7 @@ try {
     await page.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });
     await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); });
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80);
-    await page.click('[data-enlang="en"]'); await page.waitForTimeout(150);
+    await page.click('#start [data-enlang="en"]'); await page.waitForTimeout(150);
     const e1 = await page.evaluate(() => ({ lang: document.documentElement.lang, cls: document.documentElement.classList.contains('lang-en'), stored: localStorage.getItem('xieyi.lang'), sub: document.querySelector('#start .introtxt .lore').textContent, tabs: [...document.querySelectorAll('#start .diffrow button.tab b')].map(b => b.textContent).join(','), desc: document.getElementById('diff-desc').textContent, live: document.getElementById('live').textContent.slice(0, 60), count: document.getElementById('saves-count').textContent, on: document.querySelector('[data-enlang="en"]').classList.contains('on'), hantOn: document.querySelector('[data-lang="hant"]').classList.contains('on') }));
     const h1 = await hanIn('#start');
     ok2('v0.9.81: the start page has English next to 繁體／简体; picking it turns the whole start page English (title lines, difficulty tabs and notes, Continue, Saves) and remembers it (xieyi.lang = en)', e1.lang === 'en' && e1.cls && e1.stored === 'en' && /^A bird/.test(e1.sub) && e1.tabs === 'Carefree,First Steps,Mortal Realm,Grandmaster' && /Wraiths from night 12/.test(e1.desc) && /Continue/.test(e1.live) && /of 8|all 8/.test(e1.count) && e1.on && !e1.hantOn, e1);
@@ -10067,16 +10114,16 @@ try {
     await page.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; for (let i = 0; i < 8 && g.naming; i++) g.nameOk(0); if (!g.userPaused) g.togglePause(); }); await page.waitForTimeout(100);
     const h6 = await hanIn('#pause'), pe = await page.evaluate(() => ({ diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, langHidden: document.getElementById('pause-lang').classList.contains('hidden'), slot: document.querySelector('#saveas .saveas-slot span').textContent }));
     ok2('v0.9.81: the pause panel is English (Resume, Main Menu, difficulty names, Save to with its eight slots); its language button reads 中文', h6.length === 0 && pe.diff === 'Carefree,First Steps,Mortal Realm,Grandmaster' && pe.en === '中文' && pe.langHidden && /This game|Island|Empty/.test(pe.slot), { h6, pe });
-    await page.click('#pause-en'); await page.waitForTimeout(120);
+    await page.click('#sd-pnav [data-pg="set"]'); await page.click('#sd-langs [data-lang="hant"]');   /* v0.9.190 暫停面板的語言在設定頁那一排 */ await page.waitForTimeout(120);
     const pz = await page.evaluate(() => ({ lang: document.documentElement.lang, diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, h: document.querySelector('#pause h1').textContent, stored: localStorage.getItem('xieyi.lang'), resume: document.getElementById('pause-resume').textContent }));
-    await page.click('#pause-en'); await page.waitForTimeout(120);
+    await page.click('#sd-langs [data-enlang="en"]'); await page.waitForTimeout(120);
     const pe2 = await page.evaluate(() => [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','));
     ok2('v0.9.81: switching language while paused rewrites the panel at once — 中文 gives 繁體 (人間, 繼續, 暫停) and English brings the English back', pz.lang === 'zh-TW' && pz.diff === '逍遙,初履,人間,宗師' && pz.en === 'English' && pz.h === '暫停' && pz.resume === '繼續' && pz.stored === 'hant' && pe2 === 'Carefree,First Steps,Mortal Realm,Grandmaster', { pz, pe2 });
-    await page.click('#pause-en'); await page.waitForTimeout(80);   // 回繁體收尾
+    await page.click('#sd-langs [data-lang="hant"]'); await page.waitForTimeout(80);   // 回繁體收尾
     // 简体 → English → 繁體：英文時簡體轉換關掉，回來照常
-    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80); await page.click('[data-lang="hans"]'); await page.waitForTimeout(80); await page.click('[data-enlang="en"]'); await page.waitForTimeout(120);
+    await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(80); await page.click('#start [data-lang="hans"]'); await page.waitForTimeout(80); await page.click('#start [data-enlang="en"]'); await page.waitForTimeout(120);
     const hs = await page.evaluate(() => ({ lang: document.documentElement.lang, hans: I18N.hans, sub: document.querySelector('#start .introtxt .lore').textContent, lab: document.querySelector('#start .diffbox .lab').textContent }));
-    await page.click('[data-lang="hant"]'); await page.waitForTimeout(80);
+    await page.click('#start [data-lang="hant"]'); await page.waitForTimeout(80);
     const ht = await page.evaluate(() => ({ lang: document.documentElement.lang, sub: document.querySelector('#start .introtxt .lore').textContent, lab: document.querySelector('#start .diffbox .lab').textContent, stored: localStorage.getItem('xieyi.lang'), desc: document.getElementById('diff-desc').textContent.slice(0, 12) }));
     ok2('v0.9.81: 简体 → English → 繁體 works both ways (English turns the simplified conversion off; 繁體 restores every Chinese line, the note under the tabs included)', hs.lang === 'en' && !hs.hans && /^A bird/.test(hs.sub) && hs.lab === 'Difficulty' && ht.lang === 'zh-TW' && /^鳥棲於山/.test(ht.sub) && ht.lab === '難度' && ht.stored === 'hant' && /^人間第十二夜/.test(ht.desc), { hs, ht });
     // 預設語言：v0.9.86–v0.9.155 沒選過的人照 Steam 的遊戲語言或系統語言猜（不是中文就英文）；v0.9.156 使用者定：所有版本剛進遊戲一律繁體中文（AUTO 關掉，guess() 留著不用）
@@ -10113,7 +10160,7 @@ try {
       await jp.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await jp.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: 15000 });   // 先存一局，存檔卡才有字可看（新開的分頁自己一份儲存）
       await jp.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); });
       await jp.goto(base, { waitUntil: 'load' }); await jp.waitForTimeout(80);
-      await jp.click('[data-jalang="ja"]'); await jp.waitForTimeout(150);
+      await jp.click('#start [data-jalang="ja"]'); await jp.waitForTimeout(150);
       const j1 = await jp.evaluate(() => ({ lang: document.documentElement.lang, en: document.documentElement.classList.contains('lang-en'), ja: document.documentElement.classList.contains('lang-ja'), stored: localStorage.getItem('xieyi.lang'), sub: document.querySelector('#start .introtxt .lore').textContent, tabs: [...document.querySelectorAll('#start .diffrow button.tab b')].map(b => b.textContent).join(','), begin: document.getElementById('btn-new').textContent, title: document.title, desc: document.getElementById('diff-desc').textContent, on: document.querySelector('[data-jalang="ja"]').classList.contains('on'), enOn: document.querySelector('[data-enlang="en"]').classList.contains('on') }));
       const l1 = await latin('#start');
       ok2('v0.9.93: the start page has 日本語 next to English; picking it turns the start page Japanese (title lines in 新字体, difficulty tabs, Begin, the note under the tabs) and remembers it (xieyi.lang = ja)', j1.lang === 'ja' && j1.en && j1.ja && j1.stored === 'ja' && /^鳥が山に棲む/.test(j1.sub) && j1.tabs === '逍遥,初履,人間,宗師' && j1.begin === '書きはじめる' && j1.title === '墨畫蒼生' && /^人間/.test(j1.desc) && /十二夜目/.test(j1.desc) && j1.on && !j1.enOn, j1);
@@ -10137,9 +10184,9 @@ try {
       await jp.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; for (let i = 0; i < 8 && g.naming; i++) g.nameOk(0); if (!g.userPaused) g.togglePause(); }); await jp.waitForTimeout(100);
       const l6 = await latin('#pause'), pj = await jp.evaluate(() => ({ diff: [...document.querySelectorAll('#pause-diff button')].map(b => b.textContent).join(','), en: document.getElementById('pause-en').textContent, ja: document.getElementById('pause-ja').textContent, h: document.querySelector('#pause h1').textContent, resume: document.getElementById('pause-resume').textContent, slot: document.querySelector('#saveas').textContent.slice(0, 80) }));
       ok2('v0.9.93: the pause panel is Japanese (一時停止, 再開, difficulty names, ここに保存 with its eight slots); its language buttons read English and 中文', l6.length === 0 && pj.diff === '逍遥,初履,人間,宗師' && pj.h === '一時停止' && pj.resume === '再開' && pj.en === 'English' && pj.ja === '中文' && /この一局|空き/.test(pj.slot), { l6, pj });
-      await jp.click('#pause-ja'); await jp.waitForTimeout(120);
+      await jp.click('#sd-pnav [data-pg="set"]'); await jp.click('#sd-langs [data-lang="hant"]'); await jp.waitForTimeout(120);
       const pz = await jp.evaluate(() => ({ lang: document.documentElement.lang, h: document.querySelector('#pause h1').textContent, ja: document.getElementById('pause-ja').textContent, stored: localStorage.getItem('xieyi.lang') }));
-      await jp.click('#pause-ja'); await jp.waitForTimeout(120);
+      await jp.click('#sd-langs [data-jalang="ja"]'); await jp.waitForTimeout(120);
       const pj2 = await jp.evaluate(() => document.querySelector('#pause h1').textContent);
       ok2('v0.9.93: while paused, 中文 brings back 繁體 at once and 日本語 brings the Japanese back', pz.lang === 'zh-TW' && pz.h === '暫停' && pz.ja === '日本語' && pz.stored === 'hant' && pj2 === '一時停止', { pz, pj2 });
       await jp.close();
@@ -10155,7 +10202,7 @@ try {
       const jh = await browser.newPage({ viewport: { width: 1280, height: 720 } }); jh.on('pageerror', (e) => errors.push('Japanese HUD page: ' + e.message));
       await jh.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'ja'); } catch (e) { /* ignore */ } });
       await jh.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
-      const hj = await jh.evaluate(() => { const g = XIEYI.game; g.toastQueue = []; g.msgUntil = 0; g.lastMsg = null; g.updateHUD();
+      const hj = await jh.evaluate(() => { if (window.XIEYI_STYLE) { XIEYI_STYLE.keysOpen = true; document.documentElement.classList.add('sd-keys'); }   /* v0.9.190 按鍵說明平常收起：攤開再量 */ const g = XIEYI.game; g.toastQueue = []; g.msgUntil = 0; g.lastMsg = null; g.updateHUD();
         const latin = (id) => { const e = document.getElementById(id); if (!e) return ''; const out = [], w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let n;   // 看得見的字裡的英文（kbd、地上的字、WASD 不算）
           while ((n = w.nextNode())) { const el = n.parentElement; if (!el || el.closest('kbd, [data-han]') || !el.getClientRects().length) continue; out.push(...(n.textContent.replace(/WASD/g, '').match(/[A-Za-z]{2,}/g) || [])); } return out.join(','); };
         return { status: document.getElementById('status').innerText, cour: document.getElementById('courlabel').textContent, hp: document.getElementById('hplabel').innerText.split('\n')[0], msg: document.getElementById('msg').innerText, keys: document.getElementById('keys').innerText.slice(0, 20), lat: ['status', 'courlabel', 'msg', 'keys', 'vitals'].map(latin).filter(Boolean),
@@ -10175,6 +10222,7 @@ try {
       await jh.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await jh.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await jh.waitForTimeout(200);
       await jh.keyboard.press('KeyH'); await jh.waitForTimeout(200);
       const hj = await jh.evaluate(() => {
+        XIEYI.Help.setMode('search', false, true);   // v0.9.189 起沒選過的是專題：換到全書看整本
         const box = document.getElementById('help'), vis = (sel) => { const e = box.querySelector(sel); return !!e && e.getBoundingClientRect().height > 0; };
         const ja = box.querySelector('.cols.ja-only'), toc = document.getElementById('help-toc');
         const CN = /[這們還沒裡麼嗎呢說對經會與從]/, txt = ja ? [...ja.querySelectorAll('p, li')].map(e => { const c = e.cloneNode(true); c.querySelectorAll('[data-han]').forEach(x => x.remove()); return c.textContent; }).join('\n') : '';
@@ -10260,7 +10308,7 @@ try {
         return out; });
       ok2('v0.9.90: in English Gonggong’s mode box beside his health bar reads Sea / Land / Sky (? while he changes) and widens to fit; the small boss bars read “800/800” with a plain slash', b90.sea === 'Sea' && b90.land === 'Land' && b90.sky === 'Sky' && b90.shift === '?' && b90.shiftCls && b90.fit && b90.w > 30 && /Zaochi\s*\d+\/\d+/.test(b90.mini) && !/／/.test(b90.mini), b90);
     }
-    const sw = await hud.evaluate(async () => { const g = XIEYI.game; EN.set(''); await new Promise(r => setTimeout(r, 120)); const zh = document.getElementById('status').textContent; EN.set('en'); await new Promise(r => setTimeout(r, 120)); return { zh, en: document.getElementById('status').textContent, keys: document.getElementById('keys').innerText }; });
+    const sw = await hud.evaluate(async () => { if (window.XIEYI_STYLE) { XIEYI_STYLE.keysOpen = true; document.documentElement.classList.add('sd-keys'); }   /* v0.9.190 按鍵說明平常收起：攤開再量 */ const g = XIEYI.game; EN.set(''); await new Promise(r => setTimeout(r, 120)); const zh = document.getElementById('status').textContent; EN.set('en'); await new Promise(r => setTimeout(r, 120)); return { zh, en: document.getElementById('status').textContent, keys: document.getElementById('keys').innerText }; });
     ok2('v0.9.82: switching language mid-game redraws the HUD at once (第 1 日 ↔ Day 1; the key list follows)', /^第 1 日/.test(sw.zh) && /^Day 1/.test(sw.en) && /^WASD move/.test(sw.keys), sw);
     // ============ v0.9.85 英文的生存之道與古籍地名 ============
     const hp85 = await hud.evaluate(() => { const hp = document.getElementById('help'); hp.classList.remove('hidden');
@@ -10554,15 +10602,32 @@ try {
           g.showWarn(B5); await f2();
           await tap(P.R1); q.r1 = g.askPg && g.askPg.pg; await sleep(360); await tap(P.L1); q.l1 = g.askPg && g.askPg.pg;
           q.focus = !!(PAD.focus && PAD.focus.classList.contains('askpg-next')); q.hint = !!document.querySelector('#warn .askpg-hint kbd.pad');
-          await tap(P.A); q.a = g.askPg && g.askPg.pg; await tap(P.A, true); q.guard = g.warnOpen; await sleep(400); await tap(P.A); q.closed = !g.warnOpen;
+          // 剛翻到最後一頁連按 A 不算數（PAGE_GUARD 0.3 秒）：第二下翻完馬上按，量它離翻頁隔多久；機器忙、第二下按到時已過了窗口的那一回不算，重開再試（最多四回），判準不放寬
+          const fd = await (async () => { const t0 = performance.now(); for (let i = 0; i < 6; i++) await frame(); return (performance.now() - t0) / 6; })();
+          const quickA = async () => { const A = pads[0].buttons[P.A]; A.pressed = true; A.value = 1; const dt = performance.now() - (g.pgLastAt || -1e9); await f2(); A.pressed = false; A.value = 0; await f2(); return { dt: Math.round(dt), fast: dt + 1.5 * fd < 290 }; };
+          q.fd = Math.round(fd); q.tries = 0;
+          for (;;) {
+            q.tries++; await tap(P.A, true); q.a = g.askPg && g.askPg.pg;
+            const r = await quickA(); q.dt = r.dt; q.guard = g.warnOpen;
+            if (q.guard || r.fast || q.tries >= 4) break;
+            g.showWarn(B5); await f2(); await tap(P.R1); await sleep(360); await tap(P.L1);   // 第二下按晚了、警告關了：重開，回到第一頁再來
+          }
+          await sleep(400); await tap(P.A); q.closed = !g.warnOpen;
           await sleep(150); g.askSea({ cells: [[p.x + 2, p.y]], kind: '方舟', ship: '方舟', skulls: [['虎首骨', w.time + 3 * XIEYI.DAY], ['豹首骨', w.time + 2 * XIEYI.DAY]] }, { x: p.x + 2, y: p.y }); await f2(); await sleep(150);
           await tap(P.B); q.b = !g.seaAsk && !p.sailing;
           const deer = g.ents.add('鹿', p.x + 3, p.y - 1, { moveT: 1e9 }); await f2(); let picked = null;
           const S1 = 'Night is coming; light a lamp indoors and shut the door, and the wraiths stay out. ';
-          g.talk('鹿', [S1.repeat(3), S1.repeat(3), S1.repeat(3)], [{ label: '一', fn: () => { picked = 1; } }, { label: '二', fn: () => { picked = 2; } }], { who: deer }); await f2(); await sleep(150);
+          const openTalk = () => g.talk('鹿', [S1.repeat(3), S1.repeat(3), S1.repeat(3)], [{ label: '一', fn: () => { picked = 1; } }, { label: '二', fn: () => { picked = 2; } }], { who: deer });
+          openTalk(); await f2(); await sleep(150);
           q.tPages = g.talking && g.talking.pages; await tap(P.R1); q.tR1 = g.talking && g.talking.pg; await sleep(360); await tap(P.L1); q.tL1 = g.talking && g.talking.pg;
-          for (let i = 0; i < (q.tPages || 1) - 1; i++) await tap(P.A, true);
-          q.tLast = !!g.talking && g.talking.pg === g.talking.pages - 1; await tap(P.A, true); q.tGuard = picked === null && !!g.talking; await sleep(400); await tap(P.A); q.tPick = picked;
+          q.tTries = 0;
+          for (;;) {   // 同上：最後一頁的第二下馬上按、量隔多久；按晚了（選了第一個）那一回不算，重開再試
+            q.tTries++; for (let i = 0; i < (q.tPages || 1) - 1; i++) await tap(P.A, true);
+            q.tLast = !!g.talking && g.talking.pg === g.talking.pages - 1; const r = await quickA(); q.tDt = r.dt; q.tGuard = picked === null && !!g.talking;
+            if (q.tGuard || r.fast || q.tTries >= 4) break;
+            if (g.talking) g.talkPick('last'); picked = null; openTalk(); await f2(); await sleep(150);
+          }
+          await sleep(400); await tap(P.A); q.tPick = picked;
           out.pad = q;
         }
         return out;
@@ -10673,7 +10738,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(300);
       const r = await pg.evaluate(async () => { document.querySelectorAll('.toast').forEach(e => e.remove()); const g = XIEYI.game; g.nextAt = 0; g.placeNext(); g.toast('測試訊息的標題', '一則訊息的內文', 8000); await new Promise(r => setTimeout(r, 300));
         const R = (el) => { if (!el || !el.getClientRects().length) return null; const q = el.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; }, hit = (a, o) => !!a && !!o && Math.min(a.r, o.r) - Math.max(a.l, o.l) > 1 && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 1;
-        const bn = R(document.getElementById('btn-next')), ts = document.querySelector('.toast'), tt = R(ts), keys = document.getElementById('keys');
+        if (window.XIEYI_STYLE) { XIEYI_STYLE.keysOpen = true; document.documentElement.classList.add('sd-keys'); }   /* v0.9.190 按鍵說明平常收起：攤開再量 */ const bn = R(document.getElementById('btn-next')), ts = document.querySelector('.toast'), tt = R(ts), keys = document.getElementById('keys');
         return { bn: !!bn, toast: hit(bn, tt), jing: hit(bn, R(document.getElementById('jingbeads'))), vit: hit(bn, R(document.getElementById('vitals'))), kh: keys && keys.getClientRects().length ? Math.round(keys.getBoundingClientRect().height) : 0 }; });
       await c.close(); return r; };
     const L1 = await lay(844, 390, '', true), L2 = await lay(390, 844, '', true), L3 = await lay(390, 844, '&norot=1', true), L4 = await lay(520, 760), L5 = await lay(1024, 600, '', false, 'ja');
@@ -10692,7 +10757,7 @@ try {
       await pg.mouse.move(r.ex, r.ey); await pg.mouse.down(); await pg.waitForTimeout(60); const eDown = await pg.evaluate(() => XIEYI.game.keys.has('KeyE')); await pg.mouse.up(); await pg.waitForTimeout(60); const eUp = await pg.evaluate(() => !XIEYI.game.keys.has('KeyE'));
       await pg.evaluate(() => XIEYI.game.toggleNext()); await pg.waitForTimeout(250); const nextHid = await pg.evaluate(() => ({ hid: document.getElementById('touchpad').classList.contains('hidden'), open: !document.getElementById('nextstep').classList.contains('hidden') })); await pg.evaluate(() => XIEYI.game.toggleNext()); await pg.waitForTimeout(250);   // v0.9.148（審查⑤）
       await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(200); const pauseHid = await pg.evaluate(() => document.getElementById('touchpad').classList.contains('hidden'));
-      await pg.click('#pause-touch'); const off = await pg.evaluate(() => ({ pref: TOUCH.pref(), stored: localStorage.getItem('xieyi.touchpad'), txt: document.getElementById('pause-touch').textContent }));
+      await pg.click('#sd-touch button[data-v="0"]'); const off = await pg.evaluate(() => ({ pref: TOUCH.pref(), stored: localStorage.getItem('xieyi.touchpad'), txt: document.getElementById('pause-touch').textContent }));
       await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(250); const offHid = await pg.evaluate(() => document.getElementById('touchpad').classList.contains('hidden'));
       await c.close(); return { r, held, moved: x1 - x0, after, eDown, eUp, pauseHid, off, offHid, nextHid }; };
     const tl = await touch(844, 390), tr2 = await touch(390, 844);
@@ -10840,11 +10905,11 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_TEXT, null, { timeout: 15000 }); await pg.waitForTimeout(500);
       return { c, pg }; };
     const sizes = (pg) => pg.evaluate(() => { const f = (sel) => { const e = document.querySelector(sel); return e ? Math.round(parseFloat(getComputedStyle(e).fontSize) * 100) / 100 : null; };
-      return { fs: document.documentElement.dataset.fs, saved: localStorage.getItem('xieyi.textsize'), msg: f('#msg'), status: f('#status'), note: f('#pause-text-row .dim.small'), kbd: f('#pause > .panel > p kbd'), ch: f('#bagbar .slot .ch'), cost: f('#bagbar .slot .cost'), tp: f('#tp-btns button') }; });
+      return { fs: document.documentElement.dataset.fs, saved: localStorage.getItem('xieyi.textsize'), msg: f('#msg'), status: f('#status'), note: f('#pause-text-row .dim.small'), kbd: (() => { const e = [...document.querySelectorAll('#pause .panel kbd')].find(x => x.getClientRects().length); return e ? Math.round(parseFloat(getComputedStyle(e).fontSize) * 100) / 100 : null; })(), ch: f('#bagbar .slot .ch'), cost: f('#bagbar .slot .cost'), tp: f('#tp-btns button') }; });
     // 一、電腦：暫停面板有這一排；點 130%，要讀的字一起放大 1.3 倍、格子裡的字不動；重開照舊；點回 100% 就不記
     const { c: c1, pg: p1 } = await tsOpen(1280, 720, false);
     await p1.evaluate(() => { const g = XIEYI.game; for (const [n, k] of [['木', 9], ['石', 9]]) if (G.item(n)) g.addItem(n, k); g.hudSig = ''; g.updateHUD(); if (!g.paused) g.togglePause(); });
-    await p1.waitForTimeout(200);
+    await p1.waitForTimeout(200); await p1.click('#sd-pnav [data-pg="set"]'); await p1.waitForTimeout(80);   // v0.9.190 暫停面板分頁：字級在設定頁
     const row = await p1.evaluate(() => { const r = document.getElementById('pause-text-row'), bs = [...document.querySelectorAll('#pause-textsize button')]; return { shown: !!r && r.getClientRects().length > 0, lab: r ? r.querySelector('.lab').textContent : '', btns: bs.map(b => b.textContent), on: bs.filter(b => b.classList.contains('on')).map(b => b.textContent) }; });
     const s100 = await sizes(p1);
     await p1.click('#pause-textsize button[data-fs="130"]'); await p1.waitForTimeout(200);
@@ -10859,7 +10924,7 @@ try {
     await c1.close();
     const k = (a, b) => a && b ? Math.round(b / a * 100) / 100 : 0;
     ok2('v0.9.184 (text size): the pause panel has 字級 with 100% 115% 130% (Text size / 文字の大きさ); picking 130% makes the words 1.3× — the prompt line, the status bar, the panel’s own notes and keycaps, and a style sheet added later (chapter two’s ending adds one) — while the letters inside the bag slots stay; it is kept on this device (opening the game again is still 130%), and picking 100% again forgets it',
-      row.shown && row.lab === '字級' && JSON.stringify(row.btns) === JSON.stringify(['100%', '115%', '130%']) && row.on[0] === '100%' && s100.fs === '100' && s130.fs === '130' && s130.saved === '130' && on130[0] === '130%'
+      row.shown && row.lab === '字級' && JSON.stringify(row.btns) === JSON.stringify(['80%', '90%', '100%', '115%', '130%']) && row.on[0] === '100%' && s100.fs === '100' && s130.fs === '130' && s130.saved === '130' && on130[0] === '130%'
       && [['msg'], ['status'], ['note'], ['kbd']].every(([x]) => Math.abs(k(s100[x], s130[x]) - 1.3) <= 0.02) && s100.ch > 0 && s100.cost > 0 && s130.ch === s100.ch && s130.cost === s100.cost
       && late === 26 && sRe.fs === '130' && Math.abs(k(s100.msg, sRe.msg) - 1.3) <= 0.02 && sBack.fs === '100' && sBack.saved === null && sBack.msg === s100.msg && labs.en === 'Text size' && labs.ja === '文字の大きさ' && labs.zh === '字級',
       { row, s100, s130, on130, late, sRe, sBack, labs });
@@ -10961,7 +11026,7 @@ try {
         g.warnEnabled = false; document.querySelectorAll('.toast').forEach(e => e.remove());
         const out = { cap: XIEYI_TEXT.cap(), hud: cssFs(document.getElementById('hud')), root: cssFs(document.documentElement) };
         g.toast('測試', '一張紙籤', 4000); await wait(250); const t = document.querySelector('#marks .toast, #toasts .toast'); out.toast = cssFs(t);
-        g.togglePause(); await wait(250); out.note130 = note();
+        g.togglePause(); await wait(250); { const t = document.querySelector('#sd-pnav [data-pg="set"]'); if (t) { t.click(); await wait(80); } }   /* v0.9.190 暫停面板分頁：字級在設定頁 */ out.note130 = note();
         document.querySelector('#pause-textsize button[data-fs="100"]').click(); await wait(80); out.at100 = { cap: XIEYI_TEXT.cap(), note: note() };
         document.querySelector('#pause-textsize button[data-fs="115"]').click(); await wait(80); out.at115 = { cap: XIEYI_TEXT.cap(), note: note() };
         document.querySelector('#pause-textsize button[data-fs="130"]').click(); await wait(80); out.back130 = { cap: XIEYI_TEXT.cap(), note: note() };
@@ -11042,7 +11107,7 @@ try {
       && r.worn[0] >= r.vit[2] && Math.abs(r.worn[3] - r.vit[3]) < 2 && r.worn2[0] >= r.vit2[2] && Math.abs(r.worn2[3] - r.vit2[3]) < 2 && Math.abs((r.worn2[0] - r.vit2[2]) - (r.worn[0] - r.vit[2])) < 2;   // 衣甲在右、底邊對齊，換了字級跟著挪
     ok2('v0.9.186 (user: “phone version: the five vitals stacked vertically”): on touch screens — the first iPhone SE in Chinese and in English, an upright SE turned in Japanese at 130%, a tablet in English at 130% — the five bars stack top to bottom, each bar lying flat with its name and number written on it on one line (13 px or more), filled left to right; the worn slots sit right of the bars with the bottoms lined up, and move along when the text size changes',
       ['se1', 'se1en', 'rot', 'tab'].every(k => col(V[k])), Object.fromEntries(Object.entries(V).map(([k, r]) => [k, { dir: r.dir, vit: r.vit.map(Math.round), worn: r.worn.map(Math.round), vit2: r.vit2.map(Math.round), worn2: r.worn2.map(Math.round), fs: r.bars.map(b => b.fs + '/' + b.nfs).join(' '), sta: r.sta }])));
-    ok2('v0.9.186: on a computer the five bars stay side by side with the name and number under each, as before (力(115) over 45)', V.desk.dir === 'row' && V.desk.bars.every(b => b.s[1] >= b.b[3] - 1) && /^力\(115\)\n\s*45$/.test(V.desk.sta), { dir: V.desk.dir, sta: V.desk.sta });
+    ok2('v0.9.186: on a computer the five bars stay side by side with the name and number under each, as before (力(115) over 45) — v0.9.190 rings: side by side, the name and its raised maximum inside the ring, the number under it', V.desk.dir === 'row' && V.desk.bars.every(b => b.n && b.n[1] >= b.b[3] - 1) && /^力\n?\(115\)\n\s*45$/.test(V.desk.sta), { dir: V.desk.dir, sta: V.desk.sta });
   }
   { // v0.9.187 字級收尾（docs/DAILY.md〈二百六十七〉）：起始頁的字級（甲）、沒寫字級的字跟著放大、起始頁放大不捲、面板照字級放寬、面板裡自己會捲的那一塊照字級留高（手柄右搖桿捲得到）、手機的製作欄不橫捲、手機上一個框只捲一處
     const open187 = async (w, h, touch, fsz, lang, url) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!touch, hasTouch: !!touch }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.187 page: ' + e.message));
@@ -11055,27 +11120,36 @@ try {
     // 一、起始頁的字級：電腦上在右上角、聲音開關底下（不加高起始頁）；點 130% 就記下，整頁的字跟著放大——原本沒寫字級、吃瀏覽器預設的「難度」「文字」也放大，
     //     樣式裡簡寫後面又寫 font-weight 的「吐槽」也放大；生存之道那本書、成就的印、龍虎榜是固定大小的框，字不變；面板放寬、不用捲
     const S1 = {};
-    { const { c, pg } = await open187(1280, 720, false, 0, '');
-      const fsOf = () => pg.evaluate(() => { const f = (s) => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; }; return { lab: f('#start .diffbox .lab'), lang: f('#start .footrow .langrow > .dim'), say: f('#btn-say b'), slip: f('#btn-help .slip'), seal: f('#btn-ach span'), bang: f('#btn-lhb span') }; });
-      S1.geo = await pg.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
-        return { row: R('#start-text-row'), foot: R('#start-text-row-foot'), sound: R('#start .soundrow'), logo: R('#title-logo'), panel: R('#start .panel'), btns: [...document.querySelectorAll('#start-textsize button')].map(b => b.textContent).join(' '), on: [...document.querySelectorAll('#start-textsize button.on')].map(b => b.textContent).join(''), lab: document.querySelector('#start-text-row > .dim').textContent }; });
-      S1.f100 = await fsOf(); S1.fit100 = await fitStart(pg);
-      await pg.click('#start-textsize button[data-fs="130"]'); await pg.waitForTimeout(300);
-      S1.f130 = await fsOf(); S1.fit130 = await fitStart(pg);
-      S1.st = await pg.evaluate(() => ({ fs: document.documentElement.dataset.fs, saved: localStorage.getItem('xieyi.textsize'), on: [...document.querySelectorAll('#start-textsize button.on')].map(b => b.textContent).join(''), pref: XIEYI_TEXT.pref() }));
-      S1.geo130 = await pg.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; }; return { row: R('#start-text-row'), sound: R('#start .soundrow'), logo: R('#title-logo'), intro: R('#start .intro') }; });
-      S1.labs = await pg.evaluate(() => { const out = {}; for (const l of ['en', 'ja', '']) { EN.set(l); out[l || 'zh'] = document.querySelector('#start-text-row > .dim').textContent; } return out; });
+    { const { c, pg } = await open187(1280, 720, false, 0, '');   // v0.9.190 起始頁兩步：字級在最下一行（電腦、手機都是），右上角那一排收起來
+      const fsOf = () => pg.evaluate(() => { const f = (s) => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; }; return { lore: f('#start .lore'), lab: f('#start .diffbox .lab'), lang: f('#start .footrow .langrow > .dim') }; });
+      const geo = () => pg.evaluate(() => { const R = (s) => { const e = document.querySelector(s); if (!e || !e.getClientRects().length) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.right, q.bottom]; };
+        return { top: R('#start-text-row'), foot: R('#start-text-row-foot'), card: R('#sd-card'), menu: R('#start .sd-menu'), logo: R('#title-logo'), btns: [...document.querySelectorAll('#start-textsize-foot button')].map(b => b.textContent).join(' '), on: [...document.querySelectorAll('#start-textsize-foot button.on')].map(b => b.textContent).join(''), lab: (document.querySelector('#start-text-row-foot > .dim') || {}).textContent }; });
+      S1.geo = await geo(); S1.f100 = await fsOf(); S1.fit100 = await fitStart(pg);
+      await pg.click('#start-textsize-foot button[data-fs="130"]'); await pg.waitForTimeout(300);
+      S1.f130 = await fsOf(); S1.fit130 = await fitStart(pg); S1.geo130 = await geo();
+      S1.st = await pg.evaluate(() => ({ fs: document.documentElement.dataset.fs, saved: localStorage.getItem('xieyi.textsize'), pref: XIEYI_TEXT.pref() }));
+      S1.labs = await pg.evaluate(() => { const out = {}; for (const l of ['en', 'ja', '']) { EN.set(l); out[l || 'zh'] = document.querySelector('#start-text-row-foot > .dim').textContent; } return out; });
       await c.close(); }
     { const { c, pg } = await open187(844, 390, true, 0, '');
       S1.phone = await pg.evaluate(() => ({ top: !!document.getElementById('start-text-row').getClientRects().length, foot: !!document.getElementById('start-text-row-foot').getClientRects().length, btns: [...document.querySelectorAll('#start-textsize-foot button')].map(b => b.textContent).join(' '), on: [...document.querySelectorAll('#start-textsize-foot button.on')].map(b => b.textContent).join('') }));
       await c.close(); }
     const k = (a, b) => (a ? Math.round(b / a * 100) / 100 : 0), G1 = S1.geo, G2 = S1.geo130;
-    ok2('v0.9.187 (user agreed to 甲): the start page has 字級 100% 115% 130% at the top right under 聲音 on a computer — beside the title, not over it, so the page is no taller — and in the bottom row on a phone (where the page scrolls anyway); picking 130% there remembers it (the same setting as the pause panel) and the page follows: labels that had no size of their own (難度, 文字) and the 吐槽 bubble grow 1.3×, the book, the red seal and the 龍虎榜 slip stay (fixed boxes); the panel widens so it still fits 1280×720 with 落筆 in view; English Text size, Japanese 文字の大きさ',
-      !!G1.row && !G1.foot && G1.btns === '100% 115% 130%' && G1.on === '100%' && G1.lab === '字級' && G1.row[1] >= G1.sound[3] - 1 && G1.row[2] <= G1.panel[2] && !ovl(G1.row, G1.logo) && !ovl(G1.row, G1.sound)
-      && S1.st.fs === '130' && S1.st.saved === '130' && S1.st.on === '130%' && S1.st.pref === 130 && !ovl(G2.row, G2.logo) && !ovl(G2.row, G2.sound) && !ovl(G2.row, G2.intro)
-      && k(S1.f100.lab, S1.f130.lab) === 1.3 && k(S1.f100.lang, S1.f130.lang) === 1.3 && k(S1.f100.say, S1.f130.say) === 1.3 && S1.f100.slip === S1.f130.slip && S1.f100.seal === S1.f130.seal && S1.f100.bang === S1.f130.bang
-      && S1.fit100.over <= 1 && S1.fit130.over <= 1 && S1.fit130.inView && S1.fit130.w > S1.fit100.w + 100
-      && S1.phone.foot && !S1.phone.top && S1.phone.btns === '100% 115% 130%' && S1.labs.en === 'Text size' && S1.labs.ja === '文字の大きさ' && S1.labs.zh === '字級', S1);
+    ok2('v0.9.187 (user agreed to 甲): the start page has 字級 on it (v0.9.190 two-step start page: in the bottom row on every device, 80% to 130%; the top-right row is gone); picking 130% there remembers it (the same setting as the pause panel) and the page follows — the story, 難度, 文字 grow 1.3× — while it still fits 1280×720 with 落筆 in view and the row stays clear of the menu and the new-game card; English Text size, Japanese 文字の大きさ',
+      !G1.top && !!G1.foot && G1.btns === '80% 90% 100% 115% 130%' && G1.on === '100%' && G1.lab === '字級' && G2.on === '130%' && !ovl(G2.foot, G2.card) && !ovl(G2.foot, G2.menu) && !ovl(G2.foot, G2.logo)
+      && S1.st.fs === '130' && S1.st.saved === '130' && S1.st.pref === 130
+      && k(S1.f100.lore, S1.f130.lore) === 1.3 && k(S1.f100.lab, S1.f130.lab) === 1.3 && k(S1.f100.lang, S1.f130.lang) === 1.3
+      && S1.fit100.over <= 1 && S1.fit130.over <= 1 && S1.fit130.inView
+      && S1.phone.foot && !S1.phone.top && S1.phone.btns === '80% 90% 100% 115% 130%' && S1.labs.en === 'Text size' && S1.labs.ja === '文字の大きさ' && S1.labs.zh === '字級', S1);
+    { // v0.9.189 使用者：「整個遊戲需要增加 90% 和 80% 字體大小的選項」——字縮小到 0.8／0.9 倍；最小的手機也不封頂（封頂只管放大的）
+      const F = {};
+      for (const [w, h, touch, fsz] of [[1280, 720, false, 80], [1280, 720, false, 90], [667, 375, true, 80]]) {
+        const { c, pg } = await open187(w, h, touch, fsz, '', '?autostart=1&over=1&seed=7');
+        F[w + 'x' + h + ' ' + fsz] = await pg.evaluate(() => { const f = (s) => { const e = document.querySelector(s); return e ? parseFloat(getComputedStyle(e).fontSize) : 0; }; return { fs: document.documentElement.dataset.fs, k: getComputedStyle(document.documentElement).getPropertyValue('--fs').trim(), status: f('#status'), msg: f('#msg'), cap: XIEYI_TEXT.cap(), on: [...document.querySelectorAll('#pause-textsize button.on')].map(b => b.textContent).join('') }; });
+        await c.close(); }
+      const { c: c0, pg: p0 } = await open187(1280, 720, false, 100, '', '?autostart=1&over=1&seed=7'); const base100 = await p0.evaluate(() => { const f = (s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize); return { status: f('#status'), msg: f('#msg') }; }); await c0.close();
+      const r = (a, b) => Math.round(a / b * 100) / 100, A = F['1280x720 80'], B = F['1280x720 90'], P = F['667x375 80'];
+      ok2('v0.9.189 (user): 字級 also has 80% and 90% — the words shrink to 0.8× and 0.9× (status line, prompt line), the pause panel lights the chosen one, and the smallest phone keeps the player\'s smaller size (the HUD cap only limits the larger sizes)',
+        A.fs === '80' && A.k === '0.8' && r(A.status, base100.status) === 0.8 && r(A.msg, base100.msg) === 0.8 && A.on === '80%' && B.fs === '90' && r(B.status, base100.status) === 0.9 && P.fs === '80' && P.cap === null, { F, base100 }); }
     // 二、起始頁在放大的字下不用捲：英文日文最寬，Steam Deck（1280×800）預設 130%，筆電瀏覽器常只有 650 點上下高，1024 寬放不到那麼寬
     const F2 = {};
     for (const [w, h, lang, fsz] of [[1280, 720, 'en', 130], [1280, 720, 'ja', 130], [1280, 800, 'en', 130], [1280, 800, 'ja', 130], [1152, 648, 'en', 100], [1152, 648, 'ja', 115], [1152, 648, 'ja', 130], [1024, 768, 'ja', 130]]) {
@@ -11186,7 +11260,7 @@ try {
       await c.close(); return r; };
     const T = {}, D = {}; for (const [k, w, h] of [['950×590', 950, 590], ['1180×735', 1180, 735], ['upright 820×1180', 820, 1180]]) { T[k] = await meas(w, h, true); D[k] = await meas(w, h, false); }
     // v0.9.181 使用者：「手機版字可能需要大一點點」——框照舊縮小（印、魂環、格子、搖桿、四顆鈕一半以下；狀態列、下一步、右上的鈕、提示、面前那一行不比桌面大），字畫在畫面上 13 點
-    const halfOk = (t, d) => ['seal', 'ring', 'slot'].every(q => t.sz[q] > 0 && t.sz[q] <= d.sz[q] * 0.5 + 1.5) && ['btnH', 'status', 'next', 'toastW', 'msg'].every(q => t.sz[q] > 0 && t.sz[q] <= d.sz[q] + 1) && t.sz.stick <= 116 * 0.5 + 0.6 && t.sz.tpe <= 64 * 0.5 + 0.6 && t.sz.tpf <= 52 * 0.5 + 0.6
+    const halfOk = (t, d) => ['ring', 'slot'].every(q => t.sz[q] > 0 && t.sz[q] <= d.sz[q] * 0.5 + 1.5) && t.sz.seal > 0 && t.sz.seal <= Math.max(d.sz.seal * 0.5 + 1.5, Math.min(d.sz.seal * 0.75, 40))   // v0.9.190 電腦上的紅印擱左下角、縮到 55 點；手機上的印要裝下 13 點的四個字（約 38 點），只要求比電腦的小一截 && ['btnH', 'status', 'next', 'toastW', 'msg'].every(q => t.sz[q] > 0 && t.sz[q] <= d.sz[q] + 1) && t.sz.stick <= 116 * 0.5 + 0.6 && t.sz.tpe <= 64 * 0.5 + 0.6 && t.sz.tpf <= 52 * 0.5 + 0.6
       && Object.values(t.fs).every(v => v >= 12.95);
     const bad = Object.keys(T).filter(k => T[k].hits.length || T[k].off.length || T[k].keys || T[k].totem || !halfOk(T[k], D[k]) || T[k].tile !== D[k].tile || !T[k].hitTpe);
     ok2('v0.9.157 (user: “all buttons and the map at least 50% smaller on mobile, not the game view”): on touch screens 500+ high (950×590, 1180×735, an upright 820×1180 tablet) the seal, ring and minimap, tool slots, stick and four buttons are at most half their desktop size, the status line, Next step button, top-right buttons, toasts and prompt no bigger than on the desktop with their text 13 px (v0.9.181), the key list and Raiment switch are gone, nothing covers anything or leaves the screen, the tile size is unchanged, and a touch just outside a button still presses it',
@@ -11257,15 +11331,15 @@ try {
     await c.close();
     const c2 = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg2 = await c2.newPage(); pg2.on('pageerror', (e) => errors.push('v0.9.159 view page: ' + e.message));
     await pg2.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg2.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.renderer && window.XIEYI_LAYOUT, null, { timeout: 15000 });
-    const v = await pg2.evaluate(async () => { const g = XIEYI.game, L = XIEYI_LAYOUT, wait = (ms) => new Promise(res => setTimeout(res, ms)), t0 = g.renderer.tile; L.setView(0.85); const t1 = g.renderer.tile, k1 = localStorage.getItem(L.VKEY); L.setView(0.7); const t2 = g.renderer.tile; L.setView(1.25); const t3 = g.renderer.tile; const segs = [...document.querySelectorAll('#pause-view button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' '); L.setView(1);
+    const v = await pg2.evaluate(async () => { const g = XIEYI.game, L = XIEYI_LAYOUT, wait = (ms) => new Promise(res => setTimeout(res, ms)), t0 = g.renderer.tile; L.setView(0.85); const t1 = g.renderer.tile, k1 = localStorage.getItem(L.VKEY); L.setView(0.7); const t2 = g.renderer.tile; L.setView(1.25); const t3 = g.renderer.tile; const segs = [...document.querySelectorAll('#pause-view button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')).join(' '); L.setView(1.1765); const t4 = g.renderer.tile, note4 = document.getElementById('pause-view-note').textContent; L.setView(1);
       L.open(); await wait(150); const ids = [...document.querySelectorAll('.lay-frame')].map(f => f.dataset.id), kd = document.getElementById('lay-kind').textContent; L.sel('pause'); const pauseHideable = !document.getElementById('lay-hide').disabled; L.close();
-      return { t0, t1, t2, t3, k1, back: g.renderer.tile, gone: localStorage.getItem(L.VKEY), segs, kind: L.kind(), ids, kd, pauseHideable }; });
+      return { t0, t1, t2, t3, t4, note4, k1, back: g.renderer.tile, gone: localStorage.getItem(L.VKEY), segs, kind: L.kind(), ids, kd, pauseHideable }; });
     await c2.close();
     ok2('v0.9.159 (user: “each button set on its own — where, how big, or hidden and brought back later; five sets”): on a phone 調整介面 frames every button on its own (取 放 吃 造, each small button, the stick) with the game stopped and keys held back; dragging 取 moves only 取; ＋ twice makes it 120%; 藏 hides 睡 (in play too) and 收起來的 brings it back; the pause button can’t be hidden on touch; nothing leaves the screen; set 2 starts from the defaults and set 1 comes back as it was; it is kept across a reload, 全部還原 clears it; the old v0.9.158 key is dropped',
       r.kind === 'touch' && r.oldGone && r.opened && ['te', 'tf', 'tv', 'tc', 'stick', 'mKeyR', 'mEqual', 'pause', 'map', 'ring', 'vitals', 'tool', 'bag'].every(k => r.ids.indexOf(k) >= 0) && r.ids.indexOf('keys') < 0 && r.noWalk && r.moved && r.bigger && r.hidR && r.trayHas && r.keepPause && r.kept && r.stR && r.stR.p && r.stR.p.h === 'r' && r.set2 && r.back1 && r.closed && r.hidPlay
       && Math.abs(r2.after.x - r.eR.x) < 1.5 && Math.abs(r2.after.y - r.eR.y) < 1.5 && r2.stillHid && r2.backR && r2.cleared === null, { r, r2 });
     ok2('v0.9.159: on a computer the same editor adjusts the 電腦 sets (the key list is a piece, the touch buttons are not, and the pause button may be hidden since Esc stays); 視角 low / normal / high / higher makes a tile 50 / 40 / 34 / 28 points at 1280×720, kept in xieyi.view (normal leaves nothing stored)',
-      v.kind === 'kb' && /電腦/.test(v.kd) && v.ids.indexOf('keys') >= 0 && v.ids.indexOf('te') < 0 && v.pauseHideable && v.t0 === 40 && v.t1 === 34 && v.t2 === 28 && v.t3 === 50 && v.k1 === '0.85' && v.back === 40 && v.gone === null && /^低\* 標準 高 更高$/.test(v.segs), v);
+      v.kind === 'kb' && /電腦/.test(v.kd) && v.ids.indexOf('keys') >= 0 && v.ids.indexOf('te') < 0 && v.pauseHideable && v.t0 === 40 && v.t1 === 34 && v.t2 === 28 && v.t3 === 50 && v.k1 === '0.85' && v.back === 40 && v.gone === null && /^低\* 稍低 標準 高 更高$/.test(v.segs) && v.t4 === 47 && /鏡頭高度 85%/.test(v.note4), v);   // v0.9.189 多一級稍低（鏡頭高度 85%，一格 47 點）
   }
   { // v0.9.161 鍵位設定第二步：電腦改鍵（整顆鍵搬家：真的按鍵在最前面換成預設的鍵；畫面上寫的鍵跟著換；五套；docs/DAILY.md〈二百二十〉）
     const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.161 keys page: ' + e.message));
@@ -11469,8 +11543,8 @@ try {
     const Lb = {}; for (const [k, w, h, m] of [['tablet 1024×768', 1024, 768, false], ['desk 1280×720', 1280, 720, false], ['iPhone 13', 750, 342, true], ['Pixel 7', 863, 360, true], ['iPhone SE', 568, 320, true], ['upright→landscape', 390, 844, true]]) { Lb[k + ', full bag + mini-boss'] = await chk(w, h, m, true); Lb[k + ', starting bag'] = await chk(w, h, m, false); }
     // v0.9.181 使用者定字不小於 13 點：320 高的 SE 上滿囊、魔王加小魔王時，兩條 13 點的命條疊在上方擠不下人頭上那一點空，只容「壓到人」這一項（其餘照舊）
     const seOk = (k, x) => /iPhone SE, full bag/.test(k) && x === 'covers the player';
-    const badB = Object.keys(Lb).filter(k => Lb[k].hits.filter(x => !seOk(k, x)).length || (/starting/.test(k) && /tablet|desk/.test(k) && Lb[k].top));   // 開局的囊、只有大魔王：平板與 720p 該留在提示上面；手機上（v0.9.158 起四顆鈕左邊多了兩行小鈕）讓不開就照保險挪到正上方，只要不相壓
-    ok2('v0.9.143: the boss and mini-boss bars sit above the prompt line inside the bottom block (with the starting bag and only a boss, everywhere but the 320-high SE) and move up under the status line — the boss bar first, then the mini-boss bars too — when that would cover the player — with a full bag (eight pouches) and a mini-boss too, on a tablet, at 720p and on landscape phones they cover neither the tool and bag rows, the prompt, the vitals, the soul ring nor the player in the middle (v0.9.181: except the player on the 320-high SE, where two 13 px bars cannot fit above the player); on phones the six worn slots start at the left edge under the vitals’ numbers and clear the stick', badB.length === 0 && Lb['tablet 1024×768, full bag + mini-boss'].rows >= 2, badB.length ? Object.fromEntries(badB.map(k => [k, Lb[k]])) : Object.fromEntries(Object.keys(Lb).map(k => [k, Lb[k].rows + ' rows' + (Lb[k].top ? ', on top: ' + Lb[k].top : '')])));
+    const badB = Object.keys(Lb).filter(k => Lb[k].hits.filter(x => !seOk(k, x)).length || (/starting/.test(k) && /desk/.test(k) && Lb[k].top));   // 開局的囊、只有大魔王：平板與 720p 該留在提示上面；手機上（v0.9.158 起四顆鈕左邊多了兩行小鈕）讓不開就照保險挪到正上方，只要不相壓
+    ok2('v0.9.143: the boss and mini-boss bars sit above the prompt line inside the bottom block (with the starting bag and only a boss, everywhere but the 320-high SE; v0.9.190: and the 1024×768 window, where the new bottom block leaves no room and the bars go up, covering nothing) and move up under the status line — the boss bar first, then the mini-boss bars too — when that would cover the player — with a full bag (eight pouches) and a mini-boss too, on a tablet, at 720p and on landscape phones they cover neither the tool and bag rows, the prompt, the vitals, the soul ring nor the player in the middle (v0.9.181: except the player on the 320-high SE, where two 13 px bars cannot fit above the player); on phones the six worn slots start at the left edge under the vitals’ numbers and clear the stick', badB.length === 0 && Lb['tablet 1024×768, full bag + mini-boss'].rows >= 2, badB.length ? Object.fromEntries(badB.map(k => [k, Lb[k]])) : Object.fromEntries(Object.keys(Lb).map(k => [k, Lb[k].rows + ' rows' + (Lb[k].top ? ', on top: ' + Lb[k].top : '')])));
   }
   { // v0.9.143（整體糾察，第一章審查報告第 1、5 項）試玩存的檔讀進正式版（搬紙）不算改過；渡海帶過來的「改過」與封
     const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.143 seal page: ' + e.message));
