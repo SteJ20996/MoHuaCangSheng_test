@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.107';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.108';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -106,7 +106,9 @@
   const sealHash = (str) => U.seal(str);   // v0.9.141 輕封的雜湊（v0.9.142 起放在 util.js 的 U.seal，成就、龍虎榜共用）
   const ZI_WAIT = 10;   // v0.9.141 使用者定：指著同一個字塊幾息才浮出介紹
   const WEI_TOASTS_MAX = 16;   // v0.9.170 地維的動畫演著時壓著的提示，跟存檔一起存的最多幾則
-  const SLIP_MAX = 4, MEET_MS = 6500, MARK_HUD_MS = 500;   // v0.9.173 使用者選辛1、丙2、己1：身旁的小紙籤最多疊幾張、名籤留多久（毫秒）、介面的位置多久量一次
+  const SLIP_MAX = 4, MEET_MS = 6500, MARK_HUD_MS = 500;
+  const MARK_BOX = ['talk', 'warn', 'seaask', 'fogask', 'takeask', 'read', 'namebox', 'bossask', 'toss'];   // v0.9.191 使用者：「下一版修紙籤讓開說話框」——畫面裡這幾種框（說話、問答小籤、警告、讀物、取名、魔王的地界、扔）開著時，紙籤、名籤、題字擺在框外
+  let markBoxObs = null;   // v0.9.191 框打開、擺好、翻頁、關上：紙籤下一幀就重量重擺（不等 MARK_HUD_MS；停著也擺）   // v0.9.173 使用者選辛1、丙2、己1：身旁的小紙籤最多疊幾張、名籤留多久（毫秒）、介面的位置多久量一次
   const TALK_PER_PAGE = 2, TALK_PAGE_W = 170;   // v0.9.171 使用者選甲2：說話一頁最多兩段；兩段加起來太長（字數，西文四字算一字）就各成一頁
   const TOSS_DAYS = 19;   // v0.9.141 使用者定：扔出來的小囊十九日沒撿就散
   const PHOS_N = 8, PHOS_R = 6;   // v0.9.142 使用者定：斃了共工以後，天柱下的碑四周八點燐、離碑六格
@@ -8834,6 +8836,10 @@
       for (const e of document.querySelectorAll('#btn-next, #topright .hudbtns button')) { let on = false; if (tags.length && e.getClientRects().length) { const q = viewRect(e); on = tags.some(a => a.l < q.right + P && a.r > q.left - P && a.t < q.bottom + P && a.b > q.top - P); } e.classList.toggle('mk-near', on); }
     }
     markHooks() {   // 視窗大小變了：重量每一張、重擺
+      if (!markBoxObs && window.MutationObserver) {   // v0.9.191 MARK_BOX 的框一有動靜（開、關、擺到哪、換頁、換字）就讓這一局重量介面；尾巴、墨線、虛線圈（svg 裡）不算
+        markBoxObs = new MutationObserver((rs) => { const g = window.XIEYI && window.XIEYI.game; if (g && rs.some(r => !(r.target.closest && r.target.closest('svg')))) g.markHudAt = 0; });
+        for (const id of MARK_BOX) { const ov = $(id); if (ov) markBoxObs.observe(ov, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true }); }
+      }
       if (this.markResize) return;
       this.markResize = () => { this.markHudAt = 0; this.markZoomAt = 0; for (const m of this.marks || []) { this.markSize(m); m.dx = undefined; } this.tickMarks(true); };
       window.addEventListener('resize', this.markResize);
@@ -8842,13 +8848,19 @@
       if (!this.markZoomAt || now - this.markZoomAt > 1000) { this.markZoomAt = now; const z = parseFloat(getComputedStyle($('marks')).zoom); this.markZ = z > 0 ? z : 1; }
       return this.markZ || 1;
     }
-    markHud(now) {   // 紙籤、名籤、題字盡量不蓋住的介面（hudRects 之外，加上觸控鈕、同伴、經珠、膽氣、成就、船艙、正上方的提示、引路框；v0.9.181 補：第二章守紙那一條，第一章沒有這一條）；半息量一次
+    markHud(now) {   // 紙籤、名籤、題字盡量不蓋住的介面（hudRects 之外，加上觸控鈕、同伴、經珠、膽氣、成就、船艙、正上方的提示、引路框；v0.9.181 補：第二章守紙那一條，第一章沒有這一條；v0.9.191 再加開著的框 MARK_BOX）；半息量一次（框一有動靜就重量）
       if (!this.markHudAt || now - this.markHudAt > MARK_HUD_MS) {
         this.markHudAt = now; const out = this.hudRects();
         for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut', '#flipbar']) for (const e of document.querySelectorAll(q)) {
           if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: q });
         }
         const v = $('vitals'), vu = v && !v.closest('.hidden') && this.unionRect(v); if (vu) out.push(Object.assign(vu, { sel: '#vitals*' }));   // 命條底下的名字與數字伸出 #vitals 外面
+        for (const id of MARK_BOX) {   // v0.9.191 開著的框（連同伸出框頂的標題籤），外面再留四點
+          const ov = $(id), pn = ov && !ov.classList.contains('hidden') && ov.querySelector(':scope > .panel'); if (!pn || !pn.getClientRects().length) continue;
+          const r = viewRect(pn); if (r.width < 2 || r.height < 2) continue; let u = { l: r.left, t: r.top, r: r.right, b: r.bottom };
+          const h = pn.querySelector(':scope > h2'); if (h && h.getClientRects().length) { const q = viewRect(h); u = { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) }; }
+          out.push({ l: u.l - 4, t: u.t - 4, r: u.r + 4, b: u.b + 4, sel: '#' + id, box: true });
+        }
         this.markHudList = out;
       }
       return this.markHudList || [];
@@ -8878,7 +8890,7 @@
       for (const l0 of xs) for (const t0 of ys) {   // 右、左、上、下，越過你，再畫面兩邊與上下：蓋住那一格、你最重，兇物、介面照蓋住的面積扣，再看挪了多少、離那一格多遠
         const l = cl(l0, M, W - w - M), t = cl(t0, M, H - h - M), moved = Math.abs(l - l0) + Math.abs(t - t0);
         const hits = keep.reduce((n, [x, y, rr, wt]) => n + (x + rr > l && x - rr < l + w && y + rr > t && y - rr < t + h ? wt : 0), 0) * 1000
-          + hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? 1500 + ow * oh * 0.5 : 0); }, 0)
+          + hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? (q.box ? 6000 + ow * oh * 2 : 1500 + ow * oh * 0.5) : 0); }, 0)   // v0.9.191 開著的框更重
           + (avoid || []).reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? 2000 + ow * oh * 0.5 : 0); }, 0);
         const sc = hits + moved + Math.hypot(l + w / 2 - sx, t + h / 2 - sy) * 0.3; if (!best || sc < best[2]) best = [l, t, sc];
       }
@@ -8916,7 +8928,7 @@
           }
           pos.forEach(([l, t], i) => {   // v0.9.181 補：介面照蓋住這張的多少算（擦到邊一點算一點、整張壓在底下算滿），不再只數碰到幾個；別的名籤、題字照舊碰到就整張算
             const m = own[i], a = { l, t, w: m.w, h: m.h }, A = Math.max(1, m.w * m.h); if (l < M || l + m.w > W - M || t < M || t + m.h > H - M) { n += 10; out++; }
-            for (const q of hud) if (hit(a, q)) n += 3 * Math.min(1, 0.25 + (Math.min(l + m.w, q.r) - Math.max(l, q.l)) * (Math.min(t + m.h, q.b) - Math.max(t, q.t)) / A);
+            for (const q of hud) if (hit(a, q)) n += (q.box ? 10 : 3) * Math.min(1, 0.25 + (Math.min(l + m.w, q.r) - Math.max(l, q.l)) * (Math.min(t + m.h, q.b) - Math.max(t, q.t)) / A);   // v0.9.191 開著的框（說話、問答）比別的介面重：寧可擦到觸控鈕，也不壓在要讀的框上
             n += was.filter(q => hit(a, q)).length * 3;
           });
           const key = side + ',' + dir, sc = n * 100 + (side < 0 ? 1 : 0) + (dir < 0 ? 2 : 0) + (side ? 0 : 4) - (this.slipAt === key ? 50 : 0); if (!best || sc < best[0]) best = [sc, pos, key, out];   // 跟上一幀同一邊的多算一點：兩邊一樣擠時不來回跳
@@ -8935,7 +8947,7 @@
         let best = null;
         for (const [l0, t0, sd, ex] of cand) {
           const l = cl(l0, M, W - wm - M), t = cl(t0, M, H - hs - M), a = { l, t, w: wm, h: hs };
-          const n = hud.filter(q => hit(a, q) && !(q.l <= A.l + 1 && q.r >= A.r - 1 && q.t <= A.t + 1 && q.b >= A.b - 1)).length * 3 + (hit(a, A) ? 5 : 0) + (hit(a, meBox) ? 4 : 0) + placedS.filter(q => hit(a, q)).length + ownB.filter(q => hit(a, q)).length * 2;   // v0.9.174 也讓開身旁的紙籤；v0.9.190 夾回畫面時不准蓋住它指的那一塊（圈環卡上面沒空，往上擺會被夾回卡上）
+          const n = hud.reduce((s, q) => s + (hit(a, q) && !(q.l <= A.l + 1 && q.r >= A.r - 1 && q.t <= A.t + 1 && q.b >= A.b - 1) ? (q.box ? 10 : 3) : 0), 0) + (hit(a, A) ? 5 : 0) + (hit(a, meBox) ? 4 : 0) + placedS.filter(q => hit(a, q)).length + ownB.filter(q => hit(a, q)).length * 2;   // v0.9.174 也讓開身旁的紙籤；v0.9.190 夾回畫面時不准蓋住它指的那一塊（圈環卡上面沒空，往上擺會被夾回卡上）
           const sc = n * 1000 + Math.abs(l - l0) + Math.abs(t - t0) + ex; if (!best || sc < best[0]) best = [sc, l, t, sd];
         }
         let [, l, t, sd] = best;

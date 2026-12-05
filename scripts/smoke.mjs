@@ -10516,6 +10516,80 @@ try {
     ok2('v0.10.93: on a phone held upright (turned sideways, English) and one held sideways (Japanese), the rift’s second question (“press again”) is a small tag on the rift tile, inside the screen (it used to sit centred)', !ur.skip && ur.c2 && ur.c2.first && ur.c2.obj && ur.c2.inScr && ls.c2 && ls.c2.first && ls.c2.obj && ls.c2.inScr, { ur: ur.c2, ls: ls.c2 });
     ok2('v0.10.93: …and down on the back of the paper, Houtu’s talk box stands beside him with its tail on him, inside the screen on every page, covering neither him nor you, and no page needs scrolling', ur.rot && !ls.rot && [ur, ls].every(r => r.under && r.ht && r.ht.scene && r.ht.who && r.ht.tail >= 0 && r.ht.tail < 20 && r.ht.inScr && !r.ht.me && !r.ht.him && r.ht.worst <= 2), { ur: ur.ht, ls: ls.ht });
   }
+  { // v0.9.191（使用者：「下一版修紙籤讓開說話框」）：說話框（開局問引路的小籤）、問答小籤開著時，身旁的紙籤、名籤、題字擺在框外；框後開的，紙籤下一幀就讓開（不等半息、遊戲停著也挪）；框關了紙籤不跳回去
+    const look = async (w, h, lang, mobile) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.191 page: ' + e.message));
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9;
+        const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1;
+        const ov = (a, b) => Math.round(Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)));
+        const boxOf = (id) => { const pn = document.querySelector('#' + id + ' > .panel'), a = V(pn), hh = pn.querySelector(':scope > h2'), b = hh ? V(hh) : a; return { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }; };
+        const meR = () => { const t = g.meRect(); return { left: t.left, top: t.top, right: t.left + t.size, bottom: t.top + t.size }; };
+        const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); };
+        const close = () => { const t = g.talking; if (!t) return; t.choices = t.choices.map(c => Object.assign({}, c, { fn: null, off: false })); g.talkPick('last'); };
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); clr(); await frame();
+        const long = EN.lang === 'en' ? 'Gather wood, cotton and pebbles; lay bricks, make a bed, grind a sword. From night 12 the wraiths come: have torches ready.' : EN.lang === 'ja' ? '木を取り、綿を取り、小石を取る。煉瓦を積み、寝床を作り、剣を研ぐ。十二夜目から魄が来る。松明を用意しておこう。' : '取木、取棉、取石子；砌磚、造床、磨劍。第 12 夜起有魄，備好火把。不知道做什麼，按 I 或點正上方的「下一步」。';
+        const out = { W, H };
+        TUT.offer(g, true); await frame(); await sleep(60);   // 一、框先開（開局問引路：小籤貼著你那一格），再浮起一張長紙籤
+        const s1 = g.toast('墨畫蒼生', long); await sleep(800);
+        let b = boxOf('talk'); const r1 = V(s1); out.first = { ov: ov(r1, b), inScr: inScr(r1), me: ov(r1, meR()), hud: g.markHud(performance.now()).some(q => q.sel === '#talk' && q.box) };
+        const deer = g.ents.add('鹿', p.x + 2, p.y - 2, { moveT: 1e9 });   // 二、名籤、題字也讓開
+        const t1 = g.toast('鹿', '…', 0, { k: 'meet', e: deer, lab: '初見' }), e1 = g.toast('題字', long, 0, { k: 'event', at: { x: p.x - 2, y: p.y + 1 } }); await sleep(800);
+        b = boxOf('talk'); out.tags = { meet: ov(V(t1), b), ev: ov(V(e1), b), inScr: inScr(V(t1)) && inScr(V(e1)) };
+        close(); clr(); g.ents.remove(deer); await frame();
+        const s2 = g.toast('墨畫蒼生', long); await sleep(800); const before = V(s2);   // 三、紙籤先浮起、框後開：剛量過介面（照舊要等半息才再量），框一開幾幀內就讓開
+        g.markHudAt = performance.now(); TUT.offer(g, true); await frame(); await frame(); await sleep(360);
+        b = boxOf('talk'); const after = V(s2); out.late = { ov0: ov(before, b), ov: ov(after, b), moved: Math.round(Math.hypot(after.left - before.left, after.top - before.top)), inScr: inScr(after), halted: !!g.halted };
+        close(); await sleep(700); const shut = V(s2), hud2 = g.markHud(performance.now()); out.shut = { still: Math.round(Math.hypot(shut.left - after.left, shut.top - after.top)), box: hud2.some(q => q.box), hud: hud2.filter(q => q.l < shut.right && q.r > shut.left && q.t < shut.bottom && q.b > shut.top).length, inScr: inScr(shut) };   // 四、框關了：紙籤留在原處；讓的時候擦到別的介面（手機上），就回到原本那個空位
+        clr(); await frame();
+        g.askSea({ cells: [[p.x + 2, p.y]], kind: '孤帆', ship: '孤帆' }, { x: p.x + 2, y: p.y }); await frame(); await sleep(60);   // 五、問答小籤（出海）也一樣
+        const s3 = g.toast('墨畫蒼生', long); await sleep(800); out.sea = { ov: ov(V(s3), boxOf('seaask')), inScr: inScr(V(s3)), me: ov(V(s3), meR()) }; g.closeSea(); clr();
+        return out;
+      });
+      await c.close(); return r; };
+    const dk = await look(1280, 720, 'hant', false), ls = await look(844, 390, 'en', true), ur = await look(390, 844, 'ja', true), se = await look(667, 375, 'en', true), all = [dk, ls, ur, se];
+    console.log('  v0.9.191 slips vs boxes: ' + JSON.stringify({ dk, ls, ur, se }));
+    ok2('v0.9.191 (user: “fix the slips so they keep off the talk box”): with a talk box open — the tutorial question tagged on your tile at the start of a game — a slip that floats up beside you sits outside the box and its red title tab, on screen and off you (desktop; phone sideways, upright and the small 667×375)', all.every(r => r.first.hud && r.first.ov === 0 && r.first.inScr && r.first.me === 0), { dk: dk.first, ls: ls.first, ur: ur.first, se: se.first });
+    ok2('v0.9.191: …a name tag and an event card keep off the open box too', all.every(r => r.tags.meet === 0 && r.tags.ev === 0 && r.tags.inScr), { dk: dk.tags, ls: ls.tags, ur: ur.tags, se: se.tags });
+    ok2('v0.9.191: …a slip already up when the box opens (the desktop one sat right under it) steps out of its way within a few frames — not after the next half-second re-measure — though the game is halted; when the box closes it stays where it went, or — if the spot it stepped to touched other HUD (phones) — goes back to a free spot', dk.late.ov0 > 0 && all.every(r => r.late.ov === 0 && r.late.inScr && r.late.halted && (r.late.ov0 === 0 || r.late.moved > 4) && !r.shut.box && r.shut.inScr && (r.shut.still <= 2 || r.shut.hud === 0)) && dk.shut.still <= 2, { dk: [dk.late, dk.shut], ls: [ls.late, ls.shut], ur: [ur.late, ur.shut], se: [se.late, se.shut] });
+    ok2('v0.9.191: …the same with a small question tag (setting out to sea)', all.every(r => r.sea.ov === 0 && r.sea.inScr && r.sea.me === 0), { dk: dk.sea, ls: ls.sea, ur: ur.sea, se: se.sea });
+  }
+  { // v0.10.108（合進 v0.9.191）：紙背也一樣——下了地縫，說話框開著時身旁的紙籤擺在框外；框後開的幾幀內就讓開（紙背只有一個說話框與問答小籤，跟地上共用 MARK_BOX）
+    const back = async (w, h, lang, mob) => { const c = await browser.newContext(Object.assign({ viewport: { width: w, height: h } }, mob ? { isMobile: true, hasTouch: true } : {})); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.10.108 back page: ' + e.message));
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, C = g.ch2, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        if (!C || !C.askCrack) return { skip: true };
+        C.mode = 'full'; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (window.CH2_GUIDE) CH2_GUIDE.off = true;
+        const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1;
+        const ov = (a, b) => Math.round(Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)));
+        const boxOf = (id) => { const pn = document.querySelector('#' + id + ' > .panel'), a = V(pn), hh = pn.querySelector(':scope > h2'), b = hh ? V(hh) : a; return { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }; };
+        const meR = () => { const t = g.meRect(); return { left: t.left, top: t.top, right: t.left + t.size, bottom: t.top + t.size }; };
+        const close = () => { const t = g.talking; if (!t) return; t.choices = t.choices.map(q => Object.assign({}, q, { fn: null, off: false })); g.talkPick('last'); };
+        const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); };
+        p.key2 = p.key2 || { n: 1 }; g.tearCrack(); if (C.placeCrack) C.placeCrack();
+        const cr = g.crackAt(); if (cr) { p.x = p.rx = cr[0] - 3; p.y = p.ry = cr[1]; }
+        let t = null; for (let r = 0; r < 40 && !t; r++) for (let dx = -r; dx <= r && !t; dx++) for (let dy = -r; dy <= r && !t; dy++) { const x = p.x + dx, y = p.y + dy; if (w.get(x, y) === '罅' && w.get(x - 1, y) !== '罅' && C.onCrack && C.onCrack(x, y)) t = { x, y }; }
+        if (!t) return { noCrack: true };
+        p.x = p.rx = t.x - 1; p.y = p.ry = t.y; p.fx = 1; p.fy = 0; g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(300);
+        C.noCut = true; C.cross('back'); C.noCut = false; await sleep(800);
+        const under = !!g.under(); if (!under) return { under };
+        C.backEnts.list = C.backEnts.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); clr(); await frame();
+        const long = EN.lang === 'en' ? 'Down on the back of the paper: only your lamp hat lights the way. Press T to look down at the paper; ink shows only where the lamp reaches.' : '紙背終日黑，只有燈帽照得到的地方看得清。按 T 低頭看紙，墨痕只在燈帽照得到的地方。';
+        const s0 = g.toast('幽都', long); await sleep(800); const before = V(s0);
+        g.markHudAt = performance.now(); g.talk('土正', [long, long], [{ label: '一' }, { label: '二' }, { label: '三' }], { obj: { x: p.x, y: p.y } }); await frame(); await frame(); await sleep(380);
+        const b1 = boxOf('talk'), a1 = V(s0); const late = { ov0: ov(before, b1), ov: ov(a1, b1), inScr: inScr(a1), me: ov(a1, meR()) };
+        const s1 = g.toast('幽都', long); await sleep(800); const b2 = boxOf('talk'), r1 = V(s1); const first = { ov: ov(r1, b2), inScr: inScr(r1), me: ov(r1, meR()) };
+        close(); clr();
+        return { under, late, first, flip: !!document.getElementById('flipbar') };
+      });
+      await c.close(); return r; };
+    const dk = await back(1280, 720, 'hant', false), ls = await back(844, 390, 'en', true), ur = await back(390, 844, 'ja', true), all = [dk, ls, ur];
+    ok2('v0.10.108: down on the back of the paper too, with a talk box open a slip sits outside it, on screen and off you, and one already up steps out of its way within a few frames (desktop, phone sideways, upright)', all.every(r => r.under && r.first.ov === 0 && r.first.inScr && r.first.me === 0 && r.late.ov === 0 && r.late.inScr && r.late.me === 0), { dk, ls, ur });
+  }
   { // v0.9.178 使用者選乙（docs/DAILY.md〈二百五十八〉）：畫面矮於 375 點時，命條警告與出海問答的字小一號（13 點）、行距收一點；360 高的手機三條一起見底、出海問答都不用捲，320×568 照舊在框裡捲
     const look = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.178 page: ' + e.message));
       await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
