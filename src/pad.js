@@ -267,7 +267,18 @@
     const sib = Array.from(on.parentElement.querySelectorAll(':scope > button')).filter(b => visible(b) && !b.disabled), nx = sib[sib.indexOf(on) + k];
     if (nx) { nx.click(); return true; } return false;
   }
-  function scrollPanel(scope, dy) { const pn = scope.querySelector('.panel') || scope; pn.scrollTop += dy; }
+  // v0.9.187 右搖桿捲面板：原本只捲外框，面板裡自己會捲的那一塊（見聞錄、農書、成就、龍虎榜、改鍵、製作欄的清單）捲不到——字放大時電腦與 Steam Deck 上
+  //   那幾個面板外框不捲、只捲那一塊（Deck 沒選過就是 130%）。照順序挑還捲得動的：手柄框停在的那一塊 → 外框 → 看得到、最大的那一塊
+  function scrollPanel(scope, dy) {
+    const pn = scope.querySelector('.panel') || scope;
+    const room = (el) => (dy > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop : el.scrollTop) > 0.5;
+    const box = (el) => { if (el.scrollHeight - el.clientHeight < 2) return false; const oy = getComputedStyle(el).overflowY; return oy === 'auto' || oy === 'scroll'; };
+    let to = null;
+    for (let el = S.focus && pn.contains(S.focus) ? S.focus.parentElement : null; el && el !== pn; el = el.parentElement) if (box(el) && room(el)) { to = el; break; }
+    if (!to && room(pn)) to = pn;
+    if (!to) { let best = 0; for (const el of pn.querySelectorAll('div, ul, ol')) { if (!box(el) || !room(el) || !visible(el)) continue; const r = el.getBoundingClientRect(), a = r.width * r.height; if (a > best) { best = a; to = el; } } }
+    (to || pn).scrollTop += dy;
+  }
 
   // ---------- 每一幀 ----------
   function edge(st, r) { const d = !!st.btn[r], was = !!S.down[r]; S.down[r] = d; return d && !was ? 1 : !d && was ? -1 : 0; }
@@ -766,7 +777,7 @@
     glyphs, openPadset, closePadset, openMenu, closeMenu, setLayout,
     openKb, closeKb: kbClose, focusOn: (el) => { S.scope = el && el.closest('.overlay'); setFocus(el); }, get steamKb() { return S.steamKb; },   // v0.9.118 螢幕鍵盤（focusOn 給測試用）
     get last() { return S.last; }, get mode() { return S.mode; }, get equip() { return !!S.equip; }, get cat() { return S.equip ? curCat() : ''; }, get gear() { return !!S.gear; }, setGear, get focus() { return S.focus; }, get cur() { return S.cur; },
-    readout: () => readout(curPad()), family, _S: S,
+    readout: () => readout(curPad()), family, _S: S, scrollPanel,   // v0.9.187 右搖桿捲面板（測試用）
     label: (r) => lbl(r), word: (w) => PADW(w), stick: () => stickOk(curPad()),   // v0.9.129 教程的手柄版：照手柄的家族寫鈕上的字、照語言寫「左搖桿／十字鍵」、左搖桿讀不讀得到
     ROLES: PAD_ROLES, map: () => padMap(true), physLabel: (p) => LBL[S.fam || 'xbox'][p] || p,   // v0.9.162 改鍵：能改的鍵、目前這一套（換過的 → 實體）、實體鍵上的字
     capture(fn) { releaseAll(); let prev = null; try { const gp = curPad(); if (gp) prev = Object.assign({}, read(gp).pbtn); } catch (e) { prev = null; } S.cap = { fn, prev }; }, cancel() { if (S.cap) { S.cap = null; S.wake = true; } }, get capturing() { return !!S.cap; },   // 改鍵：開始時就記下按著的鍵（用手柄按下那一列時，那一下不算）

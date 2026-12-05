@@ -86,7 +86,7 @@
 <div id="help" class="overlay hidden">
   <div class="panel">
     <h2 data-en="InkWild · The Way to Survive" data-ja="墨畫蒼生 · 生存の道">墨畫蒼生 · 生存之道</h2>
-    <div id="help-find" class="helpfind"><input id="help-q" type="search" placeholder="檢索：打幾個字，例如 船、魄、灶（按 / 跳到這裡）" data-en-ph="Search: type a word or two, e.g. boat, wraith, stove (press / to jump here)" data-ja-ph="検索：一、二文字打つ（例：船、魄、かまど）（/ でここへ）" autocomplete="off" spellcheck="false"><span id="help-count" class="dim small"></span><span id="help-mode" class="helpmode"><button type="button" data-mode="search" class="on" data-en="Search" data-ja="検索">檢索</button><button type="button" data-mode="topics" data-en="Topics" data-ja="テーマ">專題</button></span></div>
+    <div id="help-find" class="helpfind"><input id="help-q" type="search" placeholder="檢索：打幾個字，例如 船、血、房子（按 / 跳到這裡）" data-en-ph="Search: type a word or two, e.g. boat, hp, house (press / to jump here)" data-ja-ph="検索：一、二語打つ（例：船、体力、家）（/ でここへ）" autocomplete="off" spellcheck="false"><span id="help-count" class="dim small"></span><span id="help-mode" class="helpmode"><button type="button" data-mode="search" class="on" data-en="Search" data-ja="検索">檢索</button><button type="button" data-mode="topics" data-en="Topics" data-ja="テーマ">專題</button></span></div>
     <div id="help-topics" class="helptopics"></div>
     <details id="help-toc" class="helptoc"></details>
     <div class="cols zh-only">
@@ -854,6 +854,8 @@
   <div class="panel title">
     <!-- v0.9.137 使用者定：起始頁的聲音開關，放在面板右上角（不佔最下一行，外文那一行本來就滿了） -->
     <span class="soundrow"><span class="dim" data-en="Sound" data-ja="音">聲音</span><span class="seg" title="遊戲裡按 N 也能開關" data-en-title="Press N in the game to switch it too" data-ja-title="ゲーム中も N で切り替えられる"><button data-sound="on" class="on" data-en="On" data-ja="オン">開</button><button data-sound="off" data-en="Off" data-ja="オフ">關</button></span></span>
+    <!-- v0.9.187 起始頁的字級（甲）：電腦上放在右上角、聲音開關的下一行（那裡在字標旁邊，本來是空的，不加高起始頁）；窄的、矮的畫面（手機）收起這一份，改用最下一行那一份（#start-text-row-foot）。兩份同一個設定（textsize.js 的 rows()） -->
+    <span class="tsrow tsrow-top" id="start-text-row"><span class="dim" data-en="Text size" data-ja="文字の大きさ">字級</span><span class="seg" id="start-textsize" data-noconv title="只放大字；遊戲裡按 Esc，在暫停面板也能換" data-en-title="Only the words grow; in the game, press Esc to change it in the pause panel too" data-ja-title="大きくなるのは文字だけ。ゲーム中も Esc で一時停止パネルから変えられる"></span></span>
     <!-- v0.9.44 起始頁的標題換成完整的字標（使用者定）：圖＋直書「墨畫蒼生」＋InkWild＋朱印「寫意」（字已轉外框）。
          v0.9.45 主標誌換成五行的「水」（使用者定）：巨浪是蜃、也是水字（浪頂橫撇、浪身豎折、蜃頭撇捺），浪裡一葉孤帆；原檔 assets/brand/InkWild-Water-TC.svg。
          v0.9.48 換橫版（使用者選乙）：零件照舊，四個字排成一行「墨畫蒼生」、InkWild 照原字距放大置中在字下、印在字的左下；
@@ -902,7 +904,7 @@
     </div>
     <div class="row footrow">
       <span class="langrow"><span class="dim" data-en="Text" data-ja="言語">文字</span><span class="seg" data-noconv data-han data-en-title="Switch any time in the game with Esc" data-ja-title="ゲーム中も Esc でいつでも切り替えられる"><button data-lang="hant" class="on">繁體</button><button data-lang="hans">简体</button><button data-enlang="en">English</button><button data-jalang="ja" lang="ja">日本語</button></span><span class="dim small zh-only">遊戲裡也能隨時換（Esc）</span></span>
-      <span class="dim small keys"><span class="zh-only">WASD 走 · E 取 · F 放 · C 製作 · R 睡 · H 幫助</span><span class="en-only">E take · F place · C craft · R sleep · H help</span><span class="ja-only">E 取る · F 置く · C 製作 · R 眠る · H ヘルプ</span></span><button id="btn-pad" class="ghost padbtn" title="手柄的讀數、布局、教一遍（v0.9.74 試做）" data-en-title="Gamepad readout, layout and a short setup (trial, v0.9.74)" data-ja-title="ゲームパッドの読み取り値・配置・設定のやり直し（v0.9.74 試作）" data-en="Gamepad" data-ja="ゲームパッド">手柄</button>
+      <span class="dim small keys"><span class="zh-only">WASD 走 · E 取 · F 放 · C 製作 · R 睡 · H 幫助</span><span class="en-only">E take · F place · C craft · R sleep · H help</span><span class="ja-only">E 取る · F 置く · C 製作 · R 眠る · H ヘルプ</span></span><span class="langrow tsrow tsrow-foot" id="start-text-row-foot"><span class="dim" data-en="Text size" data-ja="文字の大きさ">字級</span><span class="seg" id="start-textsize-foot" data-noconv title="只放大字；遊戲裡按 Esc，在暫停面板也能換" data-en-title="Only the words grow; in the game, press Esc to change it in the pause panel too" data-ja-title="大きくなるのは文字だけ。ゲーム中も Esc で一時停止パネルから変えられる"></span></span><button id="btn-pad" class="ghost padbtn" title="手柄的讀數、布局、教一遍（v0.9.74 試做）" data-en-title="Gamepad readout, layout and a short setup (trial, v0.9.74)" data-ja-title="ゲームパッドの読み取り値・配置・設定のやり直し（v0.9.74 試作）" data-en="Gamepad" data-ja="ゲームパッド">手柄</button>
       <button id="btn-say" class="bubble say" title="哪裡好玩、哪裡無聊、哪裡卡住，都可以說給開發的人聽" data-en-title="What is fun, what is dull, where you got stuck: tell the developer" data-ja-title="面白いところ、退屈なところ、詰まったところ、開発者に聞かせてほしい"><b data-en="Feedback" data-ja="ご意見">吐槽</b><small class="zh-only">說給開發的人聽</small></button>
     </div>
   </div>
