@@ -385,9 +385,14 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .panel button.ghost:hover { color: var(--paper); }
 #help-close { margin-top: 14px; }
 /* v0.9.8 生存之道的檢索與目錄：檢索框黏在面板頂上；目錄照三大段列出每一條的粗體字 */
-#help .helpfind { position: sticky; top: -22px; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 -30px 8px; padding: 8px 30px; background: var(--paper); border-bottom: 1px solid rgba(28,26,23,.2); }
-#help-q { flex: 1; width: auto; margin: 0; font: 16px var(--ui); }
-#help-count { white-space: nowrap; }
+#help .helpfind { position: sticky; top: -22px; z-index: 2; display: flex; align-items: center; gap: 14px; margin: 0 -30px 10px; padding: 10px 30px 12px; background: var(--paper); border-bottom: 1.5px solid rgba(28,26,23,.22); box-shadow: 0 6px 10px -8px rgba(28,26,23,.25); }
+/* v0.9.189 檢索框：專題、全書都在頂上那一條——左邊一個圓角的框（放大鏡＋字），右邊「專題｜全書」 */
+#help .hq { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 14px; height: calc(40px * var(--fs, 1)); background: #fffaf0; border: 1.5px solid rgba(28,26,23,.5); border-radius: 999px; cursor: text; color: var(--ink); }
+#help .hq:focus-within { border-color: var(--red-2); box-shadow: 0 0 0 3px rgba(176,58,46,.14); }
+#help .hq-ico { flex: none; width: calc(18px * var(--fs, 1)); height: calc(18px * var(--fs, 1)); fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+#help .hq #help-q { flex: 1; min-width: 0; width: auto; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; outline: none; box-shadow: none; font: 16px var(--ui); color: var(--ink); }
+#help .hq #help-q::placeholder { color: var(--dim); opacity: 1; }
+#help-count { white-space: normal; }
 #help .helptoc { margin: 0 0 10px; font-size: 14px; line-height: 1.9; }
 #help .helptoc summary { cursor: pointer; font: 18px var(--font); color: var(--red-2); }
 #help .helptoc .tocsec { margin: 2px 0; }
@@ -883,7 +888,21 @@ body.padlast .maphead .padhint { display: inline; }
 #help .helpmode button.on { background: var(--ink); color: var(--paper); }
 #help .helptopics { display: none; }
 #help.topics .helptopics { display: block; margin: 0 0 12px; }
-#help.topics #help-q, #help.topics #help-count, #help.topics #help-toc { display: none; }
+#help.topics #help-toc { display: none; }
+/* v0.9.189 檢索的結果：照貼切排成一欄（條目搬進 #help-list），每條上頭小字寫它在哪一段；只在內文提到的隔一條「內文提到的」；本作沒有的東西先擱一張小籤 */
+#help .helpres { display: none; }
+#help.querying .helpres { display: block; }
+#help.querying .cols, #help.querying #help-toc, #help.querying .helptopics { display: none !important; }
+#help .hres-head { margin: 2px 0 10px; font: 14px var(--ui); color: var(--dim); }
+#help .hres-head:has(#help-count:empty) { display: none; }
+#help .hlist > p, #help .hlist > li { display: block; list-style: none; margin: 0 0 12px; padding: 9px 14px 10px; background: #fbf4e3; border: 1px solid rgba(28,26,23,.16); border-left: 3px solid rgba(176,58,46,.6); scroll-margin-top: calc(72px * var(--fs, 1)); }
+#help .hlist > [data-sec]::before { content: attr(data-sec); display: block; margin: 0 0 1px; font: 13px var(--ui); color: var(--dim); letter-spacing: .04em; }
+#help .hlist .hdiv { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; font: 13px var(--ui); color: var(--dim); }
+#help .hlist .hdiv::after { content: ''; flex: 1; border-top: 1px dashed rgba(28,26,23,.32); }
+#help .hnone { display: none; }
+#help .hnone.on { display: flex; align-items: flex-start; gap: 12px; margin: 2px 0 14px; padding: 10px 16px; background: #fbf4e3; border: 1.5px solid rgba(176,58,46,.5); }
+#help .hnone .hn-seal { flex: none; display: inline-grid; place-items: center; width: calc(30px * var(--fs, 1)); height: calc(30px * var(--fs, 1)); background: var(--red); color: #fbf4e3; font: 18px/1 var(--font); border-radius: 3px; transform: rotate(-4deg); }
+#help .hnone .hn-t { font: 16px/1.6 var(--ui); color: var(--ink); padding-top: 2px; }
 #help.topics.tl0 .cols, #help.topics.tl1 .cols { display: none !important; }
 #help .tcrumbs { margin: 2px 0 12px; font: 19px var(--font); display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px; }
 #help .tcrumbs .crumb { margin: 0; padding: 0 2px; border: 0; background: none; color: var(--red-2); font: inherit; text-decoration: underline dotted; transform: none; }
@@ -1726,6 +1745,11 @@ html[data-fs="115"] #start .footrow .keys, html[data-fs="130"] #start .footrow .
 #start .tsrow-top { position: absolute; top: calc(20px + 32px * var(--fs, 1)); right: 20px; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 #start .tsrow-top > .dim { font-size: 15px; }
 #start .panel .tsrow .seg button { min-width: 0; padding-left: 8px; padding-right: 8px; }
+/*     v0.9.189 字級五級：右上角那一塊改成「−　100%　＋」（五顆會壓到字標）；手機最下一行照舊五顆 */
+#start .panel .tsstep { align-items: center; }
+#start .panel .tsstep button { width: calc(30px * var(--fs, 1)); padding-left: 0; padding-right: 0; font: 17px/1 var(--ui); }
+#start .panel .tsstep button:disabled { opacity: .3; cursor: default; }
+#start .panel .tsstep .tsval { min-width: 3.4em; text-align: center; font: 15px var(--ui); color: var(--ink); }
 /* 四、面板裡有自己會捲的那一塊（見聞錄、農書、成就、龍虎榜、改鍵的清單；製作欄的清單、大地圖照舊）：上下那幾行的高乘上字級（各自那一條），
        不然字放大了整個面板外面又多捲一段、「合上」被擠出去。電腦與 Steam Deck（畫面高過 500 點）上字放大時，這幾個面板排成一欄、那一塊吃剩下的高
        （照點數估的不夠準：英文的頁籤會折成兩行），一個框只捲一處；「合上」照舊靠左、不撐滿。手柄的右搖桿捲得到那一塊（pad.js 的 scrollPanel()）。

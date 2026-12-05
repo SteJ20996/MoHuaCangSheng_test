@@ -116,6 +116,12 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
     const Help = XIEYI.Help, words = Help.rings ? Help.rings().flat() : [], late = ['快速移動', '傳送點', '最終魔王', '首領', '排行榜', '人魚'].map(w => Help.norm(w)).filter(w => words.includes(w));
     document.getElementById('help').classList.remove('hidden'); Help.setMode('search'); const hits = ['快速移動', '首領', '排行榜'].map(q => Help.find(q)), home = Help.find('房子'); Help.find(''); document.getElementById('help').classList.add('hidden');
     ok('v0.9.188: the manual\'s nearby words in the demo leave out the later table (快速移動、首領、排行榜 find nothing) and still work for what the demo has (房子 → 小屋)', !late.length && hits.every(n => n === 0) && words.length > 100 && home > 0, { late, hits, home, n: words.length }); }
+  { // v0.9.189：本作沒有的東西那張小籤——試玩只說試玩有的（後面的內容才說得出的半句在 HELP_LATE.none，打包剪掉）；找到的照貼切排
+    const Help = XIEYI.Help, hp = document.getElementById('help'), nb = document.getElementById('help-none'); hp.classList.remove('hidden'); Help.setMode('topics');
+    const notes = {}; for (const q of ['錢', '多人', '法術', '槍', '跳']) { Help.find(q); notes[q] = nb.classList.contains('on') ? nb.textContent : ''; }
+    const leak = Object.values(notes).filter(t => bad(t).length || /龍虎榜|神兵|丹/.test(t)), first = (Help.find('房子'), Help.ranked && Help.ranked[0] && Help.ranked[0].title);
+    Help.find(''); hp.classList.add('hidden');
+    ok('v0.9.189: in the demo the "not in this game" notes still show (money, multiplayer, magic, guns, jumping) but say nothing about later content, and results come best match first (房子 → 小屋)', Object.values(notes).every(Boolean) && !leak.length && first === '小屋', { notes, leak, first }); }
 
   // 地點與碑
   found.length = 0; const places = (w.places || []).slice(), readOut = [];
