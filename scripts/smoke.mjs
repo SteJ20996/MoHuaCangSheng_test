@@ -8337,15 +8337,32 @@ try {
           g.showWarn(B5); await f2();
           await tap(P.R1); q.r1 = g.askPg && g.askPg.pg; await sleep(360); await tap(P.L1); q.l1 = g.askPg && g.askPg.pg;
           q.focus = !!(PAD.focus && PAD.focus.classList.contains('askpg-next')); q.hint = !!document.querySelector('#warn .askpg-hint kbd.pad');
-          await tap(P.A); q.a = g.askPg && g.askPg.pg; await tap(P.A, true); q.guard = g.warnOpen; await sleep(400); await tap(P.A); q.closed = !g.warnOpen;
+          // 剛翻到最後一頁連按 A 不算數（PAGE_GUARD 0.3 秒）：第二下翻完馬上按，量它離翻頁隔多久；機器忙、第二下按到時已過了窗口的那一回不算，重開再試（最多四回），判準不放寬
+          const fd = await (async () => { const t0 = performance.now(); for (let i = 0; i < 6; i++) await frame(); return (performance.now() - t0) / 6; })();
+          const quickA = async () => { const A = pads[0].buttons[P.A]; A.pressed = true; A.value = 1; const dt = performance.now() - (g.pgLastAt || -1e9); await f2(); A.pressed = false; A.value = 0; await f2(); return { dt: Math.round(dt), fast: dt + 1.5 * fd < 290 }; };
+          q.fd = Math.round(fd); q.tries = 0;
+          for (;;) {
+            q.tries++; await tap(P.A, true); q.a = g.askPg && g.askPg.pg;
+            const r = await quickA(); q.dt = r.dt; q.guard = g.warnOpen;
+            if (q.guard || r.fast || q.tries >= 4) break;
+            g.showWarn(B5); await f2(); await tap(P.R1); await sleep(360); await tap(P.L1);   // 第二下按晚了、警告關了：重開，回到第一頁再來
+          }
+          await sleep(400); await tap(P.A); q.closed = !g.warnOpen;
           await sleep(150); g.askSea({ cells: [[p.x + 2, p.y]], kind: '方舟', ship: '方舟', skulls: [['虎首骨', w.time + 3 * XIEYI.DAY], ['豹首骨', w.time + 2 * XIEYI.DAY]] }, { x: p.x + 2, y: p.y }); await f2(); await sleep(150);
           await tap(P.B); q.b = !g.seaAsk && !p.sailing;
           const deer = g.ents.add('鹿', p.x + 3, p.y - 1, { moveT: 1e9 }); await f2(); let picked = null;
           const S1 = 'Night is coming; light a lamp indoors and shut the door, and the wraiths stay out. ';
-          g.talk('鹿', [S1.repeat(3), S1.repeat(3), S1.repeat(3)], [{ label: '一', fn: () => { picked = 1; } }, { label: '二', fn: () => { picked = 2; } }], { who: deer }); await f2(); await sleep(150);
+          const openTalk = () => g.talk('鹿', [S1.repeat(3), S1.repeat(3), S1.repeat(3)], [{ label: '一', fn: () => { picked = 1; } }, { label: '二', fn: () => { picked = 2; } }], { who: deer });
+          openTalk(); await f2(); await sleep(150);
           q.tPages = g.talking && g.talking.pages; await tap(P.R1); q.tR1 = g.talking && g.talking.pg; await sleep(360); await tap(P.L1); q.tL1 = g.talking && g.talking.pg;
-          for (let i = 0; i < (q.tPages || 1) - 1; i++) await tap(P.A, true);
-          q.tLast = !!g.talking && g.talking.pg === g.talking.pages - 1; await tap(P.A, true); q.tGuard = picked === null && !!g.talking; await sleep(400); await tap(P.A); q.tPick = picked;
+          q.tTries = 0;
+          for (;;) {   // 同上：最後一頁的第二下馬上按、量隔多久；按晚了（選了第一個）那一回不算，重開再試
+            q.tTries++; for (let i = 0; i < (q.tPages || 1) - 1; i++) await tap(P.A, true);
+            q.tLast = !!g.talking && g.talking.pg === g.talking.pages - 1; const r = await quickA(); q.tDt = r.dt; q.tGuard = picked === null && !!g.talking;
+            if (q.tGuard || r.fast || q.tTries >= 4) break;
+            if (g.talking) g.talkPick('last'); picked = null; openTalk(); await f2(); await sleep(150);
+          }
+          await sleep(400); await tap(P.A); q.tPick = picked;
           out.pad = q;
         }
         return out;
