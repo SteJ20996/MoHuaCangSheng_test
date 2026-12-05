@@ -2147,3 +2147,86 @@ html.lang-ja.sd-start #start .panel .sd-card button.brush { letter-spacing: .2em
   html.sd.sd-asym:not(.rot) #bottom { padding-left: calc(max(16px, var(--sd-padL, 16px)) / var(--hudzb, 1)); padding-right: calc(max(16px, var(--sd-padR, 16px)) / var(--hudzb, 1)); }   /* 1800 寬以上兩角各留各的（style-demo.js 的 corners()） */
   html.sd:not(.rot) #wornwrap > #totemswitch { position: static; zoom: 1; align-self: flex-start; margin: 0; left: auto; right: auto; top: auto; bottom: auto; }   /* 山海衣開關收進左邊那一列（style-demo.js 的 placeTotem()） */
 }
+
+/* —— 十一、暫停面板照「一 中卡分頁」（2026-12-05 使用者：「整個暫停界面太大了點」→ 樣稿一二三，使用者：「跟著你的建議走」＝一）：
+       左欄是繼續（認輸、叫陣要的時候插在底下）、存到／設定／難度三頁、生存之道、引路、回到主頁；右邊放選中的那一頁。
+       860×610（照字級放大），不再照視窗高度放大；三頁同一個框，換頁時框不跳。設定分畫面、聲音、操作、畫風（試做）四組，
+       每行只留名字與開關，說明收到最底下一列（滑鼠指到、手柄停在、點一下的那一行）。原本的鈕一顆不少，只包進左欄與三頁
+       （style-demo.js 的 pauseUI()）；試做關掉時包裝層是 display: contents、新加的東西藏起來，排法照舊。 */
+#sd-prail, .sd-page { display: contents; }
+.sd-ph, .sd-gt, #sd-pnav, .sd-psep, #sd-pnote, #sd-langs, #sd-padrow, #sd-touch, .sd-br { display: none; }
+html.sd:not(.sd-x) #pause > .panel.title { zoom: 1; display: grid; grid-template-columns: calc(196px * var(--fs, 1)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr);
+  width: min(calc(860px * var(--fs, 1)), calc(100 * var(--vw) - 40px)); max-width: none; height: min(calc(610px * var(--fs, 1)), calc(100 * var(--vh) - 40px)); max-height: none; padding: 0; overflow: hidden; }
+/* 左欄 */
+html.sd #sd-prail { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 16px 10px 12px 14px; background: rgba(230,217,189,.4); border-right: 1px solid rgba(28,26,23,.12); }
+html.sd #sd-prail > h1 { margin: 2px 0 0 4px; font: 26px/1.1 var(--font); letter-spacing: .16em; gap: .1em; }
+html.sd #sd-prail > p.dim.small { display: none; }   /* 「按 Esc 或點繼續回去」：右頁標題旁有「Esc 回到遊戲」 */
+html.sd #sd-prail > .row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 2px; margin: 14px 0 0; }
+html.sd #sd-prail > .row > button, html.sd #sd-pnav > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: calc(36px * var(--fs, 1)); padding: 4px 8px 4px 14px; border: 0; border-radius: 2px;
+  background: none; color: var(--ink); font: 17px/1.2 var(--font); letter-spacing: .08em; text-align: left; transform: none; box-shadow: none; white-space: normal; min-width: 0; }
+html.sd #sd-prail > .row > button:hover, html.sd #sd-prail > .row > button:focus-visible, html.sd #sd-pnav > button:hover, html.sd #sd-pnav > button:focus-visible { background: rgba(180,57,42,.07); color: var(--red-2); transform: none; outline: none; }
+html.sd #sd-prail > .row > button.arm { background: var(--red); color: var(--paper); }   /* 回到主頁、認輸：再按一次 */
+html.sd #pause-resume { order: 1; color: var(--red-2); }
+html.sd #pause-flee { order: 2; } html.sd #pause-call { order: 3; }
+html.sd #sd-pnav { order: 4; display: flex; flex-direction: column; gap: 2px; }
+html.sd #sd-pnav > button.on { background: rgba(180,57,42,.1); color: var(--red-2); box-shadow: inset 3px 0 0 var(--red); }
+html.sd #sd-pnav small { font: 13.5px var(--ui); color: var(--dim); letter-spacing: 0; white-space: nowrap; }
+html.sd.lang-en:not(.lang-ja) #sd-pnav small { display: none; }   /* 英文「Difficulty」後面再接難度名擠不下 */
+html.sd .sd-psep { order: 5; display: block; border-top: 1px dashed rgba(28,26,23,.22); margin: 7px 4px; }
+html.sd #pause-help { order: 6; } html.sd #pause-tut { order: 7; } html.sd #pause-home { order: 8; }
+html.sd #sd-prail > .row > #pause-pad { display: none; }   /* 搬進「設定」的「操作」那一組 */
+/* 右邊的頁 */
+html.sd #pause .sd-page { display: none; }
+html.sd #pause .sd-page.on { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 14px 22px 12px; }
+html.sd #pause .sd-page.on > *, html.sd #sd-prail > * { flex-shrink: 0; }   /* 各行不被壓扁（行設了最小高度就不再照內容撐），裝不下就讓那一頁自己捲 */
+html.sd #pause .sd-ph { display: flex; align-items: baseline; gap: 14px; order: 0; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid rgba(28,26,23,.14); }
+html.sd #pause .sd-ph h2 { margin: 0; font: 20px/1.2 var(--font); letter-spacing: .14em; color: var(--ink); }
+html.sd #pause .sd-ph .esc { margin-left: auto; font: 13.5px var(--ui); color: var(--dim); white-space: nowrap; }
+/* 設定 */
+html.sd #sd-pg-set > .row { margin: 0 -10px; padding: 1px 10px; min-height: calc(32px * var(--fs, 1)); gap: 10px; flex-wrap: wrap; row-gap: 4px; }   /* 窄的頁（手機）擺不下就把開關折到下一行 */
+html.sd #sd-pg-set > .row > .lab { flex: none; width: 4.6em; font-size: 15px; color: var(--ink-2); margin: 0; }
+html.sd.lang-en #sd-pg-set > .row > .lab { width: 6.6em; }
+html.sd #sd-pg-set > .row > .lab ~ .lab { width: auto; margin-left: 8px; }
+html.sd #sd-pg-set > .row > .dim.small:not(.lab):not(#pause-textsize-cap):not(#pause-amb-val) { display: none; }   /* 說明收到最底下那一列 */
+html.sd #sd-pg-set > .row.sd-f { background: rgba(180,57,42,.07); box-shadow: inset 3px 0 0 var(--red); }
+html.sd #pause-langs { display: none; } html.sd #sd-langs, html.sd #sd-padrow { display: flex; }
+html.sd #pause-touch { display: none; } html.sd #sd-touch { display: inline-flex; }
+html.sd #sd-pg-set .sd-gt { display: block; margin: 8px 0 1px; font: 13.5px/1.2 var(--font); letter-spacing: .32em; color: var(--red-2); }
+html.sd #sd-pg-set .sd-gt[data-g="view"] { order: 10; margin-top: 4px; } html.sd #sd-langs { order: 11; } html.sd #pause-text-row { order: 12; } html.sd #pause-view-row { order: 13; }
+html.sd #sd-pg-set .sd-gt[data-g="sound"] { order: 20; } html.sd #pause-sound-row { order: 21; } html.sd #pause-amb-row { order: 22; }
+html.sd #sd-pg-set .sd-gt[data-g="ctl"] { order: 30; } html.sd #pause-keys-row { order: 31; } html.sd #sd-padrow { order: 32; } html.sd #pause-touch-row { order: 33; } html.sd #pause-totem-row { order: 34; }
+html.sd #sd-pg-set .sd-gt[data-g="style"] { order: 40; } html.sd #sd-row { order: 41; } html.sd #sd-row2 { order: 42; }
+html.sd #sd-pg-set > #sd-row2 { flex-wrap: wrap; row-gap: 4px; padding-top: 3px; padding-bottom: 3px; }   /* 五維＋截圖蓋印一行，印五格一行 */
+html.sd #sd-row2 > span.lab:nth-of-type(1) { order: 1; } html.sd #sd-vit { order: 2; } html.sd #sd-row2 > span.lab:nth-of-type(3) { order: 3; } html.sd #sd-shot { order: 4; }
+html.sd #sd-row2 > .sd-br { order: 5; display: block; flex-basis: 100%; height: 0; }
+html.sd #sd-pg-set > #sd-row2 > span.lab:nth-of-type(2) { order: 6; width: 4.6em; margin-left: 0; } html.sd.lang-en #sd-pg-set > #sd-row2 > span.lab:nth-of-type(2) { width: 6.6em; }
+html.sd #sd-seal { order: 7; }
+html.sd #sd-pnote { display: block; order: 99; margin-top: auto; padding-top: 8px; border-top: 1px dashed rgba(28,26,23,.25); font: 13.5px/1.55 var(--ui); color: var(--dim); min-height: 3.2em;
+  position: sticky; bottom: -12px; padding-bottom: 12px; margin-bottom: -12px; background: #f7f1e3; z-index: 1; }   /* 頁要捲時（手機）說明列黏在底邊，點哪一行都看得到 */
+@media (pointer: coarse) { html.sd #pause .sd-ph .esc { display: none; } }   /* 觸控沒有 Esc */
+html.sd #sd-pnote b { font: 14px var(--font); font-weight: normal; color: var(--ink); margin-right: 10px; }
+html.sd #pause .seg { flex: none; border: 1px solid rgba(28,26,23,.55); background: #fbf6ea; } html.sd #pause .seg button { white-space: nowrap; }
+html.sd #sd-pg-set > .row > button, html.sd #sd-pg-save > .row > button { font: 15px/1.5 var(--font); padding: 1px 12px; border: 1px solid rgba(28,26,23,.55); background: #fbf6ea; color: var(--ink); transform: none; }
+html.sd #sd-pg-set > .row > button:hover, html.sd #sd-pg-save > .row > button:hover { background: rgba(180,57,42,.1); color: var(--red-2); border-color: var(--red); }
+@media (pointer: fine) { html.sd #pause .seg button { padding: 1px 12px; } }
+/* 難度 */
+html.sd #sd-pg-diff > h3:not(#pause-idle-h) { display: none; }   /* 「難度」：右頁標題就是 */
+html.sd #pause-diff { order: 10; margin: 12px 0 6px; gap: 10px; flex-wrap: wrap; }
+html.sd #pause-diff button { min-width: calc(84px * var(--fs, 1)); padding: 5px 10px; font: 17px/1.4 var(--font); letter-spacing: .08em; border: 1px solid rgba(28,26,23,.55); background: #fbf6ea; color: var(--ink); transform: none; outline: 0; }
+html.sd #pause-diff button.on { border: 2px solid var(--red); color: var(--red-2); padding: 4px 9px; }
+html.sd #pause-diff button.arm { background: var(--red); border-color: var(--red); color: var(--paper); }
+html.sd #pause-diff-hint { order: 11; } html.sd #pause-diff-note { order: 12; margin: 4px 0 0; }
+html.sd #pause-lhb { order: 20; margin-top: 14px; padding-top: 10px; border-top: 1px dashed rgba(28,26,23,.2); }
+html.sd #pause-idle-h { order: 30; margin: 14px 0 4px; font-size: 13.5px; letter-spacing: .32em; } html.sd #pause-idle { order: 31; margin: 2px 0; } html.sd #pause-idle-note { order: 32; }
+/* 存到 */
+html.sd #sd-pg-save > h3 { display: none; }   /* 「存到」：右頁標題就是 */
+html.sd #sd-pg-save .saveas { gap: 10px; margin: 12px 0 6px; }
+html.sd #sd-pg-save .saveas button.saveas-slot { min-height: calc(92px * var(--fs, 1)); padding: 8px 10px; }
+html.sd #sd-pg-save > .row:last-child { margin: auto 0 0; padding-top: 10px; border-top: 1px dashed rgba(28,26,23,.2); flex-wrap: nowrap; }
+/* 矮的畫面（手機橫拿、直拿轉橫）：左欄的鈕矮一點、字小一號，頁照舊自己捲 */
+/* 手機橫拿（瀏覽器只給 750×342 上下）：左欄七顆鈕 30 點高、字小一號、字距收一點，「回到主頁」不用捲就看得到 */
+@media (max-height: 520px) { html.sd #sd-prail { padding: 8px 6px 6px 8px; } html.sd #sd-prail > h1 { font-size: 18px; margin-top: 0; } html.sd #sd-prail > .row { margin-top: 6px; gap: 0; } html.sd .sd-psep { margin: 4px; }
+  html.sd #sd-prail > .row > button, html.sd #sd-pnav > button { min-height: calc(30px * var(--fs, 1)); padding-top: 2px; padding-bottom: 2px; font-size: 15.5px; letter-spacing: .03em; } html.sd #pause .sd-page.on { padding: 10px 14px 8px; } }
+html.rot.sd #sd-prail { padding: 8px 6px 6px 8px; } html.rot.sd #sd-prail > h1 { font-size: 18px; margin-top: 0; } html.rot.sd #sd-prail > .row { margin-top: 6px; gap: 0; } html.rot.sd .sd-psep { margin: 4px; }
+html.rot.sd #sd-prail > .row > button, html.rot.sd #sd-pnav > button { min-height: calc(30px * var(--fs, 1)); padding-top: 2px; padding-bottom: 2px; font-size: 15.5px; letter-spacing: .03em; } html.rot.sd #pause .sd-page.on { padding: 10px 14px 8px; }
+@media (max-width: 720px) { html.sd:not(.sd-x) #pause > .panel.title { grid-template-columns: calc(150px * var(--fs, 1)) minmax(0, 1fr); } html.sd #pause .seg button { padding-left: 9px; padding-right: 9px; } }   /* 最小的手機：五選一那幾組擠得進頁寬 */

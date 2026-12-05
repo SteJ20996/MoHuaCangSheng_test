@@ -211,13 +211,80 @@
     chip();
   }
 
+  // —— 暫停面板照「一 中卡分頁」（2026-12-05 使用者：「跟著你的建議走」）：原本的元素一個不少，只包進左欄（#sd-prail）與三頁（.sd-page：存到、設定、難度）；
+  //    試做關掉時包裝層是 display: contents、新加的東西藏起來（style.css 十一），排法照舊。換頁記在 xieyi.sdppage（第一次是存到）；
+  //    手柄 L1／R1 換頁借 pad.js 的 tabStep：三顆換頁鈕單獨一排、亮著的那顆是面板裡第一顆 .on
+  const PPAGES = ['save', 'set', 'diff'];
+  S.ppage = getS('xieyi.sdppage', 'save', PPAGES);
+  function pauseUI() {
+    const $ = (id) => document.getElementById(id), pn = document.querySelector('#pause > .panel'); if (!pn || $('sd-prail') || !$('pause-resume')) return;
+    const mk = (tag, attrs, inner) => { const e = document.createElement(tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (inner != null) e.innerHTML = inner; return e; };
+    const wrap = (first, last, box) => { if (!first || !last) return null; pn.insertBefore(box, first); let n = first; while (n) { const nx = n.nextElementSibling; box.appendChild(n); if (n === last) break; n = nx; } return box; };
+    const h1 = pn.querySelector(':scope > h1'), acts = $('pause-resume').parentElement;
+    wrap(h1, acts, mk('div', { id: 'sd-prail' }));
+    const nav = mk('div', { id: 'sd-pnav', role: 'tablist' });
+    for (const [k, zh, en, ja] of [['save', '存到', 'Save to', 'ここに保存'], ['set', '設定', 'Settings', '設定'], ['diff', '難度', 'Difficulty', '難易度']])
+      nav.appendChild(mk('button', { type: 'button', class: 'ghost', 'data-pg': k, role: 'tab' }, '<span data-en="' + en + '" data-ja="' + ja + '">' + zh + '</span>' + (k === 'diff' ? '<small id="sd-pdiff"></small>' : '')));
+    $('pause-resume').after(nav); nav.after(mk('i', { class: 'sd-psep', 'aria-hidden': 'true' }));
+    const setPg = wrap($('pause-langs'), $('pause-totem-row'), mk('div', { id: 'sd-pg-set', class: 'sd-page', 'data-pg': 'set' }));
+    const diffPg = wrap($('pause-lhb'), $('pause-idle-note'), mk('div', { id: 'sd-pg-diff', class: 'sd-page', 'data-pg': 'diff' }));
+    const savePg = wrap($('saveas').previousElementSibling, $('pause-export').parentElement, mk('div', { id: 'sd-pg-save', class: 'sd-page', 'data-pg': 'save' }));
+    if (!setPg || !diffPg || !savePg) return;
+    const head = (zh, en, ja) => mk('div', { class: 'sd-ph' }, '<h2 data-en="' + en + '" data-ja="' + ja + '">' + zh + '</h2><span class="esc" data-en="<kbd>Esc</kbd> back to the game" data-ja="<kbd>Esc</kbd> でゲームに戻る"><kbd>Esc</kbd> 回到遊戲</span>');
+    setPg.prepend(head('設定', 'Settings', '設定')); diffPg.prepend(head('難度', 'Difficulty', '難易度')); savePg.prepend(head('存到', 'Save to', 'ここに保存'));
+    for (const [g, zh, en, ja] of [['view', '畫面', 'Display', '画面'], ['sound', '聲音', 'Sound', '音'], ['ctl', '操作', 'Controls', '操作'], ['style', '畫風（試做）', 'Art style (trial)', '画風（試作）']])
+      setPg.appendChild(mk('div', { class: 'sd-gt', 'data-g': g, 'data-en': en, 'data-ja': ja }, zh));
+    // 文字：四種排一排（照起始頁那一組的 data-lang／data-enlang／data-jalang，點了就換、亮哪顆由 i18n.js、en.js 管）
+    setPg.appendChild(mk('div', { class: 'row', id: 'sd-langs' }, '<span class="dim lab" data-en="Text" data-ja="言語">文字</span><span class="seg" data-noconv data-han><button type="button" data-lang="hant">繁體</button><button type="button" data-lang="hans">简体</button><button type="button" data-enlang="en">English</button><button type="button" data-jalang="ja" lang="ja">日本語</button></span>'));
+    // 手柄：從左欄搬進「操作」（點了就是原本那顆 #pause-pad）
+    const padRow = mk('div', { class: 'row', id: 'sd-padrow' }, '<span class="dim lab" data-en="Gamepad" data-ja="パッド">手柄</span><button type="button" class="ghost" data-en="Gamepad setup…" data-ja="パッドの設定…">手柄設定…</button>');
+    padRow.querySelector('button').addEventListener('click', () => { const b = $('pause-pad'); if (b) b.click(); });
+    setPg.appendChild(padRow);
+    // 觸控：「搖桿與按鈕：開／關」那顆換成開、關兩格（跟聲音一樣）
+    const touchSync = () => { const sg = $('sd-touch'); if (!sg || !window.TOUCH) return; const on = !!TOUCH.pref(); for (const x of sg.querySelectorAll('button')) x.classList.toggle('on', (x.dataset.v === '1') === on); };
+    { const tp = $('pause-touch'); if (tp) { const sg = mk('span', { class: 'seg', id: 'sd-touch' }, '<button type="button" data-v="1" data-en="On" data-ja="オン">開</button><button type="button" data-v="0" data-en="Off" data-ja="オフ">關</button>'); tp.after(sg);
+      sg.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (!x || !window.TOUCH) return; TOUCH.setPref(x.dataset.v === '1'); touchSync(); }); } }
+    { const sh = $('sd-shot'); if (sh) sh.after(mk('i', { class: 'sd-br', 'aria-hidden': 'true' })); }   // 五維＋截圖蓋印一行、印另起一行
+    // 說明列：指到（滑鼠）、停在（手柄、Tab）、點一下的那一行，就說那一行；那一行原本的說明照語言換好了，直接拿
+    const note = mk('div', { id: 'sd-pnote', 'aria-live': 'polite' }); setPg.appendChild(note);
+    const NOTES = {
+      'sd-langs': ['隨時能換，這台機器記得選了哪一種。', 'Change it any time; this device remembers your choice.', 'いつでも変えられ、この端末が選んだものを覚えている。'],
+      'sd-padrow': ['手柄的讀數、按鈕布局，再教一遍。', 'Gamepad readout and layout, and a short setup.', 'ゲームパッドの読み取り値と配置、設定のやり直し。'],
+      'sd-row': ['試做版才有：「原本」換回原來的畫風；淡彩是地上照地形淡淡上一層色。', 'Trial only: “Original” switches back to the old look; washes tint the ground by terrain.', '試作版のみ：「元の」で元の画風に戻る。淡彩は地形ごとに地面を薄く色付けする。'],
+      'sd-row2': ['試做版才有：五維的樣子、印擺在哪、截圖要不要蓋印。', 'Trial only: how the five vitals look, where the seal sits, and whether screenshots get the seal.', '試作版のみ：五つの値の見た目、印の位置、スクリーンショットに印を押すか。'] };
+    let cur = null;
+    const show = (row) => {
+      cur = row || null; for (const r of setPg.querySelectorAll(':scope > .row')) r.classList.toggle('sd-f', r === cur);
+      note.textContent = ''; if (!cur) { note.textContent = T3('指到哪一行，這裡就說那一行。', 'Point at a row to see what it does.', '行を指すと、ここに説明が出る。'); return; }
+      const lab = cur.querySelector('.lab'), n = cur.querySelector(':scope > .dim.small:not(.lab):not(#pause-textsize-cap):not(#pause-amb-val)');
+      let t = n ? n.textContent.trim() : ''; if (!t && cur.id === 'pause-amb-row') { const a = $('pause-amb'); t = a ? a.title : ''; }
+      if (!t && NOTES[cur.id]) t = T3.apply(null, NOTES[cur.id]);
+      const b = document.createElement('b'); b.textContent = lab ? lab.textContent : ''; note.appendChild(b); note.appendChild(document.createTextNode(t));
+    };
+    const pick = (ev) => { const r = ev.target.closest && ev.target.closest('#sd-pg-set > .row'); if (r && r !== cur) show(r); };
+    setPg.addEventListener('pointerover', pick); setPg.addEventListener('focusin', pick); setPg.addEventListener('pointerdown', pick);
+    // 換頁
+    const setPage = (k) => { if (PPAGES.indexOf(k) < 0) k = 'save'; S.ppage = k; putS('xieyi.sdppage', k);
+      for (const pg of pn.querySelectorAll('.sd-page')) pg.classList.toggle('on', pg.dataset.pg === k);
+      for (const b of nav.querySelectorAll('button')) { const on = b.dataset.pg === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); } };
+    nav.addEventListener('click', (ev) => { const b = ev.target.closest('button[data-pg]'); if (b) setPage(b.dataset.pg); });
+    S.setPage = setPage; setPage(S.ppage);
+    // 打開暫停時：左欄「難度」後面寫這一局的難度、觸控那兩格對上、說明列回到提示
+    const refresh = () => { const g = window.XIEYI && XIEYI.game, d = $('sd-pdiff'); if (d) d.textContent = g && g.diff ? (window.tn ? tn(g.diff.name) : g.diff.name) : ''; touchSync(); show(cur); };
+    new MutationObserver(() => { if (!$('pause').classList.contains('hidden')) refresh(); }).observe($('pause'), { attributes: true, attributeFilter: ['class'] });
+    if (window.EN && EN.onChange) EN.onChange(refresh);
+    if (window.EN && EN.apply && EN.on) EN.apply(pn);   // 新加的字照現在的語言換
+    if (window.I18N && I18N.sync) I18N.sync(); if (window.EN && EN.sync) EN.sync();
+    refresh(); S.pauseRefresh = refresh;
+  }
+
   function wire() {
     hudScale(); window.addEventListener('resize', () => { hudScale(); corners(); });
     // 右上那四顆鈕（暫停、地圖、農書、吐槽）跟四顆珠合成一塊（使用者：「放到四顆珠正上方並優化表現形式」）：#sd-dock 包住 .hudbtns 與 #jingbeads，鈕在上、珠在下；
     // 試做關掉或觸控時 #sd-dock 是 display: contents，排法照舊（鈕照舊排在右上那一欄最後，style.css 的 order: 9）
     { const top = document.getElementById('topright'), hb = top && top.querySelector('.hudbtns'), jb = document.getElementById('jingbeads');
       if (top && hb && jb && !document.getElementById('sd-dock')) { const d = document.createElement('div'); d.id = 'sd-dock'; top.insertBefore(d, jb); d.appendChild(hb); d.appendChild(jb); } }
-    applyOn(); startPage();
+    applyOn(); startPage(); pauseUI();
     { const b = document.getElementById('sd-seal'); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) S.setSeal(x.dataset.v); }); }
     for (const [id, fn] of [['sd-style', S.set], ['sd-wash', S.setWash], ['sd-wash-start', S.setWash], ['sd-shot', S.setShotSeal]]) { const b = document.getElementById(id); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) fn(x.dataset.v === '1'); }); }
     { const b = document.getElementById('sd-vit'); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) S.setVit(x.dataset.v); }); }
