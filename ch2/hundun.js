@@ -194,7 +194,7 @@
         if (d > 0) {
           p.hurtT = 6; if (g.renderer) g.renderer.shake = 0.45;
           const lost = h.hits > 0; h.hits = 0;
-          g.message(T_((r.pat.kind === 'song' ? '渾敦的歌掃過來' : '渾敦的翼掃過來') + '，命 −' + Math.round(d) + '。' + (lost ? '鑿到一半被打斷，這一竅要重來。' : ''), (r.pat.kind === 'song' ? 'Hundun’s song sweeps over you' : 'Hundun’s wings sweep over you') + '. Life −' + Math.round(d) + '.' + (lost ? ' You were interrupted mid-chisel; this opening starts over.' : ''), (r.pat.kind === 'song' ? '渾敦の歌が掃いた' : '渾敦の翼が掃いた') + '。命 −' + Math.round(d) + '。' + (lost ? '鑿つ途中で遮られ、この竅はやり直しだ。' : '')));
+          g.message(T_((r.pat.kind === 'song' ? '渾敦的歌掃過來' : '渾敦的翼掃過來') + '，命 −' + Math.round(d) + '。' + (lost ? '鑿到一半被打斷，這一竅要重來。' : ''), (r.pat.kind === 'song' ? 'Hundun’s song sweeps over you' : 'Hundun’s wings sweep over you') + '. HP −' + Math.round(d) + '.' + (lost ? ' You were interrupted mid-chisel; this opening starts over.' : ''), (r.pat.kind === 'song' ? '渾敦の歌が掃いた' : '渾敦の翼が掃いた') + '。命 −' + Math.round(d) + '。' + (lost ? '鑿つ途中で遮られ、この竅はやり直しだ。' : '')));
         }
       }
       r.flash = { pat: r.pat, at: performance.now() }; r.pat = null; r.n++; r.next += every;
