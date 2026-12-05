@@ -117,8 +117,8 @@ try {
   const kb = await page.evaluate(async () => { const S = window.XIEYI_STEAM; return { api: typeof S.keyboard === 'function', res: await S.keyboard(0, 10, 10, 200, 30) }; });
   ok('Steam Deck keyboard: the bridge is there and says why it is off without steamworks.js, so the game opens its own on-screen keyboard (v0.9.118)', kb.api && kb.res === 'no-module', kb);
   // v0.9.184 字級：殼說是不是在 Steam Deck 上（沒設 SteamDeck=1、沒有 steamworks.js 就不是），不是就照網頁版從 100% 起
-  const ts = await page.evaluate(() => { const S = window.XIEYI_STEAM; return { api: typeof S.deck === 'function', deck: S.deck(), pref: window.XIEYI_TEXT ? window.XIEYI_TEXT.pref() : null, row: document.querySelectorAll('#pause-textsize button').length }; });
-  ok('text size: the shell answers whether this is a Steam Deck (no, here), so the words start at 100%; the pause panel has the three sizes (v0.9.184)', ts.api && ts.deck === false && ts.pref === 100 && ts.row === 3, ts);
+  const ts = await page.evaluate(() => { const S = window.XIEYI_STEAM; return { api: typeof S.deck === 'function', deck: S.deck(), pref: window.XIEYI_TEXT ? window.XIEYI_TEXT.pref() : null, row: [...document.querySelectorAll('#pause-textsize button')].map(b => b.dataset.fs).join() }; });
+  ok('text size: the shell answers whether this is a Steam Deck (no, here), so the words start at 100%; the pause panel has the five sizes 80–130% (v0.9.184; 80% and 90% since v0.9.189)', ts.api && ts.deck === false && ts.pref === 100 && ts.row === '80,90,100,115,130', ts);
   // 升級前只在 localStorage 的鍵：拿掉那個檔與「對過」的記號，下回開機要寫回成檔
   await page.evaluate(() => { window.XIEYI_DISK.remove('xieyi.slot'); localStorage.removeItem('xieyi.disk'); });
   await app.close();
