@@ -8,6 +8,8 @@
 // 五套：三種輸入（手機＝觸控鈕開著、手柄＝最後用的是手柄、電腦）各五套，照現在用的輸入自動套那一種的「目前那一套」。存在 xieyi.keys（v0.9.158 的 xieyi.layout 不搬，讀到就刪）。
 // 保險：觸控時「暫停」藏不掉（沒有鍵盤，那是回到設定的唯一的路）；鍵盤有 Esc、手柄有＋。藏五條、小地圖時多問一句。
 // 視角：xieyi.view（低 1.25、標準 1、高 0.85、更高 0.7），render.js 的 resize() 把一格的大小乘上它——「高」看得遠、字小；「低」看得近、字大。三種輸入共用。
+// v0.9.189 使用者：「視野高度增加 85% 的選項」——多一級「稍低」：鏡頭高度是標準的 85%（一格放大 1/0.85 ≈ 1.1765 倍，看到的範圍是標準的 85%），排在低（80%）與標準之間；
+//   按鈕旁那一句寫著這一級的鏡頭高度。
 (function () {
   'use strict';
   const KEY = 'xieyi.keys', OLD = 'xieyi.layout', VKEY = 'xieyi.view', SETS = 5, SMIN = 0.5, SMAX = 2, STEP = 0.1;
@@ -41,7 +43,7 @@
     ['tv', '#tp-btns .tp-v', '吃', 'Eat', '食べる', { only: 'touch' }],
     ['tc', '#tp-btns .tp-c', '造', 'Craft', '作る', { only: 'touch' }],
   ].concat(MORE.map(([k, zh, en, ja]) => ['m' + k, '#tp-more button[data-k="' + k + '"]', zh, en, ja, { only: 'touch' }]));
-  const VIEWS = [[1.25, '低', 'Low', '低い'], [1, '標準', 'Normal', '標準'], [0.85, '高', 'High', '高い'], [0.7, '更高', 'Higher', 'もっと高い']];
+  const VIEWS = [[1.25, '低', 'Low', '低い', 80], [1.1765, '稍低', 'Lower', 'やや低い', 85], [1, '標準', 'Normal', '標準', 100], [0.85, '高', 'High', '高い', 118], [0.7, '更高', 'Higher', 'もっと高い', 143]];   // 〔一格乘幾倍, 中, 英, 日, 鏡頭高度（標準的百分之幾）〕
   const S = { open: false, sel: null, drag: null, tray: false, kind: '' };
   const get = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const put = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* 無痕 */ } };
@@ -109,8 +111,10 @@
     for (const id of ['pause-view', 'lay-view']) {
       const box = $(id); if (!box) continue;
       if (!box.firstElementChild) for (const [k] of VIEWS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = String(k); b.addEventListener('click', () => setView(k)); box.appendChild(b); }
-      const cur = viewK(); for (const b of box.children) { const d = VIEWS.find(x => String(x[0]) === b.dataset.v); if (!d) continue; b.textContent = T(d[1], d[2], d[3]); b.classList.toggle('on', d[0] === cur); }
+      const cur = viewK(); for (const b of box.children) { const d = VIEWS.find(x => String(x[0]) === b.dataset.v); if (!d) continue; b.textContent = T(d[1], d[2], d[3]); b.title = T('鏡頭高度 ' + d[4] + '%', 'Camera height ' + d[4] + '%', 'カメラの高さ ' + d[4] + '%'); b.classList.toggle('on', d[0] === cur); }
     }
+    const note = $('pause-view-note'), d = VIEWS.find(x => x[0] === viewK());   // v0.9.189：說明那一句寫這一級的鏡頭高度（數字連著百分號不拆）
+    if (note && d) note.innerHTML = T('鏡頭高度 <span class="nobr">' + d[4] + '%</span>：高的看得遠、字小；低的看得近、字大', 'Camera height <span class="nobr">' + d[4] + '%</span>: higher sees farther with smaller characters; lower sees closer with bigger ones', 'カメラの高さ <span class="nobr">' + d[4] + '%</span>：高いほど遠くまで見え字は小さく、低いほど近く字は大きい');
   }
 
   // ---------- 調整介面 ----------

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.106';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.107';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -9505,7 +9505,35 @@
       gods: ['神器 神武 傳說武器', 'legendary weapons', '伝説の武器'],
       tele: ['快速移動 傳送點 瞬移', 'fast travel teleport waypoint', 'ファストトラベル テレポート ワープ'],
     },
+    none: {   // 本作沒有的東西（HELP_NONE）那一句後面，只有後面的內容才說得出的半句（中、英、日；v0.9.189）
+      multi: ['龍虎榜的世界榜只比成績。', 'The world boards in the Hall of Legends only compare scores.', '天下番付の世界ランキングは成績を比べるだけ。'],
+      magic: ['最接近的是神兵與丹。', 'The nearest things are the divine weapons and elixirs.', 'いちばん近いのは神兵と丹。'],
+    },
   };
+  // v0.9.189 使用者要的：「增加關於一些'玩家可能會問但是遊戲內不存在的物品和機制，比如錢'這些物品不存在的解釋，比如'本作用不到錢喔'」——
+  //   檢索打到這些字，結果上頭先擱一張小籤說本作沒有（找得到的條目照舊列在底下）。w：中、英、日各一串（英文逗號隔開）；t：中、英、日那一句。
+  //   比法（Help.noneFor）：跟打的字（拿掉「怎麼、哪裡」以後）一樣，或打的字裡包著兩個字以上的那個詞（有商店嗎 → 商店）；英文照整個字比（coins 也算 coin）。
+  //   寫之前先查遊戲裡真的沒有（鷹馴得了、彈弓算弓、階算樓梯，這幾樣不列）；後面的內容才說得出的半句放 HELP_LATE.none（試玩整張剪掉）。
+  const HELP_NONE = [
+    { id: 'money', w: ['錢 金錢 銅錢 錢幣 貨幣 金幣 金子 黃金 銀子 銀兩 鈔票 賺錢 花錢 存錢 錢包 買 賣 買東西 賣東西 買賣 交易 商店 商人 店 店鋪 市集 市場 攤販 做生意', 'money, coin, coins, currency, cash, gold, buy, sell, shop, shops, trade, trading, merchant, merchants, market, vendor', 'お金 金貨 銀貨 通貨 硬貨 銭 買う 売る 売買 店 お店 商店 商人 取引 交易 市場'],
+      t: ['本作用不到「錢」喔：沒有買賣，也沒有商店，要的東西都靠自己採、自己做。', 'There’s no money in this game: no buying, no selling, no shops. Whatever you need, you gather and make yourself.', 'このゲームでお金は使わない。売り買いも店もなく、要るものは自分で集めて作る。'] },
+    { id: 'multi', w: ['多人 聯機 連線 線上 組隊 好友 一起玩 合作 對戰 雙人 網路', 'multiplayer, co-op, coop, online, friends, pvp, split screen, splitscreen', 'マルチ マルチプレイ 協力プレイ オンライン 対戦 友達'],
+      t: ['本作是一個人玩的，沒有連線同玩。', 'This is a single-player game: there’s no online or co-op play.', '一人で遊ぶゲームで、オンラインや協力プレイはない。'] },
+    { id: 'mount', w: ['騎 騎馬 坐騎 馬 騎乘', 'ride, riding, horse, horses, horseback', '乗る 乗り物 馬 騎乗'],   // 英文不列 mount（Mount Buzhou、mountain）
+      t: ['本作沒有坐騎：陸上靠走，水上靠船。', 'There are no mounts: walk on land, take a boat on water.', '乗り物になる動物はいない。陸は歩き、水の上は船で行く。'] },
+    { id: 'jump', w: ['跳 跳躍 跳起來', 'jump, jumping', 'ジャンプ 跳ぶ'],
+      t: ['本作不能跳：擋路的繞過去，或拆掉。', 'You can’t jump: go around whatever is in the way, or take it down.', 'ジャンプはできない。邪魔なものは回り込むか、外す。'] },
+    { id: 'magic', w: ['法術 魔法 咒語 施法 法力 魔力 念咒 MP 藍量', 'magic, spell, spells, mana, mp', '魔法 呪文 魔力 MP'],
+      t: ['本作沒有法術。', 'There’s no magic in this game.', 'このゲームに魔法はない。'] },
+    { id: 'gun', w: ['槍 手槍 步槍 火槍 火藥 炸藥 炸彈 大砲 砲 炮', 'gun, guns, rifle, pistol, bomb, bombs, explosive, explosives, gunpowder, cannon, tnt', '銃 鉄砲 火薬 爆弾 大砲'],
+      t: ['本作沒有槍與火藥：近身用刀劍，遠處用彈弓。', 'There are no guns or gunpowder: use a blade up close and the sling at range.', '銃や火薬はない。近くは刀剣、遠くはパチンコで。'] },
+    { id: 'power', w: ['電 電力 發電 電燈 用電', 'electricity, electric, electrical', '電気 電力'],
+      t: ['本作沒有電：照亮靠火把、燭與燈。', 'There’s no electricity: light comes from torches, candles and lamps.', '電気はない。明かりは松明、ろうそく、ランプ。'] },
+    { id: 'marry', w: ['結婚 婚 戀愛 談戀愛 約會 娶 嫁 伴侶', 'marry, marriage, wedding, romance, dating, spouse', '結婚 恋愛 デート'],
+      t: ['本作沒有婚嫁、戀愛。', 'There’s no marriage or romance.', '結婚や恋愛はない。'] },
+    { id: 'floor', w: ['二樓 樓上 蓋樓 樓房 閣樓 樓層', 'second floor, upstairs, multi-storey, multistory, upper floor', '二階 上の階'],
+      t: ['本作的屋子只有一層，蓋不了二樓。', 'Houses have only one floor; you can’t build a second.', '家は一階建てだけで、二階は建てられない。'] },
+  ];
   // 生存之道的檢索與目錄（v0.9.8 使用者要的）：目錄照三大段與每一條開頭的粗體字列出，點了捲過去、閃一下；
   //   檢索框打字就只留下含那些字的條目（空白隔開的幾個詞都要有），簡繁都找得到；找到的字用 CSS 的標示（::highlight）畫底色，不動文字節點（免得跟簡繁轉換打架）
   // v0.9.119 使用者要的：生存之道右上角多一套「專題」檢索（原本的打字檢索照留）——大類（武器、器物、生產……）點進去是細類，細類列出條目、點了只看那幾條。
@@ -9562,6 +9590,7 @@
     norm(t) { t = String(t || '').toLowerCase(); return window.I18N && I18N.toHans ? I18N.toHans(t) : t; },   // 比對時都轉成簡體：簡繁怎麼打都找得到
     init() {
       const box = $('help'), toc = $('help-toc'), L = window.EN && EN.ja ? 'j' : window.EN && EN.on ? 'e' : '', cols = box.querySelector(L === 'j' ? '.cols.ja-only' : L ? '.cols.en-only' : '.cols.zh-only') || box.querySelector('.cols'); if (!cols || !toc) return;   // v0.9.85：生存之道中英各一份，照語言換
+      this.unrank();   // v0.9.189：換語言時，上一份搬進結果欄的條目先放回原處
       let n = 0; this.items = []; this.secs = [];
       for (const h of cols.querySelectorAll('h3')) {
         const sec = { h, id: 'help-' + L + 's' + this.secs.length, items: [] }; h.id = sec.id; this.secs.push(sec);
@@ -9578,7 +9607,7 @@
         + sec.items.filter(r => r.title).map(r => '<a href="#' + r.id + '" data-go="' + r.id + '">' + r.title + '</a>').join(' ') + '</div>').join('');   // v0.9.85：連結之間留空白，英文才換得了行
       this.kw = null;   // v0.9.188：每一條所屬專題的名字與多加的說法（hay() 要用時才算：專題的表要等 i18n.js 載入）
       const q = $('help-q'); if (q.value) { q.value = ''; } this.find('');
-      if (!this.bound) { let m = ''; try { m = localStorage.getItem('xieyi.helpmode') || ''; } catch (e) { m = ''; } this.mode = m === 'topics' ? 'topics' : 'search'; }   // v0.9.119：上回用哪一套（這台機器記著，跟存檔無關）
+      if (!this.bound) this.mode = this.storedMode();   // v0.9.119：上回用哪一套（這台機器記著，跟存檔無關）；v0.9.189 沒選過的是專題
       this.setMode(this.mode, true);   // 換語言時停在同一個專題
       if (this.bound) return; this.bound = true;   // 底下的監聽只掛一次（換語言時 init 會再跑）
       $('help-mode').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-mode]'); if (b) this.setMode(b.dataset.mode); });
@@ -9592,7 +9621,9 @@
         if (r) this.go(r.id); else { const pn = box.querySelector('.panel'); if (pn) pn.scrollTop = 0; }
       });
       window.addEventListener('keydown', (ev) => {   // 專題裡 Esc（手柄的 B）往上退一層；退到最上面再按才關生存之道
-        if (ev.key !== 'Escape' || box.classList.contains('hidden') || this.mode !== 'topics' || this.tp < 0 || document.activeElement === q) return;
+        if (ev.key !== 'Escape' || box.classList.contains('hidden') || document.activeElement === q) return;
+        if (q.value) { ev.preventDefault(); ev.stopImmediatePropagation(); q.value = ''; this.find(''); return; }   // v0.9.189：檢索框裡有字（列著結果）時先清掉，回到原本看的專題或全書
+        if (this.mode !== 'topics' || this.tp < 0) return;
         ev.preventDefault(); ev.stopImmediatePropagation();
         if (this.ts >= 0) this.ts = -1; else this.tp = -1;
         this.renderTopics(); const pn = box.querySelector('.panel'); if (pn) pn.scrollTop = 0;
@@ -9604,9 +9635,9 @@
         ev.stopPropagation();
         if (ev.isComposing || ev.keyCode === 229) return;   // 注音、拼音還在選字：Enter 是確定選字、Esc 是取消選字，不是跳過去或清空（v0.9.9 自查）
         if (ev.key === 'Escape') { ev.preventDefault(); if (q.value) { q.value = ''; this.find(''); } else { q.blur(); box.classList.add('hidden'); } }
-        else if (ev.key === 'Enter') { ev.preventDefault(); const r = this.best(q.value) || this.items.find(x => !x.el.classList.contains('nohit')); if (r && q.value.trim()) this.go(r.id); }   // v0.9.188：先跳標題對得上的那一條
+        else if (ev.key === 'Enter') { ev.preventDefault(); const r = this.best(q.value); if (r && q.value.trim()) this.go(r.id); }   // v0.9.188：先跳標題對得上的那一條；v0.9.189 結果照貼切排了，就是排第一的那一條
       });
-      window.addEventListener('keydown', (ev) => { if (ev.key === '/' && !box.classList.contains('hidden') && document.activeElement !== q) { ev.preventDefault(); ev.stopImmediatePropagation(); if (this.mode !== 'search') this.setMode('search'); q.focus(); q.select(); } }, true);   // 開著生存之道按 / 跳到檢索框
+      window.addEventListener('keydown', (ev) => { if (ev.key === '/' && !box.classList.contains('hidden') && document.activeElement !== q) { ev.preventDefault(); ev.stopImmediatePropagation(); q.focus(); q.select(); } }, true);   // 開著生存之道按 / 跳到檢索框（v0.9.189 起專題也有檢索框，不換模式）
     },
     // ---------- 提要（v0.9.120）：每條先露一句，細節收在 .more 裡 ----------
     text(el) { const bt = el.querySelector(':scope > .moretog'), t = el.textContent; return bt ? t.slice(0, t.length - bt.textContent.length) : t; },   // 檢索比對的字：不算細節鈕
@@ -9653,13 +9684,14 @@
       return out;
     },
     entryLabel(i) { const r = this.items[i]; if (!r) return '?'; return r.title || r.el.textContent.trim().replace(/\s+/g, ' ').slice(0, 18) + '…'; },
-    setMode(m, keep, temp) {   // temp：只這一回（「下一步」的細看），不記成玩家選的模式
-      this.mode = m === 'topics' ? 'topics' : 'search'; if (!temp) try { localStorage.setItem('xieyi.helpmode', this.mode); } catch (e) { /* 無痕：不記 */ }
+    storedMode() { let m = ''; try { m = localStorage.getItem('xieyi.helpmode') || ''; } catch (e) { m = ''; } return m === 'search' ? 'search' : 'topics'; },   // v0.9.189 使用者：「生存之道默認點進去就是專題」——沒選過的是專題
+    setMode(m, keep, temp) {   // temp：只這一回（「下一步」的細看），不記成玩家選的模式。'search' 是全書（v0.9.189 前叫檢索）
+      this.mode = m === 'search' ? 'search' : 'topics'; if (!temp) try { localStorage.setItem('xieyi.helpmode', this.mode); } catch (e) { /* 無痕：不記 */ }
       const box = $('help'); box.classList.toggle('topics', this.mode === 'topics');
       for (const b of $('help-mode').querySelectorAll('button')) b.classList.toggle('on', b.dataset.mode === this.mode);
-      if (this.mode === 'search') { $('help-topics').innerHTML = ''; box.classList.remove('tl0', 'tl1', 'tl2'); this.find($('help-q').value); return; }
-      if (!keep) { this.tp = -1; this.ts = -1; }
-      this.renderTopics();
+      if (this.mode === 'search') { $('help-topics').innerHTML = ''; box.classList.remove('tl0', 'tl1', 'tl2'); }
+      else if (!keep) { this.tp = -1; this.ts = -1; }
+      this.find($('help-q').value);   // v0.9.189：兩邊都有檢索框——框裡有字就列結果，空著時專題列卡、全書攤開整本
     },
     topics() { const D = !!SERVER.demo, lab = (o) => D && o.demo ? Object.assign({}, o, { zh: o.demo[0], en: o.demo[1], ja: o.demo[2] }) : o; return HELP_TOPICS.filter(t => !(D && t.nodemo)).map(t => Object.assign({}, lab(t), { subs: t.subs.filter(x => this.topicIdx(x.k).length).map(lab) })).filter(t => t.subs.length); },   // v0.9.135：一條也點不到的細類、大類不列（試玩剪掉了的條目）
     renderTopics() {
@@ -9685,7 +9717,7 @@
     },
     go(id) {
       const el = document.getElementById(id); if (!el) return;
-      if (el.classList.contains('nohit')) { $('help-q').value = ''; this.find(''); }
+      if (el.classList.contains('nohit')) { $('help-q').value = ''; this.find(''); }   // 不在這一回的結果裡：清掉檢索（找到的在結果欄，捲過去就是）
       if (el.classList.contains('hasgist')) el.classList.add('open');   // v0.9.120：點目錄、專題跳過去的那一條直接攤開
       el.scrollIntoView({ block: 'start' });   // scroll-margin-top 留出檢索框的高度
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
@@ -9694,9 +9726,9 @@
     // 一個詞照這幾層找，哪一層先找得到條目就用那一層（幾個詞都要有，同原本）：
     //   ①打的字，加上同一組的相近詞（HELP_SYN）；②拿掉「怎麼、如何、哪裡、嗎」這類再找；③打的字裡包著哪幾組的詞（「蓋房子」→ 放、小屋），幾組都要有；
     //   ④那幾組有一組就算；⑤縮短（中日文至少留三分之二、兩個字；英文去掉字尾、留四個字母以上）。
-    //   打的字照舊比全文；相近詞先只比標題與提要（每組第一個詞是生存之道用的那個，只比標題），那一層找不到才比全文——不然「房子」會把提到小屋的十幾條都找出來。
-    //   單一個漢字的相近詞（命、取、灶……）一律只比標題；英文的相近詞照整個字比（hp 不配到 ship）。條目所屬專題的名字與多加的說法（HELP_TOPICS 的 a）也算條目的字：只給打的字比、不畫底色。
-    //   按 Enter 跳到標題對得上的那一條（best()），沒有才跳到第一條。
+    //   打的字與相近詞都比全文（v0.9.189 起；原本相近詞先只比標題與提要，怕「房子」把提到小屋的十幾條都找出來——現在照貼切排，標題、提要對上的排前面，見 score()）。
+    //   單一個漢字的相近詞只比標題（打「撿」不拉出內文有「拾」「挖」的每一條），但每組第一個詞（生存之道用的那個：魄、命）照比全文；英文的相近詞照整個字比（hp 不配到 ship）。
+    //   條目所屬專題的名字與多加的說法（HELP_TOPICS 的 a）也算條目的字：只給打的字比、不畫底色。按 Enter 跳到排第一的那一條（best()）。
     FILL: {   // 問句裡不是關鍵的字：中文照繁體寫（比對前都轉簡體）
       zh: ['可不可以', '怎麼得到', '如何得到', '如何獲得', '為什麼', '能不能', '有沒有', '要怎麼', '怎麼辦', '怎麼做', '怎麼弄', '怎麼拿', '怎麼找', '哪裡有', '哪裡找', '在哪找', '是什麼', '我想要', '請問', '怎麼', '如何', '哪裡', '哪兒', '哪有', '在哪', '去哪', '什麼', '怎樣', '為何', '可以', '我想', '我要', '想要', '一下', '應該', '獲得', '得到'],
       zhEnd: '嗎呢吧呀啊了',
@@ -9727,15 +9759,15 @@
         return { all: this.norm(this.text(r.el)), title: t, near: t + '\n' + this.norm(gs ? gs.textContent : ''), kws: this.norm((this.kw && this.kw[i]) || '').split(/[\s|、，,·・]+/).filter(Boolean) };
       });
     },
-    alt(w, kind, wide) {   // 一個說法怎麼比。kind：lit 打的字（子字串比全文）、head 一組的第一個詞、syn 其餘的相近詞；wide：相近詞也比全文
-      const o = { w, kind, wide: !!wide };
+    alt(w, kind) {   // 一個說法怎麼比。kind：lit 打的字（子字串比全文）、head 一組的第一個詞（生存之道用的那個）、syn 其餘的相近詞；k0 是原本的種類（排序用）
+      const o = { w, kind, k0: kind };
       if (kind !== 'lit' && /^[a-z0-9][a-z0-9 '’.-]*$/.test(w)) o.re = new RegExp('(^|[^a-z0-9])(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es|ed|d|ing)?)(?![a-z0-9])');   // 英文照整個字
-      if (kind !== 'lit' && w.length === 1) o.kind = 'one';   // 單一個漢字：只比標題
+      if (kind === 'syn' && w.length === 1) o.kind = 'one';   // 單一個漢字的相近詞：只比標題（v0.9.189 起生存之道用的那個詞照比全文：打「鬼」也列出內文提到魄的那幾條）
       return o;
     },
     hit(h, a) {   // 打的字：全文，或所屬專題的哪個詞（一樣，或兩個字以上、英文三個字母以上的一部分）；相近詞不比專題的字（免得「撿」經「收集」配到收藏那一類）
       if (a.kind === 'lit') return h.all.indexOf(a.w) >= 0 || h.kws.some(w => w === a.w || (a.w.length >= (/^[\x20-\x7e]/.test(a.w) ? 3 : 2) && w.indexOf(a.w) >= 0));
-      const t = a.kind === 'one' || (a.kind === 'head' && !a.wide) ? h.title : a.wide ? h.all : h.near;
+      const t = a.kind === 'one' ? h.title : h.all;   // v0.9.189：相近詞也比全文，貼切的排前面（score()）；原本先只比標題與提要，是怕結果灌滿
       return a.re ? a.re.test(t) : t.indexOf(a.w) >= 0;
     },
     strip(tok) {   // 拿掉問句裡不是關鍵的字（英文另在 plan 裡整個字拿掉）
@@ -9746,7 +9778,7 @@
       return s || tok;
     },
     tiers(tok, R) {   // 一個詞的幾層找法；每層是幾組（都要有），每組是幾個說法（有一個就算）
-      const lat = /^[\x20-\x7e’]+$/.test(tok), C = [];   // C：每層幾組詞（Map 詞 → 種類），之後每層展成「相近詞只比標題與提要」「也比全文」兩層
+      const lat = /^[\x20-\x7e’]+$/.test(tok), C = [];   // C：每層幾組詞（Map 詞 → 種類）
       const same = (w) => { const m = new Map([[w, 'lit']]); for (const r of R) if (r.indexOf(w) >= 0) r.forEach((x, i) => { if (!m.has(x) || (i === 0 && m.get(x) === 'syn')) m.set(x, i === 0 ? 'head' : 'syn'); }); return m; };
       C.push([same(tok)]);
       const s = this.strip(tok); if (s !== tok) C.push([same(s)]);
@@ -9757,7 +9789,7 @@
       const by = new Map(); for (const p of ps) { const k = p.a + ':' + p.b; if (!by.has(k)) by.set(k, new Map()); const m = by.get(k); p.r.forEach((x, i) => { if (!m.has(x) || (i === 0 && m.get(x) === 'syn')) m.set(x, i === 0 ? 'head' : 'syn'); }); }
       const gs = [...by.values()];
       if (gs.length) { C.push(gs); if (gs.length > 1) { const u = new Map(); for (const m of gs) for (const [x, k] of m) if (!u.has(x) || k === 'head') u.set(x, k); C.push([u]); } }
-      const T = []; for (const c of C) for (const wide of [false, true]) { const t = c.map(m => [...m].map(([x, k]) => this.alt(x, k, wide))); t.near = !wide; T.push(t); }
+      const T = []; for (const c of C) T.push(c.map(m => [...m].map(([x, k]) => this.alt(x, k))));   // v0.9.189：相近詞一層就比全文（不再分只比標題提要、也比全文兩層），貼切的由排序排前面
       if (lat) { const st = s.replace(/(?:ing|ed|es|s)$/, ''); if (st !== s && st.length >= 3) T.push([[this.alt(st, 'lit')]]); for (let n = s.length - 1; n >= Math.max(4, Math.ceil(s.length * 2 / 3)); n--) T.push([[this.alt(s.slice(0, n), 'lit')]]); }
       else for (let n = s.length - 1; n >= Math.max(2, Math.ceil(s.length * 2 / 3)); n--) { const sub = new Set(); for (let i = 0; i + n <= s.length; i++) sub.add(s.slice(i, i + n)); T.push([[...sub].map(w => this.alt(w, 'lit'))]); }
       return T;
@@ -9769,27 +9801,85 @@
       if (this.lang() === 'en') { const rest = toks.filter(t => this.FILL.en.indexOf(t) < 0); if (rest.length) toks = rest; }   // how、to、the……拿掉（全是這種就照打的找）
       const ok = (h, t) => t.every(g => g.some(a => this.hit(h, a)));
       const terms = toks.map(tok => { const T = this.tiers(tok, R); let k = 0; while (k < T.length - 1 && !H.some(h => ok(h, T[k]))) k++; return { tok, T, tier: k, groups: T[k] }; });
-      if (terms.length > 1 && !H.some(h => terms.every(x => ok(h, x.groups)))) for (const x of terms) if (x.groups.near && x.T[x.tier + 1]) { x.tier++; x.groups = x.T[x.tier]; }   // 幾個詞各自找得到、合起來沒有：相近詞放寬到全文再試
       return { terms, H };
     },
-    best(text) {   // 按 Enter 跳去的那一條：找到的條目裡標題最對得上的——標題就是那個詞 > 標題裡有生存之道用的詞（每組第一個）> 有打的字 > 有其餘的相近詞；一樣就照順序（房子 → 小屋、house → Small rooms、鬼 → 魄）
-      const P = this.last && this.last.text === text ? this.last.P : this.plan(text); if (!P.terms.length) return null;
-      const alts = []; for (const x of P.terms) for (const g of x.groups) for (const a of g) alts.push(a);
-      const score = (t) => { let s = 0; for (const a of alts) { if (t === a.w) return 4; if (a.re ? a.re.test(t) : t.indexOf(a.w) >= 0) s = Math.max(s, a.kind === 'head' ? 3 : a.kind === 'lit' ? 2 : 1); } return s; };
-      let top = null, ts = 0; this.items.forEach((r, i) => { if (!r.title || r.el.classList.contains('nohit')) return; const v = score(P.H[i].title); if (v > ts) { ts = v; top = r; } });
-      return top;
+    best(text) {   // 按 Enter 跳去的那一條：v0.9.189 起結果照貼切排，就是排第一的那一條（房子 → 小屋、house → Small rooms、鬼 → 魄）
+      if (!this.last || this.last.text !== text) this.find(text);
+      return (this.ranked || [])[0] || null;
     },
+    // ---------- 照貼切排（v0.9.189 使用者：「可能需要按照貼切順序（例如出現頻率）來排」）----------
+    // 每個詞的分數：標題就是那個詞 200（相近詞 160）> 標題裡有 120／100／80（生存之道用的詞／打的字／其餘相近詞）> 提要裡有 40／36／28 > 所屬專題的名字 20，
+    //   加上內文出現幾次（打的字一次 3、生存之道用的詞 2、其餘 1，最多 15：次數只在同一級裡分先後，house 的 Small rooms 才排在內文滿是 house 的 Every house has its use 前面）；幾個詞的分數相加。
+    //   near：每個詞都在標題、提要或所屬專題裡對上——這幾條排前面，只在內文提到的排後面、隔一條「內文提到的」。一樣就照生存之道原本的順序。
+    score(h, terms) {
+      const has = (t, a) => (a.re ? a.re.test(t) : t.indexOf(a.w) >= 0);
+      const cnt = (t, a) => { let n = 0; if (a.re) { const re = new RegExp(a.re.source, 'g'); while (re.exec(t)) n++; return n; } let i = 0; while ((i = t.indexOf(a.w, i)) >= 0) { n++; i += a.w.length; } return n; };
+      let s = 0, near = true;
+      for (const x of terms) {
+        let best = 0, f = 0;
+        for (const g of x.groups) for (const a of g) {
+          const k = a.k0 || a.kind, one = a.kind === 'one';
+          if (h.title === a.w) best = Math.max(best, k === 'syn' ? 160 : 200);
+          else if (has(h.title, a)) best = Math.max(best, k === 'head' ? 120 : k === 'lit' ? 100 : 80);
+          else if (!one && has(h.near, a)) best = Math.max(best, k === 'lit' ? 40 : k === 'head' ? 36 : 28);
+          else if (k === 'lit' && h.kws.some(w => w === a.w || (a.w.length >= (/^[\x20-\x7e]/.test(a.w) ? 3 : 2) && w.indexOf(a.w) >= 0))) best = Math.max(best, 20);
+          if (!one) f += cnt(h.all, a) * (k === 'lit' ? 3 : k === 'head' ? 2 : 1);
+        }
+        if (!best) near = false;
+        s += best + Math.min(f, 15);
+      }
+      return { s, near };
+    },
+    unrank() {   // 結果欄裡的條目放回原處（每一條搬走時在原處留一個註解節點當記號）
+      const list = $('help-list'); if (!list) return;
+      for (const r of this.items || []) if (r.ph) { r.ph.replaceWith(r.el); r.ph = null; delete r.el.dataset.sec; }
+      list.textContent = '';
+    },
+    // ---------- 本作沒有的東西（v0.9.189）----------
+    noneFor(text) {
+      const L = this.lang(), i = { zh: 0, en: 1, ja: 2 }[L], toks = String(text || '').trim().split(/\s+/).filter(Boolean).map(t => this.norm(t)); if (!toks.length) return null;
+      const all = ' ' + toks.join(' ') + ' ', base = (w) => w.replace(/(?:ing|ed|es|s)$/, '');
+      for (const e of HELP_NONE) {
+        const ws = String(e.w[i] || '').split(L === 'en' ? /\s*,\s*/ : /\s+/).map(w => this.norm(w.trim())).filter(Boolean);
+        for (const w of ws) {
+          if (L === 'en') { if (/\s/.test(w) ? all.indexOf(' ' + w + ' ') >= 0 : toks.some(t => t === w || (base(w).length >= 3 && base(t) === base(w)))) return e; continue; }
+          if (toks.some(t0 => { const t = this.strip(t0); return t === w || t0 === w || (w.length >= 2 && t.indexOf(w) >= 0); })) return e;
+        }
+      }
+      return null;
+    },
+    noneText(e) { if (!e) return ''; const i = { zh: 0, en: 1, ja: 2 }[this.lang()], late = !SERVER.demo && HELP_LATE.none && HELP_LATE.none[e.id]; return (e.t[i] || e.t[1]) + (late && late[i] ? (i === 1 ? ' ' : '') + late[i] : ''); },
     find(text) {
-      const P = this.plan(text), on = P.terms.length > 0; let hits = 0, lit = 0; this.last = { text, P };
+      const P = this.plan(text), on = P.terms.length > 0, box = $('help'), list = $('help-list'), none = on ? this.noneFor(text) : null; let hits = 0, lit = 0; this.last = { text, P };
+      this.unrank(); this.ranked = [];
+      const nb = $('help-none'); if (nb) { nb.classList.toggle('on', !!none); nb.innerHTML = none ? '<span class="hn-seal" data-han aria-hidden="true">無</span><span class="hn-t"></span>' : ''; if (none) nb.querySelector('.hn-t').textContent = this.noneText(none); }
+      if (!on) {   // 空著：專題列卡（細類只留那幾條）、全書攤開整本
+        box.classList.remove('querying', 'searching');
+        this.items.forEach(r => r.el.classList.remove('nohit', 'qopen'));
+        for (const sec of this.secs) sec.h.classList.remove('nohit');
+        for (const a of $('help-toc').querySelectorAll('a.off')) a.classList.remove('off');
+        $('help-count').textContent = ''; if (window.CSS && CSS.highlights) CSS.highlights.delete('help-hit');
+        if (this.mode === 'topics') this.renderTopics();
+        return 0;
+      }
+      const R = [];
       this.items.forEach((r, i) => {
         const h = P.H[i], ok = P.terms.every(x => x.groups.every(g => g.some(a => this.hit(h, a))));
-        r.el.classList.toggle('nohit', !ok); r.el.classList.toggle('qopen', ok && on);   // v0.9.120：找到的條目攤開細節
-        if (ok) { hits++; if (P.terms.every(x => h.all.indexOf(x.tok) >= 0)) lit++; }   // 照打的字就找得到的；其餘是相近說法或所屬專題找到的
+        r.el.classList.toggle('nohit', !ok); r.el.classList.toggle('qopen', ok);   // v0.9.120：找到的條目攤開細節
+        if (ok) { hits++; if (P.terms.every(x => h.all.indexOf(x.tok) >= 0)) lit++; R.push(Object.assign({ r, i }, this.score(h, P.terms))); }   // 照打的字就找得到的；其餘是相近說法或所屬專題找到的
       });
+      R.sort((a, b) => (b.near - a.near) || (b.s - a.s) || (a.i - b.i));
       for (const sec of this.secs) { const any = sec.items.some(r => !r.el.classList.contains('nohit')); sec.h.classList.toggle('nohit', !any); }
-      for (const a of $('help-toc').querySelectorAll('a[data-go]')) { const el = document.getElementById(a.dataset.go); a.classList.toggle('off', !!el && el.classList.contains('nohit')); }
-      $('help').classList.toggle('searching', on);
-      $('help-count').textContent = on ? (hits ? (hits > lit ? tr('找到 ' + hits + ' 條（含相近詞）', EN.pl(hits, 'entry', 'entries') + ' found (incl. related)', hits + '件見つかった（近い言葉も）') : tr('找到 ' + hits + ' 條', EN.pl(hits, 'entry', 'entries') + ' found', hits + '件見つかった')) : tr('沒找到，換個字試試', 'Nothing found; try another word', '見つからない。別の字で試そう')) : tr('共 ' + this.items.length + ' 條', EN.pl(this.items.length, 'entry', 'entries'), '全 ' + this.items.length + ' 件');
+      if (list) {   // 找到的條目照貼切的順序搬進結果欄：每條上頭寫它在哪一段；只在內文提到的，前面隔一條「內文提到的」
+        let cut = false;
+        for (const x of R) {
+          if (!x.near && !cut && R[0].near) { cut = true; const d = document.createElement('div'); d.className = 'hdiv'; d.textContent = tr('內文提到的', 'Mentioned in the text', '本文に出てくる'); list.appendChild(d); }
+          const r = x.r; r.ph = document.createComment(''); r.el.before(r.ph); r.el.dataset.sec = r.sec.h.textContent.trim(); list.appendChild(r.el);
+        }
+      }
+      this.ranked = R.map(x => x.r);
+      box.classList.add('querying'); box.classList.remove('searching');
+      $('help-count').textContent = hits ? (hits > lit ? tr('找到 ' + hits + ' 條（含相近詞），最貼切的在前', EN.pl(hits, 'entry', 'entries') + ' found (incl. related), best match first', hits + '件見つかった（近い言葉も）。近いものから') : tr('找到 ' + hits + ' 條，最貼切的在前', EN.pl(hits, 'entry', 'entries') + ' found, best match first', hits + '件見つかった。近いものから')) : none ? '' : tr('沒找到，換個字試試', 'Nothing found; try another word', '見つからない。別の字で試そう');
       this.mark(P.terms);
       return hits;
     },
