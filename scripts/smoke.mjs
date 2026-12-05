@@ -1039,6 +1039,16 @@ const result = await page.evaluate(async () => {
     { const dead3 = JSON.parse(JSON.stringify(sv3)); dead3.player.dead = true; dead3.player.deadText = '測試'; g.load(dead3); const c3 = p.cour; p.dead = false; p.deadText = '';
       ok('v0.9.14: a save made at death (not yet risen) with a 蜃 about does not lose the five levels on top — the death already costs', Math.abs(c3 - sv3.player.cour) < 1e-4 && g.ents.count('蜃') === 0, [c3, sv3.player.cour]); }
     ok('vital bars carry three scale marks and tools wear a durability ring (v0.9.190 rings: marks at each quarter of the ring)', (document.documentElement.classList.contains('sd-ring') && !document.documentElement.classList.contains('rot') ? /repeating-conic-gradient/.test(getComputedStyle(document.querySelector('#vitals .bar'), '::after').backgroundImage) : getComputedStyle(document.querySelector('.bar'), '::after').backgroundPosition.split(',').length === 3) && (() => { g.addItem('石刀', 1); g.barSig = ''; g.buildBag(); return !!document.querySelector('#toolbar .slot.ringed .ring'); })());
+    { // v0.9.190 補：左上 L 形紙籤的六甲那幾格（圈環版）穿上東西時，名字與壽命／燃料兩行都在格子裡，耐久線擱在字底下、不壓字（原本格子 34 點高、字置中，線壓在「180日」「1000息」上）
+      const keepW = JSON.stringify(p.worn), Rc = (e) => e.getBoundingClientRect(), htm = document.documentElement, ring = htm.classList.contains('sd-ring') && !htm.classList.contains('rot');
+      for (const [k, n] of [['襯', '鮫綃'], ['褲', '布褲'], ['甲', '鎢鋼甲'], ['盔', '鎢鋼盔'], ['靴', '布靴']]) { p.worn[k] = { n, c: 1, dur: 1 }; p.worn[k].dur = g.lifeOf(p.worn[k]); }
+      p.worn['帽'] = { n: '燈帽', c: 1, fuel: 1000 }; g.barSig = ''; g.buildBag();
+      const cells = [...document.querySelectorAll('#worn .slot.worn')].filter(el => !el.classList.contains('empty')).map(el => { const b = Rc(el), inBox = (q) => { const r = Rc(q); return r.left >= b.left - 0.5 && r.right <= b.right + 0.5 && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5; };
+        const ch = el.querySelector('.ch'), cost = el.querySelector('.cost'), dur = el.querySelector('.dur'), cr = cost && Rc(cost), dr = dur && Rc(dur);
+        return { k: el.dataset.slot, ok: !!ch && inBox(ch) && !!cost && inBox(cost) && !!dr && dr.width > 0 && dr.top >= cr.bottom - 0.5 }; });
+      p.worn = JSON.parse(keepW); g.barSig = ''; g.buildBag();
+      ok('v0.9.190 (patched): in the ring layout’s L-shaped slip, every worn piece shows its name and its days or seconds left inside its cell, and the wear bar sits under the text instead of striking it through', ring && cells.length === 6 && cells.every(c => c.ok), { ring, bad: cells.filter(c => !c.ok).map(c => c.k) });
+    }
     p.cour = 0;
     p.x = p.rx = g.spawn.x; p.y = p.ry = g.spawn.y;
   }
