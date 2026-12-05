@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.187';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.188';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -9160,56 +9160,147 @@
   // v0.9.126 整包：把一個瀏覽器裡這一服的 xieyi.* 原樣包成一份，另一個連結一次讀進來（v0.9.127 使用者定：原連結就是第一章、不換連結、遊戲裡不提搬家；留著給第二章的新連結帶存檔用）。
   // keys 是 localStorage 的鍵與原文；八格與「繼續遊戲」照原格號讀進來，成就、龍虎榜跟這裡的併，設定只補這裡沒有的
   const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode', 'xieyi.touchpad', 'xieyi.keys', 'xieyi.view', 'xieyi.textsize'];   // v0.9.184 加字級   // v0.9.161 加鍵位（調整介面、改鍵的十五套）與視角   // v0.9.132 加觸控搖桿的開關
+  // 生存之道的相近詞（v0.9.188 使用者要的：「查詢要增加相似相近關鍵詞，比如每個種類每個名詞都建議多加一兩個相近關鍵詞，讓玩家不至於沒輸入進完整正確的關鍵詞就無法獲取教程」）：
+  //   一組是同一件事的幾種說法（中文、日文空白隔開，英文逗號隔開；第一個是生存之道裡用的那個詞）。檢索框打到其中一個，或打的字裡包著其中一個，條目裡有同組的任何一個就算找到。
+  //   中文照繁體寫（比對時都轉簡體，簡體打也認得）；英文、日文各一份，照那一份生存之道用的詞。大類、細類多加的說法在 HELP_TOPICS 的 a。
+  //   後面的東西（魔王、神兵、傳送……）也寫在這裡：試玩打包時照 scripts/demo/cut.mjs 的名單整組拿掉或換成記號，掃黑名單照舊過。
+  const HELP_SYN = {
+    zh: [
+      '取 撿 拾 採 採集 收集 挖 砍', '製作 合成 打造 製造 配方 做東西', '磨礪 磨刀 打磨 修理 修', '放 放置 擺 擺放 放下 蓋', '扔 丟 丟棄 扔掉', '囊 背包 包包 物品欄 道具欄 格子', '鋼 鎢鋼 鐵 煉鐵 打鐵 鍛造 冶煉 金屬', '具 武器 兵器 工具 農具', '刀 石刀 小刀',
+      '劍 寶劍', '斧 斧頭', '鎬 十字鎬', '鋤 鋤頭', '漁網 撒網 網子 捕魚', '衣甲 盔甲 裝備 護甲 防具 衣服 穿', '探索 冒險 迷路 指路', '地圖 輿圖 小地圖 大地圖', '農書 農曆 書', '時令 季節 春夏秋冬', '垂釣 釣魚 釣 魚竿 釣竿', '五穀 穀 糧食 種子 稻 麥 米 黍 稷',
+      '釜甑 煮 蒸 料理 做菜 烹飪 煮飯', '陳穀 舊穀 放久', '田鼠 老鼠', '狸 貓 狸貓', '蝗 蝗蟲 蟲害 害蟲', '冰雹 雹', '物候 物候冊 作客 訪客', '晴耕雨讀 讀書 看書', '節氣 二十四節氣', '雀 麻雀 鳥', '作物 長大 生長 成熟', '窯 陶 燒陶 陶器 燒製 瓦',
+      '用途 房間 擺設 匾', '見聞錄 圖鑑 百科 日誌 記錄 筆記', '茶 喝茶 泡茶', '蠶 養蠶 絲 繭', '琴 彈琴 音樂 曲子 樂器', '節令 節日 過節 中秋 端午 除夕 重陽 七夕', '寫生 畫畫 繪畫 截圖 拍照', '字民 村 村子 村民 部首 偏旁', '成就 獎盃 徽章', '閃 閃爍 警告 提醒',
+      '命 血 生命 血量 血條 生命值 HP 回血', '難度 簡單 困難 容易 普通 逍遙 初履 人間 宗師', '灶 爐 爐子 火爐 爐灶 生火 營火 篝火 柴火 柴', '舊衣 舊鐵 回收 拆解', '存檔 保存 儲存 存遊戲 讀檔 存到 存檔點 匯出 繼續遊戲', '飽 餓 飢餓 肚子 吃 吃東西 進食 食物',
+      '暖 冷 寒冷 凍 保暖 取暖 體溫', '群島 島 島嶼', '海 大海 海上 出海 航海', '霧障 霧 起霧 濃霧 扇子', '雨 下雨 雨天 淋雨', '雪 下雪 冬天 雷 打雷 閃電 雷雨', '背景聲 音效 聲音 背景音樂 音量', '風 颳風 和風 狂風', '湧 濤 浪 海浪 大浪 浪潮', '曆法 日曆 曆 日期',
+      '觀天 星 星星 看星 星空 星宿 天文 抬頭', '力 體力 精力 耐力 累 疲勞 疲憊 力氣', '腳程 跑 跑步 快跑 加速 速度', '愜意 心情 理智 精神 開心 快樂 神志 san', '膽氣 等級 升級 經驗 膽量 勇氣', '毒 中毒 解毒 毒蛇 毒蛛', '半友好 中立 友好', '鷹 老鷹 馴服 寵物 馴',
+      '丹 丹藥 仙丹 煉丹 藥丸 鼎', '死 死亡 死掉 掛了 倒下 復活 重生 還魂 荷包', '龜 烏龜 龜甲 占卜 卜', '野豬 豬', '野牛 牛', '油脂 油', '磚 牆 牆壁 圍牆', '窗 窗戶', '門 大門', '沼澤 濕地 泥地 沼', '小屋 房子 房屋 屋子 家 避難所', '魄 鬼 幽靈 鬼魂 怨靈',
+      '日夜 白天 晚上 天黑 天亮 夜 夜晚 晝夜', '睡 睡覺 睡眠 床 休息 過夜', '不寐 失眠 不睡 熬夜 打盹', '彈弓 弓 射 遠程 射擊', '台 平台 高台', '階 台階 樓梯', '棧 棧道 橋', '櫃 箱子 箱 儲物 倉庫 收納', '預警 撲', '陷阱 阱 穽 捕獸 坑', '稻草人 嚇鳥 驅鳥',
+      '拆 拆掉 拆除 拆下 收回', '瓶 酒 喝酒 釀酒 淡水 喝水 水', '船 舟 小船 孤帆 帆 開船 造船 坐船', '火把 火炬 照明', '燈 燈火 燈籠 油燈 蠟燭 燈帽', '藥 治療 療傷 補血 解藥 藥水 藥品', '木 木頭 樹 砍樹 伐木 木材', '石 石頭 石子 挖礦 礦 礦石', '煤 精煤 炭', '棉 棉花',
+      '麻 麻布', '獸 野獸 動物 怪物 敵人 猛獸', '虎 老虎', '狼 野狼', '豹 豹子', '鹿 小鹿', '蛇 毒蛇', '蛛 蜘蛛', '蟾 蟾蜍 癩蝦蟆', '田 種田 耕種 種地 農田 下種 播種 收割', '魚 魚肉 烤魚', '烤 烤肉 燒烤', '肉 生肉 烤肉', '手柄 搖桿 手把 控制器',
+      '滑鼠 鼠標 點擊 觸控 觸控板', '按鍵 鍵盤 快捷鍵 鍵位 改鍵 操作', '截圖 拍照 存圖', '字型 字體 授權 版權', '檢索 搜尋 查詢 目錄', '暫停 選單 設定 設置', '引路 教程 教學 新手 引導', '生存之道 說明 幫助 說明書 手冊',
+    ],
+    en: [   // 英文用逗號隔開（hit points、fast travel 這類詞組不拆）
+      'take, gather, collect, pick, harvest, mine, chop', 'craft, crafting, make, build, recipe, recipes', 'grinding, grind, sharpen, whetstone, repair',
+      'place, put, set down', 'toss, throw, discard, drop', 'bag, inventory, backpack, pack, slots', 'steel, tungsten, iron, smelt, smelting, forge, smith, metal',
+      'tools, tool, weapon, weapons', 'knife, knives', 'sword, swords', 'axe, axes', 'pickaxe, pick', 'hoe, hoes', 'nets, net',
+      'armour, armor, clothes, clothing, gear, equipment', 'exploring, explore', 'map, minimap', 'almanac', 'seasons, season', 'angling, fishing, fish, rod',
+      'grain, grains, seed, seeds, rice, wheat, millet', 'pot, steamer, cooking, cook, meal, meals', 'aged grain, old grain', 'mice, mouse, rats',
+      'wildcat, wildcats, cat, cats', 'locusts, locust, bugs, insects', 'hail, hailstones', 'nature log, visitors', 'reading, read', 'sparrows, sparrow, birds, bird',
+      'crops, crop, growing', 'kiln, kilns, pottery, clay, ceramic', 'plaque, furniture', 'journal, records, diary', 'tea', 'silkworms, silkworm, silk, cocoon',
+      'qin, music, zither, instrument', 'festivals, festival, holiday, holidays', 'sketching, sketch, screenshot, photo, picture', 'zi folk, village, villagers, radicals',
+      'achievements, achievement, trophies', 'blinking, blink, flashing, warning', 'life, hp, health, hit points, blood, heal',
+      'difficulty, easy, hard, normal, carefree, first steps, mortal realm, grandmaster', 'stove, furnace, oven, campfire, fireplace, hearth, firewood',
+      'old cloth, old iron, recycle', 'saving, save, load, export, continue', 'food, hunger, hungry, eat, eating, starving', 'warmth, warm, cold, freezing, freeze',
+      'archipelago, islands, island', 'sea, ocean', 'fog, fogs, mist', 'rain, raining', 'snow, thunder, thunderstorms, lightning, storm', 'ambience, sound, audio, volume',
+      'breezes, gales, wind, windy', 'swells, waves, wave', 'calendar, date', 'sky, stars, stargazing, constellations', 'stamina, energy, tired, fatigue',
+      'pace, speed, running, sprint', 'ease, sanity, mood, happiness', 'courage, level, levels, experience, xp', 'poison, poisoned, antidote, venom', 'wary, neutral',
+      'eagles, eagle, tame, pet', 'elixirs, elixir, pill, pills', 'death, die, dying, dead, respawn, revive, purse', 'turtles, turtle, tortoise, divination',
+      'boars, boar, pig, pigs', 'oxen, ox, bull', 'fat, grease', 'bricks, brick, walls, wall', 'windows, window', 'door, doors', 'marshes, marsh, swamp, bog',
+      'rooms, room, hut, house, shelter, home', 'wraiths, wraith, ghost, ghosts, spirit, spirits', 'day, night, daytime, nighttime', 'sleep, bed, rest, sleeping',
+      'sleeplessness, insomnia, sleepless', 'slingshot, sling, bow, ranged, shoot', 'platforms, platform', 'steps, stairs', 'boardwalk, bridge', 'chests, chest, box, storage',
+      'warning, warn', 'traps, trap, pit', 'scarecrows, scarecrow', 'take things down, remove, dismantle', 'bottles, bottle, wine, water, drink',
+      'boats, boat, ship, skiff, sail, raft', 'torch, torches', 'lamp, lamps, light, candle, candles, lantern', 'medicine, heal, healing, cure, potion, potions, remedy',
+      'wood, tree, trees, logs, timber', 'stone, stones, rock, rocks, pebbles, ore, mining', 'coal, charcoal', 'cotton', 'hemp, linen',
+      'beast, beasts, animal, animals, monster, monsters, enemy, enemies, creature, creatures', 'tiger, tigers', 'wolf, wolves', 'leopard, leopards', 'deer', 'snake, snakes',
+      'spider, spiders', 'toad, toads, frog', 'field, fields, farm, farming, plant, planting, sow', 'fish, fishes', 'grilled, grill, roast, roasted', 'meat, raw meat',
+      'gamepad, controller, joystick', 'mouse, click, touch, touchpad', 'keys, keyboard, shortcuts, keybinds, controls', 'screenshot, photo', 'font, fonts, license',
+      'search, find, contents', 'pause, menu, settings, options', 'tutorial, guide', 'the way to survive, manual, help',
+    ],
+    ja: [
+      '取る 採る 拾う 集める 採集', '製作 作る クラフト レシピ', '研ぐ 研ぎ 修理', '置く 設置', '捨てる 投げ捨てる', '袋 持ち物 インベントリ バッグ', '鋼 タングステン 鉄 製鉄 鍛冶 金属', '道具欄 武器 道具 農具', '刀 ナイフ', '剣', '斧', 'つるはし', '鍬',
+      '網 漁網 投網', '衣甲 鎧 防具 装備 服', '探索 冒険', '地図 マップ', '農書', '時令 季節', '釣り 魚 釣竿 竿', '五穀 穀 種 米 麦 稲', '釜 甑 料理 調理 煮る 蒸す', '古米 古い穀物', '野ねずみ ねずみ', '山猫 猫', '蝗 イナゴ 虫', '雹', '物候帳 来訪者',
+      '晴耕雨読 読書', '節気', '雀 スズメ 鳥', '作物 育つ 成長', '窯 陶 陶器 焼き物', '使いみち 部屋 家具', '見聞録 図鑑 記録', '茶', '蚕 絹 繭', '古琴 琴 音楽 曲', '節句 祭り 行事', '写生 絵 スクショ スクリーンショット 写真', '字民 村 村人', '実績 トロフィー',
+      '点滅 警告', '命 体力 HP 生命 ライフ 血', '難易度 簡単 難しい 易しい', 'かまど 竈 炉 焚き火 薪', '古着 古鉄', 'セーブ 保存 ロード 書き出す 続きから', '腹 空腹 お腹 食べる 食べ物 飢え', '暖 寒い 寒さ 凍える 温かい', '群島 島', '海 海上 航海', '霧 濃霧', '雨',
+      '雪 雷 雷雨 稲妻', '環境音 音 サウンド 音量', '風 そよ風 強風', '湧 濤 波 大波', '暦 カレンダー 日付', '空を見る 星 星空 天体観測', '力 スタミナ 疲れ 疲労', '足どり 速さ 走る', '愜意 気分 正気 心', '胆力 レベル 経験', '毒 解毒', '半ば友好',
+      '鷹 タカ 手なずける ペット', '丹 仙丹 薬', '死 死亡 死ぬ 復活 巾着', '亀 カメ 甲羅 占い', '猪 イノシシ', '野牛 牛', '脂', '煉瓦 壁', '窓', '扉 戸', '沼 湿地', '小屋 家 シェルター', '魄 幽霊 お化け 霊', '昼 夜 昼夜', '眠る 睡眠 寝る 寝床 ベッド',
+      '不寐 不眠', 'パチンコ スリングショット 弓 射る', '台', '階 階段', '桟道 橋', '櫃 箱 チェスト 収納', '予兆', '落とし穴 罠', '案山子 かかし', '外す 解体 撤去', '瓶 酒 水 飲む', '船 舟 ボート', '松明 たいまつ', '灯 ランプ 明かり ろうそく', '薬 治療 回復 ポーション',
+      '木 木材 樹 伐採', '石 石ころ 岩 鉱石 採掘', '石炭 炭', '綿', '麻', '獣 動物 モンスター 敵', '虎 トラ', '狼 オオカミ', '豹', '鹿 シカ', '蛇 ヘビ', '蜘蛛 クモ', '蟾 ヒキガエル', '田 畑 農業 種まき 収穫', '焼く 焼き', '肉 生肉',
+      'ゲームパッド コントローラー', 'マウス クリック タッチ', 'キー キーボード ショートカット キー配置 操作', 'スクリーンショット 撮影', 'フォント 書体 ライセンス', '検索 探す 目次', '一時停止 メニュー 設定', '手引き チュートリアル ガイド', '生存の道 説明 ヘルプ',
+    ],
+  };
+  // 後面的內容（魔王、神兵、傳送、鮫人、龍虎榜……）的相近詞與專題多加的說法另放這一張：試玩打包時整張的字一個不留（scripts/demo/cut.mjs 的 DROP_TABLES），
+  //   ?demo=1 照原始碼跑時也不用它（Help.rings()、Help.alias()），試玩搜不出後面的東西、看程式也看不到。鍵只用英文（鍵不剪，寫成中文會留下名字）。
+  const HELP_LATE = {
+    syn: {
+      zh: [
+        '鮫人 人魚 美人魚', '鯤 大魚', '龍虎榜 排行榜 排名 速通', '外島 大陸', '白虎 西方', '朱雀 鳳凰 南方', '封豨 大野豬', '修蛇 大蛇', '大風 大鳥', '玄武 北方 取經', '魂環 十字星', '共工 最終魔王', '立極 試煉', '還願 許願 結語', '地維 鑰匙 下一章',
+        '四珠 珠子', '閒遊 放鬆', '傳送 瞬移 快速移動 傳送點 符紙', '命條 boss血條', '燭龍焚溟 燭龍', '青冥落羽 青冥', '神兵 神器 神武', '畢方 火鳥', '魔王 大魔王 小魔王 頭目 首領 BOSS', '見聞錄 魔物誌 怪物圖鑑', '方舟 大船', '神兵雙傷 雙傷 形傷 神傷',
+        '共工的加成 加成',
+      ],
+      en: [
+        'jiaoren, mermaid, mermaids', 'kun, giant fish, whale', 'hall of legends, leaderboard, ranking, rankings, speedrun',
+        'great demon, great demons, boss, bosses, demon, demons', 'divine weapon, divine weapons, legendary weapon, legendary weapons',
+        'travel, teleport, teleporting, fast travel, warp, waypoint, waypoints', 'life bars, life bar, health bar, health bars, boss bar, boss health',
+        'journal, codex, bestiary', 'ark, arks, big ship', 'gonggong, final boss, last boss', 'white tiger, west', 'vermilion bird, phoenix, south', 'black tortoise, north',
+        'fengxi, giant boar', 'xiushe, giant snake', 'dafeng, giant bird', 'soul ring, soul rings, cross-star, cross-stars', 'pillar trial, trial, trials',
+        'vow, vows, wish, wishes', 'earth cord, key, next chapter', 'four beads, beads', 'at leisure, leisure, relax', 'bifang, fire bird', 'zhulong’s sea fire, zhulong',
+        'feather of the azure void, azure void',
+      ],
+      ja: [
+        '鮫人 人魚', '鯤', '天下番付 ランキング', '魔王 ボス', '神兵 伝説の武器', '転送 テレポート ワープ', '命の棒 体力ゲージ', '見聞録 魔物誌', '方舟 大船', '共工 ラスボス', '白虎 西', '朱雀 鳳凰 南', '玄武 北', '封豨 大猪', '修蛇 大蛇', '大風 大鳥',
+        '魂環 十字星', '立極 試練', '願ほどき 願い 願', '地維 鍵 次の章', '四珠 珠', '閑遊 のんびり', '畢方 火の鳥', '燭龍焚溟 燭龍', '青冥落羽 青冥',
+      ],
+    },
+    a: {   // 專題的大類、細類多加的說法（同 HELP_TOPICS 的 a：中、英、日）
+      boss: ['首領 頭目 BOSS 打王', 'boss bosses', 'ボス'],
+      lesser: ['小頭目 菁英 小王', 'mini boss miniboss', '中ボス'],
+      great: ['大頭目 首領 大王', 'big boss', '大ボス'],
+      beasts: ['四象 守護獸 四神', 'four symbols guardian beasts', '四神 守護獣'],
+      ending: ['結局 結尾 破關 最終 通關', 'ending final boss', 'エンディング ラスボス クリア'],
+      gods: ['神器 神武 傳說武器', 'legendary weapons', '伝説の武器'],
+      tele: ['快速移動 傳送點 瞬移', 'fast travel teleport waypoint', 'ファストトラベル テレポート ワープ'],
+    },
+  };
   // 生存之道的檢索與目錄（v0.9.8 使用者要的）：目錄照三大段與每一條開頭的粗體字列出，點了捲過去、閃一下；
   //   檢索框打字就只留下含那些字的條目（空白隔開的幾個詞都要有），簡繁都找得到；找到的字用 CSS 的標示（::highlight）畫底色，不動文字節點（免得跟簡繁轉換打架）
   // v0.9.119 使用者要的：生存之道右上角多一套「專題」檢索（原本的打字檢索照留）——大類（武器、器物、生產……）點進去是細類，細類列出條目、點了只看那幾條。
   // 三種語言的生存之道段落與條目一一對應（五段，11／26／67／7／1 條，順序相同；冒煙測試查），所以專題照中文的條目名定一次：
   //   '取' 是中文標題叫「取」的那一條；'@操作' 是「操作」那一段的全部；'@這是什麼:0' 是那一段的第一條（沒有粗體標題的）。
   const HELP_TOPICS = [
-    { g: '入', zh: '入門與操作', en: 'Getting started', ja: 'はじめに', subs: [
-      { zh: '這是什麼', en: 'What this is', ja: 'これは何か', k: ['@這是什麼:0', '探索', '難度', '存檔', '閒遊'] },
-      { zh: '按鍵、手柄與滑鼠', en: 'Keys, gamepad and mouse', ja: 'キー・パッド・マウス', k: ['@操作'] },
-      { zh: '畫面與面板', en: 'Screen and panels', ja: '画面とパネル', k: ['五條數值的閃', '命條', '見聞錄', '農書', '成就', '龍虎榜', '背景聲', '@字型與授權'] } ] },
-    { g: '身', zh: '身體與數值', en: 'Body and needs', ja: '体と数値', subs: [
-      { zh: '五條數值', en: 'The five bars', ja: '五つの数値', k: ['命', '飽', '暖', '力', '愜意', '五條數值的閃'] },
-      { zh: '睡與日夜', en: 'Sleep, day and night', ja: '眠りと昼夜', k: ['睡', '不寐', '日夜', '方舟上的床', '腳程'] },
-      { zh: '傷與死', en: 'Harm and death', ja: '傷と死', k: ['毒', '沼澤', '丹', '死'] },
-      { zh: '膽氣', en: 'Courage', ja: '胆力', k: ['膽氣', '魂環與十字星', '難度'] } ] },
-    { g: '兵', zh: '武器與戰鬥', en: 'Weapons and combat', ja: '武器と戦い', subs: [
-      { zh: '兵器與磨礪', en: 'Weapons and grinding', ja: '武器と研ぎ', k: ['具', '磨礪', '鋼與鎢鋼', '彈弓', '陷阱'] },
-      { zh: '神兵', en: 'Divine arms', ja: '神兵', k: ['燭龍焚溟', '青冥落羽', '神兵雙傷', '神兵一樣一把'] },
-      { zh: '衣甲', en: 'Armour', ja: '衣甲', k: ['衣甲', '舊衣舊鐵'] },
-      { zh: '野獸與魄', en: 'Beasts and wraiths', ja: '獣と魄', k: ['獸的預警', '半友好的', '野豬與野牛', '龜', '鷹', '魄', '台與階'] } ] },
-    { g: '魔', zh: '魔王與神獸', en: 'Demons and guardian beasts', ja: '魔王と神獣', nodemo: 1, subs: [   // nodemo：試玩不列（v0.9.135）
-      { zh: '小魔王', en: 'Lesser demons', ja: '小魔王', k: ['海', '群島', '畢方', '命條'] },
-      { zh: '大魔王', en: 'Great demons', ja: '大魔王', k: ['封豨', '修蛇', '大風', '命條'] },
-      { zh: '神獸', en: 'Guardian beasts', ja: '神獣', k: ['白虎', '朱雀', '玄武', '海', '魂環與十字星'] },
-      { zh: '共工與結局', en: 'Gonggong and the ending', ja: '共工と結末', k: ['共工', '共工的加成', '立極', '還願', '地維（下一章的鑰）', '四珠合玄', '閒遊'] } ] },
-    { g: '器', zh: '器物與雜物', en: 'Items and odds and ends', ja: '道具と雑貨', subs: [
-      { zh: '取、放與囊', en: 'Taking, placing, the bag', ja: '取る・置く・袋', k: ['取', '放', '囊', '具', '拆東西先問', '櫃'] },
-      { zh: '製作', en: 'Crafting', ja: '製作', k: ['製作', '磨礪', '鋼與鎢鋼', '舊衣舊鐵'] },
-      { zh: '灶、鼎、窯', en: 'Stove, cauldron, kiln', ja: 'かまど・鼎・窯', demo: ['灶', 'Stove', 'かまど'], k: ['灶', '丹', '窯與陶', '釜甑'] },   // demo：試玩的名字（v0.9.135）
-      { zh: '雜物', en: 'Odds and ends', ja: '雑貨', k: ['瓶與酒', '稻草人', '漁網', '彈弓', '陷阱', '琴'] } ] },
-    { g: '產', zh: '生產', en: 'Production', ja: '生産', subs: [
-      { zh: '田事', en: 'Farming', ja: '田仕事', k: ['五穀', '新穀與陳穀', '作物字一筆一筆長', '田鼠與狸', '蝗', '雀', '冰雹', '稻草人', '晴耕雨讀'] },
-      { zh: '漁', en: 'Fishing', ja: '漁', k: ['漁網', '垂釣', '鮫人', '鯤'] },
-      { zh: '吃與料理', en: 'Food and cooking', ja: '食と料理', k: ['飽', '釜甑', '新穀與陳穀', '灶', '瓶與酒'] },
-      { zh: '茶與蠶', en: 'Tea and silkworms', ja: '茶と蚕', k: ['茶與蠶'] } ] },
-    { g: '居', zh: '居所', en: 'Homes', ja: '住まい', subs: [
-      { zh: '砌屋', en: 'Building', ja: '家を建てる', k: ['磚與窗', '小屋', '台與階', '屋有其用'] },
-      { zh: '屋裡', en: 'Indoors', ja: '家の中', k: ['屋有其用', '櫃', '睡', '灶'] },
-      { zh: '字民與村', en: 'The Zi folk and the village', ja: '字民と村', k: ['字民與村'] } ] },
-    { g: '天', zh: '天時與季節', en: 'Weather and seasons', ja: '天候と季節', subs: [
-      { zh: '天氣', en: 'Weather', ja: '天気', k: ['雨', '雪、雷雨', '霧障', '和風、狂風', '冰雹', '湧與濤'] },
-      { zh: '曆與節氣', en: 'Calendar and solar terms', ja: '暦と節気', k: ['曆法', '時令', '節氣事件', '物候冊與來作客的', '節令', '農書'] },
-      { zh: '天象', en: 'The sky', ja: '天象', k: ['觀天', '日夜'] } ] },
-    { g: '行', zh: '行旅', en: 'Travel', ja: '旅', subs: [
-      { zh: '海與船', en: 'Sea and boats', ja: '海と船', k: ['船', '海', '湧與濤', '方舟上的床'] },
-      { zh: '島與傳送', en: 'Islands and travel', ja: '島と転送', demo: ['島與腳程', 'Islands and pace', '島と足どり'], k: ['群島', '探索', '傳送', '腳程'] } ] },
-    { g: '閒', zh: '閒情', en: 'Pastimes', ja: '閑な楽しみ', subs: [
-      { zh: '琴與寫生', en: 'The qin and sketching', ja: '古琴と写生', demo: ['寫生', 'Sketching', '写生'], k: ['琴', '寫生'] },
-      { zh: '節令與觀天', en: 'Festivals and the sky', ja: '節句と空', k: ['節令', '觀天', '物候冊與來作客的'] },
-      { zh: '收藏', en: 'Collecting', ja: '集める', k: ['見聞錄', '成就', '龍虎榜', '鯤'] } ] },
+    { g: '入門', zh: '入門與操作', en: 'Getting started', ja: 'はじめに', a: ['新手 教學 開始 玩法', 'beginner basics start tutorial', '初心者 始め方 遊び方 基本'], subs: [
+      { zh: '這是什麼', en: 'What this is', ja: 'これは何か', a: ['介紹 目標 遊戲', 'about intro goal', '紹介 目的'], k: ['@這是什麼:0', '探索', '難度', '存檔', '閒遊'] },
+      { zh: '按鍵、手柄與滑鼠', en: 'Keys, gamepad and mouse', ja: 'キー・パッド・マウス', a: ['操作 控制 快捷鍵 搖桿 手把', 'controls keybinds shortcuts controller', '操作 キー配置 コントローラー'], k: ['@操作'] },
+      { zh: '畫面與面板', en: 'Screen and panels', ja: '画面とパネル', a: ['介面 選單 UI', 'interface ui menu hud', 'インターフェース メニュー'], k: ['五條數值的閃', '命條', '見聞錄', '農書', '成就', '龍虎榜', '背景聲', '@字型與授權'] } ] },
+    { g: '身體', zh: '身體與數值', en: 'Body and needs', ja: '体と数値', a: ['狀態 數值 屬性', 'status stats needs vitals', '状態 ステータス 数値'], subs: [
+      { zh: '五條數值', en: 'The five bars', ja: '五つの数値', a: ['狀態 屬性 血量', 'vitals stats bars', 'ステータス ゲージ'], k: ['命', '飽', '暖', '力', '愜意', '五條數值的閃'] },
+      { zh: '睡與日夜', en: 'Sleep, day and night', ja: '眠りと昼夜', a: ['睡覺 休息 晝夜', 'sleeping rest daytime', '睡眠 休む 昼夜'], k: ['睡', '不寐', '日夜', '方舟上的床', '腳程'] },
+      { zh: '傷與死', en: 'Harm and death', ja: '傷と死', a: ['受傷 死亡 復活 治療', 'injury dying heal', 'ケガ 死亡 回復'], k: ['毒', '沼澤', '丹', '死'] },
+      { zh: '膽氣', en: 'Courage', ja: '胆力', a: ['等級 升級 經驗', 'level levels experience xp', 'レベル 経験'], k: ['膽氣', '魂環與十字星', '難度'] } ] },
+    { g: '戰鬥', zh: '武器與戰鬥', en: 'Weapons and combat', ja: '武器と戦い', a: ['武器 打架 攻擊', 'combat fight fighting attack weapons', '戦闘 攻撃 戦い'], subs: [
+      { zh: '兵器與磨礪', en: 'Weapons and grinding', ja: '武器と研ぎ', a: ['刀 劍 斧 磨刀', 'sword knife axe sharpen', '剣 刀 斧'], k: ['具', '磨礪', '鋼與鎢鋼', '彈弓', '陷阱'] },
+      { zh: '神兵', en: 'Divine arms', ja: '神兵', la: HELP_LATE.a.gods, k: ['燭龍焚溟', '青冥落羽', '神兵雙傷', '神兵一樣一把'] },
+      { zh: '衣甲', en: 'Armour', ja: '衣甲', a: ['盔甲 裝備 防具 護甲', 'armor gear equipment', '鎧 装備 防具'], k: ['衣甲', '舊衣舊鐵'] },
+      { zh: '野獸與魄', en: 'Beasts and wraiths', ja: '獣と魄', a: ['怪物 動物 敵人 野獸', 'monsters animals enemies creatures', 'モンスター 動物 敵'], k: ['獸的預警', '半友好的', '野豬與野牛', '龜', '鷹', '魄', '台與階'] } ] },
+    { g: '魔王', zh: '魔王與神獸', en: 'Demons and guardian beasts', ja: '魔王と神獣', la: HELP_LATE.a.boss, nodemo: 1, subs: [   // nodemo：試玩不列（v0.9.135）
+      { zh: '小魔王', en: 'Lesser demons', ja: '小魔王', la: HELP_LATE.a.lesser, k: ['海', '群島', '畢方', '命條'] },
+      { zh: '大魔王', en: 'Great demons', ja: '大魔王', la: HELP_LATE.a.great, k: ['封豨', '修蛇', '大風', '命條'] },
+      { zh: '神獸', en: 'Guardian beasts', ja: '神獣', la: HELP_LATE.a.beasts, k: ['白虎', '朱雀', '玄武', '海', '魂環與十字星'] },
+      { zh: '共工與結局', en: 'Gonggong and the ending', ja: '共工と結末', la: HELP_LATE.a.ending, k: ['共工', '共工的加成', '立極', '還願', '地維（下一章的鑰）', '四珠合玄', '閒遊'] } ] },
+    { g: '器物', zh: '器物與雜物', en: 'Items and odds and ends', ja: '道具と雑貨', a: ['物品 道具 東西', 'items things stuff', 'アイテム 持ち物'], subs: [
+      { zh: '取、放與囊', en: 'Taking, placing, the bag', ja: '取る・置く・袋', a: ['撿 採集 背包 放置', 'gather inventory backpack', '拾う 採集 持ち物'], k: ['取', '放', '囊', '具', '拆東西先問', '櫃'] },
+      { zh: '製作', en: 'Crafting', ja: '製作', a: ['合成 打造 配方', 'recipe recipes build', 'レシピ 作る クラフト'], k: ['製作', '磨礪', '鋼與鎢鋼', '舊衣舊鐵'] },
+      { zh: '灶、鼎、窯', en: 'Stove, cauldron, kiln', ja: 'かまど・鼎・窯', a: ['爐子 火爐 煉丹 燒陶', 'furnace oven forge', '炉 窯 鍛冶'], demo: ['灶', 'Stove', 'かまど'], k: ['灶', '丹', '窯與陶', '釜甑'] },   // demo：試玩的名字（v0.9.135）
+      { zh: '雜物', en: 'Odds and ends', ja: '雑貨', a: ['雜項 其他', 'misc other', 'その他 雑貨'], k: ['瓶與酒', '稻草人', '漁網', '彈弓', '陷阱', '琴'] } ] },
+    { g: '生產', zh: '生產', en: 'Production', ja: '生産', a: ['農事 耕作 收成', 'farming produce harvest', '農業 収穫'], subs: [
+      { zh: '田事', en: 'Farming', ja: '田仕事', a: ['種田 耕種 農田 種地', 'farm farming crops planting', '畑 農業 作物'], k: ['五穀', '新穀與陳穀', '作物字一筆一筆長', '田鼠與狸', '蝗', '雀', '冰雹', '稻草人', '晴耕雨讀'] },
+      { zh: '漁', en: 'Fishing', ja: '漁', a: ['釣魚 捕魚 魚', 'fish fishing', '魚 釣り 漁'], k: ['漁網', '垂釣', '鮫人', '鯤'] },
+      { zh: '吃與料理', en: 'Food and cooking', ja: '食と料理', a: ['食物 做菜 煮飯 烹飪', 'food cooking meals eating', '食べ物 料理 調理'], k: ['飽', '釜甑', '新穀與陳穀', '灶', '瓶與酒'] },
+      { zh: '茶與蠶', en: 'Tea and silkworms', ja: '茶と蚕', a: ['喝茶 養蠶 絲', 'tea silk', 'お茶 絹 養蚕'], k: ['茶與蠶'] } ] },
+    { g: '居所', zh: '居所', en: 'Homes', ja: '住まい', a: ['房子 建築 蓋房 住處', 'house home building base', '家 建築 拠点'], subs: [
+      { zh: '砌屋', en: 'Building', ja: '家を建てる', a: ['蓋房子 建造 牆', 'build house walls', '建てる 壁'], k: ['磚與窗', '小屋', '台與階', '屋有其用'] },
+      { zh: '屋裡', en: 'Indoors', ja: '家の中', a: ['室內 家具', 'indoors furniture inside', '室内 家具'], k: ['屋有其用', '櫃', '睡', '灶'] },
+      { zh: '字民與村', en: 'The Zi folk and the village', ja: '字民と村', a: ['村子 村民', 'village villagers', '村 村人'], k: ['字民與村'] } ] },
+    { g: '天時', zh: '天時與季節', en: 'Weather and seasons', ja: '天候と季節', a: ['天氣 季節 時節', 'weather seasons climate', '天気 季節 気候'], subs: [
+      { zh: '天氣', en: 'Weather', ja: '天気', a: ['下雨 下雪 颳風 打雷', 'rain snow wind storm', '雨 雪 風 嵐'], k: ['雨', '雪、雷雨', '霧障', '和風、狂風', '冰雹', '湧與濤'] },
+      { zh: '曆與節氣', en: 'Calendar and solar terms', ja: '暦と節気', a: ['日曆 月份 季節', 'calendar months season', 'カレンダー 季節'], k: ['曆法', '時令', '節氣事件', '物候冊與來作客的', '節令', '農書'] },
+      { zh: '天象', en: 'The sky', ja: '天象', a: ['星星 星空 看星', 'stars sky stargazing', '星 星空'], k: ['觀天', '日夜'] } ] },
+    { g: '行旅', zh: '行旅', en: 'Travel', ja: '旅', a: ['旅行 移動 探險', 'journey traveling moving', '旅 移動 探検'], subs: [
+      { zh: '海與船', en: 'Sea and boats', ja: '海と船', a: ['航海 出海 坐船', 'sailing ships boats', '航海 船'], k: ['船', '海', '湧與濤', '方舟上的床'] },
+      { zh: '島與傳送', en: 'Islands and travel', ja: '島と転送', a: ['島嶼 跑 趕路 腳程', 'islands running pace', '島 足どり 走る'], la: HELP_LATE.a.tele, demo: ['島與腳程', 'Islands and pace', '島と足どり'], k: ['群島', '探索', '傳送', '腳程'] } ] },
+    { g: '閒情', zh: '閒情', en: 'Pastimes', ja: '閑な楽しみ', a: ['休閒 娛樂 消遣', 'leisure fun hobbies', '娯楽 趣味 遊び'], subs: [
+      { zh: '琴與寫生', en: 'The qin and sketching', ja: '古琴と写生', a: ['音樂 彈琴 截圖 拍照', 'music screenshot photo', '音楽 スクショ 写真'], demo: ['寫生', 'Sketching', '写生'], k: ['琴', '寫生'] },
+      { zh: '節令與觀天', en: 'Festivals and the sky', ja: '節句と空', a: ['節日 過節 星星', 'holidays festivals stars', '祭り 行事 星'], k: ['節令', '觀天', '物候冊與來作客的'] },
+      { zh: '收藏', en: 'Collecting', ja: '集める', a: ['收集 圖鑑', 'collection collecting', 'コレクション 収集'], k: ['見聞錄', '成就', '龍虎榜', '鯤'] } ] },
   ];
   const Help = {
     items: [], secs: [], mode: 'search', tp: -1, ts: -1,   // v0.9.119：mode 檢索／專題；tp、ts 是專題看到第幾大類、第幾細類（-1 是還沒點）
@@ -9223,13 +9314,14 @@
           for (const it of el.tagName === 'UL' ? el.children : [el]) {
             if (it.tagName !== 'P' && it.tagName !== 'LI') continue;
             const b = it.firstElementChild && it.firstElementChild.tagName === 'B' && it.firstChild === it.firstElementChild ? it.firstElementChild : null;
-            const rec = { el: it, sec, id: 'help-' + L + 'i' + (n++), title: b ? b.textContent : '' }; it.id = rec.id; sec.items.push(rec); this.items.push(rec);
+            const rec = { el: it, sec, id: 'help-' + L + 'i' + (n++), title: b ? b.textContent : '', b }; it.id = rec.id; sec.items.push(rec); this.items.push(rec);
             if (b) this.gist(it, b, this.items.length - 1, L);   // v0.9.120：一句提要，細節收起
           }
         }
       }
       toc.innerHTML = '<summary>' + tr('目錄', 'Contents', '目次') + '</summary>' + this.secs.map(sec => '<div class="tocsec"><a href="#' + sec.id + '" data-go="' + sec.id + '" class="toch">' + sec.h.textContent + '</a> '
         + sec.items.filter(r => r.title).map(r => '<a href="#' + r.id + '" data-go="' + r.id + '">' + r.title + '</a>').join(' ') + '</div>').join('');   // v0.9.85：連結之間留空白，英文才換得了行
+      this.kw = null;   // v0.9.188：每一條所屬專題的名字與多加的說法（hay() 要用時才算：專題的表要等 i18n.js 載入）
       const q = $('help-q'); if (q.value) { q.value = ''; } this.find('');
       if (!this.bound) { let m = ''; try { m = localStorage.getItem('xieyi.helpmode') || ''; } catch (e) { m = ''; } this.mode = m === 'topics' ? 'topics' : 'search'; }   // v0.9.119：上回用哪一套（這台機器記著，跟存檔無關）
       this.setMode(this.mode, true);   // 換語言時停在同一個專題
@@ -9257,7 +9349,7 @@
         ev.stopPropagation();
         if (ev.isComposing || ev.keyCode === 229) return;   // 注音、拼音還在選字：Enter 是確定選字、Esc 是取消選字，不是跳過去或清空（v0.9.9 自查）
         if (ev.key === 'Escape') { ev.preventDefault(); if (q.value) { q.value = ''; this.find(''); } else { q.blur(); box.classList.add('hidden'); } }
-        else if (ev.key === 'Enter') { ev.preventDefault(); const r = this.items.find(x => !x.el.classList.contains('nohit')); if (r && q.value.trim()) this.go(r.id); }
+        else if (ev.key === 'Enter') { ev.preventDefault(); const r = this.best(q.value) || this.items.find(x => !x.el.classList.contains('nohit')); if (r && q.value.trim()) this.go(r.id); }   // v0.9.188：先跳標題對得上的那一條
       });
       window.addEventListener('keydown', (ev) => { if (ev.key === '/' && !box.classList.contains('hidden') && document.activeElement !== q) { ev.preventDefault(); ev.stopImmediatePropagation(); if (this.mode !== 'search') this.setMode('search'); q.focus(); q.select(); } }, true);   // 開著生存之道按 / 跳到檢索框
     },
@@ -9281,7 +9373,7 @@
     },
     // ---------- 專題（v0.9.119）----------
     zhIdx() {   // 中文那一份的條目：照標題、照段落記第幾條；三種語言同一個位置是同一條（簡體顯示時文字轉過，都照 norm 比）
-      if (this.zhMap) return this.zhMap;
+      const ok = !!(window.I18N && I18N.toHans); if (this.zhMap && this.zhMapOk === ok) return this.zhMap; this.zhMapOk = ok;   // v0.9.188：i18n.js 比 game.js 晚載入，轉簡體的還沒來時建的表不留（鍵沒轉，會對不上）
       const cols = $('help').querySelector('.cols.zh-only'), map = { title: {}, sec: {}, n: 0 }; if (!cols) return map;
       for (const h of cols.querySelectorAll('h3')) {
         const arr = map.sec[this.norm(h.textContent.trim())] = [];
@@ -9324,7 +9416,7 @@
       if (lv >= 1) crumbs.push(lv === 1 ? '<span class="crumb now">' + esc(nm(T[this.tp])) + '</span>' : '<button class="crumb" data-tgo="t">' + esc(nm(T[this.tp])) + '</button>');
       if (lv === 2) crumbs.push('<span class="crumb now">' + esc(nm(T[this.tp].subs[this.ts])) + '<small>' + cnt(this.topicIdx(T[this.tp].subs[this.ts].k).length) + '</small></span>');
       let html = '<div class="tcrumbs">' + crumbs.join('<span class="sep">›</span>') + (lv ? '<span class="dim small tback">' + (window.PAD ? PAD.glyphs(tr('（按 Esc 回上一層）', '(press Esc to go back a level)', '（Esc で一つ戻る）')) : tr('（按 Esc 回上一層）', '(press Esc to go back a level)', '（Esc で一つ戻る）')) + '</span>' : '') + '</div>';
-      if (lv === 0) html += '<div class="tgrid">' + T.map((t, i) => '<button class="tcard" data-tp="' + i + '"><span class="tg" data-han>' + t.g + '</span><b>' + esc(nm(t)) + '</b><small>' + t.subs.map(x => esc(nm(x))).join(' · ') + '</small></button>').join('') + '</div>';
+      if (lv === 0) html += '<div class="tgrid">' + T.map((t, i) => '<button class="tcard' + (nm(t) === t.g ? ' one' : '') + '" data-tp="' + i + '"><span class="tg" data-han>' + t.g + '</span>' + (nm(t) === t.g ? '' : '<b>' + esc(nm(t)) + '</b>') + '<small>' + t.subs.map(x => esc(nm(x))).join(' · ') + '</small></button>').join('') + '</div>';   // v0.9.188：大類用兩個字（使用者要的）；名字跟這兩個字一樣的（生產、居所……）不再寫一次
       else if (lv === 1) html += '<div class="tsubs">' + T[this.tp].subs.map((x, j) => { const ix = this.topicIdx(x.k); return '<div class="tsub"><button class="tsubh" data-ts="' + j + '"><b>' + esc(nm(x)) + '</b><small>' + cnt(ix.length) + '</small></button><div class="tents">' + ix.map(i => '<button class="tent" data-ts="' + j + '" data-ti="' + i + '">' + esc(this.entryLabel(i)) + '</button>').join('') + '</div></div>'; }).join('') + '</div>';
       $('help-topics').innerHTML = html;
       this.only(lv === 2 ? this.topicIdx(T[this.tp].subs[this.ts].k) : null);
@@ -9343,19 +9435,113 @@
       el.scrollIntoView({ block: 'start' });   // scroll-margin-top 留出檢索框的高度
       el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
     },
+    // ---------- 相近說法（v0.9.188 使用者要的：沒打出完整正確的詞也找得到）----------
+    // 一個詞照這幾層找，哪一層先找得到條目就用那一層（幾個詞都要有，同原本）：
+    //   ①打的字，加上同一組的相近詞（HELP_SYN）；②拿掉「怎麼、如何、哪裡、嗎」這類再找；③打的字裡包著哪幾組的詞（「蓋房子」→ 放、小屋），幾組都要有；
+    //   ④那幾組有一組就算；⑤縮短（中日文至少留三分之二、兩個字；英文去掉字尾、留四個字母以上）。
+    //   打的字照舊比全文；相近詞先只比標題與提要（每組第一個詞是生存之道用的那個，只比標題），那一層找不到才比全文——不然「房子」會把提到小屋的十幾條都找出來。
+    //   單一個漢字的相近詞（命、取、灶……）一律只比標題；英文的相近詞照整個字比（hp 不配到 ship）。條目所屬專題的名字與多加的說法（HELP_TOPICS 的 a）也算條目的字：只給打的字比、不畫底色。
+    //   按 Enter 跳到標題對得上的那一條（best()），沒有才跳到第一條。
+    FILL: {   // 問句裡不是關鍵的字：中文照繁體寫（比對前都轉簡體）
+      zh: ['可不可以', '怎麼得到', '如何得到', '如何獲得', '為什麼', '能不能', '有沒有', '要怎麼', '怎麼辦', '怎麼做', '怎麼弄', '怎麼拿', '怎麼找', '哪裡有', '哪裡找', '在哪找', '是什麼', '我想要', '請問', '怎麼', '如何', '哪裡', '哪兒', '哪有', '在哪', '去哪', '什麼', '怎樣', '為何', '可以', '我想', '我要', '想要', '一下', '應該', '獲得', '得到'],
+      zhEnd: '嗎呢吧呀啊了',
+      en: ['how', 'do', 'does', 'did', 'i', 'to', 'the', 'a', 'an', 'where', 'what', "what's", 'whats', 'is', 'are', 'can', 'could', 'should', 'my', 'me', 'of', 'in', 'on', 'for', 'with', 'why', 'when', 'which', 'and', 'or', 'it', 'you', 'your', 'there', 'get', 'please'],
+      ja: ['どこで手に入る', 'どこにある', 'どうやって', 'どうすれば', 'どうしたら', '手に入れる', 'ってなに', 'について', 'どうする', '手に入る', 'どこで', 'どこに', 'やり方', '作り方', '使い方', 'って何', 'したい', 'ほしい', '欲しい', 'どこ', 'とは', '方法', '入手', 'なに', '何'],
+    },
+    lang() { return window.EN && EN.ja ? 'ja' : window.EN && EN.on ? 'en' : 'zh'; },
+    rings() {   // 這一種語言的相近詞，一組一個陣列（都 norm 過；第一個是生存之道用的詞）；試玩不用後面的那張，打包剪成空字串的也不算
+      const L = this.lang() + (window.I18N && I18N.toHans ? '' : '-'); if (this.ringL === L && this.ringC) return this.ringC;   // i18n.js 比 game.js 晚載入：轉簡體的還沒來時算的不留
+      const cut = /^en/.test(L) ? /\s*,\s*/ : /\s+/, lg = L.replace('-', ''), src = [].concat(HELP_SYN[lg] || [], SERVER.demo ? [] : HELP_LATE.syn[lg] || []);
+      this.ringC = src.map(t => String(t || '').split(cut).map(w => this.norm(w.trim())).filter(Boolean)).filter(r => r.length);
+      this.phr = new Set(); for (const r of this.ringC) for (const w of r) if (/\s/.test(w)) this.phr.add(w);   // 英文的詞組（hit points、fast travel）：打的時候空白隔開也併回一個詞
+      this.ringL = L; return this.ringC;
+    },
+    alias(o) { const i = { zh: 0, en: 1, ja: 2 }[this.lang()]; return [o.a, SERVER.demo ? null : o.la].map(x => (x && x[i]) || '').join(' ').trim(); },
+    tags() {   // 每一條所屬的大類、細類：名字（大類另有兩個字的 g）與多加的說法
+      const kw = this.items.map(() => []), nm = (o) => tr(o.zh, o.en, o.ja);
+      for (const t of this.topics()) {
+        const tw = [t.g, nm(t), this.alias(t)];
+        for (const x of t.subs) { const xw = tw.concat(nm(x), this.alias(x)); for (const i of this.topicIdx(x.k)) if (kw[i]) kw[i].push(...xw); }
+      }
+      return kw.map(a => [...new Set(a.filter(Boolean))].join(' | '));   // 比的時候才 norm（i18n.js 比 game.js 晚載入）
+    },
+    hay() {   // 每一條拿來比的字：全文、標題、標題加提要；所屬專題的字拆成一個個詞（只給打的字比）
+      const kk = this.lang() + (window.I18N && I18N.toHans ? '' : '-'); if (!this.kw || this.kwL !== kk) { this.kw = this.tags(); this.kwL = kk; }
+      return this.items.map((r, i) => {
+        const t = this.norm(r.title), gs = r.el.querySelector(':scope > .gist');
+        return { all: this.norm(this.text(r.el)), title: t, near: t + '\n' + this.norm(gs ? gs.textContent : ''), kws: this.norm((this.kw && this.kw[i]) || '').split(/[\s|、，,·・]+/).filter(Boolean) };
+      });
+    },
+    alt(w, kind, wide) {   // 一個說法怎麼比。kind：lit 打的字（子字串比全文）、head 一組的第一個詞、syn 其餘的相近詞；wide：相近詞也比全文
+      const o = { w, kind, wide: !!wide };
+      if (kind !== 'lit' && /^[a-z0-9][a-z0-9 '’.-]*$/.test(w)) o.re = new RegExp('(^|[^a-z0-9])(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:s|es|ed|d|ing)?)(?![a-z0-9])');   // 英文照整個字
+      if (kind !== 'lit' && w.length === 1) o.kind = 'one';   // 單一個漢字：只比標題
+      return o;
+    },
+    hit(h, a) {   // 打的字：全文，或所屬專題的哪個詞（一樣，或兩個字以上、英文三個字母以上的一部分）；相近詞不比專題的字（免得「撿」經「收集」配到收藏那一類）
+      if (a.kind === 'lit') return h.all.indexOf(a.w) >= 0 || h.kws.some(w => w === a.w || (a.w.length >= (/^[\x20-\x7e]/.test(a.w) ? 3 : 2) && w.indexOf(a.w) >= 0));
+      const t = a.kind === 'one' || (a.kind === 'head' && !a.wide) ? h.title : a.wide ? h.all : h.near;
+      return a.re ? a.re.test(t) : t.indexOf(a.w) >= 0;
+    },
+    strip(tok) {   // 拿掉問句裡不是關鍵的字（英文另在 plan 裡整個字拿掉）
+      const L = this.lang(); if (L === 'en') return tok;
+      let s = tok; for (const f of this.FILL[L]) s = s.split(this.norm(f)).join('');
+      if (L === 'zh') while (s.length > 1 && this.FILL.zhEnd.indexOf(s[s.length - 1]) >= 0) s = s.slice(0, -1);
+      if (L === 'ja') while (s.length >= 3 && /[のをはがにでへと]$/.test(s)) { const t = s.slice(0, -1); if (this.rings().some(r => r.indexOf(t) >= 0) || this.items.some(r => this.norm(r.title) === t)) s = t; else break; }   // かまどの → かまど（拿掉以後是認得的詞才拿：たべもの不動）
+      return s || tok;
+    },
+    tiers(tok, R) {   // 一個詞的幾層找法；每層是幾組（都要有），每組是幾個說法（有一個就算）
+      const lat = /^[\x20-\x7e’]+$/.test(tok), C = [];   // C：每層幾組詞（Map 詞 → 種類），之後每層展成「相近詞只比標題與提要」「也比全文」兩層
+      const same = (w) => { const m = new Map([[w, 'lit']]); for (const r of R) if (r.indexOf(w) >= 0) r.forEach((x, i) => { if (!m.has(x) || (i === 0 && m.get(x) === 'syn')) m.set(x, i === 0 ? 'head' : 'syn'); }); return m; };
+      C.push([same(tok)]);
+      const s = this.strip(tok); if (s !== tok) C.push([same(s)]);
+      let ps = [];   // 打的字裡包著的相近詞（英文四個字母以上；單一個漢字只在打的不超過四個字時算）
+      for (const r of R) for (const w of r) { if (w === s) continue; const i = (lat ? w.length >= 4 && /^[\x20-\x7e’]+$/.test(w) : w.length >= 2 || s.length <= 4) ? s.indexOf(w) : -1; if (i >= 0) ps.push({ r, a: i, b: i + w.length }); }
+      if (!ps.length && (lat ? s.length >= 4 : s.length >= 2)) for (const r of R) if (r.some(w => w !== s && w.indexOf(s) >= 0)) ps.push({ r, a: 0, b: s.length });   // 打的是某個詞的一部分（物品 → 物品欄、hous → house）
+      ps.sort((x, y) => (y.b - y.a) - (x.b - x.a)); ps = ps.filter((p, i) => !ps.some((q, j) => j < i && q.a <= p.a && p.b <= q.b && (q.b - q.a) > (p.b - p.a)));   // 包在更長的詞裡的不另算（釣魚裡的魚）
+      const by = new Map(); for (const p of ps) { const k = p.a + ':' + p.b; if (!by.has(k)) by.set(k, new Map()); const m = by.get(k); p.r.forEach((x, i) => { if (!m.has(x) || (i === 0 && m.get(x) === 'syn')) m.set(x, i === 0 ? 'head' : 'syn'); }); }
+      const gs = [...by.values()];
+      if (gs.length) { C.push(gs); if (gs.length > 1) { const u = new Map(); for (const m of gs) for (const [x, k] of m) if (!u.has(x) || k === 'head') u.set(x, k); C.push([u]); } }
+      const T = []; for (const c of C) for (const wide of [false, true]) { const t = c.map(m => [...m].map(([x, k]) => this.alt(x, k, wide))); t.near = !wide; T.push(t); }
+      if (lat) { const st = s.replace(/(?:ing|ed|es|s)$/, ''); if (st !== s && st.length >= 3) T.push([[this.alt(st, 'lit')]]); for (let n = s.length - 1; n >= Math.max(4, Math.ceil(s.length * 2 / 3)); n--) T.push([[this.alt(s.slice(0, n), 'lit')]]); }
+      else for (let n = s.length - 1; n >= Math.max(2, Math.ceil(s.length * 2 / 3)); n--) { const sub = new Set(); for (let i = 0; i + n <= s.length; i++) sub.add(s.slice(i, i + n)); T.push([[...sub].map(w => this.alt(w, 'lit'))]); }
+      return T;
+    },
+    plan(text) {   // 檢索框的字 → 每個詞用哪一層（試過才知道：哪一層先找得到條目）
+      let toks = String(text || '').trim().split(/\s+/).filter(Boolean).map(t => this.norm(t)); if (!toks.length) return { terms: [], H: [] };
+      const H = this.hay(), R = this.rings();
+      const j = []; for (let i = 0; i < toks.length;) { let k = 0; for (let n = Math.min(4, toks.length - i); n >= 2 && !k; n--) if (this.phr.has(toks.slice(i, i + n).join(' '))) k = n; j.push(k ? toks.slice(i, i + k).join(' ') : toks[i]); i += k || 1; } toks = j;
+      if (this.lang() === 'en') { const rest = toks.filter(t => this.FILL.en.indexOf(t) < 0); if (rest.length) toks = rest; }   // how、to、the……拿掉（全是這種就照打的找）
+      const ok = (h, t) => t.every(g => g.some(a => this.hit(h, a)));
+      const terms = toks.map(tok => { const T = this.tiers(tok, R); let k = 0; while (k < T.length - 1 && !H.some(h => ok(h, T[k]))) k++; return { tok, T, tier: k, groups: T[k] }; });
+      if (terms.length > 1 && !H.some(h => terms.every(x => ok(h, x.groups)))) for (const x of terms) if (x.groups.near && x.T[x.tier + 1]) { x.tier++; x.groups = x.T[x.tier]; }   // 幾個詞各自找得到、合起來沒有：相近詞放寬到全文再試
+      return { terms, H };
+    },
+    best(text) {   // 按 Enter 跳去的那一條：找到的條目裡標題最對得上的——標題就是那個詞 > 標題裡有生存之道用的詞（每組第一個）> 有打的字 > 有其餘的相近詞；一樣就照順序（房子 → 小屋、house → Small rooms、鬼 → 魄）
+      const P = this.last && this.last.text === text ? this.last.P : this.plan(text); if (!P.terms.length) return null;
+      const alts = []; for (const x of P.terms) for (const g of x.groups) for (const a of g) alts.push(a);
+      const score = (t) => { let s = 0; for (const a of alts) { if (t === a.w) return 4; if (a.re ? a.re.test(t) : t.indexOf(a.w) >= 0) s = Math.max(s, a.kind === 'head' ? 3 : a.kind === 'lit' ? 2 : 1); } return s; };
+      let top = null, ts = 0; this.items.forEach((r, i) => { if (!r.title || r.el.classList.contains('nohit')) return; const v = score(P.H[i].title); if (v > ts) { ts = v; top = r; } });
+      return top;
+    },
     find(text) {
-      const terms = String(text || '').trim().split(/\s+/).filter(Boolean), keys = terms.map(t => this.norm(t)); let hits = 0;
-      for (const r of this.items) { const t = this.norm(this.text(r.el)), ok = keys.every(k => t.indexOf(k) >= 0); r.el.classList.toggle('nohit', !ok); r.el.classList.toggle('qopen', ok && keys.length > 0); if (ok) hits++; }   // v0.9.120：找到的條目攤開細節
+      const P = this.plan(text), on = P.terms.length > 0; let hits = 0, lit = 0; this.last = { text, P };
+      this.items.forEach((r, i) => {
+        const h = P.H[i], ok = P.terms.every(x => x.groups.every(g => g.some(a => this.hit(h, a))));
+        r.el.classList.toggle('nohit', !ok); r.el.classList.toggle('qopen', ok && on);   // v0.9.120：找到的條目攤開細節
+        if (ok) { hits++; if (P.terms.every(x => h.all.indexOf(x.tok) >= 0)) lit++; }   // 照打的字就找得到的；其餘是相近說法或所屬專題找到的
+      });
       for (const sec of this.secs) { const any = sec.items.some(r => !r.el.classList.contains('nohit')); sec.h.classList.toggle('nohit', !any); }
       for (const a of $('help-toc').querySelectorAll('a[data-go]')) { const el = document.getElementById(a.dataset.go); a.classList.toggle('off', !!el && el.classList.contains('nohit')); }
-      $('help').classList.toggle('searching', keys.length > 0);
-      $('help-count').textContent = keys.length ? (hits ? tr('找到 ' + hits + ' 條', EN.pl(hits, 'entry', 'entries') + ' found', hits + '件見つかった') : tr('沒找到，換個字試試', 'Nothing found; try another word', '見つからない。別の字で試そう')) : tr('共 ' + this.items.length + ' 條', EN.pl(this.items.length, 'entry', 'entries'), '全 ' + this.items.length + ' 件');
-      this.mark(keys);
+      $('help').classList.toggle('searching', on);
+      $('help-count').textContent = on ? (hits ? (hits > lit ? tr('找到 ' + hits + ' 條（含相近詞）', EN.pl(hits, 'entry', 'entries') + ' found (incl. related)', hits + '件見つかった（近い言葉も）') : tr('找到 ' + hits + ' 條', EN.pl(hits, 'entry', 'entries') + ' found', hits + '件見つかった')) : tr('沒找到，換個字試試', 'Nothing found; try another word', '見つからない。別の字で試そう')) : tr('共 ' + this.items.length + ' 條', EN.pl(this.items.length, 'entry', 'entries'), '全 ' + this.items.length + ' 件');
+      this.mark(P.terms);
       return hits;
     },
-    mark(keys) {         // 標出找到的字：CSS Custom Highlight（瀏覽器不支援就只篩條目、不畫底色）
+    mark(terms) {         // 標出找到的字：CSS Custom Highlight（瀏覽器不支援就只篩條目、不畫底色）；相近詞也畫，只比標題的只畫在標題上
       if (!window.CSS || !CSS.highlights || typeof Highlight === 'undefined') return;
-      CSS.highlights.delete('help-hit'); if (!keys.length) return;
+      CSS.highlights.delete('help-hit'); if (!terms.length) return;
+      const alts = []; for (const x of terms) for (const g of x.groups) for (const a of g) if (!alts.some(b => b.w === a.w && !!b.re === !!a.re && (b.kind === 'one') === (a.kind === 'one'))) alts.push(a);
       const ranges = [];
       for (const r of this.items) {
         if (r.el.classList.contains('nohit')) continue;
@@ -9363,7 +9549,12 @@
         while ((node = walker.nextNode())) {
           if (node.parentElement && node.parentElement.closest('.moretog')) continue;   // v0.9.120：細節鈕上的字不畫
           const v = node.nodeValue, low = this.norm(v); if (low.length !== v.length) continue;   // 轉了字數會變的（極少）就不畫
-          for (const k of keys) { let i = 0; while ((i = low.indexOf(k, i)) >= 0) { const rg = new Range(); rg.setStart(node, i); rg.setEnd(node, i + k.length); ranges.push(rg); i += k.length; } }
+          const inHead = !!r.b && r.b.contains(node);
+          for (const a of alts) {
+            if (a.kind === 'one' && !inHead) continue;
+            if (a.re) { const re = new RegExp(a.re.source, 'g'); let m; while ((m = re.exec(low))) { const st = m.index + m[1].length, rg = new Range(); rg.setStart(node, st); rg.setEnd(node, st + m[2].length); ranges.push(rg); re.lastIndex = st + m[2].length; } continue; }
+            let i = 0; while ((i = low.indexOf(a.w, i)) >= 0) { const rg = new Range(); rg.setStart(node, i); rg.setEnd(node, i + a.w.length); ranges.push(rg); i += a.w.length; }
+          }
         }
       }
       if (ranges.length) CSS.highlights.set('help-hit', new Highlight(...ranges));

@@ -45,6 +45,7 @@ function loadTrim(gameSrc) {   // CUT、FIX、trim() 三樣都從 game.js 試玩
 }
 const TRIM_FIELDS = ['flavor', 'enFlavor', 'jaFlavor', 'demoFlavor', 'enDemoFlavor', 'jaDemoFlavor'], MEAL_FIELDS = ['text', 'enText', 'jaText'];
 function scrubString(s, zone) {
+  if (zone === 'drop') return '';   // v0.9.188：DROP_TABLES 整張表的字一個不留
   if (KEEP.has(s)) return s;
   if (TEXT.has(s)) { textUsed.add(s); return TEXT.get(s); }
   if (LATER.has(s)) return tokOf(s);
@@ -78,6 +79,7 @@ function scrubJs(ts, src, file) {
   { const go = (n) => { if (ts.isVariableDeclaration(n) && CUT.PATTERN_TABLES.includes(n.name.getText(sf)) && n.initializer && ts.isArrayLiteralExpression(n.initializer)) for (const e of n.initializer.elements) if (ts.isArrayLiteralExpression(e) && e.elements[0] && ts.isStringLiteral(e.elements[0])) pats.add(e.elements[0]); ts.forEachChild(n, go); }; go(sf); }   // v0.10.15：要跟著拿掉的同組兄弟（tr 的英文日文參數、物件裡成對的 en／ja 欄、鍵是後面的名字的那一筆）
   const isStr = (n) => ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n);
   const zoneOf = (node) => {
+    for (let n = node; n; n = n.parent) if (ts.isVariableDeclaration(n) && (CUT.DROP_TABLES || []).includes(n.name.getText())) return 'drop';   // v0.9.188：比別的區先認（表裡成對的 zh／en／ja 欄不另算）
     for (let n = node; n; n = n.parent) {
       if (sib.has(n)) return sib.get(n);
       const nm = n.name && (ts.isMethodDeclaration(n) || ts.isFunctionDeclaration(n) || ts.isVariableDeclaration(n)) ? n.name.getText() : '';

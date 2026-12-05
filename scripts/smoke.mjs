@@ -1620,6 +1620,36 @@ const result = await page.evaluate(async () => {
       ok('v0.9.120: every long manual entry shows a one-line gist (zh/en/ja) with the details folded under 細節; the controls and fonts stay whole; the gists sit on the right entries', tri && has === keys.length && keys.length >= 80 && !lenOk.length && !ctlGist && shut && kbd >= 20, { n: keys.length, has, lenOk, ctlGist, shut, kbd });
       ok('v0.9.120: 細節 opens an entry and 收起 folds it; a search opens the entries it finds (the 細節 button\'s own words are not searched); jumping to an entry from the contents opens it; no version tags are left in the manual', opened && closed && hits > 0 && qOpen && btnHits < 0 && cleared && went && !tags && shortText < 0.35, { opened, closed, hits, qOpen, btnWord, btnHits, cleared, went, tags, shortText });
       hp.classList.add('hidden'); await sleep(20); }
+    { // v0.9.188 使用者要的：「生存之道也要優化查詢模式，查詢要增加相似相近關鍵詞……讓玩家不至於沒輸入進完整正確的關鍵詞就無法獲取教程」「幾大種類的中文分類……盡量用兩個字」
+      const H = XIEYI.Help, T = XIEYI.HELP_TOPICS, hp = document.getElementById('help'); H.setMode('search'); H.find(''); hp.classList.remove('hidden'); await sleep(40);
+      const on = (t) => { const i = H.zhIdx().title[H.norm(t)]; return i !== undefined && !H.items[i].el.classList.contains('nohit'); };   // 三種語言同一個位置是同一條：照中文標題找序號
+      const shown = () => H.items.filter(r => !r.el.classList.contains('nohit')).length, cnt = () => document.getElementById('help-count').textContent;
+      const zhWant = { '血': '命', 'HP': '命', '房子': '小屋', '蓋房子': '小屋', '牆': '磚與窗', '怎麼睡覺': '睡', '鬼': '魄', '復活': '死', '存遊戲': '存檔', '簡單': '難度', '打鐵': '鋼與鎢鋼', '哪裡有鐵': '鋼與鎢鋼', '燒陶': '窯與陶', '釣魚': '垂釣', '去釣魚': '垂釣', '火炬': '日夜' };
+      const zhBad = Object.keys(zhWant).filter(q => !(H.find(q) > 0 && on(zhWant[q]) && /相近/.test(cnt())));
+      const tight = { '鬼': H.find('鬼') === 1, '存遊戲': H.find('存遊戲') <= 3, '簡單': H.find('簡單') <= 3, '晚上': H.find('晚上') <= 4 && on('日夜') };   // 相近詞先比標題與提要：不會把提到小屋、魄的十幾條都拉出來
+      I18N.set('hans'); const hansOk = H.find('睡觉') > 0 && on('睡') && H.find('房子') > 0 && on('小屋'); I18N.set('hant');
+      const prod = T.find(t => t.g === '生產'), pix = [...new Set(prod.subs.flatMap(x => H.topicIdx(x.k)))]; H.find('生產'); const topicHit = pix.length > 5 && pix.every(i => !H.items[i].el.classList.contains('nohit'));
+      const none = H.find('紙飛機九十九') === 0 && H.find('qzxv') === 0 && /沒找到/.test(cnt());
+      H.find('房子'); const hl = window.CSS && CSS.highlights && CSS.highlights.get('help-hit'), hlWords = hl ? [...hl].map(r => r.toString()) : [];
+      const plain = H.find('柴架') > 0 && !/相近/.test(cnt());   // 照打的字就找得到的不寫「含相近詞」
+      const enterTo = {}; for (const [q, want] of [['房子', '小屋'], ['鬼', '魄'], ['存遊戲', '存檔'], ['灶 柴架', '灶']]) { H.find(q); const r = H.best(q); enterTo[q] = !!r && r.title === want; }   // Enter 跳到標題對得上的那一條（房子在第七條，不是第一條）
+      ok('v0.9.188: the manual\'s search knows nearby words — 血/HP find 命, 房子 finds 小屋, 怎麼睡覺 finds 睡 (怎麼 dropped), 鬼 finds 魄, 打鐵/哪裡有鐵 find steel, 燒陶 the kiln — and says 「含相近詞」', !zhBad.length && Object.values(tight).every(Boolean) && hansOk && plain, { zhBad, tight, hansOk, plain });
+      ok('v0.9.188: …a topic\'s name finds every entry filed under it (生產), nonsense still finds nothing, the nearby words are highlighted (小屋 for 房子), and Enter jumps to the entry whose title matches (房子 → 小屋, 鬼 → 魄) rather than the first hit', topicHit && none && hlWords.includes('小屋') && Object.values(enterTo).every(Boolean), { topicHit, n: pix.length, none, hl: hlWords.slice(0, 8), enterTo });
+      EN.set('en'); await sleep(60);
+      const enWant = { 'hp': '命', 'hit points': '命', 'house': '小屋', 'armor': '衣甲', 'how to sleep': '睡', 'teleport': '傳送', 'fishes': '垂釣' };
+      const enBad = Object.keys(enWant).filter(q => !(H.find(q) > 0 && on(enWant[q]))); const enShort = H.find('hp') <= 4;   // hp 照整個字比：不配到 ship
+      H.find('house'); const enEnter = (H.best('house') || {}).title === 'Small rooms';   // 標題是片語：house 跳到 Small rooms（生存之道用的詞 rooms），不是先出現的 Every house has its use
+      EN.set('ja'); await sleep(60);
+      const jaWant = { '体力': '命', 'スクショ': '寫生', '幽霊': '魄', 'かまどの作り方': '灶', '寝る': '睡' };
+      const jaBad = Object.keys(jaWant).filter(q => !(H.find(q) > 0 && on(jaWant[q])));
+      EN.set(''); await sleep(60); H.find('');
+      ok('v0.9.188: …the English and Japanese manuals too (hp, hit points, house, armor, how to sleep, teleport; 体力, スクショ, 幽霊, かまどの作り方); Enter on house goes to Small rooms', !enBad.length && enShort && !jaBad.length && enEnter, { enBad, enShort, jaBad, enEnter });
+      H.setMode('topics'); H.tp = -1; H.renderTopics(); await sleep(40);
+      const cards = [...hp.querySelectorAll('.tcard')], two = T.every(t => [...t.g].length === 2) && cards.length === T.length;
+      const fit = cards.every(c => { const g = c.querySelector('.tg'), sm = c.querySelector('small'), gr = g.getBoundingClientRect(), sr = sm.getBoundingClientRect(); return g.scrollWidth <= g.clientWidth + 1 && gr.right <= sr.left + 1 && g.textContent.length === 2; });
+      const dup = cards.filter(c => { const b = c.querySelector('b'); return b && b.textContent === c.querySelector('.tg').textContent; }).length, prodCard = cards.find(c => c.querySelector('.tg').textContent === '生產');
+      ok('v0.9.188: the ten topic cards are named with two characters (入門、身體、戰鬥……), each fits its column beside the sub-topics, and a card whose name is those two characters (生產) does not repeat it', two && fit && !dup && !!prodCard && !prodCard.querySelector('b'), { two, fit, dup, g: T.map(t => t.g).join(' ') });
+      H.setMode('search'); try { localStorage.removeItem('xieyi.helpmode'); } catch (e) { /* 無痕 */ } hp.classList.add('hidden'); await sleep(20); }
     // 非標準：上回使用者那支第三方的 Switch 類手柄（十六鍵十軸，軸 9 是帽子、閒置 1.2857）
     pads[0] = null; await sleep(120);
     ok('v0.9.74: when the pad goes away the hint bar goes back to the keyboard', PAD.cur === null && PAD.last === 'kb' && /WASD/.test(document.getElementById('keys').textContent));
@@ -7393,7 +7423,7 @@ try {
       const H = XIEYI.Help, hp = document.getElementById('help'); hp.classList.remove('hidden');
       const toc = [...document.querySelectorAll('#help-toc a')].map(x => x.textContent); out.toc = { n: toc.length, has: ['這是什麼', '活下去', '操作', '腳程', '灶', '共工'].every(t => toc.includes(t)) };
       const n1 = H.find('灶 柴架'), vis = [...hp.querySelectorAll('.cols.zh-only p, .cols.zh-only li')].filter(e => !e.classList.contains('nohit')).map(e => e.textContent);
-      out.find = { n1, all: vis.every(t => t.includes('灶') && t.includes('柴架')), count: document.getElementById('help-count').textContent, one: hp.classList.contains('searching'), hl: window.CSS && CSS.highlights && CSS.highlights.get('help-hit') ? CSS.highlights.get('help-hit').size : -1 };
+      out.find = { n1, all: vis.every(t => t.includes('柴架')) && vis.some(t => t.startsWith('灶')), count: document.getElementById('help-count').textContent, one: hp.classList.contains('searching'), hl: window.CSS && CSS.highlights && CSS.highlights.get('help-hit') ? CSS.highlights.get('help-hit').size : -1 };
       const n0 = H.find('紙飛機九十九'); out.none = { n0, h3: [...hp.querySelectorAll('.cols.zh-only h3')].every(h => h.classList.contains('nohit')), count: document.getElementById('help-count').textContent };
       I18N.set('hans'); const hs = H.find('鱼'), ht = H.find('魚'); I18N.set('hant'); out.hans = [hs, ht];
       H.find('紙飛機九十九'); const first = hp.querySelector('.cols.zh-only li[id]') || hp.querySelector('.cols.en-only li[id]'); H.go(first.id); out.go = { cleared: document.getElementById('help-q').value === '' && !first.classList.contains('nohit'), flash: first.classList.contains('flash') };

@@ -893,11 +893,12 @@ body.padlast .maphead .padhint { display: inline; }
 #help .tcrumbs .sep { margin: 0 8px; color: var(--dim); }
 #help .tcrumbs .tback { margin-left: auto; }
 #help .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-#help .tcard { display: grid; grid-template-columns: 54px 1fr; column-gap: 12px; align-items: center; text-align: left; margin: 0; padding: 12px 14px; background: #fbf4e3; color: var(--ink); border: 1.5px solid rgba(28,26,23,.45); }
+#help .tcard { display: grid; grid-template-columns: calc(66px * var(--fs, 1)) 1fr; column-gap: 12px; align-items: center; text-align: left; margin: 0; padding: 12px 14px; background: #fbf4e3; color: var(--ink); border: 1.5px solid rgba(28,26,23,.45); }
 #help .tcard:hover { background: #f4e9d2; color: var(--ink); border-color: var(--red); }
-#help .tcard .tg { grid-row: 1 / 3; font: 42px/54px var(--font); text-align: center; }
+#help .tcard .tg { grid-row: 1 / 3; font: 30px/54px var(--font); text-align: center; white-space: nowrap; letter-spacing: 1px; }   /* v0.9.188：大類兩個字（原本一個字 42 點）；左欄照字級放寬（上一條的 calc），130% 也擺得下 */
 #help .tcard b { font: 21px var(--font); }
 #help .tcard small { font: 13px/1.5 var(--ui); color: var(--ink-2); }
+#help .tcard.one small { grid-row: 1 / 3; font-size: 14px; }   /* v0.9.188：名字就是那兩個字的（生產、居所……），細類列在兩個字旁邊、上下置中 */
 #help .tsubs { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
 #help .tsub { padding: 10px 12px 12px; background: #fbf4e3; border: 1.5px solid rgba(28,26,23,.35); }
 #help .tsubh { display: flex; width: 100%; align-items: baseline; gap: 10px; margin: 0 0 8px; padding: 0 0 6px; background: none; color: var(--ink); border: 0; border-bottom: 1px solid rgba(28,26,23,.25); border-radius: 0; text-align: left; font: 20px var(--font); }
