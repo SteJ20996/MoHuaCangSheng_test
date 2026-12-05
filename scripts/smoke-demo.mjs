@@ -112,6 +112,10 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
   // 生存之道的專題：每一個細類都點得到東西
   { const Help = XIEYI.Help, T = Help.topics(), bl = []; for (const gr of T) { for (const k of ['zh', 'en', 'ja']) if (!String(gr[k] || '').trim() || bad(gr[k]).length) bl.push(gr.g + ':' + k); for (const sub of gr.subs) for (const k of ['zh', 'en', 'ja']) if (!String(sub[k] || '').trim() || bad(sub[k]).length) bl.push(gr.g + '/' + (sub.zh || '?') + ':' + k); }
     ok('help topics: every listed topic and subtopic has entries and a clean name in zh/en/ja', !RAW ? !bl.length && T.every(t => t.subs.every(x => Help.topicIdx(x.k).length)) : true, { bl: bl.slice(0, 12), n: T.length }); }
+  { // v0.9.188：生存之道檢索的相近詞，試玩不用後面那張（game.js 的 HELP_LATE；打包時整張剪成空字串，?demo=1 也不用）
+    const Help = XIEYI.Help, words = Help.rings ? Help.rings().flat() : [], late = ['快速移動', '傳送點', '最終魔王', '首領', '排行榜', '人魚'].map(w => Help.norm(w)).filter(w => words.includes(w));
+    document.getElementById('help').classList.remove('hidden'); Help.setMode('search'); const hits = ['快速移動', '首領', '排行榜'].map(q => Help.find(q)), home = Help.find('房子'); Help.find(''); document.getElementById('help').classList.add('hidden');
+    ok('v0.9.188: the manual\'s nearby words in the demo leave out the later table (快速移動、首領、排行榜 find nothing) and still work for what the demo has (房子 → 小屋)', !late.length && hits.every(n => n === 0) && words.length > 100 && home > 0, { late, hits, home, n: words.length }); }
 
   // 地點與碑
   found.length = 0; const places = (w.places || []).slice(), readOut = [];
