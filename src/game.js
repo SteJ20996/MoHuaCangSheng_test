@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.109';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.110';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -107,6 +107,7 @@
   const ZI_WAIT = 10;   // v0.9.141 使用者定：指著同一個字塊幾息才浮出介紹
   const WEI_TOASTS_MAX = 16;   // v0.9.170 地維的動畫演著時壓著的提示，跟存檔一起存的最多幾則
   const SLIP_MAX = 4, MEET_MS = 6500, MARK_HUD_MS = 500;
+  const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#flipbar'];   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點；v0.10.110 紙背守紙那一條（#flipbar）也算要緊的介面
   const MARK_BOX = ['talk', 'warn', 'seaask', 'fogask', 'takeask', 'read', 'namebox', 'bossask', 'toss'];   // v0.9.191 使用者：「下一版修紙籤讓開說話框」——畫面裡這幾種框（說話、問答小籤、警告、讀物、取名、魔王的地界、扔）開著時，紙籤、名籤、題字擺在框外；v0.9.192 只算貼在畫面裡的（.scene／.tag），置中的不算
   let markBoxObs = null;   // v0.9.191 框打開、擺好、翻頁、關上：紙籤下一幀就重量重擺（不等 MARK_HUD_MS；停著也擺）   // v0.9.173 使用者選辛1、丙2、己1：身旁的小紙籤最多疊幾張、名籤留多久（毫秒）、介面的位置多久量一次
   const TALK_PER_PAGE = 2, TALK_PAGE_W = 170;   // v0.9.171 使用者選甲2：說話一頁最多兩段；兩段加起來太長（字數，西文四字算一字）就各成一頁
@@ -182,7 +183,7 @@
       '<p>Carry a <b>pot</b> (two iron) and a <b>steamer</b> (one iron, two bamboo), and a blazing stove gets an extra column: boil porridge and stew, steam rice and cakes. Each dish of the five grains gives a small <b>meal</b> buff, and you have one meal at a time.</p><p>Eat it with meat, fish, fruit or fermented beans within a double-hour and it counts as <b>harmony</b>: that meal lasts half again as long.</p><p>All of this is in the <b>Almanac</b> at the top right (<kbd>K</kbd>), to look up any time; The Way to Survive has it too.</p>']
   ] };
   const CLAY_P = 0.3, CLAY_BOG_P = 0.5, JAR_SLOTS = 12;
-  const ACH_SCAN = 2, ACH_POP_MS = 5000, ACH_FISH = ['何羅魚', '鰼鰼魚', '冉遺魚', '鯥', '赤鱬', '文鰩魚', '陵魚'];   // 成就（v0.9.54）：幾息看一次狀態、通知停多久、山海魚譜那七種
+  const ACH_SCAN = 2, ACH_POP_MS = 5000, ACH_WAIT_MS = 10000, ACH_FISH = ['何羅魚', '鰼鰼魚', '冉遺魚', '鯥', '赤鱬', '文鰩魚', '陵魚'];   // 成就（v0.9.54）：幾息看一次狀態、通知停多久、山海魚譜那七種
   // v0.9.69 字民與村（使用者定，docs/DAILY.md〈五十四〉）：用屋子寫《說文》的會意字。字與偏旁只收繁簡一體、原文核過的（四部叢刊本《說文解字》，Kanripo KR1j0018）。
   // 字的效果哪裡都寫得成；字民只在本島廢村的「村地」（村井方圓 CUN_R 格）出來、住下
   const CUN_R = 20, XIU_T = 3, XIU_STA = 2, XIU_SAN = 0.1, XIU_TREES = '木林柘', MOON_ALT = 0.05, MOON_ILLUM = 0.2, ZI_LEAVE = 3, ZI_GROW = 0.1, ZI_RAIN = 6, ZI_RAIN_FX = 14, ZI_NEAR = 40;
@@ -3228,7 +3229,7 @@
     hudRects() {   // v0.9.172 框盡量不蓋住的介面：紅印、命條、身上那幾格、右上的時辰與地圖、那排鈕、正上方的下一步、底下那幾排
       const out = [];
       for (const q of ['#seal', '#vitals', '#wornwrap', '#status', '#mapwrap', '#soulring', '#topright .hudbtns', '#btn-next', '#bottom', '#totemswitch', '#sd-dock', '#sd-save']) for (const e of document.querySelectorAll(q)) {
-        if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 0 && r.height > 0) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom });
+        if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 0 && r.height > 0) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: q });
       }
       return out;
     }
@@ -8750,14 +8751,52 @@
       for (const id of got) this.achQ.push(id); this.achNext();
     }
     achNext() { if (this.achShowing || !this.achQ.length) return; if (ACH.steamOn && ACH.steamOn()) { this.achQ.length = 0; return; }   // v0.9.76：Steam 自己會跳
+      if (this.achWait(this.achQ[0])) { clearTimeout(this.achWaitT); this.achWaitT = setTimeout(() => this.achNext(), 400); return; }   // v0.9.193 觸控上題字還在：晚一點跳；v0.9.194 電腦上會壓到題字也晚一點跳
       const x = this.achQ.shift(); if (x && x.many) this.achPop(null, x.many); else this.achPop(x); }
-    achPop(id, many) {   // 成就的通知：一個一個來，一個五息；補記的一次列出名字
-      const box = $('achpops'); if (!box) return;
+    achEl(id, many) {   // v0.9.194 從 achPop 拆出來：成就小籤長什麼樣（achProbe 先量也用這個）
       const a = id && ACH.BY[id], el = document.createElement('div'); el.className = 'achpop';
       if (a) el.innerHTML = ACH.seal(a.id, true, a.ch) + '<span class="ach-text"><small>' + tr('成就', 'Achievement', '実績') + '</small><b>' + esc(ACH.nameOf(a)) + '</b><span>' + esc(ACH.descOf(a)) + '</span></span>';
       else el.innerHTML = '<span class="ach-seal" data-han>記</span><span class="ach-text"><small>' + tr('補記成就 ' + many.length + ' 個', EN.pl(many.length, 'achievement') + ' recorded late', '実績を ' + many.length + ' 件まとめて記録') + '</small><b>' + many.map(k => esc(ACH.nameOf(ACH.BY[k]))).join(tr('、', ', ', '、')) + '</b><span>' + tr('這一局早先做到的，記上了。見聞錄「成就」那一頁看得到全部。', 'Things you did earlier in this game, now recorded. The Achievements page of the journal lists them all.', 'この一局でこれまでに成し遂げたことを記録した。見聞録の「実績」のページですべて見られる。') + '</span></span>';
-      box.appendChild(el); if (a) ACH.paint(el); this.achShowing = true; try { SFX.learn(); } catch (e) { /* 靜音也行 */ }
+      return el;
+    }
+    achPop(id, many) {   // 成就的通知：一個一個來，一個五息；補記的一次列出名字
+      const box = $('achpops'); if (!box) return;
+      const a = id && ACH.BY[id], el = this.achEl(id, many);
+      box.appendChild(el); if (a) ACH.paint(el); this.achShowing = true; this.achPlace(); try { SFX.learn(); } catch (e) { /* 靜音也行 */ }
       setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.achShowing = false; this.achNext(); }, 500); }, a ? ACH_POP_MS : ACH_POP_MS + 2000);
+    }
+    achWait(x) {   // v0.9.193 觸控上題字還在畫面上時，成就晚一點跳（最多等 ACH_WAIT_MS）：手機畫面小，大的題字、名籤、紙籤加上成就一起跳，怎麼擺都會蓋到別的（使用者：「下一版修提示重疊」）
+      const ev = (this.marks || []).filter(m => m.k === 'event' && !m.gone);
+      if (!ev.length) { this.achWaitAt = 0; return false; }
+      const now = performance.now(); if (!this.achWaitAt) this.achWaitAt = now; if (now - this.achWaitAt > ACH_WAIT_MS) { this.achWaitAt = 0; return false; }
+      const tb = $('tp-btns'); if (tb && tb.getClientRects().length && !tb.closest('.hidden')) return true;
+      const r = this.achProbe(x); if (!r) { this.achWaitAt = 0; return false; }   // v0.9.194 電腦上有地方讓，照舊馬上跳——除非跳出來就壓在還沒淡掉的題字上（紙背剛下來那一刻量到的：英文的題字擺好以後成就才跳，壓住題字右下角一成五，沒到題字重擺的兩成）
+      const ov = (m) => m.l === undefined ? 0 : Math.max(0, Math.min(r.right, m.l + m.w) - Math.max(r.left, m.l)) * Math.max(0, Math.min(r.bottom, m.t + m.h) - Math.max(r.top, m.t));
+      if (ev.some(m => ov(m) > 0.05 * Math.min(r.width * r.height, m.w * m.h))) return true;
+      this.achWaitAt = 0; return false;
+    }
+    achProbe(x) {   // v0.9.194 成就小籤跳出來會在哪裡：看不見地擺上去量一下就拿掉（不帶進場的動畫，量的是停下來的位置）
+      const box = $('achpops'); if (!box || this.achShowing || !x) return null;
+      let el = null; try { el = this.achEl(x.many ? null : x, x.many); el.style.visibility = 'hidden'; el.style.animation = 'none'; box.appendChild(el); const r = viewRect(el); return r.width > 1 && r.height > 1 ? r : null; } catch (e) { return null; } finally { if (el) el.remove(); }
+    }
+    achPlace() {   // v0.9.193 觸控上成就小籤讓開觸控鈕（使用者：「下一版修提示重疊」——手機上原本擱在右下，字壓在「造」「吃」底下）：原處、觸控鈕正上方、鈕的左邊，挑蓋得最少的（觸控鈕與提示的字算重）；電腦上不挪，畫面裡的提示自己會讓開它
+      const box = $('achpops'); if (!box) return; box.style.transform = ''; if (!box.children.length) return;
+      const a = viewRect(box); if (a.width < 2 || a.height < 2) return;
+      const [W, H] = viewWH(), z = parseFloat(getComputedStyle(box).zoom) || 1, P = 8;
+      const rects = (sel) => [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length && !e.closest('.hidden')).map(e => viewRect(e)).filter(r => r.width > 1 && r.height > 1);
+      const btn = rects('#tp-btns button'); if (!btn.length) return;
+      const hudR = rects('#status, #mapwrap, #jingbeads, #courlabel, #topright .hudbtns, #companions, #debuffs, #hold, #bottom > *, #vitals, #wornwrap, #btn-next, #bars-top, #sd-save, #sd-dock, #tp-stick');
+      const marks = (this.marks || []).filter(m => !m.gone && m.l !== undefined).map(m => ({ left: m.l, top: m.t, right: m.l + m.w, bottom: m.t + m.h }));
+      const ov = (q, r) => Math.max(0, Math.min(q.r, r.right) - Math.max(q.l, r.left)) * Math.max(0, Math.min(q.b, r.bottom) - Math.max(q.t, r.top));
+      const cand = [[0, 0]];
+      { const B = btn.reduce((u, r) => ({ left: Math.min(u.left, r.left), top: Math.min(u.top, r.top), right: Math.max(u.right, r.right), bottom: Math.max(u.bottom, r.bottom) })); cand.push([0, B.top - P - a.bottom], [B.left - P - a.right, 0], [B.left - P - a.right, B.bottom - a.bottom], [B.left - P - a.right, B.top - P - a.bottom]); }
+      let best = null;
+      for (const [dx, dy] of cand) {
+        const q = { l: a.left + dx, t: a.top + dy, r: a.right + dx, b: a.bottom + dy }; if (q.l < 4 || q.t < 4 || q.r > W - 4 || q.b > H - 4) continue;
+        const c = btn.reduce((n, r) => n + ov(q, r) * 3, 0) + marks.reduce((n, r) => n + ov(q, r) * 3, 0) + hudR.reduce((n, r) => n + ov(q, r), 0) + (Math.abs(dx) + Math.abs(dy)) * 2;   // 觸控鈕與提示的字蓋到算三倍，別的介面一倍，挪得遠一點點扣
+        if (!best || c < best[0]) best = [c, dx, dy];
+      }
+      if (best && (best[1] || best[2])) { box.style.transform = 'translate(' + (best[1] / z).toFixed(1) + 'px, ' + (best[2] / z).toFixed(1) + 'px)'; this.markHudAt = 0; }   // 紙籤、名籤、題字照新的位置讓開
     }
     toast(title, body, ms, opt) {   // v0.9.173 opt 說這一則長在畫面的哪裡（見 markPut()）；不給就是從你身旁浮起的小紙籤
       if (this.cine || (this.weiWant && this.weiOn())) { (this.weiToasts = this.weiToasts || []).push([title, body, ms, this.markKeep(opt)]); return; }   // v0.9.168 地維的動畫演著（或要演）的時候先壓著，演完一起跳
@@ -8852,7 +8891,7 @@
       if (!this.markHudAt || now - this.markHudAt > MARK_HUD_MS) {
         this.markHudAt = now; const out = this.hudRects();
         for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut', '#flipbar']) for (const e of document.querySelectorAll(q)) {
-          if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: q });
+          if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: q, txt: MARK_TXT.indexOf(q) >= 0 });   // v0.9.193 成就、正上方的提示、引路框也有字要讀：跟開著的框一樣重；觸控鈕次之
         }
         const v = $('vitals'), vu = v && !v.closest('.hidden') && this.unionRect(v); if (vu) out.push(Object.assign(vu, { sel: '#vitals*' }));   // 命條底下的名字與數字伸出 #vitals 外面
         for (const id of MARK_BOX) {   // v0.9.191 開著的框（連同伸出框頂的標題籤），外面再留四點
@@ -8862,6 +8901,7 @@
           const h = pn.querySelector(':scope > h2'); if (h && h.getClientRects().length) { const q = viewRect(h); u = { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) }; }
           out.push({ l: u.l - 4, t: u.t - 4, r: u.r + 4, b: u.b + 4, sel: '#' + id, box: true });
         }
+        for (const q of out) if (MARK_MID.indexOf(q.sel) >= 0) q.tap = true;   // v0.9.193 五維、六甲、「下一步」、觸控鈕：比別的介面要緊，蓋到算重一點（還是比蓋到別張提示的字輕）
         this.markHudList = out;
       }
       return this.markHudList || [];
@@ -8891,11 +8931,18 @@
       for (const l0 of xs) for (const t0 of ys) {   // 右、左、上、下，越過你，再畫面兩邊與上下：蓋住那一格、你最重，兇物、介面照蓋住的面積扣，再看挪了多少、離那一格多遠
         const l = cl(l0, M, W - w - M), t = cl(t0, M, H - h - M), moved = Math.abs(l - l0) + Math.abs(t - t0);
         const hits = keep.reduce((n, [x, y, rr, wt]) => n + (x + rr > l && x - rr < l + w && y + rr > t && y - rr < t + h ? wt : 0), 0) * 1000
-          + hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? (q.box ? 6000 + ow * oh * 2 : 1500 + ow * oh * 0.5) : 0); }, 0)   // v0.9.191 開著的框更重
-          + (avoid || []).reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? 2000 + ow * oh * 0.5 : 0); }, 0);
+          + hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? (q.box || q.txt ? 6000 + ow * oh * 2 : q.tap ? 3000 + ow * oh : 1500 + ow * oh * 0.5) : 0); }, 0)   // v0.9.191 開著的框更重；v0.9.193 成就、提示、引路框跟框一樣重，觸控鈕次之
+          + (avoid || []).reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? 3000 + ow * oh * 1.5 : 0); }, 0);   // v0.9.193 別張提示的字比介面重
         const sc = hits + moved + Math.hypot(l + w / 2 - sx, t + h / 2 - sy) * 0.3; if (!best || sc < best[2]) best = [l, t, sc];
       }
-      return [best[0], best[1]];
+      return [best[0], best[1], best[2]];   // v0.9.193 連分數一起給：markPlaceBest() 比不同寬的哪一個蓋得少
+    }
+    markPlaceBest(m, sx, sy, ts, pin, me, hud, avoid) {   // v0.9.193 題字照原本的寬擺不進空處（蓋到介面或別張提示）：試窄一點的寬——字照舊大小、行數變多——挑蓋得最少的那一個（使用者：「下一版修提示重疊」，手機上英文的題字原本蓋到五維與六甲）
+      const el = m.el, z = this.markZoom(performance.now()); el.style.maxWidth = ''; this.markSize(m);
+      let best = null; const one = () => { const [l, t, sc] = this.markPlace(sx, sy, ts, m.w, m.h, pin, me, hud, avoid); if (!best || sc < best.sc - 1) best = { l, t, sc, mw: el.style.maxWidth }; return sc; };
+      if (one() >= MARK_CLASH) { const w0 = m.w; for (const k of MARK_NARROW) { const w = Math.round(w0 * k); if (w < MARK_MIN_W) break; el.style.maxWidth = (w / z) + 'px'; this.markSize(m); if (one() < MARK_CLASH) break; } }
+      if (el.style.maxWidth !== best.mw) { el.style.maxWidth = best.mw; this.markSize(m); }
+      return [best.l, best.t];
     }
     tickMarks(force, dt) {   // 每幀（或擺了新的一張）：倒數、紙籤跟著你、名籤跟著牠、題字跟著那一格；線與圈畫在 #marks-svg。dt：遊戲走了幾息（停著是 0）
       const sv = $('marks-svg'); if (!sv) return;
@@ -8927,12 +8974,15 @@
             let top = Infinity, bot = -Infinity; pos.forEach(([, t], i) => { top = Math.min(top, t); bot = Math.max(bot, t + own[i].h); });
             const d = top < M ? M - top : bot > H - M ? H - M - bot : 0; if (d && bot - top <= H - 2 * M) for (const q of pos) q[1] += d;
           }
-          pos.forEach(([l, t], i) => {   // v0.9.181 補：介面照蓋住這張的多少算（擦到邊一點算一點、整張壓在底下算滿），不再只數碰到幾個；別的名籤、題字照舊碰到就整張算
-            const m = own[i], a = { l, t, w: m.w, h: m.h }, A = Math.max(1, m.w * m.h); if (l < M || l + m.w > W - M || t < M || t + m.h > H - M) { n += 10; out++; }
-            for (const q of hud) if (hit(a, q)) n += (q.box ? 10 : 3) * Math.min(1, 0.25 + (Math.min(l + m.w, q.r) - Math.max(l, q.l)) * (Math.min(t + m.h, q.b) - Math.max(t, q.t)) / A);   // v0.9.191 開著的框（說話、問答）比別的介面重：寧可擦到觸控鈕，也不壓在要讀的框上
-            n += was.filter(q => hit(a, q)).length * 3;
-          });
-          const key = side + ',' + dir, sc = n * 100 + (side < 0 ? 1 : 0) + (dir < 0 ? 2 : 0) + (side ? 0 : 4) - (this.slipAt === key ? 50 : 0); if (!best || sc < best[0]) best = [sc, pos, key, out];   // 跟上一幀同一邊的多算一點：兩邊一樣擠時不來回跳
+          for (const k of side ? [0, -1, 1, -2, 2] : [0]) {   // v0.9.193 兩旁那一疊也試整疊往上、往下挪一兩格（每格 24 點，挪了扣一點）：擠在題字邊上時，挪一點就不壓到它的字
+            const sp = pos.map(([l, t]) => [l, t + k * 24]); let n = 0, out = 0;
+            sp.forEach(([l, t], i) => {   // v0.9.181 補：介面照蓋住這張的多少算（擦到邊一點算一點、整張壓在底下算滿），不再只數碰到幾個；別的名籤、題字照舊碰到就整張算
+              const m = own[i], a = { l, t, w: m.w, h: m.h }, A = Math.max(1, m.w * m.h); if (l < M || l + m.w > W - M || t < M || t + m.h > H - M) { n += 10; out++; }
+              for (const q of hud) if (hit(a, q)) n += (q.box ? 10 : q.txt ? 8 : q.tap ? 5 : 3) * Math.min(1, 0.25 + (Math.min(l + m.w, q.r) - Math.max(l, q.l)) * (Math.min(t + m.h, q.b) - Math.max(t, q.t)) / A);   // v0.9.191 開著的框（說話、問答）比別的介面重：寧可擦到觸控鈕，也不壓在要讀的框上；v0.9.193 成就、提示也有字要讀，觸控鈕次之
+              for (const q of was) if (hit(a, q)) { const o = (Math.min(l + m.w, q.r) - Math.max(l, q.l)) * (Math.min(t + m.h, q.b) - Math.max(t, q.t)); n += 8 * Math.min(1, 0.25 + o / Math.max(1, Math.min(A, (q.r - q.l) * (q.b - q.t)))); }   // v0.9.193 別張名籤、題字照蓋住多少算，比介面重（原本只數碰到幾張：蓋住半張題字跟擦到一角一樣）
+            });
+            const sd = side + ',' + dir, key = sd + ',' + k, sc = n * 100 + Math.abs(k) * 15 + (side < 0 ? 1 : 0) + (dir < 0 ? 2 : 0) + (side ? 0 : 4) - (this.slipAt === key ? 50 + Math.abs(k) * 15 : this.slipAt && this.slipAt.startsWith(sd + ',') ? 30 : 0); if (!best || sc < best[0]) best = [sc, sp, key, out];   // 跟上一幀同一邊的多算一點：兩邊一樣擠時不來回跳；已經挪開的那一處不再扣「挪了」那一點（v0.9.193：框關了紙籤留在原處，不跳回去——照 v0.9.191 的規矩）
+          }
         }
         this.slipAt = best[2]; own.forEach((m, i) => { put(m, best[1][i][0], best[1][i][1]); ownB.push(box(m)); });
         const live = own.filter(m => !m.gone); if (best[3] && live.length > 1 && live.length === own.length) this.unmark(live[0], true);   // v0.9.181 補：一疊比畫面還高、怎麼擺都有一張出了畫面：最舊的先淡掉（最新的留著；一次淡一張，淡完重擺再看）
@@ -8984,8 +9034,12 @@
         }
         const lift = ts * 0.55 + 20; let l = cl(sx - m.w / 2, M, W - M - m.w), t = sy - lift - m.h, up = true;
         if (!free(l, t)) {   // 頭上擋到你、介面或別張名籤：線拉長一點往上、往下，或往兩邊挪；都擋到就挑擋得最少的
-          let best = null; const cost = (ll, tt) => { const b = { l: ll, t: tt, w: m.w, h: m.h }; return (ll < M || tt < M || ll + m.w > W - M || tt + m.h > H - M ? 50 : 0) + (hit(b, meBox) ? 40 : 0) + (hud.filter(q => hit(b, q)).length + tags.filter(q => hit(b, q)).length + oth.filter(q => hit(b, q)).length) * 3; };
-          for (const k of [0, 1, 2, 3, 4]) for (const dir of [1, -1]) for (const dx of [0, -0.5, 0.5, -0.9, 0.9]) {
+          let best = null; const A = Math.max(1, m.w * m.h), ovr = (b, q) => Math.max(0, Math.min(b.l + b.w, q.r) - Math.max(b.l, q.l)) * Math.max(0, Math.min(b.t + b.h, q.b) - Math.max(b.t, q.t));
+          const cost = (ll, tt) => { const b = { l: ll, t: tt, w: m.w, h: m.h }; let c = (ll < M || tt < M || ll + m.w > W - M || tt + m.h > H - M ? 50 : 0) + (hit(b, meBox) ? 40 : 0);   // v0.9.193 照蓋住的面積算（原本只數碰到幾個：蓋住整張題字跟擦到一顆鈕一樣，英文的名籤就蓋在題字正中）
+            for (const q of hud) if (hit(b, q)) { const f = ovr(b, q) / A; c += q.box || q.txt ? 4 + 12 * Math.max(f, ovr(b, q) / Math.max(1, (q.r - q.l) * (q.b - q.t))) : q.tap ? 2 + 8 * f : 1 + 4 * f; }   // 介面：擦到邊一點、整張壓上去五點；成就、提示、開著的框跟別張提示一樣重，觸控鈕次之
+            for (const q of tags.concat(oth)) if (hit(b, q)) { const a = ovr(b, q); c += 4 + 12 * Math.max(a / A, a / Math.max(1, (q.r - q.l) * (q.b - q.t))); }   // 別張提示的字比介面重：蓋住牠的多少、或自己被蓋住多少，取大的
+            return c; };
+          for (const k of [0, 1, 2, 3, 4, 5, 6, 7]) for (const dir of [1, -1]) for (const dx of [0, -0.5, 0.5, -0.9, 0.9]) {   // v0.9.193 線可以拉到七段：近處都擠時往遠一點找空處
             const ll = cl(sx - m.w / 2 + dx * m.w, M, W - M - m.w), tt = dir > 0 ? sy - lift - m.h - k * 34 : sy + lift + k * 34, bx = cl(sx, ll + 10, ll + m.w - 10), by = dir > 0 ? tt + m.h : tt;
             let cross = 0; for (let i = 1; i < 8; i++) { const x = bx + (sx - bx) * i / 8, y = by + (sy - by) * i / 8; if (x > meBox.l && x < meBox.r && y > meBox.t && y < meBox.b) cross = 5; }   // 線穿過你也不好
             const c = (cost(ll, tt) + cross) * 1000 + k * 34 + Math.abs(dx) * m.w + (dir < 0 ? 20 : 0);
@@ -9008,8 +9062,9 @@
         if (r) { const x = r.left + r.size / 2, y = r.top + r.size / 2; if (x >= 0 && x <= W && y >= 0 && y <= H) { sx = x; sy = y; ts = r.size; pin = true; } }
         let l = m.dx === undefined || m.pin !== pin ? undefined : sx + m.dx, t = l === undefined ? undefined : sy + m.dy;
         const box = l === undefined ? null : { l, t, w: m.w, h: m.h };
-        if (!box || l < M - 2 || t < M - 2 || l + m.w > W - M + 2 || t + m.h > H - M + 2 || (hit(box, meBox) && now - (m.placedAt || 0) > 600)) {
-          [l, t] = this.markPlace(sx, sy, ts, m.w, m.h, pin, me, hud, ownB.concat(placedS, tags, evNow)); m.dx = l - sx; m.dy = t - sy; m.pin = pin; m.placedAt = now;   // v0.9.174 擺的時候也讓開紙籤、名籤與別張題字
+        const under = box && now - (m.placedAt || 0) > 900 ? hud.reduce((n, q) => n + (q.box || q.txt ? Math.max(0, Math.min(q.r, l + m.w) - Math.max(q.l, l)) * Math.max(0, Math.min(q.b, t + m.h) - Math.max(q.t, t)) : 0), 0) : 0;   // v0.9.193 擺好以後才跳出來的成就、框蓋住它兩成以上：重擺
+        if (!box || l < M - 2 || t < M - 2 || l + m.w > W - M + 2 || t + m.h > H - M + 2 || (hit(box, meBox) && now - (m.placedAt || 0) > 600) || under > 0.2 * m.w * m.h) {
+          [l, t] = this.markPlaceBest(m, sx, sy, ts, pin, me, hud, ownB.concat(placedS, tags, evNow)); m.dx = l - sx; m.dy = t - sy; m.pin = pin; m.placedAt = now;   // v0.9.174 擺的時候也讓開紙籤、名籤與別張題字
         }
         put(m, l, t); evNow.push({ l, t, r: l + m.w, b: t + m.h });
         if (pin) {

@@ -1153,7 +1153,9 @@ const result = await page.evaluate(async () => {
   ok('stele raises stamina cap', p.staMax === sm + 10, p.staMax);
   { const el = (id) => document.getElementById(id), rd = el('read'), stTxt = el('read-text').textContent, toastS = [...document.querySelectorAll('.toast')].some(t => /碑文/.test(t.textContent));
     ok('v0.9.172 (user picked 戊1): reading a stele opens the reading box (碑文 and its words) instead of a fading banner, and the game waits', !hidden('read') && el('read-title').textContent === '碑文' && stTxt.trim().length > 10 && !toastS && g.panelOpen(), [el('read-title').textContent, stTxt.slice(0, 30)]);
-    g.closeRead(); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(90); g.readStele({ x: st.x, y: st.y });
+    g.closeRead(); g.renderer.camX = p.rx + 0.5; g.renderer.camY = p.ry + 0.5; await sleep(90);
+    await until(() => { const q = g.tileRect(st.x, st.y); return !!q && q.left > 0 && q.top > 0 && q.left + q.size < innerWidth && q.top + q.size < innerHeight; }, 2000);   // v0.9.194 補穩：機器忙時鏡頭還沒追上，碑不在畫面裡框就照規矩置中（頭一輪就這樣錯過一次）
+    g.readStele({ x: st.x, y: st.y });
     const r0 = g.tileRect(st.x, st.y), S0 = rd.tagS, mk = rd.querySelector('.ask-marks').innerHTML, pn = rd.querySelector('.panel').getBoundingClientRect(), cx = r0.left + r0.size / 2, cy = r0.top + r0.size / 2;
     ok('v0.9.172: …the box stands next to the stele (not over it), an ink line to a red dashed ring on the stele; E／Esc close it', rd.classList.contains('tag') && !!(S0 && S0.at) && Math.hypot(S0.at.sx - cx, S0.at.sy - cy) < r0.size * 0.6 && /stroke="#b4392a"[^>]*stroke-dasharray/.test(mk) && /<path d="M/.test(mk) && !(cx > pn.left && cx < pn.right && cy > pn.top && cy < pn.bottom), [S0 && S0.at, mk.slice(0, 90)]);
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })); await sleep(30);
@@ -3907,6 +3909,7 @@ const result = await page.evaluate(async () => {
     const keepLS = localStorage.getItem(A.KEY), keepTest = g.test, keepS = window.XIEYI_STEAM, keepT = g.achT; localStorage.removeItem(A.KEY); A.reload(); g.achT = -1e9;   // v0.9.63：每兩息的補記掃描別在這幾項中間跑（紀錄清空了，一掃就把讀檔看得出的全解鎖）
     const sent = []; window.XIEYI_STEAM = { unlock: (id) => sent.push(id), sync: (l) => sent.push('sync:' + l.length) };
     g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';   // 先前的測試解鎖、還排著的通知清掉
+    for (const m of g.marks || []) m.el.remove(); g.marks = []; g.achWaitAt = 0;   // v0.9.194 先前的測試留在畫面上的題字也清掉：電腦上成就會壓到還沒淡掉的題字時晚一點跳
     g.test = true; const inTest = g.ach('KILN'); g.test = keepTest;
     const first = g.ach('KILN'), again = g.ach('KILN'); await sleep(80);
     const rec = JSON.parse(localStorage.getItem(A.KEY) || '{}'), pop = document.getElementById('achpops').textContent;
@@ -4642,7 +4645,7 @@ const result = await page.evaluate(async () => {
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.x = p.rx = keep.x; p.y = p.ry = keep.y; E.px = p.x; E.py = p.y; }
   // ============ v0.9.76：連上 Steam 時遊戲裡不另跳成就通知；「無經」寫明代價 ============
-  { const A = window.ACH, keepS = window.XIEYI_STEAM, box = document.getElementById('achpops'), pop = (st) => { window.XIEYI_STEAM = { unlock: () => 0, sync: () => 0, state: () => st }; g.achQ.length = 0; g.achShowing = false; box.innerHTML = ''; g.achQ.push('FIRE'); g.achNext(); return { shown: box.children.length, left: g.achQ.length }; };
+  { const A = window.ACH, keepS = window.XIEYI_STEAM, box = document.getElementById('achpops'), pop = (st) => { window.XIEYI_STEAM = { unlock: () => 0, sync: () => 0, state: () => st }; g.achQ.length = 0; g.achShowing = false; box.innerHTML = ''; for (const m of g.marks || []) m.el.remove(); g.marks = []; g.achWaitAt = 0; g.achQ.push('FIRE'); g.achNext(); return { shown: box.children.length, left: g.achQ.length }; };
     const on = pop('on'), off = pop('no-steam'); window.XIEYI_STEAM = keepS; g.achQ.length = 0; g.achShowing = false; box.innerHTML = '';
     ok('v0.9.76: with Steam on the game shows no achievement popup of its own (Steam\'s overlay does) and drops the queue; with Steam off it still shows', on.shown === 0 && on.left === 0 && off.shown === 1, { on, off });
     ok('v0.9.76: 無經 says what it costs — the layer stays and every later boss and 共工 is stronger (Chinese and English)', /往後的大魔王與共工都更強/.test(A.BY.NOJING.desc) && /never fades: every later great demon, and Gonggong, will be stronger/.test(A.BY.NOJING.enDesc)); }
@@ -7309,7 +7312,7 @@ const result = await page.evaluate(async () => {
         { // v0.10.81 結局畫面第二版（使用者：「终局视频可以做得更生动一些 漂亮一些」）：大字像一筆寫出來、朱印隨後蓋上；鏡頭、光、花瓣這些新東西演完全程不出錯
           const r81 = {}; CH2_END.play(g, 'fan', () => { }, () => { });
           const ttl = () => document.querySelector('#ch2end-text .ttl b'), seal = () => document.querySelector('#ch2end-text .ttl .seal'), mask = () => { const b = ttl(); return b ? (b.style.maskImage || b.style.webkitMaskImage || '') : ''; };
-          CH2_END.seek(7.75); await sleep(60); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5;
+          for (let i = 0; i < 5 && !r81.writing; i++) { CH2_END.seek(7.75); await sleep(60); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5; }   // v0.10.110 補穩：剛開演那幾幀畫地圖很重，機器忙時跳到 7.75 息、等 60 毫秒再看，看到時可能已寫完（寫的那一筆只有一息）；沒抓到就再跳一次
           CH2_END.seek(9.0); await sleep(60); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01;
           CH2_END.stop(); g.paused = paused0;
           for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ { CH2_END.seek(s9); await sleep(20); } r81[kind] = CH2_END.on; CH2_END.stop(); g.paused = paused0; }
@@ -10524,6 +10527,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        { const t0 = performance.now(); while (!(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent || '')) && performance.now() - t0 < 7000) await sleep(100); }   // v0.9.194 補穩：開局五息後浮起的「聽說島上有一座塔」先等它出來（下面清掉）——它若在量的那幾息裡才浮起，整疊紙籤被推開，量到的像紙籤自己跑了
         w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9;
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1;
         const ov = (a, b) => Math.round(Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)));
@@ -10618,6 +10622,65 @@ try {
       await c.close(); return r; };
     const a = await look(844, 390, 'ja', 130), b = await look(667, 375, 'en', 100), d = await look(568, 320, 'en', 100), all = [a, b, d];
     ok2('v0.9.192: a centred talk box (its speaker off screen) blurs the whole scene, so slips no longer step aside for it — four slips that come up together all stay instead of the oldest fading early (phone sideways in Japanese at 130%, the 667×375 and the 568×320 in English); a box standing in the scene still counts', all.every(r => r.centred && !r.boxed && r.kept === 4 && r.scene), { a, b, d });
+  }
+  { // v0.9.193 使用者：「下一版修提示重疊」——題字、名籤、身旁的紙籤、成就同時跳出來時彼此不蓋到字：名籤照蓋住的面積算（不再蓋在題字正中）、紙籤整疊可以上下挪一兩格、題字擺不進空處就試窄一點（手機上不再蓋住五維）；觸控上題字還在時成就晚一點跳，跳的時候讓開觸控鈕
+    const look = async (w, h, lang, mob) => { const c = await browser.newContext(Object.assign({ viewport: { width: w, height: h } }, mob ? { isMobile: true, hasTouch: true } : {})); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.193 page: ' + e.message));
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), RO = window.XIEYI_ROT, V = (e) => RO.rect(e);
+        { const t0 = performance.now(); while (!(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent || '')) && performance.now() - t0 < 7000) await sleep(100); }   // v0.9.194 補穩：開局五息後浮起的「聽說島上有一座塔」先等它出來（下面清掉）——它若在量的那幾息裡才浮起，整疊紙籤被推開，量到的像紙籤自己跑了
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14); for (let dy = -6; dy <= 6; dy++) for (let dx = -8; dx <= 8; dx++) w.set(p.x + dx, p.y + dy, '草');
+        const beast = g.ents.add('鹿', p.x + 3, p.y - 2, { moveT: 99, calm: 99 }), en = EN.lang === 'en';
+        const long = en ? 'The back of the paper. Here it is always night: all you can see is what your lamp lights. Your lamp hat has changed: the flame is pale gold now, reaching further and burning longer (2000 seconds a candle). Two yellow beasts crouch at either end of the rift.' : '紙背。終日黑天，看得見的，只有你的燈照到的地方。燈帽變了：火換成淡金色，照得更遠、燒得更久（一根蠟燭兩千息）。地縫兩頭蹲著兩隻黃獸。';
+        g.toast(en ? 'Youdu' : '幽　都', long, 9000, { k: 'event', at: { x: p.x, y: p.y }, seal: '幽都' }); await sleep(400);
+        g.toast(en ? 'Yellow Beast' : '黃獸', en ? 'The two yellow beasts that guard the rift of Buzhou ("two yellow beasts guard it", Great Wilderness West).' : '守著不周山地縫的兩隻黃獸（〈大荒西經〉「有兩黃獸守之」），不動，會說話。', 9000, { k: 'meet', e: beast, lab: en ? 'First seen' : '初見' }); await sleep(300);
+        g.toast(en ? 'You wrote 光' : '寫成了「光」', en ? '"Bright. From fire above a person." You wore a lit lamp hat in the dark, and so it was written.' : '《說文》：「明也。从火在人上。」天黑時戴著點亮的燈帽——火在人上，就寫成了。', 9000); await sleep(200);
+        g.achQ.push('DAWN'); g.achNext(); await sleep(1600);
+        const vis = (e) => e && e.getClientRects().length && !e.closest('.hidden') && getComputedStyle(e).visibility !== 'hidden';
+        const ov = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)), area = (a) => Math.max(1, a.width * a.height);
+        const marks = [...document.querySelectorAll('#marks > .mk')].filter(vis).map(e => ({ k: (e.className.match(/mk-(\w+)/) || [])[1], r: V(e) }));
+        let pair = 0; for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) pair = Math.max(pair, ov(marks[i].r, marks[j].r) / Math.min(area(marks[i].r), area(marks[j].r)));
+        const ev = marks.find(m => m.k === 'event'), vit = document.getElementById('vitals'), evVit = ev && vis(vit) ? Math.round(ov(ev.r, V(vit))) : -1;
+        const held = !document.querySelector('#achpops .achpop');
+        for (const m of g.marks || []) if (m.k === 'event') g.unmark(m);
+        const t0 = performance.now(); while (!document.querySelector('#achpops .achpop') && performance.now() - t0 < 4000) await sleep(100); await sleep(300);
+        const ap = document.querySelector('#achpops .achpop'), btn = [...document.querySelectorAll('#tp-btns button')].filter(vis).map(V);
+        const achTap = ap ? Math.round(btn.reduce((n, b) => n + ov(V(ap), b), 0) / area(V(ap)) * 100) / 100 : -1;
+        return { n: marks.length, kinds: marks.map(m => m.k).join(','), pair: Math.round(pair * 1000) / 1000, evVit, held, shown: !!ap, achTap, btns: btn.length };
+      });
+      await c.close(); return r; };
+    const a = await look(1280, 720, 'en', false), b = await look(844, 390, 'en', true), d = await look(844, 390, 'hant', true), all = [a, b, d];
+    ok2('v0.9.193: an event box, two name tags, a slip and an achievement all at once no longer cover each other’s words (desktop in English, phone sideways in English and Chinese); the event box keeps off the five vitals; on touch the achievement waits while the event box is up and then keeps clear of the touch buttons',
+      all.every(r => r.n >= 4 && r.pair < 0.05 && r.evVit === 0 && r.shown) && !a.held && b.held && d.held && b.achTap < 0.1 && d.achTap < 0.1, { a, b, d });
+  }
+  { // v0.9.194 紙背剛下來那一刻量到的：電腦上英文的題字擺好以後成就才跳，壓住題字右下角一成五（沒到題字重擺的兩成）——電腦上成就跳出來若會壓到還沒淡掉的題字，也晚一點跳；不會壓到就照舊馬上跳
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.194 page: ' + e.message));
+    await pg.addInitScript(() => { try { localStorage.setItem('xieyi.lang', 'en'); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
+    await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+    const r = await pg.evaluate(async () => {
+      const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms));
+      w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+      for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';
+      g.toast('Youdu', 'The back of the paper. Here it is always night: all you can see is what your lamp lights.', 9000, { k: 'event', at: { x: p.x, y: p.y }, seal: '幽都' }); await sleep(500);
+      const m = g.marks.find(q => q.k === 'event'), pr = g.achProbe('DAWN'), probeGone = !document.querySelector('#achpops .achpop');
+      if (!m || !pr || m.l === undefined) return { m: !!m, pr: !!pr, probeGone };
+      const keep = [m.l, m.t];
+      m.l = pr.left; m.t = pr.top; g.achWaitAt = 0; const over = g.achWait('DAWN');
+      m.l = pr.left - m.w - 80; m.t = Math.max(8, pr.top - m.h - 80); g.achWaitAt = 0; const away = g.achWait('DAWN'); g.achWaitAt = 0;
+      m.l = keep[0]; m.t = keep[1];
+      m.dx = innerWidth - 20 - m.w - m.at2.sx; m.dy = pr.top - 20 - m.at2.sy; await sleep(200);   // 把題字挪到成就會跳出來的地方（靠右、不出畫面）
+      const moved = Math.round(m.l) === Math.round(innerWidth - 20 - m.w);
+      g.achQ.push('DAWN'); g.achNext(); await sleep(1200);
+      const held = !document.querySelector('#achpops .achpop');
+      g.unmark(m); const t0 = performance.now(); while (!document.querySelector('#achpops .achpop') && performance.now() - t0 < 3000) await sleep(50);
+      const after = Math.round(performance.now() - t0), shown = !!document.querySelector('#achpops .achpop');
+      return { probe: [pr.left, pr.top, pr.width, pr.height].map(Math.round), probeGone, over, away, moved, held, shown, after };
+    });
+    await c.close();
+    ok2('v0.9.194: on desktop an achievement that would land on a title card still up waits until the card fades (it measures where the popup will sit first, without showing it); one that lands clear pops at once as before', r.probeGone && r.over === true && r.away === false && r.moved && r.held && r.shown && r.after < 2000, r);
   }
   { // v0.9.178 使用者選乙（docs/DAILY.md〈二百五十八〉）：畫面矮於 375 點時，命條警告與出海問答的字小一號（13 點）、行距收一點；360 高的手機三條一起見底、出海問答都不用捲，320×568 照舊在框裡捲
     const look = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.178 page: ' + e.message));
