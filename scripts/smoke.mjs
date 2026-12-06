@@ -4712,7 +4712,7 @@ const result = await page.evaluate(async () => {
     w.time = keepT;
     // 青龍拖鱗：螢幕上擺一隻，數畫了幾個「鱗」
     const R = g.renderer, orig = R.drawGlyph.bind(R); let scales = 0; R.drawGlyph = function (ch, ...rest) { if (ch === '鱗') scales++; return orig(ch, ...rest); };
-    const dragon = { type: '青龍', x: p.x + 2, y: p.y - 2, rx: p.x + 2, ry: p.y - 2, bob: 0, hp: 500, id: 987654 }; g.ents.list.push(dragon); await sleep(150);
+    const dragon = { type: '青龍', x: p.x + 2, y: p.y - 2, rx: p.x + 2, ry: p.y - 2, bob: 0, hp: 500, id: 987654 }; g.ents.list.push(dragon); await sleep(150); await until(() => scales >= 4, 3000);   // v0.9.195 補穩：機器忙時（每秒十幾格）那 150 毫秒裡可能一格都還沒畫，數到 0
     R.drawGlyph = orig; g.ents.list = g.ents.list.filter(e => e !== dragon);
     ok('v0.9.75: the 青龍 trails four 「鱗」 behind its 「龍」 (docs/BOSSES.md 四神獸的形象)', scales >= 4 && scales % 4 === 0, scales);
     // 魄來前一天沒燈帽：停下來說一次；有燈帽（身上、囊裡、櫃裡）就不說
