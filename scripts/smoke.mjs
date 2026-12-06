@@ -241,7 +241,7 @@ const result = await page.evaluate(async () => {
   g.ents.list = g.ents.list.filter(e => '魄龍'.indexOf(e.type) < 0);
   trim(['木', '石', '石子', '草', '土', '石劍', '石鎬', '磚']); hold('木');
   const gh = g.ents.add('魄', p.x + 3, p.y, { moveT: 99 }); const san0 = p.san; p.sta = 0.5; p.hp = 100; p.food = 90; p.warm = 90;
-  await sleep(1200);
+  await sleep(1200); await until(() => p.sta === 0 && p.hp < 100, 5000);   // v0.9.192 補穩：機器忙時 1.2 秒裡力還沒耗到 0（停在 0.05），掉命那項跟著錯
   ok('ghost drains sanity and stamina without light', p.san < san0 - 1 && p.sta === 0 && g.ents.list.includes(gh), [san0 - p.san, p.sta]);
   ok('zero stamina bleeds hp', p.hp < 100, p.hp); p.sta = 80;
   w.set(p.x + 5, p.y + 5, '磚');
