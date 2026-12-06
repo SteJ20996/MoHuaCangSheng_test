@@ -8484,6 +8484,33 @@ try {
     ok2('v0.9.195: on other screens title cards stay whole as before', !dk.tiny && !dk.short && !dk.more && /no wraith comes out tonight/.test(dk.shown), dk);
     ok2('v0.9.195: every title card goes into the journal under 大事 (newest first, full text) and is kept in the save', [se, zh, dk].every(r => r.log.length === 2 && r.svN === 2 && r.full && r.lis.length === 2) && zh.h3[0] === '大事' && se.h3[0] === 'Events', { se: [se.log, se.h3, se.lis], zh: [zh.h3, zh.lis] });
   }
+  { // v0.9.196 使用者「要」：最小的手機上名籤讓位以後不再擺到具欄、囊上——擺提示時底下那一大塊拆開量（面前那一行、具欄、囊各一塊，中間空的不算），具欄、囊算要緊的介面（跟五維、觸控鈕同一級）
+    const look = async (vw, vh, lang, dir) => { const c = await browser.newContext({ viewport: { width: vw, height: vh }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.196 page: ' + e.message));
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async (dir) => {
+        const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), V = (e) => XIEYI_ROT.rect(e);
+        { const t0 = performance.now(); while (!(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent || '')) && performance.now() - t0 < 7000) await sleep(100); }   // 開局五息後浮起的「聽說島上有一座塔」先等它出來（下面清掉）
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';
+        const hl = g.markHud(performance.now() + 1e6), split = !hl.some(q => q.sel === '#bottom') && ['#toolbar', '#bagbar'].every(s => hl.some(q => q.sel === s && q.tap));
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14); for (let dy = -6; dy <= 6; dy++) for (let dx = -8; dx <= 8; dx++) w.set(p.x + dx, p.y + dy, '草');
+        const beast = g.ents.add('鹿', p.x + 3 * dir, p.y - 2, { moveT: 99, calm: 99 });
+        g.toast('幽　都', '紙背。終日黑天，看得見的，只有你的燈照到的地方。燈帽變了：火換成淡金色，照得更遠、燒得更久（一支蠟燭兩千息）。地縫兩頭各蹲著一隻黃獸。', 9000, { k: 'event', at: { x: p.x, y: p.y }, seal: '幽都' }); await sleep(400);
+        g.toast('黃獸', '守著不周山地縫的兩隻黃獸（〈大荒西經〉「有兩黃獸守之」），不動，會說話。', 9000, { k: 'meet', e: beast, lab: '初見' }); await sleep(300);
+        g.toast('寫成了「光」', '《說文》：「明也。从火在人上。」天黑時戴著點亮的燈帽——火在人上，就寫成了。', 9000); await sleep(800);
+        const vis = (e) => e && e.getClientRects().length && !e.closest('.hidden') && getComputedStyle(e).visibility !== 'hidden';
+        const ov = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)), area = (a) => Math.max(1, a.width * a.height);
+        const marks = [...document.querySelectorAll('#marks > .mk')].filter(vis).map(e => ({ k: (e.className.match(/mk-(\w+)/) || [])[1], r: V(e) }));
+        const rows = ['toolbar', 'bagbar'].map(id => document.getElementById(id)).filter(vis).map(V);
+        const onRows = Math.round(marks.filter(m => m.k === 'meet').reduce((n, m) => n + rows.reduce((s, b) => s + ov(m.r, b), 0), 0));
+        let pair = 0; for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) pair = Math.max(pair, ov(marks[i].r, marks[j].r) / Math.min(area(marks[i].r), area(marks[j].r)));
+        return { split, n: marks.length, kinds: marks.map(m => m.k).join(','), onRows, rows: rows.length, pair: Math.round(pair * 1000) / 1000 };
+      }, dir);
+      await c.close(); return r; };
+    const L = await look(667, 375, 'hant', -1), R = await look(667, 375, 'hant', 1);
+    ok2('v0.9.196: on the smallest phone a name tag that has to give way no longer lands on the tool and bag rows (the bottom bar is measured row by row and those rows count as important, like the vitals and touch buttons); tips still keep off each other’s words', [L, R].every(r => r.split && r.n >= 3 && r.rows === 2 && r.onRows === 0 && r.pair < 0.05), { L, R });
+  }
   { // v0.9.178 使用者選乙（docs/DAILY.md〈二百五十八〉）：畫面矮於 375 點時，命條警告與出海問答的字小一號（13 點）、行距收一點；360 高的手機三條一起見底、出海問答都不用捲，320×568 照舊在框裡捲
     const look = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.178 page: ' + e.message));
       await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
