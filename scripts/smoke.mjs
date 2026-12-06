@@ -241,7 +241,7 @@ const result = await page.evaluate(async () => {
   g.ents.list = g.ents.list.filter(e => '魄龍'.indexOf(e.type) < 0);
   trim(['木', '石', '石子', '草', '土', '石劍', '石鎬', '磚']); hold('木');
   const gh = g.ents.add('魄', p.x + 3, p.y, { moveT: 99 }); const san0 = p.san; p.sta = 0.5; p.hp = 100; p.food = 90; p.warm = 90;
-  await sleep(1200);
+  await sleep(1200); await until(() => p.sta === 0 && p.hp < 100, 5000);   // v0.9.192 補穩：機器忙時 1.2 秒裡力還沒耗到 0（停在 0.05），掉命那項跟著錯
   ok('ghost drains sanity and stamina without light', p.san < san0 - 1 && p.sta === 0 && g.ents.list.includes(gh), [san0 - p.san, p.sta]);
   ok('zero stamina bleeds hp', p.hp < 100, p.hp); p.sta = 80;
   w.set(p.x + 5, p.y + 5, '磚');
@@ -383,19 +383,19 @@ const result = await page.evaluate(async () => {
   hold('布帽'); g.pressPlace();
   // 衣甲損耗：一百八十日；十五息內挨打加速且累加；五下碎
   const vest = p.worn['甲']; ok('armor lasts 180 days', Math.round(vest.dur / DAY) === 180 && vest.wm === 1, vest.dur / DAY);
-  const d0 = vest.dur, tw0 = w.time; await sleep(400);
+  const d0 = vest.dur, tw0 = w.time; await sleep(400); await until(() => w.time - tw0 > 0.05, 5000);   // v0.9.192 補穩：機器忙時那 0.4 秒遊戲可能一格都沒走
   ok('armor wears evenly while worn', vest.dur < d0 && Math.abs((d0 - vest.dur) - (w.time - tw0)) < 0.05, [d0 - vest.dur, w.time - tw0]);
   p.hitWin = { start: -99, n: 0 }; p.hp = 100;
   g.hit({ type: '狼', x: p.x + 1, y: p.y }, 1); g.hit({ type: '狼', x: p.x + 1, y: p.y }, 1);
-  const d1 = vest.dur, tw1 = w.time; await sleep(400);
+  const d1 = vest.dur, tw1 = w.time; await sleep(400); await until(() => w.time - tw1 > 0.05, 5000);
   ok('two hits within 15 s: armor wears ×1.12', p.hitWin.n === 2 && Math.abs((d1 - vest.dur) - 1.12 * (w.time - tw1)) < 0.05, [d1 - vest.dur, w.time - tw1]);
-  w.time += 16; await sleep(80);
+  w.time += 16; await sleep(80); await until(() => p.hitWin.n === 0, 5000);   // v0.9.192 補穩：要等遊戲走過一格才關得了窗
   ok('after 15 s the window closes and the speed-up sticks', p.hitWin.n === 0 && Math.abs(vest.wm - 1.12) < 1e-9, vest.wm);
-  await sleep(60);
+  await sleep(60); await until(() => document.getElementById('worn1').textContent.indexOf(Math.ceil(vest.dur / 1.12 / DAY) + '日') >= 0, 3000);
   ok('worn panel shows days left at the current wear rate', document.getElementById('worn1').textContent.indexOf(Math.ceil(vest.dur / 1.12 / DAY) + '日') >= 0, document.getElementById('worn1').textContent);
   for (let i = 0; i < 5; i++) g.hit({ type: '狼', x: p.x + 1, y: p.y }, 1);
   ok('five hits within 15 s shatter 甲, 襯 and 褲 but not 盔 and 靴', !p.worn['甲'] && !p.worn['襯'] && !p.worn['褲'] && p.worn['盔'] && p.worn['靴'] && !g.totemOn() && Math.abs(p.worn['盔'].wm - 1.12 * 1.5) < 1e-9, g.wornList().map(s => s.n + '@' + s.wm));
-  p.worn['盔'].wm = 5; p.hitWin = { start: w.time, n: 4 }; w.time += 16; await sleep(80);
+  p.worn['盔'].wm = 5; p.hitWin = { start: w.time, n: 4 }; w.time += 16; await sleep(80); await until(() => p.hitWin.n === 0, 5000);
   ok('the wear multiplier caps at ×6', Math.abs(p.worn['盔'].wm - 6) < 1e-9 && p.hitWin.n === 0, p.worn['盔'].wm);
   g.addItem('麻布', 1); p.sta = 50; g.repairWorn('盔');
   ok('v0.7.1: a piece with more than half its life left cannot be patched yet', g.count('麻布') === 1 && p.sta === 50 && g.msgText.indexOf('用過一半才能修補') >= 0, g.msgText);
@@ -405,7 +405,7 @@ const result = await page.evaluate(async () => {
   // 拆回自己放的東西不長膽氣；稻草人拆得回來
   p.cour = 0; face(0, -1); w.set(T().x, T().y, '土'); g.addItem('磚', 1); hold('磚'); g.pressPlace(); g.addItem('石鎬', 1); hold('石鎬'); g.action = null; g.pressGather(); takeYes(); await until(() => !g.action, 12000);
   ok('taking back a placed brick gives no courage', g.count('磚') >= 1 && p.cour === 0 && w.get(T().x, T().y) === '白', [p.cour, w.get(T().x, T().y)]);
-  w.set(T().x, T().y, '土'); g.addItem('偶', 1); hold('偶'); g.pressPlace(); const sck = T().x + ',' + T().y; g.action = null; g.pressGather(); takeYes(); await until(() => !g.action, 4000);
+  w.set(T().x, T().y, '土'); g.addItem('偶', 1); hold('偶'); g.pressPlace(); const sck = T().x + ',' + T().y; g.action = null; g.pressGather(); takeYes(); await until(() => !g.action, 12000);   // v0.9.192 補穩：4 秒在機器忙時拆不完，後面幾項跟著錯
   ok('scarecrow can be taken down', w.get(T().x, T().y) === '白' && !w.scarecrows.has(sck) && g.count('偶') === 1 && p.cour === 0, [w.get(T().x, T().y), g.count('偶')]);
   g.removeItem('偶', 9); w.set(T().x, T().y, '土');
   // 鐵甲：減傷三成、毒不侵、慢四分之一、攻擊加半成、飢愜力掉得快八分
@@ -443,7 +443,7 @@ const result = await page.evaluate(async () => {
   ok('a second 內襯 only renews the one you have (craft panel says 已有)', marked && g.count('內襯') === 1 && Math.round(lin.dur / DAY) === 180 && lin.wm === 1 && g.count('棉') === 0, [marked, g.count('內襯'), lin.wm]);
   g.removeItem('內襯', 1);
   // 囊分食與物兩段
-  g.addItem('果', 1); g.addItem('烤魚', 1); await sleep(60);
+  g.addItem('果', 1); g.addItem('烤魚', 1); await sleep(60); await until(() => p.bag.map(s => (G.item(s.n).food ? 1 : 0)).join('').indexOf('01') < 0 && document.querySelectorAll('#bagbar .rowlabel').length === 2, 3000);   // v0.9.192 補穩
   const order = p.bag.map(s => (G.item(s.n).food ? 1 : 0)).join('');
   ok('edible items are grouped first, non-edible after', order.indexOf('01') < 0 && document.querySelectorAll('#bagbar .rowlabel').length === 2, order);
   g.removeItem('果', 9); g.removeItem('烤魚', 9);
@@ -481,7 +481,7 @@ const result = await page.evaluate(async () => {
   face(1, 0); w.set(T().x, T().y, '草'); const eg = g.ents.add('鷹', T().x, T().y, { moveT: 99 });
   hold('石劍'); p.atkT = 0; g.pressGather();
   ok('a wild eagle gets angry when attacked (60 hp − 40)', eg.angry && eg.hp === 20, eg.hp);
-  eg.hp = 60; eg.moveT = 0; eg.atk = 0; p.hp = 100; p.hurtT = 0; await until(() => p.hp < 100, 3000);
+  eg.hp = 60; eg.moveT = 0; eg.atk = 0; p.hp = 100; p.hurtT = 0; await until(() => p.hp < 100, 8000);
   ok('an angry eagle pecks for 12', Math.round(p.hp) === 88, p.hp); eg.moveT = 99; eg.x = T().x; eg.y = T().y;
   g.addItem('魚', 3); hold('魚'); const rnd3 = Math.random; Math.random = () => 0.5; g.pressPlace();
   ok('a failed fish calms it but does not tame', !eg.tame && !eg.angry && g.count('魚') === 2);
@@ -489,7 +489,7 @@ const result = await page.evaluate(async () => {
   ok('a lucky fish tames it', eg.tame && g.count('魚') === 1 && g.tameCount() === 1);
   eg.sta = 30; g.pressPlace();
   ok('feeding a tamed eagle restores 40 stamina', eg.sta === 70 && g.count('魚') === 0, eg.sta);
-  await until(() => document.querySelectorAll('#companions .comp').length === 1, 2000);   // v0.8.26：等面板畫出來（原本固定等 80 毫秒，偶爾來不及）
+  await until(() => document.querySelectorAll('#companions .comp').length === 1 && document.querySelectorAll('#companions .vbars i').length === 2, 6000);   // v0.8.26：等面板畫出來（原本固定等 80 毫秒，偶爾來不及）；v0.9.192 補：等到 6 秒
   ok('companion panel shows the eagle with two vertical bars', document.querySelectorAll('#companions .comp').length === 1 && document.querySelectorAll('#companions .vbars i').length === 2);
   eg.x = p.x + 3; eg.y = p.y + 3; eg.moveT = 0; eg.atk = 0; w.set(p.x + 5, p.y, '草'); const prey = g.ents.add('虎', p.x + 5, p.y, { moveT: 99, calm: 99, atk: 0 });
   await until(() => prey.hp < 300, 6000);
@@ -1331,7 +1331,8 @@ const result = await page.evaluate(async () => {
     Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
     const mk = (i, id, mapping, nb, na, rest) => (pads[i] = { id, index: i, mapping, connected: true, timestamp: 0, buttons: Array.from({ length: nb }, () => ({ pressed: false, value: 0 })), axes: Array.from({ length: na }, (_, k) => (rest && rest[k] !== undefined ? rest[k] : 0)) });
     const bt = (i, k, d) => { const b = pads[i].buttons[k]; b.pressed = d; b.value = d ? 1 : 0; };
-    const tapB = async (i, k) => { bt(i, k, true); await sleep(100); bt(i, k, false); await sleep(140); };   // v0.9.133：按住 100、放開等 140（原本 70／110；畫面慢到每格 55 毫秒時，按一下可能只被讀到一次或沒讀到）
+    const raf1 = () => new Promise(res => requestAnimationFrame(() => res()));   // v0.9.192 補：手柄每一格讀一次（pad.js 的 requestAnimationFrame）；機器忙時一格超過 0.1 秒，按一下就沒被讀到
+    const tapB = async (i, k) => { bt(i, k, true); await sleep(100); await raf1(); bt(i, k, false); await sleep(140); await raf1(); };   // v0.9.133：按住 100、放開等 140（原本 70／110；畫面慢到每格 55 毫秒時，按一下可能只被讀到一次或沒讀到）
     const vis = (id) => !hidden(id), mode = () => PAD.mode, top_ = () => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; };
     const ground = () => { calm(); g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 14); for (let j = -3; j <= 3; j++) for (let i = -8; i <= 8; i++) w.set(p.x + i, p.y + j, '草'); g.keys.clear(); g.action = null; g.stopWalk(); };
     try { localStorage.removeItem('xieyi.pad2'); } catch (e) { /* 無痕 */ }
@@ -1541,21 +1542,22 @@ const result = await page.evaluate(async () => {
       ok('v0.9.130: pressing the left stick swaps to the weapon you last held, and back to the farm tool (it no longer draws a divine weapon)', sw1 === '石刀' && sw2 === '石鎬', [sw1, sw2]);
       p.bag = [{ n: '木', c: 1 }, { n: '石', c: 1 }, { n: '果', c: 2 }, { n: '草', c: 1 }]; p.sel = 0; g.barSig = ''; g.buildBag();   // 囊會把吃的排到前面：照排好的順序算
       const nm = () => (p.bag[p.sel] || {}).n, N = p.bag.length, fi = p.bag.findIndex(s => s.n === '果'), start = nm();
-      bt(0, 5, true); await sleep(560); const j1 = nm(); bt(0, 5, false); await sleep(130); const j1b = nm();
-      bt(0, 5, true); await sleep(560); bt(0, 5, false); await sleep(130); const j2 = p.sel;
-      await tapB(0, 5); const t1 = p.sel; bt(0, 4, true); await sleep(560); bt(0, 4, false); await sleep(130); const j3 = nm();
+      const sel0 = () => p.sel;   // v0.9.192 補：按住等到跳了（最多 3 秒）才放開——機器忙時一格超過 0.16 秒，按滿 0.56 秒裡可能沒有一格落在 0.4 秒之後，長按就變成單按
+      bt(0, 5, true); await sleep(560); await until(() => nm() === '果', 3000); const j1 = nm(); bt(0, 5, false); await sleep(130); await raf1(); await raf1(); const j1b = nm();
+      const sj = sel0(); bt(0, 5, true); await sleep(560); await until(() => p.sel !== sj, 3000); bt(0, 5, false); await sleep(130); await raf1(); await raf1(); const j2 = p.sel;
+      await tapB(0, 5); const t1 = p.sel; bt(0, 4, true); await sleep(560); await until(() => nm() === '果', 3000); bt(0, 4, false); await sleep(130); await raf1(); await raf1(); const j3 = nm();
       ok('v0.9.130: holding R1 jumps right to the nearest food and, from food, back to the nearest item; letting go adds no step; a short press still steps one slot; holding L1 looks left', start !== '果' && j1 === '果' && j1b === '果' && j2 === (fi + 1) % N && t1 === (fi + 2) % N && j3 === '果', { start, j1, j1b, j2, t1, j3, fi, order: p.bag.map(s => s.n).join('') });
       const hint = document.getElementById('keys').textContent;
       ok('v0.9.130: the pad hint bar says it (L1／R1 hold: items ⇄ food; the left stick swaps; ZR with the right stick steps)', /物品⇄吃的/.test(hint) && /武器⇄農具/.test(hint) && /按著撥右搖桿/.test(hint) && !/神兵 ·/.test(hint), hint.slice(0, 160));
       p.tools = keepT; p.tool = keepI; p.bag = keepB; p.sel = keepS; p.pouches = keepP; g.barSig = ''; g.buildBag(); }
-    { ground(); face(0, 1); w.set(T().x, T().y, '燈'); p.tool = -1; g.action = null; await sleep(60); await tapB(0, 0);
+    { ground(); face(0, 1); w.set(T().x, T().y, '燈'); p.tool = -1; g.action = null; await sleep(60); await tapB(0, 0); await until(() => vis('takeask') && !!PAD.focus, 2000);
       ok('v0.9.74: A on a lamp asks 拆下？; focus sits on 拆下', vis('takeask') && mode() === 'panel:takeask' && !!PAD.focus && /拆/.test(PAD.focus.textContent), PAD.focus && PAD.focus.textContent);
       await tapB(0, 1); ok('v0.9.74: B answers no (the lamp stays)', hidden('takeask') && w.get(T().x, T().y) === '燈'); w.set(T().x, T().y, '草'); }
-    { bt(0, 12, true); await sleep(160); bt(0, 12, false); await until(() => g.gaze && g.gaze.s >= 1, 3000);
+    { bt(0, 12, true); await sleep(160); await raf1(); bt(0, 12, false); await until(() => g.gaze && g.gaze.s >= 1, 3000);   // v0.9.192 補：按下以後至少等手柄讀過一格再放開
       ok('v0.9.79: d-pad ↑ looks up at the sky (T)', !!g.gaze && mode() === 'gaze');
       const az0 = g.gaze && g.gaze.az; X.axes[0] = 1; await sleep(400); X.axes[0] = 0; await sleep(80);
       ok('v0.9.74: looking up at the sky, the left stick turns the head', mode() === 'gaze' && g.gaze && g.gaze.az !== az0, mode());
-      bt(0, 13, true); await sleep(160); bt(0, 13, false); await until(() => !g.gaze, 3000); ok('v0.9.79: d-pad ↓ looks down again', !g.gaze);
+      bt(0, 13, true); await sleep(160); await raf1(); bt(0, 13, false); await until(() => !g.gaze, 3000); ok('v0.9.79: d-pad ↓ looks down again', !g.gaze);
       g.toggleGaze(); await until(() => g.gaze && g.gaze.s >= 1, 3000);
       await tapB(0, 1); await until(() => !g.gaze, 3000); ok('v0.9.74: B looks down again', !g.gaze); }
     { ground(); const keep = p.bag.slice(); g.addItem('琴', 1); hold('琴'); g.useItem(); await sleep(60); const n0 = g.qin ? g.qin.notes.length : -1;
