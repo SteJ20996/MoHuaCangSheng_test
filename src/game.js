@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.196';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.197';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -105,7 +105,7 @@
   const WEI_TOASTS_MAX = 16;   // v0.9.170 地維的動畫演著時壓著的提示，跟存檔一起存的最多幾則
   const SLIP_MAX = 4, MEET_MS = 6500, MARK_HUD_MS = 500;
   const EVLOG_MAX = 8, TINY_SIDE = 375;   // v0.9.195 使用者：題字照建議——畫面短邊 TINY_SIDE 點以內（667×375、568×320 這種最小的手機）題字只出標題與第一句；題字全文記進見聞錄「大事」，留最近 EVLOG_MAX 則
-  const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#toolbar', '#bagbar'];   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點
+  const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#toolbar', '#bagbar'], MARK_OVER = ['#tp-stick', '#tp-btns', '#tp-more'];   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點
   const MARK_BOX = ['talk', 'warn', 'seaask', 'fogask', 'takeask', 'read', 'namebox', 'bossask', 'toss'];   // v0.9.191 使用者：「下一版修紙籤讓開說話框」——畫面裡這幾種框（說話、問答小籤、警告、讀物、取名、魔王的地界、扔）開著時，紙籤、名籤、題字擺在框外；v0.9.192 只算貼在畫面裡的（.scene／.tag），置中的不算
   let markBoxObs = null;   // v0.9.191 框打開、擺好、翻頁、關上：紙籤下一幀就重量重擺（不等 MARK_HUD_MS；停著也擺）   // v0.9.173 使用者選辛1、丙2、己1：身旁的小紙籤最多疊幾張、名籤留多久（毫秒）、介面的位置多久量一次
   const TALK_PER_PAGE = 2, TALK_PAGE_W = 170;   // v0.9.171 使用者選甲2：說話一頁最多兩段；兩段加起來太長（字數，西文四字算一字）就各成一頁
@@ -8820,7 +8820,7 @@
       for (const l0 of xs) for (const t0 of ys) {   // 右、左、上、下，越過你，再畫面兩邊與上下：蓋住那一格、你最重，兇物、介面照蓋住的面積扣，再看挪了多少、離那一格多遠
         const l = cl(l0, M, W - w - M), t = cl(t0, M, H - h - M), moved = Math.abs(l - l0) + Math.abs(t - t0);
         const hits = keep.reduce((n, [x, y, rr, wt]) => n + (x + rr > l && x - rr < l + w && y + rr > t && y - rr < t + h ? wt : 0), 0) * 1000
-          + hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? (q.box || q.txt ? 6000 + ow * oh * 2 : q.tap ? 3000 + ow * oh : 1500 + ow * oh * 0.5) : 0); }, 0)   // v0.9.191 開著的框更重；v0.9.193 成就、提示、引路框跟框一樣重，觸控鈕次之
+          + ((seen) => hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); if (!(ow > 0 && oh > 0)) return n; const b0 = seen.has(q.sel) ? 0 : (seen.add(q.sel), 1); return n + (q.box || q.txt ? 6000 * b0 + ow * oh * 2 : q.tap ? 3000 * b0 + ow * oh : 1500 * b0 + ow * oh * 0.5); }, 0))(new Set())   // v0.9.197 底下拆開的那幾塊（同一個 sel）碰到只扣一次底分   // v0.9.191 開著的框更重；v0.9.193 成就、提示、引路框跟框一樣重，觸控鈕次之
           + (avoid || []).reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? 3000 + ow * oh * 1.5 : 0); }, 0);   // v0.9.193 別張提示的字比介面重
         const sc = hits + moved + Math.hypot(l + w / 2 - sx, t + h / 2 - sy) * 0.3; if (!best || sc < best[2]) best = [l, t, sc];
       }
@@ -8867,7 +8867,8 @@
             const sp = pos.map(([l, t]) => [l, t + k * 24]); let n = 0, out = 0;
             sp.forEach(([l, t], i) => {   // v0.9.181 補：介面照蓋住這張的多少算（擦到邊一點算一點、整張壓在底下算滿），不再只數碰到幾個；別的名籤、題字照舊碰到就整張算
               const m = own[i], a = { l, t, w: m.w, h: m.h }, A = Math.max(1, m.w * m.h); if (l < M || l + m.w > W - M || t < M || t + m.h > H - M) { n += 10; out++; }
-              for (const q of hud) if (hit(a, q)) n += (q.box ? 10 : q.txt ? 8 : q.tap ? 5 : 3) * Math.min(1, 0.25 + (Math.min(l + m.w, q.r) - Math.max(l, q.l)) * (Math.min(t + m.h, q.b) - Math.max(t, q.t)) / A);   // v0.9.191 開著的框（說話、問答）比別的介面重：寧可擦到觸控鈕，也不壓在要讀的框上；v0.9.193 成就、提示也有字要讀，觸控鈕次之
+              const grp = new Map(); for (const q of hud) if (hit(a, q)) { const o = (Math.min(l + m.w, q.r) - Math.max(l, q.l)) * (Math.min(t + m.h, q.b) - Math.max(t, q.t)); if (MARK_OVER.indexOf(q.sel) >= 0) { n += 0.5 + 30 * o / A; continue; } const gq = grp.get(q.sel); if (gq) gq.o += o; else grp.set(q.sel, { w: q.box ? 10 : q.txt ? 8 : q.tap ? 5 : 3, o }); }   // v0.9.197 搖桿與觸控鈕在紙籤上面一層：壓在底下的那一截讀不到，照壓住的比例算（壓住一成三點，擦到邊一點半點；比蓋到底下那排重：那排在紙籤下面，紙籤的字照舊讀得到）；底下拆開的那幾塊（同一個 sel）只扣一次底分——v0.9.196 拆開以後「具欄」「囊」兩個小標各扣一次，開局紙籤反而躲到右邊，蓋住膽氣、暫停那排鈕，字被觸控鈕擋住
+              for (const gq of grp.values()) n += gq.w * Math.min(1, 0.25 + gq.o / A);   // v0.9.191 開著的框（說話、問答）比別的介面重：寧可擦到觸控鈕，也不壓在要讀的框上；v0.9.193 成就、提示也有字要讀，觸控鈕次之
               for (const q of was) if (hit(a, q)) { const o = (Math.min(l + m.w, q.r) - Math.max(l, q.l)) * (Math.min(t + m.h, q.b) - Math.max(t, q.t)); n += 8 * Math.min(1, 0.25 + o / Math.max(1, Math.min(A, (q.r - q.l) * (q.b - q.t)))); }   // v0.9.193 別張名籤、題字照蓋住多少算，比介面重（原本只數碰到幾張：蓋住半張題字跟擦到一角一樣）
             });
             const sd = side + ',' + dir, key = sd + ',' + k, sc = n * 100 + Math.abs(k) * 15 + (side < 0 ? 1 : 0) + (dir < 0 ? 2 : 0) + (side ? 0 : 4) - (this.slipAt === key ? 50 + Math.abs(k) * 15 : this.slipAt && this.slipAt.startsWith(sd + ',') ? 30 : 0); if (!best || sc < best[0]) best = [sc, sp, key, out];   // 跟上一幀同一邊的多算一點：兩邊一樣擠時不來回跳；已經挪開的那一處不再扣「挪了」那一點（v0.9.193：框關了紙籤留在原處，不跳回去——照 v0.9.191 的規矩）
@@ -8925,7 +8926,7 @@
         if (!free(l, t)) {   // 頭上擋到你、介面或別張名籤：線拉長一點往上、往下，或往兩邊挪；都擋到就挑擋得最少的
           let best = null; const A = Math.max(1, m.w * m.h), ovr = (b, q) => Math.max(0, Math.min(b.l + b.w, q.r) - Math.max(b.l, q.l)) * Math.max(0, Math.min(b.t + b.h, q.b) - Math.max(b.t, q.t));
           const cost = (ll, tt) => { const b = { l: ll, t: tt, w: m.w, h: m.h }; let c = (ll < M || tt < M || ll + m.w > W - M || tt + m.h > H - M ? 50 : 0) + (hit(b, meBox) ? 40 : 0);   // v0.9.193 照蓋住的面積算（原本只數碰到幾個：蓋住整張題字跟擦到一顆鈕一樣，英文的名籤就蓋在題字正中）
-            for (const q of hud) if (hit(b, q)) { const f = ovr(b, q) / A; c += q.box || q.txt ? 4 + 12 * Math.max(f, ovr(b, q) / Math.max(1, (q.r - q.l) * (q.b - q.t))) : q.tap ? 2 + 8 * f : 1 + 4 * f; }   // 介面：擦到邊一點、整張壓上去五點；成就、提示、開著的框跟別張提示一樣重，觸控鈕次之
+            const sd = new Set(); for (const q of hud) if (hit(b, q)) { const f = ovr(b, q) / A, b0 = sd.has(q.sel) ? 0 : (sd.add(q.sel), 1); c += q.box || q.txt ? 4 * b0 + 12 * Math.max(f, ovr(b, q) / Math.max(1, (q.r - q.l) * (q.b - q.t))) : q.tap ? 2 * b0 + 8 * f : 1 * b0 + 4 * f; }   // v0.9.197 底下拆開的那幾塊只扣一次底分   // 介面：擦到邊一點、整張壓上去五點；成就、提示、開著的框跟別張提示一樣重，觸控鈕次之
             for (const q of tags.concat(oth)) if (hit(b, q)) { const a = ovr(b, q); c += 4 + 12 * Math.max(a / A, a / Math.max(1, (q.r - q.l) * (q.b - q.t))); }   // 別張提示的字比介面重：蓋住牠的多少、或自己被蓋住多少，取大的
             return c; };
           for (const k of [0, 1, 2, 3, 4, 5, 6, 7]) for (const dir of [1, -1]) for (const dx of [0, -0.5, 0.5, -0.9, 0.9]) {   // v0.9.193 線可以拉到七段：近處都擠時往遠一點找空處
