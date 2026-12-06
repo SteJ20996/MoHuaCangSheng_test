@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.111';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.112';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -108,7 +108,7 @@
   const WEI_TOASTS_MAX = 16;   // v0.9.170 地維的動畫演著時壓著的提示，跟存檔一起存的最多幾則
   const SLIP_MAX = 4, MEET_MS = 6500, MARK_HUD_MS = 500;
   const EVLOG_MAX = 8, TINY_SIDE = 375;   // v0.9.195 使用者：題字照建議——畫面短邊 TINY_SIDE 點以內（667×375、568×320 這種最小的手機）題字只出標題與第一句；題字全文記進見聞錄「大事」，留最近 EVLOG_MAX 則
-  const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#flipbar'];   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點；v0.10.110 紙背守紙那一條（#flipbar）也算要緊的介面
+  const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#flipbar', '#toolbar', '#bagbar'];   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點；v0.10.110 紙背守紙那一條（#flipbar）也算要緊的介面
   const MARK_BOX = ['talk', 'warn', 'seaask', 'fogask', 'takeask', 'read', 'namebox', 'bossask', 'toss'];   // v0.9.191 使用者：「下一版修紙籤讓開說話框」——畫面裡這幾種框（說話、問答小籤、警告、讀物、取名、魔王的地界、扔）開著時，紙籤、名籤、題字擺在框外；v0.9.192 只算貼在畫面裡的（.scene／.tag），置中的不算
   let markBoxObs = null;   // v0.9.191 框打開、擺好、翻頁、關上：紙籤下一幀就重量重擺（不等 MARK_HUD_MS；停著也擺）   // v0.9.173 使用者選辛1、丙2、己1：身旁的小紙籤最多疊幾張、名籤留多久（毫秒）、介面的位置多久量一次
   const TALK_PER_PAGE = 2, TALK_PAGE_W = 170;   // v0.9.171 使用者選甲2：說話一頁最多兩段；兩段加起來太長（字數，西文四字算一字）就各成一頁
@@ -9005,7 +9005,10 @@
     }
     markHud(now) {   // 紙籤、名籤、題字盡量不蓋住的介面（hudRects 之外，加上觸控鈕、同伴、經珠、膽氣、成就、船艙、正上方的提示、引路框；v0.9.181 補：第二章守紙那一條，第一章沒有這一條；v0.9.191 再加開著的框 MARK_BOX）；半息量一次（框一有動靜就重量）
       if (!this.markHudAt || now - this.markHudAt > MARK_HUD_MS) {
-        this.markHudAt = now; const out = this.hudRects();
+        this.markHudAt = now; const out = this.hudRects().filter(q => q.sel !== '#bottom');   // v0.9.196 底下那一大塊拆開量（下面）
+        const bot = $('bottom'); if (bot && bot.getClientRects().length && !bot.closest('.hidden')) for (const k of bot.children) for (const e of (k.classList.contains('rowline') ? [...k.children] : [k])) {   // v0.9.196 使用者「要」：面前那一行、具欄、囊、底下的鍵各量一塊，中間空著的地方不算；具欄、囊算要緊的介面（MARK_MID）——最小的手機上名籤讓位以後不再擺到具欄上
+          if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: e.id === 'toolbar' || e.id === 'bagbar' ? '#' + e.id : '#bottom>' });
+        }
         for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut', '#flipbar']) for (const e of document.querySelectorAll(q)) {
           if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: q, txt: MARK_TXT.indexOf(q) >= 0 });   // v0.9.193 成就、正上方的提示、引路框也有字要讀：跟開著的框一樣重；觸控鈕次之
         }
