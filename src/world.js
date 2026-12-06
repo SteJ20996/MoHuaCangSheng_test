@@ -955,7 +955,7 @@
       return size;
     }
     // 這格是不是「某種生靈進不來」的小屋裡：門檻由難度決定（type 是生靈的字；魄另一個門檻）
-    sheltered(x, y, type) { const lim = this.roomLimitFor(type); return lim > 0 && this.roomSize(x, y) <= lim; }
+    sheltered(x, y, type) { const lim = this.roomLimitFor(type, x, y); return lim > 0 && this.roomSize(x, y) <= lim; }   // v0.9.195 門檻也看在哪裡：守住在村裡時，村裡的屋擋魄寬一成（game 的 ghostLimit）
     // 每息一次：屋外的燈各擲一次真隨機，中了就澆壞、消失
     rainLamps() {
       if (this.lampSafe) return;   // 逍遙（v0.9.71）
