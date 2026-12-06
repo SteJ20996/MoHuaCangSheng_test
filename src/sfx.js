@@ -64,6 +64,7 @@
   SFX.fuse = function () { this.play((c, o, t) => { tone(c, o, t, 784, 0.7, 0.18, 'sine'); tone(c, o, t + 0.02, 1175, 0.9, 0.08, 'sine'); tone(c, o, t, 392, 0.5, 0.06, 'triangle'); }); };
   SFX.learn = function () { this.play((c, o, t) => { [523, 659, 784].forEach((f, i) => tone(c, o, t + i * 0.09, f, 0.35, 0.12, 'triangle')); }); };
   SFX.fail = function () { this.play((c, o, t) => { tone(c, o, t, 140, 0.18, 0.2, 'sine', 55); swoosh(c, o, t, 900, 200, 0.15, 0.15); }); };
+  SFX.watch = function () { this.play((c, o, t) => { [0, 0.2, 0.62].forEach((dt) => { tone(c, o, t + dt, 820, 0.09, 0.2, 'square', 610); tone(c, o, t + dt, 410, 0.12, 0.1, 'triangle'); }); }); };   // v0.9.195 守夜：守喊之前敲三下梆子（打更）
   // v0.9.168 地維出現的動畫：斷柱落地的悶響、麻繩在紙上拖、紙撕開
   SFX.weiThud = function () { this.play((c, o, t) => { tone(c, o, t, 72, 1.2, 0.42, 'sine', 30); tone(c, o, t, 118, 0.45, 0.16, 'triangle', 52); swoosh(c, o, t, 420, 90, 0.95, 0.5); swoosh(c, o, t + 0.04, 1700, 320, 0.4, 0.12); }); };
   SFX.weiRope = function (dur) { const d = dur || 2.2; this.play((c, o, t) => { for (let i = 0; i < 8; i++) swoosh(c, o, t + i * d / 8 + Math.random() * 0.07, 800 + Math.random() * 600, 260 + Math.random() * 160, d / 4, 0.08); tone(c, o, t, 92, d, 0.04, 'triangle', 68); }); };
