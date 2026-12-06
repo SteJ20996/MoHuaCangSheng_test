@@ -8751,20 +8751,33 @@
       for (const id of got) this.achQ.push(id); this.achNext();
     }
     achNext() { if (this.achShowing || !this.achQ.length) return; if (ACH.steamOn && ACH.steamOn()) { this.achQ.length = 0; return; }   // v0.9.76：Steam 自己會跳
-      if (this.achWait()) { clearTimeout(this.achWaitT); this.achWaitT = setTimeout(() => this.achNext(), 400); return; }   // v0.9.193 觸控上題字還在：晚一點跳
+      if (this.achWait(this.achQ[0])) { clearTimeout(this.achWaitT); this.achWaitT = setTimeout(() => this.achNext(), 400); return; }   // v0.9.193 觸控上題字還在：晚一點跳；v0.9.194 電腦上會壓到題字也晚一點跳
       const x = this.achQ.shift(); if (x && x.many) this.achPop(null, x.many); else this.achPop(x); }
-    achPop(id, many) {   // 成就的通知：一個一個來，一個五息；補記的一次列出名字
-      const box = $('achpops'); if (!box) return;
+    achEl(id, many) {   // v0.9.194 從 achPop 拆出來：成就小籤長什麼樣（achProbe 先量也用這個）
       const a = id && ACH.BY[id], el = document.createElement('div'); el.className = 'achpop';
       if (a) el.innerHTML = ACH.seal(a.id, true, a.ch) + '<span class="ach-text"><small>' + tr('成就', 'Achievement', '実績') + '</small><b>' + esc(ACH.nameOf(a)) + '</b><span>' + esc(ACH.descOf(a)) + '</span></span>';
       else el.innerHTML = '<span class="ach-seal" data-han>記</span><span class="ach-text"><small>' + tr('補記成就 ' + many.length + ' 個', EN.pl(many.length, 'achievement') + ' recorded late', '実績を ' + many.length + ' 件まとめて記録') + '</small><b>' + many.map(k => esc(ACH.nameOf(ACH.BY[k]))).join(tr('、', ', ', '、')) + '</b><span>' + tr('這一局早先做到的，記上了。見聞錄「成就」那一頁看得到全部。', 'Things you did earlier in this game, now recorded. The Achievements page of the journal lists them all.', 'この一局でこれまでに成し遂げたことを記録した。見聞録の「実績」のページですべて見られる。') + '</span></span>';
+      return el;
+    }
+    achPop(id, many) {   // 成就的通知：一個一個來，一個五息；補記的一次列出名字
+      const box = $('achpops'); if (!box) return;
+      const a = id && ACH.BY[id], el = this.achEl(id, many);
       box.appendChild(el); if (a) ACH.paint(el); this.achShowing = true; this.achPlace(); try { SFX.learn(); } catch (e) { /* 靜音也行 */ }
       setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.achShowing = false; this.achNext(); }, 500); }, a ? ACH_POP_MS : ACH_POP_MS + 2000);
     }
-    achWait() {   // v0.9.193 觸控上題字還在畫面上時，成就晚一點跳（最多等 ACH_WAIT_MS）：手機畫面小，大的題字、名籤、紙籤加上成就一起跳，怎麼擺都會蓋到別的（使用者：「下一版修提示重疊」）；電腦上有地方讓，照舊馬上跳
-      const tb = $('tp-btns'), ev = (this.marks || []).some(m => m.k === 'event' && !m.gone);
-      if (!ev || !tb || !tb.getClientRects().length || tb.closest('.hidden')) { this.achWaitAt = 0; return false; }
-      const now = performance.now(); if (!this.achWaitAt) this.achWaitAt = now; if (now - this.achWaitAt > ACH_WAIT_MS) { this.achWaitAt = 0; return false; } return true;
+    achWait(x) {   // v0.9.193 觸控上題字還在畫面上時，成就晚一點跳（最多等 ACH_WAIT_MS）：手機畫面小，大的題字、名籤、紙籤加上成就一起跳，怎麼擺都會蓋到別的（使用者：「下一版修提示重疊」）
+      const ev = (this.marks || []).filter(m => m.k === 'event' && !m.gone);
+      if (!ev.length) { this.achWaitAt = 0; return false; }
+      const now = performance.now(); if (!this.achWaitAt) this.achWaitAt = now; if (now - this.achWaitAt > ACH_WAIT_MS) { this.achWaitAt = 0; return false; }
+      const tb = $('tp-btns'); if (tb && tb.getClientRects().length && !tb.closest('.hidden')) return true;
+      const r = this.achProbe(x); if (!r) { this.achWaitAt = 0; return false; }   // v0.9.194 電腦上有地方讓，照舊馬上跳——除非跳出來就壓在還沒淡掉的題字上（紙背剛下來那一刻量到的：英文的題字擺好以後成就才跳，壓住題字右下角一成五，沒到題字重擺的兩成）
+      const ov = (m) => m.l === undefined ? 0 : Math.max(0, Math.min(r.right, m.l + m.w) - Math.max(r.left, m.l)) * Math.max(0, Math.min(r.bottom, m.t + m.h) - Math.max(r.top, m.t));
+      if (ev.some(m => ov(m) > 0.05 * Math.min(r.width * r.height, m.w * m.h))) return true;
+      this.achWaitAt = 0; return false;
+    }
+    achProbe(x) {   // v0.9.194 成就小籤跳出來會在哪裡：看不見地擺上去量一下就拿掉（不帶進場的動畫，量的是停下來的位置）
+      const box = $('achpops'); if (!box || this.achShowing || !x) return null;
+      let el = null; try { el = this.achEl(x.many ? null : x, x.many); el.style.visibility = 'hidden'; el.style.animation = 'none'; box.appendChild(el); const r = viewRect(el); return r.width > 1 && r.height > 1 ? r : null; } catch (e) { return null; } finally { if (el) el.remove(); }
     }
     achPlace() {   // v0.9.193 觸控上成就小籤讓開觸控鈕（使用者：「下一版修提示重疊」——手機上原本擱在右下，字壓在「造」「吃」底下）：原處、觸控鈕正上方、鈕的左邊，挑蓋得最少的（觸控鈕與提示的字算重）；電腦上不挪，畫面裡的提示自己會讓開它
       const box = $('achpops'); if (!box) return; box.style.transform = ''; if (!box.children.length) return;
