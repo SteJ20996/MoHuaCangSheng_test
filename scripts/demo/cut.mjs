@@ -46,6 +46,7 @@ export const BLANK_FNS = [
   'askAzure', 'startTrial', 'trialTick', 'gongDown', 'gongMode', 'jingTalk', 'jingWarn', 'askTiger', 'askBoss', 'brewPearl', 'learnAsk', 'bossDown', 'wishAt',
   'redeemAsk', 'startFight', 'endingText', 'askPhoenix', 'askSea', 'capArks', 'bossBar', 'teaseHtml', 'recapHtml', 'lastBead', 'showEnding', 'closeEnding',
   'harpyRose', 'harpyCry', 'birdRose', 'phoenixShy', 'falseFire', 'jiaoSpot', 'jiaoTick', 'jiaoLeave', 'jiaoHurt', 'shadeDown', 'nestHints', 'crossSea',
+  'cunDoorCun', 'placeShou', 'shouBorn', 'talkShou', 'shouWatch',   // v0.9.195 字民「守」：試玩拿不到偏旁寸（DEMO_NOT），他的話都拿掉
 ];
 // 整張表的字一個不留（連單字、清單也拿掉；v0.9.188）：只拿來比對、不當鍵的表。生存之道檢索的後面那張相近詞（game.js 的 HELP_LATE）
 export const DROP_TABLES = ['HELP_LATE'];
