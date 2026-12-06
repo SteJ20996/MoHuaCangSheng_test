@@ -8723,9 +8723,9 @@ try {
           me: !!meB && slips.some(a => cut(a, meB) > 0), z: getComputedStyle(document.getElementById('marks')).zIndex, slips: slips.map(a => [a.l, a.t, a.r, a.b].map(Math.round)) };
       });
       await c.close(); return r; };
-    const S1 = await slipAt(844, 390, 'hant'), S2 = await slipAt(844, 390, 'en');
-    ok2('v0.9.181 (follow-up): on a phone held sideways (844×390, Chinese and English) the opening tip and a pick-up slip stack fully on screen beside a name tag, never over you and at most a sliver under the stick or the four buttons (the stack may sit right above or below you when both sides are crowded), and the slips’ layer sits above the bars and the bottom rows',
-      [S1, S2].every(o => o.n >= 2 && o.on && !o.me && o.pad <= 0.05) && S1.z === '1', [S1, S2]);   // 改之前繁中 12%、英文 18% 壓在搖桿或鈕底下，那一層在底排下面
+    const S1 = await slipAt(844, 390, 'hant'), S2 = await slipAt(844, 390, 'en'), S3 = await slipAt(750, 342, 'en'), S4 = await slipAt(667, 375, 'hant');   // v0.9.197：iPhone 13 橫拿（750×342）、SE 三代橫拿（667×375）
+    ok2('v0.9.181 (follow-up) / v0.9.197: on a phone held sideways (844×390 Chinese and English, 750×342 English, 667×375 Chinese) the opening tip and a pick-up slip stack fully on screen beside a name tag, never over you and at most a sliver under the stick or the four buttons (the stack may sit right above or below you when both sides are crowded), and the slips’ layer sits above the bars and the bottom rows',
+      [S1, S2, S3, S4].every(o => o.n >= 2 && o.on && !o.me && o.pad <= 0.05) && S1.z === '1', [S1, S2, S3, S4]);   // 改之前繁中 12%、英文 18% 壓在搖桿或鈕底下，那一層在底排下面；v0.9.197 加 750×342 英文、667×375 繁中（v0.9.196 是 20%、9%：搖桿與觸控鈕在紙籤上面一層，壓在底下的字讀不到）
   }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));
