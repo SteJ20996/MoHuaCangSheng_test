@@ -10590,6 +10590,33 @@ try {
     const dk = await back(1280, 720, 'hant', false), ls = await back(844, 390, 'en', true), ur = await back(390, 844, 'ja', true), all = [dk, ls, ur];
     ok2('v0.10.108: down on the back of the paper too, with a talk box open a slip sits outside it, on screen and off you, and one already up steps out of its way within a few frames (desktop, phone sideways, upright)', all.every(r => r.under && r.first.ov === 0 && r.first.inScr && r.first.me === 0 && r.late.ov === 0 && r.late.inScr && r.late.me === 0), { dk, ls, ur });
   }
+  { // v0.9.192（v0.9.191 上線後的壓力測試找到）：置中的框（說話的不在畫面裡、取名、魔王的地界、扔）整個畫面蒙一層霧，紙籤在底下本來就看不清——不算要讓的；算了反而四張一疊擠出畫面、最舊的提早淡掉
+    const look = async (w, h, lang, fs) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.192 page: ' + e.message));
+      await pg.addInitScript(([lang, fs]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.textsize', String(fs)); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [lang, fs]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9;
+        const tk = document.getElementById('talk'), close = () => { const t = g.talking; if (!t) return; t.choices = t.choices.map(q => Object.assign({}, q, { fn: null, off: false })); g.talkPick('last'); };
+        const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); };
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); clr(); await frame();
+        const far = g.ents.add('鹿', p.x + 40, p.y, { moveT: 1e9 });
+        const S1 = EN.lang === 'en' ? 'Night is coming; light a lamp indoors and shut the door, and the wraiths stay out.' : EN.lang === 'ja' ? '日が暮れる。屋内に灯をともし戸を閉めれば、魄は入ってこない。' : '天快黑了，屋裡點上燈、門關好，就擋得住魄。';
+        const long = EN.lang === 'en' ? 'Gather wood, cotton and pebbles; lay bricks, make a bed, grind a sword. From night 12 the wraiths come: have torches ready.' : EN.lang === 'ja' ? '木を取り、綿を取り、小石を取る。煉瓦を積み、寝床を作り、剣を研ぐ。十二夜目から魄が来る。松明を用意しておこう。' : '取木、取棉、取石子；砌磚、造床、磨劍。第 12 夜起有魄，備好火把。';
+        g.talk('鹿', [S1, S1], [{ label: '一' }, { label: '二' }, { label: '三' }], { who: far }); await frame(); await sleep(80);
+        const centred = !tk.classList.contains('scene') && !tk.classList.contains('hidden');
+        const slips = []; for (let i = 0; i < 4; i++) { slips.push(g.toast(i ? '第' + i + '張' : '墨畫蒼生', i ? long.slice(0, 20 + i * 12) : long)); await frame(); }
+        await sleep(900);
+        const out = { centred, boxed: g.markHud(performance.now()).some(q => q.box), kept: slips.filter(s => s.isConnected && !s.classList.contains('out')).length };
+        close(); clr(); await frame();
+        TUT.offer(g, true); await frame(); await sleep(80); g.toast('墨畫蒼生', long); await sleep(300);
+        out.scene = tk.classList.contains('scene') && g.markHud(performance.now()).some(q => q.box && q.sel === '#talk'); close();
+        return out;
+      });
+      await c.close(); return r; };
+    const a = await look(844, 390, 'ja', 130), b = await look(667, 375, 'en', 100), d = await look(568, 320, 'en', 100), all = [a, b, d];
+    ok2('v0.9.192: a centred talk box (its speaker off screen) blurs the whole scene, so slips no longer step aside for it — four slips that come up together all stay instead of the oldest fading early (phone sideways in Japanese at 130%, the 667×375 and the 568×320 in English); a box standing in the scene still counts', all.every(r => r.centred && !r.boxed && r.kept === 4 && r.scene), { a, b, d });
+  }
   { // v0.9.178 使用者選乙（docs/DAILY.md〈二百五十八〉）：畫面矮於 375 點時，命條警告與出海問答的字小一號（13 點）、行距收一點；360 高的手機三條一起見底、出海問答都不用捲，320×568 照舊在框裡捲
     const look = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.178 page: ' + e.message));
       await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
