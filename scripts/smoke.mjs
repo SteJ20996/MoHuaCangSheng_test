@@ -4555,6 +4555,73 @@ const result = await page.evaluate(async () => {
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.cun = keep.cun; w.time = keep.t; g.sunC = null; p.bag = keep.bag; p.sel = keep.sel; p.san = keep.san; p.sta = keep.sta; p.hurtT = keep.hurtT; p.sailing = keep.sail; p.swimming = keep.swim; g.barSig = '';
     p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; E.list = E.list.filter(e => e.type !== '字'); g.xiuOn = false; g.mingNow = false; }
+  // ============ v0.9.195：字民「守」（使用者定甲甲）——字住進村裡以後，夜裡村門的門楣浮出偏旁「寸」（一夜拓一回）；寸擺進村裡的屋寫成守；守夜：魄走近村子先喊一聲；村裡的屋擋魄寬一成（整間屋一起算；宗師磚擋不住魄，只喊） ============
+  { const E = g.ents, keep = { t: w.time, x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: p.bag, sel: p.sel, cun: p.cun, sail: p.sailing, swim: p.swimming, list: E.list.slice(), diff: g.diff, shouAt: g.shouAt, evLog: p.evLog };
+    const tiles = new Map(), setT = (x, y, ch) => { const k = U.key(x, y); if (!tiles.has(k)) tiles.set(k, w.get(x, y)); w.set(x, y, ch); };
+    const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; p.stillX = x; p.stillY = y; };
+    const house = (cx, cy) => { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) setT(cx + i, cy + j, '草'); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) === 2 || Math.abs(j) === 2) setT(cx + i, cy + j, '磚'); };
+    const hall = (cx, cy, n) => { const h = n >> 1; for (let j = -2; j <= 2; j++) for (let i = -h - 2; i <= h + 2; i++) setT(cx + i, cy + j, '草'); for (let i = -h - 1; i <= h + 1; i++) { setT(cx + i, cy - 1, '磚'); setT(cx + i, cy + 1, '磚'); } setT(cx - h - 1, cy, '磚'); setT(cx + h + 1, cy, '磚'); };   // 一排 n 格（單數）的長屋
+    const txt = () => document.getElementById('talk-text').textContent, ttl = () => document.getElementById('talk-title').textContent, cnt = (n) => g.count(n);
+    const shut = () => { if (!document.getElementById('talk').classList.contains('hidden')) g.talkPick('first'); }, calls = () => (toasts().match(/守喊/g) || []).length;
+    p.cun = undefined; E.list = E.list.filter(e => e.type !== '字' && e.type !== '守' && e.type !== '魄'); p.bag = []; p.sel = 0; g.barSig = ''; g.shouAt = undefined;
+    const well = g.cunWell(), door = { x: well.pl.x + 3, y: well.pl.y };
+    // 一、門楣上的寸：字還沒住進村裡不提；白天看不出；夜裡拓得到；一夜一回
+    g.darkness = () => 1; g.cunDoor(door); const noZi = !/寸/.test(txt()) && cnt('寸') === 0; shut();
+    const hx = well.x + 10, hy = well.y; house(hx, hy); put(hx, hy); g.ziBorn(hx, hy);
+    g.darkness = () => 0; g.cunDoor(door); const day = /白天看不出/.test(txt()) && cnt('寸') === 0; shut();
+    g.darkness = () => 1; g.cunDoor(door); const got = /浮出一個「寸」/.test(txt()) && cnt('寸') === 1 && p.cun.cun === 1; shut();
+    g.removeItem('寸', 1); g.cunDoor(door); const once = /已經拓過一回/.test(txt()) && cnt('寸') === 0; shut(); delete g.darkness;
+    ok('v0.9.195: once 字 lives in the village, at night the village door’s lintel gives the radical 寸 (not by day, not before 字, one rubbing a night)', noZi && day && got && once, { noZi, day, got, once });
+    g.talkZi(E.list.find(e => e.type === '字')); const ziHint = /門楣上空著一格/.test(txt()); shut();
+    ok('v0.9.195: 字 tells you to look at the village door’s lintel at night', ziHint);
+    // 二、寫成守：村外不成、村裡空地不成、村裡的屋成
+    g.addItem('寸', 1); const far = well.x + 70, fy = well.y; house(far, fy); put(far, fy); g.placeShou(); const farNo = !p.cun.shou && cnt('寸') === 1;
+    put(well.x, well.y + 6); g.placeShou(); const openNo = !p.cun.shou && cnt('寸') === 1;
+    const sx = well.x - 10, sy = well.y; house(sx, sy); put(sx, sy); g.placeShou();
+    const m = p.cun.shou, sh = E.list.find(e => e.type === '守'), r = w.houseRoom(sx, sy);
+    ok('v0.9.195: 寸 set down in a village house writes 守, the second 字民, standing in that room (outside the village or on open ground it does nothing)', farNo && openNo && !!m && !!sh && cnt('寸') === 0 && r && r.cells.indexOf(U.key(sh.x, sh.y)) >= 0 && p.cun.wrote['守'] === g.day() && /有人守夜/.test(toasts()), { farNo, openNo, m, sh: sh && [sh.x, sh.y] });
+    put(sx, sy); if (sh.x === sx && sh.y === sy) { sh.x = sx + 1; m.x = sh.x; }
+    const onScr = await until(() => { const q = g.tileRect(sh.x, sh.y); return !!q && q.left > 0 && q.top > 0 && q.left + q.size < innerWidth && q.top + q.size < innerHeight; }, 3000);   // 鏡頭追上了，說話框才貼得到他身旁
+    const stand = E.canStand('守', sh.x, sh.y), hit = (() => { const hp = sh.hp; g.attack(sh); return sh.hp === hp; })();
+    g.talkShou(sh); await sleep(60); const talk1 = ttl() === '字民「守」' && /我是守/.test(txt()) && /擋得住魄/.test(txt()), beside = !!(g.talkScene && g.talkScene.e === sh);
+    ok('v0.9.195: 守 can stand inside a house like 字, cannot be struck, and E talks to him in a box beside him', stand && hit && talk1 && beside, { onScr, stand, hit, talk1, beside });
+    shut(); g.cunDoor(door); const doorBoth = /字、守都在村裡了/.test(txt()) && !/寸/.test(txt()); shut();
+    ok('v0.9.195: with 守 in the village the lintel says both are there and offers no more 寸', doorBoth);
+    // 三、村裡的屋擋魄寬一成：人間十八格 → 村裡十九格的屋也擋；村外不擋；橫跨村界的屋整間一起算；沒有守不擋；宗師的磚擋不住魄，有守也不擋
+    const gr = g.diff.ghostRoom, ix = well.x, iy = well.y + 12; hall(ix, iy, 19);
+    const ox = well.x + 80, oy = well.y + 12; hall(ox, oy, 19);
+    const bx = well.x + 20 + 8, by = well.y + 3; hall(bx, by, 19);   // 從村界裡一格長到村界外：裡面靠西的幾格在村地裡
+    const edgeIn = g.inCun(bx - 9, by), edgeOut = !g.inCun(bx + 9, by);
+    const inV = w.roomSize(ix, iy) === 19 && w.sheltered(ix, iy, '魄') && w.sheltered(ix + 9, iy, '魄'), outV = !w.sheltered(ox, oy, '魄');
+    const edge = w.sheltered(bx + 9, by, '魄') && w.sheltered(bx - 9, by, '魄'), beasts = !w.sheltered(ix, iy, '獸') === !(w.roomSize(ix, iy) <= g.diff.room);
+    const sv = p.cun.shou; p.cun.shou = null; const noShou = !w.sheltered(ix, iy, '魄'); p.cun.shou = sv;
+    g.diff = Object.assign({}, keep.diff, { ghostRoom: 0 }); const hard = !w.sheltered(ix, iy, '魄') && g.ghostLimit(ix, iy) === 0; g.talkShou(sh); const hardTalk = /擋不住魄/.test(txt()); shut(); g.diff = keep.diff;
+    ok('v0.9.195: with 守 in the village a village house holds wraiths off a tenth larger (人間 18 → a 19-tile hall is safe), the whole room counted together even across the village edge; not outside the village, not without 守, and on 宗師 bricks still hold no wraith', gr === 18 && inV && outV && edgeIn && edgeOut && edge && beasts && noShou && hard && hardTalk, { gr, inV, outV, edgeIn, edgeOut, edge, beasts, noShou, hard, hardTalk });
+    p.fx = 0; p.fy = 1; put(ix, iy); g.showShelter && g.showShelter(); const note = g.shelterOf(w.houseRoom(ix, iy) || g.roomHere());
+    ok('v0.9.195: the house reading says the village house is wider for wraiths because of 守', note && note.ghost && note.shou && note.ghostRoom === 19, note);
+    // 四、守夜：你在村子附近、魄走進村井二十八格內，守喊一聲（題字貼著那隻魄）；一隻魄只喊一回、兩回之間隔一陣；你走遠了不喊
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) setT(well.x + 26 + i, well.y + j, '草'), setT(well.x + 34 + i, well.y + j, '草'), setT(well.x + 22 + i, well.y - 6 + j, '草');
+    put(well.x, well.y + 3); const n0 = calls();
+    const g1 = E.add('魄', well.x + 34, well.y, {}); g.shouWatch(); const farGhost = calls() === n0 && !g1.shouSaw;
+    g1.x = well.x + 26; g.shouWatch(); const warned = calls() === n0 + 1 && g1.shouSaw === true && /從東方來了/.test(toasts());
+    g.shouWatch(); const onlyOnce = calls() === n0 + 1;
+    const g2 = E.add('魄', well.x + 22, well.y - 6, {}); g.shouWatch(); const gap = calls() === n0 + 1 && !g2.shouSaw;
+    const t0 = w.time; w.time = t0 + 61; put(well.x + 60, well.y); g.shouWatch(); const away = calls() === n0 + 1 && !g2.shouSaw;
+    put(well.x, well.y + 3); g.shouWatch(); const second = calls() === n0 + 2 && g2.shouSaw === true; w.time = t0;
+    ok('v0.9.195: night watch — a wraith coming within 28 tiles of the village well makes 守 call out once (an event card by the wraith, with its direction); one call per wraith, a minute between calls, none when you are far from the village', farGhost && warned && onlyOnce && gap && away && second && (p.evLog || []).some(x => /守喊/.test(x.t)), { farGhost, warned, onlyOnce, gap, away, second });
+    E.remove(g1); E.remove(g2);
+    // 五、吃、住：一天也吃一份村裡的穀（字先吃）；連三天沒得吃回字典；字典裡有守；存檔留著
+    const kx = well.x + 1, ky = well.y + 5, d = g.day(); setT(kx, ky, '櫃'); w.chests.set(U.key(kx, ky), [{ n: '稻', c: 3, ds: [d, d, d] }]);
+    const zm = p.cun.min; zm.day = d - 1; zm.fed = d; zm.roof = d; m.day = d - 1; m.fed = d; m.roof = d; g.cunDay(); const left1 = (w.chests.get(U.key(kx, ky))[0] || { c: 0 }).c;
+    ok('v0.9.195: each day 守 eats one portion of village grain too (with 字, two a day)', left1 === 1 && m.fed === d, { left1, fed: m.fed });
+    const svd = g.saveObj().player.cun; g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
+    ok('v0.9.195: the save keeps 守 and the rubbing night; the journal’s 字典 copies 《說文》 for 守', !!svd && svd.shou && svd.shou.x === m.x && svd.cunNight === p.cun.cunNight && /守官也/.test(jb) && /守/.test(jb), svd && svd.shou);
+    w.chests.set(U.key(kx, ky), []); zm.day = d - 1; zm.fed = d; m.day = d - 1; m.fed = d - 3; g.cunDay();
+    ok('v0.9.195: three days with nothing to eat and 守 goes back to the dictionary (字 stays); the lintel gives 寸 again at night', !p.cun.shou && !!p.cun.min && !E.list.some(e => e.type === '守') && p.cun.shouLeft === 1 && /守回字典去了/.test(toasts()) && (p.cun.cunNight = -1, g.darkness = () => 1, g.cunDoor(door), delete g.darkness, shut(), cnt('寸') === 1));
+    w.chests.delete(U.key(kx, ky));
+    for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
+    p.cun = keep.cun; w.time = keep.t; p.bag = keep.bag; p.sel = keep.sel; p.sailing = keep.sail; p.swimming = keep.swim; g.barSig = ''; g.shouAt = keep.shouAt; p.evLog = keep.evLog;
+    p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; E.list = keep.list; g.diff = keep.diff; }
   // ============ v0.9.122：行字——做了就認得的字（只進字典、不給好處，使用者要「不麻煩」）；遠雷（14–40 格外只有天光與雷聲） ============
   { const keep = { cun: p.cun, bag: JSON.stringify(p.bag), sel: p.sel, tools: p.tools, tool: p.tool, sta: p.sta, san: p.san, cour: p.cour, hp: p.hp, fx: p.fx, fy: p.fy, list: g.ents.list.slice(), xing: g.xing, vd: g.viewDark, hl: g.hatLight, flash: g.renderer.flash, farQ: g.farQ, wp: g.boltWaterP };
     const nums = () => JSON.stringify([p.hp, p.hpMax, p.sta, p.staMax, p.san, p.food, p.warm, p.cour]);
@@ -4645,7 +4712,7 @@ const result = await page.evaluate(async () => {
     w.time = keepT;
     // 青龍拖鱗：螢幕上擺一隻，數畫了幾個「鱗」
     const R = g.renderer, orig = R.drawGlyph.bind(R); let scales = 0; R.drawGlyph = function (ch, ...rest) { if (ch === '鱗') scales++; return orig(ch, ...rest); };
-    const dragon = { type: '青龍', x: p.x + 2, y: p.y - 2, rx: p.x + 2, ry: p.y - 2, bob: 0, hp: 500, id: 987654 }; g.ents.list.push(dragon); await sleep(150);
+    const dragon = { type: '青龍', x: p.x + 2, y: p.y - 2, rx: p.x + 2, ry: p.y - 2, bob: 0, hp: 500, id: 987654 }; g.ents.list.push(dragon); await sleep(150); await until(() => scales >= 4, 3000);   // v0.9.195 補穩：機器忙時（每秒十幾格）那 150 毫秒裡可能一格都還沒畫，數到 0
     R.drawGlyph = orig; g.ents.list = g.ents.list.filter(e => e !== dragon);
     ok('v0.9.75: the 青龍 trails four 「鱗」 behind its 「龍」 (docs/BOSSES.md 四神獸的形象)', scales >= 4 && scales % 4 === 0, scales);
     // 魄來前一天沒燈帽：停下來說一次；有燈帽（身上、囊裡、櫃裡）就不說
@@ -8392,6 +8459,30 @@ try {
     });
     await c.close();
     ok2('v0.9.194: on desktop an achievement that would land on a title card still up waits until the card fades (it measures where the popup will sit first, without showing it); one that lands clear pops at once as before', r.probeGone && r.over === true && r.away === false && r.moved && r.held && r.shown && r.after < 2000, r);
+  }
+  { // v0.9.195 使用者「題字也照建議」：最小的手機（畫面短邊不到 375 點，直拿轉橫照轉過的算）題字只出標題與第一句，後面接一行「全文記在見聞錄『大事』」；大事全文都記進見聞錄、跟著存檔；別的畫面照舊整段
+    const look = async (vw, vh, lang, mob) => { const c = await browser.newContext(Object.assign({ viewport: { width: vw, height: vh } }, mob ? { isMobile: true, hasTouch: true } : {})); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.195 page: ' + e.message));
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        for (const m of g.marks || []) m.el.remove(); g.marks = []; p.evLog = [];
+        const en = EN.lang === 'en', title = en ? 'Grain rains from heaven' : '天雨粟，鬼夜哭';
+        const long = en ? 'With a child under the roof, the first of the Zi folk walks out of the dictionary. Grain falls from the sky, and no wraith comes out tonight. Face him and press E to talk.' : '屋頂底下有了子，第一個字民走出了字典。天上落下一陣穀，這一夜魄都不出來。面向他按 E 說話。';
+        g.toast(title, long, 9000, { k: 'event', at: { x: p.x + 2, y: p.y - 1 }, seal: '字民' }); await sleep(300);
+        const el = [...document.querySelectorAll('#marks .mk-event')].pop(), more = el && el.querySelector('.mk-more'), shown = el ? el.querySelector('.mk-b').textContent : '';
+        g.toast(en ? 'One line' : '一句話', en ? 'Only one sentence here.' : '只有一句話。', 6000, { k: 'event', at: { x: p.x - 2, y: p.y + 1 } }); await sleep(200);
+        const one = [...document.querySelectorAll('#marks .mk-event')].pop(), oneShort = !!one && one.classList.contains('short');
+        const log = (p.evLog || []).map(x => x.t + '|' + x.b), sv = g.saveObj().player.evLog;
+        g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body'), h3 = [...jb.querySelectorAll('h3')].map(h => h.textContent), lis = [...jb.querySelectorAll('ul.evlog li')].map(li => li.textContent);
+        return { tiny: g.tinyScreen(), short: !!el && el.classList.contains('short'), more: more ? more.textContent : null, shown, oneShort, log, svN: sv && sv.length, h3: h3.slice(0, 2), lis, full: lis.some(t => t.indexOf(en ? 'no wraith comes out tonight' : '這一夜魄都不出來') >= 0) };
+      });
+      await c.close(); return r; };
+    const se = await look(667, 375, 'en', true), zh = await look(667, 375, 'hant', true), rot = await look(375, 667, 'hant', true), dk = await look(1280, 720, 'en', false);
+    ok2('v0.9.195: on the smallest phones (short side 375 or less, held either way) a title card shows only its title and first sentence plus “full text in your journal (Events)”; a one-sentence card stays whole', [se, zh, rot].every(r => r.tiny && r.short && r.more && !r.oneShort) && /^With a child under the roof, the first of the Zi folk walks out of the dictionary\.…/.test(se.shown) && /^屋頂底下有了子，第一個字民走出了字典。……全文記在見聞錄「大事」$/.test(zh.shown), { se, zh, rot });
+    ok2('v0.9.195: on other screens title cards stay whole as before', !dk.tiny && !dk.short && !dk.more && /no wraith comes out tonight/.test(dk.shown), dk);
+    ok2('v0.9.195: every title card goes into the journal under 大事 (newest first, full text) and is kept in the save', [se, zh, dk].every(r => r.log.length === 2 && r.svN === 2 && r.full && r.lis.length === 2) && zh.h3[0] === '大事' && se.h3[0] === 'Events', { se: [se.log, se.h3, se.lis], zh: [zh.h3, zh.lis] });
   }
   { // v0.9.178 使用者選乙（docs/DAILY.md〈二百五十八〉）：畫面矮於 375 點時，命條警告與出海問答的字小一號（13 點）、行距收一點；360 高的手機三條一起見底、出海問答都不用捲，320×568 照舊在框裡捲
     const look = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.178 page: ' + e.message));
