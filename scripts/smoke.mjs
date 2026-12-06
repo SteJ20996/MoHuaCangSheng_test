@@ -7312,7 +7312,7 @@ const result = await page.evaluate(async () => {
         { // v0.10.81 結局畫面第二版（使用者：「终局视频可以做得更生动一些 漂亮一些」）：大字像一筆寫出來、朱印隨後蓋上；鏡頭、光、花瓣這些新東西演完全程不出錯
           const r81 = {}; CH2_END.play(g, 'fan', () => { }, () => { });
           const ttl = () => document.querySelector('#ch2end-text .ttl b'), seal = () => document.querySelector('#ch2end-text .ttl .seal'), mask = () => { const b = ttl(); return b ? (b.style.maskImage || b.style.webkitMaskImage || '') : ''; };
-          CH2_END.seek(7.75); await sleep(60); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5;
+          for (let i = 0; i < 5 && !r81.writing; i++) { CH2_END.seek(7.75); await sleep(60); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5; }   // v0.10.110 補穩：剛開演那幾幀畫地圖很重，機器忙時跳到 7.75 息、等 60 毫秒再看，看到時可能已寫完（寫的那一筆只有一息）；沒抓到就再跳一次
           CH2_END.seek(9.0); await sleep(60); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01;
           CH2_END.stop(); g.paused = paused0;
           for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ { CH2_END.seek(s9); await sleep(20); } r81[kind] = CH2_END.on; CH2_END.stop(); g.paused = paused0; }
