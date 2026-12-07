@@ -36,7 +36,7 @@
   const FOLD_GAIN = 0.9;   // 收進「⋯」要把看得出來的壓到減到原本的幾成以下才收（至少少一成：多一步操作要換到看得出來的差別）
   const O_OFF = 10;        // 算「看得出來的壓到」（score 的 o）時，伸出畫面的那一塊算幾倍：點不到，比壓到更糟
   const W_HARD = 10, W_ZONE = 3, W_OFF = 20, W_LINE = 40, W_SHIFT = 0.2, W_LIFT = 0.3, W_ROWS = 15, W_ABOVE = 30, W_MOVE = 0.5, W_REACH = 0.02, W_TIGHT = 20;   // W_REACH：小鈕伸過畫面中線、往搖桿那邊去（右手拇指搆不到）每點²
-  const HUD = ['#seal', '#worn', '#status', '#btn-next', '#jingbeads', '#soulring', '#courlabel', '#topright .hudbtns', '#companions', '#totemswitch', '#bars-top', '#debuffs', '#hold'];   // 鈕要讓開的介面；別處加的用 FIT.hud(選擇器) 登記
+  const HUD = ['#seal', '#worn', '#hud2-worn', '#status', '#btn-next', '#jingbeads', '#soulring', '#courlabel', '#topright .hudbtns', '#companions', '#totemswitch', '#bars-top', '#debuffs', '#hold'];   // 鈕要讓開的介面；別處加的用 FIT.hud(選擇器) 登記
   const ROWS = ['#bars', '#toolbar', '#bagbar'];   // 底下那一欄（#bottom）裡硬的幾排；「面前」（#msg）另算
   const VARS = ['--fit-stick-b', '--fit-btns-b', '--fit-more-r', '--fit-more-b', '--fit-more-tr', '--fit-more-gap', '--fit-msg-w', '--fit-msg-dx', '--fit-row-dx'];
   const CLS = ['fit-stick', 'fit-btns', 'fit-more', 'fit-gap', 'fit-msg', 'fit-row'];
@@ -325,7 +325,7 @@
   function capKey() {   // 換了這幾樣才重試：畫面大小、方向、語言、選的字級、玩家挪過的鈕、具欄與囊幾格、在紙的哪一面（第二章下到紙背，狀態列多一段，右上那一列整個往下挪）
     const [W, H] = viewSize(), q = (s) => document.querySelectorAll(s).length, g = window.XIEYI && window.XIEYI.game, under = g && typeof g.under === 'function' && g.under() ? 1 : 0;
     const lay = [...document.querySelectorAll('[data-lay]')].map(e => (e.id || e.dataset.k || e.className) + (e.style.position === 'fixed' ? '@' + e.style.left + ',' + e.style.top : '') + (e.style.scale || '') + (e.classList.contains('lay-hide') ? '-' : '')).join(',');
-    return [Math.round(W), Math.round(H), HTML.classList.contains('rot') ? 1 : 0, lang(), window.XIEYI_TEXT ? XIEYI_TEXT.pref() : 100, q('#bagbar .slot'), q('#toolbar .slot'), lay, under].join('|');
+    return [Math.round(W), Math.round(H), HTML.classList.contains('rot') ? 1 : 0, lang(), window.XIEYI_TEXT ? XIEYI_TEXT.pref() : 100, q('#bagbar .slot'), q('#toolbar .slot'), lay, under, HTML.classList.contains('hud2') ? 1 : 0].join('|');   // v0.9.200 精簡介面：四周的介面變小，字級可能放得大一級
   }
   // 這一級擺不擺得下：照現在這幾顆情境小鈕排一次，再把藏著的（不算玩家在調整介面收起來的）全露出來排一次（十顆全亮），「面前」照 MSG_TRY 每一種都試；
   // 回看得出來的壓到（不算玩家自己挪的）。鈕少的時候排版器會把「面前」排寬、往上長到衣甲那排，不比十顆全亮好擺，所以兩種都要試。同一個工作裡做完，畫面不會閃
@@ -369,7 +369,7 @@
     const lay = [...document.querySelectorAll('[data-lay]')].map(e => (e.id || e.dataset.k || e.className) + (e.style.position === 'fixed' ? '@' + e.style.left + ',' + e.style.top : '') + (e.style.scale || '')).join(',');
     return [Math.round(W), Math.round(H), HTML.classList.contains('rot') ? 1 : 0, (window.EN && window.EN.lang) || '', pad && pad.classList.contains('hidden') ? 0 : 1, pad && pad.classList.contains('gazing') ? 1 : 0,
       HTML.classList.contains('layedit') ? 1 : 0, [...document.querySelectorAll('#tp-more > button:not(.off)')].map(b => b.dataset.k).filter(k => k !== 'Fold').join(','), q('#bagbar .slot'), q('#toolbar .slot'), vis('bars'), vis('bars-top'), vis('debuffs'), vis('hold'), q('#companions > *'),
-      EXTRA.map(x => (seen(document.querySelector(x)) ? 1 : 0)).join(''), lay, fsK(), Math.round((S.msgWide || 0) / 24), trBottom()].join('|');   // v0.9.184 字級、看過最寬的「面前」（每寬 24 點重排一次）、右上那一列的底（v0.9.185）
+      EXTRA.map(x => (seen(document.querySelector(x)) ? 1 : 0)).join(''), lay, fsK(), Math.round((S.msgWide || 0) / 24), trBottom(), HTML.classList.contains('hud2') ? 1 : 0].join('|');   // v0.9.200 精簡介面開關（攤開那一塊不算：攤開只是暫時浮在上面）   // v0.9.184 字級、看過最寬的「面前」（每寬 24 點重排一次）、右上那一列的底（v0.9.185）
   }
   const fsK = () => (window.XIEYI_TEXT && window.XIEYI_TEXT.hudScale ? window.XIEYI_TEXT.hudScale() : 1);   // v0.9.184 字級（1、1.15、1.3）；v0.9.185 起是畫面四周的介面那一級（封頂了照封頂的）
   // v0.9.184 「面前」這一句不折行有多寬：字變了才量一次，記下看過最寬的（換語言、換字級重記）。v0.9.183 只照一行 MSG_DESIGN 點估，

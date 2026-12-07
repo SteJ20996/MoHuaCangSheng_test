@@ -1500,7 +1500,8 @@ const result = await page.evaluate(async () => {
       ok('v0.9.74: the prompt line shows the pad\'s A instead of <kbd>E</kbd>', /<kbd class="pad">A<\/kbd>/.test(m) && m.indexOf('<kbd>E</kbd>') < 0, m.slice(0, 120));
       bt(0, 0, true); await sleep(90); const holdE = g.keys.has('KeyE'); bt(0, 0, false); await sleep(90);
       ok('v0.9.74: A holds E (gathering goes on while it is held) and letting go lets go of E', holdE && !g.keys.has('KeyE')); g.action = null; w.set(T().x, T().y, '草'); }
-    { await tapB(0, 1);
+    { for (const m of (g.marks || []).slice()) g.unmark(m, true); document.querySelectorAll('#toasts .toast:not(.out), #achpops .achpop:not(.out)').forEach(e => e._shut && e._shut());   // v0.9.200：畫面上浮著提示時 B 先收提示；這一項量的是開指令盤，先收乾淨
+      await tapB(0, 1);
       ok('v0.9.74: B opens the command menu (指令); the game stops; focus is on its first button', vis('padmenu') && mode() === 'panel:padmenu' && g.panelOpen() && !!PAD.focus && /製作/.test(PAD.focus.textContent), PAD.focus && PAD.focus.textContent);
       await tapB(0, 15); const f2 = PAD.focus && PAD.focus.textContent;
       ok('v0.9.74: the d-pad moves the red focus to the next button', /睡/.test(f2 || '') && PAD.focus.classList.contains('padfocus'), f2);
@@ -8476,6 +8477,101 @@ try {
     console.log('  v0.9.199 tags under the touch pads: ' + JSON.stringify({ U1, U2 }));
     ok2('v0.9.199 (user: “name tags and event cards too, by the area under the touch buttons”): an event card or a first-sighting tag anchored anywhere on screen keeps (almost) clear of the stick and buttons drawn over it — on the 667×375 in English no event card goes under them (v0.9.198: 51 of 71 spots), and on the 568×320 none has a fifth of itself under them (v0.9.198: up to a third)', U1.pads >= 2 && U2.pads >= 2 && U1.ev.n > 40 && U1.ev.hit === 0 && U2.ev.max <= 0.05 && U1.meet.max <= 0.12 && U2.meet.max < 0.2, { U1, U2 });
   }
+  { // v0.9.200 使用者（〈二百七十七〉的缺口「手柄收不掉提示」：「2要」）：手柄 B 先收浮在畫面上的提示，一次一張、最新的先收；沒有提示才開指令盤；跳出來不到 0.4 息的不算、手柄引路時照舊開指令盤
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.200 pad page: ' + e.message));
+    await pg.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } const pads = [null, null, null, null]; window.__pads = pads; Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true }); });
+    await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+    const r = await pg.evaluate(async () => {
+      const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), f2 = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(() => f())));
+      w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+      g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12);
+      const clear = async () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.markWait = []; g.tickMarks(true); const ap = document.getElementById('achpops'); if (ap) ap.innerHTML = ''; g.achQ.length = 0; g.achShowing = false; document.getElementById('toasts').innerHTML = ''; await f2(); };
+      const pads = window.__pads; pads[0] = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] };
+      await f2(); await f2();
+      const tap = async (k) => { const bt = pads[0].buttons[k]; bt.pressed = true; bt.value = 1; await sleep(120); await f2(); bt.pressed = false; bt.value = 0; await sleep(120); await f2(); };
+      const B = 1, menu = () => !document.getElementById('padmenu').classList.contains('hidden'), shut = () => { if (menu()) PAD.closeMenu(); };
+      const live = () => { const out = []; for (const m of g.marks || []) if (!m.gone && m.el.isConnected) out.push(m.el.dataset.t200 || m.k); for (const el of document.querySelectorAll('#toasts .toast:not(.out), #achpops .achpop:not(.out)')) out.push(el.dataset.t200 || 'x'); return out.sort(); };
+      await tap(0); await sleep(150);   // 頭一下只是叫醒手柄（A；pad.js 的 S.wake）
+      // 開局那張「聽說島上有一座塔」等它跳過；之後遊戲自己要跳的提示先擋掉（只量這一項擺上去的五張，免得半路插進一張最新的）
+      for (let i = 0; i < 90 && !(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent)) && performance.now() < 9000; i++) await sleep(100);
+      const toast0 = g.toast.bind(g); let allow = false; g.toast = (...a) => (allow ? toast0(...a) : null); const T = (...a) => { allow = true; try { return toast0(...a); } finally { allow = false; } };
+      g.achScan = () => []; await clear(); shut();   // 成就也不讓它半路跳
+      const tag = (el, k) => { if (el) el.dataset.t200 = k; };
+      tag(T('聽說島上有一座塔', '從塔上能看見整座本島。', 60000), 'slip'); await sleep(40);
+      tag(T('鹿', '林中之鹿，見人就跑。', 60000, { k: 'meet', at: { x: p.x + 4, y: p.y - 2 }, lab: '初見' }), 'meet'); await sleep(40);
+      tag(T('寫成了「光」', '《說文》：「明也。」', 60000, { k: 'event', at: { x: p.x - 4, y: p.y + 1 } }), 'event'); await sleep(40);
+      tag(T('已存檔', '第一格', 60000, { k: 'sys' }), 'sys'); await sleep(40);
+      g.achPop(Object.keys(ACH.BY)[0]); tag(document.querySelector('#achpops .achpop'), 'ach');
+      await sleep(900);
+      const steps = [live()]; let opened = false;
+      for (let i = 0; i < 5; i++) { await tap(B); await sleep(80); steps.push(live()); if (menu()) opened = true; }
+      await tap(B); await sleep(80); const wheel = menu(); shut(); await f2();
+      // 剛跳出來的（不到 0.4 息）：B 照舊開指令盤，紙籤留著
+      tag(T('剛撿到', '木 ×1', 60000), 'fresh'); await tap(B); await sleep(80); const fresh = { menu: menu(), live: live() }; shut(); await clear();
+      // 手柄引路時：B 照舊只開指令盤
+      TUT.begin(g, 'pad'); await f2(); await clear(); tag(T('聽說島上有一座塔', '從塔上能看見整座本島。', 60000), 'slip'); await sleep(900);
+      await tap(B); await sleep(80); const tut = { on: TUT.on, mode: TUT.mode, menu: menu(), live: live() }; shut(); TUT.finish(false); await clear(); g.toast = toast0;
+      const hint = document.getElementById('keys').textContent;
+      return { steps, opened, wheel, fresh, tut, hint };
+    });
+    await c.close();
+    const want = [['ach', 'event', 'meet', 'slip', 'sys'], ['event', 'meet', 'slip', 'sys'], ['event', 'meet', 'slip'], ['meet', 'slip'], ['slip'], []];
+    ok2('v0.9.200 (user: “yes” to letting the gamepad dismiss notices): with a slip, a name tag, an event card, a notice at the top and an achievement floating, each press of B dismisses the newest one (achievement → top notice → event card → name tag → slip) and opens nothing; with none left, B opens the command wheel as before', JSON.stringify(r.steps) === JSON.stringify(want) && !r.opened && r.wheel, { steps: r.steps, opened: r.opened, wheel: r.wheel });
+    ok2('v0.9.200: a notice that has just popped up (under 0.4 s) does not take the press — B opens the command wheel and the notice stays; during the gamepad tutorial B only opens the wheel (the tutorial teaches “B opens the command wheel” while pickup slips keep popping); the key hints on the bottom say B dismisses the newest notice first', r.fresh.menu && r.fresh.live.indexOf('fresh') >= 0 && r.tut.on && r.tut.mode === 'pad' && r.tut.menu && r.tut.live.indexOf('slip') >= 0 && /先收最新的一張/.test(r.hint), { fresh: r.fresh, tut: r.tut, hint: r.hint.slice(-80) });
+  }
+  { // v0.9.200 使用者：「樣子二可以加入設置裡供玩家選擇」（〈二百六十六〉的樣子二）：暫停面板「介面」選「精簡」——衣甲收成一顆「衣」、右上那排收成一顆「☰」、正上方那一行只留日、時辰、潮、地方；只在觸控那一行開著時
+    const h2At = async (w, h, lang, act) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.200 hud2 page: ' + e.message));
+      await pg.addInitScript(([lang]) => { try { if (lang !== 'hant') localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); localStorage.setItem('xieyi.hud2', '1'); } catch (e) { } }, [lang]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.TOUCH, null, { timeout: 15000 }); await pg.waitForTimeout(500);
+      await pg.evaluate(async () => {
+        const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms));
+        document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden'); g.ents.list = [];
+        for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
+        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
+        TOUCH.tick(); await wait(400); TOUCH.tick(); await wait(300); document.querySelectorAll('.toast').forEach(e => e.remove());
+      });
+      const look = () => pg.evaluate(() => {
+        const R = window.XIEYI_ROT, [W, H] = R.size(), vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
+        const rect = (el) => { const b = R.rect(el); return [b.left, b.top, b.right, b.bottom]; }, at = (el) => { const b = el.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+        const P = [], add = (k, el) => { if (vis(el)) { const b = rect(el); if (b[2] - b[0] > 1) P.push([k, b]); } };
+        for (const [k, sel] of [['stick', '#tp-stick'], ['msg', '#msg'], ['tool', '#toolbar'], ['bag', '#bagbar'], ['worn', '#wornwrap'], ['status', '#status'], ['hudbtns', '#topright .hudbtns'], ['ring', '#soulring'], ['cour', '#courlabel'], ['beads', '#jingbeads'], ['next', '#btn-next'], ['seal', '#seal']]) add(k, document.querySelector(sel));
+        document.querySelectorAll('#tp-btns button').forEach(b => add('btn', b)); document.querySelectorAll('#tp-more > button').forEach(b => add('more', b));
+        { let u = null; document.querySelectorAll('#vitals, #vitals *').forEach(el => { if (vis(el)) { const b = rect(el); if (b[2] - b[0] > 1) u = u ? [Math.min(u[0], b[0]), Math.min(u[1], b[1]), Math.max(u[2], b[2]), Math.max(u[3], b[3])] : b; } }); if (u) P.push(['vitals', u]); }
+        const hits = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (P[i][0] === P[j][0] && (P[i][0] === 'btn' || P[i][0] === 'more')) continue; const a = P[i][1], b = P[j][1], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(P[i][0] + '×' + P[j][0] + ' ' + Math.round(ow) + '×' + Math.round(oh)); }
+        const off = P.filter(([, a]) => a[0] < -1 || a[1] < -1 || a[2] > W + 1 || a[3] > H + 1).map(([k]) => k);
+        const wb = document.getElementById('hud2-worn'), mb = document.getElementById('hud2-menu'), st = document.getElementById('status');
+        const fs = (el) => { let z = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) z *= parseFloat(getComputedStyle(n).zoom) || 1; return parseFloat(getComputedStyle(el).fontSize) * z; };
+        const btns = [...document.querySelectorAll('#topright .hudbtns > button')].filter(vis).map(b => b.id);
+        const wornR = vis(document.getElementById('worn')) ? rect(document.getElementById('worn')) : null, vitR = (P.find(x => x[0] === 'vitals') || [])[1];
+        return { W, H, cls: [...document.documentElement.classList].filter(k => /^hud2/.test(k)), hits, off, worn: vis(document.getElementById('worn')), wornIn: !!wornR && wornR[0] >= -1 && wornR[1] >= -1 && wornR[2] <= W + 1 && wornR[3] <= H + 1, wornOnVit: !!(wornR && vitR) && Math.min(wornR[2], vitR[2]) - Math.max(wornR[0], vitR[0]) > 2 && Math.min(wornR[3], vitR[3]) - Math.max(wornR[1], vitR[1]) > 2,
+          wBtn: vis(wb) ? at(wb) : null, mBtn: vis(mb) ? at(mb) : null, wTxt: wb ? wb.textContent : '', fsW: vis(wb) ? +fs(wb).toFixed(1) : 0, fsM: vis(mb) ? +fs(mb).toFixed(1) : 0, btns, btnIn: [...document.querySelectorAll('#topright .hudbtns > button')].filter(vis).every(b => { const q = rect(b); return q[0] >= -1 && q[1] >= -1 && q[2] <= W + 1 && q[3] <= H + 1; }),
+          pauseAt: vis(document.getElementById('btn-pause')) ? at(document.getElementById('btn-pause')) : null, cal: [...st.querySelectorAll('.cal, .st-x')].some(vis), stTxt: st.textContent.trim(), paused: !!XIEYI.game.userPaused };
+      });
+      const s = { s0: await look() };
+      if (act) {
+        if (s.s0.wBtn) { await pg.touchscreen.tap(...s.s0.wBtn); await pg.waitForTimeout(250); } s.w = await look();
+        if (s.w.wBtn) { await pg.touchscreen.tap(...s.w.wBtn); await pg.waitForTimeout(250); } s.w2 = await look();
+        if (s.s0.mBtn) { await pg.touchscreen.tap(...s.s0.mBtn); await pg.waitForTimeout(250); } s.m = await look();
+        if (s.m.pauseAt) { await pg.touchscreen.tap(...s.m.pauseAt); await pg.waitForTimeout(350); } s.p = await look();
+        s.row = await pg.evaluate(async () => { const g = XIEYI.game, sg = document.getElementById('pause-hud2'), b0 = sg && sg.querySelector('button[data-v="0"]'), b1 = sg && sg.querySelector('button[data-v="1"]'), on = () => document.documentElement.classList.contains('hud2');
+          const r = { has: !!(b0 && b1), on1: b1 && b1.classList.contains('on') }; if (b0) b0.click(); r.off = !on() && localStorage.getItem('xieyi.hud2') === '0' && b0.classList.contains('on'); if (b1) b1.click(); r.back = on() && localStorage.getItem('xieyi.hud2') === '1'; if (g.userPaused) g.togglePause(); return r; });
+        await pg.evaluate(() => XIEYI_LAYOUT.open()); await pg.waitForTimeout(400); s.edit = await look(); await pg.evaluate(() => { XIEYI_LAYOUT.close(); TOUCH.tick(); }); await pg.waitForTimeout(300);
+      }
+      await c.close(); return s; };
+    const D = [['iPhone SE 568×320', 568, 320], ['upright SE turned 375×553', 375, 553], ['Z Fold cover 788×308', 788, 308], ['iPhone 14 844×390', 844, 390]], L = ['hant', 'en', 'ja'], S = {};
+    for (const [k, w, h] of D) for (const lang of L) S[k + ' ' + lang] = await h2At(w, h, lang, k === 'iPhone SE 568×320' && lang === 'hant' ? 1 : (k === 'upright SE turned 375×553' && lang === 'en' ? 1 : 0));
+    const bad = Object.keys(S).filter(k => { const o = S[k].s0; return o.hits.length || o.off.length || JSON.stringify(o.cls) !== '["hud2"]' || o.worn || !o.wBtn || !o.mBtn || JSON.stringify(o.btns) !== '["hud2-menu"]' || o.cal || o.fsW < 13 || o.fsM < 13; });
+    ok2('v0.9.200 (user: “add 樣子二 to the settings for players to choose”): with 介面 set to 精簡 on touch screens — the first iPhone SE, an upright SE turned, the Z Fold cover and an iPhone 14, each in Chinese, English and Japanese, all ten context buttons on and a full bag — the six clothes slots fold into one “衣”, the top-right buttons into one “☰” (both at least 13 pt), the top line drops the date, solar term, coordinates and difficulty, and nothing collides or leaves the screen', !bad.length, bad.length ? Object.fromEntries(bad.map(k => [k, S[k].s0])) : { n: Object.keys(S).length, se: S['iPhone SE 568×320 hant'].s0.stTxt });
+    const a = S['iPhone SE 568×320 hant'], b = S['upright SE turned 375×553 en'], opened = (o) => o.w.worn && o.w.wornIn && !o.w.wornOnVit && JSON.stringify(o.w.cls) === '["hud2","hud2-w"]' && !o.w2.worn && JSON.stringify(o.m.btns) === '["btn-pause","btn-map","btn-nong","btn-say2","hud2-menu"]' && o.m.btnIn && o.p.paused && JSON.stringify(o.p.cls) === '["hud2"]';
+    ok2('v0.9.200: tapping “衣” spreads the six slots beside it (inside the screen, next to the vitals, not on them) and tapping it again folds them; tapping “☰” spreads 暫停 地圖 農書 吐槽 and tapping 暫停 there pauses and folds the row (first iPhone SE in Chinese, an upright SE turned in English)', opened(a) && opened(b), { a: { w: a.w, m: a.m.btns, p: a.p.paused }, b: { w: b.w, m: b.m.btns, p: b.p.paused } });
+    ok2('v0.9.200: the pause panel has the 介面 row (全開／精簡): 全開 brings everything back and is remembered (xieyi.hud2), 精簡 folds again; in 調整介面 everything is spread out so each piece can still be moved', a.row.has && a.row.on1 && a.row.off && a.row.back && a.edit.worn && a.edit.btns.length === 4 && !a.edit.wBtn && !a.edit.mBtn, { row: a.row, edit: { worn: a.edit.worn, btns: a.edit.btns } });
+    const dc = await browser.newContext({ viewport: { width: 1280, height: 720 } }), dp = await dc.newPage();
+    await dp.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); localStorage.setItem('xieyi.hud2', '1'); } catch (e) { } });
+    await dp.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await dp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.TOUCH, null, { timeout: 15000 }); await dp.waitForTimeout(400);
+    const desk = await dp.evaluate(() => ({ hud2: document.documentElement.classList.contains('hud2'), worn: document.getElementById('worn').getClientRects().length > 0, btns: [...document.querySelectorAll('#topright .hudbtns > button')].filter(b => b.getClientRects().length).map(b => b.id) }));
+    await dc.close();
+    ok2('v0.9.200: on a computer (touch stick and buttons off) 精簡 does nothing — clothes slots and the four buttons stay as they are', !desk.hud2 && desk.worn && JSON.stringify(desk.btns) === '["btn-pause","btn-map","btn-nong","btn-say2"]', desk);
+  }
   { // v0.9.193 使用者：「下一版修提示重疊」——題字、名籤、身旁的紙籤、成就同時跳出來時彼此不蓋到字：名籤照蓋住的面積算（不再蓋在題字正中）、紙籤整疊可以上下挪一兩格、題字擺不進空處就試窄一點（手機上不再蓋住五維）；觸控上題字還在時成就晚一點跳，跳的時候讓開觸控鈕
     const look = async (w, h, lang, mob) => { const c = await browser.newContext(Object.assign({ viewport: { width: w, height: h } }, mob ? { isMobile: true, hasTouch: true } : {})); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.193 page: ' + e.message));
       await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
@@ -9543,6 +9639,7 @@ try {
     await pg.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; g.ents.list = g.ents.list.filter(e => e.tame || Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14); for (let j = -3; j <= 3; j++) for (let i = -8; i <= 8; i++) w.set(p.x + i, p.y + j, '草'); g.keys.clear(); g.action = null; window.__k = []; });
     await tap(0); await pg.evaluate(() => { window.__k = []; }); await tap(1);
     const g1 = await pg.evaluate(() => ({ k: window.__k.join(), paused: XIEYI.game.paused, kb: !document.getElementById('keyset').classList.contains('hidden'), hint: document.getElementById('keys').textContent }));
+    await pg.evaluate(() => { const g = XIEYI.game; for (const m of (g.marks || []).slice()) g.unmark(m, true); document.querySelectorAll('#toasts .toast:not(.out), #achpops .achpop:not(.out)').forEach(e => e._shut && e._shut()); });   // v0.9.200：剛吃的那張紙籤先收掉（浮著提示時 B 先收提示）
     await tap(3); const m1 = await pg.evaluate(() => ({ menu: !document.getElementById('padmenu').classList.contains('hidden'), note: document.getElementById('padmenu-note').textContent }));
     await tap(3); const m2 = await pg.evaluate(() => !document.getElementById('padmenu').classList.contains('hidden'));
     ok2('v0.9.162: back in the game the physical B eats (the game gets V) and the physical Y opens the command wheel and closes it again; the hint bar and the wheel’s note write the moved buttons',
