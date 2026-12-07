@@ -15,7 +15,7 @@
   // v0.9.183 使用者選乙（〈二百六十二〉第四節）：小畫面上照畫面排也排不開時，不常用的情境鈕（神、彈、艙、餵）收進一顆「⋯」，點一下才在它上面攤開一排，
   // 按了其中一顆或點別處就收回；收不收由 src/fit.js 照量到的空間定（TOUCH.fold），玩家在調整介面挪過的那一顆不收。調整介面開著時全部露出、沒有「⋯」。
   const RARE = ['KeyL', 'KeyY', 'KeyB', 'KeyQ'], POP_LIFE = 6000;
-  const S = { held: new Set(), btn: new Map(), stick: null, shown: false, flags: '', fold: [], pop: false, popAt: 0 };
+  const S = { held: new Set(), btn: new Map(), stick: null, shown: false, flags: '', fold: [], pop: false, popAt: 0, h2: '', h2At: 0 };
   const $ = (id) => document.getElementById(id);
   const T = (zh, en, ja) => (window.tr ? window.tr(zh, en, ja) : zh);
   const coarse = () => !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
@@ -49,6 +49,8 @@
     for (const el of document.querySelectorAll('#tp-btns button')) { const d = BTNS.find(x => x[0] === el.dataset.k); if (d) { el.textContent = T(d[1], d[2], d[3]); el.classList.toggle('word', !!(window.EN && window.EN.on)); } }
     const g = game(), gaze = !!(g && g.gaze);
     for (const el of document.querySelectorAll('#tp-more > button, #tp-more .tp-pop button')) { const d = MORE.find(x => x[0] === (el.dataset.k || el.dataset.pk)); if (!d) continue; const C2 = g && g.ch2, under = !!(g && g.under && g.under()), lab = d[0] === 'KeyT' && gaze ? T('低頭', 'Down', '戻る') : d[0] === 'KeyT' && under ? (C2 && C2.look ? T('抬頭', 'Up', '顔を上げる') : T('紙', 'Paper', '紙')) : T(d[1], d[2], d[3]); el.textContent = lab; el.title = lab; el.classList.toggle('word', lab.length > 1); }   // v0.10.63（main）紙背的 T 是低頭看紙
+    { const w = $('hud2-worn'), m = $('hud2-menu'); if (w) { w.textContent = T('衣', 'Worn', '衣甲'); w.title = T('衣甲：點一下攤開、再點收起', 'Clothes and armour: tap to open, tap again to close', '衣甲：押すと開き、もう一度で閉じる'); }
+      if (m) { if (!m.firstChild) m.innerHTML = '<span data-han>☰</span>'; m.title = T('暫停、地圖、農書、吐槽：點一下攤開', 'Pause, map, almanac, feedback: tap to open', '一時停止・地図・農書・ご意見：押すと開く'); m.setAttribute('aria-label', m.title); } }   // v0.9.200 精簡介面
     const fb = document.querySelector('#tp-more > .tp-fold'); if (fb) { fb.textContent = '⋯'; fb.title = T('更多：' + S.fold.map(k => (MORE.find(x => x[0] === k) || [])[1]).join('、'), 'More: ' + S.fold.map(k => (MORE.find(x => x[0] === k) || [])[2]).join(', '), 'その他：' + S.fold.map(k => (MORE.find(x => x[0] === k) || [])[3]).join('・')); }
   }
   // ---------- v0.9.183「⋯」：收起來的情境鈕 ----------
@@ -60,6 +62,30 @@
     const fb = document.querySelector('#tp-more > .tp-fold'); if (fb) fb.classList.toggle('off', !want.length);
     for (const el of document.querySelectorAll('#tp-more .tp-pop button')) el.classList.toggle('off', want.indexOf(el.dataset.pk) < 0);
     label(); return S.fold;
+  }
+  // ---------- v0.9.200 精簡介面（〈二百六十六〉的「樣子二」）----------
+  // 使用者（2026-12-07）：「樣子二可以加入設置裡供玩家選擇」。暫停面板「設定」的「介面」選「精簡」（記在 xieyi.hud2，'1' 精簡；沒選過是全開）：
+  //   衣甲六格收成一顆「衣」（就在原處，點了在旁邊攤開六格、再點收起）、右上那排鈕（暫停、地圖、農書、吐槽）收成一顆「☰」（點了攤開那一排）、
+  //   正上方那一行只留日、時辰、潮、地方（game.js 狀態列的 .cal 與 .st-x 不寫）。攤開的那一塊放著 POP_LIFE 不碰就收回，按了攤開的鈕也收回。
+  //   只在觸控那一行開著時算數（html.hud2；手機、平板沒選過就是開，電腦預設關、不收）；調整介面開著時全部攤開（給人拖）；玩家在調整介面挪走的那顆鈕不收（跟「⋯」一樣）。
+  const HUD2_KEY = 'xieyi.hud2';
+  function hud2Pref() { let v = null; try { v = localStorage.getItem(HUD2_KEY); } catch (e) { v = null; } return v === '1'; }
+  function setHud2(on) { try { localStorage.setItem(HUD2_KEY, on ? '1' : '0'); } catch (e) { /* 存不進去就只在這一回有效 */ } hud2Sync(); hud2Tick(); }
+  function hud2Sync() { const sg = $('pause-hud2'); if (sg) { const on = hud2Pref(); for (const b of sg.querySelectorAll('button')) b.classList.toggle('on', (b.dataset.v === '1') === on); } }
+  function hud2Open(k) {   // 攤開哪一塊：'w' 衣甲、'm' 右上那排、'' 都收起
+    const H = document.documentElement; k = H.classList.contains('hud2') ? k || '' : '';
+    S.h2 = k; S.h2At = k ? performance.now() : 0; H.classList.toggle('hud2-w', k === 'w'); H.classList.toggle('hud2-m', k === 'm');
+    const w = $('hud2-worn'), m = $('hud2-menu'); if (w) w.classList.toggle('on', k === 'w'); if (m) m.classList.toggle('on', k === 'm');
+    const g = game(); if (g && g.placeWorn) g.placeWorn();   // 衣甲那一塊變高變矮：照舊跟五維底邊對齊（攤開往上長）
+  }
+  function hud2Tick() {   // 開關、該不該收回；右上那排裡被玩家挪走的鈕標 h2-keep（不收）
+    const H = document.documentElement, on = hud2Pref() && pref();   // 觸控那一行開著（手機、平板沒選過就是開）；暫停、開面板時觸控鈕暫時藏起來，排法不跟著換
+    if (H.classList.contains('hud2') !== on) { H.classList.toggle('hud2', on); hud2Open(''); }
+    if (!on) return;
+    if (S.h2 && !S.shown) hud2Open('');
+    let any = false; for (const b of document.querySelectorAll('#topright .hudbtns > button:not(#hud2-menu)')) { const keep = !!(b.dataset.lay && b.style.position === 'fixed') || b.classList.contains('lay-hide'); b.classList.toggle('h2-keep', keep); if (!keep) any = true; }
+    const m = $('hud2-menu'); if (m) m.classList.toggle('h2-none', !any);
+    if (S.h2 && performance.now() - S.h2At > POP_LIFE) hud2Open('');
   }
   function popOpen(on) {   // 攤開或收回那一排（攤在「⋯」上面；上面放不下就放下面）
     const pop = document.querySelector('#tp-more .tp-pop'), fb = document.querySelector('#tp-more > .tp-fold'); if (!pop || !fb) return;
@@ -83,6 +109,7 @@
       const gaze = !!g.gaze, f = g.keyFlags || {}, sig = (gaze ? 'gaze|' : '') + (g.ch2 && g.ch2.look ? 'look|' : '') + Object.keys(f).filter(n => f[n]).join() + '|' + ((window.EN && window.EN.lang) || '');
       if (sig !== S.flags) { if (gaze !== pad.classList.contains('gazing')) release(); S.flags = sig; pad.classList.toggle('gazing', gaze); for (const el of document.querySelectorAll('#tp-more > button')) { const d = MORE.find(x => x[0] === el.dataset.k); if (d) el.classList.toggle('off', gaze ? d[0] !== 'KeyT' : !!d[4] && !(f[d[4]] || (d[4] === 'sky' && f.under))); } label(); }
     }
+    hud2Tick();   // v0.9.200 精簡介面（停住、開面板時攤開的那一塊收回）
     if (window.FIT) window.FIT.check();   // v0.9.182 畫面、情境鈕、語言、調整介面變了就照畫面重排（src/fit.js）
     if (edit) { release(); return; }
     if (show && g && g.keys) { for (const c of S.held) if (!g.keys.has(c)) send('keydown', c); for (const [c] of S.btn) if ((c === 'KeyE') && !g.keys.has(c)) send('keydown', c); }
@@ -124,9 +151,17 @@
     for (const bx of [box, more].filter(Boolean)) { bx.addEventListener('pointerup', bup); bx.addEventListener('pointercancel', bup); }
     pad.addEventListener('contextmenu', (ev) => ev.preventDefault());
     const pb = $('pause-touch'); if (pb) pb.addEventListener('click', () => setPref(!pref()));
+    {   // v0.9.200 精簡介面：「衣」放在衣甲那一塊的最前面、「☰」放在右上那排的最後；暫停面板「介面」那兩格
+      const ww = $('wornwrap'); if (ww && !$('hud2-worn')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'hud2-worn'; ww.insertBefore(b, ww.firstChild); b.addEventListener('click', (ev) => { ev.stopPropagation(); hud2Open(S.h2 === 'w' ? '' : 'w'); }); }
+      const hb = document.querySelector('#topright .hudbtns'); if (hb && !$('hud2-menu')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'hud2-menu'; hb.appendChild(b); b.addEventListener('click', (ev) => { ev.stopPropagation(); hud2Open(S.h2 === 'm' ? '' : 'm'); });
+        hb.addEventListener('click', (ev) => { const x = ev.target.closest && ev.target.closest('button'); if (x && x.id !== 'hud2-menu' && S.h2 === 'm') setTimeout(() => hud2Open(''), 0); }); }   // 按了攤開的那一顆（暫停、地圖……）就收回
+      document.addEventListener('pointerdown', (ev) => { if (!S.h2) return; const t = ev.target.closest && ev.target.closest(S.h2 === 'w' ? '#wornwrap' : '#topright .hudbtns'); if (t) S.h2At = performance.now(); else hud2Open(''); }, true);   // 在攤開的那一塊裡點：重新算時間；點別處就收回
+      const sg = $('pause-hud2'); if (sg) sg.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) setHud2(x.dataset.v === '1'); });
+      hud2Sync();
+    }
     if (window.EN && window.EN.onChange) window.EN.onChange(label);
     label(); setInterval(tick, RESEND); tick();
   }
-  window.TOUCH = { pref, setPref, tick, dirKeys, KEY, RARE, fold, popOpen, folded: () => S.fold.slice(), isPop: () => S.pop };
+  window.TOUCH = { pref, setPref, tick, dirKeys, KEY, RARE, fold, popOpen, folded: () => S.fold.slice(), isPop: () => S.pop, hud2: hud2Pref, setHud2, hud2Open, get hud2Pop() { return S.h2 || ''; } };   // v0.9.200 精簡介面
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

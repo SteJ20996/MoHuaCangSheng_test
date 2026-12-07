@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.115';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.116';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -107,6 +107,7 @@
   const ZI_WAIT = 10;   // v0.9.141 使用者定：指著同一個字塊幾息才浮出介紹
   const WEI_TOASTS_MAX = 16;   // v0.9.170 地維的動畫演著時壓著的提示，跟存檔一起存的最多幾則
   const SLIP_MAX = 4, MEET_MS = 6500, MARK_HUD_MS = 500;
+  const PAD_SHUT_AGE = 400;   // v0.9.200 使用者：手柄也要收得掉提示（B 先收最新的一張）——跳出來不到這麼多毫秒的不算：那一下多半是要開指令盤，提示剛好同時跳出來
   const EVLOG_MAX = 8, TINY_SIDE = 375;   // v0.9.195 使用者：題字照建議——畫面短邊 TINY_SIDE 點以內（667×375、568×320 這種最小的手機）題字只出標題與第一句；題字全文記進見聞錄「大事」，留最近 EVLOG_MAX 則
   const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#flipbar', '#toolbar', '#bagbar'], MARK_OVER = ['#tp-stick', '#tp-btns', '#tp-more'], SLIP_OVER_MAX = 5;   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點；v0.10.110 紙背守紙那一條（#flipbar）也算要緊的介面
   const MARK_BOX = ['talk', 'warn', 'seaask', 'fogask', 'takeask', 'read', 'namebox', 'bossask', 'toss'];   // v0.9.191 使用者：「下一版修紙籤讓開說話框」——畫面裡這幾種框（說話、問答小籤、警告、讀物、取名、魔王的地界、扔）開著時，紙籤、名籤、題字擺在框外；v0.9.192 只算貼在畫面裡的（.scene／.tag），置中的不算
@@ -8639,18 +8640,18 @@
       return '<b>' + this.day() + '日目</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (fe ? ' · <b class="fest">' + tn(G.FESTS[fe].name) + '</b>' : '') + '</span> &nbsp;' + this.shichen() + this.skyBit('ja', nn) + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; '
         + (p.sailing ? '船上 · ' + (this.zoneName() ? tn(this.zoneName()) + ' · ' : '') + (p.ship ? tn(p.ship.kind) + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船首に' + tn(this.shipSkullName()) + '、あと ' + this.wardDays() + ' 日' : '')
           : p.swimming ? '<b style="color:#b4392a">水中 · 残り ' + Math.ceil(p.swimT) + ' 秒</b>' : this.placeName() + this.roomLabel() + this.shelterMark())
-        + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">亀卜 · 魄の出ない日 ' + this.peaceDays() + ' 日</span>' : '')
-        + (meal ? ' &nbsp;·&nbsp; <span class="dim" title="' + esc(meal.jaText || meal.enText || '') + '">食 · ' + tn(meal.dish) + '</span>' : '')
-        + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + tn(this.diff.name) + '</span>';
+        + (this.peaceDays() ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">亀卜 · 魄の出ない日 ' + this.peaceDays() + ' 日</span></span>' : '')
+        + (meal ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim" title="' + esc(meal.jaText || meal.enText || '') + '">食 · ' + tn(meal.dish) + '</span></span>' : '')
+        + '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + tn(this.diff.name) + '</span></span>';   // v0.9.200 st-x：精簡介面（樣子二）不寫這幾段
     }
     statusEn(d0, nn) {   // 狀態列的英文（v0.9.82）：照中文那一行的順序寫
       const p = this.player, w = this.world, fe = CAL.festival(d0), meal = this.mealOn() ? G.MEALS[p.meal.k] : null;
       return '<b>Day ' + this.day() + '</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (fe ? ' · <b class="fest">' + tn(G.FESTS[fe].name) + '</b>' : '') + '</span> &nbsp;' + this.shichen() + this.skyBit('en', nn) + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; '
         + (p.sailing ? 'aboard · ' + (this.zoneName() ? tn(this.zoneName()) + ' · ' : '') + (p.ship ? tn(p.ship.kind) + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · ' + tn(this.shipSkullName()) + ' at the prow, ' + this.wardDays() + 'd' : '')
           : p.swimming ? '<b style="color:#b4392a">in the water · ' + EN.pl(Math.ceil(p.swimT), 'second') + ' left</b>' : this.placeName() + this.roomLabel() + this.shelterMark())
-        + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">shell oracle · ' + EN.pl(this.peaceDays(), 'day') + ' without wraiths</span>' : '')
-        + (meal ? ' &nbsp;·&nbsp; <span class="dim" title="' + esc(meal.enText || '') + '">meal · ' + tn(meal.dish) + '</span>' : '')
-        + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + tn(this.diff.name) + '</span>';
+        + (this.peaceDays() ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">shell oracle · ' + EN.pl(this.peaceDays(), 'day') + ' without wraiths</span></span>' : '')
+        + (meal ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim" title="' + esc(meal.enText || '') + '">meal · ' + tn(meal.dish) + '</span></span>' : '')
+        + '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + tn(this.diff.name) + '</span></span>';   // v0.9.200 st-x：精簡介面（樣子二）不寫這幾段
     }
     updateHUD() {
       const p = this.player, w = this.world, t = this.facing();
@@ -8688,7 +8689,7 @@
         this.placeWorn();
         const nn = this.nightNo();
         const d0 = this.day() - 1;   // v0.9.16 曆法：月日與節氣，候名放在指著時的提示裡
-        if (EN.ja) $('status').innerHTML = this.statusJa(d0, nn); else if (EN.on) $('status').innerHTML = this.statusEn(d0, nn); else $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (CAL.festival(d0) ? ' · <b class="fest">' + G.FESTS[CAL.festival(d0)].name + '</b>' : '') + '</span> &nbsp;' + this.shichen() + this.skyBit('zh', nn) + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName() + this.roomLabel() + this.shelterMark()) + (this.peaceDays() ? ' &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span>' : '') + (this.mealOn() ? ' &nbsp;·&nbsp; <span class="dim" title="' + G.MEALS[p.meal.k].text + '">食 · ' + G.MEALS[p.meal.k].dish + '</span>' : '') + ' &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span>';
+        if (EN.ja) $('status').innerHTML = this.statusJa(d0, nn); else if (EN.on) $('status').innerHTML = this.statusEn(d0, nn); else $('status').innerHTML = '<b>第 ' + this.day() + ' 日</b> <span class="cal" title="' + CAL.longLabel(d0) + '">' + CAL.label(d0) + (CAL.festival(d0) ? ' · <b class="fest">' + G.FESTS[CAL.festival(d0)].name + '</b>' : '') + '</span> &nbsp;' + this.shichen() + this.skyBit('zh', nn) + ' &nbsp;·&nbsp; ' + w.tideName() + ' &nbsp;·&nbsp; ' + (p.sailing ? '船上 · ' + (this.zoneName() ? this.zoneName() + ' · ' : '') + (p.ship ? p.ship.kind + ' ' + Math.round(p.ship.hp) + '/' + this.shipMax(p.ship) : '') + (this.shipWarded() ? ' · 船頭' + this.shipSkullName() + ' ' + this.wardDays() + ' 日' : '') : p.swimming ? '<b style="color:#b4392a">落水 · 還有 ' + Math.ceil(p.swimT) + ' 息</b>' : this.placeName() + this.roomLabel() + this.shelterMark()) + (this.peaceDays() ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">龜卜 · ' + this.peaceDays() + ' 日無魄</span></span>' : '') + (this.mealOn() ? '<span class="st-x"> &nbsp;·&nbsp; <span class="dim" title="' + G.MEALS[p.meal.k].text + '">食 · ' + G.MEALS[p.meal.k].dish + '</span></span>' : '') + '<span class="st-x"> &nbsp;·&nbsp; <span class="dim">(' + p.x + ', ' + p.y + ') · ' + this.diff.name + '</span></span>';   // v0.9.200 st-x：精簡介面（樣子二）不寫這幾段
       }
       const lv = this.level(), daysLeft = p.decayAt ? Math.max(1, Math.ceil((p.decayAt - w.time) / DAY - 1e-6)) : 0;
       const cs = p.cour + '|' + lv + '|' + daysLeft + '|' + (this.hasGod() ? 1 : 0) + '|' + (p.azure ? 1 : 0) + (p.bai ? 1 : 0) + (p.zhu ? 1 : 0) + '|' + BEADS.map(id => this.beadOf(id)).join(',') + '|' + Object.keys(p.bosses || {}).join(',') + '|' + this.buffLayers() + '|' + (p.trial ? p.trial.id : '');
@@ -8857,6 +8858,7 @@
       let done = false; const fin = (fast) => { if (done) return; done = true; clearTimeout(tm); el.classList.add('out'); if (fast) el.classList.add('fast'); setTimeout(() => { el.remove(); this.achShowing = false; this.achNext(); }, fast ? 300 : 500); };
       const tm = setTimeout(() => fin(false), a ? ACH_POP_MS : ACH_POP_MS + 2000), shut = (ev) => { ev.preventDefault(); ev.stopPropagation(); fin(true); };   // v0.9.199 成就小籤也點一下就收（排著的下一個接著跳）
       el.addEventListener('pointerdown', shut); el.addEventListener('click', shut);
+      el._born = performance.now(); el._shut = () => fin(true);   // v0.9.200 手柄 B 收得掉（padShut()）
     }
     achWait(x) {   // v0.9.193 觸控上題字還在畫面上時，成就晚一點跳（最多等 ACH_WAIT_MS）：手機畫面小，大的題字、名籤、紙籤加上成就一起跳，怎麼擺都會蓋到別的（使用者：「下一版修提示重疊」）
       const ev = (this.marks || []).filter(m => m.k === 'event' && !m.gone);
@@ -8910,6 +8912,7 @@
       for (const t of cut) { t.classList.add('out'); setTimeout(() => t.remove(), 600); }
       const gone = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 600); }, shut = (ev) => { ev.preventDefault(); ev.stopPropagation(); el.classList.add('fast'); gone(); };   // v0.9.199 正上方的提示也點一下就收
       el.addEventListener('pointerdown', shut); el.addEventListener('click', shut);
+      el._born = performance.now(); el._shut = () => { el.classList.add('fast'); gone(); };   // v0.9.200 手柄 B 收得掉（padShut()）
       setTimeout(gone, ms || 4500);
       return el;
     }
@@ -8971,6 +8974,14 @@
       if (k === 'slip' && !m.tel) { const own = L.filter(q => q.k === 'slip' && !q.tel && !q.gone); for (const q of own.slice(0, Math.max(0, own.length - SLIP_MAX))) this.unmark(q, true); }   // 身旁最多疊 SLIP_MAX 張：最舊的先淡掉
       m.left = m.ms; m.born = performance.now(); this.markSize(m); this.tickMarks(true);   // 留多久照遊戲走的時間算：暫停、開著讀物或面板時不倒數（停著時連畫面也停）
       return el;
+    }
+    padShut() {   // v0.9.200 使用者（〈二百七十七〉的缺口「手柄收不掉提示」：「2要」）：手柄 B 先收浮在畫面上的提示——紙籤、名籤、題字、正上方的提示、成就小籤，
+      //   一次收一張、收最新的（剛看到它跳出來，按一下就是它；連按往舊的收）；跳出來不到 PAD_SHUT_AGE 的不算。收了回 true（pad.js 就不開指令盤）
+      const now = performance.now(), L = [];
+      for (const m of this.marks || []) if (!m.gone && m.el.isConnected && m.el.getClientRects().length) L.push([m.born || 0, () => this.unmark(m, true)]);
+      for (const el of document.querySelectorAll('#toasts .toast:not(.out), #achpops .achpop:not(.out)')) if (el._shut && el.getClientRects().length) L.push([el._born || 0, el._shut]);
+      const ok = L.filter(x => now - x[0] >= PAD_SHUT_AGE).sort((a, b) => b[0] - a[0]);
+      if (!ok.length) return false; ok[0][1](); return true;
     }
     unmark(m, fast) {
       if (!m || m.gone) return; m.gone = true;
@@ -9636,7 +9647,7 @@
       '日夜 白天 晚上 天黑 天亮 夜 夜晚 晝夜', '睡 睡覺 睡眠 床 休息 過夜', '不寐 失眠 不睡 熬夜 打盹', '彈弓 弓 射 遠程 射擊', '台 平台 高台', '階 台階 樓梯', '棧 棧道 橋', '櫃 箱子 箱 儲物 倉庫 收納', '預警 撲', '陷阱 阱 穽 捕獸 坑', '稻草人 嚇鳥 驅鳥',
       '拆 拆掉 拆除 拆下 收回', '瓶 酒 喝酒 釀酒 淡水 喝水 水', '船 舟 小船 孤帆 帆 開船 造船 坐船', '火把 火炬 照明', '燈 燈火 燈籠 油燈 蠟燭 燈帽', '藥 治療 療傷 補血 解藥 藥水 藥品', '木 木頭 樹 砍樹 伐木 木材', '石 石頭 石子 挖礦 礦 礦石', '煤 精煤 炭', '棉 棉花',
       '麻 麻布', '獸 野獸 動物 怪物 敵人 猛獸', '虎 老虎', '狼 野狼', '豹 豹子', '鹿 小鹿', '蛇 毒蛇', '蛛 蜘蛛', '蟾 蟾蜍 癩蝦蟆', '田 種田 耕種 種地 農田 下種 播種 收割', '魚 魚肉 烤魚', '烤 烤肉 燒烤', '肉 生肉 烤肉', '手柄 搖桿 手把 控制器',
-      '滑鼠 鼠標 點擊 觸控 觸控板 提示 關掉提示 收起 紙籤 名籤 題字 初見', '按鍵 鍵盤 快捷鍵 鍵位 改鍵 操作', '截圖 拍照 存圖', '字型 字體 授權 版權', '檢索 搜尋 查詢 目錄', '暫停 選單 設定 設置', '引路 教程 教學 新手 引導', '生存之道 說明 幫助 說明書 手冊',
+      '滑鼠 鼠標 點擊 觸控 觸控板 提示 關掉提示 收起 紙籤 名籤 題字 初見 精簡 介面 版面', '按鍵 鍵盤 快捷鍵 鍵位 改鍵 操作', '截圖 拍照 存圖', '字型 字體 授權 版權', '檢索 搜尋 查詢 目錄', '暫停 選單 設定 設置', '引路 教程 教學 新手 引導', '生存之道 說明 幫助 說明書 手冊',
     ],
     en: [   // 英文用逗號隔開（hit points、fast travel 這類詞組不拆）
       'take, gather, collect, pick, harvest, mine, chop', 'craft, crafting, make, build, recipe, recipes', 'grinding, grind, sharpen, whetstone, repair',
@@ -9662,7 +9673,7 @@
       'wood, tree, trees, logs, timber', 'stone, stones, rock, rocks, pebbles, ore, mining', 'coal, charcoal', 'cotton', 'hemp, linen',
       'beast, beasts, animal, animals, monster, monsters, enemy, enemies, creature, creatures', 'tiger, tigers', 'wolf, wolves', 'leopard, leopards', 'deer', 'snake, snakes',
       'spider, spiders', 'toad, toads, frog', 'field, fields, farm, farming, plant, planting, sow', 'fish, fishes', 'grilled, grill, roast, roasted', 'meat, raw meat',
-      'gamepad, controller, joystick', 'mouse, click, touch, touchpad, notice, notices, dismiss, popup, pop-up, close', 'keys, keyboard, shortcuts, keybinds, controls', 'screenshot, photo', 'font, fonts, license',
+      'gamepad, controller, joystick', 'mouse, click, touch, touchpad, notice, notices, dismiss, popup, pop-up, close, compact, HUD', 'keys, keyboard, shortcuts, keybinds, controls', 'screenshot, photo', 'font, fonts, license',
       'search, find, contents', 'pause, menu, settings, options', 'tutorial, guide', 'the way to survive, manual, help',
     ],
     ja: [
@@ -9674,7 +9685,7 @@
       '鷹 タカ 手なずける ペット', '丹 仙丹 薬', '死 死亡 死ぬ 復活 巾着', '亀 カメ 甲羅 占い', '猪 イノシシ', '野牛 牛', '脂', '煉瓦 壁', '窓', '扉 戸', '沼 湿地', '小屋 家 シェルター', '魄 幽霊 お化け 霊', '昼 夜 昼夜', '眠る 睡眠 寝る 寝床 ベッド',
       '不寐 不眠', 'パチンコ スリングショット 弓 射る', '台', '階 階段', '桟道 橋', '櫃 箱 チェスト 収納', '予兆', '落とし穴 罠', '案山子 かかし', '外す 解体 撤去', '瓶 酒 水 飲む', '船 舟 ボート', '松明 たいまつ', '灯 ランプ 明かり ろうそく', '薬 治療 回復 ポーション',
       '木 木材 樹 伐採', '石 石ころ 岩 鉱石 採掘', '石炭 炭', '綿', '麻', '獣 動物 モンスター 敵', '虎 トラ', '狼 オオカミ', '豹', '鹿 シカ', '蛇 ヘビ', '蜘蛛 クモ', '蟾 ヒキガエル', '田 畑 農業 種まき 収穫', '焼く 焼き', '肉 生肉',
-      'ゲームパッド コントローラー', 'マウス クリック タッチ 知らせ 通知 消す 閉じる', 'キー キーボード ショートカット キー配置 操作', 'スクリーンショット 撮影', 'フォント 書体 ライセンス', '検索 探す 目次', '一時停止 メニュー 設定', '手引き チュートリアル ガイド', '生存の道 説明 ヘルプ',
+      'ゲームパッド コントローラー', 'マウス クリック タッチ 知らせ 通知 消す 閉じる 簡易 表示', 'キー キーボード ショートカット キー配置 操作', 'スクリーンショット 撮影', 'フォント 書体 ライセンス', '検索 探す 目次', '一時停止 メニュー 設定', '手引き チュートリアル ガイド', '生存の道 説明 ヘルプ',
     ],
   };
   // 後面的內容（魔王、神兵、傳送、鮫人、龍虎榜……）的相近詞與專題多加的說法另放這一張：試玩打包時整張的字一個不留（scripts/demo/cut.mjs 的 DROP_TABLES），
