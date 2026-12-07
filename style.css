@@ -1374,8 +1374,8 @@ body.wei-cine #tut-marks { visibility: hidden !important; }
 #hud > #marks, #hud > #marks-svg { position: absolute; inset: 0; pointer-events: none; z-index: 1; }   /* v0.9.181 補：紙籤、名籤、題字浮在命條、具欄與底下那排之上（字放大以後小畫面上常躲不開，壓在底下就讀不到）；「下一步」、移到上面的魔王命條、成就彈卡與觸控鈕照舊在上 */
 #marks-svg { width: 100%; height: 100%; overflow: visible; }
 body.wei-cine #marks, body.wei-cine #marks-svg { visibility: hidden !important; }
-#marks .toast.mk { position: absolute; left: 0; top: 0; margin: 0; pointer-events: none; box-shadow: 0 3px 10px rgba(0,0,0,.16); animation: mk-in .35s ease; }
-#marks .toast.mk.out { animation: toast-out .6s ease forwards; }
+#marks .toast.mk { position: absolute; left: 0; top: 0; margin: 0; pointer-events: auto; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.16); animation: mk-in .35s ease; }
+#marks .toast.mk.out { animation: toast-out .6s ease forwards; pointer-events: none; }   /* v0.9.199 紙籤、名籤、題字都點一下就收（game.js 的 markPut()）；淡出時不再擋 */
 #marks .toast.mk.out.fast { animation-duration: .3s; }
 /* 辛1 小紙籤：淡紙、朱邊，標題接著內文寫成一段；從你身旁浮起 */
 #marks .toast.mk-slip { background: rgba(246,239,224,.95); color: #1c1a17; border-left: 3px solid #b4392a; border-radius: 2px; padding: 5px 12px 5px 10px; width: max-content; max-width: min(380px, calc(100 * var(--vw) - 40px)); font-size: 14px; line-height: 1.5; animation: mk-rise .4s ease; }
@@ -2081,10 +2081,10 @@ html.sd-start #start .footrow { margin-left: -120px; padding-left: 120px; margin
 @media (max-width: 899px), (max-height: 539px) { html.sd-start #start .footrow { margin-left: 0; padding-left: 0; margin-right: 0; padding-right: 0; background: none; border-image: none; border-top-color: rgba(28,26,23,.16); } }
 html.lang-ja.sd-start #start .panel .sd-card button.brush { letter-spacing: .2em; padding-left: 36px; padding-right: 40px; }   /* 日文「書きはじめる」六個字：字距收窄，提示才擠得進同一行 */
 
-/* 畫風 七：名籤（初見）點一下就收——只有名籤接得到點，淡出時不再擋 */
-#marks .toast.mk-meet { pointer-events: auto; cursor: pointer; }
-#marks .toast.mk-meet.out { pointer-events: none; }
-@media (hover: hover) { #marks .toast.mk-meet:hover { border-color: #b4392a; } }
+/* 畫風 七：名籤（初見）點一下就收；v0.9.199 紙籤、題字、正上方的提示、成就小籤也一樣（使用者：「像圖裡的這些對話框以及初見……都應該做成可點擊刪除消失的」） */
+@media (hover: hover) { #marks .toast.mk-meet:hover, #marks .toast.mk-event:hover { border-color: #b4392a; } #marks .toast.mk-slip:hover { background: rgba(250,244,232,.98); } }
+#toasts .toast { pointer-events: auto; cursor: pointer; } #toasts .toast.out { pointer-events: none; } #toasts .toast.out.fast { animation-duration: .3s; }
+#achpops .achpop { pointer-events: auto; cursor: pointer; } #achpops .achpop.out { pointer-events: none; } #achpops .achpop.out.fast { transition-duration: .3s; }
 #btn-next.mk-near::after, #topright .hudbtns button.mk-near::after { display: none; }   /* 名籤在旁邊：看不見的放大點擊區先收掉（game.js 的 markNear()） */
 
 /* —— 八、五維圈環（2026-12-04 使用者：「我喜歡乙的左上角圈環替代長條的表現形式」）：照樣稿乙——五個圈一排，字在圈心、數在圈下，紙籤在左上角；
