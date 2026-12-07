@@ -44,6 +44,7 @@
     '丘': { s: 5, walk: 0.6, kind: 'ground', desert: true, ink: INK.desert, yield: { '沙': 2 }, time: 1.2, to: '漠', flavor: '沙丘，一步一陷，走得慢。蛇藏在丘裡。', enFlavor: 'A sand dune: you sink at every step, so the going is slow. Snakes hide in the dunes.' },
     '池': { s: 6, walk: 0, kind: 'water', fresh: true, ink: INK.river, flavor: '綠洲裡的池水，是淡水：空瓶取了就能喝。', enFlavor: 'An oasis pool of fresh water: fill an empty bottle and you can drink it.' },
     '棗': { s: 12, walk: 0.8, kind: 'plant', flam: 0.5, ink: INK.plant, yield: { '棗': 2 }, time: 0.8, to: '漠', regrow: 240, flavor: '綠洲的椰棗樹。摘之得兩顆棗；曬乾的棗放多久都不會醉。', enFlavor: 'An oasis date palm. Pick it for two dates; dried dates never ferment, however long you keep them.' },
+    '棠': { s: 12, walk: 0.8, kind: 'plant', flam: 0.5, ink: INK.plant, yield: { '沙棠': 1 }, time: 1, to: '草', regrow: 480, flavor: '沙棠，長在大漠綠洲的池邊，一處一到三棵。〈西山經〉：「有木焉，其狀如棠，黃華赤實，其味如李而無核，名曰沙棠，可以禦水，食之使人不溺。」摘之得一顆沙棠，一日才再結。', enFlavor: 'A shatang tree, growing by the pool of a desert oasis, one to three to an oasis. 「有木焉，其狀如棠，黃華赤實，其味如李而無核，名曰沙棠，可以禦水，食之使人不溺。」 — “There is a tree shaped like the pear, with yellow flowers and red fruit that tastes like a plum without a stone; it is called shatang. It wards off water: eat it and you will not drown.” (Classic of the Western Mountains) Picking it gives one shatang; it fruits again after a day.' },   // v0.9.201 使用者定（〈二百七十九〉）：沙棠只長在第七版以上的紙、大漠地域保證有的那一處綠洲邊（kindTile 的 TANG_R）
     '熔': { s: 14, walk: 0, kind: 'rock', lava: true, heat: true, light: 3.5, ink: INK.lava, flavor: '火山口流出的熔岩，照得一片紅。兩格內暖烘烘；貼著它（一格內）會燙傷，命每息 −1.5。魄三格內即煙滅。', enFlavor: 'Lava flowing from a volcano’s mouth, casting a red glow. Within two tiles it keeps you warm; right beside it (one tile) it burns you: HP −1.5 a second. Wraiths within three tiles burn away.' },
     '岩': { s: 8, walk: 0.7, kind: 'rock', ink: INK.basalt, yield: { '石': 1 }, time: 3.0, bonus: { '石子': 0.3 }, fast: '鎬', flavor: '火山冷下來的岩地。跟石地一樣，鎬採之快一倍，偶得石子。', enFlavor: 'Volcanic rock, cooled. Like stony ground: a pick quarries it twice as fast, and now and then it yields pebbles.' },
     '曜': { s: 18, walk: 0, kind: 'rock', ink: INK.obsidian, yield: { '黑曜石': 1 }, time: 3.0, need: '鎬', to: '岩', flavor: '黑曜石脈，要用鎬。黑曜石二、木一、麻一，磨成曜刃。', enFlavor: 'An obsidian vein; needs a pick. Two obsidian, one wood and one hemp grind into an obsidian blade.' },
@@ -165,7 +166,7 @@
     '水': [0.82, 0.8], '淼': [0.95, 0.9], '石': [0.72, 0.85], '山': [1.12, 1], '木': [0.9, 1], '果': [0.9, 1], '竹': [0.85, 0.95], '林': [1.0, 1], '森': [1.08, 1],
     '火': [0.9, 1], '炎': [1.0, 1], '焱': [1.1, 1], '灶': [0.95, 1], '鼎': [1.0, 1], '磚': [0.95, 1], '甓': [0.95, 1], '窯': [0.95, 1], '甕': [0.9, 1], '缸': [0.9, 1], '碑': [1.05, 1], '亭': [1.05, 1], '包': [0.9, 1], '煤': [1.0, 1], '鐵': [1.0, 1], '網': [1.0, 1], '罟': [1.0, 1], '罾': [1.0, 1], '偶': [1.0, 1], '櫃': [0.95, 1], '舟': [1.0, 1],
     '路': [0.55, 0.45], '墟': [0.88, 0.8], '門': [0.85, 0.9], '井': [0.9, 1],
-    '漠': [0.6, 0.5], '丘': [0.78, 0.7], '池': [0.82, 0.8], '棗': [0.9, 1], '熔': [1.0, 1], '岩': [0.74, 0.85], '曜': [1.0, 1], '川': [0.85, 0.8], '湖': [0.85, 0.8], '湯': [0.85, 0.9], '窟': [0.82, 0.75] };
+    '漠': [0.6, 0.5], '丘': [0.78, 0.7], '池': [0.82, 0.8], '棗': [0.9, 1], '棠': [0.9, 1], '熔': [1.0, 1], '岩': [0.74, 0.85], '曜': [1.0, 1], '川': [0.85, 0.8], '湖': [0.85, 0.8], '湯': [0.85, 0.9], '窟': [0.82, 0.75] };
   for (const ch in DB) {
     const d = DB[ch];
     d.vis = VIS[ch] || [0.95, 1];
@@ -293,6 +294,7 @@
     '九閽鳴雷': { s: 26, kind: 'tool', tool: '鎚', dmg: 120, dur: 240, flavor: '撼地之鎚。膽氣卅一重方可造、可掄：面向獸按 E，三格內諸獸同受一百二十傷（照難度再加三到五分；海中天上之物減半）。一下分形七十二、神四十八，形傷照牠的甲打折、神傷照牠的守打折；一下一息。隨身則膽氣減得快（初履四日、人間三日、宗師二日一減，下限廿八／廿七／廿六重；宗師另慢慢掉力），兩件神兵同帶也只算一重；低於卅一重掄不動。按 L 拿出、P 收回。', enFlavor: 'A hammer that shakes the earth. You can make and swing it only at courage tier 31: face a beast and press E, and every beast within three tiles takes 120 (plus 3–5% by difficulty; half for things of the sea and sky). Each blow splits into 72 form and 48 spirit damage: form damage is cut by its hide, spirit damage by its ward. One blow per second. Carried, it drains your courage faster (a tier every four days on First Steps, three on Mortal Realm, two on Grandmaster, down to tiers 28, 27 and 26; on Grandmaster your stamina also slowly drains); carrying two divine weapons counts only once. Below courage tier 31 you can’t swing it. Press L to take it out and P to put it away.' },
     '鐵礦': { s: 21, flavor: '鐵礦石。礦二煤一入旺灶，煉成鐵。', enFlavor: 'Iron ore. Two ore and one coal in a blazing stove smelt into iron.' },
     '棗': { s: 12, kind: 'food', food: { eat: 15, side: true }, flavor: '綠洲的椰棗，曬乾了，放多久都不會醉。飽 +15。', enFlavor: 'Oasis dates, dried; they never ferment, however long you keep them. Food +15.' },
+    '沙棠': { s: 12, kind: 'food', food: { eat: 8, meal: '沙棠' }, flavor: '沙棠的果子，黃花紅實，味如李而無核。生吃：飽 +8；一頓之內落水不沉，溺的倒數停著（可以禦水，食之使人不溺；郭璞注：「言體浮輕也，沙棠為木，不可得沉。」）。只長在大漠的綠洲邊。', enFlavor: 'Shatang fruit: red, tasting like a plum without a stone. Eaten raw: food +8, and for one meal you cannot sink — the drowning countdown stops while you are overboard (「可以禦水，食之使人不溺」 — “it wards off water: eat it and you will not drown”; Guo Pu’s note: the body turns light and buoyant, as shatang wood will not sink). It grows only by desert oases.' },   // v0.9.201
     '黑曜石': { s: 12, kind: 'item', flavor: '火島上鑿來的黑曜石，碎口鋒利如刀。黑曜石二、木一、麻一，磨成曜刃。', enFlavor: 'Obsidian chiselled on a fire isle; its broken edge is sharp as a knife. Two obsidian, one wood and one hemp grind into an obsidian blade.' },
     '鎢礦': { s: 21, flavor: '鎢礦石，鑿鐵礦脈時二十五分之一的機會挖到（真隨機）。鎢礦一、鐵礦二、精煤一入旺灶，煉成鎢鋼。', enFlavor: 'Tungsten ore: a one-in-twenty-five chance when you mine an iron vein (true random). One tungsten ore, two iron ore and one refined coal in a blazing stove smelt into tungsten steel.' },
     '精煤': { s: 14, flavor: '八塊煤煉成的精煤。煉鎢鋼、鍛鎢鋼具要它；入灶可燒九百息。', enFlavor: 'Refined coal, made from eight coal. Needed to smelt tungsten steel and forge tungsten-steel tools; in a stove it burns 900 seconds.' },
@@ -337,7 +339,7 @@
   // 字庫（地上的字）與物品（囊裡的東西）分兩張：同一個字兩邊意思不同（鐵：礦脈／鐵），照 tnT()／tn() 各查各的。
   const DB_EN = {
     '白': 'blank paper', '田': 'field', '苗': 'seedlings', '秀': 'crop in ear', '稻': 'rice', '黍': 'broomcorn millet', '稷': 'foxtail millet', '麥': 'wheat', '菽': 'beans', '穗': 'fallen ears',
-    '土': 'earth', '沙': 'sand', '礫': 'gravel', '灰': 'ash', '雪': 'snow', '路': 'path', '灘': 'tidal flat', '沼': 'marsh', '棧': 'boardwalk', '漠': 'desert', '丘': 'dune', '池': 'oasis pool', '棗': 'date palm',
+    '土': 'earth', '沙': 'sand', '礫': 'gravel', '灰': 'ash', '雪': 'snow', '路': 'path', '灘': 'tidal flat', '沼': 'marsh', '棧': 'boardwalk', '漠': 'desert', '丘': 'dune', '棠': 'shatang tree', '池': 'oasis pool', '棗': 'date palm',
     '熔': 'lava', '岩': 'volcanic rock', '曜': 'obsidian vein', '燧': 'flint outcrop', '川': 'river', '湖': 'lake', '湯': 'hot spring', '窟': 'cave',
     '草': 'grass', '花': 'flowers', '棉': 'wild cotton', '麻': 'wild hemp', '木': 'tree', '果': 'fruit tree', '竹': 'bamboo', '柘': 'silkthorn tree', '茶': 'tea bush', '林': 'grove', '森': 'deep forest',
     '水': 'shallow water', '淼': 'deep water', '石': 'stony ground', '磊': 'boulders', '山': 'mountain', '煤': 'coal seam', '鐵': 'iron vein', '火': 'fire', '炎': 'blaze', '焱': 'inferno',
@@ -361,7 +363,7 @@
     '大鉤': 'great hook', '漁網': 'small net', '中漁網': 'medium net', '大漁網': 'large net', '錦囊': 'brocade pouch', '龜甲': 'turtle shell', '子': 'the radical 子', '寸': 'the radical 寸', '青鱗': 'azure scale',
     '蜃殘體': 'Shen remains', '蜃珠': 'mirage pearl', '鑿齒殘體': 'Zaochi remains', '虎符': 'tiger tally', '燧石': 'flint', '符紙': 'talisman paper', '火蝕': 'sealed flame', '蠱雕殘體': 'Gudiao remains', '朱羽': 'vermilion plume',
     '油脂': 'fat', '麻布包': 'hemp fat bag', '畢方羽': 'Bifang feather', '青冥落羽': 'Feather of the Azure Void', '燭龍焚溟': 'Zhulong’s Sea Fire', '九閽鳴雷': 'Thunder of the Nine Gates',
-    '鐵礦': 'iron ore', '棗': 'dates', '黑曜石': 'obsidian', '鎢礦': 'tungsten ore', '精煤': 'refined coal', '鎢鋼': 'tungsten steel', '鎢鋼甲': 'tungsten-steel armour', '鎢鋼盔': 'tungsten-steel helmet', '鎢鋼靴': 'tungsten-steel boots', '鐵': 'iron',
+    '鐵礦': 'iron ore', '棗': 'dates', '沙棠': 'shatang', '黑曜石': 'obsidian', '鎢礦': 'tungsten ore', '精煤': 'refined coal', '鎢鋼': 'tungsten steel', '鎢鋼甲': 'tungsten-steel armour', '鎢鋼盔': 'tungsten-steel helmet', '鎢鋼靴': 'tungsten-steel boots', '鐵': 'iron',
     '燈帽': 'lamp hat', '竹筏': 'bamboo raft', '彈弓': 'slingshot', '火把': 'torch', '蠟燭': 'candle', '玻璃瓶': 'glass bottle', '海水瓶': 'bottle of seawater', '淡水瓶': 'bottle of fresh water', '果酒': 'fruit wine', '曜刃': 'obsidian blade',
     '石刀': 'stone saber', '石鎬': 'stone pick', '石鋤': 'stone hoe', '石劍': 'stone sword', '石斧': 'stone axe', '石戈': 'stone dagger-axe',
     '鋼刀': 'steel saber', '鋼鎬': 'steel pick', '鋼鋤': 'steel hoe', '鋼劍': 'steel sword', '鋼斧': 'steel axe', '鋼戈': 'steel dagger-axe',
@@ -426,6 +428,7 @@
     '鯥': { dish: '烤鯥', text: '震少四分之一', enText: 'quake damage a quarter less' },
     '文鰩': { dish: '烤文鰩魚', text: '亂、懼消得快一倍', enText: 'confusion and fear wear off twice as fast' },
     '陵魚': { dish: '烤陵魚', text: '落水撐得久四分之一', enText: 'stay afloat a quarter longer when overboard' },
+    '沙棠': { dish: '沙棠', text: '落水不沉，溺的倒數停著', enText: 'you cannot sink: the drowning countdown stops while you are overboard' },   // v0.9.201 大漠綠洲邊的沙棠，生吃（〈西山經〉「食之使人不溺」）
     // 五穀的菜（v0.9.18）：照《素問·金匱真言論》五方之穀配五臟——麥肝（筋、力）、黍心、稷脾（運化、飽）、稻肺（氣：溺、窒）、豆腎（冬藏：暖）
     '麥': { dish: '麥餅', grain: true, text: '採、鑿、出手耗的力少四分之一', enText: 'gathering, digging and striking cost a quarter less stamina' },
     '黍': { dish: '黍糕', grain: true, text: '心傷少四分之一、懼消得快', enText: 'dread damage a quarter less; fear wears off faster' },
@@ -866,7 +869,7 @@
   }
   function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島、大陸有關的快取都要重算
     g = g >= 7 ? 7 : g >= 6 ? 6 : g >= 5 ? 5 : g >= 4 ? 4 : g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
-    GEN = g; paper(g); isleCache.clear(); skerryCache.clear(); siteCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
+    GEN = g; paper(g); isleCache.clear(); skerryCache.clear(); siteCache.clear(); dengCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
     return GEN;
   }
   const FLINT_BEACH = 1 / 120, FLINT_ROCK = 1 / 80;   // v0.8.6 燧石：海邊沙礫帶（擴出去的新地、外島、地界）與火島的岩地偶爾一格「燧」；本島原本的陸地不長
@@ -894,12 +897,12 @@
   // v0.9.135 試玩的近島（第六版）：照種子挑東南西北哪一邊、偏多少（±25°），整座島（陸地到島半徑的 clear 倍）都在本島方框外——
   //   本島方框裡一格不碰，試玩存檔搬進完整版時才分得清哪些東西在本島（movePaper）。島心離原點 186–205 格，跟本島的岸隔八、九十格的海
   const DEMO_ISLE = { R: 42, kind: '川', clear: 1.05, gap: 2, tilt: 0.44 };
-  const DEMO_SWAP = { '鐵': '石', '柘': '木', '茶': '草', '燧': '礫', '棗': '果', '曜': '岩' };   // 試玩沒有的東西，地上的字換成尋常的
+  const DEMO_SWAP = { '鐵': '石', '柘': '木', '茶': '草', '燧': '礫', '棗': '果', '棠': '果', '曜': '岩' };   // 試玩沒有的東西，地上的字換成尋常的
   // v0.9.135 試玩有的配方（使用者定「再少一點」）：取、造、灶、屋、田、釣魚、第一批工具、布衣、孤帆；鐵具以上、窯、釜甑、養蠶、茶、琴、家具、神兵、方舟都沒有
   const DEMO_RECIPES = ['brick', 'door', 'fence', 'gate', 'window', 'bed', 'chest', 'torch', 'candle', 'candle2', 'oilbag', 'lamp', 'stove', 'fan', 'sling', 'grind', 'regrind', 'crush',
     'lining', 'pants', 'vest', 'cap', 'shoes', 'pouch', 'hemp', 'hat', 'scarecrow', 'med', 'bridge', 'raft', 'net', 'rod', 'mendnet', 'plank', 'oar', 'sail', 'ship'];
   // 試玩拿不到的東西（game.js 的 demoNot()）：灶上不燒、地上不出、獸不掉；萬一哪裡漏了，addItem 也不收（記在 game.demoMiss，試玩冒煙測試查它是空的）
-  const DEMO_NOT = ['寸', '鐵', '鐵礦', '鎢礦', '鎢鋼', '精煤', '燧石', '埴', '陶釜', '陶甑', '瓦', '甓', '甕', '缸', '陶盆', '盆景', '玻璃瓶', '海水瓶', '淡水瓶', '果酒', '釜', '甑', '鼎', '丹', '柘葉', '蠶', '繭', '絲', '絲衣', '茶芽', '茶', '茶湯', '琴', '箔', '匾', '符紙', '火蝕', '曜刃', '黑曜石', '棗', '大鉤', '中漁網', '大漁網', '方舟', '虎首骨', '豹首骨', '狼首骨', '稷粥', '豆羹', '豉', '黍酒', '稻飯', '黍糕', '麥餅', '魚羹', '粽', '月餅', '鐵甲', '鐵盔', '鐵靴', '鎢鋼甲', '鎢鋼盔', '鎢鋼靴', '鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈', '鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈', '窯', '屏', '案', '几', '台', '階', '阱', '漁', '罟', '罾', '青鱗', '蜃殘體', '蜃珠', '鑿齒殘體', '虎符', '朱羽', '蠱雕殘體', '畢方羽', '青冥落羽', '燭龍焚溟', '九閽鳴雷', '鮫綃', '鮫珠', '鯤'];   // 一個一個寫（打包剪試玩時名字才各自換成記號，見 scripts/demo/build.mjs）
+  const DEMO_NOT = ['寸', '鐵', '鐵礦', '鎢礦', '鎢鋼', '精煤', '燧石', '埴', '陶釜', '陶甑', '瓦', '甓', '甕', '缸', '陶盆', '盆景', '玻璃瓶', '海水瓶', '淡水瓶', '果酒', '釜', '甑', '鼎', '丹', '柘葉', '蠶', '繭', '絲', '絲衣', '茶芽', '茶', '茶湯', '琴', '箔', '匾', '符紙', '火蝕', '曜刃', '黑曜石', '棗', '沙棠', '大鉤', '中漁網', '大漁網', '方舟', '虎首骨', '豹首骨', '狼首骨', '稷粥', '豆羹', '豉', '黍酒', '稻飯', '黍糕', '麥餅', '魚羹', '粽', '月餅', '鐵甲', '鐵盔', '鐵靴', '鎢鋼甲', '鎢鋼盔', '鎢鋼靴', '鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈', '鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈', '窯', '屏', '案', '几', '台', '階', '阱', '漁', '罟', '罾', '青鱗', '蜃殘體', '蜃珠', '鑿齒殘體', '虎符', '朱羽', '蠱雕殘體', '畢方羽', '青冥落羽', '燭龍焚溟', '九閽鳴雷', '鮫綃', '鮫珠', '鯤'];   // 一個一個寫（打包剪試玩時名字才各自換成記號，見 scripts/demo/build.mjs）
   const demoCache = {};
   function demoIsle(seed) {
     if (demoCache[seed]) return demoCache[seed];
@@ -989,6 +992,16 @@
     else if (isl.kind === '青') h -= 0.05;                                                      // 青島低一點，山頂才不會整片是雪
     return kindTile(isl.kind, x, y, s, h, isl.kind === '漠' || isl.kind === '雪' ? isleWell(isl, seed) : null);
   }
+  // v0.9.201 使用者定（〈二百七十九〉「大漠12都可以做」）：大漠地域保證有的那一處綠洲，池邊 TANG_R 格那一圈長一到三棵沙棠（照種子固定）——一圈 TANG_TRY 個位置裡挑是陸地、不在地界裡的，
+  //   從亂數定的那一個起每隔幾個挑一個；只在第七版以上的紙（contTile 擺，第五版一格不動）
+  const TANG_R = 2.6, TANG_MAX = 3, TANG_TRY = 12;
+  function tangCells(well, s, seed) {
+    const n = 1 + Math.floor(U.rand2(well.x, well.y, s + 1941) * TANG_MAX), i0 = Math.floor(U.rand2(well.x, well.y, s + 1943) * TANG_TRY), ring = [];
+    for (let k = 0; k < TANG_TRY; k++) { const a = (i0 + k) * Math.PI * 2 / TANG_TRY, x = Math.round(well.x + Math.cos(a) * TANG_R), y = Math.round(well.y + Math.sin(a) * TANG_R), d = Math.hypot(x - well.x, y - well.y);
+      if (d > 1.6 && d <= 3.2 && contLand(x, y, seed) && !zoneAt(x, y, seed) && !ring.some(([u, v]) => u === x && v === y)) ring.push([x, y]); }
+    const out = [], step = Math.max(1, Math.floor(ring.length / n)); for (let k = 0; k < ring.length && out.length < n; k += step) out.push(ring[k]); return out;
+  }
+  function tangAt(x, y, well, s, seed) { for (const [tx, ty] of tangCells(well, s, seed)) if (tx === x && ty === y) return true; return false; }
   // 照地貌的種類（漠火川雪青）與高度 h 寫一格；外島（第一、二版）與大陸的地域（v0.8.27 第三版）共用。well 是保證有綠洲、溫泉的地方
   function kindTile(kind, x, y, s, h, well) {
     if (h < 0.33) return '淼';
@@ -1291,16 +1304,61 @@
     const isl = isleAt(Math.floor(x / ISLE_CELL), Math.floor(y / ISLE_CELL), seed);
     return !!isl && DRY_KINDS.indexOf(isl.kind) >= 0 && Math.hypot(x - isl.cx, y - isl.cy) <= isl.R * 1.25;
   }
-  function contTile(x, y, seed) {
+  // v0.9.201 使用者定（〈二百七十九〉「大漠12都可以做」）：鄧林——〈海外北經〉夸父逐日，道渴而死，棄其杖化為鄧林。第七版以上的紙，每塊陸上的大漠地域（中心在陸上）深處一片林子：
+  //   林子半徑 DENG_R（十三格：林與木）；挑的地方離那一處綠洲至少 DENG_WELL 格、不在本島方框與地界裡，林子連四周 DENG_PAD 格都得是走得上去的陸地（不是水、山），
+  //   林子整片在同一個地域裡；從地域中心往外一圈一圈（DENG_RINGS × DENG_ANGLES）試，離岸越遠（大陸場高過門檻越多）越先試，從林心走得出 DENG_OUT 格外（不被山、水圍住）的才要。挑不到就沒有（gen-check 查每塊都有）。
+  //   dengAt()：這格在不在哪片鄧林的樹蔭範圍（DENG_SHADE）裡（game.js 的 dengShade() 另查身旁一格有沒有樹，砍光了就沒蔭）。
+  const DENG_R = 2, DENG_PAD = 3, DENG_SHADE = 3, DENG_WELL = 14, DENG_RINGS = [0, 12, 24, 36, 48, 60, 72, 84, 96], DENG_ANGLES = 12;
+  const dengCache = new Map();
+  const DENG_OUT = 40;   // 從林心灌水，走得到這麼遠的那一圈才算走得出去（不被山、水圍住）
+  function dengOut(cx, cy, seed) {
+    const seen = new Set([cx + ',' + cy]), q = [[cx, cy]];
+    const wk = (x, y) => { if (!contLand(x, y, seed) || zoneAt(x, y, seed)) return false; const d = DB[contTile(x, y, seed, true)]; return !!d && d.walk > 0 && d.kind !== 'water'; };
+    for (let h = 0; h < q.length; h++) { const [x, y] = q[h]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k)) continue; seen.add(k); if (!wk(nx, ny)) continue; if (Math.hypot(nx - cx, ny - cy) >= DENG_OUT) return true; q.push([nx, ny]); } }
+    return false;
+  }
+  function dengOf(rg, seed) {
+    if (GEN < 7 || GEN === 6 || !rg || rg.kind !== '漠' || !rg.onLand) return null;
+    const key = seed + ':' + rg.id; if (dengCache.has(key)) return dengCache.get(key);
+    const well = isleWell(rg, seed), a0 = U.rand2(rg.ci, rg.cj, seed + 1951) * Math.PI * 2, th = contTheta(seed), R = DENG_R + DENG_PAD, R2 = (DENG_R + 0.5) * (DENG_R + 0.5), cand = [];
+    for (const r of DENG_RINGS) for (let i = 0; i < (r ? DENG_ANGLES : 1); i++) {
+      const a = a0 + i * Math.PI * 2 / DENG_ANGLES, cx = Math.round(rg.cx + Math.cos(a) * r), cy = Math.round(rg.cy + Math.sin(a) * r);
+      if (Math.hypot(cx - well.x, cy - well.y) < DENG_WELL || Math.max(Math.abs(cx), Math.abs(cy)) <= HOME_BOX + R) continue;
+      let ok = true;
+      for (let dy = -R; ok && dy <= R; dy++) for (let dx = -R; ok && dx <= R; dx++) {
+        const dd = dx * dx + dy * dy; if (dd > R * R) continue;
+        const x = cx + dx, y = cy + dy;
+        if (!contLand(x, y, seed) || zoneAt(x, y, seed) || (dd <= R2 && regionAt(x, y, seed).id !== rg.id)) { ok = false; break; }
+        const d = DB[contTile(x, y, seed, true)]; if (!d || !(d.walk > 0) || d.kind === 'water') ok = false;
+      }
+      if (ok) cand.push([contVal(cx, cy, seed) - th, cx, cy]);   // 離岸多遠（大陸場高過門檻多少）
+    }
+    cand.sort((p, q) => q[0] - p[0]);   // 離岸最遠的先試，走得出去的才要
+    let best = null; for (const [, cx, cy] of cand) if (dengOut(cx, cy, seed)) { best = { x: cx, y: cy, id: rg.id }; break; }
+    dengCache.set(key, best); return best;
+  }
+  function dengAt(x, y, seed) {   // 這格在哪片鄧林的樹蔭範圍裡（沒有回 null）
+    if (GEN < 7 || GEN === 6) return null;
+    const rg = regionAt(x, y, seed); if (!rg || rg.kind !== '漠') return null;
+    const dl = dengOf(rg, seed); return dl && Math.hypot(x - dl.x, y - dl.y) <= DENG_SHADE + 0.5 ? dl : null;
+  }
+  function dengs(seed) {   // 整張紙陸上的大漠地域與牠的鄧林（gen-check、測試用；挑不到的 deng 是 null）
+    const out = []; if (GEN < 7 || GEN === 6) return out;
+    for (let cj = -ISLE_N; cj < ISLE_N; cj++) for (let ci = -ISLE_N; ci < ISLE_N; ci++) { const st = siteAt(ci, cj, seed); if (st.kind === '漠' && st.onLand) out.push({ site: st, deng: dengOf(st, seed) }); }
+    return out;
+  }
+  function contTile(x, y, seed, raw) {   // raw：不畫鄧林（dengOf() 挑地方時量原本的地）
     const e = contVal(x, y, seed) - contTheta(seed);
     if (e < 0) { if (e < -CONT_OPEN) { const t = skerryTile(x, y, seed); if (t !== '淼') return t; } return e < -CONT_SHOAL ? '淼' : '水'; }
     const rg = regionAt(x, y, seed), s = seed + 701 + rg.key, q = Math.hypot(x - rg.cx, y - rg.cy) / 90;
+    if (!raw && GEN >= 7 && rg.kind === '漠') { const dl = dengOf(rg, seed); if (dl && (x - dl.x) * (x - dl.x) + (y - dl.y) * (y - dl.y) <= (DENG_R + 0.5) * (DENG_R + 0.5)) return U.rand2(x, y, seed + 1953) < 0.3 ? '木' : '林'; }   // v0.9.201 鄧林
     let h = 0.415 + Math.min(1, e / CONT_RISE) * 0.4 + (U.fbm(x / 34, y / 34, s, 4) - 0.5) * 0.24;   // 岸邊低、往內陸高
     if (rg.kind === '火') h += (1 - U.smoothstep(0, 0.45, q)) * 0.14;   // 火山的地域，中心附近一座火山錐
     else if (rg.kind === '青') h -= 0.05;
     const well = rg.kind === '漠' || rg.kind === '雪' ? isleWell(rg, seed) : null;
     if (well && Math.hypot(x - well.x, y - well.y) <= 4) h = Math.max(h, 0.42);   // 綠洲、溫泉那一小塊不在岸上（每個漠、雪地域的中心附近保證有一處，那裡是陸地的話）
     const t = kindTile(rg.kind, x, y, s, Math.max(h, 0.396), well);   // 大陸上的格子不會是海（最低是岸）
+    if (GEN >= 7 && rg.kind === '漠' && well && (t === '棗' || t === '草') && Math.hypot(x - well.x, y - well.y) <= 3.2 && tangAt(x, y, well, s, seed)) return '棠';   // v0.9.201 綠洲池邊的沙棠
     return t === '鐵' && U.rand2(x, y, s + 1601) >= CONT_IRON ? '石' : t;
   }
   // 陸塊：粗格上連著的陸地
@@ -1940,7 +1998,7 @@
       '土': '荒土', '灰': '焦土', '白': '白紙', '火': '火場', '炎': '火場', '焱': '火場', '灶': '灶邊', '鼎': '鼎邊', '磚': '磚邊', '甓': '磚邊', '窯': '窯邊', '甕': '甕邊', '缸': '缸邊', '床': '床邊', '櫃': '櫃邊', '偶': '稻草人旁',
       '燈': '燈下', '棧': '棧上', '漁': '魚梁', '舟': '船邊', '包': '荷包', '煤': '煤層', '鐵': '鐵礦脈', '網': '網邊', '罟': '網邊', '罾': '網邊', '碑': '古碑', '亭': '惜字亭', '囊': '囊', '路': '小路', '塔': '塔下', '寺': '寺中', '船': '船邊',
       '泉': '泉邊', '墓': '墓前', '洞': '洞口', '井': '井邊', '墟': '村中', '門': '門口',
-      '漠': '大漠', '丘': '沙丘', '池': '綠洲', '棗': '綠洲', '熔': '熔岩邊', '岩': '岩地', '曜': '黑曜石脈', '川': '河邊', '湖': '湖畔', '湯': '溫泉', '窟': '洞窟' })[ch] || ch;
+      '漠': '大漠', '丘': '沙丘', '池': '綠洲', '棗': '綠洲', '棠': '綠洲', '熔': '熔岩邊', '岩': '岩地', '曜': '黑曜石脈', '川': '河邊', '湖': '湖畔', '湯': '溫泉', '窟': '洞窟' })[ch] || ch;
   }
   // 狀態列的地貌，英文（v0.9.82）；沒列的照字庫的英文名
   const BIOME_EN = { '淼': 'deep water', '水': 'shallows', '沙': 'sands', '礫': 'gravel', '石': 'stony shore', '山': 'mountains', '雪': 'snowfield', '草': 'grassland', '花': 'flower meadow', '棉': 'cotton patch', '麻': 'hemp patch',
@@ -1948,11 +2006,11 @@
     '灶': 'by the stove', '鼎': 'by the cauldron', '磚': 'by the bricks', '甓': 'by the bricks', '窯': 'by the kiln', '甕': 'by the storage jar', '缸': 'by the vat', '床': 'by the bed', '櫃': 'by the chest', '偶': 'by the scarecrow',
     '燈': 'under the lamp', '棧': 'on the boardwalk', '漁': 'fish weir', '舟': 'by the boat', '包': 'the purse', '煤': 'coal seam', '鐵': 'iron vein', '網': 'by the net', '罟': 'by the net', '罾': 'by the net', '碑': 'old stele',
     '亭': 'Pavilion of Cherished Words', '囊': 'small bag', '路': 'path', '塔': 'below the tower', '寺': 'in the temple', '船': 'by the boat', '泉': 'by the spring', '墓': 'by the grave', '洞': 'cave mouth', '井': 'by the well',
-    '墟': 'in the village', '門': 'at the door', '漠': 'desert', '丘': 'dunes', '池': 'oasis', '棗': 'oasis', '熔': 'by the lava', '岩': 'volcanic rock', '曜': 'obsidian vein', '川': 'riverside', '湖': 'lakeshore', '湯': 'hot spring', '窟': 'cave' };
+    '墟': 'in the village', '門': 'at the door', '漠': 'desert', '丘': 'dunes', '池': 'oasis', '棗': 'oasis', '棠': 'oasis', '熔': 'by the lava', '岩': 'volcanic rock', '曜': 'obsidian vein', '川': 'riverside', '湖': 'lakeshore', '湯': 'hot spring', '窟': 'cave' };
   function biomeNameEn(ch) { return BIOME_EN[ch] || (DB[ch] && DB[ch].en) || ch; }
 
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
   // v0.9.176（使用者定七格，DAILY〈二百五十六〉）天柱下那道縫照第一格（西頭）算的各格，往東南斜；七格以前撕開的是三格（延長不了的照舊三格，game.js 的 growCrack()）
   const RIFT = { 3: [[0, 0], [1, 0], [2, 1]], 7: [[0, 0], [1, 0], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]] }, RIFT_N = 7;
-  root.G = { RIFT, RIFT_N, STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_DEMO_OLD, GEN_NEW, GEN_KEEP, demoIsle, DEMO_SWAP, DEMO_ISLE, DEMO_RECIPES, DEMO_NOT, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { RIFT, RIFT_N, STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_DEMO_OLD, GEN_NEW, GEN_KEEP, demoIsle, DEMO_SWAP, DEMO_ISLE, DEMO_RECIPES, DEMO_NOT, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, dengAt, dengOf, dengs, DENG_R, DENG_SHADE, DENG_OUT, tangCells, TANG_R, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
