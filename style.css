@@ -1640,8 +1640,8 @@ html.rot #tp-more button.word { font-size: 11px; }
 @media (max-height: 335px) { #tut { left: 185px; width: min(560px, calc(100 * var(--vw) - 285px)); } }
 
 /* v0.9.181 手機：英文的狀態列在 13 點一行放不下，座標與難度那一段收起（暫停面板看得到），也不讓它蓋到左上的紅印；最矮的手機（320 高）右上那一欄排緊兩點 */
-@media (max-height: 500px) { #status { max-width: calc(100 * var(--vw) - 90px); } html.lang-en #status > span.dim:last-child { display: none; } }
-html.rot #status { max-width: calc(100 * var(--vw) - 90px); } html.rot.lang-en #status > span.dim:last-child { display: none; }
+@media (max-height: 500px) { #status { max-width: calc(100 * var(--vw) - 90px); } html.lang-en #status > span.dim:last-child, html.lang-en #status > span.st-x:last-child { display: none; } }   /* v0.9.200：座標與難度那一段包進 .st-x（精簡介面不寫），手機上的英文照舊不寫它 */
+html.rot #status { max-width: calc(100 * var(--vw) - 90px); } html.rot.lang-en #status > span.dim:last-child, html.rot.lang-en #status > span.st-x:last-child { display: none; }
 @media (max-height: 335px) { #topright { gap: 2px; } #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 @media (max-width: 335px) { html.rot #topright { gap: 2px; } html.rot #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 /* v0.9.181 最矮的手機（320 高）：魔王與小魔王命條那一行字 13 點會折成兩行、條變高壓到人——一行為限，放不下的尾巴用「…」（命的數字在最前面，照舊看得到） */
@@ -2269,3 +2269,22 @@ html.sd #sd-pg-save > .row:last-child { margin: auto 0 0; padding-top: 10px; bor
 html.rot.sd #sd-prail { padding: 8px 6px 6px 8px; } html.rot.sd #sd-prail > h1 { font-size: 18px; margin-top: 0; } html.rot.sd #sd-prail > .row { margin-top: 6px; gap: 0; } html.rot.sd .sd-psep { margin: 4px; }
 html.rot.sd #sd-prail > .row > button, html.rot.sd #sd-pnav > button { min-height: calc(30px * var(--fs, 1)); padding-top: 2px; padding-bottom: 2px; font-size: 15.5px; letter-spacing: .03em; } html.rot.sd #pause .sd-page.on { padding: 10px 14px 8px; }
 @media (max-width: 720px) { html.sd:not(.sd-x) #pause > .panel.title { grid-template-columns: calc(150px * var(--fs, 1)) minmax(0, 1fr); } html.sd #pause .seg button { padding-left: 9px; padding-right: 9px; } }   /* 最小的手機：五選一那幾組擠得進頁寬 */
+
+/* v0.9.200 使用者：「樣子二可以加入設置裡供玩家選擇」（〈二百六十六〉的樣子二）——暫停面板「介面」選「精簡」、觸控那一行開著時（html.hud2，src/touch.js）：
+   衣甲六格收成一顆「衣」（#hud2-worn，在衣甲那一塊最前面，點了在它後面攤開六格：html.hud2-w）；右上那排鈕收成一顆「☰」（#hud2-menu，在那排最後，點了攤開：html.hud2-m）；
+   正上方那一行不寫月日節氣（.cal）與龜卜、食、座標、難度（.st-x）。調整介面開著時全部攤開（給人拖）；玩家在調整介面挪走的鈕（.h2-keep）不收。 */
+#hud2-worn, #hud2-menu, html:not(.hud2) #topright .hudbtns > #hud2-menu, html.layedit #topright .hudbtns > #hud2-menu { display: none; }   /* 那排鈕在各種畫面另有 display 的規矩：寫具體一點才壓得過 */
+html.hud2:not(.layedit) #wornwrap { flex-direction: row; align-items: flex-end; }   /* 「衣」與攤開的六格並排、底邊對齊：衣甲那一塊照舊跟五維底邊對齊（placeWorn()），攤開時往上長、不往下蓋到搖桿 */
+html.hud2:not(.layedit) #hud2-worn { display: inline-flex; align-items: center; justify-content: center; align-self: flex-end; flex: none; font: 30px/1 var(--font); padding: 7px 12px; border: 2px solid rgba(28,26,23,.75); border-radius: 10px; background: rgba(239,229,207,.92); color: var(--ink); white-space: nowrap; cursor: pointer; }
+html.hud2:not(.layedit) #hud2-worn.on { border-color: var(--red); color: var(--red-2); background: #fbf6ea; }
+html.hud2:not(.layedit):not(.hud2-w) #wornwrap > #worn, html.hud2:not(.layedit):not(.hud2-w) #wornwrap > #wornstats { display: none; }
+html.hud2.hud2-w:not(.layedit) #wornwrap { z-index: 30; }
+html.hud2:not(.layedit) #hud2-menu { display: inline-flex; align-items: center; justify-content: center; }   /* 大小照那排的鈕（各種畫面的 zoom 不一樣）；☰ 本身大一號、不撐高那一行 */
+html.hud2:not(.layedit) #hud2-menu > span { font-size: 1.35em; line-height: .75; }
+html.hud2:not(.layedit) #hud2-menu.h2-none { display: none; }
+html.hud2:not(.layedit) #hud2-menu.on { border-color: var(--red); color: var(--red-2); }
+html.hud2:not(.layedit):not(.hud2-m) #topright .hudbtns > button:not(#hud2-menu):not(.h2-keep) { display: none; }
+html.hud2.hud2-m:not(.layedit) #topright .hudbtns { z-index: 30; position: relative; }
+html.hud2.hud2-m:not(.layedit) #hud, html.hud2.hud2-w:not(.layedit) #hud { z-index: 41; }   /* 攤開的那幾息浮在觸控鈕（#touchpad 40）上面：觸控鈕是照收起來的樣子排的，攤開的那一排可能壓到情境小鈕，點得到攤開的那一顆才算數 */
+html.hud2:not(.layedit) #status .cal, html.hud2:not(.layedit) #status .st-x { display: none; }
+html.sd #pause-hud2-row { order: 14; }

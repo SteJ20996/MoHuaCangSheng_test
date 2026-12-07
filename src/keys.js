@@ -39,7 +39,7 @@
   // v0.9.162 手柄能改的鍵：〔換過的那顆, 中, 英, 日, 組〕；＋（暫停）列出來但不給改
   const PGROUPS = [['face', '正面四顆', 'Face buttons', '正面の四つ'], ['shoulder', '肩上四顆', 'Shoulder buttons', '肩の四つ'], ['etc', '其他', 'Other', 'その他']];
   const PACTIONS = [
-    ['a', '取／打（面板裡是按下）', 'Take / strike (in panels: press)', '取る・打つ（パネルでは決定）', 'face'], ['b', '指令盤（面板裡是返回）', 'Command wheel (in panels: back)', 'コマンド（パネルでは戻る）', 'face'],
+    ['a', '取／打（面板裡是按下）', 'Take / strike (in panels: press)', '取る・打つ（パネルでは決定）', 'face'], ['b', '指令盤；浮著提示時先收一張（面板裡是返回）', 'Command wheel; with a notice floating, dismiss it first (in panels: back)', 'コマンド。知らせが浮いていればまず消す（パネルでは戻る）', 'face'],
     ['x', '放／用', 'Place / use', '置く・使う', 'face'], ['y', '吃', 'Eat', '食べる', 'face'],
     ['l', '囊往前一格（長按：物品⇄吃的）', 'Previous bag slot (hold: items ⇄ food)', '袋の前のマス（長押し：物 ⇄ 食べ物）', 'shoulder'], ['r', '囊往後一格（長按：物品⇄吃的）', 'Next bag slot (hold: items ⇄ food)', '袋の次のマス（長押し：物 ⇄ 食べ物）', 'shoulder'],
     ['zl', '武器', 'Weapon', '武器', 'shoulder'], ['zr', '農具', 'Farm tool', '農具', 'shoulder'],
