@@ -15,6 +15,7 @@ export const STRICT = [
   '山海衣', '方舟', '建木', '扶桑', '若木', '傳送', '黑曜', '虎符', '朱羽', '青鱗', '龍虎榜', '黃榜',
   // 外面的地
   '大漠', '雪原', '青野', '火山', '漠島', '火島', '雪島', '青島', '外島', '大陸', '孤嶼',
+  '沙棠', '鄧林', '夸父',   // v0.9.201 大漠的沙棠、鄧林（試玩沒有大漠）
   // 第二章（v0.10.15：「下一章」「紙的背面」這類說法也算）
   '第二章', '紙背', '后土', '土伯', '幽都', '下一章', '紙的背面', '往背面去',
   // 還願、立極的試煉、閒遊（v0.10.15 補）
@@ -30,6 +31,7 @@ export const STRICT_EN = [
   'ark', 'arks', 'Jianmu', 'Fusang', 'Ruomu', 'tiger tally', 'azure scale', 'Dragon and Tiger', 'chapter two', 'Chapter Two', 'Houtu', 'Tubo', 'Youdu',
   'next chapter', 'Next chapter', 'back of the paper', 'Earth Cord', 'rift', 'pillar stump',   // v0.9.168 天柱的斷樁
   'vow', 'vows', 'Vow', 'Vows', 'guardian', 'guardians', 'Guardian', 'Guardians', 'Trial unfinished', 'Pillar trial', 'Pillar Scroll', 'a trial', 'the trial', 'The trial', 'your trial', 'soul rings', 'cross-star', 'Demons', 'Demon', 'Scroll won',
+  'shatang', 'Deng Grove', 'Kuafu',   // v0.9.201
   'their scrolls', 'its scroll', 'the scroll', 'a scroll', 'no scroll', 'this scroll', 'swine shadow', 'Weeping pearls',
 ];
 export const STRICT_JA = ['青竜', '白虎', '朱雀', '玄武', '共工', '神兵', '魂環', '蜃', '鯤', '鵬', '方舟', '大魔王', '魔王', '取経', '惜字亭', '地維', '天柱', '女媧', '龍虎榜', '竜虎榜', '次の章', '紙の裏', '願', '試練', '閑遊', '立極', '経巻', '獣紋',
@@ -39,7 +41,8 @@ export const STRICT_JA = ['青竜', '白虎', '朱雀', '玄武', '共工', '神
 export const LATER_KEYS = ['鮫', '蜃', '龍', '青龍', '齒', '白虎', '豨', '修蛇', '雕', '畢', '大風', '共工', '朱雀', '玄武', '鯤',
   '青鱗', '蜃殘體', '蜃珠', '鑿齒殘體', '虎符', '朱羽', '蠱雕殘體', '畢方羽', '青冥落羽', '燭龍焚溟', '九閽鳴雷', '曜刃', '黑曜石', '鮫綃', '鮫珠', '方舟',
   '桑', '若', '建', '亭', '熔', '曜', '漠島', '火島', '雪島', '青島', '大漠', '火山', '雪原', '青野', '罅', '樁', '黃獸', '豕影', '燐',
-  '天柱的斷樁', '天柱の折れ株', '不周風至', '不周風至る'];   // v0.9.170 審查報告：這幾個是名字樣子的短字串，只換掉「天柱」「不周」會剩下「的斷樁」「風至る」；整串換成記號
+  '天柱的斷樁', '天柱の折れ株', '不周風至', '不周風至る',
+  '棠', '沙棠'];   // v0.9.201 大漠綠洲邊的沙棠   // v0.9.170 審查報告：這幾個是名字樣子的短字串，只換掉「天柱」「不周」會剩下「的斷樁」「風至る」；整串換成記號
 
 // 只屬後面內容的方法（game.js 等）：裡面的中日文句子全拿掉（程式照舊，試玩走不到）
 export const BLANK_FNS = [
@@ -47,6 +50,7 @@ export const BLANK_FNS = [
   'redeemAsk', 'startFight', 'endingText', 'askPhoenix', 'askSea', 'capArks', 'bossBar', 'teaseHtml', 'recapHtml', 'lastBead', 'showEnding', 'closeEnding',
   'harpyRose', 'harpyCry', 'birdRose', 'phoenixShy', 'falseFire', 'jiaoSpot', 'jiaoTick', 'jiaoLeave', 'jiaoHurt', 'shadeDown', 'nestHints', 'crossSea',
   'cunDoorCun', 'placeShou', 'shouBorn', 'talkShou', 'shouWatch',   // v0.9.195 字民「守」：試玩拿不到偏旁寸（DEMO_NOT），他的話都拿掉
+  'shuWord',   // v0.9.201 暑（試玩沒有大漠）
 ];
 // 整張表的字一個不留（連單字、清單也拿掉；v0.9.188）：只拿來比對、不當鍵的表。生存之道檢索的後面那張相近詞（game.js 的 HELP_LATE）
 export const DROP_TABLES = ['HELP_LATE'];
@@ -55,6 +59,7 @@ export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS',
 // 連英文句子也全拿掉的（v0.10.15：下一章的鑰、天柱下的碑，英文那句沒有名單上的字也講到紙的背面）
 export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele', 'rushText', 'placePhos',   // v0.9.142 衝榜的字、碑四周的燐
   'weiLines', 'placeStump', 'tearCrack', 'weiStart', 'weiDone',   // v0.9.168 地維出現的動畫的旁白、天柱的斷樁與地縫
+  'shuWarn', 'dengEnter',   // v0.9.201 暑的提示、走進鄧林的題字（英文那句也講到鄧林、夸父）
   'buzhouWind',   // v0.9.169 立冬的不周風（〈墬形訓〉的幽都之門；試玩走不到立冬）
   'nextLate', 'nextSideLate',   // v0.9.147 下一步裡試玩以外的那幾條（傳送點、四方神獸、大魔王、共工、還願、奇魚、五穀、鷹）
   'snakeCoilWarn', 'snakeCoilMiss',   // v0.9.136 修蛇纏舟的預警與落空

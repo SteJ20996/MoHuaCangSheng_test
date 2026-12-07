@@ -3627,11 +3627,42 @@ const result = await page.evaluate(async () => {
     // 新地形：在家附近鋪一小塊試
     const X = home0.x + 34, Y = home0.y + 4, patch = (ch) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) w.set(X + dx, Y + dy, ch); };
     patch('草'); p.x = p.rx = X; p.y = p.ry = Y; p.sailing = false; p.swimming = false; calm(); p.caveK = 0; p.heatT = 0; p.poisonT = 0;
-    w.set(X, Y, '漠'); setDay(0.5); p.sta = 50; g.updateStats(1); const staD = 50 - p.sta;
-    ok('v0.7: in the desert by day stamina drains (−0.4 a second) instead of recovering', Math.abs(staD - 0.4) < 0.02, staD);
+    w.set(X, Y, '漠'); setDay(0.5); p.sta = 50; const shuK = 1 + 0.5 * g.shuWear().length; g.updateStats(1); const staD = 50 - p.sta;   // v0.9.201：身上厚的每件多一半（暑），下面那一段另測
+    ok('v0.7: in the desert by day stamina drains (−0.4 a second) instead of recovering', Math.abs(staD - 0.4 * shuK) < 0.02, [staD, shuK]);
     setDay(0.9); const fw = (g.wornWarm() ? 0.5 : 1) * (g.torchLit() ? 0.4 : 1); p.warm = 60; g.updateStats(1); const wD = 60 - p.warm;
     w.set(X, Y, '草'); p.warm = 60; g.updateStats(1); const wG = 60 - p.warm;
     ok('v0.7: and at night the desert is colder than grass (warmth −0.8 a second more)', Math.abs((wD - wG) - 0.8 * fw) < 0.02, [wD, wG, fw]);
+    { // v0.9.201 使用者（〈二百七十九〉「大漠12都可以做」「大漠改法保留」「衣服穿太厚也會有 debuff」）：大漠的沙棠、鄧林、暑（第七版以上的紙）
+      const L = G.dengs(g.seed), keep = { x: p.x, y: p.y, worn: Object.assign({}, p.worn), meal: p.meal, bag: p.bag, sel: p.sel, shu: p.warned.shu, deng: p.deng };
+      const wellOf = (o) => G.isleWell(o.site, g.seed), oasis = L.filter(o => { const q = wellOf(o); return G.contLand(q.x, q.y, g.seed) && G.baseTile(q.x, q.y, g.seed) === '池'; });
+      const tangN = (o) => { const q = wellOf(o); let n = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (G.baseTile(q.x + dx, q.y + dy, g.seed) === '棠') n++; return n; };
+      ok('v0.9.201 (user): on a 7th-version paper every desert region on land has a Deng Grove (trees at its heart) and its oasis 1–3 shatang trees by the pool; the 5th version gets none', G.GEN >= 7 && L.length > 0 && L.every(o => o.deng && '林木'.indexOf(G.baseTile(o.deng.x, o.deng.y, g.seed)) >= 0) && oasis.length > 0 && oasis.every(o => tangN(o) >= 1 && tangN(o) <= 3) && G.ITEMS['沙棠'].food.meal === '沙棠' && G.DB['棠'].yield['沙棠'] === 1, [G.GEN, L.length, L.filter(o => !o.deng).length, oasis.map(tangN)]);
+      const dl = (L.find(o => o.deng) || {}).deng, sx = dl.x + 14, sy = dl.y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) w.set(sx + dx, sy + dy, '漠');
+      p.x = p.rx = sx; p.y = p.ry = sy; p.sailing = false; p.swimming = false; calm(); setDay(0.5); p.caveK = 0; p.heatT = 0; p.meal = null; p.warned.shu = false; for (const k in p.worn) p.worn[k] = null;
+      const drain = () => { p.sta = 50; g.updateStats(1); return U_r4(50 - p.sta); };
+      const d0 = drain();
+      p.worn['襯'] = { n: '內襯', c: 1, dur: 180 }; p.worn['甲'] = { n: '鐵甲', c: 1, dur: 180 };
+      const d2 = drain(), warned = p.warned.shu; g.hudSig = ''; g.updateHUD(); const tag = /暑/.test(document.getElementById('stalabel').textContent), note = (g.marks || []).some(m => /暑/.test(m.el.textContent) && /內襯/.test(m.el.textContent));
+      p.worn['甲'] = null; const d1 = drain(); p.worn['襯'] = null; const d0b = drain(); g.hudSig = ''; g.updateHUD(); const tagOff = !/暑/.test(document.getElementById('stalabel').textContent);
+      p.worn['襯'] = { n: '內襯', c: 1, dur: 180 }; p.worn['甲'] = { n: '鐵甲', c: 1, dur: 180 };
+      const ex = dl.x + G.DENG_R + 1, ey = dl.y; w.set(ex, ey, '漠'); p.x = p.rx = ex; p.y = p.ry = ey; const dShade = drain(), here = g.placeName();
+      p.deng = undefined; g.dengEnter(G.dengAt(ex, ey, g.seed)); const entered = !!(p.deng && p.deng[dl.id]) && (g.marks || []).some(m => m.k === 'event' && /鄧林/.test(m.el.textContent) && /夸父/.test(m.el.textContent));
+      let mapOk = true; try { g.renderer.drawBigMap(g, document.getElementById('bigmap')); } catch (e) { mapOk = String(e); }
+      ok('v0.9.201: walking into a Deng Grove notes it (the big map writes its name) and the first time raises an event card quoting the Classic (夸父 … 化為鄧林)', entered && mapOk === true, [entered, mapOk]);
+      for (const m of (g.marks || []).slice()) g.unmark(m, true);
+      p.x = p.rx = sx; p.y = p.ry = sy; p.meal = { k: '鰼鰼', until: U_r4(w.time + 100), at: w.time }; const dFish = drain(); p.meal = null;
+      ok('v0.9.201 (user: “clothes that are too thick should have a debuff”): desert by day, bare it drains 0.4 a second; an undershirt and iron armour (two heavy pieces) make it twice that, one piece half again, none back to 0.4 — the 力 bar says 暑 and a note points at it naming the pieces; in the shade by the Deng Grove the sun drains nothing (and the status bar says 鄧林); a grilled Xixi meal keeps the heat off',
+        Math.abs(d0 - 0.4) < 0.01 && Math.abs(d2 - 0.8) < 0.01 && Math.abs(d1 - 0.6) < 0.01 && Math.abs(d0b - 0.4) < 0.01 && warned && tag && note && tagOff && dShade <= 0 && /鄧林/.test(here) && dFish <= 0, [d0, d2, d1, d0b, warned, tag, note, tagOff, dShade, here, dFish]);
+      for (const m of (g.marks || []).slice()) g.unmark(m, true);
+      w.set(sx, sy, '淼'); p.swimming = true; p.swimT = 30; p.meal = null; g.updateStats(1); const plain = U_r4(30 - p.swimT);
+      p.swimming = false; p.bag = [{ n: '沙棠', c: 1 }]; p.sel = 0; p.food = 40; g.useItem(); const ate = g.mealOn('沙棠') && p.food > 40 && !g.count('沙棠');
+      p.swimming = true; p.swimT = 30; g.updateStats(1); const held = U_r4(30 - p.swimT); g.hudSig = ''; g.updateHUD(); const dbNote = /沙棠/.test(document.getElementById('debuffs').textContent);
+      ok('v0.9.201: eating a shatang (raw) gives a meal in which you cannot sink — overboard the drowning countdown stops (it ticks normally without it) and the red box says so', plain > 0 && ate && held === 0 && dbNote, [plain, ate, held, dbNote]);
+      p.swimming = false; p.swimT = 0; w.set(sx, sy, '漠'); p.meal = keep.meal; p.bag = keep.bag; p.sel = keep.sel; Object.assign(p.worn, keep.worn); p.warned.shu = keep.shu; p.deng = keep.deng;
+      p.x = p.rx = keep.x; p.y = p.ry = keep.y; calm(); g.barSig = ''; g.hudSig = ''; g.buildBag(); g.updateHUD();
+      for (const m of (g.marks || []).slice()) g.unmark(m, true);
+    }
     setDay(0.5); calm(); w.set(X + 1, Y, '熔'); p.hp = 80; p.hurtT = 0; p.warm = 50; g.updateStats(1);
     ok('v0.7: right next to lava you get burned (−1.5 a second) but it keeps you warm', Math.abs(p.hp - 78.5) < 0.02 && p.warm > 53, [p.hp, p.warm]);
     w.set(X + 1, Y, '草'); w.set(X, Y, '湯'); p.hp = 50; p.san = 50; p.warm = 50; p.hurtT = 0; g.updateStats(1);
