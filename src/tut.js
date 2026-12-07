@@ -179,7 +179,7 @@
     $('tut').classList.add('hidden'); store(mode);
     if (done && g && g.toast) g.toast(tr('引路走完了', 'Tutorial done', '手引きはおしまい'), mode === 'touch'   // v0.9.160 也指「下一步」；觸控的沒有 H、I
       ? tr('不知道做什麼，點正上方的「下一步」；忘了什麼，「暫停」裡有生存之道，也可以再引一遍路。', 'When you don’t know what to do, tap “Next step” at the top; if you forget something, “Pause” has The Way to Survive and can run the tutorial again.', '何をすればいいかわからなければ、真上の「次の一歩」をタップ。何か忘れたら、「一時停止」に生存の道があり、手引きもやり直せる。')
-      : mode === 'pad' ? tr('不知道做什麼，' + P('b') + ' 指令盤裡有「下一步」；忘了哪個鍵，那裡也有生存之道。暫停面板裡可以再走一遍。', 'When you don’t know what to do, the ' + P('b') + ' command wheel has “Next step”; if you forget a button, The Way to Survive is there too. The pause panel can run the tutorial again.', '何をすればいいかわからなければ、' + P('b') + ' の指令盤に「次の一歩」がある。ボタンを忘れたら、生存の道もそこに。一時停止画面からもう一度やり直せる。')
+      : mode === 'pad' ? tr('不知道做什麼，' + P('b') + ' 指令盤裡有「下一步」；忘了哪個鍵，那裡也有生存之道。畫面上浮著提示時，' + P('b') + ' 先收最新的一張。暫停面板裡可以再走一遍。', 'When you don’t know what to do, the ' + P('b') + ' command wheel has “Next step”; if you forget a button, The Way to Survive is there too. While a notice floats on screen, ' + P('b') + ' dismisses the newest one first. The pause panel can run the tutorial again.', '何をすればいいかわからなければ、' + P('b') + ' の指令盤に「次の一歩」がある。ボタンを忘れたら、生存の道もそこに。画面に知らせが浮いているときは、' + P('b') + ' でまず一番新しいものを消す。一時停止画面からもう一度やり直せる。')
       : tr('不知道做什麼，按 I 或點正上方的「下一步」；忘了哪個鍵，按 H 看生存之道。暫停面板裡可以再走一遍。', 'When you don’t know what to do, press I or click “Next step” at the top; if you forget a key, press H for The Way to Survive. The pause panel can run the tutorial again.', '何をすればいいかわからなければ、I か真上の「次の一歩」を。キーを忘れたら H で生存の道を。一時停止画面からもう一度やり直せる。'), 8000);
   }
   function begin(g, mode) {
