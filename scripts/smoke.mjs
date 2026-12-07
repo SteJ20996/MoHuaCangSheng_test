@@ -8455,7 +8455,9 @@ try {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
         w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
         g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14);
-        const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); }; clr(); await frame();
+        const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); };
+        for (let i = 0; i < 90 && !(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent)) && performance.now() < 9000; i++) await sleep(100);   // 開局五息後自己跳的「聽說島上有一座塔」先等它跳過再量：量到一半插進來，最小的手機上題字讓它、被擠到觸控鈕底下（正式庫 v0.10.115 上線時第二輪抓到，568×320 英文 5 處、最多 6.8%）
+        clr(); await frame();
         const pads = ['tp-stick', 'tp-btns', 'tp-more'].map(id => document.getElementById(id)).filter(e => e && e.getClientRects().length && !e.closest('.hidden')).map(e => RO.rect(e)), [W, H] = RO.size();
         const frac = (el) => { const r = RO.rect(el), A = r.width * r.height; return pads.reduce((s, q) => s + Math.max(0, Math.min(r.right, q.right) - Math.max(r.left, q.left)) * Math.max(0, Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top)), 0) / A; };
         const en = EN.lang === 'en', ev = [], mt = [];
