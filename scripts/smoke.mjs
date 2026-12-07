@@ -8420,6 +8420,60 @@ try {
     const F1 = await four(568, 320, 'en'), F2 = await four(568, 320, 'hant'), F3 = await four(667, 375, 'en');
     ok2('v0.9.198: on the smallest phones with the touch buttons showing (568×320 English and Chinese, 667×375 English), four slips that come up together all stay on screen — none is pushed off and the oldest does not fade early just to keep clear of the touch buttons', [F1, F2, F3].every(o => o.pads === 2 && o.kept === 4 && o.on), { F1, F2, F3 });   // v0.9.197 照壓住的比例算、沒設上限：568×320 英文有時整疊擺成一張出畫面，最舊的淡掉
   }
+  { // v0.9.199 使用者：「名籤和題字也照觸控鈕的面積算」「像圖裡的這些對話框以及初見……都應該做成可點擊刪除消失的」——紙籤、名籤、題字、正上方的提示、成就小籤都點一下就收（手指、滑鼠都行，點了不算點到底下的地）；名籤、題字擺的時候照壓在搖桿與觸控鈕底下的面積算
+    const pop = async (w, h, lang, touch) => { const c = await browser.newContext(Object.assign({ viewport: { width: w, height: h } }, touch ? { isMobile: true, hasTouch: true } : {})); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.199 page: ' + e.message));
+      await pg.addInitScript(([lang]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [lang]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const pts = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true);
+        const ap = document.getElementById('achpops'); if (ap) ap.innerHTML = ''; g.achQ.length = 0; g.achShowing = false; document.getElementById('toasts').innerHTML = ''; await frame();
+        const deer = g.ents.add('鹿', p.x + 4, p.y - 2, { moveT: 1e9, calm: 99 });
+        const els = { slip: g.toast('聽說島上有一座塔', '從塔上能看見整座本島。黃昏時跟著雀走。', 60000), meet: g.toast('鹿', '林中之鹿，見人就跑。', 60000, { k: 'meet', e: deer, lab: '初見' }),
+          event: g.toast('寫成了「光」', '《說文》：「明也。」', 60000, { k: 'event', at: { x: p.x - 4, y: p.y + 1 } }), sys: g.toast('已存檔', '第一格', 60000, { k: 'sys' }) };
+        g.achPop(Object.keys(ACH.BY)[0]); els.ach = document.querySelector('#achpops .achpop');
+        await sleep(900); for (const k in els) els[k].dataset.t199 = k;
+        const at = (el) => { const r = el.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7, 0.15, 0.85]) for (const fx of [0.5, 0.25, 0.75, 0.1, 0.9]) { const x = r.left + r.width * fx, y = r.top + r.height * fy, hit = document.elementFromPoint(x, y); if (hit && hit.closest('[data-t199]') === el) return [Math.round(x), Math.round(y)]; } return null; };
+        const out = {}; for (const k in els) out[k] = at(els[k]); window.__p199 = { x: p.x, y: p.y }; return out;
+      });
+      const res = {};
+      for (const k of ['slip', 'meet', 'event', 'sys', 'ach']) {
+        const pt = pts[k]; if (!pt) { res[k] = 'no spot'; continue; }
+        if (touch) await pg.touchscreen.tap(pt[0], pt[1]); else await pg.mouse.click(pt[0], pt[1]);
+        await pg.waitForTimeout(450);
+        res[k] = await pg.evaluate((k) => { const e = document.querySelector('[data-t199="' + k + '"]'), m = (XIEYI.game.marks || []).find(q => q.el.dataset.t199 === k); return !e ? 'gone' : e.classList.contains('out') || (m && m.gone) ? 'fading' : 'still'; }, k);
+      }
+      const after = await pg.evaluate(() => { const g = XIEYI.game, p = g.player; return { stay: p.x === window.__p199.x && p.y === window.__p199.y, walk: !!g.path, ach: g.achShowing }; });
+      await c.close(); return { pts, res, after }; };
+    const T1 = await pop(667, 375, 'hant', true), T2 = await pop(1280, 720, 'en', false);
+    ok2('v0.9.199 (user: “these boxes and the first-sighting tags should all go away when tapped”): a slip beside you, a first-sighting name tag, an event card, a notice at the top and an achievement each go at a tap (phone, 667×375) or a click (desktop) — and the tap is not taken as a tap on the ground (you do not walk off)', [T1, T2].every(o => ['slip', 'meet', 'event', 'sys', 'ach'].every(k => o.res[k] === 'gone' || o.res[k] === 'fading') && o.after.stay && !o.after.walk && !o.after.ach), { T1, T2 });
+    const under = async (w, h, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.199 page: ' + e.message));
+      await pg.addInitScript(([lang]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [lang]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
+      const r = await pg.evaluate(async () => {
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14);
+        const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); }; clr(); await frame();
+        const pads = ['tp-stick', 'tp-btns', 'tp-more'].map(id => document.getElementById(id)).filter(e => e && e.getClientRects().length && !e.closest('.hidden')).map(e => RO.rect(e)), [W, H] = RO.size();
+        const frac = (el) => { const r = RO.rect(el), A = r.width * r.height; return pads.reduce((s, q) => s + Math.max(0, Math.min(r.right, q.right) - Math.max(r.left, q.left)) * Math.max(0, Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top)), 0) / A; };
+        const en = EN.lang === 'en', ev = [], mt = [];
+        for (let dy = -3; dy <= 4; dy++) for (let dx = -8; dx <= 8; dx += 2) {
+          if (!dx && !dy) continue; const t0 = g.tileRect(p.x + dx, p.y + dy); if (!t0 || t0.left < 0 || t0.top < 0 || t0.left + t0.size > W || t0.top + t0.size > H) continue;
+          clr(); const e1 = g.toast(en ? 'They say there is a tower on the island' : '聽說島上有一座塔', en ? 'From the tower you can see the whole home island. At dusk, follow the sparrows.' : '從塔上能看見整座本島。黃昏時跟著雀走。', 9000, { k: 'event', at: { x: p.x + dx, y: p.y + dy } }); await frame(); await frame(); await sleep(30); g.tickMarks(true); ev.push(frac(e1)); clr();
+          const d = g.ents.add('鹿', p.x + dx, p.y + dy, { moveT: 1e9, calm: 99 }); await frame();
+          const e2 = g.toast('魚', en ? 'A swimming fish. Raw it does you harm; roasted it is good.' : '游魚。生食傷身，烤之則美。', 0, { k: 'meet', e: d, lab: '初見' }); await frame(); await frame(); await sleep(30); g.tickMarks(true); mt.push(frac(e2));
+          g.ents.list = g.ents.list.filter(x => x !== d); clr();
+        }
+        const st = (a) => ({ n: a.length, hit: a.filter(x => x > 0.01).length, max: Math.round(Math.max(0, ...a) * 1000) / 1000 });
+        return { pads: pads.length, ev: st(ev), meet: st(mt) };
+      });
+      await c.close(); return r; };
+    const U1 = await under(667, 375, 'en'), U2 = await under(568, 320, 'en');
+    console.log('  v0.9.199 tags under the touch pads: ' + JSON.stringify({ U1, U2 }));
+    ok2('v0.9.199 (user: “name tags and event cards too, by the area under the touch buttons”): an event card or a first-sighting tag anchored anywhere on screen keeps (almost) clear of the stick and buttons drawn over it — on the 667×375 in English no event card goes under them (v0.9.198: 51 of 71 spots), and on the 568×320 none has a fifth of itself under them (v0.9.198: up to a third)', U1.pads >= 2 && U2.pads >= 2 && U1.ev.n > 40 && U1.ev.hit === 0 && U2.ev.max <= 0.05 && U1.meet.max <= 0.12 && U2.meet.max < 0.2, { U1, U2 });
+  }
   { // v0.9.193 使用者：「下一版修提示重疊」——題字、名籤、身旁的紙籤、成就同時跳出來時彼此不蓋到字：名籤照蓋住的面積算（不再蓋在題字正中）、紙籤整疊可以上下挪一兩格、題字擺不進空處就試窄一點（手機上不再蓋住五維）；觸控上題字還在時成就晚一點跳，跳的時候讓開觸控鈕
     const look = async (w, h, lang, mob) => { const c = await browser.newContext(Object.assign({ viewport: { width: w, height: h } }, mob ? { isMobile: true, hasTouch: true } : {})); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.193 page: ' + e.message));
       await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);

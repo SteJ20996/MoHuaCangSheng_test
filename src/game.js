@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.198';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.199';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -8630,7 +8630,9 @@
       const box = $('achpops'); if (!box) return;
       const a = id && ACH.BY[id], el = this.achEl(id, many);
       box.appendChild(el); if (a) ACH.paint(el); this.achShowing = true; this.achPlace(); try { SFX.learn(); } catch (e) { /* 靜音也行 */ }
-      setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); this.achShowing = false; this.achNext(); }, 500); }, a ? ACH_POP_MS : ACH_POP_MS + 2000);
+      let done = false; const fin = (fast) => { if (done) return; done = true; clearTimeout(tm); el.classList.add('out'); if (fast) el.classList.add('fast'); setTimeout(() => { el.remove(); this.achShowing = false; this.achNext(); }, fast ? 300 : 500); };
+      const tm = setTimeout(() => fin(false), a ? ACH_POP_MS : ACH_POP_MS + 2000), shut = (ev) => { ev.preventDefault(); ev.stopPropagation(); fin(true); };   // v0.9.199 成就小籤也點一下就收（排著的下一個接著跳）
+      el.addEventListener('pointerdown', shut); el.addEventListener('click', shut);
     }
     achWait(x) {   // v0.9.193 觸控上題字還在畫面上時，成就晚一點跳（最多等 ACH_WAIT_MS）：手機畫面小，大的題字、名籤、紙籤加上成就一起跳，怎麼擺都會蓋到別的（使用者：「下一版修提示重疊」）
       const ev = (this.marks || []).filter(m => m.k === 'event' && !m.gone);
@@ -8676,7 +8678,9 @@
       const el = document.createElement('div'); el.className = 'toast';
       el.innerHTML = '<b>' + title + '</b>' + (body ? '<span>' + body + '</span>' : ''); this.keepPct(el);
       $('toasts').appendChild(el);
-      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, ms || 4500);
+      const gone = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 600); }, shut = (ev) => { ev.preventDefault(); ev.stopPropagation(); el.classList.add('fast'); gone(); };   // v0.9.199 正上方的提示也點一下就收
+      el.addEventListener('pointerdown', shut); el.addEventListener('click', shut);
+      setTimeout(gone, ms || 4500);
       return el;
     }
     // v0.9.173 對話框 D 化第三步（使用者選 22211121 的丙2、己1、辛1，docs/DAILY.md〈二百五十三〉）：提示照種類長在畫面裡，遊戲照走、不用按鍵——
@@ -8733,7 +8737,7 @@
       box.appendChild(el);
       const m = { el, k, o, e: o.e || null, at: o.at || null, tel: o.bar ? '#vitals .bar.' + o.bar : (o.el || null), ms: ms || (k === 'event' ? 9000 : k === 'meet' ? MEET_MS : 4500) };
       const L = this.marks || (this.marks = []); L.push(m);
-      if (k === 'meet') { const shut = (ev) => { ev.preventDefault(); ev.stopPropagation(); this.unmark(m, true); }; el.addEventListener('pointerdown', shut); el.addEventListener('click', shut); }   // 畫風（v0.9.190）（使用者：「初見那一欄要做到一點就消失，不然佔著畫面好幾秒」）：名籤點一下就收；也掛 click，手機上手指點到才算在名籤上（不被旁邊的鈕吸過去）
+      { const shut = (ev) => { ev.preventDefault(); ev.stopPropagation(); this.unmark(m, true); }; el.addEventListener('pointerdown', shut); el.addEventListener('click', shut); }   // 畫風（v0.9.190）（使用者：「初見那一欄要做到一點就消失，不然佔著畫面好幾秒」）：名籤點一下就收；也掛 click，手機上手指點到才算在名籤上（不被旁邊的鈕吸過去）。v0.9.199 使用者：「像圖裡的這些對話框以及初見……都應該做成可點擊刪除消失的」——紙籤、題字也一樣
       if (k === 'slip' && !m.tel) { const own = L.filter(q => q.k === 'slip' && !q.tel && !q.gone); for (const q of own.slice(0, Math.max(0, own.length - SLIP_MAX))) this.unmark(q, true); }   // 身旁最多疊 SLIP_MAX 張：最舊的先淡掉
       m.left = m.ms; m.born = performance.now(); this.markSize(m); this.tickMarks(true);   // 留多久照遊戲走的時間算：暫停、開著讀物或面板時不倒數（停著時連畫面也停）
       return el;
@@ -8756,7 +8760,7 @@
       return el;
     }
     markSize(m) { const r = viewRect(m.el); m.w = r.width; m.h = r.height; }
-    markNear(tags) {   // 畫風（v0.9.190）：名籤點一下就收——名籤貼近「下一步」或右上那排鈕時，先收掉它們看不見的放大點擊區（::after，手機上上下各多十幾點），點名籤才不會點到鈕；看得見的鈕照舊在名籤上面
+    markNear(tags) {   // 畫風（v0.9.190）：名籤點一下就收——名籤貼近「下一步」或右上那排鈕時，先收掉它們看不見的放大點擊區（::after，手機上上下各多十幾點），點名籤才不會點到鈕；看得見的鈕照舊在名籤上面。v0.9.199 紙籤、題字也點得掉：每一張都算
       if (!tags.length && !this.markNearOn) return; this.markNearOn = tags.length > 0; const P = 16;
       for (const e of document.querySelectorAll('#btn-next, #topright .hudbtns button')) { let on = false; if (tags.length && e.getClientRects().length) { const q = viewRect(e); on = tags.some(a => a.l < q.right + P && a.r > q.left - P && a.t < q.bottom + P && a.b > q.top - P); } e.classList.toggle('mk-near', on); }
     }
@@ -8779,7 +8783,7 @@
         const bot = $('bottom'); if (bot && bot.getClientRects().length && !bot.closest('.hidden')) for (const k of bot.children) for (const e of (k.classList.contains('rowline') ? [...k.children] : [k])) {   // v0.9.196 使用者「要」：面前那一行、具欄、囊、底下的鍵各量一塊，中間空著的地方不算；具欄、囊算要緊的介面（MARK_MID）——最小的手機上名籤讓位以後不再擺到具欄上
           if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: e.id === 'toolbar' || e.id === 'bagbar' ? '#' + e.id : '#bottom>' });
         }
-        for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut', '#flipbar']) for (const e of document.querySelectorAll(q)) {
+        for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut', '#flipbar']) for (const e of document.querySelectorAll(q === '#tp-btns' ? '#tp-btns button' : q)) {   // v0.9.199 觸控鈕一顆一顆量（四顆圓鈕之間的空隙不算：字從空隙看得到，照外框算時名籤躲開空隙反而蓋住題字）
           if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: q, txt: MARK_TXT.indexOf(q) >= 0 });   // v0.9.193 成就、正上方的提示、引路框也有字要讀：跟開著的框一樣重；觸控鈕次之
         }
         const v = $('vitals'), vu = v && !v.closest('.hidden') && this.unionRect(v); if (vu) out.push(Object.assign(vu, { sel: '#vitals*' }));   // 命條底下的名字與數字伸出 #vitals 外面
@@ -8790,7 +8794,7 @@
           const h = pn.querySelector(':scope > h2'); if (h && h.getClientRects().length) { const q = viewRect(h); u = { l: Math.min(u.l, q.left), t: Math.min(u.t, q.top), r: Math.max(u.r, q.right), b: Math.max(u.b, q.bottom) }; }
           out.push({ l: u.l - 4, t: u.t - 4, r: u.r + 4, b: u.b + 4, sel: '#' + id, box: true });
         }
-        for (const q of out) if (MARK_MID.indexOf(q.sel) >= 0) q.tap = true;   // v0.9.193 五維、六甲、「下一步」、觸控鈕：比別的介面要緊，蓋到算重一點（還是比蓋到別張提示的字輕）
+        for (const q of out) { if (MARK_MID.indexOf(q.sel) >= 0) q.tap = true; if (MARK_OVER.indexOf(q.sel) >= 0) q.over = true; }   // v0.9.199 q.over：在提示上面一層的搖桿與觸控鈕（題字、名籤照它加重）   // v0.9.193 五維、六甲、「下一步」、觸控鈕：比別的介面要緊，蓋到算重一點（還是比蓋到別張提示的字輕）
         this.markHudList = out;
       }
       return this.markHudList || [];
@@ -8820,7 +8824,7 @@
       for (const l0 of xs) for (const t0 of ys) {   // 右、左、上、下，越過你，再畫面兩邊與上下：蓋住那一格、你最重，兇物、介面照蓋住的面積扣，再看挪了多少、離那一格多遠
         const l = cl(l0, M, W - w - M), t = cl(t0, M, H - h - M), moved = Math.abs(l - l0) + Math.abs(t - t0);
         const hits = keep.reduce((n, [x, y, rr, wt]) => n + (x + rr > l && x - rr < l + w && y + rr > t && y - rr < t + h ? wt : 0), 0) * 1000
-          + ((seen) => hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); if (!(ow > 0 && oh > 0)) return n; const b0 = seen.has(q.sel) ? 0 : (seen.add(q.sel), 1); return n + (q.box || q.txt ? 6000 * b0 + ow * oh * 2 : q.tap ? 3000 * b0 + ow * oh : 1500 * b0 + ow * oh * 0.5); }, 0))(new Set())   // v0.9.197 底下拆開的那幾塊（同一個 sel）碰到只扣一次底分   // v0.9.191 開著的框更重；v0.9.193 成就、提示、引路框跟框一樣重，觸控鈕次之
+          + ((seen) => hud.reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); if (!(ow > 0 && oh > 0)) return n; const b0 = seen.has(q.sel) ? 0 : (seen.add(q.sel), 1); return n + (q.box || q.txt ? 6000 * b0 + ow * oh * 2 : q.over ? 500 * b0 + ow * oh * 2.5 : q.tap ? 3000 * b0 + ow * oh : 1500 * b0 + ow * oh * 0.5); }, 0))(new Set())   // v0.9.199 搖桿與觸控鈕在題字上面一層，壓在底下的字讀不到、也點不掉：照壓住的面積算、比蓋到別張提示重（原本觸控鈕算一般要緊的介面、搖桿更輕）；碰到只扣一點點——搖桿是圓的，方框的角上擦到一條根本沒壓住字，扣重了題字整張挪開，反把名籤擠到觸控鈕底下   // v0.9.197 底下拆開的那幾塊（同一個 sel）碰到只扣一次底分   // v0.9.191 開著的框更重；v0.9.193 成就、提示、引路框跟框一樣重，觸控鈕次之
           + (avoid || []).reduce((n, q) => { const ow = Math.min(q.r, l + w) - Math.max(q.l, l), oh = Math.min(q.b, t + h) - Math.max(q.t, t); return n + (ow > 0 && oh > 0 ? 3000 + ow * oh * 1.5 : 0); }, 0);   // v0.9.193 別張提示的字比介面重
         const sc = hits + moved + Math.hypot(l + w / 2 - sx, t + h / 2 - sy) * 0.3; if (!best || sc < best[2]) best = [l, t, sc];
       }
@@ -8927,7 +8931,7 @@
         if (!free(l, t)) {   // 頭上擋到你、介面或別張名籤：線拉長一點往上、往下，或往兩邊挪；都擋到就挑擋得最少的
           let best = null; const A = Math.max(1, m.w * m.h), ovr = (b, q) => Math.max(0, Math.min(b.l + b.w, q.r) - Math.max(b.l, q.l)) * Math.max(0, Math.min(b.t + b.h, q.b) - Math.max(b.t, q.t));
           const cost = (ll, tt) => { const b = { l: ll, t: tt, w: m.w, h: m.h }; let c = (ll < M || tt < M || ll + m.w > W - M || tt + m.h > H - M ? 50 : 0) + (hit(b, meBox) ? 40 : 0);   // v0.9.193 照蓋住的面積算（原本只數碰到幾個：蓋住整張題字跟擦到一顆鈕一樣，英文的名籤就蓋在題字正中）
-            const sd = new Set(); for (const q of hud) if (hit(b, q)) { const f = ovr(b, q) / A, b0 = sd.has(q.sel) ? 0 : (sd.add(q.sel), 1); c += q.box || q.txt ? 4 * b0 + 12 * Math.max(f, ovr(b, q) / Math.max(1, (q.r - q.l) * (q.b - q.t))) : q.tap ? 2 * b0 + 8 * f : 1 * b0 + 4 * f; }   // v0.9.197 底下拆開的那幾塊只扣一次底分   // 介面：擦到邊一點、整張壓上去五點；成就、提示、開著的框跟別張提示一樣重，觸控鈕次之
+            const sd = new Set(); for (const q of hud) if (hit(b, q)) { const f = ovr(b, q) / A, b0 = sd.has(q.sel) ? 0 : (sd.add(q.sel), 1); c += q.box || q.txt ? 4 * b0 + 12 * Math.max(f, ovr(b, q) / Math.max(1, (q.r - q.l) * (q.b - q.t))) : q.over ? 0.5 * b0 + 12 * f : q.tap ? 2 * b0 + 8 * f : 1 * b0 + 4 * f; }   // v0.9.199 壓在搖桿、觸控鈕底下：照名籤被壓住的多少算，跟蓋住別張提示一樣重（原本搖桿、「⋯」算一般的介面，最小的手機上名籤三成壓在搖桿底下）；擦到邊只扣一點點   // v0.9.197 底下拆開的那幾塊只扣一次底分   // 介面：擦到邊一點、整張壓上去五點；成就、提示、開著的框跟別張提示一樣重，觸控鈕次之
             for (const q of tags.concat(oth)) if (hit(b, q)) { const a = ovr(b, q); c += 4 + 12 * Math.max(a / A, a / Math.max(1, (q.r - q.l) * (q.b - q.t))); }   // 別張提示的字比介面重：蓋住牠的多少、或自己被蓋住多少，取大的
             return c; };
           for (const k of [0, 1, 2, 3, 4, 5, 6, 7]) for (const dir of [1, -1]) for (const dx of [0, -0.5, 0.5, -0.9, 0.9]) {   // v0.9.193 線可以拉到七段：近處都擠時往遠一點找空處
@@ -8944,7 +8948,6 @@
         svg.push('<circle cx="' + f(sx) + '" cy="' + f(ey) + '" r="2.6" fill="#1c1a17" opacity="' + op + '"/>');
         m.at2 = { off: false, l, t, sx, sy };
       }
-      this.markNear(tags);
       // 己1：題字貼著那一格；第一次照 markPlace 擺，之後跟著那一格挪（記住位移），出了畫面、擋到你才重擺
       const evNow = [];
       for (const m of L) {
@@ -8953,7 +8956,7 @@
         if (r) { const x = r.left + r.size / 2, y = r.top + r.size / 2; if (x >= 0 && x <= W && y >= 0 && y <= H) { sx = x; sy = y; ts = r.size; pin = true; } }
         let l = m.dx === undefined || m.pin !== pin ? undefined : sx + m.dx, t = l === undefined ? undefined : sy + m.dy;
         const box = l === undefined ? null : { l, t, w: m.w, h: m.h };
-        const under = box && now - (m.placedAt || 0) > 900 ? hud.reduce((n, q) => n + (q.box || q.txt ? Math.max(0, Math.min(q.r, l + m.w) - Math.max(q.l, l)) * Math.max(0, Math.min(q.b, t + m.h) - Math.max(q.t, t)) : 0), 0) : 0;   // v0.9.193 擺好以後才跳出來的成就、框蓋住它兩成以上：重擺
+        const under = box && now - (m.placedAt || 0) > 900 ? hud.reduce((n, q) => n + (q.box || q.txt || q.over ? Math.max(0, Math.min(q.r, l + m.w) - Math.max(q.l, l)) * Math.max(0, Math.min(q.b, t + m.h) - Math.max(q.t, t)) : 0), 0) : 0;   // v0.9.193 擺好以後才跳出來的成就、框蓋住它兩成以上：重擺；v0.9.199 觸控鈕也算（情境鈕亮起來、「⋯」攤開，觸控鈕那一塊會變大）
         if (!box || l < M - 2 || t < M - 2 || l + m.w > W - M + 2 || t + m.h > H - M + 2 || (hit(box, meBox) && now - (m.placedAt || 0) > 600) || under > 0.2 * m.w * m.h) {
           [l, t] = this.markPlaceBest(m, sx, sy, ts, pin, me, hud, ownB.concat(placedS, tags, evNow)); m.dx = l - sx; m.dy = t - sy; m.pin = pin; m.placedAt = now;   // v0.9.174 擺的時候也讓開紙籤、名籤與別張題字
         }
@@ -8966,6 +8969,7 @@
           m.at2 = { sx, sy, ring };   // 冒煙測試看這個；ring 給身旁的紙籤讓開那一格
         } else m.at2 = null;
       }
+      this.markNear(L.filter(m => !m.gone && m.l !== undefined).map(box));   // v0.9.199 每一張都點得掉（原本只有名籤）：擺好以後再看哪幾顆鈕貼著
       const s = svg.join(''); if (s !== this.markSvg) { this.markSvg = s; sv.setAttribute('viewBox', '0 0 ' + W + ' ' + H); sv.innerHTML = s; }
     }
 
@@ -9377,7 +9381,7 @@
       '日夜 白天 晚上 天黑 天亮 夜 夜晚 晝夜', '睡 睡覺 睡眠 床 休息 過夜', '不寐 失眠 不睡 熬夜 打盹', '彈弓 弓 射 遠程 射擊', '台 平台 高台', '階 台階 樓梯', '棧 棧道 橋', '櫃 箱子 箱 儲物 倉庫 收納', '預警 撲', '陷阱 阱 穽 捕獸 坑', '稻草人 嚇鳥 驅鳥',
       '拆 拆掉 拆除 拆下 收回', '瓶 酒 喝酒 釀酒 淡水 喝水 水', '船 舟 小船 孤帆 帆 開船 造船 坐船', '火把 火炬 照明', '燈 燈火 燈籠 油燈 蠟燭 燈帽', '藥 治療 療傷 補血 解藥 藥水 藥品', '木 木頭 樹 砍樹 伐木 木材', '石 石頭 石子 挖礦 礦 礦石', '煤 精煤 炭', '棉 棉花',
       '麻 麻布', '獸 野獸 動物 怪物 敵人 猛獸', '虎 老虎', '狼 野狼', '豹 豹子', '鹿 小鹿', '蛇 毒蛇', '蛛 蜘蛛', '蟾 蟾蜍 癩蝦蟆', '田 種田 耕種 種地 農田 下種 播種 收割', '魚 魚肉 烤魚', '烤 烤肉 燒烤', '肉 生肉 烤肉', '手柄 搖桿 手把 控制器',
-      '滑鼠 鼠標 點擊 觸控 觸控板', '按鍵 鍵盤 快捷鍵 鍵位 改鍵 操作', '截圖 拍照 存圖', '字型 字體 授權 版權', '檢索 搜尋 查詢 目錄', '暫停 選單 設定 設置', '引路 教程 教學 新手 引導', '生存之道 說明 幫助 說明書 手冊',
+      '滑鼠 鼠標 點擊 觸控 觸控板 提示 關掉提示 收起 紙籤 名籤 題字 初見', '按鍵 鍵盤 快捷鍵 鍵位 改鍵 操作', '截圖 拍照 存圖', '字型 字體 授權 版權', '檢索 搜尋 查詢 目錄', '暫停 選單 設定 設置', '引路 教程 教學 新手 引導', '生存之道 說明 幫助 說明書 手冊',
     ],
     en: [   // 英文用逗號隔開（hit points、fast travel 這類詞組不拆）
       'take, gather, collect, pick, harvest, mine, chop', 'craft, crafting, make, build, recipe, recipes', 'grinding, grind, sharpen, whetstone, repair',
@@ -9403,7 +9407,7 @@
       'wood, tree, trees, logs, timber', 'stone, stones, rock, rocks, pebbles, ore, mining', 'coal, charcoal', 'cotton', 'hemp, linen',
       'beast, beasts, animal, animals, monster, monsters, enemy, enemies, creature, creatures', 'tiger, tigers', 'wolf, wolves', 'leopard, leopards', 'deer', 'snake, snakes',
       'spider, spiders', 'toad, toads, frog', 'field, fields, farm, farming, plant, planting, sow', 'fish, fishes', 'grilled, grill, roast, roasted', 'meat, raw meat',
-      'gamepad, controller, joystick', 'mouse, click, touch, touchpad', 'keys, keyboard, shortcuts, keybinds, controls', 'screenshot, photo', 'font, fonts, license',
+      'gamepad, controller, joystick', 'mouse, click, touch, touchpad, notice, notices, dismiss, popup, pop-up, close', 'keys, keyboard, shortcuts, keybinds, controls', 'screenshot, photo', 'font, fonts, license',
       'search, find, contents', 'pause, menu, settings, options', 'tutorial, guide', 'the way to survive, manual, help',
     ],
     ja: [
@@ -9415,7 +9419,7 @@
       '鷹 タカ 手なずける ペット', '丹 仙丹 薬', '死 死亡 死ぬ 復活 巾着', '亀 カメ 甲羅 占い', '猪 イノシシ', '野牛 牛', '脂', '煉瓦 壁', '窓', '扉 戸', '沼 湿地', '小屋 家 シェルター', '魄 幽霊 お化け 霊', '昼 夜 昼夜', '眠る 睡眠 寝る 寝床 ベッド',
       '不寐 不眠', 'パチンコ スリングショット 弓 射る', '台', '階 階段', '桟道 橋', '櫃 箱 チェスト 収納', '予兆', '落とし穴 罠', '案山子 かかし', '外す 解体 撤去', '瓶 酒 水 飲む', '船 舟 ボート', '松明 たいまつ', '灯 ランプ 明かり ろうそく', '薬 治療 回復 ポーション',
       '木 木材 樹 伐採', '石 石ころ 岩 鉱石 採掘', '石炭 炭', '綿', '麻', '獣 動物 モンスター 敵', '虎 トラ', '狼 オオカミ', '豹', '鹿 シカ', '蛇 ヘビ', '蜘蛛 クモ', '蟾 ヒキガエル', '田 畑 農業 種まき 収穫', '焼く 焼き', '肉 生肉',
-      'ゲームパッド コントローラー', 'マウス クリック タッチ', 'キー キーボード ショートカット キー配置 操作', 'スクリーンショット 撮影', 'フォント 書体 ライセンス', '検索 探す 目次', '一時停止 メニュー 設定', '手引き チュートリアル ガイド', '生存の道 説明 ヘルプ',
+      'ゲームパッド コントローラー', 'マウス クリック タッチ 知らせ 通知 消す 閉じる', 'キー キーボード ショートカット キー配置 操作', 'スクリーンショット 撮影', 'フォント 書体 ライセンス', '検索 探す 目次', '一時停止 メニュー 設定', '手引き チュートリアル ガイド', '生存の道 説明 ヘルプ',
     ],
   };
   // 後面的內容（魔王、神兵、傳送、鮫人、龍虎榜……）的相近詞與專題多加的說法另放這一張：試玩打包時整張的字一個不留（scripts/demo/cut.mjs 的 DROP_TABLES），
