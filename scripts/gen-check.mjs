@@ -107,6 +107,22 @@ function gen3Probs(seed, probs) {   // v0.8.27 第三版：陸地比例（不連
     if (new Set(all).size !== all.length) probs.push('地名池有重複的名字'); }
   const rg = G.isles(seed); if (!rg.some(i => i.kind === '火')) probs.push('沒有火山的地域（畢方）'); if (!rg.some(i => i.cx < -300)) probs.push('西邊沒有陸上的地域（鑿齒）');
 }
+let dengStat = { n: 0, tang: 0, wells: 0, depth: 0 };
+function dengProbs(seed, probs) {   // v0.9.201 大漠（第七版起）：每塊陸上的大漠地域都有鄧林——林子的中心是樹、從林子走得出去（四十格內灌水碰得到外圈）；保證有的那一處綠洲池邊一到三棵沙棠
+  if (gen < 7) { if (G.dengs(seed).length) probs.push('第' + gen + '版不該有鄧林'); return; }
+  const wk = (t) => DB[t] && DB[t].walk > 0 && DB[t].kind !== 'water';
+  for (const { site, deng } of G.dengs(seed)) {
+    dengStat.n++; const tag = '大漠地域 ' + site.id;
+    if (!deng) { probs.push(tag + '沒有鄧林'); continue; }
+    if ('林木'.indexOf(G.baseTile(deng.x, deng.y, seed)) < 0) probs.push(tag + '的鄧林中心是「' + G.baseTile(deng.x, deng.y, seed) + '」');
+    { const R = 40, seen = new Set([deng.x + ',' + deng.y]), q = [[deng.x, deng.y]]; let out = false;   // 從林心灌水（樹也走得過），碰到四十格那一圈就算走得出去
+      while (q.length && !out) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k) || !wk(G.baseTile(nx, ny, seed))) continue; if (Math.hypot(nx - deng.x, ny - deng.y) >= R) { out = true; break; } seen.add(k); q.push([nx, ny]); } }
+      if (!out) probs.push(tag + '的鄧林走不出去（灌了 ' + seen.size + ' 格）'); }
+    const wl = G.isleWell(site, seed);
+    if (G.contLand(wl.x, wl.y, seed) && G.baseTile(wl.x, wl.y, seed) === '池') { dengStat.wells++; let n = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (G.baseTile(wl.x + dx, wl.y + dy, seed) === '棠') n++;
+      if (n < 1 || n > 3) probs.push(tag + '的綠洲邊有 ' + n + ' 棵沙棠'); else dengStat.tang++; }
+  }
+}
 function skerryProbs(seed, probs) {   // v0.8.26 孤嶼（只有第二版）
   const sk = G.skerries(seed), zs = G.zones(seed), isl = G.isles(seed); landStat.sk += sk.length;
   if (gen < 2) { if (sk.length) probs.push('第一版不該有孤嶼（有 ' + sk.length + ' 座）'); return; }
@@ -155,6 +171,7 @@ for (let seed = S0; seed < S0 + N; seed++) {
   if (gen < 3) { let n = 0, l = 0; for (let y = -G.WORLD_R; y < G.WORLD_R; y += 10) for (let x = -G.WORLD_R; x < G.WORLD_R; x += 10) { n++; if (!wet(G.baseTile(x, y, seed))) l++; } landStat.share += l / n; }
   else gen3Probs(seed, probs);
   skerryProbs(seed, probs);
+  dengProbs(seed, probs);
   if (newLand < oldLand * 1.15) probs.push('陸地只多了 ' + Math.round((newLand / oldLand - 1) * 100) + '%');
   sumOld += oldLand; sumNew += newLand;
   const kinds = new Set(G.isles(seed).map(i => i.kind)); if (kinds.size < 5) probs.push('外島只有 ' + [...kinds].join('') + ' 幾種');
@@ -167,6 +184,7 @@ console.log('v0.7 本島陸地平均：' + Math.round(sumOld / N) + ' → ' + Ma
 if (Math.abs(ratio - 1.45) > 0.05) { bad++; console.log('陸地平均多了 ' + Math.round((ratio - 1) * 100) + '%，不是四成五上下'); }
 console.log('v0.8.4 四方地界：壓到外島的 ' + zoneStat.forced + ' 處；不周山平均併進 ' + (zoneStat.merged / N).toFixed(2) + ' 座外島');
 console.log('v0.8.25 龍淵小礁：平均 ' + ((zoneStat.reefs || 0) / N).toFixed(2) + ' 個');
+if (gen >= 7) console.log('v0.9.201 大漠：陸上的大漠地域 ' + dengStat.n + ' 塊，都查了鄧林；保證有的綠洲 ' + dengStat.wells + ' 處，池邊有沙棠的 ' + dengStat.tang + ' 處'); dengStat = { n: 0, tang: 0, wells: 0, depth: 0 };
 console.log('v0.8.26 整張紙的陸地：平均 ' + (landStat.share / N * 100).toFixed(1) + '%；孤嶼平均 ' + Math.round(landStat.sk / N) + ' 座' + (gen >= 3 ? '；v0.8.27 ' + G.MASS_MIN + ' 格以上的陸塊平均 ' + (landStat.masses / N).toFixed(1) + ' 塊、傳送點平均 ' + (landStat.gates / N).toFixed(1) + ' 個' : ''));
 }
 console.log(bad ? ('有 ' + bad + ' 座島有問題') : ('全部 ' + N + ' 座島都玩得下去'));
