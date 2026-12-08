@@ -450,6 +450,11 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 .stoverow .fuelpair { display: inline-flex; gap: 4px; }
 .stoverow .shelfslot { min-width: 120px; }
 .stoverow.telelist { max-height: calc(52 * var(--vh)); overflow-y: auto; }   /* v0.8.21 傳送：到過的地方多了就捲 */
+.stoverow.telelist .telehead { flex-basis: 100%; font: 14px var(--ui); color: var(--red, #b4392a); letter-spacing: .08em; margin: 6px 0 -2px; padding-bottom: 2px; border-bottom: 1px solid rgba(28,26,23,.15); }   /* v0.9.203 遁門清單照八門分組 */
+#map .mapdun { position: absolute; left: 10px; right: 10px; bottom: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; border-left: 3px solid var(--red); background: rgba(247,239,224,.95); box-shadow: 0 1px 4px rgba(0,0,0,.14); }   /* v0.9.203 大地圖選了一處遁門：遁不遁（貼在圖的下緣，不撐高面板） */
+#map .mapdun.hidden { display: none; }
+#map .mapdun #map-dun-q { font: 16px var(--font); flex: 1 1 220px; line-height: 1.5; } #map .mapdun #map-dun-q small { display: block; font: 13px var(--ui); opacity: .8; margin-top: 2px; }
+#map .mapdun button { margin: 0; padding: 4px 14px; } #map .mapdun button:disabled { opacity: .45; cursor: default; }
 .stoverow button small .lack { color: #f0a08f; font-weight: 600; }   /* 鼎：不夠的料標紅（v0.8.14） */
 .stoverow .potrow { flex-basis: 100%; font: 15px var(--font); margin-top: 6px; border-top: 1px dashed rgba(28,26,23,.25); padding-top: 6px; }   /* 灶裡的釜甑那一欄（v0.9.18） */
 .stoverow span.shelfslot.empty { display: inline-flex; align-items: center; justify-content: center; border: 2px dashed rgba(28,26,23,.3); border-radius: 6px; padding: 6px 14px; color: var(--dim); font: 16px var(--font); }
@@ -475,7 +480,7 @@ ul.recap-boss { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } ul.recap
 #pause-diff-hint { color: #8a6a1f; font-size: 14px; margin: 4px 0; letter-spacing: .05em; }   /* 從沒換過難度的困難存檔要換難度時蹦出來 */
 #map .mapzoom { display: inline-block; min-width: 3em; text-align: center; font: 15px var(--font); color: var(--ink-2); }   /* v0.8.24 大地圖的放大倍數 */
 #map .mapnests { justify-content: flex-start; flex-wrap: wrap; gap: 4px 6px; max-width: 608px; } #map .mapnests button { margin: 0; padding: 2px 6px; font-size: 15px; border-width: 1px; }   /* v0.9.9：小一號，八處排得進一行 */ #map.guide { --map-chrome: 250px; }   /* 開著指路，圖讓出那一行（v0.9.9 自查：720、768 高的螢幕原本看不到） */ #map .mapnests kbd { font-size: 13px; opacity: .6; margin-right: 3px; padding: 0 .2em; min-width: 1.1em; }   /* v0.9.181 鍵 11 → 13 點：鈕與鍵收窄，八處照舊排得進一行 */ #map-guide.on, #map .mapnests button.on { outline: 2px solid var(--red); }   /* v0.9.8 主動指路 */
-#map .mapcv { position: relative; } #map .mapcv canvas { display: block; }
+#map .mapcv { position: relative; width: fit-content; max-width: 100%; } #map .mapcv canvas { display: block; }   /* v0.9.203 跟圖一樣寬：貼在圖上的字（指路、遁不遁）不伸出圖外 */
 #map .mapnote { position: absolute; left: 10px; top: 10px; right: 44px; padding: 6px 10px; border-left: 3px solid var(--red); background: rgba(247,239,224,.94); box-shadow: 0 1px 4px rgba(0,0,0,.12); font-size: 15px; line-height: 1.6; pointer-events: none; }   /* 指路寫在圖上，不把面板撐高 */
 #map.guide .maphelp { display: none; }
 #bigmap { touch-action: none; }

@@ -883,7 +883,7 @@
         if (c.x + 2 < x0 || c.x - 2 > x1 || c.y + 2 < y0 || c.y - 2 > y1) continue;
         this.drawShip(ox + c.x * T, oy + c.y * T, rec, now, g.shipSkulls(rec).length > 0);
       }
-      // —— 海上的傳送點（v0.8.27 第三版）：水面上一個「津」，點亮的墨色、沒點亮的淡
+      // —— 海上的遁門（v0.8.27 第三版；v0.9.203 第八版的海津在岸上、是地上的字，這裡只畫舊存檔海上的）：水面上一個「津」，點亮的墨色、沒點亮的淡
       if (G.GEN >= 3) for (const gt of G.gateNet(world.seed).list) {
         if (gt.type !== 'sea' || gt.x < x0 || gt.x > x1 || gt.y < y0 || gt.y > y1) continue;
         const lit = !!(g.player.gates || {})['n:' + gt.id], gx = ox + gt.x * T + T / 2, gy = oy + gt.y * T + T / 2;
@@ -1134,6 +1134,11 @@
         { const gy = py - (p.sailing ? T * 0.12 : 0) + (p.swimming ? T * 0.12 + Math.sin(now * 3) * 2 : 0);   // v0.8.21 使用者定：斃了共工又拿到隱藏成就「服了？服了！」，回到大陸以後「人」是動態的金色（p.gold；共工還沒做，先畫好）
           if (p.gold) this.drawGoldGlyph('人', px, gy, T * 1.18, rot, now); else this.drawGlyph('人', G.INK.black, px, gy, T * 1.18, rot, p.reviveT > 0 ? 0.45 + 0.4 * Math.abs(Math.sin(now * 7)) : p.swimming ? 0.8 : 1); }   // 逍遙站起來那三息不受傷：人字一明一暗（v0.9.65）
         ctx.save(); ctx.fillStyle = G.INK.red; ctx.beginPath(); ctx.arc(px + T * 0.34, py + T * 0.36, T * 0.07, 0, 7); ctx.fill(); ctx.restore();
+        if (p.dun && g.dunFrac) {   // v0.9.203 隨處遁：站定那三息，身旁一圈朱墨照進度畫滿，右上角一個「遁」
+          const f = g.dunFrac(); ctx.save(); ctx.lineWidth = Math.max(2, T * 0.08); ctx.strokeStyle = 'rgba(28,26,23,0.18)'; ctx.beginPath(); ctx.arc(px, py, T * 0.95, 0, 7); ctx.stroke();
+          ctx.strokeStyle = G.INK.red; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(px, py, T * 0.95, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke(); ctx.restore();
+          this.drawGlyph('遁', G.INK.red, px + T * 0.95, py - T * 0.95, T * 0.5, 0, 0.6 + 0.3 * f);
+        }
       }
       // —— 撒網的網影：手裡拿著網、站在水邊，淺色畫出撒得到的格子（還沒撒）
       {
@@ -1469,6 +1474,7 @@
       let x0 = -G.HOME_R, y0 = -G.HOME_R, x1 = G.HOME_R, y1 = G.HOME_R;
       for (const k of w.explored.keys()) { const [cx, cy] = U.unkey(k); x0 = Math.min(x0, cx * CHK); y0 = Math.min(y0, cy * CHK); x1 = Math.max(x1, cx * CHK + CHK - 1); y1 = Math.max(y1, cy * CHK + CHK - 1); }
       x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+      for (const t of Object.values(p.gates || {}).concat(p.pavilion ? [p.pavilion] : [])) { x0 = Math.min(x0, t.x - 8); y0 = Math.min(y0, t.y - 8); x1 = Math.max(x1, t.x + 8); y1 = Math.max(y1, t.y + 8); }   // v0.9.203 點亮過的遁門都在圖上，點得到
       const az = (p.scaleTaken || p.azure) && g.azure;   // 拿到青鱗以後，東海青龍的所在也畫進來（v0.8）
       if (az) { x0 = Math.min(x0, az.x - 12); y0 = Math.min(y0, az.y - 12); x1 = Math.max(x1, az.x + 12); y1 = Math.max(y1, az.y + 12); }
       const heard = G.zones(w.seed).filter(z => (p.nestHints || {})[z.id] && !(p.zones || {})[z.id]);   // v0.8.19 聽說了、還沒到過的巢穴：畫一圈，圖也拉大到看得見
@@ -1508,11 +1514,14 @@
       m.textAlign = 'center'; m.textBaseline = 'middle';
       // 外島：登上過的寫島名（v0.7）
       for (const id in (p.isles || {})) { const [ci, cj] = U.unkey(id), isl = G.isleAt(ci, cj, w.seed); if (!isl) continue; m.font = F(5, 13); m.fillStyle = 'rgba(28,26,23,0.8)'; m.fillText(LN(isl.name), X(isl.cx), Y(isl.cy - isl.R * 0.85)); }
-      // v0.8.27 第三版：登上過的陸塊寫玩家取的名字；點亮的傳送點畫一個小圈
+      // v0.8.27 第三版：登上過的陸塊寫玩家取的名字；點亮的遁門畫一個小圈
       if (G.GEN >= 3) {
         const ms = G.masses(w.seed).list; m.font = F(7, 14); m.fillStyle = 'rgba(28,26,23,0.82)';
         for (const id in (p.masses || {})) { const mm = ms[id]; if (mm) m.fillText(LN(g.massName(+id)), X(mm.cx), Y(mm.cy)); }
-        for (const k in (p.gates || {})) { const t = p.gates[k]; m.save(); m.fillStyle = t.water ? 'rgba(30,70,110,0.85)' : 'rgba(46,110,58,0.9)'; m.beginPath(); m.arc(X(t.x + 0.5), Y(t.y + 0.5), Math.max(2.5, px * 1.5), 0, 7); m.fill(); m.restore(); }
+        for (const k in (p.gates || {})) { const t = p.gates[k]; m.save(); m.fillStyle = t.water || t.shore ? 'rgba(30,70,110,0.85)' : 'rgba(46,110,58,0.9)'; m.beginPath(); m.arc(X(t.x + 0.5), Y(t.y + 0.5), Math.max(3.5, px * 1.5), 0, 7); m.fill(); m.restore(); }   // v0.9.203 點得到：大一點
+        if (p.pavilion) { m.save(); m.fillStyle = 'rgba(138,58,42,0.9)'; m.fillRect(X(p.pavilion.x + 0.5) - 3.5, Y(p.pavilion.y + 0.5) - 3.5, 7, 7); m.restore(); }   // 惜字亭也遁得到
+        const pk = g.mapPick ? (g.mapPick === 'home' ? p.pavilion : (p.gates || {})[g.mapPick]) : null;
+        if (pk) { const kx = X(pk.x + 0.5), ky = Y(pk.y + 0.5); m.save(); m.strokeStyle = 'rgba(180,57,42,0.95)'; m.lineWidth = 2.5; m.beginPath(); m.arc(kx, ky, 11, 0, 7); m.stroke(); m.setLineDash([4, 4]); m.lineWidth = 1.5; m.beginPath(); m.moveTo(X(p.x + 0.5), Y(p.y + 0.5)); m.lineTo(kx, ky); m.stroke(); m.restore(); }   // v0.9.203 選著的那處：朱圈＋從你這裡一條虛線
       }
       // 四方地界：到過的寫名字，水的藍字、陸的赭字（v0.8.4）
       for (const z of G.zones(w.seed)) {

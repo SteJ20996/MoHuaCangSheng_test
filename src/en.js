@@ -63,7 +63,7 @@
     '大漠': 'desert', '火山': 'volcano', '川原': 'river plain', '雪原': 'snowfield', '青野': 'green wild',
     '鄧林': 'the Deng Grove', '沙棠': 'shatang',   // v0.9.201
     '漠島': 'desert isle', '火島': 'fire isle', '川島': 'river isle', '雪島': 'snow isle', '青島': 'green isle',
-    '建木': 'Jianmu', '扶桑': 'Fusang', '若木': 'Ruomu',
+    '建木': 'Jianmu', '扶桑': 'Fusang', '若木': 'Ruomu', '海津': 'sea ford', '遁門': 'waygate', '岸邊': 'on the shore',   // v0.9.203 遁門
     '鹿鳴': 'Deer Cry', '流水': 'Flowing Water', '平沙落雁': 'Wild Geese Alight on the Sands', '梅花三弄': 'Plum Blossom in Three Refrains', '鷗鷺忘機': 'Gulls and Egrets Forget Their Cares',
     '原點': 'the origin', '無名之地': 'a nameless land', '海上': 'at sea', '湖上': 'on the lake', '地界': 'the territory',
     '陶燈': 'clay lamp', '床邊': 'by your bed', '出生的地方附近': 'near where you started', '腳邊': 'at your feet', '最近的空地上': 'on the nearest open ground',
@@ -141,6 +141,7 @@
     const j = lookupJa(zh, tileFirst); if (j) return j;
     let m = /^海上，原點(東南|東北|西南|西北|東|南|西|北)方?約 (\d+) 格$/.exec(zh); if (m) return '海上、原点の' + DIR_JA[m[1]] + '約 ' + m[2] + ' マス';
     m = /^(.+)外的海上$/.exec(zh); if (m) return nameJa(m[1], tileFirst) + 'の外の海上';
+    if (zh === '岸邊') return '岸辺'; m = /^(.+)岸邊$/.exec(zh); if (m) return nameJa(m[1], tileFirst) + 'の岸辺';   // v0.9.203 岸邊的海津
     m = /^(.+)外$/.exec(zh); if (m && m[1].length > 1) return nameJa(m[1], tileFirst) + 'の外';
     return kanji(zh);
   }
@@ -160,6 +161,7 @@
   function compound(zh, tileFirst) {
     let m = /^海上，原點(東南|東北|西南|西北|東|南|西|北)方?約 (\d+) 格$/.exec(zh); if (m) return 'at sea, about ' + m[2] + ' tiles ' + DIR_EN[m[1]] + ' of the origin';
     m = /^(.+)外的海上$/.exec(zh); if (m) return 'the sea outside ' + lookup(m[1], tileFirst);
+    m = /^(.+)岸邊$/.exec(zh); if (m) return 'the shore of ' + lookup(m[1], tileFirst);   // v0.9.203 岸邊的海津
     m = /^(.+)外$/.exec(zh); if (m) return 'outside ' + lookup(m[1], tileFirst);
     m = /^(.+)上$/.exec(zh); if (m && m[1].length > 1) return 'on ' + lookup(m[1], tileFirst);
     return zh;

@@ -29,7 +29,7 @@
     ISLE: ['乗桴', '本島の外の、名のある陸塊（名があるのは大きな陸だけ。地界の島や名もない孤島は数えない）に上陸する。「桴に乗りて海に浮かばん。」'],
     TOTEM: ['山海衣', '山海衣をまとう：胆力十六段、五つの装備をそろえ、うち一つ以上がタングステン鋼。'],
     GOD: ['神兵', '神兵を一振り鋳る。'],
-    GATES: ['通衢', '転送点を十か所灯す。'],
+    GATES: ['通衢', '遁門を十か所灯す。'],
     ZONES: ['八荒', '紙の上の八つの地界を訪れる。大魔王のいる四か所は戦いに応じて入って初めて数える。不周山は先に魂環を三つそろえること。'],
     REGIONS: ['五方', '大漠・火山・川原・雪原・青野を歩く。'],
     SHEN: ['破蜃楼', '蜃を一頭倒す。'],
@@ -89,7 +89,7 @@
     { id: 'ISLE', g: 'sea', ch: '桴', name: '乘桴', desc: '登上本島以外、有名字的陸塊（夠大的陸地才有名字；地界的島、無名的孤嶼不算）。「乘桴浮于海。」', en: 'Afloat on a Raft', enDesc: 'Set foot on a named landmass beyond your home island (only large lands have names; territory islands and nameless islets do not count).', demo: 1 },
     { id: 'TOTEM', g: 'sea', ch: '衣', name: '山海衣', desc: '穿上山海衣：膽氣十六重、五件衣甲穿齊、至少一件鎢鋼。', en: 'Raiment of Mountains and Seas', enDesc: 'Wear the Raiment: courage tier 16, all five pieces worn, at least one of tungsten steel.' },
     { id: 'GOD', g: 'sea', ch: '兵', name: '神兵', desc: '鑄成一件神兵。', en: 'Divine Weapon', enDesc: 'Forge a divine weapon.' },
-    { id: 'GATES', g: 'sea', ch: '津', name: '通衢', desc: '點亮十處傳送點。', en: 'Crossroads', enDesc: 'Light ten waypoints.' },
+    { id: 'GATES', g: 'sea', ch: '津', name: '通衢', desc: '點亮十處遁門。', en: 'Crossroads', enDesc: 'Light ten waygates.' },
     { id: 'ZONES', g: 'sea', ch: '荒', name: '八荒', desc: '到過紙上八處地界。有大魔王的四處要應戰、走進去才算；不周山要先集齊三個魂環。', en: 'The Eight Wilds', enDesc: 'Reach all eight territories on the paper. The four great demons’ territories count only once you accept the fight and step in; Buzhou Mountain also needs all three soul rings first.' },
     { id: 'REGIONS', g: 'sea', ch: '方', name: '五方', desc: '走過大漠、火山、川原、雪原、青野。', en: 'Five Quarters', enDesc: 'Walk through desert, volcano, river plain, snowfield and green wild.' },
     // 斬妖：小魔王

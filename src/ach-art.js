@@ -534,7 +534,7 @@
     bevel(x, g.c, 'rgba(255,230,160,.65)', 'rgba(60,10,5,.45)', 1.3);
     const tw = 0.6 + 0.4 * Math.sin(t * 3), gx = b.x1 - b.w * 0.12, gy2 = b.y0 + b.h * 0.12; x.save(); x.translate(gx, gy2); x.fillStyle = `rgba(255,236,170,${0.9 * tw})`; x.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 2 : 9 * tw; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill(); x.restore();
   };
-  // 通衢：十處傳送點在紙上連成一張網，一處一處亮起；字是其中最亮的一處——氵是水邊的津渡，聿透金光
+  // 通衢：十處遁門在紙上連成一張網，一處一處亮起；字是其中最亮的一處——氵是水邊的津渡，聿透金光
   ART.GATES = (x, g, t, seed) => {
     const r = rngOf('津' + seed), b = g.bb, { rad: shui, rest } = split(g, 0, 0, 0.3, 1);
     const nodes = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2 + (r() - 0.5) * 0.3, d = 96 + r() * 12; nodes.push([S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d * 0.96]); }
