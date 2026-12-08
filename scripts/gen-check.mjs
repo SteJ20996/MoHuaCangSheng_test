@@ -160,6 +160,26 @@ function gen3Probs(seed, probs) {   // v0.8.27 第三版：陸地比例（不連
       if (P.counts.mass !== G.massTop(seed).size || P.counts.mass > G.MASS_TOP) probs.push('要取名的陸塊 ' + P.counts.mass + ' 塊（只取最大的 ' + G.MASS_TOP + ' 塊）'); } }
   const rg = G.isles(seed); if (!rg.some(i => i.kind === '火')) probs.push('沒有火山的地域（畢方）'); if (!rg.some(i => i.cx < -300)) probs.push('西邊沒有陸上的地域（鑿齒）');
 }
+// v0.9.204 字民的村變三座（docs/DAILY.md〈二百八十〉）：外面兩座照種子挑（G.cunPair）——兩座都挑得到、一近一遠、方向至少差九十度、不在本島與地界那塊陸地、
+//   整座村（七乘七連外圍兩格）都是大陸上走得上去的地、離地界與外一圈、遁門、綠洲溫泉、鄧林夠遠、從村心走得出去
+const cunStat = { near: [], far: [], apart: [], same: 0, wideNear: 0, wideFar: 0 };
+function cunProbs(seed, probs) {
+  if (gen < 3 || gen === 6) return;
+  const [a, b] = G.cunPair(seed), R = G.WORLD_R; if (!a || !b) { probs.push('外面的村只挑到 ' + [a, b].filter(Boolean).length + ' 座'); return; }
+  const wk = (t) => { const d = G.DB[t]; return !!d && d.walk > 0 && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place' && !d.bog && !d.spring; };
+  for (const [c, nm, band] of [[a, '近的村', G.CUN_NEAR], [b, '遠的村', G.CUN_FAR]]) {
+    const tag = nm + '（' + c.cx + ', ' + c.cy + '）', m = G.massAt(c.cx, c.cy, seed);
+    if (c.d < band[0] * R || c.d > band[1] * R) { if (nm === '近的村') cunStat.wideNear++; else cunStat.wideFar++; }   // 那一圈裡挑不到、照序放寬（cunPair 的退路，小一點的紙上會有），記數不算錯
+    if (!m || m.home || m.zone) probs.push(tag + '在本島或地界那塊陸地上');
+    let bad = 0; const h = (G.CUN_FOOT >> 1) + G.CUN_PAD; for (let j = -h; j <= h; j++) for (let i = -h; i <= h; i++) { const x = c.cx + i, y = c.cy + j; if (!G.contLand(x, y, seed) || G.zoneAt(x, y, seed) || !wk(G.natTile(x, y, seed))) bad++; }
+    if (bad) probs.push(tag + '的範圍有 ' + bad + ' 格不是大陸上走得上去的地');
+    for (const z of G.zones(seed)) if (Math.hypot(c.cx - z.x, c.cy - z.y) <= Math.max(z.ext, z.ground || 0) + G.GATE_RING + G.CUN_ZONE) probs.push(tag + '離地界「' + z.name + '」太近');
+    for (const g of G.gateNet(seed).list) if (Math.hypot(c.cx - g.x, c.cy - g.y) <= G.CUN_GATE) probs.push(tag + '離遁門 ' + g.id + ' 太近');
+  }
+  let ap = Math.abs(a.a - b.a); if (ap > Math.PI) ap = Math.PI * 2 - ap; ap = Math.round(ap * 180 / Math.PI);
+  if (ap < 60) probs.push('外面兩座村的方向只差 ' + ap + ' 度');
+  cunStat.near.push(Math.round(a.d)); cunStat.far.push(Math.round(b.d)); cunStat.apart.push(ap); if (a.mass === b.mass) cunStat.same++;
+}
 let dengStat = { n: 0, tang: 0, wells: 0, depth: 0 };
 function dengProbs(seed, probs) {   // v0.9.201 大漠（第七版起）：每塊陸上的大漠地域都有鄧林——林子的中心是樹、從林子走得出去（四十格內灌水碰得到外圈）；保證有的那一處綠洲池邊一到三棵沙棠
   if (gen < 7) { if (G.dengs(seed).length) probs.push('第' + gen + '版不該有鄧林'); return; }
@@ -226,7 +246,7 @@ for (let seed = S0; seed < S0 + N; seed++) {
   if (gen < 3) { let n = 0, l = 0; for (let y = -G.WORLD_R; y < G.WORLD_R; y += 10) for (let x = -G.WORLD_R; x < G.WORLD_R; x += 10) { n++; if (!wet(G.baseTile(x, y, seed))) l++; } landStat.share += l / n; }
   else gen3Probs(seed, probs);
   skerryProbs(seed, probs);
-  dengProbs(seed, probs); gen8Probs(seed, probs);
+  dengProbs(seed, probs); gen8Probs(seed, probs); cunProbs(seed, probs);
   if (newLand < oldLand * 1.15) probs.push('陸地只多了 ' + Math.round((newLand / oldLand - 1) * 100) + '%');
   sumOld += oldLand; sumNew += newLand;
   const kinds = new Set(G.isles(seed).map(i => i.kind)); if (kinds.size < 5) probs.push('外島只有 ' + [...kinds].join('') + ' 幾種');
@@ -241,6 +261,7 @@ console.log('v0.8.4 四方地界：壓到外島的 ' + zoneStat.forced + ' 處�
 console.log('v0.8.25 龍淵小礁：平均 ' + ((zoneStat.reefs || 0) / N).toFixed(2) + ' 個');
 if (gen === 8) console.log('v0.9.202 第八版：外圈（2400 那塊以外）陸上的地域平均 ' + (ringStat.n / N).toFixed(1) + ' 塊（五種都有的 ' + (ringStat.five || 0) + ' 張）；這一版一座平均 ' + ((Date.now() - t0) / N / 1000).toFixed(2) + ' 秒（含整座島的檢查）'); ringStat.n = 0; ringStat.five = 0;
 if (gen === 8 && gateStat.land.length) { const rg = (a) => Math.min(...a) + '–' + Math.max(...a) + '（平均 ' + (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) + '）'; console.log('v0.9.203 遁門：陸上（一個地域一棵）' + rg(gateStat.land) + '、岸邊的海津 ' + rg(gateStat.shore) + '、地界外一圈 ' + rg(gateStat.ring) + '（落在陸上的 ' + rg(gateStat.ringLand) + '，其中走不出去的共 ' + gateStat.ringStuck + ' 處）；照稀疏的幾圈挑不到、一格一格找的地域共 ' + gateStat.far + ' 塊；要取名的陸塊 ' + rg(gateStat.named)); for (const k in gateStat) gateStat[k] = []; }
+if (cunStat.near.length) { const rg = (a) => Math.min(...a) + '–' + Math.max(...a) + '（平均 ' + Math.round(a.reduce((x, y) => x + y, 0) / a.length) + '）'; console.log('v0.9.204 外面兩座村：近的離原點 ' + rg(cunStat.near) + ' 格、遠的 ' + rg(cunStat.far) + ' 格；方向差 ' + rg(cunStat.apart) + ' 度；同一塊陸地的 ' + cunStat.same + ' 張；那一圈裡挑不到、照序放寬的：近的 ' + cunStat.wideNear + ' 張、遠的 ' + cunStat.wideFar + ' 張'); cunStat.near = []; cunStat.far = []; cunStat.apart = []; cunStat.same = 0; cunStat.wideNear = 0; cunStat.wideFar = 0; }
 if (gen >= 7) console.log('v0.9.201 大漠：陸上的大漠地域 ' + dengStat.n + ' 塊，都查了鄧林；保證有的綠洲 ' + dengStat.wells + ' 處，池邊有沙棠的 ' + dengStat.tang + ' 處'); dengStat = { n: 0, tang: 0, wells: 0, depth: 0 };
 console.log('v0.8.26 整張紙的陸地：平均 ' + (landStat.share / N * 100).toFixed(1) + '%；孤嶼平均 ' + Math.round(landStat.sk / N) + ' 座' + (gen >= 3 ? '；v0.8.27 ' + G.MASS_MIN + ' 格以上的陸塊平均 ' + (landStat.masses / N).toFixed(1) + ' 塊、傳送點平均 ' + (landStat.gates / N).toFixed(1) + ' 個' : ''));
 }

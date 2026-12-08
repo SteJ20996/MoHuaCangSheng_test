@@ -158,6 +158,7 @@
         }
         pl.seen = false;
       }
+      this.cuns = []; this.cunSites = null;   // v0.9.204 外面兩座村（字民）：不在 places 裡（「島上八處」照舊），game.js 的 cunSetup() 定了位置才 setCuns()
       this.time = U.r4(DAY * morning(0)); // 世界時間（秒），從大清早開始（v0.9.17 起是立春那天的日出後）
       this.acc = 0; this.seenAcc = 0;
       this.rng = U.mulberry32(this.seed ^ 0x5bd1e995);
@@ -207,14 +208,16 @@
         if (pl.template) pl.template.forEach((row, j) => Array.from(row).forEach((ch, i) => put(pl.x + i, pl.y + j, ch)));
         else for (let j = 0; j < pl.h; j++) for (let i = 0; i < pl.w; i++) put(pl.x + i, pl.y + j, pl.ch);
       }
+      const tame = new Set();   // v0.9.204 外面的村照本島那座的模板蓋印；村裡那片草地不長野生的苗、柘、茶（大漠綠洲邊、川原河邊的草地本來會長，村井邊的甕就擺不上）
+      for (const pl of this.cuns) pl.template.forEach((row, j) => Array.from(row).forEach((ch, i) => { const x = pl.x + i, y = pl.y + j; put(x, y, ch); if (x >= ox && x < ox + CH && y >= oy && y < oy + CH) tame.add((y - oy) * CH + (x - ox)); }));
       for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {   // 野生的苗田（v0.9.18）：底稿是田的一片片；v0.9.19 起川原河湖邊、大漠綠洲邊的草地也有（照地域分，G.wildCrop）。稻、川原的都要兩格內有水（只看同一塊底稿裡的）
-        const b0 = c[j * CH + i]; if (b0 !== '田' && b0 !== '草') continue;
+        const b0 = c[j * CH + i]; if ((b0 !== '田' && b0 !== '草') || (tame.size && tame.has(j * CH + i))) continue;
         const kind = G.wildCrop(ox + i, oy + j, this.seed, b0); if (!kind) continue;
         if (kind === '稻' || (b0 === '草' && kind === '菽')) { let wet = false; for (let b = -2; b <= 2 && !wet; b++) for (let a = -2; a <= 2 && !wet; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < CH && jj < CH && DB[c[jj * CH + ii]].kind === 'water') wet = true; } if (!wet) continue; }
         this.wild.set(U.key(ox + i, oy + j), kind);
       }
       for (let j = 0; j < CH; j++) for (let i = 0; i < CH; i++) {   // 柘與茶（v0.9.66）：木有一些是柘、山腳草坡有一片片茶（G.wildPlant）；茶要兩格內有山石（只看同一塊底稿裡的）；野生苗田那格不動
-        const b0 = c[j * CH + i]; if (b0 !== '木' && b0 !== '草') continue;
+        const b0 = c[j * CH + i]; if ((b0 !== '木' && b0 !== '草') || (tame.size && tame.has(j * CH + i))) continue;
         const pl = G.wildPlant(ox + i, oy + j, this.seed, b0); if (!pl || this.wild.has(U.key(ox + i, oy + j))) continue;
         if (pl === '茶') { let hill = false; for (let b = -2; b <= 2 && !hill; b++) for (let a = -2; a <= 2 && !hill; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < CH && jj < CH && '山石岩磊'.indexOf(c[jj * CH + ii]) >= 0) hill = true; } if (!hill) continue; }
         c[j * CH + i] = pl;
@@ -394,6 +397,28 @@
     isBurning(x, y) { return this.burn.has(U.key(x, y)); }
     stele(x, y) { return this.steles.get(U.key(x, y)) || null; }
     placeAt(x, y) { const e = this.placeTiles.get(U.key(x, y)); return e ? e.place : null; }
+    // v0.9.204 外面兩座村（使用者定「一種三個」，docs/DAILY.md〈二百八十〉）：sites 是 [[左上角 x, y] 或 null, …]（照 G.cunPair 挑好、存檔記著）；
+    //   照本島那座的模板蓋印、井可讀（placeTiles）；已經生好的塊重生，免得蓋印前生的那幾塊沒有村
+    setCuns(sites) {
+      const drop = (pl) => {   // 蓋過印的塊丟掉重生；那幾格記下的野生苗田也丟（重生時照有沒有村再算）
+        for (let cy = Math.floor((pl.y - 1) / CH); cy <= Math.floor((pl.y + 8) / CH); cy++) for (let cx = Math.floor((pl.x - 1) / CH); cx <= Math.floor((pl.x + 8) / CH); cx++) this.chunks.delete(U.key(cx, cy));
+        for (let y = pl.y; y < pl.y + 7; y++) for (let x = pl.x; x < pl.x + 7; x++) this.wild.delete(U.key(x, y));
+      };
+      for (const pl of this.cuns) { for (const [k, e] of [...this.placeTiles]) if (e.place === pl) this.placeTiles.delete(k); drop(pl); }   // 換了位置（讀別的存檔）：舊的那兩座也不留印
+      const cun = G.PLACES.find(o => o.id === 'cun'), names = [];
+      this.cunSites = (sites || []).slice(0, G.CUN_OUT).map(s => Array.isArray(s) && isFinite(s[0]) && isFinite(s[1]) ? [s[0] | 0, s[1] | 0] : null);
+      this.cuns = [];
+      this.cunSites.forEach((s, i) => {
+        if (!s) return;
+        const nm = G.cunName(s[0] + 3, s[1] + 3, names); names.push(nm.name);
+        const pl = Object.assign({}, cun, nm, { id: 'cun' + (i + 2), idx: i + 1, outer: true, x: s[0], y: s[1], w: 7, h: 7, seen: false,
+          text: '這座村也沒有人。井裡一樣有水，水裡一樣有月。島上那座村的字，這裡一樣寫得出來。', enText: 'Nobody lives in this village either. The well has water in it all the same, and the moon in the water. The characters you can write in the home village can be written here as well.', jaText: 'この村にも人はいない。井戸にはやはり水があり、水には月がある。本島の村で書ける字は、ここでも書ける。' });
+        this.cuns.push(pl);
+        pl.template.forEach((row, j) => Array.from(row).forEach((ch, i2) => { if (ch === '井') this.placeTiles.set(U.key(pl.x + i2, pl.y + j), { place: pl, ch, big: false }); }));
+        drop(pl);
+      });
+      this.ver = (this.ver || 0) + 1; if (this.houseCache) this.houseCache.clear(); if (this.roomCache) this.roomCache.clear();
+    }
     isBig(x, y) { const e = this.placeTiles.get(U.key(x, y)); return !!(e && e.big); }
     nearChar(x, y, ch, r) {
       for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (this.get(x + i, y + j) === ch) return true;
@@ -480,7 +505,7 @@
         const i = (y - cy * CH) * CH + (x - cx * CH), b = this.seenBits(cx, cy);
         b[i >> 3] |= (1 << (i & 7));
       }
-      for (const pl of this.places) {
+      for (const pl of this.cuns.length ? this.places.concat(this.cuns) : this.places) {   // v0.9.204 外面的村也是看見了才算發現
         if (pl.seen) continue;
         const cxp = pl.x + (pl.w - 1) / 2, cyp = pl.y + (pl.h - 1) / 2;
         if (Math.hypot(cxp - px, cyp - py) <= r + Math.max(pl.w, pl.h) / 2) { pl.seen = true; if (this.onDiscover) this.onDiscover(pl); }
@@ -1109,14 +1134,14 @@
       const bags = {}; for (const [k, v] of this.bags) bags[k] = v;
       const weirs = {}; for (const [k, v] of this.weirs) weirs[k] = U.r4(v);
       const ex = this.packExplored();   // v0.9.3：走過的地圖改寫成一串字（見 packExplored），不再寫 explored
-      const seen = this.places.filter(p => p.seen).map(p => p.id);
+      const seen = this.places.concat(this.cuns).filter(p => p.seen).map(p => p.id);   // v0.9.204 外面的村也記
       const wallHp = {}; for (const [k, v] of this.wallHp) wallHp[k] = v;
       const crops = {}; for (const [k, r] of this.crops) crops[k] = [r.c, U.r4(r.t), r.f, r.pk || 0, r.rt === undefined ? -1 : U.r4(r.rt), r.shed ? 1 : 0, r.ms || 0];   // 五穀（v0.9.18）；田鼠偷了幾把（v0.9.19）
       const fert = {}; for (const [k, r] of this.fert) fert[k] = [r.v, U.r4(r.t), r.b ? 1 : 0];
       const cats = [...this.cats.values()].map(c => [c.x, c.y, U.r4(c.t)]);
       const trays = {}; for (const [k, r] of this.trays) if (r.n || r.leaf || r.cocoon) trays[k] = [r.n || 0, r.leaf || 0, r.age || 0, r.cocoon || 0];   // v0.9.66
       const plk = {}, dNow = this.dayIdx(); for (const [k, d] of this.plucked) if (dNow - d < G.TEA_REST) plk[k] = d;
-      return { trays: Object.keys(trays).length ? trays : undefined, plk: Object.keys(plk).length ? plk : undefined, kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), tossed: this.tossed.size ? Object.fromEntries(this.tossed) : undefined, dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      return { trays: Object.keys(trays).length ? trays : undefined, plk: Object.keys(plk).length ? plk : undefined, kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), tossed: this.tossed.size ? Object.fromEntries(this.tossed) : undefined, dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, cuns: this.cunSites || undefined, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t, bed: v.bed }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -1211,8 +1236,10 @@
         this.explored = new Map();
         for (const [k, hex] of Object.entries(s.explored || {})) { const b = new Uint8Array(32); for (let i = 0; i < 32; i++) b[i] = parseInt(hex.substr(i * 2, 2), 16) || 0; this.explored.set(k, b); }
       }
+      if (Array.isArray(s.cuns)) this.setCuns(s.cuns);   // v0.9.204 外面兩座村：記著的位置（沒記的舊存檔由 game.js 的 cunSetup 挑）
+      else if (this.cunSites) { this.setCuns(null); this.cunSites = null; }
       const seen = new Set(s.seen || []);
-      for (const pl of this.places) pl.seen = seen.has(pl.id);
+      for (const pl of this.places.concat(this.cuns)) pl.seen = seen.has(pl.id);
     }
   }
 
