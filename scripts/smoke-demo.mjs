@@ -81,6 +81,7 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
   const setLang = (k) => { if (k === 'hant') { EN.set(''); I18N.set('hant'); } else EN.set(k); };
 
   ok('the demo runs on the demo paper (600×600, sixth generation) with one nearby isle', G.GEN === G.GEN_DEMO && G.WORLD_R === 300 && !!g.demo() && !!G.demoIsle(g.seed), { gen: G.GEN, R: G.WORLD_R });
+  ok('v0.9.204: the demo keeps only the home village (no villages over the sea, so no Xin, rumours or journeys)', !(w.cuns || []).length && !w.cunSites && g.cunVils().length === 1 && !(G.cunPair && G.cunPair(g.seed).length), { cuns: (w.cuns || []).length, sites: w.cunSites });
   { const mm = document.getElementById('minimap'), ring = document.getElementById('soulring'), r = mm && mm.getBoundingClientRect();   // v0.9.136 使用者回報右上角的地圖不見了
     ok('v0.9.136: the minimap shows in the top right; only the soul ring around it is put away', !!r && r.width > 40 && r.height > 40 && getComputedStyle(ring, '::before').display === 'none' && getComputedStyle(ring, '::after').display === 'none', r && { w: r.width, h: r.height }); }
   look('first frame');

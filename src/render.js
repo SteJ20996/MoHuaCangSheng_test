@@ -1498,7 +1498,7 @@
         m.fillRect(i * px, j * px, px + 0.5, px + 0.5);
       }
       m.font = Math.ceil(13 * S / Math.max(1, this.mini.clientWidth || S)) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillStyle = '#1c1a17';   // v0.9.181 小地圖的地標字 11 → 13 點（照畫在畫面上的大小：畫布 150 點、扣掉框只剩 146）
-      for (const pl of g.world.places) {
+      for (const pl of (g.world.cuns || []).length ? g.world.places.concat(g.world.cuns) : g.world.places) {   // v0.9.204 外面的村也標
         if (!pl.seen) continue;
         const i = pl.x + (pl.w - 1) / 2 - p.x + half, j = pl.y + (pl.h - 1) / 2 - p.y + half;
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
@@ -1567,6 +1567,8 @@
       const heard = G.zones(w.seed).filter(z => (p.nestHints || {})[z.id] && !(p.zones || {})[z.id]);   // v0.8.19 聽說了、還沒到過的巢穴：畫一圈，圖也拉大到看得見
       const foc = g.mapFocus ? (g.under && g.under() && g.nestKnown ? g.nestKnown() : G.zones(w.seed)).find(z => z.id === g.mapFocus) : null;   // v0.9.8 主動指路：點了的那一處也拉進圖裡（v0.10.27 紙背列紙背的地方）
       for (const z of foc ? heard.concat([foc]) : heard) { const r = (z.ext || z.r) + 10; x0 = Math.min(x0, z.x - r); y0 = Math.min(y0, z.y - r); x1 = Math.max(x1, z.x + r); y1 = Math.max(y1, z.y + r); }
+      const rum = ub ? [] : (p.rumors || []).filter(r => !r.found);   // v0.9.204 信帶回的傳聞：虛線圈，圖也拉大到看得見（v0.10.119 紙背的大地圖不畫：傳聞說的是地上的地方）
+      for (const r of rum) { x0 = Math.min(x0, r.cx - r.r - 6); y0 = Math.min(y0, r.cy - r.r - 6); x1 = Math.max(x1, r.cx + r.r + 6); y1 = Math.max(y1, r.cy + r.r + 6); }
       let N = Math.min(2 * G.WORLD_R, Math.ceil(Math.max(x1 - x0, y1 - y0) * 1.06) + 8), ox = Math.round((x0 + x1) / 2 - N / 2), oy = Math.round((y0 + y1) / 2 - N / 2);
       const zm = Math.pow(2, g.mapZoom || 0), fitN = N;   // v0.8.24 使用者要的放大縮小：第 0 檔看得到走過的全部，每放大一檔範圍減半；放大時以你為中心（拖曳、方向鍵挪 g.mapPan）
       if (zm > 1) { N = Math.max(MAP_MIN_N, Math.round(fitN / zm)); const pan = g.mapPan || { x: 0, y: 0 }; ox = Math.round(p.x + pan.x - N / 2); oy = Math.round(p.y + pan.y - N / 2); }
@@ -1617,6 +1619,10 @@
         m.font = F(z.type === 'peak' ? 9 : 6, 13); m.fillStyle = wet ? 'rgba(30,70,110,0.85)' : 'rgba(122,52,34,0.85)'; m.fillText(LN(z.name), X(z.x + 0.5), Y(z.y + dy));
       }
       if (p.deng && !ub) { m.font = F(5, 13); m.fillStyle = 'rgba(52,96,44,0.88)'; for (const id in p.deng) { const d = p.deng[id]; m.fillText(LN('鄧林'), X(d[0] + 0.5), Y(d[1] - (G.DENG_R || 2) - 2)); } }   // v0.9.201 走進過的鄧林寫名字
+      for (const r of rum) {   // v0.9.204 傳聞：墨藍的虛線圈＋名字打問號（只是大概的位置）
+        m.save(); m.setLineDash([4, 6]); m.strokeStyle = 'rgba(52,72,104,0.6)'; m.lineWidth = 1.5; m.beginPath(); m.arc(X(r.cx + 0.5), Y(r.cy + 0.5), Math.max(6, r.r * px), 0, 7); m.stroke(); m.restore();
+        m.font = F(5, 13); m.fillStyle = 'rgba(52,72,104,0.78)'; m.fillText(window.EN && EN.ja ? r.ja + '？' : window.EN && EN.on ? r.en + '?' : L(r.name + '？'), X(r.cx + 0.5), Y(r.cy + 0.5));
+      }
       for (const z of ub ? [] : heard) {   // 聽說了的巢穴：虛線圈＋名字打問號
         m.save(); m.setLineDash([6, 6]); m.strokeStyle = 'rgba(122,52,34,0.6)'; m.lineWidth = 1.5; m.beginPath(); m.arc(X(z.x + 0.5), Y(z.y + 0.5), Math.max(6, (z.ext || z.r) * px), 0, 7); m.stroke(); m.restore();
         m.font = F(6, 13); m.fillStyle = 'rgba(122,52,34,0.75)'; m.fillText(window.EN && EN.ja ? LN(z.name) + '？' : window.EN && EN.on ? LN(z.name) + '?' : L(z.name + '？'), X(z.x + 0.5), Y(z.y + 0.5));
@@ -1640,7 +1646,7 @@
       if (w.plaques && w.plaques.size) { m.font = F(2.6, 13); m.fillStyle = '#9b3a2a'; for (const [k, nm] of w.plaques) { const [x, y] = U.unkey(k); if (w.isSeen(x, y)) m.fillText(L(nm), X(x + 0.5), Y(y - 0.8)); } }   // 掛了匾的屋子寫屋名（v0.9.26）
       // 地標：大字 + 朱印名
       const k2 = Math.max(1, 3 / Math.max(px, 0.01));   // 拉遠時地標別縮到看不見
-      for (const pl of w.places) {
+      for (const pl of (w.cuns || []).length ? w.places.concat(w.cuns) : w.places) {   // v0.9.204 外面的村也標
         if (!pl.seen) continue;
         const cx = X(pl.x + pl.w / 2), cy = Y(pl.y + pl.h / 2), u = Math.max(px, 0.75);
         m.font = F(4.2, 13); m.fillStyle = pl.ch ? (DB[pl.ch].ink) : '#5a3e2b';
