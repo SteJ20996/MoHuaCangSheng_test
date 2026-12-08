@@ -345,7 +345,7 @@ const result = await page.evaluate(async () => {
   ok('repeating the same recipe within 60 s gives 4, 2, 1, 1 sanity', sg.join(',') === '4,2,1,1', sg);
   p.san = 0; await sleep(300);
   ok('zero sanity makes you insane with blue tint', p.insane && g.vignette().blue > 0.5);
-  const ctrl0 = p.ctrl; p.ctrlT = 0; await sleep(200);
+  const ctrl0 = p.ctrl; p.ctrlT = 0; await until(() => p.ctrl !== ctrl0, 1500);   // v0.9.204 補穩：原本只等 200 毫秒，那一下若卡了一格就沒更新到；換過來以後至少兩息才再換回去，等到 1.5 秒不會等過頭
   ok('control alternates while insane', p.ctrl !== ctrl0);
   p.san = 12; await sleep(200);
   ok('sanity above ten restores control', !p.insane && p.ctrl);
