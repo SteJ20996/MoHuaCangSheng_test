@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.201';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.202';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -419,7 +419,7 @@
   const LAND_PACE = 0.9;   // v0.9.59 使用者定：人在陸上走路整體慢一成（船上、水裡、撐竹筏過水不算；快走的一倍半照乘在上面）
   const STEER_FRAC = 0.5;   // v0.9.109 使用者用 PS5 手柄實測：一步走不到一半就換了方向（九十度以內），從出發那一格改朝新方向走（steer()）；走過一半照舊走完
   const WALK_FAST = 1.5, WALK_SAFE_R = 4;   // v0.9.8 使用者定：方圓四格裡沒有敵對生靈、不在還沒斃的大魔王地界裡，走路快五成（石頭樹木這些慢的地上也照乘）
-  const HOLD_MAX = 3, DEEP_SAIL = 1.8, nestHintR = () => G.GEN === 4 ? 160 : Math.round(250 * G.PAPER_NOW);   // v0.9.91：照紙的比例算（第四版照舊 160、第五版 240）   // v0.9.5 紙縮成 1600：遠處指路從二百五十格縮成一百六十格（照紙的比例）
+  const HOLD_MAX = 3, DEEP_SAIL = 1.8, nestHintR = () => G.GEN === 4 ? 160 : Math.round(250 * zoneK());   // v0.9.202 第八版照地界的比例 360   // v0.9.91：照紙的比例算（第四版照舊 160、第五版 240）   // v0.9.5 紙縮成 1600：遠處指路從二百五十格縮成一百六十格（照紙的比例）
     // DEEP_SAIL：深水上、船頭有獸首骨鎮著、不在大魔王地界裡時船快幾倍（v0.8.20）；NEST_HINT_R：離巢穴這麼遠就先說在哪個方位（至少是地界的兩倍遠）
   // v0.8.27 使用者定：荷包一律落在原點附近，重生後 PURSE_DAYS 日內（不算死的那一天）沒取就沒了；第三版的傳送點走到 GATE_LIGHT 格內點亮；
   //   v0.8.28 使用者定：荷包五日內（PURSE_MERGE）又死一回，這回的東西併進那個荷包，一個荷包最多 PURSE_KEEP 回的遺物（多了擠掉最早那回）；每點亮一處傳送點膽氣 GATE_COUR；
@@ -479,8 +479,11 @@
   const SHARD_TWO = 0.36, PEARL_SHARDS = 9, PEARL_P = 0.83, PEARL_BRINE = 3, PEARL_FRESH = 1, PEARL_STA = 6;
   // v0.8.5 白虎這一路：鑿齒在西邊的外島（島心在本島以西 TOOTH_WEST 格外）走出來；正面打在盾上只吃 TOOTH_SHIELD；
   // 鑿齒殘體九塊加鐵三、鎢鋼一，在火旺的鼎裡鑄虎符（成不成同蜃珠）；白虎沒見到虎符就嘯，震傷看難度
+  // v0.9.202 第八版（3600 的紙）：地界照 3600 的紙擺，跟地界的距離有關的（鑿齒的西、蠱雕的南、遠處指路）照 WORLD_R／1250＝1.44 放大；
+  //   其餘各版照舊是紙的比例 PAPER_NOW。跟陸塊大小有關的（paperK：鵬找海找陸的範圍）照舊 PAPER_NOW——第八版的地域、陸塊跟第七版一樣大
+  const zoneK = () => G.GEN === 8 ? G.WORLD_R / 1250 : G.PAPER_NOW;
   const paperK = () => (G.PAPER_NOW || 0.64) / 0.64;   // v0.9.91：這張紙是第四版（1600）的幾倍（第五版 1.5）
-  const toothWest = () => G.GEN === 4 ? 190 : Math.round(300 * G.PAPER_NOW);   // v0.9.91：第五版（2400 的紙）照比例 288；第四版照使用者定的 190   // v0.9.5 紙縮成 1600：鑿齒的西邊從三百格外改成一百九十格外（使用者定）
+  const toothWest = () => G.GEN === 4 ? 190 : Math.round(300 * zoneK());   // v0.9.202 第八版 432   // v0.9.91：第五版（2400 的紙）照比例 288；第四版照使用者定的 190   // v0.9.5 紙縮成 1600：鑿齒的西邊從三百格外改成一百九十格外（使用者定）
   const TOOTH_SHIELD = 0.1, TALLY_IRON = 3, TALLY_TUNG = 1, TALLY_STA = 6, TIGER_ROAR = { easy: 4, normal: 6, hard: 8 };
   // v0.8.6 朱雀這一路：蠱雕在南邊（人在本島以南 HARPY_SOUTH 格外）的海上與外島上空；啼一聲是心（愜意掉、懼 HARPY_FEAR 息出不了手）；
   // 鑿石頭 FLINT_P 的機會出燧石；殘體九塊加料在火旺的鼎裡煉信物（TOKENS，成不成同蜃珠）
@@ -570,7 +573,7 @@
     enTitle: 'Beneath the Pillar of Heaven', enText: 'Teacher said: the way of heaven is round, the way of earth is square. I asked: if heaven is round and the paper is square, won’t the four corners be left uncovered? Teacher laughed and said someone once put that very question to Zengzi, and Zengzi answered: 「如誠天圓而地方，則是四角之不揜也。」 — “If heaven were truly round and earth square, the four corners would go uncovered.” (Da Dai Liji, “Heaven Is Round”) So round and square are not about shapes but about principles: the round governs the bright, the square the dark; the bright breathes out and shines outward, like fire, like the sun; the dark holds its breath within, like water, like a bronze mirror. I turned the paper over to look. The front faces heaven: white paper, black characters. The back faces away from heaven: black paper, white characters, like the rubbing Teacher once took from a stele. Once a pillar stood here holding up the sky. The pillar broke, and the paper split along a seam that runs through to the back. I don’t dare go down.',
     jaTitle: '天柱の下', jaText: '先生は言った。天の道は円く、地の道は方形だ、と。わたしは尋ねた。天が円くて紙が四角なら、四つの角は覆いきれないのでは？　先生は笑って、昔もその問いを曾子にした者がいて、曾子は「如し誠に天円にして地方ならば、則ち是れ四角の揜はざるなり」と答えたのだと言った。だから方と円は形のことではなく、道理のことだ。円は明をつかさどり、方は幽をつかさどる。明は気を吐いて外を照らす。火のように、日のように。幽は気を含んで内にしまう。水のように、銅の鏡のように。わたしは紙を裏返して見た。表は天を向いていて、紙は白く字は黒い。裏は天に背いていて、紙は黒く字は白い。先生が碑から拓本に取ったあの一枚のように。ここにはもともと天を支える柱が一本立っていた。柱が折れ、紙に裂け目ができて、裏へと通じている。わたしは下りる勇気がない。' };   // v0.9.87 英文；v0.9.152 自查補日文（原本日文介面退回英文）
   const NTH = '一二三四', GONG_GOD_NAME = { sea: '燭龍焚溟', land: '九閽鳴雷', sky: '青冥落羽' };
-  const harpySouth = () => G.GEN === 4 ? 190 : Math.round(300 * G.PAPER_NOW);   // v0.9.91：同上   // v0.9.5 紙縮成 1600：蠱雕的南邊從三百格外改成一百九十格外（使用者定）
+  const harpySouth = () => G.GEN === 4 ? 190 : Math.round(300 * zoneK());   // v0.9.202 第八版 432   // v0.9.91：同上   // v0.9.5 紙縮成 1600：蠱雕的南邊從三百格外改成一百九十格外（使用者定）
   const HARPY_CRY = { easy: 3, normal: 5, hard: 7 }, HARPY_FEAR = { easy: 1.5, normal: 2.5, hard: 4 }, FLINT_P = 1 / 50;   // v0.8.9 使用者定：啼 3／5／7、懼 1.5／2.5／4 息
   { const JT = (window.G && G.JA_TEXT) || {};   // v0.9.96 日文的說明表（src/ja-data.js 的 G.JA_TEXT）併進來：陣列第幾欄是日文，物件加 ja 開頭的欄
     for (const k in JT.ev || {}) if (EV_TEXT[k]) { EV_TEXT[k][4] = JT.ev[k][0]; EV_TEXT[k][5] = JT.ev[k][1]; }
@@ -9045,9 +9048,9 @@
     //   外面的地重新長過：在外面蓋的人造物（照拆下來會得到的）、櫃與柴架裡的、地上的小囊與荷包、下在水上的網，收成一包，讀進來以後擱在床邊或出生點附近（afterMove）；
     //   停在外面的船收進船艙（滿了就一起包進那一包）；點亮過的傳送點清掉，重點那幾處不再給膽氣（gateCredit）；陸塊的名字清掉；走過的地圖只留本島；
     //   人在外面就回出生點（離島心二百三十八格內的海上照舊在船上），跟魔王的戰事作罷、不算輸；床、所有地界外最後那一格在外面的就清掉。回傳搬了什麼
-    static genHere() { return SERVER.demo ? G.GEN_DEMO : G.GEN_NEW; }   // v0.9.91：這一份新開的島用第幾版生成（v0.9.137 起正式版第七版、試玩第六版）
+    static genHere() { return SERVER.demo ? G.GEN_DEMO : G.GEN_NEW; }   // v0.9.91：這一份新開的島用第幾版生成（v0.9.137 起正式版第七版、試玩第六版；v0.9.202 起正式版第八版，3600 的紙）
     static movePaper(s, to) {
-      to = to || Game.genHere(); const w = s && s.world, g0 = (w && w.gen) || 1; if (!w || g0 === to || (g0 > to && g0 !== G.GEN_DEMO) || (to === G.GEN_NEW && g0 === G.GEN_KEEP)) return null;   // v0.9.137：第五版的存檔照舊是第五版，不搬到第七版   // v0.9.135：試玩的第六版比第五版大一號，讀進完整版照樣搬
+      to = to || Game.genHere(); const w = s && s.world, g0 = (w && w.gen) || 1; if (!w || g0 === to || (g0 > to && g0 !== G.GEN_DEMO) || (to === G.GEN_NEW && G.GEN_KEEPS.indexOf(g0) >= 0)) return null;   // v0.9.202：第五版、第七版的存檔照舊，不搬到第八版   // v0.9.137：第五版的存檔照舊是第五版，不搬到第七版   // v0.9.135：試玩的第六版比第五版大一號，讀進完整版照樣搬
       World.loosen(w);   // v0.9.21 的寫法換回來（照理第四版不會走到這裡）
       const B = G.HOME_BOX, home = (x, y) => Math.abs(x) <= B && Math.abs(y) <= B, xy = (k) => { const i = k.indexOf(','); return [+k.slice(0, i), +k.slice(i + 1)]; }, inK = (k) => home(...xy(k));
       const r = { gen0: w.gen || 1, gen: to, sack: [], built: 0, boxes: 0, ships: 0, gates: 0, credit: 0, fight: null, toSpawn: false }, put = (n, c, extra) => { n = RENAMED[n] || n; if (G.item(n) && c > 0) r.sack.push(Object.assign({ n, c }, extra || {})); };
@@ -9130,7 +9133,7 @@
           + (at ? '本島の外にあったものはひとまとめにして、' + tn(at.where) + '（' + at.x + ', ' + at.y + '）に置いた。' : '') + (r.ships ? '外に泊めていた船 ' + r.ships + ' 艘は船倉に入れた。' : '') + (r.toSpawn ? '生まれた場所に戻った。' : '')), 14000, { k: 'sys' });
         return;
       }
-      const sz0 = Math.round(1250 * ({ 4: 0.64, 5: 0.96 }[r.gen0] || 1)) * 2, sz1 = G.WORLD_R * 2, shrink = sz1 < sz0, SZ = (v) => v + '×' + v;   // v0.9.91：照兩邊的紙寫縮成還是擴到
+      const sz0 = Math.round(1250 * ({ 4: 0.64, 5: 0.96, 7: 0.96 }[r.gen0] || 1)) * 2, sz1 = G.WORLD_R * 2, shrink = sz1 < sz0, SZ = (v) => v + '×' + v;   // v0.9.91：照兩邊的紙寫縮成還是擴到
       this.toast(shrink ? tr('紙縮小了', 'The paper shrank', '紙が小さくなった') : tr('紙展開了', 'The paper unfolds', '紙が広がった'), tr('整張紙從 ' + SZ(sz0) + (shrink ? ' 縮成 ' : ' 擴到 ') + SZ(sz1) + '，四方的地界照比例挪' + (shrink ? '近' : '遠') + '了；本島一格沒動，本島以外的地重新長過。'
         + (at ? '你在外面蓋的東西、櫃裡與地上的囊收成一包，擱在' + at.where + '（' + at.x + ', ' + at.y + '）。' : '')
         + (r.ships ? r.ships + ' 艘停在外面的船收進了船艙' + (p.hold.length >= HOLD_MAX ? '（放不下的也在那一包裡）' : '') + '。' : '')
@@ -9341,7 +9344,7 @@
     }
     // v0.9.91 使用者定：正式版換成第五版（2400×2400 的紙），舊存檔一律不能接著玩（標舊版，只能匯出或刪）；試玩存的（帶 demo）讀進來照 movePaper 只擴邊界。
     //   試玩照舊第四版：讀到完整版的存檔（第五版）就不能玩。回 ''、'paper'（舊版的紙）、'full'（試玩讀到完整版的）
-    static paperBad(s) { const g = (s && s.world && s.world.gen) || 1; if (SERVER.demo) return g === G.GEN_DEMO || g <= G.GEN_DEMO_OLD ? '' : 'full'; return g < G.GEN_NEW && g !== G.GEN_KEEP && !s.demo ? 'paper' : ''; }   // v0.9.137：完整版讀第五版、第七版   // v0.9.135：試玩的紙是第六版（舊的試玩存檔第四版，讀進來搬過去）；完整版的第五版試玩讀不了
+    static paperBad(s) { const g = (s && s.world && s.world.gen) || 1; if (SERVER.demo) return g === G.GEN_DEMO || g <= G.GEN_DEMO_OLD ? '' : 'full'; return g < G.GEN_NEW && G.GEN_KEEPS.indexOf(g) < 0 && !s.demo ? 'paper' : ''; }   // v0.9.202 第七版也照舊能接著玩   // v0.9.137：完整版讀第五版、第七版   // v0.9.135：試玩的紙是第六版（舊的試玩存檔第四版，讀進來搬過去）；完整版的第五版試玩讀不了
     static saveShape(s) { return typeof s.seed === 'number' && isFinite(s.seed) && plainObj(s.world) && plainObj(s.player) && (s.brief === undefined || s.brief === null || plainObj(s.brief)); }
     static badLabel(b) { return b === 'paper' ? tr('舊版', 'old', '旧版') : b === 'full' ? tr('完整版', 'full game', '製品版') : tr('讀不出來', 'unreadable', '読めない'); }   // v0.9.91 格子上的小標
     static badBrief(s) { const m = Game.summary(s); return esc(tr('島 ' + m.seed + ' · ' + m.diff + ' · ', 'Island ' + m.seed + ' · ' + m.diff + ' · ', '島 ' + m.seed + ' · ' + m.diff + ' · ') + m.dayText); }   // 讀得出來、只是不能玩的（舊版的紙）照樣寫是哪一局
@@ -10312,6 +10315,17 @@
       Game.nextRush = !!rs.on; try { start(s, false); } finally { Game.nextRush = false; } };
     const begin = (t, b) => { if (game) return; if (refresh()) return; const has = !!(saves[t] || bads[t]), un = liveUnsaved(); if ((has || un) && !(armed && armed.el === b)) { arm(b, has && un ? tr('覆蓋第' + SLOT_NAMES[t] + '格與繼續遊戲？', 'Overwrite slot ' + t + ' and Continue?', 'スロット' + t + 'と「続きから」を上書きする？') : has ? tr('覆蓋第' + SLOT_NAMES[t] + '格？', 'Overwrite slot ' + t + '?', 'スロット' + t + 'を上書きする？') : tr('蓋掉繼續遊戲？', 'Replace Continue?', '「続きから」を上書きする？')); if (un) say(liveWarn('落筆開新島', 'beginning a new island', '新しい島を書きはじめる')); return; } disarm(); newGame(t); };   // v0.9.68：寫在 target()（沒在「存檔」裡點過格就是第一個空格）   // v0.9.41：「繼續遊戲」有沒存進格子的進度，也要按兩次   // v0.9.129（main 是 v0.10.1）：抽出來給「存檔」裡每一格的「在這格落筆」共用
     $('btn-new').addEventListener('click', () => begin(target(), $('btn-new')));
+    // v0.9.202 紙擴到 3600×3600：開局、讀檔要先算整張紙的陸塊與傳送點網（這台電腦約一息半、手機兩三倍），按下去畫面會停一下——
+    //   手指、滑鼠按下（還沒放開）就先在落筆旁寫「鋪紙中……」，放開時遊戲才開始算，這一行來得及畫出來；沒開成（例如要按兩次的覆蓋）一息多後換回原本的話
+    { let busyT = 0, busyWas = null; document.addEventListener('pointerdown', (ev) => {
+      if (game) return; const b = ev.target && ev.target.closest ? ev.target.closest('#btn-new, .live-go, .save-go, .save-new') : null; if (!b || b.disabled) return;
+      const again = armed && armed.el === b, card = b.closest('.save-card'), n = card ? parseInt(card.dataset.slot, 10) : 0;   // 這一下只會變成「要按兩次」的，不寫（照 begin() 與讀格的規矩）
+      if (b.id === 'btn-new' || b.classList.contains('save-new')) { const t = b.id === 'btn-new' ? target() : n; if ((saves[t] || bads[t] || liveUnsaved()) && !again) return; }
+      else if (b.classList.contains('save-go') && liveUnsaved() && !again) return;
+      if (!busyT) busyWas = [$('new-hint').textContent, $('saves-hint').textContent];   // 原本寫的話（連按兩下時記第一下以前的）
+      const lay = tr('鋪紙中……', 'Laying out the paper…', '紙を広げている……'); say(lay); clearTimeout(busyT);
+      busyT = setTimeout(() => { busyT = 0; if (game || !busyWas) return; [['new-hint', 0], ['saves-hint', 1]].forEach(([id, i]) => { if ($(id).textContent === lay) $(id).textContent = busyWas[i]; }); }, 1500);   // 按下以後別的話（例如「要按兩次」）蓋過了就不動它
+    }, true); }
     { const rb = $('btn-rush'); if (rb) rb.addEventListener('click', () => { if (rb.disabled) return; rushPref = !rushPref; try { localStorage.setItem('xieyi.rush', rushPref ? '1' : '0'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { /* ignore */ } const typed = rushPref && !!seedInput.value.trim(); newHint(); if (typed) $('new-hint').textContent += ' ' + Game.rushText('seedReset'); }); }   // v0.9.142 衝榜的開關（記住上回選的）
     window.addEventListener('keydown', (ev) => { if (ev.code === 'Enter' && ev.target && ev.target !== document.body && ev.target.closest && ev.target.closest('button, a[href], select, summary, input[type=checkbox], input[type=radio]')) return;   // v0.9.131 審查報告第 7 項：Tab 到「宗師」按 Enter，原本這裡先攔下來（preventDefault 連按鈕本身的點擊也擋掉）、照「人間」開局；焦點在按鈕上就讓按鈕自己處理
       if (game || ev.code !== 'Enter' || Xfer.isOpen() || !$('achpanel').classList.contains('hidden') || !$('lhbpanel').classList.contains('hidden')) return; ev.preventDefault(); if (savesOpen()) { const go = document.querySelector('.save-card[data-slot="' + slot + '"] .save-go'); if (go && !go.disabled) go.click(); else pick(slot, true); return; }   /* v0.9.68：「存檔」開著時回車讀選著的那一格 */ if (refresh()) return; if (live && !liveLost()) start(live.seed, true, true); else if (saves[slot]) start(saves[slot].seed, true); else if (bads[slot]) pick(slot); else if (!live) $('btn-new').click(); });   // v0.9.62：「繼續遊戲」超出試玩或是測試的局時，回車改讀選著的那一格（原本什麼都不做）；選著的是空格就不動，免得一按就蓋掉它   // v0.9.41：回車先接著「繼續遊戲」；沒有才照舊（選著的格有存檔就讀，空的就落筆；讀不出來的格不動它）   // 回車：選著的格有存檔就繼續，空的就落筆；讀不出來的格不動它（v0.9.35，原本當空格直接落筆）

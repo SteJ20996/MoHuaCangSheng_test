@@ -11,7 +11,7 @@ for (const f of ['util', 'glyphs', 'calendar', 'world']) vm.runInThisContext(fs.
 const G = globalThis.G, World = globalThis.World, DB = G.DB, DAY = World.DAY;
 // v0.9.5：舊存檔讀進來一律搬到第四版（1600×1600 的紙），遊戲裡只剩第四版；預設只查第四版，第四個參數給 all 四版都查、給數字只查那一版
 // v0.9.91：正式版用第五版（2400×2400 的紙）、試玩照舊第四版；預設查這兩版，all 五版都查
-const N = +process.argv[2] || 40, S0 = +process.argv[3] || 1, GENS = process.argv[4] === 'all' ? [1, 2, 3, 4, 5, 7] : process.argv[4] ? [+process.argv[4]] : [7, 5];   // v0.9.137：新開的局第七版、第五版的存檔照舊
+const N = +process.argv[2] || 40, S0 = +process.argv[3] || 1, GENS = process.argv[4] === 'all' ? [1, 2, 3, 4, 5, 7, 8] : process.argv[4] ? [+process.argv[4]] : [8, 7, 5];   // v0.9.202：新開的局第八版（3600 的紙），第七版、第五版的存檔照舊   // v0.9.137：新開的局第七版、第五版的存檔照舊
 // v0.4 起島的面積加倍：可達範圍與礦的下限跟著加倍
 const NEED = { '木林森': 30, '草': 60, '石山磊': 20, '礫': 8, '棉': 6, '麻': 3, '果': 4 }, ORE = { '煤': 32, '鐵': 32 }, REACH = 3000;
 let bad = 0, sumOld = 0, sumNew = 0, gen = 1;
@@ -80,6 +80,19 @@ function zoneProbs(seed, probs) {
     }
   }
 }
+// v0.9.202 第八版（3600 的紙）：紙 3600；八處地界與不周山照 3600 的紙擺——同一個種子，每一處的座標是第七版的一倍半（照比例放大，差不到兩格）；
+//   方位、不出紙、不碰本島、不相疊、不周山四周照舊由 zoneProbs 查。外圈（2400 那塊以外）陸上的地域至少十塊、四種以上
+const zones7 = {}, ringStat = { n: 0 };
+function gen8Probs(seed, probs) {
+  if (gen !== 8) return;
+  if (G.WORLD_R !== 1800) probs.push('第八版的紙半寬是 ' + G.WORLD_R + '（要 1800）');
+  const k = G.WORLD_R / 1200, z7 = zones7[seed] || {};
+  for (const z of G.zones(seed)) { const o = z7[z.id]; if (o && Math.max(Math.abs(z.x - o.x * k), Math.abs(z.y - o.y * k)) > 2) probs.push('地界「' + z.name + '」沒照 3600 的紙擺：(' + z.x + ', ' + z.y + ')，第七版 (' + o.x + ', ' + o.y + ')'); }
+  const IN = Math.ceil(G.WORLD_R / G.ISLE_CELL), kinds = new Set(); let ring = 0;
+  for (let cj = -IN; cj < IN; cj++) for (let ci = -IN; ci < IN; ci++) { const st = G.siteAt(ci, cj, seed); if (st.onLand && Math.max(Math.abs(st.cx), Math.abs(st.cy)) > 1200) { ring++; kinds.add(st.kind); } }
+  ringStat.n += ring; ringStat.five = (ringStat.five || 0) + (kinds.size === 5 ? 1 : 0);   // 五種都有（整張紙的五種另由 siteFix 保證、底下「外島」那一項查）；外圈只有三十塊上下，缺一種火山（一成四）偶爾會有，不算錯
+  if (ring < 10 || kinds.size < 4) probs.push('外圈陸上的地域只有 ' + ring + ' 塊、' + [...kinds].join('') + ' 幾種');
+}
 function gen3Probs(seed, probs) {   // v0.8.27 第三版：陸地比例（不連外海、二百格以下的小水算陸）、陸塊、傳送點網、地域
   const ST = 10, W = Math.ceil(2 * G.WORLD_R / ST), wt = new Uint8Array(W * W), lab = new Int32Array(W * W), q = new Int32Array(W * W);
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) wt[j * W + i] = wet(G.natTile(-G.WORLD_R + i * ST, -G.WORLD_R + j * ST, seed)) ? 1 : 0;
@@ -88,7 +101,7 @@ function gen3Probs(seed, probs) {   // v0.8.27 第三版：陸地比例（不連
     while (qh < qt) { const k = q[qh++], i = k % W, j = (k - i) / W; if (!i || !j || i === W - 1 || j === W - 1) edge = true; for (const nk of [i > 0 ? k - 1 : -1, i < W - 1 ? k + 1 : -1, j > 0 ? k - W : -1, j < W - 1 ? k + W : -1]) if (nk >= 0 && wt[nk] && !lab[nk]) { lab[nk] = 1; q[qt++] = nk; } }
     if (edge || qt * ST * ST > 200) sea += qt; }
   const share = 1 - sea / (W * W); landStat.share += share;
-  const band = gen === 7 ? [0.28, 0.30] : [0.35, 0.45];   // v0.9.137 使用者定：第七版整張紙的陸地兩成八到三成
+  const band = gen >= 7 ? [0.28, 0.30] : [0.35, 0.45];   // v0.9.202 第八版也是   // v0.9.137 使用者定：第七版整張紙的陸地兩成八到三成
   if (share < band[0] || share > band[1]) probs.push('陸地佔 ' + (share * 100).toFixed(1) + '%（要' + Math.round(band[0] * 100) + '%到' + Math.round(band[1] * 100) + '%）');
   const big = G.masses(seed).list.filter(m => m.area > G.MASS_MIN && !m.home && !m.zone); landStat.masses = (landStat.masses || 0) + big.length;
   if (big.length < 5) probs.push('' + G.MASS_MIN + ' 格以上的陸塊只有 ' + big.length + ' 塊');
@@ -115,8 +128,8 @@ function dengProbs(seed, probs) {   // v0.9.201 大漠（第七版起）：每�
     dengStat.n++; const tag = '大漠地域 ' + site.id;
     if (!deng) { probs.push(tag + '沒有鄧林'); continue; }
     if ('林木'.indexOf(G.baseTile(deng.x, deng.y, seed)) < 0) probs.push(tag + '的鄧林中心是「' + G.baseTile(deng.x, deng.y, seed) + '」');
-    { const R = 40, seen = new Set([deng.x + ',' + deng.y]), q = [[deng.x, deng.y]]; let out = false;   // 從林心灌水（樹也走得過），碰到四十格那一圈就算走得出去
-      while (q.length && !out) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k) || !wk(G.baseTile(nx, ny, seed))) continue; if (Math.hypot(nx - deng.x, ny - deng.y) >= R) { out = true; break; } seen.add(k); q.push([nx, ny]); } }
+    { const R = 40, seen = new Set([deng.x + ',' + deng.y]), q = [[deng.x, deng.y]]; let out = false;   // 從林心灌水（樹也走得過），碰到四十格那一圈就算走得出去；v0.9.202 碰到外海（不是大陸、不是地界的水）也算——開船就到得了（照 dengOf 放寬的那一步）
+      while (q.length && !out) { const [x, y] = q.shift(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k)) continue; const t = G.baseTile(nx, ny, seed); if (wet(t) && !G.contLand(nx, ny, seed) && !G.zoneAt(nx, ny, seed)) { out = true; break; } if (!wk(t)) continue; if (Math.hypot(nx - deng.x, ny - deng.y) >= R) { out = true; break; } seen.add(k); q.push([nx, ny]); } }
       if (!out) probs.push(tag + '的鄧林走不出去（灌了 ' + seen.size + ' 格）'); }
     const wl = G.isleWell(site, seed);
     if (G.contLand(wl.x, wl.y, seed) && G.baseTile(wl.x, wl.y, seed) === '池') { dengStat.wells++; let n = 0; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) if (G.baseTile(wl.x + dx, wl.y + dy, seed) === '棠') n++;
@@ -140,9 +153,11 @@ function skerryProbs(seed, probs) {   // v0.8.26 孤嶼（只有第二版）
   if (near) probs.push(near + ' 座孤嶼貼進' + (gen >= 3 ? '大陸' : '外島的範圍'));
   if (zone) probs.push(zone + ' 座孤嶼進了地界或戰場');
 }
+if (GENS.indexOf(8) >= 0) { G.setGen(7); for (let seed = S0; seed < S0 + N; seed++) { zones7[seed] = {}; for (const z of G.zones(seed)) zones7[seed][z.id] = { x: z.x, y: z.y }; } }   // v0.9.202 第八版的地界照第七版放大一倍半
 for (const g of GENS) {
+const t0 = Date.now();
 gen = G.setGen(g); sumOld = 0; sumNew = 0; zoneStat = { forced: 0, merged: 0 }; landStat = { share: 0, sk: 0 };
-console.log('—— 第' + '一二三四五六七'.charAt(gen - 1) + '版生成（' + ['舊存檔', 'v0.8.26 開的存檔', 'v0.8.27 開的存檔', '試玩（1600 的紙）', '第五版的存檔（2400 的紙）', '試玩（600 的紙）', '正式版新開的島（2400 的紙，陸地兩成八到三成）'][gen - 1] + '，紙 ' + G.WORLD_R * 2 + '）——');
+console.log('—— 第' + '一二三四五六七八'.charAt(gen - 1) + '版生成（' + ['舊存檔', 'v0.8.26 開的存檔', 'v0.8.27 開的存檔', '試玩（1600 的紙）', '第五版的存檔（2400 的紙）', '試玩（600 的紙）', '第七版的存檔（2400 的紙，陸地兩成八到三成）', '正式版新開的島（3600 的紙，地界照 3600 擺，陸地兩成八到三成）'][gen - 1] + '，紙 ' + G.WORLD_R * 2 + '）——');
 for (let seed = S0; seed < S0 + N; seed++) {
   const w = new World(seed), sp = w.findSpawn(), probs = [];
   if (w.places.length !== 8) probs.push('地標只有 ' + w.places.length + ' 處');
@@ -171,7 +186,7 @@ for (let seed = S0; seed < S0 + N; seed++) {
   if (gen < 3) { let n = 0, l = 0; for (let y = -G.WORLD_R; y < G.WORLD_R; y += 10) for (let x = -G.WORLD_R; x < G.WORLD_R; x += 10) { n++; if (!wet(G.baseTile(x, y, seed))) l++; } landStat.share += l / n; }
   else gen3Probs(seed, probs);
   skerryProbs(seed, probs);
-  dengProbs(seed, probs);
+  dengProbs(seed, probs); gen8Probs(seed, probs);
   if (newLand < oldLand * 1.15) probs.push('陸地只多了 ' + Math.round((newLand / oldLand - 1) * 100) + '%');
   sumOld += oldLand; sumNew += newLand;
   const kinds = new Set(G.isles(seed).map(i => i.kind)); if (kinds.size < 5) probs.push('外島只有 ' + [...kinds].join('') + ' 幾種');
@@ -184,6 +199,7 @@ console.log('v0.7 本島陸地平均：' + Math.round(sumOld / N) + ' → ' + Ma
 if (Math.abs(ratio - 1.45) > 0.05) { bad++; console.log('陸地平均多了 ' + Math.round((ratio - 1) * 100) + '%，不是四成五上下'); }
 console.log('v0.8.4 四方地界：壓到外島的 ' + zoneStat.forced + ' 處；不周山平均併進 ' + (zoneStat.merged / N).toFixed(2) + ' 座外島');
 console.log('v0.8.25 龍淵小礁：平均 ' + ((zoneStat.reefs || 0) / N).toFixed(2) + ' 個');
+if (gen === 8) console.log('v0.9.202 第八版：外圈（2400 那塊以外）陸上的地域平均 ' + (ringStat.n / N).toFixed(1) + ' 塊（五種都有的 ' + (ringStat.five || 0) + ' 張）；這一版一座平均 ' + ((Date.now() - t0) / N / 1000).toFixed(2) + ' 秒（含整座島的檢查）'); ringStat.n = 0; ringStat.five = 0;
 if (gen >= 7) console.log('v0.9.201 大漠：陸上的大漠地域 ' + dengStat.n + ' 塊，都查了鄧林；保證有的綠洲 ' + dengStat.wells + ' 處，池邊有沙棠的 ' + dengStat.tang + ' 處'); dengStat = { n: 0, tang: 0, wells: 0, depth: 0 };
 console.log('v0.8.26 整張紙的陸地：平均 ' + (landStat.share / N * 100).toFixed(1) + '%；孤嶼平均 ' + Math.round(landStat.sk / N) + ' 座' + (gen >= 3 ? '；v0.8.27 ' + G.MASS_MIN + ' 格以上的陸塊平均 ' + (landStat.masses / N).toFixed(1) + ' 塊、傳送點平均 ' + (landStat.gates / N).toFixed(1) + ' 個' : ''));
 }

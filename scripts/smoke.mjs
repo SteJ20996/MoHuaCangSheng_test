@@ -106,7 +106,7 @@ const result = await page.evaluate(async () => {
     // v0.9.19：第一次種地的教程、田鼠的提醒先當看過；獺、燕、雁來作客與冰雹是真隨機，專門的測試自己開
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;   // v0.9.15 天氣也是真隨機（雷會打人、風會推人）：專門的測試自己開
   // ============ A. 島與採集 ============
-  ok('v0.7: the old island keeps radius 85; the paper is 2500×2500 (v0.9.5: a new island is on a 1600×1600 paper; v0.9.91: 2400×2400 in the full game) and the sea around the home island is deep', G.ISLAND_R === 85 && G.WORLD_R === 1200 && w.get(0, 160) === '淼' && w.get(-170, 0) === '淼' && w.get(0, 1300) === '淼', [G.WORLD_R, w.get(0, 160), w.get(-170, 0), w.get(0, 1300)]);
+  ok('v0.7: the old island keeps radius 85; the paper is 2500×2500 (v0.9.5: a new island is on a 1600×1600 paper; v0.9.91: 2400×2400 in the full game; v0.9.202: 3600×3600) and the sea around the home island is deep', G.ISLAND_R === 85 && G.WORLD_R === 1800 && w.get(0, 160) === '淼' && w.get(-170, 0) === '淼' && w.get(0, 1900) === '淼', [G.WORLD_R, w.get(0, 160), w.get(-170, 0), w.get(0, 1900)]);
   ok('eight landmarks placed', w.places.length === 8, w.places.map(x => x.name).join(''));
   ok('five steles', w.steles.size === 5);
   const sp0 = [p.x, p.y]; await press('KeyD', 600); await sleep(300);
@@ -3019,7 +3019,7 @@ const result = await page.evaluate(async () => {
     ok('v0.8.5: killed by an ordinary beast courage falls by half on 人間 (v0.9.65)', Math.abs(p.cour - 50) < 1e-9, p.cour);
     p.cour = cour0; p.hp = 100; g.courSig = '';
     // 鑿齒：只在西邊的外島走出來
-    const west = G.isles(g.seed).filter(i => i.cx < -350 && !G.zoneAt(i.cx, i.cy, g.seed)).sort((a, b) => b.R - a.R)[0];
+    const west = G.isles(g.seed).filter(i => i.cx < -480 && !G.zoneAt(i.cx, i.cy, g.seed)).sort((a, b) => b.R - a.R)[0];   // v0.9.202 第八版鑿齒在西邊 432 格外（照地界的比例）
     let spot = null; for (let r = 0; r < west.R && !spot; r++) for (let a = 0; a < 16 && !spot; a++) { const x = Math.round(west.cx + Math.cos(a / 8 * Math.PI) * r), y = Math.round(west.cy + Math.sin(a / 8 * Math.PI) * r); if (w.walkable(x, y) && DB[w.get(x, y)].kind !== 'water') spot = [x, y]; }
     put(p0.x, p0.y); const atHome = g.toothLand(); const tz = G.zones(g.seed).find(z => z.id === '白虎'); put(tz.x, tz.y); const atTiger = g.toothLand(); put(spot[0], spot[1]); const atWest = g.toothLand();
     ok('v0.8.5: the 鑿齒 only comes out on the western outer isles — not at home, not on 虎嶺', !atHome && !atTiger && atWest, [atHome, atTiger, atWest, west.name, west.cx]);
@@ -5139,7 +5139,7 @@ const result = await page.evaluate(async () => {
   }
   { const sd = g.seed, sk = G.skerries(sd), near = sk.filter(s => s.kind !== '泉').sort((a, b) => Math.hypot(a.cx, a.cy) - Math.hypot(b.cx, b.cy))[0];
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.8.26: a new island is made with the newest generation (v0.9.5: the fourth; v0.9.91: the fifth; v0.9.137: the seventh, saved as world.gen 7), with 孤嶼 out on the open sea', G.GEN === 7 && G.GEN_NEW === 7 && sv.world.gen === 7 && sk.length >= 100, [G.GEN, sv.world.gen, sk.length]);
+    ok('v0.8.26: a new island is made with the newest generation (v0.9.5: the fourth; v0.9.91: the fifth; v0.9.137: the seventh; v0.9.202: the eighth, the 3600 paper, saved as world.gen 8), with 孤嶼 out on the open sea', G.GEN === 8 && G.GEN_NEW === 8 && sv.world.gen === 8 && sk.length >= 100, [G.GEN, sv.world.gen, sk.length]);
     const far = Math.ceil(near.r) + G.SKERRY_SHOAL + 1, T = (x, y) => G.baseTile(x, y, sd);
     ok('v0.8.26: a 孤嶼 is land at its heart and open deep sea beyond its shallows', G.DB[T(near.cx, near.cy)].kind !== 'water' && [[far, 0], [-far, 0], [0, far], [0, -far]].every(([dx, dy]) => T(near.cx + dx, near.cy + dy) === '淼'), [near, T(near.cx, near.cy)]);
     const keep = { x: p.x, y: p.y }; p.x = near.cx; p.y = near.cy; const pn = g.placeName(); p.x = keep.x; p.y = keep.y;
@@ -5152,8 +5152,12 @@ const result = await page.evaluate(async () => {
     const put2 = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; g.ents.px = x; g.ents.py = y; p.moveT = 0; };
     let n = 0, l = 0; const R = G.WORLD_R; for (let y = -R + 10; y < R; y += 16) for (let x = -R + 10; x < R; x += 16) { n++; if (G.DB[G.natTile(x, y, sd)].kind !== 'water') l++; }
     g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot)));
-    ok('v0.8.27: a new island is the third generation (v0.9.5: the fourth — the third\'s rules on the 1600 paper; v0.9.91: the fifth, on the 2400 paper; v0.9.137: the seventh, same rules with less land; saved so) — v0.9.137: about 28–30% of the paper is land (sampled every 16 tiles)', G.GEN === 7 && sv.world.gen === 7 && l / n > 0.26 && l / n < 0.32, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
-    { const GM = XIEYI.Game; ok('v0.9.137: a fifth-generation save stays the fifth generation — the full game neither moves it to the seventh nor marks it old; a demo save still moves (onto the seventh)', GM.movePaper({ world: { gen: 5 } }, 7) === null && GM.paperBad({ world: { gen: 5 } }) === '' && GM.paperBad({ world: { gen: 7 } }) === '' && GM.paperBad({ world: { gen: 4 } }) === 'paper' && G.GEN_KEEP === 5); }
+    ok('v0.8.27: a new island is the third generation (v0.9.5: the fourth — the third\'s rules on the 1600 paper; v0.9.91: the fifth, on the 2400 paper; v0.9.137: the seventh, same rules with less land; v0.9.202: the eighth, on the 3600 paper; saved so) — v0.9.137: about 28–30% of the paper is land (sampled every 16 tiles)', G.GEN === 8 && sv.world.gen === 8 && l / n > 0.26 && l / n < 0.32, [G.GEN, sv.world.gen, (l / n).toFixed(3)]);
+    { const GM = XIEYI.Game; ok('v0.9.137: a fifth-generation save stays the fifth generation — the full game neither moves it to the seventh nor marks it old; a demo save still moves (onto the seventh); v0.9.202: a seventh-generation save likewise stays on its 2400 paper (not moved to the eighth), and a demo save moves onto the eighth', GM.movePaper({ world: { gen: 5 } }, 8) === null && GM.movePaper({ world: { gen: 7 } }, 8) === null && GM.paperBad({ world: { gen: 5 } }) === '' && GM.paperBad({ world: { gen: 7 } }) === '' && GM.paperBad({ world: { gen: 4 } }) === 'paper' && G.GEN_KEEP === 5 && G.GEN_KEEPS.join() === '5,7'); }
+    { const R = G.WORLD_R, zs = G.zones(XIEYI.game.seed), IN = Math.ceil(R / G.ISLE_CELL); let ring = 0; for (let cj = -IN; cj < IN; cj++) for (let ci = -IN; ci < IN; ci++) { const st = G.siteAt(ci, cj, XIEYI.game.seed); if (st.onLand && Math.max(Math.abs(st.cx), Math.abs(st.cy)) > 1200) ring++; }
+      // 每一處往外那一軸的座標＝定的比例 × 1800（再挪不過紙寬的兩成）；不周山兩軸都是。第七版（2400 的紙）只到 ×1200，差得遠
+      const off = zs.filter(z => { const d = G.ZONE_DEFS.find(o => o.id === z.id), axes = z.type === 'peak' ? ['x', 'y'] : d.fx ? ['x'] : ['y']; return axes.some(a => Math.abs(Math.abs(z[a]) - Math.abs(d['f' + a]) * R) > 0.02 * R + 1) || Math.max(Math.abs(z.x), Math.abs(z.y)) + z.ext > R - 16; }), gz = zs.find(z => z.id === '共工');
+      ok('v0.9.202: a new game is on the eighth paper, 3600×3600 (WORLD_R 1800); the eight territories and Buzhou are laid out on the 3600 paper (each at its fraction of 1800, inside the paper — Buzhou about 1.5× as far from home as on the 2400 paper) and the outer ring has grown regions', G.GEN === 8 && R === 1800 && zs.length === 8 && !off.length && Math.hypot(gz.x, gz.y) > 1600 && ring >= 10, { gen: G.GEN, R, off: off.map(z => z.id + '@' + z.x + ',' + z.y), buzhou: [gz.x, gz.y], ring }); }
     ok('v0.8.27: a 建木 stands near the origin from the start, already lit', !!home && Math.hypot(home.x, home.y) < 60 && w.get(home.x, home.y) === '建' && !!(p.gates || {})['n:' + home.id], home);
     const inBand = (o) => G.zones(sd).some(z => { const d = Math.hypot(o.x - z.x, o.y - z.y), T = G.zoneTerr(z); return d >= T && d <= T + G.GATE_RING; });
     const lg = net.find(o => o.type === 'land' && !o.home && !inBand(o)), m1 = G.massAt(lg.x, lg.y, sd);
@@ -7007,9 +7011,10 @@ const result = await page.evaluate(async () => {
       const spy = { n: 0, glyph: null }, dt = R.drawTear, dg = R.drawGlyph;
       R.drawTear = function (px, py, T, side, t, n) { spy.n = n; spy.px = px; spy.T = T; return dt.apply(this, arguments); };
       R.drawGlyph = function (ch, col, x, y) { if (ch === '罅') spy.glyph = [x, y]; return dg.apply(this, arguments); };
-      try { p.x = p.rx = s.x; p.y = p.ry = s.y + 5; R.camInit = false; g.last = performance.now() - 16; g.frameStep(performance.now()); } finally { R.drawTear = dt; R.drawGlyph = dg; }
+      const bs1 = p.bosses; p.bosses = Object.assign({}, bs1, { '共工': { day: 1 } });   // v0.9.202：縫是斃了共工才撕開的——這一幀照那時的樣子算（還沒斃共工、魂環沒齊，不周山的風會把人推出地界：第八版的冒煙測試走到這裡時就是這樣，人被推走、縫不在畫面裡）
+      try { p.x = p.rx = s.x; p.y = p.ry = s.y + 5; R.camInit = false; g.last = performance.now() - 16; g.frameStep(performance.now()); } finally { R.drawTear = dt; R.drawGlyph = dg; p.bosses = bs1; }
       const gx = spy.glyph && spy.T ? (spy.glyph[0] - spy.px) / spy.T : null;
-      ok('v0.9.176: the renderer draws the seven-cell tear and writes 罅 past its south-east end', spy.n === 7 && gx !== null && Math.abs(gx - R.tearOf(7).glyph[0]) < 0.01, { n: spy.n, gx });
+      ok('v0.9.176: the renderer draws the seven-cell tear and writes 罅 past its south-east end', spy.n === 7 && gx !== null && Math.abs(gx - R.tearOf(7).glyph[0]) < 0.01, { n: spy.n, gx, at: [p.x - s.x, p.y - s.y] });
     } finally {
       delete g.siteFlat; E.list = ents0;
       for (const [k, ch] of snap) { const [x, y] = k.split(',').map(Number); if (w.get(x, y) !== ch) w.set(x, y, ch); }
@@ -7623,7 +7628,7 @@ try {
       localStorage.setItem(XIEYI.Game.slotKey(5), JSON.stringify(sv)); localStorage.setItem('xieyi.resume', '5'); g.save = () => true;   // 離開頁面時不要再存一次（會把改過的存檔蓋回去）
       return { gen: G.GEN, gen0, at: [gt.x, gt.y], t: G.baseTile(gt.x, gt.y, 31), n: G.skerries(31).length, hb, hc };
     });
-    ok2('v0.8.26: a new island is the newest generation (v0.9.5: the fourth, on the 1600×1600 paper; v0.9.91: the fifth, 2400; v0.9.137: the seventh, 2400 with less land; saved so) — a gate tree stands out on its lands', a.gen === 7 && a.gen0 === 7 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
+    ok2('v0.8.26: a new island is the newest generation (v0.9.5: the fourth, on the 1600×1600 paper; v0.9.91: the fifth, 2400; v0.9.137: the seventh, 2400 with less land; v0.9.202: the eighth, 3600; saved so) — a gate tree stands out on its lands', a.gen === 8 && a.gen0 === 8 && '建桑若'.indexOf(a.t) >= 0 && a.n >= 100, [a.gen, a.gen0, a.t, a.n]);
     await page.goto(base, { waitUntil: 'load' }); await started();
     const b = await page.evaluate((a) => {
       const g = XIEYI.game, p = g.player, w = g.world, sp = g.spawn; g.save(); const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(0)));
@@ -7641,7 +7646,7 @@ try {
       const gt = G.gateNet(31).list.find(o => o.type === 'land' && !o.home), c0 = p.cour; g.lightGate(gt, true); while (g.naming) g.nameOk(0); r.lit = !!p.gates['n:' + gt.id]; r.gain = p.cour - c0; r.credit2 = p.gateCredit; g.save = () => true;
       return r;
     }, a);
-    ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper; v0.9.91: one marked as a demo save) is moved onto the newest paper (v0.9.91: the fifth, 2400; v0.9.137: the seventh) — and saves so', b.slot === 5 && b.gen === 7 && b.R === 1200 && b.saved === 7 && b.seen === a.t, b);
+    ok2('v0.9.5: an old save (no gen: the first generation, 2500 paper; v0.9.91: one marked as a demo save) is moved onto the newest paper (v0.9.91: the fifth, 2400; v0.9.137: the seventh; v0.9.202: the eighth, 3600) — and saves so', b.slot === 5 && b.gen === 8 && b.R === 1800 && b.saved === 8 && b.seen === a.t, b);
     ok2('v0.9.5: …the home island is untouched (the brick you laid is still there); what stood outside is gone from the land', b.home === '磚' && b.out.every(t => t !== '灶' && t !== '櫃' && t !== '舟') && !b.ships, [b.home, b.out]);
     ok2('v0.9.5: …the stove and the chest outside, with what was in it (and the net and the bag left out, v0.9.6), come back as one sack near where you were born', b.sack === ['中漁網×1', '木×5', '櫃×1', '灶×1', '灶×1', '鼎×1', '青冥落羽×1', '魚×4'].sort().join(',') && b.near !== null && b.near <= 60, [b.sack, b.near]);
     ok2('v0.9.8: …a 灶 and a 鼎 with fuel on their racks come back carrying it, each in a slot of its own (not merged with the bare 灶, the fuel not loose)', b.rack === '灶:木7+精煤1,鼎:木9', b.rack);
@@ -7652,7 +7657,7 @@ try {
     ok2('v0.9.5: …the ship parked outside goes into the hold with its hp and repairs; you stand at the spawn; the fight is off without a loss', b.hold === '孤帆:80:1' && b.atSpawn && !b.fight, [b.hold, b.atSpawn, b.fight]);
     ok2('v0.9.5: …the lit gates are dark again; the two that gave courage (v0.9.6: only the third generation\'s n: gates did — the old zone and isle trees never paid) owe it: lighting a new one gives none (and uses one of the two)', b.gates === 0 && b.credit === 2 && b.lit && b.gain === 0 && b.credit2 === 1, [b.gates, b.credit, b.lit, b.gain, b.credit2]);
     ok2('v0.9.5: …what you heard of and where you have been stay on the big map, now where the 1600 paper puts them (桑林？ west, 青丘 south), and walking into 桑林 still asks first', b.marks.heard && b.marks.visited && b.marks.at[0] < -0.64 * b.marks.R && b.marks.at[1] > 0.64 * b.marks.R && b.marks.ask, b.marks);
-    ok2('v0.9.5: …a toast says the paper shrank, where the sack is, the ship, the gates and the fight', /紙縮小了/.test(b.toast) && /出生的地方附近/.test(b.toast) && /1 艘停在外面的船收進了船艙/.test(b.toast) && /點亮過的 4 處傳送點要重新走過去點亮，其中給過膽氣的 2 處/.test(b.toast) && /封豨的戰事作罷/.test(b.toast) && /回到了出生的地方/.test(b.toast), b.toast.slice(0, 300));
+    ok2('v0.9.5: …a toast says the paper changed size (v0.9.202: from 2500 the 3600 paper grows — 紙展開了, the territories moved farther out), where the sack is, the ship, the gates and the fight', /紙展開了/.test(b.toast) && /從 2500×2500 擴到 3600×3600，四方的地界照比例挪遠了/.test(b.toast) && /出生的地方附近/.test(b.toast) && /1 艘停在外面的船收進了船艙/.test(b.toast) && /點亮過的 4 處傳送點要重新走過去點亮，其中給過膽氣的 2 處/.test(b.toast) && /封豨的戰事作罷/.test(b.toast) && /回到了出生的地方/.test(b.toast), b.toast.slice(0, 300));
     await page.evaluate(() => localStorage.removeItem('xieyi.save.v5.5'));
   }
   // v0.9.91 浪（使用者定）：湧（小浪）與濤（大浪，只在離陸地十五格外的深海）；孤帆被濤推兩格、湧一格，方舟只被濤推一格；方向照季節
@@ -7767,7 +7772,7 @@ try {
     await page.evaluate(() => { localStorage.setItem('xieyi.resume', '4'); });
     await page.goto(base, { waitUntil: 'load' }); await started();
     const m = await page.evaluate(([brick, k2]) => { const g = XIEYI.game, GM = XIEYI.Game; g.save(); const sv = JSON.parse(localStorage.getItem(GM.slotKey(0))), st2 = GM.slotState(2); return { gen: G.GEN, R: G.WORLD_R, saved: sv.world.gen, brick: g.world.get(brick[0], brick[1]), toast: (document.getElementById('toasts').textContent + document.getElementById('marks').textContent), b2: st2 && st2.bad, imp: XIEYI.Xfer.refuse(JSON.parse(localStorage.getItem(k2)), 3) }; }, [d.brick, k2]);
-    ok2('v0.9.91: …a demo save moves onto the full game\'s 2400 paper (v0.9.137: the seventh generation): the home island is untouched (the brick is still there) and a toast says the paper unfolds', m.gen === 7 && m.R === 1200 && m.saved === 7 && m.brick === '磚' && /紙展開了/.test(m.toast), m);
+    ok2('v0.9.91: …a demo save moves onto the full game\'s 2400 paper (v0.9.137: the seventh generation; v0.9.202: the eighth, 3600): the home island is untouched (the brick is still there) and a toast says the paper unfolds', m.gen === 8 && m.R === 1800 && m.saved === 8 && m.brick === '磚' && /紙展開了/.test(m.toast), m);
     ok2('v0.9.91: …the old-paper save can only be exported or deleted: its slot reads as paper, and importing one is refused', m.b2 === 'paper' && /舊版的紙/.test(m.imp || ''), { b2: m.b2, imp: m.imp });
     await page.evaluate(() => { const g = XIEYI.game; g.save = () => true; localStorage.setItem('xieyi.save.v5.3', localStorage.getItem('xieyi.live')); localStorage.removeItem('xieyi.live'); });
     await page.goto(base + '?demo=1', { waitUntil: 'load' }); await page.waitForTimeout(150);

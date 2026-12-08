@@ -857,18 +857,24 @@
   // v0.9.137 使用者定（「整體陸地面積我建議縮小到28-30%，舊存檔不動，新存檔改」）：第七版——規則、紙（2400×2400）都照第五版，只把大陸的比例 CONT_LAND_BY[7] 調低，
   //   整張紙的陸地（大陸、本島、地界、孤嶼）落在兩成八到三成。新開的局與渡海開的新紙用第七版；第五版的存檔照舊是第五版、一格不動（GEN_KEEP，movePaper 不搬、paperBad 不擋）；
   //   試玩的存檔讀進完整版照舊搬，搬到第七版。
-  const GEN_NEW = 7, GEN_KEEP = 5, GEN_DEMO = 6, GEN_DEMO_OLD = 4, ISLE_R2 = [28, 72], PAPER = { 1: 1, 2: 1, 3: 1, 4: 0.64, 5: 0.96, 6: 0.24, 7: 0.96 }, PAPER_K = PAPER[4];
-  const MASS_BY = { 1: 1200, 2: 1200, 3: 1200, 4: 400, 5: 1100, 6: 600, 7: 1100 };   // 有名字的陸塊至少幾格：第四版照面積 0.64² 是 490，量過八十個種子 400 才每張紙都有五塊以上；第五版照面積 0.96² 是 1106（v0.9.91 量過八十個種子）
+  // v0.9.202 使用者定（「地圖改成統一的 3600*3600 吧，紙背也是 3600*3600」，docs/DAILY.md〈二百七十九〉）：第八版——紙擴到 3600×3600（WORLD_R 1800，BIG_R），
+  //   其餘跟紙的比例走的（地域的方塊 ISLE_CELL 240、大陸的起伏、扭、傳送點的間距、陸塊的下限）照第七版的 0.96 不放大：地域不變大、外圈多長地域；
+  //   八處地界與不周山照 3600 的紙擺（zones() 的 ZR 就是 WORLD_R 1800；位置照比例放大、地界本身的大小不放大；使用者 2026-12-07 定：「地界、不周山照 3600 擺，舊存檔留在 2400，試玩不變」），
+  //   陸地照舊兩成八到三成（CONT_LAND_BY[8]）。
+  //   新開的局與渡海開的新紙用第八版；第五版、第七版的存檔照舊、一格不動（GEN_KEEPS：movePaper 不搬、paperBad 不擋）；試玩的存檔讀進完整版搬到第八版。
+  const GEN_NEW = 8, GEN_KEEP = 5, GEN_KEEPS = [5, 7], GEN_DEMO = 6, GEN_DEMO_OLD = 4, ISLE_R2 = [28, 72], PAPER = { 1: 1, 2: 1, 3: 1, 4: 0.64, 5: 0.96, 6: 0.24, 7: 0.96, 8: 0.96 }, PAPER_K = PAPER[4];
+  const BIG_R = { 8: 1800 };   // v0.9.202 紙的半寬不照比例算的那幾版（第八版 3600×3600；比例 PAPER 照舊 0.96，跟紙比例走的規則不放大）
+  const MASS_BY = { 1: 1200, 2: 1200, 3: 1200, 4: 400, 5: 1100, 6: 600, 7: 1100, 8: 1100 };   // 有名字的陸塊至少幾格：第四版照面積 0.64² 是 490，量過八十個種子 400 才每張紙都有五塊以上；第五版照面積 0.96² 是 1106（v0.9.91 量過八十個種子）
   let GEN = 1;
   function paper(g) {   // 照版本定紙的大小與跟著縮放的那幾樣（第一到第三版比例 1）
     const k = PAPER[g] || 1;
-    WORLD_R = Math.round(1250 * k); ISLE_CELL = Math.round(250 * k); ISLE_N = WORLD_R / ISLE_CELL;
+    WORLD_R = BIG_R[g] || Math.round(1250 * k); ISLE_CELL = Math.round(250 * k); ISLE_N = Math.ceil(WORLD_R / ISLE_CELL);   // v0.9.202 第八版 1800／240 不是整數：照蓋得住整張紙的方塊數（八，外圈那一列落在紙外、不在陸上）
     CONT_S = [Math.round(560 * k), Math.round(170 * k)]; CONT_EDGE = [Math.round(40 * k), Math.round(120 * k)]; REGION_WARP = [Math.round(90 * k), Math.round(120 * k)];
     MASS_MIN = MASS_BY[g] || 1200;
     GATE_LAND_MIN = Math.round(260 * k); GATE_LAND_MAX = Math.round(350 * k); GATE_SEA_MIN = Math.round(350 * k); GATE_SEA_MAX = Math.round(500 * k); GATE_EDGE = Math.round(60 * k);
   }
   function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島、大陸有關的快取都要重算
-    g = g >= 7 ? 7 : g >= 6 ? 6 : g >= 5 ? 5 : g >= 4 ? 4 : g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
+    g = g >= 8 ? 8 : g >= 7 ? 7 : g >= 6 ? 6 : g >= 5 ? 5 : g >= 4 ? 4 : g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
     GEN = g; paper(g); isleCache.clear(); skerryCache.clear(); siteCache.clear(); dengCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
     return GEN;
   }
@@ -1071,7 +1077,7 @@
     { id: '朱雀', name: '丹穴', en: 'the Cinnabar Cave', fx: 0, fy: 0.48, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'cinnabar', s: 59 },
     { id: '玄武', name: '玄洲', en: 'Xuan Isle', fx: 0, fy: -0.48, jit: 0.064, r: 38, ext: 72, type: 'land', theme: 'xuan', s: 61 },
   ];
-  const ZONE_R6 = 1000;   // v0.9.135 第六版（試玩的紙）擺地界用的紙半寬
+  const ZONE_R6 = 1000;   // v0.9.135 第六版（試玩的紙）擺地界用的紙半寬（其餘各版照 WORLD_R；v0.9.202 第八版的地界與不周山照 3600 的紙擺）
   const ZONE_SEARCH = 200, ZONE_GAP = 12, ZONE_EDGE = 16, PEAK_BASIN = 40, PEAK_RIDGE = 64, PEAK_MARGIN = 18, LAKE_R = 53;
   function isleClear(x, y, rr, seed) {   // (x, y) 方圓 rr 格內碰不碰得到外島（外島的範圍算到島半徑的 1.25 倍）
     const ci = Math.floor(x / ISLE_CELL), cj = Math.floor(y / ISLE_CELL), k = Math.ceil(rr / ISLE_CELL) + 1;
@@ -1233,7 +1239,7 @@
   //   門檻 contTheta 照每個種子取分位數：整張紙取樣，大陸場高過門檻的剛好佔 CONT_LAND——陸地比例每個種子都一樣穩。
   // 地域：每 250 格見方一個地域中心（siteAt），陸上的格子照（扭過的）最近中心分漠、火、川、雪、青五種，地貌照外島的規則（kindTile）。
   // 陸塊：粗格（MASS_CELL 見方）上把連著的陸地（湖池川湯算陸）標成一塊（masses），面積超過 MASS_MIN 才有名字、膽氣、傳送點。
-  const CONT_LAND = 0.385, CONT_LAND_BY = { 7: 0.263 }, CONT_STEP = 10, CONT_SHOAL = 0.025, CONT_RISE = 0.11, CONT_OPEN = 0.06;   // v0.9.137：第七版的大陸比例另給（CONT_LAND_BY，量過整張紙的陸地落在兩成八到三成）
+  const CONT_LAND = 0.385, CONT_LAND_BY = { 7: 0.263, 8: 0.273 }, CONT_STEP = 10, CONT_SHOAL = 0.025, CONT_RISE = 0.11, CONT_OPEN = 0.06;   // v0.9.137：第七版的大陸比例另給（CONT_LAND_BY，量過整張紙的陸地落在兩成八到三成）
   const CONT_IRON = 0.3;   // 大陸上的鐵只留三成（其餘成石）：陸地是第一版的十倍，鐵照外島的比例長會多十五到二十倍，鎢鋼就不值錢了（v0.8.27 先試兩成、v0.8.28 五成，v0.8.29 使用者定三成）
   const HOME_SEA = [240, 380], CONT_MOAT = 22;
   let CONT_EDGE = [40, 120], CONT_S = [560, 170], REGION_WARP = [90, 120];   // 第四版照紙的比例縮（v0.9.5，paper()）
@@ -1309,20 +1315,24 @@
   //   林子整片在同一個地域裡；從地域中心往外一圈一圈（DENG_RINGS × DENG_ANGLES）試，離岸越遠（大陸場高過門檻越多）越先試，從林心走得出 DENG_OUT 格外（不被山、水圍住）的才要。挑不到就沒有（gen-check 查每塊都有）。
   //   dengAt()：這格在不在哪片鄧林的樹蔭範圍（DENG_SHADE）裡（game.js 的 dengShade() 另查身旁一格有沒有樹，砍光了就沒蔭）。
   const DENG_R = 2, DENG_PAD = 3, DENG_SHADE = 3, DENG_WELL = 14, DENG_RINGS = [0, 12, 24, 36, 48, 60, 72, 84, 96], DENG_ANGLES = 12;
+  const DENG_RINGS_WIDE = [0, 12, 24, 36, 48, 60, 72, 84, 96, 108, 120, 132, 144, 156], DENG_ANGLES_WIDE = 24;   // v0.9.202 放寬那一回：大陸深處的大漠中間常是山，沙地在外圍
   const dengCache = new Map();
   const DENG_OUT = 40;   // 從林心灌水，走得到這麼遠的那一圈才算走得出去（不被山、水圍住）
-  function dengOut(cx, cy, seed) {
+  function dengOut(cx, cy, seed, bySea) {   // bySea（v0.9.202）：碰到外海（不是大陸的格子）也算走得出去——小塊的大漠開船就到得了
     const seen = new Set([cx + ',' + cy]), q = [[cx, cy]];
     const wk = (x, y) => { if (!contLand(x, y, seed) || zoneAt(x, y, seed)) return false; const d = DB[contTile(x, y, seed, true)]; return !!d && d.walk > 0 && d.kind !== 'water'; };
-    for (let h = 0; h < q.length; h++) { const [x, y] = q[h]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k)) continue; seen.add(k); if (!wk(nx, ny)) continue; if (Math.hypot(nx - cx, ny - cy) >= DENG_OUT) return true; q.push([nx, ny]); } }
+    for (let h = 0; h < q.length; h++) { const [x, y] = q[h]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k)) continue; seen.add(k); if (bySea && !contLand(nx, ny, seed) && !zoneAt(nx, ny, seed)) return true; if (!wk(nx, ny)) continue; if (Math.hypot(nx - cx, ny - cy) >= DENG_OUT) return true; q.push([nx, ny]); } }
     return false;
   }
   function dengOf(rg, seed) {
     if (GEN < 7 || GEN === 6 || !rg || rg.kind !== '漠' || !rg.onLand) return null;
     const key = seed + ':' + rg.id; if (dengCache.has(key)) return dengCache.get(key);
-    const well = isleWell(rg, seed), a0 = U.rand2(rg.ci, rg.cj, seed + 1951) * Math.PI * 2, th = contTheta(seed), R = DENG_R + DENG_PAD, R2 = (DENG_R + 0.5) * (DENG_R + 0.5), cand = [];
-    for (const r of DENG_RINGS) for (let i = 0; i < (r ? DENG_ANGLES : 1); i++) {
-      const a = a0 + i * Math.PI * 2 / DENG_ANGLES, cx = Math.round(rg.cx + Math.cos(a) * r), cy = Math.round(rg.cy + Math.sin(a) * r);
+    const well = isleWell(rg, seed), a0 = U.rand2(rg.ci, rg.cj, seed + 1951) * Math.PI * 2, th = contTheta(seed), R2 = (DENG_R + 0.5) * (DENG_R + 0.5);
+    // v0.9.202：第八版的紙大了，挑不到的多了（九百七十二塊裡六塊：小塊的大漠走不出四十格、大陸深處的大漠中間是山）：先照原本的規矩挑（第七版挑得到的一格不變）；
+    //   挑不到，再放寬——外海到得了也算走得出去；再不行，四周留一格就好、往外找到一百五十六格、一圈二十四個方向
+    const pick = (pad, bySea, rings, angles) => { const R = DENG_R + pad, cand = [];
+    for (const r of rings) for (let i = 0; i < (r ? angles : 1); i++) {
+      const a = a0 + i * Math.PI * 2 / angles, cx = Math.round(rg.cx + Math.cos(a) * r), cy = Math.round(rg.cy + Math.sin(a) * r);
       if (Math.hypot(cx - well.x, cy - well.y) < DENG_WELL || Math.max(Math.abs(cx), Math.abs(cy)) <= HOME_BOX + R) continue;
       let ok = true;
       for (let dy = -R; ok && dy <= R; dy++) for (let dx = -R; ok && dx <= R; dx++) {
@@ -1334,7 +1344,9 @@
       if (ok) cand.push([contVal(cx, cy, seed) - th, cx, cy]);   // 離岸多遠（大陸場高過門檻多少）
     }
     cand.sort((p, q) => q[0] - p[0]);   // 離岸最遠的先試，走得出去的才要
-    let best = null; for (const [, cx, cy] of cand) if (dengOut(cx, cy, seed)) { best = { x: cx, y: cy, id: rg.id }; break; }
+    for (const [, cx, cy] of cand) if (dengOut(cx, cy, seed, bySea)) return { x: cx, y: cy, id: rg.id };
+    return null; };
+    const best = pick(DENG_PAD, false, DENG_RINGS, DENG_ANGLES) || pick(DENG_PAD, true, DENG_RINGS, DENG_ANGLES) || pick(1, true, DENG_RINGS_WIDE, DENG_ANGLES_WIDE);
     dengCache.set(key, best); return best;
   }
   function dengAt(x, y, seed) {   // 這格在哪片鄧林的樹蔭範圍裡（沒有回 null）
@@ -2012,5 +2024,5 @@
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
   // v0.9.176（使用者定七格，DAILY〈二百五十六〉）天柱下那道縫照第一格（西頭）算的各格，往東南斜；七格以前撕開的是三格（延長不了的照舊三格，game.js 的 growCrack()）
   const RIFT = { 3: [[0, 0], [1, 0], [2, 1]], 7: [[0, 0], [1, 0], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]] }, RIFT_N = 7;
-  root.G = { RIFT, RIFT_N, STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_DEMO_OLD, GEN_NEW, GEN_KEEP, demoIsle, DEMO_SWAP, DEMO_ISLE, DEMO_RECIPES, DEMO_NOT, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, dengAt, dengOf, dengs, DENG_R, DENG_SHADE, DENG_OUT, tangCells, TANG_R, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { RIFT, RIFT_N, STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_DEMO_OLD, GEN_NEW, GEN_KEEP, GEN_KEEPS, demoIsle, DEMO_SWAP, DEMO_ISLE, DEMO_RECIPES, DEMO_NOT, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, dengAt, dengOf, dengs, DENG_R, DENG_SHADE, DENG_OUT, tangCells, TANG_R, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
