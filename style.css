@@ -1107,7 +1107,7 @@ html.rot #tp-stick { bottom: min(calc(58px + env(safe-area-inset-bottom, 0px)), 
 /* v0.9.134（docs/DAILY.md〈一百六十六〉第 7 點）按鍵列照情境：每個鍵一格，格與格之間的「 · 」畫在後一格前面；看情境的鍵（帶 data-need）平常藏著，game.js 的 keysCtx() 在 #keys 上掛 n-情境 才露出來 */
 #keys .k + .k::before { content: " · "; }
 #keys .k[data-need] { display: none; }
-#keys.n-pet .k[data-need="pet"], #keys.n-weap .k[data-need="weap"], #keys.n-farm .k[data-need="farm"], #keys.n-swap .k[data-need="swap"], #keys.n-god .k[data-need="god"], #keys.n-sling .k[data-need="sling"], #keys.n-sky .k[data-need="sky"], #keys.n-hold .k[data-need="hold"], #keys.n-sail .k[data-need="sail"] { display: inline; }
+#keys.n-pet .k[data-need="pet"], #keys.n-weap .k[data-need="weap"], #keys.n-farm .k[data-need="farm"], #keys.n-swap .k[data-need="swap"], #keys.n-god .k[data-need="god"], #keys.n-sling .k[data-need="sling"], #keys.n-sky .k[data-need="sky"], #keys.n-hold .k[data-need="hold"], #keys.n-sail .k[data-need="sail"], #keys.n-toss .k[data-need="toss"] { display: inline; }
 /* v0.9.135 試玩（docs/DAILY.md〈一百六十九〉）：試玩沒有的介面收起來——山海衣的開關、魂環與四珠、龍虎榜 */
 html.demo #totemswitch, html.demo #pause-totem-row, html.demo #jingbeads, html.demo #btn-lhb, html.demo #pause-lhb { display: none !important; }
 html.demo #soulring::before, html.demo #soulring::after, html.demo #soulring .star { display: none !important; }   /* v0.9.136 使用者回報右上角的地圖不見了：小地圖在魂環裡面，原本整個魂環收起來連小地圖一起藏掉；改成只收環（刻度、三分的色、星），小地圖留著 */
@@ -1274,6 +1274,26 @@ html.rot #touchpad.gazing #tp-more { right: calc(16px + env(safe-area-inset-righ
 #lay-bar.pos-top { top: 6px; transform: translateX(-50%); } #lay-bar.pos-bot { top: auto; bottom: 6px; transform: translateX(-50%); }
 html.layedit #touchpad, html.layedit #touchpad * { pointer-events: none !important; }
 html.layedit #tp-more button.off { display: block; }
+/* v0.9.205 調整介面拉邊改大小（src/layout.js 的 sizeTo()；使用者：「這種框也要可以拖拽邊框變寬變窄變長變矮，太窄就強制欄位換行」）：
+   選中的框四邊四角露出拉把（訊息只有左右兩個；觸控、直拿轉橫 30 點好按），拉邊改寬窄高矮、對邊不動。
+   拉過邊的那一塊掛 .lay-sz：寬照 --lay-w，再窄也有一格或一個字寬（min-content）；掛 .lay-szh 的至少 --lay-h 高（內容更高照內容：不捲、不切）。
+   裡面的格子、字照寬折行：具欄、囊的格子換行（先食後物、船的寬格照舊），按鍵說明一個鍵一段不拆開，面前、狀態列的字折行。 */
+.lay-frame.sel { z-index: 1; }
+.lay-frame .lay-h { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; display: none; touch-action: none; }
+.lay-frame.sel .lay-h { display: block; }
+.lay-frame .lay-h::after { content: ''; position: absolute; left: 6px; top: 6px; width: 12px; height: 12px; box-sizing: border-box; background: #fff; border: 2px solid #b4392a; border-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.lay-h[data-h="n"] { left: 50%; top: -2px; cursor: ns-resize; } .lay-h[data-h="s"] { left: 50%; top: calc(100% + 2px); cursor: ns-resize; }
+.lay-h[data-h="w"] { left: -2px; top: 50%; cursor: ew-resize; } .lay-h[data-h="e"] { left: calc(100% + 2px); top: 50%; cursor: ew-resize; }
+.lay-h[data-h="nw"] { left: -2px; top: -2px; cursor: nwse-resize; } .lay-h[data-h="se"] { left: calc(100% + 2px); top: calc(100% + 2px); cursor: nwse-resize; }
+.lay-h[data-h="ne"] { left: calc(100% + 2px); top: -2px; cursor: nesw-resize; } .lay-h[data-h="sw"] { left: -2px; top: calc(100% + 2px); cursor: nesw-resize; }
+@media (pointer: coarse) { .lay-frame .lay-h { width: 30px; height: 30px; margin: -15px 0 0 -15px; } .lay-frame .lay-h::after { left: 8px; top: 8px; width: 14px; height: 14px; } }
+html.rot .lay-frame .lay-h { width: 30px; height: 30px; margin: -15px 0 0 -15px; } html.rot .lay-frame .lay-h::after { left: 8px; top: 8px; width: 14px; height: 14px; }
+.lay-sz { width: var(--lay-w) !important; min-width: min-content !important; max-width: none !important; box-sizing: border-box !important; }
+.lay-sz.lay-szh { min-height: var(--lay-h) !important; }
+#toolbar.lay-sz, #bagbar.lay-sz { flex-wrap: wrap !important; align-content: flex-start; }
+:is(#keys, #msg, #status).lay-sz { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+#keys.lay-sz .k { white-space: nowrap; }
+#toasts.lay-sz .toast { max-width: 100%; box-sizing: border-box; }
 #pause-view button { min-width: 0; }
 @media (max-height: 500px) { #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 13px; } #lay-bar button { padding: 2px 8px; font-size: 13px; } }
 html.rot #lay-bar { padding: 5px 8px; gap: 4px 6px; font-size: 13px; } html.rot #lay-bar button { padding: 2px 8px; font-size: 13px; }

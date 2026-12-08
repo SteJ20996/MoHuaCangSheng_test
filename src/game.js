@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.203';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.205';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -4473,7 +4473,7 @@
       const k = $('keys'); if (!k) return;
       const p = this.player, tools = (p.tools || []).filter(Boolean), all = tools.concat((p.bag || []).filter(Boolean)), under = !!(this.under && this.under());
       const weap = tools.some(s => this.toolGroup(s.n) === 'weapon'), farm = tools.some(s => this.toolGroup(s.n) === 'farm');
-      const ctx = { pet: !this.demo() && this.ents.list.some(e => e.type === '鷹' && (e.tame || U.cheb(e.x, e.y, p.x, p.y) <= 8)), weap, farm, swap: weap && farm, god: this.hasGod(), sling: all.some(s => s.n === '彈弓'), sky: !under, under, hold: !!p.sailing || (p.hold || []).length > 0, sail: !!p.sailing };
+      const ctx = { pet: !this.demo() && this.ents.list.some(e => e.type === '鷹' && (e.tame || U.cheb(e.x, e.y, p.x, p.y) <= 8)), weap, farm, swap: weap && farm, god: this.hasGod(), sling: all.some(s => s.n === '彈弓'), sky: !under, under, hold: !!p.sailing || (p.hold || []).length > 0, sail: !!p.sailing, toss: !!(p.bag && p.bag[p.sel]) && !p.sailing && !p.swimming };   // v0.9.205 囊裡選著東西、在岸上才列「U 扔」、才有觸控的「扔」
       this.keyFlags = ctx;   // v0.9.158 觸控的情境鈕（src/touch.js）照同一組情境露出
       const sig = Object.keys(ctx).filter(n => ctx[n]).join(); if (sig === this.keysSig) return; this.keysSig = sig;
       for (const n in ctx) k.classList.toggle('n-' + n, !!ctx[n]);
@@ -8021,6 +8021,7 @@
         if (SHIP_KEYS[ev.code]) { if (p.sailing) { this.keys.add(ev.code); this.stopWalk(); } ev.preventDefault(); return; }
         if (ev.code === 'Digit7' || ev.code === 'Digit8' || ev.code === 'Digit9') { this.drawGodN(+ev.code[5] - 7); ev.preventDefault(); return; }   // v0.8.19 使用者定：7、8、9 各拿一件神兵（L、P 照舊）
         if (ev.code === 'Backspace' && ev.ctrlKey && ev.shiftKey) { if (!ev.repeat) this.openToss(); ev.preventDefault(); return; }   // v0.9.141 使用者定：扔要三鍵一起按（鍵盤 Ctrl＋Shift＋Backspace；手柄按住 L1 R1 再按 Y）
+        if ((ev.code === 'KeyU' || ev.code === 'Delete') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { if (!ev.repeat) this.openToss(); ev.preventDefault(); return; }   // v0.9.205 使用者：「請設置一個『扔掉』鍵，觸控和鍵盤和手柄都要有」——U（改得了鍵），Delete 也行；手柄十字鍵 ↓（pad.js）、觸控「扔」鈕（touch.js）都送 U；照舊先問扔多少
         if (ev.code === 'KeyB') { this.cycleHold(); ev.preventDefault(); return; }   // B：船艙換一艘（v0.8.19）   // v0.8.17 使用者定：數字鍵不再選囊；在船上 1 左 2 上 3 下 4 右開船
         switch (ev.code) {
           case 'KeyE': case 'Space': this.keys.add(ev.code); this.pressGather(); break;
@@ -8418,7 +8419,7 @@
     placeNext() {   // v0.9.147「下一步」鈕放在正上方、狀態列底下（狀態列靠右、字長時橫過正中）；toasts 跟著往下讓。用 offset 算，手機轉橫（html.rot）也照轉之前的座標
       const now = performance.now(); if (this.nextAt && now - this.nextAt < 400) return; this.nextAt = now;
       const st = $('status'), tr0 = $('topright'), bn = $('btn-next'); if (!st || !tr0) return;
-      let y = Math.round(tr0.offsetTop + st.offsetTop + st.offsetHeight + 6), x = 0;
+      let y = Math.round((st.style.position === 'fixed' ? st.offsetTop : tr0.offsetTop + st.offsetTop) + st.offsetHeight + 6), x = 0;   // v0.9.205 玩家在調整介面挪過、拉過邊的狀態列是 fixed，offsetTop 已經是版面上的位置，不再加右上那一列的
       // v0.9.148（審查⑲）窄的畫面（直拿、視窗不到約 540 寬）：正中那一段碰到五條就往右讓、碰到經珠就往下讓（量法照 placeBars，轉橫照轉之前的座標）
       if (bn && bn.getClientRects().length) {
         const rot = document.documentElement.classList.contains('rot'), W = window.innerWidth, Wl = rot ? window.innerHeight : W;

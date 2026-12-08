@@ -14,7 +14,7 @@
 // v0.9.183 使用者選乙：怎麼排都還壓到東西（score 的 o：鈕與鈕、鈕與介面、「面前」那一行壓到，或出畫面；離人近不算）時，再試把不常用的情境鈕
 // （TOUCH.RARE：神、彈、艙、餵，露著的兩顆以上）收進一顆「⋯」（TOUCH.fold），收了以後壓到的少一成以上才收；空間夠的畫面一律不收。小鈕伸出畫面的排法一律不用（點不到）。
 // 觀星（只剩「低頭」）、調整介面開著、觸控鈕收著時不排。
-// v0.9.185 使用者選乙（最小的手機放大字擺不下）：字級選 115%／130% 時，先照最壞的情形（十顆情境鈕全亮）一級一級試（worst()），擺不下就讓畫面四周的介面
+// v0.9.185 使用者選乙（最小的手機放大字擺不下）：字級選 115%／130% 時，先照最壞的情形（十一顆情境鈕全亮；v0.9.205 多了扔）一級一級試（worst()），擺不下就讓畫面四周的介面
 // 只放大到擺得下的那一級（XIEYI_TEXT.hud()；說話、提示、面板照選的）；換了畫面大小、方向、語言、字級才重試（capKey()）。之後真的排完還壓到（不算玩家自己挪的鈕），
 // 再降一級、不往回升（同一個畫面裡字不會忽大忽小）。差兩三點才放得下時，情境小鈕之間的間距收窄（GAP_TIGHT）。
 (function () {
@@ -113,7 +113,7 @@
   function rowLines() {   // 底下那排（#bottom > .rowline）照子元素的高低分成幾行（具欄一行、囊一行……），回每一行的框；玩家挪過、收著就回 null
     const rl = document.querySelector('#bottom > .rowline'); if (!rl || !seen(rl) || placed(rl)) return null;
     const lines = [];
-    for (const b of [...rl.children].filter(seen).map(vr).filter(b => b[2] - b[0] > 1).sort((a, c) => a[1] - c[1])) {
+    for (const b of [...rl.children].filter(e => seen(e) && !placed(e)).map(vr).filter(b => b[2] - b[0] > 1).sort((a, c) => a[1] - c[1])) {   // v0.9.205 玩家挪過、拉過邊的具欄或囊不在這一排了（另算 m.fixed）
       const L = lines.find(l => Math.min(l[3], b[3]) - Math.max(l[1], b[1]) > (b[3] - b[1]) / 2);
       if (L) { L[0] = Math.min(L[0], b[0]); L[1] = Math.min(L[1], b[1]); L[2] = Math.max(L[2], b[2]); L[3] = Math.max(L[3], b[3]); } else lines.push(b.slice());
     }
@@ -324,11 +324,11 @@
   const lang = () => (window.EN && window.EN.lang) || '';
   function capKey() {   // 換了這幾樣才重試：畫面大小、方向、語言、選的字級、玩家挪過的鈕、具欄與囊幾格、在紙的哪一面（第二章下到紙背，狀態列多一段，右上那一列整個往下挪）
     const [W, H] = viewSize(), q = (s) => document.querySelectorAll(s).length, g = window.XIEYI && window.XIEYI.game, under = g && typeof g.under === 'function' && g.under() ? 1 : 0;
-    const lay = [...document.querySelectorAll('[data-lay]')].map(e => (e.id || e.dataset.k || e.className) + (e.style.position === 'fixed' ? '@' + e.style.left + ',' + e.style.top : '') + (e.style.scale || '') + (e.classList.contains('lay-hide') ? '-' : '')).join(',');
+    const lay = [...document.querySelectorAll('[data-lay]')].map(e => (e.id || e.dataset.k || e.className) + (e.style.position === 'fixed' ? '@' + e.style.left + ',' + e.style.top : '') + (e.style.scale || '') + (e.classList.contains('lay-hide') ? '-' : '') + (e.style.getPropertyValue('--lay-w') || '') + (e.style.getPropertyValue('--lay-h') || '')).join(',');   // v0.9.205 拉過邊的寬高也算
     return [Math.round(W), Math.round(H), HTML.classList.contains('rot') ? 1 : 0, lang(), window.XIEYI_TEXT ? XIEYI_TEXT.pref() : 100, q('#bagbar .slot'), q('#toolbar .slot'), lay, under, HTML.classList.contains('hud2') ? 1 : 0].join('|');   // v0.9.200 精簡介面：四周的介面變小，字級可能放得大一級
   }
-  // 這一級擺不擺得下：照現在這幾顆情境小鈕排一次，再把藏著的（不算玩家在調整介面收起來的）全露出來排一次（十顆全亮），「面前」照 MSG_TRY 每一種都試；
-  // 回看得出來的壓到（不算玩家自己挪的）。鈕少的時候排版器會把「面前」排寬、往上長到衣甲那排，不比十顆全亮好擺，所以兩種都要試。同一個工作裡做完，畫面不會閃
+  // 這一級擺不擺得下：照現在這幾顆情境小鈕排一次，再把藏著的（不算玩家在調整介面收起來的）全露出來排一次（十一顆全亮），「面前」照 MSG_TRY 每一種都試；
+  // 回看得出來的壓到（不算玩家自己挪的）。鈕少的時候排版器會把「面前」排寬、往上長到衣甲那排，不比十一顆全亮好擺，所以兩種都要試。同一個工作裡做完，畫面不會閃
   function worst() {
     const hid = [...document.querySelectorAll('#tp-more > button.off')].filter(b => b.dataset.k && b.dataset.k !== 'Fold');
     let o = 0, shown = false;
@@ -366,7 +366,7 @@
   function schedule() { if (S.pending) return; S.pending = true; requestAnimationFrame(() => requestAnimationFrame(run)); }
   function sig() {   // 便宜的指紋：變了才重排（TOUCH.tick 每 0.15 息問一次）
     const [W, H] = viewSize(), pad = $('touchpad'), q = (s) => document.querySelectorAll(s).length, vis = (id) => (seen($(id)) ? 1 : 0);
-    const lay = [...document.querySelectorAll('[data-lay]')].map(e => (e.id || e.dataset.k || e.className) + (e.style.position === 'fixed' ? '@' + e.style.left + ',' + e.style.top : '') + (e.style.scale || '')).join(',');
+    const lay = [...document.querySelectorAll('[data-lay]')].map(e => (e.id || e.dataset.k || e.className) + (e.style.position === 'fixed' ? '@' + e.style.left + ',' + e.style.top : '') + (e.style.scale || '') + (e.style.getPropertyValue('--lay-w') || '') + (e.style.getPropertyValue('--lay-h') || '')).join(',');
     return [Math.round(W), Math.round(H), HTML.classList.contains('rot') ? 1 : 0, (window.EN && window.EN.lang) || '', pad && pad.classList.contains('hidden') ? 0 : 1, pad && pad.classList.contains('gazing') ? 1 : 0,
       HTML.classList.contains('layedit') ? 1 : 0, [...document.querySelectorAll('#tp-more > button:not(.off)')].map(b => b.dataset.k).filter(k => k !== 'Fold').join(','), q('#bagbar .slot'), q('#toolbar .slot'), vis('bars'), vis('bars-top'), vis('debuffs'), vis('hold'), q('#companions > *'),
       EXTRA.map(x => (seen(document.querySelector(x)) ? 1 : 0)).join(''), lay, fsK(), Math.round((S.msgWide || 0) / 24), trBottom(), HTML.classList.contains('hud2') ? 1 : 0].join('|');   // v0.9.200 精簡介面開關（攤開那一塊不算：攤開只是暫時浮在上面）   // v0.9.184 字級、看過最寬的「面前」（每寬 24 點重排一次）、右上那一列的底（v0.9.185）

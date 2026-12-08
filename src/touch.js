@@ -11,10 +11,10 @@
   // 睡、捉常駐；其餘照按鍵列的情境（game.js 的 keysCtx() 寫 g.keyFlags）：帶武器才有「武」、農具才有「農」、兩樣都有才有「換」、
   // 神兵、彈弓、船艙、附近有鷹才有「餵」；紙上（不在紙背）才有「天」。觀星時只留「天」（寫成「低頭」），點了回神。行船照舊推搖桿開船。
   const MORE = [['KeyR', '睡', 'Sleep', '眠る', ''], ['Equal', '捉', 'Catch', '捕る', ''], ['KeyP', '武', 'Weap', '武器', 'weap'], ['KeyO', '農', 'Tool', '農具', 'farm'], ['Slash', '換', 'Swap', '替え', 'swap'],
-    ['KeyL', '神', 'God', '神', 'god'], ['KeyY', '彈', 'Sling', 'パチンコ', 'sling'], ['KeyT', '天', 'Sky', '空', 'sky'], ['KeyB', '艙', 'Hold', '船倉', 'hold'], ['KeyQ', '餵', 'Feed', '餌', 'pet']];
+    ['KeyL', '神', 'God', '神', 'god'], ['KeyY', '彈', 'Sling', 'パチンコ', 'sling'], ['KeyT', '天', 'Sky', '空', 'sky'], ['KeyB', '艙', 'Hold', '船倉', 'hold'], ['KeyQ', '餵', 'Feed', '餌', 'pet'], ['KeyU', '扔', 'Drop', '捨て', 'toss']];   // v0.9.205 扔：囊裡選著東西、在岸上才有（g.keyFlags.toss）
   // v0.9.183 使用者選乙（〈二百六十二〉第四節）：小畫面上照畫面排也排不開時，不常用的情境鈕（神、彈、艙、餵）收進一顆「⋯」，點一下才在它上面攤開一排，
   // 按了其中一顆或點別處就收回；收不收由 src/fit.js 照量到的空間定（TOUCH.fold），玩家在調整介面挪過的那一顆不收。調整介面開著時全部露出、沒有「⋯」。
-  const RARE = ['KeyL', 'KeyY', 'KeyB', 'KeyQ'], POP_LIFE = 6000;
+  const RARE = ['KeyL', 'KeyY', 'KeyB', 'KeyQ', 'KeyU'], POP_LIFE = 6000;   // v0.9.205 扔也是不常用的
   const S = { held: new Set(), btn: new Map(), stick: null, shown: false, flags: '', fold: [], pop: false, popAt: 0, h2: '', h2At: 0 };
   const $ = (id) => document.getElementById(id);
   const T = (zh, en, ja) => (window.tr ? window.tr(zh, en, ja) : zh);
