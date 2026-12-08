@@ -1,6 +1,6 @@
 // v0.10.48 自查：紙背三塊走不走得通（ch2/plates.js 動到生成時跑）
 // 照 back.js 的 layout() 排要地（若木之根、三角的結；地縫照共工地界的鏡像取近似，差幾格），把兩道關都當開著，
-// 從地縫灌水，查走不走得到：三個大廳、兩道關、東北／東南／西南的結、各塊的若木之根。
+// 從地縫灌水，查走不走得到：三個大廳、兩道關、東北／東南／西南的結、各塊的若木之根；v0.10.118 起另查每個結在同一塊紙上有一棵若木（不在骨裡、走得到）。
 // 用法：node scripts/ch2-reach.mjs [幾個種子，預設 12] [從哪個種子起，預設 1]；有一個走不通就以 1 結束。
 // 原本（v0.10.39–v0.10.47）寬道畫過骨就斷，十六個種子有七個從地縫走不到關或結。
 import fs from 'fs';
@@ -37,8 +37,10 @@ for (let seed = s0; seed < s0 + n; seed++) {
   for (const gt of B.gates) out['g' + gt.a + '-' + gt.b] = reach([gt.x, gt.y], 4);
   for (const k in knots) out[k] = reach(knots[k], 3);
   const rs = roots.filter(r => B.shapeAt(r[0], r[1]) !== 'bone'), rr = rs.filter(r => reach(r, 3)).length;
+  const far = [];   // v0.10.118 結的那棵若木（back.js 的 layout()）：要在同一塊紙上、不在骨裡，而且走得到；3600 的紙上記下最遠的
+  for (const k in knots) { const [x, y] = knots[k], pk = B.plateAt(x, y); let best = null, bd = Infinity; for (const r of roots) { if (B.plateAt(r[0], r[1]) !== pk || B.isBone(r[0], r[1])) continue; const d = Math.hypot(r[0] - x, r[1] - y); if (d < bd) { bd = d; best = r; } } out['root' + k] = !!best && reach(best, 3); if (best) far.push(k + ' ' + Math.round(bd)); }
   const good = Object.values(out).every(Boolean); if (!good) bad++;
-  console.log((good ? 'ok  ' : 'BAD ') + seed, JSON.stringify(Object.fromEntries(Object.entries(out).filter(([, v]) => !v))), 'roots ' + rr + '/' + rs.length, (Date.now() - t0) + 'ms');
+  console.log((good ? 'ok  ' : 'BAD ') + seed, JSON.stringify(Object.fromEntries(Object.entries(out).filter(([, v]) => !v))), 'roots ' + rr + '/' + rs.length, 'knot→root ' + far.join(' '), (Date.now() - t0) + 'ms');
 }
 console.log(bad ? 'FAILED ' + bad + ' of ' + n : 'ALL ' + n + ' PASSED');
 process.exit(bad ? 1 : 0);

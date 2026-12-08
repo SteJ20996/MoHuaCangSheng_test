@@ -62,7 +62,7 @@
   const been = (g) => !!(g.ch2 && g.player.ch2 && g.player.ch2.been);
   if (!G.RECIPES.some(r => r.id === 'tafu')) G.RECIPES.push(
     { id: 'tafu', out: '符紙', n: 2, need: { '拓片': 1 }, sta: 2, cat: '材料', ch2: true, when: (g) => been(g) && g.count('拓片') > 0, title: '拓片抄符紙', enTitle: 'Talisman sheets from a rubbing', jaTitle: '拓片から符紙',
-      note: '拓片一張抄成兩張符紙：紙背也有傳送用的紙', enNote: 'One rubbing makes two talisman sheets: travel paper from under the paper', jaNote: '拓片一枚で符紙二枚：紙の裏でも転送の紙が手に入る' },
+      note: '拓片一張抄成兩張符紙：紙背也有遁用的紙', enNote: 'One rubbing makes two talisman sheets: travel paper from under the paper', jaNote: '拓片一枚で符紙二枚：紙の裏でも遁の紙が手に入る' },
     { id: 'yunnang', out: '蕓囊', n: 1, need: { '蕓': 3, '麻布': 1 }, sta: 2, cat: '材料', ch2: true, when: been,
       note: '帶在囊裡，蠹不近身', enNote: 'Carried in your bag, it keeps bookworms away', jaNote: '袋に入れておけば紙魚が寄ってこない' },
     { id: 'cheng', out: '撐', n: 1, need: { '柱石': 2, '木': 1 }, sta: 4, cat: '居所', ch2: true, when: been,
