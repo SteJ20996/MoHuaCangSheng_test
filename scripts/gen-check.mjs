@@ -93,6 +93,43 @@ function gen8Probs(seed, probs) {
   ringStat.n += ring; ringStat.five = (ringStat.five || 0) + (kinds.size === 5 ? 1 : 0);   // 五種都有（整張紙的五種另由 siteFix 保證、底下「外島」那一項查）；外圈只有三十塊上下，缺一種火山（一成四）偶爾會有，不算錯
   if (ring < 10 || kinds.size < 4) probs.push('外圈陸上的地域只有 ' + ring + ' 塊、' + [...kinds].join('') + ' 幾種');
 }
+// v0.9.203 遁門（第八版）：陸上每個地域（中心在陸上的）一棵、走得出去（四十格或碰到外海）；岸邊的海津最多三十處、兩兩至少 GATE_SEA_MIN，
+//   站的那一格是走得上去的陸地（不是灘）、面前的三乘三都是海（放得下船）、津就在站的那一格旁邊；名字照種子排好、都是古籍地名、不重複
+const gateStat = { land: [], shore: [], ring: [], ringLand: [], ringStuck: 0, far: 0, named: [] };
+function gate8Probs(seed, gs, probs) {
+  const IN = Math.ceil(G.WORLD_R / G.ISLE_CELL), sites = [];
+  for (let cj = -IN; cj < IN; cj++) for (let ci = -IN; ci < IN; ci++) { const st = G.siteAt(ci, cj, seed); if (st.onLand) sites.push(st); }
+  const land = gs.filter(g => g.type === 'land' && !g.home && !g.ring), shore = gs.filter(g => g.type === 'shore'), ring = gs.filter(g => g.ring);
+  gateStat.land.push(land.length); gateStat.shore.push(shore.length); gateStat.ring.push(ring.length); gateStat.named.push(G.massTop(seed).size);
+  const ringLand = ring.filter(g => g.type === 'land'); gateStat.ringLand.push(ringLand.length); gateStat.far += (G.gateNet(seed).skip || {}).far || 0;
+  const wk = (t) => DB[t] && DB[t].walk > 0 && DB[t].kind !== 'water';
+  const outOk = (x0, y0) => { const seen = new Set([x0 + ',' + y0]), q = [[x0, y0]];   // 灌水：走得出四十格，或碰到外海（不是大陸、不是地界的水）
+    for (let h = 0; h < q.length; h++) { const [x, y] = q[h]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k)) continue; seen.add(k); const t = G.baseTile(nx, ny, seed); if (wet(t) && !G.contLand(nx, ny, seed) && !G.zoneAt(nx, ny, seed)) return true; if (!wk(t)) continue; if (Math.hypot(nx - x0, ny - y0) >= 40) return true; q.push([nx, ny]); } }
+    return false; };
+  const ringOut = new Map(ringLand.map(g => [g.id, outOk(g.x + 1, g.y)])); for (const g of ringLand) if (!ringOut.get(g.id)) gateStat.ringStuck++;   // 地界外那一圈落在陸上的（照第七版以前的擺法），走不出去的只記數
+  for (const st of sites) { const g = land.concat(ringLand.filter(o => ringOut.get(o.id))).find(o => G.regionAt(o.x, o.y, seed).id === st.id); if (!g) { probs.push('陸上的地域 ' + st.id + ' 沒有遁門'); continue; } }   // 地界外那一圈落在這個地域的陸上、走得出去，也算這個地域的那一棵
+  for (const g of land) {
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; if (!wk(G.natTile(g.x + i, g.y + j, seed))) { probs.push('遁門 ' + g.id + ' 四周有走不上去的格子'); i = j = 2; } }
+    if (!wk(G.natTile(g.x, g.y, seed))) probs.push('遁門 ' + g.id + ' 擺在「' + G.natTile(g.x, g.y, seed) + '」上');
+    if (!outOk(g.x + 1, g.y)) probs.push('遁門 ' + g.id + ' 走不出去');
+  }
+  if (shore.length > G.GATE_SHORE_MAX) probs.push('海津有 ' + shore.length + ' 處（最多 ' + G.GATE_SHORE_MAX + '）');
+  if (!shore.length) probs.push('沒有岸邊的海津');
+  for (const g of shore) {
+    const [sx, sy] = g.stand, [fx, fy] = g.face, ts = G.natTile(sx, sy, seed);
+    if (Math.abs(fx) + Math.abs(fy) !== 1 || Math.max(Math.abs(sx - g.x), Math.abs(sy - g.y)) !== 1) probs.push('海津 ' + g.id + ' 站的地方或面向不對');
+    if (!wk(ts) || ts === '灘') probs.push('海津 ' + g.id + ' 站的那一格是「' + ts + '」');
+    if (!wk(G.natTile(g.x, g.y, seed)) || G.baseTile(g.x, g.y, seed) !== '津') probs.push('海津 ' + g.id + ' 不在岸上的陸地（' + G.natTile(g.x, g.y, seed) + '）');
+    let wet9 = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const t = G.natTile(sx + 2 * fx + i, sy + 2 * fy + j, seed); if (t === '淼' || t === '水') wet9++; }
+    if (wet9 < 9) probs.push('海津 ' + g.id + ' 面前三乘三只有 ' + wet9 + ' 格是海（放不下船）');
+    if (!outOk(sx - fx, sy - fy) && !outOk(sx, sy)) probs.push('海津 ' + g.id + ' 從岸上走不出去');
+    for (const o of shore) if (o !== g && o.id < g.id && Math.hypot(o.x - g.x, o.y - g.y) < G.GATE_SEA_MIN) probs.push('海津 ' + o.id + '、' + g.id + ' 太近');
+  }
+  if (gs.some(g => g.type === 'sea' && !g.ring)) probs.push('還有擺在海上的海津（地界外那一圈以外）');
+  { const N = G.gateNames(seed), P = G.namePools(seed), vals = [];
+    for (const g of gs) { if (g.home || g.ring) continue; const nm = N[g.id], pool = g.type === 'land' ? 'land' : 'sea'; if (!nm) { probs.push('遁門 ' + g.id + ' 沒排名字'); continue; } vals.push(nm); if (G.NAME_LIST[pool].indexOf(nm) < 0 || P[pool].indexOf(nm) < 0) probs.push('遁門 ' + g.id + ' 的名字「' + nm + '」不在' + pool + '那一池'); }
+    if (new Set(vals).size !== vals.length) probs.push('遁門的名字有重複'); }
+}
 function gen3Probs(seed, probs) {   // v0.8.27 第三版：陸地比例（不連外海、二百格以下的小水算陸）、陸塊、傳送點網、地域
   const ST = 10, W = Math.ceil(2 * G.WORLD_R / ST), wt = new Uint8Array(W * W), lab = new Int32Array(W * W), q = new Int32Array(W * W);
   for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) wt[j * W + i] = wet(G.natTile(-G.WORLD_R + i * ST, -G.WORLD_R + j * ST, seed)) ? 1 : 0;
@@ -107,17 +144,20 @@ function gen3Probs(seed, probs) {   // v0.8.27 第三版：陸地比例（不連
   if (big.length < 5) probs.push('' + G.MASS_MIN + ' 格以上的陸塊只有 ' + big.length + ' 塊');
   const gs = G.gateNet(seed).list; landStat.gates = (landStat.gates || 0) + gs.length;
   if (!gs.some(g => g.home)) probs.push('原點附近沒有傳送點');
+  if (gen >= 8) gate8Probs(seed, gs, probs); else {   // v0.9.203 第八版的遁門另查（一個地域一棵、海津在岸邊）；第七版以前照舊查間距
   let pair = 0, far = 0;
   for (const a of gs) { let nd = Infinity; for (const b of gs) if (a !== b) { const d = Math.hypot(a.x - b.x, a.y - b.y); nd = Math.min(nd, d); if (a.id < b.id && d < (a.type === 'sea' && b.type === 'sea' ? G.GATE_SEA_MIN : G.GATE_LAND_MIN)) pair++; }
     if (nd > (a.type === 'sea' ? G.GATE_SEA_MAX : G.GATE_LAND_MAX)) far++;
     const t = G.natTile(a.x, a.y, seed); if (a.type === 'land' ? !walk(t) : t !== '淼' && t !== '水') probs.push('傳送點 ' + a.id + ' 擺在「' + t + '」上');
     if (a.type === 'land' && !a.home) { const m = G.massAt(a.x, a.y, seed); if (!m || m.area <= G.MASS_MIN) probs.push('傳送點 ' + a.id + ' 不在一千二百格以上的陸塊上'); } }
   if (pair) probs.push(pair + ' 對傳送點太近');
-  if (far) probs.push(far + ' 個傳送點最近的一個太遠');
+  if (far) probs.push(far + ' 個傳送點最近的一個太遠'); }
   for (const z of G.zones(seed)) { const T = G.zoneTerr(z), n = gs.filter(g => { const d = Math.hypot(g.x - z.x, g.y - z.y); return d >= T && d <= T + G.GATE_RING; }).length; if (n < 1 || n > G.GATE_RING_MAX) probs.push('「' + z.name + '」外圈有 ' + n + ' 個傳送點'); if (gs.some(g => Math.hypot(g.x - z.x, g.y - z.y) < T)) probs.push('「' + z.name + '」的地界裡有傳送點'); }
   { const P = G.namePools(seed), all = P.mass.concat(P.land, P.sea);   // v0.8.28 地名池：陸塊、陸上、海上各比這張紙上要取名的多，三池不重複
     for (const k of ['mass', 'land', 'sea']) if (P[k].length < P.counts[k] + 12) probs.push('地名池「' + k + '」' + P[k].length + ' 個，要取名的有 ' + P.counts[k] + ' 個');
-    if (new Set(all).size !== all.length) probs.push('地名池有重複的名字'); }
+    if (new Set(all).size !== all.length) probs.push('地名池有重複的名字');
+    if (gen >= 8) { for (const k of ['mass', 'land', 'sea']) if (P[k].some(n => G.NAME_LIST[k].indexOf(n) < 0)) probs.push('地名池「' + k + '」有不是古籍地名的（字頭配字尾）');   // v0.9.203
+      if (P.counts.mass !== G.massTop(seed).size || P.counts.mass > G.MASS_TOP) probs.push('要取名的陸塊 ' + P.counts.mass + ' 塊（只取最大的 ' + G.MASS_TOP + ' 塊）'); } }
   const rg = G.isles(seed); if (!rg.some(i => i.kind === '火')) probs.push('沒有火山的地域（畢方）'); if (!rg.some(i => i.cx < -300)) probs.push('西邊沒有陸上的地域（鑿齒）');
 }
 let dengStat = { n: 0, tang: 0, wells: 0, depth: 0 };
@@ -200,6 +240,7 @@ if (Math.abs(ratio - 1.45) > 0.05) { bad++; console.log('陸地平均多了 ' + 
 console.log('v0.8.4 四方地界：壓到外島的 ' + zoneStat.forced + ' 處；不周山平均併進 ' + (zoneStat.merged / N).toFixed(2) + ' 座外島');
 console.log('v0.8.25 龍淵小礁：平均 ' + ((zoneStat.reefs || 0) / N).toFixed(2) + ' 個');
 if (gen === 8) console.log('v0.9.202 第八版：外圈（2400 那塊以外）陸上的地域平均 ' + (ringStat.n / N).toFixed(1) + ' 塊（五種都有的 ' + (ringStat.five || 0) + ' 張）；這一版一座平均 ' + ((Date.now() - t0) / N / 1000).toFixed(2) + ' 秒（含整座島的檢查）'); ringStat.n = 0; ringStat.five = 0;
+if (gen === 8 && gateStat.land.length) { const rg = (a) => Math.min(...a) + '–' + Math.max(...a) + '（平均 ' + (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) + '）'; console.log('v0.9.203 遁門：陸上（一個地域一棵）' + rg(gateStat.land) + '、岸邊的海津 ' + rg(gateStat.shore) + '、地界外一圈 ' + rg(gateStat.ring) + '（落在陸上的 ' + rg(gateStat.ringLand) + '，其中走不出去的共 ' + gateStat.ringStuck + ' 處）；照稀疏的幾圈挑不到、一格一格找的地域共 ' + gateStat.far + ' 塊；要取名的陸塊 ' + rg(gateStat.named)); for (const k in gateStat) gateStat[k] = []; }
 if (gen >= 7) console.log('v0.9.201 大漠：陸上的大漠地域 ' + dengStat.n + ' 塊，都查了鄧林；保證有的綠洲 ' + dengStat.wells + ' 處，池邊有沙棠的 ' + dengStat.tang + ' 處'); dengStat = { n: 0, tang: 0, wells: 0, depth: 0 };
 console.log('v0.8.26 整張紙的陸地：平均 ' + (landStat.share / N * 100).toFixed(1) + '%；孤嶼平均 ' + Math.round(landStat.sk / N) + ' 座' + (gen >= 3 ? '；v0.8.27 ' + G.MASS_MIN + ' 格以上的陸塊平均 ' + (landStat.masses / N).toFixed(1) + ' 塊、傳送點平均 ' + (landStat.gates / N).toFixed(1) + ' 個' : ''));
 }

@@ -392,11 +392,12 @@
       else if (now >= S.tossRep.t) { S.tossRep.t = now + 70; if (g && g.tossStep) g.tossStep(d); }
     }
     if (pan) { const v = dir8(st.lx, st.ly, st.dz, null); repeatDir(v === null ? null : SEC_V[v], now, (vv, rep) => { for (const c of ARROWS(vv)) send('keydown', c, rep); for (const c of ARROWS(vv)) send('keyup', c); });
-      if (st.dx || st.dy) { if (S.rep.d !== st.dx + ',' + st.dy) { S.rep.d = st.dx + ',' + st.dy; nav(scope, [st.dx, st.dy]); } } else S.rep.d = ''; }
+      if (st.dx || st.dy) { if (S.rep.d !== st.dx + ',' + st.dy) { S.rep.d = st.dx + ',' + st.dy; const g = game(); if (!(id === 'map' && g && !g.guideOn && g.mapPickStep && g.mapPickStep(st.dx, st.dy))) nav(scope, [st.dx, st.dy]); } } else S.rep.d = ''; }   // v0.9.203 大地圖：十字鍵在點亮過的遁門之間跳（指路開著照舊挪焦點）
     else { const v = moveVec(st, true); repeatDir(v ? (v[0] && v[1] ? [v[0], 0] : v) : null, now, (vv) => nav(scope, vv)); }
     if (Math.abs(st.ry) > 0.3 && id !== 'toss') scrollPanel(scope, st.ry * 16);
-    if (e.a === 1) { if (S.focus && scope.contains(S.focus)) activate(S.focus); else tap('Enter'); }
-    if (e.b === 1) { if (id === 'padmenu') closeMenu(); else if (id === 'padset') closePadset(); else tap('Escape'); }
+    const gm = id === 'map' ? game() : null;   // v0.9.203 大地圖選了一處遁門：A 遁、B 不遁
+    if (e.a === 1) { if (gm && gm.mapPick) gm.dunGo(); else if (S.focus && scope.contains(S.focus)) activate(S.focus); else tap('Enter'); }
+    if (e.b === 1) { if (gm && gm.mapPick) gm.mapPickClear(); else if (id === 'padmenu') closeMenu(); else if (id === 'padset') closePadset(); else tap('Escape'); }
     if (e.plus === 1) { if (id === 'padmenu') closeMenu(); else if (id === 'padset') closePadset(); else tap('Escape'); }
     if (id === 'map') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.minus === 1) tap('KeyM'); if (e.x === 1) tap('KeyG'); return; }
     if (id === 'xie') { if (e.l === 1) tap('Minus'); if (e.r === 1) tap('Equal'); if (e.y === 1) tap('KeyY'); if (e.x === 1) tap('KeyT'); return; }

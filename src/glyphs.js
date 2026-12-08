@@ -61,7 +61,7 @@
     '木': { s: 4, walk: 0.8, kind: 'plant', flam: 0.6, ink: INK.plant, yield: { '木': 1 }, time: 1.4, fast: '斧', regrow: 180, place: true, flavor: '一棵樹。斧伐之快一倍。', enFlavor: 'A tree. An axe fells it twice as fast.' },
     '果': { s: 8, walk: 1.0, kind: 'plant', flam: 0.6, ink: INK.red, yield: { '果': 2 }, time: 0.8, to: '木', regrow: 210, place: true, food: { eat: 20, side: true }, flavor: '野果樹。摘之可食；果在囊裡放過十五夜會醉。', enFlavor: 'A wild fruit tree. Its fruit is good to eat; fruit kept in your bag for fifteen nights ferments.' },
     '竹': { s: 6, walk: 0.7, kind: 'plant', flam: 0.7, ink: INK.plant, yield: { '竹': 2 }, time: 1.2, fast: '斧', regrow: 180, place: true, flavor: '竹。可為筏、可為魚梁。', enFlavor: 'Bamboo. Makes rafts and fish weirs.' },
-    '柘': { s: 9, walk: 0.8, kind: 'plant', flam: 0.6, ink: '#4d6a2c', yield: { '柘葉': 2 }, time: 0.8, pluck: 'zhe', flavor: '柘樹。桑字是扶桑傳送點用的，養蠶就用柘：《齊民要術·種桑柘》說柘葉餵的蠶，絲作琴瑟的弦，聲音勝過尋常的絲。春分到霜降面向按 E 摘葉，一棵一日一回；清明到芒種，葉上偶爾有野蠶。', enFlavor: 'A silkthorn tree. Here silkworms feed on silkthorn, not mulberry: the Qimin Yaoshu says silk from silkthorn-fed worms makes qin and se strings that sound finer than ordinary silk. From Spring Equinox to Frost’s Descent, face it and press E to pick leaves, once a day per tree; from Clear and Bright to Grain in Ear there are sometimes wild silkworms on the leaves.' },
+    '柘': { s: 9, walk: 0.8, kind: 'plant', flam: 0.6, ink: '#4d6a2c', yield: { '柘葉': 2 }, time: 0.8, pluck: 'zhe', flavor: '柘樹。桑字是扶桑遁門用的，養蠶就用柘：《齊民要術·種桑柘》說柘葉餵的蠶，絲作琴瑟的弦，聲音勝過尋常的絲。春分到霜降面向按 E 摘葉，一棵一日一回；清明到芒種，葉上偶爾有野蠶。', enFlavor: 'A silkthorn tree. Here silkworms feed on silkthorn, not mulberry: the Qimin Yaoshu says silk from silkthorn-fed worms makes qin and se strings that sound finer than ordinary silk. From Spring Equinox to Frost’s Descent, face it and press E to pick leaves, once a day per tree; from Clear and Bright to Grain in Ear there are sometimes wild silkworms on the leaves.' },
     '茶': { s: 10, walk: 0.8, kind: 'plant', flam: 0.5, ink: '#3c6a3e', yield: { '茶芽': 3 }, time: 0.8, pluck: 'tea', flavor: '野茶。「茶者，南方之嘉木也。」（陸羽《茶經·一之源》）長在山腳的草坡上。春分到霜降面向按 E 採芽，採過的五日後再發；春茶（春分到穀雨）一回三芽、明前（清明以前）四芽，立夏以後一芽。', enFlavor: 'A wild tea bush. 「茶者，南方之嘉木也。」 — “Tea is a fine tree of the south.” (Lu Yu, The Classic of Tea) It grows on grassy slopes at the foot of mountains. From Spring Equinox to Frost’s Descent, face it and press E to pick buds; a picked bush sprouts again after five days. Spring tea (Spring Equinox to Grain Rain) gives three buds a picking (four before Clear and Bright), and from Start of Summer on just one.' },
     '林': { s: 8, walk: 0.6, kind: 'plant', flam: 0.7, ink: INK.forest, yield: { '木': 2 }, time: 2.4, fast: '斧', regrow: 180, flavor: '雙木成林。', enFlavor: 'Two trees make a grove.' },
     '森': { s: 12, walk: 0.5, kind: 'plant', flam: 0.8, ink: INK.forest, yield: { '木': 3 }, time: 3.4, fast: '斧', regrow: 240, flavor: '三木成森，虎豹踞其中。', enFlavor: 'Three trees make a deep forest, where tigers and leopards lurk.' },
@@ -114,9 +114,10 @@
     '罅': { s: 17, walk: 0, kind: 'object', ink: INK.black, flavor: '天柱下的地縫：共工撞斷天柱，柱腳在紙上撕開一道縫，往紙的背面去。另一截地維垂在縫裡，看不見底。', enFlavor: 'The rift beneath the Pillar of Heaven: when Gonggong broke the pillar, its foot tore a gap in the paper leading to the back. The other length of the cord of the earth hangs down into it; you cannot see the bottom.' },
     '樁': { s: 15, walk: 0, kind: 'object', ink: INK.black, flavor: '天柱的斷樁：撐天的柱子在這裡斷了，只剩一截插在不周山的盆地正中，斷口參差。', enFlavor: 'The stump of the Pillar of Heaven: the pillar that held up the sky broke here, and only this jagged length is left standing in the middle of the basin on Buzhou Mountain.' },
     '燐': { s: 16, walk: 1, kind: 'ground', ink: '#b8923a', light: 1.6, faint: true, lightC: [232, 201, 122], flavor: '天柱下那塊碑四周的幾點淡金的光，風吹不滅。《淮南子·氾論訓》：「老槐生火，久血為燐，人弗怪也。」這裡的，像是很久以前那一仗留下的。照不遠，魄也不怕它；拿不走。', enFlavor: 'A few pale gold glimmers ringed round the stele beneath the Pillar of Heaven; no wind puts them out. The Huainanzi says 「老槐生火，久血為燐，人弗怪也」 — “old pagoda trees give off fire, long-spilt blood turns to will-o’-the-wisp, and no one finds it strange.” These look as if they were left by that battle long ago. They light only a little, wraiths do not fear them, and they cannot be taken.' },   // v0.9.142 使用者定（〈一百七十六〉乙）：斃了共工以後碑四周八點；faint：不算燈（魄、霧、睡覺都不認），只給一點光
-    '桑': { s: 10, walk: 0, kind: 'object', ink: '#3a7a52', flavor: '扶桑（傳送點）：「湯谷上有扶桑，十日所浴。」（《山海經·海外東經》）東邊地界外那一圈的傳送點，一開始就立在那裡，走到三格內就點亮。面向它按 E，寫一個地名就到那裡（符紙一、力十、飽八）。', enFlavor: 'Fusang, a waypoint. 「湯谷上有扶桑，十日所浴。」 — “Above Tang Valley stands Fusang, where the ten suns bathe.” (Classic of Mountains and Seas) It stands in the ring around the eastern territories from the start; come within three tiles to light it. Face it and press E, write a place name, and you are there (one talisman paper, 10 stamina, 8 food).' },
-    '若': { s: 9, walk: 0, kind: 'object', ink: '#a2552f', flavor: '若木（傳送點）：「若木在建木西，末有十日，其華照下地。」（《淮南子·墬形訓》）西邊地界外那一圈的傳送點，一開始就立在那裡，走到三格內就點亮。面向它按 E 傳送。', enFlavor: 'Ruomu, a waypoint. 「若木在建木西，末有十日，其華照下地。」 — “Ruomu stands west of Jianmu; ten suns rest on its tips, and its blossoms light the earth below.” (Huainanzi) It stands in the ring around the western territories from the start; come within three tiles to light it. Face it and press E to travel.' },
-    '建': { s: 9, walk: 0, kind: 'object', ink: '#5a4a2a', flavor: '建木（傳送點）：「建木在都廣，眾帝所自上下。」（《淮南子·墬形訓》）陸上的傳送點一開始就立在各處，走到三格內就點亮。面向它按 E 傳送。', enFlavor: 'Jianmu, a waypoint. 「建木在都廣，眾帝所自上下。」 — “Jianmu stands at Duguang; by it the gods go up and down.” (Huainanzi) Waypoints on land stand all over from the start; come within three tiles to light one. Face it and press E to travel.' },
+    '桑': { s: 10, walk: 0, kind: 'object', ink: '#3a7a52', flavor: '扶桑（遁門）：「湯谷上有扶桑，十日所浴。」（《山海經·海外東經》）東邊的遁門，一開始就立在那裡，走到三格內就點亮。之後打開大地圖點它就遁得過來；人在門前按 E，也可以寫一個到過的地名遁過去（符紙一、力十、飽八）。', enFlavor: 'Fusang, a waygate. 「湯谷上有扶桑，十日所浴。」 — “Above Tang Valley stands Fusang, where the ten suns bathe.” (Classic of Mountains and Seas) A waygate of the east, standing there from the start; come within three tiles to light it. Then pick it on the big map to travel here; or face it and press E to write a place you have been and go there (one talisman paper, 10 stamina, 8 food).' },
+    '若': { s: 9, walk: 0, kind: 'object', ink: '#a2552f', flavor: '若木（遁門）：「若木在建木西，末有十日，其華照下地。」（《淮南子·墬形訓》）西邊的遁門，一開始就立在那裡，走到三格內就點亮。之後打開大地圖點它就遁得過來；人在門前按 E 也遁得出去。', enFlavor: 'Ruomu, a waygate. 「若木在建木西，末有十日，其華照下地。」 — “Ruomu stands west of Jianmu; ten suns rest on its tips, and its blossoms light the earth below.” (Huainanzi) A waygate of the west, standing there from the start; come within three tiles to light it. Then pick it on the big map to travel here, or face it and press E to travel from it.' },
+    '建': { s: 9, walk: 0, kind: 'object', ink: '#5a4a2a', flavor: '建木（遁門）：「建木在都廣，眾帝所自上下。」（《淮南子·墬形訓》）陸上的遁門一開始就立在各處，走到三格內就點亮。之後打開大地圖點它就遁得過來；人在門前按 E 也遁得出去。', enFlavor: 'Jianmu, a waygate. 「建木在都廣，眾帝所自上下。」 — “Jianmu stands at Duguang; by it the gods go up and down.” (Huainanzi) Waygates stand all over the land from the start; come within three tiles to light one. Then pick it on the big map to travel here, or face it and press E to travel from it.' },
+    '津': { s: 9, walk: 0, kind: 'object', ink: '#1e466e', flavor: '海津（遁門）：海邊的渡口，立在岸上，旁邊一格面向開闊的海、放得下船。一開始就在那裡，走到三格內（坐船經過也算）就點亮；遁過來就站在岸上、面向海，要出海自己放船。人在津前按 E 也遁得出去。', enFlavor: 'A sea ford, a waygate: a landing stage on the shore, beside a tile that faces open sea with room to launch a boat. It is there from the start; come within three tiles (sailing past counts) to light it. Travel here and you stand on the shore facing the sea; launch your own boat to put out. Face it and press E to travel from it.' },   // v0.9.203 第八版的海津在岸邊（舊存檔的海津照舊在海上，不是地上的字）
     '亭': { s: 9, walk: 0, kind: 'object', ink: '#8a3a2a', flavor: '惜字亭：寫過字的紙不隨便丟，送到亭裡焚化，叫敬惜字紙。第一次向玄武取經以後，它立在你被寫出來的地方附近；面向它按 E 許願。', enFlavor: 'The Pavilion of Cherished Words: paper that has been written on is never just thrown away but burned in a pavilion like this, out of respect for the written word. After you first seek a scroll from the Black Tortoise, it stands near the place where you were written. Face it and press E to make a vow.' },
     '包': { s: 5, walk: 0, kind: 'object', ink: INK.black, flavor: '落下的荷包。死時囊裡、具欄裡、身上的東西都在裡面。', enFlavor: 'A dropped purse. Everything you had in your bag, in your tool belt and on your body when you died is inside.' },
     '囊': { s: 22, walk: 0, kind: 'object', ink: INK.brown, flavor: '小囊。囊滿了放不下的要緊東西（青鱗、蜃珠），用小囊包著擱在最近睡過的床邊。面向它按 E 取。', enFlavor: 'A small bag. Important things that didn’t fit in your full bag (an azure scale, a mirage pearl) are wrapped in a small bag and left by the bed you last slept in. Face it and press E to take them.' },
@@ -282,7 +283,7 @@
     '鑿齒殘體': { s: 78, kind: 'item', flavor: '斃鑿齒留下的殘體，一頭一或二塊（約三分之一的機會兩塊）。九塊加鐵三、鎢鋼一，在火旺的鼎裡鑄成一枚虎符（八成三的機會成；不成鐵與鎢鋼熔掉了，殘體退回，宗師只退八塊）。', enFlavor: 'Remains left by a slain Zaochi, one or two pieces each (about a one-in-three chance of two). Nine pieces plus three iron and one tungsten steel cast into a tiger tally in a cauldron over a strong fire (83% chance; on failure the iron and tungsten steel melt away and the remains come back, only eight on Grandmaster).' },
     '虎符': { s: 19, kind: 'item', flavor: '九塊鑿齒殘體加鐵三、鎢鋼一，在鼎裡鑄成的符，一隻伏著的虎。虎嶺的白虎要的就是它：帶去兩格內按 E 求教，白虎收下就教你抗震。', enFlavor: 'A tally cast in a cauldron from nine Zaochi remains, three iron and one tungsten steel: a crouching tiger. It is what the White Tiger of Tiger Ridge wants: bring it within two tiles and press E to learn from it; once the White Tiger accepts it, it teaches you to withstand quakes.' },
     '燧石': { s: 22, kind: 'item', flavor: '打得出火星的石頭。火島的岩地、海邊偶爾露出一格「燧」；鑿石頭時五十分之一的機會出。燧石一、火把一、油脂一份做成火蝕。', enFlavor: 'A stone that strikes sparks. Now and then a flint outcrop (燧) shows on fire-isle rock or by the sea; chiselling stone has a one-in-fifty chance of giving one. One flint, one torch and one portion of fat make a sealed flame.' },
-    '符紙': { s: 21, kind: 'item', flavor: '竹漿抄的黃紙，煤煙調墨、花汁點硃。在惜字亭或建木、扶桑、若木前按 E，寫一個到過的地名，紙一摺就到了那裡：一張符紙、力十、飽八。', enFlavor: 'Yellow paper made from bamboo pulp, written with ink from coal soot and dotted with cinnabar from flower juice. Before the Pavilion of Cherished Words or a Jianmu, Fusang or Ruomu, press E and write the name of a place you have been; fold the paper and you are there. It costs one talisman paper, 10 stamina and 8 food.' },
+    '符紙': { s: 21, kind: 'item', flavor: '竹漿抄的黃紙，煤煙調墨、花汁點硃。寫一個到過的遁門的名字，紙一摺就到了那裡：在惜字亭或遁門前（按 E，或打開大地圖點一處）一張符紙、力十、飽八；離遁門遠，打開大地圖點一處，兩張符紙，還得站定三息。', enFlavor: 'Yellow paper made from bamboo pulp, written with ink from coal soot and dotted with cinnabar from flower juice. Write the name of a waygate you have lit, fold the paper, and you are there: at the Pavilion of Cherished Words or a waygate (press E, or pick a place on the big map) it costs one talisman paper, 10 stamina and 8 food; away from a waygate, pick a place on the big map and it costs two talisman papers, and you must stand still for three seconds.' },
     '火蝕': { s: 19, kind: 'item', flavor: '燧石打出火星，引著油脂與火把，封成一團不滅的火。鑄朱羽的料：蠱雕殘體九塊、精煤一、火蝕一，在火旺的鼎裡煉。', enFlavor: 'Sparks struck from flint light fat and a torch, and the fire is sealed into a ball that never goes out. Material for the vermilion plume: nine Gudiao remains, one refined coal and one sealed flame, refined in a cauldron over a strong fire.' },
     '蠱雕殘體': { s: 74, kind: 'item', flavor: '斃蠱雕留下的殘體，一頭一或二塊（約三分之一的機會兩塊）。九塊加精煤一、火蝕一，在火旺的鼎裡煉成一根朱羽（八成三的機會成；不成精煤與火蝕燒掉了，殘體退回，宗師只退八塊）。', enFlavor: 'Remains left by a slain Gudiao, one or two pieces each (about a one-in-three chance of two). Nine pieces plus one refined coal and one sealed flame refine into a vermilion plume in a cauldron over a strong fire (83% chance; on failure the refined coal and sealed flame burn away and the remains come back, only eight on Grandmaster).' },
     '朱羽': { s: 12, kind: 'item', flavor: '九塊蠱雕殘體加精煤一、火蝕一，在鼎裡煉成的一根朱紅的羽。丹穴的朱雀要的就是它：帶去兩格內按 E 求教，朱雀收下就教你氣順。', enFlavor: 'A vermilion plume refined in a cauldron from nine Gudiao remains, one refined coal and one sealed flame. It is what the Vermilion Bird of the Cinnabar Cave wants: bring it within two tiles and press E to learn from it; once the Vermilion Bird accepts it, it teaches you steady breath.' },
@@ -345,7 +346,7 @@
     '水': 'shallow water', '淼': 'deep water', '石': 'stony ground', '磊': 'boulders', '山': 'mountain', '煤': 'coal seam', '鐵': 'iron vein', '火': 'fire', '炎': 'blaze', '焱': 'inferno',
     '灶': 'stove', '鼎': 'cauldron', '磚': 'brick', '窗': 'window', '床': 'bed', '台': 'platform', '階': 'steps', '門': 'door', '燈': 'lamp', '漁': 'fish weir', '網': 'small set net', '罟': 'medium set net', '罾': 'large set net',
     '箔': 'silkworm tray', '籬': 'fence', '扉': 'wicker gate', '屏': 'screen', '案': 'long table', '几': 'low table', '盆': 'potted flowers', '阱': 'pit trap', '穽': 'covered pit trap', '偶': 'scarecrow', '櫃': 'chest',
-    '窯': 'kiln', '甕': 'storage jar', '缸': 'water vat', '珠': 'jiaoren pearl', '甓': 'fired brick', '舟': 'boat', '碑': 'stele', '罅': 'rift', '樁': 'pillar stump', '燐': 'will-o’-the-wisp', '桑': 'Fusang tree', '若': 'Ruomu tree', '建': 'Jianmu tree', '亭': 'Pavilion of Cherished Words',
+    '窯': 'kiln', '甕': 'storage jar', '缸': 'water vat', '珠': 'jiaoren pearl', '甓': 'fired brick', '舟': 'boat', '碑': 'stele', '罅': 'rift', '樁': 'pillar stump', '燐': 'will-o’-the-wisp', '桑': 'Fusang tree', '若': 'Ruomu tree', '建': 'Jianmu tree', '津': 'sea ford', '亭': 'Pavilion of Cherished Words',
     '包': 'dropped purse', '囊': 'small bag', '墟': 'ruin', '塔': 'tower', '寺': 'temple', '船': 'stranded boat', '泉': 'spring', '墓': 'grave', '洞': 'dragon’s cave', '井': 'well',
     '字': 'Zi', '守': 'Shou', '鮫': 'jiaoren', '雀': 'sparrow', '魚': 'fish', '鹿': 'deer', '狸': 'wildcat', '虎': 'tiger', '豹': 'leopard', '狼': 'wolf', '蛇': 'snake', '蛛': 'spider', '蟾': 'toad', '魄': 'wraith', '鷹': 'eagle', '龜': 'turtle',
     '豬': 'wild boar', '牛': 'wild ox', '蜃': 'Shen', '龍': 'dragon', '青龍': 'Azure Dragon', '齒': 'Zaochi', '白虎': 'White Tiger', '豨': 'Fengxi', '修蛇': 'Xiushe', '雕': 'Gudiao', '畢': 'Bifang', '大風': 'Dafeng', '共工': 'Gonggong', '朱雀': 'Vermilion Bird', '玄武': 'Black Tortoise',
@@ -642,7 +643,7 @@
     { id: 'torch', out: '火把', n: 4, need: { '石子': 1, '草': 3, '木': 2 }, sta: 2, note: '石子一草三木二成四根；拿在手上才亮', enNote: 'One pebble, three grass and two wood make four; gives light only while held' },
     { id: 'candle', out: '蠟燭', n: 2, need: { '棉': 1, '肉': 1 }, sta: 2, note: '拿在手上才亮，照兩格', enNote: 'Gives light only while held; lights two tiles' },
     { id: 'candle2', out: '蠟燭', n: 3, need: { '棉': 1, '油脂': 1 }, sta: 2, note: '油脂做的，一份油脂三根（從麻布包裡取）', enNote: 'Made with fat: one portion makes three (taken from a hemp fat bag)' },
-    { id: 'talisman', out: '符紙', n: 2, need: { '竹': 2, '麻布': 1, '煤': 1, '花': 1 }, sta: 6, note: '傳送用：惜字亭或建木、扶桑、若木前按 E', enNote: 'For travel: press E before the Pavilion of Cherished Words or a Jianmu, Fusang or Ruomu tree' },
+    { id: 'talisman', out: '符紙', n: 2, need: { '竹': 2, '麻布': 1, '煤': 1, '花': 1 }, sta: 6, note: '遁門用：大地圖點一處（遁門邊一張，離門遠兩張）', enNote: 'For waygates: pick a place on the big map (one sheet at a waygate, two away from one)' },
     { id: 'huoshi', out: '火蝕', n: 1, need: { '燧石': 1, '火把': 1, '油脂': 1 }, sta: 2, note: '鑄朱羽的料；油脂從麻布包裡取', enNote: 'Used to cast the vermilion plume; the fat comes from a hemp fat bag' },
     { id: 'oilbag', out: '麻布包', n: 1, need: { '麻布': 2, '麻': 1 }, sta: 2, note: '裝油脂，一包八份；包不會用掉', enNote: 'Holds fat, eight portions a bag; the bag itself is never used up' },
     { id: 'lamp', out: '燈', n: 1, need: { '石': 2, '火把': 1 }, sta: 4, note: '放在地上，長明不滅', enNote: 'Set it on the ground; it never goes out' },
@@ -875,7 +876,7 @@
   }
   function setGen(g) {   // 開島或讀檔時定下（game.js 在 new World() 之前叫）；換了版本，跟外島、大陸有關的快取都要重算
     g = g >= 8 ? 8 : g >= 7 ? 7 : g >= 6 ? 6 : g >= 5 ? 5 : g >= 4 ? 4 : g >= 3 ? 3 : g >= 2 ? 2 : 1; if (g === GEN) return GEN;
-    GEN = g; paper(g); isleCache.clear(); skerryCache.clear(); siteCache.clear(); dengCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache]) for (const k of Object.keys(c)) delete c[k];
+    GEN = g; paper(g); isleCache.clear(); skerryCache.clear(); siteCache.clear(); dengCache.clear(); for (const c of [zoneCache, thetaCache, massCache, gateCache, siteFixCache, nameCache, topCache, gateNameCache]) for (const k of Object.keys(c)) delete c[k];
     return GEN;
   }
   const FLINT_BEACH = 1 / 120, FLINT_ROCK = 1 / 80;   // v0.8.6 燧石：海邊沙礫帶（擴出去的新地、外島、地界）與火島的岩地偶爾一格「燧」；本島原本的陸地不長
@@ -1428,9 +1429,9 @@
     const sea = (x, y) => { const t = natTile(x, y, seed); return t === '淼' || t === '水'; };
     const landSpot = (x0, y0, R, keep) => { for (let r = 0; r <= R; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = x0 + dx, y = y0 + dy; if (!walk(x, y) || (keep && !keep(x, y))) continue; let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1 && ok; i++) if (!walk(x + i, y + j)) ok = false; if (ok) return [x, y]; } return null; };
     const seaSpot = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (!sea(x + i, y + j)) return null; return [x, y]; };
-    // 粗格上的候選：陸上（大陸塊）與海上
+    // 粗格上的候選：陸上（大陸塊）與海上（第八版不用，見 gateNet8）
     const cands = [];
-    for (let j = 0; j < M.W; j++) for (let i = 0; i < M.W; i++) {
+    if (GEN < 8) for (let j = 0; j < M.W; j++) for (let i = 0; i < M.W; i++) {
       const x = (M.n0 + i) * C + C / 2, y = (M.n0 + j) * C + C / 2;
       if (Math.max(Math.abs(x), Math.abs(y)) > WORLD_R - GATE_EDGE || inTerr(x, y)) continue;
       const l = M.lab[j * M.W + i], m = l ? M.list[l - 1] : null;
@@ -1474,6 +1475,7 @@
         gates.push(g); break;
       }
     }
+    if (GEN >= 8) return (gateCache[seed] = gateNet8(seed, gates));   // v0.9.203 第八版：原點與地界外一圈照舊，其餘另走一條路
     for (const g of gates.slice()) companion(g);
     // 三、陸上、海上照固定次序能擺就擺
     const order = cands.slice().sort((a, b) => a.rank - b.rank);
@@ -1488,6 +1490,114 @@
     const tiles = new Map();
     gates.forEach((g, i) => { g.id = 'n' + i; if (g.type === 'land') { g.glyph = g.ring && GATE_EAST.indexOf(g.ring) >= 0 ? '桑' : g.ring && GATE_WEST.indexOf(g.ring) >= 0 ? '若' : '建'; tiles.set(g.x + ',' + g.y, g.glyph); } else g.glyph = '津'; });
     return (gateCache[seed] = { list: gates, tiles });
+  }
+  // ---------- v0.9.203 遁門（使用者定「按照建議走」，docs/DAILY.md〈二百八十一〉）：第八版（3600 的紙）的網另走一條路 ----------
+  //   原點那一棵、地界外那一圈（一圈一個，叫地界的名字）照舊；那一圈是護城的海，八十個種子都在海上，傳過去照舊要撐船。
+  //   陸上一個地域一棵：中心在陸上的每個地域（siteAt 的 onLand），從中心往外一圈一圈（GATE_SITE_RINGS × GATE_SITE_ANGLES）找一格——同一個地域、自己與四周八格都走得上去、
+  //     不在地界與那一圈旁、離綠洲溫泉 GATE_WELL 格以上、不在鄧林裡、從那裡走得出 DENG_OUT 格外或碰得到外海（dengOut）；找不到就沒有（gen-check 量）。
+  //     字照紙的東西分：東邊三分之一扶桑、西邊三分之一若木、中間建木（「建木在都廣」「若木在建木西」，扶桑在湯谷）。
+  //   海津挪到岸邊：大陸塊（MASS_MIN 以上、不是本島與地界）的岸，面向開闊的海、大的陸塊先挑（粗格上量周圍十三乘十三有幾成是海）；
+  //     站的那一格（stand）是走得上去的陸地（不是灘），面向（face，正東西南北）的三乘三都是海（淼、水）——放得下船；津立在站的那一格旁邊（也是陸地）。
+  //     兩兩至少 GATE_SEA_MIN、離別的遁門至少 GATE_SHORE_GAP，一張紙最多 GATE_SHORE_MAX 處。傳過去站在岸上、面向海，自己放船。
+  const GATE_SITE_RINGS = [0, 4, 8, 12, 16, 20, 24, 30, 36, 42, 48, 56, 64, 72, 80, 90, 100, 110, 120], GATE_SITE_ANGLES = 16, GATE_WELL = 6;
+  const GATE_SITE_FAR = 200, GATE_OUT = DENG_OUT + 2;   // 那幾圈都不行時一格一格找到多遠；走得出去要灌到離門幾格外（gen-check 從門旁那一格量四十格，這裡多留兩格）
+  const GATE_SHORE_MAX = 30, GATE_SHORE_GAP = 40, GATE_SHORE_R = 8, GATE_SHORE_OPEN = 6;
+  function gateNet8(seed, gates) {
+    const Z = zones(seed), M = masses(seed), C = MASS_CELL, W = M.W;
+    const edge = (x, y) => Math.max(Math.abs(x), Math.abs(y)) > WORLD_R - GATE_EDGE;
+    const nearRing = (x, y) => Z.some(z => Math.hypot(x - z.x, y - z.y) < zoneTerr(z) + GATE_RING + 3);
+    const bigMass = (m) => !!m && m.area > MASS_MIN && !m.home && !m.zone;
+    const memo = new Map(), nat = (x, y) => { const k = (x + 4096) * 8192 + y + 4096; let t = memo.get(k); if (t === undefined) { t = natTile(x, y, seed); memo.set(k, t); } return t; };   // 這一回量過的格子記著（岸邊的三乘三彼此疊著）
+    const seaT = (x, y) => { const t = nat(x, y); return t === '淼' || t === '水'; };
+    const walk = (x, y) => { const d = DB[nat(x, y)]; return d.walk > 0 && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place' && !d.bog; };   // 同 gateNet 的 walk
+    const outM = new Map(), out = (x, y, bySea) => { const k = x + ',' + y + (bySea ? 's' : ''); if (!outM.has(k)) outM.set(k, dengOut(x, y, seed, bySea)); return outM.get(k); };
+    const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    const step = (t) => DB[t].walk > 0 && DB[t].kind !== 'water', dead = new Set();
+    const walkOut = (gx, gy) => {   // 遁門那一格擋著，從四周八格灌水：走得到離門 GATE_OUT 格外、或碰到外海（不是大陸、不是地界的水），才算走得出去；
+      //   gen-check 照同一把尺從門旁那一格量（四十格）。灌過走不出去的一片（四周是山、水）記在 dead，同一片裡換一格站也不要
+      const seen = new Set([gx + ',' + gy]), q = [];
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const k = (gx + i) + ',' + (gy + j); if (dead.has(k)) return false; seen.add(k); q.push([gx + i, gy + j]); }
+      for (let h = 0; h < q.length; h++) { const [x, y] = q[h]; for (const [dx, dy] of D4) { const nx = x + dx, ny = y + dy, k = nx + ',' + ny; if (seen.has(k)) continue; seen.add(k); const t = nat(nx, ny); if (DB[t].kind === 'water' && !contLand(nx, ny, seed) && !zoneAt(nx, ny, seed)) return true; if (!step(t)) continue; if (Math.hypot(nx - gx, ny - gy) >= GATE_OUT) return true; q.push([nx, ny]); } }
+      for (const k of seen) dead.add(k);
+      return false;
+    };
+    const skip = { site: 0, far: 0 };
+    // 三、陸上：一個地域一棵
+    for (let cj = -ISLE_N; cj < ISLE_N; cj++) for (let ci = -ISLE_N; ci < ISLE_N; ci++) {
+      const st = siteAt(ci, cj, seed); if (!st.onLand) continue;
+      if (gates.some(g => g.type === 'land' && !g.home && regionAt(g.x, g.y, seed).id === st.id && (!g.ring || walkOut(g.x, g.y)))) continue;   // 地界外那一圈落在這個地域的陸上、走得出去，就算這個地域的那一棵
+      const well = st.kind === '漠' || st.kind === '雪' ? isleWell(st, seed) : null, dl = dengOf(st, seed), a0 = U.rand2(ci, cj, seed + 2031) * Math.PI * 2;
+      const fit = (x, y) => {   // 這一格立得下遁門嗎
+        if (edge(x, y) || nearRing(x, y) || regionAt(x, y, seed).id !== st.id || !contLand(x, y, seed) || zoneAt(x, y, seed)) return false;
+        if (well && Math.hypot(x - well.x, y - well.y) < GATE_WELL) return false;
+        if (dl && Math.hypot(x - dl.x, y - dl.y) < DENG_R + DENG_SHADE + 2) return false;
+        for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) if (!walk(x + k, y + j)) return false;
+        return walkOut(x, y);
+      };
+      let spot = null;
+      for (const r of GATE_SITE_RINGS) {
+        for (let i = 0; i < (r ? GATE_SITE_ANGLES : 1) && !spot; i++) {
+          const a = a0 + i * Math.PI * 2 / GATE_SITE_ANGLES, x = Math.round(st.cx + Math.cos(a) * r), y = Math.round(st.cy + Math.sin(a) * r);
+          if (fit(x, y)) spot = [x, y];
+        }
+        if (spot) break;
+      }
+      if (!spot) {   // 那幾圈稀疏的點都不行（地域小、碎，或陸地多半圍在山裡）：照離中心的遠近一格一格找，到 GATE_SITE_FAR 格（八十個種子裡兩三處）
+        const tried = new Set(); skip.far++;
+        for (let r = 1; r <= GATE_SITE_FAR && !spot; r++) {
+          const n = Math.ceil(Math.PI * 2 * r);
+          for (let i = 0; i < n && !spot; i++) { const a = a0 + i * Math.PI * 2 / n, x = Math.round(st.cx + Math.cos(a) * r), y = Math.round(st.cy + Math.sin(a) * r), k = x + ',' + y; if (tried.has(k)) continue; tried.add(k); if (fit(x, y)) spot = [x, y]; }
+        }
+      }
+      if (!spot) { skip.site++; continue; }
+      const m = massAt(spot[0], spot[1], seed);
+      gates.push({ x: spot[0], y: spot[1], type: 'land', mass: bigMass(m) ? m.id : null, ring: null, site: st.id });
+    }
+    // 四、海津：大陸塊的岸邊
+    const cand = []; let maxA = MASS_MIN + 1;
+    for (const m of M.list) if (bigMass(m)) maxA = Math.max(maxA, m.area);
+    const isLab = (i, j) => i >= 0 && j >= 0 && i < W && j < W && !!M.lab[j * W + i];
+    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
+      const l = M.lab[j * W + i]; if (!l) continue; const m = M.list[l - 1]; if (!bigMass(m)) continue;
+      if (isLab(i + 1, j) && isLab(i - 1, j) && isLab(i, j + 1) && isLab(i, j - 1)) continue;   // 不在岸邊
+      let sea = 0, n = 0; for (let dj = -GATE_SHORE_OPEN; dj <= GATE_SHORE_OPEN; dj++) for (let di = -GATE_SHORE_OPEN; di <= GATE_SHORE_OPEN; di++) { n++; if (!isLab(i + di, j + dj)) sea++; }
+      const x = (M.n0 + i) * C + C / 2, y = (M.n0 + j) * C + C / 2;
+      cand.push({ x, y, m, sc: sea / n + 0.3 * Math.log(m.area / MASS_MIN) / Math.log(maxA / MASS_MIN) + U.rand2(i, j, seed + 2033) * 0.05 });
+    }
+    cand.sort((a, b) => b.sc - a.sc);
+    const shoreSpot = (c) => {   // 粗格中心附近：站的那一格、面向、津（站的那一格旁邊）；三乘三裡淼多的、離中心近的先，從站的那一格往內陸走得出去的才要
+      const got = [];
+      for (let dy = -GATE_SHORE_R; dy <= GATE_SHORE_R; dy++) for (let dx = -GATE_SHORE_R; dx <= GATE_SHORE_R; dx++) {
+        const sx = c.x + dx, sy = c.y + dy; if (!walk(sx, sy) || nat(sx, sy) === '灘' || massAt(sx, sy, seed) !== c.m) continue;
+        for (const [fx, fy] of D4) {
+          if (!seaT(sx + fx, sy + fy)) continue;
+          let deep = 0, ok = true;
+          for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1 && ok; i++) { const x = sx + 2 * fx + i, y = sy + 2 * fy + j; if (!seaT(x, y)) ok = false; else if (nat(x, y) === '淼') deep++; }
+          if (!ok || !walk(sx - fx, sy - fy)) continue;
+          for (const sd of [1, -1]) { const tx = sx + sd * fy, ty = sy + sd * fx; if (walk(tx, ty) && nat(tx, ty) !== '灘') got.push({ tx, ty, sx, sy, fx, fy, sc: deep * 100 - Math.abs(dx) - Math.abs(dy) }); }
+        }
+      }
+      got.sort((a, b) => b.sc - a.sc);
+      return got.find(o => out(o.sx - o.fx, o.sy - o.fy, false)) || null;
+    };
+    let shore = 0;
+    for (const c of cand) {
+      if (shore >= GATE_SHORE_MAX) break;
+      if (edge(c.x, c.y) || nearRing(c.x, c.y)) continue;
+      const far = (x, y) => gates.every(g => Math.hypot(g.x - x, g.y - y) >= (g.type === 'shore' ? GATE_SEA_MIN : GATE_SHORE_GAP));
+      if (!far(c.x, c.y)) continue;
+      const sp = shoreSpot(c); if (!sp || !far(sp.tx, sp.ty) || edge(sp.tx, sp.ty) || nearRing(sp.tx, sp.ty) || zoneAt(sp.tx, sp.ty, seed)) continue;
+      const rg = regionAt(sp.sx, sp.sy, seed), well = rg.kind === '漠' || rg.kind === '雪' ? isleWell(rg, seed) : null;
+      if ((well && Math.hypot(sp.tx - well.x, sp.ty - well.y) < GATE_WELL) || dengAt(sp.tx, sp.ty, seed) || dengAt(sp.sx, sp.sy, seed)) continue;
+      gates.push({ x: sp.tx, y: sp.ty, type: 'shore', mass: c.m.id, ring: null, stand: [sp.sx, sp.sy], face: [sp.fx, sp.fy] }); shore++;
+    }
+    const tiles = new Map(), third = WORLD_R / 3;
+    gates.forEach((g, i) => {
+      g.id = 'n' + i;
+      if (g.type === 'land') { g.glyph = g.ring ? (GATE_EAST.indexOf(g.ring) >= 0 ? '桑' : GATE_WEST.indexOf(g.ring) >= 0 ? '若' : '建') : g.home ? '建' : g.x > third ? '桑' : g.x < -third ? '若' : '建'; tiles.set(g.x + ',' + g.y, g.glyph); }
+      else { g.glyph = '津'; if (g.type === 'shore') tiles.set(g.x + ',' + g.y, '津'); }
+    });
+    return { list: gates, tiles, skip };
   }
   // ---------- 地名池（v0.8.28 使用者定：不讓玩家自己打字，免得有敏感詞；系統給地名讓玩家挑） ----------
   // v0.8.29 使用者定：選擇多一些、少用字頭配字尾的搭配（太像）——改成古籍裡的地名。
@@ -1832,16 +1942,31 @@
     '洲': 'Isle', '島': 'Island', '嶼': 'Islet',
   };
   const nameCache = {};
+  // v0.9.203 遁門（使用者定，docs/DAILY.md〈二百八十一〉）：第八版只有最大的 MASS_TOP 塊陸地（面積照大小，不算本島與地界）登上時問名字；
+  //   遁門不再問：陸上的照 gateNet 的次序取陸上那一池、岸邊的海津取海上那一池（gateNames），原點與地界外那一圈（叫地界的名字）不在裡面；第八版不拿字頭配字尾補。
+  const MASS_TOP = 30, topCache = {}, gateNameCache = {};
+  function massTop(seed) {   // 第八版有名字的陸塊（id 的 Set）；第七版以前每塊 MASS_MIN 以上的都有
+    if (topCache[seed]) return topCache[seed];
+    const big = masses(seed).list.filter(m => m.area > MASS_MIN && !m.home && !m.zone).sort((a, b) => b.area - a.area || a.id - b.id);
+    return (topCache[seed] = new Set((GEN >= 8 ? big.slice(0, MASS_TOP) : big).map(m => m.id)));
+  }
+  function gateNames(seed) {   // 第八版每處遁門照種子排好的名字：{ 遁門的 id: 名字 }
+    if (gateNameCache[seed]) return gateNameCache[seed];
+    const P = namePools(seed), out = {}; let li = 0, si = 0;
+    if (GEN >= 8) for (const g of gateNet(seed).list) { if (g.home || g.ring) continue; const nm = g.type === 'land' ? P.land[li++] : P.sea[si++]; if (nm) out[g.id] = nm; }
+    return (gateNameCache[seed] = out);
+  }
   function namePools(seed) {
     if (nameCache[seed]) return nameCache[seed];
     const net = gateNet(seed).list, big = masses(seed).list.filter(m => m.area > MASS_MIN && !m.home && !m.zone);
-    const counts = { land: net.filter(g => g.type === 'land' && !g.home).length, sea: net.filter(g => g.type === 'sea').length, mass: big.length };
+    const counts = GEN >= 8 ? { land: net.filter(g => g.type === 'land' && !g.home && !g.ring).length, sea: net.filter(g => g.type === 'shore' || (g.type === 'sea' && !g.ring)).length, mass: Math.min(MASS_TOP, big.length) }
+      : { land: net.filter(g => g.type === 'land' && !g.home).length, sea: net.filter(g => g.type === 'sea').length, mass: big.length };
     const taken = new Set(ZONE_DEFS.map(z => z.name).concat(Object.values(REGION_NAMES), Object.values(ISLE_NAMES), ['本島', '原點', '孤嶼']));
     const out = { counts };
     for (const [kind, salt] of [['mass', 1701], ['land', 1703], ['sea', 1705]]) {
       const want = Math.max(counts[kind] + 12, Math.ceil(counts[kind] * 1.5));
       const list = NAME_LIST[kind].map((n, i) => ({ n, r: U.rand2(i, 0, seed + salt) })).sort((a, b) => a.r - b.r).map(o => o.n).filter(n => !taken.has(n));
-      if (list.length < want) {   // 古籍地名不夠（八十個種子量過不會）才拿字頭配字尾補
+      if (list.length < want && GEN < 8) {   // 古籍地名不夠（八十個種子量過不會）才拿字頭配字尾補；第八版不補（gen-check 查三池都夠）
         const combos = []; NAME_HEAD.forEach((h, i) => NAME_TAIL[kind].forEach((t, j) => combos.push({ n: h + t, r: U.rand2(i, j, seed + salt) })));
         combos.sort((a, b) => a.r - b.r);
         for (const c of combos) { if (list.length >= want) break; if (!taken.has(c.n) && list.indexOf(c.n) < 0) list.push(c.n); }
@@ -2024,5 +2149,5 @@
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
   // v0.9.176（使用者定七格，DAILY〈二百五十六〉）天柱下那道縫照第一格（西頭）算的各格，往東南斜；七格以前撕開的是三格（延長不了的照舊三格，game.js 的 growCrack()）
   const RIFT = { 3: [[0, 0], [1, 0], [2, 1]], 7: [[0, 0], [1, 0], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]] }, RIFT_N = 7;
-  root.G = { RIFT, RIFT_N, STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_DEMO_OLD, GEN_NEW, GEN_KEEP, GEN_KEEPS, demoIsle, DEMO_SWAP, DEMO_ISLE, DEMO_RECIPES, DEMO_NOT, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, dengAt, dengOf, dengs, DENG_R, DENG_SHADE, DENG_OUT, tangCells, TANG_R, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { RIFT, RIFT_N, STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, massTop, MASS_TOP, gateNames, GATE_SHORE_MAX, GATE_SITE_RINGS, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_DEMO_OLD, GEN_NEW, GEN_KEEP, GEN_KEEPS, demoIsle, DEMO_SWAP, DEMO_ISLE, DEMO_RECIPES, DEMO_NOT, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, dengAt, dengOf, dengs, DENG_R, DENG_SHADE, DENG_OUT, tangCells, TANG_R, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();

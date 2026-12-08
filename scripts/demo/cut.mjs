@@ -13,6 +13,7 @@ export const STRICT = [
   // 神兵、魂環、取經、還願、地維
   '神兵', '九閽', '燭龍', '曜刃', '青冥', '魂環', '龍魂', '虎魄', '鳳翎', '取經', '經卷', '惜字亭', '還願', '許願', '女媧', '四極', '擎天', '地維', '天柱',
   '山海衣', '方舟', '建木', '扶桑', '若木', '傳送', '黑曜', '虎符', '朱羽', '青鱗', '龍虎榜', '黃榜',
+  '遁', '海津',   // v0.9.203 遁門（試玩沒有遁門）
   // 外面的地
   '大漠', '雪原', '青野', '火山', '漠島', '火島', '雪島', '青島', '外島', '大陸', '孤嶼',
   '沙棠', '鄧林', '夸父',   // v0.9.201 大漠的沙棠、鄧林（試玩沒有大漠）
@@ -32,6 +33,7 @@ export const STRICT_EN = [
   'next chapter', 'Next chapter', 'back of the paper', 'Earth Cord', 'rift', 'pillar stump',   // v0.9.168 天柱的斷樁
   'vow', 'vows', 'Vow', 'Vows', 'guardian', 'guardians', 'Guardian', 'Guardians', 'Trial unfinished', 'Pillar trial', 'Pillar Scroll', 'a trial', 'the trial', 'The trial', 'your trial', 'soul rings', 'cross-star', 'Demons', 'Demon', 'Scroll won',
   'shatang', 'Deng Grove', 'Kuafu',   // v0.9.201
+  'waygate', 'waygates', 'Waygate', 'Waygates', 'sea ford', 'Sea ford', 'Eight Doors',   // v0.9.203 遁門
   'their scrolls', 'its scroll', 'the scroll', 'a scroll', 'no scroll', 'this scroll', 'swine shadow', 'Weeping pearls',
 ];
 export const STRICT_JA = ['青竜', '白虎', '朱雀', '玄武', '共工', '神兵', '魂環', '蜃', '鯤', '鵬', '方舟', '大魔王', '魔王', '取経', '惜字亭', '地維', '天柱', '女媧', '龍虎榜', '竜虎榜', '次の章', '紙の裏', '願', '試練', '閑遊', '立極', '経巻', '獣紋',
@@ -42,7 +44,8 @@ export const LATER_KEYS = ['鮫', '蜃', '龍', '青龍', '齒', '白虎', '豨'
   '青鱗', '蜃殘體', '蜃珠', '鑿齒殘體', '虎符', '朱羽', '蠱雕殘體', '畢方羽', '青冥落羽', '燭龍焚溟', '九閽鳴雷', '曜刃', '黑曜石', '鮫綃', '鮫珠', '方舟',
   '桑', '若', '建', '亭', '熔', '曜', '漠島', '火島', '雪島', '青島', '大漠', '火山', '雪原', '青野', '罅', '樁', '黃獸', '豕影', '燐',
   '天柱的斷樁', '天柱の折れ株', '不周風至', '不周風至る',
-  '棠', '沙棠'];   // v0.9.201 大漠綠洲邊的沙棠   // v0.9.170 審查報告：這幾個是名字樣子的短字串，只換掉「天柱」「不周」會剩下「的斷樁」「風至る」；整串換成記號
+  '棠', '沙棠',   // v0.9.201 大漠綠洲邊的沙棠
+  '津'];   // v0.9.203 岸邊的海津（地上的字）   // v0.9.170 審查報告：這幾個是名字樣子的短字串，只換掉「天柱」「不周」會剩下「的斷樁」「風至る」；整串換成記號
 
 // 只屬後面內容的方法（game.js 等）：裡面的中日文句子全拿掉（程式照舊，試玩走不到）
 export const BLANK_FNS = [
@@ -68,6 +71,7 @@ export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPi
   'BT', 'BT_EN', 'BT_JA', 'BEAD_TEXT', 'BEAD_EN', 'BEAD_JA',
   // 傳送點（試玩沒有建木、扶桑、若木，也沒有惜字亭）
   'lightGate', 'gateNews', 'gateShut', 'gateBlock', 'teleTo',
+  'gateAutoName', 'gateRows', 'openTele', 'doTele', 'dunAsk', 'dunLabel', 'dunRow', 'dunGo', 'dunStart', 'dunStop', 'tickDun', 'BAMEN',   // v0.9.203 遁門（八門、隨處遁、大地圖點選）
   // 魔王戰的地界與認輸、神獸護駕、許願、鵬、鮫人、蜃與鑿齒畢方的出沒、首骨鎮船、鑄信物、神兵的減益（試玩都走不到）
   'leaveGround', 'busyGround', 'callBoss', 'declinedGround', 'awayRule', 'shipLimitText', 'surrender', 'trialSave', 'callGuard', 'tigerRoar', 'hogCall',
   'makeWish', 'pengAsk', 'pengLand', 'talkJiao', 'ramShip', 'seaMonsterRose', 'toothRose', 'birdCry', 'mountSkull', 'castToken', 'godText'];
