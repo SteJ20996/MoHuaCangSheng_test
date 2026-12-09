@@ -343,7 +343,7 @@ const result = await page.evaluate(async () => {
   ok('repeating the same recipe within 60 s gives 4, 2, 1, 1 sanity', sg.join(',') === '4,2,1,1', sg);
   p.san = 0; await sleep(300);
   ok('zero sanity makes you insane with blue tint', p.insane && g.vignette().blue > 0.5);
-  const ctrl0 = p.ctrl; p.ctrlT = 0; await sleep(200);
+  const ctrl0 = p.ctrl; p.ctrlT = 0; await until(() => p.ctrl !== ctrl0, 1500);   // v0.9.204 補穩：原本只等 200 毫秒，那一下若卡了一格就沒更新到；換過來以後至少兩息才再換回去，等到 1.5 秒不會等過頭
   ok('control alternates while insane', p.ctrl !== ctrl0);
   p.san = 12; await sleep(200);
   ok('sanity above ten restores control', !p.insane && p.ctrl);
@@ -2959,7 +2959,7 @@ const result = await page.evaluate(async () => {
     let flint = null; for (const isl of G.isles(g.seed).filter(i => i.kind === '火')) { const R = Math.ceil(isl.R); for (let dy = -R; dy <= R && !flint; dy++) for (let dx = -R; dx <= R && !flint; dx++) if (G.baseTile(isl.cx + dx, isl.cy + dy, g.seed) === '燧') flint = [isl.cx + dx, isl.cy + dy]; if (flint) break; }
     let oldFlint = 0; for (let y = -100; y <= 100; y += 2) for (let x = -100; x <= 100; x += 2) if (G.oldTile(x, y, g.seed) !== G.natTile(x, y, g.seed) && DB[G.oldTile(x, y, g.seed)].kind !== 'water') oldFlint++;
     ok('v0.8.6: flint (燧) shows on a 火島, while the home island\'s original land is unchanged', !!flint && oldFlint === 0, [flint, oldFlint]);
-    g.removeItem('燧石', 99); put(flint[0] - 1, flint[1]); w.set(p.x, p.y, '草'); face(1, 0); p.sta = 100; g.action = null; g.pressGather(); await until(() => !g.action, 6000);
+    g.removeItem('燧石', 99); put(flint[0] - 1, flint[1]); w.set(p.x, p.y, '草'); face(1, 0); p.sta = 100; g.action = null; g.updateStats(0.05); while (g.naming) g.nameOk(0); g.pressGather(); await until(() => !g.action, 6000);   // v0.9.204 補穩：這座火島若是最大的三十塊陸地之一，登上就跳取名框（v0.9.203），框一開會清掉手上的動作——先登上、收掉框再取
     ok('v0.8.6: taking a 燧 gives a 燧石 and leaves gravel', g.count('燧石') === 1 && w.get(flint[0], flint[1]) === '礫', [g.count('燧石'), w.get(flint[0], flint[1])]);
     { const tr = U.trueRand; U.trueRand = () => 0; g.addItem('石鎬', 1); hold('石鎬'); w.set(p.x + 1, p.y, '石'); g.action = null; g.pressGather(); await until(() => !g.action, 8000); U.trueRand = tr;
       ok('v0.8.6: chiselling stone with a pick sometimes (1/50, true random) turns up a 燧石', g.count('燧石') === 2, g.count('燧石')); }
@@ -3844,10 +3844,12 @@ const result = await page.evaluate(async () => {
     // v0.9.77：量四個角取中位數（原本只量左上角一點：雨絲之類畫在上面的東西剛好劃過那一點，就差了五十）
     const one = (x, y, fx, fy) => { const d = cx2.getImageData(Math.round((ox + x * T + T * fx) * dpr), Math.round((oy + y * T + T * fy) * dpr), 1, 1).data; return [d[0], d[1], d[2]]; };
     const at = (x, y) => { const pts = [[0.12, 0.12], [0.88, 0.12], [0.12, 0.88], [0.88, 0.88]].map(([fx, fy]) => one(x, y, fx, fy)); return [0, 1, 2].map(k => { const v = pts.map(q => q[k]).sort((a, b) => a - b); return Math.round((v[1] + v[2]) / 2); }); };
-    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1); g.fx = fx0.concat(g.fx); g.ents.list = el0; w.rainUntil = rain0; R.rainA = veil0[0]; R.snowA = veil0[1];
+    const got = cells.map((c, i) => at(p.x - 3 + i * 2, p.y - 3)), paper = at(p.x - 3, p.y - 1);
+    const dX = p.x - 3 + 3 * 2, dY = p.y - 3; w.set(dX, dY, '白'); R.draw(g, 0, performance.now() / 1000); const paperAtDoor = at(dX, dY); w.set(dX, dY, '門');   // v0.9.204 補穩：v0.9.190 起紙有紋理，兩格不同位置的紙本來就差 8–15（人站的地方每輪不同，有一輪差到 23）；門改跟同一格換成白紙比
+    g.fx = fx0.concat(g.fx); g.ents.list = el0; w.rainUntil = rain0; R.rainA = veil0[0]; R.snowA = veil0[1];
     const near = (a, b) => a.every((v, k) => Math.abs(v - b[k]) <= 18);
     ok('v0.9.52: 磚 甓 墟 — the tiles that block light — sit on a solid base (light brown, blue-grey, grey), so they read as blocks, not as words on lit paper', cells.every((c, i) => !c[1] || c[0] === '墟' || near(got[i], c[1])) && !near(paper, cells[0][1]), [got, paper]);   // 墟的角 v0.9.54 起崩掉了，底色由 v0.9.54 那一項照整格量
-    ok('v0.9.53: a door has no block under it — it is drawn like a window, on the bare paper', near(got[3], paper), [got[3], paper]);
+    ok('v0.9.53: a door has no block under it — it is drawn like a window, on the bare paper', near(got[3], paperAtDoor), [got[3], paperAtDoor, paper]);
     for (const [x, y, ch] of keep) w.set(x, y, ch); w.time = t0; g.sunC = null; }
   // ============ v0.9.54：擋光的格子只亮朝光的那一半（轉角在屋裡亮四分之一）；墟的邊殘破 ============
   { const R = g.renderer, lx = p.x - 30, ly = p.y - 30; w.rainUntil = 0; w.nextRainAt = w.time + 1e9; w.hail = null; R.rainA = 0; R.snowA = 0; R.hailA = 0; p.caveK = 0; w.fogs.clear(); w.fogCells.clear(); g.fx.length = 0;   // v0.9.62：天然的雨（真隨機）與洞窟的暗會蓋在量的像素上，先拿開（原本約一成時好時壞）
@@ -4498,6 +4500,7 @@ const result = await page.evaluate(async () => {
     const house = (cx, cy, win) => { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) setT(cx + i, cy + j, '草'); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) === 2 || Math.abs(j) === 2) setT(cx + i, cy + j, '磚'); if (win) setT(cx + 2, cy, '窗'); };
     const fakes = (on) => { if (on) { g.clearNight = () => true; g.moonUp = () => true; } else { delete g.clearNight; delete g.moonUp; } };
     p.cun = undefined; E.list = E.list.filter(e => e.type !== '字');
+    const V0 = () => ((p.cun || {}).vil || [])[0] || {};   // v0.9.204 字民照村記（本島那座是第 0 座）
     const well = g.cunWell();
     ok('v0.9.69: the ruined village keeps its well at the centre of the 7×7, and 村地 is the twenty tiles around it', !!well && w.get(well.x, well.y) === '井' && g.inCun(well.x + 20, well.y) && !g.inCun(well.x + 21, well.y) && g.cunDoorAt(well.pl.x + 3, well.pl.y) && !g.cunDoorAt(well.pl.x + 2, well.pl.y), well && [well.x, well.y]);
     // 一、休：人依木
@@ -4528,10 +4531,10 @@ const result = await page.evaluate(async () => {
     ok('v0.9.69: E at the village well on a clear moonlit night fishes up the component 子 (only one at a time); on other nights the water only shows the sky', dayNone && got === 1 && once === 1 && /月裡有字/.test(toasts()), { got, once });
     // 五、字：子在宀下（只在村地）
     const ox = ax + 20, oy = ay + 20; house(ox, oy); put(ox, oy); g.placeZi();
-    const farNo = !p.cun.min && cnt('子') === 1 && !g.inCun(ox, oy);
-    const hx = well.x + 10, hy = well.y; house(hx, hy); put(hx + 3, hy); g.placeZi(); const outNo = !p.cun.min && cnt('子') === 1;
+    const farNo = !V0().min && cnt('子') === 1 && !g.inCun(ox, oy);
+    const hx = well.x + 10, hy = well.y; house(hx, hy); put(hx + 3, hy); g.placeZi(); const outNo = !V0().min && cnt('子') === 1;
     const grains0 = ['稻', '黍', '稷', '麥', '菽'].reduce((a, n) => a + cnt(n), 0);
-    put(hx, hy); g.placeZi(); const m = p.cun.min, zi = E.list.find(e => e.type === '字'), r = w.houseRoom(hx, hy);
+    put(hx, hy); g.placeZi(); const m = V0().min, zi = E.list.find(e => e.type === '字'), r = w.houseRoom(hx, hy);
     const grains1 = ['稻', '黍', '稷', '麥', '菽'].reduce((a, n) => a + cnt(n), 0);
     ok('v0.9.69: 子 placed outside 村地 or outside a house does nothing; inside a house in 村地 it becomes the first 字民「字」 standing in that room', farNo && outNo && !!m && !!zi && cnt('子') === 0 && r && r.cells.indexOf(U.key(zi.x, zi.y)) >= 0 && p.cun.wrote['字'] === g.day(), { farNo, outNo, m, zi: zi && [zi.x, zi.y] });
     ok('v0.9.69: that moment 天雨粟 (six portions of grain fall) and that night 鬼夜哭 (no ghosts) — 《淮南子·本經訓》', grains1 - grains0 === 6 && g.cunCryNight() && /天雨粟/.test(toasts()), { grains0, grains1, cry: p.cun.cry, key: g.nightKey() });
@@ -4561,11 +4564,11 @@ const result = await page.evaluate(async () => {
       setT(ax, ay + 1, '草'); w.chests.delete(U.key(ax, ay + 1)); press(); const talk2 = talkOn() && title() === '字民「字」'; if (talkOn()) g.talkPick('last');
       ok('v0.9.73: with the 字民 two tiles away, E on a 甕 in front opens the 甕 (it used to start a talk); facing open ground E still talks to him', jar && talk2, { jar, talk2 });
       zi.x = zx; zi.y = zy; p.bag = bag0; p.sel = sel0; g.barSig = ''; g.paused = false; }
-    { const c = p.cun, m0 = c.min, zi0 = c.zi || 0, zn0 = c.ziNight, bag0 = p.bag; c.min = null; c.ziNight = undefined; fakes(true); p.bag = [];
+    { const c = p.cun, v0 = V0(), m0 = v0.min, zi0 = c.zi || 0, zn0 = v0.ziNight, bag0 = p.bag; v0.min = null; v0.ziNight = undefined; fakes(true); p.bag = [];
       g.cunWellRead(); const a1 = cnt('子'); p.bag = []; g.cunWellRead(); const a2 = cnt('子');
       ok('v0.9.73: the village well gives one 子 a night (it used to give another each time you put the last one away)', a1 === 1 && a2 === 0 && (c.zi || 0) === zi0 + 1, { a1, a2 });
-      fakes(false); c.min = m0; c.zi = zi0; c.ziNight = zn0; p.bag = bag0; g.barSig = ''; }
-    { const c = p.cun, m = c.min; if (m) { const k1 = U.key(well.x + 1, well.y + 5), k2 = U.key(well.x - 1, well.y + 5), c1 = w.chests.get(k1), c2 = w.chests.get(k2), d = g.day(), keepM = Object.assign({}, m), crops = [...w.crops].map(([k, r]) => [k, r.t]), list0 = E.list.slice();
+      fakes(false); v0.min = m0; c.zi = zi0; v0.ziNight = zn0; p.bag = bag0; g.barSig = ''; }
+    { const c = V0(), m = c.min; if (m) { const k1 = U.key(well.x + 1, well.y + 5), k2 = U.key(well.x - 1, well.y + 5), c1 = w.chests.get(k1), c2 = w.chests.get(k2), d = g.day(), keepM = Object.assign({}, m), crops = [...w.crops].map(([k, r]) => [k, r.t]), list0 = E.list.slice();
         w.chests.set(k1, [{ n: '稻', c: 2, ds: [d, d] }]); w.chests.set(k2, [{ n: '黍', c: 2, ds: [-100000, -100000] }]); m.day = d - 1; m.fed = d; m.roof = d;
         g.cunDay(); const rice = (w.chests.get(k1)[0] || { c: 0 }).c, millet = (w.chests.get(k2)[0] || { c: 0 }).c;
         ok('v0.9.73: the 字民 eats the oldest grain in the village first (it used to take whatever the first jar held)', rice === 2 && millet === 1, { rice, millet });
@@ -4579,9 +4582,14 @@ const result = await page.evaluate(async () => {
     const d = g.day(); m.day = d - 1; m.fed = d - 1; m.roof = d - 1; g.cunDay(); const box = w.chests.get(U.key(kx, ky));
     ok('v0.9.69: each day the 字民 eats one portion of grain (the oldest first) from a chest or jar in 村地, and on a fed day the fields in 村地 grow a tenth faster', box[0].c === 1 && box[0].ds[0] === d0 - 3 && m.fed === d && Math.abs(w.crops.get(fk).t - (t0 - D * 0.1)) < 1e-3, { box, fed: m.fed, d, dt: (t0 - w.crops.get(fk).t) / D });
     const sv = g.saveObj().player.cun;
-    ok('v0.9.69: the save keeps the 字 written, the 字民 and the crying night', !!sv && sv.min && sv.min.x === m.x && sv.wrote['明'] && sv.cry === p.cun.cry);
-    w.chests.set(U.key(kx, ky), []); m.day = d - 1; m.fed = d - 3; g.cunDay();
-    ok('v0.9.69: three days with nothing to eat and he goes back to the dictionary (he does not die): no 字民 left, and the well gives 子 again on a moonlit night', !p.cun.min && !E.list.some(e => e.type === '字') && p.cun.left === 1 && /字回字典去了/.test(toasts()) && (p.cun.ziNight = -1, fakes(true), g.cunWellRead(), fakes(false), cnt('子') === 1));   // v0.9.73：一夜只撈一回，這裡當作是另一夜
+    ok('v0.9.69: the save keeps the 字 written, the 字民 and the crying night (v0.9.204: by village, the home village first)', !!sv && sv.vil && sv.vil[0].min && sv.vil[0].min.x === m.x && sv.wrote['明'] && sv.cry === p.cun.cry);
+    // v0.9.204 使用者定「沒吃飽只停那一天的效果」：連三天沒得吃也不回字典，只是那幾天田不快；連三天沒屋住照舊回字典
+    w.chests.set(U.key(kx, ky), []); const t1 = w.crops.get(fk).t; m.day = d - 1; m.fed = d - 3; g.cunDay();
+    g.talkZi(E.list.find(e => e.type === '字')); const hungryTalk = /沒吃飽的日子/.test(document.getElementById('talk-text').textContent); g.talkPick('first');
+    ok('v0.9.204: three days with nothing to eat no longer sends 字 back to the dictionary — he stays, the fields just don’t grow faster that day, and he says so', !!V0().min && E.list.some(e => e.type === '字') && !(p.cun.left > 0) && w.crops.get(fk).t === t1 && hungryTalk, { min: !!V0().min, left: p.cun.left, dt: w.crops.get(fk).t - t1, hungryTalk });
+    { const zz = E.list.find(e => e.type === '字'); zz.x = m.x = well.x + 60; zz.y = m.y = well.y + 20; }   // 挪到村外的空地：沒屋住
+    m.day = d - 1; m.roof = d - 3; g.cunDay();
+    ok('v0.9.69: three days without a house and he goes back to the dictionary (he does not die): no 字民 left, and the well gives 子 again on a moonlit night', !V0().min && !E.list.some(e => e.type === '字') && p.cun.left === 1 && /字回字典去了/.test(toasts()) && (V0().ziNight = -1, fakes(true), g.cunWellRead(), fakes(false), cnt('子') === 1));   // v0.9.73：一夜只撈一回，這裡當作是另一夜
     g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
     ok('v0.9.69: the journal has a 字典 that copies 《說文》 for every 字 written', /字典/.test(jb) && /息止也。从人依木。/.test(jb) && /照也。从月从囧。/.test(jb) && /廩之圜者。从禾在囗中/.test(jb) && /乳也。从子在宀下，子亦聲。/.test(jb) && /回過字典 1 回/.test(jb));
     w.chests.delete(U.key(kx, ky)); w.crops.delete(fk);
@@ -4597,6 +4605,7 @@ const result = await page.evaluate(async () => {
     const txt = () => document.getElementById('talk-text').textContent, ttl = () => document.getElementById('talk-title').textContent, cnt = (n) => g.count(n);
     const shut = () => { if (!document.getElementById('talk').classList.contains('hidden')) g.talkPick('first'); }, calls = () => (toasts().match(/守喊/g) || []).length;
     p.cun = undefined; E.list = E.list.filter(e => e.type !== '字' && e.type !== '守' && e.type !== '魄'); p.bag = []; p.sel = 0; g.barSig = ''; g.shouAt = undefined;
+    const V0 = () => ((p.cun || {}).vil || [])[0] || {};   // v0.9.204 字民照村記
     const well = g.cunWell(), door = { x: well.pl.x + 3, y: well.pl.y };
     // 一、門楣上的寸：字還沒住進村裡不提；白天看不出；夜裡拓得到；一夜一回
     g.darkness = () => 1; g.cunDoor(door); const noZi = !/寸/.test(txt()) && cnt('寸') === 0; shut();
@@ -4608,10 +4617,10 @@ const result = await page.evaluate(async () => {
     g.talkZi(E.list.find(e => e.type === '字')); const ziHint = /門楣上空著一格/.test(txt()); shut();
     ok('v0.9.195: 字 tells you to look at the village door’s lintel at night', ziHint);
     // 二、寫成守：村外不成、村裡空地不成、村裡的屋成
-    g.addItem('寸', 1); const far = well.x + 70, fy = well.y; house(far, fy); put(far, fy); g.placeShou(); const farNo = !p.cun.shou && cnt('寸') === 1;
-    put(well.x, well.y + 6); g.placeShou(); const openNo = !p.cun.shou && cnt('寸') === 1;
+    g.addItem('寸', 1); const far = well.x + 70, fy = well.y; house(far, fy); put(far, fy); g.placeShou(); const farNo = !V0().shou && cnt('寸') === 1;
+    put(well.x, well.y + 6); g.placeShou(); const openNo = !V0().shou && cnt('寸') === 1;
     const sx = well.x - 10, sy = well.y; house(sx, sy); put(sx, sy); g.placeShou();
-    const m = p.cun.shou, sh = E.list.find(e => e.type === '守'), r = w.houseRoom(sx, sy);
+    const m = V0().shou, sh = E.list.find(e => e.type === '守'), r = w.houseRoom(sx, sy);
     ok('v0.9.195: 寸 set down in a village house writes 守, the second 字民, standing in that room (outside the village or on open ground it does nothing)', farNo && openNo && !!m && !!sh && cnt('寸') === 0 && r && r.cells.indexOf(U.key(sh.x, sh.y)) >= 0 && p.cun.wrote['守'] === g.day() && /有人守夜/.test(toasts()), { farNo, openNo, m, sh: sh && [sh.x, sh.y] });
     put(sx, sy); if (sh.x === sx && sh.y === sy) { sh.x = sx + 1; m.x = sh.x; }
     const onScr = await until(() => { const q = g.tileRect(sh.x, sh.y); return !!q && q.left > 0 && q.top > 0 && q.left + q.size < innerWidth && q.top + q.size < innerHeight; }, 3000);   // 鏡頭追上了，說話框才貼得到他身旁
@@ -4627,9 +4636,10 @@ const result = await page.evaluate(async () => {
     const edgeIn = g.inCun(bx - 9, by), edgeOut = !g.inCun(bx + 9, by);
     const inV = w.roomSize(ix, iy) === 19 && w.sheltered(ix, iy, '魄') && w.sheltered(ix + 9, iy, '魄'), outV = !w.sheltered(ox, oy, '魄');
     const edge = w.sheltered(bx + 9, by, '魄') && w.sheltered(bx - 9, by, '魄'), beasts = !w.sheltered(ix, iy, '獸') === !(w.roomSize(ix, iy) <= g.diff.room);
-    const sv = p.cun.shou; p.cun.shou = null; const noShou = !w.sheltered(ix, iy, '魄'); p.cun.shou = sv;
+    const sv = V0().shou; V0().shou = null; const noShou = !w.sheltered(ix, iy, '魄'); V0().shou = sv;
+    sv.fed = g.day() - 1; const hungryNo = !w.sheltered(ix, iy, '魄'); sv.fed = g.day();   // v0.9.204 守那天沒吃飽，村裡的屋就不寬
     g.diff = Object.assign({}, keep.diff, { ghostRoom: 0 }); const hard = !w.sheltered(ix, iy, '魄') && g.ghostLimit(ix, iy) === 0; g.talkShou(sh); const hardTalk = /擋不住魄/.test(txt()); shut(); g.diff = keep.diff;
-    ok('v0.9.195: with 守 in the village a village house holds wraiths off a tenth larger (人間 18 → a 19-tile hall is safe), the whole room counted together even across the village edge; not outside the village, not without 守, and on 宗師 bricks still hold no wraith', gr === 18 && inV && outV && edgeIn && edgeOut && edge && beasts && noShou && hard && hardTalk, { gr, inV, outV, edgeIn, edgeOut, edge, beasts, noShou, hard, hardTalk });
+    ok('v0.9.195: with 守 in the village a village house holds wraiths off a tenth larger (人間 18 → a 19-tile hall is safe), the whole room counted together even across the village edge; not outside the village, not without 守, and on 宗師 bricks still hold no wraith (v0.9.204: nor on a day 守 went hungry)', gr === 18 && inV && outV && edgeIn && edgeOut && edge && beasts && noShou && hungryNo && hard && hardTalk, { gr, inV, outV, edgeIn, edgeOut, edge, beasts, noShou, hungryNo, hard, hardTalk });
     p.fx = 0; p.fy = 1; put(ix, iy); g.showShelter && g.showShelter(); const note = g.shelterOf(w.houseRoom(ix, iy) || g.roomHere());
     ok('v0.9.195: the house reading says the village house is wider for wraiths because of 守', note && note.ghost && note.shou && note.ghostRoom === 19, note);
     // 四、守夜：你在村子附近、魄走進村井二十八格內，守喊一聲（題字貼著那隻魄）；一隻魄只喊一回、兩回之間隔一陣；你走遠了不喊
@@ -4645,16 +4655,143 @@ const result = await page.evaluate(async () => {
     E.remove(g1); E.remove(g2);
     // 五、吃、住：一天也吃一份村裡的穀（字先吃）；連三天沒得吃回字典；字典裡有守；存檔留著
     const kx = well.x + 1, ky = well.y + 5, d = g.day(); setT(kx, ky, '櫃'); w.chests.set(U.key(kx, ky), [{ n: '稻', c: 3, ds: [d, d, d] }]);
-    const zm = p.cun.min; zm.day = d - 1; zm.fed = d; zm.roof = d; m.day = d - 1; m.fed = d; m.roof = d; g.cunDay(); const left1 = (w.chests.get(U.key(kx, ky))[0] || { c: 0 }).c;
+    const zm = V0().min; zm.day = d - 1; zm.fed = d; zm.roof = d; m.day = d - 1; m.fed = d; m.roof = d; g.cunDay(); const left1 = (w.chests.get(U.key(kx, ky))[0] || { c: 0 }).c;
     ok('v0.9.195: each day 守 eats one portion of village grain too (with 字, two a day)', left1 === 1 && m.fed === d, { left1, fed: m.fed });
     const svd = g.saveObj().player.cun; g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
-    ok('v0.9.195: the save keeps 守 and the rubbing night; the journal’s 字典 copies 《說文》 for 守', !!svd && svd.shou && svd.shou.x === m.x && svd.cunNight === p.cun.cunNight && /守官也/.test(jb) && /守/.test(jb), svd && svd.shou);
-    w.chests.set(U.key(kx, ky), []); zm.day = d - 1; zm.fed = d; m.day = d - 1; m.fed = d - 3; g.cunDay();
-    ok('v0.9.195: three days with nothing to eat and 守 goes back to the dictionary (字 stays); the lintel gives 寸 again at night', !p.cun.shou && !!p.cun.min && !E.list.some(e => e.type === '守') && p.cun.shouLeft === 1 && /守回字典去了/.test(toasts()) && (p.cun.cunNight = -1, g.darkness = () => 1, g.cunDoor(door), delete g.darkness, shut(), cnt('寸') === 1));
+    ok('v0.9.195: the save keeps 守 and the rubbing night; the journal’s 字典 copies 《說文》 for 守', !!svd && svd.vil && svd.vil[0].shou && svd.vil[0].shou.x === m.x && svd.vil[0].cunNight === V0().cunNight && /守官也/.test(jb) && /守/.test(jb), svd && svd.vil && svd.vil[0].shou);
+    w.chests.set(U.key(kx, ky), []); zm.day = d - 1; zm.fed = d; zm.roof = d; m.day = d - 1; m.roof = d - 3; { const s0 = E.list.find(e => e.type === '守'); s0.x = m.x = well.x + 60; s0.y = m.y = well.y + 20; }   // v0.9.204 回字典只剩沒屋住這一條
+    g.cunDay();
+    ok('v0.9.195: three days without a house and 守 goes back to the dictionary (字 stays); the lintel gives 寸 again at night', !V0().shou && !!V0().min && !E.list.some(e => e.type === '守') && p.cun.shouLeft === 1 && /守回字典去了/.test(toasts()) && (V0().cunNight = -1, g.darkness = () => 1, g.cunDoor(door), delete g.darkness, shut(), cnt('寸') === 1));
     w.chests.delete(U.key(kx, ky));
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.cun = keep.cun; w.time = keep.t; p.bag = keep.bag; p.sel = keep.sel; p.sailing = keep.sail; p.swimming = keep.swim; g.barSig = ''; g.shouAt = keep.shouAt; p.evLog = keep.evLog;
     p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; E.list = keep.list; g.diff = keep.diff; }
+  // ============ v0.9.204：字民——三座村、一種三個、住滿二十四天遠遊、信（乙丙）、沒吃飽只停那一天（使用者定 2026-12-08，docs/DAILY.md〈二百八十〉） ============
+  { const E = g.ents, keep = { t: w.time, x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: p.bag, sel: p.sel, cun: p.cun, rumors: p.rumors, sail: p.sailing, swim: p.swimming, list: E.list.slice(), shouAt: g.shouAt, zoom: g.mapZoom,
+      sites: (w.cunSites || []).map(s => s && s.slice()), seen: (w.cuns || []).map(pl => pl.seen) };
+    const tiles = new Map(), setT = (x, y, ch) => { const k = U.key(x, y); if (!tiles.has(k)) tiles.set(k, w.get(x, y)); w.set(x, y, ch); };
+    const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; p.stillX = x; p.stillY = y; };
+    const house = (cx, cy) => { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) setT(cx + i, cy + j, '草'); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) === 2 || Math.abs(j) === 2) setT(cx + i, cy + j, '磚'); };
+    const hall = (cx, cy, n) => { const h = n >> 1; for (let j = -2; j <= 2; j++) for (let i = -h - 2; i <= h + 2; i++) setT(cx + i, cy + j, '草'); for (let i = -h - 1; i <= h + 1; i++) { setT(cx + i, cy - 1, '磚'); setT(cx + i, cy + 1, '磚'); } setT(cx - h - 1, cy, '磚'); setT(cx + h + 1, cy, '磚'); };
+    const txt = () => document.getElementById('talk-text').textContent, shut = () => { if (!document.getElementById('talk').classList.contains('hidden')) g.talkPick('first'); }, cnt = (n) => g.count(n);
+    const Vi = (i) => ((p.cun || {}).vil || [])[i] || {}, ent = (ch, i) => E.list.find(e => e.type === ch && (e.vil || 0) === i);
+    const tidy = () => { p.bag = p.bag.filter(s => ['子', '寸', '言'].indexOf(s.n) >= 0); p.sel = 0; g.barSig = ''; };   // 天雨粟落進囊的穀收掉，囊不滿
+    const noon = () => { w.time = U.r4((g.day() - 1) * XIEYI.DAY + XIEYI.DAY * 0.5); g.sunC = null; };
+    const stash = new Map(), hide = (i) => { for (const [k, box] of [...w.chests]) { const [x, y] = U.unkey(k); if (g.inCun(x, y, i) && !stash.has(k)) { stash.set(k, box); w.chests.set(k, []); } } };   // 那座村原本甕櫃裡的東西先收著，測完放回
+    // 一、三座村：本島一座、外面兩座（照種子挑：一近一遠、方向錯開、不在本島與地界那塊陸地）；「島上八處」照舊是八處
+    const vils = g.cunVils(), pair = G.cunPair(g.seed), outer = w.cuns || [], R = G.WORLD_R;
+    const placed = outer.length === 2 && outer.every((pl, i) => pl.x === pair[i].x && pl.y === pair[i].y && pl.idx === i + 1 && pl.id === 'cun' + (i + 2));
+    const stamped = outer.every(pl => w.get(pl.x + 3, pl.y + 3) === '井' && w.get(pl.x + 3, pl.y) === '門' && g.cunAt(pl.x + 3, pl.y + 3) === pl.idx && g.cunDoorOf(pl.x + 3, pl.y) === pl.idx && w.placeAt(pl.x + 3, pl.y + 3) === pl);
+    const apart = (() => { let a = Math.abs(pair[0].a - pair[1].a); if (a > Math.PI) a = Math.PI * 2 - a; return a; })();
+    const bands = pair[0].d >= G.CUN_NEAR[0] * R && pair[0].d <= G.CUN_NEAR[1] * R && pair[1].d > pair[0].d && apart >= Math.PI / 3;
+    const lands = pair.every(c => { const m = G.massAt(c.cx, c.cy, g.seed); return m && !m.home && !m.zone; }), names = outer.every(pl => /^.{1,2}外?村$/.test(pl.name) && /Village$/.test(pl.en)) && outer[0].name !== outer[1].name;
+    ok('v0.9.204: three villages — the home one plus two outer ones chosen by the seed on other land (one nearer, one farther, set apart in direction), stamped like the home village with a well and four doors; the island’s eight places are still eight', vils.length === 3 && placed && stamped && bands && lands && names && w.places.length === 8 && !w.places.some(pl => pl.outer), { n: vils.length, placed, stamped, bands, lands, names: outer.map(pl => pl.name), pair: pair.map(c => [c.cx, c.cy, Math.round(c.d), Math.round(apart * 180 / Math.PI)]) });
+    const jarK = outer.map(pl => U.key(pl.x + 1, pl.y + 1)); keep.jars = jarK.map(k => JSON.parse(JSON.stringify(w.chests.get(k) || null)));
+    const jars = jarK.map((k, i) => { const box = w.chests.get(k); return w.get(outer[i].x + 1, outer[i].y + 1) === '甕' && !!box && box.length === 1 && box[0].n === '稷' && box[0].c === 12; });
+    ok('v0.9.204: each outer village starts with a jar holding 12 portions of millet (four days for three folk)', jars.every(Boolean), jars);
+    ok('v0.9.204: the save keeps where the outer villages are', JSON.stringify(g.saveObj().world.cuns) === JSON.stringify(pair.map(c => [c.x, c.y])), g.saveObj().world.cuns);
+    { const hw0 = g.cunWell(0); g.cunDoor({ x: hw0.pl.x + 3, y: hw0.pl.y }); const t = txt(); shut();
+      ok('v0.9.204: the home village door says there are other villages over the sea and names them (until you have seen them)', /海外另有村子/.test(t) && outer.every(pl => t.indexOf(pl.name) >= 0), t.slice(t.indexOf('海外') - 10, t.indexOf('海外') + 40)); }
+    // 二、舊存檔（沒記外面的村）：挑整片沒看過、沒改過的地方，挑定了記著
+    { const od = w.onDiscover, ex0 = new Map([...w.explored].map(([k, b]) => [k, b.slice()])), jarKeep = jarK.map(k => [w.diff.get(k), w.chests.get(k)]);
+      for (const k of jarK) { w.chests.delete(k); w.diff.delete(k); }   // 舊存檔沒有這兩口甕
+      w.onDiscover = null; w.markSeen(pair[0].cx, pair[0].cy, 12); w.onDiscover = od;   // 原本挑的第一座看過了
+      const dk = U.key(pair[1].cx + 2, pair[1].cy - 2), dHad = w.diff.get(dk); w.diff.set(dk, '磚'); w.ver++;   // 原本挑的第二座那裡砌過磚
+      w.setCuns(null); w.cunSites = null; g.cunSetup(false); const now = (w.cunSites || []).map(s => s && s.slice());
+      const clean = w.cuns.length === 2 && w.cuns.every(pl => { const jk = U.key(pl.x + 1, pl.y + 1); for (let y = pl.y - 3; y < pl.y + 10; y++) for (let x = pl.x - 3; x < pl.x + 10; x++) if (w.isSeen(x, y) || (w.diff.has(U.key(x, y)) && U.key(x, y) !== jk)) return false; return true; });
+      const moved = now.length === 2 && !!now[0] && !!now[1] && !(now[0][0] === pair[0].x && now[0][1] === pair[0].y) && !(now[1][0] === pair[1].x && now[1][1] === pair[1].y);
+      ok('v0.9.204: an old save without outer villages gets them where you have never looked and never built (here the first choice had been seen and the second built on, so both move)', moved && clean, { now, pair: pair.map(c => [c.x, c.y]), clean });
+      for (const pl of w.cuns) { const k = U.key(pl.x + 1, pl.y + 1); w.chests.delete(k); w.diff.delete(k); }
+      if (dHad === undefined) w.diff.delete(dk); else w.diff.set(dk, dHad); w.explored = ex0; w.setCuns(keep.sites);
+      jarK.forEach((k, i) => { const [d0, c0] = jarKeep[i]; if (d0 === undefined) w.diff.delete(k); else w.diff.set(k, d0); if (c0) w.chests.set(k, c0); });
+      w.cuns.forEach((pl, i) => { pl.seen = !!keep.seen[i]; }); w.ver++; }
+    { const sv0 = JSON.parse(JSON.stringify(g.saveObj())), old = JSON.parse(JSON.stringify(sv0)); delete old.world.cuns; old.ver = 'v0.9.203';
+      g.load(old); const got = (w.cunSites || []).map(s => s && s.slice()), two = w.cuns.length === 2 && got.length === 2 && got.every(Boolean), saved = JSON.stringify(g.saveObj().world.cuns) === JSON.stringify(got);
+      g.load(sv0); const back = JSON.stringify(w.cunSites) === JSON.stringify(keep.sites) && w.cuns.length === 2;
+      ok('v0.9.204: loading an old save picks the outer villages once and writes them into the next save; loading a save that has them puts them back where they were', two && saved && back, { got, back: w.cunSites }); }
+    // 三、舊存檔的字、守搬進本島那座村，從讀進來這天起算遠遊
+    { const d = g.day(); p.cun = { wrote: { '字': 2 }, min: { x: 1, y: 2, born: 3, fed: d, roof: d, day: d }, shou: { x: 3, y: 4, born: 5, fed: d, roof: d, day: d }, ziNight: 6, cunNight: 7 }; g.cunMigrate();
+      const v = Vi(0); ok('v0.9.204: an old save’s Zi and Shou move into the home village (c.vil[0]) and count their 24 days from the day it is loaded, not from when they were written', !!v.min && v.min.born === 3 && v.min.since === d && !!v.shou && v.shou.since === d && v.ziNight === 6 && v.cunNight === 7 && !('min' in p.cun) && !('shou' in p.cun), v); }
+    p.cun = undefined; p.rumors = []; E.list = E.list.filter(e => !(G.DB[e.type] && G.DB[e.type].zimin)); p.bag = []; p.sel = 0; g.barSig = ''; g.shouAt = undefined;
+    // 四、一座村每種一個、擺在哪座村就住哪座村；效果各管各的村
+    const O = w.cuns[0], ow = { x: O.x + 3, y: O.y + 3 }, hw = g.cunWell(0), ohx = ow.x + 10, ohy = ow.y, okey = U.key(O.x + 1, O.y + 1);
+    house(ohx, ohy); put(ohx, ohy); g.addItem('子', 2); g.placeZi(); const z1 = ent('字', 1); tidy();
+    put(ohx, ohy); g.placeZi(); const once = cnt('子') === 1 && E.list.filter(e => e.type === '字').length === 1 && /這座村已經有一個「字」了/.test(g.msgText || '');
+    ok('v0.9.204: 子 set down in a house of an outer village writes that village’s own Zi; a second 子 in the same village is refused (one of each kind a village)', !!z1 && !!Vi(1).min && !Vi(0).min && once, { z1: !!z1, v1: !!Vi(1).min, once });
+    const hhx = hw.x + 10, hhy = hw.y; house(hhx, hhy); put(hhx, hhy); g.placeZi(); const z0 = ent('字', 0); tidy();
+    ok('v0.9.204: …but the home village can still have a Zi of its own (each kind can number three in all)', !!z0 && !!Vi(0).min && cnt('子') === 0 && E.list.filter(e => e.type === '字').length === 2);
+    { const d = g.day(), fo = U.key(ow.x - 6, ow.y + 6), fh = U.key(hw.x - 6, hw.y + 6); hide(0); setT(ow.x - 6, ow.y + 6, '田'); setT(hw.x - 6, hw.y + 6, '田'); w.crops.set(fo, { c: '稷', t: w.time, f: 3 }); w.crops.set(fh, { c: '稷', t: w.time, f: 3 }); const to = w.crops.get(fo).t, th = w.crops.get(fh).t;
+      Vi(1).min.day = d - 1; Vi(0).min.day = d - 1; Vi(0).min.fed = d - 1; const j0 = w.chests.get(okey)[0].c; g.cunDay();
+      const ate = w.chests.get(okey)[0].c === j0 - 1, fast = Math.abs(w.crops.get(fo).t - (to - XIEYI.DAY * 0.1)) < 1e-3, slow = w.crops.get(fh).t === th;
+      ok('v0.9.204: each Zi eats from his own village’s jars (the outer village’s stocked millet) and speeds only his own village’s fields; the hungry home Zi’s fields stay as they are', ate && fast && slow && Vi(1).min.fed === d && Vi(0).min.fed !== d, { ate, fast, slow });
+      w.crops.delete(fo); w.crops.delete(fh); }
+    // 五、外面那座村的門楣一樣浮出寸；守照村：那座村的守吃飽了，那座村的屋才寬一成；本島沒有守，本島的屋照舊
+    { g.darkness = () => 1; g.cunDoor({ x: O.x + 3, y: O.y }); const rub = /浮出一個「寸」/.test(txt()) && cnt('寸') === 1; shut(); delete g.darkness;
+      const shx = ow.x - 10, shy = ow.y; house(shx, shy); put(shx, shy); g.placeShou(); const s1 = ent('守', 1), gr = g.diff.ghostRoom || 0;
+      const ix = ow.x, iy = ow.y + 12, jx = hw.x, jy = hw.y + 12; hall(ix, iy, gr + 1); hall(jx, jy, gr + 1);
+      const outerOk = gr > 0 ? w.sheltered(ix, iy, '魄') : true, homeNo = gr > 0 ? !w.sheltered(jx, jy, '魄') : true;
+      Vi(1).shou.fed = g.day() - 1; const hungryNo = gr > 0 ? !w.sheltered(ix, iy, '魄') : true; Vi(1).shou.fed = g.day();
+      ok('v0.9.204: an outer village’s door gives 寸 at night once its Zi lives there; its Shou keeps only his own village — a house there holds wraiths off a tenth larger while the home village’s same house doesn’t, and not on a day he went hungry', rub && !!s1 && !!Vi(1).shou && !Vi(0).shou && outerOk && homeNo && hungryNo, { rub, s1: !!s1, gr, outerOk, homeNo, hungryNo }); }
+    // 六、信（使用者選乙）：字、守都住在那座村、你也跟守說過話了，字給「言」；拿著言在那座村的井邊按 F
+    shut(); g.talkZi(ent('字', 1)); const before = /守也住進來了/.test(txt()) && cnt('言') === 0; shut();
+    g.talkShou(ent('守', 1)); const shouHint = /字有一個字要說給你/.test(txt()) && !!(Vi(1).talk || {})['守']; shut();
+    g.talkZi(ent('字', 1)); const gave = /這個字給你：言/.test(txt()) && cnt('言') === 1; shut();
+    g.talkZi(ent('字', 1)); const already = /言在你囊裡了/.test(txt()) && cnt('言') === 1; shut();
+    ok('v0.9.204: 言 (乙) — Zi gives the radical only after Zi and Shou both live in the village and you have talked with Shou; once given, he reminds you it is in your bag', before && shouHint && gave && already, { before, shouHint, gave, already });
+    put(ow.x + 6, ow.y + 6); g.placeXin(); const farWell = !Vi(1).xin && cnt('言') === 1;
+    put(hw.x + 1, hw.y); g.placeXin(); const noShou = !Vi(0).xin && cnt('言') === 1 && /還少一個「守」/.test(g.msgText || '');
+    put(ow.x + 1, ow.y); g.placeXin(); const x1 = ent('信', 1), xr = x1 && w.houseRoom(x1.x, x1.y);
+    ok('v0.9.204: 信 — holding 言 by that village’s well (within two tiles) writes Xin, who moves into the house of Zi or Shou; away from the well, or at a village without Shou, nothing happens', farWell && noShou && !!x1 && !!Vi(1).xin && !!xr && g.inCun(x1.x, x1.y, 1) && cnt('言') === 0 && !!p.cun.wrote && p.cun.wrote['信'] === g.day() && /人言為信/.test(toasts()), { farWell, noShou, x1: !!x1, xr: !!xr });
+    shut(); g.talkXin(x1); const xinTalk = /我是信/.test(txt()) && /誠也，从人从言/.test(txt()) && /每三天/.test(txt()); shut();
+    ok('v0.9.204: E talks to Xin: he quotes the Shuowen and says what he does (word from the village, a rumour every three days)', xinTalk);
+    // 七、報信（甲）：你不在那座村附近時才捎話；穀不夠吃三天、有誰沒吃飽、田熟了各報一次；魄近村一夜一回；屋被撞壞一天一回
+    { const d = g.day(), V1 = g.cunVils().find(o => o.i === 1), says = () => (toasts().match(/信捎話/g) || []).length, all = (f) => { for (const k of ['min', 'shou', 'xin']) f(Vi(1)[k]); };
+      hide(1); w.chests.set(okey, [{ n: '稷', c: 1, ds: [d] }]); all(m => { m.day = d - 1; m.fed = d - 1; m.roof = d; });
+      put(hw.x, hw.y + 3); const n0 = says(); g.cunDay(); const t1 = toasts(), n1 = says();
+      const low = /不夠村裡吃三天/.test(t1), hungry = /「字」「守」今天沒吃飽/.test(t1), xinAte = Vi(1).xin.fed === d && Vi(1).min.fed !== d;
+      all(m => { m.day = d - 1; }); w.chests.set(okey, [{ n: '稷', c: 1, ds: [d] }]); g.cunDay(); const n2 = says();
+      ok('v0.9.204: 報信 — while you are far away, Xin (who eats first) sends word that the grain won’t last three days and who went hungry; the same news isn’t sent twice', n1 === n0 + 1 && low && hungry && xinAte && n2 === n1, { n0, n1, n2, low, hungry, xinAte });
+      setT(ow.x + 6, ow.y - 6, '田'); const rk = U.key(ow.x + 6, ow.y - 6); w.crops.set(rk, { c: '稷', t: U.r4(w.time - XIEYI.DAY * 40), f: 3 }); w.chests.set(okey, [{ n: '稷', c: 9, ds: Array(9).fill(d) }]);
+      all(m => { m.day = d - 1; }); g.cunDay(); const ripe = /田熟了 1 畦/.test(toasts());
+      put(ow.x + 2, ow.y); const nearN = says(); all(m => { m.day = d - 1; }); Vi(1).ripe = 0; g.cunDay(); const quietNear = says() === nearN;
+      ok('v0.9.204: 報信 — the village fields ripening is reported once; standing in the village yourself, nothing is sent (you can see it, and Shou calls)', ripe && quietNear, { ripe, quietNear });
+      w.crops.delete(rk); put(hw.x, hw.y + 3);
+      const gh = { type: '魄', x: ow.x + 25, y: ow.y }; E.list.push(gh); g.xinWatch(V1); const ghost1 = /有魄在村子外面轉/.test(toasts()), gn = says(); g.xinWatch(V1); const ghostOnce = says() === gn; E.list = E.list.filter(o => o !== gh);
+      g.xinHouse(ohx + 2, ohy); const house1 = /屋被撞壞/.test(toasts()), hn = says(); g.xinHouse(ohx + 2, ohy); const houseOnce = says() === hn;
+      ok('v0.9.204: 報信 — a wraith prowling round the village at night and a village house smashed are each reported once (per night, per day)', ghost1 && ghostOnce && house1 && houseOnce, { ghost1, ghostOnce, house1, houseOnce }); }
+    // 八、傳聞（乙）：信吃飽的日子每三天帶回一則——離那座村最近、你還沒去過的地方，大地圖畫虛線圈（只給大概位置）；走到那裡就算找到
+    { const d = g.day(), V1 = g.cunVils().find(o => o.i === 1), all = (f) => { for (const k of ['min', 'shou', 'xin']) f(Vi(1)[k]); }; p.rumors = [];
+      w.chests.set(okey, [{ n: '稷', c: 9, ds: Array(9).fill(d) }]); all(m => { m.day = d - 1; m.fed = d - 1; });
+      Vi(1).xin.rumor = d - 2; g.cunDay(); const notYet = p.rumors.length === 0;
+      all(m => { m.day = d - 1; }); Vi(1).xin.rumor = d - 3; g.cunDay(); const r1 = p.rumors[0];
+      const near1 = !!r1 && Math.hypot(r1.cx - r1.x, r1.cy - r1.y) <= r1.r * 0.6 + 1 && r1.v === 1 && r1.day === d && /傳聞：/.test(toasts());
+      const T = g.rumorTargets().filter(t => t.k !== 'cun:' + V1.pl.id).sort((a, b) => Math.hypot(a.x - V1.x, a.y - V1.y) - Math.hypot(b.x - V1.x, b.y - V1.y)), nearest = T[0];
+      g.xinRumor(V1); const r2 = p.rumors[1];
+      ok('v0.9.204: 傳聞 — every third day a fed Xin brings back a rumour of the nearest place round his village you haven’t been (outer village, landmark, Deng Grove, oasis or hot spring, land); the dashed ring is only roughly there, and the next one is somewhere else', notYet && near1 && !!nearest && r1.k === nearest.k && !!r2 && r2.k !== r1.k, { notYet, r1, nearest: nearest && nearest.k, r2: r2 && r2.k });
+      const len = p.rumors.length; w.chests.set(okey, []); all(m => { m.day = d - 1; m.fed = d - 1; }); Vi(1).xin.rumor = d - 5; g.cunDay();
+      ok('v0.9.204: a hungry Xin brings no rumour that day', p.rumors.length === len, { len, now: p.rumors.length });
+      g.mapZoom = 0; g.renderer.drawBigMap(g, document.getElementById('bigmap')); const mv = g.renderer.mapView, inMap = !!mv && p.rumors.every(r => r.cx - r.r >= mv.ox - 1 && r.cx + r.r <= mv.ox + mv.N + 1 && r.cy - r.r >= mv.oy - 1 && r.cy + r.r <= mv.oy + mv.N + 1);
+      put(r1.x, r1.y); g.rumorCheck(); const found = r1.found === g.day() && /傳聞說的那處找到了/.test(g.msgText || '');
+      ok('v0.9.204: the big map takes in every rumour ring, and reaching the place marks the rumour found', inMap && found, { inMap, found, mv });
+      g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
+      ok('v0.9.204: the journal lists each village’s folk (when they came, days left before the journey) and the rumours heard', jb.indexOf(O.name) >= 0 && /天遠遊/.test(jb) && /信帶回的傳聞/.test(jb) && /找到了/.test(jb), jb.slice(jb.indexOf(O.name), jb.indexOf(O.name) + 200)); }
+    // 九、遠遊：住滿二十四天，天亮以後道別出門（不是死），位子空出來，同一種可以再寫；晚上不走
+    { put(ohx, ohy); noon(); const d = g.day(); Vi(1).min.since = d - 23; g.cunTravel(); const stay = !!Vi(1).min;
+      w.time = U.r4((d - 1) * XIEYI.DAY + XIEYI.DAY * 0.02); g.sunC = null; Vi(1).min.since = d - 24; g.cunTravel(); const nightStay = !!Vi(1).min;
+      noon(); g.cunTravel(); const t = toasts(), gone = !Vi(1).min && !ent('字', 1) && (p.cun.gone || []).some(x => x.ch === '字' && x.v === 1 && x.day === d) && /遠遊去了/.test(t) && /不是死了/.test(t);
+      const kept = !!Vi(1).shou && !!Vi(1).xin && !!Vi(0).min;
+      g.addItem('子', 1); put(ohx, ohy); g.placeZi(); const again = !!Vi(1).min && !!ent('字', 1); tidy();
+      g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
+      ok('v0.9.204: 遠遊 — a Zi folk who has lived 24 days leaves on a journey after dawn (not at night, not a day early), says goodbye, the journal records it, the others stay, and the same character can be written again', stay && nightStay && gone && kept && again && /遠遊：第 \d+ 日「字」/.test(jb), { stay, nightStay, gone, kept, again }); }
+    // 十、下一步：還沒看見的外面的村、字守都在還沒有信的村
+    { const sl = g.nextSideLate(), far = sl.find(o => o.id === 'cun-far'), xin = sl.find(o => o.id === 'xin'); const d = g.day(); Vi(0).shou = { x: hw.x, y: hw.y, born: d, fed: d, roof: d, day: d, since: d }; const xin2 = g.nextSideLate().find(o => o.id === 'xin');
+      ok('v0.9.204: next steps suggest finding the villages over the sea and bringing out Xin where Zi and Shou both live', !!far && !!xin && !xin.ok && !!xin2 && xin2.ok && /村井邊按 F/.test(xin2.d), { far: far && far.ok, xin: xin && xin.ok, xin2: xin2 && xin2.ok }); }
+    for (const [k, box] of stash) w.chests.set(k, box);
+    jarK.forEach((k, i) => { if (keep.jars[i]) w.chests.set(k, keep.jars[i]); });
+    for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
+    p.cun = keep.cun; p.rumors = keep.rumors; w.time = keep.t; g.sunC = null; p.bag = keep.bag; p.sel = keep.sel; p.sailing = keep.sail; p.swimming = keep.swim; g.barSig = ''; g.shouAt = keep.shouAt; g.mapZoom = keep.zoom;
+    p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; E.list = keep.list; shut(); }
+
   // ============ v0.9.122：行字——做了就認得的字（只進字典、不給好處，使用者要「不麻煩」）；遠雷（14–40 格外只有天光與雷聲） ============
   { const keep = { cun: p.cun, bag: JSON.stringify(p.bag), sel: p.sel, tools: p.tools, tool: p.tool, sta: p.sta, san: p.san, cour: p.cour, hp: p.hp, fx: p.fx, fy: p.fy, list: g.ents.list.slice(), xing: g.xing, vd: g.viewDark, hl: g.hatLight, flash: g.renderer.flash, farQ: g.farQ, wp: g.boltWaterP };
     const nums = () => JSON.stringify([p.hp, p.hpMax, p.sta, p.staMax, p.san, p.food, p.warm, p.cour]);
@@ -7657,6 +7794,7 @@ try {
       g.world.set(hb[0], hb[1], '磚'); g.save(5);   // 本島上砌一塊磚（v0.9.41：存進第五格當存檔點）
       const sv = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(5))), gen0 = sv.world.gen, W = sv.world, P = sv.player;
       window.World.loosen(W); delete W.gen; sv.demo = 1;   // v0.9.91：舊版的紙存的正式存檔不能接著玩了；帶試玩記號的照樣搬家（這裡拿它測整套搬法）
+      for (const c of W.cuns || []) if (c) { const k = (c[0] + 1) + ',' + (c[1] + 1); delete W.diff[k]; if (W.chests) delete W.chests[k]; } delete W.cuns;   // v0.9.204 外面兩座村是新的：舊存檔沒有村，也沒有村裡那兩口甕
         // v0.9.21：先把 dz 解開成 diff。當作第一版（2500 的紙）的舊存檔：外面蓋了灶與櫃、停了一艘孤帆、點亮過兩處傳送點，人在遠處
       W.diff['600,600'] = '灶'; W.diff['600,601'] = '櫃'; W.diff['600,602'] = '鼎'; W.diff['600,603'] = '灶'; W.shelves = Object.assign(W.shelves || {}, { '600,602': [['木', 9]], '600,603': [['木', 7], ['精煤', 1]] });   // v0.9.8：一個鼎、一個灶的柴架上有柴
       W.chests = Object.assign(W.chests || {}, { '600,601': [{ n: '木', c: 5 }] });
@@ -8557,7 +8695,7 @@ try {
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
         w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
-        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14);
+        g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14); g.saw = () => {};   // v0.9.204 補穩：量的十幾秒裡新生的獸第一次被看見會自己跳初見名籤，佔了位置、題字讓到觸控鈕底下（第一章 v0.9.204 第四輪 568×320 英文 4 處、最多 6.8%）；這一頁量完就關，不還原
         const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); };
         for (let i = 0; i < 90 && !(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent)) && performance.now() < 9000; i++) await sleep(100);   // 開局五息後自己跳的「聽說島上有一座塔」先等它跳過再量：量到一半插進來，最小的手機上題字讓它、被擠到觸控鈕底下（正式庫 v0.10.115 上線時第二輪抓到，568×320 英文 5 處、最多 6.8%）
         clr(); await frame();
