@@ -10,6 +10,10 @@
 // 視角：xieyi.view（低 1.25、標準 1、高 0.85、更高 0.7），render.js 的 resize() 把一格的大小乘上它——「高」看得遠、字小；「低」看得近、字大。三種輸入共用。
 // v0.9.189 使用者：「視野高度增加 85% 的選項」——多一級「稍低」：鏡頭高度是標準的 85%（一格放大 1/0.85 ≈ 1.1765 倍，看到的範圍是標準的 85%），排在低（80%）與標準之間；
 //   按鈕旁那一句寫著這一級的鏡頭高度。
+// v0.9.205 使用者：「這種框也要可以拖拽邊框變寬變窄變長變矮，太窄就強制欄位換行，不光可以移動方位。」——會折行的幾塊（ITEMS 選項 sz：具欄、囊、按鍵列、
+//   面前、狀態列；訊息 'w' 只拉寬窄）選中以後四邊四角有拉把：拉邊改寬窄高矮、對邊不動；記 w、h（畫面上看到的點數，未乘 s），套上去掛 .lay-sz（style.css），
+//   裡面的格子、字照寬折行，再窄也留一格或一個字寬（min-content）。h 是「至少這麼高」：拉得比內容高就留白，拉得比內容矮停在內容的高（不捲、不切，格子都看得到）。
+//   拉過邊的那一塊 p.y 記近的那條邊（上半畫面記上緣離頂、下半畫面記下緣離底；p.x 照舊記中心）：內容多了（囊多了格、字長了）往畫面裡長，不往畫面外長。
 (function () {
   'use strict';
   const KEY = 'xieyi.keys', OLD = 'xieyi.layout', VKEY = 'xieyi.view', SETS = 5, SMIN = 0.5, SMAX = 2, STEP = 0.1;
@@ -17,13 +21,13 @@
   const $ = (id) => document.getElementById(id);
   const KINDS = { touch: ['手機', 'Touch', 'タッチ'], pad: ['手柄', 'Gamepad', 'ゲームパッド'], kb: ['電腦', 'Keyboard', 'キーボード'] };
   const NUM = ['一', '二', '三', '四', '五'];
-  // 〔代號, 選擇器, 中, 英, 日, 選項〕選項：only 只在那一種輸入、keep 觸控時藏不掉、ask 藏之前多問一句
-  const MORE = [['KeyR', '睡', 'Sleep', '眠る'], ['Equal', '捉', 'Catch', '捕る'], ['KeyP', '武', 'Weapon', '武器'], ['KeyO', '農', 'Tool', '農具'], ['Slash', '換', 'Swap', '替え'], ['KeyL', '神', 'God', '神'], ['KeyY', '彈', 'Sling', 'パチンコ'], ['KeyT', '天', 'Sky', '空'], ['KeyB', '艙', 'Hold', '船倉'], ['KeyQ', '餵', 'Feed', '餌']];
+  // 〔代號, 選擇器, 中, 英, 日, 選項〕選項：only 只在那一種輸入、keep 觸控時藏不掉、ask 藏之前多問一句、sz 拉得動邊（v0.9.205）、em 字的那幾塊再窄也有幾個字寬（不拉成一字一行的直排）
+  const MORE = [['KeyR', '睡', 'Sleep', '眠る'], ['Equal', '捉', 'Catch', '捕る'], ['KeyP', '武', 'Weapon', '武器'], ['KeyO', '農', 'Tool', '農具'], ['Slash', '換', 'Swap', '替え'], ['KeyL', '神', 'God', '神'], ['KeyY', '彈', 'Sling', 'パチンコ'], ['KeyT', '天', 'Sky', '空'], ['KeyB', '艙', 'Hold', '船倉'], ['KeyQ', '餵', 'Feed', '餌'], ['KeyU', '扔', 'Drop', '捨て']];   // v0.9.205 扔
   const ITEMS = [
     ['seal', '#seal', '印', 'Seal', '印'],
     ['vitals', '#vitals', '五條', 'Five bars', '五本の棒', { ask: 1 }],
     ['worn', '#wornwrap', '衣甲', 'Worn', '衣甲'],
-    ['status', '#status', '狀態列', 'Status line', '状態'],
+    ['status', '#status', '狀態列', 'Status line', '状態', { sz: 'wh', em: 8 }],
     ['beads', '#jingbeads', '經珠', 'Beads', '経珠'],
     ['ring', '#soulring', '小地圖', 'Minimap', '小地図', { ask: 1 }],
     ['cour', '#courlabel', '膽氣', 'Courage', '胆気'],
@@ -32,11 +36,11 @@
     ['nong', '#btn-nong', '農書', 'Almanac', '農書'],
     ['say', '#btn-say2', '吐槽', 'Feedback', '意見'],
     ['next', '#btn-next', '下一步', 'Next step', '次の一歩'],
-    ['toasts', '#toasts', '訊息', 'Messages', 'お知らせ'],
-    ['msg', '#msg', '面前', 'In front', '目の前'],
-    ['tool', '#toolbar', '具欄', 'Tools', '道具'],
-    ['bag', '#bagbar', '囊', 'Bag', '嚢'],
-    ['keys', '#keys', '按鍵列', 'Key list', 'キー一覧', { only: 'kb' }],
+    ['toasts', '#toasts', '訊息', 'Messages', 'お知らせ', { sz: 'w', em: 8 }],   // 訊息只拉寬窄：高矮跟著有幾則走，拉高了也只是一段空白
+    ['msg', '#msg', '面前', 'In front', '目の前', { sz: 'wh', em: 8 }],
+    ['tool', '#toolbar', '具欄', 'Tools', '道具', { sz: 'wh' }],
+    ['bag', '#bagbar', '囊', 'Bag', '嚢', { sz: 'wh' }],
+    ['keys', '#keys', '按鍵列', 'Key list', 'キー一覧', { only: 'kb', sz: 'wh', em: 8 }],
     ['stick', '#tp-stick', '搖桿', 'Stick', 'スティック', { only: 'touch' }],
     ['te', '#tp-btns .tp-e', '取', 'Take', '取る', { only: 'touch' }],
     ['tf', '#tp-btns .tp-f', '放', 'Use', '置く', { only: 'touch' }],
@@ -56,7 +60,7 @@
   const forKind = (it, k) => !(it[5] && it[5].only && it[5].only !== k);
   const viewSize = () => (window.XIEYI_ROT && window.XIEYI_ROT.size ? window.XIEYI_ROT.size() : [window.innerWidth, window.innerHeight]);
 
-  // ---------- 存法：{ v: 2, touch: { cur, sets: [{ name, items: { 代號: { p: { h, x, v, y }, s, hide } } }] }, pad: …, kb: … } ----------
+  // ---------- 存法：{ v: 2, touch: { cur, sets: [{ name, items: { 代號: { p: { h, x, v, y }, s, hide, w, h } } }] }, pad: …, kb: … }（w、h：v0.9.205 拉邊改的寬高） ----------
   function store() {
     let o = null; try { o = JSON.parse(get(KEY) || 'null'); } catch (e) { o = null; }
     if (!o || o.v !== 2) o = { v: 2 };
@@ -75,26 +79,39 @@
   const setLabel = (s, i) => (s && s.name ? s.name : defName(i));
   const setHtml = (s, i) => (s && s.name ? '<span data-noconv data-raw>' + esc(s.name) + '</span>' : esc(defName(i)));   // 玩家取的名字照打的字，不轉簡體
   function renameSet(k, i, nm) { const o = store(); o[k].sets[i].name = String(nm || '').replace(/\s+/g, ' ').trim().slice(0, 12); save(o); return o[k].sets[i].name; }
-  function clean(v) { if (!v) return null; const out = {}; if (v.p) out.p = v.p; if (v.s && v.s !== 1) out.s = r4(v.s); if (v.hide) out.hide = 1; return Object.keys(out).length ? out : null; }
+  function clean(v) { if (!v) return null; const out = {}; if (v.p) out.p = v.p; if (v.s && v.s !== 1) out.s = r4(v.s); if (v.w > 0) out.w = Math.round(v.w); if (v.h > 0) out.h = Math.round(v.h); if (v.hide) out.hide = 1; return Object.keys(out).length ? out : null; }
   function setItem(id, v) { const o = store(), set = curSet(o), c = clean(v); if (c) set.items[id] = c; else delete set.items[id]; save(o); return c; }
 
   // ---------- 套上去 ----------
   const nodes = (it) => [...document.querySelectorAll(it[1])];
   function zoomOf(e) { let z = 1; for (let n = e; n && n.nodeType === 1; n = n.parentElement) z *= parseFloat(getComputedStyle(n).zoom) || 1; return z || 1; }
   function clear(e) {   // 拿掉這裡加的樣式，回到原本的排法
-    if (!e.dataset.lay) return; for (const p of ['position', 'left', 'top', 'right', 'bottom', 'margin', 'transform', 'translate', 'scale']) e.style.removeProperty(p);
-    e.classList.remove('lay-hide'); delete e.dataset.lay;
+    if (!e.dataset.lay) return; for (const p of ['position', 'left', 'top', 'right', 'bottom', 'margin', 'transform', 'translate', 'scale', 'transform-origin', '--lay-w', '--lay-h']) e.style.removeProperty(p);
+    e.classList.remove('lay-hide', 'lay-sz', 'lay-szh'); delete e.dataset.lay; delete e.dataset.lbs;
   }
   function baseScale(e) { const m = getComputedStyle(e).transform; if (!m || m === 'none') return 1; const a = /matrix\(([^)]+)\)/.exec(m); if (!a) return 1; const n = a[1].split(',').map(Number); return Math.hypot(n[0], n[1]) || 1; }   // 原本 transform 裡的縮放（平板上「下一步」是 .5）
+  const sizable = (it) => (it && it[5] && it[5].sz) || '';   // 'wh' 寬高都拉得、'w' 只拉寬窄、'' 不拉（形狀固定的：印、小地圖、經珠、圓鈕、搖桿……）
+  const bsOf = (e) => (e.dataset.lbs ? +e.dataset.lbs || 1 : baseScale(e));   // 原本 transform 裡的縮放（挪過的把它折進 scale、transform 換成 none，記在 data-lbs）
+  const HANDLES = { wh: ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'], w: ['e', 'w'] };   // 拉把：四邊四角；只拉寬窄的只有左右兩邊
   function applyOne(it, v) {
     for (const e of nodes(it)) {
       clear(e); if (!v) continue; e.dataset.lay = '1';
       if (v.hide) { e.classList.add('lay-hide'); continue; }
-      const s = v.s || 1;
+      const s = v.s || 1, sz = sizable(it) && v.w > 0, [W, H] = viewSize(), bs = baseScale(e), z = zoomOf(e);
+      let wv = 0;   // v0.9.205 拉過邊的：畫面上多寬（乘了 s；寬過畫面就收到畫面裡）
+      if (sz) {
+        wv = Math.min(v.w * s, W - 8); e.classList.add('lay-sz'); e.style.setProperty('--lay-w', r4(wv / (z * bs * s)) + 'px');
+        if (v.h > 0 && sizable(it) === 'wh') { e.classList.add('lay-szh'); e.style.setProperty('--lay-h', r4(v.h / (z * bs)) + 'px'); }   // 至少這麼高（內容更高照內容）
+      }
       if (v.p) {
-        const [W, H] = viewSize(), cx = v.p.h === 'r' ? W - v.p.x : v.p.x, cy = v.p.v === 'b' ? H - v.p.y : v.p.y, bs = baseScale(e), z = zoomOf(e);
-        e.style.position = 'fixed'; e.style.left = r4(cx / z) + 'px'; e.style.top = r4(cy / z) + 'px'; e.style.right = 'auto'; e.style.bottom = 'auto'; e.style.margin = '0';
-        e.style.transform = 'none'; e.style.translate = '-50% -50%'; e.style.scale = String(r4(bs * s));
+        let cx = v.p.h === 'r' ? W - v.p.x : v.p.x; const cy = v.p.v === 'b' ? H - v.p.y : v.p.y;
+        e.style.position = 'fixed'; e.style.right = 'auto'; e.style.bottom = 'auto'; e.style.margin = '0';
+        e.style.transform = 'none'; e.style.scale = String(r4(bs * s)); e.dataset.lbs = String(r4(bs));
+        if (sz) {   // 拉過邊的：左右照中心（寬是定的），上下釘住近的那條邊（cy 就是那條邊），內容多了往畫面裡長；縮放也照那條邊縮
+          cx = Math.min(W - wv / 2 - 4, Math.max(wv / 2 + 4, cx));
+          const bot = v.p.v === 'b'; e.style.translate = bot ? '-50% -100%' : '-50% 0'; e.style.transformOrigin = bot ? '50% 100%' : '50% 0';
+        } else e.style.translate = '-50% -50%';
+        e.style.left = r4(cx / z) + 'px'; e.style.top = r4(cy / z) + 'px';
       } else if (s !== 1) e.style.scale = String(r4(s));
     }
   }
@@ -129,17 +146,17 @@
   function frames() {
     const box = $('lay-frames'); if (!box || !S.open) return;
     const set = curSet(store(), S.kind), want = items().filter(it => !(set.items[it[0]] || {}).hide && seen(nodes(it)[0]));
-    const sig = want.map(it => it[0]).join(); if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.innerHTML = ''; for (const it of want) { const f = document.createElement('div'); f.className = 'lay-frame'; f.dataset.id = it[0]; f.innerHTML = '<span></span>'; box.appendChild(f); } }
+    const sig = want.map(it => it[0]).join(); if (box.dataset.sig !== sig) { box.dataset.sig = sig; box.innerHTML = ''; for (const it of want) { const f = document.createElement('div'); f.className = 'lay-frame'; f.dataset.id = it[0]; f.innerHTML = '<span></span>' + (HANDLES[sizable(it)] || []).map(h => '<i class="lay-h" data-h="' + h + '"></i>').join(''); box.appendChild(f); } }   // v0.9.205 會折行的幾塊多八個拉把（選中才露出來）
     for (const f of box.children) {
-      const it = ITEMS.find(x => x[0] === f.dataset.id), e = it && nodes(it)[0]; if (!e) continue; const r = vrect(e);
+      const it = ITEMS.find(x => x[0] === f.dataset.id), e = it && nodes(it)[0]; if (!e) continue; const r = vrect(e), v = set.items[it[0]];
       f.style.left = Math.round(r.l) + 'px'; f.style.top = Math.round(r.t) + 'px'; f.style.width = Math.max(14, Math.round(r.w)) + 'px'; f.style.height = Math.max(14, Math.round(r.h)) + 'px';
-      f.firstChild.textContent = itName(it); f.classList.toggle('sel', S.sel === it[0]); f.classList.toggle('moved', !!(set.items[it[0]] && (set.items[it[0]].p || set.items[it[0]].s)));
+      f.firstChild.textContent = itName(it); f.classList.toggle('sel', S.sel === it[0]); f.classList.toggle('moved', !!(v && (v.p || v.s || v.w || v.h)));
     }
     bar();
   }
   function bar() {
     const o = store(), b = o[S.kind], set = b.sets[b.cur], it = ITEMS.find(x => x[0] === S.sel), v = (it && set.items[it[0]]) || {};
-    const nm = $('lay-name'); if (nm) nm.textContent = it ? itName(it) : T('點一顆選中，拖動移位置', 'Tap a piece to pick it, drag to move it', 'ひとつ選んでドラッグで動かす');
+    const nm = $('lay-name'); if (nm) nm.textContent = it ? itName(it) + (sizable(it) === 'wh' ? T(' · 拉邊改寬高', ' · drag an edge to resize', ' · 縁を引いて大きさを変える') : sizable(it) === 'w' ? T(' · 拉左右兩邊改寬窄', ' · drag a side to change the width', ' · 左右の縁を引いて幅を変える') : '') : T('點一顆選中，拖動移位置', 'Tap a piece to pick it, drag to move it', 'ひとつ選んでドラッグで動かす');
     const pct = $('lay-size'); if (pct) pct.textContent = it ? Math.round((v.s || 1) * 100) + '%' : '';
     for (const id of ['lay-minus', 'lay-plus', 'lay-reset1', 'lay-hide']) { const x = $(id); if (x) x.disabled = !it; }
     const hb = $('lay-hide'); if (hb && it && it[5] && it[5].keep === S.kind) hb.disabled = true;   // 觸控時「暫停」藏不掉
@@ -161,6 +178,36 @@
   function sample(on) {   // 訊息那一塊平常是空的：調整時放一則樣本，看得到、拖得到
     const box = $('toasts'); if (!box) return; const old = box.querySelector('.lay-sample'); if (old) old.remove();
     if (on) { const el = document.createElement('div'); el.className = 'toast lay-sample'; el.innerHTML = '<b>' + T('訊息', 'Messages', 'お知らせ') + '</b><span>' + T('訊息會排在這裡。', 'Messages line up here.', 'お知らせはここに並ぶ。') + '</span>'; box.appendChild(el); }
+  }
+  // ---------- v0.9.205 拉邊改大小 ----------
+  // 量的時候暫時把那一塊換成某個寬（css 點）、不設最矮，量完放回去：minWidth 再窄也折不下去的寬（一格、一個字、最寬的那艘船），contentH 照這個寬排下來多高（都是畫面上看到的點）
+  function trial(e, wCss, fn) {
+    const st = e.style, ow = st.getPropertyValue('--lay-w'), oh = st.getPropertyValue('--lay-h'), had = e.classList.contains('lay-sz');
+    e.classList.add('lay-sz'); st.setProperty('--lay-w', wCss); st.setProperty('--lay-h', '0px');
+    try { return fn(vrect(e)); } finally { if (!had) e.classList.remove('lay-sz'); if (ow) st.setProperty('--lay-w', ow); else st.removeProperty('--lay-w'); if (oh) st.setProperty('--lay-h', oh); else st.removeProperty('--lay-h'); }
+  }
+  const minWidth = (e, it, k) => Math.max(trial(e, 'min-content', (r) => Math.ceil(r.w)), it && it[5] && it[5].em ? Math.ceil(it[5].em * (parseFloat(getComputedStyle(e).fontSize) || 14) * k) : 0);   // 格子的：一格（或最寬的船）；字的：再加「幾個字寬」的底（k：css 點 → 畫面上的點）
+  const contentH = (e, wCss) => trial(e, r4(wCss) + 'px', (r) => r.h);
+  function placeAt(v, L, T, R, B, sz) {   // 畫面上的框 → p：左右記中心離近的那一邊；上下拉過邊的（sz）記近的那條邊、沒拉過的記中心
+    const [W, H] = viewSize(), cx = (L + R) / 2, cy = (T + B) / 2, top = cy < H / 2;
+    v.p = { h: cx < W / 2 ? 'l' : 'r', x: Math.round(cx < W / 2 ? cx : W - cx), v: top ? 't' : 'b', y: Math.round(sz ? (top ? T : H - B) : (top ? cy : H - cy)) };
+  }
+  function sizeTo(d, p) {   // 拉著拉把：對邊不動。左右不比 minWidth 窄、不出畫面；上下照這個寬排下來的高為底（拉得更矮停在那裡，不捲、不切）
+    const it = ITEMS.find(x => x[0] === S.sel), e = it && nodes(it)[0]; if (!e) return;
+    const [W, H] = viewSize(), v = Object.assign({}, curSet(store(), S.kind).items[S.sel] || {}), s = v.s || 1, k = zoomOf(e) * bsOf(e) * s, r = d.r, hd = d.edge, dx = p.x - d.x0, dy = p.y - d.y0, E = 4;
+    let L = r.l, T = r.t, R = r.l + r.w, B = r.t + r.h; const minW = Math.min(d.minW || 24, W - 2 * E);   // E：離畫面邊四點（applyOne 收寬也照這個）
+    if (hd.indexOf('e') >= 0) R = Math.min(W - E, Math.max(L + minW, R + dx));
+    if (hd.indexOf('w') >= 0) L = Math.max(E, Math.min(R - minW, L + dx));
+    v.w = (R - L) / s;
+    const vert = sizable(it) === 'wh' && /[ns]/.test(hd);
+    if (vert) {
+      const hc = contentH(e, (R - L) / k);   // 這個寬排下來內容多高
+      if (hd.indexOf('s') >= 0) B = Math.max(T + hc, Math.min(H - E, B + dy));
+      if (hd.indexOf('n') >= 0) T = Math.min(B - hc, Math.max(E, T + dy));
+      v.h = B - T > hc + 2 ? (B - T) / s : 0;   // 拉回內容那麼高（差兩點以內）就不記，照內容
+    }
+    placeAt(v, L, T, R, B, true);   // 只拉左右時 T、B 是原本的：近的那條邊不動，內容變高變矮往畫面裡長縮
+    applyOne(it, setItem(S.sel, v)); frames();
   }
   function open() {
     const ed = $('layedit'); if (!ed) return; const g = game(); if (g && g.paused && g.togglePause) g.togglePause();   // 從暫停面板來：先把暫停面板關掉（調整介面本身是面板，開著遊戲照樣停住）
@@ -199,15 +246,19 @@
       box.addEventListener('pointerdown', (ev) => {
         const f = ev.target.closest('.lay-frame'); if (!f) { S.sel = null; frames(); return; }
         ev.preventDefault(); try { f.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
+        const hd = ev.target.closest('.lay-h'), edge = hd && f.classList.contains('sel') ? hd.dataset.h : '';   // v0.9.205 按在選中那一塊的拉把上：拉邊改大小
         S.sel = f.dataset.id; const it = ITEMS.find(x => x[0] === S.sel), e = nodes(it)[0], r = vrect(e), p = view(ev.clientX, ev.clientY);
-        S.drag = { id: ev.pointerId, x0: p.x, y0: p.y, cx: r.l + r.w / 2, cy: r.t + r.h / 2, moved: false }; frames();
+        S.drag = { id: ev.pointerId, x0: p.x, y0: p.y, cx: r.l + r.w / 2, cy: r.t + r.h / 2, r, edge, moved: false };
+        if (edge) S.drag.minW = minWidth(e, it, zoomOf(e) * bsOf(e) * ((curSet(store(), S.kind).items[S.sel] || {}).s || 1)); frames();
       });
       box.addEventListener('pointermove', (ev) => {
         const d = S.drag; if (!d || ev.pointerId !== d.id || !S.sel) return; ev.preventDefault();
         const p = view(ev.clientX, ev.clientY); if (!d.moved && Math.hypot(p.x - d.x0, p.y - d.y0) < 3) return; d.moved = true;   // 點一下只是選中，不挪
+        if (d.edge) { sizeTo(d, p); return; }
         const [W, H] = viewSize(), cx = Math.min(W - 8, Math.max(8, d.cx + p.x - d.x0)), cy = Math.min(H - 8, Math.max(8, d.cy + p.y - d.y0));   // 中心留在畫面內八點以上
         const it = ITEMS.find(x => x[0] === S.sel), v = Object.assign({}, curSet(store(), S.kind).items[S.sel] || {});
-        v.p = { h: cx < W / 2 ? 'l' : 'r', x: Math.round(cx < W / 2 ? cx : W - cx), v: cy < H / 2 ? 't' : 'b', y: Math.round(cy < H / 2 ? cy : H - cy) };
+        if (sizable(it) && v.w > 0) { const ox = cx - d.cx, oy = cy - d.cy; placeAt(v, d.r.l + ox, d.r.t + oy, d.r.l + d.r.w + ox, d.r.t + d.r.h + oy, true); }   // 拉過邊的：照舊記近的那條邊
+        else v.p = { h: cx < W / 2 ? 'l' : 'r', x: Math.round(cx < W / 2 ? cx : W - cx), v: cy < H / 2 ? 't' : 'b', y: Math.round(cy < H / 2 ? cy : H - cy) };
         applyOne(it, setItem(S.sel, v)); frames();
       });
       const up = (ev) => { const d = S.drag; if (!d || ev.pointerId !== d.id) return; S.drag = null; frames(); };

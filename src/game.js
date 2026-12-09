@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.119';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.120';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -3855,9 +3855,9 @@
       if (sink && C2.noSink(s.n)) { this.message(C2.sinkText('keep', s.n)); SFX.fail(); return; }
       if (!sink && !this.tossSpot()) { this.message(tr('腳邊沒地方擱，換個空曠的地方再扔。', 'There’s no room at your feet; find open ground to discard.', '足もとに置く場所がない。開けた所で捨てる。')); return; }
       const whole = this.tossWhole(s), max = whole ? 1 : s.c, groups = whole ? [] : this.tossGroups(s.n);
-      this.toss = { i: p.sel, n: s.n, whole, max, k: max, sink }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
+      this.toss = { i: p.sel, n: s.n, whole, max, k: max, sink, at: performance.now(), arm: 0 }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       if (groups.length > 1) { const t = this.toss; t.groups = groups; t.row = 0; }   // v0.9.145 使用者定：同一樣東西日子、新陳不一的，照種類一種一種挑
-      $('toss-yes').textContent = sink ? C2.sinkText('btn') : tr('扔', 'Discard', '捨てる'); $('toss-no').textContent = tr('不扔', 'Keep', '捨てない');
+      $('toss-no').textContent = tr('不扔', 'Keep', '捨てない');   // 「扔」那顆的字在 tossShow 照確認與否換（黑水裡是「扔進黑水」「確定扔進黑水」）
       this.tossRows();
       const tail = sink ? C2.sinkText('help') : tr('扔的擱在腳邊的小囊，十九日沒撿就散。', 'Discarded things are left in a bag at your feet and scatter after nineteen days.', '捨てた物は足もとの小袋に入り、十九日拾わないと散る。');
       if (this.toss.groups) $('toss-help').innerHTML = tr('↑↓ 換一種、←→ 一個、Home／End 這一種不扔／全扔；手柄右搖桿上下換一種、左右一個 · <kbd>Enter</kbd> 扔 · <kbd>Esc</kbd> 不扔。', '↑↓ change sort, ←→ one, Home/End none/all of this sort; on a gamepad, push the right stick up/down to change sort, left/right for one · <kbd>Enter</kbd> discard · <kbd>Esc</kbd> keep. ', '↑↓ 種類を替える、←→ 一つ、Home／End この種類を捨てない／全部・手柄は右スティックの上下で種類、左右で一つ · <kbd>Enter</kbd> 捨てる · <kbd>Esc</kbd> 捨てない。') + tail;
@@ -3898,7 +3898,10 @@
         const G = t.groups, sum = this.tossSum(), all = G.reduce((a, g) => a + g.max, 0), by = this.aged(t.n) ? tr('日子', 'age', '日数') : tr('新陳', 'grain', '新古');
         $('toss-text').innerHTML = tr('扔哪些「<b>' + t.n + '</b>」？囊裡 ' + all + ' 個照' + by + '分成 ' + G.length + ' 種，一種一種挑；挑了 <b>' + sum + '</b> 個。', 'Which <b>' + nm + '</b> to discard? Your ' + all + ' come in ' + G.length + ' sorts by ' + by + '; pick from each. Chosen: <b>' + sum + '</b>.', 'どの「<b>' + nm + '</b>」を捨てる？袋の ' + all + ' 個は' + by + 'で ' + G.length + ' 種類。種類ごとに選ぶ。選んだのは <b>' + sum + '</b> 個。');
         document.querySelectorAll('#toss-rows .toss-row').forEach((el, i) => { const g = G[i]; if (!g) return; el.classList.toggle('on', i === t.row); el.classList.toggle('some', g.k > 0); el.querySelector('.tr-num').textContent = g.k + tr('／', ' / ', '／') + g.max; const [mi, pl, al] = el.querySelectorAll('button'); mi.disabled = g.k <= 0; pl.disabled = g.k >= g.max; al.textContent = g.k >= g.max ? tr('不扔', 'none', 'やめる') : tr('全扔', 'all', '全部'); });
-        $('toss-text').innerHTML += this.sinkNote(); $('toss-yes').disabled = sum <= 0;
+        $('toss-yes').disabled = sum <= 0;
+        if (t.arm) $('toss-text').innerHTML = tr('真的扔掉挑好的 <b>' + sum + '</b> 個「<b>' + t.n + '</b>」？', 'Really discard the <b>' + sum + '</b> ' + nm + ' you picked?', '選んだ「<b>' + nm + '</b>」<b>' + sum + '</b> 個を本当に捨てる？');
+        $('toss-text').innerHTML += this.sinkNote();
+        this.tossArmShow();
         const on = document.querySelector('#toss-rows .toss-row.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
         return;
       }
@@ -3907,17 +3910,24 @@
       $('toss-text').innerHTML += this.sinkNote();
       r.min = 1; r.max = t.max; r.value = t.k; $('toss-num').textContent = t.whole ? tr('整格', 'whole slot', '一マス全部') : t.k + tr('／', ' / ', '／') + t.max;
       for (const id of ['toss-minus', 'toss-plus', 'toss-range']) $(id).disabled = t.whole || t.max <= 1;
+      if (t.arm) $('toss-text').innerHTML = (t.whole ? tr('真的扔掉「<b>' + t.n + '</b>」這一格？', 'Really discard the <b>' + nm + '</b> slot?', '「<b>' + nm + '</b>」の一マスを本当に捨てる？') : tr('真的扔掉 <b>' + t.k + '</b> 個「<b>' + t.n + '</b>」？', 'Really discard <b>' + t.k + '</b> × <b>' + nm + '</b>?', '「<b>' + nm + '</b>」を <b>' + t.k + '</b> 個、本当に捨てる？')) + this.sinkNote();   // 黑水裡按過一下：警告那一行照舊留著
+      this.tossArmShow();
     }
-    tossSet(k) { const t = this.toss; if (!t) return; if (t.groups) { const g = t.groups[t.row]; g.k = Math.max(0, Math.min(g.max, Math.round(k) || 0)); this.tossShow(); return; } t.k = Math.max(1, Math.min(t.max, Math.round(k) || 1)); this.tossShow(); }
+    tossArmShow() { const t = this.toss, y = $('toss-yes'); if (!t || !y) return; y.classList.toggle('arm', !!t.arm); const C2 = t.sink && this.ch2; y.textContent = C2 ? C2.sinkText(t.arm ? 'arm' : 'btn') : t.arm ? tr('確定扔掉', 'Yes, discard', '本当に捨てる') : tr('扔', 'Discard', '捨てる'); }   // v0.10.120 黑水裡的字在 ch2/back.js
+    tossSet(k) { const t = this.toss; if (!t) return; t.arm = 0; if (t.groups) { const g = t.groups[t.row]; g.k = Math.max(0, Math.min(g.max, Math.round(k) || 0)); this.tossShow(); return; } t.k = Math.max(1, Math.min(t.max, Math.round(k) || 1)); this.tossShow(); }
     tossStep(d) { const t = this.toss; if (!t) return;
       if (t.groups) { if (Math.abs(d) >= 10) { const r0 = t.row; this.tossRow(t.row + (d > 0 ? -1 : 1)); if (t.row !== r0) SFX.write(); return; } const g = t.groups[t.row], k0 = g.k; this.tossSet(g.k + d); if (g.k !== k0) SFX.write(); return; }   // 照種類挑：上下換一種、左右一個
       const k0 = t.k; this.tossSet(t.k + d); if (t.k !== k0) SFX.write(); }
     tossEnd(all) { const t = this.toss; if (!t) return; if (t.groups) this.tossSet(all ? t.groups[t.row].max : 0); else this.tossSet(all ? t.max : 1); }   // Home／End
     closeToss() { $('toss').classList.add('hidden'); this.toss = null; this.paused = false; }
     tossNo() { if (!this.toss) return; this.closeToss(); this.message(tr('不扔了。', 'You keep it.', '捨てるのをやめた。')); }
+    // v0.9.205 使用者：「‘扔’其實很常用」「但是扔之前要確認一下」——按「扔」先變成「確定扔掉」、問一句真的扔幾個，再按一次才扔；改了數量就回到挑；
+    // 剛打開、剛按過的 PAGE_GUARD 之內連按不算（連按 A／Enter 不會一路按到扔掉），按住 Enter 自動連發的不算（keydown 那邊擋 ev.repeat）
     tossYes() {
       const t = this.toss; if (!t) return;
       if (t.groups && this.tossSum() <= 0) { SFX.fail(); return; }   // 一種都還沒挑
+      const now = performance.now(); if (now - (t.at || 0) < PAGE_GUARD || (t.arm && now - t.arm < PAGE_GUARD)) return;
+      if (!t.arm) { t.arm = now; this.tossShow(); SFX.write(); return; }
       this.closeToss();
       const p = this.player, w = this.world, s = p.bag[t.i]; if (!s || s.n !== t.n) return;
       const spot = t.sink ? null : this.tossSpot(); if (!spot && !t.sink) { this.message(tr('腳邊沒地方擱。', 'There’s no room at your feet.', '足もとに置く場所がない。')); return; }
@@ -4627,7 +4637,7 @@
       const k = $('keys'); if (!k) return;
       const p = this.player, tools = (p.tools || []).filter(Boolean), all = tools.concat((p.bag || []).filter(Boolean)), under = !!(this.under && this.under());
       const weap = tools.some(s => this.toolGroup(s.n) === 'weapon'), farm = tools.some(s => this.toolGroup(s.n) === 'farm');
-      const ctx = { pet: !this.demo() && this.ents.list.some(e => e.type === '鷹' && (e.tame || U.cheb(e.x, e.y, p.x, p.y) <= 8)), weap, farm, swap: weap && farm, god: this.hasGod(), sling: all.some(s => s.n === '彈弓'), sky: !under, under, hold: !!p.sailing || (p.hold || []).length > 0, sail: !!p.sailing };
+      const ctx = { pet: !this.demo() && this.ents.list.some(e => e.type === '鷹' && (e.tame || U.cheb(e.x, e.y, p.x, p.y) <= 8)), weap, farm, swap: weap && farm, god: this.hasGod(), sling: all.some(s => s.n === '彈弓'), sky: !under, under, hold: !!p.sailing || (p.hold || []).length > 0, sail: !!p.sailing, toss: !!(p.bag && p.bag[p.sel]) && !p.sailing && !p.swimming };   // v0.9.205 囊裡選著東西、在岸上才列「U 扔」、才有觸控的「扔」
       this.keyFlags = ctx;   // v0.9.158 觸控的情境鈕（src/touch.js）照同一組情境露出
       const sig = Object.keys(ctx).filter(n => ctx[n]).join(); if (sig === this.keysSig) return; this.keysSig = sig;
       for (const n in ctx) k.classList.toggle('n-' + n, !!ctx[n]);
@@ -8320,7 +8330,7 @@
         if (this.toss) {   // v0.9.141 扔：←→ 一個、↑↓ 十個、Home／End 一個與全部，Enter／Y 扔、Esc／N 不扔
           const c = ev.code, st = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: 10, KeyW: 10, ArrowDown: -10, KeyS: -10 }[c];
           if (st) this.tossStep(st); else if (c === 'Home') this.tossEnd(false); else if (c === 'End') this.tossEnd(true);   // v0.9.145 照種類挑時：↑↓ 換一種，Home／End 這一種不扔／全扔
-          else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyY' || c === 'Space') this.tossYes(); else if (c === 'Escape' || c === 'KeyN') this.tossNo();
+          else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyY' || c === 'Space') { if (!ev.repeat) this.tossYes(); } else if (c === 'Escape' || c === 'KeyN') this.tossNo();   // v0.9.205 扔要按兩次：按住自動連發的不算
           ev.preventDefault(); return;
         }
         if (this.takeAsk) { if (this.askKey('takeask', ev.code)) { /* 翻頁 */ } else if (ev.code === 'KeyY' || ev.code === 'Enter') { if (!this.pageGuard()) this.takeYes(); } else if (ev.code === 'KeyN' || ev.code === 'Escape') this.takeNo(); ev.preventDefault(); return; }
@@ -8387,6 +8397,7 @@
         if (SHIP_KEYS[ev.code]) { if (p.sailing) { this.keys.add(ev.code); this.stopWalk(); } ev.preventDefault(); return; }
         if (ev.code === 'Digit7' || ev.code === 'Digit8' || ev.code === 'Digit9') { this.drawGodN(+ev.code[5] - 7); ev.preventDefault(); return; }   // v0.8.19 使用者定：7、8、9 各拿一件神兵（L、P 照舊）
         if (ev.code === 'Backspace' && ev.ctrlKey && ev.shiftKey) { if (!ev.repeat) this.openToss(); ev.preventDefault(); return; }   // v0.9.141 使用者定：扔要三鍵一起按（鍵盤 Ctrl＋Shift＋Backspace；手柄按住 L1 R1 再按 Y）
+        if ((ev.code === 'KeyU' || ev.code === 'Delete') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { if (!ev.repeat) this.openToss(); ev.preventDefault(); return; }   // v0.9.205 使用者：「請設置一個『扔掉』鍵，觸控和鍵盤和手柄都要有」——U（改得了鍵），Delete 也行；手柄十字鍵 ↓（pad.js）、觸控「扔」鈕（touch.js）都送 U；照舊先問扔多少
         if (ev.code === 'KeyB') { this.cycleHold(); ev.preventDefault(); return; }   // B：船艙換一艘（v0.8.19）   // v0.8.17 使用者定：數字鍵不再選囊；在船上 1 左 2 上 3 下 4 右開船
         switch (ev.code) {
           case 'KeyE': case 'Space': this.keys.add(ev.code); this.pressGather(); break;
@@ -8833,7 +8844,7 @@
     placeNext() {   // v0.9.147「下一步」鈕放在正上方、狀態列底下（狀態列靠右、字長時橫過正中）；toasts 跟著往下讓。用 offset 算，手機轉橫（html.rot）也照轉之前的座標
       const now = performance.now(); if (this.nextAt && now - this.nextAt < 400) return; this.nextAt = now;
       const st = $('status'), tr0 = $('topright'), bn = $('btn-next'); if (!st || !tr0) return;
-      let y = Math.round(tr0.offsetTop + st.offsetTop + st.offsetHeight + 6), x = 0;
+      let y = Math.round((st.style.position === 'fixed' ? st.offsetTop : tr0.offsetTop + st.offsetTop) + st.offsetHeight + 6), x = 0;   // v0.9.205 玩家在調整介面挪過、拉過邊的狀態列是 fixed，offsetTop 已經是版面上的位置，不再加右上那一列的
       // v0.9.148（審查⑲）窄的畫面（直拿、視窗不到約 540 寬）：正中那一段碰到五條就往右讓、碰到經珠就往下讓（量法照 placeBars，轉橫照轉之前的座標）
       if (bn && bn.getClientRects().length) {
         const rot = document.documentElement.classList.contains('rot'), W = window.innerWidth, Wl = rot ? window.innerHeight : W;
