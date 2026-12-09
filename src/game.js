@@ -3732,9 +3732,9 @@
       if (p.sailing || p.swimming) { this.message(tr('在水上擱不了小囊，上了岸再扔。', 'You can’t leave a bag on the water; go ashore to discard.', '水の上には小袋を置けない。岸に上がってから捨てる。')); return; }
       if (!this.tossSpot()) { this.message(tr('腳邊沒地方擱，換個空曠的地方再扔。', 'There’s no room at your feet; find open ground to discard.', '足もとに置く場所がない。開けた所で捨てる。')); return; }
       const whole = this.tossWhole(s), max = whole ? 1 : s.c, groups = whole ? [] : this.tossGroups(s.n);
-      this.toss = { i: p.sel, n: s.n, whole, max, k: max }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
+      this.toss = { i: p.sel, n: s.n, whole, max, k: max, at: performance.now(), arm: 0 }; this.paused = true; this.keys.clear(); this.action = null; if (this.stopWalk) this.stopWalk();
       if (groups.length > 1) { const t = this.toss; t.groups = groups; t.row = 0; }   // v0.9.145 使用者定：同一樣東西日子、新陳不一的，照種類一種一種挑
-      $('toss-yes').textContent = tr('扔', 'Discard', '捨てる'); $('toss-no').textContent = tr('不扔', 'Keep', '捨てない');
+      $('toss-no').textContent = tr('不扔', 'Keep', '捨てない');   // 「扔」那顆的字在 tossShow 照確認與否換
       this.tossRows();
       if (this.toss.groups) $('toss-help').innerHTML = tr('↑↓ 換一種、←→ 一個、Home／End 這一種不扔／全扔；手柄右搖桿上下換一種、左右一個 · <kbd>Enter</kbd> 扔 · <kbd>Esc</kbd> 不扔。扔的擱在腳邊的小囊，十九日沒撿就散。', '↑↓ change sort, ←→ one, Home/End none/all of this sort; on a gamepad, push the right stick up/down to change sort, left/right for one · <kbd>Enter</kbd> discard · <kbd>Esc</kbd> keep. Discarded things are left in a bag at your feet and scatter after nineteen days.', '↑↓ 種類を替える、←→ 一つ、Home／End この種類を捨てない／全部・手柄は右スティックの上下で種類、左右で一つ · <kbd>Enter</kbd> 捨てる · <kbd>Esc</kbd> 捨てない。捨てた物は足もとの小袋に入り、十九日拾わないと散る。');
       else $('toss-help').innerHTML = tr('←→ 一個、↑↓ 十個；手柄撥右搖桿 · <kbd>Enter</kbd> 扔 · <kbd>Esc</kbd> 不扔。扔的擱在腳邊的小囊，十九日沒撿就散。', '←→ one, ↑↓ ten; on a gamepad, push the right stick · <kbd>Enter</kbd> discard · <kbd>Esc</kbd> keep. Discarded things are left in a bag at your feet and scatter after nineteen days.', '←→ 一つ、↑↓ 十・手柄は右スティック · <kbd>Enter</kbd> 捨てる · <kbd>Esc</kbd> 捨てない。捨てた物は足もとの小袋に入り、十九日拾わないと散る。');
@@ -3774,6 +3774,8 @@
         $('toss-text').innerHTML = tr('扔哪些「<b>' + t.n + '</b>」？囊裡 ' + all + ' 個照' + by + '分成 ' + G.length + ' 種，一種一種挑；挑了 <b>' + sum + '</b> 個。', 'Which <b>' + nm + '</b> to discard? Your ' + all + ' come in ' + G.length + ' sorts by ' + by + '; pick from each. Chosen: <b>' + sum + '</b>.', 'どの「<b>' + nm + '</b>」を捨てる？袋の ' + all + ' 個は' + by + 'で ' + G.length + ' 種類。種類ごとに選ぶ。選んだのは <b>' + sum + '</b> 個。');
         document.querySelectorAll('#toss-rows .toss-row').forEach((el, i) => { const g = G[i]; if (!g) return; el.classList.toggle('on', i === t.row); el.classList.toggle('some', g.k > 0); el.querySelector('.tr-num').textContent = g.k + tr('／', ' / ', '／') + g.max; const [mi, pl, al] = el.querySelectorAll('button'); mi.disabled = g.k <= 0; pl.disabled = g.k >= g.max; al.textContent = g.k >= g.max ? tr('不扔', 'none', 'やめる') : tr('全扔', 'all', '全部'); });
         $('toss-yes').disabled = sum <= 0;
+        if (t.arm) $('toss-text').innerHTML = tr('真的扔掉挑好的 <b>' + sum + '</b> 個「<b>' + t.n + '</b>」？', 'Really discard the <b>' + sum + '</b> ' + nm + ' you picked?', '選んだ「<b>' + nm + '</b>」<b>' + sum + '</b> 個を本当に捨てる？');
+        this.tossArmShow();
         const on = document.querySelector('#toss-rows .toss-row.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
         return;
       }
@@ -3781,17 +3783,24 @@
       $('toss-text').innerHTML = t.whole ? tr('扔掉「<b>' + t.n + '</b>」這一格？', 'Discard the <b>' + nm + '</b> slot?', '「<b>' + nm + '</b>」の一マスを捨てる？') : tr('扔掉幾個「<b>' + t.n + '</b>」？囊裡有 ' + t.max + ' 個。', 'Discard how many <b>' + nm + '</b>? You have ' + t.max + '.', '「<b>' + nm + '</b>」をいくつ捨てる？袋に ' + t.max + ' 個。');
       r.min = 1; r.max = t.max; r.value = t.k; $('toss-num').textContent = t.whole ? tr('整格', 'whole slot', '一マス全部') : t.k + tr('／', ' / ', '／') + t.max;
       for (const id of ['toss-minus', 'toss-plus', 'toss-range']) $(id).disabled = t.whole || t.max <= 1;
+      if (t.arm) $('toss-text').innerHTML = t.whole ? tr('真的扔掉「<b>' + t.n + '</b>」這一格？', 'Really discard the <b>' + nm + '</b> slot?', '「<b>' + nm + '</b>」の一マスを本当に捨てる？') : tr('真的扔掉 <b>' + t.k + '</b> 個「<b>' + t.n + '</b>」？', 'Really discard <b>' + t.k + '</b> × <b>' + nm + '</b>?', '「<b>' + nm + '</b>」を <b>' + t.k + '</b> 個、本当に捨てる？');
+      this.tossArmShow();
     }
-    tossSet(k) { const t = this.toss; if (!t) return; if (t.groups) { const g = t.groups[t.row]; g.k = Math.max(0, Math.min(g.max, Math.round(k) || 0)); this.tossShow(); return; } t.k = Math.max(1, Math.min(t.max, Math.round(k) || 1)); this.tossShow(); }
+    tossArmShow() { const t = this.toss, y = $('toss-yes'); if (!t || !y) return; y.classList.toggle('arm', !!t.arm); y.textContent = t.arm ? tr('確定扔掉', 'Yes, discard', '本当に捨てる') : tr('扔', 'Discard', '捨てる'); }
+    tossSet(k) { const t = this.toss; if (!t) return; t.arm = 0; if (t.groups) { const g = t.groups[t.row]; g.k = Math.max(0, Math.min(g.max, Math.round(k) || 0)); this.tossShow(); return; } t.k = Math.max(1, Math.min(t.max, Math.round(k) || 1)); this.tossShow(); }
     tossStep(d) { const t = this.toss; if (!t) return;
       if (t.groups) { if (Math.abs(d) >= 10) { const r0 = t.row; this.tossRow(t.row + (d > 0 ? -1 : 1)); if (t.row !== r0) SFX.write(); return; } const g = t.groups[t.row], k0 = g.k; this.tossSet(g.k + d); if (g.k !== k0) SFX.write(); return; }   // 照種類挑：上下換一種、左右一個
       const k0 = t.k; this.tossSet(t.k + d); if (t.k !== k0) SFX.write(); }
     tossEnd(all) { const t = this.toss; if (!t) return; if (t.groups) this.tossSet(all ? t.groups[t.row].max : 0); else this.tossSet(all ? t.max : 1); }   // Home／End
     closeToss() { $('toss').classList.add('hidden'); this.toss = null; this.paused = false; }
     tossNo() { if (!this.toss) return; this.closeToss(); this.message(tr('不扔了。', 'You keep it.', '捨てるのをやめた。')); }
+    // v0.9.205 使用者：「‘扔’其實很常用」「但是扔之前要確認一下」——按「扔」先變成「確定扔掉」、問一句真的扔幾個，再按一次才扔；改了數量就回到挑；
+    // 剛打開、剛按過的 PAGE_GUARD 之內連按不算（連按 A／Enter 不會一路按到扔掉），按住 Enter 自動連發的不算（keydown 那邊擋 ev.repeat）
     tossYes() {
       const t = this.toss; if (!t) return;
       if (t.groups && this.tossSum() <= 0) { SFX.fail(); return; }   // 一種都還沒挑
+      const now = performance.now(); if (now - (t.at || 0) < PAGE_GUARD || (t.arm && now - t.arm < PAGE_GUARD)) return;
+      if (!t.arm) { t.arm = now; this.tossShow(); SFX.write(); return; }
       this.closeToss();
       const p = this.player, w = this.world, s = p.bag[t.i]; if (!s || s.n !== t.n) return;
       const spot = this.tossSpot(); if (!spot) { this.message(tr('腳邊沒地方擱。', 'There’s no room at your feet.', '足もとに置く場所がない。')); return; }
@@ -8203,7 +8212,7 @@
         if (this.toss) {   // v0.9.141 扔：←→ 一個、↑↓ 十個、Home／End 一個與全部，Enter／Y 扔、Esc／N 不扔
           const c = ev.code, st = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: 10, KeyW: 10, ArrowDown: -10, KeyS: -10 }[c];
           if (st) this.tossStep(st); else if (c === 'Home') this.tossEnd(false); else if (c === 'End') this.tossEnd(true);   // v0.9.145 照種類挑時：↑↓ 換一種，Home／End 這一種不扔／全扔
-          else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyY' || c === 'Space') this.tossYes(); else if (c === 'Escape' || c === 'KeyN') this.tossNo();
+          else if (c === 'Enter' || c === 'NumpadEnter' || c === 'KeyY' || c === 'Space') { if (!ev.repeat) this.tossYes(); } else if (c === 'Escape' || c === 'KeyN') this.tossNo();   // v0.9.205 扔要按兩次：按住自動連發的不算
           ev.preventDefault(); return;
         }
         if (this.takeAsk) { if (this.askKey('takeask', ev.code)) { /* 翻頁 */ } else if (ev.code === 'KeyY' || ev.code === 'Enter') { if (!this.pageGuard()) this.takeYes(); } else if (ev.code === 'KeyN' || ev.code === 'Escape') this.takeNo(); ev.preventDefault(); return; }
