@@ -22,6 +22,7 @@ export const STRICT = [
   '第二章', '紙背', '后土', '土伯', '幽都', '下一章', '紙的背面', '往背面去',
   // 還願、立極的試煉、閒遊（v0.10.15 補）
   '願', '試煉', '閒遊', '立極', '無經', '獸紋', '拿經', '拿著經', '豕影',
+  '字民「炙」', '字民「析」', '字民「初」', '有炙的村',   // v0.9.206 字民炙、析、初的介紹與「炙」的成色（試玩只有字；行字的炙、析、初照舊）
 ];
 // 嚴格名單（英文、日文）：英文照整個字比（不分大小寫只在開頭）；日文照子字串
 export const STRICT_EN = [
@@ -37,9 +38,10 @@ export const STRICT_EN = [
   'waygate', 'waygates', 'Waygate', 'Waygates', 'sea ford', 'Sea ford', 'Eight Doors',   // v0.9.203 遁門
   'Xin', 'rumour', 'rumours', 'Rumour', 'Rumours',   // v0.9.204 字民「信」與傳聞
   'their scrolls', 'its scroll', 'the scroll', 'a scroll', 'no scroll', 'this scroll', 'swine shadow', 'Weeping pearls',
+  'Zhi’s village',   // v0.9.206 炙的成色（單寫 Zhi、Xi、Chu 不行：行字的英文名、楚的 Chu 試玩都有）
 ];
 export const STRICT_JA = ['青竜', '白虎', '朱雀', '玄武', '共工', '神兵', '魂環', '蜃', '鯤', '鵬', '方舟', '大魔王', '魔王', '取経', '惜字亭', '地維', '天柱', '女媧', '龍虎榜', '竜虎榜', '次の章', '紙の裏', '願', '試練', '閑遊', '立極', '経巻', '獣紋',
-  '神獣', '鑿歯', '燭竜', '竜魂', '竜淵', '黒曜', '黄榜', '戦場', '戦績', '転送', '無経', '経を持', '経を取', '経は取', '経なし', 'うわさ', '旅立'];   // v0.9.204 信の傳聞、遠遊   // 日文新字體寫法跟中文不同的
+  '神獣', '鑿歯', '燭竜', '竜魂', '竜淵', '黒曜', '黄榜', '戦場', '戦績', '転送', '無経', '経を持', '経を取', '経は取', '経なし', 'うわさ', '旅立', '炙のいる村', '炙のかまど'];   // v0.9.204 信の傳聞、遠遊   // 日文新字體寫法跟中文不同的
 
 // 後面的東西的名字（整個字串剛好是它，就換成記號；單字的 齒 雕 畢 豨 龍 只在整個字串時換）
 export const LATER_KEYS = ['鮫', '蜃', '龍', '青龍', '齒', '白虎', '豨', '修蛇', '雕', '畢', '大風', '共工', '朱雀', '玄武', '鯤',
@@ -66,6 +68,7 @@ export const DROP_TABLES = ['HELP_LATE'];
 export const BLANK_TABLES = ['BOSSES', 'JING', 'RING', 'GODS', 'WISH', 'TRIALS', 'ENDING', 'TOKENS'];
 // 連英文句子也全拿掉的（v0.10.15：下一章的鑰、天柱下的碑，英文那句沒有名單上的字也講到紙的背面）
 export const BLANK_ALL = ['KEY2', 'PILLAR_STELE', 'keyText', 'grantKey', 'readPillarStele', 'rushText', 'placePhos',   // v0.9.142 衝榜的字、碑四周的燐
+  'FOLK_ACT',   // v0.9.206 炙、析、初走出字典的題字與說話（英文那句沒有名單上的字也講到字民）
   'weiLines', 'placeStump', 'tearCrack', 'weiStart', 'weiDone',   // v0.9.168 地維出現的動畫的旁白、天柱的斷樁與地縫
   'shuWarn', 'dengEnter',   // v0.9.201 暑的提示、走進鄧林的題字（英文那句也講到鄧林、夸父）
   'buzhouWind',   // v0.9.169 立冬的不周風（〈墬形訓〉的幽都之門；試玩走不到立冬）
