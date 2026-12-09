@@ -14,6 +14,7 @@ export const STRICT = [
   '神兵', '九閽', '燭龍', '曜刃', '青冥', '魂環', '龍魂', '虎魄', '鳳翎', '取經', '經卷', '惜字亭', '還願', '許願', '女媧', '四極', '擎天', '地維', '天柱',
   '山海衣', '方舟', '建木', '扶桑', '若木', '傳送', '黑曜', '虎符', '朱羽', '青鱗', '龍虎榜', '黃榜',
   '遁', '海津',   // v0.9.203 遁門（試玩沒有遁門）
+  '傳聞', '遠遊', '三座村', '捎話', '人言為信', '海外另有村子',   // v0.9.204 字民「信」、外面兩座村、遠遊（試玩只有本島與字）
   // 外面的地
   '大漠', '雪原', '青野', '火山', '漠島', '火島', '雪島', '青島', '外島', '大陸', '孤嶼',
   '沙棠', '鄧林', '夸父',   // v0.9.201 大漠的沙棠、鄧林（試玩沒有大漠）
@@ -34,10 +35,11 @@ export const STRICT_EN = [
   'vow', 'vows', 'Vow', 'Vows', 'guardian', 'guardians', 'Guardian', 'Guardians', 'Trial unfinished', 'Pillar trial', 'Pillar Scroll', 'a trial', 'the trial', 'The trial', 'your trial', 'soul rings', 'cross-star', 'Demons', 'Demon', 'Scroll won',
   'shatang', 'Deng Grove', 'Kuafu',   // v0.9.201
   'waygate', 'waygates', 'Waygate', 'Waygates', 'sea ford', 'Sea ford', 'Eight Doors',   // v0.9.203 遁門
+  'Xin', 'rumour', 'rumours', 'Rumour', 'Rumours',   // v0.9.204 字民「信」與傳聞
   'their scrolls', 'its scroll', 'the scroll', 'a scroll', 'no scroll', 'this scroll', 'swine shadow', 'Weeping pearls',
 ];
 export const STRICT_JA = ['青竜', '白虎', '朱雀', '玄武', '共工', '神兵', '魂環', '蜃', '鯤', '鵬', '方舟', '大魔王', '魔王', '取経', '惜字亭', '地維', '天柱', '女媧', '龍虎榜', '竜虎榜', '次の章', '紙の裏', '願', '試練', '閑遊', '立極', '経巻', '獣紋',
-  '神獣', '鑿歯', '燭竜', '竜魂', '竜淵', '黒曜', '黄榜', '戦場', '戦績', '転送', '無経', '経を持', '経を取', '経は取', '経なし'];   // 日文新字體寫法跟中文不同的
+  '神獣', '鑿歯', '燭竜', '竜魂', '竜淵', '黒曜', '黄榜', '戦場', '戦績', '転送', '無経', '経を持', '経を取', '経は取', '経なし', 'うわさ', '旅立'];   // v0.9.204 信の傳聞、遠遊   // 日文新字體寫法跟中文不同的
 
 // 後面的東西的名字（整個字串剛好是它，就換成記號；單字的 齒 雕 畢 豨 龍 只在整個字串時換）
 export const LATER_KEYS = ['鮫', '蜃', '龍', '青龍', '齒', '白虎', '豨', '修蛇', '雕', '畢', '大風', '共工', '朱雀', '玄武', '鯤',
@@ -45,7 +47,8 @@ export const LATER_KEYS = ['鮫', '蜃', '龍', '青龍', '齒', '白虎', '豨'
   '桑', '若', '建', '亭', '熔', '曜', '漠島', '火島', '雪島', '青島', '大漠', '火山', '雪原', '青野', '罅', '樁', '黃獸', '豕影', '燐',
   '天柱的斷樁', '天柱の折れ株', '不周風至', '不周風至る',
   '棠', '沙棠',   // v0.9.201 大漠綠洲邊的沙棠
-  '津'];   // v0.9.203 岸邊的海津（地上的字）   // v0.9.170 審查報告：這幾個是名字樣子的短字串，只換掉「天柱」「不周」會剩下「的斷樁」「風至る」；整串換成記號
+  '津',   // v0.9.203 岸邊的海津（地上的字）
+  '信', '言'];   // v0.9.204 字民「信」與偏旁「言」（整串剛好是它才換）   // v0.9.170 審查報告：這幾個是名字樣子的短字串，只換掉「天柱」「不周」會剩下「的斷樁」「風至る」；整串換成記號
 
 // 只屬後面內容的方法（game.js 等）：裡面的中日文句子全拿掉（程式照舊，試玩走不到）
 export const BLANK_FNS = [
@@ -54,6 +57,7 @@ export const BLANK_FNS = [
   'harpyRose', 'harpyCry', 'birdRose', 'phoenixShy', 'falseFire', 'jiaoSpot', 'jiaoTick', 'jiaoLeave', 'jiaoHurt', 'shadeDown', 'nestHints', 'crossSea',
   'cunDoorCun', 'placeShou', 'shouBorn', 'talkShou', 'shouWatch',   // v0.9.195 字民「守」：試玩拿不到偏旁寸（DEMO_NOT），他的話都拿掉
   'shuWord',   // v0.9.201 暑（試玩沒有大漠）
+  'ziYan', 'placeXin', 'xinSpot', 'xinBorn', 'talkXin', 'xinDay', 'xinSay', 'xinWatch', 'xinHouse', 'rumorTargets', 'massPoint', 'rumorName', 'xinRumor', 'rumorCheck', 'cunTravel', 'ziTravel', 'cunSetup', 'cunStock',   // v0.9.204 信、傳聞、遠遊、外面兩座村（試玩只有本島與字）
 ];
 // 整張表的字一個不留（連單字、清單也拿掉；v0.9.188）：只拿來比對、不當鍵的表。生存之道檢索的後面那張相近詞（game.js 的 HELP_LATE）
 export const DROP_TABLES = ['HELP_LATE'];

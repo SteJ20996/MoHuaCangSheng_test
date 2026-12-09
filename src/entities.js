@@ -188,7 +188,7 @@
     canStand(type, x, y, night) {
       { const R = G.WORLD_R; if (x < -R || y < -R || x >= R || y >= R) return false; }   // v0.9.35 自查：誰都不走出紙邊（原本飛的鷹、蠱雕飛得出去）
       const ch = this.world.get(x, y), d = DB[ch];
-      if (type === '字' || type === '守') return d.walk > 0 && !d.gate && !d.bog && d.kind !== 'water';   // 字民（v0.9.69；v0.9.195 守也是）住在屋裡，小屋擋不住他
+      if (DB[type] && DB[type].zimin) return d.walk > 0 && !d.gate && !d.bog && d.kind !== 'water';   // 字民（v0.9.69；v0.9.195 守、v0.9.204 信也是，DB 標 zimin）住在屋裡，小屋擋不住他
       if (this.world.sheltered(x, y, type)) return false;                  // 小屋裡除了玩家誰也進不去；魄看難度（宗師擋不住）
       if (type === '魄') return d.kind !== 'fire';
       if (type === '雀' || type === '龍' || type === '鷹' || type === '雕' || type === '大風') return d.kind !== 'fire';
@@ -956,7 +956,7 @@
             else e.moveT = 0.8 + Math.random();
             if (g.catSettle && w.cropNear(e.x, e.y, 3) && !w.catNear(e.x, e.y)) g.catSettle(e);
           }
-        } else if (e.type === '字' || e.type === '守') {   // 字民（v0.9.69；v0.9.195 守也是）：在自己那間屋裡慢慢走，不出屋
+        } else if (DB[e.type] && DB[e.type].zimin) {   // 字民（v0.9.69；v0.9.195 守、v0.9.204 信也是）：在自己那間屋裡慢慢走，不出屋
           e.moveT = 1.5 + Math.random() * 2.5;
           const r = w.houseRoom(e.x, e.y);
           if (r && Math.random() < 0.6) { const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [e.x + a, e.y + b]).filter(([a, b]) => r.cells.indexOf(U.key(a, b)) >= 0 && !this.at(a, b) && !(a === p.x && b === p.y)); if (opts.length) { const [nx, ny] = opts[Math.floor(Math.random() * opts.length)]; e.x = nx; e.y = ny; } }
