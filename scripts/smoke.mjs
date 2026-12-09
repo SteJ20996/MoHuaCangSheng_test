@@ -4889,8 +4889,8 @@ const result = await page.evaluate(async () => {
       // 五、見聞錄照村列出炙、析、初
       g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
       ok('v0.9.206: the journal lists 炙、析、初 with the other folk of the village', /「炙」第/.test(jb) && /「析」第/.test(jb) && /「初」第/.test(jb), jb.slice(0, 300));
-      const hint1 = g.nextSideLate().find(o => o.id === 'folk-act');
-      ok('v0.9.206: once 炙、析、初 all live there, 下一步 stops suggesting them', !hint1);
+      const hint1 = g.nextSideLate().find(o => o.id === 'folk-act'), still = !!hint1 && hint1.ok && hint1.d.indexOf(g.cunLabel(0)) >= 0;   // 「下一步」的條目一直都在，靠 ok 標要不要提（跟 v0.9.204 的「信」一樣）；別座村還缺的照舊可以提
+      ok('v0.9.206: once 炙、析、初 all live there, 下一步 stops suggesting them', !!hint1 && !still, { ok: hint1 && hint1.ok, d: hint1 && hint1.d });
     } finally {
       for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
       p.cun = keep.cun; w.time = keep.t; p.bag = JSON.parse(keep.bag); p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; p.worn = keep.worn; p.food = keep.food; p.sta = keep.sta; g.stoveAt = keep.stoveAt; g.barSig = '';
