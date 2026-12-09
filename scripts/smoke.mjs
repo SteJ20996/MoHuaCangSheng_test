@@ -4620,10 +4620,11 @@ const result = await page.evaluate(async () => {
     g.talkZi(E.list.find(e => e.type === '字')); const hungryTalk = /沒吃飽的日子/.test(document.getElementById('talk-text').textContent); g.talkPick('first');
     ok('v0.9.204: three days with nothing to eat no longer sends 字 back to the dictionary — he stays, the fields just don’t grow faster that day, and he says so', !!V0().min && E.list.some(e => e.type === '字') && !(p.cun.left > 0) && w.crops.get(fk).t === t1 && hungryTalk, { min: !!V0().min, left: p.cun.left, dt: w.crops.get(fk).t - t1, hungryTalk });
     { const zz = E.list.find(e => e.type === '字'); zz.x = m.x = well.x + 60; zz.y = m.y = well.y + 20; }   // 挪到村外的空地：沒屋住
-    m.day = d - 1; m.roof = d - 3; g.cunDay();
-    ok('v0.9.69: three days without a house and he goes back to the dictionary (he does not die): no 字民 left, and the well gives 子 again on a moonlit night', !V0().min && !E.list.some(e => e.type === '字') && p.cun.left === 1 && /字回字典去了/.test(toasts()) && (V0().ziNight = -1, fakes(true), g.cunWellRead(), fakes(false), cnt('子') === 1));   // v0.9.73：一夜只撈一回，這裡當作是另一夜
+    w.chests.set(U.key(kx, ky), [{ n: '稻', c: 4, ds: [d, d, d, d] }]); const t2 = w.crops.get(fk).t; m.day = d - 1; m.roof = d - 3; g.cunDay();
+    g.talkZi(E.list.find(e => e.type === '字')); const roofTalk = /沒屋住的日子/.test(document.getElementById('talk-text').textContent); g.talkPick('first');
+    ok('v0.9.206 (user: “follow your advice” — no house only stops that day’s work too): three days without a house no longer sends 字 back to the dictionary — he stays and eats, but the fields don’t grow faster on a day he has no house, and he says so', !!V0().min && E.list.some(e => e.type === '字') && !(p.cun.left > 0) && m.fed === d && w.crops.get(fk).t === t2 && roofTalk, { min: !!V0().min, left: p.cun.left, fed: m.fed, d, dt: w.crops.get(fk).t - t2, roofTalk });
     g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
-    ok('v0.9.69: the journal has a 字典 that copies 《說文》 for every 字 written', /字典/.test(jb) && /息止也。从人依木。/.test(jb) && /照也。从月从囧。/.test(jb) && /廩之圜者。从禾在囗中/.test(jb) && /乳也。从子在宀下，子亦聲。/.test(jb) && /回過字典 1 回/.test(jb));
+    ok('v0.9.69: the journal has a 字典 that copies 《說文》 for every 字 written', /字典/.test(jb) && /息止也。从人依木。/.test(jb) && /照也。从月从囧。/.test(jb) && /廩之圜者。从禾在囗中/.test(jb) && /乳也。从子在宀下，子亦聲。/.test(jb));   // v0.9.206 不再回字典
     w.chests.delete(U.key(kx, ky)); w.crops.delete(fk);
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.cun = keep.cun; w.time = keep.t; g.sunC = null; p.bag = keep.bag; p.sel = keep.sel; p.san = keep.san; p.sta = keep.sta; p.hurtT = keep.hurtT; p.sailing = keep.sail; p.swimming = keep.swim; g.barSig = '';
@@ -4691,9 +4692,9 @@ const result = await page.evaluate(async () => {
     ok('v0.9.195: each day 守 eats one portion of village grain too (with 字, two a day)', left1 === 1 && m.fed === d, { left1, fed: m.fed });
     const svd = g.saveObj().player.cun; g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
     ok('v0.9.195: the save keeps 守 and the rubbing night; the journal’s 字典 copies 《說文》 for 守', !!svd && svd.vil && svd.vil[0].shou && svd.vil[0].shou.x === m.x && svd.vil[0].cunNight === V0().cunNight && /守官也/.test(jb) && /守/.test(jb), svd && svd.vil && svd.vil[0].shou);
-    w.chests.set(U.key(kx, ky), []); zm.day = d - 1; zm.fed = d; zm.roof = d; m.day = d - 1; m.roof = d - 3; { const s0 = E.list.find(e => e.type === '守'); s0.x = m.x = well.x + 60; s0.y = m.y = well.y + 20; }   // v0.9.204 回字典只剩沒屋住這一條
-    g.cunDay();
-    ok('v0.9.195: three days without a house and 守 goes back to the dictionary (字 stays); the lintel gives 寸 again at night', !V0().shou && !!V0().min && !E.list.some(e => e.type === '守') && p.cun.shouLeft === 1 && /守回字典去了/.test(toasts()) && (V0().cunNight = -1, g.darkness = () => 1, g.cunDoor(door), delete g.darkness, shut(), cnt('寸') === 1));
+    w.chests.set(U.key(kx, ky), [{ n: '稻', c: 4, ds: [d, d, d, d] }]); zm.day = d - 1; zm.fed = d; zm.roof = d; m.day = d - 1; m.roof = d - 3; { const s0 = E.list.find(e => e.type === '守'); s0.x = m.x = well.x + 60; s0.y = m.y = well.y + 20; }   // v0.9.206 沒屋住也不回字典了：只停那一天
+    g.cunDay(); const shStay = !!V0().shou && !!V0().min && E.list.some(e => e.type === '守') && !(p.cun.shouLeft > 0), roofOff = !w.sheltered(ix, iy, '魄');
+    ok('v0.9.206: three days without a house no longer sends 守 back to the dictionary (字 stays too); on a day he has no house the village houses are not widened', shStay && roofOff, { shStay, roofOff, shou: !!V0().shou, left: p.cun.shouLeft });
     w.chests.delete(U.key(kx, ky));
     for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
     p.cun = keep.cun; w.time = keep.t; p.bag = keep.bag; p.sel = keep.sel; p.sailing = keep.sail; p.swimming = keep.swim; g.barSig = ''; g.shouAt = keep.shouAt; p.evLog = keep.evLog;
@@ -4788,9 +4789,9 @@ const result = await page.evaluate(async () => {
       put(ow.x + 2, ow.y); const nearN = says(); all(m => { m.day = d - 1; }); Vi(1).ripe = 0; g.cunDay(); const quietNear = says() === nearN;
       ok('v0.9.204: 報信 — the village fields ripening is reported once; standing in the village yourself, nothing is sent (you can see it, and Shou calls)', ripe && quietNear, { ripe, quietNear });
       w.crops.delete(rk); put(hw.x, hw.y + 3);
-      const gh = { type: '魄', x: ow.x + 25, y: ow.y }; E.list.push(gh); g.xinWatch(V1); const ghost1 = /有魄在村子外面轉/.test(toasts()), gn = says(); g.xinWatch(V1); const ghostOnce = says() === gn; E.list = E.list.filter(o => o !== gh);
+      const noWatch = typeof g.xinWatch !== 'function';   // v0.9.206 使用者「跟著你的建議走」：拿掉「魄近村」的報信（生靈只在你附近活動，你不在那座村附近時魄不會在那裡）
       g.xinHouse(ohx + 2, ohy); const house1 = /屋被撞壞/.test(toasts()), hn = says(); g.xinHouse(ohx + 2, ohy); const houseOnce = says() === hn;
-      ok('v0.9.204: 報信 — a wraith prowling round the village at night and a village house smashed are each reported once (per night, per day)', ghost1 && ghostOnce && house1 && houseOnce, { ghost1, ghostOnce, house1, houseOnce }); }
+      ok('v0.9.204: 報信 — a village house smashed is reported once a day (v0.9.206: the “wraith near the village” report is gone)', noWatch && house1 && houseOnce, { noWatch, house1, houseOnce }); }
     // 八、傳聞（乙）：信吃飽的日子每三天帶回一則——離那座村最近、你還沒去過的地方，大地圖畫虛線圈（只給大概位置）；走到那裡就算找到
     { const d = g.day(), V1 = g.cunVils().find(o => o.i === 1), all = (f) => { for (const k of ['min', 'shou', 'xin']) f(Vi(1)[k]); }; p.rumors = [];
       w.chests.set(okey, [{ n: '稷', c: 9, ds: Array(9).fill(d) }]); all(m => { m.day = d - 1; m.fed = d - 1; });
@@ -4824,6 +4825,56 @@ const result = await page.evaluate(async () => {
     p.cun = keep.cun; p.rumors = keep.rumors; w.time = keep.t; g.sunC = null; p.bag = keep.bag; p.sel = keep.sel; p.sailing = keep.sail; p.swimming = keep.swim; g.barSig = ''; g.shouAt = keep.shouAt; g.mapZoom = keep.zoom;
     p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; E.list = keep.list; shut(); }
 
+  // ============ v0.9.206：字民炙、析、初（〈二百八十〉）；天雨粟只有頭一回；沒屋住只停那一天（〈二百八十三〉使用者「跟著你的建議走」） ============
+  { const E = g.ents, keep = { t: w.time, x: p.x, y: p.y, fx: p.fx, fy: p.fy, bag: JSON.stringify(p.bag), sel: p.sel, tools: p.tools, tool: p.tool, worn: p.worn, cun: p.cun, sail: p.sailing, swim: p.swimming, list: E.list.slice(), food: p.food, sta: p.sta, stoveAt: g.stoveAt };
+    const tiles = new Map(), setT = (x, y, ch) => { const k = U.key(x, y); if (!tiles.has(k)) tiles.set(k, w.get(x, y)); w.set(x, y, ch); };
+    const put = (x, y) => { p.sailing = false; p.ship = null; p.swimming = false; p.x = p.rx = x; p.y = p.ry = y; E.px = x; E.py = y; p.moveT = 0; p.stillX = x; p.stillY = y; };
+    const house = (cx, cy) => { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) setT(cx + i, cy + j, '草'); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (Math.abs(i) === 2 || Math.abs(j) === 2) setT(cx + i, cy + j, '磚'); };
+    const V0 = () => ((p.cun || {}).vil || [])[0] || {}, ent = (ch) => E.list.find(e => e.type === ch && !(e.vil > 0)), txt = () => document.getElementById('talk-text').textContent;
+    const shut = () => { if (!document.getElementById('talk').classList.contains('hidden')) g.talkPick('first'); }, fxN = () => g.fx.filter(f => f.type === 'grain').length;
+    try {
+      p.cun = undefined; E.list = E.list.filter(e => !(G.DB[e.type] && G.DB[e.type].zimin) && e.type !== '魄'); p.bag = []; p.sel = 0; g.barSig = ''; g.stoveAt = null;
+      const well = g.cunWell(0), hx = well.x + 10, hy = well.y; house(hx, hy); put(hx, hy);
+      // 一、天雨粟、鬼夜哭一局只有頭一個字：之後再寫的字（遠遊後再寫、別座村的字）安靜住進來、說一聲為什麼
+      const f0 = fxN(); g.ziBorn(hx, hy); const cry1 = p.cun.cry, rain1 = fxN() - f0 >= 14 && /天雨粟/.test(toasts()) && cry1 !== undefined;
+      { const z = ent('字'); if (z) E.remove(z); V0().min = null; } g.fx = g.fx.filter(f => f.type !== 'grain');
+      const nk = g.nightKey; g.nightKey = () => -12345;   // 換一夜再寫
+      g.ziBorn(hx, hy); const noRain = fxN() === 0 && p.cun.cry === cry1 && !g.cunCryNight() && /字住進村裡/.test(toasts()) && /只在頭一個字寫成時/.test(toasts()) && !!V0().min && !!ent('字');
+      g.nightKey = nk;
+      ok('v0.9.206 (user: “follow your advice”): grain rains and ghosts weep only for the first 字 of the game — a later 字 (after one travels, or in another village) moves in quietly and the card says why', rain1 && noRain, { rain1, noRain, cry1 });
+      const hint0 = (g.nextSideLate().find(o => o.id === 'folk-act') || {}).d || '';
+      ok('v0.9.206: with 字 in a village, 下一步 suggests writing 炙、析、初 there, each with what it does', /炙/.test(hint0) && /析/.test(hint0) && /初/.test(hint0) && /灶上烤肉/.test(hint0), hint0);
+      // 二、炙：在字住的村裡的灶上烤肉，炙走出字典；之後那座村的灶上烤的吃的標「炙」、飽多一成；村外的灶不算
+      const sx = hx + 4, sy = hy + 4; setT(sx, sy, '灶'); w.addFuel(sx, sy, 100); put(sx, sy - 1); g.stoveAt = U.key(sx, sy);
+      g.addItem('肉', 3); g.stoveCook('肉'); const zhi = V0().zhi, ze = ent('炙'), zhiBorn = !!zhi && !!ze && /炙走出字典/.test(toasts()) && p.cun.wrote['炙'] === g.day() && !p.bag.some(s => s.n === '烤肉' && s.q === 'zhi');
+      g.stoveCook('肉'); const tagged = p.bag.find(s => s.n === '烤肉' && s.q === 'zhi');
+      g.barSig = ''; g.buildBag(); const slot = [...document.querySelectorAll('#bagbar .slot')].map(e => e.textContent).join('|');
+      const fe = G.item('烤肉').food.eat; p.food = 10; p.sel = p.bag.indexOf(tagged); g.useItem(); const ate = Math.abs(p.food - U.r4(10 + fe * 1.1)) < 1e-6;
+      const ox = well.x + 80, oy = well.y; setT(ox, oy, '灶'); w.addFuel(ox, oy, 100); put(ox, oy - 1); g.stoveAt = U.key(ox, oy); g.stoveCook('肉'); const plain = p.bag.some(s => s.n === '烤肉' && !s.q); g.stoveAt = null;
+      ok('v0.9.206: 炙 — roasting meat on a stove in a village where 字 lives writes 炙 (he walks out of the dictionary; one card, no separate 寫成了); food roasted on that village’s stoves afterwards is marked 炙 in the bag and fills a tenth more; a stove outside the village gives plain food', zhiBorn && !!tagged && /炙/.test(slot) && ate && plain, { zhiBorn, tagged: !!tagged, slot, ate, food: p.food, fe, plain });
+      g.talkFolk(ze); const zhiTalk = /字民「炙」/.test(document.getElementById('talk-title').textContent) && /炮肉也/.test(txt()) && /飽多一成/.test(txt()); shut();
+      ok('v0.9.206: E talks to 炙: he quotes the Shuowen and says what he does', zhiTalk);
+      // 三、析：拿斧頭在字住的村地砍倒樹，析走出字典；之後村地的樹多一塊木
+      p.tools = [{ n: '石斧', c: 1, dur: 50 }]; p.tool = 0; put(hx - 6, hy + 5); p.sta = 100;
+      const w0 = g.count('木'); await gather('木'); const xiBorn = !!V0().xi && !!ent('析') && /析走出字典/.test(toasts()) && g.count('木') - w0 === 1;
+      const w1 = g.count('木'); p.sta = 100; await gather('木'); const more = g.count('木') - w1;
+      ok('v0.9.206: 析 — felling a tree with an axe on the grounds of a village where 字 lives writes 析; after that each tree felled there gives one more log', xiBorn && more === 2, { xiBorn, more });
+      // 四、初：在字住的村裡的屋裡修補衣甲，初走出字典；之後在那座村的屋裡修補，材料省一半（一份的料這回一份、下回零）
+      put(hx, hy); p.worn = Object.assign({}, p.worn || {}); const sw = { n: '內襯', c: 1, wm: 1 }; sw.dur = g.lifeOf(sw) * 0.4; p.worn['襯'] = sw;
+      g.addItem('麻布', 5); const c0 = g.count('麻布'); p.sta = 50; g.repairWorn('襯'); const chuBorn = !!V0().chu && !!ent('初') && /初走出字典/.test(toasts()) && g.count('麻布') === c0 - 1;
+      sw.dur = g.lifeOf(sw) * 0.4; p.sta = 50; const c1 = g.count('麻布'); g.repairWorn('襯'); const half1 = g.count('麻布') === c1 - 1 && /初在村裡幫你裁/.test(g.msgText || toasts());
+      sw.dur = g.lifeOf(sw) * 0.4; p.sta = 50; const c2 = g.count('麻布'); g.repairWorn('襯'); const half2 = g.count('麻布') === c2 && sw.dur === g.lifeOf(sw);
+      ok('v0.9.206: 初 — mending clothes inside a house of a village where 字 lives writes 初; after that mending there takes half: a one-cloth patch costs one this time and nothing the next', chuBorn && half1 && half2, { chuBorn, half1, half2, owe: V0().chuOwe });
+      // 五、見聞錄照村列出炙、析、初
+      g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
+      ok('v0.9.206: the journal lists 炙、析、初 with the other folk of the village', /「炙」第/.test(jb) && /「析」第/.test(jb) && /「初」第/.test(jb), jb.slice(0, 300));
+      const hint1 = g.nextSideLate().find(o => o.id === 'folk-act');
+      ok('v0.9.206: once 炙、析、初 all live there, 下一步 stops suggesting them', !hint1);
+    } finally {
+      for (const [k, ch] of tiles) { const [x, y] = U.unkey(k); w.set(x, y, ch); }
+      p.cun = keep.cun; w.time = keep.t; p.bag = JSON.parse(keep.bag); p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; p.worn = keep.worn; p.food = keep.food; p.sta = keep.sta; g.stoveAt = keep.stoveAt; g.barSig = '';
+      p.sailing = keep.sail; p.swimming = keep.swim; p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; E.list = keep.list; shut();
+    } }
   // ============ v0.9.122：行字——做了就認得的字（只進字典、不給好處，使用者要「不麻煩」）；遠雷（14–40 格外只有天光與雷聲） ============
   { const keep = { cun: p.cun, bag: JSON.stringify(p.bag), sel: p.sel, tools: p.tools, tool: p.tool, sta: p.sta, san: p.san, cour: p.cour, hp: p.hp, fx: p.fx, fy: p.fy, list: g.ents.list.slice(), xing: g.xing, vd: g.viewDark, hl: g.hatLight, flash: g.renderer.flash, farQ: g.farQ, wp: g.boltWaterP };
     const nums = () => JSON.stringify([p.hp, p.hpMax, p.sta, p.staMax, p.san, p.food, p.warm, p.cour]);
