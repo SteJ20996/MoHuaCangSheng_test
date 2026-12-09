@@ -811,6 +811,7 @@
       sinkText(k, n, c) {   // 扔的那一面在黑水裡換的字（字留在第二章這裡，試玩版不帶）
         const nm = n ? tn(n) : '';
         if (k === 'btn') return T_('扔進黑水', 'Into the black water', '黒水に捨てる');
+        if (k === 'arm') return T_('確定扔進黑水', 'Yes, into the black water', '本当に黒水に捨てる');   // v0.10.120 扔之前確認：按過一下
         if (k === 'help') return T_('站在黑水裡扔，東西沉下去就沒了；要留著再撿，先上岸再扔。', 'You are standing in black water: anything you discard sinks and is gone. To be able to pick it up again, step ashore first.', '黒水の中で捨てると、物は沈んで戻らない。あとで拾えるようにしたいなら、岸に上がってから捨てる。');
         if (k === 'warn') return T_('你站在黑水裡：扔下去就沉了，找不回來。', 'You are standing in black water: it will sink, and you won’t get it back.', '黒水の中に立っている：捨てれば沈み、二度と取り戻せない。');
         if (k === 'keep') return T_('「' + n + '」是從黑水裡得的，扔回去也沉不下，又漂回你手上。', 'The ' + nm + ' came out of the black water; thrown back, it won’t sink and drifts back into your hand.', '「' + nm + '」は黒水から得たもので、投げ戻しても沈まず、手もとへ漂い戻った。');

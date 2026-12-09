@@ -92,6 +92,7 @@ const result = await page.evaluate(async () => {
   const until = async (cond, ms) => { const t0 = performance.now(); while (!cond() && performance.now() - t0 < (ms || 8000)) await sleep(40); return cond(); };
   const gate = (ms) => Promise.all([sleep(ms), new Promise(res => { let n = 0; const f = () => (++n >= 2 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); })]);   // v0.9.177 手柄：按住、放開都至少隔兩次重畫（遊戲每幀讀一次手柄）。電腦忙時一幀拖過一百多毫秒，按下放開都落在兩幀之間就讀不到（v0.10.93 上線時選裝備那兩項偶發錯過）
   const gather = async (ch) => { face(0, 1); w.set(T().x, T().y, ch); g.action = null; g.pressGather(); await until(() => !g.action, 12000); };
+  const tossGo = () => { const t = g.toss; if (!t) return; t.at = 0; t.arm = 0; g.tossYes(); if (g.toss) g.toss.arm = 1; g.tossYes(); };   // v0.9.205 使用者「扔之前要確認一下」：框裡按兩次才扔；講扔的規矩的舊測試照舊一口氣扔完（跳過剛打開、剛按過的 0.3 秒）
 
   try {
   g.ents.seaP = 0;   // 蜃也是：專門的海上測試自己開
@@ -1393,11 +1394,27 @@ const result = await page.evaluate(async () => {
       ok('v0.9.109: the left stick turns wherever you push it — walking north and pushing left a little above level now walks west, north-east to north-west turns (the angle used to wrap wrong and keep the old direction); it also favours the four straight directions (20° right of up from north-east is north, 20° off east is east)', ne && n && ne2 && east && west && nw, { ne, n, ne2, east, west, nw }); }
     { // v0.9.79 使用者定：走路歸左搖桿，十字鍵另作他用（↑觀天 ↓睡 ←縮小 →放大）；按 160 毫秒，慢的機器也讀得到
       const tapL = async (k) => { bt(0, k, true); await gate(160); bt(0, k, false); await gate(140); };
-      ground(); const at0 = { x: p.x, y: p.y }, tile0 = g.renderer.tile, sl = g.sleep; let slept = 0; g.sleep = function () { slept++; };
-      bt(0, 13, true); await sleep(500); bt(0, 13, false); await sleep(140); g.sleep = sl;
+      ground(); const at0 = { x: p.x, y: p.y }, tile0 = g.renderer.tile, sl = g.sleep, ot = g.openToss; let slept = 0, tossed = 0; g.sleep = function () { slept++; }; g.openToss = function () { tossed++; };   // v0.9.205 ↓ 改成扔（睡在右搖桿往下撥與指令盤）
+      bt(0, 13, true); await sleep(500); bt(0, 13, false); await sleep(140); g.sleep = sl; g.openToss = ot;
       await tapL(15); const zin = g.renderer.tile; await tapL(14); const zout = g.renderer.tile; g.renderer.tile = tile0;
       const kt = document.getElementById('keys').textContent;
-      ok('v0.9.79: on a pad whose left stick is read, the d-pad no longer walks: ↓ is 睡 (once per press, not repeated while held), → zooms in, ← zooms out; the hint bar says so', p.x === at0.x && p.y === at0.y && slept === 1 && zin === Math.min(56, tile0 + 4) && zout === tile0 && /十字鍵.*觀天.*睡/.test(kt), { at0, now: { x: p.x, y: p.y }, slept, tile0, zin, zout, kt: kt.slice(0, 80) });
+      ok('v0.9.79 (v0.9.205: ↓ is now discard): on a pad whose left stick is read, the d-pad no longer walks: ↓ opens 扔 (once per press, not repeated while held; it no longer sleeps), → zooms in, ← zooms out; the hint bar says so', p.x === at0.x && p.y === at0.y && tossed === 1 && slept === 0 && zin === Math.min(56, tile0 + 4) && zout === tile0 && /十字鍵.*觀天.*扔/.test(kt), { at0, now: { x: p.x, y: p.y }, tossed, slept, tile0, zin, zout, kt: kt.slice(0, 80) });
+      { // v0.9.205 使用者：「請設置一個『扔掉』鍵，觸控和鍵盤和手柄都要有」——手柄十字鍵 ↓ 真的開扔的框；指令盤（B）也有「扔掉」；右搖桿往下撥照舊是睡
+        const kb4 = p.bag, ks4 = p.sel, sl2 = g.sleep; let slept2 = 0; g.sleep = function () { slept2++; };
+        p.bag = [{ n: '木', c: 4 }]; p.sel = 0; g.barSig = ''; g.buildBag();
+        bt(0, 13, true); await gate(160); bt(0, 13, false); await gate(140); const real = !!g.toss && !document.getElementById('toss').classList.contains('hidden');
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true })); await gate(80); const shut = !g.toss;
+        // v0.9.205 使用者「扔之前要確認一下」：手柄 A 一下變「確定扔掉」、再一下才扔（扔出來的小囊收回去，免得擋到後面的測試）
+        const tk0 = new Set(w.tossed.keys()); bt(0, 13, true); await gate(160); bt(0, 13, false); await gate(400);
+        bt(0, 0, true); await gate(120); bt(0, 0, false); await gate(140); const padArm = !!g.toss && !!g.toss.arm && p.bag.length === 1 && p.bag[0].c === 4 && /確定扔掉/.test(document.getElementById('toss-yes').textContent);
+        await gate(260); bt(0, 0, true); await gate(120); bt(0, 0, false); await gate(140); const padGo = !g.toss && !p.bag.some(x => x.n === '木');
+        for (const k of [...w.tossed.keys()]) if (!tk0.has(k)) { const r0 = w.tossed.get(k) || {}, xy = U.unkey(k); w.set(xy[0], xy[1], r0.was || '草'); w.bags.delete(k); w.tossed.delete(k); }
+        if (g.toss) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true }));
+        PAD.openMenu(); await gate(60); const mb = document.querySelector('#padmenu-grid button[data-code="KeyU"]'), menu = !!mb && /扔掉/.test(mb.textContent) && /U/.test(mb.textContent); PAD.closeMenu(); await gate(250);   // v0.9.205 補穩：剛關指令盤時手柄那一圈還沒換回走路，搖桿這時已推著會被當成推著沒放、不算撥一下
+        X.axes[3] = 1; await gate(180); X.axes[3] = 0; await gate(160); const flickSleep = slept2 >= 1; g.sleep = sl2;
+        p.bag = kb4; p.sel = ks4; g.barSig = ''; g.buildBag();
+        ok('v0.9.205 (user: a discard key on gamepad too): d-pad ↓ opens 扔 for the selected bag slot (B/Esc closes it); A once only arms it (確定扔掉), A again discards; the B command wheel lists 扔掉 (U); flicking the right stick down still sleeps', real && shut && padArm && padGo && menu && flickSleep, { real, shut, padArm, padGo, menu, flickSleep });
+      }
       X.axes[1] = 1; await sleep(500); X.axes[1] = 0; await sleep(120); }   // 原本這一項是十字鍵往南走半息；改用左搖桿照走一段，後面的測試站在原本的位置
     { // v0.9.80 使用者提：右搖桿按下（RS，鍵 11）切換走路／選裝備；選裝備時人站著，← → 換囊格、↑ 換武器、↓ 換農具；按 160 毫秒
       const tapS = async (k) => { bt(0, k, true); await gate(160); bt(0, k, false); await gate(140); };
@@ -1440,8 +1457,8 @@ const result = await page.evaluate(async () => {
       X.axes[3] = -1; await sleep(220); X.axes[3] = 0; await sleep(160); const k3 = g.toss && g.toss.k;
       await tapS(1); const kept = !g.toss && hidden('toss') && g.count('木') === 30 && w.tossed.size === tossed0 && p.bag[p.sel] && p.bag[p.sel].n === '木';
       bt(0, 4, true); bt(0, 5, true); await sleep(200); await tapS(3); bt(0, 4, false); bt(0, 5, false); await sleep(200); X.axes[2] = -1; await sleep(220); X.axes[2] = 0; await sleep(160);
-      const kA = g.toss && g.toss.k; await tapS(0); const thrown = !g.toss && kA > 0 && kA < 30 && g.count('木') === 30 - kA && w.tossed.size === tossed0 + 1;   // 畫面很慢時一幀會拖過放開搖桿的那一下，多連調一兩下；照扔前實際的數驗
-      ok('v0.9.141 (user): on a pad, hold L1 and R1 and press Y to discard the selected bag slot; the right stick sets how many (← one less, ↓ ten less, ↑ ten more), B keeps it all and A discards; letting go of L1 R1 does not switch item',
+      const kA = g.toss && g.toss.k; await tapS(0); await gate(360); await tapS(0); const thrown = !g.toss && kA > 0 && kA < 30 && g.count('木') === 30 - kA && w.tossed.size === tossed0 + 1;   // 畫面很慢時一幀會拖過放開搖桿的那一下，多連調一兩下；照扔前實際的數驗
+      ok('v0.9.141 (user): on a pad, hold L1 and R1 and press Y to discard the selected bag slot; the right stick sets how many (← one less, ↓ ten less, ↑ ten more), B keeps it all and A discards (v0.9.205: A twice — once to arm, once to confirm); letting go of L1 R1 does not switch item',
         open && n0 === '木' && k0 === 30 && k1 >= 27 && k1 <= 29 && k2 >= 1 && k2 <= k1 - 10 && k3 >= Math.min(30, k2 + 10) && kept && thrown, { open, n0, ks: [k0, k1, k2, k3], kept, thrown, kA, wood: g.count('木') });
       { // v0.9.143（整體糾察，第一章審查報告第 9 項）先按住 L1 過了長按（跳到吃的）才按 R1：湊成 L1＋R1 時選著的放回按下去以前那一格，Y 扔的是它
         p.bag = [{ n: '肉', c: 3 }, { n: '木', c: 30 }]; g.barSig = ''; g.buildBag(); p.sel = p.bag.findIndex(s => s.n === '木');
@@ -3965,6 +3982,42 @@ const result = await page.evaluate(async () => {
     const e0 = { x: p.x + 2, y: p.y }; g.ghostBurned(e0); const bolt0 = p.hp; p.hp = 100; g.boltStrike(p.x, p.y); const boltOk = !p.dead && A.has('BOLT'); p.hp = bolt0;
     ok('v0.9.54: events unlock on the spot: a wraith burnt by a lamp (燭幽), a lightning strike survived (雷擊不死, hidden)', A.has('GHOST') && boltOk, { ghost: A.has('GHOST'), boltOk });
     window.XIEYI_STEAM = keepS; if (keepLS === null) localStorage.removeItem(A.KEY); else localStorage.setItem(A.KEY, keepLS); A.reload(); g.achQ.length = 0; g.achT = keepT || 0; }
+  { // v0.9.205 使用者：「請設置一個『扔掉』鍵，觸控和鍵盤和手柄都要有」——鍵盤 U（Delete 也行，帶 Ctrl／Alt／Meta 不算）；舊的 Ctrl＋Shift＋Backspace 照舊；按鍵列的「U 扔」照情境
+    calm(); p.sailing = false; p.ship = null; p.swimming = false; g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 6);
+    for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i || j) w.set(p.x + i, p.y + j, '草');
+    const keepBag = p.bag, keepSel = p.sel, msgs = [], m0 = g.message; g.message = function (t) { msgs.push(String(t)); return m0.apply(this, arguments); };
+    const kd = (code, o) => window.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ code, bubbles: true }, o || {}))), shut = () => { if (g.toss) kd('Escape'); };
+    const bar = () => { g.keysSig = ''; g.keysCtx(); return document.getElementById('keys').classList.contains('n-toss') && !!g.keyFlags.toss; };
+    try {
+      p.bag = [{ n: '木', c: 6 }]; p.sel = 0; g.barSig = ''; g.buildBag();
+      kd('KeyU'); const u = !!g.toss && !hidden('toss') && g.paused; shut(); const back = !g.toss && !g.paused;
+      kd('Delete'); const del = !!g.toss; shut();
+      kd('KeyU', { ctrlKey: true }); const ctrl = !g.toss; shut(); kd('KeyU', { altKey: true }); const alt = !g.toss; shut(); kd('KeyU', { metaKey: true }); const meta = !g.toss; shut();
+      kd('Backspace', { ctrlKey: true, shiftKey: true }); const old = !!g.toss; shut();
+      const on1 = bar(), txt = [...document.querySelectorAll('#keys .k[data-need="toss"]')].map(e => e.textContent).join('|');
+      p.sel = -1; msgs.length = 0; kd('KeyU'); const none = !g.toss && /沒選著東西/.test(msgs.join()); const off1 = !bar();
+      p.sel = 0; p.swimming = true; msgs.length = 0; kd('KeyU'); const wet = !g.toss && /上了岸再扔/.test(msgs.join()); const off2 = !bar(); p.swimming = false;
+      p.sailing = true; const off3 = !bar(); p.sailing = false; const on2 = bar();
+      ok('v0.9.205 (user: “set up a discard key — touch, keyboard and gamepad”): U opens 扔 for the selected bag slot (the game pauses, Esc closes it); Delete does too; with Ctrl, Alt or Meta held it does nothing; the old Ctrl＋Shift＋Backspace still works',
+        u && back && del && ctrl && alt && meta && old, { u, back, del, ctrl, alt, meta, old });
+      ok('v0.9.205: …the key list shows “U 扔” only while something is selected and you are ashore (not with nothing selected, swimming or sailing); with nothing selected U says so, in the water it says to go ashore',
+        on1 && /U\s*扔/.test(txt) && none && off1 && wet && off2 && off3 && on2, { on1, txt, none, off1, wet, off2, off3, on2, msgs: msgs.join(' | ') });
+      // v0.9.205 使用者：「‘扔’其實很常用」「但是扔之前要確認一下」——框裡按「扔」先變「確定扔掉」，再按一次才扔
+      p.bag = [{ n: '木', c: 6 }]; p.sel = 0; g.barSig = ''; g.buildBag(); const tkC = new Set(w.tossed.keys());   // 這一項扔出來的小囊最後收回去，免得後面那一段的扔併進來
+      const yesB = () => document.getElementById('toss-yes'), q = () => document.getElementById('toss-text').textContent, cnt = () => (p.bag[0] && p.bag[0].n === '木') ? p.bag[0].c : 0;
+      kd('KeyU'); kd('Enter'); const early = !!g.toss && !g.toss.arm && cnt() === 6;   // 剛打開那 0.3 秒內按的不算
+      await sleep(380); kd('Enter'); const armed = !!g.toss && !!g.toss.arm && cnt() === 6 && yesB().classList.contains('arm') && /確定扔掉/.test(yesB().textContent) && /真的扔掉 6 個「木」/.test(q());
+      kd('Enter'); const fast = !!g.toss && cnt() === 6;   // 剛按過的 0.3 秒內再按不算
+      await sleep(380); kd('Enter', { repeat: true }); kd('Space', { repeat: true }); const held = !!g.toss && cnt() === 6;   // 按住自動連發的不算
+      kd('ArrowLeft'); const undo = !!g.toss && !g.toss.arm && !yesB().classList.contains('arm') && yesB().textContent.trim() === '扔' && /扔掉幾個「木」/.test(q());   // 改數量就回到挑
+      await sleep(380); kd('Enter'); await sleep(380); kd('Enter'); const done = !g.toss && cnt() === 1 && hidden('toss');   // 改成五個、按兩下才扔
+      kd('KeyU'); await sleep(380); yesB().click(); const c1 = !!g.toss && !!g.toss.arm && cnt() === 1 && /真的扔掉「木」這一格/.test(q()); await sleep(380); yesB().click(); const c2 = !g.toss && cnt() === 0;   // 點的也一樣（剩一個：問整格）
+      kd('KeyU'); const none2 = !g.toss;
+      ok('v0.9.205 (user: “扔 is used a lot” — “but confirm before discarding”): in the 扔 box the first Enter turns the button into 確定扔掉 and asks “真的扔掉 6 個「木」？” without discarding; only a second press discards; presses within 0.3 s of opening or of the first press, and held-key repeats, do nothing; changing the amount takes the confirmation back; clicking works the same way',
+        early && armed && fast && held && undo && done && c1 && c2 && none2, { early, armed, fast, held, undo, done, c1, c2, none2, n: cnt(), btn: yesB().textContent, q: q() });
+      for (const k of [...w.tossed.keys()]) if (!tkC.has(k)) { const r0 = w.tossed.get(k) || {}, xy = U.unkey(k); w.set(xy[0], xy[1], r0.was || '草'); w.bags.delete(k); w.tossed.delete(k); }
+    } finally { shut(); g.message = m0; p.bag = keepBag; p.sel = keepSel; p.swimming = false; p.sailing = false; g.barSig = ''; g.buildBag(); g.keysSig = ''; g.keysCtx(); }
+  }
   // ============ v0.9.141 扔、字塊介紹、輕封（使用者定） ============
   { calm(); p.sailing = false; p.ship = null; p.swimming = false; g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 6);
     for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i || j) w.set(p.x + i, p.y + j, '草');
@@ -3976,14 +4029,14 @@ const result = await page.evaluate(async () => {
       kd('Backspace'); const plain = !g.toss; kd('Backspace', { ctrlKey: true }); const ctrlOnly = !g.toss;
       kd('Backspace', { ctrlKey: true, shiftKey: true }); const open = !!g.toss && !hidden('toss') && g.paused, num0 = document.getElementById('toss-num').textContent, max0 = +document.getElementById('toss-range').max;
       kd('ArrowLeft'); const k1 = g.toss && g.toss.k; kd('ArrowDown'); const k2 = g.toss && g.toss.k; kd('ArrowUp'); const k3 = g.toss && g.toss.k; kd('Home'); const k4 = g.toss && g.toss.k; kd('End'); const k5 = g.toss && g.toss.k; g.tossSet(8);
-      msgs.length = 0; kd('Enter'); const closed = !g.toss && hidden('toss') && !g.paused, keys1 = mine(), k0 = keys1[0], at = k0 ? U.unkey(k0) : [0, 0], rec = k0 ? w.tossed.get(k0) : null, list = k0 ? w.bags.get(k0) : null;
+      msgs.length = 0; g.toss.at = 0; kd('Enter'); if (g.toss) g.toss.arm = 1; kd('Enter'); const closed = !g.toss && hidden('toss') && !g.paused, keys1 = mine(), k0 = keys1[0], at = k0 ? U.unkey(k0) : [0, 0], rec = k0 ? w.tossed.get(k0) : null, list = k0 ? w.bags.get(k0) : null;
       ok('v0.9.141 (user): Ctrl＋Shift＋Backspace opens “discard” for the selected bag slot (Backspace alone or with Ctrl only does nothing); it asks how many — starting at all of them — and pauses the game; ←→ step one, ↑↓ ten, Home／End one and all',
         plain && ctrlOnly && open && num0 === '20／20' && max0 === 20 && [k1, k2, k3, k4, k5].join() === '19,9,19,1,20', { plain, ctrlOnly, open, num0, max0, ks: [k1, k2, k3, k4, k5] });
       ok('v0.9.141 (user): …Enter discards that many into a small bag 囊 left at your feet (within two tiles, on open ground), which scatters after nineteen days; the rest stays in your bag and a line says so',
         closed && g.count('木') === 12 && keys1.length === 1 && w.get(at[0], at[1]) === '囊' && rec && rec.was === '草' && U_r4((rec.until - t0) / DAY) === 19 && list && list.map(s => s.n + '×' + s.c).join() === '木×8' && U_cheb({ x: at[0], y: at[1] }, p) <= 2 && g.tossLeft(at[0], at[1]) === 19 && /十九日/.test(msgs.join()),
         { closed, left: g.count('木'), n: keys1.length, tile: w.get(at[0], at[1]), rec, list, msg: msgs.join(' | ') });
       sel('鋼刀'); g.openToss(); const whole = !!g.toss && g.toss.whole && document.getElementById('toss-minus').disabled && /整格/.test(document.getElementById('toss-num').textContent);
-      kd('KeyY'); const keys2 = mine(), list2 = k0 ? w.bags.get(k0) : null, knife = list2 && list2.find(s => s.n === '鋼刀'), wood = list2 && list2.find(s => s.n === '木');
+      g.toss.at = 0; kd('KeyY'); if (g.toss) g.toss.arm = 1; kd('KeyY'); const keys2 = mine(), list2 = k0 ? w.bags.get(k0) : null, knife = list2 && list2.find(s => s.n === '鋼刀'), wood = list2 && list2.find(s => s.n === '木');
       ok('v0.9.141: …a thing that is one to a slot (a tool with its wear) goes whole — no count to pick — and joins the bag already at your feet, wear and all', whole && !p.bag.some(s => s.n === '鋼刀') && keys2.length === 1 && knife && knife.dur === 30 && wood && wood.c === 8, { whole, keys2, list2 });
       sel('木'); kd('Backspace', { ctrlKey: true, shiftKey: true }); const reopen = !!g.toss; kd('Escape'); const cancel = !g.toss && !g.paused && g.count('木') === 12;
       p.swimming = true; g.openToss(); const water = !g.toss; p.swimming = false;
@@ -3992,7 +4045,7 @@ const result = await page.evaluate(async () => {
       const back = k0 && w.tossed.get(k0), saved = !!savedRec && !!back && U_r4(back.until) === U_r4(rec.until) && w.get(at[0], at[1]) === '囊';
       w.time = rec.until - 1; g.tossTick(); const still = w.get(at[0], at[1]) === '囊' && w.bags.has(k0); msgs.length = 0; w.time = rec.until + 1; g.tossTick();
       const gone = w.get(at[0], at[1]) === '草' && !w.bags.has(k0) && !w.tossed.has(k0) && /散了/.test(msgs.join()); w.time = t0;
-      p.bag = [{ n: '石', c: 5 }]; p.sel = 0; g.barSig = ''; g.buildBag(); g.openToss(); g.tossSet(2); g.tossYes(); const k3b = mine()[0], at3 = k3b ? U.unkey(k3b) : [0, 0];
+      p.bag = [{ n: '石', c: 5 }]; p.sel = 0; g.barSig = ''; g.buildBag(); g.openToss(); g.tossSet(2); tossGo(); const k3b = mine()[0], at3 = k3b ? U.unkey(k3b) : [0, 0];
       if (k3b) { w.bags.delete(k3b); w.set(at3[0], at3[1], '草'); } g.tossTick(); const taken = !!k3b && !w.tossed.has(k3b);
       ok('v0.9.141: …the bag at your feet is saved with its nineteen-day clock; a second before the end it is still there, after it the bag and what is in it are gone and the ground is as it was; one you picked up stops being tracked',
         saved && still && gone && taken, { saved, still, gone, taken, msg: msgs.join(' | ') });
@@ -4085,9 +4138,9 @@ const result = await page.evaluate(async () => {
     { calm(); p.sailing = false; p.ship = null; p.swimming = false; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (i || j) w.set(p.x + i, p.y + j, '草');
       const keepBag = p.bag, keepSel = p.sel, tossed0 = new Set(w.tossed.keys()), mine = () => [...w.tossed.keys()].filter(k => !tossed0.has(k)), sel = (n) => { p.sel = p.bag.findIndex(s => s.n === n); };
       try {
-        p.bag = [{ n: '果', c: 5, ds: [1, 2, 3, 4, 5] }, { n: '魚', c: 4, q: 0.8 }]; g.barSig = ''; g.buildBag(); sel('果'); g.openToss(); g.tossRow(0); g.tossSet(1); g.tossRow(1); g.tossSet(1); g.tossYes();   // v0.9.145 起日子不一的照種類挑：挑最陳的兩日各一個
+        p.bag = [{ n: '果', c: 5, ds: [1, 2, 3, 4, 5] }, { n: '魚', c: 4, q: 0.8 }]; g.barSig = ''; g.buildBag(); sel('果'); g.openToss(); g.tossRow(0); g.tossSet(1); g.tossRow(1); g.tossSet(1); tossGo();   // v0.9.145 起日子不一的照種類挑：挑最陳的兩日各一個
         const k0 = mine()[0], list = k0 ? w.bags.get(k0) : [], tf = list.find(x => x.n === '果'), bf = p.bag.find(x => x.n === '果');
-        sel('魚'); g.openToss(); g.tossSet(1); g.tossYes(); p.bag.push({ n: '魚', c: 2 }); g.barSig = ''; g.buildBag(); p.sel = p.bag.findIndex(x => x.n === '魚' && !x.q); g.openToss(); g.tossRow(g.toss.groups.findIndex(x => !x.q)); g.tossSet(2); g.tossYes();   // v0.9.145：新陳不一的照種類挑
+        sel('魚'); g.openToss(); g.tossSet(1); tossGo(); p.bag.push({ n: '魚', c: 2 }); g.barSig = ''; g.buildBag(); p.sel = p.bag.findIndex(x => x.n === '魚' && !x.q); g.openToss(); g.tossRow(g.toss.groups.findIndex(x => !x.q)); g.tossSet(2); tossGo();   // v0.9.145：新陳不一的照種類挑
         const fish = list.filter(x => x.n === '魚'), keepMeta = !!tf && tf.ds.join() === '1,2' && !!bf && bf.ds.join() === '3,4,5' && fish.length === 2 && fish.some(x => x.q === 0.8 && x.c === 1) && fish.some(x => !x.q && x.c === 2) && p.bag.find(x => x.n === '魚' && x.q === 0.8).c === 3;
         const fx = U.unkey(k0); g.dropSack([{ n: '石', c: 3 }], true); const notInto = !list.some(x => x.n === '石') && [...w.bags.entries()].some(([k, l]) => !w.tossed.has(k) && l.some(x => x.n === '石'));
         for (const [k, l] of [...w.bags.entries()]) if (l.some(x => x.n === '石') && !w.tossed.has(k)) { const [x, y] = U.unkey(k); w.bags.delete(k); w.set(x, y, '草'); }
@@ -4106,14 +4159,14 @@ const result = await page.evaluate(async () => {
     try {
       const d0 = g.day(); p.tools = []; p.tool = -1;
       p.bag = [{ n: '稻飯', c: 5, q: 'old' }, { n: '果', c: 4, ds: [d0 - 6, d0 - 5, d0 - 2, d0 - 1] }, { n: '稻', c: 3, ds: [d0 - 30, d0 - 20, d0 - 1] }]; g.barSig = ''; g.buildBag();
-      sel('稻飯'); g.openToss(); g.tossSet(2); g.tossYes(); sel('果'); g.openToss(); g.tossSet(4); g.tossYes(); sel('稻'); g.openToss(); g.tossSet(2); g.tossYes();
+      sel('稻飯'); g.openToss(); g.tossSet(2); tossGo(); sel('果'); g.openToss(); g.tossSet(4); tossGo(); sel('稻'); g.openToss(); g.tossSet(2); tossGo();
       const k0 = mine()[0], [bx, by] = k0 ? U.unkey(k0) : [0, 0], one = mine().length === 1;
       w.time = U.r4(w.time + 3 * XIEYI.DAY); const d1 = g.day();   // 在地上擱三日
       g.pickBag({ x: bx, y: by });
       const dish = p.bag.filter(x => x.n === '稻飯'), fr = p.bag.find(x => x.n === '果'), gr = p.bag.find(x => x.n === '稻');
       const back = one && dish.length === 1 && dish[0].c === 5 && dish[0].q === 'old' && !!fr && fr.c === 4 && fr.ds.join() === [d0 - 6, d0 - 5, d0 - 2, d0 - 1].join() && !!gr && gr.c === 3 && gr.ds.join() === [d0 - 30, d0 - 20, d0 - 1].join() && d1 - d0 === 3 && d1 - fr.ds[0] === 9;
       wipe();
-      p.bag = [{ n: '稻飯', c: 3, q: 'new' }]; g.barSig = ''; g.buildBag(); sel('稻飯'); g.openToss(); g.tossSet(3); g.tossYes(); const k1 = mine()[0], [hx, hy] = U.unkey(k1);
+      p.bag = [{ n: '稻飯', c: 3, q: 'new' }]; g.barSig = ''; g.buildBag(); sel('稻飯'); g.openToss(); g.tossSet(3); tossGo(); const k1 = mine()[0], [hx, hy] = U.unkey(k1);
       p.fx = hx - p.x; p.fy = hy - p.y; g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); const said = document.getElementById('msg').textContent;
       wipe();
       const full = []; for (let i = 0; i < g.slots(); i++) full.push({ n: '石', c: 64 }); p.bag = full; g.barSig = '';
@@ -4139,12 +4192,12 @@ const result = await page.evaluate(async () => {
       key('Enter'); const stayOpen = !!g.toss && mine().length === 0;   // 一種都沒挑：按 Enter 不扔
       key('ArrowDown'); key('ArrowRight'); key('ArrowRight'); key('ArrowRight'); key('ArrowUp'); key('End');   // 第二種挑兩個（第三下到頂）、回第一種全扔
       const picked = t.groups.map(x => x.k).join(), sum = g.tossSum(), txt = document.getElementById('toss-text').textContent;
-      key('Enter');
+      g.toss.at = 0; key('Enter'); if (g.toss) g.toss.arm = 1; key('Enter');   // v0.9.205 扔要按兩次（跳過 0.3 秒）
       const k0 = mine()[0], list = k0 ? w.bags.get(k0) : [], tf = list.find(x => x.n === '果'), left = p.bag.filter(x => x.n === '果');
       const fruitOk = picked === '2,2,0' && sum === 4 && /挑了 4 個/.test(txt) && !g.toss && !!tf && tf.c === 4 && tf.ds.join() === [d0 - 14, d0 - 14, d0 - 2, d0 - 2].join() && left.length === 1 && left[0].c === 1 && left[0].ds.join() === String(d0) && /14 夜（將醉） ×2、2 夜 ×2/.test(g.msgText);
       sel('稻飯', 'new'); g.openToss(); const t2 = g.toss, dishRows = !!t2 && !!t2.groups && t2.groups.map(x => (x.q || '-') + x.max).join() === 'new4,-3,old2';
       g.tossRow(2); g.tossEnd(true); g.tossRow(0); g.tossStep(1); document.querySelector('#toss-rows .toss-row[data-i="1"] button[data-a="1"]').click();   // 點第二行的「＋」：選到那一行、加一個
-      const picked2 = t2.groups.map(x => x.k).join(); g.tossYes();
+      const picked2 = t2.groups.map(x => x.k).join(); tossGo();
       const dl = (w.bags.get(mine()[0]) || []).filter(x => x.n === '稻飯'), db = p.bag.filter(x => x.n === '稻飯');
       const dishOk = dishRows && picked2 === '1,1,2' && dl.some(x => x.q === 'new' && x.c === 1) && dl.some(x => !x.q && x.c === 1) && dl.some(x => x.q === 'old' && x.c === 2) && db.length === 2 && db.some(x => x.q === 'new' && x.c === 3) && db.some(x => !x.q && x.c === 2);
       sel('石'); g.openToss(); const plain = !!g.toss && !g.toss.groups && document.getElementById('toss-rows').classList.contains('hidden') && !document.querySelector('#toss .toss-n').classList.contains('hidden'); g.tossNo();
@@ -7959,7 +8012,7 @@ const result = await page.evaluate(async () => {
       ok('v0.10.0: climbing back up puts you beside the rift on the surface with the title 天柱下; going down again is the same rift (it stays open)', upOk && C.crack()[0] === c[0], { upOk, x: p.x, y: p.y });
       { // v0.10.26：紙背也扔得了，小囊跟著紙背那一張存（v0.9.141 的扔）
         const been0 = p.ch2.been, kb = p.bag, ks = p.sel, fuel0 = p.worn['帽'] && p.worn['帽'].fuel; C.noCut = true; C.cross('back'); C.noCut = false; const B = g.world;
-        p.bag = [{ n: '木', c: 9 }]; p.sel = 0; g.barSig = ''; g.buildBag(); g.openToss(); if (g.toss) { g.tossSet(4); g.tossYes(); }
+        p.bag = [{ n: '木', c: 9 }]; p.sel = 0; g.barSig = ''; g.buildBag(); g.openToss(); if (g.toss) { g.tossSet(4); tossGo(); }   // v0.10.120 扔要按兩次
         const k = [...B.tossed.keys()][0]; g.save(); const sv2 = JSON.parse(localStorage.getItem(XIEYI.Game.slotKey(g.slot))); g.load(JSON.parse(JSON.stringify(sv2)));
         const bt = !!k && g.under() && !!g.world.tossed.get(k) && !!(sv2.back && sv2.back.world && sv2.back.world.tossed && sv2.back.world.tossed[k]) && !(sv2.world && sv2.world.tossed && sv2.world.tossed[k]) && g.count('木') === 5;
         ok('v0.10.26: under the paper you can discard too — the bag is left on the back of the paper, saved with it (not with the surface), and is still there after loading', bt, { k, under: g.under(), wood: g.count('木') });
@@ -8708,12 +8761,13 @@ const result = await page.evaluate(async () => {
           // 站在黑水裡扔：那一面寫明、按鈕是「扔進黑水」；扔了就沉，不擱小囊
           p.bag = [{ n: '石', c: 5 }, { n: '拓片', c: 1 }]; p.sel = 0; g.barSig = ''; g.buildBag(); g.message('-');
           g.openToss(); const open = !!g.toss && g.toss.sink, btn = document.getElementById('toss-yes').textContent === '扔進黑水', warn = /找不回來/.test(document.getElementById('toss-text').textContent), help = /先上岸再扔/.test(document.getElementById('toss-help').textContent);
-          g.tossSet(2); g.tossYes(); const gone = g.count('石') === 3 && [...B.bags.keys()].every(k => keys.has(k)) && st.sunk === 2 && /沉進黑水/.test(g.msgText || '');
-          r.sink = { open, btn, warn, help, gone };
+          g.tossSet(2); g.toss.at = 0; g.tossYes(); const tt = document.getElementById('toss-text').textContent, armBtn = !!g.toss && document.getElementById('toss-yes').textContent === '確定扔進黑水', armWarn = /真的扔掉 2 個/.test(tt) && /找不回來/.test(tt), notYet = g.count('石') === 5;   // v0.10.120 扔之前確認：黑水裡按一下先變「確定扔進黑水」、警告那一行留著、還沒沉
+          if (g.toss) g.toss.arm = 1; g.tossYes(); const gone = g.count('石') === 3 && [...B.bags.keys()].every(k => keys.has(k)) && st.sunk === 2 && /沉進黑水/.test(g.msgText || '');
+          r.sink = { open, btn, warn, help, armBtn, armWarn, notYet, gone };
           // 拓片沉不下（只有一張、西南的反字要用）
           p.sel = 1; g.message('-'); g.openToss(); const tuo = !g.toss && g.count('拓片') === 1 && /漂回/.test(g.msgText || ''); if (g.toss) g.tossNo();
           // 上了岸再扔：照舊擱腳邊的小囊，不擱進黑水
-          p.x = p.rx = cx + 3; p.y = p.ry = cy; p.sel = 0; g.openToss(); const dryOpen = !!g.toss && !g.toss.sink && document.getElementById('toss-yes').textContent === '扔'; g.tossSet(1); g.tossYes();
+          p.x = p.rx = cx + 3; p.y = p.ry = cy; p.sel = 0; g.openToss(); const dryOpen = !!g.toss && !g.toss.sink && document.getElementById('toss-yes').textContent === '扔'; g.tossSet(1); tossGo();   // v0.10.120 扔要按兩次
           const ring = (k) => { const [x, y] = U.unkey(k); const d = Math.max(Math.abs(x - cx), Math.abs(y - cy)); return d > 2 && d <= 4; };   // 外圈乾地（不是原本的黑水那五乘五）
           const tb = [...B.bags.keys()].filter(k => !keys.has(k)); newBags.push(...tb); const dry = tb.length === 1 && ring(tb[0]) && B.tossed.has(tb[0]);
           // 站在黑水裡囊滿了：擱下的小囊落在岸上
@@ -8737,7 +8791,7 @@ const result = await page.evaluate(async () => {
           if (!was54 && g.under()) C.cross('front');
           p.ch2 = JSON.parse(keep54); p.bag = bag54; p.sel = sel54; p.x = p.rx = px54; p.y = p.ry = py54; C.noCut = false; g.barSig = ''; C.tick(0.016);
         }
-        ok('v0.10.54 (user: black water lets you out and leaves what you carry alone, but what you throw in is gone; remind early): the first step into black water shows a tip once; discarding while standing in it says so (button “扔進黑水”) and the things sink instead of going into a bag; the rubbing (拓片) won’t sink', !r.err && r.tip && Object.values(r.tip).every(Boolean) && Object.values(r.sink).every(Boolean), { tip: r.tip, sink: r.sink, err: r.err });
+        ok('v0.10.54 (user: black water lets you out and leaves what you carry alone, but what you throw in is gone; remind early): the first step into black water shows a tip once; discarding while standing in it says so (button “扔進黑水”; v0.10.120: the first press only turns it into “確定扔進黑水” and keeps the warning, the second sinks them) and the things sink instead of going into a bag; the rubbing (拓片) won’t sink', !r.err && r.tip && Object.values(r.tip).every(Boolean) && Object.values(r.sink).every(Boolean), { tip: r.tip, sink: r.sink, err: r.err });
         ok('v0.10.54 (user: “地圖上可以標記嗎？”): ashore, discarding still leaves a bag at your feet on dry ground; a bag dropped because yours is full never lands in black water; the big map marks bags on the ground “囊” (discarded ones fainter); the back-of-the-paper help entry and the black-water note say so', !r.err && r.bank && Object.values(r.bank).every(Boolean) && Object.values(r.map).every(Boolean) && r.docs, { bank: r.bank, map: r.map, docs: r.docs, err: r.err });
       }
       { // v0.10.58（使用者：「照建議」——所有大魔王戰一起接，DAILY〈二百零八〉五、〈二百一十〉）戰鬥音樂：放哪一種、背景聲讓開、斃了收在贏、拍子
@@ -11096,7 +11150,7 @@ try {
         const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms));
         document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden'); g.ents.list = [];
         for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
-        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
+        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true, toss: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
         TOUCH.tick(); await wait(400); TOUCH.tick(); await wait(300); document.querySelectorAll('.toast').forEach(e => e.remove());
       });
       const look = () => pg.evaluate(() => {
@@ -11539,7 +11593,7 @@ try {
         const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms)), R = window.XIEYI_ROT;
         document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden');
         if (busy) { for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
-          g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD(); }
+          g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true, toss: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD(); }
         if (extra === 'placed') { const L = XIEYI_LAYOUT, o = L.store(); o.touch.sets[o.touch.cur].items.stick = { p: { h: 'l', x: 230, v: 'b', y: 150 } }; L.save(o); L.apply(); }
         TOUCH.tick(); await wait(400); TOUCH.tick(); await wait(300); document.querySelectorAll('.toast').forEach(e => e.remove());
         const [W, H] = R.size(), vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
@@ -11577,7 +11631,7 @@ try {
         const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms));
         document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden'); g.ents.list = [];
         for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
-        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
+        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true, toss: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
         if (act === 'placed') { const L = XIEYI_LAYOUT, o = L.store(); o.touch.sets[o.touch.cur].items.mKeyY = { p: { h: 'l', x: 200, v: 'b', y: 150 } }; L.save(o); L.apply(); }
         window.__keys = []; document.addEventListener('keydown', (e) => __keys.push('d' + e.code)); document.addEventListener('keyup', (e) => __keys.push('u' + e.code));
         TOUCH.tick(); await wait(400); TOUCH.tick(); await wait(300); document.querySelectorAll('.toast').forEach(e => e.remove());
@@ -11615,22 +11669,23 @@ try {
         s.s7 = await pg.evaluate(async () => { const g = XIEYI.game; g.gaze = { s: 1, dir: 0 }; TOUCH.tick(); await new Promise(res => setTimeout(res, 50)); const sh = [...document.querySelectorAll('#tp-more > button')].filter(b => b.getClientRects().length && getComputedStyle(b).display !== 'none').map(b => b.dataset.k); g.gaze = null; TOUCH.tick(); return { shown: sh }; });   // 觀星：只留「低頭」
       }
       await c.close(); return s; };
-    const RARE = ['KeyL', 'KeyY', 'KeyB', 'KeyQ'], ALL = ['KeyR', 'Equal', 'KeyP', 'KeyO', 'Slash', 'KeyL', 'KeyY', 'KeyT', 'KeyB', 'KeyQ'], same = (a, b) => JSON.stringify((a || []).slice().sort()) === JSON.stringify(b.slice().sort());
+    const RARE = ['KeyL', 'KeyY', 'KeyB', 'KeyQ'], ALL = ['KeyR', 'Equal', 'KeyP', 'KeyO', 'Slash', 'KeyL', 'KeyY', 'KeyT', 'KeyB', 'KeyQ', 'KeyU'],   /* v0.9.205 多一顆「扔」；使用者：「‘扔’其實很常用」——扔不收進「⋯」 */ same = (a, b) => JSON.stringify((a || []).slice().sort()) === JSON.stringify(b.slice().sort());
     const up = await foldAt(375, 553, 'look'), first = await foldAt(568, 320, 'look'), se1 = await foldAt(375, 553, 'play', 115), a = up.s0, b = se1.s0, c0 = first.s0;   // v0.9.185 排版器排得更好，直拿轉橫的 SE 中文十顆擺得下、不必收：點「⋯」那幾步改在 SE 一代上做；v0.9.186 五維直排以後 SE 一代 100% 也擺得下，改在直拿轉橫的 SE、字級 115% 做（那裡要收）
-    const folded = (o) => same(o.last && o.last.fold, RARE) && same(o.folded, RARE) && o.fold && RARE.every(k => o.shown.indexOf(k) < 0) && o.shown.indexOf('Fold') >= 0 && !o.hits.length && !o.off.length && !o.isPop && !o.pop;
+    const folded = (o) => same(o.last && o.last.fold, RARE) && same(o.folded, RARE) && o.fold && RARE.every(k => o.shown.indexOf(k) < 0) && o.shown.indexOf('KeyU') >= 0 && o.shown.indexOf('Fold') >= 0 && !o.hits.length && !o.off.length && !o.isPop && !o.pop;
     const fitsAll = (o) => !o.hits.length && !o.off.length && !(o.last && o.last.fold) && !o.fold && ALL.every(k => o.shown.indexOf(k) >= 0);
-    ok2('v0.9.183 (user chose 乙: on the smallest phones fold the rare context buttons into one “⋯”): with all ten context buttons, 神 彈 艙 餵 fold into “⋯” only where the layout needs it, and nothing collides or leaves the screen — an upright iPhone SE turned (553×375) at 115% folds them; at 100% it and the first iPhone SE (568×320) fit all ten (since v0.9.185 / v0.9.186: the layout got better, then the five vitals stacked)', folded(b) && (folded(a) || fitsAll(a)) && (folded(c0) || fitsAll(c0)) && /神.*彈.*艙.*餵/.test(b.title), { upright: { last: a.last, shown: a.shown, hits: a.hits, off: a.off, title: a.title }, se1: { last: c0.last, shown: c0.shown, hits: c0.hits, off: c0.off }, upright115: { last: b.last, shown: b.shown, hits: b.hits, off: b.off } });
+    ok2('v0.9.183 (user chose 乙: on the smallest phones fold the rare context buttons into one “⋯”): with all eleven context buttons (v0.9.205: 扔 added — used a lot, so it never folds), 神 彈 艙 餵 fold into “⋯” only where the layout needs it and 扔 stays out, and nothing collides or leaves the screen — an upright iPhone SE turned (553×375) at 115% folds them; at 100% it and the first iPhone SE (568×320) fit all ten (since v0.9.185 / v0.9.186: the layout got better, then the five vitals stacked)', folded(b) && (folded(a) || fitsAll(a)) && (folded(c0) || fitsAll(c0)) && /神.*彈.*艙.*餵/.test(b.title), { upright: { last: a.last, shown: a.shown, hits: a.hits, off: a.off, title: a.title }, se1: { last: c0.last, shown: c0.shown, hits: c0.hits, off: c0.off }, upright115: { last: b.last, shown: b.shown, hits: b.hits, off: b.off } });
     const s1 = se1.s1 || {}, s2 = se1.s2 || {}, s3 = se1.s3 || {}, s4 = se1.s4 || {}, s5 = se1.s5 || {}, s6 = se1.s6 || {}, s7 = se1.s7 || {}, p = s1.pop, f = s1.foldR;
-    ok2('v0.9.183: tapping “⋯” spreads 神 彈 艙 餵 in a row just above it, inside the screen; tapping 彈 there presses and releases Y and folds the row away; opened again, a tap on the empty map folds it without pressing anything', s1.isPop && JSON.stringify(s1.proxies) === JSON.stringify(['神', '彈', '艙', '餵']) && p && f && p[0] >= -1 && p[1] >= -1 && p[2] <= s1.W + 1 && p[3] <= s1.H + 1 && p[3] <= f[1] + 1 && p[2] >= f[2] - 30
+    ok2('v0.9.183: tapping “⋯” spreads 神 彈 艙 餵 in a row just above it, inside the screen (扔 is not in it: v0.9.205 it never folds); tapping 彈 there presses and releases Y and folds the row away; opened again, a tap on the empty map folds it without pressing anything', s1.isPop && JSON.stringify(s1.proxies) === JSON.stringify(['神', '彈', '艙', '餵']) && p && f && p[0] >= -1 && p[1] >= -1 && p[2] <= s1.W + 1 && p[3] <= s1.H + 1 && p[3] <= f[1] + 1 && p[2] >= f[2] - 30
       && s2.keys.indexOf('dKeyY') >= 0 && s2.keys.indexOf('uKeyY') > s2.keys.indexOf('dKeyY') && !s2.isPop && !s2.pop && s3.isPop && !!s3.away && !s4.isPop && !s4.pop && s4.keys.length === s2.keys.length,
     { proxies: s1.proxies, pop: p, fold: f, keys: s2.keys, after: { s2: s2.isPop, s3: s3.isPop, s4: s4.isPop, away: s3.away, keys4: s4.keys } });
     const hd = se1.hold || {}, again = (se1.again || { keys: [] }).keys, nY = (ks) => ks.filter(k => k === 'dKeyY').length;
     ok2('v0.9.183: holding 彈 in the spread row while another finger touches the stick folds the row and lets go of Y (a hidden button never hears the finger lift, so Y would stay held and the next tap on 彈 would be ignored); tapping 彈 again afterwards works', hd.held === true && hd.after === false && hd.pop === false && JSON.stringify(hd.keys) === JSON.stringify(['dKeyY', 'uKeyY']) && nY(again) === nY((se1.s4 || { keys: [] }).keys) + nY(hd.keys || []) + 1,
       { hold: hd, again: again.slice(-4) });
-    ok2('v0.9.183: in 調整介面 all ten context buttons show (so each can still be moved) and there is no “⋯”; closing it folds them again; while stargazing only 低頭 shows (no “⋯”)', s5.layedit && ALL.every(k => s5.shown.indexOf(k) >= 0) && s5.shown.indexOf('Fold') < 0 && !s5.pop && !s6.layedit && same(s6.folded, RARE) && s6.fold && JSON.stringify(s7.shown) === JSON.stringify(['KeyT']),
+    ok2('v0.9.183: in 調整介面 all eleven context buttons show (so each can still be moved) and there is no “⋯”; closing it folds them again; while stargazing only 低頭 shows (no “⋯”)', s5.layedit && ALL.every(k => s5.shown.indexOf(k) >= 0) && s5.shown.indexOf('Fold') < 0 && !s5.pop && !s6.layedit && same(s6.folded, RARE) && s6.fold && JSON.stringify(s7.shown) === JSON.stringify(['KeyT']),
       { layedit: s5.shown, after: { folded: s6.folded, fold: s6.fold }, gaze: s7.shown });
-    const roomy = [await foldAt(844, 390, 'look'), await foldAt(667, 375, 'look'), await foldAt(472, 422, 'look')].map(o => o.s0);
-    ok2('v0.9.183: where the layout already fits (iPhone 14 844×390, iPhone SE 667×375, the Z Flip cover 472×422 — all ten buttons on) nothing folds: no “⋯”, all ten still showing and nothing colliding', roomy.every(o => !(o.last && o.last.fold) && !o.folded.length && !o.fold && ALL.every(k => o.shown.indexOf(k) >= 0) && !o.hits.length), roomy.map(o => ({ W: o.W, H: o.H, last: o.last, shown: o.shown, hits: o.hits })));
+    const roomy = [await foldAt(844, 390, 'look'), await foldAt(667, 375, 'look')].map(o => o.s0), flip = (await foldAt(472, 422, 'look')).s0;   // v0.9.205 多了「扔」，十一顆在 Z Flip 外螢幕上擺不下了（十顆時擺得下）；扔常用、不收，收的照舊是神彈艙餵
+    ok2('v0.9.205: on the Z Flip cover (472×422) eleven context buttons no longer fit, so the rare ones (神、彈、艙、餵) fold into “⋯” while 扔 (used a lot — user) stays out, and nothing collides', !!(flip.last && flip.last.fold) && same(flip.last.fold, RARE) && flip.shown.indexOf('KeyU') >= 0 && flip.shown.indexOf('Fold') >= 0 && !flip.hits.length && !flip.off.length, { last: flip.last && { fold: flip.last.fold, hard: flip.last.hard }, shown: flip.shown, hits: flip.hits, off: flip.off });
+    ok2('v0.9.183: where the layout already fits (iPhone 14 844×390, iPhone SE 667×375 — all eleven buttons on) nothing folds: no “⋯”, all eleven still showing and nothing colliding', roomy.every(o => !(o.last && o.last.fold) && !o.folded.length && !o.fold && ALL.every(k => o.shown.indexOf(k) >= 0) && !o.hits.length), roomy.map(o => ({ W: o.W, H: o.H, last: o.last, shown: o.shown, hits: o.hits })));
     const pl = (await foldAt(375, 553, 'placed')).s0;
     ok2('v0.9.183: a rare button the player placed in 調整介面 (彈 at 200 from the left, 150 from the bottom) stays out and where they put it; only the others fold', pl.y && Math.abs(pl.y[0] - 200) <= 2 && Math.abs(pl.y[1] - 150) <= 2 && pl.folded.indexOf('KeyY') < 0 && !(pl.last && pl.last.fold && pl.last.fold.indexOf('KeyY') >= 0), { y: pl.y, folded: pl.folded, last: pl.last });
   }
@@ -11706,7 +11761,7 @@ try {
         const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms)), R = window.XIEYI_ROT, rect = (el) => { const b = R.rect(el); return [b.left, b.top, b.right, b.bottom]; };
         document.querySelectorAll('.toast').forEach(e => e.remove()); g.ents.list = [];
         for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
-        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
+        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true, toss: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
         TOUCH.tick(); await wait(400); TOUCH.tick(); await wait(300);
         const before = JSON.stringify(FIT.last && { fold: FIT.last.fold, msg: FIT.last.msg });
         g.message('面前：石・E 取石（鎬更快）・F 放「木」；石頭堆得高，鎬敲起來快一倍，手上沒有鎬也搬得動'); g.updateHUD();
@@ -11715,7 +11770,7 @@ try {
         return { before, after: JSON.stringify(FIT.last && { fold: FIT.last.fold, msg: FIT.last.msg }), lines: Math.round((a[3] - a[1]) / 16), hit: ow > 2 && oh > 2 ? [Math.round(ow), Math.round(oh)] : null };
       });
       await c.close();
-      ok2('v0.9.184: on an iPhone SE 1st gen with all ten context buttons, a 面前 line that grows after the layout (three lines) makes the layout plan again — the line no longer covers the clothes row', !r.hit && r.lines >= 2, r);
+      ok2('v0.9.184: on an iPhone SE 1st gen with all eleven context buttons (v0.9.205: 扔 added), a 面前 line that grows after the layout (three lines) makes the layout plan again — the line no longer covers the clothes row', !r.hit && r.lines >= 2, r);
     }
     ok2('v0.9.184: at 130% nothing collides or leaves the screen at the start — a laptop 1280×720, a Steam Deck–size 1280×800 (English), a phone 844×390 with the touch buttons (Chinese and English) — and a long talk is paged by its real height so no page needs scrolling; the touch buttons’ letters stay their size',
       !bad.length && F.phone.tpFs === tp100 && tp100 > 0, bad.length ? Object.fromEntries(bad.map(n => [n, F[n]])) : { F, tp100 });
@@ -11730,7 +11785,7 @@ try {
       const g = XIEYI.game, R = window.XIEYI_ROT, wait = (ms) => new Promise(res => setTimeout(res, ms)); if (g.paused) g.togglePause(); g.warnEnabled = false; if (g.world) g.world.fogP = 0; await document.fonts.ready;
       document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden'); g.ents.list = [];
       for (const [n, k] of [['木', 9], ['石', 9], ['草', 9], ['果', 5], ['麻', 4], ['竹', 6], ['魚', 3], ['土', 9], ['煤', 4], ['棉', 2]]) if (G.item(n)) g.addItem(n, k);
-      g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
+      g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true, toss: true }; }; g.keysCtx(); g.hudSig = ''; g.updateHUD();
       for (let i = 0; i < 4; i++) { TOUCH.tick(); await wait(250); } document.querySelectorAll('.toast').forEach(e => e.remove());
       const [W, H] = R.size(), vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden';
       const rect = (el) => { const b = R.rect(el); return [b.left, b.top, b.right, b.bottom]; }, P = [], add = (k, el) => { if (vis(el)) { const b = rect(el); if (b[2] - b[0] > 1) P.push([k, b]); } };
@@ -11747,7 +11802,7 @@ try {
     for (const [w, h] of [[568, 320], [375, 553]]) for (const [fsz, lang] of [[100, 'en'], [100, ''], [115, ''], [115, 'en'], [115, 'ja'], [130, ''], [130, 'en'], [130, 'ja']]) {
       const { c, pg } = await open(w, h, fsz, lang); M[w + 'x' + h + ' ' + fsz + (lang || 'zh')] = await stress(pg); await c.close(); }
     const bad = Object.entries(M).filter(([, r]) => r.hits.length || r.off.length).map(([k, r]) => [k, r.hits, r.off]);
-    ok2('v0.9.185: on the two smallest phones (the first iPhone SE 568×320, an upright SE turned 553×375) with all ten context buttons and a full bag, English at 100% no longer collides — the bag row stays one line (before, food and items made it two lines and pushed it into the stick and the buttons)',
+    ok2('v0.9.185: on the two smallest phones (the first iPhone SE 568×320, an upright SE turned 553×375) with all eleven context buttons (v0.9.205: 扔 added) and a full bag, English at 100% no longer collides — the bag row stays one line (before, food and items made it two lines and pushed it into the stick and the buttons)',
       ['568x320 100en', '375x553 100en'].every(k => M[k] && !M[k].hits.length && !M[k].off.length && M[k].bagLines === 1 && M[k].cap === null), { e1: M['568x320 100en'], e2: M['375x553 100en'] });
     const capOk = (r) => (r.cap === null ? r.hudFs === '' || +r.hudFs === r.fs / 100 || r.hudFs === String(r.fs / 100) : r.cap < r.fs && +r.hudFs === r.cap / 100);
     ok2('v0.9.185 (user chose 乙): at 115% and 130% in Chinese, English and Japanese nothing collides on those two phones — where the larger words do not fit, the HUD around the edges stays at the largest size that fits (decided when the game starts, not lowered while playing); a capped HUD is exactly the smaller size (the status line as big as at that size)',
@@ -12075,6 +12130,113 @@ try {
       && Math.abs(r2.after.x - r.eR.x) < 1.5 && Math.abs(r2.after.y - r.eR.y) < 1.5 && r2.stillHid && r2.backR && r2.cleared === null, { r, r2 });
     ok2('v0.9.159: on a computer the same editor adjusts the 電腦 sets (the key list is a piece, the touch buttons are not, and the pause button may be hidden since Esc stays); 視角 low / normal / high / higher makes a tile 50 / 40 / 34 / 28 points at 1280×720, kept in xieyi.view (normal leaves nothing stored)',
       v.kind === 'kb' && /電腦/.test(v.kd) && v.ids.indexOf('keys') >= 0 && v.ids.indexOf('te') < 0 && v.pauseHideable && v.t0 === 40 && v.t1 === 34 && v.t2 === 28 && v.t3 === 50 && v.k1 === '0.85' && v.back === 40 && v.gone === null && /^低\* 稍低 標準 高 更高$/.test(v.segs) && v.t4 === 47 && /鏡頭高度 85%/.test(v.note4), v);   // v0.9.189 多一級稍低（鏡頭高度 85%，一格 47 點）
+  }
+  { // v0.9.205 扔掉鍵：改鍵面板有「扔掉」、搬到別的鍵照樣扔（真的按鍵）；觸控的「扔」鈕照情境亮、點了開扔的框
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.205 keys page: ' + e.message));
+    await pg.addInitScript(() => { try { if (!sessionStorage.getItem('k205')) { sessionStorage.setItem('k205', '1'); localStorage.setItem('xieyi.tut', 'test'); } } catch (e) { } });
+    await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && !XIEYI.game.paused, null, { timeout: 15000 }); await pg.waitForTimeout(400);
+    await pg.evaluate(() => { const g = XIEYI.game, p = g.player; g.warnEnabled = false; g.world.fogP = 0; g.ents.seaP = 0; p.bag = [{ n: '木', c: 6 }]; p.sel = 0; g.barSig = ''; g.buildBag(); });
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(150); if (await pg.evaluate(() => { const k = document.getElementById('pause-keys'), t = document.querySelector('#sd-pnav button[data-pg="set"]'); return !!t && !(k && k.getClientRects().length); })) { await pg.click('#sd-pnav button[data-pg="set"]'); await pg.waitForTimeout(150); } await pg.click('#pause-keys'); await pg.waitForTimeout(200);   // 暫停面板分頁（v0.9.190）：改鍵在「設定」那一頁
+    const row = await pg.evaluate(() => { const r = document.querySelector('.ks-row[data-k="KeyU"]'); return r ? r.textContent : ''; });
+    await pg.click('.ks-row[data-k="KeyU"]'); await pg.keyboard.press('KeyJ'); await pg.waitForTimeout(150);
+    const sw = await pg.evaluate(() => ({ u: document.querySelector('.ks-row[data-k="KeyU"] kbd').textContent, j: document.querySelector('.ks-row[data-k="KeyJ"] kbd').textContent }));
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(200);   // 點「改鍵」時暫停面板換成改鍵面板，Esc 一下就回到遊戲（原本按兩下，第二下又把暫停打開、J 按下去遊戲停著）
+    await pg.keyboard.press('KeyJ'); await pg.waitForTimeout(150); const viaJ = await pg.evaluate(() => !!XIEYI.game.toss);
+    await pg.keyboard.press('Escape'); await pg.waitForTimeout(150); await pg.keyboard.press('KeyU'); await pg.waitForTimeout(200);
+    const viaU = await pg.evaluate(() => ({ toss: !!XIEYI.game.toss, journal: !document.getElementById('journal').classList.contains('hidden') }));
+    await c.close();
+    ok2('v0.9.205: 改鍵 lists 扔掉 (Delete too) on U; moving it to J swaps it with 見聞錄 — then a real J press opens 扔 and U opens the journal', /扔掉/.test(row) && sw.u === 'J' && sw.j === 'U' && viaJ && !viaU.toss && viaU.journal, { row, sw, viaJ, viaU });
+    const t = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true }); const tp = await t.newPage(); tp.on('pageerror', (e) => errors.push('v0.9.205 touch page: ' + e.message));
+    await tp.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
+    await tp.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await tp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect() && window.TOUCH, null, { timeout: 15000 }); await tp.waitForTimeout(400);
+    const look = () => tp.evaluate(() => { const g = XIEYI.game; g.keysSig = ''; g.keysCtx(); TOUCH.tick(); const b = document.querySelector('#tp-more > button[data-k="KeyU"]'); const r = b && b.getBoundingClientRect(); return { has: !!b, on: !!b && !b.classList.contains('off') && b.getClientRects().length > 0 && getComputedStyle(b).display !== 'none', text: b ? b.textContent : '', at: r ? [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)] : null, rare: TOUCH.RARE.indexOf('KeyU') >= 0, folded: TOUCH.folded() }; });
+    await tp.evaluate(() => { const g = XIEYI.game, p = g.player; g.warnEnabled = false; g.world.fogP = 0; g.ents.seaP = 0; p.bag = [{ n: '木', c: 6 }]; p.sel = -1; g.barSig = ''; g.buildBag(); });
+    const t0 = await look();
+    await tp.evaluate(() => { const g = XIEYI.game; g.player.sel = 0; g.barSig = ''; g.buildBag(); }); await tp.waitForTimeout(120); const t1 = await look();
+    let tapped = false, tArm = false, tGo = false; if (t1.on && t1.at) { await tp.touchscreen.tap(...t1.at); await tp.waitForTimeout(200); tapped = await tp.evaluate(() => !!XIEYI.game.toss && !document.getElementById('toss').classList.contains('hidden')); }
+    if (tapped) {   // v0.9.205 使用者「扔之前要確認一下」：框裡的「扔」點一下變「確定扔掉」，再點一下才扔
+      const yes = async () => { const at = await tp.evaluate(() => { const r = document.getElementById('toss-yes').getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2)]; }); await tp.touchscreen.tap(...at); };
+      await tp.waitForTimeout(250); await yes(); await tp.waitForTimeout(120); tArm = await tp.evaluate(() => { const g = XIEYI.game; return !!g.toss && !!g.toss.arm && g.player.bag[0].c === 6 && /確定扔掉/.test(document.getElementById('toss-yes').textContent); });
+      await tp.waitForTimeout(350); await yes(); await tp.waitForTimeout(150); tGo = await tp.evaluate(() => { const g = XIEYI.game; return !g.toss && !g.player.bag.some(x => x.n === '木'); });
+    }
+    await t.close();
+    ok2('v0.9.205: on touch the 扔 context button is there but dark with nothing selected, lights once a bag slot is selected, is NOT one of the rare buttons (user: “扔 is used a lot” — it never folds into “⋯”), and a tap opens 扔; in the box the first tap on 扔 only arms it (確定扔掉), the second discards', t0.has && !t0.on && t1.on && !t1.rare && /扔/.test(t1.text) && tapped && tArm && tGo, { t0, t1, tapped, tArm, tGo });
+  }
+  { // v0.9.205 使用者：「這種框也要可以拖拽邊框變寬變窄變長變矮，太窄就強制欄位換行，不光可以移動方位。」——調整介面選中會折行的那幾塊（具欄、囊、按鍵列、面前、狀態列；訊息只拉寬窄）四邊四角露出拉把：
+    // 拉右邊變窄，囊排成好幾行（格子都看得到、照原本的順序、船的寬格不變、左邊與底邊不動），記 w；拉上邊變高（記 h）、拉下邊變矮，拉得比內容矮停在內容的高；＋照近的那條邊放大；重開還在、換套照那一套；
+    // 紙籤照舊讓開拉過邊的囊；還原這一顆清掉；手機直拿轉橫也拉得動
+    const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.205 resize page: ' + e.message));
+    await pg.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
+    const BAG = [{ n: '果', c: 2 }, { n: '肉', c: 3 }, { n: '木', c: 6 }, { n: '石', c: 4 }, { n: '孤帆', c: 1 }, { n: '草', c: 5 }, { n: '土', c: 2 }];
+    const boot = async () => { await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && XIEYI.game.renderer && window.XIEYI_LAYOUT, null, { timeout: 15000 }); await pg.waitForTimeout(700);
+      await pg.evaluate((bag) => { const g = XIEYI.game, p = g.player; g.warnEnabled = false; g.world.fogP = 0; g.world.fogStep = 1e9; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; if (g.paused) g.togglePause();
+        p.bag = bag.map(s => Object.assign({}, s)); p.sel = 2; g.barSig = ''; g.buildBag(); }, BAG); await pg.waitForTimeout(150); };
+    const snap = () => pg.evaluate(() => {
+      const b = document.getElementById('bagbar'), r = b.getBoundingClientRect(), sl = [...b.querySelectorAll('.slot')].map(e => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, n: e.textContent, wide: e.classList.contains('wide') }; });
+      const ts = sl.map(s => s.t).sort((a, x) => a - x); let rows = ts.length ? 1 : 0; for (let i = 1; i < ts.length; i++) if (ts[i] - ts[i - 1] > 10) rows++;
+      const rowOf = (s) => ts.filter((t, i) => i === 0 || t - ts[i - 1] > 10).filter(t => t <= s.t + 10).length, ship = sl.find(s => s.wide), o = XIEYI_LAYOUT.store(), it = (o.kb.sets[o.kb.cur].items || {}).bag || null;
+      return { l: Math.round(r.left), t: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom), w: Math.round(r.width), h: Math.round(r.height), rows, n: sl.length, it, sz: b.classList.contains('lay-sz'), shipW: ship ? Math.round(ship.w) : 0,
+        inside: sl.every(s => s.l >= r.left - 1 && s.r <= r.right + 1 && s.t >= r.top - 6 && s.b <= r.bottom + 1 && s.l >= 0 && s.r <= innerWidth && s.t >= 0 && s.b <= innerHeight),
+        order: sl.slice().sort((a, x) => (rowOf(a) - rowOf(x)) || (a.l - x.l)).map(s => s.n).join('|') === sl.map(s => s.n).join('|') };
+    });
+    const hpos = (id, h) => pg.evaluate(([id, h]) => { const e = document.querySelector('.lay-frame[data-id="' + id + '"] .lay-h[data-h="' + h + '"]'); if (!e || !e.getClientRects().length || getComputedStyle(e).display === 'none') return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [id, h]);
+    const pull = async (id, h, dx, dy) => { const at = await hpos(id, h); if (!at) return false; await pg.mouse.move(at[0], at[1]); await pg.mouse.down(); await pg.mouse.move(at[0] + dx / 2, at[1] + dy / 2, { steps: 4 }); await pg.mouse.move(at[0] + dx, at[1] + dy, { steps: 4 }); await pg.mouse.up(); await pg.waitForTimeout(120); return true; };
+    await boot(); await pg.evaluate(() => { try { localStorage.removeItem(XIEYI_LAYOUT.KEY); } catch (e) { } XIEYI_LAYOUT.apply(); }); await pg.waitForTimeout(600);
+    const s00 = await snap();   // 調整介面關著（電腦上按鍵列收著）
+    await pg.evaluate(() => XIEYI_LAYOUT.open()); await pg.waitForTimeout(350); await pg.click('#lay-move'); await pg.waitForTimeout(80);   // 正中那一條挪到上面，不擋囊的拉把
+    const hs = await pg.evaluate(() => { const n = (id) => document.querySelectorAll('.lay-frame[data-id="' + id + '"] .lay-h').length; XIEYI_LAYOUT.sel('bag'); const shown = [...document.querySelectorAll('.lay-frame[data-id="bag"] .lay-h')].filter(e => getComputedStyle(e).display !== 'none').length, other = [...document.querySelectorAll('.lay-frame[data-id="tool"] .lay-h')].filter(e => getComputedStyle(e).display !== 'none').length; return { bag: n('bag'), tool: n('tool'), keys: n('keys'), msg: n('msg'), status: n('status'), toasts: n('toasts'), ring: n('ring'), seal: n('seal'), pause: n('pause'), shown, other, name: document.getElementById('lay-name').textContent }; });
+    const s0 = await snap();
+    const pe = await pull('bag', 'e', -(s0.w - 280), 0); const s1 = await snap();
+    const pn = await pull('bag', 'n', 0, -60); const s2 = await snap();
+    const ps = await pull('bag', 's', 0, -30); const s3 = await snap();
+    const ps2 = await pull('bag', 's', 0, -400); const s4 = await snap();
+    await pg.click('#lay-plus'); await pg.waitForTimeout(120); const s4p = await snap(); await pg.click('#lay-minus'); await pg.waitForTimeout(120);
+    await pg.evaluate(() => XIEYI_LAYOUT.close()); await pg.waitForTimeout(150); const s4c = await snap();
+    await boot(); const s5 = await snap();   // 重開
+    const sets = await pg.evaluate(async () => { const L = XIEYI_LAYOUT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), b = document.getElementById('bagbar'); L.open(); await sleep(250); document.querySelector('#lay-sets button[data-i="1"]').click(); await sleep(120); const two = b.classList.contains('lay-sz'); document.querySelector('#lay-sets button[data-i="0"]').click(); await sleep(120); const one = b.classList.contains('lay-sz'); L.close(); await sleep(120); return { two, one }; });
+    const av = await pg.evaluate(async () => {   // 囊拉窄以後擱在人底下：紙籤擺在人身旁時照舊讓開它（擺提示量介面時，拉過邊的囊照它現在的框算、算要緊的）
+      const g = XIEYI.game, L = XIEYI_LAYOUT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), me = g.meRect(), o = L.store(), it = o.kb.sets[o.kb.cur].items.bag;
+      it.p = { h: 'l', x: Math.round(me.left + me.size / 2), v: 't', y: Math.round(me.top + me.size + 6) }; L.save(o); L.apply(); await sleep(120);
+      for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true);
+      const b = XIEYI_ROT.rect(document.getElementById('bagbar')), hl = g.markHud(performance.now() + 1e6), q = hl.find(x => x.sel === '#bagbar');
+      g.toast('試拉邊', '拉過邊的囊擱在人底下，這張紙籤該讓開它。', 9000); await sleep(700);
+      const ov = (a, x) => Math.max(0, Math.min(a.right, x.right) - Math.max(a.left, x.left)) * Math.max(0, Math.min(a.bottom, x.bottom) - Math.max(a.top, x.top));
+      const mk = [...document.querySelectorAll('#marks > .mk')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(e => XIEYI_ROT.rect(e));
+      return { listed: !!q && !!q.tap && Math.abs(q.l - b.left) < 2 && Math.abs(q.t - b.top) < 2 && Math.abs(q.r - b.right) < 2 && Math.abs(q.b - b.bottom) < 2, n: mk.length, hit: Math.round(mk.reduce((s, r) => s + ov(r, b), 0)), gap: Math.round(b.top - (me.top + me.size)) };
+    });
+    const rs = await pg.evaluate(async () => { const L = XIEYI_LAYOUT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), b = document.getElementById('bagbar'); L.open(); await sleep(250); L.sel('bag'); document.getElementById('lay-reset1').click(); await sleep(150); L.close(); await sleep(150); const o = L.store(); return { it: (o.kb.sets[o.kb.cur].items || {}).bag || null, sz: b.classList.contains('lay-sz'), lay: !!b.dataset.lay, w: b.style.getPropertyValue('--lay-w') }; });
+    const s6 = await snap();
+    await c.close();
+    const near = (a, b, d) => Math.abs(a - b) <= d;
+    ok2('v0.9.205 (user: “these frames should also be resizable by dragging their edges — wider, narrower, taller, shorter — and wrap when too narrow, not just movable”): in 調整介面 the selected bag shows eight handles (tool bar, key list, 面前 and status line have them too, 訊息 only the two side ones, the seal, minimap and round buttons none); dragging the right edge in makes the bag 280 points wide with its left and bottom edges where they were — the slots wrap into more rows, all inside the frame and on screen, in the same order (food first), the two-slot boat still two slots wide — and stores w',
+      hs.bag === 8 && hs.tool === 8 && hs.keys === 8 && hs.msg === 8 && hs.status === 8 && hs.toasts === 2 && hs.ring === 0 && hs.seal === 0 && hs.pause === 0 && hs.shown === 8 && hs.other === 0 && /拉邊改寬高/.test(hs.name)
+      && pe && !s0.sz && s1.sz && near(s1.w, 280, 3) && near(s1.l, s0.l, 2) && near(s1.b, s0.b, 2) && s1.rows > s0.rows && s1.inside && s1.order && s0.order && s1.n === s0.n && s1.shipW > 0 && near(s1.shipW, s0.shipW, 1) && s1.it && near(s1.it.w, 280, 3) && !s1.it.h && s1.it.p && s1.it.p.v === 'b', { hs, s0, s1 });
+    ok2('v0.9.205: dragging the top edge up 60 makes it 60 taller with the bottom edge kept (stores h, the extra is blank); the bottom edge up 30 makes it 30 shorter with the top kept; pulled far past the slots it stops at the slots’ height (no scrolling, nothing cut off) and h is dropped; ＋ grows it from the bottom edge it is pinned to; closing keeps it, and so does a reload; set 2 has the default bag, set 1 the resized one',
+      pn && ps && ps2 && near(s2.t, s1.t - 60, 3) && near(s2.b, s1.b, 2) && s2.it && s2.it.h > 0 && near(s2.it.h, s2.h, 3) && s2.inside && near(s3.t, s2.t, 2) && near(s3.b, s2.b - 30, 3) && s3.it && s3.it.h > 0
+      && near(s4.t, s2.t, 2) && near(s4.h, s1.h, 3) && s4.it && !s4.it.h && s4.inside && near(s4p.b, s4.b, 2) && near(s4p.w, s4.w * 1.1, 3) && s4c.sz && near(s4c.w, s4.w, 2)
+      && s5.sz && near(s5.w, s4c.w, 2) && near(s5.l, s4c.l, 2) && near(s5.b, s4c.b, 2) && s5.rows === s4c.rows && s5.inside && !sets.two && sets.one, { s1, s2, s3, s4, s4p, s4c, s5, sets });
+    ok2('v0.9.205: tips still keep off a resized bag — placed right under you, it is measured with its new frame as an important piece and a paper slip does not land on it; 還原這一顆 clears w and h and puts the bag back exactly as it was',
+      av.listed && av.n >= 1 && av.hit === 0 && av.gap >= 0 && !rs.it && !rs.sz && !rs.lay && !rs.w && near(s6.l, s00.l, 2) && near(s6.t, s00.t, 2) && near(s6.w, s00.w, 2) && s6.rows === s00.rows && !s6.sz, { av, rs, s00, s6 });
+    const t = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const tp = await t.newPage(); tp.on('pageerror', (e) => errors.push('v0.9.205 resize rot page: ' + e.message));
+    await tp.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
+    await tp.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await tp.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_LAYOUT && window.TOUCH, null, { timeout: 15000 }); await tp.waitForTimeout(700);
+    const rt = await tp.evaluate(async (bag) => {
+      const g = XIEYI.game, p = g.player, L = XIEYI_LAYOUT, R = XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)); try { localStorage.removeItem(L.KEY); } catch (e) { } L.apply();
+      g.warnEnabled = false; g.world.fogP = 0; g.world.fogStep = 1e9; g.ents.seaP = 0; p.bag = bag.map(s => Object.assign({}, s)); p.sel = 0; g.barSig = ''; g.buildBag(); await sleep(150);
+      const rot = document.documentElement.classList.contains('rot'), kind = L.kind(); L.open(); await sleep(350); L.sel('bag'); await sleep(60);
+      const el = document.getElementById('bagbar'), rows = () => { const ts = [...el.querySelectorAll('.slot')].map(e => R.rect(e).top).sort((a, x) => a - x); let n = ts.length ? 1 : 0; for (let i = 1; i < ts.length; i++) if (ts[i] - ts[i - 1] > 6) n++; return n; };
+      const b0 = R.rect(el), r0 = rows(), hd = document.querySelector('.lay-frame[data-id="bag"] .lay-h[data-h="e"]'); if (!hd || getComputedStyle(hd).display === 'none') return { rot, kind, none: true };
+      const hb = hd.getBoundingClientRect(), x = hb.left + hb.width / 2, y = hb.top + hb.height / 2, dv = -Math.round(b0.width * 0.45), f = hd.closest('.lay-frame');   // 畫面上往左拉＝版面的 x 變小＝直拿轉橫時螢幕上往上（螢幕 y 就是版面 x）
+      const o = (cx, cy) => ({ bubbles: true, pointerId: 21, clientX: cx, clientY: cy, isPrimary: true, pointerType: 'touch' });
+      hd.dispatchEvent(new PointerEvent('pointerdown', o(x, y))); f.dispatchEvent(new PointerEvent('pointermove', o(x, y + dv / 2))); f.dispatchEvent(new PointerEvent('pointermove', o(x, y + dv))); f.dispatchEvent(new PointerEvent('pointerup', o(x, y + dv))); await sleep(120);
+      const b1 = R.rect(el), r1 = rows(), it = (L.store().touch.sets[0].items || {}).bag || null, size = hb.width;
+      const inside = [...el.querySelectorAll('.slot')].every(e => { const q = R.rect(e); return q.left >= b1.left - 1 && q.right <= b1.right + 1 && q.top >= b1.top - 6 && q.bottom <= b1.bottom + 1; });
+      L.close(); await sleep(200); const b2 = R.rect(el);
+      return { rot, kind, size, b0: [b0.left, b0.top, b0.right, b0.bottom].map(Math.round), b1: [b1.left, b1.top, b1.right, b1.bottom].map(Math.round), b2: [b2.left, b2.top, b2.right, b2.bottom].map(Math.round), r0, r1, it, inside, wv: Math.round(b1.width), want: Math.round(b0.width + dv) };
+    }, BAG);
+    await t.close();
+    ok2('v0.9.205: on a phone held upright (turned to landscape) the bag’s right handle is at least 24 points and dragging it in (the drag measured in the turned picture) narrows the bag to where the finger stopped, left and bottom edges kept, more rows, all slots inside; it stays so after closing the editor',
+      rt.rot && rt.kind === 'touch' && !rt.none && rt.size >= 24 && rt.it && rt.it.w > 0 && near(rt.wv, rt.want, 3) && near(rt.b1[0], rt.b0[0], 2) && near(rt.b1[3], rt.b0[3], 2) && rt.r1 > rt.r0 && rt.inside && near(rt.b2[2] - rt.b2[0], rt.wv, 2), rt);
   }
   { // v0.9.161 鍵位設定第二步：電腦改鍵（整顆鍵搬家：真的按鍵在最前面換成預設的鍵；畫面上寫的鍵跟著換；五套；docs/DAILY.md〈二百二十〉）
     const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.161 keys page: ' + e.message));
