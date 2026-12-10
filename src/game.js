@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.122';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.123';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -6928,7 +6928,7 @@
       const blob = await new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch (e) { res(null); } });
       if (!blob) { $('xie-note').textContent = tr('這幅圖存不成。', 'This picture couldn’t be saved.', 'この絵は保存できなかった。'); return; }
       const name = tr('墨畫蒼生-寫生-第' + this.day() + '日-' + F[1] + '.png', 'InkWild-sketch-day' + this.day() + '-' + F[0] + '.png', 'InkWild-sketch-day' + this.day() + '-' + F[0] + '.png'), r = await Xfer.saveFile(name, blob, 'image/png');
-      $('xie-note').textContent = tr(r === 'saved' ? '存好了：' + name : r === 'link' ? '下載了：' + name : r === 'declined' ? '沒存。' : r === 'busy' ? '存得太快了，等一下再存。' : '這裡存不了檔案。', r === 'saved' ? 'Saved: ' + name : r === 'link' ? 'Downloaded: ' + name : r === 'declined' ? 'Not saved.' : r === 'busy' ? 'Saving too fast; wait a moment and try again.' : 'Files can’t be saved here.', r === 'saved' ? '保存した：' + name : r === 'link' ? 'ダウンロードした：' + name : r === 'declined' ? '保存しなかった。' : r === 'busy' ? '保存が速すぎる。少し待ってからにしよう。' : 'ここではファイルを保存できない。');
+      $('xie-note').textContent = tr(r === 'saved' ? '存好了：' + Xfer.saved(name) : r === 'link' ? '下載了：' + name : r === 'declined' ? '沒存。' : r === 'busy' ? '存得太快了，等一下再存。' : '這裡存不了檔案。', r === 'saved' ? 'Saved: ' + Xfer.saved(name) : r === 'link' ? 'Downloaded: ' + name : r === 'declined' ? 'Not saved.' : r === 'busy' ? 'Saving too fast; wait a moment and try again.' : 'Files can’t be saved here.', r === 'saved' ? '保存した：' + Xfer.saved(name) : r === 'link' ? 'ダウンロードした：' + name : r === 'declined' ? '保存しなかった。' : r === 'busy' ? '保存が速すぎる。少し待ってからにしよう。' : 'ここではファイルを保存できない。');
       if (r === 'saved' || r === 'link') { const yu = this.yu(); yu.paint = (yu.paint || 0) + 1; }
     }
     async snapshot() {   // 一鍵截圖（v0.9.66）：把眼前的畫面（觀星時是天）存成一張圖，不帶介面
@@ -6940,7 +6940,7 @@
       try { const blob = await new Promise(res => { try { cv.toBlob(b => res(b), 'image/png'); } catch (e) { res(null); } });
         const name = tr('墨畫蒼生-截圖-第' + this.day() + '日-' + this.shichen() + '.png', 'InkWild-screenshot-day' + this.day() + '-' + this.shichen().replace(':', '') + '.png', 'InkWild-screenshot-day' + this.day() + '-' + Math.floor((this.dayT() * 24) % 24) + 'h.png');
         r = blob ? await Xfer.saveFile(name, blob, 'image/png') : 'none';
-        this.message(tr(r === 'saved' || r === 'link' ? '截圖存好了：' + name : r === 'declined' ? '截圖沒存。' : r === 'busy' ? '存得太快了，等一下再截。' : '這裡存不了截圖。', r === 'saved' || r === 'link' ? 'Screenshot saved: ' + name : r === 'declined' ? 'Screenshot not saved.' : r === 'busy' ? 'Saving too fast; wait a moment and try again.' : 'Screenshots can’t be saved here.', r === 'saved' || r === 'link' ? 'スクリーンショットを保存した：' + name : r === 'declined' ? 'スクリーンショットは保存しなかった。' : r === 'busy' ? '保存が速すぎる。少し待ってから撮ろう。' : 'ここではスクリーンショットを保存できない。')); }
+        this.message(tr(r === 'saved' || r === 'link' ? '截圖存好了：' + Xfer.saved(name) : r === 'declined' ? '截圖沒存。' : r === 'busy' ? '存得太快了，等一下再截。' : '這裡存不了截圖。', r === 'saved' || r === 'link' ? 'Screenshot saved: ' + Xfer.saved(name) : r === 'declined' ? 'Screenshot not saved.' : r === 'busy' ? 'Saving too fast; wait a moment and try again.' : 'Screenshots can’t be saved here.', r === 'saved' || r === 'link' ? 'スクリーンショットを保存した：' + Xfer.saved(name) : r === 'declined' ? 'スクリーンショットは保存しなかった。' : r === 'busy' ? '保存が速すぎる。少し待ってから撮ろう。' : 'ここではスクリーンショットを保存できない。')); }
       finally { this.shotBusy = false; }
       return r;
     }
@@ -10591,7 +10591,7 @@
       Xfer.btn(tr('寫信', 'Email', 'メール'), () => { a.value = text(); this.mail(a.value); });
       Xfer.btn(tr('複製', 'Copy', 'コピー'), () => copy(), true);
       Xfer.btn(tr('存成檔案', 'Save as file', 'ファイルに保存'), async () => { const d = new Date(), name = tr('墨畫蒼生-吐槽-', 'InkWild-feedback-', 'InkWild-feedback-') + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.txt';
-        const r = await Xfer.saveFile(name, text(), 'text/plain'); Xfer.note(r === 'saved' || r === 'link' ? tr('存好了：' + name + '，傳給開發的人就行。', 'Saved: ' + name + '. Just send it to the developer.', '保存した：' + name + '。開発者に送ればいい。') : r === 'declined' ? tr('沒存。', 'Not saved.', '保存しなかった。') : tr('這裡存不了檔案，按「複製」貼給開發的人。', 'Files can’t be saved here; press “Copy” and paste it to the developer.', 'ここではファイルを保存できない。「コピー」を押して開発者に貼り付けよう。')); }, true);
+        const r = await Xfer.saveFile(name, text(), 'text/plain'); Xfer.note(r === 'saved' || r === 'link' ? tr('存好了：' + Xfer.saved(name) + '，傳給開發的人就行。', 'Saved: ' + Xfer.saved(name) + '. Just send it to the developer.', '保存した：' + Xfer.saved(name) + '。開発者に送ればいい。') : r === 'declined' ? tr('沒存。', 'Not saved.', '保存しなかった。') : tr('這裡存不了檔案，按「複製」貼給開發的人。', 'Files can’t be saved here; press “Copy” and paste it to the developer.', 'ここではファイルを保存できない。「コピー」を押して開発者に貼り付けよう。')); }, true);
       Xfer.btn(tr('關上', 'Close', '閉じる'), () => Xfer.close(), true);
       if (this.cm === undefined) { const c = window.claude; this.cm = null; if (c && typeof c.use === 'function') { try { this.cm = await c.use('comments'); } catch (e) { this.cm = null; } } }
       if (this.cm && btns.contains(say)) say.classList.remove('hidden');
@@ -10672,6 +10672,7 @@
       return t;
     },
     async saveFile(name, text, type) {   // 'saved'／'link'（下載連結，看不到結果）／'declined'／'busy'／'none'（這裡存不了檔案）；v0.9.66 寫生：text 也可以是 Blob（圖）
+      this.lastPath = '';
       const blob = text instanceof Blob ? text : new Blob([text], { type: type || 'application/json' }), c = window.claude;
       if (c && typeof c.use === 'function') {   // claude.ai 的 Artifact：框裡不能自己下載，要經 downloads 能力
         let dl = null; try { dl = await c.use('downloads'); } catch (e) { dl = null; }
@@ -10679,8 +10680,17 @@
         try { await dl.save({ filename: name, data: blob }); return 'saved'; }
         catch (e) { const code = e && e.code; return code === 'declined' ? 'declined' : code === 'rate_limited' ? 'busy' : 'none'; }
       }
+      const D = window.XIEYI_DISK;   // v0.9.208 桌面版：交給殼直接存進「下載」資料夾（不跳另存新檔，全螢幕、Steam Deck 上也一樣），實際存的路徑記在 lastPath
+      if (D && typeof D.saveFile === 'function') {
+        try { const r = await D.saveFile(name, new Uint8Array(await blob.arrayBuffer())); if (r && r.ok && r.path) { this.lastPath = String(r.path); return 'saved'; } }
+        catch (e) { /* 殼存不成：退回下面的下載連結（殼的 will-download 一樣直接存進下載資料夾） */ }
+      }
       try { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); return 'link'; }
       catch (e) { return 'none'; }
+    },
+    saved(name) {   // v0.9.208 存好以後說的名字：桌面版照殼實際存的檔名（同名會加「 (2)」）並說在「下載」資料夾；網頁版照舊
+      const p = this.lastPath; if (!p) return name;
+      return p.split(/[\\/]/).pop() + tr('（在「下載」資料夾）', ' (in your Downloads folder)', '（「ダウンロード」フォルダ）');
     },
     isOpen() { return !$('xfer').classList.contains('hidden'); },
     show(title, text, help) {
@@ -10707,7 +10717,7 @@
         tr('檔案裡只有這一格的遊戲進度。遇到問題時把它傳給開發的人，順便說一下在哪裡、做了什麼，就能照你的存檔重現。', 'The file holds only this slot’s progress. If something goes wrong, send it to the developer with a word about where you were and what you did, and they can reproduce it from your save.', 'ファイルにはこのスロットの進行だけが入っている。不具合があったときは、どこで何をしていたかを一言添えて開発者に送れば、あなたのセーブから再現できる。'));
       this.btn(tr('存成檔案', 'Save as file', 'ファイルに保存'), async (b) => {
         b.disabled = true; this.note(tr('準備檔案……', 'Preparing the file…', 'ファイルを用意しています……')); const r = await this.saveFile(pk.name, pk.text); b.disabled = false;
-        if (r === 'saved') this.note(tr('存好了：', 'Saved: ', '保存した：') + pk.name);
+        if (r === 'saved') this.note(tr('存好了：', 'Saved: ', '保存した：') + this.saved(pk.name));
         else if (r === 'link') this.note(tr('下載了：' + pk.name + '。找不到檔案的話，改按「複製文字」。', 'Downloaded: ' + pk.name + '. If you can’t find the file, press “Copy text” instead.', 'ダウンロードした：' + pk.name + '。ファイルが見つからなければ「文章をコピー」を押そう。'));
         else if (r === 'declined') this.note(tr('沒有存。要存的話再按一次「存成檔案」。', 'Not saved. Press “Save as file” again to save it.', '保存しなかった。保存するならもう一度「ファイルに保存」を押そう。'));
         else if (r === 'busy') this.note(tr('前一個存檔的視窗還開著，等一下再按。', 'The previous save window is still open; wait a moment and press again.', '前の保存ウィンドウがまだ開いている。少し待ってから押そう。'));
@@ -10722,7 +10732,7 @@
       this.show(tr('匯出原文 · ', 'Export raw text · ', '原文を書き出す · ') + where, tr(Game.badText(st) + '（約 ' + kb + ' KB）。', Game.badText(st) + ' (about ' + kb + ' KB).', Game.badText(st) + '（約 ' + kb + ' KB）。'), tr('原文照原樣存下來，傳給開發的人看救不救得回來；新版存的，換上新版就讀得進。', 'Keeps the raw text exactly as it is, so the developer can see whether it can be rescued; a save from a newer version loads fine once you have that version.', '原文をそのまま保存する。救えるかどうか開発者に見てもらおう。新しい版で保存されたものなら、新しい版にすれば読める。'));
       this.btn(tr('存成檔案', 'Save as file', 'ファイルに保存'), async (b) => {
         b.disabled = true; this.note(tr('準備檔案……', 'Preparing the file…', 'ファイルを用意しています……')); const r = await this.saveFile(name, st.raw); b.disabled = false;
-        if (r === 'saved' || r === 'link') this.note((r === 'saved' ? tr('存好了：', 'Saved: ', '保存した：') : tr('下載了：', 'Downloaded: ', 'ダウンロードした：')) + name);
+        if (r === 'saved' || r === 'link') this.note((r === 'saved' ? tr('存好了：', 'Saved: ', '保存した：') : tr('下載了：', 'Downloaded: ', 'ダウンロードした：')) + this.saved(name));
         else if (r === 'declined') this.note(tr('沒有存。', 'Not saved.', '保存しなかった。')); else if (r === 'busy') this.note(tr('前一個存檔的視窗還開著，等一下再按。', 'The previous save window is still open; wait a moment and press again.', '前の保存ウィンドウがまだ開いている。少し待ってから押そう。'));
         else { this.area(st.raw, true); this.note(tr('這裡不能直接存成檔案，改用下面這段文字。', 'Files can’t be saved directly here, so use the text below.', 'ここでは直接ファイルに保存できないので、下の文章を使おう。')); }
       });
