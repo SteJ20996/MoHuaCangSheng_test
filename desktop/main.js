@@ -71,6 +71,37 @@ ipcMain.on('disk:inboxDir', (e) => { try { fs.mkdirSync(INBOX_DIR(), { recursive
 // v0.9.78：「存檔」浮窗的「打開 import 資料夾」——交給系統的檔案總管開；成了回空字串，不成回原因
 ipcMain.handle('disk:inboxOpen', async () => { try { fs.mkdirSync(INBOX_DIR(), { recursive: true }); return await shell.openPath(INBOX_DIR()); } catch (err) { return String((err && err.message) || err); } });
 
+// v0.9.208 匯出存檔、寫生、截圖、吐槽存的檔（接手清單 A3；2026-12-10 使用者「好的」）：殼裡不跳「另存新檔」，直接存進「下載」資料夾。
+// 為什麼：Electron 沒處理下載時會跳系統的存檔視窗，全螢幕、Steam Deck 上用手柄不好操作，一鍵截圖每按一次就跳一次；網頁版也是存進下載資料夾。
+// 頁面跑在沙箱裡、碰不到檔案：src/game.js 的 Xfer.saveFile() 看到 XIEYI_DISK.saveFile 就交給這裡寫，回實際存的路徑，頁面照它說「存在下載資料夾」。
+// 檔名只留最後一段、換掉 Windows 不收的字（<>:"/\|?* 與控制字元），中文照留；同名不蓋，加「 (2)」「 (3)」……；只收 png、json、txt，最大 64MB。
+// 萬一還有走 <a download> 的，下面 create() 裡的 will-download 也照同樣的規矩直接存進去。XIEYI_DOWNLOADS 只給冒煙測試換資料夾用
+const DL_DIR = () => process.env.XIEYI_DOWNLOADS || app.getPath('downloads');
+const DL_EXT = /\.(png|json|txt)$/i, DL_MAX = 64 * 1024 * 1024;
+const DL_MIME = { 'image/png': '.png', 'application/json': '.json', 'text/plain': '.txt' };
+function dlName(n) {
+  let s = path.basename(String(n || '').replace(/\\/g, '/')).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/[. ]+$/, '').trim();
+  if (!s || s.startsWith('.')) s = 'InkWild' + s;
+  if (s.length > 120) { const ext = path.extname(s); s = s.slice(0, 120 - ext.length) + ext; }
+  return s;
+}
+function dlPath(dir, name) {   // 同名不蓋：「名 (2).副檔名」「名 (3)……」
+  const ext = path.extname(name), base = name.slice(0, name.length - ext.length);
+  let p = path.join(dir, name);
+  for (let i = 2; fs.existsSync(p) && i < 1000; i++) p = path.join(dir, base + ' (' + i + ')' + ext);
+  return p;
+}
+ipcMain.handle('disk:saveFile', async (e, name, data) => {
+  const n = dlName(name); if (!DL_EXT.test(n)) return { ok: false, why: 'type' };
+  const buf = data instanceof Uint8Array ? Buffer.from(data.buffer, data.byteOffset, data.byteLength) : typeof data === 'string' ? Buffer.from(data, 'utf8') : null;
+  if (!buf || buf.length > DL_MAX) return { ok: false, why: 'size' };
+  try {
+    const dir = DL_DIR(); fs.mkdirSync(dir, { recursive: true });
+    const p = dlPath(dir, n), tmp = p + '.part'; fs.writeFileSync(tmp, buf); fs.renameSync(tmp, p);   // 先寫暫存檔再改名：寫到一半不會留下半個檔
+    return { ok: true, path: p, dir };
+  } catch (err) { return { ok: false, why: String((err && err.code) || 'err') }; }
+});
+
 // v0.9.54 成就報給 Steam（使用者定）：用 steamworks.js（npm 套件，帶 Steam 可轉發的 steam_api 函式庫，不是 Steamworks SDK 本身）。
 // 現在還沒拿到 App ID、套件也還沒裝（docs/STEAM-RELEASE.md 5.3 寫怎麼接）：require 不到、找不到 App ID、或 Steam 沒開著，
 // 就什麼都不做——遊戲照玩，成就照記在本機（xieyi.ach，跟著 Steam Cloud），下次開著 Steam 進遊戲時一併補報（src/ach.js 的 ACH.sync()）。
@@ -223,6 +254,15 @@ function create() {
   const outside = (url) => /^(https?|mailto):/.test(url);
   win.webContents.setWindowOpenHandler(({ url }) => { if (outside(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (ev, url) => { if (!url.startsWith('file:')) { ev.preventDefault(); if (outside(url)) shell.openExternal(url); } });
+  // v0.9.208 頁裡萬一還有 <a download>：不跳存檔視窗，照上面 disk:saveFile 的規矩直接存進「下載」資料夾（設不成就照 Electron 預設）。
+  // 從本機檔案開的頁面（file://），Chromium 不認 <a download> 給的檔名，檔案會叫「download」、沒有副檔名：照檔案的類型補副檔名、名字改成 InkWild-時間
+  win.webContents.session.on('will-download', (ev, item) => {
+    try {
+      let n = dlName(item.getFilename());
+      if (!path.extname(n)) { const ext = DL_MIME[String(item.getMimeType() || '').split(';')[0].trim().toLowerCase()] || ''; if (n === 'download' || n === 'InkWild') n = 'InkWild-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-'); n += ext; }
+      const dir = DL_DIR(); fs.mkdirSync(dir, { recursive: true }); item.setSavePath(dlPath(dir, n));
+    } catch (err) { /* 照預設 */ }
+  });
 }
 
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
