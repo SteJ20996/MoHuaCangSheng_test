@@ -12,7 +12,8 @@ contextBridge.exposeInMainWorld('XIEYI_DISK', {
   inbox: () => ipcRenderer.sendSync('disk:inbox'),
   inboxDone: (name, tag) => ipcRenderer.sendSync('disk:inboxDone', String(name), String(tag)),
   inboxDir: () => ipcRenderer.sendSync('disk:inboxDir'),
-  inboxOpen: () => ipcRenderer.invoke('disk:inboxOpen')   // v0.9.78：用檔案總管打開 import 資料夾，回 Promise（空字串＝開了）
+  inboxOpen: () => ipcRenderer.invoke('disk:inboxOpen'),   // v0.9.78：用檔案總管打開 import 資料夾，回 Promise（空字串＝開了）
+  saveFile: (name, bytes) => ipcRenderer.invoke('disk:saveFile', String(name), bytes instanceof Uint8Array ? bytes : String(bytes))   // v0.9.208：匯出、寫生、截圖直接存進「下載」資料夾，回 Promise：{ ok, path, dir } 或 { ok: false, why }
 });
 
 // v0.9.54 成就報給 Steam：src/ach.js 解鎖時叫 unlock、開遊戲時叫 sync；真正跟 Steam 說話的是 main.js（沒裝 steamworks.js、沒有 App ID、Steam 沒開都是什麼也不做）
