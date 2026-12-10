@@ -14,7 +14,7 @@ const checks = [], errors = [];
 const ok = (name, cond, info) => checks.push((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined && !cond ? ' ' + JSON.stringify(info) : ''));
 const launch = async (steamId) => {   // v0.9.146：steamId 給了就假裝這個 Steam 帳號登入（XIEYI_TEST_STEAMID，只在 Steam 沒開時算數）
   const exe = process.env.XIEYI_EXE;   // 給了打包好的執行檔就測它，沒給就用 node_modules 裡的 electron 開這個資料夾
-  const env = Object.assign({}, process.env, { XIEYI_USERDATA: userData }); delete env.XIEYI_TEST_STEAMID; if (steamId) env.XIEYI_TEST_STEAMID = steamId;
+  const env = Object.assign({}, process.env, { XIEYI_USERDATA: userData, XIEYI_DOWNLOADS: path.join(userData, 'dl') }); delete env.XIEYI_TEST_STEAMID; if (steamId) env.XIEYI_TEST_STEAMID = steamId;   // v0.9.208：「下載」資料夾換成暫存資料夾裡的 dl
   const app = await pw._electron.launch({ executablePath: exe || electronPath, args: exe ? ['--no-sandbox'] : [here, '--no-sandbox'], env });
   const page = await app.firstWindow(); page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForLoadState('load'); await page.waitForTimeout(600); return { app, page };
@@ -123,6 +123,27 @@ try {
   // v0.9.184 字級：殼說是不是在 Steam Deck 上（沒設 SteamDeck=1、沒有 steamworks.js 就不是），不是就照網頁版從 100% 起
   const ts = await page.evaluate(() => { const S = window.XIEYI_STEAM; return { api: typeof S.deck === 'function', deck: S.deck(), pref: window.XIEYI_TEXT ? window.XIEYI_TEXT.pref() : null, row: [...document.querySelectorAll('#pause-textsize button')].map(b => b.dataset.fs).join() }; });
   ok('text size: the shell answers whether this is a Steam Deck (no, here), so the words start at 100%; the pause panel has the five sizes 80–130% (v0.9.184; 80% and 90% since v0.9.189)', ts.api && ts.deck === false && ts.pref === 100 && ts.row === '80,90,100,115,130', ts);
+  // v0.9.208 匯出存檔、寫生、截圖（接手清單 A3）：殼不跳「另存新檔」，直接存進「下載」資料夾（這裡換成 XIEYI_DOWNLOADS）；中文檔名照留、同名加 (2) 不蓋、怪字換掉、只收 png／json／txt
+  const dlDir = path.join(userData, 'dl'), inDl = (n) => path.join(dlDir, n);
+  const dl = await page.evaluate(async () => {
+    const D = window.XIEYI_DISK, r = { api: !!D && typeof D.saveFile === 'function' };
+    if (!r.api) return r;
+    r.a = await D.saveFile('墨畫蒼生-截圖-第1日-子時.png', new Uint8Array([137, 80, 78, 71, 1, 2, 3]));
+    r.b = await D.saveFile('墨畫蒼生-截圖-第1日-子時.png', new Uint8Array([137, 80, 78, 71, 4, 5, 6]));
+    r.c = await D.saveFile('..\\..\\evil:name?.json', '{"x":1}');
+    r.d = await D.saveFile('run.exe', new Uint8Array([1]));
+    r.shot = await window.XIEYI.game.snapshot(); r.msg = String(window.XIEYI.game.msgText || '');   // 一鍵截圖走遊戲自己的路（Xfer.saveFile）
+    return r;
+  });
+  ok('saving a file goes straight into the Downloads folder with no save dialog: the Chinese name is kept, a second one becomes " (2)", odd characters are replaced, only png/json/txt (v0.9.208)', dl.api && dl.a && dl.a.ok && dl.a.path === inDl('墨畫蒼生-截圖-第1日-子時.png') && fs.existsSync(dl.a.path) && fs.readFileSync(dl.a.path).length === 7
+    && dl.b.ok && dl.b.path === inDl('墨畫蒼生-截圖-第1日-子時 (2).png') && dl.c.ok && dl.c.path === inDl('evil_name_.json') && fs.readFileSync(dl.c.path, 'utf8') === '{"x":1}' && !dl.d.ok && dl.d.why === 'type', dl);
+  const shots = fs.existsSync(dlDir) ? fs.readdirSync(dlDir).filter(f => /^墨畫蒼生-截圖-第\d+日-.+\.png$/.test(f) && !f.includes('第1日-子時')) : [];
+  ok('the one-key screenshot is saved there as a real PNG, and the game says it is in the Downloads folder (v0.9.208)', dl.shot === 'saved' && shots.length === 1 && fs.statSync(inDl(shots[0])).size > 1000 && /「下載」資料夾/.test(dl.msg), { shot: dl.shot, shots, msg: dl.msg });
+  await page.evaluate(() => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['{"k":1}'], { type: 'application/json' })); a.download = '墨畫蒼生-第二格.json'; document.body.appendChild(a); a.click(); a.remove(); });
+  // 本機檔案開的頁面，Chromium 不認 <a download> 給的檔名（會叫「download」、沒有副檔名）：殼照類型補 .json、名字改成 InkWild-時間
+  const fbFile = () => fs.existsSync(dlDir) ? fs.readdirSync(dlDir).find(f => /\.json$/.test(f) && f !== 'evil_name_.json' && fs.readFileSync(inDl(f), 'utf8') === '{"k":1}') : null;
+  let fb = null; for (let i = 0; i < 60 && !fb; i++) { await page.waitForTimeout(100); fb = fbFile(); }
+  ok('a plain <a download> left in the page also lands in the Downloads folder without a dialog, as a .json even though a file:// page cannot name it (will-download, v0.9.208)', !!fb && (fb === '墨畫蒼生-第二格.json' || /^InkWild-\d{4}-\d\d-\d\d-\d\d-\d\d-\d\d\.json$/.test(fb)), fs.existsSync(dlDir) ? fs.readdirSync(dlDir) : []);
   // 升級前只在 localStorage 的鍵：拿掉那個檔與「對過」的記號，下回開機要寫回成檔
   await page.evaluate(() => { window.XIEYI_DISK.remove('xieyi.slot'); localStorage.removeItem('xieyi.disk'); });
   await app.close();
