@@ -213,7 +213,7 @@ const result = await page.evaluate(async () => {
   // ============ E. 睡覺、發酵、醉果 ============
   g.ents.list = g.ents.list.filter(e => e.type !== '魄');
   setDay(0.83); const dayBefore = g.day(); p.warm = 40; p.sta = 20; p.awake = 4.2; g.sleep(); await sleep(30);
-  ok('sleeping in a bed skips to morning', g.day() === dayBefore + 1 && p.warm === 100 && p.sta === p.staMax && g.stats.nights === 1, [g.day(), p.warm]);
+  ok('sleeping in a bed skips to morning (v0.9.207: temperature back to comfortable)', g.day() === dayBefore + 1 && p.warm === 50 && p.sta === p.staMax && g.stats.nights === 1, [g.day(), p.warm]);
   ok('v0.9.59 不寐: one sleep wipes out the days awake (and the penalty with it)', p.awake === 0 && g.wakeK() === 0, p.awake);
   setDay(0.83); const ghost = g.ents.add('魄', p.x + 3, p.y, { moveT: 99 }); const t1 = w.time; g.sleep();
   ok('cannot sleep with a ghost nearby', w.time === t1, g.msgText); g.ents.remove(ghost);
@@ -241,7 +241,7 @@ const result = await page.evaluate(async () => {
   for (let dx = -10; dx <= 10; dx++) for (let dy = -10; dy <= 10; dy++) if (w.info(p.x + dx, p.y + dy).light) w.set(p.x + dx, p.y + dy, '白');
   g.ents.list = g.ents.list.filter(e => '魄龍'.indexOf(e.type) < 0);
   trim(['木', '石', '石子', '草', '土', '石劍', '石鎬', '磚']); hold('木');
-  const gh = g.ents.add('魄', p.x + 3, p.y, { moveT: 99 }); const san0 = p.san; p.sta = 0.5; p.hp = 100; p.food = 90; p.warm = 90;
+  const gh = g.ents.add('魄', p.x + 3, p.y, { moveT: 99 }); const san0 = p.san; p.sta = 0.5; p.hp = 100; p.food = 90; p.warm = 50;
   await sleep(1200); await until(() => p.sta === 0 && p.hp < 100, 5000);   // v0.9.192 補穩：機器忙時 1.2 秒裡力還沒耗到 0（停在 0.05），掉命那項跟著錯
   ok('ghost drains sanity and stamina without light', p.san < san0 - 1 && p.sta === 0 && g.ents.list.includes(gh), [san0 - p.san, p.sta]);
   ok('zero stamina bleeds hp', p.hp < 100, p.hp); p.sta = 80;
@@ -623,11 +623,11 @@ const result = await page.evaluate(async () => {
   ok('lamp ruin odds per difficulty: easy 1/4500, normal 1/2500, hard 1/800; the world carries the current one', XIEYI.DIFF.easy.lampP === 1 / 4500 && XIEYI.DIFF.normal.lampP === 1 / 2500 && XIEYI.DIFF.hard.lampP === 1 / 800 && w.rainLampP === 1 / 2500, w.rainLampP);
   {
     const sx = p.x + 5, sy = p.y, keep = w.raw(sx, sy), lining = p.worn['襯']; p.worn['襯'] = null; setDay(0.53); hold('石子'); p.heatT = 0;
-    const dwAt = (sec) => { p.snowT = sec; p.warm = 50; g.updateStats(1); return p.warm - 50; };
+    const dwAt = (sec) => { p.snowT = sec; p.warm = 30; g.updateStats(1); return p.warm - 30; };   // v0.9.207 溫：從冷的那一邊量（在舒適點上白天不動）
     const base = dwAt(0); w.set(sx, sy, '雪');
     ok('a snow tile five away counts as the snow zone; under five seconds the warmth changes as usual', w.nearChar(p.x, p.y, '雪', 5) && Math.abs(dwAt(3) - base) < 1e-6 && Math.abs(p.snowT - 4) < 1e-9, [dwAt(3), base, p.snowT]);
     const d6 = dwAt(5), d20 = dwAt(19), d60 = dwAt(60);
-    ok('past five seconds it drops 1.1 more a second, 2.5 more at twenty, and tops out at 4 more', Math.abs((base - d6) - 1.1) < 1e-6 && Math.abs((base - d20) - 2.5) < 1e-6 && Math.abs((base - d60) - 4) < 1e-6 && toasts().indexOf('寒氣逼人') >= 0, [base - d6, base - d20, base - d60]);
+    ok('past five seconds it drops 0.55 more a second, 1.25 more at twenty, and tops out at 2 more (v0.9.207: half the old warmth numbers)', Math.abs((base - d6) - 0.55) < 1e-6 && Math.abs((base - d20) - 1.25) < 1e-6 && Math.abs((base - d60) - 2) < 1e-6 && toasts().indexOf('寒氣逼人') >= 0, [base - d6, base - d20, base - d60]);
     w.set(sx, sy, '雪'); w.set(p.x + 6, p.y, '雪'); w.set(sx, sy, keep);
     ok('six away is outside the zone: the timer resets', Math.abs(dwAt(30) - base) < 1e-6 && p.snowT === 0, [dwAt(30), base]); w.set(p.x + 6, p.y, w.base(p.x + 6, p.y) === '雪' ? '土' : w.base(p.x + 6, p.y));
     g.addItem('烤肉', 2); hold('烤肉'); p.food = 10; g.msgText = ''; g.useItem();
@@ -635,14 +635,14 @@ const result = await page.evaluate(async () => {
     hold('烤肉'); p.food = 10; g.useItem();
     ok('a second helping tops it up to the cap of 150', Math.abs(p.heatT - 150) < 1e-9, p.heatT);
     g.addItem('烤魚', 1); hold('烤魚'); p.food = 10; g.useItem(); ok('roast fish counts too (still capped)', Math.abs(p.heatT - 150) < 1e-9, p.heatT);
-    await sleep(60); ok('the 暖 label shows the heat', document.getElementById('warmlabel').textContent.indexOf('熱') >= 0, document.getElementById('warmlabel').textContent);
+    g.hudSig = ''; g.updateHUD(); { const wb = document.querySelector('#vitals .bar.warm'), lab = document.getElementById('warmlabel').textContent; ok('v0.9.207 甲3: the 溫 bar glows with inner heat (class heat, the seconds in its title) instead of writing 熱 beside it', wb.classList.contains('heat') && /熱氣/.test(wb.title) && !/熱/.test(lab), [wb.className, wb.title, lab]); }
     setDay(0.93); p.warm = 0; p.hp = 50; p.food = 100; p.sta = 100; p.san = 100; p.hurtT = 0; p.poisonT = 0; g.updateStats(1);
     ok('with heat in the belly freezing costs no hp', p.hp >= 50 && p.heatT > 148 && p.heatT < 150 && p.warm === 0, [p.hp, p.heatT, p.warm]);
     p.heatT = 0; p.hp = 50; g.updateStats(1);
     ok('without it the cold takes three a second', Math.abs(p.hp - 47) < 1e-6, p.hp);
     p.heatT = 42; g.save(); const svh = JSON.parse(localStorage.getItem('xieyi.live')); p.heatT = 0; g.load(svh);
     ok('heat survives a save and load', Math.abs(p.heatT - 42) < 1e-9, p.heatT);
-    p.worn['襯'] = lining; setDay(0.53); p.warm = 100; p.hp = 100; p.heatT = 0; p.snowT = 0; g.removeItem('烤肉', 9); g.removeItem('烤魚', 9);
+    p.worn['襯'] = lining; setDay(0.53); p.warm = 50; p.hp = 100; p.heatT = 0; p.snowT = 0; g.removeItem('烤肉', 9); g.removeItem('烤魚', 9);
   }
   // v0.4.13：膽氣加成看難度；神兵減益看難度、兩件只算一重、宗師掉力；錦囊六個；跨過燈；櫃裡自動歸類；回血門檻七成五含暖；霧障八方飄、會換形
   {
@@ -682,11 +682,12 @@ const result = await page.evaluate(async () => {
       ok('moving more 木 in lands in the same stack', box.filter(s => s.n === '木').length === 1 && box.find(s => s.n === '木').c === 8 + mv, box.map(s => s.n + s.c).join(','));
       g.closeChest(); box.length = 0; w.chests.delete(cx + ',' + cy); w.set(cx, cy, keepC);
     }
-    setDay(0.53); p.hp = 50; p.hurtT = 0; p.food = 76; p.san = 76; p.sta = 76; p.warm = 70; p.heatT = 0; p.poisonT = 0; g.updateStats(0.5);
-    ok('warmth below 75 blocks regeneration even with the other three above it', p.hp <= 50 + 1e-9, p.hp);
-    p.warm = 76; p.hp = 50; g.updateStats(0.5);
-    ok('with all four at 75 or more hp regenerates', p.hp > 50, p.hp);
-    p.hp = 100; p.food = 100; p.san = 100; p.sta = 100; p.warm = 100;
+    setDay(0.53); p.hp = 50; p.hurtT = 0; p.food = 76; p.san = 76; p.sta = 76; p.warm = 35; p.heatT = 0; p.poisonT = 0; g.updateStats(0.5); const regenCold = p.hp;
+    p.warm = 65; p.hp = 50; g.updateStats(0.5); const regenHot = p.hp;
+    ok('v0.9.207: too cold (35) or too hot (65) blocks regeneration even with the other three above 75', regenCold <= 50 + 1e-9 && regenHot <= 50 + 1e-9, [regenCold, regenHot]);
+    p.warm = 55; p.hp = 50; g.updateStats(0.5);
+    ok('with the other three at 75 or more and the temperature near comfortable hp regenerates', p.hp > 50, p.hp);
+    p.hp = 100; p.food = 100; p.san = 100; p.sta = 100; p.warm = 50;
     { for (const id of [...w.fogs.keys()]) w.removeFog(id); const X = p.x, Y = p.y + 3;
       for (let dx = -7; dx <= 7; dx++) for (let dy = 0; dy <= 10; dy++) w.set(X + dx, Y + dy, '草');
       unarm(); p.worn['帽'] = null; g.removeItem('火把', 99); g.removeItem('蠟燭', 99); p.sel = 0;
@@ -848,8 +849,8 @@ const result = await page.evaluate(async () => {
   // 力：取一次 −1，打一下 −1，力盡掉血
   p.cour = 0; p.sta = 50; hold('木'); face(0, 1); w.set(T().x, T().y, '草'); g.action = null; g.pressGather(); await until(() => !g.action, 4000);
   ok('gathering costs one stamina', p.sta < 49.9 && p.sta > 48, p.sta);
-  p.sta = 90; p.food = 90; p.san = 90; p.warm = 90; p.hp = 50; p.hurtT = 0; p.cour = 0; await until(() => p.hp > 50.3, 3000);
-  ok('hp regenerates when food, warmth, sanity and stamina are at 75 or more', p.hp > 50.3, p.hp);
+  p.sta = 90; p.food = 90; p.san = 90; p.warm = 50; p.hp = 50; p.hurtT = 0; p.cour = 0; await until(() => p.hp > 50.3, 3000);
+  ok('hp regenerates when food, sanity and stamina are at 75 or more and the temperature is comfortable', p.hp > 50.3, p.hp);
   // 瓶與酒
   calm();   // 真時間裡夜裡的魄會把人吸到神志不清，手腳不聽使喚就取不了水
   g.addItem('沙', 3); face(0, 1); w.set(T().x, T().y, '灶'); w.addFuel(T().x, T().y, 300); g.pressPlace(); const stoveUp = !!g.stoveAt, tStove = w.time; await sleep(300); const frozen = w.time === tStove;
@@ -1305,7 +1306,7 @@ const result = await page.evaluate(async () => {
     w.fogStep = 1e9; w.removeFog(fog.id); }
   // —— 數值燈與提醒：不到五成亮燈，不到四分之一彈窗；宗師只亮燈
   { const bar = (k) => document.getElementById(k + 'fill').parentNode, title = () => document.getElementById('warn-title').textContent, rg = document.documentElement.classList.contains('sd-ring') && !document.documentElement.classList.contains('rot'), WF = rg ? 'sd-ring-warn' : 'warn-flash', LF = rg ? 'sd-ring-low' : 'low-flash';   // v0.9.190 圈環：外框閃改成整圈閃（兩秒、一秒照舊）
-    g.warnEnabled = true; p.warnLow = {}; p.hp = p.hpMax; p.food = 100; p.warm = 100; p.sta = p.staMax; p.san = 100; g.hudSig = ''; g.updateHUD(); await sleep(80);
+    g.warnEnabled = true; p.warnLow = {}; p.hp = p.hpMax; p.food = 100; p.warm = 50; p.sta = p.staMax; p.san = 100; g.hudSig = ''; g.updateHUD(); await sleep(80);
     ok('all five full: nothing flashes, no popup; the old lamp dots are gone', !bar('hp').classList.contains('warn') && !bar('san').classList.contains('warn') && hidden('warn') && document.querySelectorAll('.bar .lamp').length === 0 && getComputedStyle(bar('hp')).animationName === 'none');
     g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 16);   // 補穩（v0.9.184）：底下把命壓到一兩成、等提示兩息；身旁有東西咬就倒下了（v0.10.101 上正式庫的第一輪就是這樣連帶十三項沒過）
     p.hp = p.hpMax * 0.4; g.hudSig = ''; g.updateHUD(); await until(() => bar('hp').classList.contains('warn') && getComputedStyle(bar('hp')).animationName === WF, 1500);   // 補穩（v0.9.181 上線後）：原本固定等一百二十毫秒；機器滿載時偶發沒過，原因沒重現出來，改成等到外框真的在閃再量，沒過時把當下的數值印出來
@@ -1325,7 +1326,7 @@ const result = await page.evaluate(async () => {
     ok('two stats at once: one popup naming both', title().indexOf('飽') >= 0 && title().indexOf('愜意') >= 0, title()); g.closeWarn();
     p.food = 100; p.san = 100; p.warnLow = {}; const d0 = g.diff; g.diff = XIEYI.DIFF.hard; p.warm = 10; g.hudSig = ''; g.updateHUD(); await sleep(250);
     ok('hard mode: the outline flashes but there is no popup', bar('warm').classList.contains('low') && hidden('warn') && !g.paused && XIEYI.DIFF.hard.warn === false && XIEYI.DIFF.normal.warn === true);
-    g.diff = d0; p.warm = 100; p.warnLow = {}; g.warnEnabled = false; g.hudSig = ''; g.updateHUD(); }
+    g.diff = d0; p.warm = 50; p.warnLow = {}; g.warnEnabled = false; g.hudSig = ''; g.updateHUD(); }
   // ============ 手柄（v0.9.74 試做）：灌假的 navigator.getGamepads；幫助從暫停面板開時在最上面 ============
   { const top = () => { const e = document.elementFromPoint(innerWidth / 2, innerHeight / 2); return e && e.closest('.overlay') && e.closest('.overlay').id; };
     g.togglePause(); document.getElementById('pause-help').click(); await sleep(30);
@@ -1916,11 +1917,11 @@ const result = await page.evaluate(async () => {
     ok('v0.8.15 自查: drowning while 玄武 holds your life — you live, and the lock still counts down', !p.dead && p.hp >= 1 && Math.abs(p.trialLockT - 4) < 0.01, [p.trialLockT, p.hp, p.dead]);
     p.swimming = false; p.swimT = 60; p.trialLockT = 0; p.hp = 100; if (plank) g.addItem('木板', plank); }
   // 飽暖力都九成以上：愜意慢慢回（v0.5.1）
-  { calm(); const m = g.mult(); p.food = 95; p.warm = 95; p.sta = p.staMax; p.san = 50; g.sanAcc = 0; g.updateStats(1);
-    ok('with food, warmth and stamina all at 90% or more, 愜意 creeps up (0.1 × the courage multiplier × 3/4 a second, v0.9.100)', g.content() && Math.abs(p.san - (50 + 0.1 * m * g.paceK())) < 0.01, [p.san, m]);
+  { calm(); const m = g.mult(); p.food = 95; p.warm = 50; p.sta = p.staMax; p.san = 50; g.sanAcc = 0; g.updateStats(1);
+    ok('with food and stamina at 90% or more and the temperature comfortable, 愜意 creeps up (0.1 × the courage multiplier × 3/4 a second, v0.9.100)', g.content() && Math.abs(p.san - (50 + 0.1 * m * g.paceK())) < 0.01, [p.san, m]);
     p.food = 85; p.san = 50; g.sanAcc = 0; g.updateStats(1);
     ok('one of them below 90% and it drains as usual', !g.content() && p.san < 50, p.san);
-    p.food = 100; p.warm = 100; p.san = 100; }
+    p.food = 100; p.warm = 50; p.san = 100; }
   // ============ 彈弓、台與階、囊滿時烤不吞（v0.5.2） ============
   { calm(); const X = p.x, Y = p.y, area = [];
     for (let dx = -2; dx <= 11; dx++) for (let dy = -3; dy <= 3; dy++) { const x = X + dx, y = Y + dy; area.push([x, y, w.raw(x, y)]); if (dx || dy) w.set(x, y, '土'); }
@@ -2513,7 +2514,7 @@ const result = await page.evaluate(async () => {
       g.moveStack('chest', 0); ok('v0.8.10 測試格: in a chest it is still ∞, and comes back ∞', box.length === 0 && g.count('木') === Infinity); g.chestAt = null; w.chests.delete(ck);
       p.hp = p.hpMax; const dz = g.hurt(30, '力', { name: '虎' }); p.hp = 0; g.die('傷');
       ok('v0.8.10 測試格: a blow shows its number but takes no life; you cannot die', dz > 0 && !p.dead && p.hp === p.hpMax);
-      p.food = 1; p.san = 3; g.updateStats(0.05); ok('v0.8.10 測試格: 飽暖力愜 stay full', p.food === 100 && p.warm === 100 && p.san === 100 && p.sta === p.staMax);
+      p.food = 1; p.san = 3; g.updateStats(0.05); ok('v0.8.10 測試格: 飽暖力愜 stay full (v0.9.207: temperature stays comfortable)', p.food === 100 && p.warm === 50 && p.san === 100 && p.sta === p.staMax);
       const gt = p.tools.find(s => s.n === '九閽鳴雷'); p.tool = p.tools.indexOf(gt); const gd0 = gt.dur; g.wearTool(); g.addCourage(50);
       ok('v0.8.10 測試格: god weapons do not wear, courage stays ∞, the 鼎 never fails', gt.dur === gd0 && g.level() === 99 && g.pillChance('蟾蜍肉') === 1);
       g.save(); const ts = XIEYI.Game.readSave(g.slot); ok('v0.8.10 測試格: the save card says 膽氣第 ∞ 重', ts.test === true && XIEYI.Game.summary(ts).level === '∞');
@@ -3646,11 +3647,11 @@ const result = await page.evaluate(async () => {
     // 新地形：在家附近鋪一小塊試
     const X = home0.x + 34, Y = home0.y + 4, patch = (ch) => { for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) w.set(X + dx, Y + dy, ch); };
     patch('草'); p.x = p.rx = X; p.y = p.ry = Y; p.sailing = false; p.swimming = false; calm(); p.caveK = 0; p.heatT = 0; p.poisonT = 0;
-    w.set(X, Y, '漠'); setDay(0.5); p.sta = 50; const shuK = 1 + 0.5 * g.shuWear().length; g.updateStats(1); const staD = 50 - p.sta;   // v0.9.201：身上厚的每件多一半（暑），下面那一段另測
-    ok('v0.7: in the desert by day stamina drains (−0.4 a second) instead of recovering', Math.abs(staD - 0.4 * shuK) < 0.02, [staD, shuK]);
+    w.set(X, Y, '漠'); setDay(0.5); p.sta = 50; p.warm = 50; const shuK = 1 + 0.5 * g.shuWear().length; g.updateStats(1); const staD = p.sta - 50, tUp = p.warm - 50;   // v0.9.201：身上厚的每件多一半（暑），下面那一段另測
+    ok('v0.9.207 甲1: in the desert by day the sun heats you (temperature +0.2 a second, more in heavy clothes) and stamina recovers as usual', Math.abs(tUp - 0.2 * shuK) < 0.02 && staD > 0, [tUp, shuK, staD]);
     setDay(0.9); const fw = (g.wornWarm() ? 0.5 : 1) * (g.torchLit() ? 0.4 : 1); p.warm = 60; g.updateStats(1); const wD = 60 - p.warm;
     w.set(X, Y, '草'); p.warm = 60; g.updateStats(1); const wG = 60 - p.warm;
-    ok('v0.7: and at night the desert is colder than grass (warmth −0.8 a second more)', Math.abs((wD - wG) - 0.8 * fw) < 0.02, [wD, wG, fw]);
+    ok('v0.7: and at night the desert is colder than grass (v0.9.207: temperature −0.4 a second more)', Math.abs((wD - wG) - 0.4 * fw) < 0.02, [wD, wG, fw]);
     { // v0.9.201 使用者（〈二百七十九〉「大漠12都可以做」「大漠改法保留」「衣服穿太厚也會有 debuff」）：大漠的沙棠、鄧林、暑（第七版以上的紙）
       const L = G.dengs(g.seed), keep = { x: p.x, y: p.y, worn: Object.assign({}, p.worn), meal: p.meal, bag: p.bag, sel: p.sel, shu: p.warned.shu, deng: p.deng };
       const wellOf = (o) => G.isleWell(o.site, g.seed), oasis = L.filter(o => { const q = wellOf(o); return G.contLand(q.x, q.y, g.seed) && G.baseTile(q.x, q.y, g.seed) === '池'; });
@@ -3659,11 +3660,11 @@ const result = await page.evaluate(async () => {
       const dl = (L.find(o => o.deng) || {}).deng, sx = dl.x + 14, sy = dl.y;
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) w.set(sx + dx, sy + dy, '漠');
       p.x = p.rx = sx; p.y = p.ry = sy; p.sailing = false; p.swimming = false; calm(); setDay(0.5); p.caveK = 0; p.heatT = 0; p.meal = null; p.warned.shu = false; for (const k in p.worn) p.worn[k] = null;
-      const drain = () => { p.sta = 50; g.updateStats(1); return U_r4(50 - p.sta); };
+      const drain = () => { p.warm = 50; g.updateStats(1); return U_r4(p.warm - 50); };   // v0.9.207 暑加在溫上：量溫往上升多快
       const d0 = drain();
       p.worn['襯'] = { n: '內襯', c: 1, dur: 180 }; p.worn['甲'] = { n: '鐵甲', c: 1, dur: 180 };
-      const d2 = drain(), warned = p.warned.shu; g.hudSig = ''; g.updateHUD(); const tag = /暑/.test(document.getElementById('stalabel').textContent), note = (g.marks || []).some(m => /暑/.test(m.el.textContent) && /內襯/.test(m.el.textContent));
-      p.worn['甲'] = null; const d1 = drain(); p.worn['襯'] = null; const d0b = drain(); g.hudSig = ''; g.updateHUD(); const tagOff = !/暑/.test(document.getElementById('stalabel').textContent);
+      const d2 = drain(), warned = p.warned.shu; g.hudSig = ''; g.updateHUD(); const tag = document.querySelector('#vitals .bar.warm').classList.contains('shu'), note = (g.marks || []).some(m => /暑/.test(m.el.textContent) && /內襯/.test(m.el.textContent));
+      p.worn['甲'] = null; const d1 = drain(); p.worn['襯'] = null; const d0b = drain(); g.hudSig = ''; g.updateHUD(); const tagOff = !document.querySelector('#vitals .bar.warm').classList.contains('shu');
       p.worn['襯'] = { n: '內襯', c: 1, dur: 180 }; p.worn['甲'] = { n: '鐵甲', c: 1, dur: 180 };
       const ex = dl.x + G.DENG_R + 1, ey = dl.y; w.set(ex, ey, '漠'); p.x = p.rx = ex; p.y = p.ry = ey; const dShade = drain(), here = g.placeName();
       p.deng = undefined; g.dengEnter(G.dengAt(ex, ey, g.seed)); const entered = !!(p.deng && p.deng[dl.id]) && (g.marks || []).some(m => m.k === 'event' && /鄧林/.test(m.el.textContent) && /夸父/.test(m.el.textContent));
@@ -3671,8 +3672,8 @@ const result = await page.evaluate(async () => {
       ok('v0.9.201: walking into a Deng Grove notes it (the big map writes its name) and the first time raises an event card quoting the Classic (夸父 … 化為鄧林)', entered && mapOk === true, [entered, mapOk]);
       for (const m of (g.marks || []).slice()) g.unmark(m, true);
       p.x = p.rx = sx; p.y = p.ry = sy; p.meal = { k: '鰼鰼', until: U_r4(w.time + 100), at: w.time }; const dFish = drain(); p.meal = null;
-      ok('v0.9.201 (user: “clothes that are too thick should have a debuff”): desert by day, bare it drains 0.4 a second; an undershirt and iron armour (two heavy pieces) make it twice that, one piece half again, none back to 0.4 — the 力 bar says 暑 and a note points at it naming the pieces; in the shade by the Deng Grove the sun drains nothing (and the status bar says 鄧林); a grilled Xixi meal keeps the heat off',
-        Math.abs(d0 - 0.4) < 0.01 && Math.abs(d2 - 0.8) < 0.01 && Math.abs(d1 - 0.6) < 0.01 && Math.abs(d0b - 0.4) < 0.01 && warned && tag && note && tagOff && dShade <= 0 && /鄧林/.test(here) && dFish <= 0, [d0, d2, d1, d0b, warned, tag, note, tagOff, dShade, here, dFish]);
+      ok('v0.9.201 (user: “clothes that are too thick should have a debuff”): desert by day, bare the temperature rises 0.2 a second (v0.9.207; it drained stamina before); an undershirt and iron armour (two heavy pieces) make it twice that, one piece half again, none back to 0.2 — the 溫 bar gets a dashed red ring (暑) and a note names the pieces; in the shade by the Deng Grove the sun heats nothing (and the status bar says 鄧林); a grilled Xixi meal keeps the heat off',
+        Math.abs(d0 - 0.2) < 0.01 && Math.abs(d2 - 0.4) < 0.01 && Math.abs(d1 - 0.3) < 0.01 && Math.abs(d0b - 0.2) < 0.01 && warned && tag && note && tagOff && dShade <= 0 && /鄧林/.test(here) && dFish <= 0, [d0, d2, d1, d0b, warned, tag, note, tagOff, dShade, here, dFish]);
       for (const m of (g.marks || []).slice()) g.unmark(m, true);
       w.set(sx, sy, '淼'); p.swimming = true; p.swimT = 30; p.meal = null; g.updateStats(1); const plain = U_r4(30 - p.swimT);
       p.swimming = false; p.bag = [{ n: '沙棠', c: 1 }]; p.sel = 0; p.food = 40; g.useItem(); const ate = g.mealOn('沙棠') && p.food > 40 && !g.count('沙棠');
@@ -3682,10 +3683,33 @@ const result = await page.evaluate(async () => {
       p.x = p.rx = keep.x; p.y = p.ry = keep.y; calm(); g.barSig = ''; g.hudSig = ''; g.buildBag(); g.updateHUD();
       for (const m of (g.marks || []).slice()) g.unmark(m, true);
     }
-    setDay(0.5); calm(); w.set(X + 1, Y, '熔'); p.hp = 80; p.hurtT = 0; p.warm = 50; g.updateStats(1);
-    ok('v0.7: right next to lava you get burned (−1.5 a second) but it keeps you warm', Math.abs(p.hp - 78.5) < 0.02 && p.warm > 53, [p.hp, p.warm]);
-    w.set(X + 1, Y, '草'); w.set(X, Y, '湯'); p.hp = 50; p.san = 50; p.warm = 50; p.hurtT = 0; g.updateStats(1);
-    ok('v0.7: soaking in a hot spring warms you and restores life and calm', p.hp > 50.9 && p.san > 50.15 && p.warm > 53, [p.hp, p.san, p.warm]);
+    setDay(0.5); calm(); w.set(X + 1, Y, '熔'); p.hp = 80; p.hurtT = 0; p.warm = 30; g.updateStats(1);
+    ok('v0.7: right next to lava you get burned (−1.5 a second) but it warms the cold (v0.9.207: temperature +2 a second up to comfortable)', Math.abs(p.hp - 78.5) < 0.02 && Math.abs(p.warm - 32) < 1e-6, [p.hp, p.warm]);
+    w.set(X + 1, Y, '草'); w.set(X, Y, '湯'); p.hp = 50; p.san = 50; p.warm = 30; p.hurtT = 0; g.updateStats(1); const springCold = p.warm; p.warm = 50; g.updateStats(1);
+    ok('v0.7: soaking in a hot spring warms you and restores life and calm (v0.9.207: the cold back up to comfortable, never past it)', p.hp > 50.9 && p.san > 50.15 && Math.abs(springCold - 32) < 1e-6 && p.warm === 50, [p.hp, p.san, springCold, p.warm]);
+    { // v0.9.207 使用者定（〈二百八十四〉）：暖改溫——正中是舒適，冷熱兩邊都傷；火邊只把冷的拉回舒適（甲2）、熱氣守住舒適（甲3）
+      const keepW = { worn: Object.assign({}, p.worn), meal: p.meal }; for (const k in p.worn) p.worn[k] = null; p.meal = null;
+      w.set(X, Y, '草'); calm(); p.heatT = 0; p.snowT = 0; p.stillT = 0; p.hurtT = 0;
+      p.warm = 70; g.updateStats(1); const cool = U_r4(70 - p.warm); p.warm = 30; g.updateStats(1); const warmUp = U_r4(p.warm - 30); p.warm = 50.2; g.updateStats(1); const settle = p.warm;
+      ok('v0.9.207: by day in mild country the temperature drifts back to comfortable from either side (0.75 a second) and stops there', Math.abs(cool - 0.75) < 1e-6 && Math.abs(warmUp - 0.75) < 1e-6 && settle === 50, [cool, warmUp, settle]);
+      w.set(X + 1, Y, '熔'); setDay(0.9); p.hp = 80; p.warm = 70; g.updateStats(1); const fireHot = p.warm; p.warm = 50; g.updateStats(1); const fireMid = p.warm; p.warm = 30; g.updateStats(1); const fireCold = p.warm; w.set(X + 1, Y, '草');
+      ok('v0.9.207 甲2: by a fire, lava or hot spring at night the cold is pulled up to comfortable but never past it, and a hot body cools only down to comfortable', fireHot < 70 && fireHot > 50 && fireMid === 50 && Math.abs(fireCold - 32) < 1e-6, [fireHot, fireMid, fireCold]);
+      p.heatT = 60; p.warm = 50; g.updateStats(1); const heldMid = p.warm; p.warm = 70; g.updateStats(1); const heldHot = p.warm; p.warm = 20; g.updateStats(1); const heldCold = p.warm; p.heatT = 0;
+      ok('v0.9.207 甲3: with inner heat the night chill cannot take you below comfortable or any lower than you are (a hot body still cools to comfortable)', heldMid === 50 && heldHot < 70 && heldHot >= 50 && heldCold === 20, [heldMid, heldHot, heldCold]);
+      w.set(X, Y, '漠'); setDay(0.5); p.warm = 100; p.hp = 50; p.hurtT = 0; p.food = 100; p.sta = p.staMax; p.san = 100; p.heatT = 30; p.lastHit = null; p.poisonT = 0; g.updateStats(1); const hotHp = p.hp, cause = g.deathCause(); w.set(X, Y, '草'); p.heatT = 0;
+      ok('v0.9.207: at the top of the bar the heat costs 3 HP a second just like freezing (inner heat does not help), and dying there is heatstroke (熱)', Math.abs(hotHp - 47) < 1e-6 && cause === '熱', [hotHp, cause]);
+      (document.getElementById('toasts').innerHTML = ''); for (const m of (g.marks || []).slice()) g.unmark(m, true); p.warned.hot = false; p.hp = p.hpMax; setDay(0.5); p.warm = 90; g.updateStats(0.01); const hotToast = /熱得發昏/.test(toasts()); for (const m of (g.marks || []).slice()) g.unmark(m, true);
+      p.food = 100; p.sta = p.staMax; p.san = 100; p.warm = 95; p.warnLow = {}; g.warnEnabled = true; g.checkWarn(); const hotOpen = !document.getElementById('warn').classList.contains('hidden'), hotTitle = document.getElementById('warn-title').textContent; if (hotOpen) g.closeWarn();
+      p.warm = 5; p.warnLow = {}; g.checkWarn(); const coldOpen = !document.getElementById('warn').classList.contains('hidden'), coldTitle = document.getElementById('warn-title').textContent; if (coldOpen) g.closeWarn(); g.warnEnabled = false; p.warnLow = {};
+      ok('v0.9.207: past 85 a note says you are overheating; the bar warns from either side — far too hot pops 太熱, far too cold 太冷', hotToast && hotOpen && /太熱/.test(hotTitle) && coldOpen && /太冷/.test(coldTitle), [hotToast, hotTitle, coldTitle]);
+      const wb = document.querySelector('#vitals .bar.warm'), cls = (v) => { p.warm = v; g.hudSig = ''; g.updateHUD(); return [wb.classList.contains('tcold'), wb.classList.contains('thot')].join(); };
+      const c1 = cls(30), c2 = cls(70), c3 = cls(50), lab = document.getElementById('warmlabel').textContent, pv = +document.getElementById('warmfill').style.getPropertyValue('--p'), tick = getComputedStyle(wb, '::before').content;
+      const ring = document.documentElement.classList.contains('sd-ring'), ringOk = !ring || /from 180deg/.test(getComputedStyle(document.getElementById('warmfill')).backgroundImage);
+      ok('v0.9.207: the bar reads 溫, sits half full at comfortable with a notch in the middle, fills blue on the cold side and red on the hot side (the ring starts at the bottom so comfortable is at the top)', /溫/.test(lab) && Math.abs(pv - 0.5) < 1e-3 && tick !== 'none' && c1 === 'true,false' && c2 === 'false,true' && c3 === 'false,false' && ringOk, [lab, pv, tick, c1, c2, c3, ring, ringOk]);
+      g.save(); const sv = JSON.parse(localStorage.getItem('xieyi.live')); sv.player.warm = 80; delete sv.player.wv; g.load(sv); const conv = p.warm; sv.player.warm = 64; sv.player.wv = 2; g.load(sv); const kept = p.warm;
+      ok('v0.9.207: an old save’s warmth (0–100, higher was better) reads as the cold half of the new scale (80 → 40, full → comfortable); a new save keeps its temperature', conv === 40 && kept === 64 && p.wv === 2, [conv, kept, p.wv]);
+      Object.assign(p.worn, keepW.worn); p.meal = keepW.meal; w.set(X, Y, '草'); calm(); p.warm = 50; p.hp = Math.max(p.hp, 80); g.hudSig = ''; g.updateHUD();
+    }
     w.set(X, Y, '窟'); for (let i = 0; i < 6; i++) g.updateStats(0.5); const cd = g.viewDark(), dd0 = g.darkness();
     w.set(X, Y, '草'); for (let i = 0; i < 6; i++) g.updateStats(0.5);
     ok('v0.7: in a cave it is dark even at noon and light again outside (ghosts and beasts still go by the sun)', dd0 < 0.05 && cd > 0.8 && g.viewDark() < 0.1, [dd0, cd, g.viewDark()]);
@@ -3701,7 +3725,7 @@ const result = await page.evaluate(async () => {
     w.set(X + 2, Y, '窟'); const spi = g.ents.habitat('蛛', X + 2, Y, false); w.set(X + 2, Y, '丘'); const sna = g.ents.habitat('蛇', X + 2, Y, false); w.set(X + 2, Y, '漠'); const wol = g.ents.habitat('狼', X + 2, Y, true);
     ok('v0.7: spiders live in caves, snakes in dunes, and wolves roam the desert at night', spi && sna && wol, [spi, sna, wol]);
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) w.set(X + dx, Y + dy, w.base(X + dx, Y + dy));
-    g.removeItem('淡水瓶', 9); g.removeItem('玻璃瓶', 9); g.removeItem('黑曜石', 9); g.removeItem('木', 1); g.removeItem('麻', 1); p.x = p.rx = home0.x; p.y = p.ry = home0.y; calm(); p.food = 100; p.warm = 100;
+    g.removeItem('淡水瓶', 9); g.removeItem('玻璃瓶', 9); g.removeItem('黑曜石', 9); g.removeItem('木', 1); g.removeItem('麻', 1); p.x = p.rx = home0.x; p.y = p.ry = home0.y; calm(); p.food = 100; p.warm = 50;
     // 舊存檔：船停在長出來的新陸地上 → 挪到最近的海
     let ext = null; for (let r = 60; r < 125 && !ext; r++) for (let a = 0; a < 360 && !ext; a += 3) { const x = Math.round(Math.cos(a * Math.PI / 180) * r), y = Math.round(Math.sin(a * Math.PI / 180) * r); if (G.DB[G.oldTile(x, y, sd)].kind === 'water' && G.DB[G.oldTile(x, y + 1, sd)].kind === 'water' && G.DB[G.baseTile(x, y, sd)].kind !== 'water' && G.DB[G.baseTile(x, y + 1, sd)].kind !== 'water') ext = [x, y]; }
     const sv = window.World.loosen(JSON.parse(JSON.stringify(w.serialize()))); sv.ships = { [ext[0] + ',' + ext[1]]: { kind: '孤帆', hp: 100, skulls: [], repairs: 0, cells: [[ext[0], ext[1]], [ext[0], ext[1] + 1]] } }; sv.diff[ext[0] + ',' + ext[1]] = '舟'; sv.diff[ext[0] + ',' + (ext[1] + 1)] = '舟';
@@ -3737,11 +3761,11 @@ const result = await page.evaluate(async () => {
     g.wornWarm = () => false; g.torchLit = () => false; p.meal = null; p.caveK = 0;
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) { area.push([p.x + dx, p.y + dy, w.get(p.x + dx, p.y + dy)]); w.set(p.x + dx, p.y + dy, '草'); }
     const night = {}; setDay(0.02);
-    for (const k of ['story', 'easy', 'normal', 'hard']) { g.diff = D[k]; p.snowT = 0; p.stillT = 0; p.warm = 80; p.food = 95; p.san = 90; g.updateStats(1); night[k] = U.r4((80 - p.warm) * 240); }
-    ok('v0.9.102: a night outdoors (taken as half of 480 s) costs 20 / 50 / 70 / 100 warmth on 逍遙 / 初履 / 人間 / 宗師', Math.abs(night.story - 20) < 0.01 && Math.abs(night.easy - 50) < 0.01 && Math.abs(night.normal - 70) < 0.01 && Math.abs(night.hard - 100) < 0.01, night);
+    for (const k of ['story', 'easy', 'normal', 'hard']) { g.diff = D[k]; p.snowT = 0; p.stillT = 0; p.warm = 40; p.food = 95; p.san = 90; g.updateStats(1); night[k] = U.r4((40 - p.warm) * 240); }
+    ok('v0.9.102: a night outdoors (taken as half of 480 s) costs 10 / 25 / 35 / 50 temperature on 逍遙 / 初履 / 人間 / 宗師 (v0.9.207: half the old 20 / 50 / 70 / 100 warmth)', Math.abs(night.story - 10) < 0.01 && Math.abs(night.easy - 25) < 0.01 && Math.abs(night.normal - 35) < 0.01 && Math.abs(night.hard - 50) < 0.01, night);
     setDay(0.53); const drop = {}, gain = {};
-    for (const k of ['story', 'easy', 'normal', 'hard']) { g.diff = D[k]; p.awake = 0; g.sanAcc = 0; p.sta = p.staMax; p.food = 50; p.warm = 95; p.san = 50; g.updateStats(1); drop[k] = 50 - p.san;
-      g.sanAcc = 0; p.food = 95; p.warm = 95; p.sta = p.staMax; p.san = 50; g.updateStats(1); gain[k] = p.san - 50; }
+    for (const k of ['story', 'easy', 'normal', 'hard']) { g.diff = D[k]; p.awake = 0; g.sanAcc = 0; p.sta = p.staMax; p.food = 50; p.warm = 50; p.san = 50; g.updateStats(1); drop[k] = 50 - p.san;
+      g.sanAcc = 0; p.food = 95; p.warm = 50; p.sta = p.staMax; p.san = 50; g.updateStats(1); gain[k] = p.san - 50; }
     const want = (k) => 1 / 15 * g.ironDrain() * (D[k].sanK || 1) * 0.75 * (D[k].sanFast || 1);
     ok('v0.9.100: ease left to itself drains at 人間\'s old daily amount (×3/4 a second) and 15% faster still except on 逍遙 (about one point per 17 s; 逍遙 one per 40 s)', g.paceK() === 0.75 && ['story', 'easy', 'normal', 'hard'].every(k => Math.abs(drop[k] - want(k)) < 1e-4) && D.story.sanFast === 1 && D.easy.sanFast === 1.15 && D.hard.sanFast === 1.15, drop);
     ok('v0.9.100: …and settles back at the same pace on every difficulty (×3/4 a second)', gain.normal > 0 && Math.abs(gain.easy - gain.normal) < 1e-6 && Math.abs(gain.hard - gain.normal) < 1e-6 && Math.abs(gain.story - gain.normal) < 1e-6, gain);
@@ -4310,10 +4334,10 @@ const result = await page.evaluate(async () => {
     p.awake = 0; p.trial = { id: 'x' }; g.wakeTick(D * 0.1); const inTrial = p.awake; p.trial = null;
     p.awake = 0; p.fight = { id: '封豨', away: false }; g.wakeTick(D * 0.1); const inFight = p.awake; p.fight = { id: '封豨', away: true }; p.awake = 0; g.wakeTick(D * 0.1); const away = p.awake; p.fight = null;
     ok('…the first three days of a game do not count; after that a day awake counts in full, but inside a boss fight or a trial only four tenths (the 2.5× rule); walking out of the ground counts in full again', early === 0 && Math.abs(plain - 0.1) < 1e-3 && Math.abs(inTrial - 0.04) < 1e-3 && Math.abs(inFight - 0.04) < 1e-3 && Math.abs(away - 0.1) < 1e-3, { early, plain, inTrial, inFight, away });
-    const regen = (a) => { p.awake = a; p.dozeAt = w.time + 999; p.sta = 10; p.food = 95; p.warm = 95; const s0 = p.sta; g.updateStats(0.5); return p.sta - s0; };
+    const regen = (a) => { p.awake = a; p.dozeAt = w.time + 999; p.sta = 10; p.food = 95; p.warm = 50; const s0 = p.sta; g.updateStats(0.5); return p.sta - s0; };
     const r0 = regen(0), r2 = regen(4), r5 = regen(9);
     ok('…strength comes back 15% slower per step of the penalty (×2 → 70%, ×5 → 25%)', r0 > 0 && Math.abs(r2 / r0 - 0.7) < 0.02 && Math.abs(r5 / r0 - 0.25) < 0.02, { r0, r2, r5 });
-    const calm = (a) => { p.awake = a; p.dozeAt = w.time + 999; p.sta = p.staMax; p.food = 95; p.warm = 95; p.san = 50; g.updateStats(1); return p.san - 50; };
+    const calm = (a) => { p.awake = a; p.dozeAt = w.time + 999; p.sta = p.staMax; p.food = 95; p.warm = 50; p.san = 50; g.updateStats(1); return p.san - 50; };
     const c0 = calm(0), c1 = calm(3.2), c5 = calm(8);
     ok('…well fed and warm no longer settles the mind: sanity stops rising and slips (v0.9.100: ×1 about 1 per 70 s, ×5 about 1 per 14 s)', c0 > 0 && c1 < 0 && c5 < c1 && Math.abs(c5 + 5 / 60 * g.sanFastK()) < 1e-3, { c0, c1, c5 });
     p.awake = 3.5; p.dozeT = 0; p.dozeAt = w.time - 0.01; g.wakeTick(0.01); const dozing = p.dozeT > 0 && !g.canAct();
@@ -5072,19 +5096,20 @@ const result = await page.evaluate(async () => {
     ok('v0.9.73: standing still in snow, the cold near snow and being knocked out are written into the save (a reload used to reset them)', sp.stillT === 12.5 && sp.snowT === 7.25 && sp.knock === 3 && sp.stillX === p.x, { stillT: sp.stillT, snowT: sp.snowT, knock: sp.knock });
     g.diff = keep.diff; w.time = keep.t; p.noGhostUntil = keep.ng; p.hp = keep.hp; p.san = keep.san; p.food = keep.food; p.sta = keep.sta; p.bag = keep.bag; p.sel = keep.sel; g.barSig = ''; E.list = keep.list; p.hurtT = keep.hurtT; p.reviveT = keep.revive; p.x = p.rx = keep.x; p.y = p.ry = keep.y; p.fx = keep.fx; p.fy = keep.fy; E.px = p.x; E.py = p.y; g.paused = false; }
   // ============ v0.9.79：逍遙的飽暖力愜（使用者定，照建議）：餓、冷、愜意都掉得慢一半，力回得快一半，七成就算吃飽穿暖 ============
-  { const D = window.XIEYI.DIFF, keep = { diff: g.diff, food: p.food, warm: p.warm, sta: p.sta, san: p.san, hp: p.hp, vd: g.viewDark, awake: p.awake, warned: Object.assign({}, p.warned) };
+  { const D = window.XIEYI.DIFF, keep = { diff: g.diff, food: p.food, warm: p.warm, sta: p.sta, san: p.san, hp: p.hp, vd: g.viewDark, awake: p.awake, heatT: p.heatT, warned: Object.assign({}, p.warned) };
     ok('v0.9.80: 魄 eat a quarter less sanity on 逍遙 (3 a breath; 初履 and 人間 4, 宗師 5)', D.story.ghostSan === 3 && D.easy.ghostSan === 4 && D.normal.ghostSan === 4 && D.hard.ghostSan === 5, [D.story.ghostSan, D.easy.ghostSan, D.normal.ghostSan, D.hard.ghostSan]);
     ok('v0.9.79: only 逍遙 has the softer stats (hunger 0.5, warmth loss ×0.5, stamina ×1.5, sanity loss ×0.5, content at 70)', D.story.hunger === 0.5 && D.story.warmK === 0.5 && D.story.staK === 1.5 && D.story.sanK === 0.5 && D.story.content === 70 && ['easy', 'normal', 'hard'].every(k => !D[k].warmK && !D[k].staK && !D[k].sanK && !D[k].content));
     calm(); g.ents.list = g.ents.list.filter(e => e.tame || U_cheb(e, p) > 14); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) w.set(p.x + i, p.y + j, '草');
-    const run = (k, f) => { g.diff = D[k]; p.food = 60; p.warm = 60; p.sta = 40; p.san = 60; p.hp = p.hpMax; p.awake = 0; g.sanAcc = 0; if (f) f(); const b = { food: p.food, warm: p.warm, sta: p.sta, san: p.san }; g.updateStats(1); return { food: b.food - p.food, warm: b.warm - p.warm, sta: p.sta - b.sta, san: b.san - p.san }; };   // 不寐與每分鐘的鹿呦雀鳴不算進來
+    const run = (k, f) => { g.diff = D[k]; p.food = 60; p.warm = 40; p.heatT = 0;   // v0.9.207 熱氣會擋住往冷掉（前面吃過烤的）
+      p.sta = 40; p.san = 60; p.hp = p.hpMax; p.awake = 0; g.sanAcc = 0; if (f) f(); const b = { food: p.food, warm: p.warm, sta: p.sta, san: p.san }; g.updateStats(1); return { food: b.food - p.food, warm: b.warm - p.warm, sta: p.sta - b.sta, san: b.san - p.san }; };   // 不寐與每分鐘的鹿呦雀鳴不算進來
     g.viewDark = () => 1;   // 夜裡（暖往下掉）
     const S = run('story'), E = run('easy');
     g.viewDark = keep.vd;
     const r = (a, b) => b ? a / b : NaN;
-    ok('v0.9.79: one breath at night on 逍遙 vs 初履: stamina comes back 1.5×; v0.9.101: food 10 vs 40.32 a day; v0.9.102: the night\'s cold 20 vs 50 a night; v0.9.100: sanity (not content) drops half as fast without 初履\'s extra 15%', Math.abs(r(S.food, E.food) - 10 / 40.32) < 1e-3 && Math.abs(r(S.warm, E.warm) - 20 / 50) < 1e-3 && Math.abs(r(S.sta, E.sta) - 1.5) < 1e-3 && Math.abs(r(S.san, E.san) - 0.5 / 1.15) < 1e-3 && E.warm > 0 && E.san > 0, { S, E });
-    p.food = 75; p.warm = 75; p.sta = p.staMax * 0.75; g.diff = D.story; const cS = g.content(); g.diff = D.easy; const cE = g.content();
-    ok('v0.9.79: 飽暖力 at seven and a half tenths is content on 逍遙 (sanity comes back) but not on 初履 (needs nine)', cS && !cE, { cS, cE });
-    g.diff = keep.diff; p.food = keep.food; p.warm = keep.warm; p.sta = keep.sta; p.san = keep.san; p.hp = keep.hp; p.awake = keep.awake; p.warned = Object.assign(p.warned, keep.warned); }
+    ok('v0.9.79: one breath at night on 逍遙 vs 初履: stamina comes back 1.5×; v0.9.101: food 10 vs 40.32 a day; v0.9.102: the night\'s cold 10 vs 25 a night (v0.9.207 溫, was 20 vs 50 warmth); v0.9.100: sanity (not content) drops half as fast without 初履\'s extra 15%', Math.abs(r(S.food, E.food) - 10 / 40.32) < 1e-3 && Math.abs(r(S.warm, E.warm) - 20 / 50) < 1e-3 && Math.abs(r(S.sta, E.sta) - 1.5) < 1e-3 && Math.abs(r(S.san, E.san) - 0.5 / 1.15) < 1e-3 && E.warm > 0 && E.san > 0, { S, E });
+    p.food = 75; p.warm = 60; p.sta = p.staMax * 0.75; g.diff = D.story; const cS = g.content(); g.diff = D.easy; const cE = g.content();
+    ok('v0.9.79: 飽力 at seven and a half tenths with 溫 ten off comfortable (v0.9.207) is content on 逍遙 (sanity comes back) but not on 初履 (needs nine)', cS && !cE, { cS, cE });
+    g.diff = keep.diff; p.food = keep.food; p.warm = keep.warm; p.sta = keep.sta; p.san = keep.san; p.hp = keep.hp; p.awake = keep.awake; p.heatT = keep.heatT; p.warned = Object.assign(p.warned, keep.warned); }
   // ============ v0.9.72：逍遙的小魔王——下手九成、行動八成（使用者定） ============
   { const D = window.XIEYI.DIFF, E = g.ents, keep = { diff: g.diff, spd: E.miniSpd, hp: p.hp, san: p.san, fires: g.fires, warned: p.warned.falseFire, list: E.list.slice(), revive: p.reviveT };
     ok('v0.9.72: only 逍遙 cuts the 小魔王 down (damage 0.9, speed 0.8); a new game wires the speed into the creatures', D.story.miniDmg === 0.9 && D.story.miniSpd === 0.8 && ['easy', 'normal', 'hard'].every(k => !D[k].miniDmg && !D[k].miniSpd) && E.miniSpd === (g.diff.miniSpd || 1));
@@ -5790,10 +5815,10 @@ const result = await page.evaluate(async () => {
     ok('v0.9.15: snow does not douse an outdoor lamp (raining() is false in snow), rain still does', lampSnow === '燈' && lampRain !== '燈' && !(w.wx = 'snow', w.raining()) && w.snowing(), [lampSnow, lampRain]);
     // 雪天站著不動二十息：暖多掉、力不回反掉；動一動就重算
     (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = '');
-    p.warm = 60; p.sta = 50; p.heatT = 0; w.wx = 'rain'; p.stillX = p.x; p.stillY = p.y; p.stillT = 25; const w0 = p.warm; g.updateStats(1); const dRain = p.warm - w0, sRain = p.sta - 50;
-    p.warm = 60; p.sta = 50; w.wx = 'snow'; g.weatherTick(0.01); g.updateStats(1); const dSnow = p.warm - 60, sSnow = p.sta - 50, tSnow = toasts();
-    p.warm = 60; p.sta = 50; p.stillT = 5; g.updateStats(1); const dShort = p.warm - 60;
-    ok('v0.9.15: in snow, after standing still twenty breaths outdoors warmth drops faster and stamina drains instead of resting (a toast says so); before twenty it does not', dSnow < dRain - 0.9 && sSnow < 0 && sRain >= 0 && Math.abs(dShort - dRain) < 1e-6 && /站著挨凍/.test(tSnow), [dRain, dSnow, sRain, sSnow, dShort]);
+    p.warm = 40; p.sta = 50; p.heatT = 0; w.wx = 'rain'; p.stillX = p.x; p.stillY = p.y; p.stillT = 25; const w0 = p.warm; g.updateStats(1); const dRain = p.warm - w0, sRain = p.sta - 50;
+    p.warm = 40; p.sta = 50; w.wx = 'snow'; g.weatherTick(0.01); g.updateStats(1); const dSnow = p.warm - 40, sSnow = p.sta - 50, tSnow = toasts();
+    p.warm = 40; p.sta = 50; p.stillT = 5; g.updateStats(1); const dShort = p.warm - 40;
+    ok('v0.9.15: in snow, after standing still twenty breaths outdoors warmth drops faster and stamina drains instead of resting (a toast says so); before twenty it does not', dSnow < dRain - 0.45 && sSnow < 0 && sRain >= 0 && Math.abs(dShort - dRain) < 1e-6 && /站著挨凍/.test(tSnow), [dRain, dSnow, sRain, sSnow, dShort]);
     at(cx + 1, cy); g.weatherTick(0.01); const st1 = p.stillT; at(cx, cy); g.weatherTick(0.01);
     ok('v0.9.15: taking a step resets the stand-still clock', st1 === 0 && p.stillT === 0, [st1, p.stillT]);
     // 三十八格以內的屋子
@@ -6351,14 +6376,14 @@ const result = await page.evaluate(async () => {
     { const fx = ox + 1, fy = oy; p.bag = [{ n: '釜', c: 1 }, { n: '菽', c: 2 }, { n: '海水瓶', c: 1 }, { n: '黍', c: 3 }, { n: '淡水瓶', c: 1 }]; p.sel = 0; g.barSig = ''; g.openStove({ x: fx, y: fy });
       const chi = g.stovePot('豉') && g.count('豉') === 2 && g.count('玻璃瓶') === 1 && !p.bag.find(x => x.n === '豉').q;
       const wine = g.stovePot('黍酒') && g.count('黍酒') === 1 && g.count('玻璃瓶') === 1 && g.count('淡水瓶') === 0; g.closeStove();
-      p.warm = 50; p.san = 50; p.meal = null; p.sel = p.bag.findIndex(x => x.n === '黍酒'); const n0 = p.mealN || 0; g.useItem(); const drank = p.warm === 62 && p.san > 50 && g.count('玻璃瓶') === 2 && !g.mealOn() && (p.mealN || 0) === n0;
+      p.warm = 50; p.san = 50; p.meal = null; p.sel = p.bag.findIndex(x => x.n === '黍酒'); const n0 = p.mealN || 0; g.useItem(); const drank = p.warm === 56 && p.san > 50 && g.count('玻璃瓶') === 2 && !g.mealOn() && (p.mealN || 0) === n0;
       p.sideAt = undefined; p.sel = p.bag.findIndex(x => x.n === '豉'); g.useItem(); const side = p.sideAt === U.r4(w.time);
-      ok('v0.9.19: in the 釜, two 菽 and a bottle of sea water make two 豉 (bottle back) — a side dish for 調和; three 黍 and a bottle of fresh water brew a 黍酒 that keeps its bottle until drunk (飽、愜意、暖, not a buff meal)', chi && wine && drank && side, [chi, wine, drank, side]); }
+      ok('v0.9.19: in the 釜, two 菽 and a bottle of sea water make two 豉 (bottle back) — a side dish for 調和; three 黍 and a bottle of fresh water brew a 黍酒 that keeps its bottle until drunk (飽、愜意、溫 +6, not a buff meal)', chi && wine && drank && side, [chi, wine, drank, side]); }
     // 收尾
     for (const [k, v] of saved) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); w.crops.delete(k); w.fert.delete(k); }
     w.ver++; w.roomCache.clear(); w.houseCache.clear(); w.fenceCache.clear(); w.wildDay = -1; w.burn.clear && 0;
     U.trueRand = tr; p.bag = keepBag; p.sel = keepSel; p.meal = keepMeal; stand(keepX, keepY, keepFx, keepFy); g.barSig = ''; g.buildBag();
-    w.time = keepT; w.cropDay = -1; w.rainUntil = keepRain; w.nextRainAt = keepNext; p.food = 90; p.sta = p.staMax; p.warm = 90; p.san = 90; }
+    w.time = keepT; w.cropDay = -1; w.rainUntil = keepRain; w.nextRainAt = keepNext; p.food = 90; p.sta = p.staMax; p.warm = 50; p.san = 90; }
   // ============ v0.9.19 農書、教程、物候冊、晴耕雨讀；四珠合玄、閒遊、冰雹、吐槽 ============
   { const C = window.CAL, D = XIEYI.DAY, keepT = w.time, keepBag = p.bag, keepSel = p.sel, keepX = p.x, keepY = p.y, keepTut = p.tut, keepV = p.visits, keepF = p.firsts, keepW = p.wuhou, keepB = p.bosses, keepRed = p.redeemed, keepIdle = p.idle, keepGold = p.gold, tr = U.trueRand, keepRain = w.rainUntil, keepNext = w.nextRainAt, keepWx = w.wx;
     const $ = (id) => document.getElementById(id), key = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })), Xfer_open = () => XIEYI.Xfer.isOpen();
@@ -8661,7 +8686,7 @@ try {
         const hid = tk.style.visibility === 'hidden' && !!(g.talkScene && g.talkScene.wait);
         for (let i = 0; i < 4; i++) await frame();
         out.wait = { hid, after: tk.style.visibility === '' && tk.classList.contains('scene') && !!(g.talkScene && g.talkScene.at) }; close(); await frame();
-        g.showWarn([['hp', '命'], ['food', '飽'], ['warm', '暖']]); await frame(); await sleep(60);
+        g.showWarn([['hp', '命'], ['food', '飽'], ['warm', '溫']]); await frame(); await sleep(60);
         const wb = V(document.querySelector('#warn > .panel')), [mx6, my6] = me(), wt = document.getElementById('warn-text'); out.warn3 = { inScr: inScr(wb), me: has(wb, mx6, my6), btn: inScr(V(document.getElementById('warn-ok'))), over: wt.scrollHeight - wt.clientHeight }; g.closeWarn(); await frame();
         g.askSea({ cells: [[p.x + 2, p.y]], kind: '孤帆', ship: '孤帆' }, { x: p.x + 2, y: p.y }); await frame(); await sleep(60);
         const st = document.getElementById('seaask-text'); out.sea = { btn: ['seaask-go', 'seaask-no'].every(id => inScr(V(document.getElementById(id)))), over: st.scrollHeight - st.clientHeight }; g.closeSea(); await frame();
@@ -9037,7 +9062,7 @@ try {
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
         const me = () => { const t = g.meRect(); return [t.left + t.size / 2, t.top + t.size / 2]; };
         g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); await frame();
-        const B = [['hp', '命'], ['food', '飽'], ['warm', '暖'], ['sta', '力'], ['san', '愜意']], wt = document.getElementById('warn-text'), st = document.getElementById('seaask-text'), three = [], sea = [];
+        const B = [['hp', '命'], ['food', '飽'], ['warm', '溫'], ['sta', '力'], ['san', '愜意']], wt = document.getElementById('warn-text'), st = document.getElementById('seaask-text'), three = [], sea = [];
         for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) for (let k = j + 1; k < 5; k++) {   // 五條裡任三條，十種
           g.showWarn([B[i], B[j], B[k]]); await frame(); await sleep(40);
           const wb = V(document.querySelector('#warn > .panel')), [mx, my] = me();
@@ -9077,7 +9102,7 @@ try {
           for (let k = 0; k < a.pages; k++) { g.askShow(k); await frame(); const [mx, my] = me(), last = k === a.pages - 1, row = pn.querySelector(':scope > .row:not(.askpager)'), pr = pn.querySelector(':scope > .askpager');
             out.list.push({ over: Math.max(box.scrollHeight - box.clientHeight, pn.scrollHeight - pn.clientHeight), inScr: inScr(V(pn)), me: has(V(pn), mx, my), fs: parseFloat(getComputedStyle(tx).fontSize), ok: last ? (pr.classList.contains('hidden') && (!row || (!row.classList.contains('hidden') && [...row.querySelectorAll('button:not(.hidden)')].every(b => inScr(V(b)))))) : (!pr.classList.contains('hidden') && (!row || row.classList.contains('hidden')) && inScr(V(pr.querySelector('button'))) && pr.querySelector('.askpage').textContent.replace(/\s/g, '').replace('／', '/') === (k + 1) + '/' + a.pages) }); }
           g.askShow(0); await frame(); return out; };
-        const B5 = [['hp', '命'], ['food', '飽'], ['warm', '暖'], ['sta', '力'], ['san', '愜意']], out = { W, H };
+        const B5 = [['hp', '命'], ['food', '飽'], ['warm', '溫'], ['sta', '力'], ['san', '愜意']], out = { W, H };
         g.showWarn(B5); await frame(); out.warn = await walk('warn', 'warn-text');
         if (g.askPg) { kd('Enter'); out.warn.enter = g.askPg && g.askPg.pg; kd('ArrowLeft'); out.warn.left = g.askPg && g.askPg.pg; for (let i = 0; i < 6; i++) kd('Enter'); out.warn.guard = g.warnOpen; await sleep(360); kd('Enter'); out.warn.closed = !g.warnOpen; }
         g.closeWarn(); await frame();
