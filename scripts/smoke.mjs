@@ -1757,9 +1757,10 @@ const result = await page.evaluate(async () => {
       ok('v0.9.79: once axis 0 moves the left stick walks, and from then on the hat is the d-pad\'s other uses (east zooms in instead of stepping)', p.x > sx && p.x === hx && zin === Math.min(56, tile0 + 4) && /左搖桿：讀得到/.test(PAD.readout()) && /左搖桿 走/.test(document.getElementById('keys').textContent), { walked: p.x - sx, hx, now: p.x, tile0, zin }); }
       { // v0.9.80：使用者那支（十字鍵是帽子軸、RS 是鍵 11）：按 RS 換成選裝備，帽子往東換下一格、人不動；再按回到走路
         ground(); const keepB = p.bag, keepS = p.sel; p.bag = [{ n: '木', c: 1 }, { n: '石', c: 1 }, { n: '草', c: 1 }]; p.sel = 0; g.barSig = ''; g.buildBag();
-        bt(0, 11, true); await sleep(160); bt(0, 11, false); await sleep(140); const x0 = p.x;
-        N.axes[9] = -0.4286; await sleep(160); N.axes[9] = 1.2857; await sleep(140); const s1 = p.sel, eq = PAD.equip;
-        bt(0, 11, true); await sleep(160); bt(0, 11, false); await sleep(140);
+        g.padFoeNear = () => false;   // v0.9.207 補：近處晃來兇物時 RS 是打、不是換（v0.9.136）——這一項只量換；按住、帽子都等到成立才放（原本固定等 160 毫秒）
+        bt(0, 11, true); await until(() => PAD.equip, 1500); await gate(60); bt(0, 11, false); await gate(60); const x0 = p.x;
+        N.axes[9] = -0.4286; await until(() => p.sel === 1, 1500); N.axes[9] = 1.2857; await gate(60); const s1 = p.sel, eq = PAD.equip;
+        bt(0, 11, true); await until(() => !PAD.equip, 1500); await gate(60); bt(0, 11, false); await gate(60); delete g.padFoeNear;
         ok('v0.9.80: on the third-party Switch 2 pad (hat d-pad, RS = button 11) RS switches to choosing gear and the hat east steps the bag slot without walking; RS again goes back', eq && s1 === 1 && p.x === x0 && !PAD.equip, { eq, s1, dx: p.x - x0 });
         p.bag = keepB; p.sel = keepS; g.barSig = ''; g.buildBag(); }
     { const V = mk(1, 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', 'standard', 17, 4), cur0 = PAD.cur;
@@ -1777,7 +1778,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.74: 教一遍 (six steps) learns the stick axes (4 right, 3 down) and A B X Y (2 3 0 1), and stores them for that pad', /1／6/.test(m1) && !!m && JSON.stringify(m.lx) === '[4,1]' && JSON.stringify(m.ly) === '[3,1]' && m.a === 2 && m.b === 3 && m.x === 0 && m.y === 1, { m1, m });
       bt(0, 3, true); await sleep(90); bt(0, 3, false); await sleep(120);
       ok('v0.9.74: after learning, the learned B (button 3) closes the 手柄 page', hidden('padset'));
-      ground(); const x0 = p.x; N.axes[4] = 0.95; await sleep(600); N.axes[4] = 0; await sleep(120);
+      ground(); const x0 = p.x; N.axes[4] = 0.95; await until(() => p.x > x0, 2500); N.axes[4] = 0; await gate(120);   // v0.9.207 補：等到真的走了才放（原本固定推 600 毫秒，一幀拖長就走不到一格）
       ok('v0.9.74: the learned stick axis walks', p.x > x0, p.x - x0);
       PAD.openPadset(); await sleep(60); document.getElementById('padset-reset').click(); PAD.closePadset();
       ok('v0.9.74: 改回預設 forgets what was learned', !(JSON.parse(localStorage.getItem('xieyi.pad2') || '{}').pads || {})[N.id]);
@@ -2326,7 +2327,7 @@ const result = await page.evaluate(async () => {
     ok('v0.6.6: clicking a tree five east stops on the nearest of its eight neighbours (four east), facing it — not on it', p.x === X + 4 && p.y === Y && faces(X + 5, Y), [p.x - X, p.y - Y, p.fx, p.fy]);
     w.set(X + 5, Y, '草'); p.x = p.rx = X; p.y = p.ry = Y; await goTo(X + 5, Y - 2);
     ok('v0.7.1: clicking open ground (a grass tile) walks right onto it', p.x === X + 5 && p.y === Y - 2 && !g.path, [p.x - X, p.y - Y]);
-    ok('v0.7.1: what counts as open ground: bare ground, paper, grass, 棧 and steps — not swamp, trees, rock or a tile with a creature on it', (() => { const t = (ch) => { w.set(X - 8, Y - 8, ch); return g.openGround(X - 8, Y - 8); }; const res = ['白', '土', '沙', '路', '草', '花', '棧', '階', '漠'].every(t) && !['沼', '木', '林', '山', '石', '磚', '門'].some(t); w.set(X - 8, Y - 8, '草'); const cow = g.ents.add('牛', X - 8, Y - 8, { moveT: 99, calm: 99 }); const occ = g.openGround(X - 8, Y - 8); g.ents.remove(cow); return res && !occ; })());
+    ok('v0.7.1: what counts as open ground: bare ground, paper, grass, 棧 and steps — not swamp, trees, rock or a tile with a creature on it', (() => { const L0 = g.ents.list; g.ents.list = L0.filter(e => !g.ents.covers(e, X - 8, Y - 8));   /* v0.9.207 補：留著的龍、鷹剛好站在量的那一格就會錯；這一段同步跑完、中間沒有一幀，量完放回去 */ const t = (ch) => { w.set(X - 8, Y - 8, ch); return g.openGround(X - 8, Y - 8); }; const res = ['白', '土', '沙', '路', '草', '花', '棧', '階', '漠'].every(t) && !['沼', '木', '林', '山', '石', '磚', '門'].some(t); w.set(X - 8, Y - 8, '草'); const cow = g.ents.add('牛', X - 8, Y - 8, { moveT: 99, calm: 99 }); const occ = g.openGround(X - 8, Y - 8); g.ents.remove(cow); g.ents.list = L0; return res && !occ; })());
     p.x = p.rx = X; p.y = p.ry = Y; for (let dy = -3; dy <= 3; dy++) w.set(X + 3, Y + dy, '磚');   // 一道南北向的磚，擋在東邊
     const path = g.findPath(X + 6, Y), last = path && path[path.length - 1];
     ok('v0.6.5: clicking a tile behind a wall finds a way round it (never through the bricks), ending beside the tile', !!path && path.length >= 6 && path.every(([x, y]) => w.get(x, y) !== '磚' && !(x === X + 6 && y === Y)) && U.cheb(last[0], last[1], X + 6, Y) === 1, path && path.length);
