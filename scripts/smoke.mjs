@@ -1201,8 +1201,8 @@ const result = await page.evaluate(async () => {
     clr(); const pc = g.toast('戰績', '人間 · 大魔王 +40% · 白虎護駕'), nb = pc.querySelector('.nobr');
     ok('v0.9.173 (user: a number and its percent sign must not be split): “+40%” is kept on one line', !!nb && nb.textContent === '+40%' && getComputedStyle(nb).whiteSpace === 'nowrap' && getComputedStyle(nb).display === 'inline', nb && nb.textContent);
     clr(); const tm = g.toast('會留著', '停著不倒數', 300); g.paused = true; await sleep(700);
-    const kept = tm.isConnected && !tm.classList.contains('out'); g.paused = false; await until(() => !tm.isConnected, 3000);
-    ok('v0.9.173: a slip counts game time — paused it stays, running again it fades on time', kept && !tm.isConnected, kept);
+    const kept = tm.isConnected && !tm.classList.contains('out'); g.paused = false; await until(() => !tm.isConnected, 8000);   // v0.9.206 補穩：等它收掉，上限八息（原本三息；電腦忙時幾幀就超過三息，正式庫上線時錯過一回）
+    ok('v0.9.173: a slip counts game time — paused it stays, running again it fades on time', kept && !tm.isConnected, { kept, halted: g.halted, paused: g.paused, panel: g.panelOpen() });
     clr(); document.documentElement.classList.add('rot'); const rt = g.toast('轉橫', '手機轉橫也擺進畫面'); document.documentElement.classList.remove('rot');
     ok('v0.9.174: a phone turned sideways (html.rot) gets the slip in the scene too, not the old column at the top (where it lands is checked on real phones further down)', rt.parentNode === document.getElementById('marks'));
     clr(); const pz = g.toast('冷', 'warmth drops 25% faster'), pn = pz.querySelector('.nobr');
@@ -1446,15 +1446,16 @@ const result = await page.evaluate(async () => {
       p.bag = keep.bag; p.sel = keep.sel; p.tools = keep.tools; p.tool = keep.tool; g.barSig = ''; g.buildBag(); g.msgUntil = 0; }   // 換武器農具的「手持……」會蓋住提示列 2.4 息，下一項要讀提示列
     { // v0.9.141 使用者定：手柄按住 L1 R1 再按 Y 是扔；扔多少撥右搖桿（左右一個、上下十個），A 扔、B 不扔；L1 R1 一起按著放開不換物品
       const tapS = async (k) => { bt(0, k, true); await gate(160); bt(0, k, false); await gate(140); };
+      const flick = async (ax, v) => { const k0 = g.toss && g.toss.k; X.axes[ax] = v; await until(() => !g.toss || g.toss.k !== k0, 2000); X.axes[ax] = 0; await gate(160); return g.toss && g.toss.k; };   // v0.9.206 補穩：撥到數真的變了才放（最多兩息），放開以後至少隔兩次重畫——原本固定撥 0.22 息，電腦忙時一幀拖過那 0.22 息就沒讀到（正式庫上線時往上撥那一下錯過一回）
       ground(); const keep = { bag: p.bag, sel: p.sel }; p.bag = [{ n: '木', c: 30 }, { n: '石', c: 5 }]; g.barSig = ''; g.buildBag(); p.sel = p.bag.findIndex(s => s.n === '木');
       const tossed0 = w.tossed.size;
-      bt(0, 4, true); bt(0, 5, true); await sleep(200); await tapS(3); const open = !!g.toss && !hidden('toss'), n0 = g.toss && g.toss.n, k0 = g.toss && g.toss.k;
-      bt(0, 4, false); bt(0, 5, false); await sleep(200);
-      X.axes[2] = -1; await sleep(220); X.axes[2] = 0; await sleep(160); const k1 = g.toss && g.toss.k;
-      X.axes[3] = 1; await sleep(220); X.axes[3] = 0; await sleep(160); const k2 = g.toss && g.toss.k;
-      X.axes[3] = -1; await sleep(220); X.axes[3] = 0; await sleep(160); const k3 = g.toss && g.toss.k;
+      bt(0, 4, true); bt(0, 5, true); await gate(200); await tapS(3); const open = !!g.toss && !hidden('toss'), n0 = g.toss && g.toss.n, k0 = g.toss && g.toss.k;
+      bt(0, 4, false); bt(0, 5, false); await gate(200);
+      const k1 = await flick(2, -1);
+      const k2 = await flick(3, 1);
+      const k3 = await flick(3, -1);
       await tapS(1); const kept = !g.toss && hidden('toss') && g.count('木') === 30 && w.tossed.size === tossed0 && p.bag[p.sel] && p.bag[p.sel].n === '木';
-      bt(0, 4, true); bt(0, 5, true); await sleep(200); await tapS(3); bt(0, 4, false); bt(0, 5, false); await sleep(200); X.axes[2] = -1; await sleep(220); X.axes[2] = 0; await sleep(160);
+      bt(0, 4, true); bt(0, 5, true); await gate(200); await tapS(3); bt(0, 4, false); bt(0, 5, false); await gate(200); await flick(2, -1);
       const kA = g.toss && g.toss.k; await tapS(0); await gate(360); await tapS(0); const thrown = !g.toss && kA > 0 && kA < 30 && g.count('木') === 30 - kA && w.tossed.size === tossed0 + 1;   // 畫面很慢時一幀會拖過放開搖桿的那一下，多連調一兩下；照扔前實際的數驗
       ok('v0.9.141 (user): on a pad, hold L1 and R1 and press Y to discard the selected bag slot; the right stick sets how many (← one less, ↓ ten less, ↑ ten more), B keeps it all and A discards (v0.9.205: A twice — once to arm, once to confirm); letting go of L1 R1 does not switch item',
         open && n0 === '木' && k0 === 30 && k1 >= 27 && k1 <= 29 && k2 >= 1 && k2 <= k1 - 10 && k3 >= Math.min(30, k2 + 10) && kept && thrown, { open, n0, ks: [k0, k1, k2, k3], kept, thrown, kA, wood: g.count('木') });
@@ -2261,7 +2262,7 @@ const result = await page.evaluate(async () => {
     ok('v0.6.4: fog stays out of a walled room of 45 tiles or less (5×5 = 25), but drifts into a bigger one (7×7 = 49)', inSmall === 0 && inBig > 10, [inSmall, inBig]);
     w.removeFog(f7.id); room(4); for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) w.set(fx + dx, fy + dy, w.base(fx + dx, fy + dy));
     const fg = w.addFog(null, w.time + DAY, false, window.World.newFogShape(18), [p.x - 6.5, p.y + 0.5]);
-    await sleep(100); const seen = g.renderer.fogSeen.has(fg.id) && (fg._cov || []).length > 0;
+    await until(() => g.renderer.fogSeen.has(fg.id) && (fg._cov || []).length > 0, 3000); const seen = g.renderer.fogSeen.has(fg.id) && (fg._cov || []).length > 0;   // v0.9.206 補穩：等畫到為止（原本固定等 0.1 息，電腦忙時一幀就超過）
     w.removeFog(fg.id); await until(() => fg._fade < 1 || !g.renderer.fogSeen.has(fg.id), 1500); const fading = g.renderer.fogSeen.has(fg.id) && fg._fade < 1;   // 等到有一幀開始淡（慢的機器一幀可能超過八十毫秒）；淡完要一息
     ok('v0.6.4: the renderer draws the fog from its coverage, and a fog that is gone fades out instead of vanishing', seen && fading, [seen, fading]); }
   // ============ v0.6.5：霧障爬山渡海、繞著小屋走；魄煙滅長膽氣、燈帽少兩息；神兵修理是鎢鋼的兩倍 ============
@@ -5543,11 +5544,11 @@ const result = await page.evaluate(async () => {
     p.scrolls = sc0; p.xuanjia = xj0; p.jingFor = jf0; g.save(); }
   // ============ v0.8.30 使用者定：面板一打開遊戲就停（製作、地圖、見聞錄……），關上才接著走 ============
   { const res = []; for (const [open, close] of [[() => g.toggleCraft(), () => g.toggleCraft()], [() => g.toggleMap(), () => g.toggleMap()], [() => g.toggleJournal(), () => g.toggleJournal()]]) {
-      open(); const t0 = w.time, up = g.panelOpen(); await sleep(250); const still = w.time === t0; close(); await sleep(120); res.push(up && still && w.time > t0 && !g.panelOpen()); }
+      open(); const t0 = w.time, up = g.panelOpen(); await gate(250); const still = w.time === t0; close(); await until(() => w.time > t0 && !g.panelOpen(), 3000); res.push(up && still && w.time > t0 && !g.panelOpen()); }   // v0.9.206 補穩：停著那段至少隔兩次重畫；關上以後等鐘走了才驗（原本固定等 0.12 息）
     ok('v0.8.30: with the craft panel, the big map or the journal open the game stands still; closed, it goes on', res.every(Boolean), res);
     // v0.9.4 使用者定：開著任何介面時連畫面也停住（雨絲、水光、火苗、字的晃動），HUD 上一閃一閃的也停
     const an = []; for (const [open, close] of [[() => g.toggleCraft(), () => g.toggleCraft()], [() => g.toggleMap(), () => g.toggleMap()], [() => { const t = { x: p.x + 1, y: p.y }; w.set(t.x, t.y, '灶'); g.openStove(t); }, () => { document.getElementById('stove').classList.add('hidden'); w.set(p.x + 1, p.y, w.base(p.x + 1, p.y)); }], [() => g.togglePause(), () => g.togglePause()]]) {
-      open(); await sleep(120); const a0 = g.animT, cls = document.body.classList.contains('halted'); await sleep(250); const still = g.animT === a0; close(); await sleep(150); an.push(cls && still && g.animT > a0 && !document.body.classList.contains('halted')); }
+      open(); await until(() => document.body.classList.contains('halted'), 2000); const a0 = g.animT, cls = document.body.classList.contains('halted'); await gate(250); const still = g.animT === a0; close(); await until(() => g.animT > a0 && !document.body.classList.contains('halted'), 3000); an.push(cls && still && g.animT > a0 && !document.body.classList.contains('halted')); }   // v0.9.206 補穩：等 halted 掛上、拿掉為止（原本固定等 0.12、0.15 息，正式庫上線時關上以後 0.15 息內還沒走過一幀）
     ok('v0.9.4: with any panel open (craft, big map, stove) or paused, the drawing clock stands still too — and the HUD flashes pause; closed, it all moves again', an.every(Boolean), an); }
   // ============ v0.8.27：神兵一樣一把——世上還有一把（身上、囊裡、櫃裡、荷包裡）就不能再鑄 ============
   { const r = G.RECIPES.find(x => x.out === '九閽鳴雷'), bag0 = p.bag, cour0 = p.cour; p.cour = 1e6; p.bag = [{ n: '九閽鳴雷', c: 1, dur: 199 }]; g.msgText = '';
