@@ -22,8 +22,8 @@
 
   // ---------- 東西 ----------
   const add = (k, o) => { if (!ITEMS[k]) ITEMS[k] = Object.assign({ ch2: true }, o); };
-  add('烤菌', { s: 22, kind: 'food', food: { eat: 24, warm: 6, side: true },
-    flavor: '灶上烤的菌。飽 +24、暖 +6。紙背吃得最多的就是這個。', enFlavor: 'Fungus grilled on a stove. Food +24, warmth +6. The staple of the back of the paper.', jaFlavor: '竈で焼いた茸。飽 +24、暖 +6。紙の裏でいちばんよく食べるのがこれ。' });
+  add('烤菌', { s: 22, kind: 'food', food: { eat: 24, warm: 3, side: true },   // v0.10.122 溫：原本暖 +6，折成溫 +3（只暖到舒適偏暖）
+    flavor: '灶上烤的菌。飽 +24、溫 +3。紙背吃得最多的就是這個。', enFlavor: 'Fungus grilled on a stove. Food +24, temperature +3. The staple of the back of the paper.', jaFlavor: '竈で焼いた茸。飽 +24、温 +3。紙の裏でいちばんよく食べるのがこれ。' });
   add('土伯角', { s: 17, kind: 'item',
     flavor: '土伯的角。〈招魂〉「其角觺觺些」。熬軟了壓得薄，透光——明角燈的燈罩就是這樣做的。',
     enFlavor: 'A Tubo’s horn. “Its horns are sharp, sharp” (Summons of the Soul). Boiled soft and pressed thin, it lets light through: that is how a horn lantern’s shade is made.',
