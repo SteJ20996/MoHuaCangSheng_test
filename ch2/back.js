@@ -733,7 +733,7 @@
         }
         return best;
       },
-      coldK() { return root.CH2_LIFE ? root.CH2_LIFE.coldK(g) : 1; },   // v0.10.17 game.js 的暖問這裡：紙背穿玄裘，冷再減一半
+      coldK() { return root.CH2_LIFE ? root.CH2_LIFE.coldK(g) : 1; },   // v0.10.17 game.js 的暖問這裡：紙背穿玄裘，冷再減一半（v0.10.122 暖改溫，往冷那一邊照乘）
       sourcesOf(n) { return root.CH2_LIFE ? root.CH2_LIFE.sourcesOf(g, n) : []; },   // v0.10.17 製作欄的材料連結問這裡：紙背採得到、斃了掉的
       lightK() { if (!g.under()) return 1; return (this.shadeK || 1) * (root.CH2_CORNERS ? root.CH2_CORNERS.lightK(this, g) : 1); },   // v0.10.22 多乘狐燈；v0.10.51 玄狐不再掃暗你的燈
       lightMin() { return g.under() && root.CH2_CORNERS ? root.CH2_CORNERS.lightMin(this, g) : 0; },   // v0.10.22 game.js 的 lightRadius() 至少這麼亮：狐燈在旁邊，燈帽滅了也照得到   // game.js 的 lightRadius() 乘這個（v0.10.10 多乘背陽）

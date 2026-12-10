@@ -2313,3 +2313,30 @@ html.hud2.hud2-m:not(.layedit) #topright .hudbtns { z-index: 30; position: relat
 html.hud2.hud2-m:not(.layedit) #hud, html.hud2.hud2-w:not(.layedit) #hud { z-index: 41; }   /* 攤開的那幾息浮在觸控鈕（#touchpad 40）上面：觸控鈕是照收起來的樣子排的，攤開的那一排可能壓到情境小鈕，點得到攤開的那一顆才算數 */
 html.hud2:not(.layedit) #status .cal, html.hud2:not(.layedit) #status .st-x { display: none; }
 html.sd #pause-hud2-row { order: 14; }
+/* v0.9.207 使用者定：暖改「溫」（docs/DAILY.md〈二百八十四〉）——溫條照溫度填（0 到 100），正中一道刻痕是舒適；
+   冷的那一邊填藍、熱的那一邊填朱（game.js 照 p.warm 在 .bar.warm 上掛 .tcold／.thot），舒適時是原本的赭；
+   熱氣（.heat）不再寫「熱 40」，改成條底泛暖光（衣甲不再被擠開）；暑（.shu）是條外一圈朱色虛線。秒數寫在指著時的提示（title）。
+   電腦的圈環從正下方起、順時針走：左半是冷、正上方是舒適、右半是熱。手機的橫條上，名字與數就寫在條上、正中剛好是兩者之間，刻痕只在上下緣各露一小截，不穿過字。 */
+.bar.warm::before { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 2px; margin-top: -1px; background: rgba(28,26,23,.82); border-radius: 1px; pointer-events: none; z-index: 1; }
+.bar.warm.tcold > div { background: linear-gradient(180deg, #7d9dbf, #3f6286); }
+.bar.warm.thot > div { background: linear-gradient(180deg, #d9543a, #962a18); }
+html.sd .bar.warm.tcold > div { background: linear-gradient(180deg, #6f90b3, #3d5e82); }
+html.sd .bar.warm.thot > div { background: linear-gradient(180deg, #c8442e, #8f2716); }
+html #vitals .bar.warm.heat, html:root #vitals .bar.warm.heat { background: rgba(246,190,118,.62); }
+html #vitals .bar.warm.shu, html:root #vitals .bar.warm.shu { outline: 1.5px dashed rgba(180,57,42,.9); outline-offset: 2px; }
+@media (max-height: 500px) {
+  html:root #vitals .bar.warm::before { left: 50%; right: auto; top: 0; bottom: 0; width: 2px; height: auto; margin: 0 0 0 -1px; background: linear-gradient(rgba(28,26,23,.82) 0 5px, transparent 5px calc(100% - 5px), rgba(28,26,23,.82) calc(100% - 5px)); }
+}
+html.rot #vitals .bar.warm::before { left: 50%; right: auto; top: 0; bottom: 0; width: 2px; height: auto; margin: 0 0 0 -1px; background: linear-gradient(rgba(28,26,23,.82) 0 5px, transparent 5px calc(100% - 5px), rgba(28,26,23,.82) calc(100% - 5px)); }
+@media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) {
+  html:not(.rot) #vitals .bar.warm::before { left: 50%; right: auto; top: 0; bottom: 0; width: 2px; height: auto; margin: 0 0 0 -1px; background: linear-gradient(rgba(28,26,23,.82) 0 5px, transparent 5px calc(100% - 5px), rgba(28,26,23,.82) calc(100% - 5px)); }
+}
+@media (pointer: fine) {
+  html.sd.sd-hbar:not(.rot) #vitals .bar.warm::before { left: 50%; right: auto; top: -3px; bottom: -3px; width: 2px; height: auto; margin: 0 0 0 -1px; }
+  html.sd.sd-hbar:not(.rot) #vitals .bar.warm.heat { background: rgba(246,190,118,.55); }
+  html.sd.sd-ring:not(.rot) #vitals .bar.warm > div { background: conic-gradient(from 180deg, var(--rc, #4a4238) calc(var(--p, 0.3) * 360deg), rgba(28,26,23,.13) 0); }
+  html.sd.sd-ring:not(.rot) #vitals .bar.warm.tcold { --rc: #4f7398; }
+  html.sd.sd-ring:not(.rot) #vitals .bar.warm.thot { --rc: #a8321a; }
+  html.sd.sd-ring:not(.rot) #vitals .bar.warm::before { left: 50%; right: auto; top: -3px; bottom: auto; width: 2px; height: 11px; margin: 0 0 0 -1px; z-index: 2; }
+  html.sd.sd-ring:not(.rot) #vitals .bar.warm.heat { background: rgba(250,212,158,.96); }
+}
