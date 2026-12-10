@@ -366,8 +366,8 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 全部卡在 Onboarding（入職、稅務、KYC，最長 30 個工作天）審完、拿到 App ID 上。下面分「現在就做」「拿到 App ID 當天」「送審前」「新品節前」四段，每一條寫誰做（我＝遊戲與文件、你＝帳號與後台）。
 
 ### A. 現在就能做（不用等 App ID）
-- [ ] A1（你）商店頁文案：Short Description、About This Game，繁中、簡中各一份。網站的介紹頁可以當底稿。
-- [ ] A2（你＋我）**商店圖**：Header、Small、Main、Vertical 膠囊圖，Library 的 Capsule／Hero／Logo（4.2 的尺寸）；截圖至少五張、**1920×1080 以上**；深色底用的標誌（現在的都是墨色畫在透明底上）。**2026-11-20 收進 `assets/steam/`**（細目與哪些是定稿見那裡的 README）：Header（夜裡一盞燈）、Main（蜃字與孤帆）、頁面背景與 Library Hero（使用者的高處海景）使用者看過說可以；Small、Vertical、Library Capsule、Library Logo、Main 的繁中版是候選；截圖九張是遊戲引擎畫的實機畫面，1920×1080 JPG 共 6.5MB（15MB 以內）。還缺：Header 的中文版、海景 3840 寬以上的原圖（現在的 Hero 是放大 2.3 倍）。**2026-12-06 對過**：截圖九張是 11-20 照當時的介面拍的；v0.9.190 畫風搬進遊戲以後（紅印挪到左下角、電腦的五維改成一排圈環），截圖裡的介面跟現在不一樣，**送審前要照現在的介面重拍**（我）；當時的擷取腳本沒收進庫，重拍時連腳本一起收進 `assets/steam/`。
+- [ ] A1（你）商店頁文案：Short Description、About This Game，繁中、簡中各一份。網站的介紹頁可以當底稿。**2026-12-10 起草了繁中、簡中、英文、日文四份**（`assets/steam/copy/`，Steam 的 BBCode，事實都對過原始碼）：等你改，定了照語言貼進 Steamworks。
+- [ ] A2（你＋我）**商店圖**：Header、Small、Main、Vertical 膠囊圖，Library 的 Capsule／Hero／Logo（4.2 的尺寸）；截圖至少五張、**1920×1080 以上**；深色底用的標誌（現在的都是墨色畫在透明底上）。**2026-11-20 收進 `assets/steam/`**（細目與哪些是定稿見那裡的 README）：Header（夜裡一盞燈）、Main（蜃字與孤帆）、頁面背景與 Library Hero（使用者的高處海景）使用者看過說可以；Small、Vertical、Library Capsule、Library Logo、Main 的繁中版是候選；截圖九張是遊戲引擎畫的實機畫面，1920×1080 JPG 共 6.5MB（15MB 以內）。還缺：Header 的中文版、海景 3840 寬以上的原圖（現在的 Hero 是放大 2.3 倍）。**2026-12-10 截圖九張照 v0.9.207 的介面重拍了**（正式版、一格 56 點，JPG 共 5.7MB），擷取腳本收進 `assets/steam/capture-shots.mjs`；之後介面再大改，送審前照那支腳本重拍。
 - [ ] A3（你，v0.9.75 使用者說自己測）桌面版的匯出、寫生、`/` 截圖：殼裡退回 `<a download>`，`desktop/main.js` 沒處理 `will-download`。Electron 預設多半會跳另存新檔，請在 Windows 實機各按一次，看有沒有跳出存檔視窗、檔名對不對、中文檔名有沒有亂碼；不對告訴我再補。（2026-12-06 對過：`desktop/main.js` 還是沒處理 `will-download`。）
 - [ ] A4（你）**權利**：InkWild 西文字母用的字型與授權（`assets/brand/README.md` 第 30 行等你補）；「墨畫蒼生」「InkWild」「SteJoy」到智慧局、USPTO、WIPO 查一次商標（目前只做過網路搜尋）。SDA 要你保證有權使用。 **v0.9.75 查過**：字標上「InkWild」的西文字母不是霞鶩文楷，也不是思源宋體（拿「I」的輪廓對過：原檔是帶托線的古典襯線體、大寫高 683），找不出出處；請確認是哪套字型、授權是否允許商用與做標誌，否則建議用已知授權的字型（例如霞鶩文楷或 Noto Serif 的西文，都是 OFL）重排 InkWild。
 - [ ] A5（你）定價、系統需求（README 的表是 v0.6.4 的估計，要在實機量一次）。
