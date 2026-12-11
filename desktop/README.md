@@ -58,6 +58,6 @@ npm run pack:steam-demo:win          # 試玩版 → out/steam-demo/（Linux 版
 - **字型**：現在從 Google Fonts 線上載，離線時會退回系統字型。上架版要把霞鶩文楷 TC、思源宋體打包進去（都是 SIL OFL 授權，可以商用，要附授權檔）。
 - **圖示**：v0.9.42 起有了（v0.9.42–v0.9.44 是標誌 E「山鷹離峰」，v0.9.45 起是五行的「水」；`icon.ico`／`icon.png` 由專案根目錄的 `scripts/make-icons.mjs` 從 `assets/brand/` 產生；換了原檔重跑一次）。Windows 的檔案資訊：公司名 SteJoy；版本號 v0.9.43 起照 `GAME_VER`。
 - **簽章**：不簽也能上 Steam，但直接下載 exe 會被 SmartScreen 擋一下。
-- **Steamworks**（成就、雲端存檔、Steam 介面）：要的話用 steamworks.js 接；Electron 裡的 Steam 介面有已知的問題，要實測。
+- **Steamworks**：v0.9.209 起裝了 steamworks.js 0.4.0 與 koffi 2.16.4（成就、世界榜、Steam Deck 的鍵盤與字級；`dependencies` 照版號釘死，打包只帶目標平台的原生檔）。雲端存檔走 Auto-Cloud，不靠它。還沒有 App ID：沒給 App ID 時殼回 `no-appid`、Steam 沒開時回 `no-steam`，遊戲都照玩。Electron 裡的 Steam 覆蓋層有已知的問題，拿到 App ID 後要實測（`docs/STEAM-RELEASE.md` 5.3、5.3a）。
 - **離開遊戲**的鈕：現在要關視窗；Steam Deck 上用 Steam 鍵 →「結束遊戲」。
 - **mac 版**：要簽章與公證才開得順，先不做。
