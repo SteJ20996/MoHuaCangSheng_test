@@ -24,6 +24,15 @@ try { execFileSync(process.execPath, [path.join(here, 'copy-game.mjs'), ...args.
 catch (e) { process.exit(e.status || 1); }   // copy-game 不給打（例如測試庫打 Steam 版是 2）就停在這裡
 
 const STEAM_MODS = /^\/node_modules(\/(steamworks\.js|koffi)(\/.*)?)?$/;   // 打包時要留下的套件（連 node_modules 這一層本身）
+// v0.9.209 兩個套件裝進來了（接手清單 B4）：只帶這個平台要的原生檔。koffi 2.16.4 帶了十八個平台（26 MB）、steamworks.js 三個平台，
+// 都只會載入自己那一份（koffi 的 index.js 照 platform_arch 挑、steamworks.js 照 platform 挑）；另外原始碼、安裝時才用的、文件、連結用的 .lib 也不帶
+const NATIVE = platform === 'win32' ? { sw: 'win64', kf: 'win32_x64' } : { sw: 'linux64', kf: 'linux_x64' };
+const otherNative = (p) => {
+  let m = /^\/node_modules\/steamworks\.js\/dist\/([^/]+)(\/|$)/.exec(p); if (m && m[1] !== NATIVE.sw) return true;
+  if (/^\/node_modules\/steamworks\.js\/dist\/[^/]+\/[^/]+\.lib$/.test(p)) return true;
+  m = /^\/node_modules\/koffi\/build\/koffi\/([^/]+)(\/|$)/.exec(p); if (m && m[1] !== NATIVE.kf) return true;
+  return /^\/node_modules\/koffi\/(src|vendor|doc)(\/|$)/.test(p);
+};
 const out = path.join(here, 'out', STEAM ? (DEMO ? 'steam-demo' : 'steam') : '');
 const paths = await packager({
   dir: here, name: 'InkWild', platform, arch: 'x64', out, overwrite: true,
@@ -31,6 +40,6 @@ const paths = await packager({
   appVersion: ver, buildVersion: ver, appCopyright: 'Copyright © 2026 SteJoy',
   ...(platform === 'win32' ? { icon: path.join(here, 'icon.ico') } : {}),
   // v0.9.104：node_modules 只收 Steam 要用的兩個套件（steamworks.js 報成就、koffi 接世界榜；拿到 App ID 那天才裝，沒裝就什麼也不收），其餘照舊不包
-  ignore: (p) => /^\/out(\/|$)/.test(p) || (/^\/node_modules(\/|$)/.test(p) && !STEAM_MODS.test(p)) || /^\/smoke/.test(p) || /^\/README/.test(p) || /^\/copy-game/.test(p) || /^\/pack\.mjs/.test(p) || /^\/\.gitignore/.test(p)
+  ignore: (p) => /^\/out(\/|$)/.test(p) || (/^\/node_modules(\/|$)/.test(p) && !STEAM_MODS.test(p)) || otherNative(p) || /^\/smoke/.test(p) || /^\/README/.test(p) || /^\/copy-game/.test(p) || /^\/pack\.mjs/.test(p) || /^\/\.gitignore/.test(p)
 });
 console.log('打好了：' + paths.join('、') + '（InkWild ' + ver + (STEAM ? (DEMO ? '，Steam 試玩版' : '，Steam 正式版') : '') + '）');

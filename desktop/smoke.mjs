@@ -12,9 +12,9 @@ const electronPath = require('electron');
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'xieyi-desktop-'));
 const checks = [], errors = [];
 const ok = (name, cond, info) => checks.push((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined && !cond ? ' ' + JSON.stringify(info) : ''));
-const launch = async (steamId) => {   // v0.9.146：steamId 給了就假裝這個 Steam 帳號登入（XIEYI_TEST_STEAMID，只在 Steam 沒開時算數）
+const launch = async (steamId, extra) => {   // v0.9.146：steamId 給了就假裝這個 Steam 帳號登入（XIEYI_TEST_STEAMID，只在 Steam 沒開時算數）；v0.9.209：extra 是另外要給殼的環境變數（App ID、載入檢查）
   const exe = process.env.XIEYI_EXE;   // 給了打包好的執行檔就測它，沒給就用 node_modules 裡的 electron 開這個資料夾
-  const env = Object.assign({}, process.env, { XIEYI_USERDATA: userData, XIEYI_DOWNLOADS: path.join(userData, 'dl') }); delete env.XIEYI_TEST_STEAMID; if (steamId) env.XIEYI_TEST_STEAMID = steamId;   // v0.9.208：「下載」資料夾換成暫存資料夾裡的 dl
+  const env = Object.assign({}, process.env, { XIEYI_USERDATA: userData, XIEYI_DOWNLOADS: path.join(userData, 'dl') }); delete env.XIEYI_TEST_STEAMID; delete env.XIEYI_STEAM_APPID; delete env.SteamAppId; delete env.XIEYI_TEST_LIBS; if (steamId) env.XIEYI_TEST_STEAMID = steamId; if (extra) Object.assign(env, extra);   // v0.9.208：「下載」資料夾換成暫存資料夾裡的 dl
   const app = await pw._electron.launch({ executablePath: exe || electronPath, args: exe ? ['--no-sandbox'] : [here, '--no-sandbox'], env });
   const page = await app.firstWindow(); page.on('pageerror', (e) => errors.push(e.message));
   await page.waitForLoadState('load'); await page.waitForTimeout(600); return { app, page };
@@ -110,12 +110,12 @@ try {
   ok('saves are written as files too, one .sav per key in userData/saves, same text as localStorage (v0.9.43, for Steam Cloud)', ls1.on && ls1.dir === saveDir && !!ls1.live && read('xieyi.live') === ls1.live && !!ls1.one && read('xieyi.save.v5') === ls1.one && !fs.existsSync(sav('xieyi.tab.0')), { on: ls1.on, dir: ls1.dir, files: fs.existsSync(saveDir) ? fs.readdirSync(saveDir) : null });
   // v0.9.54 成就：殼給頁面一個 Steam 的橋（沒裝 steamworks.js、沒有 App ID 就什麼都不做）；解鎖記在 xieyi.ach，也寫成 .sav 跟著 Steam Cloud
   const ach = await page.evaluate(() => { const g = window.XIEYI.game, S = window.XIEYI_STEAM; g.ach('CRAFT'); return { api: !!S && typeof S.unlock === 'function' && typeof S.sync === 'function', state: S && S.state(), got: !!window.ACH && window.ACH.has('CRAFT'), ls: localStorage.getItem('xieyi.ach') }; });
-  ok('achievements: the page gets a Steam bridge that quietly does nothing without steamworks.js; an unlock is kept in xieyi.ach and written as a .sav for Steam Cloud (v0.9.54)', ach.api && ach.state === 'no-module' && ach.got && !!ach.ls && read('xieyi.ach') === ach.ls, { api: ach.api, state: ach.state, got: ach.got });
+  ok('achievements: the page gets a Steam bridge that quietly does nothing without an App ID (steamworks.js is installed since v0.9.209, so it says no-appid, not no-module); an unlock is kept in xieyi.ach and written as a .sav for Steam Cloud (v0.9.54)', ach.api && ach.state === 'no-appid' && ach.got && !!ach.ls && read('xieyi.ach') === ach.ls, { api: ach.api, state: ach.state, got: ach.got });
   // v0.9.104 龍虎榜的 Steam 世界榜：沒裝 steamworks.js（或 koffi）時，橋照樣在、說原因、不擋遊戲
   const lbs = await page.evaluate(async () => { const S = window.XIEYI_STEAM; return { api: typeof S.lbUpload === 'function' && typeof S.lbTop === 'function', state: S.lbState(), top: await S.lbTop('CLEAR_HARD'), bad: await S.lbTop('NOT_A_BOARD') }; });
-  ok('Steam world board: the bridge is there, says why it is off without steamworks.js, and refuses unknown board names (v0.9.104)', lbs.api && lbs.state === 'no-module' && lbs.top && lbs.top.ok === false && lbs.top.why === 'no-module' && lbs.bad.why === 'bad', lbs);
+  ok('Steam world board: the bridge is there, says why it is off (no App ID here; v0.9.209), and refuses unknown board names (v0.9.104)', lbs.api && lbs.state === 'no-appid' && lbs.top && lbs.top.ok === false && lbs.top.why === 'no-appid' && lbs.bad.why === 'bad', lbs);
   const kb = await page.evaluate(async () => { const S = window.XIEYI_STEAM; return { api: typeof S.keyboard === 'function', res: await S.keyboard(0, 10, 10, 200, 30) }; });
-  ok('Steam Deck keyboard: the bridge is there and says why it is off without steamworks.js, so the game opens its own on-screen keyboard (v0.9.118)', kb.api && kb.res === 'no-module', kb);
+  ok('Steam Deck keyboard: the bridge is there and says why it is off (no App ID here; v0.9.209), so the game opens its own on-screen keyboard (v0.9.118)', kb.api && kb.res === 'no-appid', kb);
   // v0.9.184 字級：殼說是不是在 Steam Deck 上（沒設 SteamDeck=1、沒有 steamworks.js 就不是），不是就照網頁版從 100% 起
   const ts = await page.evaluate(() => { const S = window.XIEYI_STEAM; return { api: typeof S.deck === 'function', deck: S.deck(), pref: window.XIEYI_TEXT ? window.XIEYI_TEXT.pref() : null, row: [...document.querySelectorAll('#pause-textsize button')].map(b => b.dataset.fs).join() }; });
   ok('text size: the shell answers whether this is a Steam Deck (no, here), so the words start at 100%; the pause panel has the five sizes 80–130% (v0.9.184; 80% and 90% since v0.9.189)', ts.api && ts.deck === false && ts.pref === 100 && ts.row === '80,90,100,115,130', ts);
@@ -190,6 +190,16 @@ try {
   ({ app, page } = await launch(A));
   const a2 = await look();
   ok('the first account signs in again and finds the same saves (v0.9.146)', a2.acct && a2.acct.mode === 'first-again' && a2.dir === dirA && a2.one === imp.one && a2.ach, { acct: a2.acct, dir: a2.dir });
+  await app.close();
+} catch (e) { checks.push('CRASH ' + e.message); }
+// v0.9.209 裝了 steamworks.js 與 koffi（接手清單 B4）：給了 App ID（480 是 Valve 給開發者試的 Spacewar，這裡只是讓殼去叫 SteamAPI_Init）、Steam 沒開時，
+// 橋說 no-steam、遊戲照開；打包進去的原生檔（steamworks.js 的 .node 與 steam_api、koffi 的 .node）載得進來，世界榜要用的函式都找得到
+try {
+  const { app, page } = await launch(null, { XIEYI_STEAM_APPID: '480', XIEYI_TEST_LIBS: '1' });
+  const st = await page.evaluate(async () => { const S = window.XIEYI_STEAM; return { state: S.state(), lb: S.lbState(), top: await S.lbTop('CLEAR_HARD'), kb: await S.keyboard(0, 10, 10, 200, 30), deck: S.deck(), start: !!document.getElementById('saves') }; });
+  ok('with an App ID but Steam not running the bridge says no-steam (steamworks.js loaded and SteamAPI_Init said no), the world board and Steam Deck keyboard say the same, and the start page is there (v0.9.209)', st.state === 'no-steam' && st.lb === 'no-steam' && st.top && st.top.ok === false && st.top.why === 'no-steam' && st.kb === 'no-steam' && st.deck === false && st.start, st);
+  const libs = await app.evaluate(({ ipcMain }) => { const e = {}; ipcMain.emit('steam:libs', e); return e.returnValue; });
+  ok('the native files are in and load: steamworks.js, koffi 2.16.4, steam_api, the eight world-board functions and the three interface accessors (v0.9.209)', !!libs && libs.sw && libs.koffi === '2.16.4' && libs.lib && libs.funcs === 8 && libs.acc === 3 && !libs.why.length, libs);
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
 // v0.9.124：Windows 上 Electron 關了以後，暫存資料夾裡的檔（declarative_performance_observer.db）會再被鎖一下，

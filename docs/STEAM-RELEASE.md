@@ -137,7 +137,7 @@
 7. **先上私人分支測**：在 **Builds** 頁把剛傳的 Build 設到一個 beta 分支，用 Windows 筆電從 Steam 裝來玩一遍（存檔、中文、全螢幕、覆蓋層），沒問題再設到 default（5.1 第 4 條：default 要在網頁上手動設）。
 8. **商店頁與送審**：商店頁（第 4 節）至少公開「即將推出」兩週；試玩先發售，再到本體掛上 Demo（第 6 節）。
 
-**傳之前還要補的工程**：字型打包、存檔改成檔案給 Steam Cloud、exe 的版本號 v0.9.43 都做了。還沒做的見下面「接手清單」的 B4（裝 steamworks.js）；A3（匯出、寫生、截圖在桌面版存到哪裡）v0.9.208 改成直接存進「下載」資料夾，等你在 Windows 實機按一次確認。
+**傳之前還要補的工程**：字型打包、存檔改成檔案給 Steam Cloud、exe 的版本號 v0.9.43 都做了。B4（裝 steamworks.js 與 koffi）v0.9.209 做了，等拿到 App ID 實測；A3（匯出、寫生、截圖在桌面版存到哪裡）v0.9.208 改成直接存進「下載」資料夾，等你在 Windows 實機按一次確認。
 
 ## 3. 建立 App 與名稱
 
@@ -238,7 +238,7 @@
 1. **後台建成就**：App Admin → Stats & Achievements → Achievements，照 `docs/ACHIEVEMENTS.md` 一條一條建。**API Name 照表抄、大小寫一樣、定了別改**（遊戲用它報；改了已經拿到的玩家對不上）。顯示名與說明分語言填：english、tchinese（繁中）、schinese（簡中），表上三欄都有。三條隱藏的：`FU` **不勾 Hidden**（v0.9.59 使用者定：要露一點提示；Steam 的 Hidden 解鎖前什麼都不顯示），說明欄填表上的那句提示、不填真正的條件；`LOCUST`、`BOLT` **勾 Hidden**（v0.9.60 使用者定：這兩條的名字「飛蝗」「雷擊不死」解鎖前就看得到、等於說了答案），說明欄照填真正的條件，提示只在遊戲裡。
 2. **圖示**：`assets/achievements/<API名>.png` 是拿到的、`<API名>_locked.png` 是沒拿到的，都是 256×256 PNG（Valve 建議 256 的 PNG、最小 64；沒拿到的那張後台也能自動轉灰，我們給的是自己畫的雙鉤，隱藏的寫「？」、旁邊一點提示的圖）。改了清單就重跑 `NODE_PATH=$(npm root -g) node scripts/make-ach-icons.mjs`。
 3. **Publish**：成就跟商店頁一樣要到 Publish 那頁發佈才生效（這一步我沒能在後台核對：這次的工作環境連不上 partner.steamgames.com，照 Steamworks 一般的流程寫，到時候看後台的提示）。
-4. **裝 steamworks.js**（v0.9.104 起連 koffi 一起裝、都要進 `dependencies`，見 5.3a）：`cd desktop && npm i steamworks.js`（會進 `package.json` 與 lockfile，CI 的 `npm ci` 跟著裝）。它帶的是 Steam 可轉發的 `steam_api` 函式庫，不是 Steamworks SDK（SDK 照舊不進 GitHub）。裝了以後先在 Windows 上跑一次桌面冒煙測試：`XIEYI_STEAM.state()` 沒有 App ID 時應該是 `no-appid`（冒煙測試目前查的是 `no-module`，裝了要改這一項）。
+4. **裝 steamworks.js**（**v0.9.209 裝好了**，接手清單 B4；v0.9.104 起連 koffi 一起裝、都要進 `dependencies`，見 5.3a）：`cd desktop && npm i steamworks.js`（會進 `package.json` 與 lockfile，CI 的 `npm ci` 跟著裝）。它帶的是 Steam 可轉發的 `steam_api` 函式庫，不是 Steamworks SDK（SDK 照舊不進 GitHub）。裝了以後先在 Windows 上跑一次桌面冒煙測試：`XIEYI_STEAM.state()` 沒有 App ID 時應該是 `no-appid`（v0.9.209 起冒煙測試查 `no-appid`，另給一個 App ID、Steam 沒開時查 `no-steam`）。
 5. **本機試**：Steam 開著、執行檔旁邊放一個 `steam_appid.txt`（內容只有 App ID；**上架的包裡不放**，從 Steam 啟動時 Steam 會給 `SteamAppId`）。也可以設環境變數 `XIEYI_STEAM_APPID`。拿一條成就看 Steam 的覆蓋層跳不跳；後台的 Stats & Achievements 有重設自己帳號成就的工具，或用 steamworks.js 的 `achievement.clear(id)`。
 6. **試玩不設成就**：試玩是另一個 App，`src/ach.js` 在試玩裡不報 Steam、只記在本機；同一台電腦開完整版時一併補報。
 
@@ -252,7 +252,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 
 拿到 App ID 那天，跟 5.3 第 4 步一起做：
 
-1. **裝兩個套件，都要進 `dependencies`**：`cd desktop && npm i steamworks.js@0.4.0 koffi@2.16.4`（koffi 用 2.x：原生檔在套件裡，3.x 拆成另外的套件，打包規則沒算進去）。`desktop/pack.mjs`（v0.9.104 起）只把這兩個套件包進遊戲、原生檔放在 asar 外面；沒寫進 `dependencies` 的話，打包時的修剪會把它們刪掉。v0.9.104 以前的打包整個 `node_modules` 都不收，5.3 的成就照那時的寫法也報不上去，已一起修了。
+1. **裝兩個套件，都要進 `dependencies`**（**v0.9.209 裝好了**，見接手清單 B4）：`cd desktop && npm i steamworks.js@0.4.0 koffi@2.16.4`（koffi 用 2.x：原生檔在套件裡，3.x 拆成另外的套件，打包規則沒算進去）。`desktop/pack.mjs`（v0.9.104 起）只把這兩個套件包進遊戲、原生檔放在 asar 外面；沒寫進 `dependencies` 的話，打包時的修剪會把它們刪掉。v0.9.104 以前的打包整個 `node_modules` 都不收，5.3 的成就照那時的寫法也報不上去，已一起修了。
 2. **後台建四個排行榜**（App Admin → Stats & Achievements → Leaderboards；不建也行，遊戲第一次報時 `FindOrCreateLeaderboard` 會照下面的設定建）：
 
    | 名稱（照抄、定了別改） | 排序 | 顯示 |
@@ -358,7 +358,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - [ ] B1（你）建本體 App `InkWild`、Localized name 設繁中「墨畫蒼生」、簡中「墨画苍生」（第 3 節）。
 - [ ] B2（你）建試玩：Add Demo，拿第二個 App ID（第 6 節）；試玩執行檔要不要另取名一起定。
 - [ ] B3（你）兩個 App 各建 Windows Depot、Launch Options 填 `InkWild.exe`（2.7 第 4 步）。
-- [ ] B4（我）**裝 steamworks.js**：`desktop/package.json` 加套件；`desktop/main.js` 的橋接照它的 README 對函式名；桌面冒煙測試原本照 `no-module` 驗，要改成照 `no-steam`（Steam 沒開時）驗。（2026-12-06 對過：`desktop/package.json` 還沒有 steamworks.js 與 koffi；`main.js` 的橋接用 try/catch 載入，沒裝時回 `no-module`。成就與龍虎榜的世界榜都要等這一步；Auto-Cloud 不用 SDK，不受影響。）
+- [x] B4（我）**裝 steamworks.js**：**v0.9.209 做了**（2026-12-11）。`desktop/package.json` 的 `dependencies` 加 `steamworks.js` 0.4.0、`koffi` 2.16.4（照版號釘死，lockfile 跟著，CI 的 `npm ci` 照裝）；`main.js` 的橋接照 steamworks.js 的型別檔（`client.d.ts`）對過函式名，世界榜要直接叫的 steam_api 符號（`SteamUserStats_v012`、`SteamUtils_v010`、`SteamFriends_v017` 與八個函式）用 Windows、Linux 兩份函式庫的匯出表對過；打包只帶目標平台的原生檔（`pack.mjs`，koffi 從 26 MB 剩 1.6 MB）。桌面冒煙測試：沒有 App ID 時驗 `no-appid`；給了 App ID、Steam 沒開時驗 `no-steam`，並在打包好的程式裡載入 koffi 與 steam_api、宣告世界榜的函式（`XIEYI_TEST_LIBS=1` 才開的檢查）。Linux 版在開發環境打包實測過；Windows 版由 Actions 打包後跑同一套。拿到 App ID 以後照 5.3 第 5 步、5.3a 第 3 步實測成就與世界榜。
 - [ ] B5（你）後台照 `docs/ACHIEVEMENTS.md` 建五十二條成就、上傳 `assets/achievements/` 的圖、Publish（5.3）。**照最新的表建**：待旦（v0.9.73 改成「熬過魄來的頭一夜」）、容膝／安居／乘桴／八荒（v0.9.63）、擎天／服了（v0.9.67）的說明改過；`FU` 不勾 Hidden，`LOCUST`、`BOLT` 勾。
 - [ ] B5a（你建榜、我實測）龍虎榜的 Steam 世界榜：後台建 `CLEAR_STORY`／`CLEAR_EASY`／`CLEAR_NORMAL`／`CLEAR_HARD` 四個榜（升冪、毫秒、不勾 Trusted），B4 那一步連 koffi 一起裝，照 5.3a 第 3 步實測（v0.9.104）。
 - [ ] B6（你）Steam Cloud：Auto-Cloud，Windows `WinAppDataRoaming`、子資料夾 `xieyi-shanhai/saves/{64BitSteamID}`（v0.9.146 起一個 Steam 帳號一格）、`*.sav`（5.2；設的時候對畫面）。

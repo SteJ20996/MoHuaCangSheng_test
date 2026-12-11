@@ -103,7 +103,7 @@ ipcMain.handle('disk:saveFile', async (e, name, data) => {
 });
 
 // v0.9.54 成就報給 Steam（使用者定）：用 steamworks.js（npm 套件，帶 Steam 可轉發的 steam_api 函式庫，不是 Steamworks SDK 本身）。
-// 現在還沒拿到 App ID、套件也還沒裝（docs/STEAM-RELEASE.md 5.3 寫怎麼接）：require 不到、找不到 App ID、或 Steam 沒開著，
+// v0.9.209 起套件裝了（steamworks.js 0.4.0、koffi 2.16.4，接手清單 B4）；還沒拿到 App ID（docs/STEAM-RELEASE.md 5.3 寫怎麼接）：require 不到、找不到 App ID、或 Steam 沒開著，
 // 就什麼都不做——遊戲照玩，成就照記在本機（xieyi.ach，跟著 Steam Cloud），下次開著 Steam 進遊戲時一併補報（src/ach.js 的 ACH.sync()）。
 // App ID 照這個順序找：XIEYI_STEAM_APPID、Steam 啟動時帶的 SteamAppId、執行檔旁邊的 steam_appid.txt（開發時用；上架的包裡不放）。
 let steam = null, steamWhy = 'off';
@@ -157,6 +157,22 @@ ipcMain.on('steam:lang', (e) => { let l = ''; try { if (steam && steam.apps && t
 // 非同步的結果（找榜、上傳、下載）用 ISteamUtils 的 IsAPICallCompleted／GetAPICallResult 輪詢；回呼結構的位移照 Steam 的對齊：Windows 8 位元組、Linux／macOS 4 位元組。
 // 四個榜 CLEAR_STORY／EASY／NORMAL／HARD（src/lhb.js 的 BOARDS），照用時升冪（越快越前）、顯示成毫秒、上傳 KeepBest（只留各人最快的一次）。
 // 沒裝 koffi 或 steamworks.js、沒有 App ID、Steam 沒開、找不到函式，都只回原因（lbWhy），遊戲照玩、本機的榜照記；拿到 App ID 後要實測，步驟在 docs/STEAM-RELEASE.md 5.3a。
+// v0.9.209 裝了 steamworks.js 與 koffi（接手清單 B4）：函式庫的位置與世界榜要用的函式抽出來，lbApi() 與桌面冒煙測試的載入檢查共用
+function steamLibPath() {   // steamworks.js 帶的 steam_api；打包後在 app.asar.unpacked 裡（pack.mjs 把原生檔放在 asar 外面）
+  const dir = path.dirname(require.resolve('steamworks.js/package.json')).replace(/app\.asar([\\/])/, 'app.asar.unpacked$1');
+  const file = process.platform === 'win32' ? 'dist/win64/steam_api64.dll' : process.platform === 'darwin' ? 'dist/osx/libsteam_api.dylib' : 'dist/linux64/libsteam_api.so';
+  return path.join(dir, file);
+}
+const lbFuncs = (L, friends) => ({   // 只宣告、不呼叫：符號找不到就丟錯（steamworks.js 0.4.0 帶的 flat API，Windows、Linux 兩份函式庫都用匯出表對過）
+  find: L.func('uint64_t SteamAPI_ISteamUserStats_FindOrCreateLeaderboard(void *self, const char *name, int sort, int display)'),
+  up: L.func('uint64_t SteamAPI_ISteamUserStats_UploadLeaderboardScore(void *self, uint64_t board, int method, int32_t score, void *details, int count)'),
+  down: L.func('uint64_t SteamAPI_ISteamUserStats_DownloadLeaderboardEntries(void *self, uint64_t board, int request, int start, int end)'),
+  entry: L.func('bool SteamAPI_ISteamUserStats_GetDownloadedLeaderboardEntry(void *self, uint64_t entries, int index, void *entry, void *details, int max)'),
+  done: L.func('bool SteamAPI_ISteamUtils_IsAPICallCompleted(void *self, uint64_t call, void *failed)'),
+  result: L.func('bool SteamAPI_ISteamUtils_GetAPICallResult(void *self, uint64_t call, void *buf, int size, int expected, void *failed)'),
+  name: friends ? L.func('const char *SteamAPI_ISteamFriends_GetFriendPersonaName(void *self, uint64_t id)') : null,
+  ask: friends ? L.func('bool SteamAPI_ISteamFriends_RequestUserInformation(void *self, uint64_t id, bool nameOnly)') : null
+});
 const LB_NAME = /^CLEAR_(STORY|EASY|NORMAL|HARD)$/;
 let lb = null, lbTried = false, lbWhy = 'off';
 function lbApi() {
@@ -165,24 +181,13 @@ function lbApi() {
   lbTried = true;
   let koffi = null; try { koffi = require('koffi'); } catch (e) { lbWhy = 'no-koffi'; return null; }
   try {
-    const dir = path.dirname(require.resolve('steamworks.js/package.json')).replace(/app\.asar([\\/])/, 'app.asar.unpacked$1');   // 打包後函式庫在 app.asar.unpacked 裡
-    const file = process.platform === 'win32' ? 'dist/win64/steam_api64.dll' : process.platform === 'darwin' ? 'dist/osx/libsteam_api.dylib' : 'dist/linux64/libsteam_api.so';
-    const L = koffi.load(path.join(dir, file));
+    const L = koffi.load(steamLibPath());
     const acc = (names) => { for (const n of names) { try { const f = L.func('void *' + n + '()'); return f(); } catch (e) { /* 換下一個版本號 */ } } return null; };
     const us = acc(['SteamAPI_SteamUserStats_v013', 'SteamAPI_SteamUserStats_v012', 'SteamAPI_SteamUserStats_v011']);
     const ut = acc(['SteamAPI_SteamUtils_v010', 'SteamAPI_SteamUtils_v009']);
     const fr = acc(['SteamAPI_SteamFriends_v017', 'SteamAPI_SteamFriends_v016', 'SteamAPI_SteamFriends_v015']);
     if (!us || !ut) { lbWhy = 'no-api'; return null; }
-    const f = {
-      find: L.func('uint64_t SteamAPI_ISteamUserStats_FindOrCreateLeaderboard(void *self, const char *name, int sort, int display)'),
-      up: L.func('uint64_t SteamAPI_ISteamUserStats_UploadLeaderboardScore(void *self, uint64_t board, int method, int32_t score, void *details, int count)'),
-      down: L.func('uint64_t SteamAPI_ISteamUserStats_DownloadLeaderboardEntries(void *self, uint64_t board, int request, int start, int end)'),
-      entry: L.func('bool SteamAPI_ISteamUserStats_GetDownloadedLeaderboardEntry(void *self, uint64_t entries, int index, void *entry, void *details, int max)'),
-      done: L.func('bool SteamAPI_ISteamUtils_IsAPICallCompleted(void *self, uint64_t call, void *failed)'),
-      result: L.func('bool SteamAPI_ISteamUtils_GetAPICallResult(void *self, uint64_t call, void *buf, int size, int expected, void *failed)'),
-      name: fr ? L.func('const char *SteamAPI_ISteamFriends_GetFriendPersonaName(void *self, uint64_t id)') : null,
-      ask: fr ? L.func('bool SteamAPI_ISteamFriends_RequestUserInformation(void *self, uint64_t id, bool nameOnly)') : null
-    };
+    const f = lbFuncs(L, !!fr);
     const W = process.platform === 'win32';
     const CB = { find: { id: 1104, size: W ? 16 : 12 }, down: { id: 1105, size: W ? 24 : 20 }, up: { id: 1106, size: W ? 32 : 28 } };   // k_iSteamUserStatsCallbacks 1100 + 4／5／6
     const ENTRY = W ? 32 : 28, DET = 8;   // LeaderboardEntry_t：uint64 SteamID、int32 名次、int32 分數、int32 細目數、uint64 UGC
@@ -228,6 +233,19 @@ const lbDet = (d) => Array.isArray(d) ? d.slice(0, 8).map(x => (x | 0)) : [];
 ipcMain.on('steam:lbUp', (e, name, ms, det) => { if (typeof name !== 'string' || !LB_NAME.test(name) || !(ms > 0)) return; const api = lbApi(); if (api) api.upload(name, Math.min(2147483647, Math.round(ms)), lbDet(det)).catch(() => { /* 沒報成，下回開遊戲 LHB.sync() 再報 */ }); });
 ipcMain.handle('steam:lbTop', async (e, name) => { if (typeof name !== 'string' || !LB_NAME.test(name)) return { ok: false, why: 'bad' }; const api = lbApi(); if (!api) return { ok: false, why: lbWhy }; try { return await api.top(name); } catch (err) { return { ok: false, why: 'error' }; } });
 ipcMain.on('steam:lbState', (e) => { lbApi(); e.returnValue = lb ? 'on' : lbWhy; });
+// v0.9.209 桌面冒煙測試用（XIEYI_TEST_LIBS=1 才開）：Steam 沒開也量得到打包進去的原生檔載不載得進來——steamworks.js、koffi、steam_api，
+// 世界榜的函式與三個介面的存取函式都宣告一次（只找符號、不呼叫；Steam 沒初始化時呼叫存取函式沒有意義）
+if (process.env.XIEYI_TEST_LIBS === '1') ipcMain.on('steam:libs', (e) => {
+  const r = { sw: false, koffi: '', lib: false, funcs: 0, acc: 0, why: [] };
+  try { require('steamworks.js'); r.sw = true; } catch (err) { r.why.push('steamworks.js: ' + err.message); }
+  try {
+    const koffi = require('koffi'); r.koffi = String(koffi.version || '');
+    const L = koffi.load(steamLibPath()); r.lib = true;
+    r.funcs = Object.values(lbFuncs(L, true)).filter(x => typeof x === 'function').length;
+    r.acc = ['SteamAPI_SteamUserStats_v012', 'SteamAPI_SteamUtils_v010', 'SteamAPI_SteamFriends_v017'].filter(n => { try { L.func('void *' + n + '()'); return true; } catch (err) { return false; } }).length;
+  } catch (err) { r.why.push('koffi/steam_api: ' + err.message); }
+  e.returnValue = r;
+});
 
 // 同時只開一個：兩個視窗共用一份 localStorage 會互相蓋存檔
 if (!app.requestSingleInstanceLock()) app.quit();
