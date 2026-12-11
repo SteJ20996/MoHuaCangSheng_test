@@ -263,7 +263,7 @@ const result = await page.evaluate(async () => {
   ok('a candle refills the hat (to 1000)', hat.fuel === 1000 && g.count('蠟燭') === 0 && g.lightRadius() === 2);
   hold('木'); hat.fuel = 300; w.set(p.x + 2, p.y + 2, '燈'); await sleep(400);
   ok('with another light within three tiles the hat candle does not burn', hat.fuel === 300, hat.fuel);
-  w.set(p.x + 2, p.y + 2, '白'); await sleep(300);
+  w.set(p.x + 2, p.y + 2, '白'); await until(() => hat.fuel < 300, 3000);   // v0.9.208 補：原本固定等 300 毫秒，一幀拖長燈帽就還沒燒到；改成等到真的燒了（上限 3 息）
   ok('away from other lights it burns again', hat.fuel < 300, hat.fuel);
   { hold('木'); p.worn['帽'].fuel = 320; g.save(); const svh = JSON.parse(localStorage.getItem('xieyi.live')), old = JSON.parse(JSON.stringify(svh)); old.ver = 'v0.9.60'; g.load(old); const h1 = p.worn['帽'] && p.worn['帽'].fuel; g.load(svh); const h2 = p.worn['帽'] && p.worn['帽'].fuel;
     ok('v0.9.61: a hat saved before v0.9.61 keeps a quarter more of its candle (320 → 400; v0.9.140 then scales 500 → 899, so 719.2, and v0.9.151 899 → 1000, so 800 — each once); one saved now is left as it is', h1 === U.r4(U.r4(400 * 899 / 500) * 1000 / 899) && h1 === 800 && h2 === 320, [h1, h2]);
@@ -1738,7 +1738,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.189: things the game does not have get a note instead of 「沒找到」 — 錢／怎麼賺錢／有商店嗎, 騎馬, 法術, 槍, 結婚, 二樓, 多人 — in English and Japanese too, with no false alarms (船, 跳過, 電腦, 金屬, mount, 金属); Esc outside the box clears the search first', Object.values(noneZ).every(Boolean) && moneyTxt && Object.values(noFalse).every(Boolean) && Object.values(enNone).every(Boolean) && Object.values(jaNone).every(Boolean) && escClear, { noneZ, moneyTxt, noFalse, enNone, jaNone, escClear });
       q.value = ''; H.find(''); H.setMode('search'); try { localStorage.removeItem('xieyi.helpmode'); } catch (e) { /* 無痕 */ } hp.classList.add('hidden'); await sleep(20); }
     // 非標準：上回使用者那支第三方的 Switch 類手柄（十六鍵十軸，軸 9 是帽子、閒置 1.2857）
-    pads[0] = null; await sleep(120);
+    pads[0] = null; await until(() => PAD.cur === null && PAD.last === 'kb' && /WASD/.test(document.getElementById('keys').textContent), 2500);   // v0.9.208 補：原本固定等 120 毫秒；等到遊戲那一幀真的讀到手柄拔掉（上限 2.5 息）
     ok('v0.9.74: when the pad goes away the hint bar goes back to the keyboard', PAD.cur === null && PAD.last === 'kb' && /WASD/.test(document.getElementById('keys').textContent));
     ground(); const N = mk(0, 'Wireless Gamepad (Vendor: 0e6f Product: 0193)', '', 16, 10, { 9: 1.2857 });
     await tapB(0, 1);
@@ -1752,8 +1752,8 @@ const result = await page.evaluate(async () => {
       // v0.9.79：這支的左搖桿（軸 0／1）還沒動過——十字鍵（帽子）照舊走路，提示列與讀數都說；一推軸 0，走路歸左搖桿，帽子改成另作他用
       const kt0 = document.getElementById('keys').textContent, rd0 = PAD.readout();
       ok('v0.9.79: until this pad\'s left stick is seen, the d-pad (hat) keeps walking and the hint bar and readout say why', /十字鍵 走/.test(kt0) && /左搖桿：還沒讀到/.test(rd0), { kt0: kt0.slice(0, 40), rd0: (rd0.match(/左搖桿：[^\n]*/) || [''])[0].slice(0, 40) });
-      ground(); const sx = p.x; N.axes[0] = 1; await sleep(600); N.axes[0] = 0; await sleep(150);
-      const tile0 = g.renderer.tile, hx = p.x; N.axes[9] = -0.4286; await sleep(400); N.axes[9] = 1.2857; await sleep(150); const zin = g.renderer.tile; g.renderer.tile = tile0;
+      ground(); const sx = p.x; N.axes[0] = 1; await until(() => p.x > sx, 2500); await gate(200); N.axes[0] = 0; await gate(150);   // v0.9.208 補：左搖桿推著等到人真的走了才放（原本固定推 600 毫秒）
+      const tile0 = g.renderer.tile, hx = p.x; N.axes[9] = -0.4286; await until(() => g.renderer.tile !== tile0, 2500); await gate(60); N.axes[9] = 1.2857; await gate(150); const zin = g.renderer.tile; g.renderer.tile = tile0;   // 帽子往東按著等到真的拉近了才放（原本固定按 400 毫秒，那一輪遊戲沒讀到這一按）
       ok('v0.9.79: once axis 0 moves the left stick walks, and from then on the hat is the d-pad\'s other uses (east zooms in instead of stepping)', p.x > sx && p.x === hx && zin === Math.min(56, tile0 + 4) && /左搖桿：讀得到/.test(PAD.readout()) && /左搖桿 走/.test(document.getElementById('keys').textContent), { walked: p.x - sx, hx, now: p.x, tile0, zin }); }
       { // v0.9.80：使用者那支（十字鍵是帽子軸、RS 是鍵 11）：按 RS 換成選裝備，帽子往東換下一格、人不動；再按回到走路
         ground(); const keepB = p.bag, keepS = p.sel; p.bag = [{ n: '木', c: 1 }, { n: '石', c: 1 }, { n: '草', c: 1 }]; p.sel = 0; g.barSig = ''; g.buildBag();
