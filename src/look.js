@@ -181,26 +181,51 @@
   }
   // 底下那排（具欄＋囊）在 1500–1700 寬的畫面上一排拉到快碰兩邊：照左下的印、右下的小籤量了留出兩角（--sd-padL／--sd-padR），排不下就折成兩行
   // v0.9.210（使用者看 Steam 截圖：「這個地方重疊了」）：右下角排成一疊，彼此不壓——
-  //   一、船艙（#hold，原本離底 44 點，壓著這張小籤、也壓著底下那排的右端）疊在小籤正上方（--hold-b）；高到頂著右上那一欄（小地圖、膽氣）時，小籤先收起（.sv-yield），船艙坐小籤的位置
-  //   二、紅框（#debuffs：落水、倦）照舊離底 260 點；壓到這一疊或頂著右上那一欄，就改疊在這一疊正上方；還擺不下，擺到這一疊左邊、底下那一疊（命條、面前、具欄、囊）上面（--db-r）
-  //   三、底下那排右邊留的寬，照小籤、船艙、紅框裡跟它同高的那幾塊、伸得最左的那塊算
+  //   一、底下那排照舊只讓左下的印、右下的小籤（--sd-padL／--sd-padR），先照這樣排好、量它的格子實際伸到哪（.rowline 撐滿整排寬，量裡面的）
+  //   二、船艙（#hold，原本離底 44 點，壓著這張小籤、也壓著底下那排的右端）疊在小籤正上方（--hold-b）；這樣會壓到底下那排，就抬到那排上面（底下那排不用讓、不折行）；
+  //       抬上去頂著右上那一欄（小地圖、膽氣）時，才疊回小籤上、改由底下那排讓開它；疊在小籤上也頂著那一欄，小籤先收起（.sv-yield），船艙坐小籤的位置
+  //   三、紅框（#debuffs：落水、倦）照舊離底 260 點；壓到這一疊或頂著右上那一欄，就改疊在這一疊正上方；還擺不下，擺到這一疊左邊、底下那一疊（命條、面前、具欄、囊）上面（--db-r）
+  //   四、底下那排右邊留的寬：照舊只讓小籤；船艙沒抬上去、紅框擺到跟它同高時，才連那幾塊一起讓（照伸得最左的那塊）
   //   船艙與紅框照視窗高度放大（style.css 三的 --hudz），離底、離右的點數也跟著放大：寫進去之前先除掉縮放
   const zoomOf = (el) => parseFloat(getComputedStyle(el).zoom) || 1;
   const setVar = (k, v) => { if (v == null) { if (html.style.getPropertyValue(k)) html.style.removeProperty(k); } else if (html.style.getPropertyValue(k) !== v) html.style.setProperty(k, v); };
   const GAP = 10;
+  const shown = (el) => !!el && !el.classList.contains('hidden') && el.getClientRects().length > 0;
+  const rowBoxes = () => {   // 底下那排（具欄＋囊）每一塊的外框：標籤、具欄、囊（折兩行時各自量）
+    const out = [];
+    for (const rl of document.querySelectorAll('#bottom > .rowline')) if (shown(rl)) for (const k of rl.children) { if (!k.getClientRects().length) continue; const q = k.getBoundingClientRect(); if (q.width > 1 && q.height > 1) out.push(q); }
+    return out;
+  };
   function corners() {
     const fine = window.matchMedia && matchMedia('(pointer: fine)').matches; if (!fine || !S.on) { for (const k of ['--sd-padL', '--sd-padR', '--hold-b', '--db-b', '--db-r']) html.style.removeProperty(k); if (svEl) svEl.classList.remove('sv-yield'); return; }
-    const shown = (el) => !!el && !el.classList.contains('hidden') && el.getClientRects().length > 0;
+    html.classList.toggle('sd-asym', innerWidth >= 1800);   // 寬的畫面兩角各留各的（底下那排照舊一排排得下，不折兩行）；窄的兩邊留一樣寬，「面前」那一行才在正中、不往左邊那一列擠。先定好，底下那排才量得準
     const seal = document.getElementById('seal'), sr = S.seal === 'bl' && seal && seal.getClientRects().length && getComputedStyle(seal).display !== 'none' ? seal.getBoundingClientRect() : null;
     if (svEl) svEl.classList.remove('sv-yield');   // 先照常露出來量，擺不下才再收
     let vr = svEl && svEl.getClientRects().length && !svEl.classList.contains('sv-off') ? svEl.getBoundingClientRect() : null;
     const tr = document.getElementById('topright'), cp = document.getElementById('companions');
     const colB = Math.max(shown(tr) ? tr.getBoundingClientRect().bottom : 0, shown(cp) ? cp.getBoundingClientRect().bottom : 0) + 8;   // 右上那一欄（狀態列、鈕、珠、小地圖、膽氣、同伴）的底，再留八點
+    // 一、底下那排先照「只讓印與小籤」排
+    const L = sr ? Math.ceil(sr.right + 14) : 16, R0 = vr ? Math.ceil(innerWidth - vr.left + 14) : 16;
+    setVar('--sd-padL', L + 'px'); setVar('--sd-padR', R0 + 'px');
+    const rows = rowBoxes();   // 寫了 --sd-padR 再量，量到的是照舊排的
+    // 二、船艙
     const hold = document.getElementById('hold'), db = document.getElementById('debuffs');
-    setVar('--hold-b', vr && hold ? Math.ceil((innerHeight - vr.top + GAP) / zoomOf(hold)) + 'px' : null);   // 船艙藏著時也先擺好，露出來那一下不疊
-    let hr = shown(hold) ? hold.getBoundingClientRect() : null;   // 寫了 --hold-b 再讀外框，讀到的是挪過的
-    if (hr && vr && hr.top < colB) { svEl.classList.add('sv-yield'); setVar('--hold-b', Math.ceil((innerHeight - vr.bottom) / zoomOf(hold)) + 'px'); hr = hold.getBoundingClientRect(); vr = null; }
+    let hr = null, yieldRows = false;
+    if (hold) {
+      const hz = zoomOf(hold), put = (b) => setVar('--hold-b', b == null ? null : Math.ceil(b / hz) + 'px');
+      put(vr ? innerHeight - vr.top + GAP : null);   // 疊在小籤正上方；藏著時也先擺好，露出來那一下不疊
+      if (shown(hold)) {
+        hr = hold.getBoundingClientRect();   // 寫了 --hold-b 再讀外框，讀到的是挪過的
+        const col = rows.filter(q => q.right + GAP > hr.left && q.left < hr.right + GAP);   // 底下那排跟船艙左右疊著的那幾塊
+        if (col.some(q => q.bottom + GAP > hr.top && q.top < hr.bottom + GAP)) {
+          const up = innerHeight - Math.min(...col.map(q => q.top)) + GAP;   // 抬到那幾塊上面
+          if (innerHeight - up - hr.height >= colB) { put(up); hr = hold.getBoundingClientRect(); } else yieldRows = true;
+        }
+        if (hr.top < colB && vr) { svEl.classList.add('sv-yield'); put(innerHeight - vr.bottom); hr = hold.getBoundingClientRect(); vr = null; yieldRows = true; }
+      }
+    }
     const base = hr || vr;   // 這一疊最上面那一塊
+    // 三、紅框
     let dr = null;
     if (db) {
       const dz = zoomOf(db); let b = null, r = null;
@@ -216,12 +241,10 @@
       setVar('--db-b', b == null ? null : Math.ceil(b / dz) + 'px'); setVar('--db-r', r == null ? null : Math.ceil(r / dz) + 'px');
       dr = shown(db) ? db.getBoundingClientRect() : null;
     }
-    const rows = [...document.querySelectorAll('#bottom > .rowline')].filter(shown).map(e => e.getBoundingClientRect()), rowTop = rows.length ? Math.min(...rows.map(q => q.top)) : innerHeight;
-    let left = Infinity; for (const q of [vr, hr, dr]) if (q && q.bottom > rowTop) left = Math.min(left, q.left);   // 跟底下那排同高的才要讓
-    const L = sr ? Math.ceil(sr.right + 14) : 16, R = left < Infinity ? Math.ceil(innerWidth - left + 14) : 16;
-    if (html.style.getPropertyValue('--sd-padL') !== L + 'px') html.style.setProperty('--sd-padL', L + 'px');
-    if (html.style.getPropertyValue('--sd-padR') !== R + 'px') html.style.setProperty('--sd-padR', R + 'px');
-    html.classList.toggle('sd-asym', innerWidth >= 1800);   // 寬的畫面兩角各留各的（底下那排照舊一排排得下，不折兩行）；窄的兩邊留一樣寬，「面前」那一行才在正中、不往左邊那一列擠
+    // 四、底下那排右邊留的寬
+    const rowTop = rows.length ? Math.min(...rows.map(q => q.top)) : innerHeight;
+    let left = Infinity; for (const q of [vr, yieldRows ? hr : null, dr]) if (q && q.bottom > rowTop) left = Math.min(left, q.left);   // 跟底下那排同高的才要讓
+    setVar('--sd-padR', Math.max(R0, left < Infinity ? Math.ceil(innerWidth - left + 14) : 16) + 'px');
   }
   S.corners = corners;   // v0.9.210：船艙一露出來、行數一變（game.js 的 buildHold()），不等下一回合的 tick 就重排
 

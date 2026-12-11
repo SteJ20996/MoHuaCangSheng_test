@@ -8737,7 +8737,7 @@
       if ((tp && !tp.classList.contains('hidden')) || !seen(msg) || !msg.textContent.trim()) return;
       const r = viewRect(msg), z = zoomOf(msg), cx = (r.left + r.right) / 2, lh = (parseFloat(getComputedStyle(msg).lineHeight) || 24) * z, top = r.top - 2 * lh;   // 限了寬會往上多折一兩行：那一段也算
       let half = Infinity;
-      for (const sel of ['#topright .hudbtns', '#courlabel', '#soulring', '#jingbeads', '#btn-next', '#worn', '#wornstats', '#totemswitch', '#vitals']) {
+      for (const sel of ['#topright .hudbtns', '#courlabel', '#soulring', '#jingbeads', '#btn-next', '#worn', '#wornstats', '#totemswitch', '#vitals', '#hold']) {   // v0.9.210 船艙抬到底下那排上面時，跟這一行同高
         const q = this.hudBox(sel, sel === '#vitals'); if (!q || q.bottom <= top || q.top >= r.bottom) continue;
         half = Math.min(half, (q.left + q.right) / 2 >= cx ? q.left - 8 - cx : cx - q.right - 8);
       }
@@ -8760,7 +8760,7 @@
       for (const q of rows) for (const b of left) if (b.top < q.bottom && b.bottom > q.top && b.right + 8 > q.left && b.left < q.right) dx = Math.max(dx, b.right + 8 - q.left);
       if (!(dx > 0) || !rows.length) return;
       const sv = $('sd-save'), svr = sv && sv.getClientRects().length && getComputedStyle(sv).display !== 'none' ? viewRect(sv) : null, ho = $('hold'), hor = svr && ho && !ho.classList.contains('hidden') && ho.getClientRects().length ? viewRect(ho) : null;
-      const edge = svr ? Math.min(viewWH()[0] - 16, svr.left - 12, hor ? hor.left - 12 : Infinity) : viewWH()[0] - 16;   // 畫風（v0.9.190）：右下角那張小籤也算右邊的牆；v0.9.210 疊在它上面的船艙也算
+      const rowTop = Math.min(...rows.map(q => q.top)), edge = svr ? Math.min(viewWH()[0] - 16, svr.left - 12, hor && hor.bottom > rowTop ? hor.left - 12 : Infinity) : viewWH()[0] - 16;   // 畫風（v0.9.190）：右下角那張小籤也算右邊的牆；v0.9.210 船艙沒抬到這兩排上面（look.js 的 corners()）時也算
       dx = Math.min(dx, Math.min(...rows.map(q => edge - q.right)));
       if (dx > 0) { html.style.setProperty('--rows-dx', Math.ceil(dx) + 'px'); html.classList.add('rows-dx'); this.rowsDx = dx; }
     }
