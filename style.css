@@ -2199,6 +2199,9 @@ html.lang-ja.sd-start #start .panel .sd-card button.brush { letter-spacing: .2em
   #sd-save .sv-auto.bad { white-space: normal; max-width: 15em; text-align: right; }
   #sd-save .sv-auto.bad { color: #8f2c20; } #sd-save .sv-auto.bad .sv-dot { background: #8f2c20; }
   #sd-save .sv-mark.none { color: #8a7f6c; }
+  html.sd:not(.rot) #hold { bottom: var(--hold-b, calc(44px + env(safe-area-inset-bottom, 0px))); }   /* v0.9.210 船艙疊在這張小籤上面、不再壓著它（look.js 的 corners() 量了寫 --hold-b，已除掉 --hudz 的縮放） */
+  html.sd:not(.rot) #debuffs { bottom: var(--db-b, calc(260px + env(safe-area-inset-bottom, 0px))); right: var(--db-r, calc(18px + env(safe-area-inset-right, 0px))); }   /* 紅框（落水、倦）壓到這一疊就疊在上面，上面擺不下就擺到這一疊左邊（--db-b／--db-r） */
+  html.sd:not(.rot) #sd-save.sv-yield { display: none; }   /* 船艙高到疊不上去（帶三艘船、小螢幕、字放大）時，這張小籤先收起，船艙坐它的位置 */
   html.sd:not(.rot) #bottom { padding-left: calc(max(16px, var(--sd-padL, 16px), var(--sd-padR, 16px)) / var(--hudzb, 1)); padding-right: calc(max(16px, var(--sd-padL, 16px), var(--sd-padR, 16px)) / var(--hudzb, 1)); }   /* 兩邊留一樣寬，中心不歪（「面前」那一行照舊在正中） */
   html.sd.sd-asym:not(.rot) #bottom { padding-left: calc(max(16px, var(--sd-padL, 16px)) / var(--hudzb, 1)); padding-right: calc(max(16px, var(--sd-padR, 16px)) / var(--hudzb, 1)); }   /* 1800 寬以上兩角各留各的（look.js 的 corners()） */
   html.sd:not(.rot) #wornwrap > #totemswitch { position: static; zoom: 1; align-self: flex-start; margin: 0; left: auto; right: auto; top: auto; bottom: auto; }   /* 山海衣開關收進左邊那一列（look.js 的 placeTotem()） */

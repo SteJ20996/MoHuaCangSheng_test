@@ -180,15 +180,50 @@
     corners();
   }
   // 底下那排（具欄＋囊）在 1500–1700 寬的畫面上一排拉到快碰兩邊：照左下的印、右下的小籤量了留出兩角（--sd-padL／--sd-padR），排不下就折成兩行
+  // v0.9.210（使用者看 Steam 截圖：「這個地方重疊了」）：右下角排成一疊，彼此不壓——
+  //   一、船艙（#hold，原本離底 44 點，壓著這張小籤、也壓著底下那排的右端）疊在小籤正上方（--hold-b）；高到頂著右上那一欄（小地圖、膽氣）時，小籤先收起（.sv-yield），船艙坐小籤的位置
+  //   二、紅框（#debuffs：落水、倦）照舊離底 260 點；壓到這一疊或頂著右上那一欄，就改疊在這一疊正上方；還擺不下，擺到這一疊左邊、底下那一疊（命條、面前、具欄、囊）上面（--db-r）
+  //   三、底下那排右邊留的寬，照小籤、船艙、紅框裡跟它同高的那幾塊、伸得最左的那塊算
+  //   船艙與紅框照視窗高度放大（style.css 三的 --hudz），離底、離右的點數也跟著放大：寫進去之前先除掉縮放
+  const zoomOf = (el) => parseFloat(getComputedStyle(el).zoom) || 1;
+  const setVar = (k, v) => { if (v == null) { if (html.style.getPropertyValue(k)) html.style.removeProperty(k); } else if (html.style.getPropertyValue(k) !== v) html.style.setProperty(k, v); };
+  const GAP = 10;
   function corners() {
-    const fine = window.matchMedia && matchMedia('(pointer: fine)').matches; if (!fine || !S.on) { html.style.removeProperty('--sd-padL'); html.style.removeProperty('--sd-padR'); return; }
+    const fine = window.matchMedia && matchMedia('(pointer: fine)').matches; if (!fine || !S.on) { for (const k of ['--sd-padL', '--sd-padR', '--hold-b', '--db-b', '--db-r']) html.style.removeProperty(k); if (svEl) svEl.classList.remove('sv-yield'); return; }
+    const shown = (el) => !!el && !el.classList.contains('hidden') && el.getClientRects().length > 0;
     const seal = document.getElementById('seal'), sr = S.seal === 'bl' && seal && seal.getClientRects().length && getComputedStyle(seal).display !== 'none' ? seal.getBoundingClientRect() : null;
-    const vr = svEl && svEl.getClientRects().length && !svEl.classList.contains('sv-off') ? svEl.getBoundingClientRect() : null;
-    const L = sr ? Math.ceil(sr.right + 14) : 16, R = vr ? Math.ceil(innerWidth - vr.left + 14) : 16;
+    if (svEl) svEl.classList.remove('sv-yield');   // 先照常露出來量，擺不下才再收
+    let vr = svEl && svEl.getClientRects().length && !svEl.classList.contains('sv-off') ? svEl.getBoundingClientRect() : null;
+    const tr = document.getElementById('topright'), cp = document.getElementById('companions');
+    const colB = Math.max(shown(tr) ? tr.getBoundingClientRect().bottom : 0, shown(cp) ? cp.getBoundingClientRect().bottom : 0) + 8;   // 右上那一欄（狀態列、鈕、珠、小地圖、膽氣、同伴）的底，再留八點
+    const hold = document.getElementById('hold'), db = document.getElementById('debuffs');
+    setVar('--hold-b', vr && hold ? Math.ceil((innerHeight - vr.top + GAP) / zoomOf(hold)) + 'px' : null);   // 船艙藏著時也先擺好，露出來那一下不疊
+    let hr = shown(hold) ? hold.getBoundingClientRect() : null;   // 寫了 --hold-b 再讀外框，讀到的是挪過的
+    if (hr && vr && hr.top < colB) { svEl.classList.add('sv-yield'); setVar('--hold-b', Math.ceil((innerHeight - vr.bottom) / zoomOf(hold)) + 'px'); hr = hold.getBoundingClientRect(); vr = null; }
+    const base = hr || vr;   // 這一疊最上面那一塊
+    let dr = null;
+    if (db) {
+      const dz = zoomOf(db); let b = null, r = null;
+      if (base) {
+        const above = innerHeight - base.top + GAP, dft = 260 * dz;   // 疊在這一疊上面的離底點數；紅框原本的離底點數
+        if (shown(db)) {
+          const dh = db.getBoundingClientRect().height, fits = (bt) => innerHeight - bt - dh >= colB;
+          if (dft >= above && fits(dft)) b = null;   // 原位既不壓這一疊、也不頂著右上那一欄：照舊
+          else if (fits(above)) b = above;
+          else { const tops = [...document.querySelectorAll('#bottom > *')].filter(shown).map(e => e.getBoundingClientRect().top), bt = tops.length ? Math.min(...tops) : base.top; b = innerHeight - Math.min(bt, base.bottom) + GAP; r = innerWidth - base.left + GAP; }
+        } else if (dft < above) b = above;   // 藏著時先照「不壓這一疊」擺好；露出來時 game.js 會再叫一次這裡
+      }
+      setVar('--db-b', b == null ? null : Math.ceil(b / dz) + 'px'); setVar('--db-r', r == null ? null : Math.ceil(r / dz) + 'px');
+      dr = shown(db) ? db.getBoundingClientRect() : null;
+    }
+    const rows = [...document.querySelectorAll('#bottom > .rowline')].filter(shown).map(e => e.getBoundingClientRect()), rowTop = rows.length ? Math.min(...rows.map(q => q.top)) : innerHeight;
+    let left = Infinity; for (const q of [vr, hr, dr]) if (q && q.bottom > rowTop) left = Math.min(left, q.left);   // 跟底下那排同高的才要讓
+    const L = sr ? Math.ceil(sr.right + 14) : 16, R = left < Infinity ? Math.ceil(innerWidth - left + 14) : 16;
     if (html.style.getPropertyValue('--sd-padL') !== L + 'px') html.style.setProperty('--sd-padL', L + 'px');
     if (html.style.getPropertyValue('--sd-padR') !== R + 'px') html.style.setProperty('--sd-padR', R + 'px');
     html.classList.toggle('sd-asym', innerWidth >= 1800);   // 寬的畫面兩角各留各的（底下那排照舊一排排得下，不折兩行）；窄的兩邊留一樣寬，「面前」那一行才在正中、不往左邊那一列擠
   }
+  S.corners = corners;   // v0.9.210：船艙一露出來、行數一變（game.js 的 buildHold()），不等下一回合的 tick 就重排
 
   // —— 起始頁：先只給選單；點「新的一局」才出難度、種子、落筆（還沒有存檔時直接攤開）
   function startPage() {

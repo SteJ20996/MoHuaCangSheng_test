@@ -10218,6 +10218,36 @@ try {
       ok2('v0.9.149 (user): beside the world seed, “隨機” is pressed while the box is empty (a random seed, placeholder 隨機); pressing it gives a number you can edit, pressing again clears it; typing a seed unpresses it', sd.a.v === '' && sd.a.on && sd.a.ph === '隨機' && !sd.a.dis && /^\d+$/.test(sd.b.v) && !sd.b.on && sd.c.v === '' && sd.c.on && !sd.d.on, sd); }
     await clear(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
+try {   // v0.9.210（使用者看 Steam 截圖：「這個地方重疊了」）：電腦畫風介面右下那一疊——船艙疊在難度存檔小籤上、底下那排讓開它；紅框（落水）不壓船艙、也不頂進右上那一欄
+  const rb = {};
+  for (const [W, H, fs] of [[1920, 1080, '100'], [1280, 720, '100'], [1280, 720, '130']]) {
+    const pg = await browser.newPage({ viewport: { width: W, height: H } }); pg.on('pageerror', (e) => errors.push('right-bottom stack page: ' + e.message));
+    await pg.addInitScript((fs) => { try { localStorage.setItem('xieyi.textsize', fs); } catch (e) { /* ignore */ } }, fs);
+    await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_STYLE, null, { timeout: 15000 });
+    for (const ships of [1, 3]) for (const dbk of ['none', 'swim']) {
+      rb[W + 'x' + H + '@' + fs + '%/' + ships + ' boat' + (ships > 1 ? 's' : '') + '/' + dbk] = await pg.evaluate(async ([ships, dbk]) => {
+        const g = XIEYI.game, p = g.player, raf = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        p.hold = []; for (let i = 0; i < ships; i++) p.hold.push({ n: i ? '方舟' : '孤帆', c: 1, ship: { hp: i ? 420 : 125 } });
+        g.holdSig = ''; g.barSig = ''; g.updateHUD();
+        const db = document.getElementById('debuffs'); db.classList.remove('tired'); if (dbk === 'swim') { db.classList.remove('hidden'); db.innerHTML = '<b>溺</b><span>還有 42 息</span>'; } else db.classList.add('hidden');
+        XIEYI_STYLE.corners(); await raf(); g.leftAt = 0; g.updateHUD(); XIEYI_STYLE.corners(); await raf();
+        const R = (el) => { if (!el || el.classList.contains('hidden') || !el.getClientRects().length || getComputedStyle(el).display === 'none') return null; const q = el.getBoundingClientRect(); return q.width > 1 && q.height > 1 ? q : null; };
+        const ov = (a, b) => (a && b) ? Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) : 0;
+        const hold = R(document.getElementById('hold')), sv = R(document.getElementById('sd-save')), dr = R(db), msg = R(document.getElementById('msg'));
+        const rows = [...document.querySelectorAll('#bottom > .rowline .slot, #bottom > .rowline .rowlabel')].map(R).filter(Boolean);
+        const col = ['#status', '#sd-dock', '#soulring', '#courlabel', '#courdecay', '#btn-next', '#companions'].map(q => R(document.querySelector(q))).filter(Boolean);
+        const sum = (a, list) => list.reduce((s, q) => s + ov(a, q), 0);
+        const o = { holdSv: ov(hold, sv), holdRows: sum(hold, rows), holdCol: sum(hold, col), dbHold: ov(dr, hold), dbSv: ov(dr, sv), dbRows: sum(dr, rows), dbMsg: ov(dr, msg), dbCol: sum(dr, col) };
+        const off = (q) => !!q && (q.left < 0 || q.top < 0 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1);
+        return { o: Object.fromEntries(Object.entries(o).filter(([, v]) => v > 0).map(([k, v]) => [k, Math.round(v)])), hold: !!hold, sv: !!sv, db: dbk === 'none' || !!dr, off: off(hold) || off(dr), corner: !!hold && innerWidth - hold.right < 40 && innerHeight - hold.bottom < (sv ? innerHeight - sv.top + 40 : 60) };
+      }, [ships, dbk]);
+    }
+    await pg.close();
+  }
+  const bad = Object.entries(rb).filter(([, v]) => Object.keys(v.o).length || v.off || !v.hold || !v.db || !v.corner);
+  ok2('v0.9.210 (user: “these overlap here”): on a computer the boat hold sits right on top of the difficulty-and-save slip in the bottom-right corner instead of covering it, the tool and bag rows stop short of it, and the red drowning box stacks above the hold (or beside it when there is no room) without covering the hold, the slip, the rows, the prompt line or the minimap column — 1920×1080 and 1280×720, text at 100% and 130%, one and three boats',
+    Object.keys(rb).length === 12 && !bad.length, bad.length ? Object.fromEntries(bad) : Object.keys(rb).length);
+} catch (e) { checks2.push('CRASH right-bottom stack: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);
