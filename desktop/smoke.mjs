@@ -199,9 +199,12 @@ try {
 // v0.9.209 裝了 steamworks.js 與 koffi（接手清單 B4）：給了 App ID（480 是 Valve 給開發者試的 Spacewar，這裡只是讓殼去叫 SteamAPI_Init）、Steam 沒開時，
 // 橋說 no-steam、遊戲照開；打包進去的原生檔（steamworks.js 的 .node 與 steam_api、koffi 的 .node）載得進來，世界榜要用的函式都找得到
 try {
-  const { app, page } = await launch(null, { XIEYI_STEAM_APPID: '480', XIEYI_TEST_LIBS: '1' });
-  const st = await page.evaluate(async () => { const S = window.XIEYI_STEAM; return { state: S.state(), lb: S.lbState(), top: await S.lbTop('CLEAR_HARD'), kb: await S.keyboard(0, 10, 10, 200, 30), deck: S.deck(), start: !!document.getElementById('saves') }; });
+  const { app, page } = await launch(null, { XIEYI_STEAM_APPID: '480', XIEYI_TEST_LIBS: '1', XIEYI_CH2_DLC: '481' });   // v0.10.124：DLC 的 App ID 也給一個（隨便的數）：設定都齊了、只差 Steam 沒開，看擁有權是不是照舊回 null
+  const st = await page.evaluate(async () => { const S = window.XIEYI_STEAM, D = window.XIEYI_DLC; return { state: S.state(), lb: S.lbState(), top: await S.lbTop('CLEAR_HARD'), kb: await S.keyboard(0, 10, 10, 200, 30), deck: S.deck(), start: !!document.getElementById('saves'), ch2: !!window.CH2, owned: D ? D.owned('ch2') : 'none' }; });
   ok('with an App ID but Steam not running the bridge says no-steam (steamworks.js loaded and SteamAPI_Init said no), the world board and Steam Deck keyboard say the same, and the start page is there (v0.9.209)', st.state === 'no-steam' && st.lb === 'no-steam' && st.top && st.top.ok === false && st.top.why === 'no-steam' && st.kb === 'no-steam' && st.deck === false && st.start, st);
+  // v0.10.124（main）：steamworks.js 真的裝了以後，App ID 與 DLC 的 App ID 都有、只是 Steam 沒開，第二章照樣載得進來、擁有權回 null 不是「沒買」（不加 DRM，〈一百四十五〉）；試玩版照舊沒有第二章
+  if (process.env.XIEYI_EXPECT === 'demo') ok('the demo still carries no chapter two with steamworks.js loaded (v0.10.124)', !st.ch2, st);
+  else ok('with steamworks.js loaded, both App IDs set and Steam not running, chapter two still loads and ownership says unknown (null), not "not owned" — no DRM (v0.10.124)', st.ch2 && st.owned === null, st);
   const libs = await app.evaluate(({ ipcMain }) => { const e = {}; ipcMain.emit('steam:libs', e); return e.returnValue; });
   ok('the native files are in and load: steamworks.js, koffi 2.16.4, steam_api, the eight world-board functions and the three interface accessors (v0.9.209)', !!libs && libs.sw && libs.koffi === '2.16.4' && libs.lib && libs.funcs === 8 && libs.acc === 3 && !libs.why.length, libs);
   await app.close();

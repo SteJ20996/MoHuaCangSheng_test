@@ -3519,6 +3519,7 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
   - 第二章沒有自己存檔案的地方（`ch2/` 裡沒有下載），不用改；`desktop/` 自動合好，桌面冒煙測試在 `main` 多一項第二章的，加上這三項。
 - `GAME_VER` v0.10.123。
 - **測試**：冒煙測試 2463／2463、零報錯（第一輪）；`smoke-noch2` 10／10；試玩打包 38／38、對著原始碼 33／33；桌面版 32／32（第二章那一項加上這三項）；打包出來的 `dist/xieyi.html`、`dist/xieyi-base.html`、`dist/xieyi-demo.html` 與原始碼一致。
+
 ## v0.9.208 補：補穩三項冒煙測試（2026-12-11 使用者「先做b4以外的事」；正式庫 v0.9.208 上線時抓到；只改測試）
 
 - 正式庫 `ch1` 上線那天第一輪錯了三項、第二輪全過（同一份程式在測試庫全過）。三項都是固定等一小段就量，照 `CLAUDE.md`「等動作用『等到成立、設上限』」改：
@@ -3541,3 +3542,16 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - 文件：`docs/STEAM-RELEASE.md` 接手清單 B4 打勾、寫清做了什麼與怎麼驗；5.3 第 4 步、5.3a 第 1 步註明裝好了；`desktop/README.md` 的 Steamworks 一條改寫。拿到 App ID 以後的實測照 5.3 第 5 步、5.3a 第 3 步。
 - 遊戲本身沒改；`GAME_VER` v0.9.209（桌面打包的 exe 版本號跟著它）。
 - 跑的結果：冒煙測試 2255／2255、零報錯（第一輪）；試玩打包 38／38、對著原始碼 33／33；桌面版 33／33（沒打包的殼，與在這裡打包好的 Linux 版 `out/InkWild-linux-x64/InkWild` 都是；Windows 版等 Actions 打包後跑同一套）。
+
+## v0.10.124 合進第一章 v0.9.209：桌面版裝上 steamworks.js 與 koffi（2026-12-11 使用者「好的」；Steam 接手清單 B4）
+
+- **合進來的**：第一章 v0.9.209——`desktop/package.json` 的 `dependencies` 加 `steamworks.js` 0.4.0、`koffi` 2.16.4（照版號釘死，lockfile 跟著）；`main.js` 的世界榜照 steamworks.js 帶的 steam_api 載（`steamLibPath()`，打包後換到 `app.asar.unpacked`），八個函式集中在 `lbFuncs()`；`pack.mjs` 只帶目標平台的原生檔（`NATIVE`、`otherNative()`）；桌面冒煙測試照 `no-appid`（沒有 App ID）、`no-steam`（有 App ID、Steam 沒開）驗，`XIEYI_TEST_LIBS=1` 才開的 `steam:libs` 查原生檔載不載得進來。
+- **第一章 v0.9.209 在 Windows 上的實測**（測試庫 `ch1` 合併後 Actions 打包，1aee975）：沒打包的殼 33／33、打包好的 `InkWild.exe` 35／35（多圖示與版本兩項），零失敗。koffi 2.16.4 的 `win32_x64` 與 `steam_api64.dll` 在打包好的 exe 裡載得進來，世界榜八個函式與三個介面（`SteamUserStats_v012`、`SteamUtils_v010`、`SteamFriends_v017`）都宣告得出來——Windows 原生檔第一次實測。
+- 合併時：
+  - `src/game.js` 一處衝突：`GAME_VER`（留 `main` 的往上加）。
+  - `desktop/pack.mjs` 一處衝突：`main` 那一行多了第二章（`extraResource` 把 `app/ch2` 放到 asar 外的 `resources/ch2`、`ignore` 擋 `/app/ch2`），第一章在同一行的 `ignore` 加了 `otherNative(p)`；兩邊都留。
+  - `docs/STEAM-RELEASE.md`：B4 照第一章打勾，另補「第二章的擁有權照 5.3b 實測」；B5 照 `main`（表是七十條、第二章的十八條等 DLC 上架）。`docs/CHANGELOG.md` 是兩邊各在最後加一節。
+  - 補 `docs/CHANGELOG.md` 一處漏掉的空行（v0.9.208 補那一節的標題前面）。
+- **第二章的擁有權**（`main` 自己的）：`steam:dlc` 照舊只在 Steam 真的初始化、又有 DLC 的 App ID 時才問 `apps.isDlcInstalled()`，否則回 null、第二章照玩（不加 DRM，〈一百四十五〉）。steamworks.js 裝了以後，Steam 開著、兩個 App ID 都有時才會真的去問 Steam（等拿到 App ID 照 5.3b 實測）；這裡先查 Steam 沒開那一條退路：桌面冒煙測試在「有 App ID、Steam 沒開」那一輪多給一個 DLC 的 App ID（`XIEYI_CH2_DLC`），設定都齊了、只差 Steam 沒開，多查一項：第二章照樣載得進來、擁有權回 null 不是「沒買」（試玩版查的是照舊沒有第二章）。
+- `GAME_VER` v0.10.124。
+- **測試**：冒煙測試 2463／2463、零報錯（第一輪）；`smoke-noch2` 10／10；試玩打包 38／38、對著原始碼 33／33；桌面版 35／35（第一章的 33 項、第二章原有的一項、加上面那一項），沒打包的殼與在這裡打包好的 Linux 版（`out/InkWild-linux-x64/InkWild`）都是；打包好的 Linux 版 `resources/` 裡是 `app.asar`、`app.asar.unpacked`（只有 Linux 的三個原生檔，3.8 MB）、`ch2/ch2.js`，asar 裡沒有 `app/ch2`、沒有別的平台的原生檔。Windows 版等合進 `main` 後 Actions 打包跑同一套。
