@@ -1998,3 +1998,4 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - **測試**（`desktop/smoke.mjs`）：原本驗 `no-module` 的三項（成就、世界榜、Steam Deck 鍵盤）改驗 `no-appid`；加一輪「給 App ID（480，Valve 給開發者試的 Spacewar，只為了讓殼去叫 `SteamAPI_Init`）、Steam 沒開」：狀態、世界榜、鍵盤都回 `no-steam`，起始頁照開；載入檢查回報 koffi 2.16.4、steam_api 載得進來、八個函式與三個存取函式都找得到。`launch()` 多收一組環境變數，開之前先清掉外面帶進來的 `XIEYI_STEAM_APPID`、`SteamAppId`、`XIEYI_TEST_LIBS`。
 - 文件：`docs/STEAM-RELEASE.md` 接手清單 B4 打勾、寫清做了什麼與怎麼驗；5.3 第 4 步、5.3a 第 1 步註明裝好了；`desktop/README.md` 的 Steamworks 一條改寫。拿到 App ID 以後的實測照 5.3 第 5 步、5.3a 第 3 步。
 - 遊戲本身沒改；`GAME_VER` v0.9.209（桌面打包的 exe 版本號跟著它）。
+- 跑的結果：冒煙測試 2255／2255、零報錯（第一輪）；試玩打包 38／38、對著原始碼 33／33；桌面版 33／33（沒打包的殼，與在這裡打包好的 Linux 版 `out/InkWild-linux-x64/InkWild` 都是；Windows 版等 Actions 打包後跑同一套）。
