@@ -1986,3 +1986,15 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
   - v0.9.79「左搖桿動過以後，帽子往東改成拉近」：左搖桿原本固定推 600 毫秒、帽子往東固定按 400 毫秒，那一輪帽子那一按遊戲沒讀到（`zin` 跟 `tile0` 一樣是 40）；改成推著等到人真的走了、按著等到真的拉近了才放，放開都至少隔兩次重畫（`gate`）。
 - 遊戲的程式沒動，不重發。
 - **測試**：冒煙測試 2255／2255、零報錯（第一輪；改的三項都過：燈帽燒到 299.95、拉近 40 → 44）。
+
+## v0.9.209 桌面版裝上 steamworks.js 與 koffi（2026-12-11 使用者「好的」；Steam 接手清單 B4）
+
+- **裝了什麼**：`desktop/package.json` 的 `dependencies` 加 `steamworks.js` 0.4.0（npm 上最新的一版，帶 Steam 可轉發的 steam_api 函式庫）、`koffi` 2.16.4（免編譯的 FFI；照 `docs/STEAM-RELEASE.md` 5.3a 用 2.x，3.x 把原生檔拆到別的套件）。版號釘死（`--save-exact`），`package-lock.json` 跟著，CI 的 `npm ci` 照裝。殼裡的橋接（v0.9.54 成就、v0.9.104 世界榜、v0.9.118 Steam Deck 鍵盤、v0.9.184 Deck 字級）原本就寫好、用 try/catch 載入，沒裝時回 `no-module`；裝了以後沒有 App ID 時回 `no-appid`，有 App ID、Steam 沒開時回 `no-steam`，遊戲都照玩。
+- **對過的**：
+  - steamworks.js 的函式照它的型別檔（`client.d.ts`、`index.d.ts`）對過殼裡用到的每一個：`init`、`electronEnableSteamOverlay`、`achievement.activate`／`isActivated`、`localplayer.getSteamId().steamId64`、`utils.isSteamRunningOnSteamDeck`／`showFloatingGamepadTextInput`、`apps.currentGameLanguage`。
+  - 世界榜要直接叫的 steam_api 符號，用 Windows（`steam_api64.dll` 的匯出表）、Linux（`libsteam_api.so`）兩份函式庫都對過：三個介面的存取函式有 `SteamUserStats_v012`、`SteamUtils_v010`、`SteamFriends_v017`（殼照清單由新到舊試，v013、v011 這些沒有的跳過），八個函式（找榜、上傳、下載、讀一筆、輪詢兩個、名字兩個）都在；`SteamAPI_ManualDispatch_GetAPICallResult` 也在（5.3a 第 3 步的備案用得到）。回呼結構的大小與位移照 Steam 標頭的對齊再算一次，跟殼裡寫的一樣。
+- **殼**（`desktop/main.js`）：找 steam_api 的路徑（`steamLibPath()`）與宣告世界榜函式（`lbFuncs()`）抽出來，`lbApi()` 與測試共用；設了 `XIEYI_TEST_LIBS=1` 才多開一個 `steam:libs` 檢查——載入 steamworks.js、koffi、steam_api，宣告世界榜的八個函式與三個存取函式（只找符號、不呼叫），回報載不載得進來。
+- **打包**（`desktop/pack.mjs`）：兩個套件只帶目標平台的原生檔——koffi 帶了十八個平台（26 MB），Windows 版只留 `win32_x64`、Linux 版只留 `linux_x64`；steamworks.js 只留 `win64` 或 `linux64`，連結用的 `.lib` 不帶；koffi 的原始碼、安裝時才用的、文件也不帶。koffi、steamworks.js 都只會載入自己平台那一份（照 `platform_arch`／`platform` 挑），剪掉的用不到。Linux 版打包出來 `app.asar.unpacked` 裡只剩三個原生檔（3.8 MB）。
+- **測試**（`desktop/smoke.mjs`）：原本驗 `no-module` 的三項（成就、世界榜、Steam Deck 鍵盤）改驗 `no-appid`；加一輪「給 App ID（480，Valve 給開發者試的 Spacewar，只為了讓殼去叫 `SteamAPI_Init`）、Steam 沒開」：狀態、世界榜、鍵盤都回 `no-steam`，起始頁照開；載入檢查回報 koffi 2.16.4、steam_api 載得進來、八個函式與三個存取函式都找得到。`launch()` 多收一組環境變數，開之前先清掉外面帶進來的 `XIEYI_STEAM_APPID`、`SteamAppId`、`XIEYI_TEST_LIBS`。
+- 文件：`docs/STEAM-RELEASE.md` 接手清單 B4 打勾、寫清做了什麼與怎麼驗；5.3 第 4 步、5.3a 第 1 步註明裝好了；`desktop/README.md` 的 Steamworks 一條改寫。拿到 App ID 以後的實測照 5.3 第 5 步、5.3a 第 3 步。
+- 遊戲本身沒改；`GAME_VER` v0.9.209（桌面打包的 exe 版本號跟著它）。
