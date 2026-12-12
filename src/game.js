@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.209';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.210';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -2244,6 +2244,7 @@
       const row = (name, d, i) => '<div class="hrow' + (i === p.holdSel ? ' sel' : '') + (i < 0 ? ' cur' : '') + '"' + (i >= 0 ? ' data-i="' + i + '"' : '') + '><b>' + name + '</b><span class="hp' + (d.hp / d.max < 0.34 ? ' low' : '') + '">' + tr('命 ', 'hull ', '命 ') + d.hp + '/' + d.max + '</span><span class="sk">' + (d.sk.length ? tr('骨 ', 'skulls ', '骨 ') + d.sk.join('·') : tr('船頭空著', 'bare prow', '船首は空')) + '</span><span class="fx">' + tr('修 ', 'repairs ', '修理 ') + d.fix + '</span>' + (d.bed ? '<span class="bd">' + tr('床', 'bed', '寝床') + '</span>' : '') + '</div>';
       el.innerHTML = '<div class="hhead">' + tr('船艙 ', 'Hold ', '船倉 ') + list.length + '/' + HOLD_MAX + tr('<small>點選 · <kbd>B</kbd> 換 · <kbd>F</kbd> 放下水</small>', '<small>click · <kbd>B</kbd> switch · <kbd>F</kbd> launch</small>', '<small>クリック · <kbd>B</kbd> 切り替え · <kbd>F</kbd> 水に下ろす</small>') + '</div>' + (cur ? row(tr('身下 · ' + p.ship.kind, 'Under you · ' + EN.cap(tn(p.ship.kind)), '乗っている船 · ' + tn(p.ship.kind)), cur, -1) : '') + list.map((st, i) => row(EN.on ? EN.cap(tn(st.n)) : st.n, info(st.n, st.ship || {}), i)).join('');
       el.querySelectorAll('.hrow[data-i]').forEach(r => r.addEventListener('mousedown', (ev) => { ev.stopPropagation(); const i = +r.dataset.i; p.holdSel = p.holdSel === i ? -1 : i; this.holdSig = ''; this.buildHold(); }));
+      if (window.XIEYI_STYLE && XIEYI_STYLE.corners) XIEYI_STYLE.corners();   // v0.9.210 畫風：船艙一露出來、行數一變，馬上照它重排右下角（疊在小籤上、紅框再往上、底下那排讓開），不等 look.js 下一回合
     }
     // v0.8.3 落水時放船下水
     startDeploy(kind, st) {
@@ -8736,7 +8737,7 @@
       if ((tp && !tp.classList.contains('hidden')) || !seen(msg) || !msg.textContent.trim()) return;
       const r = viewRect(msg), z = zoomOf(msg), cx = (r.left + r.right) / 2, lh = (parseFloat(getComputedStyle(msg).lineHeight) || 24) * z, top = r.top - 2 * lh;   // 限了寬會往上多折一兩行：那一段也算
       let half = Infinity;
-      for (const sel of ['#topright .hudbtns', '#courlabel', '#soulring', '#jingbeads', '#btn-next', '#worn', '#wornstats', '#totemswitch', '#vitals']) {
+      for (const sel of ['#topright .hudbtns', '#courlabel', '#soulring', '#jingbeads', '#btn-next', '#worn', '#wornstats', '#totemswitch', '#vitals', '#hold']) {   // v0.9.210 船艙抬到底下那排上面時，跟這一行同高
         const q = this.hudBox(sel, sel === '#vitals'); if (!q || q.bottom <= top || q.top >= r.bottom) continue;
         half = Math.min(half, (q.left + q.right) / 2 >= cx ? q.left - 8 - cx : cx - q.right - 8);
       }
@@ -8758,7 +8759,8 @@
       let dx = 0;
       for (const q of rows) for (const b of left) if (b.top < q.bottom && b.bottom > q.top && b.right + 8 > q.left && b.left < q.right) dx = Math.max(dx, b.right + 8 - q.left);
       if (!(dx > 0) || !rows.length) return;
-      const sv = $('sd-save'), svr = sv && sv.getClientRects().length && getComputedStyle(sv).display !== 'none' ? viewRect(sv) : null, edge = svr ? Math.min(viewWH()[0] - 16, svr.left - 12) : viewWH()[0] - 16;   // 畫風（v0.9.190）：右下角那張小籤也算右邊的牆
+      const sv = $('sd-save'), svr = sv && sv.getClientRects().length && getComputedStyle(sv).display !== 'none' ? viewRect(sv) : null, ho = $('hold'), hor = svr && ho && !ho.classList.contains('hidden') && ho.getClientRects().length ? viewRect(ho) : null;
+      const rowTop = Math.min(...rows.map(q => q.top)), edge = svr ? Math.min(viewWH()[0] - 16, svr.left - 12, hor && hor.bottom > rowTop ? hor.left - 12 : Infinity) : viewWH()[0] - 16;   // 畫風（v0.9.190）：右下角那張小籤也算右邊的牆；v0.9.210 船艙沒抬到這兩排上面（look.js 的 corners()）時也算
       dx = Math.min(dx, Math.min(...rows.map(q => edge - q.right)));
       if (dx > 0) { html.style.setProperty('--rows-dx', Math.ceil(dx) + 'px'); html.classList.add('rows-dx'); this.rowsDx = dx; }
     }
@@ -8869,11 +8871,12 @@
       }
       if (sig !== this.hudSig) {
         this.hudSig = sig;
-        const db = $('debuffs');   // 右下：溺水倒數，紅框閃（v0.8.2）
+        const db = $('debuffs'), dbWas = db.className;   // 右下：溺水倒數，紅框閃（v0.8.2）
         if (p.swimming) { db.classList.remove('hidden'); db.innerHTML = tr('<b>溺</b><span>還有 ' + Math.ceil(p.swimT) + ' 息</span>', '<b>Drowning</b><span>' + EN.pl(Math.ceil(p.swimT), 'second') + ' left</span>', '<b>溺</b><span>残り ' + Math.ceil(p.swimT) + ' 秒</span>') + (this.mealOn('沙棠') ? tr('<small>沙棠那一頓：不沉，倒數停著</small>', '<small>shatang meal: you cannot sink; the countdown is stopped</small>', '<small>沙棠の一食：沈まず、残りは止まっている</small>') : '') + (p.deploy ? tr('<small class="deploy">放' + p.deploy.n + '下水 · 還要 ' + Math.ceil(p.deploy.t) + ' 息</small>', '<small class="deploy">launching the ' + tn(p.deploy.n) + ' · ' + EN.pl(Math.ceil(p.deploy.t), 'second') + ' more</small>', '<small class="deploy">' + tn(p.deploy.n) + 'を水に下ろす · あと ' + Math.ceil(p.deploy.t) + ' 秒</small>') : '') + (this.has('木板') ? tr('<small>木板 ×' + this.count('木板') + '（+' + this.count('木板') * PLANK_SWIM + ' 息）</small>', '<small>planks ×' + this.count('木板') + ' (+' + this.count('木板') * PLANK_SWIM + ' seconds)</small>', '<small>板 ×' + this.count('木板') + '（+' + this.count('木板') * PLANK_SWIM + ' 秒）</small>') : '') + (p.azure ? tr('<small>水性：慢四分之一、苦頭減半</small>', '<small>seamanship: a quarter slower, half the toll</small>', '<small>水練：四分の一遅く、苦しさは半分</small>') : ''); }
         else if (this.wakeK()) { const k = this.wakeK(); db.classList.remove('hidden'); db.classList.add('tired'); db.innerHTML = tr('<b>倦</b><span>醒著第' + CAL.cn(Math.floor(this.wakeDays()) + 1) + '日 · 罰 ' + k + ' 倍</span><small>力回慢 ' + Math.round(WAKE_STA * k * 100) + '% · 愜意漸掉 · 會打盹</small><small>夜裡睡一覺就好' + (this.wakeSlow() ? (p.trial ? '（試煉中只算四成）' : '（戰中只算四成）') : '') + '</small>', '<b>Weary</b><span>awake for ' + EN.pl(Math.floor(this.wakeDays()) + 1, 'day') + ' · penalty ×' + k + '</span><small>stamina ' + Math.round(WAKE_STA * k * 100) + '% slower · ease drains · you will doze</small><small>one night’s sleep fixes it' + (this.wakeSlow() ? (p.trial ? ' (time awake counts only 40% in a trial)' : ' (time awake counts only 40% in a fight)') : '') + '</small>', '<b>倦</b><span>起きて' + (Math.floor(this.wakeDays()) + 1) + '日目 · 罰 ' + k + ' 倍</span><small>力の回復が ' + Math.round(WAKE_STA * k * 100) + '% 遅い · 愜意がじわじわ減る · うたた寝する</small><small>夜にひと眠りすれば治る' + (this.wakeSlow() ? (p.trial ? '（試練中は四割しか数えない）' : '（戦闘中は四割しか数えない）') : '') + '</small>'); db.title = this.wakeText(k); }   // 不寐（v0.9.59）
         else if (!db.classList.contains('hidden')) db.classList.add('hidden');
         if (p.swimming || !this.wakeK()) { db.classList.remove('tired'); db.removeAttribute('title'); }
+        if (db.className !== dbWas && window.XIEYI_STYLE && XIEYI_STYLE.corners) XIEYI_STYLE.corners();   // v0.9.210 畫風：紅框一露出來、一收起，馬上重排右下那一疊
         const fill = (id, v) => $(id).style.setProperty('--p', U.clamp(v, 0, 1).toFixed(3));
         fill('hpfill', p.hp / p.hpMax); fill('foodfill', p.food / 100); fill('warmfill', p.warm / 100); fill('stafill', p.sta / p.staMax); fill('sanfill', p.san / 100);
         for (const [k, , v] of this.vitalFracs()) { const el = $(k + 'fill').parentNode; el.classList.toggle('warn', v < WARN_LIGHT); el.classList.toggle('low', v < WARN_POP); }   // 不到五成亮燈，不到四分之一轉紅
