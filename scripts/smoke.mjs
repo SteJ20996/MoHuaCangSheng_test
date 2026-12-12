@@ -4934,10 +4934,11 @@ const result = await page.evaluate(async () => {
         w.time = XIEYI.DAY * g.day() + XIEYI.DAY * 0.5; g.sunC = null;
         R.drawGlyph = function (ch, ink, x, y, sz, ...a) { if (G.DB[ch] && G.DB[ch].zimin && ink === G.DB[ch].ink) seen[ch] = sz; return dg.call(this, ch, ink, x, y, sz, ...a); };
         R.camX = p.rx + 0.5; R.camY = p.ry + 0.5;   // 鏡頭對準人（dt 0 時鏡頭不跟）
-        try { R.draw(g, 0, g.animT || 0); } finally { R.drawGlyph = dg; }
+        const fx0 = g.fx; g.fx = fx0.filter(f => f.type !== 'write');   // 剛寫成的析、初還在「走出字典」的寫字效果裡（同一個墨色、畫得大），那一層不算
+        try { R.draw(g, 0, g.animT || 0); } finally { R.drawGlyph = dg; g.fx = fx0; }
         const all = ['字', '守', '信', '炙', '析', '初'], big = all.every(ch => Math.abs((seen[ch] || 0) - R.tile * 0.8) < 1e-6);
-        const hints = {};
-        try { for (const ch of ['炙', '析', '初']) { const z = ent(ch); if (!z) continue; g.facing = () => ({ x: z.x, y: z.y }); g.lastMsg = null; g.updateHUD(); hints[ch] = document.getElementById('msg').textContent; } }
+        const hints = {};   // 讀指著的提示之前清掉訊息（前一步修補衣甲的訊息還留在那一行 2.4 息）
+        try { for (const ch of ['炙', '析', '初']) { const z = ent(ch); if (!z) continue; g.facing = () => ({ x: z.x, y: z.y }); g.msgUntil = 0; g.lastMsg = null; g.updateHUD(); hints[ch] = document.getElementById('msg').textContent; } }
         finally { g.facing = fc; g.lastMsg = null; for (const o of tmp) E.remove(o); w.time = t0; g.sunC = null; }
         const talk = ['炙', '析', '初'].every(ch => hints[ch] && hints[ch].indexOf('字民「' + ch + '」') >= 0 && /說話/.test(hints[ch]) && !/攻擊|徒手/.test(hints[ch]));
         ok('v0.9.211: every 字民 is drawn at the size of 字 (守、信、炙、析、初 used to fall back to the small 0.55 of sparrows and mice), and pointing at 炙、析、初 says “字民「…」 · what he does · E talk” instead of the creature line with life and “E attack”', big && talk, { seen, tile: R.tile, hints });
