@@ -4912,6 +4912,20 @@ const result = await page.evaluate(async () => {
       sw.dur = g.lifeOf(sw) * 0.4; p.sta = 50; const c1 = g.count('麻布'); g.repairWorn('襯'); const half1 = g.count('麻布') === c1 - 1 && /初在村裡幫你裁/.test(g.msgText || toasts());
       sw.dur = g.lifeOf(sw) * 0.4; p.sta = 50; const c2 = g.count('麻布'); g.repairWorn('襯'); const half2 = g.count('麻布') === c2 && sw.dur === g.lifeOf(sw);
       ok('v0.9.206: 初 — mending clothes inside a house of a village where 字 lives writes 初; after that mending there takes half: a one-cloth patch costs one this time and nothing the next', chuBorn && half1 && half2, { chuBorn, half1, half2, owe: V0().chuOwe });
+      // 六、v0.9.211：字民一律照「字」的大小畫（守、信、炙、析、初原本落到 0.55，跟雀鼠一樣小）；指著炙、析、初是說話（原本落到一般生靈那行，寫命與「E 攻擊」）
+      { const R = g.renderer, dg = R.drawGlyph, seen = {}, tmp = [], t0 = w.time, fc = g.facing;
+        for (const [ch, dx] of [['守', 1], ['信', -1]]) if (!ent(ch)) tmp.push(E.add(ch, p.x + dx, p.y + 1, { moveT: 99, vil: 0 }));
+        w.time = XIEYI.DAY * g.day() + XIEYI.DAY * 0.5; g.sunC = null;
+        R.drawGlyph = function (ch, ink, x, y, sz, ...a) { if (G.DB[ch] && G.DB[ch].zimin && ink === G.DB[ch].ink) seen[ch] = sz; return dg.call(this, ch, ink, x, y, sz, ...a); };
+        R.camX = p.rx + 0.5; R.camY = p.ry + 0.5;   // 鏡頭對準人（dt 0 時鏡頭不跟）
+        try { R.draw(g, 0, g.animT || 0); } finally { R.drawGlyph = dg; }
+        const all = ['字', '守', '信', '炙', '析', '初'], big = all.every(ch => Math.abs((seen[ch] || 0) - R.tile * 0.8) < 1e-6);
+        const hints = {};
+        try { for (const ch of ['炙', '析', '初']) { const z = ent(ch); if (!z) continue; g.facing = () => ({ x: z.x, y: z.y }); g.lastMsg = null; g.updateHUD(); hints[ch] = document.getElementById('msg').textContent; } }
+        finally { g.facing = fc; g.lastMsg = null; for (const o of tmp) E.remove(o); w.time = t0; g.sunC = null; }
+        const talk = ['炙', '析', '初'].every(ch => hints[ch] && hints[ch].indexOf('字民「' + ch + '」') >= 0 && /說話/.test(hints[ch]) && !/攻擊|徒手/.test(hints[ch]));
+        ok('v0.9.211: every 字民 is drawn at the size of 字 (守、信、炙、析、初 used to fall back to the small 0.55 of sparrows and mice), and pointing at 炙、析、初 says “字民「…」 · what he does · E talk” instead of the creature line with life and “E attack”', big && talk, { seen, tile: R.tile, hints });
+      }
       // 五、見聞錄照村列出炙、析、初
       g.journalTab = 'see'; g.renderJournal(); const jb = document.getElementById('journal-body').textContent;
       ok('v0.9.206: the journal lists 炙、析、初 with the other folk of the village', /「炙」第/.test(jb) && /「析」第/.test(jb) && /「初」第/.test(jb), jb.slice(0, 300));
