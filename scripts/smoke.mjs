@@ -12575,6 +12575,46 @@ try {
       ok2('v0.9.149 (user): beside the world seed, “隨機” is pressed while the box is empty (a random seed, placeholder 隨機); pressing it gives a number you can edit, pressing again clears it; typing a seed unpresses it', sd.a.v === '' && sd.a.on && sd.a.ph === '隨機' && !sd.a.dis && /^\d+$/.test(sd.b.v) && !sd.b.on && sd.c.v === '' && sd.c.on && !sd.d.on, sd); }
     await clear(); }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
+try {   // v0.9.210（使用者看 Steam 截圖：「這個地方重疊了」）：電腦畫風介面右下角——船艙不壓難度存檔小籤、不壓底下那排，抬到那排上面時底下那排照舊（1920 寬一排排得下就不折行）；紅框（落水）不壓船艙、也不頂進右上那一欄
+  const rb = {};
+  for (const [W, H, fs] of [[1920, 1080, '100'], [1280, 720, '100'], [1280, 720, '130']]) {
+    const pg = await browser.newPage({ viewport: { width: W, height: H } }); pg.on('pageerror', (e) => errors.push('right-bottom stack page: ' + e.message));
+    await pg.addInitScript((fs) => { try { localStorage.setItem('xieyi.textsize', fs); } catch (e) { /* ignore */ } }, fs);
+    await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_STYLE, null, { timeout: 15000 });
+    const rowsTop = () => pg.evaluate(() => { const t = [...document.querySelectorAll('#bottom > .rowline > *')].filter(e => e.getClientRects().length).map(e => e.getBoundingClientRect()).filter(q => q.height > 1).map(q => q.top); return t.length ? Math.round(Math.min(...t)) : null; });
+    const set = (ships, dbk) => pg.evaluate(async ([ships, dbk]) => {
+      const g = XIEYI.game, p = g.player, raf = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      p.hold = []; for (let i = 0; i < ships; i++) p.hold.push({ n: i ? '方舟' : '孤帆', c: 1, ship: { hp: i ? 420 : 125 } });
+      g.holdSig = ''; g.barSig = ''; g.updateHUD();
+      const db = document.getElementById('debuffs'); db.classList.remove('tired'); if (dbk === 'swim') { db.classList.remove('hidden'); db.innerHTML = '<b>溺</b><span>還有 42 息</span>'; } else db.classList.add('hidden');
+      XIEYI_STYLE.corners(); await raf(); g.leftAt = 0; g.msgAt = 0; g.updateHUD(); XIEYI_STYLE.corners(); await raf();
+    }, [ships, dbk]);
+    await set(0, 'none'); const top0 = await rowsTop();   // 沒帶船時底下那排的頂
+    for (const ships of [1, 3]) for (const dbk of ['none', 'swim']) {
+      await set(ships, dbk);
+      rb[W + 'x' + H + '@' + fs + '%/' + ships + ' boat' + (ships > 1 ? 's' : '') + '/' + dbk] = await pg.evaluate(([top0]) => {
+        const R = (el) => { if (!el || el.classList.contains('hidden') || !el.getClientRects().length || getComputedStyle(el).display === 'none') return null; const q = el.getBoundingClientRect(); return q.width > 1 && q.height > 1 ? q : null; };
+        const ov = (a, b) => (a && b) ? Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) : 0;
+        const hold = R(document.getElementById('hold')), sv = R(document.getElementById('sd-save')), dr = R(document.getElementById('debuffs')), msg = R(document.getElementById('msg')), bars = R(document.getElementById('bossbar'));
+        const rows = [...document.querySelectorAll('#bottom > .rowline .slot, #bottom > .rowline .rowlabel')].map(R).filter(Boolean);
+        const rowTop = Math.round(Math.min(...[...document.querySelectorAll('#bottom > .rowline > *')].map(R).filter(Boolean).map(q => q.top)));
+        const col = ['#status', '#sd-dock', '#soulring', '#courlabel', '#courdecay', '#btn-next', '#companions'].map(q => R(document.querySelector(q))).filter(Boolean);
+        const sum = (a, list) => list.reduce((s, q) => s + ov(a, q), 0);
+        const o = { holdSv: ov(hold, sv), holdRows: sum(hold, rows), holdCol: sum(hold, col), holdMsg: ov(hold, msg), holdBars: ov(hold, bars), dbHold: ov(dr, hold), dbSv: ov(dr, sv), dbRows: sum(dr, rows), dbMsg: ov(dr, msg), dbCol: sum(dr, col) };
+        const off = (q) => !!q && (q.left < 0 || q.top < 0 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1);
+        const lifted = !!hold && hold.bottom <= rowTop + 1;   // 船艙抬到底下那排上面
+        const seat = Math.min(sv ? sv.top : innerHeight, lifted ? rowTop : innerHeight);   // 船艙該貼著的：小籤的頂，或抬上去時那排的頂
+        return { o: Object.fromEntries(Object.entries(o).filter(([, v]) => v > 0).map(([k, v]) => [k, Math.round(v)])), hold: !!hold, sv: !!sv, db: !!document.querySelector('#debuffs.hidden') || !!dr, off: off(hold) || off(dr), lifted, rowTop, top0,
+          corner: !!hold && innerWidth - hold.right < 40 && seat - hold.bottom >= 0 && seat - hold.bottom < 40, keep: !lifted || Math.abs(rowTop - top0) <= 1 };
+      }, [top0]);
+    }
+    await pg.close();
+  }
+  const bad = Object.entries(rb).filter(([, v]) => Object.keys(v.o).length || v.off || !v.hold || !v.db || !v.corner || !v.keep);
+  const big = Object.entries(rb).filter(([k]) => k.startsWith('1920x1080@100%/1 boat/')).every(([, v]) => v.lifted && v.sv);   // 1920×1080 帶一艘：船艙抬上去、小籤照露、底下那排不折行
+  ok2('v0.9.210 (user: “these overlap here”): on a computer the boat hold no longer covers the difficulty-and-save slip in the bottom-right corner or the tool and bag rows — it sits just above the rows (which keep their usual layout: one row stays one row on 1920×1080) or, when there is no room for that, on the slip with the rows making way — and the red drowning box stacks above the hold (or beside it) without covering it, the centre prompt, or the top-right column',
+    Object.keys(rb).length === 12 && !bad.length && big, bad.length || !big ? Object.fromEntries(bad.length ? bad : Object.entries(rb).filter(([k]) => k.startsWith('1920x1080@100%/1 boat/'))) : Object.keys(rb).length);
+} catch (e) { checks2.push('CRASH right-bottom stack: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);
