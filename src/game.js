@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.125';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.126';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -196,14 +196,14 @@
   const ZI_TRAVEL = 24, CUN_GRAIN = 12, XIN_RUMOR = 3, RUMOR_R = 40, RUMOR_FOUND = 20, RUMOR_KEEP = 24;
   const FOLK = [['字', 'min'], ['守', 'shou'], ['信', 'xin'], ['炙', 'zhi'], ['析', 'xi'], ['初', 'chu']];   // v0.9.206 炙、析、初（〈二百八十〉：字住進來以後，在那座村裡做一件相關的事，第一次做就寫成）
   const ZHI_EAT = 1.1, XI_WOOD = 1, CHU_CUT = 0.5;
-  const FOLK_ACT = {   // v0.9.206 炙、析、初：鍵、英文名、寫成那一刻題字的頭一句（單獨讀得懂）、說話時講的好處
-    '炙': { key: 'zhi', en: 'Zhi',
+  const FOLK_ACT = {   // v0.9.206 炙、析、初：鍵、英文名、寫成那一刻題字的頭一句（單獨讀得懂）、說話時講的好處；v0.9.211 加 hint：指著他時那一行的好處
+    '炙': { key: 'zhi', en: 'Zhi', hint: '村裡灶上烤的吃的，飽多一成。', enHint: 'who minds the fire: food roasted on this village’s stoves fills you a tenth more', jaHint: '村のかまどで焼いたものは、一割多く腹が満ちる。',
       born: '村裡的灶上烤了肉，「炙」從字典裡走了出來，住進這座村。往後這座村的灶上烤的吃的，飽多一成。', enBorn: 'You roasted meat on a village stove, and Zhi (<span data-han>炙</span>) walked out of the dictionary into this village. From now on, food roasted on this village’s stoves fills you a tenth more.', jaBorn: '村のかまどで肉をあぶると、「炙」が字典から歩み出てこの村に住んだ。これからこの村のかまどで焼いたものは、一割多く腹が満ちる。',
       does: '「這座村的灶上烤的吃的，我看著火候，吃下去飽多一成。烤好的那一份，囊裡標著『炙』。」', enDoes: '“Whatever is roasted on a stove in this village, I watch the fire, and it fills you a tenth more. What comes off the stove is marked <span data-han>炙</span> in your bag.”', jaDoes: '「この村のかまどで焼いたものは、わたしが火加減を見るから、食べると一割多く腹が満ちる。焼けたものは袋で『炙』と印がつく」' },
-    '析': { key: 'xi', en: 'Xi',
+    '析': { key: 'xi', en: 'Xi', hint: '村地的樹砍倒了，多劈一塊木。', enHint: 'who splits one more log from every tree felled on these grounds', jaHint: '村の土地の木を切り倒すと、木がもう一つ割れる。',
       born: '拿斧頭砍倒了村地的樹，「析」從字典裡走了出來，住進這座村。往後這座村村地的樹砍倒了，多劈出一塊木。', enBorn: 'You felled a tree on the village grounds with an axe, and Xi (<span data-han>析</span>) walked out of the dictionary into this village. From now on, every tree felled on these grounds splits into one more log.', jaBorn: '斧で村の土地の木を切り倒すと、「析」が字典から歩み出てこの村に住んだ。これからこの村の土地の木を切り倒すと、木がもう一つ割れる。',
       does: '「這座村村地的樹，拿斧頭砍倒，我幫你多劈出一塊木。」', enDoes: '“Fell a tree on these village grounds with an axe and I split you one more log.”', jaDoes: '「この村の土地の木を斧で切り倒せば、わたしが木をもう一つ割ってあげる」' },
-    '初': { key: 'chu', en: 'Chu',
+    '初': { key: 'chu', en: 'Chu', hint: '在村裡的屋裡修補衣甲，材料省一半。', enHint: 'who does the cutting: mending inside this village’s houses takes half the materials', jaHint: '村の家の中で衣甲を繕えば、材料は半分で済む。',
       born: '在村裡的屋裡修補了衣甲，「初」從字典裡走了出來，住進這座村。往後在這座村的屋裡修補衣甲，材料省一半。', enBorn: 'You mended your clothes inside a village house, and Chu (<span data-han>初</span>) walked out of the dictionary into this village. From now on, mending inside this village’s houses takes half the materials.', jaBorn: '村の家の中で衣甲を繕うと、「初」が字典から歩み出てこの村に住んだ。これからこの村の家の中で衣甲を繕えば、材料は半分で済む。',
       does: '「在這座村的屋裡修補衣甲，我幫你裁，材料省一半。一份的料，這回用一份，下回就不用。」', enDoes: '“Mend clothes or armour inside a house in this village and I do the cutting: half the materials. Where it takes one piece, you pay it this time and nothing the next.”', jaDoes: '「この村の家の中で衣甲を繕えば、わたしが裁つから材料は半分で済む。一つで済む材料なら、今回は一つ、次は要らない」' },
   };   // v0.9.206 炙：村裡有炙的灶上烤的吃的飽多一成（成色 q 記 'zhi'）；析：村地的樹砍了多一塊木；初：在村裡的屋裡修補衣甲材料省一半（零頭記帳，下回抵）   // 字民的種類與記錄的鍵（c.vil[i][鍵]）
@@ -9166,6 +9166,7 @@
       else if (e && e.type === '字') s = tr('字民「字」 · 村裡的第一個字民。<kbd>E</kbd> 說話', 'Zi (<span data-han>字</span>), the first of the Zi folk in the village · <kbd>E</kbd> talk', '字民「字」 · 村で最初の字民。<kbd>E</kbd> 話す');
       else if (e && e.type === '守') s = tr('字民「守」 · 夜裡替村子守夜。<kbd>E</kbd> 說話', 'Shou (<span data-han>守</span>), who keeps the night watch for the village · <kbd>E</kbd> talk', '字民「守」 · 村の夜番。<kbd>E</kbd> 話す');   // v0.9.195
       else if (e && e.type === '信') s = tr('字民「信」 · 村裡有事捎話給你，每三天帶回一則傳聞。<kbd>E</kbd> 說話', 'Xin (<span data-han>信</span>), who sends word from the village and brings back rumours · <kbd>E</kbd> talk', '字民「信」 · 村の知らせとうわさを運ぶ。<kbd>E</kbd> 話す');   // v0.9.204
+      else if (e && FOLK_ACT[e.type]) { const A = FOLK_ACT[e.type]; s = tr('字民「' + e.type + '」 · ' + A.hint + '<kbd>E</kbd> 說話', A.en + ' (<span data-han>' + e.type + '</span>), ' + A.enHint + ' · <kbd>E</kbd> talk', '字民「' + e.type + '」 · ' + A.jaHint + '<kbd>E</kbd> 話す'); }   // v0.9.211 炙、析、初：原本落到一般生靈那行（寫命與「E 攻擊」；字民打不得、E 是說話）
       else if (e && e.type === '鮫') s = tr('鮫人 · 坐在水裡織東西。<kbd>E</kbd> 說話（她不是敵人）', 'A jiaoren, weaving where she sits in the water · <kbd>E</kbd> talk (she is no enemy)', '鮫人 · 水の中に座って何かを織っている。<kbd>E</kbd> 話す（敵ではない）');
       else if (e && e.type === '魄') s = tr('魄 · 無形。身上的光只逼得退；燈、火、旺灶三格內才煙滅', 'Wraith · formless. Light you carry only drives it back; within 3 tiles of a lamp, fire or blazing stove it burns away', '魄 · 形がない。身に着けた光では退けるだけ。灯、火、強いかまどの三マス以内でなければ消えない');
       else if (e && e.type === '鷹') s = tr('鷹', 'Eagle', '鷹') + (e.tame ? tr('（你的 · 命 ' + Math.round(e.hp) + ' 力 ' + Math.round(e.sta) + '）', ' (yours · HP ' + Math.round(e.hp) + ', stamina ' + Math.round(e.sta) + ')', '（あなたの · 命 ' + Math.round(e.hp) + ' 力 ' + Math.round(e.sta) + '）') : e.angry ? tr('（怒）', ' (angry)', '（怒）') : tr('（半友好）', ' (wary)', '（警戒）')) + (hs && hs.n === '魚' ? ' · <kbd>F</kbd> ' + (e.tame ? tr('餵魚（力 +40）', 'feed it a fish (stamina +40)', '魚をやる（力 +40）') : tr('投魚馴服（' + Math.round(this.tameChance() * 100) + '%）', 'toss a fish to tame it (' + Math.round(this.tameChance() * 100) + '%)', '魚を投げて手なずける（' + Math.round(this.tameChance() * 100) + '%）')) : tr(' · 手持魚按 F ' + (e.tame ? '餵' : '馴'), ' · hold a fish and press F to ' + (e.tame ? 'feed' : 'tame'), ' · 魚を持って F で' + (e.tame ? '餌をやる' : '手なずける'))) + tr(' · <kbd>E</kbd> 攻擊', ' · <kbd>E</kbd> attack', ' · <kbd>E</kbd> 攻撃');
