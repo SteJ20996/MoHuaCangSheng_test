@@ -3578,3 +3578,4 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - **Steam 商店截圖重拍兩張**（`assets/steam/screenshots/`）：`05-sea-shen.jpg`（海上遇蜃）、`07-xiushe.jpg`（修蛇）都坐在孤帆上，v0.9.207 那一版船艙壓著右下角的小籤與囊的右端；照 v0.9.210 的正式版（第一章；測試庫的程式配正式服的 `src/server.js`，只在本機打來拍，沒有提交）重拍，場面照舊（`capture-shots.mjs` 沒改）。九張仍是 5.7MB。`assets/steam/README.md` 註明。
 - 合併：`src/game.js` 的 `GAME_VER` 照 `main` 往上加；`docs/CHANGELOG.md` 兩邊各在最後加一節。
 - `GAME_VER` v0.10.125。
+- **測試**：冒煙測試 2464／2464、零報錯（第一輪；中途容器重開斷過一次，重跑）；`smoke-noch2` 10／10；試玩打包 38／38、對著原始碼 33／33；桌面版 35／35。
