@@ -1,6 +1,6 @@
 # 商店圖換字標（2026-12-13 使用者選乙：中文字標一律用霞鶩文楷粗，跟遊戲起始頁、品牌字標同一種字）第一步：擦字。
 #
-# 把各張圖上原本思源宋體的「墨畫蒼生」（英文版頁首圖是整個字標）擦掉、底補回去，寫到 work/<名>.png，
+# 把各張圖上原本思源宋體的「墨畫蒼生」擦掉（做中文版頁首的 header 是把英文版頁首的整個字標擦掉）、底補回去，寫到 work/<名>.png，
 # 第二步 render.mjs 在擦好的底上寫霞鶩文楷。底圖一律從 BASE_REV 那一版取（換字以前的原圖），
 # 所以 store/、library/ 裡的圖被換掉以後，照樣重跑得出一樣的結果。
 #
@@ -31,6 +31,10 @@ JOBS = {
     'libcap':   ('assets/steam/library/library_capsule_600x900.png', 'light', (200, 162, 404, 218), {}),
     'logo_zh':  ('assets/steam/library/library_logo_zh_1280.png', 'alpha', (560, 50, 1280, 245), {}),
     'logo_en':  ('assets/steam/library/library_logo_en_1280.png', 'alpha', (600, 170, 1050, 275), {}),
+    # 2026-12-13 使用者說好：定稿的英文版頁首與輪播封面，底下那行小字也換（InkWild 與標誌不動）
+    'header_en': ('assets/steam/store/header_capsule_920x430.png', 'grid', (236, 200, 350, 238), {}),
+    # 小字壓在淡淡的遠山上：只擦字與字邊三點，字與字之間的山照原圖留著
+    'main_en':  ('assets/steam/store/main_capsule_1232x706.png', 'light', (360, 190, 526, 240), {'grow': (3, 3)}),
 }
 
 def base(path):

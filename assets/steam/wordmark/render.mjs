@@ -39,6 +39,9 @@ const JOBS = [
   { out: 'store/vertical_capsule_748x896.png', base: 'vertical', script: 'hant', color: INK, subtitle: { centres: [293.5, 348.5, 403, 458], top: 180, bottom: 230 } },
   { out: 'library/library_capsule_600x900.png', base: 'libcap', script: 'hant', color: INK, subtitle: { centres: [233.5, 279, 324.5, 369.5], top: 170, bottom: 212 } },
   { out: 'library/library_logo_en_1280.png', base: 'logo_en', script: 'hant', color: INK, subtitle: { centres: [704, 785, 866, 946.5], top: 186, bottom: 260 } },
+  // 定稿的英文版頁首與輪播封面（2026-12-13 使用者說小字也換）
+  { out: 'store/header_capsule_920x430.png', base: 'header_en', script: 'hant', color: PAPER, subtitle: { centres: [254, 279, 305, 330], top: 208, bottom: 231 } },
+  { out: 'store/main_capsule_1232x706.png', base: 'main_en', script: 'hant', color: INK, subtitle: { centres: [386, 424, 462, 499.5], top: 197, bottom: 232 } },
 ];
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
