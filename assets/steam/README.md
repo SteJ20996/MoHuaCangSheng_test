@@ -7,11 +7,17 @@
 | 檔 | 欄位 | 尺寸 | 狀態 |
 |---|---|---|---|
 | `header_capsule_920x430.png` | Header Capsule（也當 Library Header Capsule） | 920×430 | 定：夜裡一盞燈、四周是字，魄在光外（使用者：「這張圖可以保留」） |
+| `header_capsule_920x430_zh.png` | Header Capsule 的繁中在地化版（甲：思源宋體粗） | 920×430 | 候選（2026-12-13） |
+| `header_capsule_920x430_zh-Hans.png` | Header Capsule 的簡中在地化版（甲，「墨画苍生」） | 920×430 | 候選（2026-12-13） |
+| `header_capsule_920x430_zh_kai.png` | 繁中（乙：霞鶩文楷粗，品牌字標的字） | 920×430 | 候選（2026-12-13） |
+| `header_capsule_920x430_zh-Hans_kai.png` | 簡中（乙） | 920×430 | 候選（2026-12-13） |
 | `main_capsule_1232x706.png` | Main Capsule | 1232×706 | 定：「蜃」字為主、孤帆在字海裡（使用者：「這張作為輪播大封面可以」） |
 | `main_capsule_1232x706_zh.png` | Main Capsule 的繁中在地化版（字標中文在上） | 1232×706 | 候選 |
 | `small_capsule_462x174.png` | Small Capsule | 462×174 | 候選（標誌要縮小也看得清，所以幾乎只放字標） |
 | `vertical_capsule_748x896.png` | Vertical Capsule | 748×896 | 候選 |
 | `page_background_1438x810.png` | Page Background（選填） | 1438×810 | 定：使用者的海景（`source/sea-highview_1671x941.png`）縮小 |
+
+**頁首的中文版**（2026-12-13）：定稿的英文版擦掉字標，字標那一塊改成「墨畫蒼生」大字在上、InkWild 小字在下（照中文版輪播封面與中文遊戲庫標誌的排法），標誌、燈、魄、四周的字一點不動。甲乙兩組只差中文字的字型：甲是思源宋體粗，跟商店圖其他幾張的中文同一種（Small、Main 繁中、Vertical、Library Capsule、Library Logo 繁中、英文版頁首那行小字都是它）；乙是霞鶩文楷粗，跟遊戲起始頁與品牌字標（`assets/brand/`）同一種。挑定一組，另一組刪掉、檔名去掉 `_kai`。Steamworks 的圖照語言各傳一次：繁中那張傳到 Traditional Chinese、簡中那張傳到 Simplified Chinese，其他語言照舊用英文版。
 
 ## library/（遊戲庫）
 
@@ -54,6 +60,6 @@
 
 - **解析度**：海景原圖 1671 寬，遊戲庫大圖要放大 2.3 倍，4K 螢幕上偏軟。有 3840 寬以上的原圖就照同一個裁法重出。
 - **AI 申報**：圖若是用 AI 繪圖工具做的，Content Survey 的「Pre-Generated」要勾（`docs/STEAM-RELEASE.md` 4.3）。
-- **在地化**：Header 的中文版還沒做；Small、Vertical、Library Capsule 目前只有一版（字標中英並列）。
-- 做法：頁首與輪播封面是 canvas 程式畫的（字的透視、夜色、燈光），程式在當時的工作區、沒收進庫；截圖的擷取腳本 2026-12-10 重拍時收進來了（`capture-shots.mjs`）。
+- **在地化**：Header 的中文版 2026-12-13 做了候選（甲乙兩組，見上），等挑；Small、Vertical、Library Capsule 目前只有一版（字標中英並列）。
+- 做法：頁首與輪播封面是 canvas 程式畫的（字的透視、夜色、燈光），程式在當時的工作區、沒收進庫；截圖的擷取腳本 2026-12-10 重拍時收進來了（`capture-shots.mjs`）。頁首的中文版走另一條路、程式收在 `header-zh/`：`erase.py` 從英文版擦掉字標、底下的字紋一格一格（30 點）整格補回，`render.mjs` 寫中文字標（字型用 `desktop/` 釘好的 Fontsource 套件，InkWild 用品牌字標裡的外框；用法見兩支的檔頭）。重跑一次寫出來的四張跟收進來的逐位元相同。英文版頁首圖換了，照同樣兩步重出。
 - **成就的數目**：文案寫的 52 個是本體（第一章）的；第二章（DLC）的成就上線以後也掛在本體這個 App 底下，到時候文案那一句要改。
