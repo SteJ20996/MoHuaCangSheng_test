@@ -1,0 +1,109 @@
+<!doctype html><html><head><meta charset="utf-8">
+<!-- 商店圖換字標（2026-12-13）的合成頁。由同一個資料夾的 render.mjs 開；底圖是 erase.py 擦好的 work/*.png，
+     字型由 render.mjs 從 desktop/ 的 Fontsource 套件供應（fonts/…），品牌字標從 assets/brand/InkWild-Water-H.svg 讀（brand.svg）。 -->
+<link rel="stylesheet" href="fonts/lxgw-wenkai-tc/700.css">
+<style>body{margin:0;background:#222}</style></head><body>
+<svg id="probe" width="0" height="0" style="position:absolute"></svg>
+<script>
+// 中文字標一律用霞鶩文楷粗（2026-12-13 使用者選乙），跟遊戲起始頁與品牌字標同一種字。兩種排法：
+//   lockup   中文大字在上、InkWild 小字在下：照品牌橫版字標 InkWild-Water-H.svg 的字距（一個字佔 86／83 字寬）、
+//            InkWild 的大小與上下間隔原樣縮放。品牌字標的「墨畫蒼生」外框就是霞鶩文楷 TC 粗（2026-12-13 逐點比過，
+//            只差反鋸齒），所以直接用字型寫，簡中的「画」「苍」照同一個原點換字。
+//            排的位置二選一：cjk＝給中文的墨左緣、寬與整塊上下的中線（頁首圖，InkWild 也由這裡畫）；
+//            inkwild＝圖上原本的 InkWild 不動，照它的寬與上緣把中文擺回品牌字標的位置（輪播封面、遊戲庫標誌）。
+//   subtitle 英文版字標底下的小字：每個字的墨心對準原本思源宋體那個字的墨心，整行墨的高與上下中線照原本的。
+const FONT = "'LXGW WenKai TC'";
+const TEXT = { hant: '墨畫蒼生', hans: '墨画苍生' };
+let BR = null;   // 品牌橫版字標：字的原點、一個字寬幾單位、中文墨框、InkWild 的外框路徑與墨框
+
+async function brand() {
+  if (BR) return BR;
+  const src = await (await fetch('brand.svg')).text();
+  const doc = new DOMParser().parseFromString(src, 'image/svg+xml');
+  const glyphs = [...doc.querySelectorAll('#title-right path, #title-left path')].map(p => {
+    const m = p.getAttribute('transform').match(/translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+) ([-\d.]+)\)/);
+    return { ch: p.getAttribute('data-char'), x: +m[1], y: +m[2], s: +m[3] };
+  });
+  if (glyphs.map(g => g.ch).join('') !== '墨畫蒼生') throw new Error('品牌字標的字不是墨畫蒼生：' + glyphs.map(g => g.ch).join(''));
+  // 品牌 SVG 裡沒有 id、填墨色的那一組就是 InkWild（標誌是 #emblem，墨畫蒼生是 #title-left／#title-right，朱印包在 transform 的組裡）
+  const iwG = doc.querySelector('svg > g[fill="#26231f"]:not([id])');
+  if (!iwG || !iwG.querySelector('path')) throw new Error('品牌 SVG 裡找不到 InkWild 那一組字');
+  const iw = [...iwG.querySelectorAll('path')].map(p => {
+    const m = p.getAttribute('transform').match(/translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+) ([-\d.]+)\)/);
+    return { d: p.getAttribute('d'), x: +m[1], y: +m[2], sx: +m[3], sy: +m[4] };
+  });
+  const probe = document.getElementById('probe');
+  const bbox = (els) => { probe.innerHTML = ''; for (const e of els) probe.appendChild(document.importNode(e, true)); const b = probe.getBBox(); return { x: b.x, y: b.y, w: b.width, h: b.height }; };
+  BR = { glyphs, em: 1000 * glyphs[0].s, cjk: bbox([doc.querySelector('#title-right'), doc.querySelector('#title-left')]), iw, iwBox: bbox([iwG]) };
+  return BR;
+}
+
+async function fontFor(px, text) {
+  const f = '700 ' + px + 'px ' + FONT;
+  await document.fonts.load(f, text);
+  if (!document.fonts.check(f, text)) throw new Error('字型沒載到：' + f);
+  return f;
+}
+
+// 品牌座標 → 畫布：x' = ox + k·x、y' = oy + k·y
+function mapFromCjk(B, { left, width, cy }) {
+  const k = width / B.cjk.w;
+  const top = B.cjk.y, bot = B.iwBox.y + B.iwBox.h;
+  return { k, ox: left - k * B.cjk.x, oy: cy - k * (top + bot) / 2 };
+}
+function mapFromInkwild(B, [x0, y0, x1]) {
+  const k = (x1 - x0) / B.iwBox.w;
+  return { k, ox: (x0 + x1) / 2 - k * (B.iwBox.x + B.iwBox.w / 2), oy: y0 - k * B.iwBox.y };
+}
+
+async function lockup(ctx, o) {
+  const B = await brand();
+  const map = o.cjk ? mapFromCjk(B, o.cjk) : mapFromInkwild(B, o.inkwild);
+  const text = [...TEXT[o.script]];
+  ctx.font = await fontFor(B.em * map.k, text.join(''));
+  ctx.fillStyle = o.color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  B.glyphs.forEach((g, i) => ctx.fillText(text[i], map.ox + map.k * g.x, map.oy + map.k * g.y));
+  if (o.cjk) {                                   // InkWild：品牌外框直接畫在畫布上（不經過點陣圖縮放）
+    for (const p of B.iw) {
+      ctx.save();
+      ctx.setTransform(map.k * p.sx, 0, 0, map.k * p.sy, map.ox + map.k * p.x, map.oy + map.k * p.y);
+      ctx.fill(new Path2D(p.d));
+      ctx.restore();
+    }
+  }
+  const box = (b) => ({ x0: map.ox + map.k * b.x, y0: map.oy + map.k * b.y, x1: map.ox + map.k * (b.x + b.w), y1: map.oy + map.k * (b.y + b.h) });
+  return { em: B.em * map.k, cjk: box(B.cjk), inkwild: box(B.iwBox) };
+}
+
+async function subtitle(ctx, o) {
+  // o.centres：原本每個字墨的左右中線；o.top、o.bottom：原本整行墨的上下緣（畫布座標，連續值）
+  const text = [...TEXT[o.script]];
+  const probeFont = await fontFor(100, text.join(''));
+  ctx.font = probeFont;
+  let asc = 0, desc = 0;
+  for (const ch of text) { const m = ctx.measureText(ch); asc = Math.max(asc, m.actualBoundingBoxAscent); desc = Math.max(desc, m.actualBoundingBoxDescent); }
+  const px = 100 * (o.bottom - o.top) / (asc + desc);
+  ctx.font = await fontFor(px, text.join(''));
+  ctx.fillStyle = o.color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  const k = px / 100, base = (o.top + o.bottom) / 2 + k * (asc - desc) / 2;
+  const boxes = [];
+  text.forEach((ch, i) => {
+    const m = ctx.measureText(ch);
+    const x = o.centres[i] - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
+    ctx.fillText(ch, x, base);
+    boxes.push([x - m.actualBoundingBoxLeft, x + m.actualBoundingBoxRight]);
+  });
+  return { em: px, base, boxes };
+}
+
+async function make(o) {
+  const bg = new Image(); bg.src = 'work/' + o.base + '.png'; await bg.decode();
+  const c = document.createElement('canvas'); c.width = bg.naturalWidth; c.height = bg.naturalHeight;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(bg, 0, 0);
+  const info = o.lockup ? await lockup(ctx, Object.assign({ script: o.script, color: o.color }, o.lockup))
+                        : await subtitle(ctx, Object.assign({ script: o.script, color: o.color }, o.subtitle));
+  return { url: c.toDataURL('image/png'), info };
+}
+window.make = make;
+</script></body></html>
