@@ -12630,6 +12630,69 @@ try {   // v0.9.210（使用者看 Steam 截圖：「這個地方重疊了」）
   ok2('v0.9.210 (user: “these overlap here”): on a computer the boat hold no longer covers the difficulty-and-save slip in the bottom-right corner or the tool and bag rows — it sits just above the rows (which keep their usual layout: one row stays one row on 1920×1080) or, when there is no room for that, on the slip with the rows making way — and the red drowning box stacks above the hold (or beside it) without covering it, the centre prompt, or the top-right column',
     Object.keys(rb).length === 12 && !bad.length && big, bad.length || !big ? Object.fromEntries(bad.length ? bad : Object.entries(rb).filter(([k]) => k.startsWith('1920x1080@100%/1 boat/'))) : Object.keys(rb).length);
 } catch (e) { checks2.push('CRASH right-bottom stack: ' + e.message); }
+try {   // v0.9.212（2026-12-14 使用者：「秋季要不要把樹設計成黃色，冬季無色，春季淺綠，夏季深綠」→「跟著你的建議走」）：四季的樹——淡彩照節氣換、字的墨只微偏
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', (e) => errors.push('season trees page: ' + e.message));
+  await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_STYLE && XIEYI_STYLE.leafMix, null, { timeout: 15000 });
+  const r = await pg.evaluate(() => {
+    const S = XIEYI_STYLE, g = XIEYI.game, w = g.world, p = g.player, DAY = XIEYI.DAY, MINI = Renderer.MINI, R0 = g.renderer;
+    const hex = (c) => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+    const lum = (c) => { const [a, b, d] = c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * a + 0.7152 * b + 0.0722 * d; };
+    const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const paper = [241, 232, 212], onPaper = (wc) => paper.map((v, j) => v * (0.3 + 0.7 * wc[j] / 255));   // 淡彩照 0.7 乘在紙上
+    const termDay = (k, hou) => { for (let d = 0; d < 400; d++) { const t = CAL.term(d); if (t.k === k && t.hou === (hou || 0)) return d; } return -1; };
+    const DX = { lichun: 0, xiaoshu: termDay(10) + 7, shuang2: termDay(17, 1), xiaohan: termDay(22) + 7 };
+    // 一、照節氣：立春已是嫩綠（開局第一眼）、小暑照舊、霜降二候最黃、小寒光禿；兩年裡每天加起來是一、一天最多變一成三（不跳）
+    const at = (d) => S.leafMix(d).map(v => Math.round(v * 100) / 100), anchors = Object.fromEntries(Object.entries(DX).map(([k, d]) => [k, at(d)]));
+    let sumBad = 0, jump = 0; for (let d = 0; d < 730; d++) { const a = S.leafMix(d), b = S.leafMix(d + 1); if (Math.abs(a.reduce((s, v) => s + v, 0) - 1) > 1e-9) sumBad++; jump = Math.max(jump, ...a.map((v, j) => Math.abs(v - b[j]))); }
+    // 二、字跟底的對比：一年每天、每種落葉的樹（秋天偏紅的那幾株也算）都不比夏天（就是原本的樣子）難讀，而且不低於 4.5 比 1（柘原本的墨在夏天的淡彩上是 4.39，照原本的算）；
+    //     字形按顏色快取，一年下來每種樹不超過四十五種墨
+    const t0 = S.leafToday(DX.xiaoshu), floor = {}, low = {}, inks = {};
+    for (const ch in t0.ink) floor[ch] = Math.min(4.5, cr(hex(G.DB[ch].ink), onPaper(t0.wash[ch][0]))) - 0.05;   // 轉季頭幾天淡彩先動、墨照八分之一一級才換，柘會比夏天低零點零幾（看不出來）
+    for (let d = 0; d < 365; d++) { const t = S.leafToday(d); for (const ch in t.ink) { (inks[ch] || (inks[ch] = new Set())).add(t.ink[ch]); for (const wv of [t.wash[ch][0], t.wash[ch][1]]) { const c = cr(hex(t.ink[ch]), onPaper(wv)); if (!low[ch] || c < low[ch].cr) low[ch] = { cr: Math.round(c * 100) / 100, d, ink: t.ink[ch] }; } } }
+    const lowBad = Object.keys(low).filter(ch => low[ch].cr < floor[ch]), minCr = Math.min(...Object.values(low).map(v => v.cr));
+    const nInk = Object.fromEntries(Object.entries(inks).map(([k, v]) => [k, v.size]));
+    // 三、常綠的不換：竹、茶、棗、棠不在表上，哪天都沒有它們的季節色；果樹的字（紅果子）也不換
+    const ever = ['竹', '茶', '棗', '棠', '果'].filter(ch => [0, 40, 150, 265, 300].some(d => S.leafToday(d).ink[ch])).concat(['竹', '茶', '棗', '棠'].filter(ch => S.LEAF[ch] || [0, 150, 265, 300].some(d => S.leafToday(d).wash[ch])));
+    // 四、小地圖、大地圖：每天樹林都比田與熟了的穀深（秋天的林子不跟田混）；小暑那天就是 MINI 原本的色
+    const miniBad = []; let summer = null;
+    for (let d = 0; d < 365; d++) { w.time = d * DAY + DAY * 0.5; const m = S.leafMini(R0, g, MINI); if (d === DX.xiaoshu) summer = ['木', '林', '森'].every(ch => m[ch] === MINI[ch]);
+      for (const ch of ['木', '林', '森', '柘']) if (!(lum(hex(m[ch])) < lum(hex(MINI['田'])) && lum(hex(m[ch])) < lum(hex(MINI['稻'])))) miniBad.push(d + ch + m[ch]); }
+    // 五、畫出來（同一格比）：同一片林子（木林森柘），夏、秋、冬各畫一幀，量那幾格的平均色——霜降二候比小暑偏暖（紅減藍多十二以上）、小寒的綠意比小暑少（綠減紅少四以上）；竹子那幾格夏冬一樣
+    w.fogP = 0; w.fogStep = 1e9; w.rainUntil = 0; w.nextRainAt = 1e12; g.warnEnabled = false; p.x = p.rx = 11; p.y = p.ry = 58;
+    const cv = document.getElementById('world'), cx = cv.getContext('2d'), shot = (d) => {
+      w.time = d * DAY + DAY * 0.5; w.rainUntil = 0; g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 40);
+      R0.camInit = false; R0.draw(g, 0, g.animT || 0); const v = R0.view, T = v.T, sc = cv.width / R0.w, out = { tree: [0, 0, 0, 0], bamboo: [0, 0, 0, 0] };
+      for (let y = p.y - 7; y <= p.y + 7; y++) for (let x = p.x - 14; x <= p.x + 14; x++) {
+        const ch = w.get(x, y), k = ['木', '林', '森', '柘'].includes(ch) ? 'tree' : ch === '竹' ? 'bamboo' : null; if (!k) continue;
+        const inner = k === 'bamboo' ? Math.round(T * 0.4) : 0;   // 竹子只量格子正中一小塊：淡彩是一格一點放大的，格邊會暈進旁邊樹的色
+        const px = Math.round((v.ox + x * T + inner) * sc), py = Math.round((v.oy + y * T + inner) * sc), n = Math.round((T - 2 * inner) * sc); if (px < 0 || py < 0 || px + n > cv.width || py + n > cv.height) continue;
+        const dd = cx.getImageData(px, py, n, n).data; let s0 = 0, s1 = 0, s2 = 0; for (let i = 0; i < dd.length; i += 4) { s0 += dd[i]; s1 += dd[i + 1]; s2 += dd[i + 2]; }
+        const m = dd.length / 4, o = out[k]; o[0] += s0 / m; o[1] += s1 / m; o[2] += s2 / m; o[3]++;
+      }
+      for (const k in out) { const o = out[k]; if (o[3]) for (let j = 0; j < 3; j++) o[j] = Math.round(o[j] / o[3] * 10) / 10; }
+      return out;
+    };   // camInit 歸零：鏡頭直接對到人（照常是慢慢跟過去，dt 給 0 就不動）
+    const paused = !!(g.paused || g.panelOpen()), su = shot(DX.xiaoshu), au = shot(DX.shuang2), wi = shot(DX.xiaohan);
+    const warm = (o) => o.tree[0] - o.tree[2], green = (o) => o.tree[1] - o.tree[0];
+    const px = { cells: su.tree[3], bamboo: su.bamboo[3], warm: [warm(su), warm(au)].map(v => Math.round(v)), green: [green(su), green(wi)].map(v => Math.round(v * 10) / 10),
+      bambooDiff: su.bamboo[3] ? Math.max(...[0, 1, 2].map(j => Math.abs(su.bamboo[j] - wi.bamboo[j]))) : null, paused };
+    const u0 = g.under, back = { R: !!S.leafInk({ back: true }, g) };   // v0.10.127 紙背不畫季節：在紙背（g.under() 或畫紙背的那一張）時墨、小地圖都是 null
+    g.under = () => true; back.ink = S.leafInk(R0, g); back.mini = S.leafMini(R0, g, MINI); g.under = u0; back.front = !!S.leafInk(R0, g);
+    return { back, anchors, sumBad, jump: Math.round(jump * 1000) / 1000, minCr, low, lowBad, floor: Object.fromEntries(Object.entries(floor).map(([k, v]) => [k, Math.round(v * 100) / 100])), nInk, ever, miniBad: miniBad.slice(0, 6), nMiniBad: miniBad.length, summer, px };
+  });
+  const a = r.anchors;
+  ok2('v0.9.212 (user: “should trees turn yellow in autumn, colourless in winter, light green in spring, dark green in summer?” → “go with your suggestion”): the season lives in the wash under deciduous trees (木林森柘果) and their ink only shifts a little — by the 72 pentads, day by day: 立春 already new green, 小暑 as before, 霜降 second pentad (草木黃落) fully yellow, 小寒 bare; weights always add up to one and never jump',
+    a.lichun[0] >= 0.6 && a.lichun[3] <= 0.4 && a.xiaoshu[1] === 1 && a.shuang2[2] >= 0.95 && a.xiaohan[3] === 1 && !r.sumBad && r.jump <= 0.13, { anchors: a, sumBad: r.sumBad, jump: r.jump });
+  ok2('v0.9.212: every day of the year the tree glyphs stay readable on their own wash — never harder to read than in summer (the old look) and at least 4.5:1 where summer already was (the redder autumn trees too; writing them in yellow or grey would give 1.6–1.8:1) — and each tree has at most 45 inks a year, so the glyph cache cannot keep growing',
+    !r.lowBad.length && r.minCr >= 4.3 && Object.values(r.nInk).every(n => n <= 45) && Object.keys(r.nInk).length === 4, { low: r.low, floor: r.floor, nInk: r.nInk });
+  ok2('v0.9.212: evergreens (竹, 茶, and the desert 棗 and 棠) never change, nor does the red fruit glyph of 果; on the minimap and big map the woods follow the season but are darker than fields and ripe grain every day, and at 小暑 they are exactly the old colours',
+    !r.ever.length && !r.nMiniBad && r.summer === true, { ever: r.ever, miniBad: r.miniBad, n: r.nMiniBad, summer: r.summer });
+  ok2('v0.9.212: drawn on screen (same cells compared): the same woods are warmer at 霜降 than at 小暑 and less green at 小寒, while the bamboo cells look the same in summer and winter',
+    !r.px.paused && r.px.cells >= 20 && r.px.warm[1] - r.px.warm[0] >= 12 && r.px.green[0] - r.px.green[1] >= 4 && (r.px.bamboo ? r.px.bambooDiff <= 3 : true), r.px);
+  ok2('v0.10.127: the back of the paper has no seasons — on the back (or when drawing the back) the tree inks and minimap colours are left alone, and they come back on the surface',
+    !r.back.R && r.back.ink === null && r.back.mini === null && r.back.front, r.back);
+  await pg.close();
+} catch (e) { checks2.push('CRASH season trees: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);

@@ -57,14 +57,80 @@
     '水': [212, 228, 240], '淼': [196, 216, 236], '山': [222, 226, 234], '田': [244, 238, 206], '苗': [238, 240, 206], '秀': [238, 240, 206], '稻': [244, 236, 200], '黍': [244, 236, 200],
     '雪': [244, 247, 250], '沼': [230, 232, 210],
   };
+  // —— 四季的樹（v0.9.212，2026-12-14 使用者：「秋季要不要把樹設計成黃色，冬季無色，春季淺綠，夏季深綠」→「跟著你的建議走」，docs/DAILY.md〈二百八十五〉）
+  //    季節放在淡彩這一層：春嫩綠、夏照舊（上面的 WASH）、秋赭黃夾幾株赭紅、冬不上色（紙的本色）；字的墨只跟著微微偏（春稍亮、秋赭褐、冬灰黑）。
+  //    照字面把字換成淺綠、黃、灰的話，米色紙上的對比只剩 1.6–1.8 比 1，讀不清（對照圖量的）；這樣偏，最淡的秋天還有 6 比 1 以上。
+  //    時候照七十二候、一天一天漸變：立春起抽出一點嫩綠，雨水三候「草木萌動」轉成春綠，穀雨到立夏轉成夏綠，白露起轉色，
+  //    霜降二候「草木黃落」最黃，立冬起光禿；大寒二候起又冒一點芽，接回立春（新局、試玩都從立春開始，第一眼不是一片光禿）。
+  //    常綠的不在表上（竹、茶、大漠的棗與棠，四季照舊）；紙背不動（幽都沒有自己的季節）。新加落葉的樹就在 LEAF 加一列，不加就是常綠。
+  //    每一列：wash〔春, 秋, 秋裡偏紅的那幾株〕（夏照 WASH、冬不上色）、red 偏紅的幾成、ink〔春, 秋, 冬〕（夏照字庫的墨；null 不換：果樹的字是紅果子）、
+  //    mini〔春, 秋, 冬〕（小地圖與大地圖；夏照 render.js 的 MINI；樹林照舊比田與熟了的穀深，秋天的林子才不會跟田混在一起）
+  const LEAF = {
+    '木': { wash: [[228, 242, 206], [247, 224, 176], [246, 206, 174]], red: 0.18, ink: ['#2f4529', '#5c4424', '#34332f'], mini: ['#9cbc72', '#b0814e', '#a39684'] },
+    '柘': { wash: [[228, 242, 206], [247, 224, 176], [246, 206, 174]], red: 0.18, ink: ['#466630', '#604522', '#3e3c36'], mini: ['#9cbc72', '#b0814e', '#a39684'] },
+    '果': { wash: [[228, 242, 206], [247, 224, 176], [246, 206, 174]], red: 0.18, ink: null, mini: null },
+    '林': { wash: [[218, 238, 200], [243, 212, 164], [242, 198, 164]], red: 0.22, ink: ['#233520', '#4e3a20', '#2b2a27'], mini: ['#6f9c5a', '#94693c', '#857a68'] },
+    '森': { wash: [[208, 231, 192], [237, 200, 152], [236, 188, 158]], red: 0.15, ink: ['#1c2a1a', '#41311d', '#232220'], mini: ['#4a7040', '#6e4c2e', '#605648'] },
+  };
+  // 一年裡的節點：第幾節（可帶小數：立春 0、雨水 1……大寒 23，24 接回立春；一節三候）與那時春、夏、秋、冬各佔幾成，節點之間照日子平均漸變
+  const LEAF_KEYS = [
+    [0, [0.7, 0, 0, 0.3]],          // 立春：抽出嫩綠（開局與試玩都在這幾天，第一眼要看得出是綠的：四成時試過，太淡、像光禿）
+    [1 + 2 / 3, [1, 0, 0, 0]],      // 雨水三候「草木萌動」
+    [5, [1, 0, 0, 0]],              // 穀雨
+    [6, [0, 1, 0, 0]],              // 立夏
+    [14, [0, 1, 0, 0]],             // 白露起轉色
+    [17 + 1 / 3, [0, 0, 1, 0]],     // 霜降二候「草木黃落」
+    [18, [0, 0, 0, 1]],             // 立冬：光禿
+    [23 + 1 / 3, [0, 0, 0, 1]],     // 大寒二候起冒芽
+    [24, [0.7, 0, 0, 0.3]],
+  ];
+  const LEAF_STEP = 8;   // 墨與小地圖照八分之一一級換：字形按顏色快取（render.js 的 glyph()），一級一級換，一年下來每種樹也只多三十來張
+  S.LEAF = LEAF; S.LEAF_KEYS = LEAF_KEYS; S.LEAF_STEP = LEAF_STEP;
+  S.leafMix = function (day, step) {   // 第幾日（0 起）春、夏、秋、冬各幾成；給了 step 就照那一級湊整
+    const C = window.CAL; if (!C) return [0, 1, 0, 0];
+    const p = (((C.sunLon(day + 0.5) - 315) % 360) + 360) % 360 / 15;
+    let i = 0; while (i < LEAF_KEYS.length - 2 && p >= LEAF_KEYS[i + 1][0]) i++;
+    const [p0, a] = LEAF_KEYS[i], [p1, b] = LEAF_KEYS[i + 1];
+    let u = Math.max(0, Math.min(1, (p - p0) / (p1 - p0)));
+    if (step) u = Math.round(u * step) / step;
+    return a.map((v, j) => v + (b[j] - v) * u);
+  };
+  const hexRgb = (s) => [1, 3, 5].map(i => parseInt(s.slice(i, i + 2), 16));
+  const rgbHex = (c) => '#' + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+  const mix4 = (w, cs) => [0, 1, 2].map(j => w[0] * cs[0][j] + w[1] * cs[1][j] + w[2] * cs[2][j] + w[3] * cs[3][j]);
+  const BARE = [255, 255, 255];
+  let leafDay = null, leafTab = null;   // 這一天的淡彩、墨、小地圖（一天算一次）
+  function leafToday(day) {
+    if (leafDay === day && leafTab) return leafTab;
+    const w = S.leafMix(day), q = S.leafMix(day, LEAF_STEP), DB = window.G && G.DB, out = { wash: {}, ink: {}, mini: null, q };
+    for (const ch in LEAF) {
+      const L = LEAF[ch], su = WASH[ch] || BARE;
+      out.wash[ch] = [mix4(w, [L.wash[0], su, L.wash[1], BARE]), mix4(w, [L.wash[0], su, L.wash[2], BARE]), L.red];
+      if (L.ink && DB && DB[ch]) out.ink[ch] = rgbHex(mix4(q, [hexRgb(L.ink[0]), hexRgb(DB[ch].ink), hexRgb(L.ink[1]), hexRgb(L.ink[2])]));
+    }
+    leafDay = day; leafTab = out; return out;
+  }
+  S.leafToday = leafToday;
+  S.leafInk = function (R, g) {   // 地上的字：今天落葉的樹用什麼墨（{ 木: '#…', … }）；紙背、還沒開局時 null
+    if (!S.on || !g || !g.world || (R && R.back) || (g.under && g.under())) return null;   // 紙背不畫季節（v0.10.127：小地圖、大地圖在紙背也是 null）
+    return leafToday(g.world.dayIdx()).ink;
+  };
+  S.leafMini = function (R, g, MINI) {   // 小地圖、大地圖：今天落葉的樹畫什麼色（夏照 MINI）
+    if (!S.on || !g || !g.world || (R && R.back) || (g.under && g.under())) return null;
+    const t = leafToday(g.world.dayIdx());
+    if (!t.mini) { t.mini = {}; for (const ch in LEAF) { const L = LEAF[ch]; if (L.mini && MINI[ch]) t.mini[ch] = rgbHex(mix4(t.q, [hexRgb(L.mini[0]), hexRgb(MINI[ch]), hexRgb(L.mini[1]), hexRgb(L.mini[2])])); } }
+    return t.mini;
+  };
+
   let wc = null, wx = null, wimg = null;
   S.drawWash = function (R, g, ox, oy, x0, x1, y0, y1) {
     if (!S.on || !S.wash) return;
     const W = x1 - x0 + 1, H = y1 - y0 + 1, T = R.tile, world = g.world; if (W <= 0 || H <= 0) return;
     if (!wc || wc.width !== W || wc.height !== H) { wc = document.createElement('canvas'); wc.width = W; wc.height = H; wx = wc.getContext('2d'); wimg = wx.createImageData(W, H); }
-    const d = wimg.data, DB = window.G && G.DB;
+    const d = wimg.data, DB = window.G && G.DB, LT = R.back || (g.under && g.under()) || !world.dayIdx ? null : leafToday(world.dayIdx()).wash;   // 四季的樹（v0.9.212）
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ch = world.get(x0 + x, y0 + y); let c = WASH[ch];
+      const lf = LT && LT[ch]; if (lf) c = lf[2] && U.rand2(x0 + x, y0 + y, 31) < lf[2] ? lf[1] : lf[0];   // 秋天有幾株偏紅（每株固定）
       if (!c && DB && DB[ch] && DB[ch].kind === 'water') c = WASH['水'];
       const i = (y * W + x) * 4, h = ((((x0 + x) * 73856093) ^ ((y0 + y) * 19349663)) >>> 0) % 997 / 997, k = 1 - 0.02 * h;
       if (c) { d[i] = c[0] * k; d[i + 1] = c[1] * k; d[i + 2] = c[2] * k; } else { d[i] = 255; d[i + 1] = 255; d[i + 2] = 255; }
