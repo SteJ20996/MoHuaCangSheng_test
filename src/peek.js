@@ -24,31 +24,48 @@
     let r = ''; try { r = String(window.XIEYI_DLC.store('ch2') || ''); } catch (e) { r = 'fail'; }
     PEEK.last = r; return r;
   }
-  // 起始頁的紙角（2026-12-14 使用者看了第一版：「紙背部分應該在紙的背面而不是後面那張紙上，摺角應該貼近現實一點」）：
-  // 照真的折角畫——右下角沿一條直的折痕對折過來：折痕從底邊（離右邊 A）到右邊（離底邊 B），A、B 不一樣長，角才不是死板的四十五度；
-  // 翻過來那一片是原來那個角對折過去的三角（角的頂點照折痕鏡射），畫的是這張紙的反面＝紙背（圖）；原來那個角的地方空出來，露出後面那張紙（米色，靠折痕那邊有影）。
-  // 翻過來那片稍微離開紙面：兩條毛邊下有一道貼得很近的影，折痕那一條亮一點（紙在那裡彎）、毛邊描一道紙的厚度
-  const S0 = 256, FA = 150, FB = 120;
+  // 起始頁的紙角：薄羊皮紙的捲角（v0.10.129，2026-12-14 使用者：「改成類似薄羊皮紙翹邊的樣式，參考網路上真實的羊皮紙翹邊」）。
+  // 之前兩版：第一版紙背畫在底下露出來那塊、折痕彎的（使用者：「紙背部分應該在紙的背面而不是後面那張紙上，摺角應該貼近現實一點」）；
+  // 第二版（v0.10.128）照壓平的折角——直的折痕、翻過來那片是鏡射的三角。這一版照薄羊皮紙捲起來的樣子：
+  // 角從一條幾乎直的起翹線（A 在底邊、B 在右邊，往角那邊微鼓：彎得慢，不是壓出來的折痕）離開紙面、往紙心捲回去，捲起來比壓平的短（尖在鏡射點的八成）；
+  // 捲起那片的兩條邊往外弓、尖是圓的；照圓柱面上光：起翹處立著背光最暗，往上一道高光（捲的脊），再往尖淡下去、尖邊略暗；
+  // 羊皮紙薄：整片蓋一層暖色、淡淡的斑駁紋理（feTurbulence），薄的外緣與尖透一點暖光，邊緣兩層起伏（低頻的翹、細的毛邊）；
+  // 看得到的是捲起那片的反面＝紙背（圖）；原來那個角空出來，露出後面那張紙，起翹線那邊被捲起的紙擋著光、影子濃；捲起那片離開紙面，影子軟、往右下偏（光從左上來）。
+  const S0 = 256, CA = 152, CB = 126, CBULGE = 0.1, CTIP = 0.8, CBOW = 0.16, CROUND = 0.2, CSEED = 7;
   function corner() {
-    const s = S0, x1 = s - FA, y1 = s, x2 = s, y2 = s - FB;   // 折痕的兩端
-    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, k = (s - x1) * ux + (s - y1) * uy;
-    const tx = 2 * (x1 + k * ux) - s, ty = 2 * (y1 + k * uy) - s;   // 右下角照折痕鏡射到的地方：翻過來那片的尖
-    const f = (v) => v.toFixed(1), flap = 'M ' + f(x1) + ' ' + f(y1) + ' L ' + f(x2) + ' ' + f(y2) + ' L ' + f(tx) + ' ' + f(ty) + ' Z';
-    const hole = 'M ' + f(x1) + ' ' + f(y1) + ' L ' + f(x2) + ' ' + f(y2) + ' L ' + s + ' ' + s + ' Z';
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;   // 折痕中點：亮面、影子都從這裡往外淡
+    const s = S0, A = [s - CA, s], B = [s, s - CB], M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+    const K = [M[0] + CBULGE * (s - M[0]), M[1] + CBULGE * (s - M[1])];   // 起翹線的控制點
+    const dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, k = (s - A[0]) * ux + (s - A[1]) * uy;
+    const R = [2 * (A[0] + k * ux) - s, 2 * (A[1] + k * uy) - s], T = [M[0] + (R[0] - M[0]) * CTIP, M[1] + (R[1] - M[1]) * CTIP];   // 鏡射點、捲起那片的尖
+    const f = (v) => v.toFixed(1), P = (p) => f(p[0]) + ' ' + f(p[1]);
+    const out = (p, q) => { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, ex = q[0] - p[0], ey = q[1] - p[1], el = Math.hypot(ex, ey); let nx = -ey / el, ny = ex / el;
+      if (nx * (mx - M[0]) + ny * (my - M[1]) < 0) { nx = -nx; ny = -ny; }   // 往遠離起翹線那一邊弓
+      return [mx + nx * el * CBOW, my + ny * el * CBOW]; };
+    const near = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], T1 = near(T, B, CROUND), T2 = near(T, A, CROUND);
+    const lift = 'M ' + P(A) + ' Q ' + P(K) + ' ' + P(B);
+    const edge = ' Q ' + P(out(B, T1)) + ' ' + P(T1) + ' Q ' + P(T) + ' ' + P(T2) + ' Q ' + P(out(T2, A)) + ' ' + P(A);
+    const flap = lift + edge + ' Z', hole = lift + ' L ' + s + ' ' + s + ' Z', g0 = [(M[0] + K[0]) / 2, (M[1] + K[1]) / 2];
+    const img = s * 0.78, ix = T[0] - img * 0.30, iy = T[1] - img * 0.36;
     return '<svg viewBox="0 0 ' + s + ' ' + s + '" aria-hidden="true" focusable="false"><defs>'
-      + '<pattern id="pk-img" patternUnits="userSpaceOnUse" x="' + f(tx - 24) + '" y="' + f(ty - 34) + '" width="' + (s * 0.72) + '" height="' + (s * 0.72) + '"><image href="' + IMG + '" x="0" y="0" width="' + (s * 0.72) + '" height="' + (s * 0.72) + '" preserveAspectRatio="xMidYMid slice"/></pattern>'
-      + '<linearGradient id="pk-hole" gradientUnits="userSpaceOnUse" x1="' + f(mx) + '" y1="' + f(my) + '" x2="' + s + '" y2="' + s + '"><stop offset="0" stop-color="#3a2a18" stop-opacity="0.42"/><stop offset="0.35" stop-color="#3a2a18" stop-opacity="0.12"/><stop offset="1" stop-color="#3a2a18" stop-opacity="0"/></linearGradient>'
-      + '<linearGradient id="pk-bend" gradientUnits="userSpaceOnUse" x1="' + f(mx) + '" y1="' + f(my) + '" x2="' + f(tx) + '" y2="' + f(ty) + '"><stop offset="0" stop-color="#fff4dc" stop-opacity="0.34"/><stop offset="0.18" stop-color="#fff4dc" stop-opacity="0.08"/><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.22"/></linearGradient>'
-      + '<filter id="pk-sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>'
-      // 後面那張紙：米色，折痕那邊有翻起來那片投下的影
-      + '<path class="pk-hit" d="' + hole + '" fill="#e9dec5"/><path d="' + hole + '" fill="url(#pk-hole)"/>'
-      // 翻過來那片落在畫上的影：貼著兩條毛邊、往紙裡偏一點
-      + '<path d="' + flap + '" fill="#160f08" opacity="0.5" filter="url(#pk-sh)" transform="translate(-3.5,-4)"/>'
-      // 翻過來那片：紙的反面＝紙背；折痕那邊亮、往尖淡下去
-      + '<path class="pk-hit" d="' + flap + '" fill="url(#pk-img)"/><path d="' + flap + '" fill="url(#pk-bend)"/>'
-      + '<path d="M ' + f(x2) + ' ' + f(y2) + ' L ' + f(tx) + ' ' + f(ty) + ' L ' + f(x1) + ' ' + f(y1) + '" fill="none" stroke="#efe4cc" stroke-opacity="0.55" stroke-width="1.1" stroke-linejoin="round"/>'
-      + '<path d="M ' + f(x1) + ' ' + f(y1) + ' L ' + f(x2) + ' ' + f(y2) + '" fill="none" stroke="#fff8ea" stroke-opacity="0.85" stroke-width="1.4"/></svg>';
+      + '<pattern id="pk-img" patternUnits="userSpaceOnUse" x="' + f(ix) + '" y="' + f(iy) + '" width="' + f(img) + '" height="' + f(img) + '" patternTransform="rotate(-8 ' + P(T) + ')"><image href="' + IMG + '" x="0" y="0" width="' + f(img) + '" height="' + f(img) + '" preserveAspectRatio="xMidYMid slice"/></pattern>'
+      + '<linearGradient id="pk-roll" gradientUnits="userSpaceOnUse" x1="' + f(g0[0]) + '" y1="' + f(g0[1]) + '" x2="' + f(T[0]) + '" y2="' + f(T[1]) + '">'
+      + '<stop offset="0" stop-color="#000" stop-opacity="0.66"/><stop offset="0.07" stop-color="#000" stop-opacity="0.32"/><stop offset="0.17" stop-color="#fff4dd" stop-opacity="0.30"/>'
+      + '<stop offset="0.26" stop-color="#fff4dd" stop-opacity="0.08"/><stop offset="0.7" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.24"/></linearGradient>'
+      + '<radialGradient id="pk-glow" gradientUnits="userSpaceOnUse" cx="' + f(T[0]) + '" cy="' + f(T[1]) + '" r="' + f(CA * 0.62) + '"><stop offset="0" stop-color="#f6d9a2" stop-opacity="0.34"/><stop offset="0.55" stop-color="#f6d9a2" stop-opacity="0.12"/><stop offset="1" stop-color="#f6d9a2" stop-opacity="0"/></radialGradient>'
+      + '<linearGradient id="pk-hole" gradientUnits="userSpaceOnUse" x1="' + f(M[0]) + '" y1="' + f(M[1]) + '" x2="' + s + '" y2="' + s + '"><stop offset="0" stop-color="#2a1d0f" stop-opacity="0.55"/><stop offset="0.45" stop-color="#2a1d0f" stop-opacity="0.16"/><stop offset="1" stop-color="#2a1d0f" stop-opacity="0.02"/></linearGradient>'
+      + '<filter id="pk-rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="1" seed="' + CSEED + '" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>'
+      + '<feTurbulence type="fractalNoise" baseFrequency="0.35" numOctaves="1" seed="' + (CSEED + 4) + '" result="f"/><feDisplacementMap in="d" in2="f" scale="1.6" xChannelSelector="R" yChannelSelector="G"/></filter>'
+      + '<filter id="pk-skin" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.06 0.09" numOctaves="3" seed="' + (CSEED + 9) + '"/><feColorMatrix type="matrix" values="0 0 0 0 0.93  0 0 0 0 0.83  0 0 0 0 0.64  0 0 0 1.1 -0.45"/></filter>'
+      + '<filter id="pk-soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5.5"/></filter><filter id="pk-near" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2"/></filter>'
+      + '<mask id="pk-m" maskUnits="userSpaceOnUse" x="0" y="0" width="' + s + '" height="' + s + '"><path d="' + flap + '" fill="#fff" filter="url(#pk-rough)"/></mask></defs>'
+      // 後面那張紙
+      + '<path class="pk-hit" d="' + hole + '" fill="#ebe1c9"/><path d="' + hole + '" fill="url(#pk-hole)"/>'
+      // 捲起那片離開紙面的影：軟的往右下、貼邊一圈近的
+      + '<path d="' + flap + '" fill="#140d06" opacity="0.40" filter="url(#pk-soft)" transform="translate(6,8)"/><path d="' + flap + '" fill="#140d06" opacity="0.30" filter="url(#pk-near)" transform="translate(1.5,2)"/>'
+      // 捲起那片：紙背＋羊皮的暖色與紋理＋圓柱的光＋透光；外緣描一道薄薄的亮邊
+      + '<g mask="url(#pk-m)"><path class="pk-hit" d="' + flap + '" fill="url(#pk-img)"/><rect x="0" y="0" width="' + s + '" height="' + s + '" filter="url(#pk-skin)" opacity="0.5"/>'
+      + '<path d="' + flap + '" fill="#e9d2a6" opacity="0.10"/><path d="' + flap + '" fill="url(#pk-roll)"/><path d="' + flap + '" fill="url(#pk-glow)"/>'
+      + '<path d="M ' + P(B) + edge + '" fill="none" stroke="#f7ead0" stroke-opacity="0.6" stroke-width="1.6"/></g></svg>';
   }
   function mount() {
     const box = document.getElementById('start'); if (!box || document.getElementById('ch2-peek') || !on()) return false;
@@ -70,5 +87,5 @@
   }
   // 地縫框裡的鈕由頁面統一接：讀物框裝不下會分頁、重畫內容（askPage），掛在鈕上的事件會跟著掉
   document.addEventListener('click', (e) => { const b = e.target && e.target.closest ? e.target.closest('.peek-go') : null; if (!b) return; e.preventDefault(); e.stopPropagation(); open(); }, true);
-  const PEEK = window.XIEYI_PEEK = { IMG, on, open, mount, box, last: '', reset() { st = null; } };
+  const PEEK = window.XIEYI_PEEK = { IMG, on, open, mount, box, corner, last: '', reset() { st = null; } };
 })();
