@@ -145,6 +145,18 @@ function ch2DlcId() {
 }
 const ch2File = () => app.isPackaged ? path.join(process.resourcesPath, 'ch2', 'ch2.js') : path.join(__dirname, 'app', 'ch2', 'ch2.js');
 ipcMain.on('dlc:code', (e, name) => { let code = ''; if (name === 'ch2') { try { code = fs.readFileSync(ch2File(), 'utf8'); } catch (er) { code = ''; } } e.returnValue = code; });
+// v0.10.128 第二章的預告（src/peek.js，docs/DAILY.md〈二百八十六〉）：頁面要知道 DLC 的 App ID 填了沒（填了才有商店頁可開），點了開 DLC 的商店頁——
+// Steam 接上時開 Steam 的覆蓋層（steamworks.js 的 overlay.activateToStore；electronEnableSteamOverlay 在上面開過），沒接上時叫 Steam 用戶端開 steam://store/<App ID>。
+// 回 'overlay'／'client'／'no-id'／'fail'。覆蓋層被玩家在 Steam 設定裡關掉時 activateToStore 不報錯也不開——等拿到 App ID 那天實測（STEAM-RELEASE 的 E2、E5）
+ipcMain.on('dlc:id', (e, name) => { e.returnValue = name === 'ch2' ? ch2DlcId() : 0; });
+ipcMain.on('steam:store', (e, name) => {
+  const id = name === 'ch2' ? ch2DlcId() : 0; let r = 'no-id';
+  if (id) {
+    if (steam) { try { steam.overlay.activateToStore(id, 0); r = 'overlay'; } catch (er) { r = ''; } }
+    if (r !== 'overlay') { try { shell.openExternal('steam://store/' + id); r = 'client'; } catch (er) { r = 'fail'; } }
+  }
+  e.returnValue = r;
+});
 ipcMain.on('steam:dlc', (e, name) => {
   let r = null; const id = name === 'ch2' ? ch2DlcId() : 0;
   if (steam && id) { try { r = !!steam.apps.isDlcInstalled(id); } catch (er) { r = null; } }

@@ -2343,3 +2343,22 @@ html.rot #vitals .bar.warm::before { left: 50%; right: auto; top: 0; bottom: 0; 
   html.sd.sd-ring:not(.rot) #vitals .bar.warm::before { left: 50%; right: auto; top: -3px; bottom: auto; width: 2px; height: 11px; margin: 0 0 0 -1px; z-index: 2; }
   html.sd.sd-ring:not(.rot) #vitals .bar.warm.heat { background: rgba(250,212,158,.96); }
 }
+
+/* v0.10.128 第二章的預告（src/peek.js，〈二百八十六〉）：起始頁右下角翹起的紙角；只在 Steam 版、沒裝 DLC、商店頁開了時才有這顆鈕
+   256 見方，平常縮成八成二、滑過去或鍵盤停在上面放到一倍（右下角為準），大小再乘起始頁的 --sdz；只有紙背與翹起那一片點得到（角上透明的地方點了不算） */
+#start #ch2-peek { position: absolute; right: 0; bottom: 0; z-index: 3; width: calc(256px * var(--sdz, 1)); height: calc(256px * var(--sdz, 1)); padding: 0; margin: 0; border: 0; background: none; cursor: pointer;
+  pointer-events: none; transform: scale(.82); transform-origin: 100% 100%; transition: transform .32s ease; }
+#start #ch2-peek svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#start #ch2-peek .pk-hit { pointer-events: visiblePainted; }
+#start #ch2-peek:is(:hover, :focus-visible) { transform: scale(1); outline: none; }
+#start #ch2-peek .pk-lab { position: absolute; right: 6%; bottom: calc(100% + 10px); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap;
+  padding: 8px 14px 9px; background: rgba(243,235,216,.95); color: #2b2520; border-radius: 2px; box-shadow: 0 2px 10px rgba(0,0,0,.3); opacity: 0; transition: opacity .25s; pointer-events: none;
+  font-size: 24px; }   /* 字級照起始頁選的（textsize.js 載入時改寫成乘 --fs） */
+#start #ch2-peek .pk-lab b { font-weight: normal; letter-spacing: .14em; }
+#start #ch2-peek .pk-lab i { font-style: normal; font-size: .72em; color: var(--red, #b4392a); }
+#start #ch2-peek:is(:hover, :focus-visible) .pk-lab { opacity: 1; }
+/* 地縫的讀物框裡那張紙背的圖與鈕（16:9 裁中間；寬照框、最寬 280 點：720 高的畫面上跟那句一頁放得下） */
+#read .peek-fig { display: block; margin-top: 12px; }
+#read .peek-fig .peek-img { display: block; width: 100%; max-width: 280px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 6px rgba(0,0,0,.35); }
+#read .peek-fig .peek-go { display: inline-block; margin-top: 10px; padding: 7px 16px 8px; border: 0; border-radius: 2px; background: var(--ink, #1c1a17); color: #f3ead6; font: inherit; font-size: 15px; cursor: pointer; }
+#read .peek-fig .peek-go:hover { background: #3a332b; }
