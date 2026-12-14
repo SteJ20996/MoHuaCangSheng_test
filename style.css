@@ -2350,13 +2350,16 @@ html.rot #vitals .bar.warm::before { left: 50%; right: auto; top: 0; bottom: 0; 
   pointer-events: none; transform: scale(.82); transform-origin: 100% 100%; transition: transform .32s ease; }
 #start #ch2-peek svg { display: block; width: 100%; height: 100%; overflow: visible; }
 #start #ch2-peek .pk-hit { pointer-events: visiblePainted; }
-#start #ch2-peek:is(:hover, :focus-visible) { transform: scale(1); outline: none; }
+#start #ch2-peek:is(:hover, :focus-visible, .padfocus) { transform: scale(1); outline: none; }
+/* v0.10.130 手柄停在紙角（pad.js 的 .padfocus）：跟滑過去一樣放大、浮出小籤；紅框不框 256 見方那塊（多半是透明的、還半出畫面），改框在小籤上 */
+#start #ch2-peek.padfocus { outline: none !important; box-shadow: none !important; }
+#start #ch2-peek.padfocus .pk-lab { outline: 3px solid var(--red); outline-offset: 2px; box-shadow: 0 0 0 5px rgba(178,46,30,.18), 0 2px 10px rgba(0,0,0,.3); }
 #start #ch2-peek .pk-lab { position: absolute; right: 6%; bottom: calc(100% + 10px); display: flex; flex-direction: column; align-items: flex-end; gap: 3px; white-space: nowrap;
   padding: 8px 14px 9px; background: rgba(243,235,216,.95); color: #2b2520; border-radius: 2px; box-shadow: 0 2px 10px rgba(0,0,0,.3); opacity: 0; transition: opacity .25s; pointer-events: none;
   font-size: 24px; }   /* 字級照起始頁選的（textsize.js 載入時改寫成乘 --fs） */
 #start #ch2-peek .pk-lab b { font-weight: normal; letter-spacing: .14em; }
 #start #ch2-peek .pk-lab i { font-style: normal; font-size: .72em; color: var(--red, #b4392a); }
-#start #ch2-peek:is(:hover, :focus-visible) .pk-lab { opacity: 1; }
+#start #ch2-peek:is(:hover, :focus-visible, .padfocus) .pk-lab { opacity: 1; }
 /* 地縫的讀物框裡那張紙背的圖與鈕（16:9 裁中間；寬照框、最寬 280 點：720 高的畫面上跟那句一頁放得下） */
 #read .peek-fig { display: block; margin-top: 12px; }
 #read .peek-fig .peek-img { display: block; width: 100%; max-width: 280px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 3px; box-shadow: 0 1px 6px rgba(0,0,0,.35); }

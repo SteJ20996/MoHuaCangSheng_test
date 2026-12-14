@@ -113,6 +113,31 @@ try {
   ok('v0.10.128: at the rift the line becomes a reading box pinned to the rift, with a picture of the back of the paper and a “在 Steam 取得第二章” button (13pt or more) that opens the store page',
     pk4.open && pk4.title === '地縫' && pk4.dlc && pk4.img && /Steam/.test(pk4.go) && pk4.fs >= 13 && pk4.tag && pk4.stored === '1:ch2', pk4);
   await pg.close();
+  // v0.10.130 手柄（〈二百八十六〉五：原本記成「要用滑鼠或觸控點」，實測兩處其實都選得到）：起始頁十字鍵往右一路接下去選得到紙角，停在上面跟滑過去一樣放大、浮出小籤，
+  // 紅框框在小籤上（不框 256 見方那塊），按 A 開商店頁；地縫的讀物框一開，手柄就停在「在 Steam 取得第二章」，按 A 開商店頁。在 Steam Deck 的 1280×800 量
+  const padOn = (pg) => pg.evaluate(() => { const pads = [null, null, null, null]; Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
+    pads[0] = { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] };
+    window.__bt = (k, d) => { const b = pads[0].buttons[k]; b.pressed = d; b.value = d ? 1 : 0; pads[0].timestamp++; }; });
+  const padTap = async (pg, k) => { const raf = () => pg.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())));   // 按住 100、放開等 140，各等一格（pad.js 每一格讀一次；照 smoke.mjs 的 tapB）
+    await pg.evaluate((k) => __bt(k, true), k); await pg.waitForTimeout(100); await raf(); await pg.evaluate((k) => __bt(k, false), k); await pg.waitForTimeout(140); await raf(); };
+  const stored1 = (pg) => pg.waitForFunction(() => sessionStorage.getItem('stored') === '1:ch2', null, { timeout: 3000 }).then(() => true, () => false);
+  pg = await open('no', '4242', true); await pg.setViewportSize({ width: 1280, height: 800 }); await padOn(pg); await padTap(pg, 0);   // 第一下只叫醒手柄
+  let padSteps = 0; while (padSteps < 40 && !(await pg.evaluate(() => document.getElementById('ch2-peek').classList.contains('padfocus')))) { await padTap(pg, 15); padSteps++; }   // 起始頁的鈕照存檔格多寡有多有少（這一套按了十三下才到）；上限放寬，走到了就停
+  const padLook = await pg.waitForFunction(() => { const b = document.getElementById('ch2-peek'); return b.classList.contains('padfocus') && +getComputedStyle(b.querySelector('.pk-lab')).opacity > 0.99 && /^matrix\(1, /.test(getComputedStyle(b).transform); }, null, { timeout: 3000 }).then(() => true, () => false);
+  const pd = await pg.evaluate(() => { const b = document.getElementById('ch2-peek'), l = b.querySelector('.pk-lab'), cb = getComputedStyle(b), cl = getComputedStyle(l), q = l.getBoundingClientRect();
+    return { focus: b.classList.contains('padfocus'), lab: +cl.opacity, tf: cb.transform, boxRing: cb.outlineStyle, labRing: cl.outlineStyle + ' ' + cl.outlineWidth, fs: [...l.children].map((e) => Math.round(parseFloat(getComputedStyle(e).fontSize))), inScr: q.left >= 0 && q.top >= 0 && q.right <= innerWidth + 1 && q.bottom <= innerHeight + 1, stored: sessionStorage.getItem('stored') }; });
+  await padTap(pg, 0); const padStore = await stored1(pg);
+  ok('v0.10.130: on the start page the gamepad reaches the corner with the d-pad (right along the row, then on in page order); resting on it the corner grows and the label shows as on hover, the red ring sits on the label instead of the 256 square, and A opens the store page',
+    padLook && pd.focus && padSteps > 0 && pd.lab > 0.99 && /^matrix\(1, /.test(pd.tf) && pd.boxRing === 'none' && pd.labRing === 'solid 3px' && pd.fs.every((n) => n >= 13) && pd.inScr && !pd.stored && padStore, { padSteps, pd, padLook, padStore });
+  await pg.close();
+  pg = await open('no', '4242'); await padOn(pg);
+  await pg.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; g.ents.list = []; w.set(p.x + 1, p.y, '罅'); p.fx = 1; p.fy = 0; g.action = null; g.message('-'); g.pressGather(); });
+  await padTap(pg, 0);   // 第一下只叫醒，不按下去
+  const rp = await pg.evaluate(() => { const go = document.querySelector('#read .peek-go'); return { open: !document.getElementById('read').classList.contains('hidden'), focus: !!go && go.classList.contains('padfocus'), stored: sessionStorage.getItem('stored') }; });
+  await padTap(pg, 0); const rpStore = await stored1(pg);
+  ok('v0.10.130: at the rift the gamepad rests on “在 Steam 取得第二章” as soon as the reading box opens (the wake-up press opens nothing), and A opens the store page',
+    rp.open && rp.focus && !rp.stored && rpStore, { rp, rpStore });
+  await pg.close();
   pg = await open('yes', '4242', true);
   await pg.waitForTimeout(300); const pk5 = await pg.evaluate(() => ({ on: XIEYI_PEEK.on(), corner: !!document.getElementById('ch2-peek'), ch2: !!window.CH2 }));
   ok('v0.10.128: once Chapter Two is owned (and installed) there is no teaser', !pk5.on && !pk5.corner && pk5.ch2, pk5);
