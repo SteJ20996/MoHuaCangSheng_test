@@ -35,7 +35,7 @@
     '棉': '#e8e2d0', '礫': '#b9b4a8', '磚': '#9a5a40', '甓': '#5b6770', '窯': '#b4452c', '甕': '#7a5a3a', '缸': '#4f7a8a', '墟': '#8a8378', '窗': '#c09a6a', '沼': '#6b6a3c', '棧': '#9a6b45', '床': '#a06a4a', '漁': '#5a86a8', '麻': '#a9b07a', '偶': '#b08a5a', '櫃': '#7a4e2d', '舟': '#7a4e2d',
     '塔': '#2a2724', '寺': '#5a3e2b', '船': '#5a3e2b', '泉': '#4a6f8f', '墓': '#6e6c75', '洞': '#2a2724', '燈': '#e0a020',
     '漠': '#e3cf98', '丘': '#d6bb7a', '池': '#5f9cc0', '棗': '#7d9a55', '棠': '#a0603a', '熔': '#d2502a', '岩': '#5d5a62', '燧': '#2a2622', '曜': '#2b2133', '川': '#5f9cc0', '湖': '#5a92b8', '湯': '#8cc3d0', '窟': '#3a3028',   // v0.7
-    '苗': '#8fb06a', '秀': '#b5b05a', '稻': '#d9b54a', '黍': '#d9b54a', '稷': '#d9b54a', '麥': '#d9b54a', '菽': '#d9b54a', '穗': '#cdbb88', '籬': '#8a6a45', '扉': '#8a6a45'   // v0.9.18 五穀、籬
+    '柘': '#8aa86f', '茶': '#6f9a5f', '苗': '#8fb06a', '秀': '#b5b05a', '稻': '#d9b54a', '黍': '#d9b54a', '稷': '#d9b54a', '麥': '#d9b54a', '菽': '#d9b54a', '穗': '#cdbb88', '籬': '#8a6a45', '扉': '#8a6a45'   // v0.9.18 五穀、籬；v0.9.212 補柘、茶（原本沒列、畫成灰）
   };
 
   // 光照（v0.6.4；v0.6.9 改成射線）：每道光從燈芯往外射線，碰到磚、門、墟的邊就停，圍出一個多邊形——影子的邊沿著牆角斜斜射出去，不是一格一格的方塊。
@@ -761,6 +761,7 @@
       // 這一幀擋光的字畫在哪、多大、斜幾度、什麼色（wallPos）；天色到了換字的時候（wallF > 0）墨字先不畫，等地上的字畫完、知道哪幾盞燈照著哪幾塊再畫（v0.9.56）
       const wallPos = this.wallPos = new Map(), wallF = g.wallGlow ? g.wallGlow() : (g.isNight() ? 1 : 0);
       this.wallAny = wallF > 0; if (!this.wallAny) this.wallOn = null;   // 白天不記；入夜重記時各塊照當下照著沒照著直接定下
+      const leafInk = window.XIEYI_STYLE && XIEYI_STYLE.leafInk ? XIEYI_STYLE.leafInk(this, g) : null;   // 四季的樹（v0.9.212）：落葉的樹今天的墨
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
         const ch = world.get(x, y);
         if (hide && hide.size && hide.has(U.key(x, y))) continue;   // v0.9.168 動畫裡還沒露出來的碑、燐
@@ -802,7 +803,7 @@
         if (burning) alpha = 1;
         if (ch === '田') alpha = Math.min(1, alpha * (0.55 + 0.13 * world.fertOf(x, y)));   // 地力越厚墨越深（v0.9.18）
         if (act && act.type === 'gather' && act.x === x && act.y === y) { const pr = act.t / act.dur; alpha *= 1 - pr * 0.85; scale *= 1 - pr * 0.35; rot += pr * 0.5; }
-        const color = burning && d.kind !== 'fire' ? G.INK.red : (ch === '灶' && !lit ? G.INK.ash : (ch === '窗' || ch === '門') && world.wallHurt(x, y) ? G.INK.red : d.ink);   // 窗門撞剩一半：字變紅
+        const color = burning && d.kind !== 'fire' ? G.INK.red : (ch === '灶' && !lit ? G.INK.ash : (ch === '窗' || ch === '門') && world.wallHurt(x, y) ? G.INK.red : (leafInk && leafInk[ch]) || d.ink);   // 窗門撞剩一半：字變紅；落葉的樹照節氣偏墨（v0.9.212）
         const bf = d.opaque && BLOCK_FILL[ch];
         if (bf) { const bx = ox + x * T, by = oy + y * T; ctx.fillStyle = bf[0]; ctx.strokeStyle = bf[1]; ctx.lineWidth = 1;   // 擋光的字墊實底、描一圈縫（v0.9.52）
           if (ch === '墟') { this.ruinPath(world, x, y, bx, by, T); ctx.fill(); ctx.stroke(); }   // 墟的邊殘破（v0.9.54）
@@ -1422,12 +1423,12 @@
     drawMini(g) {
       const m = this.mctx, S = this.mini.width, N = 50, px = S / N, p = g.player;
       m.fillStyle = '#efe5cf'; m.fillRect(0, 0, S, S);
-      const half = N >> 1;
+      const half = N >> 1, LM = (window.XIEYI_STYLE && XIEYI_STYLE.leafMini && XIEYI_STYLE.leafMini(this, g, MINI)) || {};   // 四季的樹（v0.9.212）
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const x = p.x - half + i, y = p.y - half + j;
         if (!g.world.isSeen(x, y)) continue;                    // 沒看過的地方還是白紙
         const ch = g.world.get(x, y);
-        m.fillStyle = g.world.isBurning(x, y) ? MINI['火'] : (MINI[ch] || '#999');
+        m.fillStyle = g.world.isBurning(x, y) ? MINI['火'] : (LM[ch] || MINI[ch] || '#999');
         m.fillRect(i * px, j * px, px + 0.5, px + 0.5);
       }
       m.font = Math.ceil(13 * S / Math.max(1, this.mini.clientWidth || S)) + 'px ' + FONT; m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillStyle = '#1c1a17';   // v0.9.181 小地圖的地標字 11 → 13 點（照畫在畫面上的大小：畫布 150 點、扣掉框只剩 146）
@@ -1489,11 +1490,12 @@
       const X = (x) => (x - ox) * px, Y = (y) => (y - oy) * px, F = (k, min) => Math.max(min, MIN13, Math.min(MAP_FONT_MAX, Math.round(px * k))) + 'px ' + FONT;   // v0.8.24：放大時地標、人、北這些字不跟著無限變大
       this.mapView = { ox, oy, N, px, zoom: zm, fitN };   // 測試看得到這張圖畫了多大的範圍
       // 底：走過的地形畫在一張快取的畫布上，範圍、看過的格數、地上的字一變才重畫
-      const key = ox + ',' + oy + ',' + N + ',' + S + ',' + w.explored.size + ',' + w.ver + ',' + (window.I18N && window.I18N.hans ? 1 : 0);   // 同一塊裡多看見幾格不會改 key，所以另外每兩秒重畫一次
+      const key = ox + ',' + oy + ',' + N + ',' + S + ',' + w.explored.size + ',' + w.ver + ',' + (window.I18N && window.I18N.hans ? 1 : 0) + ',' + w.dayIdx();   // 同一塊裡多看見幾格不會改 key；換日也重畫（四季的樹，v0.9.212），所以另外每兩秒重畫一次
       if (!this.mapBase || this.mapBase.width !== S) { this.mapBase = document.createElement('canvas'); this.mapBase.width = this.mapBase.height = S; this.mapKey = ''; }
       if (this.mapKey !== key || (this.mapAt || 0) + 2000 < performance.now()) {
         this.mapKey = key; this.mapAt = performance.now();
         const b = this.mapBase.getContext('2d'), step = px >= 1 ? 1 : px >= 0.5 ? 2 : px >= 0.25 ? 4 : 8, glyphs = px >= MAP_GLYPH_PX;   // 放得夠大就寫字，跟走在島上看到的一樣
+        const LI = (window.XIEYI_STYLE && XIEYI_STYLE.leafInk && XIEYI_STYLE.leafInk(this, g)) || {}, LM = (window.XIEYI_STYLE && XIEYI_STYLE.leafMini && XIEYI_STYLE.leafMini(this, g, MINI)) || {};   // 四季的樹（v0.9.212）
         b.fillStyle = '#efe5cf'; b.fillRect(0, 0, S, S); b.globalAlpha = 0.9;
         if (glyphs) { b.textAlign = 'center'; b.textBaseline = 'middle'; b.font = Math.round(px * 0.9) + 'px ' + FONT; }
         for (const [k, bits] of w.explored) {
@@ -1503,8 +1505,8 @@
             const ii = Math.min(CHK - 1, i + (step >> 1)), jj = Math.min(CHK - 1, j + (step >> 1)), n = jj * CHK + ii;
             if (!(bits[n >> 3] & (1 << (n & 7)))) continue;
             const ch = w.get(bx + ii, by + jj);
-            if (glyphs) { const d = DB[ch]; b.fillStyle = 'rgba(' + (d && d.kind === 'water' ? '120,160,190' : '210,196,166') + ',0.35)'; b.fillRect(X(bx + i), Y(by + j), px + 0.4, px + 0.4); b.fillStyle = (d && d.ink) || MINI[ch] || '#999'; b.fillText(L(ch), X(bx + i) + px / 2, Y(by + j) + px / 2); continue; }
-            b.fillStyle = MINI[ch] || '#999';
+            if (glyphs) { const d = DB[ch]; b.fillStyle = 'rgba(' + (d && d.kind === 'water' ? '120,160,190' : '210,196,166') + ',0.35)'; b.fillRect(X(bx + i), Y(by + j), px + 0.4, px + 0.4); b.fillStyle = LI[ch] || (d && d.ink) || MINI[ch] || '#999'; b.fillText(L(ch), X(bx + i) + px / 2, Y(by + j) + px / 2); continue; }
+            b.fillStyle = LM[ch] || MINI[ch] || '#999';
             b.fillRect(X(bx + i), Y(by + j), step * px + 0.4, step * px + 0.4);
           }
         }
@@ -1605,5 +1607,6 @@
     m.restore(); return { N: N[0], E, S: N[2], W };
   };
 
+  Renderer.MINI = MINI;   // 小地圖的色（四季的樹 v0.9.212：測試拿來比夏天的底）
   window.Renderer = Renderer;
 })();
