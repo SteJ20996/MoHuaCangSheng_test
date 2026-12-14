@@ -404,7 +404,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - [ ] E2（我）把 DLC 的 App ID 填進 `desktop/main.js` 的 `CH2_DLC_APPID`，實測買了、沒買、解除安裝三種情形（要先做完 B4）。
 - [ ] E3（你）後台加第二章的十八條成就（`docs/ACHIEVEMENTS.md` 第 53–70 條，`YD_` 開頭），照表勾 Hidden。
 - [ ] E4（你＋我）DLC 自己的商店頁：文案、圖、紙背的截圖（DLC 要哪幾種圖，建的時候照後台對一次）。
-- [ ] E5（我）DLC 的商店頁開了以後：遊戲裡的預告——起始頁翻起的紙角、地縫那句旁邊的圖與「取得第二章」，點了用 steamworks.js 的 `overlay.activateToStore` 開 DLC 的商店頁（疊加層在 Electron 要 `electronEnableSteamOverlay()`，開不了退回 `steam://store/<App ID>`）。只在 Steam 版、沒裝 DLC 時出現；試玩與網頁版不放；圖不劇透（`docs/DAILY.md`〈二百八十六〉，2026-12-14 使用者定甲加丙，樣稿先給使用者看）。
+- [ ] E5（我）DLC 的商店頁開了以後：**v0.10.128 已經做進遊戲、等 App ID 自己亮**（`src/peek.js`），E2 填了 App ID 那天實測這幾樣——起始頁翻起的紙角、地縫那句旁邊的圖與「取得第二章」，點了用 steamworks.js 的 `overlay.activateToStore` 開 DLC 的商店頁（疊加層在 Electron 要 `electronEnableSteamOverlay()`，開不了退回 `steam://store/<App ID>`）。只在 Steam 版、沒裝 DLC 時出現；試玩與網頁版不放；圖不劇透（`docs/DAILY.md`〈二百八十六〉，2026-12-14 使用者定甲加丙，樣稿先給使用者看）。
 
 ---
 

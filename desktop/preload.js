@@ -34,4 +34,7 @@ contextBridge.exposeInMainWorld('XIEYI_STEAM', {
 contextBridge.exposeInMainWorld('XIEYI_DLC', {
   code: (n) => { try { return String(ipcRenderer.sendSync('dlc:code', String(n)) || ''); } catch (e) { return ''; } },
   owned: (n) => { try { const r = ipcRenderer.sendSync('steam:dlc', String(n)); return r === true || r === false ? r : null; } catch (e) { return null; } },
+  // v0.10.128 第二章的預告（src/peek.js）：id('ch2') 回 DLC 的 App ID（還沒填是 0）；store('ch2') 開 DLC 的商店頁，回 overlay／client／no-id／fail
+  id: (n) => { try { return Number(ipcRenderer.sendSync('dlc:id', String(n))) || 0; } catch (e) { return 0; } },
+  store: (n) => { try { return String(ipcRenderer.sendSync('steam:store', String(n)) || ''); } catch (e) { return 'fail'; } },
 });

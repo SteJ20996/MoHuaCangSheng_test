@@ -26,11 +26,14 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'zh-TW' });
 await ctx.addInitScript(() => { try { if (!localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); } catch (e) { /* ignore */ } });
 // 桌面版的殼（desktop/preload.js 的 XIEYI_DLC）：code() 同步給第二章的程式；owned() 照 sessionStorage 的 dlc 回 true／false／null
-const DLC = () => { const o = sessionStorage.getItem('dlc'); if (o === null) return; window.XIEYI_DLC = { code: (n) => { if (n !== 'ch2') return ''; const x = new XMLHttpRequest(); x.open('GET', '/dist/ch2/ch2.js', false); x.send(); return x.status === 200 ? x.responseText : ''; }, owned: () => (o === 'yes' ? true : o === 'no' ? false : null) }; };
+const DLC = () => { const o = sessionStorage.getItem('dlc'); if (o === null) return; window.XIEYI_DLC = { code: (n) => { if (n !== 'ch2') return ''; const x = new XMLHttpRequest(); x.open('GET', '/dist/ch2/ch2.js', false); x.send(); return x.status === 200 ? x.responseText : ''; }, owned: () => (o === 'yes' ? true : o === 'no' ? false : null) };
+  // v0.10.128 新的殼另有 id()（DLC 的 App ID，sessionStorage 的 dlcid）與 store()（開商店頁：記在 sessionStorage 的 stored）
+  const id = sessionStorage.getItem('dlcid'); if (id !== null) { window.XIEYI_DLC.id = (n) => (n === 'ch2' ? +id : 0); window.XIEYI_DLC.store = (n) => { sessionStorage.setItem('stored', (+(sessionStorage.getItem('stored') || '0').split(':')[0] + 1) + ':' + n); return 'overlay'; }; } };
 await ctx.addInitScript(DLC);
-const open = async (dlc) => {
+const open = async (dlc, id, home) => {   // id：殼給的 DLC App ID（v0.10.128）；home：停在起始頁、不自動開局
   const pg = await ctx.newPage(); pg.on('pageerror', (e) => errors.push((dlc || 'base') + ': ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error') errors.push((dlc || 'base') + ' console: ' + m.text()); });
-  await pg.goto(base + 'dist/smoke-base.html', { waitUntil: 'load' }); await pg.evaluate((d) => { if (d) sessionStorage.setItem('dlc', d); else sessionStorage.removeItem('dlc'); }, dlc);
+  await pg.goto(base + 'dist/smoke-base.html', { waitUntil: 'load' }); await pg.evaluate(([d, i]) => { if (d) sessionStorage.setItem('dlc', d); else sessionStorage.removeItem('dlc'); if (i) sessionStorage.setItem('dlcid', i); else sessionStorage.removeItem('dlcid'); sessionStorage.removeItem('stored'); }, [dlc, id || '']);
+  if (home) { await pg.goto(base + 'dist/smoke-base.html', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI_PEEK && document.getElementById('start') && !document.getElementById('start').classList.contains('hidden'), null, { timeout: 15000 }); return pg; }   // 起始頁還沒開局，window.XIEYI 還沒有
   await pg.goto(url, { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
   return pg;
 };
@@ -40,6 +43,8 @@ try {
   let pg = await open('');
   const a = await pg.evaluate(() => ({ ch2: !!window.CH2, cut: !!window.CH2_CUT, mode: XIEYI.Game.ch2Mode(), attached: !!XIEYI.game.ch2, ver: XIEYI.game && XIEYI.game.player && true }));
   const sayA = await crackSay(pg);
+  const pk1 = await pg.evaluate(() => ({ on: !!(window.XIEYI_PEEK && XIEYI_PEEK.on()), corner: !!document.getElementById('ch2-peek') }));
+  ok('v0.10.128: the web copy (no desktop shell) shows no Chapter Two teaser — no folded corner on the start page', !pk1.on && !pk1.corner, pk1);
   ok('v0.10.8: the base build alone (no Chapter Two file) starts and plays — no chapter-two code, mode none, nothing attached; the rift says this copy has no Chapter Two', !a.ch2 && !a.cut && a.mode === 'none' && !a.attached && /沒有第二章/.test(sayA), { a, sayA });
   // v0.10.37：沒有第二章的本體，生存之道沒有「紙背」那一段、專題沒有那個大類
   const hp = await pg.evaluate(() => ({ ch: !!window.CH2_HELP, secs: ['zh', 'en', 'ja'].map(L => document.querySelectorAll('#help .cols.' + L + '-only h3').length), top: XIEYI.HELP_TOPICS.some(t => t.g === '幽'), back: /紙背/.test(document.querySelector('#help .cols.zh-only').textContent.replace(/地維（下一章的鑰）[^。]*。/g, '')) && [...document.querySelectorAll('#help .cols.zh-only h3')].some(h => h.textContent.trim() === '紙背') }));
@@ -80,6 +85,37 @@ try {
   const c = await pg.evaluate(() => ({ ch2: !!window.CH2, mode: XIEYI.Game.ch2Mode(), attached: !!XIEYI.game.ch2 }));
   const sayC = await crackSay(pg);
   ok('v0.10.8: when Steam says the DLC isn’t owned, Chapter Two is not attached and the rift says it is a separate DLC', c.ch2 && c.mode === 'none' && !c.attached && /DLC/.test(sayC), { c, sayC });
+  const pk3 = await pg.evaluate(() => ({ on: XIEYI_PEEK.on(), corner: !!document.getElementById('ch2-peek'), read: !document.getElementById('read').classList.contains('hidden') }));
+  ok('v0.10.128: while the DLC has no App ID yet (no store page), Steam saying it isn’t owned shows no teaser — no folded corner, and the rift keeps its one line', !pk3.on && !pk3.corner && !pk3.read && /DLC/.test(sayC), pk3);
+  await pg.close();
+  // 四、v0.10.128 第二章的預告（〈二百八十六〉）：殼給了 App ID、Steam 說沒買——起始頁右下角翹起一角（翻過來那片是紙背），點了開商店頁；地縫換成帶圖的讀物框
+  for (const [W, H] of [[1920, 1080], [1280, 720], [1280, 800]]) {
+    const pg4 = await ctx.newPage(); await pg4.setViewportSize({ width: W, height: H }); pg4.on('pageerror', (e) => errors.push('peek: ' + e.message));
+    await pg4.goto(base + 'dist/smoke-base.html', { waitUntil: 'load' }); await pg4.evaluate(() => { sessionStorage.setItem('dlc', 'no'); sessionStorage.setItem('dlcid', '4242'); sessionStorage.removeItem('stored'); });
+    await pg4.goto(base + 'dist/smoke-base.html', { waitUntil: 'load' }); await pg4.waitForFunction(() => window.XIEYI_PEEK && document.getElementById('ch2-peek'), null, { timeout: 15000 });
+    const r0 = await pg4.evaluate(() => { const b = document.getElementById('ch2-peek'), q = b.getBoundingClientRect(), R = (e) => e.getBoundingClientRect();
+      const ov = (a, c) => Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)) * Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top));
+      const ctl = [...document.querySelectorAll('#start button, #start input, #start select, #start a, #start [role=button]')].filter(e => !b.contains(e) && e !== b && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden').map(R).filter(c => c.width > 1 && c.height > 1);
+      return { on: XIEYI_PEEK.on(), q: [q.left, q.top, q.right, q.bottom].map(Math.round), corner: q.right >= innerWidth - 1 && q.bottom >= innerHeight - 1 && q.width > 120 && q.width < 300, hit: ctl.reduce((s, c) => s + ov(q, c), 0) | 0 }; });
+    await pg4.mouse.move(W - 20, H - 20); await pg4.waitForTimeout(500);
+    const r1 = await pg4.evaluate(() => { const l = document.querySelector('#ch2-peek .pk-lab'), b = l.querySelector('b'), i = l.querySelector('i'), q = l.getBoundingClientRect();
+      return { op: +getComputedStyle(l).opacity, fs: [b, i].map(e => Math.round(parseFloat(getComputedStyle(e).fontSize))), inScr: q.left >= 0 && q.top >= 0 && q.right <= innerWidth + 1, txt: l.textContent }; });
+    await pg4.mouse.click(W - 20, H - 20); const st = await pg4.evaluate(() => sessionStorage.getItem('stored'));
+    ok('v0.10.128 (' + W + '×' + H + '): with an App ID and Steam saying Chapter Two isn’t owned, the start page shows a folded corner at the bottom-right that covers none of its buttons; hovering shows “第二章 · 紙背 / 在 Steam 取得” (13pt or more), and a click opens the DLC’s store page',
+      r0.on && r0.corner && !r0.hit && r1.op > 0.9 && r1.fs.every(n => n >= 13) && r1.inScr && /第二章/.test(r1.txt) && /Steam/.test(r1.txt) && st === '1:ch2', { r0, r1, st });
+    await pg4.close();
+  }
+  pg = await open('no', '4242');
+  const pk4 = await pg.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; g.ents.list = []; w.set(p.x + 1, p.y, '罅'); p.fx = 1; p.fy = 0; g.action = null; g.message('-'); g.pressGather();
+    const rd = document.getElementById('read'), img = rd.querySelector('.peek-img'), go = rd.querySelector('.peek-go'), open = !rd.classList.contains('hidden');
+    const out = { open, title: document.getElementById('read-title').textContent, dlc: /DLC/.test(document.getElementById('read-text').textContent), img: !!img && /^data:image\/jpeg/.test(img.src), go: go ? go.textContent : '', fs: go ? Math.round(parseFloat(getComputedStyle(go).fontSize)) : 0, tag: rd.classList.contains('tag') };
+    if (go) go.click(); out.stored = sessionStorage.getItem('stored'); if (g.closeRead) g.closeRead(); else rd.classList.add('hidden'); w.set(p.x + 1, p.y, '白'); return out; });
+  ok('v0.10.128: at the rift the line becomes a reading box pinned to the rift, with a picture of the back of the paper and a “在 Steam 取得第二章” button (13pt or more) that opens the store page',
+    pk4.open && pk4.title === '地縫' && pk4.dlc && pk4.img && /Steam/.test(pk4.go) && pk4.fs >= 13 && pk4.tag && pk4.stored === '1:ch2', pk4);
+  await pg.close();
+  pg = await open('yes', '4242', true);
+  await pg.waitForTimeout(300); const pk5 = await pg.evaluate(() => ({ on: XIEYI_PEEK.on(), corner: !!document.getElementById('ch2-peek'), ch2: !!window.CH2 }));
+  ok('v0.10.128: once Chapter Two is owned (and installed) there is no teaser', !pk5.on && !pk5.corner && pk5.ch2, pk5);
   await pg.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
 await browser.close();

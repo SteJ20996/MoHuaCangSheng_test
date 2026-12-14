@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.127';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.128';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -4998,7 +4998,7 @@
       if (this.action || !this.canAct()) { if (!this.canAct() && !silent) this.message(tr(this.player.ctrl ? '' : '手腳不聽使喚。', this.player.ctrl ? '' : 'Your limbs won’t obey.', this.player.ctrl ? '' : '手足が言うことをきかない。')); return; }
       const p = this.player, w = this.world, t = this.facing(), e = this.ents.at(t.x, t.y);
       if (this.ch2 && this.ch2.gather(t, e)) return;   // v0.10.0 第二章：地縫、黃獸
-      if (!this.ch2 && w.get(t.x, t.y) === '罅') { this.message(window.XIEYI_DLC ? tr('地縫往紙的背面去，另一截地維垂在縫裡。第二章是另外的 DLC，這裡還沒有裝。', 'The rift leads to the back of the paper, and the other length of the cord of the earth hangs down into it. Chapter Two is a separate DLC, and it isn’t installed here.', '地の裂け目は紙の裏へ通じていて、もう一本の地維がその中に垂れている。第二章は別売りの DLC で、ここにはまだ入っていない。') : tr('地縫往紙的背面去，另一截地維垂在縫裡。這一份沒有第二章。', 'The rift leads to the back of the paper, and the other length of the cord of the earth hangs down into it. This copy doesn’t have Chapter Two.', '地の裂け目は紙の裏へ通じていて、もう一本の地維がその中に垂れている。この版には第二章がない。')); return; }   // v0.10.8：桌面版沒有那個 DLC 時另一種說法
+      if (!this.ch2 && w.get(t.x, t.y) === '罅') { if (window.XIEYI_PEEK && XIEYI_PEEK.box(this, { x: t.x, y: t.y })) return; this.message(window.XIEYI_DLC ? tr('地縫往紙的背面去，另一截地維垂在縫裡。第二章是另外的 DLC，這裡還沒有裝。', 'The rift leads to the back of the paper, and the other length of the cord of the earth hangs down into it. Chapter Two is a separate DLC, and it isn’t installed here.', '地の裂け目は紙の裏へ通じていて、もう一本の地維がその中に垂れている。第二章は別売りの DLC で、ここにはまだ入っていない。') : tr('地縫往紙的背面去，另一截地維垂在縫裡。這一份沒有第二章。', 'The rift leads to the back of the paper, and the other length of the cord of the earth hangs down into it. This copy doesn’t have Chapter Two.', '地の裂け目は紙の裏へ通じていて、もう一本の地維がその中に垂れている。この版には第二章がない。')); return; }   // v0.10.8：桌面版沒有那個 DLC 時另一種說法；v0.10.128 Steam 版沒買、商店頁開了：貼著地縫的讀物框加紙背的圖與「在 Steam 取得」（src/peek.js）
       if (!e && w.get(t.x, t.y) === '樁') { this.message(tr('天柱的斷樁，斷口參差。撐天的柱子在這裡斷了。', 'The stump of the Pillar of Heaven, its broken end jagged. The pillar that held up the sky broke here.', '天柱の折れ株。折れ口はぎざぎざだ。天を支えていた柱は、ここで折れた。')); return; }   // v0.9.168 天柱的斷樁
       const az = this.ents.list.find(o => o.type === '青龍' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
       if (az && (!e || e === az)) { this.askAzure(); return; }   // v0.8：青龍兩格內，E 是求教
@@ -10982,6 +10982,7 @@
     demoNote(diff);   // v0.9.38；v0.9.73 照選的難度寫
     const inboxNote = inboxIn();   // v0.9.77：Steam 版從 import 資料夾讀進匯出的存檔（要在畫格子之前）
     renderLive(); renderSaves();
+    if (window.XIEYI_PEEK) XIEYI_PEEK.mount();   // v0.10.128 第二章的預告：起始頁右下角翹起的紙角（只在 Steam 版、沒裝 DLC、商店頁開了時）
     const noteText = () => [Game.backupText(bk) && Game.backupText(bk) + tr('（八格都收在右邊的「存檔」裡。）', ' (All eight slots are under “Saves” on the right.)', '（八つのスロットはすべて右の「セーブ」の中にある。）'), inboxNote, window.XIEYI_DISK_FAIL ? tr('存檔資料夾這回沒讀到或沒寫全（可能被防毒、雲端同步鎖住），這一回的存檔先記在本機；下次開遊戲會再對一次，兩邊不同的留存檔時刻較新的那份。', 'The save folder couldn’t be read or fully written this time (antivirus or cloud sync may have it locked), so this session’s saves are kept on this machine for now; next launch they are compared again, and where the two differ the newer save is kept.', '今回はセーブフォルダを読めなかったか、書ききれなかった（ウイルス対策ソフトやクラウド同期がロックしているのかも）。今回のセーブはひとまずこのパソコンに記録しておく。次の起動時にもう一度照らし合わせ、食い違うものは保存時刻が新しいほうを残す。') : '', Game.rushOk() && !(() => { try { return localStorage.getItem('xieyi.rushTold') === '1'; } catch (er) { return true; } })() ? Game.rushText('first') : ''].filter(Boolean).join(' ');
     { const t = noteText(), el = $('backup-note'); if (t && el) { el.querySelector('span').textContent = t; el.classList.remove('hidden'); el.querySelector('button').addEventListener('click', () => { el.classList.add('hidden'); if (Game.rushOk()) try { localStorage.setItem('xieyi.rushTold', '1'); } catch (er) { /* ignore */ } }); } }   // v0.9.142：衝榜的提醒按「知道了」就不再說   // v0.9.20   // v0.9.62：桌面版存檔資料夾讀不到也說一聲
     const seedInput = $('seed');
