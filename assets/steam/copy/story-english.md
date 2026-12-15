@@ -2,7 +2,7 @@
 
 繁中定稿（`story-tchinese.md`）的英文版，2026-12-15。網站、商店頁、給媒體的資料用，不放進遊戲；來龍去脈在 `docs/DAILY.md`〈二百八十八〉。用語照遊戲與商店文案：
 
-- 人名地名照遊戲的英文：Gonggong、Buzhou Mountain（遊戲的 `tn('不周山')`；商店文案 `english.md` 寫 Mount Buzhou，兩邊之後要統一）、Xiushe、Fengxi、Dafeng、Dongting、the Mulberry Forest、Qingqiu、the Azure Dragon／White Tiger／Vermilion Bird／Black Tortoise、wraiths、the Shen；地標照 `PLACES` 的 `en`：tower、temple、grave、lighthouse。
+- 人名地名照遊戲的英文：Gonggong、Buzhou Mountain（遊戲的 `tn('不周山')`，v0.9.85 起；商店文案 `english.md` 原本寫 Mount Buzhou，2026-12-15 使用者說改成這樣）、Xiushe、Fengxi、Dafeng、Dongting、the Mulberry Forest、Qingqiu、the Azure Dragon／White Tiger／Vermilion Bird／Black Tortoise、wraiths、the Shen；地標照 `PLACES` 的 `en`：tower、temple、grave、lighthouse。
 - 引文照遊戲已有的英譯：〈天文訓〉篇名 ‘Celestial Patterns’ 與 “in his fury he butted Buzhou Mountain; the pillar of heaven broke, the cord of the earth snapped”（玄武的話）、〈覽冥訓〉篇名 ‘Peering into the Obscure’、“cut off the great turtle’s legs to set up the four pillars”（還願）、“the four pillars fell and the nine provinces split”。遊戲裡沒有、這裡新譯的：〈原道訓〉篇名 ‘Originating in the Way’（照 Major 等人 2010 年的《淮南子》英譯本）、“made the earth tilt to the southeast”、〈覽冥訓〉那句的後半與女媧補天的前半。〈本經訓〉不寫篇名，寫 a third chapter。
 - 單字照商店文案：留漢字、後面附英文（人, a person；休, “rest”；明, “bright”；島, an island）。
 - 孩子不寫 he／she：中文的「他」不分，英文寫 the child。

@@ -9212,6 +9212,7 @@ v0.9.184／v0.10.102 上線那一回（使用者：「好的要 上線」），S
 **六、留著的缺口**
 
 - 《列子·湯問》把女媧補天排在共工觸山之前，唐代司馬貞補的〈三皇本紀〉才把兩件事講成因果；這一回維基文庫的頁名沒對上，沒抓到原文。故事裡沒引，只在跟使用者說明時提到，要引以前先對。
-- 商店文案 `english.md` 寫 Mount Buzhou，遊戲寫 Buzhou Mountain。遊戲裡兩個篇名英譯的來源也不一：‘Celestial Patterns’ 跟 Major 本同名，〈覽冥訓〉Major 本作 ‘Surveying Obscurities’，遊戲寫 ‘Peering into the Obscure’。之後統一。
+- 商店文案 `english.md` 原本寫 Mount Buzhou，遊戲寫 Buzhou Mountain（v0.9.85 起；`scripts/en-lint.mjs` 也擋 Mount Buzhou）。2026-12-15 使用者：「把商店文案改成 Buzhou Mountain，鼇也一起修」——商店文案三處改了。SteJoy 網站的英文介紹頁也寫 Mount Buzhou（故事那段、「Climb Mount Buzhou」、共工那張圖的說明），網站是公開的，先問使用者。遊戲裡兩個篇名英譯的來源也不一：‘Celestial Patterns’ 跟 Major 本同名，〈覽冥訓〉Major 本作 ‘Surveying Obscurities’，遊戲寫 ‘Peering into the Obscure’，之後再看要不要統一。
+- 簡體的「鼇」：OpenCC 有「鰲 → 鳌」、沒有「鼇」，遊戲在簡體時把「斷鼇足以立四極」（還願、成就「立四極」）與地名「鼇背」照舊寫成「鼇」，故事的簡體版也是；《通用規範漢字表》裡鼇是鳌的異體。使用者說一起修：`scripts/gen-hans.py` 加 `EXTRA`，v0.9.214／v0.10.132；`story-schinese.md` 重轉。
 - 〈本經訓〉維基文庫本作「禽封豨于桑林」，遊戲幾處寫「於」；遊戲照的是哪一本、要不要統一，之後再對。
 - 千字、萬字的版本：段落已經是一場一場，可以各自長成一章（「一張紙」可以當第一章的名字）。動筆以前要定：誰的眼睛（孩子或「人」）、寫到哪裡（第二章上架以前只能寫到共工）、英文日文另外翻。

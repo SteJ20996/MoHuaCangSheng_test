@@ -14,7 +14,7 @@ A sheet of paper falls on the sea, and the characters on it come alive: 木 is a
 [h2]A bird perched on a mountain[/h2]
 In Chinese, 島 (island) is written as a bird, 鳥, perched on a mountain, 山. A sheet of paper falls on the sea, and the characters written on it come alive. You are one of them: 人, a person, empty-handed. Every tile on the paper is a character. 木 is a tree, 山 is a mountain, 水 is water, 虎 is a tiger. The characters you take become materials; the characters you set down become your home. On the island stands a ruined village. Its stone reads: "No one lives here. The people are all in the dictionary."
 
-The paper is tilting. Gonggong, in his fury, rammed Mount Buzhou, and the pillar of heaven broke. The corners curled up and let loose the giant serpent Xiushe, the great boar Fengxi and Dafeng, the Great Wind. The Azure Dragon, White Tiger, Vermilion Bird and Black Tortoise are the paperweights holding the four corners. Survive one night, then the next; when your courage is enough, build a boat and leave.
+The paper is tilting. Gonggong, in his fury, rammed Buzhou Mountain, and the pillar of heaven broke. The corners curled up and let loose the giant serpent Xiushe, the great boar Fengxi and Dafeng, the Great Wind. The Azure Dragon, White Tiger, Vermilion Bird and Black Tortoise are the paperweights holding the four corners. Survive one night, then the next; when your courage is enough, build a boat and leave.
 
 [h2]Characters are your materials — and your home[/h2]
 [list]
@@ -34,12 +34,12 @@ As dark falls, the bricks your lamps reach begin to glow. Wraiths that fear ligh
 [*]The Lantern Festival, Duanwu, Qixi, Mid-Autumn, Double Ninth and New Year's Eve each bring something of their own.
 [/list]
 
-[h2]Cross the sea, climb Mount Buzhou[/h2]
+[h2]Cross the sea, climb Buzhou Mountain[/h2]
 [list]
 [*]With enough courage, build a skiff or an ark and put out to sea. Swells and breakers push your boat, and the Shen breathes mirages of fog.
 [*]The paper holds continents, archipelagos, deserts, volcanoes and snowfields. Light the Fusang, Ruomu and Jianmu trees across the land and they become Waygates you can travel between.
 [*]Zaochi, Gudiao and Bifang each hold their ground; Xiushe coils around your boat, Fengxi charges, Dafeng tears down houses and uproots trees.
-[*]Slay Xiushe, Fengxi and Dafeng, receive the scripture from the Black Tortoise of the north, then climb Mount Buzhou to face Gonggong, who knocked the world askew.
+[*]Slay Xiushe, Fengxi and Dafeng, receive the scripture from the Black Tortoise of the north, then climb Buzhou Mountain to face Gonggong, who knocked the world askew.
 [/list]
 
 [h2]Also[/h2]

@@ -6,6 +6,7 @@
 
 字表：OpenCC 的 TSCharacters 與 TWVariantsRev（台灣異體先轉成 OpenCC 的繁體再轉簡），一字一對，取第一個候選。
 詞表：只收「整詞轉換跟逐字轉換不一樣」的詞（例如 乾坤 不轉成 干坤、著名 不轉成 着名），繁體寫法與台灣寫法都收。
+EXTRA：OpenCC 沒收、照《通用規範漢字表》該轉的字，字表、詞表、比對都照它補（v0.9.214 起：鼇 → 鳌）。
 """
 import json, pathlib, re, sys
 import opencc
@@ -21,16 +22,22 @@ def keys(name):
         if line and '\t' in line: out.append(line.split('\t')[0])
     return out
 
+# OpenCC 沒收、照《通用規範漢字表》該轉的字（v0.9.214，2026-12-15 使用者：「鼇也一起修」）：
+# 鼇是鳌的異體（鰲 → 鳌 OpenCC 有，鼇沒有），遊戲裡有〈覽冥訓〉「斷鼇足以立四極」（還願、成就「立四極」）與地名「鼇背」
+EXTRA = {'鼇': '鳌'}
+def fix(s): return ''.join(EXTRA.get(c, c) for c in s)
+
 chars = {}
 for k in keys('TSCharacters.txt') + keys('TWVariantsRev.txt') + keys('TWVariants.txt'):
     if len(k) != 1: continue
-    s = tw2s.convert(k)
+    s = fix(tw2s.convert(k))
     if len(s) == 1 and s != k and ord(k) < 0x10000 and ord(s) < 0x10000: chars[k] = s   # 只收常用平面的字：JavaScript 兩兩讀字表時，擴展 B 區的字佔兩個單位會讓後面整串錯位
+chars.update(EXTRA)
 def charwise(t): return ''.join(chars.get(c, c) for c in t)
 phrases = {}
 for k in keys('TSPhrases.txt') + keys('TWVariantsRevPhrases.txt'):
     for form in {k, t2tw.convert(k)}:
-        s = tw2s.convert(form)
+        s = fix(tw2s.convert(form))
         if s != charwise(form) and len(s) == len(form) and all(ord(c) < 0x10000 for c in form + s): phrases[form] = s
 # 執行期的轉法（與 src/hans.js 一致）：每個位置先試最長的詞，沒有就逐字
 first = {}
@@ -57,7 +64,7 @@ for p in ['index.html', 'src/game.js', 'src/glyphs.js', 'src/calendar.js', 'src/
     for line in (root / p).read_text(encoding='utf-8').splitlines():
         if not re.search(r'[㐀-鿿]', line): continue
         lines += 1
-        a, b = conv(line), tw2s.convert(line)
+        a, b = conv(line), fix(tw2s.convert(line))   # EXTRA 的字照補過的比
         if a != b:
             bad += 1
             if bad <= 8:
