@@ -58,6 +58,8 @@ Steamworks 的圖照語言各傳一次：繁中那張傳到 Traditional Chinese�
 
 `tchinese.md`、`schinese.md`、`english.md`、`japanese.md`：Short Description（300 字元以內）與 About This Game（Steam 的 BBCode），一個語言一份，Steamworks 照語言各貼一次。2026-12-10 起草（**草稿，等你改**）：故事段照 SteJoy 介紹頁；成就 52 個、Steam 雲端存檔、試玩存檔帶進完整版、四種難度與中途可換、介面四種語言都對過原始碼；只寫第一章（本體），不提紙背與第二章、不出現已經拿掉的那兩句標語；用語照遊戲各語言的介面（英文 wraith、Waygate、Hall of Legends，日文 胆力、遁門、天下番付）。簡體那份是繁體那份用 OpenCC tw2s（遊戲自己的轉法）轉出來的，改繁體以後重轉。
 
+`story-tchinese.md`、`story-english.md`、`story-japanese.md`：背景故事「紙上乾坤」（2026-12-15 定稿，〈二百八十八〉）。網站、商店頁（取前幾段）、給媒體的資料用，**不放進遊戲**；只寫到打共工以前，不提紙背與第二章。引文對過維基文庫的《淮南子》，英文、日文的用語與引文照遊戲已有的譯法（各檔開頭有寫哪些是新譯的）；英日都還要母語者看。
+
 ## source/
 
 - `sea-highview_1671x941.png`：使用者 2026-11-20 給的海景原圖（高處看海、天際線約在第 381 列）。頁面背景與遊戲庫大圖都從它出。
