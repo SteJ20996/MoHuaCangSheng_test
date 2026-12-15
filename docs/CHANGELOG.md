@@ -3650,3 +3650,17 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - 合併：`src/game.js` 的 `GAME_VER` 照 `main` 往上加，`Game.overOk` 接在 `ch2Mode()` 後面；`CLAUDE.md` 測試那條照 `main` 的寫法，`over=1` 那句插進去；`docs/CHANGELOG.md` 兩邊加的段落都留，v0.9.213 那一節接在 v0.10.130 後面。
 - `GAME_VER` v0.10.131。
 - **測試**（跑的結果）：冒煙測試 2471／2471、零報錯（第一輪，v0.9.213 那一項在內）；`smoke-noch2` 19／19；試玩打包 38／38、對著原始碼 33／33；測試服第 288 版、試玩預覽第 156 版。`ch1` 那一邊（v0.9.213）合進測試庫 `ch1` 後 Actions 的 Windows 實測：沒打包的殼 33／33、打包好的 `InkWild.exe` 35／35。
+
+## v0.9.214 簡體的「鼇」轉成「鳌」（2026-12-15 使用者：「鼇也一起修」；合進 `main` 是 v0.10.132，`docs/DAILY.md`〈二百八十八〉在 `main`）
+- 寫背景故事「紙上乾坤」的簡體版時看到的：OpenCC（遊戲用的轉法）有「鰲 → 鳌」、沒有「鼇」，〈覽冥訓〉「斷鼇足以立四極」（還願的結語、成就「立四極」）與取名的地名「鼇背」在簡體時照舊是繁體的「鼇」；《通用規範漢字表》裡鼇是鳌的異體，簡體該寫「鳌」。
+- `scripts/gen-hans.py` 加 `EXTRA`（OpenCC 沒收、照規範該轉的字，`{'鼇': '鳌'}`），字表、詞表與產表時的逐行比對都照它補（`fix()`）；重產 `src/hans.js`，跟上一份比只多了「鼇鳌」這一對（字 2963 → 2964，詞 279 不變；另外跟 OpenCC 不一樣的照舊是原本那 5 行擴展區的字）。
+- `docs/ACHIEVEMENTS.md`：成就「立四極」的簡體說明改「断鳌足以立四极」（Steamworks 建成就時照這一欄貼）。
+- `GAME_VER` v0.9.214。
+- **測試**：冒煙測試多一項（v0.9.214）：`I18N.toHans('斷鼇足以立四極')` 是「断鳌足以立四极」、「鼇背」是「鳌背」。
+- **測試**（跑的結果）：冒煙測試 2263／2263、零報錯（第一輪）；試玩打包 38／38、對著原始碼 33／33；第一章測試服第 86 版。
+
+## v0.10.132 合第一章 v0.9.214：簡體的「鼇」轉成「鳌」；商店文案的英文改寫 Buzhou Mountain（2026-12-15 使用者：「把商店文案改成 Buzhou Mountain，鼇也一起修」「網站的 Mount Buzhou 也一起改」，`docs/DAILY.md`〈二百八十八〉）
+- 合 `ch1` 的 v0.9.214（上一節）：`scripts/gen-hans.py` 的 `EXTRA`（鼇 → 鳌）、重產的 `src/hans.js`（在 `main` 重產一次，跟合進來的逐字相同）、`docs/ACHIEVEMENTS.md`「立四極」的簡體說明、冒煙測試那一項。第二章的字裡沒有「鼇」。
+- 商店文案 `assets/steam/copy/english.md` 三處 Mount Buzhou 改成遊戲 v0.9.85 起的 Buzhou Mountain（`scripts/en-lint.mjs` 本來就擋 Mount Buzhou，商店文案不在它掃的範圍裡）；背景故事的簡體版 `story-schinese.md` 照 `EXTRA` 重轉（「断鳌足以立四极」）；`story-english.md` 的說明、`docs/DAILY.md`〈二百八十八〉六跟著改。SteJoy 網站的英文介紹頁另外改（SteJoy 庫 PR #91）。
+- 合併：`src/game.js` 的 `GAME_VER` 照 `main` 往上加；`docs/CHANGELOG.md` 兩邊各加的一節都留著。
+- `GAME_VER` v0.10.132。
