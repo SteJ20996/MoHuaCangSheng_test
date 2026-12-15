@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.212';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.213';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -9701,6 +9701,10 @@
     brief() { const p = this.player; return { day: this.day(), night: this.nightNo(), isNight: this.isNight(), level: this.level(), deaths: p.deaths, nights: this.stats.nights, redeemed: p.redeemed ? 1 : undefined, key2: p.key2 ? 1 : undefined }; }   // 起始頁的存檔格要顯示的摘要
     static diffRename(t) { return String(t).replace(/\u5165\u9580/g, '初履').replace(/\u8cc7\u6df1/g, '人間').replace(/\u5927\u5e2b/g, '宗師'); }   // v0.9.67 難度改名（使用者定）：入門→初履、資深→人間、大師→宗師（寫成 \u 免得全專案改字時被換掉）
     static carryReal(slot) { try { const raw = localStorage.getItem(CARRY_KEY) || ''; return /:n$/.test(raw) && parseInt(raw.slice(raw.indexOf('@') + 1), 10) === slot; } catch (e) { return false; } }   // 渡海帶走的膽氣寫成「值@格:n」：那一局是正式的（v0.9.14）
+    // v0.9.213（2026-12-15 使用者：「請檢查一下網頁是有沒有問題，確保代碼盡量沒有潛在漏洞」）：網址的 over=1（開了就蓋掉那一格、開新局）只給本機的自動測試用。
+    // 網站檢查時在 stejoy.com 的試玩頁實測：打開 ?autostart=1&over=1，原本那一局（「繼續遊戲」與那一格）就被換成新局——別人丟一個連結就能清掉玩家的存檔。
+    // 現在只在本機的網址算數（127.0.0.1、localhost、::1、file:——冒煙測試、錄影、桌面殼）；公開的網址帶了 over=1 照 autostart 的規矩，只開在空格
+    static overOk(loc) { const h = String((loc && loc.hostname) || '').toLowerCase().replace(/^\[|\]$/g, ''), pr = String((loc && loc.protocol) || ''); return pr === 'file:' || h === '127.0.0.1' || h === 'localhost' || h === '::1'; }
     static slotKey(n) { return n === 0 ? LIVE_KEY : n > 1 ? SAVE_KEY + '.' + n : SAVE_KEY; }   // 0 是「繼續遊戲」（v0.9.41）
     static readSave(n) { const st = Game.slotState(n); return (st && st.s) || null; }
     static sealOf(s) { const o = Object.assign({}, s); delete o.seal; delete o.backup; return sealHash(SEAL_SALT + JSON.stringify(o)); }   // v0.9.141：封照存檔本身算（不算 seal、v0.9.20 的 backup 那一欄）
@@ -10529,7 +10533,7 @@
     const q = new URLSearchParams(location.search);
     // v0.9.131 審查報告第 1 項：網址的 autostart（測試、錄影用）只認 1——原本只要帶了這個參數（連 autostart=0）就清掉上次玩的那一格開新局，「繼續遊戲」也跟著換掉；
     // 現在只開在空格、「繼續遊戲」空著時才開，否則停在起始頁說一聲；要蓋掉（冒煙測試）另帶 over=1。用過就從網址拿掉，「返回首頁」重新載入時不會再開一次
-    const AUTO = /^(1|true|yes|on)$/i.test(q.get('autostart') || ''), AUTO_OVER = AUTO && q.get('over') === '1';
+    const AUTO = /^(1|true|yes|on)$/i.test(q.get('autostart') || ''), AUTO_OVER = AUTO && q.get('over') === '1' && Game.overOk(location);   // v0.9.213：over=1 只在本機算數（Game.overOk）
     if (q.has('autostart') || q.has('over')) try { const u = new URL(location.href); u.searchParams.delete('autostart'); u.searchParams.delete('over'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } catch (e) { /* ignore */ }
     const bk = Game.backupOld();   // v0.9.20：改版前的存檔先抄一份備份
     const saves = [null], bads = [null]; for (let n = 1; n <= SAVE_SLOTS; n++) { const st = Game.slotState(n); saves[n] = (st && st.s) || null; bads[n] = st && st.bad ? st : null; }   // bads：有東西卻讀不進的格（v0.9.35）
