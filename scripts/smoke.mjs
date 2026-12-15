@@ -2127,6 +2127,7 @@ const result = await page.evaluate(async () => {
   // ============ 簡體中文（v0.5.4）：只在顯示那一層轉字，程式、存檔、字庫的鍵一律繁體 ============
   { calm();
     ok('the converter: 字裡行間 → 字里行间; 乾坤 and 著名 kept as words; 穿著 → 穿着; 九閽鳴雷 → 九阍鸣雷', I18N.toHans('字裡行間 · 一紙之島') === '字里行间 · 一纸之岛' && I18N.toHans('乾坤') === '乾坤' && I18N.toHans('著名') === '著名' && I18N.toHans('穿著') === '穿着' && I18N.toHans('九閽鳴雷') === '九阍鸣雷');
+    ok('v0.9.214: 鼇 → 鳌 in simplified (OpenCC leaves it; gen-hans.py EXTRA): 斷鼇足以立四極 → 断鳌足以立四极, 鼇背 → 鳌背', I18N.toHans('斷鼇足以立四極') === '断鳌足以立四极' && I18N.toHans('鼇背') === '鳌背');
     ok('traditional by default; the pause panel offers 简体中文', !I18N.hans && document.documentElement.lang === 'zh-TW' && document.getElementById('pause-lang').textContent === '简体中文');
     const lore = document.querySelector('#start .lore'), lore0 = lore.textContent, help = document.getElementById('help'), help0 = help.textContent;
     I18N.set('hans'); await sleep(30);
