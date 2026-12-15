@@ -3664,3 +3664,4 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - 商店文案 `assets/steam/copy/english.md` 三處 Mount Buzhou 改成遊戲 v0.9.85 起的 Buzhou Mountain（`scripts/en-lint.mjs` 本來就擋 Mount Buzhou，商店文案不在它掃的範圍裡）；背景故事的簡體版 `story-schinese.md` 照 `EXTRA` 重轉（「断鳌足以立四极」）；`story-english.md` 的說明、`docs/DAILY.md`〈二百八十八〉六跟著改。SteJoy 網站的英文介紹頁另外改（SteJoy 庫 PR #91）。
 - 合併：`src/game.js` 的 `GAME_VER` 照 `main` 往上加；`docs/CHANGELOG.md` 兩邊各加的一節都留著。
 - `GAME_VER` v0.10.132。
+- **測試**（跑的結果）：冒煙測試 2472／2472、零報錯（第一輪，v0.9.214 那一項在內）；沒有第二章的那一半 19／19；試玩打包 38／38、對著原始碼 33／33；測試服第 289 版、試玩預覽第 157 版。
