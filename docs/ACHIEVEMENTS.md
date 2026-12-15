@@ -50,7 +50,7 @@
 | 38 | `DAFENG` | **繳大風**：斃大風。「繳大風於青丘之澤。」 | **缴大风**：毙大风。「缴大风于青丘之泽。」 | **The Great Wind Bound**: Defeat Dafeng over the marsh of Qingqiu. | **繳大風**：大風を倒す。「大風を青丘の沢に繳す。」 |  |  |
 | 39 | `SOLO` | **獨力**：不靠神獸護駕，斃一隻大魔王。 | **独力**：不靠神兽护驾，毙一只大魔王。 | **Alone**: Defeat a great demon without help from a guardian beast. | **独力**：神獣の護りに頼らず、大魔王を一体倒す。 |  |  |
 | 40 | `NOJING` | **無經**：沒拿牠的經卷，斃一隻大魔王。這一層加成不會消：往後的大魔王與共工都更強。 | **无经**：没拿牠的经卷，毙一只大魔王。这一层加成不会消：往后的大魔王与共工都更强。 | **Without Scripture**: Defeat a great demon without its scroll. The extra strength this adds never fades: every later great demon, and Gonggong, will be stronger. | **無経**：その経巻を持たずに大魔王を一体倒す。この一層の強化は消えない：この先の大魔王と共工がみな強くなる。 |  |  |
-| 41 | `GONG` | **立四極**：斃共工。「斷鼇足以立四極。」 | **立四极**：毙共工。「断鼇足以立四极。」 | **Setting Up the Four Pillars**: Defeat Gonggong. | **立四極**：共工を倒す。「鼇の足を断ちて以て四極を立つ。」 |  |  |
+| 41 | `GONG` | **立四極**：斃共工。「斷鼇足以立四極。」 | **立四极**：毙共工。「断鳌足以立四极。」 | **Setting Up the Four Pillars**: Defeat Gonggong. | **立四極**：共工を倒す。「鼇の足を断ちて以て四極を立つ。」 |  |  |
 | 42 | `MASTER` | **擎天**：在宗師難度斃共工。 | **擎天**：在宗师难度毙共工。 | **Holding Up the Sky**: Defeat Gonggong on Grandmaster difficulty. | **擎天**：宗師で共工を倒す。 |  |  |
 | 43 | `REDEEM` | **還願**：斃了共工，回惜字亭還願。 | **还愿**：毙了共工，回惜字亭还愿。 | **Vow Fulfilled**: After defeating Gonggong, return to the pavilion and fulfil your vow. | **願ほどき**：共工を倒し、惜字亭に戻って願をほどく。 |  |  |
 | 44 | `FISHLOG` | **山海魚譜**：釣齊《山海經》的七種魚：何羅、鰼鰼、冉遺、鯥、赤鱬、文鰩、陵魚。 | **山海鱼谱**：钓齐《山海经》的七种鱼：何罗、鳛鳛、冉遗、鯥、赤鱬、文鳐、陵鱼。 | **Classic of Fishes**: Catch all seven fishes of the Classic of Mountains and Seas: Heluo, Xixi, Ranyi, Lu, Chiru, Wenyao and Ling. | **山海魚譜**：《山海経》の七種の魚を釣りそろえる：何羅・鰼鰼・冉遺・鯥・赤鱬・文鰩・陵魚。 |  |  |
