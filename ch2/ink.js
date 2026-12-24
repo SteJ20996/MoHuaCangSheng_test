@@ -21,13 +21,14 @@
   // ---------- 低頭時摸得到哪幾格 ----------
   function targets(C, g) {
     const p = g.player, F = g.front; if (!F || !g.under() || !g.hasLight() || C.mode === 'first') return [];   // 網頁版只到第一段的那一份沒有四維，不必借
-    const sig = p.x + ',' + p.y + '|' + F.ver + '|' + loans(C).length; if (C.inkSig === sig) return C.inkList;
+    const sig = p.x + ',' + p.y + '|' + F.ver + '|' + loans(C).length + '|' + Math.floor(g.world.time / 5); if (C.inkSig === sig) return C.inkList;
+    const young = (x, y) => { const r = F.young && F.young.get(U.key(x, y)); return !!r && r.at > g.world.time; };   // 人在紙背時地上那張的鐘不走，照現在這一面的時刻算
     const out = [], R = INK.r, vil = (x, y) => !!(g.cunAt && g.cunAt(x, y, F) >= 0);   // 村地上的不借（人在紙背，要指明看地上那張）
     for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
       const d = Math.hypot(dx, dy); if (d > R) continue;
       const x = p.x + dx, y = p.y + dy, fx = -x, ch = F.get(fx, y), l = owed(C, fx, y);
       if (l) { if (ch === '白') out.push({ x, y, fx, ch: l.ch, d, owe: true }); }
-      else if (INK.lend.indexOf(ch) >= 0 && !vil(fx, y)) out.push({ x, y, fx, ch, d });
+      else if (INK.lend.indexOf(ch) >= 0 && !vil(fx, y) && !young(fx, y)) out.push({ x, y, fx, ch, d });   // v0.10.134 剛種下、還沒長好的不借
     }
     C.inkSig = sig; return (C.inkList = out);
   }
