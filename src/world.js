@@ -428,7 +428,10 @@
     }
     // 幾秒後若格子還是 from，就變成 to（灰化土、草木長回來）
     // v0.9.215 種下去的草木要長過一輪（跟採過以後長回來一樣久）才採得到整份：在那以前採，只拿回種下的那一個
-    setYoung(x, y, was, sec) { this.young.set(U.key(x, y), { at: U.r4(this.time + sec), was }); }
+    // v0.9.216 沒有「長回來」的（土沙石，sec 是 0）一直算自己放的，at 記 Infinity；prev 是疊在底下、本來也是自己放的那一筆，拿起上面的就還給它
+    setYoung(x, y, was, sec, prev) { this.young.set(U.key(x, y), { at: sec > 0 ? U.r4(this.time + sec) : Infinity, was, prev }); }
+    packYoung(r) { const a = [r.at === Infinity ? 0 : U.r4(r.at), r.was]; if (r.prev) a.push(this.packYoung(r.prev)); return a; }
+    unpackYoung(a, sh) { return { at: a[0] === 0 ? Infinity : sh(a[0]), was: DB[a[1]] ? a[1] : '土', prev: Array.isArray(a[2]) ? this.unpackYoung(a[2], sh) : undefined }; }
     youngLeft(x, y) { if (!this.young.size) return 0; const k = U.key(x, y), r = this.young.get(k); if (!r) return 0; if (r.at <= this.time) { this.young.delete(k); return 0; } return U.r4(r.at - this.time); }   // 還要幾息長好；長好了、不是種的是 0
     schedule(x, y, from, to, sec) { this.timers.set(U.key(x, y), { from, to, at: this.time + sec }); }
     // 稻草人：守 SCARE_DAYS 天（v0.6.10 從三十天改四十五天），前半十格、後半七格；再放一個續 SCARE_DAYS 天，從現在起最多 SCARE_CAP 天
@@ -1139,7 +1142,7 @@
       const stoves = {}; for (const [k, v] of this.stoves) stoves[k] = U.r4(v);
       const bags = {}; for (const [k, v] of this.bags) bags[k] = v;
       const weirs = {}; for (const [k, v] of this.weirs) weirs[k] = U.r4(v);
-      const young = {}; for (const [k, r] of this.young) if (r.at > this.time) young[k] = [U.r4(r.at), r.was];   // v0.9.215
+      const young = {}; for (const [k, r] of this.young) if (r.at > this.time) young[k] = this.packYoung(r);   // v0.9.215
       const ex = this.packExplored();   // v0.9.3：走過的地圖改寫成一串字（見 packExplored），不再寫 explored
       const seen = this.places.concat(this.cuns).filter(p => p.seen).map(p => p.id);   // v0.9.204 外面的村也記
       const wallHp = {}; for (const [k, v] of this.wallHp) wallHp[k] = v;
@@ -1167,7 +1170,7 @@
       for (const [k, v] of this.diff) if (v === '牆') this.diff.set(k, '墟'); else if (v === '橋') this.diff.set(k, '棧');
       for (const [k, v] of this.diff) if (!DB[v]) this.diff.delete(k);   // v0.9.35 自查：這一版不認得的字（新版存的）不留在地上——原本每幀讀 DB[字] 出錯   // v0.6.2 前的殘牆字；v0.8.22 橋與棧併成棧
       this.wallHp = new Map(Object.entries(s.wallHp || {}));
-      this.young = new Map(); for (const [k, r] of Object.entries(s.young || {})) if (Array.isArray(r) && sh(r[0]) > this.time) this.young.set(k, { at: sh(r[0]), was: DB[r[1]] ? r[1] : '土' });   // v0.9.215 舊存檔沒有：地上的都當長好的
+      this.young = new Map(); for (const [k, r] of Object.entries(s.young || {})) if (Array.isArray(r) && (r[0] === 0 || sh(r[0]) > this.time)) this.young.set(k, this.unpackYoung(r, sh));   // v0.9.215 舊存檔沒有：地上的都當長好的
       this.lamps = new Set(); for (const [k, v] of this.diff) if (v === '燈') this.lamps.add(k);
       this.rainUntil = sh(s.rainUntil || 0) > this.time ? sh(s.rainUntil) : 0;
       this.nextRainAt = sh(s.nextRainAt) || (this.time + DAY + U.trueRand() * DAY * 2);
