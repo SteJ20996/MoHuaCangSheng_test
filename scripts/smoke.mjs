@@ -2996,9 +2996,9 @@ const result = await page.evaluate(async () => {
     let flint = null; for (const isl of G.isles(g.seed).filter(i => i.kind === '火')) { const R = Math.ceil(isl.R); for (let dy = -R; dy <= R && !flint; dy++) for (let dx = -R; dx <= R && !flint; dx++) if (G.baseTile(isl.cx + dx, isl.cy + dy, g.seed) === '燧') flint = [isl.cx + dx, isl.cy + dy]; if (flint) break; }
     let oldFlint = 0; for (let y = -100; y <= 100; y += 2) for (let x = -100; x <= 100; x += 2) if (G.oldTile(x, y, g.seed) !== G.natTile(x, y, g.seed) && DB[G.oldTile(x, y, g.seed)].kind !== 'water') oldFlint++;
     ok('v0.8.6: flint (燧) shows on a 火島, while the home island\'s original land is unchanged', !!flint && oldFlint === 0, [flint, oldFlint]);
-    g.removeItem('燧石', 99); put(flint[0] - 1, flint[1]); w.set(p.x, p.y, '草'); face(1, 0); p.sta = 100; g.action = null; g.updateStats(0.05); while (g.naming) g.nameOk(0); g.pressGather(); await until(() => !g.action, 6000);   // v0.9.204 補穩：這座火島若是最大的三十塊陸地之一，登上就跳取名框（v0.9.203），框一開會清掉手上的動作——先登上、收掉框再取
+    g.removeItem('燧石', 99); put(flint[0] - 1, flint[1]); w.set(p.x, p.y, '草'); face(1, 0); p.sta = 100; g.action = null; g.updateStats(0.05); while (g.naming) g.nameOk(0); g.pressGather(); await until(() => !g.action, 40000);   // v0.9.217 補穩：採燧石 1.5 息、一幀最多走 0.05 息，至少要三十幀；兩套測試一起跑、一秒不到五幀時六秒等不完。v0.9.204 補穩：這座火島若是最大的三十塊陸地之一，登上就跳取名框（v0.9.203），框一開會清掉手上的動作——先登上、收掉框再取
     ok('v0.8.6: taking a 燧 gives a 燧石 and leaves gravel', g.count('燧石') === 1 && w.get(flint[0], flint[1]) === '礫', [g.count('燧石'), w.get(flint[0], flint[1])]);
-    { const tr = U.trueRand; U.trueRand = () => 0; g.addItem('石鎬', 1); hold('石鎬'); w.set(p.x + 1, p.y, '石'); g.action = null; g.pressGather(); await until(() => !g.action, 8000); U.trueRand = tr;
+    { const tr = U.trueRand; U.trueRand = () => 0; g.addItem('石鎬', 1); hold('石鎬'); w.set(p.x + 1, p.y, '石'); g.action = null; g.pressGather(); await until(() => !g.action, 40000); U.trueRand = tr;
       ok('v0.8.6: chiselling stone with a pick sometimes (1/50, true random) turns up a 燧石', g.count('燧石') === 2, g.count('燧石')); }
     // 火蝕：燧石一、火把一、油脂一份（從麻布包裡取）
     g.removeItem('火蝕', 9); g.addItem('火把', 1); g.addItem('麻布包', 1); g.addItem('油脂', 1); const oil0 = g.count('油脂'), fb0 = g.count('火把'); p.sta = 100; g.craft('huoshi');
@@ -7748,8 +7748,11 @@ const result = await page.evaluate(async () => {
         { // v0.10.81 結局畫面第二版（使用者：「终局视频可以做得更生动一些 漂亮一些」）：大字像一筆寫出來、朱印隨後蓋上；鏡頭、光、花瓣這些新東西演完全程不出錯
           const r81 = {}; CH2_END.play(g, 'fan', () => { }, () => { });
           const ttl = () => document.querySelector('#ch2end-text .ttl b'), seal = () => document.querySelector('#ch2end-text .ttl .seal'), mask = () => { const b = ttl(); return b ? (b.style.maskImage || b.style.webkitMaskImage || '') : ''; };
-          for (let i = 0; i < 5 && !r81.writing; i++) { CH2_END.seek(7.75); await sleep(60); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5; }   // v0.10.110 補穩：剛開演那幾幀畫地圖很重，機器忙時跳到 7.75 息、等 60 毫秒再看，看到時可能已寫完（寫的那一筆只有一息）；沒抓到就再跳一次
-          CH2_END.seek(9.0); await sleep(60); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01;
+          // v0.10.136 補穩：「正在寫」只有 0.25 息的空檔，機器忙時一幀就超過，跳過去再等幾毫秒看不準（放慢六倍實測十次只抓到一次）——把結局的時鐘釘在那一息，畫好幾幀再看，快慢都一樣
+          { const raf = window.requestAnimationFrame; let want = null; window.requestAnimationFrame = cb => raf.call(window, ts => { if (want !== null) CH2_END.seek(want + (performance.now() - ts) / 1000); cb(ts); });
+            const pin = async (s) => { want = s; for (let i = 0; i < 3; i++) await new Promise(q => raf.call(window, q)); };
+            await pin(7.75); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5;
+            await pin(9.0); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01; want = null; window.requestAnimationFrame = raf; }
           CH2_END.stop(); g.paused = paused0;
           for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ { CH2_END.seek(Math.min(s9, CH2_END.len(kind) - 1)); await sleep(20); }   /* v0.10.117 補穩：斷長 15.8 息，跳到 15.5 只剩 0.3 息，一幀慢一點就演完收掉（on 變 false、沒有報錯）；最後一格停在片尾前一息 */ r81[kind] = CH2_END.on; CH2_END.stop(); g.paused = paused0; }
           ok('v0.10.81: the endings’ second art pass — the big character is written in like a brush stroke and the seal stamps down after it; the camera, light, petals and fireflies play through without errors', r81.writing && r81.written && r81.duan && r81.tou, r81);
