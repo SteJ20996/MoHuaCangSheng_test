@@ -10337,6 +10337,36 @@ try {   // v0.9.212（2026-12-14 使用者：「秋季要不要把樹設計成�
     !r.px.paused && r.px.cells >= 20 && r.px.warm[1] - r.px.warm[0] >= 12 && r.px.green[0] - r.px.green[1] >= 4 && (r.px.bamboo ? r.px.bambooDiff <= 3 : true), r.px);
   await pg.close();
 } catch (e) { checks2.push('CRASH season trees: ' + e.message); }
+// v0.9.215 種下去的草木要長（使用者：「放一束採兩束的漏洞也一起修」，docs/DAILY.md〈二百九十一〉在 main）
+try {
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 300)));
+  await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
+  const r = await pg.evaluate(async () => {
+    const g = XIEYI.game, p = g.player, w = g.world, DB = G.DB, out = { rows: {} }; g.warnEnabled = false; if (g.naming) g.nameOk(0); if (g.warnOpen) g.closeWarn(); g.message = ((f) => function (t) { out.last = t; return f.call(g, t); })(g.message);
+    const x = p.x + 1, y = p.y, K = (t, c) => window.dispatchEvent(new KeyboardEvent(t, { code: c, bubbles: true })), F = () => { K('keydown', 'KeyF'); K('keyup', 'KeyF'); };
+    const take = () => { g.ents.list = []; g.action = null; p.sta = 100; g.pressGather(); for (let i = 0; i < 80 && g.action; i++) g.updateAction(0.2); };
+    const give = Object.keys(DB).filter(k => DB[k].kind === 'plant' && DB[k].place && DB[k].yield && DB[k].yield[k] > 1); out.kinds = give.join('');
+    for (const it of give) {
+      const row = out.rows[it] = {}; w.set(x, y, '土'); w.timers.delete(x + ',' + y); g.ents.list = []; p.fx = 1; p.fy = 0; p.bag = [{ n: it, c: 1 }]; p.sel = 0; g.buildBag();
+      F(); row.put = w.get(x, y); row.say = /息長好/.test(out.last || ''); row.left = Math.round(w.youngLeft(x, y)); const cour = p.cour, t1 = w.timers.size;
+      for (let i = 0; i < 5; i++) { take(); if (i < 4) F(); }   // 放、採來回五輪：不會變多
+      row.loop = g.count(it); row.ground = w.get(x, y); row.noRoot = !w.timers.has(x + ',' + y); row.cour = p.cour === cour;
+      F(); w.time += DB[it].regrow + 1; row.ripe = w.youngLeft(x, y); take(); row.grown = g.count(it); row.root = w.timers.has(x + ',' + y);   // 長滿一輪：兩份，照舊留根
+    }
+    // 野生的不受影響；存檔記得種了多久、舊存檔沒有這一欄就當長好的
+    w.timers.delete(x + ',' + y); w.set(x, y, '麻'); p.bag = []; g.buildBag(); take(); out.wild = g.count('麻');
+    w.timers.delete(x + ',' + y); w.set(x, y, '土'); p.bag = [{ n: '麻', c: 1 }]; p.sel = 0; g.buildBag(); F(); g.lastMsg = null; g.msgUntil = 0; await new Promise(r => setTimeout(r, 250)); out.hint = document.getElementById('msg').innerText;
+    const s = JSON.parse(JSON.stringify(w.serialize())), w2 = new World(w.seed); w2.restore(s, 1); out.kept = Math.abs(w2.youngLeft(x, y) - w.youngLeft(x, y)) < 0.01 && w2.get(x, y) === '麻'; delete s.young; const w3 = new World(w.seed); w3.restore(JSON.parse(JSON.stringify(s)), 1); out.old = w3.youngLeft(x, y);
+    out.flower = (() => { w.set(x, y, '土'); p.bag = [{ n: '花', c: 1 }]; p.sel = 0; g.buildBag(); F(); const y0 = w.youngLeft(x, y); take(); return [y0, g.count('花')]; })();   // 花、木、草本來就放一採一，照舊
+    return out;
+  });
+  const rows = Object.values(r.rows);
+  ok2('v0.9.215 (user: “fix the place-one-take-two hole too”): hemp, cotton, bamboo and fruit are the plants that give back more than was planted; planting and gathering over and over no longer multiplies them — you get your one back, the ground is as it was, no root is left and no courage gained',
+    r.kinds.split('').sort().join('') === '棉果竹麻'.split('').sort().join('') && rows.length === 4 && rows.every(o => o.say && o.left >= 140 && o.loop === 1 && o.ground === '土' && o.noRoot && o.cour), r);
+  ok2('v0.9.215: left to grow for one full cycle a planted one gives two and grows back, as wild ones always do; wild plants, and flowers, trees and grass (one for one), are unchanged', rows.every(o => o.ripe === 0 && o.grown === 2 && o.root) && r.wild === 2 && r.flower[0] === 0 && r.flower[1] === 1, { wild: r.wild, flower: r.flower, grown: rows.map(o => o.grown) });
+  ok2('v0.9.215: how long a plant has left is saved; an old save without it treats everything standing as grown; the line at the bottom says it was just planted', r.kept && r.old === 0 && /剛種下/.test(r.hint), { kept: r.kept, old: r.old, hint: r.hint });
+  await pg.close();
+} catch (e) { checks2.push('CRASH young plants: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);
