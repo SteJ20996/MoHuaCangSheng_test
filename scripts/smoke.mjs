@@ -89,7 +89,7 @@ const result = await page.evaluate(async () => {
   const calm = () => { p.san = 100; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.hp = Math.max(p.hp, 60); p.knock = 0; setDay(0.53); g.ents.list = g.ents.list.filter(e => e.type !== '魄'); g.action = null; g.keys.clear(); };   // 測試裡真實時間會過，夜裡魄把愜意吸到零人就「手腳不聽使喚」；長等待之後先弄清醒
   const goNextTo = (x, y) => { w.set(x - 1, y, '草'); p.x = p.rx = x - 1; p.y = p.ry = y; face(1, 0); };
   const setDay = (frac) => { w.time = Math.floor(w.time / DAY) * DAY + DAY * frac; };
-  const until = async (cond, ms) => { const t0 = performance.now(); while (!cond() && performance.now() - t0 < (ms || 8000)) await sleep(40); return cond(); };
+  const until = async (cond, ms) => { const t0 = performance.now(); while (!cond() && performance.now() - t0 < (ms || 8000) * 6) await sleep(40); return cond(); };   // v0.9.217 補穩：上限放大六倍——遊戲一幀最多走 0.05 息，機器忙到一秒四、五幀時，兩三息的事要等十幾秒；成立了就馬上往下走，不會變慢
   const gate = (ms) => Promise.all([sleep(ms), new Promise(res => { let n = 0; const f = () => (++n >= 2 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); })]);   // v0.9.177 手柄：按住、放開都至少隔兩次重畫（遊戲每幀讀一次手柄）。電腦忙時一幀拖過一百多毫秒，按下放開都落在兩幀之間就讀不到（v0.10.93 上線時選裝備那兩項偶發錯過）
   const gather = async (ch) => { face(0, 1); w.set(T().x, T().y, ch); g.action = null; g.pressGather(); await until(() => !g.action, 12000); };
   const tossGo = () => { const t = g.toss; if (!t) return; t.at = 0; t.arm = 0; g.tossYes(); if (g.toss) g.toss.arm = 1; g.tossYes(); };   // v0.9.205 使用者「扔之前要確認一下」：框裡按兩次才扔；講扔的規矩的舊測試照舊一口氣扔完（跳過剛打開、剛按過的 0.3 秒）
@@ -291,7 +291,7 @@ const result = await page.evaluate(async () => {
   await until(() => p.poisonT > 0, 3000);
   ok('snake bite poisons (1.5/s for 9 s)', p.poisonT > 5 && p.poisonT <= 9 && p.poisonPer === 1.5 && p.biteN === 1, [p.poisonT, p.poisonPer, p.biteN]);
   ok('hostile beasts bite every 2.67 s and maul every 1.6 s (a quarter slower)', Math.abs(snake.atk - 2.0 * 4 / 3) < 0.3 && snake.hp === 90, [snake.atk, snake.hp]);
-  const hpP = p.hp; await sleep(1000);
+  const hpP = p.hp; await sleep(1000); await until(() => p.hp < hpP, 5000);
   ok('poison drains hp and screen tints green', p.hp < hpP && g.vignette().green > 0, [hpP - p.hp]);
   g.addItem('藥', 1); hold('藥'); g.useItem();
   ok('藥 cures poison', p.poisonT === 0 && p.poisonPer === 0);
@@ -2257,7 +2257,7 @@ const result = await page.evaluate(async () => {
     ok('v0.6.4: light sight — nothing in the way means all lit; a brick hides what is behind it; the answer is cached until the ground changes', open1 === null && walled && at(walled, 2, 0) === 1 && at(walled, 3, 0) === 0 && at(walled, 0, 3) === 1 && again === walled, walled && [at(walled, 2, 0), at(walled, 3, 0)]);
     w.set(ax + 2, ay, '草'); ok('…and a changed ground invalidates it', R.sight(w, ax, ay, 4) === null);
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) w.set(ax + dx, ay + dy, w.base(ax + dx, ay + dy));
-    const lx = p.x + 2, ly = p.y - 1, was = w.get(lx, ly); w.set(lx, ly, '燈'); setDay(0.5); w.rainUntil = w.time + DAY; await sleep(1900);
+    const lx = p.x + 2, ly = p.y - 1, was = w.get(lx, ly); w.set(lx, ly, '燈'); setDay(0.5); w.rainUntil = w.time + DAY; await sleep(1900); await until(() => R.lastLm && R.lastLm.glow, 5000);
     const dayRain = R.lastLm; w.rainUntil = 0; const nr0 = w.nextRainAt; w.nextRainAt = w.time + DAY * 9; R.rainA = 0; await sleep(120); const dayDry = R.lastLm; w.nextRainAt = nr0;   // 天氣是真隨機：量乾天時先別讓雨自己下
     ok('v0.6.4: in daytime rain a lamp still glows faintly; on a dry day there is no light layer at all', !!dayRain && dayRain.glow && !dayDry, [!!dayRain, dayRain && dayRain.glow, !!dayDry]);
     setDay(0.9); await sleep(120); const nightLm = R.lastLm;
@@ -2996,9 +2996,9 @@ const result = await page.evaluate(async () => {
     let flint = null; for (const isl of G.isles(g.seed).filter(i => i.kind === '火')) { const R = Math.ceil(isl.R); for (let dy = -R; dy <= R && !flint; dy++) for (let dx = -R; dx <= R && !flint; dx++) if (G.baseTile(isl.cx + dx, isl.cy + dy, g.seed) === '燧') flint = [isl.cx + dx, isl.cy + dy]; if (flint) break; }
     let oldFlint = 0; for (let y = -100; y <= 100; y += 2) for (let x = -100; x <= 100; x += 2) if (G.oldTile(x, y, g.seed) !== G.natTile(x, y, g.seed) && DB[G.oldTile(x, y, g.seed)].kind !== 'water') oldFlint++;
     ok('v0.8.6: flint (燧) shows on a 火島, while the home island\'s original land is unchanged', !!flint && oldFlint === 0, [flint, oldFlint]);
-    g.removeItem('燧石', 99); put(flint[0] - 1, flint[1]); w.set(p.x, p.y, '草'); face(1, 0); p.sta = 100; g.action = null; g.updateStats(0.05); while (g.naming) g.nameOk(0); g.pressGather(); await until(() => !g.action, 6000);   // v0.9.204 補穩：這座火島若是最大的三十塊陸地之一，登上就跳取名框（v0.9.203），框一開會清掉手上的動作——先登上、收掉框再取
+    g.removeItem('燧石', 99); put(flint[0] - 1, flint[1]); w.set(p.x, p.y, '草'); face(1, 0); p.sta = 100; g.action = null; g.updateStats(0.05); while (g.naming) g.nameOk(0); g.pressGather(); await until(() => !g.action, 40000);   // v0.9.217 補穩：採燧石 1.5 息、一幀最多走 0.05 息，至少要三十幀；兩套測試一起跑、一秒不到五幀時六秒等不完。v0.9.204 補穩：這座火島若是最大的三十塊陸地之一，登上就跳取名框（v0.9.203），框一開會清掉手上的動作——先登上、收掉框再取
     ok('v0.8.6: taking a 燧 gives a 燧石 and leaves gravel', g.count('燧石') === 1 && w.get(flint[0], flint[1]) === '礫', [g.count('燧石'), w.get(flint[0], flint[1])]);
-    { const tr = U.trueRand; U.trueRand = () => 0; g.addItem('石鎬', 1); hold('石鎬'); w.set(p.x + 1, p.y, '石'); g.action = null; g.pressGather(); await until(() => !g.action, 8000); U.trueRand = tr;
+    { const tr = U.trueRand; U.trueRand = () => 0; g.addItem('石鎬', 1); hold('石鎬'); w.set(p.x + 1, p.y, '石'); g.action = null; g.pressGather(); await until(() => !g.action, 40000); U.trueRand = tr;
       ok('v0.8.6: chiselling stone with a pick sometimes (1/50, true random) turns up a 燧石', g.count('燧石') === 2, g.count('燧石')); }
     // 火蝕：燧石一、火把一、油脂一份（從麻布包裡取）
     g.removeItem('火蝕', 9); g.addItem('火把', 1); g.addItem('麻布包', 1); g.addItem('油脂', 1); const oil0 = g.count('油脂'), fb0 = g.count('火把'); p.sta = 100; g.craft('huoshi');
@@ -3462,7 +3462,7 @@ const result = await page.evaluate(async () => {
     // 魔物誌：斃了第一頭蜃才翻開
     p.codex = undefined; const jt0 = () => { g.journalTab = 'codex'; g.toggleJournal(); const t = document.getElementById('journal-tabs').textContent + document.getElementById('journal-body').textContent; g.toggleJournal(); g.journalTab = 'see'; return t; };
     const before = jt0(); g.kill(E.add('蜃', p.x + 3, p.y + 3, { moveT: 99, fogT: 999 })); g.removeItem('蜃殘體', 99); const after = jt0();
-    ok('v0.8.2: the 魔物誌 opens in the journal only after the first 蜃 is slain, with a card for it', before.indexOf('魔物誌') < 0 && after.indexOf('魔物誌') >= 0 && /海旁蜃氣象樓臺/.test(after) && p.codex['蜃'] === 1, after.slice(after.indexOf('魔物誌'), after.indexOf('魔物誌') + 60));
+    ok('v0.8.2: the 魔物誌 opens in the journal only after the first 蜃 is slain, with a card for it', before.indexOf('魔物誌') < 0 && after.indexOf('魔物誌') >= 0 && /《漢書·天文志》：「海旁蜃氣象樓臺。」/.test(after) && p.codex['蜃'] === 1, after.slice(after.indexOf('魔物誌'), after.indexOf('魔物誌') + 60));
     ok('v0.8.2: …and the 東海青龍 you met has a card too; ones you never met stay hidden', /東海青龍/.test(after) && /左青龍而右白虎/.test(after) && /未遇/.test(after)); }
   // ============ v0.8：八格存檔、暫停面板「存到」別格；東海青龍、蜃珠、船自己回命、舊存檔的龍換青鱗 ============
   { const E = g.ents, p0 = { x: p.x, y: p.y }, slot0 = g.home, GK = XIEYI.Game, sb = (n) => document.querySelector('#saveas .saveas-slot[data-slot="' + n + '"]');
@@ -5183,7 +5183,7 @@ const result = await page.evaluate(async () => {
     const near = E.add('狼', p.x + 2, p.y, { moveT: 99 }); near.hp = 50; const far = E.add('狼', p.x + 10, p.y, { moveT: 99 }); far.hp = 50; far.provoked = 20;
     g.fallPick('up');
     ok('v0.9.65: 還魂 hides the buttons and counts down from 三', hidden('fall-row') && document.getElementById('fall-count').textContent === '三' && p.dead);
-    await sleep(3250);
+    await until(() => !p.dead, 8000);   // v0.9.217 補穩：倒數三息是遊戲裡的息，幀數低時比 3.25 秒久
     const dmg = g.hurt(10, '力', { name: '狼' });
     ok('v0.9.65: three seconds later you stand up on the spot with courage and things as they were, untouchable for three seconds; the wolf two tiles away is pushed back, and the fighting wolves got back 5% of their life', !p.dead && hidden('fall') && !document.body.classList.contains('fallen') && p.x === at0[0] && p.y === at0[1] && p.cour === 500 && p.bag.length === 1 && p.tools[0].dur === 40 && p.hp >= 60 && dmg === 0 && p.reviveT > 0 && U_cheb(near, p) > 2 && Math.abs(near.hp - 58) < 1e-6 && Math.abs(far.hp - 58) < 1e-6, { dmg, rv: p.reviveT, nd: U_cheb(near, p), nh: near.hp, fh: far.hp });
     E.remove(near); E.remove(far);
@@ -7748,8 +7748,11 @@ const result = await page.evaluate(async () => {
         { // v0.10.81 結局畫面第二版（使用者：「终局视频可以做得更生动一些 漂亮一些」）：大字像一筆寫出來、朱印隨後蓋上；鏡頭、光、花瓣這些新東西演完全程不出錯
           const r81 = {}; CH2_END.play(g, 'fan', () => { }, () => { });
           const ttl = () => document.querySelector('#ch2end-text .ttl b'), seal = () => document.querySelector('#ch2end-text .ttl .seal'), mask = () => { const b = ttl(); return b ? (b.style.maskImage || b.style.webkitMaskImage || '') : ''; };
-          for (let i = 0; i < 5 && !r81.writing; i++) { CH2_END.seek(7.75); await sleep(60); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5; }   // v0.10.110 補穩：剛開演那幾幀畫地圖很重，機器忙時跳到 7.75 息、等 60 毫秒再看，看到時可能已寫完（寫的那一筆只有一息）；沒抓到就再跳一次
-          CH2_END.seek(9.0); await sleep(60); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01;
+          // v0.10.136 補穩：「正在寫」只有 0.25 息的空檔，機器忙時一幀就超過，跳過去再等幾毫秒看不準（放慢六倍實測十次只抓到一次）——把結局的時鐘釘在那一息，畫好幾幀再看，快慢都一樣
+          { const raf = window.requestAnimationFrame; let want = null; window.requestAnimationFrame = cb => raf.call(window, ts => { if (want !== null) CH2_END.seek(want + (performance.now() - ts) / 1000); cb(ts); });
+            const pin = async (s) => { want = s; for (let i = 0; i < 3; i++) await new Promise(q => raf.call(window, q)); };
+            await pin(7.75); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5;
+            await pin(9.0); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01; want = null; window.requestAnimationFrame = raf; }
           CH2_END.stop(); g.paused = paused0;
           for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ { CH2_END.seek(Math.min(s9, CH2_END.len(kind) - 1)); await sleep(20); }   /* v0.10.117 補穩：斷長 15.8 息，跳到 15.5 只剩 0.3 息，一幀慢一點就演完收掉（on 變 false、沒有報錯）；最後一格停在片尾前一息 */ r81[kind] = CH2_END.on; CH2_END.stop(); g.paused = paused0; }
           ok('v0.10.81: the endings’ second art pass — the big character is written in like a brush stroke and the seal stamps down after it; the camera, light, petals and fireflies play through without errors', r81.writing && r81.written && r81.duan && r81.tou, r81);
@@ -9401,7 +9404,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.168／v0.10.85: the last line — with the second chapter it leads down the cord to the back of the paper; without it the other length hangs in the rift and you cannot see the bottom', c9 === want9, { c9, ch2: !!g.ch2 });
       keydown('Escape'); const armed = skipTxt(), still = WEI.on && !g.paused;
       keydown('Escape'); const done = !WEI.on && !g.cine;
-      await sleep(1300);
+      await sleep(1300); await (async () => { const t0 = performance.now(); while (document.getElementById('toasts').children.length + document.getElementById('marks').children.length < 2 && performance.now() - t0 < 20000) await sleep(40); })();
       const shown = (document.getElementById('toasts').children.length + document.getElementById('marks').children.length);
       ok('v0.9.168: Esc once only arms the skip (「再按一次 Esc 跳過」, nothing pauses); a second Esc ends it — everything is put back (zoom, tilt, HUD, the overlays) and the held toasts come up', /再按一次/.test(armed) && still && done && R.tile === T0 && !R.cine && !R.hide && R.crackHide === false && document.getElementById('world').style.transform === '' && getComputedStyle(document.getElementById('hud')).visibility === 'visible' && !document.getElementById('wei-cap') && shown >= 2, { armed, still, done, tile: R.tile, T0, shown });
       ok('v0.9.170: after it ends the screen does not shake (no left-over jolt from the kill)', R.shake === 0, R.shake);
@@ -12711,6 +12714,7 @@ try {
     for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) if (F.get(-(X + dx), Y + dy) !== '罅') up(dx, dy, '土');   // 先清成一片土，只擺要量的
     up(2, 0, '麻'); up(-3, 0, '林'); up(0, 5, '花'); up(7, 0, '麻'); up(3, 3, '石'); up(-2, 2, '田'); up(1, -3, '磚'); up(-1, 3, '水'); C.inkSig = '';
     up(0, -4, '竹'); F.setYoung(-X, Y - 4, '土', 180); C.inkSig = '';   // v0.10.134 剛種下、還沒長好的不借
+    C.mode = 'first'; out.webOnly = T().length; C.mode = 'full'; C.inkSig = '';   // 正式服的網頁只放第二章頭一段（ch2Mode first），那裡不開借墨；其餘照全開量（Steam 版、測試服）
     out.see = T().map(t => t.ch).sort().join(''); const cun0 = g.cunAt; g.cunAt = (x, y, W) => (W === F && x === -(X + 2) ? 0 : -1); C.inkSig = ''; out.vil = T().map(t => t.ch).sort().join(''); g.cunAt = cun0; C.inkSig = '';
     const hat = p.worn['帽']; p.worn['帽'] = null; out.dark = g.hasLight() ? null : T().length; p.worn['帽'] = hat; C.inkSig = '';
     // 真的按鍵：T 低頭、方向鍵換一處（人不動）、按住 E 借；一直按著只借一筆
@@ -12742,7 +12746,7 @@ try {
     C.look = null; open(); const pr = window.TOUCH && TOUCH.pref; if (window.TOUCH) TOUCH.pref = () => true; out.touchMsg = C.lookMsg(); if (window.TOUCH) TOUCH.pref = pr; const tm = by('麻'); out.tap = C.lookClick(tm.x, tm.y); out.tapOff = C.lookClick(X - 6, Y - 6); run(1.7); out.tapped = I.loans(C).length; C.look = null;
     return out;
   });
-  ok2('v0.10.133 (user picked “甲甲”): borrowed ink — looking down (T) below, plants above within six tiles (麻棉花果竹木林森) can be borrowed; sea, stone, fields, bricks, plants seven tiles off or on village ground can’t, freshly planted ones that haven’t grown can’t either (v0.10.134), nor can you without a light', r.see === '林花麻'.split('').sort().join('') && r.vil === '林花'.split('').sort().join('') && (r.dark === 0 || r.dark === null), { see: r.see, vil: r.vil, dark: r.dark });
+  ok2('v0.10.133 (user picked “甲甲”): borrowed ink — looking down (T) below, plants above within six tiles (麻棉花果竹木林森) can be borrowed; sea, stone, fields, bricks, plants seven tiles off or on village ground can’t, freshly planted ones that haven’t grown can’t either (v0.10.134), nor can you without a light, nor where only the first stretch of Chapter Two is open (the web page)', r.see === '林花麻'.split('').sort().join('') && r.vil === '林花'.split('').sort().join('') && (r.dark === 0 || r.dark === null) && r.webOnly === 0, { see: r.see, vil: r.vil, dark: r.dark, webOnly: r.webOnly });
   ok2('v0.10.133: real keys — hemp is chosen first, the direction keys hop between plants without walking or lifting your head, E held a second and a half borrows one (2 hemp, 5 stamina, the tile above goes blank) and holding on doesn’t take a second',
     r.first === '麻' && r.left === '林' && r.right === '麻' && r.keys === 0 && r.still && r.early === 0 && r.got.n === 1 && r.got.hemp === 2 && r.got.sta === 95 && r.got.blank === '白' && r.got.next !== '麻' && r.held === 1 && r.action, { first: r.first, left: r.left, right: r.right, keys: r.keys, still: r.still, early: r.early, got: r.got, held: r.held });
   ok2('v0.10.133: while looking down Esc lifts your head (as its hint always said) instead of pausing', r.esc.dir === -1 && !r.esc.paused, r.esc);
@@ -12773,7 +12777,7 @@ try {
     }
     // 野生的不受影響；存檔記得種了多久、舊存檔沒有這一欄就當長好的
     w.timers.delete(x + ',' + y); w.set(x, y, '麻'); p.bag = []; g.buildBag(); take(); out.wild = g.count('麻');
-    w.timers.delete(x + ',' + y); w.set(x, y, '土'); p.bag = [{ n: '麻', c: 1 }]; p.sel = 0; g.buildBag(); F(); g.lastMsg = null; g.msgUntil = 0; await new Promise(r => setTimeout(r, 250)); out.hint = document.getElementById('msg').innerText;
+    w.timers.delete(x + ',' + y); w.set(x, y, '土'); p.bag = [{ n: '麻', c: 1 }]; p.sel = 0; g.buildBag(); F(); w.breezeP = 0; for (let k = 0; k < 60; k++) { g.lastMsg = null; g.msgUntil = 0; await new Promise(r => setTimeout(r, 250)); out.hint = document.getElementById('msg').innerText; if (/面前/.test(out.hint)) break; }
     const s = JSON.parse(JSON.stringify(w.serialize())), w2 = new World(w.seed); w2.restore(s, 1); out.kept = Math.abs(w2.youngLeft(x, y) - w.youngLeft(x, y)) < 0.01 && w2.get(x, y) === '麻'; delete s.young; const w3 = new World(w.seed); w3.restore(JSON.parse(JSON.stringify(s)), 1); out.old = w3.youngLeft(x, y);
     out.flower = (() => { w.set(x, y, '土'); p.bag = [{ n: '花', c: 1 }]; p.sel = 0; g.buildBag(); F(); const y0 = w.youngLeft(x, y); take(); return [y0, g.count('花')]; })();   // 花、木、草放一採一；v0.9.216 起也要長過一輪
     return out;
@@ -12807,7 +12811,7 @@ try {
       const catchIt = () => { const e = g.ents.list.find(q => q.type === '魚'); e.x = x; e.y = y; for (let i = 0; i < 3 && g.ents.list.some(q => q.type === '魚'); i++) take(); };
       reset('水', '魚'); for (let i = 0; i < 5; i++) { F('魚'); catchIt(); } out.fish = { bag: bag(), cour: c }; reset('水'); g.ents.add('魚', x, y, {}); catchIt(); out.wildFish = { bag: bag(), cour: c };
       for (const own of [true, false]) { reset('水'); g.ents.add('魚', x, y, own ? { own: true } : {}); const cc = g.castCells; g.castCells = () => [[x, y]]; p.bag = [{ n: '小網', c: 1 }]; const net = Object.keys(G.ITEMS).find(q => G.ITEMS[q].tile && DB[G.ITEMS[q].tile] && DB[G.ITEMS[q].tile].net); p.bag = [{ n: net, c: 1 }]; p.sel = 0; g.castNet(p.bag[0]); g.castCells = cc; out[own ? 'netOwn' : 'netWild'] = [g.count('魚'), c]; }
-      reset('土', '石'); F('石'); g.lastMsg = null; g.msgUntil = 0; await new Promise(q => setTimeout(q, 250)); out.hint = document.getElementById('msg').innerText;
+      reset('土', '石'); F('石'); w.breezeP = 0; for (let k = 0; k < 60; k++) { g.lastMsg = null; g.msgUntil = 0; await new Promise(q => setTimeout(q, 250)); out.hint = document.getElementById('msg').innerText; if (/面前/.test(out.hint)) break; }
     } finally { Math.random = rnd; U.trueRand = tr0; g.heldTool = eq; g.wearTool = wear; g.folkFor = ff; g.addCourage = add; }
     return out;
   });
