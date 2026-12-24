@@ -89,7 +89,7 @@ const result = await page.evaluate(async () => {
   const calm = () => { p.san = 100; p.insane = false; p.ctrl = true; p.zeroSan = 0; p.hp = Math.max(p.hp, 60); p.knock = 0; setDay(0.53); g.ents.list = g.ents.list.filter(e => e.type !== '魄'); g.action = null; g.keys.clear(); };   // 測試裡真實時間會過，夜裡魄把愜意吸到零人就「手腳不聽使喚」；長等待之後先弄清醒
   const goNextTo = (x, y) => { w.set(x - 1, y, '草'); p.x = p.rx = x - 1; p.y = p.ry = y; face(1, 0); };
   const setDay = (frac) => { w.time = Math.floor(w.time / DAY) * DAY + DAY * frac; };
-  const until = async (cond, ms) => { const t0 = performance.now(); while (!cond() && performance.now() - t0 < (ms || 8000)) await sleep(40); return cond(); };
+  const until = async (cond, ms) => { const t0 = performance.now(); while (!cond() && performance.now() - t0 < (ms || 8000) * 6) await sleep(40); return cond(); };   // v0.9.217 補穩：上限放大六倍——遊戲一幀最多走 0.05 息，機器忙到一秒四、五幀時，兩三息的事要等十幾秒；成立了就馬上往下走，不會變慢
   const gate = (ms) => Promise.all([sleep(ms), new Promise(res => { let n = 0; const f = () => (++n >= 2 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); })]);   // v0.9.177 手柄：按住、放開都至少隔兩次重畫（遊戲每幀讀一次手柄）。電腦忙時一幀拖過一百多毫秒，按下放開都落在兩幀之間就讀不到（v0.10.93 上線時選裝備那兩項偶發錯過）
   const gather = async (ch) => { face(0, 1); w.set(T().x, T().y, ch); g.action = null; g.pressGather(); await until(() => !g.action, 12000); };
   const tossGo = () => { const t = g.toss; if (!t) return; t.at = 0; t.arm = 0; g.tossYes(); if (g.toss) g.toss.arm = 1; g.tossYes(); };   // v0.9.205 使用者「扔之前要確認一下」：框裡按兩次才扔；講扔的規矩的舊測試照舊一口氣扔完（跳過剛打開、剛按過的 0.3 秒）
@@ -289,7 +289,7 @@ const result = await page.evaluate(async () => {
   await until(() => p.poisonT > 0, 3000);
   ok('snake bite poisons (1.5/s for 9 s)', p.poisonT > 5 && p.poisonT <= 9 && p.poisonPer === 1.5 && p.biteN === 1, [p.poisonT, p.poisonPer, p.biteN]);
   ok('hostile beasts bite every 2.67 s and maul every 1.6 s (a quarter slower)', Math.abs(snake.atk - 2.0 * 4 / 3) < 0.3 && snake.hp === 90, [snake.atk, snake.hp]);
-  const hpP = p.hp; await sleep(1000);
+  const hpP = p.hp; await sleep(1000); await until(() => p.hp < hpP, 5000);
   ok('poison drains hp and screen tints green', p.hp < hpP && g.vignette().green > 0, [hpP - p.hp]);
   g.addItem('藥', 1); hold('藥'); g.useItem();
   ok('藥 cures poison', p.poisonT === 0 && p.poisonPer === 0);
@@ -2241,7 +2241,7 @@ const result = await page.evaluate(async () => {
     ok('v0.6.4: light sight — nothing in the way means all lit; a brick hides what is behind it; the answer is cached until the ground changes', open1 === null && walled && at(walled, 2, 0) === 1 && at(walled, 3, 0) === 0 && at(walled, 0, 3) === 1 && again === walled, walled && [at(walled, 2, 0), at(walled, 3, 0)]);
     w.set(ax + 2, ay, '草'); ok('…and a changed ground invalidates it', R.sight(w, ax, ay, 4) === null);
     for (let dy = -6; dy <= 6; dy++) for (let dx = -6; dx <= 6; dx++) w.set(ax + dx, ay + dy, w.base(ax + dx, ay + dy));
-    const lx = p.x + 2, ly = p.y - 1, was = w.get(lx, ly); w.set(lx, ly, '燈'); setDay(0.5); w.rainUntil = w.time + DAY; await sleep(1900);
+    const lx = p.x + 2, ly = p.y - 1, was = w.get(lx, ly); w.set(lx, ly, '燈'); setDay(0.5); w.rainUntil = w.time + DAY; await sleep(1900); await until(() => R.lastLm && R.lastLm.glow, 5000);
     const dayRain = R.lastLm; w.rainUntil = 0; const nr0 = w.nextRainAt; w.nextRainAt = w.time + DAY * 9; R.rainA = 0; await sleep(120); const dayDry = R.lastLm; w.nextRainAt = nr0;   // 天氣是真隨機：量乾天時先別讓雨自己下
     ok('v0.6.4: in daytime rain a lamp still glows faintly; on a dry day there is no light layer at all', !!dayRain && dayRain.glow && !dayDry, [!!dayRain, dayRain && dayRain.glow, !!dayDry]);
     setDay(0.9); await sleep(120); const nightLm = R.lastLm;
@@ -5167,7 +5167,7 @@ const result = await page.evaluate(async () => {
     const near = E.add('狼', p.x + 2, p.y, { moveT: 99 }); near.hp = 50; const far = E.add('狼', p.x + 10, p.y, { moveT: 99 }); far.hp = 50; far.provoked = 20;
     g.fallPick('up');
     ok('v0.9.65: 還魂 hides the buttons and counts down from 三', hidden('fall-row') && document.getElementById('fall-count').textContent === '三' && p.dead);
-    await sleep(3250);
+    await until(() => !p.dead, 8000);   // v0.9.217 補穩：倒數三息是遊戲裡的息，幀數低時比 3.25 秒久
     const dmg = g.hurt(10, '力', { name: '狼' });
     ok('v0.9.65: three seconds later you stand up on the spot with courage and things as they were, untouchable for three seconds; the wolf two tiles away is pushed back, and the fighting wolves got back 5% of their life', !p.dead && hidden('fall') && !document.body.classList.contains('fallen') && p.x === at0[0] && p.y === at0[1] && p.cour === 500 && p.bag.length === 1 && p.tools[0].dur === 40 && p.hp >= 60 && dmg === 0 && p.reviveT > 0 && U_cheb(near, p) > 2 && Math.abs(near.hp - 58) < 1e-6 && Math.abs(far.hp - 58) < 1e-6, { dmg, rv: p.reviveT, nd: U_cheb(near, p), nh: near.hp, fh: far.hp });
     E.remove(near); E.remove(far);
@@ -7278,7 +7278,7 @@ const result = await page.evaluate(async () => {
       ok('v0.9.168: without the second chapter the last line says the other length hangs in the rift and you cannot see the bottom', c9 === '一截在你手上，一截垂在縫裡，看不見底。', c9);
       keydown('Escape'); const armed = skipTxt(), still = WEI.on && !g.paused;
       keydown('Escape'); const done = !WEI.on && !g.cine;
-      await sleep(1300);
+      await sleep(1300); await (async () => { const t0 = performance.now(); while (document.getElementById('toasts').children.length + document.getElementById('marks').children.length < 2 && performance.now() - t0 < 20000) await sleep(40); })();
       const shown = (document.getElementById('toasts').children.length + document.getElementById('marks').children.length);
       ok('v0.9.168: Esc once only arms the skip (「再按一次 Esc 跳過」, nothing pauses); a second Esc ends it — everything is put back (zoom, tilt, HUD, the overlays) and the held toasts come up', /再按一次/.test(armed) && still && done && R.tile === T0 && !R.cine && !R.hide && R.crackHide === false && document.getElementById('world').style.transform === '' && getComputedStyle(document.getElementById('hud')).visibility === 'visible' && !document.getElementById('wei-cap') && shown >= 2, { armed, still, done, tile: R.tile, T0, shown });
       ok('v0.9.170: after it ends the screen does not shake (no left-over jolt from the kill)', R.shake === 0, R.shake);
@@ -10355,7 +10355,7 @@ try {
     }
     // 野生的不受影響；存檔記得種了多久、舊存檔沒有這一欄就當長好的
     w.timers.delete(x + ',' + y); w.set(x, y, '麻'); p.bag = []; g.buildBag(); take(); out.wild = g.count('麻');
-    w.timers.delete(x + ',' + y); w.set(x, y, '土'); p.bag = [{ n: '麻', c: 1 }]; p.sel = 0; g.buildBag(); F(); g.lastMsg = null; g.msgUntil = 0; await new Promise(r => setTimeout(r, 250)); out.hint = document.getElementById('msg').innerText;
+    w.timers.delete(x + ',' + y); w.set(x, y, '土'); p.bag = [{ n: '麻', c: 1 }]; p.sel = 0; g.buildBag(); F(); w.breezeP = 0; for (let k = 0; k < 60; k++) { g.lastMsg = null; g.msgUntil = 0; await new Promise(r => setTimeout(r, 250)); out.hint = document.getElementById('msg').innerText; if (/面前/.test(out.hint)) break; }
     const s = JSON.parse(JSON.stringify(w.serialize())), w2 = new World(w.seed); w2.restore(s, 1); out.kept = Math.abs(w2.youngLeft(x, y) - w.youngLeft(x, y)) < 0.01 && w2.get(x, y) === '麻'; delete s.young; const w3 = new World(w.seed); w3.restore(JSON.parse(JSON.stringify(s)), 1); out.old = w3.youngLeft(x, y);
     out.flower = (() => { w.set(x, y, '土'); p.bag = [{ n: '花', c: 1 }]; p.sel = 0; g.buildBag(); F(); const y0 = w.youngLeft(x, y); take(); return [y0, g.count('花')]; })();   // 花、木、草放一採一；v0.9.216 起也要長過一輪
     return out;
@@ -10389,7 +10389,7 @@ try {
       const catchIt = () => { const e = g.ents.list.find(q => q.type === '魚'); e.x = x; e.y = y; for (let i = 0; i < 3 && g.ents.list.some(q => q.type === '魚'); i++) take(); };
       reset('水', '魚'); for (let i = 0; i < 5; i++) { F('魚'); catchIt(); } out.fish = { bag: bag(), cour: c }; reset('水'); g.ents.add('魚', x, y, {}); catchIt(); out.wildFish = { bag: bag(), cour: c };
       for (const own of [true, false]) { reset('水'); g.ents.add('魚', x, y, own ? { own: true } : {}); const cc = g.castCells; g.castCells = () => [[x, y]]; p.bag = [{ n: '小網', c: 1 }]; const net = Object.keys(G.ITEMS).find(q => G.ITEMS[q].tile && DB[G.ITEMS[q].tile] && DB[G.ITEMS[q].tile].net); p.bag = [{ n: net, c: 1 }]; p.sel = 0; g.castNet(p.bag[0]); g.castCells = cc; out[own ? 'netOwn' : 'netWild'] = [g.count('魚'), c]; }
-      reset('土', '石'); F('石'); g.lastMsg = null; g.msgUntil = 0; await new Promise(q => setTimeout(q, 250)); out.hint = document.getElementById('msg').innerText;
+      reset('土', '石'); F('石'); w.breezeP = 0; for (let k = 0; k < 60; k++) { g.lastMsg = null; g.msgUntil = 0; await new Promise(q => setTimeout(q, 250)); out.hint = document.getElementById('msg').innerText; if (/面前/.test(out.hint)) break; }
     } finally { Math.random = rnd; U.trueRand = tr0; g.heldTool = eq; g.wearTool = wear; g.folkFor = ff; g.addCourage = add; }
     return out;
   });
