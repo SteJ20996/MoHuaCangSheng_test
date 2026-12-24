@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.215';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.216';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -4947,24 +4947,25 @@
       const kilnRec = a.ch === '窯' ? w.kilns.get(U.key(a.x, a.y)) : null, eave = w.eaves.has(U.key(a.x, a.y));   // 窯裡那一窯、磚上的瓦（v0.9.21）
       const under = w.base(a.x, a.y), onWater = d.onWater && (DB[under].kind === 'water' || under === '灘' || DB[under].bog);
       const plq = a.ch === '門' && w.plaques.has(U.key(a.x, a.y)); if (plq) w.plaques.delete(U.key(a.x, a.y));   // 門上的匾（v0.9.26）跟門一起收回
-      const young = w.youngLeft(a.x, a.y) > 0 ? w.young.get(U.key(a.x, a.y)) : null;   // v0.9.215 剛種下、還沒長好：只拿回種下的那一個，地還原成種之前的字，不留根、不長膽氣
+      const young = w.youngLeft(a.x, a.y) > 0 ? w.young.get(U.key(a.x, a.y)) : null;   // v0.9.215 自己放的、草木還沒長好：只拿回放下的那一個，地還原成放之前的字，不留根、不附帶別的、不長膽氣
       const to = young ? young.was : onWater ? under : (d.to || '白');                       // 拆回棧、魚梁：底下原本是水、灘或沼就還原，不會憑空多出陸地
       w.set(a.x, a.y, to); w.extinguish(a.x, a.y);
+      if (young && young.prev) w.young.set(U.key(a.x, a.y), young.prev);   // v0.9.216 底下那一格本來也是自己放的
       if (d.regrow && !young) w.schedule(a.x, a.y, to, a.ch, d.regrow);         // 草木會長回來
       if (a.ch === '鐵') w.addOre(a.x, a.y);                          // 鐵礦七到十日後在原地長回來（v0.6.10）
       let got = [];
       for (const n in d.yield) { if (shelf && shelf.length && n === a.ch) this.addItem(n, 1, { store: shelf }); else this.addItem(n, young ? 1 : d.yield[n]); got.push(n + (!young && d.yield[n] > 1 ? '×' + d.yield[n] : '')); }
-      if (d.bonus) for (const n in d.bonus) if ((d.trueBonus ? U.trueRand() : Math.random()) < d.bonus[n]) { const at = this.giveNear(n, 1); got.push(n); if (at) this.message(tr('囊滿了，' + n + '用小囊包著擱在' + at.where + '。', 'Your bag is full; the ' + tn(n) + ' is left in a small bag ' + tn(at.where) + '.', '袋がいっぱいなので、' + tn(n) + 'は小袋に包んで' + at.where + 'に置いた。')); }   // 鐵礦脈出鎢礦是真隨機（v0.6.3）
-      if (a.useTool && !this.demo() && '石山磊岩'.indexOf(a.ch) >= 0 && U.trueRand() < FLINT_P) { const at = this.giveNear('燧石', 1); got.push('燧石'); if (at) this.message(tr('囊滿了，燧石用小囊包著擱在' + at.where + '。', 'Your bag is full; the flint is left in a small bag ' + tn(at.where) + '.', '袋がいっぱいなので、火打石は小袋に包んで' + at.where + 'に置いた。')); }   // 鑿石頭偶爾鑿出燧石（v0.8.6，真隨機）
+      if (d.bonus && !young) for (const n in d.bonus) if ((d.trueBonus ? U.trueRand() : Math.random()) < d.bonus[n]) { const at = this.giveNear(n, 1); got.push(n); if (at) this.message(tr('囊滿了，' + n + '用小囊包著擱在' + at.where + '。', 'Your bag is full; the ' + tn(n) + ' is left in a small bag ' + tn(at.where) + '.', '袋がいっぱいなので、' + tn(n) + 'は小袋に包んで' + at.where + 'に置いた。')); }   // 鐵礦脈出鎢礦是真隨機（v0.6.3）
+      if (a.useTool && !young && !this.demo() && '石山磊岩'.indexOf(a.ch) >= 0 && U.trueRand() < FLINT_P) { const at = this.giveNear('燧石', 1); got.push('燧石'); if (at) this.message(tr('囊滿了，燧石用小囊包著擱在' + at.where + '。', 'Your bag is full; the flint is left in a small bag ' + tn(at.where) + '.', '袋がいっぱいなので、火打石は小袋に包んで' + at.where + 'に置いた。')); }   // 鑿石頭偶爾鑿出燧石（v0.8.6，真隨機）
       if (eave) { this.giveNear('瓦', 1); got.push('瓦'); }
       if (plq) { this.giveNear('匾', 1); got.push('匾'); }
       if (a.ch === '缸' && p.kun && p.kun.st === 'jar' && p.kun.k === U.key(a.x, a.y)) { this.giveNear('鯤', 1); p.kun = { st: 'bag', at: this.day() }; this.message(tr('缸裡的鯤撈出來帶著了，離了水兩日就乾。', 'You scoop the Kun out of the vat and take it along. Out of water, it dries up in 2 days.', '水甕の鯤をすくい上げて持っていく。水から出して二日で乾く。')); }   // v0.9.21
       if (kilnRec) this.message(this.kilnRefund(kilnRec) + tr('。', '.', '。'));
       if (a.useTool) this.wearTool();
-      if (a.useTool && d.fast === '斧' && d.yield && d.yield['木']) { this.xiWood(a.x, a.y, got); if (!this.folkAct('析', a.x, a.y)) this.xing('析'); }   // 行字（v0.9.122）：从木从斤；v0.9.206 村地有析多一塊木，在字住的村地砍，析走出字典成字民
+      if (a.useTool && d.fast === '斧' && d.yield && d.yield['木']) { if (!young) this.xiWood(a.x, a.y, got); if (!this.folkAct('析', a.x, a.y)) this.xing('析'); }   // 行字（v0.9.122）：从木从斤；v0.9.206 村地有析多一塊木，在字住的村地砍，析走出字典成字民
       p.sta = Math.max(0, p.sta - this.workDrain()); this.stats.gathered++;
       if (d.kind !== 'object' && !young) this.addCourage(1);                          // 採天然的才長膽氣，拆回自己放的不算
-      if (a.ch === '草' && Math.random() < 0.1) { const sp = this.ents.spawnSpiderNear(a.x, a.y, this.player.x, this.player.y); if (sp) this.message(tr(sp.venom ? (this.ents.peace ? '草裡爬出一隻紅的毒蛛。別惹牠。' : '草裡爬出一隻紅的毒蛛！牠撲過來了。') : '草裡爬出一隻蜘蛛。別惹牠。', sp.venom ? (this.ents.peace ? 'A red venomous spider crawls out of the grass. Leave it be.' : 'A red venomous spider crawls out of the grass! It’s coming for you.') : 'A spider crawls out of the grass. Leave it be.', sp.venom ? (this.ents.peace ? '草むらから赤い毒蜘蛛が這い出てきた。手を出さないように。' : '草むらから赤い毒蜘蛛が這い出てきた！飛びかかってくる。') : '草むらから蜘蛛が這い出てきた。手を出さないように。')); }
+      if (a.ch === '草' && !young && Math.random() < 0.1) { const sp = this.ents.spawnSpiderNear(a.x, a.y, this.player.x, this.player.y); if (sp) this.message(tr(sp.venom ? (this.ents.peace ? '草裡爬出一隻紅的毒蛛。別惹牠。' : '草裡爬出一隻紅的毒蛛！牠撲過來了。') : '草裡爬出一隻蜘蛛。別惹牠。', sp.venom ? (this.ents.peace ? 'A red venomous spider crawls out of the grass. Leave it be.' : 'A red venomous spider crawls out of the grass! It’s coming for you.') : 'A spider crawls out of the grass. Leave it be.', sp.venom ? (this.ents.peace ? '草むらから赤い毒蜘蛛が這い出てきた。手を出さないように。' : '草むらから赤い毒蜘蛛が這い出てきた！飛びかかってくる。') : '草むらから蜘蛛が這い出てきた。手を出さないように。')); }
       this.fx.push({ type: 'float', x: a.x, y: a.y, text: this.gotText(got), color: G.INK.black, t: 0, dur: 0.9 });
       SFX.absorb();
       this.action = null;
@@ -4973,7 +4974,7 @@
     catchFish(e) {
       if (Math.random() < (this.has('竹筏') || this.player.sailing ? 0.85 : 0.55)) {
         if (!this.canAdd('魚', 1)) { this.message(tr('囊已滿。', 'Your bag is full.', '袋がいっぱいだ。')); return; }
-        this.ents.remove(e); this.addItem('魚', 1); this.addCourage(1); this.message(tr('捉到一條魚。', 'You catch a fish.', '魚を一匹捕まえた。')); SFX.absorb();
+        this.ents.remove(e); this.addItem('魚', 1); if (!e.own) this.addCourage(1); this.message(tr('捉到一條魚。', 'You catch a fish.', '魚を一匹捕まえた。')); SFX.absorb();
       } else { this.message(tr('魚溜了。', 'The fish slips away.', '魚に逃げられた。')); e.moveT = 0; }
     }
     // 兵器有形（v0.9.27）：這一揮打到哪幾格——第一格是 at（正前，或戈搆到的那一格），刀再加正前左右斜的兩格，劍再加 at 後面一格；
@@ -5374,7 +5375,7 @@
         w.addScarecrow(t.x, t.y); this.removeItem('偶', 1); this.message(tr('稻草人續上了：還能守 ' + Math.ceil(w.scareDays(t.x, t.y)) + ' 天。', 'The scarecrow is renewed: it will keep watch for ' + EN.pl(Math.ceil(w.scareDays(t.x, t.y)), 'more day') + '.', '案山子を延ばした：あと ' + Math.ceil(w.scareDays(t.x, t.y)) + ' 日守れる。')); SFX.fuse(); return;
       }
       if (DB[name] && DB[name].kind === 'beast') {
-        if (this.ents.canStand(name, t.x, t.y, true) && !this.ents.at(t.x, t.y)) { this.ents.add(name, t.x, t.y, { calm: 6 }); this.removeItem(name, 1); this.message(tr('放了「' + name + '」。', 'You release the ' + tn(name) + '.', '「' + tn(name) + '」を放した。')); SFX.write(); }
+        if (this.ents.canStand(name, t.x, t.y, true) && !this.ents.at(t.x, t.y)) { this.ents.add(name, t.x, t.y, { calm: 6, own: true }); this.removeItem(name, 1); this.message(tr('放了「' + name + '」。', 'You release the ' + tn(name) + '.', '「' + tn(name) + '」を放した。')); SFX.write(); }
         else { this.message(tr('這裡放不下「' + name + '」。', 'There’s no room here for the ' + tn(name) + '.', 'ここには「' + tn(name) + '」を置けない。')); fail(); }
         return;
       }
@@ -5393,9 +5394,9 @@
         if (bd.bog) { this.message(tr('沼裡放不住東西。選中棧面向它按 F，先搭上棧。', 'Nothing stays put in a marsh. Select a boardwalk, face the marsh and press F to lay one first.', '沼にはものが置けない。桟道を選んで沼に向き、F でまず桟道を渡そう。')); fail(); return; }
         if (this.ents.at(t.x, t.y)) { this.message(tr('有生靈在那兒，放不下。', 'Something living is there; you can’t put it down.', 'そこに生き物がいて、置けない。')); fail(); return; }
       }
+      const own = DB[tileName].kind !== 'object' && ((DB[tileName].yield || {})[tileName] || 0) > 0, seed = own ? DB[tileName].regrow || 0 : 0, prev = own ? w.young.get(U.key(t.x, t.y)) : undefined;   // v0.9.215 麻棉竹果放一個採得兩個，要長過一輪才算；v0.9.216 天然的東西（土沙石草花木也是）自己放的都記下來：原本放了就採，草木留根、石頭還多出石子，每輪都長膽氣
       w.set(t.x, t.y, tileName);
-      const seed = DB[tileName].kind === 'plant' && DB[tileName].regrow && ((DB[tileName].yield || {})[tileName] || 0) > 1 ? DB[tileName].regrow : 0;   // v0.9.215 麻棉竹果：放一個採得兩個，要長過一輪才算（原本放下就採、採了再放，一個變無限個）
-      if (seed) w.setYoung(t.x, t.y, base, seed);
+      if (own) w.setYoung(t.x, t.y, base, seed, prev);
       this.stats.placed = (this.stats.placed || 0) + 1;   // v0.9.129 教程看「放下了沒」
       let under = '';   // 壓在草、花、田、路上：一半機會順手收到底下的草、花或土（真隨機）
       if (green) { const got = GREEN_YIELD[base]; if (U.trueRand() < GREEN_P && this.canAdd(got, 1)) { this.addItem(got, 1); under = tr('（底下的「' + base + '」順手收了一' + (got === '土' ? '捧土' : '把' + got) + '）', ' (you also pick up a handful of ' + (got === '土' ? 'earth' : tn(got)) + ' from underneath)', '（下の「' + tnT(base) + '」も' + (got === '土' ? '土をひとすくい' : tn(got) + 'をひとつかみ') + '拾った）'); } else under = tr('（底下的「' + base + '」壓壞了）', ' (the ' + tnT(base) + ' underneath is crushed)', '（下の「' + tnT(base) + '」はつぶれた）'); }
@@ -5453,14 +5454,14 @@
         s.c--; net = { n: s.n, c: 1, dur: max, rf: 0 }; p.bag.push(net);
       } else if (s.dur === undefined) { s.dur = max; s.rf = s.rf || 0; }
       const inNet = new Set(cells.map(([x, y]) => U.key(x, y)));
-      let got = 0, left = 0;
+      let got = 0, left = 0, wild = 0;   // wild：不是自己放生的（v0.9.216，只有這些長膽氣）
       for (const e of this.ents.list.filter(o => o.type === '魚' && inNet.has(U.key(o.x, o.y)))) {
         if (!this.canAdd('魚', 1)) { left++; continue; }
-        this.ents.remove(e); this.addItem('魚', 1); got++;
+        this.ents.remove(e); this.addItem('魚', 1); got++; if (!e.own) wild++;
       }
       const cost = CAST_COST[Math.min(3, got)]; if (!this.test) net.dur = Math.max(0, net.dur - cost);
       p.sel = p.bag.indexOf(net); this.barSig = '';
-      if (got) this.addCourage(got);
+      if (wild) this.addCourage(wild);
       for (const [x, y] of cells) this.fx.push({ type: 'cast', x, y, ch: tile, t: 0, dur: 0.7 });
       let cx = 0, cy = 0; for (const [x, y] of cells) { cx += x; cy += y; }
       this.fx.push({ type: 'float', x: cx / cells.length, y: cy / cells.length, text: tr(got ? '魚 +' + got : '空網', got ? 'fish +' + got : 'empty net', got ? '魚 +' + got : '空の網'), color: G.INK.water, t: 0, dur: 1.2 });
@@ -8976,7 +8977,7 @@
         if (hs && hs.n === '玻璃瓶' && (d.fresh || ch === '湯')) s += tr(' · <kbd>E</kbd> 取淡水', ' · <kbd>E</kbd> draw fresh water', ' · <kbd>E</kbd> 真水を汲む');
         else if (hs && hs.n === '玻璃瓶' && d.kind === 'water') s += tr(' · <kbd>E</kbd> 取海水', ' · <kbd>E</kbd> draw seawater', ' · <kbd>E</kbd> 海水を汲む');
         else if (tool === '鋤' && (ch === '土' || ch === '草')) s += tr(' · <kbd>E</kbd> 鋤成田', ' · <kbd>E</kbd> hoe it into a field', ' · <kbd>E</kbd> 鍬で田にする');
-        else if (w.youngLeft(t.x, t.y) > 0) { const left = Math.ceil(w.youngLeft(t.x, t.y)); s += tr('（剛種下，約 ' + left + ' 息後長好）· <kbd>E</kbd> 拿回 ' + ch, ' (just planted, grown in about ' + left + ' seconds) · <kbd>E</kbd> take the ' + tn(ch) + ' back', '（植えたばかり、およそ ' + left + ' 秒で育つ）· <kbd>E</kbd> ' + tn(ch) + 'を取り戻す'); }   // v0.9.215
+        else if (w.youngLeft(t.x, t.y) > 0 && w.youngLeft(t.x, t.y) < Infinity) { const left = Math.ceil(w.youngLeft(t.x, t.y)); s += tr('（剛種下，約 ' + left + ' 息後長好）· <kbd>E</kbd> 拿回 ' + ch, ' (just planted, grown in about ' + left + ' seconds) · <kbd>E</kbd> take the ' + tn(ch) + ' back', '（植えたばかり、およそ ' + left + ' 秒で育つ）· <kbd>E</kbd> ' + tn(ch) + 'を取り戻す'); }   // v0.9.215
         else if (d.yield) {
           const need = d.need && tool !== d.need;
           const TJ = { '刀': '刀', '鎬': 'つるはし', '鋤': '鍬', '劍': '剣', '斧': '斧', '戈': '戈', '弓': 'パチンコ' }, tj = (k) => TJ[k] || tn(G.TOOL_NAMES[k] || k);   // v0.9.94 日文的工具名

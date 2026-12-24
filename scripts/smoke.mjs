@@ -10357,16 +10357,50 @@ try {
     w.timers.delete(x + ',' + y); w.set(x, y, '麻'); p.bag = []; g.buildBag(); take(); out.wild = g.count('麻');
     w.timers.delete(x + ',' + y); w.set(x, y, '土'); p.bag = [{ n: '麻', c: 1 }]; p.sel = 0; g.buildBag(); F(); g.lastMsg = null; g.msgUntil = 0; await new Promise(r => setTimeout(r, 250)); out.hint = document.getElementById('msg').innerText;
     const s = JSON.parse(JSON.stringify(w.serialize())), w2 = new World(w.seed); w2.restore(s, 1); out.kept = Math.abs(w2.youngLeft(x, y) - w.youngLeft(x, y)) < 0.01 && w2.get(x, y) === '麻'; delete s.young; const w3 = new World(w.seed); w3.restore(JSON.parse(JSON.stringify(s)), 1); out.old = w3.youngLeft(x, y);
-    out.flower = (() => { w.set(x, y, '土'); p.bag = [{ n: '花', c: 1 }]; p.sel = 0; g.buildBag(); F(); const y0 = w.youngLeft(x, y); take(); return [y0, g.count('花')]; })();   // 花、木、草本來就放一採一，照舊
+    out.flower = (() => { w.set(x, y, '土'); p.bag = [{ n: '花', c: 1 }]; p.sel = 0; g.buildBag(); F(); const y0 = w.youngLeft(x, y); take(); return [y0, g.count('花')]; })();   // 花、木、草放一採一；v0.9.216 起也要長過一輪
     return out;
   });
   const rows = Object.values(r.rows);
   ok2('v0.9.215 (user: “fix the place-one-take-two hole too”): hemp, cotton, bamboo and fruit are the plants that give back more than was planted; planting and gathering over and over no longer multiplies them — you get your one back, the ground is as it was, no root is left and no courage gained',
     r.kinds.split('').sort().join('') === '棉果竹麻'.split('').sort().join('') && rows.length === 4 && rows.every(o => o.say && o.left >= 140 && o.loop === 1 && o.ground === '土' && o.noRoot && o.cour), r);
-  ok2('v0.9.215: left to grow for one full cycle a planted one gives two and grows back, as wild ones always do; wild plants, and flowers, trees and grass (one for one), are unchanged', rows.every(o => o.ripe === 0 && o.grown === 2 && o.root) && r.wild === 2 && r.flower[0] === 0 && r.flower[1] === 1, { wild: r.wild, flower: r.flower, grown: rows.map(o => o.grown) });
+  ok2('v0.9.215: left to grow for one full cycle a planted one gives two and grows back, as wild ones always do; wild plants are unchanged, and a flower is still one for one', rows.every(o => o.ripe === 0 && o.grown === 2 && o.root) && r.wild === 2 && Math.round(r.flower[0]) === 30 && r.flower[1] === 1, { wild: r.wild, flower: r.flower, grown: rows.map(o => o.grown) });
   ok2('v0.9.215: how long a plant has left is saved; an old save without it treats everything standing as grown; the line at the bottom says it was just planted', r.kept && r.old === 0 && /剛種下/.test(r.hint), { kept: r.kept, old: r.old, hint: r.hint });
   await pg.close();
 } catch (e) { checks2.push('CRASH young plants: ' + e.message); }
+// v0.9.216 自己放的採回來不長膽氣（使用者 12-24「OK」）：土沙石草花木與放生的魚；草木不留根、石頭不多出石子
+try {
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 300)));
+  await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
+  const r = await pg.evaluate(async () => {
+    const g = XIEYI.game, p = g.player, w = g.world, DB = G.DB, out = { rows: {} }, x = p.x + 1, y = p.y, k = x + ',' + y; g.warnEnabled = false; if (g.naming) g.nameOk(0); if (g.warnOpen) g.closeWarn();
+    const rnd = Math.random, tr0 = U.trueRand, eq = g.heldTool, wear = g.wearTool, ff = g.folkFor; Math.random = () => 0; U.trueRand = () => 0; g.wearTool = () => {};   // 骰子都擲中：附帶的東西一定會來
+    let c = 0; const add = g.addCourage; g.addCourage = function (n, s) { c += n; return add.call(g, n, s); };
+    const K = (t, c1) => window.dispatchEvent(new KeyboardEvent(t, { code: c1, bubbles: true })), bag = () => p.bag.map(s => s.n + s.c).sort().join(' '), pick = n => { p.sel = p.bag.findIndex(s => s.n === n); }, F = n => { pick(n); g.ents.list = g.ents.list.filter(e => e.type === '魚'); K('keydown', 'KeyF'); K('keyup', 'KeyF'); };
+    const take = () => { g.ents.list = g.ents.list.filter(e => e.type === '魚'); g.action = null; p.sta = 100; g.pressGather(); for (let i = 0; i < 60 && g.action; i++) g.updateAction(0.2); };
+    const reset = (ch, n) => { g.ents.list = []; w.timers.delete(k); w.set(x, y, '白'); w.set(x, y, ch); w.young.delete(k); p.fx = 1; p.fy = 0; p.bag = n ? [{ n, c: 1 }] : []; p.sel = 0; g.buildBag(); c = 0; };
+    try {
+      out.kinds = Object.keys(DB).filter(q => DB[q].place && DB[q].kind !== 'object' && (DB[q].yield || {})[q]).sort().join('');
+      for (const it of [...'土沙石草花木']) { const tool = { '石': '鎬', '木': '斧' }[it]; g.heldTool = () => tool || null; g.folkFor = () => 0; const base = it === '土' ? '白' : '土'; reset(base, it); let put = 0; for (let i = 0; i < 4; i++) { F(it); put += w.get(x, y) === it ? 1 : 0; take(); } out.rows[it] = { put, bag: bag(), cour: c, ground: w.get(x, y) === base, root: w.timers.has(k), spider: g.ents.list.length }; }
+      out.wild = {}; for (const it of [...'石花木']) { const tool = { '石': '鎬', '木': '斧' }[it]; g.heldTool = () => tool || null; reset(it); take(); out.wild[it] = { bag: bag(), cour: c }; }   // 野生的照舊：石子、析多劈的木、膽氣都有
+      g.heldTool = eq; g.folkFor = ff;
+      reset('土', '沙'); p.bag.push({ n: '花', c: 1 }); g.buildBag(); F('沙'); F('花'); const top = w.get(x, y), s = JSON.parse(JSON.stringify(w.serialize())); w.time += 1; take(); const mid = w.get(x, y); take(); out.stack = [top, mid, w.get(x, y), bag(), c];   // 沙上再種花，一層一層拿回來
+      const w2 = new World(w.seed); w2.restore(s, 1); const yo = w2.young.get(k); out.saved = yo && yo.was === '沙' && yo.prev && yo.prev.at === Infinity && yo.prev.was === '土' && s.young[k][0] > 0 && s.young[k][2][0] === 0;
+      reset('土', '木'); F('木'); w.time += DB['木'].regrow + 1; g.heldTool = () => '斧'; take(); out.grown = { cour: c, root: w.timers.has(k), bag: bag() }; g.heldTool = eq;
+      const catchIt = () => { const e = g.ents.list.find(q => q.type === '魚'); e.x = x; e.y = y; for (let i = 0; i < 3 && g.ents.list.some(q => q.type === '魚'); i++) take(); };
+      reset('水', '魚'); for (let i = 0; i < 5; i++) { F('魚'); catchIt(); } out.fish = { bag: bag(), cour: c }; reset('水'); g.ents.add('魚', x, y, {}); catchIt(); out.wildFish = { bag: bag(), cour: c };
+      for (const own of [true, false]) { reset('水'); g.ents.add('魚', x, y, own ? { own: true } : {}); const cc = g.castCells; g.castCells = () => [[x, y]]; p.bag = [{ n: '小網', c: 1 }]; const net = Object.keys(G.ITEMS).find(q => G.ITEMS[q].tile && DB[G.ITEMS[q].tile] && DB[G.ITEMS[q].tile].net); p.bag = [{ n: net, c: 1 }]; p.sel = 0; g.castNet(p.bag[0]); g.castCells = cc; out[own ? 'netOwn' : 'netWild'] = [g.count('魚'), c]; }
+      reset('土', '石'); F('石'); g.lastMsg = null; g.msgUntil = 0; await new Promise(q => setTimeout(q, 250)); out.hint = document.getElementById('msg').innerText;
+    } finally { Math.random = rnd; U.trueRand = tr0; g.heldTool = eq; g.wearTool = wear; g.folkFor = ff; g.addCourage = add; }
+    return out;
+  });
+  const rows = Object.entries(r.rows);
+  ok2('v0.9.216 (user: OK to close the courage loop): every natural thing you can set down (earth, sand, stone, grass, flowers, trees) comes back as just that one thing — no courage, no root left behind, no pebbles, flint, extra log or spider, the ground as it was',
+    r.kinds === '土沙石花木果棉竹草麻'.split('').sort().join('') && rows.length === 6 && rows.every(([q, o]) => o.put === 4 && o.bag === q + '1' && o.cour === 0 && o.ground && !o.root && !o.spider), { kinds: r.kinds, rows: r.rows });
+  ok2('v0.9.216: wild stone, flowers and trees still give courage and their extras; a planted tree left to grow counts as wild', r.wild['石'].cour === 1 && /石子1/.test(r.wild['石'].bag) && r.wild['花'].cour === 1 && r.wild['木'].cour === 1 && r.wild['木'].bag === '木2' && r.grown.cour === 1 && r.grown.root, { wild: r.wild, grown: r.grown });
+  ok2('v0.9.216: a flower planted on your own sand comes off layer by layer with no courage, and the save remembers both layers', r.stack[0] === '花' && r.stack[1] === '沙' && r.stack[2] === '土' && r.stack[3] === '沙1 花1' && r.stack[4] === 0 && r.saved, { stack: r.stack, saved: r.saved });
+  ok2('v0.9.216: a fish you let go earns no courage when caught again, by hand or by net; a wild one does; stone you set down shows the ordinary line, no countdown', r.fish.bag === '魚1' && r.fish.cour === 0 && r.wildFish.cour === 1 && r.netOwn[0] === 1 && r.netOwn[1] === 0 && r.netWild[1] === 1 && /面前：石/.test(r.hint) && !/剛種下|Infinity/.test(r.hint), { fish: r.fish, wildFish: r.wildFish, net: [r.netOwn, r.netWild], hint: r.hint });
+  await pg.close();
+} catch (e) { checks2.push('CRASH own things: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);
