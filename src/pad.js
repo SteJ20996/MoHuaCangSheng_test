@@ -346,7 +346,7 @@
     press(e, 'a', 'KeyE');
     for (const r of ['x', 'y', 'minus', 'plus', 'ls']) if (e[r] === 1) { if (r === 'y' && st.btn.l && st.btn.r) { const g = game(); if (g && g.openToss) g.openToss(); continue; } tap(WORLD[r]); }   // v0.9.141 使用者定：按住 L1 R1 再按 Y 是扔（Y 單按照舊是吃）
     shoulders(st, e, now);
-    if (e.b === 1 && !shutNote()) openMenu();
+    if (e.b === 1 && !shutNote()) { const g = game(); if (g && g.ch2 && g.ch2.look && g.ch2.look.dir > 0) g.ch2.lookDown(); else openMenu(); }   // v0.10.133 紙背低頭看紙時 B 是抬頭（跟觀星一樣）
   }
   // v0.9.200 使用者（〈二百七十七〉手柄收不掉提示：「2要」）：畫面上浮著提示（紙籤、名籤、題字、正上方的提示、成就小籤）時，B 先收最新的一張（game.js 的 padShut()），
   // 沒有提示才開指令盤；剛跳出來不到 0.4 息的不算（那一下多半是要開指令盤）。手柄引路的時候 B 照舊只開指令盤：引路教的就是「按 B 開指令盤」，路上撿東西的紙籤一直跳。

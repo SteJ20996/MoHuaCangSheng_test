@@ -109,6 +109,7 @@
       this.chunks = new Map();   // "cx,cy" -> 字符數組（底稿）
       this.diff = new Map();     // "x,y" -> 字（與底稿不同的格子）
       this.burn = new Map();     // "x,y" -> { t: 剩餘燃燒秒數, lvl: 火勢 }
+      this.young = new Map();   // v0.9.215 剛種下、還沒長好的草木（麻棉竹果）："x,y" -> { at: 長好的時刻, was: 底下原本的字 }
       this.timers = new Map();   // "x,y" -> { from: 現在的字, to: 目標字, at: 世界時間 }（灰化土、草木長回來）
       this.scarecrows = new Map(); // "x,y" -> 稻草人失效的世界時間
       this.wild = new Map();       // 野生的苗田（v0.9.18）："x,y" -> 什麼穀；底稿是田的格子，生成底稿時一起算，不存檔
@@ -373,6 +374,7 @@
       if (this.fogRoomCache.size) this.fogRoomCache.clear();
       this.ver = (this.ver || 0) + 1;   // 地上的字變了：畫面那邊的視線快取看這個數失效（v0.6.4）
       if (old !== ch) this.wallHp.delete(k);   // 換了字，舊的耐久就不算了
+      if (old !== ch && this.young.size) this.young.delete(k);   // v0.9.215
       if (ch !== '門' && this.plaques.size && this.plaques.has(k)) { const nm = this.plaques.get(k); this.plaques.delete(k); if (this.onPlaqueLost) this.onPlaqueLost(x, y, nm); }   // 門撞壞了、被風吹倒了，匾跟著掉了（v0.9.26；自己拆門時先把匾收回來）
       if (ch === this.base(x, y) && !this.wild.has(k)) this.diff.delete(k); else this.diff.set(k, ch);   // 野生苗田那格動過就記著（v0.9.18），免得收了又照節氣長回來
       if (this.crops.size && !(DB[ch] && DB[ch].crop) && this.crops.has(k)) this.crops.delete(k);
@@ -425,6 +427,9 @@
       return false;
     }
     // 幾秒後若格子還是 from，就變成 to（灰化土、草木長回來）
+    // v0.9.215 種下去的草木要長過一輪（跟採過以後長回來一樣久）才採得到整份：在那以前採，只拿回種下的那一個
+    setYoung(x, y, was, sec) { this.young.set(U.key(x, y), { at: U.r4(this.time + sec), was }); }
+    youngLeft(x, y) { if (!this.young.size) return 0; const k = U.key(x, y), r = this.young.get(k); if (!r) return 0; if (r.at <= this.time) { this.young.delete(k); return 0; } return U.r4(r.at - this.time); }   // 還要幾息長好；長好了、不是種的是 0
     schedule(x, y, from, to, sec) { this.timers.set(U.key(x, y), { from, to, at: this.time + sec }); }
     // 稻草人：守 SCARE_DAYS 天（v0.6.10 從三十天改四十五天），前半十格、後半七格；再放一個續 SCARE_DAYS 天，從現在起最多 SCARE_CAP 天
     addScarecrow(x, y) {
@@ -1079,6 +1084,7 @@
         const x = px + Math.floor(rng() * 56) - 28, y = py + Math.floor(rng() * 56) - 28;
         const k = U.key(x, y);
         if (!this.diff.has(k)) continue;            // 只有被改動過的格子才會"演替"，底稿本身是穩定的
+        if (this.lent && this.lent.has(k)) continue;   // v0.10.133 從紙背借走的墨（ch2/ink.js）：還了才長回來
         const ch = this.diff.get(k);
         if (ch === '土') {
           if (rng() < 0.35 && this.countAround(x, y, '草木林森田竹花果棉') >= 1) this.set(x, y, '草');
@@ -1133,6 +1139,7 @@
       const stoves = {}; for (const [k, v] of this.stoves) stoves[k] = U.r4(v);
       const bags = {}; for (const [k, v] of this.bags) bags[k] = v;
       const weirs = {}; for (const [k, v] of this.weirs) weirs[k] = U.r4(v);
+      const young = {}; for (const [k, r] of this.young) if (r.at > this.time) young[k] = [U.r4(r.at), r.was];   // v0.9.215
       const ex = this.packExplored();   // v0.9.3：走過的地圖改寫成一串字（見 packExplored），不再寫 explored
       const seen = this.places.concat(this.cuns).filter(p => p.seen).map(p => p.id);   // v0.9.204 外面的村也記
       const wallHp = {}; for (const [k, v] of this.wallHp) wallHp[k] = v;
@@ -1141,7 +1148,7 @@
       const cats = [...this.cats.values()].map(c => [c.x, c.y, U.r4(c.t)]);
       const trays = {}; for (const [k, r] of this.trays) if (r.n || r.leaf || r.cocoon) trays[k] = [r.n || 0, r.leaf || 0, r.age || 0, r.cocoon || 0];   // v0.9.66
       const plk = {}, dNow = this.dayIdx(); for (const [k, d] of this.plucked) if (dNow - d < G.TEA_REST) plk[k] = d;
-      return { trays: Object.keys(trays).length ? trays : undefined, plk: Object.keys(plk).length ? plk : undefined, kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), tossed: this.tossed.size ? Object.fromEntries(this.tossed) : undefined, dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, cuns: this.cunSites || undefined, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
+      return { young: Object.keys(young).length ? young : undefined, trays: Object.keys(trays).length ? trays : undefined, plk: Object.keys(plk).length ? plk : undefined, kilns, jars, eaves: [...this.eaves], plq: this.plaques.size ? [...this.plaques] : undefined, crops, fert, cats, locust: this.locust ? [this.locust.x, this.locust.y, U.r4(this.locust.at)].concat(this.locust.sp ? [this.locust.sp] : []) : undefined, sk: this.sparrowKills.length ? this.sparrowKills.map(k => k.slice()) : undefined, hail: this.hail ? U.r4(this.hail.until) : undefined, cropDay: this.cropDay, seed: this.seed, gen: G.GEN, wx: this.wx, gale: this.gale ? { until: U.r4(this.gale.until), dir: this.gale.dir, day: this.gale.day } : undefined, breezeDay: this.breezeDay, purses: Object.fromEntries(this.purses), tossed: this.tossed.size ? Object.fromEntries(this.tossed) : undefined, dayLen: DAY, time: U.r4(this.time), wallHp, dz: pk.dz, tz: pk.tz, dp: Object.keys(pk.dp).length ? pk.dp : undefined, burn, stoves, shelves, bags, weirs, ex, seen, cuns: this.cunSites || undefined, scarecrows, ores: Object.fromEntries([...this.ores].map(([k, v]) => [k, U.r4(v)])), chests, nets, rainUntil: U.r4(this.rainUntil), nextRainAt: U.r4(this.nextRainAt),
         fogs: [...this.fogs.values()].map(f => [U.r4(f.until), [...f.cells].join(';'), f.sea ? 1 : 0, f.shape, [U.r4(f.x), U.r4(f.y), U.r4(f.age || 0), U.r4(f.ang || 0)]]), fogPlan: this.fogPlan.map(U.r4), fogDay: this.fogDay,
         ships: Object.fromEntries([...this.ships].map(([k, v]) => [k, { kind: v.kind, hp: U.r4(v.hp), skulls: (v.skulls || []).map(([n, e]) => [n, U.r4(e)]), repairs: v.repairs || 0, cells: v.cells, fid: v.fid, dir: v.dir, t: v.t, bed: v.bed }])) };   // t：下水的時刻（v0.8.21）   // fid：洞庭那一場用過這艘（v0.8.16）
     }
@@ -1160,6 +1167,7 @@
       for (const [k, v] of this.diff) if (v === '牆') this.diff.set(k, '墟'); else if (v === '橋') this.diff.set(k, '棧');
       for (const [k, v] of this.diff) if (!DB[v]) this.diff.delete(k);   // v0.9.35 自查：這一版不認得的字（新版存的）不留在地上——原本每幀讀 DB[字] 出錯   // v0.6.2 前的殘牆字；v0.8.22 橋與棧併成棧
       this.wallHp = new Map(Object.entries(s.wallHp || {}));
+      this.young = new Map(); for (const [k, r] of Object.entries(s.young || {})) if (Array.isArray(r) && sh(r[0]) > this.time) this.young.set(k, { at: sh(r[0]), was: DB[r[1]] ? r[1] : '土' });   // v0.9.215 舊存檔沒有：地上的都當長好的
       this.lamps = new Set(); for (const [k, v] of this.diff) if (v === '燈') this.lamps.add(k);
       this.rainUntil = sh(s.rainUntil || 0) > this.time ? sh(s.rainUntil) : 0;
       this.nextRainAt = sh(s.nextRainAt) || (this.time + DAY + U.trueRand() * DAY * 2);

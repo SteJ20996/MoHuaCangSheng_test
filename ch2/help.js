@@ -26,12 +26,20 @@
         '蝋燭一本で二千秒。六マスまではっきり、十マスで暗くなる。動くものは自分の明かりの八マス以内でしか見えない。'] },
     { first: true,
       t: ['低頭看紙與指路', 'Looking down, and directions', '紙を見下ろす・道案内'],
-      b: ['在紙背按 <kbd>T</kbd> 低頭：地上的墨痕透下來，只在燈帽照得到的地方看得見；一走動、挨打或兇物靠近就抬頭（五格內有兇物盯著你時低不了頭）。迷路時打開大地圖（<kbd>M</kbd>）按 <kbd>G</kbd> 指路：地縫、走過的若木之根與還鬆著的維，寫在你的哪一方、大約多遠。下去過以後，見聞錄（<kbd>J</kbd>）多一頁「幽都」，記著紙背的事與走過的地方。',
-        'Below, press <kbd>T</kbd> to look down: the ink from the surface shows through, but only where your lamp hat reaches. Moving, being hit or a hostile coming close lifts your head (you can’t look down while one has noticed you within five tiles). Lost? Open the big map (<kbd>M</kbd>) and press <kbd>G</kbd> for directions: the rift, the Ruomu roots you have visited and any cord still loose, with which way and roughly how far. Once you have been down, the journal (<kbd>J</kbd>) gains a <span data-han>幽都</span> (Youdu) page recording the back and where you have been.',
-        '紙の裏で <kbd>T</kbd> を押すと見下ろす：表の墨の跡が透けて見えるが、灯の帽子の届くところだけ。歩く・打たれる・敵が近づくと顔を上げる（五マス以内で敵に気づかれているあいだは見下ろせない）。迷ったら大地図（<kbd>M</kbd>）で <kbd>G</kbd> の道案内：裂け目、訪ねた若木の根、まだ緩んでいる維が、どの方角におよそ何マスかを示す。一度下りれば見聞録（<kbd>J</kbd>）に「幽都」の頁が増え、紙の裏のことと歩いた場所が記される。'],
+      b: ['在紙背按 <kbd>T</kbd> 低頭：地上的墨痕透下來，只在燈帽照得到的地方看得見；一走動、挨打或兇物靠近就抬頭（五格內有兇物盯著你時低不了頭；腳下有東西可借時，方向鍵改成換一處，再按 <kbd>T</kbd> 才抬頭）。迷路時打開大地圖（<kbd>M</kbd>）按 <kbd>G</kbd> 指路：地縫、走過的若木之根與還鬆著的維，寫在你的哪一方、大約多遠。下去過以後，見聞錄（<kbd>J</kbd>）多一頁「幽都」，記著紙背的事與走過的地方。',
+        'Below, press <kbd>T</kbd> to look down: the ink from the surface shows through, but only where your lamp hat reaches. Moving, being hit or a hostile coming close lifts your head (you can’t look down while one has noticed you within five tiles; when something can be borrowed, the direction keys choose between plants instead, and <kbd>T</kbd> lifts your head). Lost? Open the big map (<kbd>M</kbd>) and press <kbd>G</kbd> for directions: the rift, the Ruomu roots you have visited and any cord still loose, with which way and roughly how far. Once you have been down, the journal (<kbd>J</kbd>) gains a <span data-han>幽都</span> (Youdu) page recording the back and where you have been.',
+        '紙の裏で <kbd>T</kbd> を押すと見下ろす：表の墨の跡が透けて見えるが、灯の帽子の届くところだけ。歩く・打たれる・敵が近づくと顔を上げる（五マス以内で敵に気づかれているあいだは見下ろせない。借りられるものがあるときは、方向キーで選び、<kbd>T</kbd> で顔を上げる）。迷ったら大地図（<kbd>M</kbd>）で <kbd>G</kbd> の道案内：裂け目、訪ねた若木の根、まだ緩んでいる維が、どの方角におよそ何マスかを示す。一度下りれば見聞録（<kbd>J</kbd>）に「幽都」の頁が増え、紙の裏のことと歩いた場所が記される。'],
       g: ['紙背按 T 低頭看地上的墨痕；迷路時大地圖（按 M）按 G 指路。',
         'Below, T looks down at the ink from above; when lost, open the big map (press M) and press G for directions.',
         '紙の裏で T で表の墨を見下ろす。迷ったら大地図（M で開く）で G の道案内。'] },
+    {
+      t: ['借墨', 'Borrowed ink', '墨を借りる'],   // v0.10.133
+      b: ['在紙背低頭看紙（<kbd>T</kbd>），六格內地上的麻、棉、花、果、竹、木、林、森會描一圈淡金：按住 <kbd>E</kbd> 一息半，力五，就借上來；滑鼠、手指點那一格也行。地上那一格變成白紙，不會自己長回來。最多同時欠三筆。還的辦法有兩種：低頭對著那格空白（虛線圈），按住 <kbd>E</kbd> 交回一樣多；或者回到地上，在那一格種回同樣的東西（林與森種一棵木就算）。欠著的記在見聞錄（<kbd>J</kbd>）「幽都」那一頁。海、石頭、田、屋子與村裡的都借不到；若木的根下最容易找到草木。立冬守紙時，每欠一筆，紙翻得快半成。',
+        'Below, look down at the paper (<kbd>T</kbd>): hemp, cotton, flowers, fruit, bamboo, trees, groves and deep forest above, within six tiles, are ringed in pale gold. Hold <kbd>E</kbd> for a second and a half (5 stamina) to borrow one, or click or tap its tile. The tile above turns to blank paper and will not grow back by itself. You can owe three at once. To pay back, look down at the blank (a dashed ring) and hold <kbd>E</kbd> to hand over as much as you took, or go above and plant the same thing on that tile (a single tree pays for a grove or a deep forest). What you owe is listed in the journal (<kbd>J</kbd>) on the <span data-han>幽都</span> page. Sea, stone, fields, houses and anything on village ground can’t be borrowed; plants are easiest to find under Ruomu roots. While you hold the paper at the Start of Winter, each debt makes it turn 5% faster.',
+        '紙の裏で紙を見下ろすと（<kbd>T</kbd>）、六マス以内の表の麻・棉・花・果・竹・木・林・森に淡い金の輪がつく。<kbd>E</kbd> を一秒半押し続けると（力五）借りられる。そのマスをクリック、タップしてもよい。表のそのマスは白紙になり、ひとりでには生えてこない。同時に借りられるのは三つまで。返し方は二つ：見下ろしてその空白（破線の輪）に <kbd>E</kbd> 長押しで同じだけ返すか、表のそのマスに同じものを植え直す（林と森は木一本でよい）。借りは見聞録（<kbd>J</kbd>）の「幽都」の頁に出る。海・石・田・家・村の中のものは借りられない。草木は若木の根の下がいちばん見つけやすい。立冬に紙を守るとき、借り一つにつき紙が五分速く翻る。'],
+      g: ['紙背按 T 低頭，描著淡金圈的草木按住 E 借上來；最多欠三筆，交回一樣多或在地上種回去就還清。',
+        'Below, press T to look down and hold E on a plant ringed in gold to borrow it; owe three at most, and pay back in kind or replant it above.',
+        '紙の裏で T、金の輪のついた草木に E 長押しで借りる。三つまで。同じだけ返すか、表に植え直せば済む。'] },
     { first: true,
       t: ['黃獸', 'The yellow beasts', '黄獣'],
       b: ['地縫旁守著兩隻黃獸，不動、打不得；面向牠們按 <kbd>E</kbd> 聽牠們說紙背的事（一次一頁）。頭一回下來、還沒到過若木之根，牠會問要不要帶路：跟著走，牠帶你到離地縫最近那條根前十幾格——門口的土伯要你自己過；你落後六格牠就停下等。說不用，之後回地縫面向牠選「帶我去」。到第一條若木之根以前，小地圖邊上有個金黃三角指著領頭的黃獸，大地圖上是一個金黃的光點。跟著帶路的走（在牠十二格內）時，紙背的兇物都退開、不撲不衝不纏，只有你先動手打的還會還手。',
@@ -166,7 +174,7 @@
   const SUBS = [
     { zh: '下去與看見', en: 'Going down and seeing', ja: '下りる・見る', a: ['下去 地縫 看見 照明', 'going down rift seeing light', '下りる 裂け目 見る 明かり'], k: ['紙背', '紙背的燈帽', '低頭看紙與指路', '黃獸', '明與網目'] },
     { zh: '紙背的生靈', en: 'Creatures below', ja: '紙の裏の生き物', a: ['地下的生物 怪物 敵人', 'monsters creatures enemies', 'モンスター 生き物 敵'], k: ['土伯', '紙背的生靈'] },
-    { zh: '紙背的生計', en: 'Living below', ja: '紙の裏の暮らし', a: ['吃的 食物 採集 生活', 'food gathering living', '食べ物 採集 暮らし'], k: ['紙背的生計', '螢囊', '若木之根'] },
+    { zh: '紙背的生計', en: 'Living below', ja: '紙の裏の暮らし', a: ['吃的 食物 採集 生活', 'food gathering living', '食べ物 採集 暮らし'], k: ['紙背的生計', '借墨', '螢囊', '若木之根'] },
     { zh: '四維與幽都的人', en: 'The cords and the people of Youdu', ja: '四維と幽都の人', a: ['主線 任務 繫維 交情', 'main quest cords trust', 'メインクエスト 結び目 交情'], k: ['根下的人', '四維', '長明株', '噎鳴與交情'] },
     { zh: '四凶', en: 'The Four Fiends', ja: '四凶', a: ['魔王 大魔王 頭目 首領 BOSS', 'boss bosses fiends', 'ボス 魔王'], k: ['窮奇', '檮杌', '饕餮', '渾敦'] },
     { zh: '翻紙與結局', en: 'The turning and the endings', ja: '紙の翻りと結末', a: ['結局 結尾 破關 最後一戰', 'ending final battle', 'エンディング 最終決戦'], k: ['守紙', '結局'] },
@@ -174,15 +182,15 @@
   // 紙背這一段的相近詞（v0.9.188／v0.10.106：本體的 HELP_SYN 照同一個寫法，Help.rings() 在第二章插進去以後一起用）：一組是同一件事的幾種說法，第一個是生存之道用的詞；中文日文空白隔開，英文逗號隔開。
   //   不寫后土、句龍、共工之子：識破以前檢索也不能把「土正」與「后土」連起來（〈一百九十五〉；說明裡的名字在 .hou-name 裡照識破了沒有換）
   const SYN = {
-    zh: ['紙背 背面 紙的背面 地下 地底 幽都 第二章', '紙背的燈帽 燈帽 頭燈 帽燈', '低頭看紙 看紙 低頭 墨痕 指路 迷路', '黃獸 黃狗 帶路 嚮導', '土伯 守結 手印',
+    zh: ['紙背 背面 紙的背面 地下 地底 幽都 第二章', '紙背的燈帽 燈帽 頭燈 帽燈', '低頭看紙 看紙 低頭 墨痕 指路 迷路', '借墨 借 欠 還墨 借東西 賒', '黃獸 黃狗 帶路 嚮導', '土伯 守結 手印',
       '螢囊 螢火蟲 螢火', '若木之根 若木 根路 樹根', '紙背的生計 菌 苔 朽', '明與網目 網目 瞬移 以光為記', '紙背的生靈 拓 蠹 玄虎 玄鳥', '根下的人 土正 根下',
       '四維 繫維 四角 結繩', '長明株 長明', '噎鳴與交情 噎鳴 交情 好感 友情 信任', '四凶 窮奇 檮杌 饕餮 渾敦 凶獸', '守紙 剪繩 頂住 說動 翻紙', '結局 結尾 破關 通關 最後一戰'],
-    en: ['the back of the paper, back of the paper, underground, below, underside', 'the lamp hat below, lamp hat, headlamp, head lamp', 'looking down, look down, directions, ink marks, lost',
+    en: ['the back of the paper, back of the paper, underground, below, underside', 'the lamp hat below, lamp hat, headlamp, head lamp', 'looking down, look down, directions, ink marks, lost', 'borrowed ink, borrow, borrowing, debt, owe, pay back',
       'the yellow beasts, yellow beast, guide', 'tubo, knot guardian', 'firefly bag, fireflies, firefly', 'ruomu roots, ruomu, roots, root paths', 'living below, mushrooms, mushroom, moss',
       'light-marks and the net, light-marks, the net, teleport, warp', 'creatures of the corners, corner creatures', 'the one under the roots, tuzheng', 'the four cords, cords, cord, knots, knot',
       'ever-bright trees, ever-bright, everbright', 'yeming and trust, yeming, trust, friendship', 'four fiends, qiongqi, taowu, taotie, hundun, fiends, fiend', 'holding the paper, cut the rope, persuade',
       'endings, ending, final battle, last battle'],
-    ja: ['紙の裏 裏 地下 地底 幽都 第二章', '紙の裏の灯の帽子 灯の帽子 ヘッドランプ', '紙を見下ろす 見下ろす 道案内 墨痕 迷う', '黄獣 案内', '土伯', '蛍嚢 蛍 ホタル',
+    ja: ['紙の裏 裏 地下 地底 幽都 第二章', '紙の裏の灯の帽子 灯の帽子 ヘッドランプ', '紙を見下ろす 見下ろす 道案内 墨痕 迷う', '墨を借りる 借りる 借り 返す', '黄獣 案内', '土伯', '蛍嚢 蛍 ホタル',
       '若木の根 若木 根の道', '紙の裏の暮らし 暮らし 菌 苔', '明と網目 網目 テレポート ワープ', '四隅の生き物 生き物', '根の下の人 土正', '四維 結び目 結ぶ', '長明株',
       '噎鳴と交情 噎鳴 交情 信頼 友情', '四凶 窮奇 檮杌 饕餮 渾敦', '紙を守る 守る 説得', '結末 エンディング 最終決戦'],
   };
