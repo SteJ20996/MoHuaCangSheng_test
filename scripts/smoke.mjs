@@ -12711,6 +12711,7 @@ try {
     for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) if (F.get(-(X + dx), Y + dy) !== '罅') up(dx, dy, '土');   // 先清成一片土，只擺要量的
     up(2, 0, '麻'); up(-3, 0, '林'); up(0, 5, '花'); up(7, 0, '麻'); up(3, 3, '石'); up(-2, 2, '田'); up(1, -3, '磚'); up(-1, 3, '水'); C.inkSig = '';
     up(0, -4, '竹'); F.setYoung(-X, Y - 4, '土', 180); C.inkSig = '';   // v0.10.134 剛種下、還沒長好的不借
+    C.mode = 'first'; out.webOnly = T().length; C.mode = 'full'; C.inkSig = '';   // 正式服的網頁只放第二章頭一段（ch2Mode first），那裡不開借墨；其餘照全開量（Steam 版、測試服）
     out.see = T().map(t => t.ch).sort().join(''); const cun0 = g.cunAt; g.cunAt = (x, y, W) => (W === F && x === -(X + 2) ? 0 : -1); C.inkSig = ''; out.vil = T().map(t => t.ch).sort().join(''); g.cunAt = cun0; C.inkSig = '';
     const hat = p.worn['帽']; p.worn['帽'] = null; out.dark = g.hasLight() ? null : T().length; p.worn['帽'] = hat; C.inkSig = '';
     // 真的按鍵：T 低頭、方向鍵換一處（人不動）、按住 E 借；一直按著只借一筆
@@ -12742,7 +12743,7 @@ try {
     C.look = null; open(); const pr = window.TOUCH && TOUCH.pref; if (window.TOUCH) TOUCH.pref = () => true; out.touchMsg = C.lookMsg(); if (window.TOUCH) TOUCH.pref = pr; const tm = by('麻'); out.tap = C.lookClick(tm.x, tm.y); out.tapOff = C.lookClick(X - 6, Y - 6); run(1.7); out.tapped = I.loans(C).length; C.look = null;
     return out;
   });
-  ok2('v0.10.133 (user picked “甲甲”): borrowed ink — looking down (T) below, plants above within six tiles (麻棉花果竹木林森) can be borrowed; sea, stone, fields, bricks, plants seven tiles off or on village ground can’t, freshly planted ones that haven’t grown can’t either (v0.10.134), nor can you without a light', r.see === '林花麻'.split('').sort().join('') && r.vil === '林花'.split('').sort().join('') && (r.dark === 0 || r.dark === null), { see: r.see, vil: r.vil, dark: r.dark });
+  ok2('v0.10.133 (user picked “甲甲”): borrowed ink — looking down (T) below, plants above within six tiles (麻棉花果竹木林森) can be borrowed; sea, stone, fields, bricks, plants seven tiles off or on village ground can’t, freshly planted ones that haven’t grown can’t either (v0.10.134), nor can you without a light, nor where only the first stretch of Chapter Two is open (the web page)', r.see === '林花麻'.split('').sort().join('') && r.vil === '林花'.split('').sort().join('') && (r.dark === 0 || r.dark === null) && r.webOnly === 0, { see: r.see, vil: r.vil, dark: r.dark, webOnly: r.webOnly });
   ok2('v0.10.133: real keys — hemp is chosen first, the direction keys hop between plants without walking or lifting your head, E held a second and a half borrows one (2 hemp, 5 stamina, the tile above goes blank) and holding on doesn’t take a second',
     r.first === '麻' && r.left === '林' && r.right === '麻' && r.keys === 0 && r.still && r.early === 0 && r.got.n === 1 && r.got.hemp === 2 && r.got.sta === 95 && r.got.blank === '白' && r.got.next !== '麻' && r.held === 1 && r.action, { first: r.first, left: r.left, right: r.right, keys: r.keys, still: r.still, early: r.early, got: r.got, held: r.held });
   ok2('v0.10.133: while looking down Esc lifts your head (as its hint always said) instead of pausing', r.esc.dir === -1 && !r.esc.paused, r.esc);
