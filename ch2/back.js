@@ -405,6 +405,7 @@
         { const nm = this.named(); if (this.nameSig !== nm && root.CH2_HELP && CH2_HELP.names) { this.nameSig = nm; CH2_HELP.names(nm); } }   // v0.10.44 生存之道裡的名字跟著識破了沒有換
         if (root.CH2_ACH) root.CH2_ACH.tick(this, g, dt);   // v0.10.23 成就「幽都」一組（每一息看一次存檔）
         this.winterTick(dt);   // v0.10.45 立冬倒數（地上、紙背都走）
+        if (root.CH2_INK) root.CH2_INK.tick(this, g, dt);   // v0.10.133 借墨：地上種回去就還清
         this.skyT = (this.skyT || 0) - dt; if (this.skyT <= 0) { this.skyT = 1; this.skyTick(); }   // v0.10.74 地上的天窗（一息看一次）
         if (root.CH2_XIONG && this.back) root.CH2_XIONG.tick(this, g, dt);
         if (root.CH2_HUNDUN && this.back) root.CH2_HUNDUN.tick(this, g, dt);   // v0.10.60 渾敦（囟裡）：照拍子出招   // v0.10.40 四凶（窮奇；v0.10.47 檮杌）、燈帽滅著的時間、還沒做的凶那一道關
@@ -412,7 +413,7 @@
         if (g.under()) {
           const GD = root.CH2_GUIDE, lead = GD && GD.busy(this, 'y');   // v0.10.33 右邊那隻在前頭帶路時，地縫邊只蹲著左邊那隻
           if (!this.backEnts.list.some(e => e.type === '黃獸' && !e.guide)) for (const [x, y] of this.yellowCells().slice(0, lead ? 1 : 2)) if (U.cheb(x, y, p.x, p.y) <= 40) { const sp = this.back.get(x, y) === '罅' ? null : [x, y]; if (sp) this.backEnts.add('黃獸', sp[0], sp[1], { moveT: 2, fx: 0, fy: -1 }); }
-          if (this.look) this.lookTick(dt);
+          if (this.look) { this.lookTick(dt); if (this.look && root.CH2_INK) root.CH2_INK.tickLook(this, g, dt); }   // v0.10.133 借墨
           if (this.wallHits && this.wallHits.length) this.wallTick(dt);   // v0.10.31 打不碎的石壁
           this.tuboTick(dt); this.rootTick();
           this.applyTrees();   // v0.10.12 長明株照地上的天光亮暗
@@ -681,7 +682,7 @@
         const guard = this.backEnts.list.find(e => e.type === '土伯' && e.gate === 'k:' + k.id && U.cheb(e.x, e.y, p.x, p.y) <= 12);
         if (guard && !this.calm()) { g.message(T_('守結的土伯還在，手一碰繩牠就撲過來。先把牠引開，或斃了牠。', 'The Tubo that keeps this knot is still here; touch the cord and it lunges. Draw it off first, or slay it.', '結び目を守る土伯がまだいる。縄に触れたとたん飛びかかってくる。まず引き離すか、倒すかだ。')); if (root.SFX) SFX.fail(); return; }
         const hemp = k.hemp || KNOT_HEMP;
-        if (g.count('麻') < hemp) { g.message(T_((k.slack ? '斷口離得遠，繩要長一截：' : '斷口毛毛的，要把麻搓成繩才接得上：') + '麻 ' + hemp + ' 束（囊裡 ' + g.count('麻') + '）。', (k.slack ? 'The ends are far apart; the rope must be longer: ' : 'The break is frayed; you need to twist hemp into rope to splice it: ') + hemp + ' hemp (you have ' + g.count('麻') + ').', (k.slack ? '切り口が離れていて、縄を長くしないと届かない：' : '切り口がほつれていて、麻を撚って縄にしないと継げない：') + '麻 ' + hemp + ' 束（袋に ' + g.count('麻') + '）。')); if (root.SFX) SFX.fail(); return; }
+        if (g.count('麻') < hemp) { g.message(T_((k.slack ? '斷口離得遠，繩要長一截：' : '斷口毛毛的，要把麻搓成繩才接得上：') + '麻 ' + hemp + ' 束（囊裡 ' + g.count('麻') + '）。', (k.slack ? 'The ends are far apart; the rope must be longer: ' : 'The break is frayed; you need to twist hemp into rope to splice it: ') + hemp + ' hemp (you have ' + g.count('麻') + ').', (k.slack ? '切り口が離れていて、縄を長くしないと届かない：' : '切り口がほつれていて、麻を撚って縄にしないと継げない：') + '麻 ' + hemp + ' 束（袋に ' + g.count('麻') + '）。')); if (root.SFX) SFX.fail(); if (root.CH2_INK) root.CH2_INK.teach(this, g); return; }   // v0.10.133 頭一回麻不夠：教借墨
         if (p.sta < KNOT_STA) { g.message(T_('力有未逮，繫不緊。', 'You haven’t the strength to pull it tight.', '力が足りず、きつく結べない。')); return; }
         g.removeItem('麻', hemp); p.sta = U.r4(p.sta - KNOT_STA); s.knots[k.id] = g.day(); if (k.slack) s.slack = Object.assign(s.slack || {}, { [k.id]: g.day() }); this.back.set(k.x, k.y, '結'); this.applyKnots();   // v0.10.11 東南繫不滿：記在 p.ch2.slack（留給結局）
         g.renderer && (g.renderer.shake = 0.35); if (root.SFX && SFX.fuse) SFX.fuse(); g.fx.push({ type: 'float', x: k.x, y: k.y - 0.6, text: T_('繫', 'tied', '結ぶ'), color: '#f0d696', t: 0, dur: 1.6 });
@@ -930,6 +931,7 @@
         if (daily && !first) { const tm = CAL.term(d0), hou = CAL.houName(tm.k, tm.hou); lines.push(T_('「這一候，地上是『' + hou + '』。」他抬頭看著根。「那是什麼樣子？我只會數，沒見過。」', '“This pentad, up above, is ‘' + hou + '’.” He looks up at the roots. “What does that look like? I can only count it; I’ve never seen it.”', '「この候、表は『' + hou + '』」彼は根を見上げた。「それってどんな様子？ ぼくは数えるだけで、見たことがない」')); }
         if (!first && !y.slip && !this.named()) { y.slip = g.day(); lines.push(T_('「父親不准我說爺爺的事。」他說完，自己先捂住了嘴。', '“Father won’t let me talk about Grandfather.” Having said it, he claps a hand over his own mouth.', '「父さんは、おじいちゃんのことを話しちゃだめだって」言ってから、自分で口を押さえた。')); }   // v0.10.44 說溜嘴（味道，不算線索）
         if (!first && (y.job || 0) >= 1 && !this.named() && this.clue('gen')) lines.push(KEEP(T_('「〈海內經〉那一句，前頭還有半句。」他壓低聲音。「『后土生噎鳴。』后土，就是父親。」他回頭看了根下一眼。「父親不准我在你面前說。」', '“That line in the Classic has a first half.” He lowers his voice. “‘Houtu begat Yeming.’ Houtu is Father.” He glances back under the roots. “Father told me not to say it in front of you.”', '「〈海内経〉のあの一句には、前半がある」彼は声を落とした。「『后土、噎鳴を生む』。后土って、父さんのこと」根の下を振り返った。「父さんは、お前の前で言うなって」')));   // v0.10.44 線索二：后土是噎鳴的父親（〈海內經〉）
+        if (root.CH2_INK && !first) lines.push(...root.CH2_INK.yemingLine(this));   // v0.10.133 欠著地上的墨：他也數著
         if (root.CH2_CORNERS) lines.push(...root.CH2_CORNERS.yemingLines(this, g, daily));   // v0.10.22 地上的潮（到過東南以後）；v0.10.42 斗柄照幽都的年
         const job = JOBS[y.job || 0];
         if (job && this.jobDone(job, y)) {   // 託的事辦好了
@@ -1038,7 +1040,7 @@
               d: T_('斷口要用麻搓成繩接上：麻 ' + hemp + ' 束（囊裡 ' + have + '）。守結的土伯要先引開或斃了。別塊的角要等骨縫上的關開了才到得了：往玄丘的關要等大玄塊尖的東西倒了，往大幽的關要等玄丘塊尖的東西倒了。結遠的話借根路：在若木的根下面向「根」按 E，寫一處你點亮過的若木就到（符紙一張）；在大地圖（按 M）按 G 看紙背的指路。', 'The break must be spliced with rope twisted from hemp: ' + hemp + ' bundles (you have ' + have + '). Draw off or slay the Tubo that keeps the knot first. Corners on another plate can only be reached once the gate in the bone seam opens: the gate to Xuanqiu opens once the thing at Daxuan’s tip has fallen, the gate to Dayou once the thing at Xuanqiu’s tip has. If a knot is far, take the root roads: under a Ruomu root, face the root and press E, then write a Ruomu you lit (one talisman sheet); on the big map (press M), press G for the way-finding on the back of the paper.', '断ち口は麻を撚った縄で継ぐ：麻 ' + hemp + ' 束（袋に ' + have + '）。結びを守る土伯は先に引き離すか倒す。ほかの板の隅は骨の縫い目の関が開いてから行ける：玄丘への関は大玄の先にいるものが倒れたら、大幽への関は玄丘の先にいるものが倒れたら開く。結び目が遠ければ根の道を：若木の根の下で「根」に向いて E を押し、灯した若木の名を書けば着く（符紙一枚）。大きな地図（M で開く）で G を押すと紙の裏の道しるべを見られる。') });
             if (have < hemp) add({ id: 'ch2-hemp', cat: 'main', w: 60, help: '四維',
               t: T_('帶夠麻', 'Bring enough hemp', '麻を十分に持つ'),
-              d: T_('繫一條維要麻 ' + hemp + ' 束，囊裡只有 ' + have + '。地上的「麻」按 E 採，採夠了再下來。', 'Tying a cord takes ' + hemp + ' bundles of hemp and you have ' + have + '. Gather 麻 above with E and come back down with enough.', '維一本に麻 ' + hemp + ' 束が要るが、袋には ' + have + '。表の「麻」を E で採り、そろえてから下りてこよう。') });
+              d: T_('繫一條維要麻 ' + hemp + ' 束，囊裡只有 ' + have + '。地上的「麻」按 E 採，採夠了再下來；或者在若木的根下低頭看紙（按 T），跟地上借。', 'Tying a cord takes ' + hemp + ' bundles of hemp and you have ' + have + '. Gather 麻 above with E and come back down with enough, or look down at the paper under a Ruomu root (press T) and borrow some from above.', '維一本に麻 ' + hemp + ' 束が要るが、袋には ' + have + '。表の「麻」を E で採り、そろえてから下りてこよう。若木の根の下で紙を見下ろし（T で）、表から借りてもよい。') });
           } else if (s.nw && !this.canJoin()) { const L = this.lairOf(0), Q40 = root.CH2_XIONG && root.CH2_XIONG.nextStep(this, g); if (Q40) add(Q40); else if (L) add({ id: 'ch2-lair', cat: 'main', w: 64, at: this.whereText(L.x, L.y), help: '四維',
             t: T_('去塊尖的大廳', 'Go to the great hall at the plate’s tip', '板の先の大広間へ'),
             d: T_('西北繫上以後，這一塊紙繃緊了，卡在塊尖上的東西被擠醒了：三點鐘那頭、靠圓心的大廳。另外三條維在別塊上，骨縫的關卡著，要等那東西倒了才過得去。', 'With the northwest cord tied this plate is taut, and the thing wedged in its tip has been squeezed awake: in the great hall toward three o’clock, near the centre. The other three cords are on other plates; the gates in the bone seams stay jammed until that thing falls.', '北西を結ぶと、この一枚が張り、先に挟まっていたものが押し起こされた。三時の方角、中心寄りの大広間だ。残り三本の維は別の板にあり、骨の縫い目の關はあれが倒れるまで開かない。') }); } if (this.canJoin() && !this.ttHold()) add({ id: 'ch2-join', help: '守紙', cat: 'main', w: 82, at: crack ? this.whereText(crack[0] + 1, crack[1]) : '',
@@ -1088,7 +1090,7 @@
           one('qq', '窮奇', 'Qiongqi', 0, xi.qq); one('tw', '檮杌', 'Taowu', 2, xi.tw); one('tt', '饕餮', 'Taotie', 1, xi.tt);
           if (hd || met.indexOf('渾敦') >= 0) { const n = hd && hd.open ? hd.open.length : 0; rows.push(li('<b>' + T_('渾敦', 'Hundun', '渾敦') + '</b>（' + T_('囟', 'the fontanel', '囟') + '）　' + (hd && hd.done ? T_('七竅都開了，散成了光（第 ' + hd.done + ' 日）', 'all seven openings chiselled; it came apart into light (day ' + hd.done + ')', '七竅をすべて開け、光となって散った（' + hd.done + '日目）') : T_('鑿開了 ' + n + '／7 竅', n + ' of 7 openings chiselled', n + '／7 竅を開けた')))); }
           if (rows.length) h += '</ul><h3>' + T_('四凶', 'The Four Fiends', '四凶') + '</h3><ul>' + rows.join(''); }
-        h += '</ul><h3>' + T_('后土與噎鳴', 'Houtu and Yeming', '后土と噎鳴') + '</h3><ul>';
+        h += '</ul>' + (root.CH2_INK ? root.CH2_INK.journal(this, g) : '') + '<h3>' + T_('后土與噎鳴', 'Houtu and Yeming', '后土と噎鳴') + '</h3><ul>';   // v0.10.133 欠著的墨
         h += li(s.houtu && s.houtu.met ? T_('后土在第一條若木的根下。', 'Houtu stands under the first Ruomu root.', '后土は最初の若木の根の下にいる。') : T_('還沒見過后土。', 'You have not met Houtu yet.', 'まだ后土に会っていない。'));
         if (s.end) h += li(s.end.kind === 'tou' ? T_('透之後：紙背跟著地上的晝夜，地上白天，紙背也透著淡淡的天光；若華長得快一倍。', 'After Through: the back keeps the days above; when it is day up there, faint daylight comes through, and the Ruo flowers grow back twice as fast.', '透ののち：紙の裏は表の昼夜とともにあり、表が昼なら淡い天の光が透る。若華は倍の速さで咲き戻る。')
           : T_('斷之後：縫邊的地維斷了，地縫上下不得。若木的根通著兩面：紙背的根下面向「根」按 E 爬上去，地上點亮過的若木旁按 E 順著根下去。', 'After Severed: the cord at the rift is cut and the rift can’t be climbed. The Ruomu roots join the two sides: under a root on the back, face the root and press E to climb up; above ground, press E beside a Ruomu you lit to climb down.', '断ののち：裂け目の地維は切れ、裂け目は上り下りできない。若木の根が両面をつなぐ。紙の裏では根の下で「根」に向かって E で上がり、表では灯した若木のそばで E を押して根を伝って下りる。'));   // v0.10.16
@@ -1318,7 +1320,7 @@
         }
         if (g.renderer) g.renderer.shake = 0.5; if (root.SFX && SFX.fuse) SFX.fuse();
         g.toast(T_('綱舉目張', 'Lift the headrope', '綱挙がれば目張る'), T_('四條維的繩頭都收到后土手裡。他走到地縫下，握住總繩。王逸注〈天問〉：「維，綱也。」《呂氏春秋·用民》：「壹引其紀，萬目皆起，壹引其綱，萬目皆張。」他一拉，紙開始翻。', 'The ends of all four cords have gathered in Houtu’s hands. He walks to the foot of the rift and grips the headrope. Wang Yi’s note on the Tianwen: “The cords are the headrope.” The Lüshi Chunqiu: “Pull the guide-line once and all the meshes rise; pull the headrope once and all the meshes open.” He pulls, and the paper begins to turn over.', '四本の維の端がみな后土の手に集まった。彼は裂け目の下へ歩み寄り、総縄を握る。王逸の〈天問〉注「維は綱なり」。《呂氏春秋·用民》「壹たび其の紀を引けば、万目皆起こり、壹たび其の綱を引けば、万目皆張る」。彼がひと引きすると、紙がめくれはじめた。'), 14000, { k: 'event', seal: '綱' });
-        g.toast(T_('守紙', 'Hold the paper', '紙を守る'), T_('打：拿著兵器面向后土按 E，打光他的握力，他會鬆手幾息：紙停住、繩不繃，這時才聽得進話。剪：拿刀或劍面向一股繩按 E，翻得慢四分之一，可是那一角的結會鬆開，后土也看在眼裡。頂：面向地縫按住 E，翻得慢一半，一直掉力。四股繩隔一陣就一齊繃緊：先發紅，別站在繩上。說：趁他鬆手，跟他說話。土伯會一波一波來攔。不做事，紙就一直翻上去。', 'Strike: weapon in hand, face Houtu and press E; beat down his grip and he lets go for a few seconds: the paper stops, the strands go slack, and only then will he listen. Cut: hold a blade, face a strand and press E; the turning slows by a quarter, but that corner’s knot comes loose, and Houtu sees it. Brace: face the rift and hold E; the turning slows by half while your stamina drains. Every so often all four strands snap taut together: they glow red first, so don’t stand on them. Speak: while he has let go, talk to him. Tubo will come in waves to stop you. Do nothing, and the paper keeps turning.', '打つ：武器を持って后土に向かい E。握る力を打ち尽くせば、彼は数秒手を離す。紙は止まり、縄はゆるむ。そのときだけ話を聞く。切る：刀か剣を持って縄のひと筋に向かい E。めくれが四分の一遅くなるが、その隅の結び目がゆるみ、后土も見ている。支える：裂け目に向かって E を押し続ける。めくれが半分になり、力が減り続ける。ときどき四本の縄がいっせいに張る。先に赤くなるから、縄の上に立つな。話す：彼が手を離したすきに話しかける。土伯が波のように止めに来る。何もしなければ、紙はめくれ続ける。'), 18000, { k: 'event', seal: '守' });
+        g.toast(T_('守紙', 'Hold the paper', '紙を守る'), T_('打：拿著兵器面向后土按 E，打光他的握力，他會鬆手幾息：紙停住、繩不繃，這時才聽得進話。剪：拿刀或劍面向一股繩按 E，翻得慢四分之一，可是那一角的結會鬆開，后土也看在眼裡。頂：面向地縫按住 E，翻得慢一半，一直掉力。四股繩隔一陣就一齊繃緊：先發紅，別站在繩上。說：趁他鬆手，跟他說話。土伯會一波一波來攔。不做事，紙就一直翻上去。', 'Strike: weapon in hand, face Houtu and press E; beat down his grip and he lets go for a few seconds: the paper stops, the strands go slack, and only then will he listen. Cut: hold a blade, face a strand and press E; the turning slows by a quarter, but that corner’s knot comes loose, and Houtu sees it. Brace: face the rift and hold E; the turning slows by half while your stamina drains. Every so often all four strands snap taut together: they glow red first, so don’t stand on them. Speak: while he has let go, talk to him. Tubo will come in waves to stop you. Do nothing, and the paper keeps turning.', '打つ：武器を持って后土に向かい E。握る力を打ち尽くせば、彼は数秒手を離す。紙は止まり、縄はゆるむ。そのときだけ話を聞く。切る：刀か剣を持って縄のひと筋に向かい E。めくれが四分の一遅くなるが、その隅の結び目がゆるみ、后土も見ている。支える：裂け目に向かって E を押し続ける。めくれが半分になり、力が減り続ける。ときどき四本の縄がいっせいに張る。先に赤くなるから、縄の上に立つな。話す：彼が手を離したすきに話しかける。土伯が波のように止めに来る。何もしなければ、紙はめくれ続ける。') + (root.CH2_INK ? root.CH2_INK.flipLine(this) : ''), 18000, { k: 'event', seal: '守' });   // v0.10.133 欠著的墨：紙薄了幾處
         if (g.save) g.save();
       },
       flipGather() {   // 后土握總繩、噎鳴在旁邊：都走到地縫下
@@ -1344,7 +1346,7 @@
         if (stag) { f.stag = Math.max(0, U.r4(f.stag - dt)); if (!f.stag) { f.grip = BOUT.grip; f.hits = 0; f.snapT = BOUT.snap[0]; g.message(T_('后土又握緊了總繩。紙又翻了起來。', 'Houtu grips the headrope again. The paper starts to turn again.', '后土がまた総縄を握りしめた。紙がまた翻りはじめる。')); } }   // v0.10.45 鬆手：紙不翻、繩不繃
         else {
           f.grip = Math.min(BOUT.grip, U.r4(f.grip + BOUT.regen * dt));   // 不打，握力慢慢回來
-          f.p = Math.min(1, U.r4(f.p + Math.max(0, 1 - FLIP.cutK * ncut) * (brace ? FLIP.braceK : 1) * (root.CH2_KIN ? root.CH2_KIN.propK(this) : 1) / FLIP.secs * dt));   // v0.10.18 地縫旁的撐
+          f.p = Math.min(1, U.r4(f.p + Math.max(0, 1 - FLIP.cutK * ncut) * (brace ? FLIP.braceK : 1) * (root.CH2_KIN ? root.CH2_KIN.propK(this) : 1) * (root.CH2_INK ? root.CH2_INK.flipK(this) : 1) / FLIP.secs * dt));   // v0.10.18 地縫旁的撐；v0.10.133 欠著的墨每筆快半成
           this.snapTick(dt);
         }
         f.waveT = U.r4((f.waveT || 0) - dt); if (f.waveT <= 0) { f.waveT = U.r4(FLIP.wave[0] + Math.random() * (FLIP.wave[1] - FLIP.wave[0])); this.flipWave(); }
@@ -1666,6 +1668,13 @@
         }
       },
       lookK() { return this.look ? U.smoothstep(0, 1, this.look.s) : 0; },
+      // v0.10.133 借墨（ch2/ink.js；〈二百九十一〉）：game.js、render.js 問這幾個
+      lookKey(ev, dir) { return !!root.CH2_INK && root.CH2_INK.key(this, g, ev, dir); },
+      lookClick(x, y) { return !!root.CH2_INK && g.under() && root.CH2_INK.click(this, g, x, y); },
+      lookMsg() { return root.CH2_INK ? root.CH2_INK.msg(this, g) : null; },
+      drawLook(R, ox, oy, k) { if (root.CH2_INK) root.CH2_INK.draw(this, g, R, ox, oy, k); },
+      drawOwed(R, ox, oy, x0, x1, y0, y1) { if (root.CH2_INK) root.CH2_INK.drawOwed(this, g, R, ox, oy, x0, x1, y0, y1); },
+      blankMsg(x, y) { return root.CH2_INK && !g.under() ? root.CH2_INK.blankMsg(this, x, y) : ''; },
       // ---------- 土伯（v0.10.4；〈招魂〉「土伯九約，其角觺觺些。敦脄血拇，逐人駓駓些」）：守若木的根門，追光，血手印，九屈；v0.10.51 起逐人駓駓（越追越快），不再直線狂奔 ----------
       tuboTick(dt) {   // 走到某處若木的根門三十二格內，門口沒有土伯（也沒斃過）就生一隻
         const p = g.player, s = this.st(), dead = s.tubo || {}, B = this.back;

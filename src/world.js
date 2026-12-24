@@ -1079,6 +1079,7 @@
         const x = px + Math.floor(rng() * 56) - 28, y = py + Math.floor(rng() * 56) - 28;
         const k = U.key(x, y);
         if (!this.diff.has(k)) continue;            // 只有被改動過的格子才會"演替"，底稿本身是穩定的
+        if (this.lent && this.lent.has(k)) continue;   // v0.10.133 從紙背借走的墨（ch2/ink.js）：還了才長回來
         const ch = this.diff.get(k);
         if (ch === '土') {
           if (rng() < 0.35 && this.countAround(x, y, '草木林森田竹花果棉') >= 1) this.set(x, y, '草');

@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.132';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.133';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -6424,7 +6424,7 @@
     // v0.9.204 三座村（使用者定「一種三個」，docs/DAILY.md〈二百八十〉）：本島那座是 0，外面的照 world.cuns 的 idx（1、2）
     cunVils(W) { const w = W || this.world, out = [], home = w.places && w.places.find(o => o.id === 'cun'); if (home) out.push({ i: 0, pl: home, x: home.x + 3, y: home.y + 3 }); for (const pl of w.cuns || []) out.push({ i: pl.idx, pl, x: pl.x + 3, y: pl.y + 3 }); return out; }
     cunWell(i) { const v = this.cunVils().find(o => o.i === (i || 0)); return v ? { x: v.x, y: v.y, pl: v.pl, i: v.i } : null; }   // 村井在村（七乘七）正中
-    cunAt(x, y) { for (const v of this.cunVils()) if (U.dist(x, y, v.x, v.y) <= CUN_R) return v.i; return -1; }   // 這一格在哪座村的村地（村井方圓 CUN_R 格），都不在是 -1
+    cunAt(x, y, W) { for (const v of this.cunVils(W)) if (U.dist(x, y, v.x, v.y) <= CUN_R) return v.i; return -1; }   // 這一格在哪座村的村地（村井方圓 CUN_R 格），都不在是 -1
     inCun(x, y, i) { if (i === undefined) return this.cunAt(x, y) >= 0; const c = this.cunWell(i); return !!c && U.dist(x, y, c.x, c.y) <= CUN_R; }
     cunDoorOf(x, y) { for (const v of this.cunVils()) { const pl = v.pl, row = pl.template && pl.template[y - pl.y]; if (row && Array.from(row)[x - pl.x] === '門') return v.i; } return -1; }   // 哪座村原本的門（模板上的四扇）
     cunDoorAt(x, y) { return this.cunDoorOf(x, y) >= 0; }
@@ -8447,7 +8447,7 @@
         if (ev.code === 'Escape' && this.mapPick && !$('map').classList.contains('hidden')) { this.mapPickClear(); ev.preventDefault(); return; }   // v0.9.203 選著遁門：Esc 先不遁
         if (ev.code === 'Escape') {
           const open = ['help', 'map', 'journal', 'craft'].filter(id => !$(id).classList.contains('hidden'));
-          if (open.length) open.forEach(id => $(id).classList.add('hidden')); else this.togglePause();
+          if (open.length) open.forEach(id => $(id).classList.add('hidden')); else if (this.ch2 && this.ch2.look && this.ch2.look.dir > 0) this.ch2.lookDown(); else this.togglePause();   // v0.10.133 低頭看紙時 Esc 是抬頭（說明一直這樣寫，原本卻是暫停）
           ev.preventDefault(); return;
         }
         if (ev.code === 'KeyH') { $('help').classList.toggle('hidden'); ev.preventDefault(); return; }
@@ -8469,6 +8469,7 @@
           return;
         }
         if (!$('journal').classList.contains('hidden')) return;
+        if (this.ch2 && this.ch2.look && this.ch2.lookKey && this.ch2.lookKey(ev, DIRS[ev.code])) { ev.preventDefault(); return; }   // v0.10.133 借墨：低頭時有得借，方向鍵換一處、按住 E 借
         const p = this.player;
         if (DIRS[ev.code]) { this.keys.add(ev.code); this.stopWalk(); ev.preventDefault(); return; }   // 方向鍵一按，滑鼠點的路就不走了、也不跟了
         if (SHIP_KEYS[ev.code]) { if (p.sailing) { this.keys.add(ev.code); this.stopWalk(); } ev.preventDefault(); return; }
@@ -8499,14 +8500,14 @@
         }
         ev.preventDefault();
       });
-      window.addEventListener('keyup', (ev) => { this.keys.delete(ev.code); if (this.gaze) this.gaze.held.delete(ev.code); });
+      window.addEventListener('keyup', (ev) => { this.keys.delete(ev.code); if (this.gaze) this.gaze.held.delete(ev.code); if (this.ch2 && this.ch2.look && (ev.code === 'KeyE' || ev.code === 'Space')) this.ch2.look.e = false; });
       { const sk = $('sky'), at = (ev) => { const v = window.XIEYI_ROT ? XIEYI_ROT.toView(ev.clientX, ev.clientY) : { x: ev.clientX, y: ev.clientY }; return [v.x, v.y]; };   // 觀星：拖曳轉頭、滾輪遠近、指著星看名字（v0.9.131 照轉過去的畫面座標）
         sk.addEventListener('mousedown', (ev) => { if (!this.gaze) return; this.gaze.drag = at(ev); this.gaze.mouse = at(ev); sk.classList.add('drag'); ev.preventDefault(); });
         window.addEventListener('mousemove', (ev) => { const g = this.gaze; if (!g) return; g.mouse = at(ev); if (g.drag && this.sky && this.sky.F) { const k = (this.renderer.dpr || 1) / this.sky.F, m = g.mouse; g.az -= (m[0] - g.drag[0]) * k; g.alt = Math.max(GAZE_ALT_MIN, Math.min(GAZE_ALT_MAX, g.alt + (m[1] - g.drag[1]) * k)); g.drag = at(ev); } });
         window.addEventListener('mouseup', () => { if (this.gaze) this.gaze.drag = null; sk.classList.remove('drag'); });
         sk.addEventListener('wheel', (ev) => { if (!this.gaze) return; this.gazeZoom(ev.deltaY < 0 ? 1 : -1); ev.preventDefault(); }, { passive: false });
         sk.addEventListener('contextmenu', (ev) => ev.preventDefault()); }
-      window.addEventListener('blur', () => this.keys.clear());
+      window.addEventListener('blur', () => { this.keys.clear(); if (this.ch2 && this.ch2.look) this.ch2.look.e = false; });
       const cv = $('world');
       cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
       cv.addEventListener('mousedown', (ev) => {
@@ -8516,6 +8517,7 @@
         let ent = null, bd = 0.75;   // 點到會動的生靈（照牠畫在哪裡算，魄摸不著不算）
         for (const e of this.ents.list) { if (e.type === '魄') continue; const big = e.type === '牛', bx = big ? e.bx / 2 : 0, by = big ? e.by / 2 : 0, dd = Math.hypot(e.rx - bx + 0.5 - fx, e.ry - by + 0.5 - fy) - (big ? 0.5 : 0); if (dd < bd) { bd = dd; ent = e; } }   // 野牛照身子的中間算，兩格都點得到
         const wx = ent ? ent.x : Math.floor(fx), wy = ent ? ent.y : Math.floor(fy), d = U.cheb(wx, wy, p.x, p.y);
+        if (this.ch2 && this.ch2.look && this.ch2.lookClick && this.ch2.lookClick(Math.floor(fx), Math.floor(fy))) return;   // v0.10.133 借墨：點到描著圈的那一格就借
         if (d === 0) return;
         if (ent && d > 1 && this.geClick(ent)) return;   // 拿著戈點兩、三格外一直線上的獸：轉過去直接搆（v0.9.28）
         if (d > 1) { this.walkTo(wx, wy, ent); return; }   // 點遠處：空地就走上去（v0.7.1），其餘走到它旁邊、面向它；點生靈就跟著（v0.6.6）
@@ -9194,7 +9196,7 @@
       else if (ch === '田' && hs && ((ITEMS[hs.n] || {}).seed || hs.n === '灰')) { const it = ITEMS[hs.n], why = it.seed ? this.sowWhy(it.seed, t.x, t.y) : ''; s = tr('田 · 地力 ', 'Field · fertility ', '田 · 地力 ') + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + (it.seed ? (why ? ' · <i>' + why + '</i>' : tr(' · <kbd>F</kbd> 下種「' + it.seed + '」', ' · <kbd>F</kbd> sow ' + tn(it.seed), ' · <kbd>F</kbd> 「' + tn(it.seed) + '」を蒔く')) : tr(' · <kbd>F</kbd> 撒灰（地力 +1）', ' · <kbd>F</kbd> spread ash (fertility +1)', ' · <kbd>F</kbd> 灰をまく（地力 +1）')); }
       else if (ch === '偶') { const days = w.scareDays(t.x, t.y); s = tr('稻草人 · 還能守 ' + Math.ceil(days) + ' 天', 'Scarecrow · guards for ' + EN.pl(Math.ceil(days), 'more day'), '案山子 · あと ' + Math.ceil(days) + ' 日守れる') + (hs && hs.n === '偶' ? tr(' · <kbd>F</kbd> 續', ' · <kbd>F</kbd> renew', ' · <kbd>F</kbd> 延ばす') : '') + tr(' · <kbd>E</kbd> 拆下（重放重計）', ' · <kbd>E</kbd> take it down (the count restarts when replaced)', ' · <kbd>E</kbd> 取り外す（置き直すと数え直し）'); }
       else {
-        s = tr('面前：', 'Facing: ', '正面：') + (ch === '白' ? tr('白紙', 'blank paper', '白紙') : EN.on ? '<b>' + tnT(ch) + '</b>' + (tnT(ch) !== ch ? ' (<span data-han>' + ch + '</span>)' : '') : '<b>' + ch + '</b>') + (ch === '田' ? tr('（地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + '）', ' (fertility ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + ')', '（地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + '）') : '') + (w.isBurning(t.x, t.y) ? tr(' <i class="fire">燃燒中</i>', ' <i class="fire">burning</i>', ' <i class="fire">燃えている</i>') : '') + ((ch === '灶' || ch === '鼎') ? (w.stoveLit(t.x, t.y) ? tr(' <i class="fire">火旺 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>', ' <i class="fire">blazing, ' + EN.pl(Math.round(w.stoveFuel(t.x, t.y)), 'second') + '</i>', ' <i class="fire">火が強い ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 秒</i>') : tr(' <i>冷的，先添柴</i>', ' <i>cold; add fuel first</i>', ' <i>冷えている。まず薪をくべよう</i>')) : '');
+        s = tr('面前：', 'Facing: ', '正面：') + (ch === '白' ? tr('白紙', 'blank paper', '白紙') + (this.ch2 && this.ch2.blankMsg ? this.ch2.blankMsg(t.x, t.y) : '') : EN.on ? '<b>' + tnT(ch) + '</b>' + (tnT(ch) !== ch ? ' (<span data-han>' + ch + '</span>)' : '') : '<b>' + ch + '</b>') + (ch === '田' ? tr('（地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + '）', ' (fertility ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + ')', '（地力 ' + w.fertOf(t.x, t.y) + '/' + G.FERT_MAX + '）') : '') + (w.isBurning(t.x, t.y) ? tr(' <i class="fire">燃燒中</i>', ' <i class="fire">burning</i>', ' <i class="fire">燃えている</i>') : '') + ((ch === '灶' || ch === '鼎') ? (w.stoveLit(t.x, t.y) ? tr(' <i class="fire">火旺 ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 息</i>', ' <i class="fire">blazing, ' + EN.pl(Math.round(w.stoveFuel(t.x, t.y)), 'second') + '</i>', ' <i class="fire">火が強い ' + Math.round(w.stoveFuel(t.x, t.y)) + ' 秒</i>') : tr(' <i>冷的，先添柴</i>', ' <i>cold; add fuel first</i>', ' <i>冷えている。まず薪をくべよう</i>')) : '');
         const tool = this.heldTool();
         if (hs && hs.n === '玻璃瓶' && (d.fresh || ch === '湯')) s += tr(' · <kbd>E</kbd> 取淡水', ' · <kbd>E</kbd> draw fresh water', ' · <kbd>E</kbd> 真水を汲む');
         else if (hs && hs.n === '玻璃瓶' && d.kind === 'water') s += tr(' · <kbd>E</kbd> 取海水', ' · <kbd>E</kbd> draw seawater', ' · <kbd>E</kbd> 海水を汲む');
@@ -9226,6 +9228,7 @@
       }
       if (this.msgUntil && performance.now() < this.msgUntil) s = this.msgText;
       else if (this.gaze) s = '';   // 觀星時不寫面前是什麼（v0.9.16）
+      else if (this.ch2 && this.ch2.look && this.ch2.lookMsg) { const m = this.ch2.lookMsg(); if (m !== null) s = m; }   // v0.10.133 借墨：低頭時寫選著的是什麼
       if (s !== this.lastMsg) { this.lastMsg = s; const out = window.PAD ? PAD.glyphs(s) : s; $('msg').innerHTML = this.test ? String(out).replace(/Infinity/g, '∞') : out; }   // v0.9.74：手柄是最後用的，<kbd>E</kbd> 換成手柄上的字
     }
     maskName(x) { return this.ch2 && this.ch2.mask ? this.ch2.mask(x) : x; }   // v0.10.44 給人看的字過第二章的假名（沒有第二章就照原樣）

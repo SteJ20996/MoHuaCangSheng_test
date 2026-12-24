@@ -12698,6 +12698,62 @@ try {   // v0.9.212（2026-12-14 使用者：「秋季要不要把樹設計成�
     !r.back.R && r.back.ink === null && r.back.mini === null && r.back.front, r.back);
   await pg.close();
 } catch (e) { checks2.push('CRASH season trees: ' + e.message); }
+// v0.10.133 借墨（ch2/ink.js；使用者選「甲甲」，docs/DAILY.md〈二百九十一〉）
+try {
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 300)));
+  await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.CH2_INK, null, { timeout: 15000 });
+  const r = await pg.evaluate(async () => {
+    const g = XIEYI.game, p = g.player, C = g.ch2, U = window.U, out = {}, K = (type, code, o) => window.dispatchEvent(new KeyboardEvent(type, Object.assign({ code, key: code, bubbles: true, cancelable: true }, o || {})));
+    g.warnEnabled = false; if (g.naming) g.nameOk(0); if (g.warnOpen) g.closeWarn(); const z = g.bossZone('共工');
+    p.x = p.rx = z.x - 3; p.y = p.ry = z.y + 6; p.gongStele = { x: p.x + 3, y: p.y }; g.world.set(p.x + 3, p.y, '碑'); p.key2 = { day: 1 }; p.ch2 = {}; C.noCut = true; C.crackT = 0; C.tick(0.1); p.worn['帽'] = { n: '燈帽', c: 1, fuel: 900 }; C.cross('back');
+    const st = p.ch2, B = C.back, F = g.front, I = window.CH2_INK, T = () => I.targets(C, g); st.lookTip = 1; st.nw = 1; st.been = 1; C.tuboTick = () => {}; g.ents.list = []; g.gazeDanger = () => ''; p.bag = []; p.sta = 100;
+    p.x = p.rx = C.crack('back')[0] + 1; p.y = p.ry = C.crack('back')[1] + 4; const X = p.x, Y = p.y, up = (dx, dy, ch) => F.set(-(X + dx), Y + dy, ch);
+    for (let dy = -9; dy <= 9; dy++) for (let dx = -9; dx <= 9; dx++) if (F.get(-(X + dx), Y + dy) !== '罅') up(dx, dy, '土');   // 先清成一片土，只擺要量的
+    up(2, 0, '麻'); up(-3, 0, '林'); up(0, 5, '花'); up(7, 0, '麻'); up(3, 3, '石'); up(-2, 2, '田'); up(1, -3, '磚'); up(-1, 3, '水'); C.inkSig = '';
+    out.see = T().map(t => t.ch).sort().join(''); const cun0 = g.cunAt; g.cunAt = (x, y, W) => (W === F && x === -(X + 2) ? 0 : -1); C.inkSig = ''; out.vil = T().map(t => t.ch).sort().join(''); g.cunAt = cun0; C.inkSig = '';
+    const hat = p.worn['帽']; p.worn['帽'] = null; out.dark = g.hasLight() ? null : T().length; p.worn['帽'] = hat; C.inkSig = '';
+    // 真的按鍵：T 低頭、方向鍵換一處（人不動）、按住 E 借；一直按著只借一筆
+    const open = () => { if (!C.look) K('keydown', 'KeyT'); K('keyup', 'KeyT'); C.look.s = 1; }, run = (s) => { for (let i = 0; i < Math.round(s / 0.1); i++) { C.lookTick(0.1); if (C.look) I.tickLook(C, g, 0.1); } };
+    open(); out.first = I.selOf(C, g).ch; out.msg = C.lookMsg(); K('keydown', 'KeyA'); K('keyup', 'KeyA'); out.left = I.selOf(C, g).ch; out.keys = g.keys.size; out.still = p.x === X && p.y === Y && !!C.look;
+    C.look.steps = {}; K('keydown', 'KeyD'); K('keyup', 'KeyD'); out.right = I.selOf(C, g).ch;
+    K('keydown', 'KeyE'); run(1.2); out.early = I.loans(C).length; run(0.5); out.got = { n: I.loans(C).length, hemp: g.count('麻'), sta: Math.round(p.sta), blank: F.get(-(X + 2), Y), next: I.selOf(C, g).ch }; run(4); out.held = I.loans(C).length; K('keyup', 'KeyE'); out.action = !g.action;
+    // Esc 抬頭、不暫停；說的話
+    K('keydown', 'Escape'); K('keyup', 'Escape'); out.esc = { dir: C.look && C.look.dir, paused: !!g.userPaused }; C.look = null;
+    out.flip1 = I.flipK(C); out.yem = I.yemingLine(C).join(''); out.line = I.flipLine(C); out.journal = I.journal(C, g);
+    // 滿三筆不能再借；囊滿、沒力不借
+    open(); const by = (ch) => T().find(t => t.ch === ch && !t.owe); p.sta = 3; out.weak = I.block(C, g, by('林')); p.sta = 100; const add0 = g.canAdd; g.canAdd = () => false; out.full = I.block(C, g, by('林')); g.canAdd = add0;
+    I.borrow(C, g, by('林')); I.borrow(C, g, by('花')); up(4, 0, '麻'); C.inkSig = ''; out.three = { n: I.loans(C).length, why: I.block(C, g, by('麻')), did: I.borrow(C, g, by('麻')), wood: g.count('木'), flower: g.count('花'), flip: I.flipK(C) };
+    // 存讀：欠的跟著存檔；讀回來地上那張紙記得（白紙不寫回），別的白紙照舊寫回
+    const save = JSON.parse(JSON.stringify(p.ch2.loan)); out.saved = save.length === 3 && save.every(l => 'x' in l && 'y' in l && l.ch && l.day); F.lent = null; C.inkT = 0; I.tick(C, g, 0.1); out.lent = F.lent && F.lent.size;
+    const t0 = F.time, ctl = [-(X - 5), Y - 5], cb = F.base(ctl[0], ctl[1]); F.set(ctl[0], ctl[1], '白'); let n = 0; const rb = F.rewriteBlank; let asked = new Set(); F.rewriteBlank = (x, y) => { asked.add(x + ',' + y); return rb.call(F, x, y); };
+    for (; n < 9000 && !asked.has(ctl[0] + ',' + ctl[1]); n++) F.tick(0.5, -X + 14, Y); F.rewriteBlank = rb; F.time = t0;
+    out.regrow = { ctl: asked.has(ctl[0] + ',' + ctl[1]), lent: I.loans(C).every(l => F.get(l.x, l.y) === '白' && !asked.has(l.x + ',' + l.y)), n };
+    // 還：料不夠不收；交回一樣多，那一格寫回來
+    C.inkSig = ''; const owe = (ch) => T().find(t => t.owe && t.ch === ch); g.removeItem('麻', 1); out.lack = I.block(C, g, owe('麻')); g.addItem('麻', 1); open(); C.look.sel = owe('麻'); C.look.k = 0; C.look.latch = false; out.oweMsg = C.lookMsg(); K('keydown', 'KeyE'); run(1.7); K('keyup', 'KeyE');
+    out.back = { n: I.loans(C).length, hemp: g.count('麻'), cell: F.get(-(X + 2), Y) }; C.look = null;
+    // 在地上種回去：林種一棵木就算、種錯的不算；面前那一行寫明
+    const l0 = I.loans(C).find(l => l.ch === '林'), l1 = I.loans(C).find(l => l.ch === '花'); C.switchTo('front', l0.x + 1, l0.y); g.ents.list = []; out.blank = C.blankMsg(l0.x, l0.y); F.set(l1.x, l1.y, '草'); C.inkT = 0; I.tick(C, g, 0.1); out.wrong = I.loans(C).length; F.set(l0.x, l0.y, '木'); F.set(l1.x, l1.y, '花'); C.inkT = 0; I.tick(C, g, 0.1); out.planted = { n: I.loans(C).length, key: 'loan' in p.ch2, lent: F.lent.size, flip: I.flipK(C) };
+    // 頭一回麻不夠才教、只教一回；紙正在翻不能借
+    C.switchTo('back', X, Y); g.ents.list = []; const said = [], to = g.toast; g.toast = (a, b) => { said.push(a + '｜' + b); }; const kn = Object.assign({}, B.knots[0], {}); p.bag = []; delete st.inkTip; C.tieKnot(kn); C.tieKnot(kn); g.toast = to; out.teach = { n: said.length, t: said[0] || '' };
+    const fl = C.flipping; C.flipping = () => true; C.inkSig = ''; out.turning = I.block(C, g, by('林') || by('麻')); C.flipping = fl;
+    out.all = [out.msg, out.yem, out.line, out.journal, out.teach.t, out.blank].join('') + CH2_HELP.ENTRIES.find(e => e.t[0] === '借墨').b.join('');
+    // 觸控：點描著圈的那一格就借、不必按住；提示列改說「點」
+    C.look = null; open(); const pr = window.TOUCH && TOUCH.pref; if (window.TOUCH) TOUCH.pref = () => true; out.touchMsg = C.lookMsg(); if (window.TOUCH) TOUCH.pref = pr; const tm = by('麻'); out.tap = C.lookClick(tm.x, tm.y); out.tapOff = C.lookClick(X - 6, Y - 6); run(1.7); out.tapped = I.loans(C).length; C.look = null;
+    return out;
+  });
+  ok2('v0.10.133 (user picked “甲甲”): borrowed ink — looking down (T) below, plants above within six tiles (麻棉花果竹木林森) can be borrowed; sea, stone, fields, bricks, plants seven tiles off or on village ground can’t, nor can you without a light', r.see === '林花麻'.split('').sort().join('') && r.vil === '林花'.split('').sort().join('') && (r.dark === 0 || r.dark === null), { see: r.see, vil: r.vil, dark: r.dark });
+  ok2('v0.10.133: real keys — hemp is chosen first, the direction keys hop between plants without walking or lifting your head, E held a second and a half borrows one (2 hemp, 5 stamina, the tile above goes blank) and holding on doesn’t take a second',
+    r.first === '麻' && r.left === '林' && r.right === '麻' && r.keys === 0 && r.still && r.early === 0 && r.got.n === 1 && r.got.hemp === 2 && r.got.sta === 95 && r.got.blank === '白' && r.got.next !== '麻' && r.held === 1 && r.action, { first: r.first, left: r.left, right: r.right, keys: r.keys, still: r.still, early: r.early, got: r.got, held: r.held });
+  ok2('v0.10.133: while looking down Esc lifts your head (as its hint always said) instead of pausing', r.esc.dir === -1 && !r.esc.paused, r.esc);
+  ok2('v0.10.133: three debts at most, no borrowing with a full bag, no strength, or while the paper is turning', r.three.n === 3 && r.three.did === false && /三筆/.test(r.three.why) && r.three.wood === 2 && r.three.flower === 1 && /囊滿/.test(r.full) && /力/.test(r.weak) && /正在翻/.test(r.turning), { three: r.three, full: r.full, weak: r.weak, turning: r.turning });
+  ok2('v0.10.133: debts are saved; a borrowed tile stays blank until it is paid back, while other blank paper is still written back in time', r.saved && r.lent === 3 && r.regrow.ctl && r.regrow.lent, { saved: r.saved, lent: r.lent, regrow: r.regrow });
+  ok2('v0.10.133: paying back — hand over as much as you took (short, and it says how much is missing) and the plant is back above; or plant the same thing there above ground (one tree pays for a grove, something else doesn’t count)',
+    /還差/.test(r.lack) && r.back.n === 2 && r.back.hemp === 0 && r.back.cell === '麻' && r.wrong === 2 && /種一棵木/.test(r.blank) && r.planted.n === 0 && !r.planted.key && r.planted.lent === 0 && r.planted.flip === 1, { lack: r.lack, back: r.back, wrong: r.wrong, blank: r.blank, planted: r.planted });
+  ok2('v0.10.133: each debt makes the paper turn 5% faster at the last stand, and Yeming and the journal keep count', r.flip1 === 1.05 && r.three.flip === 1.15 && /欠上頭一筆/.test(r.yem) && /薄了一處/.test(r.line) && /「麻」/.test(r.journal) && /第 \d+ 日/.test(r.journal), { flip: [r.flip1, r.three.flip], yem: r.yem, line: r.line.slice(0, 30), journal: r.journal.slice(0, 80) });
+  ok2('v0.10.133: the yellow beasts teach it the first time you lack hemp for a cord, once only; nothing about borrowing says whose son he is', r.teach.n === 1 && /低頭看紙（按 T）/.test(r.teach.t) && /損有餘而補不足/.test(r.teach.t) && !/句龍|共工之子|共工的兒子/.test(r.all), { n: r.teach.n, t: r.teach.t.slice(0, 60) });
+  ok2('v0.10.133: on touch you just tap a ringed tile (the line says so); tapping elsewhere borrows nothing', /點描著金圈/.test(r.touchMsg) && !/<kbd>/.test(r.touchMsg) && r.tap && !r.tapOff && r.tapped === 1, { msg: r.touchMsg, tap: r.tap, off: r.tapOff, n: r.tapped });
+  await pg.close();
+} catch (e) { checks2.push('CRASH borrowed ink: ' + e.message); }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);
