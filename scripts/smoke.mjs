@@ -6308,7 +6308,10 @@ const result = PART === '2' ? { checks: [], fps: '-', failed: 0 } : await page.e
     const cx = ox + 3, cy = oy; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) paint(cx + dx, cy + dy, dx === -2 && dy === 0 ? '扉' : '籬');
     const fenced = w.fenced(cx, cy), noSpawn = !g.ents.habitat('鹿', cx, cy), beastOut = !g.ents.canStand('鹿', cx + 2, cy) && !g.ents.canStand('鹿', cx - 2, cy), manIn = g.pass(cx - 2, cy) && !g.pass(cx + 2, cy);
     const notRoom = w.passable(cx + 2, cy) && !w.smallHouse(cx, cy) && !g.ents.world.sheltered(cx, cy, '鹿') && !G.DB['籬'].opaque && w.clear(cx - 4, cy, cx + 4, cy);
-    paint(cx + 2, cy, '草'); w.fenceCache.clear(); paint(cx, cy, '草'); const open = !w.fenced(cx, cy) && g.ents.habitat('鹿', cx, cy);   // v0.10.138 補穩：正中那一格有時被路過的獸踩成別的字，先鋪回草
+    // v0.10.138 補穩：試驗田跟著人站的地方走，機器慢時前面的手柄測試多走幾格，就落到湖裡——水也算圍，拆了一格外面還是不到四百格的一小片，照規矩仍算圍住。先把近處的水與樹鋪成草，看完就放回去
+    const wide = []; for (let y = cy - 13; y <= cy + 13; y++) for (let x = cx - 13; x <= cx + 13; x++) if ('水淼湖木'.indexOf(w.get(x, y)) >= 0) { const k = x + ',' + y; wide.push([k, w.diff.has(k) ? w.diff.get(k) : null]); w.set(x, y, '草'); }
+    paint(cx + 2, cy, '草'); w.fenceCache.clear(); const open = !w.fenced(cx, cy) && g.ents.habitat('鹿', cx, cy);
+    for (const [k, v] of wide) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.fenceCache.clear(); w.roomCache.clear(); w.ver++;
     ok('v0.9.18: a ring of 籬 with a 扉 keeps beasts out (and none spawn inside); you walk through the 扉 but not the 籬; it lets light and sight through and does not count as a house; break the ring and beasts may come back', fenced && noSpawn && beastOut && manIn && notRoom && open, [fenced, noSpawn, beastOut, manIn, notRoom, open]);
     paint(cx + 2, cy, '籬'); const ram1 = g.ents.rammable(cx + 2, cy), h1 = w.hitWall(cx + 2, cy), h2 = w.hitWall(cx + 2, cy);
     ok('v0.9.18: a bull rams a 籬 and breaks it in two blows', ram1 && h1 === 'hit' && h2 === 'broken', [ram1, h1, h2]);
