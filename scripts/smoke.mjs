@@ -870,7 +870,7 @@ const result = await page.evaluate(async () => {
   // 醉果：昏迷六十息、五倍速、周圍照常；醒來飽 +2 愜意 +1 力 −5
   g.addItem('醉果', 1); hold('醉果'); p.food = 50; p.san = 50; p.sta = 50; const t0k = w.time; g.useItem();
   ok('drunk fruit knocks you out', p.knock === 60 && !hidden('knock'));
-  await sleep(1000);
+  await until(() => p.knock < 58, 6000);   // v0.9.218：不等固定的一秒——機器忙時一秒只畫四幀，倒數剛好停在 59（世界也剛好走 1 息）就誤報
   ok('knockout runs the world at the same pace as the countdown', p.knock < 59 && Math.abs((60 - p.knock) - (w.time - t0k)) < 0.3, [p.knock, w.time - t0k]);
   p.food = 50; p.san = 50; p.sta = 50; g.sanAcc = 0; p.knock = 0.1; await until(() => p.knock <= 0, 3000);   // 醒來前重設，免得快慢不同的畫格數影響判定（v0.9.68：每分鐘「鹿呦雀鳴海浪」的計時也歸零，免得剛好在這半息裡 +1）
   ok('waking gives +2 food +1 sanity −5 stamina', hidden('knock') && p.food > 51.7 && p.food <= 52.01 && p.san > 50.8 && p.san <= 51.01 && p.sta > 44.8 && p.sta < 45.6, [p.food, p.san, p.sta]);
@@ -8271,7 +8271,7 @@ try {
       got[k].same = got[k].l1 === raw && got[k].l2 === raw; delete got[k].l1; delete got[k].l2;
       await lp.evaluate(() => document.getElementById('btn-new').click()); got[k].in = await lp.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 20000 }).then(() => true, () => false); await lx.close();
     }
-    ok2('v0.9.218: an autosave in Continue that can’t be carried on here (newer, or unreadable) and isn’t in any slot isn’t overwritten by one press — 落筆 and loading another slot both ask first and say to export it; the second press goes ahead', Object.values(got).every(o => o.same && !o.g1 && !o.g2 && /再按一次照樣讀/.test(o.go) && /蓋掉繼續遊戲/.test(o.btn) && /匯出原文/.test(o.goHint) && /匯出原文/.test(o.hint) && o.in), got);
+    ok2('v0.9.218: an autosave in Continue that can’t be carried on here (newer, or unreadable) and isn’t in any slot isn’t overwritten by one press — 落筆 and loading another slot both ask first and say to export it; the second press goes ahead', Object.values(got).every(o => o.same && !o.g1 && !o.g2 && /再按一次照樣讀/.test(o.go) && /覆蓋第二格與繼續遊戲/.test(o.btn) && /匯出原文/.test(o.goHint) && /匯出原文/.test(o.hint) && o.in), got);
   }
   // v0.9.37：改名《墨畫蒼生》——起始頁、紅印（墨畫在右、蒼生在左）、分頁標題、生存之道；頁面上不再有山海有形
   {
