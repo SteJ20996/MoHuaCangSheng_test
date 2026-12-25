@@ -178,6 +178,7 @@
   }
   function tick(C, g, dt) {
     const h = state(C); if (!h) return;
+    if (pending(C) && run(C).hold > 0) { run(C).hold = U.r4(run(C).hold - dt); if (run(C).hold > 0) return; }   // v0.10.138 第七竅開了：光先亮一會兒，囟頂那一行反字透出來，他才開口
     if (pending(C)) { if (!g.talking && !g.paused && !C.ending && !(root.CH2_END && root.CH2_END.on)) finishTalk(C, g); return; }   // v0.10.80（檢查報告①）鑿完了還沒結：把后土那段話再端出來，按了就是「透」
     if (!active(C)) return;
     const r = run(C); if (r.cd > 0) r.cd = Math.max(0, r.cd - dt);
@@ -232,11 +233,13 @@
     const h = state(C); h.done = g.day(); h.lit = -1; build(C);
     run(C).pat = null; run(C).flash = null;
     g.message(T_('第七竅開了。渾敦沒有倒下——牠散了，散成一團光，從七個竅裡穿出去。', 'The seventh opening is through. Hundun does not fall — it comes apart, into light, pouring out through the seven openings.', '第七の竅が開いた。渾敦は倒れない——ほどけて光となり、七つの竅から抜けていった。'));
-    finishTalk(C, g);
+    if (C.flipBar) C.flipBar();   // v0.10.138 紙不翻了，上面那一條收起來
+    run(C).hold = root.CH2_VOW ? root.CH2_VOW.READ_HOLD : 0; if (!(run(C).hold > 0)) finishTalk(C, g);   // v0.10.138 接著由 tick() 端出來；這時存了檔、讀回來也一樣
   }
   function finishTalk(C, g) {   // v0.10.80（檢查報告①）后土最後那段話；按了才演「透」。拆出來給 tick() 補：按之前存了檔、讀回來，或說話框沒按就關了
-    g.talk(T_('后土', 'Houtu', '后土'), [T_('他鬆開總繩，看著光從囟裡往上穿出去，很久沒說話。', 'He lets the headrope go and watches the light pour up out of the fontanel. For a long while he says nothing.', '彼は総縄を放し、光が囟から上へ抜けていくのを見つめた。長いあいだ何も言わなかった。'), T_('「……我沒騙你。」', '“…I did not lie to you.”', '「……騙してはいない」')],
-      [{ label: T_('知道了', 'I see', 'わかった'), fn: () => { const at = C.landing('back'); if (at) C.switchTo('back', at[0], at[1]); C.flipOver('tou'); } }]);
+    const open = [T_('他鬆開總繩，看著光從囟裡往上穿出去，很久沒說話。', 'He lets the headrope go and watches the light pour up out of the fontanel. For a long while he says nothing.', '彼は総縄を放し、光が囟から上へ抜けていくのを見つめた。長いあいだ何も言わなかった。'), T_('「……我沒騙你。」', '“…I did not lie to you.”', '「……騙してはいない」')];
+    const end = () => { const at = C.landing('back'); if (at) C.switchTo('back', at[0], at[1]); C.flipOver('tou'); };
+    if (root.CH2_VOW) root.CH2_VOW.hundunTalk(C, g, open, end); else g.talk(T_('后土', 'Houtu', '后土'), open, [{ label: T_('知道了', 'I see', 'わかった'), fn: end }]);   // v0.10.138 那一行字：第一章許的願，從背面讀到
   }
   function reset(C) { const s = st(C); if (s.hundun) { unbuild(C); delete s.hundun; } C._hundun = null; }   // 翻了：回到立冬前三天，渾敦也散了，囟封回去
 
@@ -277,6 +280,7 @@
       if (opened(h).indexOf(i) >= 0) { const g2 = c.createRadialGradient(x, y, 0, x, y, T * 0.9); g2.addColorStop(0, 'rgba(238,242,255,0.9)'); g2.addColorStop(1, 'rgba(238,242,255,0)'); c.fillStyle = g2; c.beginPath(); c.arc(x, y, T * 0.9, 0, Math.PI * 2); c.fill(); R.drawGlyph('光', '#ffffff', x, y, T * 0.7, 0, 0.95); }
       else if (i === h.lit && active(C)) { const a = 0.6 + 0.35 * Math.sin(now * 6); R.drawGlyph('竅', 'rgba(255,214,140,' + a.toFixed(3) + ')', x, y, T * 0.75, 0, 1); if (h.hits) R.drawGlyph(String(h.hits), '#ffd68c', x + T * 0.42, y - T * 0.42, T * 0.36, 0, 0.9); }
     }
+    if (h.done && root.CH2_VOW) root.CH2_VOW.drawLine(C, g, R, cx, cy, T, r.hold > 0 ? U.clamp(1 - r.hold / root.CH2_VOW.READ_HOLD, 0, 1) : 1);   // v0.10.138 囟頂那一行反字
     c.restore();
   }
 

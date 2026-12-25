@@ -312,7 +312,7 @@
     const e0 = ev(C);
     if (e0.swAt && inView(e0.swAt[0], e0.swAt[1], 1) && seen(e0.swAt[0], e0.swAt[1])) {   // 反字：沒讀過是左右反的「銘」，讀過了正過來
       const sx = ox + (e0.swAt[0] + 0.5) * T, sy = oy + (e0.swAt[1] + 0.5) * T;
-      c.save(); c.translate(sx, sy); if (!e0.sw) c.scale(-1, 1); R.drawGlyph('銘', e0.sw ? '#e6dcc4' : '#b8ad98', 0, 0, T * 0.82, 0, 0.9); c.restore();
+      R.drawGlyph('銘', e0.sw ? '#e6dcc4' : '#b8ad98', sx, sy, T * 0.82, 0, 0.9, e0.sw ? 1 : -1);   // v0.10.138 修：drawGlyph 自己定座標，外面的 translate、scale 不算數——原本這個字畫到了畫面左上角、也沒有反
     }
     if (e0.seDrift && !e0.se && C.back.get(e0.seDrift[0], e0.seDrift[1]) === '漂' && inView(e0.seDrift[0], e0.seDrift[1], 1)) {   // 漂來的東西：泥上一點一閃
       const sx = ox + (e0.seDrift[0] + 0.5) * T, sy = oy + (e0.seDrift[1] + 0.5) * T, a = 0.35 + 0.3 * Math.max(0, Math.sin(now * 2.2));
