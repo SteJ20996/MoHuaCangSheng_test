@@ -8260,6 +8260,19 @@ try {
     ok2('v0.9.35: markup inside a save (an imported one, say) is shown as text on the save card, never run', !c.xss && !c.img && /島 #55/.test(c.c5) && /膽氣第 \? 重/.test(c.c5) && /人間/.test(c.c5), { c5: c.c5.slice(0, 80), xss: c.xss });
     await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(3), key(4), key(5)]);
   }
+  { // v0.9.218：「繼續遊戲」裡那一份在這裡接不下去（比這裡新的、讀不出來的），也沒存進任何一格時，落筆、讀別格都要按兩次，說清楚先匯出（原本按一次就蓋掉）
+    const cases = { newer: JSON.stringify({ v: 6, ver: 'v99.0.0', seed: 4, diff: 'normal', world: { time: 1000 }, player: {} }), broken: '{"v":6,"seed":5,"world":{"time":1' }, got = {};
+    for (const [k, raw] of Object.entries(cases)) {
+      const lx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), lp = await lx.newPage(); lp.on('pageerror', (e) => errors.push('live at risk page: ' + e.message));
+      await lp.goto(base, { waitUntil: 'load' }); await lp.waitForFunction(() => document.getElementById('live').textContent, null, { timeout: 15000 });
+      await lp.evaluate((r) => { localStorage.setItem('xieyi.live', r); localStorage.setItem('xieyi.save.v5.2', JSON.stringify({ v: 6, ver: 'v0.9.30', seed: 55, diff: 'normal', world: { time: 1000, gen: 5 }, player: { cour: 0 } })); }, raw);
+      await lp.goto(base, { waitUntil: 'load' }); await lp.waitForFunction(() => document.getElementById('live').textContent, null, { timeout: 15000 });
+      got[k] = await lp.evaluate(() => { const L = () => localStorage.getItem('xieyi.live'), b = document.getElementById('btn-new'), go = document.querySelector('.save-card[data-slot="2"] .save-go'), o = { card: document.getElementById('live').textContent }; go.click(); o.go = go.textContent; o.goHint = document.getElementById('saves-hint').textContent; o.l1 = L(); o.g1 = !!(window.XIEYI && XIEYI.game); b.click(); o.btn = b.textContent; o.hint = document.getElementById('new-hint').textContent; o.l2 = L(); o.g2 = !!(window.XIEYI && XIEYI.game); return o; });
+      got[k].same = got[k].l1 === raw && got[k].l2 === raw; delete got[k].l1; delete got[k].l2;
+      await lp.evaluate(() => document.getElementById('btn-new').click()); got[k].in = await lp.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 20000 }).then(() => true, () => false); await lx.close();
+    }
+    ok2('v0.9.218: an autosave in Continue that can’t be carried on here (newer, or unreadable) and isn’t in any slot isn’t overwritten by one press — 落筆 and loading another slot both ask first and say to export it; the second press goes ahead', Object.values(got).every(o => o.same && !o.g1 && !o.g2 && /再按一次照樣讀/.test(o.go) && /蓋掉繼續遊戲/.test(o.btn) && /匯出原文/.test(o.goHint) && /匯出原文/.test(o.hint) && o.in), got);
+  }
   // v0.9.37：改名《墨畫蒼生》——起始頁、紅印（墨畫在右、蒼生在左）、分頁標題、生存之道；頁面上不再有山海有形
   {
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(100);

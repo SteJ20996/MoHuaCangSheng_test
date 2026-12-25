@@ -242,7 +242,20 @@ if (!RAW || true) {
   const cont = await full.evaluate(() => { const b = document.getElementById('btn-saves'); const txt = document.getElementById('saves') ? document.getElementById('saves').textContent : ''; return { txt: txt.slice(0, 300) }; });
   const r2 = await full.evaluate(() => new Promise((res) => { const card = [...document.querySelectorAll('.save-card')][0]; const load = card && [...card.querySelectorAll('button')].find(b => /讀這格|接著|Load|ロード/.test(b.textContent)); if (load) { load.click(); load.click(); } setTimeout(() => { const g = window.XIEYI && XIEYI.game; res(g ? { gen: G.GEN, demo: !!g.demo(), toasts: [...document.querySelectorAll('.toast')].map(t => t.textContent.slice(0, 80)) } : { nogame: true, card: card && card.textContent.slice(0, 120) }); }, 2500); }));
   ok('the full game loads the demo save and moves it onto the full paper (gen 8, the 3600 paper, since v0.9.202; gen 7 since v0.9.137; gen 5 before), saying the paper unfolds', r2.gen === 8 && r2.demo === false && (r2.toasts || []).some(t => /紙展開了/.test(t)), { r, r2, cont });
+  // v0.9.218 反過來：試玩打開來，「繼續遊戲」裡是完整版的自動存檔、沒存進任何一格（原連結換成試玩版、Steam 上兩版共用存檔資料夾都會這樣）——落筆要按兩次，說清楚先匯出；格子裡有同一局的就不必問
+  const fullLive = await full.evaluate(() => { const g = window.XIEYI && XIEYI.game; if (!g) return null; g.save(0); return localStorage.getItem('xieyi.live'); });
   await full.close();
+  const ask = async (inSlot) => {
+    const cx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'zh-TW' }), q = await cx.newPage(); watch(q);
+    await q.addInitScript(([sv, slot]) => { try { if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', 1); localStorage.clear(); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.live', sv); if (slot) localStorage.setItem('xieyi.save.v5.3', sv); } } catch (e) { } }, [fullLive || '', inSlot]);
+    await q.goto(pageUrl.replace(/[?&]$/, ''), { waitUntil: 'load' }); await q.waitForFunction(() => document.getElementById('btn-new') && document.getElementById('live').textContent, null, { timeout: 15000 });
+    const at = () => q.evaluate(() => ({ live: localStorage.getItem('xieyi.live'), game: !!(window.XIEYI && XIEYI.game), btn: document.getElementById('btn-new').textContent, hint: document.getElementById('new-hint').textContent, count: document.getElementById('saves-count').textContent, card: document.getElementById('live').textContent }));
+    const a0 = await at(); await q.evaluate(() => document.getElementById('btn-new').click()); await q.waitForTimeout(150); const a1 = await at();
+    if (!a1.game) await q.evaluate(() => document.getElementById('btn-new').click()); await q.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 20000 }).catch(() => null); const a2 = await at(); await cx.close(); return { a0, a1, a2 };
+  };
+  const [q0, q3] = fullLive ? await Promise.all([ask(false), ask(true)]) : [null, null], cutLive = (o) => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { ...v, live: (v.live || '').length, card: v.card.slice(0, 80) }]));
+  ok('v0.9.218: a full-version autosave the demo can’t read isn’t overwritten by one press of 落筆 — it says to export first and asks again; when the same game also sits in a slot, one press is enough',
+    !!q0 && /完整版/.test(q0.a0.card) && /匯出原文/.test(q0.a0.card) && !q0.a1.game && q0.a1.live === fullLive && /蓋掉繼續遊戲/.test(q0.a1.btn) && /完整版的存檔/.test(q0.a1.hint) && /匯出原文/.test(q0.a1.hint) && q0.a2.game && q3.a1.game && /有一格，這裡讀不了/.test(q3.a0.count), { q0: cutLive(q0), q3: cutLive(q3) });
 }
 ok('no page errors and no console errors anywhere', !errs.length, errs.slice(0, 8));
 await browser.close();
