@@ -46,8 +46,8 @@
 
 ## 立刻開玩
 
-- **線上**：https://claude.ai/artifact/38pjiTLSUdvu2Dnp1w6dgR （拿到連結的人都能開；之後的更新都在這裡）
-- **第一章定版**：https://claude.ai/artifact/AaW9h52xsssPP5beWgBErX （原連結，停在第一章，不再跟著更新）
+- **線上**：https://claude.ai/artifact/38pjiTLSUdvu2Dnp1w6dgR （正式服，眼下不公開；之後的更新都在這裡）
+- **線上試玩**：https://claude.ai/artifact/AaW9h52xsssPP5beWgBErX （公開的試玩版，存檔可以匯出、帶到完整版接著玩）
 - **本機**：下載或 clone 這個 repository，**雙擊 `index.html`** 就能玩。也可以起一個本機伺服器：
 
   ```bash
