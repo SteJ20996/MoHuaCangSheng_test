@@ -86,7 +86,7 @@
   function barBottom() { const e = document.getElementById('status'); if (!e || !e.offsetWidth) return 0; const r = root.XIEYI_ROT ? root.XIEYI_ROT.rect(e) : e.getBoundingClientRect(); return r.bottom || 0; }   // 狀態列的底邊（手機直拿轉橫時座標照轉過的算）
   function drawLine(C, g, R, cx, cy, T, k) {   // 囟頂那一行反字（畫布）：照亮的紙、透過來的墨，左右反、兩行；地上的字永遠是漢字（簡體照選的）
     if (kind(C, g) === 'none' || !(k > 0)) return;
-    const c = R.ctx, s = R.dpr || 1, rows = [LINE.slice(0, 7), LINE.slice(7)], size = T * 0.92, top = Math.max(cy - T * 4.4, (R.cy0 ? R.cy0() : cy) - T * 5, barBottom() + size * 0.72), a0 = c.globalAlpha;   // 天頂的紙：人站得偏南時往下挪；手機上格子小，讓到狀態列底下
+    const c = R.ctx, s = R.dpr || 1, rows = [LINE.slice(0, 7), LINE.slice(7)], size = T * 0.92, top = Math.max(cy - T * 4.4, (R.cy0 ? R.cy0() : cy) - T * 5, barBottom() + size * 1.35), a0 = c.globalAlpha;   // 天頂的紙：人站得偏南時往下挪；手機上格子小，讓到狀態列底下（紙翻到一半是斜的，多讓一點）
     c.save(); c.translate(cx, top + T * 0.55); c.scale(1, 0.36);
     const gr = c.createRadialGradient(0, 0, 0, 0, 0, T * 6.4); gr.addColorStop(0, 'rgba(244,238,220,' + (0.9 * k).toFixed(3) + ')'); gr.addColorStop(0.55, 'rgba(240,230,204,' + (0.72 * k).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(232,218,184,0)');
     c.fillStyle = gr; c.beginPath(); c.arc(0, 0, T * 6.4, 0, Math.PI * 2); c.fill(); c.restore();

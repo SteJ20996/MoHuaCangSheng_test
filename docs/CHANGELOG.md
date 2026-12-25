@@ -3743,3 +3743,16 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - 合 `ch1` 的 v0.9.218（上一節）；第二章沒有別的地方會蓋掉「繼續遊戲」。
 - `GAME_VER` v0.10.137。
 - 測試（跑的結果）：冒煙測試 2489／2489、零報錯（前一輪 2487／2489：新加那一項把鈕上的字寫死了；「昏倒時世界跟倒數走得一樣快」固定等一秒，機器忙時倒數剛好停在 59 就誤報。兩項都是檢查的錯，改了重跑全過）；不帶第二章那一半 19／19；試玩打包 39／39、對著原始碼 34／34。
+
+## v0.10.138 「願」：第二章的結局接回第一章（使用者 12-25：「好，存起來，做成測試服給我玩」，`docs/DAILY.md`〈二百九十三〉、劇本 `docs/STORY-VOW.md`）
+- 新檔 `ch2/vow.js`（`window.CH2_VOW`；`index.html` 接在 `ch2/hundun.js` 後面，打包自動帶進第二章那一份）。紀錄在 `p.ch2.vow`：`boast`／`mud`／`read`／`count`／`hair`／`burnt`／`ash`／`stele`／`cold` 是第幾日，`kind` 是 `early`（打共工以前許的）、`late`（斃了才補許）、`none`（沒許過）；燒掉的戰利品在 `p.trophies[id].burnt`。舊存檔不用搬。
+- 八場戲：一 朱髮的說明多「只剩三筆」（`game.js`、`ja-data.js`）；二 `yemingLines()` 噎鳴說一次大話；三 `mudAt()`／`mudTick()`／`mudTalk()` 后土蹲在地縫邊的黑水旁（`MUD_R` 30 格內才擺）；四 `drawLine()` 囟頂那一行反字、`hundunTalk()`／`lineTalk()`；五 `countTalk()`／`hairTalk()`；六 `pavilion()`／`burn()`／`vowAgain()`；七 `ashTalk()`；八 `stele()`。斷的那一條：`duanLines()`、惜字亭燒不掉。
+- `ch2/hundun.js`：第七竅開了先亮 `READ_HOLD`（2.4 息）再由 `tick()` 端出后土那段話；`finishTalk()` 交給 `CH2_VOW.hundunTalk()`。這時存檔讀回來也接得上。七竅都開以後守紙那一條、后土的命條、「下一步」都收起來（`flipBar()`、`bossBar()` 看 `CH2_HUNDUN.pending()`）。
+- `ch2/back.js`：`endTalk()` 先問 `CH2_VOW.endTalk()`；`nextSteps()` 多 `ch2-vow` 一條；見聞錄「后土與噎鳴」多幾行；給本體的接口 `vowAt()`、`vowNote()`、`vowAgain()`、`vowBoth()`、`vowStele()`。
+- `src/game.js`：`wishAt(plain)` 先問第二章、`wishWords()`（許的是哪一句）、`redeem(late, both)`、`readPillarStele()` 碑底下多一行；燒過的戰利品不再給玄武看，見聞錄註明「（焚於惜字亭）」。
+- 生存之道「結局」那一條補一句（中英日）。沒有新的數值、東西、成就；最後一戰、結局的條件、畫面、音樂都沒動。
+- 修：西南背陽的反字牆，「銘」字原本畫在畫面左上角、也沒有左右反（`ch2/corners.js`）。
+- `scripts/test-saves/make-winter.cjs` 多三種（`ne`、`tou`、`duan`），`check-winter.cjs` 多 `import`。
+- `GAME_VER` v0.10.138。
+- **測試**：冒煙測試多四項（伏筆、那一行字的三種說法與三種語言、透以後的整條路、舊存檔／沒許過願／斷）；原有四處照新的節奏改（光先亮、后土的話多一段）。
+
