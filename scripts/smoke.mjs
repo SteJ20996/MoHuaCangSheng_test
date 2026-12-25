@@ -872,7 +872,7 @@ const result = await page.evaluate(async () => {
   // 醉果：昏迷六十息、五倍速、周圍照常；醒來飽 +2 愜意 +1 力 −5
   g.addItem('醉果', 1); hold('醉果'); p.food = 50; p.san = 50; p.sta = 50; const t0k = w.time; g.useItem();
   ok('drunk fruit knocks you out', p.knock === 60 && !hidden('knock'));
-  await sleep(1000);
+  await until(() => p.knock < 58, 6000);   // v0.9.218：不等固定的一秒——機器忙時一秒只畫四幀，倒數剛好停在 59（世界也剛好走 1 息）就誤報
   ok('knockout runs the world at the same pace as the countdown', p.knock < 59 && Math.abs((60 - p.knock) - (w.time - t0k)) < 0.3, [p.knock, w.time - t0k]);
   p.food = 50; p.san = 50; p.sta = 50; g.sanAcc = 0; p.knock = 0.1; await until(() => p.knock <= 0, 3000);   // 醒來前重設，免得快慢不同的畫格數影響判定（v0.9.68：每分鐘「鹿呦雀鳴海浪」的計時也歸零，免得剛好在這半息裡 +1）
   ok('waking gives +2 food +1 sanity −5 stamina', hidden('knock') && p.food > 51.7 && p.food <= 52.01 && p.san > 50.8 && p.san <= 51.01 && p.sta > 44.8 && p.sta < 45.6, [p.food, p.san, p.sta]);
@@ -10500,6 +10500,19 @@ try {
     ok2('v0.9.35: a save that cannot be read shows as a broken (or newer-version) save, not an empty slot — Enter leaves it alone and 落筆 asks first; it can be exported as raw text; v0.9.68: 落筆 leaves it alone unless it is picked (goes to the first empty slot), and once picked asks first', /bad/.test(c.c3) && /讀不出來/.test(c.c3) && /匯出原文/.test(c.c3) && /新版/.test(c.c4) && /落筆寫在第一格/.test(c.hint) && /要按兩次/.test(hint3) && e1.raw === '{"v":6,"se' && e1.start && !e1.game && e2.raw === '{"v":6,"se' && /覆蓋第三格/.test(e2.btn) && e2.start, { c3: c.c3.slice(0, 60), c4: c.c4.slice(0, 40), hint: c.hint, hint3, e1, e2 });
     ok2('v0.9.35: markup inside a save (an imported one, say) is shown as text on the save card, never run', !c.xss && !c.img && /島 #55/.test(c.c5) && /膽氣第 \? 重/.test(c.c5) && /人間/.test(c.c5), { c5: c.c5.slice(0, 80), xss: c.xss });
     await page.evaluate((keys) => { for (const k of keys) localStorage.removeItem(k); localStorage.removeItem('xieyi.slot'); }, [key(3), key(4), key(5)]);
+  }
+  { // v0.9.218：「繼續遊戲」裡那一份在這裡接不下去（比這裡新的、讀不出來的），也沒存進任何一格時，落筆、讀別格都要按兩次，說清楚先匯出（原本按一次就蓋掉）
+    const cases = { newer: JSON.stringify({ v: 6, ver: 'v99.0.0', seed: 4, diff: 'normal', world: { time: 1000 }, player: {} }), broken: '{"v":6,"seed":5,"world":{"time":1' }, got = {};
+    for (const [k, raw] of Object.entries(cases)) {
+      const lx = await browser.newContext({ viewport: { width: 1280, height: 720 } }), lp = await lx.newPage(); lp.on('pageerror', (e) => errors.push('live at risk page: ' + e.message));
+      await lp.goto(base, { waitUntil: 'load' }); await lp.waitForFunction(() => document.getElementById('live').textContent, null, { timeout: 15000 });
+      await lp.evaluate((r) => { localStorage.setItem('xieyi.live', r); localStorage.setItem('xieyi.save.v5.2', JSON.stringify({ v: 6, ver: 'v0.9.30', seed: 55, diff: 'normal', world: { time: 1000, gen: 5 }, player: { cour: 0 } })); }, raw);
+      await lp.goto(base, { waitUntil: 'load' }); await lp.waitForFunction(() => document.getElementById('live').textContent, null, { timeout: 15000 });
+      got[k] = await lp.evaluate(() => { const L = () => localStorage.getItem('xieyi.live'), b = document.getElementById('btn-new'), go = document.querySelector('.save-card[data-slot="2"] .save-go'), o = { card: document.getElementById('live').textContent }; go.click(); o.go = go.textContent; o.goHint = document.getElementById('saves-hint').textContent; o.l1 = L(); o.g1 = !!(window.XIEYI && XIEYI.game); b.click(); o.btn = b.textContent; o.hint = document.getElementById('new-hint').textContent; o.l2 = L(); o.g2 = !!(window.XIEYI && XIEYI.game); return o; });
+      got[k].same = got[k].l1 === raw && got[k].l2 === raw; delete got[k].l1; delete got[k].l2;
+      await lp.evaluate(() => document.getElementById('btn-new').click()); got[k].in = await lp.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 20000 }).then(() => true, () => false); await lx.close();
+    }
+    ok2('v0.9.218: an autosave in Continue that can’t be carried on here (newer, or unreadable) and isn’t in any slot isn’t overwritten by one press — 落筆 and loading another slot both ask first and say to export it; the second press goes ahead', Object.values(got).every(o => o.same && !o.g1 && !o.g2 && /再按一次照樣讀/.test(o.go) && /覆蓋第二格與繼續遊戲/.test(o.btn) && /匯出原文/.test(o.goHint) && /匯出原文/.test(o.hint) && o.in), got);
   }
   // v0.9.37：改名《墨畫蒼生》——起始頁、紅印（墨畫在右、蒼生在左）、分頁標題、生存之道；頁面上不再有山海有形
   {
