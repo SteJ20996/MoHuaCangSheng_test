@@ -7659,7 +7659,7 @@ const result = await page.evaluate(async () => {
         C.talkHoutu(false); const can = btns(); g.talkPick(0); g.talkPick(0); CH2_HUNDUN.finish(C, g); CH2_HUNDUN.tick(C, g, 3); for (let i = 0; i < 4 && g.talking && !st.end; i++) g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !g.ents.list.some(e => e.gate === 'flip') && [...document.querySelectorAll('.toast')].some(t => /透/.test(t.textContent) && /長明株/.test(t.textContent));
         // v0.10.16 透之後：地上白天紙背的黑淡一些、入夜照舊全黑；后土、噎鳴換一套話
         const bw = g.world, bt0 = bw.time, D16 = XIEYI.DAY, base16 = Math.floor(bt0 / D16) * D16; bw.time = base16 + D16 * 0.5; const darkNoon = C.backDark(); bw.time = base16 + D16 * 0.02; const darkNight = C.backDark(); bw.time = bt0;
-        g.talking = null; C.talkHoutu(false); const touH = txt(); g.talkPick(0); C.talkYeming(); const touY = txt(); g.talkPick(0);
+        g.talking = null; C.talkHoutu(false); const touH = txt(); g.talkPick(0); C.talkYeming(); const touY = txt(); for (let i = 0; i < 6 && g.talking; i++) g.talkPick(0);   // v0.10.138 接著還有數三筆、后土那兩段
         ok('v0.10.16: after Through, the back of the paper is less dark while it is day above (pitch black again at night); Houtu and Yeming speak of the tunnel and of daylight', darkNoon < 0.8 && darkNight === 0.975 && /大隧之中/.test(touH) && /白天/.test(touY), { darkNoon, darkNight, touH: touH.slice(0, 20), touY: touY.slice(0, 20) });
         ok('v0.10.14 → v0.10.45: while he grips the rope Houtu won’t hear of it; once he has let go, he says what is lacking (ever-bright trees at four corners, trust); with both, “let the light through” ends it as Through; Yeming begs both sides', /攔不住|早就該翻/.test(early) && /長明株/.test(lack) && /還沒到那裡/.test(lack) && !/讓光穿過去/.test(lackB) && /讓光穿過去/.test(can) && tou && /你剪了|別剪/.test(plea) && /求父親別翻/.test(plea), { early: early.slice(0, 16), lack: lack.slice(0, 40), can, tou, plea: plea.slice(0, 30) });
         // 翻滿了：回到接上之前（維、交情還原，四股繩收起來）
@@ -8520,7 +8520,7 @@ const result = await page.evaluate(async () => {
           // v0.10.74（使用者選甲，DAILY〈二百二十八〉）饕餮還在：斗柄卡著不起倒數（提示只跳一次）；后土、地縫、噎鳴、見聞錄、下一步都說；斃了牠才起
           st.xiong = { qq: g.day(), tw: g.day() }; Object.assign(st.houtu, { qqTold: 1, twTold: 1, ttTold: 1 }); delete st.ttHeld; delete st.yeming; clr();
           C.noWinter = false; C.winterT = 0; C.winterTick(0.01); const heldT = toasts(); C.winterT = 0; C.winterTick(0.01); const heldN = (toasts().match(/斗柄卻卡著/g) || []).length;
-          C.talkHoutu(false); const hh = txt(); close(); C.askCrack(); const ha = txt(); close();
+          st.vow = Object.assign(st.vow || {}, { mud: st.vow && st.vow.mud || 1 }); C.talkHoutu(false); const hh = txt(); close(); C.askCrack(); const ha = txt(); close();   // v0.10.138 找字那一段算說過了（沒說過的，根下先說它）
           const hy = CH2_CORNERS.yemingLines(C, g, true).join(''), hyr = CH2_CORNERS.yearText(C, g), hns = g.nextSteps(), htt = hns.find(q => q.id === 'ch2-tt');
           r.hold = { none: !st.winter && C.winterLeft() === null && C.ttHold(), toast: /斗柄卻卡著/.test(heldT) && /饕餮/.test(heldT), once: heldN === 1, houtu: /大幽那頭/.test(hh), crack: /饕餮還在/.test(ha), yem: /斗柄卡住了/.test(hy), year: /饕餮還咬著/.test(hyr),
             next: !hns.some(q => q.id === 'ch2-join') && !!htt && /斗柄卡住/.test(htt.t) && htt.w === 84 };
