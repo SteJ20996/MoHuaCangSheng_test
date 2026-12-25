@@ -62,7 +62,9 @@ await page.waitForFunction(() => window.XIEYI && !window.XIEYI.game.paused, null
 await page.waitForTimeout(2000);
 await page.screenshot({ path: out + '/01-day.png' });
 
-const result = await page.evaluate(async () => {
+// v0.10.138 整套太久（慢的機器將近一小時）：SMOKE_PART=1 只跑遊戲裡那一大段、SMOKE_PART=2 只跑起始頁以後那些另開頁面的，可以分開跑或同時跑（機器很慢時分開）、兩份都要全過；不設就照舊全跑
+const PART = process.env.SMOKE_PART || '';
+const result = PART === '2' ? { checks: [], fps: '-', failed: 0 } : await page.evaluate(async () => {
   const g = XIEYI.game, p = g.player, w = g.world, DAY = XIEYI.DAY, checks = [], r = {};
   const ok = (name, cond, info) => checks.push((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
   const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -2568,10 +2570,10 @@ const result = await page.evaluate(async () => {
     // 取了經再進去：不加；斃之得豨牙，給玄武看
     p.jingFor = '封豨'; p.inBoss = {}; put(z.x + 99, z.y); g.updateStats(0.05); const a3 = document.getElementById('bossask-text').textContent; g.bossYes();
     ok('v0.8.9: with the scroll taken there is no question and no layer (one press); the bead is a red question mark (v0.8.21)', !/當真要闖/.test(a3) && g.buffLayers() === 0 && hog().max === 2500 && g.beadOf('封豨') === 'fightJing');
-    g.kill(hog()); ok('v0.8.21: slaying 封豨 with its scroll — a 豨牙 (no bag slot) for 玄武, the bead a solid vermilion dot, the 虎魄 third of the soul ring lights', p.trophies['封豨'] && p.trophies['封豨'].n === '豨牙' && !g.has('豨牙') && g.beadOf('封豨') === 'won' && p.bosses['封豨'].jing === true && /豨牙/.test(toasts()) && /虎魄亮了起來/.test(toasts()), p.trophies);
+    g.kill(hog()); const zeroT = performance.now(); ok('v0.8.21: slaying 封豨 with its scroll — a 豨牙 (no bag slot) for 玄武, the bead a solid vermilion dot, the 虎魄 third of the soul ring lights', p.trophies['封豨'] && p.trophies['封豨'].n === '豨牙' && !g.has('豨牙') && g.beadOf('封豨') === 'won' && p.bosses['封豨'].jing === true && /豨牙/.test(toasts()) && /虎魄亮了起來/.test(toasts()), p.trophies);
     { g.courSig = ''; await sleep(100); const rg = document.getElementById('soulring'), ft = p.feats[p.feats.length - 1].text;
       ok('v0.8.21: …the ring shows it in full colour, and the feat records the difficulty and that it was solo, with no layer', rg.classList.contains('b') && !rg.classList.contains('b1') && /禽封豨於桑林 · 人間 · 獨力$/.test(ft), [rg.className, ft]); }
-    g.bossSig = ''; g.bossBar(); { const bz = document.getElementById('bossbar'); ok('v0.8.20: slain — the life bar drops to 0 and stays five seconds (v0.8.21)', !bz.classList.contains('hidden') && /^封豨/.test(bz.textContent) && /0／2500/.test(bz.textContent) && /斃了/.test(bz.textContent) && document.getElementById('bossbar-fill').style.width === '0%' && g.bossZero.until - performance.now() > 4000, bz.textContent);
+    g.bossSig = ''; g.bossBar(); { const bz = document.getElementById('bossbar'); ok('v0.8.20: slain — the life bar drops to 0 and stays five seconds (v0.8.21)', !bz.classList.contains('hidden') && /^封豨/.test(bz.textContent) && /0／2500/.test(bz.textContent) && /斃了/.test(bz.textContent) && document.getElementById('bossbar-fill').style.width === '0%' && Math.abs(g.bossZero.until - zeroT - 5000) < 1500, bz.textContent);   // v0.10.138 補穩：從斃的那一刻算（原本從現在算，機器慢時前一項就用掉一秒多）
       g.bossZero.until = 0; g.bossBar(); ok('v0.8.20: …then it goes', bz.classList.contains('hidden')); }
     g.jingTalk(); const jt2 = document.getElementById('talk-text').textContent; g.talkPick('last');
     ok('v0.8.9: 玄武 looks at the 豨牙 the next time you come', /豨牙/.test(jt2) && p.trophies['封豨'].shown, jt2.slice(0, 60));
@@ -6306,7 +6308,10 @@ const result = await page.evaluate(async () => {
     const cx = ox + 3, cy = oy; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) paint(cx + dx, cy + dy, dx === -2 && dy === 0 ? '扉' : '籬');
     const fenced = w.fenced(cx, cy), noSpawn = !g.ents.habitat('鹿', cx, cy), beastOut = !g.ents.canStand('鹿', cx + 2, cy) && !g.ents.canStand('鹿', cx - 2, cy), manIn = g.pass(cx - 2, cy) && !g.pass(cx + 2, cy);
     const notRoom = w.passable(cx + 2, cy) && !w.smallHouse(cx, cy) && !g.ents.world.sheltered(cx, cy, '鹿') && !G.DB['籬'].opaque && w.clear(cx - 4, cy, cx + 4, cy);
+    // v0.10.138 補穩：試驗田跟著人站的地方走，機器慢時前面的手柄測試多走幾格，就落到湖裡——水也算圍，拆了一格外面還是不到四百格的一小片，照規矩仍算圍住。先把近處的水與樹鋪成草，看完就放回去
+    const wide = []; for (let y = cy - 13; y <= cy + 13; y++) for (let x = cx - 13; x <= cx + 13; x++) if ('水淼湖木'.indexOf(w.get(x, y)) >= 0) { const k = x + ',' + y; wide.push([k, w.diff.has(k) ? w.diff.get(k) : null]); w.set(x, y, '草'); }
     paint(cx + 2, cy, '草'); w.fenceCache.clear(); const open = !w.fenced(cx, cy) && g.ents.habitat('鹿', cx, cy);
+    for (const [k, v] of wide) { if (v === null) w.diff.delete(k); else w.diff.set(k, v); } w.fenceCache.clear(); w.roomCache.clear(); w.ver++;
     ok('v0.9.18: a ring of 籬 with a 扉 keeps beasts out (and none spawn inside); you walk through the 扉 but not the 籬; it lets light and sight through and does not count as a house; break the ring and beasts may come back', fenced && noSpawn && beastOut && manIn && notRoom && open, [fenced, noSpawn, beastOut, manIn, notRoom, open]);
     paint(cx + 2, cy, '籬'); const ram1 = g.ents.rammable(cx + 2, cy), h1 = w.hitWall(cx + 2, cy), h2 = w.hitWall(cx + 2, cy);
     ok('v0.9.18: a bull rams a 籬 and breaks it in two blows', ram1 && h1 === 'hit' && h2 === 'broken', [ram1, h1, h2]);
@@ -7656,10 +7661,10 @@ const result = await page.evaluate(async () => {
         st.flip.p = 0.65; st.flip.stag = 5; st.named = 'read'; C.talkHoutu(false); const lack = txt(), lackB = btns(); g.talkPick(0);   // v0.10.45 他鬆手時才聽得進話，名字要自己讀出來
         st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25;
         C.talkYeming(); const plea = txt(); g.talkPick(0);
-        C.talkHoutu(false); const can = btns(); g.talkPick(0); g.talkPick(0); CH2_HUNDUN.finish(C, g); g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !g.ents.list.some(e => e.gate === 'flip') && [...document.querySelectorAll('.toast')].some(t => /透/.test(t.textContent) && /長明株/.test(t.textContent));
+        C.talkHoutu(false); const can = btns(); g.talkPick(0); g.talkPick(0); CH2_HUNDUN.finish(C, g); CH2_HUNDUN.tick(C, g, 3); for (let i = 0; i < 4 && g.talking && !st.end; i++) g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !g.ents.list.some(e => e.gate === 'flip') && [...document.querySelectorAll('.toast')].some(t => /透/.test(t.textContent) && /長明株/.test(t.textContent));
         // v0.10.16 透之後：地上白天紙背的黑淡一些、入夜照舊全黑；后土、噎鳴換一套話
         const bw = g.world, bt0 = bw.time, D16 = XIEYI.DAY, base16 = Math.floor(bt0 / D16) * D16; bw.time = base16 + D16 * 0.5; const darkNoon = C.backDark(); bw.time = base16 + D16 * 0.02; const darkNight = C.backDark(); bw.time = bt0;
-        g.talking = null; C.talkHoutu(false); const touH = txt(); g.talkPick(0); C.talkYeming(); const touY = txt(); g.talkPick(0);
+        g.talking = null; C.talkHoutu(false); const touH = txt(); g.talkPick(0); C.talkYeming(); const touY = txt(); for (let i = 0; i < 6 && g.talking; i++) g.talkPick(0);   // v0.10.138 接著還有數三筆、后土那兩段
         ok('v0.10.16: after Through, the back of the paper is less dark while it is day above (pitch black again at night); Houtu and Yeming speak of the tunnel and of daylight', darkNoon < 0.8 && darkNight === 0.975 && /大隧之中/.test(touH) && /白天/.test(touY), { darkNoon, darkNight, touH: touH.slice(0, 20), touY: touY.slice(0, 20) });
         ok('v0.10.14 → v0.10.45: while he grips the rope Houtu won’t hear of it; once he has let go, he says what is lacking (ever-bright trees at four corners, trust); with both, “let the light through” ends it as Through; Yeming begs both sides', /攔不住|早就該翻/.test(early) && /長明株/.test(lack) && /還沒到那裡/.test(lack) && !/讓光穿過去/.test(lackB) && /讓光穿過去/.test(can) && tou && /你剪了|別剪/.test(plea) && /求父親別翻/.test(plea), { early: early.slice(0, 16), lack: lack.slice(0, 40), can, tou, plea: plea.slice(0, 30) });
         // 翻滿了：回到接上之前（維、交情還原，四股繩收起來）
@@ -7694,7 +7699,7 @@ const result = await page.evaluate(async () => {
         await sleep(700); const still = CH2_END.on && !!st.flip; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true }));
         const skipped = !CH2_END.on && !document.getElementById('ch2end') && !document.getElementById('ch2end-text') && !st.flip && g.paused === paused0 && [...document.querySelectorAll('.toast')].some(t => /回到了立冬前三天/.test(t.textContent));
         for (const kind of ['fan', 'duan', 'tou']) {   // 從頭演到尾（跳著演），每一段都畫得出來
-          setFlip(); if (kind === 'fan') { st.flip.p = 0.999; C.flipTick(1); } else if (kind === 'duan') { for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); g.talking = null; } else { st.flip.p = 0.65; st.flip.stag = 5; st.named = 'read'; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25; C.talkHoutu(false); g.talkPick(0); g.talkPick(0); CH2_HUNDUN.finish(C, g); g.talkPick(0); }   // v0.10.60 先到囟裡（順著總繩過去），七竅開完（直接 finish），后土說完才演「透」
+          setFlip(); if (kind === 'fan') { st.flip.p = 0.999; C.flipTick(1); } else if (kind === 'duan') { for (const k of ['NE', 'SE', 'SW', 'NW']) C.doCut(k); g.talking = null; } else { st.flip.p = 0.65; st.flip.stag = 5; st.named = 'read'; st.trees = { NE: { x: 0, y: 0, day: 1, grown: 2 }, SW: { x: 0, y: 1, day: 1, grown: 2 }, SE: { x: 0, y: 2, day: 1, grown: 2 }, NW: { x: 0, y: 3, day: 1, grown: 2 } }; st.trust = 25; C.talkHoutu(false); g.talkPick(0); g.talkPick(0); CH2_HUNDUN.finish(C, g); CH2_HUNDUN.tick(C, g, 3); for (let i = 0; i < 4 && g.talking && !CH2_END.on; i++) g.talkPick(0); }   // v0.10.138 囟頂那一行字先亮、再說話；v0.10.60 先到囟裡（順著總繩過去），七竅開完（直接 finish），后土說完才演「透」
           const began = CH2_END.on && CH2_END.kind === kind && !st.end, L16 = CH2_END.len(kind);
           for (let t = 0.3; t < L16 + 0.6; t += 0.7) { CH2_END.seek(t); await sleep(34); if (!CH2_END.on) break; }
           await sleep(60);
@@ -7749,12 +7754,14 @@ const result = await page.evaluate(async () => {
           const r81 = {}; CH2_END.play(g, 'fan', () => { }, () => { });
           const ttl = () => document.querySelector('#ch2end-text .ttl b'), seal = () => document.querySelector('#ch2end-text .ttl .seal'), mask = () => { const b = ttl(); return b ? (b.style.maskImage || b.style.webkitMaskImage || '') : ''; };
           // v0.10.136 補穩：「正在寫」只有 0.25 息的空檔，機器忙時一幀就超過，跳過去再等幾毫秒看不準（放慢六倍實測十次只抓到一次）——把結局的時鐘釘在那一息，畫好幾幀再看，快慢都一樣
-          { const raf = window.requestAnimationFrame; let want = null; window.requestAnimationFrame = cb => raf.call(window, ts => { if (want !== null) CH2_END.seek(want + (performance.now() - ts) / 1000); cb(ts); });
-            const pin = async (s) => { want = s; for (let i = 0; i < 3; i++) await new Promise(q => raf.call(window, q)); };
+          const raf = window.requestAnimationFrame; let want = null; window.requestAnimationFrame = cb => raf.call(window, ts => { if (want !== null) CH2_END.seek(want + (performance.now() - ts) / 1000); cb(ts); });
+          const pin = async (s, n) => { want = s; for (let i = 0; i < (n || 3); i++) await new Promise(q => raf.call(window, q)); };
+          {
             await pin(7.75); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5;
-            await pin(9.0); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01; want = null; window.requestAnimationFrame = raf; }
+            await pin(9.0); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01; want = null; }
           CH2_END.stop(); g.paused = paused0;
-          for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ { CH2_END.seek(Math.min(s9, CH2_END.len(kind) - 1)); await sleep(20); }   /* v0.10.117 補穩：斷長 15.8 息，跳到 15.5 只剩 0.3 息，一幀慢一點就演完收掉（on 變 false、沒有報錯）；最後一格停在片尾前一息 */ r81[kind] = CH2_END.on; CH2_END.stop(); g.paused = paused0; }
+          for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ await pin(Math.min(s9, CH2_END.len(kind) - 1), 2);   /* v0.10.138 補穩：時鐘釘住再看——慢的機器一幀超過一秒，跳到片尾前一息也會演完收掉 */   /* v0.10.117 補穩：斷長 15.8 息，跳到 15.5 只剩 0.3 息，一幀慢一點就演完收掉（on 變 false、沒有報錯）；最後一格停在片尾前一息 */ r81[kind] = CH2_END.on; want = null; CH2_END.stop(); g.paused = paused0; }
+          window.requestAnimationFrame = raf;
           ok('v0.10.81: the endings’ second art pass — the big character is written in like a brush stroke and the seal stamps down after it; the camera, light, petals and fireflies play through without errors', r81.writing && r81.written && r81.duan && r81.tou, r81);
         }
         { // v0.10.83 結局的大棋盤改成這一局真的地圖（使用者：「三种结局的这个地图大棋盘有没有优化方向」→ 甲＋丙，DAILY〈二百四十四〉）：翻紙時在背景裡一點一點畫（每格最多三毫秒），開演就有；三角的結落在角上、西北是地縫；走得太少照舊用身邊的字
@@ -8520,7 +8527,7 @@ const result = await page.evaluate(async () => {
           // v0.10.74（使用者選甲，DAILY〈二百二十八〉）饕餮還在：斗柄卡著不起倒數（提示只跳一次）；后土、地縫、噎鳴、見聞錄、下一步都說；斃了牠才起
           st.xiong = { qq: g.day(), tw: g.day() }; Object.assign(st.houtu, { qqTold: 1, twTold: 1, ttTold: 1 }); delete st.ttHeld; delete st.yeming; clr();
           C.noWinter = false; C.winterT = 0; C.winterTick(0.01); const heldT = toasts(); C.winterT = 0; C.winterTick(0.01); const heldN = (toasts().match(/斗柄卻卡著/g) || []).length;
-          C.talkHoutu(false); const hh = txt(); close(); C.askCrack(); const ha = txt(); close();
+          st.vow = Object.assign(st.vow || {}, { mud: st.vow && st.vow.mud || 1 }); C.talkHoutu(false); const hh = txt(); close(); C.askCrack(); const ha = txt(); close();   // v0.10.138 找字那一段算說過了（沒說過的，根下先說它）
           const hy = CH2_CORNERS.yemingLines(C, g, true).join(''), hyr = CH2_CORNERS.yearText(C, g), hns = g.nextSteps(), htt = hns.find(q => q.id === 'ch2-tt');
           r.hold = { none: !st.winter && C.winterLeft() === null && C.ttHold(), toast: /斗柄卻卡著/.test(heldT) && /饕餮/.test(heldT), once: heldN === 1, houtu: /大幽那頭/.test(hh), crack: /饕餮還在/.test(ha), yem: /斗柄卡住了/.test(hy), year: /饕餮還咬著/.test(hyr),
             next: !hns.some(q => q.id === 'ch2-join') && !!htt && /斗柄卡住/.test(htt.t) && htt.w === 84 };
@@ -9000,7 +9007,7 @@ const result = await page.evaluate(async () => {
           // 七竅都開：渾敦散成光；后土只說前半句「我沒騙你。」，接著是「透」
           while (h.open.length < 6) { h.open.push(h.lit); h.lit = [0, 1, 2, 3, 4, 5, 6, 7].find(i => h.open.indexOf(i) < 0); }
           HU.build(C); t = stand(h.lit); for (let i = 0; i < need; i++) { HU.run(C).cd = 0; C.gather(t, null); }
-          const ft = txt(), done = !!h.done && /散成一團光/.test(g.msgText || '') && /我沒騙你。/.test(ft) && !/只是沒說/.test(ft);
+          const held = !g.talking; HU.tick(C, g, 3); const ft = txt(), done = held && !!h.done && /散成一團光/.test(g.msgText || '') && /我沒騙你。/.test(ft) && !/只是沒說/.test(ft);
           // v0.10.80（檢查報告④）只有鑿開的七竅是天窗：九格裡七格、正中與沒開的那一竅不是
           const lit9 = [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => B.get(x, y))).filter(ch => ch === '光').length, sevenOk = lit9 === 7 && h.open.every(i => B.get(HU.D8[i][0], HU.D8[i][1]) === '光') && B.get(0, 0) !== '光' && HU.opened(h).length === 7;
           // v0.10.84（檢查報告 12-01 ③）v0.10.80 以前鑿完的存檔，九格都存成「光」：讀檔（back.js 的 load）補正成只剩七竅，跟新鑿完的一樣；沒鑿完的不碰
@@ -9011,7 +9018,7 @@ const result = await page.evaluate(async () => {
           document.getElementById('talk').classList.add('hidden'); g.talking = null; g.paused = false;
           const pend = HU.pending(C) && !st.end, fp0 = st.flip.p; HU.flipTick(C, g, 5); const frozen = !!st.flip && !st.flip.done && st.flip.p === fp0;
           HU.tick(C, g, 0.1); const back80 = !!g.talking && /我沒騙你。/.test(txt());
-          g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !HU.inArena(C, g) && !HU.active(C);
+          for (let i = 0; i < 4 && g.talking && !st.end; i++) g.talkPick(0); const tou = !!st.end && st.end.kind === 'tou' && !C.flipping() && !HU.inArena(C, g) && !HU.active(C);
           r.end = { done, tou, sevenOk, pend, frozen, back80 };
           // 另一條：渾敦還在、紙翻滿了——算「翻」，回到立冬前三天，囟封回去
           close(); clr(); setFlip(st); st.flip.stag = 5; C.flipTalkHoutu(); g.talkPick(btns().findIndex(x => /讓光穿過去/.test(x))); g.talkPick(0);
@@ -9143,7 +9150,7 @@ const result = await page.evaluate(async () => {
           const az = Math.atan2(b[1], b[0]) * 180 / Math.PI;
           r.sky = { off: t0 === 0, on: Math.abs(t1 * 180 / Math.PI - 9) < 0.01, north: Math.abs(a[1]) < 1e-9, nw: az < -8.9 && az > -9.1, alt: Math.abs(a[2] - b[2]) < 1e-9 };
           // 噎鳴：透之後說北辰不在正中；斷之後說斗柄往西北偏
-          const ys = (kind) => { st.end = { kind, day: g.day() }; st.endTalk = {}; const out = []; for (let i = 0; i < 6; i++) { C.endTalk('y'); out.push(txt()); close(); } return out.join('｜'); };
+          const ys = (kind) => { st.end = { kind, day: g.day() }; st.endTalk = {}; delete st.vow; const out = []; for (let i = 0; i < 10; i++) { C.endTalk('y'); out.push(txt()); close(); } return out.join('｜'); };
           r.yeming = { tou: /北辰……不在正中/.test(ys('tou')), duan: /往西北偏/.test(ys('duan')) };
           // v0.10.74（使用者選乙）噎鳴說完斗柄、北辰那一句以後，提一次「外面現在是誰在擋」（〈左傳〉「投諸四裔，以禦螭魅」）；只一次
           { const yT = ys('tou'), yD = ys('duan'), n = (t) => (t.match(/以禦螭魅/g) || []).length, after = (t, k) => t.indexOf(k) >= 0 && t.indexOf('以禦螭魅') > t.indexOf(k);
@@ -9634,6 +9641,7 @@ const started = () => page.waitForFunction(() => window.XIEYI && !window.XIEYI.g
 // v0.9.68：八格收進起始頁的「存檔」——點格子、匯入前先打開它；點落筆、繼續遊戲前先合上（合上、打開都會把按過一次的鈕收回去，照玩家真的會怎麼按）
 const drawer = (pg, open) => pg.evaluate((o) => { const e = document.getElementById('savepanel'); if (e && o === e.classList.contains('hidden')) document.getElementById(o ? 'btn-saves' : 'saves-close').click(); }, open);
 const tap = async (sel, pg = page) => { if (/save-card|#btn-import/.test(sel)) await drawer(pg, true); else if (/#btn-new|#live/.test(sel)) await drawer(pg, false); return pg.click(sel); };
+if (PART !== '1') {   // 到檔尾 result.checks.push 前面為止
 try {
   const base = url.replace(/\?.*$/, '');
   await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); const s = JSON.parse(localStorage.getItem('xieyi.save.v5')), s3 = JSON.parse(JSON.stringify(s)); s3.seed = 99; s3.savedAt = s.savedAt - 60000; s3.diff = 'hard'; s3.brief.level = 5; localStorage.setItem('xieyi.save.v5.3', JSON.stringify(s3)); localStorage.removeItem('xieyi.save.v5.2'); localStorage.removeItem('xieyi.slot'); });
@@ -12836,6 +12844,71 @@ try {
   ok2('v0.9.216: a fish you let go earns no courage when caught again, by hand or by net; a wild one does; stone you set down shows the ordinary line, no countdown', r.fish.bag === '魚1' && r.fish.cour === 0 && r.wildFish.cour === 1 && r.netOwn[0] === 1 && r.netOwn[1] === 0 && r.netWild[1] === 1 && /面前：石/.test(r.hint) && !/剛種下|Infinity/.test(r.hint), { fish: r.fish, wildFish: r.wildFish, net: [r.netOwn, r.netWild], hint: r.hint });
   await pg.close();
 } catch (e) { checks2.push('CRASH own things: ' + e.message); }
+// v0.10.138（使用者：「好，存起來，做成測試服給我玩」）願：第二章的結局接回第一章在惜字亭許的那一句（ch2/vow.js，docs/STORY-VOW.md）
+try {
+  const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 300)));
+  await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && XIEYI.game.ch2 && window.CH2_VOW, null, { timeout: 15000 });
+  const r = await pg.evaluate(async () => {
+    const g = XIEYI.game, p = g.player, C = g.ch2, V = CH2_VOW, HU = CH2_HUNDUN, D = XIEYI.DAY, out = {}, wait = (t) => new Promise(q => setTimeout(q, t)); g.warnEnabled = false; if (g.naming) g.nameOk(0); if (g.warnOpen) g.closeWarn();
+    const txt = () => g.talking ? document.getElementById('talk-text').textContent : '', btn = () => g.talking ? g.talking.choices.map(c => c.label) : [], shut = () => { g.talking = null; g.paused = false; document.getElementById('talk').classList.add('hidden'); };
+    const all = (n) => { const a = []; for (let i = 0; i < (n || 8) && g.talking; i++) { a.push(txt()); g.talkPick(0); } return a.join('｜'); }, day = (d) => { for (const w of [g.world, g.front, C.back]) if (w) w.time = (d - 1) * D + D * 0.42; };
+    const step = () => { const o = g.nextSteps().find(s => s.id === 'ch2-vow'); return o ? o.t : ''; }, HAN = /[\u4e00-\u9fff]/, SECRET = /共工之子|句龍|Goulong|共工の子|son of Gonggong/i;
+    g.world.fogP = 0; g.world.fogStep = 1e9; g.ents.snuffP = 0; C.noCut = true;
+    day(200); g.placePavilion(true); p.xuan = { day: 200 }; g.makeWish(); out.same = V.LINE === g.wishWords()[0].replace(/[「」]/g, '') && p.wish.day === 200;
+    day(240); p.bosses = Object.assign(p.bosses || {}, { '封豨': { day: 210, diff: 'normal' }, '修蛇': { day: 220, diff: 'normal' }, '大風': { day: 230, diff: 'normal' }, '共工': { day: 240, diff: 'normal' } }); p.trophies = { '封豨': { n: '豨牙', day: 210, shown: true }, '修蛇': { n: '修蛇骨', day: 220, shown: true }, '大風': { n: '風羽', day: 230, shown: true }, '共工': { n: '朱髮', day: 240, shown: true } };
+    g.redeem(false); if (g.closeEnding) g.closeEnding(); shut(); const zg = g.bossZone('共工'); g.jumpTo(...(g.nearestTile(zg.x, zg.y, (x, y) => { const d = G.DB[g.world.get(x, y)]; return d && d.kind !== 'water' && d.walk > 0; }, 60) || [zg.x, zg.y])); g.placePillarStele(); p.key2 = { day: 240 }; if (!C.crack('front')) C.placeCrack();
+    const c = C.crack('front'); g.jumpTo(c[0] + 1, c[1] + 2); C.cross('back'); for (let i = 0; i < 8 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); shut();
+    const B = C.back, st = C.st(), keepWish = JSON.stringify(p.wish); st.houtu = Object.assign(st.houtu || {}, { met: 241, told: 1, gate: B.gates[0].id, heard: {} }); st.nw = 242; st.guide = { y: { st: 'done', at: 241, said: { end: 1 } }, h: { st: 'done', at: 241 } };
+    // 二、大話：許過願才說，只說一次
+    const w0 = p.wish; delete p.wish; const none2 = V.yemingLines(C, g).length; p.wish = w0; const b1 = V.yemingLines(C, g), b2 = V.yemingLines(C, g); out.boast = none2 === 0 && b1.length === 2 && /反的/.test(b1[0]) && /大話/.test(b1[1]) && b2.length === 0;
+    // 三、找字：東北繫上、聽過報德才會；蹲在縫邊的黑水旁、朝著水；說過就回根下
+    const a = C.poolAt(), early3 = V.mudAt(C, g); st.knots = { NE: 243 }; st.houtu.heard = { NE: 243 }; p.x = p.rx = a[0] + 3; p.y = p.ry = a[1] + 3; C.backEnts.list = C.backEnts.list.filter(e => e.type !== '后土'); const at = V.mudAt(C, g), put = V.mudTick(C, g), e = C.backEnts.list.find(o => o.type === '后土');
+    C.talkEnt = e; const said3 = V.mudTalk(C, g), t3 = all(); out.mud = !early3 && !!at && B.get(at.x + at.fx, at.y + at.fy) === '黑' && put && !!e && !!e.mud && said3 && /撈起一捧泥/.test(t3) && /化了的字，都流到這裡/.test(t3) && !!st.vow.mud && V.mudAt(C, g) === null;
+    C.backEnts.list = C.backEnts.list.filter(o => o.type !== '后土'); C.talkEnt = null; shut();
+    // 四、那一行字：許在前頭的、斃了共工才補許的、沒許過的，各一種說法；三種語言都沒有漏、都不說出本名
+    const lineOf = (k) => { const v0 = st.vow; st.vow = {}; if (k === 'none') delete p.wish; else p.wish = Object.assign({}, w0, k === 'late' ? { late: true } : {}); let ended = 0; V.hundunTalk(C, g, ['「我沒騙你。」'], () => { ended++; }); const first = txt(), n = btn().length, t = all(), v = st.vow; st.vow = v0; p.wish = w0; shut(); return { first, n, t, ended, kind: v.kind, read: !!v.read }; };
+    day(276); const E1 = lineOf('early'), L1 = lineOf('late'), N1 = lineOf('none');
+    out.line = E1.n === 2 && E1.first.includes(V.LINE) && /我讀了 76 日/.test(E1.first) && /我父親還在上頭/.test(E1.first) && L1.first.includes(V.LINE) && /已經少算了一個/.test(L1.first) && !/76 日/.test(L1.first) && !N1.t.includes(V.LINE) && /一個字也沒有/.test(N1.first) && [E1, L1, N1].every(x => x.ended === 1 && x.read && /讓紙背也朝一回天/.test(x.t) && !SECRET.test(x.t)) && [E1.kind, L1.kind, N1.kind].join() === 'early,late,none';
+    const lang = {}; for (const l of ['en', 'ja']) { EN.set(l); lang[l] = [lineOf('early').t, lineOf('late').t, lineOf('none').t].join('｜'); } EN.set(''); out.lang = !HAN.test(lang.en.replace(/我沒騙你|「|」/g, '')) && /76 days/.test(lang.en) && /76 日/.test(lang.ja) && !/[這們裡讓]/.test(lang.ja.replace(/我沒騙你/g, '')) && !SECRET.test(lang.en + lang.ja); out.langBad = out.lang ? '' : lang;
+    // 第七竅開了：光先亮一會兒他才開口；這時「下一步」與守紙那一條收起來；囟頂那一行畫得出來
+    st.trees = {}; st.trust = 26; st.named = 'read'; st.knots = { NE: 243, SE: 244, SW: 245 }; st.xiong = { qq: 243, tw: 244, tt: 245 }; C.startFlip(); all(); shut(); st.flip.waveT = 1e9; st.flip.p = 0.6; HU.begin(C, g); shut(); const h = HU.state(C);
+    if (!h.open.length) { h.open = [0, 1, 2, 3, 4, 5, 6]; h.lit = 7; } HU.finish(C, g); const bn = document.getElementById('btn-next'), fb = document.getElementById('flipbar'), quiet = !g.talking && HU.pending(C) && (!fb || fb.style.display === 'none') && bn.style.visibility === 'hidden' && !C.bossBar();
+    HU.tick(C, g, 0.5); const still = !g.talking; HU.tick(C, g, V.READ_HOLD); const open4 = /我沒騙你/.test(txt()) && txt().includes(V.LINE); shut(); HU.run(C).hold = 0; HU.tick(C, g, 0.1); const back4 = /我沒騙你/.test(txt()); all(); shut();
+    out.hold = quiet && still && open4 && back4 && !!st.end && st.end.kind === 'tou' && !!st.vow.read; out.holdBad = out.hold ? '' : { quiet, still, open4, back4, end: st.end, fb: fb && fb.style.display, bn: bn.style.visibility, bar: C.bossBar() }; await wait(60);
+    C.flipBar(); out.nextBack = bn.style.visibility !== 'hidden'; 
+    // 五、算不算：噎鳴先問，數三筆；后土指到亭去
+    day(277); out.s5 = step(); C.endTalk('y'); const t5 = all(); out.count = /爺爺只有一個/.test(t5) && /一、二、三/.test(t5) && /就在那一行字的正上方/.test(t5) && !!st.vow.hair && !SECRET.test(t5); shut();
+    out.s6 = step();
+    // 六、第二次還願：一樣一樣燒、又許一個；沒有任何好處；燒過的不再給玄武看、見聞錄註明
+    C.cross('front'); shut(); const pv = p.pavilion; g.jumpTo(pv.x, pv.y + 1); shut(); const cour0 = p.cour, bag0 = JSON.stringify(p.bag), feats0 = p.feats.length;
+    g.wishAt(); const b6 = btn(), plain = (() => { g.talkPick(1); const t = txt(); shut(); return /第 240 日還了/.test(t) && !st.vow.burnt; })(); g.wishAt(); const t6 = all(); shut();
+    out.rite = b6.length === 3 && plain && /豨牙，修蛇骨，風羽/.test(t6) && /願沒有守住。少了一個。/.test(t6) && st.vow.burnt === 277 && ['封豨', '修蛇', '大風', '共工'].every(k => p.trophies[k].burnt === 277) && p.cour === cour0 && JSON.stringify(p.bag) === bag0 && p.feats.length === feats0 && JSON.stringify(p.wish) === keepWish;
+    g.wishAt(); const t6b = txt(); shut(); out.again = /第 277 日，你又許了一個/.test(t6b) && /再不讓它化掉一個/.test(t6b); g.renderJournal && g.renderJournal(); const jr = document.getElementById('journal') ? document.getElementById('journal').textContent : ''; out.jr = /焚於惜字亭/.test(jr) || jr.slice(0, 80);
+    out.s7 = step();
+    // 存檔記得
+    const s = JSON.parse(JSON.stringify(g.saveObj())); const sv = s.player && s.player.ch2 && s.player.ch2.vow; out.save = !!sv && sv.burnt === 277 && s.player.trophies['共工'].burnt === 277;
+    // 七、三筆；八、碑多一行（頭一回寫墨還沒乾）
+    C.cross('back'); shut(); C.endTalk('h'); const t7 = all(); shut(); out.ash = /三筆，也是他/.test(t7) && /今天落下來的/.test(t7) && /寫在心裡/.test(t7) && st.vow.ash === 277 && !SECRET.test(t7); C.cross('front'); shut(); out.s8 = step();
+    const rd = () => document.getElementById('read-text').textContent, look = () => { g.readPillarStele(); const t = g.askPg && g.askPg.pages ? g.askPg.pages.join('') : rd(); return t; }; const k1 = V.stele(C, g), k2 = V.stele(C, g); out.stele = !!k1 && /墨還沒有乾/.test(k1.note) && /兩面的字疊在一起，都亮了/.test(k1.text) && k2.note === '' && k2.text === k1.text; look(); if (g.closeRead) g.closeRead(); shut(); out.s9 = step();
+    // 之後照舊輪著說；朱髮燒了也不再問
+    C.cross('back'); shut(); C.endTalk('h'); const h1 = all(); C.endTalk('h'); const h2 = all(); out.after = /大隧之中/.test(h1) && /原來不必翻/.test(h2) && !/算不算/.test(h1 + h2);
+    // 舊存檔：早就走到透、沒演過囟頂那一段：見到后土時補上，不重演結局
+    const vOld = st.vow, sOld = st.endTalk, tr1 = JSON.stringify(p.trophies); st.vow = undefined; delete st.vow; st.endTalk = {}; for (const k in p.trophies) delete p.trophies[k].burnt; C.endTalk('h'); const o1 = all(); out.old = o1.includes(V.LINE) && /讓紙背也朝一回天/.test(o1) && !/我沒騙你/.test(o1) && !!st.vow.read && st.end.kind === 'tou'; st.vow = vOld; st.endTalk = sOld; p.trophies = JSON.parse(tr1);
+    // 沒許過願的：亭裡先放進去，這就是第一次許願（許的是兩面的字），結語照放
+    const red = p.redeemed, fs0 = p.feats.slice(); C.cross('front'); shut(); g.jumpTo(pv.x, pv.y + 1); delete p.wish; delete p.redeemed; for (const k in p.trophies) delete p.trophies[k].burnt; st.vow = { kind: 'none', read: 276, count: 277, hair: 277 }; g.wishAt(); const nt = all(4); out.none = /一直沒有在這裡許過願/.test(nt) && !!p.wish && p.wish.both === true && !!p.redeemed && /兩面的字/.test(g.wishWords()[0]); if (g.closeEnding) g.closeEnding(); shut();
+    // 斷：亭裡的灰是涼的，朱髮燒不掉；噎鳴說得出爺爺為什麼撞柱子
+    p.wish = JSON.parse(keepWish); p.redeemed = red; p.feats = fs0; for (const k in p.trophies) delete p.trophies[k].burnt; const e0 = st.end; st.end = { kind: 'duan', day: 277 }; st.vow = { read: 0 }; out.d1 = step(); g.wishAt(); const dt = all(1); shut(); g.wishAt(); const d2 = txt(); shut(); const L = V.duanLines(g);
+    out.duan = /三筆燒不掉/.test(dt) && st.vow.cold === 277 && !p.trophies['共工'].burnt && /爐灰是涼的/.test(d2) && /現在還是黑的/.test(L.why) && /父親不去看了/.test(L.line) && step() === ''; st.end = e0;
+    out.mirror = /e0\.sw \? 1 : -1/.test(CH2_CORNERS.drawLit.toString()); const he = CH2_HELP.ENTRIES.find(x => x.t[0] === '結局'); out.help = /朱髮回惜字亭/.test(he.b[0]) && /Pavilion of Cherished Words/.test(he.b[1]) && /惜字亭/.test(he.b[2]);
+    C.noCut = false; return out;
+  });
+  ok2('v0.10.138 (user: “save it and put it on the test server”): the vow comes back — Yeming mentions somebody’s big talk once (only if you made the vow); after the northeast knot Houtu crouches by the black pool at the rift, facing the water, looking for a word', r.same && r.boast && r.mud, r);
+  ok2('v0.10.138: when the seventh opening is cut the light has a moment first (no bars, no next step), then Houtu speaks of the line above the fontanel — one way for those who vowed before Gonggong, one for those who vowed late, one for those who never did; it survives a reload; the three languages are complete and never give the name away', r.line && r.lang && r.hold && r.nextBack, r);
+  ok2('v0.10.138: after Through — Yeming asks whether Grandfather counts, the hair and the other three trophies burn at the pavilion, you vow again, the ash lands in Houtu’s hand, the stele gains a line; the next step leads through all of it; no courage, items or feats are given; the save remembers', r.count && r.rite && r.again && r.jr === true && r.save && r.ash && r.stele && r.after && /噎鳴/.test(r.s5) && /惜字亭/.test(r.s6) && /紙背/.test(r.s7) && /碑/.test(r.s8) && r.s9 === '', r);
+  ok2('v0.10.138: an older save already at Through hears the line from Houtu; someone who never vowed makes the first vow here; after Severed the ash is cold and the hair will not burn; the mirrored 銘 is drawn in place; the help entry says where to go', r.old && r.none && r.duan && /惜字亭/.test(r.d1) && r.mirror && r.help, r);
+  await pg.close();
+} catch (e) { checks2.push('CRASH vow: ' + e.message); }
+}
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);
