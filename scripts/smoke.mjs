@@ -62,7 +62,7 @@ await page.waitForFunction(() => window.XIEYI && !window.XIEYI.game.paused, null
 await page.waitForTimeout(2000);
 await page.screenshot({ path: out + '/01-day.png' });
 
-// v0.10.138 整套太久（慢的機器將近一小時）：SMOKE_PART=1 只跑遊戲裡那一大段、SMOKE_PART=2 只跑起始頁以後那些另開頁面的，兩個程序同時跑、兩份都要全過；不設就照舊全跑
+// v0.10.138 整套太久（慢的機器將近一小時）：SMOKE_PART=1 只跑遊戲裡那一大段、SMOKE_PART=2 只跑起始頁以後那些另開頁面的，可以分開跑或同時跑（機器很慢時分開）、兩份都要全過；不設就照舊全跑
 const PART = process.env.SMOKE_PART || '';
 const result = PART === '2' ? { checks: [], fps: '-', failed: 0 } : await page.evaluate(async () => {
   const g = XIEYI.game, p = g.player, w = g.world, DAY = XIEYI.DAY, checks = [], r = {};
