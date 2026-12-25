@@ -62,7 +62,9 @@ await page.waitForFunction(() => window.XIEYI && !window.XIEYI.game.paused, null
 await page.waitForTimeout(2000);
 await page.screenshot({ path: out + '/01-day.png' });
 
-const result = await page.evaluate(async () => {
+// v0.10.138 整套太久（慢的機器將近一小時）：SMOKE_PART=1 只跑遊戲裡那一大段、SMOKE_PART=2 只跑起始頁以後那些另開頁面的，兩個程序同時跑、兩份都要全過；不設就照舊全跑
+const PART = process.env.SMOKE_PART || '';
+const result = PART === '2' ? { checks: [], fps: '-', failed: 0 } : await page.evaluate(async () => {
   const g = XIEYI.game, p = g.player, w = g.world, DAY = XIEYI.DAY, checks = [], r = {};
   const ok = (name, cond, info) => checks.push((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
   const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -6306,7 +6308,7 @@ const result = await page.evaluate(async () => {
     const cx = ox + 3, cy = oy; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === 2) paint(cx + dx, cy + dy, dx === -2 && dy === 0 ? '扉' : '籬');
     const fenced = w.fenced(cx, cy), noSpawn = !g.ents.habitat('鹿', cx, cy), beastOut = !g.ents.canStand('鹿', cx + 2, cy) && !g.ents.canStand('鹿', cx - 2, cy), manIn = g.pass(cx - 2, cy) && !g.pass(cx + 2, cy);
     const notRoom = w.passable(cx + 2, cy) && !w.smallHouse(cx, cy) && !g.ents.world.sheltered(cx, cy, '鹿') && !G.DB['籬'].opaque && w.clear(cx - 4, cy, cx + 4, cy);
-    paint(cx + 2, cy, '草'); w.fenceCache.clear(); const open = !w.fenced(cx, cy) && g.ents.habitat('鹿', cx, cy);
+    paint(cx + 2, cy, '草'); w.fenceCache.clear(); paint(cx, cy, '草'); const open = !w.fenced(cx, cy) && g.ents.habitat('鹿', cx, cy);   // v0.10.138 補穩：正中那一格有時被路過的獸踩成別的字，先鋪回草
     ok('v0.9.18: a ring of 籬 with a 扉 keeps beasts out (and none spawn inside); you walk through the 扉 but not the 籬; it lets light and sight through and does not count as a house; break the ring and beasts may come back', fenced && noSpawn && beastOut && manIn && notRoom && open, [fenced, noSpawn, beastOut, manIn, notRoom, open]);
     paint(cx + 2, cy, '籬'); const ram1 = g.ents.rammable(cx + 2, cy), h1 = w.hitWall(cx + 2, cy), h2 = w.hitWall(cx + 2, cy);
     ok('v0.9.18: a bull rams a 籬 and breaks it in two blows', ram1 && h1 === 'hit' && h2 === 'broken', [ram1, h1, h2]);
@@ -7749,12 +7751,14 @@ const result = await page.evaluate(async () => {
           const r81 = {}; CH2_END.play(g, 'fan', () => { }, () => { });
           const ttl = () => document.querySelector('#ch2end-text .ttl b'), seal = () => document.querySelector('#ch2end-text .ttl .seal'), mask = () => { const b = ttl(); return b ? (b.style.maskImage || b.style.webkitMaskImage || '') : ''; };
           // v0.10.136 補穩：「正在寫」只有 0.25 息的空檔，機器忙時一幀就超過，跳過去再等幾毫秒看不準（放慢六倍實測十次只抓到一次）——把結局的時鐘釘在那一息，畫好幾幀再看，快慢都一樣
-          { const raf = window.requestAnimationFrame; let want = null; window.requestAnimationFrame = cb => raf.call(window, ts => { if (want !== null) CH2_END.seek(want + (performance.now() - ts) / 1000); cb(ts); });
-            const pin = async (s) => { want = s; for (let i = 0; i < 3; i++) await new Promise(q => raf.call(window, q)); };
+          const raf = window.requestAnimationFrame; let want = null; window.requestAnimationFrame = cb => raf.call(window, ts => { if (want !== null) CH2_END.seek(want + (performance.now() - ts) / 1000); cb(ts); });
+          const pin = async (s, n) => { want = s; for (let i = 0; i < (n || 3); i++) await new Promise(q => raf.call(window, q)); };
+          {
             await pin(7.75); r81.writing = /linear-gradient/.test(mask()) && +(seal() ? seal().style.opacity || 0 : 1) < 0.5;
-            await pin(9.0); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01; want = null; window.requestAnimationFrame = raf; }
+            await pin(9.0); r81.written = mask() === 'none' && Math.abs(+(seal() ? seal().style.opacity : 0) - 0.92) < 0.01; want = null; }
           CH2_END.stop(); g.paused = paused0;
-          for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ { CH2_END.seek(Math.min(s9, CH2_END.len(kind) - 1)); await sleep(20); }   /* v0.10.117 補穩：斷長 15.8 息，跳到 15.5 只剩 0.3 息，一幀慢一點就演完收掉（on 變 false、沒有報錯）；最後一格停在片尾前一息 */ r81[kind] = CH2_END.on; CH2_END.stop(); g.paused = paused0; }
+          for (const kind of ['duan', 'tou']) { CH2_END.play(g, kind, () => { }, () => { }); for (const s9 of [1.9, 4.8, 6.2, 7.0, 10.0, 11.8, 12.5, 12.95, 14.0, 15.5])   /* v0.10.82 隧那一段多看幾格 */ await pin(Math.min(s9, CH2_END.len(kind) - 1), 2);   /* v0.10.138 補穩：時鐘釘住再看——慢的機器一幀超過一秒，跳到片尾前一息也會演完收掉 */   /* v0.10.117 補穩：斷長 15.8 息，跳到 15.5 只剩 0.3 息，一幀慢一點就演完收掉（on 變 false、沒有報錯）；最後一格停在片尾前一息 */ r81[kind] = CH2_END.on; want = null; CH2_END.stop(); g.paused = paused0; }
+          window.requestAnimationFrame = raf;
           ok('v0.10.81: the endings’ second art pass — the big character is written in like a brush stroke and the seal stamps down after it; the camera, light, petals and fireflies play through without errors', r81.writing && r81.written && r81.duan && r81.tou, r81);
         }
         { // v0.10.83 結局的大棋盤改成這一局真的地圖（使用者：「三种结局的这个地图大棋盘有没有优化方向」→ 甲＋丙，DAILY〈二百四十四〉）：翻紙時在背景裡一點一點畫（每格最多三毫秒），開演就有；三角的結落在角上、西北是地縫；走得太少照舊用身邊的字
@@ -9634,6 +9638,7 @@ const started = () => page.waitForFunction(() => window.XIEYI && !window.XIEYI.g
 // v0.9.68：八格收進起始頁的「存檔」——點格子、匯入前先打開它；點落筆、繼續遊戲前先合上（合上、打開都會把按過一次的鈕收回去，照玩家真的會怎麼按）
 const drawer = (pg, open) => pg.evaluate((o) => { const e = document.getElementById('savepanel'); if (e && o === e.classList.contains('hidden')) document.getElementById(o ? 'btn-saves' : 'saves-close').click(); }, open);
 const tap = async (sel, pg = page) => { if (/save-card|#btn-import/.test(sel)) await drawer(pg, true); else if (/#btn-new|#live/.test(sel)) await drawer(pg, false); return pg.click(sel); };
+if (PART !== '1') {   // 到檔尾 result.checks.push 前面為止
 try {
   const base = url.replace(/\?.*$/, '');
   await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); const s = JSON.parse(localStorage.getItem('xieyi.save.v5')), s3 = JSON.parse(JSON.stringify(s)); s3.seed = 99; s3.savedAt = s.savedAt - 60000; s3.diff = 'hard'; s3.brief.level = 5; localStorage.setItem('xieyi.save.v5.3', JSON.stringify(s3)); localStorage.removeItem('xieyi.save.v5.2'); localStorage.removeItem('xieyi.slot'); });
@@ -12900,6 +12905,7 @@ try {
   ok2('v0.10.138: an older save already at Through hears the line from Houtu; someone who never vowed makes the first vow here; after Severed the ash is cold and the hair will not burn; the mirrored 銘 is drawn in place; the help entry says where to go', r.old && r.none && r.duan && /惜字亭/.test(r.d1) && r.mirror && r.help, r);
   await pg.close();
 } catch (e) { checks2.push('CRASH vow: ' + e.message); }
+}
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
 console.log('fps', result.fps, 'failed', result.failed, 'of', result.checks.length);
