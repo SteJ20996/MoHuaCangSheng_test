@@ -62,9 +62,10 @@ await page.waitForFunction(() => window.XIEYI && !window.XIEYI.game.paused, null
 await page.waitForTimeout(2000);
 await page.screenshot({ path: out + '/01-day.png' });
 
-// v0.10.138 整套太久（慢的機器將近一小時）：SMOKE_PART=1 只跑遊戲裡那一大段、SMOKE_PART=2 只跑起始頁以後那些另開頁面的，可以分開跑或同時跑（機器很慢時分開）、兩份都要全過；不設就照舊全跑
+// v0.10.138 整套太久（慢的機器將近一小時）：SMOKE_PART=1 只跑遊戲裡那一大段、SMOKE_PART=2 只跑起始頁以後那些另開頁面的（還可以再拆成 2a 起始頁、2b 提示與字級、2c 觸控與改鍵、2d 最後幾段），可以分開跑或同時跑（機器很慢時分開）、兩份都要全過；不設就照舊全跑
 const PART = process.env.SMOKE_PART || '';
-const result = PART === '2' ? { checks: [], fps: '-', failed: 0 } : await page.evaluate(async () => {
+const P2 = (k) => PART.length < 2 || PART === '2' + k;   // 後半的哪一份
+const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await page.evaluate(async () => {
   const g = XIEYI.game, p = g.player, w = g.world, DAY = XIEYI.DAY, checks = [], r = {};
   const ok = (name, cond, info) => checks.push((cond ? 'PASS ' : 'FAIL ') + name + (info !== undefined ? ' ' + JSON.stringify(info) : ''));
   const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
@@ -9642,8 +9643,9 @@ const started = () => page.waitForFunction(() => window.XIEYI && !window.XIEYI.g
 const drawer = (pg, open) => pg.evaluate((o) => { const e = document.getElementById('savepanel'); if (e && o === e.classList.contains('hidden')) document.getElementById(o ? 'btn-saves' : 'saves-close').click(); }, open);
 const tap = async (sel, pg = page) => { if (/save-card|#btn-import/.test(sel)) await drawer(pg, true); else if (/#btn-new|#live/.test(sel)) await drawer(pg, false); return pg.click(sel); };
 if (PART !== '1') {   // 到檔尾 result.checks.push 前面為止
+const base = url.replace(/\?.*$/, ''); if (PART.length > 1 && !P2('a')) await page.goto('about:blank');
 try {
-  const base = url.replace(/\?.*$/, '');
+  if (P2('a')) {
   await page.evaluate(() => { const g = XIEYI.game; g.save(1); g.save(); const s = JSON.parse(localStorage.getItem('xieyi.save.v5')), s3 = JSON.parse(JSON.stringify(s)); s3.seed = 99; s3.savedAt = s.savedAt - 60000; s3.diff = 'hard'; s3.brief.level = 5; localStorage.setItem('xieyi.save.v5.3', JSON.stringify(s3)); localStorage.removeItem('xieyi.save.v5.2'); localStorage.removeItem('xieyi.slot'); });
   await page.evaluate(() => { try { sessionStorage.removeItem('xieyi.inked'); } catch (e) {} });   // v0.9.122：同一次開啟只寫一回水；下面要量動畫的時間，先當成這一次頭一回
   await page.goto(base, { waitUntil: 'load' });
@@ -10129,7 +10131,7 @@ try {
     ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了初履/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
   // v0.9.8：腳程（四下無敵快五成）、蜃再多三成五、大地圖的主動指路、生存之道的檢索與目錄
   { await page.goto(base + '?autostart=1&over=1&seed=7&slot=3', { waitUntil: 'load' }); await started();
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate(async () => {
       const g = XIEYI.game, p = g.player, w = g.world, E = g.ents, out = {}; g.userPaused = true; g.paused = true; w.fogP = 0; w.snowP = w.thunderP = w.galeP = w.breezeP = 0; g.galePushP = 0; g.warnEnabled = false;
       E.list = E.list.filter(e => e.type === '鷹' && e.tame);
       const free = (x, y) => g.pass(x, y) && !E.at(x, y) && !w.shipAt(x, y), d = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([dx, dy]) => free(p.x + dx, p.y + dy));
@@ -10151,7 +10153,8 @@ try {
       out.note = note.classList.contains('hidden') ? '' : note.textContent; out.focus = g.mapFocus; out.zoom = g.mapZoom; out.inView = z.x >= v.ox && z.x <= v.ox + v.N && z.y >= v.oy && z.y <= v.oy + v.N; out.dir = g.dirName(z.x - p.x, z.y - p.y);
       g.toggleGuide(); out.off = document.getElementById('map-nests').classList.contains('hidden') && !g.mapFocus && note.classList.contains('hidden');
       { const keep = p.nestHints; p.nestHints = Object.fromEntries(G.zones(g.seed).map(z => [z.id, 1])); g.toggleGuide(); const pane = document.querySelector('#map .panel'), bs = [...document.querySelectorAll('#map-nestlist button')];
-        out.fit = { n: bs.length, over: pane.scrollHeight - pane.clientHeight, bottom: Math.round(Math.max(...bs.map(b => b.getBoundingClientRect().bottom))), H: innerHeight, rows: new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size };
+        const fit = () => ({ n: bs.length, over: pane.scrollHeight - pane.clientHeight, bottom: Math.round(Math.max(...bs.map(b => b.getBoundingClientRect().bottom))), H: innerHeight, rows: new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size });
+        out.fit = fit(); for (let i = 0; i < 60 && out.fit.over > 1; i++) { await new Promise(q => setTimeout(q, 100)); out.fit = fit(); }   // v0.10.138 補穩：網頁字型一段一段下載，還沒到齊時字高差一兩點——等它到齊再量（最多六秒）
         g.toggleGuide(); p.nestHints = keep; }
       g.toggleMap();
       // 生存之道
@@ -10882,6 +10885,8 @@ try {
     ok2('v0.9.131: on a short landscape screen (844×390) the key list is gone and the seal, the five bars, the ring, the worn slots and the bag rows do not cover each other (the worn stats are folded away)', !land.keys && !hit(land.seal, land.vit) && !hit(land.vit, land.ring) && !hit(land.vit, land.worn) && !hit(land.worn, land.bottom) && !land.stats, land);
     ok2('v0.9.131: upright without turning (norot=1, 390×844) the soul ring no longer covers the five bars and the hint at the bottom no longer covers the worn stats', !por.rot && !hit(por.ring, por.vit) && !hit(por.msg, por.stats) && !hit(por.vit, por.worn), por);
   }
+  }
+  if (P2('b')) {
   { // v0.9.174 手機直拿轉橫（html.rot，390×844）與橫拿（844×390）：說話框、讀物、警告、紙籤、名籤、題字都長在畫面裡（照轉過去的畫面座標擺），不蓋住你與那一格；框小一號；題字讓開紙籤；製作欄「怎麼得到」的小窗貼著連結
     const scene = async (w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone scene page: ' + e.message));
       await pg.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
@@ -11052,6 +11057,7 @@ try {
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
         { const t0 = performance.now(); while (!(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent || '')) && performance.now() - t0 < 7000) await sleep(100); }   // v0.9.194 補穩：開局五息後浮起的「聽說島上有一座塔」先等它出來（下面清掉）——它若在量的那幾息裡才浮起，整疊紙籤被推開，量到的像紙籤自己跑了
+        g.ziWrote = () => { }; g.xing = () => { };   // v0.10.138 補穩：開局的人站在樹旁幾息會寫成「休」，機器慢時那張紙籤剛好在量的時候浮起，把原本那張往上推
         w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9;
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1;
         const ov = (a, b) => Math.round(Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)));
@@ -11672,6 +11678,7 @@ try {
       await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(250); const offHid = await pg.evaluate(() => document.getElementById('touchpad').classList.contains('hidden'));
       await c.close(); return { r, held, moved: x1 - x0, after, eDown, eUp, pauseHid, off, offHid, nextHid }; };
     const tl = await touch(844, 390), tr2 = await touch(390, 844);
+    if (page.url() === 'about:blank') await page.goto(base, { waitUntil: 'load' });   // 拆開跑（SMOKE_PART=2b）時這一頁還沒開
     const deskTouch = await page.evaluate(() => ({ pref: window.TOUCH ? TOUCH.pref() : null, hidden: document.getElementById('touchpad').classList.contains('hidden') }));
     ok2('v0.9.148 (review ⑤): with a panel open (Next step) the touch stick and buttons hide, so they no longer float over the panel or resend a held E that closes it', tl.nextHid.hid && tl.nextHid.open, tl.nextHid);
     ok2('v0.9.132: on a touch phone the stick and buttons show by default; pushing the stick right holds D and you walk right, letting go releases it; 取 holds E while pressed', tl.r.shown && /KeyD/.test(tl.held) && tl.moved >= 2 && !/KeyD/.test(tl.after) && tl.eDown && tl.eUp, tl);
@@ -11897,6 +11904,8 @@ try {
     ok2('v0.9.184: at 130% nothing collides or leaves the screen at the start — a laptop 1280×720, a Steam Deck–size 1280×800 (English), a phone 844×390 with the touch buttons (Chinese and English) — and a long talk is paged by its real height so no page needs scrolling; the touch buttons’ letters stay their size',
       !bad.length && F.phone.tpFs === tp100 && tp100 > 0, bad.length ? Object.fromEntries(bad.map(n => [n, F[n]])) : { F, tp100 });
   }
+  }
+  if (P2('c')) {
   { // v0.9.185 使用者選乙（docs/DAILY.md〈二百六十五〉）：最小的手機放大字擺不下時，畫面四周的介面只放大到擺得下的那一級（src/fit.js 的 capCheck()、textsize.js 的 hud()）；
     // 英文 100% 也排得開（囊那一排手機上不設 860 點上限、情境鈕間距可收窄、「面前」一行多高照不折行量）；右上那一列挪動時重排（trBottom()，第二章那條線 v0.10.102 先有）
     const open = async (w, h, fsz, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.185 page: ' + e.message));
@@ -12586,6 +12595,8 @@ try {
     ok2('v0.9.143 (review): a sealed demo save loaded into the full game is moved onto the new paper and is not taken as edited (the seal is checked before the move); a changed one still is; crossing the sea from an edited game, or with the carried courage or clock changed by hand, makes the new game edited; an old crossing without a seal is taken as it is',
       r.movedBreaks && r.demoClean && r.demoEdited && !r.clean.ed && r.clean.cour === 20 && r.clean.clock === 100 && r.fromEdited.ed === true && r.forged.ed === true && !r.old.ed && r.old.cour === 20, r);
   }
+  }
+  if (P2('a')) {
   { // v0.9.142 衝榜（使用者定）：斃過共工（成就「立極」）才出現；選了島號隨機、存檔不能匯入匯出、只有這種局報 Steam 世界榜（本機的榜照舊）；渡海接錶跟著原本那一局
     const clear = () => page.evaluate(() => { for (const k of Object.keys(localStorage)) if (/^xieyi\.(ach|rush|rushTold|live|save|carry|lhb|slot|resume)/.test(k)) localStorage.removeItem(k); localStorage.setItem('xieyi.lang', 'hant'); if (!localStorage.getItem('xieyi.tut')) localStorage.setItem('xieyi.tut', 'test'); });
     await page.goto(base, { waitUntil: 'load' }); await clear(); await page.goto(base + '?seed=4242', { waitUntil: 'load' }); await page.waitForTimeout(200);
@@ -12618,7 +12629,9 @@ try {
         const a = st(); sr.click(); const b = st(); sr.click(); const c = st(); si.value = '777'; si.dispatchEvent(new Event('input', { bubbles: true })); const d = st(); si.value = ''; si.dispatchEvent(new Event('input', { bubbles: true })); return { a, b, c, d }; });
       ok2('v0.9.149 (user): beside the world seed, “隨機” is pressed while the box is empty (a random seed, placeholder 隨機); pressing it gives a number you can edit, pressing again clears it; typing a seed unpresses it', sd.a.v === '' && sd.a.on && sd.a.ph === '隨機' && !sd.a.dis && /^\d+$/.test(sd.b.v) && !sd.b.on && sd.c.v === '' && sd.c.on && !sd.d.on, sd); }
     await clear(); }
+  }
 } catch (e) { checks2.push('CRASH start page: ' + e.message); }
+if (P2('d')) {
 try {   // v0.9.210（使用者看 Steam 截圖：「這個地方重疊了」）：電腦畫風介面右下角——船艙不壓難度存檔小籤、不壓底下那排，抬到那排上面時底下那排照舊（1920 寬一排排得下就不折行）；紅框（落水）不壓船艙、也不頂進右上那一欄
   const rb = {};
   for (const [W, H, fs] of [[1920, 1080, '100'], [1280, 720, '100'], [1280, 720, '130']]) {
@@ -12908,6 +12921,7 @@ try {
   ok2('v0.10.138: an older save already at Through hears the line from Houtu; someone who never vowed makes the first vow here; after Severed the ash is cold and the hair will not burn; the mirrored 銘 is drawn in place; the help entry says where to go', r.old && r.none && r.duan && /惜字亭/.test(r.d1) && r.mirror && r.help, r);
   await pg.close();
 } catch (e) { checks2.push('CRASH vow: ' + e.message); }
+}
 }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;
 console.log(result.checks.join('\n'));
