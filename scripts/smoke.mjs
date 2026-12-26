@@ -11678,6 +11678,7 @@ try {
       await pg.evaluate(() => XIEYI.game.togglePause()); await pg.waitForTimeout(250); const offHid = await pg.evaluate(() => document.getElementById('touchpad').classList.contains('hidden'));
       await c.close(); return { r, held, moved: x1 - x0, after, eDown, eUp, pauseHid, off, offHid, nextHid }; };
     const tl = await touch(844, 390), tr2 = await touch(390, 844);
+    if (page.url() === 'about:blank') await page.goto(base, { waitUntil: 'load' });   // 拆開跑（SMOKE_PART=2b）時這一頁還沒開
     const deskTouch = await page.evaluate(() => ({ pref: window.TOUCH ? TOUCH.pref() : null, hidden: document.getElementById('touchpad').classList.contains('hidden') }));
     ok2('v0.9.148 (review ⑤): with a panel open (Next step) the touch stick and buttons hide, so they no longer float over the panel or resend a held E that closes it', tl.nextHid.hid && tl.nextHid.open, tl.nextHid);
     ok2('v0.9.132: on a touch phone the stick and buttons show by default; pushing the stick right holds D and you walk right, letting go releases it; 取 holds E while pressed', tl.r.shown && /KeyD/.test(tl.held) && tl.moved >= 2 && !/KeyD/.test(tl.after) && tl.eDown && tl.eUp, tl);
