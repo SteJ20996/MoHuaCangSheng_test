@@ -2104,3 +2104,4 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - **測試**：新的 `desktop/smoke-steam.mjs`——沒有 Steam 的機器上，用模擬的 steam_api（`desktop/steam-mock/steam_mock.c`，只照公開文件的行為寫，不進包）配真的 steamworks.js、koffi 與 Electron 跑整條路；Actions 的 Linux 那一輪也跑。拿它跑 v0.9.219，得到跟使用者照片上同一句話。
 - 成就、雲端存檔不走這條路，沒有動。試玩沒有世界榜，Steam 上的試玩不用重傳。
 - `GAME_VER` v0.9.220。
+- 測試（跑的結果）：冒煙測試 2273／2273、零報錯；試玩打包 39／39、對著原始碼 34／34；桌面冒煙測試（Linux 上真的開 Electron）37／37；模擬 Steam 的 `smoke-steam.mjs` 12／12（同一支對 v0.9.219 是 1／5）。真的 Steam 等使用者傳上去再實測。
