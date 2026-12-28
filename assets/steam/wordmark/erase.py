@@ -35,6 +35,11 @@ JOBS = {
     'header_en': ('assets/steam/store/header_capsule_920x430.png', 'grid', (236, 200, 350, 238), {}),
     # 小字壓在淡淡的遠山上：只擦字與字邊三點，字與字之間的山照原圖留著
     'main_en':  ('assets/steam/store/main_capsule_1232x706.png', 'light', (360, 190, 526, 240), {'grow': (3, 3)}),
+    # 2026-12-28 大字標（big.mjs）：後台上傳時要確認標誌佔圖的三分之一以上，整個字標連標誌一起擦掉，重排成直疊的大字標
+    'header_big':   ('assets/steam/store/header_capsule_920x430.png', 'grid', (30, 125, 460, 250), {}),
+    'main_big':     ('assets/steam/store/main_capsule_1232x706.png', 'light', (55, 95, 680, 245), {'grow': (8, 8)}),
+    'vertical_big': ('assets/steam/store/vertical_capsule_748x896.png', 'light', (40, 50, 715, 240), {}),
+    'libcap_big':   ('assets/steam/library/library_capsule_600x900.png', 'light', (25, 55, 575, 222), {}),
 }
 
 def base(path):

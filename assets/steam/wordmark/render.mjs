@@ -44,6 +44,21 @@ const JOBS = [
   { out: 'store/main_capsule_1232x706.png', base: 'main_en', script: 'hant', color: INK, subtitle: { centres: [386, 424, 462, 499.5], top: 197, bottom: 232 } },
 ];
 
+// 2026-12-28 大字標：後台上傳時要確認「標誌看得清楚、佔圖的三分之一以上」，原本頁首與輪播封面的字標只有兩成高。整個字標重排成直疊。
+// 跑法：BIG=1 node …/render.mjs [輸出資料夾] [名,…]（先跑 erase.py header_big main_big vertical_big libcap_big）
+const HEAD = { cx: 231, top: 34, emblem: 168 }, MAIN = { cx: 368, top: 26, emblem: 196 };
+const EN = (a, b, g1, g2) => [{ k: 'iw', w: a, gap: g1 }, { k: 'cjk', w: b, gap: g2 }], ZH = (a, b, g1, g2) => [{ k: 'cjk', w: a, gap: g1 }, { k: 'iw', w: b, gap: g2 }];
+const JOBS_BIG = [
+  { out: 'store/header_capsule_920x430.png', base: 'header_big', script: 'hant', color: PAPER, stack: { ...HEAD, rows: EN(412, 262, 26, 24) } },
+  { out: 'store/header_capsule_920x430_zh.png', base: 'header_big', script: 'hant', color: PAPER, stack: { ...HEAD, rows: ZH(408, 262, 22, 24) } },
+  { out: 'store/header_capsule_920x430_zh-Hans.png', base: 'header_big', script: 'hans', color: PAPER, stack: { ...HEAD, rows: ZH(408, 262, 22, 24) } },
+  { out: 'store/main_capsule_1232x706.png', base: 'main_big', script: 'hant', color: INK, stack: { ...MAIN, rows: EN(660, 420, 28, 28) } },
+  { out: 'store/main_capsule_1232x706_zh.png', base: 'main_big', script: 'hant', color: INK, stack: { ...MAIN, rows: ZH(642, 420, 24, 26) } },
+  { out: 'store/main_capsule_1232x706_zh-Hans.png', base: 'main_big', script: 'hans', color: INK, stack: { ...MAIN, rows: ZH(642, 420, 24, 26) } },
+  { out: 'store/vertical_capsule_748x896.png', base: 'vertical_big', script: 'hant', color: INK, drop: { y: 250, by: 122 }, stack: { cx: 374, top: 22, emblem: 150, rows: EN(660, 330, 22, 22) } },
+  { out: 'library/library_capsule_600x900.png', base: 'libcap_big', script: 'hant', color: INK, drop: { y: 245, by: 82 }, stack: { cx: 300, top: 26, emblem: 152, rows: EN(546, 300, 22, 20) } },
+];
+
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff' };
 function local(url) {
   const p = decodeURIComponent(new URL(url).pathname);
@@ -57,7 +72,7 @@ function local(url) {
   return null;
 }
 
-const jobs = JOBS.filter(j => !ONLY || ONLY.includes(j.out) || ONLY.includes(path.basename(j.out)));
+const jobs = (process.env.BIG ? JOBS_BIG : JOBS).filter(j => !ONLY || ONLY.includes(j.out) || ONLY.includes(path.basename(j.out)));
 for (const j of jobs) {
   if (!fs.existsSync(path.join(HERE, 'work', j.base + '.png'))) { console.error('缺 work/' + j.base + '.png：先跑 python3 assets/steam/wordmark/erase.py'); process.exit(1); }
 }
@@ -78,6 +93,7 @@ try {
     fs.writeFileSync(file, Buffer.from(r.url.split(',')[1], 'base64'));
     written.push(file);
     const i = r.info, f = (v) => Math.round(v);
+    if (j.stack) { console.log(path.basename(file), '字標 x ' + f(i.box.x0) + '–' + f(i.box.x1) + '、y ' + f(i.box.y0) + '–' + f(i.box.y1) + '，佔全圖 ' + (i.share * 100).toFixed(1) + '%'); continue; }
     console.log(path.relative(ROOT, file), '字', f(i.em) + ' 點', i.cjk ? '中文墨框 x ' + f(i.cjk.x0) + '–' + f(i.cjk.x1) + '、y ' + f(i.cjk.y0) + '–' + f(i.cjk.y1) + '；InkWild x ' + f(i.inkwild.x0) + '–' + f(i.inkwild.x1) + '、y ' + f(i.inkwild.y0) + '–' + f(i.inkwild.y1) : '每個字 x ' + i.boxes.map(b => f(b[0]) + '–' + f(b[1])).join('、'));
   }
 } finally {

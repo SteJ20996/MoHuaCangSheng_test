@@ -96,12 +96,45 @@ async function subtitle(ctx, o) {
   return { em: px, base, boxes };
 }
 
+// 直疊的大字標（2026-12-28）：標誌、InkWild、墨畫蒼生由上往下疊，左右置中在 cx。
+// o.emblem 標誌高；o.rows 由上往下每一行是哪種字（iw＝InkWild、cjk＝墨畫蒼生）與墨寬 w、跟上面隔多少 gap；o.top 整疊的上緣。
+// 回傳整疊的外框與佔全圖的比例（後台上傳時要確認標誌佔三分之一以上）。
+let EMB = null;
+async function emblem(color) {
+  EMB = EMB || {}; if (EMB[color]) return EMB[color];
+  const doc = new DOMParser().parseFromString(await (await fetch('brand.svg')).text(), 'image/svg+xml');
+  const g = doc.querySelector('#emblem'), probe = document.getElementById('probe');
+  probe.innerHTML = ''; probe.appendChild(document.importNode(g, true)); const b = probe.getBBox();
+  const inner = new XMLSerializer().serializeToString(g).replaceAll('#26231f', color);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + b.width * 8 + '" height="' + b.height * 8 + '" viewBox="' + [b.x, b.y, b.width, b.height].join(' ') + '">' + inner + '</svg>';
+  const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode();
+  return EMB[color] = { im, r: b.width / b.height };
+}
+async function stack(ctx, o) {
+  const B = await brand(), E = await emblem(o.color), text = [...TEXT[o.script]];
+  let y = o.top, x0 = Infinity, x1 = -Infinity;
+  const wide = (w) => { x0 = Math.min(x0, o.cx - w / 2); x1 = Math.max(x1, o.cx + w / 2); };
+  const ew = o.emblem * E.r; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(E.im, o.cx - ew / 2, y, ew, o.emblem); wide(ew); y += o.emblem;
+  ctx.fillStyle = o.color; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+  for (const r of o.rows) {
+    y += r.gap; const b = r.k === 'iw' ? B.iwBox : B.cjk, k = r.w / b.w, ox = o.cx - r.w / 2 - k * b.x, oy = y - k * b.y;
+    if (r.k === 'iw') for (const p of B.iw) { ctx.save(); ctx.setTransform(k * p.sx, 0, 0, k * p.sy, ox + k * p.x, oy + k * p.y); ctx.fill(new Path2D(p.d)); ctx.restore(); }
+    else { ctx.font = await fontFor(B.em * k, text.join('')); B.glyphs.forEach((g, i) => ctx.fillText(text[i], ox + k * g.x, oy + k * g.y)); }
+    wide(r.w); y += k * b.h;
+  }
+  return { box: { x0, y0: o.top, x1, y1: y }, share: (x1 - x0) * (y - o.top) / (ctx.canvas.width * ctx.canvas.height) };
+}
+
 async function make(o) {
   const bg = new Image(); bg.src = 'work/' + o.base + '.png'; await bg.decode();
   const c = document.createElement('canvas'); c.width = bg.naturalWidth; c.height = bg.naturalHeight;
   const ctx = c.getContext('2d');
-  ctx.drawImage(bg, 0, 0);
-  const info = o.lockup ? await lockup(ctx, Object.assign({ script: o.script, color: o.color }, o.lockup))
+  if (o.drop) {   // 直式的圖上面不夠放：y 以上那一段平滑的雲霧拉長 by 點，底下整塊往下挪（底邊的水字少露一截）
+    const { y, by } = o.drop, W = c.width, H = c.height;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bg, 0, 0, W, y, 0, 0, W, y + by); ctx.drawImage(bg, 0, y, W, H - y - by, 0, y + by, W, H - y - by);
+  } else ctx.drawImage(bg, 0, 0);
+  const info = o.stack ? await stack(ctx, Object.assign({ script: o.script, color: o.color }, o.stack)) : o.lockup ? await lockup(ctx, Object.assign({ script: o.script, color: o.color }, o.lockup))
                         : await subtitle(ctx, Object.assign({ script: o.script, color: o.color }, o.subtitle));
   return { url: c.toDataURL('image/png'), info };
 }
