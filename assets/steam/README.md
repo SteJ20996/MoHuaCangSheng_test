@@ -16,6 +16,8 @@
 | `vertical_capsule_748x896.png` | Vertical Capsule | 748×896 | 候選（2026-12-13 小字換成霞鶩文楷） |
 | `page_background_1438x810.png` | Page Background（選填） | 1438×810 | 定：使用者的海景（`source/sea-highview_1671x941.png`）縮小 |
 
+**圖示**（`community/`，2026-12-28）：`app_icon_184.jpg`（App Icon，184×184，底色鋪滿、標誌佔八成多，遊戲庫清單裡縮到 24–32 點還認得出）、`shortcut_icon_512.png`（Shortcut Icon，512×512、圓角透明，跟執行檔的圖示同一個）。
+
 **大字標**（2026-12-28 使用者採用、上傳 Steam 的就是這一版）：後台上傳時要逐張確認「標誌看得清楚、至少佔圖的三分之一」「除了標誌沒有別的字」，頁首與輪播封面原本的字標只有兩成高、不合。標誌、InkWild、墨畫蒼生改成由上往下直疊（中文版的墨畫蒼生在上、InkWild 在下），整塊的外框佔 Header 35–36%、Main 34%、Vertical 36%、Library Capsule 35%；Small 原本就幾乎填滿，沒動。底圖照舊，只擦掉原本的字標；Vertical、Library Capsule 上面的雲霧拉長一點，底邊的水字少露一截。重做：`python3 assets/steam/wordmark/erase.py header_big main_big vertical_big libcap_big`，再 `BIG=1 NODE_PATH=$(npm root -g) node assets/steam/wordmark/render.mjs`（會印出每張佔幾成）。上面表裡 2026-12-13 的狀態說的是換之前那一版。畫面上的「蜃」「水」「山」是遊戲的畫、不是文案；審核若認定是多餘的字，換成沒有大字「蜃」的一版。
 
 **中文字標一律用霞鶩文楷粗**（2026-12-13 使用者選乙）：跟遊戲起始頁與品牌字標（`assets/brand/`）同一種字。原本商店圖上的中文都是思源宋體粗，那天一起換掉（程式見下面「做法」）：
