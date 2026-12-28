@@ -158,6 +158,7 @@ const SCENES = [
       for (const [x, y] of [[px - 15, py - 5], [px - 14, py + 5], [px + 14, py - 5], [px + 15, py + 4], [px + 13, py + 6]]) w.set(x, y, '木');
       c.put(px, py); c.face(0, -1);
       c.kit({ tools: ['鋼刀', '鋼鋤', '鋼斧', '鋼鎬'], held: '鋼鋤', worn: ['衣', '布褲', '布帽', '布靴'], bag: [['稷', 8], ['黍', 6], ['菽', 5], ['木', 14], ['果', 3], ['黍糕', 2]], cour: 12 });
+      if (window.EN && EN.lang === 'en') { for (const s of p.bag) if (g.aged(s.n)) s.ds = g.fruitDays(s).map(d => d - 60); g.barSig = ''; g.buildBag(); }   // v0.9.218 英文的「×8 new」折成兩行、格子裡切掉；放過兩個月的穀不標
       g.ents.list = g.ents.list.filter(e => e.type !== '雀' && e.type !== '鼠');
     },
   },
@@ -270,7 +271,7 @@ for (const sc of SCENES) {
   const t0 = Date.now();
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'zh-TW' });
   page.on('pageerror', e => console.log('  pageerror', sc.name, e.message));
-  await page.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { /* ignore */ } });
+  await page.addInitScript((lang) => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); if (lang) localStorage.setItem('xieyi.lang', lang); } catch (e) { /* ignore */ } }, process.env.SHOT_LANG || '');   // 語言先存好再開：開局後才換，頭目戰那幾個場景的難度存檔小籤來不及重畫，會留著中文
   await page.clock.install({ time: new Date('2026-11-04T10:00:00Z') });
   await page.clock.pauseAt(new Date('2026-11-04T10:00:00.500Z'));
   await page.goto(BASE + '?autostart=1&over=1&seed=' + (sc.seed || 7), { waitUntil: 'load' });
@@ -289,6 +290,7 @@ for (const sc of SCENES) {
     if (done >= 0 && f >= done + (sc.after || 0)) break;
   }
   await page.evaluate((k) => window.__c.clean(k), sc.keep || null);
+  await page.evaluate(() => { const g = XIEYI.game; g.statusAt = 0; g.msgAt = 0; });   // 狀態列、「面前」那行每 0.4 息才量一次寬；場景短的來不及量，英文會壓到五維
   await page.clock.runFor(STEP);   // 介面照收過的樣子再畫一幀
   if (sc.paint) await page.evaluate(sc.paint);
   const info = await page.evaluate(() => { const g = XIEYI.game, p = g.player, e = g.bossEnt && g.bossEnt(); return { day: Math.floor(g.world.time / XIEYI.DAY) + 1, x: p.x, y: p.y, tile: g.renderer.tile, boss: e ? [e.type, e.state, Math.round(e.hp)] : null, paused: g.paused, open: [...document.querySelectorAll('.overlay:not(.hidden), #talk:not(.hidden), #namebox:not(.hidden)')].map(el => el.id) }; });
