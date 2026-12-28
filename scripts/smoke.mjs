@@ -8273,6 +8273,34 @@ try {
     }
     ok2('v0.9.218: an autosave in Continue that can’t be carried on here (newer, or unreadable) and isn’t in any slot isn’t overwritten by one press — 落筆 and loading another slot both ask first and say to export it; the second press goes ahead', Object.values(got).every(o => o.same && !o.g1 && !o.g2 && /再按一次照樣讀/.test(o.go) && /覆蓋第二格與繼續遊戲/.test(o.btn) && /匯出原文/.test(o.goHint) && /匯出原文/.test(o.hint) && o.in), got);
   }
+  { // v0.9.219：離開遊戲、全螢幕開關——網頁版藏著；殼給了 XIEYI_WIN 才出現，按了叫得到殼，存不進去先說一聲；字放大到 130% 選單也不壓到最下一行
+    const look = async (shell, lang, fs, w, h) => { const c = await browser.newContext({ viewport: { width: w, height: h } }), q = await c.newPage(); q.on('pageerror', (e) => errors.push('v0.9.219 window page: ' + e.message));
+      await q.addInitScript(([shell, lang, fs]) => { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); if (fs) localStorage.setItem('xieyi.textsize', fs);
+        if (shell) { let f = false, cb = null; window.__w = []; window.XIEYI_WIN = { isFull: () => f, setFull: (v) => { f = v; __w.push(v ? 'full' : 'win'); }, onFull: (fn) => { cb = fn; }, quit: () => __w.push('quit') }; window.__f11 = () => { f = !f; cb(f); }; } }, [shell, lang, fs]);
+      await q.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await q.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 15000 });
+      const r = await q.evaluate(async (shell) => { const vis = (id) => document.getElementById(id).getClientRects().length > 0, g = XIEYI.game, on = (id) => { const b = document.querySelector('#' + id + ' button.on'); return b && b.dataset.v; }, o = {};
+        g.warnEnabled = false; for (let i = 0; i < 50 && !g.userPaused; i++) { g.togglePause(); if (!g.userPaused) await new Promise(res => setTimeout(res, 100)); } document.querySelector('#sd-pnav [data-pg="set"]').click();
+        o.pq = vis('pause-quit'); o.pf = vis('pause-full-row'); if (!shell) return o;
+        document.querySelector('#pause-full [data-v="1"]').click(); o.lit = on('pause-full') + on('start-full'); __f11(); o.f11 = on('pause-full') + on('start-full');
+        const b = document.getElementById('pause-quit'), nm = b.textContent, sv = g.save; g.save = () => false; b.click(); o.first = __w.join(); o.warn = b.textContent !== nm && b.classList.contains('arm'); b.click(); o.second = __w.join(); g.save = sv; localStorage.removeItem('xieyi.live'); b.click(); o.saved = !!localStorage.getItem('xieyi.live') || g.save() === true; return o; }, shell);
+      await q.goto(base, { waitUntil: 'load' }); await q.waitForFunction(() => document.getElementById('live').textContent, null, { timeout: 15000 }); await q.waitForTimeout(700);
+      Object.assign(r, await q.evaluate((shell) => { const vis = (id) => document.getElementById(id).getClientRects().length > 0, o = { sq: vis('btn-quit'), sf: vis('start-full-row') }; if (!shell) return o;
+        const a = document.getElementById('btn-quit').getBoundingClientRect(), f = document.querySelector('#start .footrow').getBoundingClientRect(), z = document.getElementById('start-full-row').getBoundingClientRect(); o.fit = a.bottom <= f.top + 1 && f.bottom <= innerHeight + 1 && z.right <= innerWidth && z.bottom <= innerHeight; __w.length = 0; document.getElementById('btn-quit').click(); o.go = __w.join(); return o; }, shell));
+      await c.close(); return r; };
+    const [web, w1, w2, w3] = await Promise.all([look(false, 'hant', '', 1280, 720), look(true, 'hant', '130', 1280, 720), look(true, 'en', '130', 1280, 800), look(true, 'ja', '', 1280, 720)]);
+    ok2('v0.9.219: the web version shows no 離開遊戲 and no 全螢幕; with the desktop shell both are on the start page and in the pause panel, F11 keeps the switch in step, quitting saves first and asks again if the save fails, and at 130% the menu still clears the bottom row (Chinese, English, Japanese)',
+      !web.pq && !web.pf && !web.sq && !web.sf && [w1, w2, w3].every(o => o.pq && o.pf && o.sq && o.sf && o.lit === '11' && o.f11 === '00' && o.first === 'full' && o.warn && o.second === 'full,quit' && o.saved && o.fit && o.go === 'quit'), { web, w1, w2, w3 });
+  }
+  { // v0.9.219：囊格裡數量帶標記的（×20 新、×12 炙、×20 將醉、×8 new）、油脂幾分之幾、兩個字的名字，三種語言、電腦／手機／直拿轉橫／平板都整個放得進格子（原本折行，上下被切掉）
+    const slots = async (opt, langs) => { const c = await browser.newContext(opt), q = await c.newPage(); q.on('pageerror', (e) => errors.push('v0.9.219 slots page: ' + e.message)); await q.addInitScript(() => { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); });
+      await q.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await q.waitForFunction(() => window.XIEYI && XIEYI.game, null, { timeout: 15000 }); await q.waitForTimeout(500);
+      const out = {}; for (const l of langs) out[l || 'zh'] = await q.evaluate(async (l) => { EN.set(l); const g = XIEYI.game, p = g.player, d = g.day(), RO = window.XIEYI_ROT, mk = (n, c, days, x) => Object.assign({ n, c }, days == null ? {} : { ds: Array(c).fill(d - days) }, x);
+        p.bag = [mk('稻', 8, 0), mk('黍', 20, 0), mk('稷', 99, 400), mk('果', 20, 14), mk('果', 9, 3), mk('肉', 12, null, { q: 'zhi' }), mk('麻布包', 1, null, { oil: 8 }), mk('木', 99), mk('布帽', 1), mk('燈帽', 1, null, { fuel: 480 })]; g.barSig = ''; g.buildBag(); await new Promise(r => setTimeout(r, 250));
+        return [...document.querySelectorAll('#bagbar .slot.bag:not(.empty)')].map(s => { const a = RO.rect(s), rs = ['.ch', '.cost'].map(k => { const e = s.querySelector(k), rg = document.createRange(); rg.selectNodeContents(e); return RO.rect(e); }); const bad = rs.some(r => r.top < a.top - 0.6 || r.bottom > a.bottom + 0.6 || r.left < a.left - 0.6 || r.right > a.right + 0.6); return bad ? s.textContent : ''; }).filter(Boolean); }, l);
+      const n = await q.evaluate(() => { const t = [...document.querySelectorAll('#bagbar .slot.bag.tagged .cost')].map(e => e.textContent); return t; }); await c.close(); return { out, n }; };
+    const T = { isMobile: true, hasTouch: true }, SL = await Promise.all([slots({ viewport: { width: 1280, height: 800 } }, ['', 'en', 'ja']), slots({ viewport: { width: 844, height: 390 }, ...T }, ['', 'en', 'ja']), slots({ viewport: { width: 390, height: 844 }, ...T }, ['', 'en', 'ja']), slots({ viewport: { width: 1180, height: 820 }, ...T }, ['', 'en', 'ja'])]);
+    ok2('v0.9.219: in the bag, counts with a mark (×20 新, ×99 陳, ×20 將醉, ×12 炙, ×8 new), the sack’s fat and two-character names fit whole inside their slots on desktop, phone, upright phone and tablet, in Chinese, English and Japanese', SL.every(o => Object.values(o.out).every(x => !x.length) && o.n.length === 6 && /^×8 新$/.test(o.n[0])), SL);
+  }
   // v0.9.37：改名《墨畫蒼生》——起始頁、紅印（墨畫在右、蒼生在左）、分頁標題、生存之道；頁面上不再有山海有形
   {
     await page.goto(base, { waitUntil: 'load' }); await page.waitForTimeout(100);
