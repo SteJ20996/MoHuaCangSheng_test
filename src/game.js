@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.218';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.219';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -8636,14 +8636,16 @@
           el.title = this.tipOf(s.n);
         } else if (s) {
           const it = G.item(s.n);
+          // v0.9.219 數量帶標記的（×20 新、×12 炙、×8 new）：標記自己一行、字縮一點。原本寫在同一行，一折行上下都被格子切掉。t 是整的寫法，k 是觸控小格子用的短寫（空的就只寫數量）
+          const tagged = (x, c, t, k) => { el.classList.add('tagged'); return '<i class="u">' + x + '</i>' + c + ' <b data-s="' + k + '">' + t + '</b>'; };
           let sub = s.inf ? '∞' : '×' + s.c;
           if (s.dur !== undefined) sub = this.durText(s);
-          else if (s.fuel !== undefined) sub = s.fuel > 0 ? Math.ceil(s.fuel) + tr('息', 's', '秒') : tr('滅', 'out', '消');
-          else if (s.n === '果' && !s.inf) { const age = this.day() - this.fruitDays(s)[0]; sub = '×' + s.c + (age >= FERMENT_NIGHTS - 3 ? tr(' 將醉', ' turning', ' 発酵') : age >= 1 ? ' ' + age + tr('夜', 'd', '夜') : ''); }
-          else if (this.aged(s.n) && !s.inf) { const age = this.grainAge(s); sub = '×' + s.c + (age <= GRAIN_NEW ? tr(' 新', ' new', ' 新') : age >= GRAIN_OLD ? tr(' 陳', ' aged', ' 古') : ''); }   // 五穀（v0.9.19）：最陳的那顆是新穀還是陳穀
-          else if (s.q) sub = '×' + s.c + (s.q === 'zhi' ? tr(' 炙', ' 炙', ' 炙') : s.q === 'new' ? tr(' 新', ' new', ' 新') : tr(' 陳', ' aged', ' 古'));   // v0.9.206 炙過的標「炙」
-          else if (s.store) sub = s.store.length + tr('樣', s.store.length === 1 ? ' kind' : ' kinds', '種');
-          else if (s.n === '麻布包') sub = s.inf ? tr('油 ∞', 'fat ∞', '油 ∞') : tr('油 ', 'fat ', '油 ') + (s.oil || 0) + '/' + OIL_PER_BAG;
+          else if (s.fuel !== undefined) sub = s.fuel > 0 ? Math.ceil(s.fuel) + '<i class="u">' + tr('息', 's', '秒') + '</i>' : tr('滅', 'out', '消');
+          else if (s.n === '果' && !s.inf) { const age = this.day() - this.fruitDays(s)[0]; if (age >= FERMENT_NIGHTS - 3) sub = tagged('×', s.c, tr('將醉', 'ripe', '発酵'), tr('醉', 'R', '酵')); else if (age >= 1) sub = tagged('×', s.c, age + tr('夜', 'd', '夜'), ''); }
+          else if (this.aged(s.n) && !s.inf) { const age = this.grainAge(s); if (age <= GRAIN_NEW) sub = tagged('×', s.c, tr('新', 'new', '新'), tr('新', 'N', '新')); else if (age >= GRAIN_OLD) sub = tagged('×', s.c, tr('陳', 'aged', '古'), tr('陳', 'A', '古')); }   // 五穀（v0.9.19）：最陳的那顆是新穀還是陳穀
+          else if (s.q) sub = s.q === 'zhi' ? tagged('×', s.c, '炙', '炙') : s.q === 'new' ? tagged('×', s.c, tr('新', 'new', '新'), tr('新', 'N', '新')) : tagged('×', s.c, tr('陳', 'aged', '古'), tr('陳', 'A', '古'));   // v0.9.206 炙過的標「炙」
+          else if (s.store) sub = EN.on && !EN.ja ? tagged('', s.store.length, s.store.length === 1 ? 'kind' : 'kinds', '') : s.store.length + tr('樣', '', '種');
+          else if (s.n === '麻布包') sub = '<i class="u">' + tr('油 ', 'fat ', '油 ') + '</i>' + (s.inf ? '∞' : (s.oil || 0) + '/' + OIL_PER_BAG);   // 觸控的格子只寫幾分之幾
           el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + sub + '</span>';   // v0.9.82：囊格裡的字照舊是漢字（英文寫在提示裡）
           if (s.dur !== undefined) { const pct = Math.round(100 * s.dur / (it.dur || this.lifeOf(s))); el.classList.add('ringed'); el.innerHTML += '<i class="ring' + (pct <= 25 ? ' low' : '') + '" style="--p:' + pct + '%"></i>'; }   // 耐久：一圈環包著格子
           else if (s.fuel !== undefined) el.innerHTML += '<i class="dur" style="width:' + Math.round(100 * s.fuel / HAT_FUEL) + '%"></i>';

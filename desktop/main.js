@@ -250,15 +250,24 @@ if (process.env.XIEYI_TEST_LIBS === '1') ipcMain.on('steam:libs', (e) => {
 // 同時只開一個：兩個視窗共用一份 localStorage 會互相蓋存檔
 if (!app.requestSingleInstanceLock()) app.quit();
 
-// Steam Deck（Steam 會設 SteamDeck=1）或帶 --fullscreen 啟動就全螢幕；F11 隨時切換
-const wantFull = process.argv.includes('--fullscreen') || process.env.SteamDeck === '1';
+// Steam Deck（Steam 會設 SteamDeck=1）或帶 --fullscreen 啟動就全螢幕；F11 隨時切換。
+// v0.9.219：上回自己切成全螢幕的，這回照樣——記在 userData/window.json（只跟這台電腦走，不在同步的 saves 裡）
+const WIN_FILE = () => path.join(app.getPath('userData'), 'window.json');
+const winPref = () => { try { return JSON.parse(fs.readFileSync(WIN_FILE(), 'utf8')) || {}; } catch (e) { return {}; } };
+const wantFull = () => process.argv.includes('--fullscreen') || process.env.SteamDeck === '1' || winPref().full === true;
 let win = null;
+// v0.9.219 全螢幕與離開遊戲：頁面上的鈕（src/win.js）跟 F11 走同一條路
+function setFull(on) { if (!win || win.isDestroyed()) return; win.setFullScreen(!!on); try { fs.writeFileSync(WIN_FILE(), JSON.stringify({ full: !!on })); } catch (e) { /* 記不住就算了，下回照視窗開 */ } }
+const tellFull = (on) => { if (win && !win.isDestroyed()) win.webContents.send('win:full', !!on); };
+ipcMain.on('win:isFull', (e) => { e.returnValue = !!win && !win.isDestroyed() && win.isFullScreen(); });
+ipcMain.on('win:setFull', (e, on) => setFull(on === true));
+ipcMain.on('win:quit', () => app.quit());   // 頁面自己先存好才叫；關視窗時 beforeunload 會再存一次
 
 // 視窗圖示（v0.9.42；v0.9.45 起是五行的「水」）：scripts/make-icons.mjs 產的 icon.png；Windows 執行檔的圖示是打包時 --icon=icon.ico 寫進去的
 function create() {
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 960, minHeight: 600,
-    backgroundColor: '#efe5cf', title: '墨畫蒼生', icon: path.join(__dirname, 'icon.png'), show: false, fullscreen: wantFull, autoHideMenuBar: true,
+    backgroundColor: '#efe5cf', title: '墨畫蒼生', icon: path.join(__dirname, 'icon.png'), show: false, fullscreen: wantFull(), autoHideMenuBar: true,
     // v0.9.146：第一個登入的帳號（與 Steam 沒開時）用預設那一份 localStorage，別的帳號各用自己的分區，成就、存檔不會串到別人那裡
     webPreferences: Object.assign({ contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }, ACCT && ACCT.partition ? { partition: ACCT.partition } : {})
   });
@@ -266,8 +275,9 @@ function create() {
   win.loadFile(path.join(__dirname, 'app', 'index.html'));
   win.once('ready-to-show', () => win.show());
   win.webContents.on('before-input-event', (ev, input) => {
-    if (input.type === 'keyDown' && input.key === 'F11') { win.setFullScreen(!win.isFullScreen()); ev.preventDefault(); }
+    if (input.type === 'keyDown' && input.key === 'F11' && !input.isAutoRepeat) { setFull(!win.isFullScreen()); ev.preventDefault(); }
   });
+  win.on('enter-full-screen', () => tellFull(true)); win.on('leave-full-screen', () => tellFull(false));
   // 頁裡的外部連結交給系統瀏覽器，不在遊戲視窗裡開；mailto（吐槽的「寫信」，v0.9.39）交給系統的郵件程式
   const outside = (url) => /^(https?|mailto):/.test(url);
   win.webContents.setWindowOpenHandler(({ url }) => { if (outside(url)) shell.openExternal(url); return { action: 'deny' }; });

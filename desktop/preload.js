@@ -29,3 +29,11 @@ contextBridge.exposeInMainWorld('XIEYI_STEAM', {
   lbState: () => { try { return String(ipcRenderer.sendSync('steam:lbState') || ''); } catch (e) { return ''; } },
   keyboard: (mode, x, y, w, h) => ipcRenderer.invoke('steam:kb', Number(mode) || 0, Number(x) || 0, Number(y) || 0, Number(w) || 0, Number(h) || 0),   // v0.9.118：Steam Deck 的浮動鍵盤（回 ok 或叫不出來的原因）
 });
+
+// v0.9.219 視窗：全螢幕開關與離開遊戲（src/win.js）。網頁版沒有 window.XIEYI_WIN，兩顆鈕都不出現
+contextBridge.exposeInMainWorld('XIEYI_WIN', {
+  isFull: () => { try { return !!ipcRenderer.sendSync('win:isFull'); } catch (e) { return false; } },
+  setFull: (on) => ipcRenderer.send('win:setFull', on === true),
+  onFull: (fn) => { ipcRenderer.on('win:full', (e, on) => { try { fn(!!on); } catch (err) { /* ignore */ } }); },
+  quit: () => ipcRenderer.send('win:quit')
+});
