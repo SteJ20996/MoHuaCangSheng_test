@@ -30,11 +30,11 @@ Steamworks 的圖照語言各傳一次：繁中那張傳到 Traditional Chinese�
 
 | 檔 | 欄位 | 尺寸 | 狀態 |
 |---|---|---|---|
-| `library_hero_3840x1240.png` | Library Hero | 3840×1240 | 定：使用者的海景，取原圖第 300–840 列放大 2.3 倍。整張沒有字（遊戲庫大圖不能有任何字） |
-| `library_logo_en_1280.png` | Library Logo（英文） | 1280×282，透明底 | 候選；位置建議選上方正中，壓在天際線那一帶（2026-12-13 小字換成霞鶩文楷） |
+| `library_hero_3840x1240.png` | Library Hero | 3840×1240 | 定（2026-12-28 重裁，使用者採用）：使用者的海景拉遠，左右順著岸邊與霧延伸。原本的裁法船太靠下緣、被遊戲庫 PLAY 那一排蓋住；重做 `python3 assets/steam/wordmark/hero.py`。標誌位置在左下角。整張沒有字（遊戲庫大圖不能有任何字） |
+| `library_logo_en_1280.png` | Library Logo（英文） | 1280×282，透明底 | 深色版，沒上傳（2026-12-13 小字換成霞鶩文楷） |
 | `library_logo_zh_1280.png` | Library Logo（繁中在地化） | 1280×401，透明底 | 候選（2026-12-13 中文換成霞鶩文楷） |
 | `library_logo_zh-Hans_1280.png` | Library Logo（簡中在地化，「墨画苍生」） | 1280×401，透明底 | 候選（2026-12-13 新做） |
-| `library_logo_{en,zh,zh-Hans}_light_1280.png` | Library Logo 的米白版 | 1280×345、1280×453、1280×453，透明底、帶暗影 | 2026-12-28 新做：深色那版疊在 Library Hero 的海面上看不清楚，改用這三張，位置選正中（英文、中文都不壓到船）；`python3 assets/steam/wordmark/light-logo.py` 由深色那版換色 |
+| `library_logo_{en,zh,zh-Hans}_light_1280.png` | Library Logo 的米白版 | 1280×345、1280×453、1280×453，透明底、帶暗影 | 2026-12-28 新做：深色那版疊在 Library Hero 的海面上看不清楚，改用這三張，位置在左下角（2026-12-28 使用者在 Placement Tool 存的）；`python3 assets/steam/wordmark/light-logo.py` 由深色那版換色 |
 | `library_capsule_600x900.png` | Library Capsule | 600×900 | 候選（2026-12-13 小字換成霞鶩文楷） |
 
 ## screenshots/（截圖）
