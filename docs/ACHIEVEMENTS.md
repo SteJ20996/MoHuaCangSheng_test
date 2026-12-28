@@ -16,19 +16,19 @@
 | 4 | `SHELTER` | **容膝**：睡在磚、甓、門、窗圍起來、三十八格以內的屋裡。「審容膝之易安。」 | **容膝**：睡在砖、甓、门、窗围起来、三十八格以内的屋里。「审容膝之易安。」 | **Room Enough**: Sleep in a room of at most 38 tiles walled in with bricks, fired bricks, doors and windows. | **容膝**：煉瓦・焼き煉瓦・扉・窓で囲まれた三十八マス以内の部屋で眠る。「膝を容るるの安んじ易きを審らかにす。」 |  | ○ |
 | 5 | `GHOST` | **燭幽**：讓一隻魄在地上的燈火裡煙滅。 | **烛幽**：让一只魄在地上的灯火里烟灭。 | **Light in the Dark**: Let a wraith burn away in a lamp or fire on the ground. | **燭幽**：魄を一体、地面の灯火で消し去る。 |  | ○ |
 | 6 | `NIGHT13` | **待旦**：熬過魄來的頭一夜，看見天亮（逍遙第十八、初履第十五、人間第十二、宗師第九夜）。 | **待旦**：熬过魄来的头一夜，看见天亮（逍遥第十八、初履第十五、人间第十二、宗师第九夜）。 | **Waiting for Dawn**: Survive the first night the wraiths walk and see the dawn (night 18, 15, 12 or 9, from Carefree to Grandmaster). | **待旦**：魄が来る最初の夜を越えて夜明けを見る（逍遥は十八、初履は十五、人間は十二、宗師は九夜目）。 |  | ○ |
-| 7 | `EAGLE` | **臂鷹**：馴服一隻鷹。 | **臂鹰**：驯服一只鹰。 | **Eagle on the Arm**: Tame an eagle. | **臂鷹**：鷹を一羽手なずける。 |  | ○ |
+| 7 | `EAGLE` | **臂鷹**：馴服一隻鷹。 | **臂鹰**：驯服一只鹰。 | **Eagle on the Arm**: Tame an eagle. | **臂鷹**：鷹を一羽手なずける。 |  |  |
 | 8 | `REVIVE` | **魂兮歸來**：頭一回死了又活過來。 | **魂兮归来**：头一回死了又活过来。 | **Soul, Come Back**: Die for the first time and rise again. | **魂兮帰来**：初めて死んで、また生き返る。 |  | ○ |
 | 9 | `ANGLE` | **垂綸**：用釣竿釣上一條魚。 | **垂纶**：用钓竿钓上一条鱼。 | **Casting the Line**: Catch a fish with a rod. | **垂綸**：釣り竿で魚を一匹釣り上げる。 |  | ○ |
 | 10 | `HARVEST` | **稼穡**：收成一畦自己種下的穀。 | **稼穑**：收成一畦自己种下的谷。 | **Sowing and Reaping**: Harvest grain you planted yourself. | **稼穡**：自分で蒔いた穀物を一畝収穫する。 |  |  |
-| 11 | `HARMONY` | **調和**：吃一頓調和的飯：五穀的菜，配一樣配菜。 | **调和**：吃一顿调和的饭：五谷的菜，配一样配菜。 | **In Harmony**: Eat a harmonised meal: a grain dish with a side dish. | **調和**：調和の取れた食事をとる：五穀の料理に、副菜を一品添えて。 |  | ○ |
-| 12 | `KILN` | **埏埴**：在窯裡燒成第一件陶器。「埏埴以為器。」 | **埏埴**：在窑里烧成第一件陶器。「埏埴以为器。」 | **Shaping Clay**: Fire your first pottery in a kiln. | **埏埴**：窯で初めて焼き物を焼き上げる。「埴を埏ねて以て器を為る。」 |  | ○ |
+| 11 | `HARMONY` | **調和**：吃一頓調和的飯：五穀的菜，配一樣配菜。 | **调和**：吃一顿调和的饭：五谷的菜，配一样配菜。 | **In Harmony**: Eat a harmonised meal: a grain dish with a side dish. | **調和**：調和の取れた食事をとる：五穀の料理に、副菜を一品添えて。 |  |  |
+| 12 | `KILN` | **埏埴**：在窯裡燒成第一件陶器。「埏埴以為器。」 | **埏埴**：在窑里烧成第一件陶器。「埏埴以为器。」 | **Shaping Clay**: Fire your first pottery in a kiln. | **埏埴**：窯で初めて焼き物を焼き上げる。「埴を埏ねて以て器を為る。」 |  |  |
 | 13 | `CAT` | **狸奴**：一隻狸肯留下來，守你的田。 | **狸奴**：一只狸肯留下来，守你的田。 | **A Cat for the Fields**: A wildcat agrees to stay and guard your fields. | **狸奴**：山猫が一匹居ついて、あなたの畑を守ってくれる。 |  |  |
 | 14 | `HOME` | **安居**：睡在一間居裡：三十八格以內的屋子，屋裡有床、有灶、有櫃或甕。 | **安居**：睡在一间居里：三十八格以内的屋子，屋里有床、有灶、有柜或瓮。 | **Settled**: Sleep in a proper home: a room of at most 38 tiles with a bed, a stove and a chest or storage jar. | **安居**：居で眠る：三十八マス以内の家で、寝床とかまど、櫃か甕のあるもの。 |  | ○ |
-| 15 | `PLAQUE` | **題匾**：在自己屋子的門上掛一塊匾。 | **题匾**：在自己屋子的门上挂一块匾。 | **Naming the Hall**: Hang a plaque over the door of your house. | **題匾**：自分の家の扉に扁額を掛ける。 |  | ○ |
+| 15 | `PLAQUE` | **題匾**：在自己屋子的門上掛一塊匾。 | **题匾**：在自己屋子的门上挂一块匾。 | **Naming the Hall**: Hang a plaque over the door of your house. | **題匾**：自分の家の扉に扁額を掛ける。 |  |  |
 | 16 | `READ` | **晴耕雨讀**：雨雪天或冬夜，在屋裡燈下讀書。 | **晴耕雨读**：雨雪天或冬夜，在屋里灯下读书。 | **Plough by Sun, Read by Rain**: Read by lamplight indoors on a day of rain or snow, or a winter night. | **晴耕雨読**：雨や雪の日、または冬の夜に、家の中の灯の下で書を読む。 |  | ○ |
-| 17 | `PILL` | **丹成**：在鼎裡煉成一顆丹。 | **丹成**：在鼎里炼成一颗丹。 | **The Elixir**: Refine an elixir in the cauldron. | **丹成**：鼎で丹を一粒錬り上げる。 |  | ○ |
-| 18 | `SHIP` | **刳木為舟**：造一艘船，放下水。 | **刳木为舟**：造一艘船，放下水。 | **Hollowing Wood for a Boat**: Build a boat and put it in the water. | **刳木為舟**：船を一艘造り、水に下ろす。 |  |  |
-| 19 | `ISLE` | **乘桴**：登上本島以外、有名字的陸塊（四百格以上；地界的島、無名的孤嶼不算）。「乘桴浮于海。」 | **乘桴**：登上本岛以外、有名字的陆块（四百格以上；地界的岛、无名的孤屿不算）。「乘桴浮于海。」 | **Afloat on a Raft**: Set foot on a named landmass beyond your home island (400 tiles or more; territory islands and nameless islets do not count). | **乗桴**：本島の外の、名のある陸塊（四百マス以上。地界の島や名もない孤島は数えない）に上陸する。「桴に乗りて海に浮かばん。」 |  |  |
+| 17 | `PILL` | **丹成**：在鼎裡煉成一顆丹。 | **丹成**：在鼎里炼成一颗丹。 | **The Elixir**: Refine an elixir in the cauldron. | **丹成**：鼎で丹を一粒錬り上げる。 |  |  |
+| 18 | `SHIP` | **刳木為舟**：造一艘船，放下水。 | **刳木为舟**：造一艘船，放下水。 | **Hollowing Wood for a Boat**: Build a boat and put it in the water. | **刳木為舟**：船を一艘造り、水に下ろす。 |  | ○ |
+| 19 | `ISLE` | **乘桴**：登上本島以外、有名字的陸塊（夠大的陸地才有名字；地界的島、無名的孤嶼不算）。「乘桴浮于海。」 | **乘桴**：登上本岛以外、有名字的陆块（够大的陆地才有名字；地界的岛、无名的孤屿不算）。「乘桴浮于海。」 | **Afloat on a Raft**: Set foot on a named landmass beyond your home island (only large lands have names; territory islands and nameless islets do not count). | **乗桴**：本島の外の、名のある陸塊（名があるのは大きな陸だけ。地界の島や名もない孤島は数えない）に上陸する。「桴に乗りて海に浮かばん。」 |  | ○ |
 | 20 | `TOTEM` | **山海衣**：穿上山海衣：膽氣十六重、五件衣甲穿齊、至少一件鎢鋼。 | **山海衣**：穿上山海衣：胆气十六重、五件衣甲穿齐、至少一件钨钢。 | **Raiment of Mountains and Seas**: Wear the Raiment: courage tier 16, all five pieces worn, at least one of tungsten steel. | **山海衣**：山海衣をまとう：胆力十六段、五つの装備をそろえ、うち一つ以上がタングステン鋼。 |  |  |
 | 21 | `GOD` | **神兵**：鑄成一件神兵。 | **神兵**：铸成一件神兵。 | **Divine Weapon**: Forge a divine weapon. | **神兵**：神兵を一振り鋳る。 |  |  |
 | 22 | `GATES` | **通衢**：點亮十處遁門。 | **通衢**：点亮十处遁门。 | **Crossroads**: Light ten waygates. | **通衢**：遁門を十か所灯す。 |  |  |
