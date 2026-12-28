@@ -20,7 +20,7 @@ The paper is tilting. Gonggong, in his fury, rammed Buzhou Mountain, and the pil
 [list]
 [*]Fell 木, quarry 石, pick 果, cut 麻. Grind stone tools, make bricks, build a bed, a stove and a lamp, and raise your hut one brick at a time.
 [*]Mind all five: HP, food, temperature, stamina and ease. Too cold or too hot both hurt; a full belly, warm clothes and a seat by the fire bring your ease back.
-[*]Lean on a tree (木) and you write 休, "rest"; let moonlight through a window and you write 明, "bright". Fish the part 子 out of the village well and set it under a roof (宀): the first character-folk, 字, steps out of the dictionary. 守, 信, 炙, 析 and 初 follow, each moving into a village of their own.
+[*]Lean on a tree (木) and you write 休, "rest"; let moonlight through a window and you write 明, "bright". Fish the part 子 out of the village well and set it under a roof (宀): the first character-folk, 字, steps out of the dictionary. 守, 信, 炙, 析 and 初 follow, moving into the village one by one.
 [/list]
 
 [h2]Outlast the nights of the wraiths[/h2]
@@ -45,7 +45,7 @@ As dark falls, the bricks your lamps reach begin to glow. Wraiths that fear ligh
 [h2]Also[/h2]
 [list]
 [*]Four difficulties — Carefree, First Steps, Mortal Realm and Grandmaster — and you can switch mid-game.
-[*]Play start to finish with keyboard and mouse or a gamepad.
+[*]Play with keyboard and mouse or a gamepad.
 [*]Interface in Traditional Chinese (default), Simplified Chinese, English and Japanese.
 [*]52 achievements; your fastest Gonggong kill goes on the Hall of Legends, the game's Steam leaderboards.
 [*]Steam Cloud saves. Your free demo save carries over to the full game on the same computer.
