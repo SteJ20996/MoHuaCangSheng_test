@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.139';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.140';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -11065,8 +11065,8 @@
       const hasWorld = () => !!(window.XIEYI_STEAM && typeof XIEYI_STEAM.lbTop === 'function') && !SERVER.demo;   // 試玩是另一個 App，沒有世界榜
       const marks = (e) => (e.gold ? '<b class="gold" title="' + tr('服了？服了！', 'Convinced? Convinced!', '参った？参った！') + '" data-han>服</b>' : '') + (e.solo ? '<span title="' + tr('獨力斃共工', 'Slew Gonggong alone', '独力で共工を倒した') + '">' + tr('獨力', 'solo', '独力') + '</span>' : '');
       const head = (cols) => '<table class="lhb"><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>';
-      const whyText = (why) => why === 'no-steam' ? tr('Steam 沒開著，看不到世界榜；本機的榜照記。', 'Steam isn’t running, so the world board can’t be shown; your own board is kept as usual.', 'Steam が起動していないので世界番付は見られない。このパソコンの番付はいつもどおり記録される。')
-        : /^(timeout|error|no-board)$/.test(why) ? tr('連不上 Steam 的排行榜，等一下再看。', 'Couldn’t reach the Steam leaderboard; try again in a moment.', 'Steam のリーダーボードにつながらない。少し待ってからもう一度。')
+      const whyText = (why, code) => why === 'no-steam' ? tr('Steam 沒開著，看不到世界榜；本機的榜照記。', 'Steam isn’t running, so the world board can’t be shown; your own board is kept as usual.', 'Steam が起動していないので世界番付は見られない。このパソコンの番付はいつもどおり記録される。')
+        : /^(timeout|error|no-board)$/.test(why) ? tr('連不上 Steam 的排行榜，等一下再看。', 'Couldn’t reach the Steam leaderboard; try again in a moment.', 'Steam のリーダーボードにつながらない。少し待ってからもう一度。') + (code ? tr('（代碼 ' + code + '）', ' (Code ' + code + ')', '（コード ' + code + '）') : '')
         : tr('這一版還沒接上 Steam 世界榜；本機的榜照記，接上以後衝榜的局斃共工的成績會補報上去。', 'This build isn’t connected to the Steam world board yet; your own board is kept, and your ranked games’ times will be sent once it is.', 'このビルドはまだ Steam の世界番付につながっていない。このパソコンの番付は記録され、つながったらランク戦の成績を送る。');
       const tabs = () => {
         const t = $('lhb-tabs'); t.innerHTML = DIFF_ORDER.map(k => '<button class="ghost' + (k === st.d ? ' on' : '') + '" data-lhbd="' + k + '">' + tr(DIFF[k].name + '榜', tn(DIFF[k].name), tn(DIFF[k].name) + 'の部') + '</button>').join('')
@@ -11083,7 +11083,7 @@
         const seq = ++st.seq, d = st.d; $('lhb-body').innerHTML = '<p class="lhb-empty">' + tr('向 Steam 要世界榜……', 'Asking Steam for the world board…', 'Steam に世界番付を問い合わせ中……') + '</p>';
         LHB.world(d).then(r => {
           if (seq !== st.seq || box.classList.contains('hidden')) return;
-          if (!r.ok) { $('lhb-body').innerHTML = '<p class="lhb-empty">' + whyText(r.why) + '</p>'; return; }
+          if (!r.ok) { $('lhb-body').innerHTML = '<p class="lhb-empty">' + whyText(r.why, r.code) + '</p>'; return; }
           const extra = r.near.filter(e => e.rank > 10), mine = r.near.find(e => e.me);
           $('lhb-body').innerHTML = !r.top.length ? '<p class="lhb-empty">' + tr('世界的' + DIFF[d].name + '榜上還沒有名字。', 'No names on the world ' + tn(DIFF[d].name) + ' board yet.', '世界番付の' + tn(DIFF[d].name) + 'の部にはまだ名がない。') + '</p>'
             : head([tr('名次', 'Rank', '順位'), tr('玩家', 'Player', 'プレイヤー'), tr('用時', 'Time', '所要'), tr('遊戲裡', 'In game', 'ゲーム内'), '']) + worldRows(r.top)
