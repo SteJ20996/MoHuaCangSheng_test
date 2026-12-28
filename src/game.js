@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.139';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.141';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -34,6 +34,7 @@
   const plainObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o);
   const SERVER = window.XIEYI_SERVER || { name: '', test: [] }, TEST_SLOTS = (SERVER.test || []).filter(n => n >= 1 && n <= SAVE_SLOTS), TEST_LEVEL = 99, TEST_BAG = 30;   // TEST_BAG：測試格的囊多三十格（v0.8.14）
   if (new URLSearchParams(location.search).get('demo') === '1' && !SERVER.demo) SERVER.demo = {};
+  document.documentElement.classList.toggle('notest', !TEST_SLOTS.length);   // v0.9.221 沒有測試格的一服（正式服、試玩）：生存之道裡講測試格的半句（.tst）收起來
   if (SERVER.demo) {   // v0.9.135 試玩：<html> 掛 .demo，樣式表收起試玩沒有的（山海衣開關、魂環、四珠、龍虎榜）；洞的英文名不寫龍
     document.documentElement.classList.add('demo');
     for (const pl of G.PLACES) if (pl.enDemo) pl.en = pl.enDemo;
@@ -9288,7 +9289,7 @@
       if (first && got.length > 2) { this.achQ.push({ many: got }); this.achNext(); return; }   // v0.9.62：補記那一張也排隊（原本直接跳，跟正在顯示的疊在一起）   // 讀進來後頭一回看（舊存檔）：一次列名補記，不一個一個跳；之後同時拿到幾條照樣一條一條跳
       for (const id of got) this.achQ.push(id); this.achNext();
     }
-    achNext() { if (this.achShowing || !this.achQ.length) return; if (ACH.steamOn && ACH.steamOn()) { this.achQ.length = 0; return; }   // v0.9.76：Steam 自己會跳
+    achNext() { if (this.achShowing || !this.achQ.length) return; if (ACH.steamPops && ACH.steamPops()) { this.achQ.length = 0; return; }   // v0.9.76：Steam 自己會跳；v0.9.221 起要它的覆蓋層真的在
       if (this.achWait(this.achQ[0])) { clearTimeout(this.achWaitT); this.achWaitT = setTimeout(() => this.achNext(), 400); return; }   // v0.9.193 觸控上題字還在：晚一點跳；v0.9.194 電腦上會壓到題字也晚一點跳
       const x = this.achQ.shift(); if (x && x.many) this.achPop(null, x.many); else this.achPop(x); }
     achEl(id, many) {   // v0.9.194 從 achPop 拆出來：成就小籤長什麼樣（achProbe 先量也用這個）
@@ -11065,8 +11066,8 @@
       const hasWorld = () => !!(window.XIEYI_STEAM && typeof XIEYI_STEAM.lbTop === 'function') && !SERVER.demo;   // 試玩是另一個 App，沒有世界榜
       const marks = (e) => (e.gold ? '<b class="gold" title="' + tr('服了？服了！', 'Convinced? Convinced!', '参った？参った！') + '" data-han>服</b>' : '') + (e.solo ? '<span title="' + tr('獨力斃共工', 'Slew Gonggong alone', '独力で共工を倒した') + '">' + tr('獨力', 'solo', '独力') + '</span>' : '');
       const head = (cols) => '<table class="lhb"><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr></thead><tbody>';
-      const whyText = (why) => why === 'no-steam' ? tr('Steam 沒開著，看不到世界榜；本機的榜照記。', 'Steam isn’t running, so the world board can’t be shown; your own board is kept as usual.', 'Steam が起動していないので世界番付は見られない。このパソコンの番付はいつもどおり記録される。')
-        : /^(timeout|error|no-board)$/.test(why) ? tr('連不上 Steam 的排行榜，等一下再看。', 'Couldn’t reach the Steam leaderboard; try again in a moment.', 'Steam のリーダーボードにつながらない。少し待ってからもう一度。')
+      const whyText = (why, code) => why === 'no-steam' ? tr('Steam 沒開著，看不到世界榜；本機的榜照記。', 'Steam isn’t running, so the world board can’t be shown; your own board is kept as usual.', 'Steam が起動していないので世界番付は見られない。このパソコンの番付はいつもどおり記録される。')
+        : /^(timeout|error|no-board)$/.test(why) ? tr('連不上 Steam 的排行榜，等一下再看。', 'Couldn’t reach the Steam leaderboard; try again in a moment.', 'Steam のリーダーボードにつながらない。少し待ってからもう一度。') + (code ? tr('（代碼 ' + code + '）', ' (Code ' + code + ')', '（コード ' + code + '）') : '')
         : tr('這一版還沒接上 Steam 世界榜；本機的榜照記，接上以後衝榜的局斃共工的成績會補報上去。', 'This build isn’t connected to the Steam world board yet; your own board is kept, and your ranked games’ times will be sent once it is.', 'このビルドはまだ Steam の世界番付につながっていない。このパソコンの番付は記録され、つながったらランク戦の成績を送る。');
       const tabs = () => {
         const t = $('lhb-tabs'); t.innerHTML = DIFF_ORDER.map(k => '<button class="ghost' + (k === st.d ? ' on' : '') + '" data-lhbd="' + k + '">' + tr(DIFF[k].name + '榜', tn(DIFF[k].name), tn(DIFF[k].name) + 'の部') + '</button>').join('')
@@ -11083,7 +11084,7 @@
         const seq = ++st.seq, d = st.d; $('lhb-body').innerHTML = '<p class="lhb-empty">' + tr('向 Steam 要世界榜……', 'Asking Steam for the world board…', 'Steam に世界番付を問い合わせ中……') + '</p>';
         LHB.world(d).then(r => {
           if (seq !== st.seq || box.classList.contains('hidden')) return;
-          if (!r.ok) { $('lhb-body').innerHTML = '<p class="lhb-empty">' + whyText(r.why) + '</p>'; return; }
+          if (!r.ok) { $('lhb-body').innerHTML = '<p class="lhb-empty">' + whyText(r.why, r.code) + '</p>'; return; }
           const extra = r.near.filter(e => e.rank > 10), mine = r.near.find(e => e.me);
           $('lhb-body').innerHTML = !r.top.length ? '<p class="lhb-empty">' + tr('世界的' + DIFF[d].name + '榜上還沒有名字。', 'No names on the world ' + tn(DIFF[d].name) + ' board yet.', '世界番付の' + tn(DIFF[d].name) + 'の部にはまだ名がない。') + '</p>'
             : head([tr('名次', 'Rank', '順位'), tr('玩家', 'Player', 'プレイヤー'), tr('用時', 'Time', '所要'), tr('遊戲裡', 'In game', 'ゲーム内'), '']) + worldRows(r.top)
@@ -11092,9 +11093,9 @@
         });
       };
       const render = () => {
-        $('lhb-rule').textContent = tr('斃共工的那一刻停錶，照用時排。一局記在它開過的最低難度那一榜（中途換過難度，照最低的那個算），四個難度各留前十名。用時是世界在走的時間：暫停、開著介面、說話、倒下的畫面不算，睡過去的夜也不算（一覺是一瞬）；讀回早一點的存檔，錶不倒轉；渡海開的新局，錶接著渡海前那一局走。測試格、試玩、龍虎榜開張（v0.9.103）以前開的局不上榜。本機的榜記在這台電腦' + (window.XIEYI_DISK ? '，跟著 Steam Cloud 走；連著 Steam 時也報上 Steam 的世界榜。' : '的瀏覽器裡；Steam 版另有世界榜。') + '世界榜只收衝榜的局：斃過共工以後開新局時選，一定是隨機種子（自己填的世界種子不能衝榜）。',
-          'The clock stops the moment Gonggong falls; ranked by time. A game is entered on the board of the lowest difficulty it has been played on (if you changed difficulty partway, the lowest counts), and each of the four boards keeps its top ten. The time is the time the world is running: pauses, open panels, dialogue and the fallen screen don’t count, nor do nights slept through (a night’s sleep is an instant). Loading an earlier save doesn’t turn the clock back, and a game begun across the sea carries on the clock of the game before it. Test slots, the demo and games begun before the Hall of Legends opened (v0.9.103) don’t count. Your own Hall is kept on this ' + (window.XIEYI_DISK ? 'computer and follows Steam Cloud; with Steam running, times also go to the Steam world Hall.' : 'computer, in this browser; the Steam version also has a world Hall.') + ' The world Hall only takes ranked games: chosen when you start a new game once you have felled Gonggong, and always on a random seed (a world seed you type can’t be ranked).',
-          '共工を倒した瞬間に時計を止め、かかった時間で並べる。一局はそれまでに選んだいちばん低い難易度の部に載る（途中で難易度を変えたら、いちばん低いものが基準）。四つの部それぞれ十位まで残す。時間は世界が動いている時間：一時停止、開いたパネル、会話、倒れた画面は数えず、眠って飛ばした夜も数えない（一眠りは一瞬）。前のセーブをロードしても時計は戻らず、海を渡って始めた一局は渡る前の一局の時計をそのまま引き継ぐ。テストスロット、体験版、天下番付ができる（v0.9.103）前に始めた一局は載らない。このパソコンの番付は' + (window.XIEYI_DISK ? 'このパソコンに記録し、Steam Cloud についていく。Steam が起動していれば Steam の世界番付にも送る。' : 'このパソコンのブラウザに記録する。Steam 版には世界番付もある。') + '世界番付に載るのはランク戦の一局だけ：共工を倒したあと新しく始めるときに選べ、かならずランダムシード（自分で入れたワールドシードではランク戦にできない）。');
+        $('lhb-rule').textContent = tr('斃共工的那一刻停錶，照用時排。一局記在它開過的最低難度那一榜（中途換過難度，照最低的那個算），四個難度各留前十名。用時是世界在走的時間：暫停、開著介面、說話、倒下的畫面不算，睡過去的夜也不算（一覺是一瞬）；讀回早一點的存檔，錶不倒轉；渡海開的新局，錶接著渡海前那一局走。' + (TEST_SLOTS.length ? '測試格與' : '') + '試玩的局不上榜。本機的榜記在這台電腦' + (window.XIEYI_DISK ? '，跟著 Steam Cloud 走；連著 Steam 時也報上 Steam 的世界榜。' : '的瀏覽器裡；Steam 版另有世界榜。') + '世界榜只收衝榜的局：斃過共工以後開新局時選，一定是隨機種子（自己填的世界種子不能衝榜）。',
+          'The clock stops the moment Gonggong falls; ranked by time. A game is entered on the board of the lowest difficulty it has been played on (if you changed difficulty partway, the lowest counts), and each of the four boards keeps its top ten. The time is the time the world is running: pauses, open panels, dialogue and the fallen screen don’t count, nor do nights slept through (a night’s sleep is an instant). Loading an earlier save doesn’t turn the clock back, and a game begun across the sea carries on the clock of the game before it. ' + (TEST_SLOTS.length ? 'Test slots and demo games' : 'Demo games') + ' don’t count. Your own Hall is kept on this ' + (window.XIEYI_DISK ? 'computer and follows Steam Cloud; with Steam running, times also go to the Steam world Hall.' : 'computer, in this browser; the Steam version also has a world Hall.') + ' The world Hall only takes ranked games: chosen when you start a new game once you have felled Gonggong, and always on a random seed (a world seed you type can’t be ranked).',
+          '共工を倒した瞬間に時計を止め、かかった時間で並べる。一局はそれまでに選んだいちばん低い難易度の部に載る（途中で難易度を変えたら、いちばん低いものが基準）。四つの部それぞれ十位まで残す。時間は世界が動いている時間：一時停止、開いたパネル、会話、倒れた画面は数えず、眠って飛ばした夜も数えない（一眠りは一瞬）。前のセーブをロードしても時計は戻らず、海を渡って始めた一局は渡る前の一局の時計をそのまま引き継ぐ。' + (TEST_SLOTS.length ? 'テストスロットと' : '') + '体験版の一局は載らない。このパソコンの番付は' + (window.XIEYI_DISK ? 'このパソコンに記録し、Steam Cloud についていく。Steam が起動していれば Steam の世界番付にも送る。' : 'このパソコンのブラウザに記録する。Steam 版には世界番付もある。') + '世界番付に載るのはランク戦の一局だけ：共工を倒したあと新しく始めるときに選べ、かならずランダムシード（自分で入れたワールドシードではランク戦にできない）。');
         tabs(); if (st.world && hasWorld()) world(); else { st.world = false; $('lhb-body').innerHTML = local(); }
       };
       $('lhb-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lhbd) st.d = b.dataset.lhbd; if (b.dataset.lhbw) st.world = b.dataset.lhbw === '1'; render(); });

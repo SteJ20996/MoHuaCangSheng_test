@@ -12,13 +12,11 @@
 
 本作是**「寫意」遊戲系列**的第一部。「寫意」是系列名，之後可能再出系列的其他遊戲；系列各作的內部識別名都以 `xieyi` 起頭。
 
-![白天的磚屋：門、床、灶、燈、櫃、稻草人](docs/screenshot-day.jpg)
-
-![製作面板：左邊選大類](docs/screenshot-craft.jpg)
-
-![魄來的夜：手持火把，魄不敢近](docs/screenshot-night.jpg)
-
-![雨天：屋外的燈淋著雨，東邊起了一片霧障](docs/screenshot-rain.jpg)
+| | |
+|---|---|
+| ![元宵夜：屋裡點著燈，光從窗與門透出去，魄在暗處徘徊](assets/steam/screenshots/01-night-lamp.jpg)<br>元宵夜：屋裡點著燈，光從窗與門透出去，魄在暗處徘徊 | ![夏至的田：從苗、秀到熟，字一筆一筆長](assets/steam/screenshots/03-farming.jpg)<br>夏至的田：從苗、秀到熟，字一筆一筆長 |
+| ![孤帆出海，遇上蜃，濤湧過來](assets/steam/screenshots/05-sea-shen.jpg)<br>孤帆出海，遇上蜃，濤湧過來 | ![雷雨夜，落雷就在門外](assets/steam/screenshots/04-thunderstorm.jpg)<br>雷雨夜，落雷就在門外 |
+| ![七夕觀星，鵲在織女與牽牛之間搭起橋](assets/steam/screenshots/02-stargazing.jpg)<br>七夕觀星，鵲在織女與牽牛之間搭起橋 | ![不周山下，迎戰共工](assets/steam/screenshots/08-gonggong.jpg)<br>不周山下，迎戰共工 |
 
 ---
 

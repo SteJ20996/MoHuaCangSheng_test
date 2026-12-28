@@ -46,7 +46,7 @@
 - 規則表：`src/glyphs.js`（`DB` 字庫與取物、`ITEMS` 物品與工具、`RECIPES` 配方、`COOK` 灶、`PLACES` 地標、`STELES` 碑文、`naturalTile`／`baseTile` 地形）。
 - 數值：`src/game.js` 頂部常數與 `updateStats`；天氣常數在 `src/world.js` 頂部；生靈的命在 `DB`，撲咬與毒咬間隔在 `src/entities.js` 的 `maul`／`bite`。
 - 世界：`src/world.js`；生靈：`src/entities.js`；畫面：`src/render.js`；音效：`src/sfx.js`；雜項：`src/util.js`。
-- 頁面：`index.html`、`style.css`；測試：`scripts/smoke.mjs`、`scripts/gen-check.mjs`；文件資料表：`scripts/spec-tables.mjs`；打包：`scripts/build-single.py`；截圖：`docs/screenshot-*.jpg`。
+- 頁面：`index.html`、`style.css`；測試：`scripts/smoke.mjs`、`scripts/gen-check.mjs`；文件資料表：`scripts/spec-tables.mjs`；打包：`scripts/build-single.py`；截圖：`assets/steam/screenshots/`（README 首頁用其中六張）。
 
 ---
 
@@ -1376,7 +1376,7 @@ v0.7：蛇也生在丘上、狼也生在夜裡的漠上、蛛另外在窟裡生�
 ### 10.5 打包與發佈
 - `python3 scripts/build-single.py` 把 CSS／JS 內嵌成 `dist/xieyi.html`（`--page` 可產獨立頁）。
 - 用 Artifact 工具發佈到固定網址（見 1.3），版本號遞增；不要另開新的 Artifact。
-- 截圖：`docs/screenshot-day.jpg`、`-craft.jpg`、`-night.jpg`、`-rain.jpg`、`-map.jpg`（由工作區的截圖腳本產生，腳本不入庫）。
+- 截圖：`assets/steam/screenshots/`（README 首頁與 Steam 商店同一組，`assets/steam/capture-shots.mjs` 拍）；`docs/screenshot-*.jpg` 是 v0.9.37 改名以前的舊圖，不再引用。
 - 文件資料表：`node scripts/spec-tables.mjs`（`--check` 只檢查是否最新）。
 
 ---

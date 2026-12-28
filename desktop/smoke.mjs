@@ -206,7 +206,7 @@ try {
   if (process.env.XIEYI_EXPECT === 'demo') ok('the demo still carries no chapter two with steamworks.js loaded (v0.10.124)', !st.ch2, st);
   else ok('with steamworks.js loaded, both App IDs set and Steam not running, chapter two still loads and ownership says unknown (null), not "not owned" — no DRM (v0.10.124)', st.ch2 && st.owned === null, st);
   const libs = await app.evaluate(({ ipcMain }) => { const e = {}; ipcMain.emit('steam:libs', e); return e.returnValue; });
-  ok('the native files are in and load: steamworks.js, koffi 2.16.4, steam_api, the eight world-board functions and the three interface accessors (v0.9.209)', !!libs && libs.sw && libs.koffi === '2.16.4' && libs.lib && libs.funcs === 8 && libs.acc === 3 && !libs.why.length, libs);
+  ok('the native files are in and load: steamworks.js, koffi 2.16.4, steam_api, the fourteen world-board functions, the overlay question and the three interface accessors (v0.9.209)', !!libs && libs.sw && libs.koffi === '2.16.4' && libs.lib && libs.funcs === 15 && libs.acc === 3 && !libs.why.length, libs);
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
 // v0.9.219 離開遊戲與全螢幕：起始頁、暫停面板的鈕走 src/win.js → preload 的 XIEYI_WIN → main.js；全螢幕記在 userData/window.json，下回照樣
