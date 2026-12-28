@@ -22,13 +22,16 @@ try {
   const names = execFileSync('nm', ['-D', '--defined-only', so], { encoding: 'utf8' }).split('\n').map(l => l.trim().split(/\s+/)).filter(a => a[1] === 'T' && /^Steam\w+$/.test(a[2])).map(a => a[2]).filter(n => !new RegExp('\\b' + n + '\\b').test(code));
   fs.writeFileSync(path.join(tmp, 'rest.c'), names.map(n => 'long ' + n + '(void) { return 0; }').join('\n'));
   execFileSync('gcc', ['-shared', '-fPIC', '-O1', '-w', '-Wl,-soname,libsteam_api.so', '-o', so, src, path.join(tmp, 'rest.c')]);
-  const run = async (mode, fn) => {   // 四種情形各開一個遊戲、同時跑
+  const run = async (mode, fn) => {   // 五種情形各開一個遊戲、同時跑
     const log = path.join(tmp, mode + '.log'), env = Object.assign({}, process.env, { XIEYI_USERDATA: fs.mkdtempSync(path.join(tmp, 'ud-')), XIEYI_STEAM_APPID: '480', MOCK_MODE: mode, MOCK_LOG: log }); delete env.XIEYI_TEST_STEAMID; delete env.SteamAppId;
     const app = await pw._electron.launch({ executablePath: require('electron'), args: [tmp, '--no-sandbox'], env }); const page = await app.firstWindow();
     try { await page.waitForLoadState('load'); await page.waitForTimeout(500); await fn(page, () => { try { return fs.readFileSync(log, 'utf8'); } catch (e) { return ''; } }); } finally { await app.close(); } };
   const top = (page, name) => page.evaluate(async (n) => { const t = performance.now(), r = await XIEYI_STEAM.lbTop(n); return Object.assign(r, { ms: Math.round(performance.now() - t) }); }, name);
   const text = async (page, d) => { await page.evaluate((k) => { document.getElementById('btn-lhb').click(); document.querySelector('[data-lhbw="1"]').click(); document.querySelector('[data-lhbd="' + k + '"]').click(); }, d);
     await page.waitForFunction(() => { const t = document.getElementById('lhb-body').textContent; return t && !/……$/.test(t); }, null, { timeout: 20000 }).catch(() => {}); return page.evaluate(() => { const t = document.getElementById('lhb-body').textContent; document.getElementById('lhb-close').click(); return t; }); };
+  const popped = async (page) => {   // 開一局、拿一個成就，遊戲裡有沒有跳自己的通知
+    await page.goto(page.url().split('?')[0] + '?autostart=1&seed=7'); await page.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 30000 });
+    return page.evaluate(async () => { const g = XIEYI.game, over = XIEYI_STEAM.overlay(); g.achQ.length = 0; g.ach('FIRE'); await new Promise(r => setTimeout(r, 300)); return { over, has: ACH.has('FIRE'), shown: document.querySelectorAll('#achpops .achpop').length }; }); };
   await Promise.all([run('ok', async (page, read) => {
     ok('the shell is talking to Steam', await page.evaluate(() => XIEYI_STEAM.state() === 'on' && XIEYI_STEAM.lbState() === 'on'));
     const one = await top(page, 'CLEAR_HARD'); ok('the world board answers at all (v0.9.220: steamworks.js’s own loop used to take every answer first and drop it)', one.ok, one); if (!one.ok) return;   // 頭一次就讀不到，後面的都不用等
@@ -45,7 +48,9 @@ try {
     ok('the Hall shows your place on the world board', /第 12 名/.test(await text(page, 'easy')));
     await page.evaluate(() => { XIEYI_STEAM.unlock('CRAFT'); XIEYI_STEAM.sync(['CRAFT', 'FIRE']); }); await page.waitForTimeout(500);
     const l = read(); ok('achievements are set once each and stored; every board is made ascending, in milliseconds', (l.match(/^ach /gm) || []).length === 2 && /^ach CRAFT/m.test(l) && /^ach FIRE/m.test(l) && (l.match(/^store /gm) || []).length === 2 && !/BADboard/.test(l), l);
+    const p = await popped(page); ok('with Steam’s overlay there, the game leaves the popup to Steam, so there aren’t two (v0.9.76)', p.over === true && p.has && p.shown === 0, p);
   }),
+  run('over', async (page, read) => { const r = await popped(page); await page.waitForTimeout(500); ok('Steam is on but its overlay isn’t showing: the achievement still goes to Steam, and the game shows its own popup (v0.9.221)', r.over === false && r.has && r.shown === 1 && /^ach FIRE/m.test(read()), r); }),
   run('frame', async (page) => { const a = await top(page, 'CLEAR_EASY'), b = await top(page, 'CLEAR_HARD'); ok('if the answers only come through the callback queue, the shell reads them there itself', a.ok && a.top.length === 10 && b.ok, { a, b }); }),
   run('fail', async (page) => { const r = await top(page, 'CLEAR_HARD'), t = await text(page, 'hard'); ok('when Steam says the call failed, the Hall says so with a code to pass on', !r.ok && r.why === 'no-board' && /^find-X1$/.test(r.code) && /連不上 Steam 的排行榜.*find-X1/.test(t), { r, t }); }),
   run('mute', async (page) => { const r = await top(page, 'CLEAR_HARD'); ok('when Steam never answers, the wait ends by itself', !r.ok && r.code === 'find-T' && r.ms > 10000 && r.ms < 20000, r); await page.evaluate(() => XIEYI_STEAM.unlock('CRAFT')); })]);
