@@ -199,7 +199,7 @@ try {
   const st = await page.evaluate(async () => { const S = window.XIEYI_STEAM; return { state: S.state(), lb: S.lbState(), top: await S.lbTop('CLEAR_HARD'), kb: await S.keyboard(0, 10, 10, 200, 30), deck: S.deck(), start: !!document.getElementById('saves') }; });
   ok('with an App ID but Steam not running the bridge says no-steam (steamworks.js loaded and SteamAPI_Init said no), the world board and Steam Deck keyboard say the same, and the start page is there (v0.9.209)', st.state === 'no-steam' && st.lb === 'no-steam' && st.top && st.top.ok === false && st.top.why === 'no-steam' && st.kb === 'no-steam' && st.deck === false && st.start, st);
   const libs = await app.evaluate(({ ipcMain }) => { const e = {}; ipcMain.emit('steam:libs', e); return e.returnValue; });
-  ok('the native files are in and load: steamworks.js, koffi 2.16.4, steam_api, the eight world-board functions and the three interface accessors (v0.9.209)', !!libs && libs.sw && libs.koffi === '2.16.4' && libs.lib && libs.funcs === 8 && libs.acc === 3 && !libs.why.length, libs);
+  ok('the native files are in and load: steamworks.js, koffi 2.16.4, steam_api, the fourteen world-board functions and the three interface accessors (v0.9.209)', !!libs && libs.sw && libs.koffi === '2.16.4' && libs.lib && libs.funcs === 14 && libs.acc === 3 && !libs.why.length, libs);
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
 // v0.9.219 離開遊戲與全螢幕：起始頁、暫停面板的鈕走 src/win.js → preload 的 XIEYI_WIN → main.js；全螢幕記在 userData/window.json，下回照樣
