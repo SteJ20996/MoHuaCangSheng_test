@@ -38,3 +38,11 @@ contextBridge.exposeInMainWorld('XIEYI_DLC', {
   id: (n) => { try { return Number(ipcRenderer.sendSync('dlc:id', String(n))) || 0; } catch (e) { return 0; } },
   store: (n) => { try { return String(ipcRenderer.sendSync('steam:store', String(n)) || ''); } catch (e) { return 'fail'; } },
 });
+
+// v0.9.219 視窗：全螢幕開關與離開遊戲（src/win.js）。網頁版沒有 window.XIEYI_WIN，兩顆鈕都不出現
+contextBridge.exposeInMainWorld('XIEYI_WIN', {
+  isFull: () => { try { return !!ipcRenderer.sendSync('win:isFull'); } catch (e) { return false; } },
+  setFull: (on) => ipcRenderer.send('win:setFull', on === true),
+  onFull: (fn) => { ipcRenderer.on('win:full', (e, on) => { try { fn(!!on); } catch (err) { /* ignore */ } }); },
+  quit: () => ipcRenderer.send('win:quit')
+});

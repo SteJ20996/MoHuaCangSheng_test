@@ -209,6 +209,33 @@ try {
   ok('the native files are in and load: steamworks.js, koffi 2.16.4, steam_api, the eight world-board functions and the three interface accessors (v0.9.209)', !!libs && libs.sw && libs.koffi === '2.16.4' && libs.lib && libs.funcs === 8 && libs.acc === 3 && !libs.why.length, libs);
   await app.close();
 } catch (e) { checks.push('CRASH ' + e.message); }
+// v0.9.219 離開遊戲與全螢幕：起始頁、暫停面板的鈕走 src/win.js → preload 的 XIEYI_WIN → main.js；全螢幕記在 userData/window.json，下回照樣
+try {
+  const full = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
+  const tilFull = async (app, want) => { for (let i = 0; i < 40; i++) { if (await full(app) === want) return true; await new Promise(r => setTimeout(r, 150)); } return false; };
+  const pref = () => { try { return JSON.parse(fs.readFileSync(path.join(userData, 'window.json'), 'utf8')).full; } catch (e) { return null; } };
+  const lit = (page, id) => page.evaluate((id) => { const b = document.querySelector('#' + id + ' button.on'); return b ? b.dataset.v : null; }, id);
+  const gone = (app) => { const pr = app.process(); return () => Promise.race([pr.exitCode !== null ? Promise.resolve(true) : new Promise(r => pr.once('exit', () => r(true))), new Promise(r => setTimeout(() => r(false), 15000))]); };
+  let { app, page } = await launch();
+  const w0 = { shown: await page.evaluate(() => ['btn-quit', 'start-full-row', 'pause-quit', 'pause-full-row'].every(id => !document.getElementById(id).classList.contains('hidden'))), full: await full(app), lit: await lit(page, 'start-full'), pref: pref() };
+  await page.click('#start-full [data-v="1"]'); w0.on = await tilFull(app, true); w0.litOn = await lit(page, 'start-full'); w0.prefOn = pref();
+  ok('the start page has 離開遊戲 and a 全螢幕 switch; 開 makes the window full screen, lights the right half and is remembered in userData/window.json (v0.9.219)', w0.shown && !w0.full && w0.lit === '0' && w0.pref === null && w0.on && w0.litOn === '1' && w0.prefOn === true, w0);
+  const left = gone(app); await page.click('#btn-quit').catch(() => { /* 視窗已經關了 */ });
+  ok('離開遊戲 on the start page closes the program (v0.9.219)', await left());
+  ({ app, page } = await launch());
+  const w1 = { full: await tilFull(app, true), lit: await lit(page, 'start-full') };
+  await app.evaluate(({ BrowserWindow }) => { const c = BrowserWindow.getAllWindows()[0].webContents; c.sendInputEvent({ type: 'keyDown', keyCode: 'F11' }); c.sendInputEvent({ type: 'keyUp', keyCode: 'F11' }); }); w1.f11 = await tilFull(app, false); await page.waitForTimeout(200); w1.litF11 = await lit(page, 'start-full'); w1.pref = pref();
+  ok('the next start opens full screen as left; F11 switches back, and the switch on the page follows (v0.9.219)', w1.full && w1.lit === '1' && w1.f11 && w1.litF11 === '0' && w1.pref === false, w1);
+  await page.evaluate(() => localStorage.setItem('xieyi.tut', 'test'));   // 開局不問要不要引路（那句話開著時暫停面板打不開）
+  if (await page.evaluate(() => { const b = document.querySelector('#live .live-go'); return !!b && !b.disabled; })) { await page.click('#live .live-go'); await page.waitForFunction(() => window.XIEYI && window.XIEYI.game, null, { timeout: START_T }); }   // 前面玩過：接著那一局
+  else await startNew(page, 'quit from the pause panel');
+  const w2 = await page.evaluate(async () => { const g = window.XIEYI.game; for (let i = 0; i < 50 && !g.userPaused; i++) { g.togglePause(); if (!g.userPaused) await new Promise(r => setTimeout(r, 200)); } return { seed: g.world.seed, paused: !!g.userPaused }; });
+  const left2 = gone(app); await page.click('#pause-quit').catch(() => { /* 視窗已經關了 */ }); w2.closed = await left2();
+  ({ app, page } = await launch());
+  w2.live = await page.evaluate(() => { const g = localStorage.getItem('xieyi.live') || ''; const b = document.querySelector('#live .live-go'); return { has: g.length > 100, go: !!b && !b.disabled, text: document.getElementById('live').textContent }; });
+  ok('離開遊戲 in the pause panel saves this game to 繼續遊戲 and closes the program; the next start can carry on with the same island (v0.9.219)', w2.paused && w2.closed && w2.live.has && w2.live.go && w2.live.text.includes(String(w2.seed)), w2);
+  await app.close();
+} catch (e) { checks.push('CRASH ' + e.message); }
 // v0.9.124：Windows 上 Electron 關了以後，暫存資料夾裡的檔（declarative_performance_observer.db）會再被鎖一下，
 // 直接刪會 EBUSY、整支測試在印出結果前就掛了（正式庫 Actions 第 70 次）。刪不掉就重試幾次，還是不行也不算測試失敗。
 try { fs.rmSync(userData, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }); } catch (e) { console.log('temp dir left behind (' + e.code + '): ' + userData); }
