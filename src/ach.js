@@ -194,6 +194,8 @@
     reload() { mem = null; return read(); },
     mergeIn(y) { if (!y || typeof y !== 'object' || !y.got || typeof y.got !== 'object') return false; const o = read(), g = vet(y); for (const id of Object.keys(g)) if (!o.got[id]) o.got[id] = g[id]; return write(); },   // v0.9.143 整包匯入：來的那一份照它自己的封驗，兩邊拿到的都算（同一條取這裡記的那一筆）
     // v0.9.76 使用者定：連上 Steam 時遊戲裡不另跳成就通知（Steam 的覆蓋層自己會跳，兩個疊著重複）；見聞錄照記。試玩、網頁版、Steam 沒開照舊跳
+    // v0.9.221 使用者從 Steam 實測：成就解鎖了，畫面上什麼也沒跳——覆蓋層沒蓋上來，遊戲又以為它會跳。改成先問 Steam 覆蓋層在不在（desktop/main.js 的 lbApi().over()），在才讓它跳；不在、問不到，遊戲自己跳
+    steamPops() { const s = steam(); if (!s || !A.steamOn() || typeof s.overlay !== 'function') return false; try { return s.overlay() === true; } catch (e) { return false; } },
     steamOn() { const s = steam(); if (!s || typeof s.state !== 'function') return false; try { return s.state() === 'on'; } catch (e) { return false; } },
     // 小印（v0.9.59 使用者定：遊戲裡的小印換成「字有其性」的圖，src/ach-art.js 照 Steam 那一套畫）：先寫一張空畫布，A.paint(root) 再一張一張畫上去；
     // 每一枚（拿到、沒拿到各一）只畫一次 256 的，存起來縮著貼；一幀畫幾張，打開清單不卡。沒有畫法（ach-art.js 沒載進來）就照舊寫字
@@ -217,8 +219,8 @@
     },
     // 清單的 HTML：見聞錄的「成就」與起始頁的成就面板共用
     html() {
-      const isDemo = demo(), SHOW = isDemo ? LIST.filter(a => a.demo) : LIST, o = read(), n = SHOW.filter(a => o.got[a.id]).length, E = !!(window.EN && window.EN.on), J = !!(window.EN && window.EN.ja), T = (zh, en, ja) => (J && ja !== undefined ? ja : E ? en : zh);   // v0.9.81：英文時寫 en／enDesc（Steamworks 的英文欄）；v0.9.93 日文寫 ja／jaDesc
-      let h = '<p class="ach-sum">' + T('已得 <b>' + n + '</b>／' + SHOW.length, '<b>' + n + '</b> / ' + SHOW.length + ' earned', '<b>' + n + '</b>／' + SHOW.length + ' 獲得') + '<span class="dim small">' + T('　成就跟著人走：哪一格、哪一局拿到的都算；測試格拿不到。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : ''), ' — achievements belong to you, not to a save: whichever slot or game you earn them in, they count; the test slot earns none.' + (isDemo ? ' What you earn in the demo is kept on this machine and added when you open the full game.' : ''), '　実績はあなたについてくる：どのスロット、どの一局で取っても数える。テストスロットでは取れない。' + (isDemo ? '体験版で取ったものはこのパソコンに記録され、製品版を開いたときに加わる。' : '')) + '</span></p>';
+      const isDemo = demo(), tst = ((window.XIEYI_SERVER || {}).test || []).length > 0, SHOW = isDemo ? LIST.filter(a => a.demo) : LIST, o = read(), n = SHOW.filter(a => o.got[a.id]).length, E = !!(window.EN && window.EN.on), J = !!(window.EN && window.EN.ja), T = (zh, en, ja) => (J && ja !== undefined ? ja : E ? en : zh);   // v0.9.81：英文時寫 en／enDesc（Steamworks 的英文欄）；v0.9.93 日文寫 ja／jaDesc
+      let h = '<p class="ach-sum">' + T('已得 <b>' + n + '</b>／' + SHOW.length, '<b>' + n + '</b> / ' + SHOW.length + ' earned', '<b>' + n + '</b>／' + SHOW.length + ' 獲得') + '<span class="dim small">' + T('　成就跟著人走：哪一格、哪一局拿到的都算' + (tst ? '；測試格拿不到' : '') + '。' + (isDemo ? '試玩裡拿到的記在這台機器上，完整版開起來一併補上。' : ''), ' — achievements belong to you, not to a save: whichever slot or game you earn them in, they count' + (tst ? '; the test slot earns none' : '') + '.' + (isDemo ? ' What you earn in the demo is kept on this machine and added when you open the full game.' : ''), '　実績はあなたについてくる：どのスロット、どの一局で取っても数える。' + (tst ? 'テストスロットでは取れない。' : '') + (isDemo ? '体験版で取ったものはこのパソコンに記録され、製品版を開いたときに加わる。' : '')) + '</span></p>';
       for (const [g, label, labelEn, labelJa] of GROUPS) {
         const rows = SHOW.filter(a => a.g === g); if (!rows.length) continue;
         const k = rows.filter(a => o.got[a.id]).length;
