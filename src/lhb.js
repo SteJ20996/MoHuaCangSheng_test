@@ -72,10 +72,10 @@
       const s = steam(); if (!s || typeof s.state !== 'function') return 0; let on = false; try { on = s.state() === 'on'; } catch (e) { on = false; } if (!on) return 0;
       let n = 0; for (const d of DS) { const r = LHB.list(d).find(e => !e.x && e.r); if (r && LHB.upload(r)) n++; } return n;   // v0.9.141：手改過的存檔打出來的（x）不補報；v0.9.142：只補報衝榜的局（r）
     },
-    world(d) {   // 世界榜：前十名與自己附近；回 Promise<{ ok, top, near, why }>，每一列 { rank, t, day, gold, solo, name, me }
+    world(d) {   // 世界榜：前十名與自己附近；回 Promise<{ ok, top, near, why, code }>（code 是連不上時的代碼，v0.9.220），每一列 { rank, t, day, gold, solo, name, me }
       const s = steam(); if (!s || typeof s.lbTop !== 'function' || !BOARDS[d]) return Promise.resolve({ ok: false, why: 'off' });
       const row = (r) => ({ rank: r.rank | 0, t: (r.ms | 0) / 1000, day: (r.det && r.det[0]) | 0, gold: !!(r.det && r.det[1]), solo: !!(r.det && r.det[2]), name: typeof r.name === 'string' ? r.name.slice(0, 40) : '', me: !!r.me });
-      try { return Promise.resolve(s.lbTop(BOARDS[d])).then(r => r && r.ok ? { ok: true, top: (r.top || []).map(row), near: (r.near || []).map(row) } : { ok: false, why: (r && r.why) || 'off' }, () => ({ ok: false, why: 'error' })); } catch (e) { return Promise.resolve({ ok: false, why: 'error' }); }
+      try { return Promise.resolve(s.lbTop(BOARDS[d])).then(r => r && r.ok ? { ok: true, top: (r.top || []).map(row), near: (r.near || []).map(row) } : { ok: false, why: (r && r.why) || 'off', code: r && typeof r.code === 'string' ? r.code.replace(/[^\w-]/g, '').slice(0, 16) : '' }, () => ({ ok: false, why: 'error' })); } catch (e) { return Promise.resolve({ ok: false, why: 'error' }); }
     },
     fmt(t) {   // 用時寫成 時:分:秒（不足一時寫 分:秒）
       t = Math.max(0, Math.floor(num(t))); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60, p2 = (n) => (n < 10 ? '0' : '') + n;

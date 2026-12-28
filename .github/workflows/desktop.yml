@@ -71,6 +71,10 @@ jobs:
           if [ "$RUNNER_OS" = "Linux" ]; then RUN="xvfb-run -a"; EXE="$PWD/out/${{ matrix.out }}/${{ matrix.exe }}"; else RUN=""; EXE="$(pwd -W)/out/${{ matrix.out }}/${{ matrix.exe }}"; fi
           $RUN node smoke.mjs
           XIEYI_EXE="$EXE" $RUN node smoke.mjs
+      - name: 跟 Steam 說話的那一段（模擬的 steam_api，只在 Linux；v0.9.220）
+        if: ${{ runner.os == 'Linux' }}
+        working-directory: desktop
+        run: xvfb-run -a node smoke-steam.mjs
       - uses: actions/upload-artifact@v4
         if: ${{ always() && !env.STEAM }}
         with:

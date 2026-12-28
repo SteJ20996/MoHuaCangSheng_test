@@ -267,7 +267,8 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
    - 開遊戲，起始頁黃榜要多一頁「Steam 世界榜」，點開不是「這一版還沒接上」——是的話看主控台的 `lbWhy`（`no-koffi` 沒裝 koffi、`no-api` 找不到介面、`no-lib` 函式庫載不進來）。
    - 用一局測試用的存檔斃共工（或在主控台叫 `LHB.upload({ d: 'hard', t: 3600, day: 30, seed: 1 })`），過一會兒重開黃榜，世界榜上要有自己、名次對、時間寫 1:00:00；Steam 社群頁的排行榜也看得到。
    - 再報一次比較慢的時間，榜上要留著快的那一次（KeepBest）。
-   - 看不到結果、一直「連不上」：可能是輪詢 `GetAPICallResult` 被 steamworks.js 的回呼迴圈先收走了，改用 `SteamAPI_ManualDispatch_GetAPICallResult`，或改用 steamworks-ffi-node（`docs/DAILY.md`〈九十五〉）。
+   - **2026-12-28 實測（v0.9.219，從 Steam 開）**：四個榜都建好了，遊戲卻說「連不上 Steam 的排行榜」。原因是 steamworks.js 自己每秒三十次的回呼迴圈會把每一個非同步呼叫的結果取走、不是它發的就丟掉。v0.9.220 改成等世界榜的回覆時讓那個迴圈停著，另外有自己跑回呼佇列的備援；`desktop/smoke-steam.mjs` 用模擬的 steam_api 重現過、修完全過。
+   - 還是「連不上」的話，看句子最後的代碼：`find`／`list` 是卡在找榜或讀榜；`T` 是等了十五秒沒回，`X`＋數字是 Steam 說失敗（1 是連線、2 是取過了、3 是種類不對），`N` 是沒有這個榜。
 4. **試玩**是另一個 App，不建排行榜、不報。
 
 ### 5.4 Steam Deck
