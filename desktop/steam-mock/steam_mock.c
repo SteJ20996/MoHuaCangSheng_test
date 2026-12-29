@@ -50,7 +50,6 @@ E uint64_t SteamAPI_ISteamUser_GetSteamID(void *s) { return ME; }
 E int SteamAPI_ISteamUser_GetPlayerSteamLevel(void *s) { return 1; }
 E uint32_t SteamAPI_ISteamUtils_GetAppID(void *s) { return 480; }
 E const char *SteamAPI_ISteamUtils_GetIPCountry(void *s) { return "TW"; }
-E bool SteamAPI_ISteamUtils_IsOverlayEnabled(void *s) { return mode("ok"); }   /* ok 那一種情形覆蓋層在，其餘不在 */
 E bool SteamAPI_ISteamUtils_IsSteamRunningOnSteamDeck(void *s) { return false; }
 E const char *SteamAPI_ISteamApps_GetCurrentGameLanguage(void *s) { return "tchinese"; }
 E const char *SteamAPI_ISteamFriends_GetPersonaName(void *s) { return "Tester"; }

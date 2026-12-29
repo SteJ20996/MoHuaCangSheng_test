@@ -193,10 +193,6 @@
       try { if (typeof s.sync === 'function') s.sync(ids); else ids.forEach(id => s.unlock(id)); } catch (e) { return 0; } return ids.length; },
     reload() { mem = null; return read(); },
     mergeIn(y) { if (!y || typeof y !== 'object' || !y.got || typeof y.got !== 'object') return false; const o = read(), g = vet(y); for (const id of Object.keys(g)) if (!o.got[id]) o.got[id] = g[id]; return write(); },   // v0.9.143 整包匯入：來的那一份照它自己的封驗，兩邊拿到的都算（同一條取這裡記的那一筆）
-    // v0.9.76 使用者定：連上 Steam 時遊戲裡不另跳成就通知（Steam 的覆蓋層自己會跳，兩個疊著重複）；見聞錄照記。試玩、網頁版、Steam 沒開照舊跳
-    // v0.9.221 使用者從 Steam 實測：成就解鎖了，畫面上什麼也沒跳——覆蓋層沒蓋上來，遊戲又以為它會跳。改成先問 Steam 覆蓋層在不在（desktop/main.js 的 lbApi().over()），在才讓它跳；不在、問不到，遊戲自己跳
-    steamPops() { const s = steam(); if (!s || !A.steamOn() || typeof s.overlay !== 'function') return false; try { return s.overlay() === true; } catch (e) { return false; } },
-    steamOn() { const s = steam(); if (!s || typeof s.state !== 'function') return false; try { return s.state() === 'on'; } catch (e) { return false; } },
     // 小印（v0.9.59 使用者定：遊戲裡的小印換成「字有其性」的圖，src/ach-art.js 照 Steam 那一套畫）：先寫一張空畫布，A.paint(root) 再一張一張畫上去；
     // 每一枚（拿到、沒拿到各一）只畫一次 256 的，存起來縮著貼；一幀畫幾張，打開清單不卡。沒有畫法（ach-art.js 沒載進來）就照舊寫字
     seal(id, got, ch) {
