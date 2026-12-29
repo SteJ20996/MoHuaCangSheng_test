@@ -3822,4 +3822,5 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - **存檔**：`scripts/test-saves/make-winter.cjs` 第三個參數多一種 `gong`——剛斃了共工、站在天柱下的地縫旁、還沒下去；一般的一局（會受傷、會死、膽氣照常），不是測試格。`check-gong.cjs` 照使用者的路匯入、按 E 下到紙背。
 - **測試**：`smoke-noch2.mjs` 多四項（二十三項）；`desktop/smoke-steam.mjs` 多三項（十六項），模擬的 Steam 多 `BIsDlcInstalled`、`BIsSubscribedApp`、`ActivateGameOverlayToStore`，走完「沒買 → 買了在下載 → 裝好 → 點一下接上」。
 - 網頁版、試玩、已經裝了第二章的都不受影響。
+- 測試結果：冒煙測試 2496／2496（2123＋228＋74＋45＋26）、不帶第二章 23／23、試玩 39／39 與 34／34、桌面版 39／39、模擬 Steam 16／16，零報錯；造檔程式原本的四種停法照跑過。
 - `GAME_VER` v0.10.143。
