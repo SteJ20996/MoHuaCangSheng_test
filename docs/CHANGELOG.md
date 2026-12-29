@@ -3812,3 +3812,14 @@ v0.9.152 加的「造神兵」原本一律排在共工那一條底下（84 對 8
 - 內容見上一節。v0.10.140、v0.10.141 沒有另外上線，跟這一版一起上。
 - 測試結果：冒煙測試 2496／2496（2123＋228＋74＋45＋26）、不帶第二章 19／19、試玩 39／39 與 34／34、桌面版 39／39、模擬 Steam 13／13，零報錯。
 - `GAME_VER` v0.10.142。
+
+## v0.10.143 買了第二章之後的提示、DLC 商店頁的草稿、從第二章開頭實際打一遍的存檔（使用者 2026-12-29：「dlc怎麼添加呢 我們先再看看dlc有什麼需要更新優化的 然後再提交」「好的」；`docs/DAILY.md`〈二百九十八〉）
+- **買了、還沒裝好**：Steam 的 `isDlcInstalled` 要「擁有而且裝好了」才回 true，買了、還在下載時跟沒買一樣是 false，起始頁的紙角與地縫照舊叫他去 Steam 買。殼多一個 `dlc:state`（`desktop/main.js`、`preload.js` 的 `XIEYI_DLC.state()`）：`ready` 裝好了／`owned` 買了還沒裝好（另問 `isSubscribedApp`）／`none` 沒買／空字串問不到。
+- **`src/peek.js` 照三種說**（`ask()`、`look()`、`act()`、`label()`，中英日）：沒買照舊；買了沒裝好，紙角寫「已經買了，等 Steam 裝好」、地縫只說等著，不再開商店頁；遊戲開著時裝好了（每 `WATCH` 五息問一次），正上方說一聲、正開著的框跟著換，紙角點一下重新載入就接上，地縫的框給「存檔並接上」。
+- **`Game.reopen()`**：存檔、整頁重新載入、直接接著玩同一局同一格（借換難度的 `xieyi.resume`）；打魔王、被追著時不行（等於甩掉追兵）。整段不必關掉遊戲。
+- **紙角小籤的字型**：v0.10.128 起是 Arial（鈕不會跟著上層的字型），改成跟介面一樣。
+- **DLC 商店頁草稿**：`assets/steam/dlc/`（四種語言的文案 `copy/`、九個場景的截圖 `screenshots/`、場景檔 `scenes.mjs`；`../capture-shots.mjs` 多一個 `SCENES` 環境變數可以換一組場景）。不劇透、不寫價錢與日期。
+- **存檔**：`scripts/test-saves/make-winter.cjs` 第三個參數多一種 `gong`——剛斃了共工、站在天柱下的地縫旁、還沒下去；一般的一局（會受傷、會死、膽氣照常），不是測試格。`check-gong.cjs` 照使用者的路匯入、按 E 下到紙背。
+- **測試**：`smoke-noch2.mjs` 多四項（二十三項）；`desktop/smoke-steam.mjs` 多三項（十六項），模擬的 Steam 多 `BIsDlcInstalled`、`BIsSubscribedApp`、`ActivateGameOverlayToStore`，走完「沒買 → 買了在下載 → 裝好 → 點一下接上」。
+- 網頁版、試玩、已經裝了第二章的都不受影響。
+- `GAME_VER` v0.10.143。

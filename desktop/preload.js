@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld('XIEYI_DLC', {
   // v0.10.128 第二章的預告（src/peek.js）：id('ch2') 回 DLC 的 App ID（還沒填是 0）；store('ch2') 開 DLC 的商店頁，回 overlay／client／no-id／fail
   id: (n) => { try { return Number(ipcRenderer.sendSync('dlc:id', String(n))) || 0; } catch (e) { return 0; } },
   store: (n) => { try { return String(ipcRenderer.sendSync('steam:store', String(n)) || ''); } catch (e) { return 'fail'; } },
+  // v0.10.143 state('ch2')：ready（裝好了）／owned（買了、Steam 還沒裝好）／none（沒買）／空字串（問不到）——owned() 分不出後兩種
+  state: (n) => { try { return String(ipcRenderer.sendSync('dlc:state', String(n)) || ''); } catch (e) { return ''; } },
 });
 
 // v0.9.219 視窗：全螢幕開關與離開遊戲（src/win.js）。網頁版沒有 window.XIEYI_WIN，兩顆鈕都不出現

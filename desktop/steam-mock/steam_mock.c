@@ -55,6 +55,11 @@ E const char *SteamAPI_ISteamApps_GetCurrentGameLanguage(void *s) { return "tchi
 E const char *SteamAPI_ISteamFriends_GetPersonaName(void *s) { return "Tester"; }
 E const char *SteamAPI_ISteamFriends_GetFriendPersonaName(void *s, uint64_t id) { static char b[40]; if (id == ME) return "Tester"; snprintf(b, sizeof b, "Rival%d", (int)(id - ME)); return b; }
 E bool SteamAPI_ISteamFriends_RequestUserInformation(void *s, uint64_t id, bool n) { return false; }
+/* 第二章的 DLC（v0.10.143）：MOCK_DLC 是一個檔，遊戲開著時改它就換：o 買了還沒裝好、i 裝好了、其他是沒買。照 ISteamApps 的說明：BIsDlcInstalled 要擁有而且裝好了 */
+static int dlc(uint32_t id) { const char *p = getenv("MOCK_DLC"); FILE *f = p && id == 481 ? fopen(p, "r") : NULL; int c = f ? fgetc(f) : 0; if (f) fclose(f); return c; }
+E bool SteamAPI_ISteamApps_BIsDlcInstalled(void *s, uint32_t id) { return dlc(id) == 'i'; }
+E bool SteamAPI_ISteamApps_BIsSubscribedApp(void *s, uint32_t id) { int c = dlc(id); return c == 'i' || c == 'o'; }
+E void SteamAPI_ISteamFriends_ActivateGameOverlayToStore(void *s, uint32_t id, int flag) { note("shop", "-", (int)id); }
 /* 成就 */
 static char got[64][64]; static int ng;
 E bool SteamAPI_ISteamUserStats_RequestCurrentStats(void *s) { return true; }
