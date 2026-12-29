@@ -184,7 +184,6 @@ const lbFuncs = (L, friends) => ({   // 只宣告、不呼叫：符號找不到�
   next: L.func('bool SteamAPI_ManualDispatch_GetNextCallback(int pipe, void *msg)'),
   free: L.func('void SteamAPI_ManualDispatch_FreeLastCallback(int pipe)'),
   taken: L.func('bool SteamAPI_ManualDispatch_GetAPICallResult(int pipe, uint64_t call, void *buf, int size, int expected, void *failed)'),
-  over: L.func('bool SteamAPI_ISteamUtils_IsOverlayEnabled(void *self)'),   // v0.9.221 覆蓋層在不在：在才讓 Steam 跳成就通知（src/ach.js 的 steamPops()）
   ask: friends ? L.func('bool SteamAPI_ISteamFriends_RequestUserInformation(void *self, uint64_t id, bool nameOnly)') : null
 });
 const LB_NAME = /^CLEAR_(STORY|EASY|NORMAL|HARD)$/;
@@ -250,7 +249,6 @@ function lbApi() {
       return out;
     };
     lb = {
-      over() { return !!f.over(ut); },
       async upload(name, ms, det) { const h = await board(name); if (!h) return false; const a = Int32Array.from(det.slice(0, DET)); const r = await wait(f.up(us, h, 1, ms | 0, a, a.length), CB.up, 'up'); return !!(r && r[0]); },
       async top(name) { const h = await board(name); if (!h) return { ok: false, why: 'no-board', code }; const top = await rows(h, 0, 1, 10); if (!top) return { ok: false, why: 'timeout', code }; const near = (await rows(h, 1, -2, 2)) || []; return { ok: true, top, near }; }
     };
@@ -260,7 +258,6 @@ function lbApi() {
 const lbDet = (d) => Array.isArray(d) ? d.slice(0, 8).map(x => (x | 0)) : [];
 ipcMain.on('steam:lbUp', (e, name, ms, det) => { if (typeof name !== 'string' || !LB_NAME.test(name) || !(ms > 0)) return; const api = lbApi(); if (api) api.upload(name, Math.min(2147483647, Math.round(ms)), lbDet(det)).catch(() => { /* 沒報成，下回開遊戲 LHB.sync() 再報 */ }); });
 ipcMain.handle('steam:lbTop', async (e, name) => { if (typeof name !== 'string' || !LB_NAME.test(name)) return { ok: false, why: 'bad' }; const api = lbApi(); if (!api) return { ok: false, why: lbWhy }; try { return await api.top(name); } catch (err) { return { ok: false, why: 'error' }; } });
-ipcMain.on('steam:overlay', (e) => { let on = false; try { const api = lbApi(); on = !!api && api.over(); } catch (err) { on = false; } e.returnValue = on; });   // 問不到就當作不在：遊戲自己跳通知，頂多重複，不會兩邊都不跳
 ipcMain.on('steam:lbState', (e) => { lbApi(); e.returnValue = lb ? 'on' : lbWhy; });
 // v0.9.209 桌面冒煙測試用（XIEYI_TEST_LIBS=1 才開）：Steam 沒開也量得到打包進去的原生檔載不載得進來——steamworks.js、koffi、steam_api，
 // 世界榜的函式與三個介面的存取函式都宣告一次（只找符號、不呼叫；Steam 沒初始化時呼叫存取函式沒有意義）
