@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.142';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.143';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -8814,6 +8814,14 @@
       s.diff = k; s.world.keepClock = true; s.diffFrom = this.diff.key; if (k !== 'hard' && s.player) s.player.hardOnly = false;   // v0.8.22：換過別的難度就不算全程宗師
       try { localStorage.setItem(Game.slotKey(this.slot), Game.sealStr(s)); localStorage.setItem(SLOT_KEY, String(this.home)); localStorage.setItem(RESUME_KEY, String(this.slot)); } catch (e) { this.saveBad = 0; this.saveFail(e); return; }   // v0.9.141：換難度改了存檔，重新封上（原本手改過的照樣記著 edited）
       this.frozen = true; location.reload();
+    }
+    // v0.10.143 存好、整頁重新載入、直接接著玩這一局（遊戲開著時另外裝好的那一塊才載得進來，src/peek.js）。擋法照換難度：打魔王、被追著時不行（讀檔等於甩掉追兵）。擋下、存不進去回 false
+    reopen() {
+      if (this.inBossFight()) { this.message(tr('正在跟魔王打，先打完或認輸。', 'You are in a boss fight; finish it or yield first.', '魔王と戦っている最中だ。まず決着をつけるか、降参を。')); SFX.fail(); return false; }
+      if (!this.test && (this.pursuit() || this.ents.list.some(e => e && e.type === '蜃'))) { this.message(tr('有東西追著你，先脫身。', 'Something is chasing you; get clear first.', '何かに追われている。まず逃げ切ろう。')); SFX.fail(); return false; }
+      if (this.save() === false) { this.message(tr('這一刻存不進去，先到暫停面板看看存檔。', 'This moment can’t be saved; check your saves in the pause menu first.', 'いまの時点が保存できない。まず一時停止パネルでセーブを確かめよう。')); SFX.fail(); return false; }
+      try { localStorage.setItem(SLOT_KEY, String(this.home)); localStorage.setItem(RESUME_KEY, String(this.slot)); } catch (e) { return false; }
+      this.frozen = true; location.reload(); return true;
     }
     // 存到別格（v0.8 使用者定）：把這一刻抄一份到第 n 格當存檔點。自動存檔照舊寫這一局的格，抄出去的那格停在抄的那一刻；
     // 例：玩第一格，先存到第二格，五分鐘後再存到第三格，第二、三格就是相隔五分鐘的兩個存檔點。別局的存檔要按兩次才覆蓋

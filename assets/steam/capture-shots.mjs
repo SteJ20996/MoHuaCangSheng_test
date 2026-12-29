@@ -11,6 +11,7 @@
 //   python3 -c "import sys,glob,os;from PIL import Image;[Image.open(f).convert('RGB').save(os.path.join(sys.argv[2],os.path.basename(f)[:-4]+'.jpg'),quality=92,subsampling=0,optimize=True) for f in glob.glob(sys.argv[1]+'/*.png')]" <輸出資料夾> assets/steam/screenshots
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 let chromium; try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = require('/opt/node-tools/node_modules/playwright')); }
@@ -111,7 +112,7 @@ const COMMON = ({ seed2, vit, lang }) => {
 };
 
 // 晚期場景身上都帶著鎬與斧：少了哪一樣，正上方的「下一步」會建議開局的「磨幾件石器」
-const SCENES = [
+let SCENES = [
   {   // 一、夜裡點燈：元宵夜，屋裡點著燈、窗與門透出光；魄在光外的暗處徘徊
     name: '01-night-lamp', seed2: 1, warm: 2.5,
     vit: { food: 74, warm: 53, sta: 80, san: 71 },
@@ -265,6 +266,8 @@ const SCENES = [
   },
 ];
 
+// v0.10.143 別組的場景（第二章 DLC 的在 dlc/scenes.mjs）：SCENES=檔案，那個檔另給 init（每一頁先跑的，存檔這類）、url（怎麼開）、routes（換掉哪幾個檔）
+let EXT = null; if (process.env.SCENES) { EXT = await import(pathToFileURL(path.resolve(process.env.SCENES)).href); SCENES = EXT.default; }
 const browser = await chromium.launch({ env: { ...process.env, LANG: 'C.UTF-8' } });
 for (const sc of SCENES) {
   if (only && !only.includes(sc.name)) continue;
@@ -272,13 +275,16 @@ for (const sc of SCENES) {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1, locale: 'zh-TW' });
   page.on('pageerror', e => console.log('  pageerror', sc.name, e.message));
   await page.addInitScript((lang) => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); if (lang) localStorage.setItem('xieyi.lang', lang); } catch (e) { /* ignore */ } }, process.env.SHOT_LANG || '');   // 語言先存好再開：開局後才換，頭目戰那幾個場景的難度存檔小籤來不及重畫，會留著中文
+  if (EXT && EXT.init) await page.addInitScript(EXT.init.fn, EXT.init.arg);
+  if (EXT && EXT.routes) for (const [u, body] of EXT.routes) await page.route(u, (r) => r.fulfill({ contentType: 'text/javascript; charset=utf-8', body }));
   await page.clock.install({ time: new Date('2026-11-04T10:00:00Z') });
   await page.clock.pauseAt(new Date('2026-11-04T10:00:00.500Z'));
-  await page.goto(BASE + '?autostart=1&over=1&seed=' + (sc.seed || 7), { waitUntil: 'load' });
+  await page.goto(BASE + (EXT && EXT.url !== undefined ? EXT.url : '?autostart=1&over=1&seed=' + (sc.seed || 7)), { waitUntil: 'load' });
   for (let i = 0; i < 300; i++) { await page.clock.runFor(100); if (await page.evaluate(() => !!(window.XIEYI && XIEYI.game && XIEYI.game.player))) break; }
   await page.clock.runFor(1500);   // 開局的提示跳完
   await page.evaluate(COMMON, { seed2: sc.seed2 || 1, vit: sc.vit || null, lang: process.env.SHOT_LANG || '' });
   await page.evaluate((m) => { window.__meet = m || []; }, sc.meet || null);
+  if (EXT && EXT.pre) await page.evaluate(EXT.pre);
   await page.evaluate(sc.setup);
   await page.evaluate(() => window.__c.clean());   // 穿衣甲、拿出工具那幾句提示
   if (sc.warm) await page.clock.runFor(sc.warm * 1000);

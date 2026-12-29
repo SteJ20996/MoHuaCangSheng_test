@@ -28,7 +28,9 @@ await ctx.addInitScript(() => { try { if (!localStorage.getItem('xieyi.tut')) lo
 // 桌面版的殼（desktop/preload.js 的 XIEYI_DLC）：code() 同步給第二章的程式；owned() 照 sessionStorage 的 dlc 回 true／false／null
 const DLC = () => { const o = sessionStorage.getItem('dlc'); if (o === null) return; window.XIEYI_DLC = { code: (n) => { if (n !== 'ch2') return ''; const x = new XMLHttpRequest(); x.open('GET', '/dist/ch2/ch2.js', false); x.send(); return x.status === 200 ? x.responseText : ''; }, owned: () => (o === 'yes' ? true : o === 'no' ? false : null) };
   // v0.10.128 新的殼另有 id()（DLC 的 App ID，sessionStorage 的 dlcid）與 store()（開商店頁：記在 sessionStorage 的 stored）
-  const id = sessionStorage.getItem('dlcid'); if (id !== null) { window.XIEYI_DLC.id = (n) => (n === 'ch2' ? +id : 0); window.XIEYI_DLC.store = (n) => { sessionStorage.setItem('stored', (+(sessionStorage.getItem('stored') || '0').split(':')[0] + 1) + ':' + n); return 'overlay'; }; } };
+  const id = sessionStorage.getItem('dlcid'); if (id !== null) { window.XIEYI_DLC.id = (n) => (n === 'ch2' ? +id : 0); window.XIEYI_DLC.store = (n) => { sessionStorage.setItem('stored', (+(sessionStorage.getItem('stored') || '0').split(':')[0] + 1) + ':' + n); return 'overlay'; }; }
+  // v0.10.143 新的殼再多一個 state()（ready／owned／none；sessionStorage 的 dlcst，遊戲開著時可以改）
+  if (sessionStorage.getItem('dlcst')) window.XIEYI_DLC.state = () => sessionStorage.getItem('dlcst') || ''; };
 await ctx.addInitScript(DLC);
 const open = async (dlc, id, home) => {   // id：殼給的 DLC App ID（v0.10.128）；home：停在起始頁、不自動開局
   const pg = await ctx.newPage(); pg.on('pageerror', (e) => errors.push((dlc || 'base') + ': ' + e.message)); pg.on('console', (m) => { if (m.type() === 'error') errors.push((dlc || 'base') + ' console: ' + m.text()); });
@@ -137,6 +139,36 @@ try {
   await padTap(pg, 0); const rpStore = await stored1(pg);
   ok('v0.10.130: at the rift the gamepad rests on “在 Steam 取得第二章” as soon as the reading box opens (the wake-up press opens nothing), and A opens the store page',
     rp.open && rp.focus && !rp.stored && rpStore, { rp, rpStore });
+  await pg.close();
+  // 五、v0.10.143 買了、Steam 還沒裝好（isDlcInstalled 照舊回 false）；遊戲開著時裝好了，點一下存檔、重新載入、接著玩（〈二百九十八〉）
+  const buy = async (home, st) => { const p2 = await open('no', '4242', true); await p2.evaluate((s) => sessionStorage.setItem('dlcst', s), st); await p2.goto(home ? base + 'dist/smoke-base.html' : url, { waitUntil: 'load' });
+    await p2.waitForFunction(home ? () => document.getElementById('ch2-peek') : () => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); return p2; };
+  pg = await buy(true, 'owned');
+  const bw = await pg.evaluate(async () => { const FF = getComputedStyle(document.querySelector('#ch2-peek .pk-lab b')).fontFamily; const T = () => document.querySelector('#ch2-peek .pk-lab').textContent, b = document.getElementById('ch2-peek'), out = { zh: T(), font: FF }; b.click(); out.shop = sessionStorage.getItem('stored'); EN.set('en'); out.en = T(); EN.set('ja'); out.ja = T(); EN.set('');
+    sessionStorage.setItem('dlcst', 'ready'); XIEYI_PEEK.look(); out.zh2 = T(); EN.set('en'); out.en2 = T(); EN.set(''); out.zh3 = T(); return out; });
+  ok('v0.10.143: bought but not installed yet, the corner says so in all three languages and a click no longer goes to the store; once installed it offers to load it',
+    /已經買了/.test(bw.zh) && !bw.shop && /Yours; waiting/.test(bw.en) && /購入済み/.test(bw.ja) && /裝好了/.test(bw.zh2) && /Installed\. Load it now/.test(bw.en2) && /裝好了/.test(bw.zh3) && /WenKai/.test(bw.font), bw);
+  await pg.close();
+  pg = await buy(false, 'none');
+  const rift = () => pg.evaluate(() => { const g = XIEYI.game, p = g.player, w = g.world; g.ents.list = []; w.set(p.x + 1, p.y, '罅'); p.fx = 1; p.fy = 0; g.action = null; g.message('-'); g.pressGather(); const go = document.querySelector('#read .peek-go');
+    return { text: document.getElementById('read-text').textContent, go: go ? go.textContent : '', open: !document.getElementById('read').classList.contains('hidden') }; });
+  const say2 = (s) => pg.evaluate((k) => { const g = XIEYI.game; if (g.closeRead) g.closeRead(); document.querySelectorAll('.toast').forEach(t => t.remove()); sessionStorage.setItem('dlcst', k); XIEYI_PEEK.look(); return [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | '); }, s);
+  const n0 = await rift();
+  // 框開著時去買了：回來那一下只換字，不開商店頁、也不重新載入
+  const turn = await pg.evaluate(() => { const g = XIEYI.game, T = () => [document.getElementById('read-text').textContent, (document.querySelector('#read .peek-go') || {}).textContent || ''], out = {}; sessionStorage.removeItem('stored'); sessionStorage.setItem('dlcst', 'ready'); document.querySelector('#read .peek-go').click(); out.a = T(); out.shop = sessionStorage.getItem('stored'); out.frozen = !!g.frozen;
+    XIEYI_PEEK.reset(); sessionStorage.setItem('dlcst', 'none'); XIEYI_PEEK.on(); return out; });
+  ok('v0.10.143: if Chapter Two was bought while the rift’s box was open, the click that finds out only changes the words — no store page, no sudden reload', /存檔並接上/.test(turn.a[1]) && /裝好了/.test(turn.a[0]) && !turn.shop && !turn.frozen, turn);
+  const t1 = await say2('owned'), n1 = await rift(), t2 = await say2('ready'), n2 = await rift();
+  ok('v0.10.143: buying and installing while a game is running each say so once at the top of the screen, and the rift follows: offers it → yours, still installing, no button → save and load it',
+    /在 Steam 取得/.test(n0.go) && /買好了/.test(t1) && n1.open && /已經買了/.test(n1.text) && !n1.go && !/還沒有裝/.test(n1.text) && /裝好了/.test(t2) && /存檔並接上/.test(n2.go), { n0, t1, n1, t2, n2 });
+  // 被追著的時候不給重新載入（等於甩掉追兵）；脫身以後點了就接上，人還在原地、東西都在
+  const chased = await pg.evaluate(() => { const g = XIEYI.game, f = g.pursuit; g.pursuit = () => true; g.test = false; document.querySelector('#read .peek-go').click(); g.pursuit = f; return { frozen: !!g.frozen, msg: g.msgText || '' }; }); await rift();
+  const b4 = await pg.evaluate(() => { const g = XIEYI.game, p = g.player; g.addItem('木', 7); sessionStorage.setItem('dlc', 'yes'); return { seed: g.seed, xy: [p.x, p.y], wood: g.count('木'), day: g.day(), slot: g.slot }; });
+  await Promise.all([pg.waitForEvent('load', { timeout: 20000 }), pg.evaluate(() => { setTimeout(() => document.querySelector('#read .peek-go').click(), 0); })]);
+  await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 20000 });
+  const af = await pg.evaluate(() => { const g = XIEYI.game, p = g.player; return { seed: g.seed, xy: [p.x, p.y], wood: g.count('木'), day: g.day(), slot: g.slot, ch2: !!g.ch2, on: XIEYI_PEEK.on() }; });
+  ok('v0.10.143: “save and load it” is refused while something is chasing you; otherwise it saves, reloads and drops you back in the same game on the same tile with Chapter Two attached',
+    !chased.frozen && /追著你/.test(chased.msg) && af.ch2 && !af.on && ['seed', 'wood', 'day', 'slot'].every(k => af[k] === b4[k]) && af.xy.join() === b4.xy.join(), { chased, b4, af });
   await pg.close();
   pg = await open('yes', '4242', true);
   await pg.waitForTimeout(300); const pk5 = await pg.evaluate(() => ({ on: XIEYI_PEEK.on(), corner: !!document.getElementById('ch2-peek'), ch2: !!window.CH2 }));

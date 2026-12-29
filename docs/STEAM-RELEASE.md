@@ -283,12 +283,13 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - **兩個 Depot**：
   1. 本體的 Depot 收整個資料夾，但不收 `resources/ch2/`。在 depot 的 VDF 用 `FileExclusion "resources\ch2\*"`。
   2. 在 Steamworks 開一個 DLC（**DLC 是一個自己的 App ID**），給它一個 Depot，只收 `resources/ch2/`。沒買 DLC 的人，Steam 不會下載這個 Depot。
-- **擁有權**：遊戲每次開，殼都問一次 Steam 有沒有這個 DLC。用的是 steamworks.js 的 `apps.isDlcInstalled(DLC 的 App ID)`，寫在 `desktop/main.js` 的 `steam:dlc`。
+- **擁有權**：遊戲每次開，殼都問一次 Steam 有沒有這個 DLC。用的是 steamworks.js 的 `apps.isDlcInstalled(DLC 的 App ID)`，寫在 `desktop/main.js` 的 `steam:dlc`。它要「擁有而且裝好了」才回 true；買了、還在下載時另問 `apps.isSubscribedApp`（`dlc:state`，v0.10.143，`docs/DAILY.md`〈二百九十八〉）。
   - Steam 說沒有：不載第二章，跟沒有那個檔一樣，地縫說第二章要另外取得。
   - Steam 沒開、還沒有 App ID、沒裝 steamworks.js：只要檔案在就照玩，不加 DRM（〈一百四十五〉）。
 - **拿到 DLC 的 App ID 當天**：
   1. 填進 `desktop/main.js` 的 `CH2_DLC_APPID`。開發時也可以用環境變數 `XIEYI_CH2_DLC`，或執行檔旁邊的 `ch2_dlc_appid.txt`。
-  2. 實測三種情形：買了（第二章在）、沒買（Depot 沒下載）、解除安裝 DLC（`isDlcInstalled` 回 false）。
+  2. 實測四種情形：買了（第二章在）、沒買（Depot 沒下載）、解除安裝 DLC（`isDlcInstalled` 回 false），以及**遊戲開著時買**（先寫「已經買了，等 Steam 裝好」，裝好了點一下就接上，不必關遊戲）。
+  3. 上傳的那一套（`InkWild-upload`）現在只傳本體、看到 `resources/ch2` 就停；要改成兩個 Depot：本體不收 `resources/ch2/`，DLC 只收它。
 - **網頁版**：`dist/xieyi.html` 照舊整份內嵌（測試服發佈這一份，`Game.ch2Mode()` 是 `full`）。正式服新連結暫時不放第二章（2026-11-26 使用者定，`docs/DAILY.md`〈一百九十〉七）：發佈的是不帶第二章的 `dist/xieyi-base.html`，地縫說「這一份沒有第二章」；試玩版沒有第二章。第二章上線那天（1.0）網頁版放到哪裡，到時再問使用者。
 
 ### 5.4 Steam Deck
@@ -402,9 +403,9 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 
 ### E. 第二章（DLC）上架前（2026-12-06 補；細節在 5.3b）
 - [ ] E1（你）本體的 App Landing Page → **All associated packages, DLC, demos and tools** 建 DLC，拿 DLC 的 App ID；給它一個 Depot、只收 `resources/ch2/`；本體的 Depot 加 `FileExclusion "resources\ch2\*"`。
-- [ ] E2（我）把 DLC 的 App ID 填進 `desktop/main.js` 的 `CH2_DLC_APPID`，實測買了、沒買、解除安裝三種情形（要先做完 B4）。
-- [ ] E3（你）後台加第二章的十八條成就（`docs/ACHIEVEMENTS.md` 第 53–70 條，`YD_` 開頭），照表勾 Hidden。
-- [ ] E4（你＋我）DLC 自己的商店頁：文案、圖、紙背的截圖（DLC 要哪幾種圖，建的時候照後台對一次）。
+- [ ] E2（我）把 DLC 的 App ID 填進 `desktop/main.js` 的 `CH2_DLC_APPID`，實測買了、沒買、解除安裝、遊戲開著時買四種情形（5.3b；要先做完 B4）；上傳的那一套改成兩個 Depot。
+- [ ] E3（你）後台加第二章的十八條成就（`docs/ACHIEVEMENTS.md` 第 53–70 條，`YD_` 開頭），照表勾 Hidden。能用 Achievement Sets（測試中）就另開一組、只算擁有 DLC 的人，本體的完成度與文案的「五十二個」不受影響。
+- [ ] E4（你＋我）DLC 自己的商店頁：文案四種語言與截圖九張 v0.10.143 起草好了（`assets/steam/dlc/`，等你看過）；圖還沒做（DLC 要哪幾種圖，建的時候照後台對一次）。
 - [ ] E5（我）DLC 的商店頁開了以後：**v0.10.128 已經做進遊戲、等 App ID 自己亮**（`src/peek.js`），E2 填了 App ID 那天實測這幾樣——起始頁翻起的紙角、地縫那句旁邊的圖與「取得第二章」，點了用 steamworks.js 的 `overlay.activateToStore` 開 DLC 的商店頁（疊加層在 Electron 要 `electronEnableSteamOverlay()`，開不了退回 `steam://store/<App ID>`）。只在 Steam 版、沒裝 DLC 時出現；試玩與網頁版不放；圖不劇透（`docs/DAILY.md`〈二百八十六〉，2026-12-14 使用者定甲加丙，樣稿先給使用者看）。
 
 ---

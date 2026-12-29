@@ -22,9 +22,12 @@ try {
   const names = execFileSync('nm', ['-D', '--defined-only', so], { encoding: 'utf8' }).split('\n').map(l => l.trim().split(/\s+/)).filter(a => a[1] === 'T' && /^Steam\w+$/.test(a[2])).map(a => a[2]).filter(n => !new RegExp('\\b' + n + '\\b').test(code));
   fs.writeFileSync(path.join(tmp, 'rest.c'), names.map(n => 'long ' + n + '(void) { return 0; }').join('\n'));
   execFileSync('gcc', ['-shared', '-fPIC', '-O1', '-w', '-Wl,-soname,libsteam_api.so', '-o', so, src, path.join(tmp, 'rest.c')]);
-  const run = async (mode, fn) => {   // 四種情形各開一個遊戲、同時跑
-    const log = path.join(tmp, mode + '.log'), env = Object.assign({}, process.env, { XIEYI_USERDATA: fs.mkdtempSync(path.join(tmp, 'ud-')), XIEYI_STEAM_APPID: '480', MOCK_MODE: mode, MOCK_LOG: log }); delete env.XIEYI_TEST_STEAMID; delete env.SteamAppId;
-    const app = await pw._electron.launch({ executablePath: require('electron'), args: [tmp, '--no-sandbox'], env }); const page = await app.firstWindow();
+  const bare = tmp + '-bare', dlcFile = path.join(tmp, 'dlc.txt'); fs.mkdirSync(bare); fs.writeFileSync(dlcFile, 'n');   // v0.10.143 沒有第二章那一塊的殼（沒買的人 Steam 不下載那個 Depot）
+  for (const f of ['main.js', 'preload.js', 'acct.js', 'package.json', 'icon.png']) fs.copyFileSync(path.join(tmp, f), path.join(bare, f));
+  fs.cpSync(path.join(tmp, 'app'), path.join(bare, 'app'), { recursive: true, filter: (p) => !/[\\/]app[\\/]ch2([\\/]|$)/.test(p) }); fs.symlinkSync(nm, path.join(bare, 'node_modules'));
+  const run = async (mode, fn, dir, more) => {   // 幾種情形各開一個遊戲、同時跑；dir 換一份殼、more 多給的環境變數
+    const log = path.join(tmp, mode + '.log'), env = Object.assign({}, process.env, { XIEYI_USERDATA: fs.mkdtempSync(path.join(tmp, 'ud-')), XIEYI_STEAM_APPID: '480', MOCK_MODE: mode, MOCK_LOG: log }, more || {}); delete env.XIEYI_TEST_STEAMID; delete env.SteamAppId;
+    const app = await pw._electron.launch({ executablePath: require('electron'), args: [dir || tmp, '--no-sandbox'], env }); const page = await app.firstWindow();
     try { await page.waitForLoadState('load'); await page.waitForTimeout(500); await fn(page, () => { try { return fs.readFileSync(log, 'utf8'); } catch (e) { return ''; } }); } finally { await app.close(); } };
   const top = (page, name) => page.evaluate(async (n) => { const t = performance.now(), r = await XIEYI_STEAM.lbTop(n); return Object.assign(r, { ms: Math.round(performance.now() - t) }); }, name);
   const text = async (page, d) => { await page.evaluate((k) => { document.getElementById('btn-lhb').click(); document.querySelector('[data-lhbw="1"]').click(); document.querySelector('[data-lhbd="' + k + '"]').click(); }, d);
@@ -52,7 +55,19 @@ try {
   }),
   run('frame', async (page) => { const a = await top(page, 'CLEAR_EASY'), b = await top(page, 'CLEAR_HARD'); ok('if the answers only come through the callback queue, the shell reads them there itself', a.ok && a.top.length === 10 && b.ok, { a, b }); }),
   run('fail', async (page) => { const r = await top(page, 'CLEAR_HARD'), t = await text(page, 'hard'); ok('when Steam says the call failed, the Hall says so with a code to pass on', !r.ok && r.why === 'no-board' && /^find-X1$/.test(r.code) && /連不上 Steam 的排行榜.*find-X1/.test(t), { r, t }); }),
-  run('mute', async (page) => { const r = await top(page, 'CLEAR_HARD'); ok('when Steam never answers, the wait ends by itself', !r.ok && r.code === 'find-T' && r.ms > 10000 && r.ms < 20000, r); await page.evaluate(() => XIEYI_STEAM.unlock('CRAFT')); })]);
+  run('mute', async (page) => { const r = await top(page, 'CLEAR_HARD'); ok('when Steam never answers, the wait ends by itself', !r.ok && r.code === 'find-T' && r.ms > 10000 && r.ms < 20000, r); await page.evaluate(() => XIEYI_STEAM.unlock('CRAFT')); }),
+  // v0.10.143 第二章的 DLC：沒買 → 開著遊戲時買了（Steam 還在下載，isDlcInstalled 照舊回 false）→ 裝好了 → 點一下就接上，一路不關遊戲（docs/DAILY.md〈二百九十八〉）
+  run('dlc', async (page, read) => {
+    const see = () => page.evaluate(() => ({ st: XIEYI_DLC.state('ch2'), owned: XIEYI_DLC.owned('ch2'), code: XIEYI_DLC.code('ch2').length > 0, ch2: !!window.CH2, lab: (document.querySelector('#ch2-peek .pk-lab i') || {}).textContent || '' }));
+    const till = (re) => page.waitForFunction((r) => new RegExp(r).test((document.querySelector('#ch2-peek .pk-lab i') || {}).textContent || ''), re, { timeout: 15000 }).then(() => true, () => false);
+    const a = await see(); await page.evaluate(() => document.getElementById('ch2-peek').click()); await page.waitForTimeout(300);
+    ok('the DLC not bought: the corner offers it, and a click opens its store page in the overlay', a.st === 'none' && a.owned === false && !a.ch2 && /在 Steam 取得/.test(a.lab) && /^shop - 481$/m.test(read()), a);
+    fs.writeFileSync(dlcFile, 'o'); const t1 = await till('已經買了'), b = await see(); await page.evaluate(() => document.getElementById('ch2-peek').click()); await page.waitForTimeout(300);
+    ok('bought while the game runs, still downloading (Steam says “not installed”): the corner says it is yours and stops sending you to the store', t1 && b.st === 'owned' && b.owned === false && !b.ch2 && (read().match(/^shop /gm) || []).length === 1, b);
+    fs.mkdirSync(path.join(bare, 'app/ch2')); fs.copyFileSync(path.join(tmp, 'app/ch2/ch2.js'), path.join(bare, 'app/ch2/ch2.js')); fs.writeFileSync(dlcFile, 'i'); const t2 = await till('裝好了'), c = await see();
+    await Promise.all([page.waitForEvent('load', { timeout: 20000 }), page.evaluate(() => { setTimeout(() => document.getElementById('ch2-peek').click(), 0); })]); await page.waitForTimeout(500); const d = await see();
+    ok('once Steam has installed it, one click loads Chapter Two without closing the game, and the corner is gone', t2 && c.st === 'ready' && !c.ch2 && d.ch2 && d.owned === true && !d.lab, { c, d });
+  }, bare, { MOCK_MODE: 'ok', XIEYI_CH2_DLC: '481', MOCK_DLC: dlcFile })]);
 } catch (e) { ok('smoke-steam runs through', false, String(e && e.stack || e)); }
-fs.rmSync(tmp, { recursive: true, force: true });
+fs.rmSync(tmp + '-bare', { recursive: true, force: true }); fs.rmSync(tmp, { recursive: true, force: true });
 console.log(checks.join('\n')); const bad = checks.filter(c => c.startsWith('FAIL')).length; console.log('\n' + (checks.length - bad) + '/' + checks.length); process.exit(bad ? 1 : 0);

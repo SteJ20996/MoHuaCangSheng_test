@@ -169,6 +169,14 @@ ipcMain.on('steam:dlc', (e, name) => {
   if (steam && id) { try { r = !!steam.apps.isDlcInstalled(id); } catch (er) { r = null; } }
   e.returnValue = r;
 });
+// v0.10.143 買了沒、裝好沒（src/peek.js，docs/DAILY.md〈二百九十八〉）：isDlcInstalled 要「擁有而且裝好了」才回 true（Valve 的 ISteamApps 頁），買了、Steam 還在下載時也是 false，
+// 分不出沒買的人；買了沒另問 isSubscribedApp（Valve 的 DLC 說明頁寫的就是它）。
+// 回 'ready'（裝好、檔也在，重新載入頁面就接得上）／'owned'（買了、還沒裝好）／'none'（沒買）／''（Steam 沒接上、還沒有 App ID、問不到）
+ipcMain.on('dlc:state', (e, name) => {
+  let r = ''; const id = name === 'ch2' ? ch2DlcId() : 0;
+  if (steam && id) { try { r = steam.apps.isDlcInstalled(id) ? (fs.existsSync(ch2File()) ? 'ready' : 'owned') : steam.apps.isSubscribedApp(id) ? 'owned' : 'none'; } catch (er) { r = ''; } }
+  e.returnValue = r;
+});
 // v0.9.184 字級：Steam Deck 上沒選過時預設大一號（src/textsize.js）。Steam 在 Deck 上會設 SteamDeck=1（全螢幕也照它，見下）；Steam 開著時另問 steamworks.js 的 utils.isSteamRunningOnSteamDeck()
 ipcMain.on('steam:deck', (e) => {
   let d = process.env.SteamDeck === '1';
