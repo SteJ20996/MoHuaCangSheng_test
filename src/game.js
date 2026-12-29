@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.141';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.142';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -9289,7 +9289,7 @@
       if (first && got.length > 2) { this.achQ.push({ many: got }); this.achNext(); return; }   // v0.9.62：補記那一張也排隊（原本直接跳，跟正在顯示的疊在一起）   // 讀進來後頭一回看（舊存檔）：一次列名補記，不一個一個跳；之後同時拿到幾條照樣一條一條跳
       for (const id of got) this.achQ.push(id); this.achNext();
     }
-    achNext() { if (this.achShowing || !this.achQ.length) return; if (ACH.steamPops && ACH.steamPops()) { this.achQ.length = 0; return; }   // v0.9.76：Steam 自己會跳；v0.9.221 起要它的覆蓋層真的在
+    achNext() { if (this.achShowing || !this.achQ.length) return;   // v0.9.222 一律由遊戲跳，不管連不連 Steam（v0.9.76–v0.9.220 連上時只等 Steam 的覆蓋層跳；使用者實測覆蓋層好好的、成就也解鎖了，通知就是沒出來）。小籤在小地圖下面，跟 Steam 右下角的不疊
       if (this.achWait(this.achQ[0])) { clearTimeout(this.achWaitT); this.achWaitT = setTimeout(() => this.achNext(), 400); return; }   // v0.9.193 觸控上題字還在：晚一點跳；v0.9.194 電腦上會壓到題字也晚一點跳
       const x = this.achQ.shift(); if (x && x.many) this.achPop(null, x.many); else this.achPop(x); }
     achEl(id, many) {   // v0.9.194 從 achPop 拆出來：成就小籤長什麼樣（achProbe 先量也用這個）

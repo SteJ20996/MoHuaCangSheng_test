@@ -47,7 +47,7 @@ export const HELP_REWRITE = {
     '<p><b>見聞錄</b>：多記三樣：到過的地方、少見的生靈（第幾日在哪見的）、觀星（夜裡按 <kbd>T</kbd> 抬頭，看過的二十八宿照四季記下）。</p>',
     '<p><b>Journal</b>: it also keeps <b>Places you have been</b>, <b>Rare creatures</b> (turtles, wildcats; with day and place) and <b>Stargazing</b> (lunar mansions seen with <kbd>T</kbd> at night, by season, and which stood at the meridian).</p>',
     '<p><b>見聞録</b>：さらに三つ記す——<b>訪れた場所</b>、<b>めずらしい生き物</b>（亀、山猫を、いつどこで見たか）、<b>星見</b>（<kbd>T</kbd> で見た二十八宿を四季ごとに、南中していた宿）。</p>'] },
-  '成就': { hash: '50755a647c', html: [
+  '成就': { hash: '7a753e0ce4', html: [
     '<p><b>成就</b>：試玩裡有十五條，見聞錄與起始頁都看得到；跟著人走，換局、換難度不丟。不給好處。存檔帶到完整版接著玩，成就也跟著。</p>',
     '<p><b>Achievements</b>: the demo has 15, on the journal’s Achievements page and behind the start page’s Achievements button. They belong to you, not a save: any slot or game counts, and changing difficulty or island loses none. No rewards. Carry your save into the full game and they come along.</p>',
     '<p><b>実績</b>：体験版には十五項目、見聞録の「実績」かタイトル画面の「実績」で見られる。人について回り、どのスロットの一局でも数え、難易度や島を替えても消えない。得はない。セーブを製品版に持っていけば実績もついてくる。</p>'] },
