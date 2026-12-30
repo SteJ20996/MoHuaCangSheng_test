@@ -11319,7 +11319,7 @@ try {
       });
       const res = {};
       for (const k of ['slip', 'meet', 'event', 'sys', 'ach']) {
-        const pt = pts[k]; if (!pt) { res[k] = 'no spot'; continue; }
+        const pt = await pg.evaluate((k) => { const el = document.querySelector('[data-t199="' + k + '"]'); if (!el) return 'gone'; const r = el.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7, 0.15, 0.85]) for (const fx of [0.5, 0.25, 0.75, 0.1, 0.9]) { const x = r.left + r.width * fx, y = r.top + r.height * fy, hit = document.elementFromPoint(x, y); if (hit && hit.closest('[data-t199]') === el) return [Math.round(x), Math.round(y)]; } return null; }, k); if (!pt || pt === 'gone') { res[k] = pt || 'no spot'; continue; }   // v0.9.227 點之前才找位置：前一張收掉以後，名籤會挪到更好的空處
         if (touch) await pg.touchscreen.tap(pt[0], pt[1]); else await pg.mouse.click(pt[0], pt[1]);
         await pg.waitForTimeout(450);
         res[k] = await pg.evaluate((k) => { const e = document.querySelector('[data-t199="' + k + '"]'), m = (XIEYI.game.marks || []).find(q => q.el.dataset.t199 === k); return !e ? 'gone' : e.classList.contains('out') || (m && m.gone) ? 'fading' : 'still'; }, k);
@@ -11338,7 +11338,7 @@ try {
         const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); };
         for (let i = 0; i < 90 && !(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent)) && performance.now() < 9000; i++) await sleep(100);   // 開局五息後自己跳的「聽說島上有一座塔」先等它跳過再量：量到一半插進來，最小的手機上題字讓它、被擠到觸控鈕底下（正式庫 v0.10.115 上線時第二輪抓到，568×320 英文 5 處、最多 6.8%）
         clr(); await frame();
-        const padsNow = () => ['tp-stick', 'tp-btns', 'tp-more'].map(id => document.getElementById(id)).filter(e => e && e.getClientRects().length && !e.closest('.hidden')).map(e => RO.rect(e)), pads = padsNow(), [W, H] = RO.size();   // v0.10.118 觸控鈕每量一處重量一次（整套跑、機器忙時觸控鈕晚一步排好，拿開頭量的會不準）
+        const padsNow = () => [...document.querySelectorAll('#tp-stick, #tp-btns button, #tp-more > button:not(.off)')].filter(e => e.getClientRects().length && !e.closest('.hidden')).map(e => RO.rect(e)), pads = padsNow(), [W, H] = RO.size();   // v0.10.118 觸控鈕每量一處重量一次（整套跑、機器忙時觸控鈕晚一步排好，拿開頭量的會不準）
         const frac = (el) => { const r = RO.rect(el), A = r.width * r.height; return padsNow().reduce((s, q) => s + Math.max(0, Math.min(r.right, q.right) - Math.max(r.left, q.left)) * Math.max(0, Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top)), 0) / A; };
         const en = EN.lang === 'en', ev = [], mt = [];
         for (let dy = -3; dy <= 4; dy++) for (let dx = -8; dx <= 8; dx += 2) {
@@ -11586,7 +11586,7 @@ try {
   }
   { // v0.9.196 使用者「要」：最小的手機上名籤讓位以後不再擺到具欄、囊上——擺提示時底下那一大塊拆開量（面前那一行、具欄、囊各一塊，中間空的不算），具欄、囊算要緊的介面（跟五維、觸控鈕同一級）
     const look = async (vw, vh, lang, dir) => { const c = await browser.newContext({ viewport: { width: vw, height: vh }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.196 page: ' + e.message));
-      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.hud2', '0'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async (dir) => {
         const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), V = (e) => XIEYI_ROT.rect(e);
@@ -11829,7 +11829,7 @@ try {
   }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));
-      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang || 'hant'); } catch (e) { } }, lang);
+      await pg.addInitScript(([lang, full]) => { try { localStorage.setItem('xieyi.lang', lang || 'hant'); if (full) localStorage.setItem('xieyi.hud2', '0'); } catch (e) { } }, [lang, /norot/.test(q || '')]);   // 不轉橫的直拿（norot）只有測試看得到：照全開量
       await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(300);
       const r = await pg.evaluate(async () => { document.querySelectorAll('.toast').forEach(e => e.remove()); const g = XIEYI.game; g.nextAt = 0; g.placeNext(); g.toast('測試訊息的標題', '一則訊息的內文', 8000); await new Promise(r => setTimeout(r, 300));
         const R = (el) => { if (!el || !el.getClientRects().length) return null; const q = el.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; }, hit = (a, o) => !!a && !!o && Math.min(a.r, o.r) - Math.max(a.l, o.l) > 1 && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 1;

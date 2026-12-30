@@ -2341,9 +2341,16 @@ html.sd #pause-hud2-row { order: 14; }
    .fit-all：src/fit.js 排觸控鈕時照「格子全露著」量（那一刻不會畫到畫面上），囊慢慢裝滿時右手的鈕才不會跟著換位置 */
 html.hud2:not(.layedit):not(.fit-all) #bottom .slack { display: none; }
 html.hud2:not(.layedit) #courlabel { display: none; }
+/* 「☰」原本畫 28×15 點、按得到 28×24：手機預設精簡以後，暫停、地圖都要從這一顆進去，放大到約 40×28、按得到約 48×44（.hudbtns 在手機上 zoom .88）；「衣」畫的不動（zoom .5），按得到的放大到約 45×44；攤開的那一排一起加高 */
+@media (hover: none) and (pointer: coarse) {
+  html.hud2:not(.layedit) #topright .hudbtns > button#hud2-menu { position: relative; box-sizing: border-box; min-width: 45px; min-height: 32px; }
+  html.hud2:not(.layedit) #topright .hudbtns > button#hud2-menu::after { content: ''; position: absolute; inset: -10px -5px; }
+  html.hud2.hud2-m:not(.layedit) #topright .hudbtns > button { min-height: 32px; padding-left: 9px; padding-right: 9px; }
+  html.hud2:not(.layedit) #hud2-worn { position: relative; }
+  html.hud2:not(.layedit) #hud2-worn::before { content: ''; position: absolute; inset: -20px -18px -20px -12px; }
+}
 html.hud2:not(.layedit) #msg kbd.tk { font-family: var(--font); }
 html.hud2:not(.layedit) #hud2-worn.low { border-color: var(--red); color: var(--red-2); background: #fbe9dd; }
-html.hud2:not(.layedit) #hud2-worn.low { position: relative; }
 html.hud2:not(.layedit) #hud2-worn.low::after { content: '!'; position: absolute; right: .12em; top: -.06em; font-size: .95em; line-height: 1; font-weight: 700; color: var(--red); }   /* 不只靠顏色：認不出紅的人也看得到 */
 html.hud2.hud2-b:not(.layedit) #btn-next, html.hud2.hud2-b:not(.layedit):not(.hud2-w) #hud2-worn:not(.low) { display: none; }
 html.hud2.hud2-b:not(.layedit) #tp-more > button[data-k="KeyR"], html.hud2.hud2-b:not(.layedit) #tp-more > button[data-k="Equal"] { opacity: 0; pointer-events: none; }   /* 位子留著：打到一半別的鈕不換位置 */
