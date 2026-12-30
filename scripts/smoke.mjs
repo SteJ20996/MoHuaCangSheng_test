@@ -7092,13 +7092,53 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
     ok('v0.9.25: the 撲空 tip shows once per game (kept in p.tut, not cleared by sleep); later misses only leave a message', tipOnce, { tut: p.tut.pounce, msg: g.msgText });
     p.y = oy;
     ok('v0.9.24: a tiger about to pounce first shrinks and goes red for 0.4 breaths; standing still you are hit; one step aside and it misses (撲空, a one-time tip); either way it has to wait for its next pounce', warned && stood && dodged, { warned, stood, dodged });
-    p.hp = 100; tg.atk = 0; tg.moveT = 0; tg.calm = 0; const tx0 = tg.x; g.ents.maul(tg, g);
+    p.hp = 100; tg.atk = 0; tg.moveT = 0; tg.calm = 0; tg.openT = 0; const tx0 = tg.x; g.ents.maul(tg, g);
     g.ents.update(0.2, g); const holds = tg.warnT > 0 && tg.x === tx0 && p.hp === 100;
     g.ents.update(0.25, g); const lands = !(tg.warnT > 0) && p.hp < 100;
     ok('v0.9.24: through the frame update the wind-up holds still (no step, no strike) and the pounce lands when it runs out', holds && lands, { holds, lands, warnT: tg.warnT });
     const kinds = ['虎', '豹', '狼', '豬', '牛'].every(k => PW[k] > 0 && PW[k] <= 0.4) && !PW['蛇'] && !PW['鷹'] && !PW['蛛'];
     ok('v0.9.24: tigers, leopards, wolves, boars and angry bison warn (0.3–0.4 breaths); snakes, spiders and eagles do not', kinds, PW);
     g.ents.remove(tg); p.hp = 100;
+    // ============ v0.9.224 破綻與拆字 ============
+    { const E = window.Entities, keepK = g.diff, keepSkull = g.skullP, keepCour = p.cour, keepSw = p.atkT, tl0 = w.time, clearUi = () => { (document.getElementById('toasts').innerHTML = '', document.getElementById('marks').innerHTML = ''); g.marks = []; }; g.skullP = 0;
+      const box = () => document.getElementById('toasts').textContent + document.getElementById('marks').textContent;
+      const lure = (ch, dx, dy, o) => { g.ents.list = []; p.x = p.rx = ox; p.y = p.ry = oy; p.hp = 100; p.dead = false; const e = g.ents.add(ch, ox + dx, oy + dy, Object.assign({ moveT: 99, calm: 0 }, o || {})); g.ents.maul(e, g); p.y = p.ry = oy + 1; g.ents.pounce(e, g); return e; };
+      p.tut = { pounce: 1, open: 1, splitTip: 1 };
+      const K = g.diff.openK, open = {}; for (const ch of ['虎', '豹', '狼', '豬', '牛']) open[ch] = lure(ch, 1, 0).openT || 0;
+      const yes = ['虎', '豹', '狼', '豬'].every(ch => open[ch] === U.r4(E.OPEN_T[ch] * K)), no = open['牛'] === 0 && !lure('狼', 1, 0, { shade: true }).openT && !lure('豬', 1, 0, { callBy: 1 }).openT;
+      const D = XIEYI.DIFF, ladder = (D.story.openK > D.easy.openK && D.easy.openK > D.normal.openK && D.normal.openK > D.hard.openK);
+      { g.ents.list = []; p.x = ox; p.y = oy; const e = g.ents.add('狼', ox + 1, oy, { moveT: 99, calm: 0 }); g.ents.maul(e, g); g.ents.pounce(e, g); var landed = !(e.openT > 0) && p.hp < 100; p.hp = 100; }
+      ok('v0.9.224: a tiger, leopard, wolf or boar whose pounce misses falls off balance (about a breath, longer on the easier levels); not when it lands, and never a bison, a shade or the boars Fengxi calls', yes && no && ladder && landed, { open, K, no, ladder, landed });
+      // 歪倒著不走不撲，倒數完才爬起來
+      { const e = lure('豬', 1, 0); e.moveT = 0; e.calm = 0; e.atk = 0; const x0 = e.x, y0 = e.y; p.y = oy; g.ents.update(e.openT - 0.05, g); const still = e.x === x0 && e.y === y0 && !(e.warnT > 0) && e.openT > 0; g.ents.update(0.1, g); const up = !(e.openT > 0) && e.calm > 0;
+        ok('v0.9.224: while off balance a beast neither moves nor pounces; it gets up when the time runs out and needs a moment before the next pounce', still && up, { still, up, openT: e.openT, calm: e.calm }); }
+      // 打牠：加倍；偏旁在左，只有站在牠西邊那一下才拆
+      p.tools = [{ n: '石刀', c: 1, dur: 50 }]; p.tool = 0; const hitOnce = (e) => { p.atkT = 0; p.sta = 100; p.fx = Math.sign(e.x - p.x); p.fy = Math.sign(e.y - p.y); const h = e.hp; g.attack(e); return h - Math.max(0, e.hp); };
+      const bare = (ch) => { g.ents.list = []; p.x = ox; p.y = oy; return hitOnce(g.ents.add(ch, ox + 1, oy, { moveT: 99, calm: 99 })); }, plain = bare('虎'), plainW = bare('狼');
+      const tw = lure('虎', 1, 0), dbl = hitOnce(tw), tigerWhole = !g.splitOf(tw) && g.ents.list.indexOf(tw) >= 0 && tw.openT > 0;
+      const east = lure('狼', -1, 0), eastHit = hitOnce(east), eastWhole = !!g.splitOf(east) && !g.splitSide(east) && g.ents.list.indexOf(east) >= 0 && /紅的那一邊/.test(g.msgText);
+      ok('v0.9.224: hits on a beast that is off balance do double damage; from the side away from the radical it stays whole, and a tiger never comes apart', plain > 0 && Math.abs(dbl - plain * 2) < 0.02 && tigerWhole && Math.abs(eastHit - plainW * 2) < 0.02 && eastWhole, { plain, plainW, dbl, tigerWhole, eastHit, eastWhole, msg: g.msgText });
+      const got = {}; let once = true, logged = true;
+      for (const [ch, rest, rad, meat] of [['狼', '良', '犭', 2], ['豹', '勺', '豸', 2], ['豬', '者', '豕', 3]]) {
+        const base = (() => { g.ents.list = []; p.bag = []; p.cour = 200; const e = g.ents.add(ch, ox + 1, oy, { moveT: 99 }); g.kill(e); return [g.count('肉'), U.r4(p.cour - 200)]; })();
+        p.bag = []; p.cour = 200; g.fx = []; clearUi(); const e = lure(ch, 1, 0), side = g.splitSide(e); hitOnce(e);
+        got[ch] = side && g.ents.list.indexOf(e) < 0 && g.count('肉') === meat && base[0] === meat && U.r4(p.cour - 200) === base[1] && g.fx.some(f => f.type === 'split' && f.ch === ch && f.rest === rest) && g.msgText.includes('去了「' + rad + '」') && box().includes('拆成「' + rest + '」');
+        clearUi(); hitOnce(lure(ch, 1, 0)); once = once && !box().includes('拆成「'); logged = logged && p.tut['split' + ch] === 1;
+      }
+      ok('v0.9.224: struck from the radical’s side while off balance, 狼 becomes 良, 豹 becomes 勺, 豬 becomes 者 — gone in one blow, with the same meat and courage as a kill; the card shows once per kind', got['狼'] && got['豹'] && got['豬'] && once && logged, { got, once, logged });
+      // 頭一回：題字說清楚、歪倒久一倍、記進「大事」；說過就只剩一句
+      { p.tut = {}; clearUi(); const e = lure('豹', 1, 0), t1 = box(), long = e.openT === U.r4(E.OPEN_T['豹'] * K * 2); clearUi(); const e2 = lure('豹', 1, 0), t2 = box();
+        ok('v0.9.224: the first time, a card by the beast explains stepping aside, double damage and the red side, and the beast stays down twice as long; after that only a line at the bottom', /往旁邊跨一步/.test(t1) && /傷害加倍/.test(t1) && /偏旁/.test(t1) && long && !/偏旁/.test(t2) && e2.openT === U.r4(E.OPEN_T['豹'] * K) && /歪倒了/.test(g.msgText), { t1: t1.slice(0, 160), long, t2, msg: g.msgText }); clearUi(); }
+      // 虎：打起來以後繞著人走，隔幾息再撲，挨打不推遲；沒惹牠照舊
+      { g.ents.list = []; p.x = p.rx = ox; p.y = p.ry = oy; w.time = (Math.floor(tl0 / XIEYI.DAY) + g.duskT() + 0.1) * XIEYI.DAY; const keepLight = g.hasLight; g.hasLight = () => false; const e = g.ents.add('虎', ox + 1, oy, { moveT: 0, calm: 0 }); e.hp = e.max = 1e6; let warns = 0, far = 0, was = false; const cells = new Set(), pc = g.pounceCue; g.pounceCue = () => { warns++; };
+        for (let i = 0; i < 240; i++) { p.hp = 100; p.dead = false; p.san = 90; if (i % 9 === 0 && U.cheb(e.x, e.y, p.x, p.y) <= 1) { p.atkT = 0; p.sta = 100; p.fx = Math.sign(e.x - p.x); p.fy = Math.sign(e.y - p.y); g.attack(e); } g.ents.update(0.05, g); w.time += 0.05; cells.add(e.x + ',' + e.y); far = Math.max(far, U.cheb(e.x, e.y, p.x, p.y)); if (g.ents.list.indexOf(e) < 0) { was = true; break; } }
+        g.pounceCue = pc; g.hasLight = keepLight; w.time = tl0;
+        ok('v0.9.224: once hit, a tiger circles you and pounces again every few breaths, and being hit does not put the next pounce off (it used to pounce once and then just take blows)', !was && warns >= 3 && warns <= 4 && far <= 3 && cells.size >= 4, { warns, far, cells: cells.size, was }); }
+      // 畫：偏旁切在字的中間那一段、歪倒與拆字畫得出來；繁簡各自量
+      { const R = g.renderer, cuts = {}; for (const ch of ['狼', '豹', '豬']) cuts[ch] = R.cutOf(ch); const e = lure('狼', 1, 0); g.fx.push({ type: 'split', ch: '豬', rest: '者', x: ox, y: oy - 1, t: 0.4, dur: 2.4 }); let err = null; try { R.draw(g, 0, performance.now() / 1000); } catch (x) { err = String(x); }
+        ok('v0.9.224: the radical is cut off in the gap between the two halves of the glyph; the off-balance beast and the falling radical draw without errors', Object.values(cuts).every(v => v >= 0.36 && v <= 0.54) && !err && e.openT > 0, { cuts, err }); }
+      ok('v0.9.224: the guide says so in all three languages, and “dodge” finds it', [['獸的預警', /歪倒.*傷害加倍.*拆字/], ['Beasts give warning', /off balance.*double damage.*apart/], ['獣の予兆', /崩し.*二倍.*ほどく/]].every(([k, re]) => { const li = [...document.querySelectorAll('#help li')].find(x => x.querySelector('b') && x.querySelector('b').textContent === k); return li && re.test(li.textContent); }), true);
+      g.skullP = keepSkull; p.cour = keepCour; p.atkT = keepSw; w.time = tl0; g.fx = []; clearUi(); p.x = p.rx = ox; p.y = p.ry = oy; p.hp = 100; g.ents.list = []; }
     // 陷阱：配方；要有鋤；挖、蓋草、踩塌、困八息、命 −10、爬出來；虎太大；困著不撲
     const rc = G.RECIPES.find(r => r.id === 'trap'), recOk = !!rc && rc.out === '阱' && rc.need['竹'] === 3 && rc.need['麻'] === 1;
     const tx = ox + 1, ty = oy;
