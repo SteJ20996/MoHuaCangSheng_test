@@ -23,7 +23,7 @@
   // 2026-12-04 使用者：「其他類似類型遊戲的介面有出現遊戲名嗎……如果合適並能優化整個介面，我們就不需要這個印章了」——
   // 同類的生存建造遊戲（Don't Starve、Terraria、Valheim、Stardew Valley、Minecraft）遊戲中的介面都不放遊戲名；會放遊戲名的是拍照模式與截圖，
   // 而且多半做成可以關的選項（一律自動蓋上、又蓋得大的，玩家會嫌）。所以截圖時蓋一方小印（shotSeal，可關）；介面上那方印後來使用者要擺在左下角（bl），截圖的印跟著蓋在同一角。
-  const S = window.XIEYI_STYLE = { on: true, wash: get(WKEY, true), vmode: 'ring', seal: 'bl', shotSeal: get('xieyi.sdshot', true), keysOpen: false };   // v0.9.190：畫風、五維、印都是挑定的那一種
+  const S = window.XIEYI_STYLE = { on: true, wash: get(WKEY, true), vmode: 'ring', seal: 'bl', shotSeal: get('xieyi.sdshot', true), quake: get('xieyi.shake', true), keysOpen: false };   // v0.9.190：畫風、五維、印都是挑定的那一種
 
   // —— 地上的字：草、沙、礫、路淡成淡墨、小一點（〔不透明倍數, 大小倍數〕）；樹林、山石照舊濃墨
   S.light = { '草': [0.55, 0.92], '沙': [0.6, 0.92], '礫': [0.62, 0.92], '路': [0.72, 0.95] };
@@ -180,11 +180,12 @@
     seg('sd-style', S.on); seg('sd-wash', S.wash); seg('sd-wash-start', S.wash);
     { const b = document.getElementById('sd-vit'); if (b) for (const x of b.querySelectorAll('button')) x.classList.toggle('on', x.dataset.v === S.vmode); }
     { const b = document.getElementById('sd-seal'); if (b) for (const x of b.querySelectorAll('button')) x.classList.toggle('on', x.dataset.v === S.seal); }
-    seg('sd-shot', S.shotSeal);
+    seg('sd-shot', S.shotSeal); seg('pause-quake', S.quake);
   }
   S.set = function (on) { S.on = !!on; put(KEY, S.on); applyOn(); };
   S.setWash = function (on) { S.wash = !!on; put(WKEY, S.wash); rows(); };
   S.hbar = S.vmode === 'row';
+  S.setQuake = function (on) { S.quake = !!on; put('xieyi.shake', S.quake); rows(); };   // v0.9.225 使用者定：畫面震動可以關（受擊、雷、撞牆時鏡頭晃的那幾下；紅閃、聲音照舊）
   S.setShotSeal = function (on) { S.shotSeal = !!on; put('xieyi.sdshot', S.shotSeal); rows(); };
   // 截圖蓋印：一方朱文小印（紅字紅框，墨畫在右、蒼生在左），照截圖的短邊取大小，斜斜蓋在右下角（介面的印擺左下角時蓋在左下角）；石章的崩口用幾百個小點擦掉；「乘」上去像印泥
   S.stampShot = function (cv) {
@@ -392,8 +393,8 @@
     const show = (row) => {
       cur = row || null; for (const r of setPg.querySelectorAll(':scope > .row')) r.classList.toggle('sd-f', r === cur);
       note.textContent = ''; if (!cur) { note.textContent = T3('指到哪一行，這裡就說那一行。', 'Point at a row to see what it does.', '行を指すと、ここに説明が出る。'); return; }
-      const lab = cur.querySelector('.lab'), n = cur.querySelector(':scope > .dim.small:not(.lab):not(#pause-textsize-cap):not(#pause-amb-val)');
-      let t = n ? n.textContent.trim() : ''; if (!t && cur.id === 'pause-amb-row') { const a = $('pause-amb'); t = a ? a.title : ''; }
+      const lab = cur.querySelector('.lab'), n = cur.querySelector(':scope > .dim.small:not(.lab):not(#pause-textsize-cap):not(.vol-val)');
+      let t = n ? n.textContent.trim() : ''; if (!t) { const a = cur.querySelector('input[type=range]'); t = a ? a.title : ''; }
       if (!t && NOTES[cur.id]) t = T3.apply(null, NOTES[cur.id]);
       const b = document.createElement('b'); b.textContent = lab ? lab.textContent : ''; note.appendChild(b); note.appendChild(document.createTextNode(t));
     };
@@ -421,7 +422,7 @@
     { const top = document.getElementById('topright'), hb = top && top.querySelector('.hudbtns'), jb = document.getElementById('jingbeads');
       if (top && hb && jb && !document.getElementById('sd-dock')) { const d = document.createElement('div'); d.id = 'sd-dock'; top.insertBefore(d, jb); d.appendChild(hb); d.appendChild(jb); } }
     applyOn(); startPage(); pauseUI();
-    for (const [id, fn] of [['sd-wash', S.setWash], ['sd-wash-start', S.setWash], ['sd-shot', S.setShotSeal]]) { const b = document.getElementById(id); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) fn(x.dataset.v === '1'); }); }   // v0.9.190：留下玩家用得到的兩個開關
+    for (const [id, fn] of [['sd-wash', S.setWash], ['sd-wash-start', S.setWash], ['sd-shot', S.setShotSeal], ['pause-quake', S.setQuake]]) { const b = document.getElementById(id); if (b) b.addEventListener('click', (ev) => { const x = ev.target.closest('button'); if (x) fn(x.dataset.v === '1'); }); }   // v0.9.190：留下玩家用得到的兩個開關
     const kc = document.getElementById('sd-keys'); if (kc) kc.addEventListener('click', () => { S.keysOpen = !S.keysOpen; tick(); });
     setInterval(() => { tick(); fitStart(); }, 700); tick();
     if (window.EN && EN.onChange) EN.onChange(() => setTimeout(fitStart, 0));   // 換語言：英文、日文較長，起始頁再量一次
