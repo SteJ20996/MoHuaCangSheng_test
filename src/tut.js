@@ -150,9 +150,17 @@
       'One last thing: when you don’t know what to do next, tap “Next step” at the top. It suggests a few directions from where you are now; this is an open world, so they are only suggestions. Open it, then tap “Got it” to close it.',
       '最後に一つ：次に何をすればいいかわからなくなったら、真上の「次の一歩」をタップ。いまの進み具合からいくつかの方向をすすめてくれる。オープンワールドなので、すすめにすぎない。開いてみて、「わかった」で閉じる。'],
   };
+  // v0.9.227 手機預設精簡：右上那排收在「☰」裡，地圖、最後一步照收起來的樣子說、指著「☰」
+  const slim = () => document.documentElement.classList.contains('hud2'), TT0 = { map: TT.map, more: TT.more };
+  TT.map = () => (slim() ? ['點右上的 ' + B('☰') + '，再點 ' + B('放大地圖') + '，看看自己在島上哪裡；點「合上」收起來。直接點小地圖也行。',
+    'Tap ' + B('☰') + ' at the top right, then ' + B('Map') + ', to see where you are on the island; tap “Close” to put it away. Tapping the small map works too.',
+    '右上の ' + B('☰') + ' を押して ' + B('地図') + ' を選び、島のどこにいるか見てみよう。「閉じる」でしまう。小さな地図をそのまま押してもいい。'] : TT0.map());
+  TT.more = () => { const t = TT0.more(); return slim() ? [t[0].replace('右上的「暫停」裡有', '右上的「☰」裡有「暫停」，暫停面板裡有'), t[1].replace('“Pause” at the top right has', '“Pause” is under ☰ at the top right; it has'), t[2].replace('右上の「一時停止」に', '右上の「☰」の中の「一時停止」に')] : t; };
+  const SHL = { map: '#hud2-menu', more: '#tp-more, #hud2-menu' }, aimAt = (st) => (T.mode === 'touch' && ((slim() && SHL[st.id]) || st.thl)) || st.hl;
   const THL = { walk: '#tp-stick', wood: '#tp-btns .tp-e', fruit: '#tp-btns .tp-e', craft: '#tp-btns .tp-c', place: '#tp-btns .tp-f', eat: '#tp-btns .tp-v', night: '#tp-more [data-k=KeyR]', more: '#tp-more, #btn-pause' };
   for (const st of STEPS) { st.touch = TT[st.id]; if (THL[st.id]) st.thl = THL[st.id]; }
 
+  const sigNow = () => (window.EN ? EN.lang : '') + '|' + (root.PAD ? PAD.label('a') : '') + '|' + (slim() ? 1 : 0);   // v0.9.227 介面全開／精簡換了也重寫
   let T = null;   // 進行中的：{ g, mode, i, s, infoT, sig }
   const store = (v) => { try { if (v === null) localStorage.removeItem(DONE_KEY); else localStorage.setItem(DONE_KEY, v); } catch (e) { /* 存不進就算了 */ } };
   const seen = () => { try { return !!localStorage.getItem(DONE_KEY); } catch (e) { return false; } };
@@ -166,13 +174,13 @@
     $('tut-next').classList.toggle('hidden', !st.info);
     $('tut-next').textContent = T.i === STEPS.length - 1 ? tr('開始玩', 'Start playing', '遊びはじめる') : tr('知道了', 'Got it', 'わかった');
     $('tut-bar').classList.toggle('hidden', !st.info);
-    T.sig = (window.EN ? EN.lang : '') + '|' + (root.PAD ? PAD.label('a') : '');
+    T.sig = sigNow();
   }
   function go(i) {
     if (!T) return;
     if (i >= STEPS.length) { finish(true); return; }
     T.i = i; const st = STEPS[i]; T.s = st.snap ? st.snap(T.g) : {}; T.infoT = 0;
-    hl((T.mode === 'touch' && st.thl) || st.hl || null); render();
+    hl(aimAt(st) || null); render();
   }
   function finish(done) {
     if (!T) return; const g = T.g, mode = T.mode; T = null; hl(null);
@@ -210,7 +218,7 @@
       $('tut-bar').firstElementChild.style.width = Math.max(0, 100 - T.infoT / INFO_T * 100).toFixed(1) + '%';
       if (T.infoT >= INFO_T) go(T.i + 1);
     } else if (st.done(g, T.s, dt)) go(T.i + 1);
-    if (T && T.sig !== (window.EN ? EN.lang : '') + '|' + (root.PAD ? PAD.label('a') : '')) render();   // 換了語言、換了手柄：重寫一次
+    if (T && T.sig !== sigNow()) render();   // 換了語言、換了手柄：重寫一次
   }
   // v0.9.160 手機（矮畫面、轉橫的直拿）上框挪到上方，開著時提示排在框底下：html.tut-up 與 --tut-b（框底，版面座標，轉橫時一樣對）
   const phone = () => !!(root.matchMedia && root.matchMedia('(max-height: 500px)').matches) || document.documentElement.classList.contains('rot');
@@ -229,7 +237,7 @@
   const vwh = () => (root.XIEYI_ROT ? XIEYI_ROT.size() : [root.innerWidth, root.innerHeight]);
   function aim() {
     const box = $('tut'), sv = $('tut-marks'); if (!box || !sv) return;
-    const st = T && STEPS[T.i], sel = st && ((T.mode === 'touch' && st.thl) || st.hl || PT[st.id]), lite = phone() || coarse();
+    const st = T && STEPS[T.i], sel = st && (aimAt(st) || PT[st.id]), lite = phone() || coarse();
     const el = sel && !box.classList.contains('hidden') ? Array.from(document.querySelectorAll(sel)).find(vis) : null;
     const loose = () => { if (box.classList.contains('tut-at')) { box.classList.remove('tut-at'); box.style.left = ''; box.style.top = ''; } };
     if (!el) { loose(); if (sv.innerHTML) sv.innerHTML = ''; if (T) T.aimSig = ''; return; }
