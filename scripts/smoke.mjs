@@ -7142,7 +7142,7 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
       home(); p.guT = p.guMax = 8; p.guN = (p.guN || 0) + 1; const at = {}; let i = 0; for (const ch of ['狼', '豹', '鹿', '虎', '狸', '蛇', '蟾', '豬']) at[ch] = g.ents.add(ch, ox + 1 + (i % 3), oy - 1 + Math.floor(i++ / 3), { moveT: 99, calm: 99 });
       const day = Object.keys(at).map(ch => ch + g.guFace(at[ch])).join(' '); w.time = noon + XIEYI.DAY * 0.5; const nightDeer = g.guFace(at['鹿']); w.time = noon;
       at['狸'].tame = true; at['虎'].openT = 1; const clear1 = g.guFace(at['狸']) === '狸' && g.guFace(at['虎']) === '虎'; at['狸'].tame = false; at['虎'].openT = 0;
-      p.tools = [{ n: '石刀', c: 1, dur: 50 }]; p.tool = 0; p.atkT = 0; p.sta = 100; g.fx = []; g.attack(at['豹']); const known = g.guFace(at['豹']) === '豹' && g.guFace(at['狼']) === '鹿' && /是豹！/.test(gfx()); p.guN++; const again = g.guFace(at['豹']) === '鹿';
+      p.tools = [{ n: '石刀', c: 1, dur: 50 }]; p.tool = 0; p.atkT = 0; p.sta = 100; g.fx = []; p.fx = -1; p.fy = 0; /* 面向空的那一側：刀是橫掃，朝東會連旁邊的狼一起砍中（也就看清了） */ g.attack(at['豹']); const known = g.guFace(at['豹']) === '豹' && g.guFace(at['狼']) === '鹿' && /是豹！/.test(gfx()); p.guN++; const again = g.guFace(at['豹']) === '鹿';
       p.creatures = []; g.saw('狼', at['狼']); const unseen = p.creatures.length === 0; g.saw('豬', at['豬']); const seen = p.creatures.indexOf('豬') >= 0; p.creatures = Object.keys(G.DB);
       g.ents.list = [at['狼']]; at['狼'].x = at['狼'].rx = ox + 1; at['狼'].y = at['狼'].ry = oy; p.fx = 1; p.fy = 0; g.msgUntil = 0; g.lastMsg = null; g.hudSig = ''; g.updateHUD(); const line = document.getElementById('msg').textContent;
       p.guT = 0; const sober = Object.keys(at).every(ch => g.guFace(at[ch]) === ch);
