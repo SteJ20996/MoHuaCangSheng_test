@@ -324,7 +324,7 @@
     stopAll(0.3);
     const F = root.FIGHT_MUSIC; if (F && F.current && F.current()) F.stop(0.8);   // 剛打完那一場的戰鬥音樂讓開
     const v = CHOICE[kind] || 'a';
-    try { const h = play(S.ctx, S.out, kind, v, { offset: offset || 0, gain: baseLevel() }); CUR = { h, kind, v, c: S.ctx }; return h; } catch (e) { CUR = null; return null; }
+    try { const h = play(S.ctx, S.bgOut ? S.bgOut() : S.out, kind, v, { offset: offset || 0, gain: baseLevel() }); CUR = { h, kind, v, c: S.ctx }; return h; } catch (e) { CUR = null; return null; }
   }
   function pos() { return CUR ? CUR.c.currentTime - CUR.h.T0 : 0; }
   function busy() { if (CUR && pos() >= CUR.h.len + 0.5) CUR = null; return !!CUR; }

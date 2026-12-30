@@ -246,6 +246,11 @@
   }
   function nav(scope, v) {
     const cs = cands(scope); if (!cs.length) return;
+    if (v[1] === 0 && S.focus && cs.indexOf(S.focus) >= 0 && S.focus.matches('input[type=range]')) {   // v0.9.225：停在滑桿上（音效、背景聲），左右是調大小，上下照舊換一格
+      const el = S.focus, was = el.value, st = +el.step || 1; el.value = +el.value + v[0] * st;
+      if (el.value !== was) { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
+      return;
+    }
     if (window.XIEYI_ROT) v = XIEYI_ROT.dir(v);   // v0.9.131 手機直拿轉成橫向：畫面上的「右」在螢幕上是「下」
     if (!S.focus || cs.indexOf(S.focus) < 0) { setFocus(firstOf(scope, cs)); S.focusIdx = cs.indexOf(S.focus); return; }
     const a = S.focus.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;

@@ -393,6 +393,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - [ ] C3（你＋我）商店頁的功能標示與網站一致：平台 Windows、試玩免費、試玩存檔帶得到完整版、52 條成就（第二章上架後 70 條）、雲端存檔。
 - [ ] C4（我）網站接上 Steam：`tools/site/build-site.py` 的 `STEAM_URL`，首頁卡片的「即將登上 Steam」也要跟著它換（現在寫死），預告最後一條字幕。
 - [ ] C5（你）商店頁送審、公開 Coming Soon，**至少公開滿兩週**才能進新品節。
+- [ ] C6（你）審過了、公開 Coming Soon 以前：商店頁勾成就、雲端、排行榜三項（都在真的 Steam 上測過）；[Accessibility](https://partner.steamgames.com/doc/accessibility_features) 勾 Adjustable Difficulty、Save Anytime、Adjustable Text Size。**Custom Volume Controls、Camera Comfort** 要等 v0.9.225（音效大小、畫面震動）以後的檔傳上 Steam 才勾（`docs/DAILY.md`〈三百零一〉）。
 
 ### D. 新品節（2027 年 6 月；報名 4 月 25 日截止）前
 - [ ] D1（你）報名、試玩先發售、本體掛上 Demo。
