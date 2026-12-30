@@ -10580,7 +10580,7 @@ try {
     // 版面：三種語言，兩條滑桿、開關都在「設定」頁裡，標題不折行、說明列說得出那一行
     out.lay = {}; const lang0 = EN.lang; for (const l of ['', 'en', 'ja']) { EN.set(l); await new Promise(r => setTimeout(r, 60)); const pgEl = $('sd-pg-set').getBoundingClientRect(), bad = [];
       for (const id of ['pause-quake-row', 'pause-sfx-row', 'pause-amb-row']) { const row = $(id), lab = row.querySelector('.lab'), rg = document.createRange(); rg.selectNodeContents(lab); const lr = rg.getBoundingClientRect(), nx = lab.nextElementSibling.getBoundingClientRect(), r = row.getBoundingClientRect(); row.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); const note = $('sd-pnote').textContent;
-        if (rg.getClientRects().length > 1 && new Set([...rg.getClientRects()].map(q => Math.round(q.top))).size > 1) bad.push(id + ' 折行'); if (lr.right > nx.left + 1) bad.push(id + ' 壓到'); if (r.right > pgEl.right + 1) bad.push(id + ' 出框'); if (note.length < 12) bad.push(id + ' 沒說明'); } out.lay[l || 'zh'] = bad; }
+        if (rg.getClientRects().length > 1 && new Set([...rg.getClientRects()].map(q => Math.round(q.top))).size > 1) bad.push(id + ' 折行'); if (lr.right > nx.left + 1) bad.push(id + ' 壓到'); if (r.right > pgEl.right + 1) bad.push(id + ' 出框'); if (note.length < 12) bad.push(id + ' 沒說明'); } { const s = $('sd-pg-set'); if (s.scrollHeight - s.clientHeight > 1) bad.push('要捲 ' + s.scrollHeight + '/' + s.clientHeight); } out.lay[l || 'zh'] = bad; }
     EN.set(lang0 || ''); return out;
   });
   ok2('v0.9.225 (user: add an effects volume and a switch for the screen shake): 音效 turns down every sound but the ambience — rendered and measured: half is about a third as loud, 0 is silent, and the ambience does not change; the default is as loud as before',
@@ -10588,7 +10588,7 @@ try {
   ok2('v0.9.225: the pause panel slider sets and remembers it without touching 背景聲, plays one sound when you let go, says 關 at 0; with the sound off both sliders are locked',
     a.set[0] === 30 && a.set[1] === '30' && a.set[2] === '30%' && a.set[3] && a.set[4] && a.off === '關' && a.mute[0] && a.mute[1] && /靜音/.test(a.mute[2]) && /靜音/.test(a.mute[3]) && a.unmute, a);
   ok2('v0.9.225: 畫面震動 is on by default; off, the view does not move at all while a shake runs its course', a.on0 && a.shakeOn[0] > 4 && a.shakeOn[1] && a.sel && a.shakeOff[0] === 1 && a.shakeOff[1] && a.stored === '0', a);
-  ok2('v0.9.225: in Chinese, English and Japanese the new rows fit the settings page, and pointing at one explains it', Object.values(a.lay).every(b => b.length === 0), a.lay);
+  ok2('v0.9.225: in Chinese, English and Japanese the new rows fit the settings page without scrolling at 1280×720, and pointing at one explains it', Object.values(a.lay).every(b => b.length === 0), a.lay);
   // 重開還記得；手柄選得到兩條滑桿、左右調大小、上下照舊換一格
   await boot('?autostart=1&over=1&seed=7&slot=2');
   const k = await pg.evaluate(() => ({ v: SFX.getVol(), q: XIEYI_STYLE.quake, on: document.querySelector('#pause-quake button.on').dataset.v }));
