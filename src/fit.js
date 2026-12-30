@@ -26,12 +26,14 @@
   const EDGE = 4;       // 離畫面邊至少幾點
   const ZONE = 2.5;     // 人周圍幾格不該被鈕蓋住
   const MSG_MIN = 240, MSG_DESIGN = 300, MSG_FLOOR = 150;   // 「面前」那一行：限寬時至少留多寬才照原本的中心放；估折行時當它有多寬；最窄限到多寬
+  const LIFT_ONCE = 10;   // v0.9.227 精簡時小鈕離開四顆鈕底邊那一條的扣分：那一行字讓一讓就好的，不為它把鈕抬離拇指
   const STAY = 6;   // v0.9.227 精簡時，新算的位置跟現在差幾點以內就不挪
   const UPS = [0, 1, 2];   // 排「面前」那一行時，試讓開它往上多長幾行的那一段（v0.9.183）
   const GAP_TIGHT = 3;     // v0.9.185 情境小鈕之間最窄收到幾點（原本 5–8 點；差兩三點才放得下時才收，多算 W_TIGHT）
   // v0.9.185 試字級時「面前」那一句當它不折行有多寬（100% 時的點）：每一種都要擺得下。照手機上把字庫裡一百二十三種東西擺到面前、手上拿著木量的（844×390；
   // 空手短一截）：中文一半在 173 點以下、九成 295、林那一句 310；英文 321／509、林 512；日文 244／418、林 401。鼎、灶那種帶一段說明的長句（英文 1651）不算：擺不下照舊折行
   const MSG_TRY = { '': [MSG_DESIGN, 320], en: [MSG_DESIGN, 420, 520], ja: [MSG_DESIGN, 420] };
+  const SLIM_LONG = { '': MSG_DESIGN, en: 520, ja: 440 };   // v0.9.227 精簡時一開始就當「面前」這麼寬去排（不寫鍵盤字母以後，常見的句子最寬：中文 263、日文 452、英文 544，九成在 247、419、503 以內）
   const MSG_SLACK = 3;     // v0.9.185 估「面前」往上長到哪裡時頂上多留幾點：量過 667×375 130% 英文估的頂比實際低 2 點，就擦到暫停那排 3×4 點
   const MSG_FILL = 0.85;   // v0.9.185 估折行時每一行只排得滿八成五（括號、按鍵框前後斷不開，實際常比照寬度除的多一行；量過 553×375 130% 中文林那一句估兩行、實際三行）
   const FOLD_GAIN = 0.9;   // 收進「⋯」要把看得出來的壓到減到原本的幾成以下才收（至少少一成：多一步操作要換到看得出來的差別）
@@ -243,8 +245,9 @@
             const xr = btnsR[0] - gap0, bots = new Set([btnsR[3]]);
             const tight = new Set();   // 只隔 2 點的那一種：空間差一兩點才用（多算 W_TIGHT）
             for (const o of m.rows.concat(m.msg ? m.msg.tops || [{ r: m.msg.r }] : [])) if (Math.min(o.r[2], xr) > Math.max(o.r[0], xr - w) && o.r[1] - GAP < btnsR[3]) { bots.add(o.r[1] - GAP); tight.add(o.r[1] - 2); }
-            for (const yb of bots) cands.push({ R: [xr - w, yb - h, xr, yb], rows: r, pref: rp + (btnsR[3] - yb) * W_LIFT, kind: 'L', g: G });
-            for (const yb of tight) if (!bots.has(yb)) cands.push({ R: [xr - w, yb - h, xr, yb], rows: r, pref: rp + (btnsR[3] - yb) * W_LIFT + W_TIGHT, kind: 'L', g: G });
+            const once = m.msg && m.msg.tops ? LIFT_ONCE : 0;
+            for (const yb of bots) cands.push({ R: [xr - w, yb - h, xr, yb], rows: r, pref: rp + (btnsR[3] - yb) * W_LIFT + (yb < btnsR[3] - 1 ? once : 0), kind: 'L', g: G });
+            for (const yb of tight) if (!bots.has(yb)) cands.push({ R: [xr - w, yb - h, xr, yb], rows: r, pref: rp + (btnsR[3] - yb) * W_LIFT + W_TIGHT + once, kind: 'L', g: G });
             cands.push({ R: [btnsR[2] - w, btnsR[1] - gap0 - h, btnsR[2], btnsR[1] - gap0], rows: r, pref: rp + W_ABOVE, kind: 'A', g: G });
           }
         }
@@ -353,7 +356,7 @@
   }
   // ---------- v0.9.185 字級封頂（使用者選乙） ----------
   let worstMsg = 0;   // 試字級時「面前」當它多寬（MSG_TRY 的一種；0 是照常估）
-  const lang = () => (window.EN && window.EN.lang) || '', longest = () => Math.max(...(MSG_TRY[lang()] || MSG_TRY['']));
+  const lang = () => (window.EN && window.EN.lang) || '', longest = () => SLIM_LONG[lang()] || SLIM_LONG[''];
   function capKey() {   // 換了這幾樣才重試：畫面大小、方向、語言、選的字級、玩家挪過的鈕、具欄與囊幾格、在紙的哪一面（第二章下到紙背，狀態列多一段，右上那一列整個往下挪）
     const [W, H] = viewSize(), q = (s) => document.querySelectorAll(s).length, g = window.XIEYI && window.XIEYI.game, under = g && typeof g.under === 'function' && g.under() ? 1 : 0;
     const lay = [...document.querySelectorAll('[data-lay]')].map(e => (e.id || e.dataset.k || e.className) + (e.style.position === 'fixed' ? '@' + e.style.left + ',' + e.style.top : '') + (e.style.scale || '') + (e.classList.contains('lay-hide') ? '-' : '') + (e.style.getPropertyValue('--lay-w') || '') + (e.style.getPropertyValue('--lay-h') || '')).join(',');   // v0.9.205 拉過邊的寬高也算
