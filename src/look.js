@@ -366,7 +366,7 @@
     $('pause-resume').after(nav); nav.after(mk('i', { class: 'sd-psep', 'aria-hidden': 'true' }));
     const setPg = wrap($('pause-langs'), $('pause-totem-row'), mk('div', { id: 'sd-pg-set', class: 'sd-page', 'data-pg': 'set' }));
     const diffPg = wrap($('pause-lhb'), $('pause-idle-note'), mk('div', { id: 'sd-pg-diff', class: 'sd-page', 'data-pg': 'diff' }));
-    const savePg = wrap($('saveas').previousElementSibling, $('pause-export').parentElement, mk('div', { id: 'sd-pg-save', class: 'sd-page', 'data-pg': 'save' }));
+    const savePg = wrap($('pause-next').previousElementSibling, $('pause-export').parentElement, mk('div', { id: 'sd-pg-save', class: 'sd-page', 'data-pg': 'save' }));
     if (!setPg || !diffPg || !savePg) return;
     const head = (zh, en, ja) => mk('div', { class: 'sd-ph' }, '<h2 data-en="' + en + '" data-ja="' + ja + '">' + zh + '</h2><span class="esc" data-en="<kbd>Esc</kbd> back to the game" data-ja="<kbd>Esc</kbd> でゲームに戻る"><kbd>Esc</kbd> 回到遊戲</span>');
     setPg.prepend(head('設定', 'Settings', '設定')); diffPg.prepend(head('難度', 'Difficulty', '難易度')); savePg.prepend(head('存到', 'Save to', 'ここに保存'));

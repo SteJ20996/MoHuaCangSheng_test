@@ -1357,6 +1357,11 @@
         }
         ctx.restore();
       }
+      for (const e of g.ents.list) if (e.scout && e.x >= x0 && e.x <= x1 && e.y >= y0 && e.y <= y1) {   // v0.9.223 第三夜探路的那一隻魄：全黑裡墨字看不見，在夜色上面再畫一個淡白的「魄」，底下墊一圈墨壓住樹草的字
+        const px = ox + e.rx * T + T / 2, py = oy + e.ry * T + T / 2, fade = e.fade !== undefined ? e.fade : 1, k = Math.min(1, dark * 1.4) * fade, r = T * (0.95 + (1 - fade) * 0.7), gr = ctx.createRadialGradient(px, py, T * 0.2, px, py, r);
+        gr.addColorStop(0, 'rgba(14,17,34,' + (0.78 * k) + ')'); gr.addColorStop(1, 'rgba(14,17,34,0)'); ctx.save(); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(px, py, r, 0, 7); ctx.fill(); ctx.restore();
+        this.drawGlyph('魄', '#c3cbe2', px, py + Math.sin(now * 3 + e.bob) * 3 - (1 - fade) * T * 0.6, T * (1.02 + (1 - fade) * 0.5), Math.sin(now * 6 + e.bob) * 0.08, (0.6 + 0.14 * Math.sin(now * 2 + e.bob)) * k);
+      }
       if (this.wallAny) this.drawWallGlow(g);   // v0.9.55：被燈照著的擋光字換成發光字，畫在夜色之上；v0.9.56 照晨昏同時慢慢亮、慢慢暗
       if (back && ch2 && ch2.drawLit) ch2.drawLit(this, ox, oy, x0, x1, y0, y1, now);   // v0.10.4 紙背畫在夜色上面的：若華旁的螢、土伯衝撞的預告、身上的血手印（ch2/）
       for (const e of g.ents.list) if (e.type === '共工' && !e.shade && e.x >= x0 && e.x <= x1 && e.y >= y0 && e.y <= y1) this.gongGlow(e, ox + e.rx * T + T / 2, oy + e.ry * T + T / 2, now);   // v0.9.137 使用者定：共工三副樣子的字發光（畫在夜色上面，夜裡亮、白天淡）
