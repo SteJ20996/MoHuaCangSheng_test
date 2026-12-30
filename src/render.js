@@ -752,7 +752,7 @@
       const k = Math.min(1, dt * 7);
       this.camX += (cx - this.camX) * k; this.camY += (cy - this.camY) * k;
       let ox = w / 2 - this.camX * T, oy = this.cy0() - this.camY * T;   // v0.9.132 手機矮畫面：中心往上挪 lift
-      if (this.shake > 0 && dt > 0) { this.shake -= dt; ox += (Math.random() - 0.5) * 10 * this.shake; oy += (Math.random() - 0.5) * 10 * this.shake; }
+      if (this.shake > 0 && dt > 0) { this.shake -= dt; if (!window.XIEYI_STYLE || XIEYI_STYLE.quake !== false) { ox += (Math.random() - 0.5) * 10 * this.shake; oy += (Math.random() - 0.5) * 10 * this.shake; } }   // v0.9.225 暫停面板「畫面震動」關了就不晃
       this.view = { ox, oy, T };   // v0.9.141 字塊介紹：一格在畫布上的位置
 
       // —— 宣紙隨世界滾動

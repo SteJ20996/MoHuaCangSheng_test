@@ -1,4 +1,4 @@
-// 墨畫蒼生 · 背景聲（v0.9.109 試聽稿，v0.9.116 使用者定放進遊戲）：全靠 Web Audio 現場合成，沒有錄音檔，接在 sfx.js 的 SFX.out 後面。
+// 墨畫蒼生 · 背景聲（v0.9.109 試聽稿，v0.9.116 使用者定放進遊戲）：全靠 Web Audio 現場合成，沒有錄音檔，接在 sfx.js 的 SFX.ambOut 後面（v0.9.225 起跟音效分開調）。
 // 遊戲裡照人站的地方挑一處（game.js 的 ambScene()），這裡最後那段 AMB.want()／halt()／dim()／setVol() 管換處、淡入淡出與大小。
 // 每一處是幾層連續的「底」（風、水、火、蟲鳴的噪聲經濾波，慢慢起伏）加上隨機出現的「事件」（鳥、浪、鐘、木魚、水滴……）。
 // 同一套程式可以即時播（Runner.start），也可以離線算成檔案（Runner 掛在 OfflineAudioContext 上，tick 到結尾）。
@@ -295,7 +295,7 @@
   const M = { node: null, ctx: null, run: null, id: '', vol: null, halted: false, dimK: 1, seed: 1 };
   function volGet() { if (M.vol != null) return M.vol; let v = VOL_DEF; try { const s = localStorage.getItem(VOL_KEY); if (s != null && s !== '' && isFinite(+s)) v = Math.max(0, Math.min(100, Math.round(+s))); } catch (e) { /* 讀不到照預設 */ } return (M.vol = v); }
   function level() { const v = volGet() / 100; return Math.max(0.0001, AMB_K * Math.pow(v, 1.6) * (M.halted ? HALT_K : 1) * M.dimK); }
-  function ready() { const S = root.SFX; if (!S || !S.ctx || !S.out || S.muted) return null; if (M.ctx !== S.ctx) { M.ctx = S.ctx; M.node = S.ctx.createGain(); M.node.gain.value = level(); M.node.connect(S.out); M.run = null; M.id = ''; } return S.ctx; }
+  function ready() { const S = root.SFX; if (!S || !S.ctx || !S.out || S.muted) return null; if (M.ctx !== S.ctx) { M.ctx = S.ctx; M.node = S.ctx.createGain(); M.node.gain.value = level(); M.node.connect(S.bgOut ? S.bgOut() : S.out); M.run = null; M.id = ''; } return S.ctx; }
   function setLevel(tc) { if (!M.node) return; const t = M.ctx.currentTime; M.node.gain.cancelScheduledValues(t); M.node.gain.setTargetAtTime(level(), t, tc || 0.4); }
   function stopRun(fade) { if (M.run) { try { M.run.stop(fade); } catch (e) { /* 已停 */ } } M.run = null; M.id = ''; }
   const API = {
