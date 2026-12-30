@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.147';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.148';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -128,6 +128,7 @@
   // 停在 Entities.SCOUT.keep 格外看人；拿光走到 burn 格內、或靠近地上的燈火就散（長 SCOUT_COUR 膽氣），不理牠，SCOUT_STAY 息後自己走。只來一回；睡過去、在海上就順延到下一夜，最晚到魄來前兩夜。各難度的頭一夜不動
   // v0.9.223 停下來與回來（同一節）：停下來寫一句「下回接著」，隔了 RECAP_GAP 毫秒以上再讀檔，先說「上回說到」；床離人 RECAP_BED 格以上才說往哪裡走
   const RECAP_GAP = 5 * 60 * 1000, RECAP_BED = 12;
+  const SLIM_FREE = 3;   // v0.9.227 精簡介面：囊剩幾格以內才畫出空格（docs/DAILY.md〈三百零三〉）
   const SCOUT_NIGHT = 3, SCOUT_STAY = 60, SCOUT_COUR = 12;
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
@@ -8073,6 +8074,13 @@
       return '';
     }
     static hookLine(list) { const t = (Array.isArray(list) ? list : []).slice(0, 2).map(Game.hookText).filter(Boolean); return t.length ? tr(t.join('；') + '。', EN.cap(t.join('; ')) + '.', t.join('。') + '。') : ''; }
+    slimTell(ver, after) {   // v0.9.227 手機的介面改成精簡：沒選過「介面」的舊玩家頭一回讀進舊存檔時說一次，暫停、地圖、衣甲收到哪裡去了
+      const a = verNo(ver), old = !a || (a[0] < 1 && (a[1] < 9 || (a[1] === 9 && a[2] < 227) || (a[1] === 10 && a[2] < 148))), T = window.TOUCH;
+      if (!old || this.test && !ver || !T || !T.phone || !T.phone() || T.hud2Chosen() || !T.pref()) return false;
+      try { if (localStorage.getItem('xieyi.slimTold')) return false; localStorage.setItem('xieyi.slimTold', '1'); } catch (e) { return false; }
+      const say = () => { if (window.XIEYI && XIEYI.game === this && document.documentElement.classList.contains('hud2')) this.toast(tr('手機的介面變清爽了', 'A lighter screen on phones', 'スマホの画面がすっきりした'), tr('暫停、地圖、農書收在右上的「☰」，衣甲收在「衣」，點一下就攤開。想照舊全部露著：☰ →「暫停」→「設定」→「介面」選「全開」。', 'Pause, map and almanac are now under ☰ at the top right, and clothes and armour under “Worn”: tap to open. To have everything showing as before: ☰ → Pause → Settings → HUD → Full.', '一時停止・地図・農書は右上の「☰」に、衣甲は「衣甲」にまとめた。押すと開く。前のようにすべて出すなら：☰ →「一時停止」→「設定」→「表示」で「すべて」。'), 11000, { k: 'sys' }); };
+      if (after) setTimeout(say, after); else say(); return true;
+    }
     recap(savedAt) {   // 上回說到：隔了一陣子才回來的人，先說做到哪裡、床在哪一邊、接著可以做什麼
       const p = this.player; if (this.test || p.dead || !(savedAt > 0) || Date.now() - savedAt < RECAP_GAP) return false;
       const bed = p.bed ? { dx: p.bed.x - p.x, dy: p.bed.y - p.y } : null, bd = bed ? Math.round(Math.hypot(bed.dx, bed.dy)) : 0, dir = bd ? this.dirName(bed.dx, bed.dy) : '';
@@ -9044,14 +9052,16 @@
         + '|' + SLOT_ORDER.map(k => p.worn[k] ? p.worn[k].n + (p.worn[k].dur !== undefined ? this.effDays(p.worn[k]) : Math.ceil((p.worn[k].fuel || 0) / 10)) : '').join(',') + '|' + this.slots() + '|' + (this.totemOn() ? 1 : 0) + '|' + this.ironCount();
       if (sig === this.barSig) return;
       this.barSig = sig; bar.innerHTML = '';
-      const nEd = p.bag.filter(s => { const it = G.item(s.n); return it && it.food; }).length, mkLabel = (t) => { const l = document.createElement('span'); l.className = 'rowlabel sub'; l.textContent = t; return l; };
-      bar.appendChild(mkLabel(tr('食', 'food', '食')));
+      const nEd = p.bag.filter(s => { const it = G.item(s.n); return it && it.food; }).length, mkLabel = (t, none) => { const l = document.createElement('span'); l.className = 'rowlabel sub' + (none ? ' slack' : ''); l.textContent = t; return l; };
+      // v0.9.227 精簡介面（手機預設）不畫的空格標 slack（style.css 的 html.hud2）：囊剩 SLIM_FREE 格以內才露出剩的那幾格，囊空著留一格；那一段沒東西，「食」「物」也不寫
+      const free = Math.max(0, this.slots() - this.bagUsed()), keep = free <= SLIM_FREE ? free : p.bag.length ? 0 : 1;
+      bar.appendChild(mkLabel(tr('食', 'food', '食'), !nEd));
       // v0.8.3：一疊一格；船一艘一欄，孤帆兩格寬、方舟五格寬（spanOf），空格補到囊的格數
       const n = p.bag.length + Math.max(0, this.slots() - this.bagUsed());
       for (let i = 0; i < n; i++) {
-        if (i === nEd) bar.appendChild(mkLabel(tr('物', 'items', '物')));
+        if (i === nEd) bar.appendChild(mkLabel(tr('物', 'items', '物'), nEd === p.bag.length));
         const s = p.bag[i], el = document.createElement('div'), span = s ? this.spanOf(s.n) : 1;
-        el.className = 'slot bag' + (s ? '' : ' empty') + (s && i === p.sel ? ' sel' : '') + (span > 1 ? ' wide ship' : '');
+        el.className = 'slot bag' + (s ? '' : ' empty' + (i - p.bag.length >= keep ? ' slack' : '')) + (s && i === p.sel ? ' sel' : '') + (span > 1 ? ' wide ship' : '');
         if (span > 1) el.style.setProperty('--span', span);
         if (s && span > 1) {   // 船：一條寬格，船名橫著寫大，底下寫佔幾格、船的命
           const k = G.SHIPS[s.n] || {}, it = G.item(s.n);
@@ -9081,13 +9091,14 @@
       const tb = $('toolbar'); tb.innerHTML = '';
       this.sortTools();
       { const held = p.tools[p.tool]; if (held) (this.lastArm = this.lastArm || {})[this.toolGroup(held.n)] = held; }   // v0.9.130：記著兩段各自上回拿的那把（/ 互換、手柄 L2／R2 拿出時用）
-      const nWeap = p.tools.filter(s => this.toolGroup(s.n) !== 'farm').length, nFarm = p.tools.length - nWeap, TS = Math.max(this.toolSlots(), nWeap + Math.max(nFarm, TOOL_KEEP)), wShow = Math.max(nWeap, TS - Math.max(nFarm, TOOL_KEEP)), mkTag = (t, tip) => { const l = document.createElement('span'); l.className = 'rowlabel sub'; l.textContent = t; l.title = tip; return l; };
-      tb.appendChild(mkTag(tr('武', 'arms', '武'), tr('武器：刀、劍、彈弓、神兵。P 換', 'Weapons: sabers, swords, dagger-axes, the slingshot, divine weapons. P to switch', '武器：刀、剣、戈、パチンコ、神兵。P で切り替え')));
+      const nWeap = p.tools.filter(s => this.toolGroup(s.n) !== 'farm').length, nFarm = p.tools.length - nWeap, TS = Math.max(this.toolSlots(), nWeap + Math.max(nFarm, TOOL_KEEP)), wShow = Math.max(nWeap, TS - Math.max(nFarm, TOOL_KEEP)), mkTag = (t, tip, none) => { const l = document.createElement('span'); l.className = 'rowlabel sub' + (none ? ' slack' : ''); l.textContent = t; l.title = tip; return l; };
+      tb.appendChild(mkTag(tr('武', 'arms', '武'), tr('武器：刀、劍、彈弓、神兵。P 換', 'Weapons: sabers, swords, dagger-axes, the slingshot, divine weapons. P to switch', '武器：刀、剣、戈、パチンコ、神兵。P で切り替え'), !nWeap));
+      tb.classList.toggle('slack', !p.tools.length); if (tb.previousElementSibling) tb.previousElementSibling.classList.toggle('slack', !p.tools.length);   // 一件也沒有：精簡時整排不畫
       for (let k = 0; k < TS; k++) {   // v0.9.130：前 wShow 格是武器那一段（空的也留著）、後面是農具那一段（至少兩格）
         const i = k < wShow ? (k < nWeap ? k : -1) : (k - wShow < nFarm ? nWeap + k - wShow : -1);
-        if (k === wShow) tb.appendChild(mkTag(tr('農', 'farm', '農'), tr('農具：鎬、鋤、斧。O 換', 'Farm tools: picks, hoes, axes. O to switch', '農具：つるはし、鍬、斧。O で切り替え')));
+        if (k === wShow) tb.appendChild(mkTag(tr('農', 'farm', '農'), tr('農具：鎬、鋤、斧。O 換', 'Farm tools: picks, hoes, axes. O to switch', '農具：つるはし、鍬、斧。O で切り替え'), !nFarm));
         const s = i >= 0 ? p.tools[i] : null, el = document.createElement('div');
-        el.className = 'slot bag tool' + (s ? '' : ' empty') + (s && i === p.tool ? ' sel' : '') + (k < wShow ? ' arm' : ' farm');
+        el.className = 'slot bag tool' + (s ? '' : ' empty slack') + (s && i === p.tool ? ' sel' : '') + (k < wShow ? ' arm' : ' farm');
         if (s) {
           const it = ITEMS[s.n];
           el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + tr('耐 ', '', '耐 ') + Math.ceil(s.dur) + '</span><i class="ring' + (s.dur / it.dur <= 0.25 ? ' low' : '') + '" style="--p:' + Math.round(100 * s.dur / it.dur) + '%"></i>'; el.classList.add('ringed');
@@ -9438,7 +9449,7 @@
       if (this.msgUntil && performance.now() < this.msgUntil) s = this.msgText;
       else if (this.gaze) s = '';   // 觀星時不寫面前是什麼（v0.9.16）
       else if (this.ch2 && this.ch2.look && this.ch2.lookMsg) { const m = this.ch2.lookMsg(); if (m !== null) s = m; }   // v0.10.133 借墨：低頭時寫選著的是什麼
-      if (s !== this.lastMsg) { this.lastMsg = s; const out = window.PAD ? PAD.glyphs(s) : s; $('msg').innerHTML = this.test ? String(out).replace(/Infinity/g, '∞') : out; }   // v0.9.74：手柄是最後用的，<kbd>E</kbd> 換成手柄上的字
+      if (s !== this.lastMsg) { this.lastMsg = s; let out = window.PAD ? PAD.glyphs(s) : s; if (out === s && window.TOUCH && TOUCH.slimMsg) out = TOUCH.slimMsg(s); $('msg').innerHTML = this.test ? String(out).replace(/Infinity/g, '∞') : out; }   // v0.9.74：手柄是最後用的，<kbd>E</kbd> 換成手柄上的字
     }
     maskName(x) { return this.ch2 && this.ch2.mask ? this.ch2.mask(x) : x; }   // v0.10.44 給人看的字過第二章的假名（沒有第二章就照原樣）
     message(text) { if (!text) return; text = this.maskName(text); if (this.test) text = String(text).replace(/Infinity/g, '∞'); this.msgText = '<i>' + text + '</i>'; this.msgUntil = performance.now() + 2400; this.lastMsg = null; }
@@ -9500,7 +9511,8 @@
       el.addEventListener('pointerdown', shut); el.addEventListener('click', shut);
       el._born = performance.now(); el._shut = () => fin(true);   // v0.9.200 手柄 B 收得掉（padShut()）
     }
-    achWait(x) {   // v0.9.193 觸控上題字還在畫面上時，成就晚一點跳（最多等 ACH_WAIT_MS）：手機畫面小，大的題字、名籤、紙籤加上成就一起跳，怎麼擺都會蓋到別的（使用者：「下一版修提示重疊」）
+    achWait(x) {
+      if (window.TOUCH && TOUCH.inFight && document.documentElement.classList.contains('hud2') && TOUCH.inFight()) return true;   // v0.9.227 精簡介面打大魔王時：成就等打完才跳   // v0.9.193 觸控上題字還在畫面上時，成就晚一點跳（最多等 ACH_WAIT_MS）：手機畫面小，大的題字、名籤、紙籤加上成就一起跳，怎麼擺都會蓋到別的（使用者：「下一版修提示重疊」）
       const ev = (this.marks || []).filter(m => m.k === 'event' && !m.gone);
       if (!ev.length) { this.achWaitAt = 0; return false; }
       const now = performance.now(); if (!this.achWaitAt) this.achWaitAt = now; if (now - this.achWaitAt > ACH_WAIT_MS) { this.achWaitAt = 0; return false; }
@@ -9520,15 +9532,17 @@
       const [W, H] = viewWH(), z = parseFloat(getComputedStyle(box).zoom) || 1, P = 8;
       const rects = (sel) => [...document.querySelectorAll(sel)].filter(e => e.getClientRects().length && !e.closest('.hidden')).map(e => viewRect(e)).filter(r => r.width > 1 && r.height > 1);
       const btn = rects('#tp-btns button'); if (!btn.length) return;
+      const more = rects('#tp-more > button:not(.off)'), me = [{ left: W / 2 - 44, top: H / 2 - 44, right: W / 2 + 44, bottom: H / 2 + 44 }];   // v0.9.227 左邊那幾顆小鈕也讓開（原本沒算，小手機上字壓在「換」「武」底下），也不蓋在人身上
       const hudR = rects('#status, #mapwrap, #jingbeads, #courlabel, #topright .hudbtns, #companions, #debuffs, #hold, #bottom > *, #vitals, #wornwrap, #btn-next, #bars-top, #sd-save, #sd-dock, #tp-stick');
       const marks = (this.marks || []).filter(m => !m.gone && m.l !== undefined).map(m => ({ left: m.l, top: m.t, right: m.l + m.w, bottom: m.t + m.h }));
       const ov = (q, r) => Math.max(0, Math.min(q.r, r.right) - Math.max(q.l, r.left)) * Math.max(0, Math.min(q.b, r.bottom) - Math.max(q.t, r.top));
       const cand = [[0, 0]];
       { const B = btn.reduce((u, r) => ({ left: Math.min(u.left, r.left), top: Math.min(u.top, r.top), right: Math.max(u.right, r.right), bottom: Math.max(u.bottom, r.bottom) })); cand.push([0, B.top - P - a.bottom], [B.left - P - a.right, 0], [B.left - P - a.right, B.bottom - a.bottom], [B.left - P - a.right, B.top - P - a.bottom]); }
+      for (let i = 0; i <= 8; i++) for (let j = 0; j <= 8; j++) cand.push([5 + (W - 10 - a.width) * i / 8 - a.left, 5 + (H - 10 - a.height) * j / 8 - a.top]);
       let best = null;
       for (const [dx, dy] of cand) {
         const q = { l: a.left + dx, t: a.top + dy, r: a.right + dx, b: a.bottom + dy }; if (q.l < 4 || q.t < 4 || q.r > W - 4 || q.b > H - 4) continue;
-        const c = btn.reduce((n, r) => n + ov(q, r) * 3, 0) + marks.reduce((n, r) => n + ov(q, r) * 3, 0) + hudR.reduce((n, r) => n + ov(q, r), 0) + (Math.abs(dx) + Math.abs(dy)) * 2;   // 觸控鈕與提示的字蓋到算三倍，別的介面一倍，挪得遠一點點扣
+        const c = btn.concat(more, me).reduce((n, r) => n + ov(q, r) * 3, 0) + marks.reduce((n, r) => n + ov(q, r) * 3, 0) + hudR.reduce((n, r) => n + ov(q, r), 0) + (Math.abs(dx) + Math.abs(dy)) * 2;   // 觸控鈕與提示的字蓋到算三倍，別的介面一倍，挪得遠一點點扣
         if (!best || c < best[0]) best = [c, dx, dy];
       }
       if (best && (best[1] || best[2])) { box.style.transform = 'translate(' + (best[1] / z).toFixed(1) + 'px, ' + (best[2] / z).toFixed(1) + 'px)'; this.markHudAt = 0; }   // 紙籤、名籤、題字照新的位置讓開
@@ -11111,7 +11125,7 @@
         setTimeout(() => { if (game && !(game.under && game.under())) game.toast(tr('聽說島上有一座塔', 'They say there is a tower on the island', '島には塔が一つあるという'), tr('從塔上能看見整座本島。黃昏時跟著雀走。', 'From the tower you can see the whole home island. At dusk, follow the sparrows.', '塔に登れば本島がまるごと見える。夕暮れには雀について行こう。'), 8000); }, 5000);
         if (window.TUT && (q.get('tut') || !AUTO)) TUT.offer(game, !!q.get('tut'));   // v0.9.129 開局問要不要教程（鍵盤／手柄；看過的不再問，?tut=1 一定問）；網址帶 autostart 的（測試、錄影）不問
       }
-      if (useSave && !resuming) game.recap(src && src.savedAt);   // v0.9.223 隔一陣子回來先說上回做到哪裡；換難度重讀的不說
+      if (useSave && !resuming) { const said = game.recap(src && src.savedAt); if (src) game.slimTell(src.ver, said ? 11500 : 0); }   // v0.9.223 隔一陣子回來先說上回做到哪裡；換難度重讀的不說
       window.addEventListener('beforeunload', () => game.save());
       document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
     };

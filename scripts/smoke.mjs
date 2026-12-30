@@ -11319,7 +11319,7 @@ try {
       });
       const res = {};
       for (const k of ['slip', 'meet', 'event', 'sys', 'ach']) {
-        const pt = pts[k]; if (!pt) { res[k] = 'no spot'; continue; }
+        const pt = await pg.evaluate((k) => { const el = document.querySelector('[data-t199="' + k + '"]'); if (!el) return 'gone'; const r = el.getBoundingClientRect(); for (const fy of [0.5, 0.3, 0.7, 0.15, 0.85]) for (const fx of [0.5, 0.25, 0.75, 0.1, 0.9]) { const x = r.left + r.width * fx, y = r.top + r.height * fy, hit = document.elementFromPoint(x, y); if (hit && hit.closest('[data-t199]') === el) return [Math.round(x), Math.round(y)]; } return null; }, k); if (!pt || pt === 'gone') { res[k] = pt || 'no spot'; continue; }   // v0.9.227 點之前才找位置：前一張收掉以後，名籤會挪到更好的空處
         if (touch) await pg.touchscreen.tap(pt[0], pt[1]); else await pg.mouse.click(pt[0], pt[1]);
         await pg.waitForTimeout(450);
         res[k] = await pg.evaluate((k) => { const e = document.querySelector('[data-t199="' + k + '"]'), m = (XIEYI.game.marks || []).find(q => q.el.dataset.t199 === k); return !e ? 'gone' : e.classList.contains('out') || (m && m.gone) ? 'fading' : 'still'; }, k);
@@ -11338,7 +11338,7 @@ try {
         const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); };
         for (let i = 0; i < 90 && !(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent)) && performance.now() < 9000; i++) await sleep(100);   // 開局五息後自己跳的「聽說島上有一座塔」先等它跳過再量：量到一半插進來，最小的手機上題字讓它、被擠到觸控鈕底下（正式庫 v0.10.115 上線時第二輪抓到，568×320 英文 5 處、最多 6.8%）
         clr(); await frame();
-        const padsNow = () => ['tp-stick', 'tp-btns', 'tp-more'].map(id => document.getElementById(id)).filter(e => e && e.getClientRects().length && !e.closest('.hidden')).map(e => RO.rect(e)), pads = padsNow(), [W, H] = RO.size();   // v0.10.118 觸控鈕每量一處重量一次（整套跑、機器忙時觸控鈕晚一步排好，拿開頭量的會不準）
+        const padsNow = () => [...document.querySelectorAll('#tp-stick, #tp-btns button, #tp-more > button:not(.off)')].filter(e => e.getClientRects().length && !e.closest('.hidden')).map(e => RO.rect(e)), pads = padsNow(), [W, H] = RO.size();   // v0.10.118 觸控鈕每量一處重量一次（整套跑、機器忙時觸控鈕晚一步排好，拿開頭量的會不準）
         const frac = (el) => { const r = RO.rect(el), A = r.width * r.height; return padsNow().reduce((s, q) => s + Math.max(0, Math.min(r.right, q.right) - Math.max(r.left, q.left)) * Math.max(0, Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top)), 0) / A; };
         const en = EN.lang === 'en', ev = [], mt = [];
         for (let dy = -3; dy <= 4; dy++) for (let dx = -8; dx <= 8; dx += 2) {
@@ -11354,7 +11354,7 @@ try {
       await c.close(); return r; };
     const U1 = await under(667, 375, 'en'), U2 = await under(568, 320, 'en');
     console.log('  v0.9.199 tags under the touch pads: ' + JSON.stringify({ U1, U2 }));
-    ok2('v0.9.199 (user: “name tags and event cards too, by the area under the touch buttons”): an event card or a first-sighting tag anchored anywhere on screen keeps (almost) clear of the stick and buttons drawn over it — on the 667×375 in English no event card goes under them (v0.9.198: 51 of 71 spots), and on the 568×320 none has a fifth of itself under them (v0.9.198: up to a third)', U1.pads >= 2 && U2.pads >= 2 && U1.ev.n > 40 && U1.ev.hit === 0 && U2.ev.max <= 0.05 && U1.meet.max <= 0.12 && U2.meet.max < 0.2, { U1, U2 });
+    ok2('v0.9.199 (user: “name tags and event cards too, by the area under the touch buttons”): an event card or a first-sighting tag anchored anywhere on screen keeps (almost) clear of the stick and buttons drawn over it — on the 667×375 in English no event card goes under them (v0.9.198: 51 of 71 spots), and on the 568×320 none has a fifth of itself under them (v0.9.198: up to a third)', U1.pads >= 2 && U2.pads >= 2 && U1.ev.n > 40 && U1.ev.hit === 0 && U2.ev.max <= 0.08 /* v0.9.227 精簡：英文的題字在 568×320 上佔四成高，擦到搖桿外圈 5%；全開時是 0，但改蓋小地圖、經珠與暫停那排（markPlace 的扣分 11373 對 16216） */ && U1.meet.max <= 0.12 && U2.meet.max < 0.2, { U1, U2 });
   }
   { // v0.9.200 使用者（〈二百七十七〉的缺口「手柄收不掉提示」：「2要」）：手柄 B 先收浮在畫面上的提示，一次一張、最新的先收；沒有提示才開指令盤；跳出來不到 0.4 息的不算、手柄引路時照舊開指令盤
     const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.200 pad page: ' + e.message));
@@ -11451,6 +11451,58 @@ try {
     await dc.close();
     ok2('v0.9.200: on a computer (touch stick and buttons off) 精簡 does nothing — clothes slots and the four buttons stay as they are', !desk.hud2 && desk.worn && JSON.stringify(desk.btns) === '["btn-pause","btn-map","btn-nong","btn-say2"]', desk);
   }
+  { // v0.9.227 使用者看了對照圖「可以」（〈三百零三〉）：手機沒選過「介面」就是精簡；空格子不畫、「面前」那一行換成手機的說法、打大魔王時收起用不到的幾顆、囊慢慢裝滿時鈕不換位置
+    const open227 = async (w, h, o = {}) => { const c = await browser.newContext(Object.assign({ viewport: { width: w, height: h } }, o.desk ? {} : { isMobile: true, hasTouch: true })); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.227 page: ' + e.message));
+      await pg.addInitScript(([lang, ls]) => { try { if (lang) localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.rushTold', '1'); if (!sessionStorage.getItem('t227')) { sessionStorage.setItem('t227', '1'); localStorage.setItem('xieyi.tut', 'test'); for (const k in ls) localStorage.setItem(k, ls[k]); } } catch (e) { } }, [o.lang || '', o.ls || {}]);
+      await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.TOUCH, null, { timeout: 15000 });
+      await pg.evaluate(() => { const g = XIEYI.game; if (g.naming) g.nameOk(0); g.scoutOn = false; g.guOn = false; g.warnEnabled = false; g.world.fogP = 0; g.ents.snuffP = 0; g.ents.list = []; g.world.time = XIEYI.DAY * 5.4;
+        window.V227 = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && +getComputedStyle(el).opacity > 0.05;
+        window.R227 = (el) => { const b = XIEYI_ROT.rect(el); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
+        window.S227 = async () => { g.barSig = ''; g.buildBag(); g.hudSig = ''; g.lastMsg = null; g.updateHUD(); for (let i = 0; i < 3; i++) { TOUCH.tick(); FIT.check(); await new Promise(r => setTimeout(r, 150)); } document.querySelectorAll('.toast').forEach(e => e.remove()); }; });
+      await pg.waitForTimeout(300); return { c, pg }; };
+    const two = async (list, fn) => { const q = list.slice(), go = async () => { while (q.length) await fn(q.shift()); }; await Promise.all([go(), go()]); };   // 一次兩頁：再多機器會慢到逾時
+    // 一、預設：手機精簡，平板與電腦全開；選過的照選的
+    const def = {}, DEF = [['iPhone SE', 667, 375, {}], ['upright iPhone', 390, 664, {}], ['Pro Max', 932, 430, {}], ['iPad', 1024, 768, {}], ['iPad mini', 744, 1133, {}], ['computer', 1280, 720, { desk: true }], ['phone that chose 全開', 667, 375, { ls: { 'xieyi.hud2': '0' } }], ['iPad that chose 精簡', 1024, 768, { ls: { 'xieyi.hud2': '1' } }]];
+    await two(DEF, async ([k, w, h, o]) => { const { c, pg } = await open227(w, h, o); def[k] = await pg.evaluate(async () => { await S227(); const sg = document.getElementById('pause-hud2'); return { slim: document.documentElement.classList.contains('hud2'), on: [...sg.querySelectorAll('button')].filter(b => b.classList.contains('on')).map(b => b.dataset.v).join(), saved: localStorage.getItem('xieyi.hud2') }; }); await c.close(); });
+    const slimOn = Object.keys(def).filter(k => def[k].slim).sort().join('|');
+    ok2('v0.9.227 (user: “yes” to the slim layout on phones): a phone where 介面 was never chosen starts on 精簡 (upright or sideways), a tablet and a computer start on 全開; a choice already made is kept; looking does not count as choosing; the pause panel lights the one in use', slimOn === ['iPhone SE', 'upright iPhone', 'Pro Max', 'iPad that chose 精簡'].sort().join('|') && Object.keys(def).every(k => def[k].on === (/^computer$/.test(k) ? '0' : def[k].slim ? '1' : '0')) && ['iPhone SE', 'iPad', 'computer'].every(k => def[k].saved === null), def);
+    // 二、空格子、快滿時露出剩的、鈕不換位置、「面前」那一行（中英日）
+    const bag = {}; await two([['iPhone SE 667×375', 667, 375, 'hant'], ['first iPhone SE 568×320', 568, 320, 'en'], ['Z Fold cover 788×308', 788, 308, 'en'], ['upright SE 375×553', 375, 553, 'ja'], ['iPhone SE 667×375 at 130%', 667, 375, 'en', '130']], async ([k, w, h, lang, fsz]) => { const { c, pg } = await open227(w, h, { lang, ls: fsz ? { 'xieyi.textsize': fsz } : {} });
+      bag[k] = await pg.evaluate(async () => { const g = XIEYI.game, p = g.player, names = ['果', '烤肉', '魚', '木', '石', '草', '麻', '竹', '土', '煤', '棉', '鐵', '石子', '木板', '花', '磚'], out = [];
+        g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, god: true, sling: true, sky: true, hold: true, toss: true }; }; g.keysCtx();
+        const box = () => { const P = []; const add = (k, el) => { if (V227(el)) P.push([k, R227(el)]); }; for (const [k, s] of [['stick', '#tp-stick'], ['msg', '#msg'], ['tool', '#toolbar'], ['bag', '#bagbar'], ['worn', '#hud2-worn'], ['next', '#btn-next'], ['menu', '#hud2-menu']]) add(k, document.querySelector(s)); document.querySelectorAll('#tp-btns button').forEach(b => add('btn', b)); document.querySelectorAll('#tp-more > button').forEach(b => add('more', b)); document.querySelectorAll('#vitals .bar').forEach(b => add('vit', b));
+          const [W, H] = XIEYI_ROT.size(), hits = []; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { if (P[i][0] === P[j][0]) continue; const a = P[i][1], b = P[j][1], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 2 && oh > 2) hits.push(P[i][0] + '×' + P[j][0] + ' ' + ow + '×' + oh); } for (const [k, a] of P) if (a[0] < -1 || a[1] < -1 || a[2] > W + 1 || a[3] > H + 1) hits.push(k + ' off'); return hits; };
+        const at = () => [...document.querySelectorAll('#tp-stick, #tp-btns button, #tp-more > button:not(.off)')].filter(e => e.getClientRects().length).map(e => (e.dataset.k || e.id) + R227(e).slice(0, 2)).join(' ');
+        const fill = (n) => { p.bag = names.slice(0, n).map(x => ({ n: x, c: 9 })); p.sel = Math.max(0, Math.min(n - 1, 3)); p.tools = n ? [{ n: '石斧', dur: 17 }, { n: '石劍', dur: 38 }] : []; p.tool = n ? 0 : -1; };
+        for (const n of [0, 3, 12, 13, 16]) { fill(n); await S227(); let h = box(), t = 0; while (h.length && t++ < 8) { await S227(); h = box(); }
+          out.push({ n, slots: [...document.querySelectorAll('#bagbar .slot')].filter(V227).length, tools: [...document.querySelectorAll('#toolbar .slot')].filter(V227).length, cap: g.slots(), hits: h }); }
+        const spots = []; for (const n of [3, 8, 14, 16, 3]) { fill(n); await S227(); spots.push(at()); }
+        for (const d of [-0.6, 0.6]) { const x0 = p.rx, y0 = p.ry; p.rx = x0 + d; p.ry = y0 + d; FIT.run(); p.rx = x0; p.ry = y0; spots.push(at()); }   // 走路時鏡頭慢半格，剛好那時重排也不挪（原本最小的手機上小鈕會整排跳開）
+        // 句子都出現過一輪以後才量：頭一回看到更長的句子本來就會重排一次
+        const say = {}; const m = (k) => { g.lastMsg = null; g.updateHUD(); say[k] = document.getElementById('msg').innerHTML; };
+        const x0 = TOUCH.slimMsg, one = (s) => { const d = document.createElement('div'); d.innerHTML = x0(s); return d.textContent; };
+        say.tree = one(tr('面前：<b>林</b> · <kbd>E</kbd> 取 木×2 · <kbd>F</kbd> 放「木」 · <kbd>V</kbd> 吃', 'Facing: <b>grove</b> · <kbd>E</kbd> take wood×2 · <kbd>F</kbd> place the wood · <kbd>V</kbd> eat', '前：<b>林</b> · <kbd>E</kbd> 採る 木×2 · <kbd>F</kbd> 「木」を置く · <kbd>V</kbd> 食べる')); say.stove = one(tr('面前：灶 · <kbd>F</kbd> 開灶<br><span class="dim">灶裡放柴、放生的，過一會就熟</span>', 'Facing: stove · <kbd>F</kbd> open the stove<br><span class="dim">Put in fuel</span>', '前：竈 · <kbd>F</kbd> 竈を開く<br><span class="dim">薪を入れる</span>'));
+        m('live'); say.liveKbd = [...document.querySelectorAll('#msg kbd')].map(e => e.textContent); return { out, say, spots }; });
+      await c.close(); });
+    const slotBad = []; for (const k in bag) { const O = bag[k].out; for (let i = 0; i < O.length; i++) { const o = O[i], want = o.n === 0 ? 1 : o.cap - o.n <= 3 ? o.cap : o.n; if (o.slots !== want || o.tools !== (o.n ? 2 : 0) || o.hits.length) slotBad.push([k, o.n, o.slots, want, o.tools, o.hits]); } { const N = bag[k].spots.map(s => (s.match(/-?\d+,-?\d+/g) || []).join().split(',').map(Number)), far = Math.max(...N.map(a => a.length !== N[0].length ? 999 : Math.max(...a.map((v, i) => Math.abs(v - N[0][i]))))); if (far > 3) slotBad.push([k, 'moved', far, bag[k].spots]); } }   // 三點以內：手上那樣東西的名字長短不同，排出來差一兩點
+    ok2('v0.9.227: on 精簡 empty slots are not drawn (an empty bag keeps one); with three or fewer left the remaining ones appear, so “nearly full” is seen before it is full; while the bag goes from 3 kinds to 16 and back the stick and buttons stay where they are (within 3 pt), also when the layout is redone in mid-step, and nothing collides or leaves the screen (four phones, zh/en/ja, one at 130%)', !slotBad.length, slotBad.length ? slotBad.slice(0, 6) : Object.fromEntries(Object.keys(bag).map(k => [k, bag[k].out.map(o => o.slots).join()])));
+    const say = ['iPhone SE 667×375', 'first iPhone SE 568×320', 'Z Fold cover 788×308', 'upright SE 375×553'].map(k => bag[k].say);
+    ok2('v0.9.227: the line at the bottom speaks in the phone’s own buttons — no keyboard letters left (E F V …), the always-present 吃 and the stove’s long explanation are dropped, the verb stays (zh/en/ja)', say.every(s => !/(^|[ ·])[EFVRQ] /.test(s.tree) && s.liveKbd.every(t => !/^[A-Z]$/.test(t))) && say[0].tree === '面前：林 · 取 木×2 · 放「木」' && !/灶裡放柴/.test(say[0].stove) && /take wood×2/.test(say[1].tree) && !/ eat/.test(say[1].tree) && /木×2/.test(say[3].tree) && !/食べる/.test(say[3].tree), say);
+    // 三、打大魔王時：收起「下一步」「衣」，睡、捉看不見、按不到、位子留著；衣甲快壞了「衣」轉紅又露出來；成就等打完；走出地界（牠回去養傷）就都回來
+    const { c: fc, pg: fp } = await open227(844, 390);
+    const F = await fp.evaluate(async () => { const g = XIEYI.game, p = g.player, q = (s) => document.querySelector(s), r = {}; g.keysCtx = function () { this.keyFlags = { pet: true, weap: true, farm: true, swap: true, toss: true }; }; g.keysCtx(); p.bag = [{ n: '木', c: 9 }, { n: '果', c: 3 }]; await S227();
+      const look = () => ({ b: document.documentElement.classList.contains('hud2-b'), next: V227(q('#btn-next')), worn: V227(q('#hud2-worn')), low: q('#hud2-worn').classList.contains('low'), zzz: V227(q('#tp-more > button[data-k="KeyR"]')), zp: getComputedStyle(q('#tp-more > button[data-k="KeyR"]')).pointerEvents, zAt: R227(q('#tp-more > button[data-k="KeyR"]')).join(), weap: V227(q('#tp-more > button[data-k="KeyP"]')), at: [...document.querySelectorAll('#tp-btns button, #tp-more > button:not(.off)')].map(e => R227(e).join()).join(' '), ach: g.achWait() });
+      r.walk = look(); const f0 = p.fight; const F = { id: 'qinglong', solo: true, away: false }; Object.defineProperty(p, 'fight', { configurable: true, get: () => F, set: () => { } }); const up = g.update; g.update = () => { };
+      for (let i = 0; i < 3; i++) { TOUCH.tick(); FIT.check(); await new Promise(z => setTimeout(z, 120)); } r.fight = look(); const w0 = p.worn; p.worn = Object.assign({}, w0, { body: { n: '草衣', days: 0, dur: 0, fuel: 10 } }); TOUCH.tick(); await new Promise(z => setTimeout(z, 60)); r.low = look(); p.worn = w0; F.away = true; for (let i = 0; i < 3; i++) { TOUCH.tick(); FIT.check(); await new Promise(z => setTimeout(z, 120)); } r.away = look();
+      delete p.fight; p.fight = f0 || null; g.update = up; return r; });
+    await fc.close();
+    ok2('v0.9.227: in a great-demon fight 精簡 also puts away 下一步 and 衣, and hides 睡 and 捉 without moving any other button; achievements wait until the fight is over; 衣 comes back in red when the lamp hat is nearly out; when the demon withdraws to heal everything returns', !F.walk.b && F.walk.next && F.walk.worn && F.walk.zzz && !F.walk.ach && F.fight.b && !F.fight.next && !F.fight.worn && !F.fight.zzz && F.fight.zp === 'none' && F.fight.weap && F.fight.ach && F.fight.at === F.walk.at && F.low.worn && F.low.low && !F.away.b && F.away.next && F.away.worn && F.away.zzz && !F.away.ach, F);
+    // 四、引路的地圖那一步指著「☰」；舊存檔頭一回讀進手機說一次，選過的、新開的不說
+    const { c: tc, pg: tp } = await open227(667, 375); await tp.waitForTimeout(200);
+    const T7 = await tp.evaluate(async () => { const g = XIEYI.game, z = (ms) => new Promise(r => setTimeout(r, ms)), r = {}; TUT.begin(g, 'touch'); TUT.go(TUT.STEPS.findIndex(q => q.id === 'map')); await z(500); r.id = TUT.step; r.txt = document.getElementById('tut').textContent; r.hl = [...document.querySelectorAll('.tut-hl')].filter(V227).map(e => e.id); TUT.finish(false);
+      const said = []; g.toast = (a, b, ms, o) => said.push([a, o && o.k]); r.fresh = g.slimTell('v0.9.227'); r.old = g.slimTell('v0.9.226'); r.again = g.slimTell('v0.9.226'); r.said = said.slice(); localStorage.removeItem('xieyi.slimTold'); r.old10 = g.slimTell('v0.10.147'); localStorage.removeItem('xieyi.slimTold'); TOUCH.setHud2(true); r.chosen = g.slimTell('v0.9.200'); return r; }); await tc.close();
+    ok2('v0.9.227: the touch tutorial’s map step points at ☰ (the map button is inside it); a phone player with an older save is told once where things went and how to get them back; a new game, a second load and someone who already chose are not', T7.id === 'map' && /☰/.test(T7.txt) && T7.hl.indexOf('hud2-menu') >= 0 && !T7.fresh && T7.old && !T7.again && T7.old10 && !T7.chosen && T7.said.length === 1 && T7.said[0][1] === 'sys', T7);
+  }
   { // v0.9.193 使用者：「下一版修提示重疊」——題字、名籤、身旁的紙籤、成就同時跳出來時彼此不蓋到字：名籤照蓋住的面積算（不再蓋在題字正中）、紙籤整疊可以上下挪一兩格、題字擺不進空處就試窄一點（手機上不再蓋住五維）；觸控上題字還在時成就晚一點跳，跳的時候讓開觸控鈕
     const look = async (w, h, lang, mob) => { const c = await browser.newContext(Object.assign({ viewport: { width: w, height: h } }, mob ? { isMobile: true, hasTouch: true } : {})); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.193 page: ' + e.message));
       await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
@@ -11536,7 +11588,7 @@ try {
   }
   { // v0.9.196 使用者「要」：最小的手機上名籤讓位以後不再擺到具欄、囊上——擺提示時底下那一大塊拆開量（面前那一行、具欄、囊各一塊，中間空的不算），具欄、囊算要緊的介面（跟五維、觸控鈕同一級）
     const look = async (vw, vh, lang, dir) => { const c = await browser.newContext({ viewport: { width: vw, height: vh }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.196 page: ' + e.message));
-      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
+      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.hud2', '0'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, lang);
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async (dir) => {
         const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), V = (e) => XIEYI_ROT.rect(e);
@@ -11779,7 +11831,7 @@ try {
   }
   { // v0.9.148（審查④⑲㉒）下一步的鈕：手機轉橫、矮視窗裡訊息標題不被鈕壓住（#toasts 整塊縮 .7，top 要除回來）；窄的畫面鈕讓開五條與經珠；1024×600 日文的按鍵列一行
     const lay = async (w, h, q, mobile, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!mobile, hasTouch: !!mobile }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('layout page: ' + e.message));
-      await pg.addInitScript((lang) => { try { localStorage.setItem('xieyi.lang', lang || 'hant'); } catch (e) { } }, lang);
+      await pg.addInitScript(([lang, full]) => { try { localStorage.setItem('xieyi.lang', lang || 'hant'); if (full) localStorage.setItem('xieyi.hud2', '0'); } catch (e) { } }, [lang, /norot/.test(q || '')]);   // 不轉橫的直拿（norot）只有測試看得到：照全開量
       await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(300);
       const r = await pg.evaluate(async () => { document.querySelectorAll('.toast').forEach(e => e.remove()); const g = XIEYI.game; g.nextAt = 0; g.placeNext(); g.toast('測試訊息的標題', '一則訊息的內文', 8000); await new Promise(r => setTimeout(r, 300));
         const R = (el) => { if (!el || !el.getClientRects().length) return null; const q = el.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom }; }, hit = (a, o) => !!a && !!o && Math.min(a.r, o.r) - Math.max(a.l, o.l) > 1 && Math.min(a.b, o.b) - Math.max(a.t, o.t) > 1;
@@ -11844,7 +11896,7 @@ try {
     ok2('v0.9.182: the eight-way sectors moved to util.js (U.dir8) and the gamepad keeps its feel — 20° is east, 30° is south-east from rest but stays east after east (4° of hysteresis), 32.6° turns, under the dead zone is nothing', JSON.stringify(sp.dir) === JSON.stringify([0, 1, 0, 1, null]), sp.dir);
   }
   { // v0.9.182 使用者：「我們手機版能做到根據不同類型手機屏幕大小和型號（特別是 iphone duo 等短屏）而調整鍵位位置的能力」——照量到的空間排觸控鈕（src/fit.js）
-    const fitAt = async (w, h, busy, extra) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.182 fit page: ' + e.message));
+    const fitAt = async (w, h, busy, extra) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); await pg.addInitScript(() => { try { localStorage.setItem('xieyi.hud2', '0'); } catch (e) { } }); pg.on('pageerror', (e) => errors.push('v0.9.182 fit page: ' + e.message));
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.TOUCH, null, { timeout: 15000 }); await pg.waitForTimeout(500);
       const r = await pg.evaluate(async ({ busy, extra }) => {
         const g = XIEYI.game, wait = (ms) => new Promise(res => setTimeout(res, ms)), R = window.XIEYI_ROT;
@@ -11881,7 +11933,7 @@ try {
     ok2('v0.9.182: a stick the player moved in 調整介面 stays where they put it (230 from the left, 150 from the bottom) and the rest arrange around it; while stargazing the 低頭 button keeps its corner (the arranging stands aside)', Math.abs(pl.stick[0] - 230) <= 2 && Math.abs(pl.stick[1] - 150) <= 2 && !pl.hits.length && !pl.off.length && many.gaze.right === '16px' && many.gaze.bottom === '16px', { stick: pl.stick, hits: pl.hits, last: pl.last, gaze: many.gaze });
   }
   { // v0.9.183 使用者選乙（〈二百六十二〉第四節）：最小的手機情境鈕全亮、怎麼排都還壓到時，神、彈、艙、餵收進一顆「⋯」，點一下才在它上面攤開一排
-    const foldAt = async (w, h, act, fsz) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.183 fold page: ' + e.message));
+    const foldAt = async (w, h, act, fsz) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); await pg.addInitScript(() => { try { localStorage.setItem('xieyi.hud2', '0'); } catch (e) { } }); pg.on('pageerror', (e) => errors.push('v0.9.183 fold page: ' + e.message));
       if (fsz) await pg.addInitScript((v) => { try { localStorage.setItem('xieyi.textsize', String(v)); } catch (e) { } }, fsz);   // v0.9.186 五維直排以後 SE 一代 100% 十顆都擺得下：要收的情形改在直拿轉橫的 SE、字級 115%
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.TOUCH && window.XIEYI_LAYOUT, null, { timeout: 15000 }); await pg.waitForTimeout(500);
       await pg.evaluate(async (act) => {
@@ -12036,7 +12088,7 @@ try {
   if (P2('c')) {
   { // v0.9.185 使用者選乙（docs/DAILY.md〈二百六十五〉）：最小的手機放大字擺不下時，畫面四周的介面只放大到擺得下的那一級（src/fit.js 的 capCheck()、textsize.js 的 hud()）；
     // 英文 100% 也排得開（囊那一排手機上不設 860 點上限、情境鈕間距可收窄、「面前」一行多高照不折行量）；右上那一列挪動時重排（trBottom()，第二章那條線 v0.10.102 先有）
-    const open = async (w, h, fsz, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.185 page: ' + e.message));
+    const open = async (w, h, fsz, lang) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); await pg.addInitScript(() => { try { localStorage.setItem('xieyi.hud2', '0'); } catch (e) { } }); pg.on('pageerror', (e) => errors.push('v0.9.185 page: ' + e.message));
       await pg.addInitScript(([fsz, lang]) => { try { if (fsz) localStorage.setItem('xieyi.textsize', String(fsz)); if (lang) localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [fsz || 0, lang || '']);
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.TOUCH && window.XIEYI_TEXT, null, { timeout: 15000 }); await pg.waitForTimeout(600);
       return { c, pg }; };
@@ -12091,7 +12143,7 @@ try {
     const plain = {};
     for (const [k, w, h, touch] of [['desk', 1280, 720, false], ['tablet', 1024, 768, true], ['phone844', 844, 390, true]]) {
       const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.185 plain page: ' + e.message));
-      await pg.addInitScript(() => { try { localStorage.setItem('xieyi.textsize', '130'); localStorage.setItem('xieyi.lang', 'en'); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
+      await pg.addInitScript(() => { try { localStorage.setItem('xieyi.textsize', '130'); localStorage.setItem('xieyi.lang', 'en'); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); localStorage.setItem('xieyi.hud2', '0'); } catch (e) { } });
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.FIT && window.XIEYI_TEXT, null, { timeout: 15000 }); await pg.waitForTimeout(900);
       plain[k] = await pg.evaluate(() => ({ cap: XIEYI_TEXT.cap(), hud: getComputedStyle(document.getElementById('hud')).getPropertyValue('--fs').trim(), status: parseFloat(getComputedStyle(document.getElementById('status')).fontSize) }));
       await c.close(); }
@@ -12135,7 +12187,7 @@ try {
     const V = {};
     for (const [k, w, h, touch, fsz, lang] of [['se1', 568, 320, true, 100, ''], ['se1en', 568, 320, true, 100, 'en'], ['rot', 375, 553, true, 130, 'ja'], ['tab', 1024, 768, true, 130, 'en'], ['desk', 1280, 720, false, 100, '']]) {
       const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: touch, hasTouch: touch }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.186 page: ' + e.message));
-      await pg.addInitScript(([fsz, lang]) => { try { localStorage.setItem('xieyi.textsize', String(fsz)); if (lang) localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [fsz, lang]);
+      await pg.addInitScript(([fsz, lang]) => { try { localStorage.setItem('xieyi.textsize', String(fsz)); if (lang) localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); localStorage.setItem('xieyi.hud2', '0'); } catch (e) { } }, [fsz, lang]);
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_TEXT, null, { timeout: 15000 }); await pg.waitForTimeout(600);
       V[k] = await pg.evaluate(async () => {
         const g = XIEYI.game, R = window.XIEYI_ROT, wait = (ms) => new Promise(res => setTimeout(res, ms)), p = g.player; if (g.paused) g.togglePause(); g.warnEnabled = false;
@@ -12160,7 +12212,7 @@ try {
   }
   { // v0.9.187 字級收尾（docs/DAILY.md〈二百六十七〉）：起始頁的字級（甲）、沒寫字級的字跟著放大、起始頁放大不捲、面板照字級放寬、面板裡自己會捲的那一塊照字級留高（手柄右搖桿捲得到）、手機的製作欄不橫捲、手機上一個框只捲一處
     const open187 = async (w, h, touch, fsz, lang, url) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: !!touch, hasTouch: !!touch }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.187 page: ' + e.message));
-      await pg.addInitScript(([fsz, lang]) => { try { if (fsz) localStorage.setItem('xieyi.textsize', String(fsz)); if (lang) localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [fsz || 0, lang || '']);
+      await pg.addInitScript(([fsz, lang]) => { try { if (fsz) localStorage.setItem('xieyi.textsize', String(fsz)); if (lang) localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); localStorage.setItem('xieyi.hud2', '0'); } catch (e) { } }, [fsz || 0, lang || '']);
       await pg.goto(base + (url || ''), { waitUntil: 'load' }); await pg.waitForTimeout(500);
       if (url) { await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.XIEYI_TEXT, null, { timeout: 15000 }); await pg.waitForTimeout(400); await pg.evaluate(() => { const g = XIEYI.game; g.world.fogP = 0; g.warnEnabled = false; if (g.paused) g.togglePause(); }); }
       return { c, pg }; };
@@ -12260,7 +12312,7 @@ try {
       M5['375x553 en'].rot && Object.values(M5).every(r => r.keys.text > 10 && r.keys.gap >= 0 && r.keys.squeezed <= 1 && r.keys.outer <= 1 && r.journal.inner === 'visible' && r.journal.outer > 50 && r.nong.inner === 'visible'), M5);
   }
   { // v0.9.133（DAILY〈一百六十六〉第 10、11 點）手機橫向：衣甲、搖桿、四顆鈕、右上、底下的囊互不相壓；山海衣的開關收進暫停面板
-    const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));
+    const lay = async (w, h, q) => { const c = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true }); const pg = await c.newPage(); await pg.addInitScript(() => { try { localStorage.setItem('xieyi.hud2', '0'); } catch (e) { } }); pg.on('pageerror', (e) => errors.push('phone layout page: ' + e.message));
       await pg.goto(base + '?autostart=1&over=1&seed=7' + (q || ''), { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(500);
       const r = await pg.evaluate(() => {
         document.querySelectorAll('.toast').forEach(e => e.remove());
@@ -13155,7 +13207,7 @@ try {
   await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.CH2_END && window.END_MUSIC, null, { timeout: 20000 });
   const r = await pg.evaluate(async () => {
     const g = XIEYI.game, out = {}, AC0 = window.AudioContext; g.warnEnabled = false; g.scoutOn = false; g.guOn = false; g.world.fogP = 0; if (g.naming) g.nameOk(0); g.paused = true; g.musicOn = false; g.ambOn = false;
-    const loud = async (vol, fn) => { let oc; window.AudioContext = function () { return (oc = new OfflineAudioContext(2, 22050 * 3, 22050)); }; SFX.ctx = null; SFX.muted = false; SFX.vol = vol; SFX.init(); oc.resume = () => Promise.resolve(); fn(); const d = (await oc.startRendering()).getChannelData(0); let e = 0; for (const v of d) e += v * v; return Math.sqrt(e / d.length); };
+    const now0 = Date.now, loud = async (vol, fn) => { let oc; window.AudioContext = function () { return (oc = new OfflineAudioContext(2, 22050 * 3, 22050)); }; SFX.ctx = null; SFX.muted = false; SFX.vol = vol; SFX.init(); oc.resume = () => Promise.resolve(); Date.now = () => 1.8e12; try { fn(); } finally { Date.now = now0; }   /* 戰鬥音樂拿當下的時間當種子：兩次要同一支曲子才比得出音量 */ const d = (await oc.startRendering()).getChannelData(0); let e = 0; for (const v of d) e += v * v; return Math.sqrt(e / d.length); };
     out.fight = [await loud(100, () => FIGHT_MUSIC.want('boss')), 0]; FIGHT_MUSIC.stop(0.01); out.fight[1] = await loud(0, () => FIGHT_MUSIC.want('boss')); FIGHT_MUSIC.stop(0.01);
     out.end = [await loud(100, () => END_MUSIC.game('duan', 3)), 0]; END_MUSIC.stopAll(0); out.end[1] = await loud(0, () => END_MUSIC.game('duan', 3)); END_MUSIC.stopAll(0);
     window.AudioContext = AC0; SFX.ctx = null; SFX.vol = null; SFX.muted = true;
