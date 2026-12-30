@@ -2326,6 +2326,16 @@ html.hud2.hud2-m:not(.layedit) #topright .hudbtns { z-index: 30; position: relat
 html.hud2.hud2-m:not(.layedit) #hud, html.hud2.hud2-w:not(.layedit) #hud { z-index: 41; }   /* 攤開的那幾息浮在觸控鈕（#touchpad 40）上面：觸控鈕是照收起來的樣子排的，攤開的那一排可能壓到情境小鈕，點得到攤開的那一顆才算數 */
 html.hud2:not(.layedit) #status .cal, html.hud2:not(.layedit) #status .st-x { display: none; }
 html.sd #pause-hud2-row { order: 14; }
+/* v0.9.227 使用者看了對照圖「可以」（docs/DAILY.md〈三百零三〉）：手機預設精簡，另外少掉空格子、膽氣那一格字；打大魔王時（html.hud2-b）收起用不到的幾顆。
+   .fit-all：src/fit.js 排觸控鈕時照「格子全露著」量（那一刻不會畫到畫面上），囊慢慢裝滿時右手的鈕才不會跟著換位置 */
+html.hud2:not(.layedit):not(.fit-all) #bottom .slack { display: none; }
+html.hud2:not(.layedit) #courlabel { display: none; }
+html.hud2:not(.layedit) #msg kbd.tk { font-family: var(--font); }
+html.hud2:not(.layedit) #hud2-worn.low { border-color: var(--red); color: var(--red-2); background: #fbe9dd; }
+html.hud2:not(.layedit) #hud2-worn.low { position: relative; }
+html.hud2:not(.layedit) #hud2-worn.low::after { content: '!'; position: absolute; right: .12em; top: -.06em; font-size: .95em; line-height: 1; font-weight: 700; color: var(--red); }   /* 不只靠顏色：認不出紅的人也看得到 */
+html.hud2.hud2-b:not(.layedit) #btn-next, html.hud2.hud2-b:not(.layedit):not(.hud2-w) #hud2-worn:not(.low) { display: none; }
+html.hud2.hud2-b:not(.layedit) #tp-more > button[data-k="KeyR"], html.hud2.hud2-b:not(.layedit) #tp-more > button[data-k="Equal"] { opacity: 0; pointer-events: none; }   /* 位子留著：打到一半別的鈕不換位置 */
 /* v0.9.207 使用者定：暖改「溫」（docs/DAILY.md〈二百八十四〉）——溫條照溫度填（0 到 100），正中一道刻痕是舒適；
    冷的那一邊填藍、熱的那一邊填朱（game.js 照 p.warm 在 .bar.warm 上掛 .tcold／.thot），舒適時是原本的赭；
    熱氣（.heat）不再寫「熱 40」，改成條底泛暖光（衣甲不再被擠開）；暑（.shu）是條外一圈朱色虛線。秒數寫在指著時的提示（title）。

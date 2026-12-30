@@ -64,12 +64,34 @@
     label(); return S.fold;
   }
   // ---------- v0.9.200 精簡介面（〈二百六十六〉的「樣子二」）----------
-  // 使用者（2026-12-07）：「樣子二可以加入設置裡供玩家選擇」。暫停面板「設定」的「介面」選「精簡」（記在 xieyi.hud2，'1' 精簡；沒選過是全開）：
+  // 使用者（2026-12-07）：「樣子二可以加入設置裡供玩家選擇」。暫停面板「設定」的「介面」選「精簡」（記在 xieyi.hud2，'1' 精簡、'0' 全開；v0.9.227 起沒選過的話手機是精簡、平板是全開）：
   //   衣甲六格收成一顆「衣」（就在原處，點了在旁邊攤開六格、再點收起）、右上那排鈕（暫停、地圖、農書、吐槽）收成一顆「☰」（點了攤開那一排）、
   //   正上方那一行只留日、時辰、潮、地方（game.js 狀態列的 .cal 與 .st-x 不寫）。攤開的那一塊放著 POP_LIFE 不碰就收回，按了攤開的鈕也收回。
   //   只在觸控那一行開著時算數（html.hud2；手機、平板沒選過就是開，電腦預設關、不收）；調整介面開著時全部攤開（給人拖）；玩家在調整介面挪走的那顆鈕不收（跟「⋯」一樣）。
   const HUD2_KEY = 'xieyi.hud2';
-  function hud2Pref() { let v = null; try { v = localStorage.getItem(HUD2_KEY); } catch (e) { v = null; } return v === '1'; }
+  // v0.9.227 使用者看了對照圖「可以」（docs/DAILY.md〈三百零三〉）：手機（畫面短邊 PHONE_SIDE 點以內、直拿轉橫的也算）沒選過就是精簡，平板與電腦照舊全開；選過的照選的。
+  //   精簡另外少掉：囊與具欄的空格（囊快滿時才露出剩的那幾格）、膽氣那一格字、「面前」那一行的鍵盤字母（換成手機上那顆鈕的字，slimMsg()）；
+  //   打大魔王時（inFight()，html.hud2-b）收起「下一步」「衣」「睡」「捉」，成就等打完才跳（game.js 的 achWait()）。睡、捉只是看不見、位子留著：打到一半別的鈕不換位置。
+  //   「衣」收著的時候，燈帽剩不到 LOW_FUEL 息、衣甲剩不到 LOW_DAYS 日，那顆「衣」轉紅（打魔王時也露出來）。
+  const PHONE_SIDE = 500, LOW_FUEL = 60, LOW_DAYS = 3;
+  const phone = () => coarse() && (Math.min(window.innerWidth, window.innerHeight) <= PHONE_SIDE || document.documentElement.classList.contains('rot'));
+  function hud2Pref() { let v = null; try { v = localStorage.getItem(HUD2_KEY); } catch (e) { v = null; } return v === '1' ? true : v === '0' ? false : phone(); }
+  const hud2Chosen = () => { try { return localStorage.getItem(HUD2_KEY) !== null; } catch (e) { return false; } };
+  function inFight() {   // 正在打大魔王（走出地界、牠回去養傷時不算：那時要能睡）；小魔王、一般的獸不算
+    const g = game(), p = g && g.player; if (!p) return false;
+    if (p.fight) return !p.fight.away; if (p.trial) return true;
+    return !!(g.ch2 && g.ch2.fightKind && g.ch2.fightKind());
+  }
+  function wornLow() { const g = game(), w = g && g.player && g.player.worn; if (!w) return false; for (const k in w) { const s = w[k]; if (s && (s.fuel !== undefined ? s.fuel <= LOW_FUEL : g.effDays && g.effDays(s) < LOW_DAYS)) return true; } return false; }
+  // 「面前」那一行：鍵盤的字母換成手機上那顆鈕的字；那顆鈕的字跟後面的動詞一樣（取 木、放「木」、睡）就只留動詞；吃的那一段不寫（「吃」一直都在）
+  function slimMsg(s) {
+    const H = document.documentElement; if (typeof s !== 'string' || !H.classList.contains('hud2') || H.classList.contains('layedit') || s.indexOf('<kbd>') < 0) return s;
+    const name = (k) => { const c = k === '/' ? 'Slash' : k === '=' ? 'Equal' : 'Key' + k, d = BTNS.find(x => x[0] === c) || MORE.find(x => x[0] === c); return d ? T(d[1], d[2], d[3]) : ''; };
+    return s.replace(/<br><span class="dim">.*?<\/span>/g, '')   // 灶、鼎底下那一長句說明：打開灶、鼎就看得到
+      .replace(/<kbd>WASD<\/kbd>.*?<kbd>4<\/kbd>[^·<]*?(?= ·|$)/, T('推搖桿開船', 'push the stick to sail', 'スティックで船を進める'))   // 行船：搖桿就是開船
+      .replace(/ · <kbd>V<\/kbd> (?:吃|eat|食べる)(?= ·|$)/, '')
+      .replace(/<kbd>([A-Z\/=])<\/kbd>( ?)([^<]*)/g, (m0, k, sp, rest) => { const n = name(k); return !n ? m0 : rest.toLowerCase().indexOf(n.toLowerCase()) === 0 ? rest : '<kbd class="tk">' + n + '</kbd>' + sp + rest; });
+  }
   function setHud2(on) { try { localStorage.setItem(HUD2_KEY, on ? '1' : '0'); } catch (e) { /* 存不進去就只在這一回有效 */ } hud2Sync(); hud2Tick(); }
   function hud2Sync() { const sg = $('pause-hud2'); if (sg) { const on = hud2Pref(); for (const b of sg.querySelectorAll('button')) b.classList.toggle('on', (b.dataset.v === '1') === on); } }
   function hud2Open(k) {   // 攤開哪一塊：'w' 衣甲、'm' 右上那排、'' 都收起
@@ -80,8 +102,10 @@
   }
   function hud2Tick() {   // 開關、該不該收回；右上那排裡被玩家挪走的鈕標 h2-keep（不收）
     const H = document.documentElement, on = hud2Pref() && pref();   // 觸控那一行開著（手機、平板沒選過就是開）；暫停、開面板時觸控鈕暫時藏起來，排法不跟著換
-    if (H.classList.contains('hud2') !== on) { H.classList.toggle('hud2', on); hud2Open(''); }
+    if (H.classList.contains('hud2') !== on) { H.classList.toggle('hud2', on); hud2Open(''); hud2Sync(); const g = game(); if (g) g.lastMsg = null; }   // v0.9.227「面前」那一行重寫一次；換了畫面大小（折疊機攤開）暫停面板那兩格跟著亮
+    const fight = on && inFight(); if (H.classList.contains('hud2-b') !== fight) H.classList.toggle('hud2-b', fight);
     if (!on) return;
+    { const w = $('hud2-worn'), low = wornLow(); if (w && w.classList.contains('low') !== low) w.classList.toggle('low', low); }
     if (S.h2 && !S.shown) hud2Open('');
     let any = false; for (const b of document.querySelectorAll('#topright .hudbtns > button:not(#hud2-menu)')) { const keep = !!(b.dataset.lay && b.style.position === 'fixed') || b.classList.contains('lay-hide'); b.classList.toggle('h2-keep', keep); if (!keep) any = true; }
     const m = $('hud2-menu'); if (m) m.classList.toggle('h2-none', !any);
@@ -162,6 +186,6 @@
     if (window.EN && window.EN.onChange) window.EN.onChange(label);
     label(); setInterval(tick, RESEND); tick();
   }
-  window.TOUCH = { pref, setPref, tick, dirKeys, KEY, RARE, fold, popOpen, folded: () => S.fold.slice(), isPop: () => S.pop, hud2: hud2Pref, setHud2, hud2Open, get hud2Pop() { return S.h2 || ''; } };   // v0.9.200 精簡介面
+  window.TOUCH = { pref, setPref, tick, dirKeys, KEY, RARE, fold, popOpen, folded: () => S.fold.slice(), isPop: () => S.pop, hud2: hud2Pref, setHud2, hud2Open, hud2Chosen, phone, inFight, slimMsg, get hud2Pop() { return S.h2 || ''; } };   // v0.9.200 精簡介面
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
