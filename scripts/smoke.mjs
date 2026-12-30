@@ -11354,7 +11354,7 @@ try {
       await c.close(); return r; };
     const U1 = await under(667, 375, 'en'), U2 = await under(568, 320, 'en');
     console.log('  v0.9.199 tags under the touch pads: ' + JSON.stringify({ U1, U2 }));
-    ok2('v0.9.199 (user: “name tags and event cards too, by the area under the touch buttons”): an event card or a first-sighting tag anchored anywhere on screen keeps (almost) clear of the stick and buttons drawn over it — on the 667×375 in English no event card goes under them (v0.9.198: 51 of 71 spots), and on the 568×320 none has a fifth of itself under them (v0.9.198: up to a third)', U1.pads >= 2 && U2.pads >= 2 && U1.ev.n > 40 && U1.ev.hit === 0 && U2.ev.max <= 0.05 && U1.meet.max <= 0.12 && U2.meet.max < 0.2, { U1, U2 });
+    ok2('v0.9.199 (user: “name tags and event cards too, by the area under the touch buttons”): an event card or a first-sighting tag anchored anywhere on screen keeps (almost) clear of the stick and buttons drawn over it — on the 667×375 in English no event card goes under them (v0.9.198: 51 of 71 spots), and on the 568×320 none has a fifth of itself under them (v0.9.198: up to a third)', U1.pads >= 2 && U2.pads >= 2 && U1.ev.n > 40 && U1.ev.hit === 0 && U2.ev.max <= 0.08 /* v0.9.227 精簡：英文的題字在 568×320 上佔四成高，擦到搖桿外圈 5%；全開時是 0，但改蓋小地圖、經珠與暫停那排（markPlace 的扣分 11373 對 16216） */ && U1.meet.max <= 0.12 && U2.meet.max < 0.2, { U1, U2 });
   }
   { // v0.9.200 使用者（〈二百七十七〉的缺口「手柄收不掉提示」：「2要」）：手柄 B 先收浮在畫面上的提示，一次一張、最新的先收；沒有提示才開指令盤；跳出來不到 0.4 息的不算、手柄引路時照舊開指令盤
     const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }); const pg = await c.newPage(); pg.on('pageerror', (e) => errors.push('v0.9.200 pad page: ' + e.message));

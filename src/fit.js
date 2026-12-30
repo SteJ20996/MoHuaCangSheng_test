@@ -26,6 +26,7 @@
   const EDGE = 4;       // 離畫面邊至少幾點
   const ZONE = 2.5;     // 人周圍幾格不該被鈕蓋住
   const MSG_MIN = 240, MSG_DESIGN = 300, MSG_FLOOR = 150;   // 「面前」那一行：限寬時至少留多寬才照原本的中心放；估折行時當它有多寬；最窄限到多寬
+  const STAY = 6;   // v0.9.227 精簡時，新算的位置跟現在差幾點以內就不挪
   const UPS = [0, 1, 2];   // 排「面前」那一行時，試讓開它往上多長幾行的那一段（v0.9.183）
   const GAP_TIGHT = 3;     // v0.9.185 情境小鈕之間最窄收到幾點（原本 5–8 點；差兩三點才放得下時才收，多算 W_TIGHT）
   // v0.9.185 試字級時「面前」那一句當它不折行有多寬（100% 時的點）：每一種都要擺得下。照手機上把字庫裡一百二十三種東西擺到面前、手上拿著木量的（844×390；
@@ -97,9 +98,14 @@
     if (m.msg) {   // 一行多高、最寬多寬（照 MSG_DESIGN 估）、左右內距與框線（折行時字只排得進框裡面那一段）
       const r = m.msg.r, cs = getComputedStyle(msg), pad = (parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth)) * m.msg.z;
       const lh = (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2) * m.msg.z;   // 多折一行多高（不是整個框再疊一次，框的上下內距只有一份）
-      const ws = msg.style.whiteSpace; msg.style.whiteSpace = 'nowrap'; const one = vr(msg); msg.style.whiteSpace = ws;   // v0.9.185 一行多高照不折行量：這一句長到滿寬也折兩行時，原本把兩行當一行、估出來多一行
-      m.msg.cx = (r[0] + r[2]) / 2; m.msg.h1 = Math.min(r[3] - r[1], one[3] - one[1]); m.msg.lh = Math.min(lh, r[3] - r[1]); m.msg.pad = pad || 0; m.msg.wm = Math.min(0.9 * W, worstMsg ? worstMsg * fsK() : Math.max(r[2] - r[0], MSG_DESIGN * fsK(), (S.msgWide || 0) * fsK()));   // v0.9.184 照字級放大、也照看過最寬的那一句估（v0.9.185 那一句記成 100% 的寬、乘回這一級；試字級時照 MSG_TRY 那一種）
-      const w0 = msg.style.width; msg.style.width = 'min-content'; const mc = vr(msg); msg.style.width = w0; m.msg.minw = mc[2] - mc[0];   // 再窄也折不下去的寬（一串不斷行的字、按鍵框）：限得比它窄，字會伸出框外
+      const all = HTML.classList.contains('fit-all'); let pb = null; if (all) { pb = document.createElement('kbd'); pb.textContent = 'X'; msg.appendChild(pb); }   // v0.9.227 精簡：照「帶按鍵小框的那種句子」量高（帶小框的一行高三點），不看這一刻剛好是哪一句，鈕才不會換了句子就挪
+      const ws = msg.style.whiteSpace; msg.style.whiteSpace = 'nowrap'; const one = vr(msg); msg.style.whiteSpace = ws; if (pb) pb.remove();   // v0.9.185 一行多高照不折行量：這一句長到滿寬也折兩行時，原本把兩行當一行、估出來多一行
+      m.msg.cx = (r[0] + r[2]) / 2; m.msg.h1 = all ? one[3] - one[1] : Math.min(r[3] - r[1], one[3] - one[1]); m.msg.lh = Math.min(lh, m.msg.h1 > r[3] - r[1] ? m.msg.h1 : r[3] - r[1]); m.msg.pad = pad || 0; m.msg.wm = Math.min(0.9 * W, worstMsg ? worstMsg * fsK() : Math.max(all ? 0 : r[2] - r[0], MSG_DESIGN * fsK(), (S.msgWide || 0) * fsK()));   // v0.9.184 照字級放大、也照看過最寬的那一句估（v0.9.185 那一句記成 100% 的寬、乘回這一級；試字級時照 MSG_TRY 那一種）
+      const w0 = msg.style.width; msg.style.width = 'min-content'; const mc = vr(msg); msg.style.width = w0; m.msg.minw = all ? Math.min(MSG_FLOOR, 110 * fsK()) : mc[2] - mc[0];   // 再窄也折不下去的寬（一串不斷行的字、按鍵框）：限得比它窄，字會伸出框外
+      if (all) {   // v0.9.227 精簡：框也照「長的那一句」估（一行時的框、折一到三行各多高），不拿這一刻那一句的框當準
+        const w = m.msg.wm, cx = m.msg.cx, b = r[3], h = m.msg.h1; m.msg.r = [cx - w / 2, b - h, cx + w / 2, b];
+        m.msg.tops = [0, 1, 2].map(i => ({ r: [cx - w / 2, b - h - i * m.msg.lh - (i ? MSG_SLACK : 0), cx + w / 2, b] }));
+      }
     }
     for (const el of document.querySelectorAll('#tp-stick, #tp-btns button, #tp-more > button')) if (seen(el) && placed(el)) m.fixed.push({ k: 'placed', r: vr(el), own: true });   // own：玩家自己挪的（v0.9.185 壓到它不算字級擺不下）
     const c = controls(); m.c0 = c;
@@ -236,7 +242,7 @@
             const cols = Math.ceil(n / r), w = cols * b + (cols - 1) * gg, h = r * b + (r - 1) * gg, rp = Math.abs(r - m.more.rows) * W_ROWS + (gg < g ? W_TIGHT : 0), G = gg < g ? gg : null;
             const xr = btnsR[0] - gap0, bots = new Set([btnsR[3]]);
             const tight = new Set();   // 只隔 2 點的那一種：空間差一兩點才用（多算 W_TIGHT）
-            for (const o of m.rows.concat(m.msg ? [{ r: m.msg.r }] : [])) if (Math.min(o.r[2], xr) > Math.max(o.r[0], xr - w) && o.r[1] - GAP < btnsR[3]) { bots.add(o.r[1] - GAP); tight.add(o.r[1] - 2); }
+            for (const o of m.rows.concat(m.msg ? m.msg.tops || [{ r: m.msg.r }] : [])) if (Math.min(o.r[2], xr) > Math.max(o.r[0], xr - w) && o.r[1] - GAP < btnsR[3]) { bots.add(o.r[1] - GAP); tight.add(o.r[1] - 2); }
             for (const yb of bots) cands.push({ R: [xr - w, yb - h, xr, yb], rows: r, pref: rp + (btnsR[3] - yb) * W_LIFT, kind: 'L', g: G });
             for (const yb of tight) if (!bots.has(yb)) cands.push({ R: [xr - w, yb - h, xr, yb], rows: r, pref: rp + (btnsR[3] - yb) * W_LIFT + W_TIGHT, kind: 'L', g: G });
             cands.push({ R: [btnsR[2] - w, btnsR[1] - gap0 - h, btnsR[2], btnsR[1] - gap0], rows: r, pref: rp + W_ABOVE, kind: 'A', g: G });
@@ -291,8 +297,11 @@
     for (const up of UPS) { const f = msgFit(m, blocks, up * m.msg.lh), s = score(m, { stick: c.stick, btns: c.btns, more: c.more, msg: f, rows: m.rows }).s; if (!best || s < best.s - 0.5) best = { s, f }; }
     if (best && best.f) { HTML.style.setProperty('--fit-msg-w', r1(best.f.w / m.msg.z) + 'px'); HTML.style.setProperty('--fit-msg-dx', r1(best.f.dx / m.msg.z) + 'px'); HTML.classList.add('fit-msg'); }
     void HTML.offsetWidth; const el = $('msg'), ar = vr(el); let real = 0;   // 擺好以後照實際的框再看一次：還壓到（字級放大、句子長）就跟平常一樣，把四周的介面降一級
-    if (seen(el) && m.msg.wm <= Math.max(...(MSG_TRY[lang()] || MSG_TRY[''])) * fsK() + 1) for (const o of m.hud.concat([c.stick, c.btns, c.more].filter(Boolean).map(r => ({ r })))) real += deep(ar, o.r);
-    if (!S.hold && real > 0.5 && lower()) schedule();
+    if (seen(el)) for (const o of m.hud.concat([c.stick, c.btns, c.more].filter(Boolean).map(r => ({ r })))) real += deep(ar, o.r);
+    if (!S.hold && real > 0.5) {
+      if ((S.msgNow || 0) > longest() + 1) { if (S.msgNow > S.msgWide + 1) { S.msgWide = S.msgNow; schedule(); } }   // 少見的長句子（船、魔王那種）真的壓到了才照它重排
+      else if (lower()) schedule();
+    }
     return best ? best.f : null;
   }
   function run() { S.pending = false; full(() => { runAll(); const L = rowLines(); S.rowW = L ? Math.max(...L.map(l => l[2] - l[0])) : 0; }); if (slim() && ready()) { const f = refitMsg(); if (S.last) S.last.slimMsg = f ? { w: Math.round(f.w), dx: Math.round(f.dx) } : null; } }
@@ -303,6 +312,10 @@
     reset(); balanceBag(); void HTML.offsetWidth;
     const m = measure(), { W } = m, pl = plan(m), { base, P0, s0 } = pl;
     let { bestP, bestL } = pl;
+    // v0.9.227 精簡：跟上次比只差一點點（天氣的圖示高一點矮一點、句子高一點矮一點）又沒壓到東西，就留在原處，不為三五點挪鈕
+    const at = [Math.round(W), Math.round(m.H), lang(), fsK(), m.more ? m.more.codes.join() : ''].join('|'), q = S.stay && S.stay.at === at && S.stay.P;
+    if (slim() && q && bestL && q.more && bestP.more && ['rows', 'g', 'kind'].every(k => q.more[k] === bestP.more[k]) && q.stickDy === bestP.stickDy && q.btnsDy === bestP.btnsDy && q.more.R.every((v, i) => Math.abs(v - bestP.more.R[i]) <= STAY)
+      && score(m, Object.assign({}, bestL, { more: q.more.R })).o <= Math.max(0.5, score(m, bestL).o)) { bestL = Object.assign({}, bestL, { more: q.more.R }); bestP = Object.assign({}, bestP, { more: q.more }); }
     apply(m, bestP);
     // 四、挪過還壓到底下那排（具欄、囊）：整排左右平移到搖桿與鈕之間；站不下或沒比較好就不挪
     if (bestL) {
@@ -326,6 +339,7 @@
       const sF = score(m, live(m, bestP)).s;
       if (sF >= s0 - 0.5) { bestP = P0; apply(m, bestP); }
     }
+    S.stay = { at, P: bestP };
     const tr = [], fin = score(m, live(m, bestP), tr); S.trace = tr;
     S.last = { W: Math.round(W), H: Math.round(m.H), base: r1(base), score: r1(fin.s), hard: r1(fin.h), hit: r1(fin.o), stick: bestP.stickDy || 0, btns: bestP.btnsDy || 0, more: bestP.more ? { kind: bestP.more.kind, rows: bestP.more.rows, gap: bestP.more.g == null ? null : bestP.more.g } : null,
       msg: bestP.msg ? { w: Math.round(bestP.msg.w), dx: Math.round(bestP.msg.dx) } : null, row: bestP.row ? Math.round(bestP.row) : 0, fold: bestP.fold ? bestP.fold.slice() : null, tried: S.tried,
@@ -339,7 +353,7 @@
   }
   // ---------- v0.9.185 字級封頂（使用者選乙） ----------
   let worstMsg = 0;   // 試字級時「面前」當它多寬（MSG_TRY 的一種；0 是照常估）
-  const lang = () => (window.EN && window.EN.lang) || '';
+  const lang = () => (window.EN && window.EN.lang) || '', longest = () => Math.max(...(MSG_TRY[lang()] || MSG_TRY['']));
   function capKey() {   // 換了這幾樣才重試：畫面大小、方向、語言、選的字級、玩家挪過的鈕、具欄與囊幾格、在紙的哪一面（第二章下到紙背，狀態列多一段，右上那一列整個往下挪）
     const [W, H] = viewSize(), q = (s) => document.querySelectorAll(s).length, g = window.XIEYI && window.XIEYI.game, under = g && typeof g.under === 'function' && g.under() ? 1 : 0;
     const lay = [...document.querySelectorAll('[data-lay]')].map(e => (e.id || e.dataset.k || e.className) + (e.style.position === 'fixed' ? '@' + e.style.left + ',' + e.style.top : '') + (e.style.scale || '') + (e.classList.contains('lay-hide') ? '-' : '') + (e.style.getPropertyValue('--lay-w') || '') + (e.style.getPropertyValue('--lay-h') || '')).join(',');   // v0.9.205 拉過邊的寬高也算
@@ -394,10 +408,10 @@
   // 排完那一句變長（例如「石・E 取石（鎬更快）・F 放「木」」）就多折一行、往上蓋到衣甲；看過更寬的就重排一次，之後照它估
   function msgSeen() {   // v0.9.185 記成 100% 時的寬（量到的除以這一級），換字級、封頂不必重記
     const el = $('msg'); if (!seen(el)) return;
-    const key = lang(); if (key !== S.msgKey) { S.msgKey = key; S.msgWide = 0; S.msgText = null; }
+    const key = lang() + (slim() ? '|1' : ''); if (key !== S.msgKey) { S.msgKey = key; S.msgWide = slim() ? longest() : 0; S.msgText = null; }   // v0.9.227 精簡：一開始就照長的那種句子排（longest()），之後不為句子長短挪鈕——原本頭一回走到樹林、句子一長，鈕就跳一次
     const k = fsK() || 1, t = el.textContent; if (t + '|' + k === S.msgText) return; S.msgText = t + '|' + k; if (!t.trim()) return;
     const w0 = el.style.width, m0 = el.style.maxWidth; el.style.maxWidth = 'none'; el.style.width = 'max-content'; const r = vr(el); el.style.width = w0; el.style.maxWidth = m0;
-    const w = Math.min(0.9 * viewSize()[0], r[2] - r[0]) / k; if (w > S.msgWide + 1) S.msgWide = w;
+    const w = Math.min(0.9 * viewSize()[0], r[2] - r[0]) / k; S.msgNow = w; if (!slim() && w > S.msgWide + 1) S.msgWide = w;
   }
   // v0.10.102（第二章那條線先有，v0.9.185 帶到第一章）右上那一列（狀態列、珠、魂環、膽氣、暫停那排鈕）的底，每 8 點一格：狀態列折成兩行（英文、字放大）整列往下挪，壓到排好的情境鈕；原本指紋裡沒有介面的位置，不會重排
   const trBottom = () => { const t = $('topright'); return seen(t) ? Math.round(vr(t)[3] / 8) : 0; };
