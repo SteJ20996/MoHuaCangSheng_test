@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.144';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.145';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -96,6 +96,7 @@
   DIFF.story.coilWarn = 1.2; DIFF.easy.coilWarn = 1; DIFF.normal.coilWarn = 0.8; DIFF.hard.coilWarn = 0.6;
   // v0.9.137 使用者定：大魔王（封豨、修蛇、大風、共工，連影子）人間、宗師出招更勤——各招的冷卻除以 bossPace（Entities 的 pace()；預警多長不動，回血、叫豕、共工換模式不算出招）；
   //   封豨豕突的預警（HOG.wind，蓄力、揚塵、畫路）人間、宗師乘 hogWindK 縮短一半。初履、逍遙都不變
+  DIFF.story.openK = 1.4; DIFF.easy.openK = 1.2; DIFF.normal.openK = 1; DIFF.hard.openK = 0.8;   // v0.9.224 獸撲空歪倒多久（Entities.OPEN_T 乘這個）
   DIFF.normal.bossPace = 1.15; DIFF.hard.bossPace = 1.3; DIFF.normal.hogWindK = 0.5; DIFF.hard.hogWindK = 0.5;
   DIFF.normal.meteorN = 5; DIFF.hard.meteorN = 6;   // v0.9.137 使用者定：共工的隕石人間一次四顆、宗師五顆（原本三顆，初履、逍遙照舊）；v0.9.140 使用者定：再加一顆，人間五顆、宗師六顆
   DIFF.story.gongIdle = 60; DIFF.easy.gongIdle = 45; DIFF.normal.gongIdle = 30; DIFF.hard.gongIdle = 15;   // v0.9.140 使用者定：共工這麼多息沒受傷，就開始回血
@@ -376,6 +377,9 @@
   const NOT_FOES = ['魚', '雀', '鮫', '字', '龍', '魄', '黃獸', '后土', '噎鳴', '拓'];   // v0.9.150 E 不會轉過去打的（說話的、打不得的、打不死的）
   // v0.9.130 使用者：製作欄的材料都是連結，去處與標法不同——做得出來的跳到那一條；地圖上採得到的標「採」、灶窯釜甑釣獵等別的辦法得到的標那個辦法，點了跳出小窗說怎麼得到。
   // 斃了掉什麼（kill() 也照這張；蟾有毒的掉毒蟾肉）；表裡算不出來的幾樣另寫怎麼來〔中, 英, 日〕
+  // 破綻與拆字（v0.9.224 使用者定）：撲空的獸歪倒那一息，近身的兵器打牠乘 OPEN_K；字有左偏旁的，站到偏旁那一邊打，一下就拆掉（掉的東西、膽氣照斃了算）。虎拆不開
+  //   r 偏旁、rs 簡體的偏旁、rest 剩下的字；side 1 是偏旁在左，人要站在牠西邊
+  const OPEN_K = 2, SPLIT = { '狼': { r: '犭', rest: '良', side: 1 }, '豹': { r: '豸', rest: '勺', side: 1 }, '豬': { r: '豕', rs: '犭', rest: '者', side: 1 } };
   const KILL_DROPS = { '鹿': ['肉', 2], '狸': ['肉', 1], '虎': ['肉', 3], '豹': ['肉', 2], '狼': ['肉', 2], '蛇': ['蛇肉', 1], '蟾': ['蟾蜍肉', 1], '龜': ['龜甲', 1], '豬': ['肉', 3], '牛': ['肉', 4] };
   const GRAIN_HOW = ['種在田裡，熟了面向它按 E 收割；田裡落的「穗」按 E 也拾得到一把。', 'Grow it in a field and press E to reap it when ripe; ears left lying in fields (穗) can be gleaned with E too.', '田に植えて、熟したら向かって E で刈る。田に落ちた「穗」も E で拾える。'];
   const GET_HOW = {
@@ -5236,6 +5240,18 @@
       }
       return null;
     }
+    splitOf(o) { const s = o && SPLIT[o.type]; return s && !o.tame && !o.shade && o.openT > 0 ? s : null; }   // v0.9.224 這隻現在拆不拆得掉（歪倒著、字有偏旁）
+    splitSide(o) { const s = this.splitOf(o); return !!s && (o.x - this.player.x) * s.side > 0; }   // 人站在偏旁那一邊
+    splitRad(s) { return s.rs && window.I18N && I18N.hans ? s.rs : s.r; }
+    splitDown(e, s) {   // 偏旁掉了：左半邊落下來，剩下的字走開（畫在 render.js 的 fx 'split'）；頭一回拆這一種，題一張字
+      const p = this.player, t = p.tut = p.tut || {}, r = this.splitRad(s); e.split = s;
+      this.fx.push({ type: 'split', ch: e.type, rest: s.rest, x: e.x, y: e.y, t: 0, dur: 2.4 });
+      if (t['split' + e.type]) return; t['split' + e.type] = 1;
+      const T = { '狼': [['「狼」拆成「良」', '「犭」掉了，牠就不是獸了。剩下的「良」看你一眼，走進草裡。'], ['狼 comes apart: 良 is left', 'The beast radical 犭 falls off 狼, “wolf,” and what is left is no beast at all: 良, “good.” It looks at you once and walks into the grass.'], ['「狼」がほどけて「良」になる', '「犭」が落ちれば、もう獣ではない。残った「良」はあなたを一目見て、草の中へ歩いていく。']],
+        '豹': [['「豹」拆成「勺」', '「豸」掉了，剩一把舀水的「勺」，噹啷一聲滾遠了。'], ['豹 comes apart: 勺 is left', 'The beast radical 豸 falls off 豹, “leopard,” and what is left is 勺, a ladle. It clatters and rolls away.'], ['「豹」がほどけて「勺」になる', '「豸」が落ちて、残ったのは水をすくう「勺」。からんと鳴って転がっていった。']],
+        '豬': [['「豬」拆成「者」', '「' + r + '」掉了，剩個「者」。牠不知道自己是誰，愣愣地走了。'], ['豬 comes apart: 者 is left', 'The pig radical ' + r + ' falls off 豬, “boar,” and what is left is 者, “one who…”. One who what? It wanders off, wondering.'], ['「豬」がほどけて「者」になる', '「' + r + '」が落ちて、残ったのは「者」。自分が何者か分からないまま、ぼんやり歩いていった。']] }[e.type];
+      this.toast(tr(T[0][0], T[1][0], T[2][0]), tr(T[0][1], T[1][1], T[2][1]), 9000, { k: 'event', at: { x: e.x, y: e.y }, seal: '拆' });
+    }
     // 打一下：e 是主要的那一隻（at 是打到牠的那一格，不給就是正前）；刀劍順勢打到的別隻各照一下算
     attack(e, at) {
       if (e.type === '鮫') { this.jiaoHurt(e); return; }   // v0.9.21：鮫人打不得
@@ -5254,17 +5270,20 @@
       p.atkT = tool === '戈' ? GE_CD : U.r4(0.45 * (tool === '斧' ? AXE_K : 1)); p.sta = Math.max(0, p.sta - this.workDrain());
       this.wearTool(); SFX.write(); this.renderer.shake = tool === '斧' ? 0.22 : 0.15;
       if (cells.length > 1 || at || tool === '斧') this.fx.push({ type: 'slash', tool, cells: cells.map(c => c.slice()), x: p.x, y: p.y, t: 0, dur: tool === '斧' ? 0.36 : 0.28 });   // 刀劍戈的一揮畫一道墨痕、斧一道粗短的劈痕（v0.9.27）
+      const cut = this.splitSide(e) ? this.splitOf(e) : null, opened = e.openT > 0;   // v0.9.224 站在偏旁那一邊、趁牠歪倒：這一下拆字
       let main = null;
       for (const h of hits) { const r = this.strike(h.o, h.x, h.y, U.r4(base * h.k), tool); if (h.o === e) main = r; }
       if (tool === '戈' && hits.length) this.xing('伐');   // 行字（v0.9.122）：人持戈
       const extra = hits.filter(h => h.o !== e).map(h => tr(this.beastName(h.o) + (h.k < 1 ? '（戈尖，減半）' : ''), (BOSSES[this.beastName(h.o)] || /’s shadow$/.test(tn(this.beastName(h.o))) ? '' : 'the ') + tn(this.beastName(h.o)) + (h.k < 1 ? ' (dagger-axe tip, half)' : ''), tn(this.beastName(h.o)) + (h.k < 1 ? '（戈の先、半減）' : '')));
       const also = extra.length ? tr((tool === '刀' ? '　這一刀橫掃，也砍中了' : tool === '戈' ? '　這一戈刺過去，也刺中了' : '　這一劍穿過去，也刺中了') + extra.join('、') + '。', ' ' + (tool === '刀' ? 'The saber’s sweep also cuts ' : tool === '戈' ? 'The dagger-axe’s thrust also strikes ' : 'The sword’s thrust also pierces ') + extra.join(', ') + '.', (tool === '刀' ? '　この刀のひと薙ぎは' : tool === '戈' ? '　この戈のひと突きは' : '　この剣のひと突きは') + extra.join('、') + 'にも当たった。') : '';
       for (const h of hits) if (h.o !== e && h.o.hp <= 0) this.kill(h.o);
+      if (cut) { this.splitDown(e, cut); this.kill(e); return; }
       if (e.hp <= 0) { this.kill(e); if (also) this.message(also.trim()); return; }
       const left = this.shownHp(e), part = main && main.part, shield = main && main.shield;
       let msg;
       if (e.type === '鹿') { e.moveT = 0; msg = also ? tr(this.beastName(e) + '（還有 ' + left + '）。', EN.cap(tn(this.beastName(e))) + ' (' + left + ' left).', tn(this.beastName(e)) + '（残り ' + left + '）。') : ''; }
-      else if (e.type === '虎' || e.type === '豹') { e.calm = 2; e.moveT = 0.3; msg = tr(e.type + '受創而退（還有 ' + left + '）。', 'The ' + tn(e.type) + ' is wounded and backs off (' + left + ' left).', tn(e.type) + 'は傷を負って退いた（残り ' + left + '）。'); }
+      else if (opened) msg = tr('趁牠歪倒打中了，傷害加倍（還有 ' + left + '）。' + (this.splitOf(e) ? '繞到字上紅的那一邊打，能整個拆掉。' : ''), 'You hit it while it is off balance: double damage (' + left + ' left).' + (this.splitOf(e) ? ' Strike from the red side of the character and it comes apart.' : ''), '体勢が崩れたところに当てた。ダメージ二倍（残り ' + left + '）。' + (this.splitOf(e) ? '字の赤い側から打てば、まるごとほどける。' : ''));   // v0.9.224
+      else if (e.type === '虎' || e.type === '豹') { const T = window.Entities.TIGER; e.calm = e.type === '虎' ? Math.min(e.calm, T.again) : 2; e.moveT = 0.3; msg = e.type === '虎' ? tr('虎受創，繞著你找下一撲（還有 ' + left + '）。', 'The tiger is wounded and circles you, looking for its next pounce (' + left + ' left).', '虎は傷を負い、次に飛びかかる隙をうかがって回っている（残り ' + left + '）。') : tr(e.type + '受創而退（還有 ' + left + '）。', 'The ' + tn(e.type) + ' is wounded and backs off (' + left + ' left).', tn(e.type) + 'は傷を負って退いた（残り ' + left + '）。'); }
       else if (e.type === '龜') { e.moveT = 0; msg = tr('龜挨了一下，往海裡逃（還有 ' + left + '）。', 'The turtle takes the blow and flees for the sea (' + left + ' left).', '亀は一撃を受けて、海へ逃げていく（残り ' + left + '）。'); }
       else if (part === 'tail') msg = tr('打在' + this.beastName(e) + '的尾上，只吃' + (this.ents.snakeK(e, 'tail') < 0.5 ? '四分之一' : '四分之三') + '（還有 ' + left + '）。打頭吧。', 'You hit ' + tn(this.beastName(e)) + '’s tail: only ' + (this.ents.snakeK(e, 'tail') < 0.5 ? 'a quarter' : 'three quarters') + ' gets through (' + left + ' left). Go for the head.', tn(this.beastName(e)) + 'の尾に当たり、' + (this.ents.snakeK(e, 'tail') < 0.5 ? '四分の一' : '四分の三') + 'しか通らない（残り ' + left + '）。頭を打とう。');
       else if (part === 'head' && e.state === 'coil') msg = tr('牠纏著船，頭露在外面——多吃五成（還有 ' + left + '）。', 'It’s coiled round the boat with its head exposed: +50% damage (' + left + ' left).', '船に巻きついて頭が出ている——五割増しで効く（残り ' + left + '）。');
@@ -5275,10 +5294,10 @@
     }
     strike(o, cx, cy, base, tool) {   // 一隻挨一下（v0.9.27 從 attack 拆出來）：盾、修蛇頭尾、共工的兵器成數照牠自己算
       const p = this.player, part = o.type === '修蛇' ? this.ents.snakePart(o, cx, cy) || 'head' : null;   // 修蛇：打在頭還是尾（v0.8.16）
-      const tl = tool || this.heldTool(), shield = this.ents.shielded(o, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(o, part) : 1) * this.gongTake(o, tl) * this.physK(o, tl) * (this.ch2 && this.ch2.takeK ? this.ch2.takeK(o, tl) : 1));   // v0.10.47 第二章檮杌：同一樣兵器連打越打越頑   // v0.9.33：凡兵只有形傷，照牠的甲打折（斧破甲）   // tool 是揮出去那一件（這一下把它打斷了，具欄已換成下一件；v0.9.29 自查）。鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
+      const tl = tool || this.heldTool(), shield = this.ents.shielded(o, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(o, part) : 1) * this.gongTake(o, tl) * this.physK(o, tl) * (o.openT > 0 ? OPEN_K : 1) * (this.ch2 && this.ch2.takeK ? this.ch2.takeK(o, tl) : 1));   // v0.10.47 第二章檮杌：同一樣兵器連打越打越頑   // v0.9.33：凡兵只有形傷，照牠的甲打折（斧破甲）   // tool 是揮出去那一件（這一下把它打斷了，具欄已換成下一件；v0.9.29 自查）。鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
       if (o.type === '鷹') o.angryT = 12;
       o.hp -= dmg; o.angry = true; o.angryAt = this.world.time;
-      if (dmg > 0) this.fx.push({ type: 'float', x: o.x, y: o.y, text: '−' + this.shown('dmg', dmg, o), color: G.INK.red, t: 0, dur: 0.7 });   // v0.10.51 第二章饕餮：刀兵完全傷不了，不飄「−0」
+      if (dmg > 0) this.fx.push({ type: 'float', x: o.x, y: o.y, text: (o.openT > 0 ? tr('破 ', '×2 ', '破 ') : '') + '−' + this.shown('dmg', dmg, o), color: G.INK.red, t: 0, dur: 0.7 });   // v0.10.51 第二章饕餮：刀兵完全傷不了，不飄「−0」
       return { part, shield, dmg };
     }
     // 彈弓：面前五十度、九格內最近的獸；中間不能有磚石山灶這類擋路的東西（水與草木不擋），站在台上就越得過
@@ -5470,7 +5489,8 @@
         const n = U.trueRand() < SHARD_TWO ? 2 : 1, at = this.stashItem('蜃殘體', n), have = this.count('蜃殘體');
         this.toast(tr('蜃斃', 'Shen slain', '蜃を倒した'), tr('海上的霧收了。膽氣 +', 'The sea fog lifts. Courage +', '海の霧が晴れた。胆力 +') + this.shown('cour', got) + tr('。得蜃殘體 ' + n + ' 塊' + (at ? '（囊滿了，用小囊包著擱在' + at.where + '）' : '（囊裡共 ' + have + ' 塊）') + '。九塊加海水瓶三、淡水瓶一，在火旺的鼎裡熬成一顆蜃珠' + (this.player.azure ? '。' : '，帶去東海求教青龍。'), '. You get ' + EN.pl(n, 'piece') + ' of Shen remains' + (at ? ' (your bag is full; left in a small bag ' + tn(at.where) + ')' : ' (' + have + ' in your bag)') + '. Nine pieces with three bottles of seawater and one of fresh water, simmered in a cauldron over a strong fire, make a mirage pearl' + (this.player.azure ? '.' : '; take it to the East Sea and learn from the Azure Dragon.'), '。蜃の残骸を ' + n + ' つ得た' + (at ? '（袋がいっぱいなので、小袋に包んで' + at.where + 'に置いた）' : '（袋に全部で ' + have + ' つ）') + '。九つと海水の瓶三、真水の瓶一を強い火の鼎で煮れば蜃珠になる' + (this.player.azure ? '。' : '。それを持って東海の青龍に教えを乞おう。')), 0, p.codex['蜃'] === 1 ? { k: 'event', at: { x: e.x, y: e.y }, seal: '蜃' } : undefined); SFX.fuse(); return;
       }
-      this.message(tr(({ '鹿': '獵得一鹿，得肉二。', '狸': '狸死了，得肉一。', '虎': '虎斃，得肉三。', '豹': '豹斃，得肉二。', '狼': '狼斃，得肉二。', '蛇': '蛇斃，留下屍身。', '蛛': e.venom ? '毒蛛死了。' : '蜘蛛死了，什麼也沒留下。', '蟾': '蟾蜍死了。', '鷹': '鷹落了下來。', '龜': '龜死了，留下龜甲。', '豬': '野豬斃，得肉三' + fatText + '。', '牛': '野牛斃，得肉四' + fatText + '。' })[e.type] || '斃。', ({ '鹿': 'You bring down a deer: 2 meat.', '狸': 'The wildcat is dead: 1 meat.', '虎': 'Tiger slain: 3 meat.', '豹': 'Leopard slain: 2 meat.', '狼': 'Wolf slain: 2 meat.', '蛇': 'Snake slain; it leaves its body.', '蛛': e.venom ? 'The venomous spider is dead.' : 'The spider is dead; it leaves nothing.', '蟾': 'The toad is dead.', '鷹': 'The eagle falls.', '龜': 'The turtle is dead; it leaves its shell.', '豬': 'Wild boar slain: 3 meat' + fatText + '.', '牛': 'Wild ox slain: 4 meat' + fatText + '.' })[e.type] || 'Slain.', ({ '鹿': '鹿をしとめた。肉二つ。', '狸': '山猫が死んだ。肉一つ。', '虎': '虎を斃した。肉三つ。', '豹': '豹を斃した。肉二つ。', '狼': '狼を斃した。肉二つ。', '蛇': '蛇を斃した。なきがらが残った。', '蛛': e.venom ? '毒蜘蛛が死んだ。' : '蜘蛛が死んだ。何も残らなかった。', '蟾': '蟾蜍が死んだ。', '鷹': '鷹が落ちてきた。', '龜': '亀が死んだ。甲羅が残った。', '豬': '猪を斃した。肉三つ' + fatText + '。', '牛': '野牛を斃した。肉四つ' + fatText + '。' })[e.type] || '斃れた。') + (hostile ? tr('膽氣 +', ' Courage +', '胆力 +') + this.shown('cour', got) + tr(this.isNight() ? '（夜裡加半成）' : '（白日八成）', this.isNight() ? ' (+5% at night)' : ' (80% by day)', this.isNight() ? '（夜は一割と半分増し）' : '（昼は八割）') : ''));
+      const cut = e.split ? { '狼': ['「狼」去了「犭」，剩個「良」走了。得肉二。', 'Off comes 犭: 狼 is only 良 now, and walks away. 2 meat.', '「狼」から「犭」が落ち、「良」だけが去っていく。肉二つ。'], '豹': ['「豹」去了「豸」，剩把「勺」滾遠了。得肉二。', 'Off comes 豸: 豹 is only 勺 now, and rolls away. 2 meat.', '「豹」から「豸」が落ち、「勺」だけが転がっていく。肉二つ。'], '豬': ['「豬」去了「' + this.splitRad(e.split) + '」，剩個「者」愣愣地走了。得肉三' + fatText + '。', 'Off comes ' + this.splitRad(e.split) + ': 豬 is only 者 now, and wanders off. 3 meat' + fatText + '.', '「豬」から「' + this.splitRad(e.split) + '」が落ち、「者」だけがぼんやり去っていく。肉三つ' + fatText + '。'] }[e.type] : null;   // v0.9.224 拆字
+      this.message((cut ? tr(cut[0], cut[1], cut[2]) : tr(({ '鹿': '獵得一鹿，得肉二。', '狸': '狸死了，得肉一。', '虎': '虎斃，得肉三。', '豹': '豹斃，得肉二。', '狼': '狼斃，得肉二。', '蛇': '蛇斃，留下屍身。', '蛛': e.venom ? '毒蛛死了。' : '蜘蛛死了，什麼也沒留下。', '蟾': '蟾蜍死了。', '鷹': '鷹落了下來。', '龜': '龜死了，留下龜甲。', '豬': '野豬斃，得肉三' + fatText + '。', '牛': '野牛斃，得肉四' + fatText + '。' })[e.type] || '斃。', ({ '鹿': 'You bring down a deer: 2 meat.', '狸': 'The wildcat is dead: 1 meat.', '虎': 'Tiger slain: 3 meat.', '豹': 'Leopard slain: 2 meat.', '狼': 'Wolf slain: 2 meat.', '蛇': 'Snake slain; it leaves its body.', '蛛': e.venom ? 'The venomous spider is dead.' : 'The spider is dead; it leaves nothing.', '蟾': 'The toad is dead.', '鷹': 'The eagle falls.', '龜': 'The turtle is dead; it leaves its shell.', '豬': 'Wild boar slain: 3 meat' + fatText + '.', '牛': 'Wild ox slain: 4 meat' + fatText + '.' })[e.type] || 'Slain.', ({ '鹿': '鹿をしとめた。肉二つ。', '狸': '山猫が死んだ。肉一つ。', '虎': '虎を斃した。肉三つ。', '豹': '豹を斃した。肉二つ。', '狼': '狼を斃した。肉二つ。', '蛇': '蛇を斃した。なきがらが残った。', '蛛': e.venom ? '毒蜘蛛が死んだ。' : '蜘蛛が死んだ。何も残らなかった。', '蟾': '蟾蜍が死んだ。', '鷹': '鷹が落ちてきた。', '龜': '亀が死んだ。甲羅が残った。', '豬': '猪を斃した。肉三つ' + fatText + '。', '牛': '野牛を斃した。肉四つ' + fatText + '。' })[e.type] || '斃れた。')) + (hostile ? tr('膽氣 +', ' Courage +', '胆力 +') + this.shown('cour', got) + tr(this.isNight() ? '（夜裡加半成）' : '（白日八成）', this.isNight() ? ' (+5% at night)' : ' (80% by day)', this.isNight() ? '（夜は一割と半分増し）' : '（昼は八割）') : ''));
       if (e.type !== '鹿') SFX.fuse();
     }
     // 獸的撲咬與毒咬（由實體呼叫）
@@ -5784,11 +5804,17 @@
       if (!(p.tut || {}).sparrowLocust) { (p.tut = p.tut || {}).sparrowLocust = 1; this.toast(tr('雀打得太兇', 'Too many sparrows shot', '雀を打ちすぎた'), tr('這一帶一年裡打死了 ' + n + ' 隻雀。雀也吃蟲，少了雀，小暑到處暑蝗來得多（現在 ×' + U.r4(k) + '），蝗群也專落這一帶的田。田邊打死的雀過了 ' + S.free + ' 隻才算，每多一隻多四分之一、最多 ' + S.max + ' 倍，一年後就忘了。趕雀用稻草人，或打中嚇走就好。', 'You have killed ' + EN.pl(n, 'sparrow') + ' around here this year. Sparrows eat insects too; with fewer of them, more locusts come between Minor Heat and End of Heat (now ×' + U.r4(k) + '), and the swarms home in on the fields here. Only sparrows killed by your fields past the first ' + S.free + ' count; each one after that adds a quarter, up to ×' + S.max + ', and after a year it’s forgotten. To keep sparrows off, use a scarecrow, or just hit them to scare them away.', 'このあたりでこの一年に雀を ' + n + ' 羽殺した。雀も虫を食べる。雀が減ると、小暑から処暑にかけて蝗が多く来る（いま ×' + U.r4(k) + '）。蝗の群れもこのあたりの田を狙って降りる。田のそばで殺した雀が ' + S.free + ' 羽を超えると数えはじめ、一羽ごとに四分の一増し、最大 ' + S.max + ' 倍、一年たてば忘れられる。雀を追うなら案山子を使うか、当てて驚かせるだけでいい。'), 12000); }
       else this.message(tr('雀落了下來，不動了。這一帶一年裡打死了 ' + n + ' 隻雀，蝗 ×' + U.r4(k) + '。', 'The sparrow falls and lies still. ' + EN.pl(n, 'sparrow') + ' killed around here this year; locusts ×' + U.r4(k) + '.', '雀が落ちて、動かなくなった。このあたりでこの一年に雀を ' + n + ' 羽殺した。蝗 ×' + U.r4(k) + '。'));
     }
-    pounceMiss(e) {   // 預警時人換了一格：這一撲撲空
+    pounceMiss(e) {   // 預警時人換了一格：這一撲撲空；v0.9.224 虎豹狼野豬撲空就歪倒，露出破綻（頭一回歪倒得久一倍，看得清楚）
       const p = this.player; if (U.cheb(e.x, e.y, p.x, p.y) > 12) return;
+      const nm = this.beastName(e), t = p.tut = p.tut || {}, op = e.openT > 0, sp = this.splitOf(e);
       this.fx.push({ type: 'float', x: e.x, y: e.y - 0.3, text: tr('撲空', 'missed', '空振り'), color: G.INK.black, t: 0, dur: 0.8 });
-      if (!(p.tut || {}).pounce) { (p.tut = p.tut || {}).pounce = 1; this.toast(tr('撲了個空', 'A missed pounce', '飛びかかりが空振りした'), tr('「' + this.beastName(e) + '」撲過來之前，字會一縮、發紅——看到就往旁邊跨一步，這一撲就撲空。', 'Just before the ' + tn(this.beastName(e)) + ' pounces, its glyph shrinks and turns red — when you see that, step aside and the pounce will miss.', '「' + tn(this.beastName(e)) + '」は飛びかかる直前、字が縮んで赤くなる——見えたら横へ一歩よければ、その飛びかかりは空振りになる。'), 8000); }
-      else this.message(tr('「' + this.beastName(e) + '」撲了個空。', 'The ' + tn(this.beastName(e)) + ' pounces and misses.', '「' + tn(this.beastName(e)) + '」の飛びかかりが空振りした。'));
+      if (!t.pounce || (op && !t.open) || (sp && !t.splitTip)) {
+        if (op && !t.open) { e.openMax = e.openT = U.r4(e.openT * 2); }
+        t.pounce = 1; if (op) t.open = 1; if (sp) t.splitTip = 1;
+        this.toast(tr('撲了個空', 'A missed pounce', '飛びかかりが空振りした'), tr('「' + nm + '」撲過來之前，字會一縮、發紅——看到就往旁邊跨一步，這一撲就撲空。', 'Just before the ' + tn(nm) + ' pounces, its glyph shrinks and turns red — when you see that, step aside and the pounce will miss.', '「' + tn(nm) + '」は飛びかかる直前、字が縮んで赤くなる——見えたら横へ一歩よければ、その飛びかかりは空振りになる。')
+          + (op ? tr('撲空了牠會歪倒約一息：趕緊打，傷害加倍。', ' Then it lies off balance for about a second: strike now for double damage.', '空振りすると一秒ほど体勢を崩す。すぐ打てばダメージ二倍。') : '')
+          + (sp ? tr('字上紅的那一邊是偏旁，站到那一邊打，一下就拆掉。', ' The red side of the character is its radical: strike from that side and it comes apart in one blow.', '字の赤い側は偏。その側に立って打てば、一撃でほどける。') : ''), 9000, op ? { k: 'event', e, seal: '破' } : undefined);   // 露出破綻的題字貼著牠、讓開牠，也記進見聞錄「大事」（打的時候來不及讀，回頭翻得到）
+      } else this.message(tr('「' + nm + '」撲了個空' + (op ? '，歪倒了' : '') + '。', 'The ' + tn(nm) + ' pounces and misses' + (op ? ', and loses its balance' : '') + '.', '「' + tn(nm) + '」の飛びかかりが空振りした' + (op ? '。体勢が崩れた' : '') + '。'));
     }
     trapSprung(e) {   // 踩塌了穽，掉進阱裡
       const p = this.player;
@@ -9269,8 +9295,10 @@
       const ch = w.get(t.x, t.y), d = DB[ch], e = this.ents.at(t.x, t.y), plc = w.placeAt(t.x, t.y), hs = this.held();
       const az = this.ents.list.find(o => o.type === '青龍' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
       const bh = this.ents.list.find(o => o.type === '白虎' && U.cheb(o.x, o.y, p.x, p.y) <= 2), zq = this.ents.list.find(o => o.type === '朱雀' && U.cheb(o.x, o.y, p.x, p.y) <= 2), xw = this.ents.list.find(o => o.type === '玄武' && U.cheb(o.x, o.y, p.x, p.y) <= 2);
+      const op = p.swimming || p.sailing || p.knock > 0 ? null : e && e.openT > 0 ? e : (() => { const fb = this.foeBeside(); return fb && fb.o.openT > 0 ? fb.o : null; })(), sp = this.splitOf(op);   // v0.9.224 身旁有歪倒的獸
       if (p.knock > 0) s = tr('昏迷中……', 'Knocked out…', '気を失っている……');
       else if (p.insane && !p.ctrl) s = tr('<i>手腳不聽使喚……</i>', '<i>Your limbs won’t obey…</i>', '<i>手足が言うことをきかない……</i>');
+      else if (op) { const nm = this.beastName(op), at = this.splitSide(op); s = (EN.ja ? '「' + tn(nm) + '」' : EN.on ? EN.cap(tn(nm)) : '「' + nm + '」') + tr('歪倒了 · <kbd>E</kbd> ' + (at ? '拆掉「' + this.splitRad(sp) + '」' : '打（加倍）' + (sp ? '，繞到紅的那一邊能拆' : '')), ' off balance · <kbd>E</kbd> ' + (at ? 'knock off <span data-han>' + this.splitRad(sp) + '</span>' : 'strike (double)' + (sp ? '; from the red side it comes apart' : '')), 'が崩れた · <kbd>E</kbd> ' + (at ? '「' + this.splitRad(sp) + '」を落とす' : '打つ（二倍）' + (sp ? '、赤い側からならほどける' : ''))); }
       else if (xw && (!e || e === xw)) { s = tr('北方玄武', 'The Black Tortoise of the North', '北方の玄武') + ' · <kbd>E</kbd> ' + (!p.xuan ? tr('說話', 'talk', '話す') : p.trial ? tr('（試煉中）', '(trial under way)', '（試練中）') : p.jingFor && JING[p.jingFor] ? tr('取經（手上是' + JING[p.jingFor].scroll + '）', 'seek a scroll (you hold the ' + tn(JING[p.jingFor].scroll) + ')', '経を取る（手にしているのは' + tn(JING[p.jingFor].scroll) + '）') : tr('取經', 'seek a scroll', '経を取る')); }
       else if (zq && (!e || e === zq)) s = tr('南方朱雀', 'The Vermilion Bird of the South', '南方の朱雀') + (p.zhu ? tr('（求教過了）', ' (has taught you)', '（教えを受けた）') : ' · <kbd>E</kbd> ' + tr('求教', 'learn from it', '教えを乞う') + (this.has('朱羽') ? tr('（帶著朱羽）', ' (you carry a ' + tn('朱羽') + ')', '（' + tn('朱羽') + 'を持っている）') : tr('（要一根朱羽）', ' (bring a ' + tn('朱羽') + ')', '（' + tn('朱羽') + 'が一本要る）')));
       else if (bh && (!e || e === bh)) s = tr('西方白虎', 'The White Tiger of the West', '西方の白虎') + (p.bai ? tr('（求教過了）', ' (has taught you)', '（教えを受けた）') : ' · <kbd>E</kbd> ' + tr('求教', 'learn from it', '教えを乞う') + (this.has('虎符') ? tr('（帶著虎符）', ' (you carry a ' + tn('虎符') + ')', '（' + tn('虎符') + 'を持っている）') : tr('（要一枚虎符）', ' (bring a ' + tn('虎符') + ')', '（' + tn('虎符') + 'が一枚要る）')));
@@ -9649,6 +9677,7 @@
       // 辛1：身旁的紙籤——右肩往上疊；擋到介面、出了畫面就擺左邊，再不行擺在你底下往下疊（v0.9.181 補：兩旁都擠就擺你正上方、正下方；兩旁那一疊出了畫面就整疊挪回來，比畫面還高就最舊的先淡掉）
       const own = L.filter(m => m.k === 'slip' && !tels.has(m)), box = (m) => ({ l: m.l, t: m.t, r: m.l + m.w, b: m.t + m.h }), ownB = [];
       const was = L.filter(m => (m.k !== 'slip' || tels.has(m)) && !m.gone && m.l !== undefined).map(box);   // v0.9.174 名籤、題字、狀態類紙籤上一幀擺在哪，連同題字圈住的那一格：身旁的紙籤也讓開，不疊在一起
+      if (own.length) for (const o of this.ents.list) { if (!(o.hp > 0) || U.cheb(o.x, o.y, this.player.x, this.player.y) > 2 || !(o.warnT > 0 || o.openT > 0 || U.cheb(o.x, o.y, this.player.x, this.player.y) <= 1) || !this.ents.isHostile(o)) continue; const r = this.tileRect(o.x, o.y); if (r) was.push({ l: r.left, t: r.top, r: r.left + r.size, b: r.top + r.size }); }   // v0.9.224 身旁的兇物：紙籤不蓋住（蓋住就看不到牠縮、發紅、歪倒）
       for (const m of L) if (m.k === 'event' && !m.gone && m.at2 && m.at2.ring) { const { sx, sy, ring } = m.at2; was.push({ l: sx - ring, t: sy - ring, r: sx + ring, b: sy + ring }); }
       if (own.length) {
         let best = null;
@@ -10212,7 +10241,7 @@
       '溫 暖 冷 熱 寒冷 凍 中暑 太熱 保暖 取暖 體溫 溫度 舒適', '群島 島 島嶼', '海 大海 海上 出海 航海', '霧障 霧 起霧 濃霧 扇子', '雨 下雨 雨天 淋雨', '雪 下雪 冬天 雷 打雷 閃電 雷雨', '背景聲 音效 聲音 背景音樂 音量', '風 颳風 和風 狂風', '湧 濤 浪 海浪 大浪 浪潮', '曆法 日曆 曆 日期',
       '觀天 星 星星 看星 星空 星宿 天文 抬頭', '力 體力 精力 耐力 累 疲勞 疲憊 力氣', '腳程 跑 跑步 快跑 加速 速度', '愜意 心情 理智 精神 開心 快樂 神志 san', '膽氣 等級 升級 經驗 膽量 勇氣', '毒 中毒 解毒 毒蛇 毒蛛', '半友好 中立 友好', '鷹 老鷹 馴服 寵物 馴',
       '丹 丹藥 仙丹 煉丹 藥丸 鼎', '死 死亡 死掉 掛了 倒下 復活 重生 還魂 荷包', '龜 烏龜 龜甲 占卜 卜', '野豬 豬', '野牛 牛', '油脂 油', '磚 牆 牆壁 圍牆', '窗 窗戶', '門 大門', '沼澤 濕地 泥地 沼', '小屋 房子 房屋 屋子 家 避難所', '魄 鬼 幽靈 鬼魂 怨靈',
-      '日夜 白天 晚上 天黑 天亮 夜 夜晚 晝夜', '睡 睡覺 睡眠 床 休息 過夜', '不寐 失眠 不睡 熬夜 打盹', '彈弓 弓 射 遠程 射擊', '台 平台 高台', '階 台階 樓梯', '棧 棧道 橋', '櫃 箱子 箱 儲物 倉庫 收納', '預警 撲', '陷阱 阱 穽 捕獸 坑', '稻草人 嚇鳥 驅鳥',
+      '日夜 白天 晚上 天黑 天亮 夜 夜晚 晝夜', '睡 睡覺 睡眠 床 休息 過夜', '不寐 失眠 不睡 熬夜 打盹', '彈弓 弓 射 遠程 射擊', '台 平台 高台', '階 台階 樓梯', '棧 棧道 橋', '櫃 箱子 箱 儲物 倉庫 收納', '預警 撲 撲空 閃避 閃躲 破綻 歪倒 拆字 拆開', '陷阱 阱 穽 捕獸 坑', '稻草人 嚇鳥 驅鳥',
       '拆 拆掉 拆除 拆下 收回', '瓶 酒 喝酒 釀酒 淡水 喝水 水', '船 舟 小船 孤帆 帆 開船 造船 坐船', '火把 火炬 照明', '燈 燈火 燈籠 油燈 蠟燭 燈帽', '藥 治療 療傷 補血 解藥 藥水 藥品', '木 木頭 樹 砍樹 伐木 木材', '石 石頭 石子 挖礦 礦 礦石', '煤 精煤 炭', '棉 棉花',
       '麻 麻布', '獸 野獸 動物 怪物 敵人 猛獸', '虎 老虎', '狼 野狼', '豹 豹子', '鹿 小鹿', '蛇 毒蛇', '蛛 蜘蛛', '蟾 蟾蜍 癩蝦蟆', '田 種田 耕種 種地 農田 下種 播種 收割', '魚 魚肉 烤魚', '烤 烤肉 燒烤', '肉 生肉 烤肉', '手柄 搖桿 手把 控制器',
       '滑鼠 鼠標 點擊 觸控 觸控板 提示 關掉提示 收起 紙籤 名籤 題字 初見 精簡 介面 版面', '按鍵 鍵盤 快捷鍵 鍵位 改鍵 操作', '截圖 拍照 存圖', '字型 字體 授權 版權', '檢索 搜尋 查詢 目錄', '暫停 選單 設定 設置', '引路 教程 教學 新手 引導', '生存之道 說明 幫助 說明書 手冊',
@@ -10236,7 +10265,7 @@
       'boars, boar, pig, pigs', 'oxen, ox, bull', 'fat, grease', 'bricks, brick, walls, wall', 'windows, window', 'door, doors', 'marshes, marsh, swamp, bog',
       'rooms, room, hut, house, shelter, home', 'wraiths, wraith, ghost, ghosts, spirit, spirits', 'day, night, daytime, nighttime', 'sleep, bed, rest, sleeping',
       'sleeplessness, insomnia, sleepless', 'slingshot, sling, bow, ranged, shoot', 'platforms, platform', 'steps, stairs', 'boardwalk, bridge', 'chests, chest, box, storage',
-      'warning, warn', 'traps, trap, pit', 'scarecrows, scarecrow', 'take things down, remove, dismantle', 'bottles, bottle, wine, water, drink',
+      'warning, warn, dodge, opening, off balance, stagger, double damage', 'traps, trap, pit', 'scarecrows, scarecrow', 'take things down, remove, dismantle', 'bottles, bottle, wine, water, drink',
       'boats, boat, ship, skiff, sail, raft', 'torch, torches', 'lamp, lamps, light, candle, candles, lantern', 'medicine, heal, healing, cure, potion, potions, remedy',
       'wood, tree, trees, logs, timber', 'stone, stones, rock, rocks, pebbles, ore, mining', 'coal, charcoal', 'cotton', 'hemp, linen',
       'beast, beasts, animal, animals, monster, monsters, enemy, enemies, creature, creatures', 'tiger, tigers', 'wolf, wolves', 'leopard, leopards', 'deer', 'snake, snakes',
@@ -10251,7 +10280,7 @@
       '点滅 警告', '命 体力 HP 生命 ライフ 血', '難易度 簡単 難しい 易しい', 'かまど 竈 炉 焚き火 薪', '古着 古鉄', 'セーブ 保存 ロード 書き出す 続きから', '腹 空腹 お腹 食べる 食べ物 飢え', '温 暖 寒い 寒さ 凍える 温かい 暑い 暑さ 熱中症 体温', '群島 島', '海 海上 航海', '霧 濃霧', '雨',
       '雪 雷 雷雨 稲妻', '環境音 音 サウンド 音量', '風 そよ風 強風', '湧 濤 波 大波', '暦 カレンダー 日付', '空を見る 星 星空 天体観測', '力 スタミナ 疲れ 疲労', '足どり 速さ 走る', '愜意 気分 正気 心', '胆力 レベル 経験', '毒 解毒', '半ば友好',
       '鷹 タカ 手なずける ペット', '丹 仙丹 薬', '死 死亡 死ぬ 復活 巾着', '亀 カメ 甲羅 占い', '猪 イノシシ', '野牛 牛', '脂', '煉瓦 壁', '窓', '扉 戸', '沼 湿地', '小屋 家 シェルター', '魄 幽霊 お化け 霊', '昼 夜 昼夜', '眠る 睡眠 寝る 寝床 ベッド',
-      '不寐 不眠', 'パチンコ スリングショット 弓 射る', '台', '階 階段', '桟道 橋', '櫃 箱 チェスト 収納', '予兆', '落とし穴 罠', '案山子 かかし', '外す 解体 撤去', '瓶 酒 水 飲む', '船 舟 ボート', '松明 たいまつ', '灯 ランプ 明かり ろうそく', '薬 治療 回復 ポーション',
+      '不寐 不眠', 'パチンコ スリングショット 弓 射る', '台', '階 階段', '桟道 橋', '櫃 箱 チェスト 収納', '予兆 回避 よける 隙 崩す ほどく', '落とし穴 罠', '案山子 かかし', '外す 解体 撤去', '瓶 酒 水 飲む', '船 舟 ボート', '松明 たいまつ', '灯 ランプ 明かり ろうそく', '薬 治療 回復 ポーション',
       '木 木材 樹 伐採', '石 石ころ 岩 鉱石 採掘', '石炭 炭', '綿', '麻', '獣 動物 モンスター 敵', '虎 トラ', '狼 オオカミ', '豹', '鹿 シカ', '蛇 ヘビ', '蜘蛛 クモ', '蟾 ヒキガエル', '田 畑 農業 種まき 収穫', '焼く 焼き', '肉 生肉',
       'ゲームパッド コントローラー', 'マウス クリック タッチ 知らせ 通知 消す 閉じる 簡易 表示', 'キー キーボード ショートカット キー配置 操作', 'スクリーンショット 撮影', 'フォント 書体 ライセンス', '検索 探す 目次', '一時停止 メニュー 設定', '手引き チュートリアル ガイド', '生存の道 説明 ヘルプ',
     ],
