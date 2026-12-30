@@ -2267,13 +2267,13 @@ html.sd #sd-pg-set > .row { margin: 0 -10px; padding: 1px 10px; min-height: calc
 html.sd #sd-pg-set > .row > .lab { flex: none; width: 4.6em; font-size: 15px; color: var(--ink-2); margin: 0; }
 html.sd.lang-en #sd-pg-set > .row > .lab { width: 6.6em; }
 html.sd #sd-pg-set > .row > .lab ~ .lab { width: auto; margin-left: 8px; }
-html.sd #sd-pg-set > .row > .dim.small:not(.lab):not(#pause-textsize-cap):not(#pause-amb-val) { display: none; }   /* 說明收到最底下那一列 */
+html.sd #sd-pg-set > .row > .dim.small:not(.lab):not(#pause-textsize-cap):not(.vol-val) { display: none; }   /* 說明收到最底下那一列 */
 html.sd #sd-pg-set > .row.sd-f { background: rgba(180,57,42,.07); box-shadow: inset 3px 0 0 var(--red); }
 html.sd #pause-langs { display: none; } html.sd #sd-langs, html.sd #sd-padrow { display: flex; }
 html.sd #pause-touch { display: none; } html.sd #sd-touch { display: inline-flex; }
 html.sd #sd-pg-set .sd-gt { display: block; margin: 8px 0 1px; font: 13.5px/1.2 var(--font); letter-spacing: .32em; color: var(--red-2); }
-html.sd #sd-pg-set .sd-gt[data-g="view"] { order: 10; margin-top: 4px; } html.sd #sd-langs { order: 11; } html.sd #pause-text-row { order: 12; } html.sd #pause-view-row { order: 13; } html.sd #pause-full-row { order: 14; }
-html.sd #sd-pg-set .sd-gt[data-g="sound"] { order: 20; } html.sd #pause-sound-row { order: 21; } html.sd #pause-amb-row { order: 22; }
+html.sd #sd-pg-set .sd-gt[data-g="view"] { order: 10; margin-top: 4px; } html.sd #sd-langs { order: 11; } html.sd #pause-text-row { order: 12; } html.sd #pause-view-row { order: 13; } html.sd #pause-full-row { order: 14; } html.sd #pause-quake-row { order: 15; }
+html.sd #sd-pg-set .sd-gt[data-g="sound"] { order: 20; } html.sd #pause-sound-row { order: 21; } html.sd #pause-sfx-row { order: 22; } html.sd #pause-amb-row { order: 23; }
 html.sd #sd-pg-set .sd-gt[data-g="ctl"] { order: 30; } html.sd #pause-keys-row { order: 31; } html.sd #sd-padrow { order: 32; } html.sd #pause-touch-row { order: 33; } html.sd #pause-totem-row { order: 34; }
 html.sd #sd-pg-set .sd-gt[data-g="style"] { order: 40; } html.sd #sd-row { order: 41; } html.sd #sd-row2 { order: 42; }
 /* v0.9.190：畫風那一組只剩淡彩、截圖蓋印兩行（試做時比較用的畫風、五維、印的開關拿掉了），各一行、說明照它自己那一句 */
