@@ -1782,6 +1782,8 @@
         return true;
       },
       calm() { return !!(g.diff && g.diff.key === 'story'); },   // v0.10.7 逍遙
+      gripKey(held) { return !!g.player.shakeArm && !!root.CH2_XIONG && root.CH2_XIONG.shakeKey(this, g, held); },   // v0.10.147 檮杌一吼，兵器在手裡抖：game.js 的 pressGather()、afraid() 先問這兩個
+      gripShaking() { return !!g.player.shakeArm && !!root.CH2_XIONG && root.CH2_XIONG.shaking(this, g); },
       takeK(e, tool) { return root.CH2_XIONG && root.CH2_XIONG.takeK ? root.CH2_XIONG.takeK(this, g, e, tool) : 1; },   // v0.10.47 game.js 的 strike() 問這裡：檮杌「告之則頑」
       hostile(e) {   // v0.10.38 game.js 的 foeBeside() 問這裡（拿著武器按 E 先打身旁的兇物）：土伯、玄豹、玄虎、玄蛇、蠹會主動傷人；逍遙的土伯只算惹了的；玄狐惹了才算，狐燈、拓、帶路的都不算
         if (!e || ['黃獸', '后土', '噎鳴', '拓', '土伯', '玄豹', '玄虎', '玄蛇', '蠹', '玄狐', '窮奇', '檮杌', '饕餮'].indexOf(e.type) < 0) return null;   // 不是紙背的生靈：照本體的規則

@@ -29,7 +29,7 @@ Climb down it and left becomes right. The characters of the surface are ink stai
 [list]
 [*]Tubo guard the root gates of the Ruomu, dragging nine-coiled bodies behind them. They chase light, and the longer they chase, the faster they run. An ancient poem, the Summons of the Soul, already warned of their horns.
 [*]The black fox, leopard, tiger, snake and swallow that the Shanhaijing places on the mountain of Youdu are all here, each with its own temper.
-[*]The Four Fiends are wedged in the seams of bone. Winged Qiongqi goes for the lamp on your head. Taowu grows more stubborn each time the same weapon hits it, and if you leave it alone it roars your weapon out of your hand. Taotie is only a head, and a blade lands on it as if on a bronze cauldron. Brute force won't do; each one needs a different idea.
+[*]The Four Fiends are wedged in the seams of bone. Winged Qiongqi goes for the lamp on your head. Taowu grows more stubborn each time the same weapon hits it, and if you leave it alone it roars until your weapon shakes in your hand. Taotie is only a head, and a blade lands on it as if on a bronze cauldron. Brute force won't do; each one needs a different idea.
 [/list]
 
 [h2]Tie the four cords[/h2]

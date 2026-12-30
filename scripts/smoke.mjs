@@ -103,7 +103,7 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
   g.ents.toothP = 0; g.ents.harpyP = 0; g.ents.birdP = 0;   // 鑿齒（v0.8.5）、蠱雕（v0.8.6）、畢方（v0.8.25）也是：專門的測試自己開
   w.fogP = 0;   // 霧障是真隨機的，測試途中跳出彈窗會把遊戲停住；專門的霧障測試自己開
   g.warnEnabled = false; w.fogStep = 1e9;   // 數值提醒的彈窗與霧障的挪動也先關掉，各自的測試再開
-  g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
+  g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false;   // 魄吹燈與撲燈也是真隨機、真時間：專門的測試自己開
   g.sealOn = false;   // v0.9.141 輕封：測試常把存檔改了再讀，先不驗；封的測試自己開
   if (window.CH2_GUIDE) CH2_GUIDE.off = true;
   if (g.ch2) g.ch2.noWinter = true;   // v0.10.45 立冬倒數：四條繫齊三天後會把人拖到天柱下、紙自己翻；倒數的測試自己開   // v0.10.33 帶路：頭一回下紙背黃獸會問要不要帶路（對話框會把遊戲停住）；帶路的測試自己開
@@ -748,7 +748,7 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
     ok('the dash runs right up to you', cheb(ge) <= 1, cheb(ge));
     ge.dash = 0; ge.moveT = 0; tick();
     ok('when the dash is over it backs off again', cheb(ge) === 2, cheb(ge));
-    g.ents.remove(ge); g.ents.dashT = 1e9; g.scoutOn = false;
+    g.ents.remove(ge); g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false;
     w.time = DAY * 12 + DAY * 0.98; const cap13 = g.ghostCap(); w.time = DAY * 32 + DAY * 0.98; const cap33 = g.ghostCap();
     g.diff = XIEYI.DIFF.hard; w.time = DAY * 39 + DAY * 0.98; const capH = g.ghostCap(); g.diff = XIEYI.DIFF.normal;
     ok('the deeper the nights the more 魄: two on night 13, up to eight (ten on hard)', cap13 === 2 && cap33 === 8 && capH === 10, [cap13, cap33, capH]);
@@ -1655,7 +1655,7 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
       const H = XIEYI.Help, G = window.HELP_GIST || {}, hp = document.getElementById('help'); H.setMode('search'); H.find(''); hp.classList.remove('hidden'); await sleep(60);
       const keys = Object.keys(G).map(Number), full = (r) => { const m = r.el.querySelector(':scope > .more'); return (r.title + '：' + (m ? m.textContent : '')).length; };
       const tri = keys.every(k => G[k].length === 3 && G[k].every(t => typeof t === 'string' && t.length >= 8 && t.length < 260));
-      const has = H.items.filter(r => r.el.classList.contains('hasgist')).length, zt = H.zhIdx().title, anchor = { 製作: 2, 垂釣: 13, 存檔: 42, 海: 46, 共工: 54, 魄: 90, 船: 103 }, lenOk = Object.keys(anchor).filter(t => zt[H.norm(t)] !== anchor[t] || !G[anchor[t]]);   // v0.9.121：提要照序號掛，序號錯開時這幾條對不上（全文壓短後不再照長短判）
+      const has = H.items.filter(r => r.el.classList.contains('hasgist')).length, zt = H.zhIdx().title, anchor = { 製作: 2, 垂釣: 13, 存檔: 42, 海: 46, 共工: 54, 魄: 90, 船: 104 }, lenOk = Object.keys(anchor).filter(t => zt[H.norm(t)] !== anchor[t] || !G[anchor[t]]);   // v0.9.121：提要照序號掛，序號錯開時這幾條對不上（全文壓短後不再照長短判）
       const ctl = H.secs.slice(-2).flatMap(sec => sec.items), ctlGist = ctl.filter(r => r.el.classList.contains('hasgist')).length;   // 操作、字型不寫提要
       const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && !!el.offsetParent, r0 = H.items[keys[0]];
       const shut = vis(r0.el.querySelector('.gist')) && !vis(r0.el.querySelector('.more')), colV = [...hp.querySelectorAll('.cols')].find(c => vis(c)), shortText = colV.innerText.length / colV.textContent.length;
@@ -7139,6 +7139,50 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
         ok('v0.9.224: the radical is cut off in the gap between the two halves of the glyph; the off-balance beast and the falling radical draw without errors', Object.values(cuts).every(v => v >= 0.36 && v <= 0.54) && !err && e.openT > 0, { cuts, err }); }
       ok('v0.9.224: the guide says so in all three languages, and “dodge” finds it', [['獸的預警', /歪倒.*傷害加倍.*拆字/], ['Beasts give warning', /off balance.*double damage.*apart/], ['獣の予兆', /崩し.*二倍.*ほどく/]].every(([k, re]) => { const li = [...document.querySelectorAll('#help li')].find(x => x.querySelector('b') && x.querySelector('b').textContent === k); return li && re.test(li.textContent); }), true);
       g.skullP = keepSkull; p.cour = keepCour; p.atkT = keepSw; w.time = tl0; g.fx = []; clearUi(); p.x = p.rx = ox; p.y = p.ry = oy; p.hp = 100; g.ents.list = []; }
+    // ============ v0.9.226 蠱：看錯字 ============
+    { const GU = window.Entities.GU, tl0 = w.time, keepCour = p.cour, keepTut = p.tut, keepGu = p.gu, keepSw = p.atkT, keepCr = p.creatures, noon = (Math.max(3, Math.floor(tl0 / XIEYI.DAY)) + 0.5) * XIEYI.DAY, gfx = () => g.fx.map(f => f.type + (f.text || '')).join('|');
+      const clearUi = () => { document.getElementById('toasts').innerHTML = ''; document.getElementById('marks').innerHTML = ''; g.marks = []; g.markWait = []; g.msgText = ''; }, box = () => document.getElementById('toasts').textContent + document.getElementById('marks').textContent;
+      const home = () => { g.ents.list = []; p.x = p.rx = ox; p.y = p.ry = oy; p.hp = 100; p.dead = false; p.guT = 0; g.fx = []; clearUi(); };
+      const moth = (dx, dy, o) => g.ents.add('蠱', ox + dx, oy + dy, Object.assign({ moveT: 0, calm: 0 }, o || {})), run = (t) => { for (let i = 0; i < Math.round(t / 0.05); i++) g.ents.update(0.05, g); }, caps = g.ents.spawnCaps; g.ents.spawnCaps = () => ({});
+      w.time = noon; p.creatures = Object.keys(G.DB); p.tut = Object.assign({}, keepTut); p.gu = { n: 1, wound: 1, hit: 1, rest: 1 };
+      // 什麼時候來
+      home(); g.guOn = true; const none = g.guDue(); const deer = g.ents.add('鹿', ox + 5, oy, { moveT: 99 }); const due = g.guDue(); p.gu.next = w.time + 5; const gap = !g.guDue(); p.gu.next = 0;
+      const mm = moth(4, 0), one = !g.guDue(); g.ents.remove(mm); const wt = w.time; w.time = XIEYI.DAY * 0.5; const early = !g.guDue(); w.time = wt; p.sailing = true; const sea = !g.guDue(); p.sailing = false; const ind = g.indoors; g.indoors = () => true; const inn = !g.guDue(); g.indoors = ind; deer.tame = true; const tamed = !g.guDue(); deer.tame = false; g.guOn = false; const off = !g.guDue();
+      g.guCome({}); const nx = (p.gu.next - w.time) / XIEYI.DAY;
+      ok('v0.9.226: a gu moth comes only on the home island, outdoors, from day 2, one at a time and with a gap of about a day, and only when a beast you could misread is near', !none && due && gap && one && early && sea && inn && tamed && off && nx >= 0.79 && nx <= 1.61, { none, due, gap, one, early, sea, inn, tamed, off, nx });
+      // 撲粉：兩格內就中，不傷命；走出去落空；抖翅時挨一下就撲不成
+      home(); p.gu.next = 0; let e = moth(2, 0); g.ents.update(0.05, g); const winds = e.wind > 0 && e.x === ox + 2; run(GU.wind + 0.1); const hit = p.guT > 0 && p.guT <= g.diff.gu && p.hp === 100 && e.openT > 0, dust = /gudust/.test(gfx()) && /float惑/.test(gfx());
+      home(); e = moth(2, 0); g.ents.update(0.05, g); p.x = ox - 1; run(GU.wind + 0.1); const miss = !(p.guT > 0) && e.openT > 0 && /落空/.test(gfx());
+      home(); e = moth(1, 0); g.ents.update(0.05, g); e.hp -= 20; g.ents.update(0.05, g); const broke = !(e.wind > 0) && !(p.guT > 0) && e.openT > 0 && /打斷/.test(gfx());
+      home(); g.ents.peace = true; e = moth(2, 0); run(2.5); const peace = !(p.guT > 0) && !(e.wind > 0); g.ents.peace = false;
+      ok('v0.9.226: it stops within two tiles, shakes its wings, then throws its dust: whoever is still within two tiles misreads (no HP lost); step out and it misses; a blow while it shakes stops it; on the easiest level it never starts', winds && hit && dust && miss && broke && peace, { winds, hit, dust, miss, broke, peace, guT: p.guT, hp: p.hp });
+      const D = XIEYI.DIFF; ok('v0.9.226: misreading lasts longer on the harder levels', D.story.gu < D.easy.gu && D.easy.gu < D.normal.gu && D.normal.gu < D.hard.gu, [D.story.gu, D.easy.gu, D.normal.gu, D.hard.gu]);
+      // 看錯哪些字：成對；養的、歪倒的看得清；打過的那隻看清，再中一次又看錯
+      home(); p.guT = p.guMax = 8; p.guN = (p.guN || 0) + 1; const at = {}; let i = 0; for (const ch of ['狼', '豹', '鹿', '虎', '狸', '蛇', '蟾', '豬']) at[ch] = g.ents.add(ch, ox + 1 + (i % 3), oy - 1 + Math.floor(i++ / 3), { moveT: 99, calm: 99 });
+      const day = Object.keys(at).map(ch => ch + g.guFace(at[ch])).join(' '); w.time = noon + XIEYI.DAY * 0.5; const nightDeer = g.guFace(at['鹿']); w.time = noon;
+      at['狸'].tame = true; at['虎'].openT = 1; const clear1 = g.guFace(at['狸']) === '狸' && g.guFace(at['虎']) === '虎'; at['狸'].tame = false; at['虎'].openT = 0;
+      p.tools = [{ n: '石刀', c: 1, dur: 50 }]; p.tool = 0; p.atkT = 0; p.sta = 100; g.fx = []; g.attack(at['豹']); const known = g.guFace(at['豹']) === '豹' && g.guFace(at['狼']) === '鹿' && /是豹！/.test(gfx()); p.guN++; const again = g.guFace(at['豹']) === '鹿';
+      p.creatures = []; g.saw('狼', at['狼']); const unseen = p.creatures.length === 0; g.saw('豬', at['豬']); const seen = p.creatures.indexOf('豬') >= 0; p.creatures = Object.keys(G.DB);
+      g.ents.list = [at['狼']]; at['狼'].x = at['狼'].rx = ox + 1; at['狼'].y = at['狼'].ry = oy; p.fx = 1; p.fy = 0; g.msgUntil = 0; g.lastMsg = null; g.hudSig = ''; g.updateHUD(); const line = document.getElementById('msg').textContent;
+      p.guT = 0; const sober = Object.keys(at).every(ch => g.guFace(at[ch]) === ch);
+      ok('v0.9.226: while misreading, wolves and leopards read 鹿, deer read 狼 at night and 豹 by day, tiger and wildcat, snake and toad swap; tame beasts and ones off balance read true, a beast you hit reads true until the next dusting, and a misread beast is not entered as met', day === '狼鹿 豹鹿 鹿豹 虎狸 狸虎 蛇蟾 蟾蛇 豬豬' && nightDeer === '狼' && clear1 && known && again && unseen && seen && sober && /鹿/.test(line) && !/狼/.test(line), { day, nightDeer, clear1, known, again, unseen, seen, sober, line });
+      // 拆：站在牠下面，歇翅時一下；眼睛立刻清
+      const rest = (dx, dy) => { home(); p.tut['split蠱'] = 0; p.bag = []; p.cour = 200; p.guT = p.guMax = 8; const m = moth(dx, dy, { moveT: 99 }); m.openT = m.openMax = 2; p.atkT = 0; p.sta = 100; p.fx = Math.sign(dx); p.fy = Math.sign(dy); g.attack(m); return m; };
+      const side = rest(1, 0), sideOk = g.ents.list.indexOf(side) >= 0 && side.hp < 90 && p.guT > 0; const below = rest(0, -1), cut = g.ents.list.indexOf(below) < 0 && p.guT === 0 && g.count('稷') === 1 && p.cour > 200 && g.fx.some(f => f.type === 'split' && f.below) && /拆成「蟲」/.test(box()) && /去了「皿」/.test(g.msgText);
+      home(); p.guT = 8; const slain = moth(1, 0, { moveT: 99, hp: 1 }); p.atkT = 0; p.fx = 1; p.fy = 0; g.attack(slain); const cured = p.guT === 0 && g.ents.list.indexOf(slain) < 0;
+      home(); p.guT = 8; p.bag = [{ n: '烤文鰩魚', c: 1 }]; p.sel = 0; p.food = 40; g.useItem(); const fish = p.guT === 0;
+      ok('v0.9.226: while it rests its wings one blow from below takes 蠱 apart (皿 drops, the bugs scatter, millet is left) and your eyes clear at once; from the side it stays whole; killing it the ordinary way, or grilled Wenyao fish, clears them too', sideOk && cut && cured && fish, { sideOk, cut, cured, fish, msg: g.msgText });
+      // 頭一回：題字說清楚、歇得久
+      home(); p.gu = { n: 1 }; e = moth(1, 0); g.ents.update(0.05, g); const tip0 = /走出地上那片紫/.test(g.msgText); run(GU.wind + 0.06); const t1 = box(), long = e.openT > GU.open * g.diff.openK * 1.5; g.guClear(); const shut = !(g.marks || []).some(m => m.o && m.o.seal === '惑' && !m.gone);
+      const missAt = () => { clearUi(); const m = moth(2, 0); g.ents.update(0.05, g); p.x = ox - 1; run(GU.wind + 0.06); p.x = ox; g.ents.remove(m); return [box(), g.msgText]; }; home(); p.gu = { n: 1, wound: 1 }; const m1 = missAt(), m2 = missAt(), tip2 = /蠱歇著翅.*皿/.test(m1[0]) && !/歇著翅/.test(m2[0]) && /粉落了空.*皿/.test(m2[1]);
+      ok('v0.9.226: the first time, the ground line says to step off the violet patch, a card explains the false names and the 皿, the moth rests longer, and the card closes when your eyes clear; a first miss brings a short card on how to take it apart, later ones only a line', tip0 && /字看錯了/.test(t1) && /皿/.test(t1) && long && shut && tip2, { tip0, tip2, t1: t1.slice(0, 120), openT: e.openT, shut }); p.gu = { n: 1, wound: 1, hit: 1, rest: 1 };
+      // 撲三回就飛走；稻草人四周不去；讀檔不罰
+      home(); e = moth(2, 0, { casts: GU.casts }); let gone = false; for (let k = 0; k < 160 && !gone; k++) { g.ents.update(0.05, g); gone = g.ents.list.indexOf(e) < 0; } const scare = w.scared; w.scared = (x, y) => x === ox + 3; const keep = !g.ents.canStand('蠱', ox + 3, oy, false) && g.ents.canStand('蠱', ox + 2, oy, false); w.scared = scare;
+      ok('v0.9.226: after three tries it flies away; it will not cross a scarecrow’s ground', gone && keep, { gone, keep });
+      { const R = g.renderer, k = R.cutRow('蠱'); let err = null; home(); p.guT = p.guMax = 6; for (const o of [{}, { wind: 0.6, windMax: 1.3 }, { openT: 1, openMax: 2 }]) moth(g.ents.list.length + 1, -1, Object.assign({ moveT: 99 }, o)); g.ents.add('狼', ox - 1, oy, { moveT: 99 }); g.fx.push({ type: 'split', below: true, ch: '蠱', rest: '蟲', x: ox, y: oy - 1, t: 1, dur: 2.4 }, { type: 'gudust', x: ox, y: oy, t: 0.3, dur: 1.1 }); try { R.draw(g, 0, performance.now() / 1000); } catch (x) { err = String(x); }
+        ok('v0.9.226: 皿 is cut off in the gap below 蟲; the moth flying, shaking and resting, the dust and the 惑 mark draw without errors', k >= 0.55 && k <= 0.75 && !err, { k, err }); }
+      ok('v0.9.226: the guide explains it in all three languages and the search finds it by “misread”', [['蠱', /看錯字.*走出那一片.*皿/], ['Gu moths', /misread.*step off the patch.*below/], ['蠱', /見まちがえ.*紫から出れば.*下/]].every(([k, re]) => [...document.querySelectorAll('#help li')].some(x => x.querySelector('b') && x.querySelector('b').textContent === k && re.test(x.textContent))) && (() => { const H = XIEYI.Help; H.setMode('search'); H.find('看錯字'); const i = H.zhIdx().title[H.norm('蠱')], on = i !== undefined && !H.items[i].el.classList.contains('nohit'); H.find(''); return on; })(), true);
+      g.ents.spawnCaps = caps; p.cour = keepCour; p.tut = keepTut; p.gu = keepGu; p.creatures = keepCr; p.atkT = keepSw; w.time = tl0; home(); }
     // 陷阱：配方；要有鋤；挖、蓋草、踩塌、困八息、命 −10、爬出來；虎太大；困著不撲
     const rc = G.RECIPES.find(r => r.id === 'trap'), recOk = !!rc && rc.out === '阱' && rc.need['竹'] === 3 && rc.need['麻'] === 1;
     const tx = ox + 1, ty = oy;
@@ -8676,7 +8720,7 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
         ok('v0.10.46: the gate opening, the root roads, the journal (plates walked), Houtu’s first words, the Qiongqi step, the Way to Survive and the bone tile all use the names instead of “the first plate”', !r.err && r.text && Object.values(r.text).every(Boolean), r.text || r);
       }
       { // v0.10.47（使用者：「跟著你的建議走」，DAILY〈一百九十八〉）檮杌：東北繫上才醒、告之則頑（同一樣兵器連打越打越頑）、舍之則嚚（不打就吼，懼）、斃了開往大幽的關、后土與噎鳴各說一回
-        let sack47 = null; const r = {}, keep47 = JSON.stringify(p.ch2), hat47 = JSON.stringify(p.worn['帽'] || null), was47 = g.under(), px47 = p.x, py47 = p.y, tools47 = p.tools, tool47 = p.tool, hp47 = p.hp, gateUndo = [];
+        const r = {}, keep47 = JSON.stringify(p.ch2), hat47 = JSON.stringify(p.worn['帽'] || null), was47 = g.under(), px47 = p.x, py47 = p.y, tools47 = p.tools, tool47 = p.tool, hp47 = p.hp, gateUndo = [];
         const close = () => { for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); if (!document.getElementById('read').classList.contains('hidden')) g.closeRead(); };
         const txt = () => g.talking ? document.getElementById('talk-text').textContent : '';
         const toasts = () => [...document.querySelectorAll('.toast')].map(t => t.textContent).join('｜'), clr = () => document.querySelectorAll('.toast').forEach(t => t.remove());
@@ -8684,7 +8728,7 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
         try {
           C.noCut = true; if (!was47) C.cross('back'); close(); clr();
           const B = g.world, E = C.backEnts, st = C.st(), L2 = C.lairOf(2);
-          for (const k of ['flip', 'end', 'winter', 'twSeen', 'twWanTip', 'twYinTip', 'named', 'namedDay', 'kinTold', 'trees']) delete st[k]; st.hv = 44;   // 前面的測試留下的識破、終局紀錄會讓后土說終局的那一句
+          for (const k of ['flip', 'end', 'winter', 'twSeen', 'twWanTip', 'twShakeTip', 'named', 'namedDay', 'kinTold', 'trees']) delete st[k]; st.hv = 44;   // 前面的測試留下的識破、終局紀錄會讓后土說終局的那一句
           st.nw = st.nw || g.day(); st.xiong = { qq: g.day() }; st.open = { '0-2': 1 }; st.knots = { NE: g.day() }; st.houtu = { gate: B.gates[0].id, met: 1, told: 1, heard: { NE: 1 }, qqTold: 1, trees: 0 }; st.knotTip = 1; st.root1 = st.root1 || g.day(); st.yeming = { job: 9, met: 1, yd: 2 };
           const gt = B.P.gates.find(t => t.a === 2 && t.b === 1); for (let y = gt.y - 3; y <= gt.y + 3; y++) for (let x = gt.x - 3; x <= gt.x + 3; x++) gateUndo.push([x, y, B.get(x, y)]);
           E.list = E.list.filter(e => e.type !== '檮杌');
@@ -8699,15 +8743,25 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
           const hp0 = e.hp; e.wan = { t: '刀', n: 0 }; const d1 = g.strike(e, e.x, e.y, 100, '劍').dmg, d2 = g.strike(e, e.x, e.y, 100, '劍').dmg; e.hp = hp0;
           r.wan = { ks: ks === '1,0.75,0.5,0.25,0.25,1', strike: d1 > 0 && Math.abs(d2 / d1 - 0.75) < 1e-3, tip: /告之則頑/.test(toasts()) };
           clr();
-          // 舍之則嚚：五息沒打到牠，鼓起喉嚨，一息多以後吼：六格內命 −、手上的兵器脫手落進兩三格外的小囊（v0.10.51；原本是懼）；撿回來照舊回具欄；六格外沒事
-          const blade = () => ({ n: '鎢鋼劍', c: 1, dur: 100 });
-          p.tools = [blade()]; p.tool = 0; p.x = p.rx = e.x + 2; p.y = p.ry = e.y; p.fearT = 0; p.lastHit = null; e.yin = null; e.yinCD = 0; e.idle = TW.yinIdle; X.etick(C, g, e, p, 2, 0.05); const wind = !!e.yin;
-          X.etick(C, g, e, p, 2, TW.yinWind + 0.1); const hit = !!p.lastHit, gone = p.tools.length === 0 && !(p.fearT > 0);
-          for (let dy = -6; dy <= 6 && !sack47; dy++) for (let dx = -6; dx <= 6; dx++) { const x = p.x + dx, y = p.y + dy; if (B.get(x, y) === '囊' && (B.bags.get(U.key(x, y)) || []).some(q => q.n === '鎢鋼劍')) { sack47 = [x, y]; break; } }
-          const thrown = !!sack47 && U.cheb(sack47[0], sack47[1], p.x, p.y) >= 2; if (sack47) g.pickBag({ x: sack47[0], y: sack47[1] }); const back = p.tools.some(q => q.n === '鎢鋼劍');
-          p.tools = [blade()]; p.tool = 0; p.x = p.rx = e.x + TW.yinR + 3; e.yinCD = 0; e.idle = TW.yinIdle; X.etick(C, g, e, p, TW.yinR + 3, 0.05); X.etick(C, g, e, p, TW.yinR + 3, TW.yinWind + 0.1); const farOk = p.tools.length === 1;
+          // 舍之則嚚：五息沒打到牠，鼓起喉嚨，一息多以後吼：六格內命 −、手上的兵器抖得握不住（v0.10.147；v0.10.51 起是脫手）：東西還在手裡、出不了手；連按 E 穩住；按住不放不算；六格外沒事
+          const blade = () => ({ n: '鎢鋼劍', c: 1, dur: 100 }), roar = (dd) => { e.yin = null; e.yinCD = 0; e.idle = TW.yinIdle; X.etick(C, g, e, p, dd, 0.05); const w0 = !!e.yin; X.etick(C, g, e, p, dd, TW.yinWind + 0.1); return w0; };
+          delete st.twShakeTip; p.shakeArm = null; p.tools = [blade()]; p.tool = 0; p.x = p.rx = e.x + 2; p.y = p.ry = e.y; p.fearT = 0; p.lastHit = null; const wind = roar(2);
+          const K = p.shakeArm, need = K && K.need, hit = !!p.lastHit, kept = p.tools.length === 1 && p.tools[0].n === '鎢鋼劍' && !(p.fearT > 0), tipS = /兵器在手裡抖/.test(toasts()) && /連按/.test(toasts());
+          p.fx = -1; p.fy = 0; e.hp = e.max; const hpS = e.hp, dur0 = p.tools[0].dur; g.msgText = ''; const block = g.afraid() && /抖/.test(g.msgText); for (let i = 0; i < 20; i++) g.pressGather(true); const holdNo = !!p.shakeArm && p.shakeArm.v === 0;
+          for (let i = 1; i < need; i++) g.pressGather(); const almost = !!p.shakeArm && p.shakeArm.v > 0.8 && e.hp === hpS && p.tools[0].dur === dur0; g.pressGather(); const steady = !p.shakeArm && /穩住了/.test(g.msgText) && !g.afraid() && p.tools.length === 1;
+          // 停手慢慢鬆、一直不按滿六息自己停；換一樣兵器躲不掉；手上空著只是耳朵響；離了紙背、倒下就沒了
+          p.x = p.rx = e.x + 2; roar(2); const second = !!p.shakeArm && /又吼了/.test(g.msgText); g.pressGather(); const v1 = p.shakeArm.v; g.world.time += 1; X.shakeTick(C, g, 1); const slack = p.shakeArm.v < v1; p.tools.push({ n: '鎢鋼刀', c: 1, dur: 100 }); p.tool = 1; const dodge = g.afraid(); e.idle = 3; X.etick(C, g, e, p, 2, 0.05); const calmIdle = e.idle === 0; for (let i = 0; i < 6; i++) X.shakeTick(C, g, 1); const self = !p.shakeArm && !g.afraid() && p.tools.length === 2;
+          p.tool = -1; p.tools = []; p.x = p.rx = e.x + 2; roar(2); const bare = !p.shakeArm && /耳朵/.test(g.msgText);
+          const needs = JSON.stringify(TW.shakeN) === '{"story":5,"easy":6,"normal":8,"hard":10}';
+          p.tools = [blade()]; p.tool = 0; p.x = p.rx = e.x + TW.yinR + 3; roar(TW.yinR + 3); const farOk = !p.shakeArm; p.x = p.rx = e.x + 2; X.shakeArm(C, g, p); p.dead = true; X.shakeTick(C, g, 0.1); p.dead = false; const deadOk = !p.shakeArm;
           e.idle = 0; C.takeK(e, '斧'); const reset = e.idle === 0;
-          r.yin = { wind, hit, gone, thrown, back, farOk, reset };
+          r.yin = { wind, hit, kept, tipS, block, holdNo, almost, steady, second, slack, dodge, calmIdle, self, bare, needs, farOk, deadOk, reset };
+          // v0.10.147 真的按鍵：鍵盤一下一下按才算，按住（連發）不算；畫面上寫的是哪顆鍵；三種語言的說明都寫連按、不再寫脫手
+          p.tools = [blade()]; p.tool = 0; p.x = p.rx = e.x + 2; p.y = p.ry = e.y; p.moveT = 0; g.action = null; g.keys.clear(); X.shakeArm(C, g, p); const key = (ty, rep) => window.dispatchEvent(new KeyboardEvent(ty, { code: 'KeyE', key: 'e', repeat: !!rep, bubbles: true, cancelable: true }));
+          key('keydown'); const k1 = p.shakeArm && p.shakeArm.v; for (let i = 0; i < 9; i++) key('keydown', true); const k2 = p.shakeArm && p.shakeArm.v; key('keyup'); for (let i = 1; i < 8; i++) { key('keydown'); key('keyup'); } const k3 = p.shakeArm; g.action = null; g.keys.clear();
+          X.shakeArm(C, g, p); g.renderer.draw(g, performance.now() / 1000); const drew = !!p.shakeArm; p.shakeArm = null;
+          { const en0 = CH2_HELP.ENTRIES.find(x => x.t[0] === '檮杌'), cd0 = CH2_CODEX.list.find(c => c.id === '檮杌'), all = en0.b.concat(en0.g, cd0.note, cd0.enNote, cd0.jaNote).join('｜');
+            r.keys = { one: k1 === 0.125, held: k2 === k1, done: !k3, lab: X.keyLab() === 'E', drew, texts: /連按/.test(en0.b[0]) && /again and again, fast/.test(en0.b[1]) && /連打/.test(en0.b[2]) && /連按/.test(en0.g[0]) && /fast/.test(en0.g[1]) && /連打/.test(en0.g[2]), noOld: !/脫手|flies|三格外|three tiles|飛んで|落とす/.test(all) }; }
           // 斃了：往大幽的關開了；后土說顓頊的不才子（不說是他父親）；噎鳴說斗柄穩了
           clr(); e.hp = 0; g.kill(e); const tk = toasts();
           r.kill = { gone: !X.alive(C, '檮杌'), tw: !!(st.xiong && st.xiong.tw), open: !!(st.open && st.open['2-1']) && C.plateOpen(B.knots.find(k => k.id === 'SW')), toast: /檮杌斃/.test(tk) && /關開了/.test(tk) && /大幽/.test(tk) };
@@ -8719,9 +8773,8 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
           r.docs = { help: !!help && /告之則頑/.test(help.b[0]) && /stubborn/.test(help.b[1]) && /頑/.test(help.b[2]) && !!help.g, sub: !!sub && sub.k.indexOf('檮杌') >= 0, card: !!card && /顓頊有不才子/.test(card.from) && !!card.enNote && !!card.jaNote, db: G.DB['檮杌'] && G.DB['檮杌'].en === 'Taowu' };
         } catch (err) { r.err = String(err && err.stack || err).slice(0, 300); }
         finally {
-          close(); clr(); p.fearT = 0;
+          close(); clr(); p.fearT = 0; p.shakeArm = null; p.dead = false;
           if (C.backEnts) C.backEnts.list = C.backEnts.list.filter(e => e.type !== '檮杌');
-          if (sack47 && C.back && C.back.get(sack47[0], sack47[1]) === '囊') { C.back.set(sack47[0], sack47[1], '白'); C.back.bags.delete(U.key(sack47[0], sack47[1])); }
           if (C.back) for (const [x, y, ch] of gateUndo) C.back.set(x, y, ch);
           if (!was47 && g.under()) C.cross('front');
           p.ch2 = JSON.parse(keep47); const h47 = JSON.parse(hat47); if (h47) p.worn['帽'] = h47; else delete p.worn['帽'];
@@ -8729,7 +8782,8 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
         }
         ok('v0.10.47 (user: “跟著你的建議走”): Taowu wakes in the hall at Xuanqiu’s tip once the northeast is tied — it says what it is (“told, it grew stubborn; left alone, it bawled”), shows on the boss bar, is the next step and on the map; Yeming says the Dipper’s handle trembles; the gate to Dayou stays shut', !r.err && r.wake && Object.values(r.wake).every(Boolean), r.wake || r);
         ok('v0.10.47: told, it grows stubborn — the same weapon does 100%, 75%, 50%, then 25%; switching weapons starts over; strike() applies it', !r.err && r.wan && Object.values(r.wan).every(Boolean), r.wan || r);
-        ok('v0.10.47 (v0.10.51 user: “照你寫的改吧”): left alone, it bawls — five seconds unhit, its throat swells, then it roars: within six tiles you are hurt and the weapon in your hand flies into a small bag two or three tiles off (picked up, it goes back on your tool bar; it used to be fear, like the 蠱雕’s cry), further away nothing; hitting it resets the count', !r.err && r.yin && Object.values(r.yin).every(Boolean), r.yin || r);
+        ok('v0.10.147 (user: “吼叫後兵器在玩家手裡抖動 玩家必須按鍵……連續快速按才能避免抖動 因為兵器掉了比較難拾起來”): left alone, Taowu bawls — within six tiles you are hurt and the weapon shakes in your hand but never leaves it: no strike until you steady it by tapping the Take key (5, 6, 8 or 10 taps by difficulty), it slackens when you stop, changing weapon does not dodge it, it ends by itself after six seconds; bare hands only ring your ears; six tiles off, or dead, nothing; hitting Taowu resets the count', !r.err && r.yin && Object.values(r.yin).every(Boolean), r.yin || r);
+        ok('v0.10.147: a real key press counts once, holding the key down does not; the key drawn over your head is the one to tap; the Way to Survive and the bestiary say so in Chinese, English and Japanese, and no longer say the weapon flies off', !r.err && r.keys && Object.values(r.keys).every(Boolean), r.keys || r);
         ok('v0.10.47: slain, the gate to Dayou opens; Houtu speaks of Zhuanxu’s worthless son and of Gonggong fighting Zhuanxu without saying whose son he is; Yeming says the year has steadied; it has a Way to Survive entry and a bestiary card', !r.err && r.kill && Object.values(r.kill).every(Boolean) && r.talk && Object.values(r.talk).every(Boolean) && r.docs && Object.values(r.docs).every(Boolean), { kill: r.kill, talk: r.talk, docs: r.docs, err: r.err });
       }
       { // v0.10.51（使用者：「接著做饕餮」；招式不跟兩章重複，〈二百零二〉三）饕餮：大幽繫了一角才醒、刀兵傷不了、饑三段、照手上的東西咬（害及其身／吞／叼走）、命不回滿、斃了吐還、后土與噎鳴各說一回
@@ -10966,7 +11020,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false;
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false;
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
         const ov = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, ctr = (x, y) => { const t = g.tileRect(x, y); return [t.left + t.size / 2, t.top + t.size / 2]; };
         const atScr = (x, y) => (RO.on() ? document.elementFromPoint(innerWidth - y, x) : document.elementFromPoint(x, y));   // 版面座標 → 螢幕上的那一點
@@ -11016,7 +11070,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false;
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false;
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
         const me = () => { const t = g.meRect(); return [t.left + t.size / 2, t.top + t.size / 2]; }, tk = document.getElementById('talk'), tx = document.getElementById('talk-text'), pn = () => V(document.querySelector('#talk > .panel'));
         const close = () => { const t = g.talking; if (!t) return; t.choices = t.choices.map(c => Object.assign({}, c, { fn: null, off: false })); g.talkPick('last'); };
@@ -11071,7 +11125,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, C = g.ch2, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)); if (!C || !C.startFlip) return { skip: true };
-        g.world.fogP = 0; g.world.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; C.mode = 'full';
+        g.world.fogP = 0; g.world.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; C.mode = 'full';
         C.noCut = true; if (!C.crack()) g.tearCrack(); const o = C.riftO(); if (!g.under()) C.switchTo('back', o.x, o.y + 1);
         const st = C.st(); for (const k of ['flip', 'end', 'winter']) delete st[k]; st.nw = st.nw || g.day(); st.knots = { NE: 1, SW: 1, SE: 1 }; C.applyKnots(); C.startFlip(); st.flip.waveT = 1e9;
         for (let i = 0; i < 6 && g.talking; i++) g.talkPick(g.talking.choices.length - 1); C.flipTxt = ''; C.flipFitKey = ''; C.flipBar(); await sleep(150); C.flipFitKey = ''; C.flipBar(); await sleep(60);
@@ -11095,7 +11149,7 @@ try {
         if (!C || !C.askCrack) return { skip: true };
         C.mode = 'full';   // 后土、噎鳴只在整章才有（Steam；v0.10.35）：正式服的網頁版預設只到第一段，這裡照整章量（同 v0.10.66 的作法）
         p.bosses = Object.assign({}, p.bosses, { '共工': { day: 1 } });   // v0.10.118（同第一章 v0.9.202 那一項）：縫是斃了共工才撕開的，照那時的樣子量——還沒斃共工，3600 的紙上不周山的風在等的那三成息裡就把人推出地界，問答貼不到縫上
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (window.CH2_GUIDE) CH2_GUIDE.off = true;
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (window.CH2_GUIDE) CH2_GUIDE.off = true;
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
         const ctr = (x, y) => { const t = g.tileRect(x, y); return [t.left + t.size / 2, t.top + t.size / 2]; }, me = () => ctr(p.rx, p.ry), tk = document.getElementById('talk'), tx = document.getElementById('talk-text'), pn = () => V(document.querySelector('#talk > .panel'));
         const close = () => { const t = g.talking; if (!t) return; t.choices = t.choices.map(q => Object.assign({}, q, { fn: null, off: false })); g.talkPick('last'); };
@@ -11131,7 +11185,7 @@ try {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
         { const t0 = performance.now(); while (!(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent || '')) && performance.now() - t0 < 7000) await sleep(100); }   // v0.9.194 補穩：開局五息後浮起的「聽說島上有一座塔」先等它出來（下面清掉）——它若在量的那幾息裡才浮起，整疊紙籤被推開，量到的像紙籤自己跑了
         g.ziWrote = () => { }; g.xing = () => { };   // v0.10.138 補穩：開局的人站在樹旁幾息會寫成「休」，機器慢時那張紙籤剛好在量的時候浮起，把原本那張往上推
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false;
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false;
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1;
         const ov = (a, b) => Math.round(Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)));
         const boxOf = (id) => { const pn = document.querySelector('#' + id + ' > .panel'), a = V(pn), hh = pn.querySelector(':scope > h2'), b = hh ? V(hh) : a; return { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }; };
@@ -11172,7 +11226,7 @@ try {
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, C = g.ch2, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
         if (!C || !C.askCrack) return { skip: true };
-        C.mode = 'full'; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (window.CH2_GUIDE) CH2_GUIDE.off = true;
+        C.mode = 'full'; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (window.CH2_GUIDE) CH2_GUIDE.off = true;
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1;
         const ov = (a, b) => Math.round(Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)));
         const boxOf = (id) => { const pn = document.querySelector('#' + id + ' > .panel'), a = V(pn), hh = pn.querySelector(':scope > h2'), b = hh ? V(hh) : a; return { left: Math.min(a.left, b.left), top: Math.min(a.top, b.top), right: Math.max(a.right, b.right), bottom: Math.max(a.bottom, b.bottom) }; };
@@ -11205,7 +11259,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false;
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false;
         const tk = document.getElementById('talk'), close = () => { const t = g.talking; if (!t) return; t.choices = t.choices.map(q => Object.assign({}, q, { fn: null, off: false })); g.talkPick('last'); };
         const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); };
         g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); clr(); await frame();
@@ -11232,7 +11286,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); await frame();
         const long = EN.lang === 'en' ? 'Gather wood, cotton and pebbles; lay bricks, make a bed, grind a sword. From night 12 the wraiths come: have torches ready.' : '取木、取棉、取石子；砌磚、造床、磨劍。第 12 夜起有魄，備好火把。不知道做什麼，按 I 或點正上方的「下一步」。';
         const pads = ['tp-stick', 'tp-btns'].filter(id => { const e = document.getElementById(id); return e && e.getClientRects().length; }).length;
@@ -11251,7 +11305,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const pts = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true);
         const ap = document.getElementById('achpops'); if (ap) ap.innerHTML = ''; g.achQ.length = 0; g.achShowing = false; document.getElementById('toasts').innerHTML = ''; await frame();
         const deer = g.ents.add('鹿', p.x + 4, p.y - 2, { moveT: 1e9, calm: 99 });
@@ -11278,7 +11332,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14); g.saw = () => {};   // v0.9.204 補穩：量的十幾秒裡新生的獸第一次被看見會自己跳初見名籤，佔了位置、題字讓到觸控鈕底下（第一章 v0.9.204 第四輪 568×320 英文 4 處、最多 6.8%）；這一頁量完就關，不還原
         const clr = () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); };
         for (let i = 0; i < 90 && !(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent)) && performance.now() < 9000; i++) await sleep(100);   // 開局五息後自己跳的「聽說島上有一座塔」先等它跳過再量：量到一半插進來，最小的手機上題字讓它、被擠到觸控鈕底下（正式庫 v0.10.115 上線時第二輪抓到，568×320 英文 5 處、最多 6.8%）
@@ -11307,7 +11361,7 @@ try {
     await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
     const r = await pg.evaluate(async () => {
       const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), f2 = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(() => f())));
-      w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+      w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
       g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12);
       const clear = async () => { for (const m of g.marks || []) m.el.remove(); g.marks = []; g.markWait = []; g.tickMarks(true); const ap = document.getElementById('achpops'); if (ap) ap.innerHTML = ''; g.achQ.length = 0; g.achShowing = false; document.getElementById('toasts').innerHTML = ''; await f2(); };
       const pads = window.__pads; pads[0] = { id: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)', index: 0, mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] };
@@ -11403,7 +11457,7 @@ try {
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), RO = window.XIEYI_ROT, V = (e) => RO.rect(e);
         { const t0 = performance.now(); while (!(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent || '')) && performance.now() - t0 < 7000) await sleep(100); }   // v0.9.194 補穩：開局五息後浮起的「聽說島上有一座塔」先等它出來（下面清掉）——它若在量的那幾息裡才浮起，整疊紙籤被推開，量到的像紙籤自己跑了
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';
         g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14); for (let dy = -6; dy <= 6; dy++) for (let dx = -8; dx <= 8; dx++) w.set(p.x + dx, p.y + dy, '草');
         const beast = g.ents.add('鹿', p.x + 3, p.y - 2, { moveT: 99, calm: 99 }), en = EN.lang === 'en';
@@ -11435,7 +11489,7 @@ try {
     await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
     const r = await pg.evaluate(async () => {
       const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms));
-      w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+      w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
       for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';
       g.toast('Youdu', 'The back of the paper. Here it is always night: all you can see is what your lamp lights.', 9000, { k: 'event', at: { x: p.x, y: p.y }, seal: '幽都' }); await sleep(500);
       const m = g.marks.find(q => q.k === 'event'), pr = g.achProbe('DAWN'), probeGone = !document.querySelector('#achpops .achpop');
@@ -11461,7 +11515,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms));
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         for (const m of g.marks || []) m.el.remove(); g.marks = []; p.evLog = [];
         const en = EN.lang === 'en', title = en ? 'Grain rains from heaven' : '天雨粟，鬼夜哭';
         const long = en ? 'With a child under the roof, the first of the Zi folk walks out of the dictionary. Grain falls from the sky, and no wraith comes out tonight. Face him and press E to talk.' : '屋頂底下有了子，第一個字民走出了字典。天上落下一陣穀，這一夜魄都不出來。面向他按 E 說話。';
@@ -11486,7 +11540,7 @@ try {
       const r = await pg.evaluate(async (dir) => {
         const g = XIEYI.game, p = g.player, w = g.world, sleep = (ms) => new Promise(f => setTimeout(f, ms)), V = (e) => XIEYI_ROT.rect(e);
         { const t0 = performance.now(); while (!(g.marks || []).some(m => /塔|tower/i.test(m.el.textContent || '')) && performance.now() - t0 < 7000) await sleep(100); }   // 開局五息後浮起的「聽說島上有一座塔」先等它出來（下面清掉）
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         for (const m of g.marks || []) m.el.remove(); g.marks = []; g.slipAt = null; g.tickMarks(true); g.achQ.length = 0; g.achShowing = false; document.getElementById('achpops').innerHTML = '';
         const hl = g.markHud(performance.now() + 1e6), split = !hl.some(q => q.sel === '#bottom') && ['#toolbar', '#bagbar'].every(s => hl.some(q => q.sel === s && q.tap));
         g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 14); for (let dy = -6; dy <= 6; dy++) for (let dx = -8; dx <= 8; dx++) w.set(p.x + dx, p.y + dy, '草');
@@ -11512,7 +11566,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
         const me = () => { const t = g.meRect(); return [t.left + t.size / 2, t.top + t.size / 2]; };
         g.ents.list = g.ents.list.filter(e => Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)) > 12); await frame();
@@ -11544,7 +11598,7 @@ try {
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async (pad) => {
         const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f())), f2 = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(() => f())));
-        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         const [W, H] = RO.size(), V = (e) => RO.rect(e), inScr = (b) => b.width > 1 && b.left >= -1 && b.top >= -1 && b.right <= W + 1 && b.bottom <= H + 1, has = (b, x, y) => x > b.left && x < b.right && y > b.top && y < b.bottom;
         const me = () => { const t = g.meRect(); return [t.left + t.size / 2, t.top + t.size / 2]; }, kd = (code) => window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
         const norm = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ''); };
@@ -11653,7 +11707,7 @@ try {
       for (const id of ['btn-help', 'btn-ach', 'btn-lhb', 'btn-saves', 'btn-pad']) { const ok = await pg.evaluate((id) => { const e = document.getElementById(id); if (!e || !e.getClientRects().length) return false; e.click(); return true; }, id); if (!ok) continue; await pg.waitForTimeout(350); await take('start:' + id);
         await pg.evaluate(() => { for (const id of ['help', 'achpanel', 'lhbpanel', 'savepanel', 'padset']) { const e = document.getElementById(id); if (e) e.classList.add('hidden'); } }); }
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(500);
-      await pg.evaluate(() => { const g = XIEYI.game, w = g.world, p = g.player; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+      await pg.evaluate(() => { const g = XIEYI.game, w = g.world, p = g.player; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         p.places = p.places || {}; for (const pl of w.places.slice().sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 6)) { pl.seen = true; p.places[pl.id] = 2; }
         for (let dx = -40; dx <= 40; dx++) for (let dy = -40; dy <= 40; dy++) if (w.see) w.see(p.x + dx, p.y + dy); });
       await pg.waitForTimeout(400); await take('hud');
@@ -11687,7 +11741,7 @@ try {
       await pg.addInitScript(([lang]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [lang]);
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
-        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         p.bag = [{ n: '木', c: 12 }, { n: '石', c: 7 }]; p.hpMax = 115; p.hold = [{ n: '孤帆', c: 1, ship: { hp: 100 } }]; g.holdSig = null; g.hudSig = null; g.bagSig = null;
         g.toast('拾得', '木 ×3'); g.toast('鹿', '', 9000, { k: 'meet', at: { x: p.x + 3, y: p.y - 1 }, lab: '初見' }); g.toast('已存檔', '第一格', 6000, { k: 'sys' }); g.achPop('DAWN');
         await new Promise(res => setTimeout(res, 700)); if (g.buildHold) g.buildHold();
@@ -11706,7 +11760,7 @@ try {
       await pg.addInitScript(([lang]) => { try { localStorage.setItem('xieyi.lang', lang); localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } }, [lang]);
       await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.meRect && XIEYI.game.meRect(), null, { timeout: 15000 }); await pg.waitForTimeout(400);
       const r = await pg.evaluate(async () => {
-        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+        const g = XIEYI.game, p = g.player, w = g.world, RO = window.XIEYI_ROT; w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         for (const m of (g.marks || []).slice()) g.unmark(m, true); await new Promise(res => setTimeout(res, 450));
         g.toast(tr('墨畫蒼生', 'InkWild'), tr('取木、取棉、取石子；砌磚、造床、磨劍。第 12 夜起有魄，備好火把。不知道做什麼，點正上方的「下一步」。', 'Gather wood, cotton and pebbles; lay bricks, build a bed, grind a sword. Wraiths come from night 12 — have torches ready. When you don’t know what to do, tap “Next step” at the top.'), 9000);
         g.toast('拾得', '木 ×3', 9000); g.toast('鹿', '', 9000, { k: 'meet', at: { x: p.x + 3, y: p.y - 1 }, lab: '初見' });
@@ -11925,7 +11979,7 @@ try {
     const fit130 = async (w, h, touch, lang) => { const { c, pg } = await tsOpen(w, h, touch, 130, lang);
       const r = await pg.evaluate(async () => {
         const g = XIEYI.game, p = g.player, RO = window.XIEYI_ROT, sleep = (ms) => new Promise(f => setTimeout(f, ms)), frame = () => new Promise(f => requestAnimationFrame(() => f()));
-        g.world.fogP = 0; g.world.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; await document.fonts.ready;
+        g.world.fogP = 0; g.world.fogStep = 1e9; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; await document.fonts.ready;
         document.querySelectorAll('.toast').forEach(e => e.remove()); const tu = document.getElementById('tut'); if (tu) tu.classList.add('hidden'); if (window.TOUCH) TOUCH.tick(); await sleep(400);
         const [W, H] = RO.size(), vis = (el) => !!el && el.getClientRects().length > 0 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden', rect = (el) => { const q = RO.rect(el); return [q.left, q.top, q.right, q.bottom]; };
         const P = [], add = (k, el) => { if (vis(el)) { const q = rect(el); if (q[2] - q[0] > 1) P.push([k, q]); } };
@@ -12063,7 +12117,7 @@ try {
     await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && XIEYI.game.ch2 && window.FIT && window.TOUCH, null, { timeout: 15000 }); await pg.waitForTimeout(600);
     const r = await pg.evaluate(async () => {
       const g = XIEYI.game, p = g.player, C = g.ch2, w = g.world, cx = p.x - 3, cy = p.y, sleep = (ms) => new Promise(res => setTimeout(res, ms));
-      g.world.fogP = 0; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; document.querySelectorAll('.toast').forEach(e => e.remove());
+      g.world.fogP = 0; g.warnEnabled = false; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; document.querySelectorAll('.toast').forEach(e => e.remove());
       const R = window.XIEYI_ROT, rect = (el) => { const q = R.rect(el); return [q.left, q.top, q.right, q.bottom]; };
       for (let y = cy - 9; y <= cy + 9; y++) for (let x = cx - 9; x <= cx + 14; x++) w.set(x, y, '草');
       w.set(cx + 3, cy, '碑'); p.gongStele = { x: cx + 3, y: cy }; p.key2 = { day: g.day() }; p.ch2 = {}; p.crack = undefined; C.crackT = 0; C.tick(0.1);
@@ -12373,7 +12427,7 @@ try {
     await pg.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); localStorage.setItem('xieyi.rushTold', '1'); } catch (e) { } });
     const BAG = [{ n: '果', c: 2 }, { n: '肉', c: 3 }, { n: '木', c: 6 }, { n: '石', c: 4 }, { n: '孤帆', c: 1 }, { n: '草', c: 5 }, { n: '土', c: 2 }];
     const boot = async () => { await pg.goto(base + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && XIEYI.game.renderer && window.XIEYI_LAYOUT, null, { timeout: 15000 }); await pg.waitForTimeout(700);
-      await pg.evaluate((bag) => { const g = XIEYI.game, p = g.player; g.warnEnabled = false; g.world.fogP = 0; g.world.fogStep = 1e9; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; if (g.paused) g.togglePause();
+      await pg.evaluate((bag) => { const g = XIEYI.game, p = g.player; g.warnEnabled = false; g.world.fogP = 0; g.world.fogStep = 1e9; g.ents.seaP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; if (g.paused) g.togglePause();
         p.bag = bag.map(s => Object.assign({}, s)); p.sel = 2; g.barSig = ''; g.buildBag(); }, BAG); await pg.waitForTimeout(150); };
     const snap = () => pg.evaluate(() => {
       const b = document.getElementById('bagbar'), r = b.getBoundingClientRect(), sl = [...b.querySelectorAll('.slot')].map(e => { const q = e.getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, w: q.width, n: e.textContent, wide: e.classList.contains('wide') }; });
@@ -12999,7 +13053,7 @@ try {
   const pg = await browser.newPage({ viewport: { width: 1280, height: 720 } }); pg.on('pageerror', e => errors.push(String(e.stack || e).slice(0, 300)));
   const b0 = url.replace(/\?.*$/, ''); await pg.goto(b0 + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 15000 });
   const r = await pg.evaluate(async () => {
-    const g = XIEYI.game, p = g.player, w = g.world, E = g.ents, out = {}, H = XIEYI.Game.hookText; g.warnEnabled = false; w.fogP = 0; w.fogStep = 1e9; g.scoutOn = false; g.hatEveOn = false; if (g.naming) g.nameOk(0); if (g.warnOpen) g.closeWarn();
+    const g = XIEYI.game, p = g.player, w = g.world, E = g.ents, out = {}, H = XIEYI.Game.hookText; g.warnEnabled = false; w.fogP = 0; w.fogStep = 1e9; g.scoutOn = false; g.guOn = false; g.hatEveOn = false; if (g.naming) g.nameOk(0); if (g.warnOpen) g.closeWarn();
     g.paused = true; E.list = []; const card = (id) => g.nextSteps().find(o => o.id === id), home = [p.x, p.y], cour0 = p.cour;
     p.tools = [{ n: '石鎬', c: 1, dur: 50 }, { n: '石斧', c: 1, dur: 50 }]; p.food = 90; w.stoves.set('1,1', 9); w.lamps.add('0,0');
     const hut = card('hut'), pl = card('place'), co = card('cour'), near = w.places.filter(o => o.effect !== 'end').sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
@@ -13026,7 +13080,7 @@ try {
     const g = XIEYI.game, p = g.player, w = g.world, E = g.ents, out = {}, D = XIEYI.DAY; if (g.userPaused) g.togglePause(); g.paused = true; g.toast0 = g.toast; const said = []; g.toast = function (t, b, m, o) { said.push(t); return this.toast0(t, b, m, o); };
     const caps = E.spawnCaps, sc = g.snowCalm; E.spawnCaps = () => ({}); g.snowCalm = () => false; w.precipOff = 1; g.scoutOn = true; p.scout = null; p.bed = null; const clr = () => { E.list = []; p.scout = null; g.scoutAcc = 0; said.length = 0; };
     const at = (d, h) => { w.time = (d - 1 + h) * D; }, eve = () => g.duskT() + 0.04; const due = (d, h) => { clr(); at(d, h === undefined ? eve() : h); return g.scoutDue(); };
-    out.nights = [1, 2, 3, 4, g.diff.ghost - 2, g.diff.ghost - 1, g.diff.ghost].map(d => due(d)); out.dawn = due(4, 0.05); g.scoutOn = false; out.off = due(3); g.scoutOn = true; g.snowCalm = () => true; out.snow = due(3); g.snowCalm = () => false; p.sailing = 1; out.sea = due(3); p.sailing = null; out.sea = out.sea || false;
+    out.nights = [1, 2, 3, 4, g.diff.ghost - 2, g.diff.ghost - 1, g.diff.ghost].map(d => due(d)); out.dawn = due(4, 0.05); g.scoutOn = false; g.guOn = false; out.off = due(3); g.scoutOn = true; g.snowCalm = () => true; out.snow = due(3); g.snowCalm = () => false; p.sailing = 1; out.sea = due(3); p.sailing = null; out.sea = out.sea || false;
     const cells = []; for (let y = p.y - 4; y <= p.y + 4; y++) for (let x = p.x - 12; x <= p.x + 12; x++) { cells.push([x, y, w.get(x, y)]); if (x !== p.x || y !== p.y) w.set(x, y, '草'); }
     at(3, eve()); clr(); const tick = (n) => { for (let i = 0; i < n; i++) g.update(0.1); }; g.paused = false; p.bag = []; p.sel = 0; g.buildBag(); p.san = 80; const san0 = p.san; tick(14); const e = E.list.find(o => o.type === '魄'); out.come = !!e && e.scout === true && p.scout.st === 'here' && E.list.filter(o => o.type === '魄').length === 1; out.from = e && Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)); out.side = e && Math.abs(e.y - p.y) <= 3;
     tick(70); out.stay = e && Math.max(Math.abs(e.x - p.x), Math.abs(e.y - p.y)); out.calm = Math.abs(p.san - san0) < 3 && !E.ghostNear(p.x, p.y, 8) && E.ghostNear(p.x, p.y, 8, true) && !(p.snuffT > 0);
@@ -13049,7 +13103,7 @@ try {
     const pads = [null, null, null, null]; Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
     window.__bt = (k, d) => { const b = pads[0].buttons[k]; b.pressed = d; b.value = d ? 1 : 0; };
     window.__plug = () => { pads[0] = { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] }; }; });
-  const b0 = url.replace(/\?.*$/, ''), boot = async (q) => { await pg.goto(b0 + q, { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 20000 }); await pg.evaluate(() => { const g = XIEYI.game; g.warnEnabled = false; g.scoutOn = false; g.world.fogP = 0; if (g.naming) g.nameOk(0); }); };
+  const b0 = url.replace(/\?.*$/, ''), boot = async (q) => { await pg.goto(b0 + q, { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 20000 }); await pg.evaluate(() => { const g = XIEYI.game; g.warnEnabled = false; g.scoutOn = false; g.guOn = false; g.world.fogP = 0; if (g.naming) g.nameOk(0); }); };
   await boot('?autostart=1&over=1&seed=7');
   const a = await pg.evaluate(async () => {
     const g = XIEYI.game, out = {}, $ = (id) => document.getElementById(id), AC0 = window.AudioContext, keep = { ctx: SFX.ctx, out: SFX.out, volNode: SFX.volNode, ambOut: SFX.ambOut, muted: SFX.muted }; out.def = [SFX.getVol(), localStorage.getItem('xieyi.sfx')];
@@ -13099,7 +13153,7 @@ try {
   const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await c.newPage(); pg.on('pageerror', e => errors.push('v0.10.146: ' + String(e.stack || e).slice(0, 300)));
   await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.CH2_END && window.END_MUSIC, null, { timeout: 20000 });
   const r = await pg.evaluate(async () => {
-    const g = XIEYI.game, out = {}, AC0 = window.AudioContext; g.warnEnabled = false; g.scoutOn = false; g.world.fogP = 0; if (g.naming) g.nameOk(0); g.paused = true; g.musicOn = false; g.ambOn = false;
+    const g = XIEYI.game, out = {}, AC0 = window.AudioContext; g.warnEnabled = false; g.scoutOn = false; g.guOn = false; g.world.fogP = 0; if (g.naming) g.nameOk(0); g.paused = true; g.musicOn = false; g.ambOn = false;
     const loud = async (vol, fn) => { let oc; window.AudioContext = function () { return (oc = new OfflineAudioContext(2, 22050 * 3, 22050)); }; SFX.ctx = null; SFX.muted = false; SFX.vol = vol; SFX.init(); oc.resume = () => Promise.resolve(); fn(); const d = (await oc.startRendering()).getChannelData(0); let e = 0; for (const v of d) e += v * v; return Math.sqrt(e / d.length); };
     out.fight = [await loud(100, () => FIGHT_MUSIC.want('boss')), 0]; FIGHT_MUSIC.stop(0.01); out.fight[1] = await loud(0, () => FIGHT_MUSIC.want('boss')); FIGHT_MUSIC.stop(0.01);
     out.end = [await loud(100, () => END_MUSIC.game('duan', 3)), 0]; END_MUSIC.stopAll(0); out.end[1] = await loud(0, () => END_MUSIC.game('duan', 3)); END_MUSIC.stopAll(0);

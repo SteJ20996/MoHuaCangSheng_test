@@ -56,10 +56,10 @@ export default [
     setup() { const u = window.__u, L = u.C.lairOf(0); u.at('nw'); Object.assign(u.st, { qqSeen: 1, clawTip: 1, qqLeapTip: 1, qqHeadTip: 1 }); const at = u.free(L.x, L.y + 1); u.to(at[0], at[1]);
       const e = u.e = u.add('窮奇', at[0] + 3, at[1] - 2, { hp: 1320, max: 1950, boss2: true, awake: true, home: [L.x, L.y], headCD: 99, leapCD: 99, fx: -1, fy: 0 }); window.__c.faceTo(e); e.leap = { t: 1.15, fromX: e.x, fromY: e.y }; },
     frame() { const u = window.__u; u.only([u.e]); }, frames: 22 },
-  { name: '06-taowu', seed2: 4, warm: 0.3, vit: { food: 70, warm: 46, sta: 62, san: 64, hp: 0.64 },   // 檮杌一吼，手上的劍脫手
-    setup() { const u = window.__u, L = u.C.lairOf(2); u.at('ne'); Object.assign(u.st, { twSeen: 1, twWanTip: 1, twYinTip: 1 }); const at = u.free(L.x, L.y + 1); u.to(at[0], at[1]);
+  { name: '06-taowu', seed2: 4, warm: 0.3, vit: { food: 70, warm: 46, sta: 62, san: 64, hp: 0.64 },   // 檮杌一吼，手上的劍抖得握不住（v0.10.147）
+    setup() { const u = window.__u, L = u.C.lairOf(2); u.at('ne'); Object.assign(u.st, { twSeen: 1, twWanTip: 1, twShakeTip: 1 }); const at = u.free(L.x, L.y + 1); u.to(at[0], at[1]);
       const e = u.e = u.add('檮杌', at[0] - 3, at[1] - 1, { hp: 1710, max: 2340, boss2: true, awake: true, home: [L.x, L.y], idle: 0, yinCD: 99, fx: 1, fy: 0 }); window.__c.faceTo(e); e.yin = { t: 0.9 }; },
-    frame() { const u = window.__u; u.only([u.e]); }, frames: 60, until: () => !window.__u.e.yin, after: 5 },
+    frame() { const u = window.__u; u.only([u.e]); }, frames: 60, until: () => !window.__u.e.yin, after: 12 },
   { name: '07-taotie', seed2: 5, warm: 0.2, vit: { food: 66, warm: 45, sta: 66, san: 60, hp: 0.58 },   // 饕餮：一顆卡在骨縫裡的頭，越餓咬得越遠（停在張口那一刻，不演怎麼破）
     setup() { const u = window.__u, L = u.C.lairOf(1); u.at('se'); Object.assign(u.st, { ttSeen: 1, ttSpitTip: 1, ttFoodTip: 1, ttHardTip: 1, ttHarm: 1 }); const at = u.free(L.x + 1, L.y + 2); u.to(at[0], at[1]);
       const e = u.e = u.add('饕餮', at[0] - 2, at[1] - 1, { hp: 1980, max: 3120, boss2: true, awake: true, home: [L.x, L.y], biteCD: 99, hu: 86, fx: 1, fy: 0 }); window.__c.faceTo(e); e.bite = { t: 1.3, r: 3 }; },

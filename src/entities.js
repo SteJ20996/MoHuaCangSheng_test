@@ -7,8 +7,8 @@
   const N4 = [[0, -1], [-1, 0], [1, 0], [0, 1]];
   const CAT_ROAM = 5, CAT_LOST = 24;   // 狸（v0.9.19）：守田的在家方圓五格裡轉；跟著人的離了二十四格就自己找來
   const SPARROW_SEEK = 0.3, SPARROW_PECK = 0.05;   // 雀（v0.9.21）：每回想一想，三成去找附近的田；落在田上每停一回，五分機會啄一口
-  const SCARED = '虎豹狼蛇蛛蟾豬';         // 稻草人擋得住的（野豬也怕；野牛不怕）
-  const CORNER_FREE = '魄鷹雕畢';   // 牆角擋不住的（v0.9.62）：魄穿得過磚，鷹、蠱雕、畢方從上面過
+  const SCARED = '虎豹狼蛇蛛蟾豬蠱';         // 稻草人擋得住的（野豬也怕；野牛不怕）
+  const CORNER_FREE = '魄鷹雕畢蠱';   // 牆角擋不住的（v0.9.62）：魄穿得過磚，鷹、蠱雕、畢方從上面過
   const HOSTILE = '虎豹狼蛇蛛蟾豬牛';       // 敵對獸：攻擊間隔放慢四分之一
   // 獸的預警（v0.9.24 使用者定）：撲之前字縮一成五、發紅這麼多息；這段時間裡人換了一格，這一撲就撲空
   const POUNCE_WARN = { '虎': 0.4, '豹': 0.3, '狼': 0.3, '豬': 0.35, '牛': 0.4 };
@@ -16,6 +16,10 @@
   const OPEN_T = { '虎': 1.1, '豹': 1, '狼': 1, '豬': 1.2 };
   const TIGER = { again: 4, up: 0.8, keep: 12, ring: 1.4 }, OPEN_UP = 0.6;   // 虎打起來以後（keep 息內挨過打）貼著人繞（離 ring 格上下）、隔 again 息再撲，挨打不推遲；撲空爬起來隔 up 息就撲。別的獸爬起來隔 OPEN_UP 息
   // 陷阱（v0.9.24 使用者定）：踩上蓋了草的阱（穽）掉下去，困 TRAP_T 息、命 −TRAP_DMG；虎、野牛、魔王太大，掉不進去
+  // 蠱（v0.9.226 使用者定，docs/DAILY.md〈三百零二〉）：不咬人，只叫人看錯字。《左傳·昭公元年》「淫溺惑亂之所生也。於文，皿蟲為蠱。穀之飛亦為蠱」
+  //   飛到人 r 格內停下來抖翅 wind 息，抖完撲一把粉：還在 r 格內就中（遊戲端的 guCast），走出去就落空；抖翅時挨一下就散了，撲不成。撲完、被打斷都要歇翅 open 息（破綻，拆字照 game.js 的 SPLIT）；
+  //   隔 gap 息再來，撲過 casts 回或來了 stay 息就飛走
+  const GU = { step: 0.3, r: 2, wind: 1.3, open: 1.8, gap: [6, 9], casts: 3, stay: 70 };
   const TRAPPABLE = '鹿豬狼豹', TRAP_T = 8, TRAP_DMG = 10;
   const FOREST = '林森竹';
   // 彈弓挑釁（v0.5.2）：被石子打過的獸 provoked 秒內，到玩家 PROVOKE_R 格內就直撲過來（不管光、稻草人嚇不嚇、晝夜），一步 CHARGE_STEP 秒
@@ -28,9 +32,9 @@
   // 惹惱的野牛記仇比別的獸遠（十八格、三十息），擋在路上的人造磚、門、窗與墟（村裡的殘垣也算）都撞，一下隔 RAM_GAP 息；耐久在 world.js 的 WALL_HP
   const FISH_RATE = 1.8, EAGLE_RATE = 1.25;   // 魚出現得多八成、鷹多兩成五（v0.6.10 使用者定）：附近的上限與刷新的機會一起放大
   // 逍遙（v0.9.71 使用者定）：這幾種野獸不先動手——沒被惹（挨打、挨石子）就閒晃，惹了照常撲，RILE_CALM 息或人走出 RILE_GIVEUP 格消氣；魔王、神獸、共工、影子照舊
-  const PEACE_BEASTS = '虎豹狼蛇豬蛛', PEACE_HOME = { 虎: '森林', 豹: '森林', 蛇: '草木', 豬: '林竹草' };
+  const PEACE_BEASTS = '虎豹狼蛇豬蛛蠱', PEACE_HOME = { 虎: '森林', 豹: '森林', 蛇: '草木', 豬: '林竹草' };
   const RILE_CALM = 20, RILE_GIVEUP = 12;   // 被惹的蛛、蟾：二十息後或人走出十二格就消氣（v0.7.3；鷹十二息、野牛三十息另算）
-  const STAIRS = '台階', STAIR_SLOW = 1.5, FLIERS = '雀龍鷹魄魚蜃雕朱雀大風';   // 獸也上得了階與台（v0.6.8 使用者定），一步多花一半時間
+  const STAIRS = '台階', STAIR_SLOW = 1.5, FLIERS = '雀龍鷹魄魚蜃雕朱雀大風蠱';   // 獸也上得了階與台（v0.6.8 使用者定），一步多花一半時間
   const SMELL = 0.7, RAM_GAP = 1.6, RAMMABLE = '磚甓門窗墟籬扉';   // v0.9.18 籬與扉也撞得壞
   const GRAZE_P = 0.05, GRAZERS = '鹿豬牛';   // 五穀（v0.9.18）：鹿、野豬、野牛站在長著苗、秀、熟穀的田裡，每息 GRAZE_P 的機會啃掉那一格
   const SKULL_SCARE = 8;   // v0.8.21 使用者定：船頭有獸首骨，蜃不敢近到八格內
@@ -136,7 +140,7 @@
     peaceful(o) { return this.peace && PEACE_BEASTS.indexOf(o.type) >= 0 && !o.shade && !o.callBy && !o.angry && !(o.provoked > 0); }   // 逍遙裡沒被惹的野獸（v0.9.71；v0.9.73 封豨叫來的群豕是魔王的招，照常動手）
     isHostile(o) {           // 會主動找人的：虎豹狼蛇、野豬、毒蛛；惹了才找人的：無毒蛛、蟾、野牛、沒馴的鷹
       if (this.peaceful(o)) return false;   // 逍遙：沒被惹的不算敵對（v0.9.71）
-      return '虎豹狼蛇豬齒雕豨畢'.indexOf(o.type) >= 0 || o.type === '大風' || o.type === '共工' || o.type === '土伯' || (o.type === '修蛇' && !o.under) || (o.type === '蛛' && o.venom) || (o.angry && (o.type === '蛛' || o.type === '蟾' || o.type === '牛' || (o.type === '鷹' && !o.tame)));
+      return '虎豹狼蛇豬齒雕豨畢蠱'.indexOf(o.type) >= 0 || o.type === '大風' || o.type === '共工' || o.type === '土伯' || (o.type === '修蛇' && !o.under) || (o.type === '蛛' && o.venom) || (o.angry && (o.type === '蛛' || o.type === '蟾' || o.type === '牛' || (o.type === '鷹' && !o.tame)));
     }
     hostileNear(p, r) {      // 玩家 r 格內最近的敵對獸（鷹替你打的對象）
       let best = null, bd = Infinity;
@@ -184,6 +188,7 @@
       if (type === '豬') return '林竹'.indexOf(ch) >= 0 || (ch === '草' && this.nearWood(x, y));   // 林邊
       if (type === '牛') return ch === '草' && !this.nearWood(x, y) && !!this.bisonRoom(x, y, night);   // 開闊的草原，身子（一乘二）放得下
       if (type === '蟾' || type === '龜') return d.walk > 0 && d.kind !== 'object' && this.nearWater(x, y);
+      if (type === '蠱') return d.walk > 0 && (d.kind === 'plant' || d.kind === 'ground') && !d.bog;   // 蠱（v0.9.226）：從草裡、田裡飛起來
       if (type === '鷹') return d.kind !== 'water' && d.kind !== 'fire' && this.world.nearChar(x, y, '山', 2);
       if (type === '魄') return d.kind !== 'water' && d.kind !== 'fire' && !this.world.lightNear(x, y, 6);
       return d.walk > 0;
@@ -196,6 +201,7 @@
       if (this.world.sheltered(x, y, type)) return false;                  // 小屋裡除了玩家誰也進不去；魄看難度（宗師擋不住）
       if (type === '魄') return d.kind !== 'fire';
       if (type === '雀' || type === '龍' || type === '鷹' || type === '雕' || type === '大風') return d.kind !== 'fire';
+      if (type === '蠱') return d.kind !== 'fire' && !d.shelter && !d.gate && !d.opaque && !this.world.scared(x, y);   // 蠱會飛（v0.9.226）：樹上、水上都過得去，磚、門過不了
       if (type === '畢') return (d.walk > 0 || !!d.lava) && d.kind !== 'water' && !d.shelter && !d.gate && !d.bog;   // 畢方不怕火：熔岩上也站得（v0.8.25）
       if (type === '朱雀') return d.kind !== 'water' && d.kind !== 'fire';   // 朱雀不離丹穴的陸地（v0.8.6）
       if (type === '豨') return d.walk > 0 && !d.shelter && !d.gate && !d.bog && d.kind !== 'water' && d.kind !== 'object' && d.kind !== 'place';   // 封豨：上不了台階，不進屋
@@ -264,7 +270,7 @@
     hover(e, p, lo, hi) {   // 在玩家 lo–hi 格之間繞圈（魄在光的邊上徘徊）
       for (const [dx, dy] of N8.slice().sort(() => Math.random() - 0.5)) {
         const nx = e.x + dx, ny = e.y + dy, dd = U.cheb(nx, ny, p.x, p.y);
-        if (dd < lo || dd > hi || !this.canStand(e.type, nx, ny, true)) continue;
+        if (dd < lo || dd > hi || !this.canStand(e.type, nx, ny, true) || (e.type === '蠱' && this.beastAt(nx, ny, e))) continue;
         e.x = nx; e.y = ny; return true;
       }
       return false;
@@ -322,6 +328,24 @@
         if (g.pounceMiss) g.pounceMiss(e);
       }
     }
+    guTick(e, g, p, d, dt, night) {   // 蠱（v0.9.226）：飛過來 → 抖翅 → 撲粉 → 歇翅；歇翅走破綻那一路（openT），在這之前就跳過了
+      const w = this.world, sees = d <= GU.r && w.clear(e.x, e.y, p.x, p.y) && !(g.indoors && g.indoors()) && !DB[w.get(p.x, p.y)].shelter;
+      e.stayT = (e.stayT || 0) + dt;
+      if (e.wind > 0) {
+        if (e.hp < e.windHp) { e.wind = 0; this.guRest(e, g); if (g.guBroke) g.guBroke(e); return; }   // 抖翅時挨了一下：撲不成
+        e.wind -= dt; if (e.wind > 0) return;
+        e.wind = 0; e.casts = (e.casts || 0) + 1; this.guRest(e, g); if (g.guCast) g.guCast(e, sees && !p.dead); return;
+      }
+      if (e.moveT > 0) return;
+      if (e.casts >= GU.casts || e.stayT > GU.stay || p.dead) {   // 撲夠了、待久了：飛走
+        e.moveT = 0.2; this.stepTo(e, p.x, p.y, true, night); if (d > 11 || (e.goT = (e.goT || 0) + 0.2) > 5) { this.remove(e); if (g.guGone) g.guGone(e); } return;
+      }
+      if (this.peaceful(e) || e.calm > 0 || p.sailing || p.swimming) { e.moveT = 0.38; if (d > 6) this.stepTo(e, p.x, p.y, false, night); else if (d < 3) this.stepTo(e, p.x, p.y, true, night); else this.hover(e, p, 3, 6); }
+      else if (sees && d >= 1) { e.wind = e.windMax = GU.wind; e.windHp = e.hp; if (g.guWind) g.guWind(e); }
+      else { e.moveT = GU.step; if (!this.stepTo(e, p.x, p.y, false, night)) this.hover(e, p, 1, 9); }
+      e.chaseAt = undefined;   // 牠不傷命：讀檔甩掉不算被追
+    }
+    guRest(e, g) { e.openMax = e.openT = U.r4(GU.open * ((g.diff && g.diff.openK) || 1)); e.openDir = Math.random() < 0.5 ? 1 : -1; e.calm = GU.gap[0] + Math.random() * (GU.gap[1] - GU.gap[0]); }
     engaged(e) { return e.type === '虎' && !e.shade && !e.tame && !!e.angry && this.world.time - (e.angryAt === undefined ? -1e9 : e.angryAt) < TIGER.keep; }   // v0.9.224 跟這隻虎打起來了
     circle(e, tx, ty, night) {   // v0.9.224 虎繞著人走：離人 TIGER.ring 格上下、照 e.spin 一個方向轉；前面擋住了就換邊
       if (!e.spin) e.spin = Math.random() < 0.5 ? -1 : 1;
@@ -769,6 +793,8 @@
           const m = this.spawnNear('畢', p, 8, 14, night, { moveT: 1, cryT: 4 });
           if (m && g.birdRose) g.birdRose(m);
         }
+        // 蠱（v0.9.226）：本島上，附近有會看錯的獸才來（遊戲端的 guDue()；測試關 g.guOn）；一次只一隻
+        if (g.guDue && g.guDue()) { const m = this.spawnNear('蠱', p, 7, 10, night, { moveT: 0.4, stayT: 0 }); if (m && g.guCome) g.guCome(m); }
         // 蜃：只在玩家行船或落水時，從十到十六格外的深海浮上來；機率低，一次只一隻
         if ((p.sailing || p.swimming) && this.count('蜃') === 0 && Math.random() < this.seaP * (ev && ev.shen ? 1.5 : 1)) {   // 立冬三候「雉入大水為蜃」：多五成（v0.9.21）
           const m = this.spawnNear('蜃', p, 10, 16, night, { moveT: 1.5, fogT: 4 });
@@ -850,6 +876,7 @@
         if (TRAPPABLE.indexOf(e.type) >= 0 && !e.tame && !e.shade && w.get(e.x, e.y) === '穽') { this.springTrap(e, g); continue; }
         // 破綻（v0.9.224）：撲空歪倒的那一息不走、不撲，倒數完了才爬起來
         if (e.openT > 0) { e.openT -= dt; if (e.openT <= 0) { e.openT = 0; e.moveT = 0.2; e.calm = this.engaged(e) ? TIGER.up : Math.max(e.calm, OPEN_UP); } continue; }
+        if (e.type === '蠱') { this.guTick(e, g, p, d, dt, night); continue; }   // v0.9.226 飛、抖翅、撲粉都在這裡
         // 獸的預警（v0.9.24）：縮著那一下不走，倒數完了才撲
         if (e.warnT > 0) { e.warnT -= dt * rate; if (e.warnT <= 0) this.pounce(e, g); continue; }
         if (e.moveT > 0) continue;
@@ -1084,5 +1111,5 @@
        this.add(s.t, s.x, s.y, s.tame ? { hp: s.hp, sta: s.sta, tame: true } : {}); } }   // 蜃不跟著讀檔回來：沒解決的蜃由遊戲端扣膽氣
   }
 
-  root.Entities = Entities; Entities.SCOUT = SCOUT; Entities.POUNCE_WARN = POUNCE_WARN; Entities.OPEN_T = OPEN_T; Entities.TIGER = TIGER; Entities.TRAP = { kinds: TRAPPABLE, t: TRAP_T, dmg: TRAP_DMG }; Entities.SNAKE = SNAKE; Entities.WIND = WIND; Entities.BIRD = BIRD; Entities.GONG = GONG;
+  root.Entities = Entities; Entities.SCOUT = SCOUT; Entities.POUNCE_WARN = POUNCE_WARN; Entities.OPEN_T = OPEN_T; Entities.TIGER = TIGER; Entities.GU = GU; Entities.TRAP = { kinds: TRAPPABLE, t: TRAP_T, dmg: TRAP_DMG }; Entities.SNAKE = SNAKE; Entities.WIND = WIND; Entities.BIRD = BIRD; Entities.GONG = GONG;
 })();

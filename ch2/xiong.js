@@ -9,7 +9,7 @@
 // v0.10.47 檮杌（使用者：「跟著你的建議走」，DAILY〈一百九十八〉）：〈左傳·文公十八年〉「顓頊有不才子，不可教訓，不知話言，告之則頑，舍之則嚚，傲很明德，以亂天常，天下之民謂之檮杌」。
 //   東北報德繫上，玄丘這一塊紙一繃，卡在塊尖大廳裡的檮杌被擠醒。
 //   告之則頑：同一樣兵器連打，一下比一下打不動（七成五、五成、兩成五），換一樣兵器就重新算（game.js 的 strike() 問 takeK()）。
-//   舍之則嚚：五息沒打到牠，牠鼓起喉嚨，一息多以後吼一聲：六格內命 −14、手上的兵器脫手，落到三格外（v0.10.51 起；原本是懼三息半，跟蠱雕的啼重複）。
+//   舍之則嚚：五息沒打到牠，牠鼓起喉嚨，一息多以後吼一聲：六格內命 −14、手上的兵器抖得握不住，連按「取」那顆鍵穩住才能再出手（v0.10.147 使用者定；v0.10.51 起是脫手飛出三格，再之前是懼三息半）。
 //   以亂天常：牠醒著，噎鳴說斗柄在抖；斃了，斗柄穩了（只在話裡）。斃了：往大幽（東南、西南）的關開了。
 // v0.10.51 饕餮（使用者：「接著做饕餮」；招式不跟兩章的大小魔王重複，使用者 2026-11-27 定照〈二百零二〉三做）：
 //   〈左傳·文公十八年〉「縉雲氏有不才子，貪于飲食，冒于貨賄，侵欲崇侈，不可盈厭，聚斂積實，不知紀極……謂之饕餮」；
@@ -30,7 +30,7 @@
   const T_ = (zh, en, ja) => tr(zh, en, ja), tn = (n) => (root.tn ? root.tn(n) : n);
   const QQ = { hp: 1500, atk: 20, wake: 40, leash: 34, step: 0.3, headR: 1, headWind: 0.7, headDmg: 26, hatOut: 12, headCD: [3.5, 5],
     leapMin: 4, leapMax: 16, rise: 1.3, leapCD: [7, 10], barR: 30, cour: 150 };
-  const TW = { hp: 1800, atk: 22, wake: 40, leash: 34, step: 0.36, wan: 0.25, wanMin: 0.25, wanCap: 3, yinIdle: 5, yinWind: 1.2, yinR: 6, yinDmg: 14, yinThrow: 3, yinCD: [7, 10], barR: 30, cour: 170 };   // v0.10.47 檮杌：走得慢（傲很）；同一樣兵器連打每下少兩成五、最少兩成五；五息沒打到就嚚
+  const TW = { hp: 1800, atk: 22, wake: 40, leash: 34, step: 0.36, wan: 0.25, wanMin: 0.25, wanCap: 3, yinIdle: 5, yinWind: 1.2, yinR: 6, yinDmg: 14, yinCD: [7, 10], shakeT: 6, shakeBack: 0.15, shakeN: { story: 5, easy: 6, normal: 8, hard: 10 }, barR: 30, cour: 170 };   // v0.10.47 檮杌：走得慢（傲很）；同一樣兵器連打每下少兩成五、最少兩成五；五息沒打到就嚚；v0.10.147 吼中了兵器抖 shakeT 息，連按 shakeN 下穩住、停手每息鬆 shakeBack
   const TT = { hp: 2400, atk: 24, wake: 40, leash: 34, barR: 30, cour: 190, rate: 4, bands: [40, 80], reach: [1, 2, 3], gap: [3, 2.2, 1.5], wind: 0.7, bite: [20, 24, 32], self: [0, 0.12, 0.25], half: 0.5, sate: 60 };   // v0.10.51 饕餮：饑每息漲四；飽、饞、饕三段的咬多遠、多久一口、多狠、咬到尖的硬的自傷幾成
   const HARD = ['土伯角', '柱石', '角燈'];   // 害及其身：咬下去會傷牠自己的（土伯角〈招魂〉「其角觺觺」；柱石是天柱的碎塊；角燈罩著角）
   const BAND = [['飽', 'sated', '飽'], ['饞', 'craving', '饞'], ['饕', 'ravenous', '饕']];
@@ -142,7 +142,7 @@
 
   function tick(C, g, dt) {
     if (C.hatOutT > 0) C.hatOutT = Math.max(0, U.r4(C.hatOutT - dt));
-    const s = st(C), p = g.player;
+    const s = st(C), p = g.player; shakeTick(C, g, dt);
     for (const key in LATER) if (!(s.open || {})[key] && (s.knots || {})[LATER[key]]) C.openGate(key, false);   // 還沒做的凶：前一角繫上就開
     if (s.end && s.ttLoot && s.ttLoot.length) { const n0 = disgorge(g, s); if (n0) g.message(T_('紙不翻了，饕餮那顆頭鬆了口，叼走的 ' + n0 + ' 件東西掉了出來，回到你身邊。', 'The paper has stopped turning; the taotie’s jaws go slack and the ' + n0 + ' things it snatched fall out and come back to you.', '紙はもう翻らない。饕餮の口がゆるみ、くわえていった ' + n0 + ' 点が落ちて手もとに戻った。')); if (g.save) g.save(); }   // v0.10.51 有了結局還沒斃牠：叼走的一併還
     if (!g.under() || C.mode === 'first' || s.flip || s.end) return;
@@ -177,7 +177,7 @@
     }
     if (!e || e.awake || U.cheb(p.x, p.y, L.x, L.y) > TW.leash) return;
     e.awake = true; e.idle = 0;
-    if (!s.twSeen) { s.twSeen = g.day(); g.toast(T_('檮杌', 'Taowu', '檮杌'), T_('玄丘塊尖的大廳裡，一隻像虎的東西從骨縫裡抬起頭，身後拖著一條長尾。〈左傳〉：「顓頊有不才子，不可教訓，不知話言，告之則頑，舍之則嚚。」同一樣兵器連打，牠一下比一下頑，刀、劍、斧、戈換著打；放著牠不打，牠就吼，吼得你手一鬆、兵器脫手。', 'In the great hall at the tip of Xuanqiu, something like a tiger lifts its head out of the bone seam, a long tail dragging behind it. The Zuozhuan: “Zhuanxu had a worthless son who could not be taught and did not understand speech; told, it grew stubborn, left alone, it bawled.” Hit it with the same weapon again and again and it grows more stubborn each time: switch between saber, sword, axe and dagger-axe. Leave it alone and it roars, and the weapon jolts out of your hand.', '玄丘の先の大広間で、虎のようなものが骨の縫い目から頭をもたげた。後ろに長い尾を引いている。〈左伝〉「顓頊に不才の子有り、教訓すべからず、話言を知らず、之に告ぐれば則ち頑、之を舎けば則ち嚚」。同じ武器で打ち続けると一打ごとに頑なになる。刀・剣・斧・戈を持ち替えて打て。放っておけば吼え、その声に手がゆるんで武器を落とす。'), 16000, { k: 'event', seal: '檮杌' }); }
+    if (!s.twSeen) { s.twSeen = g.day(); g.toast(T_('檮杌', 'Taowu', '檮杌'), T_('玄丘塊尖的大廳裡，一隻像虎的東西從骨縫裡抬起頭，身後拖著一條長尾。〈左傳〉：「顓頊有不才子，不可教訓，不知話言，告之則頑，舍之則嚚。」同一樣兵器連打，牠一下比一下頑，刀、劍、斧、戈換著打；放著牠不打，牠就吼，吼得你的兵器在手裡抖個不停。', 'In the great hall at the tip of Xuanqiu, something like a tiger lifts its head out of the bone seam, a long tail dragging behind it. The Zuozhuan: “Zhuanxu had a worthless son who could not be taught and did not understand speech; told, it grew stubborn, left alone, it bawled.” Hit it with the same weapon again and again and it grows more stubborn each time: switch between saber, sword, axe and dagger-axe. Leave it alone and it roars, and your weapon will not stop shaking in your hand.', '玄丘の先の大広間で、虎のようなものが骨の縫い目から頭をもたげた。後ろに長い尾を引いている。〈左伝〉「顓頊に不才の子有り、教訓すべからず、話言を知らず、之に告ぐれば則ち頑、之を舎けば則ち嚚」。同じ武器で打ち続けると一打ごとに頑なになる。刀・剣・斧・戈を持ち替えて打て。放っておけば吼え、その声で手の武器が震えて止まらなくなる。'), 16000, { k: 'event', seal: '檮杌' }); }
   }
   function tickTT(C, g, s, p) {   // v0.10.51 饕餮：走近大幽的塊尖才生出來；三十四格內醒
     const L = lair(C, 1); if (!L) return;
@@ -266,14 +266,31 @@
     else g.fx.push({ type: 'float', x: at[0], y: at[1] - 0.5, text: T_('落空', 'missed', '空振り'), color: G.INK.black, t: 0, dur: 0.9 });
   }
 
-  function disarm(C, g, e, p) {   // v0.10.51 嚚：手上的兵器（具欄選中的那一樣）脫手，落在離檮杌那頭三格外的小囊裡；撿回來照舊回具欄
-    const tools = p.tools || [], i = p.tool, t = i >= 0 ? tools[i] : null; if (!t || !g.dropSack) return null;
-    tools.splice(i, 1); p.tool = tools.length ? Math.min(i, tools.length - 1) : -1; if (g.prevTool !== undefined) g.prevTool = null;
-    const dx = Math.sign(p.x - e.x) || 1, dy = Math.sign(p.y - e.y), at = g.dropSack([Object.assign({}, t)], true, { x: p.x + dx * TW.yinThrow, y: p.y + dy * TW.yinThrow });
-    g.fx.push({ type: 'float', x: p.x, y: p.y - 0.7, text: T_('脫手', 'disarmed', '手放した'), color: G.INK.red, t: 0, dur: 1.2 });
-    if (g.buildBag) g.buildBag(); g.barSig = '';
-    const far = at ? U.cheb(at.x, at.y, p.x, p.y) : 0, dir = at && g.dirName ? g.dirName(at.x - p.x, at.y - p.y) : '';
-    return { n: t.n, x: at && at.x, y: at && at.y, where: dir ? '往' + dir + far + '格' : '附近', whereEn: dir ? far + ' tiles to the ' + dir : 'nearby', whereJa: dir ? dir + 'へ' + far + 'マス' : '近く' };
+  // v0.10.147（使用者：「吼叫後兵器在玩家手裡抖動 玩家必須按鍵……連續快速按才能避免抖動 因為兵器掉了比較難拾起來繼續戰鬥」）：吼中了，手上的兵器抖得握不住，出不了手；
+  //   連按「取」那顆鍵（鍵盤 E、手柄 A、手機「取」，改過鍵的照改過的）把它穩住。按住不放不算；停手就慢慢鬆回去；一直不按，抖滿 shakeT 息自己停。不會掉
+  const pad = () => !!(root.PAD && PAD.last === 'pad'), thumb = () => !pad() && !!(root.TOUCH && TOUCH.pref && TOUCH.pref());
+  const keyLab = () => (pad() ? PAD.label('a') : thumb() ? T_('取', 'Take', '取る') : (root.XIEYI_KEYS && XIEYI_KEYS.shown ? XIEYI_KEYS.shown('KeyE') : '') || 'E');   // 畫在畫面上的那顆鍵
+  const mash = () => (thumb() ? T_('連按「取」', 'tap Take fast', '「取る」を連打') : T_('連按 E', 'press E fast', 'E で連打'));   // 句子裡的：E 由改鍵、手柄那一層換成實際的鍵
+  function shakeArm(C, g, p) {   // 手上（具欄選中的那一樣）有東西才抖
+    const t = p.tool >= 0 ? (p.tools || [])[p.tool] : null; if (!t) return null;
+    p.shakeArm = { n: t.n, t: TW.shakeT, v: 0, need: TW.shakeN[(g.diff && g.diff.key) || 'normal'] || TW.shakeN.normal, at: -9 }; g.action = null; return t.n;
+  }
+  function shakeTick(C, g, dt) {
+    const p = g.player, k = p.shakeArm; if (!k) return;
+    if (p.dead || !g.under() || !alive(C, '檮杌')) { p.shakeArm = null; return; }
+    k.t -= dt; if (g.world.time - k.at > 0.5) k.v = Math.max(0, U.r4(k.v - TW.shakeBack * dt));
+    if (k.t <= 0) { p.shakeArm = null; g.message(T_('手慢慢不抖了。下回' + mash() + '，穩得快些。', 'Your hands slowly stop shaking. Next time, ' + mash() + ' to steady them sooner.', '手の震えがようやくおさまった。次は' + mash() + 'すれば早く止まる。')); }
+  }
+  function shakeKey(C, g, held) {   // game.js 的 pressGather() 先問這裡：抖著的時候，這顆鍵只管穩住兵器
+    const p = g.player, k = p.shakeArm; if (!k) return false; if (held) return true;
+    k.v = Math.min(1, U.r4(k.v + 1 / k.need)); k.at = g.world.time; k.hit = performance.now();
+    if (root.SFX && SFX.play) SFX.play((c, o, t) => { const a = c.createOscillator(), b = c.createGain(); a.type = 'triangle'; a.frequency.setValueAtTime(190 + 260 * k.v, t); b.gain.setValueAtTime(0.0001, t); b.gain.exponentialRampToValueAtTime(0.22, t + 0.008); b.gain.exponentialRampToValueAtTime(0.0001, t + 0.09); a.connect(b); b.connect(o); a.start(t); a.stop(t + 0.1); });
+    if (k.v < 0.999) return true;
+    p.shakeArm = null; g.fx.push({ type: 'float', x: p.x, y: p.y - 0.7, text: T_('穩住了', 'steady', '止まった'), color: '#e8d2a0', t: 0, dur: 1 }); if (root.SFX && SFX.fuse) SFX.fuse();
+    g.message(T_(k.n + '穩住了，打！', 'Your ' + tn(k.n) + ' is steady. Strike!', tn(k.n) + 'の震えが止まった。打て！')); return true;
+  }
+  function shaking(C, g) {   // game.js 的 afraid() 問這裡：抖著，什麼兵器都出不了手
+    const k = g.player.shakeArm; if (!k) return false; g.message(T_('兵器抖得握不住：' + mash() + '，把它穩住。', 'Your weapon is shaking too hard to use: ' + mash() + ' to steady it.', '武器が震えて使えない。' + mash() + 'して止めろ。')); return true;
   }
   function twTick(C, g, e, p, dt) {   // v0.10.47 舍之則嚚：五息沒打到牠就鼓起喉嚨，一息多以後吼
     if (e.yinCD > 0) e.yinCD -= dt; if (e.stunT > 0) e.stunT -= dt;
@@ -282,15 +299,15 @@
       e.yin = null; e.yinCD = rand(TW.yinCD); e.idle = 0; e.roarAt = g.world.time;
       if (g.renderer) g.renderer.shake = Math.max(g.renderer.shake || 0, 0.45); if (root.SFX && SFX.ram) SFX.ram();
       if (!p.dead && U.cheb(e.x, e.y, p.x, p.y) <= TW.yinR) {
-        g.hit(e, TW.yinDmg); const lost = disarm(C, g, e, p);   // v0.10.51 嚚：一吼，手上的兵器脫手
-        const s = st(C), first = !s.twYinTip; s.twYinTip = 1;
-        g.message(lost ? (first ? T_('「舍之則嚚」——放著牠不打，牠就吼。這一聲震得你手一鬆，' + lost.n + '脫手飛了出去，落在' + lost.where + '。走過去面向那個小囊按 E 撿回來；一直打著牠，或趁牠鼓喉嚨時走到六格外，牠就吼不著你。', '“Left alone, it bawled” — leave it be and it roars. The roar jolts your grip: your ' + tn(lost.n) + ' flies out of your hand and lands ' + lost.whereEn + '. Walk over, face the small bag and press E to pick it up. Keep hitting it, or get six tiles away while its throat swells, and the roar won’t reach you.', '「之を舎けば則ち嚚」——放っておけば吼える。その声に手がゆるみ、' + tn(lost.n) + 'が飛んで' + lost.whereJa + 'に落ちた。小袋に向いて E で拾え。打ち続けるか、喉がふくらむうちに六マスより離れれば、吼え声は届かない。')
-            : T_('檮杌又吼了一聲，' + lost.n + '脫手了，落在' + lost.where + '。', 'Taowu roars again and your ' + tn(lost.n) + ' flies from your hand, landing ' + lost.whereEn + '.', '檮杌がまた吼え、' + tn(lost.n) + 'が手から飛んで' + lost.whereJa + 'に落ちた。'))
-          : T_('檮杌吼了一聲，震得你耳朵嗡嗡響。', 'Taowu roars, and your ears ring.', '檮杌が吼え、耳がじんじんする。'));
+        g.hit(e, TW.yinDmg); const n = p.dead ? null : shakeArm(C, g, p);   // v0.10.147 嚚：一吼，手上的兵器抖得握不住（v0.10.51–v0.10.146 是脫手飛出去）
+        const s = st(C), first = !s.twShakeTip;
+        if (n && first) { s.twShakeTip = 1; g.toast(T_('兵器在手裡抖', 'Your weapon is shaking', '手の武器が震える'), T_(mash() + '，把' + n + '穩住才打得出去。「舍之則嚚」——放著牠不打，牠就吼；一直打著牠，牠就吼不出來。', EN.cap(mash()) + ' to steady your ' + tn(n) + '; until then you cannot strike. “Left alone, it bawled”: keep hitting it and it never gets to roar.', mash() + 'して' + tn(n) + 'の震えを止めないと打てない。「之を舎けば則ち嚚」——放っておけば吼える。打ち続けていれば吼えない。'), 9000, { k: 'event', e, seal: '嚚' }); }
+        else g.message(n ? T_('檮杌又吼了，' + n + '在手裡抖：' + mash() + '！', 'Taowu roars again and your ' + tn(n) + ' shakes in your hand: ' + mash() + '!', '檮杌がまた吼え、' + tn(n) + 'が手の中で震える。' + mash() + '！') : T_('檮杌吼了一聲，震得你耳朵嗡嗡響。', 'Taowu roars, and your ears ring.', '檮杌が吼え、耳がじんじんする。'));
       } else g.fx.push({ type: 'float', x: e.x, y: e.y - 0.8, text: T_('嚚', 'roar', '嚚'), color: G.INK.black, t: 0, dur: 0.9 });
       return;
     }
     if (!e.awake || p.dead || (C.calm() && !angered(e))) return;
+    if (p.shakeArm) { e.idle = 0; return; }   // 你還在穩兵器，不算舍之
     e.idle = (e.idle || 0) + dt;
     if (e.idle >= TW.yinIdle && !(e.yinCD > 0) && U.cheb(e.x, e.y, p.x, p.y) <= TW.leash) { e.yin = { t: TW.yinWind }; e.moveT = 0.2; }
   }
@@ -449,6 +466,17 @@
       if (tw.yin) { const k = 1 - Math.max(0, tw.yin.t) / TW.yinWind; R.drawGlyph('嚚', 'rgba(255,106,77,' + (0.4 + 0.55 * k).toFixed(3) + ')', sx, sy - T * 1.2, T * (0.6 + 0.4 * k), 0, 1); }
       const ra = g.world.time - (tw.roarAt === undefined ? -9 : tw.roarAt); if (ra >= 0 && ra < 0.6) { c.save(); c.strokeStyle = 'rgba(255,170,140,' + (0.7 * (1 - ra / 0.6)).toFixed(3) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(sx, sy, T * TW.yinR * (0.3 + ra / 0.6 * 0.7), 0, 7); c.stroke(); c.restore(); }
     } }
+    if (p.shakeArm) {   // v0.10.147 兵器在手裡抖：越穩抖得越小；身旁一圈照穩了幾成畫滿，頭上是要連按的那顆鍵（跟著手指的節奏一縮一放）
+      const k = p.shakeArm, sx = ox + (p.rx + 0.5) * T, sy = oy + (p.ry + 0.5) * T, a = 1 - k.v, wx = sx + (p.fx < 0 ? -1 : 1) * T * 0.58 + Math.sin(now * 61) * T * 0.11 * a, wy = sy - T * 0.1 + Math.sin(now * 47 + 1) * T * 0.09 * a;
+      c.save(); c.translate(wx, wy); c.rotate(Math.sin(now * 53) * 0.32 * a); c.font = 'bold ' + Math.round(T * 0.76) + 'px "LXGW WenKai TC","Noto Serif TC","Kaiti TC",serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; const wg = root.I18N ? I18N.t(k.n.slice(-1)) : k.n.slice(-1);   // 亮字描一圈墨邊，黑底、亮底都看得清
+      c.lineJoin = 'round'; c.lineWidth = Math.max(4, T * 0.16); c.strokeStyle = 'rgba(20,16,12,0.9)'; c.strokeText(wg, 0, 0); c.fillStyle = '#ffd9a8'; c.fillText(wg, 0, 0); c.restore();
+      c.save(); c.lineWidth = Math.max(3, T * 0.1); c.lineCap = 'round'; c.strokeStyle = 'rgba(240,223,184,0.25)'; c.beginPath(); c.arc(sx, sy, T * 1.05, 0, 7); c.stroke();
+      if (k.v > 0) { c.strokeStyle = '#ff8a66'; c.beginPath(); c.arc(sx, sy, T * 1.05, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k.v); c.stroke(); }
+      const lab = keyLab(), word = T_('連按', 'tap', '連打'), fs = Math.max(14, Math.round(T * 0.42)), kt = Math.min(1, (performance.now() - (k.hit || 0)) / 120), beat = kt < 1 ? 0.82 + 0.18 * kt : 1 + 0.08 * Math.max(0, Math.sin(now * 16)), F = '"LXGW WenKai TC","Noto Serif TC","Kaiti TC",serif';
+      c.font = 'bold ' + fs + 'px ' + F; c.textBaseline = 'middle'; c.textAlign = 'center'; const L1 = root.I18N ? I18N.t(word) : word, L2 = root.I18N ? I18N.t(lab) : lab, w1 = c.measureText(L1).width, w2 = Math.max(fs * 1.5, c.measureText(L2).width + fs * 0.7), gap = fs * 0.35, x0 = sx - (w1 + gap + w2) / 2, y0 = sy - T * 1.62;
+      c.fillStyle = 'rgba(20,16,12,0.72)'; c.fillRect(x0 - fs * 0.4, y0 - fs * 0.95, w1 + gap + w2 + fs * 0.8, fs * 1.9); c.fillStyle = '#f0dfb8'; c.fillText(L1, x0 + w1 / 2, y0);
+      c.translate(x0 + w1 + gap + w2 / 2, y0); c.scale(beat, beat); c.fillStyle = '#f0dfb8'; c.fillRect(-w2 / 2, -fs * 0.72, w2, fs * 1.44); c.fillStyle = '#b4392a'; c.fillText(L2, 0, 0); c.restore();
+    }
     { const tt = alive(C, '饕餮'); if (tt && tt.awake && U.cheb(tt.x, tt.y, p.x, p.y) <= 24) {   // v0.10.51 饕餮：頭上寫牠多餓、一道弧是饑；地上一圈是牠咬得到多遠，張口時發紅
       const sx = ox + (tt.rx + 0.5) * T, sy = oy + (tt.ry + 0.5) * T, b = band(tt.hu || 0), hot = !!tt.bite, r = (tt.bite ? tt.bite.r : TT.reach[b]) + 0.5;
       c.save(); c.strokeStyle = hot ? 'rgba(255,106,77,' + (0.5 + 0.3 * Math.sin(now * 20)).toFixed(3) + ')' : ['rgba(181,154,99,0.35)', 'rgba(217,168,90,0.45)', 'rgba(232,121,79,0.55)'][b]; c.lineWidth = hot ? 3 : 2; c.setLineDash([T * 0.22, T * 0.16]); c.lineDashOffset = -now * 12;
@@ -465,7 +493,7 @@
     const s = st(C);
     if (slain(C, 'qq') && twLoose(C)) { const L2 = lair(C, 2); if (L2) return { id: 'ch2-tw', cat: 'main', w: 64, at: C.whereText(L2.x, L2.y), help: '檮杌',   // v0.10.47
       t: T_('去玄丘塊尖的大廳，斃檮杌', 'Go to the hall at Xuanqiu’s tip and slay Taowu', '玄丘の先の大広間へ行き、檮杌を倒す'),
-      d: T_('東北報德繫上以後，玄丘這一塊紙繃緊了，卡在塊尖（十一點鐘那頭、靠圓心）的檮杌醒了。〈左傳〉說牠「告之則頑，舍之則嚚」：同一樣兵器連打，一下比一下打不動，刀、劍、斧、戈換著打；放著牠五息不打，牠就吼，六格內兵器脫手、落到三格外。斃了牠，往東南、西南大幽的關就開了。', 'With the northeast cord tied Xuanqiu is taut, and Taowu, wedged at its tip (toward eleven o’clock, near the centre), has woken. “Told, it grew stubborn; left alone, it bawled”: hit it with the same weapon again and again and each blow does less, so switch between saber, sword, axe and dagger-axe; leave it five seconds and it roars, and within six tiles your weapon flies from your hand and lands three tiles off. Slay it and the gate to Dayou in the southeast and southwest opens.', '北東の報徳を結ぶと玄丘の紙が張り、先（十一時の方角、中心寄り）に挟まっていた檮杌が目を覚ました。〈左伝〉に「之に告ぐれば則ち頑、之を舎けば則ち嚚」：同じ武器で打ち続けると一打ごとに効かなくなる。刀・剣・斧・戈を持ち替えて打て。五秒放っておけば吼え、六マス以内では武器が手から飛んで三マス先に落ちる。倒せば南東・南西の大幽への関が開く。') }; }
+      d: T_('東北報德繫上以後，玄丘這一塊紙繃緊了，卡在塊尖（十一點鐘那頭、靠圓心）的檮杌醒了。〈左傳〉說牠「告之則頑，舍之則嚚」：同一樣兵器連打，一下比一下打不動，刀、劍、斧、戈換著打；放著牠五息不打，牠就吼，六格內兵器在手裡抖，連按「取」的鍵穩住才能再打。斃了牠，往東南、西南大幽的關就開了。', 'With the northeast cord tied Xuanqiu is taut, and Taowu, wedged at its tip (toward eleven o’clock, near the centre), has woken. “Told, it grew stubborn; left alone, it bawled”: hit it with the same weapon again and again and each blow does less, so switch between saber, sword, axe and dagger-axe; leave it five seconds and it roars, and within six tiles your weapon shakes in your hand until you steady it by pressing the Take key fast. Slay it and the gate to Dayou in the southeast and southwest opens.', '北東の報徳を結ぶと玄丘の紙が張り、先（十一時の方角、中心寄り）に挟まっていた檮杌が目を覚ました。〈左伝〉に「之に告ぐれば則ち頑、之を舎けば則ち嚚」：同じ武器で打ち続けると一打ごとに効かなくなる。刀・剣・斧・戈を持ち替えて打て。五秒放っておけば吼え、六マス以内では武器が手の中で震え、「取る」のキーを連打して止めるまで打てない。倒せば南東・南西の大幽への関が開く。') }; }
     const L = lair(C); if (!s.nw || slain(C, 'qq') || !L) return null;
     return { id: 'ch2-qq', cat: 'main', w: 64, at: C.whereText(L.x, L.y), help: '窮奇',
       t: T_('去大玄塊尖的大廳，斃窮奇', 'Go to the hall at Daxuan’s tip and slay Qiongqi', '大玄の先の大広間へ行き、窮奇を倒す'),   // v0.10.46 寫塊名
@@ -507,5 +535,5 @@
       T_('「牠們本來是擋在外面的。」他抬頭看著根。「現在在裡面——外面是什麼在擋？」', '“They were put out there to hold something back.” He looks up at the roots. “Now they are in here. So what is holding the outside back?”', '「あいつらは、もともと外で何かを防ぐためにいた」彼は根を見上げた。「いまは内にいる——では、外は何が防いでいる？」')];   // v0.10.42 伏筆（〈左傳〉「以禦螭魅」，終幕的渾敦收）
   }
 
-  root.CH2_XIONG = { QQ, TW, TT, HARD, LATER, CLAW, tick, act, etick, kill, bossBar, drawEnt, drawLit, nextStep, ttStep, place, houtuLines, houtuOffer, sendNear, nearRoot, route, claws, alive, slain, takeK, twLoose, ttLoose, band };
+  root.CH2_XIONG = { QQ, TW, TT, HARD, LATER, CLAW, tick, act, etick, kill, bossBar, drawEnt, drawLit, nextStep, ttStep, place, houtuLines, houtuOffer, sendNear, nearRoot, route, claws, alive, slain, takeK, shakeArm, shakeTick, shakeKey, shaking, keyLab, twLoose, ttLoose, band };
 })(typeof window !== 'undefined' ? window : globalThis);

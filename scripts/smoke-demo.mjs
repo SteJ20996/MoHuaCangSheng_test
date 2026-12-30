@@ -73,7 +73,7 @@ const res = await page.evaluate(async ([S, F, RAW]) => {
   const trOdd = []; { const o = EN.tr.bind(EN), blank = (x) => typeof x === 'string' && x.trim() === '', full = (x) => typeof x === 'string' && x.trim() !== '';   // 記號由「看得到的字不能有記號」那幾條管（中間的字串可以有，例如農書五穀表顯示前另外剪掉）
     const TR_OK = ['耐 '];   // 原始碼刻意的：英文版耐久只寫數字
     EN.tr = (a, b, c) => { const v = [a, b, c]; if (v.some(blank) && v.some(full) && TR_OK.indexOf(a) < 0) { const k = v.map(x => (blank(x) ? '✗' : '') + String(x).replace(/[\ue000-\uf8ff]/g, '⟨記號⟩').slice(0, 400)).join(' ‖ '); if (!trOdd.includes(k)) trOdd.push(k); } return o(a, b, c); }; }
-  g.ents.snuffP = 0; w.fogP = 0; g.warnEnabled = false; g.ambOn = false; w.fogStep = 1e9; g.ents.dashT = 1e9; g.scoutOn = false; g.swellP = 0;
+  g.ents.snuffP = 0; w.fogP = 0; g.warnEnabled = false; g.ambOn = false; w.fogStep = 1e9; g.ents.dashT = 1e9; g.scoutOn = false; g.guOn = false; g.swellP = 0;
   const tick = (n, dt) => { for (let i = 0; i < n; i++) g.update(dt || 0.05); };
   const nb = (x, y) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].find(([a, b]) => { const d = DB[w.get(a, b)]; return d && d.walk > 0 && d.kind !== 'water' && !w.placeAt(a, b) && !g.ents.at(a, b); });
   const stand = (x, y) => { const s = nb(x, y); if (!s) return false; p.x = p.rx = s[0]; p.y = p.ry = s[1]; p.fx = Math.sign(x - s[0]); p.fy = Math.sign(y - s[1]); return true; };
