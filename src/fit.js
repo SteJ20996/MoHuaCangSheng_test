@@ -77,8 +77,8 @@
   function ready() { const pad = $('touchpad'); return !!pad && !pad.classList.contains('hidden') && !pad.classList.contains('gazing') && !HTML.classList.contains('layedit') && seen(pad); }
   function zoneOf(W, H) {   // 人周圍 ZONE 格（照 game.js placeBars() 的算法找人在版面上的哪裡）
     const g = window.XIEYI && window.XIEYI.game, R = g && g.renderer, v = R && R.view, p = g && g.player, cv = $('world');
-    if (!v || !p || !cv) return [W / 2 - 60, H / 2 - 60, W / 2 + 60, H / 2 + 60];
-    const c = vr(cv), k = (c[2] - c[0]) / (R.w || (c[2] - c[0]) || 1), T = v.T * k, px = c[0] + (v.ox + (p.rx + 0.5) * v.T) * k, py = c[1] + (v.oy + (p.ry + 0.5) * v.T) * k;
+    if (!v || !p || !cv || !R.w || !R.cy0) return [W / 2 - 60, H / 2 - 60, W / 2 + 60, H / 2 + 60];
+    const c = vr(cv), k = (c[2] - c[0]) / (R.w || (c[2] - c[0]) || 1), T = v.T * k, px = c[0] + (R.w || 0) / 2 * k, py = c[1] + R.cy0() * k;   // v0.9.227 照鏡頭對準的那一點，不照這一刻人畫在哪裡：走路時鏡頭慢半格，剛好那時重排，小手機上小鈕會整排跳開又跳回來
     return [px - ZONE * T, py - ZONE * T, px + ZONE * T, py + ZONE * T];
   }
   const rowsNow = () => ROWS.map(q => document.querySelector(q)).filter(e => seen(e) && !placed(e)).map(e => ({ k: '#' + e.id, r: vr(e) }));
@@ -315,10 +315,14 @@
     reset(); balanceBag(); void HTML.offsetWidth;
     const m = measure(), { W } = m, pl = plan(m), { base, P0, s0 } = pl;
     let { bestP, bestL } = pl;
-    // v0.9.227 精簡：跟上次比只差一點點（天氣的圖示高一點矮一點、句子高一點矮一點）又沒壓到東西，就留在原處，不為三五點挪鈕
+    // v0.9.227 精簡：上次的排法照新量到的看，沒有真的壓到東西、分數也沒差多少（或只差幾點），就留在原處——天氣的圖示高一點、句子高一點，不為這種事挪鈕
     const at = [Math.round(W), Math.round(m.H), lang(), fsK(), m.more ? m.more.codes.join() : ''].join('|'), q = S.stay && S.stay.at === at && S.stay.P;
-    if (slim() && q && bestL && q.more && bestP.more && ['rows', 'g', 'kind'].every(k => q.more[k] === bestP.more[k]) && q.stickDy === bestP.stickDy && q.btnsDy === bestP.btnsDy && q.more.R.every((v, i) => Math.abs(v - bestP.more.R[i]) <= STAY)
-      && score(m, Object.assign({}, bestL, { more: q.more.R })).o <= Math.max(0.5, score(m, bestL).o)) { bestL = Object.assign({}, bestL, { more: q.more.R }); bestP = Object.assign({}, bestP, { more: q.more }); }
+    if (slim() && q && bestL && !q.fold && !bestP.fold && bestP !== P0) {
+      const c = m.c0, L = { stick: c.stick && shift(c.stick, 0, q.stickDy || 0), btns: c.btns && shift(c.btns, 0, q.btnsDy || 0), more: q.more ? q.more.R : c.more, msg: q.msg, rows: q.row ? m.rows.map(o => (o.k === '#bars' ? o : { k: o.k, r: shift(o.r, q.row, 0) })) : m.rows, pref: q.pref || 0 };
+      const a = score(m, L), b = score(m, bestL), zone = (l) => [l.stick, l.btns, l.more].reduce((n, r) => n + (r ? area(r, m.zone) : 0), 0);
+      const near = q.more && bestP.more && ['rows', 'g', 'kind'].every(k => q.more[k] === bestP.more[k]) && q.stickDy === bestP.stickDy && q.btnsDy === bestP.btnsDy && q.more.R.every((v, i) => Math.abs(v - bestP.more.R[i]) <= STAY);
+      if (a.o <= Math.max(0.5, b.o) && zone(L) <= zone(bestL) + 1 && (near || a.s - a.h <= b.s + STAY)) { bestL = L; bestP = q; }
+    }
     apply(m, bestP);
     // 四、挪過還壓到底下那排（具欄、囊）：整排左右平移到搖桿與鈕之間；站不下或沒比較好就不挪
     if (bestL) {
