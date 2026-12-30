@@ -86,9 +86,10 @@
   // 「面前」那一行：鍵盤的字母換成手機上那顆鈕的字；那顆鈕的字跟後面的動詞一樣（取 木、放「木」、睡）就只留動詞；吃的那一段不寫（「吃」一直都在）
   function slimMsg(s) {
     const H = document.documentElement; if (typeof s !== 'string' || !H.classList.contains('hud2') || H.classList.contains('layedit') || s.indexOf('<kbd>') < 0) return s;
-    const name = (k) => { const c = k === '/' ? 'Slash' : k === '=' ? 'Equal' : 'Key' + k, d = BTNS.find(x => x[0] === c) || MORE.find(x => x[0] === c); return d ? T(d[1], d[2], d[3]) : ''; };
+    const name = (k) => { const c = k === '/' ? 'Slash' : k === '=' ? 'Equal' : 'Key' + k, d = BTNS.find(x => x[0] === c) || MORE.find(x => x[0] === c), el = d && document.querySelector('#tp-btns button[data-k="' + c + '"], #tp-more > button[data-k="' + c + '"]'); return d ? (el && el.textContent.trim()) || T(d[1], d[2], d[3]) : ''; };   // 照那顆鈕現在寫的字（觀星、紙背的「天」會換字）
     return s.replace(/<br><span class="dim">.*?<\/span>/g, '')   // 灶、鼎底下那一長句說明：打開灶、鼎就看得到
       .replace(/<kbd>WASD<\/kbd>.*?<kbd>4<\/kbd>[^·<]*?(?= ·|$)/, T('推搖桿開船', 'push the stick to sail', 'スティックで船を進める'))   // 行船：搖桿就是開船
+      .replace(/<kbd>WASD<\/kbd>/g, '<kbd class="tk">' + T('搖桿', 'Stick', 'スティック') + '</kbd>')
       .replace(/ · <kbd>V<\/kbd> (?:吃|eat|食べる)(?= ·|$)/, '')
       .replace(/<kbd>([A-Z\/=])<\/kbd>( ?)([^<]*)/g, (m0, k, sp, rest) => { const n = name(k); return !n ? m0 : rest.toLowerCase().indexOf(n.toLowerCase()) === 0 ? rest : '<kbd class="tk">' + n + '</kbd>' + sp + rest; });
   }
