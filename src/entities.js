@@ -34,6 +34,7 @@
   const MINI_BOSS = '蜃齒雕畢';   // 小魔王：命照難度加（v0.8.10 使用者定，見 game.js 的 bigHp）
   // 魄（v0.5 加強）：玩家身上的光（手裡的火把蠟燭、頭上的燈帽）只把魄逼到 GHOST_KEEP 格外，在 GHOST_HOVER 格內徘徊；
   // 地上的光（燈、火、旺灶）GHOST_BURN 格內、龍四格內才煙滅。玩家有光時每 GHOST_DASH_GAP 息，最近那隻撲上來 GHOST_DASH 息；
+  const SCOUT = { keep: 5, burn: 3 };   // v0.9.223 第三夜那一隻探路的魄：停在幾格外、手上的光幾格內照得散
   // 魄在兩格內（GHOST_SNUFF_R），手裡的光每息有 snuffP 的機會被吹熄（game.ghostTouch）
   // 鑿齒（v0.8.5，小魔王）：盾在面朝的那邊，TOOTH_TURN 息才轉一回身；人在牠正面（夾角約六十七度內，就是面前三格）牠才撞得到，也只有正面打牠吃一成傷。
   // 白虎（v0.8.5，神獸）：伏在虎嶺，四十格內現身；沒帶虎符的人進了 TIGER_ROAR_R 格，每 TIGER_ROAR_GAP 息一聲嘯（震，遊戲端結算）
@@ -275,7 +276,7 @@
       return best;
     }
     dragonNear(x, y, r) { for (const o of this.list) if (o.type === '龍' && U.cheb(o.x, o.y, x, y) <= r) return true; return false; }
-    ghostNear(x, y, r) { for (const o of this.list) if (o.type === '魄' && (o.fade === undefined || o.fade >= 1) && U.cheb(o.x, o.y, x, y) <= r) return true; return false; }
+    ghostNear(x, y, r, scout) { for (const o of this.list) if (o.type === '魄' && (scout || !o.scout) && (o.fade === undefined || o.fade >= 1) && U.cheb(o.x, o.y, x, y) <= r) return true; return false; }
     fieldNear(x, y, r) {   // 附近秀了、熟了、沒稻草人看著的自種田（雀要去啄的；v0.9.21）
       const w = this.world; if (!w.crops.size) return null; let best = null, bd = Infinity;
       for (const [k, c] of w.crops) { if (c.shed) continue; const [fx, fy] = U.unkey(k), d = U.cheb(x, y, fx, fy); if (d > r || d >= bd) continue; const cd = DB[w.get(fx, fy)]; if (!cd || !(cd.crop >= 2 && cd.crop <= 3) || w.scared(fx, fy)) continue; bd = d; best = { x: fx, y: fy }; }
@@ -700,7 +701,7 @@
         if (this.dashT <= 0) {
           this.dashT = GHOST_DASH_GAP[0] + Math.random() * (GHOST_DASH_GAP[1] - GHOST_DASH_GAP[0]);
           let best = null, bd = GHOST_HOVER + 2;
-          for (const o of this.list) if (o.type === '魄' && !o.frozen && !(o.fade < 1) && !(o.dash > 0)) { const dd = U.cheb(o.x, o.y, p.x, p.y); if (dd < bd) { bd = dd; best = o; } }
+          for (const o of this.list) if (o.type === '魄' && !o.scout && !o.frozen && !(o.fade < 1) && !(o.dash > 0)) { const dd = U.cheb(o.x, o.y, p.x, p.y); if (dd < bd) { bd = dd; best = o; } }
           if (best) { best.dash = GHOST_DASH; best.moveT = 0; }
         }
       }
@@ -783,8 +784,13 @@
         if (e.fade !== undefined && e.fade < 1) { e.fade -= dt * 1.2; if (e.fade <= 0) this.list.splice(i, 1); continue; }   // 正在煙滅
         if (e.type === '魄') {
           // 地上的光（燈、火、旺灶）三格內、龍四格內即煙滅；玩家身上的光只逼得退（見下面的行動）
-          if (w.lightNear(e.x, e.y, GHOST_BURN) || this.dragonNear(e.x, e.y, 4) || (g.pearlShip && g.pearlShip() && U.cheb(e.x, e.y, p.x, p.y) <= GHOST_BURN)) { e.fade = 0.99; if (g.ghostBurned) g.ghostBurned(e); continue; }   // 行船帶著鮫珠：船邊三格（v0.9.21）   // 遊戲端：屋外的夜裡長膽氣、燈帽少兩息（v0.6.5）
+          if (w.lightNear(e.x, e.y, GHOST_BURN) || this.dragonNear(e.x, e.y, 4) || (g.pearlShip && g.pearlShip() && U.cheb(e.x, e.y, p.x, p.y) <= GHOST_BURN)) { e.fade = 0.99; if (e.scout) g.scoutBurned(e, true); else if (g.ghostBurned) g.ghostBurned(e); continue; }   // 行船帶著鮫珠：船邊三格（v0.9.21）   // 遊戲端：屋外的夜裡長膽氣、燈帽少兩息（v0.6.5）
           if (((g.snowCalm && g.snowCalm()) || (g.solsticeNight && g.solsticeNight()) || (g.cunCryNight && g.cunCryNight())) && !e.shade) { e.fade = 0.99; continue; }   // v0.9.69 字民誕生那一夜「鬼夜哭」        // 開局頭十天的雪夜、冬至那一夜：魄散了（v0.9.18、v0.9.21）
+          if (e.scout) {   // v0.9.223 探路的那一隻：手上的光三格內就散；停在 SCOUT.keep 格外看人，不撲、不吹燈、不蝕心（來去由遊戲端的 scoutTick 管）
+            if (g.hasLight() && d <= SCOUT.burn && w.clear(e.x, e.y, p.x, p.y)) { e.fade = 0.99; g.scoutBurned(e, false); continue; }
+            if ((e.moveT -= dt) <= 0) { e.moveT = 0.55; if (d > SCOUT.keep) this.stepTo(e, p.x, p.y, false, true); }
+            continue;
+          }
           if (g.daylight() > 0.3) {
             if (FOREST.indexOf(w.get(e.x, e.y)) >= 0) { e.frozen = true; continue; }     // 白日藏於林中，不動
             e.fade = 0.99; continue;                                                          // 不在林裡，天亮煙滅
@@ -1056,5 +1062,5 @@
        this.add(s.t, s.x, s.y, s.tame ? { hp: s.hp, sta: s.sta, tame: true } : {}); } }   // 蜃不跟著讀檔回來：沒解決的蜃由遊戲端扣膽氣
   }
 
-  root.Entities = Entities; Entities.POUNCE_WARN = POUNCE_WARN; Entities.TRAP = { kinds: TRAPPABLE, t: TRAP_T, dmg: TRAP_DMG }; Entities.SNAKE = SNAKE; Entities.WIND = WIND; Entities.BIRD = BIRD; Entities.GONG = GONG;
+  root.Entities = Entities; Entities.SCOUT = SCOUT; Entities.POUNCE_WARN = POUNCE_WARN; Entities.TRAP = { kinds: TRAPPABLE, t: TRAP_T, dmg: TRAP_DMG }; Entities.SNAKE = SNAKE; Entities.WIND = WIND; Entities.BIRD = BIRD; Entities.GONG = GONG;
 })();
