@@ -295,7 +295,7 @@
   const M = { node: null, ctx: null, run: null, id: '', vol: null, halted: false, dimK: 1, seed: 1 };
   function volGet() { if (M.vol != null) return M.vol; let v = VOL_DEF; try { const s = localStorage.getItem(VOL_KEY); if (s != null && s !== '' && isFinite(+s)) v = Math.max(0, Math.min(100, Math.round(+s))); } catch (e) { /* 讀不到照預設 */ } return (M.vol = v); }
   function level() { const v = volGet() / 100; return Math.max(0.0001, AMB_K * Math.pow(v, 1.6) * (M.halted ? HALT_K : 1) * M.dimK); }
-  function ready() { const S = root.SFX; if (!S || !S.ctx || !S.out || S.muted) return null; if (M.ctx !== S.ctx) { M.ctx = S.ctx; M.node = S.ctx.createGain(); M.node.gain.value = level(); M.node.connect(S.ambOut && S.ambOut.context === S.ctx ? S.ambOut : S.out); M.run = null; M.id = ''; } return S.ctx; }
+  function ready() { const S = root.SFX; if (!S || !S.ctx || !S.out || S.muted) return null; if (M.ctx !== S.ctx) { M.ctx = S.ctx; M.node = S.ctx.createGain(); M.node.gain.value = level(); M.node.connect(S.bgOut ? S.bgOut() : S.out); M.run = null; M.id = ''; } return S.ctx; }
   function setLevel(tc) { if (!M.node) return; const t = M.ctx.currentTime; M.node.gain.cancelScheduledValues(t); M.node.gain.setTargetAtTime(level(), t, tc || 0.4); }
   function stopRun(fade) { if (M.run) { try { M.run.stop(fade); } catch (e) { /* 已停 */ } } M.run = null; M.id = ''; }
   const API = {

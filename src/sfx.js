@@ -23,6 +23,7 @@
     this.vol = Math.max(0, Math.min(100, Math.round(+v || 0))); try { localStorage.setItem(VOL_KEY, String(this.vol)); } catch (e) { /* 存不進去這一回照用 */ }
     if (this.volNode) { const t = this.ctx.currentTime, g = this.volNode.gain; try { g.cancelScheduledValues(t); g.setTargetAtTime(this.volK(), t, 0.03); } catch (e) { g.value = this.volK(); } }
   };
+  SFX.bgOut = function () { return this.ambOut && this.ambOut.context === this.ctx ? this.ambOut : this.out; };   // 背景聲、音樂接這裡：大小各照「背景聲」那一條算好了，不再乘音效的
   SFX.sample = function () { const n = Date.now(); if (n - (this.sampleT || 0) < 250) return; this.sampleT = n; this.fuse(); };   // 調完放一聲讓你聽大小
   SFX.toggle = function () { return this.setMuted(!this.muted); };
   SFX.setMuted = function (v) {   // v0.9.137：起始頁的聲音開關與 N 共用；記進 xieyi.mute
