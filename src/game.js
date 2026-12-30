@@ -5138,7 +5138,7 @@
       const tl = tool || this.heldTool(), shield = this.ents.shielded(o, p.x, p.y), dmg = U.r4(base * this.dmgMult() * (shield ? TOOTH_SHIELD : 1) * (part ? this.ents.snakeK(o, part) : 1) * this.gongTake(o, tl) * this.physK(o, tl) * (o.openT > 0 ? OPEN_K : 1));   // v0.9.33：凡兵只有形傷，照牠的甲打折（斧破甲）   // tool 是揮出去那一件（這一下把它打斷了，具欄已換成下一件；v0.9.29 自查）。鑿齒的盾：正面只吃一成（v0.8.5）；共工照兵器打折（v0.9）
       if (o.type === '鷹') o.angryT = 12;
       o.hp -= dmg; o.angry = true; o.angryAt = this.world.time;
-      this.fx.push({ type: 'float', x: o.x, y: o.y, text: (o.openT > 0 ? '破 ' : '') + '−' + this.shown('dmg', dmg, o), color: G.INK.red, t: 0, dur: 0.7 });
+      this.fx.push({ type: 'float', x: o.x, y: o.y, text: (o.openT > 0 ? tr('破 ', '×2 ', '破 ') : '') + '−' + this.shown('dmg', dmg, o), color: G.INK.red, t: 0, dur: 0.7 });
       return { part, shield, dmg };
     }
     // 彈弓：面前五十度、九格內最近的獸；中間不能有磚石山灶這類擋路的東西（水與草木不擋），站在台上就越得過
