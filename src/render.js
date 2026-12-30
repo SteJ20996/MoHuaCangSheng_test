@@ -436,6 +436,21 @@
       if (a < 1) ctx.globalAlpha = a0;
       ctx.setTransform(s, 0, 0, s, 0, 0);
     }
+    cutOf(ch) {   // v0.9.224 左偏旁到哪裡為止（零到一，佔整張字形的寬）：在中間那一段找墨最少的一直行；照現在的字型與繁簡量，不寫死
+      const key = L(ch); this.cuts = this.cuts || new Map(); if (this.cuts.has(key)) return this.cuts.get(key);
+      const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true });
+      x.font = Math.round(S * 0.72) + 'px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(key, S / 2, S / 2 + 4);
+      const d = x.getImageData(0, 0, S, S).data, col = []; for (let i = 0; i < S; i++) { let n = 0; for (let j = 0; j < S; j++) n += d[(j * S + i) * 4 + 3]; col.push(n); }
+      let best = 0.45, bs = Infinity; for (let i = Math.round(S * 0.36); i <= Math.round(S * 0.54); i++) { const v = col[i] + col[i - 1] + col[i + 1]; if (v < bs) { bs = v; best = i / S; } }
+      this.cuts.set(key, best); return best;
+    }
+    drawHalf(ch, color, px, py, size, rot, alpha, right) {   // 只畫一個字的左邊（偏旁）或右邊，位置跟 drawGlyph 整個畫一樣
+      const ctx = this.ctx, s = this.dpr, c = Math.cos(rot || 0), sn = Math.sin(rot || 0), W = size * 1.3, k = this.cutOf(ch), img = this.glyph(ch, color), a0 = ctx.globalAlpha;
+      ctx.setTransform(s * c, s * sn, -s * sn, s * c, px * s, py * s); ctx.globalAlpha = a0 * (alpha === undefined ? 1 : alpha);
+      if (right) ctx.drawImage(img, k * img.width, 0, (1 - k) * img.width, img.height, -W / 2 + W * k, -W / 2, W * (1 - k), W);
+      else ctx.drawImage(img, 0, 0, k * img.width, img.height, -W / 2, -W / 2, W * k, W);
+      ctx.globalAlpha = a0; ctx.setTransform(s, 0, 0, s, 0, 0);
+    }
     tearOf(n) { return tearOf(n); }   // v0.9.176 幾格的縫的形（地維的動畫 src/wei.js 也拿這個）
     drawTear(px, py, T, side, t, n, mirror) {   // 地縫（v0.10.0，照 scripts/mock/descent.html）：紙撕開的一道，三格（舊縫）或七格（v0.9.176）、鋸齒邊、岔縫；mirror 左右對調（紙背）；地上縫裡露出黑的紙背，紙背縫裡露出米色的正面、漏下天光
       const ctx = this.ctx, TR = tearOf(n), rnd = (a, b, k) => this.fxRnd(k * 131 + b, a);
@@ -1095,6 +1110,12 @@
         }
         const warn = e.warnT > 0, sz = size * (warn ? 0.85 : 1) * (e.trapT > 0 ? 0.75 : 1);   // 要撲之前縮一成五、發紅；掉在阱裡縮小一圈（v0.9.24）
         if (e.trapT > 0) { ctx.save(); ctx.globalAlpha = 0.9; ctx.fillStyle = this.pattern || '#efe6d2'; ctx.fillRect(px - T * 0.46, py - T * 0.46, T * 0.92, T * 0.92); ctx.restore(); }   // 掉在阱裡：蓋住底下的「阱」字，免得疊成一團
+        if (e.openT > 0) {   // 破綻（v0.9.224）：撲空歪倒，拆得掉的偏旁發紅；外圈倒數，人站在偏旁那一邊時圈是紅的
+          const k = Math.max(0, Math.min(1, e.openT / (e.openMax || 1))), sp = g.splitOf && g.splitOf(e), tilt = 0.34 * (e.openDir || 1) * Math.min(1, k * 6), cy = py + T * 0.06;
+          if (sp) { this.drawHalf(e.type, d.ink, px, cy, T * sz, tilt, 1, true); this.drawHalf(e.type, G.INK.red, px, cy, T * sz, tilt, 1, false); } else this.drawGlyph(e.type, d.ink, px, cy, T * sz, tilt, 1);
+          ctx.save(); ctx.lineWidth = Math.max(2, T * 0.06); ctx.lineCap = 'round'; ctx.strokeStyle = sp && g.splitSide(e) ? G.INK.red : 'rgba(28,26,23,0.55)'; ctx.beginPath(); ctx.arc(px, py, T * 0.64, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore();
+          continue;
+        }
         this.drawGlyph(e.type, ((e.type === '蟾' || e.type === '蛛') && e.venom) || riled || warn ? G.INK.red : d.ink, px, py + bobY, T * sz, rot, 1);
         if (e.trapT > 0) { ctx.save(); ctx.fillStyle = G.INK.red; ctx.font = 'bold ' + Math.round(T * 0.38) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(L('陷'), px + T * 0.4, py - T * 0.38); ctx.restore(); }   // 標一個「陷」
         if (e.type === '鮫') this.drawGlyph(L('機'), '#5a4632', px + T * 0.62, py + T * 0.12 + Math.sin(now * 4) * 1.2, T * 0.42, Math.sin(now * 4) * 0.08, 0.85);   // 鮫人膝上的機（v0.9.21），梭子一來一回
@@ -1247,6 +1268,11 @@
           this.drawGlyph(f.ch, G.INK.water, px, py, T * (1.25 - 0.3 * pr), 0, 0.85 * (1 - pr));
         } else if (f.type === 'fail') {
           ctx.save(); ctx.fillStyle = 'rgba(60,55,50,' + (0.35 * (1 - pr)) + ')'; ctx.beginPath(); ctx.ellipse(px, py, T * (0.3 + 0.3 * pr), T * (0.2 + 0.15 * pr), 0.4, 0, 7); ctx.fill(); ctx.restore();
+        } else if (f.type === 'split') {   // 拆字（v0.9.224）：左邊的偏旁落下來散掉，右邊剩下的字走開
+          const a = Math.min(1, pr / 0.4), b = Math.max(0, (pr - 0.18) / 0.82), sz = T * 0.85, ink = DB[f.ch].ink;
+          if (a < 1) this.drawHalf(f.ch, G.INK.red, px - a * T * 0.5, py + a * a * T * 0.6, sz, -a * 1.1, 1 - a, false);
+          if (b <= 0) this.drawHalf(f.ch, ink, px, py, sz, 0, 1, true);
+          else this.drawGlyph(f.rest, ink, px + T * (0.12 + b * 2.2), py + (f.rest === '勺' ? T * 0.12 : -Math.abs(Math.sin(b * 16)) * T * 0.1), sz * (0.8 - b * 0.1), f.rest === '勺' ? b * 14 : Math.sin(b * 16) * 0.1, Math.min(1, (1 - b) * 1.8));
         } else if (f.type === 'float') {
           ctx.save(); ctx.globalAlpha = 1 - pr; ctx.fillStyle = f.color || G.INK.black; ctx.font = 'bold ' + Math.round(T * 0.5) + 'px ' + FONT; ctx.textAlign = 'center';
           ctx.fillText(L(f.text), px, py - T * 0.3 - pr * T * 0.9); ctx.restore();
