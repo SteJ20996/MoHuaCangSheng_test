@@ -4,6 +4,7 @@
 // 人站在天柱下地縫旁，地上是立冬前一天的傍晚——大約一分鐘後立冬，地維拉總繩，最後一戰自己開始。三種結局都打得到。
 // 用法：NODE_PATH=$(npm root -g) node make-winter.cjs [種子] [輸出檔] [停在哪裡]（要先開 python3 -m http.server 8131；PORT=8151 換埠）
 // v0.10.138 停在哪裡（給「願」的八場戲用）：winter（預設，立冬前一晚，第四場）、ne（東北剛繫好、已跟噎鳴說過兩回話，第二、三場）、tou（透的當天，在第一條若木的根下，第五到八場）、duan（斷的當天，在惜字亭旁）
+// v0.10.147 tw：檮杌的門口（東北繫了、窮奇斃了，離大廳十四步；第七格、測試格不會死）
 // v0.10.143 gong：剛斃了共工、還沒下去（給使用者從第二章開頭實際打一遍；不是測試格——會死、體力照掉、膽氣照常；要先開新鮮的一局，所以寫在第二格）
 // 四份都先在第二百日許過願、斃了共工還了願（第一章那條線走完的人）
 const { chromium } = require('playwright'); const fs = require('fs');
@@ -85,6 +86,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   });
 
   // 五、第二章擺到立冬前一晚
+  await pg.evaluate((v) => { window.__tw = v; }, MODE === 'tw');   // 檮杌還在：往大幽的關先不開
   const set = await step('ch2', () => {
     const g = XIEYI.game, p = g.player, C = g.ch2, B = C.back, DB = G.DB, st = C.st(), D = XIEYI.DAY;
     // 時間：今天的傍晚（一日的 0.86，離半夜還有六十來息）；地上紙背同一個鐘
@@ -93,7 +95,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
     const day = g.day();
     st.been = st.been || day; st.houtu = Object.assign({ met: day, told: 1, gate: (B.gates.slice().sort((u, v) => Math.hypot(u.x - C.riftO().x, u.y - C.riftO().y) - Math.hypot(v.x - C.riftO().x, v.y - C.riftO().y))[0] || {}).id }   /* v0.10.138 離地縫最近的那一條根（原本是第一條，遠得很） */, st.houtu || {});
     // 三凶都斃，往下一塊的關都開了
-    st.xiong = { qq: day - 9, tw: day - 6, tt: day - 3 }; C.openGate('0-2', false); C.openGate('2-1', false);
+    st.xiong = { qq: day - 9, tw: day - 6, tt: day - 3 }; C.openGate('0-2', false); if (!window.__tw) C.openGate('2-1', false);
     p.creatures = Array.from(new Set((p.creatures || []).concat(['土伯', '玄狐', '玄豹', '窮奇', '檮杌', '饕餮'])));
     // 四條維：西北最先，再東北、東南、西南
     st.nw = day - 12; st.knots = { NE: day - 10, SE: day - 7, SW: day - 4 }; C.applyKnots(); for (const K of B.knots) B.set(K.x, K.y, '結');
@@ -128,12 +130,17 @@ const { chromium } = require('playwright'); const fs = require('fs');
     const pick = (n) => { for (let i = 0; i < (n || 12) && g.talking; i++) g.talkPick(0); }, noon = (d) => { const t = (Math.floor(g.world.time / D) + (d || 0)) * D + D * 0.42; for (const w of [g.world, g.front, B]) if (w) w.time = t; };
     const toRoot = () => { const gt = B.gates.find(o => o.id === st.houtu.gate), at = C.houtuSpot(gt); p.x = p.rx = at[0]; p.y = p.ry = at[1] + 3; for (let r = 0; r < 4 && !(DB[B.get(p.x, p.y)] || {}).walk; r++) p.y = p.ry = p.y - 1; };
     C.noCut = true;
-    if (MODE === 'ne') {   // 回到只繫了西北、東北的時候：大玄、玄丘走過，檮杌還在
+    if (MODE === 'ne' || MODE === 'tw') {   // 回到只繫了西北、東北的時候：大玄、玄丘走過，檮杌還在
       delete st.winter; st.xiong = { qq: g.day() - 9 }; for (const z of ['2-1']) if (st.gates) delete st.gates[z];
       st.knots = { NE: g.day() - 1 }; C.applyKnots(); for (const K of B.knots) if (K.id !== 'NE') B.set(K.x, K.y, '維');
       for (const id of ['SE', 'SW']) { const t = st.trees[id]; if (t) { B.set(t.x, t.y, '坦'); delete st.trees[id]; } } st.houtu.trees = 2;
       st.named = undefined; delete st.named; delete st.namedDay; delete st.namedBy; st.trust = 9; st.houtu.heard = { NE: g.day() - 1 }; st.houtu.warm = 1; st.houtu.n = 0; st.houtu.met = st.houtu.met || 1; st.knotTip = 1; st.huaGift = 1;
       st.yeming = { met: g.day() - 8, job: 1, slip: g.day() - 6 }; st.yemTip = 1; delete st.vow; noon(0);
+      if (MODE === 'tw') {   // v0.10.147 檮杌的門口：從大廳往外走十四步的地方，面向牠；刀、劍、戈排在最前面（同一樣兵器連打越打越頑，要換著打）
+        const L = C.lairOf(2), gt = B.gates.slice().sort((a, b) => Math.hypot(a.x - L.x, a.y - L.y) - Math.hypot(b.x - L.x, b.y - L.y))[0], path = CH2_XIONG.route(B, [L.x, L.y], [gt.x, gt.y]) || [], q = path[Math.min(14, path.length - 1)] || [L.x, L.y + 8], at = Array.isArray(q) ? q : [q.x, q.y];
+        p.x = p.rx = at[0]; p.y = p.ry = at[1]; const dx = L.x - at[0], dy = L.y - at[1]; if (Math.abs(dx) > Math.abs(dy)) { p.fx = Math.sign(dx); p.fy = 0; } else { p.fx = 0; p.fy = Math.sign(dy); }
+        C.backEnts.list = C.backEnts.list.filter(e => e.type !== '檮杌'); delete st.twSeen; delete st.twWanTip; delete st.twShakeTip; p.creatures = p.creatures.filter(c => c !== '檮杌' && c !== '饕餮'); if (p.worn['帽']) p.worn['帽'].fuel = g.hatMax();
+      }
     } else {
       delete st.winter; C.startFlip(); pick(); st.flip.waveT = 1e9;
       if (MODE === 'tou') { st.flip.p = 0.65; st.flip.stag = 5; C.flipTalkHoutu(); g.talkPick(g.talking.choices.findIndex(c => /讓光穿過去/.test(c.label))); pick(); HU.finish(C, g); HU.tick(C, g, 3); pick(); noon(1); toRoot(); for (let i = 0; i < 10; i++) g.update(0.05); }
