@@ -858,6 +858,8 @@ table.lhb td.tm { font-variant-numeric: tabular-nums; font-size: 16px; }
 table.lhb tr.top1 td.rk { color: var(--red); } table.lhb tr.top2 td.rk, table.lhb tr.top3 td.rk { color: #8a5a1c; }
 table.lhb td.mk .gold { color: #9a7413; margin-right: 8px; } table.lhb td.mk span { font-size: 13px; color: var(--ink-2); }
 .lhb-empty { padding: 14px 0; color: var(--ink-2); }
+#pause .pause-next { font-size: 14px; color: var(--ink-2); margin: 10px 0 8px; padding: 6px 10px; line-height: 1.55; border-left: 3px solid var(--red-2); background: rgba(180, 57, 42, .07); }   /* v0.9.223 下回接著 */
+#pause .pause-next b { margin-right: .7em; color: var(--red-2); font-weight: 600; }
 #pause .lhbline { font-size: 13.5px; color: var(--ink-2); margin: 8px 0 0; line-height: 1.5; }
 
 #pause .pause-langs { margin-top: 28px; } #pause .pause-langs .lab { font-size: 14px; margin-right: 2px; }   /* v0.9.103 使用者定：暫停面板的語言單獨一行 */
@@ -1880,6 +1882,10 @@ html.sd-start #start .live-card .live-go:disabled { color: #a99d88; cursor: not-
 html.sd-start #start .panel .live-card .live-out { grid-area: out; padding: 2px 6px; border: 0; background: none; font: 17px var(--ui); color: var(--dim); text-decoration: underline; text-decoration-color: rgba(111,101,83,.45); text-underline-offset: 4px; transform: none; }
 html.sd-start #start .panel .live-card .live-out:hover { color: var(--red-2); }
 html.sd-start #start .panel.title .live-card .live-body { grid-area: body; padding: 0 0 2px 36px; font-size: 17px; line-height: 1.55; color: var(--dim); cursor: pointer; }
+html.sd-start #start .live-card .live-hook { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* v0.9.223 下回接著：只佔一行 */
+html.sd-start #start .live-card .live-hook + br { display: none; }
+@media (max-height: 780px) { html.sd-start #start .live-card .live-hook ~ .small .un-tip { display: none; }
+  html.sd-start #start .sd-menu:has(.live-hook) { margin-top: 14px; } html.sd-start #start .panel .sd-menu:has(.live-hook) :is(#sd-new, #btn-saves, #btn-help, #btn-ach, #btn-lhb, #btn-quit, .live-card .live-go) { padding-top: 4px; padding-bottom: 4px; } }   /* 矮的畫面：多了「接著」那一行，怎麼留存檔點那半句就不寫（暫停面板「存到」底下有） */
 html.sd-start #start .live-card .live-body b { font-weight: 600; color: var(--ink-2); }
 html.sd-start #start .live-card .live-body .small { font-size: 17px; }
 html.sd-start #start .live-card:is(.bad) .live-head { display: flex; grid-area: go; flex-direction: row; align-items: baseline; gap: 12px; padding-left: 36px; }

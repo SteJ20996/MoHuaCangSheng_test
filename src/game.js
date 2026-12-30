@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.222';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.223';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -118,6 +118,11 @@
   const STUMP_CRACK = [0, 1], STUMP_STELE = [-2, 1];   // v0.9.168 照斷樁擺：地縫的第一格在斷樁正下方、碑在西南兩格（DAILY〈二百四十六〉）
   const DUR_OLD = Object.assign({}, ...['青冥落羽', '燭龍焚溟', '九閽鳴雷'].map(n => ({ [n]: 199 })), ...['石刀', '石鎬', '石鋤', '石劍', '石斧', '石戈'].map(n => ({ [n]: 40 })), ...['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'].map(n => ({ [n]: 56 })), ...['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'].map(n => ({ [n]: 112 })));   // v0.9.140 以前的工具耐久（舊存檔照比例補，durUp()）
   const DUR_OLD2 = Object.assign({ '曜刃': 24 }, ...['鋼刀', '鋼鎬', '鋼鋤', '鋼劍', '鋼斧', '鋼戈'].map(n => ({ [n]: 71 })), ...['鎢鋼刀', '鎢鋼鎬', '鎢鋼鋤', '鎢鋼劍', '鎢鋼斧', '鎢鋼戈'].map(n => ({ [n]: 137 })));   // v0.9.150（main v0.10.38）以前的耐久上限（使用者定個位數取到 5 或 10），舊存檔照比例補
+  // v0.9.223 探路的魄（使用者定，docs/DAILY.md〈二百九十九〉）：朋友試玩平均二十分鐘就想停，招牌的魄卻要到第九至十八夜才來。第 SCOUT_NIGHT 夜先來一隻：不蝕心、不撲、不吹燈，
+  // 停在 Entities.SCOUT.keep 格外看人；拿光走到 burn 格內、或靠近地上的燈火就散（長 SCOUT_COUR 膽氣），不理牠，SCOUT_STAY 息後自己走。只來一回；睡過去、在海上就順延到下一夜，最晚到魄來前兩夜。各難度的頭一夜不動
+  // v0.9.223 停下來與回來（同一節）：停下來寫一句「下回接著」，隔了 RECAP_GAP 毫秒以上再讀檔，先說「上回說到」；床離人 RECAP_BED 格以上才說往哪裡走
+  const RECAP_GAP = 5 * 60 * 1000, RECAP_BED = 12;
+  const SCOUT_NIGHT = 3, SCOUT_STAY = 60, SCOUT_COUR = 12;
   const GHOST_OLD = { story: 21, easy: 21, normal: 13, hard: 9 };   // v0.9.73 以前的頭一夜：舊存檔讀進來說一聲；v0.9.80 起魄的數目也照它算（ghostCap）
   const DIFF_ORDER = ['story', 'easy', 'normal', 'hard'];
   // 逍遙：魔王戰每 XY_ASK 息問一聲；站起來時戰中的怪回命上限的 XY_HEAL（共工 XY_HEAL_GONG）；死後 XY_GRAY 息出鈕、選了復活數 XY_COUNT 息；站起來 XY_SAFE 息不受傷、XY_PUSH 格內的獸推開
@@ -802,6 +807,46 @@
       return t >= 0.5 ? U.smoothstep(s.dusk + GLOW_KE - GLOW_FADE, s.dusk + GLOW_KE + GLOW_FADE, t) : 1 - U.smoothstep(s.dawn - GLOW_KE - GLOW_FADE, s.dawn - GLOW_KE + GLOW_FADE, t);
     }
     ghostNight() { return this.darkness() > 0.5 && this.nightNo() >= this.diff.ghost && this.world.time >= (this.player.noGhostUntil || 0) && !this.snowCalm() && !this.solsticeNight() && !this.cunCryNight(); }   // v0.9.69：字民誕生那一夜「鬼夜哭」
+    scoutDue() {   // v0.9.223 今夜輪不輪得到那一隻探路的魄（this.scoutOn 給測試關）
+      const p = this.player, n = this.nightNo();
+      return this.scoutOn !== false && !this.test && !p.scout && this.isNight() && this.dayT() >= 0.5 && n >= SCOUT_NIGHT && n < this.diff.ghost - 1 && !p.dead && !p.sailing && !p.swimming && !p.fight && !p.trial && !(this.under && this.under())
+        && this.world.time >= (p.noGhostUntil || 0) && !this.snowCalm() && !this.solsticeNight() && !this.cunCryNight();
+    }
+    scoutCome() {   // 牠從左右兩側六到十格外現身（上下有狀態列、囊，手機上直的只看得到四五格）；先挑看得見的地方，四周都是燈火就今夜不來
+      const p = this.player, E = this.ents; let at = null;
+      for (let n = 0; n < 90 && !(at && at.see); n++) {
+        const wide = n >= 60, a = Math.random() * Math.PI * 2, r = 7 + Math.random() * 4, sx = Math.random() < 0.5 ? -1 : 1, x = p.x + (wide ? Math.round(Math.cos(a) * r) : sx * (6 + Math.floor(Math.random() * 5))), y = p.y + (wide ? Math.round(Math.sin(a) * r) : Math.floor(Math.random() * 5) - 2);
+        if (!E.habitat('魄', x, y, true) || !E.canStand('魄', x, y, true) || E.at(x, y)) continue;
+        const see = this.world.clear(x, y, p.x, p.y); if (!at || see) at = { x, y, see };
+      }
+      if (!at) return false;
+      const e = E.add('魄', at.x, at.y, { scout: true, moveT: 1.5 }); p.scout = { st: 'here', day: this.day(), t: 0 };
+      this.toast(tr('有什麼在看你', 'Something is watching you', '何かがこちらを見ている'), this.hasLight()
+        ? tr('黑處站著一個淡淡的「魄」字，牠怕光。牠不過來，也不走。你手上有光，走近牠看看。', 'In the dark stands a faint character, 魄: a wraith, and it fears light. It comes no closer, and it doesn’t leave. You have a light. Walk up to it.', '暗がりに淡い「魄」の字が立っている。光を怖がる字だ。近寄ってもこないし、去りもしない。あなたには光がある。近づいてみよう。')
+        : tr('黑處站著一個淡淡的「魄」字，牠怕光。牠不過來，也不走。石子一、草三、木二做火把，拿在手上走近牠看看。', 'In the dark stands a faint character, 魄: a wraith, and it fears light. It comes no closer, and it doesn’t leave. One pebble, three grass and two wood make torches. Hold one and walk up to it.', '暗がりに淡い「魄」の字が立っている。光を怖がる字だ。近寄ってもこないし、去りもしない。小石一・草三・木二で松明を作り、手に持って近づいてみよう。'),
+        12000, { k: 'event', e, seal: '魄' }); SFX.learn();
+      return true;
+    }
+    scoutTick(dt) {   // 每息看一回：該來就來；來了的數著，久了、天亮了、不見了就收
+      const p = this.player, s = p.scout; this.scoutAcc = (this.scoutAcc || 0) + dt; if (this.scoutAcc < 1) return; const step = this.scoutAcc; this.scoutAcc = 0;
+      if (!s) { if (this.scoutDue()) this.scoutCome(); return; }
+      if (s.st !== 'here') return;
+      const e = this.ents.list.find(o => o.type === '魄' && o.scout); if (e && e.fade < 1) return;
+      s.t = U.r4((s.t || 0) + step);
+      if (e && !s.told && !this.hasLight() && U.cheb(e.x, e.y, p.x, p.y) <= 3) { s.told = 1; this.message(tr('你身上沒有光，牠不怕你。', 'You carry no light, and it isn’t afraid of you.', '身に光がないので、怖がらない。')); }
+      if (!e || s.t >= SCOUT_STAY || (this.dayT() < 0.5 && this.daylight() > 0.3)) { if (e) e.fade = 0.99; this.scoutLeft(); }
+    }
+    scoutWord() { return tr('第 ' + this.diff.ghost + ' 夜起，牠們成群地來', 'from night ' + this.diff.ghost + ' they come in numbers', this.diff.ghost + ' 夜目からは群れで来る'); }
+    scoutHush() { for (const m of (this.marks || []).slice()) if (m.k === 'event' && m.e && m.e.scout && !m.gone) this.unmark(m, true); }   // 牠現身那一張題字先收，免得兩張疊著
+    scoutBurned(e, lamp) {   // 照散了：手上的光（只有這一隻淡得禁不起）或地上的燈火；地上燈火燒散的照樣算成就「燭幽」
+      const p = this.player; p.scout = { st: 'burned', day: this.day() }; this.scoutHush(); if (lamp) this.ach('GHOST');
+      const got = this.addCourage(SCOUT_COUR, 'other');
+      this.toast(tr('牠怕光', 'It fears the light', '光を怖がっている'), tr('光一照，那個字就散了' + (got > 0 ? '。膽氣 +' + this.shown('cour', got) : '') + '。這一隻淡，是來探路的；' + this.scoutWord() + '：那時身上的光只逼得退，要燈、火、旺灶三格內才燒得死。', 'The light touches it and the character comes apart' + (got > 0 ? '. Courage +' + this.shown('cour', got) : '') + '. This one was faint, a scout; ' + this.scoutWord() + '. Then the light you carry only drives them back, and it takes a lamp, a fire or a blazing stove within three tiles to burn them.', '光が触れると、その字はほどけて消えた' + (got > 0 ? '。胆力 +' + this.shown('cour', got) : '') + '。これは淡い、様子見の一体。' + this.scoutWord() + '。そのとき身に着けた光では退けるだけで、消せるのは灯、火、強いかまどの三マス以内だけ。'), 11000, { k: 'event', at: { x: e.x, y: e.y }, seal: '散' }); SFX.absorb();
+    }
+    scoutLeft(quiet) {
+      const p = this.player; p.scout = { st: 'left', day: this.day() }; this.scoutHush(); if (quiet) return;
+      this.toast(tr('牠走了', 'It is gone', '去っていった'), tr('那個字看夠了，退進黑裡。牠是來探路的；' + this.scoutWord() + '。備好燈與火把。', 'The character has seen enough and draws back into the dark. It was a scout; ' + this.scoutWord() + '. Have lamps and torches ready.', 'その字は見届けたように暗がりへ退いた。様子見の一体だ。' + this.scoutWord() + '。灯と松明を用意しておこう。'), 9000);
+    }
     seasonEv() { const d = this.world.dayIdx(), c = this.evC; if (c && c.d === d) return c.e; return (this.evC = { d, e: CAL.events(d) }).e; }   // 今天的節氣事件（v0.9.21）
     solsticeNight() { const d = Math.floor(this.world.time / DAY), t = this.dayT(); return t >= this.duskT() ? CAL.events(d).solstice : t < this.dawnT() && d > 0 ? CAL.events(d - 1).solstice : false; }   // 冬至那一夜（日落到次日日出）
     snowCalm() { return this.nightNo() <= SNOW_CALM_NIGHTS && this.wxHere() === 'snow'; }   // v0.9.18 使用者定：開局頭十天（第十夜以前）下著雪，魄不出來，所有難度一樣
@@ -1744,6 +1789,7 @@
       if (p.warm <= TEMP_HOT_WARN - 10) p.warned.hot = false;
       if (p.san < 25 && !p.warned.san) { p.warned.san = true; this.toast(tr('鬱鬱寡歡', 'Low spirits', '気がふさぐ'), (this.demo() ? tr('愜意快盡了。做點東西 +8，睡床 +20，看看星星，聽聽鹿呦雀鳴海浪。', 'Your ease is nearly gone. Making something +8, sleeping in a bed +20; watch the stars, listen to the deer, the sparrows, the waves.', '愜意が尽きかけている。何か作れば +8、寝床で眠れば +20。星を見上げ、鹿の声、雀のさえずり、波の音に耳をすまそう。') : tr('愜意快盡了。做點東西 +8，睡床 +20，果酒 +20，聽聽鹿呦雀鳴海浪。', 'Your ease is nearly gone. Making something +8, sleeping in a bed +20, fruit wine +20; listen to the deer, the sparrows, the waves.', '愜意が尽きかけている。何か作れば +8、寝床で眠れば +20、果実酒で +20。鹿の声、雀のさえずり、波の音に耳をすまそう。')), 0, { bar: 'san' }); }
       if (p.san >= 40) p.warned.san = false;
+      this.scoutTick(dt);   // v0.9.223 第三夜那一隻探路的魄
       const nn = this.nightNo();
       if (!p.warned.hatEve && this.hatEveOn !== false && !this.test && this.day() >= this.diff.ghost - 1 && nn < this.diff.ghost && !this.paused && !this.panelOpen() && !this.ownsHat()) { p.warned.hatEve = true; this.hatEve(); }   // v0.9.75 使用者定：魄來的前一天還沒有燈帽，停下來提醒一次
       if (nn === this.diff.ghost - 1 && dark > 0.5 && !p.warned.eve) { p.warned.eve = true; this.toast(tr('第 ' + nn + ' 夜', 'Night ' + nn, nn + '夜目'), tr('明晚起，魄夜行。備好火把、蠟燭或燈帽。', 'From tomorrow night, wraiths walk. Ready torches, candles or a lamp hat.', '明日の夜から、魄が夜を歩く。松明、蝋燭、灯の帽子を用意しよう。'), 8000); }
@@ -1959,7 +2005,7 @@
       this.action = null;
       if (this.chuxiNight() && p.yu && p.yu.shousui) p.yu.shousui.slept = 1;   // 除夕夜死了、醒在元日，也不算守歲（v0.9.73）
       { const d = Math.floor(w.time / DAY) + 1; w.time = d * DAY + DAY * (CAL.dawn(d) + 0.01); }   // 復活在次日清晨（日出照節氣，v0.9.17）
-      this.ents.list = this.ents.list.filter(e => '虎豹狼蛇蛛魄豬'.indexOf(e.type) < 0);
+      this.ents.list = this.ents.list.filter(e => '虎豹狼蛇蛛魄豬'.indexOf(e.type) < 0); if (p.scout && p.scout.st === 'here') p.scout = null;
       this.gatherCompanions();
       $('dead').classList.add('hidden');
       this.paused = false;
@@ -6866,7 +6912,8 @@
       if ((p.fight && !p.fight.away) || p.trial) { this.message(tr(p.fight ? '兵戈未息，不得安眠。' : '試煉還沒完，睡不著。', p.fight ? 'The fighting isn’t over; no rest yet.' : 'The trial isn’t over; you can’t sleep.', p.fight ? '戦はまだやんでいない。安らかには眠れない。' : '試練がまだ終わっておらず、眠れない。')); SFX.fail(); return; }
       if (p.chokeT > 0) { this.message(tr('喘不上氣（窒），睡不著。', 'You can’t catch your breath (choke); you can’t sleep.', '息ができず（窒）、眠れない。')); SFX.fail(); return; }   // v0.8.25   // v0.8.8；v0.8.10 戰事掛著、人在地界外睡得著（睡過去的時辰照樣算在外）
       if (!this.isNight()) { const t0 = this.dayT(); this.message(tr(t0 < this.dawnT() + 0.08 ? '天色已明，睡意全無。' : '白日不眠。', t0 < this.dawnT() + 0.08 ? 'Day has broken; you’re wide awake.' : 'No sleeping in broad daylight.', t0 < this.dawnT() + 0.08 ? 'もう空が明るく、眠気がまったくない。' : '昼は眠れない。')); return; }
-      if (this.ents.ghostNear(p.x, p.y, 8) && !this.world.lightNear(p.x, p.y, 3) && !(deck && this.pearlShip())) { this.message(tr(deck ? '魄在近旁，難以成眠。船上帶著鮫珠，魄就近不了身；不然靠岸，床邊點一盞燈。' : '魄在近旁，難以成眠。床邊三格內點一盞燈，魄就近不了身。', deck ? 'A wraith is close by; you can’t sleep. With a jiaoren pearl on board, wraiths can’t come near; otherwise go ashore and light a lamp by your bed.' : 'A wraith is close by; you can’t sleep. Light a lamp within 3 tiles of your bed and wraiths can’t come near.', deck ? '魄がそばにいて、寝つけない。船に鮫人の珠を積んでいれば魄は近づけない。でなければ岸に着けて、寝床のそばに灯をともそう。' : '魄がそばにいて、寝つけない。寝床から三マス以内に灯を一つともせば、魄は近づけない。')); SFX.fail(); return; }
+      if (this.scoutDue() && !deck && this.scoutCome()) { this.message(tr('正要闔眼，外頭有動靜。', 'Just as you close your eyes, something stirs outside.', '目を閉じかけたとき、外で何かが動いた。')); return; }   // v0.9.223：天一黑就睡的人也見得到牠
+      if (this.ents.ghostNear(p.x, p.y, 8, true) && !this.world.lightNear(p.x, p.y, 3) && !(deck && this.pearlShip())) { this.message(tr(deck ? '魄在近旁，難以成眠。船上帶著鮫珠，魄就近不了身；不然靠岸，床邊點一盞燈。' : '魄在近旁，難以成眠。床邊三格內點一盞燈，魄就近不了身。', deck ? 'A wraith is close by; you can’t sleep. With a jiaoren pearl on board, wraiths can’t come near; otherwise go ashore and light a lamp by your bed.' : 'A wraith is close by; you can’t sleep. Light a lamp within 3 tiles of your bed and wraiths can’t come near.', deck ? '魄がそばにいて、寝つけない。船に鮫人の珠を積んでいれば魄は近づけない。でなければ岸に着けて、寝床のそばに灯をともそう。' : '魄がそばにいて、寝つけない。寝床から三マス以内に灯を一つともせば、魄は近づけない。')); SFX.fail(); return; }
       const w = this.world, t = this.dayT();
       if (!deck) p.bed = this.bedAt();   // 最近睡過的床（v0.8：囊滿時的要緊東西擱在它旁邊）；方舟上的床會漂走，不算（死了照舊回岸上那張床，v0.9.59）
       const d0 = Math.floor(w.time / DAY), late = t >= this.duskT(), slept = ((late ? 1 - t : 0) + CAL.dawn(late ? d0 + 1 : d0) - (late ? 0 : t) + 0.01) * DAY;   // 睡到那天的日出（照節氣，v0.9.17）
@@ -6878,7 +6925,7 @@
       const room = w.houseRoom(p.x, p.y), deco = this.decorSan(room), homeSan = room ? (room.kind === '居' ? HOME_SAN : 0) + deco.san : 0;   // 屋有其用（v0.9.26）：睡在居裡、屋裡有擺設；v0.9.30 照件數與擺法
       const win = this.windowShare(), bonus = this.windowBonus(win) * (mingSleep ? 2 : 1), san = U.r4(SLEEP_SAN * (1 + bonus) + homeSan);   // 窗多的屋子睡得舒坦
       p.warm = TEMP_MID; p.sta = p.staMax; p.food = Math.max(0, p.food - 12 * this.diff.hunger); p.san = Math.min(100, p.san + san); p.hp = Math.min(p.hpMax, p.hp + 10);   // v0.9.207 睡醒溫回舒適
-      this.ents.list = this.ents.list.filter(e => '虎豹狼蛇蛛魄豬'.indexOf(e.type) < 0);
+      this.ents.list = this.ents.list.filter(e => '虎豹狼蛇蛛魄豬'.indexOf(e.type) < 0); if (p.scout && p.scout.st === 'here') this.scoutLeft(true);
       this.gatherCompanions();
       const wasK = this.wakeK(); p.awake = 0; p.dozeT = 0; p.dozeAt = 0; p.wakeShown = 0;   // 不寐歸零（v0.9.59）
       if (chuxiSleep && p.yu && p.yu.shousui) p.yu.shousui.slept = 1;   // 除夕夜睡了就不算守歲（v0.9.66）
@@ -7734,6 +7781,56 @@
     }
     // ---------- v0.9.147 下一步（使用者 2026-11-26：「提供一個功能，建議玩家下一步該怎麼走，同時提醒這是開放世界，這只是建議步驟」；
     // 選了「面板列三個方向」：畫面正上方一個鈕（I），點開遊戲停著；最上面是最建議的一步，下面另兩個可走的方向；試玩只建議試玩有的） ----------
+    // v0.9.223 島上的地標（使用者定，docs/DAILY.md〈二百九十九〉）：最近一處還沒讀過的，給什麼、往哪裡走；燈塔要等退潮，擱到最後
+    courToShip() { return Math.max(1, Math.ceil(CUM[SHIP_LEVEL] - this.player.cour)); }
+    placeNear() {
+      const p = this.player, left = this.world.places.filter(o => p.places[o.id] !== 2); if (!left.length || p.sailing || p.swimming || this.test || (this.under && this.under())) return null;
+      const far = (o) => U.dist(p.x, p.y, o.x, o.y) + (o.effect === 'end' ? 1e6 : 0); let best = left[0]; for (const o of left) if (far(o) < far(best)) best = o;
+      const dx = best.x - p.x, dy = best.y - p.y, d = Math.hypot(dx, dy); return d > 260 ? null : { pl: best, dx, dy, n: Math.max(1, Math.round(d)), left: left.length };   // 人在別的陸地上：不叫他回頭
+    }
+    placeGain(e) {   // 各處讀了有什麼
+      return { reveal: tr('從塔上看得見整座本島，讀了整張地圖就畫好', 'from the tower you see the whole home island, and reading it fills in your map', '塔からは本島がまるごと見え、読めば地図が全部描きこまれる'), shelter: tr('寺裡獸不敢進，被追的時候能躲', 'beasts don’t dare enter the temple, so you can hide there when chased', '寺には獣が入れず、追われたとき逃げこめる'),
+        well: tr('村裡有一口井，喝了回命，一天一回', 'the village has a well; its water restores HP, once a day', '村には井戸があり、一日に一度飲めば命が戻る'), raft: tr('擱淺的船裡有一隻竹筏，拿了就能過淺水', 'the stranded boat holds a bamboo raft, which takes you over shallow water', '座礁した船に竹の筏があり、取れば浅い水を渡れる'),
+        heal: tr('泉邊站著，命與溫都慢慢回', 'stand by the spring and your HP and warmth slowly come back', '泉のそばに立てば命も温もゆっくり戻る'), bricks: tr('墓前有磚六塊、石子三顆，正好砌屋', 'at the grave are six bricks and three pebbles, just right for a hut', '墓の前に煉瓦が六つと小石が三つ、小屋を築くのにちょうどいい'),
+        scale: tr('洞裡黑，帶上光再進去', 'it is dark in the cave; bring a light', '洞の中は暗い。灯を持って入ろう'), end: tr('燈塔最遠，退潮了才走得到', 'the lighthouse is the farthest, and you can only walk there at low tide', '灯台はいちばん遠く、潮が引いたときだけ歩いて行ける') }[e] || '';
+    }
+    placeGoal() {
+      const q = this.placeNear(); if (!q) return null; const pl = q.pl, nm = tf(pl, 'name'), dir = this.dirName(q.dx, q.dy), gz = this.placeGain(pl.effect);
+      return { t: tr('去看看' + pl.name, 'Go and see the ' + nm, nm + 'を見に行く'),
+        d: tr('島上有八處地標，還有 ' + q.left + ' 處沒讀。' + gz + '。走到跟前按 E 讀，頭一回膽氣 +10、愜意也回。', 'There are eight landmarks on the island, ' + q.left + ' of them still unread: ' + gz + '. Walk up and press E to read; the first time gives courage +10 and restores some ease.', '島には名所が八つあり、まだ読んでいないのは ' + q.left + ' か所。' + gz + '。そばまで行って E で読む。初めてなら胆力 +10、愜意も戻る。'),
+        at: tr('往' + dir + '約 ' + q.n + ' 格（' + pl.name + '）', 'about ' + q.n + ' tiles to the ' + dir + ' (' + nm + ')', dir + 'へ約 ' + q.n + ' マス（' + nm + '）') };
+    }
+    // v0.9.223 下回接著：停下來時說一兩件近在眼前、還沒做的事。只記代號與數字（存進 brief，起始頁照語言寫），後面的主線不寫——那時看「下一步」
+    hooks() {
+      const p = this.player, L = this.level(), out = []; if (this.test || p.dead || p.fight || (this.under && this.under())) return out;
+      const left = this.diff.ghost - this.nightNo(), pastGhost = this.day() > this.diff.ghost + 1 || (this.day() === this.diff.ghost + 1 && this.dayT() >= this.dawnT());
+      if (!pastGhost && left <= 2) out.push({ k: 'ghost', n: Math.max(0, left) });
+      const q = this.placeNear(), ship = !!p.ship || (this.world.ships && this.world.ships.size > 0) || this.count('孤帆') + this.count('方舟') > 0;
+      if (q && (L < SHIP_LEVEL || q.n <= 60)) out.push({ k: 'place', id: q.pl.id, dx: Math.sign(Math.round(q.dx / q.n * 1.3)), dy: Math.sign(Math.round(q.dy / q.n * 1.3)), n: q.n });
+      if (L < SHIP_LEVEL) out.push(L < SHIP_LEVEL - 1 ? { k: 'tier', n: SHIP_LEVEL - L } : { k: 'cour', n: this.courToShip() });   // 還遠的說幾重（右上角那一圈寫的就是重），剩最後一重才說幾點
+      else if (!p.ashore && !Object.keys(p.isles || {}).length && !Object.keys(p.masses || {}).length) out.push({ k: ship ? 'isle' : 'ship' });
+      return out.slice(0, 2);
+    }
+    static hookText(h) {
+      if (!h || typeof h !== 'object') return ''; const n = typeof h.n === 'number' && isFinite(h.n) ? Math.round(h.n) : 0;
+      if (h.k === 'ghost') return n > 0 ? tr('再 ' + n + ' 夜，魄就成群地來', EN.pl(n, 'night') + ' until the wraiths come in numbers', 'あと ' + n + ' 夜で魄が群れで来る') : tr('今夜魄會成群地來', 'tonight the wraiths come in numbers', '今夜、魄が群れで来る');
+      if (h.k === 'tier') return tr('膽氣再長 ' + n + ' 重，就能造船出海', EN.pl(n, 'more courage tier') + ' and you can build a boat and go to sea', '胆力があと ' + n + ' 段で、船を造って海へ出られる');
+      if (h.k === 'cour') return tr('再 ' + n + ' 點膽氣，就能造船出海', n + ' more courage and you can build a boat and go to sea', '胆力あと ' + n + ' で、船を造って海へ出られる');
+      if (h.k === 'ship') return tr('膽氣夠了，可以造一艘孤帆出海', 'you have courage enough to build a skiff and go to sea', '胆力は十分、孤帆を造って海へ出られる');
+      if (h.k === 'isle') return tr('船有了，海那頭還沒去過', 'you have a boat, and you haven’t seen what lies across the sea', '船はある。海の向こうへはまだ行っていない');
+      if (h.k === 'place') { const pl = G.PLACES.find(o => o.id === h.id); if (!pl) return ''; const i = [-1, 0, 1].indexOf(h.dy) * 3 + [-1, 0, 1].indexOf(h.dx), dir = tr(['西北', '北', '東北', '西', '', '東', '西南', '南', '東南'][i], ['northwest', 'north', 'northeast', 'west', '', 'east', 'southwest', 'south', 'southeast'][i], ['北西', '北', '北東', '西', '', '東', '南西', '南', '南東'][i]);
+        return dir ? tr(pl.name + '還沒去過，往' + dir + '約 ' + n + ' 格', 'you haven’t been to the ' + tf(pl, 'name') + ', about ' + n + ' tiles ' + dir, tf(pl, 'name') + 'へはまだ行っていない。' + dir + 'へ約 ' + n + ' マス') : ''; }
+      return '';
+    }
+    static hookLine(list) { const t = (Array.isArray(list) ? list : []).slice(0, 2).map(Game.hookText).filter(Boolean); return t.length ? tr(t.join('；') + '。', EN.cap(t.join('; ')) + '.', t.join('。') + '。') : ''; }
+    recap(savedAt) {   // 上回說到：隔了一陣子才回來的人，先說做到哪裡、床在哪一邊、接著可以做什麼
+      const p = this.player; if (this.test || p.dead || !(savedAt > 0) || Date.now() - savedAt < RECAP_GAP) return false;
+      const bed = p.bed ? { dx: p.bed.x - p.x, dy: p.bed.y - p.y } : null, bd = bed ? Math.round(Math.hypot(bed.dx, bed.dy)) : 0, dir = bd ? this.dirName(bed.dx, bed.dy) : '';
+      const nx = Game.hookLine(this.hooks()), L = this.level(), nt = this.isNight();
+      this.toast(tr('上回說到', 'Where you left off', '前回まで'), tr('第 ' + this.day() + ' 日' + (nt ? '，天黑著' : '') + '，膽氣第 ' + L + ' 重。', 'Day ' + this.day() + (nt ? ', after dark' : '') + ', courage tier ' + L + '. ', this.day() + '日目' + (nt ? '、夜' : '') + '、胆力 ' + L + ' 段。')
+        + (bd >= RECAP_BED && bd <= 400 && !p.sailing ? tr('床在' + dir + '約 ' + bd + ' 格。', 'Your bed is about ' + bd + ' tiles to the ' + dir + '. ', '寝床は' + dir + 'へ約 ' + bd + ' マス。') : '') + (nx ? tr('接著：', 'Next: ', '次は：') + nx : ''), 11000, { k: 'sys' });
+      return true;
+    }
     // 照存檔的狀態算，不另記進度：每一條 { id, cat: live 活下去／main 主線／side 走走看看, w 多要緊, t 標題, d 說明, at 方位（可無）, help 生存之道的條目（中文標題，可無） }
     nextSteps() {
       const p = this.player, w = this.world, L = this.level(), demo = !!this.demo(), out = [], add = (o) => out.push(o);
@@ -7770,9 +7867,10 @@
       if (!housed) add({ id: 'hut', cat: 'live', w: near ? 88 : L < SHIP_LEVEL ? 50 : 20, help: '小屋',
         t: tr('砌一間小屋', 'Build a hut', '小屋を築く'),
         d: tr('土二、草一做兩塊磚，木三做門；用磚圍一圈、留一扇門，屋裡放床（棉六、木二），夜裡面向床按 R 睡。' + (room ? '圍得夠小，獸與魄都進不來（多小看難度）。' : '圍得夠小，獸進不來；這個難度屋子擋不住魄，要靠燈。'), 'Two earth and one grass make two bricks, three wood a door; ring yourself with bricks, leave a door, and put a bed inside (six cotton, two wood) — face it at night and press R to sleep.' + (room ? ' Small enough, and neither beasts nor wraiths get in (how small depends on difficulty).' : ' Small enough, and beasts can’t get in; on this difficulty wraiths still can, so rely on lamps.'), '土二・草一で煉瓦二つ、木三で戸。煉瓦で囲んで戸を一つ残し、中に寝床（綿六・木二）。夜に寝床に向いて R で眠る。' + (room ? '十分小さければ獣も魄も入れない（どれだけ小さいかは難易度しだい）。' : '十分小さければ獣は入れないが、この難易度では魄は防げない。灯に頼ろう。')) });
-      if (L < SHIP_LEVEL) add({ id: 'cour', cat: 'main', w: 44, help: '膽氣',
-        t: tr('把膽氣攢到八重（現在 ' + L + ' 重）', 'Raise your courage to tier 8 (now ' + L + ')', '胆力を八段まで上げる（いま ' + L + ' 段）'),
-        d: tr('採集、製作、斃獸都長膽氣，右上角那一圈就是。八重可以造船，海那頭還有地方可去。', 'Gathering, crafting and slaying beasts all raise your courage — the ring at the top right. At tier 8 you can build a boat; there is more beyond the sea.', '採集、製作、獣を倒すことで胆力が上がる。右上の輪がそれ。八段で船が造れ、海の向こうにも行く先がある。') });
+      const goal = this.placeGoal(); if (goal) add({ id: 'place', cat: 'main', w: L < SHIP_LEVEL ? 48 : 24, help: '探索', t: goal.t, d: goal.d, at: goal.at });   // v0.9.223 島上的地標：各有一樣好處，從前這裡一個字也沒提
+      if (L < SHIP_LEVEL) add({ id: 'cour', cat: 'main', w: 44, help: '膽氣',   // v0.9.223 標題從「把膽氣攢到八重」改成要做的事：造船出海，膽氣是還差多少
+        t: L < SHIP_LEVEL - 1 ? tr('造船出海（膽氣還差 ' + (SHIP_LEVEL - L) + ' 重）', 'Build a boat and go to sea (' + EN.pl(SHIP_LEVEL - L, 'courage tier') + ' to go)', '船を造って海へ出る（胆力あと ' + (SHIP_LEVEL - L) + ' 段）') : tr('造船出海（膽氣還差 ' + this.courToShip() + '）', 'Build a boat and go to sea (' + this.courToShip() + ' courage to go)', '船を造って海へ出る（胆力あと ' + this.courToShip() + '）'),
+        d: tr('膽氣到第八重就能造孤帆，海那頭還有地方可去；你現在 ' + L + ' 重，右上角那一圈就是。讀一處地標 +10 最快；採集、製作、斃獸也都長。', 'At courage tier 8 you can build a skiff, and there is more beyond the sea. You are at tier ' + L + ' now: the ring at the top right. Reading a landmark is quickest, +10 each; gathering, crafting and slaying beasts all add to it too.', '胆力が八段になれば孤帆を造れ、海の向こうにも行く先がある。いまは ' + L + ' 段、右上の輪がそれ。名所を一つ読めば +10 でいちばん速く、採集・製作・獣を倒すことでも上がる。') });
       else if (!ship && !isle) add({ id: 'ship', cat: 'main', w: 72, help: '船',
         t: tr('造一艘孤帆', 'Build a skiff', '孤帆を造る'),
         d: tr('木板八、船槳一、船帆一造孤帆（木做板與槳，麻布四、木二做帆）。船在右下角的船艙裡；選中它、正對著開闊的水按 F 放下水。', 'Eight planks, one oar and one sail make a skiff (wood for planks and oars; four hemp cloth and two wood for a sail). It goes in the hold at the lower right: select it and press F facing open water to launch it.', '板八・櫂一・帆一で孤帆（板と櫂は木から、帆は麻布四・木二）。右下の船倉に入る。選んで開けた水に正対し F で下ろす。') });
@@ -8537,6 +8635,7 @@
       this.fleeArm = 0; this.pauseTexts(); this.ambVolUI();
     }
     pauseTexts() {   // 暫停面板上程式寫的字（v0.9.81 抽出來：換語言時也重寫）
+      { const t = Game.hookLine(this.hooks()), el = $('pause-next'); if (el) { el.innerHTML = t ? '<b>' + tr('下回接著', 'Next time', '次に来たら') + '</b>' + esc(t) : ''; el.classList.toggle('hidden', !t); } }   // v0.9.223 停下來時給一個回來的理由
       { const t = this.lhbLine(), el = $('pause-lhb'); el.textContent = t; el.classList.toggle('hidden', !t); }   // 龍虎榜（v0.9.103）
       { const ids = this.declinedIds(); $('pause-call').classList.toggle('hidden', !ids.length); $('pause-call').textContent = tr('叫陣（' + ids.map(id => BOSSES[id].zone).join('、') + '）', 'Call out (' + ids.map(id => tn(BOSSES[id].zone)).join(', ') + ')', '名乗りを上げる（' + ids.map(id => tn(BOSSES[id].zone)).join('、') + '）'); }   // 今天按過「先不」的才有「叫陣」（v0.9.8）
       if (!this.fleeArm) $('pause-flee').textContent = tr('認輸', 'Yield', '降参'); $('pause-flee').classList.toggle('hidden', !this.player.fight && !this.player.bound);   // 魔王戰中（或沒取經闖了地界、還沒斃那一隻）才有「認輸」（v0.8.9，原本叫逃跑）
@@ -9433,7 +9532,7 @@
       if (p.fight) { const e = this.bossEnt(); if (e) Object.assign(p.fight, { hp: Math.max(0.0001, U.r4(e.hp)), x: e.x, y: e.y }, e.type === '共工' ? { mode: e.shiftT > 0 ? e.next : e.mode, modeT: e.shiftT > 0 ? undefined : U.r4(e.modeT || 0) } : {}); p.fight.lockT = U.r4(p.lockT || 0); p.fight.guardT = U.r4(p.guardT || 0); }   // 戰況存進檔，讀進來接著打（v0.8.7）
       return { v: SAVE_V, ver: GAME_VER, edited: this.edited ? 1 : undefined, rush: this.rush ? 1 : undefined, shipFix: 1, seed: this.seed, gid: this.gid, played: this.played, clock: this.clock == null ? undefined : U.r4(this.clock), clockNo: this.lhbNo || undefined, lhb: this.lhbRec || undefined, home: slot ? undefined : this.home, mark: slot ? undefined : this.mark || undefined, diff: this.diff.key, demo: this.demo() ? 1 : undefined, test: (this.test || (slot && slot !== this.slot && TEST_SLOTS.indexOf(slot) >= 0)) || undefined, savedAt: Date.now(), brief: this.brief(), world: this.world.serialize(), ents: this.ents.serialize(), chase: this.demoDone ? undefined : this.pursuit(),
           player: { x: p.x, y: p.y, fx: p.fx, fy: p.fy, hp: p.hp, food: p.food, warm: p.warm, wv: 2, sta: p.sta, staMax: p.staMax, san: p.san, cour: p.cour, bag: p.bag, sel: p.sel, home: p.home, readSteles: p.readSteles,
-            places: p.places, isles: p.isles, ashore: p.ashore || undefined, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, rumors: p.rumors && p.rumors.length ? p.rumors : undefined, evLog: p.evLog && p.evLog.length ? p.evLog : undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, gateRecent: p.gateRecent && p.gateRecent.length ? p.gateRecent : undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, phos: p.phos, stump: p.stump, crack: p.crack, crackN: p.crackN, wei: p.wei && p.wei.todo && this.weiToasts && this.weiToasts.length ? Object.assign({}, p.wei, { toasts: this.weiToasts.slice(0, WEI_TOASTS_MAX) }) : p.wei, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, shelt: p.shelt, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, deng: p.deng, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
+            places: p.places, isles: p.isles, ashore: p.ashore || undefined, isleNews: p.isleNews, zones: p.zones, zoneNews: p.zoneNews, creatures: p.creatures, raftTaken: p.raftTaken, scout: p.scout || undefined, dragon: p.dragon, azure: p.azure, bai: p.bai, zhu: p.zhu, deathKeep: p.deathKeep, fallCause: p.fallCause || undefined, yu: p.yu || undefined, cun: p.cun || undefined, rumors: p.rumors && p.rumors.length ? p.rumors : undefined, evLog: p.evLog && p.evLog.length ? p.evLog : undefined, fight: p.fight, bosses: p.bosses, feats: p.feats, inBoss: p.inBoss, bossOut: p.bossOut, bossDeclined: p.bossDeclined, bossBuff: p.bossBuff, trialTries: p.trialTries, gates: p.gates, gateCredit: p.gateCredit || undefined, gateRecent: p.gateRecent && p.gateRecent.length ? p.gateRecent : undefined, masses: p.masses, massOrder: p.massOrder, massNames: p.massNames, gold: p.gold || undefined, hardOnly: !!p.hardOnly, lowDiff: p.lowDiff, gongLost: p.gongLost, trophies: p.trophies, dead: p.dead, deadText: p.deadText, xuan: p.xuan, scrolls: p.scrolls, xuanjia: p.xuanjia, wish: p.wish, redeemed: p.redeemed, key2: p.key2, gongStele: p.gongStele, phos: p.phos, stump: p.stump, crack: p.crack, crackN: p.crackN, wei: p.wei && p.wei.todo && this.weiToasts && this.weiToasts.length ? Object.assign({}, p.wei, { toasts: this.weiToasts.slice(0, WEI_TOASTS_MAX) }) : p.wei, pavilion: p.pavilion, puppet: p.puppet, jingOld: p.jingOld, jingFor: p.jingFor, shade9: p.shade9, jingCour: p.jingCour, testKit: p.testKit, scaleTaken: p.scaleTaken, bed: p.bed, codex: p.codex, finished: p.finished, deaths: p.deaths, burn: p.burn, lastDay: p.lastDay, poisonT: p.poisonT, heatT: p.heatT, poisonPer: p.poisonPer, poisonBy: p.poisonBy || undefined, sailing: p.sailing, tools: p.tools, tool: p.tool, decayAt: p.decayAt, worn: p.worn, hitWin: p.hitWin, totemOff: p.totemOff, pouches: p.pouches, noGhostUntil: p.noGhostUntil, sanBoostUntil: U.r4(p.sanBoostUntil || 0), hpMax: p.hpMax, pillsMade: p.pillsMade, pillsEaten: p.pillsEaten, inFog: p.inFog, ship: p.ship, hold: p.hold || [], nestHints: p.nestHints, swimming: p.swimming, swimT: p.swimT, swimShips: p.swimShips || 0, meal: p.meal || undefined, sideAt: p.sideAt, fishLog: p.fishLog || undefined, mealN: p.mealN || undefined, wuhou: p.wuhou || undefined, visits: p.visits || undefined, firsts: p.firsts || undefined, readRain: p.readRain, readNight: p.readNight, plaqueDay: p.plaqueDay, shelt: p.shelt, granDay: p.granDay, jiao: p.jiao, kun: p.kun, rare: p.rare, regions: p.regions, deng: p.deng, xiu: p.xiu, zhong: p.zhong, tut: p.tut || undefined, idle: p.idle || undefined, awake: p.awake ? U.r4(p.awake) : undefined, stillT: p.stillT ? U.r4(p.stillT) : undefined, stillX: p.stillT ? p.stillX : undefined, stillY: p.stillT ? p.stillY : undefined, snowT: p.snowT ? U.r4(p.snowT) : undefined, knock: p.knock > 0 ? U.r4(p.knock) : undefined, chokeT: p.chokeT > 0 ? U.r4(p.chokeT) : undefined, chokePer: p.chokeT > 0 ? p.chokePer : undefined, chokeBy: p.chokeT > 0 && p.chokeBy || undefined, fearT: p.fearT > 0 ? U.r4(p.fearT) : undefined, confuseT: p.confuseT > 0 ? U.r4(p.confuseT) : undefined, snuffT: p.snuffT > 0 ? U.r4(p.snuffT) : undefined, craftLog: this.craftLogKeep(), warned: p.warned && typeof p.warned === 'object' && Object.keys(p.warned).length ? p.warned : undefined }, stats: this.stats };   // v0.9.62：醒著幾日讀得回來；窒、懼、亂、吹熄、製作的愜意遞減也存（原本一讀檔就甩掉）
     }
     ownsSave() {   // 這個分頁還能不能寫這一局的存檔（v0.9.131 抽出來：save()、渡海都問這裡；審查報告第 2 項：舊分頁渡海時清掉了新分頁的「繼續遊戲」）
       let own = null; try { own = localStorage.getItem(TAB_KEY + '.' + this.slot); } catch (e) { own = null; }
@@ -9565,9 +9664,10 @@
       this.world.restore(s.world || {}, s.brief && s.brief.day);
       this.ents.restore(s.ents);
       const sp = s.player || {};
-      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'ashore', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'gateRecent', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'phos', 'stump', 'crack', 'crackN', 'wei', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'shelt', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'deng', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun', 'rumors', 'evLog']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
+      for (const k of ['x', 'y', 'fx', 'fy', 'hp', 'food', 'warm', 'sta', 'staMax', 'san', 'cour', 'bag', 'hold', 'nestHints', 'sel', 'home', 'readSteles', 'places', 'isles', 'ashore', 'isleNews', 'zones', 'zoneNews', 'creatures', 'raftTaken', 'scout', 'dragon', 'azure', 'bai', 'zhu', 'deathKeep', 'fallCause', 'fight', 'bosses', 'feats', 'inBoss', 'bossOut', 'bossDeclined', 'bossBuff', 'roundPenal', 'bound', 'trialTries', 'gates', 'gateCredit', 'gateRecent', 'masses', 'massOrder', 'massNames', 'gold', 'hardOnly', 'lowDiff', 'gongLost', 'trophies', 'dead', 'deadText', 'xuan', 'jing', 'scrolls', 'xuanjia', 'wish', 'redeemed', 'key2', 'gongStele', 'phos', 'stump', 'crack', 'crackN', 'wei', 'pavilion', 'puppet', 'jingOld', 'jingFor', 'shade9', 'jingCour', 'testKit', 'scaleTaken', 'bed', 'codex', 'finished', 'deaths', 'burn', 'lastDay', 'poisonT', 'poisonPer', 'poisonBy', 'heatT', 'sailing', 'tools', 'tool', 'decayAt', 'worn', 'hitWin', 'totemOff', 'pouches', 'noGhostUntil', 'sanBoostUntil', 'hpMax', 'pillsMade', 'pillsEaten', 'inFog', 'ship', 'swimming', 'swimT', 'swimShips', 'meal', 'sideAt', 'fishLog', 'mealN', 'wuhou', 'visits', 'firsts', 'readRain', 'readNight', 'plaqueDay', 'shelt', 'granDay', 'jiao', 'kun', 'rare', 'regions', 'deng', 'xiu', 'zhong', 'tut', 'idle', 'awake', 'stillT', 'stillX', 'stillY', 'snowT', 'knock', 'chokeT', 'chokePer', 'chokeBy', 'fearT', 'confuseT', 'snuffT', 'craftLog', 'warned', 'yu', 'cun', 'rumors', 'evLog']) if (sp[k] !== undefined) p[k] = sp[k];   // v0.9.63 使用者定：一次性的提示（warned）也存，讀檔不再說第二次
       if (sp.wv !== 2) p.warm = U.r4((typeof sp.warm === 'number' && isFinite(sp.warm) ? U.clamp(sp.warm, 0, 100) : 100) * TEMP_K);   // v0.9.207 暖改溫：舊的暖（0–100，越高越好）就是溫的冷那一半，乘 TEMP_K；滿的暖正好是舒適
       p.wv = 2;
+      if (p.scout && p.scout.st === 'here') p.scout = null;   // v0.9.223 存檔時牠正站在那裡：牠不跟著存，讀回來重新來一次
       if (Array.isArray(p.feats)) for (const f of p.feats) if (f && typeof f.text === 'string') f.text = Game.diffRename(f.text);   // v0.9.67 難度改名：舊戰績裡寫的難度跟著改
       this.fixNums();   // v0.9.35：數值壞了（NaN 存成 null、小數座標、字串）照預設補，不再卡死或一死再死
       if (p.cun && typeof p.cun === 'object') this.cunMigrate();   // v0.9.204 舊存檔的字、守搬進本島那座村（c.vil[0]），從今天起算遠遊
@@ -9708,7 +9808,7 @@
       Object.assign(this.stats, s.stats || {});
       if (G.GEN >= 3) this.nameResume();   // v0.8.28：挑名字挑到一半就關掉的，讀進來再問（v0.8.27 的陸塊紀錄漏了存檔，那時登過的陸地要再登一次）
     }
-    brief() { const p = this.player; return { day: this.day(), night: this.nightNo(), isNight: this.isNight(), level: this.level(), deaths: p.deaths, nights: this.stats.nights, redeemed: p.redeemed ? 1 : undefined, key2: p.key2 ? 1 : undefined }; }   // 起始頁的存檔格要顯示的摘要
+    brief() { const p = this.player; return { day: this.day(), night: this.nightNo(), isNight: this.isNight(), level: this.level(), deaths: p.deaths, nights: this.stats.nights, redeemed: p.redeemed ? 1 : undefined, key2: p.key2 ? 1 : undefined, hook: this.hooks() }; }   // 起始頁的存檔格要顯示的摘要
     static diffRename(t) { return String(t).replace(/\u5165\u9580/g, '初履').replace(/\u8cc7\u6df1/g, '人間').replace(/\u5927\u5e2b/g, '宗師'); }   // v0.9.67 難度改名（使用者定）：入門→初履、資深→人間、大師→宗師（寫成 \u 免得全專案改字時被換掉）
     static carryReal(slot) { try { const raw = localStorage.getItem(CARRY_KEY) || ''; return /:n$/.test(raw) && parseInt(raw.slice(raw.indexOf('@') + 1), 10) === slot; } catch (e) { return false; } }   // 渡海帶走的膽氣寫成「值@格:n」：那一局是正式的（v0.9.14）
     // v0.9.213（2026-12-15 使用者：「請檢查一下網頁是有沒有問題，確保代碼盡量沒有潛在漏洞」）：網址的 over=1（開了就蓋掉那一格、開新局）只給本機的自動測試用。
@@ -9807,6 +9907,7 @@
       const level = s.test ? '∞' : b.level !== undefined ? b.level : Game.levelOf(p.cour || 0), when = s.savedAt ? new Date(s.savedAt) : null, pad = (n) => (n < 10 ? '0' : '') + n;
       const fin = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);   // v0.9.35：壞掉的欄位不寫成 NaN、Infinity、物件的名字
       return { seed: fin(s.seed, '?'), diff: tn((Object.prototype.hasOwnProperty.call(DIFF, s.diff) ? DIFF[s.diff] : DIFF.normal).name), day: fin(day, '?'), night, isNight, level: s.test ? '∞' : fin(level, '?'), redeemed: !!(b.redeemed || p.redeemed), key2: !!(b.key2 || p.key2), deaths: fin(b.deaths !== undefined ? b.deaths : p.deaths, 0), nights: b.nights !== undefined ? b.nights : ((s.stats || {}).nights || 0), savedAt: s.savedAt || 0,
+        hookText: s.test ? '' : Game.hookLine(Array.isArray(b.hook) ? b.hook.slice(0, 1) : []),   // v0.9.223 下回接著：起始頁只寫頭一件、一行，選單才不會被擠到底列上
         dayText: tr('第 ' + fin(day, '?') + ' 日', 'Day ' + fin(day, '?'), fin(day, '?') + '日目'),   // v0.6.10 使用者定：存檔格只寫第幾日，不寫第幾夜
         whenText: when && isFinite(when.getTime()) ? pad(when.getMonth() + 1) + '/' + pad(when.getDate()) + ' ' + pad(when.getHours()) + ':' + pad(when.getMinutes()) : '' };
     }
@@ -10625,6 +10726,7 @@
     const pickDiff = (k) => { diff = k; document.querySelectorAll('.diffrow button').forEach(b => b.classList.toggle('on', b.dataset.diff === k)); const D = (SERVER.demo && DESC_DEMO[k]) || DESC[k]; $('diff-desc').innerHTML = '<b class="dname">' + tn(DIFF[k].name) + '</b>' + tr(D[0], ' ' + D[1], ' ' + D[2]); demoNote(k);   /* v0.9.67 說明前寫上選的是哪一個 */ $('diff-hint').classList.toggle('hard', k === 'hard'); };   // v0.8.23：選宗師時那句暗示亮一點
     document.querySelectorAll('.diffrow button').forEach(b => b.addEventListener('click', () => pickDiff(b.dataset.diff)));
     pickDiff(diff);
+    let resuming = false;
     const start = (seed, useSave, fromLive) => {   // fromLive：從「繼續遊戲」接著玩（v0.9.41）
       if (game) return;
       const src = fromLive ? live : useSave ? saves[slot] : null, where = fromLive ? tr('「繼續遊戲」', '“Continue”', '「続きから」') : tr('第' + SLOT_NAMES[slot] + '格', 'Slot ' + slot, 'スロット' + slot);
@@ -10645,6 +10747,7 @@
         setTimeout(() => { if (game) game.toast(tr('聽說島上有一座塔', 'They say there is a tower on the island', '島には塔が一つあるという'), tr('從塔上能看見整座本島。黃昏時跟著雀走。', 'From the tower you can see the whole home island. At dusk, follow the sparrows.', '塔に登れば本島がまるごと見える。夕暮れには雀について行こう。'), 8000); }, 5000);
         if (window.TUT && (q.get('tut') || !AUTO)) TUT.offer(game, !!q.get('tut'));   // v0.9.129 開局問要不要教程（鍵盤／手柄；看過的不再問，?tut=1 一定問）；網址帶 autostart 的（測試、錄影）不問
       }
+      if (useSave && !resuming) game.recap(src && src.savedAt);   // v0.9.223 隔一陣子回來先說上回做到哪裡；換難度重讀的不說
       window.addEventListener('beforeunload', () => game.save());
       document.addEventListener('visibilitychange', () => { if (document.hidden) game.save(); });
     };
@@ -10703,7 +10806,7 @@
       if (live) {
         const m = Game.summary(live), lost = liveLost(), un = liveUnsaved(), inN = liveSavedIn(), over = Game.demoBeyond(live);
         box.className = 'live-card' + (lost ? ' stray' : '');
-        box.innerHTML = '<div class="live-head"><b>' + tr('繼續遊戲', 'Continue', '続きから') + '</b><span class="dim small">' + tr('玩的時候每十息自動存在這裡', 'autosaved every 10 seconds', '十秒ごとに自動保存') + '</span></div><div class="live-body"><b>' + tr('島', 'Island', '島') + ' #' + esc(m.seed) + '</b> · ' + m.diff + ' · ' + esc(m.dayText) + ' · ' + tr('膽氣第 ' + esc(m.level) + ' 重', 'courage tier ' + esc(m.level), '胆力 ' + esc(m.level) + ' 段') + (m.redeemed ? tr(' · 已還願', ' · vow fulfilled', ' · 願ほどき済み') : '') + '<br><span class="dim small">' + (m.whenText ? tr('存於 ', 'saved ', '保存 ') + esc(m.whenText) + ' · ' : '') + (lost ? (over ? tr(over + '，試玩不能接著玩，可以匯出', over + ': the demo can’t carry it on, but you can export it', over + '。体験版では続けられないが、書き出せる') : tr('測試的局，這一服不能接著玩', 'a test game this server can’t carry on', 'テストの一局で、このサーバーでは続けられない')) : un ? tr('<span class="warn">有還沒存進格子的進度</span>（要留存檔點：進去後在暫停面板「存到」一格）', '<span class="warn">progress not yet in any slot</span> (to keep a save point, go in and use “Save to” in the pause panel)', '<span class="warn">まだスロットに保存されていない進行がある</span>（セーブポイントを残すなら、入ってから一時停止画面の「ここに保存」でスロットに保存）') : tr('這一刻也存在第' + SLOT_NAMES[inN] + '格', 'also in slot ' + inN, 'スロット' + inN + 'にも保存済み')) + '</span></div><div class="save-btns"><button class="live-go">' + tr('繼續遊戲', 'Continue', '続きから') + '</button><button class="live-out ghost">' + tr('匯出', 'Export', '書き出す') + '</button></div>';
+        box.innerHTML = '<div class="live-head"><b>' + tr('繼續遊戲', 'Continue', '続きから') + '</b><span class="dim small">' + tr('玩的時候每十息自動存在這裡', 'autosaved every 10 seconds', '十秒ごとに自動保存') + '</span></div><div class="live-body"><b>' + tr('島', 'Island', '島') + ' #' + esc(m.seed) + '</b> · ' + m.diff + ' · ' + esc(m.dayText) + ' · ' + tr('膽氣第 ' + esc(m.level) + ' 重', 'courage tier ' + esc(m.level), '胆力 ' + esc(m.level) + ' 段') + (m.redeemed ? tr(' · 已還願', ' · vow fulfilled', ' · 願ほどき済み') : '') + (m.hookText && !lost ? '<span class="live-hook">' + tr('接著：', 'Next: ', '次は：') + esc(m.hookText) + '</span>' : '') + '<br><span class="dim small">' + (m.whenText ? tr('存於 ', 'saved ', '保存 ') + esc(m.whenText) + ' · ' : '') + (lost ? (over ? tr(over + '，試玩不能接著玩，可以匯出', over + ': the demo can’t carry it on, but you can export it', over + '。体験版では続けられないが、書き出せる') : tr('測試的局，這一服不能接著玩', 'a test game this server can’t carry on', 'テストの一局で、このサーバーでは続けられない')) : un ? tr('<span class="warn">有還沒存進格子的進度</span><span class="un-tip">（要留存檔點：進去後在暫停面板「存到」一格）</span>', '<span class="warn">progress not yet in any slot</span><span class="un-tip"> (to keep a save point, go in and use “Save to” in the pause panel)</span>', '<span class="warn">まだスロットに保存されていない進行がある</span><span class="un-tip">（セーブポイントを残すなら、入ってから一時停止画面の「ここに保存」でスロットに保存）</span>') : tr('這一刻也存在第' + SLOT_NAMES[inN] + '格', 'also in slot ' + inN, 'スロット' + inN + 'にも保存済み')) + '</span></div><div class="save-btns"><button class="live-go">' + tr('繼續遊戲', 'Continue', '続きから') + '</button><button class="live-out ghost">' + tr('匯出', 'Export', '書き出す') + '</button></div>';
         const go = box.querySelector('.live-go'); if (lost) { go.disabled = true; go.title = over ? tr(over + '：試玩不能接著玩', over + ': the demo can’t carry it on', over + '：体験版では続けられない') : tr('測試的局不能在這一服接著玩', 'This server can’t carry on a test game', 'テストの一局はこのサーバーでは続けられない'); }
         go.addEventListener('click', () => { disarm(); if (refresh()) return; if (!lost) start(live.seed, true, true); });
         box.querySelector('.live-out').addEventListener('click', () => { disarm(); Xfer.openExport(0); });
@@ -10848,6 +10951,7 @@
       if (!g.userPaused && !g.talking && !(g.player && g.player.dead) && $('start').classList.contains('hidden') && $('nextstep').classList.contains('hidden')) g.toggleNext();
     }).observe($('help'), { attributes: true, attributeFilter: ['class'] });
     let rs = NaN; try { rs = parseInt(localStorage.getItem(RESUME_KEY), 10); localStorage.removeItem(RESUME_KEY); } catch (e) { /* ignore */ }
+    resuming = rs >= 0;
     if (rs === 0 && live) {   // v0.9.41：遊戲裡換了難度，從「繼續遊戲」接著玩
       const from = live.diffFrom; start(live.seed, true, true);
       if (game && from && Object.prototype.hasOwnProperty.call(DIFF, from)) game.toast(tr('難度換成了' + game.diff.name, 'Difficulty is now ' + tn(game.diff.name), '難易度を' + tn(game.diff.name) + 'に変えた'), tr('從' + DIFF[from].name + '換過來：第幾日、幾時都照舊；一日 ' + game.diff.day + ' 息。', 'Changed from ' + tn(DIFF[from].name) + ': the day and the hour are as they were; a day is now ' + game.diff.day + ' seconds.', tn(DIFF[from].name) + 'から変えた：何日目か、何時かはそのまま。一日は ' + game.diff.day + ' 秒になった。'), 8000);
