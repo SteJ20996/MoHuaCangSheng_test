@@ -549,7 +549,7 @@
     clear(sec, db) { if (G) G.clear(sec, db); },
     current() { return G; },
     clock() { return G ? G.clock() : null; },   // v0.10.58 正在放的那一首的拍子；沒在放回 null（stop() 時 G 就清掉）
-    // 遊戲裡：want('boss'|'gong') 開始（同一種就不動），want('') 收起；打贏了 want('', { how: 'win' })。接在 SFX.out 後面，靜音時不放。
+    // 遊戲裡：want('boss'|'gong') 開始（同一種就不動），want('') 收起；打贏了 want('', { how: 'win' })。接在 SFX.bgOut() 後面（v0.10.146 起不跟著音效變小），靜音時不放。
     // 大小預設照背景聲那一條音量（AMB.state().level），跟背景聲同一個量級、略大一點；打的時候背景聲由遊戲那邊 AMB.want('') 收掉。
     want(kind, o) {
       o = o || {}; kind = FLAV[kind] ? kind : '';
@@ -558,7 +558,7 @@
       if (G && G.kind === kind) { if (o.intensity != null) G.setIntensity(o.intensity); return G; }
       if (S.ctx.state === 'suspended') { try { S.ctx.resume(); } catch (e) { /* 等使用者按鍵 */ } }
       const gain = o.gain != null ? o.gain : root.AMB && root.AMB.state ? root.AMB.state().level : 1;   // 預設跟背景聲同一條音量（暫停面板「背景聲」那一條）
-      try { return API.start(S.ctx, S.out, { kind, intensity: o.intensity || 0, seed: (Date.now() & 0x7fffffff) || 1, gain }); } catch (e) { G = null; return null; }
+      try { return API.start(S.ctx, S.bgOut ? S.bgOut() : S.out, { kind, intensity: o.intensity || 0, seed: (Date.now() & 0x7fffffff) || 1, gain }); } catch (e) { G = null; return null; }
     },
   };
   root.FIGHT_MUSIC = API;

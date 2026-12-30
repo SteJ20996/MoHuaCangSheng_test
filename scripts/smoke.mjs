@@ -13042,6 +13042,76 @@ try {
   ok2('v0.9.223: carry a light to within three tiles and it comes apart, for a little courage; a lamp on the ground does it too; left alone it goes after a minute; going to bed makes it stir outside once, then you can sleep by your lamp; walk up without a light and it tells you why nothing happens', s.near && s.farLight && s.burn.st === 'burned' && s.burn.cour && s.burn.said && s.gone && s.once && s.lamp === 'burned' && s.left === 'left+' && s.sleep[0] === 'here' && s.sleep[1] === 3 && s.slept[0] === 'left' && s.slept[1] && s.saved === 'here', s);
   await pg.close();
 } catch (e) { checks2.push('CRASH first twenty minutes: ' + e.message); }
+// v0.9.225 音效大小、畫面震動（使用者 12-30：「下一版順便加「音效大小」和「關掉畫面震動」兩個開關」，docs/DAILY.md〈三百零一〉）
+try {
+  const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await c.newPage(); pg.on('pageerror', e => errors.push('v0.9.225: ' + String(e.stack || e).slice(0, 300)));
+  await pg.addInitScript(() => { try { localStorage.setItem('xieyi.tut', 'test'); } catch (e) { /* 無痕 */ }
+    const pads = [null, null, null, null]; Object.defineProperty(navigator, 'getGamepads', { value: () => pads, configurable: true });
+    window.__bt = (k, d) => { const b = pads[0].buttons[k]; b.pressed = d; b.value = d ? 1 : 0; };
+    window.__plug = () => { pads[0] = { id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', index: 0, mapping: 'standard', connected: true, timestamp: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] }; }; });
+  const b0 = url.replace(/\?.*$/, ''), boot = async (q) => { await pg.goto(b0 + q, { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player, null, { timeout: 20000 }); await pg.evaluate(() => { const g = XIEYI.game; g.warnEnabled = false; g.scoutOn = false; g.world.fogP = 0; if (g.naming) g.nameOk(0); }); };
+  await boot('?autostart=1&over=1&seed=7');
+  const a = await pg.evaluate(async () => {
+    const g = XIEYI.game, out = {}, $ = (id) => document.getElementById(id), AC0 = window.AudioContext, keep = { ctx: SFX.ctx, out: SFX.out, volNode: SFX.volNode, ambOut: SFX.ambOut, muted: SFX.muted }; out.def = [SFX.getVol(), localStorage.getItem('xieyi.sfx')];
+    // 真的算出聲音來量：同一聲磬、同一處背景聲，音效調 100／50／0
+    const rms = async (vol, what) => { let oc; window.AudioContext = function () { return (oc = new OfflineAudioContext(2, 44100 * 2, 44100)); }; SFX.ctx = null; SFX.muted = false; SFX.vol = vol; SFX.init();
+      if (what === 'fx') { oc.resume = () => Promise.resolve(); SFX.fuse(); } else { oc.resume = () => Promise.resolve(); AMB.stop(); const s = AMB.SCENES.find(x => x.id === 'sea'); const n = oc.createGain(); n.connect(SFX.ambOut); AMB.Runner(oc, n, s, 7).start(0.05); }
+      const g45 = SFX.out.gain.value, d = (await oc.startRendering()).getChannelData(0); AMB.stop(); let e = 0; for (const v of d) e += v * v; return { r: Math.sqrt(e / d.length), g45 }; };
+    const f = {}, m = {}; for (const v of [100, 50, 0]) f[v] = await rms(v, 'fx'); for (const v of [100, 0]) m[v] = await rms(v, 'amb');
+    out.fx = [f[100].r, f[50].r / f[100].r, f[0].r]; out.amb = [m[100].r, m[0].r / m[100].r]; out.g45 = Math.abs(f[0].g45 - 0.45) < 1e-6 && Math.abs(f[100].g45 - 0.45) < 1e-6;
+    // 遊戲裡的背景聲真的接在 ambOut 上
+    { let oc; window.AudioContext = function () { return (oc = new OfflineAudioContext(2, 44100 * 2, 44100)); }; SFX.ctx = null; SFX.vol = 0; SFX.init(); oc.resume = () => Promise.resolve(); AMB.stop(); AMB.want('sea'); const d = (await oc.startRendering()).getChannelData(0); AMB.stop(); out.wired = d.some(v => Math.abs(v) > 1e-5); }
+    window.AudioContext = AC0; Object.assign(SFX, keep); SFX.vol = null;
+    // 暫停面板的兩條：各調各的、記得住、靜音時都不能拖
+    if (!g.userPaused) g.togglePause(); XIEYI_STYLE.setPage('set'); const sl = $('pause-sfx'), am = $('pause-amb'), amb0 = AMB.vol(); let said = 0; const fu = SFX.fuse; SFX.fuse = () => { said++; }; SFX.sampleT = 0;
+    sl.value = 30; sl.dispatchEvent(new Event('input', { bubbles: true })); const quiet = said === 0; sl.dispatchEvent(new Event('change', { bubbles: true })); out.set = [SFX.getVol(), localStorage.getItem('xieyi.sfx'), $('pause-sfx-val').textContent, AMB.vol() === amb0, quiet && said === 1];
+    sl.value = 0; sl.dispatchEvent(new Event('input', { bubbles: true })); out.off = $('pause-sfx-val').textContent; sl.value = 30; sl.dispatchEvent(new Event('input', { bubbles: true })); SFX.fuse = fu;
+    const mu = SFX.muted; SFX.setMuted(true); out.mute = [sl.disabled, am.disabled, $('pause-sfx-val').textContent, $('pause-amb-val').textContent]; SFX.setMuted(false); out.unmute = !sl.disabled && !am.disabled && $('pause-sfx-val').textContent === '30%'; SFX.setMuted(mu);
+    // 畫面震動：開著會晃、關了一點不動（時間照樣走完），記得住
+    const R = g.renderer, jig = () => { const s = new Set(); R.camInit = false; for (let i = 0; i < 8; i++) { R.shake = 1; R.draw(g, 0.016, performance.now() / 1000); s.add(R.view.ox.toFixed(3) + ',' + R.view.oy.toFixed(3)); } const left = R.shake; R.shake = 0; return [s.size, left < 1]; };
+    const bt = (v) => document.querySelector('#pause-quake button[data-v="' + v + '"]'); out.on0 = bt(1).classList.contains('on'); out.shakeOn = jig(); bt(0).click(); out.sel = bt(0).classList.contains('on') && !bt(1).classList.contains('on'); out.shakeOff = jig(); out.stored = localStorage.getItem('xieyi.shake');
+    // 版面：三種語言，兩條滑桿、開關都在「設定」頁裡，標題不折行、說明列說得出那一行
+    out.lay = {}; const lang0 = EN.lang; for (const l of ['', 'en', 'ja']) { EN.set(l); await new Promise(r => setTimeout(r, 60)); const pgEl = $('sd-pg-set').getBoundingClientRect(), bad = [];
+      for (const id of ['pause-quake-row', 'pause-sfx-row', 'pause-amb-row']) { const row = $(id), lab = row.querySelector('.lab'), rg = document.createRange(); rg.selectNodeContents(lab); const lr = rg.getBoundingClientRect(), nx = lab.nextElementSibling.getBoundingClientRect(), r = row.getBoundingClientRect(); row.dispatchEvent(new PointerEvent('pointerover', { bubbles: true })); const note = $('sd-pnote').textContent;
+        if (rg.getClientRects().length > 1 && new Set([...rg.getClientRects()].map(q => Math.round(q.top))).size > 1) bad.push(id + ' 折行'); if (lr.right > nx.left + 1) bad.push(id + ' 壓到'); if (r.right > pgEl.right + 1) bad.push(id + ' 出框'); if (note.length < 12) bad.push(id + ' 沒說明'); } { const s = $('sd-pg-set'); if (s.scrollHeight - s.clientHeight > 1) bad.push('要捲 ' + s.scrollHeight + '/' + s.clientHeight); } out.lay[l || 'zh'] = bad; }
+    EN.set(lang0 || ''); return out;
+  });
+  ok2('v0.9.225 (user: add an effects volume and a switch for the screen shake): 音效 turns down every sound but the ambience — rendered and measured: half is about a third as loud, 0 is silent, and the ambience does not change; the default is as loud as before',
+    a.def[0] === 100 && a.def[1] === null && a.fx[0] > 0.001 && a.fx[1] > 0.28 && a.fx[1] < 0.38 && a.fx[2] < 1e-6 && a.amb[0] > 0.0001 && Math.abs(a.amb[1] - 1) < 0.02 && a.g45 && a.wired, a);
+  ok2('v0.9.225: the pause panel slider sets and remembers it without touching 背景聲, plays one sound when you let go, says 關 at 0; with the sound off both sliders are locked',
+    a.set[0] === 30 && a.set[1] === '30' && a.set[2] === '30%' && a.set[3] && a.set[4] && a.off === '關' && a.mute[0] && a.mute[1] && /靜音/.test(a.mute[2]) && /靜音/.test(a.mute[3]) && a.unmute, a);
+  ok2('v0.9.225: 畫面震動 is on by default; off, the view does not move at all while a shake runs its course', a.on0 && a.shakeOn[0] > 4 && a.shakeOn[1] && a.sel && a.shakeOff[0] === 1 && a.shakeOff[1] && a.stored === '0', a);
+  ok2('v0.9.225: in Chinese, English and Japanese the new rows fit the settings page without scrolling at 1280×720, and pointing at one explains it', Object.values(a.lay).every(b => b.length === 0), a.lay);
+  // 重開還記得；手柄選得到兩條滑桿、左右調大小、上下照舊換一格
+  await boot('?autostart=1&over=1&seed=7&slot=2');
+  const k = await pg.evaluate(() => ({ v: SFX.getVol(), q: XIEYI_STYLE.quake, on: document.querySelector('#pause-quake button.on').dataset.v }));
+  const tap = async (b) => { await pg.evaluate((b) => __bt(b, true), b); await pg.waitForTimeout(110); await pg.evaluate((b) => __bt(b, false), b); await pg.waitForTimeout(160); };
+  await pg.evaluate(() => { __plug(); const g = XIEYI.game; if (!g.userPaused) g.togglePause(); XIEYI_STYLE.setPage('set'); }); await tap(0);
+  const id = () => pg.evaluate(() => PAD.focus ? PAD.focus.id : '');
+  await pg.evaluate(() => { const el = document.getElementById('pause-sfx'); if (PAD.focus) PAD.focus.classList.remove('padfocus'); PAD._S.focus = el; el.classList.add('padfocus'); });
+  await tap(15); const p1 = await pg.evaluate(() => [SFX.getVol(), document.getElementById('pause-sfx-val').textContent]); const f1 = await id(); await tap(14); await tap(14); const p2 = await pg.evaluate(() => SFX.getVol()); await tap(13); const f2 = await id();
+  const am = await pg.evaluate(() => AMB.vol()); await tap(14); const am2 = await pg.evaluate(() => AMB.vol()); await tap(12); const f3 = await id();
+  ok2('v0.9.225: both are remembered after a restart; on a gamepad the two sliders can be reached, left and right change the volume a step and up and down move on', k.v === 30 && k.q === false && k.on === '0' && f1 === 'pause-sfx' && p1[0] === 35 && p1[1] === '35%' && p2 === 25 && f2 === 'pause-amb' && am2 === am - 5 && f3 === 'pause-sfx', { k, f1, p1, p2, f2, am, am2, f3 });
+  await c.close();
+} catch (e) { checks2.push('CRASH effects volume and shake: ' + e.message); }
+// v0.10.146 第二章這條線多的三處：戰鬥音樂、結局音樂照「背景聲」不照音效；結局開頭的紙震照「畫面震動」
+try {
+  const c = await browser.newContext({ viewport: { width: 1280, height: 720 } }), pg = await c.newPage(); pg.on('pageerror', e => errors.push('v0.10.146: ' + String(e.stack || e).slice(0, 300)));
+  await pg.goto(url.replace(/\?.*$/, '') + '?autostart=1&over=1&seed=7', { waitUntil: 'load' }); await pg.waitForFunction(() => window.XIEYI && XIEYI.game && XIEYI.game.player && window.CH2_END && window.END_MUSIC, null, { timeout: 20000 });
+  const r = await pg.evaluate(async () => {
+    const g = XIEYI.game, out = {}, AC0 = window.AudioContext; g.warnEnabled = false; g.scoutOn = false; g.world.fogP = 0; if (g.naming) g.nameOk(0); g.paused = true; g.musicOn = false; g.ambOn = false;
+    const loud = async (vol, fn) => { let oc; window.AudioContext = function () { return (oc = new OfflineAudioContext(2, 22050 * 3, 22050)); }; SFX.ctx = null; SFX.muted = false; SFX.vol = vol; SFX.init(); oc.resume = () => Promise.resolve(); fn(); const d = (await oc.startRendering()).getChannelData(0); let e = 0; for (const v of d) e += v * v; return Math.sqrt(e / d.length); };
+    out.fight = [await loud(100, () => FIGHT_MUSIC.want('boss')), 0]; FIGHT_MUSIC.stop(0.01); out.fight[1] = await loud(0, () => FIGHT_MUSIC.want('boss')); FIGHT_MUSIC.stop(0.01);
+    out.end = [await loud(100, () => END_MUSIC.game('duan', 3)), 0]; END_MUSIC.stopAll(0); out.end[1] = await loud(0, () => END_MUSIC.game('duan', 3)); END_MUSIC.stopAll(0);
+    window.AudioContext = AC0; SFX.ctx = null; SFX.vol = null; SFX.muted = true;
+    const proto = CanvasRenderingContext2D.prototype, st0 = proto.setTransform, run = async (kind, quake) => { XIEYI_STYLE.quake = quake; const s = new Set(); let n = 0; proto.setTransform = function (a, b, cc, d, e, f) { if (this.canvas && this.canvas.isConnected && !b && !cc && a !== 1 && a > 0.3) n++, s.add([a, e, f].map(v => (+v).toFixed(2)).join()); return st0.apply(this, arguments); };
+      CH2_END.play(g, kind, () => { }, () => { }); await new Promise(q => setTimeout(q, 1000)); CH2_END.stop(); proto.setTransform = st0; return [s.size, n]; };   // 紙震從第 0 息到 1.1 息；機器忙時一秒只畫得出兩三格，所以連畫了幾格一起數
+    out.on = await run('duan', true); out.off = await run('duan', false); XIEYI_STYLE.quake = true; return out;
+  });
+  ok2('v0.10.146: with 音效 at 0 the fight music and the ending music still play as loud as before (they follow 背景聲), and the jolt at the start of an ending stops when 畫面震動 is off',
+    r.fight[0] > 0.0005 && Math.abs(r.fight[1] / r.fight[0] - 1) < 0.25 && r.end[0] > 0.0005 && Math.abs(r.end[1] / r.end[0] - 1) < 0.25 && r.on[0] > 1 && r.off[0] === 1 && r.off[1] > 1, r);
+  await c.close();
+} catch (e) { checks2.push('CRASH music and ending shake: ' + e.message); }
 }
 }
 result.checks.push(...checks2); result.failed = result.checks.filter(c => c.startsWith('FAIL') || c.startsWith('CRASH')).length;

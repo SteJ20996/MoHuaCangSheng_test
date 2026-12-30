@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.145';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.146';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -8713,6 +8713,7 @@
       if ($('pause-totem')) $('pause-totem').addEventListener('click', () => { if (this.player.dead) return; this.toggleTotem(); $('pause-totem').textContent = this.totemText(); });   // v0.9.133 手機：暫停面板裡的山海衣開關
       $('pause-resume').addEventListener('click', () => this.togglePause());
       $('pause-amb').addEventListener('input', (e) => { if (window.AMB) { AMB.setVol(e.target.value); this.ambVolUI(); } });   // 背景聲的大小（v0.9.116）
+      { const el = $('pause-sfx'); if (el) { el.addEventListener('input', () => { if (window.SFX && SFX.setVol) { SFX.setVol(el.value); this.ambVolUI(); } }); el.addEventListener('change', () => { if (window.SFX && SFX.sample) SFX.sample(); }); } }   // 音效的大小（v0.9.225）：放開時響一聲聽聽看
       $('pause-help').addEventListener('click', () => $('help').classList.toggle('hidden'));
       { const b = $('pause-tut'); if (b) b.addEventListener('click', () => { if (!window.TUT) return; if (this.userPaused) this.togglePause(); TUT.offer(this, true); }); }   // v0.9.129 教程：暫停面板隨時再走一遍
       $('pause-export').addEventListener('click', () => {   // v0.9.3 匯出這一局：先存一次，再把這一格存成檔案
@@ -8837,7 +8838,14 @@
       }
       this.fireSeen = seen;
     }
-    ambVolUI() { if (!window.AMB) return; const v = AMB.vol(), el = $('pause-amb'), mute = !!(window.SFX && SFX.muted); if (el && +el.value !== v) el.value = v; if (el) el.disabled = mute; $('pause-amb-val').textContent = mute ? tr('靜音中', 'muted', '消音中') : v ? v + '%' : tr('關', 'off', 'オフ'); }   // v0.9.148（審查㉔）靜音時背景聲那一列不能拖、寫靜音中
+    ambVolUI() {   // 音效（v0.9.225）、背景聲兩條的大小；v0.9.148（審查㉔）靜音時不能拖、寫靜音中
+      const mute = !!(window.SFX && SFX.muted);
+      for (const [id, src, get] of [['pause-sfx', window.SFX, () => SFX.getVol()], ['pause-amb', window.AMB, () => AMB.vol()]]) {
+        const el = $(id); if (!src || !el) continue;
+        const v = get(); if (+el.value !== v) el.value = v; el.disabled = mute;
+        $(id + '-val').textContent = mute ? tr('靜音中', 'muted', '消音中') : v ? v + '%' : tr('關', 'off', 'オフ');
+      }
+    }
     togglePause() {
       if (this.player.dead || this.fogAsk || this.seaAsk || this.warnOpen || this.takeAsk || this.bossAsk || this.talking || this.naming || this.endingOpen || this.demoDone || !$('start').classList.contains('hidden') || !$('voyage').classList.contains('hidden')) return;
       this.userPaused = !this.userPaused; this.paused = this.userPaused;
@@ -10226,7 +10234,7 @@
   const XFER_KIND = 'xieyi-save';
   // v0.9.126 整包：把一個瀏覽器裡這一服的 xieyi.* 原樣包成一份，另一個連結一次讀進來（v0.9.127 使用者定：原連結就是第一章、不換連結、遊戲裡不提搬家；留著給第二章的新連結帶存檔用）。
   // keys 是 localStorage 的鍵與原文；八格與「繼續遊戲」照原格號讀進來，成就、龍虎榜跟這裡的併，設定只補這裡沒有的
-  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode', 'xieyi.touchpad', 'xieyi.keys', 'xieyi.view', 'xieyi.textsize'];   // v0.9.184 加字級   // v0.9.161 加鍵位（調整介面、改鍵的十五套）與視角   // v0.9.132 加觸控搖桿的開關
+  const BUNDLE_KIND = 'xieyi-bundle', BUNDLE_PREFS = ['xieyi.slot', 'xieyi.lang', 'xieyi.amb', 'xieyi.pad2', 'xieyi.helpmode', 'xieyi.touchpad', 'xieyi.keys', 'xieyi.view', 'xieyi.textsize', 'xieyi.sfx', 'xieyi.shake'];   // v0.9.184 加字級   // v0.9.161 加鍵位（調整介面、改鍵的十五套）與視角   // v0.9.132 加觸控搖桿的開關
   // 生存之道的相近詞（v0.9.188 使用者要的：「查詢要增加相似相近關鍵詞，比如每個種類每個名詞都建議多加一兩個相近關鍵詞，讓玩家不至於沒輸入進完整正確的關鍵詞就無法獲取教程」）：
   //   一組是同一件事的幾種說法（中文、日文空白隔開，英文逗號隔開；第一個是生存之道裡用的那個詞）。檢索框打到其中一個，或打的字裡包著其中一個，條目裡有同組的任何一個就算找到。
   //   中文照繁體寫（比對時都轉簡體，簡體打也認得）；英文、日文各一份，照那一份生存之道用的詞。大類、細類多加的說法在 HELP_TOPICS 的 a。
@@ -10238,7 +10246,7 @@
       '釜甑 煮 蒸 料理 做菜 烹飪 煮飯', '陳穀 舊穀 放久', '田鼠 老鼠', '狸 貓 狸貓', '蝗 蝗蟲 蟲害 害蟲', '冰雹 雹', '物候 物候冊 作客 訪客', '晴耕雨讀 讀書 看書', '節氣 二十四節氣', '雀 麻雀 鳥', '作物 長大 生長 成熟', '窯 陶 燒陶 陶器 燒製 瓦',
       '用途 房間 擺設 匾', '見聞錄 圖鑑 百科 日誌 記錄 筆記', '茶 喝茶 泡茶', '蠶 養蠶 絲 繭', '琴 彈琴 音樂 曲子 樂器', '節令 節日 過節 中秋 端午 除夕 重陽 七夕', '寫生 畫畫 繪畫 截圖 拍照', '字民 村 村子 村民 部首 偏旁', '成就 獎盃 徽章', '閃 閃爍 警告 提醒',
       '命 血 生命 血量 血條 生命值 HP 回血', '難度 簡單 困難 容易 普通 逍遙 初履 人間 宗師', '灶 爐 爐子 火爐 爐灶 生火 營火 篝火 柴火 柴', '舊衣 舊鐵 回收 拆解', '存檔 保存 儲存 存遊戲 讀檔 存到 存檔點 匯出 繼續遊戲', '飽 餓 飢餓 肚子 吃 吃東西 進食 食物',
-      '溫 暖 冷 熱 寒冷 凍 中暑 太熱 保暖 取暖 體溫 溫度 舒適', '群島 島 島嶼', '海 大海 海上 出海 航海', '霧障 霧 起霧 濃霧 扇子', '雨 下雨 雨天 淋雨', '雪 下雪 冬天 雷 打雷 閃電 雷雨', '背景聲 音效 聲音 背景音樂 音量', '風 颳風 和風 狂風', '湧 濤 浪 海浪 大浪 浪潮', '曆法 日曆 曆 日期',
+      '溫 暖 冷 熱 寒冷 凍 中暑 太熱 保暖 取暖 體溫 溫度 舒適', '群島 島 島嶼', '海 大海 海上 出海 航海', '霧障 霧 起霧 濃霧 扇子', '雨 下雨 雨天 淋雨', '雪 下雪 冬天 雷 打雷 閃電 雷雨', '背景聲 音效 聲音 背景音樂 音量', '畫面震動 震動 搖晃 晃動 頭暈', '風 颳風 和風 狂風', '湧 濤 浪 海浪 大浪 浪潮', '曆法 日曆 曆 日期',
       '觀天 星 星星 看星 星空 星宿 天文 抬頭', '力 體力 精力 耐力 累 疲勞 疲憊 力氣', '腳程 跑 跑步 快跑 加速 速度', '愜意 心情 理智 精神 開心 快樂 神志 san', '膽氣 等級 升級 經驗 膽量 勇氣', '毒 中毒 解毒 毒蛇 毒蛛', '半友好 中立 友好', '鷹 老鷹 馴服 寵物 馴',
       '丹 丹藥 仙丹 煉丹 藥丸 鼎', '死 死亡 死掉 掛了 倒下 復活 重生 還魂 荷包', '龜 烏龜 龜甲 占卜 卜', '野豬 豬', '野牛 牛', '油脂 油', '磚 牆 牆壁 圍牆', '窗 窗戶', '門 大門', '沼澤 濕地 泥地 沼', '小屋 房子 房屋 屋子 家 避難所', '魄 鬼 幽靈 鬼魂 怨靈',
       '日夜 白天 晚上 天黑 天亮 夜 夜晚 晝夜', '睡 睡覺 睡眠 床 休息 過夜', '不寐 失眠 不睡 熬夜 打盹', '彈弓 弓 射 遠程 射擊', '台 平台 高台', '階 台階 樓梯', '棧 棧道 橋', '櫃 箱子 箱 儲物 倉庫 收納', '預警 撲 撲空 閃避 閃躲 破綻 歪倒 拆字 拆開', '陷阱 阱 穽 捕獸 坑', '稻草人 嚇鳥 驅鳥',
@@ -10258,7 +10266,7 @@
       'achievements, achievement, trophies', 'blinking, blink, flashing, warning', 'hp, life, health, hit points, blood, heal',   // v0.9.190 英文的命寫 HP（生存之道用的詞排第一）
       'difficulty, easy, hard, normal, carefree, first steps, mortal realm, grandmaster', 'stove, furnace, oven, campfire, fireplace, hearth, firewood',
       'old cloth, old iron, recycle', 'saving, save, load, export, continue', 'food, hunger, hungry, eat, eating, starving', 'temperature, temp, warmth, warm, cold, freezing, freeze, hot, heat, overheating, heatstroke',
-      'archipelago, islands, island', 'sea, ocean', 'fog, fogs, mist', 'rain, raining', 'snow, thunder, thunderstorms, lightning, storm', 'ambience, sound, audio, volume',
+      'archipelago, islands, island', 'sea, ocean', 'fog, fogs, mist', 'rain, raining', 'snow, thunder, thunderstorms, lightning, storm', 'ambience, sound, audio, volume', 'screen shake, shake, shaking, motion sickness',
       'breezes, gales, wind, windy', 'swells, waves, wave', 'calendar, date', 'sky, stars, stargazing, constellations', 'stamina, energy, tired, fatigue',
       'pace, speed, running, sprint', 'ease, sanity, mood, happiness', 'courage, level, levels, experience, xp', 'poison, poisoned, antidote, venom', 'wary, neutral',
       'eagles, eagle, tame, pet', 'elixirs, elixir, pill, pills', 'death, die, dying, dead, respawn, revive, purse', 'turtles, turtle, tortoise, divination',
@@ -10278,7 +10286,7 @@
       '網 漁網 投網', '衣甲 鎧 防具 装備 服', '探索 冒険', '地図 マップ', '農書', '時令 季節', '釣り 魚 釣竿 竿', '五穀 穀 種 米 麦 稲', '釜 甑 料理 調理 煮る 蒸す', '古米 古い穀物', '野ねずみ ねずみ', '山猫 猫', '蝗 イナゴ 虫', '雹', '物候帳 来訪者',
       '晴耕雨読 読書', '節気', '雀 スズメ 鳥', '作物 育つ 成長', '窯 陶 陶器 焼き物', '使いみち 部屋 家具', '見聞録 図鑑 記録', '茶', '蚕 絹 繭', '古琴 琴 音楽 曲', '節句 祭り 行事', '写生 絵 スクショ スクリーンショット 写真', '字民 村 村人', '実績 トロフィー',
       '点滅 警告', '命 体力 HP 生命 ライフ 血', '難易度 簡単 難しい 易しい', 'かまど 竈 炉 焚き火 薪', '古着 古鉄', 'セーブ 保存 ロード 書き出す 続きから', '腹 空腹 お腹 食べる 食べ物 飢え', '温 暖 寒い 寒さ 凍える 温かい 暑い 暑さ 熱中症 体温', '群島 島', '海 海上 航海', '霧 濃霧', '雨',
-      '雪 雷 雷雨 稲妻', '環境音 音 サウンド 音量', '風 そよ風 強風', '湧 濤 波 大波', '暦 カレンダー 日付', '空を見る 星 星空 天体観測', '力 スタミナ 疲れ 疲労', '足どり 速さ 走る', '愜意 気分 正気 心', '胆力 レベル 経験', '毒 解毒', '半ば友好',
+      '雪 雷 雷雨 稲妻', '環境音 音 サウンド 音量', '画面の揺れ 揺れ 振動 画面酔い', '風 そよ風 強風', '湧 濤 波 大波', '暦 カレンダー 日付', '空を見る 星 星空 天体観測', '力 スタミナ 疲れ 疲労', '足どり 速さ 走る', '愜意 気分 正気 心', '胆力 レベル 経験', '毒 解毒', '半ば友好',
       '鷹 タカ 手なずける ペット', '丹 仙丹 薬', '死 死亡 死ぬ 復活 巾着', '亀 カメ 甲羅 占い', '猪 イノシシ', '野牛 牛', '脂', '煉瓦 壁', '窓', '扉 戸', '沼 湿地', '小屋 家 シェルター', '魄 幽霊 お化け 霊', '昼 夜 昼夜', '眠る 睡眠 寝る 寝床 ベッド',
       '不寐 不眠', 'パチンコ スリングショット 弓 射る', '台', '階 階段', '桟道 橋', '櫃 箱 チェスト 収納', '予兆 回避 よける 隙 崩す ほどく', '落とし穴 罠', '案山子 かかし', '外す 解体 撤去', '瓶 酒 水 飲む', '船 舟 ボート', '松明 たいまつ', '灯 ランプ 明かり ろうそく', '薬 治療 回復 ポーション',
       '木 木材 樹 伐採', '石 石ころ 岩 鉱石 採掘', '石炭 炭', '綿', '麻', '獣 動物 モンスター 敵', '虎 トラ', '狼 オオカミ', '豹', '鹿 シカ', '蛇 ヘビ', '蜘蛛 クモ', '蟾 ヒキガエル', '田 畑 農業 種まき 収穫', '焼く 焼き', '肉 生肉',

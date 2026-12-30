@@ -597,7 +597,7 @@
     if (cv.width !== Math.round(vw * D) || cv.height !== Math.round(vh * D)) { cv.width = Math.round(vw * D); cv.height = Math.round(vh * D); }
     dc = S.dc; dc.setTransform(1, 0, 0, 1, 0, 0); dc.globalAlpha = 1; dc.filter = 'none'; dc.fillStyle = '#000'; dc.fillRect(0, 0, cv.width, cv.height);
     if (t >= sc.swap && !S.swapped) { S.swapped = true; try { S.swap(); } catch (e) { console.error(e); } }
-    const k = Math.max(vw * D / W, vh * D / H), shk = (r) => r && t >= r[0] && t < r[1] ? 16 * (1 - seg(t, r[0], r[1])) : 0, sh = shk(sc.shake) + shk(sc.shake2), j = (n) => sh ? (rnd(Math.floor(t * 60), n, 99) - 0.5) * sh * k : 0;
+    const k = Math.max(vw * D / W, vh * D / H), shk = (r) => r && t >= r[0] && t < r[1] ? 16 * (1 - seg(t, r[0], r[1])) : 0, sh = root.XIEYI_STYLE && root.XIEYI_STYLE.quake === false ? 0 : shk(sc.shake) + shk(sc.shake2), j = (n) => sh ? (rnd(Math.floor(t * 60), n, 99) - 0.5) * sh * k : 0;
     { const f = clamp(0.26 * Math.min(vw, vh), 110, 300), yC = 0.22 * vh + f * 0.5; S.tY = (yC * D - (vh * D - H * k) / 2) / k; S.tR = f * 0.5 * D / k; }   // v0.10.81 大字在畫布上的位置（大字是頁面上的字，畫布照它的位置在後頭墊一筆）
     dc.setTransform(k, 0, 0, k, (vw * D - W * k) / 2 + j(1), (vh * D - H * k) / 2 + j(2));
     const cam = sc.cam ? sc.cam(t) : null;   // v0.10.81 鏡頭：繞著畫面正中推近、平移、微微轉
