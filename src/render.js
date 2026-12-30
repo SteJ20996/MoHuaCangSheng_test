@@ -444,6 +444,38 @@
       let best = 0.45, bs = Infinity; for (let i = Math.round(S * 0.36); i <= Math.round(S * 0.54); i++) { const v = col[i] + col[i - 1] + col[i + 1]; if (v < bs) { bs = v; best = i / S; } }
       this.cuts.set(key, best); return best;
     }
+    cutRow(ch) {   // v0.9.226 底下那個部件從哪裡起（蠱的皿）：同 cutOf，改找墨最少的一橫行
+      const key = '下' + L(ch); this.cuts = this.cuts || new Map(); if (this.cuts.has(key)) return this.cuts.get(key);
+      const S = 128, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d', { willReadFrequently: true });
+      x.font = Math.round(S * 0.72) + 'px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(L(ch), S / 2, S / 2 + 4);
+      const d = x.getImageData(0, 0, S, S).data, row = []; for (let j = 0; j < S; j++) { let n = 0; for (let i = 0; i < S; i++) n += d[(j * S + i) * 4 + 3]; row.push(n); }
+      let best = 0.6, bs = Infinity; for (let j = Math.round(S * 0.5); j <= Math.round(S * 0.77); j++) { const v = row[j] + row[j - 1] + row[j + 1]; if (v < bs) { bs = v; best = j / S; } }
+      this.cuts.set(key, best); return best;
+    }
+    drawBelow(ch, color, px, py, size, rot, alpha, bottom) {   // 只畫一個字的底下（部件）或上面
+      const ctx = this.ctx, s = this.dpr, c = Math.cos(rot || 0), sn = Math.sin(rot || 0), W = size * 1.3, k = this.cutRow(ch), img = this.glyph(ch, color), a0 = ctx.globalAlpha;
+      ctx.setTransform(s * c, s * sn, -s * sn, s * c, px * s, py * s); ctx.globalAlpha = a0 * (alpha === undefined ? 1 : alpha);
+      if (bottom) ctx.drawImage(img, 0, k * img.height, img.width, (1 - k) * img.height, -W / 2, -W / 2 + W * k, W, W * (1 - k));
+      else ctx.drawImage(img, 0, 0, img.width, k * img.height, -W / 2, -W / 2, W, W * k);
+      ctx.globalAlpha = a0; ctx.setTransform(s, 0, 0, s, 0, 0);
+    }
+    drawGu(g, e, px, py, T, now) {   // 蠱（v0.9.226）：飛著的時候上下撲翅；抖翅時腳下鋪開粉要撲到的五乘五格，越來越實；歇翅時底下的「皿」發紅
+      const ctx = this.ctx, d = DB['蠱'], sz = T * 0.8;
+      if (e.openT > 0) {
+        const k = Math.max(0, Math.min(1, e.openT / (e.openMax || 1))), tilt = 0.16 * (e.openDir || 1) * Math.min(1, k * 6), cy = py + T * 0.06;
+        this.drawBelow('蠱', d.ink, px, cy, sz, tilt, 1, false); this.drawBelow('蠱', G.INK.red, px, cy, sz, tilt, 1, true);
+        ctx.save(); ctx.lineWidth = Math.max(2, T * 0.06); ctx.lineCap = 'round'; ctx.strokeStyle = g.splitSide && g.splitSide(e) ? G.INK.red : 'rgba(28,26,23,0.55)'; ctx.beginPath(); ctx.arc(px, py, T * 0.64, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore();
+        return;
+      }
+      if (e.wind > 0) {
+        const k = 1 - Math.max(0, Math.min(1, e.wind / (e.windMax || 1))), R = T * 2.5, cx = px - (e.rx - e.x) * T, cy = py - (e.ry - e.y) * T;
+        ctx.save(); ctx.fillStyle = 'rgba(106,63,102,' + (0.08 + 0.16 * k) + ')'; ctx.strokeStyle = 'rgba(106,63,102,' + (0.55 + 0.4 * k) + ')'; ctx.lineWidth = 2; ctx.setLineDash([7, 5]); ctx.lineDashOffset = -now * 18;
+        const rr = T * 0.4; ctx.beginPath(); ctx.moveTo(cx - R + rr, cy - R); ctx.arcTo(cx + R, cy - R, cx + R, cy + R, rr); ctx.arcTo(cx + R, cy + R, cx - R, cy + R, rr); ctx.arcTo(cx - R, cy + R, cx - R, cy - R, rr); ctx.arcTo(cx - R, cy - R, cx + R, cy - R, rr); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        this.drawGlyph('蠱', G.INK.red, px + Math.sin(now * 55) * T * 0.05, py, sz * (0.85 + 0.12 * k), Math.sin(now * 48) * 0.12, 1); return;
+      }
+      ctx.save(); ctx.fillStyle = 'rgba(30,20,10,0.14)'; ctx.beginPath(); ctx.ellipse(px, py + T * 0.42, T * 0.24, T * 0.07, 0, 0, 7); ctx.fill(); ctx.restore();   // 飛著：腳下一點影子
+      this.drawGlyph('蠱', d.ink, px, py - T * 0.1 + Math.sin(now * 6 + e.bob) * T * 0.08, sz, Math.sin(now * 9 + e.bob) * 0.1, 1);
+    }
     drawHalf(ch, color, px, py, size, rot, alpha, right) {   // 只畫一個字的左邊（偏旁）或右邊，位置跟 drawGlyph 整個畫一樣
       const ctx = this.ctx, s = this.dpr, c = Math.cos(rot || 0), sn = Math.sin(rot || 0), W = size * 1.3, k = this.cutOf(ch), img = this.glyph(ch, color), a0 = ctx.globalAlpha;
       ctx.setTransform(s * c, s * sn, -s * sn, s * c, px * s, py * s); ctx.globalAlpha = a0 * (alpha === undefined ? 1 : alpha);
@@ -1100,12 +1132,13 @@
           continue;
         }
         // 主動找人的獸（v0.7.2）：豹、狼、野豬、毒蛛畫大一號，比虎小一點；蛇照舊。半友好的（無毒蛛、蟾、沒馴的鷹）被惹了也發紅、大一號（v0.7.3）
-        const riled = g.ents.riled(e);
-        const size = e.type === '虎' ? 0.95 : e.type === '龍' ? 1.1 : (e.type === '豹' || e.type === '狼' || e.type === '豬' || (e.type === '蛛' && e.venom) || riled) ? 0.85 : e.type === '鹿' ? 0.8 : e.type === '狸' ? 0.7 : e.type === '鮫' ? 0.8 : d && d.zimin ? 0.8 : e.type === '魚' ? 0.6 : 0.55;   // v0.9.211 字民一律照「字」的大小（守、信、炙、析、初原本落到 0.55，跟雀鼠一樣小）
+        const riled = g.ents.riled(e), face = g.guFace ? g.guFace(e) : e.type;   // v0.9.226 中了蠱：看成別的字
+        if (e.type === '蠱') { this.drawGu(g, e, px, py, T, now); continue; }
+        const size = face !== e.type ? ({ '虎': 0.95, '狼': 0.85, '鹿': 0.8, '狸': 0.7 }[face] || 0.55) : e.type === '虎' ? 0.95 : e.type === '龍' ? 1.1 : (e.type === '豹' || e.type === '狼' || e.type === '豬' || (e.type === '蛛' && e.venom) || riled) ? 0.85 : e.type === '鹿' ? 0.8 : e.type === '狸' ? 0.7 : e.type === '鮫' ? 0.8 : d && d.zimin ? 0.8 : e.type === '魚' ? 0.6 : 0.55;   // v0.9.211 字民一律照「字」的大小（守、信、炙、析、初原本落到 0.55，跟雀鼠一樣小）
         const bobY = e.type === '雀' ? Math.sin(now * 5 + e.bob) * 3 : e.type === '龍' ? Math.sin(now * 3 + e.bob) * 4 : e.type === '魚' ? Math.sin(now * 2 + e.bob) * 1.5 : 0;
         if (e.type === '龍') lights.push({ x: e.x, y: e.y, cx: e.rx + 0.5, cy: e.ry + 0.5, r: 3, c: DRAGON });
         const rot = e.type === '魚' ? Math.sin(now * 2 + e.bob) * 0.2 : 0;
-        if (e.type === '虎' && e.calm <= 0 && U.cheb(e.x, e.y, p.x, p.y) <= 8) {
+        if (e.type === '虎' && face === '虎' && e.calm <= 0 && U.cheb(e.x, e.y, p.x, p.y) <= 8) {
           ctx.save(); ctx.fillStyle = 'rgba(180,57,42,0.12)'; ctx.beginPath(); ctx.arc(px, py, T * 0.6, 0, 7); ctx.fill(); ctx.restore();
         }
         const warn = e.warnT > 0, sz = size * (warn ? 0.85 : 1) * (e.trapT > 0 ? 0.75 : 1);   // 要撲之前縮一成五、發紅；掉在阱裡縮小一圈（v0.9.24）
@@ -1116,7 +1149,7 @@
           ctx.save(); ctx.lineWidth = Math.max(2, T * 0.06); ctx.lineCap = 'round'; ctx.strokeStyle = sp && g.splitSide(e) ? G.INK.red : 'rgba(28,26,23,0.55)'; ctx.beginPath(); ctx.arc(px, py, T * 0.64, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); ctx.stroke(); ctx.restore();
           continue;
         }
-        this.drawGlyph(e.type, ((e.type === '蟾' || e.type === '蛛') && e.venom) || riled || warn ? G.INK.red : d.ink, px, py + bobY, T * sz, rot, 1);
+        this.drawGlyph(face, (face === e.type && (e.type === '蟾' || e.type === '蛛') && e.venom) || riled || warn ? G.INK.red : d.ink, px, py + bobY, T * sz, rot, 1);
         if (e.trapT > 0) { ctx.save(); ctx.fillStyle = G.INK.red; ctx.font = 'bold ' + Math.round(T * 0.38) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.fillText(L('陷'), px + T * 0.4, py - T * 0.38); ctx.restore(); }   // 標一個「陷」
         if (e.type === '鮫') this.drawGlyph(L('機'), '#5a4632', px + T * 0.62, py + T * 0.12 + Math.sin(now * 4) * 1.2, T * 0.42, Math.sin(now * 4) * 0.08, 0.85);   // 鮫人膝上的機（v0.9.21），梭子一來一回
         if (e.provoked > 0 && U.cheb(e.x, e.y, p.x, p.y) <= 7) { ctx.save(); ctx.fillStyle = G.INK.red; ctx.font = 'bold ' + Math.round(T * 0.42) + 'px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('怒', px + T * 0.4, py - T * 0.42); ctx.restore(); }   // 被彈弓惹惱、七格內要撲過來的
@@ -1156,6 +1189,11 @@
         { const gy = py - (p.sailing ? T * 0.12 : 0) + (p.swimming ? T * 0.12 + Math.sin(now * 3) * 2 : 0);   // v0.8.21 使用者定：斃了共工又拿到隱藏成就「服了？服了！」，回到大陸以後「人」是動態的金色（p.gold；共工還沒做，先畫好）
           if (p.gold) this.drawGoldGlyph('人', px, gy, T * 1.18, rot, now); else this.drawGlyph('人', G.INK.black, px, gy, T * 1.18, rot, p.reviveT > 0 ? 0.45 + 0.4 * Math.abs(Math.sin(now * 7)) : p.swimming ? 0.8 : 1); }   // 逍遙站起來那三息不受傷：人字一明一暗（v0.9.65）
         ctx.save(); ctx.fillStyle = G.INK.red; ctx.beginPath(); ctx.arc(px + T * 0.34, py + T * 0.36, T * 0.07, 0, 7); ctx.fill(); ctx.restore();
+        if (p.guT > 0) {   // v0.9.226 惑：頭上一個「惑」，外圈倒數
+          const f = Math.min(1, p.guT / (p.guMax || p.guT)), gx = px - T * 0.7, gy = py - T * 0.72;
+          this.drawGlyph('惑', '#6a3f66', gx, gy, T * 0.5, Math.sin(now * 2.2) * 0.12, 0.95);
+          ctx.save(); ctx.lineWidth = Math.max(1.5, T * 0.05); ctx.strokeStyle = 'rgba(106,63,102,0.75)'; ctx.beginPath(); ctx.arc(gx, gy, T * 0.36, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
         if (p.dun && g.dunFrac) {   // v0.9.203 隨處遁：站定那三息，身旁一圈朱墨照進度畫滿，右上角一個「遁」
           const f = g.dunFrac(); ctx.save(); ctx.lineWidth = Math.max(2, T * 0.08); ctx.strokeStyle = 'rgba(28,26,23,0.18)'; ctx.beginPath(); ctx.arc(px, py, T * 0.95, 0, 7); ctx.stroke();
           ctx.strokeStyle = G.INK.red; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(px, py, T * 0.95, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke(); ctx.restore();
@@ -1270,9 +1308,19 @@
           ctx.save(); ctx.fillStyle = 'rgba(60,55,50,' + (0.35 * (1 - pr)) + ')'; ctx.beginPath(); ctx.ellipse(px, py, T * (0.3 + 0.3 * pr), T * (0.2 + 0.15 * pr), 0.4, 0, 7); ctx.fill(); ctx.restore();
         } else if (f.type === 'split') {   // 拆字（v0.9.224）：左邊的偏旁落下來散掉，右邊剩下的字走開
           const a = Math.min(1, pr / 0.4), b = Math.max(0, (pr - 0.18) / 0.82), sz = T * 0.85, ink = DB[f.ch].ink;
+          if (f.below) {   // v0.9.226 蠱：皿往下掉、晃兩下，蟲（虫）四散飛走
+            if (a < 1) this.drawBelow(f.ch, G.INK.red, px, py + a * a * T * 0.55, sz, Math.sin(a * 14) * 0.18 * (1 - a), 1 - a * 0.8, true);
+            if (b <= 0) this.drawBelow(f.ch, ink, px, py, sz, 0, 1, false);
+            else for (let i = 0; i < 6; i++) { const an = i * 1.05 + 0.4, r = T * (0.15 + b * (1.5 + (i % 3) * 0.5)); this.drawGlyph('虫', ink, px + Math.cos(an) * r + Math.sin(b * 9 + i) * T * 0.12, py - b * T * 0.5 + Math.sin(an) * r, T * 0.34, Math.sin(b * 12 + i) * 0.5, Math.min(1, (1 - b) * 1.6)); }
+            continue;
+          }
           if (a < 1) this.drawHalf(f.ch, G.INK.red, px - a * T * 0.5, py + a * a * T * 0.6, sz, -a * 1.1, 1 - a, false);
           if (b <= 0) this.drawHalf(f.ch, ink, px, py, sz, 0, 1, true);
           else this.drawGlyph(f.rest, ink, px + T * (0.12 + b * 2.2), py + (f.rest === '勺' ? T * 0.12 : -Math.abs(Math.sin(b * 16)) * T * 0.1), sz * (0.8 - b * 0.1), f.rest === '勺' ? b * 14 : Math.sin(b * 16) * 0.1, Math.min(1, (1 - b) * 1.8));
+        } else if (f.type === 'gudust') {   // v0.9.226 蠱撲下的粉：從翅上往外散，鋪滿牠四周兩格
+          ctx.save(); const R = T * 2.5;
+          for (let i = 0; i < 46; i++) { const h = U.hash2(i, 7, 226), an = (h & 1023) / 1023 * Math.PI * 2, k = 0.25 + ((h >> 10) & 1023) / 1023 * 0.75, r = R * k * Math.min(1, pr * 2.2), sx = Math.max(-R, Math.min(R, Math.cos(an) * r * 1.25)), sy = Math.max(-R, Math.min(R, Math.sin(an) * r * 1.25)); ctx.globalAlpha = 0.75 * (1 - pr); ctx.fillStyle = i % 3 ? '#8a5f86' : '#9c6d12'; ctx.beginPath(); ctx.arc(px + sx, py + sy + pr * T * 0.25, T * (0.03 + ((h >> 20) & 3) * 0.012), 0, 7); ctx.fill(); }
+          ctx.restore();
         } else if (f.type === 'float') {
           ctx.save(); ctx.globalAlpha = 1 - pr; ctx.fillStyle = f.color || G.INK.black; ctx.font = 'bold ' + Math.round(T * 0.5) + 'px ' + FONT; ctx.textAlign = 'center';
           ctx.fillText(L(f.text), px, py - T * 0.3 - pr * T * 0.9); ctx.restore();
@@ -1474,7 +1522,8 @@
       for (const e of g.ents.list) {
         const i = e.x - p.x + half, j = e.y - p.y + half;
         if (i < 0 || j < 0 || i >= N || j >= N) continue;
-        if (e.type === '虎') { m.fillStyle = '#b4392a'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
+        const mt = g.guFace ? g.guFace(e) : e.type;   // v0.9.226 小地圖上也看錯
+        if (mt === '虎') { m.fillStyle = '#b4392a'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
         else if (e.type === '魄') { m.fillStyle = '#3b3550'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
         else if (e.type === '蜃') { m.fillStyle = '#223f5a'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
         else if (e.type === '青龍') { m.fillStyle = '#24766b'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
@@ -1488,7 +1537,8 @@
         else if (e.type === '共工') { if (!e.under || e.shiftT > 0) { m.fillStyle = e.shade ? '#55535c' : '#b4392a'; m.fillRect(i * px - px - 2, j * px - px - 2, px * 3 + 4, px * 3 + 4); } }   // v0.9
         else if (e.type === '朱雀') { m.fillStyle = '#c23b22'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
         else if (e.type === '玄武') { m.fillStyle = '#1c1a17'; m.fillRect(i * px - 2, j * px - 2, px + 4, px + 4); }
-        else if (e.type === '豹' || e.type === '狼' || e.type === '蛇') { m.fillStyle = '#8a2a1a'; m.fillRect(i * px, j * px, px + 1, px + 1); }
+        else if (e.type === '蠱') { m.fillStyle = '#6a3f66'; m.fillRect(i * px - 1, j * px - 1, px + 2, px + 2); }
+        else if (mt === '豹' || mt === '狼' || mt === '蛇') { m.fillStyle = '#8a2a1a'; m.fillRect(i * px, j * px, px + 1, px + 1); }
       }
       m.fillStyle = '#1c1a17'; m.beginPath(); m.arc(half * px + px / 2, half * px + px / 2, 3, 0, 7); m.fill();
       if (g.player.home) {
