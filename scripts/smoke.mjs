@@ -7974,6 +7974,8 @@ try {
     ok2('v0.8.2: …the day and the time of day stay as they were, and a toast says so', b1.day === b0.day && Math.abs(b1.frac - b0.frac) < 0.01 && /難度換成了初履/.test(b1.toast), [b0.day, b0.frac, b1.day, b1.frac]); }
   // v0.9.8：腳程（四下無敵快五成）、蜃再多三成五、大地圖的主動指路、生存之道的檢索與目錄
   { await page.goto(base + '?autostart=1&over=1&seed=7&slot=3', { waitUntil: 'load' }); await started();
+    // 巢名的字型是用到才下載的：先等「玄洲」這幾個字到了再量，不然那一顆用備用字型、高一點，面板多出一點（2026-12-30 上線時查到的）
+    await page.evaluate(async () => { const t = G.zones(XIEYI.game.seed).map(z => z.name).join(''), f = getComputedStyle(document.getElementById('map-guide')).fontFamily; await Promise.race([Promise.all(['400', '700'].map(w => document.fonts.load(w + ' 15px ' + f, t))).catch(() => 0), new Promise(k => setTimeout(k, 5000))]); });
     const r = await page.evaluate(() => {
       const g = XIEYI.game, p = g.player, w = g.world, E = g.ents, out = {}; g.userPaused = true; g.paused = true; w.fogP = 0; w.snowP = w.thunderP = w.galeP = w.breezeP = 0; g.galePushP = 0; g.warnEnabled = false;
       E.list = E.list.filter(e => e.type === '鷹' && e.tame);
