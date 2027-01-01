@@ -2543,7 +2543,9 @@ html.rot.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } h
   html.ir.sd:not(.rot) #hud #sd-save #sd-keys { pointer-events: auto; align-self: flex-end; margin: 0; padding: 2px 12px; line-height: 1.5; border: 0; background: rgba(250,244,230,.9); } html.ir.sd.sd-keys:not(.rot) #hud #sd-save #sd-keys { color: var(--red-2); }
   /* 底下：空著的工具格不畫；紙籤四邊那道絹色拿掉，只留淡影 */
   html.ir.sd:not(.rot):not(.layedit) #hud #bottom #toolbar .slack, html.ir.sd:not(.rot):not(.layedit) #hud #bottom .rowgrp > .slack { display: none; }
-  html.ir.sd:not(.rot) #hud :is(#toolbar, #bagbar, #status, #btn-next, #courlabel, #msg) { box-shadow: 0 5px 14px rgba(60,45,20,.13); }
+  html.ir.sd:not(.rot) #hud :is(#status, #btn-next, #courlabel, #msg), html.ir.sd:not(.rot) #hud #bottom :is(#toolbar, #bagbar) { box-shadow: 0 5px 14px rgba(60,45,20,.13); }
   html.ir.sd:not(.rot) #hud #msg { position: relative; border-color: transparent; }
   html.ir.sd:not(.rot) #hud #msg::after { content: ''; position: absolute; left: -3px; right: -3px; bottom: -5px; height: 7px; background: var(--ir-line) center / 100% 100% no-repeat; pointer-events: none; }
 }
+/* 手柄「整理身上」：囊、具欄、衣甲外面一圈虛線紅框（v0.9.190 換畫風起，囊與具欄那兩圈一直被紙籤的框線蓋掉）；畫在外面，不佔位置 */
+html.ir body.padgear #hud :is(#toolbar, #bagbar, #worn) { border-width: 0; outline: 2px dashed var(--red); outline-offset: 3px; }
