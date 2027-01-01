@@ -42,16 +42,15 @@
     const D = S.im.data, T = tex(), k = S.k, t = S.t, big = clamp((k - 0.5) / 0.5, 0, 1), on = clamp(k / 0.34, 0, 1), sx = N * M.m, L = M.len, soft = 7 / L, breath = 0.5 + 0.5 * Math.sin(t * 1.5), ring = G.ring; D.fill(0);
     const Hi = (ring ? mix(17, 34, big) : mix(11, 16.5, big)), v = mix(17, 30, big), gw = mix(5, 11, big) * (ring ? 1 : 0.8), ga = mix(0.3, 0.52, big) * (0.86 + 0.14 * breath);
     for (let n = 0; n < M.n; n++) {
-      const s = M.s[n], d = M.d[n], o = d > 0 ? d : 0; let lit = smooth(S.show + soft * 0.3, S.show - soft * 0.7, s), ends = 1;
-      if (ring) { if (s > 0.965) lit = Math.max(lit, 0.55 * smooth(0.965, 1, s)); else if (s < 0.035) lit *= 0.55 + 0.45 * smooth(0, 0.035, s); } else { ends = smooth(-0.005, 0.025, s) * smooth(1.005, 0.975, s); lit *= ends; }
-      const ash = ring ? big * (1 - lit) : 0; if (lit + ash < 0.01) continue; const X = s * sx, H = Hi * M.f[n]; let heat = 0, a = 0;
+      const s = M.s[n], d = M.d[n], o = d > 0 ? d : 0; let lit = smooth(S.show + soft * 0.3, S.show - soft * 0.7, s);
+      lit *= ring ? smooth(0, 9 / L, s) : smooth(-0.005, 0.025, s) * smooth(1.005, 0.975, s);   // 只有剩下的血會冒火：空掉的那一段不留餘燼、不發光（2027-01-01 使用者：「只有剩下的血条会冒火」）
+      if (lit < 0.01) continue; const X = s * sx, H = Hi * M.f[n]; let heat = 0, a = 0;
       if (S.flame && o < H * 1.4) {
         const up = o / H, wob = (at(T, X * 0.5 + 31, o * 1.3 - t * v * 0.5) - 0.5) * 30 * up, patch = at(T, X * 0.5 + 11, t * 3 + 60), ht = at(T, X * 1.5 + wob * 1.5, t * 7 + 20 - o * 0.35), n1 = at(T, X * 1.25 + wob, o * 1.5 - t * v), n2 = at(T, X * 2.5 - wob + 97, o * 2.6 - t * v * 1.6);   // patch 哪一叢燒、ht 每一處長多高（火尖）、n1 n2 往上升的紋
-        const src = lit * mix(0.12 + 0.88 * smooth(0.3, 0.66, patch), 0.8 + 0.3 * patch, big), hh = (0.16 + 1.12 * (ring ? smooth(0.18, 0.86, ht) : Math.pow(smooth(0.2, 0.82, ht), 1.35))) * (0.35 + 0.65 * src), burn = src * Math.pow(Math.max(0, 1 - up / hh), 0.85) * (1.04 - 0.5 * (1 - n1) * Math.min(1, 0.25 + up * 1.6)) + (n2 - 0.5) * 0.3 * up * src * smooth(hh * 1.3, hh * 0.75, up);
-        const cold = ash * smooth(0.52, 0.82, patch) * 0.44 * Math.pow(Math.max(0, 1 - up / (0.1 + 0.42 * ht)), 1.2);   // 燒過的那一段：只剩貼著邊的一點餘燼
-        heat = clamp(Math.max(burn, cold), 0, 1) * on; a = smooth(0.02, 0.22, heat) * (0.74 + 0.24 * smooth(0.2, 0.6, heat));
+        const src = lit * mix(0.12 + 0.88 * smooth(0.3, 0.66, patch), 0.8 + 0.3 * patch, big), hh = (0.16 + 1.12 * (ring ? smooth(0.18, 0.86, ht) : Math.pow(smooth(0.2, 0.82, ht), 1.35))) * (0.35 + 0.65 * src) * (0.4 + 0.6 * smooth(0, (ring ? 15 : 6) / L, s) * smooth(S.show + 1 / L, S.show - Math.min((ring ? 13 : 5) / L, S.show * 0.6), s)), burn = src * Math.pow(Math.max(0, 1 - up / hh), 0.85) * (1.04 - 0.5 * (1 - n1) * Math.min(1, 0.25 + up * 1.6)) + (n2 - 0.5) * 0.3 * up * src * smooth(hh * 1.3, hh * 0.75, up);
+        heat = clamp(burn, 0, 1) * on; a = smooth(0.02, 0.22, heat) * (0.74 + 0.24 * smooth(0.2, 0.6, heat));
       }
-      const gl = (lit + ash * 0.42) * ga * on * Math.exp(-(o * o) / (gw * gw * 2)) * (S.flame ? 1 : 1.25);   // 一圈柔光，慢慢呼吸
+      const gl = lit * ga * on * Math.exp(-(o * o) / (gw * gw * 2)) * (S.flame ? 1 : 1.25);   // 一圈柔光，慢慢呼吸
       let core = 0; if (d < 1.5) { const q = ring ? smooth(-10.5, -7, d) : 1, run = at(T, X * 0.7 - t * 9, 40 + t * 4); core = lit * on * q * mix(0.16, 0.62, big) * smooth(0.3, 0.85, run) * (0.8 + 0.2 * breath); }   // 血的那一筆裡有一道亮光慢慢流過
       const d0 = d < 0 ? (ring ? smooth(-3.4, 0, d) : smooth(-G.h / u * 0.4, 0, d)) : 1, fa = a * d0, ha = gl * d0, j = M.i[n] * 4, A = 1 - (1 - fa) * (1 - ha) * (1 - core); if (A < 0.004) continue;
       const q = (Math.min(255, heat * 255) | 0) * 3, wf = fa, wh = ha * (1 - fa), wc = core, sum = wf + wh + wc || 1; D[j] = (LUT[q] * wf + 214 * wh + 255 * wc) / sum; D[j + 1] = (LUT[q + 1] * wf + 16 * wh + 74 * wc) / sum; D[j + 2] = (LUT[q + 2] * wf + 78 * wh + 84 * wc) / sum; D[j + 3] = A * 255;
