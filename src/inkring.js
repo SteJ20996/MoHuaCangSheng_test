@@ -43,5 +43,5 @@
   V.string = uri(200, 36, '<g fill="none" stroke-linecap="round"><path d="M4 27 Q100 -1 196 27" stroke="#f6efdf" stroke-width="4.5"/><path d="M4 27 Q100 -1 196 27" stroke="#4a4238" stroke-width="1.5"/><path d="M4 27 l-2 7 M4 27 l1.6 7.4 M196 27 l2 7 M196 27 l-1.6 7.4" stroke="#a8321f" stroke-width="1.5"/></g>');
   V.bd0 = ring(31, '#b3a98f', 6, { fill: PAPER }); V.bd1 = ring(33, RED, 11, { fill: PAPER }); V.bdr = dab(35, RED, { r: 2 }); V.bdk = dab(37, INK, { r: 2 }); V.lined = line(7, RED);
   for (const k in V) html.style.setProperty('--ir-' + k, V[k]);
-  html.classList.toggle('ir', !/[?&]ir=0/.test(location.search));   // 試做時 ?ir=0 看原本的樣子（定稿時拿掉）
+  html.classList.add('ir');
 })();

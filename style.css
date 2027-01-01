@@ -2344,31 +2344,35 @@ html.hud2:not(.layedit) #hud2-worn.low { border-color: var(--red); color: var(--
 html.hud2:not(.layedit) #hud2-worn.low::after { content: '!'; position: absolute; right: .12em; top: -.06em; font-size: .95em; line-height: 1; font-weight: 700; color: var(--red); }   /* 不只靠顏色：認不出紅的人也看得到 */
 html.hud2.hud2-b:not(.layedit) #btn-next, html.hud2.hud2-b:not(.layedit):not(.hud2-w) #hud2-worn:not(.low) { display: none; }
 html.hud2.hud2-b:not(.layedit) #tp-more > button[data-k="KeyR"], html.hud2.hud2-b:not(.layedit) #tp-more > button[data-k="Equal"] { opacity: 0; pointer-events: none; }   /* 位子留著：打到一半別的鈕不換位置 */
-/* v0.9.207 使用者定：暖改「溫」（docs/DAILY.md〈二百八十四〉）——溫條照溫度填（0 到 100），正中一道刻痕是舒適；
-   冷的那一邊填藍、熱的那一邊填朱（game.js 照 p.warm 在 .bar.warm 上掛 .tcold／.thot），舒適時是原本的赭；
-   熱氣（.heat）不再寫「熱 40」，改成條底泛暖光（衣甲不再被擠開）；暑（.shu）是條外一圈朱色虛線。秒數寫在指著時的提示（title）。
-   電腦的圈環從正下方起、順時針走：左半是冷、正上方是舒適、右半是熱。手機的橫條上，名字與數就寫在條上、正中剛好是兩者之間，刻痕只在上下緣各露一小截，不穿過字。 */
-.bar.warm::before { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 2px; margin-top: -1px; background: rgba(28,26,23,.82); border-radius: 1px; pointer-events: none; z-index: 1; }
-.bar.warm.tcold > div { background: linear-gradient(180deg, #7d9dbf, #3f6286); }
-.bar.warm.thot > div { background: linear-gradient(180deg, #d9543a, #962a18); }
-html.sd .bar.warm.tcold > div { background: linear-gradient(180deg, #6f90b3, #3d5e82); }
-html.sd .bar.warm.thot > div { background: linear-gradient(180deg, #c8442e, #8f2716); }
+/* v0.9.207 使用者定：暖改「溫」（docs/DAILY.md〈二百八十四〉），正中是舒適、冷熱兩頭都傷；v0.9.228 使用者：「玩家會以為穿不暖，其實是最平衡的狀態」（〈三百零四〉）——
+   不再填到一半，改成一道冷熱的刻度：冷的那一邊藍、越冷越深，正中一段青是舒適（命回得起來的那一段，±TEMP_OK），熱的那一邊朱、越熱越深；一顆墨珠照 --t 在上面走，走到正中就是最好（手機的條上字佔滿了，墨珠掛在下緣，不穿過字）。
+   字寫一個（適；涼寒凍；燥熱炎），不寫數字；確切差多少在指著時的提示裡。
+   熱氣（.heat）是條底泛暖光；暑（.shu）是條外一圈朱色虛線。電腦的圈從正下方起、順時針走：左半冷、正上方舒適、右半熱。 */
+.bar.warm { --tg: #3a5f88 0, #7c9dbb 24%, #aebfc9 36.6%, rgba(251,246,234,.9) 36.6% 38.4%, #5d9269 38.4% 61.6%, rgba(251,246,234,.9) 61.6% 63.4%, #dcab95 63.4%, #cf6f4f 76%, #a22b17 100%; }
+.bar.warm > div, html.sd .bar.warm > div { height: calc(100% - 6px); background: linear-gradient(0deg, var(--tg)); }
+.bar.warm::after { content: none; }
+html:root #vitals .bar.warm, html.rot #vitals .bar.warm, html:not(.rot) #vitals .bar.warm { overflow: visible; }   /* 墨珠掛在條的下緣，不要被外框切掉一半 */
+.bar.warm::before { content: ''; position: absolute; left: 1px; right: 1px; bottom: calc(5px + (100% - 10px) * var(--t, .5)); height: 3px; margin-bottom: -1.5px; background: #1c1a17; border-radius: 2px; box-shadow: 0 0 0 1.5px rgba(251,246,234,.92); pointer-events: none; z-index: 1; transition: bottom .4s ease, left .4s ease; }
+.bar.warm > span { z-index: 2; }
 html #vitals .bar.warm.heat, html:root #vitals .bar.warm.heat { background: rgba(246,190,118,.62); }
 html #vitals .bar.warm.shu, html:root #vitals .bar.warm.shu { outline: 1.5px dashed rgba(180,57,42,.9); outline-offset: 2px; }
 @media (max-height: 500px) {
-  html:root #vitals .bar.warm::before { left: 50%; right: auto; top: 0; bottom: 0; width: 2px; height: auto; margin: 0 0 0 -1px; background: linear-gradient(rgba(28,26,23,.82) 0 5px, transparent 5px calc(100% - 5px), rgba(28,26,23,.82) calc(100% - 5px)); }
+  html:root #vitals .bar.warm > div { width: calc(100% - 6px); height: auto; opacity: .66; background: linear-gradient(90deg, var(--tg)); }
+  html:root #vitals .bar.warm::before { left: calc(7px + (100% - 14px) * var(--t, .5)); right: auto; top: auto; bottom: -5px; width: 9px; height: 9px; margin: 0 0 0 -4.5px; border-radius: 50%; }
 }
-html.rot #vitals .bar.warm::before { left: 50%; right: auto; top: 0; bottom: 0; width: 2px; height: auto; margin: 0 0 0 -1px; background: linear-gradient(rgba(28,26,23,.82) 0 5px, transparent 5px calc(100% - 5px), rgba(28,26,23,.82) calc(100% - 5px)); }
+html.rot #vitals .bar.warm > div { width: calc(100% - 6px); height: auto; opacity: .66; background: linear-gradient(90deg, var(--tg)); }
+html.rot #vitals .bar.warm::before { left: calc(7px + (100% - 14px) * var(--t, .5)); right: auto; top: auto; bottom: -5px; width: 9px; height: 9px; margin: 0 0 0 -4.5px; border-radius: 50%; }
 @media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) {
-  html:not(.rot) #vitals .bar.warm::before { left: 50%; right: auto; top: 0; bottom: 0; width: 2px; height: auto; margin: 0 0 0 -1px; background: linear-gradient(rgba(28,26,23,.82) 0 5px, transparent 5px calc(100% - 5px), rgba(28,26,23,.82) calc(100% - 5px)); }
+  html:not(.rot) #vitals .bar.warm > div { width: calc(100% - 6px); height: auto; opacity: .66; background: linear-gradient(90deg, var(--tg)); }
+  html:not(.rot) #vitals .bar.warm::before { left: calc(7px + (100% - 14px) * var(--t, .5)); right: auto; top: auto; bottom: -5px; width: 9px; height: 9px; margin: 0 0 0 -4.5px; border-radius: 50%; }
 }
 @media (pointer: fine) {
-  html.sd.sd-hbar:not(.rot) #vitals .bar.warm::before { left: 50%; right: auto; top: -3px; bottom: -3px; width: 2px; height: auto; margin: 0 0 0 -1px; }
+  html.sd.sd-hbar:not(.rot) #vitals .bar.warm > div { width: calc(100% - 4px); height: auto; background: linear-gradient(90deg, var(--tg)); }
+  html.sd.sd-hbar:not(.rot) #vitals .bar.warm::before { left: calc(4px + (100% - 8px) * var(--t, .5)); right: auto; top: -3px; bottom: -3px; width: 4px; height: auto; margin: 0 0 0 -2px; }
   html.sd.sd-hbar:not(.rot) #vitals .bar.warm.heat { background: rgba(246,190,118,.55); }
-  html.sd.sd-ring:not(.rot) #vitals .bar.warm > div { background: conic-gradient(from 180deg, var(--rc, #4a4238) calc(var(--p, 0.3) * 360deg), rgba(28,26,23,.13) 0); }
-  html.sd.sd-ring:not(.rot) #vitals .bar.warm.tcold { --rc: #4f7398; }
-  html.sd.sd-ring:not(.rot) #vitals .bar.warm.thot { --rc: #a8321a; }
-  html.sd.sd-ring:not(.rot) #vitals .bar.warm::before { left: 50%; right: auto; top: -3px; bottom: auto; width: 2px; height: 11px; margin: 0 0 0 -1px; z-index: 2; }
+  html.sd:not(.sd-hbar):not(.sd-ring):not(.rot) #vitals .bar.warm > div { height: calc(100% - 4px); }
+  html.sd.sd-ring:not(.rot) #vitals .bar.warm > div { width: auto; height: auto; background: conic-gradient(from 189deg, #3a5f88 0, #7c9dbb 83deg, #aebfc9 125deg, transparent 125deg 130deg, #5d9269 130deg 212deg, transparent 212deg 217deg, #dcab95 217deg, #cf6f4f 260deg, #a22b17 342deg, transparent 342deg); }
+  html.sd.sd-ring:not(.rot) #vitals .bar.warm::before { left: 50%; right: auto; top: -5px; bottom: auto; width: 13px; height: 13px; margin: 0 0 0 -6.5px; border-radius: 50%; background: #1c1a17; box-shadow: inset 0 0 0 2px #fbf6ea, 0 0 0 1px rgba(28,26,23,.5); transform-origin: 50% 31px; transform: rotate(calc((var(--t, .5) - .5) * 334deg)); z-index: 2; transition: transform .5s ease; }
   html.sd.sd-ring:not(.rot) #vitals .bar.warm.heat { background: rgba(250,212,158,.96); }
 }
 
@@ -2446,7 +2450,7 @@ html.ir #hud #hud2-worn.on { background-image: var(--ir-on) !important; color: #
   html.ir:not(.rot) #hud #sd-dock .hudbtns button:is(:hover, :focus-visible) { background-image: var(--ir-on); color: #fbf3e0; }
   html.ir:not(.rot) #hud #sd-dock > #jingbeads { border-top: 0; padding: 0; }
   html.ir:not(.rot) #hud #topright > #courlabel { margin-right: 101px; transform: translateX(50%); margin-top: -4px; }
-  html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #topright > #sd-dock { width: auto; } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button { width: auto; min-width: 58px; height: 40px; padding: 0 15px; background-image: var(--ir-w1); } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button:nth-child(even) { background-image: var(--ir-w3); }
+  html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #topright > #sd-dock { width: auto; } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock > #jingbeads { align-self: flex-end; } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button { width: auto; min-width: 58px; height: 40px; padding: 0 15px; background-image: var(--ir-w1); } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button:nth-child(even) { background-image: var(--ir-w3); }
 }
 /* 手機：珠照 .88 縮，20 點的珠、13 點以上的字（.88 × 15）；寬跟原本那條一樣 */
 @media (max-height: 500px) { html.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } html.ir #hud #topright #jingbeads .pill { gap: 4px; padding-left: 9px; padding-right: 9px; } html.ir #hud #topright #jingbeads i:last-child { margin-left: 12px; } }
