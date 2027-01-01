@@ -1559,7 +1559,7 @@ html.rot #warn.tag > .panel > p:not(.dim) { font-size: 14px; line-height: 1.55; 
   html:root #vitals .bar { height: 130px; }
   html:root.lang-en #vitals { gap: calc(52px * var(--fs, 1)); }
   #marks .toast.mk-slip { max-width: calc(min(380px, 50 * var(--vw) - 44px) / .7); }
-  #tut { left: 185px; transform: none; width: min(560px, calc(100 * var(--vw) - 285px)); padding: 2px 8px; row-gap: 0; }   /* 左邊讓開變寬的五條；行距收緊，標題那一行加兩行內文還在人的上面 */
+  #tut { left: 185px; transform: none; width: min(560px, calc(100 * var(--vw) - 300px)); padding: 2px 8px; row-gap: 0; }   /* 左邊讓開變寬的五條；行距收緊，標題那一行加兩行內文還在人的上面 */
   #tut-head { line-height: 1.2; } #tut .tutbtns button { padding: 0 6px; line-height: 1.15; } #tut-body { line-height: 1.25; margin: 1px 0 0; } #tut-body kbd, #tut-body kbd.pad, #tut-body kbd.tp { line-height: 1.15; padding-top: 0; padding-bottom: 0; } #tut-bar { margin: 2px 0 1px; }
 }
 html.rot #status { font-size: 13px; }
@@ -1603,7 +1603,7 @@ html.rot.lang-en #vitals .bar > span small { display: block; }
 html.rot #vitals .bar { height: 130px; }
 html.rot.lang-en #vitals { gap: calc(52px * var(--fs, 1)); }
 html.rot #marks .toast.mk-slip { max-width: calc(min(380px, 50 * var(--vw) - 44px) / .7); }
-html.rot #tut { left: 185px; transform: none; width: min(560px, calc(100 * var(--vw) - 285px)); padding: 2px 8px; row-gap: 0; }
+html.rot #tut { left: 185px; transform: none; width: min(560px, calc(100 * var(--vw) - 300px)); padding: 2px 8px; row-gap: 0; }
 html.rot #tut-head { line-height: 1.2; } html.rot #tut .tutbtns button { padding: 0 6px; line-height: 1.15; } html.rot #tut-body { line-height: 1.25; margin: 1px 0 0; } html.rot #tut-body kbd, html.rot #tut-body kbd.pad, html.rot #tut-body kbd.tp { line-height: 1.15; padding-top: 0; padding-bottom: 0; } html.rot #tut-bar { margin: 2px 0 1px; }
 @media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) {
   html:not(.rot) #status { font-size: 13px; padding: 3px 8px; }
@@ -1670,7 +1670,7 @@ html.rot #tut-head { line-height: 1.2; } html.rot #tut .tutbtns button { padding
 html.rot #tp-more button.word { font-size: 11px; }
 @media (max-height: 330px) { #tp-more button.word { font-size: 10px; } }
 @media (max-width: 330px) { html.rot #tp-more button.word { font-size: 10px; } }
-@media (max-height: 335px) { #tut { left: 185px; width: min(560px, calc(100 * var(--vw) - 285px)); } }
+@media (max-height: 335px) { #tut { left: 185px; width: min(560px, calc(100 * var(--vw) - 300px)); } }
 
 /* v0.9.181 手機：英文的狀態列在 13 點一行放不下，座標與難度那一段收起（暫停面板看得到），也不讓它蓋到左上的紅印；最矮的手機（320 高）右上那一欄排緊兩點 */
 @media (max-height: 500px) { #status { max-width: calc(100 * var(--vw) - 90px); } html.lang-en #status > span.dim:last-child, html.lang-en #status > span.st-x:last-child { display: none; } }   /* v0.9.200：座標與難度那一段包進 .st-x（精簡介面不寫），手機上的英文照舊不寫它 */
@@ -2385,6 +2385,7 @@ html.ir #touchpad #tp-btns .tp-e { background-image: var(--ir-red); color: #a832
 html.ir #touchpad #tp-btns .tp-f { background-image: var(--ir-b2); } html.ir #touchpad #tp-btns .tp-v { background-image: var(--ir-b3); } html.ir #touchpad #tp-btns .tp-c { background-image: var(--ir-b4); }
 html.ir #touchpad #tp-more button { background-image: var(--ir-s1); } html.ir #touchpad #tp-more button:nth-child(4n+2) { background-image: var(--ir-s2); } html.ir #touchpad #tp-more button:nth-child(4n+3) { background-image: var(--ir-s3); } html.ir #touchpad #tp-more button:nth-child(4n) { background-image: var(--ir-s4); }
 html.ir #touchpad #tp-btns button.on, html.ir #touchpad #tp-more button.on { background-image: var(--ir-on); color: #fbf3e0; transform: scale(.95); }
+@media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) { html.ir:not(.rot) #touchpad #tp-btns button::after { inset: -6px; } html.ir:not(.rot) #touchpad #tp-more button::after { inset: -4px; } }   /* 平板：看不見的放大點擊區原本從框線裡緣算起，框線拿掉了就各收一點，不然相鄰兩顆疊在一起，按「取」的邊上會變成「放」 */
 html.ir #touchpad #tp-stick { border: 0; background: var(--ir-stick) center / 100% 100% no-repeat; }
 html.ir #touchpad #tp-knob { background: var(--ir-knob) center / 100% 100% no-repeat; box-shadow: none; opacity: .88; }
 /* 二、正上方「下一步」、狀態列：紙籤的下緣換成一橫墨 */
@@ -2402,6 +2403,8 @@ html.ir #hud #bottom .slot.bag .ch { display: flex; align-items: center; justify
 html.ir #hud #bottom .slot.bag .ch.long { white-space: normal; text-align: center; line-height: 1.02; }
 html.ir #hud #bottom .slot.bag .cost { margin: 0; line-height: 17px; color: #5d5447; }
 html.ir #hud #bottom .slot.bag.sel .cost { color: var(--red-2); }
+/* 數量帶標記的（×20 新、×20 將醉）：電腦上數量佔兩行，名字那一行矮一點，才整個放得進格子；朱圈照樣只圈名字 */
+html.ir #hud #bottom .slot.bag.tagged .ch { height: 25px; } html.ir #hud #bottom .slot.bag.tagged .cost { line-height: 1.05; } html.ir #hud #bottom .slot.bag.tagged.sel:not(.ringed)::before { content: none; } html.ir #hud #bottom .slot.bag.tagged.sel:not(.ringed) .ch { position: relative; } html.ir #hud #bottom .slot.bag.tagged.sel:not(.ringed) .ch::before { content: ''; position: absolute; inset: -3px -4px; background: var(--ir-sel) center / 100% 100% no-repeat; z-index: -1; pointer-events: none; }
 html.ir #hud #bottom .slot.bag.sel::before { content: ''; position: absolute; left: 1px; right: 1px; top: -1px; height: 40px; background: var(--ir-sel) center / 100% 100% no-repeat; z-index: -1; pointer-events: none; }
 html.ir #hud #bottom .slot.bag.wide.sel::before { left: 0; right: 0; top: -2px; bottom: -2px; height: auto; background-image: var(--ir-selw); }
 /* 耐久：一圈環包著整格，剩多少畫多少、低於四分之一轉紅；名字與數字都在環裡，不壓字。手上那把（選中的工具）是一塊朱墨牌、字留白 */
@@ -2440,6 +2443,7 @@ html.ir #hud #topright .hudbtns button#hud2-menu { background: var(--ir-w1) cent
 html.ir #hud #topright .hudbtns button#hud2-menu.on { background-image: var(--ir-onw); color: #fbf3e0; }
 html.ir #hud #hud2-worn { border: 0 !important; background: var(--ir-s2) center / 100% 100% no-repeat !important; }
 html.lang-en.ir:not(.lang-ja) #hud #hud2-worn { background-image: var(--ir-w2) !important; padding-left: 22px; padding-right: 22px; }
+html.ir.hud2:not(.layedit):not(.fit-all) #hud #bottom .rowgrp > .rowlabel.slack { display: none; }   /* 精簡：一件工具也沒有就整排不畫，墨牌也不留 */
 html.lang-en.ir:not(.lang-ja) #hud #bottom .rowgrp > .rowlabel, html.lang-ja.ir #hud #bottom .rowgrp > .rowlabel { background-image: var(--ir-tagw); padding-left: 12px; padding-right: 12px; }
 html.ir #hud #hud2-worn.on { background-image: var(--ir-on) !important; color: #fbf3e0 !important; }
 @media (pointer: fine) {
