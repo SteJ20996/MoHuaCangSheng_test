@@ -197,6 +197,7 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 #bottom { position: absolute; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 #msg { min-height: 24px; max-width: calc(90 * var(--vw)); font: 16px/1.5 var(--font); color: var(--ink); background: rgba(239,229,207,.8); padding: 3px 14px; border-radius: 4px; border: 1px solid rgba(28,26,23,.25); }
 #msg b { font-size: 19px; } #msg i { color: var(--red-2); font-style: normal; } #msg i.fire { color: var(--red); }
+.rowgrp { display: contents; }   /* 標籤跟它那一排綁在一起：折成兩行時「囊」才不會落在上一行（墨圈） */
 .rowline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; }
 #toolbar { display: flex; gap: 5px; align-items: stretch; padding: 4px; border-radius: 8px; border: 1px dashed rgba(74,66,56,.35); background: rgba(226,214,186,.35); margin-right: 6px; }
 .slot.tool { background: rgba(232,220,192,.9); }
@@ -317,7 +318,7 @@ html.lang-en:not(.lang-ja) .slot.bag.tagged .cost b { letter-spacing: -.3px; }
 /* 耐久環：一圈包著格子，從正上方順時針，剩多少畫多少；低於四分之一轉紅 */
 .slot.ringed { border-color: transparent; }
 .slot .ring { position: absolute; inset: 0; border-radius: 5px; padding: 3px; pointer-events: none; box-sizing: border-box;
-  background: conic-gradient(var(--ring-c, var(--ink-2)) var(--p, 100%), rgba(28,26,23,.14) 0);
+  background: conic-gradient(var(--ring-c, var(--ink-2)) var(--dp, 100%), rgba(28,26,23,.14) 0);   /* 變數叫 --dp：--p 在五維圈環那裡登記成數字（@property），百分比寫進去不算數，環會畫不出來 */
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
 .slot .ring.low { --ring-c: var(--red); }
 .panel.craftpanel { max-width: calc(1000px * var(--fs, 1)); }
@@ -2020,7 +2021,7 @@ html.sd-start #savepanel > .panel, html.sd-start :is(#achpanel, #lhbpanel, #help
 
 /* 底下兩排（具欄、囊）墊一張紙，格子不再浮在地上的字上；空格子不透 */
 html.sd :is(#toolbar, #bagbar) { padding: 6px; background: rgba(246,239,223,.88); border: 1px solid rgba(28,26,23,.24); border-radius: 3px; box-shadow: 0 0 0 4px var(--sd-silk), 0 8px 20px rgba(60,45,20,.16); }
-html.sd #bottom .rowline > .rowlabel { width: auto; min-width: 26px; padding: 2px 5px; background: rgba(246,239,223,.88); border-radius: 2px; color: #4a4238; }
+html.sd #bottom .rowline > .rowgrp > .rowlabel { width: auto; min-width: 26px; padding: 2px 5px; background: rgba(246,239,223,.88); border-radius: 2px; color: #4a4238; }
 /* 畫面裡的紙籤、名籤、題字：字跟著介面放大（位置照舊由 game.js 量了再擺） */
 @media (pointer: fine) {
   html.sd:not(.rot) #marks .toast.mk-slip, html.sd:not(.rot) #marks .toast.mk-slip span, html.sd:not(.rot) #marks .toast.mk-meet, html.sd:not(.rot) #marks .toast.mk-meet span { font-size: calc(14px * var(--hudz, 1)); }
@@ -2370,3 +2371,86 @@ html.rot #vitals .bar.warm::before { left: 50%; right: auto; top: 0; bottom: 0; 
   html.sd.sd-ring:not(.rot) #vitals .bar.warm::before { left: 50%; right: auto; top: -3px; bottom: auto; width: 2px; height: 11px; margin: 0 0 0 -1px; z-index: 2; }
   html.sd.sd-ring:not(.rot) #vitals .bar.warm.heat { background: rgba(250,212,158,.96); }
 }
+
+/* —— 墨圈（2027-01-01 使用者在四種按鈕畫法裡選「丁」：「手機版先試試‘丁’，然後囊袋和右上部分也需要優化」；圖是 src/inkring.js 算出來的 --ir-*） ——
+   一、觸控的鈕：一筆畫成的圓、圈裡乾淨的紙；「取」是朱圈，按著（.on）是實心朱墨。大小、位置照舊（src/fit.js 量的是同一個框） */
+html.ir #touchpad #tp-btns button, html.ir #touchpad #tp-more button { border: 0; border-radius: 50%; background: var(--ir-b1) center / 100% 100% no-repeat; box-shadow: none; color: #1c1a17; transition: transform .08s; }
+html.ir #touchpad #tp-btns .tp-e { background-image: var(--ir-red); color: #a8321f; }
+html.ir #touchpad #tp-btns .tp-f { background-image: var(--ir-b2); } html.ir #touchpad #tp-btns .tp-v { background-image: var(--ir-b3); } html.ir #touchpad #tp-btns .tp-c { background-image: var(--ir-b4); }
+html.ir #touchpad #tp-more button { background-image: var(--ir-s1); } html.ir #touchpad #tp-more button:nth-child(4n+2) { background-image: var(--ir-s2); } html.ir #touchpad #tp-more button:nth-child(4n+3) { background-image: var(--ir-s3); } html.ir #touchpad #tp-more button:nth-child(4n) { background-image: var(--ir-s4); }
+html.ir #touchpad #tp-btns button.on, html.ir #touchpad #tp-more button.on { background-image: var(--ir-on); color: #fbf3e0; transform: scale(.95); }
+html.ir #touchpad #tp-stick { border: 0; background: var(--ir-stick) center / 100% 100% no-repeat; }
+html.ir #touchpad #tp-knob { background: var(--ir-knob) center / 100% 100% no-repeat; box-shadow: none; opacity: .88; }
+/* 二、正上方「下一步」、狀態列：紙籤的下緣換成一橫墨 */
+html.ir #hud #btn-next, html.ir #hud #status { border-bottom-color: transparent; border-radius: 2px; }
+html.ir #hud #btn-next::before, html.ir #hud #status::after { content: ''; position: absolute; left: -3px; right: -3px; bottom: -5px; height: 7px; background: var(--ir-line) center / 100% 100% no-repeat; pointer-events: none; }
+html.ir #hud #status { position: relative; }
+/* 三、囊與具欄：一張烏絲欄——上下粗細兩道邊、格與格之間一條細界線，不再一格一個框；選中的用硃筆圈字，手上那把是實心朱墨；耐久照舊是一圈環（改成圈著字） */
+html.ir #hud #bottom :is(#toolbar, #bagbar) { padding: 6px; border: 0; border-radius: 1px; background: linear-gradient(rgba(28,26,23,.7) 0 2px, transparent 2px 4px, rgba(28,26,23,.34) 4px 5px, transparent 5px calc(100% - 5px), rgba(28,26,23,.34) calc(100% - 5px) calc(100% - 4px), transparent calc(100% - 4px) calc(100% - 2px), rgba(28,26,23,.7) calc(100% - 2px)), rgba(248,242,228,.97); box-shadow: 0 0 0 3px var(--sd-silk, rgba(200,205,189,.55)), 0 6px 16px rgba(60,45,20,.16); }
+html.ir #hud #bottom .slot.bag { border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; isolation: isolate; justify-content: flex-end; }
+html.ir #hud #bottom .slot.bag::after { content: ''; position: absolute; right: -3px; top: -1px; bottom: -1px; width: 1px; background: rgba(28,26,23,.2); pointer-events: none; }
+html.ir #hud #bottom .slot.bag:last-child::after, html.ir #hud #bottom .slot.bag:has(+ .rowlabel)::after { content: none; }
+html.ir #hud #bottom .slot.bag.sel { transform: none; }
+html.ir #hud #bottom .slot.bag:hover { transform: none; } html.ir #hud #bottom .slot.bag:not(.empty):hover .ch { transform: translateY(-2px); }
+html.ir #hud #bottom .slot.bag .ch { display: flex; align-items: center; justify-content: center; height: 36px; flex: none; white-space: nowrap; }
+html.ir #hud #bottom .slot.bag .ch.long { white-space: normal; text-align: center; line-height: 1.02; }
+html.ir #hud #bottom .slot.bag .cost { margin: 0; line-height: 17px; color: #5d5447; }
+html.ir #hud #bottom .slot.bag.sel .cost { color: var(--red-2); }
+html.ir #hud #bottom .slot.bag.sel::before { content: ''; position: absolute; left: 1px; right: 1px; top: -1px; height: 40px; background: var(--ir-sel) center / 100% 100% no-repeat; z-index: -1; pointer-events: none; }
+html.ir #hud #bottom .slot.bag.wide.sel::before { left: 0; right: 0; top: -2px; bottom: -2px; height: auto; background-image: var(--ir-selw); }
+/* 耐久：一圈環包著整格，剩多少畫多少、低於四分之一轉紅；名字與數字都在環裡，不壓字。手上那把（選中的工具）是一塊朱墨牌、字留白 */
+html.ir #hud #bottom .slot.bag.ringed::after { content: none; }
+html.ir #hud #bottom .slot.bag.ringed .ch { height: 31px; margin-top: 2px; } html.ir #hud #bottom .slot.bag.ringed .cost { line-height: 16px; margin-bottom: 4px; }
+html.ir #hud #bottom .slot .ring { inset: -2px; height: auto; padding: 0; border-radius: 0; background: conic-gradient(var(--ring-c, #2a2621) var(--dp, 100%), rgba(28,26,23,.17) 0); -webkit-mask: var(--ir-dur) center / 100% 100% no-repeat; mask: var(--ir-dur) center / 100% 100% no-repeat; }
+html.ir #hud #bottom .slot.bag.ringed.sel::before { left: 0; right: 0; top: 0; bottom: 0; height: auto; background-image: var(--ir-plate); }
+html.ir #hud #bottom .slot.bag.ringed.sel .ch, html.ir #hud #bottom .slot.bag.ringed.sel .cost { color: #fdf5e3; }
+html.ir #hud #bottom .slot.bag.ship { background: linear-gradient(to top, rgba(47,88,120,.16) 0 9px, transparent 9px); }
+html.ir #hud #bottom .rowlabel.sub { color: var(--red-2); }
+html.ir #hud #bottom .rowgrp { display: flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; }
+html.ir #hud #bottom .rowgrp > .rowlabel { display: flex; align-items: center; justify-content: center; min-height: 34px; padding: 4px 7px; background: var(--ir-tag) center / 100% 100% no-repeat; border-radius: 0; color: #f8f0de; margin-right: -2px; }
+/* 四、右上：四顆鈕是四個墨圈（照舊在四顆珠正上方），珠串在一條線上；小地圖外面那一圈就是一筆墨，膽氣長多少、金色就沿著這一筆走多遠 */
+html.ir #hud #topright #mapwrap { position: relative; background: none; box-shadow: none; }
+html.ir #hud #topright #mapwrap::before { content: ''; position: absolute; inset: 0; background: conic-gradient(#c99a22 var(--cour), rgba(28,26,23,.9) 0); -webkit-mask: var(--ir-map) center / 100% 100% no-repeat; mask: var(--ir-map) center / 100% 100% no-repeat; pointer-events: none; z-index: 1; }
+html.ir #hud #topright #minimap { border: 0; box-shadow: none; }
+html.ir #hud #topright #soulring::before { background: rgba(28,26,23,.34); -webkit-mask: var(--ir-soul) center / 100% 100% no-repeat; mask: var(--ir-soul) center / 100% 100% no-repeat; }
+html.ir #hud #topright #soulring::after { -webkit-mask: var(--ir-soul) center / 100% 100% no-repeat; mask: var(--ir-soul) center / 100% 100% no-repeat; }
+/* 經珠：一條線穿四顆，照小地圖外圈的弧度掛著（頭尾兩顆低一點）；珠裡寫那隻大魔王的字——還沒挑戰是淡的（描紅），紅圈是拿著經，朱地白字是拿著經斃了，黑叉是沒拿經斃了；打到一半照舊是問號（v0.8.21 使用者定的六種，意思不變） */
+html.ir #hud #topright #jingbeads { --bd: 26px; --arc: 7px; width: 202px; padding: 0; border: 0; }
+html.ir #hud #topright #jingbeads .pill { position: relative; gap: 7px; padding: 2px 15px var(--arc); background: none; border: 0; border-radius: 0; box-shadow: none; }
+html.ir #hud #topright #jingbeads:not(.merged) .pill::before { content: ''; position: absolute; left: 0; right: 0; top: 2px; bottom: 0; background: var(--ir-string) center / 100% 100% no-repeat; }
+html.ir #hud #topright #jingbeads i { width: var(--bd); height: var(--bd); border: 0; box-shadow: none; background: var(--ir-bd0) center / 100% 100% no-repeat; display: flex; align-items: center; justify-content: center; }
+html.ir #hud #topright #jingbeads i:nth-of-type(1), html.ir #hud #topright #jingbeads i:nth-of-type(4) { top: var(--arc); } html.ir #hud #topright #jingbeads i:last-child { margin-left: 20px; }
+html.ir #hud #topright #jingbeads i:is(.none, .held, .won, .got, .last)::before { position: static; width: auto; transform: none; background: none; font: 15px/1 var(--font); color: #8f846c; content: '豨'; }
+html.ir #hud #topright #jingbeads i:nth-of-type(2):is(.none, .held, .won)::before { content: '風'; } html.hans.ir #hud #topright #jingbeads i:nth-of-type(2):is(.none, .held, .won)::before { content: '风'; }
+html.ir #hud #topright #jingbeads i:nth-of-type(3):is(.none, .held, .won)::before { content: '蛇'; } html.ir #hud #topright #jingbeads i:nth-of-type(4):is(.none, .held, .won, .got)::before { content: '工'; }
+html.ir #hud #topright #jingbeads i.held { background-image: var(--ir-bd1); } html.ir #hud #topright #jingbeads i.held::before { color: #1c1a17; }
+html.ir #hud #topright #jingbeads i:is(.won, .got, .fightJing, .trialOn) { background-image: var(--ir-bdr); } html.ir #hud #topright #jingbeads i:is(.won, .got)::before { color: #fbf3e0; }
+html.ir #hud #topright #jingbeads i:is(.miss, .fightNo) { background-image: var(--ir-bdk); }
+html.ir #hud #topright #jingbeads i:is(.fightNo, .fightJing, .trialOn)::before { position: static; font: bold 16px/1 var(--ui); color: #fbf3e0; }
+html.ir #hud #topright #jingbeads i.ask::before { position: static; font: bold 17px/1 var(--ui); color: #6f6553; }
+html.ir #hud #topright #jingbeads i.miss::before, html.ir #hud #topright #jingbeads i.miss::after { top: 24%; bottom: 24%; width: 3px; border-radius: 2px; background: #fbf3e0; }
+html.ir #hud #topright .hudbtns button { border: 0; border-radius: 2px; box-shadow: none; background: var(--ir-line) center bottom / 100% 5px no-repeat, rgba(250,244,230,.95); color: #1c1a17; }   /* 觸控攤開的那一排太扁，畫圈會壓到字：紙籤加一橫墨 */
+html.ir #hud #topright .hudbtns button#hud2-menu { background: var(--ir-w1) center / 100% 100% no-repeat; }
+html.ir #hud #topright .hudbtns button#hud2-menu.on { background-image: var(--ir-onw); color: #fbf3e0; }
+html.ir #hud #hud2-worn { border: 0 !important; background: var(--ir-s2) center / 100% 100% no-repeat !important; }
+html.lang-en.ir:not(.lang-ja) #hud #hud2-worn { background-image: var(--ir-w2) !important; padding-left: 22px; padding-right: 22px; }
+html.lang-en.ir:not(.lang-ja) #hud #bottom .rowgrp > .rowlabel, html.lang-ja.ir #hud #bottom .rowgrp > .rowlabel { background-image: var(--ir-tagw); padding-left: 12px; padding-right: 12px; }
+html.ir #hud #hud2-worn.on { background-image: var(--ir-on) !important; color: #fbf3e0 !important; }
+@media (pointer: fine) {
+  html.ir:not(.rot) #hud #bagbar { max-width: 900px; }
+  html.ir:not(.rot) #hud #topright > #sd-dock { min-width: 0; align-items: center; background: none; border: 0; box-shadow: none; overflow: visible; gap: 4px; align-self: flex-end; width: 202px; }
+  html.ir:not(.rot) #hud #sd-dock > .hudbtns { display: flex; justify-content: center; gap: 4px; }
+  html.ir:not(.rot) #hud #sd-dock .hudbtns button { width: 49px; height: 49px; padding: 0; font-size: 15px; background: var(--ir-b1) center / 100% 100% no-repeat; }
+  html.ir:not(.rot) #hud #sd-dock .hudbtns button:nth-child(4n+2) { background-image: var(--ir-b2); } html.ir:not(.rot) #hud #sd-dock .hudbtns button:nth-child(4n+3) { background-image: var(--ir-b3); } html.ir:not(.rot) #hud #sd-dock .hudbtns button:nth-child(4n) { background-image: var(--ir-b4); }
+  html.ir:not(.rot) #hud #sd-dock .hudbtns button + button { border-left: 0; } html.ir:not(.rot) #hud #sd-dock .hudbtns button::before { content: none; }
+  html.ir:not(.rot) #hud #sd-dock .hudbtns button:is(:hover, :focus-visible) { background-image: var(--ir-on); color: #fbf3e0; }
+  html.ir:not(.rot) #hud #sd-dock > #jingbeads { border-top: 0; padding: 0; }
+  html.ir:not(.rot) #hud #topright > #courlabel { margin-right: 101px; transform: translateX(50%); margin-top: -4px; }
+  html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #topright > #sd-dock { width: auto; } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button { width: auto; min-width: 58px; height: 40px; padding: 0 15px; background-image: var(--ir-w1); } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button:nth-child(even) { background-image: var(--ir-w3); }
+}
+/* 手機：珠照 .88 縮，20 點的珠、13 點以上的字（.88 × 15）；寬跟原本那條一樣 */
+@media (max-height: 500px) { html.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } html.ir #hud #topright #jingbeads .pill { gap: 4px; padding-left: 9px; padding-right: 9px; } html.ir #hud #topright #jingbeads i:last-child { margin-left: 12px; } }
+@media (max-height: 500px) { html.ir:not(.demo) #hud #topright #soulring { margin-right: 48px; } html.ir:not(.demo) #hud #topright .hudbtns > #hud2-menu { margin-right: 37px; } html.ir.hud2-m #hud #topright .hudbtns > #hud2-menu { margin-right: 0; } html.ir:not(.demo) #hud #topright #courlabel { margin-right: 10px; } }   /* 珠串、地圖、「☰」對正中線（.36、.88 是各自的縮放） */
+html.rot.ir:not(.demo) #hud #topright #soulring { margin-right: 48px; } html.rot.ir:not(.demo) #hud #topright .hudbtns > #hud2-menu { margin-right: 37px; } html.rot.ir.hud2-m #hud #topright .hudbtns > #hud2-menu { margin-right: 0; } html.rot.ir:not(.demo) #hud #topright #courlabel { margin-right: 10px; }
+@media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) { html.ir:not(.rot):not(.demo) #hud #topright #soulring { margin-right: 25px; } }
+html.rot.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } html.rot.ir #hud #topright #jingbeads .pill { gap: 4px; padding-left: 9px; padding-right: 9px; } html.rot.ir #hud #topright #jingbeads i:last-child { margin-left: 12px; }
