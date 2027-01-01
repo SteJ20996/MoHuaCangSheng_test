@@ -2422,7 +2422,7 @@ html.ir #hud #topright #soulring::after { -webkit-mask: var(--ir-soul) center / 
 html.ir #hud #topright #jingbeads { --bd: 26px; --arc: 7px; width: 202px; padding: 0; border: 0; }
 html.ir #hud #topright #jingbeads .pill { position: relative; gap: 7px; padding: 2px 15px var(--arc); background: none; border: 0; border-radius: 0; box-shadow: none; }
 html.ir #hud #topright #jingbeads:not(.merged) .pill::before { content: ''; position: absolute; left: 0; right: 0; top: 2px; bottom: 0; background: var(--ir-string) center / 100% 100% no-repeat; }
-html.ir #hud #topright #jingbeads i { width: var(--bd); height: var(--bd); border: 0; box-shadow: none; background: var(--ir-bd0) center / 100% 100% no-repeat; display: flex; align-items: center; justify-content: center; }
+html.ir #hud #topright #jingbeads:not(.merged) i { width: var(--bd); height: var(--bd); border: 0; box-shadow: none; background: var(--ir-bd0) center / 100% 100% no-repeat; display: flex; align-items: center; justify-content: center; }
 html.ir #hud #topright #jingbeads i:nth-of-type(1), html.ir #hud #topright #jingbeads i:nth-of-type(4) { top: var(--arc); } html.ir #hud #topright #jingbeads i:last-child { margin-left: 20px; }
 html.ir #hud #topright #jingbeads i:is(.none, .held, .won, .got, .last)::before { position: static; width: auto; transform: none; background: none; font: 15px/1 var(--font); color: #8f846c; content: '豨'; }
 html.ir #hud #topright #jingbeads i:nth-of-type(2):is(.none, .held, .won)::before { content: '風'; } html.hans.ir #hud #topright #jingbeads i:nth-of-type(2):is(.none, .held, .won)::before { content: '风'; }
@@ -2452,9 +2452,13 @@ html.ir #hud #hud2-worn.on { background-image: var(--ir-on) !important; color: #
   html.ir:not(.rot) #hud #topright > #courlabel { margin-right: 101px; transform: translateX(50%); margin-top: -4px; }
   html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #topright > #sd-dock { width: auto; } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock > #jingbeads { align-self: flex-end; } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button { width: auto; min-width: 58px; height: 40px; padding: 0 15px; background-image: var(--ir-w1); } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button:nth-child(even) { background-image: var(--ir-w3); }
 }
+/* 四珠合玄（斃了共工）：只剩一個「玄」字，照 v0.9.19 的樣子，不留四顆珠的位子與弧 */
+html.ir #hud #topright #jingbeads.merged .pill { padding-bottom: 2px; justify-content: center; }
+/* 五條的底加實一點（原本半透明，夜裡、紙背透出黑底，字讀不清） */
+html.ir #vitals .bar { background: rgba(246,239,223,.9); }
 /* 手機：珠照 .88 縮，20 點的珠、13 點以上的字（.88 × 15）；寬跟原本那條一樣 */
-@media (max-height: 500px) { html.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } html.ir #hud #topright #jingbeads .pill { gap: 4px; padding-left: 9px; padding-right: 9px; } html.ir #hud #topright #jingbeads i:last-child { margin-left: 12px; } }
+@media (max-height: 500px) { html.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } html.ir #hud #topright #jingbeads.merged .pill { min-width: 126px; box-sizing: border-box; }   /* 「玄」占四顆珠原本的寬，才對正地圖 */ html.ir #hud #topright #jingbeads .pill { gap: 4px; padding-left: 9px; padding-right: 9px; } html.ir #hud #topright #jingbeads i:last-child { margin-left: 12px; } }
 @media (max-height: 500px) { html.ir:not(.demo) #hud #topright #soulring { margin-right: 48px; } html.ir:not(.demo) #hud #topright .hudbtns > #hud2-menu { margin-right: 37px; } html.ir.hud2-m #hud #topright .hudbtns > #hud2-menu { margin-right: 0; } html.ir:not(.demo) #hud #topright #courlabel { margin-right: 10px; } }   /* 珠串、地圖、「☰」對正中線（.36、.88 是各自的縮放） */
 html.rot.ir:not(.demo) #hud #topright #soulring { margin-right: 48px; } html.rot.ir:not(.demo) #hud #topright .hudbtns > #hud2-menu { margin-right: 37px; } html.rot.ir.hud2-m #hud #topright .hudbtns > #hud2-menu { margin-right: 0; } html.rot.ir:not(.demo) #hud #topright #courlabel { margin-right: 10px; }
 @media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) { html.ir:not(.rot):not(.demo) #hud #topright #soulring { margin-right: 25px; } }
-html.rot.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } html.rot.ir #hud #topright #jingbeads .pill { gap: 4px; padding-left: 9px; padding-right: 9px; } html.rot.ir #hud #topright #jingbeads i:last-child { margin-left: 12px; }
+html.rot.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } html.rot.ir #hud #topright #jingbeads.merged .pill { min-width: 126px; box-sizing: border-box; } html.rot.ir #hud #topright #jingbeads .pill { gap: 4px; padding-left: 9px; padding-right: 9px; } html.rot.ir #hud #topright #jingbeads i:last-child { margin-left: 12px; }
