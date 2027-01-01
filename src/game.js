@@ -98,6 +98,7 @@
   //   封豨豕突的預警（HOG.wind，蓄力、揚塵、畫路）人間、宗師乘 hogWindK 縮短一半。初履、逍遙都不變
   DIFF.story.openK = 1.4; DIFF.easy.openK = 1.2; DIFF.normal.openK = 1; DIFF.hard.openK = 0.8;   // v0.9.224 獸撲空歪倒多久（Entities.OPEN_T 乘這個）
   DIFF.story.gu = 6; DIFF.easy.gu = 8; DIFF.normal.gu = 10; DIFF.hard.gu = 13;   // v0.9.226 中了蠱，字看錯幾息
+  DIFF.hard.tempHurt = [0.8, 1.3];   // v0.9.228 使用者定：「宗師難度寒就開始debuff0.8倍，凍debuff1.3倍；熱也開始debuff0.8倍，炎debuff1.3倍」「其他難度暫時不變」——每息掉的命是 TEMP_HURT 乘這兩個（寒熱、凍炎）；沒寫的難度照舊走到頭（0、100）才掉
   DIFF.normal.bossPace = 1.15; DIFF.hard.bossPace = 1.3; DIFF.normal.hogWindK = 0.5; DIFF.hard.hogWindK = 0.5;
   DIFF.normal.meteorN = 5; DIFF.hard.meteorN = 6;   // v0.9.137 使用者定：共工的隕石人間一次四顆、宗師五顆（原本三顆，初履、逍遙照舊）；v0.9.140 使用者定：再加一顆，人間五顆、宗師六顆
   DIFF.story.gongIdle = 60; DIFF.easy.gongIdle = 45; DIFF.normal.gongIdle = 30; DIFF.hard.gongIdle = 15;   // v0.9.140 使用者定：共工這麼多息沒受傷，就開始回血
@@ -291,10 +292,10 @@
   //   原本的暖（0–100，越高越好）就是冷的那一半：數值與速率乘 TEMP_K，從舒適凍到底跟原本從滿凍到底一樣久。命回要在 TEMP_MID±TEMP_OK（原本暖七成五），愜意回要在 ±(100−CONTENT_AT)/2。
   //   熱的那一半（使用者選甲）：大漠白天在屋外、不在樹蔭（烈日）溫每息 +DESERT_HEAT，身上每件厚的再多 SHU_K 倍（暑）——原本掉力的那一下搬過來，從舒適熱到頂跟原本力被曬光一樣久，力照常回。
   //   屋裡、白天溫帶的屋外往舒適點拉（冷熱兩邊都回）；火、熔岩、溫泉、泉兩格內只把冷的拉回舒適，不會烤過頭；吃烤的熱氣：溫不往舒適點下面掉、凍不傷命（拿掉「熱 40」那幾個字，條亮一圈暖光）。
-  const TEMP_MID = 50, TEMP_K = 0.5, TEMP_OK = 12.5, DESERT_HEAT = 0.2, TEMP_COLD_WARN = 15, TEMP_HOT_WARN = 85;
-  // v0.9.228 使用者：「‘溫’這個50可能也需要優化，玩家會以為穿不暖，其實是最平衡的狀態」——畫面上不寫數字，寫一個字：離舒適 TEMP_OK 以內是「適」（命回得起來的那一段），
+  const TEMP_MID = 50, TEMP_K = 0.5, TEMP_OK = 12.5, DESERT_HEAT = 0.2, TEMP_COLD_WARN = 15, TEMP_HOT_WARN = 85, TEMP_HURT = 3;   // TEMP_HURT：凍、熱每息掉多少命
+  // v0.9.228 使用者：「‘溫’這個50可能也需要優化，玩家會以為穿不暖，其實是最平衡的狀態」——畫面上不寫數字，寫一個字：離舒適 TEMP_OK 以內是「溫」（命回得起來的那一段；單寫「適」看不出在說什麼，「溫」本來就是不冷不熱、也是這一條的名字），
   //   再過去每四分之一格一個字（跟外框閃黃、閃紅的門檻同一處）：往冷是涼、寒、凍，往熱是燥、熱、炎
-  const TEMP_WORDS = [[12.5, '凍', 'Icy', '凍'], [25, '寒', 'Cold', '寒'], [37.5, '涼', 'Cool', '涼'], [62.5, '適', 'Fine', '適'], [75, '燥', 'Warm', '暑'], [87.5, '熱', 'Hot', '熱'], [Infinity, '炎', 'Fiery', '炎']];
+  const TEMP_WORDS = [[12.5, '凍', 'Icy', '凍'], [25, '寒', 'Cold', '寒'], [37.5, '涼', 'Cool', '涼'], [62.5, '溫', 'Mild', '温'], [75, '燥', 'Warm', '暑'], [87.5, '熱', 'Hot', '熱'], [Infinity, '炎', 'Fiery', '炎']];
   const tempWord = (v) => { const i = TEMP_WORDS.findIndex(([m], i) => i < 3 ? v < m : v <= m); return TEMP_WORDS[i < 0 ? 6 : i]; };
   const SHU_K = 0.5, SHADE_TREES = '林木森竹果棗棠', DESERT_COLD = 0.8, LAVA_BURN = 1.5, SPRING_HP = 1, SPRING_SAN = 0.3, CAVE_DARK = 0.88, ISLE_COUR = 10;
   // v0.8.4 四方地界：第一次到的時候說的話（地方怎麼種見 glyphs.js 的 ZONE_DEFS）
@@ -1933,8 +1934,7 @@
       if (p.hp <= 0) { this.die(this.deathCause()); return; }
       let dh = 0;
       if (p.food <= 0) dh -= 2;
-      if (p.warm <= 0 && p.heatT <= 0) dh -= 3;   // 凍：有熱氣時凍不傷命
-      if (p.warm >= 100) dh -= 3;   // 熱（v0.9.207）：到頂跟凍到底一樣
+      dh -= this.tempHurt();   // 凍（有熱氣時凍不傷命）、熱（v0.9.207：到頂跟凍到底一樣）；宗師從「寒」「熱」就開始（v0.9.228）
       if (p.sta <= 0) dh -= 2;
       if (dh === 0 && p.hurtT <= 0 && p.food >= 75 && Math.abs(p.warm - TEMP_MID) <= TEMP_OK && p.san >= 75 && p.sta >= 75) dh = 1 * m * (this.mealOn('赤鱬') ? 1 / this.mealCut() : 1);   // 烤赤鱬：回命快（v0.9.17）
       p.hp = U.clamp(p.hp + dh * dt, 0, p.hpMax);
@@ -1947,10 +1947,11 @@
       // 提醒
       if (p.food < 25 && !p.warned.food) { p.warned.food = true; this.toast(tr('腹中空空', 'Empty stomach', '腹ぺこだ'), tr('摘野果、捉魚、獵鹿。生食傷身，灶上烤之。', 'Pick wild fruit, catch fish, hunt deer. Raw food is bad for you; grill it on a stove.', '野の果実を摘み、魚を捕り、鹿を狩ろう。生で食べると体を壊す。かまどで焼こう。'), 0, { bar: 'food' }); }
       if (p.food >= 40) p.warned.food = false;
-      if (p.warm < TEMP_COLD_WARN && !p.warned.warm) { p.warned.warm = true; this.toast(tr('寒意侵身', 'The cold sets in', '寒さが身にしみる'), tr('六石成灶，添木取暖；棉可為衣。', 'Six stones make a stove; feed it wood to keep warm. Cotton makes clothes.', '石六つでかまどになり、木をくべれば暖をとれる。綿は衣になる。'), 0, { bar: 'warm' }); }
-      if (p.warm >= TEMP_COLD_WARN + 10) p.warned.warm = false;
-      if (p.warm > TEMP_HOT_WARN && !p.warned.hot) { p.warned.hot = true; this.toast(tr('熱得發昏', 'Overheating', '暑さでくらくらする'), tr('溫快到頂了，到頂就跟凍到底一樣掉命。進屋、走進樹蔭，或脫下厚的衣甲。', 'You’re close to overheating; at the top it costs HP just like freezing. Go indoors, find shade, or take off heavy clothes and armour.', '温がもうすぐ上限。上限に達すると凍えきったときと同じく命が減る。屋内や木陰に入るか、厚い衣や鎧を脱ごう。'), 0, { bar: 'warm' }); }   // v0.9.207
-      if (p.warm <= TEMP_HOT_WARN - 10) p.warned.hot = false;
+      const early = !!this.diff.tempHurt;   // 宗師：一進「寒」「熱」就開始掉命，提醒也提早到那裡
+      if (p.warm < (early ? 25 : TEMP_COLD_WARN) && !p.warned.warm) { p.warned.warm = true; this.toast(tr('寒意侵身', 'The cold sets in', '寒さが身にしみる'), (early ? tr('已經開始掉命，到「凍」掉得更快。', 'It is already costing you HP, and faster once it reads “Icy”. ', 'もう命が減り始めている。「凍」まで行くともっと速い。') : '') + tr('六石成灶，添木取暖；棉可為衣。', 'Six stones make a stove; feed it wood to keep warm. Cotton makes clothes.', '石六つでかまどになり、木をくべれば暖をとれる。綿は衣になる。'), 0, { bar: 'warm' }); }
+      if (p.warm >= (early ? 25 : TEMP_COLD_WARN) + 10) p.warned.warm = false;
+      if (p.warm > (early ? 75 : TEMP_HOT_WARN) && !p.warned.hot) { p.warned.hot = true; this.toast(tr('熱得發昏', 'Overheating', '暑さでくらくらする'), (early ? tr('已經開始掉命，到「炎」掉得更快。進屋、走進樹蔭，或脫下厚的衣甲。', 'It is already costing you HP, and faster once it reads “Fiery”. Go indoors, find shade, or take off heavy clothes and armour.', 'もう命が減り始めている。「炎」まで行くともっと速い。屋内や木陰に入るか、厚い衣や鎧を脱ごう。') : tr('溫快到頂了，到頂就跟凍到底一樣掉命。進屋、走進樹蔭，或脫下厚的衣甲。', 'You’re close to overheating; at the top it costs HP just like freezing. Go indoors, find shade, or take off heavy clothes and armour.', '温がもうすぐ上限。上限に達すると凍えきったときと同じく命が減る。屋内や木陰に入るか、厚い衣や鎧を脱ごう。')), 0, { bar: 'warm' }); }   // v0.9.207
+      if (p.warm <= (early ? 75 : TEMP_HOT_WARN) - 10) p.warned.hot = false;
       if (p.san < 25 && !p.warned.san) { p.warned.san = true; this.toast(tr('鬱鬱寡歡', 'Low spirits', '気がふさぐ'), (this.demo() ? tr('愜意快盡了。做點東西 +8，睡床 +20，看看星星，聽聽鹿呦雀鳴海浪。', 'Your ease is nearly gone. Making something +8, sleeping in a bed +20; watch the stars, listen to the deer, the sparrows, the waves.', '愜意が尽きかけている。何か作れば +8、寝床で眠れば +20。星を見上げ、鹿の声、雀のさえずり、波の音に耳をすまそう。') : tr('愜意快盡了。做點東西 +8，睡床 +20，果酒 +20，聽聽鹿呦雀鳴海浪。', 'Your ease is nearly gone. Making something +8, sleeping in a bed +20, fruit wine +20; listen to the deer, the sparrows, the waves.', '愜意が尽きかけている。何か作れば +8、寝床で眠れば +20、果実酒で +20。鹿の声、雀のさえずり、波の音に耳をすまそう。')), 0, { bar: 'san' }); }
       if (p.san >= 40) p.warned.san = false;
       this.scoutTick(dt);   // v0.9.223 第三夜那一隻探路的魄
@@ -1991,9 +1992,13 @@
       if (this.test) this.fillTest();
       if (p.hp <= 0) this.die(this.deathCause());
     }
+    tempHurt() {   // 冷、熱這一息掉多少命：別的難度走到頭才掉；宗師（DIFF.hard.tempHurt）在「寒」「熱」就掉、「凍」「炎」更重，門檻跟 TEMP_WORDS 換字的地方同一處
+      const off = this.player.warm - TEMP_MID, far = Math.abs(off), k = this.diff.tempHurt; if (off < 0 && this.player.heatT > 0) return 0;
+      return U.r4(TEMP_HURT * (k ? (far > 37.5 ? k[1] : far > 25 ? k[0] : 0) : far >= TEMP_MID ? 1 : 0));
+    }
     deathCause() {      // 死因：剛挨的那一下（半息內）打死的就是傷——中著毒、餓著時死在魔王手上，膽氣照樣照「死在魔王手上」那一檔算（DIFF.*.bigKeep，v0.9.65 起看難度；v0.8.13 起剩六成，原本一半）（v0.8.8）
       const p = this.player, lh = p.lastHit; if (lh && this.world.time - lh.t <= 0.5) return '傷';
-      return p.food <= 0 ? '餓' : p.warm <= 0 ? '凍' : p.warm >= 100 ? '熱' : p.sta <= 0 ? '累' : p.poisonT > 0 ? '毒' : '傷';
+      const t = this.tempHurt() > 0; return p.food <= 0 ? '餓' : p.warm <= 0 || t && p.warm < TEMP_MID ? '凍' : t ? '熱' : p.sta <= 0 ? '累' : p.poisonT > 0 ? '毒' : '傷';
     }
     die(cause) {
       const p = this.player, w = this.world;
@@ -9332,10 +9337,10 @@
         for (const [k, , v] of this.vitalFracs()) { const el = $(k + 'fill').parentNode; el.classList.toggle('warn', v < WARN_LIGHT); el.classList.toggle('low', v < WARN_POP); }   // 不到五成亮燈，不到四分之一轉紅
         const VL = EN.ja ? ['命', '飽', '温', '力', '愜'] : EN.on ? ['HP', 'Food', 'Temp', 'Stam', 'Ease'] : ['命', '飽', '溫', '力', '愜'];   // v0.9.94 日文照漢字   // v0.9.82 英文的數值條   // v0.9.207 暖改溫（日文寫新字體）
         const VT = (i, v, mx) => VL[i] + (Math.round(mx) !== 100 ? '<small class="vmax">(' + Math.round(mx) + ')</small>' : '') + '<br><span class="vn">' + Math.round(v) + '</span>';   // v0.9.150 使用者定：上限不是一百時第一行寫上限「力(115)」、第二行是現在的數；浮條照現在÷上限、刻度照舊四段。v0.9.186 數包在 .vn 裡（觸控五維直排時跟名字同一行、固定三位寬）
-        $('hplabel').innerHTML = VT(0, p.hp, p.hpMax); $('foodlabel').innerHTML = VT(1, p.food, 100); $('warmlabel').innerHTML = VL[2] + '<br><span class="vn tw">' + tr(...tempWord(p.warm).slice(1)) + '</span>'; $('stalabel').innerHTML = VT(3, p.sta, p.staMax);
-        { const wb = $('warmfill').parentNode, off = Math.round(p.warm - TEMP_MID), tw = tempWord(p.warm), near = Math.abs(p.warm - TEMP_MID) <= TEMP_OK;
+        $('hplabel').innerHTML = VT(0, p.hp, p.hpMax); $('foodlabel').innerHTML = VT(1, p.food, 100); $('warmlabel').innerHTML = '<span class="vn tw">' + tr(...tempWord(p.warm).slice(1)) + '</span>'; $('stalabel').innerHTML = VT(3, p.sta, p.staMax);
+        { const wb = $('warmfill').parentNode, off = Math.round(p.warm - TEMP_MID), tw = tempWord(p.warm), near = Math.abs(p.warm - TEMP_MID) <= TEMP_OK, hz = !!this.diff.tempHurt;
           wb.style.setProperty('--t', U.clamp(p.warm / 100, 0, 1).toFixed(3));   // v0.9.228 墨珠走到哪裡：0 凍、0.5 舒適、1 熱
-          const tt = tr('溫：' + tw[1] + (near ? '——不冷不熱，最好就是這樣' : off < 0 ? '——比舒適冷 ' + -off + '（冷到底是 50，會凍傷）' : '——比舒適熱 ' + off + '（熱到頂是 50，會熱傷）') + '。', 'Temperature: ' + tw[2] + (near ? ' — neither cold nor hot, as good as it gets' : off < 0 ? ' — ' + -off + ' colder than comfortable (at 50 you freeze)' : ' — ' + off + ' hotter than comfortable (at 50 you overheat)') + '.', '温：' + tw[3] + (near ? '——寒くも暑くもない、これがいちばん' : off < 0 ? '——快適より ' + -off + ' 寒い（50で凍える）' : '——快適より ' + off + ' 暑い（50で暑さにやられる）') + '。') + (p.heatT > 0 ? tr('熱氣還有 ' + Math.ceil(p.heatT) + ' 息', 'inner heat: ' + EN.pl(Math.ceil(p.heatT), 'second') + ' left', '熱気 残り ' + Math.ceil(p.heatT) + ' 秒') : '') + (this.shuN ? (p.heatT > 0 ? tr('；', '; ', '；') : '') + tr('暑：穿著 ' + this.shuN + ' 件厚的', 'too hot: ' + EN.pl(this.shuN, 'heavy piece') + ' on', '暑い：厚手 ' + this.shuN + ' 枚') : '');   // v0.9.207 甲3：熱氣與暑不寫在條旁（衣甲不再被擠開），改成條上的暖光、熱邊；秒數放在指著時的提示裡
+          const tt = tr('溫：' + (near ? '不冷不熱，最好就是這樣' : tw[1]) + (near ? '' : off < 0 ? '——比舒適冷 ' + -off + (hz ? '（過了 25 就掉命，過了 37 更快）' : '（冷到底是 50，會凍傷）') : '——比舒適熱 ' + off + (hz ? '（過了 25 就掉命，過了 37 更快）' : '（熱到頂是 50，會熱傷）')) + '。', 'Temperature: ' + (near ? 'neither cold nor hot, as good as it gets' : tw[2]) + (near ? '' : off < 0 ? ' — ' + -off + ' colder than comfortable' + (hz ? ' (past 25 it costs HP, past 37 more)' : ' (at 50 you freeze)') : ' — ' + off + ' hotter than comfortable' + (hz ? ' (past 25 it costs HP, past 37 more)' : ' (at 50 you overheat)')) + '.', '温：' + (near ? '寒くも暑くもない、これがいちばん' : tw[3]) + (near ? '' : off < 0 ? '——快適より ' + -off + ' 寒い' + (hz ? '（25を超えると命が減り、37を超えるともっと速い）' : '（50で凍える）') : '——快適より ' + off + ' 暑い' + (hz ? '（25を超えると命が減り、37を超えるともっと速い）' : '（50で暑さにやられる）')) + '。') + (p.heatT > 0 ? tr('熱氣還有 ' + Math.ceil(p.heatT) + ' 息', 'inner heat: ' + EN.pl(Math.ceil(p.heatT), 'second') + ' left', '熱気 残り ' + Math.ceil(p.heatT) + ' 秒') : '') + (this.shuN ? (p.heatT > 0 ? tr('；', '; ', '；') : '') + tr('暑：穿著 ' + this.shuN + ' 件厚的', 'too hot: ' + EN.pl(this.shuN, 'heavy piece') + ' on', '暑い：厚手 ' + this.shuN + ' 枚') : '');   // v0.9.207 甲3：熱氣與暑不寫在條旁（衣甲不再被擠開），改成條上的暖光、熱邊；秒數放在指著時的提示裡
           wb.classList.toggle('tcold', p.warm < TEMP_MID - 0.5); wb.classList.toggle('thot', p.warm > TEMP_MID + 0.5); wb.classList.toggle('heat', p.heatT > 0); wb.classList.toggle('shu', !!this.shuN); if (wb.title !== tt) { if (tt) wb.title = tt; else wb.removeAttribute('title'); } } $('sanlabel').innerHTML = VT(4, p.san, 100);
         this.placeWorn();
         const nn = this.nightNo();

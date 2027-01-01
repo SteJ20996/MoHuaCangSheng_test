@@ -23,6 +23,15 @@
   }
   // 一團墨（按著的鈕、手上那把、搖桿的頭）
   function dab(seed, col, o = {}) { const R = rnd(seed * 104729 + 3), W = o.W || 100, H = o.H || 100, r = o.r || 3, a1 = wave(R, 9), b1 = wave(R, 40), N = 72; let d = ''; const a0 = a1(0), b0 = b1(0); for (let i = 0; i < N; i++) { const t = i / N, a = t * TAU, k = t > 0.9 ? (t - 0.9) / 0.1 : 0, q = (a1(t) * (1 - k) + a0 * k) * r + (b1(t) * (1 - k) + b0 * k) * r * 0.35, c = Math.cos(a), s = Math.sin(a), p = o.sq ? Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(s), 5), -0.2) : 1; d += (i ? 'L' : 'M') + f1(W / 2 + (W / 2 - 1.6 * r + q) * c * p) + ' ' + f1(H / 2 + (H / 2 - 1.6 * r + q) * s * p); } return uri(W, H, '<path d="' + d + 'Z" fill="' + col + '"/>'); }
+  // 一顆墨珠（溫的刻度上走的那顆）：一點墨落在紙上自己收圓的樣子——不是正圓、邊緣微微不齊，濃淡不勻（邊上積墨、中間透一點），亮處是一抹不是一個點；外面一圈紙色讓它從刻度上浮出來
+  function pearl(seed, e = 1) {
+    const R = rnd(seed * 613 + 7), p2 = R() * TAU, p3 = R() * TAU, p5 = R() * TAU, b = wave(R, 30), b0 = b(0), N = 72;
+    const out = (k, cx, cy, ph, q) => { let d = ''; for (let i = 0; i < N; i++) { const t = i / N, g = t * TAU, r = k * (1 + e * (0.05 * Math.cos(2 * g + p2 + ph) + 0.032 * Math.cos(3 * g + p3 + ph) + 0.014 * Math.cos(5 * g + p5) + (b(t) * (1 - t) + b0 * t) * 0.014 * q)); d += (i ? 'L' : 'M') + f1(cx + r * Math.cos(g)) + ' ' + f1(cy + r * Math.sin(g)); } return d + 'Z'; };
+    const d = out(38, 50, 50, 0, 1);
+    return uri(100, 100, '<defs><radialGradient id="g" cx=".43" cy=".4" r=".62"><stop offset="0" stop-color="#5d5448"/><stop offset=".42" stop-color="#37302a"/><stop offset=".78" stop-color="#191511"/><stop offset="1" stop-color="#0d0b09"/></radialGradient></defs><path d="' + d + '" fill="#fbf6ea" stroke="#fbf6ea" stroke-width="13" stroke-linejoin="round"/><path d="' + d + '" fill="url(#g)"/>'
+      + '<path d="' + out(13, 60, 63, 1.7, 2) + '" fill="#6b6152" opacity=".17"/><path d="' + out(9, 37, 62, 3.1, 2) + '" fill="#0b0907" opacity=".22"/>'
+      + '<path d="M30 46C31 35 39 28 50 27C43 31 37 37 35 47C33 50 30 50 30 46Z" fill="#efe6d2" opacity=".72"/>');
+  }
   // 耐久環：一圈筆畫包著整格（圓角的長方，從正上方順時針），名字與數字都在裡面
   function frame(seed, W, H, pen, rad) {
     const R = rnd(seed * 211 + 9), a = wave(R, 22), b = wave(R, 22), w = W / 2 - pen / 2 - 0.4, h = H / 2 - pen / 2 - 0.4, pts = [], seg = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) pts.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, Math.sign(y1 - y0), -Math.sign(x1 - x0)]); }, arc = (cx, cy, s) => { for (let i = 0; i < 6; i++) { const g = s + Math.PI / 2 * i / 6; pts.push([cx + rad * Math.cos(g), cy + rad * Math.sin(g), Math.cos(g), Math.sin(g)]); } };
@@ -37,7 +46,7 @@
   const INK = '#1c1a17', INK2 = '#4a4238', RED = '#a8321f', PAPER = '#faf4e6', V = {};
   for (const i of [1, 2, 3, 4]) { V['b' + i] = ring(i * 3 + 1, INK, 10, { fill: PAPER }); V['s' + i] = ring(i * 5 + 2, INK2, 8.5, { fill: PAPER }); V['w' + i] = ring(i * 11 + 4, INK, 8, { W: 150, fill: PAPER }); }
   V.red = ring(5, RED, 12, { fill: PAPER }); V.stick = ring(8, INK, 6, { fill: 'rgba(250,244,230,.5)' }); V.sel = ring(6, RED, 7.5); V.selw = ring(9, RED, 7, { W: 190 });
-  V.on = dab(4, RED); V.onw = dab(6, RED, { W: 150 }); V.knob = dab(9, RED); V.tag = dab(12, '#2a2621', { sq: 1, r: 4 }); V.tagw = dab(14, '#2a2621', { sq: 1, r: 3.4, W: 170 });
+  V.pearl = pearl(3, .62); V.on = dab(4, RED); V.onw = dab(6, RED, { W: 150 }); V.knob = dab(9, RED); V.tag = dab(12, '#2a2621', { sq: 1, r: 4 }); V.tagw = dab(14, '#2a2621', { sq: 1, r: 3.4, W: 170 });
   V.map = ring(13, '#000', 5.6, { st: -Math.PI / 2, sweep: TAU * 0.99 }); V.dur = frame(21, 47, 58, 3.4, 7); V.plate = dab(23, RED, { sq: 1, r: 1.6, W: 82, H: 104 }); V.soul = arcs(3); V.line = line(2, INK);
   // 珠：線、還沒挑戰的淡圈、拿著經的朱圈、朱與墨的實心珠
   V.string = uri(200, 36, '<g fill="none" stroke-linecap="round"><path d="M4 27 Q100 -1 196 27" stroke="#f6efdf" stroke-width="4.5"/><path d="M4 27 Q100 -1 196 27" stroke="#4a4238" stroke-width="1.5"/><path d="M4 27 l-2 7 M4 27 l1.6 7.4 M196 27 l2 7 M196 27 l-1.6 7.4" stroke="#a8321f" stroke-width="1.5"/></g>');
