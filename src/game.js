@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.227';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.229';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -95,6 +95,7 @@
   //   封豨豕突的預警（HOG.wind，蓄力、揚塵、畫路）人間、宗師乘 hogWindK 縮短一半。初履、逍遙都不變
   DIFF.story.openK = 1.4; DIFF.easy.openK = 1.2; DIFF.normal.openK = 1; DIFF.hard.openK = 0.8;   // v0.9.224 獸撲空歪倒多久（Entities.OPEN_T 乘這個）
   DIFF.story.gu = 6; DIFF.easy.gu = 8; DIFF.normal.gu = 10; DIFF.hard.gu = 13;   // v0.9.226 中了蠱，字看錯幾息
+  DIFF.hard.tempHurt = [0.8, 1.3];   // v0.9.228 使用者定：「宗師難度寒就開始debuff0.8倍，凍debuff1.3倍；熱也開始debuff0.8倍，炎debuff1.3倍」「其他難度暫時不變」——每息掉的命是 TEMP_HURT 乘這兩個（寒熱、凍炎）；沒寫的難度照舊走到頭（0、100）才掉
   DIFF.normal.bossPace = 1.15; DIFF.hard.bossPace = 1.3; DIFF.normal.hogWindK = 0.5; DIFF.hard.hogWindK = 0.5;
   DIFF.normal.meteorN = 5; DIFF.hard.meteorN = 6;   // v0.9.137 使用者定：共工的隕石人間一次四顆、宗師五顆（原本三顆，初履、逍遙照舊）；v0.9.140 使用者定：再加一顆，人間五顆、宗師六顆
   DIFF.story.gongIdle = 60; DIFF.easy.gongIdle = 45; DIFF.normal.gongIdle = 30; DIFF.hard.gongIdle = 15;   // v0.9.140 使用者定：共工這麼多息沒受傷，就開始回血
@@ -285,7 +286,11 @@
   //   原本的暖（0–100，越高越好）就是冷的那一半：數值與速率乘 TEMP_K，從舒適凍到底跟原本從滿凍到底一樣久。命回要在 TEMP_MID±TEMP_OK（原本暖七成五），愜意回要在 ±(100−CONTENT_AT)/2。
   //   熱的那一半（使用者選甲）：大漠白天在屋外、不在樹蔭（烈日）溫每息 +DESERT_HEAT，身上每件厚的再多 SHU_K 倍（暑）——原本掉力的那一下搬過來，從舒適熱到頂跟原本力被曬光一樣久，力照常回。
   //   屋裡、白天溫帶的屋外往舒適點拉（冷熱兩邊都回）；火、熔岩、溫泉、泉兩格內只把冷的拉回舒適，不會烤過頭；吃烤的熱氣：溫不往舒適點下面掉、凍不傷命（拿掉「熱 40」那幾個字，條亮一圈暖光）。
-  const TEMP_MID = 50, TEMP_K = 0.5, TEMP_OK = 12.5, DESERT_HEAT = 0.2, TEMP_COLD_WARN = 15, TEMP_HOT_WARN = 85;
+  const TEMP_MID = 50, TEMP_K = 0.5, TEMP_OK = 12.5, DESERT_HEAT = 0.2, TEMP_COLD_WARN = 15, TEMP_HOT_WARN = 85, TEMP_HURT = 3;   // TEMP_HURT：凍、熱每息掉多少命
+  // v0.9.228 使用者：「‘溫’這個50可能也需要優化，玩家會以為穿不暖，其實是最平衡的狀態」——畫面上不寫數字，寫一個字：離舒適 TEMP_OK 以內是「溫」（命回得起來的那一段；單寫「適」看不出在說什麼，「溫」本來就是不冷不熱、也是這一條的名字），
+  //   再過去每四分之一格一個字（跟外框閃黃、閃紅的門檻同一處）：往冷是涼、寒、凍，往熱是燥、熱、炎
+  const TEMP_WORDS = [[12.5, '凍', 'Icy', '凍'], [25, '寒', 'Cold', '寒'], [37.5, '涼', 'Cool', '涼'], [62.5, '溫', 'Mild', '温'], [75, '燥', 'Warm', '暑'], [87.5, '熱', 'Hot', '熱'], [Infinity, '炎', 'Fiery', '炎']];
+  const tempWord = (v) => { const i = TEMP_WORDS.findIndex(([m], i) => i < 3 ? v < m : v <= m); return TEMP_WORDS[i < 0 ? 6 : i]; };
   const SHU_K = 0.5, SHADE_TREES = '林木森竹果棗棠', DESERT_COLD = 0.8, LAVA_BURN = 1.5, SPRING_HP = 1, SPRING_SAN = 0.3, CAVE_DARK = 0.88, ISLE_COUR = 10;
   // v0.8.4 四方地界：第一次到的時候說的話（地方怎麼種見 glyphs.js 的 ZONE_DEFS）
   const ZONE_TEXT = {   // 〔說明, 英文〕（v0.9.84：英文照留原文，後面附英譯）
@@ -1588,9 +1593,10 @@
           : tr(when + '入夜起（第 ' + N + ' 夜），魄夜行。牠們穿得過磚，會撲上來吹熄你手裡的火把與蠟燭；身上的光只逼得退牠們。', 'From nightfall ' + when + ' (night ' + N + '), the wraiths walk. They pass through bricks and swoop in to blow out the torch or candle in your hand; the light you carry only drives them back.', when + 'の日暮れから（' + N + '夜目）、魄が夜を歩く。魄は煉瓦をすり抜け、飛びかかって手の松明や蝋燭を吹き消す。身に着けた光では退けることしかできない。'),
         tr('你還沒有燈帽。燈帽戴在頭上，魄吹不熄：<b>麻布二、蠟燭一</b>。麻布是麻四棉二；蠟燭是棉一配肉一（兩根），或棉一配油脂一（三根）。', 'You have no lamp hat yet. Worn on your head, a lamp hat can’t be blown out by wraiths: <b>2 hemp cloth, 1 candle</b>. Hemp cloth is 4 hemp and 2 cotton; candles are 1 cotton with 1 meat (two candles), or 1 cotton with 1 fat (three).', 'まだ灯の帽子がない。灯の帽子は頭にかぶるもので、魄にも吹き消されない：<b>麻布二、蝋燭一</b>。麻布は麻四と綿二、蝋燭は綿一と肉一（二本）か、綿一と獣脂一（三本）。'),
         tr('來不及的話，先做火把（石子一、草三、木二），在屋裡、門口擺幾盞燈（石二、火把一）——地上的燈、火、旺灶三格內，魄才燒得死。', 'If there’s no time, make torches first (1 pebble, 3 grass, 2 wood) and set a few lamps (2 stone, 1 torch) inside and by the door: wraiths only burn away within three tiles of a lamp, fire or blazing stove on the ground.', '間に合わなければ、まず松明（小石一、草三、木二）を作り、家の中や戸口に灯（石二、松明一）をいくつか置こう——魄を消せるのは地面の灯、火、強いかまどの三マス以内だけ。'),
-      ], [{ label: tr('看製作欄（燈火）', 'Open crafting (Light)', '製作欄を見る（灯火）'), fn: () => { this.craftCat = '燈火'; if ($('craft').classList.contains('hidden')) this.toggleCraft(); else this.buildCraft(); } }, { label: tr('知道了', 'Got it', 'わかった') }], { el: this.wornSlot('帽'), around: '#worn', warn: true });
+      ], [{ label: tr('看製作欄（燈火）', 'Open crafting (Light)', '製作欄を見る（灯火）'), fn: () => { this.craftCat = '燈火'; if ($('craft').classList.contains('hidden')) this.toggleCraft(); else this.buildCraft(); } }, { label: tr('知道了', 'Got it', 'わかった') }], { el: this.wornSlot('帽', true), around: '#worn', warn: true });
     }
-    wornSlot(k) { return document.querySelector('#worn .slot.worn[data-slot="' + k + '"]'); }   // v0.9.172 身上那一格（丁1：魄要來了指著帽那一格）
+    wornSlot(k, ask) { const e = document.querySelector('#worn .slot.worn[data-slot="' + k + '"]'); if (ask && e) e.classList.add('ask'); return e; }   // v0.9.229 ask：電腦上空的格子平常收著，警告指著它的時候只露這一格，關掉就收
+    wornAskOff() { for (const e of document.querySelectorAll('#worn .slot.ask')) e.classList.remove('ask'); }   // v0.9.172 身上那一格（丁1：魄要來了指著帽那一格）
     anyHat() { return this.player.worn['帽'] || this.player.bag.find(s => s.n === '燈帽') || null; }
     hatLight() { const h = this.hat(); return h && h.fuel > 0 ? ITEMS['燈帽'].light : 0; }
     lightRadius() { return Math.max(this.heldLight(), this.hatLight()); }
@@ -1816,8 +1822,7 @@
       if (p.hp <= 0) { this.die(this.deathCause()); return; }
       let dh = 0;
       if (p.food <= 0) dh -= 2;
-      if (p.warm <= 0 && p.heatT <= 0) dh -= 3;   // 凍：有熱氣時凍不傷命
-      if (p.warm >= 100) dh -= 3;   // 熱（v0.9.207）：到頂跟凍到底一樣
+      dh -= this.tempHurt();   // 凍（有熱氣時凍不傷命）、熱（v0.9.207：到頂跟凍到底一樣）；宗師從「寒」「熱」就開始（v0.9.228）
       if (p.sta <= 0) dh -= 2;
       if (dh === 0 && p.hurtT <= 0 && p.food >= 75 && Math.abs(p.warm - TEMP_MID) <= TEMP_OK && p.san >= 75 && p.sta >= 75) dh = 1 * m * (this.mealOn('赤鱬') ? 1 / this.mealCut() : 1);   // 烤赤鱬：回命快（v0.9.17）
       p.hp = U.clamp(p.hp + dh * dt, 0, p.hpMax);
@@ -1830,10 +1835,11 @@
       // 提醒
       if (p.food < 25 && !p.warned.food) { p.warned.food = true; this.toast(tr('腹中空空', 'Empty stomach', '腹ぺこだ'), tr('摘野果、捉魚、獵鹿。生食傷身，灶上烤之。', 'Pick wild fruit, catch fish, hunt deer. Raw food is bad for you; grill it on a stove.', '野の果実を摘み、魚を捕り、鹿を狩ろう。生で食べると体を壊す。かまどで焼こう。'), 0, { bar: 'food' }); }
       if (p.food >= 40) p.warned.food = false;
-      if (p.warm < TEMP_COLD_WARN && !p.warned.warm) { p.warned.warm = true; this.toast(tr('寒意侵身', 'The cold sets in', '寒さが身にしみる'), tr('六石成灶，添木取暖；棉可為衣。', 'Six stones make a stove; feed it wood to keep warm. Cotton makes clothes.', '石六つでかまどになり、木をくべれば暖をとれる。綿は衣になる。'), 0, { bar: 'warm' }); }
-      if (p.warm >= TEMP_COLD_WARN + 10) p.warned.warm = false;
-      if (p.warm > TEMP_HOT_WARN && !p.warned.hot) { p.warned.hot = true; this.toast(tr('熱得發昏', 'Overheating', '暑さでくらくらする'), tr('溫快到頂了，到頂就跟凍到底一樣掉命。進屋、走進樹蔭，或脫下厚的衣甲。', 'You’re close to overheating; at the top it costs HP just like freezing. Go indoors, find shade, or take off heavy clothes and armour.', '温がもうすぐ上限。上限に達すると凍えきったときと同じく命が減る。屋内や木陰に入るか、厚い衣や鎧を脱ごう。'), 0, { bar: 'warm' }); }   // v0.9.207
-      if (p.warm <= TEMP_HOT_WARN - 10) p.warned.hot = false;
+      const early = !!this.diff.tempHurt;   // 宗師：一進「寒」「熱」就開始掉命，提醒也提早到那裡
+      if (p.warm < (early ? 25 : TEMP_COLD_WARN) && !p.warned.warm) { p.warned.warm = true; this.toast(tr('寒意侵身', 'The cold sets in', '寒さが身にしみる'), (early ? tr('已經開始掉命，到「凍」掉得更快。', 'It is already costing you HP, and faster once it reads “Icy”. ', 'もう命が減り始めている。「凍」まで行くともっと速い。') : '') + tr('六石成灶，添木取暖；棉可為衣。', 'Six stones make a stove; feed it wood to keep warm. Cotton makes clothes.', '石六つでかまどになり、木をくべれば暖をとれる。綿は衣になる。'), 0, { bar: 'warm' }); }
+      if (p.warm >= (early ? 25 : TEMP_COLD_WARN) + 10) p.warned.warm = false;
+      if (p.warm > (early ? 75 : TEMP_HOT_WARN) && !p.warned.hot) { p.warned.hot = true; this.toast(tr('熱得發昏', 'Overheating', '暑さでくらくらする'), (early ? tr('已經開始掉命，到「炎」掉得更快。進屋、走進樹蔭，或脫下厚的衣甲。', 'It is already costing you HP, and faster once it reads “Fiery”. Go indoors, find shade, or take off heavy clothes and armour.', 'もう命が減り始めている。「炎」まで行くともっと速い。屋内や木陰に入るか、厚い衣や鎧を脱ごう。') : tr('溫快到頂了，到頂就跟凍到底一樣掉命。進屋、走進樹蔭，或脫下厚的衣甲。', 'You’re close to overheating; at the top it costs HP just like freezing. Go indoors, find shade, or take off heavy clothes and armour.', '温がもうすぐ上限。上限に達すると凍えきったときと同じく命が減る。屋内や木陰に入るか、厚い衣や鎧を脱ごう。')), 0, { bar: 'warm' }); }   // v0.9.207
+      if (p.warm <= (early ? 75 : TEMP_HOT_WARN) - 10) p.warned.hot = false;
       if (p.san < 25 && !p.warned.san) { p.warned.san = true; this.toast(tr('鬱鬱寡歡', 'Low spirits', '気がふさぐ'), (this.demo() ? tr('愜意快盡了。做點東西 +8，睡床 +20，看看星星，聽聽鹿呦雀鳴海浪。', 'Your ease is nearly gone. Making something +8, sleeping in a bed +20; watch the stars, listen to the deer, the sparrows, the waves.', '愜意が尽きかけている。何か作れば +8、寝床で眠れば +20。星を見上げ、鹿の声、雀のさえずり、波の音に耳をすまそう。') : tr('愜意快盡了。做點東西 +8，睡床 +20，果酒 +20，聽聽鹿呦雀鳴海浪。', 'Your ease is nearly gone. Making something +8, sleeping in a bed +20, fruit wine +20; listen to the deer, the sparrows, the waves.', '愜意が尽きかけている。何か作れば +8、寝床で眠れば +20、果実酒で +20。鹿の声、雀のさえずり、波の音に耳をすまそう。')), 0, { bar: 'san' }); }
       if (p.san >= 40) p.warned.san = false;
       this.scoutTick(dt);   // v0.9.223 第三夜那一隻探路的魄
@@ -1873,9 +1879,13 @@
       if (this.test) this.fillTest();
       if (p.hp <= 0) this.die(this.deathCause());
     }
+    tempHurt() {   // 冷、熱這一息掉多少命：別的難度走到頭才掉；宗師（DIFF.hard.tempHurt）在「寒」「熱」就掉、「凍」「炎」更重，門檻跟 TEMP_WORDS 換字的地方同一處
+      const off = this.player.warm - TEMP_MID, far = Math.abs(off), k = this.diff.tempHurt; if (off < 0 && this.player.heatT > 0) return 0;
+      return U.r4(TEMP_HURT * (k ? (far > 37.5 ? k[1] : far > 25 ? k[0] : 0) : far >= TEMP_MID ? 1 : 0));
+    }
     deathCause() {      // 死因：剛挨的那一下（半息內）打死的就是傷——中著毒、餓著時死在魔王手上，膽氣照樣照「死在魔王手上」那一檔算（DIFF.*.bigKeep，v0.9.65 起看難度；v0.8.13 起剩六成，原本一半）（v0.8.8）
       const p = this.player, lh = p.lastHit; if (lh && this.world.time - lh.t <= 0.5) return '傷';
-      return p.food <= 0 ? '餓' : p.warm <= 0 ? '凍' : p.warm >= 100 ? '熱' : p.sta <= 0 ? '累' : p.poisonT > 0 ? '毒' : '傷';
+      const t = this.tempHurt() > 0; return p.food <= 0 ? '餓' : p.warm <= 0 || t && p.warm < TEMP_MID ? '凍' : t ? '熱' : p.sta <= 0 ? '累' : p.poisonT > 0 ? '毒' : '傷';
     }
     die(cause) {
       const p = this.player, w = this.world;
@@ -3325,7 +3335,7 @@
     talkPick(i) {
       const t = this.talking; if (!t) return; if (i === 'first') i = t.choices.findIndex(c => !c.off); if (i === 'last') i = t.choices.length - 1;
       const c = t.choices[i]; if (!c || c.off) return;
-      $('talk').classList.add('hidden'); $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
+      $('talk').classList.add('hidden'); $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); this.wornAskOff(); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
     }
     xuanOpt() { return { who: this.near('玄武', 8) }; }   // v0.9.171 玄武說的話貼著牠
     pavOpt() { const t = this.facing(), pv = this.player.pavilion; return { obj: this.world.get(t.x, t.y) === '亭' ? t : pv }; }   // v0.9.171 惜字亭的問答：小籤貼著亭
@@ -8840,7 +8850,7 @@
           else if (s.store) sub = EN.on && !EN.ja ? tagged('', s.store.length, s.store.length === 1 ? 'kind' : 'kinds', '') : s.store.length + tr('樣', '', '種');
           else if (s.n === '麻布包') sub = '<i class="u">' + tr('油 ', 'fat ', '油 ') + '</i>' + (s.inf ? '∞' : (s.oil || 0) + '/' + OIL_PER_BAG);   // 觸控的格子只寫幾分之幾
           el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + sub + '</span>';   // v0.9.82：囊格裡的字照舊是漢字（英文寫在提示裡）
-          if (s.dur !== undefined) { const pct = Math.round(100 * s.dur / (it.dur || this.lifeOf(s))); el.classList.add('ringed'); el.innerHTML += '<i class="ring' + (pct <= 25 ? ' low' : '') + '" style="--p:' + pct + '%"></i>'; }   // 耐久：一圈環包著格子
+          if (s.dur !== undefined) { const pct = Math.round(100 * s.dur / (it.dur || this.lifeOf(s))); el.classList.add('ringed'); el.innerHTML += '<i class="ring' + (pct <= 25 ? ' low' : '') + '" style="--dp:' + pct + '%"></i>'; }   // 耐久：一圈環包著格子
           else if (s.fuel !== undefined) el.innerHTML += '<i class="dur" style="width:' + Math.round(100 * s.fuel / HAT_FUEL) + '%"></i>';
           el.title = EN.on ? this.tipOf(s.n) + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'zhi' ? (EN.ja ? '炙のいる村のかまどで焼いた：一割多く腹が満ちる' : 'Roasted on a stove in Zhi’s village: fills you a tenth more') : s.q === 'new' ? (EN.ja ? '新穀で作った：一食の効き目は三割減' : 'Made with new grain: its meal buff cuts by 30%') : (EN.ja ? '古米で作った：一食の効き目は一割五分減だけ' : 'Made with aged grain: its meal buff cuts only 15%')) : '') + (s.store ? (EN.ja ? '\n中身：' : '\nInside: ') + s.store.map(x => tn(x.n) + (x.inf ? ' ∞' : ' ×' + x.c)).join(EN.ja ? '、' : ', ') : '')
             : it.flavor + (s.n === '果' && !s.inf ? '\n' + this.fruitNote(s) : this.aged(s.n) && !s.inf ? '\n' + this.grainNote(s) : s.q ? '\n' + (s.q === 'zhi' ? '有炙的村裡的灶上烤的：飽多一成' : s.q === 'new' ? '新穀做的：這一頓少三成' : '陳穀做的：這一頓只少一成五') : '') + (s.store ? '\n裡面：' + s.store.map(x => x.n + (x.inf ? '∞' : '×' + x.c)).join('、') : '');
@@ -8861,7 +8871,7 @@
         el.className = 'slot bag tool' + (s ? '' : ' empty slack') + (s && i === p.tool ? ' sel' : '') + (k < wShow ? ' arm' : ' farm');
         if (s) {
           const it = ITEMS[s.n];
-          el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost">' + tr('耐 ', '', '耐 ') + Math.ceil(s.dur) + '</span><i class="ring' + (s.dur / it.dur <= 0.25 ? ' low' : '') + '" style="--p:' + Math.round(100 * s.dur / it.dur) + '%"></i>'; el.classList.add('ringed');
+          el.innerHTML = '<span class="ch' + (s.n.length > 1 ? ' word' : '') + (s.n.length > 2 ? ' long' : '') + '" data-han>' + s.n + '</span><span class="cost"><i class="u">' + tr('耐 ', '', '耐 ') + '</i>' + Math.ceil(s.dur) + '</span><i class="ring' + (s.dur / it.dur <= 0.25 ? ' low' : '') + '" style="--dp:' + Math.round(100 * s.dur / it.dur) + '%"></i>'; el.classList.add('ringed');
           el.title = EN.on ? this.tipOf(s.n) + (EN.ja ? '\n（押せば手に持ち、もう一度押せば素手。右クリックで袋へ戻す）' : '\n(click to hold it, click again for empty hands; right-click to move it back to the bag)') : it.flavor + '（點一下手持，再點一下空手；右鍵移回囊）';
         } else el.title = tr('具欄：武器與農具共用這些格子（各至少留兩格）；P 換武器、O 換農具、/ 兩樣互換', 'Tool belt: weapons and farm tools share these slots (each keeps at least two). P switches weapons, O farm tools, / swaps between them', '道具欄：武器と農具でこの枠を共用する（それぞれ二枠以上残す）。P で武器、O で農具を切り替え、/ で両者を入れ替え');
         el.addEventListener('mousedown', (ev) => { ev.stopPropagation(); if (!s) return; if (ev.button === 2) { this.unequipToBag(i); return; } p.tool = (p.tool === i) ? -1 : i; this.buildBag(); });
@@ -8882,6 +8892,7 @@
           row.appendChild(el);
         }
       });
+      $('wornwrap').classList.toggle('bare', !Object.keys(p.worn).some(k => p.worn[k]));   // v0.9.229 電腦上平常只列穿著的：一件也沒穿就只剩一個「衣」
       const on = this.totemOn(), sw = $('totemswitch');
       sw.classList.toggle('on', !p.totemOff); sw.classList.toggle('ready', this.totemReady());
       sw.querySelector('.state').textContent = this.totemText(); if ($('pause-totem')) $('pause-totem').textContent = this.totemText();   // v0.9.133 手機上開關收在暫停面板
@@ -9084,8 +9095,10 @@
         for (const [k, , v] of this.vitalFracs()) { const el = $(k + 'fill').parentNode; el.classList.toggle('warn', v < WARN_LIGHT); el.classList.toggle('low', v < WARN_POP); }   // 不到五成亮燈，不到四分之一轉紅
         const VL = EN.ja ? ['命', '飽', '温', '力', '愜'] : EN.on ? ['HP', 'Food', 'Temp', 'Stam', 'Ease'] : ['命', '飽', '溫', '力', '愜'];   // v0.9.94 日文照漢字   // v0.9.82 英文的數值條   // v0.9.207 暖改溫（日文寫新字體）
         const VT = (i, v, mx) => VL[i] + (Math.round(mx) !== 100 ? '<small class="vmax">(' + Math.round(mx) + ')</small>' : '') + '<br><span class="vn">' + Math.round(v) + '</span>';   // v0.9.150 使用者定：上限不是一百時第一行寫上限「力(115)」、第二行是現在的數；浮條照現在÷上限、刻度照舊四段。v0.9.186 數包在 .vn 裡（觸控五維直排時跟名字同一行、固定三位寬）
-        $('hplabel').innerHTML = VT(0, p.hp, p.hpMax); $('foodlabel').innerHTML = VT(1, p.food, 100); $('warmlabel').innerHTML = VT(2, p.warm, 100); $('stalabel').innerHTML = VT(3, p.sta, p.staMax);
-        { const wb = $('warmfill').parentNode, tt = (p.heatT > 0 ? tr('熱氣還有 ' + Math.ceil(p.heatT) + ' 息', 'inner heat: ' + EN.pl(Math.ceil(p.heatT), 'second') + ' left', '熱気 残り ' + Math.ceil(p.heatT) + ' 秒') : '') + (this.shuN ? (p.heatT > 0 ? tr('；', '; ', '；') : '') + tr('暑：穿著 ' + this.shuN + ' 件厚的', 'too hot: ' + EN.pl(this.shuN, 'heavy piece') + ' on', '暑い：厚手 ' + this.shuN + ' 枚') : '');   // v0.9.207 甲3：熱氣與暑不寫在條旁（衣甲不再被擠開），改成條上的暖光、熱邊；秒數放在指著時的提示裡
+        $('hplabel').innerHTML = VT(0, p.hp, p.hpMax); $('foodlabel').innerHTML = VT(1, p.food, 100); $('warmlabel').innerHTML = '<span class="vn tw">' + tr(...tempWord(p.warm).slice(1)) + '</span>'; $('stalabel').innerHTML = VT(3, p.sta, p.staMax);
+        { const wb = $('warmfill').parentNode, off = Math.round(p.warm - TEMP_MID), tw = tempWord(p.warm), near = Math.abs(p.warm - TEMP_MID) <= TEMP_OK, hz = !!this.diff.tempHurt;
+          wb.style.setProperty('--t', U.clamp(p.warm / 100, 0, 1).toFixed(3));   // v0.9.228 墨珠走到哪裡：0 凍、0.5 舒適、1 熱
+          const tt = tr('溫：' + (near ? '不冷不熱，最好就是這樣' : tw[1]) + (near ? '' : off < 0 ? '——比舒適冷 ' + -off + (hz ? '（過了 25 就掉命，過了 37 更快）' : '（冷到底是 50，會凍傷）') : '——比舒適熱 ' + off + (hz ? '（過了 25 就掉命，過了 37 更快）' : '（熱到頂是 50，會熱傷）')) + '。', 'Temperature: ' + (near ? 'neither cold nor hot, as good as it gets' : tw[2]) + (near ? '' : off < 0 ? ' — ' + -off + ' colder than comfortable' + (hz ? ' (past 25 it costs HP, past 37 more)' : ' (at 50 you freeze)') : ' — ' + off + ' hotter than comfortable' + (hz ? ' (past 25 it costs HP, past 37 more)' : ' (at 50 you overheat)')) + '.', '温：' + (near ? '寒くも暑くもない、これがいちばん' : tw[3]) + (near ? '' : off < 0 ? '——快適より ' + -off + ' 寒い' + (hz ? '（25を超えると命が減り、37を超えるともっと速い）' : '（50で凍える）') : '——快適より ' + off + ' 暑い' + (hz ? '（25を超えると命が減り、37を超えるともっと速い）' : '（50で暑さにやられる）')) + '。') + (p.heatT > 0 ? tr('熱氣還有 ' + Math.ceil(p.heatT) + ' 息', 'inner heat: ' + EN.pl(Math.ceil(p.heatT), 'second') + ' left', '熱気 残り ' + Math.ceil(p.heatT) + ' 秒') : '') + (this.shuN ? (p.heatT > 0 ? tr('；', '; ', '；') : '') + tr('暑：穿著 ' + this.shuN + ' 件厚的', 'too hot: ' + EN.pl(this.shuN, 'heavy piece') + ' on', '暑い：厚手 ' + this.shuN + ' 枚') : '');   // v0.9.207 甲3：熱氣與暑不寫在條旁（衣甲不再被擠開），改成條上的暖光、熱邊；秒數放在指著時的提示裡
           wb.classList.toggle('tcold', p.warm < TEMP_MID - 0.5); wb.classList.toggle('thot', p.warm > TEMP_MID + 0.5); wb.classList.toggle('heat', p.heatT > 0); wb.classList.toggle('shu', !!this.shuN); if (wb.title !== tt) { if (tt) wb.title = tt; else wb.removeAttribute('title'); } } $('sanlabel').innerHTML = VT(4, p.san, 100);
         this.placeWorn();
         const nn = this.nightNo();
@@ -9106,11 +9119,11 @@
         $('jingbeads').querySelectorAll('i').forEach((b, i) => { b.className = this.beadOf(BEADS[i]) || 'none'; });
         { const xb = $('jingbeads'), merged = !!bs['共工'], st = BEADS.map(id => this.beadOf(id)), all = st.every(v => v === 'won');   // 四珠合玄（v0.9.19 使用者定）：斃了共工，四顆珠合成一個「玄」字——四顆都是拿著經斃的是朱紅，服了是金，其餘是墨
           xb.classList.toggle('merged', merged); xb.classList.toggle('xred', merged && all && !p.gold); xb.classList.toggle('xgold', merged && !!p.gold); }
-        $('jingbeads').title = (bs['共工'] ? '四顆珠合成了一個「玄」字（斃了共工）：' + BEADS.map(id => id + '（' + (BEAD_TEXT[this.beadOf(id)] || '還沒挑戰') + '）').join('、') + '。四顆都拿著經斃的是朱紅，「服了？服了！」是金，其餘是墨。' : '四顆珠，從左到右：' + BEADS.map(id => id + '（' + (BEAD_TEXT[this.beadOf(id)] || '還沒挑戰') + '）').join('、') + '。前三顆：灰點是還沒挑戰，紅圈是拿著經，紅問號是拿著經在打，紅點是拿著經斃了；黑問號是沒拿牠的經在打，黑叉是沒拿經斃了。第四顆是共工：三個魂環集齊了是灰問號。' + (this.buffLayers() ? '大魔王現在 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%。' : ''));
+        $('jingbeads').title = (bs['共工'] ? '四顆珠合成了一個「玄」字（斃了共工）：' + BEADS.map(id => id + '（' + (BEAD_TEXT[this.beadOf(id)] || '還沒挑戰') + '）').join('、') + '。四顆都拿著經斃的是朱紅，「服了？服了！」是金，其餘是墨。' : '四顆珠，從左到右：' + BEADS.map(id => id + '（' + (BEAD_TEXT[this.beadOf(id)] || '還沒挑戰') + '）').join('、') + '。前三顆：淡字是還沒挑戰，紅圈是拿著經，紅問號是拿著經在打，紅底白字是拿著經斃了；黑問號是沒拿牠的經在打，黑叉是沒拿經斃了。第四顆是共工：三個魂環集齊了是灰問號。' + (this.buffLayers() ? '大魔王現在 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%。' : ''));
         if (EN.ja) { const BEAD_JA = { '': 'まだ挑んでいない', held: '経を持っている、まだ戦っていない', fightJing: '経を持って戦っている', won: '経を持って倒した', fightNo: '経を持たずに戦っている', miss: '経を持たずに倒した（黒い✕）', ask: '魂環が三つそろった、立極の試練はまだ', trialOn: '立極の試練の最中', got: '立極巻を得た', 'fightNo blink': '立極巻を持たずに共工と戦っている' };
-          $('jingbeads').title = (bs['共工'] ? '四つの珠が合わさって「玄」の字になった（共工を倒した）：' : '四つの珠、左から：') + BEADS.map(id => tn(id) + '（' + (BEAD_JA[this.beadOf(id)] || 'まだ挑んでいない') + '）').join('、') + (bs['共工'] ? '。四つとも経を持って倒せば朱、「参った？参った！」は金、ほかは墨。' : '。前の三つ：灰の点はまだ挑んでいない、赤い輪は経を持っている、赤い？は経を持って戦っている、赤い点は経を持って倒した；黒い？は経を持たずに戦っている、黒い✕は経を持たずに倒した。四つ目は共工：魂環が三つそろうと灰色の？になる。' + (this.buffLayers() ? '大魔王はいま +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%。' : '')); }
+          $('jingbeads').title = (bs['共工'] ? '四つの珠が合わさって「玄」の字になった（共工を倒した）：' : '四つの珠、左から：') + BEADS.map(id => tn(id) + '（' + (BEAD_JA[this.beadOf(id)] || 'まだ挑んでいない') + '）').join('、') + (bs['共工'] ? '。四つとも経を持って倒せば朱、「参った？参った！」は金、ほかは墨。' : '。前の三つ：薄い字はまだ挑んでいない、赤い輪は経を持っている、赤い？は経を持って戦っている、赤地に白い字は経を持って倒した；黒い？は経を持たずに戦っている、黒い✕は経を持たずに倒した。四つ目は共工：魂環が三つそろうと灰色の？になる。' + (this.buffLayers() ? '大魔王はいま +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%。' : '')); }
         else if (EN.on) { const BEAD_EN = { '': 'not yet challenged', held: 'holding its scroll, not yet fought', fightJing: 'fighting it with its scroll', won: 'defeated with its scroll', fightNo: 'fighting it without its scroll', miss: 'defeated without its scroll (black cross)', ask: 'three soul rings gathered; the Pillar trial not yet begun', trialOn: 'Pillar trial under way', got: 'Pillar Scroll obtained', 'fightNo blink': 'fighting Gonggong without the Pillar Scroll' };
-          $('jingbeads').title = (bs['共工'] ? 'The four beads have merged into the character 玄 (Gonggong defeated): ' : 'Four beads, left to right: ') + BEADS.map(id => tn(id) + ' (' + (BEAD_EN[this.beadOf(id)] || 'not yet challenged') + ')').join(', ') + (bs['共工'] ? '. Vermilion if all four fell with their scrolls, gold for “Convinced? Convinced!”, ink otherwise.' : '. Grey dot: not yet challenged; red ring: holding its scroll; red question mark: fighting with its scroll; red dot: defeated with its scroll; black question mark: fighting without its scroll; black cross: defeated without it. The fourth is Gonggong: a grey question mark once all three soul rings are gathered.' + (this.buffLayers() ? ' The great demons are now +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%.' : '')); }
+          $('jingbeads').title = (bs['共工'] ? 'The four beads have merged into the character 玄 (Gonggong defeated): ' : 'Four beads, left to right: ') + BEADS.map(id => tn(id) + ' (' + (BEAD_EN[this.beadOf(id)] || 'not yet challenged') + ')').join(', ') + (bs['共工'] ? '. Vermilion if all four fell with their scrolls, gold for “Convinced? Convinced!”, ink otherwise.' : '. Pale character: not yet challenged; red ring: holding its scroll; red question mark: fighting with its scroll; white on red: defeated with its scroll; black question mark: fighting without its scroll; black cross: defeated without it. The fourth is Gonggong: a grey question mark once all three soul rings are gathered.' + (this.buffLayers() ? ' The great demons are now +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%.' : '')); }
         $('courlabel').textContent = (this.test ? tr('膽氣 · ∞', 'Courage · ∞', '胆力 · ∞') : lv === 0 ? tr('膽氣 · 初', 'Courage · untried', '胆力 · 初') : tr('膽氣 · 第 ' + lv + ' 重', 'Courage · tier ' + lv, '胆力 · ' + lv + ' 段')) + (this.totemOn() ? tr(' · 山海衣', ' · Raiment', ' · 山海衣') : '');
         const dec = $('courdecay');
         if (lv > this.decayFloor() && daysLeft) { dec.classList.remove('hidden'); dec.textContent = (this.hasGod() ? this.godText() : tr('卅一重以上三日一減', 'Above tier 31: −1 tier every 3 days', '三十一段より上は三日ごとに一段減る')) + tr(' · 還有 ' + daysLeft + ' 日', ' · next in ' + EN.pl(daysLeft, 'day'), ' · あと ' + daysLeft + ' 日'); }
@@ -9422,7 +9435,7 @@
     markHud(now) {   // 紙籤、名籤、題字盡量不蓋住的介面（hudRects 之外，加上觸控鈕、同伴、經珠、膽氣、成就、船艙、正上方的提示、引路框；v0.9.181 補：第二章守紙那一條，第一章沒有這一條；v0.9.191 再加開著的框 MARK_BOX）；半息量一次（框一有動靜就重量）
       if (!this.markHudAt || now - this.markHudAt > MARK_HUD_MS) {
         this.markHudAt = now; const out = this.hudRects().filter(q => q.sel !== '#bottom');   // v0.9.196 底下那一大塊拆開量（下面）
-        const bot = $('bottom'); if (bot && bot.getClientRects().length && !bot.closest('.hidden')) for (const k of bot.children) for (const e of (k.classList.contains('rowline') ? [...k.children] : [k])) {   // v0.9.196 使用者「要」：面前那一行、具欄、囊、底下的鍵各量一塊，中間空著的地方不算；具欄、囊算要緊的介面（MARK_MID）——最小的手機上名籤讓位以後不再擺到具欄上
+        const bot = $('bottom'); if (bot && bot.getClientRects().length && !bot.closest('.hidden')) for (const k of bot.children) for (const e of (k.classList.contains('rowline') ? [...k.children].flatMap(x => x.classList.contains('rowgrp') ? [...x.children] : [x]) : [k])) {   // v0.9.196 使用者「要」：面前那一行、具欄、囊、底下的鍵各量一塊，中間空著的地方不算；具欄、囊算要緊的介面（MARK_MID）——最小的手機上名籤讓位以後不再擺到具欄上
           if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: e.id === 'toolbar' || e.id === 'bagbar' ? '#' + e.id : '#bottom>' });
         }
         for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut', '#flipbar']) for (const e of document.querySelectorAll(q === '#tp-btns' ? '#tp-btns button' : q)) {   // v0.9.199 觸控鈕一顆一顆量（四顆圓鈕之間的空隙不算：字從空隙看得到，照外框算時名籤躲開空隙反而蓋住題字）
@@ -9574,11 +9587,12 @@
         if (!free(l, t)) {   // 頭上擋到你、介面或別張名籤：線拉長一點往上、往下，或往兩邊挪；都擋到就挑擋得最少的
           let best = null; const A = Math.max(1, m.w * m.h), ovr = (b, q) => Math.max(0, Math.min(b.l + b.w, q.r) - Math.max(b.l, q.l)) * Math.max(0, Math.min(b.t + b.h, q.b) - Math.max(b.t, q.t));
           const cost = (ll, tt) => { const b = { l: ll, t: tt, w: m.w, h: m.h }; let c = (ll < M || tt < M || ll + m.w > W - M || tt + m.h > H - M ? 50 : 0) + (hit(b, meBox) ? 40 : 0);   // v0.9.193 照蓋住的面積算（原本只數碰到幾個：蓋住整張題字跟擦到一顆鈕一樣，英文的名籤就蓋在題字正中）
-            const sd = new Set(); for (const q of hud) if (hit(b, q)) { const f = ovr(b, q) / A, b0 = sd.has(q.sel) ? 0 : (sd.add(q.sel), 1); c += q.box || q.txt ? 4 * b0 + 12 * Math.max(f, ovr(b, q) / Math.max(1, (q.r - q.l) * (q.b - q.t))) : q.over ? 0.5 * b0 + 12 * f : q.tap ? 2 * b0 + 8 * f : 1 * b0 + 4 * f; }   // v0.9.199 壓在搖桿、觸控鈕底下：照名籤被壓住的多少算，跟蓋住別張提示一樣重（原本搖桿、「⋯」算一般的介面，最小的手機上名籤三成壓在搖桿底下）；擦到邊只扣一點點   // v0.9.197 底下拆開的那幾塊只扣一次底分   // 介面：擦到邊一點、整張壓上去五點；成就、提示、開著的框跟別張提示一樣重，觸控鈕次之
+            const sd = new Set(); for (const q of hud) if (hit(b, q)) { const f = ovr(b, q) / A, b0 = sd.has(q.sel) ? 0 : (sd.add(q.sel), 1); c += q.box || q.txt ? 4 * b0 + 12 * Math.max(f, ovr(b, q) / Math.max(1, (q.r - q.l) * (q.b - q.t))) : q.over ? 0.5 * b0 + 12 * f : q.sel === '#toolbar' || q.sel === '#bagbar' ? 4 * b0 + 10 * f : q.tap ? 2 * b0 + 8 * f : 1 * b0 + 4 * f; }   // v0.9.228 具欄、囊再重一點：地圖那一欄往左對正以後，右上擠了，名籤又落到具欄上（v0.9.196 使用者要的：不擺到那兩排上）
+              // v0.9.199 壓在搖桿、觸控鈕底下：照名籤被壓住的多少算，跟蓋住別張提示一樣重（原本搖桿、「⋯」算一般的介面，最小的手機上名籤三成壓在搖桿底下）；擦到邊只扣一點點   // v0.9.197 底下拆開的那幾塊只扣一次底分   // 介面：擦到邊一點、整張壓上去五點；成就、提示、開著的框跟別張提示一樣重，觸控鈕次之
             for (const q of tags.concat(oth)) if (hit(b, q)) { const a = ovr(b, q); c += 4 + 12 * Math.max(a / A, a / Math.max(1, (q.r - q.l) * (q.b - q.t))); }   // 別張提示的字比介面重：蓋住牠的多少、或自己被蓋住多少，取大的
             return c; };
           for (const k of [0, 1, 2, 3, 4, 5, 6, 7]) for (const dir of [1, -1]) for (const dx of [0, -0.5, 0.5, -0.9, 0.9]) {   // v0.9.193 線可以拉到七段：近處都擠時往遠一點找空處
-            const ll = cl(sx - m.w / 2 + dx * m.w, M, W - M - m.w), tt = dir > 0 ? sy - lift - m.h - k * 34 : sy + lift + k * 34, bx = cl(sx, ll + 10, ll + m.w - 10), by = dir > 0 ? tt + m.h : tt;
+            const ll = cl(sx - m.w / 2 + dx * m.w, M, W - M - m.w), t1 = dir > 0 ? sy - lift - m.h - k * 34 : sy + lift + k * 34, tt = dir > 0 && t1 < M && M + m.h <= sy - lift ? M : dir < 0 && t1 > H - M - m.h && H - M - m.h >= sy + lift ? H - M - m.h : t1 /* v0.9.228 超出上下緣就貼著邊擺（不蓋到牠自己） */, bx = cl(sx, ll + 10, ll + m.w - 10), by = dir > 0 ? tt + m.h : tt;
             let cross = 0; for (let i = 1; i < 8; i++) { const x = bx + (sx - bx) * i / 8, y = by + (sy - by) * i / 8; if (x > meBox.l && x < meBox.r && y > meBox.t && y < meBox.b) cross = 5; }   // 線穿過你也不好
             const c = (cost(ll, tt) + cross) * 1000 + k * 34 + Math.abs(dx) * m.w + (dir < 0 ? 20 : 0);
             if (!best || c < best[0]) best = [c, ll, tt, dir > 0];

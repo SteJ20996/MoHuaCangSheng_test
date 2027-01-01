@@ -169,8 +169,38 @@
     if (want && ts.parentNode !== ww) ww.appendChild(ts);
     else if (!want && ts.parentNode === ww) hud.insertBefore(ts, document.getElementById('btn-next'));
   }
+  // v0.9.229（使用者看了樣稿：「好，電腦版照這張樣稿做」，〈三百零五〉）：衣甲平常只列穿著的；滑鼠指著、手柄選到身上那幾格或整理身上時才攤開六格、身上的數、山海衣開關（#wornwrap.open）。
+  //   指過去停一下才開、離開一下才收（路過不閃）；調整介面裡照平常收著的樣子挪
+  //   只管電腦那一種排法：手機、平板、開著「精簡」的觸控介面有自己的「衣」（#hud2-worn），一概不碰
+  let wornT = 0, wornHover = false; const deskWorn = () => { const c = html.classList; return c.contains('sd') && c.contains('sd-ring') && !c.contains('rot') && !c.contains('hud2') && !!window.matchMedia && matchMedia('(pointer: fine)').matches; };
+  function wornOpen() {
+    const ww = document.getElementById('wornwrap'); if (!ww) return; const b = document.body.classList;
+    const want = deskWorn() && !html.classList.contains('layedit') && (wornHover || b.contains('padgear') || (b.contains('padequip') && !!ww.querySelector('.padcat')));
+    if (want === ww.classList.contains('open')) return;
+    const a = ww.getBoundingClientRect(), rest = ww.dataset.lay ? '0px' : ''; ww.style.margin = rest; ww.classList.toggle('open', want); if (!want) return;
+    const r = ww.getBoundingClientRect(), z = parseFloat(getComputedStyle(ww).zoom) || 1, at = (p, n, max) => Math.max(14, Math.min(p, max - 14 - n));   // 左上角留在原地（挪過的照中心擺，攤開會往兩邊長），出了畫面才往回讓
+    const dx = Math.round((at(a.left, r.width, innerWidth) - r.left) / z), dy = Math.round((at(a.top, r.height, innerHeight) - r.top) / z);
+    if (dx || dy) ww.style.margin = dy + 'px 0 0 ' + dx + 'px';
+  }
+  function hookWorn() {
+    const ww = document.getElementById('wornwrap'); if (!ww || ww.__wx) return; ww.__wx = true; let aim = false;
+    const go = (v, ms) => { aim = v; clearTimeout(wornT); wornT = setTimeout(() => { wornHover = v; wornOpen(); }, ms); }; let eat = false;
+    // 看滑鼠現在指著誰，不靠進出事件：格子一秒重畫好幾回，指著的那一格被換掉時「離開」有時不來，就收不回去了
+    const point = (v) => { if (v !== aim) { aim = v; go(v, v ? 90 : 220); } };
+    window.addEventListener('pointermove', (ev) => { if (ev.pointerType !== 'touch') point(ww.contains(ev.target)); }, { capture: true, passive: true }); html.addEventListener('pointerleave', (ev) => { if (ev.pointerType !== 'touch') point(false); });   // 手指一離開螢幕也算「離開」：不理，不然剛攤開就收回去
+    // 有觸控螢幕的筆電：頭一下只攤開（不當成脫下），點別處收起
+    document.addEventListener('pointerdown', (ev) => { eat = false; if (ev.pointerType !== 'touch') return; const inn = ww.contains(ev.target); if (inn && !ww.classList.contains('open') && deskWorn()) { eat = true; go(true, 0); } else if (!inn && wornHover) go(false, 0); }, true);
+    for (const k of ['mousedown', 'click']) ww.addEventListener(k, (ev) => { if (eat) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+    if (window.MutationObserver) { const mo = new MutationObserver(wornOpen), o = { attributes: true, attributeFilter: ['class'] }; mo.observe(document.body, o); mo.observe(html, o); mo.observe(ww, { ...o, subtree: true }); }
+  }
+  // 「按鍵說明」那顆小鈕收到右下角、自動存檔那一行上面（原本在囊底下，底下那兩排因此可以往下靠）；觸控照舊放回原處
+  function placeKeys() {
+    const kc = document.getElementById('sd-keys'), bt = document.getElementById('bottom'); if (!kc || !bt) return;
+    const sv = S.on && window.matchMedia && matchMedia('(pointer: fine)').matches ? saveChip() : null;
+    if (sv) { if (kc.parentNode !== sv) sv.insertBefore(kc, sv.firstChild); } else if (kc.parentNode !== bt) bt.appendChild(kc);
+  }
   function applyOn() {
-    html.classList.toggle('sd', S.on); placeTotem();
+    html.classList.toggle('sd', S.on); placeTotem(); placeKeys(); hookWorn();
     const g = window.XIEYI && XIEYI.game, R = g && g.renderer; if (R && R.makePaper) { R.paper = R.makePaper(); R.pattern = null; }
     if (g) { g.hudSig = ''; g.nextY = null; }
     rows();
@@ -260,7 +290,7 @@
   const shown = (el) => !!el && !el.classList.contains('hidden') && el.getClientRects().length > 0;
   const rowBoxes = () => {   // 底下那排（具欄＋囊）每一塊的外框：標籤、具欄、囊（折兩行時各自量）
     const out = [];
-    for (const rl of document.querySelectorAll('#bottom > .rowline')) if (shown(rl)) for (const k of rl.children) { if (!k.getClientRects().length) continue; const q = k.getBoundingClientRect(); if (q.width > 1 && q.height > 1) out.push(q); }
+    for (const rl of document.querySelectorAll('#bottom > .rowline')) if (shown(rl)) for (const k of [...rl.children].flatMap(x => x.classList.contains('rowgrp') ? [...x.children] : [x])) { if (!k.getClientRects().length) continue; const q = k.getBoundingClientRect(); if (q.width > 1 && q.height > 1) out.push(q); }
     return out;
   };
   function corners() {

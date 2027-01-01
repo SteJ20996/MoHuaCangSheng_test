@@ -121,7 +121,7 @@
   function rowLines() {   // 底下那排（#bottom > .rowline）照子元素的高低分成幾行（具欄一行、囊一行……），回每一行的框；玩家挪過、收著就回 null
     const rl = document.querySelector('#bottom > .rowline'); if (!rl || !seen(rl) || placed(rl)) return null;
     const lines = [];
-    for (const b of [...rl.children].filter(e => seen(e) && !placed(e)).map(vr).filter(b => b[2] - b[0] > 1).sort((a, c) => a[1] - c[1])) {   // v0.9.205 玩家挪過、拉過邊的具欄或囊不在這一排了（另算 m.fixed）
+    for (const b of [...rl.children].flatMap(x => x.classList.contains('rowgrp') ? [...x.children] : [x]).filter(e => seen(e) && !placed(e)).map(vr).filter(b => b[2] - b[0] > 1).sort((a, c) => a[1] - c[1])) {   // v0.9.205 玩家挪過、拉過邊的具欄或囊不在這一排了（另算 m.fixed）
       const L = lines.find(l => Math.min(l[3], b[3]) - Math.max(l[1], b[1]) > (b[3] - b[1]) / 2);
       if (L) { L[0] = Math.min(L[0], b[0]); L[1] = Math.min(L[1], b[1]); L[2] = Math.max(L[2], b[2]); L[3] = Math.max(L[3], b[3]); } else lines.push(b.slice());
     }
