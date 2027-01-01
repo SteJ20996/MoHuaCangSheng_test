@@ -260,7 +260,7 @@
   const shown = (el) => !!el && !el.classList.contains('hidden') && el.getClientRects().length > 0;
   const rowBoxes = () => {   // 底下那排（具欄＋囊）每一塊的外框：標籤、具欄、囊（折兩行時各自量）
     const out = [];
-    for (const rl of document.querySelectorAll('#bottom > .rowline')) if (shown(rl)) for (const k of rl.children) { if (!k.getClientRects().length) continue; const q = k.getBoundingClientRect(); if (q.width > 1 && q.height > 1) out.push(q); }
+    for (const rl of document.querySelectorAll('#bottom > .rowline')) if (shown(rl)) for (const k of [...rl.children].flatMap(x => x.classList.contains('rowgrp') ? [...x.children] : [x])) { if (!k.getClientRects().length) continue; const q = k.getBoundingClientRect(); if (q.width > 1 && q.height > 1) out.push(q); }
     return out;
   };
   function corners() {

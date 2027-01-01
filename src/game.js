@@ -9686,7 +9686,7 @@
     markHud(now) {   // 紙籤、名籤、題字盡量不蓋住的介面（hudRects 之外，加上觸控鈕、同伴、經珠、膽氣、成就、船艙、正上方的提示、引路框；v0.9.181 補：第二章守紙那一條，第一章沒有這一條；v0.9.191 再加開著的框 MARK_BOX）；半息量一次（框一有動靜就重量）
       if (!this.markHudAt || now - this.markHudAt > MARK_HUD_MS) {
         this.markHudAt = now; const out = this.hudRects().filter(q => q.sel !== '#bottom');   // v0.9.196 底下那一大塊拆開量（下面）
-        const bot = $('bottom'); if (bot && bot.getClientRects().length && !bot.closest('.hidden')) for (const k of bot.children) for (const e of (k.classList.contains('rowline') ? [...k.children] : [k])) {   // v0.9.196 使用者「要」：面前那一行、具欄、囊、底下的鍵各量一塊，中間空著的地方不算；具欄、囊算要緊的介面（MARK_MID）——最小的手機上名籤讓位以後不再擺到具欄上
+        const bot = $('bottom'); if (bot && bot.getClientRects().length && !bot.closest('.hidden')) for (const k of bot.children) for (const e of (k.classList.contains('rowline') ? [...k.children].flatMap(x => x.classList.contains('rowgrp') ? [...x.children] : [x]) : [k])) {   // v0.9.196 使用者「要」：面前那一行、具欄、囊、底下的鍵各量一塊，中間空著的地方不算；具欄、囊算要緊的介面（MARK_MID）——最小的手機上名籤讓位以後不再擺到具欄上
           if (!e.getClientRects().length || e.closest('.hidden')) continue; const r = viewRect(e); if (r.width > 1 && r.height > 1) out.push({ l: r.left, t: r.top, r: r.right, b: r.bottom, sel: e.id === 'toolbar' || e.id === 'bagbar' ? '#' + e.id : '#bottom>' });
         }
         for (const q of ['#tp-stick', '#tp-btns', '#tp-more', '#companions', '#jingbeads', '#courlabel', '#achpops', '#debuffs', '#hold', '#bars-top', '#toasts', '#tut', '#flipbar']) for (const e of document.querySelectorAll(q === '#tp-btns' ? '#tp-btns button' : q)) {   // v0.9.199 觸控鈕一顆一顆量（四顆圓鈕之間的空隙不算：字從空隙看得到，照外框算時名籤躲開空隙反而蓋住題字）
@@ -9838,11 +9838,12 @@
         if (!free(l, t)) {   // 頭上擋到你、介面或別張名籤：線拉長一點往上、往下，或往兩邊挪；都擋到就挑擋得最少的
           let best = null; const A = Math.max(1, m.w * m.h), ovr = (b, q) => Math.max(0, Math.min(b.l + b.w, q.r) - Math.max(b.l, q.l)) * Math.max(0, Math.min(b.t + b.h, q.b) - Math.max(b.t, q.t));
           const cost = (ll, tt) => { const b = { l: ll, t: tt, w: m.w, h: m.h }; let c = (ll < M || tt < M || ll + m.w > W - M || tt + m.h > H - M ? 50 : 0) + (hit(b, meBox) ? 40 : 0);   // v0.9.193 照蓋住的面積算（原本只數碰到幾個：蓋住整張題字跟擦到一顆鈕一樣，英文的名籤就蓋在題字正中）
-            const sd = new Set(); for (const q of hud) if (hit(b, q)) { const f = ovr(b, q) / A, b0 = sd.has(q.sel) ? 0 : (sd.add(q.sel), 1); c += q.box || q.txt ? 4 * b0 + 12 * Math.max(f, ovr(b, q) / Math.max(1, (q.r - q.l) * (q.b - q.t))) : q.over ? 0.5 * b0 + 12 * f : q.tap ? 2 * b0 + 8 * f : 1 * b0 + 4 * f; }   // v0.9.199 壓在搖桿、觸控鈕底下：照名籤被壓住的多少算，跟蓋住別張提示一樣重（原本搖桿、「⋯」算一般的介面，最小的手機上名籤三成壓在搖桿底下）；擦到邊只扣一點點   // v0.9.197 底下拆開的那幾塊只扣一次底分   // 介面：擦到邊一點、整張壓上去五點；成就、提示、開著的框跟別張提示一樣重，觸控鈕次之
+            const sd = new Set(); for (const q of hud) if (hit(b, q)) { const f = ovr(b, q) / A, b0 = sd.has(q.sel) ? 0 : (sd.add(q.sel), 1); c += q.box || q.txt ? 4 * b0 + 12 * Math.max(f, ovr(b, q) / Math.max(1, (q.r - q.l) * (q.b - q.t))) : q.over ? 0.5 * b0 + 12 * f : q.sel === '#toolbar' || q.sel === '#bagbar' ? 4 * b0 + 10 * f : q.tap ? 2 * b0 + 8 * f : 1 * b0 + 4 * f; }   // v0.9.228 具欄、囊再重一點：地圖那一欄往左對正以後，右上擠了，名籤又落到具欄上（v0.9.196 使用者要的：不擺到那兩排上）
+              // v0.9.199 壓在搖桿、觸控鈕底下：照名籤被壓住的多少算，跟蓋住別張提示一樣重（原本搖桿、「⋯」算一般的介面，最小的手機上名籤三成壓在搖桿底下）；擦到邊只扣一點點   // v0.9.197 底下拆開的那幾塊只扣一次底分   // 介面：擦到邊一點、整張壓上去五點；成就、提示、開著的框跟別張提示一樣重，觸控鈕次之
             for (const q of tags.concat(oth)) if (hit(b, q)) { const a = ovr(b, q); c += 4 + 12 * Math.max(a / A, a / Math.max(1, (q.r - q.l) * (q.b - q.t))); }   // 別張提示的字比介面重：蓋住牠的多少、或自己被蓋住多少，取大的
             return c; };
           for (const k of [0, 1, 2, 3, 4, 5, 6, 7]) for (const dir of [1, -1]) for (const dx of [0, -0.5, 0.5, -0.9, 0.9]) {   // v0.9.193 線可以拉到七段：近處都擠時往遠一點找空處
-            const ll = cl(sx - m.w / 2 + dx * m.w, M, W - M - m.w), tt = dir > 0 ? sy - lift - m.h - k * 34 : sy + lift + k * 34, bx = cl(sx, ll + 10, ll + m.w - 10), by = dir > 0 ? tt + m.h : tt;
+            const ll = cl(sx - m.w / 2 + dx * m.w, M, W - M - m.w), t1 = dir > 0 ? sy - lift - m.h - k * 34 : sy + lift + k * 34, tt = dir > 0 && t1 < M && M + m.h <= sy - lift ? M : dir < 0 && t1 > H - M - m.h && H - M - m.h >= sy + lift ? H - M - m.h : t1 /* v0.9.228 超出上下緣就貼著邊擺（不蓋到牠自己） */, bx = cl(sx, ll + 10, ll + m.w - 10), by = dir > 0 ? tt + m.h : tt;
             let cross = 0; for (let i = 1; i < 8; i++) { const x = bx + (sx - bx) * i / 8, y = by + (sy - by) * i / 8; if (x > meBox.l && x < meBox.r && y > meBox.t && y < meBox.b) cross = 5; }   // 線穿過你也不好
             const c = (cost(ll, tt) + cross) * 1000 + k * 34 + Math.abs(dx) * m.w + (dir < 0 ? 20 : 0);
             if (!best || c < best[0]) best = [c, ll, tt, dir > 0];
