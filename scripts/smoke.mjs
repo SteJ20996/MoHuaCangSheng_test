@@ -3145,7 +3145,12 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
       p.bosses = bs0; }
     g.courSig = ''; p.azure = true; await sleep(80);
     ok('v0.8.3: the soul-ring thirds are called 龍魂, 鳳翎, 虎魄 (v0.8.22: taught by 青龍 is a cross-star on 龍魂, not a colour)', /龍魂（還沒斃修蛇；青龍已求教，十字星）/.test(ring.title) && /鳳翎/.test(ring.title) && /虎魄/.test(ring.title) && ring.classList.contains('sq') && !ring.classList.contains('q'), ring.title);
-    ok('v0.8.22: the three thirds of the ring show gaps between them, each outlined on its own', /conic-gradient/.test(getComputedStyle(ring, '::before').backgroundImage) && /transparent|rgba\(0, 0, 0, 0\)/.test(getComputedStyle(ring, '::before').backgroundImage) && /conic-gradient/.test(getComputedStyle(ring, '::after').backgroundImage), getComputedStyle(ring, '::before').backgroundImage.slice(0, 120));
+    { // v0.9.228 墨圈：三段改成三筆墨（遮罩），缺口不在漸層裡了——把遮罩畫出來，照角度量：北、四點、八點是空的，三段的正中有墨
+      const cs = getComputedStyle(ring, '::before'), mk = cs.maskImage || cs.webkitMaskImage || '', im = new Image(), N = 400; let at = null;
+      if (/data:image\/svg/.test(mk)) { im.src = mk.slice(mk.indexOf('url("') + 5, mk.lastIndexOf('")')).replace(/\\"/g, '"'); await im.decode(); const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'); c.drawImage(im, 0, 0, N, N); const d = c.getImageData(0, 0, N, N).data;
+        at = deg => { const a = (deg - 90) * Math.PI / 180; let m = 0; for (let r = N * .44; r < N * .5; r++) m = Math.max(m, d[(Math.round(N / 2 + r * Math.sin(a)) * N + Math.round(N / 2 + r * Math.cos(a))) * 4 + 3] || 0); return m; }; }
+      const gaps = at ? [0, 120, 240].map(at) : [], ink = at ? [60, 180, 300].map(at) : [];
+      ok('v0.8.22: the three thirds of the ring show gaps between them, each outlined on its own', at && gaps.every(v => v < 20) && ink.every(v => v > 200) && /conic-gradient/.test(getComputedStyle(ring, '::after').backgroundImage), JSON.stringify([gaps, ink, mk.slice(0, 60)])); }
     // 水性：落水的減益減半
     p.x = p.rx = az.x - 30; p.y = p.ry = az.y; E.px = p.x; E.py = p.y; p.sailing = false; p.ship = null; p.swimming = true; p.swimT = 30;
     p.azure = false; const d0 = g.ironDrain() / (1 + 0.08 * g.ironCount() / 3), m0 = g.dmgMult(); let st0 = p.sta = 80; g.updateStats(1); const f0 = st0 - p.sta;
