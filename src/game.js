@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.230';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.231';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -110,7 +110,7 @@
   const SLIP_MAX = 4, MEET_MS = 6500, MARK_HUD_MS = 500;
   const PAD_SHUT_AGE = 400;   // v0.9.200 使用者：手柄也要收得掉提示（B 先收最新的一張）——跳出來不到這麼多毫秒的不算：那一下多半是要開指令盤，提示剛好同時跳出來
   const EVLOG_MAX = 8, TINY_SIDE = 375;   // v0.9.195 使用者：題字照建議——畫面短邊 TINY_SIDE 點以內（667×375、568×320 這種最小的手機）題字只出標題與第一句；題字全文記進見聞錄「大事」，留最近 EVLOG_MAX 則
-  const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#toolbar', '#bagbar'], MARK_OVER = ['#tp-stick', '#tp-btns', '#tp-more'], SLIP_OVER_MAX = 5;   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點
+  const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#toolbar', '#bagbar', '#bars-top'], MARK_OVER = ['#tp-stick', '#tp-btns', '#tp-more'], SLIP_OVER_MAX = 5;   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點
   const MARK_BOX = ['talk', 'warn', 'seaask', 'fogask', 'takeask', 'read', 'namebox', 'bossask', 'toss'];   // v0.9.191 使用者：「下一版修紙籤讓開說話框」——畫面裡這幾種框（說話、問答小籤、警告、讀物、取名、魔王的地界、扔）開著時，紙籤、名籤、題字擺在框外；v0.9.192 只算貼在畫面裡的（.scene／.tag），置中的不算
   let markBoxObs = null;   // v0.9.191 框打開、擺好、翻頁、關上：紙籤下一幀就重量重擺（不等 MARK_HUD_MS；停著也擺）   // v0.9.173 使用者選辛1、丙2、己1：身旁的小紙籤最多疊幾張、名籤留多久（毫秒）、介面的位置多久量一次
   const TALK_PER_PAGE = 2, TALK_PAGE_W = 170;   // v0.9.171 使用者選甲2：說話一頁最多兩段；兩段加起來太長（字數，西文四字算一字）就各成一頁
