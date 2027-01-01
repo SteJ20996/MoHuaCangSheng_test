@@ -10060,7 +10060,7 @@ try {
         const hits = [], ks = Object.keys(B).filter(k => B[k]);
         for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) { const a = B[ks[i]], b = B[ks[j]], ow = Math.min(a[2], b[2]) - Math.max(a[0], b[0]), oh = Math.min(a[3], b[3]) - Math.max(a[1], b[1]); if (ow > 1 && oh > 1) hits.push(ks[i] + '×' + ks[j]); }
         const off = ks.filter(k => { const a = B[k]; return a[0] < -1 || a[1] < -1 || a[2] > innerWidth + 1 || a[3] > innerHeight + 1; });
-        const H = (k) => B[k] ? +(B[k][3] - B[k][1]).toFixed(2) : 0, Wd = (k) => B[k] ? +(B[k][2] - B[k][0]).toFixed(2) : 0, sl = document.querySelector('#toolbar .slot').getBoundingClientRect();
+        const H = (k) => B[k] ? +(B[k][3] - B[k][1]).toFixed(2) : 0, Wd = (k) => B[k] ? +(B[k][2] - B[k][0]).toFixed(2) : 0, sl = [...document.querySelectorAll('#toolbar .slot, #bagbar .slot')].find(e => e.getClientRects().length).getBoundingClientRect();   // v0.9.229 電腦上具欄的空格不畫：量看得見的頭一格（具與囊的格子一樣大）
         const big = document.querySelector('#topright .hudbtns button').getBoundingClientRect(), tpe = document.querySelector('#tp-btns .tp-e'), tpeR = tpe ? tpe.getBoundingClientRect() : null;
         const hitTpe = tpeR && tpeR.width ? document.elementFromPoint(tpeR.left - 4, tpeR.top + tpeR.height / 2) === tpe : null;   // 鈕外面四點也按得到
         const fx = (sel) => { const el = document.querySelector(sel); if (!el || !el.getClientRects().length) return 0; const pr = document.createElement('i'); pr.style.cssText = 'position:absolute;width:100px;height:1px;visibility:hidden;display:block'; el.appendChild(pr); const k = pr.getBoundingClientRect().width / 100; pr.remove(); return +(parseFloat(getComputedStyle(el).fontSize) * k).toFixed(2); };   // v0.9.181 字畫在畫面上多大（樣式字級 × zoom、transform）
@@ -10454,7 +10454,7 @@ try {
         const hits = []; for (const [a, b] of [['boss', 'msg'], ['boss', 'tool'], ['boss', 'bag'], ['mini', 'boss'], ['mini', 'tool'], ['mini', 'bag'], ['worn', 'labels'], ['worn', 'stick'], ['boss', 'worn'], ['boss', 'stick'], ['mini', 'worn'], ['mini', 'stick'], ['boss', 'labels'], ['mini', 'labels'], ['boss', 'status'], ['boss', 'beads'], ['boss', 'ring'], ['mini', 'ring']]) if (ov(B[a], B[b])) hits.push(a + '×' + b);
         if (ov(B.boss, B.me) || ov(B.mini, B.me)) hits.push('covers the player');
         for (const k of ['boss', 'mini', 'worn', 'stick']) { const a = B[k]; if (a && (a[0] < -1 || a[1] < -1 || a[2] > Wl + 1 || a[3] > Hl + 1)) hits.push(k + ' off screen'); }
-        const rows = new Set([...document.querySelectorAll('#bagbar .slot, #toolbar .slot')].map(e => Math.round(fx(e.getBoundingClientRect())[1]))).size, up = document.getElementById('bars-top');
+        const rows = new Set([...document.querySelectorAll('#bagbar .slot, #toolbar .slot')].filter(e => e.getClientRects().length).map(e => Math.round(fx(e.getBoundingClientRect())[1]))).size, up = document.getElementById('bars-top');
         return { hits, rows, top: [up.contains(document.getElementById('bossbar')) && 'boss', up.contains(document.getElementById('minibars')) && 'mini'].filter(Boolean).join('+'), B: Object.fromEntries(Object.entries(B).map(([k, v]) => [k, v && v.map(Math.round)])) };
       }, full);
       await c.close(); return r; };
