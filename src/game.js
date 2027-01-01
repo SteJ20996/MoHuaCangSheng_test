@@ -9015,7 +9015,7 @@
       }
       if (col.length) {
         const x = Math.min(...col.map(q => q.l)), y = Math.max(...col.map(q => q.b)) + ($('wornwrap').classList.contains('open') ? 14 : 7);
-        put(x, y, me.b > y && me.t < y + 125 ? me.l - 10 : Wl * 0.62); if (fit()) { toasts(false); return; }
+        put(x, y, me.b > y && me.t < y + Math.max(125, L(top).h) ? me.l - 10 : Wl * 0.62); if (fit()) { toasts(false); return; }
         const sk = $('tp-stick'); if (shown(sk) && shown(mb) && ov(L(mb), L(sk))) { mb.style.marginLeft = Math.round((L(sk).r + 8 - x) / z) + 'px'; if (fit()) { toasts(false); return; } mb.style.removeProperty('margin-left'); }
       }
       top.classList.remove('left');
