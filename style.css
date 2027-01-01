@@ -2524,11 +2524,11 @@ html.rot.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } h
   html.ir.sd.sd-ring:not(.rot) #hud #wornwrap.open { z-index: 6; }
   html.ir.sd.sd-ring:not(.rot) #hud #wornwrap.open::before { content: ''; position: absolute; left: -10px; right: -10px; top: -5px; bottom: -10px; background: var(--ir-line) center bottom / 100% 7px no-repeat, rgba(250,244,230,.98); border-radius: 2px; box-shadow: 0 7px 20px rgba(60,45,20,.24); z-index: -1; }
   html.ir.sd.sd-ring:not(.rot) #hud #worn { display: flex; flex-direction: row; gap: 0; width: max-content; padding: 4px 4px 5px; background: linear-gradient(rgba(28,26,23,.78) 0 2px, transparent 2px calc(100% - 2px), rgba(28,26,23,.78) calc(100% - 2px)), rgba(250,244,230,.95); box-shadow: 0 5px 14px rgba(60,45,20,.13); }
-  html.ir.sd.sd-ring:not(.rot) #hud #wornwrap.bare:not(.open) #worn { display: none; }
-  html.ir.sd.sd-ring:not(.rot) #hud #wornwrap.bare:not(.open)::before { content: '衣'; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: var(--ir-s2) center / 100% 100% no-repeat; font: 17px/1 var(--font); color: #1c1a17; }
-  html.ir.sd.sd-ring.lang-en:not(.lang-ja):not(.rot) #hud #wornwrap.bare:not(.open)::before { content: 'Worn'; width: 62px; height: 36px; background-image: var(--ir-w2); font: 14px/1 var(--ui); }
+  html.ir.sd.sd-ring:not(.rot) #hud #wornwrap.bare:not(.open) #worn:not(:has(.ask)) { display: none; }
+  html.ir.sd.sd-ring:not(.rot) #hud #wornwrap.bare:not(.open):not(:has(.ask))::before { content: '衣'; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: var(--ir-s2) center / 100% 100% no-repeat; font: 17px/1 var(--font); color: #1c1a17; }
+  html.ir.sd.sd-ring.lang-en:not(.lang-ja):not(.rot) #hud #wornwrap.bare:not(.open):not(:has(.ask))::before { content: 'Worn'; width: 62px; height: 36px; background-image: var(--ir-w2); font: 14px/1 var(--ui); }
   html.ir.sd.sd-ring:not(.rot) #hud #worn .slot.worn { flex: none; width: 50px; height: 42px; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; padding: 4px 0 0; gap: 3px; }
-  html.ir.sd.sd-ring:not(.rot) #hud #worn .slot.worn.empty { order: 1; padding: 0; opacity: .62; } html.ir.sd.sd-ring:not(.rot) #hud #wornwrap:not(.open) #worn .slot.worn.empty { display: none; }
+  html.ir.sd.sd-ring:not(.rot) #hud #worn .slot.worn.empty { order: 1; padding: 0; opacity: .62; } html.ir.sd.sd-ring:not(.rot) #hud #wornwrap:not(.open) #worn .slot.worn.empty:not(.ask) { display: none; } html.ir.sd.sd-ring:not(.rot) #hud #worn .slot.worn.empty.ask { opacity: 1; }
   html.ir.sd.sd-ring:not(.rot) #hud #worn .slot.worn:not(.empty):hover .ch { color: var(--red-2); }
   html.ir.sd.sd-ring:not(.rot) #hud #worn .slot.worn .dur { left: 6px; bottom: 0; max-width: calc(100% - 12px); }
   html.ir.sd.sd-ring:not(.rot) #hud #wornstats { display: block; margin: 9px 0 0; padding: 0 6px; border: 0; font: 13px/1.55 var(--font); } html.ir.sd.sd-ring:not(.rot) #hud #wornstats > div { display: flex; justify-content: space-between; gap: 16px; }
