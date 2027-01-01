@@ -25,8 +25,8 @@
   }
   // 每一點先算好不會變的：離血的那一筆多遠、火根在哪裡、這裡的火能長多高
   function build(G) {
-    const u = G.u, pad = G.ring ? [30, 46, 30, 26] : [14, 34, 14, 8], W = G.w / u + pad[0] + pad[2], H = G.h / u + pad[1] + pad[3], z = 1.15, w = Math.round(W * z), h = Math.round(H * z), M = { pad, W, H, w, h, n: 0, i: new Uint32Array(w * h), s: new Float32Array(w * h), d: new Float32Array(w * h), f: new Float32Array(w * h) };
-    const R = G.w / u / 2, cx = pad[0] + R, cy = pad[1] + G.h / u / 2, bw = G.w / u, bh = G.h / u; M.len = G.ring ? TAU * (R - 4) : bw; M.m = G.ring ? 3 : Math.max(1, bw * 2 / N);
+    const u = G.u, pad = G.ring ? [30, 46, 30, 26] : [14, 34, 14, 8], W = G.w / u + pad[0] + pad[2], H = G.h / u + pad[1] + pad[3], z = G.ring ? 1.15 : 1.5, w = Math.round(W * z), h = Math.round(H * z), M = { pad, W, H, w, h, n: 0, i: new Uint32Array(w * h), s: new Float32Array(w * h), d: new Float32Array(w * h), f: new Float32Array(w * h) };
+    const R = G.w / u / 2, cx = pad[0] + R, cy = pad[1] + G.h / u / 2, bw = G.w / u, bh = G.h / u; M.len = G.ring ? TAU * (R - 4) : bw; M.m = G.ring ? 3 : Math.max(1, bw * 2.9 / N);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const px = (x + 0.5) / z, py = (y + 0.5) / z; let s, d, f;
       if (G.ring) { const dx = px - cx, dy = py - cy, r = Math.hypot(dx, dy) || 1, up = -dy / r; d = r - (R - 1.5); if (d < -11) continue; let a = Math.atan2(dx, -dy); a += Math.max(0, d) / R * 0.95 * Math.sin(a); s = a / TAU; if (s < 0) s += 1; f = mix(0.5, 1, (1 + up) / 2); }   // 火往上偏：側邊的火根在下面一點
@@ -40,14 +40,14 @@
     if (!S.cv || S.cv.parentNode !== b) { S.cv = document.createElement('canvas'); S.cv.className = 'bb-fire'; b.appendChild(S.cv); S.g = S.cv.getContext('2d'); S.im = null; }
     if (S.cv.width !== M.w || S.cv.height !== M.h || !S.im) { S.cv.width = M.w; S.cv.height = M.h; S.im = S.g.createImageData(M.w, M.h); } Object.assign(S.cv.style, { left: G.x - M.pad[0] * u + 'px', top: G.y - M.pad[1] * u + 'px', width: M.W * u + 'px', height: M.H * u + 'px' });
     const D = S.im.data, T = tex(), k = S.k, t = S.t, big = clamp((k - 0.5) / 0.5, 0, 1), on = clamp(k / 0.34, 0, 1), sx = N * M.m, L = M.len, soft = 7 / L, breath = 0.5 + 0.5 * Math.sin(t * 1.5), ring = G.ring; D.fill(0);
-    const Hi = (ring ? mix(17, 34, big) : mix(13, 24, big)), v = mix(17, 30, big), gw = mix(5, 11, big) * (ring ? 1 : 0.8), ga = mix(0.3, 0.52, big) * (0.86 + 0.14 * breath);
+    const Hi = (ring ? mix(17, 34, big) : mix(11, 16.5, big)), v = mix(17, 30, big), gw = mix(5, 11, big) * (ring ? 1 : 0.8), ga = mix(0.3, 0.52, big) * (0.86 + 0.14 * breath);
     for (let n = 0; n < M.n; n++) {
       const s = M.s[n], d = M.d[n], o = d > 0 ? d : 0; let lit = smooth(S.show + soft * 0.3, S.show - soft * 0.7, s), ends = 1;
       if (ring) { if (s > 0.965) lit = Math.max(lit, 0.55 * smooth(0.965, 1, s)); else if (s < 0.035) lit *= 0.55 + 0.45 * smooth(0, 0.035, s); } else { ends = smooth(-0.005, 0.025, s) * smooth(1.005, 0.975, s); lit *= ends; }
       const ash = ring ? big * (1 - lit) : 0; if (lit + ash < 0.01) continue; const X = s * sx, H = Hi * M.f[n]; let heat = 0, a = 0;
       if (S.flame && o < H * 1.4) {
         const up = o / H, wob = (at(T, X * 0.5 + 31, o * 1.3 - t * v * 0.5) - 0.5) * 30 * up, patch = at(T, X * 0.5 + 11, t * 3 + 60), ht = at(T, X * 1.5 + wob * 1.5, t * 7 + 20 - o * 0.35), n1 = at(T, X * 1.25 + wob, o * 1.5 - t * v), n2 = at(T, X * 2.5 - wob + 97, o * 2.6 - t * v * 1.6);   // patch 哪一叢燒、ht 每一處長多高（火尖）、n1 n2 往上升的紋
-        const src = lit * mix(0.12 + 0.88 * smooth(0.3, 0.66, patch), 0.8 + 0.3 * patch, big), hh = (0.16 + 1.12 * smooth(0.18, 0.86, ht)) * (0.35 + 0.65 * src), burn = src * Math.pow(Math.max(0, 1 - up / hh), 0.85) * (1.04 - 0.5 * (1 - n1) * Math.min(1, 0.25 + up * 1.6)) + (n2 - 0.5) * 0.3 * up * src * smooth(hh * 1.3, hh * 0.75, up);
+        const src = lit * mix(0.12 + 0.88 * smooth(0.3, 0.66, patch), 0.8 + 0.3 * patch, big), hh = (0.16 + 1.12 * (ring ? smooth(0.18, 0.86, ht) : Math.pow(smooth(0.2, 0.82, ht), 1.35))) * (0.35 + 0.65 * src), burn = src * Math.pow(Math.max(0, 1 - up / hh), 0.85) * (1.04 - 0.5 * (1 - n1) * Math.min(1, 0.25 + up * 1.6)) + (n2 - 0.5) * 0.3 * up * src * smooth(hh * 1.3, hh * 0.75, up);
         const cold = ash * smooth(0.52, 0.82, patch) * 0.44 * Math.pow(Math.max(0, 1 - up / (0.1 + 0.42 * ht)), 1.2);   // 燒過的那一段：只剩貼著邊的一點餘燼
         heat = clamp(Math.max(burn, cold), 0, 1) * on; a = smooth(0.02, 0.22, heat) * (0.74 + 0.24 * smooth(0.2, 0.6, heat));
       }
