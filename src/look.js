@@ -171,10 +171,11 @@
   }
   // v0.9.229（使用者看了樣稿：「好，電腦版照這張樣稿做」，〈三百零五〉）：衣甲平常只列穿著的；滑鼠指著、手柄選到身上那幾格或整理身上時才攤開六格、身上的數、山海衣開關（#wornwrap.open）。
   //   指過去停一下才開、離開一下才收（路過不閃）；調整介面裡照平常收著的樣子挪
-  let wornT = 0, wornHover = false;
+  //   只管電腦那一種排法：手機、平板、開著「精簡」的觸控介面有自己的「衣」（#hud2-worn），一概不碰
+  let wornT = 0, wornHover = false; const deskWorn = () => { const c = html.classList; return c.contains('sd') && c.contains('sd-ring') && !c.contains('rot') && !c.contains('hud2') && !!window.matchMedia && matchMedia('(pointer: fine)').matches; };
   function wornOpen() {
     const ww = document.getElementById('wornwrap'); if (!ww) return; const b = document.body.classList;
-    const want = !html.classList.contains('layedit') && (wornHover || b.contains('padgear') || (b.contains('padequip') && !!ww.querySelector('.padcat')));
+    const want = deskWorn() && !html.classList.contains('layedit') && (wornHover || b.contains('padgear') || (b.contains('padequip') && !!ww.querySelector('.padcat')));
     if (want === ww.classList.contains('open')) return;
     const a = ww.getBoundingClientRect(), rest = ww.dataset.lay ? '0px' : ''; ww.style.margin = rest; ww.classList.toggle('open', want); if (!want) return;
     const r = ww.getBoundingClientRect(), z = parseFloat(getComputedStyle(ww).zoom) || 1, at = (p, n, max) => Math.max(14, Math.min(p, max - 14 - n));   // 左上角留在原地（挪過的照中心擺，攤開會往兩邊長），出了畫面才往回讓
@@ -186,9 +187,9 @@
     const go = (v, ms) => { aim = v; clearTimeout(wornT); wornT = setTimeout(() => { wornHover = v; wornOpen(); }, ms); }; let eat = false;
     // 看滑鼠現在指著誰，不靠進出事件：格子一秒重畫好幾回，指著的那一格被換掉時「離開」有時不來，就收不回去了
     const point = (v) => { if (v !== aim) { aim = v; go(v, v ? 90 : 220); } };
-    window.addEventListener('pointermove', (ev) => { if (ev.pointerType !== 'touch') point(ww.contains(ev.target)); }, { capture: true, passive: true }); html.addEventListener('pointerleave', () => point(false));
+    window.addEventListener('pointermove', (ev) => { if (ev.pointerType !== 'touch') point(ww.contains(ev.target)); }, { capture: true, passive: true }); html.addEventListener('pointerleave', (ev) => { if (ev.pointerType !== 'touch') point(false); });   // 手指一離開螢幕也算「離開」：不理，不然剛攤開就收回去
     // 有觸控螢幕的筆電：頭一下只攤開（不當成脫下），點別處收起
-    document.addEventListener('pointerdown', (ev) => { eat = false; if (ev.pointerType !== 'touch') return; const inn = ww.contains(ev.target); if (inn && !ww.classList.contains('open') && html.classList.contains('sd-ring')) { eat = true; go(true, 0); } else if (!inn && wornHover) go(false, 0); }, true);
+    document.addEventListener('pointerdown', (ev) => { eat = false; if (ev.pointerType !== 'touch') return; const inn = ww.contains(ev.target); if (inn && !ww.classList.contains('open') && deskWorn()) { eat = true; go(true, 0); } else if (!inn && wornHover) go(false, 0); }, true);
     for (const k of ['mousedown', 'click']) ww.addEventListener(k, (ev) => { if (eat) { ev.stopPropagation(); ev.preventDefault(); } }, true);
     if (window.MutationObserver) { const mo = new MutationObserver(wornOpen), o = { attributes: true, attributeFilter: ['class'] }; mo.observe(document.body, o); mo.observe(html, o); mo.observe(ww, { ...o, subtree: true }); }
   }
