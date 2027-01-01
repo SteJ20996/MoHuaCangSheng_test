@@ -177,7 +177,7 @@
     const ww = document.getElementById('wornwrap'); if (!ww) return; const b = document.body.classList;
     const want = deskWorn() && !html.classList.contains('layedit') && (wornHover || b.contains('padgear') || (b.contains('padequip') && !!ww.querySelector('.padcat')));
     if (want === ww.classList.contains('open')) return;
-    const a = ww.getBoundingClientRect(), rest = ww.dataset.lay ? '0px' : ''; ww.style.margin = rest; ww.classList.toggle('open', want); if (!want) return;
+    const a = ww.getBoundingClientRect(), rest = ww.dataset.lay ? '0px' : ''; ww.style.margin = rest; ww.classList.toggle('open', want); { const g = window.XIEYI && XIEYI.game; if (g) g.barsAt = 0; } if (!want) return;   // v0.9.230 命條在這一塊底下：攤開、收起時馬上跟著挪
     const r = ww.getBoundingClientRect(), z = parseFloat(getComputedStyle(ww).zoom) || 1, at = (p, n, max) => Math.max(14, Math.min(p, max - 14 - n));   // 左上角留在原地（挪過的照中心擺，攤開會往兩邊長），出了畫面才往回讓
     const dx = Math.round((at(a.left, r.width, innerWidth) - r.left) / z), dy = Math.round((at(a.top, r.height, innerHeight) - r.top) / z);
     if (dx || dy) ww.style.margin = dy + 'px 0 0 ' + dx + 'px';
