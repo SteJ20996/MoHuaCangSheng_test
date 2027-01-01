@@ -12941,7 +12941,7 @@ try {   // v0.9.210（使用者看 Steam 截圖：「這個地方重疊了」）
     await pg.close();
   }
   const bad = Object.entries(rb).filter(([, v]) => Object.keys(v.o).length || v.off || !v.hold || !v.db || !v.corner || !v.keep);
-  const big = Object.entries(rb).filter(([k]) => k.startsWith('1920x1080@100%/1 boat/')).every(([, v]) => v.lifted && v.sv);   // 1920×1080 帶一艘：船艙抬上去、小籤照露、底下那排不折行
+  const big = Object.entries(rb).filter(([k]) => k.startsWith('1920x1080@100%/1 boat/')).every(([, v]) => v.sv && v.rowTop === v.top0);   // 1920×1080 帶一艘：小籤照露、底下那排不折行（v0.9.229 右下只剩兩行矮的，船艙擺在小籤上面就夠，不必再抬到那一排上面）
   ok2('v0.9.210 (user: “these overlap here”): on a computer the boat hold no longer covers the difficulty-and-save slip in the bottom-right corner or the tool and bag rows — it sits just above the rows (which keep their usual layout: one row stays one row on 1920×1080) or, when there is no room for that, on the slip with the rows making way — and the red drowning box stacks above the hold (or beside it) without covering it, the centre prompt, or the top-right column',
     Object.keys(rb).length === 12 && !bad.length && big, bad.length || !big ? Object.fromEntries(bad.length ? bad : Object.entries(rb).filter(([k]) => k.startsWith('1920x1080@100%/1 boat/'))) : Object.keys(rb).length);
 } catch (e) { checks2.push('CRASH right-bottom stack: ' + e.message); }
