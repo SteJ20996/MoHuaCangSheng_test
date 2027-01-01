@@ -39,7 +39,7 @@
   const FOLD_GAIN = 0.9;   // 收進「⋯」要把看得出來的壓到減到原本的幾成以下才收（至少少一成：多一步操作要換到看得出來的差別）
   const O_OFF = 10;        // 算「看得出來的壓到」（score 的 o）時，伸出畫面的那一塊算幾倍：點不到，比壓到更糟
   const W_HARD = 10, W_ZONE = 3, W_OFF = 20, W_LINE = 40, W_SHIFT = 0.2, W_LIFT = 0.3, W_ROWS = 15, W_ABOVE = 30, W_MOVE = 0.5, W_REACH = 0.02, W_TIGHT = 20;   // W_REACH：小鈕伸過畫面中線、往搖桿那邊去（右手拇指搆不到）每點²
-  const HUD = ['#seal', '#worn', '#hud2-worn', '#status', '#btn-next', '#jingbeads', '#soulring', '#courlabel', '#topright .hudbtns', '#companions', '#totemswitch', '#bars-top', '#debuffs', '#hold'];   // 鈕要讓開的介面；別處加的用 FIT.hud(選擇器) 登記
+  const HUD = ['#seal', '#worn', '#hud2-worn', '#status', '#btn-next', '#jingbeads', '#soulring', '#courlabel', '#topright .hudbtns', '#companions', '#totemswitch', '#bars-top:not(.left)', '#debuffs', '#hold'];   // 鈕要讓開的介面；別處加的用 FIT.hud(選擇器) 登記。命條擺在左上時（v0.9.230）由它讓搖桿，搖桿不動：打起來鈕不能跳
   const ROWS = ['#bars', '#toolbar', '#bagbar'];   // 底下那一欄（#bottom）裡硬的幾排；「面前」（#msg）另算
   const VARS = ['--fit-stick-b', '--fit-btns-b', '--fit-more-r', '--fit-more-b', '--fit-more-tr', '--fit-more-gap', '--fit-msg-w', '--fit-msg-dx', '--fit-row-dx'];
   const CLS = ['fit-stick', 'fit-btns', 'fit-more', 'fit-gap', 'fit-msg', 'fit-row'];

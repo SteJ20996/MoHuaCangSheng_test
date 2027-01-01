@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.229';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.230';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -2444,9 +2444,9 @@
     }
     ringsAll() { const b = this.player.bosses || {}; return Object.keys(RING).every(id => b[id]); }   // 三個魂環集齊了沒（斃了修蛇、大風、封豨）
     lastBead() {         // 第四顆珠（v0.8.22 使用者定）：''灰點，三個魂環還沒集齊；ask 灰問號，集齊了；trialOn 紅問號，立極開了還沒結束；got 紅點，拿到了共工經；
-      const p = this.player, f = p.fight;   // 'fightNo blink' 閃的黑問號：沒拿共工經就去打共工本體；斃了共工 won 紅點、miss 黑叉（v0.9）。立極 v0.9.10 寫成
+      const p = this.player, f = p.fight;   // 'fightNo gong' 黑問號：沒拿共工經就去打共工本體（v0.9.230 使用者：「不需要閃爍 容易分散注意力」，原本會閃）；斃了共工 won 紅點、miss 黑叉（v0.9）。立極 v0.9.10 寫成
       if ((p.bosses || {})['共工']) return p.bosses['共工'].jing ? 'won' : 'miss';   // 斃了共工（v0.9）
-      if (f && f.id === '共工') return f.jing ? 'fightJing' : 'fightNo blink';
+      if (f && f.id === '共工') return f.jing ? 'fightJing' : 'fightNo gong';
       if (p.jingFor === '共工') return p.gongLost === 'jing' ? 'trialOn' : 'got';   // v0.8.23 使用者定：拿著共工經被擊敗，紅問號不變
       if (p.trial && p.trial.id === '共工') return 'trialOn';
       if (p.gongLost === 'none') return '';   // v0.8.23 使用者定：沒拿共工經被擊敗，只有第四顆退回小灰點，魂環、十字星與前三顆都不變（拿到共工經、開了立極就不算這一條）
@@ -2614,7 +2614,7 @@
       if (kind !== 'jing' && !this.bossArm) { this.bossArm = 1; $('bossask-yes').textContent = tr('再按一次確認', 'Press again to confirm', 'もう一度押して確認'); SFX.fail(); return; }
       this.closeBossAsk(); const p = this.player; p.inBoss[id] = true; p.trialLockT = 0;
       this.startFight(id, kind);
-      if (BOSSES[id].gong) { if (kind !== 'jing') this.toast(tr('無經而入', 'Entering without a scroll', '経なしで入る'), tr('沒拿立極卷就闖不周山：共工的命與傷害 ×' + this.gongK(false).toFixed(2) + '。第四顆珠打上閃著的黑問號；被他擊敗，這顆珠退回小灰點。', 'Storming Buzhou Mountain without the Pillar Scroll: Gonggong’s HP and damage ×' + this.gongK(false).toFixed(2) + '. The fourth bead gets a flashing black question mark; if he defeats you, it shrinks back to a small grey dot.', '立極巻を持たずに不周山へ踏み込む：共工の命と与ダメージ ×' + this.gongK(false).toFixed(2) + '。四つ目の珠に点滅する黒い？がつく。共工に敗れると、この珠は小さな灰の点に戻る。'), 10000, { warn: true }); return; }   // 共工不加層（v0.9）
+      if (BOSSES[id].gong) { if (kind !== 'jing') this.toast(tr('無經而入', 'Entering without a scroll', '経なしで入る'), tr('沒拿立極卷就闖不周山：共工的命與傷害 ×' + this.gongK(false).toFixed(2) + '。第四顆珠打上黑問號；被他擊敗，這顆珠退回小灰點。', 'Storming Buzhou Mountain without the Pillar Scroll: Gonggong’s HP and damage ×' + this.gongK(false).toFixed(2) + '. The fourth bead gets a black question mark; if he defeats you, it shrinks back to a small grey dot.', '立極巻を持たずに不周山へ踏み込む：共工の命と与ダメージ ×' + this.gongK(false).toFixed(2) + '。四つ目の珠に黒い？がつく。共工に敗れると、この珠は小さな灰の点に戻る。'), 10000, { warn: true }); return; }   // 共工不加層（v0.9）
       if (kind !== 'jing') {   // 沒拿這一隻的經（v0.8.21）：這一場加一層；斃了才永久留著
         this.courSig = ''; const now = Math.round(this.buffLayers() * BUFF_STEP * 100);
         this.toast(tr(kind === 'wrong' ? '此卷非彼卷' : '無經而入', kind === 'wrong' ? 'The wrong scroll' : 'Entering without a scroll', kind === 'wrong' ? 'この巻はあの巻にあらず' : '経なしで入る'), tr(BOSSES[id].zone + '與剩下的大魔王都 +' + now + '%（命與傷害，照最初的數值加）。第' + NTH[BEADS.indexOf(id)] + '顆珠打上了黑問號。斃了牠，這一層永久留著、珠打黑叉' + (kind === 'wrong' ? '（手上的' + JING[p.jingFor].scroll + '還在）' : '') + '；死了或認輸，這一層取消。', EN.cap(tn(BOSSES[id].zone)) + ' and the remaining great demons all get +' + now + '% (HP and damage, added to the base values). The ' + EN.nth(BEADS.indexOf(id) + 1) + ' bead gets a black question mark. Slay it and this layer stays for good and the bead gets a black cross' + (kind === 'wrong' ? ' (the ' + tn(JING[p.jingFor].scroll) + ' in your hands is kept)' : '') + '; die or yield and this layer is cancelled.', tn(BOSSES[id].zone) + 'と残りの大魔王がみな +' + now + '%（命と与ダメージ、元の数値に加算）。' + (BEADS.indexOf(id) + 1) + 'つ目の珠に黒い？がついた。倒せばこの一層はずっと残り、珠に黒い✕がつく' + (kind === 'wrong' ? '（手の' + tn(JING[p.jingFor].scroll) + 'はそのまま）' : '') + '。死ぬか降参すれば、この一層は取り消される。'), 10000, { warn: true });
@@ -8351,9 +8351,9 @@
           + '<p class="dim small">' + ((p.bosses || {})['共工'] ? 'Gonggong is slain (' + (p.bosses['共工'].jing ? 'with the Pillar Scroll' : 'without a scroll') + '). ' : this.ringsAll() ? 'Gonggong waits on Buzhou Mountain. ' : 'Gonggong (you can enter Buzhou Mountain only with all three soul rings). ') + 'If you fight him with his scroll, he is ' + pct(this.gongK(true)) + '; without it, ' + pct(this.gongK(false)) + ' (The Way to Survive explains the reckoning); of the great demons, you slew ' + solos + ' alone, +' + SOLO_BUFF[Math.min(3, solos)] + '%, added on top rather than multiplied.</p>', '<h3 id="j-feats">戦績</h3>' + (feats.length ? '<ul>' + feats.map(x => '<li>' + featJa(x.text) + '　<span class="dim">' + x.day + '日目</span></li>').join('') + '</ul>' : '<p class="dim">まだ戦績はない。大魔王を倒せば、難易度、加算、独力かどうかがここに記される。</p>')
           + '<p class="dim small">' + ((p.bosses || {})['共工'] ? '共工は倒した（' + (p.bosses['共工'].jing ? '立極巻を持って' : '経なしで') + '）。' : this.ringsAll() ? '共工が不周山で待っている：' : '共工（魂環が三つそろわないと不周山に入れない）：') + '共工の経を持って挑めば ' + pct(this.gongK(true)) + '、持たなければ ' + pct(this.gongK(false)) + '（計算は生存の道に）。そのうち独力で倒した大魔王 ' + solos + ' 体ぶんの +' + SOLO_BUFF[Math.min(3, solos)] + '% は、掛けずに別に足す。</p>') + this.teaseHtml(); }   // v0.8.23 使用者定：獨力的加成跟公式相加
       if (p.xuan) {   // 玄武的經卷與惜字亭的願（v0.8.8）
-        const sc = p.scrolls || [], BT = { '': '還沒挑戰', held: '拿著經', fightJing: '拿著經在打', won: '拿著經斃了', fightNo: '沒拿牠的經在打', 'fightNo blink': '沒拿經在打', miss: '沒拿經斃了', ask: '三個魂環集齊了', trialOn: '立極還沒過', got: '拿著立極卷' };   // 後四個是第四顆珠（v0.9 補）
-        const BT_EN = { '': 'not yet challenged', held: 'scroll in hand', fightJing: 'fighting with the scroll', won: 'slain with the scroll', fightNo: 'fighting without its scroll', 'fightNo blink': 'fighting without the scroll', miss: 'slain without the scroll', ask: 'all three soul rings gathered', trialOn: 'Pillar trial not yet passed', got: 'Pillar Scroll in hand' };   // v0.9.84 英文
-        const BT_JA = { '': '（まだ挑んでいない）', held: '（経を持っている）', fightJing: '（経を持って戦っている）', won: '（経を持って倒した）', fightNo: '（その経なしで戦っている）', 'fightNo blink': '（経なしで戦っている）', miss: '（経なしで倒した）', ask: '（魂環が三つそろった）', trialOn: '（立極はまだ）', got: '（立極巻を持っている）' };   // v0.9.97 日文
+        const sc = p.scrolls || [], BT = { '': '還沒挑戰', held: '拿著經', fightJing: '拿著經在打', won: '拿著經斃了', fightNo: '沒拿牠的經在打', 'fightNo gong': '沒拿經在打', miss: '沒拿經斃了', ask: '三個魂環集齊了', trialOn: '立極還沒過', got: '拿著立極卷' };   // 後四個是第四顆珠（v0.9 補）
+        const BT_EN = { '': 'not yet challenged', held: 'scroll in hand', fightJing: 'fighting with the scroll', won: 'slain with the scroll', fightNo: 'fighting without its scroll', 'fightNo gong': 'fighting without the scroll', miss: 'slain without the scroll', ask: 'all three soul rings gathered', trialOn: 'Pillar trial not yet passed', got: 'Pillar Scroll in hand' };   // v0.9.84 英文
+        const BT_JA = { '': '（まだ挑んでいない）', held: '（経を持っている）', fightJing: '（経を持って戦っている）', won: '（経を持って倒した）', fightNo: '（その経なしで戦っている）', 'fightNo gong': '（経なしで戦っている）', miss: '（経なしで倒した）', ask: '（魂環が三つそろった）', trialOn: '（立極はまだ）', got: '（立極巻を持っている）' };   // v0.9.97 日文
         h += tr('<h3>經卷</h3><p class="dim small">四顆珠：' + BEADS.map(id => id + BT[this.beadOf(id)]).join('、') + (this.missCount() ? '；玄武的試煉，影子 +' + Math.round(this.missCount() * TRIAL_STEP * 100) + '%，六成的隨你打，九成的大魔王一卷最多試 ' + TRIAL_TRIES_BOSS + ' 回、共工 ' + TRIAL_TRIES + ' 回' : '') + (p.puppet ? '；錯過 ' + p.puppet + ' 卷' : '') + (p.jingOld ? '；玄武出來之前斃的大魔王，那一卷不算錯過' : '') + '。</p>', '<h3>Scrolls</h3><p class="dim small">The four beads: ' + BEADS.map(id => tn(id) + ', ' + BT_EN[this.beadOf(id)]).join('; ') + (this.missCount() ? '. In the Black Tortoise’s trials the shadows are +' + Math.round(this.missCount() * TRIAL_STEP * 100) + '%: fight the 60% shadows as often as you like; the 90% ones allow at most ' + TRIAL_TRIES_BOSS + ' tries per scroll for a great demon and ' + TRIAL_TRIES + ' for Gonggong' : '') + (p.puppet ? '; ' + EN.pl(p.puppet, 'scroll') + ' missed' : '') + (p.jingOld ? '; great demons slain before the Black Tortoise appeared don’t count as missed scrolls' : '') + '.</p>', '<h3>経巻</h3><p class="dim small">四つの珠：' + BEADS.map(id => tn(id) + BT_JA[this.beadOf(id)]).join('、') + (this.missCount() ? '。玄武の試練の影は +' + Math.round(this.missCount() * TRIAL_STEP * 100) + '%、六割のものは何度でも、九割のものは大魔王の巻で一巻につき最大 ' + TRIAL_TRIES_BOSS + ' 回、共工は ' + TRIAL_TRIES + ' 回' : '') + (p.puppet ? '。逃した巻 ' + p.puppet + ' 巻' : '') + (p.jingOld ? '。玄武が現れる前に倒した大魔王の巻は、逃したことにならない' : '') + '。</p>');
         if (this.xuanLayers()) h += tr('<p class="small">玄甲 ' + this.xuanLayers() + ' 層（' + Object.keys(p.xuanjia).filter(id => RING[id]).map(id => JING[id] ? JING[id].shade : id).join('、') + '）：罩在衣甲外，震、窒、心、溺、灼各減 ' + Math.round(this.xuanLayers() * XUAN_STEP * 100) + '%。</p>', '<p class="small">Black Shell, ' + EN.pl(this.xuanLayers(), 'layer') + ' (' + Object.keys(p.xuanjia).filter(id => RING[id]).map(id => JING[id] ? tn(JING[id].shade) : tn(id)).join(', ') + '): worn over your clothes and armour, it cuts quake, choke, dread, drowning and burn damage by ' + Math.round(this.xuanLayers() * XUAN_STEP * 100) + '% each.</p>', '<p class="small">玄甲 ' + this.xuanLayers() + ' 層（' + Object.keys(p.xuanjia).filter(id => RING[id]).map(id => JING[id] ? tn(JING[id].shade) : tn(id)).join('、') + '）：衣甲の上にまとい、震、窒、心、溺、灼がそれぞれ ' + Math.round(this.xuanLayers() * XUAN_STEP * 100) + '% 減る。</p>');   // v0.8.34
         const last = {}; for (const x of sc) last[x.id] = x;   // 同一隻取過幾回，只列最後一回（v0.8.10）
@@ -8905,8 +8905,8 @@
         + '<div title="' + tr('打出去的傷害（兵器另算）', 'Damage you deal (on top of the weapon)', '与えるダメージ（武器とは別）') + '"><span>' + tr('出手', 'Damage dealt', '与えるダメージ') + '</span><b>' + Math.round(this.dmgMult() * 100) + '%</b></div>'
         + '<div title="' + tr('山海衣的獸紋顯了，打蟲獸多吃六成七', 'With the Raiment’s beast patterns showing, beasts take 67% more', '山海衣の獣紋が出ていれば、虫獣へのダメージが六割七分増える') + '"><span>' + tr('打獸（山海衣）', 'Vs. beasts (Raiment)', '獣へ（山海衣）') + '</span><b>' + (on ? 167 : 100) + '%</b></div>');
     }
-    // v0.9.143（整體糾察）命條的位置：平常兩條都在 #bottom 裡、提示那行上面（#bars，照囊有幾行往上疊）；那樣會蓋到人（囊排成好幾行的平板、矮的手機）或壓到五條、衣甲、觸控的搖桿與鈕時，
-    // 先把大魔王那條挪到上面（#bars-top，狀態列與經珠底下、夾在五條與魂環之間），還不行就連小魔王的一起挪。有命條時每 0.4 息量一次（換了視窗大小、囊多了一行都跟著）；
+    // 命條的位置（v0.9.230 使用者：「這樣的血條請放到山海衣下面 放介面最底下容易擋著物資頁面」）：大魔王、小魔王的都放在左上、衣甲與山海衣開關那一塊底下（#bars-top.left），由上往下疊，囊有幾排都碰不到；
+    // 手機矮，放在最上面、紅印右邊（五條底下就是人的左邊，會擋住打過來的那一側）。左邊擺不下（最小的手機、玩家把衣甲挪走了）才退到正上方（狀態列與經珠底下、夾在五條與魂環之間），再不行才回提示那行上面（#bars，v0.9.143 原本的位置）。有命條時每 0.4 息量一次（換了視窗大小、衣甲攤開都跟著）；
     // 量的是版面的座標，手機直拿轉成橫向（html.rot）時把螢幕座標轉回去
     placeNext() {   // v0.9.147「下一步」鈕放在正上方、狀態列底下（狀態列靠右、字長時橫過正中）；toasts 跟著往下讓。用 offset 算，手機轉橫（html.rot）也照轉之前的座標
       const now = performance.now(); if (this.nextAt && now - this.nextAt < 400) return; this.nextAt = now;
@@ -8985,8 +8985,9 @@
     }
     placeBars(force) {
       const flow = $('bars'), top = $('bars-top'), msg = $('msg'), bb = $('bossbar'), mb = $('minibars'), cv = $('world'); if (!flow || !top || !msg || !bb || !mb || !cv) return;
-      const toFlow = () => { if (bb.parentNode !== flow) flow.insertBefore(bb, flow.firstChild); if (mb.parentNode !== flow) flow.appendChild(mb); };   // #bars 是 column-reverse：大魔王那條最靠提示
-      if (bb.classList.contains('hidden') && !mb.firstElementChild) { toFlow(); this.barsAt = 0; document.documentElement.style.removeProperty('--toasts-top'); return; }
+      const tight = (on) => document.documentElement.classList.toggle('bars-b', !!on);   // 手機上大魔王的命條露著時收起「下一步」（試煉也是；v0.9.227 起打本體時本來就收）
+      const toFlow = () => { top.classList.remove('left'); mb.style.removeProperty('margin-left'); if (bb.parentNode !== flow) flow.insertBefore(bb, flow.firstChild); if (mb.parentNode !== flow) flow.appendChild(mb); };   // #bars 是 column-reverse：大魔王那條最靠提示
+      if (bb.classList.contains('hidden') && !mb.firstElementChild) { toFlow(); tight(false); this.barsAt = 0; document.documentElement.style.removeProperty('--toasts-top'); return; }
       const now = performance.now(); if (!force && this.barsAt && now - this.barsAt < 400) return; this.barsAt = now;
       const rot = document.documentElement.classList.contains('rot'), W = window.innerWidth, Wl = rot ? window.innerHeight : W, R = this.renderer, v = R && R.view, p = this.player;
       const L = (el) => { const b = el.getBoundingClientRect(); return rot ? { l: b.top, t: W - b.right, r: b.bottom, b: W - b.left, w: b.height, h: b.width } : { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
@@ -9000,11 +9001,29 @@
       // 上面那一塊：狀態列與經珠底下；左邊不碰五條（連底下的數字）、右邊不碰魂環，兩邊取寬的那一邊對稱留空；手機上這一塊另縮 .68，top 與寬都照它換算
       const ring = $('soulring'), rm = shown(ring) ? Wl - L(ring).l : 0; let y0 = 0; for (const id of ['status', 'jingbeads', 'btn-next']) { const el = $(id); if (shown(el)) y0 = Math.max(y0, L(el).b); }   // v0.9.147 連「下一步」鈕
       const z = parseFloat(getComputedStyle(top).zoom) || 1;
-      top.style.setProperty('--bars-top', Math.round((y0 + 6) / z) + 'px'); top.style.setProperty('--bars-w', Math.max(120, Math.floor((Wl - 2 * Math.max(lm, rm) - 12) / z)) + 'px');
       const toasts = (on) => { if (on) document.documentElement.style.setProperty('--toasts-top', Math.round(L(top).b + 8) + 'px'); else document.documentElement.style.removeProperty('--toasts-top'); };   // v0.9.148（審查④）命條挪到正上方時，訊息排在它底下（不然蓋住第一則）
+      const small = !!$('tp-stick') && shown($('tp-stick')) && Math.min(Wl, rot ? W : window.innerHeight) <= 500; tight(small && !bb.classList.contains('hidden'));
+      const rows = [...document.querySelectorAll('#bottom > .rowline > *')].concat([msg, $('btn-next'), $('status'), $('companions'), $('debuffs'), $('hold'), $('flipbar')]).filter(shown).map(L).filter(q => q.w > 1 && q.h > 1), free = (el) => clear(el) && !(shown(el) && rows.some(o => ov(L(el), o))), Hl = rot ? W : window.innerHeight;
+      // 一、左上：衣甲那一塊（攤開時是整塊）與五條的底下，左邊對齊；跟人同幾排時右邊不碰人
+      const box = (q) => q && { l: q.left, t: q.top, r: q.right, b: q.bottom }, ww = box(this.hudBox('#wornwrap')), vb = box(this.hudBox('#vitals .bar', true)), ts = box(this.hudBox('#totemswitch')), col = [ww, vb, ts].filter(q => q && q.w !== 0 && q.l < Wl * 0.4 && q.t < Hl * 0.5);
+      top.appendChild(bb); top.appendChild(mb); mb.style.removeProperty('margin-left');
+      const put = (x, y, r) => { top.classList.add('left'); top.style.setProperty('--bars-left', Math.round(x / z) + 'px'); top.style.setProperty('--bars-top', Math.round(y / z) + 'px'); top.style.setProperty('--bars-w', Math.max(120, Math.floor((r - x) / z)) + 'px'); };
+      const fit = () => free(bb) && free(mb) && L(top).b < Hl - 4 && (!shown(bb) || L(bb).w >= Math.min(200, Wl * 0.35));
+      if (vb && small) {   // 手機矮，五條底下就是人的左邊、搖桿上面，打起來擋住那一側：改放在最上面、紅印與五條的右邊
+        const sl = $('seal'), q = shown(sl) ? L(sl) : vb, x = Math.max(q.r, vb.r) + 8, y = Math.max(4, Math.min(q.t, vb.t)), lim = rows.filter(o => o.l > x + 40 && o.t < y + 46 && o.b > y).map(o => o.l);
+        put(x, y, Math.min(Wl - 8, ...lim) - 8); if (fit()) { toasts(true); return; }
+      }
+      if (col.length) {
+        const x = Math.min(...col.map(q => q.l)), y = Math.max(...col.map(q => q.b)) + ($('wornwrap').classList.contains('open') ? 14 : 7);
+        put(x, y, me.b > y && me.t < y + 125 ? me.l - 10 : Wl * 0.62); if (fit()) { toasts(false); return; }
+        const sk = $('tp-stick'); if (shown(sk) && shown(mb) && ov(L(mb), L(sk))) { mb.style.marginLeft = Math.round((L(sk).r + 8 - x) / z) + 'px'; if (fit()) { toasts(false); return; } mb.style.removeProperty('margin-left'); }
+      }
+      top.classList.remove('left');
+      // 二、正上方；三、提示那行上面
+      const mid = () => { top.style.setProperty('--bars-top', Math.round((y0 + 6) / z) + 'px'); top.style.setProperty('--bars-w', Math.max(120, Math.floor((Wl - 2 * Math.max(lm, rm) - 12) / z)) + 'px'); };
+      mid(); if (free(bb) && free(mb)) { toasts(true); return; }
       toFlow(); if (clear(bb) && clear(mb)) { toasts(false); return; }
-      top.appendChild(bb); if (clear(mb)) { toasts(true); return; }
-      top.appendChild(mb); toasts(true);
+      top.appendChild(bb); top.appendChild(mb); toasts(true);
     }
     miniBars() {         // 小魔王的命條（v0.8.21 使用者定）：蜃、鑿齒、蠱雕一隻一條，比大魔王的短三分之一；二十格內的才列，最多三條；斃了歸零停五秒
       const p = this.player, now = performance.now(), box = $('minibars'); if (!box) return;
@@ -9115,14 +9134,14 @@
         ring.title = '魂環（斃大魔王的戰利品）：' + ['修蛇', '大風', '封豨'].map(id => { const [, n, g, learn] = RING[id]; return n + '（' + (bs[id] ? (BOSSES[id] ? BOSSES[id].feat : '斃了' + id) : '還沒斃' + id) + '；' + g + (p[learn] ? '已求教，十字星' : '未求教') + '）'; }).join('、') + '。斃了那一隻，那一分上色；求教過同一屬性的神獸，那一分正中多一顆十字星。內圈金色是膽氣，滿一圈升一重。';
         if (EN.ja) ring.title = '魂環（大魔王を倒した戦利品）：' + ['修蛇', '大風', '封豨'].map(id => { const [, n, g, learn] = RING[id]; return tn(n) + '（' + (bs[id] ? tn(BOSSES[id] ? BOSSES[id].feat : id) : tn(id) + 'はまだ倒していない') + '；' + tn(g) + (p[learn] ? 'に教わった、十字の星' : 'にはまだ教わっていない') + '）'; }).join('、') + '。倒せばその三分の一に色がつき、同じ属性の神獣に教えを乞えばその真ん中に十字の星が一つ増える。内側の金の輪は胆力で、一周満ちると一段上がる。';
         else if (EN.on) ring.title = 'Soul ring (spoils of the great demons): ' + ['修蛇', '大風', '封豨'].map(id => { const [, n, g, learn] = RING[id]; return tn(n) + ' (' + (bs[id] ? tn(BOSSES[id] ? BOSSES[id].feat : id) : tn(id) + ' not yet defeated') + '; ' + tn(g) + (p[learn] ? ' taught you: cross-star' : ' not yet asked') + ')'; }).join(', ') + '. Defeat one and its third takes colour; learn from the guardian of the same element and a cross-star appears in its middle. The gold inner ring is courage: a full ring raises you a tier.';
-        const BEAD_TEXT = { '': '還沒挑戰', held: '拿著經、還沒打', fightJing: '拿著經在打', won: '拿著經斃了', fightNo: '沒拿牠的經在打', miss: '沒拿經斃了（黑叉）', ask: '三個魂環集齊了，立極還沒開', trialOn: '立極開了，還沒結束', got: '拿到了共工經', 'fightNo blink': '沒拿共工經就在打共工' };   // v0.8.21 使用者定：四顆珠照魔王排；v0.8.22 第四顆是立極（共工那一卷）與共工
+        const BEAD_TEXT = { '': '還沒挑戰', held: '拿著經、還沒打', fightJing: '拿著經在打', won: '拿著經斃了', fightNo: '沒拿牠的經在打', miss: '沒拿經斃了（黑叉）', ask: '三個魂環集齊了，立極還沒開', trialOn: '立極開了，還沒結束', got: '拿到了共工經', 'fightNo gong': '沒拿共工經就在打共工' };   // v0.8.21 使用者定：四顆珠照魔王排；v0.8.22 第四顆是立極（共工那一卷）與共工
         $('jingbeads').querySelectorAll('i').forEach((b, i) => { b.className = this.beadOf(BEADS[i]) || 'none'; });
         { const xb = $('jingbeads'), merged = !!bs['共工'], st = BEADS.map(id => this.beadOf(id)), all = st.every(v => v === 'won');   // 四珠合玄（v0.9.19 使用者定）：斃了共工，四顆珠合成一個「玄」字——四顆都是拿著經斃的是朱紅，服了是金，其餘是墨
           xb.classList.toggle('merged', merged); xb.classList.toggle('xred', merged && all && !p.gold); xb.classList.toggle('xgold', merged && !!p.gold); }
         $('jingbeads').title = (bs['共工'] ? '四顆珠合成了一個「玄」字（斃了共工）：' + BEADS.map(id => id + '（' + (BEAD_TEXT[this.beadOf(id)] || '還沒挑戰') + '）').join('、') + '。四顆都拿著經斃的是朱紅，「服了？服了！」是金，其餘是墨。' : '四顆珠，從左到右：' + BEADS.map(id => id + '（' + (BEAD_TEXT[this.beadOf(id)] || '還沒挑戰') + '）').join('、') + '。前三顆：淡字是還沒挑戰，紅圈是拿著經，紅問號是拿著經在打，紅底白字是拿著經斃了；黑問號是沒拿牠的經在打，黑叉是沒拿經斃了。第四顆是共工：三個魂環集齊了是灰問號。' + (this.buffLayers() ? '大魔王現在 +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%。' : ''));
-        if (EN.ja) { const BEAD_JA = { '': 'まだ挑んでいない', held: '経を持っている、まだ戦っていない', fightJing: '経を持って戦っている', won: '経を持って倒した', fightNo: '経を持たずに戦っている', miss: '経を持たずに倒した（黒い✕）', ask: '魂環が三つそろった、立極の試練はまだ', trialOn: '立極の試練の最中', got: '立極巻を得た', 'fightNo blink': '立極巻を持たずに共工と戦っている' };
+        if (EN.ja) { const BEAD_JA = { '': 'まだ挑んでいない', held: '経を持っている、まだ戦っていない', fightJing: '経を持って戦っている', won: '経を持って倒した', fightNo: '経を持たずに戦っている', miss: '経を持たずに倒した（黒い✕）', ask: '魂環が三つそろった、立極の試練はまだ', trialOn: '立極の試練の最中', got: '立極巻を得た', 'fightNo gong': '立極巻を持たずに共工と戦っている' };
           $('jingbeads').title = (bs['共工'] ? '四つの珠が合わさって「玄」の字になった（共工を倒した）：' : '四つの珠、左から：') + BEADS.map(id => tn(id) + '（' + (BEAD_JA[this.beadOf(id)] || 'まだ挑んでいない') + '）').join('、') + (bs['共工'] ? '。四つとも経を持って倒せば朱、「参った？参った！」は金、ほかは墨。' : '。前の三つ：薄い字はまだ挑んでいない、赤い輪は経を持っている、赤い？は経を持って戦っている、赤地に白い字は経を持って倒した；黒い？は経を持たずに戦っている、黒い✕は経を持たずに倒した。四つ目は共工：魂環が三つそろうと灰色の？になる。' + (this.buffLayers() ? '大魔王はいま +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%。' : '')); }
-        else if (EN.on) { const BEAD_EN = { '': 'not yet challenged', held: 'holding its scroll, not yet fought', fightJing: 'fighting it with its scroll', won: 'defeated with its scroll', fightNo: 'fighting it without its scroll', miss: 'defeated without its scroll (black cross)', ask: 'three soul rings gathered; the Pillar trial not yet begun', trialOn: 'Pillar trial under way', got: 'Pillar Scroll obtained', 'fightNo blink': 'fighting Gonggong without the Pillar Scroll' };
+        else if (EN.on) { const BEAD_EN = { '': 'not yet challenged', held: 'holding its scroll, not yet fought', fightJing: 'fighting it with its scroll', won: 'defeated with its scroll', fightNo: 'fighting it without its scroll', miss: 'defeated without its scroll (black cross)', ask: 'three soul rings gathered; the Pillar trial not yet begun', trialOn: 'Pillar trial under way', got: 'Pillar Scroll obtained', 'fightNo gong': 'fighting Gonggong without the Pillar Scroll' };
           $('jingbeads').title = (bs['共工'] ? 'The four beads have merged into the character 玄 (Gonggong defeated): ' : 'Four beads, left to right: ') + BEADS.map(id => tn(id) + ' (' + (BEAD_EN[this.beadOf(id)] || 'not yet challenged') + ')').join(', ') + (bs['共工'] ? '. Vermilion if all four fell with their scrolls, gold for “Convinced? Convinced!”, ink otherwise.' : '. Pale character: not yet challenged; red ring: holding its scroll; red question mark: fighting with its scroll; white on red: defeated with its scroll; black question mark: fighting without its scroll; black cross: defeated without it. The fourth is Gonggong: a grey question mark once all three soul rings are gathered.' + (this.buffLayers() ? ' The great demons are now +' + Math.round(this.buffLayers() * BUFF_STEP * 100) + '%.' : '')); }
         $('courlabel').textContent = (this.test ? tr('膽氣 · ∞', 'Courage · ∞', '胆力 · ∞') : lv === 0 ? tr('膽氣 · 初', 'Courage · untried', '胆力 · 初') : tr('膽氣 · 第 ' + lv + ' 重', 'Courage · tier ' + lv, '胆力 · ' + lv + ' 段')) + (this.totemOn() ? tr(' · 山海衣', ' · Raiment', ' · 山海衣') : '');
         const dec = $('courdecay');

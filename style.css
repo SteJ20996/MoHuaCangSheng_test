@@ -99,8 +99,6 @@ small, sup { font-size: max(13px, .83em); }   /* v0.9.181 使用者定：所有�
 #jingbeads i.fightNo::before, #jingbeads i.fightJing::before, #jingbeads i.trialOn::before { content: '?'; position: absolute; inset: 0; color: var(--paper); font: bold 13px/11px sans-serif; text-align: center; }
 #jingbeads i.ask { border: none; box-shadow: none; background: none; }   /* 第四顆（v0.8.22）：三個魂環集齊了，灰問號 */
 #jingbeads i.ask::before { content: '?'; position: absolute; inset: 0; color: #9a958c; font: bold 15px/16px sans-serif; text-align: center; }
-#jingbeads i.blink { animation: bead-blink 1s steps(2, jump-none) infinite; }   /* 沒拿共工經去打共工：黑問號一閃一閃 */
-@keyframes bead-blink { 0% { opacity: 1; } 100% { opacity: .25; } }
 /* 右下的減益框（v0.8.2 先放溺水）：紅框一閃一閃 */
 #debuffs { position: absolute; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(260px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 14px; background: rgba(239,229,207,.92); border: 2px solid var(--red); border-radius: 6px; color: var(--red); font-family: var(--font); animation: low-flash 1s infinite; z-index: 3; }
 #debuffs b { font: 30px/1 var(--font); }
@@ -132,6 +130,7 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 #bars { display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; pointer-events: none; }   /* v0.9.143 兩種命條收進 #bottom、在提示那行上面（照 #bottom 的高往上疊，不再固定離底 168 點）：大魔王那條最靠提示，小魔王的疊在上面 */
 #bars:not(:has(> :not(.hidden):not(:empty))) { display: none; }   /* 兩種都沒有時不佔那一格的間距 */
 #bars-top { position: absolute; left: 50%; top: var(--bars-top, 60px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 3; pointer-events: none; }   /* v0.9.143 命條在提示上面會蓋到人（囊排成好幾行、矮的手機）時，game.js 的 placeBars() 挪到這裡：狀態列與經珠底下，大魔王在上 */
+#bars-top.left { left: var(--bars-left, 18px); transform: none; align-items: flex-start; } #bars-top.left #bossbar { max-width: var(--bars-w, 9999px); } #bars-top.left #minibars { flex-direction: column; }   /* v0.9.230 平常在左上、衣甲底下（使用者：「這樣的血條請放到山海衣下面」） */
 #bars-top:empty { display: none; }
 #bars-top #bossbar { max-width: calc(var(--bars-w, 9999px) - 28px); } #bars-top #minibars { max-width: var(--bars-w, 9999px); }   /* 夾在五條與魂環之間（寬由 placeBars() 量；28 是左右內距加框） */
 #minibars:empty { display: none; }
@@ -498,7 +497,7 @@ ul.recap-boss { margin: 8px 0 0; padding-left: 20px; font-size: 14px; } ul.recap
 #xfer-note { min-height: 1.4em; color: var(--red-2); }
 
 /* v0.9.4 停著時（暫停、開著任何介面）HUD 上一閃一閃的也停 */
-body.halted .bar, body.halted #jingbeads i, body.halted #bossbar, body.halted #bossbar #bossbar-mode, body.halted .knocktext { animation-play-state: paused; }
+body.halted .bar, body.halted #bossbar, body.halted #bossbar #bossbar-mode, body.halted .knocktext { animation-play-state: paused; }
 /* 農書與教程（v0.9.19） */
 #nong-body { max-height: max(8em, calc(calc(100 * var(--vh)) - 260px * var(--fs, 1))); overflow: auto; }
 #nong-body ul { padding-left: 1em; } #nong-body li { margin: 5px 0; }
@@ -1024,7 +1023,7 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   #bottom .rowline { zoom: .8; }   /* v0.9.138 使用者：「手機版裡面這些物品按鈕再小20%」——具欄、囊的格子（.58 × .8），上面那行提示的字不跟著縮 */
   #bagbar { max-width: none; }   /* v0.9.185 囊那一排不設 860 點的上限：手機上縮到 .464，860 點只剩約 399 點寬，英文的 food、items 比「食」「物」寬，一超過就折成兩行、整排往上頂到搖桿與右下的鈕；放寬了照畫面寬才折 */
   #bottom #bars { zoom: 1.35; }   /* v0.9.143 命條收進 #bottom 後跟著縮 .58，字太小：放回到約 .78 */
-  #bars-top { zoom: .68; }   /* 挪到上面時不在 #bottom 裡：照這個縮，左邊不碰五條、右邊不碰魂環 */
+  #bars-top { zoom: .68; } #bars-top.left #bossbar { width: 560px; }   /* 左上：寬到命數那一行不折，右邊碰到人以前就停（--bars-w） *//* 挪到上面時不在 #bottom 裡：照這個縮，左邊不碰五條、右邊不碰魂環 */
   #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
   #toasts { zoom: .7; }
   /* v0.9.181 起始頁的面板不再縮到八成（字不低於 13 點；手機上本來就要捲）；只把標題那塊（大字與畫）收小，橫拿的手機「落筆」照舊在第一屏 */
@@ -1046,7 +1045,7 @@ html.rot body { position: fixed; top: 0; left: 0; width: 100vh; height: 100vw; t
   html.rot #bottom .rowline { zoom: .8; }   /* v0.9.138 同上 */
   html.rot #bagbar { max-width: none; }   /* v0.9.185 同上 */
   html.rot #bottom #bars { zoom: 1.35; }   /* v0.9.143 同上 */
-  html.rot #bars-top { zoom: .68; }
+  html.rot #bars-top { zoom: .68; } html.rot #bars-top.left #bossbar { width: 560px; }
   html.rot #totemswitch { zoom: .88; left: auto; right: calc((12px + env(safe-area-inset-right, 0px)) / .88); bottom: auto; top: calc((184px + env(safe-area-inset-top, 0px)) / .88); font-size: 11px; }
   html.rot #toasts { zoom: .7; }
   html.rot #start .title-head { zoom: .7; }
@@ -1194,7 +1193,7 @@ html.rot #btn-next { font-size: 12px; padding: 1px 10px; } html.rot #btn-next kb
   html:not(.rot) #wornstats, html:not(.rot) #totemswitch { display: none; }
   html:not(.rot) #pause-totem-row { display: flex; }
   html:not(.rot) #bottom { zoom: .5; bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
-  html:not(.rot) #bars-top { zoom: .5; }
+  html:not(.rot) #bars-top { zoom: .5; } html:not(.rot) #bars-top.left #bossbar { width: 720px; }
   html:not(.rot) #toasts { zoom: .5; top: calc(var(--toasts-top, calc(var(--next-top, 34px) + 22px)) / .5); }
   html:not(.rot) #achpops { zoom: .5; top: auto; bottom: calc((100px + env(safe-area-inset-bottom, 0px)) / .5); right: calc((10px + env(safe-area-inset-right, 0px)) / .5); }
   html:not(.rot) #debuffs { zoom: .5; bottom: calc((160px + env(safe-area-inset-bottom, 0px)) / .5); right: calc((10px + env(safe-area-inset-right, 0px)) / .5); }
@@ -1680,6 +1679,8 @@ html.rot #status { max-width: calc(100 * var(--vw) - 90px); } html.rot.lang-en #
 /* v0.9.181 最矮的手機（320 高）：魔王與小魔王命條那一行字 13 點會折成兩行、條變高壓到人——一行為限，放不下的尾巴用「…」（命的數字在最前面，照舊看得到） */
 @media (max-height: 335px) { #bossbar .bb-head, #minibars .bb-head { white-space: nowrap; } #bossbar #bossbar-note, #minibars .bb-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
 @media (max-width: 335px) { html.rot #bossbar .bb-head, html.rot #minibars .bb-head { white-space: nowrap; } html.rot #bossbar #bossbar-note, html.rot #minibars .bb-head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } }
+html.bars-b #btn-next { display: none; }
+#hud #bars-top.left #bossbar #bossbar-note { white-space: normal; }   /* v0.9.230 在左上有空位：最小的手機上命數那一行折成兩行，不吃掉還剩幾息 */
 /* v0.9.182 照畫面排觸控鈕（src/fit.js）：量到相壓才加這幾個 class 與變數（版面上的點數）；玩家在調整介面挪過的那一顆是行內樣式，照玩家的 */
 html.fit-stick #touchpad #tp-stick { bottom: var(--fit-stick-b); }
 html.fit-btns #touchpad #tp-btns { bottom: var(--fit-btns-b); }
@@ -2005,7 +2006,7 @@ html.sd-start #savepanel > .panel, html.sd-start :is(#achpanel, #lhbpanel, #help
 
 /* —— 三、介面照視窗高度放大（滑鼠鍵盤的電腦；--hudz 由 look.js 照高度算，830 點以上才放大、最多 1.3 倍） —— */
 @media (pointer: fine) {
-  html.sd:not(.rot) :is(#seal, #vitals, #wornwrap, #totemswitch, #hold, #debuffs, #companions, #jingbeads, #soulring, #courlabel, #courdecay, #topright .hudbtns) { zoom: var(--hudz, 1); }
+  html.sd:not(.rot) :is(#seal, #vitals, #wornwrap, #totemswitch, #hold, #debuffs, #companions, #jingbeads, #soulring, #courlabel, #courdecay, #bars-top, #topright .hudbtns) { zoom: var(--hudz, 1); }
   html.sd:not(.rot) #bottom { zoom: var(--hudzb, 1); }
   html.sd:not(.rot) #status { font-size: calc(16px * var(--hudz, 1)); padding: calc(6px * var(--hudz, 1)) calc(12px * var(--hudz, 1)); }
   html.sd:not(.rot) #status b { font-size: calc(20px * var(--hudz, 1)); }
@@ -2424,20 +2425,20 @@ html.ir #hud #topright #minimap { border: 0; box-shadow: none; }
 html.ir #hud #topright #soulring::before { background: rgba(28,26,23,.34); -webkit-mask: var(--ir-soul) center / 100% 100% no-repeat; mask: var(--ir-soul) center / 100% 100% no-repeat; }
 html.ir #hud #topright #soulring::after { -webkit-mask: var(--ir-soul) center / 100% 100% no-repeat; mask: var(--ir-soul) center / 100% 100% no-repeat; }
 /* 經珠：一條線穿四顆，照小地圖外圈的弧度掛著（頭尾兩顆低一點）；珠裡寫那隻大魔王的字——還沒挑戰是淡的（描紅），紅圈是拿著經，朱地白字是拿著經斃了，黑叉是沒拿經斃了；打到一半照舊是問號（v0.8.21 使用者定的六種，意思不變） */
-html.ir #hud #topright #jingbeads { --bd: 26px; --arc: 7px; width: 202px; padding: 0; border: 0; }
+html.ir #hud #topright #jingbeads { --bd: 26px; --bf: 15px; --arc: 7px; width: 202px; padding: 0; border: 0; }
 html.ir #hud #topright #jingbeads .pill { position: relative; gap: 7px; padding: 2px 15px var(--arc); background: none; border: 0; border-radius: 0; box-shadow: none; }
 html.ir #hud #topright #jingbeads:not(.merged) .pill::before { content: ''; position: absolute; left: 0; right: 0; top: 2px; bottom: 0; background: var(--ir-string) center / 100% 100% no-repeat; }
 html.ir #hud #topright #jingbeads:not(.merged) i { width: var(--bd); height: var(--bd); border: 0; box-shadow: none; background: var(--ir-bd0) center / 100% 100% no-repeat; display: flex; align-items: center; justify-content: center; }
 html.ir #hud #topright #jingbeads i:nth-of-type(1), html.ir #hud #topright #jingbeads i:nth-of-type(4) { top: var(--arc); } html.ir #hud #topright #jingbeads i:last-child { margin-left: 20px; }
-html.ir #hud #topright #jingbeads i:is(.none, .held, .won, .got, .last)::before { position: static; width: auto; transform: none; background: none; font: 15px/1 var(--font); color: #8f846c; content: '豨'; }
+html.ir #hud #topright #jingbeads i:is(.none, .held, .won, .got, .last)::before { position: static; width: auto; transform: none; background: none; font: var(--bf)/1 var(--font); color: #8f846c; content: '豨'; }
 html.ir #hud #topright #jingbeads i:nth-of-type(2):is(.none, .held, .won)::before { content: '風'; } html.hans.ir #hud #topright #jingbeads i:nth-of-type(2):is(.none, .held, .won)::before { content: '风'; }
 html.ir #hud #topright #jingbeads i:nth-of-type(3):is(.none, .held, .won)::before { content: '蛇'; } html.ir #hud #topright #jingbeads i:nth-of-type(4):is(.none, .held, .won, .got)::before { content: '工'; }
 html.ir #hud #topright #jingbeads i.held { background-image: var(--ir-bd1); } html.ir #hud #topright #jingbeads i.held::before { color: #1c1a17; }
 html.ir #hud #topright #jingbeads i:is(.won, .got, .fightJing, .trialOn) { background-image: var(--ir-bdr); } html.ir #hud #topright #jingbeads i:is(.won, .got)::before { color: #fbf3e0; }
 html.ir #hud #topright #jingbeads i:is(.miss, .fightNo) { background-image: var(--ir-bdk); }
-html.ir #hud #topright #jingbeads i:is(.fightNo, .fightJing, .trialOn)::before { position: static; font: bold 16px/1 var(--ui); color: #fbf3e0; }
-html.ir #hud #topright #jingbeads i.ask::before { position: static; font: bold 17px/1 var(--ui); color: #6f6553; }
-html.ir #hud #topright #jingbeads i.miss::before, html.ir #hud #topright #jingbeads i.miss::after { top: 24%; bottom: 24%; width: 3px; border-radius: 2px; background: #fbf3e0; }
+html.ir #hud #topright #jingbeads i:is(.fightNo, .fightJing, .trialOn)::before { position: static; font: bold calc(var(--bf) + 1px)/1 var(--ui); color: #fbf3e0; }
+html.ir #hud #topright #jingbeads i.ask::before { position: static; font: bold calc(var(--bf) + 2px)/1 var(--ui); color: #6f6553; }
+html.ir #hud #topright #jingbeads i.miss::before, html.ir #hud #topright #jingbeads i.miss::after { top: 24%; bottom: 24%; width: calc(var(--bd) * .115); border-radius: 2px; background: #fbf3e0; }
 html.ir #hud #topright .hudbtns button { border: 0; border-radius: 2px; box-shadow: none; background: var(--ir-line) center bottom / 100% 5px no-repeat, rgba(250,244,230,.95); color: #1c1a17; }   /* 觸控攤開的那一排太扁，畫圈會壓到字：紙籤加一橫墨 */
 html.ir #hud #topright .hudbtns button#hud2-menu { background: var(--ir-w1) center / 100% 100% no-repeat; }
 html.ir #hud #topright .hudbtns button#hud2-menu.on { background-image: var(--ir-onw); color: #fbf3e0; }
@@ -2454,7 +2455,8 @@ html.ir #hud #hud2-worn.on { background-image: var(--ir-on) !important; color: #
   html.ir:not(.rot) #hud #sd-dock .hudbtns button:nth-child(4n+2) { background-image: var(--ir-b2); } html.ir:not(.rot) #hud #sd-dock .hudbtns button:nth-child(4n+3) { background-image: var(--ir-b3); } html.ir:not(.rot) #hud #sd-dock .hudbtns button:nth-child(4n) { background-image: var(--ir-b4); }
   html.ir:not(.rot) #hud #sd-dock .hudbtns button + button { border-left: 0; } html.ir:not(.rot) #hud #sd-dock .hudbtns button::before { content: none; }
   html.ir:not(.rot) #hud #sd-dock .hudbtns button:is(:hover, :focus-visible) { background-image: var(--ir-on); color: #fbf3e0; }
-  html.ir:not(.rot) #hud #sd-dock > #jingbeads { border-top: 0; padding: 0; }
+  html.ir:not(.rot) #hud #sd-dock > #jingbeads { --bd: 22px; --bf: 13px; --arc: 6px; border-top: 0; padding: 0; }   /* v0.9.230 使用者：「這一塊做小一點點」 */
+  html.ir:not(.rot) #hud #topright #jingbeads .pill { gap: 6px; padding-left: 12px; padding-right: 12px; } html.ir:not(.rot) #hud #topright #jingbeads i:last-child { margin-left: 16px; }
   html.ir:not(.rot) #hud #topright > #courlabel { margin-right: 101px; transform: translateX(50%); margin-top: -4px; }
   html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #topright > #sd-dock { width: auto; } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock > #jingbeads { align-self: flex-end; } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button { width: auto; min-width: 58px; height: 40px; padding: 0 15px; background-image: var(--ir-w1); } html.ir:is(.lang-en, .lang-ja):not(.rot) #hud #sd-dock .hudbtns button:nth-child(even) { background-image: var(--ir-w3); }
 }
@@ -2462,12 +2464,12 @@ html.ir #hud #hud2-worn.on { background-image: var(--ir-on) !important; color: #
 html.ir #hud #topright #jingbeads.merged .pill { padding-bottom: 2px; justify-content: center; }
 /* 五條的底加實一點（原本半透明，夜裡、紙背透出黑底，字讀不清） */
 html.ir #vitals .bar { background: rgba(246,239,223,.9); }
-/* 手機：珠照 .88 縮，20 點的珠、13 點以上的字（.88 × 15）；寬跟原本那條一樣 */
-@media (max-height: 500px) { html.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } html.ir #hud #topright #jingbeads.merged .pill { min-width: 126px; box-sizing: border-box; }   /* 「玄」占四顆珠原本的寬，才對正地圖 */ html.ir #hud #topright #jingbeads .pill { gap: 4px; padding-left: 9px; padding-right: 9px; } html.ir #hud #topright #jingbeads i:last-child { margin-left: 12px; } }
+/* 手機：珠照 .88 縮，17 點的珠、13 點的字（.88 × 14.8）；v0.9.230 使用者：「這一塊做小一點點」（原本 18 點），窄了的那一點用右邊的空補回中線 */
+@media (max-height: 500px) { html.ir #hud #topright #jingbeads { --bd: 19px; --bf: 14.8px; --arc: 4px; width: auto; } html.ir #hud #topright #jingbeads.merged .pill { min-width: 126px; box-sizing: border-box; }   /* 「玄」占四顆珠原本的寬，才對正地圖 */ html.ir #hud #topright #jingbeads:not(.merged) { margin-right: 6px; } html.ir #hud #topright #jingbeads .pill { gap: 3px; padding-left: 8px; padding-right: 8px; } html.ir #hud #topright #jingbeads i:last-child { margin-left: 9px; } }
 @media (max-height: 500px) { html.ir:not(.demo) #hud #topright #soulring { margin-right: 48px; } html.ir:not(.demo) #hud #topright .hudbtns > #hud2-menu { margin-right: 37px; } html.ir.hud2-m #hud #topright .hudbtns > #hud2-menu { margin-right: 0; } html.ir:not(.demo) #hud #topright #courlabel { margin-right: 10px; } }   /* 珠串、地圖、「☰」對正中線（.36、.88 是各自的縮放） */
 html.rot.ir:not(.demo) #hud #topright #soulring { margin-right: 48px; } html.rot.ir:not(.demo) #hud #topright .hudbtns > #hud2-menu { margin-right: 37px; } html.rot.ir.hud2-m #hud #topright .hudbtns > #hud2-menu { margin-right: 0; } html.rot.ir:not(.demo) #hud #topright #courlabel { margin-right: 10px; }
 @media (pointer: coarse) and (min-height: 501px) and (min-width: 561px) { html.ir:not(.rot):not(.demo) #hud #topright #soulring { margin-right: 25px; } }
-html.rot.ir #hud #topright #jingbeads { --bd: 21px; --arc: 4px; width: auto; } html.rot.ir #hud #topright #jingbeads.merged .pill { min-width: 126px; box-sizing: border-box; } html.rot.ir #hud #topright #jingbeads .pill { gap: 4px; padding-left: 9px; padding-right: 9px; } html.rot.ir #hud #topright #jingbeads i:last-child { margin-left: 12px; }
+html.rot.ir #hud #topright #jingbeads { --bd: 19px; --bf: 14.8px; --arc: 4px; width: auto; } html.rot.ir #hud #topright #jingbeads.merged .pill { min-width: 126px; box-sizing: border-box; } html.rot.ir #hud #topright #jingbeads:not(.merged) { margin-right: 6px; } html.rot.ir #hud #topright #jingbeads .pill { gap: 3px; padding-left: 8px; padding-right: 8px; } html.rot.ir #hud #topright #jingbeads i:last-child { margin-left: 9px; }
 
 /* —— 墨圈 · 電腦（v0.9.229，2026 年底的紙籤換掉；使用者看了樣稿：「好，電腦版照這張樣稿做」，〈三百零五〉） ——
    左上：五個圈也用筆畫、底下那張紙拿掉，數寫在圈下的小籤；衣甲只列穿著的，指著（.open）才攤開六格、身上的數、山海衣開關。
