@@ -1270,7 +1270,7 @@
       },
       bossBar() {   // v0.10.40 窮奇；v0.10.45 翻紙中是后土的握力
         { const hb = root.CH2_HUNDUN && root.CH2_HUNDUN.bossBar(this, g); if (hb) return hb; }   // v0.10.60 渾敦：鑿開幾竅
-        const f = this.st().flip; if (g.under() && f && !f.done && !(root.CH2_HUNDUN && root.CH2_HUNDUN.pending(this))) return { name: T_('后土', 'Houtu', '后土'), hp: f.stag > 0 ? 0 : (f.grip === undefined ? BOUT.grip : f.grip), max: BOUT.grip, note: f.stag > 0 ? T_('鬆手了', 'has let go', '手を離した') : T_('握著總繩', 'gripping the headrope', '総縄を握っている') };
+        const f = this.st().flip; if (g.under() && f && !f.done && !(root.CH2_HUNDUN && root.CH2_HUNDUN.pending(this))) return { name: T_('后土', 'Houtu', '后土'), hp: f.stag > 0 ? 0 : (f.grip === undefined ? BOUT.grip : f.grip), max: BOUT.grip, cold: 1, note: f.stag > 0 ? T_('鬆手了', 'has let go', '手を離した') : T_('握著總繩', 'gripping the headrope', '総縄を握っている') };
         return root.CH2_XIONG ? root.CH2_XIONG.bossBar(this, g) : null;
       },   // v0.10.40 game.js 的 bossBar() 問這裡
       riftO() { const c = this.crack(); return c ? { x: c[0] + 1, y: c[1] } : null; },   // 總繩繫在地縫正中那一格
