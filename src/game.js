@@ -1593,9 +1593,10 @@
           : tr(when + '入夜起（第 ' + N + ' 夜），魄夜行。牠們穿得過磚，會撲上來吹熄你手裡的火把與蠟燭；身上的光只逼得退牠們。', 'From nightfall ' + when + ' (night ' + N + '), the wraiths walk. They pass through bricks and swoop in to blow out the torch or candle in your hand; the light you carry only drives them back.', when + 'の日暮れから（' + N + '夜目）、魄が夜を歩く。魄は煉瓦をすり抜け、飛びかかって手の松明や蝋燭を吹き消す。身に着けた光では退けることしかできない。'),
         tr('你還沒有燈帽。燈帽戴在頭上，魄吹不熄：<b>麻布二、蠟燭一</b>。麻布是麻四棉二；蠟燭是棉一配肉一（兩根），或棉一配油脂一（三根）。', 'You have no lamp hat yet. Worn on your head, a lamp hat can’t be blown out by wraiths: <b>2 hemp cloth, 1 candle</b>. Hemp cloth is 4 hemp and 2 cotton; candles are 1 cotton with 1 meat (two candles), or 1 cotton with 1 fat (three).', 'まだ灯の帽子がない。灯の帽子は頭にかぶるもので、魄にも吹き消されない：<b>麻布二、蝋燭一</b>。麻布は麻四と綿二、蝋燭は綿一と肉一（二本）か、綿一と獣脂一（三本）。'),
         tr('來不及的話，先做火把（石子一、草三、木二），在屋裡、門口擺幾盞燈（石二、火把一）——地上的燈、火、旺灶三格內，魄才燒得死。', 'If there’s no time, make torches first (1 pebble, 3 grass, 2 wood) and set a few lamps (2 stone, 1 torch) inside and by the door: wraiths only burn away within three tiles of a lamp, fire or blazing stove on the ground.', '間に合わなければ、まず松明（小石一、草三、木二）を作り、家の中や戸口に灯（石二、松明一）をいくつか置こう——魄を消せるのは地面の灯、火、強いかまどの三マス以内だけ。'),
-      ], [{ label: tr('看製作欄（燈火）', 'Open crafting (Light)', '製作欄を見る（灯火）'), fn: () => { this.craftCat = '燈火'; if ($('craft').classList.contains('hidden')) this.toggleCraft(); else this.buildCraft(); } }, { label: tr('知道了', 'Got it', 'わかった') }], { el: this.wornSlot('帽'), around: '#worn', warn: true });
+      ], [{ label: tr('看製作欄（燈火）', 'Open crafting (Light)', '製作欄を見る（灯火）'), fn: () => { this.craftCat = '燈火'; if ($('craft').classList.contains('hidden')) this.toggleCraft(); else this.buildCraft(); } }, { label: tr('知道了', 'Got it', 'わかった') }], { el: this.wornSlot('帽', true), around: '#worn', warn: true });
     }
-    wornSlot(k) { return document.querySelector('#worn .slot.worn[data-slot="' + k + '"]'); }   // v0.9.172 身上那一格（丁1：魄要來了指著帽那一格）
+    wornSlot(k, ask) { const e = document.querySelector('#worn .slot.worn[data-slot="' + k + '"]'); if (ask && e) e.classList.add('ask'); return e; }   // v0.9.229 ask：電腦上空的格子平常收著，警告指著它的時候只露這一格，關掉就收
+    wornAskOff() { for (const e of document.querySelectorAll('#worn .slot.ask')) e.classList.remove('ask'); }   // v0.9.172 身上那一格（丁1：魄要來了指著帽那一格）
     anyHat() { return this.player.worn['帽'] || this.player.bag.find(s => s.n === '燈帽') || null; }
     hatLight() { const h = this.hat(); return h && h.fuel > 0 ? ITEMS['燈帽'].light : 0; }
     lightRadius() { return Math.max(this.heldLight(), this.hatLight()); }
@@ -3334,7 +3335,7 @@
     talkPick(i) {
       const t = this.talking; if (!t) return; if (i === 'first') i = t.choices.findIndex(c => !c.off); if (i === 'last') i = t.choices.length - 1;
       const c = t.choices[i]; if (!c || c.off) return;
-      $('talk').classList.add('hidden'); $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
+      $('talk').classList.add('hidden'); $('talk').classList.remove('scene', 'obj', 'warn'); this.clearMarks($('talk')); this.wornAskOff(); this.talkScene = null; this.talking = null; this.paused = false; if (c.fn) c.fn();
     }
     xuanOpt() { return { who: this.near('玄武', 8) }; }   // v0.9.171 玄武說的話貼著牠
     pavOpt() { const t = this.facing(), pv = this.player.pavilion; return { obj: this.world.get(t.x, t.y) === '亭' ? t : pv }; }   // v0.9.171 惜字亭的問答：小籤貼著亭
