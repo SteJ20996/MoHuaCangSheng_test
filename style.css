@@ -2517,3 +2517,38 @@ html.rot.ir #hud #topright #jingbeads { --bd: 19px; --bf: 14.8px; --arc: 4px; wi
 }
 /* 手柄「整理身上」：囊、具欄、衣甲外面一圈虛線紅框（v0.9.190 換畫風起，囊與具欄那兩圈一直被紙籤的框線蓋掉）；畫在外面，不佔位置 */
 html.ir body.padgear #hud :is(#toolbar, #bagbar, #worn) { border-width: 0; outline: 2px dashed var(--red); outline-offset: 3px; }
+
+/* —— 大魔王的血條（2027-01-01 使用者：「手機版的短一段窄一點 電腦版的可以設計一個環 環裡面是怪物名字和時間讀數 其他信息放還周長外」「打到半血之後血條冒小火，20%一下冒火」） ——
+   電腦：一筆畫成的環，剩多少血畫多少；環裡是名字與時間，命數、獨力、護駕這些在環的右邊。手機、平板：照字的長短收窄，紅條在上、字在下，火往上冒不蓋字。火在 src/bossfire.js */
+@property --hpf { syntax: '<number>'; inherits: true; initial-value: 1; }
+@property --b1 { syntax: '<color>'; inherits: true; initial-value: #a8321f; } @property --b2 { syntax: '<color>'; inherits: true; initial-value: #8f2c20; } @property --b3 { syntax: '<color>'; inherits: true; initial-value: #b4392a; }
+#bossbar { transition: --hpf .25s, --b1 .9s, --b2 .9s, --b3 .9s; }
+#bossbar.hot1 { --b1: #a02a1a; --b2: #b03020; --b3: #c83a24; } #bossbar.hot2 { --b1: #b8281a; --b2: #dc3a20; --b3: #ff5230; }   /* 血的那一筆跟著亮：文火時微亮、兩成以下像燒紅的鐵 */
+#bossbar:is(.hot1, .hot2):not(.shade, .wrong, .away) .bb-bar i { background: linear-gradient(90deg, var(--b1), var(--b2) 55%, var(--b3)); }
+#bossbar .bb-fire { position: absolute; pointer-events: none; z-index: 2; }
+#bossbar .bn-t b { font-weight: inherit; font-size: inherit; color: inherit; }
+@media (pointer: fine) {
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar { --bfu: 1; --bk: var(--fs, 1); --bb: calc(126px * var(--bk)); width: auto; max-width: none; min-height: var(--bb); box-sizing: border-box; margin: 26px 0 4px; padding: 0 0 0 calc(var(--bb) + 10px); display: flex; align-items: center; background: none; border: 0; border-radius: 0; box-shadow: none; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bb-bar { position: absolute; left: 0; top: 0; width: var(--bb); height: var(--bb); margin: 0; border-radius: 0; background: var(--ir-bossd) center / 94% 94% no-repeat; overflow: visible; z-index: 1; filter: drop-shadow(0 4px 9px rgba(60,45,20,.2)); }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bb-bar::before { content: ''; position: absolute; inset: 0; background: rgba(74,62,48,.3); -webkit-mask: var(--ir-boss) center / 100% 100% no-repeat; mask: var(--ir-boss) center / 100% 100% no-repeat; z-index: 0; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bb-bar i { position: absolute; inset: 0; width: auto !important; height: auto; background: conic-gradient(var(--b1) 0, var(--b2) calc(var(--hpf) * 180deg), var(--b3) calc(var(--hpf) * 360deg), transparent calc(var(--hpf) * 360deg + .6deg)); -webkit-mask: var(--ir-boss) center / 100% 100% no-repeat; mask: var(--ir-boss) center / 100% 100% no-repeat; transition: none; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bb-head { position: static; display: block; z-index: 3; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar #bossbar-name { position: absolute; left: calc(16px * var(--bk)); top: calc(41px * var(--bk)); transform: translateY(-50%); width: calc(var(--bb) - 32px * var(--bk)); text-align: center; font-size: calc(var(--nfs, 23px) * var(--fs, 1)); line-height: 1.1; white-space: normal; color: #3a2a1d; z-index: 3; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar #bossbar-note { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0; text-align: left; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar :is(.bn-hp, .bn-s) { position: relative; z-index: 3; padding: 1px 9px 2px; border-radius: 10px; background: rgba(250,244,230,.92); color: #3a332a; font-size: 14px; white-space: nowrap; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bn-hp { font-size: 16px; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bn-dot { display: none; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bn-t { position: absolute; left: calc(16px * var(--bk)); top: calc(57px * var(--bk)); width: calc(var(--bb) - 32px * var(--bk)); text-align: center; font-size: 13px; line-height: 1.3; color: #6b5b48; z-index: 3; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bn-t b { display: block; font-size: 17px; line-height: 1.15; color: #1c1a17; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar #bossbar-mode { display: inline-flex; margin-bottom: 5px; } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar #bossbar-mode.hidden { display: none; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.notime #bossbar-name { top: calc(var(--bb) / 2); }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bn-t span { display: block; }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar:is(.lock, .guard) { animation: none; } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.lock .bb-bar { border-radius: 50%; box-shadow: 0 0 0 5px rgba(180,57,42,.82), 0 0 14px 9px rgba(180,57,42,.38); } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.guard .bb-bar { border-radius: 50%; box-shadow: 0 0 0 4px rgba(36,118,107,.75), 0 0 14px 7px rgba(36,118,107,.35); }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.away .bb-bar i { background: #b5a88c; } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.wrong .bb-bar i { background: conic-gradient(#1c1a17 calc(var(--hpf) * 360deg), transparent calc(var(--hpf) * 360deg + .6deg)); } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.shade .bb-bar i { background: conic-gradient(#2b2a30 0, #55535c calc(var(--hpf) * 360deg), transparent calc(var(--hpf) * 360deg + .6deg)); }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.stages .bb-bar::before { left: 0; top: 0; right: 0; bottom: 0; width: auto; background: rgba(74,62,48,.3); z-index: 0; } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.stages .bb-bar::after { content: ''; left: 0; top: 0; right: 0; bottom: 0; width: auto; background: repeating-conic-gradient(rgba(250,244,230,.95) 0 1.8deg, transparent 1.8deg 120deg); -webkit-mask: var(--ir-boss) center / 100% 100% no-repeat; mask: var(--ir-boss) center / 100% 100% no-repeat; z-index: 1; }
+}
+@media (pointer: coarse) {
+  #hud #bars-top.left #bossbar { --bfu: 1.47; width: max-content; max-width: var(--bars-w, 9999px); min-width: 300px; display: flex; flex-direction: column; gap: 2px; margin-top: 18px; padding: 4px 10px 3px; box-sizing: border-box; }
+  #hud #bars-top.left #bossbar .bb-bar { order: -1; margin: 0; height: 8px; overflow: visible; } #hud #bars-top.left #bossbar .bb-bar i { border-radius: 3px; }
+  #hud #bars-top.left #bossbar .bb-head { gap: 12px; line-height: 1.15; } #hud #bars-top.left #bossbar #bossbar-note { white-space: normal; }
+}

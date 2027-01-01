@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.230';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.231';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -110,7 +110,7 @@
   const SLIP_MAX = 4, MEET_MS = 6500, MARK_HUD_MS = 500;
   const PAD_SHUT_AGE = 400;   // v0.9.200 使用者：手柄也要收得掉提示（B 先收最新的一張）——跳出來不到這麼多毫秒的不算：那一下多半是要開指令盤，提示剛好同時跳出來
   const EVLOG_MAX = 8, TINY_SIDE = 375;   // v0.9.195 使用者：題字照建議——畫面短邊 TINY_SIDE 點以內（667×375、568×320 這種最小的手機）題字只出標題與第一句；題字全文記進見聞錄「大事」，留最近 EVLOG_MAX 則
-  const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#toolbar', '#bagbar'], MARK_OVER = ['#tp-stick', '#tp-btns', '#tp-more'], SLIP_OVER_MAX = 5;   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點
+  const MARK_CLASH = 1500, MARK_NARROW = [0.82, 0.68, 0.56], MARK_MIN_W = 200, MARK_TXT = ['#achpops', '#toasts', '#tut'], MARK_MID = ['#tp-btns', '#vitals*', '#wornwrap', '#btn-next', '#toolbar', '#bagbar', '#bars-top'], MARK_OVER = ['#tp-stick', '#tp-btns', '#tp-more'], SLIP_OVER_MAX = 5;   // v0.9.193 題字的分數過了 MARK_CLASH 就是蓋到介面或別張提示（見 markPlace()）：照這幾個比例試窄一點，最窄 MARK_MIN_W 點
   const MARK_BOX = ['talk', 'warn', 'seaask', 'fogask', 'takeask', 'read', 'namebox', 'bossask', 'toss'];   // v0.9.191 使用者：「下一版修紙籤讓開說話框」——畫面裡這幾種框（說話、問答小籤、警告、讀物、取名、魔王的地界、扔）開著時，紙籤、名籤、題字擺在框外；v0.9.192 只算貼在畫面裡的（.scene／.tag），置中的不算
   let markBoxObs = null;   // v0.9.191 框打開、擺好、翻頁、關上：紙籤下一幀就重量重擺（不等 MARK_HUD_MS；停著也擺）   // v0.9.173 使用者選辛1、丙2、己1：身旁的小紙籤最多疊幾張、名籤留多久（毫秒）、介面的位置多久量一次
   const TALK_PER_PAGE = 2, TALK_PAGE_W = 170;   // v0.9.171 使用者選甲2：說話一頁最多兩段；兩段加起來太長（字數，西文四字算一字）就各成一頁
@@ -9015,7 +9015,7 @@
       }
       if (col.length) {
         const x = Math.min(...col.map(q => q.l)), y = Math.max(...col.map(q => q.b)) + ($('wornwrap').classList.contains('open') ? 14 : 7);
-        put(x, y, me.b > y && me.t < y + 125 ? me.l - 10 : Wl * 0.62); if (fit()) { toasts(false); return; }
+        put(x, y, me.b > y && me.t < y + Math.max(125, L(top).h) ? me.l - 10 : Wl * 0.62); if (fit()) { toasts(false); return; }
         const sk = $('tp-stick'); if (shown(sk) && shown(mb) && ov(L(mb), L(sk))) { mb.style.marginLeft = Math.round((L(sk).r + 8 - x) / z) + 'px'; if (fit()) { toasts(false); return; } mb.style.removeProperty('margin-left'); }
       }
       top.classList.remove('left');
@@ -9035,6 +9035,11 @@
       const sig = EN.lang + rows.map(r => r.k + ':' + r.hp + ':' + r.frac.toFixed(3)).join('|'); if (sig === this.miniSig) return; this.miniSig = sig;
       box.innerHTML = rows.map(r => '<div class="minibar' + (r.dead ? ' dead' : '') + '"><div class="bb-head"><b>' + tn(r.name) + '</b><span>' + r.hp + tr('／', '/', '／') + rnd(r.max) + (r.dead ? tr(' · 斃了', ' · slain', ' · 討伐') : '') + '</span></div><div class="bb-bar"><i style="width:' + (r.frac * 100).toFixed(1) + '%"></i></div></div>').join('');
     }
+    noteParts(el) {   // 「2500／2500 · 獨力 · 還剩 7197 息」拆成命數、說明、時間三段（textContent 不變）；電腦的環把時間放在環裡、其他放在環外
+      const t = el.textContent.split(' · '), n = t.length, tm = n > 1 ? t.findIndex((x, i) => i && /還剩 \d|已打 \d|\d seconds? (left|fought)|残り \d|\d+ 秒戦った/.test(x)) : -1; el.textContent = '';
+      t.forEach((x, i) => { if (i) { const d = document.createElement('span'); d.className = 'bn-dot' + (i === tm || (tm >= 0 && i === tm + 1) ? ' bn-dt' : ''); d.textContent = ' · '; el.appendChild(d); } const s = document.createElement('span'); s.className = i === tm ? 'bn-t' : i ? 'bn-s' : 'bn-hp'; if (i === tm) { const en = x.match(/^(\d+) (.*)$/), m = en ? null : x.match(/^(\D*?)(\s*)(\d+\s*(?:息|秒))(.*)$/), w = document.createElement('span'), v = document.createElement('b'); if (en) { v.textContent = en[1]; w.textContent = ' ' + en[2]; s.append(v, w); } else if (m) { w.textContent = m[1] + m[2]; v.textContent = m[3]; w.textContent ? s.append(w, v) : s.append(v); if (m[4]) { const z = document.createElement('span'); z.textContent = m[4]; s.append(z); } } else s.textContent = x; } else s.textContent = x; el.appendChild(s); });
+      const nm = $('bossbar-name'), c = [...nm.textContent], wd = c.reduce((a, x) => a + (x.charCodeAt(0) > 255 ? 1 : 0.56), 0), bar = $('bossbar'); bar.style.setProperty('--nfs', Math.max(14, Math.min(23, 88 / Math.max(1, wd))).toFixed(1) + 'px'); bar.classList.toggle('notime', tm < 0);   // 環裡的名字照長短縮，不小於 14 點；沒有時間的（試煉的影子）名字擺正中
+    }
     bossBar() {          // 大魔王的命條（v0.8.7）：名字、命、獨力／鎖血／護駕（v0.8.20 起名字旁不寫鬃、尾）；玄武的試煉（v0.8.8）也用這條，寫影子的名字
       const p = this.player, f = p.fight, t = !f && p.trial, e = f ? this.bossEnt() : t ? this.shadeEnt() : null, bar = $('bossbar'), tm = f ? this.bossTimes(f) : null;
       const z = !e && this.bossZero && performance.now() < this.bossZero.until ? this.bossZero : null;   // z：剛斃的那一隻，命條歸零停五秒（v0.8.22 起拿錯經也斃得了，不再鎖在一點）
@@ -9047,11 +9052,11 @@
       if (away) {   // 戰事掛著、人在地界外（v0.8.10）：寫這一回在外多久、累積多久、這一場還剩多久
         $('bossbar-name').textContent = tn(BOSSES[f.id].zone); $('bossbar-fill').style.width = '100%';
         $('bossbar-note').textContent = tr('回' + BOSSES[f.id].place + '養傷 · 在外 ' + Math.floor(tm.out) + (this.diff.noBossT ? '' : '／' + tm.T.away) + ' 息 · 累積 ' + Math.floor(tm.sum) + (this.diff.noBossT ? '' : '／' + tm.T.sum) + ' · 這一場' + this.fightTimeText(tm), 'Healing in ' + tn(BOSSES[f.id].place) + ' · away ' + Math.floor(tm.out) + (this.diff.noBossT ? '' : '/' + tm.T.away) + ' seconds · total ' + Math.floor(tm.sum) + (this.diff.noBossT ? '' : '/' + tm.T.sum) + ' · this fight: ' + (this.diff.noBossT ? Math.floor(tm.all) + ' seconds fought' : Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' seconds left'), tn(BOSSES[f.id].place) + 'で傷を癒やしている · 離れて ' + Math.floor(tm.out) + (this.diff.noBossT ? '' : '／' + tm.T.away) + ' 秒 · 累計 ' + Math.floor(tm.sum) + (this.diff.noBossT ? '' : '／' + tm.T.sum) + ' · この一戦 ' + (this.diff.noBossT ? Math.floor(tm.all) + ' 秒戦った' : '残り ' + Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' 秒'));
-        bar.classList.remove('lock', 'guard'); return;
+        bar.classList.remove('lock', 'guard'); bar.style.setProperty('--hpf', 1); this.noteParts($('bossbar-note')); if (window.BOSSFIRE) BOSSFIRE.set(1); return;
       }
       if (!e) {   // 斃了：命條歸零，停兩秒再收（v0.8.20）
-        if (z) { $('bossbar-name').textContent = tn(z.name); $('bossbar-fill').style.width = '0%'; $('bossbar-note').textContent = tr('0／', '0/', '0／') + rnd(z.max) + ' · ' + tr(z.shade ? (z.practice ? '斃了（練手）' : '斃了，這一卷取到了') : '斃了', z.shade ? (z.practice ? 'slain (practice)' : 'slain — the scroll is yours') : 'slain', z.shade ? (z.practice ? '討伐（稽古）' : '討伐、この巻を得た') : '討伐'); bar.classList.remove('lock', 'guard'); }
-        return;
+        if (z) { $('bossbar-name').textContent = tn(z.name); $('bossbar-fill').style.width = '0%'; $('bossbar-note').textContent = tr('0／', '0/', '0／') + rnd(z.max) + ' · ' + tr(z.shade ? (z.practice ? '斃了（練手）' : '斃了，這一卷取到了') : '斃了', z.shade ? (z.practice ? 'slain (practice)' : 'slain — the scroll is yours') : 'slain', z.shade ? (z.practice ? '討伐（稽古）' : '討伐、この巻を得た') : '討伐'); bar.classList.remove('lock', 'guard'); bar.style.setProperty('--hpf', 0); this.noteParts($('bossbar-note')); }
+        if (window.BOSSFIRE) BOSSFIRE.set(0); return;
       }
       const max = e.max || DB[e.type].hp, frac = Math.max(0, e.hp / max);
       $('bossbar-name').textContent = tn(f ? BOSSES[f.id].zone : e.shade);   // v0.8.20 使用者定：名字旁不再寫尾、鬃、泡
@@ -9060,6 +9065,7 @@
       $('bossbar-note').textContent = this.shownHp(e) + tr('／', '/', '／') + rnd(max) + ' · ' + tr((t ? (e.stages ? '' : '玄武的試煉 · ') + JING[t.id].scroll + (e.stages ? ' 第' + NTH[e.stage || 0] + '段' : '') + '（' + (t.give === false ? '練手 · ' : '') + (t.k >= 0.9 ? '九成' : '六成') + (t.tk > 1 ? ' +' + Math.round((t.tk - 1) * 100) + '%' : '') + '）' : p.lockT > 0 ? '鎖血 ' + Math.ceil(p.lockT) + ' 息' : p.guardT > 0 ? f.guardBy + '護駕 ' + Math.ceil(p.guardT) + ' 息' : f.solo ? '獨力' : f.guardBy + '護駕過') + (tm ? ' · ' + this.fightTimeText(tm) : ''), (t ? (e.stages ? '' : 'the Black Tortoise’s trial · ') + tn(JING[t.id].scroll) + (e.stages ? ' · stage ' + ((e.stage || 0) + 1) : '') + ' (' + (t.give === false ? 'practice · ' : '') + (t.k >= 0.9 ? '90%' : '60%') + (t.tk > 1 ? ' +' + Math.round((t.tk - 1) * 100) + '%' : '') + ')' : p.lockT > 0 ? 'HP locked for ' + EN.pl(Math.ceil(p.lockT), 'more second') : p.guardT > 0 ? (({ '龍': 'the Azure Dragon', '虎': 'the White Tiger', '雀': 'the Vermilion Bird' })[f.guardBy] || tn(f.guardBy)) + ' guards you for ' + EN.pl(Math.ceil(p.guardT), 'more second') : f.solo ? 'alone' : 'aided by ' + (({ '龍': 'the Azure Dragon', '虎': 'the White Tiger', '雀': 'the Vermilion Bird' })[f.guardBy] || tn(f.guardBy))) + (tm ? ' · ' + (this.diff.noBossT ? Math.floor(tm.all) + ' seconds fought' : Math.max(0, Math.ceil(tm.T.cap - tm.all)) + ' seconds left') : ''), (t ? (e.stages ? '' : '玄武の試練 · ') + tn(JING[t.id].scroll) + (e.stages ? ' 第' + NTH[e.stage || 0] + '段' : '') + '（' + (t.give === false ? '腕試し · ' : '') + (t.k >= 0.9 ? '九割' : '六割') + (t.tk > 1 ? ' +' + Math.round((t.tk - 1) * 100) + '%' : '') + '）' : p.lockT > 0 ? '命の固定 あと ' + Math.ceil(p.lockT) + ' 秒' : p.guardT > 0 ? (({ '龍': '青龍', '虎': '白虎', '雀': '朱雀' })[f.guardBy] || tn(f.guardBy)) + 'の護り あと ' + Math.ceil(p.guardT) + ' 秒' : f.solo ? '独力' : (({ '龍': '青龍', '虎': '白虎', '雀': '朱雀' })[f.guardBy] || tn(f.guardBy)) + 'が護った') + (tm ? ' · ' + this.fightTimeText(tm) : ''));
       if (e.regen) $('bossbar-note').textContent += tr(' · 久未受傷，回血中', ' · unhurt too long, regenerating', ' · 長く無傷、回復中');   // v0.9.140 共工久未受傷回血
       bar.classList.toggle('regen', !!e.regen); bar.classList.toggle('lock', p.lockT > 0); bar.classList.toggle('guard', p.guardT > 0);
+      bar.style.setProperty('--hpf', frac.toFixed(4)); this.noteParts($('bossbar-note')); if (window.BOSSFIRE) BOSSFIRE.set(frac);
     }
     statusJa(d0, nn) {   // 狀態列的日文（v0.9.94）：照中文那一行的順序寫，地名照漢字
       const p = this.player, w = this.world, fe = CAL.festival(d0), meal = this.mealOn() ? G.MEALS[p.meal.k] : null;
