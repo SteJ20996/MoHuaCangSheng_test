@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.10.158';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.159';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
@@ -9306,7 +9306,8 @@
     noteParts(el) {   // 「2500／2500 · 獨力 · 還剩 7197 息」拆成命數、說明、時間三段（textContent 不變）；電腦的環把時間放在環裡、其他放在環外
       const t = el.textContent.split(' · '), n = t.length, tm = n > 1 ? t.findIndex((x, i) => i && /還剩 \d|已打 \d|\d seconds? (left|fought)|残り \d|\d+ 秒戦った/.test(x)) : -1; el.textContent = '';
       t.forEach((x, i) => { if (i) { const d = document.createElement('span'); d.className = 'bn-dot' + (i === tm || (tm >= 0 && i === tm + 1) ? ' bn-dt' : ''); d.textContent = ' · '; el.appendChild(d); } const s = document.createElement('span'); s.className = i === tm ? 'bn-t' : i ? 'bn-s' : 'bn-hp'; if (i === tm) { const en = x.match(/^(\d+) (.*)$/), m = en ? null : x.match(/^(\D*?)(\s*)(\d+\s*(?:息|秒))(.*)$/), w = document.createElement('span'), v = document.createElement('b'); if (en) { v.textContent = en[1]; w.textContent = ' ' + en[2]; s.append(v, w); } else if (m) { w.textContent = m[1] + m[2]; v.textContent = m[3]; w.textContent ? s.append(w, v) : s.append(v); if (m[4]) { const z = document.createElement('span'); z.textContent = m[4]; s.append(z); } } else s.textContent = x; } else s.textContent = x; el.appendChild(s); });
-      const nm = $('bossbar-name'), c = [...nm.textContent], wd = c.reduce((a, x) => a + (x.charCodeAt(0) > 255 ? 1 : 0.56), 0), bar = $('bossbar'); bar.style.setProperty('--nfs', Math.max(14, Math.min(23, 88 / Math.max(1, wd))).toFixed(1) + 'px'); bar.classList.toggle('notime', tm < 0);   // 環裡的名字照長短縮，不小於 14 點；沒有時間的（試煉的影子）名字擺正中
+      const nm = $('bossbar-name'), bar = $('bossbar'), cs = getComputedStyle(nm), m2 = this.nameCtx = this.nameCtx || document.createElement('canvas').getContext('2d'); m2.font = cs.fontWeight + ' 100px ' + cs.fontFamily;
+      const em = (x) => m2.measureText(x).width / 100 || 1, room = tm < 0 ? 84 : 74, one = room / em(nm.textContent), fit = one >= 14 ? one : room / Math.max(...nm.textContent.split(/\s+/).map(em)); bar.style.setProperty('--nfs', Math.max(14, Math.min(one >= 14 ? 23 : 17, fit)).toFixed(1) + 'px'); bar.classList.toggle('notime', tm < 0);   // 環裡的名字照字型實際多寬縮（v0.9.238：原本一個英文字母當 0.56 個字寬，Gonggong 估小了、頭尾壓在墨邊上），不小於 14 點；一行放不下的（Gonggong’s shadow）折成兩行、照最長的那個詞；沒有時間的（試煉的影子）名字擺正中
     }
     bossBar() {          // 大魔王的命條（v0.8.7）：名字、命、獨力／鎖血／護駕（v0.8.20 起名字旁不寫鬃、尾）；玄武的試煉（v0.8.8）也用這條，寫影子的名字
       const p = this.player, f = p.fight, t = !f && p.trial, e = f ? this.bossEnt() : t ? this.shadeEnt() : null, bar = $('bossbar'), tm = f ? this.bossTimes(f) : null;
