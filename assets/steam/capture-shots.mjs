@@ -35,6 +35,7 @@ const COMMON = ({ seed2, vit, lang }) => {
   g.ents.seaP = 0; g.ents.toothP = 0; g.ents.harpyP = 0; g.ents.birdP = 0; g.ents.snuffP = 0; g.ents.dashT = 1e9;
   w.fogP = 0; w.fogStep = 1e9; g.warnEnabled = false; g.visitsOn = false; g.douOn = false; w.hailP = 0; g.hatEveOn = false;
   g.swellP = 0; g.billowP = 0; g.waves = []; g.ambOn = false; g.sealOn = false; if (window.WEI) WEI.off = true;
+  g.scoutOn = false; g.guOn = false; g.xuanOn = false; g.nextSayOn = false;   // 探路的魄、蠱、「先去見玄武」與「下一步換了」的紙籤（v0.9.223–v0.9.235）
   w.snowP = 0; w.thunderP = 0; w.galeP = 0; w.breezeP = 0; w.galeRuinP = 0; w.galeScareP = 0; g.galePushP = 0;
   w.rainUntil = 0; w.nextRainAt = 1e12;
   p.tut = Object.assign(p.tut || {}, { farm: 1, mouse: 1, pounce: 1, sparrowLocust: 1, roomFit: 1 });
@@ -85,6 +86,8 @@ const COMMON = ({ seed2, vit, lang }) => {
       if (cour !== undefined) p.cour = g.levelAt(cour);
       g.prevTool = null; g.barSig = ''; if (g.buildBag) g.buildBag();
     },
+    met() { p.xuan = { day: 20 }; p.xuanTold = 1; },   // 見過玄武（v0.9.235）：打大魔王的場面，正上方的「下一步」才不會還寫「先見玄武」
+    hp(k) { const e = g.bossEnt(); if (e) e.hp = Math.round((e.max || G.DB[e.type].hp) * k); },   // 大魔王剩幾成血：五成以下環上冒文火、兩成以下旺火（v0.9.231）
     face(dx, dy) { p.fx = dx; p.fy = dy; },
     faceTo(e) { p.fx = Math.sign(e.x - p.x); p.fy = Math.sign(e.y - p.y); },
     near(x, y, type, r) { return g.nearestTile(x, y, (a, b) => g.ents.canStand(type || '人', a, b, true) && !g.ents.at(a, b), r || 20) || [x, y]; },
@@ -213,8 +216,8 @@ let SCENES = [
     setup() {
       const c = window.__c, g = XIEYI.game; c.at(33, 0.45);
       c.kit({ tools: ['九閽鳴雷', '鎢鋼劍', '彈弓', '鎢鋼鎬', '鎢鋼斧'], held: '九閽鳴雷', worn: ['內襯', '布褲', '鎢鋼甲', '鎢鋼盔', '鎢鋼靴'], bag: [['烤肉', 5], ['藥', 3], ['稷粥', 2], ['石子', 10]], cour: 31 });
-      const e = c.fight('封豨', 0, 0, 6, 0, { chargeCD: 0, quakeCD: 99, callCD: 99, eatCD: 99, moveT: 0.15 });
-      c.face(1, 0); window.__e = e;
+      c.met(); const e = c.fight('封豨', 0, 0, -6, 0, { chargeCD: 0, quakeCD: 99, callCD: 99, eatCD: 99, moveT: 0.15 }); c.hp(0.42);   // 從左邊衝過來：英文「拿著神兵」那一行在右邊，會蓋到牠
+      c.face(-1, 0); window.__e = e;
     },
     until: () => { const e = window.__e; return e && e.state === 'wind'; },
     after: 4,
@@ -225,11 +228,11 @@ let SCENES = [
     vit: { food: 68, warm: 47, sta: 70, san: 62, hp: 0.74 },
     setup() {
       const c = window.__c, g = XIEYI.game, p = g.player; c.at(34, 0.5);
-      p.bosses = { '封豨': { day: 33 } };
+      c.met(); p.bosses = { '封豨': { day: 33 } };
       c.kit({ tools: ['鎢鋼劍', '燭龍焚溟', '彈弓', '鎢鋼鎬', '鎢鋼斧'], held: '鎢鋼劍', worn: ['內襯', '布褲', '鎢鋼甲', '鎢鋼盔', '鎢鋼靴'], bag: [['烤魚', 5], ['藥', 3], ['淡水瓶', 2], ['木板', 3]], cour: 32 });
       const z = g.bossZone('修蛇'), [x, y] = c.sea(z.x + 4, z.y + 2, /[湖]/); c.sail(x, y, '孤帆');
       g.startFight('修蛇', 'none');
-      const e = g.bossEnt(); if (e) { const b = c.near(x + 9, y + 2, '修蛇', 6); e.x = e.rx = b[0]; e.y = e.ry = b[1]; e.tail = []; Object.assign(e, { diveCD: 99, gapeCD: 99, coilCD: 0, under: false, moveT: 0.1 }); }
+      const e = g.bossEnt(); if (e) { const b = c.near(x + 9, y + 2, '修蛇', 6); e.x = e.rx = b[0]; e.y = e.ry = b[1]; e.tail = []; Object.assign(e, { diveCD: 99, gapeCD: 99, coilCD: 0, under: false, moveT: 0.1 }); } c.hp(0.63);
       c.face(1, 0); window.__e = e;
     },
     frames: 120,
@@ -241,9 +244,9 @@ let SCENES = [
     vit: { food: 76, warm: 50, sta: 68, san: 60, hp: 0.68 },
     setup() {
       const c = window.__c, g = XIEYI.game, p = g.player; c.at(60, 0.5);
-      p.bosses = { '修蛇': { day: 34 }, '封豨': { day: 33 }, '大風': { day: 41 } };
+      c.met(); p.bosses = { '修蛇': { day: 34 }, '封豨': { day: 33 }, '大風': { day: 41 } };
       c.kit({ tools: ['九閽鳴雷', '燭龍焚溟', '青冥落羽', '鎢鋼劍', '鎢鋼鎬', '鎢鋼斧'], held: '九閽鳴雷', worn: ['鮫綃', '布褲', '鎢鋼甲', '鎢鋼盔', '鎢鋼靴', '燈帽'], bag: [['烤肉', 6], ['藥', 4], ['稷粥', 3], ['淡水瓶', 2]], cour: 36 });
-      const e = c.fight('共工', 0, -38, -4, 0, Object.assign(g.ents.gongFresh('land'), { modeT: 999, meteorCD: 0.6, buttCD: 9 }));
+      const e = c.fight('共工', 0, -38, -4, 0, Object.assign(g.ents.gongFresh('land'), { modeT: 999, meteorCD: 0.6, buttCD: 9 })); c.hp(0.18);
       c.faceTo(e); window.__e = e;
     },
     frames: 42,
@@ -254,7 +257,7 @@ let SCENES = [
     setup() {
       const c = window.__c, g = XIEYI.game, p = g.player, w = g.world; const d = c.dusk(44); c.at(44, d + 0.01);
       for (let y = p.y - 6; y <= p.y + 6; y++) for (let x = p.x - 9; x <= p.x + 9; x++) if (!/[木林森]/.test(w.get(x, y)) || Math.abs(x - p.x) < 6) w.set(x, y, '土');
-      p.bosses = { '封豨': { day: 33 }, '修蛇': { day: 34 }, '大風': { day: 41 } };
+      c.met(); p.bosses = { '封豨': { day: 33 }, '修蛇': { day: 34 }, '大風': { day: 41 } };
       c.kit({ tools: ['鎢鋼劍', '鎢鋼刀', '彈弓', '鋼鎬', '鋼斧'], held: '鎢鋼劍', worn: ['內襯', '布褲', '鐵甲', '鐵盔', '鐵靴'], bag: [['烤肉', 4], ['藥', 2], ['果', 6], ['木', 12]], cour: 26 });
       c.only();
       window.__e = g.ents.add('畢', p.x + 4, p.y + 1, { cryT: 99, moveT: 1e9 });
