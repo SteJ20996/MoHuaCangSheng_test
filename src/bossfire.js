@@ -1,5 +1,5 @@
 // 血條上的火（2027-01-01 使用者：「打到半血之後血條冒小火，20%一下冒火」「只有剩下的血条会冒火」「50%-20%是文火 颜色还是改回红火吧」）：
-// 大魔王剩一半以下是文火——矮、勻、慢；兩成以下燒旺。不是一根一根有邊的火苗，是會往上飄的光：外緣深紅，越貼著血越亮。空掉的那一段不冒火、不發光。
+// 大魔王剩一半以下是文火——矮、勻、慢；兩成以下燒旺。不是一根一根有邊的火苗，是會往上飄的光：外緣深紅，越貼著血越亮。空掉的那一段不冒火、不發光；剩下的那一段從頭到尾一樣燒，不會燒一段、停一段（2027-01-02 使用者：「不要一段血条烧一段不烧 燃烧状态在剩余血条里燃烧状态统一」）。
 // 每一點的濃淡從一張雜訊圖查來，慢慢往外升，不閃；只在燒的時候才畫，遊戲停著時也停
 (() => {
   'use strict';
@@ -22,7 +22,8 @@
   // 燒的那一條在哪裡：環（電腦）或橫條（手機、平板）；u 是血條自己的點數與畫面點數的比
   function shape() {
     const b = bar(), t = b && b.querySelector('.bb-bar'); if (!t || !t.offsetWidth) return null;
-    return { u: parseFloat(getComputedStyle(b).getPropertyValue('--bfu')) || 1, ring: t.offsetHeight > 40, x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight };
+    const cs = getComputedStyle(b), ring = t.offsetHeight > 40, i = t.querySelector('i'), now = ring ? parseFloat(cs.getPropertyValue('--hpf')) : i ? parseFloat(getComputedStyle(i).width) / t.clientWidth : NaN;   // now：這一刻畫面上的血真的畫到第幾成（掉血時是慢慢縮過去的），火照它走，兩邊不會差一截
+    return { u: parseFloat(cs.getPropertyValue('--bfu')) || 1, ring, x: t.offsetLeft, y: t.offsetTop, w: t.offsetWidth, h: t.offsetHeight, now: isFinite(now) ? clamp(now, 0, 1) : S.frac };
   }
   // 每一點先算好不會變的：離血的那一筆多遠、火根在哪裡、這裡的火能長多高
   function build(G) {
@@ -30,7 +31,7 @@
     const R = G.w / u / 2, cx = pad[0] + R, cy = pad[1] + G.h / u / 2, bw = G.w / u, bh = G.h / u; M.len = G.ring ? TAU * (R - 4) : bw; M.m = G.ring ? 3 : Math.max(1, bw * 2.9 / N);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const px = (x + 0.5) / z, py = (y + 0.5) / z; let s, d, f;
-      if (G.ring) { const dx = px - cx, dy = py - cy, r = Math.hypot(dx, dy) || 1, up = -dy / r; d = r - (R - 3); if (d < -11) continue; let a = Math.atan2(dx, -dy); a += Math.max(0, d) / R * 0.95 * Math.sin(a); s = a / TAU; if (s < 0) s += 1; f = mix(0.5, 1, (1 + up) / 2); }   // 火往上偏：側邊的火根在下面一點
+      if (G.ring) { const dx = px - cx, dy = py - cy, r = Math.hypot(dx, dy) || 1, up = -dy / r; d = r - (R - 3); if (d < -11) continue; let a = Math.atan2(dx, -dy); a += Math.max(0, d) / R * 0.6 * Math.sin(a); s = a / TAU; if (s < 0) s += 1; f = mix(0.78, 1, (1 + up) / 2); }   // 火往上偏：側邊的火根在下面一點
       else { const dx = px - pad[0], top = pad[1] + bh * 0.3; s = dx / bw; d = py <= top ? top - py : py <= pad[1] + bh ? -(py - top) : -99; if (d < -90) continue; f = 1; }
       const n = M.n++; M.i[n] = y * w + x; M.s[n] = s; M.d[n] = d; M.f[n] = f;
     }
@@ -40,19 +41,19 @@
     const b = bar(), u = G.u, key = [G.ring, G.w, G.h, u].join(); if (S.key !== key) { S.key = key; S.map = build(G); } const M = S.map;
     if (!S.cv || S.cv.parentNode !== b) { S.cv = document.createElement('canvas'); S.cv.className = 'bb-fire'; b.appendChild(S.cv); S.g = S.cv.getContext('2d'); S.im = null; }
     if (S.cv.width !== M.w || S.cv.height !== M.h || !S.im) { S.cv.width = M.w; S.cv.height = M.h; S.im = S.g.createImageData(M.w, M.h); } Object.assign(S.cv.style, { left: G.x - M.pad[0] * u + 'px', top: G.y - M.pad[1] * u + 'px', width: M.W * u + 'px', height: M.H * u + 'px' });
-    const D = S.im.data, T = tex(), k = S.k, t = S.t, big = clamp((k - 0.5) / 0.5, 0, 1), on = clamp(k / 0.34, 0, 1), sx = N * M.m, L = M.len, soft = 7 / L, breath = 0.5 + 0.5 * Math.sin(t * 1.5), ring = G.ring; D.fill(0);
-    const Hi = (ring ? mix(12.5, 34, big) : mix(8.5, 16.5, big)), v = mix(9, 30, big), gw = mix(5, 11, big) * (ring ? 1 : 0.8), ga = mix(0.3, 0.52, big) * (0.86 + 0.14 * breath);
+    const D = S.im.data, T = tex(), k = S.k, t = S.t, big = clamp((k - 0.5) / 0.5, 0, 1), on = clamp(k / 0.34, 0, 1), sx = N * M.m, L = M.len, soft = 3 / L, breath = 0.5 + 0.5 * Math.sin(t * 1.5), ring = G.ring; D.fill(0);
+    const Hi = (ring ? mix(13.5, 33, big) : mix(9, 16, big)), low = mix(0.44, 0.46, big), v = mix(9, 30, big), gw = mix(5, 11, big) * (ring ? 1 : 0.8), ga = mix(0.3, 0.52, big) * (0.86 + 0.14 * breath);
     for (let n = 0; n < M.n; n++) {
       const s = M.s[n], d = M.d[n], o = d > 0 ? d : 0; let lit = smooth(S.show + soft * 0.3, S.show - soft * 0.7, s);
-      lit *= ring ? smooth(0, 9 / L, s) : smooth(-0.005, 0.025, s) * smooth(1.005, 0.975, s);   // 只有剩下的血會冒火：空掉的那一段不留餘燼、不發光（2027-01-01 使用者：「只有剩下的血条会冒火」）
+      lit *= ring ? smooth(0, 3 / L, s) : smooth(-0.005, 0.025, s) * smooth(1.005, 0.975, s);   // 只有剩下的血會冒火：空掉的那一段不留餘燼、不發光（2027-01-01 使用者：「只有剩下的血条会冒火」）
       if (lit < 0.01) continue; const X = s * sx, H = Hi * M.f[n]; let heat = 0, a = 0;
       if (S.flame && o < H * 1.4) {
-        const up = o / H, wob = (at(T, X * 0.5 + 31, o * 1.3 - t * v * 0.5) - 0.5) * 30 * up, patch = at(T, X * 0.5 + 11, t * 3 + 60), ht = at(T, X * 1.5 + wob * 1.5, t * mix(3.6, 7, big) + 20 - o * 0.35), n1 = at(T, X * 1.25 + wob, o * 1.5 - t * v), n2 = at(T, X * 2.5 - wob + 97, o * 2.6 - t * v * 1.6);   // patch 哪一叢燒、ht 每一處長多高（火尖）、n1 n2 往上升的紋
-        const src = lit * mix(0.8 + 0.14 * patch, 0.8 + 0.3 * patch, big), hh = (0.16 + 1.12 * (ring ? smooth(0.18, 0.86, ht) : Math.pow(smooth(0.2, 0.82, ht), 1.35))) * (0.35 + 0.65 * src) * mix(0.9, 1, big) * (0.4 + 0.6 * smooth(0, (ring ? 15 : 6) / L, s) * smooth(S.show + 1 / L, S.show - Math.min((ring ? 13 : 5) / L, S.show * 0.6), s)), burn = src * Math.pow(Math.max(0, 1 - up / hh), 0.85) * (1.04 - 0.5 * (1 - n1) * Math.min(1, 0.25 + up * 1.6)) + (n2 - 0.5) * 0.3 * up * src * smooth(hh * 1.3, hh * 0.75, up);
+        const up = o / H, wob = (at(T, X * 0.5 + 31, o * 1.3 - t * v * 0.5) - 0.5) * 30 * up, patch = at(T, X * 0.5 + 11, t * 3 + 60), ht = at(T, X * 1.9 + wob * 1.5, t * mix(3.6, 7, big) + 20 - o * 0.35), n1 = at(T, X * 1.25 + wob, o * 1.5 - t * v), n2 = at(T, X * 2.5 - wob + 97, o * 2.6 - t * v * 1.6);   // patch 哪一叢燒、ht 每一處長多高（火尖；最矮的也有四成多，火尖一樣密，整段都看得出在燒）、n1 n2 往上升的紋
+        const src = lit * mix(0.8 + 0.14 * patch, 0.8 + 0.3 * patch, big), hh = mix(low, 1.16, smooth(0.26, 0.78, ht)) * (0.8 + 0.2 * src) * (0.64 + 0.36 * smooth(0, (ring ? 9 : 5) / L, s) * smooth(S.show + 1 / L, S.show - Math.min((ring ? 9 : 5) / L, S.show * 0.4), s)), burn = src * Math.pow(Math.max(0, 1 - up / hh), 0.85) * (1.04 - 0.5 * (1 - n1) * Math.min(1, 0.25 + up * 1.6)) + (n2 - 0.5) * 0.3 * up * src * smooth(hh * 1.3, hh * 0.75, up);
         heat = clamp(burn, 0, 1) * on; a = smooth(0.02, 0.22, heat) * (0.74 + 0.24 * smooth(0.2, 0.6, heat));
       }
       const gl = lit * ga * on * Math.exp(-(o * o) / (gw * gw * 2)) * (S.flame ? 1 : 1.25);   // 一圈柔光，慢慢呼吸
-      let core = 0; if (d < 1.5) { const q = ring ? smooth(-10.5, -7, d) : 1, run = at(T, X * 0.7 - t * 9, 40 + t * 4); core = lit * on * q * mix(0.16, 0.62, big) * smooth(0.3, 0.85, run) * (0.8 + 0.2 * breath); }   // 血的那一筆裡有一道亮光慢慢流過
+      let core = 0; if (d < 1.5) { const q = ring ? smooth(-10.5, -7, d) : 1, run = at(T, X * 0.7 - t * 9, 40 + t * 4); core = lit * on * q * mix(0.16, 0.62, big) * mix(0.62, 1, smooth(0.25, 0.85, run)) * (0.8 + 0.2 * breath); }   // 血的那一筆裡有一道亮光慢慢流過
       const d0 = d < 0 ? (ring ? smooth(-3.4, 0, d) : smooth(-G.h / u * 0.4, 0, d)) : 1, fa = a * d0, ha = gl * d0, j = M.i[n] * 4, A = 1 - (1 - fa) * (1 - ha) * (1 - core); if (A < 0.004) continue;
       const q = (Math.min(255, heat * 255) | 0) * 3, wf = fa, wh = ha * (1 - fa), wc = core, sum = wf + wh + wc || 1; D[j] = (LUT[q] * wf + 226 * wh + 255 * wc) / sum; D[j + 1] = (LUT[q + 1] * wf + 46 * wh + 92 * wc) / sum; D[j + 2] = (LUT[q + 2] * wf + 22 * wh + 52 * wc) / sum; D[j + 3] = A * 255;
     }
@@ -62,7 +63,9 @@
   function frame(now) {
     S.raf = 0; const b = bar(), G = b && !b.classList.contains('hidden') ? shape() : null; if (!G) { S.k = 0; S.last = 0; wipe(); return; }
     const dt = Math.min(0.05, (now - (S.last || now)) / 1000); S.last = now;
-    if (!document.body.classList.contains('halted')) { if (!calm) S.t += dt; S.k += (S.want - S.k) * (1 - Math.exp(-dt / 0.6)); if (S.want === 0 && S.k < 0.03) S.k = 0; S.show += (S.frac - S.show) * (1 - Math.exp(-dt / 0.12)); S.wait = (S.wait || 0) - dt; if (S.k <= 0) wipe(); else if (S.wait <= 0.004) { S.wait = 1 / 30; draw(G); } }   // 火一秒畫三十張就夠，省電
+    const moved = Math.abs(G.now - S.show) > 0.0005; S.show = G.now;
+    if (!document.body.classList.contains('halted')) { if (!calm) S.t += dt; S.k += (S.want - S.k) * (1 - Math.exp(-dt / (S.want ? 0.6 : 0.25))); if (S.want === 0 && S.k < 0.03) S.k = 0; S.wait = (S.wait || 0) - dt; if (S.k <= 0) wipe(); else if (S.wait <= 0.004 || moved) { S.wait = 1 / 30; draw(G); } }   // 火一秒畫三十張就夠，省電；血正在縮的那幾張每張都畫，跟得上
+    else if (moved && S.k > 0) draw(G);   // 停下來那一刻血還在縮：火不動，但長度跟著縮完
     if (S.want > 0 || S.k > 0) S.raf = requestAnimationFrame(frame); else S.last = 0;
   }
   // 血剩幾成（0–1）；斃了、走出地界給 0 或 1，火自己熄
