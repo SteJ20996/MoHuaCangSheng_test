@@ -245,7 +245,7 @@
 
   function bossBar(C, g) {
     const h = state(C); if (!active(C) || !g.under() || Math.hypot(g.player.x, g.player.y) > 30) return null;
-    return { name: T_('渾敦', 'Hundun', '渾敦'), hp: h.open.length, max: SEVEN, note: T_('鑿開的竅（拿鎬）', 'openings chiselled (use a pick)', '鑿ち開けた竅（つるはし）') };
+    return { name: T_('渾敦', 'Hundun', '渾敦'), hp: h.open.length, max: SEVEN, cold: 1, note: T_('鑿開的竅（拿鎬）', 'openings chiselled (use a pick)', '鑿ち開けた竅（つるはし）') };
   }
   function fightKind(C, g) { return active(C) && inArena(C, g) ? 'gong' : ''; }
 

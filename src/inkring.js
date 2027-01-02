@@ -48,6 +48,7 @@
   V.red = ring(5, RED, 12, { fill: PAPER }); V.stick = ring(8, INK, 6, { fill: 'rgba(250,244,230,.5)' }); V.sel = ring(6, RED, 7.5); V.selw = ring(9, RED, 7, { W: 190 });
   V.pearl = pearl(3, .62); V.on = dab(4, RED); V.onw = dab(6, RED, { W: 150 }); V.knob = dab(9, RED); V.tag = dab(12, '#2a2621', { sq: 1, r: 4 }); V.tagw = dab(14, '#2a2621', { sq: 1, r: 3.4, W: 170 });
   V.map = ring(13, '#000', 5.6, { st: -Math.PI / 2, sweep: TAU * 0.99 }); V.dur = frame(21, 47, 58, 3.4, 7); V.plate = dab(23, RED, { sq: 1, r: 1.6, W: 82, H: 104 }); V.soul = arcs(3); V.line = line(2, INK);
+  V.boss = ring(67, '#000', 9, { st: -Math.PI / 2, sweep: TAU * 0.995 }); V.bossd = dab(71, PAPER, { r: 1.4 });   // 大魔王的血環（遮罩）與環裡那張紙
   for (const i of [1, 2, 3, 4, 5]) V['vt' + i] = ring(40 + i * 4, '#000', 10.5, { st: -Math.PI / 2, sweep: TAU * 0.995 });   // 電腦左上五個圈（只拿來當遮罩，顏色照五維）：從正上方起筆，剩多少畫多少
   // 珠：線、還沒挑戰的淡圈、拿著經的朱圈、朱與墨的實心珠
   V.string = uri(200, 36, '<g fill="none" stroke-linecap="round"><path d="M4 27 Q100 -1 196 27" stroke="#f6efdf" stroke-width="4.5"/><path d="M4 27 Q100 -1 196 27" stroke="#4a4238" stroke-width="1.5"/><path d="M4 27 l-2 7 M4 27 l1.6 7.4 M196 27 l2 7 M196 27 l-1.6 7.4" stroke="#a8321f" stroke-width="1.5"/></g>');
