@@ -29,7 +29,7 @@ As dark falls, the bricks your lamps reach begin to glow. Wraiths that fear ligh
 [h2]Live by the solar terms[/h2]
 [list]
 [*]A 360-day year follows the 24 solar terms and 72 pentads. Rain, snow, thunderstorms, gales and hail; deserts and volcanoes get only dry thunder.
-[*]Grow rice, broomcorn millet, foxtail millet, wheat and soybeans — each crop's character grows in stroke by stroke. Guard them from sparrows, mice and locusts, and cook them for meal bonuses.
+[*]Grow rice, broomcorn millet, foxtail millet, wheat and soybeans — each crop's character fills in day by day. Guard them from sparrows, mice and locusts, and cook them for meal bonuses.
 [*]On a clear night, look up: the Three Enclosures and Twenty-Eight Mansions turn overhead, and the planets wander among them. On the night of Qixi, magpies build a bridge between the Weaver Girl and the Cowherd.
 [*]The Lantern Festival, Duanwu, Qixi, Mid-Autumn, Double Ninth and New Year's Eve each bring something of their own.
 [/list]
@@ -39,7 +39,7 @@ As dark falls, the bricks your lamps reach begin to glow. Wraiths that fear ligh
 [*]With enough courage, build a skiff or an ark and put out to sea. Swells and breakers push your boat, and the Shen breathes mirages of fog.
 [*]The paper holds continents, archipelagos, deserts, volcanoes and snowfields. Light the Fusang, Ruomu and Jianmu trees across the land and they become Waygates you can travel between.
 [*]Zaochi, Gudiao and Bifang each hold their ground; Xiushe coils around your boat, Fengxi charges, Dafeng tears down houses and uproots trees.
-[*]Slay Xiushe, Fengxi and Dafeng, receive the scripture from the Black Tortoise of the north, then climb Buzhou Mountain to face Gonggong, who knocked the world askew.
+[*]First seek out the Black Tortoise in the north sea and win its scrolls. Then slay Xiushe, Fengxi and Dafeng, and climb Buzhou Mountain to face Gonggong, who knocked the world askew.
 [/list]
 
 [h2]Also[/h2]
@@ -50,5 +50,15 @@ As dark falls, the bricks your lamps reach begin to glow. Wraiths that fear ligh
 [*]52 achievements; your fastest Gonggong kill goes on the Hall of Legends, the game's Steam leaderboards.
 [*]Steam Cloud saves. Your free demo save carries over to the full game on the same computer.
 [*]Single-player, offline.
+[/list]
+```
+
+## Add only after a build of v0.9.224 or later is live on Steam
+
+Goes right after the paragraph in “Outlast the nights of the wraiths”. The build now in review does not have this yet.
+
+```
+[list]
+[*]Tigers, leopards, wolves and wild boars pounce; step aside and they miss and lose their balance. A wolf (狼), leopard (豹) or boar (豬) can even be taken apart: strike from the side of its radical and the whole character falls to pieces.
 [/list]
 ```

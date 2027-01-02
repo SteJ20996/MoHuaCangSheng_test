@@ -394,6 +394,7 @@ Valve 對還沒建立信任（「Steam is learning about this game」）的新�
 - [ ] C4（我）網站接上 Steam：`tools/site/build-site.py` 的 `STEAM_URL`，首頁卡片的「即將登上 Steam」也要跟著它換（現在寫死），預告最後一條字幕。
 - [ ] C5（你）商店頁送審、公開 Coming Soon，**至少公開滿兩週**才能進新品節。
 - [ ] C6（你）審過了、公開 Coming Soon 以前：商店頁勾成就、雲端、排行榜三項（都在真的 Steam 上測過）；[Accessibility](https://partner.steamgames.com/doc/accessibility_features) 勾 Adjustable Difficulty、Save Anytime、Adjustable Text Size。**Custom Volume Controls、Camera Comfort** 要等 v0.9.225（音效大小、畫面震動）以後的檔傳上 Steam 才勾（`docs/DAILY.md`〈三百零一〉）。
+- [ ] C6a（你）商店頁的字跟著現在的遊戲改（2027-01-02 逐句對過，四種語言的定稿在 `assets/steam/copy/`）：**公開 Coming Soon 以前**改兩句——取經的順序寫反了（遊戲是先見玄武、再打大魔王），「作物的字一筆一筆長出來」改成「一天一天長全」；這兩句對送審的那一版（v0.9.221）也對。**新版遊戲傳上去以後**再加一條「撲空歪倒、拆字」（v0.9.224 才有），同時換截圖九張與兩支預告（正式庫的 `steam-trailers` 分支）。Short Description、價格、語言、AI 申報不用動。
 
 ### D. 新品節（2027 年 6 月；報名 4 月 25 日截止）前
 - [ ] D1（你）報名、試玩先發售、本體掛上 Demo。
