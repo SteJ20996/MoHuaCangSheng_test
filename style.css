@@ -151,6 +151,7 @@ html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspan
 #bossbar.guard { border-color: #24766b; } #hud #bossbar.lock { border-color: var(--red); box-shadow: 0 0 0 3px rgba(180,57,42,.82), 0 0 12px 5px rgba(180,57,42,.32); }
 #bossbar.regen .bb-bar i { background: linear-gradient(90deg, #8f2c20, #b4392a 70%, #4f8a5b); }   /* v0.9.140 共工久未受傷回血：命條尾巴泛綠；v0.9.232 不再一明一暗 */
 #bossask-text ul { margin: 8px 0 0; padding-left: 20px; text-align: left; } #bossask-text li { margin: 3px 0; }
+#bossask-text .bossfirst { margin: 0 0 8px; padding: 6px 10px; border-left: 3px solid var(--red); background: rgba(180,57,42,.07); text-align: left; }   /* v0.9.235 先去見玄武 */
 #bossask-text li.warn { color: var(--red); } #bossask-text li.warn.ink { color: #1c1a17; }
 .panel button.red { background: var(--red); border-color: var(--red); color: var(--paper); }   /* v0.8.21：拿錯經的「確認」是紅色，沒經的是黑色（照舊的墨色鈕） */
 #bossbar.wrong { border-color: #1c1a17; } #bossbar.wrong .bb-bar i { background: #1c1a17; } #bossbar.wrong #bossbar-note { color: var(--red); }   /* v0.8.20 要先斃別隻：這一隻命鎖在一點 */

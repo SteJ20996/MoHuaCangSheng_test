@@ -58,7 +58,7 @@ export const LATER_KEYS = ['鮫', '蜃', '龍', '青龍', '齒', '白虎', '豨'
 export const BLANK_FNS = [
   'askAzure', 'startTrial', 'trialTick', 'gongDown', 'gongMode', 'jingTalk', 'jingWarn', 'askTiger', 'askBoss', 'brewPearl', 'learnAsk', 'bossDown', 'wishAt',
   'redeemAsk', 'startFight', 'endingText', 'askPhoenix', 'askSea', 'capArks', 'bossBar', 'teaseHtml', 'recapHtml', 'lastBead', 'showEnding', 'closeEnding',
-  'harpyRose', 'harpyCry', 'birdRose', 'phoenixShy', 'falseFire', 'jiaoSpot', 'jiaoTick', 'jiaoLeave', 'jiaoHurt', 'shadeDown', 'nestHints', 'crossSea',
+  'harpyRose', 'harpyCry', 'birdRose', 'phoenixShy', 'falseFire', 'jiaoSpot', 'jiaoTick', 'jiaoLeave', 'jiaoHurt', 'shadeDown', 'nestHints', 'xuanTell', 'xuanWay', 'xuanMark', 'crossSea',
   'cunDoorCun', 'placeShou', 'shouBorn', 'talkShou', 'shouWatch',   // v0.9.195 字民「守」：試玩拿不到偏旁寸（DEMO_NOT），他的話都拿掉
   'shuWord',   // v0.9.201 暑（試玩沒有大漠）
   'ziYan', 'placeXin', 'xinSpot', 'xinBorn', 'talkXin', 'xinDay', 'xinSay', 'xinHouse', 'rumorTargets', 'massPoint', 'rumorName', 'xinRumor', 'rumorCheck', 'cunTravel', 'ziTravel', 'cunSetup', 'cunStock',   // v0.9.204 信、傳聞、遠遊、外面兩座村（試玩只有本島與字）
