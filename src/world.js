@@ -269,6 +269,15 @@
       const b = G.CROPS[kind].wild, S = C.START_DAY, Y = C.SOLAR, d = ((this.dayIdx() % Y) + Y) % Y, a = S[b[0]], span = ((S[b[2]] - a) % Y + Y) % Y || Y;
       return U.clamp((((d - a) % Y) + Y) % Y / span, 0, 1);
     }
+    cropStep(x, y, crop) {   // 作物字長到第幾組（n 1–4）、那一組多濃（k 0–2，淡到濃）（v0.9.236）：苗（crop 1）長前兩組、秀（2）長後兩組，換成秀的那天一定換組；最後一組只到半濃，熟了才寫滿
+      const f = this.cropFrac(x, y), m = this.cropEar(x, y), u = crop === 2 ? 2 + 2 * U.clamp((f - m) / (1 - m), 0, 0.9999) : 2 * U.clamp(f / m, 0, 0.9999), i = Math.floor(u);
+      return { n: i + 1, k: Math.floor((u - i) * (i === 3 ? 2 : 3)) };
+    }
+    cropEar(x, y) {   // 長到幾成抽穗：自種的 0.55（cropStage()），麥是小滿前一個節氣；野生的照節氣
+      const r = this.crops.get(U.key(x, y)), C = root.CAL; if (r) { if (r.c !== '麥') return 0.55; const el = (this.time - r.t) / DAY; return U.clamp(1 - C.SOLAR / 24 / Math.max(1, el + this.cropDaysLeft(r)), 0.3, 0.97); }
+      const kind = this.cropKind(x, y); if (!kind || !G.CROPS[kind]) return 0.55;
+      const b = G.CROPS[kind].wild, S = C.START_DAY, Y = C.SOLAR, d = (i) => ((S[b[i]] - S[b[0]]) % Y + Y) % Y || Y; return U.clamp(d(1) / d(2), 0.3, 0.97);
+    }
     cropDaysLeft(r) {   // 還要幾日熟（給提示用；麥是到來年小滿）
       if (r.c !== '麥') return Math.max(0, Math.ceil(G.CROPS[r.c].grow - (this.time - r.t) / DAY));
       const d = this.dayIdx(); if (r._dl && r._dl[0] === d) return r._dl[1];

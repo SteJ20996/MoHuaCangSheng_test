@@ -445,25 +445,30 @@
   };
   const HARMONY_T = 1 / 12, HARMONY_K = 1.5;   // 調和（v0.9.18）：一時辰（十二分之一日）內先後吃了穀的菜與肉魚果（side），這一頓長一半，一頓只算一回
   // 灶上的釜甑（v0.9.18）：帶著釜，灶的界面多一欄；蒸的還要甑。每樣兩份穀（或魚）加一瓶淡水成兩份，空瓶退回；豉用海水、黍酒三份黍一瓶淡水成一瓶（v0.9.19）
-  // 作物字一筆一筆長（v0.9.21 使用者定）：五穀的字照筆順一筆一筆寫出來——苗、秀時寫到一半多，熟了寫全。
-  // 每一筆是一條中線（照霞鶩文楷 TC 描的，座標是十格見方的字身，乘十寫成整數：0–100，往右、往下），畫的時候沿中線刷一道粗筆當遮罩，只露出字形裡寫到的那幾筆。
+  // 作物字照部件長（v0.9.21 一筆一筆寫；v0.9.236 使用者：「有些筆畫需要優化順序，目前顯得有點亂，一個字可以拆分成不同筆畫組而不必須是一筆一筆寫完」）：
+  // 每個字分成四組（STROKE_PARTS：寫到第幾筆為一組），苗長前兩組、秀長後兩組，熟了寫全；長到第幾組、多濃由 world.cropStep() 算，畫在 render.js 的 partGlyph()。
+  // 每一筆是一條中線（照霞鶩文楷 TC 描的，座標是十格見方的字身，乘十寫成整數：0–100，往右、往下），畫的時候字上每一點墨歸給離它最近的那一組，只露出長到的那幾組。
   // 筆順照台灣的筆順通則排（先上後下、先左後右、先橫後豎、先撇後捺、封口最後；艹作四畫）；臼、氺、艹、來這幾個部件我手上沒有教育部筆順學習網的原表可對，要再核。
   const STROKES = {
     '稻': [[37, 15, 25, 21, 12, 28], [10, 40, 41, 38], [26, 23, 26, 89], [25, 44, 18, 62, 8, 76], [32, 49, 39, 59],
       [82, 15, 66, 21, 53, 25], [61, 30, 67, 45], [77, 28, 87, 45], [49, 25, 46, 38, 42, 48],
       [63, 47, 50, 55], [46, 55, 48, 89], [51, 69, 61, 68], [66, 55, 86, 54, 82, 82], [67, 70, 80, 69], [52, 84, 86, 83]],
-    '黍': [[71, 12, 45, 17, 21, 22], [15, 29, 83, 27], [47, 22, 47, 45], [45, 32, 30, 42, 13, 51], [53, 31, 70, 41, 85, 48],
+    '黍': [[71, 12, 45, 17, 21, 22], [15, 29, 83, 27], [47, 22, 47, 40], [45, 32, 30, 42, 13, 51], [53, 31, 70, 41, 85, 48],
       [50, 46, 35, 58, 7, 68], [51, 49, 70, 59, 91, 65],
       [48, 58, 49, 92, 37, 86], [30, 66, 40, 72], [17, 84, 43, 74], [67, 64, 57, 73], [54, 73, 80, 86]],
     '稷': [[37, 15, 24, 21, 11, 28], [9, 40, 41, 38], [26, 23, 26, 90], [25, 46, 18, 64, 8, 76], [31, 47, 38, 58],
       [45, 19, 47, 43], [46, 19, 81, 17, 79, 40], [50, 29, 78, 27], [63, 20, 63, 37], [50, 39, 80, 37],
       [54, 45, 45, 56, 41, 61], [68, 44, 69, 53, 89, 53],
       [58, 53, 50, 66, 40, 76], [53, 64, 76, 61, 62, 74, 35, 90], [54, 66, 66, 79, 92, 89]],
-    '麥': [[21, 22, 79, 19], [48, 11, 50, 53], [31, 28, 16, 49], [33, 35, 40, 44], [69, 26, 55, 43], [69, 35, 76, 45], [47, 44, 30, 56, 11, 66], [53, 43, 70, 55, 89, 62],
+    '麥': [[21, 24, 79, 20], [48, 11, 49, 51], [31, 28, 16, 49], [33, 35, 40, 44], [69, 26, 55, 43], [69, 35, 76, 45], [47, 44, 30, 56, 11, 66], [53, 43, 70, 55, 89, 62],
       [44, 52, 30, 68, 19, 77], [40, 63, 67, 60, 50, 74, 11, 90], [39, 70, 52, 77, 66, 86]],
     '菽': [[13, 24, 36, 23], [34, 13, 38, 33], [42, 22, 86, 20], [63, 11, 57, 34],
-      [31, 32, 32, 47], [36, 41, 47, 41], [14, 55, 51, 53], [33, 54, 34, 90, 23, 84], [21, 64, 13, 83], [43, 65, 50, 76],
-      [52, 43, 79, 42, 65, 66, 45, 90], [56, 51, 68, 69, 92, 87]]
+      [33, 32, 33, 52], [36, 42, 47, 41], [14, 56, 51, 54], [33, 54, 34, 90, 23, 84], [21, 64, 13, 83], [43, 65, 50, 76],
+      [52, 43, 79, 42, 65, 66, 45, 90], [56, 51, 68, 69, 92, 87]],
+    '麦': [[22, 28, 77, 24], [29, 38, 69, 36], [47, 12, 49, 16, 49, 47], [14, 50, 87, 47], [43, 53, 34, 65, 18, 76], [41, 60, 67, 60, 52, 76, 30, 86, 11, 91], [35, 66, 50, 76, 66, 84, 88, 90]]   // 選了簡體時的麥（v0.9.236）
+  };
+  const STROKE_PARTS = {   // 稻：丿一丨｜禾｜爫｜臼；黍：丿一丨｜禾｜人｜氺；稷：丿一丨｜禾｜田｜八夊；麥：十｜兩個人｜來的撇捺｜夊；菽：艹｜上｜小｜又；麦：一一丨｜一｜丿㇇｜㇏
+    '稻': [3, 5, 9, 15], '黍': [3, 5, 7, 12], '稷': [3, 5, 10, 15], '麥': [2, 6, 8, 11], '菽': [4, 7, 10, 12], '麦': [3, 4, 6, 7]
   };
   // 窯裡燒的（v0.9.21）：need 料、k 出幾個、t 燒幾個 KILN_T（四分之一日）；窯一次燒一窯
   // 匾上的字（v0.9.26 使用者定：不打字，從古書挑）：nm 兩三個字，src 出處的原句。拿不準作者的照舊題寫明（〈陋室銘〉舊題劉禹錫、〈卜居〉舊題屈原）
@@ -2236,5 +2241,5 @@
   RECIPES.forEach(r => { r.cat = '材料'; for (const c in CAT_OF) if (CAT_OF[c].indexOf(r.id) >= 0) r.cat = c; });
   // v0.9.176（使用者定七格，DAILY〈二百五十六〉）天柱下那道縫照第一格（西頭）算的各格，往東南斜；七格以前撕開的是三格（延長不了的照舊三格，game.js 的 growCrack()）
   const RIFT = { 3: [[0, 0], [1, 0], [2, 1]], 7: [[0, 0], [1, 0], [2, 1], [3, 1], [4, 1], [5, 1], [6, 2]] }, RIFT_N = 7;
-  root.G = { RIFT, RIFT_N, STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, massTop, MASS_TOP, gateNames, GATE_SHORE_MAX, GATE_SITE_RINGS, cunPair, cunName, CUN_OUT, CUN_FOOT, CUN_PAD, CUN_NEAR, CUN_FAR, CUN_APART, CUN_ZONE, CUN_GATE, CUN_WELL, CUN_DENG, CUN_HOME, VILLAGE, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_DEMO_OLD, GEN_NEW, GEN_KEEP, GEN_KEEPS, demoIsle, DEMO_SWAP, DEMO_ISLE, DEMO_RECIPES, DEMO_NOT, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, dengAt, dengOf, dengs, DENG_R, DENG_SHADE, DENG_OUT, tangCells, TANG_R, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
+  root.G = { RIFT, RIFT_N, STELES, NAME_EN, ZONE_NAME_EN, HEAD_EN, TAIL_EN, biomeNameEn, TOOL_EN, DB_EN, ITEM_EN, wildPlant, PLANT_CLEAR, PLUCK_TERMS, ZHE_REST, TEA_REST, TEA_YIELD, WORM_TERMS, WORM_P, WORM_FIND, SILK, TEA_T, TEA_STA, QIN_NOTES, QIN_HZ, QIN_TUNES, QIN_SAN, QIN_SAN_DAY, QIN_SILK, QIN_TUNE_SAN, FESTS, FEST_SAN, FEST_FOOD_SAN, RACE_R, RACE_HIT, LANTERN_N, LANTERN_R, HIGH_R, HIGH_N, CRACKER_R, XIE_LINES, XIE_SEALS, DEFENSE, STROKES, STROKE_PARTS, KILN, PLAQUES, WILD_MIX, WILD_CELL, CROPS, POT, HARMONY_T, HARMONY_K, CROP_HOLD, CROP_FROST, FERT_MAX, FERT_REST, FERT_FALLOW, FERT_WILD, FERT_HOED, wildCrop, FISH, MEALS, FISH_MEAL_T, MEAL_CUT, dryAt, DRY_KINDS, natTile, contTheta, contLand, CONT_IRON, namePools, NAME_LIST, massTop, MASS_TOP, gateNames, GATE_SHORE_MAX, GATE_SITE_RINGS, cunPair, cunName, CUN_OUT, CUN_FOOT, CUN_PAD, CUN_NEAR, CUN_FAR, CUN_APART, CUN_ZONE, CUN_GATE, CUN_WELL, CUN_DENG, CUN_HOME, VILLAGE, regionAt, siteAt, masses, massAt, gateNet, REGION_NAMES, CONT_LAND, MASS_CELL, get MASS_MIN() { return MASS_MIN; }, HOME_SEA, get GATE_LAND_MIN() { return GATE_LAND_MIN; }, get GATE_LAND_MAX() { return GATE_LAND_MAX; }, get GATE_SEA_MIN() { return GATE_SEA_MIN; }, get GATE_SEA_MAX() { return GATE_SEA_MAX; }, GATE_RING, GATE_RING_MAX, zoneTerr, setGen, get GEN() { return GEN; }, get PAPER_NOW() { return PAPER[GEN] || 1; }, GEN_DEMO, GEN_DEMO_OLD, GEN_NEW, GEN_KEEP, GEN_KEEPS, demoIsle, DEMO_SWAP, DEMO_ISLE, DEMO_RECIPES, DEMO_NOT, ISLE_R2, skerryAt, skerryOf, skerries, SKERRY_CELL, SKERRY_R, SKERRY_SHOAL, SKERRY_GAP, SKERRY_EDGE, SKERRY_KINDS, reefs, REEF_RING, REEF_AREA, REEF_MIN, REEF_MAX, REEF_GAP, stelePaths, isleWell, dengAt, dengOf, dengs, DENG_R, DENG_SHADE, DENG_OUT, tangCells, TANG_R, INK, DB, ITEMS, TOOL_NAMES, RECIPES, CRAFT_CATS, CRAFT_CATS_EN, COOK, item, baseTile, fields, islet, stelePlan, placePlan, PLACES, biomeName, ISLAND_R, SEA_EDGE, SHIPS, oldTile, get WORLD_R() { return WORLD_R; }, PAPER_K, HOME_BOX, HOME_R, HOME_K, isleAt, isleOf, isles, get ISLE_CELL() { return ISLE_CELL; }, ISLE_NAMES, azureAt, zones, zoneAt, ZONE_DEFS };
 })();
