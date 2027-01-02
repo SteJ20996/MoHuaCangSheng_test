@@ -442,6 +442,8 @@ html.lang-en:not(.lang-ja) .slot.bag.tagged .cost b { letter-spacing: -.3px; }
 .panel .grid .slot { cursor: pointer; }
 .panel.fogpanel { max-width: calc(560px * var(--fs, 1)); }
 #bossask-text { max-height: calc(36 * var(--vh)); overflow-y: auto; padding-right: 6px; }   /* v0.9.41：規矩一長串自己捲，下面的「先存一份」與進去／先不不用捲就看得到 */
+#bossask .panel > .row, #nextstep .panel > .row { position: sticky; bottom: -22px; z-index: 1; margin: 6px -6px 0; padding: 8px 6px 14px; background: inherit; }   /* v0.9.235 進去／先去見玄武、下一步的「知道了」永遠貼在框底：英文標題折行、手機畫面矮的時候原本要捲才看得到。-22px 是 .panel 的下內距：貼到最底，後面的字才不會從鈕底下露出來 */
+#nextstep .panel { padding-bottom: 0; } #nextstep .panel > .row { bottom: 0; } html.sd #nextstep .panel > .row { box-shadow: inset 0 -1px 0 rgba(28,26,23,.5); }   /* 這張的內框細線畫在框裡、會被鈕那一排蓋掉：由那一排補畫 */
 #bossask .bossask-saveh { margin-top: 10px; }
 #bossask .saveas button.saveas-slot { padding: 4px 8px; font-size: 13px; }
 #bossask .saveas-slot b { font-size: 17px; }
