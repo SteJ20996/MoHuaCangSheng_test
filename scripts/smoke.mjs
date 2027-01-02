@@ -7298,20 +7298,45 @@ const result = PART[0] === '2' ? { checks: [], fps: '-', failed: 0 } : await pag
       ok('v0.9.21 自查: an old save that met the 鳥 reads as having met the 雀 (no second 初見, no 鳥 left in the 見聞錄)', mig && dup, { mig, dup, c: p.creatures }); }
     w.time = keepT; g.sunC = null; p.x = keepX; p.y = keepY; p.rare = keepR; p.regions = keepRg; p.xiu = keepX2; p.zhong = keepZ; p.creatures = keepC; p.kun = keepK; }
   // ============ v0.9.21 作物字一筆一筆長 ============
-  { const D = XIEYI.DAY, keepT = w.time, R = g.renderer, S = G.STROKES;
+  { const D = XIEYI.DAY, keepT = w.time, R = g.renderer, S = G.STROKES; w.time = 150.5 * D; g.sunC = null;   // 固定在不會霜凍的時節，免得輪到的日子剛好是冬天、苗先凍死
     const counts = Object.fromEntries(Object.keys(S).map(k => [k, S[k].length]));
-    const okCounts = counts['稻'] === 15 && counts['黍'] === 12 && counts['稷'] === 15 && counts['麥'] === 11 && counts['菽'] === 12;   // 筆畫數照台灣標準（艹四畫：菽十二畫）
+    const okCounts = counts['稻'] === 15 && counts['黍'] === 12 && counts['稷'] === 15 && counts['麥'] === 11 && counts['菽'] === 12 && counts['麦'] === 7;   // 筆畫數照台灣標準（艹四畫：菽十二畫）；麦是選了簡體時用的（v0.9.236）
     const okCoords = Object.values(S).every(list => list.every(st => st.length >= 4 && st.length % 2 === 0 && st.every(v => v >= 0 && v <= 100)));
     const fx = p.x + 3, fy = p.y + 3, kc = w.diff.has(fx + ',' + fy) ? w.diff.get(fx + ',' + fy) : null; w.set(fx, fy, '田'); w.crops.delete(fx + ',' + fy); w.plant(fx, fy, '稻');
     const r = w.crops.get(fx + ',' + fy), fr = []; for (const k of [0, 0.25, 0.5, 0.75, 0.99]) { r.t = U.r4(w.time - k * G.CROPS['稻'].grow * D); fr.push(U.r4(w.cropFrac(fx, fy))); }
     const mono = fr.every((v, i) => i === 0 || v > fr[i - 1]) && fr[0] < 0.05 && fr[4] > 0.95;
-    const c1 = R.partGlyph('稻', '#3f6a2a', 3), c2 = R.partGlyph('稻', '#3f6a2a', 3), cached = c1 === c2 && c1.width === 128;
+    const c1 = R.partGlyph('稻', '#3f6a2a', 3, 1), c2 = R.partGlyph('稻', '#3f6a2a', 3, 1), cached = c1 === c2 && c1.width === 128;
     const ink = (c) => { const d = c.getContext('2d').getImageData(0, 0, 128, 128).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n; };
-    const grows = ink(R.partGlyph('稻', '#3f6a2a', 2)) < ink(R.partGlyph('稻', '#3f6a2a', 8)) && ink(R.partGlyph('稻', '#3f6a2a', 8)) < ink(R.glyph('稻', '#3f6a2a'));
-    r.t = U.r4(w.time - 0.5 * G.CROPS['稻'].grow * D); w.cropTick && (w.cropDay = w.dayIdx() - 1, w.cropTick()); R.atlas.delete('稻|' + G.DB[w.get(fx, fy)].ink + '|' + 7); g.renderer.draw(g, 0.016, performance.now() / 1000);
-    const drawn = [...R.atlas.keys()].some(k => /^稻\|.*\|\d+$/.test(k));
-    w.endCrop(fx, fy, 0); if (kc === null) w.diff.delete(fx + ',' + fy); else w.diff.set(fx + ',' + fy, kc); w.ver++; w.time = keepT;
-    ok('v0.9.21: a growing field writes its grain character stroke by stroke (稻15 黍12 稷15 麥11 菽12 strokes, Taiwan counts) — the share written follows the days grown, more strokes show more ink, and the map draws it', okCounts && okCoords && mono && cached && grows && drawn, { counts, fr, cached, grows, drawn }); }
+    const grows = ink(R.partGlyph('稻', '#3f6a2a', 1)) < ink(R.partGlyph('稻', '#3f6a2a', 3)) && ink(R.partGlyph('稻', '#3f6a2a', 3)) < ink(R.glyph('稻', '#3f6a2a'));
+    r.t = U.r4(w.time - 0.5 * G.CROPS['稻'].grow * D); w.cropTick && (w.cropDay = w.dayIdx() - 1, w.cropTick()); for (const k of [...R.atlas.keys()]) if (/^稻\|.*\|\d\.\d$/.test(k)) R.atlas.delete(k); const lag = [Math.round(p.rx - p.x), Math.round(p.ry - p.y)]; p.rx = p.x; p.ry = p.y; R.camInit = false; R.draw(g, 0.016, performance.now() / 1000);   // 鏡頭跟的是畫出來的位置（rx、ry）：前一項讀過存檔，人擱回來了、rx 還留在遠處，只畫一張要先對回來（lag 記差幾格）
+    const drawn = [...R.atlas.keys()].some(k => /^稻\|.*\|\d\.\d$/.test(k));
+    w.endCrop(fx, fy, 0); if (kc === null) w.diff.delete(fx + ',' + fy); else w.diff.set(fx + ',' + fy, kc); w.ver++; w.time = keepT; g.sunC = null;
+    ok('v0.9.21: a growing field writes its grain character bit by bit (稻15 黍12 稷15 麥11 菽12 strokes, Taiwan counts) — the share written follows the days grown, more parts show more ink, and the map draws it', okCounts && okCoords && mono && cached && grows && drawn, { counts, fr, cached, grows, drawn, lag }); }
+  // ============ v0.9.236 作物字照部件長（使用者 2027-01-02：「目前顯得有點亂，一個字可以拆分成不同筆畫組而不必須是一筆一筆寫完」） ============
+  { const R = g.renderer, D = XIEYI.DAY, S = G.STROKES, P = G.STROKE_PARTS, ks = Object.keys(S), keepT = w.time, N = 128;
+    const face = (await document.fonts.load('64px "LXGW WenKai TC"', ks.join(''))).length > 0; for (const k of [...R.atlas.keys()]) if (ks.includes(k[0])) R.atlas.delete(k);   // 中線照霞鶩文楷描的，先等它載到（沒載到就不量碎墨）
+    const table = ks.length === 6 && ks.every(k => P[k] && P[k].length === 4 && P[k][3] === S[k].length && P[k].every((v, i) => v > (i ? P[k][i - 1] : 0)));
+    // 一塊一塊數墨：每一步露出來的字，不能有比一個點小的碎墨（舊的畫法稻一步就有兩三塊）；每一塊都要在寫全的字裡
+    const blobs = (c) => { const d = c.getContext('2d').getImageData(0, 0, N, N).data, on = new Uint8Array(N * N), out = []; for (let i = 0; i < N * N; i++) on[i] = d[i * 4 + 3] > 110 ? 1 : 0;
+      for (let i = 0; i < N * N; i++) { if (!on[i]) continue; let n = 0; const st = [i]; on[i] = 0; while (st.length) { const q = st.pop(), x = q % N, y = (q - x) / N; n++; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < N && Y < N && on[Y * N + X]) { on[Y * N + X] = 0; st.push(Y * N + X); } } } out.push(n); } return out.sort((a, b) => a - b); };
+    const small = {}, more = {}; for (const k of ks) { const full = blobs(R.glyph(k, '#101010')), dot = Math.min(...full); small[k] = []; more[k] = []; for (let n = 1; n <= 4; n++) { const b = blobs(R.partGlyph(k, '#101010', n)); more[k].push(b.reduce((x, y) => x + y, 0)); if (b[0] < Math.min(40, dot)) small[k].push([n, b[0]]); } }
+    const clean = !face || ks.every(k => !small[k].length), step = ks.every(k => more[k].every((v, i) => !i || v > more[k][i - 1] * 1.08));   // 每一組都看得出多了一截
+    const tone = (k) => { const d = R.partGlyph('稻', '#101010', 2, k).getContext('2d').getImageData(0, 0, N, N).data; let a = 0; for (let i = 3; i < d.length; i += 4) a += d[i]; return a; }, tones = [tone(0), tone(1), tone(2)], dark = tones[0] < tones[1] && tones[1] < tones[2];
+    // 從下種到熟一天一天走：組數與濃淡只進不退，苗只長前兩組、秀只長後兩組，最後一組到熟以前都不寫滿
+    const fx = p.x + 3, fy = p.y + 3, key = fx + ',' + fy, kc = w.diff.has(key) ? w.diff.get(key) : null, days = {}, bad = [];
+    for (const c of ['稻', '黍', '稷', '菽']) { w.set(fx, fy, '田'); w.crops.delete(key); w.plant(fx, fy, c); const r = w.crops.get(key), gr = G.CROPS[c].grow; let was = -1; days[c] = [];
+      for (let e = 0; e < gr; e++) { r.t = U.r4(w.time - e * D); const stage = e >= gr * 0.55 ? 2 : 1, q = w.cropStep(fx, fy, stage), v = q.n * 3 + q.k; if (v < was || (stage === 1 ? q.n > 2 : q.n < 3) || (q.n === 4 && q.k > 1) || q.k < 0 || q.k > 2) bad.push([c, e, q]); was = v; days[c].push(q.n + '.' + q.k); } }
+    const seen = ['稻', '黍', '稷', '菽'].every(c => new Set(days[c]).size === 11);   // 十一步都走得到（四組各三階、最後一組少一階）
+    const wl = [], T1 = CAL.SOLAR / 24;   // 麥要過冬，長多久看哪天下種（100 到三百多日），秀只有小滿前那一個節氣：一年裡八個日子下種，各從苗走到熟（v0.9.236；原本寫死比例要過 0.85，輪到冬天下種就不對）
+    for (let m = 0; m < 8; m++) { const d0 = 400 + m * 45; w.time = d0 * D; g.sunC = null; w.set(fx, fy, '田'); w.crops.delete(key); w.plant(fx, fy, '麥'); const r = w.crops.get(key), all = w.cropDaysLeft(r), ear = (1 - w.cropEar(fx, fy)) * all; let was = -1, ok1 = Math.abs(ear - T1) < 0.5 || all * 0.03 > T1, st = new Set();
+      for (let e = 0; e < all; e++) { w.time = (d0 + e) * D; const sg = w.cropStage(r, CAL.term(d0 + e).k); if (sg === 3) break; const q = w.cropStep(fx, fy, sg), v = q.n * 3 + q.k; if (v < was || (sg === 1 ? q.n > 2 : q.n < 3) || (q.n === 4 && q.k > 1)) ok1 = false; was = v; st.add(v); } wl.push([d0, all, U.r4(ear), st.size, ok1]); }
+    const wheat = wl.every(x => x[4] && x[3] >= 9); w.time = keepT; g.sunC = null;
+    const wild = [...w.wild].slice(0, 400).map(([k]) => k.split(',').map(Number)).filter(([x, y]) => !w.crops.has(x + ',' + y) && w.cropKind(x, y)), wok = wild.every(([x, y]) => { const m = w.cropEar(x, y), a = w.cropStep(x, y, 1), b = w.cropStep(x, y, 2); return m > 0.29 && m < 0.98 && a.n <= 2 && b.n >= 3; });
+    const wasLang = I18N.lang, hit = []; w.set(fx, fy, '苗'); const pg = R.partGlyph; R.partGlyph = function (ch, col, n, k) { hit.push(ch + n + '.' + k); return pg.call(this, ch, col, n, k); };
+    try { p.rx = p.x; p.ry = p.y; R.camInit = false; R.draw(g, 0.016, performance.now() / 1000); const a = hit.filter(x => x[0] === '麥').length; hit.length = 0; I18N.set('hans'); R.draw(g, 0.016, performance.now() / 1000); var hans = a > 0 && hit.some(x => x[0] === '麦') && !hit.some(x => x[0] === '麥'); } finally { R.partGlyph = pg; I18N.set(wasLang || 'hant'); }
+    w.endCrop(fx, fy, 0); if (kc === null) w.diff.delete(key); else w.diff.set(key, kc); w.ver++; w.time = keepT;
+    const zh = document.querySelector('#help .cols:not(.en-only):not(.ja-only)').textContent, hb = /作物字一組一組長/.test(zh) && !/一筆一筆/.test(zh.slice(zh.indexOf('作物字'), zh.indexOf('作物字') + 120));
+    ok('v0.9.236: crops grow part by part — every grain (and the simplified 麦) is cut into four stroke groups, no step leaves a stray speck of a part not grown yet, a new part comes in pale and darkens, sprouts show the first two and ears the last two, never whole before ripe, wheat and wild fields too; the help says so', table && clean && step && dark && !bad.length && seen && wheat && wok && hans && hb, { face, table, small, more, tones, bad: bad.slice(0, 4), seen, days: days['稻'], wheat: wl, wild: wild.length, wok, hans, hb }); }
   // ============ v0.9.21 存檔瘦身：差異層與計時器寫成兩串字（dz、tz），舊寫法照讀 ============
   { const W = window.World, keepDiff = new Map(w.diff), keepTimers = new Map(w.timers);
     const cells = [[-37, -5, '土'], [-36, -5, '田'], [-35, -5, '磚'], [-30, -5, '門'], [12, -5, '白'], [-3, 0, '路'], [500, 4, '磚'], [-800, 799, '沙'], [3, 3, '玄武']];   // 兩個字的（v0.9.35 起差異層只留字庫認得的字，原本的「木屋」不在字庫裡，改用玄武）

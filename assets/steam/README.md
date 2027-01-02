@@ -28,7 +28,7 @@
 
 1. `01-night-lamp.jpg` 夜裡點燈
 2. `02-stargazing.jpg` 觀星（星官連線）
-3. `03-farming.jpg` 種田（作物字一筆一筆長）
+3. `03-farming.jpg` 種田（作物字一組一組長）
 4. `04-thunderstorm.jpg` 雷雨
 5. `05-sea-shen.jpg` 海上遇蜃
 6. `06-fengxi-charge.jpg` 封豨衝撞
