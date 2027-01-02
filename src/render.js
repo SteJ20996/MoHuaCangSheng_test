@@ -22,6 +22,7 @@
     if (mq) { const f = () => { set(); window.dispatchEvent(new Event('resize')); }; if (mq.addEventListener) mq.addEventListener('change', f); else if (mq.addListener) mq.addListener(f); }
   }
   const TILE = 40, COMPACT_ROWS = 18, TILE_MIN = 16, COMPACT_H = 500, LIFT_K = 0.08;   // v0.9.132 格子幾點；手機矮畫面（高 500 以下）縱向至少看到 18 格（使用者：「縱方向能看到18個字」）、人往上挪畫面高的 8%
+  const PART_TONE = [0.5, 0.75, 1];   // 作物字剛長的那一組由淡轉濃（v0.9.236）
   const L = (s) => (window.I18N ? window.I18N.t(s) : s);   // 畫布上的字：選了簡體就轉（v0.5.4）
   const LN = (s) => (window.EN && EN.ja ? window.tn(s) : window.EN && EN.on ? EN.cap(window.tn(s).replace(/^the /, '')) : L(s));   // v0.9.98 日文：照日文的名字（多半是新字體的漢字）   // 大地圖上的地名：英文時寫英文名、不帶 the（v0.9.86）；地標字、印、匾照舊是漢字
   const GONG_LOW = '#45204f';   // 共工命剩三成起的黑紫（v0.9.1）
@@ -328,15 +329,26 @@
       this.atlas.set(key, c);
       return c;
     }
-    // 作物字一筆一筆長（v0.9.21）：照 G.STROKES 的中線刷一道粗筆當遮罩，字形只露出前 n 筆；快取同 glyph()
-    partGlyph(ch, color, n) {
-      const key = ch + '|' + color + '|' + n; let c = this.atlas.get(key); if (c) return c;
-      const S = 128, full = this.glyph(ch, color), list = G.STROKES[ch]; c = document.createElement('canvas'); c.width = c.height = S;
-      const m = document.createElement('canvas'); m.width = m.height = S; const mx = m.getContext('2d');   // 先把寫到的幾筆刷在另一張上（聯集），再一次蓋上去當遮罩
-      mx.strokeStyle = '#000'; mx.lineCap = 'round'; mx.lineJoin = 'round'; mx.lineWidth = S * 0.72 * 0.14;
-      const at = (g) => (g / 10 * 64 - 320) / 576 * S * 0.72;   // 描的時候字身 576 點、置中在 320；這裡字身 S×0.72、中心 (S/2, S/2+4)
-      for (let i = 0; i < Math.min(n, list.length); i++) { const st = list[i]; mx.beginPath(); mx.moveTo(S / 2 + at(st[0]), S / 2 + 4 + at(st[1])); for (let j = 2; j < st.length; j += 2) mx.lineTo(S / 2 + at(st[j]), S / 2 + 4 + at(st[j + 1])); mx.stroke(); }
-      const x = c.getContext('2d'); x.drawImage(full, 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(m, 0, 0);
+    // 作物字照部件長（v0.9.236；v0.9.21 是照中線刷粗筆，會露出旁邊還沒寫的碎墨）：字形上每一點墨歸給離它最近的那一組筆畫，露出前 n 組；
+    // 剛長的那一組照 k 由淡轉濃（PART_TONE），像新長的葉。快取同 glyph()
+    partMask(ch, n) {   // 前 n 組的遮罩（只看中線，跟字型、顏色無關）；一個字的幾張一次算好留著
+      const M = this.partMasks || (this.partMasks = new Map()); let all = M.get(ch); if (all) return all[n - 1];
+      const S = 128, list = G.STROKES[ch], cut = G.STROKE_PARTS[ch], N = cut.length, im = cut.slice(0, -1).map(() => new ImageData(S, S)), d = new Float64Array(N), inv = (v) => (v / (S * 0.72) * 576 + 320) / 6.4;   // 描的時候字身 576 點、置中在 320；這裡字身 S×0.72、中心 (S/2, S/2+4)
+      for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+        const X = inv(px + 0.5 - S / 2), Y = inv(py + 0.5 - S / 2 - 4); d.fill(1e9);   // d[i]：離第 i 組的中線多遠
+        for (let s = 0, i = 0; s < list.length; s++) { const st = list[s]; if (s >= cut[i]) i++;
+          for (let q = 0; q + 3 < st.length; q += 2) { const vx = st[q + 2] - st[q], vy = st[q + 3] - st[q + 1], t = Math.max(0, Math.min(1, ((X - st[q]) * vx + (Y - st[q + 1]) * vy) / (vx * vx + vy * vy || 1))), e = Math.hypot(X - st[q] - vx * t, Y - st[q + 1] - vy * t); if (e < d[i]) d[i] = e; } }
+        for (let m = 0; m < N - 1; m++) { let a = 1e9, b = 1e9; for (let i = 0; i < N; i++) { if (i <= m) { if (d[i] < a) a = d[i]; } else if (d[i] < b) b = d[i]; }   // a 離長到的、b 離還沒長的；交叉的地方，長到的那一筆自己的筆身（約三格寬）照樣寫全
+          im[m].data[(py * S + px) * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, Math.max(0.5 + (b - a) / 1.4, (3.4 - a) / 1.2)))); } }
+      all = im.map((q) => { const c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').putImageData(q, 0, 0); return c; }); M.set(ch, all); return all[n - 1];
+    }
+    partGlyph(ch, color, n, k) {   // 前 n 組，第 n 組的濃淡 k（0–2，不給就是濃的）
+      if (k === undefined) k = PART_TONE.length - 1;
+      const key = ch + '|' + color + '|' + n + '.' + k; let c = this.atlas.get(key); if (c) return c;
+      const S = 128, t = PART_TONE[k], m = document.createElement('canvas'); m.width = m.height = S; const y = m.getContext('2d');   // 遮罩：舊的幾組全濃、新的一組照 t——兩張相加（t×前 n 組＋(1−t)×前 n−1 組），接縫不會疊深
+      y.globalAlpha = t; if (n >= G.STROKE_PARTS[ch].length) y.fillRect(0, 0, S, S); else y.drawImage(this.partMask(ch, n), 0, 0);
+      if (n > 1 && t < 1) { y.globalCompositeOperation = 'lighter'; y.globalAlpha = 1 - t; y.drawImage(this.partMask(ch, n - 1), 0, 0); }
+      c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.drawImage(this.glyph(ch, color), 0, 0); x.globalCompositeOperation = 'destination-in'; x.drawImage(m, 0, 0);
       this.atlas.set(key, c); return c;
     }
     drawShip(cx, cy, rec, now, warded, aboard) {   // v0.8.17：船身一塊長方形（東西長或南北長），淡淡的甲板，上頭一個拉長的「舟」字（跟野牛一樣，橫躺拉扁、直立拉長）
@@ -909,12 +921,12 @@
         if (bf) { const bx = ox + x * T, by = oy + y * T; ctx.fillStyle = bf[0]; ctx.strokeStyle = bf[1]; ctx.lineWidth = 1;   // 擋光的字墊實底、描一圈縫（v0.9.52）
           if (ch === '墟') { this.ruinPath(world, x, y, bx, by, T); ctx.fill(); ctx.stroke(); }   // 墟的邊殘破（v0.9.54）
           else { ctx.fillRect(bx, by, T, T); ctx.strokeRect(bx + 0.5, by + 0.5, T - 1, T - 1); } }
-        const ck = d.crop && d.crop <= 2 ? world.cropKind(x, y) : null, strokes = ck && G.STROKES[ck];
-        if (strokes && L(ck) === ck) {   // 作物字一筆一筆長（v0.9.21）：苗、秀寫那種穀的字，照長了幾成寫到第幾筆；角上小字寫苗或秀（簡體的麥字形不同，照舊畫）
-          const N = strokes.length, nS = Math.max(1, Math.min(N - 1, Math.ceil(world.cropFrac(x, y) * (N - 1))));
+        const ck = d.crop && d.crop <= 2 ? world.cropKind(x, y) : null, strokes = ck && G.STROKES[L(ck)];
+        if (strokes) {   // 作物字照部件長（v0.9.236）：苗、秀寫那種穀的字，長到第幾組、多濃照 world.cropStep()；角上小字寫苗或秀（快熟時拿掉）。簡體的麥寫「麦」
+          const gs = world.cropStep(x, y, d.crop);
           ctx.save(); const s0 = this.dpr; ctx.setTransform(s0 * Math.cos(rot) * 1, s0 * Math.sin(rot), -s0 * Math.sin(rot), s0 * Math.cos(rot), (ox + x * T + T / 2 + dx) * s0, (oy + y * T + T / 2 + dy) * s0); ctx.globalAlpha = alpha;
-          const sz = T * scale; ctx.drawImage(this.partGlyph(ck, color, nS), -sz * 0.65, -sz * 0.65, sz * 1.3, sz * 1.3); ctx.restore(); ctx.setTransform(s0, 0, 0, s0, 0, 0);
-          this.drawGlyph(L(ch), color, ox + x * T + T * 0.82, oy + y * T + T * 0.8, T * 0.3, 0, 0.75 * alpha);
+          const sz = T * scale; ctx.drawImage(this.partGlyph(L(ck), color, gs.n, gs.k), -sz * 0.65, -sz * 0.65, sz * 1.3, sz * 1.3); ctx.restore(); ctx.setTransform(s0, 0, 0, s0, 0, 0);
+          if (gs.n < 4) this.drawGlyph(L(ch), color, ox + x * T + T * 0.82, oy + y * T + T * 0.8, T * 0.3, 0, 0.75 * alpha);   // 最後一組長出來就拿掉：那時字認得出來了，小字會壓在上面
         }
         else if (ch.length > 1) {   // 雙字之物（木屋）：兩個字並排寫小一點
           this.drawGlyph(ch[0], color, ox + x * T + T * 0.3, oy + y * T + T / 2 + dy, T * scale * 0.62, rot, alpha);
@@ -922,7 +934,7 @@
         } else if (!bf) this.drawGlyph(ch, color, ox + x * T + T / 2 + dx, oy + y * T + T / 2 + dy, T * scale, rot, alpha);
         else { const px = ox + x * T + T / 2 + dx, py = oy + y * T + T / 2 + dy, a = alpha === undefined ? 1 : alpha;   // 擋光的字：白天照常畫墨字；要換字的時候記下來，地上畫完再畫
           if (wallF > 0) wallPos.set(x + ',' + y, [px, py, T * scale, rot, a, ch, color]); else this.drawGlyph(ch, color, px, py, T * scale, rot, a); }
-        if (d.crop && d.crop !== 3 && !(strokes && L(ck) === ck)) { const ck = world.cropKind(x, y); if (ck) this.drawGlyph(L(ck), '#6a5a24', ox + x * T + T * 0.8, oy + y * T + T * 0.8, T * 0.34, 0, 0.8 * alpha); }   // 苗、秀、遺穗角上寫是什麼穀（v0.9.18）
+        if (d.crop && d.crop !== 3 && !strokes) { const ck = world.cropKind(x, y); if (ck) this.drawGlyph(L(ck), '#6a5a24', ox + x * T + T * 0.8, oy + y * T + T * 0.8, T * 0.34, 0, 0.8 * alpha); }   // 苗、秀、遺穗角上寫是什麼穀（v0.9.18）
         if ((burning && d.kind !== 'fire') || lit) this.drawGlyph('火', G.INK.red, ox + x * T + T * 0.74, oy + y * T + T * 0.3, T * 0.45 * (1 + 0.15 * Math.sin(now * 13 + r)), rot, 0.95);
         if (world.eaves.size && world.eaves.has(U.key(x, y))) {   // 瓦簷（v0.9.21）：磚上一道青灰的瓦脊，兩頭翹
           const ex = ox + x * T, ey = oy + y * T; ctx.save(); ctx.fillStyle = 'rgba(70,82,92,0.88)'; ctx.beginPath(); ctx.moveTo(ex - T * 0.06, ey + T * 0.02); ctx.quadraticCurveTo(ex + T / 2, ey + T * 0.2, ex + T * 1.06, ey + T * 0.02); ctx.lineTo(ex + T * 0.94, ey + T * 0.17); ctx.quadraticCurveTo(ex + T / 2, ey + T * 0.3, ex + T * 0.06, ey + T * 0.17); ctx.closePath(); ctx.fill(); ctx.restore();

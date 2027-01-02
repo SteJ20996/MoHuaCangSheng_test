@@ -134,7 +134,7 @@ let SCENES = [
     },
   },
   {   // 二、觀星：七夕夜晴，往東抬頭，織女與河鼓（牽牛）之間鵲搭起了橋
-    name: '02-stargazing', seed2: 2, warm: 2, keep: { toasts: ['七夕'] },
+    name: '02-stargazing', seed2: 2, warm: 2, keep: { toasts: ['七夕', 'Qixi'] },
     setup() {
       const c = window.__c, g = XIEYI.game; const d = c.dusk(186); c.at(186, Math.min(0.98, d + 0.08));
       c.only(); c.face(1, 0);
@@ -144,7 +144,7 @@ let SCENES = [
     frames: 30,
     paint() { const g = XIEYI.game; g.renderer.draw(g, 0, g.animT || 0); if (g.gaze) g.gazeTick(0, false); },
   },
-  {   // 三、種田：夏至前後一大片田，從苗、秀到熟，字一筆一筆長；田中間立著稻草人
+  {   // 三、種田：夏至前後一大片田，從苗、秀到熟，字一組一組長；田中間立著稻草人
     name: '03-farming', seed2: 3, warm: 1.5,
     vit: { food: 88, warm: 54, sta: 76, san: 90 },
     setup() {
@@ -163,8 +163,9 @@ let SCENES = [
       c.put(px, py); c.face(0, -1);
       c.kit({ tools: ['鋼刀', '鋼鋤', '鋼斧', '鋼鎬'], held: '鋼鋤', worn: ['衣', '布褲', '布帽', '布靴'], bag: [['稷', 8], ['黍', 6], ['菽', 5], ['木', 14], ['果', 3], ['黍糕', 2]], cour: 12 });
       if (window.EN && EN.lang === 'en') { for (const s of p.bag) if (g.aged(s.n)) s.ds = g.fruitDays(s).map(d => d - 60); g.barSig = ''; g.buildBag(); }   // v0.9.218 英文的「×8 new」折成兩行、格子裡切掉；放過兩個月的穀不標
-      g.ents.list = g.ents.list.filter(e => e.type !== '雀' && e.type !== '鼠');
+      window.__c.only();
     },
+    frame() { window.__c.only(); },   // 動物照亂數走，日文那張走進來一頭牛（2027-01-02）：這一張只拍田
   },
   {   // 四、雷雨：傍晚雷雨，雷劈在屋外，另一道正要落下
     name: '04-thunderstorm', seed2: 4, warm: 0,
@@ -258,7 +259,7 @@ let SCENES = [
       const c = window.__c, g = XIEYI.game, p = g.player, w = g.world; const d = c.dusk(44); c.at(44, d + 0.01);
       for (let y = p.y - 6; y <= p.y + 6; y++) for (let x = p.x - 9; x <= p.x + 9; x++) if (!/[木林森]/.test(w.get(x, y)) || Math.abs(x - p.x) < 6) w.set(x, y, '土');
       c.met(); p.bosses = { '封豨': { day: 33 }, '修蛇': { day: 34 }, '大風': { day: 41 } };
-      c.kit({ tools: ['鎢鋼劍', '鎢鋼刀', '彈弓', '鋼鎬', '鋼斧'], held: '鎢鋼劍', worn: ['內襯', '布褲', '鐵甲', '鐵盔', '鐵靴'], bag: [['烤肉', 4], ['藥', 2], ['果', 6], ['木', 12]], cour: 26 });
+      c.kit({ tools: ['九閽鳴雷', '燭龍焚溟', '青冥落羽', '鎢鋼劍', '鋼鎬', '鋼斧'], held: '鎢鋼劍', worn: ['內襯', '布褲', '鐵甲', '鐵盔', '鐵靴'], bag: [['烤肉', 4], ['藥', 2], ['果', 6], ['木', 12]], cour: 26 });   // 三件神兵都帶著：少了的話「下一步」寫「還缺……」，英文日文太長會被截成「…」（2027-01-02）
       c.only();
       window.__e = g.ents.add('畢', p.x + 4, p.y + 1, { cryT: 99, moveT: 1e9 });
       for (const [dx, dy] of [[-2, -1], [-1, 1], [1, -2], [2, 2], [-3, 2], [3, -1], [0, 3]]) g.falseFire(p.x + dx, p.y + dy);   // 牠一路跳過來、落腳的地方都燒起了訛火
