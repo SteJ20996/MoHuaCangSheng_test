@@ -9012,6 +9012,7 @@ try {
         const en = EN.lang === 'en', ev = [], mt = [];
         for (let dy = -3; dy <= 4; dy++) for (let dx = -8; dx <= 8; dx += 2) {
           if (!dx && !dy) continue; const t0 = g.tileRect(p.x + dx, p.y + dy); if (!t0 || t0.left < 0 || t0.top < 0 || t0.left + t0.size > W || t0.top + t0.size > H) continue;
+          g.ents.list = [];   // v0.9.235 補穩：量得久了，兇獸會真的走到旁邊——題字照規矩讓開牠、寧可邊角壓到鈕（左上一隻狼，568×320 英文就是 19.9%，新舊版一樣），這裡只量沒有獸的時候
           clr(); const e1 = g.toast(en ? 'They say there is a tower on the island' : '聽說島上有一座塔', en ? 'From the tower you can see the whole home island. At dusk, follow the sparrows.' : '從塔上能看見整座本島。黃昏時跟著雀走。', 9000, { k: 'event', at: { x: p.x + dx, y: p.y + dy } }); await frame(); await frame(); await sleep(30); g.tickMarks(true); ev.push(frac(e1)); clr();
           const d = g.ents.add('鹿', p.x + dx, p.y + dy, { moveT: 1e9, calm: 99 }); await frame();
           const e2 = g.toast('魚', en ? 'A swimming fish. Raw it does you harm; roasted it is good.' : '游魚。生食傷身，烤之則美。', 0, { k: 'meet', e: d, lab: '初見' }); await frame(); await frame(); await sleep(30); g.tickMarks(true); mt.push(frac(e2));
