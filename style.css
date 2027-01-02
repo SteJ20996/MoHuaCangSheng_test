@@ -2556,7 +2556,7 @@ html.ir body.padgear #hud :is(#toolbar, #bagbar, #worn) { border-width: 0; outli
 @property --hpf { syntax: '<number>'; inherits: true; initial-value: 1; }
 @property --b1 { syntax: '<color>'; inherits: true; initial-value: #a8321f; } @property --b2 { syntax: '<color>'; inherits: true; initial-value: #8f2c20; } @property --b3 { syntax: '<color>'; inherits: true; initial-value: #b4392a; }
 #bossbar { transition: --hpf .25s, --b1 .9s, --b2 .9s, --b3 .9s; }
-#bossbar.hot1 { --b1: #a02a1a; --b2: #b03020; --b3: #c83a24; } #bossbar.hot2 { --b1: #b8281a; --b2: #dc3a20; --b3: #ff5230; }   /* 血的那一筆跟著亮：文火時微亮、兩成以下像燒紅的鐵 */
+#bossbar.hot1 { --b1: #b02e1d; --b2: #b63220; --b3: #bc3522; } #bossbar.hot2 { --b1: #dc3a20; --b2: #e34122; --b3: #ea4826; }   /* 血的那一筆跟著亮：文火時微亮、兩成以下像燒紅的鐵；v0.9.233 從頭到尾幾乎同一個紅，不一頭暗一頭亮 */
 #bossbar.regen { --b3: #4f8a5b; }
 #bossbar:is(.hot1, .hot2):not(.shade, .wrong, .away) .bb-bar i { background: linear-gradient(90deg, var(--b1), var(--b2) 55%, var(--b3)); }
 #bossbar .bb-fire { position: absolute; pointer-events: none; z-index: 2; }
