@@ -124,7 +124,7 @@ small, sup { font-size: max(13px, .83em); }   /* v0.9.181 使用者定：所有�
 #bossbar #bossbar-mode { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 2px solid var(--ink); border-radius: 3px; font-size: 18px; font-weight: bold; color: #b4392a; background: #f6eedb; }   /* v0.9 共工的模式：海陸空，換模式時「？」 */
 html.lang-en #bossbar { width: min(520px, calc(calc(100 * var(--vw)) - 32px)); }   /* v0.9.90：英文的命數那行（10800/10800 · alone · 9000 breaths left）不擠成兩行 */
 html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6px; box-sizing: border-box; font: bold 14px/1 var(--ui); letter-spacing: .02em; }   /* v0.9.90：英文寫 Sea／Land／Sky，方框照字放寬 */
-#bossbar #bossbar-mode.hidden { display: none; } #bossbar #bossbar-mode.shift { color: var(--ink); animation: low-flash 1s infinite; }
+#bossbar #bossbar-mode.hidden { display: none; } #bossbar #bossbar-mode.shift { color: var(--ink); border-color: var(--red); box-shadow: 0 0 0 2px rgba(180,57,42,.75); }   /* v0.9.232 使用者：「不要闪」——換模式、鎖血、回血都不閃，靠顏色分 */
 #bossbar #bossbar-note { margin-left: auto; color: var(--ink-2); text-align: right; }
 #minibars { position: relative; flex: none; box-sizing: border-box; width: min(293px, calc((calc(100 * var(--vw)) - 32px) * 2 / 3)); display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; z-index: 3; font-family: var(--font); }   /* v0.8.21 小魔王的命條：大魔王那條的三分之二長 */
 #bars { display: flex; flex-direction: column-reverse; align-items: center; gap: 6px; pointer-events: none; }   /* v0.9.143 兩種命條收進 #bottom、在提示那行上面（照 #bottom 的高往上疊，不再固定離底 168 點）：大魔王那條最靠提示，小魔王的疊在上面 */
@@ -148,8 +148,8 @@ html.lang-en #bossbar #bossbar-mode { width: auto; min-width: 26px; padding: 0 6
 .tosspanel .toss-rows { display: flex; flex-direction: column; gap: 4px; max-height: min(44vh, 320px); overflow-y: auto; margin: 4px 0 10px; } .tosspanel .toss-rows.hidden { display: none; } .tosspanel .toss-row { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 4px; border: 1px solid transparent; } .tosspanel .toss-row.on { border-color: rgba(180,57,42,.45); background: rgba(180,57,42,.06); } .tosspanel .toss-row.some .lab { color: var(--red); } .tosspanel .toss-row .lab { flex: 1 1 auto; min-width: 6em; } .tosspanel .toss-row button { padding: 2px 10px; min-width: 36px; } .tosspanel .toss-row .tr-all { min-width: 4em; } .tosspanel .toss-row .tr-num { min-width: 4.5em; text-align: center; font: 18px var(--font); }   /* v0.9.145 照種類挑 */
 @media (max-height: 500px) { .tosspanel h2 { display: none; } .tosspanel .toss-rows { max-height: calc(100 * var(--vh, 1vh) - 190px); min-height: 72px; margin: 2px 0 6px; } .tosspanel .toss-row { padding: 1px 6px; } .tosspanel .toss-row button { padding: 0 8px; min-height: 30px; } #toss-help { display: none; } }   /* v0.9.145 手機橫拿：標題與按鍵說明收起，那幾行照畫面高度捲，「扔」「不扔」留在畫面裡 */
 html.rot .tosspanel h2, html.rot #toss-help { display: none; } html.rot .tosspanel .toss-rows { max-height: calc(100 * var(--vh, 1vh) - 190px); min-height: 72px; margin: 2px 0 6px; }   /* 直拿轉橫的同一套 */
-#bossbar.guard { border-color: #24766b; } #bossbar.lock { border-color: var(--red); animation: low-flash 1s infinite; }
-#bossbar.regen .bb-bar i { background: linear-gradient(90deg, #8f2c20, #b4392a 70%, #4f8a5b); animation: regen-pulse 1.2s ease-in-out infinite; } @keyframes regen-pulse { 50% { filter: brightness(1.25) saturate(1.2); } }   /* v0.9.140 共工久未受傷回血：命條尾巴泛綠、一明一暗 */
+#bossbar.guard { border-color: #24766b; } #hud #bossbar.lock { border-color: var(--red); box-shadow: 0 0 0 3px rgba(180,57,42,.82), 0 0 12px 5px rgba(180,57,42,.32); }
+#bossbar.regen .bb-bar i { background: linear-gradient(90deg, #8f2c20, #b4392a 70%, #4f8a5b); }   /* v0.9.140 共工久未受傷回血：命條尾巴泛綠；v0.9.232 不再一明一暗 */
 #bossask-text ul { margin: 8px 0 0; padding-left: 20px; text-align: left; } #bossask-text li { margin: 3px 0; }
 #bossask-text li.warn { color: var(--red); } #bossask-text li.warn.ink { color: #1c1a17; }
 .panel button.red { background: var(--red); border-color: var(--red); color: var(--paper); }   /* v0.8.21：拿錯經的「確認」是紅色，沒經的是黑色（照舊的墨色鈕） */
@@ -2524,6 +2524,7 @@ html.ir body.padgear #hud :is(#toolbar, #bagbar, #worn) { border-width: 0; outli
 @property --b1 { syntax: '<color>'; inherits: true; initial-value: #a8321f; } @property --b2 { syntax: '<color>'; inherits: true; initial-value: #8f2c20; } @property --b3 { syntax: '<color>'; inherits: true; initial-value: #b4392a; }
 #bossbar { transition: --hpf .25s, --b1 .9s, --b2 .9s, --b3 .9s; }
 #bossbar.hot1 { --b1: #a02a1a; --b2: #b03020; --b3: #c83a24; } #bossbar.hot2 { --b1: #b8281a; --b2: #dc3a20; --b3: #ff5230; }   /* 血的那一筆跟著亮：文火時微亮、兩成以下像燒紅的鐵 */
+#bossbar.regen { --b3: #4f8a5b; }
 #bossbar:is(.hot1, .hot2):not(.shade, .wrong, .away) .bb-bar i { background: linear-gradient(90deg, var(--b1), var(--b2) 55%, var(--b3)); }
 #bossbar .bb-fire { position: absolute; pointer-events: none; z-index: 2; }
 #bossbar .bn-t b { font-weight: inherit; font-size: inherit; color: inherit; }
@@ -2543,7 +2544,8 @@ html.ir body.padgear #hud :is(#toolbar, #bagbar, #worn) { border-width: 0; outli
   html.ir.sd:not(.rot):not(.hud2) #hud #bossbar #bossbar-mode { display: inline-flex; margin-bottom: 5px; } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar #bossbar-mode.hidden { display: none; }
   html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.notime #bossbar-name { top: calc(var(--bb) / 2); }
   html.ir.sd:not(.rot):not(.hud2) #hud #bossbar .bn-t span { display: block; }
-  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar:is(.lock, .guard) { animation: none; } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.lock .bb-bar { border-radius: 50%; box-shadow: 0 0 0 5px rgba(180,57,42,.82), 0 0 14px 9px rgba(180,57,42,.38); } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.guard .bb-bar { border-radius: 50%; box-shadow: 0 0 0 4px rgba(36,118,107,.75), 0 0 14px 7px rgba(36,118,107,.35); }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.regen:not(.shade, .wrong, .away) .bb-bar i { background: conic-gradient(var(--b1) 0, var(--b2) calc(var(--hpf) * 250deg), var(--b3) calc(var(--hpf) * 360deg), transparent calc(var(--hpf) * 360deg + .6deg)); }
+  html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.lock .bb-bar { border-radius: 50%; box-shadow: 0 0 0 5px rgba(180,57,42,.82), 0 0 14px 9px rgba(180,57,42,.38); } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.guard .bb-bar { border-radius: 50%; box-shadow: 0 0 0 4px rgba(36,118,107,.75), 0 0 14px 7px rgba(36,118,107,.35); }
   html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.away .bb-bar i { background: #b5a88c; } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.wrong .bb-bar i { background: conic-gradient(#1c1a17 calc(var(--hpf) * 360deg), transparent calc(var(--hpf) * 360deg + .6deg)); } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.shade .bb-bar i { background: conic-gradient(#2b2a30 0, #55535c calc(var(--hpf) * 360deg), transparent calc(var(--hpf) * 360deg + .6deg)); }
   html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.stages .bb-bar::before { left: 0; top: 0; right: 0; bottom: 0; width: auto; background: rgba(74,62,48,.3); z-index: 0; } html.ir.sd:not(.rot):not(.hud2) #hud #bossbar.stages .bb-bar::after { content: ''; left: 0; top: 0; right: 0; bottom: 0; width: auto; background: repeating-conic-gradient(rgba(250,244,230,.95) 0 1.8deg, transparent 1.8deg 120deg); -webkit-mask: var(--ir-boss) center / 100% 100% no-repeat; mask: var(--ir-boss) center / 100% 100% no-repeat; z-index: 1; }
 }
