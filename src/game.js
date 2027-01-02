@@ -18,14 +18,10 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-<<<<<<< HEAD
-  const GAME_VER = 'v0.10.154';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.10.155';   // 版號（吐槽時附上；每次改版號跟著改）
   const CH2_GEN = 2;   // v0.10.32 第二章紀錄的版次：比這個舊的（沒有 gen）讀檔時清掉重來（Game.ch2ResetRaw）；v0.10.39 紙背拆三塊（〈一百九十〉），二：回到用地維之前
   const CH2_ONLY = ['螢囊', '華', '菌', '苔', '蕓', '烤菌', '土伯角', '玄皮', '玄裘', '角燈', '拓片', '柱石', '蕓囊'];   // v0.10.39 只在紙背才有的東西：回到用地維之前，這些收掉（使用者：「舊存檔第二章進度回撤到地維之前一刻」）
   const CH2_HEMP = { NE: 6, SW: 6, SE: 9 };   // v0.10.39 繫一角的維用掉幾束麻（ch2/back.js 的 KNOT_HEMP、東南 hemp）：回撤時還回來
-=======
-  const GAME_VER = 'v0.9.234';   // 版號（吐槽時附上；每次改版號跟著改）
->>>>>>> claude/xieyi-ch1
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -8562,29 +8558,17 @@
       if (!t) return ''; const d = G.DEFENSE[t] || [0, 0];
       return tr('<p class="cx-def">' + DMG_NAME.hide + ' ' + pct(d[0]) + '、' + DMG_NAME.ward + ' ' + pct(d[1]) + (c.id === '鑿齒' ? '；正面的盾另擋九成' + DMG_NAME.phys + '傷，' + DMG_NAME.magic + '傷穿得過' : '') + '。</p>', '<p class="cx-def">Hide ' + pct(d[0]) + ', ward ' + pct(d[1]) + (c.id === '鑿齒' ? '; from the front its shield blocks another 90% of form damage, but spirit damage gets through' : '') + '.</p>', '<p class="cx-def">甲 ' + pct(d[0]) + '、守 ' + pct(d[1]) + (c.id === '鑿齒' ? '。正面の盾が形の傷をさらに九割防ぐが、神の傷は通る' : '') + '。</p>');
     }
-<<<<<<< HEAD
+    codexNick(c) { const n = CODEX_NICK[c.id], p = this.player; return n && p.codex && p.codex[c.id] > 0 ? '<p class="cx-nick">' + tr(n[0], n[1], n[2]) + '</p>' : ''; }   // v0.9.234 外號
     codexList() { const p = this.player, s = p && p.ch2; return CODEX.filter(c => !c.ch2 || !!(s && s.been)); }   // v0.10.23：沒下過紙背，幽都八張不列（免得先劇透），分頁的數字也照這個算
     codexHtml() {   // 魔物誌：四組卡片，遇過的寫全，沒遇過的蓋著
       const p = this.player, list = this.codexList(), groups = CODEX_GROUPS.filter(g => list.some(c => c.group === g));   // v0.10.23：第二章的「幽都」一組，這一局下過紙背才列
       const GN = { '小魔王': 'Lesser demons', '神獸': 'Guardian beasts', '大魔王': 'Great demons', '終極': 'The last foe', '幽都': 'Youdu' };   // v0.10.23 加幽都   // v0.9.84 英文：組名（組名本身是鍵，不改）
       return tr(groups.map(g => '<h3>' + g + '</h3><div class="codex">' + list.filter(c => c.group === g).map(c => c.seen(p)
-        ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" style="color:' + c.ink + '">' + c.ch + '</span><b>' + c.name + '</b><span class="cx-tag">' + c.group + '</span></div><div class="cx-from">' + c.from + '</div>' + c.note.map(n => '<p>' + n + '</p>').join('') + this.codexDef(c) + '<div class="cx-where">在' + c.where + '</div></div>'
-        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">？</span><b>未遇</b><span class="cx-tag">' + c.group + '</span></div><p class="cx-hint">' + c.hint + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">遇上了才寫得進來。</p>', groups.map(g => '<h3>' + (GN[g] || g) + '</h3><div class="codex">' + list.filter(c => c.group === g).map(c => c.seen(p)
-        ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" data-han style="color:' + c.ink + '">' + c.ch + '</span><b>' + EN.cap(c.en || tn(c.name)) + '</b><span class="cx-tag">' + (GN[c.group] || c.group) + '</span></div><div class="cx-from">' + tf(c, 'from') + '</div>' + tf(c, 'note').map(n => '<p>' + n + '</p>').join('') + this.codexDef(c) + '<div class="cx-where">Where: ' + tf(c, 'where') + '</div></div>'
-        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">?</span><b>Not yet met</b><span class="cx-tag">' + (GN[c.group] || c.group) + '</span></div><p class="cx-hint">' + tf(c, 'hint') + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">Only what you have met can be written here.</p>', groups.map(g => '<h3>' + tn(g) + '</h3><div class="codex">' + list.filter(c => c.group === g).map(c => c.seen(p)
-        ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" data-han style="color:' + c.ink + '">' + c.ch + '</span><b>' + tn(c.name) + '</b><span class="cx-tag">' + tn(c.group) + '</span></div><div class="cx-from">' + tf(c, 'from') + '</div>' + tf(c, 'note').map(n => '<p>' + n + '</p>').join('') + this.codexDef(c) + '<div class="cx-where">居場所：' + tf(c, 'where') + '</div></div>'
-=======
-    codexNick(c) { const n = CODEX_NICK[c.id], p = this.player; return n && p.codex && p.codex[c.id] > 0 ? '<p class="cx-nick">' + tr(n[0], n[1], n[2]) + '</p>' : ''; }   // v0.9.234 外號
-    codexHtml() {   // 魔物誌：四組卡片，遇過的寫全，沒遇過的蓋著
-      const p = this.player;
-      const GN = { '小魔王': 'Lesser demons', '神獸': 'Guardian beasts', '大魔王': 'Great demons', '終極': 'The last foe' };   // v0.9.84 英文：組名（組名本身是鍵，不改）
-      return tr(CODEX_GROUPS.map(g => '<h3>' + g + '</h3><div class="codex">' + CODEX.filter(c => c.group === g).map(c => c.seen(p)
         ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" style="color:' + c.ink + '">' + c.ch + '</span><b>' + c.name + '</b><span class="cx-tag">' + c.group + '</span></div><div class="cx-from">' + c.from + '</div>' + c.note.map(n => '<p>' + n + '</p>').join('') + this.codexNick(c) + this.codexDef(c) + '<div class="cx-where">在' + c.where + '</div></div>'
-        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">？</span><b>未遇</b><span class="cx-tag">' + c.group + '</span></div><p class="cx-hint">' + c.hint + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">遇上了才寫得進來。</p>', CODEX_GROUPS.map(g => '<h3>' + (GN[g] || g) + '</h3><div class="codex">' + CODEX.filter(c => c.group === g).map(c => c.seen(p)
+        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">？</span><b>未遇</b><span class="cx-tag">' + c.group + '</span></div><p class="cx-hint">' + c.hint + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">遇上了才寫得進來。</p>', groups.map(g => '<h3>' + (GN[g] || g) + '</h3><div class="codex">' + list.filter(c => c.group === g).map(c => c.seen(p)
         ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" data-han style="color:' + c.ink + '">' + c.ch + '</span><b>' + EN.cap(c.en || tn(c.name)) + '</b><span class="cx-tag">' + (GN[c.group] || c.group) + '</span></div><div class="cx-from">' + tf(c, 'from') + '</div>' + tf(c, 'note').map(n => '<p>' + n + '</p>').join('') + this.codexNick(c) + this.codexDef(c) + '<div class="cx-where">Where: ' + tf(c, 'where') + '</div></div>'
-        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">?</span><b>Not yet met</b><span class="cx-tag">' + (GN[c.group] || c.group) + '</span></div><p class="cx-hint">' + tf(c, 'hint') + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">Only what you have met can be written here.</p>', CODEX_GROUPS.map(g => '<h3>' + tn(g) + '</h3><div class="codex">' + CODEX.filter(c => c.group === g).map(c => c.seen(p)
+        : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">?</span><b>Not yet met</b><span class="cx-tag">' + (GN[c.group] || c.group) + '</span></div><p class="cx-hint">' + tf(c, 'hint') + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">Only what you have met can be written here.</p>', groups.map(g => '<h3>' + tn(g) + '</h3><div class="codex">' + list.filter(c => c.group === g).map(c => c.seen(p)
         ? '<div class="codex-card"><div class="cx-head"><span class="cx-ch" data-han style="color:' + c.ink + '">' + c.ch + '</span><b>' + tn(c.name) + '</b><span class="cx-tag">' + tn(c.group) + '</span></div><div class="cx-from">' + tf(c, 'from') + '</div>' + tf(c, 'note').map(n => '<p>' + n + '</p>').join('') + this.codexNick(c) + this.codexDef(c) + '<div class="cx-where">居場所：' + tf(c, 'where') + '</div></div>'
->>>>>>> claude/xieyi-ch1
         : '<div class="codex-card locked"><div class="cx-head"><span class="cx-ch">？</span><b>未遭遇</b><span class="cx-tag">' + tn(c.group) + '</span></div><p class="cx-hint">' + tf(c, 'hint') + '</p></div>').join('') + '</div>').join('') + '<p class="dim small">出会ったものだけが書きこまれる。</p>');
     }
 
