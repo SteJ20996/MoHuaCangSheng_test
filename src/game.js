@@ -18,7 +18,7 @@
   const newGid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   // v0.8.10 測試服（使用者定）：這一份遊戲是哪一服由 src/server.js 定（正式服沒有測試格）。測試服的第六、七、八格是測試格：錦囊用滿、送神兵（不掉耐久）、
   // 膽氣無窮（TEST_LEVEL，顯示 ∞；山海衣的攻擊照卅一重算）、命飽暖力愜一直是滿的、挨打只有特效不掉命、採到的東西在囊裡櫃裡都是無數個、灶鼎手工做的都是滿級（成不成的一律成、不掉耐久）
-  const GAME_VER = 'v0.9.232';   // 版號（吐槽時附上；每次改版號跟著改）
+  const GAME_VER = 'v0.9.233';   // 版號（吐槽時附上；每次改版號跟著改）
   // 存檔格式（v0.9.21 自查）：世界的差異層換成 dz／tz 的寫法，改記 6——舊版（只認 5）讀到 6 會當成沒有存檔、匯入時拒絕，不會把世界讀成空的再存回去；這裡 5、6 都認
   const SAVE_V = 6, saveV = (s) => s.v === 5 || s.v === 6;
   // v0.9.35 自查（存讀的極端測試）：存檔裡讀出來的字放進頁面前一律跳脫（匯入的存檔夾帶 <img onerror> 原本會在起始頁直接執行）；版號比這裡新的存檔不讀
@@ -9006,7 +9006,7 @@
       const rows = [...document.querySelectorAll('#bottom > .rowline > *')].concat([msg, $('btn-next'), $('status'), $('companions'), $('debuffs'), $('hold'), $('flipbar')]).filter(shown).map(L).filter(q => q.w > 1 && q.h > 1), free = (el) => clear(el) && !(shown(el) && rows.some(o => ov(L(el), o))), Hl = rot ? W : window.innerHeight;
       // 一、左上：衣甲那一塊（攤開時是整塊）與五條的底下，左邊對齊；跟人同幾排時右邊不碰人
       const box = (q) => q && { l: q.left, t: q.top, r: q.right, b: q.bottom }, ww = box(this.hudBox('#wornwrap')), vb = box(this.hudBox('#vitals .bar', true)), ts = box(this.hudBox('#totemswitch')), col = [ww, vb, ts].filter(q => q && q.w !== 0 && q.l < Wl * 0.4 && q.t < Hl * 0.5);
-      top.appendChild(bb); top.appendChild(mb); mb.style.removeProperty('margin-left');
+      if (bb.parentNode !== top || mb.parentNode !== top || bb.nextElementSibling !== mb) { top.appendChild(bb); top.appendChild(mb); } mb.style.removeProperty('margin-left');   // v0.9.233 已經在上面就不重放：一重放，血條慢慢縮的動畫就被打斷、一下跳到底
       const put = (x, y, r) => { top.classList.add('left'); top.style.setProperty('--bars-left', Math.round(x / z) + 'px'); top.style.setProperty('--bars-top', Math.round(y / z) + 'px'); top.style.setProperty('--bars-w', Math.max(120, Math.floor((r - x) / z)) + 'px'); };
       const fit = () => free(bb) && free(mb) && L(top).b < Hl - 4 && (!shown(bb) || L(bb).w >= Math.min(200, Wl * 0.35));
       if (vb && small) {   // 手機矮，五條底下就是人的左邊、搖桿上面，打起來擋住那一側：改放在最上面、紅印與五條的右邊
